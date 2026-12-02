@@ -22,15 +22,18 @@ const PRODUCTION_KINDS = [[/朗読劇/, "朗読劇", "stage"], [/ミュージカ
 export function answerProductionCast(parsed) {
   const raw = parsed.raw.normalize("NFKC");
   if (parsed.memberIds.length || parsed.songIds.length) return null;
-  if (!/(に|で)(出た|出てる|出ている|出演した|出演している|出たことがある|出演したことがある)(こと(が|の)?ある)?(メンバー|人|子)|(出た|出演した)(メンバー|人|子)/.test(raw)) return null;
+  if (!/(に|で)(出た|出てる|出ている|出演した|出演している|出たことがある|出演したことがある)(こと(が|の)?ある)?(メンバー|人|子)|(出た|出演した)(メンバー|人|子)|(で|の)声優を(した|している|してる)(メンバー|人|子)/.test(raw)) return null;
   const kind = PRODUCTION_KINDS.find(([pattern]) => pattern.test(raw));
   if (!kind) return null;
   const pool = kind[2] === "stage" ? STAGE_PRODUCTIONS : VOICE_APPEARANCES;
-  const works = pool.filter((work) => String(work.category ?? "").includes(kind[1]) || (kind[1] === "舞台" && kind[2] === "stage"));
+  // 期間（「2024年以降」「2023年」）：作品の並びの日付（sortKey）で
+  const period = /(20\d{2})年(以降|以前|から|まで)?/.exec(raw);
+  const inPeriod = (work) => !period || (period[2] && /以降|から/.test(period[2]) ? String(work.sortKey) >= `${period[1]}-01-01` : period[2] ? String(work.sortKey) <= `${period[1]}-12-31` : String(work.sortKey).startsWith(period[1]));
+  const works = pool.filter((work) => (String(work.category ?? "").includes(kind[1]) || (kind[1] === "舞台" && kind[2] === "stage")) && inPeriod(work));
   const ids = [...new Set(works.flatMap((work) => (work.casts ?? []).map((cast) => cast.memberId)))].filter((id) => MEMBER_BY_ID.has(id));
   if (!ids.length) return notFound("productionCast", `${kind[1]}に出たメンバーは、アプリに登録されていません。`, { reason: "noData" });
   return result(QA_STATUS.ANSWER, "productionCast", {
-    text: `${kind[1]}に出たことがあるメンバーは、${ids.map(nameOf).join("・")}です（舞台・声優の出演記録・登録上）。`,
+    text: `${period ? `${period[0]}の` : ""}${kind[1]}に出たことがあるメンバーは、${ids.map(nameOf).join("・")}です（舞台・声優の出演記録・登録上）。`,
     details: works.slice(0, 8).map((work) => `${work.yearLabel ?? ""}「${work.title}」：${(work.casts ?? []).map((cast) => `${nameOf(cast.memberId)}${cast.role ? `（${cast.role}）` : ""}`).join("・")}`),
     answerMemberIds: ids,
     refs: works.map((work) => ({ type: kind[2], id: work.id })),

@@ -566,6 +566,7 @@ function labelOf(ref, record) {
 
 // 放送の曜日・時間（説明文の「毎週日曜25:00〜25:30」などの部分をそのまま使う。言いかえない）
 export function scheduleOf(activity) {
+  // （js/qaMoreFacts.js の「イコラフ 放送 何曜」でも使う）
   const text = `${activity?.description ?? ""}`;
   const match = /(毎週|毎月|隔週)[^、。（）()]*?(\d{1,2}[:：]\d{2})(\s*[〜~～\-－]\s*(\d{1,2}[:：]\d{2}))?/.exec(text) ?? /(毎週|毎月|隔週)[^、。（）()]{0,8}?(月|火|水|木|金|土|日)曜(日)?/.exec(text);
   if (!match) {

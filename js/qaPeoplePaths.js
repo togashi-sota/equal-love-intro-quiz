@@ -74,6 +74,8 @@ export function resolveMemberPhrase(rawText, { parseQuestion }) {
     }],
     // 一番背が高い・低い・年上・年下の人（今のメンバー）
     [new RegExp(`(メンバーで|メンバーの中で)?(一番|いちばん)(背が高い|背の高い|背が低い|背の低い|小さい|年上|年下|若い)(の)?${PERSON_WORD}`), (match) => {
+      // 2つの「一番」を比べる質問（「一番年上と一番年下は何歳差？」）は、ここでは決めない
+      if ((raw.match(/(一番|いちばん)(背が高い|背の高い|背が低い|背の低い|小さい|年上|年下|若い)/g) ?? []).length >= 2) return null;
       const active = MEMBERS.filter((member) => member.status === MEMBER_STATUS.ACTIVE);
       const byHeight = active.filter((member) => Number.isFinite(member.heightCm)).sort((a, b) => b.heightCm - a.heightCm);
       const byAge = active.filter((member) => member.birthday).sort((a, b) => a.birthday.localeCompare(b.birthday));

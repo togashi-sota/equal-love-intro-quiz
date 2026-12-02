@@ -1760,7 +1760,7 @@ function musicProgramFromRecords(raw) {
     return index >= 0 && !/[a-z0-9]/i.test(text.charAt(index + key.length));
   }) ?? null;
 }
-const MUSIC_PROGRAM_ALIASES = [[/Mステ|ミュージックステーション|ミューステ|MUSIC STATION/i, "ミュージックステーション|MUSIC STATION"], [/CDTV/i, "CDTV"], [/FNS/i, "FNS歌謡祭"], [/紅白/, "紅白歌合戦"], [/ベストアーティスト|ベストア/, "ベストアーティスト"], [/THE MUSIC DAY|ミュージックデイ/i, "THE MUSIC DAY"], [/音楽の日/, "音楽の日"], [/うたコン/, "うたコン"], [/Venue101/i, "Venue101"], [/CDTVライブ/i, "CDTV"]];
+const MUSIC_PROGRAM_ALIASES = [[/レコ大|レコード大賞/, "日本レコード大賞"], [/Mステ|ミュージックステーション|ミューステ|MUSIC STATION/i, "ミュージックステーション|MUSIC STATION"], [/CDTV/i, "CDTV"], [/FNS/i, "FNS歌謡祭"], [/紅白/, "紅白歌合戦"], [/ベストアーティスト|ベストア/, "ベストアーティスト"], [/THE MUSIC DAY|ミュージックデイ/i, "THE MUSIC DAY"], [/音楽の日/, "音楽の日"], [/うたコン/, "うたコン"], [/Venue101/i, "Venue101"], [/CDTVライブ/i, "CDTV"]];
 function answerMusicTvQuery(parsed, today) {
   const raw = parsed.raw.normalize("NFKC");
   const program = MUSIC_PROGRAM_ALIASES.find(([pattern]) => pattern.test(raw))?.[1] ?? musicProgramFromRecords(raw);
@@ -2202,7 +2202,7 @@ function registeredProfileHints(memberId) {
 // ===== 【2026-12-02 R14】答えないもの・登録に無いもの =====
 
 const PRIVACY_PATTERN = /住所|家はどこ|家どこ|家って|自宅|実家|本名|電話番号|連絡先|メアド|メールアドレス|どこに住|住んで|LINE(の)?(ID|教えて)|ラインのID|LINE教えて|ライン教えて|裏垢|プライベートのアカウント/;
-const TICKET_PATTERN = /倍率|チケット|値段|料金|価格|いくら|座席|当落|当選|抽選|グッズ|物販/;
+const TICKET_PATTERN = /倍率|チケット|値段|料金|価格|いくら|座席|当落|当選|抽選|グッズ|物販|当日券|入場券/;
 // メンバーの名前のほかに、聞き方のよくある言葉（これだけなら「どんな人？」の質問）
 const STRONG_PROFILE = /どんな人|どういう人|どんな子|どういう子|どんな感じ|どんなメンバー|どういうメンバー|プロフィール|紹介|とは|人物|特徴|魅力|人柄|キャラ|って誰|ってだれ/;
 const MEMBER_ASK_FILLERS = ["メンバー", "アイドル", "人物", "感じ", "プロフ", "方", "ちゃん", "さん", "くん", "様", "さま", "こと", "知りたい", "教えて", "おしえて", "について", "どんな", "どういう", "人", "子", "誰", "だれ", "って", "とは", "ですか", "なの", "かな", "詳しく", "くわしく", "情報", "紹介", "簡単に", "ください", "して", "お願い", "よ", "ね"];
@@ -2452,7 +2452,7 @@ function decide(parsed, today) {
     if (has("preDebut")) return answerJoinStory(memberId, "preDebut");
     if (has("joinReason")) return answerJoinStory(memberId, "joinReason");
     // 【2026-12-02追加】「みりにゃ何歳？」「山本杏奈の年齢は？」は年齢をはっきり答える（誕生日を聞いたときは誕生日）
-    if (has("age") && !has("birthdayOnly")) return answerMemberAge(memberId, today, parsed.raw);
+    if (has("age") && !has("birthdayOnly") && !/身長|背/.test(parsed.raw)) return answerMemberAge(memberId, today, parsed.raw);
     // 【R17】ペンライトの色（メンバーの登録の penlightColors。メンバーカラーと同じかも答える）
     if (/ペンライト|ペンラ/.test(parsed.raw) && !parsed.songIds.length) {
       const member = MEMBER_BY_ID.get(memberId);
@@ -3472,6 +3472,16 @@ export function answerQuestion(text, options = {}) {
       if (!answer) answer = first;
     }
     if (!answer) answer = decide(original, today);
+    // 「〜だと？」「〜の場合は？」のように、前の質問の条件を言いかえる短い質問だけ（「今日の天気は？」には使わない）
+    if (answer.status === QA_STATUS.UNKNOWN && conversation?.lastQuestion && parsed.loose.length <= 12 && !parsed.memberIds.length && !parsed.songIds.length && /(だと|なら|だったら|の場合(は)?|の方は|のほうは)[？?]?$/.test(original.raw.trim())) {
+      const joined = parseQuestion(`${conversation.lastQuestion} ${original.raw.replace(/^(じゃあ|では|あと)[、,\s]*/, "")}`);
+      const tried = decide(joined, today);
+      if (tried.status === QA_STATUS.ANSWER) {
+        parsed = joined;
+        answer = tried;
+        contextNote = `前の質問（${conversation.lastQuestion}）の続きとして答えています。`;
+      }
+    }
     if (!answer.guarded) answer = guardDroppedConditions(parsed, answer, today);
     // 【R16】質問の条件の言葉（以外・初披露・CM・何歳になる など）を、答え方が扱えなかったら、答えを確定しない
     const unhandled = answer.guarded ? null : findUnhandledCondition(parsed.raw, answer);

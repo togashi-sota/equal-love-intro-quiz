@@ -16,6 +16,9 @@ import { computeAge } from "./memberAge.js";
 import { resolveDateRange } from "./calendarModel.js";
 import { matchLiveShows } from "./qaLiveShows.js";
 import { normalizeTerm } from "./qaText.js";
+import { CD_BONUS_WORKS } from "./data/cdBonus.js";
+import { HISTORY_EVENTS } from "./data/historyEvents.js";
+import { scheduleOf } from "./qaRefs.js";
 
 const fmt = (dateText) => {
   const [y, m, d] = String(dateText ?? "").split("-").map(Number);
@@ -34,7 +37,12 @@ export function answerMoreFacts(parsed, today) {
     ?? answerBirthdaysInRange(parsed, raw, today)
     ?? answerTourShowCount(raw)
     ?? answerDayDifference(raw)
-    ?? answerGroupCounts(parsed, raw);
+    ?? answerGroupCounts(parsed, raw)
+    ?? answerMemberStats(parsed, raw, today)
+    ?? answerGraduationOrder(parsed, raw)
+    ?? answerFirstStage(raw)
+    ?? answerActivitySchedule(parsed, raw)
+    ?? answerOtherGroupWorks(raw);
 }
 
 // SNS のフォロワー数・登録者数・再生回数は登録していない（ほかの記録を代わりに出さない）
@@ -148,6 +156,94 @@ function answerDayDifference(raw) {
     selectedLiveId: show.key,
     evidence: [source("ライブのセットリスト（曲順の記録）")],
   });
+}
+
+// メンバーの数の計算（平均年齢・一番年上と一番年下の差・ある日の年齢・誕生日の月・誕生日の曜日・1年で一番早い誕生日）
+const DEBUT_DATE = CD_BONUS_WORKS.find((work) => work.workId === "single-01")?.releaseDate ?? null;
+const FORMED_DATE = "2017-04-29";
+const weekdayOf = (date) => "日月火水木金土"[new Date(`${date}T00:00:00Z`).getUTCDay()];
+function answerMemberStats(parsed, raw, today) {
+  const active = MEMBERS.filter((member) => member.status === MEMBER_STATUS.ACTIVE && member.birthday);
+  const evidence = [source("メンバーのデータ（生年月日）から計算")];
+  if (/平均年齢|年齢の平均/.test(raw) && !parsed.memberIds.length) {
+    const ages = active.map((member) => computeAge(member.birthday, today));
+    const mean = Math.round((ages.reduce((sum, age) => sum + age, 0) / ages.length) * 10) / 10;
+    return make("answer", "memberStats", { text: `今のメンバー${ages.length}人の平均年齢は${mean}歳です（${fmt(today)}の年齢で計算）。`, details: active.map((member) => `${member.name}：${computeAge(member.birthday, today)}歳`), evidence });
+  }
+  if (/(一番|いちばん|最)年上/.test(raw) && /(一番|いちばん|最)年下/.test(raw) && /何歳差|歳差|差/.test(raw)) {
+    const sorted = active.slice().sort((a, b) => a.birthday.localeCompare(b.birthday));
+    const [older, younger] = [sorted[0], sorted.at(-1)];
+    const gap = computeAge(older.birthday, today) - computeAge(younger.birthday, today);
+    return make("answer", "memberStats", { handled: ["ageDiff"], text: `今のメンバーで一番年上の${older.name}（${computeAge(older.birthday, today)}歳）と一番年下の${younger.name}（${computeAge(younger.birthday, today)}歳）は、今${gap}歳差です。`, answerMemberIds: [older.id, younger.id], evidence });
+  }
+  // 「デビューした日、齋藤樹愛羅は何歳だった？」
+  const atEvent = /デビュー(した|の)(日|とき|時)/.test(raw) ? { date: DEBUT_DATE, label: "デビューした日" } : /結成(した|の)(日|とき|時)/.test(raw) ? { date: FORMED_DATE, label: "結成した日" } : null;
+  if (atEvent?.date && parsed.memberIds.length === 1 && /何歳/.test(raw)) {
+    const member = MEMBERS.find((entry) => entry.id === parsed.memberIds[0]);
+    const age = computeAge(member?.birthday, atEvent.date);
+    if (Number.isInteger(age)) return make("answer", "memberStats", { handled: ["ageAtDate"], text: `${atEvent.label}（${fmt(atEvent.date)}）、${member.name}は${age}歳でした。`, answerMemberId: member.id, evidence });
+  }
+  // 「2027年1月に誕生日を迎えるメンバーは何人？」
+  const month = /(?:(20\d{2})年)?\s*(\d{1,2})月(に|が)?(誕生日|生まれ)/.exec(raw);
+  if (month && /誕生日を迎える|誕生日が来る|誕生日の|誕生日なのは|生まれの/.test(raw) && /何人|誰|メンバー/.test(raw) && !parsed.memberIds.length && !/年生まれ/.test(raw)) {
+    const hits = active.filter((member) => Number(member.birthday.slice(5, 7)) === Number(month[2]));
+    return make("answer", "memberStats", { text: `${month[1] ? `${month[1]}年` : ""}${Number(month[2])}月に誕生日を迎える今のメンバーは${hits.length}人${hits.length ? `：${hits.map((member) => `${member.name}（${Number(member.birthday.slice(5, 7))}月${Number(member.birthday.slice(8))}日）`).join("・")}` : ""}です。`, answerMemberIds: hits.map((member) => member.id), evidence });
+  }
+  // 「大谷映美里の来年の誕生日は何曜日？」
+  if (parsed.memberIds.length === 1 && /誕生日/.test(raw) && /何曜|曜日/.test(raw)) {
+    const member = MEMBERS.find((entry) => entry.id === parsed.memberIds[0]);
+    if (!member?.birthday) return null;
+    const year = /(20\d{2})年/.exec(raw)?.[1] ?? (/来年/.test(raw) ? Number(today.slice(0, 4)) + 1 : /去年/.test(raw) ? Number(today.slice(0, 4)) - 1 : /今年/.test(raw) ? Number(today.slice(0, 4)) : null);
+    const date = year ? `${year}${member.birthday.slice(4)}` : (`${today.slice(0, 4)}${member.birthday.slice(4)}` >= today ? `${today.slice(0, 4)}${member.birthday.slice(4)}` : `${Number(today.slice(0, 4)) + 1}${member.birthday.slice(4)}`);
+    return make("answer", "memberStats", { handled: ["birthdayOnDate"], text: `${member.name}の${year ? `${year}年の` : "次の"}誕生日（${fmt(date)}）は${weekdayOf(date)}曜日です。`, answerMemberId: member.id, refs: [{ type: "date", id: date }], evidence });
+  }
+  // 「1年の中で、いちばん早い時期に誕生日が来るメンバーは？」
+  if (/1年の中で|一年の中で|年の初め|カレンダーで/.test(raw) && /誕生日/.test(raw) && /早い|遅い/.test(raw)) {
+    const sorted = active.slice().sort((a, b) => a.birthday.slice(5).localeCompare(b.birthday.slice(5)));
+    const pick = /遅い/.test(raw) ? sorted.at(-1) : sorted[0];
+    return make("answer", "memberStats", { text: `1年の中で${/遅い/.test(raw) ? "いちばん遅い" : "いちばん早い"}時期に誕生日が来る今のメンバーは、${pick.name}（${Number(pick.birthday.slice(5, 7))}月${Number(pick.birthday.slice(8))}日）です。`, answerMemberId: pick.id, evidence });
+  }
+  return null;
+}
+
+// 卒業の順番（「最初に卒業したのは？」「グループから最初に旅立ったメンバー」「3人目の卒業メンバー」）
+function answerGraduationOrder(parsed, raw) {
+  if (!/卒業|旅立|抜けた|脱退/.test(raw) || parsed.memberIds.length) return null;
+  const graduated = MEMBERS.filter((member) => member.graduationDate).sort((a, b) => a.graduationDate.localeCompare(b.graduationDate));
+  const ordinal = /(\d+|一|二|三|四|五)人目/.exec(raw)?.[1];
+  const n = ordinal ? Number({ 一: 1, 二: 2, 三: 3, 四: 4, 五: 5 }[ordinal] ?? ordinal) : /最初|初めて|はじめて|一番(最初|先)/.test(raw) ? 1 : /最後|一番最近|最新|直近/.test(raw) ? graduated.length : null;
+  if (!n) return null;
+  if (n > graduated.length) return make("notFound", "graduationOrder", { reason: "noData", text: `＝LOVE を卒業したメンバーは、登録上${graduated.length}人（${graduated.map((member) => member.name).join("・")}）です。${n}人目の卒業メンバーはいません。`, evidence: [source("メンバーのデータ（卒業の日）")] });
+  const member = graduated[n - 1];
+  return make("answer", "graduationOrder", { text: `＝LOVE で${n === 1 ? "最初" : `${n}人目`}に卒業したのは${member.name}（${fmt(member.graduationDate)}）です。`, answerMemberId: member.id, evidence: [source("メンバーのデータ（卒業の日）")] });
+}
+
+// 初めてお客さんの前に立ったイベント（年表の「初ステージ」）
+function answerFirstStage(raw) {
+  if (!/初めて|はじめて|最初に|初の/.test(raw) || !/お客さん|観客|人前|パフォーマンス|ステージ/.test(raw) || /ソロ|武道館|ドーム|アリーナ|ツアー/.test(raw)) return null;
+  const hits = [...ANNIVERSARY_EVENTS, ...HISTORY_EVENTS].filter((entry) => /初ステージ|初めて観客の前|初めてのステージ/.test(`${entry.title} ${entry.description ?? ""}`)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  if (!hits.length) return null;
+  return make("answer", "firstStage", { text: `メンバーとして初めてお客さんの前に立ったのは、${fmt(hits[0].date)}の「${hits[0].title}」です（年表の記載：${String(hits[0].description ?? "").slice(0, 60)}）。`, evidence: [source("＝LOVE の年表")] });
+}
+
+// 番組の放送の曜日（「イコラフ 放送 何曜」）：個人活動・グループの活動の記録の名前が質問にあるとき
+function answerActivitySchedule(parsed, raw) {
+  if (!/何曜|曜日|何時/.test(raw) || parsed.songIds.length) return null;
+  const text = normalizeTerm(raw);
+  const hits = [...MEMBER_ACTIVITIES, ...GROUP_ACTIVITIES].filter((activity) => {
+    const words = String(activity.title).replace(/[「」『』（）()]/g, " ").split(/[\s　の・]+/).map(normalizeTerm).filter((word) => word.length >= 3 && !/^(=|＝)?love$|^presents$/.test(word));
+    return words.some((word) => text.includes(word));
+  });
+  if (hits.length !== 1) return null;
+  const schedule = scheduleOf(hits[0]);
+  if (!schedule) return make("notFound", "activitySchedule", { reason: "noData", text: `「${hits[0].title}」の放送の曜日・時間は、アプリに登録されていません。`, refs: [{ type: "activity", id: hits[0].id }] });
+  return make("answer", "activitySchedule", { text: `「${hits[0].title}」は、${schedule.phrase}${schedule.late}です。`, refs: [{ type: "activity", id: hits[0].id }], evidence: [source("個人活動・グループの活動の記録")] });
+}
+
+// ほかのグループの作品（「AKB48の最新シングル」）：このアプリは＝LOVE の情報だけ
+function answerOtherGroupWorks(raw) {
+  if (!/AKB48|乃木坂|日向坂|櫻坂|欅坂|SKE48|NMB48|HKT48|モーニング娘/.test(raw) || !/シングル|新曲|アルバム|メンバー|センター|ライブ/.test(raw)) return null;
+  return make("notFound", "otherGroupWorks", { reason: "noData", text: "ほかのグループの作品・メンバーの情報は、アプリに登録していません（＝LOVE の情報だけを扱っています）。" });
 }
 
 // グループ・曲の数（結成したときの人数・卒業のあとの人数・表題曲の数）
