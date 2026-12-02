@@ -171,12 +171,17 @@ function extremesGap(raw, today) {
     const gap = Math.round((top.heightCm - bottom.heightCm) * 10) / 10;
     return answer("heightGap", `今のメンバーで一番背が高いのは${top.name}（${top.heightCm}cm）、一番低いのは${bottom.name}（${bottom.heightCm}cm）で、差は${gap}cmです。`, { answerMemberIds: [top.id, bottom.id], evidence: [PROFILE_EVIDENCE] });
   }
-  if (/年上|年下|年長|年少|若い|歳/.test(raw)) {
+  if (/年上|年下|年長|年少|若い|歳|生まれ|誕生日/.test(raw)) {
     const withBirthday = list.filter((member) => /^\d{4}-\d{2}-\d{2}$/.test(member.birthday ?? "")).sort((a, b) => a.birthday.localeCompare(b.birthday));
     if (withBirthday.length < 2) return null;
     const oldest = withBirthday[0];
     const youngest = withBirthday.at(-1);
     const ageGapYears = computeAge(oldest.birthday, today) - computeAge(youngest.birthday, today);
+    // 「生まれた日は何日離れてる？」：生年月日の日数の差
+    if (/何日/.test(raw)) {
+      const days = Math.round((Date.parse(`${youngest.birthday}T00:00:00Z`) - Date.parse(`${oldest.birthday}T00:00:00Z`)) / 86400000);
+      return answer("ageGap", `今のメンバーで一番年上の${oldest.name}（${oldest.birthday.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, "$1年$2月$3日")}生まれ）と、一番年下の${youngest.name}（${youngest.birthday.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, "$1年$2月$3日")}生まれ）の生まれた日は、${days.toLocaleString("ja-JP")}日離れています。`, { answerMemberIds: [oldest.id, youngest.id], evidence: [PROFILE_EVIDENCE] });
+    }
     return answer("ageGap", `今のメンバーで一番年上は${oldest.name}（${computeAge(oldest.birthday, today)}歳）、一番年下は${youngest.name}（${computeAge(youngest.birthday, today)}歳）で、今の年齢の差は${ageGapYears}歳です（生年月日：${oldest.birthday}・${youngest.birthday}）。`, { answerMemberIds: [oldest.id, youngest.id], evidence: [PROFILE_EVIDENCE] });
   }
   return null;

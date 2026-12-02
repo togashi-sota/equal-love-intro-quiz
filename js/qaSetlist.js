@@ -10,7 +10,7 @@ import { SETLIST_PERFORMANCES, SETLIST_SECTION_LABELS, SETLIST_RESEARCHED_AT, LI
 import { LIVE_EVENTS } from "./data/liveHistory.js";
 import { normalizeQuestion, normalizeTerm } from "./qaText.js";
 import { findEventAlias, containsWord, shortAsciiWordOk } from "./qaEventSearch.js";
-import { makeResultSet, setlistSongItems, performanceItems } from "./qaResultSet.js";
+import { makeResultSet, setlistSongItems, performanceItems, songItems } from "./qaResultSet.js";
 import { SONGS } from "./data/songs.js";
 import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { MEMBERS as MEMBERS_FOR_SETLIST } from "./data/members.js";
@@ -253,7 +253,7 @@ function genericSongFilter(show, perfs, raw) {
     selectedLiveId: show.key,
     text: `${scope}で歌った曲のうち、「${label}」の曲は${rows.length}曲です：${rows.map((row) => `「${row.song.title}」`).join("・")}。`,
     details: rows.map((row) => `${perfLabel(row.perf)} ${row.item.order}曲目「${row.song.title}」（${formatDate(row.song.releaseDate)}）`),
-    resultSet: makeResultSet("song", `${show.title}の「${label}」の曲`, rows.map((row) => ({ type: "song", id: row.song.id, songId: row.song.id, label: row.song.title, date: row.song.releaseDate, search: normalizeTerm(row.song.title), memberIds: [], center: row.song.center ?? [] })), "given"),
+    resultSet: makeResultSet("song", `${show.title}の「${label}」の曲`, rows.map((row) => songItemOf(row.song.id, row.song.title)), "given"),
     answerSongId: rows.length === 1 ? rows[0].song.id : null,
     checks: usable.map((constraint) => `条件：${constraint.label}`),
     evidence: [evidence()],
@@ -270,6 +270,13 @@ export function setSetlistFilterToday(today) {
 function songInText(raw) {
   const text = normalizeTerm(raw);
   return SONGS.filter((song) => song.id !== "love" || /[「『]\s*[=＝]\s*LOVE\s*[」』]/i.test(raw)).filter((song) => normalizeTerm(song.title).length >= 2 && text.includes(normalizeTerm(song.title))).sort((a, b) => b.title.length - a.title.length)[0] ?? null;
+}
+
+// 【R18】一覧の曲の項目：曲のデータ（センター・発売日）を持たせる（次の「そのうちセンターが〜」で絞れるように）
+function songItemOf(songId, title, date = null) {
+  const song = songId ? SONGS.find((entry) => entry.id === songId) : null;
+  if (song) return { ...songItems([song])[0], songId: song.id };
+  return { type: "song", id: songId ?? title, songId: songId ?? null, label: title, date, search: normalizeTerm(title), memberIds: [], center: [] };
 }
 
 export function answerShowSongFilter(show, perfs, raw, memberNames = []) {
@@ -298,18 +305,19 @@ export function answerShowSongFilter(show, perfs, raw, memberNames = []) {
     const scope = `${show.title}（曲順が登録されている${perfs.length}公演）`;
     if (!all.length) return { status: "notFound", intent: "setlistRepeat", reason: "noData", selectedLiveId: show.key, text: `${scope}の曲順の記録には、1つの公演で2回以上歌った曲はありません。`, details: [], evidence: [evidence()], links: [] };
     const uniq = [...new Map(all.map((entry) => [entry.songId ?? entry.title, entry])).values()];
-    return { status: "answer", intent: "setlistRepeat", selectedLiveId: show.key, text: `${scope}で、1つの公演の中で2回以上歌った曲は${uniq.map((entry) => `「${entry.title}」`).join("・")}です。`, details: rows.filter((row) => row.songs.length).map((row) => `${perfLabel(row.perf)}：${row.songs.map((entry) => `「${entry.title}」${entry.n}回`).join("・")}`), resultSet: makeResultSet("song", `${show.title}で2回以上歌った曲`, uniq.map((entry) => ({ type: "song", id: entry.songId ?? entry.title, songId: entry.songId, label: entry.title, date: null, search: normalizeTerm(entry.title), memberIds: [], center: [] })), "given"), answerSongId: uniq.length === 1 ? uniq[0].songId : null, evidence: [evidence()], links: [] };
+    return { status: "answer", intent: "setlistRepeat", selectedLiveId: show.key, text: `${scope}で、1つの公演の中で2回以上歌った曲は${uniq.map((entry) => `「${entry.title}」`).join("・")}です。`, details: rows.filter((row) => row.songs.length).map((row) => `${perfLabel(row.perf)}：${row.songs.map((entry) => `「${entry.title}」${entry.n}回`).join("・")}`), resultSet: makeResultSet("song", `${show.title}で2回以上歌った曲`, uniq.map((entry) => songItemOf(entry.songId, entry.title)), "given"), answerSongId: uniq.length === 1 ? uniq[0].songId : null, evidence: [evidence()], links: [] };
   }
   // 【R18】「京都橘高校吹奏楽部と一緒にやった曲」：曲順の記録の注記に、その相手の名前がある曲
   const partner = /([^\s、。,？?「」]{2,24}?)(と|と一緒に|とのコラボで|と共演して)(一緒に|共演|コラボ)?(して|した|やった|歌った|披露した|演奏した)?(曲|の曲)/.exec(raw);
-  const partnerWord = partner && /一緒|共演|コラボ/.test(raw) ? partner[1].replace(/^(ライブで|コンサートで|公演で|1日目に|2日目に|DAY\d(に|で)?)/i, "") : null;
+  // ライブ・日の言葉より前は相手の名前ではない（「国立競技場公演の1日目に京都橘高校吹奏楽部と」→「京都橘高校吹奏楽部」）
+  const partnerWord = partner && /一緒|共演|コラボ/.test(raw) ? partner[1].replace(/^.*(公演|ライブ|コンサート|ツアー|フェス|日目|DAY\s*\d|初日|最終日)(の|で|に|では)?/i, "").replace(/^(ライブで|コンサートで|公演で|1日目に|2日目に|DAY\d(に|で)?)/i, "") : null;
   if (partnerWord && partnerWord.length >= 2 && !memberNames.some((name) => partnerWord.includes(name))) {
     const key = normalizeTerm(partnerWord);
     const rows = perfs.flatMap((perf) => counted(perf).filter((item) => item.order > 0 && normalizeTerm(item.note ?? "").includes(key)).map((item) => ({ perf, item })));
     const scope = `${show.title}（曲順が登録されている${perfs.length}公演）`;
     if (!rows.length) return { status: "notFound", intent: "setlistPartner", reason: "noData", selectedLiveId: show.key, text: `${scope}の曲順の記録には、「${partnerWord}」と一緒にやった曲の注記はありません。`, details: [], evidence: [evidence()], links: [] };
     const uniq = [...new Map(rows.map((row) => [row.item.songId ?? row.item.title, row])).values()];
-    return { status: "answer", intent: "setlistPartner", selectedLiveId: show.key, subjectPerfId: perfs.length === 1 ? perfs[0].id : undefined, text: `${scope}で「${partnerWord}」と一緒にやった曲は、${uniq.map((row) => `「${row.item.title}」`).join("・")}です（曲順の記録の注記）。`, details: rows.map((row) => `${perfLabel(row.perf)} ${row.item.order}曲目「${row.item.title}」：${row.item.note}`), resultSet: makeResultSet("song", `${show.title}で${partnerWord}と一緒にやった曲`, uniq.map((row) => ({ type: "song", id: row.item.songId ?? row.item.title, songId: row.item.songId ?? null, label: row.item.title, date: null, search: normalizeTerm(row.item.title), memberIds: [], center: [] })), "given"), answerSongId: uniq.length === 1 ? uniq[0].item.songId ?? null : null, evidence: [evidence()], links: [] };
+    return { status: "answer", intent: "setlistPartner", selectedLiveId: show.key, subjectPerfId: perfs.length === 1 ? perfs[0].id : undefined, text: `${scope}で「${partnerWord}」と一緒にやった曲は、${uniq.map((row) => `「${row.item.title}」`).join("・")}です（曲順の記録の注記）。`, details: rows.map((row) => `${perfLabel(row.perf)} ${row.item.order}曲目「${row.item.title}」：${row.item.note}`), resultSet: makeResultSet("song", `${show.title}で${partnerWord}と一緒にやった曲`, uniq.map((row) => songItemOf(row.item.songId, row.item.title)), "given"), answerSongId: uniq.length === 1 ? uniq[0].item.songId ?? null : null, evidence: [evidence()], links: [] };
   }
   // 【R18】「2日目だけで歌われた曲」：選んだ日の曲から、同じライブのほかの日（曲順が登録されている公演）でも歌った曲を除く
   if (/だけ|しか/.test(raw) && /(歌|披露|やっ|演奏|曲)/.test(raw) && !/アンコール|本編|オープニング|最後|何曲目|曲目/.test(raw) && perfs.length === 1 && show.perfs.length >= 2 && /(DAY\s*\d|\d日目|初日|最終日|千秋楽|昼|夜|[1１一二2２]部)/i.test(raw)) {
@@ -328,7 +336,7 @@ export function answerShowSongFilter(show, perfs, raw, memberNames = []) {
       subjectPerfId: perfs[0].id,
       text: `${show.title}の${day}だけで歌われた曲（${otherLabel}では歌っていない曲）は、${rows.length}曲です：${rows.map((item) => `「${item.title}」`).join("・")}。`,
       details: rows.map((item) => `${day} ${item.order}曲目：「${item.title}」`),
-      resultSet: makeResultSet("song", `${show.title}の${day}だけの曲`, rows.map((item) => ({ type: "song", id: item.songId ?? `${perfs[0].id}#${item.order}`, songId: item.songId ?? null, label: item.title, date: perfs[0].date, search: normalizeTerm(item.title), memberIds: [], center: [] })), "given"),
+      resultSet: makeResultSet("song", `${show.title}の${day}だけの曲`, rows.map((item) => songItemOf(item.songId, item.title, perfs[0].date)), "given"),
       answerSongId: rows.length === 1 ? rows[0].songId ?? null : null,
       evidence: [evidence()],
       links: [],

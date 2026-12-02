@@ -249,7 +249,13 @@ function matchLiveShowsFree(rawText, { year = null, memberNames = [] } = {}) {
   }
   // 地名で、ツアーの中の公演を選ぶ（地名に当たるライブが無ければ、地名の条件を捨てずに「無い」）
   // 会場の別名（「名古屋ドーム」）で使った地名は、もう一度は使わない
-  const places = PLACE_NAMES.filter((place) => raw.includes(place) && ![...terms, ...consumed].some((term) => term.includes(normalizeTerm(place))));
+  // 【R18】地名が、もっと長い名前の一部（「京都橘高校」の「京都」）のときは、地名にしない（ライブの名前・会場にその長い形があるときだけ地名）
+  const partOfLongerName = (place) => {
+    const at = raw.indexOf(place);
+    const tail = /^[一-龯々]+/.exec(raw.slice(at + place.length))?.[0];
+    return Boolean(tail) && !list.some((show) => show.search.includes(normalizeTerm(`${place}${tail}`)));
+  };
+  const places = PLACE_NAMES.filter((place) => raw.includes(place) && !partOfLongerName(place) && ![...terms, ...consumed].some((term) => term.includes(normalizeTerm(place))));
   if (matched && places.length) {
     list = list.filter((show) => places.every((place) => show.search.includes(normalizeTerm(place))));
     terms.push(...places.map((place) => normalizeTerm(place)));

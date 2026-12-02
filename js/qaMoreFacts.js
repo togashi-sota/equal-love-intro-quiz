@@ -21,6 +21,7 @@ import { HISTORY_EVENTS } from "./data/historyEvents.js";
 import { scheduleOf } from "./qaRefs.js";
 import { SETLIST_PERFORMANCES } from "./data/setlists.js";
 import { COMMERCIALS } from "./data/commercials.js";
+import { makeResultSet, songItems } from "./qaResultSet.js";
 import { SONG_RECORDS } from "./data/cdSales.js";
 
 const fmt = (dateText) => {
@@ -411,7 +412,7 @@ function answerCouplingSongs(parsed, raw) {
   if (!work) return null;
   const songs = SONGS.filter((entry) => entry.workId === workId && entry.category !== CATEGORY.TITLE_TRACK && entry.category !== CATEGORY.SPECIAL);
   if (!songs.length) return make("notFound", "couplingSongs", { reason: "noData", text: `「${work.title}」のカップリング曲は、アプリに登録されていません。` });
-  return make("answer", "couplingSongs", { text: `「${work.title}」のカップリング曲（表題曲ではない曲）は、${songs.map((entry) => `「${entry.title}」`).join("・")}です。`, details: songs.map((entry) => `「${entry.title}」：${entry.category}${(entry.center ?? []).length ? `・センター ${entry.center.join("・")}` : ""}`), answerSongId: songs.length === 1 ? songs[0].id : null, evidence: [source("楽曲のデータ")] });
+  return make("answer", "couplingSongs", { resultSet: makeResultSet("song", `「${work.title}」のカップリング曲`, songItems(songs), "given"), text: `「${work.title}」のカップリング曲（表題曲ではない曲）は、${songs.map((entry) => `「${entry.title}」`).join("・")}です。`, details: songs.map((entry) => `「${entry.title}」：${entry.category}${(entry.center ?? []).length ? `・センター ${entry.center.join("・")}` : ""}`), answerSongId: songs.length === 1 ? songs[0].id : null, evidence: [source("楽曲のデータ")] });
 }
 
 // 「8周年ツアーの横浜スタジアム公演は何曜日だった？」：ライブの記録の公演の日の曜日（会場で絞る）

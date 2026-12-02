@@ -1003,7 +1003,7 @@ function answerSalesRecord(parsed) {
     const pair = /センターが?(2人|二人|ふたり)|Wセンター|ダブルセンター/.test(raw);
     if (pair) songs = songs.filter((song) => (song.center ?? []).length === 2 && !song.center.includes("全員"));
     if (!songs.length) return notFound("salesRecord", "当てはまる曲は、アプリに登録されていません。", { reason: "noData" });
-    return result(QA_STATUS.ANSWER, "salesRecord", { handled: pair ? ["pairCenter"] : [], text: `Billboard JAPAN Hot 100 で1位になった曲${pair ? "のうち、センターが2人の曲" : ""}は、${songs.map((song) => `「${song.title}」（センター ${(song.center ?? []).join("・") || "登録なし"}）`).join("・")}です。`, evidence: [salesEvidence()], answerSongId: songs.length === 1 ? songs[0].id : null });
+    return result(QA_STATUS.ANSWER, "salesRecord", { resultSet: makeResultSet("song", "Billboard JAPAN Hot 100 で1位になった曲", songItems(songs.slice().sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)))), "asc"), handled: pair ? ["pairCenter"] : [], text: `Billboard JAPAN Hot 100 で1位になった曲${pair ? "のうち、センターが2人の曲" : ""}は、${songs.map((song) => `「${song.title}」（センター ${(song.center ?? []).join("・") || "登録なし"}）`).join("・")}です。`, evidence: [salesEvidence()], answerSongId: songs.length === 1 ? songs[0].id : null });
   }
   return null;
 }
@@ -1211,7 +1211,7 @@ function answerYoutube(memberIds, parsed) {
     return result(QA_STATUS.ANSWER, "youtube", { reason: "inferredOnly", text: `出演が推定（題名・概要欄の名前などから判断。確定ではない）になっている動画は${inferredAll.length}本です。`, details: inferredAll.map((video) => `${youtubeDate(video)}「${video.title}」（推定：${(video.inferredMemberIds ?? video.memberIds ?? []).map(nameOf).filter(Boolean).join("・") || "メンバー"}）`), links: [{ label: "YouTube 出演図鑑を開く", target: { kind: "youtubeAppearances" } }] });
   }
   // 【R15】出演者がまだ分かっていない動画
-  if (/分かってない|わかってない|分かっていない|わかっていない|分からない動画|わからない動画|未確認|出演者不明/.test(raw) && !memberIds.length) {
+  if (/分かってない|わかってない|分かっていない|わかっていない|分からない動画|わからない動画|未確認|出演者不明|確認できていない|確認できてない|確認されていない|決まっていない/.test(raw) && !memberIds.length) {
     const unknownCast = everything.filter((video) => video.status === APPEARANCE_STATUS.UNCONFIRMED && inPeriodRaw(video, period));
     if (!unknownCast.length) return notFound("youtubeUnconfirmed", "出演者がまだ確認されていない動画は、YouTube 出演図鑑にありません。", { links: [{ label: "YouTube 出演図鑑を開く", target: { kind: "youtubeAppearances" } }] });
     return result(QA_STATUS.ANSWER, "youtubeUnconfirmed", { text: `出演者がまだ確認されていない動画は${unknownCast.length}本です（YouTube 出演図鑑）。`, details: unknownCast.map((video) => `${youtubeDate(video)}「${video.title}」`), links: [{ label: "YouTube 出演図鑑で見る", target: { kind: "youtubeAppearances" } }] });
@@ -1694,6 +1694,11 @@ function answerDateArithmetic(parsed, today) {
     const oldest = sorted[0];
     const youngest = sorted.at(-1);
     const gap = computeAge(oldest.birthday, youngest.birthday);
+    // 【R18】「何日離れてる？」：生年月日の日数の差
+    if (/何日/.test(raw)) {
+      const days = daysBetween(oldest.birthday, youngest.birthday);
+      return result(QA_STATUS.ANSWER, "ageDiff", { text: `今のメンバーで最年長の${oldest.name}（${formatQaDate(oldest.birthday)}生まれ）と最年少の${youngest.name}（${formatQaDate(youngest.birthday)}生まれ）の生まれた日は、${days.toLocaleString("ja-JP")}日離れています。`, answerMemberIds: [oldest.id, youngest.id], evidence: [profileEvidence] });
+    }
     return result(QA_STATUS.ANSWER, "ageDiff", { text: `今のメンバーで最年長の${oldest.name}（${computeAge(oldest.birthday, today)}歳）と最年少の${youngest.name}（${computeAge(youngest.birthday, today)}歳）は、生年月日で${gap}歳離れています（今の年齢の差も${computeAge(oldest.birthday, today) - computeAge(youngest.birthday, today)}歳）。`, details: [`${oldest.name}：${formatQaDate(oldest.birthday)}生まれ`, `${youngest.name}：${formatQaDate(youngest.birthday)}生まれ`], evidence: [profileEvidence], links: [memberLink(oldest.id), memberLink(youngest.id)] });
   }
   // 一番背が高い人と低い人の差
@@ -2322,6 +2327,14 @@ function decide(parsed, today) {
   if (/歌詞(を|の)?(全部|ぜんぶ|書いて|教えて|見せて|載せて)|歌詞全文/.test(parsed.raw)) {
     return result(QA_STATUS.REFUSE, "lyricsText", { text: "歌詞の本文はお答えしていません（歌詞は著作物のため、この質問AIには載せていません）。", details: ["歌詞は、CD の歌詞カードや公式の配信サービスで確かめてください。"] });
   }
+  // 【R18】「次のシングルの発売日は？」：発表済みの次のシングルが登録に無ければ、ほかの発売（映像商品など）で答えない
+  if (/次の(シングル|新曲|CD)(の)?(発売|リリース|発売日|いつ)|次のシングル(は|って)?いつ/.test(parsed.raw) && !CD_BONUS_WORKS.some((work) => work.kind === "single" && work.releaseDate > today)) {
+    return notFound("upcomingWork", "次のシングルの発売は、アプリに登録されていません（まだ発表されていないか、まだ登録していません）。", { reason: "notAnnounced", details: ["発表されたら、公式サイトの NEWS・DISCOGRAPHY で確認できます。"] });
+  }
+  // 【R18】「〜を欠席するメンバーはいる？」：欠席・休演の発表は登録していない（予定の日付で答えない）
+  if (/欠席|休演|出られない|不参加|休む(メンバー|人)/.test(parsed.raw)) {
+    return notFound("absence", "メンバーの欠席・休演の情報は、アプリに登録していません（公式サイトの NEWS で確認してください）。", { reason: "noData" });
+  }
   // 【R16】「次のシングルのセンター」：予想ではなく、まだ発表されていない事実（「誰になると思う？」は予想なので答えない）
   if (/次の(シングル|表題曲|曲|新曲)の?センター|次回作の?センター/.test(parsed.raw) && !/思う|予想|なりそう|なってほしい|願/.test(parsed.raw)) {
     return notFound("upcomingWork", "次のシングル（の発売・センター）は、アプリに登録されていません（まだ発表されていないか、まだ登録していません）。", { reason: "notYet", details: ["発表された情報は、「最新情報」や公式サイトで確かめてください。"], links: [{ label: "公式サイトの NEWS を開く", url: "https://equal-love.jp/news/" }] });
@@ -2351,6 +2364,15 @@ function decide(parsed, today) {
   // 【R18】ライブでの曲の曲順（「5周年コンサートだと、ヒロインズは何曲目だった？」）：CD の収録の順番ではない
   if (song && /何曲目|何番目/.test(parsed.raw) && /ライブ|公演|コンサート|周年|ツアー|フェス|DAY|日目|武道館|アリーナ|スタジアム|ドーム/i.test(parsed.raw)) {
     const { shows, terms } = matchLiveShows(parsed.raw.normalize("NFKC").split(song.title).join(" "), { year: parsed.year ?? null });
+    if (shows.length === 1) {
+      const selection = selectShowPerformances(shows[0], parsed.raw, { venueTerms: terms });
+      const live = selection.perfs.length ? answerShowSongFilter(shows[0], selection.perfs, parsed.raw, parsed.memberIds.map(nameOf)) : null;
+      if (live && live.status !== QA_STATUS.UNKNOWN) return result(live.status, live.intent, live);
+    }
+  }
+  // 【R18】ライブで歌った曲の条件（「〜と共演した曲」「2回歌った曲」「〜日目だけの曲」）：ライブが1つに決まれば、予定の検索より先に
+  if (!song && /曲/.test(parsed.raw) && /共演|一緒に|コラボ|2回|二回|だけ|しか/.test(parsed.raw) && /ライブ|公演|コンサート|周年|ツアー|フェス|DAY|日目|武道館|アリーナ|スタジアム|ドーム|国立/i.test(parsed.raw)) {
+    const { shows, terms } = matchLiveShows(parsed.raw, { year: parsed.year ?? null, memberNames: parsed.memberIds.map(nameOf) });
     if (shows.length === 1) {
       const selection = selectShowPerformances(shows[0], parsed.raw, { venueTerms: terms });
       const live = selection.perfs.length ? answerShowSongFilter(shows[0], selection.perfs, parsed.raw, parsed.memberIds.map(nameOf)) : null;
@@ -2755,7 +2777,7 @@ function isBareNameQuestion(parsed, bare) {
 //  1. 曲の一覧：曲の条件（表題曲・カップリング・何枚目のシングル・ソロ曲など）のうち、一覧の曲がまだ満たしていない条件で絞る
 //  2. 日付のある一覧：「初めて」「最初」「一番古い」→ いちばん古いもの、「一番新しい」「最新」「一番最近」→ いちばん新しいものを選ぶ
 //  一覧が1件以下・聞いていない・答え方が自分で選んだときは何もしない（null）。絞った結果が0件なら「当てはまるものは無い」と答える
-const FIRST_WORDS = /(初めて|はじめて|最初)(に)?(の)?(センター|表題曲|シングル|曲|出た|出演|務めた|担当|やった|した|発売|リリース|公開|のCM|CM)|一番(古い|早い|最初)|いちばん(古い|早い|最初)/;
+const FIRST_WORDS = /(初めて|はじめて|最初)(に)?(の)?(センター|表題曲|シングル|曲|出た|出演|務めた|担当|やった|した|発売|リリース|公開|のCM|CM)|(初めて|はじめて|最初に).{0,12}(とった|取った|なった|獲得|達成|入った)|一番(古い|早い|最初)|いちばん(古い|早い|最初)/;
 const LATEST_WORDS = /一番新しい|いちばん新しい|最新の|一番最近|いちばん最近|直近の|最後に(出た|発売|リリース|公開)/;
 function refineListAnswer(parsed, answer, today) {
   const set = answer?.resultSet;
@@ -3908,6 +3930,11 @@ export function answerQuestion(text, options = {}) {
     const personClause = /(演じた|演じている|務めた|務めている|担当した|担当している|になった|をしている|をしてる|やってる|やっていた|出た|出ている|出てる|開いた|描いた)(メンバー|人|子)(が|の|は|って)(?!誰|だれ|何人|いる)/.exec(parsed.raw.normalize("NFKC"));
     if (personClause && !contextNote && !answer.guarded && answer.status === QA_STATUS.ANSWER && (guard = "personClause") && !(answer.answerMemberIds ?? []).length && !answer.answerMemberId && !MEMBERS.some((member) => answer.text.includes(member.name))) {
       answer = notFound("droppedCondition", `「${parsed.raw.normalize("NFKC").slice(0, personClause.index + personClause[0].length - personClause[3].length).replace(/^.*[、。]/, "").slice(-24)}」が誰かを決められなかったため、答えを確定しません。`, { reason: "partialCondition", details: ["先にその人の名前を聞いてから、続けて聞くと答えられることがあります。"] });
+    }
+    // 【R18】「その中で〜」「そのうち〜」と前の答えの中から聞いたのに、前の答えを使わずに答えた答え（全体から探した答え）は、確定しない
+    if (conversation && answer.status === QA_STATUS.ANSWER && !contextNote && !answer.contextNote && /^(じゃあ|では)?[、,\s]*(その中|そのうち|この中|それらの中|その(\d|[二三四])(人|曲|つ)の(うち|中))/.test(original.raw.normalize("NFKC").trim()) && (conversation.dialog?.turns ?? []).some((turn) => turn.status === QA_STATUS.ANSWER)) {
+      guard = "droppedContext";
+      answer = notFound("droppedCondition", "前の答えの中から絞って答える仕組みが、この質問には無いため、答えを確定しません（全体から探した答えは出しません）。", { reason: "partialCondition", details: ["条件を入れて、もう一度はじめから聞いてみてください。"] });
     }
     // 【R16】2つ以上の条件があるのに、答えに出てこない条件があれば（その条件を使っていない）、答えを確定しない
     const uncovered = answer.guarded ? null : findUncoveredCondition(questionConditions(parsed), answer, normalizeTerm);
