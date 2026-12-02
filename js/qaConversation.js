@@ -30,6 +30,7 @@ export function createQaConversation() {
 
 export function resetQaConversation(conversation) {
   if (!conversation) return;
+  // 【R18】conversation.dialog（会話の状態・確かめた候補）は、話題を消しても残す（js/qaDialog.js が自分で古いものを消す）
   conversation.subject = null;
   conversation.lastQuestion = null;
   conversation.lastIntent = null;

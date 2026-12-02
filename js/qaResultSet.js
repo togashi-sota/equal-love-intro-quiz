@@ -21,6 +21,7 @@ const fmt = (dateText) => {
   return d ? `${y}年${m}月${d}日` : m ? `${y}年${m}月` : y ? `${y}年` : "";
 };
 const MEMBER_BY_NAME = new Map(MEMBERS.map((member) => [member.name, member.id]));
+const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
 
 // ---- 項目を作る（既存のデータから。表示の名前・日付・探すための文字・つながり） ----
 function item(type, id, label, date, searchText, extra = {}) {
@@ -212,6 +213,14 @@ export function applyResultOp(resultSet, op) {
     items = items.filter((entry) => op.memberIds.every((id) => (entry.memberIds ?? []).includes(id) || entry.search.includes(normalizeTerm(MEMBERS.find((member) => member.id === id)?.name ?? "~"))));
     applied.push(`メンバー（${op.memberIds.map((id) => MEMBERS.find((member) => member.id === id)?.name).join("・")}）`);
   }
+  // 【R18】曲の条件（構造）：一覧の曲の記録に当てる
+  if (op.songConstraints?.length) {
+    items = items.filter((entry) => {
+      const song = SONG_BY_ID.get(entry.songId ?? entry.id);
+      return Boolean(song) && op.songConstraints.every((constraint) => constraint.test(song));
+    });
+    applied.push(op.songConstraints.map((constraint) => constraint.label).join("・"));
+  }
   if (op.year) {
     items = items.filter((entry) => String(entry.date ?? "").startsWith(String(op.year)));
     applied.push(`${op.year}年`);
@@ -252,7 +261,7 @@ export function applyResultOp(resultSet, op) {
     else if (op.pick.which === "last") picked = items.at(-1);
     else if (Number.isInteger(op.pick.index)) picked = items[op.pick.index] ?? null;
     applied.push(op.pick.which === "newest" ? "一番新しいもの" : op.pick.which === "oldest" ? "一番古いもの" : op.pick.which === "first" ? `今の並び（${order === "desc" ? "新しい順" : order === "asc" ? "古い順" : "答えに出した順"}）の一番上` : op.pick.which === "last" ? "今の並びの一番下" : `今の並びの${(op.pick.index ?? 0) + 1}番目`);
-  } else if (items.length === 1 && (terms.length || op.memberIds.length || op.year)) picked = items[0];
+  } else if (items.length === 1 && (terms.length || op.memberIds.length || op.year || op.songConstraints?.length)) picked = items[0];
   return { items, order, applied, picked, empty: false };
 }
 

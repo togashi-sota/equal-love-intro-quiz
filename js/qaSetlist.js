@@ -182,7 +182,8 @@ function answerSetlistOf(raw, normalized, year, today, memberNames = []) {
         intent: "setlist",
         text: `当てはまるライブが${withPerfs.length}つあります。どれのことですか？`,
         details: [],
-        candidates: withPerfs.map((show) => ({ label: `${show.title}（${formatDate(show.startDate)}）`, question: `${show.title.replace(/[「」『』]/g, " ")}のセトリ`.replace(/\s+/g, " ") })),
+        // 【R18】選んだら、元の質問（raw）をそのライブに決めてもう一度答える（bind）
+        candidates: withPerfs.map((show) => ({ label: `${show.title}（${formatDate(show.startDate)}）`, question: `${show.title.replace(/[「」『』]/g, " ")}のセトリ`.replace(/\s+/g, " "), rerun: raw, bind: { type: "live", id: show.key }, date: show.startDate })),
         evidence: [evidence()],
         links: [],
       };

@@ -152,7 +152,7 @@ function extractMemberFilters(raw, today = null) {
     filters.push({ key: "bloodTypeNot", op: "ne", label: `${notBlood[1]}型以外`, test: (m) => Boolean(m.bloodType) && m.bloodType !== `${notBlood[1]}型`, value: (m) => m.bloodType });
   }
   // 【R17】卒業したメンバー（「卒業したメンバーで〜」「元メンバーの中で」）
-  if (/卒業した(メンバー|人|子)|卒業生|元メンバー|卒業メンバー/.test(raw)) filters.push({ key: "graduated", label: "卒業したメンバー", test: (m) => m.status === MEMBER_STATUS.GRADUATED, value: () => null });
+  if (/卒業した(メンバー|人|子)|卒業生|元メンバー|卒業メンバー/.test(raw) && !/(卒業した(メンバー|人|子)|卒業生|元メンバー|卒業メンバー)(も|を)?(含め|含む|含み|含んで|入れ|込み|込みで)/.test(raw)) filters.push({ key: "graduated", label: "卒業したメンバー", test: (m) => m.status === MEMBER_STATUS.GRADUATED, value: () => null });
   // 【R17】「ちょうど158cm」「158cmの人」：同じ身長
   const heightExact = /(ちょうど|丁度)\s*(\d{3}(?:\.\d)?)\s*(cm|センチ)|(?:身長(が|は)?)\s*(\d{3}(?:\.\d)?)\s*(cm|センチ)\s*(の|ちょうど)/.exec(raw);
   if (heightExact) {

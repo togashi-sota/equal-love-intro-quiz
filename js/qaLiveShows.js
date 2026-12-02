@@ -146,7 +146,20 @@ const PLACE_NAMES = ["北海道", "青森", "岩手", "宮城", "秋田", "山�
 
 // 質問の言葉に当たるライブ。year：年で絞る。memberNames：卒業コンサートのメンバー
 // 戻り値：{ shows, terms（会場・地名として使った言葉。公演の日を会場で絞るのに使う）}
-export function matchLiveShows(rawText, { year = null, memberNames = [] } = {}) {
+// 【R18】確かめる流れで選んだライブ（元の質問をもう一度答える間だけ、そのライブに決める）
+let boundShowKey = null;
+export function setBoundShow(key) {
+  boundShowKey = key ?? null;
+}
+
+export function matchLiveShows(rawText, options = {}) {
+  const found = matchLiveShowsFree(rawText, options);
+  if (!boundShowKey) return found;
+  const bound = liveShowByKey(boundShowKey);
+  return bound ? { ...found, shows: [bound] } : found;
+}
+
+function matchLiveShowsFree(rawText, { year = null, memberNames = [] } = {}) {
   // グループ名（「イコラブ」「＝LOVE」）は、ライブの名前の手がかりにしない（題名に「イコラブ」が入ったツアーに当てない）
   const raw = String(rawText ?? "").normalize("NFKC").replace(/イコラブ|いこらぶ|イコールラブ|[=＝]\s*LOVE(?!\s*(STADIUM|DOME|in|ARENA|全国|アリーナ|\d))/gi, " ");
   let normalized = expandShortNames(normalizeTerm(raw));

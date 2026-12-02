@@ -158,7 +158,7 @@ const MEMBER_ATTRIBUTE = /何歳|年齢|誕生日|出身|身長|血液型|メン
 const TOGETHER_WORDS = /だけで|2人で|二人で|ふたりで|一緒に|共演|同じ|ユニット|コンビ|ペア|何歳差|歳差|差は|違い|比べ|どっちが|どちらが/;
 // 選ぶ言葉と、選んだ人（answerMemberChoice と同じ決まり）
 const CHOICE_PHRASE = /(年上|年下|お姉さん|若い|背が高い|背の高い|背が低い|背の低い|大きい|小さい|卒業した|卒業してる|卒業している|今もいる|今もメンバー|現役|残ってる)(の方|のほう|ほう|方|人|子)?(の|は|って|が)?/;
-function pickMemberByWord(ids, text) {
+export function pickMemberByWord(ids, text) {
   const members = ids.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean);
   const t = String(text ?? "");
   if (/卒業/.test(t)) return members.filter((m) => m.status === "graduated");
