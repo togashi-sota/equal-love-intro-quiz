@@ -52,6 +52,7 @@ import { setBoundShow } from "./qaLiveShows.js";
 import { setSetlistFilterToday, singersInNote } from "./qaSetlist.js";
 import { answerReleaseQuestion } from "./qaRelease.js";
 import { answerBeginnerQuestion } from "./qaBeginner.js";
+import { answerRoleQuestion } from "./qaRoles.js";
 import { liveShowByKey, liveShowOfPerformance, matchLiveShows, selectShowPerformances, describeMissingSetlist, asksShowVideo, answerShowVideos, describeShow, dayAsked, liveShowItems } from "./qaLiveShows.js";
 // 【2026-12-02 R15】条件を独立して取り出して組み合わせる・メンバーの登録の文を言葉で探す
 import { answerByConditions, extractQaPeriod, BIRTHPLACE_NOTE, filterMembersByQuestion } from "./qaConditions.js";
@@ -618,6 +619,7 @@ function answerMusicTvOfSong(song, parsed = null) {
   }
   return result(QA_STATUS.ANSWER, "musicTvOfSong", {
     text: `「${song.title}」を音楽番組で披露した記録は、登録上${records.length}回です。`,
+    resultSet: makeResultSet("tv", `「${song.title}」を披露した音楽番組`, tvItems(records), "asc"),
     details: [`最初：${formatQaDate(records[0].date)}「${records[0].program}」`, `最近：${formatQaDate(last.date)}「${last.program}」`],
     evidence: [evidence("音楽番組の出演記録（披露曲が確認できたもの）")],
     links: [{ label: "音楽番組の記録で見る", target: { kind: "tvAppearances", focusDate: last.date } }],
@@ -2363,6 +2365,9 @@ function decide(parsed, today) {
     const track = tracks[index];
     if (track) return result(QA_STATUS.ANSWER, "trackOfWork", { text: `${cdBonusWorkLabel(trackWork)}「${trackWork.title}」の${index + 1}曲目は「${track.title}」です（${trackWork.types[0].name}の収録順）。`, answerSongId: track.songId ?? null, subjectWorkId: trackWork.workId, details: [`収録曲：${tracks.map((entry, i) => `${i + 1}. ${entry.title}`).join("／")}`], evidence: [cdEvidence()] });
   }
+  // 【R18】舞台・声優の役（「〜でツチノコ役だったのは？」「齊藤なぎさが駅メモで演じたキャラは？」）
+  const roleAnswer = answerRoleQuestion(parsed);
+  if (roleAnswer) return roleAnswer;
   // 【R18】初めての人の質問（言葉の意味・初めてのライブ・CD の Type の違い）
   const beginner = answerBeginnerQuestion(parsed);
   if (beginner) return beginner;
@@ -2845,7 +2850,7 @@ function resolveFollowUp(parsed, conversation) {
   if (back?.ids?.length) {
     const rawText = parsed.raw.normalize("NFKC");
     const note = `前のターン（${back.turn.question}）の答えについて答えています。`;
-    const asksWithin = /の(中で|うち|中から|なか)/.test(rawText.slice(rawText.indexOf(back.phrase) + back.phrase.length, rawText.indexOf(back.phrase) + back.phrase.length + 6));
+    const asksWithin = /^(の)?(中で|うち|中から|なか)|^で[、,\s]/.test(rawText.slice(rawText.indexOf(back.phrase) + back.phrase.length, rawText.indexOf(back.phrase) + back.phrase.length + 6));
     // 人の一覧から比べて1人を選び、その人のことを聞く（「さっきの東京出身の2人のうち、年下の方の身長は？」）
     if (asksWithin && back.kind === "members" && back.ids.length >= 2) {
       const picked = pickMemberByWord(back.ids, rawText);
@@ -2933,12 +2938,13 @@ function resolveFollowUp(parsed, conversation) {
     if (replaced !== conversation.lastQuestion) return { kind: "rewrite", texts: [replaced], note: `前の質問（${conversation.lastQuestion}）の年を「${newYear}」にして答えています。` };
   }
   // 【R18】「それを歌ってる人たちの出身地は？」：前の答えの曲（一覧）を歌っている人に置きかえて、1人ずつ答える
-  const singersAsk = /^(じゃあ)?[、,\s]*(それ|それら|その曲|その曲たち|それぞれ)(を|の)?(歌って(い)?る|歌った|歌唱(している|した)?)(人|メンバー|子)(たち)?(の|は|って)/.exec(parsed.raw.normalize("NFKC").trim());
+  const singersAsk = /^(じゃあ)?[、,\s]*(それ|それら|その曲|その曲たち|それぞれ)(を|の)?(歌って(い)?る|歌った|歌唱(している|した)?)(人|メンバー|子|\d人|[二三四五]人)(たち)?(の中で|のうち|の|は|って)/.exec(parsed.raw.normalize("NFKC").trim());
   const listSongIds = conversation.lastResultSet?.type === "song" ? conversation.lastResultSet.items.map((item) => item.songId ?? item.id) : conversation.lastAnswerSongId ? [conversation.lastAnswerSongId] : [];
   if (singersAsk && listSongIds.length && !parsed.memberIds.length) {
     const singerIds = [...new Set(listSongIds.flatMap((id) => (SONG_BY_ID.get(id)?.members ?? []).map((name) => MEMBERS.find((member) => member.name === name)?.id)).filter(Boolean))];
     if (singerIds.length >= 1 && singerIds.length <= 8) {
       const rest = parsed.raw.normalize("NFKC").trim().slice(singersAsk.index + singersAsk[0].length);
+      if (/の中で|のうち/.test(singersAsk[9] ?? "") && singerIds.length >= 2) return { kind: "memberChoice", memberIds: singerIds };
       const note = `前の答えの曲を歌っている${singerIds.map(nameOf).join("・")}について答えています。`;
       if (singerIds.length === 1) return { kind: "rewrite", texts: [`${nameOf(singerIds[0])}の${rest}`], note };
       return { kind: "map", items: singerIds.map((id) => ({ id, name: nameOf(id), text: `${nameOf(id)}の${rest}` })), note };
@@ -2955,6 +2961,8 @@ function resolveFollowUp(parsed, conversation) {
     const previousSongId = conversation.lastAnswerSongId ?? null;
     const excludeTitle = /もう1曲|もう一曲|ほかに|他に|ほかの|他の/.test(parsed.raw) ? (SONG_BY_ID.get(previousSongId)?.title ?? (conversation.refTurns?.[0]?.topic ?? []).filter((ref) => ref.type === "song").map((ref) => SONG_BY_ID.get(ref.id)?.title)[0] ?? null) : null;
     const songs = (item.songs ?? []).filter((title) => !excludeTitle || title !== excludeTitle);
+    const attribute = /センター|誰が歌|何枚目|発売|カップリング|作詞|作曲/.exec(parsed.raw);
+    if (attribute && songs.length === 1) return { kind: "rewrite", texts: [`「${songs[0]}」の${parsed.raw.normalize("NFKC").slice(parsed.raw.normalize("NFKC").indexOf(attribute[0]))}`], note: `前の答えの番組（${formatQaDate(item.date)}の「${item.label}」）で歌った「${songs[0]}」について答えています。` };
     return { kind: "answerText", answer: songs.length
       ? result(QA_STATUS.ANSWER, "musicTvQuery", { text: `${formatQaDate(item.date)}の「${item.label}」で${excludeTitle ? `「${excludeTitle}」のほかに` : ""}歌った曲は、${songs.map((title) => `「${title}」`).join("・")}です。`, contextNote: `前の答えの番組（${formatQaDate(item.date)}の「${item.label}」）について答えています。`, answerSongId: songs.length === 1 ? SONGS.find((song) => song.title === songs[0])?.id ?? null : null, evidence: [evidence("音楽番組の出演記録（披露曲が確認できたもの）")] })
       : notFound("musicTvQuery", `${formatQaDate(item.date)}の「${item.label}」で${excludeTitle ? "ほかに" : ""}歌った曲は、登録されていません。`, { reason: "noData" }) };
