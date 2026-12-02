@@ -38,9 +38,10 @@ function buildDocs() {
   const events = snapshot?.events ?? [];
   if (docs && docsCalendarSize === events.length) return docs;
   const list = [];
-  const add = (kind, text, target = null) => {
+  // target：アプリの中の開く先／url：公式の情報（アプリに開くページが無いとき）
+  const add = (kind, text, target = null, url = null) => {
     const norm = normalizeTerm(text);
-    if (norm.length >= 4) list.push({ kind, text, target, grams: gramsOf(norm) });
+    if (norm.length >= 4) list.push({ kind, text, target, url, grams: gramsOf(norm) });
   };
   const profileOf = (id) => MEMBER_PROFILES.find((profile) => profile.memberId === id);
   MEMBERS.forEach((member) => {
@@ -57,7 +58,7 @@ function buildDocs() {
   SONGS.forEach((song) => add("曲", `「${song.title}」（${song.single}・${fmt(song.releaseDate)}）`, { kind: "song", songId: song.id }));
   LIVE_EVENTS.forEach((event) => add("ライブ", `${event.title}（${fmt(event.startDate)}・${(event.venues ?? []).map((venue) => venue.name).join("・")}）`, { kind: "liveHub", view: "history", liveId: event.id }));
   SETLIST_PERFORMANCES.forEach((perf) => add("セトリ", `${perf.title}${perf.dayLabel ? `（${perf.dayLabel}）` : ""}のセットリスト（${fmt(perf.date)}）`, perf.liveId ? { kind: "liveHub", view: "history", liveId: perf.liveId } : null));
-  LIVE_VIDEO_PRODUCTS.forEach((product) => add("ライブ映像", `${product.title}（${fmt(product.releaseDate)}発売${product.status === "upcoming" ? "予定" : ""}）`));
+  LIVE_VIDEO_PRODUCTS.forEach((product) => add("ライブ映像", `${product.title}（${fmt(product.releaseDate)}発売${product.status === "upcoming" ? "予定" : ""}）`, null, product.sourceUrl ?? null));
   events.forEach((event) => !event.missing && add("予定", `${fmt(event.dates[0])}：${event.title}`, { kind: "calendar", date: event.dates[0] }));
   docs = list;
   docsCalendarSize = events.length;
@@ -88,5 +89,5 @@ export function findRelatedInfo(rawText, limit = 3) {
   }
   scored.sort((a, b) => b.coverage - a.coverage || b.shared - a.shared || a.doc.text.length - b.doc.text.length);
   const seen = new Set();
-  return scored.filter(({ doc }) => !seen.has(doc.text) && seen.add(doc.text)).slice(0, limit).map(({ doc }) => ({ kind: doc.kind, text: doc.text, target: doc.target }));
+  return scored.filter(({ doc }) => !seen.has(doc.text) && seen.add(doc.text)).slice(0, limit).map(({ doc }) => ({ kind: doc.kind, text: doc.text, target: doc.target, url: doc.url }));
 }

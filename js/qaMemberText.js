@@ -10,6 +10,7 @@ import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
 import { MEMBER_PROFILES } from "./data/memberProfiles.js";
 import { MEMBER_ACTIVITIES } from "./data/memberActivities.js";
 import { normalizeTerm } from "./qaText.js";
+import { extractQaPeriod } from "./qaConditions.js";
 
 // 質問の言葉 → 登録の文に出てくる言葉
 const SYNONYMS = [
@@ -50,7 +51,7 @@ function memberTexts() {
     addSentences("加入のきっかけ", profile?.auditionMotivation?.text);
     addSentences("エピソード", profile?.episodeNote?.text);
     [["hobbies", "趣味"], ["skills", "特技"], ["favoriteThings", "好きなもの"], ["qualifications", "資格"]].forEach(([key, label]) => (profile?.[key]?.items ?? []).forEach((item) => rows.push({ label, text: item })));
-    MEMBER_ACTIVITIES.filter((activity) => activity.memberId === member.id || (activity.relatedMemberIds ?? []).includes(member.id)).forEach((activity) => rows.push({ label: "個人活動", memberIds: [activity.memberId, ...(activity.relatedMemberIds ?? [])], text: `${activity.title}${activity.description ? `：${String(activity.description).slice(0, 110)}` : ""}` }));
+    MEMBER_ACTIVITIES.filter((activity) => activity.memberId === member.id || (activity.relatedMemberIds ?? []).includes(member.id)).forEach((activity) => rows.push({ label: "個人活動", memberIds: [activity.memberId, ...(activity.relatedMemberIds ?? [])], startDate: activity.startDate ?? null, endDate: activity.endDate ?? null, text: `${activity.title}${activity.description ? `：${String(activity.description).slice(0, 110)}` : ""}` }));
     return { member, rows: rows.map((row) => ({ ...row, norm: normalizeTerm(row.text) })) };
   });
   return texts;
@@ -64,7 +65,8 @@ export function searchWordsOf(rawText, removeTerms = []) {
   let rest = normalizeTerm(raw);
   removeTerms.forEach((term) => (rest = rest.split(term).join(" ")));
   rest.split(/[\sのはがをにでもとへかや、。？?！!って]+/).forEach((chunk) => {
-    if (GENERIC.has(chunk)) return;
+    // 年・月・日だけのかたまり（「2025年」）は探す言葉にしない（その年の日付がある別の文に当たってしまう）
+    if (GENERIC.has(chunk) || /^(\d{4}年?|\d{1,2}月|\d{1,2}日|今年|去年|来年)$/.test(chunk)) return;
     const specific = /[一-龯ァ-ヶa-z0-9]{2,}/.test(chunk) || (chunk.length >= 4 && /^[ぁ-んー]+$/.test(chunk));
     if (specific && chunk.length <= 12) words.push(chunk);
   });
@@ -77,13 +79,14 @@ function quote(row) {
 }
 
 // メンバーを決めずに探す（「料理が得意なメンバー」）。当たる文があるメンバーを返す
-export function searchMembersByText(rawText, { activeOnly = true } = {}) {
+export function searchMembersByText(rawText, { activeOnly = true, today = null } = {}) {
   const words = searchWordsOf(rawText);
   if (!words.length) return null;
   // メンバーを決めずに探すときは、言い換えの表の言葉か、3文字以上の言葉だけ（短い言葉は多くの人に当たってしまう）
   const synonymWords = new Set(SYNONYMS.filter(([pattern]) => pattern.test(String(rawText ?? "").normalize("NFKC"))).flatMap(([, list]) => list.map((word) => normalizeTerm(word))));
   for (const word of words.filter((entry) => synonymWords.has(entry) || entry.length >= 3)) {
-    const hits = memberTexts().filter(({ member }) => !activeOnly || member.status === MEMBER_STATUS.ACTIVE).map(({ member, rows }) => ({ member, rows: rows.filter((row) => row.norm.includes(word)) })).filter((hit) => hit.rows.length);
+    const raw = String(rawText ?? "").normalize("NFKC");
+    const hits = memberTexts().filter(({ member }) => !activeOnly || member.status === MEMBER_STATUS.ACTIVE).map(({ member, rows }) => ({ member, rows: rows.filter((row) => row.norm.includes(word) && matchesTimeCondition(row, raw, today)) })).filter((hit) => hit.rows.length);
     // 当たりすぎる言葉（今のメンバーの半分以上）は、具体的でないので使わない
     if (hits.length && hits.length <= 5) return { word, hits };
   }
@@ -92,7 +95,28 @@ export function searchMembersByText(rawText, { activeOnly = true } = {}) {
 
 // メンバーを決めて探す（「諸橋沙夏ってダンスで何かできる？」）
 // withAll：2人以上を聞かれたとき、その全員が関わる個人活動の文だけを探す（1人分の文で答えない）
-export function searchMemberText(memberId, rawText, removeTerms = [], { withAll = [] } = {}) {
+// 文の日付（個人活動の始まり・終わり、文の中の「2026年11月14日」「2023年」）
+function rowDates(row) {
+  const dates = [row.startDate, row.endDate].filter(Boolean);
+  for (const match of String(row.text).matchAll(/(20\d{2})年(?:(\d{1,2})月(?:(\d{1,2})日)?)?/g)) {
+    dates.push(`${match[1]}-${String(match[2] ?? 1).padStart(2, "0")}-${String(match[3] ?? 1).padStart(2, "0")}`);
+  }
+  return dates;
+}
+
+// 【R15】質問の期間（年・月・今年）や「次の」「今後」を、引用する文の日付と照らす（条件を無視して関係する文だけで答えない）
+function matchesTimeCondition(row, raw, today) {
+  const period = today ? extractQaPeriod(raw, today) : null;
+  const dates = rowDates(row);
+  const inRange = (date, range) => date >= range.from && date <= range.to;
+  if (period && !dates.some((date) => inRange(date, period) || (period.otherRange && inRange(date, period.otherRange)))) return false;
+  // 記録・タイムを聞かれたら、時間や記録が書かれている文だけ（「マラソン」という言葉があるだけの文で答えない）
+  if (/記録|タイム|何時間|何分|自己ベスト|ベスト/.test(raw) && !/\d+時間|\d+分|\d+秒|記録|ベスト/.test(row.text)) return false;
+  if (today && /次の|次回|今後|これから|今度の|予定|決まって|出る予定/.test(raw) && !dates.some((date) => date >= today)) return false;
+  return true;
+}
+
+export function searchMemberText(memberId, rawText, removeTerms = [], { withAll = [], today = null } = {}) {
   const entry = memberTexts().find(({ member }) => member.id === memberId);
   if (!entry) return null;
   const together = withAll.length >= 2;
@@ -102,7 +126,7 @@ export function searchMemberText(memberId, rawText, removeTerms = [], { withAll 
   const LABEL_ORDER = ["個人活動", "特技", "趣味", "好きなもの", "資格", "紹介", "エピソード", "加入前の活動", "加入のきっかけ"];
   let rows = entry.rows
     .map((row) => ({ row, score: words.filter((word) => row.norm.includes(word)).length }))
-    .filter((item) => item.score > 0 && (!together || withAll.every((id) => (item.row.memberIds ?? []).includes(id))))
+    .filter((item) => item.score > 0 && (!together || withAll.every((id) => (item.row.memberIds ?? []).includes(id))) && matchesTimeCondition(item.row, String(rawText ?? "").normalize("NFKC"), today))
     .sort((a, b) => b.score - a.score || LABEL_ORDER.indexOf(a.row.label) - LABEL_ORDER.indexOf(b.row.label))
     .map((item) => item.row);
   if (!rows.length) return null;
@@ -125,8 +149,8 @@ export function searchMemberText(memberId, rawText, removeTerms = [], { withAll 
   return { word: words[0], rows: rows.slice(0, 4) };
 }
 
-export function answerMembersByText(rawText) {
-  const found = searchMembersByText(rawText);
+export function answerMembersByText(rawText, { today = null } = {}) {
+  const found = searchMembersByText(rawText, { today });
   if (!found) return null;
   return {
     status: "answer",
@@ -138,8 +162,8 @@ export function answerMembersByText(rawText) {
   };
 }
 
-export function answerMemberText(memberId, rawText, removeTerms = [], { withAll = [] } = {}) {
-  const found = searchMemberText(memberId, rawText, removeTerms, { withAll });
+export function answerMemberText(memberId, rawText, removeTerms = [], { withAll = [], today = null } = {}) {
+  const found = searchMemberText(memberId, rawText, removeTerms, { withAll, today });
   if (!found) return null;
   const member = MEMBERS.find((entry) => entry.id === memberId);
   const together = withAll.length >= 2;

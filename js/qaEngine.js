@@ -46,7 +46,7 @@ import { detectEventQuery, answerEventQuery, findEventAlias, containsWord, isOth
 import { answerStructuredQuestion } from "./qaStructured.js";
 import { answerSetlistQuestion, setlistPerformanceLabel, setlistPerformanceTitle } from "./qaSetlist.js";
 // 【2026-12-02 R15】条件を独立して取り出して組み合わせる・メンバーの登録の文を言葉で探す
-import { answerByConditions, extractQaPeriod } from "./qaConditions.js";
+import { answerByConditions, extractQaPeriod, BIRTHPLACE_NOTE } from "./qaConditions.js";
 import { answerMembersByText, answerMemberText } from "./qaMemberText.js";
 import { findRelatedInfo } from "./qaRelated.js";
 import { GROUP_INFO } from "./data/groupInfo.js";
@@ -666,7 +666,7 @@ function birthdayFromSchedule(member) {
   return { monthDay: `${Number(date.slice(5, 7))}月${Number(date.slice(8, 10))}日`, year: date.slice(0, 4), url: event.url };
 }
 
-function answerMemberBasic(memberId, key, today) {
+function answerMemberBasic(memberId, key, today, raw = "") {
   const member = MEMBER_BY_ID.get(memberId);
   const ev = [evidence("メンバーのプロフィール（公式サイト）", { checkedAt: member.profileSource?.lastVerifiedDate, urls: member.profileSource?.urls })];
   const links = [memberLink(memberId)];
@@ -688,7 +688,9 @@ function answerMemberBasic(memberId, key, today) {
   const fields = { birthplace: ["birthplace", "出身", "memberBirthplace"], height: ["heightCm", "身長", "memberHeight"], bloodType: ["bloodType", "血液型", "memberBloodType"] };
   const [field, label, intent] = fields[key];
   if (!member[field]) return notFound(intent, `${QA_NOT_FOUND_TEXT}${member.name}の${label}は、アプリに登録されていません。`, { links });
-  return result(QA_STATUS.ANSWER, intent, { text: `${member.name}の${label}は${member[field]}${field === "heightCm" ? "cm" : ""}です。`, evidence: ev, links });
+  // 【R15】「どこ生まれ？」：公式プロフィールにあるのは出身地（生まれた場所とは限らない）
+  const bornNote = key === "birthplace" && /生まれ/.test(raw ?? "") ? [BIRTHPLACE_NOTE] : [];
+  return result(QA_STATUS.ANSWER, intent, { text: `${member.name}の${label}は${member[field]}${field === "heightCm" ? "cm" : ""}です。`, details: bornNote, evidence: ev, links });
 }
 
 function tvEvidence() {
@@ -954,7 +956,9 @@ function answerYoutube(memberIds, parsed) {
   const old = parsed.has("past");
   const sorted = shownPool.slice().sort((a, b) => String(a.publishedAt).localeCompare(String(b.publishedAt)) * (old ? 1 : -1));
   const label = (video) => `${youtubeDate(video)}「${video.title}」${INFERRED_STATUSES.has(video.status) ? "（推定）" : ""}`;
-  const head = memberIds.length
+  const head = exact
+    ? `出演が確認されているメンバーが${who}${memberIds.length === 1 ? "だけ" : "の2人だけ"}の${yearText}動画は、YouTube 出演図鑑に${confirmed.length}本あります。`
+    : memberIds.length
     ? includeInferred
       ? `${who}${both}が出演した${yearText}動画は、確定${confirmed.length}本・推定${inferred.length}本です（YouTube 出演図鑑）。`
       : `${who}${both}の出演が確定している${yearText}動画は、YouTube 出演図鑑に${confirmed.length}本あります。`
@@ -966,6 +970,7 @@ function answerYoutube(memberIds, parsed) {
       ...sorted.slice(0, 5).map(label),
       ...(sorted.length > 5 ? [`ほか${sorted.length - 5}本（図鑑で見られます）`] : []),
       // 推定の動画の題名は、「確定」をはっきり聞かれていないときだけ見せる（数には入れない）
+      exact ? "出演者の記録がすべてとは限らないため、本編にほかのメンバーが出ていないとは言い切れません。" : null,
       !includeInferred && inferred.length ? `ほかに、出演が推定の動画が${inferred.length}本あります（数に入れていません）${/確定|確実|確認済|ちゃんと出|本当に出/.test(parsed.raw) ? "。" : `：${inferred.slice(0, 3).map((video) => `「${video.title}」`).join("・")}`}` : null,
     ].filter(Boolean),
     evidence: ev,
@@ -1454,9 +1459,16 @@ function searchMemberRecords(memberId, parsed, today) {
   const activities = getMemberActivities(MEMBER_ACTIVITIES, memberId).filter((activity) => ids.every((id) => activity.memberId === id || (activity.relatedMemberIds ?? []).includes(id)));
   const snapshot = getCalendarSnapshot();
   const events = (snapshot?.events ?? []).filter((event) => ids.every((id) => (event.memberIds ?? []).includes(id)) && !event.missing);
+  // 【R15】期間・「次の」を記録の日付と照らす
+  const period = extractQaPeriod(parsed.raw.normalize("NFKC"), today);
+  const futureOnly = /次の|次回|今後|これから|今度の|予定|決まって/.test(parsed.raw);
+  const dateOk = (date) => Boolean(date) && (!period || (date >= period.from && date <= period.to)) && (!futureOnly || date >= today);
+  // 記録・タイムを聞かれたら、時間や記録が書かれている記録だけ
+  const asksRecord = /記録|タイム|何時間|何分|自己ベスト|ベスト/.test(parsed.raw);
+  const recordOk = (text) => !asksRecord || /\d+時間|\d+分|\d+秒|記録|ベスト/.test(text);
   for (const chunk of chunks) {
-    const activityHits = activities.filter((activity) => normalizeTerm(`${activity.title} ${activity.description ?? ""}`).includes(chunk));
-    const eventHits = events.filter((event) => normalizeTerm(event.title).includes(chunk));
+    const activityHits = activities.filter((activity) => normalizeTerm(`${activity.title} ${activity.description ?? ""}`).includes(chunk) && recordOk(`${activity.title} ${activity.description ?? ""}`) && (!period && !futureOnly ? true : dateOk(activity.startDate)));
+    const eventHits = events.filter((event) => normalizeTerm(event.title).includes(chunk) && (!period && !futureOnly ? true : event.dates.some(dateOk)));
     if (!activityHits.length && !eventHits.length) continue;
     const eventDates = eventHits.flatMap((event) => event.dates.map((date) => ({ event, date }))).sort((a, b) => a.date.localeCompare(b.date));
     const past = eventDates.filter((item) => item.date < today);
@@ -1758,7 +1770,7 @@ function decide(parsed, today) {
   if ((song || workFromEntity) && has("releaseDate")) return answerReleaseDate(song, workFromEntity && !song ? workFromEntity : null);
   // 【R15】「りさちゃんが個人でやってるYouTubeのチャンネル名」：公式チャンネルの出演図鑑ではなく、個人活動から
   if (has("youtube") && memberId && /個人で|個人の|チャンネル名|自分のチャンネル|個人チャンネル/.test(parsed.raw)) {
-    const text = answerMemberText(memberId, parsed.raw, parsed.entities.map((entity) => entity.term));
+    const text = answerMemberText(memberId, parsed.raw, parsed.entities.map((entity) => entity.term), { today });
     if (text) return result(text.status, text.intent, text);
   }
   if (has("youtube")) return answerYoutube(parsed.memberIds, parsed);
@@ -1777,7 +1789,7 @@ function decide(parsed, today) {
     if (has("leader") && !leaderAsPerson) return answerIsLeader(memberId);
     if (has("color")) return answerMemberBasic(memberId, "color", today);
     if (has("birthday")) return answerMemberBasic(memberId, "birthday", today);
-    if (has("birthplace")) return answerMemberBasic(memberId, "birthplace", today);
+    if (has("birthplace")) return answerMemberBasic(memberId, "birthplace", today, parsed.raw);
     if (has("height")) return answerMemberBasic(memberId, "height", today);
     if (has("bloodType")) return answerMemberBasic(memberId, "bloodType", today);
     if (has("radio")) {
@@ -1797,7 +1809,7 @@ function decide(parsed, today) {
       const regular = answerRegulars(memberId);
       // 【R15】レギュラーの記録に無ければ、そのメンバーの登録の文（個人活動）から探す
       if (regular.status === QA_STATUS.NOT_FOUND) {
-        const text = answerMemberText(memberId, parsed.raw, parsed.entities.map((entity) => entity.term));
+        const text = answerMemberText(memberId, parsed.raw, parsed.entities.map((entity) => entity.term), { today });
         if (text) return result(text.status, text.intent, text);
       }
       return regular;
@@ -1834,7 +1846,7 @@ function decide(parsed, today) {
     if (askedFields.length > 1) return answerProfileFields(memberId, askedFields);
     // 【R14】登録に無いこと（「好きな食べ物」など）を聞かれたら、紹介文で答えたように見せず「登録されていない」と言う
     const unknownAttribute = unsupportedMemberAttribute(parsed);
-    const textHit = unknownAttribute ? answerMemberText(memberId, parsed.raw, parsed.entities.map((entity) => entity.term), { withAll: parsed.memberIds }) : null;
+    const textHit = unknownAttribute ? answerMemberText(memberId, parsed.raw, parsed.entities.map((entity) => entity.term), { withAll: parsed.memberIds, today }) : null;
     if (textHit) return result(textHit.status, textHit.intent, textHit);
     const keywordHit = unknownAttribute ? searchMemberRecords(memberId, parsed, today) : null;
     if (keywordHit) return keywordHit;
@@ -1876,7 +1888,7 @@ function decide(parsed, today) {
   // 【R15】「料理が得意なメンバー」「競艇にハマってるメンバー」：メンバーの登録の文から（具体的な言葉が当たるときだけ）
   // 「誰か料理作って」「2人で行くならどこ？」のような、メンバーを聞いていない質問ではしない
   if (!memberId && !song && !workFromEntity && /メンバー|誰が|だれが|って誰|は誰|誰[？?]|だれ[？?]|人(は|って|を|いた)|子(は|って|を|いた)|いる[？?]|いますか|いたよね|いたっけ/.test(parsed.raw) && !/作って|して(ほしい|ください|欲しい)|しよう|したい|行くなら|教えてほしい/.test(parsed.raw)) {
-    const byText = answerMembersByText(parsed.raw);
+    const byText = answerMembersByText(parsed.raw, { today });
     if (byText) return result(byText.status, byText.intent, byText);
   }
   if (!parsed.entities.length) {
@@ -2105,7 +2117,7 @@ export { createQaConversation, resetQaConversation };
 
 // ===== 【2026-12-02 R15】一部の条件だけで答えを確定しない =====
 // 期間で絞れない答え方・1人分しか答えられない答え方なのに、質問に期間・2人以上が入っているとき
-const PERIOD_BLIND_INTENTS = new Set(["memberProfile", "songsCenteredBy", "memberActivities", "regulars", "memberRadio", "memberCommercials", "memberDrama", "memberRecordSearch", "memberTextSearch", "programCast", "songSummary", "memberProfileFields", "member_hobbies", "member_skills", "member_favoriteThings"]);
+const PERIOD_BLIND_INTENTS = new Set(["memberProfile", "songsCenteredBy", "memberActivities", "regulars", "memberRadio", "memberCommercials", "memberDrama", "programCast", "songSummary", "memberProfileFields", "member_hobbies", "member_skills", "member_favoriteThings"]);
 const SINGLE_MEMBER_INTENTS = new Set([...PERIOD_BLIND_INTENTS, "memberTv", "memberAge", "memberBirthday", "memberColor", "memberBirthplace", "memberHeight", "memberBloodType", "memberJoinDate", "memberJoinReason", "memberPreDebut", "memberGraduation", "member_nicknames", "member_fanName"]);
 function guardDroppedConditions(parsed, answer, today) {
   if (answer.status !== QA_STATUS.ANSWER) return answer;
@@ -2116,7 +2128,7 @@ function guardDroppedConditions(parsed, answer, today) {
   }
   if (parsed.memberIds.length >= 2 && SINGLE_MEMBER_INTENTS.has(answer.intent) && !answer.coversAllMembers) {
     // 止める前に、全員が関わる登録の文（個人活動）から探す（「樹愛羅とまいかがアインシュタインと出てる番組」）
-    const together = answerMemberText(parsed.memberIds[0], parsed.raw, parsed.entities.map((entity) => entity.term), { withAll: parsed.memberIds });
+    const together = answerMemberText(parsed.memberIds[0], parsed.raw, parsed.entities.map((entity) => entity.term), { withAll: parsed.memberIds, today });
     if (together) return result(together.status, together.intent, together);
     return notFound("droppedCondition", `${parsed.memberIds.map(nameOf).join("と")}を組み合わせて調べる仕組みが無いため、答えを確定しません。`, { reason: "partialCondition", details: ["1人ずつ聞くと答えられることがあります。"] });
   }
@@ -2176,7 +2188,9 @@ export function answerQuestion(text, options = {}) {
     answer = guardDroppedConditions(parsed, answer, today);
     // 【R15】答えを確定できなかったときだけ、関連する登録情報（答えとは別の欄。弱い候補は出さない）
     if ([QA_STATUS.UNKNOWN, QA_STATUS.NOT_FOUND].includes(answer.status) && !["privacy", "speculation", "empty", "fanClub", "liveCapacity"].includes(answer.intent)) {
-      const related = findRelatedInfo(original.raw);
+      // 全体検索の候補と同じものは重ねて出さない
+      const candidateLabels = (answer.candidates ?? []).map((candidate) => normalizeTerm(candidate.label ?? ""));
+      const related = findRelatedInfo(original.raw).filter((item) => !candidateLabels.some((label) => label && normalizeTerm(item.text).includes(label)));
       if (related.length) answer = { ...answer, related };
     }
   } catch (error) {

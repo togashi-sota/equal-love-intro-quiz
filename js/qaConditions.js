@@ -13,6 +13,7 @@ import { TV_VARIETY_RECORDS, TV_VARIETY_CHECKED_DATE } from "./data/tvVariety.js
 import { SETLIST_PERFORMANCES, SETLIST_SECTION_LABELS } from "./data/setlists.js";
 import { computeAge } from "./memberAge.js";
 import { getCalendarSnapshot } from "./calendarData.js";
+import { normalizeTerm } from "./qaText.js";
 
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
 const nameOf = (id) => MEMBER_BY_ID.get(id)?.name ?? id;
@@ -46,6 +47,17 @@ function extractPeriod(raw, today) {
   const y = ym ? Number(ym[1]) : Number(/(20\d{2})年(?!生まれ|に生まれ)/.exec(raw)?.[1] ?? relYear ?? NaN);
   const monthOnly = !ym ? /(?<!\d)(\d{1,2})月(?!\d*日)/.exec(raw) : null;
   if (!Number.isFinite(y) && !monthOnly) return null;
+  // 【R15】年の無い「11月」：今年。もう過ぎた月で、過去の言い方（「出た」「あった」）が無ければ来年
+  if (!Number.isFinite(y) && monthOnly) {
+    const month = Number(monthOnly[1]);
+    if (month < 1 || month > 12) return null;
+    const past = /あった|した|出た|出てた|やった|行った|見た|歌った|でした|だった|行われた/.test(raw);
+    const guessYear = !past && month < Number(today.slice(5, 7)) ? year + 1 : year;
+    const m = String(month).padStart(2, "0");
+    // otherYear：年を推し量ったので、もう一方の年（今年／来年）。登録の文を照らすときは両方を見る
+    const otherYear = guessYear === year ? year + 1 : year;
+    return { from: `${guessYear}-${m}-01`, to: `${guessYear}-${m}-31`, label: `${guessYear}年${month}月`, otherRange: { from: `${otherYear}-${m}-01`, to: `${otherYear}-${m}-31` } };
+  }
   let from;
   let to;
   let label;
@@ -73,6 +85,8 @@ function extractPeriod(raw, today) {
   }
   return { from, to, label };
 }
+
+export const BIRTHPLACE_NOTE = "「生まれ」は、公式プロフィールの「出身地」で調べました（生まれた場所として登録されているわけではありません）。";
 
 // ---- メンバーの属性の条件 ----
 function extractMemberFilters(raw) {
@@ -138,7 +152,11 @@ function answerMemberFilter(raw, filters, today) {
     });
   }
   return answer("memberFilter", `${activeOnly ? "今の" : ""}メンバーで「${condition}」に当てはまるのは、${list.map((m) => `${m.name}${m.status === MEMBER_STATUS.GRADUATED ? "（元メンバー）" : ""}`).join("・")}です。`, {
-    details: list.map((m) => `${m.name}：${[...filters.map((filter) => filter.value(m)), ...asked.map((entry) => `${entry.label} ${entry.value(m) ?? "登録なし"}`)].filter(Boolean).join("・")}`),
+    details: [
+      ...list.map((m) => `${m.name}：${[...filters.map((filter) => filter.value(m)), ...asked.map((entry) => `${entry.label} ${entry.value(m) ?? "登録なし"}`)].filter(Boolean).join("・")}`),
+      // 【R15】「生まれ」と聞かれても、公式プロフィールにあるのは「出身地」だけ（生まれた場所とは限らない）
+      filters.some((filter) => filter.key === "birthplace") && /生まれ/.test(raw) ? BIRTHPLACE_NOTE : null,
+    ].filter(Boolean),
     evidence: [PROFILE_EVIDENCE],
     links: list.slice(0, 4).map(memberLink),
   });
@@ -175,34 +193,69 @@ function answerSongFilter(memberIds, period, raw) {
 }
 
 // ---- テレビ：メンバー × 期間（過去の出演の記録） ----
-function answerTvFilter(memberIds, period, raw, today) {
+// 番組の名前の比べ方（「※出演者」や局の名前の書き方の違いで別の番組にしない）
+function programKey(name) {
+  return String(name ?? "").replace(/※.*$/, "").replace(/^[^「『]*[「『]/, "").replace(/[」』].*$/, "").replace(/\s+/g, "");
+}
+
+// 質問の中の、テレビ出演の記録の番組名（4文字以上。長いものから。「夜明けのラヴィット！」と「ラヴィット！」は別の番組）
+let programNames = null;
+function programInQuestion(raw) {
+  programNames ??= [...new Set(TV_VARIETY_RECORDS.map((record) => record.program))].sort((a, b) => b.length - a.length);
+  const norm = normalizeTerm(raw);
+  return programNames.find((name) => normalizeTerm(name).length >= 4 && norm.includes(normalizeTerm(name))) ?? null;
+}
+
+function answerTvFilter(memberIds, period, raw, today, program = null) {
   const names = memberIds.map(nameOf).join("と");
   const together = memberIds.length >= 2;
-  const records = TV_VARIETY_RECORDS.filter((record) => memberIds.every((id) => (record.memberIds ?? []).includes(id)) && record.date >= period.from && record.date <= period.to).map((record) => ({ date: record.date, program: record.program, station: record.station }));
+  const records = TV_VARIETY_RECORDS.filter((record) => memberIds.every((id) => (record.memberIds ?? []).includes(id)) && record.date >= period.from && record.date <= period.to && (!program || record.program === program)).map((record) => ({ date: record.date, program: record.program, station: record.station }));
   // 記録の確認日より後は、カレンダー（公式 SCHEDULE）のテレビの予定（出演者にそのメンバーがいるもの）
   const calendarFrom = period.from > TV_VARIETY_CHECKED_DATE ? period.from : TV_VARIETY_CHECKED_DATE.replace(/\d{2}$/, (d) => String(Number(d) + 1).padStart(2, "0"));
-  const fromCalendar = period.to > TV_VARIETY_CHECKED_DATE ? (getCalendarSnapshot()?.events ?? []).filter((event) => event.category === "tv" && !event.missing && memberIds.every((id) => (event.memberIds ?? []).includes(id))).flatMap((event) => event.dates.filter((date) => date >= calendarFrom && date <= period.to).map((date) => ({ date, program: event.title, station: "公式スケジュール" }))) : [];
-  const list = [...records, ...fromCalendar].sort((a, b) => (/新しい順|最近/.test(raw) ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
-  const coverage = `テレビ出演は、${fmt(TV_VARIETY_CHECKED_DATE)}までは確かめた出演の記録、その後は公式スケジュールの予定から数えています（＝LOVE 名義だけの出演・音楽番組は含みません）。`;
-  if (!list.length) return notFound("tvFilter", `${period.label}に${names}${together ? "がそろって" : "が"}出演したテレビ番組は、アプリの記録にはありません。`, { details: [coverage] });
-  const programs = [...new Set(list.map((record) => record.program))];
-  return answer("tvFilter", `${period.label}に${names}${together ? "がそろって" : "が"}出演したテレビ番組は、記録で${list.length}回（${programs.length}番組）です。`, {
-    details: [...list.slice(0, 8).map((record) => `${fmt(record.date)}：「${record.program}」（${record.station}）`), ...(list.length > 8 ? [`ほか${list.length - 8}回`] : []), coverage],
+  const fromCalendar = period.to > TV_VARIETY_CHECKED_DATE ? (getCalendarSnapshot()?.events ?? []).filter((event) => event.category === "tv" && !event.missing && memberIds.every((id) => (event.memberIds ?? []).includes(id)) && (!program || normalizeTerm(event.title).includes(normalizeTerm(program)))).flatMap((event) => event.dates.filter((date) => date >= calendarFrom && date <= period.to).map((date) => ({ date, program: event.title, station: "公式スケジュール" }))) : [];
+  // 【R15】同じ日・同じ番組は1回（記録と予定は確認日で期間を分けているので重ならないが、予定の中の重なりも除く）。今日より後は「予定」として分けて数える
+  const seen = new Set();
+  const all = [...records, ...fromCalendar].filter((row) => {
+    const key = `${row.date}|${programKey(row.program)}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).sort((a, b) => (/新しい順|最近/.test(raw) ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
+  const list = all.filter((row) => row.date <= today);
+  const upcoming = all.filter((row) => row.date > today);
+  const coverage = `テレビ出演は、${fmt(TV_VARIETY_CHECKED_DATE)}までは確かめた出演の記録、その後は公式スケジュールの予定から数えています（＝LOVE 名義だけの出演・音楽番組は含みません。同じ日の同じ番組は1回と数えます）。`;
+  const upcomingLines = upcoming.slice(0, 4).map((row) => `${fmt(row.date)}（予定）：「${row.program}」`);
+  if (!list.length && !upcoming.length) return notFound("tvFilter", `${period.label}に${names}${together ? "がそろって" : "が"}出演したテレビ番組は、アプリの記録にはありません。`, { details: [coverage] });
+  if (!list.length) return answer("tvFilter", `${period.label}に${names}${together ? "がそろって" : "が"}出演したテレビ番組は、まだありません。これからの予定は${upcoming.length}件です。`, { details: [...upcomingLines, coverage] });
+  const programs = [...new Set(list.map((record) => programKey(record.program)))];
+  return answer("tvFilter", `${period.label}に${names}${together ? "がそろって" : "が"}${program ? `「${program}」に` : ""}出演したテレビ番組は、記録で${list.length}回（${programs.length}番組）です${upcoming.length ? `。このほか、これからの予定が${upcoming.length}件あります（回数には入れていません）` : ""}。`, {
+    details: [...list.slice(0, 8).map((record) => `${fmt(record.date)}：「${record.program}」（${record.station}）`), ...(list.length > 8 ? [`ほか${list.length - 8}回`] : []), ...upcomingLines, coverage],
     evidence: [{ label: "テレビ出演の記録（＝LOVE 公式サイトのスケジュール）", checkedAt: TV_VARIETY_CHECKED_DATE, urls: [] }],
     links: [{ label: "テレビ出演のページで見る", target: { kind: "tvVariety", memberId: memberIds[0] } }],
   });
 }
 
 // ---- ラジオ：メンバー × 期間（公式 SCHEDULE のラジオの予定） ----
-function answerRadioFilter(memberIds, period, raw) {
+function answerRadioFilter(memberIds, period, raw, today) {
   const names = memberIds.map(nameOf).join("と");
-  const rows = (getCalendarSnapshot()?.events ?? []).filter((event) => event.category === "radio" && !event.missing && memberIds.every((id) => (event.memberIds ?? []).includes(id)))
+  // 同じ日・同じ番組は1回。今日より後は予定として、回数に入れない
+  const seen = new Set();
+  const allRows = (getCalendarSnapshot()?.events ?? []).filter((event) => event.category === "radio" && !event.missing && memberIds.every((id) => (event.memberIds ?? []).includes(id)))
     .flatMap((event) => event.dates.filter((date) => date >= period.from && date <= period.to).map((date) => ({ date, title: event.title })))
+    .filter((row) => {
+      const key = `${row.date}|${programKey(row.title)}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
     .sort((a, b) => a.date.localeCompare(b.date));
+  const rows = allRows.filter((row) => row.date <= today);
+  if (!rows.length && allRows.length) return answer("radioFilter", `${period.label}に${names}が出演したラジオ番組は、まだありません。これからの予定は${allRows.length}件です。`, { details: allRows.slice(0, 4).map((row) => `${fmt(row.date)}（予定）：${row.title}`) });
   if (!rows.length) return notFound("radioFilter", `${period.label}に${names}が出演したラジオ番組は、公式スケジュールの記録にはありません。`, { details: ["公式スケジュールでラジオに分類された予定から探しています（＝LOVE 名義だけの出演は含みません）。"] });
   const programs = [...new Set(rows.map((row) => row.title.replace(/※.*$/, "").trim()))];
-  return answer("radioFilter", `${period.label}に${names}が出演したラジオ番組は、公式スケジュールの記録で${programs.length}番組（${rows.length}回）です。`, {
-    details: [...programs.slice(0, 6).map((program) => `番組：${program}`), `最初：${fmt(rows[0].date)}・最後：${fmt(rows.at(-1).date)}`],
+  const upcomingCount = allRows.length - rows.length;
+  return answer("radioFilter", `${period.label}に${names}が出演したラジオ番組は、公式スケジュールの記録で${programs.length}番組（${rows.length}回）です${upcomingCount ? `。このほか、これからの予定が${upcomingCount}件あります（回数には入れていません）` : ""}。`, {
+    details: [...programs.slice(0, 6).map((program) => `番組：${program}`), `最初：${fmt(rows[0].date)}・最後：${fmt(rows.at(-1).date)}`, "同じ日の同じ番組は1回と数えます。"],
     evidence: [{ label: "＝LOVE 公式サイトの SCHEDULE（ラジオ）", checkedAt: null, urls: ["https://equal-love.jp/schedule/"] }],
   });
 }
@@ -255,10 +308,13 @@ export function answerByConditions(parsed, today) {
   if (memberIds.length && !hasSong && /センター|真ん中/.test(raw) && (period || /表題曲|シングル|2人で|ふたりで|二人で|2人だけ|ふたりだけ|Wセンター/.test(raw))) {
     return answerSongFilter(memberIds, period, raw);
   }
+  // 3a. メンバー × 番組名 × 期間（「2025年に佐々木舞香がラヴィット！に出た日」）：テレビ出演の記録を番組名でも絞る
+  const program = memberIds.length && period ? programInQuestion(raw) : null;
+  if (program) return answerTvFilter(memberIds, period, raw, today, program);
   // 3. テレビ × メンバー × 過去の期間
-  if (memberIds.length && period && /ラジオ/.test(raw) && period.from <= today) return answerRadioFilter(memberIds, { ...period, to: period.to > today ? today : period.to }, raw);
+  if (memberIds.length && period && /ラジオ/.test(raw) && period.from <= today) return answerRadioFilter(memberIds, period, raw, today);
   if (memberIds.length && period && /テレビ|番組|TV/.test(raw) && !/ラジオ/.test(raw) && period.from <= today && !/予定|今後|これから|来月|来週/.test(raw)) {
-    return answerTvFilter(memberIds, { ...period, to: period.to > today ? today : period.to }, raw, today);
+    return answerTvFilter(memberIds, period, raw, today);
   }
   // 4. セトリの部分 × 期間（「2023年のセットリストでアンコールに歌った曲」）
   if (period && !memberIds.length && /セトリ|セットリスト|歌った|やった曲|披露|曲目|最後の曲|一発目|1発目/.test(raw) && /アンコール|オープニング|\d+曲目|一曲目|最初の曲|最後の曲|ラストの曲|一発目|1発目/.test(raw) && !/DAY|日目|最終日|初日|周年|ツアー|ドーム|アリーナ|スタジアム|ホール|武道館|国立|フェス/.test(raw)) {

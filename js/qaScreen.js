@@ -143,6 +143,9 @@ function renderAnswer() {
         button.type = "button";
         button.addEventListener("click", () => callbacks.onOpenTarget?.(item.target));
         li.appendChild(button);
+      } else if (item.url) {
+        // アプリに開くページが無いもの（ライブ映像商品など）は、公式の情報を開く
+        li.appendChild(externalLink("qa-related-item is-external", `${item.kind}：${item.text}`, item.url));
       } else li.appendChild(el("span", "qa-related-item is-plain", `${item.kind}：${item.text}`));
       list.appendChild(li);
     });

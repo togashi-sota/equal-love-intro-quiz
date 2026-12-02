@@ -114,18 +114,51 @@ function runFollowUpTests() {
   assertEqual(askFlow(["マヂでラブになるTVの次の放送"]).text.includes("12月19日"), true, "番組名の条件を落とさない（「次のテレビ」の答えにしない）");
 }
 
+// 【R15 公開前の確認・本人の指摘】意味の取り違え
+async function runMeaningGuardTests() {
+  // ① 「東京生まれ」：公式プロフィールにあるのは出身地。生まれた場所と断定しない
+  const born = ask("東京生まれでO型のメンバーは？");
+  assertEqual(born.details.some((line) => line.includes("出身地") && line.includes("生まれた場所として登録されているわけではありません")), true, "①「生まれ」は出身地で調べたと書く（生まれた場所と断定しない）");
+  assertEqual(ask("大谷映美里はどこ生まれ？").details.some((line) => line.includes("出身地")), true, "①「どこ生まれ？」にも、出身地で答えたと書く");
+  assertEqual(ask("東京都出身のメンバー").details.some((line) => line.includes("生まれた場所")), false, "①「出身」と聞かれたときは、その注意を付けない");
+  // ② 「2人だけ」：出演の記録が2人だけ。本編にほかの人がいないとは言い切らない
+  setYoutubeAppearanceSnapshotForTest(QA_FAKE_YOUTUBE);
+  try {
+    const pair = ask("みりにゃといおりが2人で出てる動画");
+    assertEqual([pair.text.includes("出演が確認されているメンバーが"), pair.details.some((line) => line.includes("言い切れません"))], [true, true], "②「2人で」：出演の記録が2人だけ、と書き、ほかの人がいないとは言い切らない");
+  } finally {
+    setYoutubeAppearanceSnapshotForTest(null);
+  }
+  // ③ 件数：出演済みと予定を分ける（予定は回数に入れない）。記録とカレンダーを二重に数えない
+  const count = ask("2026年に野口衣織がテレビに出たのは何回？");
+  assertEqual([count.text.includes("これからの予定が1件"), count.details.some((line) => line.includes("12月19日（予定）"))], [true, true], "③ 出演済みの回数と、これからの予定を分ける");
+  const lines = count.details.filter((line) => /^\d{4}年\d+月\d+日：/.test(line));
+  assertEqual(new Set(lines).size, lines.length, "③ 同じ日・同じ番組を二重に数えない");
+  // ④ 登録の文の引用：期間・回数・「次の」を、文の日付と照らす
+  assertEqual(ask("野口衣織の次の写真集").status, QA_STATUS.NOT_FOUND, "④「次の写真集」：過去の写真集の文で答えない");
+  assertEqual(ask("瀧脇笙古の今年のマラソンの記録").status, QA_STATUS.NOT_FOUND, "④「今年の記録」：2023年の記録・記録の書かれていない文で答えない");
+  const solo = ask("諸橋沙夏の11月のソロコン");
+  assertEqual([solo.status, solo.details.some((line) => line.includes("2023年9月14日") && line.startsWith("個人活動"))], [QA_STATUS.ANSWER, false], "④「11月のソロコン」：11月の文だけを引用する（2023年9月の文を引用しない）");
+  assertEqual(ask("諸橋沙夏の3rdソロコンサートっていつ？").status, QA_STATUS.NOT_FOUND, "④「3rd」：1回目・2回目の文で答えない（「3日目」と取り違えない）");
+  const lovit = ask("2025年に佐々木舞香がラヴィット！に出た日");
+  assertEqual([lovit.intent, lovit.details.filter((line) => line.includes("ラヴィット")).length], ["tvFilter", 4], "④ 番組名 × 期間：記録の4日（年の数字だけで別の文を引用しない）");
+}
+
 function runRelatedTests() {
   // 答えを確定できなかったときだけ。関係の薄い質問には出さない
-  assertEqual(ask("ハンバーガー部って何").related.some((item) => item.text.includes("ハンバーガー部")), true, "関連する登録情報：近い登録を出す（答えとは別の欄）");
+  assertEqual(ask("ボートレース部ってなに").related.some((item) => item.text.includes("ボートレース部")), true, "関連する登録情報：近い登録を出す（答えとは別の欄）");
   ["今日の天気は？", "おすすめのラーメン屋", "1+1は？", "東京から大阪まで新幹線で何分？"].forEach((question) => assertEqual(ask(question).related.length, 0, `関連する登録情報：関係の無い質問には出さない（${question}）`));
   assertEqual(ask("佐々木舞香の家はどこ？").related.length, 0, "関連する登録情報：個人情報の質問には出さない");
   assertEqual(ask("呪って呪っては何枚目？").related.length, 0, "関連する登録情報：答えたときは出さない");
   assertEqual(findRelatedInfo("天気").length, 0, "関連する登録情報：短すぎる言葉では出さない");
+  assertEqual(findRelatedInfo("ボートレース部ってなに").length <= 3, true, "関連する登録情報：3件まで（たくさん並べない）");
+  const video = findRelatedInfo("Beyond KYUNのBlu-rayのこと");
+  assertEqual(video.every((item) => item.target || item.url), true, "関連する登録情報：アプリのページか公式の情報へ移動できる");
 }
 
 function runSpeedTests() {
   const questions = QA_R15_DEV3.flatMap((testCase) => (Array.isArray(testCase.q) ? testCase.q : [testCase.q]));
-  ask("ハンバーガー部って何"); // 関連する登録情報の一覧を先に作る（最初の1回だけ重い）
+  ask("ボートレース部ってなに"); // 関連する登録情報の一覧を先に作る（最初の1回だけ重い）
   const times = questions.map((question) => ask(question).tookMs).sort((a, b) => a - b);
   console.log(`R15 回答の速さ：中央値 ${times[Math.floor(times.length / 2)]}ms・95% ${times[Math.floor(times.length * 0.95)]}ms・最大 ${times.at(-1)}ms`);
   assertEqual(times[Math.floor(times.length / 2)] < 10, true, "回答の速さ：中央値 10ms 未満");
@@ -140,9 +173,9 @@ async function runScreenTests() {
     resetQaScreenForTest();
     initQaScreen({ container: box }, { onOpenTarget: () => {} });
     openQaScreen();
-    await askQaForTest("ハンバーガー部って何");
+    await askQaForTest("ボートレース部ってなに");
     const related = box.querySelector(".qa-related");
-    assertEqual([Boolean(related), related?.textContent.includes("答えではありません"), box.querySelector(".qa-card-text")?.textContent.includes("ハンバーガー部")], [true, true, false], "画面：関連する登録情報は答えとは別の枠（答えの文には入れない）");
+    assertEqual([Boolean(related), related?.textContent.includes("答えではありません"), box.querySelector(".qa-card-text")?.textContent.includes("ボートレース部")], [true, true, false], "画面：関連する登録情報は答えとは別の枠（答えの文には入れない）");
     await askQaForTest("今日の天気は？");
     assertEqual(Boolean(box.querySelector(".qa-related")), false, "画面：関係の無い質問には関連の枠を出さない");
   } finally {
@@ -167,6 +200,7 @@ export async function runQaR15Tests() {
     runParaphraseTests();
     await runYoutubeSetlistTests();
     runFollowUpTests();
+    await runMeaningGuardTests();
     runRelatedTests();
     runSpeedTests();
     await runScreenTests();

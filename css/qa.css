@@ -359,6 +359,12 @@
 }
 
 /* ---- 【2026-12-02 R14】会話の続き・たたむ一覧・続けて聞く ---- */
+/* hidden のときは出さない（display: flex が hidden を上書きしないように） */
+.qa-topic[hidden],
+.qa-related[hidden] {
+  display: none;
+}
+
 .qa-topic {
   display: flex;
   flex-wrap: wrap;
@@ -463,7 +469,7 @@
 .qa-related-item {
   display: block;
   width: 100%;
-  min-height: 36px;
+  min-height: 40px;
   padding: 6px 8px;
   border-radius: 8px;
   border: 1px solid rgba(0, 0, 0, 0.08);
@@ -479,4 +485,12 @@
 
 .qa-related-item.is-plain {
   cursor: default;
+}
+
+.qa-related-item.is-external {
+  text-decoration: none;
+}
+
+.qa-related-item.is-external::after {
+  content: " ↗";
 }
