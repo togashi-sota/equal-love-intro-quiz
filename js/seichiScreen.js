@@ -215,7 +215,11 @@ export function initSeichiScreen(elements, callbacks) {
   // モードを出たら、位置（近い順・地図の現在地）を忘れる
   callbacks.onScreenChange?.((screenName) => {
     if (SEICHI_SCREENS.has(screenName)) {
-      if (screenName === "seichi" && ui.tab === "map") requestAnimationFrame(() => ui.map?.refreshSize());
+      // トップへ戻ったとき：詳細で変えた「行きたい」などを描き直す（地図は、まだなら作る・大きさを測り直す）
+      if (screenName === "seichi" && ui.ready) {
+        renderActivePanel();
+        if (ui.tab === "map") requestAnimationFrame(() => ui.map?.refreshSize());
+      }
       if (screenName === "seichiRoute") requestAnimationFrame(() => ui.routeMap?.refreshSize());
       return;
     }
@@ -534,6 +538,8 @@ const mapsEnabled = () => ui.callbacks?.mapsEnabled !== false;
 
 async function ensureMainMap() {
   if (!mapsEnabled()) return;
+  // トップの画面が見えていないとき（共有リンクで詳細を直接開いたときなど）は、地図を読み込まない
+  if (document.body.dataset.screen !== "seichi") return;
   if (ui.mapState === "ready" || ui.mapState === "loading") return;
   const container = document.getElementById("seichi-map");
   if (!container || panelOf("map")?.hidden) return;
