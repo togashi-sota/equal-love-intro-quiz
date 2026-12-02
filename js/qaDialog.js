@@ -175,6 +175,15 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
   // 1b. 場所（「東京の方」「名古屋の方」）：候補の会場・都市の言葉
   const byPlace = pool.filter((entry) => core.length >= 2 && entry.candidate.attrs?.place && key(entry.candidate.attrs.place).includes(key(core)));
   if (byPlace.length === 1) return choose(byPlace[0], "場所");
+  // 1c. 【R18】選ぶ言葉のあとに別の聞き方が続く（「東京の方まであと何日？」）：場所で選んで、その聞き方で聞き直す
+  const withTail = pending ? /^(.{1,12}?)(の方|のほう|の公演)(まで|は|の|って|で)?(.{2,})$/.exec(text) : null;
+  if (withTail) {
+    const hits = pool.filter((entry) => entry.candidate.attrs?.place && key(entry.candidate.attrs.place).includes(key(withTail[1])));
+    if (hits.length === 1) {
+      const name = String(hits[0].candidate.attrs.place).split(" ")[0];
+      return { ...choose(hits[0], "場所"), candidate: { ...hits[0].candidate, question: `${name}${withTail[3] ?? "の"}${withTail[4]}`, rerun: null } };
+    }
+  }
   // 2. メンバーの名前・愛称（「樹愛羅のほう」）
   const memberIds = options.parseQuestion ? options.parseQuestion(core).memberIds ?? [] : [];
   if (memberIds.length === 1) {

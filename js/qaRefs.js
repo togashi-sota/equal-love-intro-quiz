@@ -192,7 +192,9 @@ function substitute(raw, anaphor, name) {
   let after = raw.slice(anaphor.index + anaphor.phrase.length);
   // 「その子って」「その人は」→「（名前）って」「（名前）は」。「その人の」→「（名前）の」
   if (!/^(の|って|は|が|を|に|と|も|で)/.test(after) && after) after = `の${after}`;
-  return `${before}${name}${after}`;
+  // 【R18】曲「＝LOVE」はグループ名と同じ。「」を付けて曲として読ませる
+  const shown = /^[＝=]LOVE$/i.test(String(name ?? "").trim()) ? `「${name}」` : name;
+  return `${before}${shown}${after}`;
 }
 
 const titleOfSong = (id) => SONG_BY_ID.get(id)?.title ?? null;

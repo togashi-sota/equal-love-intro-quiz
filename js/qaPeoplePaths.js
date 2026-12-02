@@ -63,7 +63,7 @@ export function resolveMemberPhrase(rawText, { parseQuestion }) {
     // 【R18】CM の役（「ソフトバンクのGalaxyのCMでアルパカ役をしたメンバー」）：CM の説明に「（名前）が（役）役」と書かれた人
     [new RegExp(`(.{2,30}?)の(テレビ|Web)?CMで([^\\s、。]{1,12}?)役(を)?(した|やった|演じた|務めた|やってる|している|してる|やっていた)(の)?(2人|二人|${PERSON_WORD})`, "i"), (match) => peopleOfCommercialRole(match[1], match[3])],
     // 【R17】CM（「マクドナルドのCMに出てる人」）
-    [new RegExp(`(.{2,20}?)の(テレビ)?CM(に)?(?:個人で)?(出て(い)?る|出た|出てた|出ていた|出演した|出たことのある|出たことがある|出たことある)(2人|二人|3人|${PERSON_WORD}|の(?=(って|は)(誰|だれ)))`, "i"), (match) => peopleOfCommercial(match[1], Boolean(match[2]))],
+    [new RegExp(`(.{2,20}?)の(テレビ)?CM(に)?(?:個人で)?(出て(い)?る|出た|出てた|出ていた|出演した|出たことのある|出たことがある|出たことある)(2人|二人|3人|${PERSON_WORD}|の(?=(って|は)(誰|だれ|[？?]?$)))`, "i"), (match) => peopleOfCommercial(match[1], Boolean(match[2]))],
     // 【R17】作品の名前（「ミュージカル「東京リベンジャーズ」に出演したメンバー」「TVアニメ『シャインポスト』に出たメンバー」）
     [new RegExp(`(.{2,40}?)(に|で)(出演した|出演している|出演していた|出た|出ている|出てる|出てた|出ていた)(＝LOVEの|=LOVEの|イコラブの)?(2人|二人|${PERSON_WORD})`), (match) => peopleOfProduction(match[1])],
     // 【R17】「（記録の名前）」の2人（「YouTubeチャンネル「イコラブのあんまい」の2人」）
@@ -242,7 +242,7 @@ function peopleOfVoiceWork(nameText) {
 }
 function peopleOfCommercial(nameText, tvOnly) {
   const BRAND_SHORT = [[/ミスド/, "ミスタードーナツ"], [/マック(?!ス)|マクド(?!ナルド)/, "マクドナルド"], [/ファミマ/, "ファミリーマート"], [/セブン(?!-)/, "セブン-イレブン"], [/ケンタ(?!ッキー)/, "ケンタッキー"]];
-  let text = String(nameText ?? "").replace(/^.*[、。]/, "").replace(/^(ほかに|他に|ほか|他|個人で)/, "");
+  let text = String(nameText ?? "").replace(/^.*[、。]/, "").replace(/^(じゃあ|じゃ|では|あと|ちなみに|それなら)\s*/, "").replace(/^(ほかに|他に|ほか|他|個人で)/, "");
   BRAND_SHORT.forEach(([pattern, full]) => (text = text.replace(pattern, full)));
   const raw = normalizeTerm(text.replace(/の(福袋|新商品|キャンペーン).*$/, ""));
   if (raw.length < 2) return null;

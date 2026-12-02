@@ -225,6 +225,14 @@ function runCrossTests() {
   assertEqual(ask("山本杏奈が生まれた県は？").text.includes("広島県"), true, "R30 「生まれた県」は出身地で答える（注意を書く）");
   assertEqual(ask("現役メンバーで、誕生日が1月から6月の人は？").text.includes("5人"), true, "R30 誕生日の月の範囲");
   assertEqual(ask("ペンライトの色が白と紫なのは誰？").text.includes("大谷映美里"), true, "R30 ペンライトの色を2つとも");
+  // 【R18（その31）】
+  assertEqual(last(["6周年コンサートDAY2の最後の曲は？", "その曲のセンターは？"]).text.includes("髙松瞳"), true, "R31 曲「＝LOVE」を「その曲」で指す（グループ名と取り違えない）");
+  assertEqual(last(["国立競技場ライブのアンコール1曲目は？", "最初の方", "そのライブの公演中に開催が発表された公演は？"]).intent, "showAnnouncements", "R31 そのライブで発表されたこと");
+  assertEqual(last(["その東京ドーム公演はいつ？", "初日まであと何日？"]).text.includes("48日"), true, "R31 「初日まであと何日？」");
+  const domeDays = askFlow(["ドーム公演の日程を教えて", "東京の方まであと何日？", "ところで大場花菜の誕生日は？", "さっきの名古屋の公演まではあと何日？"]);
+  assertEqual(domeDays[1].text.includes("48日") && domeDays[3].text.includes("84日"), true, "R31 確かめた候補を場所で選んで別の聞き方 → さっきの名古屋の公演");
+  assertEqual(last(["ソフトバンクのCMに出たのは？", "その中でGalaxyのCMで通訳の役だったのは？"]).text.includes("野口衣織"), true, "R31 CM の出演者から説明の役で選ぶ");
+  assertEqual(ask("夏名残サマーチューンが入ってるシングルの表題曲は？").text.includes("恋、はじめました。"), true, "R31 曲が入っている CD の表題曲");
 }
 
 export async function runQaR18Tests() {

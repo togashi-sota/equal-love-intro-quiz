@@ -92,7 +92,8 @@ function answerShowAttendance(raw) {
 function answerShowAnnouncements(raw) {
   // 「何が発表された？」と聞いているときだけ（「〜が発表されたのはどのライブ？」は別の答え方）
   // 【R18】「東京ドーム公演が発表されたライブの会場は？」：発表があったライブを聞いている（別の答え方）
-  if (!/発表(された|されたこと|があった|したこと)|何が発表/.test(raw) || /どのライブ|どの公演|どこで|いつ|どのコンサート|発表(された|があった|した)(ライブ|公演|コンサート)/.test(raw)) return null;
+  const liveInContext = /(その|この)(ライブ|公演|コンサート)|公演中|ライブ中|ライブで|コンサートで/.test(raw);
+  if (!/発表(された|されたこと|があった|したこと)|何が発表/.test(raw) || /どのライブ|どの公演|どこで|いつ|どのコンサート/.test(raw) || (!liveInContext && /発表(された|があった|した)(ライブ|公演|コンサート)/.test(raw))) return null;
   const { shows } = matchLiveShows(raw.replace(/発表(された|されたこと|があった|したこと)?|何が|こと/g, " "));
   if (shows.length !== 1) return null;
   const lines = historyTextsOfShow(shows[0]).flatMap((entry) => sentencesWith(`${entry.title}。${entry.text}`, /発表/));

@@ -2689,6 +2689,12 @@ function decide(parsed, today) {
     const cast = answerProgramCast(parsed, today);
     if (cast) return cast;
   }
+  // 【R18】「（曲）が入ってるシングルの表題曲は？」：その曲の CD の表題曲
+  if (song?.workId && /(入って(い)?る|収録(されて(い)?る)?)(シングル|CD|アルバム)の表題曲/.test(parsed.raw) && !/センター|発売|いつ|何枚目/.test(parsed.raw)) {
+    const work = WORK_BY_ID.get(song.workId);
+    const titles = SONGS.filter((entry) => entry.workId === song.workId && entry.category === CATEGORY.TITLE_TRACK);
+    if (work && titles.length) return result(QA_STATUS.ANSWER, "titleTrackOfWork", { text: `「${song.title}」が入っている${cdBonusWorkLabel(work)}「${work.title}」の表題曲は、${titles.map((entry) => `「${entry.title}」`).join("・")}です。`, answerSongId: titles.length === 1 ? titles[0].id : null, subjectWorkId: work.workId, evidence: [songEvidence(), cdEvidence()] });
+  }
   // 【R18】「20thシングルの発売日っていつだった？」：番号で書いた CD の発売日は、予定の検索より先に（「20thしんぐる」の予定を探さない）
   if (parsed.workNumber && !memberId && !song && (has("single") || has("album")) && has("releaseDate") && !/ライブ|公演|イベント|予定|リリイベ|握手|お渡し/.test(parsed.raw)) {
     const pool = has("album") ? CD_BONUS_WORKS.filter((entry) => entry.kind === "album") : SINGLES;
@@ -3069,6 +3075,15 @@ function resolveFollowUp(parsed, conversation) {
     const hits = clarifyPool.filter((candidate) => candidate.attrs?.place && words.some((word) => placeKey(candidate.attrs.place).includes(placeKey(word))));
     if (hits.length === 1) return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "liveTitle", { text: `${hits[0].attrs.place.split(" ")[0]}の公演の正式な名前は「${hits[0].label}」です。`, contextNote: "さっき確かめた候補の中から、場所で選びました。", refs: [] }) };
   }
+  // 【R18】「さっきの名古屋の公演まではあと何日？」：前に確かめた候補を場所で指す言い方を、その会場の名前に置きかえる
+  const placeRef = clarifyPool.length ? /(さっきの|前の)?([^\s、。のをはが]{2,6})の(公演|ライブ|コンサート)/.exec(parsed.raw.normalize("NFKC")) : null;
+  if (placeRef && !parsed.entities.length) {
+    const hits = clarifyPool.filter((candidate) => candidate.attrs?.place && normalizeTerm(candidate.attrs.place).includes(normalizeTerm(placeRef[2])));
+    if (hits.length === 1) {
+      const venue = String(hits[0].attrs.place).split(" ")[0];
+      return { kind: "rewrite", texts: [parsed.raw.normalize("NFKC").replace(placeRef[0], venue)], note: `さっき確かめた候補の「${hits[0].label}」（${venue}）について答えています。` };
+    }
+  }
   // 【R18】前の答えの人たちを並べる（「その3人を年上の順に並べて」）・並べた一覧の端の2人を比べる（「一番上と一番下は何歳差？」）
   {
     const sortRaw = parsed.raw.normalize("NFKC");
@@ -3112,7 +3127,7 @@ function resolveFollowUp(parsed, conversation) {
     }
   }
   // 【R18】「あと何日？」だけ：前の答えが誕生日なら次の誕生日まで、これからの日付ならその日まで
-  if (/^(じゃあ|では)?[、,\s]*(あと|残り)(何日|どれくらい|どのくらい)[？?]?$/.test(parsed.raw.normalize("NFKC").trim())) {
+  if (/^(じゃあ|では)?[、,\s]*((初日|その日|当日|1日目)(まで)?[、,\s]*)?(あと|残り)(何日|どれくらい|どのくらい)[？?]?$/.test(parsed.raw.normalize("NFKC").trim())) {
     const last = (conversation.dialog?.turns ?? []).find((turn) => turn.status === QA_STATUS.ANSWER);
     const frameMembers = last?.frame?.byKind?.members ?? [];
     const memberIds = frameMembers.length ? frameMembers : conversation.subject?.kind === QA_SUBJECT_KIND.MEMBER ? conversation.subject.ids ?? [] : [];
@@ -3317,6 +3332,17 @@ function resolveFollowUp(parsed, conversation) {
         const sentences = String(record.description ?? "").match(/[^。]*。|[^。]+$/g) ?? [];
         const hits = castIds.filter((id) => sentences.some((sentence) => sentence.includes(nameOf(id)) && words.length && words.every((word) => sentence.includes(word) || (word === "歌" && /歌唱/.test(sentence)))));
         if (hits.length === 1) return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "memberByRecordText", { text: `${nameOf(hits[0])}です（「${record.title}」の記録の説明より）。`, answerMemberId: hits[0], answerMemberIds: hits, details: sentences.filter((sentence) => sentence.includes(nameOf(hits[0]))).slice(0, 1), contextNote: `前の答えの「${record.title}」の出演者から選びました。` }) };
+      }
+    }
+    // 【R18】CM の出演者から、説明の役で選ぶ（「その中でGalaxyのCMで通訳の役だったのは？」）：企業名・題の言葉で CM を決め、説明の「（名前）が…（役）役」で人を選ぶ
+    const cmIds = lastAnswered?.frame?.byKind?.commercials ?? [];
+    if (cmIds.length && castIds.length >= 2 && !parsed.memberIds.length && /そのうち|その中で|この中で/.test(rawText) && /役/.test(rawText)) {
+      const cms = cmIds.map((id) => COMMERCIALS.find((cm) => cm.id === id)).filter(Boolean);
+      const role = /([^\s、。のでをが]{1,10}?)の?役(だった|をした|をやった|をしていた|の人|は|って)/.exec(rawText.replace(/そのうち|その中で|この中で/g, " "))?.[1];
+      const narrowed = cms.filter((cm) => (rawText.match(/[A-Za-z]{3,}|[ァ-ヶー]{3,}/g) ?? []).filter((word) => !/^(テレビ|ウェブ)$/.test(word)).every((word) => normalizeTerm(`${cm.brand} ${cm.title ?? ""} ${cm.description ?? ""}`).includes(normalizeTerm(word))));
+      if (role) {
+        const hits = castIds.filter((id) => narrowed.some((cm) => (cm.memberIds ?? []).includes(id) && new RegExp(`${nameOf(id)}が[^、。]{0,12}${role}役`).test(cm.description ?? "")));
+        if (hits.length === 1) return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "memberByRecordText", { handled: ["commercial"], text: `${nameOf(hits[0])}です（CM の説明で${role}役）。`, answerMemberId: hits[0], answerMemberIds: hits, contextNote: "前の答えの CM の出演者から、CM の説明の役で選びました。" }) };
       }
     }
   }
@@ -4260,7 +4286,7 @@ export function answerQuestion(text, options = {}) {
       if (!answer && hop?.multi) {
         answer = combineMappedAnswers(hop.memberIds.map((id, index) => ({ item: { id, name: nameOf(id) }, answer: answerQuestion(hop.texts[index], { today }) })));
         contextNote = hop.note;
-      } else if (!answer && hop?.whoOnly && hop.memberIds && (/誰|だれ|いる|いますか|いた/.test(original.raw) || /(メンバー|人|子)(は|って)?[？?]?$/.test(original.raw.trim()))) {
+      } else if (!answer && hop?.whoOnly && hop.memberIds && (/誰|だれ|いる|いますか|いた/.test(original.raw) || /(メンバー|人|子)(は|って)?[？?]?$|(た|る|てる|ている)のは[？?]?$/.test(original.raw.trim()))) {
         answer = result(QA_STATUS.ANSWER, "memberReference", { guarded: true, text: hop.note, answerMemberIds: hop.memberIds, refs: hop.refs ?? [], links: hop.memberIds.slice(0, 3).map(memberLink) });
       } else if (!answer && hop?.text && !hop.whoOnly && !hop.multi) {
         const hopParsed = parseQuestion(hop.text);
@@ -4270,7 +4296,7 @@ export function answerQuestion(text, options = {}) {
           answer = tried;
           contextNote = hop.note;
         }
-      } else if (!answer && hop?.whoOnly && (/誰|だれ|いる|いますか|いた/.test(original.raw) || /役[？?]?$|(メンバー|人|子)(は|って)?[？?]?$/.test(original.raw.trim()))) {
+      } else if (!answer && hop?.whoOnly && (/誰|だれ|いる|いますか|いた/.test(original.raw) || /役[？?]?$|(メンバー|人|子)(は|って)?[？?]?$|(た|る|てる|ている)のは[？?]?$/.test(original.raw.trim()))) {
         answer = result(QA_STATUS.ANSWER, "memberReference", { guarded: true, text: hop.note, answerMemberId: hop.memberId, pickedMemberId: hop.memberId, refs: hop.refs ?? [], links: [memberLink(hop.memberId)] });
       }
     }
