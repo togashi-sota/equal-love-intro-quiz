@@ -66,7 +66,7 @@ export function resolveMemberPhrase(rawText, { parseQuestion }) {
     [new RegExp(`^(.{2,24}?)[\\s　]+(誰|だれ)[？?]?$`), (match) => peopleOfRecordClause(match[1])],
     [new RegExp(`(.{0,20}?)[\\s　]*([^\\s　]{2,12})役(は|って)?(誰|だれ)?[？?]?$`), (match) => peopleOfRole(match[2], match[1])],
     // 【R17】個人活動・CM の記録から人（「さいたま観光大使をしているメンバー」「≠MEの櫻井ももと一緒にラジオをしているメンバー」）
-    [new RegExp(`(.{3,40}?)(を|の|で|に|と)?(している|してる|していた|やっている|やってる|やっていた|務めている|務めた|になった|をした|に出た|に出ている|に出てる|担当している|担当した|持っている|持ってる|出演した|出演している|出たことのある|出たことがある)${PERSON_WORD}`), (match) => peopleOfRecordClause(match[1])],
+    [new RegExp(`(.{3,40}?)(を|の|で|に|と)?(している|してる|していた|やっている|やってる|やっていた|務めている|務めた|になった|をした|に出た|に出ている|に出てる|担当している|担当した|持っている|持ってる|出演した|出演している|出たことのある|出たことがある)(?:＝LOVEの|=LOVEの|イコラブの)?${PERSON_WORD}`), (match) => peopleOfRecordClause(match[1])],
     // メンバーカラーが○○の人
     [new RegExp(`メンバーカラーが(.{1,6}?)の${PERSON_WORD}`), (match) => {
       const hits = MEMBERS.filter((member) => member.memberColor?.name === match[1]);
@@ -140,8 +140,8 @@ function peopleOfProgram(nameText, role) {
 // 【R17】個人活動・CM の記録の索引：記録の言葉（題・説明・種類）に、質問の言葉がすべて入っている記録の人。1人に決まるときだけ
 const ACTIVITY_TYPE_WORDS = { radio: "ラジオ", tv: "テレビ 番組", youtube: "YouTube ユーチューブ チャンネル", showroom: "SHOWROOM ショールーム 配信", model: "モデル", stage: "舞台", voice: "声優", sports: "スポーツ", ambassador: "大使 アンバサダー 観光大使", other: "" };
 const RECORD_INDEX = [
-  ...MEMBER_ACTIVITIES.map((activity) => ({ ids: [activity.memberId, ...(activity.relatedMemberIds ?? [])].filter((id) => MEMBER_BY_ID.has(id)), title: activity.title, text: normalizeTerm(`${activity.title} ${activity.description ?? ""} ${ACTIVITY_TYPE_WORDS[activity.type] ?? ""}`) })),
-  ...COMMERCIALS.filter((cm) => (cm.memberIds ?? []).length).map((cm) => ({ ids: cm.memberIds.filter((id) => MEMBER_BY_ID.has(id)), title: `${cm.brand}の CM`, text: normalizeTerm(`${cm.brand} ${cm.title ?? ""} ${cm.description ?? ""} CM コマーシャル ${cm.kind ?? ""}`) })),
+  ...MEMBER_ACTIVITIES.map((activity) => ({ ref: { type: "activity", id: activity.id }, ids: [activity.memberId, ...(activity.relatedMemberIds ?? [])].filter((id) => MEMBER_BY_ID.has(id)), title: activity.title, text: normalizeTerm(`${activity.title} ${activity.description ?? ""} ${ACTIVITY_TYPE_WORDS[activity.type] ?? ""}`) })),
+  ...COMMERCIALS.filter((cm) => (cm.memberIds ?? []).length).map((cm) => ({ ref: { type: "commercial", id: cm.id }, ids: cm.memberIds.filter((id) => MEMBER_BY_ID.has(id)), title: `${cm.brand}の CM`, text: normalizeTerm(`${cm.brand} ${cm.title ?? ""} ${cm.description ?? ""} CM コマーシャル ${cm.kind ?? ""}`) })),
 ];
 const CLAUSE_STOP = /一緒に|いっしょに|メンバー|している|してる|していた|やっている|やってる|務めている|務めた|担当|出演|今の|現在|今も|ずっと|一緒/g;
 function peopleOfRecordClause(clauseText) {
@@ -151,7 +151,7 @@ function peopleOfRecordClause(clauseText) {
   if (quoted) {
     const titled = RECORD_INDEX.filter((record) => record.ids.length && normalizeTerm(record.title).includes(normalizeTerm(quoted)));
     const titledIds = [...new Set(titled.flatMap((record) => record.ids))];
-    if (titled.length && titledIds.length <= 4) return { ids: titledIds, why: `「${titled[0].title}」の記録の人（個人活動・CM の記録）` };
+    if (titled.length && titledIds.length <= 4) return { ids: titledIds, refs: titled.map((record) => record.ref), why: `「${titled[0].title}」の記録の人（個人活動・CM の記録）` };
   }
   const clause = clauseRaw.replace(/^.*[、。]/, "").replace(CLAUSE_STOP, " ").replace(/(?<=[一-龯々ァ-ヶーA-Za-z0-9])[でのをにとがへやも](?=[一-龯々ァ-ヶーA-Za-z0-9])/g, " ");
   // 手がかりの言葉（漢字2文字以上・カタカナや英数字2文字以上のかたまり）。グループの名前は手がかりにしない
@@ -163,7 +163,7 @@ function peopleOfRecordClause(clauseText) {
   const hits = RECORD_INDEX.filter((record) => record.ids.length && tokens.every((token) => record.text.includes(normalizeTerm(token))));
   const ids = [...new Set(hits.flatMap((record) => record.ids))];
   if (!hits.length || ids.length !== 1) return null;
-  return { ids, why: `「${hits[0].title}」の記録の人（個人活動・CM の記録）` };
+  return { ids, refs: hits.map((record) => record.ref), why: `「${hits[0].title}」の記録の人（個人活動・CM の記録）` };
 }
 
 // 役名（舞台・声優・アニメの主題歌の作品の役）から人。役名がそのまま登録にあり、1人に決まるときだけ（作品の名前があれば、その作品で）

@@ -1057,7 +1057,7 @@ function answerCommercials(memberId, parsed) {
     return result(QA_STATUS.ANSWER, "memberCommercials", {
       resultSet: makeResultSet("commercial", `${name}の CM・企業コラボ`, commercialItems(list.slice().sort((a, b) => cmDate(b).localeCompare(cmDate(a))), cmDate, memberIdsOf), "desc"),
       text: `${name}の個人の CM・企業コラボは、登録上${list.length}件です。`,
-      details: list.slice(0, 4).map((cm) => `${formatQaDate(cmDate(cm))}：${cm.brand}`),
+      details: list.slice(0, 4).map((cm) => `${formatQaDate(cmDate(cm))}：${cm.brand}${cm.title ? (/[「」]/.test(cm.title) ? ` ${cm.title}` : `「${cm.title}」`) : ""}`),
       evidence: [evidence("CM・企業コラボの記録", { urls: list.flatMap((cm) => cm.sourceUrls ?? []).slice(0, 2) })],
       links: [memberLink(memberId)],
     });
@@ -3110,7 +3110,7 @@ function answerShowDetail(followUp, rawText, today) {
     return result(QA_STATUS.ANSWER, "showDetail", { text: `「${venueList[0]}」では、ほかに${others.length}件のライブが登録されています。`, details: others.map((entry) => `${formatQaDate(entry.startDate)}：${entry.title}`), resultSet: makeResultSet("live", `${venueList[0]}のほかのライブ`, liveShowItems(others), "asc"), contextNote: note });
   }
   const described = describeShow(show, today);
-  if (/会場|どこ/.test(raw)) return result(QA_STATUS.ANSWER, "showDetail", { text: `「${show.title}」の会場は${venueList.join("・") || "登録されていません"}です。`, details: described.details, contextNote: note, selectedLiveId: show.key, venueTerms: followUp.venueTerms ?? [] });
+  if (/会場|どこ/.test(raw)) return result(QA_STATUS.ANSWER, "showDetail", { text: venueList.length ? `「${show.title}」の会場は${venueList.join("・")}です。` : `「${show.title}」の会場は、ライブの記録に登録されていません。`, details: described.details, contextNote: note, selectedLiveId: show.key, venueTerms: followUp.venueTerms ?? [] });
   return result(QA_STATUS.ANSWER, "showDetail", { ...described, contextNote: note, selectedLiveId: show.key, venueTerms: followUp.venueTerms ?? [] });
 }
 
@@ -3520,6 +3520,21 @@ export function answerQuestion(text, options = {}) {
     answer = result(QA_STATUS.UNKNOWN, "error", { text: "答えを作れませんでした。言い方を変えて聞き直してください。", details: [] });
   }
   // 【R17】答えの参照（データの id）を覚える。答えられなかった質問は覚えない（前の参照を残す）
+    // 【R17】予定の名前で探した答えで「誰・メンバーは？」：予定の出演メンバー（予定の記録の memberIds）
+    if (answer.status === QA_STATUS.ANSWER && answer.intent === "eventByName" && /(誰|だれ|メンバー)(は|が|って)?[？?]?$/.test(parsed.raw.normalize("NFKC").trim())) {
+      const eventRefs = (answer.refs ?? []).filter((ref) => ref.type === "event" && (ref.data?.memberIds ?? []).length);
+      const ids = [...new Set(eventRefs.flatMap((ref) => ref.data.memberIds))].filter((id) => MEMBER_BY_ID.has(id));
+      if (ids.length) {
+        answer = result(QA_STATUS.ANSWER, "eventMembers", {
+          text: `${ids.map(nameOf).join("・")}です（＝LOVEカレンダーの予定の出演メンバー）。`,
+          details: eventRefs.map((ref) => `${formatQaDate(ref.data.date)}：${ref.data.title}`).slice(0, 8),
+          answerMemberIds: ids,
+          refs: eventRefs,
+          resultSet: makeResultSet("event", "当てはまる予定", eventRefs.map((ref) => ({ type: "event", id: ref.id, label: ref.data.title, date: ref.data.date, search: normalizeTerm(`${ref.data.title} ${(ref.data.memberIds ?? []).map(nameOf).join(" ")}`), memberIds: ref.data.memberIds })), "asc"),
+          evidence: [evidence("＝LOVEカレンダー（公式 SCHEDULE）")],
+        });
+      }
+    }
   const keepContext = answer.status === QA_STATUS.NOT_FOUND && answer.intent === "droppedCondition";
   if (conversation && !keepContext && [QA_STATUS.ANSWER, QA_STATUS.NOT_FOUND].includes(answer.status)) rememberRefTurn(conversation, refsFromAnswer(answer, parsed, { whoAsked: /誰|だれ|メンバー|どの子|人は|人って/.test(parsed.raw) }), { intent: answer.intent, question: parsed.raw });
   // 【R17】候補を出して確かめたときは、その候補を覚える（次の返事で選べるように）。それ以外の答えのあとは消す

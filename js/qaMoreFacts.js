@@ -14,7 +14,7 @@ import { GROUP_INFO } from "./data/groupInfo.js";
 import { ANNIVERSARY_EVENTS } from "./data/anniversaryHistory.js";
 import { computeAge } from "./memberAge.js";
 import { resolveDateRange } from "./calendarModel.js";
-import { matchLiveShows } from "./qaLiveShows.js";
+import { matchLiveShows, LIVE_SHOWS, describeShow } from "./qaLiveShows.js";
 import { normalizeTerm } from "./qaText.js";
 import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { HISTORY_EVENTS } from "./data/historyEvents.js";
@@ -47,7 +47,8 @@ export function answerMoreFacts(parsed, today) {
     ?? answerSameAttributeAs(parsed, raw)
     ?? answerSongRepeats(parsed, raw)
     ?? answerSongPositionOnDate(parsed, raw)
-    ?? answerTourStartEnd(raw);
+    ?? answerTourStartEnd(raw)
+    ?? answerFirstOneMan(raw);
 }
 
 // SNS のフォロワー数・登録者数・再生回数は登録していない（ほかの記録を代わりに出さない）
@@ -296,6 +297,19 @@ function answerTourStartEnd(raw) {
   // ライブの記録の会場名が「広島公演」のような地名だけのときは、年表の文（「広島サンプラザホールで開幕」）も書く
   const historyLine = ANNIVERSARY_EVENTS.filter((entry) => entry.date === pick.venue.date).flatMap((entry) => sentencesWith(entry.description, /開幕|千秋楽|ファイナル|ホール|アリーナ|スタジアム|ドーム/))[0] ?? null;
   return make("answer", "tourStartEnd", { text: `${start ? "初日（最初の公演）" : "最後の公演"}の会場は${pick.venue.name}（${fmt(pick.venue.date)}・「${pick.show.title}」）です（ライブの記録）。${historyLine ? `年表には「${historyLine}」とあります。` : ""}`, selectedLiveId: pick.show.key, venueTerms: [normalizeTerm(pick.venue.name)], evidence: [source("ライブの記録")] });
+}
+
+// 「初めての単独コンサートは？」：フェスではない（単独の）ライブで、いちばん古いもの（ライブの記録の中で）
+function answerFirstOneMan(raw) {
+  if (!/(初めて|はじめて|最初|初)の?(単独|ワンマン)(コンサート|ライブ|公演)?|初(単独|ワンマン)/.test(raw)) return null;
+  // 年表に「初の単独コンサート」の記載があれば、その文を先に（ライブの記録に無い公演もある）
+  const noted = [...ANNIVERSARY_EVENTS, ...HISTORY_EVENTS].filter((entry) => /初の単独(コンサート|公演|ライブ)|1stコンサート|初単独/.test(`${entry.title} ${entry.description ?? ""}`)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  if (noted.length) return make("answer", "firstOneMan", { text: `初めての単独コンサートは、${fmt(noted[0].date)}の「${noted[0].title}」です（年表の記載：${String(noted[0].description ?? "").slice(0, 80)}）。`, evidence: [source("＝LOVE の年表")] });
+  const shows = LIVE_SHOWS.filter((show) => show.type !== "festival" && show.startDate).sort((a, b) => a.startDate.localeCompare(b.startDate));
+  if (!shows.length) return null;
+  const first = shows[0];
+  const described = describeShow(first, "2026-12-02");
+  return make("answer", "firstOneMan", { text: `（アプリに登録されているライブの中で）最初の単独のライブは、${described.text}`, details: described.details, selectedLiveId: first.key, evidence: [source("ライブの記録")] });
 }
 
 // ほかのグループの作品（「AKB48の最新シングル」）：このアプリは＝LOVE の情報だけ

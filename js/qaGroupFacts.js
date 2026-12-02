@@ -48,11 +48,13 @@ export function answerGroupPrograms(parsed, today) {
   if (!kind || !/＝LOVE|=LOVE|イコラブ|グループ|冠/.test(raw)) return null;
   const year = /(20\d{2})年(に)?(始ま|スタート|開始|から)/.exec(raw)?.[1] ?? null;
   const ongoing = /今も|今の|現在|続いて|やってる/.test(raw);
-  let list = GROUP_ACTIVITIES_FOR_QA.filter((activity) => activity.type === kind && (!year || String(activity.startDate ?? "").startsWith(year)) && (!ongoing || activity.status === "ongoing"));
-  const what = `${year ? `${year}年に始まった` : ongoing ? "今も続いている" : ""}＝LOVE の冠${kind === "radio" ? "ラジオ" : "番組"}`;
+  const withGroup = /≠ME|ノイミー/.test(raw) ? "≠ME" : /≒JOY|ニアジョイ/.test(raw) ? "≒JOY" : null;
+  let list = GROUP_ACTIVITIES_FOR_QA.filter((activity) => activity.type === kind && (!year || String(activity.startDate ?? "").startsWith(year)) && (!ongoing || activity.status === "ongoing") && (!withGroup || `${activity.title} ${activity.description ?? ""}`.includes(withGroup)));
+  const what = `${year ? `${year}年に始まった` : ongoing ? "今も続いている" : ""}${withGroup ? `${withGroup}と一緒の` : ""}＝LOVE の冠${kind === "radio" ? "ラジオ" : "番組"}`;
   if (!list.length) return notFound("groupPrograms", `${what}は、アプリに登録されていません。`, { reason: "noData", evidence: [evidence("グループの活動の記録")] });
   list = list.sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)));
   return result(QA_STATUS.ANSWER, "groupPrograms", {
+    handled: withGroup ? ["otherGroup"] : [],
     text: `${what}は、${list.map((activity) => `「${activity.title}」`).join("・")}です。`,
     details: list.map((activity) => `「${activity.title}」：${activity.startDate ? `${formatQaDate(activity.startDate)}〜` : ""}${activity.endDate ? formatQaDate(activity.endDate) : activity.status === "ongoing" ? "（続いています）" : ""}${activity.description ? `　${firstSentence(activity.description)}` : ""}`),
     refs: list.map((activity) => ({ type: "activity", id: activity.id })),

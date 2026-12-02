@@ -286,9 +286,23 @@ export function resolveRefFollowUp(parsed, conversation, today) {
   }
 
   // (A2b) 話題が人のときの、作品・活動の続き（「来年放送予定のアニメは？」「ほかの舞台は？」）
-  if (!anaphor && !ownMember && !ownSong && conversation.subject?.kind === "member" && parsed.loose.length <= 18 && /アニメ|声優|舞台|ミュージカル|朗読劇|ドラマ|CM|ラジオ|番組|YouTube/i.test(raw)) {
+  if (!anaphor && !ownMember && !ownSong && conversation.subject?.kind === "member" && parsed.loose.length <= 18 && /アニメ|声優|舞台|ミュージカル|朗読劇|ドラマ|CM|ラジオ|番組|YouTube/i.test(raw) && !/グループ|＝LOVEの|=LOVEの|イコラブの|冠/.test(raw)) {
     const lead = raw.replace(/^(じゃあ|じゃ|では|あと|ちなみに)[、,\\s]*/, "");
     return { kind: "rewrite", texts: [`${conversation.subject.name}の${lead}`], note: `前の質問の「${conversation.subject.name}」について答えています。` };
+  }
+
+  // (A2c) 「同じ日に出たほかの番組は？」：前の答えの音楽番組の出演の日の、ほかの出演
+  if (/同じ日/.test(raw) && /番組|出演|出た/.test(raw)) {
+    const tvRefs = latestRefs(turns.slice(0, 2), [REF_TYPE.TV], { primaryOnly: true });
+    const dates = [...new Set((tvRefs?.refs ?? []).map((ref) => TV_BY_ID.get(ref.id)?.date).filter(Boolean))];
+    if (dates.length === 1) {
+      const used = new Set(tvRefs.refs.map((ref) => ref.id));
+      const others = TV_APPEARANCES.filter((row) => row.date === dates[0] && !used.has(`${row.date}|${row.program}`));
+      const answer = others.length
+        ? make("answer", "sameDayTv", { guarded: true, text: `${fmt(dates[0])}に出たほかの音楽番組は、${others.map((row) => `「${row.program}」`).join("・")}です（音楽番組の出演記録）。`, refs: others.map((row) => ({ type: REF_TYPE.TV, id: `${row.date}|${row.program}` })), contextNote: `前の答えの日（${fmt(dates[0])}）について答えています。`, evidence: [source("音楽番組の出演記録")] })
+        : make("notFound", "sameDayTv", { guarded: true, reason: "noData", text: `${fmt(dates[0])}に出たほかの音楽番組は、記録にありません。` });
+      return { kind: "answerText", answer };
+    }
   }
 
   // (A3) 人の一覧のうち、CM に N 回以上出ている人（「ソフトバンクのCMに出たメンバーは？」→「その中で2回出ている人は？」）
