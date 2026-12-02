@@ -2343,6 +2343,24 @@ function decide(parsed, today) {
   }
   if (parsed.ambiguousMembers.length && !memberId) return memberCandidates(parsed);
   if (parsed.ambiguousSongs.length) return songCandidates(parsed);
+  // 【R18】ライブでの曲の曲順（「5周年コンサートだと、ヒロインズは何曲目だった？」）：CD の収録の順番ではない
+  if (song && /何曲目|何番目/.test(parsed.raw) && /ライブ|公演|コンサート|周年|ツアー|フェス|DAY|日目|武道館|アリーナ|スタジアム|ドーム/i.test(parsed.raw)) {
+    const { shows, terms } = matchLiveShows(parsed.raw.normalize("NFKC").split(song.title).join(" "), { year: parsed.year ?? null });
+    if (shows.length === 1) {
+      const selection = selectShowPerformances(shows[0], parsed.raw, { venueTerms: terms });
+      const live = selection.perfs.length ? answerShowSongFilter(shows[0], selection.perfs, parsed.raw, parsed.memberIds.map(nameOf)) : null;
+      if (live && live.status !== QA_STATUS.UNKNOWN) return result(live.status, live.intent, live);
+    }
+  }
+  // 【R18】CD の収録曲の N 曲目（「1stアルバムの1曲目は？」）：ライブの曲順ではない
+  const trackNumber = /(\d{1,2})曲目|最初の曲|1曲目|最後の曲/.exec(parsed.raw.normalize("NFKC"));
+  const trackWork = parsed.workIds.length ? WORK_BY_ID.get(parsed.workIds[0]) : parsed.workNumber && /アルバム|シングル/.test(parsed.raw) ? CD_BONUS_WORKS.find((entry) => entry.workId === `${/アルバム/.test(parsed.raw) ? "album" : "single"}-${String(parsed.workNumber).padStart(2, "0")}`) : null;
+  if (trackNumber && trackWork && /アルバム|シングル|CD|収録/.test(parsed.raw) && !/ライブ|公演|コンサート|ツアー|セトリ/.test(parsed.raw)) {
+    const tracks = (trackWork.types?.[0]?.tracks ?? []).filter((track) => !track.instrumental);
+    const index = /最後の曲/.test(trackNumber[0]) ? tracks.length - 1 : /最初/.test(trackNumber[0]) ? 0 : Number(trackNumber[1] ?? 1) - 1;
+    const track = tracks[index];
+    if (track) return result(QA_STATUS.ANSWER, "trackOfWork", { text: `${cdBonusWorkLabel(trackWork)}「${trackWork.title}」の${index + 1}曲目は「${track.title}」です（${trackWork.types[0].name}の収録順）。`, answerSongId: track.songId ?? null, subjectWorkId: trackWork.workId, details: [`収録曲：${tracks.map((entry, i) => `${i + 1}. ${entry.title}`).join("／")}`], evidence: [cdEvidence()] });
+  }
   // 【R18】初めての人の質問（言葉の意味・初めてのライブ・CD の Type の違い）
   const beginner = answerBeginnerQuestion(parsed);
   if (beginner) return beginner;
@@ -2739,7 +2757,9 @@ function refineListAnswer(parsed, answer, today) {
     const songOf = (item) => SONG_BY_ID.get(item.songId ?? item.id);
     // 人の条件を読み切れなかったとき（「〜が初めて表題曲のセンターをした」）は、人以外の条件（種類・CD・発売の時期）だけを当てる
     // CD の条件（「1stアルバムの」）は、答え方がもう使っている（収録曲の一覧などは、ほかの CD が最初の曲も含む）ので当てない
-    const usable = (unclassified ? constraints.filter((constraint) => !/^(center|singer)/.test(constraint.key)) : constraints).filter((constraint) => constraint.key !== "work");
+    // 年は「2023年に発売」「以降」と聞いたときだけ発売の条件にする（「2023年の武道館」の年はライブを決める年）
+    const releaseAsked = /((?:19|20)\d{2})年(に)?(出た|発売|リリース)|年(以降|以前|より前|より後)|今年(出た|発売)|去年(出た|発売)/.test(raw) || !/ライブ|公演|コンサート|武道館|アリーナ|スタジアム|ドーム|ツアー|フェス|歌われ|歌った/.test(raw);
+    const usable = (unclassified ? constraints.filter((constraint) => !/^(center|singer)/.test(constraint.key)) : constraints).filter((constraint) => constraint.key !== "work" && (releaseAsked || !["release", "releaseRelative"].includes(constraint.key)));
     const pending = usable.filter((constraint) => items.some((item) => songOf(item) && !constraint.test(songOf(item))));
     if (pending.length) {
       items = items.filter((item) => songOf(item) && pending.every((constraint) => constraint.test(songOf(item))));
@@ -2757,6 +2777,15 @@ function refineListAnswer(parsed, answer, today) {
   if (!refined || refined.status !== QA_STATUS.ANSWER) return null;
   const how = [...applied, which && dated ? (which === "oldest" ? "いちばん古いもの（最初）" : "いちばん新しいもの") : null].filter(Boolean).join("・");
   return { ...refined, guarded: false, handled: [...new Set([...(answer.handled ?? []), ...(refined.handled ?? [])])], contextNote: `「${label}」（${set.items.length}件）を、${how}で選びました。`, checks: [...(answer.checks ?? []), ...applied.map((entry) => `条件：${entry}`)], evidence: answer.evidence ?? refined.evidence };
+}
+
+// 【R18】答えが指している日付（予定・公演の日・本文にただ1つ書いた日付）。「その日の〜」「その日から何日」に使う
+function answerDateOf(answer) {
+  if (answer?.status !== QA_STATUS.ANSWER) return null;
+  if (answer.subjectDate) return answer.subjectDate;
+  if (answer.subjectPerfId) return SETLIST_PERFORMANCES.find((perf) => perf.id === answer.subjectPerfId)?.date ?? null;
+  const dates = [...new Set([...String(answer.text ?? "").matchAll(/((?:19|20)\d{2})年(\d{1,2})月(\d{1,2})日/g)].map((m) => `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`))];
+  return dates.length === 1 ? dates[0] : null;
 }
 
 // 【R18】曲の一覧への絞り込み：曲の条件（qaSongFilter と同じ読み方）を、一覧の曲の記録に当てる
@@ -2783,6 +2812,32 @@ function resolveFollowUp(parsed, conversation) {
   // 【R18】確かめた候補への返事（名前・「2番目」・「2日目」・「去年の方」・「両方」・「違う、もう1つの方」）：元の質問をもう一度答える
   const reply = resolveClarifyReply(parsed.raw, conversation, { today: todayForActivities, parseQuestion, pickMemberByWord, memberNameOf: nameOf });
   if (reply) return { kind: "clarifyReply", reply };
+  // 【R18】「その日から今日まで何日たった？」「その日の最後の曲は？」「その日にあったコンサートは？」：前の答えの日付
+  const lastTurn = (conversation.dialog?.turns ?? [])[0] ?? null;
+  const dayRaw = parsed.raw.normalize("NFKC");
+  if (lastTurn?.answerDate && /その日|その時|そのとき|当日/.test(dayRaw) && !parsed.entities.length) {
+    const date = lastTurn.answerDate;
+    if (/(から|まで)/.test(dayRaw) && /何日/.test(dayRaw)) {
+      const days = Math.abs(daysBetween(date, todayForActivities));
+      const past = date <= todayForActivities;
+      return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "daysFromDate", { handled: ["countdown"], text: past ? `${formatQaDate(date)}から今日（${formatQaDate(todayForActivities)}）で${days.toLocaleString("ja-JP")}日たちました。` : `今日（${formatQaDate(todayForActivities)}）から${formatQaDate(date)}まで、あと${days.toLocaleString("ja-JP")}日です。`, contextNote: `前の答えの日（${formatQaDate(date)}）について答えています。`, evidence: [evidence("前の答えの日付から計算")] }) };
+    }
+    const perfsOnDay = SETLIST_PERFORMANCES.filter((perf) => perf.date === date);
+    if (/曲目|最後の曲|最初の曲|ラスト|アンコール|セトリ|何歌|何を歌|歌った曲/.test(dayRaw) && perfsOnDay.length === 1) {
+      const perf = perfsOnDay[0];
+      const rest = dayRaw.replace(/^(じゃあ|では)?[、,\s]*/, "").replace(/(その日|その時|そのとき|当日)(の|に|で|は)?/, "");
+      return { kind: "rerun", text: `${perf.title} ${perf.dayLabel ?? ""}の${rest}`.replace(/\s+/g, " "), bind: { type: "perf", id: perf.id }, note: `前の答えの日（${formatQaDate(date)}）の公演（${perf.title}${perf.dayLabel ? `・${perf.dayLabel}` : ""}）について答えています。` };
+    }
+    if (/(あった|やった|行われた)(コンサート|ライブ|公演|イベント)|(コンサート|ライブ|公演)(は|って|ある|あった)/.test(dayRaw)) {
+      const lives = LIVE_EVENTS.filter((event) => event.startDate <= date && date <= (event.endDate ?? event.startDate));
+      if (lives.length) return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "livesOnDate", { text: `${formatQaDate(date)}のライブは、${lives.map((event) => `「${event.title}」`).join("・")}です（ライブの記録）。`, selectedLiveId: lives.length === 1 ? LIVE_SHOWS.find((show) => show.liveId === lives[0].id)?.key ?? null : undefined, contextNote: `前の答えの日（${formatQaDate(date)}）について答えています。`, evidence: [evidence("ライブの記録")] }) };
+    }
+  }
+  // 【R18】「そのときオリコンの初週は何万枚売れた？」：前の答えの CD（1つのとき）
+  const cdTurnWork = lastTurn?.frame?.byKind?.works?.length === 1 ? WORK_BY_ID.get(lastTurn.frame.byKind.works[0]) : null;
+  if (cdTurnWork && !parsed.entities.length && /そのとき|その時|それ(は|って|の)|そっち/.test(dayRaw) && /初週|売上|売り上げ|売れた|最高位|何位|オリコン|ビルボード|Billboard|特典|収録曲|カップリング/i.test(dayRaw)) {
+    return { kind: "rewrite", texts: [`${cdBonusWorkLabel(cdTurnWork)}「${cdTurnWork.title}」の${dayRaw.replace(/^(じゃあ|では)?[、,\s]*/, "").replace(/(そのとき|その時|それ(は|って|の)|そっち(は|の)?)[、,\s]*/, "")}`], note: `前の答えの${cdBonusWorkLabel(cdTurnWork)}「${cdTurnWork.title}」について答えています。` };
+  }
   // 【R18】「さっきの曲の中で一番新しいのは？」「さっき最初に聞いた曲は何枚目？」「さっきの東京出身の2人のうち年下の方」：前の話題へ戻る
   const back = findBackReference(parsed.raw, conversation, normalizeTerm);
   if (back?.ids?.length) {
@@ -3610,6 +3665,14 @@ export function answerQuestion(text, options = {}) {
         answer = result(QA_STATUS.CANDIDATES, "clarifyAgain", { text: reply.text, candidates: reply.candidates.map((candidate) => ({ label: candidate.label, question: candidate.question, rerun: candidate.rerun, bind: candidate.bind, memberId: candidate.memberId, date: candidate.attrs?.date ?? null })), guarded: true });
         usedClarify = { again: true };
       }
+    } else if (followUp?.kind === "rerun") {
+      // 【R18】前の答えの公演などに決めて、ふつうの流れで答え直す
+      const inner = answerQuestion(followUp.text, { today, bind: followUp.bind ?? null });
+      if (inner.status === QA_STATUS.ANSWER || inner.status === QA_STATUS.NOT_FOUND) {
+        answer = { ...inner, guarded: true };
+        parsed = parseQuestion(followUp.text);
+        contextNote = followUp.note;
+      }
     } else if (followUp?.kind === "resultOp") {
       answer = answerResultOp(followUp.op, conversation.lastResultSet, today);
       contextNote = answer.contextNote ?? null;
@@ -3878,6 +3941,7 @@ export function answerQuestion(text, options = {}) {
       usedClarify: Boolean(usedClarify),
       clarifyAgain: Boolean(usedClarify?.again),
       resultSet: answer.resultSet ?? null,
+      answerDate: answerDateOf(answer),
     });
   }
   activeBind = previousBind;
