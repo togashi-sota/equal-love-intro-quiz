@@ -7,6 +7,9 @@ import { setYoutubeAppearanceSnapshotForTest } from "../js/youtubeAppearanceData
 import { resolveClarifyReply, buildAnswerFrame } from "../js/qaDialog.js";
 import { extractWorkNumber } from "../js/qaText.js";
 import { loadSeedCalendarForQaTests } from "./qaNatural.test.js";
+import { SONGS } from "../js/data/songs.js";
+import { MEMBERS } from "../js/data/members.js";
+import { CD_BONUS_WORKS } from "../js/data/cdBonus.js";
 import { QA_FAKE_YOUTUBE, QA_FAKE_NEWS } from "./fixtures/qa/qaFakeSources.js";
 import { assertEqual } from "./test-utils.js";
 
@@ -82,6 +85,42 @@ function runFrameTests() {
   assertEqual(conversation.dialog.clarify?.original, "さいとうさんのソロ曲は？", "R18 会話の状態：確かめた元の質問を残す");
 }
 
+// ---- 全曲の発売の順番・初めての人の質問・メンバーと曲の基本（全員・全曲で点検） ----
+function runCoverageTests() {
+  const ask = (question) => answerQuestion(question, { today: TODAY });
+  const fmt = (date) => { const [y, m, d] = date.split("-").map(Number); return `${y}年${m}月${d}日`; };
+  const singles = CD_BONUS_WORKS.filter((work) => work.kind === "single" && work.releaseDate).sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
+  const songs = SONGS.filter((song) => song.releaseDate && song.category !== "特別収録曲" && !/^Overture$/i.test(song.title));
+  let dateOk = 0;
+  let afterOk = 0;
+  songs.forEach((song) => {
+    if ([ask(`${song.title}っていつ出た？`).text, ...(ask(`${song.title}っていつ出た？`).details ?? [])].join("").includes(fmt(song.releaseDate))) dateOk += 1;
+    const want = singles.find((work) => work.releaseDate === song.releaseDate) ?? singles.filter((work) => work.releaseDate < song.releaseDate).at(-1);
+    if (!want || ask(`${song.title}って何枚目のシングルの後に出た？`).text.includes(want.title)) afterOk += 1;
+  });
+  assertEqual(dateOk, songs.length, `R18 全曲：「（曲）っていつ出た？」に最初に出た日で答える（${songs.length}曲）`);
+  assertEqual(afterOk, songs.length, `R18 全曲：「（曲）って何枚目のシングルの後に出た？」に前の・同じ日のシングルで答える（${songs.length}曲）`);
+  const naisho = ask("内緒バナシって何枚目のシングルの後に出た？").text;
+  assertEqual(naisho.includes("18thシングル") && naisho.includes("19thシングル"), true, "R18 発売の順番：配信限定の曲の前後のシングル");
+  assertEqual(ask("内緒バナシと呪って呪って、どっちが発売早い？").text.includes("呪って呪って"), true, "R18 発売の順番：2曲のどちらが先");
+  assertEqual(ask("＝LOVEとウィークエンドシトロン、どっちが先に出た？").text.normalize("NFKC").includes("=LOVE」のほうが先"), true, "R18 発売の順番：曲名「＝LOVE」を曲として読む");
+  // 初めての人の質問
+  const glossary = ask("オンラインサイン会って何？");
+  assertEqual(glossary.intent === "glossary" && glossary.details.some((line) => /公式の情報ではありません/.test(line)), true, "R18 初めての人：言葉の意味は、公式の情報ではないと書く");
+  assertEqual(ask("初めてのライブで持っていくものは？").text.includes("本人確認書類"), true, "R18 初めての人：ライブの持ち物（ライブ初心者ガイド）");
+  assertEqual(ask("ペンライトって何本いる？").text.includes("1本"), true, "R18 初めての人：ペンライトは何本");
+  assertEqual(ask("恋、はじめました。のType-AとType-Bの違いは？").intent, "typeDifference", "R18 初めての人：CD の Type の違い");
+  assertEqual(ask("大谷映美里がひとりで出てる動画は？").intent !== "liveBeginner", true, "R18 初めての人：「ひとりで出てる動画」を一人参加の質問と取り違えない");
+  assertEqual(ask("その曲のセンターって？").intent !== "glossary", true, "R18 初めての人：「センターって？」だけでは言葉の意味にしない（前の話の続き）");
+  // メンバーと曲の基本
+  let centerOk = 0;
+  const actives = MEMBERS.filter((member) => member.status === "active");
+  actives.forEach((member) => { if (ask(`${member.name}がセンターの曲って何曲ある？`).text.includes(`${SONGS.filter((song) => (song.center ?? []).includes(member.name)).length}曲`)) centerOk += 1; });
+  assertEqual(centerOk, actives.length, "R18 全員：「〇〇がセンターの曲って何曲ある？」（会場の「〜センター」と取り違えない）");
+  assertEqual(ask("「ドライブ デート 都内」のセンターは？").status, "answer", "R18 曲名の中の「ライブ」をライブの条件にしない");
+  assertEqual(ask("瞳ちゃんってどこ出身？").text.includes("東京都"), true, "R18 1文字の名前＋ちゃん（瞳ちゃん）");
+}
+
 export async function runQaR18Tests() {
   console.log("\n=== 質問AI R18（会話の状態・確かめる流れ・一覧の仕上げ・順位の続き） ===");
   await loadSeedCalendarForQaTests();
@@ -91,6 +130,7 @@ export async function runQaR18Tests() {
     runClarifyTests();
     runListTests();
     runFrameTests();
+    runCoverageTests();
   } finally {
     setYoutubeAppearanceSnapshotForTest(null);
     setQaNewsProvider(null);

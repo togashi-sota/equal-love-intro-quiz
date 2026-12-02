@@ -148,6 +148,8 @@ function memberTerms(member) {
   if (parts.givenReadingSafe) terms.push(parts.givenReading);
   // 【R15】名前の読み＋「ちゃん」（「あんなちゃん」「さなちゃん」）。読みだけでは普通の言葉と取り違えるが、「ちゃん」付きなら人の名前
   if (parts.givenReading) terms.push(`${parts.givenReading}ちゃん`);
+  // 【R18】1文字の名前（「瞳」）も「ちゃん」「さん」付きなら人の名前（「瞳ちゃん」）
+  if (parts.given && parts.given.length === 1) terms.push(`${parts.given}ちゃん`, `${parts.given}さん`);
   (profile?.nicknames ?? []).forEach((nickname) => terms.push(nickname.text));
   return terms.filter(Boolean);
 }
