@@ -1,0 +1,270 @@
+// 質問AI：条件を独立して取り出し、組み合わせて探す（2026-12-02新設・R15 本人の依頼「複数条件の質問を最優先で改善」）。DOM に触れない。
+//
+// 【しくみ】
+//   1. 質問から条件を1つずつ取り出す（extractConditions）
+//        誰（メンバー・2人だけ）／いつ（年・月・以降・以前）／何（テレビ・曲・センター・表題曲・YouTube・セトリの部分）／
+//        メンバーの属性（色・星座・血液型・出身・生まれ年・身長）／並び順（古い順・新しい順）／件数
+//   2. その条件の組み合わせを「全部」使える探し方（実行部）だけで探す
+//   3. 取り出した条件のうち、使えなかった条件が1つでもあれば、答えを確定しない（一部の条件だけで答えない）
+// 戻り値：{ status, intent, text, details, evidence, links } または null（この仕組みの質問ではない＝今までの答え方に任せる）
+import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
+import { SONGS, CATEGORY } from "./data/songs.js";
+import { TV_VARIETY_RECORDS, TV_VARIETY_CHECKED_DATE } from "./data/tvVariety.js";
+import { SETLIST_PERFORMANCES, SETLIST_SECTION_LABELS } from "./data/setlists.js";
+import { computeAge } from "./memberAge.js";
+import { getCalendarSnapshot } from "./calendarData.js";
+
+const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
+const nameOf = (id) => MEMBER_BY_ID.get(id)?.name ?? id;
+const fmt = (dateText) => {
+  const [year, month, day] = String(dateText).split("-").map(Number);
+  return day ? `${year}年${month}月${day}日` : month ? `${year}年${month}月` : `${year}年`;
+};
+const answer = (intent, text, fields = {}) => ({ status: "answer", intent, text, details: [], evidence: [], links: [], ...fields });
+const notFound = (intent, text, fields = {}) => ({ status: "notFound", intent, text, details: [], evidence: [], links: [], reason: "noData", ...fields });
+const PROFILE_EVIDENCE = { label: "メンバーのプロフィール（公式サイト）", checkedAt: null, urls: [] };
+const memberLink = (member) => ({ label: `${member.name}の個人ページ`, target: { kind: member.status === MEMBER_STATUS.GRADUATED ? "membersList" : "member", memberId: member.id } });
+
+// ---- 言葉 ----
+const ASK_WHO = /誰|だれ|メンバー|人(たち|達)?(は|って|いる|を|教えて|？|\?|$)|子(は|って|いる|？|\?|$)|どの子|全員|一覧|いる？|いる\?|いますか/;
+// 星座（漢字・ひらがな → データの書き方）
+const ZODIAC_WORDS = [["おひつじ座", /牡羊座|おひつじ座/], ["おうし座", /牡牛座|おうし座/], ["ふたご座", /双子座|ふたご座/], ["かに座", /蟹座|かに座/], ["しし座", /獅子座|しし座/], ["おとめ座", /乙女座|おとめ座/], ["てんびん座", /天秤座|てんびん座/], ["さそり座", /蠍座|さそり座/], ["いて座", /射手座|いて座/], ["やぎ座", /山羊座|やぎ座/], ["みずがめ座", /水瓶座|みずがめ座/], ["うお座", /魚座|うお座/]];
+// 都道府県の言い換え（地名・名物 → 都道府県）。数を絞った小さな表（推測を広げない）
+const PLACE_WORDS = [
+  [/名古屋|なごや/, ["愛知県"]], [/横浜|よこはま|ハマ/, ["神奈川県"]], [/博多|はかた/, ["福岡県"]], [/もみじ饅頭|もみじまんじゅう/, ["広島県"]],
+  [/札幌|さっぽろ/, ["北海道"]], [/仙台|せんだい/, ["宮城県"]], [/宇都宮/, ["栃木県"]], [/水戸/, ["茨城県"]], [/さいたま|浦和|大宮/, ["埼玉県"]],
+  [/北関東/, ["茨城県", "栃木県", "群馬県"]], [/九州/, ["福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"]], [/東北/, ["青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県"]],
+];
+const PREFECTURES = [...new Set(MEMBERS.map((member) => member.birthplace).filter(Boolean))];
+const COLOR_NAMES = [...new Set(MEMBERS.map((member) => member.memberColor?.name).filter(Boolean))].sort((a, b) => b.length - a.length);
+
+// 期間（年・年月・以降・以前）。相対の言葉は今日（日本時間）から
+function extractPeriod(raw, today) {
+  const year = Number(today.slice(0, 4));
+  const relYear = /一昨年|おととし/.test(raw) ? year - 2 : /今年|ことし/.test(raw) ? year : /去年|昨年/.test(raw) ? year - 1 : /来年/.test(raw) ? year + 1 : null;
+  const ym = /(20\d{2})年\s*(\d{1,2})月/.exec(raw);
+  const y = ym ? Number(ym[1]) : Number(/(20\d{2})年(?!生まれ|に生まれ)/.exec(raw)?.[1] ?? relYear ?? NaN);
+  const monthOnly = !ym ? /(?<!\d)(\d{1,2})月(?!\d*日)/.exec(raw) : null;
+  if (!Number.isFinite(y) && !monthOnly) return null;
+  let from;
+  let to;
+  let label;
+  if (ym) {
+    const m = String(Number(ym[2])).padStart(2, "0");
+    from = `${ym[1]}-${m}-01`;
+    to = `${ym[1]}-${m}-31`;
+    label = `${ym[1]}年${Number(ym[2])}月`;
+  } else if (Number.isFinite(y) && monthOnly) {
+    const m = String(Number(monthOnly[1])).padStart(2, "0");
+    from = `${y}-${m}-01`;
+    to = `${y}-${m}-31`;
+    label = `${y}年${Number(monthOnly[1])}月`;
+  } else if (Number.isFinite(y)) {
+    from = `${y}-01-01`;
+    to = `${y}-12-31`;
+    label = `${y}年`;
+  } else return null;
+  if (/以降|から後|より後|以後/.test(raw)) {
+    to = "9999-12-31";
+    label = `${label}以降`;
+  } else if (/以前|より前|まで/.test(raw)) {
+    from = "0000-01-01";
+    label = `${label}まで`;
+  }
+  return { from, to, label };
+}
+
+// ---- メンバーの属性の条件 ----
+function extractMemberFilters(raw) {
+  const filters = [];
+  const color = COLOR_NAMES.find((name) => raw.includes(name)) ?? null;
+  if (color && /カラー|メンカラ|色|担当/.test(raw)) filters.push({ key: "color", label: `メンバーカラーが${color}`, test: (m) => m.memberColor?.name === color, value: (m) => m.memberColor?.name, extra: COLOR_NAMES.filter((name) => name !== color && name.includes(color)) });
+  const zodiac = ZODIAC_WORDS.find(([, pattern]) => pattern.test(raw))?.[0];
+  if (zodiac) filters.push({ key: "zodiac", label: zodiac, test: (m) => m.zodiacSign === zodiac, value: (m) => m.zodiacSign });
+  const blood = /(AB|[ABO])型/.exec(raw.replace(/Ａ/g, "A").replace(/Ｂ/g, "B").replace(/Ｏ/g, "O"))?.[1];
+  if (blood) filters.push({ key: "bloodType", label: `${blood}型`, test: (m) => m.bloodType === `${blood}型`, value: (m) => m.bloodType });
+  // 出身（「東京生まれ」「地元が広島」「名古屋の方の出身」）
+  const placeAsked = /出身|生まれ|地元|育ち/.test(raw) && !/(19|20)\d{2}年生まれ|何年生まれ|いつ生まれ|生まれた日|早く生まれ|遅く生まれ/.test(raw);
+  if (placeAsked) {
+    const mapped = PLACE_WORDS.find(([pattern]) => pattern.test(raw))?.[1];
+    const direct = PREFECTURES.filter((pref) => raw.includes(pref) || raw.includes(pref.replace(/[都府県]$/, "")));
+    const places = mapped ?? (direct.length ? direct : null);
+    if (places) filters.push({ key: "birthplace", label: `${places.length > 3 ? /北関東/.test(raw) ? "北関東" : places.join("・") : places.join("・")}出身`, test: (m) => places.includes(m.birthplace), value: (m) => m.birthplace });
+  }
+  const birthYear = /((?:19|20)\d{2})年生まれ/.exec(raw)?.[1];
+  if (birthYear) filters.push({ key: "birthYear", label: `${birthYear}年生まれ`, test: (m) => String(m.birthday ?? "").startsWith(birthYear), value: (m) => (m.birthday ? fmt(m.birthday) : null) });
+  const height = /(\d{3}(?:\.\d)?)\s*(?:cm|センチ)?\s*(以上|以下|より高い|より低い|未満|超え)/.exec(raw);
+  if (height) {
+    const limit = Number(height[1]);
+    const op = height[2];
+    const test = op === "以上" ? (v) => v >= limit : op === "以下" ? (v) => v <= limit : op === "未満" || op === "より低い" ? (v) => v < limit : (v) => v > limit;
+    filters.push({ key: "height", label: `身長${limit}cm${op}`, test: (m) => Number.isFinite(m.heightCm) && test(m.heightCm), value: (m) => (Number.isFinite(m.heightCm) ? `${m.heightCm}cm` : null) });
+  }
+  return filters;
+}
+
+// 「一番ちびっこ」「一番早く生まれた」：並べて先頭
+function extractMemberRank(raw) {
+  if (!/一番|いちばん|最も|もっとも/.test(raw)) return null;
+  if (/ちびっこ|小さい|低い|小柄|ちっちゃ/.test(raw)) return { label: "一番背が低い", value: (m) => m.heightCm, dir: 1, show: (m) => `${m.heightCm}cm` };
+  if (/背が高|大きい|長身|高身長/.test(raw)) return { label: "一番背が高い", value: (m) => m.heightCm, dir: -1, show: (m) => `${m.heightCm}cm` };
+  if (/早く生まれ|年上|お姉さん|年長/.test(raw)) return { label: "一番早く生まれた（最年長）", value: (m) => Date.parse(m.birthday), dir: 1, show: (m) => fmt(m.birthday) };
+  if (/遅く生まれ|年下|若い|末っ子/.test(raw)) return { label: "一番遅く生まれた（最年少）", value: (m) => Date.parse(m.birthday), dir: -1, show: (m) => fmt(m.birthday) };
+  return null;
+}
+
+// 質問がさらに聞いている項目（「1998年生まれのメンバーってどこ出身？」の「どこ出身」）
+const ASKED_ATTRIBUTES = [
+  { pattern: /どこ出身|出身(は|地)|どこの出身/, label: "出身", value: (m) => m.birthplace },
+  { pattern: /何型|血液型/, label: "血液型", value: (m) => m.bloodType },
+  { pattern: /何色|カラーは/, label: "メンバーカラー", value: (m) => m.memberColor?.name },
+  { pattern: /誕生日|いつ生まれ/, label: "誕生日", value: (m) => (m.birthday ? fmt(m.birthday) : null) },
+  { pattern: /身長|何センチ/, label: "身長", value: (m) => (Number.isFinite(m.heightCm) ? `${m.heightCm}cm` : null) },
+  { pattern: /星座/, label: "星座", value: (m) => m.zodiacSign },
+];
+
+function answerMemberFilter(raw, filters, today) {
+  // 「今の」「現役」と書かれていれば今のメンバーだけ。書かれていなければ、元メンバーも（元メンバーと書いて）出す
+  const activeOnly = /今の|現役|今いる|いまの/.test(raw);
+  const pool = MEMBERS.filter((m) => !activeOnly || m.status === MEMBER_STATUS.ACTIVE);
+  const list = pool.filter((m) => filters.every((filter) => filter.test(m)));
+  const condition = filters.map((filter) => filter.label).join("・");
+  const asked = ASKED_ATTRIBUTES.filter((entry) => entry.pattern.test(raw) && !filters.some((filter) => filter.label.includes(entry.label)));
+  if (!list.length) {
+    const extra = filters.flatMap((filter) => filter.extra ?? []);
+    return notFound("memberFilter", `${activeOnly ? "今の" : ""}メンバーで「${condition}」に当てはまる人は、登録されている情報ではいません。`, {
+      details: [extra.length ? `参考：似た色のメンバーカラー（${extra.join("・")}）は別の色として登録されています。` : null, "公式プロフィールに登録されている項目だけで調べています。"].filter(Boolean),
+      evidence: [PROFILE_EVIDENCE],
+    });
+  }
+  return answer("memberFilter", `${activeOnly ? "今の" : ""}メンバーで「${condition}」に当てはまるのは、${list.map((m) => `${m.name}${m.status === MEMBER_STATUS.GRADUATED ? "（元メンバー）" : ""}`).join("・")}です。`, {
+    details: list.map((m) => `${m.name}：${[...filters.map((filter) => filter.value(m)), ...asked.map((entry) => `${entry.label} ${entry.value(m) ?? "登録なし"}`)].filter(Boolean).join("・")}`),
+    evidence: [PROFILE_EVIDENCE],
+    links: list.slice(0, 4).map(memberLink),
+  });
+}
+
+function answerMemberRank(rank, filters) {
+  const pool = MEMBERS.filter((m) => m.status === MEMBER_STATUS.ACTIVE && Number.isFinite(rank.value(m)) && filters.every((filter) => filter.test(m)));
+  if (!pool.length) return null;
+  const sorted = pool.slice().sort((a, b) => (rank.value(a) - rank.value(b)) * rank.dir);
+  const top = sorted.filter((m) => rank.value(m) === rank.value(sorted[0]));
+  return answer("memberRank", `今のメンバーで${rank.label}のは、${top.map((m) => m.name).join("・")}（${rank.show(top[0])}）です。`, {
+    details: sorted[top.length] ? [`次は${sorted[top.length].name}（${rank.show(sorted[top.length])}）です。`] : [],
+    evidence: [PROFILE_EVIDENCE],
+    links: top.map(memberLink),
+  });
+}
+
+// ---- 曲：センター × 期間 × 表題曲 × 2人だけ ----
+function answerSongFilter(memberIds, period, raw) {
+  const names = memberIds.map(nameOf);
+  const exact = /2人で|ふたりで|二人で|2人だけ|ふたりだけ|Wセンター|ダブルセンター/.test(raw) && memberIds.length >= 2;
+  const titleOnly = /表題曲|シングル曲|シングルの表題|タイトル曲/.test(raw) || (/シングル/.test(raw) && !/カップリング/.test(raw));
+  let list = SONGS.filter((song) => names.every((name) => (song.center ?? []).includes(name)));
+  if (exact) list = list.filter((song) => song.center.length === names.length);
+  if (titleOnly) list = list.filter((song) => song.category === CATEGORY.TITLE_TRACK);
+  if (period) list = list.filter((song) => song.releaseDate >= period.from && song.releaseDate <= period.to);
+  list.sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
+  const conditions = [`${names.join("と")}${exact ? "の2人" : ""}がセンター`, titleOnly ? "シングルの表題曲" : null, period ? period.label : null].filter(Boolean).join("・");
+  if (!list.length) return notFound("songFilter", `「${conditions}」に当てはまる曲は、アプリに登録されていません。`, { details: ["センターは、アプリの楽曲データ（公式の情報から登録）で調べています。"] });
+  return answer("songFilter", `「${conditions}」に当てはまる曲は、登録上${list.length}曲です。`, {
+    details: list.map((song) => `${fmt(song.releaseDate)}：「${song.title}」（${song.single}・センター ${song.center.join("・")}）`),
+    evidence: [{ label: "楽曲データ（作品・発売日・センター）", checkedAt: null, urls: [] }],
+  });
+}
+
+// ---- テレビ：メンバー × 期間（過去の出演の記録） ----
+function answerTvFilter(memberIds, period, raw, today) {
+  const names = memberIds.map(nameOf).join("と");
+  const together = memberIds.length >= 2;
+  const records = TV_VARIETY_RECORDS.filter((record) => memberIds.every((id) => (record.memberIds ?? []).includes(id)) && record.date >= period.from && record.date <= period.to).map((record) => ({ date: record.date, program: record.program, station: record.station }));
+  // 記録の確認日より後は、カレンダー（公式 SCHEDULE）のテレビの予定（出演者にそのメンバーがいるもの）
+  const calendarFrom = period.from > TV_VARIETY_CHECKED_DATE ? period.from : TV_VARIETY_CHECKED_DATE.replace(/\d{2}$/, (d) => String(Number(d) + 1).padStart(2, "0"));
+  const fromCalendar = period.to > TV_VARIETY_CHECKED_DATE ? (getCalendarSnapshot()?.events ?? []).filter((event) => event.category === "tv" && !event.missing && memberIds.every((id) => (event.memberIds ?? []).includes(id))).flatMap((event) => event.dates.filter((date) => date >= calendarFrom && date <= period.to).map((date) => ({ date, program: event.title, station: "公式スケジュール" }))) : [];
+  const list = [...records, ...fromCalendar].sort((a, b) => (/新しい順|最近/.test(raw) ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
+  const coverage = `テレビ出演は、${fmt(TV_VARIETY_CHECKED_DATE)}までは確かめた出演の記録、その後は公式スケジュールの予定から数えています（＝LOVE 名義だけの出演・音楽番組は含みません）。`;
+  if (!list.length) return notFound("tvFilter", `${period.label}に${names}${together ? "がそろって" : "が"}出演したテレビ番組は、アプリの記録にはありません。`, { details: [coverage] });
+  const programs = [...new Set(list.map((record) => record.program))];
+  return answer("tvFilter", `${period.label}に${names}${together ? "がそろって" : "が"}出演したテレビ番組は、記録で${list.length}回（${programs.length}番組）です。`, {
+    details: [...list.slice(0, 8).map((record) => `${fmt(record.date)}：「${record.program}」（${record.station}）`), ...(list.length > 8 ? [`ほか${list.length - 8}回`] : []), coverage],
+    evidence: [{ label: "テレビ出演の記録（＝LOVE 公式サイトのスケジュール）", checkedAt: TV_VARIETY_CHECKED_DATE, urls: [] }],
+    links: [{ label: "テレビ出演のページで見る", target: { kind: "tvVariety", memberId: memberIds[0] } }],
+  });
+}
+
+// ---- ラジオ：メンバー × 期間（公式 SCHEDULE のラジオの予定） ----
+function answerRadioFilter(memberIds, period, raw) {
+  const names = memberIds.map(nameOf).join("と");
+  const rows = (getCalendarSnapshot()?.events ?? []).filter((event) => event.category === "radio" && !event.missing && memberIds.every((id) => (event.memberIds ?? []).includes(id)))
+    .flatMap((event) => event.dates.filter((date) => date >= period.from && date <= period.to).map((date) => ({ date, title: event.title })))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (!rows.length) return notFound("radioFilter", `${period.label}に${names}が出演したラジオ番組は、公式スケジュールの記録にはありません。`, { details: ["公式スケジュールでラジオに分類された予定から探しています（＝LOVE 名義だけの出演は含みません）。"] });
+  const programs = [...new Set(rows.map((row) => row.title.replace(/※.*$/, "").trim()))];
+  return answer("radioFilter", `${period.label}に${names}が出演したラジオ番組は、公式スケジュールの記録で${programs.length}番組（${rows.length}回）です。`, {
+    details: [...programs.slice(0, 6).map((program) => `番組：${program}`), `最初：${fmt(rows[0].date)}・最後：${fmt(rows.at(-1).date)}`],
+    evidence: [{ label: "＝LOVE 公式サイトの SCHEDULE（ラジオ）", checkedAt: null, urls: ["https://equal-love.jp/schedule/"] }],
+  });
+}
+
+// ---- セトリ：期間 × 部分（アンコールなど）：その期間の公演それぞれの、その部分の曲 ----
+function answerSetlistSectionInPeriod(period, raw) {
+  const section = /Wアンコール|ダブルアンコール/.test(raw) ? "double-encore" : /アンコール/.test(raw) ? "encore" : /オープニング/.test(raw) ? "opening" : null;
+  // 【R15】「2021年のライブで1曲目」「最後の曲」：その期間の公演ごとの、その曲順の曲
+  const order = /(\d+)曲目/.exec(raw)?.[1] ?? (/一曲目|最初の曲|一発目|1発目/.test(raw) ? "1" : null);
+  const last = /最後の曲|ラストの曲|ラストソング/.test(raw);
+  if (!section && (order || last)) {
+    const perfs = SETLIST_PERFORMANCES.filter((perf) => perf.date >= period.from && perf.date <= period.to).sort((a, b) => a.date.localeCompare(b.date));
+    const rows = perfs.map((perf) => ({ perf, item: last ? perf.items.filter((item) => item.order > 0).at(-1) : perf.items.find((item) => item.order === Number(order)) })).filter((row) => row.item);
+    if (!rows.length) return notFound("setlistPositionInPeriod", `${period.label}の公演で、曲順が登録されているものはありません。`, { details: [`曲順は、公式・報道で確かめられた${SETLIST_PERFORMANCES.length}公演だけを登録しています。`] });
+    return answer("setlistPositionInPeriod", `${period.label}の公演の${last ? "最後の曲" : `${order}曲目`}です（曲順が登録されている${rows.length}公演）。`, {
+      details: rows.map(({ perf, item }) => `${fmt(perf.date)} ${perf.title}${perf.dayLabel ? `（${perf.dayLabel}）` : ""}：「${item.title}」`),
+      evidence: [{ label: "ライブのセットリスト（公式・報道で曲順を確かめた公演）", checkedAt: null, urls: [] }],
+    });
+  }
+  if (!section) return null;
+  const perfs = SETLIST_PERFORMANCES.filter((perf) => perf.date >= period.from && perf.date <= period.to).sort((a, b) => a.date.localeCompare(b.date));
+  const rows = perfs.map((perf) => ({ perf, items: perf.items.filter((item) => item.section === section && item.order > 0 && !item.referenceOnly) })).filter((row) => row.items.length);
+  const label = SETLIST_SECTION_LABELS[section];
+  if (!rows.length) return notFound("setlistSectionInPeriod", `${period.label}の公演で、${label}の曲順が登録されているものはありません。`, { details: [`曲順は、公式・報道で確かめられた${SETLIST_PERFORMANCES.length}公演だけを登録しています。`] });
+  return answer("setlistSectionInPeriod", `${period.label}の公演で、${label}に歌った曲です（曲順が登録されている${rows.length}公演）。`, {
+    details: rows.map(({ perf, items }) => `${fmt(perf.date)} ${perf.title}${perf.dayLabel ? `（${perf.dayLabel}）` : ""}：${items.map((item) => `「${item.title}」`).join("・")}`),
+    evidence: [{ label: "ライブのセットリスト（公式・報道で曲順を確かめた公演）", checkedAt: null, urls: [] }],
+  });
+}
+
+// ---- 入口 ----
+// parsed：js/qaEngine.js の parseQuestion の結果。memberIds はメンバーの名前・愛称・「リーダー」から
+export function answerByConditions(parsed, today) {
+  const raw = parsed.raw.normalize("NFKC");
+  const memberIds = parsed.memberIds;
+  const period = extractPeriod(raw, today);
+  const hasSong = parsed.songIds.length > 0 || parsed.workIds.length > 0;
+
+  // 1. メンバーを属性で探す（名前の無い「誰？」の質問）
+  if (!memberIds.length && !hasSong) {
+    const filters = extractMemberFilters(raw);
+    const rank = extractMemberRank(raw);
+    if (rank) {
+      const ranked = answerMemberRank(rank, filters);
+      if (ranked) return ranked;
+    }
+    if (filters.length && (ASK_WHO.test(raw) || filters.length >= 2 || /どこ出身|何型/.test(raw))) return answerMemberFilter(raw, filters, today);
+  }
+  // 2. センターの曲 × 期間・表題曲・2人だけ
+  if (memberIds.length && !hasSong && /センター|真ん中/.test(raw) && (period || /表題曲|シングル|2人で|ふたりで|二人で|2人だけ|ふたりだけ|Wセンター/.test(raw))) {
+    return answerSongFilter(memberIds, period, raw);
+  }
+  // 3. テレビ × メンバー × 過去の期間
+  if (memberIds.length && period && /ラジオ/.test(raw) && period.from <= today) return answerRadioFilter(memberIds, { ...period, to: period.to > today ? today : period.to }, raw);
+  if (memberIds.length && period && /テレビ|番組|TV/.test(raw) && !/ラジオ/.test(raw) && period.from <= today && !/予定|今後|これから|来月|来週/.test(raw)) {
+    return answerTvFilter(memberIds, { ...period, to: period.to > today ? today : period.to }, raw, today);
+  }
+  // 4. セトリの部分 × 期間（「2023年のセットリストでアンコールに歌った曲」）
+  if (period && !memberIds.length && /セトリ|セットリスト|歌った|やった曲|披露|曲目|最後の曲|一発目|1発目/.test(raw) && /アンコール|オープニング|\d+曲目|一曲目|最初の曲|最後の曲|ラストの曲|一発目|1発目/.test(raw) && !/DAY|日目|最終日|初日|周年|ツアー|ドーム|アリーナ|スタジアム|ホール|武道館|国立|フェス/.test(raw)) {
+    return answerSetlistSectionInPeriod(period, raw);
+  }
+  return null;
+}
+
+export { extractPeriod as extractQaPeriod };

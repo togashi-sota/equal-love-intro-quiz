@@ -435,3 +435,48 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* ---- 【2026-12-02 R15】関連する登録情報（答えとは別の枠） ---- */
+.qa-related {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px dashed rgba(73, 80, 87, 0.45);
+  background: #f8f9fa;
+}
+
+.qa-related-title {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #495057;
+}
+
+.qa-related-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.qa-related-item {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: #fff;
+  color: #343a40;
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.qa-related-item.is-plain {
+  cursor: default;
+}

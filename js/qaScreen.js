@@ -130,6 +130,25 @@ function renderAnswer() {
     box.appendChild(list);
     card.appendChild(box);
   }
+  // 【R15】関連する登録情報：答えを確定できなかったときだけ。答えとは別の枠で「答えではありません」と書く
+  if (answer.related?.length) {
+    const box = el("section", "qa-related");
+    box.setAttribute("aria-label", "関連する登録情報");
+    box.appendChild(el("p", "qa-related-title", "関連する登録情報（答えではありません。近い言葉の登録を出しています）"));
+    const list = el("ul", "qa-related-list");
+    answer.related.forEach((item) => {
+      const li = el("li", null);
+      if (item.target) {
+        const button = el("button", "qa-related-item", `${item.kind}：${item.text}`);
+        button.type = "button";
+        button.addEventListener("click", () => callbacks.onOpenTarget?.(item.target));
+        li.appendChild(button);
+      } else li.appendChild(el("span", "qa-related-item is-plain", `${item.kind}：${item.text}`));
+      list.appendChild(li);
+    });
+    box.appendChild(list);
+    card.appendChild(box);
+  }
   // 【R14】読み取れなかったときの聞き方の例（押すと、その質問で答える）
   if (answer.examples?.length) {
     const row = el("div", "qa-followups");

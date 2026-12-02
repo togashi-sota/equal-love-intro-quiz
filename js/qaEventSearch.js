@@ -23,7 +23,8 @@ const MAX_LINES = 6;
 export const EVENT_ALIASES = [
   { label: "東京ドーム", ask: ["東京ドーム", "とうきょうドーム", "とうきょうどーむ", "TOKYO DOME", "東京DOME"], match: ["東京ドーム", "TOKYO DOME"], notFollowedBy: ["シティ", "CITY"] },
   { label: "名古屋のドーム（バンテリンドーム ナゴヤ）", ask: ["名古屋ドーム", "名古屋のドーム", "なごやドーム", "ナゴヤドーム", "バンテリンドーム", "NAGOYA DOME", "DOME LIVE in NAGOYA"], match: ["バンテリンドーム", "ナゴヤドーム", "in NAGOYA"] },
-  { label: "国立競技場", ask: ["国立競技場", "国立", "こくりつ"], match: ["国立競技場", "国立"] },
+  // 【R15】「国立」は国立競技場（MUFGスタジアム）。国立代々木競技場（代々木）・国立大ホールは含めない
+  { label: "国立競技場", ask: ["国立競技場", "国立", "こくりつ"], match: ["国立競技場", "国立"], notFollowedBy: ["代々木", "大ホール", "美術館", "の美術館", "博物館", "の博物館", "大学", "の大学", "病院", "図書館", "劇場", "公園"] },
   { label: "日本武道館", ask: ["日本武道館", "武道館", "ぶどうかん"], match: ["武道館"] },
   { label: "さいたまスーパーアリーナ", ask: ["さいたまスーパーアリーナ", "SSA", "たまアリ"], match: ["さいたまスーパーアリーナ"] },
   { label: "横浜アリーナ", ask: ["横浜アリーナ", "横アリ", "よこはまアリーナ"], match: ["横浜アリーナ"] },
@@ -33,7 +34,8 @@ export const EVENT_ALIASES = [
 ];
 
 // 聞き方の言葉（これがあるときだけ、辞書に無い名前でも探す）
-const WHEN_CUE = /いつ|何日|なんにち|あった|やった|行われた|開催された|日程|日にち|何曜日|なんようび|開催|予定|スケジュール|公演|ライブ|らいぶ|コンサート|ツアー|イベント|出る|出演|行く/;
+// 【R15】「○○の次の放送」：番組名で探す（「次のテレビ」の答えにして番組名の条件を落とさない）
+const WHEN_CUE = /いつ|何日|なんにち|あった|やった|行われた|開催された|放送|配信|オンエア|次回|次の|日程|日にち|何曜日|なんようび|開催|予定|スケジュール|公演|ライブ|らいぶ|コンサート|ツアー|イベント|出る|出演|行く/;
 // 区切りにする言葉（長いものから）。この言葉で区切った残りから、一番長いかたまりを名前にする
 const SEPARATORS = normalizeList([
   "いつやるの", "いつやる", "いつある", "いつですか", "いつ", "何日ある", "何日", "なんにち", "何曜日", "なんようび", "日程", "日にち", "開催日", "開催", "予定", "スケジュール",
@@ -41,7 +43,7 @@ const SEPARATORS = normalizeList([
   "公演", "ライブ", "コンサート", "ツアー", "イベント", "出演", "出る", "行く日", "行く", "会場",
   // 種類の言葉は名前にしない（「今月のテレビ出演は？」の「テレビ」を予定の名前と取り違えない）
   "テレビ", "ラジオ", "番組", "雑誌", "リリース", "発売", "誕生日", "記念日", "握手会", "お話し会", "メディア", "みんな", "メンバー", "グループ",
-  "次の", "次回", "今後の", "今後", "これから", "最近", "一番近い", "直近",
+  "次の", "次回", "今後の", "今後", "これから", "最近", "一番近い", "直近", "放送日", "放送", "配信", "オンエア",
   "何", "なに", "誰", "デビュー", "結成",
   // 【2026-12-02 R14】過去の言い方（「前に東京ドームでやったのいつ？」）
   "やったの", "やった", "あった", "行われた", "開催された", "したの", "した", "前回", "この前", "前に", "過去", "これまで", "最後に", "最後", "何か", "なにか",
@@ -123,6 +125,9 @@ export function detectEventQuery(rawText, today, { hasEntity = false } = {}) {
   const futureOnly = /次の|次回|今後|これから|今度の|予定/.test(raw) && !pastOnly;
   if (alias) return { label: alias.label, words: alias.matchNorm, notFollowedBy: alias.notFollowedNorm, range, liveWords, pastOnly, futureOnly, fromAlias: true };
   if (!WHEN_CUE.test(raw)) return null;
+  // 【R15】「次の」「放送」「配信」だけがきっかけのとき、記念日・誕生日・ライブなどの種類の言葉があれば、カレンダーの答え方に任せる（「次の記念日」）
+  const onlyNewCue = !/いつ|何日|なんにち|あった|やった|行われた|開催された|日程|日にち|何曜日|なんようび|開催|予定|スケジュール|公演|ライブ|らいぶ|コンサート|ツアー|イベント|出る|出演|行く/.test(raw);
+  if (onlyNewCue && /記念日|周年|誕生日|生まれ|ライブ|イベント|リリース|発売|ラジオ|握手会|お話し会/.test(raw)) return null;
   const target = residualTarget(normalized);
   if (!target) return null;
   return { label: null, target, words: [target], notFollowedBy: [], range, liveWords, pastOnly, futureOnly, fromAlias: false };
@@ -134,6 +139,15 @@ function curatedLivesByVenue(query, found) {
   return LIVE_EVENTS.filter((event) => event.status !== "cancelled" && (event.venues ?? []).some((venue) => query.words.some((word) => containsWord(normalizeTerm(venue.name), word, query.notFollowedBy))))
     .filter((event) => !takenDates.has(event.startDate) && (!query.range || (event.startDate >= query.range.from && event.startDate <= query.range.to)))
     .map((event) => ({ event: { title: event.title, url: event.sourceUrls?.[0] ?? OFFICIAL_SCHEDULE_URL, dates: [event.startDate], category: "live", timeText: null }, date: event.startDate }));
+}
+
+// 予定の題名の中で、探した名前に当たる「」の部分（無ければ探した名前のまま）
+function displayNameOf(found, target) {
+  for (const { event } of found) {
+    const part = (event.title.match(/[「『]([^」』]+)[」』]/g) ?? []).map((text) => text.slice(1, -1)).find((text) => normalizeTerm(text).includes(target));
+    if (part) return part.length > 30 ? `${part.slice(0, 30)}…` : part;
+  }
+  return target;
 }
 
 // ≠ME・≒JOY だけの予定（＝LOVE が出ない）
@@ -187,7 +201,8 @@ export function answerEventQuery(query, today) {
   // 【R14】ライブの記録（会場の名前）にある公演も合わせる（カレンダーの名前に会場が書かれていない公演がある）
   const curated = curatedLivesByVenue(query, found);
   if (curated.length) found = [...found, ...curated].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-  const name = query.label ?? query.target;
+  // 見せる名前：辞書の名前、無ければ予定の題名の中の元の書き方（正規化した文字のままにしない）
+  const name = query.label ?? displayNameOf(found, query.target);
   const evidence = [{ label: "＝LOVE 公式サイトの SCHEDULE（カレンダーの自動取得）", checkedAt: snapshot.fetchedAt ? snapshot.fetchedAt.slice(0, 10) : null, urls: [OFFICIAL_SCHEDULE_URL] }];
   const calendarLink = (date) => ({ label: "カレンダーで見る", target: { kind: "calendar", date } });
   if (!found.length) {

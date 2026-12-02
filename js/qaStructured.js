@@ -170,6 +170,13 @@ function worksInYear(year, raw) {
   });
 }
 
+// 【R15】配信限定シングル（CD ではない）：曲のデータの「配信限定シングル」
+function digitalSinglesInYear(year) {
+  const list = SONGS.filter((song) => /配信/.test(song.single ?? "") && String(song.releaseDate).startsWith(String(year))).sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
+  if (!list.length) return notFound("digitalSingles", `${year}年に出た配信限定シングルは、アプリに登録されていません。`, { evidence: [SONG_EVIDENCE] });
+  return answer("digitalSingles", `${year}年に出た配信限定シングルは、登録上${list.length}曲です。`, { details: list.map((song) => `${formatDate(song.releaseDate)}：「${song.title}」`), evidence: [SONG_EVIDENCE] });
+}
+
 function workCount(raw) {
   const album = /アルバム/.test(raw);
   const list = album ? ALBUMS : SINGLES;
@@ -302,7 +309,7 @@ export function answerStructuredQuestion(parsed, today) {
   // 曲＋次の／前のシングル
   if (songs.length === 1 && /(次|つぎ|前|まえ)の?(シングル|作品|曲)/.test(raw)) return neighborSingle(songs[0], raw);
 
-  if (members.length === 1 && !songs.length && /星座/.test(raw)) return zodiacAnswer(members[0]);
+  if (members.length === 1 && !songs.length && /星座|何座|なに座/.test(raw)) return zodiacAnswer(members[0]);
   // メンバー2人：どっち
   if (members.length >= 2 && COMPARE.test(raw) && !/年の差|歳差|何歳違|年齢差/.test(raw)) {
     if (/センター/.test(raw)) return centerCompare(members.slice(0, 2));
@@ -329,6 +336,7 @@ export function answerStructuredQuestion(parsed, today) {
       if (prefecture) return birthplaceMembers(prefecture);
     }
     // 作品：年＋CD（「2024年に発売したCD」「2023年に出たシングル」）・何枚
+    if (parsed.year && /配信/.test(raw) && /シングル|曲|リリース/.test(raw)) return digitalSinglesInYear(parsed.year);
     if (parsed.year && (CD_WORDS.test(raw) || (RELEASE_WORDS.test(raw) && /曲|作品/.test(raw))) && !/特典|映像|DVD|Blu-ray/i.test(raw)) return worksInYear(parsed.year, raw);
     if (/アルバム|シングル/.test(raw) && COUNT_WORDS.test(raw) && !parsed.workNumber && !parsed.year && !/センター|特典|TYPE|タイプ|曲目/i.test(raw)) return workCount(raw);
   }

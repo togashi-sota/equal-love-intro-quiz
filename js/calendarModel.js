@@ -219,6 +219,11 @@ export function resolveDateRange(text, today) {
   if (/明後日|(?<![ぁ-んァ-ン])あさって/.test(t)) return { from: addDays(today, 2), to: addDays(today, 2), label: "明後日" };
   if (/明日|(?<![ぁ-んァ-ン])あした/.test(t)) return { from: addDays(today, 1), to: addDays(today, 1), label: "明日" };
   if (/昨日|(?<![ぁ-んァ-ン])きのう/.test(t)) return { from: addDays(today, -1), to: addDays(today, -1), label: "昨日" };
+  // 【R15】「去年の今日」「1年前の今日」
+  if (/(去年|昨年|1年前|一年前)の(今日|きょう|この日)/.test(t)) {
+    const lastYear = `${year - 1}${today.slice(4)}`;
+    return { from: lastYear, to: lastYear, label: `去年の今日（${formatDateJa(lastYear, { withYear: true })}）` };
+  }
   if (/今日|(?<![ぁ-んァ-ン])きょう|本日/.test(t)) return { from: today, to: today, label: "今日" };
   // 【2026-12-02 R14】週末・土日（今週の土曜〜日曜。「来週末」は来週）
   if (/来週末|来週の土日/.test(t)) return { from: addDays(mondayOf(today), 12), to: addDays(mondayOf(today), 13), label: "来週末" };

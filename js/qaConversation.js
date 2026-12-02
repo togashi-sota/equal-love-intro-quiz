@@ -22,7 +22,7 @@ export const QA_SUBJECT_KIND = Object.freeze({ MEMBER: "member", SONG: "song", W
 
 // 会話を作る（画面が1つ持つ。アプリを開き直すと新しくなる）
 export function createQaConversation() {
-  return { subject: null, lastQuestion: null, lastIntent: null, lastRange: null, lastPerfId: null, turns: 0 };
+  return { subject: null, lastQuestion: null, lastIntent: null, lastRange: null, lastPerfId: null, lastAnswerMemberId: null, turns: 0 };
 }
 
 export function resetQaConversation(conversation) {
@@ -32,6 +32,7 @@ export function resetQaConversation(conversation) {
   conversation.lastIntent = null;
   conversation.lastRange = null;
   conversation.lastPerfId = null;
+  conversation.lastAnswerMemberId = null;
   conversation.turns = 0;
 }
 
@@ -74,5 +75,6 @@ export function rememberQaTurn(conversation, effectiveQuestion, subject, answerI
     conversation.lastIntent = answerInfo.intent ?? null;
     conversation.lastRange = answerInfo.range ?? null;
     conversation.lastPerfId = answerInfo.perfId ?? null;
+    conversation.lastAnswerMemberId = answerInfo.answerMemberId ?? null;
   }
 }
