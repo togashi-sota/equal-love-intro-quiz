@@ -164,6 +164,8 @@ function worksInYear(year, raw) {
     if (!songs.length) return notFound("songsInYear", `${year}年に発売された曲は、アプリに登録されていません。`, { reason: "noData" });
     return answer("songsInYear", `${year}年に発売された曲は、登録上${songs.length}曲です：${songs.map((song) => `「${song.title}」`).join("・")}。`, { details: songs.map((song) => `${formatDate(song.releaseDate)}：「${song.title}」（${song.single}）`), resultSet: makeResultSet("song", `${year}年に発売された曲`, songItems(songs), "asc"), evidence: [SONG_EVIDENCE] });
   }
+  // 「何枚出した？」：枚数でも書く
+  const askedSheets = /何枚/.test(raw);
   if (!list.length) return notFound("worksInYear", `${year}年に発売された${what}は、アプリに登録されていません。`, { evidence: [CD_EVIDENCE], links: [{ label: "CD・特典映像図鑑を見る", target: { kind: "cdBonus" } }] });
   // 【R14】「2026年に発売されたシングルのセンターは？」：表題曲のセンターも書く
   const withCenter = /センター|真ん中/.test(raw);
@@ -171,7 +173,7 @@ function worksInYear(year, raw) {
     const title = SONGS.find((song) => song.workId === work.workId && song.category === CATEGORY.TITLE_TRACK);
     return title?.center?.length ? `（表題曲のセンター：${title.center.join("・")}）` : "";
   };
-  return answer("worksInYear", `${year}年に発売された${what}は、登録上${list.length}作です${withCenter ? "。表題曲のセンターも書きます" : ""}。`, {
+  return answer("worksInYear", `${year}年に発売された${what}は、登録上${list.length}作${askedSheets ? `（${list.length}枚）` : ""}です${withCenter ? "。表題曲のセンターも書きます" : ""}。`, {
     resultSet: makeResultSet("work", `${year}年に発売された${what}`, workItems(list, workLabel), "asc"),
     details: list.map((work) => `${formatDate(work.releaseDate)}：${workLabel(work)}「${work.title}」${withCenter ? centerOf(work) : ""}`),
     evidence: [CD_EVIDENCE],

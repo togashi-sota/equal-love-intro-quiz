@@ -228,7 +228,7 @@ SETLIST_PERFORMANCES.slice().sort((a, b) => a.date.localeCompare(b.date)).forEac
 const SINGLE_WORKS = CD_BONUS_WORKS.filter((work) => work.kind === "single");
 
 // 【R16】選んだライブで歌った曲を、曲の条件で絞る。条件の言葉が無ければ null（ふつうのセトリの答えにする）
-function answerShowSongFilter(show, perfs, raw, memberNames = []) {
+export function answerShowSongFilter(show, perfs, raw, memberNames = []) {
   const asksFirst = /初披露|初めて(歌|披露|やっ)|はじめて(歌|披露|やっ)/.test(raw);
   const centerNames = /センター/.test(raw) && !/センターは誰|センター誰|誰がセンター|センターって誰/.test(raw) ? memberNames : [];
   const workNumber = Number(/(\d{1,2})(st|nd|rd|th|枚目)\s*シングル/i.exec(raw)?.[1] ?? 0) || null;
@@ -287,7 +287,8 @@ function answerShowSongFilter(show, perfs, raw, memberNames = []) {
       : `${scope}で、「${conditions.join("・")}」に当てはまる曲は${rows.length}曲です${asksFirst ? "（曲順が登録されている公演の中で、ここが最初の披露）" : ""}：${named(rows)}。`,
     details: [...(centerAttr ? main.flatMap((row) => (row.song?.center ?? []).map((name) => MEMBERS_FOR_SETLIST.find((member) => member.name === name)).filter(Boolean).map((member) => `「${row.item.title}」のセンター ${member.name}：${centerAttr === "birthplace" ? `${member.birthplace ?? "登録なし"}出身` : centerAttr === "birthday" ? member.birthday ?? "登録なし" : member.bloodType ?? "登録なし"}`)) : []), ...main.slice(0, 10).map((row) => `${row.perf.dayLabel ?? formatDate(row.perf.date)} ${row.item.order}曲目：「${row.item.title}」${row.item.note ? `（${row.item.note}）` : ""}`), inferred.length ? `このほか、曲順が登録されている公演の中ではここが最初の披露（初披露の注記なし）：${inferred.map((row) => `「${row.item.title}」`).join("・")}` : null, asksFirst && !noted.length ? "初披露は、曲順が登録されている公演の中でいちばん早い披露で判断しています（登録の無い公演で先に歌った可能性があります）。" : null].filter(Boolean),
     resultSet: makeResultSet("song", `${show.title}の「${conditions.join("・")}」の曲`, rows.filter((row) => row.song).map((row) => ({ type: "song", id: row.song.id, label: row.song.title, date: row.song.releaseDate, search: normalizeTerm(`${row.song.title} ${(row.song.center ?? []).join(" ")}`), memberIds: [], center: row.song.center ?? [], songId: row.song.id })), "given"),
-    answerSongId: rows.length === 1 ? rows[0].song?.id ?? null : null,
+    // 答えの中心の曲が1曲なら、その曲を「前の答えの曲」にする（「その曲のセンターって？」）
+    answerSongId: main.length === 1 ? main[0].song?.id ?? null : null,
     evidence: [evidence()],
     links: [],
     checks: conditions.map((entry) => `条件：${entry}`),
@@ -433,11 +434,11 @@ function answerSongPerformances(song, raw) {
   const first = hits[0];
   const last = hits.at(-1);
   const asksFirst = /初めて|最初|初披露|はじめて/.test(raw);
-  const asksCount = /何回|回数/.test(raw);
+  const asksCount = /何回|回数|何度/.test(raw);
   const lead = asksFirst
     ? `${scope}、「${song.title}」を初めて披露したのは${formatDate(first.date)}の${perfLabel(first)}です。`
     : asksCount
-      ? `${scope}、「${song.title}」は${hits.length}公演で披露されています。`
+      ? `${scope}、「${song.title}」は${hits.length}公演で披露されています（${hits.length}回）。`
       : `${scope}、「${song.title}」を最後に披露したのは${formatDate(last.date)}の${perfLabel(last)}です。`;
   return {
     status: "answer",

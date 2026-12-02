@@ -98,5 +98,6 @@ export function rememberQaTurn(conversation, effectiveQuestion, subject, answerI
     }
     if (answerInfo.venueTerms) conversation.selectedVenueTerms = answerInfo.venueTerms;
     conversation.lastSetlistItem = answerInfo.setlistItem ?? null;
+    conversation.pickedItem = answerInfo.pickedItem ?? null;
   }
 }
