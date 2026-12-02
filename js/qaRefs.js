@@ -81,8 +81,9 @@ export function refsFromAnswer(answer, parsed, { whoAsked = false } = {}) {
   add(REF_TYPE.WORK, answer?.subjectWorkId);
   add(REF_TYPE.LIVE, answer?.selectedLiveId);
   add(REF_TYPE.PERFORMANCE, answer?.subjectPerfId);
-  if (whoAsked && answer?.status === "answer" && !primary.some((ref) => ref.type === REF_TYPE.MEMBER)) {
-    MEMBERS.filter((member) => String(answer.text ?? "").includes(member.name)).forEach((member) => add(REF_TYPE.MEMBER, member.id));
+  if (answer?.status === "answer" && !primary.some((ref) => ref.type === REF_TYPE.MEMBER) && !(parsed?.memberIds ?? []).length) {
+    const named = MEMBERS.filter((member) => String(answer.text ?? "").includes(member.name));
+    if (whoAsked || (named.length >= 1 && named.length <= 3)) named.forEach((member) => add(REF_TYPE.MEMBER, member.id));
   }
   const topic = [
     ...(parsed?.memberIds ?? []).map((id) => ({ type: REF_TYPE.MEMBER, id })),
@@ -318,6 +319,11 @@ export function resolveRefFollowUp(parsed, conversation, today) {
   }
 
   // (C2) ライブを指す言葉（そこで・そのライブ・その公演）：前の答えのライブ（選んだライブ・公演）について、ライブの続きの答え方で答える
+  if (anaphor?.type === "live" && /^そこ/.test(anaphor.phrase) && !latestRefs(turns.slice(0, 2), [REF_TYPE.LIVE, REF_TYPE.PERFORMANCE, REF_TYPE.EVENT], { primaryOnly: true }) && latestRefs(turns.slice(0, 1), [...FACT_TYPES], { primaryOnly: true }) && attribute) {
+    const found = latestRefs(turns.slice(0, 1), [...FACT_TYPES].filter((type) => attribute.types.includes(type)), { primaryOnly: true });
+    const facts = found ? answerFacts(found.refs.slice(0, 8), attribute.key, { topicMemberId: found.turn.topic.find((ref) => ref.type === REF_TYPE.MEMBER)?.id ?? null, today, raw }) : null;
+    if (facts) return { kind: "answerText", answer: { ...facts, contextNote: `前の答えの${facts.subjectLabel ?? "作品"}について答えています。` } };
+  }
   if (anaphor?.type === "live") {
     // ライブ・公演の参照。無ければ、予定（カレンダー）の日付が入っているライブ
     const found = latestRefs(turns, [REF_TYPE.LIVE, REF_TYPE.PERFORMANCE, REF_TYPE.EVENT], { primaryOnly: true });
@@ -562,7 +568,10 @@ function labelOf(ref, record) {
 export function scheduleOf(activity) {
   const text = `${activity?.description ?? ""}`;
   const match = /(毎週|毎月|隔週)[^、。（）()]*?(\d{1,2}[:：]\d{2})(\s*[〜~～\-－]\s*(\d{1,2}[:：]\d{2}))?/.exec(text) ?? /(毎週|毎月|隔週)[^、。（）()]{0,8}?(月|火|水|木|金|土|日)曜(日)?/.exec(text);
-  if (!match) return null;
+  if (!match) {
+    const sentence = text.split(/(?<=。)/).find((part) => /[月火水木金土日]曜/.test(part));
+    return sentence ? { phrase: `「${sentence.trim()}」（説明文より）`, late: "" } : null;
+  }
   const phrase = match[0].replace(/[：]/g, ":");
   const hour = Number(/(\d{1,2}):\d{2}/.exec(phrase)?.[1]);
   const late = Number.isFinite(hour) && hour >= 24 ? `（${hour}時は翌日の午前${hour - 24}時）` : "";

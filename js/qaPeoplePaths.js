@@ -56,9 +56,17 @@ export function resolveMemberPhrase(rawText, { parseQuestion }) {
     // 【R17】声優の作品（「シャインポストで声優をしているメンバー」「〜に声優で出てる人」）
     [new RegExp(`(.{2,30}?)(で|に)(声優|声)(を|で|として)(して(い)?る|してた|やって(い)?る|やってた|出て(い)?る|出てた|担当して(い)?る)?(2人|二人|${PERSON_WORD})`), (match) => peopleOfVoiceWork(match[1])],
     // 【R17】CM（「マクドナルドのCMに出てる人」）
-    [new RegExp(`(.{2,20}?)の(テレビ)?CMに(出て(い)?る|出た|出てた|出ていた|出演した)(2人|二人|3人|${PERSON_WORD})`, "i"), (match) => peopleOfCommercial(match[1], Boolean(match[2]))],
+    [new RegExp(`(.{2,20}?)の(テレビ)?CM(に)?(出て(い)?る|出た|出てた|出ていた|出演した|出たことのある|出たことがある)(2人|二人|3人|${PERSON_WORD}|の(?=(って|は)(誰|だれ)))`, "i"), (match) => peopleOfCommercial(match[1], Boolean(match[2]))],
+    // 【R17】作品の名前（「ミュージカル「東京リベンジャーズ」に出演したメンバー」「TVアニメ『シャインポスト』に出たメンバー」）
+    [new RegExp(`(.{2,40}?)(に|で)(出演した|出演している|出た|出ている|出てる)(2人|二人|${PERSON_WORD})`), (match) => peopleOfProduction(match[1])],
+    // 【R17】「（記録の名前）」の2人（「YouTubeチャンネル「イコラブのあんまい」の2人」）
+    [new RegExp(`(?:YouTubeチャンネル|チャンネル|番組|ラジオ|ドラマ|企画)?[「『]([^」』]{2,30})[」』]の(2人|二人|3人|メンバー)`, "i"), (match) => peopleOfRecordClause(`「${match[1]}」`)],
+    // 【R17】言葉だけの質問（「さいたま観光大使 誰」「舞台けものフレンズ リョコウバト役」）
+    // 言葉と「誰」の間に空白があるときだけ（「次のセンターは誰？」のようなふつうの質問には使わない）
+    [new RegExp(`^(.{2,24}?)[\\s　]+(誰|だれ)[？?]?$`), (match) => peopleOfRecordClause(match[1])],
+    [new RegExp(`(.{0,20}?)[\\s　]*([^\\s　]{2,12})役(は|って)?(誰|だれ)?[？?]?$`), (match) => peopleOfRole(match[2], match[1])],
     // 【R17】個人活動・CM の記録から人（「さいたま観光大使をしているメンバー」「≠MEの櫻井ももと一緒にラジオをしているメンバー」）
-    [new RegExp(`(.{3,40}?)(を|の|で|に|と)?(している|してる|していた|やっている|やってる|やっていた|務めている|務めた|になった|をした|に出た|に出ている|に出てる|担当している|担当した)${PERSON_WORD}`), (match) => peopleOfRecordClause(match[1])],
+    [new RegExp(`(.{3,40}?)(を|の|で|に|と)?(している|してる|していた|やっている|やってる|やっていた|務めている|務めた|になった|をした|に出た|に出ている|に出てる|担当している|担当した|持っている|持ってる|出演した|出演している|出たことのある|出たことがある)${PERSON_WORD}`), (match) => peopleOfRecordClause(match[1])],
     // メンバーカラーが○○の人
     [new RegExp(`メンバーカラーが(.{1,6}?)の${PERSON_WORD}`), (match) => {
       const hits = MEMBERS.filter((member) => member.memberColor?.name === match[1]);
@@ -83,8 +91,11 @@ export function resolveMemberPhrase(rawText, { parseQuestion }) {
     // 【R17】2人以上（「プロ野球ニュースでMCをしてる2人の出身地」）：1人ずつ同じことを聞いて、まとめる
     if (found.ids.length >= 2) {
       const names = found.ids.map(nameOf);
+      if (/^[、,\s]*(の)?(うち|中で|なか|中から)/.test(rest)) return { narrow: true, memberIds: found.ids, refs: found.refs ?? [], restText: rest, note: `${found.why}は${names.join("・")}です。` };
       if (!rest.replace(/^(って|は|の|が|を)?(誰|だれ|いる|いますか|いた|いない)?(の|か)?[？?！!。w〜ー]*$/, "")) return { whoOnly: true, memberIds: found.ids, refs: found.refs ?? [], note: `${found.why}は${names.join("・")}です。` };
       const tail = rest.replace(/^[、,]\s*/, "").replace(/^(の|って|は|が)/, "の");
+      // 2人を比べる・2人いっしょの質問（「2人の身長差」「何歳差」）は、名前を並べて1つの質問にする
+      if (/差|違い|比べ|どっち|どちら|一緒|いっしょ|2人で|二人で|ふたりで|共演/.test(rest)) return { text: `${raw.slice(0, match.index)}${names.join("と")}${tail}`, note: `${found.why}は${names.join("・")}なので、2人について答えています。`, memberId: found.ids[0], refs: found.refs ?? [] };
       return { multi: true, memberIds: found.ids, texts: found.ids.map((id) => `${raw.slice(0, match.index)}${nameOf(id)}${/^(の|って|は|が|を|に|と|も|で)/.test(tail) ? "" : "の"}${tail}`), note: `${found.why}は${names.join("・")}なので、それぞれについて答えています。` };
     }
     // 名前だけで終わる質問（「Kiara Tiaraを歌ってる人は？」）は、置きかえずに、その人を答える
@@ -132,11 +143,21 @@ const RECORD_INDEX = [
 ];
 const CLAUSE_STOP = /一緒に|いっしょに|メンバー|している|してる|していた|やっている|やってる|務めている|務めた|担当|出演|今の|現在|今も|ずっと|一緒/g;
 function peopleOfRecordClause(clauseText) {
-  const clause = String(clauseText ?? "").normalize("NFKC").replace(/^.*[、。]/, "").replace(CLAUSE_STOP, " ");
+  const clauseRaw = String(clauseText ?? "").normalize("NFKC");
+  // かぎかっこの名前（「イコラブのあんまい」）は、記録の題とそのまま比べる
+  const quoted = /[「『]([^」』]{2,40})[」』]/.exec(clauseRaw)?.[1];
+  if (quoted) {
+    const titled = RECORD_INDEX.filter((record) => record.ids.length && normalizeTerm(record.title).includes(normalizeTerm(quoted)));
+    const titledIds = [...new Set(titled.flatMap((record) => record.ids))];
+    if (titled.length && titledIds.length <= 4) return { ids: titledIds, why: `「${titled[0].title}」の記録の人（個人活動・CM の記録）` };
+  }
+  const clause = clauseRaw.replace(/^.*[、。]/, "").replace(CLAUSE_STOP, " ").replace(/(?<=[一-龯々ァ-ヶーA-Za-z0-9])[でのをにとがへやも](?=[一-龯々ァ-ヶーA-Za-z0-9])/g, " ");
   // 手がかりの言葉（漢字2文字以上・カタカナや英数字2文字以上のかたまり）。グループの名前は手がかりにしない
   // ひらがなは、漢字・カタカナにつながるときだけ（「さいたま観光大使」）。終わりの助詞は外す
-  const tokens = [...new Set((clause.match(/[ぁ-ん]*[一-龯々ァ-ヶーA-Za-z0-9＝≠≒&・]+[ぁ-ん一-龯々ァ-ヶーA-Za-z0-9＝≠≒&・]*/g) ?? []).map((token) => token.replace(/^(≠ME|≒JOY|＝LOVE|=LOVE)の?/, "").replace(/[をのでにとがはもへや]+$/, "").replace(/^[をのでにとがはもへや]+/, "")).filter((token) => token.length >= 2 && !/^(≠ME|≒JOY|＝LOVE|=LOVE|イコラブ)$/.test(token)))];
-  if (!tokens.length) return null;
+  const tokens = [...new Set((clause.match(/[ぁ-ん]*[一-龯々ァ-ヶーA-Za-z0-9＝≠≒&・]+[ぁ-ん一-龯々ァ-ヶーA-Za-z0-9＝≠≒&・]*/g) ?? []).map((token) => token.replace(/^(≠ME|≒JOY|＝LOVE|=LOVE)の?/, "").replace(/[をのでにとがはもへや]+$/, "").replace(/^[をのでにとがはもへや]+/, "")).filter((token) => token.length >= 2 && !/^(≠ME|≒JOY|＝LOVE|=?LOVE|イコラブ|NOT|ME|JOY)$/i.test(token)))];
+  // ありふれた言葉（プロデュース・センター・モデル・MC など）だけでは、人を決めない
+  const GENERIC = /^(プロデュース|プロデューサー|センター|モデル|MC|司会|ラジオ|テレビ|番組|配信|YouTube|CM|声優|舞台|出演|イベント|担当|大使|アンバサダー|レギュラー|メンバー|コラボ|企画|活動|仕事|個人|次|最新|今)$/i;
+  if (!tokens.length || tokens.every((token) => GENERIC.test(token))) return null;
   const hits = RECORD_INDEX.filter((record) => record.ids.length && tokens.every((token) => record.text.includes(normalizeTerm(token))));
   const ids = [...new Set(hits.flatMap((record) => record.ids))];
   if (!hits.length || ids.length !== 1) return null;
@@ -155,6 +176,19 @@ function peopleOfRole(roleText, workText = "") {
   if (ids.length !== 1) return null;
   return { ids, refs: hits.map(({ production }) => (production.id ? { type: STAGE_PRODUCTIONS.includes(production) ? "stage" : "voice", id: production.id } : null)).filter(Boolean), why: `「${hits[0].production.title}」で${hits[0].cast.role}を演じた人（舞台・声優の出演記録）` };
 }
+// 舞台・声優の作品の名前から出演者（作品の名前が1つに決まるときだけ）
+function peopleOfProduction(nameText) {
+  const quoted = /[「『]([^」』]{2,40})[」』]/.exec(String(nameText ?? ""))?.[1];
+  const raw = quoted ?? String(nameText ?? "").replace(/^.*[、。]/, "").replace(/^(舞台|ミュージカル|朗読劇|TVアニメ|テレビアニメ|アニメ|劇場アニメ|ゲーム|映画)/, "").replace(/[「」『』]/g, "");
+  if (raw.length < 3) return null;
+  const works = [...STAGE_PRODUCTIONS, ...VOICE_APPEARANCES].filter((work) => normalizeTerm(work.title).includes(normalizeTerm(raw)) || normalizeTerm(raw).includes(normalizeTerm(work.title).replace(/^(ミュージカル|舞台)/, "")));
+  const exact = works.filter((work) => normalizeTerm(work.title).replace(/^(ミュージカル|舞台|音楽朗読劇|朗読劇)/, "") === normalizeTerm(raw));
+  const pick = exact.length ? exact : works;
+  const castKey = (work) => (work.casts ?? []).map((cast) => cast.memberId).sort().join(",");
+  if (!pick.length || new Set(pick.map(castKey)).size !== 1) return null;
+  const ids = (pick[0].casts ?? []).map((cast) => cast.memberId).filter((id) => MEMBER_BY_ID.has(id));
+  return ids.length ? { ids, refs: pick.map((work) => ({ type: STAGE_PRODUCTIONS.includes(work) ? "stage" : "voice", id: work.id })), why: `「${pick[0].title}」に出演した人（舞台・声優の出演記録）` } : null;
+}
 function peopleOfVoiceWork(nameText) {
   const raw = String(nameText ?? "").replace(/^.*[、。]/, "");
   let works = findRecordsByName(raw, VOICE_APPEARANCES, (work) => work.title);
@@ -167,7 +201,10 @@ function peopleOfVoiceWork(nameText) {
   return ids.length ? { ids, refs: works.map((work) => ({ type: "voice", id: work.id })), why: `「${works[0].title}」で声優をしている人（声優の出演記録）` } : null;
 }
 function peopleOfCommercial(nameText, tvOnly) {
-  const raw = normalizeTerm(String(nameText ?? "").replace(/^.*[、。]/, "").replace(/^(ほかに|他に|ほか|他)/, ""));
+  const BRAND_SHORT = [[/ミスド/, "ミスタードーナツ"], [/マック(?!ス)|マクド(?!ナルド)/, "マクドナルド"], [/ファミマ/, "ファミリーマート"], [/セブン(?!-)/, "セブン-イレブン"], [/ケンタ(?!ッキー)/, "ケンタッキー"]];
+  let text = String(nameText ?? "").replace(/^.*[、。]/, "").replace(/^(ほかに|他に|ほか|他|個人で)/, "");
+  BRAND_SHORT.forEach(([pattern, full]) => (text = text.replace(pattern, full)));
+  const raw = normalizeTerm(text.replace(/の(福袋|新商品|キャンペーン).*$/, ""));
   if (raw.length < 2) return null;
   const hits = COMMERCIALS.filter((cm) => (!tvOnly || /テレビCM/.test(cm.kind ?? "")) && (normalizeTerm(cm.brand).includes(raw) || raw.includes(normalizeTerm(cm.brand))));
   // 個人の出演の記録がある人（グループ名義の CM は、出演者を1人ずつは数えない。そのことを書く）

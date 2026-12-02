@@ -852,7 +852,9 @@ function answerRegularsTogether(memberIds) {
   const list = currentRegulars().filter((regular) => memberIds.every((id) => (regular.memberIds ?? []).includes(id)));
   if (!list.length) return notFound("regularsTogether", `${QA_NOT_FOUND_TEXT}${names}がそろって出ている今のレギュラー番組は、アプリに登録されていません。`, { reason: "noData", evidence: [tvEvidence()] });
   return result(QA_STATUS.ANSWER, "regularsTogether", {
-    text: `${names}がそろって出ている今のレギュラー番組などは${list.length}件です（登録上）。`,
+    // 【R17】番組の個人活動の記録（「何曜日を担当してる？」の続きに使う）
+    refs: list.flatMap((regular) => findRecordsByName(regular.program.replace(/（.*$/, ""), [...MEMBER_ACTIVITIES, ...GROUP_ACTIVITIES_FOR_QA], (activity) => activity.title)).map((activity) => ({ type: "activity", id: activity.id })),
+    text: list.length === 1 ? `${names}がそろって出ている今のレギュラー番組などは「${list[0].program}」です（登録上）。` : `${names}がそろって出ている今のレギュラー番組などは${list.length}件です（登録上）。`,
     details: list.map((regular) => `${regular.program}（${regular.kind}${regular.memberIds?.length ? `：${regular.memberIds.map(nameOf).join("・")}` : ""}）`),
     evidence: [tvEvidence()],
     links: [{ label: "テレビ出演のページで見る", target: { kind: "tvVariety", memberId: memberIds[0] } }],
@@ -2277,6 +2279,17 @@ function decide(parsed, today) {
     const musicTv = answerMusicTvQuery(parsed, today);
     if (musicTv) return musicTv;
   }
+  // 【R17】曲・CD の発売日の曜日
+  if ((song || workFromEntity) && /何曜|曜日/.test(parsed.raw) && /発売|出た|リリース/.test(parsed.raw)) {
+    const work = workFromEntity ?? workOfSong(song);
+    const date = work?.releaseDate ?? song?.releaseDate;
+    if (date) return result(QA_STATUS.ANSWER, "releaseWeekday", { text: `${work ? `${cdBonusWorkLabel(work)}「${work.title}」` : `「${song.title}」`}の発売日は${formatQaDate(date)}で、${"日月火水木金土"[new Date(`${date}T00:00:00Z`).getUTCDay()]}曜日です。`, refs: [{ type: "date", id: date }], evidence: [cdEvidence()] });
+  }
+  // 【R17】曲の名前の由来・意味（曲のデータの説明に書かれているとき）
+  if (song && /由来|意味|なんで.*(この|その)?名前|タイトルの理由/.test(parsed.raw)) {
+    const note = [song.releaseContext, song.description, song.shortNote].filter(Boolean).join(" ");
+    if (note) return result(QA_STATUS.ANSWER, "songNote", { handled: ["meaning"], text: `「${song.title}」について、曲のデータには「${note.slice(0, 120)}」と書かれています。`, answerSongId: song.id, evidence: [songEvidence()] });
+  }
   // 【R17】曲の条件（種類・センターの人数・センターに入る／入らない・歌唱メンバー・人数・発売の時期の比べ方）を構造で読む
   const songConditioned = answerSongConditions(parsed, today);
   if (songConditioned) return result(songConditioned.status, songConditioned.intent, songConditioned);
@@ -2306,6 +2319,22 @@ function decide(parsed, today) {
   const structured = answerStructuredQuestion(parsed, today);
   if (structured) return result(structured.status, structured.intent, structured);
   if (has("lyricist")) {
+    const credited = song ? (song.specialCredits ?? []).filter((credit) => credit.text) : [];
+    const kind = /振り?付/.test(parsed.raw) ? /振付/ : /作詞/.test(parsed.raw) ? /作詞/ : /作曲/.test(parsed.raw) ? /作曲/ : /編曲/.test(parsed.raw) ? /編曲/ : null;
+    const hits = kind ? credited.filter((credit) => kind.test(credit.text)) : credited;
+    if (song && hits.length) {
+      return result(QA_STATUS.ANSWER, "songCredits", {
+        text: `「${song.title}」の${hits.map((credit) => credit.text).join("／")}（曲のデータの記載・${hits.some((credit) => credit.sourceType === "official") ? "公式の記載あり" : "報道・資料の記載"}）。`,
+        answerMemberIds: MEMBERS.filter((member) => hits.some((credit) => credit.text.includes(member.name))).map((member) => member.id),
+        answerSongId: song.id,
+        evidence: [evidence("楽曲のデータ（クレジット）", { urls: hits.flatMap((credit) => credit.sourceUrls ?? []).slice(0, 2) })],
+      });
+    }
+    // 「振り付けをしたメンバー」（曲の名前が無い）：クレジットにメンバーの名前がある曲
+    if (!song && kind && /メンバー|誰/.test(parsed.raw)) {
+      const rows = SONGS.flatMap((entry) => (entry.specialCredits ?? []).filter((credit) => kind.test(credit.text ?? "")).map((credit) => ({ song: entry, credit }))).filter((row) => MEMBERS.some((member) => row.credit.text.includes(member.name)));
+      if (rows.length) return result(QA_STATUS.ANSWER, "songCredits", { text: `曲のデータに${kind.source.replace(/\\/g, "")}の記載があるメンバーは、${[...new Set(rows.flatMap((row) => MEMBERS.filter((member) => row.credit.text.includes(member.name)).map((member) => member.name)))].join("・")}です。`, details: rows.map((row) => `「${row.song.title}」：${row.credit.text}`), evidence: [evidence("楽曲のデータ（クレジット）")] });
+    }
     return notFound("lyricist", `${QA_NOT_FOUND_TEXT}作詞・作曲・振り付けの情報は、アプリにまだ登録されていません。`, { details: ["曲のクレジットは、＝LOVE 公式サイトの DISCOGRAPHY で確かめられます。"], links: song ? [songLink(song.id)] : [] });
   }
   // 特典映像・TYPE の中身
@@ -3396,12 +3425,23 @@ export function answerQuestion(text, options = {}) {
           if (!rest.length) hop.memberIds = null;
         }
       }
-      if (hop?.multi) {
+      // 【R17】人たちの中から選ぶ・絞る（一番年上・AB型 など）：構造の条件で絞って答える（1人ずつ聞かない）
+      const narrowing = hop?.memberIds?.length >= 2 ? /^[、,\s]*(の)?(うち|中で|なか|中から)[、,\s]*/.exec(hop.restText ?? "") : null;
+      if (narrowing) {
+        const filtered = filterMembersByQuestion(hop.memberIds, hop.restText.slice(narrowing[0].length), today);
+        if (filtered && !filtered.partial) {
+          answer = filtered.list.length
+            ? result(QA_STATUS.ANSWER, "memberNarrow", { guarded: true, text: `${filtered.list.map((member) => `${member.name}（${filtered.show(member)}）`).join("・")}です。`, answerMemberIds: filtered.list.map((member) => member.id), answerMemberId: filtered.list.length === 1 ? filtered.list[0].id : null, refs: hop.refs ?? [], evidence: [evidence("メンバーのデータ")] })
+            : notFound("memberNarrow", `その中に「${filtered.label}」のメンバーはいません。`, { guarded: true, reason: "noData" });
+          contextNote = `${hop.note.replace(/なので.*$|です。$/, "")}。その中から「${filtered.label}」で選びました。`;
+        }
+      }
+      if (!answer && hop?.multi) {
         answer = combineMappedAnswers(hop.memberIds.map((id, index) => ({ item: { id, name: nameOf(id) }, answer: answerQuestion(hop.texts[index], { today }) })));
         contextNote = hop.note;
-      } else if (hop?.whoOnly && hop.memberIds && /誰|だれ|いる|いますか|いた/.test(original.raw)) {
+      } else if (!answer && hop?.whoOnly && hop.memberIds && /誰|だれ|いる|いますか|いた/.test(original.raw)) {
         answer = result(QA_STATUS.ANSWER, "memberReference", { guarded: true, text: hop.note, answerMemberIds: hop.memberIds, refs: hop.refs ?? [], links: hop.memberIds.slice(0, 3).map(memberLink) });
-      } else if (hop && !hop.whoOnly) {
+      } else if (!answer && hop?.text && !hop.whoOnly && !hop.multi) {
         const hopParsed = parseQuestion(hop.text);
         const tried = decide(hopParsed, today);
         if (tried.status === QA_STATUS.ANSWER || tried.status === QA_STATUS.NOT_FOUND) {
@@ -3409,7 +3449,7 @@ export function answerQuestion(text, options = {}) {
           answer = tried;
           contextNote = hop.note;
         }
-      } else if (hop?.whoOnly && /誰|だれ|いる|いますか|いた/.test(original.raw)) {
+      } else if (!answer && hop?.whoOnly && (/誰|だれ|いる|いますか|いた/.test(original.raw) || /役[？?]?$/.test(original.raw.trim()))) {
         answer = result(QA_STATUS.ANSWER, "memberReference", { guarded: true, text: hop.note, answerMemberId: hop.memberId, pickedMemberId: hop.memberId, refs: hop.refs ?? [], links: [memberLink(hop.memberId)] });
       }
     }
