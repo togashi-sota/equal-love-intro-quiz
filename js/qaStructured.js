@@ -258,7 +258,9 @@ function ageGap(members, today) {
   let months = (yy - oy) * 12 + (ym - om) - (yd < od ? 1 : 0);
   const years = Math.floor(months / 12);
   months -= years * 12;
-  return answer("ageGap", `${older.name}のほうが${years}歳${months ? `${months}か月` : ""}年上です（学年ではなく、生年月日の差）。`, {
+  const ageNow = (member) => computeAge(member.birthday, today);
+  const nowGap = Number.isInteger(ageNow(older)) && Number.isInteger(ageNow(younger)) ? ageNow(older) - ageNow(younger) : null;
+  return answer("ageGap", `${older.name}のほうが${years}歳${months ? `${months}か月` : ""}年上です（学年ではなく、生年月日の差）。${nowGap !== null ? `今の年齢は${older.name}${ageNow(older)}歳・${younger.name}${ageNow(younger)}歳で、${nowGap}歳差です。` : ""}`, {
     details: [older, younger].map((member) => `${member.name}：${formatDate(member.birthday)}生まれ（今${computeAge(member.birthday, today)}歳）`),
     evidence: [PROFILE_EVIDENCE],
     links: members.map(memberLink),

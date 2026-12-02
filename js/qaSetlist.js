@@ -436,7 +436,7 @@ function answerSongPerformances(song, raw) {
   const asksFirst = /初めて|最初|初披露|はじめて/.test(raw);
   const asksCount = /何回|回数|何度/.test(raw);
   const lead = asksFirst
-    ? `${scope}、「${song.title}」を初めて披露したのは${formatDate(first.date)}の${perfLabel(first)}です。`
+    ? `${scope}、「${song.title}」を初めて披露したのは${formatDate(first.date)}の${perfLabel(first)}${first.venue ? `（${first.venue}）` : ""}です。`
     : asksCount
       ? `${scope}、「${song.title}」は${hits.length}公演で披露されています（${hits.length}回）。`
       : `${scope}、「${song.title}」を最後に披露したのは${formatDate(last.date)}の${perfLabel(last)}です。`;
@@ -456,6 +456,15 @@ const VIDEO_WORDS = /Blu-?ray|ブルーレイ|DVD|映像商品|円盤|ライブ�
 
 function answerLiveVideos(year, raw, today) {
   const upcomingOnly = /今後|これから|次の|予定|発売予定/.test(raw);
+  // 【R17】「Blu-rayに入る曲は？」：映像商品の収録曲は登録していない（発売前は未発表）。ライブの曲順を代わりに答えない
+  if (/(入る|入っている|入ってる|収録(される|されている|曲)?)(曲|内容)|どの曲|何曲入|収録曲/.test(raw)) {
+    const { shows } = matchLiveShows(raw.replace(/Blu-?ray|ブルーレイ|DVD|円盤|映像商品|ライブ映像|映像/gi, " "), {});
+    const products = shows.length === 1 ? shows[0].videos : [];
+    if (products.length) {
+      const upcoming = products.some((product) => product.releaseDate > today);
+      return { status: "notFound", intent: "liveVideoTracks", reason: upcoming ? "notYet" : "noData", text: `「${products[0].title}」の映像商品に入る曲（収録内容）は、アプリに登録されていません${upcoming ? `（${formatDate(products[0].releaseDate)}発売予定・収録曲はまだ発表されていない可能性があります）` : ""}。`, details: ["ライブの曲順と、映像に入る曲は同じとは限りません。公式の発表を確かめてください。"], evidence: [evidence()] };
+    }
+  }
   let list = LIVE_VIDEO_PRODUCTS.slice().sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
   // 【R16】ライブの名前・会場・周年（「9周年ライブのBlu-ray」「アリーナツアー2024の映像」）：そのライブの映像商品だけ。無ければ「登録されていない」
   const { shows } = matchLiveShows(raw.replace(/Blu-?ray|ブルーレイ|DVD|円盤|映像商品|ライブ映像|映像/gi, " "), {});

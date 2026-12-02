@@ -153,7 +153,13 @@ function extractMemberFilters(raw, today = null) {
   }
   // 【R17】卒業したメンバー（「卒業したメンバーで〜」「元メンバーの中で」）
   if (/卒業した(メンバー|人|子)|卒業生|元メンバー|卒業メンバー/.test(raw)) filters.push({ key: "graduated", label: "卒業したメンバー", test: (m) => m.status === MEMBER_STATUS.GRADUATED, value: () => null });
-  const height = /(\d{3}(?:\.\d)?)\s*(?:cm|センチ)?\s*(以上|以下|より高い|より低い|未満|超え)/.exec(raw);
+  // 【R17】「ちょうど158cm」「158cmの人」：同じ身長
+  const heightExact = /(ちょうど|丁度)\s*(\d{3}(?:\.\d)?)\s*(cm|センチ)|(?:身長(が|は)?)\s*(\d{3}(?:\.\d)?)\s*(cm|センチ)\s*(の|ちょうど)/.exec(raw);
+  if (heightExact) {
+    const exact = Number(heightExact[2] ?? heightExact[5]);
+    filters.push({ key: "heightExact", op: /ちょうど|丁度/.test(heightExact[0]) ? "eq" : undefined, label: `身長${exact}cm`, test: (m) => m.heightCm === exact, value: (m) => (Number.isFinite(m.heightCm) ? `${m.heightCm}cm` : null) });
+  }
+  const height = heightExact ? null : /(\d{3}(?:\.\d)?)\s*(?:cm|センチ)?\s*(以上|以下|より高い|より低い|未満|超え)/.exec(raw);
   if (height) {
     const limit = Number(height[1]);
     const op = height[2];
@@ -188,7 +194,7 @@ const ASKED_ATTRIBUTES = [
 ];
 
 // 【R17】比較の言葉（より前・以降・以上・未満・以外 など）の数。メンバーの条件で使った比較の数より多ければ、使っていない条件がある
-const COMPARISON_WORDS = /より前|以前|以降|より後|より(?:も)?あと|以上|以下|未満|超え|より上|より下|より若い|より高い|より低い|以外|じゃない|ではない/g;
+const COMPARISON_WORDS = /より前|以前|以降|より後|より(?:も)?あと|以上|以下|未満|超え|より上|より下|より若い|より高い|より低い|以外|じゃない|ではない|ちょうど/g;
 export function unusedMemberComparisons(raw, filters) {
   const asked = (String(raw ?? "").normalize("NFKC").match(COMPARISON_WORDS) ?? []).length;
   const used = filters.filter((filter) => filter.op).length;

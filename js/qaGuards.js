@@ -55,7 +55,7 @@ const ANSWER_TYPES = [
   { key: "copies", label: "枚数", ask: /何万枚|何枚売れ|売上枚数|売り上げ枚数|何枚(くらい|ぐらい)?売/, has: /[\d,]+枚|万枚/ },
   { key: "heightGap", label: "身長の差", ask: /(何センチ|何cm|身長).*(違う|差|離れ)/, has: /差|違|ちがい|離れ|(cm|センチ)(高|低)/ },
   { key: "age", label: "年齢", ask: /何歳|いくつ(になる|だった|なの|\?|？|$)/, has: /\d+歳/ },
-  { key: "count", label: "人数", ask: /何人(?!組)/, has: /\d+人/ },
+  { key: "count", label: "人数", ask: /何人(?!組)/, has: /\d+人|\d万(\d千)?人/ },
   { key: "songCount", label: "曲数", ask: /何曲/, has: /\d+曲/ },
   { key: "anniversary", label: "何周年", ask: /何周年/, has: /\d+周年/ },
   { key: "weekday", label: "曜日", ask: /何曜/, has: /[月火水木金土日]曜|[（(][月火水木金土日][）)]/ },

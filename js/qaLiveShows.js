@@ -161,15 +161,18 @@ export function matchLiveShows(rawText, { year = null, memberNames = [] } = {}) 
     matched = true;
   }
   // フェス：フェスへの出演
+  let broadMatch = false;
   if (!matched && /フェス|fes/i.test(raw) && !/すたーふぇす|starふぇす|luckyfes|らっきーふぇす/.test(normalized)) {
     list = list.filter((show) => show.type === "festival");
     matched = true;
+    broadMatch = true;
   }
   // 周年：「7周年」
   const anniversary = /(\d{1,2})周年/.exec(raw)?.[1];
   if (!matched && anniversary) {
     list = list.filter((show) => show.search.includes(normalizeTerm(`${anniversary}周年`)));
     matched = true;
+    broadMatch = true;
   }
   if (anniversary) consumed.push(normalizeTerm(`${anniversary}周年`), normalizeTerm(`${anniversary}周年記念`));
   if (!matched) {
@@ -199,6 +202,29 @@ export function matchLiveShows(rawText, { year = null, memberNames = [] } = {}) 
         list = list.filter((show) => show.search.includes(hit));
         terms.push(hit);
         matched = true;
+      }
+    }
+  }
+  // 【R17】周年・フェスで選んだあと、ほかの手がかり（「IGアリーナ」「ROCK IN JAPAN」「2026」）があれば、さらに絞る
+  if (matched && broadMatch && list.length >= 2) {
+    const yearWord = /(?<!\d)(20\d{2})(?!\d|年)/.exec(raw)?.[1];
+    if (yearWord && list.some((show) => show.search.includes(yearWord)) && !list.every((show) => show.search.includes(yearWord))) list = list.filter((show) => show.search.includes(yearWord));
+    // 会場の名前がそのまま質問にある（「IGアリーナ公演」）
+    const byVenue = list.filter((show) => (show.venues ?? []).some((venue) => venue.name && normalized.includes(normalizeTerm(venue.name))));
+    if (byVenue.length && byVenue.length < list.length) {
+      list = byVenue;
+      terms.push(...new Set(byVenue.flatMap((show) => show.venues.filter((venue) => normalized.includes(normalizeTerm(venue.name))).map((venue) => normalizeTerm(venue.name)))));
+    }
+    let rest = normalized.replace(/(20\d{2})年?/g, " ").replace(/\d+月/g, " ");
+    [...consumed, ...terms].filter(Boolean).forEach((word) => (rest = rest.split(word).join(" ")));
+    STOP_NORM.forEach((word) => (rest = rest.split(word).join(" ")));
+    const chunks = rest.split(/\s+/).map((chunk) => chunk.replace(/^[はのがをにでもとへか]+|[はのがをにでもとへか]+$/g, "")).filter((chunk) => chunk.length >= 3 && /[a-z0-9]|[ァ-ヶ]{2,}|ー|[一-龯々]{2,}/.test(chunk)).sort((a, b) => b.length - a.length);
+    for (const chunk of chunks) {
+      const narrowed = list.filter((show) => show.search.includes(chunk));
+      if (narrowed.length && narrowed.length < list.length) {
+        list = narrowed;
+        terms.push(chunk);
+        break;
       }
     }
   }
