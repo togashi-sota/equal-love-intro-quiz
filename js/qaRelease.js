@@ -31,15 +31,35 @@ export function singlesAround(date) {
   return { same, before, after };
 }
 
-const POSITION_ASK = /(何枚目|どの|どれ)(の)?(シングル|CD)(の|より)?(後|あと|前|まえ|次|つぎ)|シングル(で言うと|の順番で|の間|と.{0,12}の間)|何枚目と何枚目の間|どのシングルとどのシングルの間|(シングル|CD)の(後|あと|前)に出た/;
+const POSITION_ASK = /何枚目と何枚目|(何枚目|どの|どれ)(の)?(シングル|CD)(の|より)?(後|あと|前|まえ|次|つぎ)|シングル(で言うと|の順番で|の間|と.{0,12}の間)|何枚目と何枚目の間|どのシングルとどのシングルの間|(シングル|CD)の(後|あと|前)に出た/;
 const ORDER_ASK = /発売順(で|だと)?(何番目|なんばんめ)|(何番目|なんばんめ)に(出た|発売|リリース)/;
 const NEIGHBOR_ASK = /(の)?(次|つぎ|すぐ後|すぐあと|直後)に(出た|発売された|リリースされた)(曲)|(の)?(前|まえ|すぐ前|直前)に(出た|発売された|リリースされた)(曲)/;
 
+// 【R18】「次に出たシングルは？」「ひとつ前に出たシングルは？」：その曲（作品）が出た日の前後の CD シングル
+const SINGLE_NEIGHBOR = /(次|つぎ|あと|後)に出た(シングル|CD)|次の(シングル|CD)(は|って|何|$)|(ひとつ|一つ|1つ)?前に出た(シングル|CD)|(ひとつ|一つ|1つ)前の(シングル|CD)|前の(シングル|CD)(は|って|何)/;
+function answerSingleNeighbor(raw, date, label) {
+  const next = /(次|つぎ|あと|後)に出た|次の/.test(raw);
+  const { before, after, same } = singlesAround(date);
+  // 同じ日のシングル（その曲が入っているシングル）は数えない
+  const target = next ? after : before;
+  if (!target) return make("notFound", "releaseNeighbor", { reason: "noData", text: `${label}より${next ? "後" : "前"}に出たシングルは、登録されていません。`, evidence: [SONG_EVIDENCE] });
+  const sameNote = same.length ? `（${same.map((work) => `${work.number}枚目のシングル`).join("・")}${same.some((work) => label.includes(work.title)) ? "" : "と同じ日"}）` : "";
+  return make("answer", "releaseNeighbor", { text: `${label}${sameNote}の${next ? "次" : "ひとつ前"}に出たシングルは、${cdBonusWorkLabel(target)}「${target.title}」（${target.number}枚目・${fmt(target.releaseDate)}）です。`, subjectWorkId: target.workId, evidence: [SONG_EVIDENCE] });
+}
+
 export function answerReleaseQuestion(parsed) {
   const raw = parsed.raw.normalize("NFKC");
+  // 作品（アルバム・シングル）が主語：「1stアルバム「全部、内緒。」は、何枚目と何枚目のシングルの間に出た？」
+  const work = !parsed.songIds.length ? (parsed.workIds.length === 1 ? CD_BONUS_WORKS.find((entry) => entry.workId === parsed.workIds[0]) : parsed.workNumber && /アルバム/.test(raw) ? CD_BONUS_WORKS.find((entry) => entry.workId === `album-${String(parsed.workNumber).padStart(2, "0")}`) : null) : null;
+  if (work?.releaseDate && (POSITION_ASK.test(raw) || /何枚目と何枚目の(シングルの)?間/.test(raw))) {
+    const { before, after } = singlesAround(work.releaseDate);
+    return make("answer", "releasePosition", { text: `${cdBonusWorkLabel(work)}「${work.title}」（${fmt(work.releaseDate)}）は、${before ? `${label(before)}（${before.number}枚目・${fmt(before.releaseDate)}）の後` : "最初のシングルより前"}${after ? `、${label(after)}（${after.number}枚目・${fmt(after.releaseDate)}）の前` : ""}に出ました。`, subjectWorkId: work.workId, evidence: [SONG_EVIDENCE] });
+  }
+  if (work?.releaseDate && SINGLE_NEIGHBOR.test(raw) && work.kind !== "single") return answerSingleNeighbor(raw, work.releaseDate, `${cdBonusWorkLabel(work)}「${work.title}」`);
   if (parsed.songIds.length !== 1) return null;
   const song = SONGS.find((entry) => entry.id === parsed.songIds[0]);
   if (!song?.releaseDate) return null;
+  if (SINGLE_NEIGHBOR.test(raw)) return answerSingleNeighbor(raw, song.releaseDate, `「${song.title}」`);
   if (POSITION_ASK.test(raw)) {
     const { same, before, after } = singlesAround(song.releaseDate);
     const sameTitle = same.find((work) => work.workId === song.workId) ?? same[0] ?? null;

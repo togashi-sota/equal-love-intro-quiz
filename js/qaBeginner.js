@@ -44,7 +44,15 @@ export function answerGlossary(rawText) {
 }
 
 // ---- 2. 初めてのライブ ----
-const LIVE_BEGINNER = /(初めて|はじめて|初心者|初参戦|初参加)(の)?(ライブ|現場|参戦|コンサート)|ライブ(に|で|って|には|の)?(何|なに)(を)?(持って|持ち物|着て)|持ち物|何時(ごろ|頃|くらい|ぐらい)?(に)?(行|着|会場)|何分前に(行|着)|(一人|ひとり|1人)(で)?(参加|参戦)|(一人|ひとり|1人)で(ライブ|行って|行く|行っ)|コール(を)?(知らな|分からな|わからな)|ペンライト(は|って)?(必要|何本|いる|公式以外|ないと)|ペンラ(は|って)?(必要|何本)|服装|身分証|本人確認|電子チケット|トイレ|写真(は|って)?(撮っ|とっ)(て)?(いい|大丈夫|OK)|雨の日|グッズ(を)?(買わ|の買い方|どうやって|どこで)|推し(が)?(決まって|いない)|メンバーカラー(は|を)?(守|絶対)/;
+// 【R18】ガイドの段を探す手がかり：[質問の言葉, 段の言葉, 答えに出す行の言葉]
+const GUIDE_TOPICS = [
+  [/チケット.{0,10}(アプリ|受け取|どう|どこ|電子)|電子チケット.{0,6}(どの|何|アプリ)/, /電子チケット|公式アプリ/, /アプリ|電子チケット/],
+  [/ペンライト.{0,10}(大きさ|長さ|サイズ|決まり|ルール|禁止|持ち込)/, /長さ26cm|公式グッズのペンライト/, /長さ|大きい|発光|改造/],
+  [/モバイルオーダー/, /モバイルオーダー|バーコード/, /支払|事前決済|バーコード/],
+  [/本人確認|身分証/, /本人確認/, /本人確認|身分証/],
+  [/転売|譲渡|再発行/, /転売|譲渡/, /転売|譲渡|再発行/],
+];
+const LIVE_BEGINNER = /チケット.{0,10}(アプリ|受け取|どう|どこ|電子)|ペンライト.{0,10}(大きさ|長さ|サイズ|決まり|ルール|禁止|持ち込)|モバイルオーダー|転売|譲渡|(初めて|はじめて|初心者|初参戦|初参加)(の)?(ライブ|現場|参戦|コンサート)|ライブ(に|で|って|には|の)?(何|なに)(を)?(持って|持ち物|着て)|持ち物|何時(ごろ|頃|くらい|ぐらい)?(に)?(行|着|会場)|何分前に(行|着)|(一人|ひとり|1人)(で)?(参加|参戦)|(一人|ひとり|1人)で(ライブ|行って|行く|行っ)|コール(を)?(知らな|分からな|わからな)|ペンライト(は|って)?(必要|何本|いる|公式以外|ないと)|ペンラ(は|って)?(必要|何本)|服装|身分証|本人確認|電子チケット|トイレ|写真(は|って)?(撮っ|とっ)(て)?(いい|大丈夫|OK)|雨の日|グッズ(を)?(買わ|の買い方|どうやって|どこで)|推し(が)?(決まって|いない)|メンバーカラー(は|を)?(守|絶対)/;
 // 質問の言葉 → よくある質問の答え（ライブ初心者ガイドの LIVE_GUIDE_FAQ）の手がかり
 const FAQ_KEYS = [
   [/一人|ひとり|1人/, "一人参加"],
@@ -68,8 +76,8 @@ export function answerLiveBeginner(rawText) {
   if (!LIVE_BEGINNER.test(raw)) return null;
   // 曲・メンバー・公演の名前を聞いている質問（「初めてのライブはいつ？」）は、ほかの答え方に任せる
   if (/(初めて|はじめて|最初)の(ライブ|コンサート)(は|って)?(いつ|どこ|何|なに)/.test(raw) && !/持ち物|持って|何時|服装/.test(raw)) return null;
-  // 持ち物
-  if (/持ち物|持って(いく|行く|く)|何を持|何持って/.test(raw)) {
+  // 持ち物（ペンライトの決まりなど、ガイドの段の話題のときは段で答える）
+  if (/持ち物|持って(いく|行く|く)|何を持|何持って/.test(raw) && !GUIDE_TOPICS.some(([pattern]) => pattern.test(raw))) {
     return make("answer", "liveBeginner", { guarded: true,
       text: `初めてのライブの持ち物の目安です（ライブ初心者ガイドのチェックリスト）。必須：${LIVE_GUIDE_CHECKLIST.find((group) => group.id === "must").items.map((item) => item.label).join("・")}。`,
       details: LIVE_GUIDE_CHECKLIST.filter((group) => group.id !== "must").map((group) => `${group.title}：${group.items.map((item) => item.label).join("・")}${group.note ? `（${group.note}）` : ""}`).concat(["持ち込めるもの・本人確認書類の種類は、公演ごとの公式の案内で確認してください。"]),
@@ -85,6 +93,18 @@ export function answerLiveBeginner(rawText) {
   }
   const key = FAQ_KEYS.find(([pattern]) => pattern.test(raw));
   const faq = key ? LIVE_GUIDE_FAQ.find((entry) => entry.q.includes(key[1])) : null;
+  // 【R18】チケット・ペンライトの決まり・モバイルオーダー：ガイドの章の段（公式の案内の例）から
+  const topic = GUIDE_TOPICS.find(([pattern]) => pattern.test(raw));
+  if (topic && !faq) {
+    const blocks = LIVE_GUIDE_CHAPTERS.filter((chapter) => chapter.id !== "welcome").flatMap((chapter) => chapter.blocks.map((entry) => ({ chapter, block: entry }))).filter(({ block }) => topic[1].test(`${block.title ?? ""} ${(block.items ?? []).join(" ")} ${block.text ?? ""}`));
+    // 答えの言葉が入った行がある段を先に
+    const block = blocks.find(({ block }) => (block.items ?? [block.text]).some((line) => topic[2].test(line ?? ""))) ?? blocks[0];
+    if (block) {
+      const lines = block.block.items ?? [block.block.text].filter(Boolean);
+      const hit = lines.filter((line) => topic[2].test(line));
+      return make("answer", "liveBeginner", { guarded: true, text: `${block.block.title ?? block.chapter.title}（ライブ初心者ガイド）：${(hit.length ? hit : lines).slice(0, 2).join("／")}`, details: [...lines.filter((line) => !hit.includes(line)).slice(0, 4), block.block.kind === "official" ? "過去の公演の公式の案内の例です。決まりは公演ごとに変わることがあるので、参加する公演の案内も確認してください。" : "制作者の説明です。公演ごとの案内も確認してください。"], evidence: [LIVE_GUIDE_EVIDENCE], links: [OPEN_LIVE_GUIDE] });
+    }
+  }
   if (faq) return make("answer", "liveBeginner", { guarded: true, text: `${faq.q} → ${faq.a}`, details: ["ライブ初心者ガイドの「初心者のよくある質問」より。決まりは公演ごとに変わることがあるので、参加する公演の案内も確認してください。"], evidence: [LIVE_GUIDE_EVIDENCE], links: [OPEN_LIVE_GUIDE] });
   return null;
 }
@@ -108,7 +128,23 @@ const typeLine = (type) => {
   const videos = (type.videos ?? []).map((video) => video.title);
   return `${type.name}（${type.format ?? ""}${type.edition ? `・${type.edition}` : ""}）：${songs.length ? `曲 ${songs.join("・")}` : ""}${type.disc ? `／${type.disc} ${videos.length ? `${videos.slice(0, 3).join("・")}${videos.length > 3 ? ` ほか${videos.length - 3}本` : ""}` : "（中身の登録なし）"}` : ""}${(type.inserts ?? []).length ? `／封入物 ${type.inserts.join("・")}` : ""}`;
 };
+// 【R18】「劇薬中毒の通常盤には何が入ってる？」「21stシングルで、映像のディスクが付かないCDだけのTYPEは？」
+function answerEditionContents(parsed) {
+  const raw = parsed.raw.normalize("NFKC");
+  const work = workFrom(parsed);
+  if (!work || (work.types ?? []).length < 2) return null;
+  const cdOnlyAsk = /CDだけ|CDのみ|CD only|ディスクが(付かない|ない|無い)|映像(が|の)?(付かない|ない|無い)/i.test(raw);
+  const regularAsk = /通常盤/.test(raw) && /何が|なにが|中身|入って|収録|内容/.test(raw);
+  if (!cdOnlyAsk && !regularAsk) return null;
+  const regularTypes = work.types.filter((type) => /^通常盤/.test(type.edition ?? ""));
+  const types = cdOnlyAsk ? work.types.filter((type) => /CD\s*のみ|CD only/i.test(type.format ?? "") || !type.disc) : regularTypes;
+  if (!types.length) return make("notFound", "typeContents", { reason: "noData", guarded: true, text: `${cdBonusWorkLabel(work)}「${work.title}」に${cdOnlyAsk ? "CD だけの TYPE" : "通常盤"}は、登録されていません。`, evidence: [CD_EVIDENCE] });
+  return make("answer", "typeContents", { guarded: true, text: `${cdBonusWorkLabel(work)}「${work.title}」の${cdOnlyAsk ? "CD だけ（映像のディスクが付かない）の TYPE" : "通常盤"}は、${types.map((type) => `${type.name}（${type.format ?? ""}${type.edition ? `・${type.edition}` : ""}）`).join("・")}です。`, details: types.map(typeLine), subjectWorkId: work.workId, evidence: [CD_EVIDENCE] });
+}
+
 export function answerTypeDifference(parsed) {
+  const edition = answerEditionContents(parsed);
+  if (edition) return edition;
   const raw = parsed.raw.normalize("NFKC");
   if (!TYPE_DIFF.test(raw) || !ASKS_DIFF.test(raw)) return null;
   const explicit = workFrom(parsed);
