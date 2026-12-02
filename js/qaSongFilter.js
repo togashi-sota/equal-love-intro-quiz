@@ -65,7 +65,7 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
   // 【R18】「配信限定シングル」：配信だけで出た作品の曲
   if (/配信限定|配信シングル|デジタルシングル/.test(raw)) add({ key: "digitalOnly", label: "配信限定シングル", test: (song) => String(song.workId ?? "").startsWith("digital-") });
   // 【R18】「今いるメンバーの曲」「卒業メンバーの曲」：歌唱メンバーの今の状態
-  if (/(今いる|いまいる|現役|今の)メンバー(の曲|が歌)/.test(raw)) add({ key: "singerActive", label: "今のメンバーが歌う曲", test: (song) => (song.members ?? []).length > 0 && song.members.every((name) => MEMBERS.find((member) => member.name === name)?.status === MEMBER_STATUS.ACTIVE) });
+  if (/(今いる|いまいる|現役|今の|今も(＝LOVE|=LOVE|グループ)?にいる|今もいる|今も在籍している)メンバー(の曲|が歌|のソロ曲|のユニット曲)/.test(raw)) add({ key: "singerActive", label: "今のメンバーが歌う曲", test: (song) => (song.members ?? []).length > 0 && song.members.every((name) => MEMBERS.find((member) => member.name === name)?.status === MEMBER_STATUS.ACTIVE) });
   else if (/(卒業(した)?メンバー|元メンバー)(の曲|が歌う曲)(は|を)?(除|以外|抜)/.test(raw)) add({ key: "singerActive", label: "卒業メンバーの曲を除く", test: (song) => (song.members ?? []).length > 0 && !song.members.some((name) => MEMBERS.find((member) => member.name === name)?.status === MEMBER_STATUS.GRADUATED) });
   else if (/(卒業(した)?メンバー|元メンバー)(の曲|が歌)/.test(raw)) add({ key: "singerGraduated", label: "卒業メンバーが歌う曲", test: (song) => (song.members ?? []).some((name) => MEMBERS.find((member) => member.name === name)?.status === MEMBER_STATUS.GRADUATED) });
   // 【R18】センターが「全員」の曲

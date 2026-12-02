@@ -91,7 +91,8 @@ function answerShowAttendance(raw) {
 // ライブで発表されたこと（「その公演で発表されたことは？」）：ライブの日の年表の、発表の文
 function answerShowAnnouncements(raw) {
   // 「何が発表された？」と聞いているときだけ（「〜が発表されたのはどのライブ？」は別の答え方）
-  if (!/発表(された|されたこと|があった|したこと)|何が発表/.test(raw) || /どのライブ|どの公演|どこで|いつ|どのコンサート/.test(raw)) return null;
+  // 【R18】「東京ドーム公演が発表されたライブの会場は？」：発表があったライブを聞いている（別の答え方）
+  if (!/発表(された|されたこと|があった|したこと)|何が発表/.test(raw) || /どのライブ|どの公演|どこで|いつ|どのコンサート|発表(された|があった|した)(ライブ|公演|コンサート)/.test(raw)) return null;
   const { shows } = matchLiveShows(raw.replace(/発表(された|されたこと|があった|したこと)?|何が|こと/g, " "));
   if (shows.length !== 1) return null;
   const lines = historyTextsOfShow(shows[0]).flatMap((entry) => sentencesWith(`${entry.title}。${entry.text}`, /発表/));
@@ -460,8 +461,9 @@ function answerGroupCounts(parsed, raw) {
   }
   const category = /表題曲/.test(raw) ? CATEGORY.TITLE_TRACK : /全員曲/.test(raw) ? CATEGORY.GROUP_SONG : /ユニット曲/.test(raw) ? CATEGORY.UNIT_SONG : null;
   if (category && /何曲|いくつ|全部で/.test(raw) && !parsed.memberIds.length && !parsed.songIds.length && !/年|センター|ライブ|公演|歌った|披露|シングル(の|に)/.test(raw)) {
-    const count = SONGS.filter((song) => song.category === category).length;
-    return make("answer", "songCount", { text: `アプリに入っている${category}は${count}曲です。`, evidence: [source("楽曲のデータ")] });
+    const list = SONGS.filter((song) => song.category === category).sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
+    // 【R18】一覧も持つ（「そのうちソロ曲はどれ？」で絞れるように）
+    return make("answer", "songCount", { text: `アプリに入っている${category}は${list.length}曲です。`, resultSet: makeResultSet("song", category, songItems(list), "asc"), evidence: [source("楽曲のデータ")] });
   }
   return null;
 }

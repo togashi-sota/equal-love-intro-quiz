@@ -25,8 +25,10 @@ function readMetric(raw) {
   const atLeast = /(\d+)回以上/.exec(raw);
   if (atLeast) return { kind: "atLeast", n: Number(atLeast[1]) };
   if (/(一度も|1回も|一回も)(歌って|披露して|歌われて|やって)(い)?ない|(歌って|披露して)(い)?ない(曲)/.test(raw)) return { kind: "zero" };
-  if (/(いちばん|一番|最も|もっとも)(多く|たくさん|よく|回数が多)|最多|一番多い|いちばん多い/.test(raw)) return { kind: "most" };
-  if (/(いちばん|一番|最も|もっとも)(少な)/.test(raw)) return { kind: "least" };
+  if (/(いちばん|一番|最も|もっとも)(多く|たくさん|よく|回数が多)|最多|一番多い|いちばん多い|多いの(は)?(どっち|どちら|どれ)|多い方|多いほう/.test(raw)) return { kind: "most" };
+  if (/(いちばん|一番|最も|もっとも)(少な)|少ないの(は)?(どっち|どちら|どれ)|少ない方|少ないほう/.test(raw)) return { kind: "least" };
+  // 「テレビで披露したことがある曲は？」：1回でも歌った曲
+  if (/(歌った|披露した|やった)こと(が|の)?ある/.test(raw)) return { kind: "list" };
   if (/何曲/.test(raw)) return { kind: "countSongs" };
   if (/全部|一覧|どんな曲|どの曲|何を歌|曲(は|を)?(教えて|[？?]?$)/.test(raw)) return { kind: "list" };
   return null;
