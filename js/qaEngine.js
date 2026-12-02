@@ -266,7 +266,9 @@ export function parseQuestion(rawText) {
   // 【R17】よくある打ち間違い・かな書き（「血液がた」「けつえきがた」）
   rawText = String(rawText ?? "").replace(/血液がた|けつえきがた|けつえき型/g, "血液型");
   // 【R18】会場・場所のかな書き（「とーきょードームいつ？」）
-  rawText = rawText.replace(/とーきょー|とうきょう(?!と)/g, "東京").replace(/どーむ/g, "ドーム").replace(/ぶどーかん|ぶどうかん/g, "武道館").replace(/よこはま/g, "横浜").replace(/なごや/g, "名古屋").replace(/おおさか/g, "大阪").replace(/こくりつきょうぎじょう/g, "国立競技場").replace(/すたじあむ/g, "スタジアム").replace(/ありーな/g, "アリーナ");
+  rawText = rawText.replace(/とーきょー|とうきょう(?!と)/g, "東京").replace(/どーむ/g, "ドーム").replace(/ぶどーかん|ぶどうかん/g, "武道館").replace(/よこはま/g, "横浜").replace(/なごや/g, "名古屋").replace(/おおさか/g, "大阪").replace(/こくりつきょうぎじょう/g, "国立競技場").replace(/すたじあむ/g, "スタジアム").replace(/ありーな/g, "アリーナ")
+    // 【R18】よく使う言葉のかな書き（「いおりのそろ曲なに」）
+    .replace(/そろ曲|そろきょく/g, "ソロ曲").replace(/せんたー/g, "センター").replace(/ゆにっと曲/g, "ユニット曲").replace(/しんぐる/g, "シングル").replace(/あるばむ/g, "アルバム").replace(/せとり/g, "セトリ").replace(/めんばー/g, "メンバー");
   // 【R15】数字のあとの「cm」は長さ（「160cm」を CM＝コマーシャルと読まない）
   // 【R16】「Wアンコ」「アンコ」はアンコールの略。頭の呼びかけ（「ねえ」「てか」）は取る
   const raw = String(rawText ?? "").trim().replace(/(\d)\s*(cm|ｃｍ|CM|ＣＭ)(?![a-zA-Z])/g, "$1センチ").replace(/アンコ(?!ール)/g, "アンコール").replace(/^(ねえ|ねぇ|ねね|あのさ|えっと|てか|ところで)[、,！!\s]*/, "");
@@ -2110,7 +2112,10 @@ function answerGroupDate(parsed) {
   if (asksDebut && debut) lines.push(`デビューは${formatQaDate(debut.releaseDate)}（1stシングル「${debut.title}」の発売日）です。`);
   if (asksFormation && formation) lines.push(`結成は${formatQaDate(formation.date)}（最終審査でメンバーが決まり、グループ名「＝LOVE」を発表）です。`);
   if (!lines.length) return notFound("groupDate", null);
+  // 【R18】日付が1つなら、答えの日付にする（「その日って何曜日だった？」）
+  const singleDate = asksDebut && !asksFormation ? debut?.releaseDate : asksFormation && !asksDebut ? formation?.date : null;
   return result(QA_STATUS.ANSWER, "groupDate", {
+    refs: singleDate ? [{ type: "date", id: singleDate }] : [],
     text: `＝LOVE の${lines.join("")}`,
     evidence: [evidence("＝LOVE の年表・公式サイトの ABOUT", { urls: ["https://equal-love.jp/feature/about"] })],
     links: [{ label: "周年ヒストリーを見る", target: { kind: "anniversary" } }],
@@ -3143,6 +3148,11 @@ function resolveFollowUp(parsed, conversation) {
   }
   if (lastTurn?.answerDate && /その日|その時|そのとき|当日/.test(dayRaw) && (!parsed.entities.length || (parsed.entities.every((entity) => entity.kind === "song") && /曲目|番目/.test(dayRaw)))) {
     const date = lastTurn.answerDate;
+    // 【R18】「その日って何曜日だった？」
+    if (/何曜/.test(dayRaw) && !/曲|ライブ|公演|予定/.test(dayRaw)) {
+      const weekdayName = "日月火水木金土"[new Date(`${date}T00:00:00Z`).getUTCDay()];
+      return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "dateWeekday", { text: `${formatQaDate(date)}は${weekdayName}曜日です。`, refs: [{ type: "date", id: date }], contextNote: `前の答えの日（${formatQaDate(date)}）について答えています。` }) };
+    }
     if (/(から|まで)/.test(dayRaw) && /何日/.test(dayRaw)) {
       const days = Math.abs(daysBetween(date, todayForActivities));
       const past = date <= todayForActivities;
@@ -3264,6 +3274,33 @@ function resolveFollowUp(parsed, conversation) {
         evidence: [evidence("メンバーのデータ")],
       }) };
     }
+  }
+  // 【R18】「（作品の出演者）そのうち劇中で歌も担当したのは誰？」「その人の役名は？」：前の答えの作品（舞台・声優）の記録で答える
+  {
+    const lastAnswered = (conversation.dialog?.turns ?? []).find((turn) => turn.status === QA_STATUS.ANSWER);
+    const stageIds = lastAnswered?.frame?.byKind?.stages ?? [];
+    const castIds = lastAnswered?.frame?.byKind?.members ?? [];
+    const records = stageIds.map((id) => [...STAGE_PRODUCTIONS, ...VOICE_APPEARANCES].find((work) => work.id === id)).filter(Boolean);
+    const rawText = parsed.raw.normalize("NFKC");
+    if (records.length === 1 && castIds.length >= 1 && !parsed.memberIds.length) {
+      const record = records[0];
+      // その人（たち）の役名
+      if (/役名|何の役|どの役|役は|キャラ(名|クター)?(は|って)/.test(rawText) && /その人|その子|その2人|その二人|それぞれ|2人の|二人の/.test(rawText)) {
+        const rows = (record.casts ?? []).filter((cast) => castIds.includes(cast.memberId));
+        if (rows.length) return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "memberRole", { text: `「${record.title}」で${rows.map((cast) => `${nameOf(cast.memberId)}が演じた役は「${cast.role}」`).join("、")}です。`, answerMemberIds: rows.map((cast) => cast.memberId), contextNote: `前の答えの「${record.title}」の出演の記録で答えています。` }) };
+      }
+      // そのうち（説明文の言葉で）選ぶ
+      if (castIds.length >= 2 && /そのうち|その中で|この中で|2人のうち/.test(rawText) && /誰|だれ|どっち|どちら|のは/.test(rawText)) {
+        const words = (rawText.replace(/そのうち|その中で|この中で|2人のうち|誰|だれ|どっち|どちら|のは|したの|した|してる|している|も|を|で|が|は/g, " ").match(/[一-龯々]+|[ァ-ヶー]{2,}/g) ?? []).filter((word) => !/^(担当|出演)$/.test(word) || true);
+        const sentences = String(record.description ?? "").match(/[^。]*。|[^。]+$/g) ?? [];
+        const hits = castIds.filter((id) => sentences.some((sentence) => sentence.includes(nameOf(id)) && words.length && words.every((word) => sentence.includes(word) || (word === "歌" && /歌唱/.test(sentence)))));
+        if (hits.length === 1) return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "memberByRecordText", { text: `${nameOf(hits[0])}です（「${record.title}」の記録の説明より）。`, answerMemberId: hits[0], answerMemberIds: hits, details: sentences.filter((sentence) => sentence.includes(nameOf(hits[0]))).slice(0, 1), contextNote: `前の答えの「${record.title}」の出演者から選びました。` }) };
+      }
+    }
+  }
+  // 【R18】「その2人で背が高いのはどっち？」：人の一覧から比べて選ぶ（言葉の絞り込みにしない）
+  if (conversation.lastResultSet?.type === "member" && conversation.lastResultSet.items.length >= 2 && !parsed.memberIds.length && /背が高|背の高|背が低|背の低|年上|年下|若い|お姉さん/.test(parsed.raw) && /どっち|どちら|誰|だれ|のは|方/.test(parsed.raw)) {
+    return { kind: "memberChoice", memberIds: conversation.lastResultSet.items.map((item) => item.id) };
   }
   if (conversation.lastResultSet && !calendarKindRefine) {
     const op = detectResultOp(parsed.raw, conversation.lastResultSet, { memberIds: parsed.memberIds, year: parsed.year ?? yearFromWords(parsed.raw, todayForActivities), hasOtherEntity: parsed.entities.length > 0 || Boolean(findEventAlias(parsed.loose)) });

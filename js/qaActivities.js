@@ -19,6 +19,8 @@ const KINDS = [
   { ask: /舞台|ミュージカル/, test: (activity) => activity.type === ACTIVITY_TYPE.STAGE },
   { ask: /モデル|雑誌/, test: (activity) => activity.type === ACTIVITY_TYPE.MODEL },
   { ask: /大使|アンバサダー/, test: (activity) => activity.type === ACTIVITY_TYPE.AMBASSADOR || /大使|アンバサダー/.test(activity.title) },
+  // 【R18】ブランド（「みりにゃのアパレルブランド」「プロデュースしてるカラコンのブランド」）：説明に「ブランド」と、聞かれた種類の言葉がある活動
+  { ask: /ブランド|アパレル|カラコン|カラーコンタクト|コスメ/, test: (activity) => /ブランド/.test(`${activity.title} ${activity.description ?? ""}`) },
   { ask: /番組|テレビ/, test: (activity) => [ACTIVITY_TYPE.TV, ACTIVITY_TYPE.RADIO].includes(activity.type) || /番組/.test(activity.title) },
   { ask: /連載|コラム/, test: (activity) => /連載|コラム/.test(`${activity.title} ${activity.description ?? ""}`) },
 ];
@@ -37,12 +39,24 @@ export function answerMemberActivityQuestion(parsed, today) {
   if (!kind && !role) return null;
   // 2人が一緒にやっている（いた）活動、大使（種類だけで決まる）は、ほかの手がかりが無くても
   const together = pair && /一緒|2人で|二人で|ふたりで|共演/.test(raw);
-  const specificKind = kind && /大使|アンバサダー/.test(raw);
+  const specificKind = kind && /大使|アンバサダー|ブランド|アパレル|カラコン|カラーコンタクト|コスメ/.test(raw);
   if (!month && !ordinal && !role && !together && !specificKind) return null;
   const asksPlace = /どこ|会場|場所/.test(raw);
   const involves = (activity, id) => activity.memberId === id || (activity.relatedMemberIds ?? []).includes(id);
   let list = MEMBER_ACTIVITIES.filter((activity) => involves(activity, memberId) && (!pair || involves(activity, pair)));
   if (kind) list = list.filter(kind.test);
+  // 【R18】ブランドの種類（アパレル・カラコン・コスメ）と「プロデュース」：説明の言葉で絞る
+  const brandWords = [[/アパレル/, /アパレル/], [/カラコン|カラーコンタクト/, /カラコン|カラーコンタクト/], [/コスメ|化粧品/, /コスメ|化粧品/], [/プロデュース/, /プロデュース/]];
+  if (kind && /ブランド|アパレル|カラコン|カラーコンタクト|コスメ/.test(kind.ask.source)) {
+    brandWords.filter(([ask]) => ask.test(raw)).forEach(([, test]) => (list = list.filter((activity) => test.test(`${activity.title} ${activity.description ?? ""}`))));
+    // 「アパレルブランド」とそのまま書いた記録があれば、それを先に（モデルをした別の会社のブランドと分ける）
+    const compound = /(アパレル|コスメ|カラコン)ブランド/.exec(raw)?.[0];
+    const exact = compound ? list.filter((activity) => `${activity.title} ${activity.description ?? ""}`.includes(compound)) : [];
+    if (exact.length) list = exact;
+    // 「（人）のブランド」：モデルをしたブランドより、本人がプロデュース・立ち上げたブランドを先に
+    const own = /モデル|アンバサダー/.test(raw) ? [] : list.filter((activity) => /(自身|本人)が?(プロデュース|立ち上げ)|プロデュースする|立ち上げた/.test(`${activity.title} ${activity.description ?? ""}`));
+    if (own.length) list = own;
+  }
   // 「今」「いま」「現在」：続いているものだけ
   if (/いま|今(の|も|は|、|$|やって|して)|現在/.test(raw)) list = list.filter((activity) => activity.status === "ongoing");
   // 役割の言葉（ナビゲーターなど）。ラジオのパーソナリティのように、種類で決まる言葉では絞らない

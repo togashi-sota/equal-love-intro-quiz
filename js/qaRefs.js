@@ -147,7 +147,7 @@ const ATTRIBUTES = [
   { key: "kind", re: /テレビCM|WebCM|ウェブCM|どんなCM|何のCM|種類/i, types: [REF_TYPE.COMMERCIAL] },
   { key: "frequency", re: /月に何回|週に何回|何回放送|放送の(回数|頻度)|頻度/, types: [REF_TYPE.ACTIVITY] },
   { key: "date", re: /いつ|公開日|放送日|発表日|何日|何年|時期|頃|ころ|日付/, types: [REF_TYPE.COMMERCIAL, REF_TYPE.STAGE, REF_TYPE.VOICE, REF_TYPE.ACTIVITY, REF_TYPE.TV, REF_TYPE.ANIME] },
-  { key: "venue", re: /どこで(やっ|上演|公演|開催)|会場|劇場/, types: [REF_TYPE.STAGE, REF_TYPE.ACTIVITY] },
+  { key: "venue", re: /どこで(やっ|上演|公演|開催)|会場|劇場|球場|スタジアム(は|って|どこ)|場所(は|って)|どこの(球場|会場)|どの大会|大会(は|って|名)/, types: [REF_TYPE.STAGE, REF_TYPE.ACTIVITY] },
   { key: "status", re: /今も(やって|続い)|終わった|終了|まだやって/, types: [REF_TYPE.ACTIVITY] },
 ];
 // 前の答えの人たちから選ぶ言葉（answerMemberChoice と同じ言葉）
@@ -769,7 +769,7 @@ function answerFacts(refs, key, { topicMemberId, today, raw }) {
       else lines.push(`${label}：会場は登録されていません`);
     } else if (key === "venue" && ref.type === REF_TYPE.ACTIVITY) {
       // 【R18】個人活動（ソロコンサートなど）の会場：説明文の、会場を書いた文
-      const sentence = (String(record.description ?? "").match(/[^。]*。|[^。]+$/g) ?? []).find((part) => /で開催|会場|ホール|劇場|アリーナ|スタジアム|センター|ボール|ドーム/.test(part));
+      const sentence = (String(record.description ?? "").match(/[^。]*。|[^。]+$/g) ?? []).find((part) => /で開催|会場|ホール|劇場|アリーナ|スタジアム|センター|ボール|ドーム|球場|フィールド|マラソン|大会/.test(part));
       if (sentence) { lines.push(`${label}：「${sentence.trim()}」（説明文より）`); found += 1; }
       else lines.push(`${label}：会場は登録されていません`);
     } else if (key === "frequency" && ref.type === REF_TYPE.ACTIVITY) {

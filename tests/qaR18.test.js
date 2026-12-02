@@ -188,6 +188,16 @@ function runCrossTests() {
   const encore = askFlow(["国立競技場のライブ、アンコールで何歌った？", "2日目", "その中で最初に歌った曲のセンターは？", "その人の誕生日は？", "あと何日？"]);
   assertEqual(encore[0].status === "candidates" && encore[2].text.includes("だからとて") && encore[4].text.includes("145日"), true, "R26 日によって違うアンコールは確かめる → 選ぶ → 最初の曲のセンター → 誕生日 → あと何日");
   assertEqual(last(["2024年のライブ教えて", "その中で横浜のやつは？", "2日目は？", "最後に歌った曲は？"]).intent !== "resultPick", true, "R26 一覧を指さない「最後に歌った曲は？」は曲順の質問のまま");
+  // 【R18（その27）】
+  assertEqual(ask("みりにゃのアパレルブランドなんだっけ").text.includes("Rosé Muse"), true, "R27 本人のアパレルブランド（モデルをしたブランドと分ける）");
+  assertEqual(last(["大谷映美里がプロデュースしてるカラコンのブランド名は？", "それっていつ発売開始？"]).text.includes("2023年8月31日"), true, "R27 カラコンのブランド → いつから");
+  assertEqual(ask("いおりのそろ曲なに").text.includes("拝啓 貴方様"), true, "R27 「そろ曲」のかな書き");
+  assertEqual(last(["現役メンバーを年上の順に並べて", "その中で2000年生まれだけにして", "そのうちA型は？", "その2人で背が高いのはどっち？"]).text.includes("大場花菜"), true, "R27 人の一覧から背が高い方を選ぶ");
+  assertEqual(last(["＝LOVEのデビュー日っていつ？", "その日って何曜日だった？"]).text.includes("水曜日"), true, "R27 デビュー日 → その日の曜日");
+  assertEqual(last(["髙松瞳が始球式をしたのはいつ？", "そのときの球場はどこ？"]).text.includes("エスコンフィールド"), true, "R27 始球式 → 球場");
+  assertEqual(last(["瀧脇笙古のフルマラソンの自己ベストって？", "それはどの大会の記録？"]).text.includes("東京マラソン2023"), true, "R27 記録 → どの大会");
+  assertEqual(last(["舞台『フルーツバスケット 2nd season』に出たメンバーは？", "その人の役名は？"]).text.includes("草摩依鈴"), true, "R27 舞台の出演者 → その人の役名");
+  assertEqual(last(["TVアニメ『シャインポスト』に出てたイコラブのメンバーは？", "そのうち劇中で歌も担当したのは誰？"]).text.includes("齋藤樹愛羅"), true, "R27 作品の出演者のうち、説明に歌の担当がある人");
 }
 
 export async function runQaR18Tests() {

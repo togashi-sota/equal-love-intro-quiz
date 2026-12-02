@@ -65,7 +65,7 @@ export function resolveMemberPhrase(rawText, { parseQuestion }) {
     // 【R17】CM（「マクドナルドのCMに出てる人」）
     [new RegExp(`(.{2,20}?)の(テレビ)?CM(に)?(?:個人で)?(出て(い)?る|出た|出てた|出ていた|出演した|出たことのある|出たことがある|出たことある)(2人|二人|3人|${PERSON_WORD}|の(?=(って|は)(誰|だれ)))`, "i"), (match) => peopleOfCommercial(match[1], Boolean(match[2]))],
     // 【R17】作品の名前（「ミュージカル「東京リベンジャーズ」に出演したメンバー」「TVアニメ『シャインポスト』に出たメンバー」）
-    [new RegExp(`(.{2,40}?)(に|で)(出演した|出演している|出た|出ている|出てる)(2人|二人|${PERSON_WORD})`), (match) => peopleOfProduction(match[1])],
+    [new RegExp(`(.{2,40}?)(に|で)(出演した|出演している|出演していた|出た|出ている|出てる|出てた|出ていた)(＝LOVEの|=LOVEの|イコラブの)?(2人|二人|${PERSON_WORD})`), (match) => peopleOfProduction(match[1])],
     // 【R17】「（記録の名前）」の2人（「YouTubeチャンネル「イコラブのあんまい」の2人」）
     [new RegExp(`(?:YouTubeチャンネル|チャンネル|番組|ラジオ|ドラマ|企画)?[「『]([^」』]{2,30})[」』]の(2人|二人|3人|メンバー)`, "i"), (match) => peopleOfRecordClause(`「${match[1]}」`)],
     // 【R17】言葉だけの質問（「さいたま観光大使 誰」「舞台けものフレンズ リョコウバト役」）
