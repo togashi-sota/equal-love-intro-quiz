@@ -215,6 +215,16 @@ function runCrossTests() {
   assertEqual(last(["齋藤樹愛羅の出身地は？", "その県の大使もやってるって本当？何て名前？"]).text.includes("とちぎ未来大使"), true, "R29 その県の大使");
   const green = askFlow(["宝物はグリーンって誰のソロ曲？", "その曲を初めて歌ったのはどのライブ？", "その会場は？", "そのソロコンサートの映像って、どのCDに入ってる？", "そのシングルの表題曲のセンターは？"]);
   assertEqual(green[1].text.includes("ソロコンサート") && green[2].text.includes("品川ステラボール") && green[4].text.includes("齋藤樹愛羅"), true, "R29 曲の説明の初披露 → 会場 → 映像の CD → 表題曲のセンター");
+  // 【R18（その30）】
+  assertEqual(ask("20thシングルの発売日っていつだった？").intent, "releaseDate", "R30 番号の CD の発売日（予定の検索にしない）");
+  assertEqual(ask("齊藤なぎさが卒業した日は何曜日？").text.includes("金曜日"), true, "R30 答えの日付の曜日を書き足す");
+  assertEqual(ask("2025年に発売されたCDシングルを教えて（配信限定は入れないで）").intent, "worksInYear", "R30 「配信限定は入れないで」を配信限定の質問にしない");
+  assertEqual(ask("2025年に出た作品を、配信限定も含めて全部教えて").text.includes("3作"), true, "R30 配信限定も含めた作品");
+  assertEqual(ask("Wセンターの表題曲はどれ？（センターが全員の曲は除く）").text.includes("3曲"), true, "R30 センターが「全員」の曲を除く");
+  assertEqual(ask("2024年に音楽番組で披露した曲は？（確認済みのものだけ）").intent, "tvSongStats", "R30 括弧の注記がある聞き方");
+  assertEqual(ask("山本杏奈が生まれた県は？").text.includes("広島県"), true, "R30 「生まれた県」は出身地で答える（注意を書く）");
+  assertEqual(ask("現役メンバーで、誕生日が1月から6月の人は？").text.includes("5人"), true, "R30 誕生日の月の範囲");
+  assertEqual(ask("ペンライトの色が白と紫なのは誰？").text.includes("大谷映美里"), true, "R30 ペンライトの色を2つとも");
 }
 
 export async function runQaR18Tests() {

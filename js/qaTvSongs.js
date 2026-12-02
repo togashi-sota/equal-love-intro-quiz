@@ -42,7 +42,8 @@ export function answerTvSongStats(parsed, options = {}) {
   if (parsed.songIds?.length && !options.poolIds) return null;
   // ライブ・公演の質問ではない
   if (/ライブ|公演|コンサート|フェス|ツアー|セトリ/.test(raw)) return null;
-  const metric = readMetric(raw);
+  // 「（確認済みのものだけ）」のような括弧の注記は、聞き方の判定から外す（確認済みかどうかは下で全体の文から読む）
+  const metric = readMetric(raw.replace(/（[^）]*）|\([^)]*\)/g, "").trim());
   if (!metric) return null;
   const period = options.period ?? null;
   // 「確認済み」と書かれたら、歌った曲が確認済みの放送だけ（準確認の記録は数えない）

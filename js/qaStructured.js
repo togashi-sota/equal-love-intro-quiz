@@ -34,7 +34,7 @@ const answer = (intent, text, fields = {}) => ({ status: "answer", intent, text,
 const notFound = (intent, text, fields = {}) => ({ status: "notFound", intent, text, details: [], evidence: [], links: [], ...fields });
 
 // 作品の呼び方は、CD・特典映像図鑑と同じ（「16thシングル」「1stアルバム」）
-const workLabel = (work) => cdBonusWorkLabel(work);
+const workLabel = (work) => (work?.kind === "digital" ? "配信限定シングル" : cdBonusWorkLabel(work));
 
 // ---- 言葉 ----
 const RANK = /一番|いちばん|最も|もっとも|1番/;
@@ -234,9 +234,12 @@ function birthplaceMembers(prefecture) {
 function worksInYear(year, raw) {
   const albumOnly = /アルバム/.test(raw) && !/シングル/.test(raw);
   const singleOnly = /シングル/.test(raw) && !/アルバム/.test(raw);
-  const list = CD_BONUS_WORKS.filter((work) => work.releaseDate.startsWith(String(year)) && (!albumOnly || work.kind === "album") && (!singleOnly || work.kind === "single"))
+  // 【R18】「配信限定も含めて」：配信だけで出た作品（楽曲のデータの workId が digital-）も入れる（CD のデータには無いため）
+  const withDigital = /配信(限定)?(シングル)?(も|を)?(含め|入れ)/.test(raw) && !albumOnly;
+  const digitalWorks = withDigital ? [...new Map(SONGS.filter((song) => String(song.workId ?? "").startsWith("digital-") && String(song.releaseDate ?? "").startsWith(String(year))).map((song) => [song.workId, { workId: song.workId, title: song.title, releaseDate: song.releaseDate, kind: "digital", number: null }])).values()] : [];
+  const list = [...CD_BONUS_WORKS.filter((work) => work.releaseDate.startsWith(String(year)) && (!albumOnly || work.kind === "album") && (!singleOnly || work.kind === "single")), ...digitalWorks]
     .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
-  const what = albumOnly ? "アルバム" : singleOnly ? "シングル" : "CD（シングル・アルバム）";
+  const what = `${albumOnly ? "アルバム" : singleOnly ? "シングル" : "CD（シングル・アルバム）"}${withDigital ? "と配信限定シングル" : ""}`;
   // 【R16】「今年発売された曲は全部で何曲？」：作品ではなく曲を数える（Overture などの特別な曲は数えない）
   if (/曲/.test(raw) && !/シングル|アルバム|CD|作品|表題曲/.test(raw)) {
     const songs = SONGS.filter((song) => String(song.releaseDate).startsWith(String(year)) && song.category !== "特別収録曲").sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
@@ -450,7 +453,8 @@ export function answerStructuredQuestion(parsed, today) {
     // 【R16】「今年」「去年」も年として読む（カレンダーの発売の予定の一覧にしない）
     const thisYear = Number(today.slice(0, 4));
     const year = parsed.year ?? (/今年|ことし/.test(raw) ? thisYear : /去年|昨年/.test(raw) ? thisYear - 1 : /一昨年|おととし/.test(raw) ? thisYear - 2 : null);
-    if (year && /配信/.test(raw) && /シングル|曲|リリース/.test(raw)) return digitalSinglesInYear(year);
+    // 【R18】「配信限定は入れないで」「配信限定も含めて」は、配信限定だけを聞いていない
+    if (year && /配信/.test(raw) && /シングル|曲|リリース/.test(raw) && !/配信(限定)?(シングル)?(の曲)?(は|を|も)?(入れないで|入れずに|除いて|除く|以外|抜きで|含めないで|含めて|含めると|入れて|入れると)/.test(raw)) return digitalSinglesInYear(year);
     if (year && (CD_WORDS.test(raw) || (RELEASE_WORDS.test(raw) && /曲|作品/.test(raw))) && !/特典|映像|DVD|Blu-ray|予定|今後|これから/i.test(raw)) return worksInYear(year, raw);
     if (/アルバム|シングル/.test(raw) && COUNT_WORDS.test(raw) && !parsed.workNumber && !parsed.year && !/センター|特典|TYPE|タイプ|曲目/i.test(raw)) return workCount(raw);
   }

@@ -63,13 +63,19 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
   else if (/ユニット曲/.test(raw)) add({ key: "category", label: "ユニット曲", test: (song) => song.category === CATEGORY.UNIT_SONG });
   else if (/カップリング/.test(raw)) add({ key: "category", label: "カップリング曲", test: (song) => song.category !== CATEGORY.TITLE_TRACK && song.category !== CATEGORY.SPECIAL });
   // 【R18】「配信限定シングル」：配信だけで出た作品の曲
-  if (/配信限定|配信シングル|デジタルシングル/.test(raw)) add({ key: "digitalOnly", label: "配信限定シングル", test: (song) => String(song.workId ?? "").startsWith("digital-") });
+  // 「配信限定は入れないで」「配信限定を除いて」：配信限定ではない曲（「配信限定も含めて」は絞らない）
+  const digitalNegated = /(配信限定|配信シングル|デジタルシングル)(の曲)?(は|を)?(入れないで|入れずに|除いて|除く|除き|以外|抜きで|抜いて|含めないで|含まない)/.test(raw);
+  const digitalIncluded = /(配信限定|配信シングル|デジタルシングル)(の曲)?(も|を)(含めて|含めると|入れて|入れると|含む)/.test(raw);
+  if (digitalNegated) add({ key: "digitalNot", op: "ne", label: "配信限定を除く", test: (song) => !String(song.workId ?? "").startsWith("digital-") }, true);
+  else if (!digitalIncluded && /配信限定|配信シングル|デジタルシングル/.test(raw)) add({ key: "digitalOnly", label: "配信限定シングル", test: (song) => String(song.workId ?? "").startsWith("digital-") });
   // 【R18】「今いるメンバーの曲」「卒業メンバーの曲」：歌唱メンバーの今の状態
   if (/(今いる|いまいる|現役|今の|今も(＝LOVE|=LOVE|グループ)?にいる|今もいる|今も在籍している)メンバー(の曲|が歌|のソロ曲|のユニット曲)/.test(raw)) add({ key: "singerActive", label: "今のメンバーが歌う曲", test: (song) => (song.members ?? []).length > 0 && song.members.every((name) => MEMBERS.find((member) => member.name === name)?.status === MEMBER_STATUS.ACTIVE) });
   else if (/(卒業(した)?メンバー|元メンバー)(の曲|が歌う曲)(は|を)?(除|以外|抜)/.test(raw)) add({ key: "singerActive", label: "卒業メンバーの曲を除く", test: (song) => (song.members ?? []).length > 0 && !song.members.some((name) => MEMBERS.find((member) => member.name === name)?.status === MEMBER_STATUS.GRADUATED) });
   else if (/(卒業(した)?メンバー|元メンバー)(の曲|が歌)/.test(raw)) add({ key: "singerGraduated", label: "卒業メンバーが歌う曲", test: (song) => (song.members ?? []).some((name) => MEMBERS.find((member) => member.name === name)?.status === MEMBER_STATUS.GRADUATED) });
   // 【R18】センターが「全員」の曲
-  if (/センター(が|は)?[「『"]?全員[」』"]?(に)?(なって|の曲|で)/.test(raw)) add({ key: "centerAll", label: "センターが「全員」", test: (song) => (song.center ?? []).includes("全員") });
+  // 「センターが全員の曲は除く」：「全員」の曲を除く（「全員」の曲だけにしない）
+  if (/センター(が|は)?[「『"]?全員[」』"]?(の曲)?(は|を)?(除|以外|抜)/.test(raw)) add({ key: "centerAllNot", op: "ne", label: "センターが「全員」の曲を除く", test: (song) => !(song.center ?? []).includes("全員") }, true);
+  else if (/センター(が|は)?[「『"]?全員[」』"]?(に)?(なって|の曲|で)/.test(raw)) add({ key: "centerAll", label: "センターが「全員」", test: (song) => (song.center ?? []).includes("全員") });
   // 【R18】卒業メンバーがセンター（に入っている）
   if (/(卒業(した)?メンバー|元メンバー|卒業生)(が|の)(センター)/.test(raw)) add({ key: "centerGraduated", label: "卒業メンバーがセンター", test: (song) => (song.center ?? []).some((name) => MEMBERS.find((member) => member.name === name)?.status === MEMBER_STATUS.GRADUATED) });
   // 【R18】「20thシングル以降」「1stアルバムより前」：その CD の発売日と比べる
@@ -167,6 +173,9 @@ export function answerSongConditions(parsed, today) {
   if (!/曲|シングル/.test(raw) && !couplingOf) return null;
   // 【R18】「ソロ曲を持ってる人は？」：人の条件（メンバーの条件の答え方に任せる）
   if (/ソロ曲(を|が)?(持って|もって|ある|出して)/.test(raw) && /人|メンバー|誰|だれ|子/.test(raw)) return null;
+  // 【R18】「2025年に発売されたCDシングルを教えて」：曲ではなく CD（作品）を聞いている（作品の答え方に任せる）
+  const plainRaw = raw.replace(/（[^）]*）|\([^)]*\)/g, "");
+  if (/(CD)?シングル(を|は|って)?(教えて|全部|一覧|どれ|何枚|[？?]|$)/.test(plainRaw) && !/曲|配信限定|配信シングル|センター|歌唱|ソロ/.test(plainRaw)) return null;
   if (/ライブ|公演|コンサート|セトリ|披露|歌った|歌われ|やった曲|武道館|ドーム|アリーナ|スタジアム|番組|CM|動画|YouTube|売上|売れ|ビルボード|Billboard/i.test(raw)) return null;
   if (/オリコン|ランキング/.test(raw) && !/1位|一位|首位/.test(raw)) return null;
   const { constraints, askMembers, usedComparisons: usedBase, unclassified, activeOnly } = extractSongConstraints(raw, today, parsed.entities ?? []);

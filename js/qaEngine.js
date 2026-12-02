@@ -2689,6 +2689,12 @@ function decide(parsed, today) {
     const cast = answerProgramCast(parsed, today);
     if (cast) return cast;
   }
+  // 【R18】「20thシングルの発売日っていつだった？」：番号で書いた CD の発売日は、予定の検索より先に（「20thしんぐる」の予定を探さない）
+  if (parsed.workNumber && !memberId && !song && (has("single") || has("album")) && has("releaseDate") && !/ライブ|公演|イベント|予定|リリイベ|握手|お渡し/.test(parsed.raw)) {
+    const pool = has("album") ? CD_BONUS_WORKS.filter((entry) => entry.kind === "album") : SINGLES;
+    const numbered = pool.find((entry) => entry.number === parsed.workNumber);
+    if (numbered?.releaseDate) return answerReleaseDate(null, numbered);
+  }
   // 【R18】「ドーム公演の開場は？」：これからのドーム公演が2つ以上（東京ドーム・バンテリンドーム ナゴヤ）なら、どちらか確かめる
   const domeAsk = /ドーム/.test(parsed.raw) && !/東京ドーム|ナゴヤ|名古屋|バンテリン|京セラ|福岡|PayPay|札幌|ベルーナ|メットライフ|大阪/i.test(parsed.raw) && !song && !memberId && /開場|開演|何時|いつ|日程|何日|会場|あと何|あとどれ|まで/.test(parsed.raw) && !/グッズ|チケット|配信|放送|セトリ|曲/.test(parsed.raw);
   if (domeAsk) {
@@ -4389,6 +4395,16 @@ export function answerQuestion(text, options = {}) {
     if (answer.status === QA_STATUS.ANSWER && !answer.selectedLiveId && !answer.subjectPerfId && !answer.resultSet && !answer.pickedItem) {
       const named = LIVE_SHOWS.filter((show) => show.title.length >= 8 && String(answer.text ?? "").includes(show.title));
       if (named.length === 1) answer = { ...answer, selectedLiveId: named[0].key };
+    }
+    // 【R18】「〜した日は何曜日？」：答えの本文に日付がちょうど1つあり、曜日が書かれていなければ、その日の曜日を書き足す（日付から計算できる事実）
+    if (answer.status === QA_STATUS.ANSWER && /何曜/.test(parsed.raw) && !/曜/.test(String(answer.text ?? ""))) {
+      const dates = [...String(answer.text ?? "").matchAll(/(\d{4})年(\d{1,2})月(\d{1,2})日/g)];
+      const unique = [...new Set(dates.map((match) => match[0]))];
+      if (unique.length === 1) {
+        const [whole, y, m, d] = dates[0];
+        const weekdayName = "日月火水木金土"[new Date(`${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}T00:00:00Z`).getUTCDay()];
+        answer = { ...answer, text: String(answer.text).replace(whole, `${whole}（${weekdayName}曜日）`) };
+      }
     }
     routedIntent = answer.intent;
     const beforeGuards = answer;

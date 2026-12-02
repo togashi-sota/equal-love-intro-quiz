@@ -102,7 +102,10 @@ function extractMemberFilters(raw, today = null) {
   const filters = [];
   // 【R16】ペンライトの色を聞いているときは、メンバーカラーではなくペンライトの色で探す（「ペンライトの色に青が入ってる」）
   const penlight = /ペンライト|ペンラ/.test(raw) ? PENLIGHT_COLOR_NAMES.find((name) => raw.includes(name)) ?? null : null;
-  if (penlight) filters.push({ key: "penlight", label: `ペンライトの色に${penlight}`, test: (m) => (m.penlightColors ?? []).some((color) => color.name === penlight), value: (m) => `ペンライト ${(m.penlightColors ?? []).map((color) => color.name).join("×")}` });
+  // 【R18】「ペンライトの色が白と紫」：書かれた色が全部入っている人（長い色の名前に含まれる短い色の名前は数えない）
+  const penlightAll = /ペンライト|ペンラ/.test(raw) ? PENLIGHT_COLOR_NAMES.filter((name) => raw.includes(name) && !PENLIGHT_COLOR_NAMES.some((other) => other !== name && other.includes(name) && raw.includes(other))) : [];
+  if (penlightAll.length >= 2) filters.push({ key: "penlight", label: `ペンライトの色に${penlightAll.join("と")}`, test: (m) => penlightAll.every((name) => (m.penlightColors ?? []).some((color) => color.name === name)), value: (m) => `ペンライト ${(m.penlightColors ?? []).map((color) => color.name).join("×")}` });
+  else if (penlight) filters.push({ key: "penlight", label: `ペンライトの色に${penlight}`, test: (m) => (m.penlightColors ?? []).some((color) => color.name === penlight), value: (m) => `ペンライト ${(m.penlightColors ?? []).map((color) => color.name).join("×")}` });
   const color = /ペンライト|ペンラ/.test(raw) ? null : COLOR_NAMES.find((name) => raw.includes(name)) ?? null;
   if (color && /カラー|メンカラ|色|担当/.test(raw)) filters.push({ key: "color", label: `メンバーカラーが${color}`, test: (m) => m.memberColor?.name === color, value: (m) => m.memberColor?.name, extra: COLOR_NAMES.filter((name) => name !== color && name.includes(color)) });
   const zodiac = ZODIAC_WORDS.find(([, pattern]) => pattern.test(raw))?.[0];
@@ -134,6 +137,13 @@ function extractMemberFilters(raw, today = null) {
   const birthYear = birthCompare ? null : /((?:19|20)\d{2})年生まれ/.exec(raw)?.[1];
   if (birthYear) filters.push({ key: "birthYear", label: `${birthYear}年生まれ`, test: (m) => String(m.birthday ?? "").startsWith(birthYear), value: (m) => (m.birthday ? fmt(m.birthday) : null) });
   // 【R17】生まれた月（「3月生まれ」）
+  // 【R18】「誕生日が1月から6月の人」：月の範囲
+  const monthRange = !birthCompare && !birthYear ? /(誕生日|生まれ)(が|は|の月が)?(\d{1,2})月(から|〜|~|－|-)(\d{1,2})月/.exec(raw) : null;
+  if (monthRange) {
+    const from = Number(monthRange[3]);
+    const to = Number(monthRange[5]);
+    if (from >= 1 && to <= 12 && from <= to) filters.push({ key: "birthMonth", label: `${from}月から${to}月生まれ`, test: (m) => { const month = Number(String(m.birthday ?? "").slice(5, 7)); return month >= from && month <= to; }, value: (m) => (m.birthday ? fmt(m.birthday) : null) });
+  }
   // 【R18】「1月か2月生まれ」「1月と2月生まれ」：どちらかの月
   const birthMonths = !birthCompare && !birthYear ? /(?:^|[^\d年])(\d{1,2})月(?:か|と|・|、|または|や)(\d{1,2})月生まれ/.exec(raw) : null;
   if (birthMonths) {
