@@ -14,6 +14,7 @@ import { QA_R16_DEV, QA_R16_DEV_TODAY } from "./qaR16.dev.js";
 import { QA_R16_EVAL5 } from "./qaR16.eval5.js";
 import { QA_R16_EVAL6 } from "./qaR16.eval6.js";
 import { QA_R16_EVAL7 } from "./qaR16.eval7.js";
+import { QA_R16_EVAL8 } from "./qaR16.eval8.js";
 import { matchLiveShows, selectShowPerformances, liveShowByKey } from "../js/qaLiveShows.js";
 import { findUnhandledCondition } from "../js/qaGuards.js";
 import { assertEqual } from "./test-utils.js";
@@ -24,6 +25,7 @@ const TODAY = QA_R16_DEV_TODAY;
 export const QA_R16_RECORDED = Object.freeze({
   note: "未知の集は、別の担当がデータだけを見て作り、実装する人が見る前に一度だけ測った。そのあと外れを見て直した集は、以後は未知の成績に数えない",
   eval5: { v422: "92/160（57.5%）・誤回答39（24.4%）", r16FirstShot: "95/160（59.4%）・誤回答38（23.8%）（R16 サイクル1・2 のあと、見る前に一度だけ）", note: "このあと外れを見て直したので、以後は未知の成績に数えない（回帰に使う）" },
+  eval8: { v422: "100/160（62.5%）・誤回答30（18.8%）", r16FirstShot: "125/160（78.1%）・誤回答13（8.1%）（R16 サイクル8 のあと・コード 25eadeb、見る前に一度だけ）", note: "R16 の最終の未知の成績。このあと直していない（伸びが頭打ちになったので R16 の繰り返しを止めた）" },
   eval7: { v422: "80/160（50.0%）・誤回答35（21.9%）", r16FirstShot: "105/160（65.6%）・誤回答20（12.5%）（R16 サイクル7 のあと・コミット e79be79、見る前に一度だけ）", note: "このあと外れを見て直したので、以後は未知の成績に数えない（回帰に使う）" },
   eval6: { v422: "88/160（55.0%）・誤回答30（18.8%）", r16FirstShot: "97/160（60.6%）・誤回答27（16.9%）（R16 サイクル6 のあと・コミット f5b2e2c、見る前に一度だけ）", note: "このあと外れを見て直したので、以後は未知の成績に数えない（回帰に使う）" },
 });
@@ -40,6 +42,15 @@ function askFlow(questions) {
 const textOf = (answer) => [answer.text, ...(answer.details ?? [])].join("\n");
 
 // 第5集（一度だけ測ったあと直すのに使った）：回帰として、誤回答が増えていないか
+// 第8集：R16 の最終の未知の成績（直していない）。成績が下がらないことだけを確かめる
+function runEval8Recorded() {
+  const results = QA_R16_EVAL8.map((testCase) => ({ testCase, answer: Array.isArray(testCase.q) ? askFlow(testCase.q) : ask(testCase.q) })).map(({ testCase, answer }) => ({ q: testCase.q, verdict: judgeQaCase(testCase, answer) }));
+  const correct = results.filter((item) => item.verdict === "correct").length;
+  const wrong = results.filter((item) => item.verdict === "wrong").length;
+  console.log(`R16 第8集（最終の未知の成績・直していない）${correct}/${results.length}・誤回答 ${wrong}（記録：${QA_R16_RECORDED.eval8.r16FirstShot}）`);
+  assertEqual(correct >= 125 && wrong <= 13, true, "R16 第8集：記録した成績（125/160・誤回答13）より下がっていない");
+}
+
 function runEval7Regression() {
   const results = QA_R16_EVAL7.map((testCase) => ({ testCase, answer: Array.isArray(testCase.q) ? askFlow(testCase.q) : ask(testCase.q) })).map(({ testCase, answer }) => ({ q: testCase.q, verdict: judgeQaCase(testCase, answer), text: answer.text }));
   const correct = results.filter((item) => item.verdict === "correct").length;
@@ -185,6 +196,7 @@ export async function runQaR16Tests() {
     runEval5Regression();
     runEval6Regression();
     runEval7Regression();
+    runEval8Recorded();
     runLiveShowAndGuardTests();
     runResultSetTests();
     runConversationChainTests();
