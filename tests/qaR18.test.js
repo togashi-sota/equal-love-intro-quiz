@@ -263,6 +263,7 @@ function runCrossTests() {
   assertEqual(last(["佐々木舞香が参加しているユニット曲は？", "そのうち野口衣織も参加しているのは？", "その中で2人だけで歌う曲は？"]).text.includes("虹の素"), true, "R36 一覧から2人だけで歌う曲（これから歌う曲の質問と取り違えない）");
   assertEqual(ask("紅白で歌う曲は何？").status !== "answer" || !ask("紅白で歌う曲は何？").text.includes("予定は"), true, "R36 「紅白で歌う曲」は、これから歌う曲の質問のまま");
   assertEqual(last(["モラトリアムが初披露されたのはいつ？", "その日、モラトリアムは何曲目だった？", "その1つ前に歌った曲は？"]).intent, "setlistNeighbor", "R36 曲順の1つ前の曲");
+  assertEqual(ask("2026年にバラエティや情報番組（単発の出演）に一番たくさん出てるメンバーは？").intent, "varietyRank", "R36 テレビ出演（バラエティ）の回数を人ごとに数える");
 }
 
 export async function runQaR18Tests() {

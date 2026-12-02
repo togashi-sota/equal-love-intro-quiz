@@ -2493,6 +2493,17 @@ function decide(parsed, today) {
   // 【R17】売上の条件（期間・しきい値・連続の記録・何位）を構造で読む（js/qaSongFilter.js）
   const salesConditioned = answerSalesConditions(parsed, today);
   if (salesConditioned) return result(salesConditioned.status, salesConditioned.intent, salesConditioned);
+  // 【R18】「2026年にバラエティや情報番組に一番たくさん出てるメンバーは？」：テレビ出演（バラエティ・情報番組、単発）の記録を人ごとに数える
+  if (!memberId && /バラエティ|情報番組|テレビ(の)?(出演|番組)/.test(parsed.raw) && /(一番|いちばん|最も|もっとも)(たくさん|多く)|最多/.test(parsed.raw) && /出(て|た)|出演/.test(parsed.raw) && /メンバー|誰|だれ|人/.test(parsed.raw) && !/歌|曲|披露/.test(parsed.raw)) {
+    const period = extractQaPeriod(parsed.raw.normalize("NFKC"), today);
+    const counts = new Map();
+    TV_VARIETY_RECORDS.filter((record) => !period || (record.date >= period.from && record.date <= period.to)).forEach((record) => (record.memberIds ?? []).forEach((id) => counts.set(id, (counts.get(id) ?? 0) + 1)));
+    const ranked = [...counts.entries()].filter(([id]) => MEMBER_BY_ID.has(id)).sort((a, b) => b[1] - a[1]);
+    if (ranked.length) {
+      const top = ranked.filter(([, n]) => n === ranked[0][1]);
+      return result(QA_STATUS.ANSWER, "varietyRank", { text: `${period ? `${period.label}に` : ""}テレビ（バラエティ・情報番組の単発の出演）に一番たくさん出ているのは、${top.map(([id]) => nameOf(id)).join("・")}（${ranked[0][1]}回）です（登録上）。`, answerMemberIds: top.map(([id]) => id), answerMemberId: top.length === 1 ? top[0][0] : null, details: [`多い順：${ranked.slice(0, 5).map(([id, n]) => `${nameOf(id)} ${n}回`).join("・")}`, "＝LOVE 公式サイトの出演告知で確かめた放送を、1回ずつ数えています。"], evidence: [evidence("テレビ出演の記録（バラエティ・情報番組）", { checkedAt: TV_VARIETY_CHECKED_DATE })] });
+    }
+  }
   // 【R18】テレビで歌った曲を曲ごとに数える（「テレビでいちばん多く歌った曲」「ちょうど1回だけの曲」「2024年にテレビで歌った曲を全部」）
   const tvStats = answerTvSongStats(parsed, tvStatsOptions(parsed.raw, today));
   if (tvStats) return result(tvStats.status, tvStats.intent, tvStats);
