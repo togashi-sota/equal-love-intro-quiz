@@ -143,6 +143,23 @@ function centerCompare(members) {
   return answer("centerCompare", text, { details: rows.map(({ member, count }) => `${member.name}：${count}曲（Wセンターなどを含む）`), evidence: [SONG_EVIDENCE], links: members.map(memberLink) });
 }
 
+// 【R18】今のメンバーを並べる（年齢・身長）
+function orderedMembers(order, today, activeOnly) {
+  const byHeight = Boolean(order[5] || order[7]);
+  const list = (activeOnly ? ACTIVE() : MEMBERS).filter((member) => (byHeight ? Number.isFinite(member.heightCm) : /^\d{4}-\d{2}-\d{2}$/.test(member.birthday ?? "")));
+  if (order[1]) list.sort((a, b) => a.birthday.localeCompare(b.birthday));
+  else if (order[3]) list.sort((a, b) => b.birthday.localeCompare(a.birthday));
+  else if (order[5]) list.sort((a, b) => b.heightCm - a.heightCm);
+  else list.sort((a, b) => a.heightCm - b.heightCm);
+  const label = order[1] ? "年上の順" : order[3] ? "年下の順" : order[5] ? "背の高い順" : "背の低い順";
+  const show = (member) => (byHeight ? `${member.heightCm}cm` : `${member.birthday.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, "$1年$2月$3日")}生まれ・${computeAge(member.birthday, today)}歳`);
+  return answer("memberOrder", `${activeOnly ? "今の" : ""}メンバーを${label}に並べると、${list.map((member) => member.name).join("→")}です。`, {
+    details: list.map((member, index) => `${index + 1}. ${member.name}（${show(member)}）`),
+    resultSet: makeResultSet("member", `${activeOnly ? "今の" : ""}メンバー（${label}）`, memberItems(list), "given"),
+    evidence: [PROFILE_EVIDENCE],
+  });
+}
+
 // 【R18】両端の差（身長・年齢）
 function extremesGap(raw, today) {
   const list = ACTIVE();
@@ -399,6 +416,9 @@ export function answerStructuredQuestion(parsed, today) {
   }
 
   if (!members.length && !songs.length) {
+    // 【R18】「現役メンバーを年上の順に並べて」「身長の高い順」：今のメンバーを並べた一覧（次の「その中で」「そのうち」に使う）
+    const order = /(年上|年齢の高い|年長|誕生日の早い|生まれた順)(の)?順|(年下|若い|年齢の低い)(の)?順|(背の高い|身長の高い|背が高い)(の)?順|(背の低い|身長の低い|背が低い)(の)?順/.exec(raw);
+    if (order && /並べ|順に|順番|順で|リスト|一覧/.test(raw)) return orderedMembers(order, today, !/卒業|元メンバー|全員/.test(raw) || /現役|今の/.test(raw));
     // 【R18】「一番背が高い人と一番低い人の差」「一番年上と一番年下は何歳差」：今のメンバーの両端の差
     if (/差|違う|ちがう|離れ/.test(raw) && (raw.match(/一番|いちばん|最/g) ?? []).length >= 2) {
       const extremes = extremesGap(raw, today);

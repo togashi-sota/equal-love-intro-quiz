@@ -587,6 +587,19 @@ function answerMusicTvOfSong(song, parsed = null) {
   }
   if (!records.length) return notFound("musicTvOfSong", `${QA_NOT_FOUND_TEXT}「${song.title}」を音楽番組で披露した記録は、アプリに登録されていません。`, { evidence: [evidence("音楽番組の出演記録（披露曲が確認できたもの）")], links: [songLink(song.id)] });
   const last = records.at(-1);
+  // 【R18】初めて・一番最近の1回：その放送を答え、選んだ番組にする（「その番組でもう1曲歌ったのは？」）
+  const which = /初めて|はじめて|最初|初披露/.test(raw) ? records[0] : /一番最近|いちばん最近|最後|最近/.test(raw) ? last : null;
+  if (which) {
+    const others = (which.songs ?? []).filter((entry) => entry.songId !== song.id).map((entry) => entry.title);
+    return result(QA_STATUS.ANSWER, "musicTvOfSong", {
+      text: `「${song.title}」を${which === records[0] ? "テレビで初めて" : "一番最近テレビで"}歌ったのは、${formatQaDate(which.date)}の「${which.program}」です（音楽番組の記録の中で）。`,
+      details: [`${which.program}${which.station ? `（${which.station}）` : ""}`, others.length ? `この回でほかに歌った曲：${others.map((title) => `「${title}」`).join("・")}` : null, `記録の披露：${records.length}回`].filter(Boolean),
+      refs: [{ type: "tv", id: `${which.date}|${which.program}` }],
+      pickedItem: { type: "tv", id: `${which.date}|${which.program}`, label: which.program, date: which.date, songs: (which.songs ?? []).map((entry) => entry.title) },
+      handled: ["firstPerformance"],
+      evidence: [evidence("音楽番組の出演記録（披露曲が確認できたもの）")],
+    });
+  }
   return result(QA_STATUS.ANSWER, "musicTvOfSong", {
     text: `「${song.title}」を音楽番組で披露した記録は、登録上${records.length}回です。`,
     details: [`最初：${formatQaDate(records[0].date)}「${records[0].program}」`, `最近：${formatQaDate(last.date)}「${last.program}」`],
@@ -2316,6 +2329,8 @@ function decide(parsed, today) {
   }
   if (parsed.ambiguousMembers.length && !memberId) return memberCandidates(parsed);
   if (parsed.ambiguousSongs.length) return songCandidates(parsed);
+  // 【R18】曲を「テレビで」初めて・最後に歌った（ライブの初披露と取り違えない）
+  if (song && /テレビ|TV|番組|地上波|音楽番組/i.test(parsed.raw) && /初めて|はじめて|最初|初披露|一番最近|いちばん最近|最後|最近/.test(parsed.raw) && !/ライブ|公演|コンサート|フェス/.test(parsed.raw)) return answerMusicTvOfSong(song, parsed);
   // 【R15】条件を独立して取り出して組み合わせる（js/qaConditions.js）。使えない条件があれば答えを確定しない
   // 【R16】「髙松瞳がセンター交代を発表したあと最初に出た表題曲」：年表の出来事の日付のあと、最初に出たシングル
   if (/(あと|後|以降)(で)?(最初|初めて|一番最初|いちばん最初)に?(出た|発売|リリース)/.test(parsed.raw) && /シングル|表題曲|曲/.test(parsed.raw)) {
@@ -2740,7 +2755,7 @@ function songListConstraints(parsed, resultSet, op) {
 function filterResidual(text, memberNames) {
   let rest = text;
   memberNames.forEach((name) => (rest = rest.split(name).join(" ")));
-  return normalizeTerm(rest.replace(/その中で|その中の|その中|そのうち|この中|中から|中で|の中|は[？?]?$|って[？?]?$|[？?。、,]|教えて|どれ|何|ある|ない|ですか|だけ|のは|の|は|が|を|で|に/g, " ")).split(/\s+/).filter((word) => word.length >= 2);
+  return normalizeTerm(rest.replace(/その中で|その中の|その中|そのうち|この中|中から|中で|の中|は[？?]?$|って[？?]?$|[？?。、,]|教えて|どれ|何|ある|ない|ですか|だけにして|だけ|にして|今いる|いまいる|現役|今の|卒業した|卒業|元|メンバー|のは|の|は|が|を|で|に/g, " ")).split(/\s+/).filter((word) => word.length >= 2);
 }
 
 function resolveFollowUp(parsed, conversation) {
@@ -2815,6 +2830,33 @@ function resolveFollowUp(parsed, conversation) {
     const newYear = bareYear[2];
     const replaced = conversation.lastQuestion.normalize("NFKC").replace(/(20\d{2})年|今年|去年|昨年|一昨年|来年/, newYear);
     if (replaced !== conversation.lastQuestion) return { kind: "rewrite", texts: [replaced], note: `前の質問（${conversation.lastQuestion}）の年を「${newYear}」にして答えています。` };
+  }
+  // 【R18】「それを歌ってる人たちの出身地は？」：前の答えの曲（一覧）を歌っている人に置きかえて、1人ずつ答える
+  const singersAsk = /^(じゃあ)?[、,\s]*(それ|それら|その曲|その曲たち|それぞれ)(を|の)?(歌って(い)?る|歌った|歌唱(している|した)?)(人|メンバー|子)(たち)?(の|は|って)/.exec(parsed.raw.normalize("NFKC").trim());
+  const listSongIds = conversation.lastResultSet?.type === "song" ? conversation.lastResultSet.items.map((item) => item.songId ?? item.id) : conversation.lastAnswerSongId ? [conversation.lastAnswerSongId] : [];
+  if (singersAsk && listSongIds.length && !parsed.memberIds.length) {
+    const singerIds = [...new Set(listSongIds.flatMap((id) => (SONG_BY_ID.get(id)?.members ?? []).map((name) => MEMBERS.find((member) => member.name === name)?.id)).filter(Boolean))];
+    if (singerIds.length >= 1 && singerIds.length <= 8) {
+      const rest = parsed.raw.normalize("NFKC").trim().slice(singersAsk.index + singersAsk[0].length);
+      const note = `前の答えの曲を歌っている${singerIds.map(nameOf).join("・")}について答えています。`;
+      if (singerIds.length === 1) return { kind: "rewrite", texts: [`${nameOf(singerIds[0])}の${rest}`], note };
+      return { kind: "map", items: singerIds.map((id) => ({ id, name: nameOf(id), text: `${nameOf(id)}の${rest}` })), note };
+    }
+  }
+  // 【R18】前の答えの人たち（一覧）から比べて選ぶ（「その2人で背が高いのはどっち？」「その中で一番年上は？」）
+  const memberSetIds = conversation.lastResultSet?.type === "member" ? conversation.lastResultSet.items.map((item) => item.id) : (conversation.refTurns?.[0]?.primary ?? []).filter((ref) => ref.type === "member").map((ref) => ref.id);
+  if (memberSetIds.length >= 2 && memberSetIds.length <= 12 && !parsed.memberIds.length && /どっち|どちら|一番|いちばん|最も/.test(parsed.raw) && /年上|年下|若い|背が高|背の高|背が低|背の低|身長|年齢|卒業|現役/.test(parsed.raw) && /その|この|中で|うち|2人|二人|3人/.test(parsed.raw)) {
+    return { kind: "memberChoice", memberIds: memberSetIds };
+  }
+  // 【R18】前に選んだ音楽番組の回で歌った曲（「その番組でもう1曲歌ったのは？」「その回でほかに歌った曲は？」）
+  if (conversation.pickedItem?.type === "tv" && /歌|披露|曲/.test(parsed.raw) && /その(番組|回|とき|日|放送)|そこで|同じ(回|日|番組)/.test(parsed.raw) && !parsed.songIds.length) {
+    const item = conversation.pickedItem;
+    const previousSongId = conversation.lastAnswerSongId ?? null;
+    const excludeTitle = /もう1曲|もう一曲|ほかに|他に|ほかの|他の/.test(parsed.raw) ? (SONG_BY_ID.get(previousSongId)?.title ?? (conversation.refTurns?.[0]?.topic ?? []).filter((ref) => ref.type === "song").map((ref) => SONG_BY_ID.get(ref.id)?.title)[0] ?? null) : null;
+    const songs = (item.songs ?? []).filter((title) => !excludeTitle || title !== excludeTitle);
+    return { kind: "answerText", answer: songs.length
+      ? result(QA_STATUS.ANSWER, "musicTvQuery", { text: `${formatQaDate(item.date)}の「${item.label}」で${excludeTitle ? `「${excludeTitle}」のほかに` : ""}歌った曲は、${songs.map((title) => `「${title}」`).join("・")}です。`, contextNote: `前の答えの番組（${formatQaDate(item.date)}の「${item.label}」）について答えています。`, answerSongId: songs.length === 1 ? SONGS.find((song) => song.title === songs[0])?.id ?? null : null, evidence: [evidence("音楽番組の出演記録（披露曲が確認できたもの）")] })
+      : notFound("musicTvQuery", `${formatQaDate(item.date)}の「${item.label}」で${excludeTitle ? "ほかに" : ""}歌った曲は、登録されていません。`, { reason: "noData" }) };
   }
   // 【R17】参照の層：答えを作ったときに記録した参照（データの id）から、「その2人」「その子」「その曲」「そのCM」「何の役？」「何曜日？」を決める
   const referred = resolveRefFollowUp(parsed, conversation, todayForActivities);
@@ -3301,7 +3343,7 @@ function answerMemberChoice(memberIds, rawText, today) {
   if (!picked) return unknownResult(parseQuestion(rawText));
   if (!picked.length) return notFound("memberChoice", `${members.map((member) => member.name).join("・")}の中に、${reason}メンバーはいません（登録上）。`, { reason: "noData", contextNote: note });
   return result(QA_STATUS.ANSWER, "memberChoice", {
-    text: `${reason === "今のメンバー" ? "今もメンバーなの" : `${reason}の`}は${picked.map((member) => member.name).join("・")}です。`,
+    text: `${reason === "今のメンバー" ? "今もメンバーなの" : `${reason}${/[上下]$/.test(reason) ? "な" : ""}の`}は${picked.map((member) => member.name).join("・")}です。`,
     details: picked.map((member) => `${member.name}：${member.status === MEMBER_STATUS.GRADUATED ? `${member.graduationDate ? `${formatQaDate(member.graduationDate)}に` : ""}卒業` : "今のメンバー"}`),
     answerMemberId: picked.length === 1 ? picked[0].id : null,
     pickedMemberId: picked.length === 1 ? picked[0].id : null,
