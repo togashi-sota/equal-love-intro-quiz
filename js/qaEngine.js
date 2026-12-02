@@ -835,7 +835,7 @@ function answerMemberBasic(memberId, key, today, raw = "") {
     const graduated = member.status === MEMBER_STATUS.GRADUATED;
     // 【R18】生まれた日の曜日も書く（「生まれた日って何曜日？」）
     const bornWeekday = "日月火水木金土"[new Date(`${member.birthday}T00:00:00Z`).getUTCDay()];
-    return result(QA_STATUS.ANSWER, "memberBirthday", { text: `${member.name}の誕生日は${formatQaDate(member.birthday)}（${bornWeekday}曜日）です${graduated ? "" : `（${formatQaDate(today)}の時点で${ageOn(member.birthday, today)}歳）`}。`, answerMemberId: member.id, evidence: ev, links });
+    return result(QA_STATUS.ANSWER, "memberBirthday", { text: `${member.name}の誕生日は${formatQaDate(member.birthday)}（${bornWeekday}曜日）です${graduated ? "" : `（${formatQaDate(today)}の時点で${ageOn(member.birthday, today)}歳）`}。`, evidence: ev, links });
   }
   const fields = { birthplace: ["birthplace", "出身", "memberBirthplace"], height: ["heightCm", "身長", "memberHeight"], bloodType: ["bloodType", "血液型", "memberBloodType"] };
   const [field, label, intent] = fields[key];
