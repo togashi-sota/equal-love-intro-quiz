@@ -54,6 +54,7 @@ import { answerReleaseQuestion } from "./qaRelease.js";
 import { answerBeginnerQuestion } from "./qaBeginner.js";
 import { answerRoleQuestion } from "./qaRoles.js";
 import { answerMemberActivityQuestion } from "./qaActivities.js";
+import { resolveSongPhrase } from "./qaSongPaths.js";
 import { liveShowByKey, liveShowOfPerformance, matchLiveShows, selectShowPerformances, describeMissingSetlist, asksShowVideo, answerShowVideos, describeShow, dayAsked, liveShowItems } from "./qaLiveShows.js";
 // 【2026-12-02 R15】条件を独立して取り出して組み合わせる・メンバーの登録の文を言葉で探す
 import { answerByConditions, extractQaPeriod, BIRTHPLACE_NOTE, filterMembersByQuestion } from "./qaConditions.js";
@@ -3847,8 +3848,25 @@ export function answerQuestion(text, options = {}) {
     // 【R17】質問を分けて答える（前半を先に答えて、1つに決まったときだけ）
     if (!answer && !options.noDecompose) {
       const first = decide(original, today);
+      // 【R18】曲を指す言い方（「9thシングルの表題曲」「Mステに初めて出たときに歌った曲」）を、その曲の名前に置きかえて答える。
+      // ふつうに答えられない（または点検で止まる）質問だけ
+      const firstBlocked = first.status !== QA_STATUS.ANSWER || Boolean(findUnhandledCondition(original.raw, first) || findAnswerTypeMismatch(original.raw, first) || findUncoveredCondition(questionConditions(original), first, normalizeTerm));
+      const songHop = options.noSongPhrase ? null : resolveSongPhrase(original.raw);
+      // 1曲に決まる言い方があるのに、ふつうの答えがその曲に触れていない（別のことを答えた）ときも、置きかえて答える
+      const firstMissesSong = songHop && (!String(first.text ?? "").includes(SONG_BY_ID.get(songHop.songId)?.title ?? " ") || (first.resultSet?.items?.length ?? 0) > 1 || (first.text.match(/「/g) ?? []).length >= 3);
+      if (songHop && (firstBlocked || firstMissesSong)) {
+        {
+          const tried = answerQuestion(songHop.text, { today, noSongPhrase: true });
+          if (tried.status === QA_STATUS.ANSWER) {
+            answer = { ...tried, guarded: true };
+            parsed = parseQuestion(songHop.text);
+            contextNote = songHop.note;
+            route = "songPhrase";
+          }
+        }
+      }
       const weak = first.status !== QA_STATUS.ANSWER || /(た|る|てる|ている|ていた)(メンバー|人|子|曲|シングル|表題曲)(が|の|は|って)/.test(original.raw.normalize("NFKC"));
-      const split = weak ? decomposeQuestion(original.raw, today) : null;
+      const split = weak && !answer ? decomposeQuestion(original.raw, today) : null;
       if (split) {
         const outer = `${split.name}${/^(の|が|は|って)/.test(split.rest) ? "" : "の"}${split.rest}`;
         const outerParsed = parseQuestion(outer);

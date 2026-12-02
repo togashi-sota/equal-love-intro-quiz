@@ -1,0 +1,63 @@
+// 質問AI：曲を指す言い方を、その曲の名前に置きかえる（2026-12-03新設・R18）。DOM に触れない。
+// 人をたどる2段の質問（js/qaPeoplePaths.js）の、曲の版。
+//   「9thシングルの表題曲をテレビで初めて歌った番組は？」→「「ウィークエンドシトロン」をテレビで初めて歌った番組は？」
+//   「Mステに初めて出たときに歌った曲は、何枚目のシングルの表題曲？」→「「ウィークエンドシトロン」は、何枚目のシングルの表題曲？」
+//   「最年少メンバーがセンターの表題曲って、テレビで何回披露された？」→（センターの表題曲が1曲のときだけ）その曲
+// 決まり：1曲に決まるときだけ置きかえる（2曲以上・0曲なら置きかえない＝ほかの答え方に任せる）。置きかえたことを答えに書く。
+import { SONGS, CATEGORY } from "./data/songs.js";
+import { CD_BONUS_WORKS } from "./data/cdBonus.js";
+import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
+import { TV_APPEARANCES } from "./data/tvAppearances.js";
+
+const SINGLE_TITLE = (number, kind = "single") => {
+  const work = CD_BONUS_WORKS.find((entry) => entry.workId === `${kind}-${String(number).padStart(2, "0")}`);
+  return work ? SONGS.find((song) => song.workId === work.workId && song.category === CATEGORY.TITLE_TRACK) ?? null : null;
+};
+const PROGRAMS = [
+  [/Mステ|ミュージックステーション|MUSIC STATION/i, /ミュージックステーション|MUSIC STATION/i],
+  [/CDTV/i, /CDTV/i],
+  [/FNS/i, /FNS/i],
+  [/紅白/, /紅白/],
+  [/ベストアーティスト/, /ベストアーティスト/],
+  [/THE MUSIC DAY|ミュージックデイ/i, /THE MUSIC DAY/i],
+  [/うたコン/, /うたコン/],
+];
+const active = () => MEMBERS.filter((member) => member.status === MEMBER_STATUS.ACTIVE && member.birthday).sort((a, b) => a.birthday.localeCompare(b.birthday));
+
+// 戻り値：null／{ text（置きかえた質問）, note }
+export function resolveSongPhrase(rawText) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  const rules = [
+    // N枚目のシングル（アルバム）の表題曲
+    [/(\d{1,2})(?:st|nd|rd|th|枚目)(?:の)?(シングル)の表題曲/i, (m) => {
+      const song = SINGLE_TITLE(Number(m[1]));
+      return song ? { song, why: `${m[1]}枚目のシングルの表題曲は「${song.title}」` } : null;
+    }],
+    // （番組）に初めて出た（とき）に歌った曲
+    [/(Mステ|ミュージックステーション|MUSIC STATION|CDTV|FNS歌謡祭|FNS|紅白|ベストアーティスト|THE MUSIC DAY|うたコン)(に|へ)(初めて|はじめて|初)(出た|出演した)(とき|時)?(に)?歌った曲/i, (m) => {
+      const program = PROGRAMS.find(([ask]) => ask.test(m[1]))?.[1];
+      if (!program) return null;
+      const first = TV_APPEARANCES.filter((record) => program.test(record.program)).sort((a, b) => a.date.localeCompare(b.date))[0];
+      const songs = (first?.songs ?? []).filter((entry) => entry.songId);
+      if (songs.length !== 1) return null;
+      const song = SONGS.find((entry) => entry.id === songs[0].songId);
+      return song ? { song, why: `「${first.program}」に初めて出た${first.date.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, "$1年$2月$3日")}に歌った曲は「${song.title}」` } : null;
+    }],
+    // 最年少・最年長のメンバーがセンターの表題曲（1曲のときだけ）
+    [/(最年少|最年長|一番年下|一番年上)(の)?(メンバー)?(が|の)(単独)?センターの表題曲/, (m) => {
+      const list = active();
+      const member = /最年少|年下/.test(m[1]) ? list.at(-1) : list[0];
+      const songs = SONGS.filter((song) => song.category === CATEGORY.TITLE_TRACK && (song.center ?? []).includes(member.name));
+      return songs.length === 1 ? { song: songs[0], why: `${m[1]}の${member.name}がセンターの表題曲は「${songs[0].title}」` } : null;
+    }],
+  ];
+  for (const [pattern, resolve] of rules) {
+    const match = pattern.exec(raw);
+    if (!match) continue;
+    const found = resolve(match);
+    if (!found) continue;
+    const text = `${raw.slice(0, match.index)}「${found.song.title}」${raw.slice(match.index + match[0].length)}`;
+    return { text, note: `${found.why}なので、その曲について答えています。`, songId: found.song.id };
+  }
+  return null;
+}
