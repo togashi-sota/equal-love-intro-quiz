@@ -53,6 +53,7 @@ import { setSetlistFilterToday, singersInNote } from "./qaSetlist.js";
 import { answerReleaseQuestion } from "./qaRelease.js";
 import { answerBeginnerQuestion } from "./qaBeginner.js";
 import { answerRoleQuestion } from "./qaRoles.js";
+import { answerMemberActivityQuestion } from "./qaActivities.js";
 import { liveShowByKey, liveShowOfPerformance, matchLiveShows, selectShowPerformances, describeMissingSetlist, asksShowVideo, answerShowVideos, describeShow, dayAsked, liveShowItems } from "./qaLiveShows.js";
 // 【2026-12-02 R15】条件を独立して取り出して組み合わせる・メンバーの登録の文を言葉で探す
 import { answerByConditions, extractQaPeriod, BIRTHPLACE_NOTE, filterMembersByQuestion } from "./qaConditions.js";
@@ -2368,6 +2369,9 @@ function decide(parsed, today) {
   // 【R18】舞台・声優の役（「〜でツチノコ役だったのは？」「齊藤なぎさが駅メモで演じたキャラは？」）
   const roleAnswer = answerRoleQuestion(parsed);
   if (roleAnswer) return roleAnswer;
+  // 【R18】メンバーの個人活動を、種類・役割・始まった月・何回目で（「11月から始めたラジオ」「ナビゲーターをしていた番組」）
+  const activityAnswer = answerMemberActivityQuestion(parsed, today);
+  if (activityAnswer) return activityAnswer;
   // 【R18】初めての人の質問（言葉の意味・初めてのライブ・CD の Type の違い）
   const beginner = answerBeginnerQuestion(parsed);
   if (beginner) return beginner;

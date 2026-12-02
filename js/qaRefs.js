@@ -147,7 +147,7 @@ const ATTRIBUTES = [
   { key: "kind", re: /テレビCM|WebCM|ウェブCM|どんなCM|何のCM|種類/i, types: [REF_TYPE.COMMERCIAL] },
   { key: "frequency", re: /月に何回|週に何回|何回放送|放送の(回数|頻度)|頻度/, types: [REF_TYPE.ACTIVITY] },
   { key: "date", re: /いつ|公開日|放送日|発表日|何日|何年|時期|頃|ころ|日付/, types: [REF_TYPE.COMMERCIAL, REF_TYPE.STAGE, REF_TYPE.VOICE, REF_TYPE.ACTIVITY, REF_TYPE.TV, REF_TYPE.ANIME] },
-  { key: "venue", re: /どこで(やっ|上演|公演)|会場|劇場/, types: [REF_TYPE.STAGE] },
+  { key: "venue", re: /どこで(やっ|上演|公演|開催)|会場|劇場/, types: [REF_TYPE.STAGE, REF_TYPE.ACTIVITY] },
   { key: "status", re: /今も(やって|続い)|終わった|終了|まだやって/, types: [REF_TYPE.ACTIVITY] },
 ];
 // 前の答えの人たちから選ぶ言葉（answerMemberChoice と同じ言葉）
@@ -765,6 +765,11 @@ function answerFacts(refs, key, { topicMemberId, today, raw }) {
       if (record.kind) found += 1;
     } else if (key === "venue" && ref.type === REF_TYPE.STAGE) {
       if (record.period) { lines.push(`${label}：${record.period}`); found += 1; }
+      else lines.push(`${label}：会場は登録されていません`);
+    } else if (key === "venue" && ref.type === REF_TYPE.ACTIVITY) {
+      // 【R18】個人活動（ソロコンサートなど）の会場：説明文の、会場を書いた文
+      const sentence = String(record.description ?? "").split(/(?<=。)/).find((part) => /で開催|会場|ホール|劇場|アリーナ|スタジアム|センター|ボール|ドーム/.test(part));
+      if (sentence) { lines.push(`${label}：「${sentence.trim()}」（説明文より）`); found += 1; }
       else lines.push(`${label}：会場は登録されていません`);
     } else if (key === "frequency" && ref.type === REF_TYPE.ACTIVITY) {
       const sentence = String(record.description ?? "").split(/(?<=。)/).find((part) => /月\d回|月[一二]回|毎週|隔週|毎月|月1|月2/.test(part));
