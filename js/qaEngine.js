@@ -55,7 +55,7 @@ import { answerMembersByText, answerMemberText } from "./qaMemberText.js";
 import { findRelatedInfo } from "./qaRelated.js";
 // 【2026-12-02 R16】前の答えの一覧を引き継ぐ会話
 import { detectResultOp, applyResultOp, makeResultSet, liveItems, songItems, videoItems, setlistSongItems, itemLine, formatResultDate, RESULT_TYPE_LABELS, tvItems, stageItems, commercialItems } from "./qaResultSet.js";
-import { CD_SALES_SINGLES, CD_SALES_CHECKED_AT } from "./data/cdSales.js";
+import { CD_SALES_SINGLES, CD_SALES_CHECKED_AT, SONG_RECORDS } from "./data/cdSales.js";
 import { SETLIST_PERFORMANCES } from "./data/setlists.js";
 import { GROUP_INFO } from "./data/groupInfo.js";
 import { createQaConversation, resetQaConversation, rememberQaTurn, stripFollowUpLead, bareSubjectText, anchorDirection, QA_SUBJECT_KIND } from "./qaConversation.js";
@@ -864,11 +864,46 @@ function cmDate(cm) {
   return cm.date ?? cm.startDate ?? "";
 }
 
+// 【R16】売上・チャートの記録（オリコン1位の作品数・作品のオリコン初週・Hot100 1位の曲）
+function answerSalesRecord(parsed) {
+  const raw = parsed.raw.normalize("NFKC");
+  const salesEvidence = (urls = []) => evidence("CD の売上・チャートの記録（オリコン・Billboard JAPAN）", { checkedAt: CD_SALES_CHECKED_AT, urls });
+  if (/オリコン/.test(raw) && /1位/.test(raw) && /何作|何枚|何回|いくつ/.test(raw)) {
+    const record = SONG_RECORDS.find((entry) => entry.id === "oricon-no1-count");
+    if (record) return result(QA_STATUS.ANSWER, "salesRecord", { text: `オリコン週間シングルランキングの1位は${record.value}作です${record.unit.replace(/^作/, "")}。`, evidence: [salesEvidence([record.source?.url])] });
+  }
+  const work = parsed.workIds.length ? WORK_BY_ID.get(parsed.workIds[0]) : parsed.songIds.length ? workOfSong(SONG_BY_ID.get(parsed.songIds[0])) : null;
+  if (work && /初週/.test(raw) && /オリコン|ビルボード|Billboard|枚|売上|売れ/.test(raw)) {
+    const row = CD_SALES_SINGLES.find((entry) => entry.workId === work.workId);
+    const oricon = row?.oriconFirstWeek;
+    const billboard = row?.billboardFirstWeek;
+    const wantsOricon = /オリコン/.test(raw) || !/ビルボード|Billboard/i.test(raw);
+    if (wantsOricon && oricon?.manCopies) return result(QA_STATUS.ANSWER, "salesRecord", { text: `${cdBonusWorkLabel(work)}「${work.title}」のオリコン初週売上は${oricon.manCopies}万枚です（${oricon.chartDate}）。`, details: billboard?.copies ? [`参考：Billboard JAPAN の初週は${billboard.copies.toLocaleString("ja-JP")}枚`] : [], evidence: [salesEvidence([oricon.source?.url])] });
+    if (!wantsOricon && billboard?.copies) return result(QA_STATUS.ANSWER, "salesRecord", { text: `${cdBonusWorkLabel(work)}「${work.title}」の Billboard JAPAN 初週売上は${billboard.copies.toLocaleString("ja-JP")}枚です（${billboard.chartDate}）。`, evidence: [salesEvidence([billboard.source?.url])] });
+    return notFound("salesRecord", `${cdBonusWorkLabel(work)}「${work.title}」の${wantsOricon ? "オリコン" : "Billboard JAPAN の"}初週売上は、アプリに登録されていません。`, { reason: "noData", details: billboard?.copies && wantsOricon ? [`参考：Billboard JAPAN の初週は${billboard.copies.toLocaleString("ja-JP")}枚（別の集計）`] : [] });
+  }
+  if (/Hot\s*100|ホット100/i.test(raw) && /1位/.test(raw)) {
+    let songs = SONG_RECORDS.filter((entry) => entry.kind === "hot100_no1").map((entry) => SONG_BY_ID.get(entry.songId)).filter(Boolean);
+    const pair = /センターが?(2人|二人|ふたり)|Wセンター|ダブルセンター/.test(raw);
+    if (pair) songs = songs.filter((song) => (song.center ?? []).length === 2 && !song.center.includes("全員"));
+    if (!songs.length) return notFound("salesRecord", "当てはまる曲は、アプリに登録されていません。", { reason: "noData" });
+    return result(QA_STATUS.ANSWER, "salesRecord", { handled: pair ? ["pairCenter"] : [], text: `Billboard JAPAN Hot 100 で1位になった曲${pair ? "のうち、センターが2人の曲" : ""}は、${songs.map((song) => `「${song.title}」（センター ${(song.center ?? []).join("・") || "登録なし"}）`).join("・")}です。`, evidence: [salesEvidence()], answerSongId: songs.length === 1 ? songs[0].id : null });
+  }
+  return null;
+}
+
 // 【R16】ビルボード（Billboard JAPAN）の初週売上の多い順
 function answerFirstWeekTop(parsed) {
   if (/オリコン/.test(parsed.raw)) return notFound("cdSales", "オリコンの初週売上は、アプリに登録されていない作品が多いため、いちばんを決められません。", { reason: "partialCondition", details: ["ビルボード（Billboard JAPAN）の初週売上なら答えられます。"] });
   const rows = CD_SALES_SINGLES.filter((row) => row.billboardFirstWeek?.copies).map((row) => ({ row, work: WORK_BY_ID.get(row.workId) })).filter((entry) => entry.work).sort((a, b) => b.row.billboardFirstWeek.copies - a.row.billboardFirstWeek.copies);
   if (!rows.length) return notFound("cdSales", "初週売上のデータは、アプリに登録されていません。", { reason: "noData" });
+  // N番目（「2番目に多い」「3位」）
+  const rank = Number(/(\d+)番目|(\d+)位/.exec(parsed.raw.normalize("NFKC"))?.slice(1).find(Boolean) ?? 1);
+  if (rank > 1) {
+    const entry = rows[rank - 1];
+    if (!entry) return notFound("cdSales", `${rank}番目の作品は、登録されているデータにはありません。`, { reason: "noData" });
+    return result(QA_STATUS.ANSWER, "cdSalesTop", { text: `ビルボード（Billboard JAPAN）の初週売上で${rank}番目に多いのは、${cdBonusWorkLabel(entry.work)}「${entry.work.title}」の${entry.row.billboardFirstWeek.copies.toLocaleString("ja-JP")}枚です（登録されている${rows.length}作の中で）。`, details: rows.slice(0, rank + 1).map((item, index) => `${index + 1}位：${cdBonusWorkLabel(item.work)}「${item.work.title}」 ${item.row.billboardFirstWeek.copies.toLocaleString("ja-JP")}枚`), evidence: [evidence("CD の売上（Billboard JAPAN の初週売上）", { checkedAt: CD_SALES_CHECKED_AT })], links: [workLink(entry.work.workId)] });
+  }
   const top = rows[0];
   return result(QA_STATUS.ANSWER, "cdSalesTop", {
     text: `ビルボード（Billboard JAPAN）の初週売上でいちばん多いのは、${cdBonusWorkLabel(top.work)}「${top.work.title}」の${top.row.billboardFirstWeek.copies.toLocaleString("ja-JP")}枚です（登録されている${rows.length}作の中で）。`,
@@ -1471,8 +1506,78 @@ function answerDateArithmetic(parsed, today) {
     const gap = computeAge(oldest.birthday, youngest.birthday);
     return result(QA_STATUS.ANSWER, "ageDiff", { text: `今のメンバーで最年長の${oldest.name}（${computeAge(oldest.birthday, today)}歳）と最年少の${youngest.name}（${computeAge(youngest.birthday, today)}歳）は、生年月日で${gap}歳離れています（今の年齢の差も${computeAge(oldest.birthday, today) - computeAge(youngest.birthday, today)}歳）。`, details: [`${oldest.name}：${formatQaDate(oldest.birthday)}生まれ`, `${youngest.name}：${formatQaDate(youngest.birthday)}生まれ`], evidence: [profileEvidence], links: [memberLink(oldest.id), memberLink(youngest.id)] });
   }
+  // 一番背が高い人と低い人の差
+  if (/(背が高|一番高|いちばん高|高い人)/.test(raw) && /(低い|小さい)/.test(raw) && /違|差|何センチ|何cm/.test(raw)) {
+    const sorted = active.filter((entry) => Number.isFinite(entry.heightCm)).sort((a, b) => b.heightCm - a.heightCm);
+    const gap = Math.round((sorted[0].heightCm - sorted.at(-1).heightCm) * 10) / 10;
+    return result(QA_STATUS.ANSWER, "heightGap", { text: `今のメンバーで一番背が高い${sorted[0].name}（${sorted[0].heightCm}cm）と一番低い${sorted.at(-1).name}（${sorted.at(-1).heightCm}cm）の差は${gap}cmです。`, evidence: [evidence("メンバーのプロフィール（公式サイト）")], links: [memberLink(sorted[0].id), memberLink(sorted.at(-1).id)] });
+  }
+  // 年代（「いま20代のメンバー」）
+  const decade = /(\d)0代|([二三十])十?代/.exec(raw);
+  if (decade && /メンバー|人|誰/.test(raw) && !parsed.memberIds.length) {
+    const base = Number(decade[1] ?? { 二: 2, 三: 3, 十: 1 }[decade[2]]) * 10;
+    const list = active.filter((entry) => { const age = computeAge(entry.birthday, today); return age >= base && age < base + 10; });
+    return result(QA_STATUS.ANSWER, "ageRange", { text: `今のメンバーで${base}代は${list.length}人です：${list.map((entry) => `${entry.name}（${computeAge(entry.birthday, today)}歳）`).join("・")}。`, resultSet: makeResultSet("member", `${base}代のメンバー`, list.map((entry) => ({ type: "member", id: entry.id, label: entry.name, date: entry.birthday, search: normalizeTerm(entry.name), memberIds: [entry.id] })), "given"), evidence: [profileEvidence] });
+  }
+  // 今年N歳になった（なる）メンバー
+  const turning = /今年(で)?(\d{1,2})歳(に|を)?(なった|なる|迎えた|迎える)/.exec(raw);
+  if (turning && !parsed.memberIds.length) {
+    const age = Number(turning[2]);
+    const birthYear = Number(today.slice(0, 4)) - age;
+    const passedOnly = /なった|迎えた/.test(turning[4]);
+    const list = MEMBERS.filter((entry) => entry.birthday?.startsWith(String(birthYear)) && (!passedOnly || `${today.slice(0, 4)}${entry.birthday.slice(4)}` <= today));
+    if (!list.length) return notFound("ageTurning", `今年${age}歳に${passedOnly ? "なった" : "なる"}メンバーは、登録されている生年月日ではいません。`, { reason: "noData", evidence: [profileEvidence] });
+    return result(QA_STATUS.ANSWER, "ageTurning", { text: `今年${age}歳に${passedOnly ? "なった" : "なる"}のは${list.map((entry) => `${entry.name}${entry.status === MEMBER_STATUS.GRADUATED ? "（元メンバー）" : ""}`).join("・")}です。`, details: list.map((entry) => `${entry.name}：${formatQaDate(entry.birthday)}生まれ`), evidence: [profileEvidence] });
+  }
+  // 年が明けて最初に誕生日が来るメンバー（来年の1月1日から数えて）
+  if (/年が明けて|年明け|来年(に)?なって|1月以降/.test(raw) && /誕生日/.test(raw) && /最初|一番早|いちばん早|一番先/.test(raw)) {
+    const sorted = active.slice().sort((a, b) => a.birthday.slice(5).localeCompare(b.birthday.slice(5)));
+    const first = sorted[0];
+    return result(QA_STATUS.ANSWER, "birthdayOrder", { text: `年が明けて最初に誕生日が来るのは${first.name}（${Number(first.birthday.slice(5, 7))}月${Number(first.birthday.slice(8, 10))}日）です。`, details: sorted.slice(1, 3).map((entry) => `次は${entry.name}（${Number(entry.birthday.slice(5, 7))}月${Number(entry.birthday.slice(8, 10))}日）`), evidence: [profileEvidence], answerMemberId: first.id });
+  }
+  // 予定の日の時点で一番年上・年下（「東京ドーム初日の時点で一番年上のメンバーは誰で何歳？」）
+  if (!parsed.memberIds.length && /一番年上|いちばん年上|最年長|一番年下|いちばん年下|最年少/.test(raw) && /時点|日に|の日|当日|初日|になる/.test(raw)) {
+    const event = eventDateInQuestion(parsed, today);
+    if (event) {
+      const sorted = active.slice().sort((a, b) => a.birthday.localeCompare(b.birthday));
+      const pick = /年下|最年少/.test(raw) ? sorted.at(-1) : sorted[0];
+      return result(QA_STATUS.ANSWER, "ageAtDate", { text: `${event.label}（${formatQaDate(event.date)}）の時点で、今のメンバーの${/年下|最年少/.test(raw) ? "最年少" : "最年長"}は${pick.name}で${computeAge(pick.birthday, event.date)}歳です。`, details: [`${pick.name}：${formatQaDate(pick.birthday)}生まれ`], evidence: [profileEvidence], answerMemberId: pick.id });
+    }
+  }
+  // 結成・デビューから何年
+  if (/(結成|デビュー)(して|から|してから).*(何年|何日)/.test(raw) && !parsed.memberIds.length) {
+    const isDebut = /デビュー/.test(raw);
+    const base = isDebut ? CD_BONUS_WORKS.find((work) => work.workId === "single-01")?.releaseDate : HISTORY_EVENTS.find((event) => event.title.includes("グループ名") && /^\d{4}-\d{2}-\d{2}$/.test(event.date ?? ""))?.date;
+    if (base) {
+      const years = computeAge(base, today);
+      const days = daysBetween(base, today);
+      return result(QA_STATUS.ANSWER, "groupElapsed", { text: `${isDebut ? "デビュー" : "結成"}（${formatQaDate(base)}）から今日（${formatQaDate(today)}）で${years}年たちました（${days}日目）。`, evidence: [evidence("＝LOVE の年表・公式サイトの ABOUT", { urls: ["https://equal-love.jp/feature/about"] })] });
+    }
+  }
+  // N周年の日（「デビュー9周年を迎えたのは何月何日？」）
+  const nth = /(結成|デビュー)(\d{1,2})周年/.exec(raw);
+  if (nth && /いつ|何月何日|何日|日付/.test(raw)) {
+    const base = nth[1] === "デビュー" ? CD_BONUS_WORKS.find((work) => work.workId === "single-01")?.releaseDate : HISTORY_EVENTS.find((event) => event.title.includes("グループ名") && /^\d{4}-\d{2}-\d{2}$/.test(event.date ?? ""))?.date;
+    if (base) {
+      const date = `${Number(base.slice(0, 4)) + Number(nth[2])}${base.slice(4)}`;
+      return result(QA_STATUS.ANSWER, "anniversaryCount", { text: `${nth[1]}${nth[2]}周年の日は${formatQaDate(date)}です（${nth[1]}：${formatQaDate(base)}）。`, evidence: [evidence("＝LOVE の年表・公式サイトの ABOUT")] });
+    }
+  }
   const memberId = parsed.memberIds.length === 1 ? parsed.memberIds[0] : null;
   const member = memberId ? MEMBER_BY_ID.get(memberId) : null;
+  // 加入したとき何歳
+  if (member && /加入(した)?(とき|時|日)|入った(とき|時)/.test(raw) && /何歳|いくつ/.test(raw)) {
+    if (!member.birthday || !member.joinDate) return notFound("ageAtDate", `${member.name}の生年月日か加入日が、アプリに登録されていません。`, { reason: "noData" });
+    return result(QA_STATUS.ANSWER, "ageAtDate", { text: `${member.name}は、加入した${formatQaDate(member.joinDate)}に${computeAge(member.birthday, member.joinDate)}歳でした。`, details: [`${formatQaDate(member.birthday)}生まれ`], evidence: [profileEvidence], links: [memberLink(memberId)] });
+  }
+  // 同い年のメンバー（今の年齢が同じ）
+  if (member && /同い年|同じ年(齢)?の(メンバー|人|子)|タメ(の|は)/.test(raw)) {
+    if (!member.birthday) return notFound("sameAge", `${member.name}の生年月日は、アプリに登録されていません。`, { reason: "noData" });
+    const age = computeAge(member.birthday, today);
+    const list = active.filter((entry) => entry.id !== memberId && computeAge(entry.birthday, today) === age);
+    if (!list.length) return notFound("sameAge", `今のメンバーに、${member.name}（${age}歳）と同い年のメンバーはいません。`, { reason: "noData", evidence: [profileEvidence] });
+    return result(QA_STATUS.ANSWER, "sameAge", { text: `${member.name}（${age}歳）と同い年（今の年齢が同じ）のメンバーは、${list.map((entry) => entry.name).join("・")}です。`, details: [member, ...list].map((entry) => `${entry.name}：${formatQaDate(entry.birthday)}生まれ`), evidence: [profileEvidence] });
+  }
   // 次の誕生日で何歳
   if (member && /(次|今度)の誕生日(で|に|には)?何歳/.test(raw)) {
     if (!member.birthday) return notFound("ageAtDate", `${member.name}の生年月日は、アプリに登録されていません。`, { reason: "noData", links: [memberLink(memberId)] });
@@ -1486,7 +1591,7 @@ function answerDateArithmetic(parsed, today) {
       if (!member.birthday) return notFound("ageAtDate", `${member.name}の生年月日は、アプリに登録されていません。`, { reason: "noData" });
       const age = computeAge(member.birthday, event.date);
       const birthdayThatDay = member.birthday.slice(5) === event.date.slice(5);
-      return result(QA_STATUS.ANSWER, "ageAtDate", { text: `${event.label}（${formatQaDate(event.date)}）の日、${member.name}は${age}歳です${birthdayThatDay ? `（その日がちょうど${age}歳の誕生日）` : ""}。`, details: [`${formatQaDate(member.birthday)}生まれ・今は${computeAge(member.birthday, today)}歳`], evidence: [profileEvidence], links: [memberLink(memberId)] });
+      return result(QA_STATUS.ANSWER, "ageAtDate", { text: `${event.label}（${formatQaDate(event.date)}）の日、${member.name}は${age}歳です${birthdayThatDay ? `（その日がちょうど${age}歳の誕生日）` : ""}。`, details: [`${formatQaDate(member.birthday)}生まれ`], evidence: [profileEvidence], links: [memberLink(memberId)] });
     }
   }
   // 予定の日が誕生日のメンバー（「東京ドームの初日が誕生日のメンバーっている？」）
@@ -1634,7 +1739,7 @@ function answerGroupDate(parsed) {
   const asksDebut = /(イコラブ|＝LOVE|=LOVE|グループ)の誕生日/.test(raw) || /デビュー(日|は|した|って|いつ|何年|なんねん)|デビューの日|何年(に|で)?デビュー/.test(raw) || (/(最初|初めて|はじめて|一番最初|いちばん最初)に?(出した|出た|発売した|リリースした)(CD|シングル)|最初のCD|最初のシングル|ファーストシングル/.test(raw) && !/アルバム/.test(raw));
   // 【R15】「イコラブの誕生日」は、結成日とデビュー日の両方を答える（どちらの意味か決めない）
   const groupBirthday = /(イコラブ|＝LOVE|=LOVE|グループ)の誕生日/.test(raw);
-  const asksFormation = groupBirthday || /結成(日|は|した|って|いつ|何年|なんねん|された|記念日)|結成の日|何年(に|で)?結成|いつ(できた|結成)|できたのはいつ/.test(raw);
+  const asksFormation = groupBirthday || /結成(日|は|した|って|いつ|何年|なんねん|された|記念日)|結成の日|何年(に|で)?結成|いつ(できた|結成)|できたのはいつ|できた日|誕生した日|発足/.test(raw);
   if (!asksDebut && !asksFormation) return null;
   const debut = CD_BONUS_WORKS.find((work) => work.workId === "single-01");
   const formation = HISTORY_EVENTS.find((event) => event.title.includes("グループ名") && /^\d{4}-\d{2}-\d{2}$/.test(event.date ?? ""));
@@ -1933,7 +2038,9 @@ function decide(parsed, today) {
     });
   }
   // 【R16】ビルボードの初週売上でいちばん売れたシングル（CD の売上のデータ）
-  if (/初週/.test(parsed.raw) && /売れ|売上|枚数/.test(parsed.raw) && /一番|いちばん|最も|最高|トップ/.test(parsed.raw)) return answerFirstWeekTop(parsed);
+  if (/初週/.test(parsed.raw) && /売れ|売上|枚数|多い/.test(parsed.raw) && /一番|いちばん|最も|最高|トップ|\d+番目|\d+位/.test(parsed.raw) && !parsed.songIds.length) return answerFirstWeekTop(parsed);
+  const salesRecord = answerSalesRecord(parsed);
+  if (salesRecord) return salesRecord;
   // 【2026-12-02 R14】メンバーの住所・本名・連絡先などの個人的な情報には答えない（登録もしていない）
   if (PRIVACY_PATTERN.test(parsed.raw)) {
     return result(QA_STATUS.REFUSE, "privacy", { reason: "privacy", text: "メンバーの住所・本名・連絡先などの個人的な情報には答えません。", details: ["公式に発表されたプロフィール（誕生日・出身・身長など）は答えられます。"] });

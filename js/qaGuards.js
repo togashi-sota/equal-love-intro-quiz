@@ -21,6 +21,7 @@ const SIGNALS = [
   { key: "birthdayOnDate", label: "その日が誕生日", pattern: /誕生日(の|な|だった)(メンバー|人|子)|が誕生日(の|な)?(メンバー|人|子)?(って|は|いる)/, handledBy: ["birthdayList", "birthdayOnDate", "calendar", "birthMonth"] },
   { key: "themeSong", label: "主題歌・タイアップ", pattern: /主題歌|エンディング曲|オープニング曲|テーマソング|タイアップ/, handledBy: ["animeSongs", "tieUp", "songSummary", "feature", "groupIntroduction"] },
   { key: "ageRange", label: "年代（20代など）", pattern: /\d0代|十代|二十代|三十代/, handledBy: ["ageRange"] },
+  { key: "joinAge", label: "加入したときの年齢", pattern: /加入(した)?(とき|時)|入った(とき|時)/, handledBy: ["ageAtDate", "memberJoinDate", "memberJoinReason", "memberPreDebut"] },
   { key: "sameAge", label: "同い年", pattern: /同い年|同じ年(齢)?の(メンバー|人|子)|同学年|タメ(の|は)/, handledBy: ["sameAge"] },
   { key: "lyrics", label: "歌詞の本文", pattern: /歌詞(を|の)?(全部|ぜんぶ|書いて|教えて|見せて|載せて)|歌詞全文/, handledBy: [] },
   { key: "pairCenter", label: "2人のダブルセンター", pattern: /(ダブルセンター|Wセンター|2人(が|で)センター|二人(が|で)センター)/, handledBy: ["pairCenter", "centerOfSong", "songFilter", "centersOfSongs", "resultFilter", "resultPick", "resultCount", "songsCenteredBy", "setlist", "setlistPosition", "worksInYear"] },

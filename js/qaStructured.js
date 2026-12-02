@@ -11,7 +11,7 @@ import { SONGS, CATEGORY } from "./data/songs.js";
 import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { computeAge } from "./memberAge.js";
 import { cdBonusWorkLabel } from "./cdBonusModel.js";
-import { makeResultSet, workItems, memberItems } from "./qaResultSet.js";
+import { makeResultSet, workItems, memberItems, songItems } from "./qaResultSet.js";
 
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
@@ -158,6 +158,12 @@ function worksInYear(year, raw) {
   const list = CD_BONUS_WORKS.filter((work) => work.releaseDate.startsWith(String(year)) && (!albumOnly || work.kind === "album") && (!singleOnly || work.kind === "single"))
     .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
   const what = albumOnly ? "アルバム" : singleOnly ? "シングル" : "CD（シングル・アルバム）";
+  // 【R16】「今年発売された曲は全部で何曲？」：作品ではなく曲を数える（Overture などの特別な曲は数えない）
+  if (/曲/.test(raw) && !/シングル|アルバム|CD|作品|表題曲/.test(raw)) {
+    const songs = SONGS.filter((song) => String(song.releaseDate).startsWith(String(year)) && song.category !== "特別収録曲").sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
+    if (!songs.length) return notFound("songsInYear", `${year}年に発売された曲は、アプリに登録されていません。`, { reason: "noData" });
+    return answer("songsInYear", `${year}年に発売された曲は、登録上${songs.length}曲です：${songs.map((song) => `「${song.title}」`).join("・")}。`, { details: songs.map((song) => `${formatDate(song.releaseDate)}：「${song.title}」（${song.single}）`), resultSet: makeResultSet("song", `${year}年に発売された曲`, songItems(songs), "asc"), evidence: [SONG_EVIDENCE] });
+  }
   if (!list.length) return notFound("worksInYear", `${year}年に発売された${what}は、アプリに登録されていません。`, { evidence: [CD_EVIDENCE], links: [{ label: "CD・特典映像図鑑を見る", target: { kind: "cdBonus" } }] });
   // 【R14】「2026年に発売されたシングルのセンターは？」：表題曲のセンターも書く
   const withCenter = /センター|真ん中/.test(raw);
@@ -331,7 +337,8 @@ export function answerStructuredQuestion(parsed, today) {
   }
 
   if (!members.length && !songs.length) {
-    if (RANK.test(raw) && (TALL.test(raw) || SHORT.test(raw))) return heightRank(raw);
+    // 【R16】「一番高い人と低い人って何センチ違う？」は差を答える（qaEngine の日付と数の計算）
+    if (RANK.test(raw) && (TALL.test(raw) || SHORT.test(raw)) && !(TALL.test(raw) && SHORT.test(raw) && /違|差/.test(raw))) return heightRank(raw);
     if ((RANK.test(raw) || /最多|多い順/.test(raw)) && /センター/.test(raw)) return centerRank();
     if (/身長順|背の順/.test(raw)) return heightRank("背が高");
     const month = /(\d{1,2})月(生まれ|に生まれ|が誕生日|誕生日)/.exec(raw);
