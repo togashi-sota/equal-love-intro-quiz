@@ -18,12 +18,21 @@ import { MEMBER_ACTIVITIES } from "./data/memberActivities.js";
 import { GROUP_ACTIVITIES } from "./data/groupActivities.js";
 import { TV_APPEARANCES } from "./data/tvAppearances.js";
 import { GROUP_INFO } from "./data/groupInfo.js";
+import { SETLIST_PERFORMANCES } from "./data/setlists.js";
+import { ANNIVERSARY_EVENTS } from "./data/anniversaryHistory.js";
+import { HISTORY_EVENTS } from "./data/historyEvents.js";
 import { cdBonusWorkLabel } from "./cdBonusModel.js";
-import { liveShowByKey, liveShowOfPerformance } from "./qaLiveShows.js";
+import { liveShowByKey, liveShowOfPerformance, LIVE_SHOWS } from "./qaLiveShows.js";
+// その日に公演があったライブ（曲順の記録の日・会場の日）
+function showOfDate(date) {
+  if (!date) return null;
+  const hits = LIVE_SHOWS.filter((show) => show.perfs.some((perf) => perf.date === date) || show.venues.some((venue) => venue.date === date) || show.unverified.some((entry) => entry.date === date));
+  return hits.length === 1 ? hits[0] : null;
+}
 
 export const REF_TYPE = Object.freeze({
   MEMBER: "member", SONG: "song", WORK: "work", LIVE: "live", PERFORMANCE: "performance",
-  COMMERCIAL: "commercial", STAGE: "stage", VOICE: "voice", ACTIVITY: "activity", TV: "tv", EVENT: "event", VIDEO: "video", ANIME: "anime",
+  COMMERCIAL: "commercial", STAGE: "stage", VOICE: "voice", ACTIVITY: "activity", TV: "tv", EVENT: "event", VIDEO: "video", ANIME: "anime", DATE: "date",
 });
 const MAX_TURNS = 6;
 const MAX_LIST = 300;
@@ -37,6 +46,7 @@ const VOICE_BY_ID = new Map(VOICE_APPEARANCES.map((work) => [work.id, work]));
 const ACTIVITY_BY_ID = new Map([...MEMBER_ACTIVITIES, ...GROUP_ACTIVITIES].map((activity) => [activity.id, activity]));
 const TV_BY_ID = new Map(TV_APPEARANCES.map((row) => [`${row.date}|${row.program}`, row]));
 const ANIME_BY_ID = new Map((GROUP_INFO.animeSongs ?? []).map((entry) => [entry.id, entry]));
+const PERF_BY_ID = new Map(SETLIST_PERFORMANCES.map((perf) => [perf.id, perf]));
 const nameOf = (id) => MEMBER_BY_ID.get(id)?.name ?? null;
 const fmt = (dateText) => {
   const [y, m, d] = String(dateText ?? "").split("-").map(Number);
@@ -53,7 +63,7 @@ function refTypeOfItem(item) {
   return item.type;
 }
 
-export function refsFromAnswer(answer, parsed) {
+export function refsFromAnswer(answer, parsed, { whoAsked = false } = {}) {
   const primary = [];
   const add = (type, id, data = null) => {
     if (!type || !id || primary.length >= MAX_LIST) return;
@@ -70,6 +80,10 @@ export function refsFromAnswer(answer, parsed) {
   add(REF_TYPE.SONG, answer?.answerSongId);
   add(REF_TYPE.WORK, answer?.subjectWorkId);
   add(REF_TYPE.LIVE, answer?.selectedLiveId);
+  add(REF_TYPE.PERFORMANCE, answer?.subjectPerfId);
+  if (whoAsked && answer?.status === "answer" && !primary.some((ref) => ref.type === REF_TYPE.MEMBER)) {
+    MEMBERS.filter((member) => String(answer.text ?? "").includes(member.name)).forEach((member) => add(REF_TYPE.MEMBER, member.id));
+  }
   const topic = [
     ...(parsed?.memberIds ?? []).map((id) => ({ type: REF_TYPE.MEMBER, id })),
     ...(parsed?.songIds ?? []).map((id) => ({ type: REF_TYPE.SONG, id })),
@@ -100,16 +114,16 @@ function latestRefs(turns, types, { primaryOnly = false } = {}) {
 
 // 「その人気曲」の「その人」には当てない
 const ANAPHORS = [
-  { type: "member", number: "choice", re: /(その|この|あの)?(2|二|3|三|4|四|\d+)人の(うち|中で|なか)|(その|この)(中|うち)の(どっち|どちら|誰|だれ)|(どっち|どちら)(が|の方|のほう)/ },
+  { type: "member", number: "choice", re: /(その|この|あの)?(2|二|3|三|4|四|\d+)人の(うち|中で|なか)(で)?|(その|この)(中|うち)の(どっち|どちら|誰|だれ)|(どっち|どちら)(が|の方|のほう)|(その|この)(うち|中で)(?=.{0,4}(年上|年下|卒業|今も|現役|背が|背の))/ },
   { type: "member", number: "plural", re: /(その|この|あの)(2|二|3|三|4|四|\d+)人(?!の(うち|中))|^(2|二|3|三)人(の|って|は)(?!うち|中)|(2|二|3|三)人とも|その(人|子)たち|彼女たち|彼女ら|それぞれ(の)?(誕生日|出身|年齢|身長|血液型|メンバーカラー)|その(メンバー|人|子)(全員|みんな)/ },
   { type: "member", number: "singular", re: /その(子|人(?!気)|方(?!法|向|面)|メンバー)|この(子|人(?!気))|彼女(?!たち|ら)|あの子|そっち|そちら/ },
   { type: "song", re: /その曲|この曲|その歌(?!詞)|さっきの曲|今の曲|その楽曲/ },
   { type: "work", re: /その(シングル|CD|アルバム|円盤)|この(シングル|CD|アルバム)|同じ(シングル|CD|アルバム)/ },
-  { type: "live", re: /そこ(で|の|って|では)|その(ライブ|公演|ツアー|コンサート|卒コン|ステージ)|あのライブ/ },
+  { type: "live", re: /そこ(で|の|って|では)|その(ライブ|公演|ツアー|コンサート|卒コン|ステージ)|あのライブ|その([12一二]日目|初日|最終日|DAY\s*[12])/i },
   { type: "commercial", re: /その(CM|コマーシャル|広告)|このCM/i },
   { type: "program", re: /その(番組|ラジオ|テレビ|配信)|この(番組|ラジオ)/ },
   { type: "media", re: /その(アニメ|ゲーム|舞台|ミュージカル|ドラマ|映画|作品|朗読劇)/ },
-  { type: "date", re: /その日|当日|その(とき|時)(に|って|は)?(ほか|他)|同じ日/ },
+  { type: "date", re: /その日|当日|その(とき|時)(に|って|は)?(ほか|他)|同じ日|その回/ },
   { type: "it", re: /^(それ|これ|あれ)(って|は|の|も|、)|^(それ|これ)[？?]?$/ },
 ];
 const ANAPHOR_TYPES = {
@@ -135,7 +149,22 @@ const ATTRIBUTES = [
 // 前の答えの人たちから選ぶ言葉（answerMemberChoice と同じ言葉）
 const CHOICE_WORDS = /卒業|現役|今も|今の|残って|在籍|年上|お姉さん|早く生まれ|年下|若い|遅く生まれ|背が高|背の高|大きい|低い|小さい/;
 // 2人まとめての質問（「その2人だけで歌ってる曲」「2人で出た番組」）は、名前を並べて1つの質問にする
-const TOGETHER_WORDS = /だけで|2人で|二人で|ふたりで|一緒に|共演|同じ|ユニット|コンビ|ペア/;
+const TOGETHER_WORDS = /だけで|2人で|二人で|ふたりで|一緒に|共演|同じ|ユニット|コンビ|ペア|何歳差|歳差|差は|違い|比べ|どっちが|どちらが/;
+// 選ぶ言葉と、選んだ人（answerMemberChoice と同じ決まり）
+const CHOICE_PHRASE = /(年上|年下|お姉さん|若い|背が高い|背の高い|背が低い|背の低い|大きい|小さい|卒業した|卒業してる|卒業している|今もいる|今もメンバー|現役|残ってる)(の方|のほう|ほう|方|人|子)?(の|は|って|が)?/;
+function pickMemberByWord(ids, text) {
+  const members = ids.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean);
+  const t = String(text ?? "");
+  if (/卒業/.test(t)) return members.filter((m) => m.status === "graduated");
+  if (/今も|現役|残って/.test(t)) return members.filter((m) => m.status === "active");
+  const byBirth = members.filter((m) => m.birthday).sort((a, b) => a.birthday.localeCompare(b.birthday));
+  if (/年上|お姉さん/.test(t) && byBirth.length >= 2) return [byBirth[0]];
+  if (/年下|若い/.test(t) && byBirth.length >= 2) return [byBirth.at(-1)];
+  const byHeight = members.filter((m) => Number.isFinite(m.heightCm)).sort((a, b) => a.heightCm - b.heightCm);
+  if (/背が高|背の高|大きい/.test(t) && byHeight.length >= 2) return [byHeight.at(-1)];
+  if (/背が低|背の低|小さい/.test(t) && byHeight.length >= 2) return [byHeight[0]];
+  return null;
+}
 
 export function detectAnaphor(rawText) {
   const raw = String(rawText ?? "").normalize("NFKC").trim();
@@ -166,6 +195,17 @@ const titleOfWork = (id) => WORK_BY_ID.get(id)?.title ?? null;
 // ---- 3. 参照を決める ----
 // 戻り値：null（この層では扱わない）／{ kind: "rewrite", texts, note }／{ kind: "memberChoice", memberIds }／
 //   { kind: "map", items: [{ id, name, text }], note }／{ kind: "answerText", answer }（候補・事実の答え）
+export function resolvePendingChoice(parsed, conversation) {
+  const pending = conversation?.pendingCandidates ?? null;
+  if (!pending?.length) return null;
+  const raw = parsed.raw.normalize("NFKC").trim().replace(/^(じゃあ|じゃ|えっと|うーん)[、,\s]*/, "").replace(/(のほう|の方|ほう|方|で|です|でお願い|をお願い|の|かな)?[。！!？?]*$/, "");
+  if (!raw || raw.length > 20) return null;
+  const key = (text) => String(text ?? "").normalize("NFKC").replace(/[「」『』（）()\s]/g, "");
+  const hits = pending.filter((candidate) => candidate.question && (key(candidate.label).includes(key(raw)) || key(raw).includes(key(candidate.label))));
+  if (hits.length !== 1) return null;
+  return { kind: "rewrite", texts: [hits[0].question], note: `前に確かめた候補から「${hits[0].label}」を選んだとして答えています。` };
+}
+
 export function resolveRefFollowUp(parsed, conversation, today) {
   const turns = conversation?.refTurns ?? [];
   if (!turns.length) return null;
@@ -181,14 +221,24 @@ export function resolveRefFollowUp(parsed, conversation, today) {
 
   // (A) 人を指す言葉（その子・その2人・2人のうち）
   if (anaphor?.type === "member" && !ownMember) {
-    const found = latestRefs(turns, [REF_TYPE.MEMBER]);
+    const wantsMany = anaphor.number === "choice" || anaphor.number === "plural";
+    const found = wantsMany ? latestRefs(turns.filter((turn) => turn.primary.filter((ref) => ref.type === REF_TYPE.MEMBER).length >= 2 || turn.topic.filter((ref) => ref.type === REF_TYPE.MEMBER).length >= 2), [REF_TYPE.MEMBER]) ?? latestRefs(turns, [REF_TYPE.MEMBER]) : latestRefs(turns, [REF_TYPE.MEMBER]);
     if (!found) return null;
     const ids = found.refs.map((ref) => ref.id).filter((id) => MEMBER_BY_ID.has(id));
     if (!ids.length) return null;
     const names = ids.map(nameOf);
     const note = `前の答えの${names.length <= 4 ? names.join("・") : `${names.length}人`}について答えています。`;
     const rest = raw.slice(anaphor.index + anaphor.phrase.length);
-    if (ids.length >= 2 && (anaphor.number === "choice" || (anaphor.number === "singular" && CHOICE_WORDS.test(rest)))) return { kind: "memberChoice", memberIds: ids };
+    if (ids.length >= 2 && (anaphor.number === "choice" || (anaphor.number === "singular" && CHOICE_WORDS.test(rest)))) {
+      // 選んだうえで、さらに聞いている（「そのうち年下の方の出身地は？」）：選んだ人の名前に置きかえる
+      const choice = CHOICE_PHRASE.exec(rest);
+      const after = choice ? rest.slice(choice.index + choice[0].length).replace(/^(なのは|のは|は|って)/, "") : "";
+      const picked = choice ? pickMemberByWord(ids, choice[0]) : null;
+      if (picked?.length === 1 && after.replace(/^(誰|だれ|どっち|どちら)?[？?！!。]*$/, "").length >= 2) {
+        return { kind: "rewrite", texts: [`${picked[0].name}の${after}`], note: `前の答えの${names.join("・")}のうち、${choice[1]}のは${picked[0].name}なので、${picked[0].name}について答えています。`, memberIds: [picked[0].id] };
+      }
+      return { kind: "memberChoice", memberIds: ids };
+    }
     if (ids.length === 1) return { kind: "rewrite", texts: [substitute(raw, anaphor, names[0])], note: `前の答えの「${names[0]}」について答えています。`, memberIds: ids };
     if (anaphor.number === "singular") {
       return {
@@ -243,10 +293,17 @@ export function resolveRefFollowUp(parsed, conversation, today) {
 
   // (C2) ライブを指す言葉（そこで・そのライブ・その公演）：前の答えのライブ（選んだライブ・公演）について、ライブの続きの答え方で答える
   if (anaphor?.type === "live") {
-    const found = latestRefs(turns, [REF_TYPE.LIVE, REF_TYPE.PERFORMANCE], { primaryOnly: true });
-    const keys = [...new Set((found?.refs ?? []).map((ref) => (ref.type === REF_TYPE.LIVE ? liveShowByKey(ref.id)?.key : liveShowOfPerformance(ref.id)?.key)).filter(Boolean))];
+    // ライブ・公演の参照。無ければ、予定（カレンダー）の日付が入っているライブ
+    const found = latestRefs(turns, [REF_TYPE.LIVE, REF_TYPE.PERFORMANCE, REF_TYPE.EVENT], { primaryOnly: true });
+    const keyOf = (ref) => (ref.type === REF_TYPE.LIVE ? liveShowByKey(ref.id)?.key : ref.type === REF_TYPE.PERFORMANCE ? liveShowOfPerformance(ref.id)?.key : showOfDate(ref.data?.date)?.key);
+    const keys = [...new Set((found?.refs ?? []).map(keyOf).filter(Boolean))];
+    // 2つ以上のライブ（「日本武道館でやった公演は？」→「そこで1曲目は？」）：勝手に選ばず確かめる
+    if (keys.length >= 2 && keys.length <= 6 && anaphor.type === "live") {
+      return { kind: "answerText", answer: make("candidates", "ambiguousReference", { text: `前の答えにライブが${keys.length}つあります。どのライブのことですか？`, candidates: keys.map((key) => { const show = liveShowByKey(key); return { label: `${show.title}（${fmt(show.startDate)}）`, question: `${raw.slice(0, anaphor.index)}${show.title}${/(で|では|の|って)$/.exec(anaphor.phrase)?.[1] ?? "の"}${raw.slice(anaphor.index + anaphor.phrase.length)}`.replace(/^その/, "") }; }), evidence: [source("前の答えに出たライブ")] }) };
+    }
     if (keys.length !== 1) return null;
     // 曲・メンバーの名前もある（「そこでQueens歌ったのは誰？」）：ライブの名前に置きかえて、ふつうの質問として答える
+    if (/^その([12一二]日目|初日|最終日|DAY)/i.test(anaphor.phrase)) return { kind: "show", key: keys[0], venueTerms: conversation.selectedVenueTerms ?? [] };
     if (ownSong || ownMember) {
       const show = liveShowByKey(keys[0]);
       const particle = /(で|では|の|って)$/.exec(anaphor.phrase)?.[1] ?? "の";
@@ -258,6 +315,40 @@ export function resolveRefFollowUp(parsed, conversation, today) {
   }
 
   // (C3) 予定（カレンダー）についての続き：「その日って他に何かある？」「何歳になるの？」「何歌ったの？」「何時から？」
+  // 「その日は何人で出た？」：前の答えの公演の出演人数（曲順の記録の membersNote）
+  if (/何人で(出|出演|ステージ|立|やっ|歌っ)|出演(した)?人数|何人出|メンバーは何人/.test(raw)) {
+    const perfFound = latestRefs(turns.slice(0, 2), [REF_TYPE.PERFORMANCE], { primaryOnly: true });
+    const perf = perfFound?.refs?.length === 1 ? PERF_BY_ID.get(perfFound.refs[0].id) : null;
+    if (perf) {
+      const label = `${fmt(perf.date)}の${perf.title}${perf.dayLabel ? `（${perf.dayLabel}）` : ""}`;
+      const count = /(\d+)人/.exec(perf.membersNote ?? "")?.[1];
+      const answer = count
+        ? make("answer", "perfMembers", { guarded: true, subjectPerfId: perf.id, text: `${label}は、${count}人で出演しました。`, details: [`記録：${perf.membersNote}`], refs: [{ type: REF_TYPE.PERFORMANCE, id: perf.id }], contextNote: `前の答えの公演について答えています。`, evidence: [source("ライブのセットリスト（曲順の記録）")] })
+        : make("notFound", "perfMembers", { guarded: true, subjectPerfId: perf.id, reason: "noData", text: `${label}の出演人数は、曲順の記録に書かれていません。`, contextNote: `前の答えの公演について答えています。` });
+      return { kind: "answerText", answer };
+    }
+  }
+  // 「その日に卒業を発表したメンバーは？」「その日は何があった？」：前の答えの日の、年表の出来事
+  if (anaphor?.type === "date" && /卒業|発表|何があ|なにがあ|出来事|起き|あった/.test(raw) && !/予定|ライブ|曲/.test(raw)) {
+    const dates = datesOfRefs(turns.slice(0, 2));
+    if (dates.length === 1) {
+      const events = [...ANNIVERSARY_EVENTS.filter((entry) => entry.date === dates[0]).map((entry) => ({ title: entry.title, text: `${entry.title} ${entry.description ?? ""}` })), ...HISTORY_EVENTS.filter((entry) => entry.date === dates[0]).map((entry) => ({ title: entry.title, text: `${entry.title} ${entry.description ?? ""}` }))];
+      const wanted = /卒業/.test(raw) ? events.filter((entry) => /卒業/.test(entry.text)) : events;
+      if (!wanted.length) return { kind: "answerText", answer: make("notFound", "dateEvents", { guarded: true, reason: "noData", text: `${fmt(dates[0])}の${/卒業/.test(raw) ? "卒業の発表" : "出来事"}は、年表に登録されていません。`, contextNote: `前の答えの日（${fmt(dates[0])}）について答えています。` }) };
+      // 年表の題に名前があるメンバー（データの名前と完全に同じとき）
+      const memberIds = MEMBERS.filter((member) => wanted.some((entry) => entry.title.includes(member.name))).map((member) => member.id);
+      return { kind: "answerText", answer: make("answer", "dateEvents", { guarded: true, text: `${fmt(dates[0])}の出来事（年表）は、${[...new Set(wanted.map((entry) => `「${entry.title}」`))].join("・")}です。`, answerMemberIds: memberIds, refs: [{ type: REF_TYPE.DATE, id: dates[0] }], contextNote: `前の答えの日（${fmt(dates[0])}）について答えています。`, evidence: [source("＝LOVE の年表（記念日の記録）")] }) };
+    }
+  }
+  // 「その日は何曜日？」：前の答えの日付（発売日・誕生日・予定の日）
+  if (anaphor?.type === "date" && /何曜|曜日/.test(raw)) {
+    const dated = latestRefs(turns.slice(0, 2), [REF_TYPE.DATE, REF_TYPE.EVENT], { primaryOnly: true });
+    const dates = [...new Set((dated?.refs ?? []).map((ref) => (ref.type === REF_TYPE.DATE ? ref.id : ref.data?.date)).filter(Boolean))];
+    if (dates.length === 1) {
+      const weekday = "日月火水木金土"[new Date(`${dates[0]}T00:00:00Z`).getUTCDay()];
+      return { kind: "answerText", answer: make("answer", "dateWeekday", { guarded: true, text: `${fmt(dates[0])}は${weekday}曜日です。`, refs: [{ type: REF_TYPE.DATE, id: dates[0] }], contextNote: `前の答えの日（${fmt(dates[0])}）について答えています。`, evidence: [source("日付から計算")] }) };
+    }
+  }
   const eventFound = latestRefs(turns.slice(0, anaphor?.type === "date" ? 2 : 1), [REF_TYPE.EVENT], { primaryOnly: true });
   if (eventFound && !ownSong && (anaphor?.type === "date" || anaphor?.type === "it" || !anaphor || anaphor?.type === "program") && parsed.loose.length <= 20) {
     const handled = answerEventFollowUp(eventFound.refs, raw, anaphor, today);
@@ -265,9 +356,18 @@ export function resolveRefFollowUp(parsed, conversation, today) {
   }
 
   // (D) CM・番組・舞台・声優の作品・個人活動：答えの事実（日付・役・曜日・時間・出演者）をデータから直接答える
+  if (attribute?.key === "role" && parsed.memberIds.length === 1 && !ownSong) {
+    const memberId = parsed.memberIds[0];
+    for (const turn of turns.slice(0, 3)) {
+      const refs = turn.primary.filter((ref) => [REF_TYPE.VOICE, REF_TYPE.STAGE, REF_TYPE.ANIME].includes(ref.type) && (recordOf(ref)?.casts ?? []).some((cast) => cast.memberId === memberId));
+      if (!refs.length) continue;
+      const facts = answerFacts(refs.slice(0, 8), "role", { topicMemberId: memberId, today, raw });
+      if (facts) return { kind: "answerText", answer: { ...facts, answerMemberId: memberId, contextNote: `前の答えの${facts.subjectLabel ?? "作品"}について、${nameOf(memberId)}の役を答えています。` } };
+    }
+  }
   const mediaTypes = anaphor && ANAPHOR_TYPES[anaphor.type] ? ANAPHOR_TYPES[anaphor.type] : null;
   const elliptical = !anaphor && attribute && !ownMember && !ownSong && parsed.loose.length <= 16;
-  const pronoun = anaphor?.type === "it" && attribute && !ownSong;
+  const pronoun = (anaphor?.type === "it" || anaphor?.type === "date") && attribute && !ownSong;
   if ((mediaTypes && !ownSong) || elliptical || pronoun) {
     const types = (attribute?.types ?? Object.values(REF_TYPE)).filter((type) => !mediaTypes || mediaTypes.includes(type));
     // 名前の無い質問・「それ」は、直前の答え（1ターン前）だけを見る（古い話題に飛ばない）
@@ -281,6 +381,25 @@ export function resolveRefFollowUp(parsed, conversation, today) {
     return { kind: "answerText", answer: { ...facts, contextNote: facts.contextNote ?? `前の答えの${facts.subjectLabel ?? "項目"}について答えています。` } };
   }
   return null;
+}
+
+// 参照の日付（日付・予定・1日だけのライブ・公演）
+function datesOfRefs(turns) {
+  for (const turn of turns) {
+    const dates = [...new Set(turn.primary.flatMap((ref) => {
+      if (ref.type === REF_TYPE.DATE) return [ref.id];
+      if (ref.type === REF_TYPE.EVENT) return [ref.data?.date];
+      if (ref.type === REF_TYPE.PERFORMANCE) return [PERF_BY_ID.get(ref.id)?.date];
+      if (ref.type === REF_TYPE.LIVE) {
+        const show = liveShowByKey(ref.id);
+        const days = show ? [...new Set([...show.perfs.map((perf) => perf.date), ...show.venues.map((venue) => venue.date)].filter(Boolean))] : [];
+        return days.length === 1 ? days : [];
+      }
+      return [];
+    }).filter(Boolean))];
+    if (dates.length) return dates;
+  }
+  return [];
 }
 
 // 名前だけの質問（「≠MEのほうは？」）で、前の質問にほかのグループの名前があれば入れ替える
@@ -467,7 +586,8 @@ function answerFacts(refs, key, { topicMemberId, today, raw }) {
   }
   // 3件までは答えの文に書く（それより多いときは件数と詳しい一覧）
   const text = rows.length === 1 ? `${lines[0].replace(/^(.*?)：/, "$1の" + keyLabel + "は、")}です。`.replace(/。です。$/, "です。") : rows.length <= 3 ? `${keyLabel}は、${lines.join("／")}です。` : `${subjectLabel}の${keyLabel}です。`;
-  return make("answer", "refFacts", { subjectLabel, text, details: rows.length <= 3 ? [] : lines.slice(0, 8), refs: rows.map((row) => row.ref), evidence: [source(evidenceLabel)] });
+  const handled = [...new Set(rows.map((row) => (row.ref.type === REF_TYPE.COMMERCIAL ? "commercial" : row.ref.type === REF_TYPE.ANIME ? "themeSong" : null)).filter(Boolean))];
+  return make("answer", "refFacts", { handled, subjectLabel, text, details: rows.length <= 3 ? [] : lines.slice(0, 8), refs: rows.map((row) => row.ref), evidence: [source(evidenceLabel)] });
 }
 
 // 人の答えの参照（答えの関数が自分で書く。id は members.js の id）

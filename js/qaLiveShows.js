@@ -217,9 +217,10 @@ export function matchLiveShows(rawText, { year = null, memberNames = [] } = {}) 
   let residual = normalized;
   [...consumed, ...terms].filter(Boolean).sort((a, b) => b.length - a.length).forEach((word) => (residual = residual.split(word).join(" ")));
   residual = residual.replace(/(20\d{2})年?|\d+月|\d+日|day\d|\d日目|最終日|初日|卒業こんさーと|卒業|卒こん|ふぇす|fes|ぜんぶ|全部|一覧|みせて|見せて|おしえて|教えて|しりたい|知りたい|みたい|見たい|あったっけ|やったっけ|やってた|ってどれ|どれ|どこ|回った|まわった|やった|あった|行われた|おこなわれた|開催された|開催|出た|でた|出演した|ある|あります|ですか|何回|何度|何件|何本|何公演|した|やってる|だったっけ|だっけ|っけ|だった|周年|最初|初めて|はじめて|初の|最後|この前|前回|最近|直近|一番新しい|最新|いちばん新しい|一番|いちばん|なに|何|w+$/g, " ");
+  // 【R17】名前を聞く言い方・「立った」「やった」は、ほかの条件ではない（「と」などで分ける前に外す）
+  residual = residual.replace(/名前|なまえ|たいとる|タイトル|なんだっけ|何だっけ|だっけ|立った|立って|立つ|行われた|開催された|開催/g, " ");
   STOP_NORM.forEach((word) => (residual = residual.split(word).join(" ")));
-  // 【R17】名前を聞く言い方・「立った」「やった」は、ほかの条件ではない
-  residual = residual.replace(/名前|なまえ|なんだっけ|何だっけ|だっけ|立った|立って|立つ|行われた|開催された|開催/g, " ").replace(/(^|\s)なん(?=\s|$)/g, " ");
+  residual = residual.replace(/(^|\s)なん(?=\s|$)/g, " ");
   residual = residual.split(/\s+/).map((chunk) => chunk.replace(/^[はのがをにでもとへかや]+|[はのがをにでもとへかや]+$/g, "")).filter((chunk) => chunk.length >= 2).join(" ");
   return { shows: matched ? list : [], terms, residual };
 }

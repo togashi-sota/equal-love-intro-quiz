@@ -5,6 +5,7 @@
 // 【しくみ】条件の言葉（SIGNALS）ごとに、その条件を扱える答え方（intent）を決めておく。
 //   答え方が扱えない条件が質問に残っていれば、確認できない（partialCondition）にする。
 //   答え方の中で条件を使ったときは、答えに handled: ["negation"] のように書けば、扱えたとみなす。
+import { MEMBERS as GUARD_MEMBERS } from "./data/members.js";
 const SIGNALS = [
   { key: "negation", label: "「以外」「じゃない」（除くこと）", pattern: /以外|(じゃ|では)ない(?![かの？?]|$|です|よね|っけ)|を除(いて|く)|抜きで|抜きの/, handledBy: [] },
   { key: "firstPerformance", label: "「初披露」", pattern: /初披露|初めて(歌|披露|やっ)|はじめて(歌|披露|やっ)/, handledBy: ["songPerformances", "firstPerformances", "setlistSongFilter"] },
@@ -48,6 +49,7 @@ export function findUnhandledCondition(rawText, answer) {
 }
 
 // 【R16】聞いた形の答え（「何型？」→「○型」、「何万枚？」→「○枚」、「何センチ違う？」→「○cm の差」）が答えに無ければ、別のことを答えている
+const MEMBER_NAMES = GUARD_MEMBERS.map((member) => member.name);
 const ANSWER_TYPES = [
   { key: "bloodType", label: "血液型", ask: /何型|血液型/, has: /(AB|A|B|O)型/ },
   { key: "copies", label: "枚数", ask: /何万枚|何枚売れ|売上枚数|売り上げ枚数|何枚(くらい|ぐらい)?売/, has: /[\d,]+枚|万枚/ },
@@ -57,12 +59,21 @@ const ANSWER_TYPES = [
   { key: "songCount", label: "曲数", ask: /何曲/, has: /\d+曲/ },
   { key: "anniversary", label: "何周年", ask: /何周年/, has: /\d+周年/ },
   { key: "weekday", label: "曜日", ask: /何曜/, has: /[月火水木金土日]曜|[（(][月火水木金土日][）)]/ },
+  // 【R17】順位・公演の数・メンバーカラー・発売日の形
+  { key: "rank", label: "順位", ask: /何位|最高位|順位は/, has: /\d+位/ },
+  { key: "showCount", label: "公演の数", ask: /何公演/, has: /\d+公演/ },
+  { key: "memberColor", label: "メンバーカラー", ask: /メンバーカラー|メンカラ/, has: /カラー|色/ },
   { key: "singer", label: "歌った人", ask: /誰が歌|歌ってる(の)?(は|って)?誰|歌唱(メンバー)?(は|って)?誰|誰が歌唱/, has: /歌唱|歌って|ソロ|センター/ },
 ];
 export function findAnswerTypeMismatch(rawText, answer) {
   if (!answer || answer.status !== "answer" || /^result/.test(answer.intent ?? "")) return null;
   const raw = String(rawText ?? "").normalize("NFKC");
   const text = [answer.text, ...(answer.details ?? [])].join("\n");
+  // 【R17】一番少ない（低い）を聞いたのに一番多い（高い）を答えた、またはその逆
+  if (/(一番|いちばん|最も)(少な|低)|最少|最低/.test(raw) && /(いちばん|一番|最も)(多い|高い)/.test(answer.text) && !/(いちばん|一番|最も)(少な|低)/.test(answer.text)) return { key: "direction", label: "一番少ない（低い）もの" };
+  if (/(一番|いちばん|最も)(多|高)|最多|最高(?!位)/.test(raw) && /(いちばん|一番|最も)(少な|低)/.test(answer.text) && !/(いちばん|一番|最も)(多|高)/.test(answer.text)) return { key: "direction", label: "一番多い（高い）もの" };
+  // 【R17】人（メンバー）を聞いたのに、曲・CD の一覧で答えた
+  if (/(メンバー|人|子)(は|って|を教えて|いる)?[？?]?$|誰[？?]?$/.test(raw) && ["song", "work"].includes(answer.resultSet?.type) && !(answer.answerMemberIds ?? []).length && !MEMBER_NAMES.some((name) => text.includes(name))) return { key: "who", label: "人（メンバー）" };
   return ANSWER_TYPES.find((type) => type.ask.test(raw) && !type.has.test(text)) ?? null;
 }
 

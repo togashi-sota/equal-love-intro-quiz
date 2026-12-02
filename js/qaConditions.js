@@ -243,6 +243,24 @@ function answerMemberRank(rank, filters) {
   });
 }
 
+// 【R17】前の答えのメンバーの一覧を、構造の条件（血液型・出身・身長・生まれ・年齢・以外）と並べ方（一番年上など）で絞る（文字の検索ではない）
+// 戻り値：null（条件が無い）／{ list, filters, rank, label }
+export function filterMembersByQuestion(ids, raw, today) {
+  const text = String(raw ?? "").normalize("NFKC");
+  const filters = extractMemberFilters(text, today);
+  const rank = extractMemberRank(text.replace(/その中で|そのうち|この中で/g, ""));
+  const rankOnly = !rank && /一番|いちばん|最も/.test(text) ? null : rank;
+  if (!filters.length && !rankOnly) return null;
+  if (unusedMemberComparisons(text, filters)) return { list: [], filters, rank: rankOnly, label: "読み取れない比べる条件", partial: true };
+  let list = ids.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean).filter((m) => filters.every((filter) => filter.test(m)));
+  if (rankOnly) {
+    const known = list.filter((m) => Number.isFinite(rankOnly.value(m))).sort((a, b) => (rankOnly.value(a) - rankOnly.value(b)) * rankOnly.dir);
+    list = known.filter((m) => rankOnly.value(m) === rankOnly.value(known[0]));
+  }
+  const label = [...filters.map((filter) => filter.label), rankOnly ? rankOnly.label : null].filter(Boolean).join("・");
+  return { list, filters, rank: rankOnly, label, show: (m) => [...filters.map((filter) => filter.value(m)), rankOnly ? rankOnly.show(m) : null].filter(Boolean).join("・") };
+}
+
 // ---- 曲：センター × 期間 × 表題曲 × 2人だけ ----
 function answerSongFilter(memberIds, period, raw) {
   const names = memberIds.map(nameOf);
