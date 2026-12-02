@@ -56,7 +56,7 @@ export function resolveMemberPhrase(rawText, { parseQuestion }) {
     // 【R17】声優の作品（「シャインポストで声優をしているメンバー」「〜に声優で出てる人」）
     [new RegExp(`(.{2,30}?)(で|に)(声優|声)(を|で|として)(して(い)?る|してた|やって(い)?る|やってた|出て(い)?る|出てた|担当して(い)?る)?(2人|二人|${PERSON_WORD})`), (match) => peopleOfVoiceWork(match[1])],
     // 【R17】CM（「マクドナルドのCMに出てる人」）
-    [new RegExp(`(.{2,20}?)の(テレビ)?CM(に)?(出て(い)?る|出た|出てた|出ていた|出演した|出たことのある|出たことがある|出たことある)(2人|二人|3人|${PERSON_WORD}|の(?=(って|は)(誰|だれ)))`, "i"), (match) => peopleOfCommercial(match[1], Boolean(match[2]))],
+    [new RegExp(`(.{2,20}?)の(テレビ)?CM(に)?(?:個人で)?(出て(い)?る|出た|出てた|出ていた|出演した|出たことのある|出たことがある|出たことある)(2人|二人|3人|${PERSON_WORD}|の(?=(って|は)(誰|だれ)))`, "i"), (match) => peopleOfCommercial(match[1], Boolean(match[2]))],
     // 【R17】作品の名前（「ミュージカル「東京リベンジャーズ」に出演したメンバー」「TVアニメ『シャインポスト』に出たメンバー」）
     [new RegExp(`(.{2,40}?)(に|で)(出演した|出演している|出た|出ている|出てる)(2人|二人|${PERSON_WORD})`), (match) => peopleOfProduction(match[1])],
     // 【R17】「（記録の名前）」の2人（「YouTubeチャンネル「イコラブのあんまい」の2人」）
@@ -67,6 +67,11 @@ export function resolveMemberPhrase(rawText, { parseQuestion }) {
     [new RegExp(`(.{0,20}?)[\\s　]*([^\\s　]{2,12})役(は|って)?(誰|だれ)?[？?]?$`), (match) => peopleOfRole(match[2], match[1])],
     // 【R17】個人活動・CM の記録から人（「さいたま観光大使をしているメンバー」「≠MEの櫻井ももと一緒にラジオをしているメンバー」）
     [new RegExp(`(.{3,40}?)(を|の|で|に|と)?(している|してる|していた|やっている|やってる|やっていた|務めている|務めた|になった|をした|に出た|に出ている|に出てる|担当している|担当した|持っている|持ってる|出演した|出演している|出たことのある|出たことがある)(?:＝LOVEの|=LOVEの|イコラブの)?${PERSON_WORD}`), (match) => peopleOfRecordClause(match[1])],
+    // 【R17】グループのリーダー（メンバーの役割の登録）
+    [new RegExp(`(＝LOVEの|=LOVEの|イコラブの|グループの)?リーダー(?=が|の|は|って)`), () => {
+      const leaders = MEMBERS.filter((member) => (member.roles ?? []).includes("リーダー"));
+      return leaders.length === 1 ? { ids: [leaders[0].id], why: "＝LOVE のリーダー" } : null;
+    }],
     // メンバーカラーが○○の人
     [new RegExp(`メンバーカラーが(.{1,6}?)の${PERSON_WORD}`), (match) => {
       const hits = MEMBERS.filter((member) => member.memberColor?.name === match[1]);

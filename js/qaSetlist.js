@@ -555,7 +555,7 @@ export function answerSetlistQuestion(parsed, today, { song = null, year = null,
     }
   }
   // 【R16】曲の初披露（「ラストノートしか知らないって初めて歌ったのいつ？」）：曲順が登録されている公演の中でいちばん早い披露
-  if (song && /初披露|初めて(歌|披露|やっ)|はじめて(歌|披露|やっ)/.test(raw) && !matchLiveShows(raw, { year }).shows.length) return answerSongPerformances(song, `${raw} 初めて`);
+  if (song && /初披露|初めて(歌|披露|やっ)|はじめて(歌|披露|やっ)|最初に(出てくる|出る|登場|歌|披露)/.test(raw) && !matchLiveShows(raw, { year }).shows.length) return answerSongPerformances(song, `${raw} 初めて`);
   // 【R16】ライブが1つに決まる質問の「何曲？」「初披露された曲」「歌われた曲」「曲やった？」も、曲順の質問
   const showWords = /何曲|初披露|歌われた|披露された|カバー|(やった|歌った|披露した).{0,12}曲|曲(を)?(やった|歌った|披露)/.test(raw);
   if (SETLIST_WORDS.test(raw) || (showWords && matchLiveShows(raw, { year: year ?? parsed.year, memberNames }).shows.length === 1)) {

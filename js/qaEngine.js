@@ -1194,7 +1194,7 @@ function answerYoutube(memberIds, parsed) {
   const confirmed = memberIds.length ? videos.filter((video) => CONFIRMED_STATUSES.has(video.status)) : videos;
   const inferred = memberIds.length ? videos.filter((video) => INFERRED_STATUSES.has(video.status)) : [];
   // 「推定じゃなくて確定」「確定だけ」は推定を入れない
-  const includeInferred = memberIds.length > 0 && /推定.*含め|推定も|推定込み|含めて|込みで|全部|ぜんぶ/.test(parsed.raw) && !/推定じゃな|推定ではな|確定(だけ|のみ|して)/.test(parsed.raw);
+  const includeInferred = memberIds.length > 0 && /推定.*含め|推定も|推定込み|含めて|込みで|全部|ぜんぶ|推定のもの|推定と|分けて|確定してる|確定して(い)?る\?|確定\?/.test(parsed.raw) && !/推定じゃな|推定ではな|確定(だけ|のみ|して)/.test(parsed.raw);
   const shownPool = includeInferred ? [...confirmed, ...inferred] : confirmed;
   const who = memberIds.length ? memberIds.map(nameOf).join("と") : "＝LOVE";
   const both = memberIds.length >= 2 ? "の両方" : "";
@@ -1749,7 +1749,7 @@ function answerDateArithmetic(parsed, today) {
       const thisYear = lines.map((line) => ({ ...line, date2: `${year}${line.date.slice(4)}`, years2: year - Number(line.date.slice(0, 4)) }));
       return result(QA_STATUS.ANSWER, "anniversaryCount", { text: thisYear.map((line) => `今年（${year}年）の${line.label}（${formatQaDate(line.date2)}）は${line.years2}周年${line.date2 <= today ? "でした" : "です（まだ先）"}。`).join(""), details: thisYear.map((line) => `${line.label.replace("記念日", "")}：${formatQaDate(line.date)}`), evidence: [evidence("CD・特典映像図鑑（デビュー）・年表（結成）")] });
     }
-    return result(QA_STATUS.ANSWER, "anniversaryCount", { text: lines.map((line) => `次の${line.label}は${formatQaDate(line.next)}で、${line.years}周年です（あと${daysBetween(today, line.next)}日）。`).join(""), details: lines.map((line) => `${line.label.replace("記念日", "")}：${formatQaDate(line.date)}`), evidence: [evidence("＝LOVE の年表・公式サイトの ABOUT", { urls: ["https://equal-love.jp/feature/about"] })] });
+    return result(QA_STATUS.ANSWER, "anniversaryCount", { text: lines.map((line) => `${line.years - 1 >= 1 ? `${line.label.replace("記念日", "")}から今年で${line.years - 1}周年（${formatQaDate(`${Number(line.next.slice(0, 4)) - 1}${line.next.slice(4)}`)}）。` : ""}次の${line.label}は${formatQaDate(line.next)}で、${line.years}周年です（あと${daysBetween(today, line.next)}日）。`).join(""), details: lines.map((line) => `${line.label.replace("記念日", "")}：${formatQaDate(line.date)}`), evidence: [evidence("＝LOVE の年表・公式サイトの ABOUT", { urls: ["https://equal-love.jp/feature/about"] })] });
   }
   return null;
 }
@@ -2286,8 +2286,9 @@ function decide(parsed, today) {
     if (musicTv) return musicTv;
   }
   // 【R17】曲・CD の発売日の曜日
-  if ((song || workFromEntity) && /何曜|曜日/.test(parsed.raw) && /発売|出た|リリース/.test(parsed.raw)) {
-    const work = workFromEntity ?? workOfSong(song);
+  const workByNumber = !song && !workFromEntity && parsed.workNumber ? CD_BONUS_WORKS.find((entry) => entry.workId === `${/アルバム/.test(parsed.raw) ? "album" : "single"}-${String(parsed.workNumber).padStart(2, "0")}`) : null;
+  if ((song || workFromEntity || workByNumber) && /何曜|曜日/.test(parsed.raw) && /発売|出た|リリース/.test(parsed.raw)) {
+    const work = workFromEntity ?? workByNumber ?? workOfSong(song);
     const date = work?.releaseDate ?? song?.releaseDate;
     if (date) return result(QA_STATUS.ANSWER, "releaseWeekday", { text: `${work ? `${cdBonusWorkLabel(work)}「${work.title}」` : `「${song.title}」`}の発売日は${formatQaDate(date)}で、${"日月火水木金土"[new Date(`${date}T00:00:00Z`).getUTCDay()]}曜日です。`, refs: [{ type: "date", id: date }], evidence: [cdEvidence()] });
   }
