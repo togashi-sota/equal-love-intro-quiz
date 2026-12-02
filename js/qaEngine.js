@@ -2103,6 +2103,14 @@ function songCandidates(parsed) {
 function memberCandidates(parsed) {
   const group = parsed.ambiguousMembers[0];
   const original = parsed.raw;
+  // 【R18】質問の中に、どちらかを決める言葉がある（「卒業した方のさいとうさん」「今もいる方のさいとうさん」）：その人として答える
+  const statusWord = /(今も|いまも|現役|在籍|今いる|いまいる)(の|で|いる)?(方|ほう)/.test(original) ? MEMBER_STATUS.ACTIVE : /(卒業した|元メンバーの|やめた|辞めた)(方|ほう)/.test(original) ? MEMBER_STATUS.GRADUATED : null;
+  const byStatus = statusWord ? group.ids.filter((id) => MEMBER_BY_ID.get(id)?.status === statusWord) : [];
+  if (byStatus.length === 1) {
+    const member = MEMBER_BY_ID.get(byStatus[0]);
+    const decided = decide(parseQuestion(replaceLoosely(original, group.term, member.name).replace(/(今も|いまも|現役|在籍|今いる|いまいる|卒業した|元メンバーの|やめた|辞めた)(の|で|いる)?(方|ほう)の?/, "")), todayForActivities);
+    if (decided.status === QA_STATUS.ANSWER) return { ...decided, contextNote: `「${group.term}」は、${statusWord === MEMBER_STATUS.ACTIVE ? "今もいる" : "卒業した"}${member.name}として答えています。` };
+  }
   return result(QA_STATUS.CANDIDATES, "ambiguousMember", {
     text: "当てはまるメンバーが複数います。どちらのことですか？",
     candidates: group.ids.map((id) => {
@@ -2659,6 +2667,42 @@ function isBareNameQuestion(parsed, bare) {
   const alias = findEventAlias(normalizeQuestion(bare));
   if (alias) alias.askNorm.forEach((word) => (rest = rest.split(word).join("")));
   return rest.length === 0;
+}
+
+// 【R18】一覧で答えた答えを、質問の中の残りの条件で仕上げる
+//  1. 曲の一覧：曲の条件（表題曲・カップリング・何枚目のシングル・ソロ曲など）のうち、一覧の曲がまだ満たしていない条件で絞る
+//  2. 日付のある一覧：「初めて」「最初」「一番古い」→ いちばん古いもの、「一番新しい」「最新」「一番最近」→ いちばん新しいものを選ぶ
+//  一覧が1件以下・聞いていない・答え方が自分で選んだときは何もしない（null）。絞った結果が0件なら「当てはまるものは無い」と答える
+const FIRST_WORDS = /(初めて|はじめて|最初)(に)?(の)?(センター|表題曲|シングル|曲|出た|出演|務めた|担当|やった|した|発売|リリース|公開|のCM|CM)|一番(古い|早い|最初)|いちばん(古い|早い|最初)/;
+const LATEST_WORDS = /一番新しい|いちばん新しい|最新の|一番最近|いちばん最近|直近の|最後に(出た|発売|リリース|公開)/;
+function refineListAnswer(parsed, answer, today) {
+  const set = answer?.resultSet;
+  if (answer?.status !== QA_STATUS.ANSWER || !set?.items?.length || set.items.length < 2 || answer.pickedItem || /^result/.test(answer.intent ?? "")) return null;
+  const raw = parsed.raw.normalize("NFKC");
+  let items = set.items;
+  const applied = [];
+  if (set.type === "song") {
+    const { constraints, unclassified } = extractSongConstraints(raw, today, parsed.entities ?? [], { withWork: true });
+    const songOf = (item) => SONG_BY_ID.get(item.songId ?? item.id);
+    // 人の条件を読み切れなかったとき（「〜が初めて表題曲のセンターをした」）は、人以外の条件（種類・CD・発売の時期）だけを当てる
+    const usable = unclassified ? constraints.filter((constraint) => !/^(center|singer)/.test(constraint.key)) : constraints;
+    const pending = usable.filter((constraint) => items.some((item) => songOf(item) && !constraint.test(songOf(item))));
+    if (pending.length) {
+      items = items.filter((item) => songOf(item) && pending.every((constraint) => constraint.test(songOf(item))));
+      applied.push(...pending.map((constraint) => constraint.label));
+    }
+  }
+  const which = /初披露|初めて(歌|披露|やっ)|はじめて(歌|披露|やっ)/.test(raw) ? null : FIRST_WORDS.test(raw) ? "oldest" : LATEST_WORDS.test(raw) ? "newest" : null;
+  const dated = items.every((item) => item.date);
+  if (!applied.length && !(which && dated)) return null;
+  const label = set.label ?? "答えの一覧";
+  if (!items.length) return notFound("resultFilter", `「${label}」の中に、「${applied.join("・")}」に当てはまるものはありません。`, { reason: "noData", contextNote: `「${label}」を、${applied.join("・")}で絞りました。`, checks: applied.map((entry) => `条件：${entry}`) });
+  const working = makeResultSet(set.type, applied.length ? `${label}（${applied.join("・")}）` : label, items, set.order);
+  const op = { ref: true, sort: null, pick: which && dated ? { which } : null, count: false, terms: [], shown: {}, memberIds: [], year: null, month: null, centerCount: null, dateCompare: null, raw: parsed.raw };
+  const refined = answerResultOp(op, working, today);
+  if (!refined || refined.status !== QA_STATUS.ANSWER) return null;
+  const how = [...applied, which && dated ? (which === "oldest" ? "いちばん古いもの（最初）" : "いちばん新しいもの") : null].filter(Boolean).join("・");
+  return { ...refined, guarded: false, handled: [...new Set([...(answer.handled ?? []), ...(refined.handled ?? [])])], contextNote: `「${label}」（${set.items.length}件）を、${how}で選びました。`, checks: [...(answer.checks ?? []), ...applied.map((entry) => `条件：${entry}`)], evidence: answer.evidence ?? refined.evidence };
 }
 
 // 【R18】曲の一覧への絞り込み：曲の条件（qaSongFilter と同じ読み方）を、一覧の曲の記録に当てる
@@ -3491,6 +3535,15 @@ export function answerQuestion(text, options = {}) {
           break;
         }
       }
+      // 【R18】聞き直しの文が、答え方の1つでは答えられないとき：ふつうの質問と同じ流れ（人をたどる2段の質問・分けて答える・点検）で答える
+      if (!answer && followUp.texts.length && !options.noFullRewrite) {
+        const full = answerQuestion(followUp.texts[0], { today, noFullRewrite: true });
+        if (full.status === QA_STATUS.ANSWER) {
+          parsed = parseQuestion(followUp.texts[0]);
+          answer = { ...full, guarded: true };
+          contextNote = followUp.note;
+        }
+      }
     }
     if (answer) route = `followUp:${followUp.kind}${followUp.reply ? `:${followUp.reply.kind}` : ""}`;
     // 【R16】2段の質問（「Kiara Tiaraを歌ってる人ってどこ出身？」）：人を指す言い方を、その人の名前に置きかえて答える
@@ -3593,6 +3646,14 @@ export function answerQuestion(text, options = {}) {
       }
     }
     route ??= "decide";
+    // 【R18】一覧の答えに、質問の残りの条件（表題曲・何枚目のシングル・初めて・一番新しい）を構造で当てる（答え方が使わなかった条件を落とさない）
+    if (!answer.guarded) {
+      const refined = refineListAnswer(parsed, answer, today);
+      if (refined) {
+        answer = refined;
+        route = `${route}+refine`;
+      }
+    }
     routedIntent = answer.intent;
     const beforeGuards = answer;
     if (!answer.guarded) answer = guardDroppedConditions(parsed, answer, today);

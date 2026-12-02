@@ -197,7 +197,13 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
       return choose(RECENT.test(core) ? sorted.at(-1) : sorted[0], RECENT.test(core) ? "新しい方" : "古い方");
     }
   }
-  // 7. メンバーの候補の比べ方（「年上の方」「背が高い方」）
+  // 7. 今もいる方・卒業した方（メンバーの候補）
+  const statusWord = /今も|いまも|現役|在籍|今いる|いまいる|残って/.test(core) ? "active" : /卒業|元メンバー|やめた|辞めた|抜けた/.test(core) ? "graduated" : null;
+  if (statusWord) {
+    const hit = pool.filter((entry) => MEMBERS.find((member) => member.id === entry.candidate.memberId)?.status === statusWord);
+    if (hit.length === 1) return choose(hit[0], statusWord === "active" ? "今もいる方" : "卒業した方");
+  }
+  // 8. メンバーの候補の比べ方（「年上の方」「背が高い方」）
   if (options.pickMemberByWord) {
     const ids = pool.map((entry) => entry.candidate.memberId).filter(Boolean);
     if (ids.length === pool.length && ids.length >= 2) {

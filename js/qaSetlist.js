@@ -230,6 +230,30 @@ const SINGLE_WORKS = CD_BONUS_WORKS.filter((work) => work.kind === "single");
 
 // 【R16】選んだライブで歌った曲を、曲の条件で絞る。条件の言葉が無ければ null（ふつうのセトリの答えにする）
 export function answerShowSongFilter(show, perfs, raw, memberNames = []) {
+  // 【R18】「2日目だけで歌われた曲」：選んだ日の曲から、同じライブのほかの日（曲順が登録されている公演）でも歌った曲を除く
+  if (/だけ/.test(raw) && /(歌|披露|やっ|演奏|曲)/.test(raw) && !/アンコール|本編|オープニング|最後|何曲目|曲目/.test(raw) && perfs.length === 1 && show.perfs.length >= 2 && /(DAY\s*\d|\d日目|初日|最終日|千秋楽|昼|夜|[1１一二2２]部)/i.test(raw)) {
+    const songKey = (item) => item.songId ?? normalizeTerm(item.title);
+    const others = show.perfs.filter((perf) => perf.id !== perfs[0].id);
+    const sung = new Set(others.flatMap((perf) => counted(perf).filter((item) => item.order > 0).map(songKey)));
+    const seen = new Set();
+    const rows = counted(perfs[0]).filter((item) => item.order > 0 && !sung.has(songKey(item)) && !seen.has(songKey(item)) && seen.add(songKey(item)));
+    const day = perfs[0].dayLabel ?? formatDate(perfs[0].date);
+    const otherLabel = others.map((perf) => perf.dayLabel ?? formatDate(perf.date)).join("・");
+    if (!rows.length) return { status: "answer", intent: "setlistDayOnly", selectedLiveId: show.key, subjectPerfId: perfs[0].id, text: `${show.title}の${day}だけで歌われた曲はありません（${otherLabel}でもすべて歌われています・曲順の記録）。`, details: [], resultSet: null, evidence: [evidence()], links: [] };
+    return {
+      status: "answer",
+      intent: "setlistDayOnly",
+      selectedLiveId: show.key,
+      subjectPerfId: perfs[0].id,
+      text: `${show.title}の${day}だけで歌われた曲（${otherLabel}では歌っていない曲）は、${rows.length}曲です：${rows.map((item) => `「${item.title}」`).join("・")}。`,
+      details: rows.map((item) => `${day} ${item.order}曲目：「${item.title}」`),
+      resultSet: makeResultSet("song", `${show.title}の${day}だけの曲`, rows.map((item) => ({ type: "song", id: item.songId ?? `${perfs[0].id}#${item.order}`, songId: item.songId ?? null, label: item.title, date: perfs[0].date, search: normalizeTerm(item.title), memberIds: [], center: [] })), "given"),
+      answerSongId: rows.length === 1 ? rows[0].songId ?? null : null,
+      evidence: [evidence()],
+      links: [],
+      checks: [`${otherLabel}の曲順と比べた`],
+    };
+  }
   const asksFirst = /初披露|初めて(歌|披露|やっ)|はじめて(歌|披露|やっ)/.test(raw);
   const centerNames = /センター/.test(raw) && !/センターは誰|センター誰|誰がセンター|センターって誰/.test(raw) ? memberNames : [];
   const workNumber = Number(/(\d{1,2})(st|nd|rd|th|枚目)\s*シングル/i.exec(raw)?.[1] ?? 0) || null;
@@ -287,7 +311,8 @@ export function answerShowSongFilter(show, perfs, raw, memberNames = []) {
       ? `${scope}で初披露された曲は、曲順の記録の注記（公式・報道）では${noted.length}曲です：${named(noted)}。`
       : `${scope}で、「${conditions.join("・")}」に当てはまる曲は${rows.length}曲です${asksFirst ? "（曲順が登録されている公演の中で、ここが最初の披露）" : ""}：${named(rows)}。`,
     details: [...(centerAttr ? main.flatMap((row) => (row.song?.center ?? []).map((name) => MEMBERS_FOR_SETLIST.find((member) => member.name === name)).filter(Boolean).map((member) => `「${row.item.title}」のセンター ${member.name}：${centerAttr === "birthplace" ? `${member.birthplace ?? "登録なし"}出身` : centerAttr === "birthday" ? member.birthday ?? "登録なし" : member.bloodType ?? "登録なし"}`)) : []), ...main.slice(0, 10).map((row) => `${row.perf.dayLabel ?? formatDate(row.perf.date)} ${row.item.order}曲目：「${row.item.title}」${row.item.note ? `（${row.item.note}）` : ""}`), inferred.length ? `このほか、曲順が登録されている公演の中ではここが最初の披露（初披露の注記なし）：${inferred.map((row) => `「${row.item.title}」`).join("・")}` : null, asksFirst && !noted.length ? "初披露は、曲順が登録されている公演の中でいちばん早い披露で判断しています（登録の無い公演で先に歌った可能性があります）。" : null].filter(Boolean),
-    resultSet: makeResultSet("song", `${show.title}の「${conditions.join("・")}」の曲`, rows.filter((row) => row.song).map((row) => ({ type: "song", id: row.song.id, label: row.song.title, date: row.song.releaseDate, search: normalizeTerm(`${row.song.title} ${(row.song.center ?? []).join(" ")}`), memberIds: [], center: row.song.center ?? [], songId: row.song.id })), "given"),
+    // 【R18】答えの一覧は答えの曲だけ（「このほか」の補足の曲は入れない。次の「その中で」にも使わない）
+    resultSet: makeResultSet("song", `${show.title}の「${conditions.join("・")}」の曲`, main.filter((row) => row.song).map((row) => ({ type: "song", id: row.song.id, label: row.song.title, date: row.song.releaseDate, search: normalizeTerm(`${row.song.title} ${(row.song.center ?? []).join(" ")}`), memberIds: [], center: row.song.center ?? [], songId: row.song.id })), "given"),
     // 答えの中心の曲が1曲なら、その曲を「前の答えの曲」にする（「その曲のセンターって？」）
     answerSongId: main.length === 1 ? main[0].song?.id ?? null : null,
     evidence: [evidence()],
