@@ -3480,6 +3480,24 @@ export function answerQuestion(text, options = {}) {
           contextNote = split.note;
         }
       }
+      // 【R17】「（一覧）の中で、（条件）は？」：前半の一覧を答えてから、その一覧を後半の条件で絞る
+      // 前半だけの答え（点検で止まる答え）のときも試す
+      const wouldBlock = first.status === QA_STATUS.ANSWER && Boolean(findUnhandledCondition(original.raw, first) || findAnswerTypeMismatch(original.raw, first));
+      if (!answer && (first.status !== QA_STATUS.ANSWER || wouldBlock)) {
+        const listed = /^(.{4,40}?)(の中で|のうち|の中から|のなかで)[、,\s]*(.{2,30})$/.exec(original.raw.normalize("NFKC").trim());
+        const innerAnswer = listed ? answerQuestion(`${listed[1]}は？`, { today, noDecompose: true }) : null;
+        if (innerAnswer?.status === QA_STATUS.ANSWER && innerAnswer.resultSet?.items?.length >= 2) {
+          const set = innerAnswer.resultSet;
+          if (set.type === "member") {
+            const filtered = filterMembersByQuestion(set.items.map((item) => item.id), listed[3], today);
+            if (filtered && !filtered.partial) answer = filtered.list.length ? result(QA_STATUS.ANSWER, "listThenFilter", { guarded: true, text: `${filtered.list.map((member) => `${member.name}（${filtered.show(member)}）`).join("・")}です。`, answerMemberIds: filtered.list.map((member) => member.id) }) : notFound("listThenFilter", `「${set.label}」の中に、「${filtered.label}」のメンバーはいません。`, { guarded: true, reason: "noData" });
+          } else {
+            const op = detectResultOp(`その中で${listed[3]}`, set, { memberIds: parseQuestion(listed[3]).memberIds, year: null, hasOtherEntity: false });
+            if (op) answer = { ...answerResultOp({ ...op, raw: listed[3] }, set, today), guarded: true };
+          }
+          if (answer) contextNote = `「${listed[1]}」（${set.label}・${set.items.length}件）を先に答えて、その中から選びました。`;
+        }
+      }
       if (!answer) answer = first;
     }
     if (!answer) answer = decide(original, today);
