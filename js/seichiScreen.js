@@ -57,10 +57,11 @@ import {
 import { getSharedSeichiStore, todayInJapan, SEICHI_FILTERS_STORAGE_KEY, ROUTE_MAX_SPOTS, ROUTE_NAME_MAX_LENGTH, MEMO_MAX_LENGTH } from "./seichiStore.js";
 import { buildSeichiShareUrl, buildSpotShareText, buildRouteShareText, buildRecordShareText, shareOrCopy, SHARE_LIST_MAX_SPOTS } from "./seichiShare.js";
 import { loadLeaflet, createSeichiMap } from "./seichiMap.js";
-import { getSeichiPhotoFeature, hasSeichiPhotoFeature, onSeichiPhotoFeatureChange } from "./seichiPhotoHooks.js";
+import { getSeichiPhotoFeature, hasSeichiPhotoFeature, onSeichiPhotoFeatureChange, onSeichiPhotosChanged } from "./seichiPhotoHooks.js";
 import { buildSeichiCandidate, buildCandidateFile, candidateFileName, loadCandidates, saveCandidates, CANDIDATES_MAX } from "./seichiCandidate.js";
 
-const SEICHI_SCREENS = new Set(["seichi", "seichiSpot", "seichiRoute"]);
+// seichiPhoto（写真再現・巡礼アルバム・バックアップ。js/seichiPhotoScreen.js）もモードの中（出入りで現在地を忘れない）
+const SEICHI_SCREENS = new Set(["seichi", "seichiSpot", "seichiRoute", "seichiPhoto"]);
 const TAB_STORAGE_KEY = "equalLoveSeichi.tab.v1";
 const TABS = [
   { id: "map", label: "地図" },
@@ -212,6 +213,10 @@ export function initSeichiScreen(elements, callbacks) {
     if (document.body.dataset.screen === "seichi") renderActivePanel();
     if (document.body.dataset.screen === "seichiSpot" && ui.spotId) renderSpotDetail(ui.spotId);
   });
+  // 写真が増えた・消えた：詳細の「この場所の自分の写真：N枚」を数え直す（写真の画面にいる間も、戻ったときのために直しておく）
+  onSeichiPhotosChanged(() => {
+    if (ui.ready && ui.spotId) refreshSpotPhotoCount(ui.spotId);
+  });
   // モードを出たら、位置（近い順・地図の現在地）を忘れる
   callbacks.onScreenChange?.((screenName) => {
     if (SEICHI_SCREENS.has(screenName)) {
@@ -221,6 +226,7 @@ export function initSeichiScreen(elements, callbacks) {
         if (ui.tab === "map") requestAnimationFrame(() => ui.map?.refreshSize());
       }
       if (screenName === "seichiRoute") requestAnimationFrame(() => ui.routeMap?.refreshSize());
+      if (screenName === "seichiSpot" && ui.ready && ui.spotId) refreshSpotPhotoCount(ui.spotId);
       return;
     }
     forgetPosition();
@@ -309,6 +315,34 @@ export function openSeichiShared(shared, { returnScreen = "start" } = {}) {
 
 export function listSeichiSpotIds() {
   return ui.index ? ui.index.entries.map((entry) => entry.id) : [];
+}
+
+// 写真の画面（js/seichiPhotoScreen.js）に渡すスポットのまとめ（画面に出してよい場所だけ。無ければ null）。
+// works：作品ごとの名前と、公式の動画・投稿へのリンク（再生位置は確かめてあるときだけ timeLabel）
+export function getSeichiSpotSummary(spotId) {
+  const entry = ui.index?.byId.get(spotId);
+  if (!entry) return null;
+  const spot = entry.spot;
+  return {
+    spotId: spot.spotId,
+    name: spot.name,
+    place: placeText(spot),
+    status: spot.status,
+    works: entry.appearances.map((item) => {
+      const isVideo = (item.kind === "mv" || item.kind === "youtube") && Boolean(item.url);
+      return {
+        appearanceId: item.appearanceId,
+        kind: item.kind,
+        kindLabel: SEICHI_KIND_LABELS[item.kind] ?? "",
+        title: item.title,
+        date: item.date ?? null,
+        videoUrl: isVideo ? buildOfficialVideoUrl(item.url, item.timeSeconds) : null,
+        timeLabel: isVideo && Number.isInteger(item.timeSeconds) ? formatVideoTime(item.timeSeconds) : "",
+        postUrl: item.post?.url ?? null,
+      };
+    }),
+    memberNames: [...entry.memberIds].map((id) => ui.index.membersById.get(id)?.name).filter(Boolean),
+  };
 }
 
 // ---- モードのトップ ----
@@ -977,7 +1011,7 @@ function renderMyPanel() {
       h("h3", { class: "seichi-my-title", text: "写真" }),
       photoEntryButton("openAlbum", "巡礼アルバム", "自分の写真を聖地ごとに見る", () => photo?.openAlbum?.({ spotId: null })),
       photoEntryButton("openBackup", "アルバムのバックアップ・復元", "写真と訪問の記録をファイルに保存・戻す", () => photo?.openBackup?.()),
-      h("p", { class: "seichi-note", text: "写真再現（元の写真と自分の写真の比較）は、スポットの詳細から開きます。" }),
+      h("p", { class: "seichi-note", text: "写真再現（自分の写真と比べる写真の比較）は、スポットの詳細から開きます。写真はこの端末だけに保存します。" }),
     ),
   );
 
@@ -1411,7 +1445,7 @@ export function renderSpotDetail(spotId) {
     "section",
     { class: "seichi-spot-section", "aria-labelledby": "seichi-spot-photo-title" },
     h("h3", { class: "seichi-section-title", id: "seichi-spot-photo-title", text: "写真再現" }),
-    h("p", { class: "seichi-note", text: "元の写真は、自分の端末から選んで比べます（公式の写真・MV の画像はアプリに入っていません）。" }),
+    h("p", { class: "seichi-note", text: "自分の写真と「比べる写真」（前に撮った自分の写真か、自分の端末から選んだ写真）を、左右・スライダー・重ねて比べます。公式の写真・MV の画像はアプリに入っていません（場面は公式の動画で確かめます）。" }),
     h(
       "div",
       { class: "seichi-inline-actions" },
@@ -1452,17 +1486,21 @@ export function renderSpotDetail(spotId) {
 
   put(container, header, ...banners, actions, shareSlot, related, scenes, mapSection, photoSection, records, info);
   renderSpotRecords();
-  if (typeof photo?.countPhotos === "function") {
-    Promise.resolve(photo.countPhotos(spot.spotId))
-      .then((count) => {
-        const element = document.getElementById("seichi-spot-photo-count");
-        if (element && Number.isInteger(count) && count > 0 && ui.spotId === spot.spotId) {
-          element.hidden = false;
-          element.textContent = `この場所の自分の写真：${count}枚`;
-        }
-      })
-      .catch(() => {});
-  }
+  refreshSpotPhotoCount(spot.spotId);
+}
+
+// 詳細の「この場所の自分の写真：N枚」（0枚なら出さない）
+function refreshSpotPhotoCount(spotId) {
+  const photo = getSeichiPhotoFeature();
+  if (typeof photo?.countPhotos !== "function") return;
+  Promise.resolve(photo.countPhotos(spotId))
+    .then((count) => {
+      const element = ui.elements?.spotContainer?.querySelector("#seichi-spot-photo-count");
+      if (!element || ui.spotId !== spotId) return;
+      element.hidden = !(Number.isInteger(count) && count > 0);
+      element.textContent = element.hidden ? "" : `この場所の自分の写真：${count}枚`;
+    })
+    .catch(() => {});
 }
 
 // 詳細の「行きたい」ボタンと「巡礼の記録」（記録が変わるたびに、ここだけ描き直す）

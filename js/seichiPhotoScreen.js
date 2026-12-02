@@ -1,0 +1,1393 @@
+// 聖地巡礼モードの「写真再現・巡礼アルバム・写真の共有・バックアップと復元」の画面（2026-12-03新設・第2段階）。
+// 本人が開いたときに初めて読み込む（js/seichiPhotoEntry.js の import()）。画面は1つ（#seichi-photo-screen）で、中身を切り替える：
+//   compare … 写真再現：自分の写真と「比べる写真」を、左右・スライダー・重ねる（透明度）で比べる。拡大・移動・回転・グリッド線
+//   album   … 巡礼アルバム：自分の写真を聖地ごとに（サムネイル）。spotId があればその場所だけ
+//   viewer  … 写真1枚：大きく見る・共有・比べる・日付とメモを直す・入れ替える・削除（確かめてから）
+//   backup  … バックアップ（ファイルに書き出す）・復元（足すだけ。上書きしない）
+//
+// 【守ること（本人の依頼 13〜15・18・19・21・26）】
+// ・公式の写真・MV の画面は、アプリに入っていない・ダウンロードしない・出さない。場面は公式の動画へのリンク（再生位置は確かめたときだけ）で見る
+// ・「比べる写真」は、前に撮った自分の写真（アルバム）か、本人が端末から選んだ写真。端末から選んだものは、この画面の中だけで使い、
+//   保存しない・共有しない・アルバムに自動で入れない（画面を出たら忘れる）
+// ・保存・共有するのは「自分の写真」だけ。2枚を重ねた画像は作らない（保存・共有しない）
+// ・写真は、この端末の中（IndexedDB）だけ。位置情報は保存しない（描き直して撮影データ〈EXIF〉を消してから保存する）
+// ・共有は、先に内容（画像・文・入るもの・入らないもの）を見せ、本人が押したときだけ。文に場所・メモを入れるのは選んだときだけ
+// ・データの文字は textContent で入れる（innerHTML にデータを入れない）
+import { getSharedSeichiStore, todayInJapan } from "./seichiStore.js";
+import { getSharedSeichiPhotoStore, estimateStorage, photoStoreErrorText, PHOTO_MEMO_MAX_LENGTH } from "./seichiPhotoStore.js";
+import { processPhotoFile, reencodeForShare, photoErrorText, formatBytes, COMPARE_MAX_EDGE } from "./seichiPhotoImage.js";
+import { buildBackupBlob, backupFileName, previewBackupFile, restoreBackupFile, backupErrorText } from "./seichiPhotoBackup.js";
+import { buildPhotoShareText, preparePhotoShareFile, sharePhotoFile, canShareFile, downloadBlob, SHARE_PHOTO_FILE_NAME } from "./seichiPhotoShare.js";
+import { buildSeichiShareUrl } from "./seichiShare.js";
+
+const MODE_TITLES = { compare: "写真再現", album: "巡礼アルバム", viewer: "写真", backup: "バックアップ・復元" };
+const LAYOUTS = [
+  { id: "side", label: "左右" },
+  { id: "slider", label: "スライダー" },
+  { id: "overlay", label: "重ねる" },
+];
+const SCALE_MIN = 0.2;
+const SCALE_MAX = 8;
+
+// ---- 小さな DOM の部品（js/seichiScreen.js と同じ書き方。文字はいつも textContent） ----
+function h(tag, props = {}, ...children) {
+  const element = document.createElement(tag);
+  Object.entries(props ?? {}).forEach(([key, value]) => {
+    if (value === null || value === undefined || value === false) return;
+    if (key === "class") element.className = value;
+    else if (key === "text") element.textContent = value;
+    else if (key === "dataset") Object.assign(element.dataset, value);
+    else if (key.startsWith("on") && typeof value === "function") element.addEventListener(key.slice(2), value);
+    else if (key === "hidden") element.hidden = true;
+    else if (value === true) element.setAttribute(key, "");
+    else element.setAttribute(key, String(value));
+  });
+  children.flat(Infinity).forEach((child) => {
+    if (child === null || child === undefined || child === false) return;
+    element.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  });
+  return element;
+}
+
+function put(parent, ...children) {
+  children.flat(Infinity).forEach((child) => {
+    if (child === null || child === undefined || child === false) return;
+    parent.append(child);
+  });
+}
+
+function formatDate(date) {
+  if (!date) return "";
+  const [y, m, d] = date.split("-").map(Number);
+  return `${y}年${m}月${d}日`;
+}
+
+function externalLink(url, text) {
+  return h("a", { class: "seichi-ext-link", href: url, target: "_blank", rel: "noopener noreferrer" }, text, h("span", { class: "seichi-ext-mark", "aria-hidden": "true", text: "↗" }));
+}
+
+// 写真を選ぶボタン（<label> の中に <input type="file">。iPhone で確実にファイル選択・カメラが開くように、label を押す形にする）
+function fileButton(text, { capture = false, accept = "image/*", className = "seichi-button seichi-button--ghost seichi-button--small", onFile, id = null }) {
+  const input = h("input", { type: "file", accept, class: "seichi-file-input", capture: capture ? "environment" : null, id, "aria-label": text });
+  input.addEventListener("change", () => {
+    const file = input.files?.[0] ?? null;
+    input.value = ""; // 同じファイルをもう一度選んでも change が来るように
+    if (file) onFile(file);
+  });
+  return h("label", { class: `${className} seichi-file-button` }, text, input);
+}
+
+// ---- 状態（この画面の中だけ） ----
+const ui = {
+  ctx: null,
+  seichiStore: null,
+  photoStorePromise: null,
+  from: "seichi",
+  stack: [], // [{ mode, args }]
+  urls: new Set(), // 作った object URL（画面を描き直す・出るときに手放す）
+  renderToken: 0,
+  away: false,
+  opening: false,
+  compare: null,
+  refreshBackupSummary: null, // バックアップの画面の「入るもの」を数え直す（復元のあと）
+};
+
+function emptyCompare(spotId) {
+  return {
+    spotId,
+    mine: null, // { blob, url, width, height, thumb?, thumbWidth?, thumbHeight?, source: "file"|"album", photoId?, date? }
+    ref: null, // { blob, url, width, height, source: "album"|"device", photoId?, date? }
+    layout: "side",
+    slider: 50,
+    opacity: 50,
+    grid: false,
+    active: "ref",
+    transforms: { mine: identity(), ref: identity() },
+    picker: null, // "mine" ／ "ref"（アルバムから選ぶ一覧を出している所）
+    message: "",
+  };
+}
+
+function identity() {
+  return { x: 0, y: 0, scale: 1, rotate: 0 };
+}
+
+function objectUrl(blob) {
+  const url = URL.createObjectURL(blob);
+  ui.urls.add(url);
+  return url;
+}
+
+function releaseUrls() {
+  ui.urls.forEach((url) => URL.revokeObjectURL(url));
+  ui.urls.clear();
+}
+
+// 写真再現で選んだ画像を手放す（比べる写真は、画面を出たら忘れる）
+function clearCompareMemory() {
+  if (ui.compare) {
+    [ui.compare.mine?.url, ui.compare.ref?.url].filter(Boolean).forEach((url) => URL.revokeObjectURL(url));
+  }
+  ui.compare = null;
+}
+
+function photoStore() {
+  return ui.photoStorePromise;
+}
+
+// ---- 初期化・開く・戻る ----
+
+export function initSeichiPhotoScreen(ctx) {
+  ui.ctx = ctx;
+  ui.seichiStore = ctx.seichiStore ?? getSharedSeichiStore();
+  ui.photoStorePromise = ctx.photoStore ? Promise.resolve(ctx.photoStore) : getSharedSeichiPhotoStore();
+  ui.stack = [];
+  ui.compare = null;
+  ctx.onScreenChange?.((screenName) => {
+    if (screenName === "seichiPhoto") {
+      // ほかの画面（スポットの詳細など）から［戻る］で戻ってきたとき：描き直す（画像の URL は出たときに手放している）
+      if (ui.away && !ui.opening && ui.stack.length > 0) {
+        ui.away = false;
+        renderTop();
+      }
+      return;
+    }
+    ui.away = true;
+    clearCompareMemory();
+    releaseUrls();
+  });
+}
+
+// mode：compare ／ album ／ viewer ／ backup。from：開いた画面（［戻る］の行き先）
+export function openSeichiPhoto(mode, args = {}, { from = "seichi" } = {}) {
+  ui.opening = true;
+  try {
+    if (from === "seichiPhoto" && ui.stack.length > 0) ui.stack.push({ mode, args });
+    else {
+      ui.from = from === "seichiPhoto" ? "seichi" : from;
+      ui.stack = [{ mode, args }];
+      clearCompareMemory();
+    }
+    ui.away = false;
+    ui.ctx.navigate("seichiPhoto");
+    window.scrollTo?.(0, 0);
+    renderTop();
+  } finally {
+    ui.opening = false;
+  }
+}
+
+// この画面の中で次へ進む（アルバム → 写真1枚 など）
+function pushMode(mode, args = {}) {
+  ui.ctx.playClickSound?.();
+  ui.stack.push({ mode, args });
+  if (mode !== "compare") clearCompareMemory();
+  window.scrollTo?.(0, 0);
+  renderTop();
+}
+
+// ［戻る］：この画面の中で1つ前へ。最初の画面なら、開いた画面へ
+export function goBackInSeichiPhoto() {
+  ui.ctx.playBackSound?.();
+  const leaving = ui.stack.pop();
+  if (leaving?.mode === "compare") clearCompareMemory();
+  if (ui.stack.length === 0) {
+    clearCompareMemory();
+    releaseUrls();
+    ui.ctx.navigate(ui.from || "seichi");
+    return;
+  }
+  renderTop();
+}
+
+function renderTop() {
+  const top = ui.stack.at(-1);
+  if (!top) return;
+  releaseUrls();
+  ui.renderToken += 1;
+  const { title, content } = ui.ctx.elements;
+  if (title) title.textContent = top.mode === "album" && top.args?.spotId ? "この場所のアルバム" : MODE_TITLES[top.mode] ?? "写真";
+  content.replaceChildren();
+  content.dataset.photoMode = top.mode;
+  if (top.mode === "compare") renderCompare(top.args);
+  else if (top.mode === "album") renderAlbum(top.args);
+  else if (top.mode === "viewer") renderViewer(top.args);
+  else renderBackup();
+}
+
+// 描いている途中で別の画面に変わっていないか
+function stillCurrent(token) {
+  return token === ui.renderToken;
+}
+
+function spotOf(spotId) {
+  return spotId ? ui.ctx.getSpot?.(spotId) ?? null : null;
+}
+
+function spotHeader(spot, spotId) {
+  return h(
+    "div",
+    { class: "seichi-photo-spot" },
+    h("p", { class: "seichi-photo-spot-name", text: spot?.name ?? "このアプリの版に無い場所" }),
+    spot?.place ? h("p", { class: "seichi-note", text: spot.place }) : null,
+    spot && ui.ctx.openSpot ? h("button", { class: "seichi-text-button", type: "button", text: "この場所の詳細を見る", onclick: () => ui.ctx.openSpot(spotId) }) : null,
+  );
+}
+
+// ======================================================================
+// 写真再現
+// ======================================================================
+
+function renderCompare(args) {
+  const spotId = args?.spotId ?? null;
+  if (!ui.compare || ui.compare.spotId !== spotId) {
+    clearCompareMemory();
+    ui.compare = emptyCompare(spotId);
+  }
+  // 写真1枚の画面から「比べる」で来たとき：その写真を自分の写真にする
+  if (args?.minePhotoId && !ui.compare.mine) {
+    loadAlbumPhotoInto("mine", args.minePhotoId);
+  }
+  const content = ui.ctx.elements.content;
+  const spot = spotOf(spotId);
+  put(content, spotHeader(spot, spotId));
+
+  // 場面の確かめ方（公式の動画・投稿へのリンクだけ。画像は出さない）
+  const works = (spot?.works ?? []).filter((work) => work.videoUrl || work.postUrl);
+  put(
+    content,
+    h(
+      "details",
+      { class: "seichi-photo-ref-links", open: works.length > 0 && works.length <= 3 },
+      h("summary", { text: works.length > 0 ? `公式の動画・投稿で場面を確かめる（${works.length}件）` : "公式の動画・投稿で場面を確かめる" }),
+      h("p", { class: "seichi-note", text: "公式の写真・動画の画面は、アプリに入れていません。場面は公式の動画・投稿で確かめてください。再生位置は、確かめた場面だけ付けています。" }),
+      works.length === 0 ? h("p", { class: "seichi-note", text: "この場所には、リンクできる公式の動画・投稿がありません。" }) : null,
+      h(
+        "ul",
+        { class: "seichi-photo-ref-list" },
+        works.map((work) =>
+          h(
+            "li",
+            {},
+            h("span", { class: "seichi-photo-ref-title", text: work.title }),
+            work.videoUrl ? externalLink(work.videoUrl, work.timeLabel ? `公式の動画を見る（${work.timeLabel}から）` : "公式の動画を見る（再生位置は確かめていません）") : null,
+            work.postUrl ? externalLink(work.postUrl, "元の投稿を見る") : null,
+          ),
+        ),
+      ),
+    ),
+  );
+
+  const slots = h("div", { class: "seichi-cmp-slots", id: "seichi-cmp-slots" });
+  const stageBox = h("div", { class: "seichi-cmp-stage-box", id: "seichi-cmp-stage-box" });
+  const controls = h("div", { class: "seichi-cmp-controls", id: "seichi-cmp-controls" });
+  const saveBox = h("div", { class: "seichi-cmp-save", id: "seichi-cmp-save" });
+  put(content, slots, stageBox, controls, saveBox);
+  put(
+    content,
+    h(
+      "ul",
+      { class: "seichi-cautions seichi-cautions--common" },
+      h("li", { text: "比べた画像（2枚を重ねたもの）は、保存も共有もしません。保存・共有できるのは自分の写真だけです。" }),
+      h("li", { text: "端末から選んだ「比べる写真」は、この画面の中だけで使います（アルバムに入れません・どこにも送りません）。" }),
+      h("li", { text: "撮影のときは、通行のじゃまにならない所で、ほかの人が写らないようにしてください。私有地・立入禁止の場所には入らないでください。" }),
+    ),
+  );
+  renderCompareParts();
+}
+
+function renderCompareParts() {
+  renderCompareSlots();
+  renderCompareStage();
+  renderCompareControls();
+  renderCompareSave();
+}
+
+function slotStatusText(slot, role) {
+  if (!slot) return role === "mine" ? "まだ選んでいません" : "まだ選んでいません（選ばなくても、自分の写真だけで構図を確かめられます）";
+  if (slot.loading) return "写真を読み込んでいます…";
+  if (slot.source === "album") return `アルバムの写真（${formatDate(slot.date)}）`;
+  if (slot.source === "device") return "端末から選んだ写真（この画面の中だけ。保存しません）";
+  return "選んだ写真（まだ保存していません）";
+}
+
+function renderCompareSlots() {
+  const box = document.getElementById("seichi-cmp-slots");
+  if (!box || !ui.compare) return;
+  box.replaceChildren();
+  const state = ui.compare;
+  const refBox = h(
+    "section",
+    { class: "seichi-cmp-slot", "aria-label": "比べる写真", dataset: { slot: "ref" } },
+    h("p", { class: "seichi-cmp-slot-title" }, h("b", { text: "比べる写真" }), h("small", { text: "（左・下に出ます）" })),
+    h("p", { class: "seichi-cmp-slot-status", id: "seichi-cmp-ref-status", text: slotStatusText(state.ref, "ref") }),
+    h(
+      "div",
+      { class: "seichi-inline-actions" },
+      h("button", { class: "seichi-button seichi-button--ghost seichi-button--small", type: "button", text: "前に撮った写真から", onclick: () => togglePicker("ref") }),
+      fileButton("端末の写真を選ぶ", { id: "seichi-cmp-ref-file", onFile: (file) => selectDeviceImage("ref", file) }),
+      state.ref ? h("button", { class: "seichi-text-button", type: "button", text: "外す", onclick: () => clearSlot("ref") }) : null,
+    ),
+    h("p", { class: "seichi-note", text: "メンバーの写真など、参考にしたい写真を自分の端末から選べます。この画面の中だけで比べ、アプリには保存しません。" }),
+  );
+  const mineBox = h(
+    "section",
+    { class: "seichi-cmp-slot", "aria-label": "自分の写真", dataset: { slot: "mine" } },
+    h("p", { class: "seichi-cmp-slot-title" }, h("b", { text: "自分の写真" }), h("small", { text: "（右・上に出ます）" })),
+    h("p", { class: "seichi-cmp-slot-status", id: "seichi-cmp-mine-status", text: slotStatusText(state.mine, "mine") }),
+    h(
+      "div",
+      { class: "seichi-inline-actions" },
+      fileButton("カメラで撮る", { capture: true, id: "seichi-cmp-mine-camera", className: "seichi-button seichi-button--small", onFile: (file) => selectDeviceImage("mine", file) }),
+      fileButton("写真を選ぶ", { id: "seichi-cmp-mine-file", onFile: (file) => selectDeviceImage("mine", file) }),
+      h("button", { class: "seichi-button seichi-button--ghost seichi-button--small", type: "button", text: "アルバムから", onclick: () => togglePicker("mine") }),
+      state.mine ? h("button", { class: "seichi-text-button", type: "button", text: "外す", onclick: () => clearSlot("mine") }) : null,
+    ),
+    h(
+      "p",
+      { class: "seichi-note seichi-cmp-tip" },
+      h("b", { text: "撮るときのコツ：" }),
+      "比べる写真と同じ向き（縦・横）・同じ高さで、建物の角や道の線などの目印を合わせると近づきます。グリッド線を出すと合わせやすくなります。iPhone では、標準のカメラで撮ってから［写真を選ぶ］でも大丈夫です。",
+    ),
+  );
+  put(box, refBox, mineBox);
+  if (state.message) put(box, h("p", { class: "seichi-inline-message is-warn", role: "status", id: "seichi-cmp-message", text: state.message }));
+  if (state.picker) put(box, buildAlbumPicker(state.picker));
+}
+
+// アルバムから選ぶ一覧（この場所の自分の写真）
+function buildAlbumPicker(role) {
+  const box = h("div", { class: "seichi-cmp-picker", id: "seichi-cmp-picker", role: "group", "aria-label": role === "mine" ? "自分の写真をアルバムから選ぶ" : "比べる写真をアルバムから選ぶ" });
+  put(box, h("p", { class: "seichi-note", text: "読み込んでいます…" }));
+  const token = ui.renderToken;
+  photoStore()
+    .then((store) => store.list({ spotId: ui.compare?.spotId }))
+    .then((photos) => {
+      if (!stillCurrent(token) || !box.isConnected) return;
+      box.replaceChildren();
+      if (photos.length === 0) {
+        put(box, h("p", { class: "seichi-empty", text: "この場所の写真は、まだアルバムにありません。" }));
+        return;
+      }
+      put(box, h("p", { class: "seichi-note", text: role === "mine" ? "自分の写真にする写真を選んでください。" : "比べる写真にする写真を選んでください（前に来たときの写真など）。" }));
+      const grid = h("div", { class: "seichi-album-grid" });
+      photos.forEach((photo) => {
+        put(
+          grid,
+          h(
+            "button",
+            { class: "seichi-album-thumb", type: "button", "aria-label": `${formatDate(photo.date)}の写真を選ぶ`, dataset: { photoId: photo.photoId }, onclick: () => loadAlbumPhotoInto(role, photo.photoId) },
+            h("img", { src: objectUrl(photo.thumb), alt: "", width: String(photo.thumbWidth || 160), height: String(photo.thumbHeight || 160), loading: "lazy", decoding: "async" }),
+            h("span", { class: "seichi-album-thumb-date", text: formatDate(photo.date) }),
+          ),
+        );
+      });
+      put(box, grid);
+    })
+    .catch(() => {
+      if (box.isConnected) box.replaceChildren(h("p", { class: "seichi-inline-message is-warn", text: "アルバムを読み込めませんでした。" }));
+    });
+  return box;
+}
+
+function togglePicker(role) {
+  if (!ui.compare) return;
+  ui.ctx.playClickSound?.();
+  ui.compare.picker = ui.compare.picker === role ? null : role;
+  renderCompareSlots();
+}
+
+function setSlot(role, value) {
+  const state = ui.compare;
+  if (!state) return;
+  const old = state[role];
+  if (old?.url) URL.revokeObjectURL(old.url);
+  state[role] = value;
+  state.transforms[role] = identity();
+}
+
+function clearSlot(role) {
+  ui.ctx.playClickSound?.();
+  setSlot(role, null);
+  renderCompareParts();
+}
+
+async function loadAlbumPhotoInto(role, photoId) {
+  const state = ui.compare;
+  if (!state) return;
+  state.picker = null;
+  try {
+    const store = await photoStore();
+    const photo = await store.get(photoId);
+    if (!photo || ui.compare !== state) return;
+    setSlot(role, { blob: photo.blob, url: URL.createObjectURL(photo.blob), width: photo.width, height: photo.height, source: "album", photoId: photo.photoId, date: photo.date, memo: photo.memo });
+    state.message = "";
+  } catch {
+    state.message = "アルバムの写真を読み込めませんでした。";
+  }
+  if (ui.compare === state) renderCompareParts();
+}
+
+// 端末から選んだ写真：描き直して（撮影データを消して）小さくしてから使う（大きな写真でメモリーが足りなくならないように）
+async function selectDeviceImage(role, file) {
+  const state = ui.compare;
+  if (!state) return;
+  ui.ctx.playClickSound?.();
+  setSlot(role, { loading: true });
+  state.message = "";
+  renderCompareSlots();
+  try {
+    if (role === "mine") {
+      const images = await processPhotoFile(file);
+      if (ui.compare !== state) return;
+      setSlot("mine", { ...images, url: URL.createObjectURL(images.blob), source: "file" });
+    } else {
+      const image = await reencodeForShare(file, COMPARE_MAX_EDGE);
+      if (ui.compare !== state) return;
+      setSlot("ref", { blob: image.blob, url: URL.createObjectURL(image.blob), width: image.width, height: image.height, source: "device" });
+    }
+  } catch (error) {
+    if (ui.compare !== state) return;
+    setSlot(role, null);
+    state.message = photoErrorText(error);
+  }
+  renderCompareParts();
+}
+
+// ---- 比べる所（ステージ） ----
+
+// 比べる所の縦横比（自分の写真に合わせる。無ければ比べる写真、どちらも無ければ 3:4）。
+// 高さは画面の 70%（左右のときは 60%）までにし、横幅もその比で狭める（PC の横長の画面でも縦横比を崩さない）
+function paneStyle(state, maxHeightVh) {
+  const base = state.mine?.width ? state.mine : state.ref?.width ? state.ref : { width: 3, height: 4 };
+  const ratio = base.width / base.height;
+  return `aspect-ratio: ${base.width} / ${base.height}; max-width: min(100%, calc(${maxHeightVh}vh * ${ratio.toFixed(4)}));`;
+}
+
+function layerElement(role, slot) {
+  const layer = h("div", { class: `seichi-cmp-layer seichi-cmp-layer--${role}`, dataset: { layer: role } });
+  if (slot?.url) put(layer, h("img", { src: slot.url, alt: role === "mine" ? "自分の写真" : "比べる写真", draggable: "false" }));
+  else put(layer, h("span", { class: "seichi-cmp-placeholder", text: role === "mine" ? (slot?.loading ? "読み込んでいます…" : "自分の写真") : slot?.loading ? "読み込んでいます…" : "比べる写真" }));
+  return layer;
+}
+
+function renderCompareStage() {
+  const box = document.getElementById("seichi-cmp-stage-box");
+  const state = ui.compare;
+  if (!box || !state) return;
+  box.replaceChildren();
+  const tabs = h("div", { class: "seichi-cmp-layouts", role: "group", "aria-label": "比べ方" });
+  LAYOUTS.forEach((layout) => {
+    put(
+      tabs,
+      h("button", {
+        class: "seichi-chip",
+        type: "button",
+        "aria-pressed": String(state.layout === layout.id),
+        dataset: { layout: layout.id },
+        text: layout.label,
+        onclick: () => {
+          ui.ctx.playClickSound?.();
+          state.layout = layout.id;
+          renderCompareStage();
+          renderCompareControls();
+        },
+      }),
+    );
+  });
+  const stage = h("div", { class: `seichi-cmp-stage seichi-cmp-stage--${state.layout}${state.grid ? " has-grid" : ""}`, id: "seichi-cmp-stage", dataset: { layout: state.layout } });
+  if (state.layout === "side") {
+    const refPane = h("div", { class: "seichi-cmp-pane", dataset: { pane: "ref" }, style: paneStyle(state, 60) }, layerElement("ref", state.ref), h("span", { class: "seichi-cmp-label", text: "比べる写真" }), h("div", { class: "seichi-cmp-grid", "aria-hidden": "true" }));
+    const minePane = h("div", { class: "seichi-cmp-pane", dataset: { pane: "mine" }, style: paneStyle(state, 60) }, layerElement("mine", state.mine), h("span", { class: "seichi-cmp-label", text: "自分の写真" }), h("div", { class: "seichi-cmp-grid", "aria-hidden": "true" }));
+    attachGestures(refPane, () => "ref");
+    attachGestures(minePane, () => "mine");
+    put(stage, refPane, minePane);
+  } else {
+    const top = h("div", { class: "seichi-cmp-top", id: "seichi-cmp-top" }, layerElement("mine", state.mine));
+    const pane = h("div", { class: "seichi-cmp-pane seichi-cmp-pane--full", dataset: { pane: "both" }, style: paneStyle(state, 70) }, layerElement("ref", state.ref), top, h("div", { class: "seichi-cmp-grid", "aria-hidden": "true" }));
+    if (state.layout === "slider") {
+      const handle = h("div", { class: "seichi-cmp-handle", id: "seichi-cmp-handle", "aria-hidden": "true" }, h("span", { class: "seichi-cmp-handle-knob" }));
+      attachSliderHandle(handle, pane);
+      put(pane, handle, h("span", { class: "seichi-cmp-label seichi-cmp-label--left", text: "比べる" }), h("span", { class: "seichi-cmp-label seichi-cmp-label--right", text: "自分" }));
+    }
+    attachGestures(pane, () => ui.compare?.active ?? "ref");
+    put(stage, pane);
+  }
+  put(box, tabs, stage);
+  applyCompareView();
+}
+
+// 拡大・移動・回転・スライダー・透明度を、画面に反映する
+function applyCompareView() {
+  const state = ui.compare;
+  const stage = document.getElementById("seichi-cmp-stage");
+  if (!state || !stage) return;
+  stage.querySelectorAll("[data-layer]").forEach((layer) => {
+    const t = state.transforms[layer.dataset.layer];
+    layer.style.transform = `translate(${t.x}px, ${t.y}px) scale(${t.scale}) rotate(${t.rotate}deg)`;
+  });
+  const top = document.getElementById("seichi-cmp-top");
+  if (top) {
+    top.style.clipPath = state.layout === "slider" ? `inset(0 0 0 ${state.slider}%)` : "none";
+    top.style.opacity = state.layout === "overlay" ? String(state.opacity / 100) : "1";
+  }
+  const handle = document.getElementById("seichi-cmp-handle");
+  if (handle) handle.style.left = `${state.slider}%`;
+  stage.classList.toggle("has-grid", state.grid);
+}
+
+// 指・マウスで動かす（1本：移動、2本：拡大・縮小、ホイール：拡大・縮小）
+function attachGestures(pane, roleOf) {
+  const pointers = new Map();
+  pane.addEventListener("pointerdown", (event) => {
+    if (event.target.closest?.(".seichi-cmp-handle")) return;
+    if (!ui.compare) return;
+    const role = roleOf();
+    if (ui.compare.layout === "side" && ui.compare.active !== role) {
+      ui.compare.active = role;
+      renderCompareControls();
+    }
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    try {
+      pane.setPointerCapture(event.pointerId);
+    } catch {
+      // テストの合成イベントなど
+    }
+  });
+  pane.addEventListener("pointermove", (event) => {
+    if (!pointers.has(event.pointerId) || !ui.compare) return;
+    const t = ui.compare.transforms[roleOf()];
+    const before = [...pointers.values()].map((point) => ({ ...point }));
+    const previous = pointers.get(event.pointerId);
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size === 1) {
+      t.x += event.clientX - previous.x;
+      t.y += event.clientY - previous.y;
+    } else if (pointers.size >= 2) {
+      const after = [...pointers.values()];
+      const distance = (points) => Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+      const ratio = distance(before) > 0 ? distance(after) / distance(before) : 1;
+      t.scale = Math.min(SCALE_MAX, Math.max(SCALE_MIN, t.scale * ratio));
+    }
+    applyCompareView();
+    event.preventDefault();
+  });
+  const end = (event) => pointers.delete(event.pointerId);
+  pane.addEventListener("pointerup", end);
+  pane.addEventListener("pointercancel", end);
+  pane.addEventListener(
+    "wheel",
+    (event) => {
+      if (!ui.compare) return;
+      event.preventDefault();
+      const t = ui.compare.transforms[roleOf()];
+      t.scale = Math.min(SCALE_MAX, Math.max(SCALE_MIN, t.scale * (event.deltaY < 0 ? 1.1 : 1 / 1.1)));
+      applyCompareView();
+    },
+    { passive: false },
+  );
+}
+
+// スライダーの境界を指で動かす
+function attachSliderHandle(handle, pane) {
+  let dragging = false;
+  const move = (event) => {
+    const rect = pane.getBoundingClientRect();
+    if (!rect.width || !ui.compare) return;
+    ui.compare.slider = Math.round(Math.min(100, Math.max(0, ((event.clientX - rect.left) / rect.width) * 100)));
+    const range = document.getElementById("seichi-cmp-slider");
+    if (range) range.value = String(ui.compare.slider);
+    applyCompareView();
+  };
+  handle.addEventListener("pointerdown", (event) => {
+    dragging = true;
+    event.stopPropagation();
+    try {
+      handle.setPointerCapture(event.pointerId);
+    } catch {
+      // テストの合成イベントなど
+    }
+  });
+  handle.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+    event.preventDefault();
+    move(event);
+  });
+  handle.addEventListener("pointerup", () => (dragging = false));
+  handle.addEventListener("pointercancel", () => (dragging = false));
+}
+
+function renderCompareControls() {
+  const box = document.getElementById("seichi-cmp-controls");
+  const state = ui.compare;
+  if (!box || !state) return;
+  box.replaceChildren();
+  const target = h("div", { class: "seichi-cmp-target", role: "group", "aria-label": "動かす写真" });
+  [
+    { id: "ref", label: "比べる写真を動かす" },
+    { id: "mine", label: "自分の写真を動かす" },
+  ].forEach((item) =>
+    put(
+      target,
+      h("button", {
+        class: "seichi-chip",
+        type: "button",
+        "aria-pressed": String(state.active === item.id),
+        dataset: { target: item.id },
+        text: item.label,
+        onclick: () => {
+          state.active = item.id;
+          renderCompareControls();
+        },
+      }),
+    ),
+  );
+  const t = () => state.transforms[state.active];
+  const buttons = h(
+    "div",
+    { class: "seichi-inline-actions" },
+    h("button", { class: "seichi-icon-button", type: "button", "aria-label": "大きくする", text: "＋", onclick: () => { t().scale = Math.min(SCALE_MAX, t().scale * 1.2); applyCompareView(); } }),
+    h("button", { class: "seichi-icon-button", type: "button", "aria-label": "小さくする", text: "－", onclick: () => { t().scale = Math.max(SCALE_MIN, t().scale / 1.2); applyCompareView(); } }),
+    h("button", { class: "seichi-icon-button", type: "button", "aria-label": "右へ90度回す", text: "⟳", dataset: { action: "rotate" }, onclick: () => { t().rotate = (t().rotate + 90) % 360; applyCompareView(); } }),
+    h("button", {
+      class: "seichi-button seichi-button--ghost seichi-button--small",
+      type: "button",
+      text: "元に戻す",
+      dataset: { action: "reset" },
+      onclick: () => {
+        state.transforms = { mine: identity(), ref: identity() };
+        state.slider = 50;
+        state.opacity = 50;
+        renderCompareControls();
+        applyCompareView();
+      },
+    }),
+  );
+  const grid = h("input", { type: "checkbox", id: "seichi-cmp-grid-toggle", checked: state.grid });
+  grid.addEventListener("change", () => {
+    state.grid = grid.checked;
+    applyCompareView();
+  });
+  put(box, target, h("p", { class: "seichi-note", text: "写真を指でなぞると動き、2本の指で広げると大きくなります（PC はホイール）。" }), buttons, h("label", { class: "seichi-check", for: grid.id }, grid, h("span", { text: "グリッド線（3×3）を出す" })));
+  if (state.layout === "slider") {
+    const range = h("input", { type: "range", min: "0", max: "100", value: String(state.slider), id: "seichi-cmp-slider", class: "seichi-range", "aria-label": "境界の位置" });
+    range.addEventListener("input", () => {
+      state.slider = Number(range.value);
+      applyCompareView();
+    });
+    put(box, h("label", { class: "seichi-field", for: range.id }, h("span", { class: "seichi-field-label", text: "境界の位置（左：比べる写真／右：自分の写真）" }), range));
+  }
+  if (state.layout === "overlay") {
+    const range = h("input", { type: "range", min: "0", max: "100", value: String(state.opacity), id: "seichi-cmp-opacity", class: "seichi-range", "aria-label": "自分の写真の濃さ" });
+    range.addEventListener("input", () => {
+      state.opacity = Number(range.value);
+      applyCompareView();
+    });
+    put(box, h("label", { class: "seichi-field", for: range.id }, h("span", { class: "seichi-field-label", text: "自分の写真の濃さ（0：比べる写真だけ／100：自分の写真だけ）" }), range));
+  }
+}
+
+// 自分の写真の保存・共有（自分の写真だけ）
+function renderCompareSave() {
+  const box = document.getElementById("seichi-cmp-save");
+  const state = ui.compare;
+  if (!box || !state) return;
+  box.replaceChildren();
+  const mine = state.mine;
+  if (!mine || mine.loading) return;
+  if (mine.source === "file" && !mine.savedPhotoId) {
+    put(
+      box,
+      buildSaveForm({
+        spotId: state.spotId,
+        images: mine,
+        title: "自分の写真をアルバムに保存",
+        onSaved: (record) => {
+          mine.savedPhotoId = record.photoId;
+          mine.memo = record.memo;
+          renderCompareSave();
+          const message = document.getElementById("seichi-cmp-save-message");
+          if (message) message.hidden = false;
+        },
+      }),
+    );
+  } else {
+    put(
+      box,
+      h(
+        "p",
+        { class: "seichi-inline-message is-ok", id: "seichi-cmp-save-message" },
+        mine.savedPhotoId ? "自分の写真をアルバムに保存しました（この端末だけ）。" : "アルバムの写真です。",
+      ),
+    );
+  }
+  const shareSlot = h("div", { class: "seichi-share-slot", id: "seichi-cmp-share-slot" });
+  put(
+    box,
+    h(
+      "div",
+      { class: "seichi-inline-actions" },
+      h("button", { class: "seichi-button seichi-button--ghost seichi-button--small", type: "button", text: "自分の写真を共有する", id: "seichi-cmp-share", onclick: () => showPhotoShareConfirm(shareSlot, { blob: mine.blob, spotId: state.spotId, memo: mine.memo ?? "" }) }),
+      mine.savedPhotoId || mine.source === "album" ? h("button", { class: "seichi-text-button", type: "button", text: "アルバムを見る", onclick: () => pushMode("album", { spotId: state.spotId }) }) : null,
+    ),
+    shareSlot,
+  );
+}
+
+// ---- 保存のフォーム（写真再現・アルバムの［写真を追加］で同じものを使う） ----
+function buildSaveForm({ spotId, images, title, onSaved }) {
+  const visits = ui.seichiStore.visitsOf(spotId);
+  const today = todayInJapan();
+  const form = h("div", { class: "seichi-photo-save", role: "group", "aria-label": title });
+  const date = h("input", { type: "date", class: "seichi-input seichi-input--date", id: "seichi-photo-save-date", value: visits[0]?.date ?? today, max: today });
+  const visitSelect = h("select", { class: "seichi-select", id: "seichi-photo-save-visit" });
+  put(visitSelect, h("option", { value: "", text: "訪問の記録につなげない" }));
+  visits.forEach((visit) => put(visitSelect, h("option", { value: visit.visitId, text: `${formatDate(visit.date)}の訪問${visit.method === "gps" ? "（GPS）" : ""}` })));
+  put(visitSelect, h("option", { value: "new", text: "この日の訪問として新しく記録する" }));
+  const matchDate = () => {
+    const same = visits.find((visit) => visit.date === date.value);
+    if (visitSelect.value !== "new") visitSelect.value = same ? same.visitId : "";
+  };
+  matchDate();
+  date.addEventListener("change", matchDate);
+  const memo = h("textarea", { class: "seichi-textarea", id: "seichi-photo-save-memo", rows: "2", maxlength: String(PHOTO_MEMO_MAX_LENGTH), placeholder: "メモ（この端末だけ。共有には、選んだときだけ入ります）" });
+  const status = h("p", { class: "seichi-inline-message", role: "status", hidden: true });
+  const button = h("button", {
+    class: "seichi-button",
+    type: "button",
+    id: "seichi-photo-save-button",
+    text: "アルバムに保存する",
+    onclick: async () => {
+      ui.ctx.playClickSound?.();
+      button.disabled = true;
+      status.hidden = false;
+      status.className = "seichi-inline-message";
+      status.textContent = "保存しています…";
+      try {
+        const store = await photoStore();
+        let visitId = visitSelect.value || null;
+        if (visitId === "new") {
+          const visit = ui.seichiStore.addVisit(spotId, { date: date.value, method: "manual" });
+          visitId = visit?.visitId ?? null;
+        }
+        const record = await store.add({ spotId, visitId, date: date.value || today, memo: memo.value }, images);
+        status.className = "seichi-inline-message is-ok";
+        status.textContent = "アルバムに保存しました（この端末だけ）。";
+        onSaved?.(record);
+      } catch (error) {
+        button.disabled = false;
+        status.className = "seichi-inline-message is-warn";
+        status.textContent = photoStoreErrorText(error);
+      }
+    },
+  });
+  put(
+    form,
+    h("p", { class: "seichi-manual-title", text: title }),
+    h("p", { class: "seichi-note", text: "保存するのは自分の写真だけです（比べる写真は保存しません）。写真の位置情報などの撮影データは消してから保存します。" }),
+    h("label", { class: "seichi-field", for: date.id }, h("span", { class: "seichi-field-label", text: "訪問日" }), date),
+    h("label", { class: "seichi-field", for: visitSelect.id }, h("span", { class: "seichi-field-label", text: "巡礼の記録" }), visitSelect),
+    h("label", { class: "seichi-field", for: memo.id }, h("span", { class: "seichi-field-label", text: "メモ" }), memo),
+    button,
+    status,
+  );
+  return form;
+}
+
+// ======================================================================
+// 写真の共有（自分の写真だけ）
+// ======================================================================
+
+// slot：確認を出す所。photo：{ blob, spotId, memo }
+async function showPhotoShareConfirm(slot, photo) {
+  ui.ctx.playClickSound?.();
+  slot.replaceChildren(h("p", { class: "seichi-inline-message", role: "status", text: "共有する画像を準備しています（撮影データを消しています）…" }));
+  let prepared;
+  try {
+    prepared = await preparePhotoShareFile(photo.blob);
+  } catch (error) {
+    slot.replaceChildren(h("p", { class: "seichi-inline-message is-warn", text: photoErrorText(error) }));
+    return;
+  }
+  if (!slot.isConnected) return;
+  const spot = spotOf(photo.spotId);
+  const nav = ui.ctx.navigatorRef ?? navigator;
+  const spotUrl = spot && ui.ctx.appBaseUrl ? buildSeichiShareUrl(ui.ctx.appBaseUrl(), "spot", [photo.spotId]) : "";
+  const options = { includeSpot: false, includeMemo: false };
+  const preview = h("pre", { class: "seichi-share-preview", id: "seichi-photo-share-text" });
+  const contents = h("p", { class: "seichi-share-meta", id: "seichi-photo-share-contents" });
+  const excluded = h("p", { class: "seichi-share-meta", id: "seichi-photo-share-excluded" });
+  const status = h("p", { class: "seichi-inline-message", role: "status", hidden: true });
+  const text = () => buildPhotoShareText({ spotName: spot?.name ?? "", url: spotUrl, memo: photo.memo ?? "", ...options });
+  const refresh = () => {
+    const value = text();
+    preview.textContent = value || "（文は入りません。写真だけを共有します）";
+    contents.textContent = `入るもの：写真1枚（撮影データを消した画像・${prepared.width}×${prepared.height}）${options.includeSpot ? "・スポットの名前と共有リンク" : ""}${options.includeMemo ? "・メモ" : ""}`;
+    excluded.textContent = `入らないもの：位置情報（GPS）・撮影日時などの撮影データ・比べた写真・訪問の記録・現在地${options.includeSpot ? "" : "・スポットの名前"}${options.includeMemo ? "" : "・メモ"}`;
+  };
+  const check = (label, key, id) => {
+    const input = h("input", { type: "checkbox", id });
+    input.addEventListener("change", () => {
+      options[key] = input.checked;
+      refresh();
+    });
+    return h("label", { class: "seichi-check", for: id }, input, h("span", { text: label }));
+  };
+  const imageUrl = objectUrl(prepared.blob);
+  const canShare = canShareFile(prepared.file, nav);
+  const box = h(
+    "div",
+    { class: "seichi-share-confirm seichi-photo-share", role: "group", "aria-label": "共有する写真の確認" },
+    h("p", { class: "seichi-share-heading", text: "共有する内容を確かめてください" }),
+    h("img", { class: "seichi-photo-share-image", src: imageUrl, alt: "共有する写真", id: "seichi-photo-share-image" }),
+    h("p", { class: "seichi-share-meta", id: "seichi-photo-share-clean", text: prepared.clean ? "撮影データの確認：位置情報（GPS）・撮影日時などは入っていません（画像を描き直して確かめました）。" : "撮影データを確かめられませんでした。" }),
+    spot ? check(`文にスポットの名前「${spot.name}」と共有リンクを入れる`, "includeSpot", "seichi-photo-share-spot") : null,
+    photo.memo ? check("文にメモを入れる", "includeMemo", "seichi-photo-share-memo") : null,
+    preview,
+    contents,
+    excluded,
+    h("p", { class: "seichi-notice seichi-notice--warn", text: "ほかの人の顔・車のナンバー・家の表札など、写ってはいけないものが写っていないか確かめてから共有してください。" }),
+    h(
+      "div",
+      { class: "seichi-inline-actions" },
+      canShare
+        ? h("button", {
+            class: "seichi-button",
+            type: "button",
+            text: "共有する",
+            id: "seichi-photo-share-go",
+            onclick: async () => {
+              const result = await sharePhotoFile({ file: prepared.file, text: text() }, nav);
+              status.hidden = false;
+              if (result.method === "shared") status.textContent = "共有しました。";
+              else if (result.method === "cancelled") status.textContent = "共有をやめました（何も送っていません）。";
+              else status.textContent = "共有できませんでした。［画像を保存する］で保存してから送ってください。";
+            },
+          })
+        : null,
+      h("button", {
+        class: canShare ? "seichi-button seichi-button--ghost" : "seichi-button",
+        type: "button",
+        text: "画像を保存する",
+        id: "seichi-photo-share-save",
+        onclick: () => {
+          const ok = downloadBlob(prepared.blob, SHARE_PHOTO_FILE_NAME);
+          status.hidden = false;
+          status.textContent = ok ? "画像を保存しました（ダウンロード）。見つからないときは、上の画像を長押しして保存してください。" : "上の画像を長押しして保存してください。";
+        },
+      }),
+      h("button", { class: "seichi-button seichi-button--ghost", type: "button", text: "やめる", onclick: () => slot.replaceChildren() }),
+    ),
+    canShare ? null : h("p", { class: "seichi-note", text: "この端末のブラウザでは共有の画面が使えないため、画像を保存してから送ってください。" }),
+    status,
+  );
+  refresh();
+  slot.replaceChildren(box);
+  box.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+}
+
+// ======================================================================
+// 巡礼アルバム
+// ======================================================================
+
+async function renderAlbum(args) {
+  const token = ui.renderToken;
+  const spotId = args?.spotId ?? null;
+  const content = ui.ctx.elements.content;
+  const loading = h("p", { class: "seichi-note", text: "アルバムを読み込んでいます…" });
+  put(content, loading);
+  let store;
+  let photos;
+  try {
+    store = await photoStore();
+    photos = await store.list(spotId ? { spotId } : {});
+  } catch {
+    if (stillCurrent(token)) loading.replaceWith(h("p", { class: "seichi-notice seichi-notice--warn", text: "アルバムを読み込めませんでした。アプリを開き直してから、もう一度お試しください。" }));
+    return;
+  }
+  const estimate = await estimateStorage(ui.ctx.navigatorRef ?? navigator);
+  if (!stillCurrent(token)) return;
+  loading.remove();
+  const spotCount = new Set(photos.map((photo) => photo.spotId)).size;
+  if (spotId) put(content, spotHeader(spotOf(spotId), spotId));
+  put(
+    content,
+    h(
+      "div",
+      { class: "seichi-album-summary" },
+      h("p", { class: "seichi-summary-count", id: "seichi-album-count" }, h("b", { text: `写真 ${photos.length}枚` }), spotId ? "" : `（${spotCount}か所）`),
+      h("p", { class: "seichi-note", text: `この端末だけに保存しています（サーバーには送りません）${estimate ? `。この端末でアプリが使っている容量：${formatBytes(estimate.usage)}${estimate.quota ? `（目安の上限 ${formatBytes(estimate.quota)}）` : ""}` : ""}。` }),
+      store.persistent ? null : h("p", { class: "seichi-notice seichi-notice--warn", text: "この端末のブラウザでは写真を保存し続けられません（プライベートブラウズなど）。アプリを閉じると消えます。" }),
+      h("p", { class: "seichi-note", text: "ブラウザのサイトデータを消すと、写真も消えます。ときどきバックアップを取ってください。" }),
+      h("button", { class: "seichi-text-button", type: "button", text: "バックアップ・復元", onclick: () => pushMode("backup") }),
+    ),
+  );
+
+  // この場所に写真を足す
+  if (spotId) {
+    const addBox = h("div", { class: "seichi-album-add", id: "seichi-album-add" });
+    const showForm = async (file) => {
+      ui.ctx.playClickSound?.();
+      addBox.replaceChildren(h("p", { class: "seichi-inline-message", role: "status", text: "写真を読み込んでいます…" }));
+      try {
+        const images = await processPhotoFile(file);
+        if (!addBox.isConnected) return;
+        addBox.replaceChildren(
+          h("img", { class: "seichi-album-add-preview", src: objectUrl(images.blob), alt: "追加する写真" }),
+          buildSaveForm({ spotId, images, title: "この写真をアルバムに保存", onSaved: () => setTimeout(() => renderTop(), 600) }),
+        );
+      } catch (error) {
+        addBox.replaceChildren(h("p", { class: "seichi-inline-message is-warn", text: photoErrorText(error) }));
+      }
+    };
+    put(
+      content,
+      h(
+        "div",
+        { class: "seichi-inline-actions" },
+        fileButton("カメラで撮る", { capture: true, className: "seichi-button seichi-button--small", id: "seichi-album-camera", onFile: showForm }),
+        fileButton("写真を追加", { id: "seichi-album-file", onFile: showForm }),
+        h("button", { class: "seichi-button seichi-button--ghost seichi-button--small", type: "button", text: "写真再現を開く", onclick: () => pushMode("compare", { spotId }) }),
+      ),
+      addBox,
+    );
+  }
+
+  if (photos.length === 0) {
+    put(content, h("p", { class: "seichi-empty", text: spotId ? "この場所の写真はまだありません。［カメラで撮る］［写真を追加］か、写真再現から保存できます。" : "写真はまだありません。スポットの詳細の［写真再現］か［この場所のアルバム］から保存できます。" }));
+    if (!spotId) put(content, h("p", { class: "seichi-note", text: "公式の写真や、比べるために選んだ写真は、アルバムに自動では入りません。" }));
+    return;
+  }
+
+  // 場所ごと（新しい写真のある場所から）
+  const groups = new Map();
+  photos.forEach((photo) => {
+    if (!groups.has(photo.spotId)) groups.set(photo.spotId, []);
+    groups.get(photo.spotId).push(photo);
+  });
+  groups.forEach((items, groupSpotId) => {
+    const spot = spotOf(groupSpotId);
+    const works = (spot?.works ?? []).slice(0, 2).map((work) => work.title);
+    const section = h(
+      "section",
+      { class: "seichi-album-group", dataset: { spotId: groupSpotId }, "aria-label": spot?.name ?? "このアプリの版に無い場所" },
+      spotId
+        ? null
+        : h(
+            "div",
+            { class: "seichi-album-group-head" },
+            h("h3", { class: "seichi-section-title", text: `${spot?.name ?? "このアプリの版に無い場所"}（${items.length}枚）` }),
+            works.length > 0 ? h("p", { class: "seichi-note", text: `関係する作品：${works.join("・")}${(spot?.works?.length ?? 0) > 2 ? " ほか" : ""}` }) : null,
+            spot?.memberNames?.length ? h("p", { class: "seichi-note", text: `メンバー：${spot.memberNames.slice(0, 4).join("・")}${spot.memberNames.length > 4 ? " ほか" : ""}` }) : null,
+            h("button", { class: "seichi-text-button", type: "button", text: "この場所の写真だけを見る", onclick: () => pushMode("album", { spotId: groupSpotId }) }),
+          ),
+    );
+    const grid = h("div", { class: "seichi-album-grid" });
+    items.forEach((photo) => {
+      put(
+        grid,
+        h(
+          "button",
+          { class: "seichi-album-thumb", type: "button", "aria-label": `${formatDate(photo.date)}の写真を大きく見る`, dataset: { photoId: photo.photoId }, onclick: () => pushMode("viewer", { photoId: photo.photoId }) },
+          h("img", { src: objectUrl(photo.thumb), alt: "", width: String(photo.thumbWidth || 160), height: String(photo.thumbHeight || 160), loading: "lazy", decoding: "async" }),
+          h("span", { class: "seichi-album-thumb-date", text: formatDate(photo.date) }),
+          photo.memo ? h("span", { class: "seichi-album-thumb-memo", text: photo.memo }) : null,
+        ),
+      );
+    });
+    put(section, grid);
+    put(content, section);
+  });
+}
+
+// ======================================================================
+// 写真1枚
+// ======================================================================
+
+async function renderViewer(args) {
+  const token = ui.renderToken;
+  const content = ui.ctx.elements.content;
+  let photo;
+  try {
+    photo = await (await photoStore()).get(args?.photoId);
+  } catch {
+    photo = null;
+  }
+  if (!stillCurrent(token)) return;
+  if (!photo) {
+    put(content, h("p", { class: "seichi-empty", text: "この写真は見つかりませんでした（ほかの画面で消した可能性があります）。" }));
+    return;
+  }
+  const spot = spotOf(photo.spotId);
+  const visit = photo.visitId ? ui.seichiStore.visitsOf(photo.spotId).find((item) => item.visitId === photo.visitId) : null;
+  const image = h("img", { class: "seichi-viewer-image", src: objectUrl(photo.blob), alt: `${formatDate(photo.date)}の写真`, id: "seichi-viewer-image" });
+  const frame = h("div", { class: "seichi-viewer-frame" }, image);
+  const zoom = h("button", {
+    class: "seichi-text-button",
+    type: "button",
+    text: "拡大して見る",
+    onclick: () => {
+      const zoomed = frame.classList.toggle("is-zoomed");
+      zoom.textContent = zoomed ? "画面に合わせる" : "拡大して見る";
+    },
+  });
+  const shareSlot = h("div", { class: "seichi-share-slot", id: "seichi-viewer-share-slot" });
+  const editSlot = h("div", { class: "seichi-viewer-edit", id: "seichi-viewer-edit-slot" });
+  const status = h("p", { class: "seichi-inline-message", role: "status", hidden: true, id: "seichi-viewer-status" });
+  put(
+    content,
+    spotHeader(spot, photo.spotId),
+    frame,
+    zoom,
+    h(
+      "div",
+      { class: "seichi-viewer-info" },
+      h("p", {}, h("b", { text: "訪問日：" }), formatDate(photo.date)),
+      photo.memo ? h("p", { class: "seichi-visit-memo", text: photo.memo }) : null,
+      visit ? h("p", { class: "seichi-note", text: `巡礼の記録（${formatDate(visit.date)}・${visit.method === "gps" ? "GPS で確認" : "手動"}）につないでいます。` }) : null,
+      h("p", { class: "seichi-note", text: `${photo.width}×${photo.height}・${formatBytes(photo.size)}・この端末だけに保存` }),
+    ),
+    h(
+      "div",
+      { class: "seichi-inline-actions" },
+      h("button", { class: "seichi-button seichi-button--small", type: "button", text: "共有する", id: "seichi-viewer-share", onclick: () => showPhotoShareConfirm(shareSlot, { blob: photo.blob, spotId: photo.spotId, memo: photo.memo }) }),
+      h("button", { class: "seichi-button seichi-button--ghost seichi-button--small", type: "button", text: "写真再現で比べる", onclick: () => pushMode("compare", { spotId: photo.spotId, minePhotoId: photo.photoId }) }),
+    ),
+    shareSlot,
+    h(
+      "div",
+      { class: "seichi-inline-actions" },
+      h("button", { class: "seichi-text-button", type: "button", text: "日付・メモを直す", id: "seichi-viewer-edit", onclick: () => showEdit() }),
+      fileButton("写真を入れ替える", {
+        className: "seichi-text-button",
+        id: "seichi-viewer-replace",
+        onFile: async (file) => {
+          status.hidden = false;
+          status.className = "seichi-inline-message";
+          status.textContent = "写真を入れ替えています…";
+          try {
+            const images = await processPhotoFile(file);
+            await (await photoStore()).replaceImage(photo.photoId, images);
+            renderTop();
+          } catch (error) {
+            status.className = "seichi-inline-message is-warn";
+            status.textContent = error?.name === "SeichiPhotoStoreError" ? photoStoreErrorText(error) : photoErrorText(error);
+          }
+        },
+      }),
+      h("button", { class: "seichi-text-button seichi-text-button--danger", type: "button", text: "削除", id: "seichi-viewer-delete", onclick: () => showDeleteConfirm() }),
+    ),
+    editSlot,
+    status,
+  );
+
+  function showEdit() {
+    editSlot.replaceChildren();
+    const date = h("input", { type: "date", class: "seichi-input seichi-input--date", value: photo.date, max: todayInJapan(), "aria-label": "訪問日" });
+    const memo = h("textarea", { class: "seichi-textarea", rows: "2", maxlength: String(PHOTO_MEMO_MAX_LENGTH), "aria-label": "メモ" });
+    memo.value = photo.memo;
+    put(
+      editSlot,
+      date,
+      memo,
+      h(
+        "div",
+        { class: "seichi-inline-actions" },
+        h("button", {
+          class: "seichi-button seichi-button--small",
+          type: "button",
+          text: "保存",
+          onclick: async () => {
+            try {
+              await (await photoStore()).update(photo.photoId, { date: date.value, memo: memo.value });
+              renderTop();
+            } catch (error) {
+              status.hidden = false;
+              status.className = "seichi-inline-message is-warn";
+              status.textContent = photoStoreErrorText(error);
+            }
+          },
+        }),
+        h("button", { class: "seichi-text-button", type: "button", text: "やめる", onclick: () => editSlot.replaceChildren() }),
+      ),
+    );
+  }
+
+  function showDeleteConfirm() {
+    ui.ctx.playClickSound?.();
+    editSlot.replaceChildren(
+      h(
+        "div",
+        { class: "seichi-delete-confirm", role: "group", "aria-label": "写真の削除の確認" },
+        h("p", { class: "seichi-visit-confirm", text: "この写真を削除しますか？（元に戻せません。バックアップのファイルに入っていれば、復元できます）" }),
+        h(
+          "div",
+          { class: "seichi-inline-actions" },
+          h("button", {
+            class: "seichi-button seichi-button--small seichi-button--danger",
+            type: "button",
+            text: "削除する",
+            id: "seichi-viewer-delete-confirm",
+            onclick: async () => {
+              try {
+                await (await photoStore()).remove(photo.photoId);
+                ui.stack.pop();
+                if (ui.stack.length === 0) {
+                  ui.ctx.navigate(ui.from || "seichi");
+                  return;
+                }
+                renderTop();
+              } catch (error) {
+                status.hidden = false;
+                status.className = "seichi-inline-message is-warn";
+                status.textContent = photoStoreErrorText(error);
+              }
+            },
+          }),
+          h("button", { class: "seichi-text-button", type: "button", text: "やめる", onclick: () => editSlot.replaceChildren() }),
+        ),
+      ),
+    );
+  }
+}
+
+// ======================================================================
+// バックアップ・復元
+// ======================================================================
+
+async function renderBackup() {
+  const token = ui.renderToken;
+  const content = ui.ctx.elements.content;
+  const loading = h("p", { class: "seichi-note", text: "読み込んでいます…" });
+  put(content, loading);
+  let store;
+  let photos;
+  try {
+    store = await photoStore();
+    photos = await store.list();
+  } catch {
+    photos = null;
+  }
+  if (!stillCurrent(token)) return;
+  loading.remove();
+  let records = ui.seichiStore.snapshot();
+  let photoBytes = (photos ?? []).reduce((sum, photo) => sum + (photo.size || 0), 0);
+  put(
+    content,
+    h(
+      "p",
+      { class: "seichi-panel-lead" },
+      "巡礼の記録（行きたい場所・訪問の記録・ルート）と、アルバムの写真を、1つのファイル（.json）にまとめて保存します。アプリのバックアップ（Firebase）とは別で、サーバーには送りません。",
+    ),
+  );
+
+  // ---- 書き出す ----
+  const exportBox = h("section", { class: "seichi-spot-section", "aria-labelledby": "seichi-backup-export-title" }, h("h3", { class: "seichi-section-title", id: "seichi-backup-export-title", text: "ファイルに保存する" }));
+  const includePhotos = h("input", { type: "checkbox", id: "seichi-backup-include-photos", checked: true });
+  const summary = h("p", { class: "seichi-share-meta", id: "seichi-backup-summary" });
+  const updateSummary = () => {
+    const photoPart = includePhotos.checked ? `・写真 ${(photos ?? []).length}枚` : "（写真は入れない）";
+    const size = 2000 + JSON.stringify(records).length + (includePhotos.checked ? Math.round(photoBytes * 1.34) : 0);
+    summary.textContent = `入るもの：訪問の記録 ${records.visits.length}件・行きたい場所 ${Object.keys(records.wish).length}か所・巡礼ルート ${records.routes.length}件${photoPart}（${formatBytes(size)}）`;
+  };
+  includePhotos.addEventListener("change", updateSummary);
+  updateSummary();
+  // 復元したあと：入るものの数を新しくする（この画面を開き直さなくてよいように）
+  ui.refreshBackupSummary = async () => {
+    try {
+      photos = await (await photoStore()).list();
+    } catch {
+      return;
+    }
+    records = ui.seichiStore.snapshot();
+    photoBytes = photos.reduce((sum, photo) => sum + (photo.size || 0), 0);
+    if (summary.isConnected) updateSummary();
+  };
+  const exportStatus = h("p", { class: "seichi-inline-message", role: "status", hidden: true, id: "seichi-backup-export-status" });
+  const exportResult = h("div", { class: "seichi-inline-actions", id: "seichi-backup-export-result" });
+  const makeButton = h("button", {
+    class: "seichi-button",
+    type: "button",
+    id: "seichi-backup-make",
+    text: "バックアップのファイルを作る",
+    onclick: async () => {
+      ui.ctx.playClickSound?.();
+      makeButton.disabled = true;
+      exportResult.replaceChildren();
+      exportStatus.hidden = false;
+      exportStatus.className = "seichi-inline-message";
+      exportStatus.textContent = "ファイルを作っています…";
+      try {
+        const list = includePhotos.checked ? await (await photoStore()).list() : [];
+        const built = await buildBackupBlob({
+          records: ui.seichiStore.snapshot(),
+          photos: list,
+          onProgress: (done, total) => {
+            exportStatus.textContent = `ファイルを作っています…（写真 ${done}／${total}）`;
+          },
+        });
+        const name = backupFileName();
+        const file = typeof File === "function" ? new File([built.blob], name, { type: "application/json" }) : built.blob;
+        const nav = ui.ctx.navigatorRef ?? navigator;
+        exportStatus.className = "seichi-inline-message is-ok";
+        exportStatus.textContent = `ファイルを作りました（${name}・${formatBytes(built.blob.size)}・写真 ${built.photoCount}枚）。下のボタンで保存してください。`;
+        const canShare = typeof nav?.share === "function" && (() => {
+          try {
+            return nav.canShare?.({ files: [file] }) === true;
+          } catch {
+            return false;
+          }
+        })();
+        put(
+          exportResult,
+          canShare
+            ? h("button", {
+                class: "seichi-button",
+                type: "button",
+                text: "ファイルに保存・送る",
+                id: "seichi-backup-share",
+                onclick: async () => {
+                  try {
+                    await nav.share({ files: [file] });
+                    exportStatus.textContent = "保存の画面を開きました。iPhone では「ファイルに保存」を選ぶと、ファイル アプリに残せます。";
+                  } catch (error) {
+                    exportStatus.textContent = error?.name === "AbortError" ? "保存をやめました。" : "保存の画面を開けませんでした。［ダウンロードする］をお試しください。";
+                  }
+                },
+              })
+            : null,
+          h("button", {
+            class: canShare ? "seichi-button seichi-button--ghost" : "seichi-button",
+            type: "button",
+            text: "ダウンロードする",
+            id: "seichi-backup-download",
+            onclick: () => {
+              downloadBlob(built.blob, name);
+              exportStatus.textContent = "ダウンロードしました（ブラウザのダウンロードの場所に保存されます）。";
+            },
+          }),
+        );
+      } catch (error) {
+        exportStatus.className = "seichi-inline-message is-warn";
+        exportStatus.textContent = "ファイルを作れませんでした（メモリー・容量が足りない可能性があります）。写真を入れずに作るか、ほかのアプリを閉じてからお試しください。";
+        console.error("[聖地巡礼] バックアップを作れませんでした", error);
+      } finally {
+        makeButton.disabled = false;
+      }
+    },
+  });
+  put(
+    exportBox,
+    summary,
+    h("label", { class: "seichi-check", for: includePhotos.id }, includePhotos, h("span", { text: "写真を入れる（入れないと、ファイルが小さくなります）" })),
+    h("p", { class: "seichi-notice seichi-notice--warn", text: "このファイルには、写真・メモ・訪問日が入ります。ほかの人に送らないでください（自分の保存用です）。" }),
+    makeButton,
+    exportStatus,
+    exportResult,
+  );
+  put(content, exportBox);
+
+  // ---- 戻す ----
+  const restoreBox = h("section", { class: "seichi-spot-section", "aria-labelledby": "seichi-backup-restore-title" }, h("h3", { class: "seichi-section-title", id: "seichi-backup-restore-title", text: "ファイルから戻す（復元）" }));
+  const restoreSlot = h("div", { class: "seichi-backup-restore", id: "seichi-backup-restore-slot" });
+  put(
+    restoreBox,
+    h("p", { class: "seichi-note", text: "今の記録・写真は消えません。ファイルの中で、この端末にまだ無い記録・写真だけを足します（同じものは今の端末の方を残します）。" }),
+    fileButton("バックアップのファイルを選ぶ", { accept: "application/json,.json", className: "seichi-button seichi-button--ghost", id: "seichi-backup-file", onFile: (file) => showRestorePreview(restoreSlot, file) }),
+    restoreSlot,
+  );
+  put(content, restoreBox);
+  if (photos === null) put(content, h("p", { class: "seichi-notice seichi-notice--warn", text: "アルバムを読み込めなかったため、写真の数は分かりません。" }));
+}
+
+// バックアップを作った日（日本時間）。読めなければ ""
+function exportedDateText(iso) {
+  const time = Date.parse(iso ?? "");
+  return Number.isFinite(time) ? formatDate(todayInJapan(new Date(time))) : "";
+}
+
+async function showRestorePreview(slot, file) {
+  ui.ctx.playClickSound?.();
+  slot.replaceChildren(h("p", { class: "seichi-inline-message", role: "status", text: "ファイルを確かめています…" }));
+  let preview;
+  let store;
+  try {
+    store = await photoStore();
+    const existing = new Set((await store.list()).map((photo) => photo.photoId));
+    preview = await previewBackupFile(file, { seichiStore: ui.seichiStore, existingPhotoIds: existing });
+  } catch (error) {
+    slot.replaceChildren(h("p", { class: "seichi-inline-message is-warn", id: "seichi-backup-restore-error", text: backupErrorText(error) }));
+    return;
+  }
+  const status = h("p", { class: "seichi-inline-message", role: "status", hidden: true, id: "seichi-backup-restore-status" });
+  const go = h("button", {
+    class: "seichi-button",
+    type: "button",
+    text: "復元する（足すだけ）",
+    id: "seichi-backup-restore-go",
+    onclick: async () => {
+      ui.ctx.playClickSound?.();
+      go.disabled = true;
+      status.hidden = false;
+      status.className = "seichi-inline-message";
+      status.textContent = "復元しています…";
+      try {
+        const result = await restoreBackupFile(file, {
+          seichiStore: ui.seichiStore,
+          photoStore: store,
+          makeImages: (blob) => processPhotoFile(blob),
+          onProgress: (done, total) => {
+            status.textContent = `復元しています…（写真 ${done}／${total}）`;
+          },
+        });
+        const added = result.records.added;
+        const lines = [
+          `訪問の記録を ${added.visits}件・行きたい場所を ${added.wish}か所・ルートを ${added.routes}件・写真を ${result.photos.added}枚 足しました。`,
+          result.records.skipped.visits + result.records.skipped.routes + result.photos.skipped > 0 ? `同じものがすでにあったため、今の端末の方を残しました（訪問の記録 ${result.records.skipped.visits}件・ルート ${result.records.skipped.routes}件・写真 ${result.photos.skipped}枚）。` : "",
+          result.photos.failed > 0 ? `読めなかった写真が ${result.photos.failed}枚ありました（飛ばしました）。` : "",
+          result.photos.stopped ? "途中で保存できる容量（または枚数）が足りなくなったため、そこで止めました。今ある写真は消えていません。" : "",
+          result.records.saved === false ? "記録をこの端末に保存できませんでした（容量がいっぱいなど）。" : "",
+        ].filter(Boolean);
+        status.className = result.photos.stopped || result.records.saved === false ? "seichi-inline-message is-warn" : "seichi-inline-message is-ok";
+        status.textContent = lines.join("");
+        ui.refreshBackupSummary?.();
+      } catch (error) {
+        status.className = "seichi-inline-message is-warn";
+        status.textContent = error?.name === "SeichiBackupError" ? backupErrorText(error) : "復元できませんでした。今の記録・写真は消えていません。";
+        go.disabled = false;
+      }
+    },
+  });
+  slot.replaceChildren(
+    h(
+      "div",
+      { class: "seichi-share-confirm", role: "group", "aria-label": "復元する内容の確認" },
+      h("p", { class: "seichi-share-heading", text: "復元する内容を確かめてください" }),
+      h(
+        "ul",
+        { class: "seichi-cautions", id: "seichi-backup-preview" },
+        exportedDateText(preview.exportedAt) ? h("li", { text: `ファイルを作った日：${exportedDateText(preview.exportedAt)}` }) : null,
+        h("li", { text: `訪問の記録 ${preview.visits}件（この端末に同じ記録 ${preview.duplicateVisits}件）` }),
+        h("li", { text: `行きたい場所 ${preview.wish}か所・巡礼ルート ${preview.routes}件（同じルート ${preview.duplicateRoutes}件）` }),
+        h("li", { text: `写真 ${preview.photos}枚（この端末に同じ写真 ${preview.duplicatePhotos}枚）` }),
+        preview.invalidPhotos > 0 ? h("li", { text: `形が正しくない写真 ${preview.invalidPhotos}枚（足しません）` }) : null,
+      ),
+      h("p", { class: "seichi-note", text: "復元しても、今の記録・写真は消えません・書き換えません。同じものは今の端末の方を残します。" }),
+      h("div", { class: "seichi-inline-actions" }, go, h("button", { class: "seichi-button seichi-button--ghost", type: "button", text: "やめる", onclick: () => slot.replaceChildren() })),
+      status,
+    ),
+  );
+}
+
+// テスト用：今の状態
+export function getSeichiPhotoUiStateForTest() {
+  return {
+    mode: ui.stack.at(-1)?.mode ?? null,
+    stackDepth: ui.stack.length,
+    from: ui.from,
+    compare: ui.compare
+      ? { layout: ui.compare.layout, active: ui.compare.active, hasMine: Boolean(ui.compare.mine?.blob), hasRef: Boolean(ui.compare.ref?.blob), refSource: ui.compare.ref?.source ?? null, transforms: JSON.parse(JSON.stringify(ui.compare.transforms)), slider: ui.compare.slider, opacity: ui.compare.opacity }
+      : null,
+    urlCount: ui.urls.size,
+  };
+}

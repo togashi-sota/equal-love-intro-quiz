@@ -3,7 +3,7 @@
 // 地図のタブは開かない（テストでは地図の画像〈OpenStreetMap〉を読み込まない）。
 import { initSeichiScreen, openSeichi, openSeichiShared, openSpot, listSeichiSpotIds, getSeichiUiStateForTest, positionErrorText } from "../js/seichiScreen.js";
 import { createSeichiStore, createMemoryStorage } from "../js/seichiStore.js";
-import { registerSeichiPhotoFeature, resetSeichiPhotoFeatureForTest } from "../js/seichiPhotoHooks.js";
+import { registerSeichiPhotoFeature, resetSeichiPhotoFeatureForTest, notifySeichiPhotosChanged } from "../js/seichiPhotoHooks.js";
 import { OSM_TILE_URL, OSM_ATTRIBUTION, LEAFLET_SCRIPT_URL, MARKERCLUSTER_SCRIPT_URL } from "../js/seichiMap.js";
 import { SEICHI_SPOTS } from "../js/data/seichiSpots.js";
 import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
@@ -191,6 +191,15 @@ async function runScreenTests() {
     registerSeichiPhotoFeature({ openCompare: ({ spotId }) => (comparedSpot = spotId) });
     spotBox.querySelector("#seichi-spot-compare").click();
     assertEqual([spotBox.querySelector("#seichi-spot-compare")?.disabled, comparedSpot], [false, "nippon-budokan"], "写真再現：登録されたら押せる（スポットの id を渡す）");
+    // 【2026-12-03 第2段階】この場所の自分の写真の枚数（写真が増えた・消えたら数え直す）
+    let photoCount = 2;
+    registerSeichiPhotoFeature({ openCompare: () => {}, countPhotos: async () => photoCount });
+    await wait(10);
+    assertEqual(spotBox.querySelector("#seichi-spot-photo-count")?.textContent, "この場所の自分の写真：2枚", "詳細：この場所の自分の写真の枚数");
+    photoCount = 0;
+    notifySeichiPhotosChanged();
+    await wait(10);
+    assertEqual(spotBox.querySelector("#seichi-spot-photo-count")?.hidden, true, "写真が消えたら数え直す（0枚なら出さない）");
     resetSeichiPhotoFeatureForTest();
 
     // 共有リンクで開く：ルート

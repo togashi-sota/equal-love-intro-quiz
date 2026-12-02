@@ -373,7 +373,9 @@ import {
   resetAnnouncementDoneAndRecheck,
 } from "./newSingleAnnouncement.js";
 // 【2026-12-03新設】聖地巡礼モード（地図・一覧・メンバー別・マイ巡礼・スポットの詳細・巡礼ルート・共有リンク）
-import { initSeichiScreen, openSeichi, openSeichiShared, listSeichiSpotIds } from "./seichiScreen.js";
+import { initSeichiScreen, openSeichi, openSeichiShared, listSeichiSpotIds, openSpot as openSeichiSpot, getSeichiSpotSummary } from "./seichiScreen.js";
+// 写真再現・巡礼アルバム・バックアップの入口（小さなファイル。写真の仕組みの本体は、開いたときに初めて読み込む）
+import { initSeichiPhotoEntry } from "./seichiPhotoEntry.js";
 import { readSeichiShareFromUrl, urlWithoutSeichiShare } from "./seichiShare.js";
 
 // センターお祝いポップアップのDOM要素参照と、「見た！」ボタンのイベント登録。
@@ -6561,7 +6563,7 @@ document.getElementById("celebration-archive-back-button").addEventListener("cli
 
 // 【2026-12-03新設】聖地巡礼モード。入口はホーム「＝LOVEをもっと知る」の4つ目のまとまり「出かける」（#seichi-home-link）と、共有リンク（?seichi=…）。
 // 画面の中身は js/seichiScreen.js。ここでは画面の移動・効果音を渡すだけ。
-// 写真再現・巡礼アルバムは別の担当があとで作る（つなぎ方は js/seichiPhotoHooks.js の説明。ここで import を足す）。
+// 写真再現・巡礼アルバム・バックアップは js/seichiPhotoEntry.js（下の initSeichiPhotoEntry）が登録する。
 initSeichiScreen(
   {
     mainContainer: document.getElementById("seichi-content"),
@@ -6578,6 +6580,23 @@ initSeichiScreen(
     onScreenChange,
   }
 );
+// 【2026-12-03 第2段階】写真再現・巡礼アルバム・写真の共有・バックアップと復元（#seichi-photo-screen）。
+// 写真はこの端末の中（IndexedDB）だけ。Firebase のバックアップとは混ぜない。中身（js/seichiPhotoScreen.js）は開いたときに読み込む
+initSeichiPhotoEntry({
+  elements: {
+    screen: document.getElementById("seichi-photo-screen"),
+    content: document.getElementById("seichi-photo-content"),
+    title: document.getElementById("seichi-photo-title"),
+    backButton: document.getElementById("seichi-photo-back-button"),
+  },
+  navigate: navigateWithScrollMemory,
+  playClickSound,
+  playBackSound: () => playSfx(SFX_EVENTS.UI_BACK),
+  onScreenChange,
+  getSpot: getSeichiSpotSummary,
+  openSpot: (spotId) => openSeichiSpot(spotId, { from: "seichiPhoto" }),
+  appBaseUrl: () => `${window.location.origin}${window.location.pathname}`,
+});
 document.getElementById("seichi-home-link").addEventListener("click", () => {
   playClickSound();
   openSeichi({ returnScreen: "start" });

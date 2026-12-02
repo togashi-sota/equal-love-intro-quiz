@@ -1,7 +1,7 @@
 // 聖地巡礼モードの「写真再現」「巡礼アルバム」へのつなぎ口（2026-12-03新設）。
 //
 // 写真再現（元の写真と自分の写真の比較）・巡礼アルバム（写真の端末内保存・バックアップ・復元）は、
-// 別の担当があとで作る。この段階では「画面の入口」と「呼び出し方」だけを用意し、
+// js/seichiPhotoEntry.js が main.js の初期化で登録する（2026-12-03 第2段階。中身は使うときだけ読み込む js/seichiPhotoScreen.js）。
 // 何も登録されていない間は、入口を「準備中」と表示して押せないようにする（未実装のものを実装済みのように見せない）。
 //
 // 【次の担当へ：つなぎ方】
@@ -45,6 +45,22 @@ export function hasSeichiPhotoFeature(key) {
 export function onSeichiPhotoFeatureChange(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+// 【2026-12-03 写真の機能】写真が増えた・消えたことを知らせる（詳細の「この場所の自分の写真：N枚」・マイ巡礼を描き直すため）
+const photoChangeListeners = new Set();
+export function onSeichiPhotosChanged(listener) {
+  photoChangeListeners.add(listener);
+  return () => photoChangeListeners.delete(listener);
+}
+export function notifySeichiPhotosChanged() {
+  photoChangeListeners.forEach((listener) => {
+    try {
+      listener();
+    } catch (error) {
+      console.error("[聖地巡礼] 写真の変化の知らせでエラー", error);
+    }
+  });
 }
 
 // テスト用：登録を消す

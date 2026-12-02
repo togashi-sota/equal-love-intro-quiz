@@ -6352,6 +6352,27 @@
       <div id="seichi-route-content" class="seichi-content"></div>
     </section>
 
+    <!-- 【2026-12-03新設・聖地巡礼モード 第2段階】写真再現・巡礼アルバム・写真1枚・バックアップと復元（1つの画面で中身を切り替える）。
+         中身は js/seichiPhotoScreen.js（開いたときに初めて読み込む）。写真はこの端末の中（IndexedDB）だけ。公式の写真・MV の画像は出さない -->
+    <section id="seichi-photo-screen" class="screen seichi-screen">
+      <div class="list-header">
+        <button id="seichi-photo-back-button" class="back-link" type="button">
+          <svg class="back-link-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M15 5 8 12l7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          戻る
+        </button>
+        <div class="title-block">
+          <p class="eyebrow-chip">
+            <svg class="mini-star" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0 9.4 6.6 16 8 9.4 9.4 8 16 6.6 9.4 0 8 6.6 6.6Z"/></svg>
+            PHOTO
+          </p>
+          <h2 id="seichi-photo-title" tabindex="-1">写真</h2>
+        </div>
+      </div>
+      <div id="seichi-photo-content" class="seichi-content"></div>
+    </section>
+
     <!-- 【2026-11-24新設】＝LOVEカレンダー（中身は js/calendarScreen.js が data/official-schedule.json から組み立てる）。
          公式サイトの SCHEDULE の日付・種類・タイトル・時間・出演だけ（本文・画像は持たない）。詳しい内容は公式サイトを新しいタブで開く -->
     <section id="calendar-screen" class="screen">
