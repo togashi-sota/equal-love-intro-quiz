@@ -145,6 +145,7 @@ const ATTRIBUTES = [
   { key: "cast", re: /誰が出|だれが出|出演者|出てる(人|メンバー|の)|出てた(人|メンバー|の)|ほかに誰|他に誰|共演|一緒に出|誰と(出|共演)|声優(で|として|を)|務めたのは誰|担当したのは誰|やったのは誰|したのは誰/, types: [REF_TYPE.COMMERCIAL, REF_TYPE.STAGE, REF_TYPE.VOICE, REF_TYPE.ACTIVITY, REF_TYPE.TV, REF_TYPE.ANIME] },
   { key: "songs", re: /何(を)?歌|なに(を)?歌|歌った曲|披露した曲|何の曲|どの曲/, types: [REF_TYPE.TV] },
   { key: "kind", re: /テレビCM|WebCM|ウェブCM|どんなCM|何のCM|種類/i, types: [REF_TYPE.COMMERCIAL] },
+  { key: "frequency", re: /月に何回|週に何回|何回放送|放送の(回数|頻度)|頻度/, types: [REF_TYPE.ACTIVITY] },
   { key: "date", re: /いつ|公開日|放送日|発表日|何日|何年|時期|頃|ころ|日付/, types: [REF_TYPE.COMMERCIAL, REF_TYPE.STAGE, REF_TYPE.VOICE, REF_TYPE.ACTIVITY, REF_TYPE.TV, REF_TYPE.ANIME] },
   { key: "venue", re: /どこで(やっ|上演|公演)|会場|劇場/, types: [REF_TYPE.STAGE] },
   { key: "status", re: /今も(やって|続い)|終わった|終了|まだやって/, types: [REF_TYPE.ACTIVITY] },
@@ -482,6 +483,11 @@ export function resolveRefFollowUp(parsed, conversation, today) {
       }
     }
     if (!found) return null;
+    if (!attribute) {
+      const quoted = quoteFromRecords(found.refs.slice(0, 8), raw);
+      if (quoted) return { kind: "answerText", answer: quoted };
+      return null;
+    }
     const key = attribute?.key ?? "summary";
     const topicMemberId = found.turn.topic.find((ref) => ref.type === REF_TYPE.MEMBER)?.id ?? null;
     // 初めての・一番最近の1件（日付の順）。年月の言葉（「2026年4月の回」）があれば、その月の記録だけ
@@ -604,6 +610,21 @@ function sameProgram(program, title) {
   return core.length >= 3 && b.includes(core);
 }
 
+// 放送局の名前（説明の文から探す）
+const STATION_NAMES = /フジテレビ(TWO|ONE)?|日本テレビ|BS日テレ|テレビ朝日|TBS(テレビ)?|テレビ東京|BSフジ|BS11|NHK( WORLD-JAPAN)?|ニッポン放送|文化放送|TOKYO FM|FM NACK5|MBSラジオ|MBS|ABCテレビ|AT-X|Lemino|ABEMA|Artistspoken/;
+
+// 記録の説明の文から、質問の言葉（漢字・カタカナ2文字以上）がすべて入っている文を引く（言いかえない）
+function quoteFromRecords(refs, raw) {
+  const words = (String(raw).normalize("NFKC").replace(/^(その|この)(CM|番組|ラジオ|作品|舞台|アニメ)の?/, "").match(/[一-龯々ァ-ヶー]{2,}/g) ?? []).filter((word) => !/^(何|誰|いつ|どこ|メンバー|ところ|こと|もの)$/.test(word));
+  if (!words.length) return null;
+  const rows = refs.map((ref) => ({ ref, record: recordOf(ref) })).filter((row) => row.record);
+  for (const { ref, record } of rows) {
+    const sentence = String(record.description ?? "").split(/(?<=。)/).find((part) => words.every((word) => part.includes(word)));
+    if (sentence) return make("answer", "refQuote", { guarded: true, text: `${labelOf(ref, record)}の記録には「${sentence.trim()}」と書かれています。`, refs: [ref], contextNote: `前の答えの${labelOf(ref, record)}について答えています。`, evidence: [source("記録の説明の文（そのまま引用）")] });
+  }
+  return make("notFound", "refQuote", { guarded: true, reason: "noData", text: `前の答えの記録（${rows.slice(0, 2).map(({ ref, record }) => labelOf(ref, record)).join("・")}）には、「${words.join("・")}」についての記載がありません。`, contextNote: "前の答えの記録について答えています。" });
+}
+
 // 参照の日付（並べる・月で絞るのに使う）
 function dateOfRef(ref) {
   const record = recordOf(ref);
@@ -684,7 +705,7 @@ function answerFacts(refs, key, { topicMemberId, today, raw }) {
       if (schedule) { lines.push(`${label}：${schedule.phrase}${schedule.late}`); found += 1; }
       else lines.push(`${label}：放送の曜日・時間は登録されていません`);
     } else if (key === "station") {
-      const station = ref.type === REF_TYPE.TV ? record.station : /^([^。、]{2,24}?)の(冠|レギュラー|番組|インターネットラジオ|音楽番組|朝の|期間限定|ドキュメンタリー|アニメ)/.exec(record.description ?? "")?.[1];
+      const station = ref.type === REF_TYPE.TV ? record.station : STATION_NAMES.exec(`${record.description ?? ""}`)?.[0] ?? null;
       if (station) { lines.push(`${label}：${station}`); found += 1; }
       else lines.push(`${label}：放送局は登録されていません`);
     } else if (key === "cast") {
@@ -707,6 +728,10 @@ function answerFacts(refs, key, { topicMemberId, today, raw }) {
     } else if (key === "venue" && ref.type === REF_TYPE.STAGE) {
       if (record.period) { lines.push(`${label}：${record.period}`); found += 1; }
       else lines.push(`${label}：会場は登録されていません`);
+    } else if (key === "frequency" && ref.type === REF_TYPE.ACTIVITY) {
+      const sentence = String(record.description ?? "").split(/(?<=。)/).find((part) => /月\d回|月[一二]回|毎週|隔週|毎月|月1|月2/.test(part));
+      if (sentence) { lines.push(`${label}：「${sentence.trim()}」（説明文より）`); found += 1; }
+      else lines.push(`${label}：放送の回数は登録されていません`);
     } else if (key === "status" && ref.type === REF_TYPE.ACTIVITY) {
       const ended = /ended|past/.test(record.status ?? "");
       lines.push(`${label}：${ended ? `終了${record.endDate ? `（${fmt(record.endDate)}）` : ""}` : record.status === "ongoing" ? "続いています（登録上）" : record.status === "upcoming" ? "これから始まります（登録上）" : "今の状況は登録上はっきりしません"}`);
@@ -720,7 +745,7 @@ function answerFacts(refs, key, { topicMemberId, today, raw }) {
       else lines.push(`${label}：日付は登録されていません`);
     }
   }
-  const keyLabel = { collab: "コラボ", role: "役名", weekday: "放送の曜日", time: "放送の時間", station: "放送局", cast: "出演者", songs: "披露した曲", kind: "CMの種類", venue: "期間・会場", status: "今の状況", date: "時期" }[key] ?? "時期";
+  const keyLabel = { frequency: "放送の回数", collab: "コラボ", role: "役名", weekday: "放送の曜日", time: "放送の時間", station: "放送局", cast: "出演者", songs: "披露した曲", kind: "CMの種類", venue: "期間・会場", status: "今の状況", date: "時期" }[key] ?? "時期";
   const evidenceLabel = { anime: "＝LOVE の紹介（アニメの主題歌）", commercial: "CM・企業コラボの記録", stage: "舞台の出演記録", voice: "声優の出演記録", activity: "個人活動の記録", tv: "音楽番組の出演記録" }[rows[0].ref.type];
   if (!found) {
     return make("notFound", "refFacts", { reason: "noData", subjectLabel, text: `${subjectLabel}の${keyLabel}は、アプリに登録されていません。`, details: lines.slice(0, 8), evidence: [source(evidenceLabel)] });

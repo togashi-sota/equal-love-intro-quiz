@@ -1033,8 +1033,11 @@ function answerCommercials(memberId, parsed) {
     if (period) list = list.filter((cm) => cmDate(cm) >= period.from && cmDate(cm) <= period.to);
     if (tvOnly) list = list.filter((cm) => /テレビCM/.test(cm.kind ?? ""));
     if (coStar) list = list.filter((cm) => String(cm.coStars ?? "").includes(coStar));
+    // 【R17】CM の題の言葉（「月見スイーツのテレビCM」）：題・説明にその言葉がある CM だけ（一部の CM にだけある言葉のとき）
+    const titleWords = (raw.match(/[一-龯々ァ-ヶー]{3,}/g) ?? []).filter((word) => !/テレビ|メンバー|コマーシャル|出演|共演/.test(word) && !MEMBERS.some((member) => member.name.includes(word) || word.includes(member.name)) && COMMERCIALS.some((cm) => `${cm.title ?? ""} ${cm.description ?? ""}`.includes(word)) && !COMMERCIALS.every((cm) => `${cm.title ?? ""} ${cm.description ?? ""}`.includes(word)));
+    if (titleWords.length) list = list.filter((cm) => titleWords.every((word) => `${cm.brand} ${cm.title ?? ""} ${cm.description ?? ""}`.includes(word)));
     list.sort((a, b) => cmDate(a).localeCompare(cmDate(b)));
-    const what = [memberId ? nameOf(memberId) : null, period ? period.label : null, coStar ? `${coStar}のメンバーと共演` : null, tvOnly ? "テレビCM" : "CM・企業コラボ"].filter(Boolean).join("・");
+    const what = [memberId ? nameOf(memberId) : null, period ? period.label : null, titleWords.length ? titleWords.join("・") : null, coStar ? `${coStar}のメンバーと共演` : null, tvOnly ? "テレビCM" : "CM・企業コラボ"].filter(Boolean).join("・");
     const handled = [coStar ? "otherGroup" : null].filter(Boolean);
     if (!list.length) return notFound("commercialList", `「${what}」に当てはまる記録は、アプリに登録されていません。`, { reason: "noData", handled, evidence: [evidence("CM・企業コラボの記録")] });
     const castOfList = [...new Set(list.flatMap((cm) => memberIdsOf(cm)))].filter((id) => MEMBER_BY_ID.has(id));
@@ -2823,7 +2826,7 @@ function resolveFollowUp(parsed, conversation) {
     }
   }
   // 3. 話題の引き継ぎ（「誕生日は？」「それって何枚目？」）
-  if (!ownMember && !ownSong && !ownEvent && subject.kind !== QA_SUBJECT_KIND.EVENT && hasSubjectIntent(subject.kind, parsed)) {
+  if (!ownMember && !ownSong && !ownEvent && subject.kind !== QA_SUBJECT_KIND.EVENT && hasSubjectIntent(subject.kind, parsed) && !(/今週|来週|今月|来月|先週|先月|今日|明日|昨日/.test(parsed.raw) && /予定|出演/.test(parsed.raw))) {
     const short = parsed.loose.length <= 16 || FOLLOW_LEAD.test(parsed.raw.normalize("NFKC").trim());
     if (short) return { kind: "rewrite", texts: [`${subject.name}の${stripFollowUpLead(parsed.raw)}`], note: `前の質問の「${subject.name}」について答えています。` };
   }
