@@ -2882,6 +2882,12 @@ function resolveFollowUp(parsed, conversation) {
       if (lives.length) return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "livesOnDate", { text: `${formatQaDate(date)}のライブは、${lives.map((event) => `「${event.title}」`).join("・")}です（ライブの記録）。`, selectedLiveId: lives.length === 1 ? LIVE_SHOWS.find((show) => show.liveId === lives[0].id)?.key ?? null : undefined, contextNote: `前の答えの日（${formatQaDate(date)}）について答えています。`, evidence: [evidence("ライブの記録")] }) };
     }
   }
+  // 【R18】「そのアニメに声優で出たメンバーは？」：前の答えの本文に『』で書いた作品が1つだけなら、その作品
+  const workAnaphor = /(その|この)(アニメ|ドラマ|映画|作品|舞台|ゲーム|番組|ミュージカル)/.exec(dayRaw);
+  const quotedTitles = workAnaphor && lastTurn?.answerText ? [...new Set([...lastTurn.answerText.matchAll(/『([^』]{2,60})』/g)].map((m) => m[1]))] : [];
+  if (workAnaphor && quotedTitles.length === 1 && !parsed.entities.length) {
+    return { kind: "rewrite", texts: [dayRaw.replace(workAnaphor[0], `『${quotedTitles[0]}』`)], note: `前の答えの『${quotedTitles[0]}』について答えています。` };
+  }
   // 【R18】「そのときオリコンの初週は何万枚売れた？」：前の答えの CD（1つのとき）
   const cdTurnWork = lastTurn?.frame?.byKind?.works?.length === 1 ? WORK_BY_ID.get(lastTurn.frame.byKind.works[0]) : null;
   if (cdTurnWork && !parsed.entities.length && /そのとき|その時|それ(は|って|の)|そっち/.test(dayRaw) && /初週|売上|売り上げ|売れた|最高位|何位|オリコン|ビルボード|Billboard|特典|収録曲|カップリング/i.test(dayRaw)) {
@@ -4023,6 +4029,7 @@ export function answerQuestion(text, options = {}) {
       clarifyAgain: Boolean(usedClarify?.again),
       resultSet: answer.resultSet ?? null,
       answerDate: answerDateOf(answer),
+      answerText: String(answer.text ?? "").slice(0, 400),
     });
   }
   activeBind = previousBind;
