@@ -494,6 +494,21 @@ export function answerSetlistForPerformances(list, raw, today) {
   }
   if (sectionAsked && others.length && !/DAY|日目|最終日|初日/i.test(raw)) {
     const rowsByDay = [perf, ...others].map((day) => ({ day, items: day.items.filter((item) => item.section === sectionAsked && item.order > 0) }));
+    // 【R18】日によってその部分の曲が違うなら、どの日か確かめる（「国立競技場のライブ、アンコールで何歌った？」）。全部の日で同じなら、まとめて答える
+    const keyOf = (row) => row.items.map((item) => item.songId ?? item.title).join("|");
+    const withItems = rowsByDay.filter((row) => row.items.length);
+    if (withItems.length >= 2 && new Set(withItems.map(keyOf)).size >= 2 && /何|どの曲|どんな曲|教えて|は[？?]?$/.test(raw)) {
+      return {
+        status: "candidates",
+        intent: "setlistSection",
+        selectedLiveId,
+        text: `${perf.title}は、曲順が登録されている公演が${rowsByDay.length}つあり、${SETLIST_SECTION_LABELS[sectionAsked]}の曲が公演によって違います。どの公演のことですか？`,
+        details: [],
+        candidates: rowsByDay.map(({ day }) => ({ label: `${perfLabel(day)}（${formatDate(day.date)}）`, question: `${day.title} ${day.dayLabel ?? ""}の${SETLIST_SECTION_LABELS[sectionAsked]}`.replace(/\s+/g, " "), rerun: raw, bind: { type: "perf", id: day.id }, date: day.date })),
+        evidence: [evidence()],
+        links: [],
+      };
+    }
     return {
       status: rowsByDay.some((row) => row.items.length) ? "answer" : "notFound",
       intent: "setlistSection",
@@ -708,6 +723,35 @@ export function singersInNote(note) {
     // 「〜のソロ曲」「〜の曲」「〜と交換」：持ち主・相手で、その日に歌った人ではない
     return !new RegExp(`${member.name}(さん)?(の(ソロ曲|曲|楽曲|パート)|と(交換|入れ替))`).test(text);
   }).map((member) => member.id);
+}
+
+// 【R18】ソロ曲を、持ち主ではないメンバーがライブで歌った記録（「6周年のDAY1で、野口衣織のソロ曲を代わりに歌ったのは誰？」「さっきのソロ曲、ライブで別のメンバーが歌ったことある？」）
+// 曲順の記録の注記に、その日に歌った人として持ち主以外のメンバーの名前があるものだけ。注記が無い・歌唱メンバーが未確認の公演は数えない
+export function answerSoloCovers(songs, perfs) {
+  const solos = songs.filter((song) => (song.members ?? []).length === 1);
+  if (!solos.length) return null;
+  const nameOf = (id) => MEMBERS_FOR_SETLIST.find((member) => member.id === id)?.name ?? id;
+  const rows = perfs.flatMap((perf) => perf.items.filter((item) => solos.some((song) => song.id === item.songId)).map((item) => {
+    const song = solos.find((entry) => entry.id === item.songId);
+    const singers = singersInNote(item.note).map(nameOf).filter((name) => name !== song.members[0]);
+    return { perf, item, song, singers };
+  })).filter((row) => row.singers.length).sort((a, b) => String(a.perf.date).localeCompare(String(b.perf.date)));
+  const what = solos.map((song) => `${song.members[0]}のソロ曲「${song.title}」`).join("・");
+  if (!rows.length) return { status: "notFound", intent: "soloCover", reason: "noData", handled: ["negation"], text: `曲順が登録されている公演の記録では、${what}を${solos[0].members[0]}以外のメンバーが歌った記録はありません。`, details: ["歌った人は、曲順の記録の注記に書かれている公演だけで調べています。"] };
+  const singerNames = [...new Set(rows.flatMap((row) => row.singers))];
+  return {
+    status: "answer",
+    intent: "soloCover",
+    handled: ["negation"],
+    text: `${what}を${solos[0].members[0]}の代わりに歌ったのは、${rows.map((row) => `${formatDate(row.perf.date)}の${perfLabel(row.perf)}で${row.singers.join("・")}`).join("、")}です（曲順の記録の注記から）。`,
+    details: rows.map((row) => `${perfLabel(row.perf)} ${row.item.order}曲目「${row.item.title}」：${row.item.note}`).slice(0, 4),
+    answerMemberIds: MEMBERS_FOR_SETLIST.filter((member) => singerNames.includes(member.name)).map((member) => member.id),
+    subjectPerfId: rows.length === 1 ? rows[0].perf.id : undefined,
+    selectedLiveId: rows.length === 1 ? liveShowOfPerformance(rows[0].perf.id)?.key : undefined,
+    answerDate: rows.length === 1 ? rows[0].perf.date : undefined,
+    refs: rows.map((row) => ({ type: "performance", id: row.perf.id })),
+    evidence: [{ label: "ライブのセットリスト（曲順の記録の注記）", checkedAt: SETLIST_RESEARCHED_AT ?? null, urls: [] }],
+  };
 }
 
 // 入口。parsed：js/qaEngine.js の parseQuestion の結果

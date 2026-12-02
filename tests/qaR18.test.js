@@ -179,6 +179,15 @@ function runCrossTests() {
   assertEqual(last(["そのアニメで野口衣織は何の役？", "ちなみに18thシングルの表題曲のセンターは？"]).text.includes("佐々木舞香"), true, "R25 番号で書いた CD の質問に、前の人の話題を付けない");
   assertEqual(last(["佐々木舞香がセンターの曲を全部教えて", "その中で表題曲だけにして", "そこからWセンターの曲を除くと？"]).text.includes("6件"), true, "R25 一覧から Wセンターの曲を除く");
   assertEqual(ask("樹愛羅ちゃんのソロ曲って何枚目のシングルに入ってる？").text.includes("13枚目"), true, "R25 条件の曲が1曲なら、その曲の何枚目");
+  // 【R18（その26）】
+  assertEqual(ask("6周年のDAY1で、野口衣織のソロ曲を代わりに歌ったのは誰？").text.includes("佐々木舞香"), true, "R26 ソロ曲を代わりに歌った人（曲順の注記）");
+  const cover = askFlow(["髙松瞳のソロ曲は？", "さっきのソロ曲、ライブで別のメンバーが歌ったことある？", "それはいつのライブ？"]);
+  assertEqual(cover[1].text.includes("佐々木舞香") && cover[2].text.includes("2025年11月16日"), true, "R26 さっきのソロ曲 → ほかのメンバーが歌った → それはいつのライブ");
+  assertEqual(last(["海とレモンティーのセンターは？", "2025年のFNS歌謡祭では何歌ったの？", "その曲のセンターは？", "最初に聞いた曲のセンターの人は、出身どこ？"]).text.includes("埼玉県"), true, "R26 「最初に聞いた曲」のセンターの人の出身");
+  assertEqual(ask("プロ野球ニュースのMCって誰がやってる？").intent, "memberReference", "R26 「〜のMCって誰がやってる？」は人を答える");
+  const encore = askFlow(["国立競技場のライブ、アンコールで何歌った？", "2日目", "その中で最初に歌った曲のセンターは？", "その人の誕生日は？", "あと何日？"]);
+  assertEqual(encore[0].status === "candidates" && encore[2].text.includes("だからとて") && encore[4].text.includes("145日"), true, "R26 日によって違うアンコールは確かめる → 選ぶ → 最初の曲のセンター → 誕生日 → あと何日");
+  assertEqual(last(["2024年のライブ教えて", "その中で横浜のやつは？", "2日目は？", "最後に歌った曲は？"]).intent !== "resultPick", true, "R26 一覧を指さない「最後に歌った曲は？」は曲順の質問のまま");
 }
 
 export async function runQaR18Tests() {

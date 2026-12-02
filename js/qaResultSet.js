@@ -163,7 +163,8 @@ export function detectResultOp(rawText, resultSet, { memberIds = [], year: yearI
   const year = month || dateCompare ? null : yearInput;
   const ref = REF_WORDS.test(raw);
   const sort = SORT_DESC.test(raw) ? "desc" : SORT_ASC.test(raw) ? "asc" : null;
-  const pickEntry = PICKS.find(([pattern]) => pattern.test(raw));
+  // 【R18】「その中で最初に歌った曲」：一覧を指す言葉があるときだけ、並びの最初・最後を選ぶ（一覧を指さない「最後に歌った曲は？」は曲順の質問）
+  const pickEntry = PICKS.find(([pattern]) => pattern.test(raw)) ?? (ref && /最初に(歌|やっ|披露)/.test(raw) ? [null, "first"] : ref && /最後に(歌|やっ|披露)/.test(raw) ? [null, "last"] : undefined);
   const nth = NTH.exec(raw);
   // 数える言葉は、一覧の種類に合うときだけ（公演の一覧に「何人入った？」は数えない）
   const unitOk = { member: /何人|何件|いくつ|全部で/, song: /何曲|何件|いくつ|全部で/, performance: /何回|何公演|何件|いくつ|全部で/, live: /何回|何件|何公演|いくつ|全部で/, video: /何本|何件|いくつ|全部で/ }[resultSet.type];
@@ -193,7 +194,9 @@ export function detectResultOp(rawText, resultSet, { memberIds = [], year: yearI
   if (!ref && !(short && (sort || pickEntry || nth || (count && !hasOtherEntity)))) return null;
   if (hasOtherEntity && !ref) return null;
   const centerCount = /センターが?(1人|一人|ひとり|単独)|ソロセンター|(Wセンター|ダブルセンター)(の曲)?(は|を)?(除|以外|抜)/.test(raw) ? 1 : /センターが?(2人|二人|ふたり)|Wセンター|ダブルセンター/.test(raw) && resultSet.type === "song" ? 2 : null;
-  const terms = ref ? filterTerms(raw.replace(/(Wセンター|ダブルセンター)(の曲)?(は|を)?(除くと|除いて|除いた|除く|除外|以外|抜くと|抜いて|抜き)/g, " ").replace(/センターが?(1人|一人|ひとり|2人|二人|ふたり|単独)/g, " ")).filter((term) => !/^\d{4}年\d{1,2}月$/.test(term)) : [];
+  // 【R18】1つ選んで、その項目のこと（センター・発売日など）を聞くときは、聞いていることの言葉を絞り込みに使わない
+  const pickRaw = pickEntry || nth ? raw.replace(/最初に(歌|やっ|披露し)(った|た)?|最後に(歌|やっ|披露し)(った|た)?/g, " ").replace(/(の)?(センター|発売日|何枚目|歌唱メンバー|カップリング|収録曲)(は|って|を|が)?(誰|だれ|いつ|何)?[？?]?$/, " ") : raw;
+  const terms = ref ? filterTerms(pickRaw.replace(/(Wセンター|ダブルセンター)(の曲)?(は|を)?(除くと|除いて|除いた|除く|除外|以外|抜くと|抜いて|抜き)/g, " ").replace(/センターが?(1人|一人|ひとり|2人|二人|ふたり|単独)/g, " ")).filter((term) => !/^\d{4}年\d{1,2}月$/.test(term)) : [];
   // 答えに書くときは、質問に書かれた形（カタカナ）で（探すときはひらがなにそろえている）
   const shown = Object.fromEntries(terms.map((term) => {
     const katakana = term.replace(/[ぁ-ゖ]/g, (char) => String.fromCharCode(char.charCodeAt(0) + 0x60));

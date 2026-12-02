@@ -49,7 +49,7 @@ import { findUnhandledCondition, findUncoveredCondition, findAnswerTypeMismatch,
 import { LIVE_SHOWS } from "./qaLiveShows.js";
 const LIVE_SHOWS_FOR_QA = () => LIVE_SHOWS;
 import { setBoundShow } from "./qaLiveShows.js";
-import { setSetlistFilterToday, singersInNote } from "./qaSetlist.js";
+import { setSetlistFilterToday, singersInNote, answerSoloCovers } from "./qaSetlist.js";
 import { answerReleaseQuestion } from "./qaRelease.js";
 import { answerBeginnerQuestion } from "./qaBeginner.js";
 import { answerRoleQuestion } from "./qaRoles.js";
@@ -2475,6 +2475,16 @@ function decide(parsed, today) {
   // 【R18】テレビで歌った曲を曲ごとに数える（「テレビでいちばん多く歌った曲」「ちょうど1回だけの曲」「2024年にテレビで歌った曲を全部」）
   const tvStats = answerTvSongStats(parsed, tvStatsOptions(parsed.raw, today));
   if (tvStats) return result(tvStats.status, tvStats.intent, tvStats);
+  // 【R18】ソロ曲を、ほかのメンバーが（代わりに）ライブで歌った記録
+  if (/代わりに|代役|別のメンバー|ほかのメンバー|他のメンバー|交換して|本人以外/.test(parsed.raw) && /歌/.test(parsed.raw) && !/テレビ|番組/.test(parsed.raw)) {
+    const soloSongs = song && (song.members ?? []).length === 1 ? [song] : parsed.memberIds.length === 1 && /ソロ曲/.test(parsed.raw) ? SONGS.filter((entry) => (entry.members ?? []).length === 1 && entry.members[0] === nameOf(parsed.memberIds[0])) : [];
+    if (soloSongs.length) {
+      const { shows, terms } = matchLiveShows(parsed.raw.replace(/ソロ曲|代わりに|歌った|歌って/g, " "), { year: parsed.year ?? null, memberNames: [] });
+      const perfs = shows.length === 1 ? selectShowPerformances(shows[0], parsed.raw, { venueTerms: terms }).perfs : SETLIST_PERFORMANCES;
+      const covers = answerSoloCovers(soloSongs, perfs.length ? perfs : SETLIST_PERFORMANCES);
+      if (covers) return result(covers.status, covers.intent, covers);
+    }
+  }
   if (/初週/.test(parsed.raw) && /売れ|売上|枚数|多い/.test(parsed.raw) && /一番|いちばん|最も|最高|トップ|\d+番目|\d+位/.test(parsed.raw) && !parsed.songIds.length) return answerFirstWeekTop(parsed);
   const salesRecord = answerSalesRecord(parsed);
   if (salesRecord) return salesRecord;
@@ -3072,6 +3082,27 @@ function resolveFollowUp(parsed, conversation) {
       } else if (titles.length <= 6) {
         return { kind: "map", items: titles.map((song) => ({ id: song.id, type: "song", name: `「${song.title}」`, text: rest.replace("その曲", `「${song.title}」`) })), resultSet: songSet, note: `前の答えの CD（${conversation.lastResultSet.label}）の表題曲${titles.length}曲について、1曲ずつ答えています。` };
       }
+    }
+  }
+  // 【R18】「あと何日？」だけ：前の答えが誕生日なら次の誕生日まで、これからの日付ならその日まで
+  if (/^(じゃあ|では)?[、,\s]*(あと|残り)(何日|どれくらい|どのくらい)[？?]?$/.test(parsed.raw.normalize("NFKC").trim())) {
+    const last = (conversation.dialog?.turns ?? []).find((turn) => turn.status === QA_STATUS.ANSWER);
+    const frameMembers = last?.frame?.byKind?.members ?? [];
+    const memberIds = frameMembers.length ? frameMembers : conversation.subject?.kind === QA_SUBJECT_KIND.MEMBER ? conversation.subject.ids ?? [] : [];
+    if (last && /birthday|Birthday|memberAge|ageAtDate/.test(last.intent ?? "") && memberIds.length === 1) return { kind: "rewrite", texts: [`${nameOf(memberIds[0])}の次の誕生日まであと何日？`], note: `前の答えの${nameOf(memberIds[0])}の誕生日について答えています。` };
+    if (last?.answerDate && last.answerDate >= todayForActivities) {
+      const days = daysBetween(todayForActivities, last.answerDate);
+      return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "daysUntilDate", { handled: ["countdown"], text: `${formatQaDate(last.answerDate)}まで、あと${days}日です（今日は${formatQaDate(todayForActivities)}）。`, contextNote: "前の答えの日付までの日数です。" }) };
+    }
+  }
+  // 【R18】「それはいつのライブ？」：前の答えが1つの公演を指していれば、その公演の日・名前・会場
+  {
+    const whenLive = /^(じゃあ|では)?[、,\s]*(それ|そっち|その時|そのとき)(は|って)?(いつ|何日|どこ|何の|どの)(の)?(ライブ|公演|コンサート|でやった|だった)?[？?]?$/.exec(parsed.raw.normalize("NFKC").trim());
+    const lastFrame = (conversation.dialog?.turns ?? []).find((turn) => turn.status === QA_STATUS.ANSWER)?.frame;
+    const perfIds = lastFrame?.byKind?.performances ?? [];
+    if (whenLive && perfIds.length === 1 && /ライブ|公演|コンサート|いつ|どこ/.test(parsed.raw)) {
+      const perf = SETLIST_PERFORMANCES.find((entry) => entry.id === perfIds[0]);
+      if (perf) return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "performanceWhen", { text: `${formatQaDate(perf.date)}の${perf.title}${perf.dayLabel ? `（${perf.dayLabel}）` : ""}${perf.venue ? `（${perf.venue}）` : ""}です。`, subjectPerfId: perf.id, subjectDate: perf.date, refs: [{ type: "date", id: perf.date }], contextNote: "前の答えの公演について答えています。" }) };
     }
   }
   // 【R18】「それぞれの配信日は？」：前の答えの一覧（曲・人、6件まで）の1件ずつに同じことを聞いてまとめる
@@ -4080,7 +4111,9 @@ export function answerQuestion(text, options = {}) {
       for (const rewritten of followUp.texts) {
         const candidate = parseQuestion(rewritten);
         const tried = decide(candidate, today);
-        if (tried.status === QA_STATUS.ANSWER || tried.status === QA_STATUS.NOT_FOUND) {
+        // 【R18】聞き直しの文への答えが、聞かれた種類（出身・誕生日など）に合わないときは使わない（下の、ふつうの流れの聞き直しに任せる）
+        const mismatched = tried.status === QA_STATUS.ANSWER && Boolean(findAnswerTypeMismatch(candidate.raw, tried));
+        if ((tried.status === QA_STATUS.ANSWER || tried.status === QA_STATUS.NOT_FOUND) && !mismatched) {
           parsed = candidate;
           answer = tried;
           contextNote = followUp.note;

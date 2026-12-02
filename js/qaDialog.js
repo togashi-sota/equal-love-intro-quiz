@@ -274,15 +274,19 @@ const BACK_KINDS = [
 ];
 export function findBackReference(rawText, conversation, normalize = (text) => text) {
   const turns = conversation?.dialog?.turns ?? [];
-  if (turns.length < 2) return null;
+  if (!turns.length) return null;
   const raw = String(rawText ?? "").normalize("NFKC");
-  const match = /さっき(の|最初に聞いた|最初の|聞いた|話した|言った|出てきた|出た)?(.{0,14}?)(曲|歌|ソロ曲|ユニット曲|表題曲|人|メンバー|子|2人|二人|3人|三人|CD|シングル|アルバム|ライブ|公演|コンサート|ラジオ|番組|ドラマ|映画|連載|CM|舞台|ミュージカル|朗読劇|アニメ|ゲーム)(たち)?/i.exec(raw);
+  // 【R18】「最初に聞いた曲」「一番最初に聞いた人」（「さっき」が無くても、最初に聞いたもの）
+  const match = /(?:さっき|(?=(?:一番|いちばん)?最初に聞いた))(?:一番|いちばん)?(の|最初に聞いた|最初の|聞いた|話した|言った|出てきた|出た)?(.{0,14}?)(曲|歌|ソロ曲|ユニット曲|表題曲|人|メンバー|子|2人|二人|3人|三人|CD|シングル|アルバム|ライブ|公演|コンサート|ラジオ|番組|ドラマ|映画|連載|CM|舞台|ミュージカル|朗読劇|アニメ|ゲーム)(たち)?/i.exec(raw);
   if (!match) return null;
   const kind = BACK_KINDS.find(([pattern]) => pattern.test(match[3]))?.[1];
   const descriptor = normalize(String(match[2] ?? "").replace(/^(の|に)|の$/g, ""));
   const first = /最初/.test(match[1] ?? "");
   // 直前のターンより前（直前を指すなら「その」を使うはず）。答えたターンで、その種類の答えがあるもの
-  const pool = turns.slice(1).filter((turn) => turn.status === "answer" && (turn.frame?.byKind?.[kind]?.length || turn.frame?.kind === kind));
+  const hasKind = (turn) => turn.status === "answer" && (turn.frame?.byKind?.[kind]?.length || turn.frame?.kind === kind);
+  let pool = turns.slice(1).filter(hasKind);
+  // 【R18】前のターンより前に無ければ、直前のターン（「さっきのソロ曲」が直前の答えを指すこともある）
+  if (!pool.length && turns.length === 1) pool = turns.slice(0, 1).filter(hasKind);
   if (!pool.length) return null;
   const byDescriptor = descriptor ? pool.filter((turn) => normalize(`${turn.question} ${turn.effectiveQuestion ?? ""}`).includes(descriptor)) : [];
   const chosen = (byDescriptor.length ? byDescriptor : pool);
