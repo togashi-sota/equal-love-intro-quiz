@@ -12,6 +12,7 @@ import { judgeQaCase, loadSeedCalendarForQaTests } from "./qaNatural.test.js";
 import { QA_FAKE_YOUTUBE, QA_FAKE_NEWS } from "./fixtures/qa/qaFakeSources.js";
 import { QA_R16_DEV, QA_R16_DEV_TODAY } from "./qaR16.dev.js";
 import { QA_R16_EVAL5 } from "./qaR16.eval5.js";
+import { QA_R16_EVAL6 } from "./qaR16.eval6.js";
 import { matchLiveShows, selectShowPerformances, liveShowByKey } from "../js/qaLiveShows.js";
 import { findUnhandledCondition } from "../js/qaGuards.js";
 import { assertEqual } from "./test-utils.js";
@@ -22,6 +23,7 @@ const TODAY = QA_R16_DEV_TODAY;
 export const QA_R16_RECORDED = Object.freeze({
   note: "未知の集は、別の担当がデータだけを見て作り、実装する人が見る前に一度だけ測った。そのあと外れを見て直した集は、以後は未知の成績に数えない",
   eval5: { v422: "92/160（57.5%）・誤回答39（24.4%）", r16FirstShot: "95/160（59.4%）・誤回答38（23.8%）（R16 サイクル1・2 のあと、見る前に一度だけ）", note: "このあと外れを見て直したので、以後は未知の成績に数えない（回帰に使う）" },
+  eval6: { v422: "88/160（55.0%）・誤回答30（18.8%）", r16FirstShot: "97/160（60.6%）・誤回答27（16.9%）（R16 サイクル6 のあと・コミット f5b2e2c、見る前に一度だけ）", note: "このあと外れを見て直したので、以後は未知の成績に数えない（回帰に使う）" },
 });
 
 function ask(question, conversation = null) {
@@ -36,6 +38,16 @@ function askFlow(questions) {
 const textOf = (answer) => [answer.text, ...(answer.details ?? [])].join("\n");
 
 // 第5集（一度だけ測ったあと直すのに使った）：回帰として、誤回答が増えていないか
+function runEval6Regression() {
+  const results = QA_R16_EVAL6.map((testCase) => ({ testCase, answer: Array.isArray(testCase.q) ? askFlow(testCase.q) : ask(testCase.q) })).map(({ testCase, answer }) => ({ q: testCase.q, verdict: judgeQaCase(testCase, answer), text: answer.text }));
+  const correct = results.filter((item) => item.verdict === "correct").length;
+  const wrong = results.filter((item) => item.verdict === "wrong");
+  console.log(`R16 回帰（第6集・直すのに使った）${correct}/${results.length}・誤回答 ${wrong.length}（R16 の一度だけの測定：${QA_R16_RECORDED.eval6.r16FirstShot}）`);
+  wrong.forEach((item) => console.log(`  誤回答：${JSON.stringify(item.q)} → ${item.text.slice(0, 60)}`));
+  assertEqual(wrong.length <= 7, true, "R16 回帰（第6集）：誤回答が増えていない（直した後の 6件以下を守る）");
+  assertEqual(correct / results.length >= 0.88, true, `R16 回帰（第6集）：正答 88%以上（${correct}/${results.length}）`);
+}
+
 function runEval5Regression() {
   const results = QA_R16_EVAL5.map((testCase) => ({ testCase, answer: Array.isArray(testCase.q) ? askFlow(testCase.q) : ask(testCase.q) })).map(({ testCase, answer }) => ({ q: testCase.q, verdict: judgeQaCase(testCase, answer), text: answer.text }));
   const correct = results.filter((item) => item.verdict === "correct").length;
@@ -159,6 +171,7 @@ export async function runQaR16Tests() {
   try {
     runDevSet();
     runEval5Regression();
+    runEval6Regression();
     runLiveShowAndGuardTests();
     runResultSetTests();
     runConversationChainTests();
