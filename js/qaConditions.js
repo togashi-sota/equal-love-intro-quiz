@@ -444,6 +444,12 @@ export function answerByConditions(parsed, today) {
     const rank = extractMemberRank(raw);
     if (rank) {
       const ranked = answerMemberRank(rank, filters);
+      // 【R18】「一番若いのは誰？何歳？」：選んだ人の今の年齢も書く
+      if (ranked && /何歳|なんさい|年齢/.test(raw) && ranked.answerMemberId && today) {
+        const member = MEMBER_BY_ID.get(ranked.answerMemberId);
+        const age = member?.birthday ? computeAge(member.birthday, today) : null;
+        if (Number.isInteger(age)) return { ...ranked, text: `${ranked.text}今${age}歳です。`, handled: [...(ranked.handled ?? []), "age"] };
+      }
       if (ranked) return ranked;
     }
     if (filters.length && (ASK_WHO.test(raw) || filters.length >= 2 || /どこ出身|何型/.test(raw))) return answerMemberFilter(raw, filters, today);

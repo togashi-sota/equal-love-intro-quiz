@@ -198,6 +198,14 @@ function runCrossTests() {
   assertEqual(last(["瀧脇笙古のフルマラソンの自己ベストって？", "それはどの大会の記録？"]).text.includes("東京マラソン2023"), true, "R27 記録 → どの大会");
   assertEqual(last(["舞台『フルーツバスケット 2nd season』に出たメンバーは？", "その人の役名は？"]).text.includes("草摩依鈴"), true, "R27 舞台の出演者 → その人の役名");
   assertEqual(last(["TVアニメ『シャインポスト』に出てたイコラブのメンバーは？", "そのうち劇中で歌も担当したのは誰？"]).text.includes("齋藤樹愛羅"), true, "R27 作品の出演者のうち、説明に歌の担当がある人");
+  // 【R18（その28）】
+  assertEqual(last(["ラブソングに襲われるに入ってるユニット曲は？", "それを歌ってるのは誰？"]).text.includes("齋藤樹愛羅・野口衣織"), true, "R28 表題曲の名前で CD のユニット曲 → それを歌ってるのは誰");
+  assertEqual(ask("山本杏奈が生まれた日って何曜日？").text.includes("日曜日"), true, "R28 生まれた日の曜日");
+  assertEqual(ask("現役メンバーで一番若いのは誰？何歳？").text.includes("22歳"), true, "R28 一番若い人と年齢");
+  assertEqual(ask("イコラブ今なんにん？").text.includes("10人"), true, "R28 「なんにん」のかな書き");
+  assertEqual(ask("9周年コンサート1日目のセトリって、Overtureを除くと何曲？").text.includes("26曲"), true, "R28 セトリの曲数（Overture を除く）");
+  const solo = askFlow(["2021年に発売された曲は、Overtureを除くと何曲ある？", "そのうちユニット曲は？", "ソロ曲は除いて"]);
+  assertEqual(solo[0].text.includes("16曲") && solo[2].text.includes("3件"), true, "R28 名前の曲を除く → ユニット曲 → ソロ曲は除いて");
 }
 
 export async function runQaR18Tests() {

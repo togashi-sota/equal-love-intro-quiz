@@ -268,7 +268,8 @@ export function parseQuestion(rawText) {
   // 【R18】会場・場所のかな書き（「とーきょードームいつ？」）
   rawText = rawText.replace(/とーきょー|とうきょう(?!と)/g, "東京").replace(/どーむ/g, "ドーム").replace(/ぶどーかん|ぶどうかん/g, "武道館").replace(/よこはま/g, "横浜").replace(/なごや/g, "名古屋").replace(/おおさか/g, "大阪").replace(/こくりつきょうぎじょう/g, "国立競技場").replace(/すたじあむ/g, "スタジアム").replace(/ありーな/g, "アリーナ")
     // 【R18】よく使う言葉のかな書き（「いおりのそろ曲なに」）
-    .replace(/そろ曲|そろきょく/g, "ソロ曲").replace(/せんたー/g, "センター").replace(/ゆにっと曲/g, "ユニット曲").replace(/しんぐる/g, "シングル").replace(/あるばむ/g, "アルバム").replace(/せとり/g, "セトリ").replace(/めんばー/g, "メンバー");
+    .replace(/そろ曲|そろきょく/g, "ソロ曲").replace(/せんたー/g, "センター").replace(/ゆにっと曲/g, "ユニット曲").replace(/しんぐる/g, "シングル").replace(/あるばむ/g, "アルバム").replace(/せとり/g, "セトリ").replace(/めんばー/g, "メンバー")
+    .replace(/なんにん/g, "何人").replace(/なんさい/g, "何歳").replace(/なんきょく/g, "何曲").replace(/なんまいめ/g, "何枚目").replace(/なんようび/g, "何曜日");
   // 【R15】数字のあとの「cm」は長さ（「160cm」を CM＝コマーシャルと読まない）
   // 【R16】「Wアンコ」「アンコ」はアンコールの略。頭の呼びかけ（「ねえ」「てか」）は取る
   const raw = String(rawText ?? "").trim().replace(/(\d)\s*(cm|ｃｍ|CM|ＣＭ)(?![a-zA-Z])/g, "$1センチ").replace(/アンコ(?!ール)/g, "アンコール").replace(/^(ねえ|ねぇ|ねね|あのさ|えっと|てか|ところで)[、,！!\s]*/, "");
@@ -832,7 +833,9 @@ function answerMemberBasic(memberId, key, today, raw = "") {
       return notFound("memberBirthday", null, { links });
     }
     const graduated = member.status === MEMBER_STATUS.GRADUATED;
-    return result(QA_STATUS.ANSWER, "memberBirthday", { text: `${member.name}の誕生日は${formatQaDate(member.birthday)}です${graduated ? "" : `（${formatQaDate(today)}の時点で${ageOn(member.birthday, today)}歳）`}。`, evidence: ev, links });
+    // 【R18】生まれた日の曜日も書く（「生まれた日って何曜日？」）
+    const bornWeekday = "日月火水木金土"[new Date(`${member.birthday}T00:00:00Z`).getUTCDay()];
+    return result(QA_STATUS.ANSWER, "memberBirthday", { text: `${member.name}の誕生日は${formatQaDate(member.birthday)}（${bornWeekday}曜日）です${graduated ? "" : `（${formatQaDate(today)}の時点で${ageOn(member.birthday, today)}歳）`}。`, answerMemberId: member.id, evidence: ev, links });
   }
   const fields = { birthplace: ["birthplace", "出身", "memberBirthplace"], height: ["heightCm", "身長", "memberHeight"], bloodType: ["bloodType", "血液型", "memberBloodType"] };
   const [field, label, intent] = fields[key];
@@ -3298,6 +3301,11 @@ function resolveFollowUp(parsed, conversation) {
       }
     }
   }
+  // 【R18】「ソロ曲は除いて」「表題曲以外で」：「その中で」が無い短い言い方でも、前の曲の一覧から種類を除く
+  if (conversation.lastResultSet?.type === "song" && normalizeTerm(parsed.raw).length <= 16 && /(表題曲|全員曲|ユニット曲|ソロ曲|ソロ|Wセンター|ダブルセンター)(の曲)?(は|を)?(除いて|除く|除き|以外|抜きで|抜いて)/.test(parsed.raw)) {
+    const op = detectResultOp(`その中で${parsed.raw}`, conversation.lastResultSet, { memberIds: [], year: null, hasOtherEntity: false });
+    if (op) return { kind: "resultOp", op: { ...op, raw: parsed.raw, ...songListConstraints(parseQuestion(`その中で${parsed.raw}`), conversation.lastResultSet, op) } };
+  }
   // 【R18】「その2人で背が高いのはどっち？」：人の一覧から比べて選ぶ（言葉の絞り込みにしない）
   if (conversation.lastResultSet?.type === "member" && conversation.lastResultSet.items.length >= 2 && !parsed.memberIds.length && /背が高|背の高|背が低|背の低|年上|年下|若い|お姉さん/.test(parsed.raw) && /どっち|どちら|誰|だれ|のは|方/.test(parsed.raw)) {
     return { kind: "memberChoice", memberIds: conversation.lastResultSet.items.map((item) => item.id) };
@@ -3328,6 +3336,11 @@ function resolveFollowUp(parsed, conversation) {
   // 【R18】直前の答えが一覧から1曲を選んだ答えなら、その1曲（「それ」は選んだ曲）
   const lastPicked = (conversation.dialog?.turns ?? []).find((turn) => turn.status === QA_STATUS.ANSWER)?.intent === "resultPick" && conversation.lastAnswerSongId;
   const listSongIds = lastPicked ? [conversation.lastAnswerSongId] : conversation.lastResultSet?.type === "song" ? conversation.lastResultSet.items.map((item) => item.songId ?? item.id) : conversation.lastAnswerSongId ? [conversation.lastAnswerSongId] : [];
+  // 【R18】「それを歌ってるのは誰？」：前の答えの曲（1曲）の歌唱メンバーをそのまま答える
+  if (!singersAsk && listSongIds.length === 1 && !parsed.memberIds.length && /^(じゃあ)?[、,\s]*(それ|その曲|この曲)(を|は|って)?(歌って(い)?る|歌った|歌唱して(い)?る|歌う)(の|人|メンバー)?(は|って)?(誰|だれ)/.test(parsed.raw.normalize("NFKC").trim())) {
+    const song = SONG_BY_ID.get(listSongIds[0]);
+    if ((song?.members ?? []).length) return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "songSingers", { text: `「${song.title}」を歌っているのは、${song.members.join("・")}です。`, answerSongId: song.id, answerMemberIds: song.members.map((name) => MEMBERS.find((member) => member.name === name)?.id).filter(Boolean), contextNote: `前の答えの曲「${song.title}」について答えています。` }) };
+  }
   if (singersAsk && listSongIds.length && !parsed.memberIds.length) {
     const singerIds = [...new Set(listSongIds.flatMap((id) => (SONG_BY_ID.get(id)?.members ?? []).map((name) => MEMBERS.find((member) => member.name === name)?.id)).filter(Boolean))];
     if (singerIds.length >= 1 && singerIds.length <= 8) {

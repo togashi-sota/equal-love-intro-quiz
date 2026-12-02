@@ -82,7 +82,9 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
       add({ key: "releaseRelative", op: after ? "ge" : "le", label: `${cdBonusWorkLabel(base)}「${base.title}」（${fmt(base.releaseDate)}）${workRelative[3]}に発売`, test: (song) => Boolean(song.releaseDate) && (after ? (inclusive ? song.releaseDate >= base.releaseDate : song.releaseDate > base.releaseDate) : (inclusive ? song.releaseDate <= base.releaseDate : song.releaseDate < base.releaseDate)) }, true);
     }
   }
-  if (/ソロ曲|ソロの曲|ソロの(配信|シングル|ユニット)|ソロで歌う/.test(raw)) add({ key: "solo", label: "ソロ曲（歌唱メンバー1人）", test: (song) => (song.members ?? []).length === 1 });
+  // 【R18】「ソロ曲は除いて」：ソロ曲を除く（ソロ曲だけにしない）
+  if (/ソロ(曲)?(は|を)?(除いて|除く|除き|除いた|以外|抜きで|抜いて|抜いた)/.test(raw)) add({ key: "soloNot", op: "ne", label: "ソロ曲を除く", test: (song) => (song.members ?? []).length !== 1 }, true);
+  else if (/ソロ曲|ソロの曲|ソロの(配信|シングル|ユニット)|ソロで歌う/.test(raw)) add({ key: "solo", label: "ソロ曲（歌唱メンバー1人）", test: (song) => (song.members ?? []).length === 1 });
   // センターの人数
   // 「Wセンターも含めて」は条件ではない
   if (/(Wセンター|ダブルセンター)(の(曲)?)?(も|を)?(含め|含む|含み|含んで|入れ|込み|込みで)/.test(raw)) { /* 条件にしない */ }
@@ -152,10 +154,16 @@ export function answerSongConditions(parsed, today) {
   const raw = parsed.raw.normalize("NFKC");
   const relativeWork = parsed.workIds.length === 1 ? /より(後|あと|前)(に)?(発売|出た|リリース)/.exec(raw) : null;
   // 【R18】「（曲）のカップリングで〜」：その曲が入っている CD の、表題曲ではない曲
-  const couplingOf = parsed.songIds.length === 1 && /カップリング/.test(raw) && SONGS.find((song) => song.id === parsed.songIds[0])?.workId ? SONGS.find((song) => song.id === parsed.songIds[0]) : null;
+  // 【R18】「ラブソングに襲われるに入ってるユニット曲は？」：表題曲の名前で、その CD に入っている曲（同じ扱い）
+  const askedSong = parsed.songIds.length === 1 ? SONGS.find((song) => song.id === parsed.songIds[0]) : null;
+  const titleContainer = askedSong?.workId && askedSong.category === CATEGORY.TITLE_TRACK && /(に|の)(入って(い)?る|収録(されて(い)?る)?)(ユニット曲|全員曲|カップリング|ソロ曲)/.test(raw);
+  const couplingOf = askedSong?.workId && (/カップリング/.test(raw) || titleContainer) ? askedSong : null;
   const containerId = parsed.workIds.length === 1 ? parsed.workIds[0] : !parsed.workIds.length && parsed.workNumber ? `${/アルバム/.test(raw) ? "album" : "single"}-${String(parsed.workNumber).padStart(2, "0")}` : null;
   const containerWork = !relativeWork && containerId && /(に|の)(入って(い)?る|収録(されて(い)?る)?)|の(全員曲|ユニット曲|カップリング)/.test(raw) ? WORK_BY_ID.get(containerId) ?? null : null;
-  if ((parsed.songIds.length && !couplingOf) || (parsed.workIds.length && !relativeWork && !containerWork)) return null;
+  // 【R18】「Overtureを除くと何曲？」：名前を書いた曲を除く（その曲は条件で、質問の主語ではない）
+  const negatedSongs = parsed.songIds.map((id) => SONGS.find((song) => song.id === id)).filter((song) => song && new RegExp(`${song.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[」』]?(を|は)?(除|抜|以外)`, "i").test(raw));
+  const allNegated = parsed.songIds.length > 0 && negatedSongs.length === parsed.songIds.length;
+  if ((parsed.songIds.length && !couplingOf && !allNegated) || (parsed.workIds.length && !relativeWork && !containerWork)) return null;
   if (!/曲|シングル/.test(raw) && !couplingOf) return null;
   // 【R18】「ソロ曲を持ってる人は？」：人の条件（メンバーの条件の答え方に任せる）
   if (/ソロ曲(を|が)?(持って|もって|ある|出して)/.test(raw) && /人|メンバー|誰|だれ|子/.test(raw)) return null;
@@ -163,6 +171,10 @@ export function answerSongConditions(parsed, today) {
   if (/オリコン|ランキング/.test(raw) && !/1位|一位|首位/.test(raw)) return null;
   const { constraints, askMembers, usedComparisons: usedBase, unclassified, activeOnly } = extractSongConstraints(raw, today, parsed.entities ?? []);
   let usedComparisons = usedBase;
+  if (allNegated) {
+    negatedSongs.forEach((negated) => constraints.push({ key: "songNot", op: "ne", label: `「${negated.title}」を除く`, test: (song) => song.id !== negated.id }));
+    usedComparisons += negatedSongs.length;
+  }
   if (containerWork) constraints.push({ key: "work", label: `${cdBonusWorkLabel(containerWork)}「${containerWork.title}」の曲`, test: (song) => song.workId === containerWork.workId });
   if (couplingOf) {
     const work = WORK_BY_ID.get(couplingOf.workId);

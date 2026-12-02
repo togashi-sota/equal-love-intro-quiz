@@ -579,7 +579,9 @@ export function answerSetlistForPerformances(list, raw, today) {
   // 日・部だけの短い続き（「2日目は？」「じゃあ1日目は？」）は、その日のセトリを聞いている
   const shortDay = normalizeTerm(raw).length <= 12 && !/誰|いつ|どこ|何て|なんて|何回/.test(raw);
   const asksWholeList = shortDay || /セトリ|セットリスト|曲順|演目|全曲|全部の曲|(何|なに)を?(歌|やっ|披露)|歌った曲|やった曲|披露した曲|何曲/.test(raw);
-  const specific = /名前で|タイトルで|何て|なんて|誰が|だれが|誰と|何回|何度|だけ|以外|除|初めて|一緒|共演|コラボ|理由|なぜ|どうして/.test(raw);
+  // 【R18】「Overtureを除くと何曲？」：Overture は、もともと曲の数に入れていない（除く条件として扱える）
+  const overtureExcluded = /(Overture|オーバーチュア|序曲)(を|は)?(除|抜)/i.test(raw);
+  const specific = /名前で|タイトルで|何て|なんて|誰が|だれが|誰と|何回|何度|だけ|以外|除|初めて|一緒|共演|コラボ|理由|なぜ|どうして/.test(raw.replace(/(Overture|オーバーチュア|序曲)(を|は)?(除(くと|いて|いた|く)|抜(くと|いて|き))/gi, " "));
   if (!asksWholeList || specific) {
     return { status: "notFound", intent: "droppedCondition", reason: "partialCondition", subjectPerfId: perf.id, selectedLiveId, text: `${perfLabel(perf)}（${formatDate(perf.date)}）について、聞かれたこと（${raw.replace(/[？?]$/, "").slice(0, 30)}）を確かめる仕組みが無いため、セットリスト全体では答えません。`, details: [`セットリストを見るときは「${perf.title}のセトリ」と聞いてください。`], evidence: [evidence()], links: [] };
   }
@@ -589,7 +591,8 @@ export function answerSetlistForPerformances(list, raw, today) {
     subjectPerfId: perf.id,
     selectedLiveId,
     resultSet: makeResultSet("song", `${perfLabel(perf)}の曲`, setlistSongItems(perf), "given"),
-    text: `${perfLabel(perf)}（${formatDate(perf.date)}${perf.venue ? `・${perf.venue}` : ""}）のセットリストは${songs.length}曲です。`,
+    handled: overtureExcluded ? ["negation"] : [],
+    text: `${perfLabel(perf)}（${formatDate(perf.date)}${perf.venue ? `・${perf.venue}` : ""}）のセットリストは${songs.length}曲です${overtureExcluded || perf.items.some((item) => item.order === 0) ? "（Overture は数えていません）" : ""}。`,
     details: [...setlistLines(perf), ...(perf.dayNote ? [`補足：${perf.dayNote}`] : [])],
     candidates: others.map((other) => ({ label: `${perfLabel(other)}のセトリ`, question: `${other.title} ${other.dayLabel ?? ""}のセトリ`.replace(/\s+/g, " ") })),
     evidence: [{ ...evidence(), urls: (perf.sources ?? []).map((source) => source.url).slice(0, 2) }],
