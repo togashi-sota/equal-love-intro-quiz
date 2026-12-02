@@ -1259,7 +1259,8 @@ function appearanceCard(item) {
   const videoUrl = buildOfficialVideoUrl(item.url, item.timeSeconds);
   const live = item.liveId ? ui.index.livesById.get(item.liveId) : null;
   const linkText = item.kind === "mv" || item.kind === "youtube" ? (timeLabel ? `公式の動画を見る（${timeLabel}から）` : "公式の動画を見る") : item.kind === "sns" ? null : "公式のページを見る";
-  const post = item.kind === "sns" ? item.post : null;
+  // 根拠の投稿（SNS の登場のほか、番組・コラボなどでも本人の投稿が根拠のときに付く）
+  const post = item.post ?? null;
   return h(
     "article",
     { class: "seichi-appearance", dataset: { appearanceId: item.appearanceId } },

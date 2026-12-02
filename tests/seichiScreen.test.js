@@ -6,6 +6,7 @@ import { createSeichiStore, createMemoryStorage } from "../js/seichiStore.js";
 import { registerSeichiPhotoFeature, resetSeichiPhotoFeatureForTest } from "../js/seichiPhotoHooks.js";
 import { OSM_TILE_URL, OSM_ATTRIBUTION, LEAFLET_SCRIPT_URL, MARKERCLUSTER_SCRIPT_URL } from "../js/seichiMap.js";
 import { SEICHI_SPOTS } from "../js/data/seichiSpots.js";
+import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
 import { assertEqual } from "./test-utils.js";
 
 const fetchText = async (file) => (await fetch(file, { cache: "no-store" })).text();
@@ -98,7 +99,11 @@ async function runScreenTests() {
     const search = main.querySelector("#seichi-search-input");
     search.value = "なぎさ";
     search.dispatchEvent(new Event("input"));
-    assertEqual([...main.querySelectorAll("#seichi-results .seichi-card-name")].map((element) => element.textContent), ["パシフィコ横浜 国立大ホール"], "検索：メンバーの名前（ひらがな・名前だけ）で卒業コンサートの会場");
+    // 【2026-12-03 調査データに差し替え】見本の8か所では「なぎさ」で1か所だけだったが、本当のデータでは MV・ライブなど複数の場所に当たる。
+    // 当たった場所がどれも齊藤なぎさの登場がある場所で、卒業コンサートの会場を含むことを確かめる
+    const nagisaSpots = new Set(SEICHI_APPEARANCES.filter((item) => item.memberIds.includes("saito-nagisa")).map((item) => item.spotId));
+    const foundIds = [...main.querySelectorAll("#seichi-results [data-spot-id]")].map((element) => element.dataset.spotId);
+    assertEqual([foundIds.includes("pacifico-yokohama-national-convention-hall"), foundIds.length > 1, foundIds.every((id) => nagisaSpots.has(id))], [true, true, true], "検索：メンバーの名前（ひらがな・名前だけ）で、そのメンバーの場所（卒業コンサートの会場を含む）");
     search.value = "";
     search.dispatchEvent(new Event("input"));
     // ♡ 行きたい

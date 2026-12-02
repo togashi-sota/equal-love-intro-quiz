@@ -1,7 +1,7 @@
 // 【2026-12-03新設】聖地巡礼モード：データの形と検証（js/seichiSchema.js の validateSeichiData）のテスト。
 // アプリのデータ（js/data/seichiSpots.js・seichiAppearances.js）がエラー0件であること、
 // 検証が「載せてはいけないデータ」をきちんと見つけることを、テストの中で作った小さなデータで確かめる。
-import { SEICHI_SPOTS, SEICHI_DATA_CHECKED_AT } from "../js/data/seichiSpots.js";
+import { SEICHI_SPOTS, SEICHI_DATA_CHECKED_AT, SEICHI_DATA_IS_SAMPLE } from "../js/data/seichiSpots.js";
 import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
 import { SONGS } from "../js/data/songs.js";
 import { MEMBERS } from "../js/data/members.js";
@@ -77,16 +77,29 @@ function runAppDataTests() {
   console.log("--- 聖地巡礼：アプリのデータ ---");
   const result = validateSeichiData(SEICHI_SPOTS, SEICHI_APPEARANCES, KNOWN);
   assertEqual(result.errors, [], "アプリの聖地データ：エラー0件（js/data/seichiSpots.js・seichiAppearances.js）");
-  assertEqual(result.warnings, [], "アプリの聖地データ：警告0件");
+  // 【2026-12-03 調査データに差し替え】警告は、人が確かめたものだけ（新しい警告が出たら、このテストが知らせる）：
+  //   安積歴史博物館（元は旧制中学の校舎。今は一般公開の博物館。調査記録で確認済み）／情報源が http だけの施設の公式サイト3件
+  const reviewedWarnings = [
+    "（asaka-history-museum）：「学校」",
+    "（mori-no-hall-21）：sources[1] の url が http",
+    "（balconiwa-sendagaya）：sources[1] の url が http",
+    "（drum-logos-fukuoka）：sources[0] の url が http",
+  ];
+  assertEqual(result.warnings.filter((message) => !reviewedWarnings.some((known) => message.includes(known))), [], "アプリの聖地データ：警告は、人が確かめた4件だけ（学校の言葉1件・http の情報源3件）");
   assertEqual(SEICHI_SPOTS.length > 0 && SEICHI_APPEARANCES.length >= SEICHI_SPOTS.length, true, "スポットと登場が1件以上ある（どのスポットにも登場がある）");
   assertEqual(isValidDateText(SEICHI_DATA_CHECKED_AT), true, "データの確認日は YYYY-MM-DD");
+  assertEqual(SEICHI_DATA_IS_SAMPLE, false, "見本のデータではない（調査担当のデータに差し替えた）");
   assertEqual(SEICHI_SPOTS.filter((spot) => spot.status === "unverified").length, 0, "アプリのデータに未確認（unverified）の場所を入れない（調査記録に残す）");
-  // 見本：1つの場所に2つの登場（パシフィコ横浜）＝ 場所を2件に分けない
-  assertEqual(SEICHI_APPEARANCES.filter((item) => item.spotId === "pacifico-yokohama-national-convention-hall").length, 2, "同じ場所が2つの公演に出る → 場所は1件・登場が2件");
-  // 公式の情報源の URL は、アプリにすでにある公演データ（liveHistory.js）の情報源から取っている
-  const liveSources = new Set(LIVE_EVENTS.flatMap((live) => [...(live.sourceUrls ?? []), ...(live.productLinks ?? []).map((link) => link.url)]));
-  const unknownSources = SEICHI_APPEARANCES.filter((item) => item.kind === "live").flatMap((item) => item.sources.map((source) => source.url)).filter((url) => !liveSources.has(url));
-  assertEqual(unknownSources, [], "見本のライブ会場の情報源は、liveHistory.js の公演の情報源と同じ URL");
+  assertEqual(SEICHI_APPEARANCES.filter((item) => item.status === "unverified").length, 0, "アプリのデータに未確認（unverified）の登場を入れない");
+  // 1つの場所に複数の登場（パシフィコ横浜：3周年・齊藤なぎさ卒業コンサートなど）＝ 場所を分けない
+  assertEqual(SEICHI_APPEARANCES.filter((item) => item.spotId === "pacifico-yokohama-national-convention-hall").length >= 2, true, "同じ場所が複数の公演に出る → 場所は1件・登場が複数");
+  // 位置の詳細が不明な場所は座標を持たない（地図にピンを出さない・一覧には出す）
+  const unknownSpots = SEICHI_SPOTS.filter((spot) => spot.precision === "unknown");
+  assertEqual([unknownSpots.length > 0, unknownSpots.every((spot) => spot.lat === null && spot.lng === null)], [true, true], "位置の詳細が不明な場所は lat・lng が null");
+  // 再生位置（timeSeconds）は確かめたものだけ（調査では1件も確かめていない＝全部 null）
+  assertEqual(SEICHI_APPEARANCES.filter((item) => item.timeSeconds !== null && item.timeSeconds !== undefined).every((item) => Number.isInteger(item.timeSeconds)), true, "再生位置は確かめた整数か null");
+  // 公式の写真・画像の URL を入れない
+  assertEqual(JSON.stringify([SEICHI_SPOTS, SEICHI_APPEARANCES]).match(/https?:[^"]*\.(?:jpe?g|png|webp|gif|heic)(?:\?|")/gi), null, "聖地のデータに画像の URL を入れない");
   const stats = buildSeichiStats(SEICHI_SPOTS, SEICHI_APPEARANCES);
   assertEqual([stats.spots, stats.appearances], [SEICHI_SPOTS.length, SEICHI_APPEARANCES.length], "件数のまとめ（検証ツール・最終報告に使う）");
 }
@@ -149,7 +162,8 @@ function runValidationTests() {
   // 根拠・出典
   assertEqual(hasError([sampleSpot({ evidence: "" })], okAppearances, "evidence"), true, "確認済みには根拠が要る");
   assertEqual(hasError([sampleSpot({ sources: [] })], okAppearances, "情報源"), true, "確認済みには情報源が要る");
-  assertEqual(hasError([sampleSpot({ sources: [{ label: "x", url: "http://equal-love.jp/" }] })], okAppearances, "https"), true, "情報源は https");
+  assertEqual(hasError([sampleSpot({ sources: [{ label: "x", url: "javascript:alert(1)" }] })], okAppearances, "https"), true, "情報源の URL は http(s) だけ（javascript: などはエラー）");
+  assertEqual([hasError([sampleSpot({ sources: [{ label: "x", url: "http://example.com/" }] })], okAppearances, "https"), hasWarning([sampleSpot({ sources: [{ label: "x", url: "http://example.com/" }] })], okAppearances, "http です")], [false, true], "情報源が http だけ（施設の公式サイトに https が無い）のときは警告（リンクを開くだけのため）");
   assertEqual(hasError([sampleSpot({ sources: [{ label: "まとめ", url: "https://tripledatemap.com/xxx" }] })], okAppearances, "まとめサイト"), true, "確認済みの根拠がまとめサイトだけはだめ");
   assertEqual(errorsOf([sampleSpot({ status: "fan-probable", cautions: ["推定"], sources: [{ label: "まとめ", url: "https://tripledatemap.com/xxx" }] })], okAppearances), [], "ファン調査の推定は、まとめサイトの情報も根拠にできる（照合したうえで）");
   // ファン調査の推定・訪問
@@ -175,6 +189,12 @@ function runValidationTests() {
   assertEqual(hasError(ok, [sampleAppearance({ kind: "sns", post: { ...post, platform: "mixi" } })], "platform"), true, "post.platform は決まった値");
   assertEqual(hasError(ok, [sampleAppearance({ kind: "sns", post: { ...post, accessible: "yes" } })], "accessible"), true, "post.accessible は true／false");
   assertEqual(hasError(ok, [sampleAppearance({ kind: "sns", post: { ...post, text: "投稿の本文" } })], "本文・画像は写さない"), true, "投稿の本文・画像は写さない");
+  // 【2026-12-03 調査データに差し替え】開けなかった投稿（ログインが要る）で URL も分からないときだけ url: null を認める
+  assertEqual(errorsOf(ok, [sampleAppearance({ kind: "sns", url: null, post: { ...post, url: null, accessible: false } })]), [], "開けなかった投稿（accessible: false）は post.url を null にできる");
+  assertEqual(hasError(ok, [sampleAppearance({ kind: "sns", url: null, post: { ...post, url: null, accessible: true } })], "post.url"), true, "開けた投稿は post.url（https）が要る");
+  assertEqual(hasError(ok, [sampleAppearance({ kind: "sns", url: null, post: { ...post, url: "http://x.com/a", accessible: false } })], "post.url"), true, "post.url を書くなら https");
+  assertEqual([errorsOf(ok, [sampleAppearance({ kind: "tv", post })]), validateSeichiData(ok, [sampleAppearance({ kind: "tv", post })], KNOWN).warnings], [[], []], "番組・コラボなどの登場にも、根拠の投稿（post）を付けられる");
+  assertEqual(hasError(ok, [sampleAppearance({ kind: "collab", post: { ...post, image: "a.jpg" } })], "本文・画像は写さない"), true, "SNS 以外の登場の post も同じ決まりで確かめる");
   // 壊れた入力でも落ちない
   assertEqual(validateSeichiData(null, []).errors.length, 1, "配列でない入力はエラーとして返す（例外で止まらない）");
   assertEqual(validateSeichiData([null, 1], [undefined]).errors.length >= 3, true, "中身が壊れていてもエラーとして返す");

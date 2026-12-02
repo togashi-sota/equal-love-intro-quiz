@@ -217,22 +217,43 @@ export function distanceMeters(a, b) {
 // 日本のだいたいの範囲（座標の打ち間違い〈緯度と経度の逆など〉を見つけるため）
 const JAPAN_BOUNDS = { minLat: 20, maxLat: 46, minLng: 122, maxLng: 154 };
 
-function sourcesProblems(sources, where, { required }) {
-  const problems = [];
-  if (!Array.isArray(sources)) {
-    problems.push(`${where}：sources は配列にしてください`);
-    return problems;
+// http か https の URL か（情報源のリンクだけに使う。javascript: などは使わない）
+export function isWebUrl(text) {
+  if (typeof text !== "string") return false;
+  try {
+    const protocol = new URL(text).protocol;
+    return protocol === "https:" || protocol === "http:";
+  } catch {
+    return false;
   }
-  if (required && sources.length === 0) problems.push(`${where}：情報源（sources）が1つもありません`);
+}
+
+// 情報源の確認。戻り値：{ errors, warnings }
+// 【2026-12-03 調査データの取り込み】施設の公式サイトに https が無い（http だけの）ものがあるため、情報源の URL は http も受け付け、
+// 警告にする（リンクを開くだけで、アプリの中にそのページを読み込まないため）。javascript: などの URL はエラーのまま。
+function sourcesProblems(sources, where, { required }) {
+  const errors = [];
+  const warnings = [];
+  if (!Array.isArray(sources)) {
+    errors.push(`${where}：sources は配列にしてください`);
+    return { errors, warnings };
+  }
+  if (required && sources.length === 0) errors.push(`${where}：情報源（sources）が1つもありません`);
   sources.forEach((source, index) => {
     if (!source || typeof source !== "object") {
-      problems.push(`${where}：sources[${index}] が { label, url } の形ではありません`);
+      errors.push(`${where}：sources[${index}] が { label, url } の形ではありません`);
       return;
     }
-    if (typeof source.label !== "string" || source.label.trim() === "") problems.push(`${where}：sources[${index}] の label が空です`);
-    if (!isHttpsUrl(source.url)) problems.push(`${where}：sources[${index}] の url が https の URL ではありません（${source.url}）`);
+    if (typeof source.label !== "string" || source.label.trim() === "") errors.push(`${where}：sources[${index}] の label が空です`);
+    if (!isWebUrl(source.url)) errors.push(`${where}：sources[${index}] の url が https の URL ではありません（${source.url}）`);
+    else if (!isHttpsUrl(source.url)) warnings.push(`${where}：sources[${index}] の url が http です（${source.url}）。https で開けるなら https にしてください`);
   });
-  return problems;
+  return { errors, warnings };
+}
+
+function pushProblems(target, problems) {
+  target.errors.push(...problems.errors);
+  target.warnings.push(...problems.warnings);
 }
 
 // ---- データ全体の検証 ----
@@ -297,7 +318,7 @@ export function validateSeichiData(spots, appearances, known = {}) {
     // 根拠
     const isPublic = SEICHI_PUBLIC_STATUSES.includes(spot.status);
     if (isPublic && (typeof spot.evidence !== "string" || spot.evidence.trim() === "")) errors.push(`${where}：確認済み・ファン調査の推定には evidence（根拠）が要ります`);
-    sourcesProblems(spot.sources, where, { required: isPublic }).forEach((problem) => errors.push(problem));
+    pushProblems({ errors, warnings }, sourcesProblems(spot.sources, where, { required: isPublic }));
     if (spot.status === "confirmed" && Array.isArray(spot.sources) && spot.sources.length > 0 && spot.sources.every((source) => isFanSiteUrl(source?.url))) {
       errors.push(`${where}：確認済みの根拠が他サイト（まとめサイト）だけです。公式・本人の投稿・施設の公式などで確かめてください`);
     }
@@ -355,22 +376,26 @@ export function validateSeichiData(spots, appearances, known = {}) {
     if (!SEICHI_STATUSES.includes(item.status)) errors.push(`${where}：status「${item.status}」は決まった値ではありません`);
     const isPublic = SEICHI_PUBLIC_STATUSES.includes(item.status);
     if (isPublic && (typeof item.evidence !== "string" || item.evidence.trim() === "")) errors.push(`${where}：確認済み・ファン調査の推定には evidence（根拠）が要ります`);
-    sourcesProblems(item.sources, where, { required: isPublic }).forEach((problem) => errors.push(problem));
+    pushProblems({ errors, warnings }, sourcesProblems(item.sources, where, { required: isPublic }));
     if (item.status === "confirmed" && spot && spot.status === "unverified") warnings.push(`${where}：登場は確認済みなのに、スポットが未確認（unverified）です`);
-    // SNS の投稿：post が要る（本文・写真は持たない）
-    if (item.kind === "sns") {
-      const post = item.post;
-      if (!post || typeof post !== "object") errors.push(`${where}：SNS の登場には post（url・author・postedAt・platform・accessible）が要ります`);
+    // SNS の投稿：kind が sns なら post が要る（本文・写真は持たない）。
+    // 【2026-12-03 調査データの取り込み】番組・コラボなどの登場でも、根拠が本人の投稿のときは post を付けてよい（同じ決まりで確かめる）。
+    // 投稿を開けなかった（ログインが要る・消えた）ときは accessible: false。そのときだけ url: null（URL が見つからない）を認める
+    const post = item.post;
+    if (item.kind === "sns" && (!post || typeof post !== "object")) {
+      errors.push(`${where}：SNS の登場には post（url・author・postedAt・platform・accessible）が要ります`);
+    } else if (post !== undefined && post !== null) {
+      if (typeof post !== "object") errors.push(`${where}：post は { url, author, postedAt, platform, accessible } の形にしてください`);
       else {
-        if (!isHttpsUrl(post.url)) errors.push(`${where}：post.url が https の URL ではありません`);
+        if (post.url === null && post.accessible === false) {
+          // 開けなかった投稿で URL も分からない：リンクを出さない（画面では「今は見られない」と出す）
+        } else if (!isHttpsUrl(post.url)) errors.push(`${where}：post.url が https の URL ではありません（開けなかった投稿で URL が分からないときだけ、accessible: false と url: null にできます）`);
         if (typeof post.author !== "string" || post.author.trim() === "") errors.push(`${where}：post.author（投稿者）が空です`);
         if (post.postedAt !== null && post.postedAt !== undefined && !isValidDateText(post.postedAt)) errors.push(`${where}：post.postedAt は YYYY-MM-DD か null にしてください`);
         if (!SEICHI_POST_PLATFORMS.includes(post.platform)) errors.push(`${where}：post.platform は ${SEICHI_POST_PLATFORMS.join("／")} のどれかにしてください`);
         if (typeof post.accessible !== "boolean") errors.push(`${where}：post.accessible は true か false にしてください`);
         if ("text" in post || "body" in post || "image" in post || "images" in post) errors.push(`${where}：投稿の本文・画像は写さないでください（post に text・image などを入れない）`);
       }
-    } else if (item.post !== undefined && item.post !== null) {
-      warnings.push(`${where}：post は SNS の登場（kind: sns）だけで使います`);
     }
   });
   spots.forEach((spot) => {
