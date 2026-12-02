@@ -1,0 +1,401 @@
+// 聖地巡礼モードの「データの決まり」と「データの検証」を担当するファイル（2026-12-03新設）。
+//
+// 聖地のデータは2つのファイルに分けている（場所と作品の関係を分け、同じ場所を何件も作らないため）：
+//   js/data/seichiSpots.js       … 場所（スポット）。1つの場所は1件だけ
+//   js/data/seichiAppearances.js … 作品の中の登場（MV・番組・SNS の投稿・ライブなど）。1つの場所に何件でもつなげる
+//
+// このファイルは DOM に触れない（画面・テスト・開発者向けの検証ツール tools/seichi/validate.mjs の全部から使うため）。
+// 決まった値（分類・確認状態など）はここにだけ書く。画面の言葉（日本語の名前）もここに置く。
+
+// ---- 決まった値 ----
+
+// 位置の精度。unknown の場所は地図にピンを出さない（推測で座標を作らないため）
+export const SEICHI_PRECISIONS = ["facility", "area", "exact", "unknown"];
+export const SEICHI_PRECISION_LABELS = {
+  facility: "施設の代表地点",
+  area: "撮影エリア",
+  exact: "撮影位置まで確認済み",
+  unknown: "位置の詳細は不明",
+};
+
+// スポットの分類（場所そのものの種類）
+export const SEICHI_CATEGORIES = [
+  "mv-location",
+  "youtube-location",
+  "tv-location",
+  "sns-place",
+  "restaurant",
+  "cafe",
+  "shop",
+  "sightseeing",
+  "onsen",
+  "facility",
+  "live-venue",
+  "event-venue",
+  "shooting-location",
+  "collab-shop",
+  "exhibition",
+  "other",
+];
+export const SEICHI_CATEGORY_LABELS = {
+  "mv-location": "MV撮影地",
+  "youtube-location": "YouTubeロケ地",
+  "tv-location": "番組ロケ地",
+  "sns-place": "SNSに登場した場所",
+  restaurant: "飲食店",
+  cafe: "カフェ",
+  shop: "お店",
+  sightseeing: "観光地",
+  onsen: "温泉",
+  facility: "施設",
+  "live-venue": "ライブ会場",
+  "event-venue": "イベント会場",
+  "shooting-location": "撮影地",
+  "collab-shop": "コラボ店舗",
+  exhibition: "展示会場",
+  other: "その他",
+};
+
+// 関連するグループ（＝LOVE が主役。≠ME・≒JOY だけの場所は入れない）
+export const SEICHI_GROUPS = ["equal-love", "not-equal-me", "nearly-equal-joy"];
+export const SEICHI_GROUP_LABELS = { "equal-love": "＝LOVE", "not-equal-me": "≠ME", "nearly-equal-joy": "≒JOY" };
+
+// 確認状態（本人の追加指示 2026-12-03 夜）
+//   confirmed    … A 確認済み（公式発表・本人による施設名の公表・施設側の撮影実績など、直接の根拠がある）
+//   fan-probable … B ファン調査で有力（公開の映像・写真・現地の情報などから一致が強いが、公式の確認は無い）
+//   unverified   … C 未確認（内部の調査候補。通常の地図・一覧には出さない）
+export const SEICHI_STATUSES = ["confirmed", "fan-probable", "unverified"];
+export const SEICHI_STATUS_LABELS = {
+  confirmed: "確認済み",
+  "fan-probable": "ファン調査による推定",
+  unverified: "未確認",
+};
+// 画面に出してよい確認状態（unverified は出さない）
+export const SEICHI_PUBLIC_STATUSES = ["confirmed", "fan-probable"];
+
+// 訪問できるか
+export const SEICHI_VISITS = ["ok", "outside-only", "no-visit"];
+export const SEICHI_VISIT_LABELS = {
+  ok: "一般に訪問できます",
+  "outside-only": "外から見るだけにしてください",
+  "no-visit": "訪問はおすすめしません",
+};
+
+// 閉店・移転など（null は営業中・現存）
+export const SEICHI_CLOSED_STATES = [null, "closed", "moved"];
+export const SEICHI_CLOSED_LABELS = { closed: "閉店・閉館しています", moved: "移転しています" };
+
+// 登場の種類（作品・投稿の種類）
+export const SEICHI_KINDS = ["mv", "youtube", "tv", "drama", "radio", "sns", "live", "event", "magazine", "ad", "collab", "exhibition"];
+export const SEICHI_KIND_LABELS = {
+  mv: "MV",
+  youtube: "YouTube",
+  tv: "テレビ番組",
+  drama: "ドラマ",
+  radio: "ラジオ",
+  sns: "SNS の投稿",
+  live: "ライブ",
+  event: "イベント",
+  magazine: "雑誌",
+  ad: "広告",
+  collab: "コラボ",
+  exhibition: "展示",
+};
+
+// SNS の投稿の場所（本文・写真は写さない。URL・投稿者・日付・見られたかだけ）
+export const SEICHI_POST_PLATFORMS = ["x", "instagram", "youtube", "tiktok", "blog", "other"];
+export const SEICHI_POST_PLATFORM_LABELS = { x: "X", instagram: "Instagram", youtube: "YouTube", tiktok: "TikTok", blog: "ブログ", other: "その他" };
+
+// 6つの区分（メンバー別の検索・一覧の絞り込みで使う。本人の追加指示 2026-12-03 夜の「4. メンバー別の聖地検索」）
+//   kinds      … その種類の登場があれば、この区分に入る
+//   categories … スポットの分類がこれなら、この区分に入る
+// 1つのスポットが2つ以上の区分に入ることがある（例：SNS に出たカフェ → 本人SNS・訪問地／飲食店・観光地の両方）
+export const SEICHI_SECTIONS = [
+  { id: "mv", label: "MV撮影地", kinds: ["mv", "ad", "magazine", "drama"], categories: [] },
+  { id: "media", label: "番組・YouTubeロケ地", kinds: ["tv", "youtube", "radio"], categories: [] },
+  { id: "sns", label: "本人SNS・訪問地", kinds: ["sns"], categories: [] },
+  { id: "food", label: "飲食店・観光地", kinds: [], categories: ["restaurant", "cafe", "shop", "sightseeing", "onsen"] },
+  { id: "live", label: "ライブ・イベント", kinds: ["live", "event"], categories: [] },
+  { id: "collab", label: "コラボ・展示", kinds: ["collab", "exhibition"], categories: [] },
+];
+
+// 都道府県（北から順。地域の名前もここで決める）
+export const PREFECTURE_REGIONS = [
+  ["北海道", "北海道"],
+  ["青森県", "東北"], ["岩手県", "東北"], ["宮城県", "東北"], ["秋田県", "東北"], ["山形県", "東北"], ["福島県", "東北"],
+  ["茨城県", "関東"], ["栃木県", "関東"], ["群馬県", "関東"], ["埼玉県", "関東"], ["千葉県", "関東"], ["東京都", "関東"], ["神奈川県", "関東"],
+  ["新潟県", "中部"], ["富山県", "中部"], ["石川県", "中部"], ["福井県", "中部"], ["山梨県", "中部"], ["長野県", "中部"], ["岐阜県", "中部"], ["静岡県", "中部"], ["愛知県", "中部"],
+  ["三重県", "近畿"], ["滋賀県", "近畿"], ["京都府", "近畿"], ["大阪府", "近畿"], ["兵庫県", "近畿"], ["奈良県", "近畿"], ["和歌山県", "近畿"],
+  ["鳥取県", "中国"], ["島根県", "中国"], ["岡山県", "中国"], ["広島県", "中国"], ["山口県", "中国"],
+  ["徳島県", "四国"], ["香川県", "四国"], ["愛媛県", "四国"], ["高知県", "四国"],
+  ["福岡県", "九州・沖縄"], ["佐賀県", "九州・沖縄"], ["長崎県", "九州・沖縄"], ["熊本県", "九州・沖縄"], ["大分県", "九州・沖縄"], ["宮崎県", "九州・沖縄"], ["鹿児島県", "九州・沖縄"], ["沖縄県", "九州・沖縄"],
+];
+export const PREFECTURES = PREFECTURE_REGIONS.map(([name]) => name);
+export const REGIONS = ["北海道", "東北", "関東", "中部", "近畿", "中国", "四国", "九州・沖縄"];
+const REGION_OF_PREFECTURE = new Map(PREFECTURE_REGIONS);
+
+// 都道府県 → 地域（日本の外・未知は null）
+export function regionOfPrefecture(prefecture) {
+  return REGION_OF_PREFECTURE.get(prefecture) ?? null;
+}
+
+// 他サイト（聖地巡礼のまとめサイトなど）。候補を見つけるための参考だけ。
+// 確認済み（confirmed）の根拠には、ここ以外の情報源（公式・本人の投稿・施設の公式など）が少なくとも1つ要る
+export const SEICHI_FAN_SITE_HOSTS = ["tripledatemap.com"];
+
+// 掲載してはいけない場所に近い言葉（見つかったら人の目で確かめるよう警告する。自動で落とすことはしない）
+export const SEICHI_REVIEW_WORDS = ["自宅", "実家", "宿泊先", "住居", "住宅街", "マンション", "学校", "社宅", "寮"];
+
+// ---- 形の確認に使う小さな関数 ----
+
+export const SPOT_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const APPEARANCE_ID_PATTERN = /^[a-z0-9]+(?:-{1,2}[a-z0-9]+)*$/;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export function isValidDateText(text) {
+  if (typeof text !== "string" || !DATE_PATTERN.test(text)) return false;
+  const [y, m, d] = text.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
+
+// https の URL か（http・javascript: などは使わない）
+export function isHttpsUrl(text) {
+  if (typeof text !== "string") return false;
+  try {
+    return new URL(text).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function hostOf(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+export function isFanSiteUrl(url) {
+  const host = hostOf(url);
+  return SEICHI_FAN_SITE_HOSTS.some((fan) => host === fan || host.endsWith(`.${fan}`));
+}
+
+// YouTube の動画の URL か（再生位置 t= を付けてよいのはこれだけ）
+export function isYoutubeVideoUrl(url) {
+  const host = hostOf(url);
+  if (host === "youtu.be") return true;
+  if (host === "youtube.com" || host === "m.youtube.com") {
+    try {
+      const parsed = new URL(url);
+      return parsed.pathname === "/watch" ? Boolean(parsed.searchParams.get("v")) : /^\/(?:shorts|live)\/[\w-]+/.test(parsed.pathname);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+// 小数点以下の桁数（座標の細かさの目安）
+function decimalPlaces(value) {
+  const text = String(value);
+  const dot = text.indexOf(".");
+  return dot < 0 ? 0 : text.length - dot - 1;
+}
+
+// 2点の距離（メートル）。地球を球として計算（ハバーサインの式）。チェックイン・近い順・重複の確認に使う
+export function distanceMeters(a, b) {
+  const R = 6371000;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+// 日本のだいたいの範囲（座標の打ち間違い〈緯度と経度の逆など〉を見つけるため）
+const JAPAN_BOUNDS = { minLat: 20, maxLat: 46, minLng: 122, maxLng: 154 };
+
+function sourcesProblems(sources, where, { required }) {
+  const problems = [];
+  if (!Array.isArray(sources)) {
+    problems.push(`${where}：sources は配列にしてください`);
+    return problems;
+  }
+  if (required && sources.length === 0) problems.push(`${where}：情報源（sources）が1つもありません`);
+  sources.forEach((source, index) => {
+    if (!source || typeof source !== "object") {
+      problems.push(`${where}：sources[${index}] が { label, url } の形ではありません`);
+      return;
+    }
+    if (typeof source.label !== "string" || source.label.trim() === "") problems.push(`${where}：sources[${index}] の label が空です`);
+    if (!isHttpsUrl(source.url)) problems.push(`${where}：sources[${index}] の url が https の URL ではありません（${source.url}）`);
+  });
+  return problems;
+}
+
+// ---- データ全体の検証 ----
+// spots・appearances：データの配列。
+// known：つなぎ先の id（songs.js・members.js・liveHistory.js）。省略した種類は確かめない。
+// 戻り値：{ errors: [文], warnings: [文], stats }。errors が1つでもあれば、そのデータは使わない（公開しない）。
+export function validateSeichiData(spots, appearances, known = {}) {
+  const errors = [];
+  const warnings = [];
+  const songIds = known.songIds ? new Set(known.songIds) : null;
+  const memberIds = known.memberIds ? new Set(known.memberIds) : null;
+  const liveIds = known.liveIds ? new Set(known.liveIds) : null;
+
+  if (!Array.isArray(spots)) return { errors: ["SEICHI_SPOTS が配列ではありません"], warnings, stats: null };
+  if (!Array.isArray(appearances)) return { errors: ["SEICHI_APPEARANCES が配列ではありません"], warnings, stats: null };
+
+  const spotById = new Map();
+  const nameKeys = new Map();
+  spots.forEach((spot, index) => {
+    const where = `スポット[${index}]${spot?.spotId ? `（${spot.spotId}）` : ""}`;
+    if (!spot || typeof spot !== "object") {
+      errors.push(`${where}：オブジェクトではありません`);
+      return;
+    }
+    // id
+    if (typeof spot.spotId !== "string" || !SPOT_ID_PATTERN.test(spot.spotId)) errors.push(`${where}：spotId は英小文字・数字・ハイフンだけにしてください`);
+    else if (spotById.has(spot.spotId)) errors.push(`${where}：spotId「${spot.spotId}」が重複しています`);
+    else spotById.set(spot.spotId, spot);
+    // 名前・場所
+    if (typeof spot.name !== "string" || spot.name.trim() === "") errors.push(`${where}：name（スポット名）が空です`);
+    else {
+      const key = `${spot.name.replace(/\s/g, "")}|${spot.prefecture ?? ""}`;
+      if (nameKeys.has(key)) errors.push(`${where}：同じ名前・同じ都道府県のスポットが「${nameKeys.get(key)}」にもあります（1つの場所は1件にして、登場を appearances に足してください）`);
+      else nameKeys.set(key, spot.spotId);
+    }
+    if (!PREFECTURES.includes(spot.prefecture)) errors.push(`${where}：prefecture「${spot.prefecture}」は都道府県の名前ではありません（例：東京都）`);
+    if (spot.city !== null && spot.city !== undefined && typeof spot.city !== "string") errors.push(`${where}：city は文字か null にしてください`);
+    if (spot.address !== null && spot.address !== undefined && typeof spot.address !== "string") errors.push(`${where}：address は文字か null にしてください`);
+    // 決まった値
+    if (!SEICHI_PRECISIONS.includes(spot.precision)) errors.push(`${where}：precision「${spot.precision}」は決まった値（${SEICHI_PRECISIONS.join("／")}）ではありません`);
+    if (!SEICHI_CATEGORIES.includes(spot.category)) errors.push(`${where}：category「${spot.category}」は決まった値ではありません`);
+    if (!SEICHI_STATUSES.includes(spot.status)) errors.push(`${where}：status「${spot.status}」は決まった値（${SEICHI_STATUSES.join("／")}）ではありません`);
+    if (!SEICHI_VISITS.includes(spot.visit)) errors.push(`${where}：visit「${spot.visit}」は決まった値（${SEICHI_VISITS.join("／")}）ではありません`);
+    if (!SEICHI_CLOSED_STATES.includes(spot.closed ?? null)) errors.push(`${where}：closed は null・"closed"・"moved" のどれかにしてください`);
+    if (!Array.isArray(spot.groups) || spot.groups.length === 0 || spot.groups.some((group) => !SEICHI_GROUPS.includes(group))) {
+      errors.push(`${where}：groups は ${SEICHI_GROUPS.join("／")} の配列にしてください`);
+    } else if (!spot.groups.includes("equal-love")) {
+      errors.push(`${where}：＝LOVE と関係のない場所（≠ME・≒JOY だけ）は載せません（groups に equal-love がありません）`);
+    }
+    // 座標：unknown 以外は数字が必須。範囲と細かさを確かめる
+    const hasCoords = typeof spot.lat === "number" && typeof spot.lng === "number" && Number.isFinite(spot.lat) && Number.isFinite(spot.lng);
+    if (spot.precision !== "unknown") {
+      if (!hasCoords) errors.push(`${where}：lat・lng が数字ではありません（位置が分からないときは precision を unknown に）`);
+      else if (spot.lat < JAPAN_BOUNDS.minLat || spot.lat > JAPAN_BOUNDS.maxLat || spot.lng < JAPAN_BOUNDS.minLng || spot.lng > JAPAN_BOUNDS.maxLng) {
+        errors.push(`${where}：座標（${spot.lat}, ${spot.lng}）が日本の範囲の外です（緯度と経度が逆になっていないか確かめてください）`);
+      } else if (spot.precision !== "exact" && (decimalPlaces(spot.lat) > 5 || decimalPlaces(spot.lng) > 5)) {
+        warnings.push(`${where}：precision が ${spot.precision} なのに座標が細かすぎます（小数6桁以上）。推測で精密な座標を作っていないか確かめてください`);
+      }
+    } else if (spot.lat !== null && spot.lat !== undefined) {
+      warnings.push(`${where}：precision が unknown なので座標は使いません（lat・lng は null にしてください）`);
+    }
+    // 根拠
+    const isPublic = SEICHI_PUBLIC_STATUSES.includes(spot.status);
+    if (isPublic && (typeof spot.evidence !== "string" || spot.evidence.trim() === "")) errors.push(`${where}：確認済み・ファン調査の推定には evidence（根拠）が要ります`);
+    sourcesProblems(spot.sources, where, { required: isPublic }).forEach((problem) => errors.push(problem));
+    if (spot.status === "confirmed" && Array.isArray(spot.sources) && spot.sources.length > 0 && spot.sources.every((source) => isFanSiteUrl(source?.url))) {
+      errors.push(`${where}：確認済みの根拠が他サイト（まとめサイト）だけです。公式・本人の投稿・施設の公式などで確かめてください`);
+    }
+    if (spot.status === "fan-probable") {
+      if (spot.visit === "no-visit") errors.push(`${where}：ファン調査の推定（B）は、訪問が安全な一般公開の場所だけにしてください（visit が no-visit）`);
+      if (!Array.isArray(spot.cautions) || spot.cautions.length === 0) warnings.push(`${where}：ファン調査の推定（B）には注意書き（cautions）を添えてください`);
+    }
+    if (spot.visit === "no-visit" && (spot.precision === "exact" || (spot.address && /\d/.test(spot.address)))) {
+      errors.push(`${where}：訪問をおすすめしない場所は、所在地を細かく出さないでください（precision exact・番地入りの address は不可）`);
+    }
+    if (!Array.isArray(spot.cautions)) errors.push(`${where}：cautions は配列にしてください（無ければ []）`);
+    if (!isValidDateText(spot.lastChecked)) errors.push(`${where}：lastChecked は YYYY-MM-DD の日付にしてください`);
+    const reviewText = `${spot.name ?? ""} ${spot.address ?? ""} ${spot.evidence ?? ""}`;
+    const reviewWord = SEICHI_REVIEW_WORDS.find((word) => reviewText.includes(word));
+    if (reviewWord) warnings.push(`${where}：「${reviewWord}」という言葉があります。自宅・学校・住宅街など、掲載してはいけない場所でないか人の目で確かめてください`);
+  });
+
+  // 近すぎる2つのスポット（同じ場所を2件にしていないか）
+  const located = spots.filter((spot) => spot && spot.precision !== "unknown" && typeof spot.lat === "number" && typeof spot.lng === "number");
+  for (let i = 0; i < located.length; i += 1) {
+    for (let j = i + 1; j < located.length; j += 1) {
+      const meters = distanceMeters(located[i], located[j]);
+      if (meters < 30) warnings.push(`スポット「${located[i].spotId}」と「${located[j].spotId}」が ${Math.round(meters)}m しか離れていません（同じ場所なら1件にまとめてください）`);
+    }
+  }
+
+  // 登場
+  const appearanceIds = new Set();
+  const appearanceCountBySpot = new Map();
+  appearances.forEach((item, index) => {
+    const where = `登場[${index}]${item?.appearanceId ? `（${item.appearanceId}）` : ""}`;
+    if (!item || typeof item !== "object") {
+      errors.push(`${where}：オブジェクトではありません`);
+      return;
+    }
+    if (typeof item.appearanceId !== "string" || !APPEARANCE_ID_PATTERN.test(item.appearanceId)) errors.push(`${where}：appearanceId は英小文字・数字・ハイフンだけにしてください`);
+    else if (appearanceIds.has(item.appearanceId)) errors.push(`${where}：appearanceId「${item.appearanceId}」が重複しています`);
+    else appearanceIds.add(item.appearanceId);
+    const spot = spotById.get(item.spotId);
+    if (!spot) errors.push(`${where}：spotId「${item.spotId}」のスポットがありません`);
+    else appearanceCountBySpot.set(item.spotId, (appearanceCountBySpot.get(item.spotId) ?? 0) + 1);
+    if (!SEICHI_KINDS.includes(item.kind)) errors.push(`${where}：kind「${item.kind}」は決まった値（${SEICHI_KINDS.join("／")}）ではありません`);
+    if (typeof item.title !== "string" || item.title.trim() === "") errors.push(`${where}：title が空です`);
+    if (item.date !== null && item.date !== undefined && !isValidDateText(item.date)) errors.push(`${where}：date は YYYY-MM-DD か null にしてください`);
+    if (!Array.isArray(item.songIds)) errors.push(`${where}：songIds は配列にしてください（無ければ []）`);
+    else if (songIds) item.songIds.filter((id) => !songIds.has(id)).forEach((id) => errors.push(`${where}：songIds の「${id}」は songs.js にありません`));
+    if (!Array.isArray(item.memberIds)) errors.push(`${where}：memberIds は配列にしてください（無ければ []）`);
+    else if (memberIds) item.memberIds.filter((id) => !memberIds.has(id)).forEach((id) => errors.push(`${where}：memberIds の「${id}」は members.js にありません`));
+    if (item.liveId !== null && item.liveId !== undefined && liveIds && !liveIds.has(item.liveId)) errors.push(`${where}：liveId「${item.liveId}」は liveHistory.js にありません`);
+    if (item.url !== null && item.url !== undefined && !isHttpsUrl(item.url)) errors.push(`${where}：url が https の URL ではありません`);
+    if (item.timeSeconds !== null && item.timeSeconds !== undefined) {
+      if (!Number.isInteger(item.timeSeconds) || item.timeSeconds < 0) errors.push(`${where}：timeSeconds は 0 以上の整数（秒）か null にしてください`);
+      else if (!isYoutubeVideoUrl(item.url)) errors.push(`${where}：timeSeconds を付けられるのは YouTube の動画の url だけです`);
+    }
+    if (!SEICHI_STATUSES.includes(item.status)) errors.push(`${where}：status「${item.status}」は決まった値ではありません`);
+    const isPublic = SEICHI_PUBLIC_STATUSES.includes(item.status);
+    if (isPublic && (typeof item.evidence !== "string" || item.evidence.trim() === "")) errors.push(`${where}：確認済み・ファン調査の推定には evidence（根拠）が要ります`);
+    sourcesProblems(item.sources, where, { required: isPublic }).forEach((problem) => errors.push(problem));
+    if (item.status === "confirmed" && spot && spot.status === "unverified") warnings.push(`${where}：登場は確認済みなのに、スポットが未確認（unverified）です`);
+    // SNS の投稿：post が要る（本文・写真は持たない）
+    if (item.kind === "sns") {
+      const post = item.post;
+      if (!post || typeof post !== "object") errors.push(`${where}：SNS の登場には post（url・author・postedAt・platform・accessible）が要ります`);
+      else {
+        if (!isHttpsUrl(post.url)) errors.push(`${where}：post.url が https の URL ではありません`);
+        if (typeof post.author !== "string" || post.author.trim() === "") errors.push(`${where}：post.author（投稿者）が空です`);
+        if (post.postedAt !== null && post.postedAt !== undefined && !isValidDateText(post.postedAt)) errors.push(`${where}：post.postedAt は YYYY-MM-DD か null にしてください`);
+        if (!SEICHI_POST_PLATFORMS.includes(post.platform)) errors.push(`${where}：post.platform は ${SEICHI_POST_PLATFORMS.join("／")} のどれかにしてください`);
+        if (typeof post.accessible !== "boolean") errors.push(`${where}：post.accessible は true か false にしてください`);
+        if ("text" in post || "body" in post || "image" in post || "images" in post) errors.push(`${where}：投稿の本文・画像は写さないでください（post に text・image などを入れない）`);
+      }
+    } else if (item.post !== undefined && item.post !== null) {
+      warnings.push(`${where}：post は SNS の登場（kind: sns）だけで使います`);
+    }
+  });
+  spots.forEach((spot) => {
+    if (spot?.spotId && SEICHI_PUBLIC_STATUSES.includes(spot.status) && !appearanceCountBySpot.has(spot.spotId)) {
+      warnings.push(`スポット「${spot.spotId}」につながる登場（appearances）が1件もありません`);
+    }
+  });
+
+  return { errors, warnings, stats: buildSeichiStats(spots, appearances) };
+}
+
+// 件数のまとめ（検証ツールの出力・最終報告に使う）
+export function buildSeichiStats(spots, appearances) {
+  const count = (list, key) => list.reduce((map, item) => map.set(key(item), (map.get(key(item)) ?? 0) + 1), new Map());
+  const toObject = (map) => Object.fromEntries([...map.entries()].sort((a, b) => b[1] - a[1]));
+  const safeSpots = spots.filter((spot) => spot && typeof spot === "object");
+  const safeAppearances = appearances.filter((item) => item && typeof item === "object");
+  return {
+    spots: safeSpots.length,
+    appearances: safeAppearances.length,
+    spotsByStatus: toObject(count(safeSpots, (spot) => spot.status)),
+    spotsByCategory: toObject(count(safeSpots, (spot) => spot.category)),
+    spotsByRegion: toObject(count(safeSpots, (spot) => regionOfPrefecture(spot.prefecture) ?? "不明")),
+    spotsByPrefecture: toObject(count(safeSpots, (spot) => spot.prefecture)),
+    appearancesByKind: toObject(count(safeAppearances, (item) => item.kind)),
+    appearancesByStatus: toObject(count(safeAppearances, (item) => item.status)),
+  };
+}

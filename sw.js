@@ -7,7 +7,9 @@
 //
 // 新しいバージョンを配信したいときは、CACHE_VERSIONの値を必ず上げること。
 // 上げないと、ブラウザが「内容が変わっていない」と判断し、更新が反映されない。
-const CACHE_VERSION = "v422";
+// 【2026-12-03 聖地巡礼モード】ローカルで確かめるための仮の番号（ほかの作業〈質問AI など〉と重ならないよう "-seichi-dev" を付けた）。
+// 公開するときは、その時点の本番の番号の次の番号に付け直す（この仮の番号のまま公開しない）。
+const CACHE_VERSION = "v422-seichi-dev1";
 const CACHE_NAME = `equal-love-intro-quiz-${CACHE_VERSION}`;
 
 // キャッシュするアプリ本体のファイル一覧。
@@ -438,6 +440,23 @@ const APP_SHELL_FILES = [
   "./js/qaConditions.js",
   "./js/qaMemberText.js",
   "./js/qaRelated.js",
+  // 【2026-12-03新設】聖地巡礼モード。地図のライブラリ（vendor/）も入れる（地図の画像〈タイル〉は入れない・下の fetch で素通し）
+  "./css/seichi.css",
+  "./js/seichiSchema.js",
+  "./js/seichiModel.js",
+  "./js/seichiStore.js",
+  "./js/seichiShare.js",
+  "./js/seichiMap.js",
+  "./js/seichiScreen.js",
+  "./js/seichiPhotoHooks.js",
+  "./js/seichiCandidate.js",
+  "./js/data/seichiSpots.js",
+  "./js/data/seichiAppearances.js",
+  "./vendor/leaflet-1.9.4/leaflet.js",
+  "./vendor/leaflet-1.9.4/leaflet.css",
+  "./vendor/leaflet.markercluster-1.5.3/leaflet.markercluster.js",
+  "./vendor/leaflet.markercluster-1.5.3/MarkerCluster.css",
+  "./vendor/leaflet.markercluster-1.5.3/MarkerCluster.Default.css",
 ];
 
 self.addEventListener("install", (event) => {
@@ -476,7 +495,9 @@ self.addEventListener("activate", (event) => {
 // pbs.twimg.com などの画像）は、Service Worker を通さず素通しにする（respondWith を呼ばない）。
 // 画像をアプリ側に一切ためない約束のため（キャッシュに入れない・横取りしない）。オフラインでは読めず「表示できません」になる。
 // 【2026-11-02追加・YouTube 出演図鑑】YouTube のサムネイル（i.ytimg.com など ytimg.com）も同じく素通し（アプリにためない）。
-const SW_PASS_THROUGH_HOST_PATTERN = /(^|\.)(twitter\.com|x\.com|twimg\.com|t\.co|ytimg\.com)$/;
+// 【2026-12-03追加・聖地巡礼モード】OpenStreetMap の地図の画像（tile.openstreetmap.org）も素通し：利用規約により、
+// アプリ側にまとめて保存しない（Service Worker のキャッシュに入れない。ブラウザの普通のキャッシュの決まりに任せる）。
+const SW_PASS_THROUGH_HOST_PATTERN = /(^|\.)(twitter\.com|x\.com|twimg\.com|t\.co|ytimg\.com|openstreetmap\.org)$/;
 function shouldPassThroughRequest(url) {
   try {
     return SW_PASS_THROUGH_HOST_PATTERN.test(new URL(url).hostname);

@@ -1,0 +1,219 @@
+// 【2026-12-03新設】聖地巡礼モード：画面（js/seichiScreen.js）と、ホームの入口・Service Worker・main.js の配線のテスト。
+// 画面のテストは、テストのページの中に見えない入れ物を作って動かす（本物の localStorage・位置情報・共有は使わない）。
+// 地図のタブは開かない（テストでは地図の画像〈OpenStreetMap〉を読み込まない）。
+import { initSeichiScreen, openSeichi, openSeichiShared, openSpot, listSeichiSpotIds, getSeichiUiStateForTest, positionErrorText } from "../js/seichiScreen.js";
+import { createSeichiStore, createMemoryStorage } from "../js/seichiStore.js";
+import { registerSeichiPhotoFeature, resetSeichiPhotoFeatureForTest } from "../js/seichiPhotoHooks.js";
+import { OSM_TILE_URL, OSM_ATTRIBUTION, LEAFLET_SCRIPT_URL, MARKERCLUSTER_SCRIPT_URL } from "../js/seichiMap.js";
+import { SEICHI_SPOTS } from "../js/data/seichiSpots.js";
+import { assertEqual } from "./test-utils.js";
+
+const fetchText = async (file) => (await fetch(file, { cache: "no-store" })).text();
+const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function runWiringTests() {
+  console.log("--- 聖地巡礼：ホームの入口・画面・Service Worker の配線 ---");
+  const html = await fetchText("index.html");
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const link = doc.getElementById("seichi-home-link");
+  assertEqual([link?.closest("#home-card-know")?.id, link?.querySelector("b")?.textContent, link?.closest(".home-know-group")?.querySelector(".home-know-group-title")?.textContent.trim()], ["home-card-know", "聖地巡礼", "出かける"], "ホーム：「＝LOVEをもっと知る」の4つ目のまとまり「出かける」に［聖地巡礼］（大きなカードは増やさない）");
+  assertEqual(["seichi-screen", "seichi-spot-screen", "seichi-route-screen"].map((id) => Boolean(doc.getElementById(id)?.querySelector(".back-link"))), [true, true, true], "3つの画面に［戻る］（端末の戻る・浮く戻るも同じボタンを使う）");
+  assertEqual(Boolean(doc.querySelector('link[href="css/seichi.css"]')), true, "CSS を読み込む");
+  assertEqual(doc.querySelectorAll('script[src*="leaflet"], link[href*="leaflet"]').length, 0, "地図のライブラリは起動時に読み込まない（地図を開いたときだけ）");
+  const screens = await fetchText("js/screens.js");
+  assertEqual(["seichi:", "seichiSpot:", "seichiRoute:"].every((key) => screens.includes(key)), true, "js/screens.js に3つの画面");
+  const main = await fetchText("js/main.js");
+  assertEqual([main.includes('from "./seichiScreen.js"'), main.includes("readSeichiShareFromUrl(window.location.href"), main.includes("urlWithoutSeichiShare(")], [true, true, true], "main.js：画面の初期化・共有リンクを読む・読み終えたら URL から消す");
+  const sw = await fetchText("sw.js");
+  assertEqual(/const CACHE_VERSION = "v422-seichi-dev1";/.test(sw), true, "Service Worker の番号はローカル確認用の仮の番号（ほかの作業と重ならない）");
+  const shell = sw.slice(sw.indexOf("const APP_SHELL_FILES = ["), sw.indexOf("];", sw.indexOf("const APP_SHELL_FILES = [")));
+  const needed = ["./css/seichi.css", "./js/seichiSchema.js", "./js/seichiModel.js", "./js/seichiStore.js", "./js/seichiShare.js", "./js/seichiMap.js", "./js/seichiScreen.js", "./js/seichiPhotoHooks.js", "./js/seichiCandidate.js", "./js/data/seichiSpots.js", "./js/data/seichiAppearances.js", "./vendor/leaflet-1.9.4/leaflet.js", "./vendor/leaflet.markercluster-1.5.3/leaflet.markercluster.js"];
+  assertEqual(needed.filter((file) => !shell.includes(`"${file}"`)), [], "新しいファイルは APP_SHELL_FILES に（オフラインでも一覧・詳細・記録が使える）");
+  assertEqual([shell.includes("openstreetmap"), /openstreetmap\\\.org\)\$\//.test(sw)], [false, true], "地図の画像は Service Worker に保存しない（tile.openstreetmap.org は素通し）");
+  assertEqual([OSM_TILE_URL, OSM_ATTRIBUTION.includes("OpenStreetMap</a> contributors")], ["https://tile.openstreetmap.org/{z}/{x}/{y}.png", true], "地図：OpenStreetMap の公共タイル・クレジット表記");
+  const [leafletHead, clusterHead] = await Promise.all([fetchText(LEAFLET_SCRIPT_URL), fetchText(MARKERCLUSTER_SCRIPT_URL)]);
+  assertEqual([leafletHead.includes("Leaflet 1.9.4"), clusterHead.includes("MarkerClusterGroup")], [true, true], "地図のライブラリはリポジトリの中（vendor/）にある（CDN に頼らない）");
+  const licenses = await Promise.all(["vendor/leaflet-1.9.4/LICENSE", "vendor/leaflet.markercluster-1.5.3/MIT-LICENCE.txt"].map(fetchText));
+  assertEqual([licenses[0].includes("BSD"), /MIT|Permission is hereby granted/.test(licenses[1])], [true, true], "ライセンスの文を残す");
+  // 写真・公式の画像をアプリに入れない（聖地のデータに画像の URL が無い）
+  const data = await fetchText("js/data/seichiSpots.js") + (await fetchText("js/data/seichiAppearances.js"));
+  assertEqual(/\.(jpe?g|png|webp|gif|heic)\b/i.test(data), false, "聖地のデータに画像のファイル・URL を入れない（公式写真を無断で収録しない）");
+}
+
+// にせものの位置情報：coords を返す／error を返す
+function fakeGeolocation(result) {
+  return {
+    calls: 0,
+    getCurrentPosition(success, failure) {
+      this.calls += 1;
+      setTimeout(() => (result.error ? failure(result.error) : success({ coords: result.coords })), 0);
+    },
+  };
+}
+
+async function runScreenTests() {
+  console.log("--- 聖地巡礼：画面の動き（テストのページの中） ---");
+  const root = document.createElement("div");
+  root.hidden = true;
+  root.id = "seichi-test-root";
+  const main = document.createElement("div");
+  const spotBox = document.createElement("div");
+  const routeBox = document.createElement("div");
+  const back = document.createElement("button");
+  root.append(main, spotBox, routeBox, back);
+  document.body.append(root);
+  const previousScreen = document.body.dataset.screen;
+  const navigations = [];
+  const listeners = [];
+  const store = createSeichiStore(createMemoryStorage());
+  const storage = createMemoryStorage();
+  storage.setItem("equalLoveSeichi.tab.v1", "list"); // 地図のタブを開かない
+  let geolocation = fakeGeolocation({ coords: { latitude: 35.693, longitude: 139.75, accuracy: 15 } });
+  let copied = null;
+  const callbacks = {
+    navigate: (name) => {
+      navigations.push(name);
+      document.body.dataset.screen = name;
+      listeners.forEach((listener) => listener(name));
+    },
+    playClickSound: () => {},
+    playBackSound: () => {},
+    onScreenChange: (listener) => listeners.push(listener),
+    store,
+    storage,
+    get geolocation() {
+      return geolocation;
+    },
+    navigatorRef: { clipboard: { writeText: async (text) => { copied = text; } } },
+    mapsEnabled: false,
+  };
+  resetSeichiPhotoFeatureForTest();
+  initSeichiScreen({ mainContainer: main, spotContainer: spotBox, routeContainer: routeBox, mainBackButton: back }, callbacks);
+  try {
+    assertEqual(listSeichiSpotIds().length, SEICHI_SPOTS.length, "画面に出す場所の数（データの検証を通った確認済み・推定だけ）");
+    openSeichi({ returnScreen: "start" });
+    assertEqual([navigations.at(-1), getSeichiUiStateForTest().tab, main.querySelectorAll("[role=tab]").length], ["seichi", "list", 4], "トップ：4つのタブ（地図・一覧・メンバー別・マイ巡礼）。前に見たタブ（一覧）で開く");
+    assertEqual(main.querySelectorAll("#seichi-results .seichi-card").length, SEICHI_SPOTS.length, "一覧：全部の場所のカード");
+    assertEqual(main.textContent.includes("null"), false, "画面に「null」などの文字が出ない");
+    const search = main.querySelector("#seichi-search-input");
+    search.value = "なぎさ";
+    search.dispatchEvent(new Event("input"));
+    assertEqual([...main.querySelectorAll("#seichi-results .seichi-card-name")].map((element) => element.textContent), ["パシフィコ横浜 国立大ホール"], "検索：メンバーの名前（ひらがな・名前だけ）で卒業コンサートの会場");
+    search.value = "";
+    search.dispatchEvent(new Event("input"));
+    // ♡ 行きたい
+    main.querySelector('[data-spot-id="tokyo-dome"] .seichi-wish-toggle').click();
+    assertEqual([store.isWished("tokyo-dome"), main.querySelector('[data-spot-id="tokyo-dome"] .seichi-wish-toggle').getAttribute("aria-pressed")], [true, "true"], "一覧の［♡］で行きたい場所に入れる（すぐ描き直す）");
+    // メンバー別
+    main.querySelector('[data-seichi-tab="member"]').click();
+    assertEqual(main.querySelectorAll(".seichi-member-chip").length, 12, "メンバー別：現役・卒業メンバーを選べる");
+    main.querySelector('.seichi-member-chip[data-member-id="saito-nagisa"]').click();
+    const sections = [...main.querySelectorAll(".seichi-member-section")];
+    assertEqual([sections.length, sections.find((section) => section.dataset.sectionId === "live")?.querySelectorAll(".seichi-card").length], [6, 1], "メンバー別：6つの区分。齊藤なぎさのライブ・イベントに卒業コンサートの会場");
+    // マイ巡礼（写真の入口は「準備中」）
+    main.querySelector('[data-seichi-tab="my"]').click();
+    const albumButton = main.querySelector('[data-photo-entry="openAlbum"]');
+    assertEqual([albumButton?.disabled, albumButton?.textContent.includes("準備中")], [true, true], "巡礼アルバムは、つなぎ口に登録されるまで「準備中」で押せない");
+
+    // スポットの詳細
+    openSpot("nippon-budokan", { from: "seichi" });
+    assertEqual([navigations.at(-1), spotBox.querySelector("#seichi-spot-title")?.textContent], ["seichiSpot", "日本武道館"], "詳細：名前が最初に見える");
+    const headings = [...spotBox.querySelectorAll(".seichi-section-title")].map((element) => element.textContent.replace(/（.*）/, ""));
+    assertEqual(headings, ["関係する作品・メンバー", "登場シーン", "地図・行き方", "写真再現", "巡礼の記録", "情報源・注意事項"], "詳細の順番：作品・メンバー → 登場シーン → 地図・行き方 → 写真再現 → 巡礼の記録 → 情報源・注意");
+    const gmaps = [...spotBox.querySelectorAll('a[href^="https://www.google.com/maps/"]')].map((element) => element.href);
+    assertEqual([gmaps.length, gmaps.every((url) => !url.includes("key=")), gmaps.filter((url) => url.includes("travelmode=")).length], [4, true, 3], "Google マップ：場所を見る＋行き方（徒歩・電車・車）。API キーは使わない");
+    assertEqual([...spotBox.querySelectorAll('a[target="_blank"]')].every((element) => element.rel.includes("noopener")), true, "外のリンクは新しいタブ・元のページを渡さない");
+    assertEqual(spotBox.querySelector("#seichi-spot-compare")?.disabled, true, "写真再現は「準備中」で押せない");
+    assertEqual(spotBox.textContent.includes("移動時間") && !/\d+\s*分/.test(spotBox.querySelector(".seichi-gmaps")?.textContent ?? ""), true, "移動時間はアプリで出さない（Google マップに任せる）");
+
+    // GPS チェックイン：近い（武道館の代表地点）
+    spotBox.querySelector("#seichi-checkin-gps").click();
+    await wait(30);
+    const gpsVisits = store.visitsOf("nippon-budokan");
+    assertEqual([gpsVisits.length, gpsVisits[0]?.method, spotBox.querySelector("#seichi-checkin-message")?.textContent.includes("位置は保存していません")], [1, "gps", true], "GPS：近くにいれば巡礼済みにする（位置は保存しない）");
+    assertEqual(JSON.stringify(store.snapshot()).includes("35.693"), false, "記録に現在地が入らない");
+    // 同じ日にもう一度
+    spotBox.querySelector("#seichi-checkin-gps").click();
+    await wait(30);
+    assertEqual(store.visitsOf("nippon-budokan").length, 1, "同じ日の GPS の記録は1つだけ");
+    // 遠い
+    geolocation = fakeGeolocation({ coords: { latitude: 34.7, longitude: 135.5, accuracy: 20 } });
+    spotBox.querySelector("#seichi-checkin-gps").click();
+    await wait(30);
+    assertEqual([store.visitsOf("nippon-budokan").length, spotBox.querySelector("#seichi-checkin-message")?.textContent.includes("離れているため")], [1, true], "GPS：範囲外ならチェックインしない（手動を案内）");
+    // 誤差が大きい
+    geolocation = fakeGeolocation({ coords: { latitude: 35.693, longitude: 139.75, accuracy: 2000 } });
+    spotBox.querySelector("#seichi-checkin-gps").click();
+    await wait(30);
+    assertEqual(spotBox.querySelector("#seichi-checkin-message")?.textContent.includes("誤差が大きく"), true, "GPS：精度が足りなければ「確かめられなかった」");
+    // 拒否
+    geolocation = fakeGeolocation({ error: { code: 1 } });
+    spotBox.querySelector("#seichi-checkin-gps").click();
+    await wait(30);
+    assertEqual([spotBox.querySelector("#seichi-checkin-message")?.textContent, store.visitsOf("nippon-budokan").length], [positionErrorText({ code: 1 }), 1], "GPS：拒否されたら案内（手動で記録できる）");
+    // 位置情報が無いブラウザ
+    geolocation = null;
+    const original = navigator.geolocation;
+    if (!original) {
+      spotBox.querySelector("#seichi-checkin-gps").click();
+      await wait(30);
+      assertEqual(spotBox.querySelector("#seichi-checkin-message")?.textContent.includes("位置情報を使えません"), true, "GPS：位置情報が無いブラウザでも落ちない");
+    }
+    geolocation = fakeGeolocation({ coords: { latitude: 35.693, longitude: 139.75, accuracy: 15 } });
+    // 手動の記録
+    spotBox.querySelector("#seichi-visit-date").value = "2025-12-24";
+    spotBox.querySelector("#seichi-visit-memo").value = "メモ：友達と";
+    spotBox.querySelector("#seichi-visit-add").click();
+    assertEqual([store.visitsOf("nippon-budokan").length, store.visitsOf("nippon-budokan").at(-1).method, store.visitsOf("nippon-budokan").at(-1).memo], [2, "manual", "メモ：友達と"], "手動で巡礼済みにする（位置情報を使わない）・複数回は別の記録");
+    assertEqual(spotBox.querySelectorAll(".seichi-visit").length, 2, "訪問の記録の一覧");
+    // 削除は確かめてから
+    const manualItem = [...spotBox.querySelectorAll(".seichi-visit")].find((item) => item.textContent.includes("友達と"));
+    [...manualItem.querySelectorAll("button")].find((button) => button.textContent === "削除").click();
+    assertEqual([manualItem.textContent.includes("元に戻せません"), store.visitsOf("nippon-budokan").length], [true, 2], "削除：先に確かめる（まだ消さない）");
+    [...manualItem.querySelectorAll("button")].find((button) => button.textContent === "削除する").click();
+    assertEqual(store.visitsOf("nippon-budokan").length, 1, "削除：確かめたあとで消す");
+
+    // 共有：内容を確かめてから。共有の画面が無いブラウザではコピー
+    [...spotBox.querySelectorAll(".seichi-action")].find((button) => button.textContent === "共有").click();
+    const preview = spotBox.querySelector(".seichi-share-preview")?.textContent ?? "";
+    assertEqual([preview.includes("?seichi=spot:nippon-budokan"), preview.includes("友達と"), copied], [true, false, null], "共有：先に内容（文・リンク）を見せる。まだ何も送らない。メモは入らない");
+    [...spotBox.querySelectorAll(".seichi-share-confirm button")].find((button) => button.textContent === "共有する").click();
+    await wait(10);
+    assertEqual([copied?.includes("?seichi=spot:nippon-budokan"), spotBox.querySelector(".seichi-share-confirm [role=status]")?.textContent.includes("コピーしました")], [true, true], "共有：Web Share API が無いブラウザでは、文とリンクをコピー");
+
+    // つなぎ口に写真再現を登録すると押せる
+    let comparedSpot = null;
+    registerSeichiPhotoFeature({ openCompare: ({ spotId }) => (comparedSpot = spotId) });
+    spotBox.querySelector("#seichi-spot-compare").click();
+    assertEqual([spotBox.querySelector("#seichi-spot-compare")?.disabled, comparedSpot], [false, "nippon-budokan"], "写真再現：登録されたら押せる（スポットの id を渡す）");
+    resetSeichiPhotoFeatureForTest();
+
+    // 共有リンクで開く：ルート
+    openSeichiShared({ type: "route", spotIds: ["yokohama-stadium", "nippon-budokan"], unknownCount: 1 });
+    assertEqual([navigations.at(-1), [...routeBox.querySelectorAll(".seichi-route-name b")].map((element) => element.textContent)], ["seichiRoute", ["横浜スタジアム", "日本武道館"]], "共有されたルート：順番どおりの一覧");
+    assertEqual(routeBox.textContent.includes("1か所は、このアプリの版では見つかりませんでした"), true, "知らない場所の数を伝える");
+    assertEqual(routeBox.querySelectorAll(".seichi-icon-button").length, 0, "共有されたルートは並べ替え・削除のボタンを出さない（見るだけ）");
+    [...routeBox.querySelectorAll("button")].find((button) => button.textContent === "自分のルートとして保存").click();
+    assertEqual([store.routes().length, store.routes()[0].spotIds], [1, ["yokohama-stadium", "nippon-budokan"]], "共有されたルートを自分のルートとして保存");
+    // 並べ替え・保存
+    routeBox.querySelector('.seichi-icon-button[aria-label="横浜スタジアムを1つ後ろへ"]').click();
+    [...routeBox.querySelectorAll("button")].find((button) => button.id === "seichi-route-save").click();
+    assertEqual(store.routes()[0].spotIds, ["nippon-budokan", "yokohama-stadium"], "ルートの並べ替え・保存");
+    // 共有リンクで開く：スポット
+    openSeichiShared({ type: "spot", spotIds: ["tokyo-dome"], unknownCount: 0 });
+    assertEqual([navigations.at(-1), spotBox.querySelector("#seichi-spot-title")?.textContent], ["seichiSpot", "東京ドーム"], "共有されたスポット：詳細を直接開く");
+    // モードを出たら現在地を忘れる
+    callbacks.navigate("start");
+    assertEqual(getSeichiUiStateForTest().origin, null, "モードを出たら現在地を忘れる");
+  } finally {
+    root.remove();
+    resetSeichiPhotoFeatureForTest();
+    if (previousScreen === undefined) delete document.body.dataset.screen;
+    else document.body.dataset.screen = previousScreen;
+  }
+}
+
+export async function runSeichiScreenTests() {
+  await runWiringTests();
+  await runScreenTests();
+}
