@@ -3541,8 +3541,10 @@ function questionConditions(parsed) {
     const single = SINGLES.find((entry) => entry.number === parsed.workNumber);
     if (single) conditions.push({ kind: "work", label: `${parsed.workNumber}枚目のシングル`, names: [single.title, `${parsed.workNumber}${parsed.workNumber === 1 ? "st" : parsed.workNumber === 2 ? "nd" : parsed.workNumber === 3 ? "rd" : "th"}シングル`] });
   }
-  if (/ライブ|公演|コンサート|ツアー|フェス|卒コン/.test(raw)) {
-    const { shows } = matchLiveShows(raw, { memberNames: parsed.memberIds.map(nameOf) });
+  // 【R18】曲の名前の中の言葉（「ドライブ デート 都内」の「ライブ」）は、ライブの条件にしない
+  const rawWithoutSongs = parsed.songIds.reduce((text, id) => text.split(SONG_BY_ID.get(id)?.title ?? "\u0000").join(" "), raw);
+  if (/ライブ|公演|コンサート|ツアー|フェス|卒コン/.test(rawWithoutSongs)) {
+    const { shows } = matchLiveShows(rawWithoutSongs, { memberNames: parsed.memberIds.map(nameOf) });
     if (shows.length && shows.length <= 3) conditions.push({ kind: "show", label: shows.length === 1 ? shows[0].title : "そのライブ", names: shows.flatMap((show) => [show.title, ...show.venues.map((venue) => venue.name), ...show.perfs.map((perf) => perf.title)]) });
   }
   return conditions;

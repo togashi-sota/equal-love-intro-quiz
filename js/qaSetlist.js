@@ -696,7 +696,8 @@ export function answerSetlistQuestion(parsed, today, { song = null, year = null,
   // 【R14】「次に出るライブ映像は？」：これから発売のライブの映像商品（CD の特典映像ではない）
   if (!song && /ライブ映像/.test(raw) && /次に出る|次の|これから|発売予定|今度出る|出る予定/.test(raw) && !/特典|CD/.test(raw)) return answerLiveVideos(null, `${raw} 発売予定`, today);
   // 【R16】ライブ × 曲 ×「誰が歌った」（「Kアリ1日目で24/7を歌ったメンバーは？」）：その日の歌唱の注記
-  if (song && /誰|メンバー|歌ったの|歌った人/.test(raw) && /歌|披露/.test(raw)) {
+  // 【R18】曲の名前の中の「歌」（「君と私の歌」）は、歌ったかどうかの言葉にしない
+  if (song && /誰|メンバー|歌ったの|歌った人/.test(raw) && /歌|披露/.test(raw.split(song.title).join(" "))) {
     const { shows, terms } = matchLiveShows(raw.replace(new RegExp(song.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"), " "), { year });
     if (shows.length === 1) {
       const selection = selectShowPerformances(shows[0], raw, { venueTerms: terms });
