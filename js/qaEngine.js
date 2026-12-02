@@ -2073,6 +2073,9 @@ function decide(parsed, today) {
     return notFound("liveCapacity", `${QA_NOT_FOUND_TEXT}ライブの動員数・会場の収容人数は、アプリに登録されていません。`, { reason: "noData", links: [{ label: "ライブページを見る", target: { kind: "liveHub", view: "history" } }], selectedLiveId: capacityShows.length === 1 ? capacityShows[0].key : undefined });
   }
   // 【2026-12-02 R14】条件を組み合わせた質問（一番・どっち・一覧・年で絞る。js/qaStructured.js）
+  // 【R16】日付と数の計算（年齢の差・その日の年齢・次の誕生日・その日が誕生日・次の記念日で何周年）
+  const dateMath = answerDateArithmetic(parsed, today);
+  if (dateMath) return dateMath;
   const structured = answerStructuredQuestion(parsed, today);
   if (structured) return result(structured.status, structured.intent, structured);
   if (has("lyricist")) {
@@ -2081,9 +2084,6 @@ function decide(parsed, today) {
   // 特典映像・TYPE の中身
   const bonusKeyword = has("bonus") || (parsed.typeLetter && (song || workFromEntity || parsed.workNumber)) || (has("whichCd") && !song && !memberId && (has("cd") || bonusCategoriesIn(parsed).length > 0));
   if (bonusKeyword && !has("musicTv")) return answerBonus(parsed);
-  // 【R16】日付と数の計算（年齢の差・その日の年齢・次の誕生日・その日が誕生日・次の記念日で何周年）
-  const dateMath = answerDateArithmetic(parsed, today);
-  if (dateMath) return dateMath;
   // 【R16】アニメの主題歌（グループの紹介のデータ）× メンバーの声優の出演
   if (/主題歌|エンディング|オープニング|テーマソング|タイアップ|OP|ED/.test(parsed.raw) && /アニメ|声優|作品/.test(parsed.raw) && (GROUP_INFO.animeSongs ?? []).length) return answerAnimeThemeSongs(parsed);
   // 【R16】「Xが発表されたのはどのライブ？」：曲順の記録の注記・年表から
