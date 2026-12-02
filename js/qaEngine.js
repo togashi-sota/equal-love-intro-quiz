@@ -56,6 +56,7 @@ import { findRelatedInfo } from "./qaRelated.js";
 // 【2026-12-02 R16】前の答えの一覧を引き継ぐ会話
 import { detectResultOp, applyResultOp, makeResultSet, liveItems, songItems, videoItems, setlistSongItems, itemLine, formatResultDate, RESULT_TYPE_LABELS, tvItems, stageItems, commercialItems } from "./qaResultSet.js";
 import { CD_SALES_SINGLES, CD_SALES_CHECKED_AT, SONG_RECORDS } from "./data/cdSales.js";
+import { SONG_CALL_CREDITS } from "./data/songCallCredits.js";
 import { SETLIST_PERFORMANCES } from "./data/setlists.js";
 import { GROUP_INFO } from "./data/groupInfo.js";
 import { createQaConversation, resetQaConversation, rememberQaTurn, stripFollowUpLead, bareSubjectText, anchorDirection, QA_SUBJECT_KIND } from "./qaConversation.js";
@@ -220,10 +221,24 @@ const PREFIX_SPLIT = normalizePhrases(["のセンター", "センター", "何�
 function findSongByPrefix(loose) {
   let text = loose;
   PREFIX_SPLIT.forEach((word) => (text = text.split(word).join(" ")));
-  const chunks = text.split(/\s+/).map((chunk) => chunk.replace(/^[はのがをにでもとへか]+|[はのがをにでもとへか]+$/g, "")).filter((chunk) => chunk.length >= 3);
+  // 端の助詞を取る前のかたまりも試す（「とくべちゅ」の頭の「と」を助詞として取らない）
+  const raw = text.split(/\s+/).filter((chunk) => chunk.length >= 3);
+  const chunks = [...new Set([...raw, ...raw.map((chunk) => chunk.replace(/^[はのがをにでもとへか]+|[はのがをにでもとへか]+$/g, ""))])].filter((chunk) => chunk.length >= 3);
   for (const chunk of chunks) {
     const matched = SONGS.filter((song) => song.id !== "love" && normalizeTerm(song.title).startsWith(chunk));
     if (matched.length === 1) return { id: matched[0].id, chunk };
+  }
+  // 【R16】曲名の頭のあとに聞き方が続く（「とくべちゅ何枚目」）：曲名と頭から5文字以上同じで、続きが漢字・助詞なら、その曲（1曲に決まるときだけ）
+  for (const chunk of chunks) {
+    const scored = SONGS.filter((song) => song.id !== "love").map((song) => {
+      const title = normalizeTerm(song.title);
+      let length = 0;
+      while (length < title.length && length < chunk.length && title[length] === chunk[length]) length += 1;
+      return { song, length, next: chunk[length] ?? "" };
+    }).filter((entry) => entry.length >= 5 && (entry.next === "" || /[一-龯はのがをにでもってセンター]/.test(entry.next)));
+    const best = Math.max(0, ...scored.map((entry) => entry.length));
+    const top = scored.filter((entry) => entry.length === best);
+    if (top.length === 1) return { id: top[0].song.id, chunk: chunk.slice(0, best) };
   }
   return null;
 }
@@ -2338,9 +2353,11 @@ function decide(parsed, today) {
   }
   if (song) {
     const work = workOfSong(song);
+    // 【R16】曲の位置付け（「866ってなんの数字？」）：登録されている説明があれば、それも書く
     return result(QA_STATUS.ANSWER, "songSummary", {
-      text: work ? `「${song.title}」は、${cdBonusWorkLabel(work)}「${work.title}」の曲です（${formatQaDate(work.releaseDate)}発売）。` : `「${song.title}」（${song.single}）`,
-      details: [centerText(song) ? `センター：${centerText(song)}` : null, work ? describeTypeSpread(work, song.id) : null].filter(Boolean),
+      handled: song.releaseContext ? ["meaning"] : [],
+      text: `${work ? `「${song.title}」は、${cdBonusWorkLabel(work)}「${work.title}」の曲です（${formatQaDate(work.releaseDate)}発売）。` : `「${song.title}」（${song.single}）`}${song.releaseContext && /意味|数字|由来|どんな曲|何の曲|なんの曲/.test(parsed.raw) ? song.releaseContext : ""}`,
+      details: [centerText(song) ? `センター：${centerText(song)}` : null, work ? describeTypeSpread(work, song.id) : null, song.releaseContext && !/意味|数字|由来|どんな曲|何の曲|なんの曲/.test(parsed.raw) ? `この曲について：${song.releaseContext}` : null].filter(Boolean),
       evidence: [songEvidence()],
       links: [songLink(song.id), ...(work ? [workLink(work.workId)] : [])],
     });
@@ -2935,6 +2952,63 @@ function guardDroppedConditions(parsed, answer, today) {
   return answer;
 }
 
+// 【R16】「（曲）を歌ってる人」「（曲）のセンターの人」「（曲）のコールを考えた人」「メンバーカラーが黄緑の人」「一番背が高い人」を、
+// その人の名前に置きかえて聞き直す（2段の質問）。1人に決まるときだけ。置きかえたことは答えに書く
+const PERSON_WORD = "(人|子|メンバー|方)";
+function resolveMemberPhrase(rawText, today) {
+  const raw = rawText.normalize("NFKC");
+  const songOf = (text) => {
+    const parsed = parseQuestion(text.replace(/^[「『]|[」』]$/g, ""));
+    return parsed.songIds.length === 1 ? SONG_BY_ID.get(parsed.songIds[0]) : null;
+  };
+  const idOfName = (name) => MEMBERS.find((member) => member.name === name)?.id ?? null;
+  const tries = [
+    // 曲を歌ってる人（歌唱メンバーの登録が1人の曲）
+    [new RegExp(`(.{2,24}?)(を|って)?(歌って(い)?る|歌ってた|歌った|歌唱してる)${PERSON_WORD}`), (match) => {
+      const song = songOf(match[1]);
+      return song && (song.members ?? []).length === 1 ? { ids: [idOfName(song.members[0])], why: `「${song.title}」を歌っている人（歌唱メンバーの登録）` } : null;
+    }],
+    // 曲のセンターの人（センターが1人の曲。センターの「出身」など、その人のことを聞いているときだけ）
+    [new RegExp(`(.{2,24}?)の(センター)(の|をやってる|やってる|になった)?${PERSON_WORD}?(?=の|って|は|が)(?!.*センターは)`), (match) => {
+      const song = songOf(match[1]);
+      if (!song || (song.center ?? []).length !== 1 || song.center[0] === "全員") return null;
+      if (!/出身|地元|誕生日|何歳|年齢|血液型|身長|卒業|卒コン|ソロ|趣味|特技|ラジオ|メンバーカラー|星座|加入/.test(raw.slice(match.index + match[0].length))) return null;
+      return { ids: [idOfName(song.center[0])], why: `「${song.title}」のセンター` };
+    }],
+    // 曲のコールを考えた人
+    [new RegExp(`(.{2,24}?)のコール(を)?(考えた|作った|考案した)${PERSON_WORD}`), (match) => {
+      const song = songOf(match[1]);
+      const credit = song ? SONG_CALL_CREDITS.find((entry) => entry.songId === song.id)?.credits?.find((entry) => /考案/.test(entry.creditType)) : null;
+      return credit && idOfName(credit.creditName) ? { ids: [idOfName(credit.creditName)], why: `「${song.title}」のコールを考えた人（コールの登録）` } : null;
+    }],
+    // メンバーカラーが○○の人
+    [new RegExp(`メンバーカラーが(.{1,6}?)の${PERSON_WORD}`), (match) => {
+      const hits = MEMBERS.filter((member) => member.memberColor?.name === match[1]);
+      return hits.length === 1 ? { ids: [hits[0].id], why: `メンバーカラーが${match[1]}の人` } : null;
+    }],
+    // 一番背が高い・低い・年上・年下の人（今のメンバー）
+    [new RegExp(`(メンバーで|メンバーの中で)?(一番|いちばん)(背が高い|背の高い|背が低い|背の低い|小さい|年上|年下|若い)${PERSON_WORD}`), (match) => {
+      const active = MEMBERS.filter((member) => member.status === MEMBER_STATUS.ACTIVE);
+      const byHeight = active.filter((member) => Number.isFinite(member.heightCm)).sort((a, b) => b.heightCm - a.heightCm);
+      const byAge = active.filter((member) => member.birthday).sort((a, b) => a.birthday.localeCompare(b.birthday));
+      const pick = /高/.test(match[3]) ? byHeight[0] : /低|小/.test(match[3]) ? byHeight.at(-1) : /年上/.test(match[3]) ? byAge[0] : byAge.at(-1);
+      return pick ? { ids: [pick.id], why: `今のメンバーで${match[2]}${match[3]}人` } : null;
+    }],
+  ];
+  for (const [pattern, resolve] of tries) {
+    const match = pattern.exec(raw);
+    if (!match) continue;
+    const found = resolve(match);
+    if (!found?.ids?.[0]) continue;
+    const name = nameOf(found.ids[0]);
+    const rest = raw.slice(match.index + match[0].length);
+    // 名前だけで終わる質問（「Kiara Tiaraを歌ってる人は？」）は、置きかえずに、その人を答える
+    if (!rest.replace(/^(って|は|の|が|を)?(誰|だれ)?[？?！!。w〜ー]*$/, "")) return { text: `${name}はどんな人？`, note: `${found.why}は${name}です。`, memberId: found.ids[0], whoOnly: true };
+    return { text: `${raw.slice(0, match.index)}${name}${rest}`, note: `${found.why}は${name}なので、${name}について答えています。`, memberId: found.ids[0] };
+  }
+  return null;
+}
+
 // 【R16】答えの点検に使う、質問の条件（メンバー・曲・何枚目のシングル・ライブ）と、答えに出てくるはずの名前
 function questionConditions(parsed) {
   const raw = parsed.raw.normalize("NFKC");
@@ -3038,6 +3112,21 @@ export function answerQuestion(text, options = {}) {
           contextNote = followUp.note;
           break;
         }
+      }
+    }
+    // 【R16】2段の質問（「Kiara Tiaraを歌ってる人ってどこ出身？」）：人を指す言い方を、その人の名前に置きかえて答える
+    if (!answer) {
+      const hop = resolveMemberPhrase(original.raw, today);
+      if (hop && !hop.whoOnly) {
+        const hopParsed = parseQuestion(hop.text);
+        const tried = decide(hopParsed, today);
+        if (tried.status === QA_STATUS.ANSWER || tried.status === QA_STATUS.NOT_FOUND) {
+          parsed = hopParsed;
+          answer = tried;
+          contextNote = hop.note;
+        }
+      } else if (hop?.whoOnly && /誰|だれ/.test(original.raw)) {
+        answer = result(QA_STATUS.ANSWER, "memberReference", { text: hop.note, answerMemberId: hop.memberId, pickedMemberId: hop.memberId, links: [memberLink(hop.memberId)] });
       }
     }
     if (!answer) answer = decide(original, today);

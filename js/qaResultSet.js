@@ -110,10 +110,10 @@ const SORT_ASC = /古い順|昔の順|日付順|時系列|昇順|順番に/;
 const COUNT_WORDS = /何件|何個|いくつ|何曲|何回|何人|何本|何公演|何作|全部で/;
 // 1つ選ぶ言葉 → どれを選ぶか
 const PICKS = [
-  [/一番上|いちばん上|一つ目|1つ目|1番目|一番目|最初の(?!曲)|先頭/, "first"],
+  [/一番上|いちばん上|一つ目|1つ目|1番目|一番目|先頭/, "first"],
   [/一番下|いちばん下|最後の(?!曲)|末尾/, "last"],
   [/一番新しい|いちばん新しい|最新の|最近の(?!順)|一番最近|いちばん最近|直近|新しい方|新しいほう|後に出た方|あとに出た方/, "newest"],
-  [/一番古い|いちばん古い|最初に出た|一番昔|一番早い|いちばん早い|一番最初|古い方|古いほう|一番前に出た|いちばん前に出た|先に出た方|初めての|はじめての/, "oldest"],
+  [/一番古い|いちばん古い|最初に出た|一番昔|一番早い|いちばん早い|一番最初|古い方|古いほう|一番前に出た|いちばん前に出た|先に出た方|初めての|はじめての|最初の(?!曲)/, "oldest"],
 ];
 const NTH = /(\d+)番目|上から(\d+)つ目|(\d+)つ目/;
 // 一覧の種類と、質問の中の種類の言葉が合わないときは、一覧を指していない（「一番新しいシングルは？」を、ライブの一覧から選ばない）
@@ -152,7 +152,9 @@ export function detectResultOp(rawText, resultSet, { memberIds = [], year: yearI
   const sort = SORT_DESC.test(raw) ? "desc" : SORT_ASC.test(raw) ? "asc" : null;
   const pickEntry = PICKS.find(([pattern]) => pattern.test(raw));
   const nth = NTH.exec(raw);
-  const count = COUNT_WORDS.test(raw);
+  // 数える言葉は、一覧の種類に合うときだけ（公演の一覧に「何人入った？」は数えない）
+  const unitOk = { member: /何人|何件|いくつ|全部で/, song: /何曲|何件|いくつ|全部で/, performance: /何回|何公演|何件|いくつ|全部で/, live: /何回|何件|何公演|いくつ|全部で/, video: /何本|何件|いくつ|全部で/ }[resultSet.type];
+  const count = COUNT_WORDS.test(raw) && (!unitOk || unitOk.test(raw));
   // 別の種類の言葉（ライブの一覧なのに「シングル」）があれば、一覧を指していない
   const kinds = raw.match(OTHER_KIND_WORDS) ?? [];
   const typeWord = TYPE_WORDS[resultSet.type];
