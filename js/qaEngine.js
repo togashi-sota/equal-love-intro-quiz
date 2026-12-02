@@ -2685,7 +2685,8 @@ function refineListAnswer(parsed, answer, today) {
     const { constraints, unclassified } = extractSongConstraints(raw, today, parsed.entities ?? [], { withWork: true });
     const songOf = (item) => SONG_BY_ID.get(item.songId ?? item.id);
     // 人の条件を読み切れなかったとき（「〜が初めて表題曲のセンターをした」）は、人以外の条件（種類・CD・発売の時期）だけを当てる
-    const usable = unclassified ? constraints.filter((constraint) => !/^(center|singer)/.test(constraint.key)) : constraints;
+    // CD の条件（「1stアルバムの」）は、答え方がもう使っている（収録曲の一覧などは、ほかの CD が最初の曲も含む）ので当てない
+    const usable = (unclassified ? constraints.filter((constraint) => !/^(center|singer)/.test(constraint.key)) : constraints).filter((constraint) => constraint.key !== "work");
     const pending = usable.filter((constraint) => items.some((item) => songOf(item) && !constraint.test(songOf(item))));
     if (pending.length) {
       items = items.filter((item) => songOf(item) && pending.every((constraint) => constraint.test(songOf(item))));
@@ -2766,6 +2767,16 @@ function resolveFollowUp(parsed, conversation) {
   if (conversation.lastResultSet && !calendarKindRefine) {
     const op = detectResultOp(parsed.raw, conversation.lastResultSet, { memberIds: parsed.memberIds, year: parsed.year ?? yearFromWords(parsed.raw, todayForActivities), hasOtherEntity: parsed.entities.length > 0 || Boolean(findEventAlias(parsed.loose)) });
     if (op) return { kind: "resultOp", op: { ...op, raw: parsed.raw, ...songListConstraints(parsed, conversation.lastResultSet, op) } };
+  }
+  // 【R18】順位の続き（「一番背が高いのは？」→「2番目は？」「その次は？」）：前の質問の「一番」を「N番目に」にして聞き直す
+  const rankReply = /^(じゃあ|では|なら)?[、,\s]*(その次|次|つぎ|(\d{1,2})(番目|位))(の(人|メンバー|子|曲|シングル|作品))?(は|って|が)?(誰|だれ|どれ|何)?[？?]?$/.exec(parsed.raw.normalize("NFKC").trim());
+  const rankTurn = rankReply ? (conversation.dialog?.turns ?? [])[0] : null;
+  if (rankTurn?.status === QA_STATUS.ANSWER && /一番|いちばん|最も|もっとも|最年長|最年少|\d{1,2}番目に/.test(rankTurn.effectiveQuestion ?? rankTurn.question)) {
+    const base = (rankTurn.effectiveQuestion ?? rankTurn.question).normalize("NFKC");
+    const previousRank = Number(/(\d{1,2})番目に/.exec(base)?.[1] ?? 1);
+    const rank = rankReply[3] ? Number(rankReply[3]) : previousRank + 1;
+    const replaced = base.replace(/(\d{1,2})番目に/, `${rank}番目に`).replace(/一番|いちばん|最も|もっとも/, `${rank}番目に`).replace(/最年長/, `${rank}番目に年上`).replace(/最年少/, `${rank}番目に若い`).replace(/に(に)+/g, "に");
+    if (replaced !== base && rank >= 2) return { kind: "rewrite", texts: [replaced], note: `前の質問（${rankTurn.question}）の${rank}番目を答えています。` };
   }
   // 【R16】年の入れ替え（「2024年のライブ」→「2025年は？」「じゃあ去年は？」）：前の質問の年だけを入れ替える
   const bareYear = /^(じゃあ|じゃ|では|なら|あと)?[、,\s]*((20\d{2})年|今年|去年|昨年|一昨年|来年)(の|は|って|も|なら)*(どう|は)?[？?]?$/.exec(parsed.raw.normalize("NFKC").trim());
@@ -2916,7 +2927,9 @@ function resolveFollowUp(parsed, conversation) {
     }
   }
   // 3. 話題の引き継ぎ（「誕生日は？」「それって何枚目？」）
-  if (!ownMember && !ownSong && !ownEvent && subject.kind !== QA_SUBJECT_KIND.EVENT && hasSubjectIntent(subject.kind, parsed) && !(/今週|来週|今月|来月|先週|先月|今日|明日|昨日/.test(parsed.raw) && /予定|出演/.test(parsed.raw))) {
+  // 【R18】メンバーの集まりを聞く質問（「関東出身のメンバーは全部で何人？」「O型のメンバーは？」）は、前の人の話題を付けない（話題の切り替え）
+  const asksMemberSet = subject.kind === QA_SUBJECT_KIND.MEMBER && /(の|な|で|した|いる|ある)(メンバー|人|子)(は|って|を|が|全員|みんな|で|の中)|メンバー(は)?(全部で|全員|何人)|何人いる|人数/.test(parsed.raw) && !/(その|この|あの)(メンバー|人|子)|同い年|同学年|同じ|ほかに|他に|以外|より|と同|一緒|共演|タメ/.test(parsed.raw);
+  if (!asksMemberSet && !ownMember && !ownSong && !ownEvent && subject.kind !== QA_SUBJECT_KIND.EVENT && hasSubjectIntent(subject.kind, parsed) && !(/今週|来週|今月|来月|先週|先月|今日|明日|昨日/.test(parsed.raw) && /予定|出演/.test(parsed.raw))) {
     const short = parsed.loose.length <= 16 || FOLLOW_LEAD.test(parsed.raw.normalize("NFKC").trim());
     if (short) return { kind: "rewrite", texts: [`${subject.name}の${stripFollowUpLead(parsed.raw)}`], note: `前の質問の「${subject.name}」について答えています。` };
   }

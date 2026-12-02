@@ -202,6 +202,7 @@
     import { runQaR16Tests } from "./tests/qaR16.test.js";
     // 【R17】質問AI：会話の参照の層・2段の質問・条件の構造・データの活用
     import { runQaR17Tests } from "./tests/qaR17.test.js";
+    import { runQaR18Tests } from "./tests/qaR18.test.js";
     // 【2026-11-01 r7-home】作品の枠を songs.js から自動で（21st・22nd）・ホームの楽曲エリア
     import { runDiscographyAutoAndHomeMusicTests } from "./tests/discographyAuto.test.js";
     // 【2026-10-28新設】ライブページ・ID／在席の修正・歌詞クイズの重複フレーズ対策
@@ -501,6 +502,7 @@
     await runQaR15Tests();
     await runQaR16Tests();
     await runQaR17Tests();
+    await runQaR18Tests();
     await runDiscographyAutoAndHomeMusicTests();
     runCallTextModeTests();
     await runCallTextModeMarkupTests();

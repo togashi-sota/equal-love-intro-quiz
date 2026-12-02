@@ -60,6 +60,27 @@ function prefectureIn(raw) {
 
 // ---- メンバー：一番・どっち・一覧・条件 ----
 
+// 【R18】今のメンバーの N 番目（背の高さ・年齢）。同じ値の人は同じ順位として数える
+function nthMemberRank(n, word, today) {
+  const byHeight = /高|低/.test(word) && !/年/.test(word);
+  const descending = byHeight ? /高/.test(word) : /年上|年長|年齢が上/.test(word);
+  const list = ACTIVE().filter((member) => (byHeight ? Number.isFinite(member.heightCm) : Boolean(member.birthday)));
+  const value = (member) => (byHeight ? member.heightCm : member.birthday);
+  // 年上＝生年月日が早い順
+  list.sort((a, b) => (byHeight ? (descending ? b.heightCm - a.heightCm : a.heightCm - b.heightCm) : (descending ? String(a.birthday).localeCompare(String(b.birthday)) : String(b.birthday).localeCompare(String(a.birthday)))));
+  const pick = list[n - 1];
+  if (!pick) return null;
+  const ties = list.filter((member) => value(member) === value(pick));
+  const label = byHeight ? (descending ? "背が高い" : "背が低い") : descending ? "年上" : "若い";
+  const show = (member) => (byHeight ? `${member.heightCm}cm` : `${member.birthday.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, "$1年$2月$3日")}生まれ`);
+  return answer(byHeight ? "heightRank" : "ageRank", `今のメンバーで${n}番目に${label}${label === "年上" ? "な" : ""}のは${ties.map((member) => member.name).join("・")}（${show(pick)}）です。`, {
+    details: [`${byHeight ? "身長" : "年齢"}の順（${label}順）：${list.map((member, index) => `${index + 1}. ${member.name} ${show(member)}`).join("・")}`],
+    answerMemberIds: ties.map((member) => member.id),
+    evidence: [PROFILE_EVIDENCE],
+    links: ties.map(memberLink),
+  });
+}
+
 function heightRank(raw) {
   const tall = TALL.test(raw);
   const list = ACTIVE().filter((member) => Number.isFinite(member.heightCm)).sort((a, b) => b.heightCm - a.heightCm);
@@ -341,6 +362,9 @@ export function answerStructuredQuestion(parsed, today) {
   }
 
   if (!members.length && !songs.length) {
+    // 【R18】「2番目に背が高い」「3番目に若い」：今のメンバーの順位
+    const nth = /(\d{1,2})番目に(背が高|身長が高|高い|背が低|身長が低|低い|年上|年長|年齢が上|年下|若い|年少|年齢が下)/.exec(raw);
+    if (nth) return nthMemberRank(Number(nth[1]), nth[2], today);
     // 【R16】「一番高い人と低い人って何センチ違う？」は差を答える（qaEngine の日付と数の計算）
     if (RANK.test(raw) && (TALL.test(raw) || SHORT.test(raw)) && !(TALL.test(raw) && SHORT.test(raw) && /違|差/.test(raw))) return heightRank(raw);
     if ((RANK.test(raw) || /最多|多い順/.test(raw)) && /センター/.test(raw)) return centerRank();

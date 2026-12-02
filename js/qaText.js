@@ -66,7 +66,8 @@ export function includesAny(normalizedText, normalizedPhrases) {
 
 // 「16枚目」「16番目」「16作目」「16th」「16thシングル」→ 16（作品の番号）
 export function extractWorkNumber(normalizedText) {
-  const match = /(\d{1,2})(?:枚目|番目|作目|弾|th|st|nd|rd)/.exec(normalizedText);
+  // 【R18】「2番目に背が高い」「3番目の人」は順位で、CD の番号ではない
+  const match = /(\d{1,2})(?:枚目|番目(?!に|の(めんばー|メンバー|人|子|こ|曲順))|作目|弾|th|st|nd|rd)/.exec(normalizedText);
   return match ? Number(match[1]) : null;
 }
 
