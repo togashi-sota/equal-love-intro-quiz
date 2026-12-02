@@ -81,7 +81,7 @@ export function stageItems(works, memberId) {
   return works.map((work) => item("activity", work.id ?? work.title, work.title, String(work.sortKey ?? "").slice(0, 10) || null, `${work.yearLabel ?? ""} ${(work.casts ?? []).find((cast) => cast.memberId === memberId)?.role ?? ""}`));
 }
 export function commercialItems(list, dateOf, memberIdsOf) {
-  return list.map((cm) => item("commercial", cm.id, `${cm.brand}${cm.title ? `「${cm.title.replace(/^「|」$/g, "")}」` : ""}`, dateOf(cm) || null, `${cm.brand} ${cm.title ?? ""} ${cm.kind ?? ""} ${cm.coStars ?? ""}`, { memberIds: memberIdsOf(cm) }));
+  return list.map((cm) => item("commercial", cm.id, `${cm.brand}${cm.title ? (/[「」]/.test(cm.title) ? ` ${cm.title}` : `「${cm.title}」`) : ""}`, dateOf(cm) || null, `${cm.brand} ${cm.title ?? ""} ${cm.kind ?? ""} ${cm.coStars ?? ""}`, { memberIds: memberIdsOf(cm) }));
 }
 
 export function setlistSongItems(perf) {
@@ -124,8 +124,14 @@ const STOP_NORM = [...new Set(STOP.map((word) => normalizeTerm(word)).filter(Boo
 
 function filterTerms(raw) {
   let rest = normalizeTerm(raw).replace(/新しい順|古い順|日付順|一番上|一番新しい|一番古い|\d+番目|何件|何個|いくつ|何曲|何回|何人|何本/g, " ");
-  STOP_NORM.forEach((word) => (rest = rest.split(word).join(" ")));
-  return rest.split(/\s+/).filter((chunk) => chunk.length >= 2 && !/^[ぁ-んー]{1,2}$/.test(chunk));
+  // 【R16】1文字のひらがな（助詞「に」「と」など）は、言葉の中を切らない（「ゆにっと」を「ゆ」「っと」にしない）。かたまりの端だけ取る
+  STOP_NORM.filter((word) => !/^[ぁ-ん]$/.test(word)).forEach((word) => (rest = rest.split(word).join(" ")));
+  // 2文字のひらがな（助詞のかけら）は使わない。ただし質問にカタカナで書かれた言葉（「ソロ」）は使う
+  const katakanaOf = (chunk) => chunk.replace(/[ぁ-ゖ]/g, (char) => String.fromCharCode(char.charCodeAt(0) + 0x60));
+  const original = String(raw ?? "").normalize("NFKC");
+  // 端の助詞を取る（カタカナで書かれた言葉の「ト」などは取らない）
+  rest = rest.split(/\s+/).map((chunk) => (original.includes(katakanaOf(chunk)) ? chunk : chunk.replace(/^[はのがをにでもとへか]+|[はのがをにでもとへか]+$/g, ""))).join(" ");
+  return rest.split(/\s+/).filter((chunk) => chunk.length >= 2 && (!/^[ぁ-んー]{1,2}$/.test(chunk) || original.includes(katakanaOf(chunk))));
 }
 
 // 質問が、前の一覧への操作か。操作でなければ null
@@ -151,11 +157,15 @@ export function detectResultOp(rawText, resultSet, { memberIds = [], year: yearI
   const short = normalizeTerm(raw).length <= 14;
   // 【R16】「その中で」が無くても、短い言葉だけの質問で、一覧の項目に当たるものがあれば絞り込み（「代々木のは？」「2022年のほう」「表題曲だけにして」）
   // 当たる項目が無ければ、一覧の操作にしない（新しい質問として答える）
-  if (!ref && !sort && !pickEntry && !nth && !count && normalizeTerm(raw).length <= 16 && !/いつ|誰|だれ|何歳|どこ|何時|何日|なぜ|どうして/.test(raw)) {
+  if (!ref && !sort && !pickEntry && !nth && !count && normalizeTerm(raw).length <= 16 && !/いつ|誰|だれ|何歳|どこ|何時|何日|なぜ|どうして/.test(raw) && !/その曲|この曲|その歌|その人|この人|その子|それ|これ|その日|そのとき|その時/.test(raw)) {
     const implicitTerms = filterTerms(raw).filter((term) => !/^\d{4}年?$/.test(term) && !/^\d{4}年\d{1,2}月$/.test(term));
     if (implicitTerms.length || year || month) {
       const hits = resultSet.items.filter((entry) => implicitTerms.every((term) => entry.search.includes(term)) && (!year || String(entry.date ?? "").startsWith(String(year))) && (!month || String(entry.date ?? "").startsWith(month)));
-      if (hits.length && hits.length < resultSet.items.length) return { ref: false, implicit: true, sort: null, pick: null, count: false, terms: implicitTerms, shown: Object.fromEntries(implicitTerms.map((term) => [term, term])), memberIds, year, month };
+      // 一覧が1件だけのときは、その1件に当たれば、それを選んだことにする（「中野サンプラザのほう」）
+      if (hits.length && (hits.length < resultSet.items.length || resultSet.items.length === 1)) return { ref: false, implicit: true, sort: null, pick: null, count: false, terms: implicitTerms, shown: Object.fromEntries(implicitTerms.map((term) => {
+        const katakana = term.replace(/[ぁ-ゖ]/g, (char) => String.fromCharCode(char.charCodeAt(0) + 0x60));
+        return [term, raw.includes(katakana) ? katakana : term];
+      })), memberIds, year, month };
     }
     return null;
   }

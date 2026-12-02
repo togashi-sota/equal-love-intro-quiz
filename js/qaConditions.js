@@ -183,6 +183,8 @@ function answerMemberRank(rank, filters) {
   const sorted = pool.slice().sort((a, b) => (rank.value(a) - rank.value(b)) * rank.dir);
   const top = sorted.filter((m) => rank.value(m) === rank.value(sorted[0]));
   return answer("memberRank", `今のメンバーで${rank.label}のは、${top.map((m) => m.name).join("・")}（${rank.show(top[0])}）です。`, {
+    // 1人に決まれば「その人の〜」で続けて聞けるように
+    answerMemberId: top.length === 1 ? top[0].id : null,
     details: sorted[top.length] ? [`次は${sorted[top.length].name}（${rank.show(sorted[top.length])}）です。`] : [],
     evidence: [PROFILE_EVIDENCE],
     links: top.map(memberLink),

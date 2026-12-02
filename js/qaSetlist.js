@@ -35,7 +35,7 @@ const SETLIST_WORDS = /セトリ|アンコール|一発目|1発目|何曲目|何
 function positionAsked(raw) {
   const number = /(\d+)曲目/.exec(raw)?.[1] ?? (/一曲目|最初の曲|オープニング曲|一発目|1発目|最初にやった|最初に歌った|最初に披露|1曲目/.test(raw) ? "1" : null);
   if (number) return { kind: "order", order: Number(number) };
-  if (/最後の曲|ラストの曲|ラストソング|最後に(歌|やっ|披露|演)|ラストに(歌|やっ)|締めの曲|〆の曲/.test(raw)) return { kind: "last" };
+  if (/最後の曲|ラストの曲|ラストソング|最後に(歌|やっ|披露|演)|ラストに(歌|やっ)|締めの曲|〆の曲|(の|は)(ラスト|最後)(は|って|の曲|[？?]|$)/.test(raw)) return { kind: "last" };
   return null;
 }
 const PERFORMED_WORDS = /ライブで|ライブでは|コンサートで|公演で|最後に(歌|披露|やっ)|初めて(歌|披露|やっ)|何回(歌|披露|やっ)|披露|歌った|やった/;
@@ -455,7 +455,6 @@ function answerLiveVideos(year, raw, today) {
       evidence: [{ label: "ライブの映像商品（公式のディスコグラフィー・商品ページ）", checkedAt: SETLIST_RESEARCHED_AT, urls: list.map((product) => product.sourceUrl).filter(Boolean).slice(0, 2) }],
       links: [],
       selectedLiveId: shows.length === 1 ? shows[0].key : undefined,
-      subjectDate: list.length === 1 ? list[0].releaseDate : undefined,
     };
   }
   // 【R14】公演の名前・会場の言葉（「武道館公演のBlu-ray」）があれば、その商品だけ

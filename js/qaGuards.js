@@ -8,7 +8,7 @@
 const SIGNALS = [
   { key: "negation", label: "「以外」「じゃない」（除く条件）", pattern: /以外|(じゃ|では)ない(?![かの？?]|$|です|よね|っけ)|を除(いて|く)|抜きで|抜きの/, handledBy: [] },
   { key: "firstPerformance", label: "「初披露」", pattern: /初披露|初めて(歌|披露|やっ)|はじめて(歌|披露|やっ)/, handledBy: ["songPerformances", "firstPerformances", "setlistSongFilter"] },
-  { key: "announced", label: "「発表された」", pattern: /発表(され|し|して)|告知(され|し)/, handledBy: ["news", "newsOfWork", "upcomingWork", "calendar", "memberGraduation"] },
+  { key: "announced", label: "「発表された」", pattern: /発表(され|し|して)|告知(され|し)/, handledBy: ["news", "newsOfWork", "upcomingWork", "calendar", "memberGraduation", "announcedAtLive", "firstWorkAfter"] },
   { key: "otherGroup", label: "≠ME・≒JOY", pattern: /≠ME|≒JOY|ノイミー|ニアジョイ|ノットイコールミー/i, handledBy: ["calendar", "eventByName", "commercialCoStars", "setlist", "setlistSection", "setlistPosition", "groupIntroduction", "groupProducer", "youtube"] },
   { key: "endTime", label: "終わる時間", pattern: /何時に終わ|終演|終わる時間|何時まで(やる|ある)/, handledBy: [] },
   { key: "futureSongs", label: "これから歌う曲", pattern: /何(を)?歌う(の|か|[？?]|$)|歌う曲|何やる(の|[？?])|セトリ予想/, handledBy: [] },
