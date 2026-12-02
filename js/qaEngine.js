@@ -2225,6 +2225,13 @@ function resolveFollowUp(parsed, conversation) {
     const op = detectResultOp(parsed.raw, conversation.lastResultSet, { memberIds: parsed.memberIds, year: parsed.year ?? yearFromWords(parsed.raw, todayForActivities), hasOtherEntity: parsed.entities.length > 0 || Boolean(findEventAlias(parsed.loose)) });
     if (op) return { kind: "resultOp", op: { ...op, raw: parsed.raw } };
   }
+  // 【R16】年の入れ替え（「2024年のライブ」→「2025年は？」「じゃあ去年は？」）：前の質問の年だけを入れ替える
+  const bareYear = /^(じゃあ|じゃ|では|なら|あと)?[、,\s]*((20\d{2})年|今年|去年|昨年|一昨年|来年)(の|は|って|も|なら)*(どう|は)?[？?]?$/.exec(parsed.raw.normalize("NFKC").trim());
+  if (bareYear && conversation.lastQuestion && /(20\d{2})年|今年|去年|昨年|一昨年|来年/.test(conversation.lastQuestion)) {
+    const newYear = bareYear[2];
+    const replaced = conversation.lastQuestion.normalize("NFKC").replace(/(20\d{2})年|今年|去年|昨年|一昨年|来年/, newYear);
+    if (replaced !== conversation.lastQuestion) return { kind: "rewrite", texts: [replaced], note: `前の質問（${conversation.lastQuestion}）の年を「${newYear}」にして答えています。` };
+  }
   // 【R16】「そのシングルにほかに入ってる曲は？」：前の答えの作品
   if (conversation.subject?.kind === QA_SUBJECT_KIND.WORK && /その(シングル|作品|CD|アルバム)|このシングル/.test(parsed.raw) && !parsed.songIds.length && !parsed.workIds.length) {
     const work = WORK_BY_ID.get(conversation.subject.ids?.[0]);
