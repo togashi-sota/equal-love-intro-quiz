@@ -2409,7 +2409,7 @@ function decide(parsed, today) {
   }
   // 【2026-11-24追加】予定（今週・来月・次のライブ・○○の今後の予定・2026年11月に何があった）→ ＝LOVEカレンダー
   // 【R14】センター・何枚目・身長などをはっきり聞いているときは、予定の質問にしない（「衣織がセンターの曲って何がある？」）
-  const notCalendar = bonusKeyword || /おすすめ|天気|ご飯|ごはん|食べ|服装|持ち物/.test(parsed.raw) || ["center", "workNumberQuestion", "tracks", "color", "height", "bloodType", "birthplace", "age", "youtube", "cm"].some((key) => has(key));
+  const notCalendar = bonusKeyword || /おすすめ|天気|ご飯|ごはん|食べ|服装|持ち物/.test(parsed.raw) || (memberId && /声優|舞台|ミュージカル|朗読劇/.test(parsed.raw) && !/予定|イベント|いつ|何日|上映会|舞台挨拶/.test(parsed.raw)) || ["center", "workNumberQuestion", "tracks", "color", "height", "bloodType", "birthplace", "age", "youtube", "cm"].some((key) => has(key));
   const calendarQuestion = notCalendar ? null : detectCalendarQuestion(parsed.raw, today, { memberId, memberIds: parsed.memberIds, hasNews: has("news"), hasSong: Boolean(song) });
   if (calendarQuestion) {
     const answer = answerCalendarQuestion(calendarQuestion, today);
@@ -3439,7 +3439,7 @@ export function answerQuestion(text, options = {}) {
       if (!answer && hop?.multi) {
         answer = combineMappedAnswers(hop.memberIds.map((id, index) => ({ item: { id, name: nameOf(id) }, answer: answerQuestion(hop.texts[index], { today }) })));
         contextNote = hop.note;
-      } else if (!answer && hop?.whoOnly && hop.memberIds && /誰|だれ|いる|いますか|いた/.test(original.raw)) {
+      } else if (!answer && hop?.whoOnly && hop.memberIds && (/誰|だれ|いる|いますか|いた/.test(original.raw) || /(メンバー|人|子)(は|って)?[？?]?$/.test(original.raw.trim()))) {
         answer = result(QA_STATUS.ANSWER, "memberReference", { guarded: true, text: hop.note, answerMemberIds: hop.memberIds, refs: hop.refs ?? [], links: hop.memberIds.slice(0, 3).map(memberLink) });
       } else if (!answer && hop?.text && !hop.whoOnly && !hop.multi) {
         const hopParsed = parseQuestion(hop.text);
@@ -3449,7 +3449,7 @@ export function answerQuestion(text, options = {}) {
           answer = tried;
           contextNote = hop.note;
         }
-      } else if (!answer && hop?.whoOnly && (/誰|だれ|いる|いますか|いた/.test(original.raw) || /役[？?]?$/.test(original.raw.trim()))) {
+      } else if (!answer && hop?.whoOnly && (/誰|だれ|いる|いますか|いた/.test(original.raw) || /役[？?]?$|(メンバー|人|子)(は|って)?[？?]?$/.test(original.raw.trim()))) {
         answer = result(QA_STATUS.ANSWER, "memberReference", { guarded: true, text: hop.note, answerMemberId: hop.memberId, pickedMemberId: hop.memberId, refs: hop.refs ?? [], links: [memberLink(hop.memberId)] });
       }
     }

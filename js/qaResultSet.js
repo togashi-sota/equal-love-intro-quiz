@@ -148,11 +148,15 @@ function filterTerms(raw) {
 // context：{ memberIds（質問の中のメンバー）, year（質問の中の年） }
 export function detectResultOp(rawText, resultSet, { memberIds = [], year: yearInput = null, hasOtherEntity = false } = {}) {
   if (!resultSet?.items?.length) return null;
-  const raw = String(rawText ?? "").normalize("NFKC");
+  let raw = String(rawText ?? "").normalize("NFKC");
   // 年月（「2026年9月だけにして」）：その月の項目
+  // 【R17】日付の比べ方（「2025年以降」「2024年より前」）：言葉の絞り込みには使わず、日付で絞る
+  const dateCmp = /(20\d{2})年\s*(?:(\d{1,2})月)?\s*(以降|以前|より前|より後|から|まで)(に)?/.exec(raw);
+  const dateCompare = dateCmp ? { year: dateCmp[1], month: dateCmp[2] ? String(Number(dateCmp[2])).padStart(2, "0") : null, op: dateCmp[3], label: dateCmp[0].replace(/に$/, "") } : null;
+  if (dateCmp) raw = raw.replace(dateCmp[0], " ");
   const yearMonth = /(20\d{2})年\s*(\d{1,2})月/.exec(raw);
   const month = yearMonth ? `${yearMonth[1]}-${String(Number(yearMonth[2])).padStart(2, "0")}` : null;
-  const year = month ? null : yearInput;
+  const year = month || dateCompare ? null : yearInput;
   const ref = REF_WORDS.test(raw);
   const sort = SORT_DESC.test(raw) ? "desc" : SORT_ASC.test(raw) ? "asc" : null;
   const pickEntry = PICKS.find(([pattern]) => pattern.test(raw));
@@ -169,6 +173,7 @@ export function detectResultOp(rawText, resultSet, { memberIds = [], year: yearI
   const short = normalizeTerm(raw).length <= 14;
   // 【R16】「その中で」が無くても、短い言葉だけの質問で、一覧の項目に当たるものがあれば絞り込み（「代々木のは？」「2022年のほう」「表題曲だけにして」）
   // 当たる項目が無ければ、一覧の操作にしない（新しい質問として答える）
+  if (dateCompare && (ref || normalizeTerm(raw).length <= 14)) return { ref: true, sort, pick: nth ? { index: Number(nth[1] ?? nth[2] ?? nth[3]) - 1 } : pickEntry ? { which: pickEntry[1] } : null, count, terms: [], shown: {}, memberIds, year: null, month: null, centerCount: null, dateCompare };
   if (!ref && !sort && !pickEntry && !nth && !count && normalizeTerm(raw).length <= 16 && !/いつ|誰|だれ|何歳|どこ|何時|何日|なぜ|どうして/.test(raw) && !/その曲|この曲|その歌|その人|この人|その子|それ|これ|その日|そのとき|その時/.test(raw)) {
     const implicitTerms = filterTerms(raw).filter((term) => !/^\d{4}年?$/.test(term) && !/^\d{4}年\d{1,2}月$/.test(term));
     if (implicitTerms.length || year || month) {
@@ -190,7 +195,7 @@ export function detectResultOp(rawText, resultSet, { memberIds = [], year: yearI
     const katakana = term.replace(/[ぁ-ゖ]/g, (char) => String.fromCharCode(char.charCodeAt(0) + 0x60));
     return [term, raw.includes(katakana) ? katakana : term];
   }));
-  return { ref, sort, pick: nth ? { index: Number(nth[1] ?? nth[2] ?? nth[3]) - 1 } : pickEntry ? { which: pickEntry[1] } : null, count, terms, shown, memberIds, year, month, centerCount };
+  return { ref, sort, pick: nth ? { index: Number(nth[1] ?? nth[2] ?? nth[3]) - 1 } : pickEntry ? { which: pickEntry[1] } : null, count, terms, shown, memberIds, year, month, centerCount, dateCompare };
 }
 
 function byDate(items, dir) {
@@ -210,6 +215,14 @@ export function applyResultOp(resultSet, op) {
   if (op.year) {
     items = items.filter((entry) => String(entry.date ?? "").startsWith(String(op.year)));
     applied.push(`${op.year}年`);
+  }
+  if (op.dateCompare) {
+    const { year, month, op: how } = op.dateCompare;
+    const start = `${year}-${month ?? "01"}-01`;
+    const end = `${year}-${month ?? "12"}-31`;
+    const test = { 以降: (d) => d >= start, から: (d) => d >= start, 以前: (d) => d <= end, まで: (d) => d <= end, より前: (d) => d < start, より後: (d) => d > end }[how];
+    items = items.filter((entry) => entry.date && test(String(entry.date)));
+    applied.push(op.dateCompare.label);
   }
   // センターが1人・2人（「その中でセンターが1人の曲は？」）
   if (op.centerCount) {

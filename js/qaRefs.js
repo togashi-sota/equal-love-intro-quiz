@@ -81,6 +81,7 @@ export function refsFromAnswer(answer, parsed, { whoAsked = false } = {}) {
   add(REF_TYPE.WORK, answer?.subjectWorkId);
   add(REF_TYPE.LIVE, answer?.selectedLiveId);
   add(REF_TYPE.PERFORMANCE, answer?.subjectPerfId);
+  if (answer?.intent === "memberBirthday" && (parsed?.memberIds ?? []).length === 1) add(REF_TYPE.DATE, MEMBER_BY_ID.get(parsed.memberIds[0])?.birthday);
   if (answer?.status === "answer" && !primary.some((ref) => ref.type === REF_TYPE.MEMBER) && !(parsed?.memberIds ?? []).length) {
     const named = MEMBERS.filter((member) => String(answer.text ?? "").includes(member.name));
     if (whoAsked || (named.length >= 1 && named.length <= 3)) named.forEach((member) => add(REF_TYPE.MEMBER, member.id));
@@ -204,7 +205,12 @@ export function resolvePendingChoice(parsed, conversation) {
   const raw = parsed.raw.normalize("NFKC").trim().replace(/^(じゃあ|じゃ|えっと|うーん)[、,\s]*/, "").replace(/(のほう|の方|ほう|方|で|です|でお願い|をお願い|の|かな)?[。！!？?]*$/, "");
   if (!raw || raw.length > 20) return null;
   const key = (text) => String(text ?? "").normalize("NFKC").replace(/[「」『』（）()\s]/g, "");
-  const hits = pending.filter((candidate) => candidate.question && (key(candidate.label).includes(key(raw)) || key(raw).includes(key(candidate.label))));
+  let hits = pending.filter((candidate) => candidate.question && (key(candidate.label).includes(key(raw)) || key(raw).includes(key(candidate.label))));
+  if (!hits.length && CHOICE_PHRASE.test(raw)) {
+    const ids = pending.map((candidate) => MEMBERS.find((member) => candidate.label.startsWith(member.name))?.id).filter(Boolean);
+    const picked = ids.length === pending.length ? pickMemberByWord(ids, raw) : null;
+    if (picked?.length === 1) hits = pending.filter((candidate) => candidate.label.startsWith(picked[0].name));
+  }
   if (hits.length !== 1) return null;
   return { kind: "rewrite", texts: [hits[0].question], note: `前に確かめた候補から「${hits[0].label}」を選んだとして答えています。` };
 }
@@ -271,6 +277,32 @@ export function resolveRefFollowUp(parsed, conversation, today) {
     const lead = raw.replace(/^(じゃあ|じゃ|では|あと|ちなみに)[、,\\s]*/, "");
     if (ids.length === 1) return { kind: "rewrite", texts: [`${nameOf(ids[0])}は${lead}`, `${nameOf(ids[0])}の${lead}`], note: `前の答えの「${nameOf(ids[0])}」について答えています。`, memberIds: ids };
     if (ids.length >= 2 && ids.length <= 4) return { kind: "map", items: ids.map((id) => ({ id, name: nameOf(id), text: `${nameOf(id)}の${lead}` })), note: `前の答えの${ids.map(nameOf).join("・")}について、それぞれ答えています。`, memberIds: ids };
+  }
+
+  // (A3) 人の一覧のうち、CM に N 回以上出ている人（「ソフトバンクのCMに出たメンバーは？」→「その中で2回出ている人は？」）
+  const timesAsked = /(\d+|二|三)回(以上)?(出て|出た|出演)/.exec(raw);
+  if (timesAsked && turns[0]) {
+    const cms = turns[0].primary.filter((ref) => ref.type === REF_TYPE.COMMERCIAL).map((ref) => COMMERCIAL_BY_ID.get(ref.id)).filter(Boolean);
+    const people = turns[0].primary.filter((ref) => ref.type === REF_TYPE.MEMBER).map((ref) => ref.id);
+    if (cms.length && people.length) {
+      const n = Number({ 二: 2, 三: 3 }[timesAsked[1]] ?? timesAsked[1]);
+      const counts = people.map((id) => ({ id, count: cms.filter((cm) => (cm.memberIds ?? []).includes(id)).length }));
+      const hits = counts.filter((entry) => (timesAsked[2] ? entry.count >= n : entry.count === n));
+      const text = hits.length ? `${hits.map((entry) => `${nameOf(entry.id)}（${entry.count}回）`).join("・")}です。` : `${n}回${timesAsked[2] ? "以上" : ""}出ている人はいません。`;
+      return { kind: "answerText", answer: make(hits.length ? "answer" : "notFound", "refCount", { guarded: true, text, details: counts.map((entry) => `${nameOf(entry.id)}：${entry.count}回`), answerMemberIds: hits.map((entry) => entry.id), refs: cms.map((cm) => ({ type: REF_TYPE.COMMERCIAL, id: cm.id })), contextNote: "前の答えの CM の記録で数えました。", evidence: [source("CM・企業コラボの記録")] }) };
+    }
+  }
+
+  // (A4) 名前の無い CD・曲の質問（「オリコンの初週売上は？」「何枚目？」「発売日は？」）：直前の答えの CD（1作）か曲（1曲）
+  if (!anaphor && !ownMember && !ownSong && parsed.loose.length <= 16 && /初週|売上|売れ|オリコン|ビルボード|Billboard|何位|発売日|いつ出た|何枚目|収録曲|カップリング/i.test(raw)) {
+    const workRef = latestRefs(turns.slice(0, 1), [REF_TYPE.WORK], { primaryOnly: true });
+    const songRef = workRef ? null : latestRefs(turns.slice(0, 1), [REF_TYPE.SONG], { primaryOnly: true });
+    if (workRef?.refs?.length === 1 && WORK_BY_ID.has(workRef.refs[0].id)) {
+      const work = WORK_BY_ID.get(workRef.refs[0].id);
+      return { kind: "rewrite", texts: [`${work.title}の${raw}`], note: `前の答えの${cdBonusWorkLabel(work)}「${work.title}」について答えています。` };
+    }
+    // 2作（「その2作の初週売上はどっちが多い？」は下の比べ方で）
+    if (songRef?.refs?.length === 1 && SONG_BY_ID.has(songRef.refs[0].id)) return { kind: "rewrite", texts: [`${titleOfSong(songRef.refs[0].id)}の${raw}`], note: `前の答えの曲「${titleOfSong(songRef.refs[0].id)}」について答えています。` };
   }
 
   // (B) 曲を指す言葉（その曲・この曲）
@@ -381,8 +413,11 @@ export function resolveRefFollowUp(parsed, conversation, today) {
     const dated = latestRefs(turns.slice(0, 2), [REF_TYPE.DATE, REF_TYPE.EVENT], { primaryOnly: true });
     const dates = [...new Set((dated?.refs ?? []).map((ref) => (ref.type === REF_TYPE.DATE ? ref.id : ref.data?.date)).filter(Boolean))];
     if (dates.length === 1) {
-      const weekday = "日月火水木金土"[new Date(`${dates[0]}T00:00:00Z`).getUTCDay()];
-      return { kind: "answerText", answer: make("answer", "dateWeekday", { guarded: true, text: `${fmt(dates[0])}は${weekday}曜日です。`, refs: [{ type: REF_TYPE.DATE, id: dates[0] }], contextNote: `前の答えの日（${fmt(dates[0])}）について答えています。`, evidence: [source("日付から計算")] }) };
+      // 「今年のその日」「来年のその日」：月日はそのままで、年を入れ替える
+      const yearWord = /(20\d{2})年/.exec(raw)?.[1] ?? (/今年/.test(raw) ? today.slice(0, 4) : /来年/.test(raw) ? String(Number(today.slice(0, 4)) + 1) : /去年/.test(raw) ? String(Number(today.slice(0, 4)) - 1) : null);
+      const date = yearWord ? `${yearWord}${dates[0].slice(4)}` : dates[0];
+      const weekday = "日月火水木金土"[new Date(`${date}T00:00:00Z`).getUTCDay()];
+      return { kind: "answerText", answer: make("answer", "dateWeekday", { guarded: true, text: `${fmt(date)}は${weekday}曜日です。`, refs: [{ type: REF_TYPE.DATE, id: date }], contextNote: `前の答えの日（${fmt(dates[0])}）${yearWord ? `の${yearWord}年の同じ日` : ""}について答えています。`, evidence: [source("日付から計算")] }) };
     }
   }
   const eventFound = latestRefs(turns.slice(0, anaphor?.type === "date" ? 2 : 1), [REF_TYPE.EVENT], { primaryOnly: true });
