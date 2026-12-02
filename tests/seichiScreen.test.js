@@ -25,7 +25,7 @@ async function runWiringTests() {
   const main = await fetchText("js/main.js");
   assertEqual([main.includes('from "./seichiScreen.js"'), main.includes("readSeichiShareFromUrl(window.location.href"), main.includes("urlWithoutSeichiShare(")], [true, true, true], "main.js：画面の初期化・共有リンクを読む・読み終えたら URL から消す");
   const sw = await fetchText("sw.js");
-  assertEqual(/const CACHE_VERSION = "v422-seichi-dev1";/.test(sw), true, "Service Worker の番号はローカル確認用の仮の番号（ほかの作業と重ならない）");
+  assertEqual([/const CACHE_VERSION = "v422";/.test(sw), /const CACHE_LOCAL_DEV_SUFFIX = "-seichi-dev1";/.test(sw), sw.includes("${CACHE_VERSION}${CACHE_LOCAL_DEV_SUFFIX}")], [true, true, true], "Service Worker：番号は上げず（ほかの作業と重ならない）、ローカル確認用の印 -seichi-dev1 でキャッシュの名前だけ分ける");
   const shell = sw.slice(sw.indexOf("const APP_SHELL_FILES = ["), sw.indexOf("];", sw.indexOf("const APP_SHELL_FILES = [")));
   const needed = ["./css/seichi.css", "./js/seichiSchema.js", "./js/seichiModel.js", "./js/seichiStore.js", "./js/seichiShare.js", "./js/seichiMap.js", "./js/seichiScreen.js", "./js/seichiPhotoHooks.js", "./js/seichiCandidate.js", "./js/data/seichiSpots.js", "./js/data/seichiAppearances.js", "./vendor/leaflet-1.9.4/leaflet.js", "./vendor/leaflet.markercluster-1.5.3/leaflet.markercluster.js"];
   assertEqual(needed.filter((file) => !shell.includes(`"${file}"`)), [], "新しいファイルは APP_SHELL_FILES に（オフラインでも一覧・詳細・記録が使える）");

@@ -7,10 +7,12 @@
 //
 // 新しいバージョンを配信したいときは、CACHE_VERSIONの値を必ず上げること。
 // 上げないと、ブラウザが「内容が変わっていない」と判断し、更新が反映されない。
-// 【2026-12-03 聖地巡礼モード】ローカルで確かめるための仮の番号（ほかの作業〈質問AI など〉と重ならないよう "-seichi-dev" を付けた）。
-// 公開するときは、その時点の本番の番号の次の番号に付け直す（この仮の番号のまま公開しない）。
-const CACHE_VERSION = "v422-seichi-dev1";
-const CACHE_NAME = `equal-love-intro-quiz-${CACHE_VERSION}`;
+const CACHE_VERSION = "v422";
+// 【2026-12-03 聖地巡礼モード】ローカルで確かめるための仮の印。番号（CACHE_VERSION）はほかの作業〈質問AI など〉と
+// 重ならないよう、ここでは上げない（本番と同じ v422 のまま）。印を付けて、キャッシュの名前だけを本番の v422 と分ける
+// （＝ v422-seichi-dev1）。公開するときは、この印を "" に戻し、CACHE_VERSION をその時点の本番の次の番号に上げる。
+const CACHE_LOCAL_DEV_SUFFIX = "-seichi-dev1";
+const CACHE_NAME = `equal-love-intro-quiz-${CACHE_VERSION}${CACHE_LOCAL_DEV_SUFFIX}`;
 
 // キャッシュするアプリ本体のファイル一覧。
 // 新しいJSファイルなどを追加したときは、ここにも追記すること（忘れるとそのファイルだけ

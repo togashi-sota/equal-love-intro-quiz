@@ -769,8 +769,8 @@ async function runHomeNightTests() {
   // ＝LOVE：ページの名前と「何が見られるか」
   assertEqual(
     [...home.querySelectorAll(".home-know")].map((button) => [button.querySelector("b").textContent, (button.querySelector(".home-know-hook")?.textContent ?? "").length > 0]),
-    [["＝LOVEについて", true], ["周年ヒストリー", true], ["歴代センター", true], ["YouTube 出演", true], ["テレビ出演", true], ["音楽番組", true], ["CM・企業コラボ", true], ["CD・特典映像図鑑", true], ["CD売上・チャート", true], ["歴代グッズ図鑑", true]],
-    "F: ＝LOVE の10のページに名前と見どころ（2026-11-03 R10-3：メンバー一覧は「メンバーを知る」の下の行へ移し、3つのまとまりに並べ替えた）",
+    [["＝LOVEについて", true], ["周年ヒストリー", true], ["歴代センター", true], ["YouTube 出演", true], ["テレビ出演", true], ["音楽番組", true], ["CM・企業コラボ", true], ["CD・特典映像図鑑", true], ["CD売上・チャート", true], ["歴代グッズ図鑑", true], ["聖地巡礼", true]],
+    "F: ＝LOVE の10のページに名前と見どころ（2026-11-03 R10-3：メンバー一覧は「メンバーを知る」の下の行へ移し、3つのまとまりに並べ替えた）＋【2026-12-03】聖地巡礼",
   );
   assertEqual(home.querySelectorAll("#home-card-know img, #home-card-members img, #home-card-live img, #home-card-music img").length, 0, "F: 写真などの画像は足さない");
   // 楽曲：聴く・読む・探す
@@ -855,7 +855,7 @@ async function runHomeFixTests() {
   assertEqual(wide.includes("align-items: stretch;") && wide.includes(".home-card--music .home-music-cols {\n    flex: 1;"), true, "G: 1024px 以上で、楽曲のカードをライブと同じ高さにし、中のボタンで埋める（下の空きを作らない）");
 
   // ＝LOVE：見どころの札・メンバーカラーの帯
-  assertEqual([...home.querySelectorAll(".home-know")].map((button) => Boolean(button.querySelector(".home-know-badge"))), [true, true, true, true, true, true, true, true, true, true], "G: ＝LOVE の10のカードに見どころの札（2026-11-03 R10-3：メンバー一覧は「メンバーを知る」へ）");
+  assertEqual([...home.querySelectorAll(".home-know")].map((button) => Boolean(button.querySelector(".home-know-badge"))), [true, true, true, true, true, true, true, true, true, true, true], "G: ＝LOVE の10のカードに見どころの札（2026-11-03 R10-3：メンバー一覧は「メンバーを知る」へ）＋【2026-12-03】聖地巡礼（登録数）");
   assertEqual(home.querySelector(".home-know--about .home-know-badge")?.textContent, "はじめに", "G: ＝LOVEについては「はじめに」");
   // 【2026-11-03 R10-3】メンバーカラーの帯は、ホームの「メンバーを知る」の1人ずつのカードの下へ（css/homeMembers.css）
   const membersCss = await fetchText("css/homeMembers.css");
