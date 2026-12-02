@@ -8,6 +8,8 @@ import { SONGS, CATEGORY } from "./data/songs.js";
 import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
 import { TV_APPEARANCES } from "./data/tvAppearances.js";
+import { COMMERCIALS } from "./data/commercials.js";
+import { normalizeTerm } from "./qaText.js";
 
 const SINGLE_TITLE = (number, kind = "single") => {
   const work = CD_BONUS_WORKS.find((entry) => entry.workId === `${kind}-${String(number).padStart(2, "0")}`);
@@ -43,6 +45,16 @@ export function resolveSongPhrase(rawText) {
       const song = SONGS.find((entry) => entry.id === songs[0].songId);
       return song ? { song, why: `「${first.program}」に初めて出た${first.date.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, "$1年$2月$3日")}に歌った曲は「${song.title}」` } : null;
     }],
+    // 【R18】CM で流れた・使われた・替え歌にした曲（「ホットペッパービューティーのWebCMでBGMになった曲」）：CM の説明に『』で書かれた曲（1曲のときだけ）
+    [/(.{2,40}?)の(テレビ|Web|WEB)?CM(で|に)(BGM(に|と)?(なった|して|として使われた|として流れた)|流れ(た|てた|ている|てる|ていた)|使われ(た|てた|ている|てる|ていた)|替え歌(に)?(した|された|になった)|起用された)曲/i, (m) => {
+      const words = normalizeTerm(m[1].replace(/^.*[、,][ ]*/, "").replace(/[「」『』]/g, "")).split(/の/).filter((word) => word.length >= 2);
+      if (!words.length) return null;
+      const hits = COMMERCIALS.filter((cm) => { const text = normalizeTerm(`${cm.brand} ${cm.title ?? ""}`); return words.every((word) => text.includes(word)); });
+      const songs = [...new Set(hits.flatMap((cm) => [...String(cm.description ?? "").matchAll(/『([^』]+)』/g)].map((q) => SONGS.find((song) => song.title === q[1])).filter(Boolean)))];
+      if (songs.length !== 1) return null;
+      const cm = hits.find((entry) => String(entry.description ?? "").includes(`『${songs[0].title}』`));
+      return { song: songs[0], why: `${cm.brand}の${cm.kind ?? "CM"}（${cm.title}）で使われた曲は「${songs[0].title}」` };
+    }],
     // 最年少・最年長のメンバーがセンターの表題曲（1曲のときだけ）
     [/(最年少|最年長|一番年下|一番年上)(の)?(メンバー)?(が|の)(単独)?センターの表題曲/, (m) => {
       const list = active();
@@ -60,8 +72,11 @@ export function resolveSongPhrase(rawText) {
     let head = raw.slice(0, match.index);
     const centerPrefix = /([^\s、。]{2,8}?)(さん|ちゃん)?が(単独)?センターの$/.exec(head);
     if (centerPrefix && (found.song.center ?? []).some((name) => name.includes(centerPrefix[1]) || centerPrefix[1].includes(name))) head = head.slice(0, centerPrefix.index);
-    const text = `${head}「${found.song.title}」${raw.slice(match.index + match[0].length)}`;
-    return { text, note: `${found.why}なので、その曲について答えています。`, songId: found.song.id };
+    const tail = raw.slice(match.index + match[0].length);
+    const text = `${head}「${found.song.title}」${tail}`;
+    // 曲そのものを聞いている（「〜で流れてた曲は？」）：その曲を答えにする
+    const songOnly = !head.trim() && /^(は|って)?(何|なに|なん|どれ)?(ですか|だっけ|でしたっけ|だった)?[？?]?$/.test(tail.trim());
+    return { text, note: `${found.why}なので、その曲について答えています。`, songId: found.song.id, songOnly, answerText: `${found.why}です。` };
   }
   return null;
 }

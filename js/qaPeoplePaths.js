@@ -55,7 +55,11 @@ export function resolveMemberPhrase(rawText, { parseQuestion }) {
     // 【R17】番組・個人活動の役（「プロ野球ニュースでMCをしてる2人」「めざましテレビでマンスリープレゼンターをやってた子」）
     [new RegExp(`(.{2,30}?)(?:で|の)(?:[^をでのMC]{1,6}の)?(メインMC|MC|司会|パーソナリティ|マンスリー[^をで]{0,12}?プレゼンター|プレゼンター|アシスタント|ナビゲーター|レギュラー)(を|として)?(して(い)?る|してた|やって(い)?る|やってた|務めて(い)?る|務めてた|担当して(い)?る|担当してた)?(の)?(2人|二人|3人|${PERSON_WORD})`), (match) => peopleOfProgram(match[1], match[2])],
     // 【R17】声優の作品（「シャインポストで声優をしているメンバー」「〜に声優で出てる人」）
-    [new RegExp(`(.{2,30}?)(で|に)(声優|声)(を|で|として)(して(い)?る|してた|やって(い)?る|やってた|出て(い)?る|出てた|担当して(い)?る)?(2人|二人|${PERSON_WORD})`), (match) => peopleOfVoiceWork(match[1])],
+    [new RegExp(`(.{2,30}?)(で|に)(声優|声)(を|で|として)(して(い)?る|してた|していた|やって(い)?る|やってた|やっていた|出て(い)?る|出てた|出ていた|出た|出演した|出演していた|担当して(い)?る|担当した)?(2人|二人|${PERSON_WORD})`), (match) => peopleOfVoiceWork(match[1])],
+    // 【R18】CM の共演者（「阿部寛と共演したCMに出ているメンバー」「阿部寛とCMで共演したメンバー」）。共演者の登録（coStars）に名前があるときだけ
+    [new RegExp(`([^\\s、。「」]{2,12}?)(さん)?と(CMで|テレビCMで|CM)?共演(した|している|してる|していた)(CM|テレビCM)?(に|で)?(出て(い)?る|出た|出演した|出演している)?(の)?(2人|二人|3人|${PERSON_WORD})`), (match) => peopleOfCommercialCoStar(match[1])],
+    // 【R18】CM の役（「ソフトバンクのGalaxyのCMでアルパカ役をしたメンバー」）：CM の説明に「（名前）が（役）役」と書かれた人
+    [new RegExp(`(.{2,30}?)の(テレビ|Web)?CMで([^\\s、。]{1,12}?)役(を)?(した|やった|演じた|務めた|やってる|している|してる|やっていた)(の)?(2人|二人|${PERSON_WORD})`, "i"), (match) => peopleOfCommercialRole(match[1], match[3])],
     // 【R17】CM（「マクドナルドのCMに出てる人」）
     [new RegExp(`(.{2,20}?)の(テレビ)?CM(に)?(?:個人で)?(出て(い)?る|出た|出てた|出ていた|出演した|出たことのある|出たことがある|出たことある)(2人|二人|3人|${PERSON_WORD}|の(?=(って|は)(誰|だれ)))`, "i"), (match) => peopleOfCommercial(match[1], Boolean(match[2]))],
     // 【R17】作品の名前（「ミュージカル「東京リベンジャーズ」に出演したメンバー」「TVアニメ『シャインポスト』に出たメンバー」）
@@ -147,6 +151,26 @@ function peopleOfProgram(nameText, role) {
   if (!ids.size || titles.size !== 1) return null;
   return { ids: [...ids], refs: fromActivities.map((activity) => ({ type: "activity", id: activity.id })), why: `「${title}」で${role}を務める人（個人活動・レギュラー番組の記録）` };
 }
+// 【R18】CM の共演者の名前から、その CM に出ている人
+function peopleOfCommercialCoStar(name) {
+  const key = normalizeTerm(name);
+  if (key.length < 2) return null;
+  const hits = COMMERCIALS.filter((cm) => cm.coStars && normalizeTerm(cm.coStars).includes(key));
+  const ids = [...new Set(hits.flatMap((cm) => cm.memberIds ?? []))].filter((id) => MEMBER_BY_ID.has(id));
+  if (!ids.length) return null;
+  return { ids, refs: hits.map((cm) => ({ type: "commercial", id: cm.id })), why: `${name}と共演した CM（${[...new Set(hits.map((cm) => cm.brand))].join("・")}）に出ている人（CM・企業コラボの記録の共演者）` };
+}
+// 【R18】CM の説明に「（名前）が（役）役」と書かれた人。CM は、質問の言葉（「の」で区切った2文字以上の言葉）が全部、企業名・題・説明に入っているもの
+function peopleOfCommercialRole(brandText, role) {
+  const words = normalizeTerm(brandText).split(/の/).filter((word) => word.length >= 2);
+  if (!words.length) return null;
+  const hits = COMMERCIALS.filter((cm) => { const text = normalizeTerm(`${cm.brand} ${cm.title ?? ""} ${cm.description ?? ""}`); return words.every((word) => text.includes(word)); });
+  const rows = hits.flatMap((cm) => (cm.memberIds ?? []).filter((id) => new RegExp(`${nameOf(id)}が[^、。]{0,10}${role}役`).test(cm.description ?? "")).map((id) => ({ cm, id })));
+  const ids = [...new Set(rows.map((row) => row.id))];
+  if (!ids.length) return null;
+  return { ids, refs: [...new Set(rows.map((row) => row.cm))].map((cm) => ({ type: "commercial", id: cm.id })), why: `${rows[0].cm.brand}の CM で${role}役をした人（CM の説明）` };
+}
+
 // 【R17】個人活動・CM の記録の索引：記録の言葉（題・説明・種類）に、質問の言葉がすべて入っている記録の人。1人に決まるときだけ
 const ACTIVITY_TYPE_WORDS = { radio: "ラジオ", tv: "テレビ 番組", youtube: "YouTube ユーチューブ チャンネル", showroom: "SHOWROOM ショールーム 配信", model: "モデル", stage: "舞台", voice: "声優", sports: "スポーツ", ambassador: "大使 アンバサダー 観光大使", other: "" };
 const RECORD_INDEX = [
@@ -202,7 +226,9 @@ function peopleOfProduction(nameText) {
   return ids.length ? { ids, refs: pick.map((work) => ({ type: STAGE_PRODUCTIONS.includes(work) ? "stage" : "voice", id: work.id })), why: `「${pick[0].title}」に出演した人（舞台・声優の出演記録）` } : null;
 }
 function peopleOfVoiceWork(nameText) {
-  const raw = String(nameText ?? "").replace(/^.*[、。]/, "");
+  // 【R18】『』「」で囲んだ作品名は、その中だけ（題名の中の「。」で切らない：『走り続けてよかったって。』）
+  const quoted = /[『「]([^』」]+)[』」]/.exec(String(nameText ?? ""));
+  const raw = quoted ? quoted[1] : String(nameText ?? "").replace(/^.*[、。]/, "");
   let works = findRecordsByName(raw, VOICE_APPEARANCES, (work) => work.title);
   // 名前がそのまま同じ作品を先に。いくつかに当たっても、出演者が同じなら同じ人たち（アニメとゲームなど）
   const exact = works.filter((work) => normalizeTerm(work.title) === normalizeTerm(raw));

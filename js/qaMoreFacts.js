@@ -124,11 +124,14 @@ function answerBirthdaysInRange(parsed, raw, today) {
   const range = resolveDateRange(raw, today);
   if (!range?.from || !range?.to) return null;
   const years = [...new Set([range.from.slice(0, 4), range.to.slice(0, 4)])];
-  const hits = MEMBERS.filter((member) => member.status === MEMBER_STATUS.ACTIVE && member.birthday).flatMap((member) => years.map((year) => ({ member, date: `${year}${member.birthday.slice(4)}` }))).filter(({ date }) => date >= range.from && date <= range.to);
+  const hits = MEMBERS.filter((member) => member.status === MEMBER_STATUS.ACTIVE && member.birthday).flatMap((member) => years.map((year) => ({ member, date: `${year}${member.birthday.slice(4)}` }))).filter(({ date }) => date >= range.from && date <= range.to).sort((a, b) => a.date.localeCompare(b.date));
+  // 「何人？」と人数を聞かれたら、0人でも答えにする（メンバーの誕生日は全員分が登録されているため）
+  const asksCount = /何人|人数/.test(raw);
+  if (!hits.length && asksCount) return make("answer", "birthdaysInRange", { handled: ["birthdayOnDate"], text: `${range.label}が誕生日の今のメンバーは、0人です（いません）。`, answerCount: 0, evidence: [source("メンバーのデータ（誕生日）")] });
   if (!hits.length) return make("notFound", "birthdaysInRange", { reason: "noData", text: `${range.label}に誕生日のメンバーはいません（今のメンバー）。`, evidence: [source("メンバーのデータ（誕生日）")] });
   return make("answer", "birthdaysInRange", {
     handled: ["ageAtDate", "birthdayOnDate"],
-    text: hits.map(({ member, date }) => `${member.name}は${fmt(date)}の誕生日で${computeAge(member.birthday, date)}歳に${date <= today ? "なりました" : "なります"}。`).join(""),
+    text: (asksCount ? `${range.label}が誕生日の今のメンバーは、${hits.length}人です。` : "") + hits.map(({ member, date }) => `${member.name}は${fmt(date)}の誕生日で${computeAge(member.birthday, date)}歳に${date <= today ? "なりました" : "なります"}。`).join(""),
     answerMemberIds: hits.map(({ member }) => member.id),
     evidence: [source("メンバーのデータ（誕生日）")],
   });
@@ -270,7 +273,8 @@ function answerSameAttributeAs(parsed, raw) {
   const value = valueOf(base);
   if (value === undefined || value === null) return null;
   const same = MEMBERS.filter((member) => member.id !== base.id && valueOf(member) === value);
-  if (!same.length) return make("notFound", "sameAttributeAs", { reason: "noData", text: `${base.name}と同じ（${field[2](value)}）メンバーは、ほかにいません（登録上）。` });
+  // 0人も答え（メンバーのデータは全員分ある。出身地は卒業メンバーの登録が無いので、そのことを書く）
+  if (!same.length) return make("answer", "sameAttributeAs", { text: `${base.name}と同じ（${field[2](value)}）メンバーは、ほかにいません（0人・登録上）。`, answerCount: 0, details: MEMBERS.some((member) => member.id !== base.id && (valueOf(member) === undefined || valueOf(member) === null)) ? ["登録が無いメンバー（卒業メンバーなど）は比べていません。"] : [], evidence: [source("メンバーのデータ")] });
   return make("answer", "sameAttributeAs", { text: `${base.name}と同じ（${field[2](value)}）メンバーは、${same.map((member) => `${member.name}${member.status === MEMBER_STATUS.GRADUATED ? "（元メンバー）" : ""}`).join("・")}です（${base.name}を除く）。`, answerMemberIds: same.map((member) => member.id), evidence: [source("メンバーのデータ")] });
 }
 

@@ -121,6 +121,31 @@ function runCoverageTests() {
   assertEqual(ask("瞳ちゃんってどこ出身？").text.includes("東京都"), true, "R18 1文字の名前＋ちゃん（瞳ちゃん）");
 }
 
+// 【R18（その23）】テレビで歌った曲の数え方・CD の一覧の表題曲・CM の曲と人・アニメ・配信限定・0人の答え
+function runCrossTests() {
+  const ask = (question) => answerQuestion(question, { today: TODAY });
+  const last = (questions) => askFlow(questions).at(-1);
+  const most = ask("テレビでいちばん多く歌った曲は？");
+  assertEqual(most.intent === "tvSongStats" && most.text.includes("回"), true, "R23 テレビでいちばん多く歌った曲（曲ごとに数える）");
+  const once = ask("表題曲のうち、テレビで歌った記録（確認済み）がちょうど1回だけの曲は？");
+  assertEqual(once.intent === "tvSongStats" && once.text.includes("The 5th") && !once.text.includes("呪って呪って"), true, "R23 表題曲・確認済みの放送だけ・ちょうど1回");
+  assertEqual(ask("2024年にテレビで歌った曲を全部教えて").text.includes("呪って呪って"), true, "R23 その年にテレビで歌った曲の一覧（放送の年で数える）");
+  const flow = last(["2025年に出たCDシングルは？", "その表題曲のセンターは？", "その表題曲の中で、テレビでいちばん多く歌われたのは？", "そのうち2026年に放送されたのは何回？"]);
+  assertEqual(flow.intent === "resultCount" && /[0-9]+回/.test(flow.text), true, "R23 CD の一覧 → 表題曲ごと → 一覧の中でテレビの回数 → その曲の放送を年で数える");
+  assertEqual(last(["2025年に出たCDシングルは？", "その表題曲のセンターは？"]).text.split("センターは").length - 1 >= 3, true, "R23 「その表題曲」：CD の一覧の表題曲ごとに答える");
+  assertEqual(ask("阿部寛とCMで共演したメンバーの出身地は？").text.includes("愛知県"), true, "R23 CM の共演者（coStars）から人をたどる");
+  assertEqual(ask("ソフトバンクのGalaxyのCMでアルパカ役をしたメンバーの血液型は？").contextNote.includes("佐々木舞香"), true, "R23 CM の説明の役から人をたどる");
+  assertEqual(ask("ホットペッパービューティーのWebCMで流れてた曲は？").text.includes("超特急逃走中"), true, "R23 CM で使われた曲（説明の『』）");
+  assertEqual(ask("ホットペッパービューティーのWebCMでBGMになった曲は、何枚目のシングルに入ってる？").text.includes("18"), true, "R23 CM の曲 → 何枚目のシングル");
+  assertEqual(ask("『走り続けてよかったって。』に声で出ていたメンバーは？").text.includes("野口衣織"), true, "R23 題名に「。」がある作品の声優");
+  assertEqual(last(["アイカツハッピーエンドのアニメは？", "話変わって、ホットペッパービューティーのWebCMで使われた曲は？", "さっきのアニメの放送が始まった日は？"]).text.includes("2018年10月8日"), true, "R23 「さっきのアニメ」：少し前の答えの『』の作品");
+  assertEqual(ask("大谷映美里がセンターの配信限定シングルは？").text.includes("内緒バナシ"), true, "R23 配信限定シングル（CD の表題曲と分ける）");
+  assertEqual(ask("ソロの配信限定シングルは？").text.includes("内緒バナシ"), false, "R23 配信限定シングル × ソロ（条件を落とさない）");
+  assertEqual(ask("今月が誕生日のメンバーは何人？").status, "answer", "R23 「何人？」は0人でも答える");
+  assertEqual(last(["瀧脇笙古の出身地は？", "同じ県の出身のメンバーはほかにいる？"]).status, "answer", "R23 同じ出身のメンバー：いなければ0人と答える");
+  assertEqual(last(["舞台『けものフレンズ』でニホンオオカミを演じたのは誰？", "その人の出身地は？", "同じ東京都出身の現役メンバーはほかに誰がいる？"]).text.includes("髙松瞳と同じ"), true, "R23 「同じ東京都出身」：値を書いても、前の人を除く");
+}
+
 export async function runQaR18Tests() {
   console.log("\n=== 質問AI R18（会話の状態・確かめる流れ・一覧の仕上げ・順位の続き） ===");
   await loadSeedCalendarForQaTests();
@@ -131,6 +156,7 @@ export async function runQaR18Tests() {
     runListTests();
     runFrameTests();
     runCoverageTests();
+    runCrossTests();
   } finally {
     setYoutubeAppearanceSnapshotForTest(null);
     setQaNewsProvider(null);

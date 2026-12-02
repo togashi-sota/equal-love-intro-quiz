@@ -271,7 +271,9 @@ export function filterMembersByQuestion(ids, raw, today) {
 function answerSongFilter(memberIds, period, raw) {
   const names = memberIds.map(nameOf);
   const exact = /2人で|ふたりで|二人で|2人だけ|ふたりだけ|Wセンター|ダブルセンター/.test(raw) && memberIds.length >= 2;
-  const titleOnly = /表題曲|シングル曲|シングルの表題|タイトル曲/.test(raw) || (/シングル/.test(raw) && !/カップリング/.test(raw));
+  // 【R18】「配信限定シングル」：配信だけで出た作品の曲（CD シングルの表題曲ではない）
+  const digitalOnly = /配信限定|配信シングル|デジタルシングル/.test(raw);
+  const titleOnly = !digitalOnly && (/表題曲|シングル曲|シングルの表題|タイトル曲/.test(raw) || (/シングル/.test(raw) && !/カップリング/.test(raw)));
   // 【R16】「髙松瞳以外がセンター」：その人がセンターに入っていない曲（センターの登録がある曲だけ）
   const excluded = /以外|じゃない|ではない|を除/.test(raw) && names.length === 1;
   let list = excluded
@@ -279,9 +281,10 @@ function answerSongFilter(memberIds, period, raw) {
     : SONGS.filter((song) => names.every((name) => (song.center ?? []).includes(name)));
   if (exact) list = list.filter((song) => song.center.length === names.length);
   if (titleOnly) list = list.filter((song) => song.category === CATEGORY.TITLE_TRACK);
+  if (digitalOnly) list = list.filter((song) => String(song.workId ?? "").startsWith("digital-"));
   if (period) list = list.filter((song) => song.releaseDate >= period.from && song.releaseDate <= period.to);
   list.sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
-  const conditions = [excluded ? `${names[0]}以外がセンター（${names[0]}がセンターに入っていない）` : `${names.join("と")}${exact ? "の2人" : ""}がセンター`, titleOnly ? "シングルの表題曲" : null, period ? period.label : null].filter(Boolean).join("・");
+  const conditions = [excluded ? `${names[0]}以外がセンター（${names[0]}がセンターに入っていない）` : `${names.join("と")}${exact ? "の2人" : ""}がセンター`, titleOnly ? "シングルの表題曲" : null, digitalOnly ? "配信限定シングル" : null, period ? period.label : null].filter(Boolean).join("・");
   if (!list.length) return notFound("songFilter", `「${conditions}」に当てはまる曲は、アプリに登録されていません。`, { details: ["センターは、アプリの楽曲データ（公式の情報から登録）で調べています。"] });
   return answer("songFilter", `「${conditions}」に当てはまる曲は、登録上${list.length}曲です。`, {
     handled: [excluded ? "negation" : null, exact ? "pairCenter" : null].filter(Boolean),
