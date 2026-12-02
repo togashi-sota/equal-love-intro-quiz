@@ -39,7 +39,7 @@ import { getQaNewsSnapshot, QA_NEWS_STATE } from "./qaNewsBridge.js";
 // 【2026-11-24追加】＝LOVEカレンダー（公式 SCHEDULE）から予定に答える
 import { detectCalendarQuestion, answerCalendarQuestion, calendarKindOf } from "./qaCalendar.js";
 import { loadCalendarData, getCalendarSnapshot } from "./calendarData.js";
-import { describeTime } from "./calendarModel.js";
+import { describeTime, resolveDateRange } from "./calendarModel.js";
 // 【2026-12-02追加】予定の名前（会場・番組）で探す（「東京ドームいつ？」）
 import { detectEventQuery, answerEventQuery, findEventAlias, containsWord, isOtherGroupOnly, shortAsciiWordOk } from "./qaEventSearch.js";
 // 【2026-12-02 R14】条件を組み合わせた質問（一番・どっち・一覧・年で絞る）と、会話の続き
@@ -1640,14 +1640,16 @@ function answerMusicTvQuery(parsed, today) {
   const program = MUSIC_PROGRAM_ALIASES.find(([pattern]) => pattern.test(raw))?.[1] ?? null;
   const premiere = /テレビ初披露|TV初披露|テレビで初めて/.test(raw);
   if (!program && !premiere) return null;
-  const period = extractQaPeriod(raw, today);
+  // 期間：年・月のほか、「先週」「今月」などの言い方も（カレンダーと同じ読み方）
+  const period = extractQaPeriod(raw, today) ?? (/先週|今週|来週|先月|今月|来月|昨日|今日|一昨日/.test(raw) ? resolveDateRange(raw, today) : null);
   const collabWith = /(.{2,8}?)(と|との)(一緒に|コラボ|共演)/.exec(raw)?.[1]?.replace(/^.*[のでに]/, "") ?? null;
   let rows = TV_APPEARANCES.filter((entry) => (!program || String(entry.program).includes(program) || normalizeTerm(entry.program).includes(normalizeTerm(program))) && (!period || (entry.date >= period.from && entry.date <= period.to)));
   let songs = rows.flatMap((entry) => (entry.songs ?? []).map((song) => ({ entry, song })));
   if (premiere) songs = songs.filter(({ song, entry }) => song.tvPremiere || entry.tvPremiere || /テレビ初披露|TV初披露/.test(`${song.note ?? ""}`));
   if (collabWith) songs = songs.filter(({ song, entry }) => `${song.note ?? ""} ${(entry.collabs ?? []).map((collab) => collab.with).join(" ")}`.includes(collabWith));
   const what = [period ? period.label : null, program ? `「${program}」` : "音楽番組", premiere ? "でテレビ初披露した曲" : collabWith ? `で${collabWith}と一緒に歌った曲` : "で歌った曲"].filter(Boolean).join("");
-  if (!songs.length) return notFound("musicTvQuery", `${what}は、音楽番組の記録（披露曲が確認できたもの）に登録されていません。`, { reason: "noData", handled: ["firstPerformance"] });
+  const lastRecorded = TV_APPEARANCES.reduce((max, entry) => (entry.date > max ? entry.date : max), "");
+  if (!songs.length) return notFound("musicTvQuery", `${what}は、音楽番組の記録（披露曲が確認できたもの）に登録されていません。`, { reason: "noData", handled: ["firstPerformance"], details: [lastRecorded ? `音楽番組の披露曲の記録は、${formatQaDate(lastRecorded)}の放送までです。` : null].filter(Boolean) });
   const wantsCenter = /センター/.test(raw);
   return result(QA_STATUS.ANSWER, "musicTvQuery", {
     handled: ["firstPerformance"],

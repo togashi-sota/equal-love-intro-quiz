@@ -135,7 +135,7 @@ function extractMemberRank(raw) {
   // 【R16】「一番高い人と低い人の差」「東京ドーム初日の時点で一番年上」は、並べるだけの答えにしない（日付と数の計算で答える）
   if ((/高/.test(raw) && /低|小さ/.test(raw) && /違|差/.test(raw)) || /時点|の日に|当日|になる/.test(raw)) return null;
   // ほかのもの（CM・ライブ・曲・番組）の出演者の中で、は、その出演者の中で比べる答え方に任せる
-  if (/CM|コマーシャル|ライブ|公演|番組|出てる.*中で|の中で/i.test(raw)) return null;
+  if (/CM|コマーシャル|ライブ|公演|番組/i.test(raw)) return null;
   if (/ちびっこ|小さい|低い|小柄|ちっちゃ/.test(raw)) return { label: "一番背が低い", value: (m) => m.heightCm, dir: 1, show: (m) => `${m.heightCm}cm` };
   if (/背が高|大きい|長身|高身長/.test(raw)) return { label: "一番背が高い", value: (m) => m.heightCm, dir: -1, show: (m) => `${m.heightCm}cm` };
   if (/早く生まれ|年上|お姉さん|年長/.test(raw)) return { label: "一番早く生まれた（最年長）", value: (m) => Date.parse(m.birthday), dir: 1, show: (m) => fmt(m.birthday) };

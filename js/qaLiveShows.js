@@ -53,7 +53,8 @@ function buildShows() {
     show.perfs.push(perf);
     if (perf.date < show.startDate) show.startDate = perf.date;
     if (perf.date > show.endDate) show.endDate = perf.date;
-    if (perf.venue && !show.venues.some((venue) => venue.name === perf.venue)) show.venues.push({ name: perf.venue, city: "", date: perf.date });
+    // 同じ会場の書き方の違い（「Kアリーナ横浜（2DAYS）」と「Kアリーナ横浜」）は重ねない
+    if (perf.venue && !show.venues.some((venue) => venue.name.includes(perf.venue) || perf.venue.includes(venue.name.replace(/[（(].*$/, "")))) show.venues.push({ name: perf.venue, city: "", date: perf.date });
   });
   // 曲順を確かめられなかった公演：同じ題名のまとまりへ。「（愛知公演）」のように場所が付いていれば、題名にその場所があるカードへ
   UNVERIFIED_SETLIST_PERFORMANCES.forEach((entry) => {
