@@ -463,6 +463,13 @@ export function resolveRefFollowUp(parsed, conversation, today) {
     if (handled) return handled;
   }
 
+  // (C4) 名前も、決まった聞き方の言葉も無い短い続き（「何月号から？」）：直前の答えの記録の説明の文から引く
+  if (!anaphor && !attribute && !ownMember && !ownSong && parsed.loose.length <= 12 && /何|いつ|どこ|どの/.test(raw)) {
+    const last = latestRefs(turns.slice(0, 1), [...FACT_TYPES], { primaryOnly: true });
+    const quoted = last ? quoteFromRecords(last.refs.slice(0, 6), raw) : null;
+    if (quoted?.status === "answer") return { kind: "answerText", answer: quoted };
+  }
+
   // (D) CM・番組・舞台・声優の作品・個人活動：答えの事実（日付・役・曜日・時間・出演者）をデータから直接答える
   if (attribute?.key === "role" && parsed.memberIds.length === 1 && !ownSong) {
     const memberId = parsed.memberIds[0];
@@ -625,7 +632,7 @@ const STATION_NAMES = /フジテレビ(TWO|ONE)?|日本テレビ|BS日テレ|テ
 
 // 記録の説明の文から、質問の言葉（漢字・カタカナ2文字以上）がすべて入っている文を引く（言いかえない）
 function quoteFromRecords(refs, raw) {
-  const words = (String(raw).normalize("NFKC").replace(/^(その|この)(CM|番組|ラジオ|作品|舞台|アニメ)の?/, "").match(/[一-龯々ァ-ヶー]{2,}/g) ?? []).filter((word) => !/^(何|誰|いつ|どこ|メンバー|ところ|こと|もの)$/.test(word));
+  const words = (String(raw).normalize("NFKC").replace(/^(その|この)(CM|番組|ラジオ|作品|舞台|アニメ)の?/, "").match(/[一-龯々ァ-ヶー]{2,}/g) ?? []).map((word) => word.replace(/^(何|なん)/, "")).filter((word) => word.length >= 2 && !/^(誰|いつ|どこ|メンバー|ところ|こと|もの)$/.test(word));
   if (!words.length) return null;
   const rows = refs.map((ref) => ({ ref, record: recordOf(ref) })).filter((row) => row.record);
   for (const { ref, record } of rows) {

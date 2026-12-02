@@ -51,7 +51,7 @@ function memberTexts() {
     addSentences("加入のきっかけ", profile?.auditionMotivation?.text);
     addSentences("エピソード", profile?.episodeNote?.text);
     [["hobbies", "趣味"], ["skills", "特技"], ["favoriteThings", "好きなもの"], ["qualifications", "資格"]].forEach(([key, label]) => (profile?.[key]?.items ?? []).forEach((item) => rows.push({ label, text: item })));
-    MEMBER_ACTIVITIES.filter((activity) => activity.memberId === member.id || (activity.relatedMemberIds ?? []).includes(member.id)).forEach((activity) => rows.push({ label: "個人活動", memberIds: [activity.memberId, ...(activity.relatedMemberIds ?? [])], startDate: activity.startDate ?? null, endDate: activity.endDate ?? null, text: `${activity.title}${activity.description ? `：${String(activity.description).slice(0, 110)}` : ""}` }));
+    MEMBER_ACTIVITIES.filter((activity) => activity.memberId === member.id || (activity.relatedMemberIds ?? []).includes(member.id)).forEach((activity) => rows.push({ label: "個人活動", activityId: activity.id, memberIds: [activity.memberId, ...(activity.relatedMemberIds ?? [])], startDate: activity.startDate ?? null, endDate: activity.endDate ?? null, text: `${activity.title}${activity.description ? `：${String(activity.description).slice(0, 110)}` : ""}` }));
     return { member, rows: rows.map((row) => ({ ...row, norm: normalizeTerm(row.text) })) };
   });
   return texts;
@@ -157,6 +157,7 @@ export function answerMembersByText(rawText, { today = null } = {}) {
     intent: "memberTextSearch",
     // 【R17】答えの人（会話の続き・2段の質問で使う）
     answerMemberIds: found.hits.map(({ member }) => member.id),
+    refs: [...new Set(found.hits.flatMap(({ rows }) => rows.slice(0, 2).map((row) => row.activityId).filter(Boolean)))].map((id) => ({ type: "activity", id })),
     text: `登録されているメンバーの情報で当てはまるのは、${found.hits.map(({ member }) => member.name).join("・")}です（登録の文から探しました）。`,
     details: found.hits.flatMap(({ member, rows }) => rows.slice(0, 2).map((row) => `${member.name}／${quote(row)}`)),
     evidence: [{ label: "メンバーのプロフィール・個人活動（個人ページと同じ登録の文）", checkedAt: null, urls: [] }],
@@ -173,6 +174,7 @@ export function answerMemberText(memberId, rawText, removeTerms = [], { withAll 
     status: "answer",
     intent: "memberTextSearch",
     coversAllMembers: together,
+    refs: [...new Set(found.rows.slice(0, 3).map((row) => row.activityId).filter(Boolean))].map((id) => ({ type: "activity", id })),
     text: together ? `${withAll.map((id) => MEMBERS.find((entry) => entry.id === id)?.name).join("と")}がそろって関わる登録の情報では、次のように書かれています。` : `${member.name}の登録の情報では、次のように書かれています。`,
     details: found.rows.slice(0, 3).map(quote),
     evidence: [{ label: "メンバーのプロフィール・個人活動（個人ページと同じ登録の文）", checkedAt: null, urls: [] }],
