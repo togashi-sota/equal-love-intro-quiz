@@ -155,6 +155,8 @@ export function answerMembersByText(rawText, { today = null } = {}) {
   return {
     status: "answer",
     intent: "memberTextSearch",
+    // 【R17】答えの人（会話の続き・2段の質問で使う）
+    answerMemberIds: found.hits.map(({ member }) => member.id),
     text: `登録されているメンバーの情報で当てはまるのは、${found.hits.map(({ member }) => member.name).join("・")}です（登録の文から探しました）。`,
     details: found.hits.flatMap(({ member, rows }) => rows.slice(0, 2).map((row) => `${member.name}／${quote(row)}`)),
     evidence: [{ label: "メンバーのプロフィール・個人活動（個人ページと同じ登録の文）", checkedAt: null, urls: [] }],
