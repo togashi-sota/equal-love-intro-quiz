@@ -15,6 +15,7 @@ import { judgeQaCase, loadSeedCalendarForQaTests } from "./qaNatural.test.js";
 import { QA_FAKE_YOUTUBE, QA_FAKE_NEWS } from "./fixtures/qa/qaFakeSources.js";
 import { QA_R17_EVAL9, QA_R17_EVAL9_DIALOGS } from "./qaR17.eval9.js";
 import { QA_R17_EVAL10, QA_R17_EVAL10_DIALOGS } from "./qaR17.eval10.js";
+import { QA_R17_EVAL11, QA_R17_EVAL11_DIALOGS } from "./qaR17.eval11.js";
 import { assertEqual } from "./test-utils.js";
 
 const TODAY = "2026-12-02";
@@ -23,6 +24,7 @@ const TODAY = "2026-12-02";
 export const QA_R17_RECORDED = Object.freeze({
   note: "未知の集は、別の担当（質問AIの本体・tests/qa*・ほかの集を見ていない）がデータだけから作り、実装する人が見る前に一度だけ測った。そのあと外れを見て直したので、以後は未知の成績ではない。",
   eval9: { sha256: "284d3ca2d17ffd591e35f8afa8294693a7a302dc698505327e42205b8d6a3222", v422: "65/160（40.6%）・誤48（30.0%）・会話のターン39/100・会話の成立2/20", r16: "79/160（49.4%）・誤32（20.0%）・ターン43/100・成立1/20", r17FirstShot: "88/160（55.0%）・誤30（18.8%）・ターン51/100・成立2/20（R17 サイクル1・e23dc65）" },
+  eval11: { sha256: "3b14fbd7fa2a8171829fa3623de575ef3a0cdd017a32d4250ab59bbd2ec86820", v422: "61/160（38.1%）・誤57（35.6%）・ターン36/100・成立0/20", r16: "77/160（48.1%）・誤35（21.9%）・ターン42/100・成立0/20", r17FirstShot: "110/160（68.8%）・誤24（15.0%）・ターン54/100・成立2/20（R17 サイクル6・71748b1）" },
   eval10: { sha256: "72e4f34ec42b6e914b806514477ee25d6a46cac053f758a2d82c68f6a360adb5", v422: "61/160（38.1%）・誤54（33.8%）・ターン26/100・成立0/20", r16: "76/160（47.5%）・誤31（19.4%）・ターン31/100・成立0/20", r17FirstShot: "96/160（60.0%）・誤20（12.5%）・ターン50/100・成立3/20（R17 サイクル4・4f3d0f5）" },
 });
 
@@ -131,6 +133,7 @@ export async function runQaR17Tests() {
     runConditionTests();
     runRegressionSet("第9集", QA_R17_EVAL9, QA_R17_EVAL9_DIALOGS, { minCorrect: 145, maxWrong: 5, minTurns: 73 });
     runRegressionSet("第10集", QA_R17_EVAL10, QA_R17_EVAL10_DIALOGS, { minCorrect: 134, maxWrong: 4, minTurns: 61 });
+    runRegressionSet("第11集", QA_R17_EVAL11, QA_R17_EVAL11_DIALOGS, { minCorrect: 121, maxWrong: 8, minTurns: 58 });
     await runScreenTests();
   } finally {
     setYoutubeAppearanceSnapshotForTest(null);
