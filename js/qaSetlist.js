@@ -12,6 +12,7 @@ import { normalizeQuestion, normalizeTerm } from "./qaText.js";
 import { findEventAlias, containsWord, shortAsciiWordOk } from "./qaEventSearch.js";
 import { makeResultSet, setlistSongItems, performanceItems } from "./qaResultSet.js";
 import { SONGS } from "./data/songs.js";
+import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { matchLiveShows, liveShowOfPerformance, selectShowPerformances, describeMissingSetlist } from "./qaLiveShows.js";
 
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
@@ -166,7 +167,27 @@ function answerSetlistOf(raw, normalized, year, today, memberNames = []) {
       const missing = describeMissingSetlist(show, selection, today);
       return { status: "notFound", intent: "setlist", reason: missing.reason, text: missing.text, details: missing.details, evidence: [evidence()], links: show.liveId ? [{ label: "ライブページで見る", target: { kind: "liveHub", view: "history", liveId: show.liveId } }] : [], selectedLiveId: show.key };
     }
+    // 【R16】そのライブで歌った曲を、曲の条件（初披露・センター・何枚目のシングル・種類・≠ME のカバー）で絞る
+    const filtered = answerShowSongFilter(show, selection.perfs, raw, memberNames);
+    if (filtered) return filtered;
     return answerSetlistForPerformances(selection.perfs, raw, today);
+  }
+  // 【R16】年のライブで、その部分（Wアンコールなど）があった公演（「2025年のライブでダブルアンコールがあった公演はどれ」）
+  const sectionInYear = /Wアンコール|ダブルアンコール/.test(raw) ? "double-encore" : /アンコール/.test(raw) ? "encore" : null;
+  if (year && sectionInYear && /(あった|ある|やった)(公演|ライブ)|公演はどれ|どの公演|ライブはどれ/.test(raw)) {
+    const inYear = SETLIST_PERFORMANCES.filter((perf) => perf.date.startsWith(String(year)));
+    const withSection = inYear.filter((perf) => perf.items.some((item) => item.section === sectionInYear && item.order > 0));
+    const label = SETLIST_SECTION_LABELS[sectionInYear];
+    if (!withSection.length) return { status: "notFound", intent: "setlistSectionInYear", reason: "noData", text: `曲順が登録されている${year}年の${inYear.length}公演には、${label}の記録がありません。`, details: [], evidence: [evidence()], links: [] };
+    return {
+      status: "answer",
+      intent: "setlistSectionInYear",
+      text: `曲順が登録されている${year}年の${inYear.length}公演のうち、${label}があったのは${withSection.length}公演です。`,
+      details: [...withSection.map((perf) => `${formatDate(perf.date)}：${perfLabel(perf)}（${perf.items.filter((item) => item.section === sectionInYear && item.order > 0).map((item) => `「${item.title}」`).join("・")}）`)],
+      resultSet: makeResultSet("performance", `${year}年の${label}があった公演`, performanceItems(withSection), "asc"),
+      evidence: [evidence()],
+      links: [],
+    };
   }
   const { list, alias, chunks } = matchPerformances(raw, normalized, year);
   if (!list.length) {
@@ -181,6 +202,64 @@ function answerSetlistOf(raw, normalized, year, today, memberNames = []) {
     return { status: "notFound", intent: "setlist", reason: "noData", text: "その公演のセットリストは、アプリに登録されていません。", details: [`曲順は、公式・報道で確かめられた${SETLIST_PERFORMANCES.length}公演だけを登録しています。`], evidence: [evidence()], links: [{ label: "セトリのページを見る", target: { kind: "liveHub", view: "history" } }] };
   }
   return answerSetlistForPerformances(list, raw, today);
+}
+
+// 【R16】曲の初披露：曲順が登録されている公演の中で、その曲をいちばん早く歌った公演
+const firstPerfOfSong = new Map();
+SETLIST_PERFORMANCES.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach((perf) => counted(perf).forEach((item) => {
+  if (item.songId && !firstPerfOfSong.has(item.songId)) firstPerfOfSong.set(item.songId, perf.id);
+}));
+const SINGLE_WORKS = CD_BONUS_WORKS.filter((work) => work.kind === "single");
+
+// 【R16】選んだライブで歌った曲を、曲の条件で絞る。条件の言葉が無ければ null（ふつうのセトリの答えにする）
+function answerShowSongFilter(show, perfs, raw, memberNames = []) {
+  const asksFirst = /初披露|初めて(歌|披露|やっ)|はじめて(歌|披露|やっ)/.test(raw);
+  const centerNames = /センター/.test(raw) && !/センターは誰|センター誰|誰がセンター|センターって誰/.test(raw) ? memberNames : [];
+  const workNumber = Number(/(\d{1,2})(st|nd|rd|th|枚目)\s*シングル/i.exec(raw)?.[1] ?? 0) || null;
+  const single = workNumber ? SINGLE_WORKS.find((work) => work.number === workNumber) : null;
+  const category = /表題曲/.test(raw) ? "表題曲" : /ユニット曲/.test(raw) ? "ユニット曲" : null;
+  const otherGroup = /≠ME|≒JOY|ノイミー|ニアジョイ/i.exec(raw)?.[0] ?? null;
+  if (!asksFirst && !centerNames.length && !single && !category && !otherGroup) return null;
+  const perfIds = new Set(perfs.map((perf) => perf.id));
+  const rows = [];
+  perfs.forEach((perf) => counted(perf).filter((item) => item.order > 0).forEach((item) => {
+    const song = item.songId ? SONG_BY_ID.get(item.songId) : null;
+    if (otherGroup) {
+      if (!new RegExp(otherGroup.replace(/[≠≒]/g, (c) => `\\${c}`), "i").test(`${item.note ?? ""} ${item.title}`) && !/カバー/.test(item.note ?? "")) return;
+      if (!/≠ME|≒JOY|ノイミー|ニアジョイ/i.test(item.note ?? "")) return;
+    } else if (!song) return;
+    if (asksFirst && (!song || !perfIds.has(firstPerfOfSong.get(song.id)))) return;
+    if (centerNames.length && !centerNames.every((name) => (song?.center ?? []).includes(name))) return;
+    if (single && song?.workId !== single.workId) return;
+    if (category && song?.category !== category) return;
+    if (rows.some((row) => (row.song?.id ?? row.item.title) === (song?.id ?? item.title))) return;
+    rows.push({ perf, item, song });
+  }));
+  const conditions = [asksFirst ? "初披露" : null, centerNames.length ? `センター ${centerNames.join("・")}` : null, single ? `${workNumber}枚目のシングル「${single.title}」の曲` : null, category, otherGroup ? `${otherGroup}の曲（カバー）` : null].filter(Boolean);
+  const scope = `${show.title}（曲順が登録されている${perfs.length}公演${perfs.length > 1 ? `：${perfs.map((perf) => perf.dayLabel ?? formatDate(perf.date)).join("・")}` : ""}）`;
+  const handled = [asksFirst ? "firstPerformance" : null, otherGroup ? "otherGroup" : null].filter(Boolean);
+  if (!rows.length) return { status: "notFound", intent: "setlistSongFilter", reason: "noData", handled, selectedLiveId: show.key, text: `${scope}で、「${conditions.join("・")}」に当てはまる曲の記録はありません。`, details: asksFirst ? ["初披露は、曲順が登録されている公演の中でいちばん早い披露で判断しています（登録の無い公演で先に歌った可能性があります）。"] : [], evidence: [evidence()], links: [], checks: conditions.map((entry) => `条件：${entry}`) };
+  const showCenter = /センター/.test(raw);
+  const named = (list) => list.map((row) => `「${row.item.title}」${showCenter && row.song?.center?.length ? `（センター ${row.song.center.join("・")}）` : ""}`).join("・");
+  // 初披露：曲順の記録に「初披露」と書かれた曲（公式・報道）を先に。ほかは「登録の公演の中で最初の披露」と分けて書く（推し量りを確定のように言わない）
+  const noted = asksFirst ? rows.filter((row) => /初披露/.test(row.item.note ?? "")) : [];
+  const inferred = asksFirst && noted.length ? rows.filter((row) => !noted.includes(row)) : [];
+  const main = noted.length ? noted : rows;
+  return {
+    status: "answer",
+    intent: "setlistSongFilter",
+    handled,
+    selectedLiveId: show.key,
+    text: noted.length
+      ? `${scope}で初披露された曲は、曲順の記録の注記（公式・報道）では${noted.length}曲です：${named(noted)}。`
+      : `${scope}で、「${conditions.join("・")}」に当てはまる曲は${rows.length}曲です${asksFirst ? "（曲順が登録されている公演の中で、ここが最初の披露）" : ""}：${named(rows)}。`,
+    details: [...main.slice(0, 10).map((row) => `${row.perf.dayLabel ?? formatDate(row.perf.date)} ${row.item.order}曲目：「${row.item.title}」${row.item.note ? `（${row.item.note}）` : ""}`), inferred.length ? `このほか、曲順が登録されている公演の中ではここが最初の披露（初披露の注記なし）：${inferred.map((row) => `「${row.item.title}」`).join("・")}` : null, asksFirst && !noted.length ? "初披露は、曲順が登録されている公演の中でいちばん早い披露で判断しています（登録の無い公演で先に歌った可能性があります）。" : null].filter(Boolean),
+    resultSet: makeResultSet("song", `${show.title}の「${conditions.join("・")}」の曲`, rows.filter((row) => row.song).map((row) => ({ type: "song", id: row.song.id, label: row.song.title, date: row.song.releaseDate, search: normalizeTerm(`${row.song.title} ${(row.song.center ?? []).join(" ")}`), memberIds: [], center: row.song.center ?? [], songId: row.song.id })), "given"),
+    answerSongId: rows.length === 1 ? rows[0].song?.id ?? null : null,
+    evidence: [evidence()],
+    links: [],
+    checks: conditions.map((entry) => `条件：${entry}`),
+  };
 }
 
 // 曲の補足（センター・その日の歌唱）。「7曲目は誰センター？」「それ誰が歌ったの？」
@@ -376,8 +455,11 @@ export function answerSetlistQuestion(parsed, today, { song = null, year = null,
   if (!song && VIDEO_WORDS.test(raw) && /ライブ|コンサート|公演/.test(raw) && !/特典/.test(raw)) return answerLiveVideos(year ?? parsed.year, raw, today);
   // 【R14】「次に出るライブ映像は？」：これから発売のライブの映像商品（CD の特典映像ではない）
   if (!song && /ライブ映像/.test(raw) && /次に出る|次の|これから|発売予定|今度出る|出る予定/.test(raw) && !/特典|CD/.test(raw)) return answerLiveVideos(null, `${raw} 発売予定`, today);
-  // 公演の曲順を聞いている（「5th ANNIVERSARYの1曲目」）ときは、曲名（Overture など）が入っていても公演の答えを先に
-  if (SETLIST_WORDS.test(raw)) {
+  // 【R16】曲の初披露（「ラストノートしか知らないって初めて歌ったのいつ？」）：曲順が登録されている公演の中でいちばん早い披露
+  if (song && /初披露|初めて(歌|披露|やっ)|はじめて(歌|披露|やっ)/.test(raw) && !matchLiveShows(raw, { year }).shows.length) return answerSongPerformances(song, `${raw} 初めて`);
+  // 【R16】ライブが1つに決まる質問の「何曲？」「初披露された曲」「歌われた曲」「曲やった？」も、曲順の質問
+  const showWords = /何曲|初披露|歌われた|披露された|(やった|歌った|披露した).{0,12}曲|曲(を)?(やった|歌った|披露)/.test(raw);
+  if (SETLIST_WORDS.test(raw) || (showWords && matchLiveShows(raw, { year: year ?? parsed.year, memberNames }).shows.length === 1)) {
     const normalized = normalizeQuestion(raw, { removeGroupName: false });
     const answer = answerSetlistOf(raw, normalized, parsed.year, today, memberNames);
     if (answer && (answer.status !== "notFound" || !song)) return answer;

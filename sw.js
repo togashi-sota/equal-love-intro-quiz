@@ -440,6 +440,7 @@ const APP_SHELL_FILES = [
   "./js/qaRelated.js",
   // 【2026-12-02 R16】前の答えの一覧を引き継ぐ会話
   "./js/qaResultSet.js",
+  "./js/qaLiveShows.js",
 ];
 
 self.addEventListener("install", (event) => {

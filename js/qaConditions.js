@@ -39,6 +39,8 @@ const PLACE_WORDS = [
 ];
 const PREFECTURES = [...new Set(MEMBERS.map((member) => member.birthplace).filter(Boolean))];
 const COLOR_NAMES = [...new Set(MEMBERS.map((member) => member.memberColor?.name).filter(Boolean))].sort((a, b) => b.length - a.length);
+// 【R16】ペンライトの色（メンバーカラーとは別の登録。2色のメンバーもいる）
+const PENLIGHT_COLOR_NAMES = [...new Set(MEMBERS.flatMap((member) => (member.penlightColors ?? []).map((color) => color.name)))].sort((a, b) => b.length - a.length);
 
 // 期間（年・年月・以降・以前）。相対の言葉は今日（日本時間）から
 function extractPeriod(raw, today) {
@@ -92,7 +94,10 @@ export const BIRTHPLACE_NOTE = "「生まれ」は、公式プロフィールの
 // ---- メンバーの属性の条件 ----
 function extractMemberFilters(raw) {
   const filters = [];
-  const color = COLOR_NAMES.find((name) => raw.includes(name)) ?? null;
+  // 【R16】ペンライトの色を聞いているときは、メンバーカラーではなくペンライトの色で探す（「ペンライトの色に青が入ってる」）
+  const penlight = /ペンライト|ペンラ/.test(raw) ? PENLIGHT_COLOR_NAMES.find((name) => raw.includes(name)) ?? null : null;
+  if (penlight) filters.push({ key: "penlight", label: `ペンライトの色に${penlight}`, test: (m) => (m.penlightColors ?? []).some((color) => color.name === penlight), value: (m) => `ペンライト ${(m.penlightColors ?? []).map((color) => color.name).join("×")}` });
+  const color = /ペンライト|ペンラ/.test(raw) ? null : COLOR_NAMES.find((name) => raw.includes(name)) ?? null;
   if (color && /カラー|メンカラ|色|担当/.test(raw)) filters.push({ key: "color", label: `メンバーカラーが${color}`, test: (m) => m.memberColor?.name === color, value: (m) => m.memberColor?.name, extra: COLOR_NAMES.filter((name) => name !== color && name.includes(color)) });
   const zodiac = ZODIAC_WORDS.find(([, pattern]) => pattern.test(raw))?.[0];
   if (zodiac) filters.push({ key: "zodiac", label: zodiac, test: (m) => m.zodiacSign === zodiac, value: (m) => m.zodiacSign });
@@ -162,6 +167,7 @@ function answerMemberFilter(raw, filters, today) {
     links: list.slice(0, 4).map(memberLink),
     resultSet: makeResultSet("member", `「${condition}」のメンバー`, memberItems(list), "given"),
     checks: filters.map((filter) => `条件：${filter.label}`),
+    handled: filters.some((filter) => filter.key === "penlight") ? ["penlight"] : [],
   });
 }
 
@@ -182,14 +188,19 @@ function answerSongFilter(memberIds, period, raw) {
   const names = memberIds.map(nameOf);
   const exact = /2人で|ふたりで|二人で|2人だけ|ふたりだけ|Wセンター|ダブルセンター/.test(raw) && memberIds.length >= 2;
   const titleOnly = /表題曲|シングル曲|シングルの表題|タイトル曲/.test(raw) || (/シングル/.test(raw) && !/カップリング/.test(raw));
-  let list = SONGS.filter((song) => names.every((name) => (song.center ?? []).includes(name)));
+  // 【R16】「髙松瞳以外がセンター」：その人がセンターに入っていない曲（センターの登録がある曲だけ）
+  const excluded = /以外|じゃない|ではない|を除/.test(raw) && names.length === 1;
+  let list = excluded
+    ? SONGS.filter((song) => (song.center ?? []).length && !song.center.includes(names[0]) && song.category !== CATEGORY.SPECIAL)
+    : SONGS.filter((song) => names.every((name) => (song.center ?? []).includes(name)));
   if (exact) list = list.filter((song) => song.center.length === names.length);
   if (titleOnly) list = list.filter((song) => song.category === CATEGORY.TITLE_TRACK);
   if (period) list = list.filter((song) => song.releaseDate >= period.from && song.releaseDate <= period.to);
   list.sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
-  const conditions = [`${names.join("と")}${exact ? "の2人" : ""}がセンター`, titleOnly ? "シングルの表題曲" : null, period ? period.label : null].filter(Boolean).join("・");
+  const conditions = [excluded ? `${names[0]}以外がセンター（${names[0]}がセンターに入っていない）` : `${names.join("と")}${exact ? "の2人" : ""}がセンター`, titleOnly ? "シングルの表題曲" : null, period ? period.label : null].filter(Boolean).join("・");
   if (!list.length) return notFound("songFilter", `「${conditions}」に当てはまる曲は、アプリに登録されていません。`, { details: ["センターは、アプリの楽曲データ（公式の情報から登録）で調べています。"] });
   return answer("songFilter", `「${conditions}」に当てはまる曲は、登録上${list.length}曲です。`, {
+    handled: [excluded ? "negation" : null, exact ? "pairCenter" : null].filter(Boolean),
     resultSet: makeResultSet("song", conditions, songItems(list), "asc"),
     checks: conditions.split("・").map((entry) => `条件：${entry}`),
     details: list.map((song) => `${fmt(song.releaseDate)}：「${song.title}」（${song.single}・センター ${song.center.join("・")}）`),
@@ -325,7 +336,7 @@ export function answerByConditions(parsed, today) {
     if (filters.length && (ASK_WHO.test(raw) || filters.length >= 2 || /どこ出身|何型/.test(raw))) return answerMemberFilter(raw, filters, today);
   }
   // 2. センターの曲 × 期間・表題曲・2人だけ
-  if (memberIds.length && !hasSong && /センター|真ん中/.test(raw) && (period || /表題曲|シングル|2人で|ふたりで|二人で|2人だけ|ふたりだけ|Wセンター/.test(raw))) {
+  if (memberIds.length && !hasSong && /センター|真ん中/.test(raw) && (period || /表題曲|シングル|2人で|ふたりで|二人で|2人だけ|ふたりだけ|Wセンター|ダブルセンター|以外/.test(raw)) && !/ライブ|公演|コンサート|フェス|ツアー/.test(raw)) {
     return answerSongFilter(memberIds, period, raw);
   }
   // 2b. メンバーの名前の無いセンター曲 × 期間（「2024年以降のセンター曲は何曲？」）
