@@ -26,7 +26,7 @@ export function resolveMemberPhrase(rawText, { parseQuestion }) {
   const asked = rawText.normalize("NFKC");
   const raw = /日目|DAY|周年|ライブ|公演|ツアー|コンサート|フェス/i.test(asked) ? asked : asked.replace(/(た|る|てる|ている|ていた)のは(誰|だれ)/, "$1人は$2");
   const songOf = (text) => {
-    const parsed = parseQuestion(text.replace(/^[「『]|[」』]$/g, ""));
+    const parsed = parseQuestion(text.replace(/^.*?(配信曲|ソロ曲|カップリング曲|表題曲|曲)(?=[「『])/, "").replace(/^[「『]|[」』]$/g, ""));
     return parsed.songIds.length === 1 ? SONG_BY_ID.get(parsed.songIds[0]) : null;
   };
   const idOfName = (name) => MEMBERS.find((member) => member.name === name)?.id ?? null;

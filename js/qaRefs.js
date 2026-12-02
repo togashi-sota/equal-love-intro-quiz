@@ -122,7 +122,7 @@ const ANAPHORS = [
   { type: "member", number: "singular", re: /その(子|人(?!気)|方(?!法|向|面)|メンバー)|この(子|人(?!気))|彼女(?!たち|ら)|あの子|そっち|そちら/ },
   { type: "song", re: /その曲|この曲|その歌(?!詞)|さっきの曲|今の曲|その楽曲/ },
   { type: "work", re: /その(シングル|CD|アルバム|円盤)|この(シングル|CD|アルバム)|同じ(シングル|CD|アルバム)/ },
-  { type: "live", re: /そこ(で|の|って|では)|その(ライブ|公演|ツアー|コンサート|卒コン|ステージ)|あのライブ|その([12一二]日目|初日|最終日|DAY\s*[12])/i },
+  { type: "live", re: /そこ(で|の|って|では)|その(ライブ|公演|ツアー|コンサート|卒コン|卒業コンサート|ステージ)|あのライブ|その([12一二]日目|初日|最終日|DAY\s*[12])|その(2|二)日間/i },
   { type: "commercial", re: /その(CM|コマーシャル|広告)|このCM/i },
   { type: "program", re: /その(番組|ラジオ|テレビ|配信)|この(番組|ラジオ)/ },
   { type: "media", re: /その(アニメ|ゲーム|舞台|ミュージカル|ドラマ|映画|作品|朗読劇)/ },
@@ -388,6 +388,14 @@ export function resolveRefFollowUp(parsed, conversation, today) {
     const found = latestRefs(turns, [REF_TYPE.LIVE, REF_TYPE.PERFORMANCE, REF_TYPE.EVENT], { primaryOnly: true });
     const keyOf = (ref) => (ref.type === REF_TYPE.LIVE ? liveShowByKey(ref.id)?.key : ref.type === REF_TYPE.PERFORMANCE ? liveShowOfPerformance(ref.id)?.key : showOfDate(ref.data?.date)?.key);
     const keys = [...new Set((found?.refs ?? []).map(keyOf).filter(Boolean))];
+    // 「その卒業コンサート」：ライブの参照が無く、前の答えが人（卒業したメンバー）なら、その人の卒業コンサートとして聞き直す
+    if (!keys.length && /卒業コンサート|卒コン/.test(anaphor.phrase)) {
+      const memberRef = latestRefs(turns.slice(0, 2), [REF_TYPE.MEMBER], { primaryOnly: false });
+      if (memberRef?.refs?.length === 1) {
+        const name = nameOf(memberRef.refs[0].id);
+        return { kind: "rewrite", texts: [`${name}の卒業コンサート${raw.slice(anaphor.index + anaphor.phrase.length)}`], note: `前の答えの「${name}」の卒業コンサートについて答えています。` };
+      }
+    }
     // 2つ以上のライブ（「日本武道館でやった公演は？」→「そこで1曲目は？」）：勝手に選ばず確かめる
     if (keys.length >= 2 && keys.length <= 6 && anaphor.type === "live") {
       return { kind: "answerText", answer: make("candidates", "ambiguousReference", { text: `前の答えにライブが${keys.length}つあります。どのライブのことですか？`, candidates: keys.map((key) => { const show = liveShowByKey(key); return { label: `${show.title}（${fmt(show.startDate)}）`, question: `${raw.slice(0, anaphor.index)}${show.title}${/(で|では|の|って)$/.exec(anaphor.phrase)?.[1] ?? "の"}${raw.slice(anaphor.index + anaphor.phrase.length)}`.replace(/^その/, "") }; }), evidence: [source("前の答えに出たライブ")] }) };
@@ -395,7 +403,7 @@ export function resolveRefFollowUp(parsed, conversation, today) {
     if (keys.length !== 1) return null;
     // 曲・メンバーの名前もある（「そこでQueens歌ったのは誰？」）：ライブの名前に置きかえて、ふつうの質問として答える
     if (/^その([12一二]日目|初日|最終日|DAY)/i.test(anaphor.phrase)) return { kind: "show", key: keys[0], venueTerms: conversation.selectedVenueTerms ?? [] };
-    if (/発表|何人(来|入|集|動員)|動員|来場/.test(raw)) {
+    if (/発表|何人(くらい|ぐらい)?(来|入|集|動員)|動員|来場/.test(raw)) {
       const show = liveShowByKey(keys[0]);
       return { kind: "rewrite", texts: [`${show.title}で${raw.slice(anaphor.index + anaphor.phrase.length).replace(/^(で|では|の|に|には)/, "")}`], note: `前の答えのライブ「${show.title}」について答えています。` };
     }

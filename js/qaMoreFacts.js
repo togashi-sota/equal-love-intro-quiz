@@ -20,6 +20,7 @@ import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { HISTORY_EVENTS } from "./data/historyEvents.js";
 import { scheduleOf } from "./qaRefs.js";
 import { SETLIST_PERFORMANCES } from "./data/setlists.js";
+import { COMMERCIALS } from "./data/commercials.js";
 
 const fmt = (dateText) => {
   const [y, m, d] = String(dateText ?? "").split("-").map(Number);
@@ -48,7 +49,9 @@ export function answerMoreFacts(parsed, today) {
     ?? answerSongRepeats(parsed, raw)
     ?? answerSongPositionOnDate(parsed, raw)
     ?? answerTourStartEnd(raw)
-    ?? answerFirstOneMan(raw);
+    ?? answerFirstOneMan(raw)
+    ?? answerBrandRepeats(parsed, raw)
+    ?? answerMemberYoutubeChannel(parsed, raw);
 }
 
 // SNS のフォロワー数・登録者数・再生回数は登録していない（ほかの記録を代わりに出さない）
@@ -310,6 +313,30 @@ function answerFirstOneMan(raw) {
   const first = shows[0];
   const described = describeShow(first, "2026-12-02");
   return make("answer", "firstOneMan", { text: `（アプリに登録されているライブの中で）最初の単独のライブは、${described.text}`, details: described.details, selectedLiveId: first.key, evidence: [source("ライブの記録")] });
+}
+
+// 「ソフトバンクのCMに少なくとも2回出ているメンバーは？」：その企業の CM の記録で、個人で出た回数
+function answerBrandRepeats(parsed, raw) {
+  const times = /(少なくとも|最低)?\s*(\d+|二|三)回(以上)?(出て|出た|出演)/.exec(raw);
+  if (!times || !/CM/.test(raw) || parsed.memberIds.length) return null;
+  const brands = [...new Set(COMMERCIALS.map((cm) => String(cm.brand).replace(/「.*$/, "").replace(/^日本/, "").trim()))].filter((brand) => brand.length >= 2 && normalizeTerm(raw).includes(normalizeTerm(brand)));
+  if (brands.length !== 1) return null;
+  const n = Number({ 二: 2, 三: 3 }[times[2]] ?? times[2]);
+  const atLeast = Boolean(times[1] || times[3]);
+  const list = COMMERCIALS.filter((cm) => normalizeTerm(cm.brand).includes(normalizeTerm(brands[0])) && (cm.memberIds ?? []).length);
+  const counts = MEMBERS.map((member) => ({ member, count: list.filter((cm) => cm.memberIds.includes(member.id)).length })).filter((entry) => entry.count && (atLeast ? entry.count >= n : entry.count === n));
+  if (!counts.length) return make("notFound", "brandRepeats", { reason: "noData", handled: ["commercial"], text: `${brands[0]}の CM に個人で${n}回${atLeast ? "以上" : ""}出ているメンバーは、登録上いません。` });
+  return make("answer", "brandRepeats", { handled: ["commercial"], text: `${brands[0]}の CM に個人で${n}回${atLeast ? "以上" : ""}出ているのは、${counts.map(({ member, count }) => `${member.name}（${count}回）`).join("・")}です（CM・企業コラボの記録）。`, answerMemberIds: counts.map(({ member }) => member.id), refs: list.map((cm) => ({ type: "commercial", id: cm.id })), evidence: [source("CM・企業コラボの記録")] });
+}
+
+// 「音嶋莉沙 個人YouTube」：メンバーの個人の YouTube チャンネル（個人活動の記録）
+function answerMemberYoutubeChannel(parsed, raw) {
+  if (parsed.memberIds.length !== 1 || !/個人(の)?\s*(YouTube|ユーチューブ)|YouTube\s*チャンネル|ユーチューブ\s*チャンネル/i.test(raw) || /動画|何本|出演/.test(raw)) return null;
+  const memberId = parsed.memberIds[0];
+  const channels = MEMBER_ACTIVITIES.filter((activity) => activity.type === "youtube" && (activity.memberId === memberId || (activity.relatedMemberIds ?? []).includes(memberId)));
+  const name = MEMBERS.find((member) => member.id === memberId)?.name;
+  if (!channels.length) return make("notFound", "memberYoutubeChannel", { reason: "noData", text: `${name}の個人の YouTube チャンネルは、アプリに登録されていません。` });
+  return make("answer", "memberYoutubeChannel", { text: `${name}の YouTube チャンネルは、${channels.map((activity) => `「${activity.title}」${activity.relatedMemberIds?.length ? `（${[activity.memberId, ...activity.relatedMemberIds].map((id) => MEMBERS.find((member) => member.id === id)?.name).filter(Boolean).join("・")}）` : ""}`).join("・")}です（個人活動の記録）。`, refs: channels.map((activity) => ({ type: "activity", id: activity.id })), evidence: [source("個人活動の記録")] });
 }
 
 // ほかのグループの作品（「AKB48の最新シングル」）：このアプリは＝LOVE の情報だけ
