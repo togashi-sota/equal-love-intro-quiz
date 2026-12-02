@@ -424,6 +424,40 @@ const VIDEO_WORDS = /Blu-?ray|ブルーレイ|DVD|映像商品|円盤|ライブ�
 function answerLiveVideos(year, raw, today) {
   const upcomingOnly = /今後|これから|次の|予定|発売予定/.test(raw);
   let list = LIVE_VIDEO_PRODUCTS.slice().sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
+  // 【R16】ライブの名前・会場・周年（「9周年ライブのBlu-ray」「アリーナツアー2024の映像」）：そのライブの映像商品だけ。無ければ「登録されていない」
+  const { shows } = matchLiveShows(raw.replace(/Blu-?ray|ブルーレイ|DVD|円盤|映像商品|ライブ映像|映像/gi, " "), {});
+  if (shows.length && shows.length <= 3) {
+    const products = [...new Set(shows.flatMap((show) => show.videos))].sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
+    const showName = shows.length === 1 ? `「${shows[0].title}」` : "そのライブ";
+    if (!products.length) return { status: "notFound", intent: "liveVideos", reason: "noData", text: `${showName}の映像商品（Blu-ray・DVD）は、アプリに登録されていません（発表されていないか、まだ登録していません）。`, details: ["ほかのライブの映像の発売日を、代わりには答えません。新しい発表は公式サイトを確かめてください。"], evidence: [evidence()], links: [], selectedLiveId: shows.length === 1 ? shows[0].key : undefined };
+    list = products;
+  }
+  // 期間（「2026年4月から今までに発売された」）
+  const period = /(20\d{2})年/.test(raw) && /から|以降|まで|今まで/.test(raw) ? periodOf(raw, today) : null;
+  if (period) list = list.filter((product) => product.releaseDate >= period.from && product.releaseDate <= period.to);
+  if (/発売された|出た|発売済|もう出/.test(raw) && !/出る|予定/.test(raw)) list = list.filter((product) => product.releaseDate <= today);
+  // あと何日（1作に決まるとき）
+  if (/あと何日|まで何日|何日後/.test(raw) && list.length >= 1) {
+    const upcoming = list.filter((product) => product.releaseDate >= today);
+    if (upcoming.length === 1) {
+      const product = upcoming[0];
+      const days = Math.round((Date.parse(`${product.releaseDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
+      return { status: "answer", intent: "countdown", text: `「${product.title}」の映像商品の発売（${formatDate(product.releaseDate)}）まで、あと${days}日です（${formatDate(today)}から数えて）。`, details: [product.productCodes ? `商品：${product.productCodes}` : null].filter(Boolean), evidence: [{ label: "ライブの映像商品（公式のディスコグラフィー・商品ページ）", checkedAt: SETLIST_RESEARCHED_AT, urls: [product.sourceUrl].filter(Boolean) }], links: [] };
+    }
+  }
+  if (shows.length || period) {
+    if (!list.length) return { status: "notFound", intent: "liveVideos", reason: "noData", text: `${period ? `${period.label}に` : ""}当てはまるライブの映像商品（Blu-ray・DVD）は、アプリに登録されていません。`, details: [], evidence: [evidence()], links: [] };
+    return {
+      status: "answer",
+      intent: "liveVideos",
+      text: `${period ? `${period.label}に発売された（発売予定を含む）` : ""}ライブの映像商品は、登録上${list.length}作です：${list.map((product) => `「${product.title}」（${formatDate(product.releaseDate)}${product.releaseDate > today ? "発売予定" : "発売"}）`).join("・")}。`,
+      details: list.map((product) => `${formatDate(product.releaseDate)}${product.releaseDate > today ? "発売予定" : "発売"}：${product.title}${product.note ? `（${product.note}）` : ""}`),
+      evidence: [{ label: "ライブの映像商品（公式のディスコグラフィー・商品ページ）", checkedAt: SETLIST_RESEARCHED_AT, urls: list.map((product) => product.sourceUrl).filter(Boolean).slice(0, 2) }],
+      links: [],
+      selectedLiveId: shows.length === 1 ? shows[0].key : undefined,
+      subjectDate: list.length === 1 ? list[0].releaseDate : undefined,
+    };
+  }
   // 【R14】公演の名前・会場の言葉（「武道館公演のBlu-ray」）があれば、その商品だけ
   const normalized = normalizeQuestion(raw, { removeGroupName: false });
   const alias = findEventAlias(normalized);
@@ -449,10 +483,22 @@ function answerLiveVideos(year, raw, today) {
   };
 }
 
+// 期間（js/qaConditions.js の extractQaPeriod と同じ考え。循環を避けるため、ここでは年月と「から・まで」だけ）
+function periodOf(raw, today) {
+  const ym = /(20\d{2})年\s*(\d{1,2})?月?/.exec(raw);
+  if (!ym) return null;
+  const from = `${ym[1]}-${ym[2] ? String(Number(ym[2])).padStart(2, "0") : "01"}-01`;
+  const untilNow = /今まで|今日まで|現在まで/.test(raw);
+  if (/から|以降/.test(raw)) return { from, to: untilNow ? today : "9999-12-31", label: `${ym[1]}年${ym[2] ? `${Number(ym[2])}月` : ""}${untilNow ? "から今日まで" : "以降"}` };
+  return null;
+}
+
 // 入口。parsed：js/qaEngine.js の parseQuestion の結果
 export function answerSetlistQuestion(parsed, today, { song = null, year = null, memberNames = [] } = {}) {
   const raw = parsed.raw.normalize("NFKC");
   if (!song && VIDEO_WORDS.test(raw) && /ライブ|コンサート|公演/.test(raw) && !/特典/.test(raw)) return answerLiveVideos(year ?? parsed.year, raw, today);
+  // 【R16】「ライブ映像」「（ライブの名前）の映像」の発売（CD の特典映像・MV ではない）
+  if (!song && !/特典|MV|ミュージックビデオ|メイキング|CD/.test(raw) && (/ライブ映像|ライブの映像/.test(raw) || (/映像/.test(raw) && /いつ|発売|出た|出る|なって|ある/.test(raw) && matchLiveShows(raw.replace(/映像/g, " "), {}).shows.length))) return answerLiveVideos(year ?? parsed.year, raw, today);
   // 【R14】「次に出るライブ映像は？」：これから発売のライブの映像商品（CD の特典映像ではない）
   if (!song && /ライブ映像/.test(raw) && /次に出る|次の|これから|発売予定|今度出る|出る予定/.test(raw) && !/特典|CD/.test(raw)) return answerLiveVideos(null, `${raw} 発売予定`, today);
   // 【R16】曲の初披露（「ラストノートしか知らないって初めて歌ったのいつ？」）：曲順が登録されている公演の中でいちばん早い披露

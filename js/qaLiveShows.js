@@ -128,6 +128,9 @@ const SHORT_NAMES = [
 // 探す言葉にしない言葉（聞き方・ライブの種類の言葉）
 const STOP = ["でやったライブ", "でやったのは", "でやった", "やったライブ", "あったライブ", "のライブ", "ライブ", "公演", "コンサート", "ツアー", "フェス", "ステージ", "教えて", "おしえて", "知りたい", "見たい", "って", "どれ", "どこ", "何", "なに", "ある", "あった", "やった", "出た", "の", "は", "で", "が", "を", "に", "と", "も", "？", "?", "一覧", "全部", "ぜんぶ", "どんな", "回った", "まわった", "行った", "決まってる", "いつ", "今年", "去年", "昨年", "一昨年", "会場", "ホール", "アリーナ", "劇場", "公園", "特設", "初めて", "はじめて", "最初", "ソロ"];
 const STOP_NORM = [...new Set(STOP.map((word) => normalizeTerm(word)).filter(Boolean))].sort((a, b) => b.length - a.length);
+// 聞き方の言葉だけ（ライブの種類・会場の言葉は残す）
+const QUESTION_STOP = ["教えて", "おしえて", "知りたい", "見たい", "って", "どれ", "どこ", "何", "なに", "ある", "あった", "やった", "出た", "でやった", "の", "は", "で", "が", "を", "に", "と", "も", "？", "?", "一覧", "全部", "ぜんぶ", "どんな", "回った", "まわった", "行った", "決まってる", "いつ", "今年", "去年", "昨年", "一昨年", "映像", "ぶるーれい", "セトリ", "セットリスト"];
+const QUESTION_STOP_NORM = [...new Set(QUESTION_STOP.map((word) => normalizeTerm(word)).filter(Boolean))].sort((a, b) => b.length - a.length);
 
 function expandShortNames(normalized) {
   let text = normalized;
@@ -141,7 +144,8 @@ const PLACE_NAMES = ["北海道", "青森", "岩手", "宮城", "秋田", "山�
 // 質問の言葉に当たるライブ。year：年で絞る。memberNames：卒業コンサートのメンバー
 // 戻り値：{ shows, terms（会場・地名として使った言葉。公演の日を会場で絞るのに使う）}
 export function matchLiveShows(rawText, { year = null, memberNames = [] } = {}) {
-  const raw = String(rawText ?? "").normalize("NFKC");
+  // グループ名（「イコラブ」「＝LOVE」）は、ライブの名前の手がかりにしない（題名に「イコラブ」が入ったツアーに当てない）
+  const raw = String(rawText ?? "").normalize("NFKC").replace(/イコラブ|いこらぶ|イコールラブ|[=＝]\s*LOVE(?!\s*(STADIUM|DOME|in|ARENA|全国|アリーナ|\d))/gi, " ");
   let normalized = expandShortNames(normalizeTerm(raw));
   let list = LIVE_SHOWS.slice();
   let matched = false;
@@ -173,11 +177,21 @@ export function matchLiveShows(rawText, { year = null, memberNames = [] } = {}) 
       consumed.push(...alias.askNorm, ...alias.matchNorm);
       matched = true;
     } else {
-      let rest = normalized.replace(/(20\d{2})年?/g, " ").replace(/\d+月/g, " ").replace(/day\d|\d日目|最終日|初日|ふぁいなる|あんこーる|\d+曲目|昼公演|夜公演|昼|夜/g, " ");
-      STOP_NORM.forEach((word) => (rest = rest.split(word).join(" ")));
-      const chunks = rest.split(/\s+/).map((chunk) => chunk.replace(/^[はのがをにでもとへか]+|[はのがをにでもとへか]+$/g, "")).filter((chunk) => chunk.length >= 2 && !/^[ぁ-ん]{2}$/.test(chunk));
-      const sorted = chunks.sort((a, b) => b.length - a.length);
-      const hit = sorted.find((chunk) => list.some((show) => show.search.includes(chunk)));
+      const base = normalized.replace(/(20\d{2})年?/g, " ").replace(/\d+月/g, " ").replace(/day\d|\d日目|最終日|初日|ふぁいなる|あんこーる|\d+曲目|昼公演|夜公演|昼|夜/g, " ");
+      const toChunks = (text) => text.split(/\s+/).map((chunk) => chunk.replace(/^[はのがをにでもとへか]+|[はのがをにでもとへか]+$/g, "")).filter((chunk) => chunk.length >= 2 && !/^[ぁ-ん]{2}$/.test(chunk));
+      // 1回目：聞き方の言葉だけを外す（「アリーナツアー」のような、種類の言葉を含む名前をそのまま探す）。4文字以上のかたまりだけ
+      let rest1 = base;
+      QUESTION_STOP_NORM.forEach((word) => (rest1 = rest1.split(word).join(" ")));
+      const long = toChunks(rest1).filter((chunk) => chunk.length >= 4).sort((a, b) => b.length - a.length);
+      let hit = long.find((chunk) => list.some((show) => show.search.includes(chunk)));
+      // 2回目：種類の言葉（ライブ・ツアー・会場など）も外す
+      if (!hit) {
+        let rest = base;
+        STOP_NORM.forEach((word) => (rest = rest.split(word).join(" ")));
+        // 手がかりになるかたまりだけ（漢字2文字以上・カタカナや英数字3文字以上）。「好き」「娘」のような普通の言葉で題名に当てない
+        const strongEnough = (chunk) => (chunk.match(/[一-龯々]/g) ?? []).length >= 2 || /[ァ-ヶーa-z0-9ぁ-ん]{3,}/.test(chunk) && /[a-z0-9]|[ァ-ヶ]{2,}|ー/.test(chunk);
+        hit = toChunks(rest).filter(strongEnough).sort((a, b) => b.length - a.length).find((chunk) => list.some((show) => show.search.includes(chunk)));
+      }
       if (hit) {
         list = list.filter((show) => show.search.includes(hit));
         terms.push(hit);

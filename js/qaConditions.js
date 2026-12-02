@@ -79,10 +79,16 @@ function extractPeriod(raw, today) {
     to = `${y}-12-31`;
     label = `${y}年`;
   } else return null;
-  if (/以降|から後|より後|以後/.test(raw)) {
-    to = "9999-12-31";
-    label = `${label}以降`;
-  } else if (/以前|より前|まで/.test(raw)) {
+  // 【R16】「2025年から2026年」：その2年の間
+  const yearRange = /(20\d{2})年(から|〜|~|－|-)(20\d{2})年/.exec(raw);
+  if (yearRange) return { from: `${yearRange[1]}-01-01`, to: `${yearRange[3]}-12-31`, label: `${yearRange[1]}年〜${yearRange[3]}年` };
+  // 【R16】「2026年4月から今まで」「4月から」：その月から（「今まで」は今日まで）。「今まで」の「まで」を「〜まで」と読まない
+  const sinceMatch = /(年|月)(から|以降|から後|より後|以後)/.exec(raw);
+  const untilNow = /今まで|現在まで|今日まで|これまで|現時点/.test(raw);
+  if (sinceMatch || /以降|から後|より後|以後/.test(raw)) {
+    to = untilNow ? today : "9999-12-31";
+    label = `${label}${untilNow ? "から今日まで" : "以降"}`;
+  } else if (/以前|より前|(?<!今|現在|今日|これ)まで/.test(raw)) {
     from = "0000-01-01";
     label = `${label}まで`;
   }
@@ -205,6 +211,22 @@ function answerSongFilter(memberIds, period, raw) {
     checks: conditions.split("・").map((entry) => `条件：${entry}`),
     details: list.map((song) => `${fmt(song.releaseDate)}：「${song.title}」（${song.single}・センター ${song.center.join("・")}）`),
     evidence: [{ label: "楽曲データ（作品・発売日・センター）", checkedAt: null, urls: [] }],
+  });
+}
+
+// 【R16】歌唱メンバーの登録（ユニット曲の members）で、その人たちが歌う曲。「2人の」「だけ」なら、ちょうどその人たちの曲
+function answerUnitSongs(memberIds, raw) {
+  const names = memberIds.map(nameOf);
+  const exact = /2人の|ふたりの|二人の|2人で|ふたりで|二人で|だけ/.test(raw);
+  const list = SONGS.filter((song) => (song.members ?? []).length && names.every((name) => song.members.includes(name)) && (!exact || song.members.length === names.length)).sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
+  const who = `${names.join("と")}${exact ? `の${names.length}人` : ""}`;
+  if (!list.length) return notFound("unitSongs", `${who}が歌う曲（歌唱メンバーの登録）は、アプリに登録されていません。`, { reason: "noData", details: ["ユニット曲の歌唱メンバーの登録で調べています。"] });
+  return answer("unitSongs", `${who}が歌う曲は、登録上${list.length}曲です：${list.map((song) => `「${song.title}」`).join("・")}。`, {
+    details: list.map((song) => `${fmt(song.releaseDate)}：「${song.title}」（${song.single}・歌唱 ${song.members.join("・")}）`),
+    answerSongId: list.length === 1 ? list[0].id : null,
+    resultSet: makeResultSet("song", `${who}の曲`, songItems(list), "asc"),
+    coversAllMembers: true,
+    evidence: [{ label: "楽曲データ（ユニット曲の歌唱メンバー）", checkedAt: null, urls: [] }],
   });
 }
 
@@ -339,6 +361,8 @@ export function answerByConditions(parsed, today) {
   if (memberIds.length && !hasSong && /センター|真ん中/.test(raw) && (period || /表題曲|シングル|2人で|ふたりで|二人で|2人だけ|ふたりだけ|Wセンター|ダブルセンター|以外/.test(raw)) && !/ライブ|公演|コンサート|フェス|ツアー/.test(raw)) {
     return answerSongFilter(memberIds, period, raw);
   }
+  // 2a. 2人以上のユニット曲（「佐々木舞香と野口衣織の2人のユニット曲ってある？」）：歌唱メンバーの登録で
+  if (memberIds.length >= 2 && !hasSong && /ユニット|2人で歌|ふたりで歌|二人で歌|で歌ってる曲|が歌ってる曲/.test(raw) && !/センター/.test(raw)) return answerUnitSongs(memberIds, raw);
   // 2b. メンバーの名前の無いセンター曲 × 期間（「2024年以降のセンター曲は何曲？」）
   if (!memberIds.length && !hasSong && period && /センター/.test(raw) && /曲/.test(raw)) return answerCenterSongsInPeriod(period);
   // 3a. メンバー × 番組名 × 期間（「2025年に佐々木舞香がラヴィット！に出た日」）：テレビ出演の記録を番組名でも絞る
@@ -346,7 +370,7 @@ export function answerByConditions(parsed, today) {
   if (program) return answerTvFilter(memberIds, period, raw, today, program);
   // 3. テレビ × メンバー × 過去の期間
   if (memberIds.length && period && /ラジオ/.test(raw) && period.from <= today) return answerRadioFilter(memberIds, period, raw, today);
-  if (memberIds.length && period && /テレビ|番組|TV/.test(raw) && !/ラジオ/.test(raw) && period.from <= today && !/予定|今後|これから|来月|来週/.test(raw)) {
+  if (memberIds.length && period && /テレビ|番組|TV/.test(raw) && !/ラジオ|CM|コマーシャル/i.test(raw) && period.from <= today && !/予定|今後|これから|来月|来週/.test(raw)) {
     return answerTvFilter(memberIds, period, raw, today);
   }
   // 4. セトリの部分 × 期間（「2023年のセットリストでアンコールに歌った曲」）

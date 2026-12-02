@@ -70,15 +70,29 @@ export function workItems(works, labelOf) {
   });
 }
 
+// 放送局の略称（「日テレの番組」）
+const STATION_ALIASES = [[/日本テレビ/, "日テレ"], [/テレビ朝日/, "テレ朝"], [/フジテレビ/, "フジ"], [/テレビ東京/, "テレ東"], [/TBS/, "TBS"], [/NHK/, "NHK"]];
 export function tvItems(rows) {
-  return rows.map((row) => item("tv", `${row.date}|${row.program}`, row.program, row.date, row.station ?? ""));
+  return rows.map((row) => item("tv", `${row.date}|${row.program}`, row.program, row.date, `${row.station ?? ""} ${STATION_ALIASES.filter(([pattern]) => pattern.test(row.station ?? "")).map(([, alias]) => alias).join(" ")}`, { station: row.station ?? null }));
+}
+
+// 【R16】舞台・声優の出演作・CM
+export function stageItems(works, memberId) {
+  return works.map((work) => item("activity", work.id ?? work.title, work.title, String(work.sortKey ?? "").slice(0, 10) || null, `${work.yearLabel ?? ""} ${(work.casts ?? []).find((cast) => cast.memberId === memberId)?.role ?? ""}`));
+}
+export function commercialItems(list, dateOf, memberIdsOf) {
+  return list.map((cm) => item("commercial", cm.id, `${cm.brand}${cm.title ? `「${cm.title.replace(/^「|」$/g, "")}」` : ""}`, dateOf(cm) || null, `${cm.brand} ${cm.title ?? ""} ${cm.kind ?? ""} ${cm.coStars ?? ""}`, { memberIds: memberIdsOf(cm) }));
 }
 
 export function setlistSongItems(perf) {
   const songs = new Map(SONGS.map((song) => [song.id, song]));
   return perf.items.filter((entry) => entry.order > 0 && !entry.referenceOnly).map((entry) => {
     const song = entry.songId ? songs.get(entry.songId) : null;
-    return item("song", entry.songId ?? `${perf.id}#${entry.order}`, entry.title, song?.releaseDate ?? null, `${(song?.center ?? []).join(" ")} ${entry.section} ${entry.form === "unit" ? "ユニット" : ""} ${entry.note ?? ""} ${songTags(song)}`, { memberIds: (song?.center ?? []).map((name) => MEMBER_BY_NAME.get(name)).filter(Boolean), center: song?.center ?? [], order: entry.order, songId: entry.songId ?? null });
+    // その日の歌唱の注記があれば、ソロかどうかは注記で決める（曲の元の歌唱メンバーではない）
+    const noteText = (entry.note ?? "").replace(/（.*?）/g, "");
+    const soloToday = entry.note ? /ソロ/.test(entry.note) || (/^歌唱：/.test(noteText) && !/[、・,]/.test(noteText)) : (song?.members ?? []).length === 1;
+    const tags = songTags(song).replace("ソロ", "");
+    return item("song", entry.songId ?? `${perf.id}#${entry.order}`, entry.title, song?.releaseDate ?? null, `${(song?.center ?? []).join(" ")} ${entry.section} ${entry.form === "unit" ? "ユニット" : ""} ${entry.note ?? ""} ${tags} ${soloToday ? "ソロ" : ""}`, { memberIds: (song?.center ?? []).map((name) => MEMBER_BY_NAME.get(name)).filter(Boolean), center: song?.center ?? [], order: entry.order, songId: entry.songId ?? null });
   });
 }
 
@@ -96,8 +110,8 @@ const COUNT_WORDS = /何件|何個|いくつ|何曲|何回|何人|何本|何公�
 const PICKS = [
   [/一番上|いちばん上|一つ目|1つ目|1番目|一番目|最初の(?!曲)|先頭/, "first"],
   [/一番下|いちばん下|最後の(?!曲)|末尾/, "last"],
-  [/一番新しい|いちばん新しい|最新の|最近の(?!順)/, "newest"],
-  [/一番古い|いちばん古い|最初に出た|一番昔/, "oldest"],
+  [/一番新しい|いちばん新しい|最新の|最近の(?!順)|一番最近|いちばん最近|直近/, "newest"],
+  [/一番古い|いちばん古い|最初に出た|一番昔|一番早い|いちばん早い|一番最初/, "oldest"],
 ];
 const NTH = /(\d+)番目|上から(\d+)つ目|(\d+)つ目/;
 // 一覧の種類と、質問の中の種類の言葉が合わないときは、一覧を指していない（「一番新しいシングルは？」を、ライブの一覧から選ばない）
@@ -116,9 +130,13 @@ function filterTerms(raw) {
 
 // 質問が、前の一覧への操作か。操作でなければ null
 // context：{ memberIds（質問の中のメンバー）, year（質問の中の年） }
-export function detectResultOp(rawText, resultSet, { memberIds = [], year = null, hasOtherEntity = false } = {}) {
+export function detectResultOp(rawText, resultSet, { memberIds = [], year: yearInput = null, hasOtherEntity = false } = {}) {
   if (!resultSet?.items?.length) return null;
   const raw = String(rawText ?? "").normalize("NFKC");
+  // 年月（「2026年9月だけにして」）：その月の項目
+  const yearMonth = /(20\d{2})年\s*(\d{1,2})月/.exec(raw);
+  const month = yearMonth ? `${yearMonth[1]}-${String(Number(yearMonth[2])).padStart(2, "0")}` : null;
+  const year = month ? null : yearInput;
   const ref = REF_WORDS.test(raw);
   const sort = SORT_DESC.test(raw) ? "desc" : SORT_ASC.test(raw) ? "asc" : null;
   const pickEntry = PICKS.find(([pattern]) => pattern.test(raw));
@@ -134,22 +152,22 @@ export function detectResultOp(rawText, resultSet, { memberIds = [], year = null
   // 【R16】「その中で」が無くても、短い言葉だけの質問で、一覧の項目に当たるものがあれば絞り込み（「代々木のは？」「2022年のほう」「表題曲だけにして」）
   // 当たる項目が無ければ、一覧の操作にしない（新しい質問として答える）
   if (!ref && !sort && !pickEntry && !nth && !count && normalizeTerm(raw).length <= 16 && !/いつ|誰|だれ|何歳|どこ|何時|何日|なぜ|どうして/.test(raw)) {
-    const implicitTerms = filterTerms(raw).filter((term) => !/^\d{4}年?$/.test(term));
-    if (implicitTerms.length || year) {
-      const hits = resultSet.items.filter((entry) => implicitTerms.every((term) => entry.search.includes(term)) && (!year || String(entry.date ?? "").startsWith(String(year))));
-      if (hits.length && hits.length < resultSet.items.length) return { ref: false, implicit: true, sort: null, pick: null, count: false, terms: implicitTerms, shown: Object.fromEntries(implicitTerms.map((term) => [term, term])), memberIds, year };
+    const implicitTerms = filterTerms(raw).filter((term) => !/^\d{4}年?$/.test(term) && !/^\d{4}年\d{1,2}月$/.test(term));
+    if (implicitTerms.length || year || month) {
+      const hits = resultSet.items.filter((entry) => implicitTerms.every((term) => entry.search.includes(term)) && (!year || String(entry.date ?? "").startsWith(String(year))) && (!month || String(entry.date ?? "").startsWith(month)));
+      if (hits.length && hits.length < resultSet.items.length) return { ref: false, implicit: true, sort: null, pick: null, count: false, terms: implicitTerms, shown: Object.fromEntries(implicitTerms.map((term) => [term, term])), memberIds, year, month };
     }
     return null;
   }
   if (!ref && !(short && (sort || pickEntry || nth || (count && !hasOtherEntity)))) return null;
   if (hasOtherEntity && !ref) return null;
-  const terms = ref ? filterTerms(raw) : [];
+  const terms = ref ? filterTerms(raw).filter((term) => !/^\d{4}年\d{1,2}月$/.test(term)) : [];
   // 答えに書くときは、質問に書かれた形（カタカナ）で（探すときはひらがなにそろえている）
   const shown = Object.fromEntries(terms.map((term) => {
     const katakana = term.replace(/[ぁ-ゖ]/g, (char) => String.fromCharCode(char.charCodeAt(0) + 0x60));
     return [term, raw.includes(katakana) ? katakana : term];
   }));
-  return { ref, sort, pick: nth ? { index: Number(nth[1] ?? nth[2] ?? nth[3]) - 1 } : pickEntry ? { which: pickEntry[1] } : null, count, terms, shown, memberIds, year };
+  return { ref, sort, pick: nth ? { index: Number(nth[1] ?? nth[2] ?? nth[3]) - 1 } : pickEntry ? { which: pickEntry[1] } : null, count, terms, shown, memberIds, year, month };
 }
 
 function byDate(items, dir) {
@@ -169,6 +187,10 @@ export function applyResultOp(resultSet, op) {
   if (op.year) {
     items = items.filter((entry) => String(entry.date ?? "").startsWith(String(op.year)));
     applied.push(`${op.year}年`);
+  }
+  if (op.month) {
+    items = items.filter((entry) => String(entry.date ?? "").startsWith(op.month));
+    applied.push(`${op.month.slice(0, 4)}年${Number(op.month.slice(5, 7))}月`);
   }
   const terms = op.terms.filter((term) => !/^\d{4}年?$/.test(term) && !op.memberIds.some((id) => normalizeTerm(MEMBERS.find((member) => member.id === id)?.name ?? "").includes(term) || term.includes(normalizeTerm(MEMBERS.find((member) => member.id === id)?.name ?? "~"))));
   if (terms.length) {
@@ -193,7 +215,7 @@ export function applyResultOp(resultSet, op) {
   return { items, order, applied, picked, empty: false };
 }
 
-export const RESULT_TYPE_LABELS = { live: "ライブ", song: "曲", member: "メンバー", event: "予定", video: "動画", performance: "公演", work: "作品", tv: "テレビ出演" };
+export const RESULT_TYPE_LABELS = { live: "ライブ", song: "曲", member: "メンバー", event: "予定", video: "動画", performance: "公演", work: "作品", tv: "テレビ出演", activity: "出演作", commercial: "CM・企業コラボ" };
 
 export function itemLine(entry, index) {
   const date = entry.date ? `${fmt(entry.date)}${entry.endDate && entry.endDate !== entry.date ? `〜${fmt(entry.endDate)}` : ""}` : "";

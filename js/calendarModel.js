@@ -245,6 +245,14 @@ export function resolveDateRange(text, today) {
     const date = addDays(mondayOf(today), offset);
     return { from: date, to: date, label: `${weekday[1]}の${weekday[2]}曜日（${formatDateJa(date)}）` };
   }
+  // 【R16】週の言葉の無い「金曜」「土曜日」：今日から数えて次のその曜日（今日がその曜日なら今日）
+  const bareWeekday = /(?<![週先今来])([月火水木金土日])曜(日)?(?!日?から)/.exec(t);
+  if (bareWeekday && !/毎週|毎日|曜日に(放送|配信)/.test(t)) {
+    const todayIndex = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
+    const target = "月火水木金土日".indexOf(bareWeekday[1]);
+    const date = addDays(today, (target - todayIndex + 7) % 7);
+    return { from: date, to: date, label: `${bareWeekday[1]}曜日（${formatDateJa(date)}）` };
+  }
   if (/再来週/.test(t)) return { from: addDays(mondayOf(today), 14), to: addDays(mondayOf(today), 20), label: "再来週" };
   if (/来週/.test(t)) return { from: addDays(mondayOf(today), 7), to: addDays(mondayOf(today), 13), label: "来週" };
   if (/先週/.test(t)) return { from: addDays(mondayOf(today), -7), to: addDays(mondayOf(today), -1), label: "先週" };
