@@ -4,7 +4,7 @@
 import { answerQuestion } from "../js/qaEngine.js";
 import { fromStoredCalendarData } from "../js/calendarCore.js";
 import { interpretCalendarData, setCalendarSnapshotForTest } from "../js/calendarData.js";
-import { QA_NATURAL_TODAY, QA_NATURAL_TUNING, QA_NATURAL_HOLDOUT, QA_NATURAL_HOLDOUT2 } from "./qaNatural.cases.js";
+import { QA_NATURAL_TODAY, QA_NATURAL_TUNING, QA_NATURAL_HOLDOUT, QA_NATURAL_HOLDOUT2, QA_NATURAL_HOLDOUT3 } from "./qaNatural.cases.js";
 import { assertEqual } from "./test-utils.js";
 
 function haystackOf(answer) {
@@ -48,14 +48,17 @@ export async function runQaNaturalTests() {
   const tuning = scoreQaCases(QA_NATURAL_TUNING);
   const holdout = scoreQaCases(QA_NATURAL_HOLDOUT);
   const holdout2 = scoreQaCases(QA_NATURAL_HOLDOUT2);
+  const holdout3 = scoreQaCases(QA_NATURAL_HOLDOUT3);
   console.log(`調整用 ${rate(tuning)}`);
   console.log(`未知の質問集・第1集 ${rate(holdout)}（直す前の一度だけの測定：46/50）`);
   console.log(`未知の質問集・第2集 ${rate(holdout2)}（直す前の一度だけの測定：33/35）`);
+  console.log(`未知の質問集・第3集 ${rate(holdout3)}（コミット 1d347a3 を直さずに一度だけ測定：40/40）`);
   tuning.results.filter((result) => result.verdict !== "correct").forEach((result) => console.log(`  調整用で外れ：${result.q} → ${result.verdict}（${result.status}）${result.text.slice(0, 60)}`));
   assertEqual(tuning.wrong, 0, `自然な質問（調整用 ${tuning.total}問）：誤回答 0`);
   assertEqual(holdout.wrong, 0, `自然な質問（未知 ${holdout.total}問）：誤回答 0`);
   assertEqual(tuning.correct / tuning.total >= 0.95, true, `自然な質問（調整用）：正答 95%以上（${rate(tuning)}）`);
   assertEqual(holdout2.wrong, 0, `自然な質問（未知・第2集 ${holdout2.total}問）：誤回答 0`);
+  assertEqual(holdout3.wrong, 0, `自然な質問（未知・第3集 ${holdout3.total}問）：誤回答 0`);
   assertEqual(holdout.correct / holdout.total >= 0.85, true, `自然な質問（未知・第1集）：正答 85%以上（${rate(holdout)}）`);
   assertEqual(holdout2.correct / holdout2.total >= 0.85, true, `自然な質問（未知・第2集）：正答 85%以上（${rate(holdout2)}）`);
   assertEqual(QA_NATURAL_TUNING.length + QA_NATURAL_HOLDOUT.length + QA_NATURAL_HOLDOUT2.length >= 100, true, "質問集は100問以上");
