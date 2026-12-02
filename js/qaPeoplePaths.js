@@ -56,7 +56,7 @@ export function resolveMemberPhrase(rawText, { parseQuestion }) {
     // 【R17】声優の作品（「シャインポストで声優をしているメンバー」「〜に声優で出てる人」）
     [new RegExp(`(.{2,30}?)(で|に)(声優|声)(を|で|として)(して(い)?る|してた|やって(い)?る|やってた|出て(い)?る|出てた|担当して(い)?る)?(2人|二人|${PERSON_WORD})`), (match) => peopleOfVoiceWork(match[1])],
     // 【R17】CM（「マクドナルドのCMに出てる人」）
-    [new RegExp(`(.{2,20}?)の(テレビ)?CM(に)?(出て(い)?る|出た|出てた|出ていた|出演した|出たことのある|出たことがある)(2人|二人|3人|${PERSON_WORD}|の(?=(って|は)(誰|だれ)))`, "i"), (match) => peopleOfCommercial(match[1], Boolean(match[2]))],
+    [new RegExp(`(.{2,20}?)の(テレビ)?CM(に)?(出て(い)?る|出た|出てた|出ていた|出演した|出たことのある|出たことがある|出たことある)(2人|二人|3人|${PERSON_WORD}|の(?=(って|は)(誰|だれ)))`, "i"), (match) => peopleOfCommercial(match[1], Boolean(match[2]))],
     // 【R17】作品の名前（「ミュージカル「東京リベンジャーズ」に出演したメンバー」「TVアニメ『シャインポスト』に出たメンバー」）
     [new RegExp(`(.{2,40}?)(に|で)(出演した|出演している|出た|出ている|出てる)(2人|二人|${PERSON_WORD})`), (match) => peopleOfProduction(match[1])],
     // 【R17】「（記録の名前）」の2人（「YouTubeチャンネル「イコラブのあんまい」の2人」）

@@ -2252,7 +2252,7 @@ function decide(parsed, today) {
   if (/次の(シングル|表題曲|曲|新曲)の?センター|次回作の?センター/.test(parsed.raw) && !/思う|予想|なりそう|なってほしい|願/.test(parsed.raw)) {
     return notFound("upcomingWork", "次のシングル（の発売・センター）は、アプリに登録されていません（まだ発表されていないか、まだ登録していません）。", { reason: "notYet", details: ["発表された情報は、「最新情報」や公式サイトで確かめてください。"], links: [{ label: "公式サイトの NEWS を開く", url: "https://equal-love.jp/news/" }] });
   }
-  if (includesAny(textWithoutEntities(parsed), P.speculation) || /卒業(する|しそう|予定)|いつ卒業(する|しますか)|揉め|もめた|不仲|喧嘩|けんか|確執|干され/.test(parsed.raw)) {
+  if (includesAny(textWithoutEntities(parsed), P.speculation) || /(来年|今後|これから|次)(に|は)?.{0,12}(1位になる|1位を取る|売れる|ヒットする|ブレイクする)|いつ卒業(する|しますか)|揉め|もめた|不仲|喧嘩|けんか|確執|干され/.test(parsed.raw)) {
     return result(QA_STATUS.REFUSE, "speculation", {
       text: "推測や好みの質問には答えられません。アプリに登録された事実だけを答えます。",
       details: ["発表された情報を知りたいときは、「最新情報」や公式サイトを見てください。"],
@@ -2455,7 +2455,7 @@ function decide(parsed, today) {
       const member = MEMBER_BY_ID.get(memberId);
       if (member.joinDate) return result(QA_STATUS.ANSWER, "memberJoinDate", { text: `${member.name}の＝LOVE への加入は${formatQaDate(member.joinDate)}です。`, evidence: [evidence("メンバーのデータ（加入日）")], links: [memberLink(memberId)] });
     }
-    if (has("preDebut")) return answerJoinStory(memberId, "preDebut");
+    if (has("preDebut") && !/(19|20)\d{2}年(以前|以降|より前|まで)/.test(parsed.raw)) return answerJoinStory(memberId, "preDebut");
     if (has("joinReason")) return answerJoinStory(memberId, "joinReason");
     // 【2026-12-02追加】「みりにゃ何歳？」「山本杏奈の年齢は？」は年齢をはっきり答える（誕生日を聞いたときは誕生日）
     if (has("age") && !has("birthdayOnly") && !/身長|背/.test(parsed.raw)) return answerMemberAge(memberId, today, parsed.raw);

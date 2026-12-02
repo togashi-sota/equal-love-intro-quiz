@@ -21,6 +21,7 @@ import { HISTORY_EVENTS } from "./data/historyEvents.js";
 import { scheduleOf } from "./qaRefs.js";
 import { SETLIST_PERFORMANCES } from "./data/setlists.js";
 import { COMMERCIALS } from "./data/commercials.js";
+import { SONG_RECORDS } from "./data/cdSales.js";
 
 const fmt = (dateText) => {
   const [y, m, d] = String(dateText ?? "").split("-").map(Number);
@@ -51,7 +52,12 @@ export function answerMoreFacts(parsed, today) {
     ?? answerTourStartEnd(raw)
     ?? answerFirstOneMan(raw)
     ?? answerBrandRepeats(parsed, raw)
-    ?? answerMemberYoutubeChannel(parsed, raw);
+    ?? answerMemberYoutubeChannel(parsed, raw)
+    ?? answerReleaseDays(parsed, raw, today)
+    ?? answerNextBirthdayDays(parsed, raw, today)
+    ?? answerStreamingRecord(parsed, raw)
+    ?? answerCouplingSongs(parsed, raw)
+    ?? answerShowWeekday(raw);
 }
 
 // SNS のフォロワー数・登録者数・再生回数は登録していない（ほかの記録を代わりに出さない）
@@ -337,6 +343,60 @@ function answerMemberYoutubeChannel(parsed, raw) {
   const name = MEMBERS.find((member) => member.id === memberId)?.name;
   if (!channels.length) return make("notFound", "memberYoutubeChannel", { reason: "noData", text: `${name}の個人の YouTube チャンネルは、アプリに登録されていません。` });
   return make("answer", "memberYoutubeChannel", { text: `${name}の YouTube チャンネルは、${channels.map((activity) => `「${activity.title}」${activity.relatedMemberIds?.length ? `（${[activity.memberId, ...activity.relatedMemberIds].map((id) => MEMBERS.find((member) => member.id === id)?.name).filter(Boolean).join("・")}）` : ""}`).join("・")}です（個人活動の記録）。`, refs: channels.map((activity) => ({ type: "activity", id: activity.id })), evidence: [source("個人活動の記録")] });
+}
+
+// 「劇薬中毒の発売日から今日で何日たった？」：曲・CD の発売日からの日数
+function answerReleaseDays(parsed, raw, today) {
+  if (!/発売(日)?から|リリースから|出てから/.test(raw) || !/何日/.test(raw) || (!parsed.songIds.length && !parsed.workIds.length)) return null;
+  const song = SONGS.find((entry) => entry.id === parsed.songIds[0]);
+  const work = CD_BONUS_WORKS.find((entry) => entry.workId === (parsed.workIds[0] ?? song?.workId));
+  const date = work?.releaseDate ?? song?.releaseDate;
+  if (!date) return null;
+  const days = daysBetween(date, today);
+  return make("answer", "releaseDays", { handled: ["countdown"], text: `「${work?.title ?? song.title}」の発売日（${fmt(date)}）から、今日（${fmt(today)}）で${days}日たちました。`, evidence: [source("CD のデータ（発売日）から計算")] });
+}
+
+// 「次に誕生日が来るメンバーは誰？あと何日？」
+function answerNextBirthdayDays(parsed, raw, today) {
+  if (!/次に誕生日|次の誕生日(が来る|のメンバー)/.test(raw) || !/あと何日|何日後/.test(raw) || parsed.memberIds.length) return null;
+  const next = MEMBERS.filter((member) => member.status === MEMBER_STATUS.ACTIVE && member.birthday).map((member) => {
+    const thisYear = `${today.slice(0, 4)}${member.birthday.slice(4)}`;
+    const date = thisYear >= today ? thisYear : `${Number(today.slice(0, 4)) + 1}${member.birthday.slice(4)}`;
+    return { member, date };
+  }).sort((a, b) => a.date.localeCompare(b.date))[0];
+  if (!next) return null;
+  return make("answer", "nextBirthdayDays", { handled: ["countdown"], text: `次に誕生日が来るのは${next.member.name}（${fmt(next.date)}）で、あと${daysBetween(today, next.date)}日です。`, answerMemberId: next.member.id, evidence: [source("メンバーのデータ（誕生日）から計算")] });
+}
+
+// 「とくべチュのストリーミングって何回までいった？」：日本レコード協会のストリーミング認定（曲のデータの記録）
+function answerStreamingRecord(parsed, raw) {
+  if (!/ストリーミング|再生(回数|数)|配信の(認定|記録)/.test(raw) || parsed.songIds.length !== 1) return null;
+  const records = SONG_RECORDS.filter((row) => row.songId === parsed.songIds[0] && /streaming/.test(row.kind ?? ""));
+  const title = SONGS.find((song) => song.id === parsed.songIds[0])?.title;
+  if (!records.length) return make("notFound", "streamingRecord", { reason: "noData", text: `「${title}」のストリーミングの認定の記録は、アプリに登録されていません（再生回数そのものは登録していません）。` });
+  return make("answer", "streamingRecord", { text: `「${title}」のストリーミングは、日本レコード協会の認定で${records.map((row) => `${row.level}（${row.yearMonth}）`).join("・")}です（再生回数そのものではなく、認定の段階）。`, evidence: [source("CD売上・チャート記録（日本レコード協会の認定）")] });
+}
+
+// 「ナツマトペのカップリングって何が入ってる？」：そのシングルの、表題曲ではない曲
+function answerCouplingSongs(parsed, raw) {
+  if (!/カップリング/.test(raw) || (!parsed.songIds.length && !parsed.workIds.length) || /センター|誰|歌って|Type|タイプ/i.test(raw)) return null;
+  const song = SONGS.find((entry) => entry.id === parsed.songIds[0]);
+  const workId = parsed.workIds[0] ?? song?.workId;
+  const work = CD_BONUS_WORKS.find((entry) => entry.workId === workId);
+  if (!work) return null;
+  const songs = SONGS.filter((entry) => entry.workId === workId && entry.category !== CATEGORY.TITLE_TRACK && entry.category !== CATEGORY.SPECIAL);
+  if (!songs.length) return make("notFound", "couplingSongs", { reason: "noData", text: `「${work.title}」のカップリング曲は、アプリに登録されていません。` });
+  return make("answer", "couplingSongs", { text: `「${work.title}」のカップリング曲（表題曲ではない曲）は、${songs.map((entry) => `「${entry.title}」`).join("・")}です。`, details: songs.map((entry) => `「${entry.title}」：${entry.category}${(entry.center ?? []).length ? `・センター ${entry.center.join("・")}` : ""}`), answerSongId: songs.length === 1 ? songs[0].id : null, evidence: [source("楽曲のデータ")] });
+}
+
+// 「8周年ツアーの横浜スタジアム公演は何曜日だった？」：ライブの記録の公演の日の曜日（会場で絞る）
+function answerShowWeekday(raw) {
+  if (!/何曜|曜日/.test(raw) || !/公演|ライブ|コンサート|ツアー/.test(raw)) return null;
+  const { shows, terms } = matchLiveShows(raw.replace(/何曜(日)?|曜日|だった|でした/g, " "));
+  if (shows.length !== 1) return null;
+  const dates = [...new Set([...shows[0].venues.filter((venue) => !terms.length || terms.some((term) => normalizeTerm(venue.name).includes(term))).map((venue) => venue.date), ...shows[0].perfs.map((perf) => perf.date)].filter(Boolean))].sort();
+  if (!dates.length) return null;
+  return make("answer", "showWeekday", { text: `「${shows[0].title}」は、${dates.map((date) => `${fmt(date)}（${weekdayOf(date)}曜日）`).join("・")}です（ライブの記録）。`, selectedLiveId: shows[0].key, evidence: [source("ライブの記録")] });
 }
 
 // ほかのグループの作品（「AKB48の最新シングル」）：このアプリは＝LOVE の情報だけ

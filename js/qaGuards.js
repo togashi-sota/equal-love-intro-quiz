@@ -65,6 +65,10 @@ const ANSWER_TYPES = [
   { key: "memberColor", label: "メンバーカラー", ask: /メンバーカラー|メンカラ/, has: /カラー|色/ },
   { key: "height", label: "身長", ask: /身長(は|って|が)?(何|いくつ|どれ|[？?]|$)|何センチ|何cm/, has: /\d+(\.\d)?\s*cm|センチ/ },
   { key: "birthplace", label: "出身", ask: /出身(地)?(は|って|どこ)|どこ出身/, has: /[都道府県]|出身/ },
+  { key: "place", label: "球場", ask: /球場/, has: /球場|スタジアム|ドーム|フィールド|パーク/ },
+  { key: "since", label: "始まった日", ask: /いつ始まった|いつから(始ま|やって|務め)|開始日/, has: /\d{4}年|\d+月\d+日|〜/ },
+  { key: "days", label: "日数", ask: /何日(たった|経った|経過|目)|あと何日|何日後|何日前/, has: /\d+日/ },
+  { key: "workCount", label: "作品の数", ask: /何作/, has: /\d+作|\d+件/ },
   { key: "singer", label: "歌った人", ask: /誰が歌|歌ってる(の)?(は|って)?誰|歌唱(メンバー)?(は|って)?誰|誰が歌唱/, has: /歌唱|歌って|ソロ|センター/ },
 ];
 export function findAnswerTypeMismatch(rawText, answer) {
@@ -75,6 +79,9 @@ export function findAnswerTypeMismatch(rawText, answer) {
   if (/(一番|いちばん|最も)(少な|低)|最少|最低/.test(raw) && /(いちばん|一番|最も)(多い|高い)/.test(answer.text) && !/(いちばん|一番|最も)(少な|低)/.test(answer.text)) return { key: "direction", label: "一番少ない（低い）もの" };
   if (/(一番|いちばん|最も)(多|高)|最多|最高(?!位)/.test(raw) && /(いちばん|一番|最も)(少な|低)/.test(answer.text) && !/(いちばん|一番|最も)(多|高)/.test(answer.text)) return { key: "direction", label: "一番多い（高い）もの" };
   // 【R17】人（メンバー）を聞いたのに、曲・CD の一覧で答えた
+  // 【R17】「誰？」と聞いたのに、人の名前の無い答え（「〜で、表題曲のセンターをしたのは誰？」に売上だけを答えた）
+  // メンバーを聞いている形（「〜したのは誰？」「メンバーは誰？」）だけ。作詞・プロデューサー・共演者・ほかのグループの人は対象外
+  if (/(したのは|しているのは|してるのは|務めたのは|担当したのは|なのは|のは)(誰|だれ)|(メンバー|人|子)は(誰|だれ)/.test(raw) && !/作詞|作曲|編曲|振付|振り付け|プロデュー|共演|≠ME|≒JOY|ノイミー|ニアジョイ/.test(raw) && !MEMBER_NAMES.some((name) => text.includes(name)) && !/いません|登録されていません|ありません|グループ|＝LOVE（|全員/.test(text)) return { key: "who", label: "人（誰）" };
   if (/(メンバー|人|子)(は|って|を教えて|いる)?[？?]?$|誰[？?]?$/.test(raw) && ["song", "work"].includes(answer.resultSet?.type) && !(answer.answerMemberIds ?? []).length && !MEMBER_NAMES.some((name) => text.includes(name))) return { key: "who", label: "人（メンバー）" };
   return ANSWER_TYPES.find((type) => type.ask.test(raw) && !type.has.test(text)) ?? null;
 }
