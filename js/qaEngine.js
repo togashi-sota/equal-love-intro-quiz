@@ -2516,11 +2516,11 @@ function answerShowList(parsed, today) {
   if (!shows.length) return notFound("showList", `${year}年に、当てはまるライブはアプリに登録されていません。`, { reason: "noData", evidence: evidenceList });
   // 何回：登録されているライブの数（日・公演の数ではなく、ライブのまとまりの数。範囲を書く）
   if (asksCount) {
-    const days = shows.reduce((sum, show) => sum + Math.max(show.perfs.length + show.unverified.length, show.venues.filter((venue) => venue.date).length, 1), 0);
     const counted = shows.filter((show) => show.startDate <= today);
+    const multiDay = counted.some((show) => new Set([...show.perfs.map((perf) => perf.date), ...show.unverified.map((entry) => entry.date)]).size >= 2);
     return result(QA_STATUS.ANSWER, "showCount", {
       text: `アプリに登録されているライブで当てはまるのは${counted.length}件です（ライブの記録・曲順の記録から。登録していない公演は数えていません）。`,
-      details: [...counted.map((show) => `${show.title}（${formatQaDate(show.startDate)}${show.endDate !== show.startDate ? `〜${formatQaDate(show.endDate)}` : ""}）`), shows.length > counted.length ? `このほか、これからの予定：${shows.filter((show) => show.startDate > today).map((show) => show.title).join("・")}` : null, days > counted.length ? "1つのライブで2日以上やったものも、1件と数えています。" : null].filter(Boolean),
+      details: [...counted.map((show) => `${show.title}（${formatQaDate(show.startDate)}${show.endDate !== show.startDate ? `〜${formatQaDate(show.endDate)}` : ""}）`), shows.length > counted.length ? `このほか、これからの予定：${shows.filter((show) => show.startDate > today).map((show) => show.title).join("・")}` : null, multiDay ? "1つのライブで2日以上やったものも、1件と数えています。" : null].filter(Boolean),
       resultSet: makeResultSet("live", "当てはまるライブ", liveShowItems(counted), "asc"),
       evidence: evidenceList,
     });
