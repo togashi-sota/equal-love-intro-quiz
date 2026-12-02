@@ -319,6 +319,21 @@ export function answerShowSongFilter(show, perfs, raw, memberNames = []) {
     const uniq = [...new Map(rows.map((row) => [row.item.songId ?? row.item.title, row])).values()];
     return { status: "answer", intent: "setlistPartner", selectedLiveId: show.key, subjectPerfId: perfs.length === 1 ? perfs[0].id : undefined, text: `${scope}で「${partnerWord}」と一緒にやった曲は、${uniq.map((row) => `「${row.item.title}」`).join("・")}です（曲順の記録の注記）。`, details: rows.map((row) => `${perfLabel(row.perf)} ${row.item.order}曲目「${row.item.title}」：${row.item.note}`), resultSet: makeResultSet("song", `${show.title}で${partnerWord}と一緒にやった曲`, uniq.map((row) => songItemOf(row.item.songId, row.item.title)), "given"), answerSongId: uniq.length === 1 ? uniq[0].item.songId ?? null : null, evidence: [evidence()], links: [] };
   }
+  // 【R18】2つの日を比べる：「DAY1では歌ったけどDAY2では歌わなかった曲」「DAY1とDAY2の両方で歌われた曲（何曲）」
+  const dayWords = [...raw.matchAll(/DAY\s*(\d)|(\d)日目/gi)].map((m) => Number(m[1] ?? m[2]));
+  const dayPerf = (n) => show.perfs.filter((perf) => /DAY\s*(\d)/i.exec(perf.dayLabel ?? "")?.[1] == n || (show.perfs.length >= 2 && show.perfs.indexOf(perf) === n - 1 && !perf.dayLabel))[0];
+  if (dayWords.length >= 2 && show.perfs.length >= 2 && /(歌|披露|やっ)/.test(raw)) {
+    const [a, b] = [dayPerf(dayWords[0]), dayPerf(dayWords[1])];
+    if (a && b && a.id !== b.id) {
+      const keyOf = (item) => item.songId ?? normalizeTerm(item.title);
+      const setOf = (perf) => new Map(counted(perf).filter((item) => item.order > 0).map((item) => [keyOf(item), item]));
+      const [sa, sb] = [setOf(a), setOf(b)];
+      const both = /両方|どちらも|2日とも|両日/.test(raw);
+      const rows = both ? [...sa.entries()].filter(([key]) => sb.has(key)).map(([, item]) => item) : [...sa.entries()].filter(([key]) => !sb.has(key)).map(([, item]) => item);
+      const label = both ? `${a.dayLabel ?? "1日目"}と${b.dayLabel ?? "2日目"}の両方で歌った曲` : `${a.dayLabel ?? "1日目"}では歌って、${b.dayLabel ?? "2日目"}では歌わなかった曲`;
+      return { status: "answer", intent: "setlistDayCompare", selectedLiveId: show.key, text: `${show.title}の${label}は、${rows.length}曲です${rows.length && rows.length <= 12 ? `：${rows.map((item) => `「${item.title}」`).join("・")}` : ""}。`, details: [`曲順の記録で比べました（Overture は数えない）。`], resultSet: rows.length ? makeResultSet("song", `${show.title}の${label}`, rows.map((item) => songItemOf(item.songId, item.title)), "given") : null, evidence: [evidence()], links: [] };
+    }
+  }
   // 【R18】「2日目だけで歌われた曲」：選んだ日の曲から、同じライブのほかの日（曲順が登録されている公演）でも歌った曲を除く
   if (/だけ|しか/.test(raw) && /(歌|披露|やっ|演奏|曲)/.test(raw) && !/アンコール|本編|オープニング|最後|何曲目|曲目/.test(raw) && perfs.length === 1 && show.perfs.length >= 2 && /(DAY\s*\d|\d日目|初日|最終日|千秋楽|昼|夜|[1１一二2２]部)/i.test(raw)) {
     const songKey = (item) => item.songId ?? normalizeTerm(item.title);

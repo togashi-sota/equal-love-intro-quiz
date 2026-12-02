@@ -1135,11 +1135,12 @@ function answerWorks(memberId, kind, parsed = null, today = todayForActivities) 
   const pools = { stage: STAGE_PRODUCTIONS, voice: VOICE_APPEARANCES };
   const label = { stage: "舞台", voice: "声優（アニメ・ゲームなど）" }[kind];
   // 【R15】期間（「来年の」「2025年の」）があれば、その期間の作品だけ（並びの日付 sortKey で）
-  const period = parsed ? extractQaPeriod(parsed.raw.normalize("NFKC"), today) : null;
+  const twoYears = parsed && new Set([...parsed.raw.normalize("NFKC").matchAll(/((?:19|20)\d{2})年/g)].map((m) => m[1])).size >= 2;
+  const period = parsed && !twoYears ? extractQaPeriod(parsed.raw.normalize("NFKC"), today) : null;
   // 【R17】種類の言葉（「ミュージカル出てたよね？」）があれば、その種類の作品だけ
   const raw = parsed?.raw?.normalize("NFKC") ?? "";
-  const categoryWord = kind === "stage" ? /ミュージカル|朗読劇/.exec(raw)?.[0] : /劇場アニメ|アニメ映画|ゲーム|吹き?替え|ナレーション|ボイスドラマ/.exec(raw)?.[0];
-  const categoryOf = (work) => (categoryWord === "アニメ映画" ? "劇場アニメ" : /吹き?替え/.test(categoryWord ?? "") ? "日本語吹替" : categoryWord);
+  const categoryWord = kind === "stage" ? /ミュージカル|朗読劇/.exec(raw)?.[0] : /劇場アニメ|アニメ映画|TVアニメ|テレビアニメ|ゲーム|吹き?替え|ナレーション|ボイスドラマ/.exec(raw)?.[0];
+  const categoryOf = (work) => (categoryWord === "アニメ映画" ? "劇場アニメ" : categoryWord === "テレビアニメ" ? "TVアニメ" : /吹き?替え/.test(categoryWord ?? "") ? "日本語吹替" : categoryWord);
   const list = (pools[kind] ?? []).filter((work) => (work.casts ?? []).some((cast) => cast.memberId === memberId) && (!period || (String(work.sortKey) >= period.from && String(work.sortKey) <= period.to)) && (!categoryWord || String(work.category ?? "").includes(categoryOf(work)))).sort((a, b) => String(b.sortKey).localeCompare(String(a.sortKey)));
   if (!list.length) return notFound(`member${kind}`, `${QA_NOT_FOUND_TEXT}${name}の${period ? `${period.label}の` : ""}${categoryWord ? `${categoryWord}の` : ""}${label}の出演は、アプリに登録されていません。`, { reason: "noData", links: [memberLink(memberId)] });
   return result(QA_STATUS.ANSWER, `member${kind}`, {
@@ -2372,7 +2373,7 @@ function decide(parsed, today) {
     }
   }
   // 【R18】ライブで歌った曲の条件（「〜と共演した曲」「2回歌った曲」「〜日目だけの曲」）：ライブが1つに決まれば、予定の検索より先に
-  if (!song && /曲/.test(parsed.raw) && /共演|一緒に|コラボ|2回|二回|だけ|しか/.test(parsed.raw) && /ライブ|公演|コンサート|周年|ツアー|フェス|DAY|日目|武道館|アリーナ|スタジアム|ドーム|国立/i.test(parsed.raw)) {
+  if (!song && /曲/.test(parsed.raw) && /共演|一緒に|コラボ|2回|二回|だけ|しか|歌わなかった|歌ってない|やらなかった|両方|どちらも|両日/.test(parsed.raw) && /ライブ|公演|コンサート|周年|ツアー|フェス|DAY|日目|武道館|アリーナ|スタジアム|ドーム|国立/i.test(parsed.raw)) {
     const { shows, terms } = matchLiveShows(parsed.raw, { year: parsed.year ?? null, memberNames: parsed.memberIds.map(nameOf) });
     if (shows.length === 1) {
       const selection = selectShowPerformances(shows[0], parsed.raw, { venueTerms: terms });
@@ -2805,6 +2806,20 @@ function refineListAnswer(parsed, answer, today) {
       applied.push(...pending.map((constraint) => constraint.label));
     }
   }
+  // 【R18】日付のある一覧：「2025年と2026年の作品」「これから放送予定のものは除く」
+  // 人の一覧の日付は誕生日なので、年では絞らない。答えの一覧の名前に年がもう入っていれば（答え方が年を使った）、絞らない
+  if (set.type !== "member" && items.every((item) => item.date)) {
+    const years = [...new Set([...raw.matchAll(/((?:19|20)\d{2})年/g)].map((m) => m[1]))].filter((year) => !String(set.label ?? "").includes(year));
+    const yearAsked = years.length && !/年(以降|以前|より前|より後|から|まで)/.test(raw);
+    if (yearAsked && items.some((item) => !years.includes(String(item.date).slice(0, 4)))) {
+      items = items.filter((item) => years.includes(String(item.date).slice(0, 4)));
+      applied.push(`${years.join("年・")}年`);
+    }
+    if (/(これから|今後|予定|まだ).{0,12}(除|以外|抜)/.test(raw) && items.some((item) => String(item.date) > today)) {
+      items = items.filter((item) => String(item.date) <= today);
+      applied.push("これからのものを除く");
+    }
+  }
   const which = /初披露|初めて(歌|披露|やっ)|はじめて(歌|披露|やっ)/.test(raw) ? null : FIRST_WORDS.test(raw) ? "oldest" : LATEST_WORDS.test(raw) ? "newest" : null;
   const dated = items.every((item) => item.date);
   if (!applied.length && !(which && dated)) return null;
@@ -2815,6 +2830,8 @@ function refineListAnswer(parsed, answer, today) {
   const refined = answerResultOp(op, working, today);
   if (!refined || refined.status !== QA_STATUS.ANSWER) return null;
   const how = [...applied, which && dated ? (which === "oldest" ? "いちばん古いもの（最初）" : "いちばん新しいもの") : null].filter(Boolean).join("・");
+  // 一覧の仕上げは、前の答えではなく、この質問の答えの一覧を絞ったもの（「前の答えの一覧」と書かない）
+  refined.text = String(refined.text ?? "").replace(/^前の答えの一覧/, "答えの一覧");
   return { ...refined, guarded: false, handled: [...new Set([...(answer.handled ?? []), ...(refined.handled ?? [])])], contextNote: `「${label}」（${set.items.length}件）を、${how}で選びました。`, checks: [...(answer.checks ?? []), ...applied.map((entry) => `条件：${entry}`)], evidence: answer.evidence ?? refined.evidence };
 }
 
