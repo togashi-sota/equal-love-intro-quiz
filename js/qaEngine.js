@@ -51,6 +51,7 @@ const LIVE_SHOWS_FOR_QA = () => LIVE_SHOWS;
 import { setBoundShow } from "./qaLiveShows.js";
 import { setSetlistFilterToday, singersInNote } from "./qaSetlist.js";
 import { answerReleaseQuestion } from "./qaRelease.js";
+import { answerBeginnerQuestion } from "./qaBeginner.js";
 import { liveShowByKey, liveShowOfPerformance, matchLiveShows, selectShowPerformances, describeMissingSetlist, asksShowVideo, answerShowVideos, describeShow, dayAsked, liveShowItems } from "./qaLiveShows.js";
 // 【2026-12-02 R15】条件を独立して取り出して組み合わせる・メンバーの登録の文を言葉で探す
 import { answerByConditions, extractQaPeriod, BIRTHPLACE_NOTE, filterMembersByQuestion } from "./qaConditions.js";
@@ -2342,6 +2343,9 @@ function decide(parsed, today) {
   }
   if (parsed.ambiguousMembers.length && !memberId) return memberCandidates(parsed);
   if (parsed.ambiguousSongs.length) return songCandidates(parsed);
+  // 【R18】初めての人の質問（言葉の意味・初めてのライブ・CD の Type の違い）
+  const beginner = answerBeginnerQuestion(parsed);
+  if (beginner) return beginner;
   // 【R18】曲の発売の順番（「何枚目のシングルの後に出た？」「発売順で何番目？」「次に出た曲は？」）
   const releaseAnswer = answerReleaseQuestion(parsed);
   if (releaseAnswer) return releaseAnswer;
