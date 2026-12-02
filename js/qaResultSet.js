@@ -189,7 +189,7 @@ export function detectResultOp(rawText, resultSet, { memberIds = [], year: yearI
   }
   if (!ref && !(short && (sort || pickEntry || nth || (count && !hasOtherEntity)))) return null;
   if (hasOtherEntity && !ref) return null;
-  const centerCount = /センターが?(1人|一人|ひとり|単独)|ソロセンター/.test(raw) ? 1 : /センターが?(2人|二人|ふたり)|Wセンター|ダブルセンター/.test(raw) && resultSet.type === "song" ? 2 : null;
+  const centerCount = /センターが?(1人|一人|ひとり|単独)|ソロセンター|(Wセンター|ダブルセンター)(の曲)?(は|を)?(除|以外|抜)/.test(raw) ? 1 : /センターが?(2人|二人|ふたり)|Wセンター|ダブルセンター/.test(raw) && resultSet.type === "song" ? 2 : null;
   const terms = ref ? filterTerms(raw.replace(/センターが?(1人|一人|ひとり|2人|二人|ふたり|単独)/g, " ")).filter((term) => !/^\d{4}年\d{1,2}月$/.test(term)) : [];
   // 答えに書くときは、質問に書かれた形（カタカナ）で（探すときはひらがなにそろえている）
   const shown = Object.fromEntries(terms.map((term) => {

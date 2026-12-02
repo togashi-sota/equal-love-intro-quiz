@@ -361,6 +361,7 @@ export function resolveRefFollowUp(parsed, conversation, today) {
       // 作品の名前は表題曲と同じことが多いので、作品の質問の形にして聞き直す（「そのシングルの収録曲」「その発売日」）
       const titleSong = SONGS.find((song) => song.workId === work.workId && song.category === "表題曲");
       if (/表題曲/.test(raw) && titleSong) return { kind: "rewrite", texts: [/センター/.test(raw) ? `${titleSong.title}のセンター` : `${titleSong.title}の発売日`], note };
+      if (/ユニット曲|全員曲|センター|ソロ|Type|タイプ|特典|もう1曲|もう一曲|ほかの曲/i.test(raw)) return { kind: "rewrite", texts: [substitute(raw, anaphor, `${cdBonusWorkLabel(work)}「${work.title}」`)], note };
       if (/入って|収録|曲は|曲って|曲ある|カップリング|何曲/.test(raw)) return { kind: "rewrite", texts: [`${work.title}の収録曲`], note };
       if (/発売|いつ|何枚目/.test(raw)) return { kind: "rewrite", texts: [`${work.title}の発売日`], note };
       return { kind: "rewrite", texts: [substitute(raw, anaphor, work.title)], note };

@@ -26,17 +26,22 @@ const ROLES = ["ナビゲーター", "MC", "パーソナリティ", "アシス�
 
 export function answerMemberActivityQuestion(parsed, today) {
   const raw = parsed.raw.normalize("NFKC");
-  if (parsed.memberIds.length !== 1 || parsed.songIds.length) return null;
+  if (!parsed.memberIds.length || parsed.memberIds.length > 2 || parsed.songIds.length) return null;
   const memberId = parsed.memberIds[0];
+  const pair = parsed.memberIds.length === 2 ? parsed.memberIds[1] : null;
   const kind = KINDS.find((entry) => entry.ask.test(raw));
   const role = ROLES.find((word) => raw.toUpperCase().includes(word.toUpperCase()));
   const month = /(\d{1,2})月(から|に)(始め|始ま|スタート|開始)/.exec(raw);
   const ordinal = /(\d+|初めて|最初)(回目|の)?(の)?(ソロコンサート|ソロコン|ソロライブ)/.exec(raw);
   // 種類か役割と、絞る手がかり（月・何回目・役割）が無ければ、ほかの答え方に任せる
   if (!kind && !role) return null;
-  if (!month && !ordinal && !role) return null;
+  // 2人が一緒にやっている（いた）活動、大使（種類だけで決まる）は、ほかの手がかりが無くても
+  const together = pair && /一緒|2人で|二人で|ふたりで|共演/.test(raw);
+  const specificKind = kind && /大使|アンバサダー/.test(raw);
+  if (!month && !ordinal && !role && !together && !specificKind) return null;
   const asksPlace = /どこ|会場|場所/.test(raw);
-  let list = MEMBER_ACTIVITIES.filter((activity) => activity.memberId === memberId || (activity.relatedMemberIds ?? []).includes(memberId));
+  const involves = (activity, id) => activity.memberId === id || (activity.relatedMemberIds ?? []).includes(id);
+  let list = MEMBER_ACTIVITIES.filter((activity) => involves(activity, memberId) && (!pair || involves(activity, pair)));
   if (kind) list = list.filter(kind.test);
   // 「今」「いま」「現在」：続いているものだけ
   if (/いま|今(の|も|は|、|$|やって|して)|現在/.test(raw)) list = list.filter((activity) => activity.status === "ongoing");
@@ -52,8 +57,10 @@ export function answerMemberActivityQuestion(parsed, today) {
     const byText = list.filter((activity) => new RegExp(`${n === 1 ? "(初|1回目|1st)" : `(${n}回目|${n}nd|${n}rd|${n}th)`}`, "i").test(`${activity.title} ${activity.description ?? ""}`));
     list = byText.length ? byText : list[n - 1] ? [list[n - 1]] : [];
   }
-  const name = MEMBERS.find((member) => member.id === memberId)?.name ?? "";
+  const name = [memberId, pair].filter(Boolean).map((id) => MEMBERS.find((member) => member.id === id)?.name ?? "").join("と");
   const what = [month ? `${month[1]}月に始まった` : null, ordinal ? `${ordinal[1]}${ordinal[2] ?? ""}の` : null, role ?? null, kind ? raw.match(kind.ask)?.[0] : null].filter(Boolean).join("・");
+  // 2人の活動・種類だけの質問で、個人活動の記録に無ければ、ほかの答え方（テレビ・予定・YouTube の記録）に任せる
+  if (!list.length && (pair || together || specificKind)) return null;
   if (!list.length) return make("notFound", "memberActivityLookup", { reason: "noData", text: `${name}の個人活動の記録に、「${what}」に当てはまるものは登録されていません。`, evidence: [EVIDENCE] });
   const line = (activity) => `「${activity.title}」（${activity.startDate ? fmt(activity.startDate) : ""}${activity.endDate && activity.endDate !== activity.startDate ? `〜${fmt(activity.endDate)}` : activity.status === "ongoing" ? "〜" : ""}）`;
   return make("answer", "memberActivityLookup", {

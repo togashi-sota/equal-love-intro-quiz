@@ -46,6 +46,7 @@ export function buildAnswerFrame(answer, today) {
   const list = set?.items?.length ? { type: set.type, kind: FRAME_KIND_OF_TYPE[set.type] ?? set.type, ids: set.items.map((item) => item.songId ?? item.id), order: set.order ?? "given", label: set.label ?? null } : null;
   if (list && !picked) list.ids.forEach((id) => add(list.kind, id));
   if (answer?.answerSongId) add("songs", answer.answerSongId);
+  (answer?.refs ?? []).forEach((ref) => add({ activity: "activities", stage: "stages", voice: "stages", commercial: "commercials", tv: "tv", live: "lives", performance: "performances", song: "songs", member: "members", work: "works" }[ref.type], ref.id));
   if (answer?.subjectWorkId) add("works", answer.subjectWorkId);
   if (answer?.selectedLiveId) add("lives", answer.selectedLiveId);
   if (answer?.subjectPerfId) add("performances", answer.subjectPerfId);
@@ -156,6 +157,13 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
   if (correction && !pending && pool.length === 1) return choose(pool[0], "残りの候補");
   if (!core) return correction && !pending ? { kind: "again", candidates: pool.map((entry) => entry.candidate), text: `どれのことですか？（前に選んだ「${candidates[clarify.chosen].label}」以外の候補です）` } : null;
   const key = (value) => String(value ?? "").normalize("NFKC").replace(/[「」『』（）()\s"]/g, "").toLowerCase();
+  // 0. 「3周年のほう」：候補の名前の「3rd ANNIVERSARY」「3周年」
+  const anniversary = /(\d{1,2})周年/.exec(core);
+  if (anniversary) {
+    const n = Number(anniversary[1]);
+    const hit = pool.filter((entry) => new RegExp(`(^|[^0-9])${n}(st|nd|rd|th)[ ]*ANNIVERSARY|${n}周年`, "i").test(String(entry.candidate.label ?? "")));
+    if (hit.length === 1) return choose(hit[0], "周年");
+  }
   // 1. 名前（候補の名前の一部・候補の名前を含む返事）
   const byLabel = pool.filter((entry) => core.length >= 2 && (key(entry.candidate.label).includes(key(core)) || key(core).includes(key(entry.candidate.label))));
   if (byLabel.length === 1) return choose(byLabel[0], "名前");
@@ -248,6 +256,9 @@ export function rewriteCandidateSet(rawText, conversation, { latestCount = 0 } =
 // 【R18】「さっきの曲」「さっき最初に聞いた曲」「さっきの東京出身の2人」：前のターン（直前より前も）の答えを、種類と手がかりの言葉で探す
 // 戻り値：null／{ phrase（置きかえる言葉）, turn（見つけたターン）, kind（songs・members・works・lives）}
 const BACK_KINDS = [
+  [/ラジオ|番組|ドラマ|映画|連載|YouTube|チャンネル|活動/i, "activities"],
+  [/CM|コマーシャル/i, "commercials"],
+  [/舞台|ミュージカル|朗読劇|アニメ|ゲーム/, "stages"],
   [/曲|歌|ソロ曲|ユニット曲|表題曲/, "songs"],
   [/人|メンバー|子|2人|二人|3人|三人/, "members"],
   [/CD|シングル|アルバム/, "works"],
@@ -257,7 +268,7 @@ export function findBackReference(rawText, conversation, normalize = (text) => t
   const turns = conversation?.dialog?.turns ?? [];
   if (turns.length < 2) return null;
   const raw = String(rawText ?? "").normalize("NFKC");
-  const match = /さっき(の|最初に聞いた|最初の|聞いた|話した|言った|出てきた|出た)?(.{0,14}?)(曲|歌|ソロ曲|ユニット曲|表題曲|人|メンバー|子|2人|二人|3人|三人|CD|シングル|アルバム|ライブ|公演|コンサート)(たち)?/.exec(raw);
+  const match = /さっき(の|最初に聞いた|最初の|聞いた|話した|言った|出てきた|出た)?(.{0,14}?)(曲|歌|ソロ曲|ユニット曲|表題曲|人|メンバー|子|2人|二人|3人|三人|CD|シングル|アルバム|ライブ|公演|コンサート|ラジオ|番組|ドラマ|映画|連載|CM|舞台|ミュージカル|朗読劇|アニメ|ゲーム)(たち)?/i.exec(raw);
   if (!match) return null;
   const kind = BACK_KINDS.find(([pattern]) => pattern.test(match[3]))?.[1];
   const descriptor = normalize(String(match[2] ?? "").replace(/^(の|に)|の$/g, ""));
