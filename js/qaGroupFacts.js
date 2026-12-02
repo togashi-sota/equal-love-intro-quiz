@@ -22,6 +22,13 @@ const PRODUCTION_KINDS = [[/朗読劇/, "朗読劇", "stage"], [/ミュージカ
 export function answerProductionCast(parsed) {
   const raw = parsed.raw.normalize("NFKC");
   if (parsed.memberIds.length || parsed.songIds.length) return null;
+  // 【R17】人の名前の無い「2018年にやった舞台は？」：その年の作品（出演者と役も）
+  const yearOnly = /(20\d{2})年(に|の)?(やった|上演|公演|出演した|あった)?(舞台|ミュージカル|朗読劇)(は|って|を)/.exec(raw);
+  if (yearOnly) {
+    const works = STAGE_PRODUCTIONS.filter((work) => String(work.sortKey ?? "").startsWith(yearOnly[1]) && (yearOnly[4] === "舞台" || String(work.category ?? "").includes(yearOnly[4])));
+    if (!works.length) return notFound("productionsInYear", `${yearOnly[1]}年の${yearOnly[4]}の出演は、アプリに登録されていません。`, { reason: "noData" });
+    return result(QA_STATUS.ANSWER, "productionsInYear", { text: `${yearOnly[1]}年の${yearOnly[4]}は、${works.map((work) => `「${work.title}」`).join("・")}です（舞台の出演記録）。`, details: works.map((work) => `「${work.title}」${work.period ? `（${work.period}）` : ""}：${(work.casts ?? []).map((cast) => `${nameOf(cast.memberId)}${cast.role ? `（${cast.role}）` : ""}`).join("・")}`), refs: works.map((work) => ({ type: "stage", id: work.id })), resultSet: { type: "activity", label: `${yearOnly[1]}年の${yearOnly[4]}`, order: "asc", items: works.map((work) => ({ type: "activity", id: work.id, label: work.title, date: String(work.sortKey ?? "").slice(0, 10), search: `${work.title} ${work.period ?? ""}`.toLowerCase() })) }, evidence: [evidence("舞台・声優の出演記録")] });
+  }
   if (!/(に|で)(出た|出てる|出ている|出演した|出演している|出たことがある|出演したことがある)(こと(が|の)?ある)?(メンバー|人|子)|(出た|出演した)(メンバー|人|子)|(で|の)声優を(した|している|してる)(メンバー|人|子)/.test(raw)) return null;
   const kind = PRODUCTION_KINDS.find(([pattern]) => pattern.test(raw));
   if (!kind) return null;

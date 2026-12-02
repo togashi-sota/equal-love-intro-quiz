@@ -602,6 +602,14 @@ function answerEventFollowUp(refs, raw, anaphor, today) {
     });
     return { kind: "answerText", answer };
   }
+  // 「それには誰が出る？」：予定の出演メンバー（予定の記録の memberIds）
+  if (/誰が出|だれが出|出るのは誰|出演者|誰が出演/.test(raw) && events.length === 1) {
+    const ids = (first.data.memberIds ?? []).filter((id) => MEMBER_BY_ID.has(id));
+    const answer = ids.length
+      ? make("answer", "eventMembers", { text: `${dateLabel(first.data.date)}の「${first.data.title}」に出るのは、${ids.map(nameOf).join("・")}です（公式の予定の記載）。`, answerMemberIds: ids, contextNote: "前の答えの予定について答えています。", evidence: [source("＝LOVE 公式サイトの予定")] })
+      : make("notFound", "eventMembers", { reason: "noData", text: `${dateLabel(first.data.date)}の「${first.data.title}」の出演メンバーは、予定に書かれていません（＝LOVE としての出演の可能性があります）。`, contextNote: "前の答えの予定について答えています。" });
+    return { kind: "answerText", answer };
+  }
   // 「何時から？」：予定の時間（登録されているときだけ）
   if (/何時|時間|開演|開始/.test(raw) && events.length === 1) {
     if (!first.data.time) return { kind: "answerText", answer: make("notFound", "eventTime", { reason: "noData", text: `${dateLabel(first.data.date)}の「${first.data.title}」の時間は、アプリに登録されていません。`, contextNote: `前の答えの予定について答えています。`, evidence: [source("＝LOVE 公式サイトの予定")] }) };

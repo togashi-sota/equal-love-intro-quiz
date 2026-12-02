@@ -1813,6 +1813,7 @@ function answerMusicTvQuery(parsed, today) {
     text: `${what}は、${[...new Set(songs.map(({ song }) => song.title))].map((title) => `「${title}」`).join("・")}です。${wantsCenter ? songs.map(({ song }) => SONG_BY_ID.get(song.songId)).filter(Boolean).map((entry) => `「${entry.title}」のセンターは${(entry.center ?? []).join("・") || "登録なし"}です。`).join("") : ""}`,
     details: songs.slice(0, 8).map(({ entry, song }) => `${formatQaDate(entry.date)}「${entry.program}」：「${song.title}」${song.note ? `（${song.note}）` : ""}`),
     answerSongId: songs.length === 1 ? songs[0].song.songId ?? null : null,
+    refs: [...new Set(songs.map(({ entry }) => `${entry.date}|${entry.program}`))].map((id) => ({ type: "tv", id })),
     evidence: [evidence("音楽番組の出演記録（披露曲が確認できたもの）")],
   });
 }
@@ -2337,6 +2338,13 @@ function decide(parsed, today) {
         evidence: [evidence("楽曲のデータ（クレジット）", { urls: hits.flatMap((credit) => credit.sourceUrls ?? []).slice(0, 2) })],
       });
     }
+    // 【R17】クレジットの人の名前から曲（「山本杏奈が振付をした曲」「HoneyWorksが作った曲」）
+    const creditName = !song ? /^(.{2,20}?)(が|の)(振り?付け?|作詞|作曲|編曲|作った|手がけた)/.exec(parsed.raw.normalize("NFKC"))?.[1]?.replace(/^.*[、。]/, "") : null;
+    if (creditName && /曲/.test(parsed.raw)) {
+      const rows = SONGS.flatMap((entry) => (entry.specialCredits ?? []).filter((credit) => String(credit.text ?? "").includes(creditName) && (!kind || kind.test(credit.text))).map((credit) => ({ song: entry, credit })));
+      if (rows.length) return result(QA_STATUS.ANSWER, "songCredits", { text: `曲のデータのクレジットに「${creditName}」の名前がある曲は、${[...new Set(rows.map((row) => `「${row.song.title}」`))].join("・")}です。`, details: rows.map((row) => `「${row.song.title}」：${row.credit.text}`), resultSet: makeResultSet("song", `${creditName}のクレジットがある曲`, songItems([...new Set(rows.map((row) => row.song))]), "asc"), evidence: [evidence("楽曲のデータ（クレジット）")] });
+      return notFound("songCredits", `曲のデータのクレジットに「${creditName}」の名前がある曲は、登録されていません。`, { reason: "noData" });
+    }
     // 「振り付けをしたメンバー」（曲の名前が無い）：クレジットにメンバーの名前がある曲
     if (!song && kind && /メンバー|誰/.test(parsed.raw)) {
       const rows = SONGS.flatMap((entry) => (entry.specialCredits ?? []).filter((credit) => kind.test(credit.text ?? "")).map((credit) => ({ song: entry, credit }))).filter((row) => MEMBERS.some((member) => row.credit.text.includes(member.name)));
@@ -2416,7 +2424,7 @@ function decide(parsed, today) {
   }
   // 【2026-11-24追加】予定（今週・来月・次のライブ・○○の今後の予定・2026年11月に何があった）→ ＝LOVEカレンダー
   // 【R14】センター・何枚目・身長などをはっきり聞いているときは、予定の質問にしない（「衣織がセンターの曲って何がある？」）
-  const notCalendar = bonusKeyword || /おすすめ|天気|ご飯|ごはん|食べ|服装|持ち物/.test(parsed.raw) || (memberId && /声優|舞台|ミュージカル|朗読劇/.test(parsed.raw) && !/予定|イベント|いつ|何日|上映会|舞台挨拶/.test(parsed.raw)) || ["center", "workNumberQuestion", "tracks", "color", "height", "bloodType", "birthplace", "age", "youtube", "cm"].some((key) => has(key));
+  const notCalendar = bonusKeyword || /おすすめ|天気|ご飯|ごはん|食べ|服装|持ち物/.test(parsed.raw) || (memberId && /声優|舞台|ミュージカル|朗読劇|アニメ/.test(parsed.raw) && !/イベント|いつ|何日|上映会|舞台挨拶/.test(parsed.raw) && (!/予定/.test(parsed.raw) || /(出る|放送|出演|放送される)予定/.test(parsed.raw))) || ["center", "workNumberQuestion", "tracks", "color", "height", "bloodType", "birthplace", "age", "youtube", "cm"].some((key) => has(key));
   const calendarQuestion = notCalendar ? null : detectCalendarQuestion(parsed.raw, today, { memberId, memberIds: parsed.memberIds, hasNews: has("news"), hasSong: Boolean(song) });
   if (calendarQuestion) {
     const answer = answerCalendarQuestion(calendarQuestion, today);
