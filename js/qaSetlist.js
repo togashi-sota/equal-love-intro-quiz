@@ -172,6 +172,21 @@ function answerSetlistOf(raw, normalized, year, today, memberNames = []) {
     if (filtered) return filtered;
     return answerSetlistForPerformances(selection.perfs, raw, today);
   }
+  // 【R16】ライブが2〜6つに当たる（「卒コンのセトリ」）：曲順のあるライブを候補にする（ほかの手がかりで1つに決めない）
+  if (shows.length >= 2 && shows.length <= 6 && !year) {
+    const withPerfs = shows.filter((show) => show.perfs.length);
+    if (withPerfs.length >= 2) {
+      return {
+        status: "candidates",
+        intent: "setlist",
+        text: `当てはまるライブが${withPerfs.length}つあります。どれのことですか？`,
+        details: [],
+        candidates: withPerfs.map((show) => ({ label: `${show.title}（${formatDate(show.startDate)}）`, question: `${show.title.replace(/[「」『』]/g, " ")}のセトリ`.replace(/\s+/g, " ") })),
+        evidence: [evidence()],
+        links: [],
+      };
+    }
+  }
   // 【R16】年のライブで、その部分（Wアンコールなど）があった公演（「2025年のライブでダブルアンコールがあった公演はどれ」）
   const sectionInYear = /Wアンコール|ダブルアンコール/.test(raw) ? "double-encore" : /アンコール/.test(raw) ? "encore" : null;
   if (year && sectionInYear && /(あった|ある|やった)(公演|ライブ)|公演はどれ|どの公演|ライブはどれ/.test(raw)) {

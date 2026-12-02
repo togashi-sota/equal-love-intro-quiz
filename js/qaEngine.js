@@ -1595,12 +1595,16 @@ function answerIsLeader(memberId) {
 
 // ---- 【2026-12-02追加】最新シングル・デビュー日・結成日 ----
 
-function answerLatestSingle() {
+function answerLatestSingle(parsed = null) {
   const latest = SINGLES.at(-1);
   if (!latest) return notFound("latestSingle", null);
+  // 【R16】「最新シングルのセンター」：表題曲のセンターも答える（センターの条件を落とさない）
+  const titleSong = SONGS.find((song) => song.workId === latest.workId && song.category === CATEGORY.TITLE_TRACK);
+  const centerText = parsed && /センター/.test(parsed.raw) ? (titleSong?.center?.length ? `表題曲「${titleSong.title}」のセンターは${titleSong.center.join("・")}です。` : "表題曲のセンターは、アプリに登録されていません。") : "";
   return result(QA_STATUS.ANSWER, "latestSingle", {
     subjectWorkId: latest.workId,
-    text: `アプリに登録されている最新のシングルは、${latest.number}枚目「${latest.title}」（${formatQaDate(latest.releaseDate)}発売）です。`,
+    answerSongId: titleSong?.id ?? null,
+    text: `アプリに登録されている最新のシングルは、${latest.number}枚目「${latest.title}」（${formatQaDate(latest.releaseDate)}発売）です。${centerText}`,
     details: ["まだ発売されていない新しい作品は、公式サイトの発表を確かめてください。"],
     evidence: [evidence("CD・特典映像図鑑のデータ", { checkedAt: CD_BONUS_CHECKED_AT })],
     links: [cdBonusLink(latest.workId)],
@@ -1970,7 +1974,7 @@ function decide(parsed, today) {
     const groupDate = answerGroupDate(parsed);
     if (groupDate) return groupDate;
     if (has("ageRank")) return answerAgeRank(parsed, today);
-    if (has("latest") && has("single") && !parsed.workNumber) return answerLatestSingle();
+    if (has("latest") && has("single") && !parsed.workNumber) return answerLatestSingle(parsed);
   }
   // 【2026-12-02追加】予定の名前（東京ドーム・紅白・会場の名前）＋いつ → ＝LOVEカレンダーをその名前で探す
   // 【R14】番組・企画の出演者（「イマフレランチに出てるのは誰？」）
@@ -2016,7 +2020,7 @@ function decide(parsed, today) {
     return result(answer.status, answer.intent, answer);
   }
   // 【R14】「最新曲なに」：アプリに登録された最新のシングル（未発表の曲は答えない）
-  if (!song && !memberId && /最新曲|最新の曲|一番新しい曲|いちばん新しい曲|新しい曲は|最新シングル/.test(parsed.raw.normalize("NFKC"))) return answerLatestSingle();
+  if (!song && !memberId && /最新曲|最新の曲|一番新しい曲|いちばん新しい曲|新しい曲は|最新シングル/.test(parsed.raw.normalize("NFKC"))) return answerLatestSingle(parsed);
   if (has("news") && !song) return answerNews(parsed);
   // センター
   if (has("center")) {
@@ -2498,8 +2502,10 @@ function answerPickedItem(entry, resultSet, note, checks, extra = {}) {
 // 【R16】会場・名前・種類で探すライブの一覧。1つなら、それを選んだライブにする（年だけの質問は answerLivesInYear）
 function answerShowList(parsed, today) {
   const raw = parsed.raw.normalize("NFKC");
-  if (!/ライブ|公演|コンサート|フェス|ツアー|卒コン|ステージ/.test(raw)) return null;
-  if (/いつ|何時|開演|開場|チケット|次の|今後|これから|予定|あと何日|まで何日|何周年|何回|何件|何本|倍率|グッズ|この前|前回|最近|直近|最後の|一番新しい|いちばん新しい|最新|初めて|はじめて|最初の/.test(raw)) return null;
+  // 会場で何回（「武道館って何回やった？」）は、ライブの言葉が無くてもライブの数
+  if (!/ライブ|公演|コンサート|フェス|ツアー|卒コン|ステージ/.test(raw) && !(/何回|何度/.test(raw) && /やった|立った|行った|公演/.test(raw))) return null;
+  if (/いつ|何時|開演|開場|チケット|次の|今後|これから|予定|あと何日|まで何日|何周年|倍率|グッズ|この前|前回|最近|直近|最後の|一番新しい|いちばん新しい|最新|初めて|はじめて|最初の/.test(raw)) return null;
+  const asksCount = /何回|何件|何本|何度|何公演/.test(raw);
   if (parsed.songIds.length || (parsed.memberIds.length && !/卒業|卒コン/.test(raw))) return null;
   const { shows: named, terms, residual } = matchLiveShows(raw, { memberNames: parsed.memberIds.map(nameOf) });
   // ライブを探す以外の条件（「映像化されてる」「初披露された曲」「行ったことある」）が残っていれば、一覧で答えない（条件を落とさない）
@@ -2508,6 +2514,17 @@ function answerShowList(parsed, today) {
   const shows = year ? named.filter((show) => show.search.includes(normalizeTerm(`${year}年`))) : named;
   const evidenceList = [liveEvidence(), evidence(`ライブのセットリスト（公式・報道で曲順を確かめた${SETLIST_PERFORMANCES.length}公演）`)];
   if (!shows.length) return notFound("showList", `${year}年に、当てはまるライブはアプリに登録されていません。`, { reason: "noData", evidence: evidenceList });
+  // 何回：登録されているライブの数（日・公演の数ではなく、ライブのまとまりの数。範囲を書く）
+  if (asksCount) {
+    const days = shows.reduce((sum, show) => sum + Math.max(show.perfs.length + show.unverified.length, show.venues.filter((venue) => venue.date).length, 1), 0);
+    const counted = shows.filter((show) => show.startDate <= today);
+    return result(QA_STATUS.ANSWER, "showCount", {
+      text: `アプリに登録されているライブで当てはまるのは${counted.length}件です（ライブの記録・曲順の記録から。登録していない公演は数えていません）。`,
+      details: [...counted.map((show) => `${show.title}（${formatQaDate(show.startDate)}${show.endDate !== show.startDate ? `〜${formatQaDate(show.endDate)}` : ""}）`), shows.length > counted.length ? `このほか、これからの予定：${shows.filter((show) => show.startDate > today).map((show) => show.title).join("・")}` : null, days > counted.length ? "1つのライブで2日以上やったものも、1件と数えています。" : null].filter(Boolean),
+      resultSet: makeResultSet("live", "当てはまるライブ", liveShowItems(counted), "asc"),
+      evidence: evidenceList,
+    });
+  }
   if (shows.length === 1) {
     const described = describeShow(shows[0], today);
     return result(QA_STATUS.ANSWER, "showList", { ...described, selectedLiveId: shows[0].key, venueTerms: terms, subjectLabel: shows[0].title, evidence: evidenceList, links: shows[0].liveId ? [{ label: "ライブページで見る", target: { kind: "liveHub", view: "history", liveId: shows[0].liveId } }] : [] });

@@ -212,7 +212,7 @@ export function matchLiveShows(rawText, { year = null, memberNames = [] } = {}) 
   // 残りの言葉：探すのに使った言葉・年月日・聞き方の言葉を除いた残り（「映像化されてる」「初披露された曲」など、ほかの条件）
   let residual = normalized;
   [...consumed, ...terms].filter(Boolean).sort((a, b) => b.length - a.length).forEach((word) => (residual = residual.split(word).join(" ")));
-  residual = residual.replace(/(20\d{2})年?|\d+月|\d+日|day\d|\d日目|最終日|初日|卒業こんさーと|卒業|卒こん|ふぇす|fes|ぜんぶ|全部|一覧|みせて|見せて|おしえて|教えて|しりたい|知りたい|みたい|見たい|あったっけ|やったっけ|やってた|ってどれ|どれ|どこ|回った|まわった|やった|あった|行われた|おこなわれた|開催された|開催|出た|でた|出演した|ある|あります|ですか|なに|何|w+$/g, " ");
+  residual = residual.replace(/(20\d{2})年?|\d+月|\d+日|day\d|\d日目|最終日|初日|卒業こんさーと|卒業|卒こん|ふぇす|fes|ぜんぶ|全部|一覧|みせて|見せて|おしえて|教えて|しりたい|知りたい|みたい|見たい|あったっけ|やったっけ|やってた|ってどれ|どれ|どこ|回った|まわった|やった|あった|行われた|おこなわれた|開催された|開催|出た|でた|出演した|ある|あります|ですか|何回|何度|何件|何本|何公演|した|やってる|なに|何|w+$/g, " ");
   STOP_NORM.forEach((word) => (residual = residual.split(word).join(" ")));
   residual = residual.split(/\s+/).map((chunk) => chunk.replace(/^[はのがをにでもとへかや]+|[はのがをにでもとへかや]+$/g, "")).filter((chunk) => chunk.length >= 2).join(" ");
   return { shows: matched ? list : [], terms, residual };
