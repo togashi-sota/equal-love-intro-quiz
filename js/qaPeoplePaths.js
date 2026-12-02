@@ -54,6 +54,8 @@ export function resolveMemberPhrase(rawText, { parseQuestion }) {
     [new RegExp(`(.{0,30}?)([^\\s、。「」『』]{2,12}?)(を|の声を|役を)(演じた|演じている|演じてる|担当した|担当している|やった|やっている)${PERSON_WORD}`), (match) => peopleOfRole(match[2], match[1])],
     // 【R17】番組・個人活動の役（「プロ野球ニュースでMCをしてる2人」「めざましテレビでマンスリープレゼンターをやってた子」）
     [new RegExp(`(.{2,30}?)(?:で|の)(?:[^をでのMC]{1,6}の)?(メインMC|MC|司会|パーソナリティ|マンスリー[^をで]{0,12}?プレゼンター|プレゼンター|アシスタント|ナビゲーター|レギュラー)(を|として)?(して(い)?る|してた|やって(い)?る|やってた|務めて(い)?る|務めてた|担当して(い)?る|担当してた)?(の)?(2人|二人|3人|${PERSON_WORD})`), (match) => peopleOfProgram(match[1], match[2])],
+    // 【R18】「プロ野球ニュースのMCって誰がやってる？」：役の言葉のあとに「誰」
+    [new RegExp(`(.{2,30}?)の(メインMC|MC|司会|パーソナリティ|ナビゲーター|アシスタント|マンスリー[^をで]{0,12}?プレゼンター|プレゼンター)(って|は|を)(誰|だれ)`), (match) => peopleOfProgram(match[1], match[2])],
     // 【R17】声優の作品（「シャインポストで声優をしているメンバー」「〜に声優で出てる人」）
     [new RegExp(`(.{2,30}?)(で|に)(声優|声)(を|で|として)(して(い)?る|してた|していた|やって(い)?る|やってた|やっていた|出て(い)?る|出てた|出ていた|出た|出演した|出演していた|担当して(い)?る|担当した)?(2人|二人|${PERSON_WORD})`), (match) => peopleOfVoiceWork(match[1])],
     // 【R18】CM の共演者（「阿部寛と共演したCMに出ているメンバー」「阿部寛とCMで共演したメンバー」）。共演者の登録（coStars）に名前があるときだけ
@@ -244,7 +246,9 @@ function peopleOfCommercial(nameText, tvOnly) {
   BRAND_SHORT.forEach(([pattern, full]) => (text = text.replace(pattern, full)));
   const raw = normalizeTerm(text.replace(/の(福袋|新商品|キャンペーン).*$/, ""));
   if (raw.length < 2) return null;
-  const hits = COMMERCIALS.filter((cm) => (!tvOnly || /テレビCM/.test(cm.kind ?? "")) && (normalizeTerm(cm.brand).includes(raw) || raw.includes(normalizeTerm(cm.brand))));
+  // 【R18】「ソフトバンクのGalaxy Z」：「の」で区切った言葉が全部、企業名・題に入っている CM も
+  const words = raw.split(/の/).filter((word) => word.length >= 2);
+  const hits = COMMERCIALS.filter((cm) => (!tvOnly || /テレビCM/.test(cm.kind ?? "")) && (normalizeTerm(cm.brand).includes(raw) || raw.includes(normalizeTerm(cm.brand)) || (words.length >= 2 && words.every((word) => normalizeTerm(`${cm.brand} ${cm.title ?? ""}`).includes(word)))));
   // 個人の出演の記録がある人（グループ名義の CM は、出演者を1人ずつは数えない。そのことを書く）
   const ids = [...new Set(hits.filter((cm) => (cm.memberIds ?? []).length).flatMap((cm) => cm.memberIds))].filter((id) => MEMBER_BY_ID.has(id));
   if (!ids.length) return null;

@@ -144,6 +144,29 @@ function runCrossTests() {
   assertEqual(ask("今月が誕生日のメンバーは何人？").status, "answer", "R23 「何人？」は0人でも答える");
   assertEqual(last(["瀧脇笙古の出身地は？", "同じ県の出身のメンバーはほかにいる？"]).status, "answer", "R23 同じ出身のメンバー：いなければ0人と答える");
   assertEqual(last(["舞台『けものフレンズ』でニホンオオカミを演じたのは誰？", "その人の出身地は？", "同じ東京都出身の現役メンバーはほかに誰がいる？"]).text.includes("髙松瞳と同じ"), true, "R23 「同じ東京都出身」：値を書いても、前の人を除く");
+  // 【R18（その24）】
+  assertEqual(ask("劇薬中毒の通常盤ってどのタイプですか").text.includes("Type-F"), true, "R24 曲の名前＋通常盤（その曲のシングル）");
+  assertEqual(ask("恋、はじめました。のCDは何タイプ出てますか？").text.includes("6タイプ"), true, "R24 TYPE の数");
+  assertEqual(ask("最新シングルで、映像がついてないCDだけのタイプはどれ？").text.includes("Type-E"), true, "R24 最新シングルの CD だけの TYPE");
+  assertEqual(ask("アニメ『クラスの大嫌いな女子と結婚することになった。』のOPって＝LOVEの何て曲？").status, "answer", "R24 作品名の中の「結婚」を推測の質問にしない");
+  assertEqual(ask("大谷映美里は結婚する？").status, "refuse", "R24 作品名でなければ、今まで通り推測の質問として断る");
+  assertEqual(ask("アニメ『クラスの大嫌いな女子と結婚することになった。』のオープニング曲のセンターは？").text.includes("佐々木舞香"), true, "R24 アニメの主題歌 → その曲のセンター");
+  assertEqual(ask("内緒バナシって何年に配信されたっけ").text.includes("2025年"), true, "R24 「配信された」も発売日の質問");
+  assertEqual(ask("16枚目のシングルの次に出たシングルって何？").text.includes("絶対アイドル辞めないで"), true, "R24 番号で書いたシングルの次のシングル");
+  assertEqual(ask("Be Selfishとナツマトペの間に出たCDシングルを教えてください").text.includes("この空がトリガー"), true, "R24 2曲の間に出たシングル");
+  assertEqual(ask("とーきょードームいつ？").text.includes("2027年1月19日"), true, "R24 会場のかな書き");
+  const dome = askFlow(["ドーム公演の開場って何時から？", "東京の方", "やっぱり名古屋の方を教えて", "名古屋の公演の正式な名前は？", "東京ドームまであとどれくらい？"]);
+  assertEqual(dome[0].status === "candidates" && dome[1].text.includes("16:00") && dome[2].status === "notFound" && dome[3].text.includes("NAGOYA") && dome[4].text.includes("48日"), true, "R24 ドーム公演：確かめる → 場所で選ぶ → 「やっぱり」で言い直す → 候補の正式な名前 → あとどれくらい");
+  assertEqual(ask("1月か2月生まれで、身長が160cm以上のメンバーは？").text.includes("髙松瞳"), true, "R24 「1月か2月生まれ」");
+  assertEqual(ask("いて座のメンバーで、ソロ曲を持ってる人は？").text.includes("山本杏奈"), true, "R24 ソロ曲を持っている人（メンバーの条件）");
+  assertEqual(ask("ソフトバンクのGalaxy ZのCMに出てるメンバーのうち、ソロ曲を持ってる人は？").text.includes("大谷映美里"), false, "R24 CM の人の中から、ソロ曲を持っている人");
+  assertEqual(last(["プロ野球ニュースでMCをしてる2人は？", "その2人を年上の順に並べて", "一番上と一番下は何歳差？"]).intent, "ageGap", "R24 前の答えの人を並べる → 端の2人の年の差");
+  assertEqual(ask("プロ野球ニュースでMCをしてる2人のうち、SASUKEに出たことがあるのは？").text.includes("瀧脇笙古"), true, "R24 2人のうち、記録に名前がある人（「ニュース」を公式の発表と読まない）");
+  assertEqual(ask("劇薬中毒のセンター2人のうち、年下の方の出身地は？").text.includes("茨城県"), true, "R24 2人のうち年下の方 → その人のこと");
+  assertEqual(ask("TVアニメ『シャインポスト』に出た2人のうち、年上の方がセンターの一番新しい曲は？").text.includes("劇薬中毒"), true, "R24 選んだあとに聞くことが続く");
+  assertEqual(ask("結成した日から2周年記念コンサートまで何日？").text.includes("866日"), true, "R24 「〜から（ライブ）まで何日」");
+  assertEqual(last(["劇薬中毒のType-Bに入ってるライブ映像って、どこの会場？", "その映像の1曲目は？", "その曲のセンターは？", "その人が始球式をした球団は？"]).details.join("").includes("日本ハム"), true, "R24 映像の会場 → 映像の1曲目 → センター → 始球式");
+  assertEqual(last(["劇薬中毒のセンターは？", "その人が始球式をした球団は？"]).contextNote.includes("記録があるのは"), true, "R24 2人のうち記録があるのが1人だけなら、その人で答える");
 }
 
 export async function runQaR18Tests() {

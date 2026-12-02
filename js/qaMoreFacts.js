@@ -380,9 +380,18 @@ function answerGroupDays(raw, today) {
   if (!/何日/.test(raw) || !/(デビュー|結成)(した日|して|の日)?から/.test(raw)) return null;
   const debut = CD_BONUS_WORKS.find((work) => work.workId === "single-01")?.releaseDate;
   const formation = HISTORY_EVENTS.find((event) => event.title.includes("グループ名") && /^\d{4}-\d{2}-\d{2}$/.test(event.date ?? ""))?.date;
-  const isDebut = /デビュー/.test(raw);
+  const isDebut = /デビュー(した日|して|の日)?から/.test(raw);
   const base = isDebut ? debut : formation;
   if (!base) return null;
+  // 【R18】「結成した日から2周年記念コンサートまで何日？」：「まで」の先がライブなら、その日まで（今日までにしない）
+  const until = /から(.{2,40}?)まで/.exec(raw);
+  if (until && !/今日|今|現在/.test(until[1])) {
+    const { shows } = matchLiveShows(until[1]);
+    if (shows.length !== 1 || !shows[0].startDate) return null;
+    const end = shows[0].startDate;
+    const span = daysBetween(base, end);
+    return make("answer", "groupDays", { handled: ["countdown"], text: `＝LOVE の${isDebut ? "デビュー（1stシングルの発売日）" : "結成"}（${fmt(base)}）から「${shows[0].title}」（${fmt(end)}）まで、${span.toLocaleString("ja-JP")}日です。`, selectedLiveId: shows[0].key, evidence: [source("＝LOVE の年表・ライブの記録")] });
+  }
   const days = daysBetween(base, today);
   return make("answer", "groupDays", { handled: ["countdown"], text: `＝LOVE の${isDebut ? "デビュー（1stシングルの発売日）" : "結成"}（${fmt(base)}）から、今日（${fmt(today)}）で${days.toLocaleString("ja-JP")}日たちました。`, evidence: [source(isDebut ? "CD のデータ（1stシングルの発売日）から計算" : "年表（結成）から計算")] });
 }

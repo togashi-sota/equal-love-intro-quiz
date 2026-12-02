@@ -64,7 +64,7 @@ export function answerMemberActivityQuestion(parsed, today) {
   if (!list.length) return make("notFound", "memberActivityLookup", { reason: "noData", text: `${name}の個人活動の記録に、「${what}」に当てはまるものは登録されていません。`, evidence: [EVIDENCE] });
   const line = (activity) => `「${activity.title}」（${activity.startDate ? fmt(activity.startDate) : ""}${activity.endDate && activity.endDate !== activity.startDate ? `〜${fmt(activity.endDate)}` : activity.status === "ongoing" ? "〜" : ""}）`;
   return make("answer", "memberActivityLookup", {
-    text: `${name}の個人活動で「${what}」に当てはまるのは、${list.map(line).join("・")}です。${asksPlace ? list.map((activity) => String(activity.description ?? "").split(/(?<=。)/).find((part) => /で開催|会場|ホール|劇場|アリーナ|スタジアム|センター|ボール|ドーム/.test(part)) ?? "").filter(Boolean).join("") || "会場は登録されていません。" : ""}`,
+    text: `${name}の個人活動で「${what}」に当てはまるのは、${list.map(line).join("・")}です。${asksPlace ? list.map((activity) => (String(activity.description ?? "").match(/[^。]*。|[^。]+$/g) ?? []).find((part) => /で開催|会場|ホール|劇場|アリーナ|スタジアム|センター|ボール|ドーム/.test(part)) ?? "").filter(Boolean).join("") || "会場は登録されていません。" : ""}`,
     details: list.map((activity) => String(activity.description ?? "").split("。")[0]).filter(Boolean).slice(0, 3),
     refs: activityRefs(list),
     answerMemberId: memberId,

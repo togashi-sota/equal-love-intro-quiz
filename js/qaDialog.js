@@ -92,7 +92,9 @@ function candidateAttrs(candidate) {
   const time = /昼/.test(label) ? "昼" : /夜/.test(label) ? "夜" : /第?1部/.test(label) ? "1部" : /第?2部/.test(label) ? "2部" : null;
   // 【R18】ライブの候補は、公演の日を全部持つ（「2021年1月17日の方」「2021年の方」でも選べるように）
   const dates = [...new Set([date, ...(candidate.dates ?? candidate.attrs?.dates ?? [])].filter(Boolean))];
-  return { date, year, years: [...new Set([year, ...dates.map((value) => value.slice(0, 4))].filter(Boolean))], dates, day: day ? Number(day) : null, time };
+  // 【R18】場所（「東京の方」「名古屋の方」）：候補の会場・都市の言葉
+  const place = candidate.place ?? candidate.attrs?.place ?? null;
+  return { date, year, years: [...new Set([year, ...dates.map((value) => value.slice(0, 4))].filter(Boolean))], dates, day: day ? Number(day) : null, time, place };
 }
 
 // 候補を出した答えから、残す形にする（候補の質問・id があれば一緒に）
@@ -141,9 +143,12 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
   if (!clarify?.candidates?.length) return null;
   const pending = clarify.chosen === null;
   // 選んだ後は、言い直しだけを受け付ける（それ以外の質問はふつうに答える）
-  let text = String(rawText ?? "").normalize("NFKC").trim().replace(LEAD, "").replace(/[。！!？?]+$/, "");
+  const rawReply = String(rawText ?? "").normalize("NFKC").trim();
+  // 【R18】「やっぱり名古屋の方を教えて」：頭の「やっぱり」は言い直し
+  const changedMind = /^(やっぱり|やっぱ)/.test(rawReply.replace(/^(じゃあ|じゃ|えっと|うーん|あ、|あっ|ごめん)[、,\s]*/, ""));
+  let text = rawReply.replace(LEAD, "").replace(/[。！!？?]+$/, "").replace(/(を)?(教えて|おしえて)(ください|下さい)?$/, "");
   if (!text || text.length > 24) return null;
-  const correction = CORRECTION.test(text);
+  const correction = CORRECTION.test(text) || changedMind;
   if (!pending && !correction) return null;
   const candidates = clarify.candidates;
   // 言い直しのときは、選んだ候補を除いた残りから選ぶ
@@ -167,6 +172,9 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
   // 1. 名前（候補の名前の一部・候補の名前を含む返事）
   const byLabel = pool.filter((entry) => core.length >= 2 && (key(entry.candidate.label).includes(key(core)) || key(core).includes(key(entry.candidate.label))));
   if (byLabel.length === 1) return choose(byLabel[0], "名前");
+  // 1b. 場所（「東京の方」「名古屋の方」）：候補の会場・都市の言葉
+  const byPlace = pool.filter((entry) => core.length >= 2 && entry.candidate.attrs?.place && key(entry.candidate.attrs.place).includes(key(core)));
+  if (byPlace.length === 1) return choose(byPlace[0], "場所");
   // 2. メンバーの名前・愛称（「樹愛羅のほう」）
   const memberIds = options.parseQuestion ? options.parseQuestion(core).memberIds ?? [] : [];
   if (memberIds.length === 1) {

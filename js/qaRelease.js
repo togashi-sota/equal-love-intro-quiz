@@ -43,13 +43,28 @@ function answerSingleNeighbor(raw, date, label) {
   // 同じ日のシングル（その曲が入っているシングル）は数えない
   const target = next ? after : before;
   if (!target) return make("notFound", "releaseNeighbor", { reason: "noData", text: `${label}より${next ? "後" : "前"}に出たシングルは、登録されていません。`, evidence: [SONG_EVIDENCE] });
-  const sameNote = same.length ? `（${same.map((work) => `${work.number}枚目のシングル`).join("・")}${same.some((work) => label.includes(work.title)) ? "" : "と同じ日"}）` : "";
+  // その曲が入っているシングルなら番号を、別のシングルなら「と同じ日」を書く（そのシングル自身のことなら書かない）
+  const sameOthers = same.filter((work) => !label.includes(`「${work.title}」`) || !/シングル/.test(label));
+  const sameNote = sameOthers.length && !(same.length === 1 && label.includes(`${same[0].number}`) && label.includes(`「${same[0].title}」`)) ? `（${sameOthers.map((work) => `${work.number}枚目のシングル`).join("・")}${sameOthers.some((work) => label.includes(work.title)) ? "" : "と同じ日"}）` : "";
   return make("answer", "releaseNeighbor", { text: `${label}${sameNote}の${next ? "次" : "ひとつ前"}に出たシングルは、${cdBonusWorkLabel(target)}「${target.title}」（${target.number}枚目・${fmt(target.releaseDate)}）です。`, subjectWorkId: target.workId, evidence: [SONG_EVIDENCE] });
 }
 
 export function answerReleaseQuestion(parsed) {
   const raw = parsed.raw.normalize("NFKC");
   // 作品（アルバム・シングル）が主語：「1stアルバム「全部、内緒。」は、何枚目と何枚目のシングルの間に出た？」
+  // 【R18】2曲の間に出たシングル（「Be Selfishとナツマトペの間に出たCDシングル」）：2曲の最初に出た日の間（両端の日は入れない）
+  if (parsed.songIds.length === 2 && /間|あいだ/.test(raw) && /シングル|CD/.test(raw)) {
+    const [a, b] = parsed.songIds.map((id) => SONGS.find((entry) => entry.id === id)).filter((song) => song?.releaseDate).sort((x, y) => x.releaseDate.localeCompare(y.releaseDate));
+    if (a && b) {
+      const between = SINGLES.filter((entry) => entry.releaseDate > a.releaseDate && entry.releaseDate < b.releaseDate);
+      const head = `「${a.title}」（${fmt(a.releaseDate)}）と「${b.title}」（${fmt(b.releaseDate)}）の間に出た CD シングル`;
+      if (!between.length) return make("answer", "releaseBetween", { text: `${head}は、ありません（0作）。`, answerCount: 0, evidence: [SONG_EVIDENCE] });
+      return make("answer", "releaseBetween", { text: `${head}は、${between.map((entry) => `${label(entry)}（${entry.number}枚目・${fmt(entry.releaseDate)}）`).join("・")}です。`, answerWorkIds: between.map((entry) => entry.workId), subjectWorkId: between.length === 1 ? between[0].workId : null, details: ["曲の日付は、その曲が最初に出た日です。両方の曲が出た日のシングルは入れていません。"], evidence: [SONG_EVIDENCE] });
+    }
+  }
+  // 【R18】「16枚目のシングルの次に出たシングル」：番号で書いたシングルも
+  const numberedSingle = !parsed.songIds.length && !parsed.workIds.length && parsed.workNumber && /シングル/.test(raw) && !/アルバム/.test(raw) ? CD_BONUS_WORKS.find((entry) => entry.workId === `single-${String(parsed.workNumber).padStart(2, "0")}`) : null;
+  if (numberedSingle?.releaseDate && SINGLE_NEIGHBOR.test(raw)) return answerSingleNeighbor(raw, numberedSingle.releaseDate, `${cdBonusWorkLabel(numberedSingle)}「${numberedSingle.title}」`);
   const work = !parsed.songIds.length ? (parsed.workIds.length === 1 ? CD_BONUS_WORKS.find((entry) => entry.workId === parsed.workIds[0]) : parsed.workNumber && /アルバム/.test(raw) ? CD_BONUS_WORKS.find((entry) => entry.workId === `album-${String(parsed.workNumber).padStart(2, "0")}`) : null) : null;
   if (work?.releaseDate && (POSITION_ASK.test(raw) || /何枚目と何枚目の(シングルの)?間/.test(raw))) {
     const { before, after } = singlesAround(work.releaseDate);

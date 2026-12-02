@@ -769,7 +769,7 @@ function answerFacts(refs, key, { topicMemberId, today, raw }) {
       else lines.push(`${label}：会場は登録されていません`);
     } else if (key === "venue" && ref.type === REF_TYPE.ACTIVITY) {
       // 【R18】個人活動（ソロコンサートなど）の会場：説明文の、会場を書いた文
-      const sentence = String(record.description ?? "").split(/(?<=。)/).find((part) => /で開催|会場|ホール|劇場|アリーナ|スタジアム|センター|ボール|ドーム/.test(part));
+      const sentence = (String(record.description ?? "").match(/[^。]*。|[^。]+$/g) ?? []).find((part) => /で開催|会場|ホール|劇場|アリーナ|スタジアム|センター|ボール|ドーム/.test(part));
       if (sentence) { lines.push(`${label}：「${sentence.trim()}」（説明文より）`); found += 1; }
       else lines.push(`${label}：会場は登録されていません`);
     } else if (key === "frequency" && ref.type === REF_TYPE.ACTIVITY) {

@@ -10,6 +10,7 @@ import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
 import { TV_APPEARANCES } from "./data/tvAppearances.js";
 import { COMMERCIALS } from "./data/commercials.js";
 import { normalizeTerm } from "./qaText.js";
+import { GROUP_INFO } from "./data/groupInfo.js";
 
 const SINGLE_TITLE = (number, kind = "single") => {
   const work = CD_BONUS_WORKS.find((entry) => entry.workId === `${kind}-${String(number).padStart(2, "0")}`);
@@ -44,6 +45,14 @@ export function resolveSongPhrase(rawText) {
       if (songs.length !== 1) return null;
       const song = SONGS.find((entry) => entry.id === songs[0].songId);
       return song ? { song, why: `「${first.program}」に初めて出た${first.date.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, "$1年$2月$3日")}に歌った曲は「${song.title}」` } : null;
+    }],
+    // 【R18】アニメの主題歌（「アニメ『クラスの大嫌いな女子と結婚することになった。』のオープニング曲」）：＝LOVE の紹介のアニメの主題歌の登録
+    [/(?:TVアニメ|アニメ)?[『「]?([^『』「」]{3,60}?)[』」]?の(OP|ED|オープニング|エンディング|主題歌)(テーマ)?(の曲|曲|ソング)?/i, (m) => {
+      const key = normalizeTerm(m[1]);
+      const kind = /OP|オープニング/i.test(m[2]) ? "OP" : /ED|エンディング/i.test(m[2]) ? "ED" : null;
+      const hits = (GROUP_INFO.animeSongs ?? []).filter((entry) => normalizeTerm(entry.animeTitle).length >= 3 && (key.includes(normalizeTerm(entry.animeTitle)) || normalizeTerm(entry.animeTitle).includes(key)) && (!kind || entry.themeType === kind));
+      const song = hits.length === 1 ? SONGS.find((item) => item.title === hits[0].title) : null;
+      return song ? { song, why: `アニメ『${hits[0].animeTitle}』の${hits[0].themeType === "OP" ? "オープニング" : hits[0].themeType === "ED" ? "エンディング" : ""}主題歌は「${song.title}」` } : null;
     }],
     // 【R18】CM で流れた・使われた・替え歌にした曲（「ホットペッパービューティーのWebCMでBGMになった曲」）：CM の説明に『』で書かれた曲（1曲のときだけ）
     [/(.{2,40}?)の(テレビ|Web|WEB)?CM(で|に)(BGM(に|と)?(なった|して|として使われた|として流れた)|流れ(た|てた|ている|てる|ていた)|使われ(た|てた|ている|てる|ていた)|替え歌(に)?(した|された|になった)|起用された)曲/i, (m) => {

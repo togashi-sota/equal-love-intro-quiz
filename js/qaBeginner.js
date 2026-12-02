@@ -119,6 +119,8 @@ function workFrom(parsed) {
     const song = SONGS.find((entry) => entry.id === parsed.songIds[0]);
     return CD_BONUS_WORKS.find((work) => work.workId === song?.workId) ?? null;
   }
+  // 【R18】「最新シングル」「一番新しいシングル」：発売日がいちばん新しいシングル
+  if (/最新(の)?シングル|一番新しいシングル|いちばん新しいシングル/.test(raw)) return CD_BONUS_WORKS.filter((work) => work.kind === "single" && work.releaseDate && (work.types ?? []).length).sort((a, b) => b.releaseDate.localeCompare(a.releaseDate))[0] ?? null;
   const numbered = /(\d{1,2})(?:st|nd|rd|th|枚目)(?:の)?(シングル|アルバム)/i.exec(raw);
   if (numbered) return CD_BONUS_WORKS.find((work) => work.workId === `${numbered[2] === "アルバム" ? "album" : "single"}-${String(numbered[1]).padStart(2, "0")}`) ?? null;
   return null;
@@ -134,7 +136,11 @@ function answerEditionContents(parsed) {
   const work = workFrom(parsed);
   if (!work || (work.types ?? []).length < 2) return null;
   const cdOnlyAsk = /CDだけ|CDのみ|CD only|ディスクが(付かない|ない|無い)|映像(が|の)?(付かない|ない|無い)/i.test(raw);
-  const regularAsk = /通常盤/.test(raw) && /何が|なにが|中身|入って|収録|内容/.test(raw);
+  const regularAsk = /通常盤/.test(raw) && /何が|なにが|中身|入って|収録|内容|どの(タイプ|TYPE|Type)|どれ|(は|って)(何|なに)/i.test(raw);
+  // 【R18】「何タイプ出てる？」：TYPE の数
+  if (!cdOnlyAsk && !regularAsk && /何タイプ|何種類|(タイプ|TYPE|Type)(は|って)?(いくつ|何個|何種|全部で)/i.test(raw) && !/何が入|中身|それぞれ|内容|特典|初回/.test(raw)) {
+    return make("answer", "typeCount", { guarded: true, text: `${cdBonusWorkLabel(work)}「${work.title}」の CD は、${work.types.length}タイプです：${work.types.map((type) => `${type.name}（${[type.edition, type.disc ? `${type.disc}付き` : "CD のみ"].filter(Boolean).join("・")}）`).join("、")}。`, answerCount: work.types.length, subjectWorkId: work.workId, evidence: [CD_EVIDENCE] });
+  }
   if (!cdOnlyAsk && !regularAsk) return null;
   const regularTypes = work.types.filter((type) => /^通常盤/.test(type.edition ?? ""));
   const types = cdOnlyAsk ? work.types.filter((type) => /CD\s*のみ|CD only/i.test(type.format ?? "") || !type.disc) : regularTypes;

@@ -134,7 +134,15 @@ function extractMemberFilters(raw, today = null) {
   const birthYear = birthCompare ? null : /((?:19|20)\d{2})年生まれ/.exec(raw)?.[1];
   if (birthYear) filters.push({ key: "birthYear", label: `${birthYear}年生まれ`, test: (m) => String(m.birthday ?? "").startsWith(birthYear), value: (m) => (m.birthday ? fmt(m.birthday) : null) });
   // 【R17】生まれた月（「3月生まれ」）
-  const birthMonth = !birthCompare && !birthYear ? /(?<![\d年])(\d{1,2})月生まれ/.exec(raw)?.[1] : null;
+  // 【R18】「1月か2月生まれ」「1月と2月生まれ」：どちらかの月
+  const birthMonths = !birthCompare && !birthYear ? /(?:^|[^\d年])(\d{1,2})月(?:か|と|・|、|または|や)(\d{1,2})月生まれ/.exec(raw) : null;
+  if (birthMonths) {
+    const months = [Number(birthMonths[1]), Number(birthMonths[2])].filter((n) => n >= 1 && n <= 12);
+    if (months.length === 2) filters.push({ key: "birthMonth", label: `${months[0]}月か${months[1]}月生まれ`, test: (m) => months.includes(Number(String(m.birthday ?? "").slice(5, 7))), value: (m) => (m.birthday ? fmt(m.birthday) : null) });
+  }
+  const birthMonth = !birthCompare && !birthYear && !birthMonths ? /(?:^|[^\d年])(\d{1,2})月生まれ/.exec(raw)?.[1] : null;
+  // 【R18】ソロ曲を持っている人（歌唱メンバーが1人の曲の登録）
+  if (/ソロ曲(を|が)?(持って|もって|ある|出して|歌って)/.test(raw)) filters.push({ key: "hasSolo", label: "ソロ曲を持っている", test: (m) => SONGS.some((song) => (song.members ?? []).length === 1 && song.members[0] === m.name), value: (m) => SONGS.filter((song) => (song.members ?? []).length === 1 && song.members[0] === m.name).map((song) => `「${song.title}」`).join("・") || null });
   if (birthMonth && Number(birthMonth) >= 1 && Number(birthMonth) <= 12) filters.push({ key: "birthMonth", label: `${Number(birthMonth)}月生まれ`, test: (m) => Number(String(m.birthday ?? "").slice(5, 7)) === Number(birthMonth), value: (m) => (m.birthday ? fmt(m.birthday) : null) });
   // 【R17】年齢の比較（「25歳以上」「20代」）：今日の年齢で比べる
   const ageCompare = /(\d{1,2})歳(以上|以下|未満|より上|より下|超え|より若い)/.exec(raw);
