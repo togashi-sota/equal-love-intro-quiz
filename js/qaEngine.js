@@ -1102,7 +1102,14 @@ function answerWorks(memberId, kind, parsed = null, today = todayForActivities) 
 function answerDrama(memberId, parsed = null, today = todayForActivities) {
   const name = nameOf(memberId);
   const futureOnly = parsed ? /次の|次回|今後|これから|決まって|予定/.test(parsed.raw) : false;
-  const list = MEMBER_ACTIVITIES.filter((activity) => (activity.memberId === memberId || (activity.relatedMemberIds ?? []).includes(memberId)) && /ドラマ|映画/.test(`${activity.title}${activity.description ?? ""}`) && (!futureOnly || (activity.startDate ?? "") >= today));
+  let list = MEMBER_ACTIVITIES.filter((activity) => (activity.memberId === memberId || (activity.relatedMemberIds ?? []).includes(memberId)) && /ドラマ|映画/.test(`${activity.title}${activity.description ?? ""}`) && (!futureOnly || (activity.startDate ?? "") >= today));
+  // 【R17】「映画」「ドラマ」「実写」と聞かれたら、その種類の記録だけ（当たるものがあるときだけ絞る）
+  let narrowed = list;
+  const raw = parsed?.raw?.normalize("NFKC") ?? "";
+  if (/映画/.test(raw) && !/ドラマ/.test(raw) && narrowed.some((activity) => /映画/.test(`${activity.title}${activity.description ?? ""}`))) narrowed = narrowed.filter((activity) => /映画/.test(`${activity.title}${activity.description ?? ""}`));
+  if (/ドラマ/.test(raw) && !/映画/.test(raw) && narrowed.some((activity) => /ドラマ/.test(activity.title))) narrowed = narrowed.filter((activity) => /ドラマ/.test(activity.title));
+  if (/実写/.test(raw) && narrowed.some((activity) => /実写/.test(`${activity.title}${activity.description ?? ""}`))) narrowed = narrowed.filter((activity) => /実写/.test(`${activity.title}${activity.description ?? ""}`));
+  list = narrowed;
   if (!list.length && futureOnly) return notFound("memberDrama", `${QA_NOT_FOUND_TEXT}${name}のこれからのドラマ・映画の出演は、アプリに登録されていません。`, { details: ["まだ発表されていない出演は入っていません。"], links: [memberLink(memberId)] });
   if (!list.length) return notFound("memberDrama", `${QA_NOT_FOUND_TEXT}${name}のドラマ・映画の出演は、アプリに登録されていません。`, { links: [memberLink(memberId)] });
   return result(QA_STATUS.ANSWER, "memberDrama", {

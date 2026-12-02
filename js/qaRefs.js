@@ -500,6 +500,19 @@ export function resolveRefFollowUp(parsed, conversation, today) {
       }
     }
     if (!found) return null;
+    // 「その会場はどこ？」が2つ以上の記録を指すときは、勝手に選ばず確かめる（「それぞれ」「両方」と聞かれたときは全部答える）
+    // 種類の言葉（「その映画」「そのドラマ」）があれば、その種類の記録に絞る
+    const kindWord = /^(?:その|この)(映画|ドラマ|舞台|ミュージカル|アニメ|ラジオ|番組|CM|ゲーム|朗読劇)/.exec(raw)?.[1];
+    if (kindWord && found.refs.length >= 2) {
+      const narrowed = found.refs.filter((ref) => { const record = recordOf(ref); return record && `${record.title ?? ""} ${record.category ?? ""} ${record.description ?? ""} ${ref.type === REF_TYPE.COMMERCIAL ? "CM" : ""}`.includes(kindWord); });
+      if (narrowed.length >= 1) found = { ...found, refs: narrowed };
+    }
+    if (found.refs.length >= 2 && found.refs.length <= 6 && /^(その|この)/.test(raw) && !/それぞれ|全部|両方|みんな|2つとも|二つとも/.test(raw)) {
+      const rows = found.refs.map((ref) => ({ ref, record: recordOf(ref) })).filter((row) => row.record);
+      if (rows.length >= 2) {
+        return { kind: "answerText", answer: make("candidates", "ambiguousReference", { text: `前の答えに${rows.length}件あります。どれのことですか？`, candidates: rows.map(({ ref, record }) => ({ label: labelOf(ref, record), question: `${record.title ?? labelOf(ref, record)}の${raw.replace(/^(その|この)/, "")}` })), evidence: [source("前の答えに出た記録")] }) };
+      }
+    }
     if (!attribute) {
       const quoted = quoteFromRecords(found.refs.slice(0, 8), raw);
       if (quoted) return { kind: "answerText", answer: quoted };
@@ -765,7 +778,7 @@ function answerFacts(refs, key, { topicMemberId, today, raw }) {
       // いつ・そのほか：日付
       const date = ref.type === REF_TYPE.COMMERCIAL ? record.date ?? record.startDate : ref.type === REF_TYPE.TV ? record.date : ref.type === REF_TYPE.ACTIVITY ? record.startDate : null;
       const when = ref.type === REF_TYPE.STAGE ? record.period ?? record.yearLabel : ref.type === REF_TYPE.VOICE ? record.yearLabel : ref.type === REF_TYPE.ANIME ? record.broadcast ?? record.year : date ? fmt(date) : null;
-      const range = ref.type === REF_TYPE.ACTIVITY && record.endDate ? `〜${fmt(record.endDate)}` : ref.type === REF_TYPE.ACTIVITY && date ? "〜" : "";
+      const range = ref.type === REF_TYPE.ACTIVITY && record.endDate && record.endDate !== date ? `〜${fmt(record.endDate)}` : ref.type === REF_TYPE.ACTIVITY && date && !record.endDate ? "〜" : "";
       if (when) { lines.push(`${label}：${when}${range}${ref.type === REF_TYPE.COMMERCIAL ? "（公開・発表の日）" : ""}`); found += 1; }
       else lines.push(`${label}：日付は登録されていません`);
     }
