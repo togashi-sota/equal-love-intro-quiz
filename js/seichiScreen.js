@@ -1330,7 +1330,7 @@ export function renderSpotDetail(spotId) {
     "div",
     { class: "seichi-spot-actions", id: "seichi-spot-actions" },
     h("button", { class: "seichi-action", type: "button", id: "seichi-spot-wish", onclick: () => { ui.callbacks.playClickSound?.(); ui.store.setWished(spot.spotId, !ui.store.isWished(spot.spotId)); } }),
-    h("button", { class: "seichi-action", type: "button", text: "✓ 巡礼の記録へ", onclick: () => document.getElementById("seichi-spot-records")?.scrollIntoView({ block: "start", behavior: "smooth" }) }),
+    h("button", { class: "seichi-action", type: "button", text: "✓ 記録する", onclick: () => document.getElementById("seichi-spot-records")?.scrollIntoView({ block: "start", behavior: "smooth" }) }),
     h("button", {
       class: "seichi-action",
       type: "button",
