@@ -24,7 +24,7 @@ export const QA_SUBJECT_KIND = Object.freeze({ MEMBER: "member", SONG: "song", W
 export function createQaConversation() {
   // 【R16】lastResultSet：前の答えの一覧（js/qaResultSet.js）／selectedLiveId：一覧から選んだライブ／lastAnswerSongId：前の答えに出た曲
   // selectedVenueTerms：一覧を会場の言葉で絞って選んだときの言葉（ツアーの中の公演を選ぶ）／lastSetlistItem：前の答えの曲順の行（「それ誰が歌ったの？」）
-  return { subject: null, lastQuestion: null, lastIntent: null, lastRange: null, lastPerfId: null, lastAnswerMemberId: null, lastResultSet: null, selectedLiveId: null, selectedVenueTerms: [], lastAnswerSongId: null, lastSetlistItem: null, turns: 0 };
+  return { subject: null, lastQuestion: null, lastIntent: null, lastRange: null, lastPerfId: null, lastAnswerMemberId: null, lastAnswerMemberIds: [], lastResultSet: null, selectedLiveId: null, selectedVenueTerms: [], lastAnswerSongId: null, lastSetlistItem: null, turns: 0 };
 }
 
 export function resetQaConversation(conversation) {
@@ -35,6 +35,7 @@ export function resetQaConversation(conversation) {
   conversation.lastRange = null;
   conversation.lastPerfId = null;
   conversation.lastAnswerMemberId = null;
+  conversation.lastAnswerMemberIds = [];
   conversation.lastResultSet = null;
   conversation.selectedLiveId = null;
   conversation.selectedVenueTerms = [];
@@ -83,6 +84,7 @@ export function rememberQaTurn(conversation, effectiveQuestion, subject, answerI
     conversation.lastRange = answerInfo.range ?? null;
     conversation.lastPerfId = answerInfo.perfId ?? null;
     conversation.lastAnswerMemberId = answerInfo.answerMemberId ?? null;
+    conversation.lastAnswerMemberIds = answerInfo.answerMemberIds ?? (answerInfo.answerMemberId ? [answerInfo.answerMemberId] : []);
     conversation.lastAnswerSongId = answerInfo.answerSongId ?? null;
     // 一覧は、新しい答えの一覧に置きかえる（一覧の無い答えのときは消す。古い一覧を「その中で」に使わない）
     conversation.lastResultSet = answerInfo.resultSet ?? null;

@@ -217,13 +217,15 @@ function answerSongFilter(memberIds, period, raw) {
 }
 
 // 【R16】歌唱メンバーの登録（ユニット曲の members）で、その人たちが歌う曲。「2人の」「だけ」なら、ちょうどその人たちの曲
-function answerUnitSongs(memberIds, raw) {
+function answerUnitSongs(memberIds, raw, period = null) {
   const names = memberIds.map(nameOf);
-  const exact = /2人の|ふたりの|二人の|2人で|ふたりで|二人で|だけ/.test(raw);
-  const list = SONGS.filter((song) => (song.members ?? []).length && names.every((name) => song.members.includes(name)) && (!exact || song.members.length === names.length)).sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
-  const who = `${names.join("と")}${exact ? `の${names.length}人` : ""}`;
+  // 何人の曲か：ソロ＝1人・2人組＝2人。名前が2人以上で「2人の」「だけ」なら、ちょうどその人たち
+  const size = /ソロ/.test(raw) ? 1 : /2人組|二人組|ふたり組|2人の|ふたりの|二人の|2人で|ふたりで|二人で/.test(raw) ? 2 : /3人組|三人組/.test(raw) ? 3 : null;
+  const exact = names.length >= 2 && (size === names.length || /だけ/.test(raw));
+  const list = SONGS.filter((song) => (song.members ?? []).length && names.every((name) => song.members.includes(name)) && (!size || song.members.length === size) && (!exact || song.members.length === names.length) && (!period || (song.releaseDate >= period.from && song.releaseDate <= period.to))).sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
+  const who = `${period ? `${period.label}の` : ""}${names.join("と")}${exact ? `の${names.length}人` : ""}${size && !exact && size > 1 ? `が入った${size}人組` : ""}`;
   if (!list.length) return notFound("unitSongs", `${who}が歌う曲（歌唱メンバーの登録）は、アプリに登録されていません。`, { reason: "noData", details: ["ユニット曲の歌唱メンバーの登録で調べています。"] });
-  return answer("unitSongs", `${who}が歌う曲は、登録上${list.length}曲です：${list.map((song) => `「${song.title}」`).join("・")}。`, {
+  return answer("unitSongs", `${who}${size === 1 ? "のソロ曲（歌唱メンバーが1人の曲）" : "が歌う曲"}は、登録上${list.length}曲です：${list.map((song) => `「${song.title}」`).join("・")}。`, {
     details: list.map((song) => `${fmt(song.releaseDate)}：「${song.title}」（${song.single}・歌唱 ${song.members.join("・")}）`),
     answerSongId: list.length === 1 ? list[0].id : null,
     resultSet: makeResultSet("song", `${who}の曲`, songItems(list), "asc"),
@@ -363,8 +365,9 @@ export function answerByConditions(parsed, today) {
   if (memberIds.length && !hasSong && /センター|真ん中/.test(raw) && (period || /表題曲|シングル|2人で|ふたりで|二人で|2人だけ|ふたりだけ|Wセンター|ダブルセンター|以外/.test(raw)) && !/ライブ|公演|コンサート|フェス|ツアー/.test(raw)) {
     return answerSongFilter(memberIds, period, raw);
   }
-  // 2a. 2人以上のユニット曲（「佐々木舞香と野口衣織の2人のユニット曲ってある？」）：歌唱メンバーの登録で
-  if (memberIds.length >= 2 && !hasSong && /ユニット|2人で歌|ふたりで歌|二人で歌|で歌ってる曲|が歌ってる曲/.test(raw) && !/センター/.test(raw)) return answerUnitSongs(memberIds, raw);
+  // 2a. ユニット曲・ソロ曲（「佐々木舞香と野口衣織の2人のユニット曲ってある？」「いおりのソロ曲」「野口衣織が歌ってる2人組のユニット曲」）：歌唱メンバーの登録で
+  const unitAsked = /ソロ曲|ソロの曲|ソロで歌|ユニット曲|ユニットの曲|2人組|二人組|ふたり組|3人組|三人組/.test(raw) || (memberIds.length >= 2 && /ユニット|2人で歌|ふたりで歌|二人で歌|で歌ってる曲|が歌ってる曲/.test(raw));
+  if (memberIds.length >= 1 && !hasSong && unitAsked && !/センター|ライブ|公演|コンサート|セトリ/.test(raw)) return answerUnitSongs(memberIds, raw, period);
   // 2b. メンバーの名前の無いセンター曲 × 期間（「2024年以降のセンター曲は何曲？」）
   if (!memberIds.length && !hasSong && period && /センター/.test(raw) && /曲/.test(raw)) return answerCenterSongsInPeriod(period);
   // 3a. メンバー × 番組名 × 期間（「2025年に佐々木舞香がラヴィット！に出た日」）：テレビ出演の記録を番組名でも絞る

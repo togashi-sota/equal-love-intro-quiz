@@ -80,8 +80,10 @@ export function tvItems(rows) {
 export function stageItems(works, memberId) {
   return works.map((work) => item("activity", work.id ?? work.title, work.title, String(work.sortKey ?? "").slice(0, 10) || null, `${work.yearLabel ?? ""} ${(work.casts ?? []).find((cast) => cast.memberId === memberId)?.role ?? ""}`));
 }
+// 企業名の略称（「マックのCM」）
+const BRAND_ALIASES = [[/マクドナルド/, "マック マクド"], [/ソフトバンク/, "SoftBank"], [/セブン-イレブン|セブンイレブン/, "セブン"], [/ファミリーマート/, "ファミマ"], [/ケンタッキー/, "ケンタ"]];
 export function commercialItems(list, dateOf, memberIdsOf) {
-  return list.map((cm) => item("commercial", cm.id, `${cm.brand}${cm.title ? (/[「」]/.test(cm.title) ? ` ${cm.title}` : `「${cm.title}」`) : ""}`, dateOf(cm) || null, `${cm.brand} ${cm.title ?? ""} ${cm.kind ?? ""} ${cm.coStars ?? ""}`, { memberIds: memberIdsOf(cm) }));
+  return list.map((cm) => item("commercial", cm.id, `${cm.brand}${cm.title ? (/[「」]/.test(cm.title) ? ` ${cm.title}` : `「${cm.title}」`) : ""}`, dateOf(cm) || null, `${cm.brand} ${cm.title ?? ""} ${cm.kind ?? ""} ${cm.coStars ?? ""} ${BRAND_ALIASES.filter(([pattern]) => pattern.test(cm.brand ?? "")).map(([, alias]) => alias).join(" ")}`, { memberIds: memberIdsOf(cm) }));
 }
 
 export function setlistSongItems(perf) {
@@ -110,8 +112,8 @@ const COUNT_WORDS = /何件|何個|いくつ|何曲|何回|何人|何本|何公�
 const PICKS = [
   [/一番上|いちばん上|一つ目|1つ目|1番目|一番目|最初の(?!曲)|先頭/, "first"],
   [/一番下|いちばん下|最後の(?!曲)|末尾/, "last"],
-  [/一番新しい|いちばん新しい|最新の|最近の(?!順)|一番最近|いちばん最近|直近/, "newest"],
-  [/一番古い|いちばん古い|最初に出た|一番昔|一番早い|いちばん早い|一番最初/, "oldest"],
+  [/一番新しい|いちばん新しい|最新の|最近の(?!順)|一番最近|いちばん最近|直近|新しい方|新しいほう|後に出た方|あとに出た方/, "newest"],
+  [/一番古い|いちばん古い|最初に出た|一番昔|一番早い|いちばん早い|一番最初|古い方|古いほう|一番前に出た|いちばん前に出た|先に出た方|初めての|はじめての/, "oldest"],
 ];
 const NTH = /(\d+)番目|上から(\d+)つ目|(\d+)つ目/;
 // 一覧の種類と、質問の中の種類の言葉が合わないときは、一覧を指していない（「一番新しいシングルは？」を、ライブの一覧から選ばない）
@@ -119,7 +121,7 @@ const TYPE_WORDS = { live: /ライブ|公演|コンサート|ツアー/, song: /
 const OTHER_KIND_WORDS = /シングル|アルバム|CD|曲|ライブ|公演|動画|番組|テレビ|ラジオ|メンバー|予定/g;
 
 // 絞り込みの言葉にしない言葉
-const STOP = ["その中で", "その中の", "その中", "そのうち", "この中", "中から", "中で", "それらの", "その一覧", "一覧", "そこから", "そっから", "やつ", "もの", "のほう", "の方", "ほう", "のは", "のって", "って", "だけ", "のみ", "教えて", "おしえて", "知りたい", "見せて", "ある", "あった", "どれ", "どの", "何", "なに", "は", "の", "が", "を", "に", "で", "も", "と", "か", "？", "?", "公演", "ライブ", "コンサート", "曲", "動画", "予定", "番組", "メンバー", "にして", "して", "並べて", "並べ替えて", "なのは", "なの", "出てるの", "出てる", "歌った", "やった", "披露した", "セトリ", "セットリスト", "では"];
+const STOP = ["その中で", "その中の", "その中", "そのうち", "この中", "中から", "中で", "それらの", "その一覧", "一覧", "そこから", "そっから", "やつ", "もの", "のほう", "の方", "ほう", "のは", "のって", "って", "だけ", "のみ", "教えて", "おしえて", "知りたい", "見せて", "ある", "あった", "どれ", "どの", "何", "なに", "は", "の", "が", "を", "に", "で", "も", "と", "か", "？", "?", "公演", "ライブ", "コンサート", "曲", "動画", "予定", "番組", "メンバー", "にして", "して", "並べて", "並べ替えて", "なのは", "なの", "出てるの", "出てる", "歌った", "やった", "披露した", "セトリ", "セットリスト", "では", "一番", "いちばん"];
 const STOP_NORM = [...new Set(STOP.map((word) => normalizeTerm(word)).filter(Boolean))].sort((a, b) => b.length - a.length);
 
 function filterTerms(raw) {
@@ -174,13 +176,14 @@ export function detectResultOp(rawText, resultSet, { memberIds = [], year: yearI
   }
   if (!ref && !(short && (sort || pickEntry || nth || (count && !hasOtherEntity)))) return null;
   if (hasOtherEntity && !ref) return null;
-  const terms = ref ? filterTerms(raw).filter((term) => !/^\d{4}年\d{1,2}月$/.test(term)) : [];
+  const centerCount = /センターが?(1人|一人|ひとり|単独)|ソロセンター/.test(raw) ? 1 : /センターが?(2人|二人|ふたり)|Wセンター|ダブルセンター/.test(raw) && resultSet.type === "song" ? 2 : null;
+  const terms = ref ? filterTerms(raw.replace(/センターが?(1人|一人|ひとり|2人|二人|ふたり|単独)/g, " ")).filter((term) => !/^\d{4}年\d{1,2}月$/.test(term)) : [];
   // 答えに書くときは、質問に書かれた形（カタカナ）で（探すときはひらがなにそろえている）
   const shown = Object.fromEntries(terms.map((term) => {
     const katakana = term.replace(/[ぁ-ゖ]/g, (char) => String.fromCharCode(char.charCodeAt(0) + 0x60));
     return [term, raw.includes(katakana) ? katakana : term];
   }));
-  return { ref, sort, pick: nth ? { index: Number(nth[1] ?? nth[2] ?? nth[3]) - 1 } : pickEntry ? { which: pickEntry[1] } : null, count, terms, shown, memberIds, year, month };
+  return { ref, sort, pick: nth ? { index: Number(nth[1] ?? nth[2] ?? nth[3]) - 1 } : pickEntry ? { which: pickEntry[1] } : null, count, terms, shown, memberIds, year, month, centerCount };
 }
 
 function byDate(items, dir) {
@@ -200,6 +203,11 @@ export function applyResultOp(resultSet, op) {
   if (op.year) {
     items = items.filter((entry) => String(entry.date ?? "").startsWith(String(op.year)));
     applied.push(`${op.year}年`);
+  }
+  // センターが1人・2人（「その中でセンターが1人の曲は？」）
+  if (op.centerCount) {
+    items = items.filter((entry) => (entry.center ?? []).length === op.centerCount && !(entry.center ?? []).includes("全員"));
+    applied.push(`センターが${op.centerCount}人`);
   }
   if (op.month) {
     items = items.filter((entry) => String(entry.date ?? "").startsWith(op.month));

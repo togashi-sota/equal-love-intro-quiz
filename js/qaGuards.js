@@ -17,7 +17,7 @@ const SIGNALS = [
   { key: "ageAtDate", label: "その日の年齢", pattern: /(日|とき|時|当日|初日|までに|公演)(に|には|で)?.{0,8}何歳(になる|になって|だ)|次の誕生日で何歳|今度の誕生日で何歳/, handledBy: ["ageAtDate"] },
   { key: "ageDiff", label: "年齢の差", pattern: /何歳差|何歳離れ|年の差|歳の差|年齢差|いくつ離れ/, handledBy: ["ageGap", "ageCompare", "ageDiff"] },
   { key: "countdown", label: "あと何日", pattern: /あと何日|まで何日|何日後/, handledBy: ["eventCountdown", "showVideo", "countdown", "calendar", "birthdayList", "memberBirthday", "memberAge", "ageAtDate", "anniversaryCount"] },
-  { key: "anniversaryCount", label: "何周年", pattern: /何周年/, handledBy: ["anniversaryCount", "calendar"] },
+  { key: "anniversaryCount", label: "何周年", pattern: /何周年/, handledBy: ["anniversaryCount", "calendar", "showList", "anniversaryLive"] },
   { key: "birthdayOnDate", label: "その日が誕生日", pattern: /誕生日(の|な|だった)(メンバー|人|子)|が誕生日(の|な)?(メンバー|人|子)?(って|は|いる)/, handledBy: ["birthdayList", "birthdayOnDate", "calendar", "birthMonth"] },
   { key: "themeSong", label: "主題歌・タイアップ", pattern: /主題歌|エンディング曲|オープニング曲|テーマソング|タイアップ/, handledBy: ["animeSongs", "tieUp", "songSummary", "feature", "groupIntroduction"] },
   { key: "ageRange", label: "年代（20代など）", pattern: /\d0代|十代|二十代|三十代/, handledBy: ["ageRange"] },
