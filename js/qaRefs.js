@@ -383,6 +383,8 @@ export function resolveRefFollowUp(parsed, conversation, today) {
     const facts = found ? answerFacts(found.refs.slice(0, 8), attribute.key, { topicMemberId: found.turn.topic.find((ref) => ref.type === REF_TYPE.MEMBER)?.id ?? null, today, raw }) : null;
     if (facts) return { kind: "answerText", answer: { ...facts, contextNote: `前の答えの${facts.subjectLabel ?? "作品"}について答えています。` } };
   }
+  // 「その公演の開演時間は？」：話題が予定（カレンダー）なら、予定の答え方（開場・開演の時間）に任せる（曲順の答え方にしない）
+  if (anaphor?.type === "live" && /開演|開場|何時|時間|始まる/.test(raw) && conversation.subject?.kind === "event") return null;
   if (anaphor?.type === "live") {
     // ライブ・公演の参照。無ければ、予定（カレンダー）の日付が入っているライブ
     const found = latestRefs(turns, [REF_TYPE.LIVE, REF_TYPE.PERFORMANCE, REF_TYPE.EVENT], { primaryOnly: true });

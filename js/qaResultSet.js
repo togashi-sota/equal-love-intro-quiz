@@ -14,7 +14,7 @@ import { LIVE_EVENTS } from "./data/liveHistory.js";
 import { SONGS } from "./data/songs.js";
 import { MEMBERS } from "./data/members.js";
 import { normalizeTerm } from "./qaText.js";
-import { categoryLabel } from "./calendarModel.js";
+import { categoryLabel, describeTime } from "./calendarModel.js";
 
 const fmt = (dateText) => {
   const [y, m, d] = String(dateText ?? "").split("-").map(Number);
@@ -56,7 +56,7 @@ export function eventItems(found) {
 
 // 【R17】予定の参照（会話の続き「その日」「何時から」「何歌った」に使う）
 export function eventRefs(found) {
-  return found.map(({ event, date }) => ({ type: "event", id: `${event.sourceId ?? event.title}@${date}`, data: { date, title: event.title, memberIds: event.memberIds ?? [], category: event.category ?? null, time: event.time ?? null } }));
+  return found.map(({ event, date }) => ({ type: "event", id: `${event.sourceId ?? event.title}@${date}`, data: { date, title: event.title, memberIds: event.memberIds ?? [], category: event.category ?? null, time: describeTime(event, date) || event.time || null } }));
 }
 
 export function videoItems(videos) {
