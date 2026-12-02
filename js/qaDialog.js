@@ -245,6 +245,32 @@ export function rewriteCandidateSet(rawText, conversation, { latestCount = 0 } =
   return { text, note: `前に確かめた候補（${names.join("・")}）について答えています。` };
 }
 
+// 【R18】「さっきの曲」「さっき最初に聞いた曲」「さっきの東京出身の2人」：前のターン（直前より前も）の答えを、種類と手がかりの言葉で探す
+// 戻り値：null／{ phrase（置きかえる言葉）, turn（見つけたターン）, kind（songs・members・works・lives）}
+const BACK_KINDS = [
+  [/曲|歌|ソロ曲|ユニット曲|表題曲/, "songs"],
+  [/人|メンバー|子|2人|二人|3人|三人/, "members"],
+  [/CD|シングル|アルバム/, "works"],
+  [/ライブ|公演|コンサート/, "lives"],
+];
+export function findBackReference(rawText, conversation, normalize = (text) => text) {
+  const turns = conversation?.dialog?.turns ?? [];
+  if (turns.length < 2) return null;
+  const raw = String(rawText ?? "").normalize("NFKC");
+  const match = /さっき(の|最初に聞いた|最初の|聞いた|話した|言った|出てきた|出た)?(.{0,14}?)(曲|歌|ソロ曲|ユニット曲|表題曲|人|メンバー|子|2人|二人|3人|三人|CD|シングル|アルバム|ライブ|公演|コンサート)(たち)?/.exec(raw);
+  if (!match) return null;
+  const kind = BACK_KINDS.find(([pattern]) => pattern.test(match[3]))?.[1];
+  const descriptor = normalize(String(match[2] ?? "").replace(/^(の|に)|の$/g, ""));
+  const first = /最初/.test(match[1] ?? "");
+  // 直前のターンより前（直前を指すなら「その」を使うはず）。答えたターンで、その種類の答えがあるもの
+  const pool = turns.slice(1).filter((turn) => turn.status === "answer" && (turn.frame?.byKind?.[kind]?.length || turn.frame?.kind === kind));
+  if (!pool.length) return null;
+  const byDescriptor = descriptor ? pool.filter((turn) => normalize(`${turn.question} ${turn.effectiveQuestion ?? ""}`).includes(descriptor)) : [];
+  const chosen = (byDescriptor.length ? byDescriptor : pool);
+  const turn = first ? chosen.at(-1) : chosen[0];
+  return { phrase: match[0], turn, kind, ids: turn.frame?.byKind?.[kind] ?? turn.frame?.ids ?? [] };
+}
+
 // 選んだことを残す
 export function markClarifyChosen(conversation, index) {
   const dialog = ensureDialog(conversation);

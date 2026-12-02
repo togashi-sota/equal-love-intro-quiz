@@ -70,6 +70,8 @@ export function resolveMemberPhrase(rawText, { parseQuestion }) {
     [new RegExp(`(.{3,40}?)(を|の|で|に|と)?(している|してる|していた|やっている|やってる|やっていた|務めている|務めた|になった|をした|に出た|に出ている|に出てる|担当している|担当した|持っている|持ってる|出演した|出演している|出たことのある|出たことがある)(?:＝LOVEの|=LOVEの|イコラブの)?${PERSON_WORD}`), (match) => peopleOfRecordClause(match[1])],
     // 【R17】グループのリーダー（メンバーの役割の登録）
     [new RegExp(`(＝LOVEの|=LOVEの|イコラブの|グループの)?リーダー(?=が|の|は|って)`), () => {
+      // 【R18】ほかのグループ（≠ME・≒JOY など）のリーダーを聞いているときは、＝LOVE のリーダーにしない
+      if (/≠ME|≒JOY|ノイミー|ニアジョイ|ノットイコールミー|ニアリーイコールジョイ|AKB|HKT|SKE|NMB|NGT|乃木坂|櫻坂|日向坂/i.test(raw)) return null;
       const leaders = MEMBERS.filter((member) => (member.roles ?? []).includes("リーダー"));
       return leaders.length === 1 ? { ids: [leaders[0].id], why: "＝LOVE のリーダー" } : null;
     }],

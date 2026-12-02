@@ -49,7 +49,7 @@ import { findUnhandledCondition, findUncoveredCondition, findAnswerTypeMismatch,
 import { LIVE_SHOWS } from "./qaLiveShows.js";
 const LIVE_SHOWS_FOR_QA = () => LIVE_SHOWS;
 import { setBoundShow } from "./qaLiveShows.js";
-import { setSetlistFilterToday } from "./qaSetlist.js";
+import { setSetlistFilterToday, singersInNote } from "./qaSetlist.js";
 import { liveShowByKey, liveShowOfPerformance, matchLiveShows, selectShowPerformances, describeMissingSetlist, asksShowVideo, answerShowVideos, describeShow, dayAsked, liveShowItems } from "./qaLiveShows.js";
 // 【2026-12-02 R15】条件を独立して取り出して組み合わせる・メンバーの登録の文を言葉で探す
 import { answerByConditions, extractQaPeriod, BIRTHPLACE_NOTE, filterMembersByQuestion } from "./qaConditions.js";
@@ -63,7 +63,7 @@ import { refsFromAnswer, rememberRefTurn, resolveRefFollowUp, resolvePendingChoi
 import { SETLIST_PERFORMANCES } from "./data/setlists.js";
 import { GROUP_INFO } from "./data/groupInfo.js";
 import { answerSongConditions, answerSalesConditions, extractSongConstraints } from "./qaSongFilter.js";
-import { ensureDialog, buildAnswerFrame, recordDialogTurn, clarifyCandidatesOf, resolveClarifyReply, markClarifyChosen, rewriteCandidateSet } from "./qaDialog.js";
+import { ensureDialog, buildAnswerFrame, recordDialogTurn, clarifyCandidatesOf, resolveClarifyReply, markClarifyChosen, rewriteCandidateSet, findBackReference } from "./qaDialog.js";
 import { answerMoreFacts } from "./qaMoreFacts.js";
 import { resolveMemberPhrase, findRecordsByName } from "./qaPeoplePaths.js";
 import { answerProductionCast, answerGroupPrograms, answerSisterGroups } from "./qaGroupFacts.js";
@@ -2330,7 +2330,7 @@ function decide(parsed, today) {
   if (parsed.ambiguousMembers.length && !memberId) return memberCandidates(parsed);
   if (parsed.ambiguousSongs.length) return songCandidates(parsed);
   // 【R18】曲を「テレビで」初めて・最後に歌った（ライブの初披露と取り違えない）
-  if (song && /テレビ|TV|番組|地上波|音楽番組/i.test(parsed.raw) && /初めて|はじめて|最初|初披露|一番最近|いちばん最近|最後|最近/.test(parsed.raw) && !/ライブ|公演|コンサート|フェス/.test(parsed.raw)) return answerMusicTvOfSong(song, parsed);
+  if (song && /テレビ|TV|番組|地上波|音楽番組/i.test(parsed.raw) && /初めて|はじめて|最初|初披露|一番最近|いちばん最近|最後|最近|何回|何度|回数/.test(parsed.raw) && !/ライブ|公演|コンサート|フェス/.test(parsed.raw)) return answerMusicTvOfSong(song, parsed);
   // 【R15】条件を独立して取り出して組み合わせる（js/qaConditions.js）。使えない条件があれば答えを確定しない
   // 【R16】「髙松瞳がセンター交代を発表したあと最初に出た表題曲」：年表の出来事の日付のあと、最初に出たシングル
   if (/(あと|後|以降)(で)?(最初|初めて|一番最初|いちばん最初)に?(出た|発売|リリース)/.test(parsed.raw) && /シングル|表題曲|曲/.test(parsed.raw)) {
@@ -2745,7 +2745,7 @@ function songListConstraints(parsed, resultSet, op) {
   if (resultSet?.type !== "song" || !op.ref) return {};
   const { constraints, unclassified } = extractSongConstraints(parsed.raw, todayForActivities, parsed.entities ?? [], { withWork: true });
   if (!constraints.length || unclassified) return {};
-  const explained = /ソロ(曲|の曲)?|(Wセンター|ダブルセンター|単独センター|センター)|表題曲|カップリング(曲)?|ユニット曲|全員曲|\d+(st|nd|rd|th)(シングル|アルバム)|\d+枚目(の)?(シングル|アルバム)|(19|20)\d{2}年(以前|以降|より前|より後|まで|から)?(に)?(出た|発売|リリース)?|曲|歌唱|歌って(いる|る)?|入って(いる|る)?|参加/g;
+  const explained = /(1人|ひとり|一人|2人|ふたり|二人)で|単独|ソロ(曲|の曲)?|(Wセンター|ダブルセンター|単独センター|センター)|表題曲|カップリング(曲)?|ユニット曲|全員曲|\d+(st|nd|rd|th)(シングル|アルバム)|\d+枚目(の)?(シングル|アルバム)|(19|20)\d{2}年(以前|以降|より前|より後|まで|から)?(に)?(出た|発売|リリース)?|曲|歌唱|歌って(いる|る)?|入って(いる|る)?|参加/g;
   const memberNames = parsed.memberIds.map(nameOf).filter(Boolean);
   // 条件で説明できなかった言葉（残りの言葉）だけを、今までどおり文字で探す
   const residual = filterResidual(parsed.raw.normalize("NFKC").replace(explained, " "), memberNames);
@@ -2763,6 +2763,30 @@ function resolveFollowUp(parsed, conversation) {
   // 【R18】確かめた候補への返事（名前・「2番目」・「2日目」・「去年の方」・「両方」・「違う、もう1つの方」）：元の質問をもう一度答える
   const reply = resolveClarifyReply(parsed.raw, conversation, { today: todayForActivities, parseQuestion, pickMemberByWord, memberNameOf: nameOf });
   if (reply) return { kind: "clarifyReply", reply };
+  // 【R18】「さっきの曲の中で一番新しいのは？」「さっき最初に聞いた曲は何枚目？」「さっきの東京出身の2人のうち年下の方」：前の話題へ戻る
+  const back = findBackReference(parsed.raw, conversation, normalizeTerm);
+  if (back?.ids?.length) {
+    const rawText = parsed.raw.normalize("NFKC");
+    const note = `前のターン（${back.turn.question}）の答えについて答えています。`;
+    const asksWithin = /の(中で|うち|中から|なか)/.test(rawText.slice(rawText.indexOf(back.phrase) + back.phrase.length, rawText.indexOf(back.phrase) + back.phrase.length + 6));
+    // 人の一覧から比べて1人を選び、その人のことを聞く（「さっきの東京出身の2人のうち、年下の方の身長は？」）
+    if (asksWithin && back.kind === "members" && back.ids.length >= 2) {
+      const picked = pickMemberByWord(back.ids, rawText);
+      const tail = /(の方|のほう|な方|なほう|の人|の子)(の|は|って)?(.+)$/.exec(rawText.slice(rawText.indexOf(back.phrase) + back.phrase.length));
+      if (picked?.length === 1 && tail?.[3] && !/^[？?]$/.test(tail[3])) return { kind: "rewrite", texts: [`${picked[0].name}の${tail[3]}`], note: `${note.replace(/。$/, "")}（その中の${picked[0].name}）。` };
+    }
+    if (asksWithin && back.turn.resultSet?.items?.length >= 2) {
+      conversation.lastResultSet = back.turn.resultSet;
+      const rest = rawText.replace(back.phrase, "その").replace(/^その(の)?/, "その");
+      const op = detectResultOp(rest, back.turn.resultSet, { memberIds: [], year: null, hasOtherEntity: false });
+      if (op) return { kind: "resultOp", op: { ...op, raw: rest, ...songListConstraints(parseQuestion(rest), back.turn.resultSet, op) } };
+      if (back.kind === "members") return { kind: "memberChoice", memberIds: back.ids };
+    }
+    if (back.ids.length <= 3) {
+      const names = back.kind === "songs" ? back.ids.map((id) => `「${SONG_BY_ID.get(id)?.title ?? ""}」`) : back.kind === "members" ? back.ids.map(nameOf) : back.kind === "works" ? back.ids.map((id) => `「${WORK_BY_ID.get(id)?.title ?? ""}」`) : [];
+      if (names.length && names.every((name) => name && name !== "「」")) return { kind: "rewrite", texts: [rawText.replace(back.phrase, names.join("と"))], note };
+    }
+  }
   // 【R18】「新しい方が入ってるシングルは？」「年上の方の出身地は？」：前の答えで選んだ1つ（比べた答え）に置きかえる
   const sidePhrase = /^(じゃあ|では)?[、,\s]*(新しい|古い|後に出た|先に出た|あとに出た|年上の|年下の|背が高い|背が低い|大きい|小さい)(方|ほう)(が|の|は|って)?/.exec(parsed.raw.normalize("NFKC").trim());
   const sideTurn = sidePhrase ? (conversation.dialog?.turns ?? [])[0] : null;
@@ -2896,7 +2920,7 @@ function resolveFollowUp(parsed, conversation) {
     if (work && /発売|いつ|何枚目/.test(parsed.raw)) return { kind: "rewrite", texts: [`${work.title}の発売日`], note };
   }
   // 【R16】前の答えの曲順の行の「それ誰が歌ったの？」：その日の歌唱の記録（曲の元の歌唱メンバーではない）
-  if (conversation.lastSetlistItem && /誰が歌|だれが歌|誰が歌唱|歌ったの誰|歌ってたの誰/.test(parsed.raw) && !parsed.memberIds.length) return { kind: "setlistSinger", item: conversation.lastSetlistItem };
+  if (conversation.lastSetlistItem && /誰が歌|だれが歌|誰が歌唱|歌ったの誰|歌ってたの誰|歌った(メンバー|人|の)(は|って)?(誰|だれ)?[？?]?$|歌ってた(メンバー|人)|歌唱メンバー/.test(parsed.raw) && !parsed.memberIds.length && !parsed.songIds.length) return { kind: "setlistSinger", item: conversation.lastSetlistItem };
   // 【R16】前の答えに出た曲（「その曲のセンターは？」「それって何のシングルに入ってる曲？」「それっていつリリースされた？」）
   if (conversation.lastAnswerSongId && !parsed.songIds.length && !parsed.memberIds.length && (/その曲|この曲|その歌|今の曲|それのセンター|^その(センター|発売日|カップリング)/.test(parsed.raw.trim()) || (/^(それ|これ)/.test(parsed.raw.trim()) && SONG_ATTRIBUTE_WORDS.test(parsed.raw)))) {
     const song = SONG_BY_ID.get(conversation.lastAnswerSongId);
@@ -3358,7 +3382,9 @@ function answerSetlistSinger(item) {
   const row = perf?.items.find((entry) => entry.order === item.order);
   if (!perf || !row) return unknownResult(parseQuestion("誰が歌った"));
   const note = `前の答えの「${row.title}」（${perf.title}${perf.dayLabel ? `・${perf.dayLabel}` : ""}の${row.order}曲目）について答えています。`;
-  if (row.note) return result(QA_STATUS.ANSWER, "setlistSinger", { text: `この日の「${row.title}」は、${row.note.replace(/^歌唱：/, "")}です（曲順の記録の注記）。`, contextNote: note, answerSongId: row.songId ?? null, evidence: [evidence("ライブのセットリスト（曲順の記録の注記）")] });
+  // 【R18】注記から、その日に歌った人を答えの人にする（次の「その2人の誕生日は？」）
+  const singers = row.note ? singersInNote(row.note) : [];
+  if (row.note) return result(QA_STATUS.ANSWER, "setlistSinger", { text: `この日の「${row.title}」は、${row.note.replace(/^歌唱：/, "")}です（曲順の記録の注記）。`, contextNote: note, answerSongId: row.songId ?? null, answerMemberIds: singers, evidence: [evidence("ライブのセットリスト（曲順の記録の注記）")] });
   const song = row.songId ? SONG_BY_ID.get(row.songId) : null;
   if (song?.members?.length) return result(QA_STATUS.ANSWER, "setlistSinger", { text: `「${row.title}」の歌唱メンバー（曲の登録）は${song.members.join("・")}です。この日の歌唱の記録はありません。`, contextNote: note, answerSongId: song.id, evidence: [songEvidence()] });
   return notFound("setlistSinger", `この日の「${row.title}」を誰が歌ったかの記録は、アプリに登録されていません。`, { reason: "noData", details: [song?.center?.length ? `参考：曲の登録のセンターは${song.center.join("・")}です（この日の歌唱の記録ではありません）。` : null].filter(Boolean), contextNote: note });
@@ -3831,6 +3857,7 @@ export function answerQuestion(text, options = {}) {
       clarifyCandidates: answer.status === QA_STATUS.CANDIDATES ? clarifyCandidatesOf(answer) : null,
       usedClarify: Boolean(usedClarify),
       clarifyAgain: Boolean(usedClarify?.again),
+      resultSet: answer.resultSet ?? null,
     });
   }
   activeBind = previousBind;

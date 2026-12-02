@@ -28,7 +28,7 @@ const SIGNALS = [
   { key: "mvShooting", label: "MVの撮影・監督", pattern: /撮影(場所|地)|どこで撮|ロケ地|MV(の)?監督|監督(は|って)誰/, handledBy: [] },
   { key: "meaning", label: "意味・由来", pattern: /(なんの|何の)(数字|意味)|どういう意味|意味は|意味って|由来/, handledBy: ["groupNameOrigin", "memberNickname", "member_nicknames", "nickname"] },
   { key: "lyrics", label: "歌詞の本文", pattern: /歌詞(を|の)?(全部|ぜんぶ|書いて|教えて|見せて|載せて)|歌詞全文/, handledBy: [] },
-  { key: "pairCenter", label: "2人のダブルセンター", pattern: /(ダブルセンター|Wセンター|2人(が|で)センター|二人(が|で)センター)(?!(も|を)?(含|入れ|込み))/, handledBy: ["pairCenter", "centerOfSong", "songFilter", "centersOfSongs", "resultFilter", "resultPick", "resultCount", "songsCenteredBy", "setlist", "setlistPosition", "worksInYear"] },
+  { key: "pairCenter", label: "2人のダブルセンター", pattern: /(ダブルセンター|Wセンター|2人(が|で)センター|二人(が|で)センター)(?!(の(曲)?)?(も|を)?(含|入れ|込み))/, handledBy: ["pairCenter", "centerOfSong", "songFilter", "centersOfSongs", "resultFilter", "resultPick", "resultCount", "songsCenteredBy", "setlist", "setlistPosition", "worksInYear"] },
 ];
 
 // 【R16】2つ以上の条件（メンバー・曲・何枚目・ライブ）がある質問で、答えにその条件の名前が1つも出てこないもの（条件を落とした答え）

@@ -14,7 +14,7 @@ import { makeResultSet, setlistSongItems, performanceItems } from "./qaResultSet
 import { SONGS } from "./data/songs.js";
 import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { MEMBERS as MEMBERS_FOR_SETLIST } from "./data/members.js";
-import { matchLiveShows, liveShowOfPerformance, selectShowPerformances, describeMissingSetlist } from "./qaLiveShows.js";
+import { matchLiveShows, liveShowOfPerformance, selectShowPerformances, describeMissingSetlist, dayAsked } from "./qaLiveShows.js";
 import { extractSongConstraints } from "./qaSongFilter.js";
 
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
@@ -653,6 +653,19 @@ function periodOf(raw, today) {
   return null;
 }
 
+// 【R18】曲順の記録の注記から、その日に歌った人（メンバー）を取り出す
+// 「歌唱：大谷映美里（シナモンと共演）」「メンバーセレクト楽曲：佐々木舞香が歌唱（髙松瞳のソロ曲。PR TIMES）」「佐々木舞香（野口衣織のソロ曲を交換して歌唱）」
+export function singersInNote(note) {
+  const text = String(note ?? "").normalize("NFKC");
+  if (!text) return [];
+  return MEMBERS_FOR_SETLIST.filter((member) => {
+    const at = text.indexOf(member.name);
+    if (at < 0) return false;
+    // 「〜のソロ曲」「〜の曲」「〜と交換」：持ち主・相手で、その日に歌った人ではない
+    return !new RegExp(`${member.name}(さん)?(の(ソロ曲|曲|楽曲|パート)|と(交換|入れ替))`).test(text);
+  }).map((member) => member.id);
+}
+
 // 入口。parsed：js/qaEngine.js の parseQuestion の結果
 export function answerSetlistQuestion(parsed, today, { song = null, year = null, memberNames = [] } = {}) {
   const raw = parsed.raw.normalize("NFKC");
@@ -668,8 +681,13 @@ export function answerSetlistQuestion(parsed, today, { song = null, year = null,
       const selection = selectShowPerformances(shows[0], raw, { venueTerms: terms });
       const rows = selection.perfs.flatMap((perf) => perf.items.filter((item) => item.songId === song.id && item.order > 0).map((item) => ({ perf, item })));
       if (!rows.length) return { status: "notFound", intent: "setlistSinger", reason: "noData", text: `「${shows[0].title}」の曲順の記録に、「${song.title}」はありません。`, details: [], evidence: [evidence()], links: [], selectedLiveId: shows[0].key };
-      // 【R17】注記に名前がある人を、答えの人として会話に覚える（「2人の誕生日は？」）
-      const singerIds = MEMBERS_FOR_SETLIST.filter((member) => rows.some((row) => String(row.item.note ?? "").includes(member.name))).map((member) => member.id);
+      // 【R18】日によって歌った人が違うのに日を言っていなければ、どの日かを確かめる
+      const byPerf = selection.perfs.length >= 2 && !dayAsked(raw) ? rows.map((row) => ({ row, ids: singersInNote(row.item.note).join("・") })) : [];
+      if (byPerf.length >= 2 && new Set(byPerf.map((entry) => entry.ids)).size > 1) {
+        return { status: "candidates", intent: "setlistSinger", text: `「${shows[0].title}」では、日によって「${song.title}」を歌った人が違います。どの公演のことですか？`, details: [], candidates: byPerf.map(({ row }) => ({ label: `${perfLabel(row.perf)}（${formatDate(row.perf.date)}）`, question: `${row.perf.title} ${row.perf.dayLabel ?? ""}で${song.title}を歌ったのは誰`.replace(/\s+/g, " "), rerun: raw, bind: { type: "perf", id: row.perf.id }, date: row.perf.date })), evidence: [evidence()], links: [] };
+      }
+      // 【R17】注記に名前がある人を、答えの人として会話に覚える（「2人の誕生日は？」）【R18】ソロ曲の持ち主（「〜のソロ曲」）は歌った人に入れない
+      const singerIds = [...new Set(rows.flatMap((row) => singersInNote(row.item.note)))];
       return { status: "answer", intent: "setlistSinger", selectedLiveId: shows[0].key, answerSongId: song.id, answerMemberIds: singerIds, text: rows.map((row) => `${perfLabel(row.perf)}の「${song.title}」（${row.item.order}曲目）は、${row.item.note ? row.item.note.replace(/^歌唱：/, "") : `この日の歌唱の記録はありません（曲の歌唱メンバーの登録：${(song.members ?? []).join("・") || "なし"}）`}`).join("。") + "。", details: [], evidence: [evidence()], links: [] };
     }
   }
