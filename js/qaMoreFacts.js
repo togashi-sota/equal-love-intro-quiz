@@ -19,6 +19,7 @@ import { normalizeTerm } from "./qaText.js";
 import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { HISTORY_EVENTS } from "./data/historyEvents.js";
 import { scheduleOf } from "./qaRefs.js";
+import { SETLIST_PERFORMANCES } from "./data/setlists.js";
 
 const fmt = (dateText) => {
   const [y, m, d] = String(dateText ?? "").split("-").map(Number);
@@ -42,7 +43,11 @@ export function answerMoreFacts(parsed, today) {
     ?? answerGraduationOrder(parsed, raw)
     ?? answerFirstStage(raw)
     ?? answerActivitySchedule(parsed, raw)
-    ?? answerOtherGroupWorks(raw);
+    ?? answerOtherGroupWorks(raw)
+    ?? answerSameAttributeAs(parsed, raw)
+    ?? answerSongRepeats(parsed, raw)
+    ?? answerSongPositionOnDate(parsed, raw)
+    ?? answerTourStartEnd(raw);
 }
 
 // SNS のフォロワー数・登録者数・再生回数は登録していない（ほかの記録を代わりに出さない）
@@ -238,6 +243,59 @@ function answerActivitySchedule(parsed, raw) {
   const schedule = scheduleOf(hits[0]);
   if (!schedule) return make("notFound", "activitySchedule", { reason: "noData", text: `「${hits[0].title}」の放送の曜日・時間は、アプリに登録されていません。`, refs: [{ type: "activity", id: hits[0].id }] });
   return make("answer", "activitySchedule", { text: `「${hits[0].title}」は、${schedule.phrase}${schedule.late}です。`, refs: [{ type: "activity", id: hits[0].id }], evidence: [source("個人活動・グループの活動の記録")] });
+}
+
+// 「瀧脇笙古と身長が同じメンバーは？」：その人を除いて、同じ値のメンバー
+const SAME_FIELDS = [[/身長/, "heightCm", (v) => `${v}cm`], [/血液型/, "bloodType", (v) => v], [/出身/, "birthplace", (v) => v], [/星座/, "zodiacSign", (v) => v], [/メンバーカラー|メンカラ/, "memberColorName", (v) => v]];
+function answerSameAttributeAs(parsed, raw) {
+  if (parsed.memberIds.length !== 1 || !/と(同じ|おなじ)|が同じ|が一緒/.test(raw) || !/メンバー|人|誰|子/.test(raw)) return null;
+  const field = SAME_FIELDS.find(([pattern]) => pattern.test(raw));
+  if (!field) return null;
+  const valueOf = (member) => (field[1] === "memberColorName" ? member.memberColor?.name : member[field[1]]);
+  const base = MEMBERS.find((member) => member.id === parsed.memberIds[0]);
+  const value = valueOf(base);
+  if (value === undefined || value === null) return null;
+  const same = MEMBERS.filter((member) => member.id !== base.id && valueOf(member) === value);
+  if (!same.length) return make("notFound", "sameAttributeAs", { reason: "noData", text: `${base.name}と同じ（${field[2](value)}）メンバーは、ほかにいません（登録上）。` });
+  return make("answer", "sameAttributeAs", { text: `${base.name}と同じ（${field[2](value)}）メンバーは、${same.map((member) => `${member.name}${member.status === MEMBER_STATUS.GRADUATED ? "（元メンバー）" : ""}`).join("・")}です（${base.name}を除く）。`, answerMemberIds: same.map((member) => member.id), evidence: [source("メンバーのデータ")] });
+}
+
+// 「1回の公演で「とくべチュ、して」を3回歌ったのはどのライブ？」：曲順の記録で、同じ曲を N 回以上歌った公演
+function answerSongRepeats(parsed, raw) {
+  const times = /(\d+|二|三)回(以上)?(も)?(歌|披露|やっ)/.exec(raw);
+  if (!times || parsed.songIds.length !== 1 || !/1回の(公演|ライブ)|一回の(公演|ライブ)|同じ(公演|ライブ)|1公演で|一つの公演/.test(raw)) return null;
+  const n = Number({ 二: 2, 三: 3 }[times[1]] ?? times[1]);
+  const songId = parsed.songIds[0];
+  const hits = SETLIST_PERFORMANCES.map((perf) => ({ perf, count: perf.items.filter((item) => item.songId === songId && item.order > 0 && !item.referenceOnly).length })).filter((entry) => entry.count >= n);
+  if (!hits.length) return make("notFound", "songRepeats", { reason: "noData", text: `曲順が登録されている公演で、同じ曲を${n}回以上歌った公演はありません。` });
+  return make("answer", "songRepeats", { text: `1回の公演で${n}回以上歌ったのは、${hits.map(({ perf, count }) => `${fmt(perf.date)}の${perf.title}${perf.dayLabel ? `（${perf.dayLabel}）` : ""}${perf.venue ? `・${perf.venue}` : ""}（${count}回）`).join("／")}です（曲順の記録）。`, evidence: [source("ライブのセットリスト（曲順の記録）")] });
+}
+
+// 「2021年1月17日の日本武道館公演で「CAMEO」は何曲目？」：日付の公演の曲順で、その曲の位置
+function answerSongPositionOnDate(parsed, raw) {
+  const date = /(20\d{2})年\s*(\d{1,2})月\s*(\d{1,2})日/.exec(raw);
+  if (!date || parsed.songIds.length !== 1 || !/何曲目|何番目/.test(raw)) return null;
+  const iso = `${date[1]}-${String(date[2]).padStart(2, "0")}-${String(date[3]).padStart(2, "0")}`;
+  const perfs = SETLIST_PERFORMANCES.filter((perf) => perf.date === iso);
+  if (!perfs.length) return make("notFound", "songPosition", { reason: "noData", text: `${fmt(iso)}の公演の曲順は、アプリに登録されていません。` });
+  const rows = perfs.flatMap((perf) => perf.items.filter((item) => item.songId === parsed.songIds[0] && item.order > 0).map((item) => ({ perf, item })));
+  if (!rows.length) return make("notFound", "songPosition", { reason: "noData", text: `${fmt(iso)}の公演の曲順の記録に、その曲はありません。` });
+  return make("answer", "songPosition", { text: rows.map(({ perf, item }) => `${fmt(iso)}の${perf.title}${perf.dayLabel ? `（${perf.dayLabel}）` : ""}で、「${item.title}」は${item.order}曲目です。`).join(""), answerSongId: parsed.songIds[0], evidence: [source("ライブのセットリスト（曲順の記録）")] });
+}
+
+// 「8周年ツアーはどこから始まった？」「ファイナルの会場は？」：ツアーの会場を日付の順に並べて、最初と最後
+function answerTourStartEnd(raw) {
+  const start = /どこから始まった|初日の会場|最初の会場|最初の公演(は|地)|スタートの会場/.test(raw);
+  const end = /ファイナルの会場|最終公演の会場|最後の会場|どこで終わった|千秋楽の会場/.test(raw);
+  if (!start && !end) return null;
+  const { shows } = matchLiveShows(raw.replace(/どこから始まった|初日|最初|ファイナル|最終公演|最後|千秋楽|の会場|会場|スタート|どこで終わった/g, " "));
+  if (!shows.length || shows.length > 12) return null;
+  const venues = shows.flatMap((show) => (show.venues ?? []).filter((venue) => venue.date).map((venue) => ({ show, venue }))).sort((a, b) => a.venue.date.localeCompare(b.venue.date));
+  if (!venues.length) return null;
+  const pick = start ? venues[0] : venues.at(-1);
+  // ライブの記録の会場名が「広島公演」のような地名だけのときは、年表の文（「広島サンプラザホールで開幕」）も書く
+  const historyLine = ANNIVERSARY_EVENTS.filter((entry) => entry.date === pick.venue.date).flatMap((entry) => sentencesWith(entry.description, /開幕|千秋楽|ファイナル|ホール|アリーナ|スタジアム|ドーム/))[0] ?? null;
+  return make("answer", "tourStartEnd", { text: `${start ? "初日（最初の公演）" : "最後の公演"}の会場は${pick.venue.name}（${fmt(pick.venue.date)}・「${pick.show.title}」）です（ライブの記録）。${historyLine ? `年表には「${historyLine}」とあります。` : ""}`, selectedLiveId: pick.show.key, venueTerms: [normalizeTerm(pick.venue.name)], evidence: [source("ライブの記録")] });
 }
 
 // ほかのグループの作品（「AKB48の最新シングル」）：このアプリは＝LOVE の情報だけ

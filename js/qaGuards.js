@@ -63,6 +63,8 @@ const ANSWER_TYPES = [
   { key: "rank", label: "順位", ask: /何位|最高位|順位は/, has: /\d+位/ },
   { key: "showCount", label: "公演の数", ask: /何公演/, has: /\d+公演/ },
   { key: "memberColor", label: "メンバーカラー", ask: /メンバーカラー|メンカラ/, has: /カラー|色/ },
+  { key: "height", label: "身長", ask: /身長(は|って|が)?(何|いくつ|どれ|[？?]|$)|何センチ|何cm/, has: /\d+(\.\d)?\s*cm|センチ/ },
+  { key: "birthplace", label: "出身", ask: /出身(地)?(は|って|どこ)|どこ出身/, has: /[都道府県]|出身/ },
   { key: "singer", label: "歌った人", ask: /誰が歌|歌ってる(の)?(は|って)?誰|歌唱(メンバー)?(は|って)?誰|誰が歌唱/, has: /歌唱|歌って|ソロ|センター/ },
 ];
 export function findAnswerTypeMismatch(rawText, answer) {

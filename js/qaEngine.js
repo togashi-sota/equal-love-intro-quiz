@@ -1037,9 +1037,12 @@ function answerCommercials(memberId, parsed) {
     const what = [memberId ? nameOf(memberId) : null, period ? period.label : null, coStar ? `${coStar}のメンバーと共演` : null, tvOnly ? "テレビCM" : "CM・企業コラボ"].filter(Boolean).join("・");
     const handled = [coStar ? "otherGroup" : null].filter(Boolean);
     if (!list.length) return notFound("commercialList", `「${what}」に当てはまる記録は、アプリに登録されていません。`, { reason: "noData", handled, evidence: [evidence("CM・企業コラボの記録")] });
+    const castOfList = [...new Set(list.flatMap((cm) => memberIdsOf(cm)))].filter((id) => MEMBER_BY_ID.has(id));
+    const asksPeople = /(メンバー|人|子)(は|って)?[？?]?$|誰/.test(raw);
     return result(QA_STATUS.ANSWER, coStar ? "commercialCoStars" : "commercialList", {
       handled,
-      text: `「${what}」は、登録上${list.length}件です。`,
+      answerMemberIds: asksPeople ? castOfList : [],
+      text: asksPeople && castOfList.length ? `「${what}」に出ている＝LOVE のメンバーは、${castOfList.map(nameOf).join("・")}です（登録上${list.length}件）。` : `「${what}」は、登録上${list.length}件です。`,
       details: list.slice(0, 12).map((cm) => `${formatQaDate(cmDate(cm))}：${cm.brand}${cm.title ? (/[「」]/.test(cm.title) ? ` ${cm.title}` : `「${cm.title}」`) : ""}（${cm.kind ?? ""}${coStar && cm.coStars ? `・共演 ${cm.coStars}` : ""}）`),
       resultSet: makeResultSet("commercial", what, commercialItems(list, cmDate, memberIdsOf), "asc"),
       evidence: [evidence("CM・企業コラボの記録", { urls: list.flatMap((cm) => cm.sourceUrls ?? []).slice(0, 2) })],
@@ -1223,7 +1226,7 @@ function answerYoutube(memberIds, parsed) {
     ? `出演が確認されているメンバーが${who}${memberIds.length === 1 ? "だけ" : "の2人だけ"}の${yearText}動画は、YouTube 出演図鑑に${confirmed.length}本あります。`
     : memberIds.length
     ? includeInferred
-      ? `${who}${both}が出演した${yearText}動画は、確定${confirmed.length}本・推定${inferred.length}本です（YouTube 出演図鑑）。`
+      ? `${who}${both}が出演した${yearText}動画は、確定${confirmed.length}本・推定${inferred.length}本です（YouTube 出演図鑑）。${/含め|合わせ|合計|全部で/.test(raw) ? `推定も含めると${confirmed.length + inferred.length}本です。` : ""}`
       : `${who}${both}の出演が確定している${yearText}動画は、YouTube 出演図鑑に${confirmed.length}本あります。`
     : `＝LOVE が出演した${yearText}動画は、YouTube 出演図鑑に${confirmed.length}本あります（公式チャンネル「イコラブ ノイミー ニアジョイ チャンネル」）。`;
   // 【R16】「一番新しいのどれ？」：先頭の1本をはっきり答える
@@ -3314,7 +3317,7 @@ function decomposeQuestion(raw, today) {
     if ((noun === "シングル" || noun === "表題曲") && (workId || songId)) {
       const work = workId ? WORK_BY_ID.get(workId) : workOfSong(SONG_BY_ID.get(songId));
       const titleSong = work ? SONGS.find((song) => song.workId === work.workId && song.category === CATEGORY.TITLE_TRACK) : null;
-      if (titleSong) return { name: titleSong.title, rest, note: `「${clause}${noun}」は${cdBonusWorkLabel(work)}「${work.title}」なので、その表題曲「${titleSong.title}」について答えています。` };
+      if (titleSong) return { name: titleSong.title, rest: rest.replace(/^の表題曲/, ""), note: `「${clause}${noun}」は${cdBonusWorkLabel(work)}「${work.title}」なので、その表題曲「${titleSong.title}」について答えています。` };
     }
   }
   return null;
@@ -3428,7 +3431,12 @@ export function answerQuestion(text, options = {}) {
       // 【R17】人たちの中から選ぶ・絞る（一番年上・AB型 など）：構造の条件で絞って答える（1人ずつ聞かない）
       const narrowing = hop?.memberIds?.length >= 2 ? /^[、,\s]*(の)?(うち|中で|なか|中から)[、,\s]*/.exec(hop.restText ?? "") : null;
       if (narrowing) {
-        const filtered = filterMembersByQuestion(hop.memberIds, hop.restText.slice(narrowing[0].length), today);
+        const narrowRest = hop.restText.slice(narrowing[0].length);
+        const filtered = filterMembersByQuestion(hop.memberIds, narrowRest, today);
+        if (!filtered && /年上|年下|背が高|背の高|背が低|背の低|卒業|今も|現役/.test(narrowRest)) {
+          answer = answerMemberChoice(hop.memberIds, narrowRest, today);
+          contextNote = hop.note;
+        }
         if (filtered && !filtered.partial) {
           answer = filtered.list.length
             ? result(QA_STATUS.ANSWER, "memberNarrow", { guarded: true, text: `${filtered.list.map((member) => `${member.name}（${filtered.show(member)}）`).join("・")}です。`, answerMemberIds: filtered.list.map((member) => member.id), answerMemberId: filtered.list.length === 1 ? filtered.list[0].id : null, refs: hop.refs ?? [], evidence: [evidence("メンバーのデータ")] })
@@ -3456,7 +3464,7 @@ export function answerQuestion(text, options = {}) {
     // 【R17】質問を分けて答える（前半を先に答えて、1つに決まったときだけ）
     if (!answer && !options.noDecompose) {
       const first = decide(original, today);
-      const weak = first.status !== QA_STATUS.ANSWER || /(演じた|務めた|担当した|になった|している|してる|出た|出ている|開いた|歌った|入っている|なった)(メンバー|人|子|曲|シングル|表題曲)(が|の|は|って)/.test(original.raw.normalize("NFKC"));
+      const weak = first.status !== QA_STATUS.ANSWER || /(た|る|てる|ている|ていた)(メンバー|人|子|曲|シングル|表題曲)(が|の|は|って)/.test(original.raw.normalize("NFKC"));
       const split = weak ? decomposeQuestion(original.raw, today) : null;
       if (split) {
         const outer = `${split.name}${/^(の|が|は|って)/.test(split.rest) ? "" : "の"}${split.rest}`;

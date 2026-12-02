@@ -48,6 +48,7 @@ const TV_BY_ID = new Map(TV_APPEARANCES.map((row) => [`${row.date}|${row.program
 const ANIME_BY_ID = new Map((GROUP_INFO.animeSongs ?? []).map((entry) => [entry.id, entry]));
 const PERF_BY_ID = new Map(SETLIST_PERFORMANCES.map((perf) => [perf.id, perf]));
 const nameOf = (id) => MEMBER_BY_ID.get(id)?.name ?? null;
+const normalizeTermLocal = (text) => String(text ?? "").normalize("NFKC").replace(/[\s　「」『』・]/g, "").toLowerCase();
 const fmt = (dateText) => {
   const [y, m, d] = String(dateText ?? "").split("-").map(Number);
   return d ? `${y}年${m}月${d}日` : m ? `${y}年${m}月` : y ? `${y}年` : "";
@@ -224,6 +225,11 @@ export function resolveRefFollowUp(parsed, conversation, today) {
   const ownMember = parsed.memberIds.length > 0 || (parsed.ambiguousMembers ?? []).length > 0;
   const ownSong = parsed.songIds.length > 0 || parsed.workIds.length > 0;
 
+  // (A00) ツアーの初日・最後の会場の続き（「8周年ツアーはどこから始まった？」→「ファイナルの会場は？」）：前の質問のツアーの言葉で聞き直す
+  if (turns[0]?.intent === "tourStartEnd" && /会場|どこ/.test(raw) && /ファイナル|最後|最終|初日|最初|千秋楽/.test(raw) && !ownSong) {
+    const tour = String(turns[0].question ?? "").normalize("NFKC").replace(/(は|って|の)?(どこから始まった|初日の会場|最初の会場|最初の公演|ファイナルの会場|最終公演の会場|最後の会場|どこで終わった|千秋楽の会場).*$/, "");
+    if (tour.length >= 3) return { kind: "rewrite", texts: [`${tour}の${raw.replace(/^(じゃあ|では)[、,\s]*/, "")}`], note: `前の質問の「${tour}」について答えています。` };
+  }
   // (A0) 姉妹グループの名前だけの入れ替え（「≒JOYのリーダーは？」→「≠MEのほうは？」）：前の質問のグループの名前を入れ替える
   const groupSwap = swapGroupName(raw, turns[0]?.question ?? null);
   if (groupSwap) return groupSwap;
@@ -277,6 +283,12 @@ export function resolveRefFollowUp(parsed, conversation, today) {
     const lead = raw.replace(/^(じゃあ|じゃ|では|あと|ちなみに)[、,\\s]*/, "");
     if (ids.length === 1) return { kind: "rewrite", texts: [`${nameOf(ids[0])}は${lead}`, `${nameOf(ids[0])}の${lead}`], note: `前の答えの「${nameOf(ids[0])}」について答えています。`, memberIds: ids };
     if (ids.length >= 2 && ids.length <= 4) return { kind: "map", items: ids.map((id) => ({ id, name: nameOf(id), text: `${nameOf(id)}の${lead}` })), note: `前の答えの${ids.map(nameOf).join("・")}について、それぞれ答えています。`, memberIds: ids };
+  }
+
+  // (A2b) 話題が人のときの、作品・活動の続き（「来年放送予定のアニメは？」「ほかの舞台は？」）
+  if (!anaphor && !ownMember && !ownSong && conversation.subject?.kind === "member" && parsed.loose.length <= 18 && /アニメ|声優|舞台|ミュージカル|朗読劇|ドラマ|CM|ラジオ|番組|YouTube/i.test(raw)) {
+    const lead = raw.replace(/^(じゃあ|じゃ|では|あと|ちなみに)[、,\\s]*/, "");
+    return { kind: "rewrite", texts: [`${conversation.subject.name}の${lead}`], note: `前の質問の「${conversation.subject.name}」について答えています。` };
   }
 
   // (A3) 人の一覧のうち、CM に N 回以上出ている人（「ソフトバンクのCMに出たメンバーは？」→「その中で2回出ている人は？」）
@@ -432,7 +444,9 @@ export function resolveRefFollowUp(parsed, conversation, today) {
     for (const turn of turns.slice(0, 3)) {
       const refs = turn.primary.filter((ref) => ([REF_TYPE.VOICE, REF_TYPE.STAGE, REF_TYPE.ANIME].includes(ref.type) && (recordOf(ref)?.casts ?? []).some((cast) => cast.memberId === memberId)) || ([REF_TYPE.COMMERCIAL, REF_TYPE.ACTIVITY].includes(ref.type) && (recordOf(ref)?.memberIds ?? [recordOf(ref)?.memberId, ...(recordOf(ref)?.relatedMemberIds ?? [])]).includes(memberId) && /役/.test(recordOf(ref)?.description ?? "")));
       if (!refs.length) continue;
-      const facts = answerFacts(refs.slice(0, 8), "role", { topicMemberId: memberId, today, raw });
+      const quotedRole = /[「『]([^」』]{2,30})[」』]/.exec(raw)?.[1];
+      const namedRefs = quotedRole ? refs.filter((ref) => normalizeTermLocal(recordOf(ref)?.title ?? "").includes(normalizeTermLocal(quotedRole))) : refs;
+      const facts = answerFacts((namedRefs.length ? namedRefs : refs).slice(0, 8), "role", { topicMemberId: memberId, today, raw });
       if (facts) return { kind: "answerText", answer: { ...facts, answerMemberId: memberId, contextNote: `前の答えの${facts.subjectLabel ?? "作品"}について、${nameOf(memberId)}の役を答えています。` } };
     }
   }
@@ -465,7 +479,14 @@ export function resolveRefFollowUp(parsed, conversation, today) {
       if (inMonth.length) refs = inMonth;
     }
     if (refs.length >= 2 && /初めて|最初|一番古い/.test(raw)) refs = [refs.slice().sort((a, b) => String(dateOfRef(a)).localeCompare(String(dateOfRef(b))))[0]];
-    else if (refs.length >= 2 && /一番最近|最後|最新|直近/.test(raw)) refs = [refs.slice().sort((a, b) => String(dateOfRef(b)).localeCompare(String(dateOfRef(a))))[0]];
+    else if (refs.length >= 2 && /一番最近|最後|最新|直近|新しい(ほう|方)/.test(raw)) refs = [refs.slice().sort((a, b) => String(dateOfRef(b)).localeCompare(String(dateOfRef(a))))[0]];
+    else if (refs.length >= 2 && /古い(ほう|方)|先の(ほう|方)/.test(raw)) refs = [refs.slice().sort((a, b) => String(dateOfRef(a)).localeCompare(String(dateOfRef(b))))[0]];
+    // 作品の名前がかぎかっこで書かれていれば（「舞台『仁義なきギャル組長』での役は？」）、その作品だけ
+    const quotedTitle = /[「『]([^」』]{2,30})[」』]/.exec(raw)?.[1];
+    if (quotedTitle && refs.length >= 2) {
+      const named = refs.filter((ref) => normalizeTermLocal(recordOf(ref)?.title ?? "").includes(normalizeTermLocal(quotedTitle)));
+      if (named.length) refs = named;
+    }
     const facts = answerFacts(refs.slice(0, 8), key, { topicMemberId, today, raw });
     if (!facts) return null;
     return { kind: "answerText", answer: { ...facts, contextNote: facts.contextNote ?? `前の答えの${facts.subjectLabel ?? "項目"}について答えています。` } };
