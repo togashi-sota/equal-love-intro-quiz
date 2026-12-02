@@ -134,6 +134,8 @@ function extractMemberRank(raw) {
   if (!/一番|いちばん|最も|もっとも/.test(raw)) return null;
   // 【R16】「一番高い人と低い人の差」「東京ドーム初日の時点で一番年上」は、並べるだけの答えにしない（日付と数の計算で答える）
   if ((/高/.test(raw) && /低|小さ/.test(raw) && /違|差/.test(raw)) || /時点|の日に|当日|になる/.test(raw)) return null;
+  // ほかのもの（CM・ライブ・曲・番組）の出演者の中で、は、その出演者の中で比べる答え方に任せる
+  if (/CM|コマーシャル|ライブ|公演|番組|出てる.*中で|の中で/i.test(raw)) return null;
   if (/ちびっこ|小さい|低い|小柄|ちっちゃ/.test(raw)) return { label: "一番背が低い", value: (m) => m.heightCm, dir: 1, show: (m) => `${m.heightCm}cm` };
   if (/背が高|大きい|長身|高身長/.test(raw)) return { label: "一番背が高い", value: (m) => m.heightCm, dir: -1, show: (m) => `${m.heightCm}cm` };
   if (/早く生まれ|年上|お姉さん|年長/.test(raw)) return { label: "一番早く生まれた（最年長）", value: (m) => Date.parse(m.birthday), dir: 1, show: (m) => fmt(m.birthday) };
@@ -364,12 +366,18 @@ export function answerByConditions(parsed, today) {
     if (filters.length && (ASK_WHO.test(raw) || filters.length >= 2 || /どこ出身|何型/.test(raw))) return answerMemberFilter(raw, filters, today);
   }
   // 2. センターの曲 × 期間・表題曲・2人だけ
-  if (memberIds.length && !hasSong && /センター|真ん中/.test(raw) && (period || /表題曲|シングル|2人で|ふたりで|二人で|2人だけ|ふたりだけ|Wセンター|ダブルセンター|以外/.test(raw)) && !/ライブ|公演|コンサート|フェス|ツアー/.test(raw)) {
+  if (memberIds.length && !hasSong && /センター|真ん中/.test(raw) && (period || /表題曲|シングル|2人で|ふたりで|二人で|2人だけ|ふたりだけ|Wセンター|ダブルセンター|以外/.test(raw)) && !/ライブ|公演|コンサート|フェス|ツアー|歌った|日目|DAY/i.test(raw) && !/初めて|はじめて|最初に|初センター/.test(raw)) {
     return answerSongFilter(memberIds, period, raw);
   }
   // 2a. ユニット曲・ソロ曲（「佐々木舞香と野口衣織の2人のユニット曲ってある？」「いおりのソロ曲」「野口衣織が歌ってる2人組のユニット曲」）：歌唱メンバーの登録で
   const unitAsked = /ソロ曲|ソロの曲|ソロで歌|ユニット曲|ユニットの曲|2人組|二人組|ふたり組|3人組|三人組/.test(raw) || (memberIds.length >= 2 && /ユニット|2人で歌|ふたりで歌|二人で歌|で歌ってる曲|が歌ってる曲/.test(raw));
   if (memberIds.length >= 1 && !hasSong && unitAsked && !/センター|ライブ|公演|コンサート|セトリ/.test(raw)) return answerUnitSongs(memberIds, raw, period);
+  // 2c. 期間 × Wセンター（「今年出た曲でWセンターなのはどれ？」）
+  if (!memberIds.length && !hasSong && period && /Wセンター|ダブルセンター|センターが(2人|二人|ふたり)/.test(raw)) {
+    const list = SONGS.filter((song) => (song.center ?? []).length === 2 && song.releaseDate >= period.from && song.releaseDate <= period.to).sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
+    if (!list.length) return notFound("songFilter", `${period.label}に出た曲で、Wセンターの曲は登録されていません。`, { reason: "noData", handled: ["pairCenter"] });
+    return answer("songFilter", `${period.label}に出た曲で、Wセンターの曲は${list.length}曲です：${list.map((song) => `「${song.title}」（${song.center.join("・")}）`).join("・")}。`, { handled: ["pairCenter"], resultSet: makeResultSet("song", `${period.label}のWセンターの曲`, songItems(list), "asc"), evidence: [{ label: "楽曲データ（作品・発売日・センター）", checkedAt: null, urls: [] }] });
+  }
   // 2b. メンバーの名前の無いセンター曲 × 期間（「2024年以降のセンター曲は何曲？」）
   if (!memberIds.length && !hasSong && period && /センター/.test(raw) && /曲/.test(raw)) return answerCenterSongsInPeriod(period);
   // 3a. メンバー × 番組名 × 期間（「2025年に佐々木舞香がラヴィット！に出た日」）：テレビ出演の記録を番組名でも絞る
@@ -377,7 +385,7 @@ export function answerByConditions(parsed, today) {
   if (program) return answerTvFilter(memberIds, period, raw, today, program);
   // 3. テレビ × メンバー × 過去の期間
   if (memberIds.length && period && /ラジオ/.test(raw) && period.from <= today) return answerRadioFilter(memberIds, period, raw, today);
-  if (memberIds.length && period && /テレビ|番組|TV/.test(raw) && !/ラジオ|CM|コマーシャル/i.test(raw) && period.from <= today && !/予定|今後|これから|来月|来週/.test(raw)) {
+  if (memberIds.length && period && /テレビ|番組|TV/.test(raw) && !/ラジオ|CM|コマーシャル|声|アニメ|声優/i.test(raw) && period.from <= today && !/予定|今後|これから|来月|来週/.test(raw)) {
     return answerTvFilter(memberIds, period, raw, today);
   }
   // 4. セトリの部分 × 期間（「2023年のセットリストでアンコールに歌った曲」）

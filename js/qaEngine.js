@@ -232,7 +232,8 @@ function findSongByPrefix(loose) {
 
 export function parseQuestion(rawText) {
   // 【R15】数字のあとの「cm」は長さ（「160cm」を CM＝コマーシャルと読まない）
-  const raw = String(rawText ?? "").trim().replace(/(\d)\s*(cm|ｃｍ|CM|ＣＭ)(?![a-zA-Z])/g, "$1センチ");
+  // 【R16】「Wアンコ」「アンコ」はアンコールの略。頭の呼びかけ（「ねえ」「てか」）は取る
+  const raw = String(rawText ?? "").trim().replace(/(\d)\s*(cm|ｃｍ|CM|ＣＭ)(?![a-zA-Z])/g, "$1センチ").replace(/アンコ(?!ール)/g, "アンコール").replace(/^(ねえ|ねぇ|ねね|あのさ|えっと|てか|ところで)[、,！!\s]*/, "");
   const loose = normalizeQuestion(raw);
   const strict = normalizeQuestion(raw, { loose: false });
   const entities = findEntities(loose, strict);
@@ -921,6 +922,16 @@ function answerCommercials(memberId, parsed) {
   const coStar = /≠ME|≒JOY|ノイミー|ニアジョイ/i.exec(raw)?.[0]?.replace(/ノイミー/, "≠ME").replace(/ニアジョイ/, "≒JOY") ?? null;
   const activeIds = MEMBERS.filter((member) => member.status === MEMBER_STATUS.ACTIVE).map((member) => member.id);
   const memberIdsOf = (cm) => (cm.memberIds?.length ? cm.memberIds : cm.groupParticipation === "all" ? activeIds : []);
+  // 【R16】CM の出演者の中で一番年上・年下（「ソフトバンクのGalaxyのCMに出てる3人の中で一番年上は？」）
+  if (!memberId && /一番年上|いちばん年上|最年長|一番年下|いちばん年下|最年少/.test(raw)) {
+    const words = (raw.match(/[A-Za-z][A-Za-z0-9]{2,}|[ァ-ヶー]{3,}|[一-龯]{2,}/g) ?? []).filter((word) => !/CM|コマーシャル|メンバー|一番年上|最年長|一番年下|最年少/.test(word));
+    const hits = COMMERCIALS.filter((cm) => words.length && words.every((word) => normalizeTerm(`${cm.brand} ${cm.title ?? ""}`).includes(normalizeTerm(word))) && (cm.memberIds ?? []).length >= 2);
+    if (hits.length === 1) {
+      const cast = hits[0].memberIds.map((id) => MEMBER_BY_ID.get(id)).filter((member) => member?.birthday).sort((a, b) => a.birthday.localeCompare(b.birthday));
+      const pick = /年下|最年少/.test(raw) ? cast.at(-1) : cast[0];
+      if (pick) return result(QA_STATUS.ANSWER, "commercialList", { text: `${hits[0].brand}の CM に出ている${cast.map((member) => member.name).join("・")}の中で、${/年下|最年少/.test(raw) ? "一番年下" : "一番年上"}は${pick.name}（${formatQaDate(pick.birthday)}生まれ）です。`, evidence: [evidence("CM・企業コラボの記録"), evidence("メンバーのプロフィール（公式サイト）")], answerMemberId: pick.id });
+    }
+  }
   if (period || tvOnly || coStar || /一覧|全部|ぜんぶ|リスト/.test(raw)) {
     let list = (memberId ? getMemberCommercials(memberId) : COMMERCIALS).slice();
     if (period) list = list.filter((cm) => cmDate(cm) >= period.from && cmDate(cm) <= period.to);
@@ -1079,6 +1090,9 @@ function answerYoutube(memberIds, parsed) {
   const ev = [evidence("YouTube 出演図鑑（YouTube のデータ）", { checkedAt: snapshot.data?.fetchedAt ? String(snapshot.data.fetchedAt).slice(0, 10) : null })];
   if (!shownPool.length) {
     // 【R16】確定の動画が無く、推定の動画だけあるとき：「確定だけ」を聞かれていなければ、推定と分かる形で答える（数え方・札も「推定のみ」）
+    if (inferred.length && /(確定|確実|本当に出て|ちゃんと出て).*(\?|？|の|か)$|確定\?|確定？/.test(parsed.raw.normalize("NFKC"))) {
+      return result(QA_STATUS.ANSWER, "youtube", { reason: "inferredOnly", text: `いいえ、${who}${both}の出演は確定していません。題名・概要欄などから出演を推定している動画が${inferred.length}本あります（推定）。`, details: inferred.slice(0, 5).map((video) => `${youtubeDate(video)}「${video.title}」（推定）`), evidence: ev, links });
+    }
     if (inferred.length && !/確定|確実|確認済|本当に|ちゃんと/.test(parsed.raw)) {
       const sortedInferred = inferred.slice().sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
       return result(QA_STATUS.ANSWER, "youtube", {
@@ -1619,6 +1633,31 @@ function answerDateArithmetic(parsed, today) {
   return null;
 }
 
+// 番組名（略称も）× 期間 ×「テレビ初披露」×コラボの相手で、音楽番組の記録から
+const MUSIC_PROGRAM_ALIASES = [[/Mステ|ミュージックステーション|ミューステ/i, "ミュージックステーション"], [/CDTV/i, "CDTV"], [/FNS/i, "FNS歌謡祭"], [/紅白/, "紅白歌合戦"], [/ベストアーティスト|ベストア/, "ベストアーティスト"], [/THE MUSIC DAY|ミュージックデイ/i, "THE MUSIC DAY"], [/音楽の日/, "音楽の日"], [/うたコン/, "うたコン"], [/Venue101/i, "Venue101"], [/CDTVライブ/i, "CDTV"]];
+function answerMusicTvQuery(parsed, today) {
+  const raw = parsed.raw.normalize("NFKC");
+  const program = MUSIC_PROGRAM_ALIASES.find(([pattern]) => pattern.test(raw))?.[1] ?? null;
+  const premiere = /テレビ初披露|TV初披露|テレビで初めて/.test(raw);
+  if (!program && !premiere) return null;
+  const period = extractQaPeriod(raw, today);
+  const collabWith = /(.{2,8}?)(と|との)(一緒に|コラボ|共演)/.exec(raw)?.[1]?.replace(/^.*[のでに]/, "") ?? null;
+  let rows = TV_APPEARANCES.filter((entry) => (!program || String(entry.program).includes(program) || normalizeTerm(entry.program).includes(normalizeTerm(program))) && (!period || (entry.date >= period.from && entry.date <= period.to)));
+  let songs = rows.flatMap((entry) => (entry.songs ?? []).map((song) => ({ entry, song })));
+  if (premiere) songs = songs.filter(({ song, entry }) => song.tvPremiere || entry.tvPremiere || /テレビ初披露|TV初披露/.test(`${song.note ?? ""}`));
+  if (collabWith) songs = songs.filter(({ song, entry }) => `${song.note ?? ""} ${(entry.collabs ?? []).map((collab) => collab.with).join(" ")}`.includes(collabWith));
+  const what = [period ? period.label : null, program ? `「${program}」` : "音楽番組", premiere ? "でテレビ初披露した曲" : collabWith ? `で${collabWith}と一緒に歌った曲` : "で歌った曲"].filter(Boolean).join("");
+  if (!songs.length) return notFound("musicTvQuery", `${what}は、音楽番組の記録（披露曲が確認できたもの）に登録されていません。`, { reason: "noData", handled: ["firstPerformance"] });
+  const wantsCenter = /センター/.test(raw);
+  return result(QA_STATUS.ANSWER, "musicTvQuery", {
+    handled: ["firstPerformance"],
+    text: `${what}は、${[...new Set(songs.map(({ song }) => song.title))].map((title) => `「${title}」`).join("・")}です。${wantsCenter ? songs.map(({ song }) => SONG_BY_ID.get(song.songId)).filter(Boolean).map((entry) => `「${entry.title}」のセンターは${(entry.center ?? []).join("・") || "登録なし"}です。`).join("") : ""}`,
+    details: songs.slice(0, 8).map(({ entry, song }) => `${formatQaDate(entry.date)}「${entry.program}」：「${song.title}」${song.note ? `（${song.note}）` : ""}`),
+    answerSongId: songs.length === 1 ? songs[0].song.songId ?? null : null,
+    evidence: [evidence("音楽番組の出演記録（披露曲が確認できたもの）")],
+  });
+}
+
 function answerAnimeThemeSongs(parsed) {
   const songs = GROUP_INFO.animeSongs;
   const memberId = parsed.memberIds[0] ?? null;
@@ -2053,6 +2092,11 @@ function decide(parsed, today) {
     const after = answerFirstWorkAfterEvent(parsed);
     if (after) return after;
   }
+  // 【R16】音楽番組の記録（「2026年8月のミュージックステーションで歌った曲は？」「去年のFNS歌謡祭で中島健人と一緒に歌った曲」）
+  if (!song && /歌った|披露|やった曲|歌った曲/.test(parsed.raw)) {
+    const musicTv = answerMusicTvQuery(parsed, today);
+    if (musicTv) return musicTv;
+  }
   const conditioned = answerByConditions(parsed, today);
   if (conditioned) return result(conditioned.status, conditioned.intent, conditioned);
   // 【R14】セットリスト・ライブでの披露・ライブの映像商品（js/qaSetlist.js）
@@ -2084,6 +2128,11 @@ function decide(parsed, today) {
   // 特典映像・TYPE の中身
   const bonusKeyword = has("bonus") || (parsed.typeLetter && (song || workFromEntity || parsed.workNumber)) || (has("whichCd") && !song && !memberId && (has("cd") || bonusCategoriesIn(parsed).length > 0));
   if (bonusKeyword && !has("musicTv")) return answerBonus(parsed);
+  // 【R16】曲を歌っている人（「Sweetest girlって誰が歌ってるの？」）：ユニット曲の歌唱メンバー・全員曲
+  if (song && /誰が歌|歌ってる(の)?(は|って)?誰|歌唱(メンバー)?(は|って)?誰|誰が歌唱|メンバーは誰/.test(parsed.raw) && !matchLiveShows(parsed.raw.replace(song.title, " ")).shows.length) {
+    if ((song.members ?? []).length) return result(QA_STATUS.ANSWER, "songSingers", { text: `「${song.title}」の歌唱メンバー（登録）は、${song.members.join("・")}です。`, details: [`${song.category}・${song.single}`, song.center?.length ? `センター：${song.center.join("・")}` : null].filter(Boolean), evidence: [songEvidence()], links: [songLink(song.id)], answerSongId: song.id });
+    if (song.category === CATEGORY.GROUP_SONG || song.category === CATEGORY.TITLE_TRACK) return result(QA_STATUS.ANSWER, "songSingers", { text: `「${song.title}」は${song.category}で、発売当時のメンバー全員で歌う曲です（歌唱メンバーの一覧は登録していません）。`, details: [song.center?.length ? `センター：${song.center.join("・")}` : null].filter(Boolean), evidence: [songEvidence()], links: [songLink(song.id)], answerSongId: song.id });
+  }
   // 【R16】アニメの主題歌（グループの紹介のデータ）× メンバーの声優の出演
   if (/主題歌|エンディング|オープニング|テーマソング|タイアップ|OP|ED/.test(parsed.raw) && /アニメ|声優|作品/.test(parsed.raw) && (GROUP_INFO.animeSongs ?? []).length) return answerAnimeThemeSongs(parsed);
   // 【R16】「Xが発表されたのはどのライブ？」：曲順の記録の注記・年表から
@@ -2096,7 +2145,7 @@ function decide(parsed, today) {
   if (!memberId && !song && !workFromEntity) {
     const groupDate = answerGroupDate(parsed);
     if (groupDate) return groupDate;
-    if (has("ageRank")) return answerAgeRank(parsed, today);
+    if (has("ageRank") && !has("cm")) return answerAgeRank(parsed, today);
     if (has("latest") && has("single") && !parsed.workNumber) return answerLatestSingle(parsed);
   }
   // 【2026-12-02追加】予定の名前（東京ドーム・紅白・会場の名前）＋いつ → ＝LOVEカレンダーをその名前で探す
