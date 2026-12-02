@@ -14,6 +14,7 @@ import { CALENDAR_STATE, getCalendarSnapshot } from "./calendarData.js";
 import { describeTime, formatDateJa, resolveDateRange } from "./calendarModel.js";
 import { EVENT_STATUS } from "./calendarCore.js";
 import { normalizeQuestion, normalizeTerm } from "./qaText.js";
+import { eventRefs } from "./qaResultSet.js";
 import { LIVE_EVENTS } from "./data/liveHistory.js";
 
 const OFFICIAL_SCHEDULE_URL = "https://equal-love.jp/schedule/";
@@ -225,6 +226,7 @@ export function answerEventQuery(query, today) {
     return {
       status: "answer",
       intent: "eventByName",
+      refs: eventRefs(future.slice(0, 8)),
       subjectDate: future[0].date,
       subjectLabel: name,
       text: `${lead}、${shown}${dates.length > 4 ? `ほか（全${dates.length}日）` : ""}です。`,
@@ -259,6 +261,7 @@ export function answerEventQuery(query, today) {
     return {
       status: "answer",
       intent: "eventByName",
+      refs: eventRefs(past.slice(0, 8)),
       subjectDate: past[0].date,
       subjectLabel: name,
       text: `これまでの${name}の予定で一番新しいのは、${formatDateJa(past[0].date, { withYear: true })}です${past.length > 1 ? `（全${past.length}件）` : ""}。`,
@@ -270,6 +273,7 @@ export function answerEventQuery(query, today) {
   return {
     status: "answer",
     intent: "eventByName",
+    refs: eventRefs(past.slice(0, 8)),
     subjectDate: past[0].date,
     subjectLabel: name,
     text: `今後の${name}の予定は、収録されている公式予定にはありません。これまでの予定は、${formatDateJa(past[0].date, { withYear: true })}${past.length > 1 ? `ほか（全${past.length}件）` : ""}です。`,

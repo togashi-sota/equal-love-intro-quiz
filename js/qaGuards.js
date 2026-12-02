@@ -13,7 +13,7 @@ const SIGNALS = [
   { key: "endTime", label: "終わる時間", pattern: /何時に終わ|終演|終わる時間|何時まで(やる|ある)/, handledBy: [] },
   { key: "futureSongs", label: "これから歌う曲", pattern: /何(を)?歌う(の|か|[？?]|$)|歌う曲|何やる(の|[？?])|セトリ予想/, handledBy: [] },
   { key: "commercial", label: "CM", pattern: /CM|コマーシャル/i, handledBy: ["memberCommercials", "recentCommercials", "commercialCoStars", "commercialList", "memberTextSearch", "memberRecordSearch", "resultFilter", "resultPick", "resultCount"] },
-  { key: "penlight", label: "ペンライトの色", pattern: /ペンライト|ペンラ/, handledBy: ["penlightFilter", "memberColor"] },
+  { key: "penlight", label: "ペンライトの色", pattern: /ペンライト|ペンラ/, handledBy: ["penlightFilter", "memberColor", "memberPenlight"] },
   { key: "ageAtDate", label: "その日の年齢", pattern: /(日|とき|時|当日|初日|までに|公演)(に|には|で)?.{0,8}何歳(になる|になって|だ)|次の誕生日で何歳|今度の誕生日で何歳/, handledBy: ["ageAtDate"] },
   { key: "ageDiff", label: "年齢の差", pattern: /何歳差|何歳離れ|年の差|歳の差|年齢差|いくつ離れ/, handledBy: ["ageGap", "ageCompare", "ageDiff"] },
   { key: "countdown", label: "あと何日", pattern: /あと何日|まで何日|何日後/, handledBy: ["eventCountdown", "showVideo", "countdown", "calendar", "birthdayList", "memberBirthday", "memberAge", "ageAtDate", "anniversaryCount"] },
@@ -69,7 +69,7 @@ export function findAnswerTypeMismatch(rawText, answer) {
 // 【R16】決まった答え方（一覧・紹介・数）で答えたのに、質問にほかの条件・聞きたいことが残っている（「同い年のメンバーって誰？」に全員の一覧）
 const BROAD_INTENT_RULES = {
   // メンバーの一覧：「メンバー」「誰」「何人」「教えて」以外の聞きたいことがあれば、一覧で答えない
-  memberList: { allowed: /今の|現在の|現役の|イコラブ|いこらぶ|＝LOVE|=LOVE|イコールラブ|メンバー|全員|みんな|一覧|リスト|人数|何人|誰|だれ|教えて|おしえて|知りたい|名前|って|は|の|が|を|と|も|？|\?|！|!|w|〜|ー|いる|います|ですか|なの|だっけ|ってる|なんて|何人いる|全部|ぜんぶ|グループ|今|いま|\s/g },
+  memberList: { allowed: /見せて|みせて|見たい|今の|現在の|現役の|イコラブ|いこらぶ|＝LOVE|=LOVE|イコールラブ|メンバー|全員|みんな|一覧|リスト|人数|何人|誰|だれ|教えて|おしえて|知りたい|名前|って|は|の|が|を|と|も|？|\?|！|!|w|〜|ー|いる|います|ですか|なの|だっけ|ってる|なんて|何人いる|全部|ぜんぶ|グループ|今|いま|\s/g },
   // 何作：「何枚目」（何番目）は数ではない
   workCount: { forbidden: /何枚目|何番目|何作目/ },
   // 紹介：「何型」「いつ」など、決まったことを聞いているのに紹介で答えない

@@ -98,7 +98,7 @@ function extractPeriod(raw, today) {
 export const BIRTHPLACE_NOTE = "「生まれ」は、公式プロフィールの「出身地」で調べました（生まれた場所として登録されているわけではありません）。";
 
 // ---- メンバーの属性の条件 ----
-function extractMemberFilters(raw) {
+function extractMemberFilters(raw, today = null) {
   const filters = [];
   // 【R16】ペンライトの色を聞いているときは、メンバーカラーではなくペンライトの色で探す（「ペンライトの色に青が入ってる」）
   const penlight = /ペンライト|ペンラ/.test(raw) ? PENLIGHT_COLOR_NAMES.find((name) => raw.includes(name)) ?? null : null;
@@ -115,16 +115,50 @@ function extractMemberFilters(raw) {
     const mapped = PLACE_WORDS.find(([pattern]) => pattern.test(raw))?.[1];
     const direct = PREFECTURES.filter((pref) => raw.includes(pref) || raw.includes(pref.replace(/[都府県]$/, "")));
     const places = mapped ?? (direct.length ? direct : null);
-    if (places) filters.push({ key: "birthplace", label: `${places.length > 3 ? /北関東/.test(raw) ? "北関東" : places.join("・") : places.join("・")}出身`, test: (m) => places.includes(m.birthplace), value: (m) => m.birthplace });
+    const placeNot = places && new RegExp(`(${places.map((place) => place.replace(/[都府県]$/, "")).join("|")})[都府県]?(出身)?(以外|じゃない|ではない)`).test(raw);
+    if (places && placeNot) filters.push({ key: "birthplaceNot", op: "ne", label: `${places.join("・")}出身以外`, test: (m) => Boolean(m.birthplace) && !places.includes(m.birthplace), value: (m) => m.birthplace });
+    else if (places) filters.push({ key: "birthplace", label: `${places.length > 3 ? /北関東/.test(raw) ? "北関東" : places.join("・") : places.join("・")}出身`, test: (m) => places.includes(m.birthplace), value: (m) => m.birthplace });
   }
-  const birthYear = /((?:19|20)\d{2})年生まれ/.exec(raw)?.[1];
+  // 【R17】生まれた日の比較（「1998年より前に生まれた」「2000年以降生まれ」「1999年4月以前に生まれた」）：日付を比べる（文字では比べない）
+  const birthCompare = /((?:19|20)\d{2})年(?:\s*(\d{1,2})月)?(?:\s*(\d{1,2})日)?\s*(?:生まれ)?\s*(より前|以前|まで|より後|以降|から|より(?:も)?あと)(?:に|の)?\s*(?:生まれ|誕生|の人|のメンバー)/.exec(raw);
+  if (birthCompare) {
+    const [, y, mo, d, opWord] = birthCompare;
+    const pad = (n) => String(n).padStart(2, "0");
+    const start = `${y}-${mo ? pad(mo) : "01"}-${d ? pad(d) : "01"}`;
+    const end = d ? start : mo ? `${y}-${pad(mo)}-${pad(new Date(Date.UTC(Number(y), Number(mo), 0)).getUTCDate())}` : `${y}-12-31`;
+    const op = /より前/.test(opWord) ? "lt" : /以前|まで/.test(opWord) ? "le" : /以降|から/.test(opWord) ? "ge" : "gt";
+    const test = { lt: (b) => b < start, le: (b) => b <= end, ge: (b) => b >= start, gt: (b) => b > end }[op];
+    const what = `${y}年${mo ? `${Number(mo)}月` : ""}${d ? `${Number(d)}日` : ""}`;
+    filters.push({ key: "birthCompare", op, label: `${what}${opWord}に生まれた`, test: (m) => Boolean(m.birthday) && test(m.birthday), value: (m) => (m.birthday ? `${fmt(m.birthday)}生まれ` : null) });
+  }
+  const birthYear = birthCompare ? null : /((?:19|20)\d{2})年生まれ/.exec(raw)?.[1];
   if (birthYear) filters.push({ key: "birthYear", label: `${birthYear}年生まれ`, test: (m) => String(m.birthday ?? "").startsWith(birthYear), value: (m) => (m.birthday ? fmt(m.birthday) : null) });
+  // 【R17】生まれた月（「3月生まれ」）
+  const birthMonth = !birthCompare && !birthYear ? /(?<![\d年])(\d{1,2})月生まれ/.exec(raw)?.[1] : null;
+  if (birthMonth && Number(birthMonth) >= 1 && Number(birthMonth) <= 12) filters.push({ key: "birthMonth", label: `${Number(birthMonth)}月生まれ`, test: (m) => Number(String(m.birthday ?? "").slice(5, 7)) === Number(birthMonth), value: (m) => (m.birthday ? fmt(m.birthday) : null) });
+  // 【R17】年齢の比較（「25歳以上」「20代」）：今日の年齢で比べる
+  const ageCompare = /(\d{1,2})歳(以上|以下|未満|より上|より下|超え|より若い)/.exec(raw);
+  if (ageCompare && today) {
+    const limit = Number(ageCompare[1]);
+    const op = { 以上: "ge", 以下: "le", 未満: "lt", より下: "lt", より若い: "lt", より上: "gt", 超え: "gt" }[ageCompare[2]];
+    const test = { ge: (a) => a >= limit, le: (a) => a <= limit, lt: (a) => a < limit, gt: (a) => a > limit }[op];
+    filters.push({ key: "ageCompare", op, label: `今${limit}歳${ageCompare[2]}`, test: (m) => Number.isInteger(computeAge(m.birthday, today)) && test(computeAge(m.birthday, today)), value: (m) => (Number.isInteger(computeAge(m.birthday, today)) ? `${computeAge(m.birthday, today)}歳` : null) });
+  }
+  // 【R17】血液型・出身の「以外」「じゃない」（否定）
+  const notBlood = /(AB|[ABO])型(以外|じゃない|ではない)/.exec(raw.replace(/Ａ/g, "A").replace(/Ｂ/g, "B").replace(/Ｏ/g, "O"));
+  if (notBlood) {
+    const index = filters.findIndex((filter) => filter.key === "bloodType");
+    if (index >= 0) filters.splice(index, 1);
+    filters.push({ key: "bloodTypeNot", op: "ne", label: `${notBlood[1]}型以外`, test: (m) => Boolean(m.bloodType) && m.bloodType !== `${notBlood[1]}型`, value: (m) => m.bloodType });
+  }
+  // 【R17】卒業したメンバー（「卒業したメンバーで〜」「元メンバーの中で」）
+  if (/卒業した(メンバー|人|子)|卒業生|元メンバー|卒業メンバー/.test(raw)) filters.push({ key: "graduated", label: "卒業したメンバー", test: (m) => m.status === MEMBER_STATUS.GRADUATED, value: () => null });
   const height = /(\d{3}(?:\.\d)?)\s*(?:cm|センチ)?\s*(以上|以下|より高い|より低い|未満|超え)/.exec(raw);
   if (height) {
     const limit = Number(height[1]);
     const op = height[2];
     const test = op === "以上" ? (v) => v >= limit : op === "以下" ? (v) => v <= limit : op === "未満" || op === "より低い" ? (v) => v < limit : (v) => v > limit;
-    filters.push({ key: "height", label: `身長${limit}cm${op}`, test: (m) => Number.isFinite(m.heightCm) && test(m.heightCm), value: (m) => (Number.isFinite(m.heightCm) ? `${m.heightCm}cm` : null) });
+    filters.push({ key: "height", op, label: `身長${limit}cm${op}`, test: (m) => Number.isFinite(m.heightCm) && test(m.heightCm), value: (m) => (Number.isFinite(m.heightCm) ? `${m.heightCm}cm` : null) });
   }
   return filters;
 }
@@ -153,7 +187,20 @@ const ASKED_ATTRIBUTES = [
   { pattern: /星座/, label: "星座", value: (m) => m.zodiacSign },
 ];
 
+// 【R17】比較の言葉（より前・以降・以上・未満・以外 など）の数。メンバーの条件で使った比較の数より多ければ、使っていない条件がある
+const COMPARISON_WORDS = /より前|以前|以降|より後|より(?:も)?あと|以上|以下|未満|超え|より上|より下|より若い|より高い|より低い|以外|じゃない|ではない/g;
+export function unusedMemberComparisons(raw, filters) {
+  const asked = (String(raw ?? "").normalize("NFKC").match(COMPARISON_WORDS) ?? []).length;
+  const used = filters.filter((filter) => filter.op).length;
+  return asked > used ? asked - used : 0;
+}
+
 function answerMemberFilter(raw, filters, today) {
+  // 【R17】比較の条件を1つでも使えていなければ、一部の条件だけの答えを出さない
+  if (unusedMemberComparisons(raw, filters)) {
+    return notFound("memberFilter", `この質問の比べる条件（以前・以降・以上・未満・以外など）の一部を読み取れなかったため、答えを確定しません。`, { reason: "partialCondition", details: [`読み取った条件：${filters.map((filter) => filter.label).join("・") || "なし"}`, "条件を1つずつ聞くと答えられることがあります。"], evidence: [PROFILE_EVIDENCE] });
+  }
+
   // 「今の」「現役」と書かれていれば今のメンバーだけ。書かれていなければ、元メンバーも（元メンバーと書いて）出す
   const activeOnly = /今の|現役|今いる|いまの/.test(raw);
   const pool = MEMBERS.filter((m) => !activeOnly || m.status === MEMBER_STATUS.ACTIVE);
@@ -177,7 +224,8 @@ function answerMemberFilter(raw, filters, today) {
     links: list.slice(0, 4).map(memberLink),
     resultSet: makeResultSet("member", `「${condition}」のメンバー`, memberItems(list), "given"),
     checks: filters.map((filter) => `条件：${filter.label}`),
-    handled: filters.some((filter) => filter.key === "penlight") ? ["penlight"] : [],
+    // 【R17】否定（以外）を条件として使ったときは、点検に「扱った」と伝える
+    handled: [filters.some((filter) => filter.key === "penlight") ? "penlight" : null, filters.some((filter) => filter.op === "ne") ? "negation" : null].filter(Boolean),
   });
 }
 
@@ -357,7 +405,7 @@ export function answerByConditions(parsed, today) {
 
   // 1. メンバーを属性で探す（名前の無い「誰？」の質問）
   if (!memberIds.length && !hasSong) {
-    const filters = extractMemberFilters(raw);
+    const filters = extractMemberFilters(raw, today);
     const rank = extractMemberRank(raw);
     if (rank) {
       const ranked = answerMemberRank(rank, filters);

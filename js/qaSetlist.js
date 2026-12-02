@@ -540,7 +540,9 @@ export function answerSetlistQuestion(parsed, today, { song = null, year = null,
       const selection = selectShowPerformances(shows[0], raw, { venueTerms: terms });
       const rows = selection.perfs.flatMap((perf) => perf.items.filter((item) => item.songId === song.id && item.order > 0).map((item) => ({ perf, item })));
       if (!rows.length) return { status: "notFound", intent: "setlistSinger", reason: "noData", text: `「${shows[0].title}」の曲順の記録に、「${song.title}」はありません。`, details: [], evidence: [evidence()], links: [], selectedLiveId: shows[0].key };
-      return { status: "answer", intent: "setlistSinger", selectedLiveId: shows[0].key, answerSongId: song.id, text: rows.map((row) => `${perfLabel(row.perf)}の「${song.title}」（${row.item.order}曲目）は、${row.item.note ? row.item.note.replace(/^歌唱：/, "") : `この日の歌唱の記録はありません（曲の歌唱メンバーの登録：${(song.members ?? []).join("・") || "なし"}）`}`).join("。") + "。", details: [], evidence: [evidence()], links: [] };
+      // 【R17】注記に名前がある人を、答えの人として会話に覚える（「2人の誕生日は？」）
+      const singerIds = MEMBERS_FOR_SETLIST.filter((member) => rows.some((row) => String(row.item.note ?? "").includes(member.name))).map((member) => member.id);
+      return { status: "answer", intent: "setlistSinger", selectedLiveId: shows[0].key, answerSongId: song.id, answerMemberIds: singerIds, text: rows.map((row) => `${perfLabel(row.perf)}の「${song.title}」（${row.item.order}曲目）は、${row.item.note ? row.item.note.replace(/^歌唱：/, "") : `この日の歌唱の記録はありません（曲の歌唱メンバーの登録：${(song.members ?? []).join("・") || "なし"}）`}`).join("。") + "。", details: [], evidence: [evidence()], links: [] };
     }
   }
   // 【R16】曲の初披露（「ラストノートしか知らないって初めて歌ったのいつ？」）：曲順が登録されている公演の中でいちばん早い披露

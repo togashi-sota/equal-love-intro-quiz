@@ -24,7 +24,8 @@ export const QA_SUBJECT_KIND = Object.freeze({ MEMBER: "member", SONG: "song", W
 export function createQaConversation() {
   // 【R16】lastResultSet：前の答えの一覧（js/qaResultSet.js）／selectedLiveId：一覧から選んだライブ／lastAnswerSongId：前の答えに出た曲
   // selectedVenueTerms：一覧を会場の言葉で絞って選んだときの言葉（ツアーの中の公演を選ぶ）／lastSetlistItem：前の答えの曲順の行（「それ誰が歌ったの？」）
-  return { subject: null, lastQuestion: null, lastIntent: null, lastRange: null, lastPerfId: null, lastAnswerMemberId: null, lastAnswerMemberIds: [], lastResultSet: null, selectedLiveId: null, selectedVenueTerms: [], lastAnswerSongId: null, lastSetlistItem: null, turns: 0 };
+  // 【R17】refTurns：答えを作ったときの参照（データの id）を新しい順に6ターン分（js/qaRefs.js）
+  return { refTurns: [], subject: null, lastQuestion: null, lastIntent: null, lastRange: null, lastPerfId: null, lastAnswerMemberId: null, lastAnswerMemberIds: [], lastResultSet: null, selectedLiveId: null, selectedVenueTerms: [], lastAnswerSongId: null, lastSetlistItem: null, turns: 0 };
 }
 
 export function resetQaConversation(conversation) {

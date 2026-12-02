@@ -210,6 +210,12 @@ export function resolveDateRange(text, today) {
   const t = String(text ?? "").normalize("NFKC");
   const monthKey = today.slice(0, 7);
   const year = Number(today.slice(0, 4));
+  // 【R17】年月日まである（「2025年12月3日の予定」「2025/12/3」）は、その日（月の予定にしない＝日の条件を落とさない）。「〜から」「〜まで」の範囲は別の読み方に任せる
+  const ymd = /(\d{4})(?:年\s*|\/)(\d{1,2})(?:月\s*|\/)(\d{1,2})日?(?!\s*(から|〜|~|まで|-))/.exec(t);
+  if (ymd && Number(ymd[2]) >= 1 && Number(ymd[2]) <= 12 && Number(ymd[3]) >= 1 && Number(ymd[3]) <= 31) {
+    const date = `${ymd[1]}-${String(Number(ymd[2])).padStart(2, "0")}-${String(Number(ymd[3])).padStart(2, "0")}`;
+    return { from: date, to: date, label: formatDateJa(date, { withYear: true }) };
+  }
   const ym = /(\d{4})年\s*(\d{1,2})月/.exec(t);
   if (ym && Number(ym[2]) >= 1 && Number(ym[2]) <= 12) {
     const key = monthKeyOf(Number(ym[1]), Number(ym[2]));
@@ -260,6 +266,13 @@ export function resolveDateRange(text, today) {
   if (/来月/.test(t)) return { ...monthBounds(addMonths(monthKey, 1)), label: "来月" };
   if (/先月/.test(t)) return { ...monthBounds(addMonths(monthKey, -1)), label: "先月" };
   if (/今月/.test(t)) return { ...monthBounds(monthKey), label: "今月" };
+  // 【R17】「来年3月」「去年の12月」「今年の5月」：その年のその月（年だけにして月の条件を落とさない）
+  const relMonth = /(去年|昨年|来年|今年)の?\s*(\d{1,2})月/.exec(t);
+  if (relMonth && Number(relMonth[2]) >= 1 && Number(relMonth[2]) <= 12) {
+    const y = /去年|昨年/.test(relMonth[1]) ? year - 1 : relMonth[1] === "来年" ? year + 1 : year;
+    const key = monthKeyOf(y, Number(relMonth[2]));
+    return { ...monthBounds(key), label: formatMonthJa(key) };
+  }
   if (/去年|昨年/.test(t)) return { from: `${year - 1}-01-01`, to: `${year - 1}-12-31`, label: `${year - 1}年` };
   if (/来年/.test(t)) return { from: `${year + 1}-01-01`, to: `${year + 1}-12-31`, label: `${year + 1}年` };
   if (/今年/.test(t)) return { from: `${year}-01-01`, to: `${year}-12-31`, label: `${year}年` };

@@ -5,7 +5,7 @@
 import { CALENDAR_STATE, getCalendarSnapshot } from "./calendarData.js";
 import { categoryLabel, describeTime, findEvents, formatDateJa, formatMonthJa, memberName, resolveDateRange, uncoveredMonths, withGeneratedEvents } from "./calendarModel.js";
 import { EVENT_STATUS } from "./calendarCore.js";
-import { makeResultSet, eventItems } from "./qaResultSet.js";
+import { makeResultSet, eventItems, eventRefs } from "./qaResultSet.js";
 
 const OFFICIAL_SCHEDULE_URL = "https://equal-love.jp/schedule/";
 const MAX_LINES = 8;
@@ -145,6 +145,7 @@ export function answerCalendarQuestion(question, today) {
     return {
       status: "answer",
       intent,
+      refs: eventRefs([latest]),
       subjectDate: latest.date,
       subjectLabel: latest.event.title.replace(/^[「『](.*)[」』]$/, "$1"),
       text: `${who}この前の${what}は、${formatDateJa(latest.date, { withYear: true })}の${/^[「『]/.test(latest.event.title) ? latest.event.title : `「${latest.event.title}」`}です。`,
@@ -170,6 +171,7 @@ export function answerCalendarQuestion(question, today) {
       return {
         status: "answer",
         intent,
+        refs: eventRefs([first]),
         subjectDate: first.date,
         subjectLabel: first.event.title.replace(/^[「『](.*)[」』]$/, "$1"),
         subjectMemberId: question.memberId ?? null,
