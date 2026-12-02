@@ -264,6 +264,7 @@ function runCrossTests() {
   assertEqual(ask("紅白で歌う曲は何？").status !== "answer" || !ask("紅白で歌う曲は何？").text.includes("予定は"), true, "R36 「紅白で歌う曲」は、これから歌う曲の質問のまま");
   assertEqual(last(["モラトリアムが初披露されたのはいつ？", "その日、モラトリアムは何曲目だった？", "その1つ前に歌った曲は？"]).intent, "setlistNeighbor", "R36 曲順の1つ前の曲");
   assertEqual(ask("2026年にバラエティや情報番組（単発の出演）に一番たくさん出てるメンバーは？").intent, "varietyRank", "R36 テレビ出演（バラエティ）の回数を人ごとに数える");
+  assertEqual(ask("会場でグッズの交換（トレード）ってしていいの？").text.includes("禁止"), true, "R36 グッズのトレード（ライブ初心者ガイド）");
 }
 
 export async function runQaR18Tests() {
