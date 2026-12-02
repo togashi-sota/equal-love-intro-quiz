@@ -56,7 +56,11 @@ export function resolveSongPhrase(rawText) {
     if (!match) continue;
     const found = resolve(match);
     if (!found) continue;
-    const text = `${raw.slice(0, match.index)}「${found.song.title}」${raw.slice(match.index + match[0].length)}`;
+    // 前に「（メンバー）がセンターの」が付いていて、その曲のセンターにその人がいるなら、その言葉は外す（同じことを言っているだけ）
+    let head = raw.slice(0, match.index);
+    const centerPrefix = /([^\s、。]{2,8}?)(さん|ちゃん)?が(単独)?センターの$/.exec(head);
+    if (centerPrefix && (found.song.center ?? []).some((name) => name.includes(centerPrefix[1]) || centerPrefix[1].includes(name))) head = head.slice(0, centerPrefix.index);
+    const text = `${head}「${found.song.title}」${raw.slice(match.index + match[0].length)}`;
     return { text, note: `${found.why}なので、その曲について答えています。`, songId: found.song.id };
   }
   return null;

@@ -202,7 +202,8 @@ function answerMemberStats(parsed, raw, today) {
     if (Number.isInteger(age)) return make("answer", "memberStats", { handled: ["ageAtDate"], text: `${atEvent.label}（${fmt(atEvent.date)}）、${member.name}は${age}歳でした。`, answerMemberId: member.id, evidence });
   }
   // 「2027年1月に誕生日を迎えるメンバーは何人？」
-  const month = /(?:(20\d{2})年)?\s*(\d{1,2})月(に|が)?(誕生日|生まれ)/.exec(raw);
+  // 【R18】「1月か2月が誕生日」のように月が2つ以上なら、ここでは答えない（2つの月の答え方に任せる）
+  const month = /(\d{1,2})月(か|と|または|や|、)\s*(\d{1,2})月/.test(raw) ? null : /(?:(20\d{2})年)?\s*(\d{1,2})月(に|が)?(誕生日|生まれ)/.exec(raw);
   if (month && /誕生日を迎える|誕生日が来る|誕生日の|誕生日なのは|生まれの/.test(raw) && /何人|誰|メンバー/.test(raw) && !parsed.memberIds.length && !/年生まれ/.test(raw)) {
     const hits = active.filter((member) => Number(member.birthday.slice(5, 7)) === Number(month[2]));
     return make("answer", "memberStats", { text: `${month[1] ? `${month[1]}年` : ""}${Number(month[2])}月に誕生日を迎える今のメンバーは${hits.length}人${hits.length ? `：${hits.map((member) => `${member.name}（${Number(member.birthday.slice(5, 7))}月${Number(member.birthday.slice(8))}日）`).join("・")}` : ""}です。`, answerMemberIds: hits.map((member) => member.id), evidence });

@@ -1256,7 +1256,7 @@ function answerYoutube(memberIds, parsed) {
   const confirmed = memberIds.length ? videos.filter((video) => CONFIRMED_STATUSES.has(video.status)) : videos;
   const inferred = memberIds.length ? videos.filter((video) => INFERRED_STATUSES.has(video.status)) : [];
   // 「推定じゃなくて確定」「確定だけ」は推定を入れない
-  const includeInferred = memberIds.length > 0 && /推定.*含め|推定も|推定込み|含めて|込みで|全部|ぜんぶ|推定のもの|推定と|分けて|確定してる|確定して(い)?る\?|確定\?/.test(parsed.raw) && !/推定じゃな|推定ではな|確定(だけ|のみ|して)/.test(parsed.raw);
+  const includeInferred = memberIds.length > 0 && /推定.*含め|推定も|推定込み|含めて|込みで|全部|ぜんぶ|推定のもの|推定の|推定と|かもしれない|分けて|確定してる|確定して(い)?る\?|確定\?/.test(parsed.raw) && !/推定じゃな|推定ではな|確定(だけ|のみ|して)/.test(parsed.raw);
   const shownPool = includeInferred ? [...confirmed, ...inferred] : confirmed;
   const who = memberIds.length ? memberIds.map(nameOf).join("と") : "＝LOVE";
   const both = memberIds.length >= 2 ? "の両方" : "";
@@ -2398,6 +2398,11 @@ function decide(parsed, today) {
   // 【R18】初めての人の質問（言葉の意味・初めてのライブ・CD の Type の違い）
   const beginner = answerBeginnerQuestion(parsed);
   if (beginner) return beginner;
+  // 【R18】「」で書いた名前が、似た曲名の一部をふくむだけの別の名前（「とくべチューハイ」）のときは、その曲として答えない
+  const quotedName = /「([^」]{2,40})」/.exec(parsed.raw.normalize("NFKC"))?.[1];
+  if (quotedName && song && !SONGS.some((entry) => normalizeTerm(entry.title) === normalizeTerm(quotedName) || songTerms(entry).some((term) => normalizeTerm(term) === normalizeTerm(quotedName))) && normalizeTerm(quotedName).length > normalizeTerm(song.title).length && normalizeTerm(quotedName).includes(normalizeTerm(song.title).slice(0, 3)) && !LIVE_SHOWS.some((show) => normalizeTerm(show.title).includes(normalizeTerm(quotedName))) && !CD_BONUS_WORKS.some((work) => normalizeTerm(work.title).includes(normalizeTerm(quotedName))) && !parsed.memberIds.length) {
+    return notFound("unknownName", `「${quotedName}」は、アプリに登録されている曲・CD・グッズの名前にはありません（似た名前の曲「${song.title}」とは別のものとして扱っています）。`, { reason: "noData" });
+  }
   // 【R18】曲の発売の順番（「何枚目のシングルの後に出た？」「発売順で何番目？」「次に出た曲は？」）
   const releaseAnswer = answerReleaseQuestion(parsed);
   if (releaseAnswer) return releaseAnswer;
@@ -3202,7 +3207,7 @@ function answerEventDetail(subject, today, question = "") {
     // 【R17】初日・最終日・N日目を聞かれたら、その日だけ（曜日は「水曜日」と書く）
     const which = /初日|1日目|一日目|DAY\s*1/i.test(question) ? 0 : /最終日|最後の日/.test(question) ? days.length - 1 : /2日目|二日目|DAY\s*2/i.test(question) ? 1 : null;
     if (which !== null && days[which]) return result(QA_STATUS.ANSWER, "eventWeekday", { text: `${subject.name}の${/初日|1日目|一日目|DAY\s*1/i.test(question) ? "初日" : /最終日|最後の日/.test(question) ? "最終日" : "2日目"}は、${formatQaDate(days[which])}（${weekday(days[which])}曜日）です。`, refs: [{ type: "date", id: days[which] }] });
-    return result(QA_STATUS.ANSWER, "eventWeekday", { text: `${subject.name}は、${days.map((date) => `${formatQaDate(date)}（${weekday(date)}）`).join("・")}です。`, links: [{ label: "カレンダーで見る", target: { kind: "calendar", date: subject.date } }] });
+    return result(QA_STATUS.ANSWER, "eventWeekday", { text: `${subject.name}は、${days.map((date) => `${formatQaDate(date)}（${weekday(date)}曜日）`).join("・")}です。`, links: [{ label: "カレンダーで見る", target: { kind: "calendar", date: subject.date } }] });
   }
   const live = LIVE_EVENTS.find((event) => event.startDate <= subject.date && subject.date <= (event.endDate ?? event.startDate));
   const snapshot = getCalendarSnapshot();
@@ -3859,7 +3864,7 @@ export function answerQuestion(text, options = {}) {
       const firstBlocked = first.status !== QA_STATUS.ANSWER || Boolean(findUnhandledCondition(original.raw, first) || findAnswerTypeMismatch(original.raw, first) || findUncoveredCondition(questionConditions(original), first, normalizeTerm));
       const songHop = options.noSongPhrase ? null : resolveSongPhrase(original.raw);
       // 1曲に決まる言い方があるのに、ふつうの答えがその曲に触れていない（別のことを答えた）ときも、置きかえて答える
-      const firstMissesSong = songHop && (!String(first.text ?? "").includes(SONG_BY_ID.get(songHop.songId)?.title ?? " ") || (first.resultSet?.items?.length ?? 0) > 1 || (first.text.match(/「/g) ?? []).length >= 3);
+      const firstMissesSong = songHop && ((/いつ|何日|何年/.test(original.raw) && !/\d{4}年\d{1,2}月\d{1,2}日|\d{1,2}月\d{1,2}日/.test(first.text ?? "")) || !String(first.text ?? "").includes(SONG_BY_ID.get(songHop.songId)?.title ?? " ") || (first.resultSet?.items?.length ?? 0) > 1 || (first.text.match(/「/g) ?? []).length >= 3);
       if (songHop && (firstBlocked || firstMissesSong)) {
         {
           const tried = answerQuestion(songHop.text, { today, noSongPhrase: true });
