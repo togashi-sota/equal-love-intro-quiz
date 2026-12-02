@@ -1034,7 +1034,7 @@ function answerCommercials(memberId, parsed) {
     if (tvOnly) list = list.filter((cm) => /テレビCM/.test(cm.kind ?? ""));
     if (coStar) list = list.filter((cm) => String(cm.coStars ?? "").includes(coStar));
     // 【R17】CM の題の言葉（「月見スイーツのテレビCM」）：題・説明にその言葉がある CM だけ（一部の CM にだけある言葉のとき）
-    const titleWords = (raw.match(/[一-龯々ァ-ヶー]{3,}/g) ?? []).filter((word) => !/テレビ|メンバー|コマーシャル|出演|共演/.test(word) && !MEMBERS.some((member) => member.name.includes(word) || word.includes(member.name)) && COMMERCIALS.some((cm) => `${cm.title ?? ""} ${cm.description ?? ""}`.includes(word)) && !COMMERCIALS.every((cm) => `${cm.title ?? ""} ${cm.description ?? ""}`.includes(word)));
+    const titleWords = (raw.match(/[一-龯々ァ-ヶー]{3,}/g) ?? []).filter((word) => !/テレビ|メンバー|コマーシャル|出演|共演|マック|マクド|ミスド|ファミマ|ケンタ|セブン/.test(word) && !COMMERCIALS.some((cm) => String(cm.brand).includes(word)) && !MEMBERS.some((member) => member.name.includes(word) || word.includes(member.name)) && COMMERCIALS.some((cm) => `${cm.title ?? ""} ${cm.description ?? ""}`.includes(word)) && !COMMERCIALS.every((cm) => `${cm.title ?? ""} ${cm.description ?? ""}`.includes(word)));
     if (titleWords.length) list = list.filter((cm) => titleWords.every((word) => `${cm.brand} ${cm.title ?? ""} ${cm.description ?? ""}`.includes(word)));
     list.sort((a, b) => cmDate(a).localeCompare(cmDate(b)));
     const what = [memberId ? nameOf(memberId) : null, period ? period.label : null, titleWords.length ? titleWords.join("・") : null, coStar ? `${coStar}のメンバーと共演` : null, tvOnly ? "テレビCM" : "CM・企業コラボ"].filter(Boolean).join("・");
