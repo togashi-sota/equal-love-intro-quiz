@@ -20,6 +20,9 @@ const SIGNALS = [
   { key: "anniversaryCount", label: "何周年", pattern: /何周年/, handledBy: ["anniversaryCount", "calendar"] },
   { key: "birthdayOnDate", label: "その日が誕生日", pattern: /誕生日(の|な|だった)(メンバー|人|子)|が誕生日(の|な)?(メンバー|人|子)?(って|は|いる)/, handledBy: ["birthdayList", "birthdayOnDate", "calendar", "birthMonth"] },
   { key: "themeSong", label: "主題歌・タイアップ", pattern: /主題歌|エンディング曲|オープニング曲|テーマソング|タイアップ/, handledBy: ["animeSongs", "tieUp", "songSummary", "feature", "groupIntroduction"] },
+  { key: "ageRange", label: "年代（20代など）", pattern: /\d0代|十代|二十代|三十代/, handledBy: ["ageRange"] },
+  { key: "sameAge", label: "同い年", pattern: /同い年|同じ年(齢)?の(メンバー|人|子)|同学年|タメ(の|は)/, handledBy: ["sameAge"] },
+  { key: "lyrics", label: "歌詞の本文", pattern: /歌詞(を|の)?(全部|ぜんぶ|書いて|教えて|見せて|載せて)|歌詞全文/, handledBy: [] },
   { key: "pairCenter", label: "2人のダブルセンター", pattern: /(ダブルセンター|Wセンター|2人(が|で)センター|二人(が|で)センター)/, handledBy: ["pairCenter", "centerOfSong", "songFilter", "centersOfSongs", "resultFilter", "resultPick", "resultCount", "songsCenteredBy", "setlist", "setlistPosition", "worksInYear"] },
 ];
 
@@ -38,6 +41,48 @@ export function findUnhandledCondition(rawText, answer) {
   const raw = String(rawText ?? "").normalize("NFKC");
   const handled = new Set(answer.handled ?? []);
   return SIGNALS.find((signal) => signal.pattern.test(raw) && !signal.handledBy.includes(answer.intent) && !handled.has(signal.key)) ?? null;
+}
+
+// 【R16】聞いた形の答え（「何型？」→「○型」、「何万枚？」→「○枚」、「何センチ違う？」→「○cm の差」）が答えに無ければ、別のことを答えている
+const ANSWER_TYPES = [
+  { key: "bloodType", label: "血液型", ask: /何型|血液型/, has: /(AB|A|B|O)型/ },
+  { key: "copies", label: "枚数", ask: /何万枚|何枚売れ|売上枚数|売り上げ枚数|何枚(くらい|ぐらい)?売/, has: /[\d,]+枚|万枚/ },
+  { key: "heightGap", label: "身長の差", ask: /(何センチ|何cm|身長).*(違う|差|離れ)/, has: /差|違|ちがい|離れ|(cm|センチ)(高|低)/ },
+  { key: "age", label: "年齢", ask: /何歳|いくつ(になる|だった|なの|\?|？|$)/, has: /\d+歳/ },
+  { key: "count", label: "人数", ask: /何人(?!組)/, has: /\d+人/ },
+  { key: "songCount", label: "曲数", ask: /何曲/, has: /\d+曲/ },
+  { key: "anniversary", label: "何周年", ask: /何周年/, has: /\d+周年/ },
+  { key: "weekday", label: "曜日", ask: /何曜/, has: /[月火水木金土日]曜|[（(][月火水木金土日][）)]/ },
+  { key: "singer", label: "歌った人", ask: /誰が歌|歌ってる(の)?(は|って)?誰|歌唱(メンバー)?(は|って)?誰|誰が歌唱/, has: /歌唱|歌って|ソロ|センター/ },
+];
+export function findAnswerTypeMismatch(rawText, answer) {
+  if (!answer || answer.status !== "answer" || /^result/.test(answer.intent ?? "")) return null;
+  const raw = String(rawText ?? "").normalize("NFKC");
+  const text = [answer.text, ...(answer.details ?? [])].join("\n");
+  return ANSWER_TYPES.find((type) => type.ask.test(raw) && !type.has.test(text)) ?? null;
+}
+
+// 【R16】決まった答え方（一覧・紹介・数）で答えたのに、質問にほかの条件・聞きたいことが残っている（「同い年のメンバーって誰？」に全員の一覧）
+const BROAD_INTENT_RULES = {
+  // メンバーの一覧：「メンバー」「誰」「何人」「教えて」以外の聞きたいことがあれば、一覧で答えない
+  memberList: { allowed: /今の|現在の|現役の|イコラブ|いこらぶ|＝LOVE|=LOVE|イコールラブ|メンバー|全員|みんな|一覧|リスト|人数|何人|誰|だれ|教えて|おしえて|知りたい|名前|って|は|の|が|を|と|も|？|\?|！|!|w|〜|ー|いる|います|ですか|なの|だっけ|ってる|なんて|何人いる|全部|ぜんぶ|グループ|今|いま|\s/g },
+  // 何作：「何枚目」（何番目）は数ではない
+  workCount: { forbidden: /何枚目|何番目|何作目/ },
+  // 紹介：「何型」「いつ」など、決まったことを聞いているのに紹介で答えない
+  memberProfile: { forbidden: /何型|何歳|何センチ|いつ|どこ|何色|いくつ|何年|何月/ },
+  // 曲の紹介：「誰が歌ってる」「オリコン」「歌詞」「監督」など、紹介に無いことを聞いている
+  songSummary: { forbidden: /誰が|だれが|オリコン|ビルボード|Billboard|売上|枚数|歌詞|監督|作詞|作曲|振付|振り付け|何万|ランキング|順位|再生回数/ },
+  // プロデューサー：「ほかのグループ」は答えに無い
+  groupProducer: { forbidden: /他のグループ|ほかのグループ|他にプロデュース|ほかにプロデュース/ },
+};
+export function findBroadIntentLeftover(rawText, answer) {
+  if (!answer || answer.status !== "answer") return null;
+  const rule = BROAD_INTENT_RULES[answer.intent];
+  if (!rule) return null;
+  const raw = String(rawText ?? "").normalize("NFKC");
+  if (rule.forbidden) return rule.forbidden.test(raw) ? { key: "leftover", label: rule.forbidden.exec(raw)[0] } : null;
+  const rest = raw.replace(rule.allowed, "");
+  return rest.length >= 2 ? { key: "leftover", label: rest.slice(0, 12) } : null;
 }
 
 export const QA_CONDITION_SIGNALS = SIGNALS.map(({ key, label }) => ({ key, label }));

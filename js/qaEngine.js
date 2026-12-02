@@ -45,7 +45,7 @@ import { detectEventQuery, answerEventQuery, findEventAlias, containsWord, isOth
 // 【2026-12-02 R14】条件を組み合わせた質問（一番・どっち・一覧・年で絞る）と、会話の続き
 import { answerStructuredQuestion } from "./qaStructured.js";
 import { answerSetlistQuestion, answerSetlistForPerformances, setlistPerformanceLabel, setlistPerformanceTitle } from "./qaSetlist.js";
-import { findUnhandledCondition, findUncoveredCondition } from "./qaGuards.js";
+import { findUnhandledCondition, findUncoveredCondition, findAnswerTypeMismatch, findBroadIntentLeftover } from "./qaGuards.js";
 import { liveShowByKey, liveShowOfPerformance, matchLiveShows, selectShowPerformances, describeMissingSetlist, asksShowVideo, answerShowVideos, describeShow, dayAsked, liveShowItems } from "./qaLiveShows.js";
 // 【2026-12-02 R15】条件を独立して取り出して組み合わせる・メンバーの登録の文を言葉で探す
 import { answerByConditions, extractQaPeriod, BIRTHPLACE_NOTE } from "./qaConditions.js";
@@ -1911,6 +1911,10 @@ function decide(parsed, today) {
     if (parsed.raw.trim() && GROUP_INFO.introduction?.text) return answerGroupInfo({ ...parsed, raw: "どんなグループ" });
     return result(QA_STATUS.UNKNOWN, "empty", { text: "質問を入れてください。", note: "" });
   }
+  // 【R16】歌詞の本文は載せない（著作権。アプリにも登録していない）
+  if (/歌詞(を|の)?(全部|ぜんぶ|書いて|教えて|見せて|載せて)|歌詞全文/.test(parsed.raw)) {
+    return result(QA_STATUS.REFUSE, "lyricsText", { text: "歌詞の本文はお答えしていません（歌詞は著作物のため、この質問AIには載せていません）。", details: ["歌詞は、CD の歌詞カードや公式の配信サービスで確かめてください。"] });
+  }
   // 【R16】「次のシングルのセンター」：予想ではなく、まだ発表されていない事実（「誰になると思う？」は予想なので答えない）
   if (/次の(シングル|表題曲|曲|新曲)の?センター|次回作の?センター/.test(parsed.raw) && !/思う|予想|なりそう|なってほしい|願/.test(parsed.raw)) {
     return notFound("upcomingWork", "次のシングル（の発売・センター）は、アプリに登録されていません（まだ発表されていないか、まだ登録していません）。", { reason: "notYet", details: ["発表された情報は、「最新情報」や公式サイトで確かめてください。"], links: [{ label: "公式サイトの NEWS を開く", url: "https://equal-love.jp/news/" }] });
@@ -2156,7 +2160,15 @@ function decide(parsed, today) {
   if (groupInfo) return groupInfo;
   if (has("leader")) return answerLeader();
   if (has("graduated")) return answerMemberList(true);
-  if (has("memberCount")) return answerMemberList(false);
+  if (has("memberCount")) {
+    // 【R16】「ゲーム好きなメンバーおしえて」：一覧の聞き方でも、ほかの条件があれば、まずメンバーの登録の文から探す
+    const list = answerMemberList(false);
+    if (findBroadIntentLeftover(parsed.raw, list) && !memberId) {
+      const byText = answerMembersByText(parsed.raw, { today });
+      if (byText) return result(byText.status, byText.intent, byText);
+    }
+    return list;
+  }
   if (song) {
     const work = workOfSong(song);
     return result(QA_STATUS.ANSWER, "songSummary", {
@@ -2192,7 +2204,7 @@ const SUBJECT_INTENTS = {
   [QA_SUBJECT_KIND.SONG]: ["center", "releaseDate", "workNumberQuestion", "tracks", "musicTv", "whichCd", "bonus", "lyricist"],
   [QA_SUBJECT_KIND.WORK]: ["center", "releaseDate", "workNumberQuestion", "tracks", "whichCd", "bonus"],
 };
-const MEMBER_FOLLOW_WORDS = /どんな人|どういう人|どんな子|どういう子|プロフィール|最近何|今何|卒業|加入|辞め|抜けた|脱退|何歳|年齢|誕生日|身長|血液型|出身|メンカラ|メンバーカラー|センター/;
+const MEMBER_FOLLOW_WORDS = /どんな人|どういう人|どんな子|どういう子|プロフィール|最近何|今何|卒業|卒コン|加入|辞め|抜けた|脱退|何歳|年齢|誕生日|身長|血液型|出身|メンカラ|メンバーカラー|センター|同い年/;
 const SONG_FOLLOW_WORDS = /(次|つぎ|前|まえ)の?(シングル|作品)/;
 const FOLLOW_LEAD = /^(じゃあ|じゃ|では|なら|それなら|あと|ちなみに|それって|それは|その|彼女)/;
 const PLACE_SUFFIX = /(ドーム|アリーナ|ホール|スタジアム|競技場)$/;
@@ -2574,7 +2586,7 @@ function answerShowList(parsed, today) {
 // 【R16】選んだライブへの続きの質問（js/qaLiveShows.js）。曲順・映像商品
 const SHOW_FOLLOW_WORDS = /セトリ|セットリスト|曲順|何歌|何を歌|なに歌|何やった|なにやった|何曲|曲目|一曲目|最初の曲|最後の曲|最後に(歌|やっ|披露)|ラスト|アンコール|本編|オープニング|ユニット|メドレー|初披露|一発目/;
 // 曲のことを聞く言葉（「それって何のシングルに入ってる曲？」「それっていつリリースされた？」）
-const SONG_ATTRIBUTE_WORDS = /センター|シングル|収録|発売|リリース|何枚目|カップリング|表題曲|いつ出た|入ってる|ライブで|ライブでやった|歌った|披露/;
+const SONG_ATTRIBUTE_WORDS = /センター|シングル|アルバム|収録|発売|リリース|何枚目|カップリング|表題曲|いつ出た|何年に出|何年|出た|入ってる|何に入|ライブで|ライブでやった|歌った|披露|誰が歌|歌唱/;
 
 function answerShowFollowUp(followUp, conversation, today, rawText) {
   const show = liveShowByKey(followUp.key);
@@ -2772,6 +2784,9 @@ export function answerQuestion(text, options = {}) {
     // 【R16】質問の条件の言葉（以外・初披露・CM・何歳になる など）を、答え方が扱えなかったら、答えを確定しない
     const unhandled = findUnhandledCondition(parsed.raw, answer);
     if (unhandled) answer = notFound("droppedCondition", `${unhandled.label}の条件を確かめる仕組みが無いため、答えを確定しません。`, { reason: "partialCondition", details: ["条件を外して聞くと答えられることがあります。"], contextNote: answer.contextNote ?? null, unhandledCondition: unhandled.key });
+    // 【R16】聞いた形の答え（血液型・枚数・年齢など）が無い答え／決まった答え方に余った聞きたいことがある答えは、確定しない
+    const mismatch = findAnswerTypeMismatch(parsed.raw, answer) ?? findBroadIntentLeftover(parsed.raw, answer);
+    if (mismatch) answer = notFound("droppedCondition", mismatch.key === "leftover" ? `「${mismatch.label}」の部分に答える仕組みが無いため、答えを確定しません。` : `聞かれた${mismatch.label}に当たる答えが見つからないため、答えを確定しません。`, { reason: "partialCondition", details: ["聞き方を変えると答えられることがあります。"], contextNote: answer.contextNote ?? null, unhandledCondition: mismatch.key });
     // 【R16】2つ以上の条件があるのに、答えに出てこない条件があれば（その条件を使っていない）、答えを確定しない
     const uncovered = findUncoveredCondition(questionConditions(parsed), answer, normalizeTerm);
     if (uncovered) {

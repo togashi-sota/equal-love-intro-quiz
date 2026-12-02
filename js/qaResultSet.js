@@ -123,7 +123,10 @@ const STOP = ["その中で", "その中の", "その中", "そのうち", "こ�
 const STOP_NORM = [...new Set(STOP.map((word) => normalizeTerm(word)).filter(Boolean))].sort((a, b) => b.length - a.length);
 
 function filterTerms(raw) {
-  let rest = normalizeTerm(raw).replace(/新しい順|古い順|日付順|一番上|一番新しい|一番古い|\d+番目|何件|何個|いくつ|何曲|何回|何人|何本/g, " ");
+  // 並べる・選ぶ・数える言葉は、絞り込みの言葉にしない
+  let text = String(raw ?? "").normalize("NFKC");
+  [SORT_DESC, SORT_ASC, COUNT_WORDS, NTH, ...PICKS.map(([pattern]) => pattern)].forEach((pattern) => (text = text.replace(new RegExp(pattern.source, "g"), " ")));
+  let rest = normalizeTerm(text).replace(/新しい順|古い順|日付順|一番上|一番新しい|一番古い|\d+番目|何件|何個|いくつ|何曲|何回|何人|何本/g, " ");
   // 【R16】1文字のひらがな（助詞「に」「と」など）は、言葉の中を切らない（「ゆにっと」を「ゆ」「っと」にしない）。かたまりの端だけ取る
   STOP_NORM.filter((word) => !/^[ぁ-ん]$/.test(word)).forEach((word) => (rest = rest.split(word).join(" ")));
   // 2文字のひらがな（助詞のかけら）は使わない。ただし質問にカタカナで書かれた言葉（「ソロ」）は使う

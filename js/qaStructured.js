@@ -267,7 +267,10 @@ function memberAttributeTable(members, attribute, today) {
     : same
       ? `${members.map((member) => member.name).join("と")}の${attribute.label}は、どちらも${known[0].value}です。`
       : `${members.map((member) => member.name).join("と")}の${attribute.label}です。`;
-  return answer("memberAttributes", lead, {
+  // 【R16】身長の差（「身長差」「何センチ違う」）：2人とも登録があれば、差も書く
+  const heights = attribute.key === "height" && known.length === 2 ? known.map((row) => row.member.heightCm).filter(Number.isFinite) : [];
+  const gap = heights.length === 2 ? Math.round(Math.abs(heights[0] - heights[1]) * 10) / 10 : null;
+  return answer("memberAttributes", gap !== null && !same ? `${lead.replace(/です。$/, "")}で、差は${gap}cmです。` : lead, {
     details: rows.map((row) => `${row.member.name}：${row.value ?? "登録なし"}`),
     evidence: [PROFILE_EVIDENCE],
     links: members.map(memberLink),
