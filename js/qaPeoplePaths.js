@@ -41,7 +41,7 @@ export function resolveMemberPhrase(rawText, { parseQuestion }) {
       const song = songOf(match[1]);
       if (!song || !(song.center ?? []).length || song.center.length > 3 || song.center.includes("全員")) return null;
       // 【R18】出た作品（ミュージカル・舞台・ドラマ・アニメ・写真集など）を聞くときも、その人のこと
-      if (!/出身|地元|誕生日|何歳|年齢|血液型|身長|卒業|卒コン|ソロ|趣味|特技|ラジオ|メンバーカラー|星座|加入|CM|共演|声優|番組|予定|ミュージカル|舞台|ドラマ|映画|アニメ|ゲーム|朗読劇|出た|出演|出てる|写真集|YouTube|ブランド|連載|モデル|始球式|役|活動|仕事|レギュラー|MC/i.test(raw.slice(match.index + match[0].length))) return null;
+      if (!/出身|地元|誕生日|何歳|年齢|血液型|身長|卒業|卒コン|ソロ|趣味|特技|ラジオ|メンバーカラー|星座|加入|CM|共演|声優|番組|予定|ミュージカル|舞台|ドラマ|映画|アニメ|ゲーム|朗読劇|出た|出演|出てる|写真集|YouTube|ブランド|連載|モデル|始球式|役|活動|仕事|レギュラー|MC|大使|アンバサダー|就任|部長|部活/i.test(raw.slice(match.index + match[0].length))) return null;
       return { ids: song.center.map(idOfName).filter(Boolean), why: `「${song.title}」のセンター` };
     }],
     // 曲のコールを考えた人

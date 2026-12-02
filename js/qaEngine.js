@@ -1509,7 +1509,10 @@ function answerBonus(parsed) {
       links: [{ label: "CD・特典映像図鑑で探す", target: { kind: "cdBonus" } }],
     });
   }
+  // 【R18】映像の入っている CD が1つなら、その CD を答えの作品にする（「そのシングルの表題曲のセンターは？」）
+  const bonusWorkIds = [...new Set(rows.map((row) => row.work.workId))];
   return result(QA_STATUS.ANSWER, "bonusSearch", {
+    subjectWorkId: bonusWorkIds.length === 1 ? bonusWorkIds[0] : undefined,
     text: rows.length === 1
       ? `「${rows[0].video.title}」は、${cdBonusWorkLabel(rows[0].work)}「${rows[0].work.title}」の ${rows[0].type.name}（${describeCdBonusType(rows[0].type)}）に入っています。`
       : `当てはまる特典映像は${rows.length}本です。`,
@@ -2483,6 +2486,16 @@ function decide(parsed, today) {
   // 【R18】テレビで歌った曲を曲ごとに数える（「テレビでいちばん多く歌った曲」「ちょうど1回だけの曲」「2024年にテレビで歌った曲を全部」）
   const tvStats = answerTvSongStats(parsed, tvStatsOptions(parsed.raw, today));
   if (tvStats) return result(tvStats.status, tvStats.intent, tvStats);
+  // 【R18】「国立競技場のライブって何日間やった？」：ライブの記録の始まりと終わりの日から
+  if (/何日間|何日やった|何日開催/.test(parsed.raw) && /ライブ|公演|コンサート|ツアー|周年|フェス/.test(parsed.raw) && !song) {
+    const { shows } = matchLiveShows(parsed.raw.replace(/何日間|何日やった|何日開催/g, " "), { year: parsed.year ?? null, memberNames: [] });
+    if (shows.length === 1 && shows[0].startDate) {
+      const show = shows[0];
+      const span = daysBetween(show.startDate, show.endDate ?? show.startDate) + 1;
+      const dates = [...new Set((show.perfs ?? []).map((perf) => perf.date))].sort();
+      return result(QA_STATUS.ANSWER, "liveDays", { text: `「${show.title}」は${span}日間（${formatQaDate(show.startDate)}${show.endDate && show.endDate !== show.startDate ? `〜${formatQaDate(show.endDate)}` : ""}）です。`, details: dates.length ? [`曲順が登録されている公演：${dates.map(formatQaDate).join("・")}`] : [], selectedLiveId: show.key, refs: [{ type: "date", id: show.startDate }], evidence: [evidence("ライブの記録")] });
+    }
+  }
   // 【R18】ソロ曲を、ほかのメンバーが（代わりに）ライブで歌った記録
   if (/代わりに|代役|別のメンバー|ほかのメンバー|他のメンバー|交換して|本人以外/.test(parsed.raw) && /歌/.test(parsed.raw) && !/テレビ|番組/.test(parsed.raw)) {
     const soloSongs = song && (song.members ?? []).length === 1 ? [song] : parsed.memberIds.length === 1 && /ソロ曲/.test(parsed.raw) ? SONGS.filter((entry) => (entry.members ?? []).length === 1 && entry.members[0] === nameOf(parsed.memberIds[0])) : [];
@@ -3494,8 +3507,23 @@ function resolveFollowUp(parsed, conversation) {
       return { kind: "rewrite", texts, note: `前の質問と同じことを「${bare}」について答えています。` };
     }
   }
+  // 【R18】「（出身地の答えのあと）その県の大使もやってるって本当？何て名前？」：今の話題の人の大使の活動
+  if (/その(県|都|府|道|市|町|地元)の(観光)?(大使|アンバサダー)/.test(parsed.raw) && subject.kind === QA_SUBJECT_KIND.MEMBER && !ownMember) {
+    const name = nameOf(subject.ids?.[0]);
+    if (name) return { kind: "rewrite", texts: [`${name}の大使は？`], note: `前の質問の「${name}」の大使の活動について答えています。` };
+  }
+  // 【R18】「同じ月生まれのメンバーは他にいる？」：今の話題の人と同じ誕生月のメンバー（その人を除く）
+  if (/同じ(誕生)?月(生まれ|に生まれ|が誕生日)|誕生月が同じ/.test(parsed.raw) && subject.kind === QA_SUBJECT_KIND.MEMBER && !ownMember) {
+    const member = MEMBER_BY_ID.get(subject.ids?.[0]);
+    const month = member?.birthday ? Number(member.birthday.slice(5, 7)) : null;
+    if (month) {
+      const same = MEMBERS.filter((other) => other.id !== member.id && other.birthday && Number(other.birthday.slice(5, 7)) === month && (!/現役|今のメンバー/.test(parsed.raw) || other.status === MEMBER_STATUS.ACTIVE));
+      const note = `前の質問の「${member.name}」と同じ${month}月生まれのメンバーを、${member.name}を除いて探しています。`;
+      return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "sameBirthMonth", { text: same.length ? `${member.name}と同じ${month}月生まれのメンバーは、${same.map((other) => `${other.name}（${formatQaDate(other.birthday)}）`).join("・")}です。` : `${member.name}と同じ${month}月生まれのメンバーは、ほかにいません（0人・登録上）。`, answerMemberIds: same.map((other) => other.id), answerCount: same.length, contextNote: note }) };
+    }
+  }
   // 2b. 「同じ出身のメンバーいる？」：今の話題の人と同じ条件で、ほかのメンバーを探す（その人の登録の値を条件にする）
-  const sameAttr = /同じ(?:[^\s、。のと]{1,4}?(?:都|道|府|県)(?=出身|の出身))?(?:の)?(出身|県|血液型|星座|メンバーカラー|色)/.exec(parsed.raw);
+  const sameAttr =/同じ(?:[^\s、。のと]{1,4}?(?:都|道|府|県)(?=出身|の出身))?(?:の)?(出身|県|血液型|星座|メンバーカラー|色)/.exec(parsed.raw);
   if (sameAttr && subject.kind === QA_SUBJECT_KIND.MEMBER && !ownMember) {
     const member = MEMBER_BY_ID.get(subject.ids?.[0]);
     const value = /出身|県/.test(sameAttr[1]) ? (member?.birthplace ? `${member.birthplace}出身` : null) : /血液型/.test(sameAttr[1]) ? member?.bloodType : /星座/.test(sameAttr[1]) ? member?.zodiacSign : member?.memberColor ? `メンバーカラー${member.memberColor.name}` : null;

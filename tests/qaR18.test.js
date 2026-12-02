@@ -206,6 +206,15 @@ function runCrossTests() {
   assertEqual(ask("9周年コンサート1日目のセトリって、Overtureを除くと何曲？").text.includes("26曲"), true, "R28 セトリの曲数（Overture を除く）");
   const solo = askFlow(["2021年に発売された曲は、Overtureを除くと何曲ある？", "そのうちユニット曲は？", "ソロ曲は除いて"]);
   assertEqual(solo[0].text.includes("16曲") && solo[2].text.includes("3件"), true, "R28 名前の曲を除く → ユニット曲 → ソロ曲は除いて");
+  // 【R18（その29）】
+  assertEqual(ask("国立競技場の2日間で、どっちの日もアンコールで歌われた曲は？").intent, "setlistSectionCommon", "R29 2日ともアンコールで歌われた曲（確かめずに答える）");
+  assertEqual(ask("国立競技場の2日目、アンコールはWアンコールも入れて何曲歌った？").text.includes("6曲"), true, "R29 アンコール＋Wアンコールの曲数");
+  assertEqual(last(["国立競技場のライブって何日間やった？", "2日目のWアンコールの曲は？"]).text.includes("スタート"), true, "R29 何日間 → 2日目のWアンコール");
+  assertEqual(last(["佐々木舞香の誕生日っていつ？", "同じ月生まれのメンバーは他にいる？"]).text.includes("髙松瞳"), true, "R29 同じ月生まれ");
+  assertEqual(ask("海とレモンティーのセンターが就任した観光大使は？").text.includes("さいたま観光大使"), true, "R29 曲のセンター → その人の大使");
+  assertEqual(last(["齋藤樹愛羅の出身地は？", "その県の大使もやってるって本当？何て名前？"]).text.includes("とちぎ未来大使"), true, "R29 その県の大使");
+  const green = askFlow(["宝物はグリーンって誰のソロ曲？", "その曲を初めて歌ったのはどのライブ？", "その会場は？", "そのソロコンサートの映像って、どのCDに入ってる？", "そのシングルの表題曲のセンターは？"]);
+  assertEqual(green[1].text.includes("ソロコンサート") && green[2].text.includes("品川ステラボール") && green[4].text.includes("齋藤樹愛羅"), true, "R29 曲の説明の初披露 → 会場 → 映像の CD → 表題曲のセンター");
 }
 
 export async function runQaR18Tests() {

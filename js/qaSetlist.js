@@ -16,6 +16,7 @@ import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { MEMBERS as MEMBERS_FOR_SETLIST } from "./data/members.js";
 import { matchLiveShows, liveShowOfPerformance, selectShowPerformances, describeMissingSetlist, dayAsked } from "./qaLiveShows.js";
 import { extractSongConstraints } from "./qaSongFilter.js";
+import { MEMBER_ACTIVITIES } from "./data/memberActivities.js";
 
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
 // 【R16】公演から、ライブのまとまり（js/qaLiveShows.js）の名前。会話で「選んだライブ」として覚える
@@ -471,7 +472,22 @@ export function answerSetlistForPerformances(list, raw, today) {
     };
   }
   // 【R14】「アンコールは？」「本編は？」：その部分の曲だけ
-  const sectionAsked = /Wアンコール|ダブルアンコール/.test(raw) ? "double-encore" : /アンコール/.test(raw) ? "encore" : /本編/.test(raw) ? "main" : /オープニング/.test(raw) && !/曲/.test(raw) ? "opening" : null;
+  // 【R18】「アンコールはWアンコールも入れて何曲？」：アンコールと Wアンコールを合わせる
+  const withDouble = /(Wアンコール|ダブルアンコール)(も|を)?(入れ|含め|込み|合わせ)/.test(raw);
+  const sectionAsked = withDouble ? "encore" : /Wアンコール|ダブルアンコール/.test(raw) ? "double-encore" : /アンコール/.test(raw) ? "encore" : /本編/.test(raw) ? "main" : /オープニング/.test(raw) && !/曲/.test(raw) ? "opening" : null;
+  const inSectionOf = (day) => day.items.filter((item) => (item.section === sectionAsked || (withDouble && item.section === "double-encore")) && item.order > 0);
+  // 【R18】「アンコールで何曲歌った？」：その日の部分の曲数
+  if (sectionAsked && /何曲/.test(raw) && (!others.length || /DAY|日目|最終日|初日/i.test(raw))) {
+    const items = inSectionOf(perf);
+    if (items.length) return { status: "answer", intent: "setlistSectionCount", handled: withDouble ? ["negation"] : [], subjectPerfId: perf.id, selectedLiveId, text: `${perfLabel(perf)}（${formatDate(perf.date)}）の${SETLIST_SECTION_LABELS[sectionAsked]}${withDouble ? "（Wアンコールを含む）" : ""}は${items.length}曲です：${items.map((item) => `「${item.title}」`).join("・")}。`, resultSet: makeResultSet("song", `${perfLabel(perf)}の${SETLIST_SECTION_LABELS[sectionAsked]}`, songItems(items.map((item) => SONGS.find((song) => song.id === item.songId)).filter(Boolean)), "given"), details: [], evidence: [evidence()], links: [] };
+  }
+  // 【R18】「2日間で、どっちの日もアンコールで歌われた曲は？」：全部の日のその部分に入っている曲
+  if (sectionAsked && others.length && /(どっちの日も|どちらの日も|両方の日|両日|2日間とも|2日とも|二日とも)/.test(raw)) {
+    const days = [perf, ...others];
+    const lists = days.map((day) => inSectionOf(day).map((item) => item.songId ?? item.title));
+    const common = (inSectionOf(days[0])).filter((item) => lists.every((list) => list.includes(item.songId ?? item.title)));
+    return { status: common.length ? "answer" : "notFound", intent: "setlistSectionCommon", reason: common.length ? undefined : "noData", handled: ["both"], selectedLiveId, text: common.length ? `${perf.title}で、${days.length}日とも${SETLIST_SECTION_LABELS[sectionAsked]}で歌われた曲は、${common.map((item) => `「${item.title}」`).join("・")}です。` : `${perf.title}で、${days.length}日とも${SETLIST_SECTION_LABELS[sectionAsked]}で歌われた曲は、曲順の記録にはありません。`, details: days.map((day) => `${day.dayLabel ?? formatDate(day.date)}：${inSectionOf(day).map((item) => `「${item.title}」`).join("・") || "記録なし"}`), evidence: [evidence()], links: [] };
+  }
   const position = positionAsked(raw);
   // 【R16】部分の中の何曲目・最後（「アンコールの1曲目」「本編のラスト」）：その部分の中で数える
   if (sectionAsked && position && !others.length) {
@@ -497,7 +513,8 @@ export function answerSetlistForPerformances(list, raw, today) {
     // 【R18】日によってその部分の曲が違うなら、どの日か確かめる（「国立競技場のライブ、アンコールで何歌った？」）。全部の日で同じなら、まとめて答える
     const keyOf = (row) => row.items.map((item) => item.songId ?? item.title).join("|");
     const withItems = rowsByDay.filter((row) => row.items.length);
-    if (withItems.length >= 2 && new Set(withItems.map(keyOf)).size >= 2 && /何|どの曲|どんな曲|教えて|は[？?]?$/.test(raw)) {
+    const bothDays = /両方|どっちの日も|どちらの日も|両日|2日間とも|2日とも|二日とも|どっちも|どちらも|だけ|しか|違い|ちがい|比べ/.test(raw);
+    if (!bothDays && withItems.length >= 2 && new Set(withItems.map(keyOf)).size >= 2 && /何|どの曲|どんな曲|教えて|は[？?]?$/.test(raw)) {
       return {
         status: "candidates",
         intent: "setlistSection",
@@ -606,6 +623,18 @@ function answerSongPerformances(song, raw) {
   const hits = SETLIST_PERFORMANCES.filter((perf) => counted(perf).some((item) => item.songId === song.id && (!section || section.includes(item.section)))).sort((a, b) => a.date.localeCompare(b.date));
   const scope = `セットリストが登録されている${SETLIST_PERFORMANCES.length}公演の中で${section ? `（${section[0] === "main" ? "本編" : section.length === 1 ? "Wアンコール" : "アンコール"}で歌ったもの）` : ""}`;
   if (!hits.length) {
+    // 【R18】曲順の記録に無くても、曲の説明に初披露の記録（日付と場所）があれば、それを答える（「宝物はグリーン」：初ソロコンサートで披露）
+    const firstSentence = !section && /初めて|はじめて|初披露|最初/.test(raw) ? (String(song.description ?? "").match(/[^。]*。|[^。]+$/g) ?? []).find((part) => /披露/.test(part) && /\d{4}年\d{1,2}月\d{1,2}日/.test(part)) : null;
+    if (firstSentence) {
+      const date = /(\d{4})年(\d{1,2})月(\d{1,2})日/.exec(firstSentence);
+      const iso = date ? `${date[1]}-${date[2].padStart(2, "0")}-${date[3].padStart(2, "0")}` : null;
+      // その日の、歌った人の個人活動の記録（ソロコンサートなど）があれば、参照にする（「その会場は？」）
+      const singerIds = (song.members ?? []).map((name) => MEMBERS_FOR_SETLIST.find((member) => member.name === name)?.id).filter(Boolean);
+      const activity = iso ? MEMBER_ACTIVITIES.find((entry) => entry.startDate === iso && singerIds.includes(entry.memberId)) : null;
+      // 会場を聞かれたら、その公演の記録の会場の文を先に書く
+      const venueSentence = activity && /会場|どこ/.test(raw) ? (String(activity.description ?? "").match(/[^。]*。|[^。]+$/g) ?? []).find((part) => /で開|会場|ホール|ボール|劇場|アリーナ|スタジアム|センター|ドーム/.test(part)) : null;
+      return { status: "answer", intent: "songPerformances", handled: ["firstPerformance"], answerSongId: song.id, text: `${venueSentence ? `会場は、「${activity.title}」の記録によると「${venueSentence.trim()}」です。` : ""}「${song.title}」は、${firstSentence.trim()}（曲の説明より。曲順の記録には無い公演です）${activity && !venueSentence ? `その公演は「${activity.title}」です。` : ""}`, refs: [...(iso ? [{ type: "date", id: iso }] : []), ...(activity ? [{ type: "activity", id: activity.id }] : [])], details: [], evidence: [{ label: "楽曲のデータ（曲の説明）", checkedAt: null, urls: [] }], links: [] };
+    }
     return { status: "notFound", intent: "songPerformances", reason: "noData", text: `${scope}は、「${song.title}」を披露した記録はありません。`, details: ["登録の無い公演で披露している可能性はあります（すべての公演の曲順は登録していません）。"], evidence: [evidence()], links: [] };
   }
   const first = hits[0];
