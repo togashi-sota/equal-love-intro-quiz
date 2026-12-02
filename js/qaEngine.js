@@ -1940,6 +1940,9 @@ function decide(parsed, today) {
   // 【R14】セットリスト・ライブでの披露・ライブの映像商品（js/qaSetlist.js）
   const setlist = answerSetlistQuestion(parsed, today, { song, year: parsed.year ?? yearFromWords(parsed.raw, today), memberNames: parsed.memberIds.map(nameOf) });
   if (setlist) return result(setlist.status, setlist.intent, setlist);
+  // 【R16】2つのライブの日付を比べる（「国立と横スタどっちが先？」）
+  const compared = answerShowCompare(parsed, today);
+  if (compared) return compared;
   // 【R16】会場・名前で探すライブ（「Kアリーナ横浜でやったライブ」「さいたまスーパーアリーナのライブ」「今年出たフェス」）
   const showList = answerShowList(parsed, today);
   if (showList) return showList;
@@ -2504,6 +2507,27 @@ function answerPickedItem(entry, resultSet, note, checks, extra = {}) {
     return result(QA_STATUS.ANSWER, "resultPick", { ...base, subjectPerfId: entry.id, selectedLiveId: show?.key ?? null, text: `${entry.label}（${formatQaDate(entry.date)}）です。` });
   }
   return result(QA_STATUS.ANSWER, "resultPick", { ...base, text: `${itemLine(entry, 0).replace(/^1\. /, "")}です。` });
+}
+
+function answerShowCompare(parsed, today) {
+  const raw = parsed.raw.normalize("NFKC");
+  if (!/どっち|どちら/.test(raw) || !/先|早|後|あと|新しい|古い|最近|最初/.test(raw) || parsed.memberIds.length || parsed.songIds.length) return null;
+  const sides = raw.replace(/(どっち|どちら).*$/, "").split(/と(?!う)/);
+  if (sides.length !== 2) return null;
+  const asksLater = /後|あと|新しい|最近/.test(raw);
+  // それぞれの側のライブ（2つ以上なら、「新しい」は一番新しいもの・「先」は一番古いもの）
+  const picked = sides.map((side) => matchLiveShows(`${side}のライブ`, {}).shows.filter((show) => show.startDate <= "9999"));
+  if (picked.some((list) => !list.length || list.length > 6)) return null;
+  const [a, b] = picked.map((list) => list.slice().sort((x, y) => x.startDate.localeCompare(y.startDate)).at(asksLater ? -1 : 0));
+  if (a.key === b.key) return null;
+  const earlier = a.startDate <= b.startDate ? a : b;
+  const later = earlier === a ? b : a;
+  const pick = asksLater ? later : earlier;
+  return result(QA_STATUS.ANSWER, "showCompare", {
+    text: `${asksLater ? (/新しい|最近/.test(raw) ? "新しい" : "あと") : "先"}なのは「${pick.title}」（${formatQaDate(pick.startDate)}${pick.startDate > today ? "・予定" : ""}）です。`,
+    details: [a, b].map((show) => `${show.title}：${formatQaDate(show.startDate)}${show.endDate !== show.startDate ? `〜${formatQaDate(show.endDate)}` : ""}${show.startDate > today ? "（予定）" : ""}`),
+    evidence: [liveEvidence()],
+  });
 }
 
 // 【R16】会場・名前・種類で探すライブの一覧。1つなら、それを選んだライブにする（年だけの質問は answerLivesInYear）

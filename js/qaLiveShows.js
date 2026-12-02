@@ -202,7 +202,8 @@ export function matchLiveShows(rawText, { year = null, memberNames = [] } = {}) 
     }
   }
   // 地名で、ツアーの中の公演を選ぶ（地名に当たるライブが無ければ、地名の条件を捨てずに「無い」）
-  const places = PLACE_NAMES.filter((place) => raw.includes(place) && !terms.some((term) => term.includes(normalizeTerm(place))));
+  // 会場の別名（「名古屋ドーム」）で使った地名は、もう一度は使わない
+  const places = PLACE_NAMES.filter((place) => raw.includes(place) && ![...terms, ...consumed].some((term) => term.includes(normalizeTerm(place))));
   if (matched && places.length) {
     list = list.filter((show) => places.every((place) => show.search.includes(normalizeTerm(place))));
     terms.push(...places.map((place) => normalizeTerm(place)));
