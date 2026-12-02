@@ -251,6 +251,12 @@
   padding-left: 1.1em;
 }
 
+/* 【R16】根拠の欄：読み取った条件・答えに当てた条件（長い名前でも折り返す） */
+.qa-evidence-line {
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+}
+
 .qa-source {
   color: #3b2a8f;
 }

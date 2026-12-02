@@ -11,6 +11,7 @@ import { SONGS, CATEGORY } from "./data/songs.js";
 import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { computeAge } from "./memberAge.js";
 import { cdBonusWorkLabel } from "./cdBonusModel.js";
+import { makeResultSet, workItems, memberItems } from "./qaResultSet.js";
 
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
@@ -127,6 +128,7 @@ function birthMonthMembers(month, today) {
     return notFound("birthMonth", `${month}月生まれのメンバーは、登録されているメンバーの中にはいません。`, { details: ["生年月日が公式プロフィールに登録されているメンバーだけで数えています。"], evidence: [PROFILE_EVIDENCE] });
   }
   return answer("birthMonth", `${month}月生まれのメンバーは${list.map((member) => member.name).join("・")}です。`, {
+    resultSet: makeResultSet("member", `${month}月生まれのメンバー`, memberItems(list), "given"),
     details: list.map((member) => `${member.name}：${monthDay(member.birthday)}（${computeAge(member.birthday, today)}歳）${member.status === MEMBER_STATUS.GRADUATED ? "・元メンバー" : ""}`),
     evidence: [PROFILE_EVIDENCE],
     links: list.map(memberLink),
@@ -164,6 +166,7 @@ function worksInYear(year, raw) {
     return title?.center?.length ? `（表題曲のセンター：${title.center.join("・")}）` : "";
   };
   return answer("worksInYear", `${year}年に発売された${what}は、登録上${list.length}作です${withCenter ? "。表題曲のセンターも書きます" : ""}。`, {
+    resultSet: makeResultSet("work", `${year}年に発売された${what}`, workItems(list, workLabel), "asc"),
     details: list.map((work) => `${formatDate(work.releaseDate)}：${workLabel(work)}「${work.title}」${withCenter ? centerOf(work) : ""}`),
     evidence: [CD_EVIDENCE],
     links: list.slice(0, 3).map(workLink),
@@ -336,8 +339,11 @@ export function answerStructuredQuestion(parsed, today) {
       if (prefecture) return birthplaceMembers(prefecture);
     }
     // 作品：年＋CD（「2024年に発売したCD」「2023年に出たシングル」）・何枚
-    if (parsed.year && /配信/.test(raw) && /シングル|曲|リリース/.test(raw)) return digitalSinglesInYear(parsed.year);
-    if (parsed.year && (CD_WORDS.test(raw) || (RELEASE_WORDS.test(raw) && /曲|作品/.test(raw))) && !/特典|映像|DVD|Blu-ray/i.test(raw)) return worksInYear(parsed.year, raw);
+    // 【R16】「今年」「去年」も年として読む（カレンダーの発売の予定の一覧にしない）
+    const thisYear = Number(today.slice(0, 4));
+    const year = parsed.year ?? (/今年|ことし/.test(raw) ? thisYear : /去年|昨年/.test(raw) ? thisYear - 1 : /一昨年|おととし/.test(raw) ? thisYear - 2 : null);
+    if (year && /配信/.test(raw) && /シングル|曲|リリース/.test(raw)) return digitalSinglesInYear(year);
+    if (year && (CD_WORDS.test(raw) || (RELEASE_WORDS.test(raw) && /曲|作品/.test(raw))) && !/特典|映像|DVD|Blu-ray|予定|今後|これから/i.test(raw)) return worksInYear(year, raw);
     if (/アルバム|シングル/.test(raw) && COUNT_WORDS.test(raw) && !parsed.workNumber && !parsed.year && !/センター|特典|TYPE|タイプ|曲目/i.test(raw)) return workCount(raw);
   }
   return null;

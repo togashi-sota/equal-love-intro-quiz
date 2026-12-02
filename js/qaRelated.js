@@ -74,6 +74,12 @@ function contentOf(rawText) {
 }
 
 // 戻り値：[{ kind, text, target }]（最大 limit 件）。弱い候補しか無ければ []
+// 検索方式の比較の実験用（C:\EqualLove-ai-lab）。登録の情報の一覧と、質問の中身の言葉の取り出し方を、同じものにするため
+export function relatedDocsForExperiment() {
+  return buildDocs();
+}
+export { contentOf as relatedContentForExperiment };
+
 export function findRelatedInfo(rawText, limit = 3) {
   const content = contentOf(rawText);
   if (content.length < 3) return [];

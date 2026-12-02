@@ -22,7 +22,8 @@ export const QA_SUBJECT_KIND = Object.freeze({ MEMBER: "member", SONG: "song", W
 
 // 会話を作る（画面が1つ持つ。アプリを開き直すと新しくなる）
 export function createQaConversation() {
-  return { subject: null, lastQuestion: null, lastIntent: null, lastRange: null, lastPerfId: null, lastAnswerMemberId: null, turns: 0 };
+  // 【R16】lastResultSet：前の答えの一覧（js/qaResultSet.js）／selectedLiveId：一覧から選んだライブ／lastAnswerSongId：前の答えに出た曲
+  return { subject: null, lastQuestion: null, lastIntent: null, lastRange: null, lastPerfId: null, lastAnswerMemberId: null, lastResultSet: null, selectedLiveId: null, lastAnswerSongId: null, turns: 0 };
 }
 
 export function resetQaConversation(conversation) {
@@ -33,6 +34,9 @@ export function resetQaConversation(conversation) {
   conversation.lastRange = null;
   conversation.lastPerfId = null;
   conversation.lastAnswerMemberId = null;
+  conversation.lastResultSet = null;
+  conversation.selectedLiveId = null;
+  conversation.lastAnswerSongId = null;
   conversation.turns = 0;
 }
 
@@ -76,5 +80,11 @@ export function rememberQaTurn(conversation, effectiveQuestion, subject, answerI
     conversation.lastRange = answerInfo.range ?? null;
     conversation.lastPerfId = answerInfo.perfId ?? null;
     conversation.lastAnswerMemberId = answerInfo.answerMemberId ?? null;
+    conversation.lastAnswerSongId = answerInfo.answerSongId ?? null;
+    // 一覧は、新しい答えの一覧に置きかえる（一覧の無い答えのときは消す。古い一覧を「その中で」に使わない）
+    conversation.lastResultSet = answerInfo.resultSet ?? null;
+    // 選んだライブは、そのライブの公演（2日目など）を答えている間は残す
+    if (answerInfo.selectedLiveId !== undefined) conversation.selectedLiveId = answerInfo.selectedLiveId;
+    else if (!answerInfo.perfId) conversation.selectedLiveId = null;
   }
 }

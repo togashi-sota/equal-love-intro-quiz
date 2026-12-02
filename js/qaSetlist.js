@@ -10,6 +10,7 @@ import { SETLIST_PERFORMANCES, SETLIST_SECTION_LABELS, SETLIST_RESEARCHED_AT, LI
 import { LIVE_EVENTS } from "./data/liveHistory.js";
 import { normalizeQuestion, normalizeTerm } from "./qaText.js";
 import { findEventAlias, containsWord, shortAsciiWordOk } from "./qaEventSearch.js";
+import { makeResultSet, setlistSongItems, performanceItems } from "./qaResultSet.js";
 
 // 会話の続き（「2日目は？」）で使う：公演の名前だけ（日の名前を除く）
 export function setlistPerformanceTitle(perfId) {
@@ -22,12 +23,12 @@ export function setlistPerformanceLabel(perfId) {
   return perf ? `${perf.title} ${perf.dayLabel ?? ""}`.trim() : null;
 }
 
-const SETLIST_WORDS = /セトリ|アンコール|一発目|1発目|何曲目|ユニットで|メドレー|セットリスト|曲順|何歌った|何を歌った|なに歌った|歌った曲|披露した曲|やった曲|何の曲|どんな曲(を|やった|歌った)|\d+曲目|一曲目|最初の曲|最後の曲|ラストの曲|ラストソング|オープニング曲/;
+const SETLIST_WORDS = /セトリ|アンコール|一発目|1発目|何曲目|何曲(歌|やっ|披露)|ユニットで|メドレー|セットリスト|曲順|何歌った|何を歌った|なに歌った|歌った曲|披露した曲|やった曲|何の曲|どんな曲(を|やった|歌った)|\d+曲目|一曲目|最初の曲|最後の曲|ラストの曲|ラストソング|オープニング曲/;
 // 【R14】「1曲目は？」「最後の曲は？」：曲順の何番目か
 function positionAsked(raw) {
-  const number = /(\d+)曲目/.exec(raw)?.[1] ?? (/一曲目|最初の曲|オープニング曲|一発目|1発目|最初にやった|最初に歌った/.test(raw) ? "1" : null);
+  const number = /(\d+)曲目/.exec(raw)?.[1] ?? (/一曲目|最初の曲|オープニング曲|一発目|1発目|最初にやった|最初に歌った|最初に披露|1曲目/.test(raw) ? "1" : null);
   if (number) return { kind: "order", order: Number(number) };
-  if (/最後の曲|ラストの曲|ラストソング/.test(raw)) return { kind: "last" };
+  if (/最後の曲|ラストの曲|ラストソング|最後に(歌|やっ|披露|演)|ラストに(歌|やっ)|締めの曲|〆の曲/.test(raw)) return { kind: "last" };
   return null;
 }
 const PERFORMED_WORDS = /ライブで|ライブでは|コンサートで|公演で|最後に(歌|披露|やっ)|初めて(歌|披露|やっ)|何回(歌|披露|やっ)|披露|歌った|やった/;
@@ -212,13 +213,16 @@ function answerSetlistOf(raw, normalized, year, today) {
   const position = positionAsked(raw);
   if (position) {
     const item = position.kind === "last" ? perf.items.filter((entry) => entry.order > 0).at(-1) : perf.items.find((entry) => entry.order === position.order);
+    // 【R16】最後の曲がファンの資料にしか無い行なら、公式・報道で確かめられた最後の曲も分けて書く
+    const confirmedLast = position.kind === "last" && item?.referenceOnly ? perf.items.filter((entry) => entry.order > 0 && !entry.referenceOnly).at(-1) : null;
     if (item) {
       return {
         status: "answer",
         intent: "setlistPosition",
         subjectPerfId: perf.id,
+        answerSongId: item.songId ?? null,
         text: `${perfLabel(perf)}（${formatDate(perf.date)}）の${position.kind === "last" ? "最後の曲" : `${position.order}曲目`}は「${item.title}」です${item.referenceOnly ? "（ファンの資料のみ）" : ""}。`,
-        details: setlistLines(perf).slice(0, 1),
+        details: [confirmedLast ? `公式・報道で確かめられた曲順では、最後は「${confirmedLast.title}」（${confirmedLast.order}曲目）です。「${item.title}」はファンの資料にだけある行です。` : null, ...setlistLines(perf).slice(0, 1)].filter(Boolean),
         candidates: others.map((other) => ({ label: `${perfLabel(other)}のセトリ`, question: `${other.title} ${other.dayLabel ?? ""}のセトリ`.replace(/\s+/g, " ") })),
         evidence: [{ ...evidence(), urls: (perf.sources ?? []).map((source) => source.url).slice(0, 2) }],
         links: [],
@@ -229,6 +233,7 @@ function answerSetlistOf(raw, normalized, year, today) {
     status: "answer",
     intent: "setlist",
     subjectPerfId: perf.id,
+    resultSet: makeResultSet("song", `${perfLabel(perf)}の曲`, setlistSongItems(perf), "given"),
     text: `${perfLabel(perf)}（${formatDate(perf.date)}${perf.venue ? `・${perf.venue}` : ""}）のセットリストは${songs.length}曲です。`,
     details: [...setlistLines(perf), ...(perf.dayNote ? [`補足：${perf.dayNote}`] : [])],
     candidates: others.map((other) => ({ label: `${perfLabel(other)}のセトリ`, question: `${other.title} ${other.dayLabel ?? ""}のセトリ`.replace(/\s+/g, " ") })),
@@ -255,6 +260,7 @@ function answerSongPerformances(song, raw) {
   return {
     status: "answer",
     intent: "songPerformances",
+    resultSet: makeResultSet("performance", `「${song.title}」を披露した公演`, performanceItems(hits), "asc"),
     text: lead,
     details: [`披露の記録：${hits.length}公演（最初 ${formatDate(first.date)}・最後 ${formatDate(last.date)}）`, ...hits.slice(-4).reverse().map((perf) => `${formatDate(perf.date)}：${perfLabel(perf)}`)],
     evidence: [evidence()],

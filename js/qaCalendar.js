@@ -5,6 +5,7 @@
 import { CALENDAR_STATE, getCalendarSnapshot } from "./calendarData.js";
 import { categoryLabel, describeTime, findEvents, formatDateJa, formatMonthJa, memberName, resolveDateRange, uncoveredMonths, withGeneratedEvents } from "./calendarModel.js";
 import { EVENT_STATUS } from "./calendarCore.js";
+import { makeResultSet, eventItems } from "./qaResultSet.js";
 
 const OFFICIAL_SCHEDULE_URL = "https://equal-love.jp/schedule/";
 const MAX_LINES = 8;
@@ -182,6 +183,7 @@ export function answerCalendarQuestion(question, today) {
     return {
       status: "answer",
       intent,
+      resultSet: makeResultSet("event", `${who}これからの${what}`, eventItems(found), "asc"),
       text: `${who}これからの${what}は、収録されている公式予定で${found.length}件です。`,
       details: [...found.slice(0, MAX_LINES).map(lineOf), ...(found.length > MAX_LINES ? [`ほか${found.length - MAX_LINES}件（カレンダーで見られます）`] : []), ...staleNote],
       evidence: [evidenceOf(snapshot)],
@@ -215,5 +217,6 @@ export function answerCalendarQuestion(question, today) {
     evidence: [evidenceOf(snapshot)],
     links: [calendarLink(found[0].date)],
     range: { from, to, kind: question.kind, memberId: question.memberId },
+    resultSet: makeResultSet("event", `${label}の${who}${what}`, eventItems(found), "asc"),
   };
 }

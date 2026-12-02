@@ -14,6 +14,7 @@ import { SETLIST_PERFORMANCES, SETLIST_SECTION_LABELS } from "./data/setlists.js
 import { computeAge } from "./memberAge.js";
 import { getCalendarSnapshot } from "./calendarData.js";
 import { normalizeTerm } from "./qaText.js";
+import { makeResultSet, songItems, memberItems, tvItems } from "./qaResultSet.js";
 
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
 const nameOf = (id) => MEMBER_BY_ID.get(id)?.name ?? id;
@@ -151,7 +152,7 @@ function answerMemberFilter(raw, filters, today) {
       evidence: [PROFILE_EVIDENCE],
     });
   }
-  return answer("memberFilter", `${activeOnly ? "今の" : ""}メンバーで「${condition}」に当てはまるのは、${list.map((m) => `${m.name}${m.status === MEMBER_STATUS.GRADUATED ? "（元メンバー）" : ""}`).join("・")}です。`, {
+  return answer("memberFilter", `${activeOnly ? "今の" : ""}メンバーで「${condition}」に当てはまるのは、${list.length}人：${list.map((m) => `${m.name}${m.status === MEMBER_STATUS.GRADUATED ? "（元メンバー）" : ""}`).join("・")}です。`, {
     details: [
       ...list.map((m) => `${m.name}：${[...filters.map((filter) => filter.value(m)), ...asked.map((entry) => `${entry.label} ${entry.value(m) ?? "登録なし"}`)].filter(Boolean).join("・")}`),
       // 【R15】「生まれ」と聞かれても、公式プロフィールにあるのは「出身地」だけ（生まれた場所とは限らない）
@@ -159,6 +160,8 @@ function answerMemberFilter(raw, filters, today) {
     ].filter(Boolean),
     evidence: [PROFILE_EVIDENCE],
     links: list.slice(0, 4).map(memberLink),
+    resultSet: makeResultSet("member", `「${condition}」のメンバー`, memberItems(list), "given"),
+    checks: filters.map((filter) => `条件：${filter.label}`),
   });
 }
 
@@ -187,7 +190,23 @@ function answerSongFilter(memberIds, period, raw) {
   const conditions = [`${names.join("と")}${exact ? "の2人" : ""}がセンター`, titleOnly ? "シングルの表題曲" : null, period ? period.label : null].filter(Boolean).join("・");
   if (!list.length) return notFound("songFilter", `「${conditions}」に当てはまる曲は、アプリに登録されていません。`, { details: ["センターは、アプリの楽曲データ（公式の情報から登録）で調べています。"] });
   return answer("songFilter", `「${conditions}」に当てはまる曲は、登録上${list.length}曲です。`, {
+    resultSet: makeResultSet("song", conditions, songItems(list), "asc"),
+    checks: conditions.split("・").map((entry) => `条件：${entry}`),
     details: list.map((song) => `${fmt(song.releaseDate)}：「${song.title}」（${song.single}・センター ${song.center.join("・")}）`),
+    evidence: [{ label: "楽曲データ（作品・発売日・センター）", checkedAt: null, urls: [] }],
+  });
+}
+
+// 期間の曲で、センターが登録されているもの（「全員」の曲も1曲と数える）。メンバーごとの内訳も
+function answerCenterSongsInPeriod(period) {
+  const list = SONGS.filter((song) => (song.center ?? []).length && song.releaseDate >= period.from && song.releaseDate <= period.to).sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
+  if (!list.length) return notFound("centerSongsInPeriod", `${period.label}に出た曲で、センターが登録されている曲はありません。`);
+  const counts = new Map();
+  list.forEach((song) => song.center.forEach((name) => counts.set(name, (counts.get(name) ?? 0) + 1)));
+  const breakdown = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name, count]) => `${name} ${count}曲`);
+  return answer("centerSongsInPeriod", `${period.label}に出た曲で、センターが登録されている曲は${list.length}曲です（どのメンバーかを決めずに数えました）。`, {
+    details: [`メンバーごと（Wセンターは両方に数える）：${breakdown.join("・")}`, ...list.slice(0, 6).map((song) => `${fmt(song.releaseDate)}：「${song.title}」（センター ${song.center.join("・")}）`)],
+    resultSet: makeResultSet("song", `${period.label}のセンター曲`, songItems(list), "asc"),
     evidence: [{ label: "楽曲データ（作品・発売日・センター）", checkedAt: null, urls: [] }],
   });
 }
@@ -229,6 +248,7 @@ function answerTvFilter(memberIds, period, raw, today, program = null) {
   if (!list.length) return answer("tvFilter", `${period.label}に${names}${together ? "がそろって" : "が"}出演したテレビ番組は、まだありません。これからの予定は${upcoming.length}件です。`, { details: [...upcomingLines, coverage] });
   const programs = [...new Set(list.map((record) => programKey(record.program)))];
   return answer("tvFilter", `${period.label}に${names}${together ? "がそろって" : "が"}${program ? `「${program}」に` : ""}出演したテレビ番組は、記録で${list.length}回（${programs.length}番組）です${upcoming.length ? `。このほか、これからの予定が${upcoming.length}件あります（回数には入れていません）` : ""}。`, {
+    resultSet: makeResultSet("tv", `${period.label}の${names}のテレビ出演`, tvItems(list), /新しい順|最近/.test(raw) ? "desc" : "asc"),
     details: [...list.slice(0, 8).map((record) => `${fmt(record.date)}：「${record.program}」（${record.station}）`), ...(list.length > 8 ? [`ほか${list.length - 8}回`] : []), ...upcomingLines, coverage],
     evidence: [{ label: "テレビ出演の記録（＝LOVE 公式サイトのスケジュール）", checkedAt: TV_VARIETY_CHECKED_DATE, urls: [] }],
     links: [{ label: "テレビ出演のページで見る", target: { kind: "tvVariety", memberId: memberIds[0] } }],
@@ -265,7 +285,7 @@ function answerSetlistSectionInPeriod(period, raw) {
   const section = /Wアンコール|ダブルアンコール/.test(raw) ? "double-encore" : /アンコール/.test(raw) ? "encore" : /オープニング/.test(raw) ? "opening" : null;
   // 【R15】「2021年のライブで1曲目」「最後の曲」：その期間の公演ごとの、その曲順の曲
   const order = /(\d+)曲目/.exec(raw)?.[1] ?? (/一曲目|最初の曲|一発目|1発目/.test(raw) ? "1" : null);
-  const last = /最後の曲|ラストの曲|ラストソング/.test(raw);
+  const last = /最後の曲|ラストの曲|ラストソング|最後に(歌|やっ|披露)/.test(raw);
   if (!section && (order || last)) {
     const perfs = SETLIST_PERFORMANCES.filter((perf) => perf.date >= period.from && perf.date <= period.to).sort((a, b) => a.date.localeCompare(b.date));
     const rows = perfs.map((perf) => ({ perf, item: last ? perf.items.filter((item) => item.order > 0).at(-1) : perf.items.find((item) => item.order === Number(order)) })).filter((row) => row.item);
@@ -308,6 +328,8 @@ export function answerByConditions(parsed, today) {
   if (memberIds.length && !hasSong && /センター|真ん中/.test(raw) && (period || /表題曲|シングル|2人で|ふたりで|二人で|2人だけ|ふたりだけ|Wセンター/.test(raw))) {
     return answerSongFilter(memberIds, period, raw);
   }
+  // 2b. メンバーの名前の無いセンター曲 × 期間（「2024年以降のセンター曲は何曲？」）
+  if (!memberIds.length && !hasSong && period && /センター/.test(raw) && /曲/.test(raw)) return answerCenterSongsInPeriod(period);
   // 3a. メンバー × 番組名 × 期間（「2025年に佐々木舞香がラヴィット！に出た日」）：テレビ出演の記録を番組名でも絞る
   const program = memberIds.length && period ? programInQuestion(raw) : null;
   if (program) return answerTvFilter(memberIds, period, raw, today, program);

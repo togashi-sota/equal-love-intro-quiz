@@ -1,0 +1,178 @@
+// 質問AI：前の答えの一覧を引き継ぐ会話（2026-12-02新設・R16 本人の依頼「前の回答の一覧を引き継ぐ会話」）。DOM に触れない。
+// 「2024年のライブ教えて」→「その中で横浜のやつは？」→「2日目は？」→「最後に歌った曲は？」のように、
+// 前の答えで見せた一覧（結果の集まり）に対して、絞り込み・並べ替え・1つ選ぶ・数える、を行う。
+//
+// 【しくみ】
+//  1. 一覧で答えた答えには resultSet（{ type, label, items }）を付ける。項目は既存のデータの id を持つ（データを書き写さない）
+//  2. 次の質問が一覧を指しているか（「その中で」「新しい順」「一番上」「何件」）を detectResultOp で調べる
+//  3. applyResultOp で、一覧に操作をして、残った項目を答える。1つに決まったら、その項目を「選んだもの」として会話に覚える
+// 【決まり】
+//  - 一覧を指していない質問（新しい名前・別の種類の言葉がある）には使わない（前の一覧に引きずられない）
+//  - 絞り込みの言葉に当たる項目が無ければ「この一覧には無い」と言う（一覧の外を推測しない）
+//  - 「一番上」などで選ぶときは、今の並び順のとおりに選ぶ（並び順は答えに書く）
+import { LIVE_EVENTS } from "./data/liveHistory.js";
+import { SONGS } from "./data/songs.js";
+import { MEMBERS } from "./data/members.js";
+import { normalizeTerm } from "./qaText.js";
+import { categoryLabel } from "./calendarModel.js";
+
+const fmt = (dateText) => {
+  const [y, m, d] = String(dateText ?? "").split("-").map(Number);
+  return d ? `${y}年${m}月${d}日` : m ? `${y}年${m}月` : y ? `${y}年` : "";
+};
+const MEMBER_BY_NAME = new Map(MEMBERS.map((member) => [member.name, member.id]));
+
+// ---- 項目を作る（既存のデータから。表示の名前・日付・探すための文字・つながり） ----
+function item(type, id, label, date, searchText, extra = {}) {
+  return { type, id, label, date: date ?? null, search: normalizeTerm(`${label} ${searchText ?? ""}`), ...extra };
+}
+
+export function liveItems(events) {
+  return events.map((event) => item("live", event.id, event.title, event.startDate, `${(event.venues ?? []).map((venue) => `${venue.name} ${venue.city ?? ""}`).join(" ")}`, { endDate: event.endDate ?? null, venue: (event.venues ?? []).map((venue) => venue.name).join("・") }));
+}
+
+export function songItems(songs) {
+  return songs.map((song) => item("song", song.id, song.title, song.releaseDate, `${(song.center ?? []).join(" ")} ${song.single ?? ""}`, { memberIds: (song.center ?? []).map((name) => MEMBER_BY_NAME.get(name)).filter(Boolean), center: song.center ?? [] }));
+}
+
+export function memberItems(members) {
+  return members.map((member) => item("member", member.id, member.name, member.birthday, `${member.birthplace ?? ""} ${member.memberColor?.name ?? ""} ${member.bloodType ?? ""}`, { memberIds: [member.id] }));
+}
+
+export function eventItems(found) {
+  return found.map(({ event, date }) => item("event", `${event.sourceId ?? event.title}@${date}`, event.title, date, `${event.category ?? ""} ${event.category ? categoryLabel(event.category) : ""}`, { memberIds: event.memberIds ?? [], category: event.category ?? null, url: event.url ?? null }));
+}
+
+export function videoItems(videos) {
+  return videos.map((video) => item("video", video.id, video.title, String(video.publishedAt).slice(0, 10), video.kind ?? "", { memberIds: video.memberIds ?? [], status: video.status }));
+}
+
+export function performanceItems(perfs) {
+  return perfs.map((perf) => item("performance", perf.id, `${perf.title}${perf.dayLabel ? `（${perf.dayLabel}）` : ""}`, perf.date, perf.venue ?? "", { liveId: perf.liveId ?? null }));
+}
+
+export function workItems(works, labelOf) {
+  return works.map((work) => item("work", work.workId, `${labelOf(work)}「${work.title}」`, work.releaseDate, work.title));
+}
+
+export function tvItems(rows) {
+  return rows.map((row) => item("tv", `${row.date}|${row.program}`, row.program, row.date, row.station ?? ""));
+}
+
+export function setlistSongItems(perf) {
+  const songs = new Map(SONGS.map((song) => [song.id, song]));
+  return perf.items.filter((entry) => entry.order > 0 && !entry.referenceOnly).map((entry) => {
+    const song = entry.songId ? songs.get(entry.songId) : null;
+    return item("song", entry.songId ?? `${perf.id}#${entry.order}`, entry.title, song?.releaseDate ?? null, `${(song?.center ?? []).join(" ")} ${entry.section}`, { memberIds: (song?.center ?? []).map((name) => MEMBER_BY_NAME.get(name)).filter(Boolean), center: song?.center ?? [], order: entry.order, songId: entry.songId ?? null });
+  });
+}
+
+// 結果の集まり。label：何の一覧か（「2024年のライブ」）。order：今の並び（"asc"＝古い順・"desc"＝新しい順・"given"＝答えに出した順）
+export function makeResultSet(type, label, items, order = "given") {
+  return { type, label, items, order };
+}
+
+// ---- 一覧を指す質問か ----
+const REF_WORDS = /その中|そのうち|この中|中から|中で|それらの|その一覧|一覧の|そこから|そっから/;
+const SORT_DESC = /新しい順|新しいもの順|最近の順|降順/;
+const SORT_ASC = /古い順|昔の順|日付順|時系列|昇順|順番に/;
+const COUNT_WORDS = /何件|何個|いくつ|何曲|何回|何人|何本|何公演|何作|全部で/;
+// 1つ選ぶ言葉 → どれを選ぶか
+const PICKS = [
+  [/一番上|いちばん上|一つ目|1つ目|1番目|一番目|最初の(?!曲)|先頭/, "first"],
+  [/一番下|いちばん下|最後の(?!曲)|末尾/, "last"],
+  [/一番新しい|いちばん新しい|最新の|最近の(?!順)/, "newest"],
+  [/一番古い|いちばん古い|最初に出た|一番昔/, "oldest"],
+];
+const NTH = /(\d+)番目|上から(\d+)つ目|(\d+)つ目/;
+// 一覧の種類と、質問の中の種類の言葉が合わないときは、一覧を指していない（「一番新しいシングルは？」を、ライブの一覧から選ばない）
+const TYPE_WORDS = { live: /ライブ|公演|コンサート|ツアー/, song: /曲|歌/, member: /メンバー|人|子/, event: /予定|イベント|番組|ライブ/, video: /動画|ビデオ/, performance: /公演|日|ライブ/, work: /シングル|アルバム|CD|作品/, tv: /番組|テレビ|出演/ };
+const OTHER_KIND_WORDS = /シングル|アルバム|CD|曲|ライブ|公演|動画|番組|テレビ|ラジオ|メンバー|予定/g;
+
+// 絞り込みの言葉にしない言葉
+const STOP = ["その中で", "その中の", "その中", "そのうち", "この中", "中から", "中で", "それらの", "その一覧", "一覧", "そこから", "そっから", "やつ", "もの", "のは", "のって", "って", "だけ", "のみ", "教えて", "おしえて", "知りたい", "見せて", "ある", "あった", "どれ", "どの", "何", "なに", "は", "の", "が", "を", "に", "で", "も", "と", "か", "？", "?", "公演", "ライブ", "コンサート", "曲", "動画", "予定", "番組", "メンバー", "にして", "して", "並べて", "並べ替えて"];
+const STOP_NORM = [...new Set(STOP.map((word) => normalizeTerm(word)).filter(Boolean))].sort((a, b) => b.length - a.length);
+
+function filterTerms(raw) {
+  let rest = normalizeTerm(raw).replace(/新しい順|古い順|日付順|一番上|一番新しい|一番古い|\d+番目|何件|何個|いくつ|何曲|何回|何人|何本/g, " ");
+  STOP_NORM.forEach((word) => (rest = rest.split(word).join(" ")));
+  return rest.split(/\s+/).filter((chunk) => chunk.length >= 2 && !/^[ぁ-んー]{1,2}$/.test(chunk));
+}
+
+// 質問が、前の一覧への操作か。操作でなければ null
+// context：{ memberIds（質問の中のメンバー）, year（質問の中の年） }
+export function detectResultOp(rawText, resultSet, { memberIds = [], year = null, hasOtherEntity = false } = {}) {
+  if (!resultSet?.items?.length) return null;
+  const raw = String(rawText ?? "").normalize("NFKC");
+  const ref = REF_WORDS.test(raw);
+  const sort = SORT_DESC.test(raw) ? "desc" : SORT_ASC.test(raw) ? "asc" : null;
+  const pickEntry = PICKS.find(([pattern]) => pattern.test(raw));
+  const nth = NTH.exec(raw);
+  const count = COUNT_WORDS.test(raw);
+  // 別の種類の言葉（ライブの一覧なのに「シングル」）があれば、一覧を指していない
+  const kinds = raw.match(OTHER_KIND_WORDS) ?? [];
+  const typeWord = TYPE_WORDS[resultSet.type];
+  const kindMismatch = kinds.length > 0 && !kinds.some((word) => typeWord?.test(word));
+  if (kindMismatch && !ref) return null;
+  // 「その中で」が無いときは、短い質問（言い直しの無い操作だけ）に限る
+  const short = normalizeTerm(raw).length <= 14;
+  if (!ref && !(short && (sort || pickEntry || nth || (count && !hasOtherEntity)))) return null;
+  if (hasOtherEntity && !ref) return null;
+  const terms = ref ? filterTerms(raw) : [];
+  // 答えに書くときは、質問に書かれた形（カタカナ）で（探すときはひらがなにそろえている）
+  const shown = Object.fromEntries(terms.map((term) => {
+    const katakana = term.replace(/[ぁ-ゖ]/g, (char) => String.fromCharCode(char.charCodeAt(0) + 0x60));
+    return [term, raw.includes(katakana) ? katakana : term];
+  }));
+  return { ref, sort, pick: nth ? { index: Number(nth[1] ?? nth[2] ?? nth[3]) - 1 } : pickEntry ? { which: pickEntry[1] } : null, count, terms, shown, memberIds, year };
+}
+
+function byDate(items, dir) {
+  return items.slice().sort((a, b) => String(a.date ?? "").localeCompare(String(b.date ?? "")) * (dir === "desc" ? -1 : 1));
+}
+
+// 操作をする。戻り値：{ items, order, applied（したことの説明）, picked（1つ選んだ項目）, empty（絞り込みで何も残らない） }
+export function applyResultOp(resultSet, op) {
+  let items = resultSet.items.slice();
+  let order = resultSet.order;
+  const applied = [];
+  // 絞り込み：メンバー・年・言葉（全部の条件に合う項目だけ）
+  if (op.memberIds.length) {
+    items = items.filter((entry) => op.memberIds.every((id) => (entry.memberIds ?? []).includes(id) || entry.search.includes(normalizeTerm(MEMBERS.find((member) => member.id === id)?.name ?? "~"))));
+    applied.push(`メンバー（${op.memberIds.map((id) => MEMBERS.find((member) => member.id === id)?.name).join("・")}）`);
+  }
+  if (op.year) {
+    items = items.filter((entry) => String(entry.date ?? "").startsWith(String(op.year)));
+    applied.push(`${op.year}年`);
+  }
+  const terms = op.terms.filter((term) => !/^\d{4}年?$/.test(term) && !op.memberIds.some((id) => normalizeTerm(MEMBERS.find((member) => member.id === id)?.name ?? "").includes(term) || term.includes(normalizeTerm(MEMBERS.find((member) => member.id === id)?.name ?? "~"))));
+  if (terms.length) {
+    items = items.filter((entry) => terms.every((term) => entry.search.includes(term)));
+    applied.push(`「${terms.map((term) => op.shown?.[term] ?? term).join("・")}」`);
+  }
+  if (!items.length) return { items, order, applied, picked: null, empty: true };
+  if (op.sort) {
+    items = byDate(items, op.sort);
+    order = op.sort;
+    applied.push(op.sort === "desc" ? "新しい順" : "古い順");
+  }
+  let picked = null;
+  if (op.pick) {
+    if (op.pick.which === "newest") picked = byDate(items, "desc")[0];
+    else if (op.pick.which === "oldest") picked = byDate(items, "asc")[0];
+    else if (op.pick.which === "first") picked = items[0];
+    else if (op.pick.which === "last") picked = items.at(-1);
+    else if (Number.isInteger(op.pick.index)) picked = items[op.pick.index] ?? null;
+    applied.push(op.pick.which === "newest" ? "一番新しいもの" : op.pick.which === "oldest" ? "一番古いもの" : op.pick.which === "first" ? `今の並び（${order === "desc" ? "新しい順" : order === "asc" ? "古い順" : "答えに出した順"}）の一番上` : op.pick.which === "last" ? "今の並びの一番下" : `今の並びの${(op.pick.index ?? 0) + 1}番目`);
+  } else if (items.length === 1 && (terms.length || op.memberIds.length || op.year)) picked = items[0];
+  return { items, order, applied, picked, empty: false };
+}
+
+export const RESULT_TYPE_LABELS = { live: "ライブ", song: "曲", member: "メンバー", event: "予定", video: "動画", performance: "公演", work: "作品", tv: "テレビ出演" };
+
+export function itemLine(entry, index) {
+  const date = entry.date ? `${fmt(entry.date)}${entry.endDate && entry.endDate !== entry.date ? `〜${fmt(entry.endDate)}` : ""}` : "";
+  return `${index + 1}. ${entry.label}${date ? `（${date}${entry.venue ? `・${entry.venue}` : ""}）` : entry.venue ? `（${entry.venue}）` : ""}`;
+}
+
+export { fmt as formatResultDate };

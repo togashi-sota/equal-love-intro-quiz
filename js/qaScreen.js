@@ -18,7 +18,8 @@ export const QA_FOLLOW_UP_SUGGESTIONS = {
   event: ["その前にライブある？", "その後の予定は？"],
 };
 // 【R14】「確認できません」の理由ごとの札（データが無い・推定しかない・読み込めない、を見分ける）
-const REASON_LABELS = { inferredOnly: "推定のみ", notLoaded: "読み込めません", privacy: "答えられません" };
+// 【R16】答えでないときの札を、理由ごとに分ける（登録が無い／条件を確かめられない／まだ先）
+const REASON_LABELS = { inferredOnly: "推定のみ", notLoaded: "読み込めません", privacy: "答えられません", noData: "登録なし", partialCondition: "条件を確かめられません", notYet: "まだ先" };
 const STATUS_LABELS = {
   [QA_STATUS.ANSWER]: "答え",
   [QA_STATUS.CANDIDATES]: "候補",
@@ -115,9 +116,14 @@ function renderAnswer() {
     });
     card.appendChild(row);
   }
-  if (answer.evidence.length) {
+  // 【R16】根拠の欄：質問から読み取った条件・答えに当てた条件・どの情報から答えたか（たたんでおく）
+  const understood = answer.understood ?? [];
+  const checks = answer.checks ?? [];
+  if (answer.evidence.length || understood.length || checks.length) {
     const box = el("details", "qa-evidence");
-    box.appendChild(el("summary", null, "根拠（どの情報から答えたか）"));
+    box.appendChild(el("summary", null, "根拠（読み取った条件・情報源）"));
+    if (understood.length) box.appendChild(el("p", "qa-evidence-line", `質問から読み取ったこと：${understood.join("／")}`));
+    if (checks.length) box.appendChild(el("p", "qa-evidence-line", `答えに当てた条件：${checks.map((entry) => entry.replace(/^条件：/, "")).join("／")}`));
     const list = el("ul");
     answer.evidence.forEach((item) => {
       const li = el("li", null, `${item.label}${item.checkedAt ? `（${formatQaDate(item.checkedAt)} 確認）` : ""}`);
