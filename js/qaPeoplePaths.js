@@ -60,6 +60,8 @@ export function resolveMemberPhrase(rawText, { parseQuestion }) {
     [new RegExp(`(.{2,30}?)(で|に)(声優|声)(を|で|として)(して(い)?る|してた|していた|やって(い)?る|やってた|やっていた|出て(い)?る|出てた|出ていた|出た|出演した|出演していた|担当して(い)?る|担当した)?(2人|二人|${PERSON_WORD})`), (match) => peopleOfVoiceWork(match[1])],
     // 【R18】CM の共演者（「阿部寛と共演したCMに出ているメンバー」「阿部寛とCMで共演したメンバー」）。共演者の登録（coStars）に名前があるときだけ
     [new RegExp(`([^\\s、。「」]{2,12}?)(さん)?と(CMで|テレビCMで|CM)?共演(した|している|してる|していた)(CM|テレビCM)?(に|で)?(出て(い)?る|出た|出演した|出演している)?(の)?(2人|二人|3人|${PERSON_WORD})`), (match) => peopleOfCommercialCoStar(match[1])],
+    // 【R18】キャラクターの声（「マクドナルドの「月見パイもち子」の声をやったメンバー」）：声優の出演の役名・CM の説明の「（キャラ）（CV：名前）」
+    [new RegExp(`[「『]?([^「」『』の\\s、。]{2,15})[」』]?の(声|CV)(を)?(やった|やってる|やっている|担当した|担当している|担当してる|演じた|してる|している)(の)?(2人|二人|${PERSON_WORD})`, "i"), (match) => peopleOfCharacterVoice(match[1])],
     // 【R18】CM の役（「ソフトバンクのGalaxyのCMでアルパカ役をしたメンバー」）：CM の説明に「（名前）が（役）役」と書かれた人
     [new RegExp(`(.{2,30}?)の(テレビ|Web)?CMで([^\\s、。]{1,12}?)役(を)?(した|やった|演じた|務めた|やってる|している|してる|やっていた)(の)?(2人|二人|${PERSON_WORD})`, "i"), (match) => peopleOfCommercialRole(match[1], match[3])],
     // 【R17】CM（「マクドナルドのCMに出てる人」）
@@ -153,8 +155,26 @@ function peopleOfProgram(nameText, role) {
   if (!ids.size || titles.size !== 1) return null;
   return { ids: [...ids], refs: fromActivities.map((activity) => ({ type: "activity", id: activity.id })), why: `「${title}」で${role}を務める人（個人活動・レギュラー番組の記録）` };
 }
+// 【R18】キャラクターの名前から、その声を担当した人（声優の出演の役名・CM の説明の「（CV：名前）」）
+function peopleOfCharacterVoice(roleText) {
+  const key = normalizeTerm(roleText);
+  if (key.length < 2) return null;
+  const byCast = VOICE_APPEARANCES.flatMap((work) => (work.casts ?? []).filter((cast) => cast.role && normalizeTerm(cast.role).includes(key)).map((cast) => ({ id: cast.memberId, ref: { type: "voice", id: work.id }, where: work.title })));
+  const byCm = COMMERCIALS.flatMap((cm) => {
+    const match = new RegExp(`${String(roleText).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[」』]?（CV[:：]\\s*([^）]+)）`).exec(cm.description ?? "");
+    const member = match ? MEMBERS.find((entry) => match[1].includes(entry.name)) : null;
+    return member ? [{ id: member.id, ref: { type: "commercial", id: cm.id }, where: cm.brand }] : [];
+  });
+  const rows = [...byCast, ...byCm];
+  const ids = [...new Set(rows.map((row) => row.id))].filter((id) => MEMBER_BY_ID.has(id));
+  if (ids.length !== 1) return null;
+  return { ids, refs: rows.map((row) => row.ref), why: `「${roleText}」の声を担当した人（${[...new Set(rows.map((row) => row.where))].join("・")}の記録）` };
+}
+
 // 【R18】CM の共演者の名前から、その CM に出ている人
-function peopleOfCommercialCoStar(name) {
+function peopleOfCommercialCoStar(nameText) {
+  // 「≠MEの鈴木瞳美」：グループ名などの前置きは外して、人の名前で探す
+  const name = String(nameText ?? "").replace(/^.*の/, "") || String(nameText ?? "");
   const key = normalizeTerm(name);
   if (key.length < 2) return null;
   const hits = COMMERCIALS.filter((cm) => cm.coStars && normalizeTerm(cm.coStars).includes(key));

@@ -237,6 +237,17 @@ function runCrossTests() {
   assertEqual(ask("TVアニメ「走り続けてよかったって。」のエンディング曲のセンターは誰？").text.includes("髙松瞳"), true, "R32 アニメの主題歌のセンター（主題歌の一覧で答えない）");
   assertEqual(ask("Timeless Talesの代々木2日目、ダブルアンコールの曲は？").text.includes("とくべチュ"), true, "R32 ライブの名前の言葉で絞らず、会場の言葉で公演を選ぶ");
   assertEqual(ask("国立競技場ライブの2日目から今日で何日たった？").text.includes("164日"), true, "R32 ライブのその日から今日まで");
+  // 【R18（その33）】
+  assertEqual(last(["佐々木舞香が出たマクドナルドのCMを教えて", "その中で堺雅人と共演したのは？"]).text.includes("サムライマック"), true, "R33 CM の一覧から共演者で選ぶ");
+  assertEqual(ask("≠MEの鈴木瞳美とCMで共演したメンバーの出身地は？").text.includes("愛知県"), true, "R33 グループ名つきの共演者");
+  assertEqual(ask("マクドナルドの「月見パイもち子」の声をやったメンバーのメンバーカラーは？").text.includes("薄ピンク"), true, "R33 キャラクターの声（CM の説明の CV）");
+  assertEqual(ask("ファンネームが「もちごころ」なのはどのメンバー？").text.includes("佐々木舞香"), true, "R33 ファンの呼び方から人");
+  assertEqual(ask("「劇薬中毒」のMVって今何回再生されてる？").status, "notFound", "R33 再生回数は登録していない（曲の紹介で答えない）");
+  assertEqual(ask("イコラブが初めてテレビの音楽番組に出た日は？").text.includes("2017年8月29日"), true, "R33 初めての音楽番組の出演");
+  assertEqual(ask("マクドナルドの全員出演のCMで替え歌になった曲は、いつ発売された？").text.includes("2025年10月8日"), true, "R33 全員出演の CM の曲 → 発売日");
+  assertEqual(ask("6周年コンサートの1日目で初披露された曲の、センターの出身地は？").text.includes("栃木県"), true, "R33 ライブで初披露された曲 → センター → 出身");
+  assertEqual(ask("FNS歌謡祭で中島健人とコラボした曲の、もともとのセンターは？").text.includes("佐々木舞香"), true, "R33 番組でコラボした曲 → センター");
+  assertEqual(ask("ヒロインの曲ってどのシングルに入ってる？").status, "candidates", "R33 「」の無い名前の一部でも、2曲なら確かめる");
 }
 
 export async function runQaR18Tests() {

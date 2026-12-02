@@ -1077,6 +1077,8 @@ function answerCommercials(memberId, parsed) {
       text: picked.length === 1 && (pickFirstCm || pickLatestCm) ? `${what}で${pickFirstCm ? "初めての（いちばん古い）" : "いちばん新しい"}ものは、${line(picked[0])}です（登録上）。` : `${what}は、登録上${list.length}件です。`,
       details: (picked.length === 1 && (pickFirstCm || pickLatestCm) ? list : picked).map(line),
       refs: picked.map((cm) => ({ type: "commercial", id: cm.id })),
+      // 【R18】一覧も持つ（「その中で堺雅人と共演したのは？」で絞れるように）
+      resultSet: picked.length >= 2 ? makeResultSet("commercial", what, commercialItems(picked, cmDate, (cm) => cm.memberIds ?? []), "asc") : null,
       evidence: [evidence("CM・企業コラボの記録", { urls: list.flatMap((cm) => cm.sourceUrls ?? []).slice(0, 2) })],
       links: [memberLink(memberId)],
     });
@@ -2438,7 +2440,10 @@ function decide(parsed, today) {
     return result(QA_STATUS.REFUSE, "lyricsText", { text: "歌詞の本文はお答えしていません（歌詞は著作物のため、この質問AIには載せていません）。", details: ["歌詞は、CD の歌詞カードや公式の配信サービスで確かめてください。"] });
   }
   // 【R18】「『キアラ』って曲、何枚目？」：「〜って曲」と書いた名前が、曲の名前・読みの一部として2曲以上に当たれば確かめる（メンバーの名前として読まない）
-  const quotedSong = /[『「]([^』」]{2,20})[』」](って|という|っていう)(曲|歌)/.exec(parsed.raw.normalize("NFKC"));
+  // 【R18】「」が無くても、文の頭の「ヒロインの曲」「キアラって曲」（名前の一部）は同じように扱う
+  const bareSong = !parsed.songIds.length && !parsed.memberIds.length ? /^([ァ-ヶーA-Za-z一-龯々]{2,10})(の曲|って曲|という曲|っていう曲)/.exec(parsed.raw.normalize("NFKC").trim()) : null;
+  const bareOk = bareSong && !/^(全員|ソロ|ユニット|表題|センター|最新|新し|古い|今年|去年|来年|ライブ|テレビ|配信|人気|一番|好き|有名|最初|最後|次|前|アニメ|ドラマ|CM|番組)/.test(bareSong[1]);
+  const quotedSong = /[『「]([^』」]{2,20})[』」](って|という|っていう)(曲|歌)/.exec(parsed.raw.normalize("NFKC")) ?? (bareOk ? [bareSong[0], bareSong[1], "って", "曲"] : null);
   if (quotedSong && !SONGS.some((entry) => normalizeTerm(entry.title) === normalizeTerm(quotedSong[1]))) {
     const key = normalizeTerm(quotedSong[1]);
     const hits = key.length >= 2 ? SONGS.filter((entry) => normalizeTerm(entry.title).includes(key) || normalizeTerm(entry.searchReading ?? "").includes(key)) : [];
@@ -2699,6 +2704,21 @@ function decide(parsed, today) {
   if (!memberId && !song && !has("youtube") && CAST_QUESTION.test(parsed.raw)) {
     const cast = answerProgramCast(parsed, today);
     if (cast) return cast;
+  }
+  // 【R18】MV・動画の再生回数・登録者数：アプリに登録していない（増え続ける数なので、曲の紹介で答えない）
+  if (/再生(回数|数)|何回再生|再生されて|登録者(数)?|チャンネル登録|いいね(数)?/.test(parsed.raw) && !/テレビ|番組|ライブ|公演/.test(parsed.raw)) {
+    return notFound("viewCount", "動画の再生回数・登録者数などの増え続ける数は、アプリに登録していません（YouTube で確かめてください）。", { reason: "noData", handled: ["countdown"] });
+  }
+  // 【R18】「イコラブが初めてテレビの音楽番組に出た日は？」：音楽番組の出演の記録（公開分）でいちばん古い放送
+  if (!memberId && !song && /初めて|はじめて|最初/.test(parsed.raw) && /テレビ|音楽番組|地上波/.test(parsed.raw) && /出た|出演/.test(parsed.raw) && /日|いつ|番組/.test(parsed.raw) && !/曲|歌|披露|シングル/.test(parsed.raw) && !/Mステ|CDTV|FNS|紅白|うたコン|ミュージックステーション|THE MUSIC DAY|ベストアーティスト/i.test(parsed.raw)) {
+    const first = TV_APPEARANCES.slice().sort((a, b) => a.date.localeCompare(b.date))[0];
+    if (first) return result(QA_STATUS.ANSWER, "firstTvAppearance", { text: `音楽番組の記録でいちばん古い出演は、${formatQaDate(first.date)}の「${first.program}」${first.station ? `（${first.station}）` : ""}です。`, details: ["アプリの音楽番組の出演記録（公開分）の中で、いちばん古い放送です。"], refs: [{ type: "date", id: first.date }, { type: "tv", id: `${first.date}|${first.program}` }], evidence: [evidence("音楽番組の出演記録")] });
+  }
+  // 【R18】「ファンネームが「もちごころ」なのはどのメンバー？」：ファンの呼び方（ファンの間での呼び方として登録）から人
+  const fanNameAsk = !memberId && /ファンネーム|ファンの(呼び方|名前|呼び名)/.exec(parsed.raw) ? /[「『]([^」』]{2,20})[」』]/.exec(parsed.raw.normalize("NFKC"))?.[1] ?? /(?:ファンネーム|ファンの呼び方)(?:が|は)([^\s、。？?]{2,20}?)(?:なの|の人|って|の)/.exec(parsed.raw.normalize("NFKC"))?.[1] : null;
+  if (fanNameAsk) {
+    const hits = MEMBER_PROFILES.filter((profile) => profile.fanName?.text && normalizeTerm(profile.fanName.text) === normalizeTerm(fanNameAsk));
+    if (hits.length === 1) return result(QA_STATUS.ANSWER, "fanNameMember", { text: `ファンの呼び方が「${hits[0].fanName.text}」なのは、${nameOf(hits[0].memberId)}です（ファンの間での呼び方として登録しているもの）。`, answerMemberId: hits[0].memberId, evidence: [evidence("メンバーの紹介（ファンの呼び方）")] });
   }
   // 【R18】「（曲）が入ってるシングルの表題曲は？」：その曲の CD の表題曲
   if (song?.workId && /(入って(い)?る|収録(されて(い)?る)?)(シングル|CD|アルバム)の表題曲/.test(parsed.raw) && !/センター|発売|いつ|何枚目/.test(parsed.raw)) {
@@ -3425,6 +3445,11 @@ function resolveFollowUp(parsed, conversation) {
       : notFound("musicTvQuery", `${formatQaDate(item.date)}の「${item.label}」で${excludeTitle ? "ほかに" : ""}歌った曲は、登録されていません。`, { reason: "noData" }) };
   }
   // 【R17】参照の層：答えを作ったときに記録した参照（データの id）から、「その2人」「その子」「その曲」「そのCM」「何の役？」「何曜日？」を決める
+  // 【R18】「その中で堺雅人と共演したのは？」：前の答えに一覧があり「その中で」と聞かれたら、確かめる前に一覧の絞り込みを試す
+  if (/^(じゃあ|では)?[、,\s]*(その中|そのうち|この中)/.test(parsed.raw.normalize("NFKC").trim()) && (conversation.lastResultSet?.items?.length ?? 0) >= 2 && !["member", "song"].includes(conversation.lastResultSet.type)) {
+    const op = detectResultOp(parsed.raw, conversation.lastResultSet, { memberIds: parsed.memberIds, year: parsed.year ?? null, hasOtherEntity: false });
+    if (op?.terms?.length && applyResultOp(conversation.lastResultSet, op).items.length) return { kind: "resultOp", op: { ...op, raw: parsed.raw } };
+  }
   const referred = resolveRefFollowUp(parsed, conversation, todayForActivities);
   if (referred) return referred;
   // 【R17】週・月・日の言葉だけ（「先週は？」）：前の質問の週・月・日の言葉を入れ替える
@@ -4339,7 +4364,9 @@ export function answerQuestion(text, options = {}) {
       const weak = first.status !== QA_STATUS.ANSWER || /(た|る|てる|ている|ていた)(メンバー|人|子|曲|シングル|表題曲)(が|の|は|って)/.test(original.raw.normalize("NFKC"));
       const split = weak && !answer ? decomposeQuestion(original.raw, today) : null;
       if (split) {
-        const outer = `${split.name}${/^(の|が|は|って)/.test(split.rest) ? "" : "の"}${split.rest}`;
+        // 【R18】「〜曲の、センターの出身地は？」：後半の頭の読点は外す
+        const splitRest = String(split.rest ?? "").replace(/^(の|は)?[、,\s]+/, "$1");
+        const outer = `${split.name}${/^(の|が|は|って)/.test(splitRest) ? "" : "の"}${splitRest}`;
         const outerParsed = parseQuestion(outer);
         // 後半は、ふつうの質問と同じ流れ（2段の質問・点検も）で答える
         const tried = answerQuestion(outer, { today, noDecompose: true });

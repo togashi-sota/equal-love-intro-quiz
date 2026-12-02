@@ -11,6 +11,7 @@ import { TV_APPEARANCES } from "./data/tvAppearances.js";
 import { COMMERCIALS } from "./data/commercials.js";
 import { normalizeTerm } from "./qaText.js";
 import { GROUP_INFO } from "./data/groupInfo.js";
+import { matchLiveShows, selectShowPerformances } from "./qaLiveShows.js";
 
 const SINGLE_TITLE = (number, kind = "single") => {
   const work = CD_BONUS_WORKS.find((entry) => entry.workId === `${kind}-${String(number).padStart(2, "0")}`);
@@ -54,11 +55,28 @@ export function resolveSongPhrase(rawText) {
       const song = hits.length === 1 ? SONGS.find((item) => item.title === hits[0].title) : null;
       return song ? { song, why: `アニメ『${hits[0].animeTitle}』の${hits[0].themeType === "OP" ? "オープニング" : hits[0].themeType === "ED" ? "エンディング" : ""}主題歌は「${song.title}」` } : null;
     }],
+    // 【R18】ライブで初披露された曲（「6周年コンサートの1日目で初披露された曲」）：曲順の記録の注記に「初披露」とある曲（1曲のときだけ）
+    [/(.{2,40}?)で(初披露|初めて披露)された(新)?曲/, (m) => {
+      const { shows, terms } = matchLiveShows(m[1]);
+      if (shows.length !== 1) return null;
+      const perfs = selectShowPerformances(shows[0], m[1], { venueTerms: terms }).perfs;
+      const songs = [...new Set(perfs.flatMap((perf) => perf.items.filter((item) => /初披露/.test(item.note ?? "") && item.songId).map((item) => item.songId)))].map((id) => SONGS.find((song) => song.id === id)).filter(Boolean);
+      return songs.length === 1 ? { song: songs[0], why: `「${shows[0].title}」${perfs.length === 1 && perfs[0].dayLabel ? `（${perfs[0].dayLabel}）` : ""}で初披露された曲は「${songs[0].title}」` } : null;
+    }],
+    // 【R18】音楽番組でコラボした曲（「FNS歌謡祭で中島健人とコラボした曲」）：音楽番組の記録の曲の注記に、その人の名前と「コラボ」がある曲（1曲のときだけ）
+    [/(.{2,30}?)で([^\s、。でと]{2,12}?)(さん)?と(コラボ|共演|一緒に歌)(した|して(い)?た)曲/, (m) => {
+      const program = normalizeTerm(m[1].replace(/^.*[、,]/, ""));
+      const songs = TV_APPEARANCES.filter((record) => normalizeTerm(record.program).includes(program) || program.includes(normalizeTerm(record.program).slice(0, 4))).flatMap((record) => (record.songs ?? []).filter((entry) => entry.songId && String(entry.note ?? "").includes(m[2])).map((entry) => entry.songId));
+      const unique = [...new Set(songs)].map((id) => SONGS.find((song) => song.id === id)).filter(Boolean);
+      return unique.length === 1 ? { song: unique[0], why: `${m[1]}で${m[2]}とコラボした曲は「${unique[0].title}」` } : null;
+    }],
     // 【R18】CM で流れた・使われた・替え歌にした曲（「ホットペッパービューティーのWebCMでBGMになった曲」）：CM の説明に『』で書かれた曲（1曲のときだけ）
     [/(.{2,40}?)の(テレビ|Web|WEB)?CM(で|に)(BGM(に|と)?(なった|して|として使われた|として流れた)|流れ(た|てた|ている|てる|ていた)|使われ(た|てた|ている|てる|ていた)|替え歌(に)?(した|された|になった)|起用された)曲/i, (m) => {
-      const words = normalizeTerm(m[1].replace(/^.*[、,][ ]*/, "").replace(/[「」『』]/g, "")).split(/の/).filter((word) => word.length >= 2);
+      // 「全員出演の」「個人の」のような出演の言い方は、CM を探す言葉にしない（全員出演は、グループ全員の CM に絞る）
+      const allMembers = /全員(出演|で出た|が出た)?/.test(m[1]);
+      const words = normalizeTerm(m[1].replace(/^.*[、,][ ]*/, "").replace(/[「」『』]/g, "").replace(/全員(出演|で出た|が出た)?|個人(で出た)?|グループ/g, "")).split(/の/).filter((word) => word.length >= 2);
       if (!words.length) return null;
-      const hits = COMMERCIALS.filter((cm) => { const text = normalizeTerm(`${cm.brand} ${cm.title ?? ""}`); return words.every((word) => text.includes(word)); });
+      const hits = COMMERCIALS.filter((cm) => { const text = normalizeTerm(`${cm.brand} ${cm.title ?? ""}`); return words.every((word) => text.includes(word)) && (!allMembers || cm.groupParticipation === "all" || /全員/.test(cm.description ?? "")); });
       const songs = [...new Set(hits.flatMap((cm) => [...String(cm.description ?? "").matchAll(/『([^』]+)』/g)].map((q) => SONGS.find((song) => song.title === q[1])).filter(Boolean)))];
       if (songs.length !== 1) return null;
       const cm = hits.find((entry) => String(entry.description ?? "").includes(`『${songs[0].title}』`));
@@ -81,7 +99,8 @@ export function resolveSongPhrase(rawText) {
     let head = raw.slice(0, match.index);
     const centerPrefix = /([^\s、。]{2,8}?)(さん|ちゃん)?が(単独)?センターの$/.exec(head);
     if (centerPrefix && (found.song.center ?? []).some((name) => name.includes(centerPrefix[1]) || centerPrefix[1].includes(name))) head = head.slice(0, centerPrefix.index);
-    const tail = raw.slice(match.index + match[0].length);
+    // 「〜曲の、センターの出身地は？」：「の、」の読点は外す（続きの言い方を読みやすくする）
+    const tail = raw.slice(match.index + match[0].length).replace(/^(の|は)[、,]\s*/, "$1");
     const text = `${head}「${found.song.title}」${tail}`;
     // 曲そのものを聞いている（「〜で流れてた曲は？」）：その曲を答えにする
     const songOnly = !head.trim() && /^(は|って)?(何|なに|なん|どれ)?(ですか|だっけ|でしたっけ|だった)?[？?]?$/.test(tail.trim());
