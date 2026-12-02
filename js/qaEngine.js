@@ -3176,6 +3176,20 @@ function resolveFollowUp(parsed, conversation) {
       }
     }
   }
+  // 【R18】「その1つ前に歌った曲は？」「その次の曲は？」：前の答えの公演で、その曲の前後の曲
+  {
+    const neighborAsk = /(1つ|ひとつ|一つ|すぐ)?(前|次|後|あと)に(歌った|やった|披露した)曲|その(前|次|後)の曲|(1つ|ひとつ|一つ)(前|後|あと)の曲/.exec(parsed.raw.normalize("NFKC"));
+    const perf = neighborAsk && conversation.lastPerfId ? SETLIST_PERFORMANCES.find((entry) => entry.id === conversation.lastPerfId) : null;
+    const songId = conversation.lastAnswerSongId;
+    if (perf && songId && !parsed.songIds.length) {
+      const items = perf.items.filter((item) => item.order > 0).sort((a, b) => a.order - b.order);
+      const at = items.findIndex((item) => item.songId === songId);
+      const forward = /次|後|あと/.test(neighborAsk[0]);
+      const target = at >= 0 ? items[at + (forward ? 1 : -1)] : null;
+      const label = `${perf.title}${perf.dayLabel ? `（${perf.dayLabel}）` : ""}`;
+      if (at >= 0) return { kind: "answerText", answer: target ? result(QA_STATUS.ANSWER, "setlistNeighbor", { text: `${label}で、「${items[at].title}」（${items[at].order}曲目）の${forward ? "次" : "1つ前"}に歌った曲は「${target.title}」（${target.order}曲目）です。`, answerSongId: target.songId ?? null, subjectPerfId: perf.id, contextNote: "前の答えの公演の曲順で答えています。" }) : notFound("setlistNeighbor", `${label}で、「${items[at].title}」の${forward ? "次" : "前"}の曲は、曲順の記録にありません（${forward ? "最後" : "最初"}の曲です）。`, { reason: "noData" }) };
+    }
+  }
   // 【R18】「あと何日？」だけ：前の答えが誕生日なら次の誕生日まで、これからの日付ならその日まで
   if (/^(じゃあ|では)?[、,\s]*((初日|その日|当日|1日目)(まで)?[、,\s]*)?(あと|残り)(何日|どれくらい|どのくらい)[？?]?$/.test(parsed.raw.normalize("NFKC").trim())) {
     const last = (conversation.dialog?.turns ?? []).find((turn) => turn.status === QA_STATUS.ANSWER);

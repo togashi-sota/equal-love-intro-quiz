@@ -259,6 +259,10 @@ function runCrossTests() {
   const dig = askFlow(["2025年に出たCDシングルは？", "配信限定も含めると？", "その中でセンターが大谷映美里の曲は？"]);
   assertEqual(dig[1].text.includes("3作") && dig[2].text.includes("内緒バナシ"), true, "R35 条件を足して聞き直す → 作品の一覧の中でセンター");
   assertEqual(last(["髙松瞳がセンターの表題曲は？", "そのうち2019年以降のものは？", "アルバムの曲は除いて"]).text.includes("4件"), true, "R35 アルバムの曲を除く");
+  // 【R18（その36）】
+  assertEqual(last(["佐々木舞香が参加しているユニット曲は？", "そのうち野口衣織も参加しているのは？", "その中で2人だけで歌う曲は？"]).text.includes("虹の素"), true, "R36 一覧から2人だけで歌う曲（これから歌う曲の質問と取り違えない）");
+  assertEqual(ask("紅白で歌う曲は何？").status !== "answer" || !ask("紅白で歌う曲は何？").text.includes("予定は"), true, "R36 「紅白で歌う曲」は、これから歌う曲の質問のまま");
+  assertEqual(last(["モラトリアムが初披露されたのはいつ？", "その日、モラトリアムは何曲目だった？", "その1つ前に歌った曲は？"]).intent, "setlistNeighbor", "R36 曲順の1つ前の曲");
 }
 
 export async function runQaR18Tests() {
