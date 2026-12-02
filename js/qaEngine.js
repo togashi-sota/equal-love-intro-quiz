@@ -50,6 +50,7 @@ import { LIVE_SHOWS } from "./qaLiveShows.js";
 const LIVE_SHOWS_FOR_QA = () => LIVE_SHOWS;
 import { setBoundShow } from "./qaLiveShows.js";
 import { setSetlistFilterToday, singersInNote } from "./qaSetlist.js";
+import { answerReleaseQuestion } from "./qaRelease.js";
 import { liveShowByKey, liveShowOfPerformance, matchLiveShows, selectShowPerformances, describeMissingSetlist, asksShowVideo, answerShowVideos, describeShow, dayAsked, liveShowItems } from "./qaLiveShows.js";
 // 【2026-12-02 R15】条件を独立して取り出して組み合わせる・メンバーの登録の文を言葉で探す
 import { answerByConditions, extractQaPeriod, BIRTHPLACE_NOTE, filterMembersByQuestion } from "./qaConditions.js";
@@ -281,8 +282,20 @@ export function parseQuestion(rawText) {
   const memberGroups = entities.filter((entity) => entity.kind === "member");
   const songGroups = entities.filter((entity) => entity.kind === "song");
   const workGroups = entities.filter((entity) => entity.kind === "work");
-  // 「＝LOVE」（曲）：「」『』で囲んだときだけ
-  if (/[「『]\s*[=＝]\s*LOVE\s*[」』]/i.test(raw.normalize("NFKC").replace(/＝/g, "="))) songGroups.unshift({ kind: "song", ids: ["love"], start: -1, end: -1, term: "love" });
+  // 「＝LOVE」（曲）：「」『』で囲んだとき。【R18】または「＝LOVEっていつ出た？」「＝LOVEとX、どっちが先に出た？」のように、曲の発売を聞いているとき
+  const plainRaw = raw.normalize("NFKC").replace(/＝/g, "=");
+  if (/[「『]\s*=\s*LOVE\s*[」』]/i.test(plainRaw) || /(^|[、,\sと])=\s*LOVE(って|は|と|、|,|の発売|のリリース)(?!.{0,4}(メンバー|リーダー|結成|デビュー))/i.test(plainRaw) && /いつ出た|いつ発売|リリース(され|日)|発売(日|され)|何枚目のシングル|どっちが(先|後|早|新し|古)|どちらが(先|後|早|新し|古)/.test(plainRaw)) {
+    const loveSong = { kind: "song", ids: ["love"], start: -1, end: -1, term: "love" };
+    songGroups.unshift(loveSong);
+    if (!entities.some((entity) => entity.kind === "song" && entity.ids.includes("love"))) entities.push(loveSong);
+  }
+  // 【R18】グループ名が入った曲名（「ようこそ！イコラブ沼」）：グループ名を消す前の文で探す
+  const fullLoose = normalizeTerm(raw);
+  SONGS.filter((song) => song.id !== "love" && /イコラブ|イコールラブ|[=＝]\s*LOVE/i.test(song.title) && fullLoose.includes(normalizeTerm(song.title)) && !songGroups.some((group) => group.ids.includes(song.id))).forEach((song) => {
+    const group = { kind: "song", ids: [song.id], start: -1, end: -1, term: normalizeTerm(song.title) };
+    songGroups.push(group);
+    entities.push(group);
+  });
   const has = (key) => includesAny(loose, P[key]);
   // 【R16】「まいかとあんな」：ふだんは名前として読まない読み（「あんな」）も、ほかのメンバーの名前と「と」でつながっていれば、その人
   if (entities.some((entity) => entity.kind === "member")) {
@@ -2329,6 +2342,9 @@ function decide(parsed, today) {
   }
   if (parsed.ambiguousMembers.length && !memberId) return memberCandidates(parsed);
   if (parsed.ambiguousSongs.length) return songCandidates(parsed);
+  // 【R18】曲の発売の順番（「何枚目のシングルの後に出た？」「発売順で何番目？」「次に出た曲は？」）
+  const releaseAnswer = answerReleaseQuestion(parsed);
+  if (releaseAnswer) return releaseAnswer;
   // 【R18】曲を「テレビで」初めて・最後に歌った（ライブの初披露と取り違えない）
   if (song && /テレビ|TV|番組|地上波|音楽番組/i.test(parsed.raw) && /初めて|はじめて|最初|初披露|一番最近|いちばん最近|最後|最近|何回|何度|回数/.test(parsed.raw) && !/ライブ|公演|コンサート|フェス/.test(parsed.raw)) return answerMusicTvOfSong(song, parsed);
   // 【R15】条件を独立して取り出して組み合わせる（js/qaConditions.js）。使えない条件があれば答えを確定しない
