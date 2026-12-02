@@ -6,7 +6,7 @@
 //   答え方が扱えない条件が質問に残っていれば、確認できない（partialCondition）にする。
 //   答え方の中で条件を使ったときは、答えに handled: ["negation"] のように書けば、扱えたとみなす。
 const SIGNALS = [
-  { key: "negation", label: "「以外」「じゃない」（除く条件）", pattern: /以外|(じゃ|では)ない(?![かの？?]|$|です|よね|っけ)|を除(いて|く)|抜きで|抜きの/, handledBy: [] },
+  { key: "negation", label: "「以外」「じゃない」（除くこと）", pattern: /以外|(じゃ|では)ない(?![かの？?]|$|です|よね|っけ)|を除(いて|く)|抜きで|抜きの/, handledBy: [] },
   { key: "firstPerformance", label: "「初披露」", pattern: /初披露|初めて(歌|披露|やっ)|はじめて(歌|披露|やっ)/, handledBy: ["songPerformances", "firstPerformances", "setlistSongFilter"] },
   { key: "announced", label: "「発表された」", pattern: /発表(され|し|して)|告知(され|し)/, handledBy: ["news", "newsOfWork", "upcomingWork", "calendar", "memberGraduation", "announcedAtLive", "firstWorkAfter"] },
   { key: "otherGroup", label: "≠ME・≒JOY", pattern: /≠ME|≒JOY|ノイミー|ニアジョイ|ノットイコールミー/i, handledBy: ["calendar", "eventByName", "commercialCoStars", "setlist", "setlistSection", "setlistPosition", "groupIntroduction", "groupProducer", "youtube"] },

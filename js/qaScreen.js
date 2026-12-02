@@ -173,7 +173,9 @@ function renderAnswer() {
   // 【R14】続けて聞ける質問（この答えが話題を使ったときだけ。今聞いた質問と同じものは出さない）
   // ［話題をリセット］のあとは出さない
   const subjectKind = state.conversation.subject ? answer.subjectKind : null;
-  const followUps = answer.status === QA_STATUS.ANSWER && subjectKind ? (QA_FOLLOW_UP_SUGGESTIONS[subjectKind] ?? []).filter((question) => question !== answer.question) : [];
+  // 【R16】今聞いたことと同じ聞き方（「その曲のセンターは？」のあとの「センターは？」）は出さない
+  const asked = answer.question.normalize("NFKC");
+  const followUps = answer.status === QA_STATUS.ANSWER && subjectKind ? (QA_FOLLOW_UP_SUGGESTIONS[subjectKind] ?? []).filter((question) => question !== answer.question && !asked.includes(question.replace(/[はって？?]+$/, ""))) : [];
   if (followUps.length) {
     const row = el("div", "qa-followups");
     row.appendChild(el("span", "qa-followups-label", `続けて聞く（${state.conversation.subject?.name ?? ""}）`));

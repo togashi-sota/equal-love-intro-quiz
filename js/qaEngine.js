@@ -2667,6 +2667,14 @@ function understoodConditions(parsed, today) {
   const period = extractQaPeriod(parsed.raw.normalize("NFKC"), today);
   if (period) items.push(`期間：${period.label}`);
   else if (parsed.year) items.push(`年：${parsed.year}年`);
+  // ライブ・日（「IGアリーナの1日目」）
+  const raw = parsed.raw.normalize("NFKC");
+  if (/ライブ|公演|コンサート|ツアー|フェス|セトリ|セットリスト|卒コン|アンコール|曲目/.test(raw)) {
+    const { shows } = matchLiveShows(raw, { memberNames: parsed.memberIds.map(nameOf) });
+    if (shows.length === 1) items.push(`ライブ：${shows[0].title}`);
+    const day = dayAsked(raw);
+    if (day) items.push(`日：${day.kind === "day" ? `${day.n}日目` : day.kind === "part" ? `${day.word}公演` : day.kind === "last" ? "最終日" : "初日"}`);
+  }
   return items;
 }
 
