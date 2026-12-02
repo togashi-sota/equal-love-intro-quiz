@@ -306,7 +306,10 @@ export function selectShowPerformances(show, rawText, { venueTerms = [], lastPer
   let perfs = show.perfs.slice();
   let unverified = show.unverified.slice();
   if (venueTerms.length) {
-    const byVenue = perfs.filter((perf) => venueTerms.some((term) => normalizeTerm(`${perf.venue ?? ""} ${perf.title}`).includes(term)));
+    const textOf = (perf) => normalizeTerm(`${perf.venue ?? ""} ${perf.title}`);
+    // 【R18】ライブの名前の言葉（全部の公演に当たる）は絞り込みに使わず、会場の言葉（一部の公演に当たる）で絞る（「Timeless Talesの代々木2日目」）
+    const narrowing = venueTerms.filter((term) => { const n = perfs.filter((perf) => textOf(perf).includes(term)).length; return n > 0 && n < perfs.length; });
+    const byVenue = narrowing.length ? perfs.filter((perf) => narrowing.every((term) => textOf(perf).includes(term))) : perfs.filter((perf) => venueTerms.some((term) => textOf(perf).includes(term)));
     if (byVenue.length) perfs = byVenue;
   }
   // 月（「2025年2月のさいたま」）：その月の公演だけ

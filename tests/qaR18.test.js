@@ -233,6 +233,10 @@ function runCrossTests() {
   assertEqual(domeDays[1].text.includes("48日") && domeDays[3].text.includes("84日"), true, "R31 確かめた候補を場所で選んで別の聞き方 → さっきの名古屋の公演");
   assertEqual(last(["ソフトバンクのCMに出たのは？", "その中でGalaxyのCMで通訳の役だったのは？"]).text.includes("野口衣織"), true, "R31 CM の出演者から説明の役で選ぶ");
   assertEqual(ask("夏名残サマーチューンが入ってるシングルの表題曲は？").text.includes("恋、はじめました。"), true, "R31 曲が入っている CD の表題曲");
+  // 【R18（その32）】
+  assertEqual(ask("TVアニメ「走り続けてよかったって。」のエンディング曲のセンターは誰？").text.includes("髙松瞳"), true, "R32 アニメの主題歌のセンター（主題歌の一覧で答えない）");
+  assertEqual(ask("Timeless Talesの代々木2日目、ダブルアンコールの曲は？").text.includes("とくべチュ"), true, "R32 ライブの名前の言葉で絞らず、会場の言葉で公演を選ぶ");
+  assertEqual(ask("国立競技場ライブの2日目から今日で何日たった？").text.includes("164日"), true, "R32 ライブのその日から今日まで");
 }
 
 export async function runQaR18Tests() {

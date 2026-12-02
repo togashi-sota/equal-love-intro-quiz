@@ -2496,6 +2496,16 @@ function decide(parsed, today) {
       return result(QA_STATUS.ANSWER, "liveDays", { text: `「${show.title}」は${span}日間（${formatQaDate(show.startDate)}${show.endDate && show.endDate !== show.startDate ? `〜${formatQaDate(show.endDate)}` : ""}）です。`, details: dates.length ? [`曲順が登録されている公演：${dates.map(formatQaDate).join("・")}`] : [], selectedLiveId: show.key, refs: [{ type: "date", id: show.startDate }], evidence: [evidence("ライブの記録")] });
     }
   }
+  // 【R18】「国立競技場ライブの2日目から今日で何日たった？」：その日の公演の日付から今日まで
+  if (/から(今日|今)(で|まで)?何日|から何日(たった|経った|経過)/.test(parsed.raw) && /ライブ|公演|コンサート|ツアー|周年|フェス/.test(parsed.raw) && !song) {
+    const { shows, terms } = matchLiveShows(parsed.raw.replace(/から(今日|今)(で|まで)?何日.*$|から何日.*$/, " "), { year: parsed.year ?? null, memberNames: [] });
+    if (shows.length === 1) {
+      const selection = selectShowPerformances(shows[0], parsed.raw, { venueTerms: terms });
+      const dates = [...new Set(selection.perfs.map((perf) => perf.date))];
+      const date = dates.length === 1 ? dates[0] : !selection.day && !/日目|DAY|初日|最終日/i.test(parsed.raw) ? shows[0].startDate : null;
+      if (date && date <= today) return result(QA_STATUS.ANSWER, "daysFromDate", { handled: ["countdown"], text: `「${shows[0].title}」${selection.perfs.length === 1 && selection.perfs[0].dayLabel ? `（${selection.perfs[0].dayLabel}）` : ""}の${formatQaDate(date)}から、今日（${formatQaDate(today)}）で${daysBetween(date, today).toLocaleString("ja-JP")}日たちました。`, selectedLiveId: shows[0].key, refs: [{ type: "date", id: date }], evidence: [evidence("ライブの記録・曲順の記録")] });
+    }
+  }
   // 【R18】ソロ曲を、ほかのメンバーが（代わりに）ライブで歌った記録
   if (/代わりに|代役|別のメンバー|ほかのメンバー|他のメンバー|交換して|本人以外/.test(parsed.raw) && /歌/.test(parsed.raw) && !/テレビ|番組/.test(parsed.raw)) {
     const soloSongs = song && (song.members ?? []).length === 1 ? [song] : parsed.memberIds.length === 1 && /ソロ曲/.test(parsed.raw) ? SONGS.filter((entry) => (entry.members ?? []).length === 1 && entry.members[0] === nameOf(parsed.memberIds[0])) : [];
@@ -2669,7 +2679,8 @@ function decide(parsed, today) {
   // 【R17】曲がアニメの主題歌かを聞く（「〜って何のアニメの曲？」「どのアニメ？」）
   if (song && /アニメ/.test(parsed.raw) && (GROUP_INFO.animeSongs ?? []).some((entry) => normalizeTerm(entry.title) === normalizeTerm(song.title))) return answerAnimeThemeSongs(parsed);
   // 【R16】アニメの主題歌（グループの紹介のデータ）× メンバーの声優の出演
-  if (/主題歌|エンディング|オープニング|テーマソング|タイアップ|OP|ED/.test(parsed.raw) && /アニメ|声優|作品/.test(parsed.raw) && (GROUP_INFO.animeSongs ?? []).length) return answerAnimeThemeSongs(parsed);
+  // 【R18】主題歌の曲のこと（センター・何枚目・発売・テレビ）を聞いているときは、曲に置きかえる答え方に任せる
+  if (/主題歌|エンディング|オープニング|テーマソング|タイアップ|OP|ED/.test(parsed.raw) && /アニメ|声優|作品/.test(parsed.raw) && (GROUP_INFO.animeSongs ?? []).length && !(/センター|何枚目|発売|リリース|テレビで|披露|歌った回数/.test(parsed.raw) && resolveSongPhrase(parsed.raw))) return answerAnimeThemeSongs(parsed);
   // 【R16】「Xが発表されたのはどのライブ？」：曲順の記録の注記・年表から
   if (/発表(され|し|があっ)/.test(parsed.raw) && /どのライブ|どの公演|どこで|いつのライブ|ライブで|発表(された|があった|した)(ライブ|公演|コンサート)/.test(parsed.raw)) {
     const announced = answerAnnouncedAtLive(parsed);
