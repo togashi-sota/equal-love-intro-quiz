@@ -37,10 +37,17 @@ import { getYoutubeAppearanceSnapshot } from "./youtubeAppearanceData.js";
 import { isConfirmedAppearance, allAppearingMemberIds, youtubeVideoYear } from "./youtubeAppearancesModel.js";
 import { getQaNewsSnapshot, QA_NEWS_STATE } from "./qaNewsBridge.js";
 // 【2026-11-24追加】＝LOVEカレンダー（公式 SCHEDULE）から予定に答える
-import { detectCalendarQuestion, answerCalendarQuestion } from "./qaCalendar.js";
-import { loadCalendarData } from "./calendarData.js";
+import { detectCalendarQuestion, answerCalendarQuestion, calendarKindOf } from "./qaCalendar.js";
+import { loadCalendarData, getCalendarSnapshot } from "./calendarData.js";
+import { describeTime } from "./calendarModel.js";
 // 【2026-12-02追加】予定の名前（会場・番組）で探す（「東京ドームいつ？」）
-import { detectEventQuery, answerEventQuery } from "./qaEventSearch.js";
+import { detectEventQuery, answerEventQuery, findEventAlias, containsWord, isOtherGroupOnly, shortAsciiWordOk } from "./qaEventSearch.js";
+// 【2026-12-02 R14】条件を組み合わせた質問（一番・どっち・一覧・年で絞る）と、会話の続き
+import { answerStructuredQuestion } from "./qaStructured.js";
+import { answerSetlistQuestion, setlistPerformanceLabel } from "./qaSetlist.js";
+import { GROUP_INFO } from "./data/groupInfo.js";
+import { createQaConversation, resetQaConversation, rememberQaTurn, stripFollowUpLead, bareSubjectText, anchorDirection, QA_SUBJECT_KIND } from "./qaConversation.js";
+import { APPEARANCE_STATUS } from "./youtubeAppearanceClassifier.js";
 import { HISTORY_EVENTS } from "./data/historyEvents.js";
 import { normalizeSearchText, findApproximateSubstring } from "./searchNormalize.js";
 import { computeAge } from "./memberAge.js";
@@ -153,6 +160,9 @@ function getLexicon() {
   return lexicon;
 }
 
+// 1文字の愛称（辞書には入れない。parseQuestion で質問の頭だけ見る）
+const SINGLE_CHAR_NICKNAMES = MEMBER_PROFILES.flatMap((profile) => (profile.nicknames ?? []).filter((nickname) => [...nickname.text].length === 1).map((nickname) => ({ text: nickname.text, memberId: profile.memberId })));
+
 // 質問の中の固有名詞を、長い順・重ならないように見つける
 function findEntities(loose, strict) {
   const hits = [];
@@ -211,6 +221,11 @@ export function parseQuestion(rawText) {
   const loose = normalizeQuestion(raw);
   const strict = normalizeQuestion(raw, { loose: false });
   const entities = findEntities(loose, strict);
+  // 【R14】1文字の愛称（「姫」）は、ほかの言葉と取り違えやすいので、質問の頭で「の」「って」「は」が続くときだけ
+  if (!entities.length) {
+    const single = SINGLE_CHAR_NICKNAMES.find((entry) => new RegExp(`^${entry.text}(の|って|は|ちゃん)`).test(raw.normalize("NFKC")));
+    if (single) entities.push({ kind: "member", ids: [single.memberId], start: 0, end: 1, term: normalizeTerm(single.text) });
+  }
   // 【2026-12-02追加】曲名・メンバー・作品が見つからないとき、曲名の頭だけ（「夏名残のセンター」）でも、1曲に決まればその曲にする
   if (!entities.length) {
     const prefixSong = findSongByPrefix(loose);
@@ -222,16 +237,29 @@ export function parseQuestion(rawText) {
   // 「＝LOVE」（曲）：「」『』で囲んだときだけ
   if (/[「『]\s*[=＝]\s*LOVE\s*[」』]/i.test(raw.normalize("NFKC").replace(/＝/g, "="))) songGroups.unshift({ kind: "song", ids: ["love"], start: -1, end: -1, term: "love" });
   const has = (key) => includesAny(loose, P[key]);
+  // 【R14】別名（「お姫様」）が、ほかの曲の名前の頭にもなっているとき：どちらか決めない（候補を出す）
+  const ambiguousSongs = [];
+  songGroups.forEach((group) => {
+    if (group.ids.length !== 1 || group.ids[0] === "love") return;
+    const own = SONG_BY_ID.get(group.ids[0]);
+    if (!own || normalizeTerm(own.title) === group.term) return;
+    const others = SONGS.filter((song) => song.id !== own.id && song.id !== "love" && normalizeTerm(song.title).startsWith(group.term));
+    if (others.length) ambiguousSongs.push({ ids: [own.id, ...others.map((song) => song.id)], term: group.term });
+  });
+  // 【R14】「デビューシングル」「デビュー曲」は 1枚目
+  const debutSingle = /デビュー(シングル|曲)|ファーストシングル/.test(raw.normalize("NFKC")) ? 1 : null;
   return {
     raw,
     loose,
     strict,
     entities,
+    ambiguousSongs,
+    debutSingle: Boolean(debutSingle),
     memberIds: [...new Set(memberGroups.filter((group) => group.ids.length === 1).map((group) => group.ids[0]))],
     ambiguousMembers: memberGroups.filter((group) => group.ids.length > 1),
-    songIds: [...new Set(songGroups.flatMap((group) => group.ids))],
+    songIds: ambiguousSongs.length ? [] : [...new Set(songGroups.flatMap((group) => group.ids))],
     workIds: [...new Set(workGroups.flatMap((group) => group.ids))],
-    workNumber: extractWorkNumber(loose),
+    workNumber: extractWorkNumber(loose) ?? debutSingle,
     year: extractYear(loose),
     typeLetter: extractTypeLetter(loose),
     has,
@@ -316,8 +344,8 @@ function answerWorkByNumber(number, parsed) {
     const registered = lastWork ? `アプリに登録されている${isAlbum ? "アルバム" : "シングル"}は、${cdBonusWorkLabel(lastWork)}「${lastWork.title}」までです。` : "";
     if (items.length) {
       return result(QA_STATUS.ANSWER, "newsOfWork", {
-        text: `公式の発表があります：「${items[0].title}」（${formatQaDate(items[0].publishedOn)}）。`,
-        details: [...items.slice(1, 3).map((item) => `ほかの発表：「${item.title}」（${formatQaDate(item.publishedOn)}）`), "収録内容・TYPE などは、アプリの図鑑にはまだ登録されていません。公式の発表を確かめてください。", registered].filter(Boolean),
+        text: `公式の発表があります：「${items[0].title}」（${formatQaDate(items[0].publishedOn)}発表）。`,
+        details: [...items.slice(1, 3).map((item) => `ほかの発表：「${item.title}」（${formatQaDate(item.publishedOn)}発表）`), "収録内容・TYPE などは、アプリの図鑑にはまだ登録されていません。公式の発表を確かめてください。", registered].filter(Boolean),
         evidence: [newsEvidence(snapshot)],
         links: items.slice(0, 3).map((item) => ({ label: `公式の発表を開く：${item.title}`, url: item.url })),
       });
@@ -694,6 +722,19 @@ function answerRegulars(memberId) {
   });
 }
 
+// 【R14】2人以上がそろって出ているレギュラー番組など（今のもの）
+function answerRegularsTogether(memberIds) {
+  const names = memberIds.map(nameOf).join("と");
+  const list = currentRegulars().filter((regular) => memberIds.every((id) => (regular.memberIds ?? []).includes(id)));
+  if (!list.length) return notFound("regularsTogether", `${QA_NOT_FOUND_TEXT}${names}がそろって出ている今のレギュラー番組は、アプリに登録されていません。`, { reason: "noData", evidence: [tvEvidence()] });
+  return result(QA_STATUS.ANSWER, "regularsTogether", {
+    text: `${names}がそろって出ている今のレギュラー番組などは${list.length}件です（登録上）。`,
+    details: list.map((regular) => `${regular.program}（${regular.kind}${regular.memberIds?.length ? `：${regular.memberIds.map(nameOf).join("・")}` : ""}）`),
+    evidence: [tvEvidence()],
+    links: [{ label: "テレビ出演のページで見る", target: { kind: "tvVariety", memberId: memberIds[0] } }],
+  });
+}
+
 // 質問の中の、レギュラーなどの番組の名前（4文字以上でぴったり含まれるもの）
 function findRegularProgram(parsed) {
   const strip = (name) => normalizeTerm(name.replace(/[（(].*?[)）]/g, ""));
@@ -801,23 +842,53 @@ function answerDrama(memberId) {
 
 // ---- YouTube ----
 
+// 【2026-12-02 R14 本人の依頼】出演が「確定」（手で確認・公式の出演者の表記）の動画と、「推定」（タイトル・説明の名前）の動画を分けて数える。
+// 推定を確定として数えない。「推定も含めて」と聞かれたときだけ、推定も一覧に入れる（どれが推定かを書く）
+const CONFIRMED_STATUSES = new Set([APPEARANCE_STATUS.MANUAL, APPEARANCE_STATUS.CAST_LIST]);
+const INFERRED_STATUSES = new Set([APPEARANCE_STATUS.TITLE_NAME, APPEARANCE_STATUS.DESCRIPTION_NAME]);
+
 function answerYoutube(memberIds, parsed) {
   const snapshot = getYoutubeAppearanceSnapshot();
   const all = (snapshot?.videos ?? []).filter(isConfirmedAppearance);
-  if (!all.length) return notFound("youtube", "YouTube 出演のデータを読み込めていないため、確認できません。", { details: ["通信できるときに、YouTube 出演図鑑を開いてから、もう一度聞いてください。"], links: [{ label: "YouTube 出演図鑑を開く", target: { kind: "youtubeAppearances" } }] });
+  if (!all.length) return notFound("youtube", "YouTube 出演のデータを読み込めていないため、確認できません。", { reason: "notLoaded", details: ["通信できるときに、YouTube 出演図鑑を開いてから、もう一度聞いてください。"], links: [{ label: "YouTube 出演図鑑を開く", target: { kind: "youtubeAppearances" } }] });
   let videos = all;
   if (memberIds.length) videos = videos.filter((video) => memberIds.every((id) => allAppearingMemberIds(video).includes(id)));
   if (parsed.year) videos = videos.filter((video) => Number(youtubeVideoYear(video)) === parsed.year);
+  // メンバーを聞いたとき：確定と推定に分ける（グループ全体のときは、＝LOVE が出ている動画すべて）
+  const confirmed = memberIds.length ? videos.filter((video) => CONFIRMED_STATUSES.has(video.status)) : videos;
+  const inferred = memberIds.length ? videos.filter((video) => INFERRED_STATUSES.has(video.status)) : [];
+  const includeInferred = memberIds.length > 0 && /推定|含め|込み|こみ|全部|ぜんぶ/.test(parsed.raw);
+  const shownPool = includeInferred ? [...confirmed, ...inferred] : confirmed;
   const who = memberIds.length ? memberIds.map(nameOf).join("と") : "＝LOVE";
+  const both = memberIds.length >= 2 ? "の両方" : "";
   const yearText = parsed.year ? `${parsed.year}年の` : "";
-  if (!videos.length) return notFound("youtube", `${QA_NOT_FOUND_TEXT}${who}が出演した${yearText}動画は、YouTube 出演図鑑に登録されていません。`, { links: [{ label: "YouTube 出演図鑑を開く", target: { kind: "youtubeAppearances", memberIds, year: parsed.year ?? undefined } }] });
+  const links = [{ label: "YouTube 出演図鑑で見る", target: { kind: "youtubeAppearances", memberIds, year: parsed.year ?? undefined } }];
+  const ev = [evidence("YouTube 出演図鑑（YouTube のデータ）", { checkedAt: snapshot.data?.fetchedAt ? String(snapshot.data.fetchedAt).slice(0, 10) : null })];
+  if (!shownPool.length) {
+    if (inferred.length) {
+      return notFound("youtube", `${who}${both}の出演が確定している${yearText}動画は、YouTube 出演図鑑にはまだありません（推定の動画が${inferred.length}本あります）。`, { reason: "inferredOnly", details: ["推定は、タイトルや説明に名前があるだけで、本人の出演を確かめていない動画です。「推定も含めて」と聞くと一覧を出します。"], evidence: ev, links });
+    }
+    return notFound("youtube", `${QA_NOT_FOUND_TEXT}${who}${both}が出演した${yearText}動画は、YouTube 出演図鑑に登録されていません。`, { links });
+  }
   const old = parsed.has("past");
-  const sorted = videos.slice().sort((a, b) => String(a.publishedAt).localeCompare(String(b.publishedAt)) * (old ? 1 : -1));
+  const sorted = shownPool.slice().sort((a, b) => String(a.publishedAt).localeCompare(String(b.publishedAt)) * (old ? 1 : -1));
+  const label = (video) => `${String(video.publishedAt).slice(0, 10)}「${video.title}」${INFERRED_STATUSES.has(video.status) ? "（推定）" : ""}`;
+  const head = memberIds.length
+    ? includeInferred
+      ? `${who}${both}が出演した${yearText}動画は、確定${confirmed.length}本・推定${inferred.length}本です（YouTube 出演図鑑）。`
+      : `${who}${both}の出演が確定している${yearText}動画は、YouTube 出演図鑑に${confirmed.length}本あります。`
+    : `＝LOVE が出演した${yearText}動画は、YouTube 出演図鑑に${confirmed.length}本あります（公式チャンネル「イコラブ ノイミー ニアジョイ チャンネル」）。`;
   return result(QA_STATUS.ANSWER, "youtube", {
-    text: `${who}が出演した${yearText}動画は、YouTube 出演図鑑に${videos.length}本あります（公式チャンネル「イコラブ ノイミー ニアジョイ チャンネル」）。`,
-    details: [`${old ? "古い順" : "新しい順"}：${sorted.slice(0, 3).map((video) => `「${video.title}」（${String(video.publishedAt).slice(0, 10)}）`).join("、")}`, "出演者の判定には、説明欄などからの推定を含みます（図鑑の表示と同じ）。"],
-    evidence: [evidence("YouTube 出演図鑑（YouTube のデータ）", { checkedAt: snapshot.data?.fetchedAt ? String(snapshot.data.fetchedAt).slice(0, 10) : null })],
-    links: [{ label: "YouTube 出演図鑑で見る", target: { kind: "youtubeAppearances", memberIds, year: parsed.year ?? undefined } }],
+    text: head,
+    details: [
+      `${old ? "古い順" : "新しい順"}：`,
+      ...sorted.slice(0, 5).map(label),
+      ...(sorted.length > 5 ? [`ほか${sorted.length - 5}本（図鑑で見られます）`] : []),
+      // 推定の動画の題名は、「確定」をはっきり聞かれていないときだけ見せる（数には入れない）
+      !includeInferred && inferred.length ? `ほかに、出演が推定の動画が${inferred.length}本あります（数に入れていません）${/確定|確実|確認済|ちゃんと出|本当に出/.test(parsed.raw) ? "。" : `：${inferred.slice(0, 3).map((video) => `「${video.title}」`).join("・")}`}` : null,
+    ].filter(Boolean),
+    evidence: ev,
+    links,
   });
 }
 
@@ -827,16 +898,38 @@ function liveEvidence() {
   return evidence("ライブの記録（代表的な単独公演・ツアー・フェスなどを登録。すべての出演ではありません）");
 }
 
+// 【2026-12-02 R14】年の言葉（今年・去年・来年）
+function yearFromWords(raw, today) {
+  const year = Number(today.slice(0, 4));
+  if (/一昨年|おととし/.test(raw)) return year - 2;
+  if (/今年|ことし/.test(raw)) return year;
+  if (/去年|昨年|きょねん/.test(raw)) return year - 1;
+  if (/来年|らいねん/.test(raw)) return year + 1;
+  return null;
+}
+
+// その年の、カレンダー（公式 SCHEDULE）の「ライブ・イベント」の予定の件数（読み込めていなければ null）
+function calendarLiveCount(year) {
+  const snapshot = getCalendarSnapshot();
+  if (!snapshot || !Array.isArray(snapshot.events) || !snapshot.events.length) return null;
+  return snapshot.events.filter((event) => event.category === "live" && !event.missing && event.status !== "cancelled" && event.dates.some((date) => date.startsWith(String(year)))).length;
+}
+
 function answerLivesInYear(year, today) {
   const list = LIVE_EVENTS.filter((event) => {
     const start = Number(String(event.startDate).slice(0, 4));
     const end = Number(String(event.endDate ?? event.startDate).slice(0, 4));
     return start <= year && year <= end && event.status !== LIVE_STATUS.CANCELLED;
   }).sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)));
-  if (!list.length) return notFound("livesInYear", `${QA_NOT_FOUND_TEXT}${year}年のライブは、アプリに登録されていません。`, { evidence: [liveEvidence()] });
+  const calendarCount = calendarLiveCount(year);
+  const calendarLine = calendarCount ? `＝LOVEカレンダー（公式 SCHEDULE）で「ライブ・イベント」に分類された${year}年の予定は${calendarCount}件です（フェス・イベントへの出演、メンバー個人の出演を含みます）。` : null;
+  if (!list.length) return notFound("livesInYear", `${QA_NOT_FOUND_TEXT}${year}年のライブは、アプリのライブの記録に登録されていません。`, { details: [calendarLine].filter(Boolean), evidence: [liveEvidence()] });
   return result(QA_STATUS.ANSWER, "livesInYear", {
-    text: `${year}年のライブは、登録上${list.length}件です。`,
-    details: list.map((event) => `${event.title}（${formatQaDate(event.startDate)}${event.endDate && event.endDate !== event.startDate ? `〜${formatQaDate(event.endDate)}` : ""}）${event.startDate > today ? "※予定" : ""}`),
+    text: `${year}年の＝LOVE の主なライブ（単独公演・ツアーなど）は、ライブの記録で${list.length}件です。`,
+    details: [
+      ...list.map((event) => `${event.title}（${formatQaDate(event.startDate)}${event.endDate && event.endDate !== event.startDate ? `〜${formatQaDate(event.endDate)}` : ""}）${event.startDate > today ? "※予定" : ""}`),
+      calendarLine,
+    ].filter(Boolean),
     evidence: [liveEvidence()],
     links: list.slice(0, 3).map((event) => ({ label: `ライブページで「${event.title}」を見る`, target: { kind: "liveHub", view: "history", liveId: event.id } })),
   });
@@ -876,6 +969,14 @@ function residualText(parsed, extraWords = []) {
   });
   // 取り除いた残りの、1文字だけのひらがな（「入ってる」の「る」など）は言葉にしない
   return text.split(/\s+/).filter((piece) => piece && !(piece.length <= 1 && /^[ぁ-ゖ]$/.test(piece))).join("");
+}
+
+// 残りの文の、言葉のかたまり（2文字以上。長い順）
+function residualChunks(parsed, extraWords = []) {
+  let text = parsed.loose;
+  parsed.entities.forEach((entity) => (text = text.split(entity.term).join(" ")));
+  [...normalizePhrases(extraWords), ...FILLERS].sort((a, b) => b.length - a.length).forEach((word) => (text = text.split(word).join(" ")));
+  return text.split(/\s+/).map((chunk) => chunk.replace(/^[はのがをにでもとへか]+|[はのがをにでもとへか]+$/g, "")).filter((chunk) => chunk.length >= 2).sort((a, b) => b.length - a.length);
 }
 
 function bonusCategoriesIn(parsed) {
@@ -924,6 +1025,13 @@ function answerBonus(parsed) {
   const residual = residualText(parsed, [...P.whichCd, ...P.bonus, ...P.cd, ...BONUS_CATEGORY_WORDS.flatMap((category) => category.words)]);
   let groups = [];
   if (residual.length >= 1) groups = filterCdBonusVideos({ query: residual, category: categories.length === 1 ? categories[0] : CD_BONUS_ALL });
+  // 【R14】残りの文そのままで見つからなければ、言葉のかたまり（2文字以上）を長い順に試す
+  if (!groups.length) {
+    for (const chunk of residualChunks(parsed, [...P.whichCd, ...P.bonus, ...P.cd, ...BONUS_CATEGORY_WORDS.flatMap((category) => category.words), "やつ", "たっけ", "っけ", "行った", "した", "だっけ"])) {
+      groups = filterCdBonusVideos({ query: chunk, category: categories.length === 1 ? categories[0] : CD_BONUS_ALL });
+      if (groups.length) break;
+    }
+  }
   if (!groups.length && !residual && categories.length) groups = filterCdBonusVideos({ category: categories[0] });
   const rows = groups.flatMap((group) => group.rows);
   if (!rows.length) {
@@ -958,8 +1066,9 @@ function answerNews(parsed) {
   const who = parsed.memberIds.map(nameOf).join("・");
   if (!items.length) return notFound("news", `${QA_NOT_FOUND_TEXT}${who ? `${who}に関する` : ""}最新情報は見つかりませんでした。`, { evidence: [newsEvidence(snapshot)] });
   return result(QA_STATUS.ANSWER, "news", {
-    text: `${who ? `${who}に関する` : ""}新しい公式の発表は「${items[0].title}」（${formatQaDate(items[0].publishedOn)}）です。`,
-    details: items.slice(1, 5).map((item) => `${formatQaDate(item.publishedOn)}：${item.title}`),
+    text: `${who ? `${who}に関する` : ""}新しい公式の発表は「${items[0].title}」（${formatQaDate(items[0].publishedOn)}発表）です。`,
+    // 【R14】日付は「発表日」（開催日・放送日・発売日と取り違えないように書く）
+    details: items.slice(1, 5).map((item) => `${formatQaDate(item.publishedOn)}発表：${item.title}`),
     evidence: [newsEvidence(snapshot)],
     links: items.slice(0, 3).map((item) => ({ label: `公式の発表を開く：${item.title}`, url: item.url })),
   });
@@ -980,6 +1089,26 @@ function answerMemberList(graduatedOnly = false) {
     evidence: [evidence("メンバーのデータ")],
     links: [{ label: "メンバー紹介を見る", target: { kind: "membersList", memberId: list[0]?.id } }],
   });
+}
+
+// ---- 【2026-12-02 R14】グループの紹介・名前の由来・プロデューサー（js/data/groupInfo.js。グループの紹介ページと同じデータ） ----
+function answerGroupInfo(parsed) {
+  const raw = parsed.raw.normalize("NFKC");
+  const info = (field, label) => evidence(label, { checkedAt: field?.lastVerifiedDate ?? null, urls: field?.sourceUrls ?? [] });
+  const link = { label: "グループの紹介を見る", target: { kind: "discography", tab: "about" } };
+  if (/由来|名前の意味|グループ名の意味|(名前|グループ名).*(誰が|どういう意味|意味で|つけた|付けた)|意味.*名前/.test(raw) && GROUP_INFO.nameOrigin?.text) {
+    return result(QA_STATUS.ANSWER, "groupNameOrigin", { text: GROUP_INFO.nameOrigin.text, details: [GROUP_INFO.producer?.facts?.find((fact) => fact.includes("グループ名")) ?? null].filter(Boolean), evidence: [info(GROUP_INFO.nameOrigin, "＝LOVE の紹介（公式サイトの ABOUT）")], links: [link] });
+  }
+  if (/プロデューサー|プロデュース|誰が作った|生みの親/.test(raw) && GROUP_INFO.producer?.name) {
+    return result(QA_STATUS.ANSWER, "groupProducer", { text: `＝LOVE のプロデューサーは${GROUP_INFO.producer.name}です。`, details: (GROUP_INFO.producer.facts ?? []).slice(-2), evidence: [evidence("＝LOVE の紹介（公式サイト・レコード会社のプロフィール）", { urls: GROUP_INFO.producer.sourceUrls ?? [] })], links: [link] });
+  }
+  if (/ファンクラブ|FC|会費|月額|年会費/.test(raw)) {
+    return notFound("fanClub", `${QA_NOT_FOUND_TEXT}ファンクラブの料金・会員の情報は、アプリに登録されていません。`, { reason: "noData", details: ["ファンクラブのことは、＝LOVE 公式サイトで確かめてください。"], links: [{ label: "＝LOVE 公式サイトを開く", url: "https://equal-love.jp/" }] });
+  }
+  if (/(どんなグループ|どういうグループ|グループについて|グループの紹介|って何者)/.test(raw) && GROUP_INFO.introduction?.text) {
+    return result(QA_STATUS.ANSWER, "groupIntroduction", { text: GROUP_INFO.introduction.text, details: [GROUP_INFO.formationSummary?.text ? splitJapaneseSentences(GROUP_INFO.formationSummary.text).slice(-1)[0] : null].filter(Boolean), evidence: [info(GROUP_INFO.introduction, "＝LOVE の紹介（公式サイトの ABOUT）")], links: [link] });
+  }
+  return null;
 }
 
 // ---- アプリの機能・受け皿（全体検索） ----
@@ -1021,17 +1150,57 @@ function answerFeature(parsed) {
   });
 }
 
+// ---- 【2026-12-02 R14】似ている名前を探す（第2段階：文字の2文字ずつの重なり＝バイグラムで比べる） ----
+// 全体検索で何も見つからなかったときだけ使う。答えを決めつけず「もしかして」の候補として出す（押すと、その名前で聞き直す）。
+// 比べる相手：曲名・メンバーの名前と愛称・作品名・ライブの名前（すべて既存のデータから作る。書き写さない）
+let fuzzyIndex = null;
+function bigramsOf(text) {
+  const grams = new Set();
+  for (let index = 0; index < text.length - 1; index += 1) grams.add(text.slice(index, index + 2));
+  return grams;
+}
+function getFuzzyIndex() {
+  if (fuzzyIndex) return fuzzyIndex;
+  const entries = [];
+  const add = (label, term, question) => {
+    const normalized = normalizeTerm(term);
+    if (normalized.length >= 3) entries.push({ label, normalized, grams: bigramsOf(normalized), question });
+  };
+  SONGS.forEach((song) => song.id !== "love" && add(`曲「${song.title}」`, song.title, `${song.title}について教えて`));
+  MEMBERS.forEach((member) => memberTerms(member).forEach((term) => add(member.name, term, `${member.name}はどんな人？`)));
+  CD_BONUS_WORKS.forEach((work) => add(`${cdBonusWorkLabel(work)}「${work.title}」`, work.title, `${work.title}の収録曲は？`));
+  LIVE_EVENTS.forEach((event) => add(`ライブ「${event.title}」`, event.title.replace(/^＝LOVE\s*/, ""), `${event.title.replace(/^＝LOVE\s*/, "")}はいつ？`));
+  fuzzyIndex = entries;
+  return entries;
+}
+// 質問の中の、名前らしいかたまり（聞き方の言葉を除いた残り）と、名前の重なりの割合（0〜1）で比べる
+function fuzzyCandidates(parsed, limit = 3) {
+  const rest = residualText(parsed, [...normalizePhrases(Object.values(QA_INTENT_PHRASES).flat()), "教えて", "について", "いつ", "どこ", "誰"]);
+  if (rest.length < 3) return [];
+  const restGrams = bigramsOf(rest);
+  const scored = getFuzzyIndex().map((entry) => {
+    let shared = 0;
+    entry.grams.forEach((gram) => restGrams.has(gram) && (shared += 1));
+    // 名前の側の文字が、質問の中にどれだけ入っているか（名前が長い質問に埋もれても見つける）
+    return { entry, score: shared / Math.max(1, Math.min(entry.grams.size, restGrams.size)) };
+  }).filter((item) => item.score >= 0.6).sort((a, b) => b.score - a.score);
+  const seen = new Set();
+  return scored.filter((item) => !seen.has(item.entry.label) && seen.add(item.entry.label)).slice(0, limit).map((item) => ({ label: item.entry.label, question: item.entry.question }));
+}
+
 // 【2026-12-02改訂・本人の依頼】やさしい案内にする（「書き方が悪い」と受け取られない言い方）。
 // 「この質問には答えられない（質問AIが対応していない）」ことと、「アプリに情報が無い」（notFound）ことを分ける
+const UNKNOWN_EXAMPLES = ["東京ドームいつ？", "みりにゃ何歳？", "人狼の特典映像はどのCD？"];
+
 function unknownResult(parsed) {
-  const candidates = searchCandidates(parsed.raw);
+  const found = searchCandidates(parsed.raw);
+  const candidates = found.length ? found : fuzzyCandidates(parsed);
   return result(QA_STATUS.UNKNOWN, "unknown", {
     text: candidates.length ? "うまく見つけられませんでした。こちらのことですか？" : "うまく見つけられませんでした。",
     candidates,
-    details: [
-      "質問AIが答えられるのは、アプリに入っている曲・メンバー・CD・ライブ・予定などの情報です。",
-      "例：「東京ドームいつ？」「みりにゃ何歳？」「人狼の特典映像はどのCD？」",
-    ],
+    details: ["質問AIが答えられるのは、アプリに入っている曲・メンバー・CD・ライブ・予定などの情報です。"],
+    // 【R14】聞き方の例は、答えの行とは別に持つ（画面では押せるボタンで出す）
+    examples: UNKNOWN_EXAMPLES,
   });
 }
 
@@ -1052,7 +1221,7 @@ function answerMemberAge(memberId, today) {
 }
 
 function answerAgeRank(parsed, today) {
-  const youngest = /最年少|年下|若い|わかい/.test(parsed.raw);
+  const youngest = /最年少|年下|若い|わかい|末っ子|妹/.test(parsed.raw);
   const list = MEMBERS.filter((member) => member.status === MEMBER_STATUS.ACTIVE && computeAge(member.birthday, today) !== null)
     .slice()
     .sort((a, b) => (a.birthday < b.birthday ? -1 : a.birthday > b.birthday ? 1 : 0));
@@ -1084,6 +1253,7 @@ function answerLatestSingle() {
   const latest = SINGLES.at(-1);
   if (!latest) return notFound("latestSingle", null);
   return result(QA_STATUS.ANSWER, "latestSingle", {
+    subjectWorkId: latest.workId,
     text: `アプリに登録されている最新のシングルは、${latest.number}枚目「${latest.title}」（${formatQaDate(latest.releaseDate)}発売）です。`,
     details: ["まだ発売されていない新しい作品は、公式サイトの発表を確かめてください。"],
     evidence: [evidence("CD・特典映像図鑑のデータ", { checkedAt: CD_BONUS_CHECKED_AT })],
@@ -1093,8 +1263,19 @@ function answerLatestSingle() {
 
 function answerGroupDate(parsed) {
   const raw = parsed.raw.normalize("NFKC");
-  const asksDebut = /デビュー(日|は|した|って|いつ)|デビューの日/.test(raw);
-  const asksFormation = /結成(日|は|した|って|いつ)|結成の日/.test(raw);
+  // 【R14】初ステージ（ライブの記録の一番古い公演）
+  if (/初ステージ|初めて人前|初ライブ|初めてのライブ|初めてライブ|最初のライブ|デビューステージ|初めてステージ|初めてパフォーマンス/.test(raw) && !/行く|行った|参戦|行きたい|見に/.test(raw)) {
+    const first = LIVE_EVENTS.slice().sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)))[0];
+    if (!first) return null;
+    return result(QA_STATUS.ANSWER, "firstLive", {
+      text: `＝LOVE の初ステージは、${formatQaDate(first.startDate)}の「${first.title}」です。`,
+      details: [(first.venues ?? []).length ? `会場：${first.venues.map((venue) => venue.name).join("・")}` : null].filter(Boolean),
+      evidence: [evidence("ライブの記録", { checkedAt: first.lastVerifiedDate, urls: first.sourceUrls })],
+      links: [{ label: "ライブページで見る", target: { kind: "liveHub", view: "history", liveId: first.id } }],
+    });
+  }
+  const asksDebut = /デビュー(日|は|した|って|いつ|何年|なんねん)|デビューの日|何年(に|で)?デビュー/.test(raw);
+  const asksFormation = /結成(日|は|した|って|いつ|何年|なんねん|された|記念日)|結成の日|何年(に|で)?結成|いつ(できた|結成)|できたのはいつ/.test(raw);
   if (!asksDebut && !asksFormation) return null;
   const debut = CD_BONUS_WORKS.find((work) => work.workId === "single-01");
   const formation = HISTORY_EVENTS.find((event) => event.title.includes("グループ名") && /^\d{4}-\d{2}-\d{2}$/.test(event.date ?? ""));
@@ -1106,6 +1287,103 @@ function answerGroupDate(parsed) {
     text: `＝LOVE の${lines.join("")}`,
     evidence: [evidence("＝LOVE の年表・公式サイトの ABOUT", { urls: ["https://equal-love.jp/feature/about"] })],
     links: [{ label: "周年ヒストリーを見る", target: { kind: "anniversary" } }],
+  });
+}
+
+// ---- 【2026-12-02 R14】番組・企画の出演者 ----
+// カレンダー（公式 SCHEDULE）の予定の名前と、テレビのレギュラー番組の記録から、その名前に当たる出演の記録のメンバーを集める
+const CAST_QUESTION = /(出て(る|いる|た)|出る|出た|出演して(る|いる|た)|出演(する|した))(の|人|メンバー)?(は|って)?(誰|だれ|メンバー)|出演者|誰が出(て|る|た)|だれが出(て|る|た)/;
+function answerProgramCast(parsed, today) {
+  // 「次のライブに出るのは誰？」のような、名前の無い質問はこの型にしない（よくある言葉では探さない）
+  if (/次の|次回|今度の|今後/.test(parsed.raw)) return null;
+  const GENERIC = new Set(normalizePhrases(["ライブ", "イベント", "番組", "テレビ", "ラジオ", "予定", "今日", "明日", "今週", "来週", "今月", "来月", "出演", "公演", "コンサート"]));
+  const alias = findEventAlias(parsed.loose);
+  const future = /出る|出演する|出ます/.test(parsed.raw) && !/出た|出てた|出演した/.test(parsed.raw);
+  const past = /出た|出てた|出演した/.test(parsed.raw);
+  const chunks = alias ? alias.askNorm.filter((word) => parsed.loose.includes(word)).slice(0, 1) : residualChunks(parsed, ["出てる", "出ている", "出てた", "出るの", "出る", "出演してる", "出演している", "出演した", "出演する", "出演者", "誰が出", "だれが出", "誰", "だれ", "メンバー", "のは", "人", "いる"]).filter((chunk) => (chunk.length >= 3 || /[一-龯]{2}/.test(chunk)) && !GENERIC.has(chunk));
+  if (!chunks.length) return null;
+  const snapshot = getCalendarSnapshot();
+  // ≠ME・≒JOY だけの予定・中止の予定は数えない。「出る」なら先の予定、「出た」なら過去の予定だけ
+  const events = (snapshot?.events ?? []).filter((event) => !event.missing && event.status !== "cancelled" && !isOtherGroupOnly(event) && (!future || event.dates.some((date) => date >= today)) && (!past || event.dates.some((date) => date < today)));
+  for (const raw of chunks) {
+    const chunk = alias ? alias.matchNorm[0] : raw;
+    const hits = events.filter((event) => (alias ? alias.matchNorm.some((word) => containsWord(normalizeTerm(event.title), word, alias.notFollowedNorm) && shortAsciiWordOk(event.title, word)) : normalizeTerm(event.title).includes(chunk) && shortAsciiWordOk(event.title, chunk)));
+    const regulars = TV_VARIETY_REGULARS.filter((regular) => normalizeTerm(regular.program).includes(chunk));
+    if (!hits.length && !regulars.length) continue;
+    const memberIds = [...new Set([...hits.flatMap((event) => event.memberIds ?? []), ...regulars.flatMap((regular) => regular.memberIds ?? [])])].filter((id) => MEMBER_BY_ID.has(id));
+    const dated = hits.flatMap((event) => event.dates.map((date) => ({ event, date }))).sort((a, b) => b.date.localeCompare(a.date));
+    const groupOnly = !memberIds.length;
+    // 見せる名前は、予定の名前の中の「」の部分（正規化した文字のままにしない）
+    const nameSource = dated[0]?.event ?? hits[0];
+    const shownName = regulars[0]?.program ?? (nameSource ? (nameSource.title.match(/「([^」]+)」/g) ?? []).map((part) => part.slice(1, -1)).find((part) => normalizeTerm(part).includes(chunk)) ?? nameSource.title : chunk);
+    return result(QA_STATUS.ANSWER, "programCast", {
+      text: groupOnly ? `「${shownName}」の出演は、＝LOVE（グループ）としての記録です（メンバーの名前の登録はありません）。` : `「${shownName}」に出演の記録があるメンバーは、${memberIds.map(nameOf).join("・")}です（登録上）。`,
+      details: [...dated.slice(0, 4).map((item) => `${formatQaDate(item.date)}${item.date >= today ? "（予定）" : ""}：${item.event.title}`), ...regulars.slice(0, 2).map((regular) => `レギュラーなど：${regular.program}（${regular.kind}）`)],
+      evidence: [evidence("＝LOVEカレンダー（公式 SCHEDULE）・テレビ出演の記録")],
+      links: memberIds.slice(0, 3).map(memberLink),
+    });
+  }
+  return null;
+}
+
+// ---- 【2026-12-02 R14】卒業した日 ----
+function answerGraduation(memberId) {
+  const member = MEMBER_BY_ID.get(memberId);
+  const links = [memberLink(memberId)];
+  if (member.status !== MEMBER_STATUS.GRADUATED) {
+    return result(QA_STATUS.ANSWER, "memberGraduation", { text: `${member.name}は、今の＝LOVE のメンバーです（卒業していません）。`, details: ["これからの卒業などの予想には答えません。"], evidence: [evidence("メンバーのデータ")], links });
+  }
+  if (!member.graduationDate) return notFound("memberGraduation", `${QA_NOT_FOUND_TEXT}${member.name}の卒業の日は、アプリに登録されていません。`, { reason: "noData", links });
+  return result(QA_STATUS.ANSWER, "memberGraduation", {
+    text: `${member.name}は、${formatQaDate(member.graduationDate)}に＝LOVE を卒業しました。`,
+    details: [member.joinDate ? `加入：${formatQaDate(member.joinDate)}` : null].filter(Boolean),
+    evidence: [evidence("メンバーのデータ（卒業の日）")],
+    links,
+  });
+}
+
+// ---- 【2026-12-02 R14】メンバーの記録を言葉で探す（「諸橋沙夏のソロコンってもうやった？」） ----
+// そのメンバーの個人活動（名前・説明）と、カレンダーの予定（出演者にそのメンバーがいるもの）の名前から、質問の言葉のかたまりを探す
+function searchMemberRecords(memberId, parsed, today) {
+  // よくある言葉（出演・予定・活動など）だけでは探さない（どの記録にも当たってしまう）
+  const GENERIC = new Set(normalizePhrases(["出演", "予定", "活動", "番組", "仕事", "最近", "今後", "次の", "記録", "情報", "イベント", "ライブ"]));
+  const chunks = residualChunks(parsed, [...MEMBER_ASK_FILLERS, "もう", "やった", "した", "ある", "あった", "いつ", "やる", "って"]).filter((chunk) => (chunk.length >= 3 || /[一-龯]{2}/.test(chunk)) && !GENERIC.has(chunk));
+  if (!chunks.length) return null;
+  const name = nameOf(memberId);
+  const activities = getMemberActivities(MEMBER_ACTIVITIES, memberId);
+  const snapshot = getCalendarSnapshot();
+  const events = (snapshot?.events ?? []).filter((event) => (event.memberIds ?? []).includes(memberId) && !event.missing);
+  for (const chunk of chunks) {
+    const activityHits = activities.filter((activity) => normalizeTerm(`${activity.title} ${activity.description ?? ""}`).includes(chunk));
+    const eventHits = events.filter((event) => normalizeTerm(event.title).includes(chunk));
+    if (!activityHits.length && !eventHits.length) continue;
+    const eventDates = eventHits.flatMap((event) => event.dates.map((date) => ({ event, date }))).sort((a, b) => a.date.localeCompare(b.date));
+    const past = eventDates.filter((item) => item.date < today);
+    const future = eventDates.filter((item) => item.date >= today);
+    return result(QA_STATUS.ANSWER, "memberRecordSearch", {
+      text: `${name}の記録で、「${chunk}」に当たるものが${activityHits.length + eventHits.length}件あります。`,
+      details: [
+        ...activityHits.slice(0, 3).map((activity) => `個人活動：${activity.title}${activity.startDate ? `（${formatQaDate(activity.startDate)}〜）` : ""}`),
+        ...past.slice(-3).reverse().map((item) => `${formatQaDate(item.date)}（済）：${item.event.title}`),
+        ...future.slice(0, 3).map((item) => `${formatQaDate(item.date)}（予定）：${item.event.title}`),
+      ],
+      evidence: [evidence("個人活動の記録・＝LOVEカレンダー（公式 SCHEDULE）")],
+      links: [memberLink(memberId)],
+    });
+  }
+  return null;
+}
+
+// ---- 【2026-12-02 R14】あいまいな曲（別名がほかの曲の頭にもなっている：「お姫様」） ----
+function songCandidates(parsed) {
+  const group = parsed.ambiguousSongs[0];
+  return result(QA_STATUS.CANDIDATES, "ambiguousSong", {
+    text: "当てはまる曲が複数あります。どちらのことですか？",
+    candidates: group.ids.map((id) => {
+      const song = SONG_BY_ID.get(id);
+      return { label: `「${song.title}」`, question: replaceLoosely(parsed.raw, group.term, song.title) };
+    }),
+    evidence: [songEvidence()],
   });
 }
 
@@ -1174,6 +1452,87 @@ function replaceApproximate(original, name) {
   return best ? `${original.slice(0, best.start)}${name}${original.slice(best.end)}` : `${name} ${original}`;
 }
 
+// ===== 【2026-12-02 R14】プロフィールの項目（趣味・特技・好きなもの・ファンの呼び方・資格・愛称） =====
+// 個人ページと同じデータ（js/data/memberProfiles.js）。出典の種類（公式・本人・報道・ファンの間の呼び方）も書く
+const SOURCE_TYPE_LABELS = { official: "公式", self: "本人の発言", reliable: "信頼できる報道", fan: "ファンの間での呼び方" };
+const PROFILE_FIELDS = [
+  { key: "hobbies", pattern: /趣味/, label: "趣味" },
+  { key: "skills", pattern: /特技|得意な|得意こと|得意なこと/, label: "特技" },
+  { key: "qualifications", pattern: /資格|検定/, label: "資格" },
+  { key: "favoriteThings", pattern: /好きなもの|好きな物|推しは|推しって|推しの|好きなアイドル|好きな芸能人|憧れ/, label: "好きなもの" },
+  { key: "fanName", pattern: /ファンネーム|ファンの呼び方|ファンの名前|ファンのこと.*呼|推してる人|推している人|ファン(の人|たち|の方)?(は|って)?(何|なん)て呼|ファンの(愛称|呼び名)/, label: "ファンの呼び方" },
+  { key: "nicknames", pattern: /愛称|あだ名|あだな|ニックネーム|なんて呼ばれ|何て呼ばれ|呼び方/, label: "愛称" },
+];
+
+function profileFieldItems(profile, key) {
+  const field = profile?.[key];
+  if (!field) return { items: [], field: null };
+  if (key === "nicknames") return { items: field.map((entry) => entry.text), field: field[0] ?? null };
+  if (key === "fanName") return { items: field.text ? [field.text] : [], field };
+  return { items: field.items ?? [], field };
+}
+
+function answerProfileField(memberId, definition) {
+  const member = MEMBER_BY_ID.get(memberId);
+  const profile = PROFILE_BY_ID.get(memberId);
+  const { items, field } = profileFieldItems(profile, definition.key);
+  const links = [{ ...memberLink(memberId), label: "詳しいプロフィールを見る" }];
+  if (!items.length) return notFound(`member_${definition.key}`, `${QA_NOT_FOUND_TEXT}${member.name}の${definition.label}は、アプリに登録されていません。`, { reason: "noData", links });
+  const source = SOURCE_TYPE_LABELS[field?.sourceType] ?? null;
+  return result(QA_STATUS.ANSWER, `member_${definition.key}`, {
+    text: `${member.name}の${definition.label}は、${items.map((item) => `「${item}」`).join("・")}です${source === "ファンの間での呼び方" ? "（ファンの間での呼び方）" : ""}。`,
+    evidence: [evidence(`メンバーのプロフィール（${source ?? "出典あり"}）`, { checkedAt: field?.lastVerifiedDate ?? null, urls: field?.sourceUrls ?? [] })],
+    links,
+  });
+}
+
+// 2つ以上の項目（「趣味と特技」）：項目ごとに1行
+function answerProfileFields(memberId, definitions) {
+  const answers = definitions.map((definition) => answerProfileField(memberId, definition));
+  const found = answers.filter((answer) => answer.status === QA_STATUS.ANSWER);
+  if (!found.length) return answers[0];
+  return result(QA_STATUS.ANSWER, "memberProfileFields", {
+    text: `${nameOf(memberId)}の${definitions.map((definition) => definition.label).join("と")}です。`,
+    details: answers.map((answer, index) => (answer.status === QA_STATUS.ANSWER ? answer.text.replace(`${nameOf(memberId)}の`, "") : `${definitions[index].label}は、アプリに登録されていません。`)),
+    evidence: found.flatMap((answer) => answer.evidence),
+    links: [{ ...memberLink(memberId), label: "詳しいプロフィールを見る" }],
+  });
+}
+
+// 登録に無いことを聞かれたときに、代わりに見せられる登録済みの項目（趣味・好きなもの）
+function registeredProfileHints(memberId) {
+  const profile = PROFILE_BY_ID.get(memberId);
+  return ["hobbies", "favoriteThings"].map((key) => {
+    const { items } = profileFieldItems(profile, key);
+    const definition = PROFILE_FIELDS.find((entry) => entry.key === key);
+    return items.length ? `参考：登録されている${definition.label}は ${items.join("・")} です。` : null;
+  }).filter(Boolean);
+}
+
+// ===== 【2026-12-02 R14】答えないもの・登録に無いもの =====
+
+const PRIVACY_PATTERN = /住所|家はどこ|家どこ|家って|自宅|実家|本名|電話番号|連絡先|メアド|メールアドレス|どこに住|住んで/;
+const TICKET_PATTERN = /倍率|チケット|値段|料金|価格|いくら|座席|当落|当選|抽選|グッズ|物販/;
+// メンバーの名前のほかに、聞き方のよくある言葉（これだけなら「どんな人？」の質問）
+const MEMBER_ASK_FILLERS = ["メンバー", "アイドル", "人物", "感じ", "プロフ", "方", "ちゃん", "さん", "くん", "様", "さま", "こと", "知りたい", "教えて", "おしえて", "について", "どんな", "どういう", "人", "子", "誰", "だれ", "って", "とは", "ですか", "なの", "かな", "詳しく", "くわしく", "情報", "紹介", "簡単に", "ください", "して", "お願い", "よ", "ね"];
+
+// 質問に、メンバーの名前・聞き方の言葉のほかの言葉（「好きな食べ物」）が残っていれば、その言葉
+function unsupportedMemberAttribute(parsed) {
+  if (parsed.has("profile")) return null;
+  const rest = residualText(parsed, MEMBER_ASK_FILLERS);
+  // ひらがなだけの短い残り（「だっけ」など）は、聞いていることにしない
+  if (rest.length < 2 || (/^[ぁ-ゖー]+$/.test(rest) && rest.length < 4)) return null;
+  // 残りを、質問に書かれた形に近づけて見せる（正規化でひらがなになったカタカナは、そのままでも意味が通る）
+  return rest;
+}
+
+// 質問から、見つけた名前（曲・メンバー・作品）を除いた文（聞き方の言葉を探すとき、名前の中の言葉に当たらないように）
+function textWithoutEntities(parsed) {
+  let text = parsed.loose;
+  parsed.entities.forEach((entity) => (text = text.split(entity.term).join(" ")));
+  return text;
+}
+
 // ===== 型の判定と答え =====
 
 function decide(parsed, today) {
@@ -1182,19 +1541,40 @@ function decide(parsed, today) {
   const song = parsed.songIds.length ? SONG_BY_ID.get(parsed.songIds[0]) : null;
   const workFromEntity = parsed.workIds.length ? WORK_BY_ID.get(parsed.workIds[0]) : null;
 
-  if (!parsed.loose) return result(QA_STATUS.UNKNOWN, "empty", { text: "質問を入れてください。", note: "" });
-  if (has("speculation")) {
+  if (!parsed.loose) {
+    // 【R14】「イコラブ」「＝LOVE」だけ：グループの紹介
+    if (parsed.raw.trim() && GROUP_INFO.introduction?.text) return answerGroupInfo({ ...parsed, raw: "どんなグループ" });
+    return result(QA_STATUS.UNKNOWN, "empty", { text: "質問を入れてください。", note: "" });
+  }
+  if (includesAny(textWithoutEntities(parsed), P.speculation) || /卒業(する|しそう|予定)|いつ卒業(する|しますか)/.test(parsed.raw)) {
     return result(QA_STATUS.REFUSE, "speculation", {
       text: "推測や好みの質問には答えられません。アプリに登録された事実だけを答えます。",
       details: ["発表された情報を知りたいときは、「最新情報」や公式サイトを見てください。"],
     });
   }
+  // 【2026-12-02 R14】メンバーの住所・本名・連絡先などの個人的な情報には答えない（登録もしていない）
+  if (PRIVACY_PATTERN.test(parsed.raw)) {
+    return result(QA_STATUS.REFUSE, "privacy", { reason: "privacy", text: "メンバーの住所・本名・連絡先などの個人的な情報には答えません。", details: ["公式に発表されたプロフィール（誕生日・出身・身長など）は答えられます。"] });
+  }
   if (parsed.ambiguousMembers.length && !memberId) return memberCandidates(parsed);
+  if (parsed.ambiguousSongs.length) return songCandidates(parsed);
+  // 【R14】セットリスト・ライブでの披露・ライブの映像商品（js/qaSetlist.js）
+  const setlist = answerSetlistQuestion(parsed, today, { song, year: parsed.year ?? yearFromWords(parsed.raw, today) });
+  if (setlist) return result(setlist.status, setlist.intent, setlist);
+  // 【R14】否定・変化を聞く質問（「センターじゃなくなったのは何年？」）は、一覧を答えて聞かれたことに答えたように見せない
+  if (/じゃなくなった|ではなくなった|しなくなった|じゃなくなる/.test(parsed.raw)) return unknownResult(parsed);
+  // 【R14】動員数・キャパは登録していない
+  if (/動員|お客さん|観客|キャパ|収容|何人入/.test(parsed.raw) && !memberId) {
+    return notFound("liveCapacity", `${QA_NOT_FOUND_TEXT}ライブの動員数・会場の収容人数は、アプリに登録されていません。`, { reason: "noData", links: [{ label: "ライブページを見る", target: { kind: "liveHub", view: "history" } }] });
+  }
+  // 【2026-12-02 R14】条件を組み合わせた質問（一番・どっち・一覧・年で絞る。js/qaStructured.js）
+  const structured = answerStructuredQuestion(parsed, today);
+  if (structured) return result(structured.status, structured.intent, structured);
   if (has("lyricist")) {
     return notFound("lyricist", `${QA_NOT_FOUND_TEXT}作詞・作曲・振り付けの情報は、アプリにまだ登録されていません。`, { details: ["曲のクレジットは、＝LOVE 公式サイトの DISCOGRAPHY で確かめられます。"], links: song ? [songLink(song.id)] : [] });
   }
   // 特典映像・TYPE の中身
-  const bonusKeyword = has("bonus") || (parsed.typeLetter && (song || workFromEntity || parsed.workNumber)) || (has("whichCd") && !song && !memberId);
+  const bonusKeyword = has("bonus") || (parsed.typeLetter && (song || workFromEntity || parsed.workNumber)) || (has("whichCd") && !song && !memberId && (has("cd") || bonusCategoriesIn(parsed).length > 0));
   if (bonusKeyword && !has("musicTv")) return answerBonus(parsed);
   // 【2026-12-02追加】グループのデビュー日・結成日・最年少／最年長・最新シングル（メンバー・曲の名前が無いとき）
   if (!memberId && !song && !workFromEntity) {
@@ -1204,19 +1584,46 @@ function decide(parsed, today) {
     if (has("latest") && has("single") && !parsed.workNumber) return answerLatestSingle();
   }
   // 【2026-12-02追加】予定の名前（東京ドーム・紅白・会場の名前）＋いつ → ＝LOVEカレンダーをその名前で探す
+  // 【R14】番組・企画の出演者（「イマフレランチに出てるのは誰？」）
+  if (!memberId && !song && CAST_QUESTION.test(parsed.raw)) {
+    const cast = answerProgramCast(parsed, today);
+    if (cast) return cast;
+  }
   if (!bonusKeyword) {
     const eventQuery = detectEventQuery(parsed.raw, today, { hasEntity: parsed.entities.length > 0 });
     if (eventQuery) {
       const eventAnswer = answerEventQuery(eventQuery, today);
+      // 【R14】チケットの倍率・値段・座席などは登録していない（日程を答えて、聞かれたことに答えたように見せない）
+      if (eventAnswer?.status === QA_STATUS.ANSWER && eventAnswer.subjectDate && EVENT_DETAIL_WORDS.test(parsed.raw)) {
+        return answerEventDetail({ name: eventAnswer.subjectLabel ?? eventQuery.label ?? "その予定", date: eventAnswer.subjectDate, term: eventQuery.words?.[0] ?? null }, today, parsed.raw);
+      }
+      if (eventAnswer && TICKET_PATTERN.test(parsed.raw)) {
+        return notFound("eventDetail", `${QA_NOT_FOUND_TEXT}チケットの倍率・値段・座席などは、アプリに登録されていません。`, {
+          reason: "noData",
+          details: [eventAnswer.status === QA_STATUS.ANSWER ? `参考：${eventAnswer.text}` : null, "チケットの情報は、＝LOVE 公式サイトの発表を確かめてください。"].filter(Boolean),
+          links: [{ label: "公式サイトの NEWS を開く", url: "https://equal-love.jp/news/" }],
+        });
+      }
       if (eventAnswer) return result(eventAnswer.status, eventAnswer.intent, eventAnswer);
     }
   }
+  if (parsed.memberIds.length >= 2 && has("regular")) return answerRegularsTogether(parsed.memberIds);
+  // 【R14】「今年のライブは何回あった？」「去年のライブ」：ライブの記録（主なライブ）で答え、カレンダーの件数も出典を分けて添える。
+  // 月・期間・「予定」「今後」があるときは、カレンダー（公式 SCHEDULE）の答え方のまま
+  if (has("live") && !memberId && !song && !workFromEntity && !bonusKeyword) {
+    const year = parsed.year ?? yearFromWords(parsed.raw, today);
+    if (year && !/\d{1,2}月|今月|来月|先月|今週|来週|予定|今後|これから|スケジュール/.test(parsed.raw.normalize("NFKC"))) return answerLivesInYear(year, today);
+  }
   // 【2026-11-24追加】予定（今週・来月・次のライブ・○○の今後の予定・2026年11月に何があった）→ ＝LOVEカレンダー
-  const calendarQuestion = bonusKeyword ? null : detectCalendarQuestion(parsed.raw, today, { memberId, hasNews: has("news"), hasSong: Boolean(song) });
+  // 【R14】センター・何枚目・身長などをはっきり聞いているときは、予定の質問にしない（「衣織がセンターの曲って何がある？」）
+  const notCalendar = bonusKeyword || /おすすめ|天気|ご飯|ごはん|食べ|服装|持ち物/.test(parsed.raw) || ["center", "workNumberQuestion", "tracks", "color", "height", "bloodType", "birthplace", "age", "youtube"].some((key) => has(key));
+  const calendarQuestion = notCalendar ? null : detectCalendarQuestion(parsed.raw, today, { memberId, memberIds: parsed.memberIds, hasNews: has("news"), hasSong: Boolean(song) });
   if (calendarQuestion) {
     const answer = answerCalendarQuestion(calendarQuestion, today);
     return result(answer.status, answer.intent, answer);
   }
+  // 【R14】「最新曲なに」：アプリに登録された最新のシングル（未発表の曲は答えない）
+  if (!song && !memberId && /最新曲|最新の曲|一番新しい曲|いちばん新しい曲|新しい曲は|最新シングル/.test(parsed.raw.normalize("NFKC"))) return answerLatestSingle();
   if (has("news") && !song) return answerNews(parsed);
   // センター
   if (has("center")) {
@@ -1227,7 +1634,7 @@ function decide(parsed, today) {
   }
   if (song && (has("workNumberQuestion") || has("whichCd"))) return answerWorkNumberOfSong(song);
   if (workFromEntity && has("workNumberQuestion")) return answerWorkNumberOfSong(titleTrackOf(workFromEntity));
-  if (parsed.workNumber && !memberId && (has("single") || has("album")) && !has("youtube") && !has("live")) {
+  if (parsed.workNumber && !memberId && (has("single") || has("album") || parsed.debutSingle) && !has("youtube") && !has("live")) {
     const pool = has("album") ? CD_BONUS_WORKS.filter((entry) => entry.kind === "album") : SINGLES;
     const numbered = pool.find((entry) => entry.number === parsed.workNumber);
     if (numbered && has("tracks")) return answerTracks(numbered);
@@ -1267,6 +1674,7 @@ function decide(parsed, today) {
         links: [memberLink(memberId)],
       });
     }
+    if (has("regular") && parsed.memberIds.length >= 2) return answerRegularsTogether(parsed.memberIds);
     if (has("regular")) return answerRegulars(memberId);
     if (has("cm")) return answerCommercials(memberId, parsed);
     if (has("stage")) return answerWorks(memberId, "stage");
@@ -1274,6 +1682,36 @@ function decide(parsed, today) {
     if (has("drama")) return answerDrama(memberId);
     if (has("tv")) return answerMemberTv(memberId, parsed);
     if (has("activities") || has("nowWork")) return answerActivities(memberId, today);
+    // 【R14】卒業した日（「なーたんっていつ卒業した？」「グループを離れた日」）
+    if (/卒業|卒コン/.test(parsed.raw) && /コンサート|ライブ|公演|卒コン/.test(parsed.raw)) {
+      const concert = LIVE_EVENTS.find((event) => event.isGraduation && event.title.includes(nameOf(memberId)));
+      if (concert) {
+        return result(QA_STATUS.ANSWER, "graduationConcert", {
+          text: `${nameOf(memberId)}の卒業コンサートは、${formatQaDate(concert.startDate)}の「${concert.title}」です。`,
+          details: [(concert.venues ?? []).length ? `会場：${concert.venues.map((venue) => venue.name).join("・")}` : null].filter(Boolean),
+          evidence: [evidence("ライブの記録", { checkedAt: concert.lastVerifiedDate, urls: concert.sourceUrls })],
+          links: [{ label: "ライブページで見る", target: { kind: "liveHub", view: "history", liveId: concert.id } }, memberLink(memberId)],
+        });
+      }
+    }
+    if (/卒業|離れた|抜けた|脱退|辞めた|今も(メンバー|在籍|いる)|まだ(メンバー|いる|在籍)|在籍(して|中)|現役/.test(parsed.raw)) return answerGraduation(memberId);
+    // 【R14】趣味・特技・好きなもの・ファンの呼び方・資格・愛称（個人ページと同じプロフィールのデータ）
+    const profileFields = PROFILE_FIELDS.filter((entry) => entry.pattern.test(parsed.raw.normalize("NFKC")));
+    // ファンの呼び方を聞いているときは、愛称（「呼ばれ」にも当たる）を重ねない
+    const askedFields = profileFields.some((entry) => entry.key === "fanName") ? profileFields.filter((entry) => entry.key !== "nicknames") : profileFields;
+    if (askedFields.length === 1) return answerProfileField(memberId, askedFields[0]);
+    if (askedFields.length > 1) return answerProfileFields(memberId, askedFields);
+    // 【R14】登録に無いこと（「好きな食べ物」など）を聞かれたら、紹介文で答えたように見せず「登録されていない」と言う
+    const unknownAttribute = unsupportedMemberAttribute(parsed);
+    const keywordHit = unknownAttribute ? searchMemberRecords(memberId, parsed, today) : null;
+    if (keywordHit) return keywordHit;
+    if (unknownAttribute) {
+      return notFound("memberUnknownAttribute", `${QA_NOT_FOUND_TEXT}${nameOf(memberId)}の「${unknownAttribute}」は、アプリに登録されていません。`, {
+        reason: "noData",
+        details: [...registeredProfileHints(memberId), "メンバーについては、どんな人か・誕生日・年齢・身長・出身・メンバーカラー・趣味・特技・センターの曲・加入のきっかけ・今の活動・テレビ・CM などに答えられます。"],
+        links: [memberLink(memberId)],
+      });
+    }
     return answerMemberProfile(memberId, today);
   }
   const program = findRegularProgram(parsed);
@@ -1285,6 +1723,8 @@ function decide(parsed, today) {
     const named = answerLiveByName(parsed);
     if (named) return named;
   }
+  const groupInfo = answerGroupInfo(parsed);
+  if (groupInfo) return groupInfo;
   if (has("leader")) return answerLeader();
   if (has("graduated")) return answerMemberList(true);
   if (has("memberCount")) return answerMemberList(false);
@@ -1309,28 +1749,268 @@ function decide(parsed, today) {
   return unknownResult(parsed);
 }
 
-// 質問に答える。options.today（日付のテスト用）
+// ===== 会話の続き（2026-12-02新設・R14 本人の依頼。仕組みの説明は js/qaConversation.js） =====
+
+// 話題ごとに「引き継いでよい聞き方」（これが無い質問は引き継がない。「今日の天気は？」を前のメンバーの話にしない）
+const SUBJECT_INTENTS = {
+  [QA_SUBJECT_KIND.MEMBER]: ["birthday", "age", "height", "birthplace", "bloodType", "color", "center", "joinDate", "joinReason", "preDebut", "tv", "radio", "cm", "stage", "voice", "drama", "activities", "nowWork", "youtube", "leader", "regular"],
+  [QA_SUBJECT_KIND.SONG]: ["center", "releaseDate", "workNumberQuestion", "tracks", "musicTv", "whichCd", "bonus", "lyricist"],
+  [QA_SUBJECT_KIND.WORK]: ["center", "releaseDate", "workNumberQuestion", "tracks", "whichCd", "bonus"],
+};
+const MEMBER_FOLLOW_WORDS = /どんな人|どういう人|どんな子|どういう子|プロフィール|最近何|今何/;
+const SONG_FOLLOW_WORDS = /(次|つぎ|前|まえ)の?(シングル|作品)/;
+const FOLLOW_LEAD = /^(じゃあ|じゃ|では|なら|それなら|あと|ちなみに|それって|それは|その|彼女)/;
+const PLACE_SUFFIX = /(ドーム|アリーナ|ホール|スタジアム|競技場)$/;
+const EVENT_DETAIL_WORDS = /会場|どこで|どこでやる|場所|何時|時間|開演|開場|始まる|はじまる/;
+// 絞り込みできる答えの型と言葉
+const REFINE_INTENTS = new Set(["youtube", "memberTv", "songsCenteredBy", "livesInYear", "calendar", "memberCommercials", "memberRadio", "memberstage", "membervoice", "worksInYear", "liveVideos"]);
+const REFINE_WORDS = /一番新しい|いちばん新しい|最新|新しいの|一番古い|いちばん古い|古いの|最初の|新しい順|古い順|何本|何件|何回|全部/;
+
+function hasSubjectIntent(kind, parsed) {
+  if ((SUBJECT_INTENTS[kind] ?? []).some((key) => parsed.has(key))) return true;
+  if (kind === QA_SUBJECT_KIND.MEMBER) return MEMBER_FOLLOW_WORDS.test(parsed.raw) || PROFILE_FIELDS.some((entry) => entry.pattern.test(parsed.raw.normalize("NFKC")));
+  if (kind === QA_SUBJECT_KIND.SONG || kind === QA_SUBJECT_KIND.WORK) return SONG_FOLLOW_WORDS.test(parsed.raw.normalize("NFKC"));
+  return false;
+}
+
+// 名前だけの質問か（「じゃあ佐々木舞香は？」「FNSは？」）。名前の後ろに「は」「って」などが付いているときだけ（「野口衣織」だけなら、ふつうの質問）
+function isBareNameQuestion(parsed, bare) {
+  const raw = parsed.raw.normalize("NFKC").trim();
+  if (!bare || bare === raw.replace(/[？?！!。]+$/, "")) return false;
+  let rest = normalizeQuestion(bare);
+  parsed.entities.forEach((entity) => (rest = rest.split(entity.term).join("")));
+  const alias = findEventAlias(normalizeQuestion(bare));
+  if (alias) alias.askNorm.forEach((word) => (rest = rest.split(word).join("")));
+  return rest.length === 0;
+}
+
+function resolveFollowUp(parsed, conversation) {
+  if (!conversation) return null;
+  const subject = conversation.subject;
+  const ownMember = parsed.memberIds.length > 0 || parsed.ambiguousMembers.length > 0;
+  const ownSong = parsed.songIds.length > 0 || parsed.workIds.length > 0;
+  const ownEvent = Boolean(findEventAlias(parsed.loose));
+  const noOwn = !ownMember && !ownSong && !ownEvent && parsed.loose.length <= 16;
+  // 0a. 前の答えの絞り込み（「いちばん新しいのは？」）：話題が無くても、直前の答えの型で
+  if (noOwn && conversation.lastQuestion && REFINE_INTENTS.has(conversation.lastIntent) && REFINE_WORDS.test(parsed.raw)) {
+    return { kind: "rewrite", texts: [`${conversation.lastQuestion} ${stripFollowUpLead(parsed.raw)}`], note: `前の質問（${conversation.lastQuestion}）の続きとして答えています。` };
+  }
+  // 0b. 期間の続き（「12月の予定」→「その後は？」）：同じ長さの次の期間
+  if (noOwn && conversation.lastRange && /その後|そのあと|その次|次の月|翌月|それ以降|次は/.test(parsed.raw)) return { kind: "nextRange", range: conversation.lastRange };
+  // 0c. セトリの続き（「アンコールは？」「1曲目は？」）
+  if (noOwn && conversation.lastPerfId && /アンコール|本編|オープニング|\d+曲目|一曲目|最初の曲|最後の曲|ラスト/.test(parsed.raw)) {
+    const label = setlistPerformanceLabel(conversation.lastPerfId);
+    if (label) return { kind: "rewrite", texts: [`${label}の${stripFollowUpLead(parsed.raw)}`], note: `前の質問の公演（${label}）について答えています。` };
+  }
+  if (!subject) return null;
+  // 1. 予定の前後（「その前にライブある？」）・会場や時間（「会場はどこ？」）
+  if (subject.kind === QA_SUBJECT_KIND.EVENT && subject.date && !ownMember && !ownSong && !ownEvent) {
+    const direction = anchorDirection(parsed.raw);
+    if (direction === "after" && /その次|次は/.test(parsed.raw)) return { kind: "nextAfter", subject };
+    if (direction) return { kind: "anchor", direction, subject };
+    if (EVENT_DETAIL_WORDS.test(parsed.raw) && parsed.loose.length <= 16) return { kind: "eventDetail", subject };
+  }
+  // 1b. 前の答えの絞り込み（「いちばん新しいのは？」「古い順は？」）：前の質問に言葉を足して聞き直す
+  if (conversation.lastQuestion && subject.intent && REFINE_INTENTS.has(subject.intent) && REFINE_WORDS.test(parsed.raw) && !ownMember && !ownSong && !ownEvent && parsed.loose.length <= 16) {
+    return { kind: "rewrite", texts: [`${conversation.lastQuestion} ${stripFollowUpLead(parsed.raw)}`], note: `前の質問（${conversation.lastQuestion}）の続きとして答えています。` };
+  }
+  // 1c. 比べる（「じゃあ諸橋沙夏とどっちが高い？」）：今の話題の人と比べる
+  if (subject.kind === QA_SUBJECT_KIND.MEMBER && parsed.memberIds.length === 1 && parsed.memberIds[0] !== subject.ids?.[0] && /どっち|どちら|比べ/.test(parsed.raw)) {
+    const previousAttribute = /身長|背/.test(conversation.lastQuestion ?? "") ? "身長が" : /何歳|年齢|誕生日/.test(conversation.lastQuestion ?? "") ? "年齢が" : "";
+    return { kind: "rewrite", texts: [`${subject.name}と${previousAttribute}${stripFollowUpLead(parsed.raw)}`], note: `前の質問の「${subject.name}」と比べています。` };
+  }
+  // 2. 話題の入れ替え（「じゃあ佐々木舞香は？」）：前の質問の文の、話題の名前だけを入れ替える
+  const bare = bareSubjectText(parsed.raw);
+  if (conversation.lastQuestion && subject.term) {
+    const sameKind =
+      (subject.kind === QA_SUBJECT_KIND.MEMBER && parsed.memberIds.length === 1 && !ownSong) ||
+      ((subject.kind === QA_SUBJECT_KIND.SONG || subject.kind === QA_SUBJECT_KIND.WORK) && ownSong && !ownMember) ||
+      (subject.kind === QA_SUBJECT_KIND.EVENT && !ownMember && !ownSong);
+    const bareName = isBareNameQuestion(parsed, bare) || (subject.kind === QA_SUBJECT_KIND.EVENT && !ownEvent && !parsed.entities.length && bare.length >= 2 && bare.length <= 8 && bare !== parsed.raw.trim() && !/いつ|何|なに|どこ|誰/.test(bare));
+    if (sameKind && bareName) {
+      const texts = [];
+      const suffix = subject.kind === QA_SUBJECT_KIND.EVENT && !ownEvent ? PLACE_SUFFIX.exec(subject.name)?.[1] : null;
+      if (suffix && !bare.endsWith(suffix)) texts.push(replaceLoosely(conversation.lastQuestion, subject.term, `${bare}${suffix}`));
+      texts.push(replaceLoosely(conversation.lastQuestion, subject.term, bare));
+      return { kind: "rewrite", texts, note: `前の質問と同じことを「${bare}」について答えています。` };
+    }
+  }
+  // 3. 話題の引き継ぎ（「誕生日は？」「それって何枚目？」）
+  if (!ownMember && !ownSong && !ownEvent && subject.kind !== QA_SUBJECT_KIND.EVENT && hasSubjectIntent(subject.kind, parsed)) {
+    const short = parsed.loose.length <= 16 || FOLLOW_LEAD.test(parsed.raw.normalize("NFKC").trim());
+    if (short) return { kind: "rewrite", texts: [`${subject.name}の${stripFollowUpLead(parsed.raw)}`], note: `前の質問の「${subject.name}」について答えています。` };
+  }
+  return null;
+}
+
+function monthDayText(dateText) {
+  return `${Number(dateText.slice(5, 7))}月${Number(dateText.slice(8, 10))}日`;
+}
+
+// 予定の前後：前の答えの予定の日付を基準に、カレンダーをその期間で探す
+function answerAnchor(followUp, parsed, today) {
+  const { subject, direction } = followUp;
+  const raw = parsed.raw.normalize("NFKC");
+  const kind = calendarKindOf(raw);
+  let from;
+  let to;
+  if (direction === "before") {
+    to = addDays(subject.date, -1);
+    from = subject.date > today ? today : addDays(subject.date, -365);
+  } else {
+    from = addDays(subject.date, 1);
+    to = addDays(from, 365);
+  }
+  const label = `${subject.name}（${monthDayText(subject.date)}）より${direction === "before" ? "前" : "後"}`;
+  if (from > to) return notFound("calendar", `${label}の期間がありません（今日が${subject.name}の前日までです）。`);
+  const answer = answerCalendarQuestion({ mode: "range", kind, memberId: null, memberIds: [], range: { from, to, label }, concert: kind === "live" && /ライブ|公演|コンサート|ツアー/.test(raw) }, today);
+  return result(answer.status, answer.intent, answer);
+}
+
+// 予定の会場・時間：ライブの記録（会場・開場／開演の時間）と、カレンダーの予定の名前・時間から。
+// question：聞かれた文（時間を聞かれたら時間を先に答える）
+function answerEventDetail(subject, today, question = "") {
+  const asksTime = /何時|時間|開演|開場|始まる|はじまる|スタート/.test(question);
+  const live = LIVE_EVENTS.find((event) => event.startDate <= subject.date && subject.date <= (event.endDate ?? event.startDate));
+  const snapshot = getCalendarSnapshot();
+  const sameDay = (snapshot?.events ?? []).filter((event) => event.dates.includes(subject.date) && (!subject.term || normalizeTerm(event.title).includes(subject.term) || (live && normalizeTerm(event.title).includes(normalizeTerm(live.title).slice(0, 6)))));
+  // 時間：ライブの記録の「開場16:00／開演18:00」と、カレンダーの予定の時間
+  const liveTime = /開場\s*\d{1,2}[:：]\d{2}[^。]*?開演\s*\d{1,2}[:：]\d{2}|開演\s*\d{1,2}[:：]\d{2}/.exec(live?.episodeNote ?? "")?.[0] ?? null;
+  const eventTimes = sameDay.map((event) => ({ event, time: describeTime(event, subject.date) })).filter((item) => item.time);
+  const timeText = liveTime ?? eventTimes[0]?.time ?? null;
+  const details = [
+    ...(live?.venues ?? []).filter((venue) => !venue.date || venue.date === subject.date || live.venues.length === 1).map((venue) => `会場：${venue.name}${venue.city ? `（${venue.city}）` : ""}`),
+    ...sameDay.slice(0, 2).map((event) => `公式の予定：${event.title}${describeTime(event, subject.date) ? `／${describeTime(event, subject.date)}` : ""}`),
+    liveTime ? `時間：${liveTime}` : null,
+  ].filter(Boolean);
+  if (!details.length) return notFound("eventDetail", `${QA_NOT_FOUND_TEXT}${subject.name}の会場・時間は、アプリに登録されていません。`, { reason: "noData", links: [{ label: "公式サイトの SCHEDULE を開く", url: "https://equal-love.jp/schedule/" }] });
+  const venue = (live?.venues ?? [])[0]?.name;
+  if (asksTime && !timeText) {
+    return notFound("eventDetail", `${QA_NOT_FOUND_TEXT}${subject.name}（${formatQaDate(subject.date)}）の時間は、アプリに登録されていません。`, { reason: "noData", details, links: [{ label: "公式サイトの SCHEDULE を開く", url: "https://equal-love.jp/schedule/" }] });
+  }
+  return result(QA_STATUS.ANSWER, "eventDetail", {
+    text: asksTime
+      ? `${subject.name}（${formatQaDate(subject.date)}）の時間は、${timeText}です（公式の発表どおり）。`
+      : venue ? `${subject.name}（${formatQaDate(subject.date)}）の会場は、${venue}です。` : `${subject.name}（${formatQaDate(subject.date)}）の予定です。`,
+    details,
+    evidence: [evidence(live ? "ライブの記録・＝LOVEカレンダー（公式 SCHEDULE）" : "＝LOVEカレンダー（公式 SCHEDULE）", { urls: live?.sourceUrls ?? [] })],
+    links: [{ label: "カレンダーで見る", target: { kind: "calendar", date: subject.date } }],
+  });
+}
+
+// 答えのあとで、その質問の話題を決める。undefined：今の話題のまま／null：話題を消す（2人以上など、取り違えやすいとき）
+function subjectFromAnswer(parsed, answer) {
+  if (![QA_STATUS.ANSWER, QA_STATUS.NOT_FOUND].includes(answer.status)) return undefined;
+  if (answer.subjectDate) {
+    const alias = findEventAlias(parsed.loose);
+    const term = alias ? alias.askNorm.find((word) => parsed.loose.includes(word)) : null;
+    return { kind: QA_SUBJECT_KIND.EVENT, name: answer.subjectLabel ?? "その予定", term: term ?? (answer.intent === "eventByName" ? normalizeTerm(answer.subjectLabel ?? "") : null), date: answer.subjectDate, memberId: answer.subjectMemberId ?? null, eventKind: answer.subjectKindOfEvent ?? null };
+  }
+  if (answer.subjectWorkId && WORK_BY_ID.get(answer.subjectWorkId)) {
+    const work = WORK_BY_ID.get(answer.subjectWorkId);
+    return { kind: QA_SUBJECT_KIND.WORK, ids: [work.workId], name: work.title, term: normalizeTerm(work.title), intent: answer.intent };
+  }
+  if (parsed.memberIds.length >= 2) return null;
+  const entity = (kind) => parsed.entities.find((item) => item.kind === kind && item.ids.length === 1);
+  if (parsed.memberIds.length === 1 && !parsed.songIds.length) {
+    const found = entity("member");
+    return { kind: QA_SUBJECT_KIND.MEMBER, ids: parsed.memberIds, name: nameOf(parsed.memberIds[0]), term: found?.term ?? normalizeTerm(nameOf(parsed.memberIds[0])), intent: answer.intent };
+  }
+  if (parsed.songIds.length === 1 && !parsed.memberIds.length) {
+    const song = SONG_BY_ID.get(parsed.songIds[0]);
+    const found = entity("song");
+    return song ? { kind: QA_SUBJECT_KIND.SONG, ids: [song.id], name: song.title, term: found?.term ?? normalizeTerm(song.title) } : undefined;
+  }
+  if (parsed.workIds.length === 1 && !parsed.memberIds.length) {
+    const work = WORK_BY_ID.get(parsed.workIds[0]);
+    const found = entity("work");
+    return work ? { kind: QA_SUBJECT_KIND.WORK, ids: [work.workId], name: work.title, term: found?.term ?? normalizeTerm(work.title) } : undefined;
+  }
+  return undefined;
+}
+
+export { createQaConversation, resetQaConversation };
+
+// 質問に答える。options.today（日付のテスト用）・options.conversation（会話の続き。createQaConversation で作る。無ければ1問ずつ）
 export function answerQuestion(text, options = {}) {
   const started = typeof performance !== "undefined" ? performance.now() : Date.now();
   const today = options.today ?? getTodayInJapan();
+  const conversation = options.conversation ?? null;
   todayForActivities = today;
-  const parsed = parseQuestion(text);
-  let answer;
+  const original = parseQuestion(text);
+  let parsed = original;
+  let answer = null;
+  let contextNote = null;
   try {
-    answer = decide(parsed, today);
+    const followUp = conversation ? resolveFollowUp(original, conversation) : null;
+    if (followUp?.kind === "nextAfter") {
+      const question = { mode: "next", kind: followUp.subject.eventKind ?? null, memberId: followUp.subject.memberId ?? null, memberIds: [], concert: false };
+      const next = answerCalendarQuestion(question, addDays(followUp.subject.date, 1));
+      answer = result(next.status, next.intent, next);
+      contextNote = `前の答えの予定（${monthDayText(followUp.subject.date)}）の、次の予定です。`;
+    } else if (followUp?.kind === "nextRange") {
+      const { from, to, kind, memberId } = followUp.range;
+      const length = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
+      const nextFrom = addDays(to, 1);
+      const nextTo = addDays(nextFrom, length);
+      const next = answerCalendarQuestion({ mode: "range", kind, memberId, memberIds: [], range: { from: nextFrom, to: nextTo, label: `その後（${monthDayText(nextFrom)}〜${monthDayText(nextTo)}）` }, concert: false }, today);
+      answer = result(next.status, next.intent, next);
+      contextNote = "前の質問の期間の、次の期間を探しています。";
+    } else if (followUp?.kind === "eventDetail") {
+      answer = answerEventDetail(followUp.subject, today, original.raw);
+      contextNote = `前の質問の「${followUp.subject.name}」（${monthDayText(followUp.subject.date)}）について答えています。`;
+    } else if (followUp?.kind === "anchor") {
+      answer = answerAnchor(followUp, original, today);
+      contextNote = `前の質問の「${followUp.subject.name}」（${monthDayText(followUp.subject.date)}）を基準にしています。`;
+    } else if (followUp?.kind === "rewrite") {
+      // 聞き直しの文を順に試し、答えられたものを使う。どれも読み取れなければ、元の質問として答える
+      for (const rewritten of followUp.texts) {
+        const candidate = parseQuestion(rewritten);
+        const tried = decide(candidate, today);
+        if (tried.status === QA_STATUS.ANSWER || tried.status === QA_STATUS.NOT_FOUND) {
+          parsed = candidate;
+          answer = tried;
+          contextNote = followUp.note;
+          break;
+        }
+      }
+    }
+    if (!answer) answer = decide(original, today);
   } catch (error) {
     answer = result(QA_STATUS.UNKNOWN, "error", { text: "答えを作れませんでした。言い方を変えて聞き直してください。", details: [] });
   }
+  // この答えが話題を使った（引き継いだ・新しく決めた）か。画面の「続けて聞く」は、そのときだけ出す
+  let subjectInUse = Boolean(contextNote);
+  if (conversation) {
+    const subject = subjectFromAnswer(parsed, answer);
+    if (subject === null) resetQaConversation(conversation);
+    else rememberQaTurn(conversation, parsed.raw, subject, { intent: answer.intent, answered: [QA_STATUS.ANSWER, QA_STATUS.NOT_FOUND].includes(answer.status), range: answer.range ?? null, perfId: answer.subjectPerfId ?? null });
+    if (subject) subjectInUse = true;
+  }
   const ended = typeof performance !== "undefined" ? performance.now() : Date.now();
-  return { ...answer, question: parsed.raw, tookMs: Math.round((ended - started) * 10) / 10 };
+  return {
+    ...answer,
+    question: original.raw,
+    effectiveQuestion: parsed.raw !== original.raw ? parsed.raw : null,
+    contextNote,
+    subjectName: conversation?.subject?.name ?? null,
+    subjectKind: subjectInUse ? conversation?.subject?.kind ?? null : null,
+    tookMs: Math.round((ended - started) * 10) / 10,
+  };
 }
 
 // 【2026-11-24追加】予定の質問なら、カレンダーのデータを読み終えるまで待つ（ほかの質問はすぐ答える）
+// 【R14】会話の続き（話題が予定のとき・聞き直しの文が予定の質問のとき）も待つ
 export async function prepareCalendarForQuestion(text, options = {}) {
   const today = options.today ?? getTodayInJapan();
   const parsed = parseQuestion(text);
-  const question = detectCalendarQuestion(parsed.raw, today, { memberId: parsed.memberIds[0] ?? null, hasNews: parsed.has("news"), hasSong: parsed.songIds.length > 0 });
-  if (question || detectEventQuery(parsed.raw, today, { hasEntity: parsed.entities.length > 0 })) await loadCalendarData();
+  const followUp = options.conversation ? resolveFollowUp(parsed, options.conversation) : null;
+  const texts = [parsed.raw, ...(followUp?.texts ?? [])];
+  const needs = followUp?.kind === "anchor" || texts.some((candidate) => {
+    const item = parseQuestion(candidate);
+    return detectCalendarQuestion(item.raw, today, { memberId: item.memberIds[0] ?? null, memberIds: item.memberIds, hasNews: item.has("news"), hasSong: item.songIds.length > 0 }) || detectEventQuery(item.raw, today, { hasEntity: item.entities.length > 0 }) || (item.has("live") && (item.year || yearFromWords(item.raw, today)));
+  });
+  if (needs) await loadCalendarData();
 }
 
 export { parseQuestion as parseQaQuestion, normalizeSearchText as qaNormalizeSearchText };

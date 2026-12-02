@@ -1,0 +1,336 @@
+// 質問AI：条件を組み合わせた質問（2026-12-02新設・R14 本人の依頼）。DOM に触れない。
+// 「一番背が高いのは？」「野口衣織と佐々木舞香どっちが年上？」「1月生まれは誰？」「愛知県出身のメンバー」「2024年に発売したCD」
+// 「劇薬中毒と呪って呪ってどっちが先？」「呪って呪っての次のシングル」「センター曲が一番多いのは？」「アルバムは何枚？」に、
+// 既存のデータ（js/data/members.js・songs.js・cdBonus.js）だけで答える。データを書き写さない（表示のたびに数える）。
+//
+// 【しくみ】質問を「誰（メンバー・曲）」「何を（身長・年齢・発売日…）」「どう答えるか（一番・どっち・一覧・何件）」に分けて、
+//   その組み合わせに当たるときだけ答える。当たらなければ null を返して、今までの答え方（js/qaEngine.js）に任せる。
+// 戻り値：{ status, intent, text, details, evidence, links } または null
+import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
+import { SONGS, CATEGORY } from "./data/songs.js";
+import { CD_BONUS_WORKS } from "./data/cdBonus.js";
+import { computeAge } from "./memberAge.js";
+import { cdBonusWorkLabel } from "./cdBonusModel.js";
+
+const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
+const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
+const SINGLES = CD_BONUS_WORKS.filter((work) => work.kind === "single").sort((a, b) => a.number - b.number);
+const ALBUMS = CD_BONUS_WORKS.filter((work) => work.kind === "album").sort((a, b) => a.number - b.number);
+const ACTIVE = () => MEMBERS.filter((member) => member.status === MEMBER_STATUS.ACTIVE);
+
+const PROFILE_EVIDENCE = { label: "メンバーのプロフィール（公式サイト）", checkedAt: null, urls: [] };
+const SONG_EVIDENCE = { label: "楽曲データ（作品・発売日・センター）", checkedAt: null, urls: [] };
+const CD_EVIDENCE = { label: "CD・特典映像図鑑（＝LOVE 公式サイトの各 TYPE のページ）", checkedAt: null, urls: [] };
+
+function formatDate(dateText) {
+  const [year, month, day] = String(dateText ?? "").split("-").map(Number);
+  return day ? `${year}年${month}月${day}日` : month ? `${year}年${month}月` : `${year}年`;
+}
+const monthDay = (dateText) => `${Number(dateText.slice(5, 7))}月${Number(dateText.slice(8, 10))}日`;
+const memberLink = (member) => ({ label: `${member.name}の個人ページ`, target: { kind: member.status === MEMBER_STATUS.GRADUATED ? "membersList" : "member", memberId: member.id } });
+const workLink = (work) => ({ label: `${workLabel(work)}「${work.title}」の作品ページ`, target: { kind: "work", workId: work.workId } });
+const answer = (intent, text, fields = {}) => ({ status: "answer", intent, text, details: [], evidence: [], links: [], ...fields });
+const notFound = (intent, text, fields = {}) => ({ status: "notFound", intent, text, details: [], evidence: [], links: [], ...fields });
+
+// 作品の呼び方は、CD・特典映像図鑑と同じ（「16thシングル」「1stアルバム」）
+const workLabel = (work) => cdBonusWorkLabel(work);
+
+// ---- 言葉 ----
+const RANK = /一番|いちばん|最も|もっとも|1番/;
+const COMPARE = /どっち|どちら|どれが|比べ|より/;
+const TALL = /背が高|身長が高|大きい|でかい|高身長|(どっち|どちら)が高い|高いのは/;
+const SHORT = /背が低|身長が低|小さい|ちっちゃい|低身長|小柄|(どっち|どちら)が低い|低いのは/;
+const OLDER = /年上|年齢が上|お姉さん|年長|年が上/;
+const YOUNGER = /年下|年齢が下|若い|わかい|年少|年が下/;
+const EARLIER = /先|早い|古い|前に出/;
+const LATER = /後|あと|遅い|新しい|最近/;
+const RELEASE_WORDS = /発売|出た|でた|リリース|出し|出てる|出して|発表された/;
+const CD_WORDS = /CD|ＣＤ|シングル|アルバム|作品/i;
+const COUNT_WORDS = /何枚|なんまい|何作|いくつ|何個|何曲|何本|何件|何回|数/;
+
+// 都道府県（「東京出身」でも「東京都」に当てる）
+function prefectureIn(raw) {
+  const match = /(北海道|東京|大阪|京都|[^\s、。？?のはがを]{2,3}?)(都|府|県)?(出身|生まれ)/.exec(raw);
+  if (!match) return null;
+  const name = match[1];
+  const hits = [...new Set(MEMBERS.map((member) => member.birthplace).filter(Boolean))].filter((place) => place.startsWith(name));
+  return hits.length ? { word: name, places: hits } : { word: name, places: [] };
+}
+
+// ---- メンバー：一番・どっち・一覧・条件 ----
+
+function heightRank(raw) {
+  const tall = TALL.test(raw);
+  const list = ACTIVE().filter((member) => Number.isFinite(member.heightCm)).sort((a, b) => b.heightCm - a.heightCm);
+  if (!list.length) return null;
+  const pick = tall ? list[0] : list.at(-1);
+  const ties = list.filter((member) => member.heightCm === pick.heightCm);
+  return answer("heightRank", `今のメンバーで一番背が${tall ? "高い" : "低い"}のは${ties.map((member) => member.name).join("・")}（${pick.heightCm}cm）です。`, {
+    details: [`身長の順（高い順）：${list.map((member) => `${member.name} ${member.heightCm}cm`).join("・")}`],
+    evidence: [PROFILE_EVIDENCE],
+    links: ties.map(memberLink),
+  });
+}
+
+function ageCompareOrRank(raw, members, today) {
+  const younger = YOUNGER.test(raw);
+  const list = members.filter((member) => computeAge(member.birthday, today) !== null).sort((a, b) => a.birthday.localeCompare(b.birthday));
+  if (list.length < 2) return null;
+  const pick = younger ? list.at(-1) : list[0];
+  return answer("ageCompare", `${members.map((member) => member.name).join("と")}では、${pick.name}のほうが${younger ? "年下" : "年上"}です。`, {
+    details: list.map((member) => `${member.name}：${formatDate(member.birthday)}生まれ（${computeAge(member.birthday, today)}歳）`),
+    evidence: [PROFILE_EVIDENCE],
+    links: members.map(memberLink),
+  });
+}
+
+function heightCompare(raw, members) {
+  const list = members.filter((member) => Number.isFinite(member.heightCm));
+  if (list.length < members.length) return notFound("heightCompare", "身長が登録されていないメンバーがいるため、比べられません。", { links: members.map(memberLink) });
+  const tall = !SHORT.test(raw);
+  const sorted = list.slice().sort((a, b) => b.heightCm - a.heightCm);
+  if (sorted[0].heightCm === sorted.at(-1).heightCm) return answer("heightCompare", `${members.map((member) => member.name).join("と")}は、どちらも${sorted[0].heightCm}cmです。`, { evidence: [PROFILE_EVIDENCE] });
+  const pick = tall ? sorted[0] : sorted.at(-1);
+  return answer("heightCompare", `${pick.name}のほうが背が${tall ? "高い" : "低い"}です（${list.map((member) => `${member.name} ${member.heightCm}cm`).join("・")}）。`, { evidence: [PROFILE_EVIDENCE], links: members.map(memberLink) });
+}
+
+function centerCounts() {
+  const counts = new Map();
+  SONGS.forEach((song) => (song.center ?? []).filter((name) => name !== "全員").forEach((name) => counts.set(name, (counts.get(name) ?? 0) + 1)));
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+function centerRank() {
+  const ranking = centerCounts();
+  if (!ranking.length) return null;
+  const top = ranking.filter(([, count]) => count === ranking[0][1]);
+  return answer("centerRank", `センターの曲（Wセンターなども含む）が一番多いのは、${top.map(([name]) => name).join("・")}（${ranking[0][1]}曲）です（登録上）。`, {
+    details: [`多い順：${ranking.slice(0, 6).map(([name, count]) => `${name} ${count}曲`).join("・")}`, "「全員」がセンターの曲は数えていません。"],
+    evidence: [SONG_EVIDENCE],
+    links: [{ label: "歴代センターを見る", target: { kind: "feature", action: { type: "click", selector: '[data-home-action="centers"]' } } }],
+  });
+}
+
+function centerCompare(members) {
+  const counts = new Map(centerCounts());
+  const rows = members.map((member) => ({ member, count: counts.get(member.name) ?? 0 }));
+  const sorted = rows.slice().sort((a, b) => b.count - a.count);
+  const text = sorted[0].count === sorted.at(-1).count
+    ? `${members.map((member) => member.name).join("と")}のセンターの曲は、どちらも${sorted[0].count}曲です（登録上）。`
+    : `センターの曲は、${sorted[0].member.name}のほうが多いです（登録上）。`;
+  return answer("centerCompare", text, { details: rows.map(({ member, count }) => `${member.name}：${count}曲（Wセンターなどを含む）`), evidence: [SONG_EVIDENCE], links: members.map(memberLink) });
+}
+
+function birthMonthMembers(month, today) {
+  const list = MEMBERS.filter((member) => /^\d{4}-\d{2}-\d{2}$/.test(member.birthday ?? "") && Number(member.birthday.slice(5, 7)) === month);
+  if (!list.length) {
+    return notFound("birthMonth", `${month}月生まれのメンバーは、登録されているメンバーの中にはいません。`, { details: ["生年月日が公式プロフィールに登録されているメンバーだけで数えています。"], evidence: [PROFILE_EVIDENCE] });
+  }
+  return answer("birthMonth", `${month}月生まれのメンバーは${list.map((member) => member.name).join("・")}です。`, {
+    details: list.map((member) => `${member.name}：${monthDay(member.birthday)}（${computeAge(member.birthday, today)}歳）${member.status === MEMBER_STATUS.GRADUATED ? "・元メンバー" : ""}`),
+    evidence: [PROFILE_EVIDENCE],
+    links: list.map(memberLink),
+  });
+}
+
+function birthdayList(today) {
+  const list = ACTIVE().filter((member) => /^\d{4}-\d{2}-\d{2}$/.test(member.birthday ?? "")).sort((a, b) => a.birthday.slice(5).localeCompare(b.birthday.slice(5)));
+  return answer("birthdayList", `今のメンバー${list.length}人の誕生日です（1月から順に）。`, {
+    details: list.map((member) => `${monthDay(member.birthday)}：${member.name}（${computeAge(member.birthday, today)}歳）`),
+    evidence: [PROFILE_EVIDENCE],
+    links: [{ label: "カレンダーで誕生日を見る", target: { kind: "calendar", category: "birthday" } }],
+  });
+}
+
+function birthplaceMembers(prefecture) {
+  const list = MEMBERS.filter((member) => prefecture.places.includes(member.birthplace));
+  if (!list.length) return notFound("birthplaceMembers", `${prefecture.word}出身のメンバーは、登録されている中にはいません。`, { details: ["出身地が公式プロフィールに登録されているメンバーだけで調べています。"], evidence: [PROFILE_EVIDENCE] });
+  return answer("birthplaceMembers", `${list[0].birthplace}出身のメンバーは${list.map((member) => member.name).join("・")}です。`, { evidence: [PROFILE_EVIDENCE], links: list.map(memberLink) });
+}
+
+// ---- 曲・作品 ----
+
+function worksInYear(year, raw) {
+  const albumOnly = /アルバム/.test(raw) && !/シングル/.test(raw);
+  const singleOnly = /シングル/.test(raw) && !/アルバム/.test(raw);
+  const list = CD_BONUS_WORKS.filter((work) => work.releaseDate.startsWith(String(year)) && (!albumOnly || work.kind === "album") && (!singleOnly || work.kind === "single"))
+    .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
+  const what = albumOnly ? "アルバム" : singleOnly ? "シングル" : "CD（シングル・アルバム）";
+  if (!list.length) return notFound("worksInYear", `${year}年に発売された${what}は、アプリに登録されていません。`, { evidence: [CD_EVIDENCE], links: [{ label: "CD・特典映像図鑑を見る", target: { kind: "cdBonus" } }] });
+  // 【R14】「2026年に発売されたシングルのセンターは？」：表題曲のセンターも書く
+  const withCenter = /センター|真ん中/.test(raw);
+  const centerOf = (work) => {
+    const title = SONGS.find((song) => song.workId === work.workId && song.category === CATEGORY.TITLE_TRACK);
+    return title?.center?.length ? `（表題曲のセンター：${title.center.join("・")}）` : "";
+  };
+  return answer("worksInYear", `${year}年に発売された${what}は、登録上${list.length}作です${withCenter ? "。表題曲のセンターも書きます" : ""}。`, {
+    details: list.map((work) => `${formatDate(work.releaseDate)}：${workLabel(work)}「${work.title}」${withCenter ? centerOf(work) : ""}`),
+    evidence: [CD_EVIDENCE],
+    links: list.slice(0, 3).map(workLink),
+  });
+}
+
+function workCount(raw) {
+  const album = /アルバム/.test(raw);
+  const list = album ? ALBUMS : SINGLES;
+  const last = list.at(-1);
+  if (!last) return null;
+  return answer("workCount", `アプリに登録されている${album ? "アルバム" : "シングル"}は${list.length}作です${album ? `（${list.map((work) => `「${work.title}」`).join("・")}）` : `（最新は${last.number}枚目「${last.title}」）`}。`, {
+    details: ["まだ発売されていない作品は入っていません。新しい発表は公式サイトを確かめてください。"],
+    evidence: [CD_EVIDENCE],
+    links: [workLink(last)],
+  });
+}
+
+function singleOfSong(song) {
+  return SINGLES.find((work) => work.workId === song.workId) ?? null;
+}
+
+function neighborSingle(song, raw) {
+  const work = singleOfSong(song);
+  if (!work) return notFound("neighborSingle", `「${song.title}」はシングルの曲ではないため、前後のシングルは答えられません。`, { evidence: [SONG_EVIDENCE] });
+  const previous = /前の|ひとつ前|一つ前|1つ前/.test(raw);
+  const target = SINGLES.find((entry) => entry.number === work.number + (previous ? -1 : 1));
+  if (!target) {
+    return notFound("neighborSingle", previous ? `「${work.title}」は1枚目のシングルなので、前のシングルはありません。` : `「${work.title}」（${work.number}枚目）の次のシングルは、アプリにまだ登録されていません。`, {
+      details: previous ? [] : ["新しい発表は、最新情報（公式 NEWS）や公式サイトを確かめてください。"],
+      evidence: [CD_EVIDENCE],
+      links: [workLink(work)],
+    });
+  }
+  return answer("neighborSingle", `「${work.title}」（${work.number}枚目）の${previous ? "前" : "次"}のシングルは、${target.number}枚目「${target.title}」（${formatDate(target.releaseDate)}発売）です。`, { evidence: [CD_EVIDENCE], links: [workLink(target)] });
+}
+
+function songCompare(songs, raw) {
+  const later = LATER.test(raw) && !EARLIER.test(raw);
+  const sorted = songs.slice().sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
+  if (sorted[0].releaseDate === sorted.at(-1).releaseDate) {
+    return answer("songCompare", `${songs.map((song) => `「${song.title}」`).join("と")}は、同じ日（${formatDate(sorted[0].releaseDate)}）に出た曲です。`, { evidence: [SONG_EVIDENCE] });
+  }
+  const pick = later ? sorted.at(-1) : sorted[0];
+  return answer("songCompare", `「${pick.title}」のほうが${later ? "後" : "先"}に出ました。`, {
+    details: sorted.map((song) => `「${song.title}」：${formatDate(song.releaseDate)}（${song.single}）`),
+    evidence: [SONG_EVIDENCE],
+  });
+}
+
+// ---- 2人以上・2曲以上を並べる（「野口衣織と佐々木舞香の誕生日」「呪って呪ってと劇薬中毒のセンター」） ----
+
+const MEMBER_ATTRIBUTES = [
+  { key: "birthday", pattern: /誕生日|生年月日|いつ生まれ|たんじょうび/, label: "誕生日", value: (member) => (member.birthday ? formatDate(member.birthday) : null) },
+  { key: "age", pattern: /何歳|年齢|いくつ/, label: "年齢", value: (member, today) => (computeAge(member.birthday, today) !== null ? `${computeAge(member.birthday, today)}歳` : null) },
+  { key: "height", pattern: /身長|背|しんちょう/, label: "身長", value: (member) => (Number.isFinite(member.heightCm) ? `${member.heightCm}cm` : null) },
+  { key: "birthplace", pattern: /出身|どこ生まれ/, label: "出身", value: (member) => member.birthplace ?? null },
+  { key: "color", pattern: /メンバーカラー|カラー|何色|色は/, label: "メンバーカラー", value: (member) => member.memberColor?.name ?? null },
+  { key: "bloodType", pattern: /血液型|けつえきがた/, label: "血液型", value: (member) => member.bloodType ?? null },
+  { key: "zodiac", pattern: /星座/, label: "星座", value: (member) => zodiacOf(member) },
+  { key: "joinDate", pattern: /加入|入った|入ったの/, label: "加入", value: (member) => (member.joinDate ? formatDate(member.joinDate) : null) },
+];
+
+// 【R14】星座は、公式プロフィールに登録された値（members.js の zodiacSign）だけを使う（計算で決めない）
+const zodiacOf = (member) => member.zodiacSign ?? null;
+
+// 【R14】2人の年の差（生年月日の差。「3歳4か月」）
+function ageGap(members, today) {
+  const [a, b] = members.slice(0, 2);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(a.birthday ?? "") || !/^\d{4}-\d{2}-\d{2}$/.test(b.birthday ?? "")) return notFound("ageGap", "生年月日が登録されていないメンバーがいるため、年の差は計算できません。", { links: members.map(memberLink) });
+  const [older, younger] = a.birthday <= b.birthday ? [a, b] : [b, a];
+  const [oy, om, od] = older.birthday.split("-").map(Number);
+  const [yy, ym, yd] = younger.birthday.split("-").map(Number);
+  let months = (yy - oy) * 12 + (ym - om) - (yd < od ? 1 : 0);
+  const years = Math.floor(months / 12);
+  months -= years * 12;
+  return answer("ageGap", `${older.name}のほうが${years}歳${months ? `${months}か月` : ""}年上です（学年ではなく、生年月日の差）。`, {
+    details: [older, younger].map((member) => `${member.name}：${formatDate(member.birthday)}生まれ（今${computeAge(member.birthday, today)}歳）`),
+    evidence: [PROFILE_EVIDENCE],
+    links: members.map(memberLink),
+  });
+}
+
+function memberAttributeTable(members, attribute, today) {
+  const rows = members.map((member) => ({ member, value: attribute.value(member, today) }));
+  const known = rows.filter((row) => row.value);
+  if (!known.length) return notFound("memberAttributes", `${members.map((member) => member.name).join("・")}の${attribute.label}は、アプリに登録されていません。`, { evidence: [PROFILE_EVIDENCE], links: members.map(memberLink) });
+  const same = known.length === rows.length && new Set(known.map((row) => row.value)).size === 1;
+  const lead = same && attribute.key === "joinDate"
+    ? `${members.map((member) => member.name).join("と")}は、同じ日（${known[0].value}）に加入しました。`
+    : same
+      ? `${members.map((member) => member.name).join("と")}の${attribute.label}は、どちらも${known[0].value}です。`
+      : `${members.map((member) => member.name).join("と")}の${attribute.label}です。`;
+  return answer("memberAttributes", lead, {
+    details: rows.map((row) => `${row.member.name}：${row.value ?? "登録なし"}`),
+    evidence: [PROFILE_EVIDENCE],
+    links: members.map(memberLink),
+  });
+}
+
+function centersOfSongs(songs) {
+  return answer("centersOfSongs", `${songs.map((song) => `「${song.title}」`).join("と")}のセンターです。`, {
+    details: songs.map((song) => `「${song.title}」：${song.center?.length ? song.center.join("・") : "登録なし"}`),
+    evidence: [SONG_EVIDENCE],
+  });
+}
+
+function singlesOfSongs(songs) {
+  return answer("singlesOfSongs", `${songs.map((song) => `「${song.title}」`).join("と")}の作品です。`, {
+    details: songs.map((song) => {
+      const work = SINGLES.find((entry) => entry.workId === song.workId);
+      return work ? `「${song.title}」：${workLabel(work)}「${work.title}」（${work.number}枚目・${formatDate(work.releaseDate)}発売）` : `「${song.title}」：シングルではありません（${song.single}）`;
+    }),
+    evidence: [SONG_EVIDENCE, CD_EVIDENCE],
+  });
+}
+
+// 1人の星座（「野口衣織の星座は？」）
+function zodiacAnswer(member) {
+  const sign = zodiacOf(member);
+  if (!sign) return notFound("zodiac", `${member.name}の星座は、アプリに登録されていません。`, { links: [memberLink(member)] });
+  return answer("zodiac", `${member.name}の星座は${sign}です。`, { evidence: [PROFILE_EVIDENCE], links: [memberLink(member)] });
+}
+
+// ---- 入口 ----
+// parsed：js/qaEngine.js の parseQuestion の結果
+export function answerStructuredQuestion(parsed, today) {
+  const raw = parsed.raw.normalize("NFKC");
+  const members = parsed.memberIds.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean);
+  const songs = parsed.songIds.map((id) => SONG_BY_ID.get(id)).filter(Boolean);
+
+  // 曲が2つ：センターを並べる・どっちが先？
+  if (songs.length >= 2 && /センター/.test(raw)) return centersOfSongs(songs.slice(0, 3));
+  if (songs.length >= 2 && /何枚目|何番目|何作目|何thシングル|なんまいめ/.test(raw) && !COMPARE.test(raw)) return singlesOfSongs(songs.slice(0, 4));
+  if (songs.length >= 2 && (COMPARE.test(raw) || EARLIER.test(raw) || LATER.test(raw) || /発売日|いつ/.test(raw))) return songCompare(songs.slice(0, 2), raw);
+  // 曲＋次の／前のシングル
+  if (songs.length === 1 && /(次|つぎ|前|まえ)の?(シングル|作品|曲)/.test(raw)) return neighborSingle(songs[0], raw);
+
+  if (members.length === 1 && !songs.length && /星座/.test(raw)) return zodiacAnswer(members[0]);
+  // メンバー2人：どっち
+  if (members.length >= 2 && COMPARE.test(raw) && !/年の差|歳差|何歳違|年齢差/.test(raw)) {
+    if (/センター/.test(raw)) return centerCompare(members.slice(0, 2));
+    if (TALL.test(raw) || SHORT.test(raw) || /身長/.test(raw)) return heightCompare(raw, members.slice(0, 2));
+    if (OLDER.test(raw) || YOUNGER.test(raw) || /年齢|歳/.test(raw)) return ageCompareOrRank(raw, members.slice(0, 2), today);
+  }
+  // メンバー2人以上：同じ項目を並べる（「野口衣織と佐々木舞香の誕生日」「どっちが先に加入した？」）
+  if (members.length >= 2 && !songs.length) {
+    if (/年の差|歳差|何歳違|いくつ違|年齢差|年齢の差|何歳離れ|いくつ離れ/.test(raw)) return ageGap(members, today);
+    if (/センター/.test(raw)) return centerCompare(members.slice(0, 2));
+    const attribute = MEMBER_ATTRIBUTES.find((entry) => entry.pattern.test(raw));
+    if (attribute) return memberAttributeTable(members.slice(0, 4), attribute, today);
+  }
+
+  if (!members.length && !songs.length) {
+    if (RANK.test(raw) && (TALL.test(raw) || SHORT.test(raw))) return heightRank(raw);
+    if ((RANK.test(raw) || /最多|多い順/.test(raw)) && /センター/.test(raw)) return centerRank();
+    if (/身長順|背の順/.test(raw)) return heightRank("背が高");
+    const month = /(\d{1,2})月(生まれ|に生まれ|が誕生日|誕生日)/.exec(raw);
+    if (month && Number(month[1]) >= 1 && Number(month[1]) <= 12) return birthMonthMembers(Number(month[1]), today);
+    if (/誕生日/.test(raw) && /一覧|全員|みんな|まとめて|リスト|順番/.test(raw)) return birthdayList(today);
+    if (/出身|生まれ/.test(raw) && /メンバー|誰|だれ|人/.test(raw)) {
+      const prefecture = prefectureIn(raw);
+      if (prefecture) return birthplaceMembers(prefecture);
+    }
+    // 作品：年＋CD（「2024年に発売したCD」「2023年に出たシングル」）・何枚
+    if (parsed.year && (CD_WORDS.test(raw) || (RELEASE_WORDS.test(raw) && /曲|作品/.test(raw))) && !/特典|映像|DVD|Blu-ray/i.test(raw)) return worksInYear(parsed.year, raw);
+    if (/アルバム|シングル/.test(raw) && COUNT_WORDS.test(raw) && !parsed.workNumber && !parsed.year && !/センター|特典|TYPE|タイプ|曲目/i.test(raw)) return workCount(raw);
+  }
+  return null;
+}

@@ -21,7 +21,7 @@ const KIND_WORDS = [
   { category: "media", pattern: /雑誌/ },
 ];
 // 【2026-12-02】かなの日付の言葉は、前にかなが続くとき（「とうきょう」）は数えない
-const RELATIVE = /今日|(?<![ぁ-んァ-ン])きょう|本日|明日|(?<![ぁ-んァ-ン])あした|明後日|(?<![ぁ-んァ-ン])あさって|昨日|(?<![ぁ-んァ-ン])きのう|今週|来週|先週|再来週|今月|来月|先月/;
+const RELATIVE = /今日|(?<![ぁ-んァ-ン])きょう|本日|明日|(?<![ぁ-んァ-ン])あした|明後日|(?<![ぁ-んァ-ン])あさって|昨日|(?<![ぁ-んァ-ン])きのう|今週|来週|先週|再来週|今月|来月|先月|週末|土日|大晦日|大みそか|元日|元旦|正月|クリスマス|バレンタイン/;
 // 【2026-12-02】「今日」「来週」だけでは予定の質問と決めない（「今日の天気は？」に予定を答えない）。予定・出来事を聞く言葉があるときだけ
 const ACTIVITY_CUE = /ある|何して|なにして|何をして|何の日|なんの日|出る|出演|やる|何か|なにか|教えて/;
 // 【2026-12-02】「ライブ」「公演」「コンサート」は、舞台挨拶・上映会などの「イベント」より、本当のライブを先に答える
@@ -32,29 +32,44 @@ const YEAR_WORDS = /今年|去年|昨年|来年/;
 // 「何をしていた」は「2025年8月は何をしていた？」のように年月があるときだけ（下の monthSpecific）
 const SCHEDULE_WORDS = /予定|スケジュール|何があ|なにがあ/;
 const FUTURE_WORDS = /今後|これから|この先|予定/;
-const NEXT_WORDS = /次の|次回の|今度の|直近の|一番近い/;
+const NEXT_WORDS = /次の|次回の|今度の|直近の|一番近い|次に|今度/;
+// 【R14】「この前誕生日だったのは誰？」「前回のライブは？」：今日より前で一番新しい予定
+const LAST_WORDS = /この前|前回|この間|直近の過去|最後に|一番最近/;
+// 【2026-12-02 R14】2人以上のメンバーが「一緒に」出る予定（「大場花菜と山本杏奈が一緒に出る番組は？」）
+const TOGETHER_WORDS = /一緒|いっしょ|両方|2人で|ふたりで|二人で|共演|揃って|そろって|みんなで/;
+
+// 【2026-12-02 R14】質問の中の予定の種類（会話の続き「その前にライブある？」で使う）。無ければ null
+export function calendarKindOf(rawText) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  return KIND_WORDS.find((entry) => entry.pattern.test(raw))?.category ?? null;
+}
 
 // 質問がカレンダーで答える型か。答えないときは null（ほかの型に任せる）
 // context：{ memberId, hasNews, hasSong }
-export function detectCalendarQuestion(rawText, today, { memberId = null, hasNews = false, hasSong = false } = {}) {
+export function detectCalendarQuestion(rawText, today, { memberId = null, memberIds = [], hasNews = false, hasSong = false } = {}) {
   if (hasSong) return null;
   const raw = String(rawText ?? "").normalize("NFKC");
   const kind = KIND_WORDS.find((entry) => entry.pattern.test(raw))?.category ?? null;
   const relative = (RELATIVE.test(raw) && (Boolean(kind) || SCHEDULE_WORDS.test(raw) || ACTIVITY_CUE.test(raw))) || (YEAR_WORDS.test(raw) && Boolean(kind));
   const scheduleWord = SCHEDULE_WORDS.test(raw);
-  const next = NEXT_WORDS.test(raw) && Boolean(kind);
+  // 【R14】「野口衣織の次の出演は？」：種類の言葉が無くても、出演・予定を聞いていれば次の予定
+  const next = NEXT_WORDS.test(raw) && (Boolean(kind) || /出演|出る|予定|仕事|イベント/.test(raw));
   const range = resolveDateRange(raw, today);
   const monthSpecific = /\d{1,2}月/.test(raw);
   // 「最新情報」「発表」は NEWS の型（予定の言葉が無いとき）
   if (hasNews && !scheduleWord) return null;
   // 「野口衣織の誕生日は？」（範囲も予定の言葉も無い）はメンバーの型に任せる
   // 【2026-12-02】「今後のライブ教えて」のように、今後・これから＋種類の言葉も予定の質問
-  const routed = relative || next || (FUTURE_WORDS.test(raw) && Boolean(kind)) || (scheduleWord && (range || memberId || kind || FUTURE_WORDS.test(raw))) || (monthSpecific && range && (kind || /何があ|なにがあ|何して|なにして|何をして/.test(raw)));
+  const together = memberIds.length >= 2 && TOGETHER_WORDS.test(raw) && (Boolean(kind) || /出る|出演|予定/.test(raw));
+  const last = LAST_WORDS.test(raw) && Boolean(kind) && !/\d{1,2}月/.test(raw);
+  const routed = together || last || relative || next || (FUTURE_WORDS.test(raw) && Boolean(kind)) || (scheduleWord && (range || memberId || kind || FUTURE_WORDS.test(raw))) || (monthSpecific && range && (kind || /何があ|なにがあ|何して|なにして|何をして/.test(raw) || ACTIVITY_CUE.test(raw)));
   if (!routed) return null;
   const concert = kind === "live" && CONCERT_WORDS.test(raw);
-  if (next) return { mode: "next", kind, memberId, concert };
-  if (range) return { mode: "range", kind, memberId, range, concert };
-  return { mode: "future", kind, memberId, concert };
+  const ids = memberIds.length >= 2 ? memberIds : [];
+  if (last) return { mode: "last", kind, memberId, memberIds: ids, concert };
+  if (next) return { mode: "next", kind, memberId, memberIds: ids, concert };
+  if (range) return { mode: "range", kind, memberId, memberIds: ids, range, concert };
+  return { mode: "future", kind, memberId, memberIds: ids, concert };
 }
 
 function evidenceOf(snapshot) {
@@ -69,6 +84,19 @@ function preferConcerts(found, question) {
   return concerts.length ? concerts : found;
 }
 
+// 【R14】期間の答えで、ライブ（公演）を聞かれたのにライブらしい予定が無いときの答え（ほかのイベントは参考に出す）
+function noConcertAnswer(found, question, label, snapshot, links) {
+  if (!question.concert || !found.length || found.some(({ event }) => CONCERT_TITLE.test(event.title))) return null;
+  return {
+    status: "answer",
+    intent: "calendar",
+    text: `収録されている公式予定では、${label}にライブ（公演・ツアーなど）の予定はありません。「ライブ・イベント」に分類された予定は${found.length}件あります。`,
+    details: found.slice(0, 4).map(lineOf),
+    evidence: [evidenceOf(snapshot)],
+    links,
+  };
+}
+
 function lineOf({ event, date }) {
   const time = describeTime(event, date);
   const status = event.status === EVENT_STATUS.CANCELLED ? "【中止】" : event.status === EVENT_STATUS.POSTPONED ? "【延期】" : "";
@@ -76,9 +104,15 @@ function lineOf({ event, date }) {
 }
 
 function subjectOf(question) {
-  const who = question.memberId ? `${memberName(question.memberId)}の` : "";
+  const who = question.memberIds?.length >= 2 ? `${question.memberIds.map(memberName).join("と")}が一緒に出る` : question.memberId ? `${memberName(question.memberId)}の` : "";
   const what = question.kind ? categoryLabel(question.kind) : "予定";
   return { who, what };
+}
+
+// 【2026-12-02 R14】2人以上を聞かれたら、その全員が出演者に入っている予定だけ
+function withAllMembers(found, question) {
+  if (!(question.memberIds?.length >= 2)) return found;
+  return found.filter(({ event }) => question.memberIds.every((id) => (event.memberIds ?? []).includes(id)));
 }
 
 // 戻り値：{ status: "answer" | "notFound", intent, text, details, evidence, links }
@@ -100,8 +134,26 @@ export function answerCalendarQuestion(question, today) {
   const staleNote = snapshot.state === CALENDAR_STATE.STALE ? ["自動の更新が止まっているため、新しく発表された予定が入っていない可能性があります。"] : [];
   const calendarLink = (date) => ({ label: "カレンダーで見る", target: { kind: "calendar", date, memberId: question.memberId ?? null, category: question.kind ?? null } });
 
+  if (question.mode === "last") {
+    const yearAgo = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
+    const found = withAllMembers(preferConcerts(findEvents(withGeneratedEvents(snapshot.events, today), { from: yearAgo, to: today, filter, includeCancelled: false }), question), question).filter(({ date }) => date < today);
+    if (!found.length) {
+      return { status: "notFound", intent, text: `収録されている公式予定では、この1年の${who}${what}は見つかりませんでした。`, details: staleNote, evidence: [evidenceOf(snapshot)], links: [calendarLink(today)] };
+    }
+    const latest = found.at(-1);
+    return {
+      status: "answer",
+      intent,
+      subjectDate: latest.date,
+      subjectLabel: latest.event.title.replace(/^[「『](.*)[」』]$/, "$1"),
+      text: `${who}この前の${what}は、${formatDateJa(latest.date, { withYear: true })}の${/^[「『]/.test(latest.event.title) ? latest.event.title : `「${latest.event.title}」`}です。`,
+      details: [...found.slice(-4, -1).reverse().map(lineOf), ...staleNote],
+      evidence: [evidenceOf(snapshot)],
+      links: [calendarLink(latest.date), { label: "公式の予定を開く", url: latest.event.url }],
+    };
+  }
   if (question.mode === "next" || question.mode === "future") {
-    const found = preferConcerts(findEvents(withGeneratedEvents(snapshot.events, today), { from: today, filter, includeCancelled: question.mode === "future" }), question);
+    const found = withAllMembers(preferConcerts(findEvents(withGeneratedEvents(snapshot.events, today), { from: today, filter, includeCancelled: question.mode === "future" }), question), question);
     if (!found.length) {
       return {
         status: "notFound",
@@ -117,6 +169,10 @@ export function answerCalendarQuestion(question, today) {
       return {
         status: "answer",
         intent,
+        subjectDate: first.date,
+        subjectLabel: first.event.title.replace(/^[「『](.*)[」』]$/, "$1"),
+        subjectMemberId: question.memberId ?? null,
+        subjectKindOfEvent: question.kind ?? null,
         text: `${who}次の${what}は、${formatDateJa(first.date, { withYear: true })}の${/^[「『]/.test(first.event.title) ? first.event.title : `「${first.event.title}」`}です。`,
         details: [describeTime(first.event, first.date) ? `時間：${describeTime(first.event, first.date)}` : null, ...found.slice(1, 4).map(lineOf), ...staleNote].filter(Boolean),
         evidence: [evidenceOf(snapshot)],
@@ -135,7 +191,7 @@ export function answerCalendarQuestion(question, today) {
 
   const { from, to, label } = question.range;
   const missing = uncoveredMonths(snapshot.months, from, to);
-  const found = preferConcerts(findEvents(withGeneratedEvents(snapshot.events, today), { from, to, filter }), question);
+  const found = withAllMembers(preferConcerts(findEvents(withGeneratedEvents(snapshot.events, today), { from, to, filter }), question), question);
   const coverageNote = missing.length ? [`${missing.slice(0, 3).map(formatMonthJa).join("・")}${missing.length > 3 ? "など" : ""}の公式情報は、まだ収録できていません。`] : [];
   if (!found.length) {
     return {
@@ -147,12 +203,17 @@ export function answerCalendarQuestion(question, today) {
       links: [calendarLink(from), { label: "公式サイトの SCHEDULE を開く", url: OFFICIAL_SCHEDULE_URL }],
     };
   }
+  const noConcert = noConcertAnswer(found, question, label, snapshot, [calendarLink(found[0].date)]);
+  if (noConcert) noConcert.range = { from, to, kind: question.kind, memberId: question.memberId };
+  if (noConcert) return noConcert;
   return {
     status: "answer",
     intent,
-    text: `${label}（${formatDateJa(from)}${from === to ? "" : `〜${formatDateJa(to)}`}）の${who}${what}は、収録されている公式予定で${found.length}件です。`,
+    // 【R14】期間の名前がすでに日付のとき（「1月19日」）は、かっこの日付を重ねない
+    text: `${label}${label.includes(formatDateJa(from)) ? "" : `（${formatDateJa(from)}${from === to ? "" : `〜${formatDateJa(to)}`}）`}の${who}${what}は、収録されている公式予定で${found.length}件です。`,
     details: [...found.slice(0, MAX_LINES).map(lineOf), ...(found.length > MAX_LINES ? [`ほか${found.length - MAX_LINES}件（カレンダーで見られます）`] : []), ...coverageNote, ...staleNote],
     evidence: [evidenceOf(snapshot)],
     links: [calendarLink(found[0].date)],
+    range: { from, to, kind: question.kind, memberId: question.memberId },
   };
 }

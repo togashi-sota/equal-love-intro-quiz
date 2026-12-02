@@ -197,6 +197,15 @@ function monthBounds(monthKey) {
 
 // 質問の言葉から期間を決める（日本時間の today を基準）。見つからなければ null
 // 対応：今日・明日・明後日・昨日・今週・来週・先週・今月・来月・先月・今年・去年・来年・YYYY年M月・YYYY年・M月（今年）
+const NAMED_DAYS = [
+  { pattern: /大晦日|大みそか|おおみそか/, monthDay: "12-31", label: "大みそか" },
+  { pattern: /元日|元旦|お正月|正月/, monthDay: "01-01", label: "元日" },
+  // 「イブ」だけは使わない（「ライブ」の中の「イブ」と取り違える）
+  { pattern: /クリスマスイブ|クリスマスイヴ/, monthDay: "12-24", label: "クリスマスイブ" },
+  { pattern: /クリスマス/, monthDay: "12-25", label: "クリスマス" },
+  { pattern: /バレンタイン/, monthDay: "02-14", label: "バレンタインデー" },
+];
+
 export function resolveDateRange(text, today) {
   const t = String(text ?? "").normalize("NFKC");
   const monthKey = today.slice(0, 7);
@@ -211,6 +220,26 @@ export function resolveDateRange(text, today) {
   if (/明日|(?<![ぁ-んァ-ン])あした/.test(t)) return { from: addDays(today, 1), to: addDays(today, 1), label: "明日" };
   if (/昨日|(?<![ぁ-んァ-ン])きのう/.test(t)) return { from: addDays(today, -1), to: addDays(today, -1), label: "昨日" };
   if (/今日|(?<![ぁ-んァ-ン])きょう|本日/.test(t)) return { from: today, to: today, label: "今日" };
+  // 【2026-12-02 R14】週末・土日（今週の土曜〜日曜。「来週末」は来週）
+  if (/来週末|来週の土日/.test(t)) return { from: addDays(mondayOf(today), 12), to: addDays(mondayOf(today), 13), label: "来週末" };
+  if (/週末|土日/.test(t)) return { from: addDays(mondayOf(today), 5), to: addDays(mondayOf(today), 6), label: "今週末" };
+  // 【2026-12-02 R14】決まった日の呼び名（まだ来ていない日。「あった」などの過去の言い方なら、今年の過ぎた日）
+  const namedDay = NAMED_DAYS.find((entry) => entry.pattern.test(t));
+  if (namedDay) {
+    const pastTense = /あった|した|でした|だった|行われた|ありました|してた|出た|出てた|やった|行った|見た|歌った/.test(t);
+    // 年の言葉（「去年のクリスマスイブ」「2025年の大みそか」）があれば、その年
+    const explicitYear = /(20\d{2})年/.exec(t)?.[1] ?? (/去年|昨年/.test(t) ? year - 1 : /来年/.test(t) ? year + 1 : /今年/.test(t) ? year : null);
+    let date = `${explicitYear ?? year}-${namedDay.monthDay}`;
+    if (!explicitYear && date < today && !pastTense) date = `${year + 1}-${namedDay.monthDay}`;
+    return { from: date, to: date, label: namedDay.label };
+  }
+  // 【2026-12-02 R14】週＋曜日（「先週の金曜」「来週の土曜日」）→ その日
+  const weekday = /(先週|今週|来週|再来週)の?([月火水木金土日])曜/.exec(t);
+  if (weekday) {
+    const offset = { 先週: -7, 今週: 0, 来週: 7, 再来週: 14 }[weekday[1]] + "月火水木金土日".indexOf(weekday[2]);
+    const date = addDays(mondayOf(today), offset);
+    return { from: date, to: date, label: `${weekday[1]}の${weekday[2]}曜日（${formatDateJa(date)}）` };
+  }
   if (/再来週/.test(t)) return { from: addDays(mondayOf(today), 14), to: addDays(mondayOf(today), 20), label: "再来週" };
   if (/来週/.test(t)) return { from: addDays(mondayOf(today), 7), to: addDays(mondayOf(today), 13), label: "来週" };
   if (/先週/.test(t)) return { from: addDays(mondayOf(today), -7), to: addDays(mondayOf(today), -1), label: "先週" };
@@ -226,14 +255,17 @@ export function resolveDateRange(text, today) {
   // 【2026-12-02】「12月31日」（年なし）→ 今年のその日
   const monthDay = /(?<!\d)(\d{1,2})月(\d{1,2})日/.exec(t);
   if (monthDay) {
-    const date = `${year}-${String(Number(monthDay[1])).padStart(2, "0")}-${String(Number(monthDay[2])).padStart(2, "0")}`;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00Z`)) && new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date) return { from: date, to: date, label: formatDateJa(date) };
+    // 【2026-12-02 R14】もう過ぎた日は、来年のその日（「1月19日って何の日？」を12月に聞いたとき）。「あった」などの過去の言い方は今年のまま
+    const pastDay = /あった|した|でした|だった|行われた|ありました|してた|出た|出てた|やった|行った|見た|歌った/.test(t);
+    const thisYearDate = `${year}-${String(Number(monthDay[1])).padStart(2, "0")}-${String(Number(monthDay[2])).padStart(2, "0")}`;
+    const date = `${!pastDay && thisYearDate < today ? year + 1 : year}-${String(Number(monthDay[1])).padStart(2, "0")}-${String(Number(monthDay[2])).padStart(2, "0")}`;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00Z`)) && new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date) return { from: date, to: date, label: formatDateJa(date, { withYear: date.slice(0, 4) !== today.slice(0, 4) }) };
   }
   const monthOnly = /(?<!\d)(\d{1,2})月/.exec(t);
   if (monthOnly && Number(monthOnly[1]) >= 1 && Number(monthOnly[1]) <= 12) {
     // 【2026-12-02】12月に「1月のライブは？」→ 次の1月（来年）。「1月に何があった？」のような過去の言い方は今年のまま
     const month = Number(monthOnly[1]);
-    const pastTense = /あった|した|でした|だった|行われた|ありました/.test(t);
+    const pastTense = /あった|した|でした|だった|行われた|ありました|してた|出た|出てた|やった|行った|見た|歌った/.test(t);
     const key = monthKeyOf(!pastTense && month < Number(today.slice(5, 7)) ? year + 1 : year, month);
     return { ...monthBounds(key), label: formatMonthJa(key) };
   }

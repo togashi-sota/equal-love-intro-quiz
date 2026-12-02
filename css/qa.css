@@ -357,3 +357,81 @@
   display: block;
   margin-left: 0;
 }
+
+/* ---- 【2026-12-02 R14】会話の続き・たたむ一覧・続けて聞く ---- */
+.qa-topic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 0.76rem;
+  color: #3b2a8f;
+}
+
+.qa-topic-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.qa-topic-reset {
+  min-height: 32px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(95, 61, 196, 0.3);
+  background: #fff;
+  color: #3b2a8f;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.qa-context-note {
+  margin: 0;
+  padding: 4px 8px;
+  border-left: 3px solid #9775fa;
+  background: #f6f3ff;
+  color: #3b2a8f;
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.qa-more summary {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #3b2a8f;
+  cursor: pointer;
+}
+
+.qa-followups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(95, 61, 196, 0.25);
+}
+
+.qa-followups-label {
+  flex: 1 0 100%;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #6c5fa8;
+  overflow-wrap: anywhere;
+}
+
+.qa-followup {
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(95, 61, 196, 0.3);
+  background: #f6f3ff;
+  color: #3b2a8f;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}

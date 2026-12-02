@@ -14,13 +14,14 @@ import { CALENDAR_STATE, getCalendarSnapshot } from "./calendarData.js";
 import { describeTime, formatDateJa, resolveDateRange } from "./calendarModel.js";
 import { EVENT_STATUS } from "./calendarCore.js";
 import { normalizeQuestion, normalizeTerm } from "./qaText.js";
+import { LIVE_EVENTS } from "./data/liveHistory.js";
 
 const OFFICIAL_SCHEDULE_URL = "https://equal-love.jp/schedule/";
 const MAX_LINES = 6;
 
 // 会場・番組の読み方・英語表記（質問の書き方 → タイトルの中の書き方）。漢字の名前そのものは、辞書が無くても 3. で探せる
 export const EVENT_ALIASES = [
-  { label: "東京ドーム", ask: ["東京ドーム", "とうきょうドーム", "とうきょうどーむ", "TOKYO DOME", "東京DOME"], match: ["東京ドーム", "TOKYO DOME"], notFollowedBy: ["シティ"] },
+  { label: "東京ドーム", ask: ["東京ドーム", "とうきょうドーム", "とうきょうどーむ", "TOKYO DOME", "東京DOME"], match: ["東京ドーム", "TOKYO DOME"], notFollowedBy: ["シティ", "CITY"] },
   { label: "名古屋のドーム（バンテリンドーム ナゴヤ）", ask: ["名古屋ドーム", "名古屋のドーム", "なごやドーム", "ナゴヤドーム", "バンテリンドーム", "NAGOYA DOME", "DOME LIVE in NAGOYA"], match: ["バンテリンドーム", "ナゴヤドーム", "in NAGOYA"] },
   { label: "国立競技場", ask: ["国立競技場", "国立", "こくりつ"], match: ["国立競技場", "国立"] },
   { label: "日本武道館", ask: ["日本武道館", "武道館", "ぶどうかん"], match: ["武道館"] },
@@ -32,7 +33,7 @@ export const EVENT_ALIASES = [
 ];
 
 // 聞き方の言葉（これがあるときだけ、辞書に無い名前でも探す）
-const WHEN_CUE = /いつ|何日|なんにち|日程|日にち|何曜日|なんようび|開催|予定|スケジュール|公演|ライブ|らいぶ|コンサート|ツアー|イベント|出る|出演|行く/;
+const WHEN_CUE = /いつ|何日|なんにち|あった|やった|行われた|開催された|日程|日にち|何曜日|なんようび|開催|予定|スケジュール|公演|ライブ|らいぶ|コンサート|ツアー|イベント|出る|出演|行く/;
 // 区切りにする言葉（長いものから）。この言葉で区切った残りから、一番長いかたまりを名前にする
 const SEPARATORS = normalizeList([
   "いつやるの", "いつやる", "いつある", "いつですか", "いつ", "何日ある", "何日", "なんにち", "何曜日", "なんようび", "日程", "日にち", "開催日", "開催", "予定", "スケジュール",
@@ -42,7 +43,11 @@ const SEPARATORS = normalizeList([
   "テレビ", "ラジオ", "番組", "雑誌", "リリース", "発売", "誕生日", "記念日", "握手会", "お話し会", "メディア", "みんな", "メンバー", "グループ",
   "次の", "次回", "今後の", "今後", "これから", "最近", "一番近い", "直近",
   "何", "なに", "誰", "デビュー", "結成",
+  // 【2026-12-02 R14】過去の言い方（「前に東京ドームでやったのいつ？」）
+  "やったの", "やった", "あった", "行われた", "開催された", "したの", "した", "前回", "この前", "前に", "過去", "これまで", "最後に", "最後", "何か", "なにか",
 ]);
+// 【2026-12-02 R14】過去の予定を聞く言い方（先の予定があっても、過去の予定から答える）
+const PAST_CUE = /やった|あった|行われた|開催された|したの|した？|前回|この前|前に|過去|これまで|最後に|今まで/;
 // かたまりの前後の端の助詞
 const PARTICLE_EDGES = /^[はのがをにでもとへか]+|[はのがをにでもとへか]+$/g;
 const DATE_PATTERN = /(\d{4})年|(\d{1,2})月(\d{1,2})日|(\d{1,2})月|今年|来年|去年|昨年|今月|来月|先月|今週|来週|先週|今日|明日|昨日|本日/g;
@@ -67,7 +72,14 @@ function normalizedTitlesOf(events) {
   return map;
 }
 
-function containsWord(title, word, notFollowedBy = []) {
+// 【2026-12-02 R14】短い英字の略称（「FNS」「SSA」）は、元の題名で単語として出てくるときだけ（「JFN Seasoning」の中の f・n・s に当てない）。
+// 正規化すると空白が消えて、単語の区切りが分からなくなるため、元の題名（rawTitle）で確かめる
+export function shortAsciiWordOk(rawTitle, word) {
+  if (!/^[a-z0-9]{1,4}$/.test(word)) return true;
+  return new RegExp(`(?<![A-Za-z0-9])${word}(?![A-Za-z0-9])`, "i").test(String(rawTitle ?? "").normalize("NFKC"));
+}
+
+export function containsWord(title, word, notFollowedBy = []) {
   let index = title.indexOf(word);
   while (index !== -1) {
     const after = title.slice(index + word.length);
@@ -91,6 +103,11 @@ export function residualTarget(normalized) {
   return best;
 }
 
+// 【2026-12-02 R14】質問の中の会場・番組の名前（辞書）。後ろに続く言葉も確かめる（「東京ドームシティ」を東京ドームにしない）
+export function findEventAlias(normalized) {
+  return ALIASES.find((entry) => entry.askNorm.some((word) => containsWord(normalized, word, entry.notFollowedNorm))) ?? null;
+}
+
 // 質問から「予定の名前」を取り出す。取り出せなければ null（ほかの答え方に任せる）
 // context：{ hasEntity（曲・メンバー・作品の名前がある）}
 export function detectEventQuery(rawText, today, { hasEntity = false } = {}) {
@@ -98,18 +115,29 @@ export function detectEventQuery(rawText, today, { hasEntity = false } = {}) {
   const raw = String(rawText ?? "").normalize("NFKC");
   const normalized = normalizeQuestion(raw);
   if (!normalized) return null;
-  const alias = ALIASES.find((entry) => entry.askNorm.some((word) => normalized.includes(word)));
+  const alias = findEventAlias(normalized);
   const range = resolveDateRange(raw.replace(DATE_PATTERN, (whole) => whole), today);
   const liveWords = /ライブ|らいぶ|公演|コンサート|ツアー|ドーム|どーむ|DOME/i.test(raw);
-  if (alias) return { label: alias.label, words: alias.matchNorm, notFollowedBy: alias.notFollowedNorm, range, liveWords, fromAlias: true };
+  const pastOnly = PAST_CUE.test(raw) && !/次|今後|これから|予定/.test(raw);
+  // 【R14】「次の武道館公演」：先の予定だけを聞いている（無ければ「確認できない」。過去の日付を答えにしない）
+  const futureOnly = /次の|次回|今後|これから|今度の|予定/.test(raw) && !pastOnly;
+  if (alias) return { label: alias.label, words: alias.matchNorm, notFollowedBy: alias.notFollowedNorm, range, liveWords, pastOnly, futureOnly, fromAlias: true };
   if (!WHEN_CUE.test(raw)) return null;
   const target = residualTarget(normalized);
   if (!target) return null;
-  return { label: null, target, words: [target], notFollowedBy: [], range, liveWords, fromAlias: false };
+  return { label: null, target, words: [target], notFollowedBy: [], range, liveWords, pastOnly, futureOnly, fromAlias: false };
+}
+
+// ライブの記録（js/data/liveHistory.js）で、会場の名前が当たる公演（カレンダーの同じ日の予定と重ねない）
+function curatedLivesByVenue(query, found) {
+  const takenDates = new Set(found.map(({ date }) => date));
+  return LIVE_EVENTS.filter((event) => event.status !== "cancelled" && (event.venues ?? []).some((venue) => query.words.some((word) => containsWord(normalizeTerm(venue.name), word, query.notFollowedBy))))
+    .filter((event) => !takenDates.has(event.startDate) && (!query.range || (event.startDate >= query.range.from && event.startDate <= query.range.to)))
+    .map((event) => ({ event: { title: event.title, url: event.sourceUrls?.[0] ?? OFFICIAL_SCHEDULE_URL, dates: [event.startDate], category: "live", timeText: null }, date: event.startDate }));
 }
 
 // ≠ME・≒JOY だけの予定（＝LOVE が出ない）
-function isOtherGroupOnly(event) {
+export function isOtherGroupOnly(event) {
   return /※\s*[≠≒]/.test(event.title) && !/[=＝]\s*LOVE/i.test(event.title.split("※").pop() ?? "") && !(event.memberIds ?? []).length;
 }
 
@@ -121,7 +149,7 @@ export function findEventsByName(events, query) {
     if (event.missing || event.status === EVENT_STATUS.CANCELLED) continue;
     if (isOtherGroupOnly(event)) continue;
     const title = titles.get(event);
-    if (!query.words.some((word) => containsWord(title, word, query.notFollowedBy))) continue;
+    if (!query.words.some((word) => containsWord(title, word, query.notFollowedBy) && shortAsciiWordOk(event.title, word))) continue;
     for (const date of event.dates) {
       if (query.range && (date < query.range.from || date > query.range.to)) continue;
       list.push({ event, date });
@@ -153,7 +181,12 @@ export function answerEventQuery(query, today) {
   if (query.liveWords) {
     const lives = found.filter(({ event }) => event.category === "live");
     if (lives.length) found = lives;
+    // 【R14】辞書に無い名前で、ライブの予定が1件も無い（「10周年ライブ」で別の10周年の企画を答えない）→ この型の質問にしない
+    else if (!query.fromAlias) return null;
   }
+  // 【R14】ライブの記録（会場の名前）にある公演も合わせる（カレンダーの名前に会場が書かれていない公演がある）
+  const curated = curatedLivesByVenue(query, found);
+  if (curated.length) found = [...found, ...curated].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const name = query.label ?? query.target;
   const evidence = [{ label: "＝LOVE 公式サイトの SCHEDULE（カレンダーの自動取得）", checkedAt: snapshot.fetchedAt ? snapshot.fetchedAt.slice(0, 10) : null, urls: [OFFICIAL_SCHEDULE_URL] }];
   const calendarLink = (date) => ({ label: "カレンダーで見る", target: { kind: "calendar", date } });
@@ -169,7 +202,7 @@ export function answerEventQuery(query, today) {
       links: [{ label: "公式サイトの SCHEDULE を開く", url: OFFICIAL_SCHEDULE_URL }],
     };
   }
-  const future = query.range ? found : found.filter(({ date }) => date >= today);
+  const future = query.range ? found : query.pastOnly ? [] : found.filter(({ date }) => date >= today);
   if (future.length) {
     const dates = [...new Set(future.map(({ date }) => date))];
     const shown = dates.slice(0, 4).map((date, index) => formatDateJa(date, { withYear: index === 0 })).join("・");
@@ -177,17 +210,53 @@ export function answerEventQuery(query, today) {
     return {
       status: "answer",
       intent: "eventByName",
+      subjectDate: future[0].date,
+      subjectLabel: name,
       text: `${lead}、${shown}${dates.length > 4 ? `ほか（全${dates.length}日）` : ""}です。`,
       details: future.slice(0, MAX_LINES).map((item) => lineOf(item, true)),
       evidence,
       links: [calendarLink(future[0].date), { label: "公式の予定を開く", url: future[0].event.url }],
     };
   }
-  // 先の予定が無い → これまでの予定（新しい順）
-  const past = found.slice().reverse();
+  // 先の予定が無い（または過去を聞かれた）→ これまでの予定（新しい順）
+  const past = found.filter(({ date }) => date < today).reverse();
+  if (!past.length) {
+    return {
+      status: "notFound",
+      intent: "eventByName",
+      text: `収録されている公式予定では、これまでの${name}の予定は見つかりませんでした。`,
+      details: found.length ? [`これからの予定：${formatDateJa(found[0].date, { withYear: true })}`] : [],
+      evidence,
+      links: [calendarLink(found[0]?.date ?? today)],
+    };
+  }
+  if (query.futureOnly && !query.range) {
+    return {
+      status: "notFound",
+      intent: "eventByName",
+      text: `現在収録されている公式予定では、今後の${name}の予定は確認できません。`,
+      details: ["まだ発表されていない予定は入っていません。", `参考：これまでの予定で一番新しいのは ${formatDateJa(past[0].date, { withYear: true })} です。`],
+      evidence,
+      links: [{ label: "公式サイトの SCHEDULE を開く", url: OFFICIAL_SCHEDULE_URL }],
+    };
+  }
+  if (query.pastOnly) {
+    return {
+      status: "answer",
+      intent: "eventByName",
+      subjectDate: past[0].date,
+      subjectLabel: name,
+      text: `これまでの${name}の予定で一番新しいのは、${formatDateJa(past[0].date, { withYear: true })}です${past.length > 1 ? `（全${past.length}件）` : ""}。`,
+      details: [...past.slice(0, MAX_LINES).map((item) => lineOf(item, true)), ...(found.length > past.length ? [`これからの予定もあります（${formatDateJa(found.find(({ date }) => date >= today).date, { withYear: true })}〜）。`] : [])],
+      evidence,
+      links: [calendarLink(past[0].date), { label: "公式の予定を開く", url: past[0].event.url }],
+    };
+  }
   return {
     status: "answer",
     intent: "eventByName",
+    subjectDate: past[0].date,
+    subjectLabel: name,
     text: `今後の${name}の予定は、収録されている公式予定にはありません。これまでの予定は、${formatDateJa(past[0].date, { withYear: true })}${past.length > 1 ? `ほか（全${past.length}件）` : ""}です。`,
     details: past.slice(0, MAX_LINES).map((item) => lineOf(item, true)),
     evidence,

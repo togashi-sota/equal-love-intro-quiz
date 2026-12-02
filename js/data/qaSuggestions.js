@@ -10,7 +10,8 @@ export const QA_SUGGESTION_CATEGORIES = [
   {
     id: "members",
     label: "メンバー",
-    questions: ["佐々木舞香はなぜイコラブに入ったの？", "大場花菜はどんな人？", "みりにゃ何歳？", "＝LOVEのリーダーは誰？"], // 【2026-12-02】年齢の質問に入れ替え（tests/qaEngine.test.js で答えられると確認）
+    // 【2026-12-02】年齢の質問に入れ替え。【R14】比べる質問を追加（tests/qaEngine.test.js で答えられると確認）
+    questions: ["佐々木舞香はなぜイコラブに入ったの？", "大場花菜はどんな人？", "みりにゃ何歳？", "野口衣織と佐々木舞香どっちが年上？", "＝LOVEのリーダーは誰？"],
   },
   {
     id: "cd",
@@ -31,7 +32,8 @@ export const QA_SUGGESTION_CATEGORIES = [
   {
     id: "live",
     label: "ライブ",
-    questions: ["2024年に行われたライブは？", "2019年のライブは？"],
+    // 【R14】セットリスト・ライブでの披露（js/data/setlists.js）を追加
+    questions: ["2024年に行われたライブは？", "横浜スタジアムのセトリは？", "呪って呪ってを最後にライブで歌ったのは？", "2019年のライブは？"],
   },
   {
     id: "news",
