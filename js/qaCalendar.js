@@ -16,11 +16,17 @@ const KIND_WORDS = [
   { category: "radio", pattern: /ラジオ/ },
   { category: "tv", pattern: /テレビ|TV|番組/ },
   { category: "release", pattern: /リリース|発売|CD|シングル|アルバム/ },
-  { category: "birthday", pattern: /誕生日/ },
+  { category: "birthday", pattern: /誕生日|生まれ/ },
   { category: "anniversary", pattern: /記念日|周年|結成日|デビュー日/ },
   { category: "media", pattern: /雑誌/ },
 ];
-const RELATIVE = /今日|きょう|本日|明日|あした|明後日|あさって|昨日|きのう|今週|来週|先週|再来週|今月|来月|先月/;
+// 【2026-12-02】かなの日付の言葉は、前にかなが続くとき（「とうきょう」）は数えない
+const RELATIVE = /今日|(?<![ぁ-んァ-ン])きょう|本日|明日|(?<![ぁ-んァ-ン])あした|明後日|(?<![ぁ-んァ-ン])あさって|昨日|(?<![ぁ-んァ-ン])きのう|今週|来週|先週|再来週|今月|来月|先月/;
+// 【2026-12-02】「今日」「来週」だけでは予定の質問と決めない（「今日の天気は？」に予定を答えない）。予定・出来事を聞く言葉があるときだけ
+const ACTIVITY_CUE = /ある|何して|なにして|何をして|何の日|なんの日|出る|出演|やる|何か|なにか|教えて/;
+// 【2026-12-02】「ライブ」「公演」「コンサート」は、舞台挨拶・上映会などの「イベント」より、本当のライブを先に答える
+const CONCERT_WORDS = /ライブ|らいぶ|公演|コンサート|ツアー/;
+const CONCERT_TITLE = /ライブ|LIVE|コンサート|公演|ツアー|TOUR|DOME|ドーム|アリーナ|ARENA|フェス|FES|音楽祭|CONCERT/i;
 const YEAR_WORDS = /今年|去年|昨年|来年/;
 // 「○○は今何をしている？」「加入前は何をしていた？」「○○のテレビ出演は？」は今までの型（個人の活動・テレビ出演）に任せる。
 // 「何をしていた」は「2025年8月は何をしていた？」のように年月があるときだけ（下の monthSpecific）
@@ -34,7 +40,7 @@ export function detectCalendarQuestion(rawText, today, { memberId = null, hasNew
   if (hasSong) return null;
   const raw = String(rawText ?? "").normalize("NFKC");
   const kind = KIND_WORDS.find((entry) => entry.pattern.test(raw))?.category ?? null;
-  const relative = RELATIVE.test(raw) || (YEAR_WORDS.test(raw) && Boolean(kind));
+  const relative = (RELATIVE.test(raw) && (Boolean(kind) || SCHEDULE_WORDS.test(raw) || ACTIVITY_CUE.test(raw))) || (YEAR_WORDS.test(raw) && Boolean(kind));
   const scheduleWord = SCHEDULE_WORDS.test(raw);
   const next = NEXT_WORDS.test(raw) && Boolean(kind);
   const range = resolveDateRange(raw, today);
@@ -42,16 +48,25 @@ export function detectCalendarQuestion(rawText, today, { memberId = null, hasNew
   // 「最新情報」「発表」は NEWS の型（予定の言葉が無いとき）
   if (hasNews && !scheduleWord) return null;
   // 「野口衣織の誕生日は？」（範囲も予定の言葉も無い）はメンバーの型に任せる
-  const routed = relative || next || (scheduleWord && (range || memberId || kind || FUTURE_WORDS.test(raw))) || (monthSpecific && range && (kind || /何があ|なにがあ|何して|なにして|何をして/.test(raw)));
+  // 【2026-12-02】「今後のライブ教えて」のように、今後・これから＋種類の言葉も予定の質問
+  const routed = relative || next || (FUTURE_WORDS.test(raw) && Boolean(kind)) || (scheduleWord && (range || memberId || kind || FUTURE_WORDS.test(raw))) || (monthSpecific && range && (kind || /何があ|なにがあ|何して|なにして|何をして/.test(raw)));
   if (!routed) return null;
-  if (next) return { mode: "next", kind, memberId };
-  if (range) return { mode: "range", kind, memberId, range };
-  return { mode: "future", kind, memberId };
+  const concert = kind === "live" && CONCERT_WORDS.test(raw);
+  if (next) return { mode: "next", kind, memberId, concert };
+  if (range) return { mode: "range", kind, memberId, range, concert };
+  return { mode: "future", kind, memberId, concert };
 }
 
 function evidenceOf(snapshot) {
   const checkedAt = snapshot.fetchedAt ? snapshot.fetchedAt.slice(0, 10) : null;
   return { label: "＝LOVE 公式サイトの SCHEDULE（カレンダーの自動取得）", checkedAt, urls: [OFFICIAL_SCHEDULE_URL] };
+}
+
+// 「ライブ」「公演」「コンサート」と聞かれたら、タイトルがライブらしい予定を先に（無ければ全部のライブ・イベント）
+function preferConcerts(found, question) {
+  if (!question.concert) return found;
+  const concerts = found.filter(({ event }) => CONCERT_TITLE.test(event.title));
+  return concerts.length ? concerts : found;
 }
 
 function lineOf({ event, date }) {
@@ -86,7 +101,7 @@ export function answerCalendarQuestion(question, today) {
   const calendarLink = (date) => ({ label: "カレンダーで見る", target: { kind: "calendar", date, memberId: question.memberId ?? null, category: question.kind ?? null } });
 
   if (question.mode === "next" || question.mode === "future") {
-    const found = findEvents(withGeneratedEvents(snapshot.events, today), { from: today, filter, includeCancelled: question.mode === "future" });
+    const found = preferConcerts(findEvents(withGeneratedEvents(snapshot.events, today), { from: today, filter, includeCancelled: question.mode === "future" }), question);
     if (!found.length) {
       return {
         status: "notFound",
@@ -120,7 +135,7 @@ export function answerCalendarQuestion(question, today) {
 
   const { from, to, label } = question.range;
   const missing = uncoveredMonths(snapshot.months, from, to);
-  const found = findEvents(withGeneratedEvents(snapshot.events, today), { from, to, filter });
+  const found = preferConcerts(findEvents(withGeneratedEvents(snapshot.events, today), { from, to, filter }), question);
   const coverageNote = missing.length ? [`${missing.slice(0, 3).map(formatMonthJa).join("・")}${missing.length > 3 ? "など" : ""}の公式情報は、まだ収録できていません。`] : [];
   if (!found.length) {
     return {

@@ -26,6 +26,8 @@ function fakeCalendarSnapshot() {
   const fetchedMonths = [
     { ok: true, monthKey: "2025-08", items: [item(901, "2025-08-02", "live-event", "ダミーフェス※＝LOVE")] },
     { ok: true, monthKey: "2026-11", items: [item(902, "2026-11-04", "media", "フジテレビ系「ダミー」※野口衣織"), item(903, "2026-11-20", "live-event", "ダミー公演")] },
+    // 【2026-12-02】おすすめ「東京ドームいつ？」の確認用
+    { ok: true, monthKey: "2027-01", items: [item(904, "2027-01-19", "live-event", "＝LOVE in TOKYO DOME「ダミー」東京都・東京ドーム")] },
   ];
   return interpretCalendarData(toStoredCalendarData(buildCalendarData({ fetchedMonths, now }).data), { now });
 }

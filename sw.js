@@ -7,7 +7,7 @@
 //
 // 新しいバージョンを配信したいときは、CACHE_VERSIONの値を必ず上げること。
 // 上げないと、ブラウザが「内容が変わっていない」と判断し、更新が反映されない。
-const CACHE_VERSION = "v419";
+const CACHE_VERSION = "v420";
 const CACHE_NAME = `equal-love-intro-quiz-${CACHE_VERSION}`;
 
 // キャッシュするアプリ本体のファイル一覧。
@@ -427,6 +427,9 @@ const APP_SHELL_FILES = [
   // 【2026-11-25新設】記念ポップアップの一覧
   "./css/celebrationArchive.css",
   "./js/celebrationArchiveScreen.js",
+  // 【2026-12-02新設】メンバーの年齢・質問AIの予定の名前探し
+  "./js/memberAge.js",
+  "./js/qaEventSearch.js",
 ];
 
 self.addEventListener("install", (event) => {

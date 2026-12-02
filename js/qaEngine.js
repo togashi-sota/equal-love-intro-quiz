@@ -39,7 +39,11 @@ import { getQaNewsSnapshot, QA_NEWS_STATE } from "./qaNewsBridge.js";
 // 【2026-11-24追加】＝LOVEカレンダー（公式 SCHEDULE）から予定に答える
 import { detectCalendarQuestion, answerCalendarQuestion } from "./qaCalendar.js";
 import { loadCalendarData } from "./calendarData.js";
+// 【2026-12-02追加】予定の名前（会場・番組）で探す（「東京ドームいつ？」）
+import { detectEventQuery, answerEventQuery } from "./qaEventSearch.js";
+import { HISTORY_EVENTS } from "./data/historyEvents.js";
 import { normalizeSearchText, findApproximateSubstring } from "./searchNormalize.js";
+import { computeAge } from "./memberAge.js";
 
 export const QA_STATUS = Object.freeze({ ANSWER: "answer", CANDIDATES: "candidates", NOT_FOUND: "notFound", REFUSE: "refuse", UNKNOWN: "unknown" });
 export const QA_NOT_FOUND_TEXT = "現在登録されている情報では確認できません。";
@@ -68,10 +72,9 @@ function joinNames(list, limit = 6) {
   return list.length > limit ? `${shown} ほか${list.length - limit}件` : shown;
 }
 
+// 【2026-12-02】年齢は個人ページと同じ計算（js/memberAge.js）
 function ageOn(birthday, today) {
-  const [by, bm, bd] = birthday.split("-").map(Number);
-  const [ty, tm, td] = today.split("-").map(Number);
-  return ty - by - (tm < bm || (tm === bm && td < bd) ? 1 : 0);
+  return computeAge(birthday, today);
 }
 
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
@@ -187,6 +190,20 @@ function findEntities(loose, strict) {
   return groups.sort((a, b) => a.start - b.start);
 }
 
+// 曲名の頭（3文字以上）で、1曲だけに決まるときだけ返す（2曲以上・短すぎるときは返さない＝推測しない）
+// 1文字の助詞では言葉の途中を切らない（「ラストノート」を「らすと｜のーと」に切って「ラスト」で決めない）。かたまりの端だけ取り除く
+const PREFIX_SPLIT = normalizePhrases(["のセンター", "センター", "何枚目", "何番目", "は何", "って何", "はいつ", "いつ", "って", "誰", "何"]).sort((a, b) => b.length - a.length);
+function findSongByPrefix(loose) {
+  let text = loose;
+  PREFIX_SPLIT.forEach((word) => (text = text.split(word).join(" ")));
+  const chunks = text.split(/\s+/).map((chunk) => chunk.replace(/^[はのがをにでもとへか]+|[はのがをにでもとへか]+$/g, "")).filter((chunk) => chunk.length >= 3);
+  for (const chunk of chunks) {
+    const matched = SONGS.filter((song) => song.id !== "love" && normalizeTerm(song.title).startsWith(chunk));
+    if (matched.length === 1) return { id: matched[0].id, chunk };
+  }
+  return null;
+}
+
 // ===== 解析 =====
 
 export function parseQuestion(rawText) {
@@ -194,6 +211,11 @@ export function parseQuestion(rawText) {
   const loose = normalizeQuestion(raw);
   const strict = normalizeQuestion(raw, { loose: false });
   const entities = findEntities(loose, strict);
+  // 【2026-12-02追加】曲名・メンバー・作品が見つからないとき、曲名の頭だけ（「夏名残のセンター」）でも、1曲に決まればその曲にする
+  if (!entities.length) {
+    const prefixSong = findSongByPrefix(loose);
+    if (prefixSong) entities.push({ kind: "song", ids: [prefixSong.id], start: 0, end: 0, term: prefixSong.chunk });
+  }
   const memberGroups = entities.filter((entity) => entity.kind === "member");
   const songGroups = entities.filter((entity) => entity.kind === "song");
   const workGroups = entities.filter((entity) => entity.kind === "work");
@@ -999,12 +1021,91 @@ function answerFeature(parsed) {
   });
 }
 
+// 【2026-12-02改訂・本人の依頼】やさしい案内にする（「書き方が悪い」と受け取られない言い方）。
+// 「この質問には答えられない（質問AIが対応していない）」ことと、「アプリに情報が無い」（notFound）ことを分ける
 function unknownResult(parsed) {
   const candidates = searchCandidates(parsed.raw);
   return result(QA_STATUS.UNKNOWN, "unknown", {
-    text: candidates.length ? "質問の形を読み取れませんでした。こちらの情報を探していますか？" : "質問の形を読み取れませんでした。曲名・メンバー名・作品の番号などを入れて、聞き直してください。",
+    text: candidates.length ? "うまく見つけられませんでした。こちらのことですか？" : "うまく見つけられませんでした。",
     candidates,
-    details: ["例：「呪って呪っては何枚目？」「野口衣織がセンターの曲は？」「人狼の特典映像はどのCD？」"],
+    details: [
+      "質問AIが答えられるのは、アプリに入っている曲・メンバー・CD・ライブ・予定などの情報です。",
+      "例：「東京ドームいつ？」「みりにゃ何歳？」「人狼の特典映像はどのCD？」",
+    ],
+  });
+}
+
+// ---- 【2026-12-02追加】メンバーの年齢・最年少／最年長・リーダーか ----
+
+function answerMemberAge(memberId, today) {
+  const member = MEMBER_BY_ID.get(memberId);
+  const links = [memberLink(memberId)];
+  const age = computeAge(member.birthday, today);
+  if (age === null) return notFound("memberAge", `${QA_NOT_FOUND_TEXT}${member.name}の生年月日は、アプリに登録されていません。`, { links });
+  const graduated = member.status === MEMBER_STATUS.GRADUATED;
+  return result(QA_STATUS.ANSWER, "memberAge", {
+    text: `${member.name}は${age}歳です（${formatQaDate(member.birthday)}生まれ）。`,
+    details: graduated ? ["＝LOVE を卒業したメンバーです。"] : [],
+    evidence: [evidence("メンバーのプロフィール（公式サイト）の生年月日から計算", { checkedAt: member.profileSource?.lastVerifiedDate, urls: member.profileSource?.urls })],
+    links,
+  });
+}
+
+function answerAgeRank(parsed, today) {
+  const youngest = /最年少|年下|若い|わかい/.test(parsed.raw);
+  const list = MEMBERS.filter((member) => member.status === MEMBER_STATUS.ACTIVE && computeAge(member.birthday, today) !== null)
+    .slice()
+    .sort((a, b) => (a.birthday < b.birthday ? -1 : a.birthday > b.birthday ? 1 : 0));
+  if (!list.length) return notFound("ageRank", null);
+  const pick = youngest ? list.at(-1) : list[0];
+  return result(QA_STATUS.ANSWER, "ageRank", {
+    text: `今のメンバーで${youngest ? "最年少" : "最年長"}は${pick.name}（${computeAge(pick.birthday, today)}歳・${formatQaDate(pick.birthday)}生まれ）です。`,
+    details: [`${youngest ? "最年長" : "最年少"}は${(youngest ? list[0] : list.at(-1)).name}です。`],
+    evidence: [evidence("メンバーのプロフィール（公式サイト）の生年月日から計算")],
+    links: [memberLink(pick.id)],
+  });
+}
+
+function answerIsLeader(memberId) {
+  const member = MEMBER_BY_ID.get(memberId);
+  const leaders = MEMBERS.filter((entry) => (entry.roles ?? []).includes("リーダー"));
+  if (!leaders.length) return notFound("leader", null);
+  const isLeader = leaders.some((entry) => entry.id === memberId);
+  return result(QA_STATUS.ANSWER, "isLeader", {
+    text: isLeader ? `はい、${member.name}は＝LOVE のリーダーです。` : `いいえ。＝LOVE のリーダーは${leaders.map((entry) => entry.name).join("・")}です。`,
+    evidence: [evidence("メンバーのデータ（役割）")],
+    links: leaders.map((entry) => memberLink(entry.id)),
+  });
+}
+
+// ---- 【2026-12-02追加】最新シングル・デビュー日・結成日 ----
+
+function answerLatestSingle() {
+  const latest = SINGLES.at(-1);
+  if (!latest) return notFound("latestSingle", null);
+  return result(QA_STATUS.ANSWER, "latestSingle", {
+    text: `アプリに登録されている最新のシングルは、${latest.number}枚目「${latest.title}」（${formatQaDate(latest.releaseDate)}発売）です。`,
+    details: ["まだ発売されていない新しい作品は、公式サイトの発表を確かめてください。"],
+    evidence: [evidence("CD・特典映像図鑑のデータ", { checkedAt: CD_BONUS_CHECKED_AT })],
+    links: [cdBonusLink(latest.workId)],
+  });
+}
+
+function answerGroupDate(parsed) {
+  const raw = parsed.raw.normalize("NFKC");
+  const asksDebut = /デビュー(日|は|した|って|いつ)|デビューの日/.test(raw);
+  const asksFormation = /結成(日|は|した|って|いつ)|結成の日/.test(raw);
+  if (!asksDebut && !asksFormation) return null;
+  const debut = CD_BONUS_WORKS.find((work) => work.workId === "single-01");
+  const formation = HISTORY_EVENTS.find((event) => event.title.includes("グループ名") && /^\d{4}-\d{2}-\d{2}$/.test(event.date ?? ""));
+  const lines = [];
+  if (asksDebut && debut) lines.push(`デビューは${formatQaDate(debut.releaseDate)}（1stシングル「${debut.title}」の発売日）です。`);
+  if (asksFormation && formation) lines.push(`結成は${formatQaDate(formation.date)}（最終審査でメンバーが決まり、グループ名「＝LOVE」を発表）です。`);
+  if (!lines.length) return notFound("groupDate", null);
+  return result(QA_STATUS.ANSWER, "groupDate", {
+    text: `＝LOVE の${lines.join("")}`,
+    evidence: [evidence("＝LOVE の年表・公式サイトの ABOUT", { urls: ["https://equal-love.jp/feature/about"] })],
+    links: [{ label: "周年ヒストリーを見る", target: { kind: "anniversary" } }],
   });
 }
 
@@ -1095,6 +1196,21 @@ function decide(parsed, today) {
   // 特典映像・TYPE の中身
   const bonusKeyword = has("bonus") || (parsed.typeLetter && (song || workFromEntity || parsed.workNumber)) || (has("whichCd") && !song && !memberId);
   if (bonusKeyword && !has("musicTv")) return answerBonus(parsed);
+  // 【2026-12-02追加】グループのデビュー日・結成日・最年少／最年長・最新シングル（メンバー・曲の名前が無いとき）
+  if (!memberId && !song && !workFromEntity) {
+    const groupDate = answerGroupDate(parsed);
+    if (groupDate) return groupDate;
+    if (has("ageRank")) return answerAgeRank(parsed, today);
+    if (has("latest") && has("single") && !parsed.workNumber) return answerLatestSingle();
+  }
+  // 【2026-12-02追加】予定の名前（東京ドーム・紅白・会場の名前）＋いつ → ＝LOVEカレンダーをその名前で探す
+  if (!bonusKeyword) {
+    const eventQuery = detectEventQuery(parsed.raw, today, { hasEntity: parsed.entities.length > 0 });
+    if (eventQuery) {
+      const eventAnswer = answerEventQuery(eventQuery, today);
+      if (eventAnswer) return result(eventAnswer.status, eventAnswer.intent, eventAnswer);
+    }
+  }
   // 【2026-11-24追加】予定（今週・来月・次のライブ・○○の今後の予定・2026年11月に何があった）→ ＝LOVEカレンダー
   const calendarQuestion = bonusKeyword ? null : detectCalendarQuestion(parsed.raw, today, { memberId, hasNews: has("news"), hasSong: Boolean(song) });
   if (calendarQuestion) {
@@ -1130,6 +1246,10 @@ function decide(parsed, today) {
     }
     if (has("preDebut")) return answerJoinStory(memberId, "preDebut");
     if (has("joinReason")) return answerJoinStory(memberId, "joinReason");
+    // 【2026-12-02追加】「みりにゃ何歳？」「山本杏奈の年齢は？」は年齢をはっきり答える（誕生日を聞いたときは誕生日）
+    if (has("age") && !has("birthdayOnly")) return answerMemberAge(memberId, today);
+    // 【2026-12-02追加】「杏奈ってリーダー？」
+    if (has("leader")) return answerIsLeader(memberId);
     if (has("color")) return answerMemberBasic(memberId, "color", today);
     if (has("birthday")) return answerMemberBasic(memberId, "birthday", today);
     if (has("birthplace")) return answerMemberBasic(memberId, "birthplace", today);
@@ -1210,7 +1330,7 @@ export async function prepareCalendarForQuestion(text, options = {}) {
   const today = options.today ?? getTodayInJapan();
   const parsed = parseQuestion(text);
   const question = detectCalendarQuestion(parsed.raw, today, { memberId: parsed.memberIds[0] ?? null, hasNews: parsed.has("news"), hasSong: parsed.songIds.length > 0 });
-  if (question) await loadCalendarData();
+  if (question || detectEventQuery(parsed.raw, today, { hasEntity: parsed.entities.length > 0 })) await loadCalendarData();
 }
 
 export { parseQuestion as parseQaQuestion, normalizeSearchText as qaNormalizeSearchText };

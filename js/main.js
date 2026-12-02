@@ -29,6 +29,8 @@ import {
 } from "./centerCelebration.js";
 // 【2026-11-25新設】記念ポップアップの一覧
 import { initCelebrationArchiveScreen, focusCelebrationArchiveItem } from "./celebrationArchiveScreen.js";
+// 【2026-12-02追加】個人ページの年齢を、開いたまま日付が変わったときにも書き直す
+import { startAgeAutoRefresh } from "./memberAge.js";
 import {
   gameState,
   resetGameState,
@@ -6547,6 +6549,8 @@ document.getElementById("celebration-archive-home-link").addEventListener("click
   navigateWithScrollMemory("celebrationArchive");
   window.scrollTo(0, 0);
 });
+startAgeAutoRefresh(document.getElementById("member-detail-screen") ?? document);
+
 document.getElementById("celebration-archive-back-button").addEventListener("click", () => {
   playSfx(SFX_EVENTS.UI_BACK);
   navigateWithScrollMemory("start");

@@ -4,6 +4,7 @@ import { MEMBERS } from "./data/members.js";
 import { LIVE_EVENTS } from "./data/liveHistory.js";
 import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { HISTORY_EVENTS } from "./data/historyEvents.js";
+import { birthdayInYear, computeAge } from "./memberAge.js";
 import {
   CALENDAR_CATEGORIES,
   EVENT_STATUS,
@@ -205,10 +206,11 @@ export function resolveDateRange(text, today) {
     const key = monthKeyOf(Number(ym[1]), Number(ym[2]));
     return { ...monthBounds(key), label: formatMonthJa(key) };
   }
-  if (/明後日|あさって/.test(t)) return { from: addDays(today, 2), to: addDays(today, 2), label: "明後日" };
-  if (/明日|あした/.test(t)) return { from: addDays(today, 1), to: addDays(today, 1), label: "明日" };
-  if (/昨日|きのう/.test(t)) return { from: addDays(today, -1), to: addDays(today, -1), label: "昨日" };
-  if (/今日|きょう|本日/.test(t)) return { from: today, to: today, label: "今日" };
+  // 【2026-12-02】かなの日付の言葉は、前にかなが続くとき（「とうきょう」の「きょう」）は日付と読まない
+  if (/明後日|(?<![ぁ-んァ-ン])あさって/.test(t)) return { from: addDays(today, 2), to: addDays(today, 2), label: "明後日" };
+  if (/明日|(?<![ぁ-んァ-ン])あした/.test(t)) return { from: addDays(today, 1), to: addDays(today, 1), label: "明日" };
+  if (/昨日|(?<![ぁ-んァ-ン])きのう/.test(t)) return { from: addDays(today, -1), to: addDays(today, -1), label: "昨日" };
+  if (/今日|(?<![ぁ-んァ-ン])きょう|本日/.test(t)) return { from: today, to: today, label: "今日" };
   if (/再来週/.test(t)) return { from: addDays(mondayOf(today), 14), to: addDays(mondayOf(today), 20), label: "再来週" };
   if (/来週/.test(t)) return { from: addDays(mondayOf(today), 7), to: addDays(mondayOf(today), 13), label: "来週" };
   if (/先週/.test(t)) return { from: addDays(mondayOf(today), -7), to: addDays(mondayOf(today), -1), label: "先週" };
@@ -221,9 +223,18 @@ export function resolveDateRange(text, today) {
   if (/今年/.test(t)) return { from: `${year}-01-01`, to: `${year}-12-31`, label: `${year}年` };
   const yearOnly = /(20\d{2})年/.exec(t);
   if (yearOnly) return { from: `${yearOnly[1]}-01-01`, to: `${yearOnly[1]}-12-31`, label: `${yearOnly[1]}年` };
+  // 【2026-12-02】「12月31日」（年なし）→ 今年のその日
+  const monthDay = /(?<!\d)(\d{1,2})月(\d{1,2})日/.exec(t);
+  if (monthDay) {
+    const date = `${year}-${String(Number(monthDay[1])).padStart(2, "0")}-${String(Number(monthDay[2])).padStart(2, "0")}`;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00Z`)) && new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date) return { from: date, to: date, label: formatDateJa(date) };
+  }
   const monthOnly = /(?<!\d)(\d{1,2})月/.exec(t);
   if (monthOnly && Number(monthOnly[1]) >= 1 && Number(monthOnly[1]) <= 12) {
-    const key = monthKeyOf(year, Number(monthOnly[1]));
+    // 【2026-12-02】12月に「1月のライブは？」→ 次の1月（来年）。「1月に何があった？」のような過去の言い方は今年のまま
+    const month = Number(monthOnly[1]);
+    const pastTense = /あった|した|でした|だった|行われた|ありました/.test(t);
+    const key = monthKeyOf(!pastTense && month < Number(today.slice(5, 7)) ? year + 1 : year, month);
     return { ...monthBounds(key), label: formatMonthJa(key) };
   }
   return null;
@@ -261,19 +272,17 @@ export function memberBirthdayEvents({ toYear }) {
   const list = [];
   for (const member of MEMBERS) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(member.birthday ?? "")) continue;
-    const [birthYear, month, day] = member.birthday.split("-").map(Number);
     const profileUrl = member.profileSource?.urls?.find((url) => url.startsWith("https://equal-love.jp/")) ?? null;
     for (let year = BIRTHDAY_FIRST_YEAR; year <= toYear; year += 1) {
-      // 2月29日生まれの人は、うるう年でない年は2月28日に出す
-      const safeDay = month === 2 && day === 29 && daysInMonth(year, 2) === 28 ? 28 : day;
-      const date = `${year}-${String(month).padStart(2, "0")}-${String(safeDay).padStart(2, "0")}`;
+      // 【2026-12-02】年齢の計算（js/memberAge.js）と同じ日：2月29日生まれは、うるう年でない年は3月1日
+      const date = birthdayInYear(member.birthday, year);
       if (member.joinDate && date < member.joinDate) continue;
       if (member.graduationDate && date > member.graduationDate) continue;
       list.push({
         id: `birthday-${member.id}-${year}`,
         sourceId: -1,
         dates: [date],
-        title: `${member.name}の誕生日（${year - birthYear}歳）`,
+        title: `${member.name}の誕生日（${computeAge(member.birthday, date)}歳）`,
         siteCategory: "birthday",
         category: "birthday",
         memberIds: [member.id],

@@ -10,7 +10,7 @@ export const QA_SUGGESTION_CATEGORIES = [
   {
     id: "members",
     label: "メンバー",
-    questions: ["佐々木舞香はなぜイコラブに入ったの？", "大場花菜はどんな人？", "髙松瞳のメンバーカラーは？", "＝LOVEのリーダーは誰？"],
+    questions: ["佐々木舞香はなぜイコラブに入ったの？", "大場花菜はどんな人？", "みりにゃ何歳？", "＝LOVEのリーダーは誰？"], // 【2026-12-02】年齢の質問に入れ替え（tests/qaEngine.test.js で答えられると確認）
   },
   {
     id: "cd",
@@ -43,7 +43,7 @@ export const QA_SUGGESTION_CATEGORIES = [
   {
     id: "calendar",
     label: "予定",
-    questions: ["今週のイコラブの予定は？", "次のライブはいつ？", "野口衣織の今後の予定は？", "2025年8月に何があった？"],
+    questions: ["今週のイコラブの予定は？", "東京ドームいつ？", "野口衣織の今後の予定は？", "2025年8月に何があった？"], // 【2026-12-02】「東京ドームいつ？」（予定の名前で探す）に入れ替え
     needs: "calendar",
   },
 ];

@@ -9,6 +9,8 @@
 // そのため、このファイルは値がnull/空のときに「未確認」と表示するか、
 // セクションごと非表示にする分岐を必ず用意している。
 
+// 【2026-12-02追加】年齢は生年月日からその日に計算する（js/memberAge.js）
+import { computeAge, formatAge, japanTodayIso } from "./memberAge.js";
 import {
   getActiveMembers,
   getGraduatedMembers,
@@ -992,6 +994,14 @@ function renderMemberDetail(songs, members, profiles, activities, member) {
   const profileFacts = document.createElement("div");
   profileFacts.className = "fact-list";
   profileFacts.appendChild(buildFactRow("生年月日", member.birthday));
+  // 【2026-12-02追加・本人の依頼】年齢（日本時間の今日の年齢。生年月日が無い・正しくないときは行ごと出さない）
+  const ageText = formatAge(computeAge(member.birthday, japanTodayIso()));
+  if (ageText) {
+    const ageRow = buildFactRow("年齢", ageText);
+    const ageValue = ageRow.querySelector(".fact-row-value");
+    ageValue.dataset.ageBirthday = member.birthday; // 開いたまま誕生日を迎えたら書き直す（js/memberAge.js の refreshAgeElements）
+    profileFacts.appendChild(ageRow);
+  }
   profileFacts.appendChild(buildFactRow("出身地", member.birthplace));
   profileFacts.appendChild(buildFactRow("身長", member.heightCm ? `${member.heightCm}cm` : null));
   profileFacts.appendChild(buildFactRow("血液型", member.bloodType));
