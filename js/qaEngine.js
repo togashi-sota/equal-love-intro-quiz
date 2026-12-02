@@ -57,7 +57,7 @@ import { findRelatedInfo } from "./qaRelated.js";
 import { memberItems } from "./qaResultSet.js";
 import { detectResultOp, applyResultOp, makeResultSet, liveItems, songItems, videoItems, setlistSongItems, itemLine, formatResultDate, RESULT_TYPE_LABELS, tvItems, stageItems, commercialItems } from "./qaResultSet.js";
 import { CD_SALES_SINGLES, CD_SALES_CHECKED_AT, SONG_RECORDS } from "./data/cdSales.js";
-import { refsFromAnswer, rememberRefTurn, resolveRefFollowUp, resolvePendingChoice, activityRefs } from "./qaRefs.js";
+import { refsFromAnswer, rememberRefTurn, resolveRefFollowUp, resolvePendingChoice, activityRefs, describeUsedRecords } from "./qaRefs.js";
 import { SETLIST_PERFORMANCES } from "./data/setlists.js";
 import { GROUP_INFO } from "./data/groupInfo.js";
 import { answerSongConditions, answerSalesConditions } from "./qaSongFilter.js";
@@ -3543,6 +3543,8 @@ export function answerQuestion(text, options = {}) {
     contextNote,
     understood: answer.status === QA_STATUS.UNKNOWN ? [] : understoodConditions(parsed, today),
     checks: answer.checks ?? [],
+    // 【R17】答えに実際に使った記録（CM・作品・番組・予定の名前）。関連する登録情報（related）とは別
+    usedRecords: answer.status === QA_STATUS.ANSWER ? describeUsedRecords(answer.refs) : null,
     subjectName: conversation?.subject?.name ?? null,
     subjectKind: subjectInUse ? conversation?.subject?.kind ?? null : null,
     tookMs: Math.round((ended - started) * 10) / 10,

@@ -719,6 +719,22 @@ function answerFacts(refs, key, { topicMemberId, today, raw }) {
   return make("answer", "refFacts", { handled, subjectLabel, answerMemberIds: castIds, text, details: rows.length <= 3 ? [] : lines.slice(0, 8), refs: rows.map((row) => row.ref), evidence: [source(evidenceLabel)] });
 }
 
+// 【R17】答えに実際に使った記録の名前（根拠の欄の「使った記録」。関連するだけの情報とは分けて見せる）
+export function describeUsedRecords(refs) {
+  const labels = [];
+  for (const ref of refs ?? []) {
+    if (labels.length >= 4) break;
+    const record = recordOf(ref);
+    if (record) {
+      const label = labelOf(ref, record);
+      labels.push(/^「[^「」]*」$/.test(label) ? label.slice(1, -1) : label);
+    }
+    else if (ref.type === REF_TYPE.EVENT && ref.data?.title) labels.push(`${fmt(ref.data.date)}「${ref.data.title}」`);
+  }
+  const more = (refs ?? []).length > labels.length && labels.length ? ` ほか${(refs ?? []).length - labels.length}件` : "";
+  return labels.length ? [...new Set(labels)].join("／") + more : null;
+}
+
 // 人の答えの参照（答えの関数が自分で書く。id は members.js の id）
 export const memberRefs = (ids) => (ids ?? []).filter(Boolean).map((id) => ({ type: REF_TYPE.MEMBER, id }));
 export const activityRefs = (list) => (list ?? []).map((activity) => ({ type: REF_TYPE.ACTIVITY, id: activity.id }));

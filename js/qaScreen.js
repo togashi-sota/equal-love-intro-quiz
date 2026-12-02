@@ -119,11 +119,13 @@ function renderAnswer() {
   // 【R16】根拠の欄：質問から読み取った条件・答えに当てた条件・どの情報から答えたか（たたんでおく）
   const understood = answer.understood ?? [];
   const checks = answer.checks ?? [];
-  if (answer.evidence.length || understood.length || checks.length) {
+  if (answer.evidence.length || understood.length || checks.length || answer.usedRecords) {
     const box = el("details", "qa-evidence");
     box.appendChild(el("summary", null, "根拠（読み取った条件・情報源）"));
     if (understood.length) box.appendChild(el("p", "qa-evidence-line", `質問から読み取ったこと：${understood.join("／")}`));
     if (checks.length) box.appendChild(el("p", "qa-evidence-line", `答えに当てた条件：${checks.map((entry) => entry.replace(/^条件：/, "")).join("／")}`));
+    // 【R17】答えに実際に使った記録（関連する登録情報の欄とは別）
+    if (answer.usedRecords) box.appendChild(el("p", "qa-evidence-line", `使った記録：${answer.usedRecords}`));
     const list = el("ul");
     answer.evidence.forEach((item) => {
       const li = el("li", null, `${item.label}${item.checkedAt ? `（${formatQaDate(item.checkedAt)} 確認）` : ""}`);
