@@ -11,6 +11,12 @@ import { LIVE_EVENTS } from "./data/liveHistory.js";
 import { normalizeQuestion, normalizeTerm } from "./qaText.js";
 import { findEventAlias, containsWord, shortAsciiWordOk } from "./qaEventSearch.js";
 import { makeResultSet, setlistSongItems, performanceItems } from "./qaResultSet.js";
+import { SONGS } from "./data/songs.js";
+import { matchLiveShows, liveShowOfPerformance, selectShowPerformances, describeMissingSetlist } from "./qaLiveShows.js";
+
+const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
+// 【R16】公演から、ライブのまとまり（js/qaLiveShows.js）の名前。会話で「選んだライブ」として覚える
+const showKeyOf = (perf) => liveShowOfPerformance(perf.id)?.key ?? null;
 
 // 会話の続き（「2日目は？」）で使う：公演の名前だけ（日の名前を除く）
 export function setlistPerformanceTitle(perfId) {
@@ -118,13 +124,21 @@ function matchPerformancesOnce(raw, normalized, year, convertAnniversary) {
 }
 
 // 日（DAY1・2日目・最終日・初日）で絞る
+// 【R16】聞かれた日の曲順が登録されていなければ、ほかの日で代わりに答えない（空にする。「IGアリーナの1日目」に DAY2 を答えない）
 function narrowDays(input, raw) {
   let list = input;
   const dayMatch = /DAY\s*([12])|([12一二])日目/i.exec(raw);
-  if (dayMatch && list.length > 1) {
+  if (dayMatch) {
     const day = { 一: "1", 二: "2" }[dayMatch[2]] ?? dayMatch[1] ?? dayMatch[2];
     const narrowed = list.filter((perf) => (perf.dayLabel ?? "").includes(`DAY${day}`));
     if (narrowed.length) list = narrowed;
+    else if (list.some((perf) => /DAY\d/i.test(perf.dayLabel ?? ""))) return [];
+  }
+  const part = /昼公演|昼の部/.test(raw) ? /昼|1部/ : /夜公演|夜の部/.test(raw) ? /夜|2部/ : null;
+  if (part && list.some((perf) => perf.dayLabel)) {
+    const narrowed = list.filter((perf) => part.test(perf.dayLabel ?? ""));
+    if (!narrowed.length) return [];
+    list = narrowed;
   }
   // 【R15】最終日・初日：同じ公演の中で日付の一番遅い／早い日
   if (list.length > 1 && /最終日|ファイナル|千秋楽/.test(raw)) list = [list.slice().sort((a, b) => b.date.localeCompare(a.date))[0]];
@@ -142,7 +156,18 @@ function setlistLines(perf) {
   return lines;
 }
 
-function answerSetlistOf(raw, normalized, year, today) {
+function answerSetlistOf(raw, normalized, year, today, memberNames = []) {
+  // 【R16】ライブのまとまりが1つに決まるときは、そのライブの公演から（日・部・月・会場で絞る。無い日は「登録されていない」）
+  const { shows, terms } = matchLiveShows(raw, { year, memberNames });
+  if (shows.length === 1) {
+    const show = shows[0];
+    const selection = selectShowPerformances(show, raw, { venueTerms: terms });
+    if (!selection.perfs.length) {
+      const missing = describeMissingSetlist(show, selection, today);
+      return { status: "notFound", intent: "setlist", reason: missing.reason, text: missing.text, details: missing.details, evidence: [evidence()], links: show.liveId ? [{ label: "ライブページで見る", target: { kind: "liveHub", view: "history", liveId: show.liveId } }] : [], selectedLiveId: show.key };
+    }
+    return answerSetlistForPerformances(selection.perfs, raw, today);
+  }
   const { list, alias, chunks } = matchPerformances(raw, normalized, year);
   if (!list.length) {
     // 曲順は無いが、ライブの記録にある公演（これからの公演など）
@@ -155,6 +180,18 @@ function answerSetlistOf(raw, normalized, year, today) {
     if (!alias && !year && !chunks.some((chunk) => chunk.length >= 3)) return null;
     return { status: "notFound", intent: "setlist", reason: "noData", text: "その公演のセットリストは、アプリに登録されていません。", details: [`曲順は、公式・報道で確かめられた${SETLIST_PERFORMANCES.length}公演だけを登録しています。`], evidence: [evidence()], links: [{ label: "セトリのページを見る", target: { kind: "liveHub", view: "history" } }] };
   }
+  return answerSetlistForPerformances(list, raw, today);
+}
+
+// 曲の補足（センター・その日の歌唱）。「7曲目は誰センター？」「それ誰が歌ったの？」
+function songNote(item) {
+  const song = item.songId ? SONG_BY_ID.get(item.songId) : null;
+  const center = song?.center?.length ? `センター：${song.center.join("・")}` : null;
+  return [center, item.note ? `この日：${item.note}` : null].filter(Boolean).join("／");
+}
+
+// 【R16】公演（1つ以上）が決まったあとの答え（全曲・部分・何曲目・ユニット）。会話の続き（選んだライブ）からも使う
+export function answerSetlistForPerformances(list, raw, today) {
   const lives = [...new Set(list.map((perf) => perf.title))];
   if (lives.length > 1) {
     return {
@@ -168,6 +205,7 @@ function answerSetlistOf(raw, normalized, year, today) {
     };
   }
   const perf = list[0];
+  const selectedLiveId = showKeyOf(perf);
   const others = list.slice(1);
   const songs = counted(perf).filter((item) => item.order > 0);
   // 【R15】「ユニットでやった曲」「メドレー」：その形の曲だけ
@@ -178,6 +216,8 @@ function answerSetlistOf(raw, normalized, year, today) {
       status: items.length ? "answer" : "notFound",
       intent: "setlistForm",
       subjectPerfId: perf.id,
+      selectedLiveId,
+      resultSet: items.length ? makeResultSet("song", `${perfLabel(perf)}の${formAsked === "unit" ? "ユニット・ソロ" : "メドレー"}の曲`, setlistSongItems({ ...perf, items }), "given") : null,
       text: items.length ? `${perfLabel(perf)}（${formatDate(perf.date)}）で${formAsked === "unit" ? "ユニット・ソロ" : "メドレー"}として披露した曲は、${items.map((item) => `「${item.title}」`).join("・")}です。` : `${perfLabel(perf)}の曲順には、${formAsked === "unit" ? "ユニット・ソロ" : "メドレー"}の記録がありません。`,
       details: items.filter((item) => item.note).map((item) => `「${item.title}」：${item.note}`),
       evidence: [{ ...evidence(), urls: (perf.sources ?? []).map((source) => source.url).slice(0, 2) }],
@@ -185,13 +225,34 @@ function answerSetlistOf(raw, normalized, year, today) {
     };
   }
   // 【R14】「アンコールは？」「本編は？」：その部分の曲だけ
-  const sectionAsked = /Wアンコール|ダブルアンコール/.test(raw) ? "double-encore" : /アンコール/.test(raw) ? "encore" : /オープニング/.test(raw) && !/曲/.test(raw) ? "opening" : null;
+  const sectionAsked = /Wアンコール|ダブルアンコール/.test(raw) ? "double-encore" : /アンコール/.test(raw) ? "encore" : /本編/.test(raw) ? "main" : /オープニング/.test(raw) && !/曲/.test(raw) ? "opening" : null;
+  const position = positionAsked(raw);
+  // 【R16】部分の中の何曲目・最後（「アンコールの1曲目」「本編のラスト」）：その部分の中で数える
+  if (sectionAsked && position && !others.length) {
+    const inSection = perf.items.filter((item) => item.section === sectionAsked && item.order > 0);
+    const item = position.kind === "last" ? inSection.at(-1) : inSection[position.order - 1];
+    if (!item) return { status: "notFound", intent: "setlistPosition", reason: "noData", subjectPerfId: perf.id, selectedLiveId, text: `${perfLabel(perf)}の曲順には、${SETLIST_SECTION_LABELS[sectionAsked]}の${position.kind === "last" ? "最後" : `${position.order}曲目`}の記録がありません。`, details: [], evidence: [evidence()], links: [] };
+    const note = songNote(item);
+    return {
+      status: "answer",
+      intent: "setlistPosition",
+      subjectPerfId: perf.id,
+      selectedLiveId,
+      answerSongId: item.songId ?? null,
+      setlistItem: { perfId: perf.id, order: item.order },
+      text: `${perfLabel(perf)}（${formatDate(perf.date)}）の${SETLIST_SECTION_LABELS[sectionAsked]}の${position.kind === "last" ? "最後の曲" : `${position.order}曲目`}は「${item.title}」です（全体の${item.order}曲目）${item.referenceOnly ? "（ファンの資料のみ）" : ""}。`,
+      details: [note || null].filter(Boolean),
+      evidence: [{ ...evidence(), urls: (perf.sources ?? []).map((source) => source.url).slice(0, 2) }],
+      links: [],
+    };
+  }
   if (sectionAsked && others.length && !/DAY|日目|最終日|初日/i.test(raw)) {
     const rowsByDay = [perf, ...others].map((day) => ({ day, items: day.items.filter((item) => item.section === sectionAsked && item.order > 0) }));
     return {
       status: rowsByDay.some((row) => row.items.length) ? "answer" : "notFound",
       intent: "setlistSection",
       subjectPerfId: perf.id,
+      selectedLiveId,
       text: `${perf.title}の${SETLIST_SECTION_LABELS[sectionAsked]}です（曲順が登録されている${rowsByDay.length}日分）。`,
       details: rowsByDay.map(({ day, items }) => `${day.dayLabel ?? formatDate(day.date)}（${formatDate(day.date)}）：${items.length ? items.map((item) => `「${item.title}」`).join("・") : "記録なし"}`),
       evidence: [{ ...evidence(), urls: (perf.sources ?? []).map((source) => source.url).slice(0, 2) }],
@@ -204,25 +265,32 @@ function answerSetlistOf(raw, normalized, year, today) {
       status: items.length ? "answer" : "notFound",
       intent: "setlistSection",
       subjectPerfId: perf.id,
+      selectedLiveId,
+      // 1曲だけなら、その曲を「前の答えの曲」にする（「それって何のシングル？」）
+      answerSongId: items.length === 1 ? items[0].songId ?? null : null,
+      setlistItem: items.length === 1 ? { perfId: perf.id, order: items[0].order } : null,
+      resultSet: items.length > 1 ? makeResultSet("song", `${perfLabel(perf)}の${SETLIST_SECTION_LABELS[sectionAsked]}の曲`, setlistSongItems({ ...perf, items }), "given") : null,
       text: items.length ? `${perfLabel(perf)}（${formatDate(perf.date)}）の${SETLIST_SECTION_LABELS[sectionAsked]}は、${items.map((item) => `「${item.title}」`).join("・")}です。` : `${perfLabel(perf)}の曲順には、${SETLIST_SECTION_LABELS[sectionAsked]}の記録がありません。`,
       details: [],
       evidence: [{ ...evidence(), urls: (perf.sources ?? []).map((source) => source.url).slice(0, 2) }],
       links: [],
     };
   }
-  const position = positionAsked(raw);
   if (position) {
     const item = position.kind === "last" ? perf.items.filter((entry) => entry.order > 0).at(-1) : perf.items.find((entry) => entry.order === position.order);
     // 【R16】最後の曲がファンの資料にしか無い行なら、公式・報道で確かめられた最後の曲も分けて書く
     const confirmedLast = position.kind === "last" && item?.referenceOnly ? perf.items.filter((entry) => entry.order > 0 && !entry.referenceOnly).at(-1) : null;
     if (item) {
+      const note = songNote(item);
       return {
         status: "answer",
         intent: "setlistPosition",
         subjectPerfId: perf.id,
+        selectedLiveId,
         answerSongId: item.songId ?? null,
-        text: `${perfLabel(perf)}（${formatDate(perf.date)}）の${position.kind === "last" ? "最後の曲" : `${position.order}曲目`}は「${item.title}」です${item.referenceOnly ? "（ファンの資料のみ）" : ""}。`,
-        details: [confirmedLast ? `公式・報道で確かめられた曲順では、最後は「${confirmedLast.title}」（${confirmedLast.order}曲目）です。「${item.title}」はファンの資料にだけある行です。` : null, ...setlistLines(perf).slice(0, 1)].filter(Boolean),
+        setlistItem: { perfId: perf.id, order: item.order },
+        text: `${perfLabel(perf)}（${formatDate(perf.date)}）の${position.kind === "last" ? "最後の曲" : `${position.order}曲目`}は「${item.title}」です${item.referenceOnly ? "（ファンの資料のみ）" : ""}${/センター|誰が|だれが/.test(raw) && note ? `（${note}）` : ""}。`,
+        details: [confirmedLast ? `公式・報道で確かめられた曲順では、最後は「${confirmedLast.title}」（${confirmedLast.order}曲目）です。「${item.title}」はファンの資料にだけある行です。` : null, note || null, ...setlistLines(perf).slice(0, 1)].filter(Boolean),
         candidates: others.map((other) => ({ label: `${perfLabel(other)}のセトリ`, question: `${other.title} ${other.dayLabel ?? ""}のセトリ`.replace(/\s+/g, " ") })),
         evidence: [{ ...evidence(), urls: (perf.sources ?? []).map((source) => source.url).slice(0, 2) }],
         links: [],
@@ -233,6 +301,7 @@ function answerSetlistOf(raw, normalized, year, today) {
     status: "answer",
     intent: "setlist",
     subjectPerfId: perf.id,
+    selectedLiveId,
     resultSet: makeResultSet("song", `${perfLabel(perf)}の曲`, setlistSongItems(perf), "given"),
     text: `${perfLabel(perf)}（${formatDate(perf.date)}${perf.venue ? `・${perf.venue}` : ""}）のセットリストは${songs.length}曲です。`,
     details: [...setlistLines(perf), ...(perf.dayNote ? [`補足：${perf.dayNote}`] : [])],
@@ -243,8 +312,10 @@ function answerSetlistOf(raw, normalized, year, today) {
 }
 
 function answerSongPerformances(song, raw) {
-  const hits = SETLIST_PERFORMANCES.filter((perf) => counted(perf).some((item) => item.songId === song.id)).sort((a, b) => a.date.localeCompare(b.date));
-  const scope = `セットリストが登録されている${SETLIST_PERFORMANCES.length}公演の中で`;
+  // 【R16】「アンコールで歌ったライブ」：その部分で歌った公演だけ（部分の条件を捨てない）
+  const section = /Wアンコール|ダブルアンコール/.test(raw) ? ["double-encore"] : /アンコール/.test(raw) ? ["encore", "double-encore"] : /本編/.test(raw) ? ["main"] : null;
+  const hits = SETLIST_PERFORMANCES.filter((perf) => counted(perf).some((item) => item.songId === song.id && (!section || section.includes(item.section)))).sort((a, b) => a.date.localeCompare(b.date));
+  const scope = `セットリストが登録されている${SETLIST_PERFORMANCES.length}公演の中で${section ? `（${section[0] === "main" ? "本編" : section.length === 1 ? "Wアンコール" : "アンコール"}で歌ったもの）` : ""}`;
   if (!hits.length) {
     return { status: "notFound", intent: "songPerformances", reason: "noData", text: `${scope}は、「${song.title}」を披露した記録はありません。`, details: ["登録の無い公演で披露している可能性はあります（すべての公演の曲順は登録していません）。"], evidence: [evidence()], links: [] };
   }
@@ -300,7 +371,7 @@ function answerLiveVideos(year, raw, today) {
 }
 
 // 入口。parsed：js/qaEngine.js の parseQuestion の結果
-export function answerSetlistQuestion(parsed, today, { song = null, year = null } = {}) {
+export function answerSetlistQuestion(parsed, today, { song = null, year = null, memberNames = [] } = {}) {
   const raw = parsed.raw.normalize("NFKC");
   if (!song && VIDEO_WORDS.test(raw) && /ライブ|コンサート|公演/.test(raw) && !/特典/.test(raw)) return answerLiveVideos(year ?? parsed.year, raw, today);
   // 【R14】「次に出るライブ映像は？」：これから発売のライブの映像商品（CD の特典映像ではない）
@@ -308,7 +379,7 @@ export function answerSetlistQuestion(parsed, today, { song = null, year = null 
   // 公演の曲順を聞いている（「5th ANNIVERSARYの1曲目」）ときは、曲名（Overture など）が入っていても公演の答えを先に
   if (SETLIST_WORDS.test(raw)) {
     const normalized = normalizeQuestion(raw, { removeGroupName: false });
-    const answer = answerSetlistOf(raw, normalized, parsed.year, today);
+    const answer = answerSetlistOf(raw, normalized, parsed.year, today, memberNames);
     if (answer && (answer.status !== "notFound" || !song)) return answer;
   }
   if (song && PERFORMED_WORDS.test(raw) && /ライブ|コンサート|公演|披露|セトリ/.test(raw)) return answerSongPerformances(song, raw);

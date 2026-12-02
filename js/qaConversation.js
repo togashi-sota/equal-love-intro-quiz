@@ -23,7 +23,8 @@ export const QA_SUBJECT_KIND = Object.freeze({ MEMBER: "member", SONG: "song", W
 // 会話を作る（画面が1つ持つ。アプリを開き直すと新しくなる）
 export function createQaConversation() {
   // 【R16】lastResultSet：前の答えの一覧（js/qaResultSet.js）／selectedLiveId：一覧から選んだライブ／lastAnswerSongId：前の答えに出た曲
-  return { subject: null, lastQuestion: null, lastIntent: null, lastRange: null, lastPerfId: null, lastAnswerMemberId: null, lastResultSet: null, selectedLiveId: null, lastAnswerSongId: null, turns: 0 };
+  // selectedVenueTerms：一覧を会場の言葉で絞って選んだときの言葉（ツアーの中の公演を選ぶ）／lastSetlistItem：前の答えの曲順の行（「それ誰が歌ったの？」）
+  return { subject: null, lastQuestion: null, lastIntent: null, lastRange: null, lastPerfId: null, lastAnswerMemberId: null, lastResultSet: null, selectedLiveId: null, selectedVenueTerms: [], lastAnswerSongId: null, lastSetlistItem: null, turns: 0 };
 }
 
 export function resetQaConversation(conversation) {
@@ -36,7 +37,9 @@ export function resetQaConversation(conversation) {
   conversation.lastAnswerMemberId = null;
   conversation.lastResultSet = null;
   conversation.selectedLiveId = null;
+  conversation.selectedVenueTerms = [];
   conversation.lastAnswerSongId = null;
+  conversation.lastSetlistItem = null;
   conversation.turns = 0;
 }
 
@@ -84,7 +87,14 @@ export function rememberQaTurn(conversation, effectiveQuestion, subject, answerI
     // 一覧は、新しい答えの一覧に置きかえる（一覧の無い答えのときは消す。古い一覧を「その中で」に使わない）
     conversation.lastResultSet = answerInfo.resultSet ?? null;
     // 選んだライブは、そのライブの公演（2日目など）を答えている間は残す
-    if (answerInfo.selectedLiveId !== undefined) conversation.selectedLiveId = answerInfo.selectedLiveId;
-    else if (!answerInfo.perfId) conversation.selectedLiveId = null;
+    if (answerInfo.selectedLiveId !== undefined) {
+      if (answerInfo.selectedLiveId !== conversation.selectedLiveId) conversation.selectedVenueTerms = [];
+      conversation.selectedLiveId = answerInfo.selectedLiveId;
+    } else if (!answerInfo.perfId) {
+      conversation.selectedLiveId = null;
+      conversation.selectedVenueTerms = [];
+    }
+    if (answerInfo.venueTerms) conversation.selectedVenueTerms = answerInfo.venueTerms;
+    conversation.lastSetlistItem = answerInfo.setlistItem ?? null;
   }
 }

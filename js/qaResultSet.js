@@ -31,8 +31,19 @@ export function liveItems(events) {
   return events.map((event) => item("live", event.id, event.title, event.startDate, `${(event.venues ?? []).map((venue) => `${venue.name} ${venue.city ?? ""}`).join(" ")}`, { endDate: event.endDate ?? null, venue: (event.venues ?? []).map((venue) => venue.name).join("・") }));
 }
 
+// 【R16】曲の種類の言葉（「表題曲だけ」「ユニット曲はどれ？」「ソロの曲」「ダブルセンターなのは？」で絞れるように）
+function songTags(song) {
+  if (!song) return "";
+  const tags = [song.category ?? ""];
+  if (song.category !== "表題曲" && song.category !== "特別収録曲") tags.push("カップリング");
+  if (song.category === "ユニット曲") tags.push("ユニット");
+  if ((song.members ?? []).length === 1) tags.push("ソロ");
+  if ((song.center ?? []).length === 2) tags.push("ダブルセンター Wセンター");
+  return tags.join(" ");
+}
+
 export function songItems(songs) {
-  return songs.map((song) => item("song", song.id, song.title, song.releaseDate, `${(song.center ?? []).join(" ")} ${song.single ?? ""}`, { memberIds: (song.center ?? []).map((name) => MEMBER_BY_NAME.get(name)).filter(Boolean), center: song.center ?? [] }));
+  return songs.map((song) => item("song", song.id, song.title, song.releaseDate, `${(song.center ?? []).join(" ")} ${song.single ?? ""} ${songTags(song)}`, { memberIds: (song.center ?? []).map((name) => MEMBER_BY_NAME.get(name)).filter(Boolean), center: song.center ?? [] }));
 }
 
 export function memberItems(members) {
@@ -52,7 +63,11 @@ export function performanceItems(perfs) {
 }
 
 export function workItems(works, labelOf) {
-  return works.map((work) => item("work", work.workId, `${labelOf(work)}「${work.title}」`, work.releaseDate, work.title));
+  return works.map((work) => {
+    // 表題曲のセンター（「ダブルセンターなのはどれ？」）
+    const title = SONGS.find((song) => song.workId === work.workId && song.category === "表題曲");
+    return item("work", work.workId, `${labelOf(work)}「${work.title}」`, work.releaseDate, `${work.title} ${(title?.center ?? []).join(" ")} ${(title?.center ?? []).length === 2 ? "ダブルセンター Wセンター" : ""}`);
+  });
 }
 
 export function tvItems(rows) {
@@ -63,7 +78,7 @@ export function setlistSongItems(perf) {
   const songs = new Map(SONGS.map((song) => [song.id, song]));
   return perf.items.filter((entry) => entry.order > 0 && !entry.referenceOnly).map((entry) => {
     const song = entry.songId ? songs.get(entry.songId) : null;
-    return item("song", entry.songId ?? `${perf.id}#${entry.order}`, entry.title, song?.releaseDate ?? null, `${(song?.center ?? []).join(" ")} ${entry.section}`, { memberIds: (song?.center ?? []).map((name) => MEMBER_BY_NAME.get(name)).filter(Boolean), center: song?.center ?? [], order: entry.order, songId: entry.songId ?? null });
+    return item("song", entry.songId ?? `${perf.id}#${entry.order}`, entry.title, song?.releaseDate ?? null, `${(song?.center ?? []).join(" ")} ${entry.section} ${entry.form === "unit" ? "ユニット" : ""} ${entry.note ?? ""} ${songTags(song)}`, { memberIds: (song?.center ?? []).map((name) => MEMBER_BY_NAME.get(name)).filter(Boolean), center: song?.center ?? [], order: entry.order, songId: entry.songId ?? null });
   });
 }
 
@@ -90,7 +105,7 @@ const TYPE_WORDS = { live: /ライブ|公演|コンサート|ツアー/, song: /
 const OTHER_KIND_WORDS = /シングル|アルバム|CD|曲|ライブ|公演|動画|番組|テレビ|ラジオ|メンバー|予定/g;
 
 // 絞り込みの言葉にしない言葉
-const STOP = ["その中で", "その中の", "その中", "そのうち", "この中", "中から", "中で", "それらの", "その一覧", "一覧", "そこから", "そっから", "やつ", "もの", "のは", "のって", "って", "だけ", "のみ", "教えて", "おしえて", "知りたい", "見せて", "ある", "あった", "どれ", "どの", "何", "なに", "は", "の", "が", "を", "に", "で", "も", "と", "か", "？", "?", "公演", "ライブ", "コンサート", "曲", "動画", "予定", "番組", "メンバー", "にして", "して", "並べて", "並べ替えて"];
+const STOP = ["その中で", "その中の", "その中", "そのうち", "この中", "中から", "中で", "それらの", "その一覧", "一覧", "そこから", "そっから", "やつ", "もの", "のほう", "の方", "ほう", "のは", "のって", "って", "だけ", "のみ", "教えて", "おしえて", "知りたい", "見せて", "ある", "あった", "どれ", "どの", "何", "なに", "は", "の", "が", "を", "に", "で", "も", "と", "か", "？", "?", "公演", "ライブ", "コンサート", "曲", "動画", "予定", "番組", "メンバー", "にして", "して", "並べて", "並べ替えて", "なのは", "なの", "出てるの", "出てる", "歌った", "やった", "披露した", "セトリ", "セットリスト", "では"];
 const STOP_NORM = [...new Set(STOP.map((word) => normalizeTerm(word)).filter(Boolean))].sort((a, b) => b.length - a.length);
 
 function filterTerms(raw) {
@@ -116,6 +131,16 @@ export function detectResultOp(rawText, resultSet, { memberIds = [], year = null
   if (kindMismatch && !ref) return null;
   // 「その中で」が無いときは、短い質問（言い直しの無い操作だけ）に限る
   const short = normalizeTerm(raw).length <= 14;
+  // 【R16】「その中で」が無くても、短い言葉だけの質問で、一覧の項目に当たるものがあれば絞り込み（「代々木のは？」「2022年のほう」「表題曲だけにして」）
+  // 当たる項目が無ければ、一覧の操作にしない（新しい質問として答える）
+  if (!ref && !sort && !pickEntry && !nth && !count && normalizeTerm(raw).length <= 16 && !/いつ|誰|だれ|何歳|どこ|何時|何日|なぜ|どうして/.test(raw)) {
+    const implicitTerms = filterTerms(raw).filter((term) => !/^\d{4}年?$/.test(term));
+    if (implicitTerms.length || year) {
+      const hits = resultSet.items.filter((entry) => implicitTerms.every((term) => entry.search.includes(term)) && (!year || String(entry.date ?? "").startsWith(String(year))));
+      if (hits.length && hits.length < resultSet.items.length) return { ref: false, implicit: true, sort: null, pick: null, count: false, terms: implicitTerms, shown: Object.fromEntries(implicitTerms.map((term) => [term, term])), memberIds, year };
+    }
+    return null;
+  }
   if (!ref && !(short && (sort || pickEntry || nth || (count && !hasOtherEntity)))) return null;
   if (hasOtherEntity && !ref) return null;
   const terms = ref ? filterTerms(raw) : [];
