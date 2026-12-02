@@ -392,7 +392,11 @@ export function resolveRefFollowUp(parsed, conversation, today) {
     // ライブ・公演の参照。無ければ、予定（カレンダー）の日付が入っているライブ
     const found = latestRefs(turns, [REF_TYPE.LIVE, REF_TYPE.PERFORMANCE, REF_TYPE.EVENT], { primaryOnly: true });
     const keyOf = (ref) => (ref.type === REF_TYPE.LIVE ? liveShowByKey(ref.id)?.key : ref.type === REF_TYPE.PERFORMANCE ? liveShowOfPerformance(ref.id)?.key : showOfDate(ref.data?.date)?.key);
-    const keys = [...new Set((found?.refs ?? []).map(keyOf).filter(Boolean))];
+    let keys = [...new Set((found?.refs ?? []).map(keyOf).filter(Boolean))];
+    // 【R18】直前の答えが1つの公演・ライブを選んでいれば（「初めて披露したのは〜の公演」）、「そのライブ」はそれ
+    const lastFrame = conversation?.dialog?.turns?.[0]?.frame;
+    const pickedKey = lastFrame?.byKind?.performances?.length === 1 ? liveShowOfPerformance(lastFrame.byKind.performances[0])?.key : lastFrame?.byKind?.lives?.length === 1 ? liveShowByKey(lastFrame.byKind.lives[0])?.key : null;
+    if (pickedKey && keys.length >= 2 && keys.includes(pickedKey)) keys = [pickedKey];
     // 「その卒業コンサート」：ライブの参照が無く、前の答えが人（卒業したメンバー）なら、その人の卒業コンサートとして聞き直す
     if (!keys.length && /卒業コンサート|卒コン/.test(anaphor.phrase)) {
       const memberRef = latestRefs(turns.slice(0, 2), [REF_TYPE.MEMBER], { primaryOnly: false });
@@ -416,7 +420,10 @@ export function resolveRefFollowUp(parsed, conversation, today) {
       const show = liveShowByKey(keys[0]);
       const particle = /(で|では|の|って)$/.exec(anaphor.phrase)?.[1] ?? "の";
       const before = raw.slice(0, anaphor.index);
-      return { kind: "rewrite", texts: [`${before}${show.title}${particle}${raw.slice(anaphor.index + anaphor.phrase.length)}`], note: `前の答えのライブ「${show.title}」について答えています。` };
+      const rewritten = `${before}${show.title}${particle}${raw.slice(anaphor.index + anaphor.phrase.length)}`;
+      // 【R18】直前の答えが、そのライブの1つの公演（初めて披露した日など）を選んでいれば、その公演に決めて答え直す
+      if (conversation.lastPerfId && liveShowOfPerformance(conversation.lastPerfId)?.key === keys[0]) return { kind: "rerun", text: rewritten, bind: { type: "perf", id: conversation.lastPerfId }, note: `前の答えの公演（${show.title}）について答えています。` };
+      return { kind: "rewrite", texts: [rewritten], note: `前の答えのライブ「${show.title}」について答えています。` };
     }
     return { kind: "show", key: keys[0], venueTerms: conversation.selectedVenueTerms ?? [] };
     return null;

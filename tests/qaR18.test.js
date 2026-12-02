@@ -248,6 +248,10 @@ function runCrossTests() {
   assertEqual(ask("6周年コンサートの1日目で初披露された曲の、センターの出身地は？").text.includes("栃木県"), true, "R33 ライブで初披露された曲 → センター → 出身");
   assertEqual(ask("FNS歌謡祭で中島健人とコラボした曲の、もともとのセンターは？").text.includes("佐々木舞香"), true, "R33 番組でコラボした曲 → センター");
   assertEqual(ask("ヒロインの曲ってどのシングルに入ってる？").status, "candidates", "R33 「」の無い名前の一部でも、2曲なら確かめる");
+  // 【R18（その34）】
+  assertEqual(ask("斎藤さんがセンターの表題曲は？").status, "candidates", "R34 どちらの人の字でもない「斎藤さん」は確かめる（「齋藤」「齊藤」はその人）");
+  assertEqual(ask("齋藤樹愛羅の誕生日は？").status, "answer", "R34 名前まであれば確かめない");
+  assertEqual(last(["「ラストノートしか知らない」のセンターは？", "その曲を初めて披露したのはいつ？", "そのライブで「拝啓 貴方様」を歌ったのは？"]).text.includes("佐々木舞香"), true, "R34 初めて披露した公演に決めて「そのライブで〜を歌ったのは」");
 }
 
 export async function runQaR18Tests() {
