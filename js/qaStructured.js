@@ -143,6 +143,42 @@ function centerCompare(members) {
   return answer("centerCompare", text, { details: rows.map(({ member, count }) => `${member.name}：${count}曲（Wセンターなどを含む）`), evidence: [SONG_EVIDENCE], links: members.map(memberLink) });
 }
 
+// 【R18】両端の差（身長・年齢）
+function extremesGap(raw, today) {
+  const list = ACTIVE();
+  if (/背|身長|cm|センチ|高い|低い/.test(raw)) {
+    const withHeight = list.filter((member) => Number.isFinite(member.heightCm)).sort((a, b) => b.heightCm - a.heightCm);
+    if (withHeight.length < 2) return null;
+    const top = withHeight[0];
+    const bottom = withHeight.at(-1);
+    const gap = Math.round((top.heightCm - bottom.heightCm) * 10) / 10;
+    return answer("heightGap", `今のメンバーで一番背が高いのは${top.name}（${top.heightCm}cm）、一番低いのは${bottom.name}（${bottom.heightCm}cm）で、差は${gap}cmです。`, { answerMemberIds: [top.id, bottom.id], evidence: [PROFILE_EVIDENCE] });
+  }
+  if (/年上|年下|年長|年少|若い|歳/.test(raw)) {
+    const withBirthday = list.filter((member) => /^\d{4}-\d{2}-\d{2}$/.test(member.birthday ?? "")).sort((a, b) => a.birthday.localeCompare(b.birthday));
+    if (withBirthday.length < 2) return null;
+    const oldest = withBirthday[0];
+    const youngest = withBirthday.at(-1);
+    const ageGapYears = computeAge(oldest.birthday, today) - computeAge(youngest.birthday, today);
+    return answer("ageGap", `今のメンバーで一番年上は${oldest.name}（${computeAge(oldest.birthday, today)}歳）、一番年下は${youngest.name}（${computeAge(youngest.birthday, today)}歳）で、今の年齢の差は${ageGapYears}歳です（生年月日：${oldest.birthday}・${youngest.birthday}）。`, { answerMemberIds: [oldest.id, youngest.id], evidence: [PROFILE_EVIDENCE] });
+  }
+  return null;
+}
+
+// 【R18】月を2つ以上（「1月か2月に生まれた人」）
+function birthMonthsMembers(months, today, activeOnly) {
+  const list = (activeOnly ? ACTIVE() : MEMBERS).filter((member) => /^\d{4}-\d{2}-\d{2}$/.test(member.birthday ?? "") && months.includes(Number(member.birthday.slice(5, 7)))).sort((a, b) => a.birthday.slice(5).localeCompare(b.birthday.slice(5)));
+  const label = months.map((month) => `${month}月`).join("か");
+  if (!list.length) return notFound("birthMonth", `${label}生まれの${activeOnly ? "今の" : ""}メンバーは、登録されているメンバーの中にはいません。`, {});
+  return answer("birthMonth", `${label}生まれの${activeOnly ? "今の" : ""}メンバーは${list.map((member) => member.name).join("・")}です。`, {
+    answerMemberIds: list.map((member) => member.id),
+    resultSet: makeResultSet("member", `${label}生まれのメンバー`, memberItems(list), "given"),
+    details: list.map((member) => `${member.name}：${monthDay(member.birthday)}`),
+    evidence: [PROFILE_EVIDENCE],
+    links: list.map(memberLink),
+  });
+}
+
 function birthMonthMembers(month, today) {
   const list = MEMBERS.filter((member) => /^\d{4}-\d{2}-\d{2}$/.test(member.birthday ?? "") && Number(member.birthday.slice(5, 7)) === month);
   if (!list.length) {
@@ -248,6 +284,7 @@ function songCompare(songs, raw) {
   }
   const pick = later ? sorted.at(-1) : sorted[0];
   return answer("songCompare", `「${pick.title}」のほうが${later ? "後" : "先"}に出ました。`, {
+    answerSongId: pick.id,
     details: sorted.map((song) => `「${song.title}」：${formatDate(song.releaseDate)}（${song.single}）`),
     evidence: [SONG_EVIDENCE],
   });
@@ -362,6 +399,14 @@ export function answerStructuredQuestion(parsed, today) {
   }
 
   if (!members.length && !songs.length) {
+    // 【R18】「一番背が高い人と一番低い人の差」「一番年上と一番年下は何歳差」：今のメンバーの両端の差
+    if (/差|違う|ちがう|離れ/.test(raw) && (raw.match(/一番|いちばん|最/g) ?? []).length >= 2) {
+      const extremes = extremesGap(raw, today);
+      if (extremes) return extremes;
+    }
+    // 【R18】「1月か2月に生まれた人」：月を2つ以上（か・と・または）
+    const months = [...raw.matchAll(/(\d{1,2})月/g)].map((m) => Number(m[1])).filter((m) => m >= 1 && m <= 12);
+    if (months.length >= 2 && /(\d{1,2})月(か|と|または|や|、)\s*(\d{1,2})月/.test(raw) && /生まれ|誕生日/.test(raw)) return birthMonthsMembers([...new Set(months)], today, /現役|今の/.test(raw));
     // 【R18】「2番目に背が高い」「3番目に若い」：今のメンバーの順位
     const nth = /(\d{1,2})番目に(背が高|身長が高|高い|背が低|身長が低|低い|年上|年長|年齢が上|年下|若い|年少|年齢が下)/.exec(raw);
     if (nth) return nthMemberRank(Number(nth[1]), nth[2], today);

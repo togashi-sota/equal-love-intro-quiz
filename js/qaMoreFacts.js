@@ -54,6 +54,8 @@ export function answerMoreFacts(parsed, today) {
     ?? answerBrandRepeats(parsed, raw)
     ?? answerMemberYoutubeChannel(parsed, raw)
     ?? answerReleaseDays(parsed, raw, today)
+    ?? answerBirthdayDays(parsed, raw, today)
+    ?? answerGroupDays(raw, today)
     ?? answerNextBirthdayDays(parsed, raw, today)
     ?? answerStreamingRecord(parsed, raw)
     ?? answerCouplingSongs(parsed, raw)
@@ -354,6 +356,29 @@ function answerReleaseDays(parsed, raw, today) {
   if (!date) return null;
   const days = daysBetween(date, today);
   return make("answer", "releaseDays", { handled: ["countdown"], text: `「${work?.title ?? song.title}」の発売日（${fmt(date)}）から、今日（${fmt(today)}）で${days}日たちました。`, evidence: [source("CD のデータ（発売日）から計算")] });
+}
+
+// 【R18】「野口衣織の次の誕生日まであと何日？」：その人の次の誕生日までの日数
+function answerBirthdayDays(parsed, raw, today) {
+  if (parsed.memberIds.length !== 1 || !/誕生日まで(あと)?何日|誕生日(は|って)?あと何日|誕生日まで(あと)?(何日|どれくらい)/.test(raw)) return null;
+  const member = MEMBERS.find((entry) => entry.id === parsed.memberIds[0]);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(member?.birthday ?? "")) return null;
+  const thisYear = `${today.slice(0, 4)}${member.birthday.slice(4)}`;
+  const next = thisYear >= today ? thisYear : `${Number(today.slice(0, 4)) + 1}${member.birthday.slice(4)}`;
+  const days = daysBetween(today, next);
+  return make("answer", "birthdayDays", { handled: ["countdown"], text: days === 0 ? `今日（${fmt(today)}）が${member.name}の誕生日です。` : `${member.name}の次の誕生日（${fmt(next)}）まで、あと${days}日です（今日は${fmt(today)}）。`, answerMemberId: member.id, evidence: [source("メンバーのデータ（誕生日）から計算")] });
+}
+
+// 【R18】「デビューした日から今日で何日たった？」「結成から何日？」：デビュー（1stシングルの発売日）・結成の日からの日数
+function answerGroupDays(raw, today) {
+  if (!/何日/.test(raw) || !/(デビュー|結成)(した日|して|の日)?から/.test(raw)) return null;
+  const debut = CD_BONUS_WORKS.find((work) => work.workId === "single-01")?.releaseDate;
+  const formation = HISTORY_EVENTS.find((event) => event.title.includes("グループ名") && /^\d{4}-\d{2}-\d{2}$/.test(event.date ?? ""))?.date;
+  const isDebut = /デビュー/.test(raw);
+  const base = isDebut ? debut : formation;
+  if (!base) return null;
+  const days = daysBetween(base, today);
+  return make("answer", "groupDays", { handled: ["countdown"], text: `＝LOVE の${isDebut ? "デビュー（1stシングルの発売日）" : "結成"}（${fmt(base)}）から、今日（${fmt(today)}）で${days.toLocaleString("ja-JP")}日たちました。`, evidence: [source(isDebut ? "CD のデータ（1stシングルの発売日）から計算" : "年表（結成）から計算")] });
 }
 
 // 「次に誕生日が来るメンバーは誰？あと何日？」

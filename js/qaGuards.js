@@ -53,7 +53,7 @@ const MEMBER_NAMES = GUARD_MEMBERS.map((member) => member.name);
 const ANSWER_TYPES = [
   { key: "bloodType", label: "血液型", ask: /何型|血液型/, has: /(AB|A|B|O)型/ },
   { key: "copies", label: "枚数", ask: /何万枚|何枚売れ|売上枚数|売り上げ枚数|何枚(くらい|ぐらい)?売/, has: /[\d,]+枚|万枚/ },
-  { key: "heightGap", label: "身長の差", ask: /(何センチ|何cm|身長).*(違う|差|離れ)/, has: /差|違|ちがい|離れ|(cm|センチ)(高|低)/ },
+  { key: "heightGap", label: "身長の差", ask: /(何センチ|何cm|身長).*(違う|差|離れ)|差.{0,6}(何センチ|何cm)/, has: /差|違|ちがい|離れ|(cm|センチ)(高|低)/ },
   { key: "age", label: "年齢", ask: /何歳|^(?!.*(身長|背|何センチ|cm)).*いくつ(になる|だった|なの|\?|？|$)/, has: /\d+歳/ },
   { key: "count", label: "人数", ask: /何人(?!組)/, has: /\d+人|\d万(\d千)?人/ },
   { key: "songCount", label: "曲数", ask: /何曲/, has: /\d+曲/ },
@@ -67,7 +67,7 @@ const ANSWER_TYPES = [
   { key: "birthplace", label: "出身", ask: /出身(地)?(は|って|どこ)|どこ出身/, has: /[都道府県]|出身/ },
   { key: "place", label: "球場", ask: /球場/, has: /球場|スタジアム|ドーム|フィールド|パーク/ },
   { key: "since", label: "始まった日", ask: /いつ始まった|いつから(始ま|やって|務め)|開始日/, has: /\d{4}年|\d+月\d+日|〜/ },
-  { key: "days", label: "日数", ask: /何日(たった|経った|経過|目)|あと何日|何日後|何日前/, has: /\d+日/ },
+  { key: "days", label: "日数", ask: /何日(たった|経った|経過|目)|あと何日|まで(あと)?何日|から(今日で|今日まで)?何日|何日後|何日前/, has: /(あと|で|から|まで)\s*[\d,]+日|[\d,]+日(たち|経ち|経過|後|前|間|目|です)(?!（)/ },
   { key: "workCount", label: "作品の数", ask: /何作/, has: /\d+作|\d+件/ },
   { key: "singer", label: "歌った人", ask: /誰が歌|歌ってる(の)?(は|って)?誰|歌唱(メンバー)?(は|って)?誰|誰が歌唱/, has: /歌唱|歌って|ソロ|センター/ },
 ];

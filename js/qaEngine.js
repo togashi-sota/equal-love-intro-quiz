@@ -49,6 +49,7 @@ import { findUnhandledCondition, findUncoveredCondition, findAnswerTypeMismatch,
 import { LIVE_SHOWS } from "./qaLiveShows.js";
 const LIVE_SHOWS_FOR_QA = () => LIVE_SHOWS;
 import { setBoundShow } from "./qaLiveShows.js";
+import { setSetlistFilterToday } from "./qaSetlist.js";
 import { liveShowByKey, liveShowOfPerformance, matchLiveShows, selectShowPerformances, describeMissingSetlist, asksShowVideo, answerShowVideos, describeShow, dayAsked, liveShowItems } from "./qaLiveShows.js";
 // 【2026-12-02 R15】条件を独立して取り出して組み合わせる・メンバーの登録の文を言葉で探す
 import { answerByConditions, extractQaPeriod, BIRTHPLACE_NOTE, filterMembersByQuestion } from "./qaConditions.js";
@@ -62,7 +63,7 @@ import { refsFromAnswer, rememberRefTurn, resolveRefFollowUp, resolvePendingChoi
 import { SETLIST_PERFORMANCES } from "./data/setlists.js";
 import { GROUP_INFO } from "./data/groupInfo.js";
 import { answerSongConditions, answerSalesConditions, extractSongConstraints } from "./qaSongFilter.js";
-import { ensureDialog, buildAnswerFrame, recordDialogTurn, clarifyCandidatesOf, resolveClarifyReply, markClarifyChosen } from "./qaDialog.js";
+import { ensureDialog, buildAnswerFrame, recordDialogTurn, clarifyCandidatesOf, resolveClarifyReply, markClarifyChosen, rewriteCandidateSet } from "./qaDialog.js";
 import { answerMoreFacts } from "./qaMoreFacts.js";
 import { resolveMemberPhrase, findRecordsByName } from "./qaPeoplePaths.js";
 import { answerProductionCast, answerGroupPrograms, answerSisterGroups } from "./qaGroupFacts.js";
@@ -303,9 +304,22 @@ export function parseQuestion(rawText) {
     if (group.ids.length !== 1 || group.ids[0] === "love") return;
     const own = SONG_BY_ID.get(group.ids[0]);
     if (!own || normalizeTerm(own.title) === group.term) return;
-    const others = SONGS.filter((song) => song.id !== own.id && song.id !== "love" && normalizeTerm(song.title).startsWith(group.term));
+    // 【R18】3文字以上の言葉は、ほかの曲の名前の途中に入っているときも（「ヒロイン」→「ヒロインズ」「僕のヒロイン」）
+    const others = SONGS.filter((song) => song.id !== own.id && song.id !== "love" && (normalizeTerm(song.title).startsWith(group.term) || (group.term.length >= 3 && normalizeTerm(song.title).includes(group.term))));
     if (others.length) ambiguousSongs.push({ ids: [own.id, ...others.map((song) => song.id)], term: group.term });
   });
+  // 【R18】「夏なんとかって曲」「ラブなんとか」：その言葉で始まる曲の名前を候補にする（1曲ならその曲）
+  const wildcard = songGroups.length ? null : /([^\s、。,？?「」]{1,6}?)(なんとか|何とか|なんちゃら|なんたら)(って|という|っていう|みたいな)?(曲|歌|やつ)?/.exec(raw.normalize("NFKC"));
+  if (wildcard) {
+    const head = normalizeTerm(wildcard[1]);
+    const hits = head ? SONGS.filter((song) => song.id !== "love" && song.category !== "特別収録曲" && normalizeTerm(song.title).startsWith(head)) : [];
+    if (hits.length >= 1 && hits.length <= 6) {
+      const group = { kind: "song", ids: hits.map((song) => song.id), start: 0, end: 0, term: normalizeTerm(wildcard[0]), wildcardText: wildcard[0] };
+      if (hits.length === 1) songGroups.push(group);
+      else ambiguousSongs.push(group);
+      entities.push(group);
+    }
+  }
   // 【R14】「デビューシングル」「デビュー曲」は 1枚目
   const debutSingle = /デビュー(シングル|曲)|ファーストシングル/.test(raw.normalize("NFKC")) ? 1 : null;
   return {
@@ -899,8 +913,12 @@ function isActiveActivity(activity, today) {
 }
 
 let todayForActivities = getTodayInJapan();
-// 【R18】確かめる流れで選んだ候補（answerQuestion の options.bind）
+// 【R18】確かめる流れで選んだ候補（answerQuestion の options.bind）：ライブ（live）・公演（perf）
 let activeBind = null;
+function applyBind(bind) {
+  if (bind?.type === "perf") setBoundShow(liveShowOfPerformance(bind.id)?.key ?? null, bind.id);
+  else setBoundShow(bind?.type === "live" ? bind.id : null);
+}
 function activeActivities(memberId, today = todayForActivities) {
   return MEMBER_ACTIVITIES.filter((activity) => (activity.memberId === memberId || (activity.relatedMemberIds ?? []).includes(memberId)) && isActiveActivity(activity, today));
 }
@@ -2092,7 +2110,7 @@ function songCandidates(parsed) {
     text: "当てはまる曲が複数あります。どちらのことですか？",
     candidates: group.ids.map((id) => {
       const song = SONG_BY_ID.get(id);
-      return { label: `「${song.title}」`, question: replaceLoosely(parsed.raw, group.term, song.title) };
+      return { label: `「${song.title}」`, question: group.wildcardText ? parsed.raw.replace(group.wildcardText, `「${song.title}」`) : replaceLoosely(parsed.raw, group.term, song.title), songId: id };
     }),
     evidence: [songEvidence()],
   });
@@ -2379,7 +2397,7 @@ function decide(parsed, today) {
   const bonusKeyword = has("bonus") || (parsed.typeLetter && (song || workFromEntity || parsed.workNumber)) || (has("whichCd") && !song && !memberId && (has("cd") || bonusCategoriesIn(parsed).length > 0));
   if (bonusKeyword && !has("musicTv")) return answerBonus(parsed);
   // 【R16】曲を歌っている人（「Sweetest girlって誰が歌ってるの？」）：ユニット曲の歌唱メンバー・全員曲
-  if (song && /誰が歌|歌ってる(の)?(は|って)?誰|歌って(い)?る(の)?(は|って)?誰|歌唱(メンバー)?(は|って)?誰|誰が歌唱|メンバーは誰|歌って(い)?る(メンバー|人)|歌唱メンバー|何人で歌/.test(parsed.raw) && !matchLiveShows(parsed.raw.replace(song.title, " ")).shows.length) {
+  if (song && /誰のソロ|誰の(ユニット|曲)(なの|\?|？|$)|誰が歌|歌ってる(の)?(は|って)?誰|歌って(い)?る(の)?(は|って)?誰|歌唱(メンバー)?(は|って)?誰|誰が歌唱|メンバーは誰|歌って(い)?る(メンバー|人)|歌唱メンバー|何人で歌/.test(parsed.raw) && !matchLiveShows(parsed.raw.replace(song.title, " ")).shows.length) {
     if ((song.members ?? []).length) return result(QA_STATUS.ANSWER, "songSingers", { answerMemberIds: song.members.map((name) => MEMBERS.find((member) => member.name === name)?.id).filter(Boolean), answerSongId: song.id, text: /何人/.test(parsed.raw) ? `「${song.title}」は${song.members.length}人で歌う曲です（歌唱メンバーの登録：${song.members.join("・")}）。` : `「${song.title}」の歌唱メンバー（登録）は、${song.members.join("・")}です。`, details: [`${song.category}・${song.single}`, song.center?.length ? `センター：${song.center.join("・")}` : null].filter(Boolean), evidence: [songEvidence()], links: [songLink(song.id)], answerSongId: song.id });
     const atRelease = song.releaseDate ? MEMBERS.filter((member) => member.joinDate && member.joinDate <= song.releaseDate && (!member.graduationDate || member.graduationDate > song.releaseDate)) : [];
     if (song.category === CATEGORY.GROUP_SONG || song.category === CATEGORY.TITLE_TRACK) return result(QA_STATUS.ANSWER, "songSingers", { text: `「${song.title}」は${song.category}で、発売当時のメンバー全員${atRelease.length ? `（${atRelease.length}人）` : ""}で歌う曲です（歌唱メンバーの一覧は登録していません。人数は、発売の日に＝LOVE にいたメンバーを加入日・卒業日から数えたもの）。`, details: [song.center?.length ? `センター：${song.center.join("・")}` : null].filter(Boolean), evidence: [songEvidence()], links: [songLink(song.id)], answerSongId: song.id });
@@ -2730,6 +2748,19 @@ function resolveFollowUp(parsed, conversation) {
   // 【R18】確かめた候補への返事（名前・「2番目」・「2日目」・「去年の方」・「両方」・「違う、もう1つの方」）：元の質問をもう一度答える
   const reply = resolveClarifyReply(parsed.raw, conversation, { today: todayForActivities, parseQuestion, pickMemberByWord, memberNameOf: nameOf });
   if (reply) return { kind: "clarifyReply", reply };
+  // 【R18】「新しい方が入ってるシングルは？」「年上の方の出身地は？」：前の答えで選んだ1つ（比べた答え）に置きかえる
+  const sidePhrase = /^(じゃあ|では)?[、,\s]*(新しい|古い|後に出た|先に出た|あとに出た|年上の|年下の|背が高い|背が低い|大きい|小さい)(方|ほう)(が|の|は|って)?/.exec(parsed.raw.normalize("NFKC").trim());
+  const sideTurn = sidePhrase ? (conversation.dialog?.turns ?? [])[0] : null;
+  const sideRef = sideTurn?.status === QA_STATUS.ANSWER && sideTurn.frame?.ids?.length === 1 ? { kind: sideTurn.frame.kind, id: sideTurn.frame.ids[0] } : null;
+  const sideName = sideRef?.kind === "songs" ? `「${SONG_BY_ID.get(sideRef.id)?.title ?? ""}」` : sideRef?.kind === "members" ? nameOf(sideRef.id) : null;
+  if (sideName && sideName !== "「」") {
+    const rest = parsed.raw.normalize("NFKC").trim().slice(sidePhrase.index + sidePhrase[0].length);
+    return { kind: "rewrite", texts: [`${sideName}${sidePhrase[4] === "の" || !sidePhrase[4] ? "の" : sidePhrase[4]}${rest}`.replace(/のが/, "が")], note: `前の答えの${sideName}について答えています。` };
+  }
+  // 【R18】確かめたときの候補の全体を指す言葉（「その2曲、どっちが新しい？」）
+  const latest = (conversation.refTurns ?? [])[0]?.primary ?? [];
+  const candidateSet = rewriteCandidateSet(parsed.raw, conversation, { latestCount: Math.max(latest.filter((ref) => ref.type === "song").length, latest.filter((ref) => ref.type === "member").length) });
+  if (candidateSet) return { kind: "rewrite", texts: [candidateSet.text], note: candidateSet.note };
   // 【R17】前に候補を出して確かめた質問への返事（「大谷映美里」「2023年の方」）
   const chosen = resolvePendingChoice(parsed, conversation);
   if (chosen) return chosen;
@@ -3454,6 +3485,7 @@ export function answerQuestion(text, options = {}) {
   const today = options.today ?? getTodayInJapan();
   const conversation = options.conversation ?? null;
   todayForActivities = today;
+  setSetlistFilterToday(today);
   const original = parseQuestion(text);
   let parsed = original;
   let answer = null;
@@ -3461,7 +3493,7 @@ export function answerQuestion(text, options = {}) {
   // 【R18】確かめる流れで選んだ候補（元の質問をもう一度答える間だけ、そのライブに決める）
   const previousBind = activeBind;
   activeBind = options.bind ?? null;
-  setBoundShow(activeBind?.type === "live" ? activeBind.id : null);
+  applyBind(activeBind);
   let usedClarify = null;
   // 【R18】段ごとの記録（どの段で答えが決まり、どの点検で止まったか。失敗の原因を自動で分けるため）
   let route = null;
@@ -3667,6 +3699,12 @@ export function answerQuestion(text, options = {}) {
         route = `${route}+refine`;
       }
     }
+    // 【R18】一覧が1件だけの答え：その項目を答えの曲・人にする（次の「それ」「その人」がそれを指す）
+    if (answer.status === QA_STATUS.ANSWER && answer.resultSet?.items?.length === 1 && !answer.pickedItem) {
+      const only = answer.resultSet.items[0];
+      if (answer.resultSet.type === "song" && !answer.answerSongId && SONG_BY_ID.has(only.songId ?? only.id)) answer = { ...answer, answerSongId: only.songId ?? only.id };
+      if (answer.resultSet.type === "member" && !answer.answerMemberId && !(answer.answerMemberIds ?? []).length && MEMBER_BY_ID.has(only.id)) answer = { ...answer, answerMemberId: only.id };
+    }
     routedIntent = answer.intent;
     const beforeGuards = answer;
     if (!answer.guarded) answer = guardDroppedConditions(parsed, answer, today);
@@ -3754,7 +3792,7 @@ export function answerQuestion(text, options = {}) {
     });
   }
   activeBind = previousBind;
-  setBoundShow(activeBind?.type === "live" ? activeBind.id : null);
+  applyBind(activeBind);
   const ended = typeof performance !== "undefined" ? performance.now() : Date.now();
   return {
     ...answer,

@@ -89,7 +89,9 @@ function candidateAttrs(candidate) {
   const year = date ? date.slice(0, 4) : /(\d{4})年/.exec(label)?.[1] ?? null;
   const day = /DAY\s*(\d)/i.exec(label)?.[1] ?? /(\d)日目/.exec(label)?.[1] ?? null;
   const time = /昼/.test(label) ? "昼" : /夜/.test(label) ? "夜" : /第?1部/.test(label) ? "1部" : /第?2部/.test(label) ? "2部" : null;
-  return { date, year, day: day ? Number(day) : null, time };
+  // 【R18】ライブの候補は、公演の日を全部持つ（「2021年1月17日の方」「2021年の方」でも選べるように）
+  const dates = [...new Set([date, ...(candidate.dates ?? candidate.attrs?.dates ?? [])].filter(Boolean))];
+  return { date, year, years: [...new Set([year, ...dates.map((value) => value.slice(0, 4))].filter(Boolean))], dates, day: day ? Number(day) : null, time };
 }
 
 // 候補を出した答えから、残す形にする（候補の質問・id があれば一緒に）
@@ -100,12 +102,14 @@ export function clarifyCandidatesOf(answer) {
     rerun: candidate.rerun ?? null,
     bind: candidate.bind ?? null,
     memberId: candidate.memberId ?? candidate.bind?.memberId ?? MEMBERS.find((member) => String(candidate.label ?? "").startsWith(member.name))?.id ?? null,
+    songId: candidate.songId ?? null,
     attrs: candidateAttrs(candidate),
+    dates: candidate.dates ?? candidate.attrs?.dates ?? null,
   }));
 }
 
 // ---- 返事を読む ----
-const LEAD = /^(じゃあ|じゃ|えっと|えーと|うーん|あ、|あっ|うん|はい|そう|あの)[、,\s]*/;
+const LEAD = /^((じゃあ|じゃ|えっと|えーと|うーん|あ、|あっ|うん|はい|そう|あの|ごめん|ごめんなさい|すみません|やっぱり|やっぱ)[、,\s]*)+/;
 const ORDINAL = [
   [/^(1|一|ひと)(番目|つ目|個目|こ目|コ目)|^最初の?(方|ほう|やつ|候補)?$|^一番上|^上の|^上$|^前者|^左/, 0],
   [/^(2|二|ふた)(番目|つ目|個目|こ目|コ目)|^下の|^下$|^後者|^右/, 1],
@@ -144,12 +148,12 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
   // 言い直しのときは、選んだ候補を除いた残りから選ぶ
   const pool = correction && !pending ? candidates.map((candidate, index) => ({ candidate, index })).filter((entry) => entry.index !== clarify.chosen) : candidates.map((candidate, index) => ({ candidate, index }));
   text = text.replace(CORRECTION, " ").replace(/^[、,\s]+/, "").trim();
-  const core = text.replace(/(のほう|の方|ほう|方|で|です|でお願い|をお願い|がいい|かな|のやつ|のこと|の)$/g, "").trim();
+  const core = text.replace(/(だった|でした|だよ|です)$/, "").replace(/(のほう|の方|ほう|方|で|です|でお願い|をお願い|がいい|かな|のやつ|のこと|の)$/g, "").trim();
   const choose = (entry, how) => ({ kind: "choose", index: entry.index, candidate: entry.candidate, correction: correction && !pending, note: `${correction && !pending ? "言い直しを受けて、" : "前に確かめた候補から"}「${entry.candidate.label}」を選んだとして、元の質問（${clarify.original}）に答えています（${how}）。` });
   // 両方
   if ((BOTH.test(core) || BOTH.test(text)) && pending) return { kind: "both", candidates: pool.map((entry) => entry.candidate), note: `前に確かめた候補の全部（${pool.map((entry) => entry.candidate.label).join("・")}）について、元の質問（${clarify.original}）に答えています。` };
-  // 言い直しで、残りが1つ
-  if (correction && !pending && pool.length === 1 && (!core || /^(もう|他|ほか|別|反対|片方|一方)/.test(core) || core.length <= 2)) return choose(pool[0], "残りの候補");
+  // 言い直しで、残りが1つ：その候補（返事に別の日付・名前があっても、候補は1つしか残っていない）
+  if (correction && !pending && pool.length === 1) return choose(pool[0], "残りの候補");
   if (!core) return correction && !pending ? { kind: "again", candidates: pool.map((entry) => entry.candidate), text: `どれのことですか？（前に選んだ「${candidates[clarify.chosen].label}」以外の候補です）` } : null;
   const key = (value) => String(value ?? "").normalize("NFKC").replace(/[「」『』（）()\s"]/g, "").toLowerCase();
   // 1. 名前（候補の名前の一部・候補の名前を含む返事）
@@ -182,10 +186,16 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
     const hit = pool.filter((entry) => entry.candidate.attrs.time === time);
     if (hit.length === 1) return choose(hit[0], "昼夜");
   }
-  // 5. 年（「去年の方」「2023年のほう」）
+  // 5. 日付（「2021年1月17日の方」）・年（「去年の方」「2023年のほう」）
+  const fullDate = /(20\d{2})年(\d{1,2})月(\d{1,2})日/.exec(core);
+  if (fullDate) {
+    const iso = `${fullDate[1]}-${String(fullDate[2]).padStart(2, "0")}-${String(fullDate[3]).padStart(2, "0")}`;
+    const hit = pool.filter((entry) => (entry.candidate.attrs.dates ?? [entry.candidate.attrs.date]).includes(iso));
+    if (hit.length === 1) return choose(hit[0], "日付");
+  }
   const year = relativeYear(core, options.today);
   if (year) {
-    const hit = pool.filter((entry) => entry.candidate.attrs.year === year);
+    const hit = pool.filter((entry) => (entry.candidate.attrs.years ?? [entry.candidate.attrs.year]).includes(year));
     if (hit.length === 1) return choose(hit[0], "年");
     if (!hit.length) return { kind: "again", candidates: pool.map((entry) => entry.candidate), text: `候補に${year}年のものはありません。どれのことですか？` };
   }
@@ -215,6 +225,24 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
     }
   }
   return null;
+}
+
+// 【R18】「その2曲、どっちが新しい？」「その2人が一緒に歌ってる曲」：確かめたときの候補（曲・人）を指す言葉を、候補の名前に置きかえる
+// 確かめたあとの答えに、同じ種類の2つ以上の答えが出ていたら（そちらを指している）、使わない
+export function rewriteCandidateSet(rawText, conversation, { latestCount = 0 } = {}) {
+  const clarify = conversation?.dialog?.clarify;
+  if (!clarify?.candidates?.length || clarify.candidates.length < 2 || latestCount >= 2) return null;
+  const raw = String(rawText ?? "").normalize("NFKC");
+  const phrase = /(その|この)(2|二|3|三|4|四)(曲|人|つ|作品)(の(うち|中で))?|候補の(うち|中で)?/.exec(raw);
+  const which = phrase ? null : /(どっち|どちら)(が|の方が|のほうが)/.exec(raw);
+  if (!phrase && !which) return null;
+  const songs = clarify.candidates.every((candidate) => candidate.songId);
+  const members = clarify.candidates.every((candidate) => candidate.memberId);
+  if (!songs && !members) return null;
+  const names = clarify.candidates.map((candidate) => (members ? MEMBERS.find((member) => member.id === candidate.memberId)?.name : String(candidate.label).replace(/^「|」$/g, ""))).filter(Boolean);
+  const joined = songs ? names.map((name) => `「${name}」`).join("と") : names.join("と");
+  const text = phrase ? raw.replace(phrase[0], `${joined}${phrase[4] ? phrase[4] : members ? "が" : "の"}`).replace(/(が|の)(が|の)/, "$1") : `${joined}、${raw}`;
+  return { text, note: `前に確かめた候補（${names.join("・")}）について答えています。` };
 }
 
 // 選んだことを残す

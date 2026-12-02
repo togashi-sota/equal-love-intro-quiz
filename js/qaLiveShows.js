@@ -148,8 +148,11 @@ const PLACE_NAMES = ["北海道", "青森", "岩手", "宮城", "秋田", "山�
 // 戻り値：{ shows, terms（会場・地名として使った言葉。公演の日を会場で絞るのに使う）}
 // 【R18】確かめる流れで選んだライブ（元の質問をもう一度答える間だけ、そのライブに決める）
 let boundShowKey = null;
-export function setBoundShow(key) {
+let boundPerfId = null;
+// key：ライブのまとまり／perfId：その中の公演（「2日目のほう」を選んだとき）
+export function setBoundShow(key, perfId = null) {
   boundShowKey = key ?? null;
+  boundPerfId = perfId ?? null;
 }
 
 export function matchLiveShows(rawText, options = {}) {
@@ -289,6 +292,8 @@ function matchesDay(label, date, day, allDates) {
 // 選んだライブの公演（曲順の記録）を、日・部と会場で絞る。
 // 戻り値：{ perfs, missing（聞かれた日の曲順が無い）, unverified（その日が「確かめられなかった公演」なら、その記録）, day }
 export function selectShowPerformances(show, rawText, { venueTerms = [], lastPerfId = null } = {}) {
+  // 【R18】確かめる流れで選んだ公演
+  if (boundPerfId && show.perfs.some((perf) => perf.id === boundPerfId)) return { perfs: show.perfs.filter((perf) => perf.id === boundPerfId), missing: false, unverified: [], day: null };
   let perfs = show.perfs.slice();
   let unverified = show.unverified.slice();
   if (venueTerms.length) {
