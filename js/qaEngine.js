@@ -1131,6 +1131,8 @@ function answerCommercials(memberId, parsed) {
       text: asksPeople && castOfList.length ? `「${what}」に出ている＝LOVE のメンバーは、${castOfList.map(nameOf).join("・")}です（登録上${list.length}件）。` : `「${what}」は、登録上${list.length}件です。`,
       details: list.slice(0, 12).map((cm) => `${formatQaDate(cmDate(cm))}：${cm.brand}${cm.title ? (/[「」]/.test(cm.title) ? ` ${cm.title}` : `「${cm.title}」`) : ""}（${cm.kind ?? ""}${coStar && cm.coStars ? `・共演 ${cm.coStars}` : ""}）`),
       resultSet: makeResultSet("commercial", what, commercialItems(list, cmDate, memberIdsOf), "asc"),
+      // 【R18】少ない件数なら、答えの CM を参照にする（「そのCMで共演したキャラクターは？」）
+      refs: list.length <= 3 ? list.map((cm) => ({ type: "commercial", id: cm.id })) : [],
       evidence: [evidence("CM・企業コラボの記録", { urls: list.flatMap((cm) => cm.sourceUrls ?? []).slice(0, 2) })],
       links: memberId ? [memberLink(memberId)] : [],
     });
@@ -2723,6 +2725,12 @@ function decide(parsed, today) {
     const hits = MEMBER_PROFILES.filter((profile) => profile.fanName?.text && normalizeTerm(profile.fanName.text) === normalizeTerm(fanNameAsk));
     if (hits.length === 1) return result(QA_STATUS.ANSWER, "fanNameMember", { text: `ファンの呼び方が「${hits[0].fanName.text}」なのは、${nameOf(hits[0].memberId)}です（ファンの間での呼び方として登録しているもの）。`, answerMemberId: hits[0].memberId, evidence: [evidence("メンバーの紹介（ファンの呼び方）")] });
   }
+  // 【R18】「その曲がBGMに使われたCMは？」：CM の説明に『（曲名）』と書かれた CM
+  if (song && /CM|コマーシャル/i.test(parsed.raw) && /BGM|使われ|流れ|起用|替え歌|タイアップ|使った/.test(parsed.raw)) {
+    const cms = COMMERCIALS.filter((cm) => String(cm.description ?? "").includes(`『${song.title}』`));
+    if (cms.length) return result(QA_STATUS.ANSWER, "commercialOfSong", { handled: ["commercial"], text: `「${song.title}」が使われた CM は、${cms.map((cm) => `${cm.brand}の${cm.kind ?? "CM"}「${String(cm.title ?? "").replace(/^「|」$/g, "")}」（${formatQaDate(cmDate(cm))}）`).join("・")}です（CM の説明より）。`, answerSongId: song.id, refs: cms.map((cm) => ({ type: "commercial", id: cm.id })), evidence: [evidence("CM・企業コラボの記録")] });
+    return notFound("commercialOfSong", `「${song.title}」が使われた CM は、CM・企業コラボの記録には登録されていません。`, { reason: "noData", handled: ["commercial"] });
+  }
   // 【R18】「（曲）が入ってるシングルの表題曲は？」：その曲の CD の表題曲
   if (song?.workId && /(入って(い)?る|収録(されて(い)?る)?)(シングル|CD|アルバム)の表題曲/.test(parsed.raw) && !/センター|発売|いつ|何枚目/.test(parsed.raw)) {
     const work = WORK_BY_ID.get(song.workId);
@@ -3143,6 +3151,14 @@ function resolveFollowUp(parsed, conversation) {
       if (first && last) return { kind: "rewrite", texts: [sortRaw.replace(ends[0], `${first}と${last}`)], note: `前の答えの並び（${conversation.lastResultSet.label}）の${ends[1]}（${first}）と${ends[3]}（${last}）について答えています。` };
     }
   }
+  // 【R18】「（CD の一覧）その中でセンターが大谷映美里の曲は？」：一覧の作品の表題曲（配信限定はその曲）で、センターにその人がいる曲
+  if (conversation.lastResultSet?.type === "work" && parsed.memberIds.length === 1 && /センター/.test(parsed.raw) && /その中|そのうち|この中/.test(parsed.raw)) {
+    const workIds = conversation.lastResultSet.items.map((entry) => entry.id);
+    const name = nameOf(parsed.memberIds[0]);
+    const songs = SONGS.filter((song) => workIds.includes(song.workId) && (song.category === CATEGORY.TITLE_TRACK || String(song.workId).startsWith("digital-")) && (song.center ?? []).includes(name));
+    const set = conversation.lastResultSet;
+    return { kind: "answerText", answer: songs.length ? result(QA_STATUS.ANSWER, "resultFilter", { text: `前の答えの一覧（${set.label}）の中で、${name}がセンターの曲は${songs.map((song) => `「${song.title}」`).join("・")}です。`, answerSongId: songs.length === 1 ? songs[0].id : null, resultSet: songs.length > 1 ? makeResultSet("song", `${set.label}の中で${name}がセンターの曲`, songItems(songs), "asc") : null, contextNote: `前の答えの一覧（${set.label}）の表題曲で見ました。` }) : notFound("resultFilter", `前の答えの一覧（${set.label}）には、${name}がセンターの曲はありません。`, { reason: "noData" }) };
+  }
   // 【R18】「その表題曲のセンターは？」：前の答えが CD の一覧なら、その CD の表題曲の一覧として扱う
   // 「その中で〜」は表題曲の一覧への操作に、それ以外は表題曲ごとに同じことを聞いてまとめる（1曲ずつの答えは、それぞれの点検を通っている）
   const titleOfWorks = /(その|それらの|それぞれの|この)(シングル|CD|作品)?(の)?表題曲/.exec(parsed.raw.normalize("NFKC"));
@@ -3381,7 +3397,7 @@ function resolveFollowUp(parsed, conversation) {
     }
   }
   // 【R18】「ソロ曲は除いて」「表題曲以外で」：「その中で」が無い短い言い方でも、前の曲の一覧から種類を除く
-  if (conversation.lastResultSet?.type === "song" && normalizeTerm(parsed.raw).length <= 16 && /(表題曲|全員曲|ユニット曲|ソロ曲|ソロ|Wセンター|ダブルセンター)(の曲)?(は|を)?(除いて|除く|除き|以外|抜きで|抜いて)/.test(parsed.raw)) {
+  if (conversation.lastResultSet?.type === "song" && normalizeTerm(parsed.raw).length <= 16 && /(表題曲|全員曲|ユニット曲|ソロ曲|ソロ|Wセンター|ダブルセンター|アルバム|配信限定)(の曲)?(は|を)?(除いて|除く|除き|以外|抜きで|抜いて)/.test(parsed.raw)) {
     const op = detectResultOp(`その中で${parsed.raw}`, conversation.lastResultSet, { memberIds: [], year: null, hasOtherEntity: false });
     if (op) return { kind: "resultOp", op: { ...op, raw: parsed.raw, ...songListConstraints(parseQuestion(`その中で${parsed.raw}`), conversation.lastResultSet, op) } };
   }
@@ -3501,7 +3517,10 @@ function resolveFollowUp(parsed, conversation) {
     const show = liveShowByKey(conversation.selectedLiveId);
     const raw = parsed.raw.normalize("NFKC");
     const named = matchLiveShows(raw, {}).shows;
-    const namesOther = named.length > 0 && !named.some((entry) => entry.key === show?.key);
+    // 【R18】「アリーナツアー2024の〜」：質問に書かれた年が、選んでいたライブの年と違えば、別のライブの質問
+    const yearInRaw = /(20\d{2})/.exec(raw)?.[1];
+    const otherYear = Boolean(yearInRaw && show && !String(show.startDate ?? "").startsWith(yearInRaw) && !String(show.endDate ?? "").startsWith(yearInRaw));
+    const namesOther = otherYear || (named.length > 0 && !named.some((entry) => entry.key === show?.key));
     if (show && !namesOther) {
       const bareDay = dayAsked(raw) && raw.replace(/DAY\s*[12]|[12一二]日目|最終日|初日|昼公演|夜公演|のほう|の方|は|って|[？?\s]/gi, "").length <= 1;
       const videoFollow = asksShowVideo(raw) || (["showVideo", "liveVideos", "countdown"].includes(conversation.lastIntent) && /いつ|発売日|何日|どの曲|収録|入って/.test(raw));
@@ -4433,6 +4452,15 @@ export function answerQuestion(text, options = {}) {
     }
     if (!answer) answer = decide(original, today);
     // 「〜だと？」「〜の場合は？」のように、前の質問の条件を言いかえる短い質問だけ（「今日の天気は？」には使わない）
+    // 【R18】「配信限定も含めると？」「ソロ曲も入れたら？」：前の質問に条件を足して聞き直す
+    if (answer.status === QA_STATUS.UNKNOWN && conversation?.lastQuestion && parsed.loose.length <= 16 && !parsed.memberIds.length && !parsed.songIds.length && /(も|を)(含めると|入れると|含めたら|入れたら|含めて|入れて)[？?]?$/.test(original.raw.trim())) {
+      const condition = original.raw.trim().replace(/^(じゃあ|では|あと)[、,\s]*/, "").replace(/[？?]$/, "");
+      const retried = answerQuestion(`${conversation.lastQuestion.replace(/[？?]$/, "")}（${condition.replace(/(含めると|入れると|含めたら|入れたら)$/, "含めて")}）`, { today, noDecompose: true });
+      if (retried.status === QA_STATUS.ANSWER) {
+        answer = { ...retried, guarded: true };
+        contextNote = `前の質問（${conversation.lastQuestion}）に「${condition}」を足して答えています。`;
+      }
+    }
     if (answer.status === QA_STATUS.UNKNOWN && conversation?.lastQuestion && parsed.loose.length <= 12 && !parsed.memberIds.length && !parsed.songIds.length && /(だと|なら|だったら|の場合(は)?|の方は|のほうは)[？?]?$/.test(original.raw.trim())) {
       const joined = parseQuestion(`${conversation.lastQuestion} ${original.raw.replace(/^(じゃあ|では|あと)[、,\s]*/, "")}`);
       const tried = decide(joined, today);

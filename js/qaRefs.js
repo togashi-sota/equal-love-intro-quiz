@@ -137,14 +137,20 @@ const ANAPHOR_TYPES = {
 
 // 聞いていること（属性）と、それを持つ参照の種類
 const ATTRIBUTES = [
+  // 【R18】CM で共演したキャラクター・人（「役」より先に見る：「共演したキャラクター」は役名ではない）
+  { key: "cmCoStar", re: /共演(した|してる|している)?(キャラ|俳優|タレント|芸人|人)/, types: [REF_TYPE.COMMERCIAL] },
   { key: "role", re: /役名|何の役|なんの役|何役|どんな役|誰の役|役は|役って|役を|キャラ(クター)?(名|は|って)/, types: [REF_TYPE.VOICE, REF_TYPE.STAGE, REF_TYPE.ACTIVITY, REF_TYPE.ANIME] },
   { key: "weekday", re: /何曜|なん曜|曜日/, types: [REF_TYPE.ACTIVITY] },
   { key: "time", re: /何時|なんじ|時間帯|放送時間|時から|時スタート/, types: [REF_TYPE.ACTIVITY] },
   { key: "station", re: /どこの(局|放送局|番組|ラジオ)|何(の)?局|放送局|どこで(聴|聞|見|観)|どの局/, types: [REF_TYPE.ACTIVITY, REF_TYPE.TV] },
   { key: "collab", re: /コラボ|一緒に歌|共演した(アーティスト|歌手|人)/, types: [REF_TYPE.TV] },
+  // 【R18】CM で共演したキャラクター（出演者の言葉より先に見る）
+  { key: "cmCoStar", re: /共演(した|してる|している)?(キャラ|俳優|タレント|芸人)/, types: [REF_TYPE.COMMERCIAL] },
   { key: "cast", re: /誰が出|だれが出|出演者|出てる(人|メンバー|の)|出てた(人|メンバー|の)|ほかに誰|他に誰|共演|一緒に出|誰と(出|共演)|声優(で|として|を)|務めたのは誰|担当したのは誰|やったのは誰|したのは誰/, types: [REF_TYPE.COMMERCIAL, REF_TYPE.STAGE, REF_TYPE.VOICE, REF_TYPE.ACTIVITY, REF_TYPE.TV, REF_TYPE.ANIME] },
   { key: "songs", re: /何(を)?歌|なに(を)?歌|歌った曲|披露した曲|何の曲|どの曲/, types: [REF_TYPE.TV] },
   { key: "kind", re: /テレビCM|WebCM|ウェブCM|どんなCM|何のCM|種類/i, types: [REF_TYPE.COMMERCIAL] },
+  // 【R18】CM で共演した人・キャラクター：共演者の登録、無ければ説明の「（名前）と共演」
+  { key: "cmCoStar", re: /共演(した|してる|している)?(人|キャラ|俳優|タレント|芸人|の)|一緒に出(た|てる)(人|キャラ)/, types: [REF_TYPE.COMMERCIAL] },
   { key: "frequency", re: /月に何回|週に何回|何回放送|放送の(回数|頻度)|頻度/, types: [REF_TYPE.ACTIVITY] },
   { key: "date", re: /いつ|公開日|放送日|発表日|何日|何年|時期|頃|ころ|日付/, types: [REF_TYPE.COMMERCIAL, REF_TYPE.STAGE, REF_TYPE.VOICE, REF_TYPE.ACTIVITY, REF_TYPE.TV, REF_TYPE.ANIME] },
   { key: "venue", re: /どこで(やっ|上演|公演|開催)|会場|劇場|球場|スタジアム(は|って|どこ)|場所(は|って)|どこの(球場|会場)|どの大会|大会(は|って|名)/, types: [REF_TYPE.STAGE, REF_TYPE.ACTIVITY] },
@@ -770,6 +776,11 @@ function answerFacts(refs, key, { topicMemberId, today, raw }) {
       const songs = (record.songs ?? []).map((song) => `「${song.title}」`);
       if (songs.length) { lines.push(`${label}：${songs.join("・")}`); found += 1; }
       else lines.push(`${label}：披露曲は確認できていません`);
+    } else if (key === "cmCoStar" && ref.type === REF_TYPE.COMMERCIAL) {
+      const described = [...String(record.description ?? "").matchAll(/(?:キャラクター)?[「『]([^」』]+)[」』]と共演/g)].map((match) => match[1]);
+      const coStars = [record.coStars, ...described].filter(Boolean);
+      if (coStars.length) { lines.push(`${label}：${coStars.join("・")}`); found += 1; }
+      else lines.push(`${label}：共演の記録はありません`);
     } else if (key === "kind" && ref.type === REF_TYPE.COMMERCIAL) {
       lines.push(`${label}：${record.kind ?? "種類の登録なし"}`);
       if (record.kind) found += 1;
@@ -798,7 +809,7 @@ function answerFacts(refs, key, { topicMemberId, today, raw }) {
       else lines.push(`${label}：日付は登録されていません`);
     }
   }
-  const keyLabel = { frequency: "放送の回数", collab: "コラボ", role: "役名", weekday: "放送の曜日", time: "放送の時間", station: "放送局", cast: "出演者", songs: "披露した曲", kind: "CMの種類", venue: "期間・会場", status: "今の状況", date: "時期" }[key] ?? "時期";
+  const keyLabel = { frequency: "放送の回数", cmCoStar: "共演", collab: "コラボ", role: "役名", weekday: "放送の曜日", time: "放送の時間", station: "放送局", cast: "出演者", songs: "披露した曲", kind: "CMの種類", venue: "期間・会場", status: "今の状況", date: "時期" }[key] ?? "時期";
   const evidenceLabel = { anime: "＝LOVE の紹介（アニメの主題歌）", commercial: "CM・企業コラボの記録", stage: "舞台の出演記録", voice: "声優の出演記録", activity: "個人活動の記録", tv: "音楽番組の出演記録" }[rows[0].ref.type];
   if (!found) {
     return make("notFound", "refFacts", { reason: "noData", subjectLabel, text: `${subjectLabel}の${keyLabel}は、アプリに登録されていません。`, details: lines.slice(0, 8), evidence: [source(evidenceLabel)] });

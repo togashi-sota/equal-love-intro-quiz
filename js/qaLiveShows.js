@@ -159,7 +159,9 @@ export function setBoundShow(key, perfId = null) {
 }
 
 export function matchLiveShows(rawText, options = {}) {
-  const found = matchLiveShowsFree(rawText, options);
+  // 【R18】頭のつなぎの言葉（「じゃあ、」「ちなみに」「話変わるけど」）は、ライブの名前を探す言葉にしない
+  const cleaned = String(rawText ?? "").normalize("NFKC").replace(/^(じゃあ|じゃ|では|それじゃあ|ちなみに|ところで|話は変わるけど|話変わるけど|話変わって|あと)[、,\s]*/, "");
+  const found = matchLiveShowsFree(cleaned, options);
   if (!boundShowKey) return found;
   const bound = liveShowByKey(boundShowKey);
   return bound ? { ...found, shows: [bound] } : found;

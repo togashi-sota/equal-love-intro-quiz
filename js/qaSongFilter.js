@@ -63,6 +63,8 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
   else if (/ユニット曲/.test(raw)) add({ key: "category", label: "ユニット曲", test: (song) => song.category === CATEGORY.UNIT_SONG });
   else if (/カップリング/.test(raw)) add({ key: "category", label: "カップリング曲", test: (song) => song.category !== CATEGORY.TITLE_TRACK && song.category !== CATEGORY.SPECIAL });
   // 【R18】「配信限定シングル」：配信だけで出た作品の曲
+  // 【R18】「アルバムの曲は除いて」：アルバムが最初の CD の曲を除く
+  if (/アルバム(の曲|曲)?(は|を)?(除いて|除く|除き|除いた|以外|抜きで|抜いて)/.test(raw)) add({ key: "albumNot", op: "ne", label: "アルバムの曲を除く", test: (song) => !String(song.workId ?? "").startsWith("album-") }, true);
   // 「配信限定は入れないで」「配信限定を除いて」：配信限定ではない曲（「配信限定も含めて」は絞らない）
   const digitalNegated = /(配信限定|配信シングル|デジタルシングル)(の曲)?(は|を)?(入れないで|入れずに|除いて|除く|除き|以外|抜きで|抜いて|含めないで|含まない)/.test(raw);
   const digitalIncluded = /(配信限定|配信シングル|デジタルシングル)(の曲)?(も|を)(含めて|含めると|入れて|入れると|含む)/.test(raw);

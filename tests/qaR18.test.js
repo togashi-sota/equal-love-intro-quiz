@@ -252,6 +252,13 @@ function runCrossTests() {
   assertEqual(ask("斎藤さんがセンターの表題曲は？").status, "candidates", "R34 どちらの人の字でもない「斎藤さん」は確かめる（「齋藤」「齊藤」はその人）");
   assertEqual(ask("齋藤樹愛羅の誕生日は？").status, "answer", "R34 名前まであれば確かめない");
   assertEqual(last(["「ラストノートしか知らない」のセンターは？", "その曲を初めて披露したのはいつ？", "そのライブで「拝啓 貴方様」を歌ったのは？"]).text.includes("佐々木舞香"), true, "R34 初めて披露した公演に決めて「そのライブで〜を歌ったのは」");
+  // 【R18（その35）】
+  assertEqual(last(["有明アリーナのライブの1曲目は？", "2番目の方", "じゃあ、アリーナツアー2024のファイナルの会場は？"]).text.includes("2024"), true, "R35 年の違うライブの名前を書いたら、選んでいたライブの続きにしない");
+  assertEqual(last(["「超特急逃走中」のセンターは？", "その曲がBGMに使われたCMは？"]).text.includes("ホットペッパービューティー"), true, "R35 曲が使われた CM");
+  assertEqual(last(["2026年にグループで出たテレビCMは？", "そのCMで共演したキャラクターは？"]).text.includes("マイナちゃん"), true, "R35 CM で共演したキャラクター（説明の「と共演」）");
+  const dig = askFlow(["2025年に出たCDシングルは？", "配信限定も含めると？", "その中でセンターが大谷映美里の曲は？"]);
+  assertEqual(dig[1].text.includes("3作") && dig[2].text.includes("内緒バナシ"), true, "R35 条件を足して聞き直す → 作品の一覧の中でセンター");
+  assertEqual(last(["髙松瞳がセンターの表題曲は？", "そのうち2019年以降のものは？", "アルバムの曲は除いて"]).text.includes("4件"), true, "R35 アルバムの曲を除く");
 }
 
 export async function runQaR18Tests() {
