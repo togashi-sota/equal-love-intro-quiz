@@ -11,6 +11,9 @@ import { LIVE_EVENTS } from "../js/data/liveHistory.js";
 import { judgeQaCase, loadSeedCalendarForQaTests } from "./qaNatural.test.js";
 import { QA_FAKE_YOUTUBE, QA_FAKE_NEWS } from "./fixtures/qa/qaFakeSources.js";
 import { QA_R16_DEV, QA_R16_DEV_TODAY } from "./qaR16.dev.js";
+import { QA_R16_EVAL5 } from "./qaR16.eval5.js";
+import { matchLiveShows, selectShowPerformances, liveShowByKey } from "../js/qaLiveShows.js";
+import { findUnhandledCondition } from "../js/qaGuards.js";
 import { assertEqual } from "./test-utils.js";
 
 const TODAY = QA_R16_DEV_TODAY;
@@ -18,6 +21,7 @@ const TODAY = QA_R16_DEV_TODAY;
 // 未知の評価の記録（一度だけ測った値。あとから書き換えない）
 export const QA_R16_RECORDED = Object.freeze({
   note: "未知の集は、別の担当がデータだけを見て作り、実装する人が見る前に一度だけ測った。そのあと外れを見て直した集は、以後は未知の成績に数えない",
+  eval5: { v422: "92/160（57.5%）・誤回答39（24.4%）", r16FirstShot: "95/160（59.4%）・誤回答38（23.8%）（R16 サイクル1・2 のあと、見る前に一度だけ）", note: "このあと外れを見て直したので、以後は未知の成績に数えない（回帰に使う）" },
 });
 
 function ask(question, conversation = null) {
@@ -30,6 +34,39 @@ function askFlow(questions) {
   return answer;
 }
 const textOf = (answer) => [answer.text, ...(answer.details ?? [])].join("\n");
+
+// 第5集（一度だけ測ったあと直すのに使った）：回帰として、誤回答が増えていないか
+function runEval5Regression() {
+  const results = QA_R16_EVAL5.map((testCase) => ({ testCase, answer: Array.isArray(testCase.q) ? askFlow(testCase.q) : ask(testCase.q) })).map(({ testCase, answer }) => ({ q: testCase.q, verdict: judgeQaCase(testCase, answer), text: answer.text }));
+  const correct = results.filter((item) => item.verdict === "correct").length;
+  const wrong = results.filter((item) => item.verdict === "wrong");
+  console.log(`R16 回帰（第5集・直すのに使った）${correct}/${results.length}・誤回答 ${wrong.length}（R16 の一度だけの測定：${QA_R16_RECORDED.eval5.r16FirstShot}）`);
+  wrong.forEach((item) => console.log(`  誤回答：${JSON.stringify(item.q)} → ${item.text.slice(0, 60)}`));
+  assertEqual(wrong.length <= 1, true, "R16 回帰（第5集）：誤回答 1以下（判定の文字列による1件を除く）");
+  assertEqual(correct / results.length >= 0.95, true, `R16 回帰（第5集）：正答 95%以上（${correct}/${results.length}）`);
+}
+
+// ライブのまとまり・登録の無い日・条件の点検
+function runLiveShowAndGuardTests() {
+  const ig = matchLiveShows("IGアリーナの1日目のセトリ").shows;
+  assertEqual(ig.length, 1, "ライブ：IGアリーナは1つのライブ");
+  const day1 = selectShowPerformances(ig[0], "1日目");
+  assertEqual([day1.perfs.length, day1.missing, day1.unverified.length > 0], [0, true, true], "ライブ：曲順の無い日は空（ほかの日で代わりに答えない）・確かめられなかった公演の記録");
+  const answer = ask("IGアリーナの1日目のセトリ");
+  assertEqual([answer.status, answer.reason, textOf(answer).includes("祝祭")], [QA_STATUS.NOT_FOUND, "noData", false], "ライブ：「IGアリーナの1日目」は登録なし（DAY2 の曲順を出さない）");
+  assertEqual(matchLiveShows("娘がイコラブ好きでライブのBlu-rayをあげたい").shows.length, 0, "ライブ：グループ名・普通の言葉で、ライブの題名に当てない");
+  assertEqual(Boolean(liveShowByKey("live-7th-anniversary")?.videos.length), true, "ライブ：映像商品をライブにつなぐ");
+  assertEqual(findUnhandledCondition("2018年に出た曲で髙松瞳以外がセンターの曲", { status: "answer", intent: "songsCenteredBy" })?.key, "negation", "点検：「以外」を扱えない答え方は確定しない");
+  assertEqual(findUnhandledCondition("東京ドームって1月じゃない？", { status: "answer", intent: "eventByName" }), null, "点検：確かめる言い方の「じゃない？」は除く条件ではない");
+  const dropped = ask("国立競技場のライブでやった佐々木舞香センターの曲");
+  assertEqual([dropped.status, textOf(dropped).includes("あの子コンプレックス")], [QA_STATUS.ANSWER, false], "条件：ライブ × センター（国立で歌っていない曲を出さない）");
+  const age = ask("東京ドーム初日の日に髙松瞳は何歳になる？");
+  assertEqual(textOf(age).includes("26歳"), true, "日付：予定の日の年齢");
+  const inferred = ask("野口衣織のショート動画");
+  assertEqual([inferred.status, inferred.reason, textOf(inferred).includes("推定")], [QA_STATUS.ANSWER, "inferredOnly", true], "YouTube：推定だけのときは「推定」と分かる形で");
+  const chain = askFlow(["2021年のライブ", "武道館の公演", "ユニットの曲は何やった？", "その中でソロの曲は？"]);
+  assertEqual([textOf(chain).includes("My Voice Is For You"), textOf(chain).includes("流星群")], [true, false], "会話：その日の歌唱の注記でソロを選ぶ");
+}
 
 function runDevSet() {
   const results = QA_R16_DEV.map((testCase) => ({ testCase, answer: Array.isArray(testCase.q) ? askFlow(testCase.q) : ask(testCase.q) })).map(({ testCase, answer }) => ({ q: testCase.q, verdict: judgeQaCase(testCase, answer), text: answer.text }));
@@ -121,6 +158,8 @@ export async function runQaR16Tests() {
   setQaNewsProvider(() => QA_FAKE_NEWS);
   try {
     runDevSet();
+    runEval5Regression();
+    runLiveShowAndGuardTests();
     runResultSetTests();
     runConversationChainTests();
     runEvidenceTests();
