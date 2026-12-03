@@ -63,7 +63,7 @@ export function resolveOrdinalReference(rawText, conversation, tools) {
 
 // ---- 2. 言い直し（同じ種類の値を入れかえて、前の質問をもう一度） ----
 const RETRY_LEAD = /^((やっぱり|やっぱ|あ、|あっ|ごめん|ごめんなさい|いや|そうじゃなくて|じゃなくて|そっちじゃなくて|違う|ちがう|違った)[、,\s]*)+/;
-const RETRY_TAIL = /(にして(ください)?|のほうにして|の方にして|のほうだった|の方だった|だった|のほうで|の方で|でお願い|のほうも(教えて|知りたい)?|の方も(教えて|知りたい)?|も教えて|も知りたい|のほうは|の方は)[。！!？?]*$/;
+const RETRY_TAIL = /(にして(ください)?|のほうにして|の方にして|のほうだった|の方だった|だった|のほうで|の方で|でお願い|のほうも(教えて|知りたい)?|の方も(教えて|知りたい)?|も教えて|も知りたい|のほうは|の方は|(のほう|の方)(を)?(見せて|教えて|知りたい|お願い))[。！!？?]*$/;
 // 値の種類と読み方
 const SLOT_TYPES = [
   { type: "day", re: /(DAY\s*\d|\d日目|初日|最終日|千秋楽)/i },
@@ -92,6 +92,12 @@ export function resolveSlotRetry(rawText, conversation, tools) {
     if (tools.otherEntityCount(core) > 0 || core.replace(/(ちゃん|さん|くん|の|ほう|方|で|は|も)/g, "").length > 8) return null;
   } else if (core.replace(slot.value, "").replace(/(の|ほう|方|で|は|も|を|が|って)/g, "").trim().length > 2) return null;
   const topicWord = topic ? topic[2].replace(/(色|カラー)$/, "$1") : null;
+  // 前の答えが2日分（2公演分）をまとめて答えていて、前の質問に日・部が無いとき：前の質問に日・部を足して聞き直す（「初日のほうを見せて」）
+  const latest = turns[0];
+  const latestQuestion = String(latest?.effectiveQuestion ?? latest?.question ?? "").normalize("NFKC");
+  if ((slot.type === "day" || slot.type === "part") && latest?.status === "answer" && !SLOT_TYPES.find((entry) => entry.type === slot.type).re.test(latestQuestion) && /(\d)日分|公演によって|曲順が登録されている(\d)公演|DAY1.*DAY2|昼.*夜|1部.*2部/.test(String(latest.answerText ?? "")) && latestQuestion.length >= 8) {
+    return { text: `${latestQuestion.replace(/[？?。]$/, "")} ${slot.value}`, note: `前の質問（${latestQuestion}）を「${slot.value}」に決めて答えています。` };
+  }
   for (const turn of turns.slice(0, 5)) {
     const question = String(turn.effectiveQuestion ?? turn.question ?? "").normalize("NFKC");
     // 前の質問が、それだけで読める質問のときだけ（「新しい方の武道館（2023年）で」のような返事の切れ端は入れかえない）
