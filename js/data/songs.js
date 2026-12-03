@@ -780,6 +780,8 @@ export const SONGS = [
     workId: "digital-04",
     title: "内緒バナシ",
     searchReading: "ないしょばなし",
+    // 【2026-12-03】音声入力では「内緒話」と書かれることが多い（本人の実際の聞き方「内緒話っていつ出た」）
+    searchAliases: [{ text: "内緒話", reading: "ないしょばなし" }],
     category: CATEGORY.GROUP_SONG,
     releaseDate: "2025-08-22",
     single: "配信限定シングル「内緒バナシ」",
