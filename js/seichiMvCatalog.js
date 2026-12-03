@@ -152,9 +152,10 @@ function buildSongRow(song, { ledgerMap, locationsBySong, membersById, nicknames
 
   let locationState = "unknown";
   if (locations.length > 0) locationState = locations.every((item) => item.status === "probable") ? "probable" : "found";
+  // MV が無い曲は「MV はありません」を先に（台帳の locationResearch が not-applicable でも、「スタジオなど」と出さない）
+  else if (ledger?.mv === "none") locationState = "no-mv";
   else if (ledger?.locationResearch === "not-applicable") locationState = "not-applicable";
   else if (ledger?.locationResearch === "not-found") locationState = "not-found";
-  else if (ledger?.mv === "none") locationState = "no-mv";
 
   const memberIds = new Set(locations.flatMap((item) => item.appearance.memberIds ?? []));
   const memberNames = [...memberIds].map((id) => membersById.get(id)?.name).filter(Boolean);
@@ -237,7 +238,7 @@ export function workLocationSpotIds(work) {
 export function locationStateText(row) {
   if (row.locationState === "found") return "";
   if (row.locationState === "probable") return "";
-  if (row.locationState === "not-applicable") return "撮影地の対象外（スタジオなど）";
+  if (row.locationState === "not-applicable") return "実際の撮影地の対象外（スタジオ・アニメなど）";
   if (row.locationState === "not-found") return "撮影地は調べましたが、見つかっていません";
   if (row.locationState === "no-mv") return "MV はありません";
   return "撮影地はまだ確認できていません";

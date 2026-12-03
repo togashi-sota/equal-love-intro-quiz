@@ -130,6 +130,8 @@ function runMvCatalogTests() {
   console.log("--- 聖地巡礼 UX v2：MV・作品から探す（MV 図鑑） ---");
   const catalog = buildMvCatalog({ songs: SONGS, discography: DISCOGRAPHY, index, ledger: SEICHI_MV_LEDGER, profiles: MEMBER_PROFILES, sortSongs: (songs, work) => sortSongsByTrackList(songs, work.trackList) });
   assertEqual([SEICHI_MV_LEDGER.length, catalog.works.length, catalog.songCount], [SONGS.length, DISCOGRAPHY.length, SONGS.length], "台帳は全曲ぶん（2026-12-03 の調べ）。作品・曲は全部（曲を消さない）");
+  const kioku = catalog.works.flatMap((work) => work.songs).find((item) => item.title === "記憶のどこかで");
+  assertEqual([kioku?.video?.kind ?? null, locationStateText(kioku)], ["video", "MV はありません"], "台帳で MV が無い曲（記憶のどこかで）は「MV はありません」（「スタジオなど」と出さない）");
   assertEqual([catalog.works[0].label, catalog.works[0].title, catalog.works[16].label, catalog.works[16].title], ["1st SINGLE", "＝LOVE", "17th SINGLE", "絶対アイドル辞めないで"], "1st シングルから作品の順。札は【17th SINGLE】の形");
   assertEqual([ordinalOf(1), ordinalOf(2), ordinalOf(3), ordinalOf(11), ordinalOf(12), ordinalOf(13), ordinalOf(21), ordinalOf(22)], ["1st", "2nd", "3rd", "11th", "12th", "13th", "21st", "22nd"], "番号の英語の書き方");
   assertEqual([workLabelOf("album-01", "album"), workLabelOf("digital-04", "digital")], ["1st ALBUM", "配信シングル"], "アルバム・配信の札");
@@ -186,7 +188,7 @@ function runMvCatalogTests() {
   const rowB = (title) => w17b.songs.find((item) => item.title === title);
   assertEqual(
     [rowB("絶対アイドル辞めないで").video?.kind, rowB("絶対アイドル辞めないで").video?.videoId, locationStateText(rowB("絶対アイドル辞めないで")), rowB("仲直りシュークリーム").video?.kind, rowB("仲直りシュークリーム").locations.length],
-    ["mv", "AAAAAAAAAAA", "撮影地の対象外（スタジオなど）", "video", 1],
+    ["mv", "AAAAAAAAAAA", "実際の撮影地の対象外（スタジオ・アニメなど）", "video", 1],
     "台帳があれば台帳のとおり（MV あり・撮影地の対象外／MV なし＝公式の動画と呼ぶ。撮影地のデータは消さない）"
   );
 }
@@ -513,7 +515,7 @@ async function runPhase2Tests() {
     const songLine = (title) => [...main.querySelectorAll(".seichi-mv-song")].find((element) => element.querySelector(".seichi-mv-song-title")?.textContent === title);
     assertEqual(
       [songLine("絶対アイドル辞めないで")?.querySelector(".seichi-badge--mv")?.textContent, songLine("絶対アイドル辞めないで")?.querySelector(".seichi-mv-none")?.textContent, songLine("仲直りシュークリーム")?.querySelector(".seichi-badge--video")?.textContent, songLine("仲直りシュークリーム")?.querySelectorAll(".seichi-mv-loc").length],
-      ["MV", "撮影地の対象外（スタジオなど）", "公式の動画", 1],
+      ["MV", "実際の撮影地の対象外（スタジオ・アニメなど）", "公式の動画", 1],
       "台帳どおり：MV／公式の動画の呼び分け・撮影地の対象外。撮影地のデータは消さない"
     );
     main.querySelector(".seichi-mv-work-head").click();
