@@ -160,7 +160,9 @@ export const QA_VOICE_TEXTS = Object.freeze({
   keyboardShort: "使いたくないときは、キーボードの音声入力（キーボードのマイクのボタン）でも入力できます。",
   cancel: "使わない",
   close: "閉じる",
-  listening: "聞いています。話し終わると自動で止まります。",
+  // 聞いている間も、声をどこで文字にしているかを書く（端末内か、ブラウザの音声認識か）
+  listeningLocal: "聞いています（声は端末の中で文字にします）。話し終わると自動で止まります。",
+  listeningRemote: "聞いています（声はブラウザの音声認識で文字にします）。話し終わると自動で止まります。",
   starting: "マイクの準備をしています…",
   stop: "止める",
   inserted: "認識した文を入力欄に入れました。確かめて（必要なら直して）、［質問する］を押してください。自動では質問しません。",
@@ -453,7 +455,7 @@ export function attachQaVoiceInput(options) {
       const stopButton = el("button", "qa-voice-stop", QA_VOICE_TEXTS.stop);
       stopButton.type = "button";
       stopButton.addEventListener("click", () => stop("user"));
-      setStatus(QA_VOICE_TEXTS.listening, [stopButton]);
+      setStatus(mode === QA_VOICE_MODE.LOCAL ? QA_VOICE_TEXTS.listeningLocal : QA_VOICE_TEXTS.listeningRemote, [stopButton]);
       status.classList.add("is-listening");
     };
     recognition.onresult = (event) => {

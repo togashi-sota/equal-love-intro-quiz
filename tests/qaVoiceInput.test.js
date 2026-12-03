@@ -129,6 +129,7 @@ async function runRemoteFlowTests() {
     assertEqual([recognition.lang, recognition.interimResults, recognition.continuous, recognition.processLocally === true], ["ja-JP", true, false, false], "マイク入力：日本語・途中の文あり・1回だけ。端末内と確かめていないので processLocally にしない");
     recognition.onstart();
     assertEqual([ui.voice.button.getAttribute("aria-label"), ui.voice.button.classList.contains("is-listening"), Boolean(ui.host.querySelector(".qa-voice-stop"))], ["マイクを止める", true, true], "マイク入力：聞いている間は、ボタンが停止の形（読み上げは「マイクを止める」）・止めるボタン");
+    assertEqual(ui.host.textContent.includes("ブラウザの音声認識で文字にします"), true, "マイク入力：聞いている間も、声をどこで文字にしているかを書く（ブラウザの音声認識）");
     recognition.onresult(interimEvent("内緒話って"));
     assertEqual([ui.host.textContent.includes("内緒話って"), ui.input.value], [true, ""], "マイク入力：途中の文は案内に出すだけ（入力欄はまだ変えない）");
     recognition.onresult(finalEvent("内緒話っていつ出た"));
@@ -280,6 +281,8 @@ async function runLocalAndKeyboardTests() {
     assertEqual([ui.voice.getState().panel, ui.host.textContent.includes("端末の中"), local.instances.length], ["local", true, 0], "マイク入力：端末内の認識が使えるときも、初めは説明（権限の説明）を出す");
     ui.host.querySelector(".qa-voice-use").click();
     assertEqual([local.instances[0].processLocally, local.instances[0].startCalls, storage.map.get(QA_VOICE_CONSENT_KEY)], [true, 1, QA_VOICE_CONSENT.LOCAL], "マイク入力：端末内の認識は processLocally = true で始め、同意は「端末内だけ」");
+    local.instances[0].onstart();
+    assertEqual(ui.host.textContent.includes("端末の中で文字にします"), true, "マイク入力：端末内の認識で聞いている間は、そう書く");
     local.instances[0].onend();
     ui.voice.button.click();
     await tick();
