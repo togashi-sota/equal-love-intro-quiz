@@ -129,7 +129,7 @@ function runModelTests() {
 function runMvCatalogTests() {
   console.log("--- 聖地巡礼 UX v2：MV・作品から探す（MV 図鑑） ---");
   const catalog = buildMvCatalog({ songs: SONGS, discography: DISCOGRAPHY, index, ledger: SEICHI_MV_LEDGER, profiles: MEMBER_PROFILES, sortSongs: (songs, work) => sortSongsByTrackList(songs, work.trackList) });
-  assertEqual([SEICHI_MV_LEDGER.length, catalog.works.length, catalog.songCount], [0, DISCOGRAPHY.length, SONGS.length], "台帳はまだ空。作品・曲は全部（曲を消さない）");
+  assertEqual([SEICHI_MV_LEDGER.length, catalog.works.length, catalog.songCount], [SONGS.length, DISCOGRAPHY.length, SONGS.length], "台帳は全曲ぶん（2026-12-03 の調べ）。作品・曲は全部（曲を消さない）");
   assertEqual([catalog.works[0].label, catalog.works[0].title, catalog.works[16].label, catalog.works[16].title], ["1st SINGLE", "＝LOVE", "17th SINGLE", "絶対アイドル辞めないで"], "1st シングルから作品の順。札は【17th SINGLE】の形");
   assertEqual([ordinalOf(1), ordinalOf(2), ordinalOf(3), ordinalOf(11), ordinalOf(12), ordinalOf(13), ordinalOf(21), ordinalOf(22)], ["1st", "2nd", "3rd", "11th", "12th", "13th", "21st", "22nd"], "番号の英語の書き方");
   assertEqual([workLabelOf("album-01", "album"), workLabelOf("digital-04", "digital")], ["1st ALBUM", "配信シングル"], "アルバム・配信の札");
@@ -144,11 +144,13 @@ function runMvCatalogTests() {
       row("絶対アイドル辞めないで").locations.length,
       locationStateText(row("絶対アイドル辞めないで")),
     ],
-    ["mv", [["那須ハイランドパーク", "0:18", "confirmed"]], ["probable"], "video", 0, "撮影地はまだ確認できていません"],
-    "17th：仲直りシュークリーム（MV）→ 那須ハイランドパーク 0:18・海とレモンティー（推定）・表題曲は撮影地が無くても消さず「まだ確認できていません」"
+    ["mv", [["那須ハイランドパーク", "0:18", "confirmed"]], ["probable"], "mv", 0, "撮影地は調べましたが、見つかっていません"],
+    "17th：仲直りシュークリーム（MV）→ 那須ハイランドパーク 0:18・海とレモンティー（推定）・表題曲は撮影地が無くても消さず、台帳どおり「調べましたが、見つかっていません」"
   );
   // MV と呼ぶのは、撮影地の調べで MV と確かめた曲だけ（ほかは「公式の動画」）
-  const mvRows = catalog.works.flatMap((work) => work.songs).filter((item) => item.video?.kind === "mv");
+  // 台帳が無い場合（読み込めないときなど）の決まりは、空の台帳で作った図鑑で確かめる
+  const catalogWithoutLedger = buildMvCatalog({ songs: SONGS, discography: DISCOGRAPHY, index, ledger: [], profiles: MEMBER_PROFILES, sortSongs: (songs, work) => sortSongsByTrackList(songs, work.trackList) });
+  const mvRows = catalogWithoutLedger.works.flatMap((work) => work.songs).filter((item) => item.video?.kind === "mv");
   assertEqual(mvRows.every((item) => item.locations.some((location) => location.appearance.kind === "mv")), true, "台帳が無いうちは、MV の撮影地の登場がある曲だけを「MV」と呼ぶ");
   assertEqual(catalog.works.flatMap((work) => work.songs).filter((item) => item.locations.length > 0).every((item) => item.locations.every((location) => location.appearance.kind === "mv" && location.appearance.songIds.includes(item.songId))), true, "撮影地：kind が mv で、その曲が songIds に入っている登場だけ");
   const allSpotIds = catalog.works.flatMap((work) => work.songs.flatMap((item) => item.locations.map((location) => location.spotId)));
@@ -306,7 +308,7 @@ async function runScreenFlowTests() {
     mvSearch.value = "17th";
     mvSearch.dispatchEvent(new Event("input"));
     assertEqual([main.querySelectorAll(".seichi-mv-work").length, main.querySelector(".seichi-mv-work-title")?.textContent, main.querySelector("#seichi-mv-count")?.textContent.includes("null")], [1, "絶対アイドル辞めないで", false], "図鑑の検索：17th");
-    assertEqual([...main.querySelectorAll(".seichi-mv-song .seichi-mv-none")].map((element) => element.textContent), ["撮影地はまだ確認できていません"], "撮影地の無い曲も消さない");
+    assertEqual([...main.querySelectorAll(".seichi-mv-song .seichi-mv-none")].map((element) => element.textContent), ["撮影地は調べましたが、見つかっていません"], "撮影地の無い曲も消さない（台帳どおりの言い方）");
     main.querySelector(".seichi-mv-work-head").click();
     assertEqual([getSeichiUiStateForTest().view, main.querySelectorAll(".seichi-mv-song-section").length, main.querySelectorAll(".seichi-mv-song-section .seichi-card").length], ["mvWork", 3, 2], "作品を開く：曲ごとに MV（公式の動画）と撮影地のカード");
     main.querySelector("#seichi-mv-work-map").click();
