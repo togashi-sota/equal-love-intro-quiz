@@ -157,6 +157,9 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
   // 【R18】「やっぱり名古屋の方を教えて」：頭の「やっぱり」は言い直し
   const changedMind = /^(やっぱり|やっぱ)/.test(rawReply.replace(/^(じゃあ|じゃ|えっと|うーん|あ、|あっ|ごめん)[、,\s]*/, ""));
   let text = rawReply.replace(LEAD, "").replace(/[。！!？?]+$/, "").replace(/(を)?(教えて|おしえて)(ください|下さい)?$/, "").replace(REQUEST_TAIL, "");
+  // 【R21】「やっぱり2曲とも知りたい。それぞれのセンターを教えて」：両方の言葉で始まる返事は、続きの言葉（元の質問の言い直し）があっても両方
+  const bothLead = /^(両方|どっちも|どちらも|2つとも|二つとも|2曲とも|二曲とも|2人とも|二人とも|ふたりとも|全部)(とも)?(知りたい|教えて|お願い|で)?/.exec(text);
+  if (bothLead && (pending || changedMind) && text.length <= 40) return { kind: "both", candidates: clarify.candidates, note: `前に確かめた候補の全部（${clarify.candidates.map((candidate) => candidate.label).join("・")}）について、元の質問（${clarify.original}）に答えています。` };
   if (!text || text.length > 24) return null;
   const correction = CORRECTION.test(text) || changedMind;
   if (!pending && !correction) return null;
@@ -274,6 +277,17 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
     if (dated.length === pool.length && dated.length >= 2) {
       const sorted = dated.slice().sort((a, b) => a.candidate.attrs.date.localeCompare(b.candidate.attrs.date));
       return choose(RECENT.test(core) ? sorted.at(-1) : sorted[0], RECENT.test(core) ? "新しい方" : "古い方");
+    }
+  }
+  // 6b. 【R21】曲の候補の性質（「ソロで歌ってる方」「ユニット曲のほう」「表題曲のほう」）：候補の曲の登録（歌唱メンバーの数・曲の種類）で選ぶ
+  if (options.songOf && pool.every((entry) => entry.candidate.songId)) {
+    const songTest = /ソロ|1人で|一人で|ひとりで/.test(core) ? (song) => (song.members ?? []).length === 1 : /ユニット/.test(core) ? (song) => song.category === "ユニット曲" : /表題曲|タイトル曲/.test(core) ? (song) => song.category === "表題曲" : /全員/.test(core) ? (song) => song.category === "全員曲" : null;
+    if (songTest) {
+      const hit = pool.filter((entry) => {
+        const song = options.songOf(entry.candidate.songId);
+        return song && songTest(song);
+      });
+      if (hit.length === 1) return choose(hit[0], "曲の種類");
     }
   }
   // 7. 今もいる方・卒業した方（メンバーの候補）

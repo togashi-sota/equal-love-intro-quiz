@@ -88,7 +88,8 @@ export function compareTwo(kind, ids, rawText, today, note = null) {
   }
   const better = attribute.pick === "max" ? (values[0] > values[1] ? 0 : 1) : (values[0] < values[1] ? 0 : 1);
   const id = ids[better];
-  const fields = kind === "member" ? { answerMemberIds: [id], answerMemberId: id } : kind === "song" ? { answerSongId: id } : { subjectWorkId: id };
+  // 【R21】比べた2人は、会話の状態に「話の中の人」として残す（次の「お姉さんのほうが〜」で、もう一度2人から選べるように）
+  const fields = kind === "member" ? { answerMemberIds: [id], answerMemberId: id, contextMemberIds: ids.filter((other) => other !== id) } : kind === "song" ? { answerSongId: id } : { subjectWorkId: id };
   // 詳細の「参考」：選んだ方と、もう一方の値（もう一方の名前は注に書く。答えの本文・詳細に並べて、どちらが答えか紛らわしくしない）
   const other = values[1 - better];
   return make("answer", "compareTwo", { ...base, ...fields, text: `${names[better]}のほうが${attribute.word}です（${attribute.show(values[better])}）。`, details: [`参考：比べた${attribute.label}は、${names[better]}が${attribute.show(values[better])}、もう一方が${attribute.show(other)}です。`] });

@@ -157,7 +157,9 @@ export function resolvePickByProperty(rawText, conversation, tools) {
     // 前の答えが2人を比べて1人を選んだ答え（「年上はどっち？」）なら、前の質問に出た2人
     if (frameKind === "members" && ids.length < 2) {
       const asked = tools.parseQuestion(turn.effectiveQuestion ?? turn.question ?? "").memberIds ?? [];
+      const context = [...ids, ...(turn.frame?.context?.members ?? [])];
       if (asked.length === 2) ids = asked;
+      else if (new Set(context).size === 2) ids = [...new Set(context)];
     }
     let compareKind = kind;
     // CD の性質（初週の売上）で、一覧が曲なら、その曲の入っている CD で比べる
@@ -166,6 +168,8 @@ export function resolvePickByProperty(rawText, conversation, tools) {
       compareKind = "work";
     }
     if (ids.length !== 2 || !tools.readCompareAttribute(word, compareKind)) continue;
+    // 名前の引けない id（データに無いもの）は比べない
+    if (ids.some((id) => !tools.validId(compareKind, id))) continue;
     const chosen = tools.compareTwo(compareKind, ids, word, tools.today, `前の答えの${ids.map((id) => tools.label(compareKind, id)).join("と")}を比べています。`);
     if (!chosen) return null;
     if (chosen.status !== "answer" || !rest || /^(誰|だれ|どれ|どっち|どちら|何)$/.test(rest)) return { answer: chosen };

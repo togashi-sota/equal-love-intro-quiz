@@ -3214,6 +3214,7 @@ function dialogFrameTools() {
     readCompareAttribute,
     compareTwo,
     workOfSong: (id) => SONG_BY_ID.get(id)?.workId ?? null,
+    validId: (kind, id) => (kind === "member" ? MEMBER_BY_ID.has(id) : kind === "song" ? SONG_BY_ID.has(id) : WORK_BY_ID.has(id)),
     label: (kind, id) => (kind === "member" ? nameOf(id) : kind === "song" ? `「${SONG_BY_ID.get(id)?.title ?? id}」` : `「${workTitleOf(id) ?? id}」`),
     nameOf: (kind, id) => (kind === "members" ? nameOf(id) : kind === "songs" ? SONG_BY_ID.get(id)?.title ?? null : kind === "works" ? workTitleOf(id) : null),
     performanceTitle: (id) => {
@@ -3304,7 +3305,7 @@ function arithTools(conversation, today) {
 
 // 【R21】確かめた候補への返事を読むときの道具（名前の正規化と、公演の略称の言いかえ「ロッキン」→「ROCK IN JAPAN」）
 function clarifyReplyOptions() {
-  return { today: todayForActivities, parseQuestion, pickMemberByWord, memberNameOf: nameOf, normalizeLabel: (text) => expandLiveShortNames(normalizeTerm(String(text ?? ""))) };
+  return { today: todayForActivities, parseQuestion, pickMemberByWord, memberNameOf: nameOf, normalizeLabel: (text) => expandLiveShortNames(normalizeTerm(String(text ?? ""))), songOf: (id) => SONG_BY_ID.get(id) ?? null };
 }
 
 function resolveFollowUp(parsed, conversation) {
@@ -4477,7 +4478,8 @@ export function answerQuestion(text, options = {}) {
         contextNote = reply.note;
         usedClarify = { index: reply.index };
       } else if (reply.kind === "both") {
-        answer = { ...combineMappedAnswers(reply.candidates.map((candidate) => ({ item: { id: candidate.memberId ?? candidate.label, name: candidate.label }, answer: rerun(candidate) }))), guarded: true };
+        // 【R21】曲の候補は曲として（答えの人は、それぞれの答えの人をまとめる。次の「その2人」が指せるように）
+        answer = { ...combineMappedAnswers(reply.candidates.map((candidate) => ({ item: { id: candidate.songId ?? candidate.memberId ?? candidate.label, type: candidate.songId ? "song" : candidate.memberId ? "member" : undefined, name: candidate.label }, answer: rerun(candidate) }))), guarded: true };
         contextNote = reply.note;
         usedClarify = { index: null };
       } else {
