@@ -8,7 +8,7 @@ import { MEMBER_PROFILES } from "../js/data/memberProfiles.js";
 import { MEMBER_ACTIVITIES, ACTIVITY_STATUS } from "../js/data/memberActivities.js";
 import { SONGS } from "../js/data/songs.js";
 import { buildHomeMemberCardModels, buildHomeMemberCard, renderHomeMembers, splitLeadPhrases } from "../js/homeMembersSection.js";
-import { initMembersScreen, openMemberDetail, buildGraduatedYoutubeButton, getActivityGroupRank, ACTIVITY_STATUS_LABELS, sortActivitiesByDateDesc, buildMemberActivitySections, isCurrentActivity, getActivityStatusLabel, CURRENT_ACTIVITY_LIMIT } from "../js/membersScreen.js";
+import { initMembersScreen, openMemberDetail, buildGraduatedYoutubeButton, getActivityGroupRank, ACTIVITY_STATUS_LABELS, sortActivitiesByDateDesc, buildMemberActivitySections, isCurrentActivity, getActivityStatusLabel, CURRENT_ACTIVITY_LIMIT, getCurrentRoleActivities } from "../js/membersScreen.js";
 import { assertEqual } from "./test-utils.js";
 import { YOUTUBE_DATA_STATE, setYoutubeAppearanceSnapshotForTest } from "../js/youtubeAppearanceData.js";
 
@@ -273,8 +273,10 @@ function runActivitySectionTests() {
     const current = [...host.querySelectorAll(".activity-list.is-current .activity-card")];
     const highlight = [...host.querySelectorAll(".activity-list.is-highlight .activity-card")];
     const history = [...host.querySelectorAll(".member-activity-history .activity-card")];
+    // 【2026-12-04】続いている役目（キャンペーンキャラクター等）は CM・広告のデータの1件を参照して今の主な活動に出る
+    const roleIds = new Set(getCurrentRoleActivities(memberId, today).map((role) => role.id));
     assertEqual(history.length, activities.length, `${memberId}：詳しい活動履歴は全部（${activities.length}件）。代表に選ばなかったものも隠さない`);
-    assertEqual(current.length <= CURRENT_ACTIVITY_LIMIT && current.every((card) => isCurrentActivity(byId(card.dataset.activityId), today)), true, `${memberId}：今の主な活動は今のものだけ・${CURRENT_ACTIVITY_LIMIT}件まで`);
+    assertEqual(current.length <= CURRENT_ACTIVITY_LIMIT && current.every((card) => roleIds.has(card.dataset.activityId) || isCurrentActivity(byId(card.dataset.activityId), today)), true, `${memberId}：今の主な活動は今のものだけ（続いている役目〈CM・広告のデータを参照〉を含む）・${CURRENT_ACTIVITY_LIMIT}件まで`);
     assertEqual(current.some((card) => ["終了", "過去の活動"].includes(card.querySelector(".activity-card-status")?.textContent)), false, `${memberId}：今の主な活動に終了済みを出さない`);
     assertEqual(highlight.length <= 4, true, `${memberId}：これまでの代表的な活動は4件まで（${highlight.length}件）`);
     // 【2026-11-03 本人の決定】今の主な活動に出ているものは、代表的な活動に重ねて出さない

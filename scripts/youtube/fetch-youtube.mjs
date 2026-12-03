@@ -32,7 +32,8 @@ async function callApi(apiKey, endpoint, params) {
   await sleep(WAIT_MS);
   let response;
   try {
-    response = await fetch(url, { headers: { Accept: "application/json" } });
+    // 【2026-12-04】相手が応答しないときに、ほかの更新（最新情報・カレンダー）まで待たせないよう20秒で切る
+    response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(20000) });
   } catch (error) {
     // URL（キーを含む）を出さない
     throw new Error(`${endpoint} に繋がりませんでした（${error?.cause?.code ?? error?.name ?? "通信の失敗"}）`);

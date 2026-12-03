@@ -30,7 +30,8 @@ import {
 import { ACTIVITY_STATUS, ACTIVITY_END_KIND } from "./data/memberActivities.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
 import { buildMemberStageVoiceSections } from "./memberStageVoiceSection.js";
-import { buildMemberCommercialsSection } from "./commercialsSection.js";
+import { buildMemberCommercialsSection, getMemberCommercials } from "./commercialsSection.js";
+import { COMMERCIALS, COMMERCIAL_KIND } from "./data/commercials.js";
 // 【2026-11-01追加】テレビ出演（バラエティ・情報番組）の件数
 import { TV_VARIETY_RECORDS } from "./data/tvVariety.js";
 import { countTvVarietyByMember } from "./tvVarietyModel.js";
@@ -737,10 +738,34 @@ function buildActivityList(activities) {
   return list;
 }
 
-export function buildMemberActivitySections(memberActivities, memberId, today = getTodayInJapan()) {
+// 【2026-12-04追加】CM・広告のデータのうち「今続いている役目」（キャンペーンキャラクター等・currentRole: true）を、
+// 「今の主な活動」に並べるための形にして返す。CM・広告の1件をそのまま参照する（データは複製しない）。
+// 詳しい活動履歴・件数には入れない（件数は CM・広告の欄で数える。二重に数えない）。公式の終了日を過ぎたものは出さない。
+export const CURRENT_ROLE_COMMERCIAL_KINDS = new Set([COMMERCIAL_KIND.CAMPAIGN_CHARACTER, COMMERCIAL_KIND.AMBASSADOR, COMMERCIAL_KIND.IMAGE_CHARACTER]);
+
+export function getCurrentRoleActivities(memberId, today = getTodayInJapan(), commercials = COMMERCIALS) {
+  return getMemberCommercials(memberId, commercials)
+    .filter((cm) => cm.currentRole === true && CURRENT_ROLE_COMMERCIAL_KINDS.has(cm.kind) && (cm.memberIds ?? []).includes(memberId))
+    .filter((cm) => !(typeof cm.endDate === "string" && cm.endDate < today))
+    .map((cm) => ({
+      id: cm.id,
+      type: cm.kind, // 札は種別の名前（「キャンペーンキャラクター」等）をそのまま出す
+      status: typeof cm.date === "string" && cm.date > today ? ACTIVITY_STATUS.UPCOMING : ACTIVITY_STATUS.ONGOING,
+      title: cm.title,
+      description: cm.description,
+      startDate: cm.date,
+      endDate: cm.endDate ?? null,
+      links: cm.links,
+      lastVerifiedDate: cm.lastVerifiedDate,
+      commercialId: cm.id, // もとの CM・広告のデータの id（同じ1件を指す）
+    }));
+}
+
+export function buildMemberActivitySections(memberActivities, memberId, today = getTodayInJapan(), roleActivities = getCurrentRoleActivities(memberId, today)) {
   const fragment = document.createDocumentFragment();
   const sorted = sortActivitiesByDateDesc(memberActivities);
-  const current = sorted.filter((activity) => isCurrentActivity(activity, today)).slice(0, CURRENT_ACTIVITY_LIMIT);
+  // 今の主な活動には、続いている役目（CM・広告のデータを参照）も一緒に新しい順で並べる
+  const current = sortActivitiesByDateDesc([...memberActivities, ...roleActivities]).filter((activity) => isCurrentActivity(activity, today)).slice(0, CURRENT_ACTIVITY_LIMIT);
   // 代表的な活動（データの highlightFor にこのメンバーの理由があるもの）は古い順（その人の歩みの順に読めるように）。
   // 【2026-11-03 本人の決定】「今の主な活動」に出ているものは、代表的な活動には重ねて出さない（データは消さず、表示だけ分ける）
   const currentIds = new Set(current.map((activity) => activity.id));
@@ -1085,8 +1110,10 @@ function renderMemberDetail(songs, members, profiles, activities, member) {
   //   ・これまでの代表的な活動：データの highlightFor にこのメンバーの理由がある活動（共同の活動も、選んだメンバーのページだけに出る）
   //   ・詳しい活動履歴：全部（今までの1つの一覧と同じ並び）。たたんでおき、押すと開く
   // 同じ活動が2つの欄に出るときも、同じ1件のデータを使う（データを二重に持たない）
-  if (memberActivities.length > 0) {
-    elements.memberDetailContent.appendChild(buildMemberActivitySections(memberActivities, member.id));
+  // 【2026-12-04】個人活動が無くても、続いている役目（キャンペーンキャラクター等）があれば「今の主な活動」を出す
+  const roleActivities = getCurrentRoleActivities(member.id);
+  if (memberActivities.length > 0 || roleActivities.length > 0) {
+    elements.memberDetailContent.appendChild(buildMemberActivitySections(memberActivities, member.id, undefined, roleActivities));
   }
 
   // 10-2. STAGE（舞台・朗読劇）／VOICE（声優・ボイス出演）。該当が無いメンバーは何も追加されない。

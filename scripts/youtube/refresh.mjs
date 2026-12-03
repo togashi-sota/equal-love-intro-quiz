@@ -47,7 +47,8 @@ async function loadPrevious() {
   try {
     if (previousFile && existsSync(previousFile)) return JSON.parse(await readFile(previousFile, "utf8"));
     if (previousUrl) {
-      const response = await fetch(previousUrl, { headers: { Accept: "application/json" } });
+      // 【2026-12-04】公開中のサイトが応答しないときは20秒で切る（読めなければ「前のデータ無し」として続ける）
+      const response = await fetch(previousUrl, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(20000) });
       if (response.ok) return await response.json();
     }
   } catch (error) {

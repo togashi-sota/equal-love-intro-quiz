@@ -46,6 +46,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # 【2026-12-04】どこかの通信が止まっても、6時間（既定）待たずに30分で終える
+    timeout-minutes: 30
     outputs:
       deploy: ${{ steps.publish.outputs.deploy }}
     steps:

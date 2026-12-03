@@ -14,7 +14,7 @@ import {
 } from "../js/commercialsSection.js";
 import { buildLeaderboardRow } from "../js/timeAttackLeaderboardScreen.js";
 import { normalizeLeaderboardEntry } from "../js/timeAttackLeaderboard.js";
-import { getEffectiveActivityStatus, isCurrentActivity, getActivityGroupRank } from "../js/membersScreen.js";
+import { getEffectiveActivityStatus, isCurrentActivity, getActivityGroupRank, buildMemberActivitySections, getCurrentRoleActivities } from "../js/membersScreen.js";
 import { assertEqual } from "./test-utils.js";
 
 const TODAY = "2026-10-23";
@@ -185,4 +185,34 @@ function runAokiAndActivityStatusTests() {
   // 期間限定は今までどおり（札は変えず、終わったら下の並び）
   const limited = { ...base, status: ACTIVITY_STATUS.LIMITED, endDate: "2026-12-31", endKind: ACTIVITY_END_KIND.ACTIVITY };
   assertEqual([getEffectiveActivityStatus(limited, "2027-01-01"), getActivityGroupRank(limited, "2027-01-01")], [ACTIVITY_STATUS.LIMITED, 2], "状態：期間限定は札を変えず、終わったら下の並びへ（今までどおり）");
+
+  // ---- 2026-12-04 その2：続いている役目（CM・広告の1件を参照）を「今の主な活動」にも出す ----
+  const activitiesOf = (memberId) => MEMBER_ACTIVITIES.filter((activity) => activity.memberId === memberId || activity.relatedMemberIds?.includes(memberId));
+  const byActivityId = new Map(MEMBER_ACTIVITIES.map((activity) => [activity.id, activity]));
+  for (const memberId of five) {
+    const roles = getCurrentRoleActivities(memberId, "2026-12-04");
+    assertEqual(roles.filter((role) => role.id === aokiId && role.commercialId === aokiId).length, 1, `役目：${memberId} の今の役目に AOKI が1件（CM・広告の同じ1件を参照）`);
+    const fragment = buildMemberActivitySections(activitiesOf(memberId), memberId, "2026-12-04");
+    const holder = document.createElement("div");
+    holder.appendChild(fragment);
+    const currentIds = [...holder.querySelectorAll(".activity-list.is-current .activity-card")].map((card) => card.dataset.activityId);
+    const aokiIndex = currentIds.indexOf(aokiId);
+    assertEqual(aokiIndex >= 0, true, `役目：${memberId} の「今の主な活動」に AOKI が出る`);
+    assertEqual(currentIds.slice(0, Math.max(aokiIndex, 0)).every((id) => (byActivityId.get(id)?.startDate ?? "") >= "2026-12-01"), true, `役目：${memberId} の AOKI は新しい順の位置（より新しい活動だけが上）`);
+    const historyIds = [...holder.querySelectorAll(".member-activity-history .activity-card")].map((card) => card.dataset.activityId);
+    const summaryText = holder.querySelector(".member-activity-history summary")?.textContent ?? "";
+    assertEqual([historyIds.includes(aokiId), summaryText.includes(`全${activitiesOf(memberId).length}件`)], [false, true], `役目：${memberId} の詳しい活動履歴・件数には入れない（二重に数えない）`);
+  }
+  assertEqual(["sasaki-maika", "yamamoto-anna"].map((id) => getCurrentRoleActivities(id, "2026-12-04").some((role) => role.id === aokiId)), [false, false], "役目：ほかのメンバーの今の主な活動には出ない");
+  const fakeRoles = [
+    { id: "r-ok", memberIds: ["oba-hana"], kind: COMMERCIAL_KIND.AMBASSADOR, currentRole: true, date: "2026-01-01", title: "続いている", links: [] },
+    { id: "r-ended", memberIds: ["oba-hana"], kind: COMMERCIAL_KIND.CAMPAIGN_CHARACTER, currentRole: true, date: "2026-01-01", endDate: "2026-11-30", title: "公式の期間が終わった", links: [] },
+    { id: "r-cm", memberIds: ["oba-hana"], kind: COMMERCIAL_KIND.WEB, currentRole: true, date: "2026-01-01", title: "CM は役目ではない", links: [] },
+    { id: "r-noflag", memberIds: ["oba-hana"], kind: COMMERCIAL_KIND.AMBASSADOR, date: "2026-01-01", title: "続いているか確かめていない", links: [] },
+    { id: "r-group", isGroup: true, kind: COMMERCIAL_KIND.AMBASSADOR, currentRole: true, date: "2026-01-01", title: "グループ案件", links: [] },
+  ];
+  assertEqual(getCurrentRoleActivities("oba-hana", "2026-12-04", fakeRoles).map((role) => role.id), ["r-ok"], "役目：キャンペーンキャラクター等で currentRole のある個人の案件だけ。公式の終了日を過ぎたもの・CM・確かめていないもの・グループ案件は出さない");
+  // さいたま観光大使：任期の満了予定（term）は、過ぎても自動で終了にしない
+  const saitama = byActivityId.get("oba-saitama-tourism-ambassador");
+  assertEqual([saitama.endKind, getEffectiveActivityStatus(saitama, "2028-04-01")], [ACTIVITY_END_KIND.TERM, ACTIVITY_STATUS.ONGOING], "状態：さいたま観光大使は任期の満了予定（term）。過ぎても自動で終了にしない");
 }

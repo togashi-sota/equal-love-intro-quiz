@@ -165,6 +165,8 @@ export const MEMBER_ACTIVITIES = [
     // 今後ほかのメンバーに観光大使・アンバサダーなどの継続的な活動が決まったときも、
     // この形（type: AMBASSADOR）で1件足すだけでよい。
     id: "oba-saitama-tourism-ambassador",
+    // 【2026-12-04】endDate（2028-03-31）は任期の満了予定。更新されることがあるので、過ぎても自動で終了にしない
+    endKind: ACTIVITY_END_KIND.TERM,
     // 【2026-11-03 R10 メンバー紹介3】「これまでの代表的な活動」に出すメンバーと、選んだ理由（知名度では選ばない）
     highlightFor: {
       "oba-hana": "地元・さいたま市の観光大使。委嘱式で本人が「夢がかなった」と話した（目標の達成）",

@@ -25,6 +25,10 @@
 //   ・放送・公開が終わっても「出演実績」として残す。「放送中」とは書かない（確認できないため）。
 //   ・date が未来なら、画面上は自動で「〜開始予定」と表示する（js/commercialsSection.js）。
 //   ・期間が公式に書かれている場合だけ endDate を書く（画面では「開始日〜終了日」と表示）。
+//   ・【2026-12-04追加】キャンペーンキャラクター・アンバサダー・イメージキャラクターで、公式で「今も続いている役目」と
+//     確かめたものだけ currentRole: true を書く。出演メンバーの「今の主な活動」にも、同じ1件を参照して出す
+//     （membersScreen.js の getCurrentRoleActivities。データは複製しない・件数は CM・広告の欄で数える）。
+//     公式の endDate を過ぎたら出さない。役目が終わったと分かったら currentRole を消す。
 //
 // ■ 新しいCMが決まったとき
 //   この配列に1件足すだけでよい（並びは date の新しい順に自動で決まる）。
@@ -435,6 +439,8 @@ export const COMMERCIALS = [
     brand: "AOKI",
     title: "「AOKIレディースフレッシャーズ」キャンペーンキャラクター",
     kind: COMMERCIAL_KIND.CAMPAIGN_CHARACTER,
+    // 今続いている役目（「今の主な活動」にも出す）
+    currentRole: true,
     date: "2026-12-01",
     description: "「AOKIレディースフレッシャーズ」の新キャンペーンキャラクターに5人が就任（日付は＝LOVE公式の発表日）。各コンテンツはAOKI公式YouTubeチャンネル・特設ページ・AOKI公式SNSで順次公開。",
     links: [
