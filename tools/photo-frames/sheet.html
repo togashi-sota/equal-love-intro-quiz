@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>フレームの見比べ（開発用）</title>
+<style>body{margin:0;padding:12px;background:#eee;font:12px sans-serif}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}.cell{background:#fff;padding:6px;border-radius:8px}.cell canvas{display:block;max-width:100%}</style>
+<div id="root" class="row"></div>
+<script type="module">
+// フレーム6種類を、コードで作った見本画像（縦長・横長）で並べて見比べる開発用のページ（アプリには入らない）
+import { FRAMES, defaultFrameSettings } from "../../js/photoFrameModel.js";
+import { renderFramePreview, loadFrameFonts } from "../../js/photoFrameRender.js";
+import { makeLiveSampleCanvas } from "./sampleImage.js";
+const params = new URLSearchParams(location.search);
+const long = Number(params.get("size") || 300);
+const portrait = makeLiveSampleCanvas(1080, 1440);
+const landscape = makeLiveSampleCanvas(1600, 900, { seed: 3 });
+await loadFrameFonts();
+const root = document.getElementById("root");
+const variants = (params.get("variants") || "p,l").split(",");
+for (const frame of FRAMES) {
+  for (const v of variants) {
+    const image = v === "l" ? { source: landscape, width: 1600, height: 900 } : { source: portrait, width: 1080, height: 1440 };
+    const s = defaultFrameSettings(frame.id, { date: "2026-12-03" });
+    if (params.get("text") === "1" || frame.text) { s.text.show = true; s.text.title = "ライブに行った日"; s.text.sub = "スタジアム"; }
+    if (params.get("ratio")) s.ratio = params.get("ratio");
+    const canvas = document.createElement("canvas");
+    renderFramePreview(canvas, s, image, { maxLong: long });
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.append(canvas, document.createTextNode(`${frame.label}（${v === "l" ? "横" : "縦"}）`));
+    root.append(cell);
+  }
+}
+document.body.dataset.ready = "1";
+</script>

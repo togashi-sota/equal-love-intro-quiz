@@ -200,6 +200,8 @@
     import { runSeichiPhotoTests } from "./tests/seichiPhoto.test.js";
     import { runSeichiEntryTests } from "./tests/seichiEntry.test.js";
     import { runSeichiUxV2Tests } from "./tests/seichiUxV2.test.js";
+    // 【2026-12-03新設】推しフォトスタジオ・写真フレーム（共通の部品・保存・画面・聖地巡礼からの入口）
+    import { runPhotoStudioTests } from "./tests/photoStudio.test.js";
     // 【2026-11-25新設】記念ポップアップ（起動時に出さない・一覧から見返す）
     import { runCelebrationArchiveTests } from "./tests/celebrationArchive.test.js";
     // 【2026-12-02新設】メンバーの年齢・質問AIの自然な日本語
@@ -664,6 +666,7 @@
     // 【2026-12-03 第2段階】調査データの変換・写真再現・巡礼アルバム・写真の共有・バックアップと復元
     await runSeichiConvertTests();
     await runSeichiPhotoTests();
+    await runPhotoStudioTests();
     await runSeichiEntryTests();
     // 【2026-12-03 UX v2】聖地巡礼モードの作り直し（MV 図鑑・使い方・サムネイル・保存の流れ）
     await runSeichiUxV2Tests();

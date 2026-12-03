@@ -16,7 +16,7 @@
 // ・データの文字は textContent で入れる（innerHTML にデータを入れない）
 import { getSharedSeichiStore, todayInJapan } from "./seichiStore.js";
 import { getSharedSeichiPhotoStore, estimateStorage, photoStoreErrorText, PHOTO_MEMO_MAX_LENGTH } from "./seichiPhotoStore.js";
-import { processPhotoFile, reencodeForShare, photoErrorText, formatBytes, COMPARE_MAX_EDGE } from "./seichiPhotoImage.js";
+import { processPhotoFile, reencodeForShare, photoErrorText, formatBytes, COMPARE_MAX_EDGE, decodeImage } from "./seichiPhotoImage.js";
 import { buildBackupBlob, backupFileName, previewBackupFile, restoreBackupFile, backupErrorText } from "./seichiPhotoBackup.js";
 import { buildPhotoShareText, preparePhotoShareFile, sharePhotoFile, canShareFile, downloadBlob, SHARE_PHOTO_FILE_NAME } from "./seichiPhotoShare.js";
 import { buildSeichiShareUrl } from "./seichiShare.js";
@@ -25,7 +25,8 @@ import { canUseOverlayCamera, openOverlayCamera, closeOverlayCamera, SEICHI_RECR
 import { SEICHI_RECREATE_TIME_LABELS, SEICHI_RECREATE_DIFFICULTY_LABELS } from "./seichiSchema.js";
 
 // 【2026-12-03 UX v2】「比べる」と「保存する」を名前で分ける（前の「写真再現」は「参考写真と比べる」）
-const MODE_TITLES = { compare: "参考写真と比べる", album: "思い出アルバム", viewer: "写真", backup: "バックアップ・復元", save: "写真を撮る・保存する" };
+// 【2026-12-03 フォトスタジオ】frame：自分の写真をフレームで飾る（共通の部品 js/photoFrameEditor.js。開いたときだけ読み込む）
+const MODE_TITLES = { compare: "参考写真と比べる", album: "思い出アルバム", viewer: "写真", backup: "バックアップ・復元", save: "写真を撮る・保存する", frame: "フレームで飾る" };
 const LAYOUTS = [
   { id: "side", label: "左右" },
   { id: "slider", label: "スライダー" },
@@ -96,6 +97,7 @@ const ui = {
   compare: null,
   save: null, // 写真を撮る・保存するの途中の状態（{ spotId, images, saved, message, loading }）
   refreshBackupSummary: null, // バックアップの画面の「入るもの」を数え直す（復元のあと）
+  frame: null, // 【フォトスタジオ】フレームで飾っている途中（{ editor, decoded, refDecoded }）
 };
 
 function emptyCompare(spotId) {
@@ -163,6 +165,7 @@ export function initSeichiPhotoScreen(ctx) {
     }
     ui.away = true;
     clearCompareMemory();
+    clearFrameSession();
     ui.save = null; // 保存の途中の写真も手放す（メモリーを早めに空ける）
     releaseUrls();
   });
@@ -198,9 +201,14 @@ function pushMode(mode, args = {}) {
 }
 
 // ［戻る］：この画面の中で1つ前へ。最初の画面なら、開いた画面へ
-export function goBackInSeichiPhoto() {
+export function goBackInSeichiPhoto({ force = false } = {}) {
+  if (!force && ui.stack.at(-1)?.mode === "frame" && ui.frame?.editor?.isDirty()) {
+    showFrameLeaveConfirm();
+    return;
+  }
   ui.ctx.playBackSound?.();
   const leaving = ui.stack.pop();
+  if (leaving?.mode === "frame") clearFrameSession();
   if (leaving?.mode === "compare") clearCompareMemory();
   if (ui.stack.length === 0) {
     clearCompareMemory();
@@ -220,7 +228,9 @@ function renderTop() {
   if (title) title.textContent = top.mode === "album" && top.args?.spotId ? "この場所のアルバム" : MODE_TITLES[top.mode] ?? "写真";
   content.replaceChildren();
   content.dataset.photoMode = top.mode;
-  if (top.mode === "compare") renderCompare(top.args);
+  if (top.mode !== "frame") clearFrameSession();
+  if (top.mode === "frame") renderFrameMode(top.args);
+  else if (top.mode === "compare") renderCompare(top.args);
   else if (top.mode === "album") renderAlbum(top.args);
   else if (top.mode === "viewer") renderViewer(top.args);
   else if (top.mode === "save") renderSave(top.args);
@@ -322,6 +332,8 @@ function renderSaveStep() {
         { class: "seichi-save-next" },
         h("button", { class: "seichi-button", type: "button", id: "seichi-save-open-album", text: "アルバムを見る", onclick: () => pushMode("album", { spotId: state.spotId }) }),
         h("button", { class: "seichi-button seichi-button--ghost", type: "button", id: "seichi-save-compare", text: "参考写真と比べる", onclick: () => pushMode("compare", { spotId: state.spotId, minePhotoId: state.saved.photoId }) }),
+        // 【フォトスタジオ】保存した自分の写真をフレームで飾る
+        h("button", { class: "seichi-button seichi-button--ghost", type: "button", id: "seichi-save-frame", text: "フレームで飾る", onclick: () => pushMode("frame", { blob: state.images.blob, thumb: state.images.thumb, width: state.images.width, height: state.images.height, spotId: state.spotId }) }),
         h("button", {
           class: "seichi-button seichi-button--ghost",
           type: "button",
@@ -997,6 +1009,14 @@ function renderCompareSave() {
       "div",
       { class: "seichi-inline-actions" },
       h("button", { class: "seichi-button seichi-button--ghost seichi-button--small", type: "button", text: "自分の写真を共有する", id: "seichi-cmp-share", onclick: () => showPhotoShareConfirm(shareSlot, { blob: mine.blob, spotId: state.spotId, memo: mine.memo ?? "" }) }),
+      // 【フォトスタジオ】比較を飾る：参考の場面と左右に並べたフレームを「画面で見るだけ」。書き出せるのは自分の写真だけ
+      h("button", {
+        class: "seichi-button seichi-button--ghost seichi-button--small",
+        type: "button",
+        text: state.ref?.blob ? "フレームで飾る（並べて見る）" : "フレームで飾る",
+        id: "seichi-cmp-frame",
+        onclick: () => pushMode("frame", { blob: mine.blob, thumb: mine.thumb ?? null, width: mine.width, height: mine.height, spotId: state.spotId, refBlob: state.ref?.blob ?? null }),
+      }),
       mine.savedPhotoId || mine.source === "album" ? h("button", { class: "seichi-text-button", type: "button", text: "アルバムを見る", onclick: () => pushMode("album", { spotId: state.spotId }) }) : null,
     ),
     shareSlot,
@@ -1321,6 +1341,8 @@ async function renderViewer(args) {
       { class: "seichi-inline-actions" },
       h("button", { class: "seichi-button seichi-button--small", type: "button", text: "共有する", id: "seichi-viewer-share", onclick: () => showPhotoShareConfirm(shareSlot, { blob: photo.blob, spotId: photo.spotId, memo: photo.memo }) }),
       h("button", { class: "seichi-button seichi-button--ghost seichi-button--small", type: "button", text: "写真再現で比べる", onclick: () => pushMode("compare", { spotId: photo.spotId, minePhotoId: photo.photoId }) }),
+      // 【フォトスタジオ】この写真をフレームで飾る（聖地巡礼の写真は変えない）
+      h("button", { class: "seichi-button seichi-button--ghost seichi-button--small", type: "button", text: "フレームで飾る", id: "seichi-viewer-frame", onclick: () => pushMode("frame", { blob: photo.blob, thumb: photo.thumb, width: photo.width, height: photo.height, spotId: photo.spotId }) }),
     ),
     shareSlot,
     h(
@@ -1659,6 +1681,140 @@ async function showRestorePreview(slot, file) {
 }
 
 // テスト用：今の状態
+// ---- 【2026-12-03 フォトスタジオ】フレームで飾る ----
+// 共通の部品（js/photoFrameEditor.js・js/photoExport.js・js/photoStudioStore.js）を開いたときだけ読み込む。
+// 書き出し・共有・フォトスタジオのアルバムに入れるのは「自分の写真だけ（フレーム付き）」。
+// 参考の場面（refBlob）は、左右に並べたプレビューを画面で見せるだけ（書き出し・保存・共有・合成した画像には入れない）。
+// 聖地巡礼の写真（equalLoveSeichiPhotos）は読むだけで、書き換えない。
+function clearFrameSession() {
+  const session = ui.frame;
+  if (!session) return;
+  session.editor?.destroy();
+  session.decoded?.release?.();
+  session.refDecoded?.release?.();
+  ui.frame = null;
+}
+
+function showFrameLeaveConfirm() {
+  const content = ui.ctx.elements.content;
+  content.querySelector(".ps-confirm-layer")?.remove();
+  const layer = h(
+    "div",
+    { class: "ps-confirm-layer", role: "dialog", "aria-modal": "true", "aria-labelledby": "seichi-frame-leave-title", id: "seichi-frame-leave" },
+    h(
+      "div",
+      { class: "ps-confirm" },
+      h("p", { class: "ps-confirm-title", id: "seichi-frame-leave-title", text: "飾りを保存していません" }),
+      h("p", { class: "ps-confirm-text", text: "戻ると、いまのフレームの設定は消えます（聖地巡礼の写真はそのままです）。" }),
+      h(
+        "div",
+        { class: "ps-confirm-buttons" },
+        h("button", { type: "button", class: "ps-button", id: "seichi-frame-stay", text: "編集を続ける", onclick: () => layer.remove() }),
+        h("button", {
+          type: "button",
+          class: "ps-button ps-button--ghost",
+          id: "seichi-frame-discard",
+          text: "保存せずに戻る",
+          onclick: () => {
+            layer.remove();
+            goBackInSeichiPhoto({ force: true });
+          },
+        }),
+      ),
+    ),
+  );
+  content.append(layer);
+}
+
+async function renderFrameMode(args = {}) {
+  const content = ui.ctx.elements.content;
+  const token = ui.renderToken;
+  put(content, h("p", { class: "seichi-inline-message", role: "status", text: "フレームの編集を準備しています…" }));
+  let modules;
+  let decoded;
+  let refDecoded = null;
+  try {
+    modules = await Promise.all([import("./photoFrameEditor.js"), import("./photoExport.js"), import("./photoFrameRender.js")]);
+    decoded = await decodeImage(new File([args.blob], "photo.jpg", { type: "image/jpeg" }));
+    if (args.refBlob) {
+      try {
+        refDecoded = await decodeImage(new File([args.refBlob], "ref.jpg", { type: args.refBlob.type || "image/jpeg" }));
+      } catch {
+        refDecoded = null; // 参考の場面が読めなくても、自分の写真は飾れる
+      }
+    }
+  } catch (error) {
+    if (!stillCurrent(token)) return;
+    content.replaceChildren(h("p", { class: "seichi-inline-message is-error", text: error?.code ? photoErrorText(error) : "フレームの機能を読み込めませんでした。通信できる所で開き直してください。" }));
+    return;
+  }
+  if (!stillCurrent(token)) {
+    decoded.release?.();
+    refDecoded?.release?.();
+    return;
+  }
+  const [{ createFrameEditor }, { createExportPanel, canShareImages }, { renderFrameThumb }] = modules;
+  clearFrameSession();
+  const spot = spotOf(args.spotId);
+  const message = h("div", { class: "ps-message-slot", id: "seichi-frame-message", role: "status", "aria-live": "polite" });
+  const panelSlot = h("div", { class: "ps-panel-slot", id: "seichi-frame-panel" });
+  let editor = null;
+  const openPanel = (intent) => {
+    const panel = createExportPanel({ intent, idPrefix: "seichi-frame-export", getImage: (format) => editor.exportImage(format), onClose: () => panelSlot.replaceChildren() });
+    panelSlot.replaceChildren(panel.element);
+  };
+  const saveStudio = h("button", { type: "button", class: "ps-button", id: "seichi-frame-save-studio", text: "フォトスタジオのアルバムに保存" });
+  const actions = h(
+    "div",
+    { class: "ps-actions" },
+    h("p", { class: "seichi-note", text: refDecoded ? "書き出し・共有・保存は「自分の写真だけ（フレーム付き）」です。" : "聖地巡礼の写真はそのままです。飾った写真は別に保存・書き出しできます。" }),
+    saveStudio,
+    h(
+      "div",
+      { class: "ps-actions-sub" },
+      h("button", { type: "button", class: "ps-button ps-button--ghost", id: "seichi-frame-export", text: "画像を書き出す", onclick: () => openPanel("export") }),
+      canShareImages() ? h("button", { type: "button", class: "ps-button ps-button--ghost", id: "seichi-frame-share", text: "共有する", onclick: () => openPanel("share") }) : null,
+    ),
+  );
+  editor = createFrameEditor(
+    { source: decoded.source, width: decoded.width, height: decoded.height },
+    {
+      idPrefix: "seichi-frame",
+      companion: refDecoded ? { source: refDecoded.source, width: refDecoded.width, height: refDecoded.height } : null,
+      actions: [actions, message, panelSlot],
+    },
+  );
+  // 文字の初めの値：スポットの名前（文字は出さない設定のまま。［もっと調整］の「文字を入れる」で出せる）
+  if (spot?.name) {
+    const first = editor.getSettings();
+    editor.setSettings({ ...first, text: { ...first.text, sub: String(spot.name).slice(0, 40) } });
+  }
+  editor.markSaved();
+  ui.frame = { editor, decoded, refDecoded };
+  saveStudio.addEventListener("click", async () => {
+    saveStudio.disabled = true;
+    let storeModule = null;
+    try {
+      storeModule = await import("./photoStudioStore.js");
+      const studio = await storeModule.getSharedPhotoStudioStore();
+      const settings = editor.getSettings();
+      const thumb = await renderFrameThumb({ source: decoded.source, width: decoded.width, height: decoded.height }, settings);
+      const photoThumb = args.thumb instanceof Blob ? args.thumb : thumb.blob;
+      await studio.addWork(
+        { kind: "frame", settings, title: spot?.name ? String(spot.name).slice(0, 40) : "聖地巡礼", date: settings.text.date, albumId: "seichi", seichiSpotId: args.spotId ?? "" },
+        [{ blob: args.blob, thumb: photoThumb, width: decoded.width, height: decoded.height, hash: await storeModule.hashBlob(args.blob), source: "seichi" }],
+        thumb,
+      );
+      editor.markSaved();
+      message.replaceChildren(h("p", { class: "ps-status is-ok", id: "seichi-frame-saved", text: "フォトスタジオの「聖地巡礼」アルバムに保存しました（この端末の中）。聖地巡礼の写真はそのままです。" }));
+    } catch (error) {
+      message.replaceChildren(h("p", { class: "ps-status is-error", text: storeModule ? storeModule.studioStoreErrorText(error) : "フォトスタジオを読み込めませんでした。" }));
+    }
+    saveStudio.disabled = false;
+  });
+  content.replaceChildren(...[spot ? spotHeader(spot, args.spotId) : null, editor.element].filter(Boolean));
+}
+
 export function getSeichiPhotoUiStateForTest() {
   return {
     mode: ui.stack.at(-1)?.mode ?? null,

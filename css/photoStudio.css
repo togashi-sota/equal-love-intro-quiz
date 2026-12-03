@@ -1,0 +1,959 @@
+/* ===== 推しフォトスタジオ・写真フレームの編集（2026-12-03新設） =====
+   ホームの入口のカード（#home-card-photo）・フォトスタジオの画面（#photo-studio-screen）・フレームの編集（.pfe。聖地巡礼の写真の画面でも使う）。
+   幅 390px 前後を基準に、320px でも横にはみ出さない。押す所は高さ 44px 前後。iOS 15.4 でも動く書き方（:has・dvh・container query の単位に頼らない）。 */
+
+/* ---- ホームの入口 ---- */
+.home-card.home-card--photo {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 200, 226, 0.6), transparent 45%),
+    radial-gradient(circle at 0% 100%, rgba(225, 210, 255, 0.55), transparent 50%),
+    linear-gradient(150deg, #fff6fa 0%, #fdf0ff 100%);
+  border-color: #f1d3e6;
+}
+.home-card--photo .home-card-head {
+  margin-bottom: 6px;
+}
+.home-photo-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 96px;
+  padding: 10px 10px 10px 16px;
+  border: 1px solid #f3cde0;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #ffe3f0 0%, #fff4f9 55%, #f1e6ff 100%);
+  box-shadow: 0 12px 24px -18px rgba(200, 60, 130, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: var(--color-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease;
+}
+.home-photo-hero:active {
+  transform: scale(0.98);
+}
+.home-photo-hero:focus-visible {
+  outline: 3px solid #4a9be0;
+  outline-offset: 2px;
+}
+.home-photo-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  max-width: 19rem;
+}
+.home-photo-text b {
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1.25;
+  color: #c2255c;
+}
+.home-photo-text small {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #6b3d57;
+}
+.home-photo-art {
+  flex: none;
+  width: clamp(92px, 30%, 150px);
+  height: auto;
+  aspect-ratio: 120 / 96;
+  max-height: 96px;
+  margin-left: auto;
+}
+@media (max-width: 359px) {
+  .home-photo-hero {
+    padding-left: 12px;
+    gap: 6px;
+  }
+  .home-photo-text b {
+    font-size: 1.12rem;
+  }
+}
+@media screen and (min-width: 1024px) {
+  .home-card--photo {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- 共通の部品 ---- */
+.photo-studio-screen {
+  --ps-line: #f2c6d9;
+  --ps-soft: #fff4f8;
+  --ps-sub: #7a5a6e;
+  --ps-strong: #c2255c;
+  --ps-danger: #c92a2a;
+}
+.ps-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.ps-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.ps-file-button {
+  position: relative;
+  cursor: pointer;
+}
+.ps-file-button:focus-within {
+  outline: 3px solid #4a9be0;
+  outline-offset: 2px;
+}
+.ps-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.ps-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff7fb0, #ff4f96);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.98rem;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 8px 18px -12px rgba(255, 79, 150, 0.9);
+  -webkit-tap-highlight-color: transparent;
+}
+.ps-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ps-button--ghost {
+  background: #fff;
+  color: var(--ps-strong, #c2255c);
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  box-shadow: none;
+}
+.ps-button--small {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 0.88rem;
+}
+.ps-button--danger {
+  background: #c92a2a;
+  box-shadow: none;
+}
+.ps-text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: none;
+  background: none;
+  color: var(--ps-strong, #c2255c);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.88rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ps-text-button--danger {
+  color: #c92a2a;
+}
+.ps-lead {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--ps-sub, #7a5a6e);
+}
+.ps-note,
+.px-note,
+.pfe-note {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--ps-sub, #7a5a6e);
+}
+.ps-notice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff4f8;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+.ps-notice--warn {
+  background: #fff1dc;
+  color: #8a4b00;
+}
+.ps-status,
+.px-status {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--ps-sub, #7a5a6e);
+}
+.ps-status.is-error,
+.px-status.is-error {
+  color: #c92a2a;
+}
+.ps-status.is-ok,
+.px-status.is-ok {
+  color: #2b8a3e;
+}
+.ps-empty {
+  margin: 0;
+  padding: 18px 12px;
+  border: 1.5px dashed var(--ps-line, #f2c6d9);
+  border-radius: 14px;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--ps-sub, #7a5a6e);
+  text-align: center;
+}
+
+/* ---- いちばん上 ---- */
+.ps-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 120px;
+  padding: 14px 12px 14px 18px;
+  border: 1px solid #f3cde0;
+  border-radius: 22px;
+  background: linear-gradient(120deg, #ffd9ea 0%, #fff0f7 55%, #efe2ff 100%);
+  box-shadow: 0 14px 26px -18px rgba(200, 60, 130, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: var(--color-text);
+  -webkit-tap-highlight-color: transparent;
+}
+.ps-hero:active {
+  transform: scale(0.985);
+}
+.ps-hero .ps-button-texts {
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.ps-hero .ps-button-texts b {
+  font-size: 1.45rem;
+  font-weight: 900;
+  color: #c2255c;
+}
+.ps-hero .ps-button-texts small {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #6b3d57;
+}
+.ps-hero-art {
+  order: 2;
+  flex: none;
+  width: clamp(96px, 32%, 150px);
+}
+.ps-hero-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ps-top-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ps-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ps-tile .ps-icon {
+  width: 24px;
+  height: 24px;
+  color: #ff4f96;
+}
+.ps-tile-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ps-tile-texts b {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.ps-tile-texts small,
+.ps-top-count {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ps-sub, #7a5a6e);
+}
+@media (max-width: 359px) {
+  .ps-top-links {
+    grid-template-columns: 1fr;
+  }
+  .ps-hero .ps-button-texts b {
+    font-size: 1.25rem;
+  }
+}
+
+/* ---- 保存・書き出しのボタン ---- */
+.ps-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ps-actions > .ps-button {
+  width: 100%;
+}
+.ps-actions-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ps-actions-sub > .ps-button {
+  flex: 1 1 140px;
+}
+.ps-message-slot:empty,
+.ps-panel-slot:empty {
+  display: none;
+}
+.ps-save-panel,
+.px-panel,
+.ps-confirm--inline,
+.ps-saved {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  border-radius: 16px;
+  background: #fff;
+}
+.ps-saved {
+  background: #f1fbf3;
+  border-color: #bfe5c8;
+}
+.px-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.px-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.px-buttons > .ps-button {
+  flex: 1 1 160px;
+}
+.px-note--rule {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff4f8;
+  color: #8c2f5c;
+  font-weight: 700;
+}
+
+/* ---- 戻る前の確認 ---- */
+.ps-confirm-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  background: rgba(40, 16, 34, 0.45);
+}
+.ps-confirm-layer .ps-confirm {
+  width: 100%;
+  max-width: 420px;
+  padding: 18px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.5);
+}
+.ps-confirm-title {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.ps-confirm-text {
+  margin: 0 0 12px;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--ps-sub, #7a5a6e);
+}
+.ps-confirm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ps-confirm-buttons > .ps-button {
+  flex: 1 1 140px;
+}
+
+/* ---- 思い出アルバム ---- */
+.ps-album-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ps-search {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 1rem;
+}
+.ps-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.ps-chip,
+.pfe-chip {
+  flex: none;
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ps-chip[aria-checked="true"],
+.ps-chip[aria-pressed="true"],
+.pfe-chip[aria-pressed="true"] {
+  border-color: #ff4f96;
+  background: #ff4f96;
+  color: #fff;
+}
+.pfe-chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 600px) {
+  .ps-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .ps-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.ps-grid > .ps-empty {
+  grid-column: 1 / -1;
+}
+.ps-work-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid #f3dbe6;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ps-work-tile img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #faf3f7;
+}
+.ps-work-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 0 2px 2px;
+}
+.ps-work-caption b {
+  overflow: hidden;
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ps-work-caption small {
+  font-size: 0.72rem;
+  color: var(--ps-sub, #7a5a6e);
+}
+.ps-work-fav {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: #ff4f96;
+}
+.ps-work-fav .ps-icon {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+.ps-work-stage {
+  display: flex;
+  justify-content: center;
+}
+.ps-work-canvas,
+.ps-work-image {
+  display: block;
+  max-width: 100%;
+  max-height: 62vh;
+  width: auto;
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 14px 30px -20px rgba(80, 20, 60, 0.8);
+}
+.ps-work-info {
+  padding: 10px 14px;
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  border-radius: 16px;
+  background: #fff;
+}
+.ps-work-info[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ps-work-info summary {
+  min-height: 32px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ps-fav-toggle {
+  align-self: flex-start;
+}
+
+/* ---- フレームの編集（.pfe）。聖地巡礼の写真の画面でも使う ---- */
+.pfe {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.pfe-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 160px;
+  padding: 10px;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(255, 214, 236, 0.7), transparent 50%),
+    linear-gradient(160deg, #f8eef5, #efe9f7);
+  touch-action: pan-y pinch-zoom;
+}
+.pfe-canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 46vh;
+  width: auto;
+  height: auto;
+  border-radius: 4px;
+  box-shadow: 0 16px 30px -18px rgba(70, 20, 60, 0.75);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* ［もっと調整］を開いている間：プレビューを上に貼り付けて、下の設定を変えながら見られるようにする */
+.pfe.is-adjusting .pfe-stage {
+  position: -webkit-sticky;
+  position: sticky;
+  top: env(safe-area-inset-top);
+  z-index: 5;
+  box-shadow: 0 10px 18px -14px rgba(70, 20, 60, 0.6);
+}
+.pfe.is-adjusting .pfe-canvas {
+  max-height: 38vh;
+}
+/* 写真を指で動かすとき：ページのスクロールと取り合わないよう、プレビューの上だけ指の操作をアプリが受け取る */
+.pfe-stage.is-panning {
+  outline: 2px dashed #ff4f96;
+  outline-offset: -4px;
+}
+.pfe-stage.is-panning .pfe-canvas {
+  touch-action: none;
+  cursor: grab;
+}
+.pfe-pair-note {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff4f8;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: #8c2f5c;
+}
+.pfe-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+}
+.pfe-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pfe-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pfe-tool .ps-icon {
+  width: 18px;
+  height: 18px;
+}
+/* 戻す・やり直すは絵だけ（文字は読み上げ用に残す）。1行に収めて、写真の下の高さを節約する */
+.pfe-tool--icon {
+  justify-content: center;
+  min-width: 44px;
+  padding: 6px;
+}
+.pfe-tool--icon span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.pfe-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.pfe-tool--more[aria-expanded="true"],
+.pfe-tool--pair[aria-pressed="true"] {
+  border-color: #ff4f96;
+  background: #fff0f6;
+  color: #c2255c;
+}
+.pfe-step-label,
+.pfe-mini-label {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--ps-sub, #7a5a6e);
+}
+.pfe-frames {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+.pfe-frame {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 84px;
+  padding: 6px 4px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+  scroll-snap-align: start;
+  box-shadow: 0 4px 10px -8px rgba(70, 20, 60, 0.6);
+}
+.pfe-frame[aria-checked="true"] {
+  border-color: #ff4f96;
+  background: #fff0f6;
+}
+.pfe-frame-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+}
+.pfe-frame-thumb {
+  display: block;
+  max-width: 72px;
+  max-height: 72px;
+  width: auto;
+  height: auto;
+}
+.pfe-frame-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+}
+.pfe-more {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  border-radius: 16px;
+  background: #fffafc;
+}
+.pfe-more[hidden] {
+  display: none;
+}
+.pfe-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed #f0d5e2;
+}
+.pfe-section:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.pfe-section-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+.pfe-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pfe-row--zoom input[type="range"] {
+  flex: 1 1 160px;
+  min-width: 0;
+  accent-color: #ff4f96;
+  touch-action: pan-x;
+}
+.pfe-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pfe-seg-button {
+  min-height: 38px;
+  min-width: 44px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pfe-seg-button[aria-checked="true"] {
+  border-color: #ff4f96;
+  background: #ff4f96;
+  color: #fff;
+}
+.pfe-seg-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.pfe-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pfe-swatch {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--swatch, #fff);
+  box-shadow: 0 0 0 1.5px #e6c9d8;
+  cursor: pointer;
+}
+.pfe-swatch[aria-checked="true"] {
+  box-shadow: 0 0 0 3px #ff4f96;
+}
+.pfe-swatch--auto {
+  width: auto;
+  min-width: 52px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff, #ffe1ee);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--color-text);
+}
+.pfe-color-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+.pfe-color-input input {
+  width: 44px;
+  height: 36px;
+  padding: 0;
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  border-radius: 10px;
+  background: #fff;
+}
+.pfe-select {
+  min-height: 40px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+}
+.pfe-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-weight: 700;
+}
+.pfe-check input {
+  width: 22px;
+  height: 22px;
+  accent-color: #ff4f96;
+}
+.pfe-text-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pfe-text-fields[hidden] {
+  display: none;
+}
+.pfe-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--ps-sub, #7a5a6e);
+}
+.pfe-field input,
+.pfe-field textarea,
+.pfe-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem; /* iPhone で、押したときに画面が拡大されないよう 16px */
+  font-weight: 500;
+}
+.pfe-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* iPad 横・PC：フォトスタジオの画面の枠を広げ、編集はプレビュー（左）と操作（右）の2列にする */
+@media (min-width: 768px) {
+  body[data-screen="photoStudio"] .game-frame {
+    max-width: min(980px, 100%);
+  }
+}
+@media (min-width: 900px) {
+  .pfe {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr);
+    column-gap: 18px;
+    row-gap: 10px;
+    align-items: start;
+  }
+  .pfe > * {
+    grid-column: 2;
+  }
+  .pfe > .pfe-stage {
+    grid-column: 1;
+    grid-row: 1 / span 12;
+    position: -webkit-sticky;
+    position: sticky;
+    top: 12px;
+  }
+  .pfe-canvas,
+  .pfe.is-adjusting .pfe-canvas {
+    max-height: 72vh;
+  }
+  .pfe.is-adjusting .pfe-stage {
+    top: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-photo-hero,
+  .ps-hero {
+    transition: none;
+  }
+}
