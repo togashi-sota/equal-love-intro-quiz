@@ -49,7 +49,7 @@ import { findUnhandledCondition, findUncoveredCondition, findAnswerTypeMismatch,
 import { LIVE_SHOWS } from "./qaLiveShows.js";
 const LIVE_SHOWS_FOR_QA = () => LIVE_SHOWS;
 import { setBoundShow } from "./qaLiveShows.js";
-import { setSetlistFilterToday, singersInNote, answerSoloCovers } from "./qaSetlist.js";
+import { setSetlistFilterToday, singersInNote, answerSoloCovers, expandLiveShortNames } from "./qaSetlist.js";
 import { answerReleaseQuestion } from "./qaRelease.js";
 import { answerBeginnerQuestion } from "./qaBeginner.js";
 import { answerRoleQuestion } from "./qaRoles.js";
@@ -69,7 +69,8 @@ import { refsFromAnswer, rememberRefTurn, resolveRefFollowUp, resolvePendingChoi
 import { SETLIST_PERFORMANCES } from "./data/setlists.js";
 import { GROUP_INFO } from "./data/groupInfo.js";
 import { answerSongConditions, answerSalesConditions, extractSongConstraints } from "./qaSongFilter.js";
-import { ensureDialog, buildAnswerFrame, recordDialogTurn, clarifyCandidatesOf, resolveClarifyReply, markClarifyChosen, rewriteCandidateSet, findBackReference } from "./qaDialog.js";
+import { canonicalizeSetlistPosition } from "./qaFrame.js";
+import { ensureDialog, buildAnswerFrame, recordDialogTurn, clarifyCandidatesOf, resolveClarifyReply, markClarifyChosen, rewriteCandidateSet, findBackReference, splitClarifyReplyTail } from "./qaDialog.js";
 import { answerMoreFacts } from "./qaMoreFacts.js";
 import { resolveMemberPhrase, findRecordsByName } from "./qaPeoplePaths.js";
 import { answerProductionCast, answerGroupPrograms, answerSisterGroups } from "./qaGroupFacts.js";
@@ -3115,10 +3116,15 @@ function filterResidual(text, memberNames) {
   return normalizeTerm(rest.replace(/その中で|その中の|その中|そのうち|この中|中から|中で|の中|は[？?]?$|って[？?]?$|[？?。、,]|教えて|どれ|何|ある|ない|ですか|だけにして|だけ|にして|今いる|いまいる|現役|今の|卒業した|卒業|元|メンバー|のは|の|は|が|を|で|に/g, " ")).split(/\s+/).filter((word) => word.length >= 2);
 }
 
+// 【R21】確かめた候補への返事を読むときの道具（名前の正規化と、公演の略称の言いかえ「ロッキン」→「ROCK IN JAPAN」）
+function clarifyReplyOptions() {
+  return { today: todayForActivities, parseQuestion, pickMemberByWord, memberNameOf: nameOf, normalizeLabel: (text) => expandLiveShortNames(normalizeTerm(String(text ?? ""))) };
+}
+
 function resolveFollowUp(parsed, conversation) {
   if (!conversation) return null;
   // 【R18】確かめた候補への返事（名前・「2番目」・「2日目」・「去年の方」・「両方」・「違う、もう1つの方」）：元の質問をもう一度答える
-  const reply = resolveClarifyReply(parsed.raw, conversation, { today: todayForActivities, parseQuestion, pickMemberByWord, memberNameOf: nameOf });
+  const reply = resolveClarifyReply(parsed.raw, conversation, clarifyReplyOptions());
   if (reply) return { kind: "clarifyReply", reply };
   // 【R18】確かめた候補の場所で、その公演の正式な名前を聞く（「名古屋の公演の正式な名前は？」）：候補の名前を答える
   const clarifyPool = conversation.dialog?.clarify?.candidates ?? [];
@@ -4002,6 +4008,16 @@ function answerMemberChoice(memberIds, rawText, today) {
     if (known.length >= 2) picked = [/高|大き/.test(raw) ? known.at(-1) : known[0]];
     reason = /高|大き/.test(raw) ? "背が高い" : "背が低い";
   }
+  // 【R21】比べる言葉が無いとき：選ぶ条件（「神奈川出身なのは」「O型なのは」）で、前の答えの人たちを絞る（条件をぜんぶ読めたときだけ）
+  if (!picked) {
+    const rest = raw.replace(/^(じゃあ|では)?[、,\s]*(その|この|さっきの)?(\d|二|三|四|ふた|さん)?(人|り|人たち)?(の)?(うち|中で|なか|中から)?[、,\s]*/, "");
+    const filtered = rest ? filterMembersByQuestion(memberIds, rest, today) : null;
+    if (filtered && !filtered.partial) {
+      return filtered.list.length
+        ? result(QA_STATUS.ANSWER, "memberChoice", { text: `${filtered.list.map((member) => `${member.name}（${filtered.show(member)}）`).join("・")}です。`, answerMemberIds: filtered.list.map((member) => member.id), answerMemberId: filtered.list.length === 1 ? filtered.list[0].id : null, pickedMemberId: filtered.list.length === 1 ? filtered.list[0].id : null, contextNote: `${note.replace(/。$/, "")}（「${filtered.label}」で選びました）。`, evidence: [evidence("メンバーのデータ")] })
+        : notFound("memberChoice", `${members.map((member) => member.name).join("・")}の中に、「${filtered.label}」のメンバーはいません（登録上）。`, { reason: "noData", contextNote: note });
+    }
+  }
   if (!picked) return unknownResult(parseQuestion(rawText));
   if (!picked.length) return notFound("memberChoice", `${members.map((member) => member.name).join("・")}の中に、${reason}メンバーはいません（登録上）。`, { reason: "noData", contextNote: note });
   return result(QA_STATUS.ANSWER, "memberChoice", {
@@ -4193,9 +4209,24 @@ export function answerQuestion(text, options = {}) {
   const started = typeof performance !== "undefined" ? performance.now() : Date.now();
   const today = options.today ?? getTodayInJapan();
   const conversation = options.conversation ?? null;
+  // 【R21】確かめた候補への返事に、続けて聞くことが付いている（「18日のほうの2人で、年下なのは？」）：
+  // 選ぶ部分で元の質問に答えてから（会話に1ターンとして残す）、続きの質問をその答えへの続きとして答える
+  if (conversation && !options.noReplyTail) {
+    todayForActivities = today;
+    const split = splitClarifyReplyTail(text, conversation, clarifyReplyOptions());
+    if (split) {
+      const first = answerQuestion(split.head, { ...options, noReplyTail: true });
+      if (first.status === QA_STATUS.ANSWER) {
+        const second = answerQuestion(split.tail, { ...options, noReplyTail: true });
+        return { ...second, question: String(text ?? ""), contextNote: [first.contextNote, `「${split.head}」で選んだ答え（${String(first.text ?? "").slice(0, 60)}）に続けて、「${split.tail}」に答えています。`].filter(Boolean).join(" ") };
+      }
+      return first;
+    }
+  }
   todayForActivities = today;
   setSetlistFilterToday(today);
-  const original = parseQuestion(text);
+  // 【R21】曲順の位置の言い方（「Overtureの次」「5番目にやった曲」「ラストを飾った曲」）を、決まった言い方（「1曲目」「5曲目」「最後の曲」）にそろえて読む
+  const original = parseQuestion(canonicalizeSetlistPosition(text) ?? text);
   let parsed = original;
   let answer = null;
   let contextNote = null;
