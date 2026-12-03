@@ -482,6 +482,12 @@ previewAudioElement.addEventListener("timeupdate", () => {
 previewAudioElement.addEventListener("play", syncRowAudioPlayingIcon);
 previewAudioElement.addEventListener("pause", syncRowAudioPlayingIcon);
 
+// 【2026-12-03 夜・音楽の点検で追加】試聴の音が鳴り始めたら、連続再生など他の音声を止める（二重に鳴らさない）。
+// playPreview()は鳴らす前に知らせているが、「歌詞を見る」から開いた行の ▶・歌詞の全画面の ▶・一時停止からの
+// 再開は play() を直接呼ぶため、連続再生と同時に鳴っていた。どの経路でも必ず通る play の知らせで止める。
+// 他の音声を止めるだけで、自分（試聴）は止めない（"preview" は除かれる）。
+previewAudioElement.addEventListener("play", () => notifyPlaybackStarting("preview"));
+
 // 1曲分の行（再生ボタン・曲名・歌唱メンバー/センター/説明・再生中表示・シークバー・カテゴリバッジ）を作る。
 // options.playlistControls を渡すと、プレイリスト詳細画面用の「上へ/下へ/削除」ボタンを追加する
 // （js/playlistScreen.jsから再利用するため。渡さなければ収録曲一覧と同じ見た目になる。2026-08-04）。

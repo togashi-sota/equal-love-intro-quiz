@@ -19,7 +19,7 @@ import { getFavoriteSongIds } from "./favoriteSongs.js";
 import { getPlaylistById } from "./playlists.js";
 import { getAudioBlob, getImportedSongIds } from "./audioStorage.js";
 import { registerPlaybackStopper, notifyPlaybackStarting } from "./playbackCoordinator.js";
-import { loadLyricsForSong, destroyLyricsSync } from "./lyricsSync.js";
+import { loadLyricsForSong, destroyLyricsSync, getActiveLyricsPanelElement } from "./lyricsSync.js";
 import { createContinuousPlayEngine, PLAYBACK_STATUS, MUSIC_LOG_CODE } from "./continuousPlayEngine.js";
 import { TEST_MARKER_LABELS } from "./musicStopAnalysis.js";
 // キューの組み立て方（重複の除去・音源の無い曲の除外・シャッフル）は、テストできるよう js/continuousPlayQueuePlan.js へ移した（2026-11-01 r8-music）
@@ -85,6 +85,14 @@ let lastUserGestureAt = -Infinity;
   );
 });
 
+// 【2026-12-03 夜・点検で追加】歌詞の同期表示（js/lyricsSync.js）はアプリ全体で1つだけ。
+// 収録曲一覧の「歌詞を見る」・試聴・オリジナル問題作成の試聴なども同じものを使うため、
+// - 連続再生の歌詞が、ほかの画面に使われて消えていないか（消えていたら、連続再生の画面を開いたとき・▶ のときに付け直す）
+// - 連続再生の画面が出ていない間に曲が変わっても、ほかの画面で表示中の歌詞を横取りしない
+// を確かめる。以前は、裏で曲が変わるたびに、ほかの画面で開いていた歌詞（全画面も）が閉じていた。
+const isContinuousPlayScreenShown = () => document.body?.dataset?.screen === "continuousPlay";
+const isOurLyricsShown = () => getActiveLyricsPanelElement() === lyricsPanelElement;
+
 const engine = createContinuousPlayEngine({
   audioElement,
   getAudioBlob,
@@ -93,6 +101,8 @@ const engine = createContinuousPlayEngine({
   // 同期歌詞（js/lyricsSync.jsを収録曲一覧と共通で使う。歌詞データの複製はしない）
   loadLyrics: (songId) => loadLyricsForSong(songId, audioElement, lyricsPanelElement),
   destroyLyrics: destroyLyricsSync,
+  isLyricsAttached: isOurLyricsShown,
+  shouldLoadLyricsNow: () => isContinuousPlayScreenShown() || getActiveLyricsPanelElement() === null || isOurLyricsShown(),
   // 鳴らす直前に、クイズ・試聴など他の音声を止める（playbackCoordinator.js参照）
   notifyPlaybackStarting: () => notifyPlaybackStarting("continuousPlay"),
   trackSwitchStrategy: initialStrategy,
@@ -261,6 +271,12 @@ export function jumpToIndex(index) {
 // 再生キュー画面のドラッグ並び替え・↑↓ボタンから呼ぶ（<audio>要素・再生状態には触れない）。
 export function reorderQueue(fromIndex, toIndex) {
   engine.reorderQueue(fromIndex, toIndex);
+}
+
+// 連続再生画面を開いたときに呼ぶ（js/continuousPlayScreen.js。2026-12-03 夜追加）。
+// ほかの画面に使われて消えていた歌詞・まだ付けていなかった歌詞を付け直す。
+export function refreshContinuousPlayLyrics() {
+  engine.refreshLyrics("screen");
 }
 
 // 連続再生画面のシークバーから呼ぶ（2026-12-03追加：本人が動かした位置を engine が知っておくため）。

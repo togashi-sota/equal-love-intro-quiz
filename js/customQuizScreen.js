@@ -28,6 +28,8 @@ import {
 import { loadLyricsForSong, destroyLyricsSync } from "./lyricsSync.js";
 import { openFullscreenLyrics } from "./lyricsFullscreen.js";
 import { CUSTOM_QUIZ_TYPE } from "./customQuizPresets.js";
+// 【2026-12-03 夜】試聴と連続再生などが同時に鳴らないよう、ほかの音声との調整役に入れる
+import { registerPlaybackStopper, notifyPlaybackStarting } from "./playbackCoordinator.js";
 // この画面内で完結する操作（曲選択・アコーディオン開閉・削除確認モーダル等）に効果音を鳴らすため追加。
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
 import {
@@ -763,6 +765,14 @@ export function initCustomQuizScreen(newElements) {
   // （songlist.jsの試聴と同じく、行を増減させても購読先は1箇所のままでよい）。
   elements.previewAudioElement.addEventListener("play", syncPlayingVisual);
   elements.previewAudioElement.addEventListener("pause", syncPlayingVisual);
+  // 【2026-12-03 夜・音楽の点検で追加】この画面の試聴も、ほかの音声との調整役（js/playbackCoordinator.js）に入れる。
+  // 以前は入っていなかったため、連続再生（音楽プレイヤー）と同時に鳴っていた（どちらから始めても止まらなかった）。
+  // - 試聴が鳴り始めたら、連続再生など他の音声を止める（自分は止めない）
+  // - 連続再生・クイズなど他の音声が始まったら、試聴を一時停止する（▶ で続きから再開できる。表示は pause の知らせで揃う）
+  elements.previewAudioElement.addEventListener("play", () => notifyPlaybackStarting("customQuizPreview"));
+  registerPlaybackStopper("customQuizPreview", () => {
+    if (!elements.previewAudioElement.paused) pauseAudioPreview();
+  });
   // 最後まで再生し終えたら、再開する対象がなくなるため、試聴自体を終了した状態に戻す。
   elements.previewAudioElement.addEventListener("ended", () => {
     setPreviewingRow(null);

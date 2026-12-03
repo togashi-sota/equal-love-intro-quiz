@@ -24,6 +24,7 @@ import {
   goToPrevious,
   goToNextManually,
   seekCurrentTrack,
+  refreshContinuousPlayLyrics,
   getMusicDiagnosticsReportText,
   getMusicDiagnosticsCount,
   clearMusicDiagnostics,
@@ -32,6 +33,8 @@ import {
 // 【2026-12-03 夕方】開発者向けの道具（曲の切り替え方・印）。ふつうの利用者には出さない（?musicdev=on の端末だけ）
 import { mountMusicDevTools } from "./musicDevTools.js";
 import { applyMusicDevToolsUrlFlag } from "./audioPlatform.js";
+// 【2026-12-03 夜】連続再生画面を開いたこと（［戻る］で戻ったときも含む）を知るため
+import { onScreenChange } from "./screens.js";
 
 let elements = null;
 
@@ -540,6 +543,11 @@ export function initContinuousPlayScreen(newElements) {
   wireSeekBar();
   wireHelpPanel();
   onPlaybackStateChange(renderState);
+  // 連続再生画面が出たら、ほかの画面（収録曲一覧の「歌詞を見る」・試聴など）に使われて消えていた歌詞を付け直す
+  // （以前は、歌詞の欄と全画面ボタンだけが残り、押しても何も起きなかった。2026-12-03 夜の点検で発見）。
+  onScreenChange((screenName) => {
+    if (screenName === "continuousPlay") refreshContinuousPlayLyrics();
+  });
 }
 
 // 「曲を選んで再生」の画面から［戻る］で帰ってきたとき（2026-11-01 r8-music）：設定を開き、
