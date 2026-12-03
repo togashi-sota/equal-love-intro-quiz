@@ -61,6 +61,8 @@ export function buildAnswerFrame(answer, today) {
     list,
     byKind,
     value: { date: answer?.subjectDate ?? null, range: answer?.range ?? null },
+    // 【R21】話の中の人（答えではないが、答えと一緒に話に出た人。「ほかに誰？」で除いた人）
+    context: { members: answer?.contextMemberIds ?? [] },
     asOf: today ?? null,
   };
 }

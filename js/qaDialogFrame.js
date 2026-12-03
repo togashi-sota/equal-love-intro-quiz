@@ -136,7 +136,8 @@ export function resolvePickByProperty(rawText, conversation, tools) {
   // 並べる質問（「背の高いほうから順番に」）は選ぶ質問ではない
   if (/順番|順に|順で|並べ/.test(raw)) return null;
   const lead = CHOSEN_LEAD.exec(raw);
-  if (!lead || !tools.readCompareAttribute(lead[7])) return null;
+  // テレビ・ライブで歌った回数の比べは、一覧の中で数える今までの決まりに任せる
+  if (!lead || !tools.readCompareAttribute(lead[7]) || ["tvMore", "liveMore"].includes(tools.readCompareAttribute(lead[7])?.key)) return null;
   const parsedRaw = tools.parseQuestion(raw);
   if (parsedRaw.memberIds.length || parsedRaw.songIds.length) return null;
   // 「そのうち年上の方」の「そのうち」は、選ぶ言葉ではない
@@ -169,4 +170,30 @@ export function resolvePickByProperty(rawText, conversation, tools) {
     return { text: `${name}${particle}${rest}`, note: `前の答えの${ids.map((entry) => tools.label(compareKind, entry)).join("・")}のうち、${word}${lead[8]}は${name}なので、${name}について答えています。` };
   }
   return null;
+}
+
+// ---- 5. 前の答えの一覧から「一番〜の」を選んで、続けて聞く（「その中で一番新しい曲を歌ってる人の身長は？」） ----
+// 比べる性質は js/qaCompare.js の表。一覧（2つ以上）の全部の値がそろい、1つに決まるときだけ
+const SUPERLATIVE_LEAD = /^(じゃあ|では)?[、,\s]*(その中で|そのうち|この中で|その中の|その中から|並んだ中で)?[、,\s]*(一番|いちばん|最も|もっとも)(新しい|古い|最近の|最近出た|早く出た|先に出た|最初に出た|年上の|年下の|若い|背が高い|背の高い|背が低い|背の低い)(曲|シングル|作品|CD|人|子|メンバー|の)(を|の|が|は|って|で)?[、,\s]*(.{2,})$/;
+export function resolveSuperlativeThenAsk(rawText, conversation, tools) {
+  const turn = conversation?.dialog?.turns?.[0];
+  if (!turn || turn.status !== "answer") return null;
+  const raw = String(rawText ?? "").normalize("NFKC").trim().replace(/[？?。]+$/, "");
+  const match = SUPERLATIVE_LEAD.exec(raw);
+  if (!match || /^(誰|だれ|どれ|何|なに|どっち)$/.test(match[8])) return null;
+  const noun = match[5];
+  const frameKind = /人|子|メンバー/.test(noun) || /年上|年下|若い|背/.test(match[4]) ? "members" : /シングル|作品|CD/.test(noun) ? "works" : "songs";
+  const kind = KIND_OF_FRAME[frameKind];
+  const ids = [...new Set(turn.frame?.list?.kind === frameKind ? turn.frame.list.ids : turn.frame?.byKind?.[frameKind] ?? [])];
+  const attribute = tools.readCompareAttribute(`${match[4].replace(/の$/, "")}`, kind);
+  if (ids.length < 2 || !attribute) return null;
+  const values = ids.map((id) => ({ id, value: attribute.value(id, tools.today) }));
+  if (values.some((entry) => entry.value === null)) return null;
+  const sorted = values.slice().sort((a, b) => (a.value < b.value ? -1 : a.value > b.value ? 1 : 0));
+  const best = attribute.pick === "max" ? sorted.at(-1) : sorted[0];
+  const tie = values.filter((entry) => entry.value === best.value).length > 1;
+  if (tie) return null;
+  const name = tools.label(kind, best.id);
+  const particle = match[6] && match[6] !== "は" ? match[6] : "の";
+  return { text: `${name}${particle}${match[7]}`, note: `前の答えの一覧（${ids.length}件）で${match[3]}${match[4]}${noun === "の" ? "もの" : noun}は${name}なので、${name}について答えています。`, picked: { id: best.id, kind: frameKind } };
 }

@@ -38,3 +38,35 @@ export function canonicalizeSetlistPosition(rawText) {
   text = text.replace(/(曲目|最後の曲)(は)?(は|って)(何|なに|なん)?(だった|でした|ですか)?/g, "$1は").replace(/は(は)+/g, "は").replace(/\s+/g, " ").trim();
   return text !== raw.trim() ? text : null;
 }
+
+// ---- 4. 否定の言い方（「Wセンターじゃないのは？」「表題曲じゃない全員曲」）を、条件の読み方が読める「〜を除く」にそろえる ----
+// 曲の種類の言葉だけ（人の「〜じゃない」は qaSongFilter が自分で読む）
+const NEGATABLE = "(Wセンター|ダブルセンター|表題曲|全員曲|ユニット曲|ソロ曲|カップリング曲|カップリング|配信限定シングル|配信限定|アルバムの曲)";
+const NEGATION = new RegExp(`${NEGATABLE}(の曲)?(じゃない|ではない|でない|以外の|以外)(の|曲)?`, "g");
+// 「アルバムと配信限定は除く」：「と」でつないだ2つの除く言葉は、1つずつ「〜は除く」に分ける（条件の読み方は1つずつ読む）
+const COORDINATED_EXCLUDE = /(アルバム|配信限定|表題曲|全員曲|ユニット曲|ソロ曲|カップリング曲|カップリング|Wセンター|ダブルセンター)(と|や|・|、)(アルバム|配信限定|表題曲|全員曲|ユニット曲|ソロ曲|カップリング曲|カップリング|Wセンター|ダブルセンター)(は|を)?(除く|除いて|除き|以外)/g;
+export function canonicalizeNegation(rawText) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  const text = raw.replace(COORDINATED_EXCLUDE, (whole, a, _and, b, _p, verb) => `${a}は${verb}、${b}は${verb}`).replace(NEGATION, (whole, word, _songs, _neg, tail) => `${word}を除く${tail === "曲" ? "曲" : tail === "の" ? "の" : ""}`);
+  return text !== raw ? text : null;
+}
+
+// 決まった言い方にそろえた質問（曲順の位置・否定）。変わらなければ null
+export function canonicalizeQuestion(rawText) {
+  // 「メインの曲」は表題曲のこと
+  const first = (canonicalizeSetlistPosition(rawText) ?? String(rawText ?? "")).replace(/メインの曲|メイン曲/g, "表題曲");
+  const second = canonicalizeNegation(first) ?? first;
+  return second !== String(rawText ?? "") ? second : null;
+}
+
+// ---- 5. 曲名に入っている言葉（「タイトルに『レモン』が入ってる曲」）：曲名の文字で探す条件 ----
+// 戻り値：null／{ term（探す言葉）}
+const TITLE_HAS = /(タイトル|曲名|題名)(に|で|の中に)[、,\s]*[『「"]?([^』」"、,\s]{1,12}?)[』」"]?(という(言葉|文字)?|って(言葉|文字)?)?(が|の)?(入って|入る|含まれ|つい|付い|ある)(る|いる|てる|ている|た)?/;
+// 曲そのものを聞く終わり方（「〜曲は？」「どれ？」）のときだけ。「〜曲のセンターは？」のように曲の性質を聞くときは、ふつうの答え方に任せる
+const ASKS_SONGS = /^(の)?(曲|もの|やつ|の)?(は|って|を|が)?[、,\s]*(どれ|何|なに|ある|あります|教えて|全部|挙げて)?(か|の)?(教えて)?[？?。]*$/;
+export function readTitleContains(rawText) {
+  const raw = String(rawText ?? "").normalize("NFKC").trim();
+  const match = TITLE_HAS.exec(raw);
+  if (!match || !ASKS_SONGS.test(raw.slice(match.index + match[0].length))) return null;
+  return { term: match[3] };
+}

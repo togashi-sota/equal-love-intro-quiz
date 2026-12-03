@@ -69,9 +69,9 @@ import { refsFromAnswer, rememberRefTurn, resolveRefFollowUp, resolvePendingChoi
 import { SETLIST_PERFORMANCES } from "./data/setlists.js";
 import { GROUP_INFO } from "./data/groupInfo.js";
 import { answerSongConditions, answerSalesConditions, extractSongConstraints } from "./qaSongFilter.js";
-import { canonicalizeSetlistPosition } from "./qaFrame.js";
+import { canonicalizeQuestion, readTitleContains } from "./qaFrame.js";
 import { readArithFrame, answerArithFrame } from "./qaArith.js";
-import { resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty } from "./qaDialogFrame.js";
+import { resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty, resolveSuperlativeThenAsk } from "./qaDialogFrame.js";
 import { answerCompareNamed, readCompareAttribute, compareTwo } from "./qaCompare.js";
 import { readSetOp, answerSetOp } from "./qaSetOps.js";
 import { ensureDialog, buildAnswerFrame, recordDialogTurn, clarifyCandidatesOf, resolveClarifyReply, markClarifyChosen, rewriteCandidateSet, findBackReference, splitClarifyReplyTail } from "./qaDialog.js";
@@ -2445,8 +2445,17 @@ function decide(parsed, today) {
     if (parsed.raw.trim() && GROUP_INFO.introduction?.text) return answerGroupInfo({ ...parsed, raw: "どんなグループ" });
     return result(QA_STATUS.UNKNOWN, "empty", { text: "質問を入れてください。", note: "" });
   }
+  // 【R21】曲名に入っている言葉（「タイトルに『レモン』が入ってる曲は？」）：曲名の文字で探す
+  const titleHas = readTitleContains(parsed.raw);
+  if (titleHas) {
+    const key = normalizeTerm(titleHas.term);
+    const songs = key.length ? SONGS.filter((song) => normalizeTerm(song.title).includes(key)).sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate))) : [];
+    if (!songs.length) return notFound("titleContains", `曲名に「${titleHas.term}」が入っている曲は、アプリに登録されていません。`, { reason: "noData", evidence: [songEvidence()] });
+    return result(QA_STATUS.ANSWER, "titleContains", { text: `曲名に「${titleHas.term}」が入っている曲は、${songs.map((song) => `「${song.title}」`).join("・")}です。`, resultSet: makeResultSet("song", `曲名に「${titleHas.term}」が入っている曲`, songItems(songs), "asc"), answerSongId: songs.length === 1 ? songs[0].id : null, evidence: [songEvidence()] });
+  }
   // 【R20→R21】名前を挙げた2つ（人・曲・CD）を、聞かれた性質（年上・背が高い・先に出た・テレビで多く歌った・初週売上）で比べて1つを選ぶ（js/qaCompare.js の表）
-  const comparedTwo = answerCompareNamed(parsed, today);
+  // テレビ・ライブで歌った回数の比べ（「テレビでいっぱい歌ってるのどっち」）は、今までの答え方（歌った曲の数え方）に任せる
+  const comparedTwo = ["tvMore", "liveMore"].includes(readCompareAttribute(parsed.raw, "song")?.key) ? null : answerCompareNamed(parsed, today);
   if (comparedTwo) return comparedTwo;
   // 【R16】歌詞の本文は載せない（著作権。アプリにも登録していない）
   if (/歌詞(を|の)?(全部|ぜんぶ|書いて|教えて|見せて|載せて)|歌詞全文/.test(parsed.raw)) {
@@ -3144,7 +3153,7 @@ function setOpNeeded(setOp, answer) {
 function setOpTools(conversation, today, memberIds) {
   const turns = conversation?.dialog?.turns ?? [];
   return {
-    ask: (text) => answerQuestion(text, { today, conversation: conversation ? structuredClone(conversation) : null, noSetOp: true, noReplyTail: true }),
+    ask: (text) => answerQuestion(text, { today, conversation: cloneConversation(conversation), noSetOp: true, noReplyTail: true }),
     // 今の質問の人は、読んである結果を使う（もう一度読まない）
     memberIdsIn: () => memberIds,
     nameOf,
@@ -3185,6 +3194,16 @@ function dialogFrameTools() {
   };
 }
 
+// 【R21】値を取るための質問に使う、会話の写し（本物の会話の状態は変えない）。写せなければ会話なしで聞く
+function cloneConversation(conversation) {
+  if (!conversation) return null;
+  try {
+    return structuredClone(conversation);
+  } catch {
+    return null;
+  }
+}
+
 // 【R21】演算の型：ふつうの答えが、聞かれた値をもう出しているか（出していれば計算し直さない）
 function arithAlreadyAnswered(frame, answer) {
   if (answer?.status !== QA_STATUS.ANSWER) return false;
@@ -3199,7 +3218,7 @@ function arithAlreadyAnswered(frame, answer) {
 // 【R21】演算の型の道具：値を取るためのふつうの質問（会話は写しを使い、本物の会話の状態は変えない）・前の答えの日付と人
 function arithTools(conversation, today) {
   const turns = conversation?.dialog?.turns ?? [];
-  const scratch = () => (conversation ? structuredClone(conversation) : null);
+  const scratch = () => (cloneConversation(conversation));
   return {
     today,
     ask: (text) => answerQuestion(text, { today, conversation: scratch(), noArith: true, noReplyTail: true }),
@@ -3208,6 +3227,8 @@ function arithTools(conversation, today) {
     lastMembers: () => {
       const turn = turns.find((entry) => entry.status === QA_STATUS.ANSWER);
       const ids = turn?.frame?.byKind?.members ?? [];
+      // 【R21】答えが1人で、話の中の人（「ほかに」で除いた人）がいれば、合わせて（「その2人」）
+      if (ids.length === 1 && (turn?.frame?.context?.members ?? []).length) return [...turn.frame.context.members, ...ids];
       return ids.length ? ids : (conversation?.lastAnswerMemberIds?.length ? conversation.lastAnswerMemberIds : [conversation?.lastAnswerMemberId].filter(Boolean));
     },
     membersIn: (text) => (text ? parseQuestion(text).memberIds : []),
@@ -4335,8 +4356,9 @@ export function answerQuestion(text, options = {}) {
   }
   todayForActivities = today;
   setSetlistFilterToday(today);
-  // 【R21】曲順の位置の言い方（「Overtureの次」「5番目にやった曲」「ラストを飾った曲」）を、決まった言い方（「1曲目」「5曲目」「最後の曲」）にそろえて読む
-  const original = parseQuestion(canonicalizeSetlistPosition(text) ?? text);
+  // 【R21】曲順の位置の言い方（「Overtureの次」「5番目にやった曲」「ラストを飾った曲」）と否定の言い方（「Wセンターじゃない」）を、
+  // 決まった言い方（「1曲目」「5曲目」「最後の曲」「Wセンターを除く」）にそろえて読む
+  const original = parseQuestion(canonicalizeQuestion(text) ?? text);
   let parsed = original;
   let answer = null;
   let contextNote = null;
@@ -4361,7 +4383,7 @@ export function answerQuestion(text, options = {}) {
         contextNote = picked.answer.contextNote ?? null;
         framedRoute = "frame:pick";
       }
-      const framed = answer ? null : picked ?? resolveOrdinalReference(original.raw, conversation, tools) ?? resolveSlotRetry(original.raw, conversation, tools);
+      const framed = answer ? null : picked ?? resolveOrdinalReference(original.raw, conversation, tools) ?? resolveSuperlativeThenAsk(original.raw, conversation, tools) ?? resolveSlotRetry(original.raw, conversation, tools);
       if (framed) {
         const inner = answerQuestion(framed.text, { today, noDialogFrame: true });
         if (inner.status === QA_STATUS.ANSWER || inner.status === QA_STATUS.NOT_FOUND) {
@@ -4404,6 +4426,8 @@ export function answerQuestion(text, options = {}) {
       }
     } else if (followUp?.kind === "resultOp") {
       answer = answerResultOp(followUp.op, conversation.lastResultSet, today);
+      // 【R21】否定の条件（「〜を除く」「Wセンターじゃない」）を一覧に当てたときは、否定を読めたことを記す（点検で止めない）
+      if (answer.status === QA_STATUS.ANSWER && (followUp.op.songConstraints ?? []).some((constraint) => constraint.op === "ne" || /Not$|^centerCount$/.test(constraint.key ?? ""))) answer = { ...answer, handled: [...(answer.handled ?? []), "negation"] };
       contextNote = answer.contextNote ?? null;
     } else if (followUp?.kind === "showDetail") {
       answer = answerShowDetail(followUp, original.raw, today);
@@ -4630,7 +4654,11 @@ export function answerQuestion(text, options = {}) {
             }
           } else if (!answer && set.type !== "member") {
             const op = detectResultOp(`その中で${listed[3]}`, set, { memberIds: parseQuestion(listed[3]).memberIds, year: null, hasOtherEntity: false });
-            if (op) answer = { ...answerResultOp({ ...op, raw: listed[3] }, set, today), guarded: true };
+            // 【R21】曲の一覧には、曲の条件（「表題曲を除く」「全員曲」）を構造で当てる（会話の続きの絞り込みと同じ）。
+            // ただし否定の言葉（「入ってない」）があるのに、否定の条件として読めなかったときは当てない（逆の条件で絞らない）
+            const listConstraints = op ? songListConstraints(parseQuestion(`その中で${listed[3]}`), set, op) : {};
+            const negationUnread = /入って(い)?ない|じゃない|ではない|以外|除/.test(listed[3]) && !(listConstraints.songConstraints ?? []).some((constraint) => constraint.op === "ne" || /Not$|^centerCount$/.test(constraint.key ?? ""));
+            if (op) answer = { ...answerResultOp({ ...op, raw: listed[3], ...(negationUnread ? {} : listConstraints) }, set, today), guarded: true };
           }
           if (answer) contextNote = `「${listed[1]}」（${set.label}・${set.items.length}件）を先に答えて、その中から選びました。`;
         }
@@ -4743,6 +4771,17 @@ export function answerQuestion(text, options = {}) {
         contextNote = `「${setOp.label}」を、${setOp.texts.length}つの質問に分けて答え、${setOp.op === "or" ? "合わせ" : setOp.op === "and" ? "両方に共通するものを選び" : "除き"}ました。`;
         route = `setOp:${setOp.op}`;
         guard = null;
+      }
+    }
+    // 【R21】「ほかに」「他の」（集合の「A以外」で、A が会話の話題の人）：答えの人たちに、前の質問の人（1人）が入っていれば除く
+    const answerMembers = (answer.answerMemberIds ?? []).length ? answer.answerMemberIds : answer.resultSet?.type === "member" ? answer.resultSet.items.map((item) => item.id) : [];
+    if (conversation && answer.status === QA_STATUS.ANSWER && /ほかに|他に|ほかの|他の/.test(original.raw) && answerMembers.length >= 2 && !original.memberIds.length) {
+      const previous = parseQuestion((conversation.dialog?.turns ?? [])[0]?.effectiveQuestion ?? (conversation.dialog?.turns ?? [])[0]?.question ?? "").memberIds;
+      if (previous.length === 1 && answerMembers.includes(previous[0])) {
+        const rest = answerMembers.filter((id) => id !== previous[0]);
+        // 除いた人は、会話の状態に「話の中の人」として残す（次の「その2人」が、前の人と答えの人を指せるように）
+        answer = result(QA_STATUS.ANSWER, answer.intent, { ...answer, text: `${nameOf(previous[0])}のほかは、${rest.map(nameOf).join("・")}です。`, details: [String(answer.text ?? ""), ...(answer.details ?? [])], answerMemberIds: rest, answerMemberId: rest.length === 1 ? rest[0] : null, resultSet: null, contextMemberIds: [previous[0]] });
+        contextNote = [contextNote, `前の質問の${nameOf(previous[0])}を除きました。`].filter(Boolean).join(" ");
       }
     }
     // 【R21】演算の型（曜日・経った日数・あと何日・2つの日の間・そのときの年齢・2つの値の差）：
