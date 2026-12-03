@@ -93,9 +93,9 @@ export function removeSpans(text, spans) {
   return result;
 }
 
-// 文を「。」の後ろで分ける（"A。B。C" → ["A。", "B。", "C"]）。2026-12-03：前は split(/(?<=。)/)（後読み）だったが、
+// 文を「。」の後ろで分ける（"A。B。C" → ["A。", "B。", "C"]）。2026-12-03：前は「。」の後ろを見る正規表現（後読み）で分けていたが、
 // 後読みは古い iPhone（iOS 16.3 以前）の Safari で読み込めず、アプリが起動しなくなるため、同じ結果になる形に置きかえた
-// （空の文字は [""]・最後が「。」なら後ろに空の要素を作らない、まで split(/(?<=。)/) と同じ。tests/qaCompat.test.js で確かめる）
+// （空の文字は [""]・最後が「。」なら後ろに空の要素を作らない、まで前の書き方と同じ。tests/qaCompat.test.js で確かめる）
 export function splitAfterMaru(text) {
   const value = String(text);
   if (value === "") return [""];
