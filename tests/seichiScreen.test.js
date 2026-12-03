@@ -146,6 +146,14 @@ async function runScreenTests() {
     openSpot(untimed.spotId, { from: "seichi" });
     const card2 = spotBox.querySelector(`[data-appearance-id="${untimed.appearanceId}"]`);
     assertEqual([Boolean(card2?.querySelector(".seichi-appearance-time")), [...(card2?.querySelectorAll("a") ?? [])].some((element) => element.href.includes("t="))], [false, false], "確かめていない MV は時刻を出さず、ふつうのリンクだけ（推測の時刻を作らない）");
+    // 【2026-12-03 本人の方針】一般の人が自由に入れるとは限らない施設（no-visit）：作品との関係は出し、地図のピン・行き方・住所の番地・GPS は出さない
+    const noVisit = SEICHI_SPOTS.find((spot) => spot.visit === "no-visit");
+    openSpot(noVisit.spotId, { from: "seichi" });
+    assertEqual(
+      [spotBox.querySelectorAll('a[href^="https://www.google.com/maps/"]').length, spotBox.querySelector("#seichi-checkin-gps")?.disabled, spotBox.querySelector(".seichi-banner--warn")?.textContent.includes("自由に入れるとは限らない"), spotBox.querySelectorAll(".seichi-appearance").length > 0],
+      [0, true, true, true],
+      "訪問をおすすめしない場所：Google マップの行き方・GPS の記録を出さず、理由を出す。作品との関係（登場）は出す"
+    );
     const probable = SEICHI_SPOTS.find((spot) => spot.status === "fan-probable");
     openSpot(probable.spotId, { from: "seichi" });
     assertEqual([Boolean(spotBox.querySelector(".seichi-badge--scope")), spotBox.querySelector(".seichi-scope-unknown")?.textContent.includes("公式の確認はありません")], [false, true], "推定：「確認済み」の札は出さず、公式の確認が無いことを出す");

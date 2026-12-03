@@ -20,6 +20,7 @@ import {
   SEICHI_CATEGORIES,
   PREFECTURES,
 } from "../js/seichiSchema.js";
+import { buildSeichiIndex } from "../js/seichiModel.js";
 import { assertEqual } from "./test-utils.js";
 
 const KNOWN = { songIds: SONGS.map((song) => song.id), memberIds: MEMBERS.map((member) => member.id), liveIds: LIVE_EVENTS.map((live) => live.id) };
@@ -219,7 +220,11 @@ function runConfirmScopeTests() {
   assertEqual(allUrls.filter((url) => url.startsWith("http://")), [], "情報源はすべて https（http だけのページは置き換えた）");
   const ids = new Set(SEICHI_SPOTS.map((spot) => spot.spotId));
   assertEqual([ids.has("haimuru-musashikoyama"), ids.has("ohori-soma-yaki-haruyama-gama"), ids.has("tougei-no-mori-obori")], [false, false, true], "再点検：根拠が弱い場所は外し（はいむる）、移転した窯元は今の施設（陶芸の杜おおぼり）に付け替えた");
-  assertEqual(SEICHI_SPOTS.find((spot) => spot.spotId === "asaka-history-museum")?.visit, "outside-only", "再点検：高校の敷地の中にある休館中の博物館は「外から見るだけ」");
+  // 本人の方針（2026-12-03 夕方）：結婚式場・会員制の施設・学校の構内など、一般の人が自由に入れるとは限らない施設は no-visit（ピン・行き方を出さない）
+  const noVisitIds = SEICHI_SPOTS.filter((spot) => spot.visit === "no-visit").map((spot) => spot.spotId).sort();
+  assertEqual(noVisitIds, ["anniversaire-omiya", "asaka-history-museum", "koshigaya-golf-club", "royal-chester-maebashi", "showa-womens-university-hitomi-memorial-hall"], "訪問をおすすめしない場所（no-visit）：結婚式場2・ゴルフ場・休館中で高校の敷地の博物館・大学の構内のホール");
+  const indexForVisit = buildSeichiIndex({ spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES, songs: SONGS, members: MEMBERS, lives: LIVE_EVENTS });
+  assertEqual(noVisitIds.map((id) => indexForVisit.byId.get(id)?.located), noVisitIds.map(() => false), "no-visit の場所は地図にピンを出さない（座標があっても）");
   // MV の再生位置：公式の動画を見て確かめたものだけ（2026-12-03）。MV・YouTube 以外には付けない・動画の URL がある
   const timed = SEICHI_APPEARANCES.filter((item) => item.timeSeconds !== null);
   assertEqual([timed.length >= 20, timed.every((item) => ["mv", "youtube"].includes(item.kind) && Number.isInteger(item.timeSeconds) && item.timeSeconds >= 0 && /youtube\.com\/watch\?v=/.test(item.url ?? ""))], [true, true], "再生位置は MV・YouTube の登場だけ・整数の秒・公式の動画の URL がある");
