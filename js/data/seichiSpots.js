@@ -6,7 +6,7 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 224 件（確認済み 190・ファン調査による推定 34）／
+// 【件数】スポット 239 件（確認済み 190・ファン調査による推定 49）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）17 件
 // 【v2 の追加（2026-12-03）】調査担当 S1・S2・S3 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した
 //   （C:\EqualLove-seichi-research\v2\verify\merge.mjs ・判断と理由は v2\VERIFY_LOG.md）。既存の spotId は変えていない。
@@ -8623,5 +8623,650 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-03",
     "confirmScope": "visited"
+  },
+  {
+    "spotId": "myojinyu-minamiyukigaya",
+    "name": "明神湯（銭湯）",
+    "prefecture": "東京都",
+    "city": "大田区",
+    "address": "東京都大田区南雪谷5-14-7",
+    "lat": 35.5897,
+    "lng": 139.6901,
+    "precision": "facility",
+    "category": "onsen",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "「呪って呪って」MV の銭湯の場面を、2つのファンのロケ地調査がそろってこの銭湯としている（公式の発表はない）。東京都のロケ地データベースにも撮影に使える銭湯として載っている",
+    "visit": "ok",
+    "cautions": [
+      "営業中の銭湯。営業日・時間は事前に確認する",
+      "浴室・脱衣所では撮影しない（MV の場面は浴室の中）",
+      "ほかの入浴客の迷惑にならないようにする",
+      "外観を撮るときは通行の妨げにならないようにし、周りの人が写らないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（呪って呪って）",
+        "url": "https://miruwz7.blog.jp/archives/23388975.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その37（呪って呪って）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
+      },
+      {
+        "label": "東京フィルムコミッション 東京ロケーションボックス「明神湯」（住所・撮影に使える施設であること）",
+        "url": "https://www.locationbox.metro.tokyo.lg.jp/catalog/937/"
+      },
+      {
+        "label": "OpenStreetMap（座標）",
+        "url": "https://www.openstreetmap.org/search?query=%E6%98%8E%E7%A5%9E%E6%B9%AF%20%E5%A4%A7%E7%94%B0%E5%8C%BA"
+      },
+      {
+        "label": "東急電鉄 公式サイト（雪が谷大塚駅周辺：明神湯。営業時間・定休日）",
+        "url": "https://www.tokyu.co.jp/area/yukigaya-otsuka/article/arti-01JTMSVX5QFK22HXJYD6RHDYK7/"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "konno-hachimangu",
+    "name": "金王八幡宮",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区渋谷3-5-12",
+    "lat": 35.6576,
+    "lng": 139.7063,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "「呪って呪って」MV の神社の場面を、2つのファンのロケ地調査がそろってこの神社（神楽殿）としている（公式の発表はない）",
+    "visit": "ok",
+    "cautions": [
+      "神社の境内。参拝の妨げにならないようにする",
+      "神楽殿・社殿には上がらない",
+      "境内の撮影のきまりに従い、周りの人が写らないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（呪って呪って）",
+        "url": "https://miruwz7.blog.jp/archives/23388975.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その37（呪って呪って）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
+      },
+      {
+        "label": "Wikipedia「金王八幡宮」（所在地・座標）",
+        "url": "https://ja.wikipedia.org/wiki/金王八幡宮"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "yoyogi-nohbutai",
+    "name": "代々木能舞台",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区代々木4-36-14",
+    "lat": 35.6809,
+    "lng": 139.6897,
+    "precision": "facility",
+    "category": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "「呪って呪って」MV の能舞台の場面を、2つのファンのロケ地調査がそろってここ（国の登録有形文化財の能舞台）としている（公式の発表はない）",
+    "visit": "outside-only",
+    "cautions": [
+      "屋敷の中にある能舞台です。中に入れるのは能の公演・見学会などの催しの日だけ（チケット・予約が要る）。それ以外の日は門の中に入らず、外から見るだけにする",
+      "屋敷の中にある能舞台。催しの日以外は門の中に入らない",
+      "住宅地の中なので、前の道で立ち止まったり騒いだりしない"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（呪って呪って）",
+        "url": "https://miruwz7.blog.jp/archives/23388975.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その37（呪って呪って）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
+      },
+      {
+        "label": "代々木能舞台 公式サイト（公演・見学・貸し出し）",
+        "url": "https://www.yoyoginoubutai.com/blog/introduction.html"
+      },
+      {
+        "label": "Wikipedia「代々木能舞台」（所在地・座標）",
+        "url": "https://ja.wikipedia.org/wiki/代々木能舞台"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "tokyo-budokan-ayase",
+    "name": "東京武道館（弓道場）",
+    "prefecture": "東京都",
+    "city": "足立区",
+    "address": "東京都足立区綾瀬3-20-1",
+    "lat": 35.7656,
+    "lng": 139.8257,
+    "precision": "facility",
+    "category": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "「呪って呪って」MV の弓道場の場面を、2つのファンのロケ地調査がそろってこの施設の弓道場としている（公式の発表はない）",
+    "visit": "outside-only",
+    "cautions": [
+      "弓道場は利用者（弓道をする人）のための場所です。見学を目的に弓道場に入らず、建物の外から見るだけにする",
+      "大会・行事の日は混雑する。利用者の妨げにならないようにする",
+      "撮影は施設のきまりに従い、周りの人が写らないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（呪って呪って）",
+        "url": "https://miruwz7.blog.jp/archives/23388975.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その37（呪って呪って）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
+      },
+      {
+        "label": "Wikipedia「東京武道館」（所在地・座標）",
+        "url": "https://ja.wikipedia.org/wiki/東京武道館"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "fujun-kissa-dope-ueno-okachimachi",
+    "name": "不純喫茶ドープ 上野御徒町店",
+    "prefecture": "東京都",
+    "city": "台東区",
+    "address": "東京都台東区上野1-8-3 上野鈴木ビル1F",
+    "lat": 35.7059,
+    "lng": 139.7705,
+    "precision": "facility",
+    "category": "cafe",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "「呪って呪って」MV に「不純喫茶ドープ」の看板が映る店の前の場面がある（自分で確認）。どの店舗かは、複数のファンの調査が外観から上野御徒町店としている（公式の発表はない）",
+    "visit": "ok",
+    "cautions": [
+      "営業中の喫茶店。営業時間は公式で確認する",
+      "撮影目的の長居・店内での無断撮影はしない（店内の撮影は店が有料で貸し出している）",
+      "店の前で立ち止まって通行や来店の妨げにならないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（呪って呪って）",
+        "url": "https://miruwz7.blog.jp/archives/23388975.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その37（呪って呪って）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
+      },
+      {
+        "label": "SHOOTEST「不純喫茶ドープ上野御徒町店」（住所・撮影の貸し出し）",
+        "url": "https://shootest.jp/studio/s918/"
+      },
+      {
+        "label": "Wikipedia「不純喫茶ドープ」（店舗が中野店と上野御徒町店の2つであること）",
+        "url": "https://ja.wikipedia.org/wiki/不純喫茶ドープ"
+      },
+      {
+        "label": "OpenStreetMap（座標）",
+        "url": "https://www.openstreetmap.org/search?query=%E4%B8%8D%E7%B4%94%E5%96%AB%E8%8C%B6%E3%83%89%E3%83%BC%E3%83%97%20%E4%B8%8A%E9%87%8E"
+      },
+      {
+        "label": "不純喫茶ドープ 公式 X（営業・時短のお知らせ。検索結果で 2026 年秋の投稿を確認）",
+        "url": "https://x.com/kissadope"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "toyosu-gururi-park",
+    "name": "豊洲ぐるり公園",
+    "prefecture": "東京都",
+    "city": "江東区",
+    "address": "東京都江東区豊洲5丁目・6丁目",
+    "lat": 35.646,
+    "lng": 139.781,
+    "precision": "area",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "「この空がトリガー」MV の水辺を走る場面と「ドライブ デート 都内」MV の場面を、それぞれ2つのファンのロケ地調査（ロケ地ブログ・聖地巡礼記）がこの公園としている（公式の発表はない）。「この空がトリガー」の 1:38 ごろにレインボーブリッジを望む水辺の遊歩道を走る場面があることは自分で確認した。公園は豊洲の埋立地を囲む長い水辺の遊歩道で、どの位置かまでは決めていない",
+    "visit": "ok",
+    "cautions": [
+      "公園の利用者・ジョギングの人の妨げにならないようにする",
+      "撮影時は周りの人が写らないようにする",
+      "公園のきまり（スケートボード禁止など）に従う"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（この空がトリガー）",
+        "url": "https://miruwz7.blog.jp/archives/20794308.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その28（この空がトリガー）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12786543615.html"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ドライブ デート 都内）",
+        "url": "https://miruwz7.blog.jp/archives/22612563.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その36（ドライブ デート 都内）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12830382345.html"
+      },
+      {
+        "label": "OpenStreetMap（公園の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E8%B1%8A%E6%B4%B2%E3%81%90%E3%82%8B%E3%82%8A%E5%85%AC%E5%9C%92"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "tamagawa-sengen-jinja",
+    "name": "多摩川浅間神社",
+    "prefecture": "東京都",
+    "city": "大田区",
+    "address": "東京都大田区田園調布1-55-12",
+    "lat": 35.5874,
+    "lng": 139.6686,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "「内緒バナシ」MV（縦型）の夏祭りの場面を、2つのファンのロケ地調査（ロケ地ブログ・聖地巡礼記）がそろってこの神社としている（川の向こうのビル群は武蔵小杉とされる。公式の発表はない）",
+    "visit": "ok",
+    "cautions": [
+      "神社の境内。参拝の妨げにならないようにする",
+      "境内の撮影のきまりに従い、周りの人が写らないようにする",
+      "多摩川を見下ろす高台。足元に気をつける"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（内緒バナシ）",
+        "url": "https://miruwz7.blog.jp/archives/28261978.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その40（内緒バナシ）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12924543312.html"
+      },
+      {
+        "label": "Wikipedia「多摩川浅間神社」（所在地・座標）",
+        "url": "https://ja.wikipedia.org/wiki/多摩川浅間神社"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "makuhari-messe-mall",
+    "name": "幕張新都心 メッセモール周辺（海浜幕張駅〜幕張メッセの遊歩道・歩道橋）",
+    "prefecture": "千葉県",
+    "city": "千葉市美浜区",
+    "address": "千葉県千葉市美浜区中瀬1丁目",
+    "lat": 35.651,
+    "lng": 140.04,
+    "precision": "area",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "「笑顔のレシピ」MV と「モラトリアム」MV の街の場面を、それぞれ2つのファンのロケ地調査が、海浜幕張駅から幕張メッセへ続く遊歩道（メッセモール）とその周りの歩道橋・広場としている（公式の発表はない）",
+    "visit": "ok",
+    "cautions": [
+      "駅とイベント会場を結ぶ通路。イベントの日は大変混雑するので、立ち止まって通行の妨げにならないようにする",
+      "歩道橋の上で長く立ち止まらない",
+      "撮影時は周りの人が写らないようにする",
+      "まわりはオフィス街。ビルの敷地には入らない"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（笑顔のレシピ）",
+        "url": "https://miruwz7.blog.jp/archives/20793789.html"
+      },
+      {
+        "label": "ファンの訪問記（笑顔のレシピ MV 撮影現場を訪問）",
+        "url": "https://ameblo.jp/nukuida/entry-12745333534.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その22（笑顔のレシピ）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12743709137.html"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（モラトリアム）",
+        "url": "https://miruwz7.blog.jp/archives/29739293.html"
+      },
+      {
+        "label": "ロケ地紹介ブログ（モラトリアム）",
+        "url": "https://seichi-shioricho.com/moratorium-mv-location/"
+      },
+      {
+        "label": "OpenStreetMap（メッセモールの位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E3%83%A1%E3%83%83%E3%82%BB%E3%83%A2%E3%83%BC%E3%83%AB%20%E5%8D%83%E8%91%89%E5%B8%82"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "motoyasu-bridge",
+    "name": "元安橋（広島市）",
+    "prefecture": "広島県",
+    "city": "広島市中区",
+    "address": "広島県広島市中区大手町1丁目（元安川に架かる橋）",
+    "lat": 34.3941,
+    "lng": 132.4537,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "山本杏奈「おかえり、花便り」MV の橋の場面を、ファンのロケ地ブログと聖地サイトがこの橋としている。MV の 2:12 の橋の石の親柱・上の街灯・黒い鉄の欄干が、Wikimedia Commons の元安橋の写真と一致した（公式の発表はない）",
+    "visit": "ok",
+    "cautions": [
+      "平和記念公園のそばの橋。慰霊の場所の近くなので静かにふるまう",
+      "橋の上で立ち止まって通行の妨げにならないようにする",
+      "撮影時は周りの人が写らないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（おかえり、花便り）",
+        "url": "https://miruwz7.blog.jp/archives/20794469.html"
+      },
+      {
+        "label": "おしたび（＝LOVE のスポット一覧）",
+        "url": "https://oshitabi.net/groups/equal_love/spots"
+      },
+      {
+        "label": "OpenStreetMap（座標）",
+        "url": "https://www.openstreetmap.org/search?query=%E5%85%83%E5%AE%89%E6%A9%8B%20%E5%BA%83%E5%B3%B6%E5%B8%82"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "shimanami-beach-innoshima",
+    "name": "しまなみビーチ（因島・大浜海水浴場）",
+    "prefecture": "広島県",
+    "city": "尾道市",
+    "address": "広島県尾道市因島大浜町57",
+    "lat": 34.3569,
+    "lng": 133.1682,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "山本杏奈「おかえり、花便り」MV の夕方の浜辺の場面を、ファンのロケ地ブログとファンの投稿（訪問記で引用）が因島大橋のたもとのこのビーチとしている。MV の 4:49 ごろの浜辺の奥に吊り橋の塔が見える（S2・検証役が確認）。公式の発表は無い",
+    "visit": "ok",
+    "cautions": [
+      "尾道市の海水浴場。海開きの期間以外は監視員がいない。天候・波に注意する",
+      "海水浴客の迷惑にならないようにし、周りの人が写らないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（おかえり、花便り）",
+        "url": "https://miruwz7.blog.jp/archives/20794469.html"
+      },
+      {
+        "label": "ファンの訪問記（僕らの街、君の故郷）",
+        "url": "https://ameblo.jp/nukuida/entry-12795760351.html"
+      },
+      {
+        "label": "因島観光協会「しまなみビーチ」（住所）",
+        "url": "https://kanko-innoshima.jp/sightseeing_leisure/park/shimanamibeach"
+      },
+      {
+        "label": "国土地理院 住所検索（広島県尾道市因島大浜町57番地。番地まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%BA%83%E5%B3%B6%E7%9C%8C%E5%B0%BE%E9%81%93%E5%B8%82%E5%9B%A0%E5%B3%B6%E5%A4%A7%E6%B5%9C%E7%94%BA57"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "shinko-chuo-hiroba",
+    "name": "新港中央広場・新港サークルウォーク（横浜 みなとみらい）",
+    "prefecture": "神奈川県",
+    "city": "横浜市中区",
+    "address": "神奈川県横浜市中区新港1丁目",
+    "lat": 35.4527,
+    "lng": 139.6409,
+    "precision": "area",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "「ラストノートしか知らない」MV の齋藤樹愛羅の場面を、複数のファンのロケ地調査（ロケ地ブログ・聖地巡礼記・聖地サイト）がこの広場と円形の歩道橋の周りとしている（公式の発表はない）",
+    "visit": "ok",
+    "cautions": [
+      "休日・イベントの日は人が多い。立ち止まって通行の妨げにならないようにする",
+      "歩道橋の上で長く立ち止まらない",
+      "撮影時は周りの人が写らないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない）",
+        "url": "https://miruwz7.blog.jp/archives/22133777.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その35（ラストノートしか知らない）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
+      },
+      {
+        "label": "おしたび「新港中央広場」",
+        "url": "https://oshitabi.net/spots/75TmEXVAt3imqEfVuOjw"
+      },
+      {
+        "label": "OpenStreetMap（広場の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E6%96%B0%E6%B8%AF%E4%B8%AD%E5%A4%AE%E5%BA%83%E5%A0%B4"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "tomigaya-hodokyo",
+    "name": "富ヶ谷歩道橋（山手通り）",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区富ヶ谷1丁目・2丁目（山手通りの歩道橋）",
+    "lat": 35.6678,
+    "lng": 139.6881,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "「ラストノートしか知らない」MV の佐々木舞香の場面を、2つのファンのロケ地調査（ロケ地ブログ・聖地巡礼記）がこの歩道橋としている（公式の発表はない）",
+    "visit": "ok",
+    "cautions": [
+      "交通量の多い山手通りの歩道橋。上で長く立ち止まらない",
+      "通行の妨げにならないようにし、周りの人が写らないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない）",
+        "url": "https://miruwz7.blog.jp/archives/22133777.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その35",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
+      },
+      {
+        "label": "OpenStreetMap（座標）",
+        "url": "https://www.openstreetmap.org/search?query=%E5%AF%8C%E3%83%B6%E8%B0%B7%E6%AD%A9%E9%81%93%E6%A9%8B"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "saigo-bashi-shibuya",
+    "name": "西郷橋（旧山手通り）",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区鉢山町・青葉台（旧山手通りの橋）",
+    "lat": 35.6507,
+    "lng": 139.6969,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "「ラストノートしか知らない」MV の佐々木舞香の場面を、2つのファンのロケ地調査（ロケ地ブログ・聖地巡礼記）がこの橋としている（公式の発表はない）",
+    "visit": "ok",
+    "cautions": [
+      "車の多い道路の橋。歩道から出ない",
+      "通行の妨げにならないようにし、周りの人が写らないようにする",
+      "まわりは住宅地。静かにふるまう"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない）",
+        "url": "https://miruwz7.blog.jp/archives/22133777.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その35",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
+      },
+      {
+        "label": "OpenStreetMap（座標）",
+        "url": "https://www.openstreetmap.org/search?query=%E8%A5%BF%E9%83%B7%E6%A9%8B%20%E6%B8%8B%E8%B0%B7%E5%8C%BA"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "nakagawa-station-plaza",
+    "name": "中川駅前（みんなの広場・歩道橋）",
+    "prefecture": "神奈川県",
+    "city": "横浜市都筑区",
+    "address": "神奈川県横浜市都筑区中川1丁目（横浜市営地下鉄 中川駅前）",
+    "lat": 35.563,
+    "lng": 139.57,
+    "precision": "area",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "「ラストノートしか知らない」MV の瀧脇笙古・音嶋莉沙の場面を、複数のファンのロケ地調査（ロケ地ブログ・聖地巡礼記・聖地サイト）が中川駅前の広場と歩道橋としている（公式の発表はない。MV のバスとバス停は撮影用に用意したものとされる）",
+    "visit": "ok",
+    "cautions": [
+      "駅前の広場・バス乗り場。利用者の妨げにならないようにする",
+      "歩道橋の上で長く立ち止まらない",
+      "撮影時は周りの人が写らないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない）",
+        "url": "https://miruwz7.blog.jp/archives/22133777.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その35",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
+      },
+      {
+        "label": "おしたび「中川駅前みんなの広場」",
+        "url": "https://oshitabi.net/spots/umotGAN11RolTCSbRXAt"
+      },
+      {
+        "label": "OpenStreetMap（中川駅の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E4%B8%AD%E5%B7%9D%E9%A7%85%20%E6%A8%AA%E6%B5%9C%E5%B8%82"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "ariake-kita-ryokudo-park",
+    "name": "有明北緑道公園",
+    "prefecture": "東京都",
+    "city": "江東区",
+    "address": "東京都江東区有明2丁目",
+    "lat": 35.635,
+    "lng": 139.78,
+    "precision": "area",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "15th シングル「ラストノートしか知らない」のジャケット写真・アーティスト写真の撮影地を、複数のファンの調査（ロケ地ブログ・聖地巡礼記・聖地サイト）がこの細長い公園（高架道路の下あたり）としている（公式の発表はない）",
+    "visit": "ok",
+    "cautions": [
+      "公園の利用者の妨げにならないようにする",
+      "撮影時は周りの人が写らないようにする",
+      "入口が分かりにくい。工場などの敷地に入らない"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない アー写・ジャケ写）",
+        "url": "https://miruwz7.blog.jp/archives/22134428.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その35",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
+      },
+      {
+        "label": "おしたび「有明北緑道公園」",
+        "url": "https://oshitabi.net/spots/e7VKsjxjs5kCKl1Z9ezv"
+      },
+      {
+        "label": "OpenStreetMap（公園の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E6%9C%89%E6%98%8E%E5%8C%97%E7%B7%91%E9%81%93%E5%85%AC%E5%9C%92"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   }
 ];

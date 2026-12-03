@@ -3,7 +3,7 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 296 件（youtube 89・live 87・mv 52・event 16・tv 14・magazine 10・sns 9・collab 8・radio 7・exhibition 3・ad 1）
+// 【件数】登場 315 件（youtube 89・live 87・mv 70・event 16・tv 14・magazine 10・sns 9・collab 8・radio 7・exhibition 3・ad 2）
 // 【v2 の追加（2026-12-03）】調査担当 S1・S2・S3 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した
 //   （C:\EqualLove-seichi-research\v2\verify\merge.mjs ・判断と理由は v2\VERIFY_LOG.md）。既存の spotId は変えていない。
 //
@@ -7483,5 +7483,553 @@ export const SEICHI_APPEARANCES = [
       "platform": "x",
       "accessible": false
     }
+  },
+  {
+    "appearanceId": "myojinyu-minamiyukigaya--norotte-norotte",
+    "spotId": "myojinyu-minamiyukigaya",
+    "kind": "mv",
+    "title": "＝LOVE「呪って呪って」MV",
+    "date": "2024-02-03",
+    "songIds": [
+      "norotte-norotte"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=cyRZGtNx_a4",
+    "timeSeconds": null,
+    "scene": "富士山の壁画のある銭湯の浴室で、セーラー服のメンバーが立つ場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致。0:13・0:21 に富士山の壁画の銭湯が映ることは自分で確認したが、施設の公式写真とは壁画の構図は似るものの扉の位置が違う（反対側の浴室の可能性）ので、時刻は入れていない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（呪って呪って）",
+        "url": "https://miruwz7.blog.jp/archives/23388975.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その37（呪って呪って）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "konno-hachimangu--norotte-norotte",
+    "spotId": "konno-hachimangu",
+    "kind": "mv",
+    "title": "＝LOVE「呪って呪って」MV",
+    "date": "2024-02-03",
+    "songIds": [
+      "norotte-norotte"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=cyRZGtNx_a4",
+    "timeSeconds": null,
+    "scene": "神社の神楽殿の前の場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致（ちょうちんの文字から特定したとされる）。場面の時刻は自分では見つけられていない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（呪って呪って）",
+        "url": "https://miruwz7.blog.jp/archives/23388975.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その37（呪って呪って）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yoyogi-nohbutai--norotte-norotte",
+    "spotId": "yoyogi-nohbutai",
+    "kind": "mv",
+    "title": "＝LOVE「呪って呪って」MV",
+    "date": "2024-02-03",
+    "songIds": [
+      "norotte-norotte"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=cyRZGtNx_a4",
+    "timeSeconds": null,
+    "scene": "松の絵のある能舞台の場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致（能舞台の松の絵から特定したとされる。松の絵はどの能舞台にもあるので、決め手は弱め）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（呪って呪って）",
+        "url": "https://miruwz7.blog.jp/archives/23388975.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その37（呪って呪って）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-budokan-ayase--norotte-norotte",
+    "spotId": "tokyo-budokan-ayase",
+    "kind": "mv",
+    "title": "＝LOVE「呪って呪って」MV",
+    "date": "2024-02-03",
+    "songIds": [
+      "norotte-norotte"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=cyRZGtNx_a4",
+    "timeSeconds": null,
+    "scene": "大きな屋根の弓道場で弓を引く場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致。0:10 ごろに屋内の弓道場の場面が映ることは自分で確認したが、施設の写真とは見比べていないので時刻は入れていない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（呪って呪って）",
+        "url": "https://miruwz7.blog.jp/archives/23388975.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その37（呪って呪って）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fujun-kissa-dope-ueno-okachimachi--norotte-norotte",
+    "spotId": "fujun-kissa-dope-ueno-okachimachi",
+    "kind": "mv",
+    "title": "＝LOVE「呪って呪って」MV",
+    "date": "2024-02-03",
+    "songIds": [
+      "norotte-norotte"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=cyRZGtNx_a4",
+    "timeSeconds": 35,
+    "scene": "夜の喫茶店の前の場面（入口の上と立て看板に店の名前が映る）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "0:35 に「不純喫茶ドープ」の看板の店の前が映ることを自分で確認。どの店舗かはファンの調査（外観の比較）による",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（呪って呪って）",
+        "url": "https://miruwz7.blog.jp/archives/23388975.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その37（呪って呪って）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「呪って呪って」MV",
+        "url": "https://www.youtube.com/watch?v=cyRZGtNx_a4"
+      }
+    ]
+  },
+  {
+    "appearanceId": "toyosu-gururi-park--kono-sora-ga-trigger",
+    "spotId": "toyosu-gururi-park",
+    "kind": "mv",
+    "title": "＝LOVE「この空がトリガー」MV",
+    "date": "2023-01-27",
+    "songIds": [
+      "kono-sora-ga-trigger"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=20QJax8CwQo",
+    "timeSeconds": null,
+    "scene": "レインボーブリッジを望む水辺の遊歩道を走る場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致（ロケ地ブログの画面番号は 1:42、聖地巡礼記は瀧脇笙古の場面とする）。1:38 ごろにレインボーブリッジを背に走る場面を自分で確認したが、晴海・芝浦など同じ橋が見える水辺はほかにもあり決め手が弱いので、時刻は入れていない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（この空がトリガー）",
+        "url": "https://miruwz7.blog.jp/archives/20794308.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その28（この空がトリガー）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12786543615.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tamagawa-sengen-jinja--naisho-banashi",
+    "spotId": "tamagawa-sengen-jinja",
+    "kind": "mv",
+    "title": "＝LOVE「内緒バナシ」MV（縦型）",
+    "date": "2025-08-10",
+    "songIds": [
+      "naisho-banashi"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=1Cy9oaBAxns",
+    "timeSeconds": null,
+    "scene": "浴衣のメンバーが神社の夏祭りで過ごす場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致（ロケ地ブログの画面番号は 1:50。自分では場所を決められる場面を確認できていない）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（内緒バナシ）",
+        "url": "https://miruwz7.blog.jp/archives/28261978.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その40（内緒バナシ）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12924543312.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "makuhari-messe-mall--egao-no-recipe",
+    "spotId": "makuhari-messe-mall",
+    "kind": "mv",
+    "title": "＝LOVE「笑顔のレシピ」MV",
+    "date": "2022-05-19",
+    "songIds": [
+      "egao-no-recipe"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=LKwERkGBiog",
+    "timeSeconds": null,
+    "scene": "いなくなったメンバーを探して幕張の街を歩く場面と、幕張メッセ前の歩道橋（ペデストリアンデッキ）でのダンスの場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ、現地を訪ねたファンの訪問記、聖地巡礼記その22の3件が幕張メッセ周辺で一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（笑顔のレシピ）",
+        "url": "https://miruwz7.blog.jp/archives/20793789.html"
+      },
+      {
+        "label": "ファンの訪問記（笑顔のレシピ）",
+        "url": "https://ameblo.jp/nukuida/entry-12745333534.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その22",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12743709137.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "makuhari-messe-mall--moratorium",
+    "spotId": "makuhari-messe-mall",
+    "kind": "mv",
+    "title": "＝LOVE「モラトリアム」MV",
+    "date": "2026-03-24",
+    "songIds": [
+      "moratorium"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=ZROuG57QGls",
+    "timeSeconds": null,
+    "scene": "幕張の歩道・歩道橋を歩く場面と、遊歩道の広場（友好広場）の彫刻の前に立つ場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致（広場の彫刻の場面の時刻は、2件で 0:47 と 1:45 に分かれる。自分では未確認）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（モラトリアム）",
+        "url": "https://miruwz7.blog.jp/archives/29739293.html"
+      },
+      {
+        "label": "ロケ地紹介ブログ（モラトリアム）",
+        "url": "https://seichi-shioricho.com/moratorium-mv-location/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "motoyasu-bridge--okaeri-hanadayori",
+    "spotId": "motoyasu-bridge",
+    "kind": "mv",
+    "title": "＝LOVE 山本杏奈「おかえり、花便り」MV",
+    "date": "2023-03-27",
+    "songIds": [
+      "okaeri-hanadayori"
+    ],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=3qUaLsDj__M",
+    "timeSeconds": 132,
+    "scene": "石の親柱と黒い鉄の欄干の橋の上を歩く場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ・聖地サイトが一致。2:12 の映像の親柱・街灯・欄干の形を Commons の写真と見比べて一致を確認",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（おかえり、花便り）",
+        "url": "https://miruwz7.blog.jp/archives/20794469.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "shimanami-beach-innoshima--okaeri-hanadayori",
+    "spotId": "shimanami-beach-innoshima",
+    "kind": "mv",
+    "title": "＝LOVE 山本杏奈「おかえり、花便り」MV",
+    "date": "2023-03-27",
+    "songIds": [
+      "okaeri-hanadayori"
+    ],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=3qUaLsDj__M",
+    "timeSeconds": null,
+    "scene": "夕方の浜辺で衣装姿で歌う場面（奥に因島大橋とみられる吊り橋の塔）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログと訪問記が一致。4:49 ごろに奥に吊り橋の塔の見える浜辺が映ることは確認したが、浜の写真との決め手が弱いので時刻は入れていない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（おかえり、花便り）",
+        "url": "https://miruwz7.blog.jp/archives/20794469.html"
+      },
+      {
+        "label": "ファンの訪問記（僕らの街、君の故郷）",
+        "url": "https://ameblo.jp/nukuida/entry-12795760351.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "hiroshima-hondori--okaeri-hanadayori",
+    "spotId": "hiroshima-hondori",
+    "kind": "mv",
+    "title": "＝LOVE 山本杏奈「おかえり、花便り」MV",
+    "date": "2023-03-27",
+    "songIds": [
+      "okaeri-hanadayori"
+    ],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=3qUaLsDj__M",
+    "timeSeconds": 39,
+    "scene": "アーケードの商店街で話しかける場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ（1件）が本通商店街とする。0:39 のアーケードの高いアーチ形の骨組みの屋根が、Commons の本通の写真と一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（おかえり、花便り）",
+        "url": "https://miruwz7.blog.jp/archives/20794469.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "shinko-chuo-hiroba--last-note",
+    "spotId": "shinko-chuo-hiroba",
+    "kind": "mv",
+    "title": "＝LOVE「ラストノートしか知らない」MV",
+    "date": "2023-10-18",
+    "songIds": [
+      "last-note-shika-shiranai"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=C8WMX7dEH7Y",
+    "timeSeconds": null,
+    "scene": "海辺の広場と円形の歩道橋のあたりを歩く場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査3件以上が一致（ブログの画面番号は 3:45・4:01 ごろ。自分では未確認）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない）",
+        "url": "https://miruwz7.blog.jp/archives/22133777.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その35",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
+      },
+      {
+        "label": "おしたび「新港中央広場」",
+        "url": "https://oshitabi.net/spots/75TmEXVAt3imqEfVuOjw"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tomigaya-hodokyo--last-note",
+    "spotId": "tomigaya-hodokyo",
+    "kind": "mv",
+    "title": "＝LOVE「ラストノートしか知らない」MV",
+    "date": "2023-10-18",
+    "songIds": [
+      "last-note-shika-shiranai"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=C8WMX7dEH7Y",
+    "timeSeconds": null,
+    "scene": "歩道橋の場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致（ブログの画面番号は 0:36・0:38 ごろ。自分では未確認）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない）",
+        "url": "https://miruwz7.blog.jp/archives/22133777.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その35",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "saigo-bashi-shibuya--last-note",
+    "spotId": "saigo-bashi-shibuya",
+    "kind": "mv",
+    "title": "＝LOVE「ラストノートしか知らない」MV",
+    "date": "2023-10-18",
+    "songIds": [
+      "last-note-shika-shiranai"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=C8WMX7dEH7Y",
+    "timeSeconds": null,
+    "scene": "橋の上の場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致（ブログの画面番号は 1:39・2:04 ごろ。自分では未確認）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない）",
+        "url": "https://miruwz7.blog.jp/archives/22133777.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その35",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "nakagawa-station-plaza--last-note",
+    "spotId": "nakagawa-station-plaza",
+    "kind": "mv",
+    "title": "＝LOVE「ラストノートしか知らない」MV",
+    "date": "2023-10-18",
+    "songIds": [
+      "last-note-shika-shiranai"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=C8WMX7dEH7Y",
+    "timeSeconds": null,
+    "scene": "駅前のバス停と歩道橋の場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査3件が一致（ブログの画面番号は 2:26〜3:14 ごろ。自分では未確認）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない）",
+        "url": "https://miruwz7.blog.jp/archives/22133777.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その35",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
+      },
+      {
+        "label": "おしたび「中川駅前みんなの広場」",
+        "url": "https://oshitabi.net/spots/umotGAN11RolTCSbRXAt"
+      }
+    ]
+  },
+  {
+    "appearanceId": "ariake-kita-ryokudo-park--last-note-jacket",
+    "spotId": "ariake-kita-ryokudo-park",
+    "kind": "ad",
+    "title": "＝LOVE 15th シングル「ラストノートしか知らない」ジャケット写真",
+    "date": "2023-11-29",
+    "songIds": [
+      "last-note-shika-shiranai"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ジャケット写真・アーティスト写真を撮った場所とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンの調査3件以上が一致（公式の発表はない）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（アー写・ジャケ写）",
+        "url": "https://miruwz7.blog.jp/archives/22134428.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その35",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
+      },
+      {
+        "label": "おしたび「有明北緑道公園」",
+        "url": "https://oshitabi.net/spots/e7VKsjxjs5kCKl1Z9ezv"
+      }
+    ]
+  },
+  {
+    "appearanceId": "toyosu-gururi-park--drive-date-tonai",
+    "spotId": "toyosu-gururi-park",
+    "kind": "mv",
+    "title": "＝LOVE「ドライブ デート 都内」MV",
+    "date": "2023-11-23",
+    "songIds": [
+      "drive-date-tonai"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Y3aRUM8ebKE",
+    "timeSeconds": null,
+    "scene": "冒頭のレインボーブリッジのあとの、水辺の公園の場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致（ロケ地ブログは画面5枚ぶん、聖地巡礼記は「と思われる」）。前回は C（ファン1件）だったが、聖地巡礼記その36で2件目を確認",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ドライブ デート 都内）",
+        "url": "https://miruwz7.blog.jp/archives/22612563.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その36",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12830382345.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "okonomimura-hiroshima--okaeri-hanadayori",
+    "spotId": "okonomimura-hiroshima",
+    "kind": "mv",
+    "title": "＝LOVE 山本杏奈「おかえり、花便り」MV",
+    "date": "2023-03-27",
+    "songIds": [
+      "okaeri-hanadayori"
+    ],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=3qUaLsDj__M",
+    "timeSeconds": 20,
+    "scene": "ビルの入口の「お好み村」の看板を見上げる、広島の街の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "MV の 0:20 に「お好み村」の看板が映る（検証役が公式の MV で確認）。公式の撮影地の発表は無い（説明欄は「地元の広島県で撮影」まで）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「おかえり、花便り」MV（説明欄：地元の広島県で撮影）",
+        "url": "https://www.youtube.com/watch?v=3qUaLsDj__M"
+      }
+    ]
   }
 ];
