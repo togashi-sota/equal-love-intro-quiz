@@ -1310,7 +1310,7 @@ function appearanceCard(item) {
   const timeLabel = Number.isInteger(item.timeSeconds) ? formatVideoTime(item.timeSeconds) : "";
   const videoUrl = buildOfficialVideoUrl(item.url, item.timeSeconds);
   const live = item.liveId ? ui.index.livesById.get(item.liveId) : null;
-  const linkText = item.kind === "mv" || item.kind === "youtube" ? (timeLabel ? `公式の動画を見る（${timeLabel}から）` : "公式の動画を見る") : item.kind === "sns" ? null : "公式のページを見る";
+  const linkText = item.kind === "mv" || item.kind === "youtube" ? (timeLabel ? `公式の動画を見る（${timeLabel} 付近から）` : "公式の動画を見る") : item.kind === "sns" ? null : "公式のページを見る";
   // 根拠の投稿（SNS の登場のほか、番組・コラボなどでも本人の投稿が根拠のときに付く）
   const post = item.post ?? null;
   return h(
@@ -1319,6 +1319,8 @@ function appearanceCard(item) {
     h("p", { class: "seichi-appearance-kind" }, badge(SEICHI_KIND_LABELS[item.kind], "kind"), item.date ? h("span", { text: formatDate(item.date) }) : null, item.status === "fan-probable" ? badge("推定", "probable") : null),
     h("h4", { class: "seichi-appearance-title", text: item.title }),
     item.scene ? h("p", { class: "seichi-appearance-scene", text: item.scene }) : null,
+    // 【2026-12-03】再生位置は、公式の動画の画面を見て確かめた場面だけ（推測の時刻は入れない）
+    timeLabel ? h("p", { class: "seichi-appearance-time", text: `この場所が映るのは ${timeLabel} 付近です（公式の動画で確かめた場面）` }) : null,
     item.shotHint ? h("p", { class: "seichi-appearance-hint" }, h("b", { text: "撮影位置のヒント：" }), item.shotHint) : null,
     [...(item.memberIds ?? [])].length > 0
       ? h("p", { class: "seichi-appearance-members", text: `メンバー：${item.memberIds.map((id) => ui.index.membersById.get(id)?.name).filter(Boolean).join("・")}` })

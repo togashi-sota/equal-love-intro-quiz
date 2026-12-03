@@ -110,7 +110,7 @@ const appearancesHeader = `// 聖地巡礼モードの「作品の中の登場�
 // 【決まり】
 // - songIds は js/data/songs.js、memberIds は js/data/members.js、liveId は js/data/liveHistory.js の id（無ければ [] ／ null）
 //   memberIds が空 [] の登場は「グループ全体」（メンバー別の検索では「グループ全体の場所も表示」を選んだときだけ出す）
-// - timeSeconds（動画の再生位置）は、自分で動画を見て確かめたときだけ数を入れる。推測で作らない（いまは全部 null）
+// - timeSeconds（動画の再生位置）は、公式の動画の画面を見て、参照の写真と一致を確かめたときだけ数を入れる。推測で作らない（確かめ方：C:\EqualLove-seichi-research\MV_TIMES_LOG.md）
 // - SNS の投稿は post: { url, author, postedAt, platform, accessible } を付ける。本文・写真は写さない。
 //   ログインが要るなどで投稿を開けなかったときは accessible: false（URL が分からなければ url: null）
 // - scene・shotHint・evidence は自分の言葉で短く（他サイトの文を写さない）

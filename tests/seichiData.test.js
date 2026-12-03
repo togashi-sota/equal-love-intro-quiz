@@ -220,6 +220,9 @@ function runConfirmScopeTests() {
   const ids = new Set(SEICHI_SPOTS.map((spot) => spot.spotId));
   assertEqual([ids.has("haimuru-musashikoyama"), ids.has("ohori-soma-yaki-haruyama-gama"), ids.has("tougei-no-mori-obori")], [false, false, true], "再点検：根拠が弱い場所は外し（はいむる）、移転した窯元は今の施設（陶芸の杜おおぼり）に付け替えた");
   assertEqual(SEICHI_SPOTS.find((spot) => spot.spotId === "asaka-history-museum")?.visit, "outside-only", "再点検：高校の敷地の中にある休館中の博物館は「外から見るだけ」");
+  // MV の再生位置：公式の動画を見て確かめたものだけ（2026-12-03）。MV・YouTube 以外には付けない・動画の URL がある
+  const timed = SEICHI_APPEARANCES.filter((item) => item.timeSeconds !== null);
+  assertEqual([timed.length >= 20, timed.every((item) => ["mv", "youtube"].includes(item.kind) && Number.isInteger(item.timeSeconds) && item.timeSeconds >= 0 && /youtube\.com\/watch\?v=/.test(item.url ?? ""))], [true, true], "再生位置は MV・YouTube の登場だけ・整数の秒・公式の動画の URL がある");
 }
 
 export async function runSeichiDataTests() {

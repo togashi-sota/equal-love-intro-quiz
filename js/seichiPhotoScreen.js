@@ -270,7 +270,7 @@ function renderCompare(args) {
             "li",
             {},
             h("span", { class: "seichi-photo-ref-title", text: work.title }),
-            work.videoUrl ? externalLink(work.videoUrl, work.timeLabel ? `公式の動画を見る（${work.timeLabel}から）` : "公式の動画を見る（再生位置は確かめていません）") : null,
+            work.videoUrl ? externalLink(work.videoUrl, work.timeLabel ? `公式の動画を見る（${work.timeLabel} 付近から）` : "公式の動画を見る（再生位置は確かめていません）") : null,
             work.postUrl ? externalLink(work.postUrl, "元の投稿を見る") : null,
           ),
         ),
@@ -495,7 +495,7 @@ function renderCompareStage() {
       }),
     );
   });
-  const stage = h("div", { class: `seichi-cmp-stage seichi-cmp-stage--${state.layout}${state.grid ? " has-grid" : ""}`, id: "seichi-cmp-stage", dataset: { layout: state.layout } });
+  const stage = h("div", { class: `seichi-cmp-stage seichi-cmp-stage--${state.layout}${state.grid ? " has-grid" : ""}`, id: "seichi-cmp-stage", dataset: { layout: state.layout, floatingBackAvoid: "" } }); // 浮く［戻る］を写真の上に重ねない（js/floatingBack.js）
   if (state.layout === "side") {
     const refPane = h("div", { class: "seichi-cmp-pane", dataset: { pane: "ref" }, style: paneStyle(state, 60) }, layerElement("ref", state.ref), h("span", { class: "seichi-cmp-label", text: "比べる写真" }), h("div", { class: "seichi-cmp-grid", "aria-hidden": "true" }));
     const minePane = h("div", { class: "seichi-cmp-pane", dataset: { pane: "mine" }, style: paneStyle(state, 60) }, layerElement("mine", state.mine), h("span", { class: "seichi-cmp-label", text: "自分の写真" }), h("div", { class: "seichi-cmp-grid", "aria-hidden": "true" }));
@@ -668,14 +668,16 @@ function renderCompareControls() {
     state.grid = grid.checked;
     applyCompareView();
   });
-  put(box, target, h("p", { class: "seichi-note", text: "写真を指でなぞると動き、2本の指で広げると大きくなります（PC はホイール）。" }), buttons, h("label", { class: "seichi-check", for: grid.id }, grid, h("span", { text: "グリッド線（3×3）を出す" })));
+  // 【2026-12-03 公開前の直し】境界の位置・濃さのつまみは、写真のすぐ下に置く（iPhone の狭い画面でも、写真を見ながら動かせるように）
+  const rangeSlot = h("div", { class: "seichi-cmp-range-slot" });
+  put(box, rangeSlot, target, h("p", { class: "seichi-note", text: "写真を指でなぞると動き、2本の指で広げると大きくなります（PC はホイール）。" }), buttons, h("label", { class: "seichi-check", for: grid.id }, grid, h("span", { text: "グリッド線（3×3）を出す" })));
   if (state.layout === "slider") {
     const range = h("input", { type: "range", min: "0", max: "100", value: String(state.slider), id: "seichi-cmp-slider", class: "seichi-range", "aria-label": "境界の位置" });
     range.addEventListener("input", () => {
       state.slider = Number(range.value);
       applyCompareView();
     });
-    put(box, h("label", { class: "seichi-field", for: range.id }, h("span", { class: "seichi-field-label", text: "境界の位置（左：比べる写真／右：自分の写真）" }), range));
+    put(rangeSlot, h("label", { class: "seichi-field", for: range.id }, h("span", { class: "seichi-field-label", text: "境界の位置（左：比べる写真／右：自分の写真）" }), range));
   }
   if (state.layout === "overlay") {
     const range = h("input", { type: "range", min: "0", max: "100", value: String(state.opacity), id: "seichi-cmp-opacity", class: "seichi-range", "aria-label": "自分の写真の濃さ" });
@@ -683,7 +685,7 @@ function renderCompareControls() {
       state.opacity = Number(range.value);
       applyCompareView();
     });
-    put(box, h("label", { class: "seichi-field", for: range.id }, h("span", { class: "seichi-field-label", text: "自分の写真の濃さ（0：比べる写真だけ／100：自分の写真だけ）" }), range));
+    put(rangeSlot, h("label", { class: "seichi-field", for: range.id }, h("span", { class: "seichi-field-label", text: "自分の写真の濃さ（0：比べる写真だけ／100：自分の写真だけ）" }), range));
   }
 }
 

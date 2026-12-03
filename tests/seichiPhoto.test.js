@@ -373,7 +373,7 @@ async function runScreenTests() {
     assertEqual([navigations.at(-1), title.textContent, getSeichiPhotoUiStateForTest().mode], ["seichiPhoto", "写真再現", "compare"], "写真再現を開く");
     assertEqual(content.querySelectorAll("img").length, 0, "写真を選ぶまで、画像は1枚も出さない（公式の写真・MV の画面を出さない）");
     const links = [...content.querySelectorAll(".seichi-photo-ref-list a")];
-    assertEqual([links.length, links[0].textContent.includes("再生位置は確かめていません"), links[0].href.includes("t="), links[1].textContent.includes("（1:23から）")], [2, true, false, true], "場面の確かめ方：公式の動画へのリンクだけ（再生位置は確かめたときだけ）");
+    assertEqual([links.length, links[0].textContent.includes("再生位置は確かめていません"), links[0].href.includes("t="), links[1].textContent.includes("（1:23 付近から）")], [2, true, false, true], "場面の確かめ方：公式の動画へのリンクだけ（再生位置は確かめたときだけ）");
 
     // 自分の写真（撮影データ入り）を選ぶ
     setFileInput(content.querySelector("#seichi-cmp-mine-file"), new File([await withFakeExif(await makeDummyImage(1600, 1200, { label: "MINE" }))], "IMG_0002.JPG", { type: "image/jpeg" }));
@@ -385,6 +385,7 @@ async function runScreenTests() {
     assertEqual([getSeichiPhotoUiStateForTest().compare.refSource, content.querySelector("#seichi-cmp-ref-status").textContent.includes("保存しません")], ["device", true], "比べる写真を端末から選ぶ（この画面の中だけ・保存しない）");
     // 左右 → スライダー → 重ねる
     assertEqual(content.querySelectorAll("#seichi-cmp-stage .seichi-cmp-pane").length, 2, "左右：2枚を並べる");
+    assertEqual(content.querySelector("#seichi-cmp-stage")?.hasAttribute("data-floating-back-avoid"), true, "比べる場所には、浮く［戻る］を重ねない印（指の操作・写真を隠さない）");
     content.querySelector('[data-layout="slider"]').click();
     const slider = content.querySelector("#seichi-cmp-slider");
     slider.value = "30";

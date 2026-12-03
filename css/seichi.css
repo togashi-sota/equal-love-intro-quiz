@@ -1433,6 +1433,18 @@
 /* ---- 何を確かめたか（詳細の見出しの札と、情報源の欄の説明） ---- */
 .seichi-badge--scope { background: #edf2ff; color: #364fc7; }
 
+/* 写真のすぐ下の、境界の位置・濃さのつまみ（左右のときは空で場所を取らない） */
+.seichi-cmp-range-slot:empty {
+  display: none;
+}
+
+.seichi-appearance-time {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+}
+
 .seichi-scope-unknown {
   color: #6b4b00;
 }

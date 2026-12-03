@@ -135,6 +135,17 @@ async function runScreenTests() {
     const filmed = SEICHI_SPOTS.find((spot) => spot.confirmScope === "filmed-at-facility" && !spot.secondaryScopes);
     openSpot(filmed.spotId, { from: "seichi" });
     assertEqual([spotBox.querySelector(".seichi-badge--scope")?.textContent, spotBox.querySelector(".seichi-scope-unknown")?.textContent.includes("カメラの位置")], ["撮影した施設", true], "撮影した施設：施設の中のどこで撮ったか（カメラの位置）までは確かめていない、と出す（施設名だけで場面まで確定扱いにしない）");
+    // MV の再生位置：確かめた場面だけ「N:NN 付近」と出し、公式の動画のその時刻へ（&t=）
+    const timedItem = SEICHI_APPEARANCES.find((item) => item.kind === "mv" && Number.isInteger(item.timeSeconds));
+    openSpot(timedItem.spotId, { from: "seichi" });
+    const card = spotBox.querySelector(`[data-appearance-id="${timedItem.appearanceId}"]`);
+    const timeLine = card?.querySelector(".seichi-appearance-time")?.textContent ?? "";
+    const link = [...(card?.querySelectorAll("a") ?? [])].find((element) => element.textContent.includes("公式の動画を見る"));
+    assertEqual([/^この場所が映るのは \d+:\d\d 付近です/.test(timeLine), link?.href.includes(`t=${timedItem.timeSeconds}s`), link?.textContent.includes("付近から")], [true, true, true], "MV の再生位置：「この場所が映るのは N:NN 付近」と出し、公式の動画のその時刻へ移るリンク");
+    const untimed = SEICHI_APPEARANCES.find((item) => item.kind === "mv" && item.timeSeconds === null);
+    openSpot(untimed.spotId, { from: "seichi" });
+    const card2 = spotBox.querySelector(`[data-appearance-id="${untimed.appearanceId}"]`);
+    assertEqual([Boolean(card2?.querySelector(".seichi-appearance-time")), [...(card2?.querySelectorAll("a") ?? [])].some((element) => element.href.includes("t="))], [false, false], "確かめていない MV は時刻を出さず、ふつうのリンクだけ（推測の時刻を作らない）");
     const probable = SEICHI_SPOTS.find((spot) => spot.status === "fan-probable");
     openSpot(probable.spotId, { from: "seichi" });
     assertEqual([Boolean(spotBox.querySelector(".seichi-badge--scope")), spotBox.querySelector(".seichi-scope-unknown")?.textContent.includes("公式の確認はありません")], [false, true], "推定：「確認済み」の札は出さず、公式の確認が無いことを出す");
