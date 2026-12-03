@@ -66,7 +66,12 @@ import {
   youtubeVideoIdOf,
   countMyRecords,
   SEICHI_SEARCH_EXAMPLES,
+  buildSceneList,
+  filterScenes,
+  SEICHI_SCENE_KIND_GROUPS,
+  DEFAULT_SCENE_FILTERS,
 } from "./seichiModel.js";
+import { SEICHI_RECREATE_TIPS } from "./seichiOverlayCamera.js";
 import { buildMvCatalog, filterMvCatalog, workLocationSpotIds, locationStateText, MV_STATUS_FILTERS, MV_WORK_TYPE_FILTERS } from "./seichiMvCatalog.js";
 import { iconSvg, artElement, artOfCategory, artOfKind, categoryArt, videoThumbElement } from "./seichiArt.js";
 import { maybeShowSeichiGuide, showSeichiGuide } from "./seichiGuide.js";
@@ -175,6 +180,7 @@ const ui = {
   mvCatalog: null,
   mv: { query: "", status: "all", type: "all", order: "release", shown: 8 }, // MV 図鑑の検索・絞り込み（戻っても保つ）
   mvWorkId: null,
+  scenes: { ...DEFAULT_SCENE_FILTERS, shown: 40 }, // 【第3段階】場面から探すの絞り込み（戻っても保つ）
   resultsShown: 60, // 一覧に出しているカードの数（RESULTS_PAGE_SIZE ずつ増える。条件が変わったら戻す）
   workMeta: null,
   moreFiltersOpen: false,
@@ -238,6 +244,7 @@ export function initSeichiScreen(elements, callbacks) {
   ui.view = "hub";
   ui.candidates = loadCandidates(safeStorage());
   ui.mvCatalog = null;
+  ui.sceneList = null;
 
   // ［戻る］（端末の戻る・浮く［戻る］も同じボタン）：モードの中で1つ上へ。いちばん上ならホームなどへ
   elements.mainBackButton?.addEventListener("click", () => {
@@ -314,6 +321,8 @@ function openGuide({ firstTime = false } = {}) {
     onFinish: (action) => {
       ui.guideOpen = false;
       if (action === "my") switchTab("my", { sound: false });
+      else if (action === "map") switchTab("map", { sound: false });
+      else if (action === "scenes") setSearchView("scenes");
       else if (action === "start") {
         if (ui.tab !== "search" || ui.view !== "hub") {
           ui.tab = "search";
@@ -416,6 +425,8 @@ export function getSeichiSpotSummary(spotId) {
         videoUrl: isVideo ? buildOfficialVideoUrl(item.url, item.timeSeconds) : null,
         timeLabel: isVideo && Number.isInteger(item.timeSeconds) ? formatVideoTime(item.timeSeconds) : "",
         postUrl: item.post?.url ?? null,
+        scene: item.scene ?? "",
+        recreate: item.recreate ?? null,
       };
     }),
     memberNames: [...entry.memberIds].map((id) => ui.index.membersById.get(id)?.name).filter(Boolean),
@@ -473,7 +484,9 @@ export function positionErrorText(error) {
 //   works   … MV・作品から探す（MV 図鑑〈シングル・アルバムの順〉／ライブ・イベント／番組・YouTube／雑誌・SNS・コラボ）
 //   work    … 選んだ作品（ライブ・番組など）に出てくる場所
 //   mvWork  … MV 図鑑で選んだシングル・アルバム（曲ごとの MV・公式の動画と撮影地）
-const SEARCH_VIEWS = new Set(["hub", "results", "members", "member", "works", "work", "mvWork"]);
+//   scenes  … 【第3段階】場面から探す（再現）：公式の動画・投稿がある場面の一覧
+const SEARCH_VIEWS = new Set(["hub", "results", "members", "member", "works", "work", "mvWork", "scenes"]);
+const SCENES_PAGE_SIZE = 40;
 // 一覧に1回で出すカードの数（スポットが数百か所になっても、1回に作る部品を抑える。［もっと見る］で次へ）
 const RESULTS_PAGE_SIZE = 60;
 
@@ -734,7 +747,7 @@ function renderSearchBody() {
   if (examples) examples.hidden = ui.view !== "hub";
   // MV・作品から探すの中では、MV 図鑑の中の検索欄を使う（上の場所の検索欄は隠す。2つの検索欄を同時に見せない）
   const searchBox = panel.querySelector(".seichi-search-box");
-  if (searchBox) searchBox.hidden = ui.view === "works" || ui.view === "mvWork" || ui.view === "work";
+  if (searchBox) searchBox.hidden = ui.view === "works" || ui.view === "mvWork" || ui.view === "work" || ui.view === "scenes";
   panel.dataset.view = ui.view;
   body.replaceChildren();
   if (ui.view === "members") renderMembersView(body);
@@ -742,6 +755,7 @@ function renderSearchBody() {
   else if (ui.view === "works") renderWorksView(body);
   else if (ui.view === "work") renderWorkView(body);
   else if (ui.view === "mvWork") renderMvWorkView(body);
+  else if (ui.view === "scenes") renderScenesView(body);
   else if (ui.view === "results") renderResultsView(body);
   else renderHubView(body);
 }
@@ -765,7 +779,7 @@ function renderHubView(body) {
     tiles,
     tile("map", "map", "地図から探す", "近くの聖地をピンで", () => switchTab("map", { sound: false })),
     tile("members", "people", "メンバーから探す", "推しのゆかりの場所", () => setSearchView("members")),
-    tile("search", "search", "場所の名前で検索", "会場・お店・地名", () => document.getElementById("seichi-search-input")?.focus()),
+    tile("scenes", "camera", "場面を再現する", "動画の場面を同じ構図で", () => setSearchView("scenes")),
     tile("my", "journal", "マイ巡礼", "行きたい・行った・写真", () => switchTab("my", { sound: false })),
   );
   put(body, mvHeroTile(), tiles, recordStrip());
@@ -832,6 +846,7 @@ function aboutDetails() {
     SEICHI_DATA_IS_SAMPLE ? h("p", { class: "seichi-about-sample", text: "いまは見本のデータ（公式に発表されたライブ会場）だけが入っています。" }) : null,
     h("p", { text: `${total}か所（確認済み ${confirmed}・ファン調査による推定 ${total - confirmed}）。「確認済み」は公式の発表・本人の投稿・施設の公式の情報など、直接の根拠がある場所です。「ファン調査による推定」は、公開の映像や写真から一致が強いものの、公式の確認がない場所です（根拠と注意書きを添えています）。確かめられない場所は載せていません。` }),
     h("p", { text: "絵について：動画のサムネイルは YouTube から表示します（表示するときに YouTube へ接続します。アプリには保存しません）。サムネイルに、その場所が写っているとは限りません。動画が無い場所は、場所の種類を表すオリジナルの絵です（本物の写真ではありません）。X などの投稿は、押したときに元の投稿を開くだけです。" }),
+    h("p", { text: "SNS に出た場所の決まり：公開の投稿で、本人が場所の名前を出したものだけを載せます。自宅や生活圏につながる場所は載せません。投稿から自動で増えることはなく、「候補 → 確認 → 掲載」の順に人が確かめてから載せます。" }),
     h("p", { text: "地図は OpenStreetMap、行き方は Google マップ（リンクを開くだけ）を使います。移動時間はアプリでは出しません。" }),
     h("p", { text: "位置情報は［現在地を表示］［近い順］［GPS で確かめる］を押したときだけ1回使い、保存も共有もしません。行きたい場所・行った記録・写真・ルートはこの端末だけに保存します（サーバーには送りません）。" }),
     h("p", { text: "訪問するときは、営業中のお店での長い撮影や、ほかの人が写る撮影は控え、私有地・立入禁止の場所には入らないでください。" }),
@@ -1168,6 +1183,108 @@ function renderWorkView(body) {
   const list = h("div", { class: "seichi-results", id: "seichi-results" });
   results.forEach((entry) => put(list, spotCard(entry, { appearances: entry.appearances.filter((item) => workKeyOf(item) === work.key) })));
   put(body, list);
+}
+
+// ======================================================================
+// 【第3段階】場面から探す（再現）
+// ======================================================================
+function sceneList() {
+  if (!ui.sceneList) ui.sceneList = buildSceneList(ui.index);
+  return ui.sceneList;
+}
+
+function openRecreate(scene) {
+  ui.callbacks.playClickSound?.();
+  const photo = getSeichiPhotoFeature();
+  if (typeof photo?.openCompare === "function") photo.openCompare({ spotId: scene.entry.id, spotName: scene.entry.spot.name, appearanceId: scene.appearance.appearanceId });
+  else openSpot(scene.entry.id, { from: "seichi" });
+}
+
+function sceneRow(scene) {
+  const { entry, appearance } = scene;
+  return h(
+    "article",
+    { class: "seichi-scene-row", dataset: { sceneKey: scene.key } },
+    h(
+      "button",
+      { class: "seichi-scene-open", type: "button", onclick: () => openRecreate(scene), "aria-label": `${appearance.title}（${entry.spot.name}）の場面を再現する` },
+      h("span", { class: "seichi-card-visual" }, scene.videoId ? videoThumbElement(scene.videoId, { fallback: artOfKind(appearance.kind), size: "card", badge: "動画" }) : artElement(artOfKind(appearance.kind), "card")),
+      h(
+        "span",
+        { class: "seichi-card-body" },
+        h("span", { class: "seichi-card-works", text: `${SEICHI_KIND_LABELS[appearance.kind] ?? ""}｜${appearance.title}` }),
+        h("span", { class: "seichi-card-name", text: entry.spot.name }),
+        appearance.scene ? h("span", { class: "seichi-card-scene", text: appearance.scene }) : null,
+        h(
+          "span",
+          { class: "seichi-card-badges" },
+          scene.hasTime ? badge(`${formatVideoTime(appearance.timeSeconds)} 付近`, "time") : null,
+          scene.probable ? badge("推定", "probable") : badge("確認済み", "confirmed"),
+          entry.spot.visit !== "ok" ? badge(entry.spot.visit === "no-visit" ? "訪問しない場所" : "外から見るだけ", "muted") : null,
+        ),
+      ),
+    ),
+    h("button", { class: "seichi-text-button seichi-scene-spot", type: "button", text: "場所のページ", onclick: () => openSpot(entry.id, { from: "seichi" }) }),
+  );
+}
+
+function renderScenesView(body) {
+  const all = sceneList();
+  const f = ui.scenes;
+  const results = filterScenes(all, f);
+  const hasDifficulty = all.some((scene) => scene.difficulty);
+  const setFilter = (key, value) => {
+    ui.scenes = { ...ui.scenes, [key]: value, shown: SCENES_PAGE_SIZE };
+    renderSearchBody();
+  };
+  const toggle = (key, label) => h("button", { class: "seichi-chip", type: "button", "aria-pressed": String(Boolean(f[key])), dataset: { sceneToggle: key }, text: label, onclick: () => setFilter(key, !f[key]) });
+  const select = (id, label, options, key) => {
+    const element = h("select", { id, class: "seichi-select seichi-scene-select", "aria-label": label, onchange: (event) => setFilter(key, event.target.value) });
+    options.forEach(([value, text]) => {
+      const option = h("option", { value, text });
+      if (String(f[key]) === String(value)) option.selected = true;
+      put(element, option);
+    });
+    return element;
+  };
+  const active = f.timeOnly || f.visitOk || f.kind !== "all" || f.status !== "all" || f.region || f.difficulty !== "all";
+  put(
+    body,
+    upLink("さがすのトップへ", () => setSearchView("hub", { restore: true })),
+    h("h3", { class: "seichi-view-title" }, iconSvg("camera", "seichi-view-icon"), "場面を再現する"),
+    h("p", { class: "seichi-panel-lead seichi-mv-lead", text: "公式の動画・投稿の場面を、同じ場所・同じ構図で撮ってみよう。場面を押すと、再現の流れ（参考の場面 → 撮る → 比べる → 保存）へ。" }),
+    h(
+      "div",
+      { class: "seichi-scene-filters", id: "seichi-scene-filters" },
+      h("div", { class: "seichi-chips seichi-chips--scroll" }, toggle("timeOnly", "場面の時刻が分かる"), toggle("visitOk", "一般に訪問できる")),
+      h(
+        "div",
+        { class: "seichi-scene-selects" },
+        select("seichi-scene-kind", "種類", [["all", "種類：すべて"], ...SEICHI_SCENE_KIND_GROUPS.map((group) => [group.id, group.label])], "kind"),
+        select("seichi-scene-status", "確認状態", [["all", "確認：すべて"], ["confirmed", "確認済み"], ["fan-probable", "推定"]], "status"),
+        select("seichi-scene-region", "地域", [["", "地域：全国"], ...REGIONS.map((name) => [name, name])], "region"),
+        hasDifficulty ? select("seichi-scene-difficulty", "難しさ", [["all", "難しさ：すべて"], ["1", "かんたん"], ["2", "ふつう"], ["3", "むずかしい"]], "difficulty") : null,
+      ),
+    ),
+    h(
+      "p",
+      { class: "seichi-mv-count", id: "seichi-scene-count", role: "status" },
+      active ? h("span", { class: "seichi-filter-banner-label", text: "絞り込み中" }) : null,
+      h("b", { text: `${results.length}場面` }),
+      active ? ` / 全${all.length}場面` : "（公式の動画・投稿がある場面）",
+      active ? h("button", { class: "seichi-text-button", type: "button", id: "seichi-scene-clear", text: "条件を解除", onclick: () => { ui.scenes = { ...DEFAULT_SCENE_FILTERS, shown: SCENES_PAGE_SIZE }; renderSearchBody(); } }) : null,
+    ),
+  );
+  const list = h("div", { class: "seichi-results", id: "seichi-scene-list" });
+  results.slice(0, f.shown).forEach((scene) => put(list, sceneRow(scene)));
+  if (results.length === 0) put(list, h("p", { class: "seichi-empty", text: "当てはまる場面はありません。条件を解除してください。" }));
+  if (results.length > f.shown) put(list, h("button", { class: "seichi-button seichi-button--ghost seichi-results-more", type: "button", id: "seichi-scene-more", text: `もっと見る（あと ${results.length - f.shown}場面）`, onclick: () => { ui.scenes = { ...ui.scenes, shown: f.shown + SCENES_PAGE_SIZE }; renderSearchBody(); } }));
+  put(
+    body,
+    list,
+    h("details", { class: "seichi-recreate-tips", id: "seichi-scene-tips" }, h("summary", { text: "撮り方のコツ" }), h("ul", {}, SEICHI_RECREATE_TIPS.map((text) => h("li", { text })))),
+    h("p", { class: "seichi-note", text: "サムネイルは YouTube の公式の動画の画像です（この場所が写っているとは限りません）。参考の場面の画像は、アプリに保存しません。" }),
+  );
 }
 
 // ======================================================================
@@ -2284,7 +2401,27 @@ function appearanceCard(item) {
       videoUrl && linkText ? externalLink(videoUrl, linkText) : null,
       post?.url ? h("a", { class: "seichi-ext-link seichi-post-link", href: post.url, target: "_blank", rel: "noopener noreferrer" }, iconSvg("chat", "seichi-post-icon"), `元の投稿を見る${platform ? `（${platform}）` : ""}`, h("span", { class: "seichi-ext-mark", "aria-hidden": "true", text: "↗" })) : null,
     ),
+    recreateButton(item),
     appearanceMore(item, { live, post, platform }),
+  );
+}
+
+// 【第3段階】この場面を再現する（公式の動画・元の投稿がある場面だけ）。押すと写真の画面の「再現の流れ」
+function recreateButton(item) {
+  if (!youtubeVideoIdOf(item.url) && !item.post?.url) return null;
+  const ready = hasSeichiPhotoFeature("openCompare");
+  const spotName = ui.index.byId.get(item.spotId)?.spot.name ?? "";
+  return h(
+    "button",
+    {
+      class: "seichi-button seichi-button--small seichi-recreate-button",
+      type: "button",
+      dataset: { recreateAppearance: item.appearanceId },
+      disabled: !ready,
+      onclick: ready ? () => getSeichiPhotoFeature()?.openCompare?.({ spotId: item.spotId, spotName, appearanceId: item.appearanceId }) : null,
+    },
+    iconSvg("camera", "seichi-button-icon"),
+    ready ? "この場面を再現する" : "この場面を再現する（準備中）",
   );
 }
 

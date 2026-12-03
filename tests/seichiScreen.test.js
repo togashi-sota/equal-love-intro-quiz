@@ -38,7 +38,7 @@ async function runWiringTests() {
   const sw = await fetchText("sw.js");
   assertEqual([Number(/const CACHE_VERSION = "v(\d+)";/.exec(sw)?.[1]) > 422, sw.includes("CACHE_LOCAL_DEV_SUFFIX"), sw.includes("const CACHE_NAME = `equal-love-intro-quiz-${CACHE_VERSION}`;")], [true, false, true], "Service Worker（公開候補）：公開中の v422 より新しい番号・キャッシュの名前は番号だけ（ローカル確認用の印を残さない）");
   const shell = sw.slice(sw.indexOf("const APP_SHELL_FILES = ["), sw.indexOf("];", sw.indexOf("const APP_SHELL_FILES = [")));
-  const needed = ["./js/seichiArt.js", "./js/seichiGuide.js", "./js/seichiMvCatalog.js", "./js/data/seichiMvLedger.js", "./js/data/seichiSearchSummary.js", "./js/seichiSearchSummaryModel.js", "./css/seichi.css", "./js/seichiEntry.js", "./js/data/seichiSummary.js", "./js/seichiSchema.js", "./js/seichiModel.js", "./js/seichiStore.js", "./js/seichiShare.js", "./js/seichiMap.js", "./js/seichiScreen.js", "./js/seichiPhotoHooks.js", "./js/seichiCandidate.js", "./js/data/seichiSpots.js", "./js/data/seichiAppearances.js", "./vendor/leaflet-1.9.4/leaflet.js", "./vendor/leaflet.markercluster-1.5.3/leaflet.markercluster.js"];
+  const needed = ["./js/seichiOverlayCamera.js", "./js/seichiArt.js", "./js/seichiGuide.js", "./js/seichiMvCatalog.js", "./js/data/seichiMvLedger.js", "./js/data/seichiSearchSummary.js", "./js/seichiSearchSummaryModel.js", "./css/seichi.css", "./js/seichiEntry.js", "./js/data/seichiSummary.js", "./js/seichiSchema.js", "./js/seichiModel.js", "./js/seichiStore.js", "./js/seichiShare.js", "./js/seichiMap.js", "./js/seichiScreen.js", "./js/seichiPhotoHooks.js", "./js/seichiCandidate.js", "./js/data/seichiSpots.js", "./js/data/seichiAppearances.js", "./vendor/leaflet-1.9.4/leaflet.js", "./vendor/leaflet.markercluster-1.5.3/leaflet.markercluster.js"];
   assertEqual(needed.filter((file) => !shell.includes(`"${file}"`)), [], "新しいファイルは APP_SHELL_FILES に（オフラインでも一覧・詳細・記録が使える）");
   assertEqual([shell.includes("openstreetmap"), /openstreetmap\\\.org\)\$/.test(sw)], [false, true], "地図の画像は Service Worker に保存しない（tile.openstreetmap.org は素通し）");
   assertEqual([OSM_TILE_URL, OSM_ATTRIBUTION.includes("OpenStreetMap</a> contributors")], ["https://tile.openstreetmap.org/{z}/{x}/{y}.png", true], "地図：OpenStreetMap の公共タイル・クレジット表記");
@@ -112,8 +112,8 @@ async function runScreenTests() {
     );
     assertEqual(
       [Boolean(main.querySelector("#seichi-search-input")), main.querySelectorAll(".seichi-example-chip").length, Boolean(main.querySelector("#seichi-mv-hero")), [...main.querySelectorAll(".seichi-tile")].map((tile) => tile.dataset.tile), Boolean(main.querySelector("#seichi-record-strip"))],
-      [true, 5, true, ["map", "members", "search", "my"], true],
-      "トップ：検索欄・例のチップ・いちばん目立つ［MV・作品から探す］・4つの入口（地図・メンバー・場所の名前・マイ巡礼）・自分の記録の帯"
+      [true, 5, true, ["map", "members", "scenes", "my"], true],
+      "トップ：検索欄（場所の名前で）・例のチップ・いちばん目立つ［MV・作品から探す］・4つの入口（地図・メンバー・場面を再現する〈第3段階〉・マイ巡礼）・自分の記録の帯"
     );
     main.querySelector("#seichi-show-all").click();
     // 【第2段階】一覧は60か所ずつ（スポットが増えても重くしない）。［もっと見る］で全部

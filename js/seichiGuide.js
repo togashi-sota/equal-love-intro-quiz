@@ -75,26 +75,41 @@ const STEP_ART = {
     <circle cx="208" cy="96" r="16" fill="#2b8a3e"/><path d="m200 96 5.5 5.5L217 90" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
 };
 
+// 【第3段階】①探す → ②行く → ③再現する → ④保存する の流れ。1枚目で「どこに何があるか」も分かるように（where）。
+// go：その手順の実際の画面へ（閉じてから行く。action は onFinish に渡す）
 export const SEICHI_GUIDE_STEPS = [
   {
     id: "search",
-    title: "① 聖地を探そう",
-    text: "おすすめは［MV・作品から探す］：MV を選ぶ → 撮影地を選ぶ → 地図で見る。場所の名前・メンバー名の検索や、地図からも探せます。",
+    art: "search",
+    title: "① 探す → ② 行く → ③ 再現する → ④ 保存する",
+    text: "まずは探そう：［MV・作品から探す］で MV を選ぶ → 撮影地 → 地図。場所の名前・メンバー・地図からも探せます。",
+    where: [
+      ["♡ 行きたい・✓ 行った（GPS でも記録）", "場所のページのボタン"],
+      ["この場面を再現する", "場所のページ・［場面を再現する］"],
+      ["アルバム・バックアップ", "［マイ巡礼］のタブ"],
+    ],
+    go: { action: "start", label: "検索してみる" },
   },
   {
-    id: "wish",
-    title: "② 行きたい場所は ♡ で保存",
-    text: "気になった場所の［♡ 行きたい］を押すと、「マイ巡礼」の行きたい場所に入ります。",
+    id: "go",
+    art: "wish",
+    title: "② 行く",
+    text: "気になる場所は［♡ 行きたい］。［行き方］で Google マップへ。着いたら［✓ 行った］（GPS で確かめて記録もできます）。",
+    go: { action: "map", label: "地図を開く" },
   },
   {
-    id: "photo",
-    title: "③ 同じ場所で写真を撮ろう",
-    text: "現地で［写真を撮る・保存する］。参考にしたい写真と並べたり重ねたりして、同じ構図で撮れたか比べることもできます。",
+    id: "recreate",
+    art: "photo",
+    title: "③ 再現する",
+    text: "［この場面を再現する］：公式の動画で場面を見てスクリーンショット → 参考の場面を半透明で重ねたカメラで、同じ構図に。",
+    go: { action: "scenes", label: "場面を再現するを開く" },
   },
   {
-    id: "memory",
-    title: "④ 思い出を残そう",
-    text: "［✓ 行った］で訪問日を記録。写真はこの端末のアルバムに保存され、「マイ巡礼」からいつでも見返せます。",
+    id: "save",
+    art: "memory",
+    title: "④ 保存する",
+    text: "撮った写真は［アルバムに保存］（この端末の中だけ）。並べた画面はスクリーンショットで。機種変更の前は［マイ巡礼］の［バックアップ］。",
+    go: { action: "my", label: "マイ巡礼を開く" },
   },
 ];
 
@@ -183,7 +198,7 @@ function renderStep() {
   const art = document.createElement("div");
   art.className = "seichi-guide-art";
   art.setAttribute("aria-hidden", "true");
-  art.innerHTML = `<svg viewBox="0 0 240 140" focusable="false">${STEP_ART[data.id]}</svg>`;
+  art.innerHTML = `<svg viewBox="0 0 240 140" focusable="false">${STEP_ART[data.art ?? data.id]}</svg>`;
 
   const title = document.createElement("h3");
   title.className = "seichi-guide-title";
@@ -209,20 +224,39 @@ function renderStep() {
   if (last) actions.append(button("はじめる", "seichi-button", () => closeSeichiGuide("start"), "seichi-guide-start"));
   else actions.append(button("次へ", "seichi-button", () => goStep(1), "seichi-guide-next"));
 
-  card.append(close, head, art, title, text, dots, actions);
+  // 1枚目：どこに何があるか（GPS で行った記録・行きたい・アルバム・バックアップ）
+  const where = data.where
+    ? (() => {
+        const list = document.createElement("dl");
+        list.className = "seichi-guide-where";
+        list.id = "seichi-guide-where";
+        data.where.forEach(([what, place]) => {
+          const dt = document.createElement("dt");
+          dt.textContent = what;
+          const dd = document.createElement("dd");
+          dd.textContent = place;
+          list.append(dt, dd);
+        });
+        return list;
+      })()
+    : null;
+  // その手順の実際の画面へ
+  const go = data.go ? button(`${data.go.label} ›`, "seichi-text-button seichi-guide-go", () => closeSeichiGuide(data.go.action), "seichi-guide-go") : null;
+  card.append(close, head, art, title, text);
+  if (where) card.append(where);
+  card.append(dots, actions);
+  if (go) card.append(go);
   if (last) {
     const extra = button("マイ巡礼を見る", "seichi-text-button seichi-guide-extra", () => closeSeichiGuide("my"), "seichi-guide-my");
+    extra.hidden = data.go?.action === "my"; // 上の［マイ巡礼を開く］と同じなので出さない（テスト・前の作りのために残す）
     card.append(extra);
-  } else if (step > 0) {
-    const skip = button("使い方を閉じる", "seichi-text-button seichi-guide-extra", () => closeSeichiGuide("skip"), "seichi-guide-skip-later");
-    card.append(skip);
   }
   // 見出しへフォーカス（読み上げで、何の図かから読める。ボタンに枠が出て目立ちすぎないように）
   title.tabIndex = -1;
   title.focus({ preventScroll: true });
 }
 
-// 閉じる。action：start ／ skip ／ close ／ my ／ replace（作り直すとき。記録しない）
+// 閉じる。action：start ／ skip ／ close ／ my ／ map ／ scenes ／ replace（作り直すとき。記録しない）
 export function closeSeichiGuide(action = "close") {
   if (!openState) return;
   const { overlay, options, previousFocus } = openState;
@@ -230,6 +264,6 @@ export function closeSeichiGuide(action = "close") {
   overlay.remove();
   if (action === "replace") return;
   markSeichiGuideSeen(options.storage);
-  if (action !== "start" && action !== "my" && previousFocus?.focus) previousFocus.focus({ preventScroll: true });
+  if (!["start", "my", "map", "scenes"].includes(action) && previousFocus?.focus) previousFocus.focus({ preventScroll: true });
   options.onFinish?.(action);
 }

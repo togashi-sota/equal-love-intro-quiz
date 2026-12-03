@@ -3892,3 +3892,284 @@
     min-height: 260px;
   }
 }
+
+/* ======================================================================
+   【2026-12-03 UX v2 第3段階】この場面を再現する・重ねて撮るカメラ・場面から探す
+   ====================================================================== */
+.seichi-badge--time { background: #fff0f0; color: #c92a2a; }
+.seichi-recreate-button {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+/* 再現の流れ（①〜⑤） */
+.seichi-recreate {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 2px solid #f2c6d9;
+  border-radius: 18px;
+  background: linear-gradient(150deg, #fff7fb, #f6f0ff);
+}
+.seichi-recreate-work {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--seichi-sub);
+}
+.seichi-recreate-work b {
+  font-size: 0.95rem;
+  color: var(--seichi-ink, #4a2e42);
+  overflow-wrap: anywhere;
+}
+.seichi-recreate-hints {
+  margin: 0;
+  padding-left: 1.1em;
+  font-size: 0.8rem;
+  color: #6a2f86;
+}
+.seichi-recreate-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.seichi-recreate-step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.9);
+}
+.seichi-recreate-step-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: var(--seichi-ink, #4a2e42);
+}
+.seichi-recreate-step .seichi-note,
+.seichi-recreate-step .seichi-cmp-slot-status {
+  margin: 0;
+}
+.seichi-recreate-tips {
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: #fff;
+}
+.seichi-recreate-tips > summary {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #6a2f86;
+  cursor: pointer;
+}
+.seichi-recreate-tips ul {
+  margin: 0 0 8px;
+  padding-left: 1.1em;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+/* 比べ方の切り替え（左右・スライダー・重ねる）：一目で分かる大きなボタンの列 */
+.seichi-cmp-layouts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #f6eef6;
+}
+.seichi-cmp-layouts .seichi-chip {
+  min-height: 44px;
+  justify-content: center;
+  border: none;
+  font-size: 0.88rem;
+}
+.seichi-cmp-layouts .seichi-chip[aria-pressed="true"] {
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  color: #fff;
+}
+/* 重ねて撮るカメラ（画面いっぱい） */
+.seichi-camera-overlay {
+  z-index: 60;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+  background: #120c18;
+  color: #fff;
+}
+.seichi-camera-stage {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 720px;
+  min-height: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #000;
+}
+.seichi-camera-video,
+.seichi-camera-ref {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.seichi-camera-ref {
+  pointer-events: none;
+}
+.seichi-camera-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.55) calc(33.33% - 0.5px) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.55) calc(66.66% - 0.5px) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)),
+    linear-gradient(180deg, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.55) calc(33.33% - 0.5px) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.55) calc(66.66% - 0.5px) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px));
+}
+.seichi-camera-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 720px;
+}
+.seichi-camera-opacity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+.seichi-camera-opacity input {
+  flex: 1 1 auto;
+  min-height: 36px;
+}
+.seichi-camera-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 8px;
+}
+.seichi-camera-shoot {
+  min-height: 56px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  color: #fff;
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+.seichi-camera-close {
+  min-height: 56px;
+  background: rgba(255, 255, 255, 0.92);
+}
+.seichi-camera-note,
+.seichi-camera-message {
+  width: 100%;
+  max-width: 720px;
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: #f3e6f3;
+}
+.seichi-camera-message {
+  color: #ffd8a8;
+}
+.seichi-camera-message[hidden] {
+  display: none;
+}
+/* 場面から探す */
+.seichi-scene-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.seichi-scene-selects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 6px;
+}
+.seichi-scene-select {
+  min-height: 40px;
+}
+.seichi-scene-row {
+  position: relative;
+  border: 1px solid var(--seichi-card-line, #eedcf3);
+  border-radius: 16px;
+  background: var(--color-surface);
+  overflow: hidden;
+}
+.seichi-scene-open {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 10px 4px;
+  border: none;
+  background: transparent;
+  color: var(--seichi-ink, #4a2e42);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.seichi-scene-spot {
+  display: block;
+  margin: 0 10px 4px auto;
+}
+/* 使い方：1枚目の「どこに何があるか」と、その手順の画面へ */
+.seichi-guide-where {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #fbf6ff;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+.seichi-guide-where dt {
+  font-weight: 800;
+  color: #6a2f86;
+}
+.seichi-guide-where dd {
+  margin: 0;
+  color: #4a2e42;
+}
+.seichi-guide-go {
+  align-self: center;
+}
+@media (max-width: 359px) {
+  .seichi-guide-where {
+    grid-template-columns: 1fr;
+  }
+  .seichi-guide-where dd {
+    margin-bottom: 4px;
+  }
+}
+/* 背の低い画面（320×640 など）：使い方の図を小さくして、ボタンまで1画面に入れる */
+@media (max-height: 700px) {
+  .seichi-guide-art svg {
+    max-height: 22vh;
+  }
+  .seichi-guide-card {
+    gap: 6px;
+    padding: 14px 14px 10px;
+  }
+  .seichi-guide-text {
+    font-size: 0.84rem;
+    line-height: 1.55;
+  }
+}

@@ -617,3 +617,55 @@ export function countMyRecords(index, store) {
   const visits = store.allVisits().filter((visit) => index.byId.has(visit.spotId)).length;
   return { wish, visited, visits };
 }
+
+// ---- 【2026-12-03 UX v2 第3段階】場面から探す（再現） ----
+// 参考の場面（公式の YouTube の動画、または元の投稿）がある登場を、場面として並べる。
+// 絞り込みは、データで正直に分かることだけ：場面の時刻が分かる（timeSeconds）・一般に訪問できる（visit: ok）・種類・確認済み／推定・地域・
+// 難しさ（出演記録の recreate.difficulty がある場面だけ）
+export const SEICHI_SCENE_KIND_GROUPS = [
+  { id: "mv", label: "MV", kinds: ["mv"] },
+  { id: "live", label: "ライブ", kinds: ["live", "event"] },
+  { id: "tv", label: "番組", kinds: ["tv", "radio", "drama"] },
+  { id: "sns", label: "SNS", kinds: ["sns"] },
+  { id: "visit", label: "訪問地（YouTube など）", kinds: ["youtube", "collab", "ad", "magazine", "exhibition"] },
+];
+export const DEFAULT_SCENE_FILTERS = Object.freeze({ timeOnly: false, visitOk: false, kind: "all", status: "all", region: "", difficulty: "all" });
+
+export function buildSceneList(index) {
+  const scenes = [];
+  index.entries.forEach((entry) => {
+    entry.appearances.forEach((appearance) => {
+      const videoId = youtubeVideoIdOf(appearance.url);
+      const postUrl = appearance.post?.url ?? null;
+      if (!videoId && !postUrl) return;
+      scenes.push({
+        key: `${entry.id}|${appearance.appearanceId}`,
+        entry,
+        appearance,
+        videoId,
+        videoUrl: videoId ? buildOfficialVideoUrl(appearance.url, appearance.timeSeconds) : null,
+        postUrl,
+        hasTime: Number.isInteger(appearance.timeSeconds),
+        probable: appearance.status === "fan-probable" || entry.spot.status === "fan-probable",
+        kindGroup: SEICHI_SCENE_KIND_GROUPS.find((group) => group.kinds.includes(appearance.kind))?.id ?? "visit",
+        difficulty: [1, 2, 3].includes(appearance.recreate?.difficulty) ? appearance.recreate.difficulty : null,
+      });
+    });
+  });
+  // 時刻が分かる場面 → 新しい作品 の順（同じなら場所の北から）
+  return scenes.sort((a, b) => Number(b.hasTime) - Number(a.hasTime) || String(b.appearance.date ?? "").localeCompare(String(a.appearance.date ?? "")));
+}
+
+export function filterScenes(scenes, filters = DEFAULT_SCENE_FILTERS) {
+  const f = { ...DEFAULT_SCENE_FILTERS, ...filters };
+  return scenes.filter((scene) => {
+    if (f.timeOnly && !scene.hasTime) return false;
+    if (f.visitOk && (scene.entry.spot.visit !== "ok" || !scene.entry.located)) return false;
+    if (f.kind !== "all" && scene.kindGroup !== f.kind) return false;
+    if (f.status === "confirmed" && scene.probable) return false;
+    if (f.status === "fan-probable" && !scene.probable) return false;
+    if (f.region && scene.entry.region !== f.region) return false;
+    if (f.difficulty !== "all" && String(scene.difficulty) !== String(f.difficulty)) return false;
+    return true;
+  });
+}
