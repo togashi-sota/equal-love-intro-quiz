@@ -2280,13 +2280,19 @@
 }
 @media (max-width: 359px) {
   .seichi-mv-hero-stack {
-    width: 84px;
+    width: 70px;
+    height: 70px;
   }
   .seichi-mv-hero-card {
-    width: 70px;
+    width: 58px;
   }
+  .seichi-mv-hero-card--2 { right: 10px; top: 18px; }
+  .seichi-mv-hero-card--3 { top: 34px; }
   .seichi-mv-hero-text b {
-    font-size: 1.12rem;
+    font-size: 1.04rem;
+  }
+  .seichi-mv-hero {
+    padding-left: 12px;
   }
 }
 

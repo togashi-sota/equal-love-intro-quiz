@@ -1683,9 +1683,9 @@ function mvHeroTile() {
     h(
       "span",
       { class: "seichi-mv-hero-text" },
-      h("small", { class: "seichi-mv-hero-eyebrow", text: `おすすめ・撮影地のある曲 ${catalog.locatedSongCount}` }),
+      h("small", { class: "seichi-mv-hero-eyebrow", text: "おすすめ" }),
       h("b", { text: "MV・作品から探す" }),
-      h("span", { class: "seichi-mv-hero-sub", text: "1st シングルから順に、MV の撮影地へ" }),
+      h("span", { class: "seichi-mv-hero-sub", text: `1st シングルから順に、MV の撮影地へ（撮影地のある曲 ${catalog.locatedSongCount}）` }),
     ),
     h("span", { class: "seichi-mv-hero-stack", "aria-hidden": "true" }, samples.map((row, index) => h("span", { class: `seichi-mv-hero-card seichi-mv-hero-card--${index + 1}` }, videoThumbElement(row.video.videoId, { fallback: artOfKind("mv"), size: "stack", badge: "" })))),
     iconSvg("chevron", "seichi-chevron-icon seichi-mv-hero-chevron"),
