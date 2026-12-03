@@ -10,9 +10,12 @@
 import { answerQuestion, prepareQaSearch, prepareCalendarForQuestion, QA_STATUS, formatQaDate, createQaConversation, resetQaConversation } from "./qaEngine.js";
 import { QA_SUGGESTION_CATEGORIES } from "./data/qaSuggestions.js";
 import { buildQaAnswerView, splitLeadAsides, isQaCautionText } from "./qaAnswerView.js";
+// 【2026-12-03】マイク入力（声を文字にして入力欄に入れるだけ。答えのエンジンとは別の仕組み。自動では質問しない）
+import { attachQaVoiceInput } from "./qaVoiceInput.js";
 
 export const QA_TITLE = "質問AI";
-export const QA_DISCLAIMER = "生成AIではありません。アプリに登録された情報から、決まった形で答えます。質問は外に送らず、保存もしません（続けて聞くための話題は、アプリを閉じるまで端末の中だけで覚えます）。";
+// 【2026-12-03】マイク入力を足したので、「外に送らない」のが何か（答えを作ること・質問の文）と、声の扱いは別に説明することを書く
+export const QA_DISCLAIMER = "生成AIではありません。アプリに登録された情報から、決まった形で答えます。答えは端末の中で作り、質問は外に送らず、保存もしません（続けて聞くための話題は、アプリを閉じるまで端末の中だけで覚えます）。マイク入力の声の扱いは、使う前に説明します。";
 // 【R14】続けて聞ける質問（話題の種類ごと。答えられることをテストした質問だけ：tests/qaR14.test.js）
 export const QA_FOLLOW_UP_SUGGESTIONS = {
   member: ["誕生日は？", "センター曲は？", "今何してる？"],
@@ -34,6 +37,7 @@ const STATUS_LABELS = {
 let container = null;
 let callbacks = {};
 let built = false;
+let voice = null; // マイク入力（js/qaVoiceInput.js）
 const parts = {};
 const state = { question: "", answer: null, category: QA_SUGGESTION_CATEGORIES[0].id, conversation: createQaConversation() };
 
@@ -333,7 +337,8 @@ function build() {
   input.id = "qa-input";
   input.enterKeyHint = "send";
   input.autocomplete = "off";
-  input.placeholder = window.innerWidth < 360 ? "例：呪って呪っては何枚目？" : "例：呪って呪っては何枚目のシングル？";
+  // 【2026-12-03】マイクのボタンが入った分、入力欄が狭いので、幅に合わせて例を短くする（途中で切れて見えないように）
+  input.placeholder = window.innerWidth < 360 ? "質問をどうぞ" : window.innerWidth < 480 ? "例：みりにゃ何歳？" : "例：呪って呪っては何枚目のシングル？";
   input.setAttribute("aria-label", "質問を入れる");
   input.maxLength = 120;
   const submit = el("button", "qa-submit", "質問する");
@@ -350,6 +355,12 @@ function build() {
   container.appendChild(form);
   parts.input = input;
   parts.submit = submit;
+  // 【2026-12-03】マイク入力：質問欄の右のマイクのボタン。説明・聞いている間の表示・案内は、質問欄のすぐ下
+  const voiceHost = el("div", "qa-voice");
+  container.appendChild(voiceHost);
+  parts.voiceSettings = el("div", "qa-voice-settings-host");
+  voice?.destroy();
+  voice = attachQaVoiceInput({ form, input, submitButton: submit, host: voiceHost, settingsHost: parts.voiceSettings });
   // 【R14】今の話題（例：「いまの話題：野口衣織」［話題をリセット］）
   // 【2026-12-03】話題の札（「いまの話題」）・名前・説明を分けて、何を引き継いでいるかを分かりやすく
   parts.topic = el("div", "qa-topic");
@@ -408,9 +419,12 @@ function build() {
     "言い方によっては読み取れないことがあります。そのときは候補を出すので、選ぶか言い方を変えてください。",
     // 【2026-12-03 公開前・本人の方針】実際の力より大きく見せない（新しい質問では間違えることもある、と正直に書く）
     "答えが間違っていることもあります。大事なことは、答えに付いている登録の情報や、公式の情報で確かめてください。",
+    // 【2026-12-03】マイク入力：声の扱い（端末内の認識か、ブラウザの外部のサービスか）と、自動では質問しないこと
+    "マイクのボタンで、声で質問を入力できます（使えるブラウザだけ）。声を文字にするのはブラウザの機能で、ブラウザによっては声が外部のサービスに送られます（使う前に説明します）。認識した文は入力欄に入るだけで、自動では質問しません。",
     "キーワードで一覧を探すときは、ホームの「検索」が便利です。",
   ].forEach((line) => list.appendChild(el("li", null, line)));
   limits.appendChild(list);
+  limits.appendChild(parts.voiceSettings);
   container.appendChild(limits);
   built = true;
   renderSuggestions();
@@ -443,6 +457,8 @@ export async function askQaForTest(question) {
   await ask(question);
 }
 export function resetQaScreenForTest() {
+  voice?.destroy();
+  voice = null;
   state.question = "";
   state.answer = null;
   resetQaConversation(state.conversation);
