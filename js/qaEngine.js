@@ -71,7 +71,7 @@ import { SETLIST_PERFORMANCES } from "./data/setlists.js";
 import { GROUP_INFO } from "./data/groupInfo.js";
 import { answerSongConditions, answerSalesConditions, extractSongConstraints } from "./qaSongFilter.js";
 import { canonicalizeQuestion, readTitleContains } from "./qaFrame.js";
-import { readArithFrame, answerArithFrame, rewriteYearHop } from "./qaArith.js";
+import { readArithFrame, answerArithFrame, rewriteYearHop, readAggregate, answerAggregate } from "./qaArith.js";
 import { resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty, resolveSuperlativeThenAsk, rewriteWithPreviousSubject, resolveEachOfList, resolvePerformancePick } from "./qaDialogFrame.js";
 import { answerCompareNamed, readCompareAttribute, compareTwo, splitSortClause, sortMembersByAttribute } from "./qaCompare.js";
 import { readSetOp, answerSetOp } from "./qaSetOps.js";
@@ -4931,6 +4931,17 @@ export function answerQuestion(text, options = {}) {
         const restSongs = rest.map((item) => SONG_BY_ID.get(item.songId ?? item.id)).filter(Boolean);
         answer = result(QA_STATUS.ANSWER, answer.intent, { ...answer, text: `「${SONG_BY_ID.get(previousSong)?.title}」のほかは、${restSongs.map((song) => `「${song.title}」`).join("・")}です。`, details: [String(answer.text ?? ""), ...(answer.details ?? [])], resultSet: makeResultSet("song", `${answer.resultSet.label}（前の答えの曲を除く）`, songItems(restSongs), "given"), answerSongId: restSongs.length === 1 ? restSongs[0].id : null });
         contextNote = [contextNote, `前の答えの「${SONG_BY_ID.get(previousSong)?.title}」を除きました。`].filter(Boolean).join(" ");
+      }
+    }
+    // 【R21】人の集まりの年齢・身長の合計・平均（ふつうの答えに合計・平均が無いときだけ。全員の値がそろうときだけ）
+    if (!options.noArith && !/合計|平均/.test(String(answer.text ?? ""))) {
+      const aggregate = readAggregate(original.raw);
+      const lastIds = conversation?.dialog?.turns?.[0]?.frame?.byKind?.members ?? [];
+      const computed = aggregate ? answerAggregate(aggregate, { today, ageOf: computeAge, members: (scope) => (scope === "last" ? lastIds.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean) : MEMBERS.filter((member) => scope === "all" || (scope === "graduated" ? member.status === MEMBER_STATUS.GRADUATED : member.status === MEMBER_STATUS.ACTIVE))) }) : null;
+      if (computed) {
+        answer = result(QA_STATUS.ANSWER, `arith:${aggregate.op}`, { text: computed.text, details: computed.details, answerMemberIds: computed.answerMemberIds, guarded: true, arith: { op: aggregate.op, value: computed.value }, evidence: [evidence("メンバーのデータ（誕生日・身長）から計算")] });
+        route = `arith:${aggregate.op}`;
+        guard = null;
       }
     }
     // 【R21】演算の型（曜日・経った日数・あと何日・2つの日の間・そのときの年齢・2つの値の差）：

@@ -54,7 +54,8 @@ export function canonicalizeNegation(rawText) {
 // 決まった言い方にそろえた質問（曲順の位置・否定）。変わらなければ null
 export function canonicalizeQuestion(rawText) {
   // 「メインの曲」は表題曲のこと
-  const first = (canonicalizeSetlistPosition(rawText) ?? String(rawText ?? "")).replace(/メインの曲|メイン曲/g, "表題曲");
+  // 「2026年11月に誕生日を迎えた」は、その月に生まれた人（誕生日の月）
+  const first = (canonicalizeSetlistPosition(rawText) ?? String(rawText ?? "")).normalize("NFKC").replace(/メインの曲|メイン曲/g, "表題曲").replace(/(20\d{2})年(\d{1,2})月に誕生日を迎え(た|る)/g, "$2月生まれの").replace(/(\d{1,2})月に誕生日を迎え(た|る)/g, "$1月生まれの").replace(/生まれの(の)?(現役)?メンバー/g, "生まれの$2メンバー");
   const second = canonicalizeNegation(first) ?? first;
   return second !== String(rawText ?? "") ? second : null;
 }

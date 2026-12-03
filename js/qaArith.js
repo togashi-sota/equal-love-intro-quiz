@@ -253,3 +253,32 @@ export function rewriteYearHop(rawText, tools) {
   const year = found.date.slice(0, 4);
   return { text: `${year}年${match[5] === "に" ? "に" : "の"}${match[6]}`, note: `「${event}」のは${year}年（${found.from}）なので、${year}年で答えています。` };
 }
+
+// ---- 人の集まりの年齢・身長の合計・平均（「現役メンバー10人の年齢を合計すると何歳？」「平均身長は？」） ----
+// 戻り値：null／{ attr: "age"|"height", op: "sum"|"avg", scope: "active"|"graduated"|"all"|"last" }
+export function readAggregate(rawText) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  const match = /(年齢|歳|身長|背)(を|の)?(全部)?(合計|合わせ|足す|足し|足すと|平均)|(合計|平均)(の)?(年齢|身長)/.exec(raw);
+  if (!match) return null;
+  const attr = /身長|背/.test(match[0]) ? "height" : "age";
+  const op = /平均/.test(match[0]) ? "avg" : "sum";
+  const scope = /(その|この|さっきの)(\d|二|三|四|五|六)?(人|り)(たち)?/.test(raw) ? "last" : /卒業/.test(raw) ? "graduated" : /全員|歴代|卒業生も|元メンバーも/.test(raw) ? "all" : "active";
+  return { attr, op, scope };
+}
+// tools：{ members(scope)：その集まりの人, today, ageOf(birthday, today) }
+export function answerAggregate(frame, tools) {
+  const people = tools.members(frame.scope);
+  if (people.length < 2) return null;
+  const values = people.map((member) => ({ member, value: frame.attr === "height" ? member.heightCm : member.birthday ? tools.ageOf(member.birthday, tools.today) : null }));
+  if (values.some((entry) => !Number.isFinite(entry.value))) return null;
+  const total = values.reduce((sum, entry) => sum + entry.value, 0);
+  const unit = frame.attr === "height" ? "cm" : "歳";
+  const shown = frame.op === "sum" ? Math.round(total * 10) / 10 : Math.round((total / values.length) * 10) / 10;
+  const scopeLabel = { active: "今のメンバー", graduated: "卒業したメンバー", all: "これまでのメンバー全員", last: "前の答えの人" }[frame.scope];
+  return {
+    text: `${scopeLabel}${values.length}人の${frame.attr === "height" ? "身長" : "年齢"}の${frame.op === "sum" ? "合計" : "平均"}は${shown}${unit}です${frame.attr === "age" ? `（${jpDate(tools.today)}の時点の満年齢）` : ""}。`,
+    details: values.map((entry) => `${entry.member.name}：${entry.value}${unit}`),
+    value: shown,
+    answerMemberIds: values.map((entry) => entry.member.id),
+  };
+}

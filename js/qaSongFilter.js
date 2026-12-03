@@ -96,7 +96,7 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
   // センターの人数
   // 「Wセンターも含めて」は条件ではない
   if (/(Wセンター|ダブルセンター)(の(曲)?)?(も|を)?(含め|含む|含み|含んで|入れ|込み|込みで)/.test(raw)) { /* 条件にしない */ }
-  else if (/(Wセンター|ダブルセンター)(・全員センター|と全員センター|や全員センター)?(の曲)?(は|を)?(除|以外|抜)|(全員センター)(・|と|や)(Wセンター|ダブルセンター)(は|を)?(除|以外|抜)/.test(raw)) add({ key: "centerCount", label: "Wセンターを除く（センターが1人）", test: (song) => (song.center ?? []).length === 1 && song.center[0] !== "全員" });
+  else if (/(Wセンター|ダブルセンター)(・全員センター|と全員センター|や全員センター)?(の曲)?(は|を)?(除|以外|抜)|(全員センター)(・|と|や)(Wセンター|ダブルセンター)(は|を)?(除|以外|抜)/.test(raw)) add({ key: "centerCount", op: "ne", label: "Wセンターを除く（センターが1人）", test: (song) => (song.center ?? []).length === 1 && song.center[0] !== "全員" }, /以外/.test(raw));
   else if (/Wセンター|ダブルセンター|センターが(2人|二人|ふたり)/.test(raw)) add({ key: "centerCount", label: "Wセンター", test: (song) => (song.center ?? []).length === 2 && !song.center.includes("全員") });
   else if (/単独(で)?(の)?センター|1人で(の)?センター|ひとりで(の)?センター|単独センター|センターが(1人|一人|ひとり)/.test(raw)) add({ key: "centerCount", label: "単独センター", test: (song) => (song.center ?? []).length === 1 && song.center[0] !== "全員" });
   if (/センターが(決まって|ある|いる)/.test(raw)) add({ key: "centerKnown", label: "センターが決まっている", test: (song) => (song.center ?? []).length > 0 && !song.center.includes("全員") });
