@@ -4259,11 +4259,32 @@ const SHOW_FOLLOW_WORDS = /セトリ|セットリスト|曲順|何歌|何を歌|
 // 曲のことを聞く言葉（「それって何のシングルに入ってる曲？」「それっていつリリースされた？」）
 const SONG_ATTRIBUTE_WORDS = /センター|シングル|アルバム|収録|発売|リリース|何枚目|カップリング|表題曲|いつ出た|何年に出|何年|出た|入ってる|何に入|ライブで|ライブでやった|歌った|披露|誰が歌|歌唱/;
 
+// 【R22】初日〜最終日が続いた日（4日以内）のライブだけ。ツアー（日が飛ぶ）は日を数えない
+function answerShowDays(show, raw) {
+  if (!show?.startDate || !show.endDate || /曲|歌|セトリ|披露|映像|円|チケット/.test(raw)) return null;
+  const span = Math.round((Date.parse(`${show.endDate}T00:00:00Z`) - Date.parse(`${show.startDate}T00:00:00Z`)) / 86400000) + 1;
+  if (!(span >= 1 && span <= 4)) return null;
+  const dateAt = (index) => new Date(Date.parse(`${show.startDate}T00:00:00Z`) + index * 86400000).toISOString().slice(0, 10);
+  const weekday = (iso) => "日月火水木金土"[new Date(`${iso}T00:00:00Z`).getUTCDay()];
+  if (/何日間|何日あった|何日やった|何日開催|何日にわたって/.test(raw)) {
+    return { text: `「${show.title}」は${span}日間です（${formatQaDate(show.startDate)}${span > 1 ? `〜${formatQaDate(show.endDate)}` : ""}）。`, details: Array.from({ length: span }, (_, index) => `${index + 1}日目：${formatQaDate(dateAt(index))}（${weekday(dateAt(index))}）`) };
+  }
+  if (!/何月何日|いつ|日付|何日[？?]?$|何曜/.test(raw)) return null;
+  const nth = /([1-4１-４])日目|DAY\s*([1-4])/i.exec(raw);
+  const index = nth ? Number((nth[1] ?? nth[2]).normalize("NFKC")) - 1 : /初日/.test(raw) ? 0 : /最終日|千秋楽/.test(raw) ? span - 1 : null;
+  if (index === null || index >= span) return null;
+  const date = dateAt(index);
+  return { text: `「${show.title}」の${index + 1}日目は、${formatQaDate(date)}（${weekday(date)}曜日）です。`, answerDate: date, details: [] };
+}
+
 function answerShowFollowUp(followUp, conversation, today, rawText) {
   const show = liveShowByKey(followUp.key);
   if (!show) return unknownResult(parseQuestion(rawText));
   const raw = rawText.normalize("NFKC");
   const note = `前に選んだライブ「${show.title}」について答えています。`;
+  // 【R22】公演の日（「何日間あった？」「1日目は何月何日？」「最終日は何曜日？」）：ライブの初日〜最終日（続いた日だけ）から
+  const days = answerShowDays(show, raw);
+  if (days) return result(QA_STATUS.ANSWER, "showDays", { ...days, contextNote: note, selectedLiveId: show.key, evidence: [evidence("ライブの記録（開催日）")] });
   if (asksShowVideo(raw) || (["showVideo", "liveVideos", "countdown"].includes(conversation.lastIntent) && /いつ|発売日|何日|どの曲|収録|入って/.test(raw))) {
     const video = answerShowVideos(show, raw, today);
     return result(video.status, video.intent, { ...video, contextNote: note, selectedLiveId: show.key });

@@ -120,6 +120,9 @@ function runCascadeAndHopTests() {
   assertEqual(ask("ROCK IN JAPAN 2026に出たとき、1曲目のあとに続けて歌ったのは？").text.includes("恋、はじめました。"), true, "R22 言い換え：1曲目のあと→2曲目");
   assertEqual(canonicalizeQuestion("20thシングルから21stシングルの発売まで何日空いた？"), null, "R22 言い換え：2つの日の間は「あと何日」にしない");
   assertEqual(ask("まいかちゃんって好きな人いるのかな").status, "refuse", "R22 断る：私生活の推測");
+  const days = askFlow(["6周年のライブはどこでやったの？", "そのライブは何日間あった？", "そのライブの1日目は何月何日？"]);
+  assertEqual(days[1].intent === "showDays" && days[1].text.includes("2日間"), true, "R22 公演の日：何日間あった");
+  assertEqual(days[2].intent === "showDays" && days[2].text.includes("2023年10月18日"), true, "R22 公演の日：1日目は何月何日");
 }
 
 // ---- 報告用にコピーの文 ----
