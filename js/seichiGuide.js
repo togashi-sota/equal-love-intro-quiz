@@ -8,7 +8,172 @@
 // ・図はオリジナルの SVG（決まった絵。データは入れない）。写真・公式の画像は使わない
 // ・アプリの共通のモーダル（.modal-overlay）の形にする：端末の「戻る」で閉じる（js/appHistory.js が閉じるボタン〈id が -close で終わる〉を押す）・
 //   浮く［戻る］を出さない（js/floatingBack.js）
-import { readSeichiGuideSeen, markSeichiGuideSeen } from "./seichiModel.js";
+import { readSeichiGuideSeen, markSeichiGuideSeen, youtubeThumbnailUrl, osmTilesAround } from "./seichiModel.js";
+import { OSM_TILE_URL } from "./seichiMap.js";
+
+// ---- 【第4段階】本物の画像の図（持ち主の希望「イラストじゃなくて本物の写真に」） ----
+// 使うのは、アプリで今も使っているものだけ：公式 YouTube の MV のサムネイル（データの url から・img.youtube.com・referrer を送らない）と、
+// OpenStreetMap の地図の画像（tile.openstreetmap.org・その手順を開いたときに数枚だけ・出典を必ず出す）。
+// どちらもアプリ・Service Worker に保存しない（sw.js で素通し）。施設の写真など、権利の確かめられない画像は使わない。
+// 1枚でも読めない（電波が無いなど）ときは、その図をまるごと今のイラストに戻す。
+// 見本（どの MV・どの場所か）は js/seichiModel.js の pickGuideSample（1か所にまとめてある）。
+const OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright";
+// 画像の URL を作る関数（テストでは、外へ出ない画像に差し替える：options.thumbUrl・options.tileUrl）
+const defaultUrls = {
+  thumb: (videoId) => youtubeThumbnailUrl(videoId),
+  tile: (tile) => OSM_TILE_URL.replace("{z}", tile.z).replace("{x}", tile.x).replace("{y}", tile.y),
+};
+let urls = defaultUrls;
+
+function realImage(src, className, { noReferrer = false } = {}) {
+  const img = document.createElement("img");
+  img.className = className;
+  img.alt = "";
+  img.decoding = "async";
+  if (noReferrer) img.referrerPolicy = "no-referrer";
+  img.src = src;
+  return img;
+}
+
+function guideThumb(sample, label, extraClass = "") {
+  const box = document.createElement("span");
+  box.className = `seichi-guide-real-thumb ${extraClass}`.trim();
+  box.append(realImage(urls.thumb(sample.videoId), "seichi-guide-real-img", { noReferrer: true }));
+  const mark = document.createElement("span");
+  mark.className = "seichi-guide-real-mark";
+  mark.textContent = label;
+  box.append(mark);
+  return box;
+}
+
+// 本物の地図（OpenStreetMap のタイル。点を真ん中に）＋ピン＋出典
+function guideMap(sample, { zoom = 14, width = 240, height = 110 } = {}) {
+  const box = document.createElement("span");
+  box.className = "seichi-guide-osm";
+  box.style.aspectRatio = `${width} / ${height}`;
+  osmTilesAround(sample.lat, sample.lng, zoom, width, height).forEach((tile) => {
+    // OpenStreetMap のタイルは、利用の決まりにそって referrer を送る（Leaflet の地図と同じ）
+    const img = realImage(urls.tile(tile), "seichi-guide-osm-tile");
+    img.style.left = `${(tile.left / width) * 100}%`;
+    img.style.top = `${(tile.top / height) * 100}%`;
+    img.style.width = `${(256 / width) * 100}%`;
+    img.style.height = `${(256 / height) * 100}%`;
+    box.append(img);
+  });
+  const pin = document.createElement("span");
+  pin.className = "seichi-guide-osm-pin";
+  pin.innerHTML = '<svg viewBox="0 0 24 30" aria-hidden="true"><path d="M12 29s-10-9.2-10-17a10 10 0 0 1 20 0c0 7.8-10 17-10 17Z" fill="#ff4f96" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="3.6" fill="#fff"/></svg>';
+  const credit = document.createElement("a");
+  credit.className = "seichi-guide-osm-credit";
+  credit.href = OSM_COPYRIGHT_URL;
+  credit.target = "_blank";
+  credit.rel = "noopener noreferrer";
+  credit.textContent = "© OpenStreetMap contributors";
+  box.append(pin, credit);
+  return box;
+}
+
+function miniCard(sample, timeText) {
+  const card = document.createElement("span");
+  card.className = "seichi-guide-mini-card";
+  const thumb = guideThumb(sample, "動画");
+  const text = document.createElement("span");
+  text.className = "seichi-guide-mini-text";
+  const name = document.createElement("b");
+  name.textContent = sample.spotName;
+  const place = document.createElement("small");
+  place.textContent = sample.place;
+  const time = document.createElement("small");
+  time.className = "seichi-guide-mini-time";
+  time.textContent = timeText;
+  text.append(name, place, time);
+  card.append(thumb, text);
+  return card;
+}
+
+function caption(text) {
+  const element = document.createElement("span");
+  element.className = "seichi-guide-cap";
+  element.textContent = text;
+  return element;
+}
+
+// 実際の画面の部品の見た目（♡ 行きたい・✓ 行った など）
+function fakeButton(text, className = "") {
+  const element = document.createElement("span");
+  element.className = `seichi-guide-fake-button ${className}`.trim();
+  element.textContent = text;
+  return element;
+}
+
+function realVisual(stepId, sample) {
+  const box = document.createElement("div");
+  box.className = `seichi-guide-real seichi-guide-real--${stepId}`;
+  if (stepId === "search") {
+    const row = document.createElement("div");
+    row.className = "seichi-guide-real-row";
+    const first = document.createElement("span");
+    first.className = "seichi-guide-real-cell";
+    first.append(guideThumb(sample, "MV"), caption("MV を選ぶ"));
+    const arrow = document.createElement("span");
+    arrow.className = "seichi-guide-arrow";
+    arrow.textContent = "→";
+    const second = document.createElement("span");
+    second.className = "seichi-guide-real-cell seichi-guide-real-cell--wide";
+    second.append(miniCard(sample, `MV ${sample.timeLabel} 付近`), caption("撮影地を選ぶ"));
+    row.append(first, arrow, second);
+    const third = document.createElement("span");
+    third.className = "seichi-guide-real-cell";
+    third.append(guideMap(sample, { height: 96 }), caption("地図を見る"));
+    box.append(row, third);
+  } else if (stepId === "go") {
+    box.append(guideMap(sample, { zoom: 13, height: 110 }));
+    const actions = document.createElement("div");
+    actions.className = "seichi-guide-fake-actions";
+    actions.append(fakeButton("♡ 行きたい", "is-wish"), fakeButton("行き方"), fakeButton("✓ 行った", "is-visited"));
+    box.append(actions);
+  } else if (stepId === "recreate") {
+    const row = document.createElement("div");
+    row.className = "seichi-guide-real-row";
+    const ref = document.createElement("span");
+    ref.className = "seichi-guide-real-cell";
+    ref.append(guideThumb(sample, sample.timeLabel), caption("参考の場面"));
+    const arrow = document.createElement("span");
+    arrow.className = "seichi-guide-arrow";
+    arrow.textContent = "→";
+    const camera = document.createElement("span");
+    camera.className = "seichi-guide-real-cell";
+    const frame = document.createElement("span");
+    frame.className = "seichi-guide-camera-frame";
+    frame.append(realImage(urls.thumb(sample.videoId), "seichi-guide-real-img seichi-guide-ghost", { noReferrer: true }));
+    const grid = document.createElement("span");
+    grid.className = "seichi-guide-camera-grid";
+    frame.append(grid, fakeButton("撮る", "is-shoot"));
+    camera.append(frame, caption("重ねて撮る"));
+    row.append(ref, arrow, camera);
+    box.append(row);
+  } else {
+    const done = document.createElement("div");
+    done.className = "seichi-guide-fake-done";
+    done.append(guideThumb(sample, "動画", "is-small"));
+    const text = document.createElement("span");
+    text.textContent = "✓ アルバムに保存しました";
+    done.append(text);
+    const stats = document.createElement("div");
+    stats.className = "seichi-guide-fake-stats";
+    [["♡", "2", "行きたい"], ["✓", "1", "行った"], ["写真", "3", "アルバム"]].forEach(([icon, count, label]) => {
+      const stat = document.createElement("span");
+      stat.className = "seichi-guide-fake-stat";
+      stat.innerHTML = "<i></i><b></b><small></small>";
+      stat.querySelector("i").textContent = icon;
+      stat.querySelector("b").textContent = count;
+      stat.querySelector("small").textContent = label;
+      stats.append(stat);
+    });
+    box.append(done, stats, caption("マイ巡礼：アルバム・バックアップ"));
+  }
+  return box;
+}
 
 // 図（240×140）。色はアプリのピンク・白・淡い紫に合わせる
 const STEP_ART = {
@@ -126,9 +291,11 @@ export function maybeShowSeichiGuide(options) {
   return true;
 }
 
-// options：{ storage, onFinish(action)：閉じたあと（action は "start"〈はじめる〉／ "skip" ／ "close" ／ "my"）, playClickSound, startStep }
+// options：{ storage, onFinish(action)：閉じたあと（action は "start"〈はじめる〉／ "skip" ／ "close" ／ "my" ／ "map" ／ "scenes"）, playClickSound, startStep,
+//   sample：本物の画像の見本（js/seichiModel.js の pickGuideSample。無ければイラスト）, realImages：false で本物の画像を使わない（テスト） }
 export function showSeichiGuide(options = {}) {
   closeSeichiGuide("replace");
+  urls = { thumb: options.thumbUrl ?? defaultUrls.thumb, tile: options.tileUrl ?? defaultUrls.tile };
   const previousFocus = document.activeElement;
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay seichi-guide-overlay";
@@ -198,7 +365,27 @@ function renderStep() {
   const art = document.createElement("div");
   art.className = "seichi-guide-art";
   art.setAttribute("aria-hidden", "true");
-  art.innerHTML = `<svg viewBox="0 0 240 140" focusable="false">${STEP_ART[data.art ?? data.id]}</svg>`;
+  const illustration = () => `<svg viewBox="0 0 240 140" focusable="false">${STEP_ART[data.art ?? data.id]}</svg>`;
+  const sample = openState.options.sample;
+  if (sample && openState.options.realImages !== false) {
+    // 本物の画像（MV のサムネイル・OpenStreetMap）。1枚でも読めなければ、今のイラストに戻す（壊れた画像の印を出さない）
+    const visual = realVisual(data.id, sample);
+    art.classList.add("is-real");
+    art.dataset.realImages = "true";
+    let fellBack = false;
+    visual.querySelectorAll("img").forEach((img) =>
+      img.addEventListener("error", () => {
+        if (fellBack || !art.isConnected) return;
+        fellBack = true;
+        art.classList.remove("is-real");
+        art.dataset.realImages = "fallback";
+        art.innerHTML = illustration();
+      }),
+    );
+    art.append(visual);
+  } else {
+    art.innerHTML = illustration();
+  }
 
   const title = document.createElement("h3");
   title.className = "seichi-guide-title";
@@ -227,15 +414,15 @@ function renderStep() {
   // 1枚目：どこに何があるか（GPS で行った記録・行きたい・アルバム・バックアップ）
   const where = data.where
     ? (() => {
-        const list = document.createElement("dl");
+        const list = document.createElement("ul");
         list.className = "seichi-guide-where";
         list.id = "seichi-guide-where";
         data.where.forEach(([what, place]) => {
-          const dt = document.createElement("dt");
-          dt.textContent = what;
-          const dd = document.createElement("dd");
-          dd.textContent = place;
-          list.append(dt, dd);
+          const item = document.createElement("li");
+          const name = document.createElement("b");
+          name.textContent = what;
+          item.append(name, document.createTextNode(` → ${place}`));
+          list.append(item);
         });
         return list;
       })()
