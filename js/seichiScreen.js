@@ -541,11 +541,15 @@ async function renderMapPanel() {
       h("button", { class: "seichi-text-button", type: "button", text: "解除", onclick: () => resetFilters() }),
     );
   }
-  const unknown = results.filter((entry) => !entry.located);
+  const unknown = results.filter((entry) => !entry.located && entry.spot.visit !== "no-visit");
+  const noVisit = results.filter((entry) => entry.spot.visit === "no-visit");
   const unknownNote = document.getElementById("seichi-map-unknown");
   if (unknownNote) {
-    unknownNote.hidden = unknown.length === 0;
-    unknownNote.textContent = `位置の詳細が分からないため、地図にピンを出していない場所が ${unknown.length}か所あります（［一覧］で見られます）。`;
+    const lines = [];
+    if (unknown.length > 0) lines.push(`位置の詳細が分からないため、地図にピンを出していない場所が ${unknown.length}か所あります（［一覧］で見られます）。`);
+    if (noVisit.length > 0) lines.push(`一般の人が自由に入れるとは限らない場所 ${noVisit.length}か所は、地図にピンを出していません（作品との関係は［一覧］で見られます）。`);
+    unknownNote.hidden = lines.length === 0;
+    unknownNote.textContent = lines.join(" ");
   }
   renderMapSelected();
   await ensureMainMap();
@@ -849,7 +853,7 @@ function spotCard(entry, { appearances = null, compact = false } = {}) {
       spot.status === "fan-probable" ? badge("推定", "probable") : null,
       spot.closed ? badge(spot.closed === "closed" ? "閉店・閉館" : "移転", "closed") : null,
       visited ? badge("✓ 巡礼済み", "visited") : null,
-      !entry.located ? badge("位置不明", "muted") : null,
+      spot.visit === "no-visit" ? badge("地図に出さない場所", "muted") : !entry.located ? badge("位置不明", "muted") : null,
     ),
   );
   const wishButton = h("button", {
@@ -1386,7 +1390,7 @@ export function renderSpotDetail(spotId) {
     );
   }
   if (spot.closed) banners.push(h("div", { class: "seichi-banner seichi-banner--closed", role: "note" }, h("b", { text: SEICHI_CLOSED_LABELS[spot.closed] }), h("p", { text: "今は当時の様子を見られないことがあります。" })));
-  if (spot.visit !== "ok") banners.push(h("div", { class: "seichi-banner seichi-banner--warn", role: "note" }, h("b", { text: SEICHI_VISIT_LABELS[spot.visit] }), spot.visit === "no-visit" ? h("p", { text: "所在地は詳しく出していません。訪問・撮影はしないでください。" }) : h("p", { text: "敷地や店内には入らず、周りの人の迷惑にならないようにしてください。" })));
+  if (spot.visit !== "ok") banners.push(h("div", { class: "seichi-banner seichi-banner--warn", role: "note" }, h("b", { text: SEICHI_VISIT_LABELS[spot.visit] }), spot.visit === "no-visit" ? h("p", { text: "一般の人が自由に入れるとは限らない場所です。作品との関係だけを載せていて、地図のピン・行き方・GPS の記録は出していません。訪問・撮影はしないでください。" }) : h("p", { text: "敷地や店内には入らず、周りの人の迷惑にならないようにしてください。" })));
 
   // 行きたい・巡礼済み・共有
   const shareSlot = h("div", { class: "seichi-share-slot" });

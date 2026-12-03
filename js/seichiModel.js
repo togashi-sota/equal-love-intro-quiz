@@ -90,7 +90,9 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
     const memberIds = new Set(spotAppearances.flatMap((item) => item.memberIds ?? []));
     const songIds = new Set(spotAppearances.flatMap((item) => item.songIds ?? []));
     const kinds = new Set(spotAppearances.map((item) => item.kind));
-    const located = spot.precision !== "unknown" && Number.isFinite(spot.lat) && Number.isFinite(spot.lng);
+    // 地図にピンを出すか：位置が分かっていて、訪問をおすすめしない場所（no-visit：結婚式場・会員制の施設・学校の構内など、
+    // 一般の人が自由に入れるとは限らない場所）ではないとき（2026-12-03 本人の方針：訪問を促すピン・行き方を出さない。作品との関係は残す）
+    const located = spot.visit !== "no-visit" && spot.precision !== "unknown" && Number.isFinite(spot.lat) && Number.isFinite(spot.lng);
     const region = regionOfPrefecture(spot.prefecture);
 
     // 部分一致で探す文字（正規化済み）
