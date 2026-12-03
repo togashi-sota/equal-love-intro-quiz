@@ -65,6 +65,19 @@ export const ACTIVITY_STATUS = {
   SINGLE: "single",
 };
 
+// 【2026-12-04追加】endDate が何の終わりかを表す任意項目 endKind（省略時は今までどおり＝日付で状態を変えない）。
+// 「キャンペーン期間の終了」と「契約・任期の終了」と「活動そのものの終了」は同じではないので分ける。
+//   ACTIVITY … 活動そのものの終了日が公式に発表されている。その日を過ぎたら、画面を開いた日の判定で「終了」として扱う
+//               （データは書き換えない。membersScreen.js の getEffectiveActivityStatus）
+//   CAMPAIGN … キャンペーン・企画の期間の終わり。起用そのものが続くことがあるので、状態は変えない
+//   TERM     … 任期・契約の満了予定。更新されることがあるので、状態は変えない（公式で確かめてデータを直す）
+// 終了日が分からない活動は、日数だけで終了にしない（lastVerifiedDate を持ち、確かめられなければ status を UNKNOWN にする）。
+export const ACTIVITY_END_KIND = {
+  ACTIVITY: "activity",
+  CAMPAIGN: "campaign",
+  TERM: "term",
+};
+
 export const MEMBER_ACTIVITIES = [
   {
     id: "otani-emiri-youtube",

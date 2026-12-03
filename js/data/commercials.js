@@ -428,6 +428,23 @@ export const COMMERCIALS = [
 
   // ===================== メンバー個人・数人 =====================
   {
+    // 【2026-12-04追加】＝LOVE公式のお知らせ（2026-12-01）で確認。5人の起用を1件にまとめる（5件に分けない）。
+    // 終了日・コンテンツの種類（CMかどうか）は公式に書かれていないので載せない。AOKI 公式の特設ページは自動では読めなかった（転送が続く）。
+    id: "campaign-character-aoki-ladies-freshers-2026",
+    memberIds: [ID.otani, ID.oba, ID.otoshima, ID.takamatsu, ID.noguchi],
+    brand: "AOKI",
+    title: "「AOKIレディースフレッシャーズ」キャンペーンキャラクター",
+    kind: COMMERCIAL_KIND.CAMPAIGN_CHARACTER,
+    date: "2026-12-01",
+    description: "「AOKIレディースフレッシャーズ」の新キャンペーンキャラクターに5人が就任（日付は＝LOVE公式の発表日）。各コンテンツはAOKI公式YouTubeチャンネル・特設ページ・AOKI公式SNSで順次公開。",
+    links: [
+      { label: EL, url: "https://equal-love.jp/news/detail/12508" },
+      { label: "AOKIの特設ページ", url: "https://www.aoki-style.com/feature/fresh/ladies/" },
+    ],
+    sourceUrls: ["https://equal-love.jp/news/detail/12508"],
+    lastVerifiedDate: "2026-12-04",
+  },
+  {
     // 【2026-10-23追加】CM出演ではなく商品の共同開発（開発決定の発表段階。発売済みとはしない）
     id: "collab-asahi-tokube-chuhai-2026",
     memberIds: [ID.otani, ID.sasaki, ID.noguchi, ID.morohashi],

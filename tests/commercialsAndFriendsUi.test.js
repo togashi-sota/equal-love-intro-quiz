@@ -1,7 +1,7 @@
 // 【2026-10-23新設】CM・広告出演セクション／フレンド画面の並び替え／ランキングカードの内部情報非表示 の回帰テスト。
 import { COMMERCIALS, COMMERCIAL_KIND } from "../js/data/commercials.js";
 import { MEMBERS } from "../js/data/members.js";
-import { MEMBER_ACTIVITIES } from "../js/data/memberActivities.js";
+import { MEMBER_ACTIVITIES, ACTIVITY_STATUS, ACTIVITY_END_KIND } from "../js/data/memberActivities.js";
 import { GROUP_ACTIVITIES } from "../js/data/groupActivities.js";
 import {
   getMemberCommercials,
@@ -14,6 +14,7 @@ import {
 } from "../js/commercialsSection.js";
 import { buildLeaderboardRow } from "../js/timeAttackLeaderboardScreen.js";
 import { normalizeLeaderboardEntry } from "../js/timeAttackLeaderboard.js";
+import { getEffectiveActivityStatus, isCurrentActivity, getActivityGroupRank } from "../js/membersScreen.js";
 import { assertEqual } from "./test-utils.js";
 
 const TODAY = "2026-10-23";
@@ -27,6 +28,7 @@ function mount(node, width = 375) {
 }
 
 export async function runCommercialsAndFriendsUiTests() {
+  runAokiAndActivityStatusTests();
   // ===== A. データの整合性 =====
   const ids = COMMERCIALS.map((cm) => cm.id);
   assertEqual(new Set(ids).size, ids.length, "A: CM・広告のIDが重複しない");
@@ -54,10 +56,10 @@ export async function runCommercialsAndFriendsUiTests() {
   // ひざつき製菓（＝LOVE名義・大場花菜がパッケージイラスト）を追加
   assertEqual(count("sasaki-maika"), 10, "C: 佐々木舞香は10件（代アニ・メイプル・OPPO・サムライマック・Galaxy・月見パイ・とくべチューハイ・ザクザクマック・ももチキン・ももチキ人生〈2026-11-03追加〉）");
   // 【2026-10-28】大谷映美里にミスド福袋2026のWEB動画を追加して3件
-  assertEqual(["otani-emiri", "noguchi-iori"].map(count), [3, 5], "C: 大谷映美里3件（Galaxy・とくべ・ミスド福袋）／野口衣織5件（koe×2・メイプル・Galaxy・とくべ）");
+  assertEqual(["otani-emiri", "noguchi-iori"].map(count), [4, 6], "C: 大谷映美里4件（Galaxy・とくべ・ミスド福袋・AOKI）／野口衣織6件（koe×2・メイプル・Galaxy・とくべ・AOKI）");
   // 【2026-10-27】齋藤樹愛羅にUSJ「ユニハロ」WebCMを追加して2件
-  assertEqual([count("takamatsu-hitomi"), count("saito-kiara"), count("yamamoto-anna")], [1, 2, 1], "C: 髙松瞳1件・齋藤樹愛羅2件（月見スイーツ・ユニハロ）・山本杏奈1件");
-  assertEqual(["oba-hana", "otoshima-risa", "takiwaki-shoko", "morohashi-sana"].map(count), [1, 3, 0, 1], "C: 大場1件（ひざつき製菓のイラスト）・音嶋3件・瀧脇0件・諸橋1件（とくべ）");
+  assertEqual([count("takamatsu-hitomi"), count("saito-kiara"), count("yamamoto-anna")], [2, 2, 1], "C: 髙松瞳2件（AOKI を含む）・齋藤樹愛羅2件（月見スイーツ・ユニハロ）・山本杏奈1件");
+  assertEqual(["oba-hana", "otoshima-risa", "takiwaki-shoko", "morohashi-sana"].map(count), [2, 4, 0, 1], "C: 大場2件（ひざつき製菓のイラスト・AOKI）・音嶋4件（AOKI を含む）・瀧脇0件・諸橋1件（とくべ）");
   assertEqual(getMemberCommercials("sasaki-maika").map((cm) => cm.date), [...getMemberCommercials("sasaki-maika").map((cm) => cm.date)].sort().reverse(), "C: 新しい順");
   // 【2026-10-28】CoCo壱番屋「CoCo de オフカレー」（2019）を追加して22件
   assertEqual(getGroupCommercials().length, 22, "C: ＝LOVE名義の CM・広告・コラボは22件");
@@ -149,4 +151,38 @@ export async function runCommercialsAndFriendsUiTests() {
   const userRow = buildLeaderboardRow(entry, 1, { hasNoMissMaster: false, hasEqualLoveMaster: false, hasEqualLoveComplete: false }, false, "intro", "5", "title-track");
   assertEqual(userRow.querySelector(".leaderboard-admin-delete-button"), null, "H: 一般ユーザーには削除ボタンが無い");
   assertEqual(doc.getElementById("time-attack-leaderboard-admin-delete-uid") !== null && doc.getElementById("time-attack-leaderboard-admin-delete-format") !== null, true, "H: 削除確認ではID末尾・記録の形式を確認できる");
+}
+
+// ---- 2026-12-04：AOKI（1件に5人）と、日付による活動の状態の扱い ----
+function runAokiAndActivityStatusTests() {
+  const aokiId = "campaign-character-aoki-ladies-freshers-2026";
+  const five = ["otani-emiri", "oba-hana", "otoshima-risa", "takamatsu-hitomi", "noguchi-iori"];
+  const aoki = COMMERCIALS.filter((cm) => cm.id === aokiId);
+  assertEqual(aoki.length, 1, "AOKI：1件だけ登録（5件に重ねない）");
+  assertEqual([...aoki[0].memberIds].sort(), [...five].sort(), "AOKI：1件に5人（大谷・大場・音嶋・髙松・野口）");
+  assertEqual(aoki[0].endDate === undefined && aoki[0].sourceUrls.includes("https://equal-love.jp/news/detail/12508"), true, "AOKI：根拠は＝LOVE公式のお知らせ。公式に無い終了日は書かない");
+  assertEqual(five.every((id) => getMemberCommercials(id).filter((cm) => cm.id === aokiId).length === 1), true, "AOKI：5人それぞれのプロフィールに同じ1件が1回ずつ出る");
+  assertEqual(["sasaki-maika", "saito-kiara", "yamamoto-anna", "morohashi-sana"].some((id) => getMemberCommercials(id).some((cm) => cm.id === aokiId)), false, "AOKI：ほかのメンバーには出ない");
+  assertEqual(MEMBER_ACTIVITIES.some((activity) => /AOKI/.test(`${activity.id} ${activity.title ?? ""}`)), false, "AOKI：個人活動にも重ねて登録しない（CM・広告の欄の1件として数える）");
+  const memberPage = buildMemberCommercialsSection("oba-hana", COMMERCIALS, "2026-12-04");
+  assertEqual((memberPage?.textContent ?? "").includes("AOKIレディースフレッシャーズ"), true, "AOKI：大場花菜のページの CM・広告の欄に表示される");
+
+  const base = { id: "t", title: "テスト", startDate: "2026-12-10" };
+  // 開始予定 → 開始日が来たら今の活動
+  const upcoming = { ...base, status: ACTIVITY_STATUS.UPCOMING };
+  assertEqual([isCurrentActivity(upcoming, "2026-12-04"), getEffectiveActivityStatus(upcoming, "2026-12-09"), getEffectiveActivityStatus(upcoming, "2026-12-10")], [true, ACTIVITY_STATUS.UPCOMING, ACTIVITY_STATUS.ONGOING], "状態：開始予定は、開始日（画面を開いた日で判定）から継続中");
+  // 活動そのものの終了日が公式に決まっている → 過ぎたら過去へ（データは書き換えない）
+  const officialEnd = { ...base, status: ACTIVITY_STATUS.ONGOING, endDate: "2027-03-31", endKind: ACTIVITY_END_KIND.ACTIVITY };
+  assertEqual([getEffectiveActivityStatus(officialEnd, "2027-03-31"), getEffectiveActivityStatus(officialEnd, "2027-04-01"), isCurrentActivity(officialEnd, "2027-04-01"), getActivityGroupRank(officialEnd, "2027-04-01"), officialEnd.status], [ACTIVITY_STATUS.ONGOING, ACTIVITY_STATUS.ENDED, false, 2, ACTIVITY_STATUS.ONGOING], "状態：公式の終了日を過ぎたら終了・これまでの活動へ（当日までは今の活動。データは変えない）");
+  // キャンペーン期間・任期の終わり、意味の書かれていない endDate では終わりにしない
+  for (const endKind of [ACTIVITY_END_KIND.CAMPAIGN, ACTIVITY_END_KIND.TERM, undefined]) {
+    const item = { ...base, status: ACTIVITY_STATUS.ONGOING, endDate: "2027-03-31", endKind };
+    assertEqual([getEffectiveActivityStatus(item, "2027-06-01"), isCurrentActivity(item, "2027-06-01")], [ACTIVITY_STATUS.ONGOING, true], `状態：endKind=${endKind ?? "なし"} の endDate では終了にしない（キャンペーン期間・契約の終了を活動の終了と同じにしない）`);
+  }
+  // 終了日が分からないものは、日数がたっても終了にしない
+  const noEnd = { ...base, status: ACTIVITY_STATUS.ONGOING, startDate: "2020-01-01", lastVerifiedDate: "2020-01-01" };
+  assertEqual([getEffectiveActivityStatus(noEnd, "2030-01-01"), isCurrentActivity(noEnd, "2030-01-01")], [ACTIVITY_STATUS.ONGOING, true], "状態：終了日の無い活動は、日数だけで終了にしない");
+  // 期間限定は今までどおり（札は変えず、終わったら下の並び）
+  const limited = { ...base, status: ACTIVITY_STATUS.LIMITED, endDate: "2026-12-31", endKind: ACTIVITY_END_KIND.ACTIVITY };
+  assertEqual([getEffectiveActivityStatus(limited, "2027-01-01"), getActivityGroupRank(limited, "2027-01-01")], [ACTIVITY_STATUS.LIMITED, 2], "状態：期間限定は札を変えず、終わったら下の並びへ（今までどおり）");
 }

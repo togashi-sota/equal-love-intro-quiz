@@ -379,10 +379,10 @@ async function runPipelineTests() {
   assertEqual(workflow.indexOf("id: youtube") < workflow.indexOf("id: news"), true, "公開の仕組み：YouTube の手順が先（ニュースの手順は YouTube の手順の結果を変えない）");
   const youtubeStep = step("YouTube のデータを作る");
   assertEqual(youtubeStep.includes("scripts/youtube/refresh.mjs") && youtubeStep.includes("YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}") && !youtubeStep.includes("continue-on-error"), true, "YouTube を壊さない：YouTube の手順は前のまま");
-  const keep = step("＝LOVE 最新情報だけ新しいときは、YouTube のデータを前のまま入れ直す");
-  assertEqual(keep.includes("steps.youtube.outputs.action == 'keep-live' && steps.news.outputs.fresh == 'true'") && keep.includes("scripts/youtube/keep-previous.mjs"), true, "独立：YouTube の取得の失敗でもニュースが新しければ、YouTube は前のデータのままで公開する");
+  const keep = step("＝LOVE 最新情報かカレンダーが新しいときは、YouTube のデータを前のまま入れ直す");
+  assertEqual(keep.includes("steps.youtube.outputs.action == 'keep-live' && (steps.news.outputs.fresh == 'true' || steps.calendar.outputs.fresh == 'true')") && keep.includes("scripts/youtube/keep-previous.mjs"), true, "独立：YouTube の取得の失敗でもニュースが新しければ、YouTube は前のデータのままで公開する");
   const publish = step("公開するかを決める");
-  assertEqual(publish.includes('"${{ steps.youtube.outputs.deploy }}" = "true"') && publish.includes("steps.youtube_keep.outputs.ok") && publish.includes("deploy=false"), true, "公開するか：YouTube が公開すると決めたとき／YouTube を前のまま入れ直せてニュースが新しいとき。それ以外は公開しない");
+  assertEqual(publish.includes('"${{ steps.youtube.outputs.deploy }}" = "true"') && publish.includes("steps.youtube_keep.outputs.ok") && publish.includes("steps.calendar.outputs.fresh") && publish.includes("deploy=false"), true, "公開するか：YouTube が公開すると決めたとき／YouTube を前のまま入れ直せてニュースが新しいとき。それ以外は公開しない");
   assertEqual(workflow.includes("deploy: ${{ steps.publish.outputs.deploy }}") && !/if: steps\.youtube\.outputs\.deploy == 'true'/.test(workflow), true, "公開するか：成果物の準備はすべて「公開するかを決める」の結果で");
   assertEqual(workflow.includes("grep -v '^!! data/youtube-appearances.json$' | grep -v '^!! data/official-news.json$'"), true, "確かめる：自動の更新で増えてよいのは YouTube のデータとニュースのデータだけ");
   const newsIssue = step("知らせる（Issue・＝LOVE 最新情報）");

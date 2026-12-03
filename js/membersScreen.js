@@ -27,7 +27,7 @@ import {
   setMostOshiMember,
   clearMostOshiMember,
 } from "./oshiMembers.js";
-import { ACTIVITY_STATUS } from "./data/memberActivities.js";
+import { ACTIVITY_STATUS, ACTIVITY_END_KIND } from "./data/memberActivities.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
 import { buildMemberStageVoiceSections } from "./memberStageVoiceSection.js";
 import { buildMemberCommercialsSection } from "./commercialsSection.js";
@@ -565,8 +565,16 @@ export function getTodayInJapan(now = new Date()) {
 // 【2026-10-23追加】表示に使うステータス。「開始予定」は startDate（日本時間）を迎えたら「継続中」として扱う。
 // 公式に開始日が決まっている定期番組などが、日付を過ぎても「予定」のまま残る構造的な問題を防ぐため。
 // それ以外のステータスは、日付で勝手に変えない（終了・開催などは公式情報を確認してデータを直す）。
+// 【2026-12-04追加】活動そのものの終了日が公式に決まっている（endKind: ACTIVITY）なら、その日を過ぎたら「終了」として扱う。
+// キャンペーン期間・任期の終わり（endKind: CAMPAIGN／TERM）や、endKind の無い endDate では状態を変えない。
+// 期間限定（limited）・単発（single）・終了・過去は、今までどおりの扱い（期間限定は getActivityGroupRank で下げる）。
+const STATUSES_ENDED_BY_OFFICIAL_END_DATE = new Set([ACTIVITY_STATUS.UPCOMING, ACTIVITY_STATUS.ONGOING, ACTIVITY_STATUS.ANNUAL, ACTIVITY_STATUS.IRREGULAR, ACTIVITY_STATUS.UNKNOWN]);
+
 export function getEffectiveActivityStatus(activity, today = getTodayInJapan()) {
   const status = activity?.status;
+  if (activity?.endKind === ACTIVITY_END_KIND.ACTIVITY && STATUSES_ENDED_BY_OFFICIAL_END_DATE.has(status) && typeof activity.endDate === "string" && activity.endDate < today) {
+    return ACTIVITY_STATUS.ENDED;
+  }
   if (status === ACTIVITY_STATUS.UPCOMING && typeof activity.startDate === "string" && activity.startDate <= today) {
     return ACTIVITY_STATUS.ONGOING;
   }

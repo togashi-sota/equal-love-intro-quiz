@@ -55,7 +55,7 @@ export function runCommercialsResearchTests() {
   assertEqual(ORIGINAL_17_IDS.filter((id) => !find(id)), [], "A: 既存の17件を1件も消していない");
   // 【2026-10-27】齋藤樹愛羅のUSJ「ユニハロ」WebCMを1件追加して36件
   // 【2026-10-28】大谷映美里のミスド福袋2026 WEB動画・＝LOVE名義のCoCo壱番屋「CoCo de オフカレー」を追加して38件
-  assertEqual(COMMERCIALS.length, 39, "A: 登録総数は39件（17件＋新規18件＋2026-10-27追加1件＋2026-10-28追加2件＋2026-11-03追加1件〈ももチキ人生〉）");
+  assertEqual(COMMERCIALS.length, 40, "A: 登録総数は40件（17件＋新規18件＋2026-10-27追加1件＋2026-10-28追加2件＋2026-11-03追加1件〈ももチキ人生〉＋2026-12-04追加1件〈AOKI〉）");
   assertEqual(new Set(COMMERCIALS.map((cm) => cm.id)).size, COMMERCIALS.length, "A: IDに重複が無い");
   const signature = (cm) => `${cm.brand}|${cm.title}|${cm.date}`;
   assertEqual(new Set(COMMERCIALS.map(signature)).size, COMMERCIALS.length, "A: 同じ企業・タイトル・日付の二重登録が無い");
@@ -135,7 +135,7 @@ export function runCommercialsResearchTests() {
     true,
     [{ memberId: "oba-hana", role: "パッケージイラストを描き下ろし" }],
   ], "B: ひざつき製菓はグループのコラボ商品で、大場花菜がパッケージイラスト");
-  assertEqual(getMemberCommercials("oba-hana").map((cm) => cm.id), ["collab-group-hizatsuki-ebisen-2023"], "B: 同じ1件が大場花菜の個人ページからも参照される（カードを複製しない）");
+  assertEqual(getMemberCommercials("oba-hana").map((cm) => cm.id).filter((id) => id !== "campaign-character-aoki-ladies-freshers-2026"), ["collab-group-hizatsuki-ebisen-2023"], "B: 同じ1件が大場花菜の個人ページからも参照される（カードを複製しない）");
   assertEqual(getGroupCommercials().some((cm) => cm.id === hizatsuki.id), true, "B: グループのコラボ実績にも出る");
 
   const jill = find("collab-group-jill-stuart-cinnamoroll-2023");
@@ -180,7 +180,7 @@ export function runCommercialsResearchTests() {
   assertEqual(cmOnly.some((key) => key.includes("webmodel-koe") || key.includes("tokube")), false, "E: 「CM」で探してもWebモデル・商品開発は出ない");
   const collabOnly = searchAppEntries(searchEntries, "コラボ", "cm").results.map(({ entry }) => entry.key);
   assertEqual(collabOnly.includes("cm:cm-sasaki-mcdonalds-samurai-mac-2026"), false, "E: 「コラボ」で探してもテレビCMは出ない");
-  assertEqual(searchEntries.find((entry) => entry.key === "member:oba-hana").lines.some((line) => line.includes("CM・広告・コラボ 1件")), true, "E: メンバーの検索結果の件数は個人ページと同じ数え方");
+  assertEqual(searchEntries.find((entry) => entry.key === "member:oba-hana").lines.some((line) => line.includes("CM・広告・コラボ 2件")), true, "E: メンバーの検索結果の件数は個人ページと同じ数え方");
   assertEqual(formatCommercialPeriod({ date: "2021-12-28", endDate: "2022-01-10" }, TODAY), "2021年12月28日〜2022年1月10日", "E: 年をまたぐ期間は終了日にも年を付ける");
   const obaHost = mount(buildMemberCommercialsSection("oba-hana", COMMERCIALS, TODAY));
   try {
