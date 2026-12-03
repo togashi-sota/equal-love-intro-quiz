@@ -50,6 +50,8 @@ docs/battle-mode-device-testing-checklist.md
 tools/*
 # 聖地巡礼のデータの検証・候補の確認ツール（開発者向け。秘密の情報は含まない）
 !tools/seichi/
+# 【2026-12-03】古い iPhone の Safari で読めない書き方を探す道具（公開してよい：アプリのファイルを読むだけ）
+!tools/compat/
 
 # コールガイド（MIX・口上）の本文候補データ（著作権保護のため、ローカル環境のみで使用し
 # 公開・コミットしない。dev/callGuideEditor.htmlの「候補JSONを読み込む」から取り込む用途。

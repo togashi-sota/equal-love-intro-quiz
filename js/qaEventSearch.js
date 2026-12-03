@@ -79,7 +79,8 @@ function normalizedTitlesOf(events) {
 // 正規化すると空白が消えて、単語の区切りが分からなくなるため、元の題名（rawTitle）で確かめる
 export function shortAsciiWordOk(rawTitle, word) {
   if (!/^[a-z0-9]{1,4}$/.test(word)) return true;
-  return new RegExp(`(?<![A-Za-z0-9])${word}(?![A-Za-z0-9])`, "i").test(String(rawTitle ?? "").normalize("NFKC"));
+  // 後読み (?<!…) は古い iPhone（iOS 16.3 以前）の Safari で使えないため、前の1文字を (?:^|[^…]) で確かめる（.test() だけなので結果は同じ）
+  return new RegExp(`(?:^|[^A-Za-z0-9])${word}(?![A-Za-z0-9])`, "i").test(String(rawTitle ?? "").normalize("NFKC"));
 }
 
 export function containsWord(title, word, notFollowedBy = []) {

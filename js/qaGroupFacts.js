@@ -4,6 +4,7 @@ import { MEMBERS } from "./data/members.js";
 import { STAGE_PRODUCTIONS, VOICE_APPEARANCES } from "./data/memberStageVoice.js";
 import { GROUP_ACTIVITIES as GROUP_ACTIVITIES_FOR_QA } from "./data/groupActivities.js";
 import { SISTER_GROUPS } from "./data/sisterGroups.js";
+import { splitAfterMaru } from "./qaText.js";
 
 const QA_STATUS = Object.freeze({ ANSWER: "answer", NOT_FOUND: "notFound" });
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
@@ -15,7 +16,7 @@ const formatQaDate = (dateText) => {
   const [y, m, d] = String(dateText ?? "").split("-").map(Number);
   return d ? `${y}年${m}月${d}日` : m ? `${y}年${m}月` : y ? `${y}年` : "";
 };
-const firstSentence = (text) => String(text ?? "").split(/(?<=。)/)[0];
+const firstSentence = (text) => splitAfterMaru(String(text ?? ""))[0]; // 後読みを使わない（古い iPhone 対応）
 
 // 【R17】舞台・声優の作品の種類（朗読劇・ミュージカル・舞台・TVアニメ・ゲーム・吹き替え）に出たことがあるメンバー
 const PRODUCTION_KINDS = [[/朗読劇/, "朗読劇", "stage"], [/ミュージカル/, "ミュージカル", "stage"], [/舞台/, "舞台", "stage"], [/劇場アニメ|アニメ映画/, "劇場アニメ", "voice"], [/TVアニメ|テレビアニメ/, "TVアニメ", "voice"], [/ゲーム/, "ゲーム", "voice"], [/吹き?替え/, "日本語吹替", "voice"]];

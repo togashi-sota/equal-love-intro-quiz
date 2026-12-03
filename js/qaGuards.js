@@ -6,6 +6,21 @@
 //   答え方が扱えない条件が質問に残っていれば、確認できない（partialCondition）にする。
 //   答え方の中で条件を使ったときは、答えに handled: ["negation"] のように書けば、扱えたとみなす。
 import { MEMBERS as GUARD_MEMBERS } from "./data/members.js";
+// 主題歌・タイアップの言葉。「エンディング曲・オープニング曲」は、ライブ・公演の話（「ツアーのオープニング曲」など）でないときだけ。
+// 前は後読み /(?<!(コンサート|ライブ|公演|ツアー|周年)[^\s、。]{0,6})(エンディング曲|オープニング曲)/ だったが、後読みは古い iPhone
+// （iOS 16.3 以前）の Safari で読み込めず、アプリが起動しなくなるため、同じことを「前の文字を確かめる」形で書いた（2026-12-03。.test() だけに使う）
+export const THEME_SONG_PATTERN = {
+  test(raw) {
+    const text = String(raw);
+    if (/主題歌|テーマソング|タイアップ/.test(text)) return true;
+    const songWord = /エンディング曲|オープニング曲/g;
+    for (let match = songWord.exec(text); match; match = songWord.exec(text)) {
+      if (!/(コンサート|ライブ|公演|ツアー|周年)[^\s、。]{0,6}$/.test(text.slice(0, match.index))) return true;
+    }
+    return false;
+  },
+};
+
 const SIGNALS = [
   { key: "negation", label: "「以外」「じゃない」（除くこと）", pattern: /以外|(じゃ|では)ない(?![かの？?]|$|です|よね|っけ)|を除(いて|く)|抜きで|抜きの/, handledBy: [] },
   { key: "firstPerformance", label: "「初披露」", pattern: /初披露|初めて(歌|披露|やっ)|はじめて(歌|披露|やっ)/, handledBy: ["songPerformances", "firstPerformances", "setlistSongFilter"] },
@@ -21,7 +36,7 @@ const SIGNALS = [
   { key: "countdown", label: "あと何日", pattern: /あと何日|まで何日|何日後/, handledBy: ["eventCountdown", "showVideo", "countdown", "calendar", "birthdayList", "memberBirthday", "memberAge", "ageAtDate", "anniversaryCount"] },
   { key: "anniversaryCount", label: "何周年", pattern: /何周年/, handledBy: ["anniversaryCount", "calendar", "showList", "anniversaryLive"] },
   { key: "birthdayOnDate", label: "その日が誕生日", pattern: /誕生日(の|な|だった)(メンバー|人|子)|が誕生日(の|な)?(メンバー|人|子)?(って|は|いる)/, handledBy: ["birthdayList", "birthdayOnDate", "calendar", "birthMonth"] },
-  { key: "themeSong", label: "主題歌・タイアップ", pattern: /主題歌|(?<!(コンサート|ライブ|公演|ツアー|周年)[^\s、。]{0,6})(エンディング曲|オープニング曲)|テーマソング|タイアップ/, handledBy: ["animeSongs", "tieUp", "songSummary", "feature", "groupIntroduction"] },
+  { key: "themeSong", label: "主題歌・タイアップ", pattern: THEME_SONG_PATTERN, handledBy: ["animeSongs", "tieUp", "songSummary", "feature", "groupIntroduction"] },
   { key: "ageRange", label: "年代（20代など）", pattern: /\d0代|十代|二十代|三十代/, handledBy: ["ageRange"] },
   { key: "joinAge", label: "加入したときの年齢", pattern: /加入(した)?(とき|時)|入った(とき|時)/, handledBy: ["ageAtDate", "memberJoinDate", "memberJoinReason", "memberPreDebut"] },
   { key: "sameAge", label: "同い年", pattern: /同い年|同じ年(齢)?の(メンバー|人|子)|同学年|タメ(の|は)/, handledBy: ["sameAge"] },

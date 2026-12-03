@@ -228,7 +228,7 @@ function matchLiveShowsFree(rawText, { year = null, memberNames = [] } = {}) {
   }
   // 【R17】周年・フェスで選んだあと、ほかの手がかり（「IGアリーナ」「ROCK IN JAPAN」「2026」）があれば、さらに絞る
   if (matched && broadMatch && list.length >= 2) {
-    const yearWord = /(?<!\d)(20\d{2})(?!\d|年)/.exec(raw)?.[1];
+    const yearWord = /(?:^|\D)(20\d{2})(?!\d|年)/.exec(raw)?.[1]; // 古い iPhone のため後読みを使わない（グループだけを使う）
     if (yearWord && list.some((show) => show.search.includes(yearWord)) && !list.every((show) => show.search.includes(yearWord))) list = list.filter((show) => show.search.includes(yearWord));
     // 会場の名前がそのまま質問にある（「IGアリーナ公演」）
     const byVenue = list.filter((show) => (show.venues ?? []).some((venue) => venue.name && normalized.includes(normalizeTerm(venue.name))));

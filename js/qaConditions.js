@@ -35,8 +35,18 @@ const ZODIAC_WORDS = [["おひつじ座", /牡羊座|おひつじ座/], ["おう
 const PLACE_WORDS = [
   [/名古屋|なごや/, ["愛知県"]], [/横浜|よこはま|ハマ/, ["神奈川県"]], [/博多|はかた/, ["福岡県"]], [/もみじ饅頭|もみじまんじゅう/, ["広島県"]],
   [/札幌|さっぽろ/, ["北海道"]], [/仙台|せんだい/, ["宮城県"]], [/宇都宮/, ["栃木県"]], [/水戸/, ["茨城県"]], [/さいたま|浦和|大宮/, ["埼玉県"]],
-  [/北関東/, ["茨城県", "栃木県", "群馬県"]], [/(?<!北)関東/, ["東京都", "神奈川県", "埼玉県", "千葉県", "茨城県", "栃木県", "群馬県"]], [/関西|近畿/, ["大阪府", "京都府", "兵庫県", "奈良県", "滋賀県", "和歌山県", "三重県"]], [/中部|東海/, ["愛知県", "岐阜県", "静岡県", "三重県", "新潟県", "富山県", "石川県", "福井県", "山梨県", "長野県"]], [/中国地方/, ["広島県", "岡山県", "山口県", "鳥取県", "島根県"]], [/四国/, ["香川県", "徳島県", "愛媛県", "高知県"]], [/九州/, ["福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"]], [/東北/, ["青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県"]],
+  [/北関東/, ["茨城県", "栃木県", "群馬県"]], [/(?:^|[^北])関東/, ["東京都", "神奈川県", "埼玉県", "千葉県", "茨城県", "栃木県", "群馬県"]], [/関西|近畿/, ["大阪府", "京都府", "兵庫県", "奈良県", "滋賀県", "和歌山県", "三重県"]], [/中部|東海/, ["愛知県", "岐阜県", "静岡県", "三重県", "新潟県", "富山県", "石川県", "福井県", "山梨県", "長野県"]], [/中国地方/, ["広島県", "岡山県", "山口県", "鳥取県", "島根県"]], [/四国/, ["香川県", "徳島県", "愛媛県", "高知県"]], [/九州/, ["福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"]], [/東北/, ["青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県"]],
 ];
+// 「まで」が「今・現在・今日・これ」の後ろではない所にあるか（前は後読み (?<!今|現在|今日|これ)まで。古い iPhone の Safari で
+// 読み込めないため、同じことを文字で確かめる。2026-12-03）
+const MADE_NOT_AFTER = ["今", "現在", "今日", "これ"];
+export function hasMadeNotAfterNow(raw) {
+  for (let index = raw.indexOf("まで"); index >= 0; index = raw.indexOf("まで", index + 1)) {
+    const before = raw.slice(0, index);
+    if (!MADE_NOT_AFTER.some((word) => before.endsWith(word))) return true;
+  }
+  return false;
+}
 const PREFECTURES = [...new Set(MEMBERS.map((member) => member.birthplace).filter(Boolean))];
 const COLOR_NAMES = [...new Set(MEMBERS.map((member) => member.memberColor?.name).filter(Boolean))].sort((a, b) => b.length - a.length);
 // 【R16】ペンライトの色（メンバーカラーとは別の登録。2色のメンバーもいる）
@@ -48,7 +58,7 @@ function extractPeriod(raw, today) {
   const relYear = /一昨年|おととし/.test(raw) ? year - 2 : /今年|ことし/.test(raw) ? year : /去年|昨年/.test(raw) ? year - 1 : /来年/.test(raw) ? year + 1 : null;
   const ym = /(20\d{2})年\s*(\d{1,2})月/.exec(raw);
   const y = ym ? Number(ym[1]) : Number(/(20\d{2})年(?!生まれ|に生まれ)/.exec(raw)?.[1] ?? relYear ?? NaN);
-  const monthOnly = !ym ? /(?<!\d)(\d{1,2})月(?!\d*日)/.exec(raw) : null;
+  const monthOnly = !ym ? /(?:^|\D)(\d{1,2})月(?!\d*日)/.exec(raw) : null; // グループ [1] だけを使う（古い iPhone のため後読みを使わない）
   if (!Number.isFinite(y) && !monthOnly) return null;
   // 【R15】年の無い「11月」：今年。もう過ぎた月で、過去の言い方（「出た」「あった」）が無ければ来年
   if (!Number.isFinite(y) && monthOnly) {
@@ -88,7 +98,7 @@ function extractPeriod(raw, today) {
   if (sinceMatch || /以降|から後|より後|以後/.test(raw)) {
     to = untilNow ? today : "9999-12-31";
     label = `${label}${untilNow ? "から今日まで" : "以降"}`;
-  } else if (/以前|より前|(?<!今|現在|今日|これ)まで/.test(raw)) {
+  } else if (/以前|より前/.test(raw) || hasMadeNotAfterNow(raw)) {
     from = "0000-01-01";
     label = `${label}まで`;
   }

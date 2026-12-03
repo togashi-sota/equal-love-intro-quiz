@@ -209,7 +209,7 @@ function peopleOfRecordClause(clauseText) {
     const titledIds = [...new Set(titled.flatMap((record) => record.ids))];
     if (titled.length && titledIds.length <= 4) return { ids: titledIds, refs: titled.map((record) => record.ref), why: `「${titled[0].title}」の記録の人（個人活動・CM の記録）` };
   }
-  const clause = clauseRaw.replace(/^.*[、。]/, "").replace(CLAUSE_STOP, " ").replace(/(?<=[一-龯々ァ-ヶーA-Za-z0-9])[でのをにとがへやも](?=[一-龯々ァ-ヶーA-Za-z0-9])/g, " ");
+  const clause = clauseRaw.replace(/^.*[、。]/, "").replace(CLAUSE_STOP, " ").replace(/([一-龯々ァ-ヶーA-Za-z0-9])[でのをにとがへやも](?=[一-龯々ァ-ヶーA-Za-z0-9])/g, "$1 "); // 前の1文字は残して助詞だけを空白に（後読みを使わない・古い iPhone 対応）
   // 手がかりの言葉（漢字2文字以上・カタカナや英数字2文字以上のかたまり）。グループの名前は手がかりにしない
   // ひらがなは、漢字・カタカナにつながるときだけ（「さいたま観光大使」）。終わりの助詞は外す
   const tokens = [...new Set((clause.match(/[ぁ-ん]*[一-龯々ァ-ヶーA-Za-z0-9＝≠≒&・]+[ぁ-ん一-龯々ァ-ヶーA-Za-z0-9＝≠≒&・]*/g) ?? []).map((token) => token.replace(/^(≠ME|≒JOY|＝LOVE|=LOVE)の?/, "").replace(/[をのでにとがはもへや]+$/, "").replace(/^[をのでにとがはもへや]+/, "")).filter((token) => token.length >= 2 && !/^(≠ME|≒JOY|＝LOVE|=?LOVE|イコラブ|NOT|ME|JOY)$/i.test(token)))];

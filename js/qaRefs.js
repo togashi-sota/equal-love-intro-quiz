@@ -23,6 +23,7 @@ import { ANNIVERSARY_EVENTS } from "./data/anniversaryHistory.js";
 import { HISTORY_EVENTS } from "./data/historyEvents.js";
 import { cdBonusWorkLabel } from "./cdBonusModel.js";
 import { liveShowByKey, liveShowOfPerformance, LIVE_SHOWS } from "./qaLiveShows.js";
+import { splitAfterMaru } from "./qaText.js"; // 「。」で文に分ける（後読みを使わない・古い iPhone 対応）
 // その日に公演があったライブ（曲順の記録の日・会場の日）
 function showOfDate(date) {
   if (!date) return null;
@@ -673,7 +674,7 @@ function quoteFromRecords(refs, raw) {
   if (!words.length) return null;
   const rows = refs.map((ref) => ({ ref, record: recordOf(ref) })).filter((row) => row.record);
   for (const { ref, record } of rows) {
-    const sentence = String(record.description ?? "").split(/(?<=。)/).find((part) => words.every((word) => part.includes(word)));
+    const sentence = splitAfterMaru(String(record.description ?? "")).find((part) => words.every((word) => part.includes(word)));
     if (sentence) return make("answer", "refQuote", { guarded: true, text: `${labelOf(ref, record)}の記録には「${sentence.trim()}」と書かれています。`, refs: [ref], contextNote: `前の答えの${labelOf(ref, record)}について答えています。`, evidence: [source("記録の説明の文（そのまま引用）")] });
   }
   return make("notFound", "refQuote", { guarded: true, reason: "noData", text: `前の答えの記録（${rows.slice(0, 2).map(({ ref, record }) => labelOf(ref, record)).join("・")}）には、「${words.join("・")}」についての記載がありません。`, contextNote: "前の答えの記録について答えています。" });
@@ -715,7 +716,7 @@ export function scheduleOf(activity) {
   const text = `${activity?.description ?? ""}`;
   const match = /(毎週|毎月|隔週)[^、。（）()]*?(\d{1,2}[:：]\d{2})(\s*[〜~～\-－]\s*(\d{1,2}[:：]\d{2}))?/.exec(text) ?? /(毎週|毎月|隔週)[^、。（）()]{0,8}?(月|火|水|木|金|土|日)曜(日)?/.exec(text);
   if (!match) {
-    const sentence = text.split(/(?<=。)/).find((part) => /[月火水木金土日]曜/.test(part));
+    const sentence = splitAfterMaru(text).find((part) => /[月火水木金土日]曜/.test(part));
     return sentence ? { phrase: `「${sentence.trim()}」（説明文より）`, late: "" } : null;
   }
   const phrase = match[0].replace(/[：]/g, ":");
@@ -793,7 +794,7 @@ function answerFacts(refs, key, { topicMemberId, today, raw }) {
       if (sentence) { lines.push(`${label}：「${sentence.trim()}」（説明文より）`); found += 1; }
       else lines.push(`${label}：会場は登録されていません`);
     } else if (key === "frequency" && ref.type === REF_TYPE.ACTIVITY) {
-      const sentence = String(record.description ?? "").split(/(?<=。)/).find((part) => /月\d回|月[一二]回|毎週|隔週|毎月|月1|月2/.test(part));
+      const sentence = splitAfterMaru(String(record.description ?? "")).find((part) => /月\d回|月[一二]回|毎週|隔週|毎月|月1|月2/.test(part));
       if (sentence) { lines.push(`${label}：「${sentence.trim()}」（説明文より）`); found += 1; }
       else lines.push(`${label}：放送の回数は登録されていません`);
     } else if (key === "status" && ref.type === REF_TYPE.ACTIVITY) {

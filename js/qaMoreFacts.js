@@ -15,7 +15,7 @@ import { ANNIVERSARY_EVENTS } from "./data/anniversaryHistory.js";
 import { computeAge } from "./memberAge.js";
 import { resolveDateRange } from "./calendarModel.js";
 import { matchLiveShows, LIVE_SHOWS, describeShow } from "./qaLiveShows.js";
-import { normalizeTerm } from "./qaText.js";
+import { normalizeTerm, splitAfterMaru } from "./qaText.js";
 import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { HISTORY_EVENTS } from "./data/historyEvents.js";
 import { scheduleOf } from "./qaRefs.js";
@@ -76,7 +76,7 @@ function historyTextsOfShow(show) {
   const to = show.endDate ?? show.startDate;
   return ANNIVERSARY_EVENTS.filter((entry) => entry.date && entry.date >= from && entry.date <= to).map((entry) => ({ title: entry.title, text: entry.description ?? "" }));
 }
-const sentencesWith = (text, pattern) => String(text ?? "").split(/(?<=。)/).filter((sentence) => pattern.test(sentence)).map((sentence) => sentence.trim());
+const sentencesWith = (text, pattern) => splitAfterMaru(String(text ?? "")).filter((sentence) => pattern.test(sentence)).map((sentence) => sentence.trim());
 
 // 動員（「横浜スタジアム公演には何人来た？」）：年表に動員の記載があるときだけ。会場の収容人数（キャパ）は登録していない
 function answerShowAttendance(raw) {

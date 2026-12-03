@@ -142,7 +142,8 @@ export function searchMemberText(memberId, rawText, removeTerms = [], { withAll 
   const years = [...raw.matchAll(/(20\d{2})/g)].map((match) => match[1]);
   const ordinals = [...raw.matchAll(/(\d+)(?:st|nd|rd|th)(?![a-z])|(\d+)回目|(\d+)度目/gi)].map((match) => match[1] ?? match[2] ?? match[3]);
   if (years.length || ordinals.length) {
-    const ordinalOk = (text, n) => new RegExp(`(?<!\\d)${n}(st|nd|rd|th)|(?<!\\d)${n}回目|(?<!\\d)${n}度目`, "i").test(text) || (n === "1" && /初の|初めて|最初/.test(text));
+    // 後読み (?<!…) は古い iPhone（iOS 16.3 以前）の Safari で使えないため、前の1文字を (?:^|\D) で確かめる（.test() だけなので結果は同じ）
+    const ordinalOk = (text, n) => new RegExp(`(?:^|\\D)${n}(st|nd|rd|th)|(?:^|\\D)${n}回目|(?:^|\\D)${n}度目`, "i").test(text) || (n === "1" && /初の|初めて|最初/.test(text));
     rows = rows.filter((row) => years.every((y) => row.text.includes(y)) && ordinals.every((n) => ordinalOk(row.text, n)));
     if (!rows.length) return null;
   }

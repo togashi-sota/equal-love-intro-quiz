@@ -222,15 +222,17 @@ export function resolveDateRange(text, today) {
     return { ...monthBounds(key), label: formatMonthJa(key) };
   }
   // 【2026-12-02】かなの日付の言葉は、前にかなが続くとき（「とうきょう」の「きょう」）は日付と読まない
-  if (/明後日|(?<![ぁ-んァ-ン])あさって/.test(t)) return { from: addDays(today, 2), to: addDays(today, 2), label: "明後日" };
-  if (/明日|(?<![ぁ-んァ-ン])あした/.test(t)) return { from: addDays(today, 1), to: addDays(today, 1), label: "明日" };
-  if (/昨日|(?<![ぁ-んァ-ン])きのう/.test(t)) return { from: addDays(today, -1), to: addDays(today, -1), label: "昨日" };
+  // 【2026-12-03 古い iPhone 対応】後読み (?<!…) は iOS 16.3 以前の Safari で読み込めず、このファイルを読む画面（起動時）が止まるため、
+  // 「前の1文字」を (?:^|[^…]) で確かめる形にした（.test() と、グループだけを使う .exec() では同じ結果になる）。
+  if (/明後日|(?:^|[^ぁ-んァ-ン])あさって/.test(t)) return { from: addDays(today, 2), to: addDays(today, 2), label: "明後日" };
+  if (/明日|(?:^|[^ぁ-んァ-ン])あした/.test(t)) return { from: addDays(today, 1), to: addDays(today, 1), label: "明日" };
+  if (/昨日|(?:^|[^ぁ-んァ-ン])きのう/.test(t)) return { from: addDays(today, -1), to: addDays(today, -1), label: "昨日" };
   // 【R15】「去年の今日」「1年前の今日」
   if (/(去年|昨年|1年前|一年前)の(今日|きょう|この日)/.test(t)) {
     const lastYear = `${year - 1}${today.slice(4)}`;
     return { from: lastYear, to: lastYear, label: `去年の今日（${formatDateJa(lastYear, { withYear: true })}）` };
   }
-  if (/今日|(?<![ぁ-んァ-ン])きょう|本日/.test(t)) return { from: today, to: today, label: "今日" };
+  if (/今日|(?:^|[^ぁ-んァ-ン])きょう|本日/.test(t)) return { from: today, to: today, label: "今日" };
   // 【2026-12-02 R14】週末・土日（今週の土曜〜日曜。「来週末」は来週）
   if (/来週末|来週の土日/.test(t)) return { from: addDays(mondayOf(today), 12), to: addDays(mondayOf(today), 13), label: "来週末" };
   if (/週末|土日/.test(t)) return { from: addDays(mondayOf(today), 5), to: addDays(mondayOf(today), 6), label: "今週末" };
@@ -252,7 +254,7 @@ export function resolveDateRange(text, today) {
     return { from: date, to: date, label: `${weekday[1]}の${weekday[2]}曜日（${formatDateJa(date)}）` };
   }
   // 【R16】週の言葉の無い「金曜」「土曜日」：今日から数えて次のその曜日（今日がその曜日なら今日）
-  const bareWeekday = /(?<![週先今来])([月火水木金土日])曜(日)?(?!日?から)/.exec(t);
+  const bareWeekday = /(?:^|[^週先今来])([月火水木金土日])曜(日)?(?!日?から)/.exec(t); // グループ [1]・[2] だけを使う（古い iPhone のため後読みを使わない）
   if (bareWeekday && !/毎週|毎日|曜日に(放送|配信)/.test(t)) {
     const todayIndex = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
     const target = "月火水木金土日".indexOf(bareWeekday[1]);
@@ -279,7 +281,7 @@ export function resolveDateRange(text, today) {
   const yearOnly = /(20\d{2})年/.exec(t);
   if (yearOnly) return { from: `${yearOnly[1]}-01-01`, to: `${yearOnly[1]}-12-31`, label: `${yearOnly[1]}年` };
   // 【2026-12-02】「12月31日」（年なし）→ 今年のその日
-  const monthDay = /(?<!\d)(\d{1,2})月(\d{1,2})日/.exec(t);
+  const monthDay = /(?:^|\D)(\d{1,2})月(\d{1,2})日/.exec(t);
   if (monthDay) {
     // 【2026-12-02 R14】もう過ぎた日は、来年のその日（「1月19日って何の日？」を12月に聞いたとき）。「あった」などの過去の言い方は今年のまま
     const pastDay = /あった|した|でした|だった|行われた|ありました|してた|出た|出てた|やった|行った|見た|歌った/.test(t);
@@ -287,7 +289,7 @@ export function resolveDateRange(text, today) {
     const date = `${!pastDay && thisYearDate < today ? year + 1 : year}-${String(Number(monthDay[1])).padStart(2, "0")}-${String(Number(monthDay[2])).padStart(2, "0")}`;
     if (/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00Z`)) && new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date) return { from: date, to: date, label: formatDateJa(date, { withYear: date.slice(0, 4) !== today.slice(0, 4) }) };
   }
-  const monthOnly = /(?<!\d)(\d{1,2})月/.exec(t);
+  const monthOnly = /(?:^|\D)(\d{1,2})月/.exec(t);
   if (monthOnly && Number(monthOnly[1]) >= 1 && Number(monthOnly[1]) <= 12) {
     // 【2026-12-02】12月に「1月のライブは？」→ 次の1月（来年）。「1月に何があった？」のような過去の言い方は今年のまま
     const month = Number(monthOnly[1]);
