@@ -74,6 +74,7 @@ import { readArithFrame, answerArithFrame } from "./qaArith.js";
 import { resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty, resolveSuperlativeThenAsk, rewriteWithPreviousSubject, resolveEachOfList } from "./qaDialogFrame.js";
 import { answerCompareNamed, readCompareAttribute, compareTwo, splitSortClause, sortMembersByAttribute } from "./qaCompare.js";
 import { readSetOp, answerSetOp } from "./qaSetOps.js";
+import { findAnswerKindMismatch } from "./qaAnswerKind.js";
 import { ensureDialog, buildAnswerFrame, recordDialogTurn, clarifyCandidatesOf, resolveClarifyReply, markClarifyChosen, rewriteCandidateSet, findBackReference, splitClarifyReplyTail } from "./qaDialog.js";
 import { answerMoreFacts } from "./qaMoreFacts.js";
 import { resolveMemberPhrase, findRecordsByName } from "./qaPeoplePaths.js";
@@ -3131,6 +3132,28 @@ function filterResidual(text, memberNames) {
   return normalizeTerm(rest.replace(/その中で|その中の|その中|そのうち|この中|中から|中で|の中|は[？?]?$|って[？?]?$|[？?。、,]|教えて|どれ|何|ある|ない|ですか|だけにして|だけ|にして|今いる|いまいる|現役|今の|卒業した|卒業|元|メンバー|のは|の|は|が|を|で|に/g, " ")).split(/\s+/).filter((word) => word.length >= 2);
 }
 
+// 【R20→R21】役の記録を、質問と答えに出た人・作品の名前で引き直す。人が1人に決まり、作品の名前（答えの「」『』の中・質問の中）で
+//   役の記録がちょうど1つ見つかったときだけ（答えが作品を何件も並べていて、2つ以上に役があれば、どれのことか決めない）
+function answerRoleFromAnswer(parsed, answer, extraTexts = []) {
+  const memberIds = [...new Set([...parsed.memberIds, ...(answer.answerMemberIds ?? []), answer.answerMemberId].filter(Boolean))];
+  if (memberIds.length !== 1) return null;
+  const name = nameOf(memberIds[0]);
+  const titles = [...[answer.text, ...(answer.details ?? [])].join(" ").matchAll(/[「『]([^」』]{2,60})[」』]/g)].map((match) => match[1]);
+  const found = new Map();
+  for (const title of [...new Set([...titles, parsed.raw, ...extraTexts.filter(Boolean)])]) {
+    const tried = answerRoleQuestion(parseQuestion(`${name}が${title}で演じた役は？`));
+    if (tried?.status === QA_STATUS.ANSWER && !found.has(tried.text)) found.set(tried.text, { tried, title });
+  }
+  if (found.size !== 1) return null;
+  const [{ tried, title }] = [...found.values()];
+  return { ...tried, guarded: true, contextNote: `${name}と「${title.slice(0, 30)}」で、役の記録を引きました。` };
+}
+
+// 【R20→R21】質問に書かれた名前（曲・作品・メンバーの名前の言葉）。求める答えの種類を読むときに除く（曲名の中の「いつ」「誰」を聞く言葉と読まない）
+function entityNamesOf(parsed) {
+  return [...parsed.entities.map((entity) => entity.term), ...parsed.songIds.map((id) => SONG_BY_ID.get(id)?.title)].filter(Boolean);
+}
+
 // 【R21】「もう1人」「もう片方」の言葉（会話の人を調べる前に、言葉があるかだけを見る）
 const OTHER_ONE_WORDS = /もう(1|一|ひと)(人|り)|もう片方|もう一方|もう片割れ|相方|相棒|ペアの(相手|もう)/;
 
@@ -4765,9 +4788,16 @@ export function answerQuestion(text, options = {}) {
     if (unhandled) guard = "unhandledCondition";
     if (unhandled) answer = notFound("droppedCondition", `${unhandled.label}の条件を確かめる仕組みが無いため、答えを確定しません。`, { reason: "partialCondition", details: ["条件を外して聞くと答えられることがあります。"], contextNote: answer.contextNote ?? null, unhandledCondition: unhandled.key });
     // 【R16】聞いた形の答え（血液型・枚数・年齢など）が無い答え／決まった答え方に余った聞きたいことがある答えは、確定しない
-    const mismatch = answer.guarded ? null : findAnswerTypeMismatch(parsed.raw, answer) ?? findBroadIntentLeftover(parsed.raw, answer);
-    if (mismatch) guard = `answerType:${mismatch.key}`;
-    if (mismatch) answer = notFound("droppedCondition", mismatch.key === "leftover" ? `「${mismatch.label}」の部分に答える仕組みが無いため、答えを確定しません。` : `聞かれた${mismatch.label}に当たる答えが見つからないため、答えを確定しません。`, { reason: "partialCondition", details: ["聞き方を変えると答えられることがあります。"], contextNote: answer.contextNote ?? null, unhandledCondition: mismatch.key });
+    // 【R20→R21】求められた答えの種類（曜日・何番目・日数・年齢・数・役・人・曲・日付）を、答えが持っているか（js/qaAnswerKind.js）
+    const mismatch = answer.guarded ? null : findAnswerTypeMismatch(parsed.raw, answer) ?? findBroadIntentLeftover(parsed.raw, answer) ?? findAnswerKindMismatch(parsed.raw, answer, { names: entityNamesOf(parsed) });
+    // 【R20→R21】求められた「役」が答えに無いとき：質問と答えに出た人（1人）と作品の名前で、役の記録を引き直す
+    const byRole = mismatch?.key === "kind:role" ? answerRoleFromAnswer(parsed, answer, [original.raw, contextNote ?? ""]) : null;
+    if (byRole) {
+      answer = byRole;
+      route = `${route}+role`;
+    }
+    if (mismatch && !byRole) guard = `answerType:${mismatch.key}`;
+    if (mismatch && !byRole) answer = notFound("droppedCondition", mismatch.key === "leftover" ? `「${mismatch.label}」の部分に答える仕組みが無いため、答えを確定しません。` : `聞かれた${mismatch.label}に当たる答えが見つからないため、答えを確定しません。`, { reason: "partialCondition", details: ["聞き方を変えると答えられることがあります。"], contextNote: answer.contextNote ?? null, unhandledCondition: mismatch.key });
     // 【R17】「〜を演じたメンバーが…」「〜に出たメンバーの…」：その人が誰かを決められないまま（2段の質問として答えていないのに）答えない
     const personClause = /(演じた|演じている|務めた|務めている|担当した|担当している|になった|をしている|をしてる|やってる|やっていた|出た|出ている|出てる|開いた|描いた)(メンバー|人|子)(が|の|は|って)(?!誰|だれ|何人|いる)/.exec(parsed.raw.normalize("NFKC"));
     if (personClause && !contextNote && !answer.guarded && answer.status === QA_STATUS.ANSWER && (guard = "personClause") && !(answer.answerMemberIds ?? []).length && !answer.answerMemberId && !MEMBERS.some((member) => answer.text.includes(member.name))) {

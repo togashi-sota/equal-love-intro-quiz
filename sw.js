@@ -463,6 +463,7 @@ const APP_SHELL_FILES = [
   "./js/qaDialogFrame.js",
   "./js/qaCompare.js",
   "./js/qaSetOps.js",
+  "./js/qaAnswerKind.js",
   "./js/qaRelease.js",
   "./js/qaBeginner.js",
   "./js/qaRoles.js",
