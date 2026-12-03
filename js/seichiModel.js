@@ -669,3 +669,52 @@ export function filterScenes(scenes, filters = DEFAULT_SCENE_FILTERS) {
     return true;
   });
 }
+
+// ---- 【第4段階】使い方の図に使う、実在の見本（1か所にまとめる。データが変わっても、ここを直すだけ） ----
+// 本物の画像は、アプリで今も使っているものだけ：公式 YouTube の MV のサムネイル（データの url から）と、OpenStreetMap の地図。
+// 見本の条件：確認済み（登場もスポットも confirmed）・MV・再生位置が確かめてある・地図にピンが出せる・一般に訪問できる。
+// 下の id が条件に合わなくなったら、条件に合う最初の MV を使う（それも無ければ null＝使い方は今のイラスト）
+export const SEICHI_GUIDE_SAMPLE_APPEARANCE_ID = "nasu-highland-park--nakanaori-shu-cream";
+
+export function pickGuideSample(index, preferredId = SEICHI_GUIDE_SAMPLE_APPEARANCE_ID) {
+  const candidates = [];
+  index.entries.forEach((entry) => {
+    entry.appearances.forEach((appearance) => {
+      const videoId = youtubeVideoIdOf(appearance.url);
+      if (appearance.kind !== "mv" || !videoId || !Number.isInteger(appearance.timeSeconds)) return;
+      if (appearance.status !== "confirmed" || entry.spot.status !== "confirmed" || !entry.located || entry.spot.visit !== "ok") return;
+      candidates.push({ entry, appearance, videoId });
+    });
+  });
+  const chosen = candidates.find((item) => item.appearance.appearanceId === preferredId) ?? candidates[0];
+  if (!chosen) return null;
+  const { entry, appearance, videoId } = chosen;
+  return {
+    appearanceId: appearance.appearanceId,
+    spotId: entry.id,
+    videoId,
+    title: appearance.title,
+    spotName: entry.spot.name,
+    place: `${entry.spot.prefecture}${entry.spot.city ?? ""}`,
+    timeLabel: formatVideoTime(appearance.timeSeconds),
+    lat: entry.spot.lat,
+    lng: entry.spot.lng,
+  };
+}
+
+// OpenStreetMap の地図の画像（タイル）の位置：見せたい点を真ん中にした w×h の枠に入るタイル（多くて4枚）。DOM に触れない
+export function osmTilesAround(lat, lng, zoom, width, height) {
+  const size = 256 * 2 ** zoom;
+  const px = ((lng + 180) / 360) * size;
+  const rad = (lat * Math.PI) / 180;
+  const py = ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * size;
+  const left = px - width / 2;
+  const top = py - height / 2;
+  const tiles = [];
+  for (let tx = Math.floor(left / 256); tx <= Math.floor((left + width - 1) / 256); tx += 1) {
+    for (let ty = Math.floor(top / 256); ty <= Math.floor((top + height - 1) / 256); ty += 1) {
+      tiles.push({ x: tx, y: ty, z: zoom, left: tx * 256 - left, top: ty * 256 - top });
+    }
+  }
+  return tiles;
+}

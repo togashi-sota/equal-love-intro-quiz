@@ -70,6 +70,7 @@ import {
   filterScenes,
   SEICHI_SCENE_KIND_GROUPS,
   DEFAULT_SCENE_FILTERS,
+  pickGuideSample,
 } from "./seichiModel.js";
 import { SEICHI_RECREATE_TIPS } from "./seichiOverlayCamera.js";
 import { buildMvCatalog, filterMvCatalog, workLocationSpotIds, locationStateText, MV_STATUS_FILTERS, MV_WORK_TYPE_FILTERS } from "./seichiMvCatalog.js";
@@ -318,6 +319,9 @@ function openGuide({ firstTime = false } = {}) {
   const options = {
     storage: safeStorage(),
     playClickSound: ui.callbacks.playClickSound,
+    // 【第4段階】使い方の図に、本物の MV のサムネイルと OpenStreetMap の地図（見本は pickGuideSample で1か所にまとめてある）
+    sample: pickGuideSample(ui.index),
+    realImages: ui.callbacks.guideRealImages !== false,
     onFinish: (action) => {
       ui.guideOpen = false;
       if (action === "my") switchTab("my", { sound: false });

@@ -44,7 +44,7 @@ import { MEMBER_PROFILES } from "../js/data/memberProfiles.js";
 import { LIVE_EVENTS } from "../js/data/liveHistory.js";
 import { DISCOGRAPHY, sortSongsByTrackList } from "../js/data/discography.js";
 import { SEICHI_CATEGORIES, SEICHI_KINDS, validateRecreate, validateSeichiData } from "../js/seichiSchema.js";
-import { buildSceneList, filterScenes } from "../js/seichiModel.js";
+import { buildSceneList, filterScenes, pickGuideSample, osmTilesAround, SEICHI_GUIDE_SAMPLE_APPEARANCE_ID } from "../js/seichiModel.js";
 import { openOverlayCamera, closeOverlayCamera, isOverlayCameraOpen, canUseOverlayCamera, SEICHI_RECREATE_TIPS } from "../js/seichiOverlayCamera.js";
 import { assertEqual } from "./test-utils.js";
 
@@ -757,6 +757,52 @@ async function runRecreateFlowTests() {
   }
 }
 
+// 【第4段階】使い方の図の本物の画像（MV のサムネイル・OpenStreetMap）。テストでは外へ出ない画像に差し替える
+async function runGuideRealImageTests() {
+  console.log("--- 聖地巡礼 UX v2 第4段階：使い方の図の本物の画像 ---");
+  const sample = pickGuideSample(index);
+  assertEqual(
+    [sample?.appearanceId, sample?.timeLabel, sample?.spotName, SEICHI_APPEARANCES.find((item) => item.appearanceId === sample?.appearanceId)?.status, SEICHI_SPOTS.find((spot) => spot.spotId === sample?.spotId)?.status],
+    [SEICHI_GUIDE_SAMPLE_APPEARANCE_ID, "0:18", "那須ハイランドパーク", "confirmed", "confirmed"],
+    "見本：確認済み・再生位置のある MV（仲直りシュークリーム → 那須ハイランドパーク 0:18）。1か所（SEICHI_GUIDE_SAMPLE_APPEARANCE_ID）にまとめてある"
+  );
+  assertEqual(pickGuideSample(index, "no-such-appearance")?.appearanceId !== undefined, true, "見本の id がデータから消えても、条件に合う別の MV を使う");
+  assertEqual(osmTilesAround(37.064, 139.9648, 14, 240, 110).length <= 4, true, "地図の画像は数枚だけ（多くて4枚）");
+  const pixel = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+  const made = [];
+  const options = (bad) => ({
+    storage: createMemoryStorage(),
+    sample,
+    thumbUrl: (videoId) => (made.push(`thumb:${videoId}`), bad ? "data:image/png;base64,broken" : pixel),
+    tileUrl: (tile) => (made.push(`tile:${tile.z}`), pixel),
+    onFinish: () => {},
+  });
+  try {
+    showSeichiGuide(options(false));
+    const art = document.querySelector("#seichi-guide .seichi-guide-art");
+    const imgs = [...art.querySelectorAll("img")];
+    assertEqual(
+      [art.dataset.realImages, imgs.length >= 3, imgs.filter((img) => img.classList.contains("seichi-guide-real-img")).every((img) => img.referrerPolicy === "no-referrer"), art.querySelector(".seichi-guide-osm-credit")?.textContent, art.querySelector(".seichi-guide-osm-credit")?.href, made.includes(`thumb:${sample.videoId}`), made.some((item) => item.startsWith("tile:"))],
+      ["true", true, true, "© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright", true, true],
+      "1枚目：本物の MV のサムネイル（referrer を送らない）→ 場所のカード → OpenStreetMap の地図とピン・出典を出す"
+    );
+    assertEqual([art.textContent.includes("那須ハイランドパーク"), art.textContent.includes("0:18")], [true, true], "場所のカードに名前と時刻");
+    closeSeichiGuide("replace");
+    showSeichiGuide(options(true));
+    await waitFor(() => document.querySelector("#seichi-guide .seichi-guide-art")?.dataset.realImages === "fallback", 3000);
+    const fallback = document.querySelector("#seichi-guide .seichi-guide-art");
+    assertEqual([fallback?.dataset.realImages, fallback?.querySelectorAll("img").length, Boolean(fallback?.querySelector("svg"))], ["fallback", 0, true], "読み込めないとき（電波が無いなど）：今のイラストに戻す（壊れた画像を出さない）");
+    closeSeichiGuide("replace");
+    showSeichiGuide({ storage: createMemoryStorage(), sample, realImages: false, onFinish: () => {} });
+    assertEqual(document.querySelectorAll("#seichi-guide img").length, 0, "本物の画像を使わない設定ではイラスト");
+  } finally {
+    closeSeichiGuide("replace");
+    document.getElementById("seichi-guide")?.remove();
+  }
+  const sources = await fetchText("js/seichiGuide.js");
+  assertEqual([/fetch\(|caches\.|indexedDB|localStorage\.setItem/.test(sources)], [false], "使い方の図の画像は保存しない（Service Worker は img.youtube.com・tile.openstreetmap.org を素通し）");
+}
+
 export async function runSeichiUxV2Tests() {
   runModelTests();
   runMvCatalogTests();
@@ -770,4 +816,5 @@ export async function runSeichiUxV2Tests() {
   runRecreateDataTests();
   await runOverlayCameraTests();
   await runRecreateFlowTests();
+  await runGuideRealImageTests();
 }
