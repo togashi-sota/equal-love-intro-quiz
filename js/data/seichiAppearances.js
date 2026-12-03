@@ -3,7 +3,7 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 315 件（youtube 89・live 87・mv 70・event 16・tv 14・magazine 10・sns 9・collab 8・radio 7・exhibition 3・ad 2）
+// 【件数】登場 316 件（youtube 89・live 87・mv 70・event 16・tv 15・magazine 10・sns 9・collab 8・radio 7・exhibition 3・ad 2）
 // 【v2 の追加（2026-12-03）】調査担当 S1・S2・S3 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した
 //   （C:\EqualLove-seichi-research\v2\verify\merge.mjs ・判断と理由は v2\VERIFY_LOG.md）。既存の spotId は変えていない。
 //
@@ -8029,6 +8029,36 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "＝LOVE 公式 YouTube「おかえり、花便り」MV（説明欄：地元の広島県で撮影）",
         "url": "https://www.youtube.com/watch?v=3qUaLsDj__M"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-disneysea--best-artist-2026",
+    "spotId": "tokyo-disneysea",
+    "kind": "tv",
+    "title": "ベストアーティスト 2026（日本テレビ系）東京ディズニーシー 25 周年特別企画",
+    "date": "2026-11-28",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ディズニーシー 25 周年の特別企画で、映画『アナと雪の女王』の「雪だるまつくろう」を歌う（生放送の 20 時台）。放送の画面では、アナと雪の女王のエリアのそりの前で歌っている",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトの出演情報（曲名と特別企画）と、東京ディズニーリゾート PR の公式 X（東京ディズニーシーでのパフォーマンス）。エリアの名前は公式の文に無い",
+    "sources": [
+      {
+        "label": "東京ディズニーリゾートPR 公式 X（2026-11-27：ベストアーティスト2026 は東京ディズニーシーで一夜限りのパフォーマンス、25周年の特別企画は20時台）",
+        "url": "https://x.com/TDR_PR/status/2126119204952912342"
+      },
+      {
+        "label": "＝LOVE 公式サイト「【出演情報】日本テレビ系『ベストアーティスト 2026』」（20時台に東京ディズニーシー 25 周年特別企画で『雪だるまつくろう』）",
+        "url": "https://equal-love.jp/news/detail/12486"
+      },
+      {
+        "label": "MANTANWEB（ベストアーティスト2026 第2部のタイムテーブル：東京ディズニーシー特別企画の出演者と曲名）",
+        "url": "https://mantan-web.jp/article/20261128dog00m200020000a.html"
       }
     ]
   }
