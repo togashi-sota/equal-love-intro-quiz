@@ -17,6 +17,9 @@ import { SEICHI_APPEARANCES } from "./data/seichiAppearances.js";
 import { SONGS } from "./data/songs.js";
 import { DISCOGRAPHY, sortSongsByTrackList } from "./data/discography.js";
 import { SEICHI_MV_LEDGER } from "./data/seichiMvLedger.js";
+// 【2026-12-04追加】新しい MV（撮影地は調査中）：公式 YouTube のデータから自動で見つけたもの（撮影地は作らない）
+import { buildAutoMvSection } from "./autoLiveMv.js";
+import { getYoutubeAppearanceSnapshot } from "./youtubeAppearanceData.js";
 import { MEMBERS } from "./data/members.js";
 import { MEMBER_PROFILES } from "./data/memberProfiles.js";
 import { LIVE_EVENTS } from "./data/liveHistory.js";
@@ -2140,6 +2143,7 @@ function renderMvBook(body) {
   put(
     body,
     h("p", { class: "seichi-panel-lead seichi-mv-lead", text: "1st シングルから順に、MV（公式の動画）と撮影地。撮影地を押すとその場所へ。" }),
+    buildAutoMvSection(ui.callbacks?.youtubeSnapshot ?? getYoutubeAppearanceSnapshot(), SONGS, ui.callbacks?.mvLedger ?? SEICHI_MV_LEDGER),
     h("div", { class: "seichi-search-field seichi-search-field--mv" }, iconSvg("search", "seichi-search-icon"), input),
     h("div", { class: "seichi-mv-filters" }, chipRow("seichi-mv-status", "撮影地の状態", MV_STATUS_FILTERS, "status"), typeSelect),
     countLine,

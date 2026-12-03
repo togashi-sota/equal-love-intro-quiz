@@ -18,6 +18,9 @@
 // 計算と文の組み立て：js/liveSetlistStats.js。セットリストの行・映像カードの部品：js/setlistView.js。
 import { SONGS } from "./data/songs.js";
 import { LIVE_EVENTS, LIVE_STATUS } from "./data/liveHistory.js";
+// 【2026-12-04追加】公式で発表されたライブ（自動取得・確かめ済みの記録とは別）
+import { buildAutoLiveSection } from "./autoLiveMv.js";
+import { CALENDAR_STATE, getCalendarSnapshot, loadCalendarData } from "./calendarData.js";
 import { SETLIST_PERFORMANCES, SETLIST_SECTION_LABELS, SETLIST_FORM_LABELS, UNVERIFIED_SETLIST_PERFORMANCES, LIVE_VIDEO_PRODUCTS } from "./data/setlists.js";
 import {
   formatJapaneseDate,
@@ -312,6 +315,16 @@ function buildLiveCard(event, today) {
 function renderHistory(node) {
   node.appendChild(buildViewHeader("history", "公式情報を確認できた主な単独公演・周年公演・ツアーです（お渡し会・サイン会等は対象外）。新しい順に並べています。"));
   const today = todayInJapan();
+  // 【2026-12-04追加】＝LOVEカレンダーのデータ（アプリの公開データ）から、まだライブ履歴に無い公演を別の欄で出す
+  const autoBox = el("div", "auto-live-box");
+  node.appendChild(autoBox);
+  const fillAutoLive = () => {
+    autoBox.replaceChildren();
+    const section = buildAutoLiveSection(getCalendarSnapshot(), LIVE_EVENTS, today);
+    if (section) autoBox.appendChild(section);
+  };
+  fillAutoLive();
+  if (getCalendarSnapshot().state === CALENDAR_STATE.IDLE) Promise.resolve(loadCalendarData()).then(fillAutoLive, () => {});
   const announced = LIVE_EVENTS.filter((event) => event.status === LIVE_STATUS.ANNOUNCED).sort((a, b) => (a.startDate ?? "").localeCompare(b.startDate ?? ""));
   if (announced.length > 0) {
     node.appendChild(el("p", "live-hub-group-heading", "開催予定"));

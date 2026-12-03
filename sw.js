@@ -67,6 +67,8 @@ const APP_SHELL_FILES = [
   "./js/appNavigationStack.js",
   "./js/floatingBack.js",
   "./js/liveHubScreen.js",
+  // 【2026-12-04新設】公式で発表されたライブ・新しい MV（自動取得）
+  "./js/autoLiveMv.js",
   "./js/centerTable.js",
   "./js/centerSheet.js",
   "./js/centerSheetView.js",

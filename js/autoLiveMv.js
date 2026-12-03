@@ -1,0 +1,198 @@
+// ライブ履歴と聖地（MV 図鑑）の自動の第1段（2026-12-04新設）。
+//
+// 新しい外部アクセスはしない。毎日すでに取っているデータだけを使う：
+//   ・ライブ：＝LOVEカレンダー（公式 SCHEDULE。js/calendarData.js のスナップショット）
+//   ・MV　　：YouTube 出演図鑑の公式チャンネルのデータ（js/youtubeAppearanceData.js のスナップショット）
+// 人が確かめた固定データ（js/data/liveHistory.js・songs.js・seichiMvLedger.js）は読むだけで、書き換えない。
+// どちらも「確かめ済みの記録」とは見た目で分け、データが古い・無い・正しくないときは出さない。
+
+import { CALENDAR_STATE } from "./calendarData.js";
+import { EVENT_STATUS } from "./calendarCore.js";
+import { YOUTUBE_DATA_STATE } from "./youtubeAppearanceData.js";
+
+// ======================= ライブ（公式で発表されたライブ） =======================
+
+// 単独ライブ・ツアー・周年公演・卒業コンサートの言葉
+const LIVE_INCLUDE = /ワンマン|単独|ツアー|TOUR|周年|ANNIVERSARY|卒業コンサート|卒業公演|コンサート|CONCERT|ライブ|LIVE/i;
+// サイン会・お渡し会・イベント出演・中継などは入れない
+const LIVE_EXCLUDE = /サイン会|お渡し会|握手会|お話し会|特典会|チェキ|撮影会|リリースイベント|リリイベ|フェス|FES|出演|対バン|ゲスト|ビューイング|VIEWING|ディレイ|見逃し|配信番組|上映|観覧|生配信|ラジオ|テレビ/i;
+const CANCEL_WORDS = /中止|見合わせ/;
+const POSTPONE_WORDS = /延期/;
+// 古い公演まで並べないよう、この日数より前に終わった公演は出さない（カレンダーには 2017 年からの予定がある）
+export const AUTO_LIVE_RECENT_DAYS = 60;
+
+export function isAutoLiveTitle(title) {
+  const text = String(title ?? "").normalize("NFKC");
+  return LIVE_INCLUDE.test(text) && !LIVE_EXCLUDE.test(text);
+}
+
+// 1つのツアーを会場ごとに分けすぎないための、まとめのかぎ（「」の中があればそれ、無ければ括弧・日目・公演名の後ろを除いた題）
+export function liveGroupKey(title) {
+  const text = String(title ?? "").normalize("NFKC");
+  const quoted = /「([^」]+)」/.exec(text)?.[1];
+  const base = quoted ?? text.replace(/[（(【\[<＜][^）)】\]>＞]*[）)】\]>＞]/g, "").replace(/DAY\s*\d+|\d+日目|追加公演|昼公演|夜公演|公演$/gi, "");
+  return base.replace(/[\s　・･]/g, "").toUpperCase();
+}
+
+function addDays(dateText, days) {
+  const date = new Date(`${dateText}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+// ライブ履歴（確かめ済み）にもう入っている日か（開始〜終了の間、または会場の日付）
+export function isKnownLiveDate(date, liveEvents = []) {
+  return liveEvents.some((live) => {
+    if ((live.venues ?? []).some((venue) => venue.date === date)) return true;
+    return typeof live.startDate === "string" && typeof live.endDate === "string" && live.startDate <= date && date <= live.endDate;
+  });
+}
+
+function noticeOf(events) {
+  if (events.some((event) => event.status === EVENT_STATUS.CANCELLED || CANCEL_WORDS.test(event.title ?? ""))) return "cancelled";
+  if (events.some((event) => event.status === EVENT_STATUS.POSTPONED || POSTPONE_WORDS.test(event.title ?? ""))) return "postponed";
+  return null;
+}
+
+// events：カレンダーの予定（expandEvent の形）。today：日本時間の YYYY-MM-DD
+export function buildAutoLiveGroups({ events = [], liveEvents = [], today }) {
+  const since = addDays(today, -AUTO_LIVE_RECENT_DAYS);
+  const groups = new Map();
+  events
+    .filter((event) => event?.category === "live" && isAutoLiveTitle(event.title) && Array.isArray(event.dates) && event.dates.length > 0)
+    .filter((event) => event.dates.some((date) => date >= since) && !event.dates.some((date) => isKnownLiveDate(date, liveEvents)))
+    .forEach((event) => {
+      const key = liveGroupKey(event.title);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(event);
+    });
+  return [...groups.entries()]
+    .map(([key, list]) => {
+      const sorted = [...list].sort((a, b) => a.dates[0].localeCompare(b.dates[0]));
+      const dates = [...new Set(sorted.flatMap((event) => event.dates))].sort();
+      const venues = [...new Set(sorted.map((event) => event.detail?.venue).filter((venue) => typeof venue === "string" && venue.trim()))];
+      return { key, title: sorted[0].title, dates, venues, count: sorted.length, notice: noticeOf(sorted), url: sorted[0].url ?? null, sourceIds: sorted.map((event) => event.sourceId) };
+    })
+    .sort((a, b) => b.dates[0].localeCompare(a.dates[0]));
+}
+
+// 状態の文：中止・延期の言葉があればそれ。開催日を過ぎても「開催済み」と言い切らない
+export function autoLiveStatusText(group, today) {
+  if (group.notice === "cancelled") return "中止（公式の発表）";
+  if (group.notice === "postponed") return "延期（公式の発表）";
+  if (group.dates[group.dates.length - 1] < today) return "開催日を過ぎました（公式の記録の確認待ち）";
+  return "開催予定（公式で発表）";
+}
+
+function el(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function formatDate(isoDate) {
+  const [year, month, day] = String(isoDate).split("-").map(Number);
+  return `${year}年${month}月${day}日`;
+}
+
+function fetchedLine(fetchedAt) {
+  if (!fetchedAt) return null;
+  const date = new Date(new Date(fetchedAt).getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return el("p", "auto-feed-updated", `公式サイトから自動取得：${formatDate(date)}`);
+}
+
+// ライブ履歴の画面の欄（出すものが無い・データが古い／無いときは null）
+export function buildAutoLiveSection(snapshot, liveEvents, today) {
+  if (!snapshot || snapshot.state !== CALENDAR_STATE.READY) return null;
+  const groups = buildAutoLiveGroups({ events: snapshot.events ?? [], liveEvents, today });
+  if (groups.length === 0) return null;
+  const section = el("section", "auto-feed-section auto-live-section");
+  section.dataset.autoLive = "true";
+  section.append(el("p", "live-hub-group-heading", "公式で発表されたライブ（自動取得）"));
+  section.append(el("p", "auto-feed-note", "＝LOVEカレンダー（公式 SCHEDULE）から自動で見つけた、ライブ履歴にまだ無い公演です。確かめ済みの記録ではありません。"));
+  const updated = fetchedLine(snapshot.fetchedAt);
+  if (updated) section.append(updated);
+  groups.forEach((group) => {
+    const card = el("div", "auto-feed-card");
+    card.dataset.autoLiveKey = group.key;
+    card.append(el("span", `auto-feed-badge${group.notice ? " is-notice" : ""}`, autoLiveStatusText(group, today)));
+    card.append(el("p", "auto-feed-title", group.title));
+    const dateText = group.dates.length > 1 ? `${formatDate(group.dates[0])}〜${formatDate(group.dates[group.dates.length - 1])}（${group.count}公演）` : formatDate(group.dates[0]);
+    card.append(el("p", "auto-feed-meta", `日付：${dateText}`));
+    if (group.venues.length) card.append(el("p", "auto-feed-meta", `会場：${group.venues.join("／")}`));
+    if (group.url) {
+      const link = el("a", "auto-feed-link", "公式の予定を見る");
+      link.href = group.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      card.append(link);
+    }
+    section.append(card);
+  });
+  return section;
+}
+
+// ======================= MV（新しい MV・撮影地は調査中） =======================
+
+const MV_TITLE = /\bMV\b|MUSIC\s*VIDEO|ミュージックビデオ/i;
+const MV_EXCLUDE = /メイキング|MAKING|BEHIND|ティザー|TEASER|予告|TRAILER|リアクション|REACTION|ダンス|DANCE|CHOREO|振り付け|振付|踊ってみた|SHORTS?\b|切り抜き|撮影の裏|オフショット|LYRIC|リリック|SPOT|ダイジェスト|DIGEST/i;
+
+export function isMvTitle(title) {
+  const text = String(title ?? "").normalize("NFKC");
+  return MV_TITLE.test(text) && !MV_EXCLUDE.test(text);
+}
+
+export function youtubeIdOf(url) {
+  const text = String(url ?? "");
+  return /[?&]v=([\w-]{11})/.exec(text)?.[1] ?? /youtu\.be\/([\w-]{11})/.exec(text)?.[1] ?? /\/(?:embed|shorts)\/([\w-]{11})/.exec(text)?.[1] ?? null;
+}
+
+// アプリにもう入っている MV の動画（songs.js の youtubeUrl・MV の台帳の videoUrl）
+export function knownMvVideoIds(songs = [], ledger = []) {
+  const ids = new Set();
+  songs.forEach((song) => {
+    const id = youtubeIdOf(song?.youtubeUrl);
+    if (id) ids.add(id);
+  });
+  ledger.forEach((row) => {
+    const id = youtubeIdOf(row?.videoUrl);
+    if (id) ids.add(id);
+  });
+  return ids;
+}
+
+// 公式チャンネルの動画から、まだアプリに無い MV（撮影地は作らない。location は持たない）
+export function findNewMvVideos({ videos = [], knownIds = new Set() }) {
+  return videos
+    .filter((video) => video && typeof video.title === "string" && (video.kind ?? "video") === "video" && isMvTitle(video.title) && !knownIds.has(video.id))
+    .map((video) => ({ id: video.id, title: video.title, publishedAt: video.publishedAt ?? null, url: `https://www.youtube.com/watch?v=${video.id}`, locationStatus: "調査中" }))
+    .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
+}
+
+// MV 図鑑の欄（出すものが無い・データが期限切れ／無いときは null）
+export function buildAutoMvSection(snapshot, songs, ledger) {
+  if (!snapshot || snapshot.state !== YOUTUBE_DATA_STATE.READY) return null;
+  const videos = findNewMvVideos({ videos: snapshot.videos ?? [], knownIds: knownMvVideoIds(songs, ledger) });
+  if (videos.length === 0) return null;
+  const section = el("section", "auto-feed-section auto-mv-section");
+  section.dataset.autoMv = "true";
+  section.append(el("p", "auto-feed-heading", "新しい MV（撮影地は調査中）"));
+  section.append(el("p", "auto-feed-note", "公式 YouTube チャンネルのデータから自動で見つけた、MV 図鑑にまだ無い動画です。撮影地は調べてから足します（自動では作りません）。"));
+  const updated = fetchedLine(snapshot.data?.fetchedAt);
+  if (updated) section.append(updated);
+  videos.forEach((video) => {
+    const card = el("div", "auto-feed-card");
+    card.dataset.videoId = video.id;
+    card.append(el("span", "auto-feed-badge", "新しい MV・撮影地は調査中"));
+    card.append(el("p", "auto-feed-title", video.title));
+    if (video.publishedAt) card.append(el("p", "auto-feed-meta", `公開：${formatDate(String(video.publishedAt).slice(0, 10))}`));
+    const link = el("a", "auto-feed-link", "公式の動画を見る");
+    link.href = video.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    card.append(link);
+    section.append(card);
+  });
+  return section;
+}

@@ -683,3 +683,63 @@
 #lyrics-search-to-app-switch {
   margin-bottom: 10px;
 }
+
+/* 【2026-12-04新設】公式で発表されたライブ（自動取得）・新しい MV（撮影地は調査中）。js/autoLiveMv.js
+   確かめ済みの記録と見分けるため、点線の枠と「自動取得」の札にする（MV 図鑑の欄も同じ見た目を使う） */
+.auto-feed-section {
+  margin: 0 0 16px;
+}
+
+.auto-feed-heading {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.auto-feed-note,
+.auto-feed-updated {
+  margin: 0 0 6px;
+  color: #777;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.auto-feed-card {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px dashed #c9b3e6;
+  border-radius: 12px;
+  background: #fcfaff;
+}
+
+.auto-feed-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #efe6fb;
+  color: #5b3a8c;
+  font-size: 0.72rem;
+}
+
+.auto-feed-badge.is-notice {
+  background: #fde8e8;
+  color: #a32b2b;
+}
+
+.auto-feed-title {
+  margin: 6px 0 2px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.auto-feed-meta {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.auto-feed-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 0.85rem;
+}
