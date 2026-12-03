@@ -257,6 +257,10 @@ const APP_SHELL_FILES = [
   // 【R11-qa】質問AI（オフラインでも答えられるように）
   "./css/qa.css",
   "./js/qaScreen.js",
+  // 【2026-12-03】質問AI の答えの見せ方（まず答え・見える注意・詳しく見る）
+  "./js/qaAnswerView.js",
+  // 【2026-12-03】質問AI のマイク入力（声を文字にして入力欄に入れるだけ）
+  "./js/qaVoiceInput.js",
   "./js/qaEngine.js",
   "./js/qaText.js",
   "./js/qaNewsBridge.js",
