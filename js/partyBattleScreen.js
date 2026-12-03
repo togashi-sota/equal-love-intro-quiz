@@ -24,6 +24,8 @@ import {
   computeStandings,
   buildRevealOrder,
 } from "./partyBattleState.js";
+// 【2026-12-03追加・本人指示：歌詞クイズの答え合わせで全ヒント・結果画面で見返す（全モード統一）】
+import { recordPartyHintReview, createHintReviewToggle } from "./lyricsQuizHintReview.js";
 import { getLastPartySettings, getRecentPartyPlayerNames, describePartySongSource } from "./partyBattleStorage.js";
 import { resolvePartySongPool, preparePartyMatch, createPartyBattleEngine } from "./partyBattleEngine.js";
 import {
@@ -45,6 +47,9 @@ let lastMatch = null;
 let preflightPool = null;
 let revealTimers = [];
 let visibilityHandlerAttached = false;
+// 【2026-12-03追加】歌詞タイプの試合で、正解を公開した問題のヒント（出題したものの写し）を遊んだ順に持つ。
+// 結果画面の［この問題のヒントを見る］だけに使う（保存しない。次の試合の開始で空に戻す）。
+let partyHintReviewLog = [];
 
 const QUESTION_COUNT_LABELS = { "3": "3問", "5": "5問", "10": "10問", "20": "20問", "50": "50問", all: "全曲" };
 const SEAT_ORDER_LABELS = { topLeft: "席1", topRight: "席2", bottomLeft: "席3", bottomRight: "席4" };
@@ -546,10 +551,17 @@ function handleVisibilityChange() {
 
 function startMatch(match, pool) {
   engine?.dispose();
+  partyHintReviewLog = [];
   resetVoiceRecognitionAvailability();
   clearVoiceDiagnostics();
   engine = createPartyBattleEngine({
     onUpdate: (snapshot) => {
+      if (snapshot.match?.settings?.quizType === PARTY_QUIZ_TYPE.LYRICS && snapshot.runtime) {
+        partyHintReviewLog = recordPartyHintReview(partyHintReviewLog, {
+          runtime: snapshot.runtime,
+          lyricsElapsedMs: snapshot.ui?.lyricsElapsedMs,
+        });
+      }
       if (snapshot.ui.finished) {
         lastMatch = snapshot.match;
         showResult(snapshot.match);
@@ -656,6 +668,7 @@ function showResult(match) {
   elements.confetti.innerHTML = "";
   if (elements.winnerBurst) elements.winnerBurst.innerHTML = "";
   elements.resultNote.textContent = match.stats.suddenDeathQuestionCount > 0 ? `サドンデス ${match.stats.suddenDeathQuestionCount}問で決着` : "";
+  renderPartyHintReview(match);
   elements.navigateTo("partyBattleResult");
 
   const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -709,8 +722,44 @@ function showResult(match) {
         }
       }
       elements.resultActions.hidden = false;
+      // 順位発表を邪魔しないよう、問題ごとのヒントの見返しはボタン類と同時に出す。
+      if (elements.resultHintReview && elements.resultHintReview.childElementCount > 0) {
+        elements.resultHintReview.hidden = false;
+      }
     }, winnerDelay)
   );
+}
+
+// 【2026-12-03追加・本人指示】歌詞タイプの試合だけ、結果画面に「問題ごとのヒントを見る」を出す
+// （各問題に［この問題のヒントを見る］、はじめは閉じている）。中身はpartyHintReviewLog
+// （その試合で正解を公開した問題の写し）だけを使う。歌詞以外のタイプでは何も出さない。
+function renderPartyHintReview(match) {
+  const container = elements.resultHintReview;
+  if (!container) return;
+  container.replaceChildren();
+  container.hidden = true;
+  if (match?.settings?.quizType !== PARTY_QUIZ_TYPE.LYRICS || partyHintReviewLog.length === 0) return;
+
+  const details = document.createElement("details");
+  details.className = "lyrics-quiz-breakdown-details";
+  const summary = document.createElement("summary");
+  summary.textContent = "問題ごとのヒントを見る";
+  details.appendChild(summary);
+  const list = document.createElement("ul");
+  list.className = "lyrics-quiz-breakdown-list";
+  partyHintReviewLog.forEach((entry) => {
+    const row = document.createElement("li");
+    row.className = "lyrics-quiz-breakdown-row";
+    const title = document.createElement("span");
+    title.className = "lyrics-quiz-breakdown-title";
+    title.textContent = `${entry.label}：${entry.songTitle}`;
+    row.appendChild(title);
+    const toggle = createHintReviewToggle(entry.hints, { usedHintCount: entry.usedHintCount });
+    if (toggle) row.appendChild(toggle);
+    list.appendChild(row);
+  });
+  details.appendChild(list);
+  container.appendChild(details);
 }
 
 function buildSummaryChipsForResult(match) {

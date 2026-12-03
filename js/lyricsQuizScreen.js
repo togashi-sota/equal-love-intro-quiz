@@ -67,9 +67,16 @@ import {
 } from "./revealAudioPreference.js";
 import { playSongFromRandomPosition, stopAudio } from "./audio.js";
 import { promptAnswerConfirm } from "./answerConfirmPrompt.js";
+// 【2026-12-03追加・本人指示：答え合わせで、その問題のヒントを全部見たい】
+import {
+  renderHintReviewList,
+  createHintReviewToggle,
+  pairAnswersWithQuestionHints,
+} from "./lyricsQuizHintReview.js";
 
-// 正解/不正解の演出（既存の.choice-buttonのis-correct/is-wrong）を見せてから次の問題へ進むまでの待ち時間。
-const ANSWER_FEEDBACK_DELAY_MS = 900;
+// 【2026-12-03廃止】以前ここにあった「正解/不正解の演出を見せてから自動で次の問題へ進むまでの
+// 待ち時間」（ANSWER_FEEDBACK_DELAY_MS＝0.9秒）は、答え合わせで全ヒントを読めるよう、
+// どの経路でも答え合わせカードを通す仕様（presentAnswerOutcome参照）になったため使わなくなった。
 
 let elements = null; // 設定画面
 let questionElements = null; // 問題画面
@@ -738,14 +745,6 @@ function revealCorrectAnswerButton(question) {
   if (correctButton) correctButton.classList.add("is-correct");
 }
 
-// 4択（answerPoolSizeValue==="4"）は、正解の選択肢が常に画面内に見えているため、
-// 従来どおりの自動進行のままにする（本人指示：「4択については、現在の正解表示を
-// 維持して構いません」）。それ以外（10/30/50/全曲検索）は、正解が検索結果の外・
-// スクロール先など画面外になりうるため、正解確認カードで自動進行を止める。
-function isWideAnswerMode() {
-  return currentSettings?.answerPoolSizeValue !== "4";
-}
-
 // 「第X問・ヒントYまで使用」のような、正解確認カードに添える簡潔な内訳を組み立てる。
 // 歌詞本文には一切触れない（曲名・問題番号・ヒント段階だけ）。
 //
@@ -797,6 +796,17 @@ function showAnswerReveal(
     questionElements.answerRevealMyAnswer.textContent = myAnswerSongTitle ? `あなたの回答：${myAnswerSongTitle}` : "";
   }
   questionElements.answerRevealMeta.textContent = buildAnswerRevealMetaText(questionNumber, hintLevelUsed);
+  // 【2026-12-03追加・本人指示：答え合わせで、その問題のヒントを全部見たい】
+  // 回答が確定したこの時点で初めて、この問題に実際に設定されていたヒントを全部
+  // （まだ出していなかったものも）並べる。questionは呼び出し側が状態を進める「前」に
+  // 取り出した「今答えた問題」そのもの、hintLevelUsedは採点に使った「回答の前に使った
+  // ヒントの数」。ここでは表示するだけで、採点・記録には一切触れない。
+  // 答え合わせ中は、出題中のヒント欄（使ったヒントだけ）を隠し、この一覧へ一本化する
+  // （同じ歌詞が2回並んで縦に長くなりすぎないようにするため）。
+  if (questionElements.answerRevealHints) {
+    renderHintReviewList(questionElements.answerRevealHints, question.hints, { usedHintCount: hintLevelUsed });
+  }
+  questionElements.answerReveal.parentElement?.classList.add("is-showing-lyrics-answer-reveal");
   questionElements.answerReveal.hidden = false;
 
   // 【2026-09-06修正・本人のiPhone実機報告：回答した瞬間、答え合わせを一切表示せず次問題へ飛ぶ】
@@ -822,6 +832,12 @@ function showAnswerReveal(
 // 次の問題の描画（renderAnswerArea）が、隠した選択肢エリアを改めて組み立て直す。
 function hideAnswerReveal() {
   questionElements.answerReveal.hidden = true;
+  questionElements.answerReveal.parentElement?.classList.remove("is-showing-lyrics-answer-reveal");
+  // 次の問題で前の問題のヒントが一瞬でも見えないよう、一覧の中身も必ず空にしておく。
+  if (questionElements.answerRevealHints) {
+    questionElements.answerRevealHints.replaceChildren();
+    questionElements.answerRevealHints.hidden = true;
+  }
   questionElements.answerSection.hidden = false;
   questionElements.skipButton.hidden = false;
   questionElements.answerRevealStatus.classList.remove("is-correct-answer-reveal-status", "is-neutral-answer-reveal-status");
@@ -900,14 +916,17 @@ function showAnswerRevealWithAudio(
 // ・音源ON：正解／不正解／わからないの区別なく、必ず答え合わせカードを出し、答え合わせ
 //   楽曲を再生する（本人指示：「回答前には絶対に鳴らさない」＝答えが確定したこの時点で
 //   初めて再生を始める）。
-// ・音源OFF：これまでどおりの挙動を一切変えない（本人指示：「今までどおり余計な待ち時間を
-//   入れずに進行」）。4択の正解／不正解は自動進行のまま、それ以外（正解が画面外になりうる
-//   回答方式での不正解・わからない）だけ答え合わせカードを出す。
+// ・音源OFF：答え合わせカードだけを出す（楽曲は鳴らさない）。
+// 【2026-12-03改訂・本人指示：答え合わせで全ヒントを見たい・歌詞クイズのすべてのモードで統一】
+// 以前は音源OFFかつ4択のときだけ、正解／不正解のボタンを光らせて約0.9秒後に自動で次の
+// 問題へ進んでいた。それだと答え合わせのヒント一覧を読む時間が無いため、音源ON/OFF・
+// 4択／10択／30択／50択／全曲・正解／不正解／わからないのどれでも、同じ答え合わせカード
+// （ヒント一覧付き）を通り、［次の問題へ］を押すまで進まないようにした。
+// 音源ON/OFFの設定そのもの（鳴らすかどうか）は今までどおり保つ。
 function presentAnswerOutcome(
   question,
   statusText,
   isCorrect,
-  showsCardWhenAudioOff,
   isNeutral = false,
   myAnswerSongTitle = null,
   questionNumber,
@@ -917,11 +936,9 @@ function presentAnswerOutcome(
     showAnswerRevealWithAudio(question, statusText, isCorrect, isNeutral, myAnswerSongTitle, questionNumber, hintLevelUsed);
     return;
   }
-  if (showsCardWhenAudioOff) {
-    showAnswerReveal(question, statusText, isCorrect, isNeutral, myAnswerSongTitle, questionNumber, hintLevelUsed);
-    return;
-  }
-  scheduleAnswerFeedbackAdvance();
+  // 音源OFFの経路でも、念のため古い自動進行の予約が残っていれば解除してから出す。
+  clearPendingAnswerFeedbackTimeout();
+  showAnswerReveal(question, statusText, isCorrect, isNeutral, myAnswerSongTitle, questionNumber, hintLevelUsed);
 }
 
 // 正解確認カードの「次の問題へ」ボタン。本人指示：「何度押しても次の問題が
@@ -982,6 +999,8 @@ function handleAnswerSelected(selectedSongId, buttonElement) {
   // 本人の既存指示どおりこれまでの自動進行のまま維持する）。不正解／わからないと同じ
   // 正解確認カード（showAnswerReveal、isCorrect=trueで「正解！」表示＋専用スタイル）を、
   // 正解時にもisWideAnswerMode()なら使うようにした（4択のときの挙動は変更なし）。
+  // 【2026-12-03改訂・本人指示】4択も含め、どの回答方式・音源設定でも必ず答え合わせカード
+  // （その問題のヒント一覧付き）を通すようにした（presentAnswerOutcome参照）。
   // 【2026-09-06追加・本人の実機報告】不正解時は、自分が選んだ曲名も
   // 「あなたの回答：〇〇」としてカードへ渡す（js/onlineLyricsQuizBattleScreen.jsの
   // 正解数バトル・ポイントバトルと同じ表示。正解時は自分の回答＝正解の曲なので渡さない）。
@@ -992,7 +1011,6 @@ function handleAnswerSelected(selectedSongId, buttonElement) {
     question,
     isCorrect ? "正解！" : "不正解",
     isCorrect,
-    isWideAnswerMode(),
     false,
     myAnswerSongTitle,
     questionNumberForReveal,
@@ -1030,7 +1048,6 @@ function handleSkipButtonClick() {
     question,
     "『わからない』を選びました",
     false,
-    isWideAnswerMode(),
     true,
     null,
     questionNumberForReveal,
@@ -1038,16 +1055,9 @@ function handleSkipButtonClick() {
   );
 }
 
-// 正解/不正解演出のあと、少し待ってから次の問題（または結果画面）へ自動で進める予約を入れる。
-// 途中でクイズをやめた場合は、この予約をquitLyricsQuizRun()側で必ず解除する。
-function scheduleAnswerFeedbackAdvance() {
-  clearPendingAnswerFeedbackTimeout();
-  pendingAnswerFeedbackTimeoutId = setTimeout(() => {
-    pendingAnswerFeedbackTimeoutId = null;
-    advanceToNextQuestionOrFinish();
-  }, ANSWER_FEEDBACK_DELAY_MS);
-}
-
+// 【2026-12-03】自動で次の問題へ進む予約（scheduleAnswerFeedbackAdvance）は廃止した
+// （presentAnswerOutcome参照）。予約IDの後片付けだけは、途中離脱などの既存の経路の
+// 保険としてそのまま残す。
 function clearPendingAnswerFeedbackTimeout() {
   if (pendingAnswerFeedbackTimeoutId === null) return;
   clearTimeout(pendingAnswerFeedbackTimeoutId);
@@ -1171,8 +1181,14 @@ export function renderLyricsQuizResult() {
   return result;
 }
 
+// 【2026-12-03改訂・本人指示：結果画面で各問題のヒントを見返したい】
+// 各問題の行に［この問題のヒントを見る］を付け、押すとその問題のヒント（出題したときと
+// 同じ内容）が開く（はじめは閉じている）。正解・不正解・スキップ（わからない）のどれでも同じ。
+// 回答と問題の組み合わせはpairAnswersWithQuestionHints()で問題番号ごとに作る
+// （曲のidが食い違えば、その問題のヒントは出さない保険付き）。表示だけで、採点・記録には触れない。
 function renderBreakdown() {
   resultElements.breakdownList.innerHTML = "";
+  const hintReviewEntries = pairAnswersWithQuestionHints(runState.questions, runState.answers);
   runState.answers.forEach((answer, index) => {
     const question = runState.questions[index];
     const row = document.createElement("li");
@@ -1196,6 +1212,12 @@ function renderBreakdown() {
         ? "スキップ"
         : "不正解";
     row.appendChild(status);
+
+    const reviewEntry = hintReviewEntries[index];
+    const hintToggle = reviewEntry
+      ? createHintReviewToggle(reviewEntry.hints, { usedHintCount: reviewEntry.usedHintCount })
+      : null;
+    if (hintToggle) row.appendChild(hintToggle);
 
     resultElements.breakdownList.appendChild(row);
   });

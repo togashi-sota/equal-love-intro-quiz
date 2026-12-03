@@ -105,6 +105,7 @@
     import { runRandomPlaybackSkipRevealTests, runRandomPlaybackSkipRevealWiringTests } from "./tests/randomPlaybackSkipReveal.test.js";
     import { runRandomPlaybackNormalQuizTests, runRandomPlaybackNormalQuizWiringTests } from "./tests/randomPlaybackNormalQuiz.test.js";
     import { runLyricsQuizRunStateTests } from "./tests/lyricsQuizRunState.test.js";
+    import { runLyricsQuizHintReviewTests } from "./tests/lyricsQuizHintReview.test.js";
     import { runLyricsQuizScoreTests } from "./tests/lyricsQuizScore.test.js";
     import { runBattleRulesSharedDefaultsTests } from "./tests/battleRules/sharedDefaults.test.js";
     import { runClassicRuleTests } from "./tests/battleRules/classicRule.test.js";
@@ -404,6 +405,7 @@
     runWeakSongsAnswerPoolEngineTests();
     runOnlineBattleRulesContentTests();
     runLyricsQuizRunStateTests();
+    await runLyricsQuizHintReviewTests();
     runLyricsQuizScoreTests();
     runBattleRulesSharedDefaultsTests();
     runClassicRuleTests();

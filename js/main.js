@@ -1106,6 +1106,7 @@ const lyricsQuizAnswerRevealStatusElement = document.getElementById("lyrics-quiz
 const lyricsQuizAnswerRevealTitleElement = document.getElementById("lyrics-quiz-answer-reveal-title");
 const lyricsQuizAnswerRevealMyAnswerElement = document.getElementById("lyrics-quiz-answer-reveal-my-answer");
 const lyricsQuizAnswerRevealMetaElement = document.getElementById("lyrics-quiz-answer-reveal-meta");
+const lyricsQuizAnswerRevealHintsElement = document.getElementById("lyrics-quiz-answer-reveal-hints");
 const lyricsQuizAnswerRevealNextButtonElement = document.getElementById("lyrics-quiz-answer-reveal-next-button");
 const lyricsQuizBackButtonElement = document.getElementById("lyrics-quiz-back-button");
 const lyricsQuizBackButtonLabelElement = document.getElementById("lyrics-quiz-back-button-label");
@@ -7319,6 +7320,7 @@ initLyricsQuizQuestionScreen({
   answerRevealTitle: lyricsQuizAnswerRevealTitleElement,
   answerRevealMyAnswer: lyricsQuizAnswerRevealMyAnswerElement,
   answerRevealMeta: lyricsQuizAnswerRevealMetaElement,
+  answerRevealHints: lyricsQuizAnswerRevealHintsElement,
   answerRevealNextButton: lyricsQuizAnswerRevealNextButtonElement,
   backButton: lyricsQuizBackButtonElement,
   quitConfirmModal: lyricsQuizQuitConfirmModalElement,
@@ -7510,6 +7512,7 @@ initPartyBattleScreens({
   winnerPoints: document.getElementById("party-result-winner-points"),
   confetti: document.getElementById("party-result-confetti"),
   resultNote: document.getElementById("party-result-note"),
+  resultHintReview: document.getElementById("party-result-hint-review"),
   resultActions: document.getElementById("party-result-actions"),
   rematchButton: document.getElementById("party-result-rematch-button"),
   changeSettingsButton: document.getElementById("party-result-change-button"),
