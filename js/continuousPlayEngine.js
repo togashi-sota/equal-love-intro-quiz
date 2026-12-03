@@ -143,6 +143,10 @@ const HAS_QUEUE_STATUSES = new Set([
   PLAYBACK_STATUS.ERROR,
 ]);
 
+// 前の曲が最後まで流れて、次の曲へ自動で進むときの origin（advanceAfterNaturalEnd が渡す via と同じ）。
+// 失敗した曲を飛ばしたとき（skip-after-failure）は含めない：本人の ▶ から始まった場合もあるため、合図を出す。
+const NATURAL_ADVANCE_ORIGINS = new Set([TRACK_SWITCH_STRATEGY.ENDED, TRACK_SWITCH_STRATEGY.LOOP_WRAP]);
+
 function roundOne(value) {
   return Number.isFinite(value) ? Math.round(value * 10) / 10 : null;
 }
@@ -176,6 +180,13 @@ export function createContinuousPlayEngine(options) {
     getLastUserGestureAt = () => -Infinity,
     shuffle = shuffleSongs,
     planQueue = planPlaybackQueue,
+    // 【2026-12-03 夜・点検で追加】歌詞の同期表示（js/lyricsSync.js）は、アプリ全体で1つしか同時に使えない。
+    // - shouldLoadLyricsNow：今、連続再生の歌詞を付けてよいか（ほかの画面〈収録曲一覧の「歌詞を見る」など〉が
+    //   使っている間は、連続再生の画面が出ていなければ横取りしない）
+    // - isLyricsAttached：連続再生の歌詞が、今も連続再生の欄に付いているか（ほかの画面に使われたら false）
+    // 既定（テストなど）では「いつでも付けてよい・付いたまま」＝以前と同じ動き。
+    shouldLoadLyricsNow = () => true,
+    isLyricsAttached = () => true,
   } = options;
 
   // ---- 画面に見せる状態 ----
@@ -216,6 +227,8 @@ export function createContinuousPlayEngine(options) {
   let prefetchGeneration = 0;
   let upcomingWrapQueue = null; // 全体リピート＋シャッフルで、1周したあとに使う並び（先読みのために前もって決める）
   let pendingSwitch = null; // 曲の終わりから次の曲が鳴り始めるまでを測るための { since, via }
+  // 今の曲の歌詞を、まだ付けていない（ほかの画面が歌詞の表示を使っていたので、あとで付ける）
+  let lyricsPending = false;
   const listeners = new Set();
 
   // ---- 状態の読み出し・通知 ----
@@ -320,6 +333,12 @@ export function createContinuousPlayEngine(options) {
 
   function isOurSrcLoaded() {
     return currentObjectUrl !== null && audio.src === currentObjectUrl;
+  }
+
+  // 次の曲（または同じ位置の曲の読み直し）の音源を読み込んでいる途中で、<audio>にはまだ前の曲が入っているか。
+  // この間に前の曲から届く「曲の終わり」は、もう今の曲の終わりではない（2026-12-03 夜の点検で追加）。
+  function isAnotherTrackLoading() {
+    return srcAttemptSerial !== attemptSerial;
   }
 
   function isAtEnd() {
@@ -471,7 +490,11 @@ export function createContinuousPlayEngine(options) {
 
   function startTrackWithBlob(token, attempt, song, blob, origin) {
     // 鳴らす直前に、クイズ・試聴などアプリ内のほかの音声を止める（js/playbackCoordinator.js）。
-    notifyPlaybackStarting();
+    // ただし、前の曲が最後まで流れて次の曲へ自動で進むとき（ended・loop-wrap）は合図を出さない
+    // （2026-12-03 夜の点検で変更）。そのときは直前まで連続再生が鳴っていた＝ほかの音声は鳴っていない
+    // （ほかの音声が始まれば、連続再生はその時点で一時停止している）。以前は曲が変わるたびに合図を出していたため、
+    // 収録曲一覧の「歌詞を見る」（全画面）・止めてあったカラオケなど、鳴っていない画面まで閉じたり巻き戻したりしていた。
+    if (!NATURAL_ADVANCE_ORIGINS.has(origin)) notifyPlaybackStarting();
     if (token !== requestToken) return;
     const previousUrl = currentObjectUrl;
     currentObjectUrl = createObjectUrl(blob);
@@ -486,7 +509,39 @@ export function createContinuousPlayEngine(options) {
     // （今 src に入っている URL を先に解放すると、iPhone で <audio> がエラー状態になることがある：js/audio.js と同じ教訓）。
     if (previousUrl) revokeObjectUrl(previousUrl);
     requestPlay(token, origin);
-    loadLyricsFor(attempt, song);
+    attachLyricsForTrack(attempt, song);
+  }
+
+  // 新しい曲の歌詞を付ける。ほかの画面が歌詞の表示を使っている間（連続再生の画面は出ていない）は横取りせず、
+  // 連続再生の画面を開いたとき・▶ で再開したとき（refreshLyrics）に付ける（2026-12-03 夜の点検で追加）。
+  function attachLyricsForTrack(attempt, song) {
+    if (shouldLoadLyricsNow()) {
+      lyricsPending = false;
+      loadLyricsFor(attempt, song);
+      return;
+    }
+    lyricsPending = true;
+    log("ほかの画面が歌詞の表示を使っているため、歌詞はあとで付ける", { song: song.title }, MUSIC_LOG_CODE.OTHER);
+  }
+
+  // 連続再生の画面を開いたとき・▶ で再開したときに呼ぶ。歌詞をまだ付けていない、またはほかの画面に
+  // 使われて消えていたら、付け直す。付けられない間は「歌詞なし」の表示にする（空の欄・押しても何も起きない
+  // 全画面ボタンを出さない）。曲の読み込み中は何もしない（読み込みのあとで付く）。
+  function refreshLyrics(trigger = "app") {
+    const song = currentSongOrNull();
+    if (!song || srcSongId !== song.id || isAnotherTrackLoading()) return false;
+    const detached = hasLyrics && !isLyricsAttached();
+    if (!lyricsPending && !detached) return false;
+    if (detached) {
+      hasLyrics = false;
+      lyricsPending = true;
+      notify();
+    }
+    if (!shouldLoadLyricsNow()) return false;
+    log("歌詞の表示を付け直す", { trigger, detached, song: song.title }, MUSIC_LOG_CODE.OTHER);
+    lyricsPending = false;
+    loadLyricsFor(attemptSerial, song);
+    return true;
   }
 
   function loadLyricsFor(attempt, song) {
@@ -718,6 +773,12 @@ export function createContinuousPlayEngine(options) {
     logElementEvent("ended");
     if (!isOurSrcLoaded()) return;
     if (!intendedPlaying) return;
+    // 本人が「次の曲」「前の曲」などを押して、新しい曲を読み込んでいる途中に前の曲が終わった。
+    // ここで「曲の終わり」として進めると、新しい曲の位置からさらに1曲進んでしまう（押した曲が飛ばされる）。
+    if (isAnotherTrackLoading()) {
+      log("新しい曲の読み込み中に前の曲が終わった（進めない）", visibilityOnly(), MUSIC_LOG_CODE.OTHER);
+      return;
+    }
     if (repeatMode === "one") {
       // ループ再生が効かなかった場合の保険（普通はループ再生で ended は来ない）
       try {
@@ -774,6 +835,7 @@ export function createContinuousPlayEngine(options) {
       return;
     }
     if (!intendedPlaying) return;
+    if (isAnotherTrackLoading()) return; // 新しい曲の読み込み中（前の曲のループは、もう今の曲の終わりではない）
     // glimpseSec：見つけたときに先頭から何秒の位置だったか（＝次の曲へ移る前に、今の曲の頭が聞こえた長さの目安）
     advanceAfterNaturalEnd("loop-wrap", { detectedBy: eventName, previous: roundOne(previous), d: roundOne(duration), glimpseSec: roundOne(time) });
   }
@@ -888,6 +950,9 @@ export function createContinuousPlayEngine(options) {
       intendedPlaying = true;
       notify();
       requestPlay(token, origin);
+      // 止まっている間に、ほかの画面（試聴・「歌詞を見る」など）が歌詞の表示を使っていたら付け直す
+      // （notifyPlaybackStarting で試聴が止まり、歌詞の表示が空いたあと）
+      refreshLyrics("resume");
     } else {
       // 音源が入っていない・エラー状態のときは、読み込みからやり直す
       loadAndPlayTrack(currentIndex, { origin });
@@ -1001,10 +1066,12 @@ export function createContinuousPlayEngine(options) {
     notice = null;
     errorMessage = "";
     hasLyrics = false;
+    lyricsPending = false;
     isBuffering = false;
     yieldedToOtherAudio = false;
     consecutiveFailureCount = 0;
-    destroyLyrics();
+    // 連続再生の歌詞が付いているときだけ片付ける（ほかの画面が使っている歌詞の表示は消さない）
+    if (isLyricsAttached()) destroyLyrics();
   }
 
   // 再生を完全に止め、キューも空にする（ミニプレイヤーの×・プレイヤー切替）。
@@ -1085,6 +1152,7 @@ export function createContinuousPlayEngine(options) {
     stop,
     handleVisibilityChange,
     resyncWithElement,
+    refreshLyrics,
     setTrackSwitchStrategy,
     getDiagnostics,
   };

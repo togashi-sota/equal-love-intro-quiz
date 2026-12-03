@@ -274,7 +274,9 @@ async function flush(times = 4) {
   }
 }
 
-function setupEngine({ available = SONGS.map((s) => s.id), strategy = TRACK_SWITCH_STRATEGY.ENDED, lyricsFor = () => false } = {}) {
+function setupEngine({ available = SONGS.map((s) => s.id), strategy = TRACK_SWITCH_STRATEGY.ENDED, lyricsFor = () => false, withLyricsSharing = false } = {}) {
+  // withLyricsSharing：歌詞の同期表示（js/lyricsSync.js）を、ほかの画面と取り合う状況を再現する（2026-12-03 夜）
+  const lyricsShare = { canLoad: true, attached: true };
   const audio = new FakeAudio();
   const store = createFakeStore(available);
   const timers = createFakeTimers();
@@ -311,6 +313,7 @@ function setupEngine({ available = SONGS.map((s) => s.id), strategy = TRACK_SWIT
     clearTimer: timers.clearTimer,
     getVisibilityState: () => visibility,
     getLastUserGestureAt: () => lastGestureAt,
+    ...(withLyricsSharing ? { shouldLoadLyricsNow: () => lyricsShare.canLoad, isLyricsAttached: () => lyricsShare.attached } : {}),
   });
   return {
     engine,
@@ -323,6 +326,7 @@ function setupEngine({ available = SONGS.map((s) => s.id), strategy = TRACK_SWIT
     coordinatorCalls,
     lyricsCalls,
     lyricsDeferred,
+    lyricsShare,
     advance(ms) {
       nowMs += ms;
     },
@@ -1132,6 +1136,44 @@ export async function runBackgroundAudioWiringTests() {
     "BG-K12: 連続再生の操作の帯（前の曲・再生・次の曲）とシークバーの帯に、浮く［戻る］を避ける印がある",
   );
 
+  // 【2026-12-03 夜の点検】二重再生の防止：試聴の音が鳴り始めたら（どの経路でも）ほかの音声を止める
+  const songlist = await fetchText("js/songlist.js");
+  assertEqual(
+    songlist.includes('previewAudioElement.addEventListener("play", () => notifyPlaybackStarting("preview"));'),
+    true,
+    "BG-K13: 収録曲一覧の試聴は、play の知らせで連続再生など他の音声を止める（「歌詞を見る」の ▶・全画面の ▶・再開でも二重に鳴らない）",
+  );
+  const customQuiz = await fetchText("js/customQuizScreen.js");
+  assertEqual(
+    [
+      customQuiz.includes('elements.previewAudioElement.addEventListener("play", () => notifyPlaybackStarting("customQuizPreview"));'),
+      customQuiz.includes('registerPlaybackStopper("customQuizPreview",'),
+    ],
+    [true, true],
+    "BG-K13: オリジナル問題作成の試聴も、ほかの音声との調整役に入っている（連続再生と同時に鳴らない・どちらから始めても）",
+  );
+  const liveCallMode = await fetchText("js/liveCallModeScreen.js");
+  assertEqual(
+    liveCallMode.includes('elements.audio.addEventListener("play", () => notifyPlaybackStarting("liveCallMode"));'),
+    true,
+    "BG-K13: ライブコールモードも、play の知らせで他の音声を止める（歌詞の全画面の ▶ でも二重に鳴らない）",
+  );
+  // 歌詞の表示の取り合い（js/lyricsSync.js は同時に1つの画面の歌詞しか表示できない）
+  const lyricsSyncSource = await fetchText("js/lyricsSync.js");
+  assertEqual(lyricsSyncSource.includes("export function getActiveLyricsPanelElement()"), true, "BG-K14: 歌詞の同期表示が今どの欄に付いているかを読める（読むだけ）");
+  assertEqual(
+    [play.includes("isLyricsAttached: isOurLyricsShown,"), play.includes("shouldLoadLyricsNow: () =>")],
+    [true, true],
+    "BG-K14: 連続再生は、ほかの画面の歌詞を横取りせず、自分の歌詞が消えたかを確かめる",
+  );
+  assertEqual(
+    screen.includes('if (screenName === "continuousPlay") refreshContinuousPlayLyrics();'),
+    true,
+    "BG-K14: 連続再生の画面が出たら（［戻る］で戻ったときも）、消えていた歌詞を付け直す",
+  );
+  const lyricsModule = await import("../js/lyricsSync.js");
+  assertEqual(typeof lyricsModule.getActiveLyricsPanelElement, "function", "BG-K14: getActiveLyricsPanelElement を読み込める");
+
   const css = await fetchText("css/style.css");
   const selectRule = css.slice(css.indexOf(".music-dev-tools-select {"), css.indexOf("}", css.indexOf(".music-dev-tools-select {")));
   const textareaRule = css.slice(css.indexOf(".continuous-play-log-textarea {"), css.indexOf("}", css.indexOf(".continuous-play-log-textarea {")));
@@ -1707,6 +1749,261 @@ async function runEngineStopCauseTests() {
   }
 }
 
+// ===== 2026-12-03 夜の点検：歌詞の表示の取り合い・読み込み中の前の曲の終わり =====
+// 歌詞の同期表示（js/lyricsSync.js）はアプリ全体で1つだけ。収録曲一覧の「歌詞を見る」・試聴などと取り合う。
+
+async function runLyricsSharingTests() {
+  {
+    const ctx = setupEngine({ withLyricsSharing: true, lyricsFor: () => true });
+    await startPlaying(ctx);
+    assertEqual([ctx.engine.getState().hasLyrics, ctx.lyricsCalls], [true, ["s1"]], "BG-Y1: ふだんは曲が始まると歌詞を付ける（以前と同じ）");
+    // 連続再生の画面が出ていない間に、収録曲一覧の「歌詞を見る」が歌詞の表示を使い始めた
+    ctx.lyricsShare.attached = false;
+    ctx.lyricsShare.canLoad = false;
+    ctx.audio.reachEnd();
+    await flush();
+    assertEqual(ctx.srcSong(), "s2", "BG-Y1: 裏で次の曲へ進む（音楽は止めない）");
+    assertEqual([ctx.lyricsCalls.includes("s2"), ctx.lyricsCalls.includes("destroy")], [false, false], "BG-Y1: ほかの画面で表示中の歌詞を横取りしない・消さない（以前は全画面の歌詞まで閉じていた）");
+    assertEqual(ctx.engine.getState().hasLyrics, false, "BG-Y1: 付けていない間は「歌詞なし」の表示");
+    // 連続再生の画面を開いた
+    ctx.lyricsShare.canLoad = true;
+    assertEqual(ctx.engine.refreshLyrics("screen"), true, "BG-Y2: 連続再生の画面を開いたら、あとで付ける約束だった歌詞を付ける");
+    await flush();
+    ctx.lyricsShare.attached = true;
+    assertEqual([ctx.lyricsCalls[ctx.lyricsCalls.length - 1], ctx.engine.getState().hasLyrics], ["s2", true], "BG-Y2: 今の曲（曲2）の歌詞が付く");
+    const callsBefore = ctx.lyricsCalls.length;
+    assertEqual(ctx.engine.refreshLyrics("screen"), false, "BG-Y3: 付いたままなら、画面を開き直しても読み直さない");
+    await flush();
+    assertEqual(ctx.lyricsCalls.length, callsBefore, "BG-Y3: 歌詞の読み込みは増えない");
+  }
+  {
+    // 再生中の曲の歌詞が、ほかの画面に使われて消えた
+    const ctx = setupEngine({ withLyricsSharing: true, lyricsFor: () => true });
+    await startPlaying(ctx);
+    ctx.lyricsShare.attached = false;
+    ctx.lyricsShare.canLoad = false;
+    assertEqual(ctx.engine.refreshLyrics("screen"), false, "BG-Y4: ほかの画面が使っている間は付け直さない");
+    assertEqual([ctx.engine.getState().hasLyrics, ctx.lyricsCalls.length], [false, 1], "BG-Y4: 消えた歌詞の欄・押しても何も起きない全画面ボタンを出さない（「歌詞なし」の表示にする）");
+    // 試聴が始まって連続再生が止まり、そのあと連続再生の ▶ で再開（試聴が止まって歌詞の表示が空く）
+    ctx.engine.yieldToOtherAudio();
+    await flush();
+    ctx.lyricsShare.canLoad = true;
+    ctx.engine.togglePlayPause();
+    await flush();
+    ctx.lyricsShare.attached = true;
+    assertEqual(ctx.engine.getState().status, PLAYBACK_STATUS.PLAYING, "BG-Y5: ▶ で再開できる");
+    assertEqual([ctx.lyricsCalls.filter((id) => id === "s1").length, ctx.engine.getState().hasLyrics], [2, true], "BG-Y5: ▶ で再開したとき、消えていた歌詞を付け直す");
+  }
+  {
+    // ふつうの一時停止→再開では、歌詞を読み直さない（表示のちらつき・スクロール位置の巻き戻りを起こさない）
+    const ctx = setupEngine({ withLyricsSharing: true, lyricsFor: () => true });
+    await startPlaying(ctx);
+    ctx.engine.togglePlayPause();
+    await flush();
+    ctx.engine.togglePlayPause();
+    await flush();
+    assertEqual(ctx.lyricsCalls, ["s1"], "BG-Y6: ふつうの一時停止→再開では、歌詞を読み直さない");
+  }
+  {
+    // 停止（ミニプレイヤーの×）：ほかの画面の歌詞は消さない／連続再生の歌詞は片付ける
+    const other = setupEngine({ withLyricsSharing: true });
+    await startPlaying(other);
+    other.lyricsShare.attached = false;
+    other.engine.stop();
+    assertEqual(other.lyricsCalls.includes("destroy"), false, "BG-Y7: 停止しても、ほかの画面で表示中の歌詞は消さない");
+    const own = setupEngine({ withLyricsSharing: true });
+    await startPlaying(own);
+    own.engine.stop();
+    assertEqual(own.lyricsCalls.includes("destroy"), true, "BG-Y7: 連続再生の歌詞が付いていれば、停止のときに片付ける（以前と同じ）");
+  }
+  {
+    // 曲の読み込み中に画面を開いても何もしない（読み込みのあとで付く）
+    const ctx = setupEngine({ withLyricsSharing: true, lyricsFor: () => true });
+    await startPlaying(ctx);
+    ctx.store.deferIds.add("s3");
+    ctx.engine.jumpToIndex(2);
+    assertEqual(ctx.engine.refreshLyrics("screen"), false, "BG-Y8: 曲の読み込み中は、画面を開いても歌詞を付けない（前の曲の歌詞を付けない）");
+    ctx.store.release("s3");
+    await flush();
+    assertEqual([ctx.srcSong(), ctx.lyricsCalls[ctx.lyricsCalls.length - 1]], ["s3", "s3"], "BG-Y8: 読み込みのあとで、その曲の歌詞が付く");
+  }
+  {
+    // 曲が最後まで流れて次の曲へ自動で進むときは、ほかの音声を止める合図を出さない
+    // （以前は曲が変わるたびに合図を出し、鳴っていない「歌詞を見る」の全画面・止めてあったカラオケまで閉じていた）
+    const ctx = setupEngine();
+    await startPlaying(ctx);
+    const afterStart = ctx.coordinatorCalls.length;
+    ctx.audio.reachEnd();
+    await flush();
+    ctx.audio.reachEnd();
+    await flush();
+    assertEqual([ctx.srcSong(), ctx.coordinatorCalls.length], ["s3", afterStart], "BG-Y9: 曲の終わりから次の曲へ自動で進むときは、ほかの音声を止める合図を出さない（鳴っていない画面を閉じない）");
+    ctx.engine.goToPrevious();
+    await flush();
+    assertEqual(ctx.coordinatorCalls.length, afterStart + 1, "BG-Y9: 本人の操作（前の曲・次の曲・▶）で鳴らすときは、今までどおり合図を出す");
+    const loopCtx = setupEngine({ strategy: TRACK_SWITCH_STRATEGY.LOOP_WRAP });
+    await startPlaying(loopCtx);
+    const loopAfterStart = loopCtx.coordinatorCalls.length;
+    loopCtx.audio.tick(199.5);
+    loopCtx.audio.reachEnd();
+    await flush();
+    assertEqual([loopCtx.srcSong(), loopCtx.coordinatorCalls.length], ["s2", loopAfterStart], "BG-Y9: 実験的なループ検出で次の曲へ進むときも同じ");
+    // 曲を再生できずに飛ばすとき（本人の ▶ から始まった場合もある）は、合図を出す
+    const skipCtx = setupEngine();
+    await startPlaying(skipCtx);
+    skipCtx.store.available.delete("s3"); // 曲3の音源が端末から消えていた
+    const beforeSkip = skipCtx.coordinatorCalls.length;
+    skipCtx.engine.jumpToIndex(2);
+    await flush();
+    assertEqual([skipCtx.srcSong(), skipCtx.coordinatorCalls.length], ["s4", beforeSkip + 1], "BG-Y9: 再生できない曲を飛ばして鳴らすときは、合図を出す（ほかの音声と重ならない）");
+  }
+}
+
+async function runLoadingRaceTests() {
+  {
+    // 本人が曲3を押して読み込んでいる途中（<audio> にはまだ曲1）に、曲1が最後まで流れ終わった
+    const ctx = setupEngine();
+    await startPlaying(ctx);
+    ctx.store.deferIds.add("s3");
+    ctx.engine.jumpToIndex(2);
+    ctx.audio.reachEnd();
+    await flush();
+    assertEqual([ctx.engine.getState().currentIndex, ctx.store.callsFor("s4")], [2, 0], "BG-RC1: 新しい曲の読み込み中に前の曲が終わっても、さらに次へ進まない（押した曲3を飛ばして曲4にしない）");
+    ctx.store.release("s3");
+    await flush();
+    assertEqual([ctx.srcSong(), ctx.engine.getState().currentIndex, ctx.engine.getState().status], ["s3", 2, PLAYBACK_STATUS.PLAYING], "BG-RC1: 押した曲3が鳴る");
+  }
+  {
+    // ふつうの曲の終わり（読み込み中ではない）は、今までどおり次へ進む
+    const ctx = setupEngine();
+    await startPlaying(ctx);
+    ctx.audio.reachEnd();
+    await flush();
+    assertEqual([ctx.srcSong(), ctx.engine.getState().currentIndex], ["s2", 1], "BG-RC2: ふつうの曲の終わりでは、今までどおり次の曲へ進む");
+  }
+}
+
+// ===== 2026-12-03 夜の追加点検：質問AI のマイク（音声入力）と音楽 =====
+// マイクを使うと、OS（iPhone の音声セッション・Android の音声フォーカス）が音楽を止めることがある。
+// アプリから見ると「頼んでいない pause の知らせ」と、場合によっては「頼んでいない playing の知らせ」になる。
+// ここでは偽の<audio>でその知らせを再現し、アプリが勝手に再開しない・止める／鳴らすを繰り返さない・
+// 表示が実際と合うことを確かめる（実機の iPhone・Android で本当にどう止まるかは、実機でしか分からない）。
+
+function countPauseCalls(audio) {
+  const counter = { n: 0 };
+  const original = audio.pause.bind(audio);
+  audio.pause = () => {
+    counter.n += 1;
+    original();
+  };
+  return counter;
+}
+
+async function runMicInterruptionTests() {
+  {
+    const ctx = setupEngine();
+    await startPlaying(ctx);
+    const playCalls = ctx.audio.playCalls.length;
+    ctx.audio.externalPause(); // マイクを押した → OS が音楽を止めた
+    await flush();
+    let state = ctx.engine.getState();
+    assertEqual([state.status, state.pauseReason, state.isActive, state.notice?.kind], [PLAYBACK_STATUS.INTERRUPTED, PAUSE_REASON.EXTERNAL, false, "externalPause"], "BG-MIC1: マイクで OS が音楽を止めたら「一時停止中（外部で停止）」・▶ の形になり、案内が出る");
+    // マイクを止めて、画面を移る・ロックして解除する・音楽の画面へ戻る
+    ctx.setVisibility("hidden");
+    ctx.engine.handleVisibilityChange("hidden");
+    ctx.setVisibility("visible");
+    ctx.engine.handleVisibilityChange("visible");
+    ctx.engine.resyncWithElement("pageshow");
+    ctx.engine.refreshLyrics("screen");
+    ctx.timers.runUpTo(60000);
+    await flush();
+    state = ctx.engine.getState();
+    assertEqual([ctx.audio.playCalls.length, state.status, ctx.audio.paused], [playCalls, PLAYBACK_STATUS.INTERRUPTED, true], "BG-MIC1: マイクのあと・画面の移動・ロック解除でも、アプリは勝手に再開しない（play() を呼ばない）");
+    ctx.engine.togglePlayPause();
+    await flush();
+    assertEqual([ctx.engine.getState().status, ctx.srcSong(), ctx.audio.playCalls.length], [PLAYBACK_STATUS.PLAYING, "s1", playCalls + 1], "BG-MIC1: ▶ を押せば、同じ曲の続きから再開できる（1回押すだけ）");
+  }
+  {
+    // OS が自分で音楽を再開した（Android で音声フォーカスが戻った など）
+    const ctx = setupEngine();
+    await startPlaying(ctx);
+    const playCalls = ctx.audio.playCalls.length;
+    const stopOthers = ctx.coordinatorCalls.length;
+    ctx.audio.externalPause();
+    await flush();
+    ctx.audio.externalPlay();
+    await flush();
+    const state = ctx.engine.getState();
+    assertEqual([state.status, state.notice, ctx.audio.playCalls.length], [PLAYBACK_STATUS.PLAYING, null, playCalls], "BG-MIC2: OS が自分で再開したときは、実際に合わせて「再生中」（アプリは play() を呼んでいない）・案内は消える");
+    assertEqual(ctx.coordinatorCalls.length, stopOthers + 1, "BG-MIC2: そのときアプリ内のほかの音声は止める（二重に鳴らさない）");
+  }
+  {
+    // 止める・鳴らすが短い間に何度も来ても、アプリは play()／pause() を呼ばない（繰り返しの原因にならない）
+    const ctx = setupEngine();
+    await startPlaying(ctx);
+    const playCalls = ctx.audio.playCalls.length;
+    const pauses = countPauseCalls(ctx.audio);
+    for (let i = 0; i < 5; i++) {
+      ctx.audio.externalPause();
+      await flush();
+      ctx.audio.externalPlay();
+      await flush();
+    }
+    ctx.audio.externalPause();
+    await flush();
+    assertEqual([ctx.audio.playCalls.length, pauses.n], [playCalls, 0], "BG-MIC3: 外からの停止・再開が何度来ても、アプリ自身は play()・pause() を呼ばない（止める・鳴らすの繰り返しを起こさない）");
+    assertEqual(ctx.engine.getState().status, PLAYBACK_STATUS.INTERRUPTED, "BG-MIC3: 表示は最後の実際の状態（止まっている）と同じ");
+  }
+  {
+    // 本人が止めた音楽は、マイク・ロック解除・画面の出入りのあとも勝手に再開しない
+    const ctx = setupEngine();
+    await startPlaying(ctx);
+    ctx.engine.togglePlayPause();
+    await flush();
+    const playCalls = ctx.audio.playCalls.length;
+    ctx.audio.externalPause();
+    await flush();
+    ctx.setVisibility("hidden");
+    ctx.engine.handleVisibilityChange("hidden");
+    ctx.setVisibility("visible");
+    ctx.engine.handleVisibilityChange("visible");
+    ctx.engine.resyncWithElement("resume");
+    ctx.timers.runUpTo(60000);
+    await flush();
+    const state = ctx.engine.getState();
+    assertEqual([state.status, state.pauseReason, ctx.audio.playCalls.length], [PLAYBACK_STATUS.PAUSED, PAUSE_REASON.USER, playCalls], "BG-MIC4: 本人が一時停止した音楽は、マイクの前後・ロック解除・画面の出入りで勝手に再開しない");
+  }
+  {
+    // 再生を頼んだ直後（まだ鳴り始めていない）にマイクで止められた
+    const aborted = setupEngine();
+    aborted.audio.playMode = "pending";
+    await startPlaying(aborted);
+    aborted.audio.paused = true;
+    aborted.audio.rejectPending("AbortError"); // OS が止めた → 頼んでいた play() は中断で終わる
+    aborted.audio.dispatch("pause");
+    aborted.timers.runUpTo(60000);
+    await flush();
+    assertEqual([aborted.engine.getState().status, aborted.audio.playCalls.length], [PLAYBACK_STATUS.INTERRUPTED, 1], "BG-MIC5: 再生の開始中にマイクで止められても「外部で停止」にし、play() をやり直さない");
+    const blocked = setupEngine();
+    blocked.audio.playMode = "pending";
+    await startPlaying(blocked);
+    blocked.audio.rejectPlay(undefined, "NotAllowedError"); // マイクを使っている間は再生を許されない端末
+    blocked.timers.runUpTo(60000);
+    await flush();
+    const state = blocked.engine.getState();
+    assertEqual([state.status, state.pauseReason, state.currentIndex, blocked.audio.playCalls.length], [PLAYBACK_STATUS.PAUSED, PAUSE_REASON.PLAY_BLOCKED, 0, 1], "BG-MIC5: 再生を許されなかったときは ▶ を待つ（次の曲へ進まない・何度も試さない）");
+  }
+  {
+    // マイクで止まっている間に、ミニプレイヤーの表示に使う状態も「止まっている」になる
+    const ctx = setupEngine();
+    await startPlaying(ctx);
+    ctx.audio.externalPause();
+    await flush();
+    const state = ctx.engine.getState();
+    assertEqual([state.hasQueue, state.isActive, state.currentIndex], [true, false, 0], "BG-MIC6: 止まっている間もキューは残り（ミニプレイヤーは出たまま）、▶ の形・同じ曲のまま");
+  }
+}
+
 // tests.html から呼ぶ入口（偽物を使う部分。Node でも動く）。
 export async function runBackgroundAudioTests() {
   await runStartTests();
@@ -1726,4 +2023,7 @@ export async function runBackgroundAudioTests() {
   await runEngineStopAnalysisTests();
   runStopCauseTests();
   await runEngineStopCauseTests();
+  await runLyricsSharingTests();
+  await runLoadingRaceTests();
+  await runMicInterruptionTests();
 }

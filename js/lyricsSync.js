@@ -240,6 +240,14 @@ export function updateActiveLyricsLine(currentTime, options = {}) {
   }
 }
 
+// 【2026-12-03 夜追加・連続再生の点検】今、同期表示に使っている歌詞パネル（何も表示していなければ null）。
+// 読むだけで、状態は変えない。このファイルは同時に1つの画面の歌詞しか表示できないため、連続再生
+// （js/continuousPlay.js）が「自分の歌詞がほかの画面に使われたか」「ほかの画面の歌詞を横取りしないか」を
+// 確かめるのに使う。
+export function getActiveLyricsPanelElement() {
+  return panelElement;
+}
+
 // パネルの中身・購読しているイベントをすべて片付ける。
 // 曲を停止する・別の曲へ切り替える・画面を離れるときに必ず呼ぶ。
 export function destroyLyricsSync() {

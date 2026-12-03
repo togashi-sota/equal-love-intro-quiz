@@ -321,6 +321,9 @@ export function initLiveCallModeScreen(newElements) {
   elements.playButton.addEventListener("click", handlePlayButtonClick);
   elements.audio.addEventListener("play", syncPlayButtonIcon);
   elements.audio.addEventListener("pause", syncPlayButtonIcon);
+  // 【2026-12-03 夜・音楽の点検で追加】歌詞の全画面の ▶ は play() を直接呼ぶため、連続再生と同時に鳴っていた。
+  // どの経路でも必ず通る play の知らせで、連続再生など他の音声を止める（自分は止めない。▶ ボタンの経路と同じ合図）。
+  elements.audio.addEventListener("play", () => notifyPlaybackStarting("liveCallMode"));
   elements.audio.addEventListener("loadedmetadata", updateSeekUI);
   elements.audio.addEventListener("timeupdate", updateSeekUI);
 
