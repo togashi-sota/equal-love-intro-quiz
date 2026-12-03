@@ -117,7 +117,7 @@ async function runRemoteFlowTests() {
     ui.voice.button.click();
     await tick();
     assertEqual([ui.voice.getState().panel, fake.instances.length, readVoiceConsent(storage)], ["remote", 0, null], "マイク入力：初めて押したときは説明だけ（外部の認識を始めない・同意も保存しない）");
-    assertEqual(ui.host.textContent.includes("外部") && ui.host.textContent.includes("自動では質問しません"), true, "マイク入力：説明に「外部に送られることがある」「自動では質問しない」");
+    assertEqual(ui.host.textContent.includes("外部") && ui.host.textContent.includes("自動では質問しません") && ui.host.textContent.includes("音楽が止まることがあります"), true, "マイク入力：説明に「外部に送られることがある」「自動では質問しない」「音楽が止まることがある」");
     ui.host.querySelector(".qa-voice-cancel").click();
     assertEqual([ui.voice.getState().panel, fake.instances.length, storage.map.size], [null, 0, 0], "マイク入力：［使わない］なら、何も始めず何も保存しない");
 
@@ -318,7 +318,7 @@ async function runPrivacyTests() {
   const source = await (await fetch("js/qaVoiceInput.js")).text();
   const code = source.split("\n").filter((line) => !line.trim().startsWith("//")).join("\n");
   assertEqual(/^\s*import\s/m.test(code), false, "マイク入力：ほかのファイルを読まない（答えのエンジン・音楽・Firebase と別の仕組み）");
-  assertEqual(["continuousPlay", "MediaRecorder", "getUserMedia", "fetch(", "firebase", "XMLHttpRequest", "sendBeacon", "indexedDB"].filter((word) => code.includes(word)), [], "マイク入力：録音・送信・音楽のコードを使わない");
+  assertEqual(["continuousPlay", "continuous-play-audio", "notifyPlaybackStarting", "registerPlaybackStopper", "audioSession", "playbackCoordinator", "MediaRecorder", "getUserMedia", "fetch(", "firebase", "XMLHttpRequest", "sendBeacon", "indexedDB"].filter((word) => code.includes(word)), [], "マイク入力：録音・送信・音楽のコード（playbackCoordinator・audioSession・#continuous-play-audio）を使わない");
   assertEqual(code.includes("requestSubmit") || /\.submit\(\)/.test(code), false, "マイク入力：自分で質問を送らない（自動送信しない）");
   assertEqual(QA_DISCLAIMER.includes("声の扱い") && QA_DISCLAIMER.includes("外に送らず"), true, "マイク入力：画面の説明に「声の扱いは使う前に説明する」");
 
