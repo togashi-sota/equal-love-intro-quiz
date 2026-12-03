@@ -97,6 +97,17 @@ function runSetOpTests() {
   assertEqual(last(["斎藤さんがセンターをしてる全員曲を教えて", "元メンバーのなぎさちゃんの方", "そのうちWセンターじゃないのは？"]).text.includes("届いてLOVE YOU♡"), true, "R21 否定：前の一覧から「Wセンターじゃない」曲");
 }
 
+// ---- 収録曲の条件・ほかに・作品の名前を聞く質問 ----
+function runListAndGuardTests() {
+  assertEqual(last(["名字がさいとうの子がセンターをやった表題曲、どれだっけ", "樹愛羅ちゃんの方でお願い", "その曲が表題のシングル、Billboardの初週は何枚？", "同じシングルに収録の全員曲はどれとどれ？"]).text.includes("狂想カタストロフィ"), true, "R21 収録曲＋条件：同じシングルの全員曲");
+  const other = last(["野口衣織が初めてセンターを務めた表題曲は？", "そのシングルの収録曲で、ほかに野口衣織がセンターの曲は？"]);
+  assertEqual(other.text.includes("好きって、言えなかった") && !other.text.startsWith("「Be Selfish」（"), true, "R21 ほかに（曲）：前の答えの曲を除く");
+  assertEqual(last(["野口衣織が初めてセンターを務めた表題曲は？", "そのシングルの収録曲で、ほかに野口衣織がセンターの曲は？", "その曲は何のドラマの主題歌？"]).intent !== "songSummary", true, "R21 何のドラマ：曲の紹介だけの答えは確定しない");
+  assertEqual(last(["2025年に発売された全員曲は？", "その中でセンターが1人だけの曲は？", "その2曲のセンターを、年上の人から順に並べて"]).intent, "memberSortByAttribute", "R21 1つずつ聞いて並べる（その2曲のセンターを年上の順に）");
+  assertEqual(last(["劇薬中毒っていつ出た？", "そのシングルはオリコンの初週で何万枚売れた？"]).text.includes("36万枚"), true, "R21 読めなかった続きを、前の質問の対象（劇薬中毒）で書きかえる");
+  assertEqual(last(["山本杏奈のメンバーカラーは？", "今日の天気は？"]).status !== "answer", true, "R21 関係の無い質問（今日の天気）に前の対象を付けない");
+}
+
 // ---- 速さ：新しい部品で1問の時間が大きく増えていない ----
 function runSpeedTests() {
   const questions = ["佐々木舞香と野口衣織、生まれたのはどっちが先で、何日早い？", "星座がおうし座か、いて座のメンバーはだれ？", "9周年の1日目、オープニングから数えて5番目にやった曲は何？"];
@@ -123,6 +134,7 @@ export async function runQaR21Tests() {
     runDialogFrameTests();
     runArithTests();
     runSetOpTests();
+    runListAndGuardTests();
     runSpeedTests();
   } finally {
     setYoutubeAppearanceSnapshotForTest(null);

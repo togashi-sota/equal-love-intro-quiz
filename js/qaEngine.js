@@ -4493,10 +4493,11 @@ export function answerQuestion(text, options = {}) {
       contextNote = answer.contextNote ?? null;
       // 【R18】「その人が始球式をした球団は？」で前の答えに2人いても、記録があるのが1人だけなら、その人で答える（ほかの人は記録が無いと書く）。
       // 2人以上に記録があれば、今まで通り確かめる
-      if (answer.intent === "ambiguousReference" && (answer.candidates ?? []).length >= 2 && answer.candidates.length <= 4) {
+      // 【R21】候補は6つまで。ほかの候補は「記録が無い」か「答えられない」（答えが出ない）なら、答えが出る1つに決める（答えられることで指す先を決める）
+      if (answer.intent === "ambiguousReference" && (answer.candidates ?? []).length >= 2 && answer.candidates.length <= 6) {
         const tries = answer.candidates.map((candidate) => ({ candidate, inner: answerQuestion(candidate.question, { today }) }));
         const answered = tries.filter((entry) => entry.inner.status === QA_STATUS.ANSWER);
-        const absent = tries.filter((entry) => entry.inner.status === QA_STATUS.NOT_FOUND && entry.inner.reason === "noData");
+        const absent = tries.filter((entry) => (entry.inner.status === QA_STATUS.NOT_FOUND && ["noData", "partialCondition"].includes(entry.inner.reason)) || entry.inner.status === QA_STATUS.UNKNOWN);
         if (answered.length === 1 && answered.length + absent.length === tries.length) {
           const chosen = answered[0];
           answer = { ...chosen.inner, guarded: true };
@@ -4796,6 +4797,12 @@ export function answerQuestion(text, options = {}) {
       answer = byRole;
       route = `${route}+role`;
     }
+    // 【R21】「何のドラマ・アニメ・番組・CM の〜？」（作品の名前を聞く）に、曲や人の紹介だけの答えは確定しない（近い別の情報で代用しない）
+    const asksWorkTitle = !mismatch && !answer.guarded && answer.status === QA_STATUS.ANSWER && /(何|なん)の(ドラマ|アニメ|番組|CM|映画|ゲーム|舞台)|どの(ドラマ|アニメ|番組|CM|映画|ゲーム|舞台)/.test(parsed.raw) && ["songSummary", "memberProfile", "memberIntro"].includes(answer.intent);
+    if (asksWorkTitle) {
+      guard = "answerType:workTitle";
+      answer = notFound("droppedCondition", "聞かれた作品（ドラマ・アニメ・番組など）の名前に当たる答えが見つからないため、答えを確定しません。", { reason: "partialCondition", contextNote: answer.contextNote ?? null });
+    }
     if (mismatch && !byRole) guard = `answerType:${mismatch.key}`;
     if (mismatch && !byRole) answer = notFound("droppedCondition", mismatch.key === "leftover" ? `「${mismatch.label}」の部分に答える仕組みが無いため、答えを確定しません。` : `聞かれた${mismatch.label}に当たる答えが見つからないため、答えを確定しません。`, { reason: "partialCondition", details: ["聞き方を変えると答えられることがあります。"], contextNote: answer.contextNote ?? null, unhandledCondition: mismatch.key });
     // 【R17】「〜を演じたメンバーが…」「〜に出たメンバーの…」：その人が誰かを決められないまま（2段の質問として答えていないのに）答えない
@@ -4815,6 +4822,24 @@ export function answerQuestion(text, options = {}) {
       // 2人以上のメンバー：全員が関わる登録の文（個人活動）から探してから止める
       const together = uncovered.kind === "member" && parsed.memberIds.length >= 2 ? answerMemberText(parsed.memberIds[0], parsed.raw, parsed.entities.map((entity) => entity.term), { withAll: parsed.memberIds, today }) : null;
       answer = together ? result(together.status, together.intent, together) : notFound("droppedCondition", `「${uncovered.label}」の条件を組み合わせて調べる仕組みが無いため、答えを確定しません。`, { reason: "partialCondition", details: ["条件を1つずつ聞くと答えられることがあります。"], contextNote: answer.contextNote ?? null, unhandledCondition: uncovered.kind });
+    }
+    // 【R21】作品の収録曲の答え（tracksOfWork）に、質問の曲の条件（カップリング・全員曲・ユニット曲・センター）が残っていれば、
+    // 収録曲をその条件で絞る（関係「収録」＋条件。条件をぜんぶ読めたときだけ）
+    // （会話の続きで聞き直した文が条件を落としていることがあるので、条件はもとの質問から読む）
+    const conditionText = /カップリング|全員曲|ユニット曲|ソロ曲|センター|人で歌|表題曲以外/.test(original.raw) ? original : parsed;
+    if (answer.status === QA_STATUS.ANSWER && answer.intent === "tracksOfWork" && answer.resultSet?.items?.length && /カップリング|全員曲|ユニット曲|ソロ曲|センター|人で歌|表題曲以外/.test(conditionText.raw)) {
+      const { constraints, unclassified } = extractSongConstraints(conditionText.raw.replace(/(その|この|同じ|さっきの)(シングル|CD|作品|アルバム)(に|の)?/g, " ").replace(/収録(の|曲|されて(い)?る)?|入って(い)?る|入ってる/g, " "), today, conditionText.entities ?? [], { withWork: true });
+      const coupling = /カップリング/.test(conditionText.raw);
+      const tests = [...constraints.map((constraint) => constraint.test), ...(coupling ? [(song) => song.category !== CATEGORY.TITLE_TRACK] : [])];
+      if (tests.length && !unclassified) {
+        const songs = answer.resultSet.items.map((item) => SONG_BY_ID.get(item.songId ?? item.id)).filter((song) => song && tests.every((test) => test(song)));
+        const work = WORK_BY_ID.get(answer.subjectWorkId);
+        const label = [coupling ? "カップリング" : null, ...constraints.map((constraint) => constraint.label)].filter(Boolean).join("・");
+        answer = songs.length
+          ? result(QA_STATUS.ANSWER, "tracksFiltered", { subjectWorkId: answer.subjectWorkId, text: `「${work?.title ?? ""}」の収録曲で「${label}」に当てはまるのは、${songs.map((song) => `「${song.title}」${song.center?.length ? `（センター ${song.center.join("・")}）` : ""}`).join("・")}です。`, resultSet: makeResultSet("song", `「${work?.title ?? ""}」の収録曲（${label}）`, songItems(songs), "given"), answerSongId: songs.length === 1 ? songs[0].id : null, handled: ["negation"], evidence: [cdEvidence(), songEvidence()] })
+          : notFound("tracksFiltered", `「${work?.title ?? ""}」の収録曲に、「${label}」に当てはまる曲はありません（登録上）。`, { reason: "noData", subjectWorkId: answer.subjectWorkId });
+        route = `${route}+tracksFilter`;
+      }
     }
     // 【R21】「もう1人のセンターは誰？」「もう片方は？」：答えの2人のうち、今の質問・前の質問に出た人を除いた1人を答える（集合の「A以外」）
     if (answer.status === QA_STATUS.ANSWER && OTHER_ONE_WORDS.test(original.raw)) {
@@ -4849,6 +4874,19 @@ export function answerQuestion(text, options = {}) {
         // 除いた人は、会話の状態に「話の中の人」として残す（次の「その2人」が、前の人と答えの人を指せるように）
         answer = result(QA_STATUS.ANSWER, answer.intent, { ...answer, text: `${nameOf(previous[0])}のほかは、${rest.map(nameOf).join("・")}です。`, details: [String(answer.text ?? ""), ...(answer.details ?? [])], answerMemberIds: rest, answerMemberId: rest.length === 1 ? rest[0] : null, resultSet: null, contextMemberIds: [previous[0]] });
         contextNote = [contextNote, `前の質問の${nameOf(previous[0])}を除きました。`].filter(Boolean).join(" ");
+      }
+    }
+    // 【R21】「ほかに」（曲）：答えの曲の一覧に、前の答えの曲（1曲）が入っていれば除く（「そのシングルの収録曲で、ほかに野口衣織がセンターの曲は？」）
+    if (conversation && answer.status === QA_STATUS.ANSWER && /ほかに|他に|ほかの曲|他の曲/.test(original.raw) && answer.resultSet?.type === "song" && answer.resultSet.items.length >= 2 && !original.songIds.length) {
+      const lastTurn = (conversation.dialog?.turns ?? [])[0];
+      const frameSongs = [...new Set(lastTurn?.frame?.byKind?.songs ?? [])];
+      const previousSong = frameSongs.length === 1 ? frameSongs[0] : parseQuestion(lastTurn?.effectiveQuestion ?? lastTurn?.question ?? "").songIds.length === 1 ? parseQuestion(lastTurn?.effectiveQuestion ?? lastTurn?.question ?? "").songIds[0] : null;
+      const items = answer.resultSet.items;
+      if (previousSong && items.some((item) => (item.songId ?? item.id) === previousSong)) {
+        const rest = items.filter((item) => (item.songId ?? item.id) !== previousSong);
+        const restSongs = rest.map((item) => SONG_BY_ID.get(item.songId ?? item.id)).filter(Boolean);
+        answer = result(QA_STATUS.ANSWER, answer.intent, { ...answer, text: `「${SONG_BY_ID.get(previousSong)?.title}」のほかは、${restSongs.map((song) => `「${song.title}」`).join("・")}です。`, details: [String(answer.text ?? ""), ...(answer.details ?? [])], resultSet: makeResultSet("song", `${answer.resultSet.label}（前の答えの曲を除く）`, songItems(restSongs), "given"), answerSongId: restSongs.length === 1 ? restSongs[0].id : null });
+        contextNote = [contextNote, `前の答えの「${SONG_BY_ID.get(previousSong)?.title}」を除きました。`].filter(Boolean).join(" ");
       }
     }
     // 【R21】演算の型（曜日・経った日数・あと何日・2つの日の間・そのときの年齢・2つの値の差）：
