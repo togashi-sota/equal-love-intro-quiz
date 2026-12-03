@@ -94,6 +94,34 @@ function runSetAndCompareTests() {
   assertEqual(ask("ズルいよ ズルいねのオリコンの集計で最初の週に何万枚いった？").text.includes("初週"), true, "R22 言い換え：「最初の週に何万枚」→初週売上");
 }
 
+// ---- 答えが決まらなかったあとの「その人」・2段の質問・生まれた年・曲を基準にした前後・指す言葉と曲名の2曲 ----
+function runCascadeAndHopTests() {
+  const cascade = askFlow(["佐々木舞香の誕生日は？", "ナツマトペのMVの監督は？", "その人の出身は？"]);
+  assertEqual(cascade[2].intent === "unresolvedReference" && !cascade[2].text.includes("愛知"), true, "R22 続き：答えの人が決まらなかったあとの「その人」を前の話題の人で答えない");
+  const named = askFlow(["佐々木舞香の好きな食べ物は？", "その人の誕生日は？"]);
+  assertEqual(named[1].text.includes("佐々木舞香"), true, "R22 続き：人を答えとして聞いていない質問のあとは「その人」を今まで通り読む");
+  const hop = ask("齊藤なぎさが卒業した年に出た表題曲は？");
+  assertEqual(hop.trace?.route === "yearHop" && hop.text.includes("2023年"), true, "R22 2段の質問：「卒業した年に出た表題曲」");
+  const firstHop = ask("髙松瞳がセンターの曲が初めて出た年に発売されたシングルは？");
+  assertEqual(firstHop.trace?.route === "yearHop" && firstHop.text.includes("2017年"), true, "R22 2段の質問：「センターの曲が初めて出た年」");
+  const decade = ask("1990年代に生まれた現役メンバーは？");
+  assertEqual(decade.intent === "bornYearGroup" && decade.text.includes("4人"), true, "R22 生まれた年：年代で集める");
+  const sameYear = askFlow(["野口衣織の誕生日は？", "同じ年に生まれたメンバーはほかに誰がいる？"]);
+  assertEqual(sameYear[1].intent === "bornYearGroup" && sameYear[1].text.includes("佐々木舞香") && !(sameYear[1].answerMemberIds ?? []).includes("noguchi-iori"), true, "R22 生まれた年：話題の人と同じ年（本人は除く）");
+  const after = ask("絶対アイドル辞めないでよりあとに発売された表題曲をすべて");
+  assertEqual(after.intent === "tracksFiltered" && after.text.includes("とくべチュ、して") && !after.text.includes("呪って呪って」・"), true, "R22 前後：基準の曲よりあとに出た表題曲");
+  const pair = askFlow(["絶対アイドル辞めないでのセンターは？", "その曲と恋人以上、好き未満は、どっちが先に出た？"]);
+  assertEqual(pair[1].intent === "compareTwo" && pair[1].text.includes("絶対アイドル辞めないで") && !pair[1].text.includes("佐々木舞香"), true, "R22 指す言葉と曲名：2曲を比べる（前の人を足さない）");
+  const early = askFlow(["さいとうさんがセンターをやった表題曲を知りたい", "なぎさちゃんのほう", "その2曲、リリースが早かったのはどっち？", "早いほうの曲は何枚目のシングルの表題曲？"]);
+  assertEqual(early[3].text.includes("6枚目"), true, "R22 選ぶ：2曲を比べたあとの「早いほうの曲」");
+  const title = ask("あの子コンプレックスの発売日は？");
+  assertEqual(title.text.includes("2022年5月25日"), true, "R22 指す言葉：曲名の「あの子」を人を指す言葉にしない");
+  assertEqual(ask("ナツマトペが初めてセトリに出てくるのはどのライブ？").intent, "songPerformances", "R22 言い換え：セトリに初めて出てくる");
+  assertEqual(ask("ROCK IN JAPAN 2026に出たとき、1曲目のあとに続けて歌ったのは？").text.includes("恋、はじめました。"), true, "R22 言い換え：1曲目のあと→2曲目");
+  assertEqual(canonicalizeQuestion("20thシングルから21stシングルの発売まで何日空いた？"), null, "R22 言い換え：2つの日の間は「あと何日」にしない");
+  assertEqual(ask("まいかちゃんって好きな人いるのかな").status, "refuse", "R22 断る：私生活の推測");
+}
+
 // ---- 報告用にコピーの文 ----
 function runReportTextTests() {
   const answer = { ...ask("劇薬中毒のセンターは？"), question: "劇薬中毒のセンターは？" };
@@ -121,6 +149,7 @@ export async function runQaR22Tests() {
     runTopicShiftTests();
     runMvTests();
     runSetAndCompareTests();
+    runCascadeAndHopTests();
     runReportTextTests();
     runSpeedTests();
   } finally {
