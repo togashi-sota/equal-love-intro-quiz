@@ -75,6 +75,7 @@ import { resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByP
 import { answerCompareNamed, readCompareAttribute, compareTwo, splitSortClause, sortMembersByAttribute } from "./qaCompare.js";
 import { readSetOp, answerSetOp } from "./qaSetOps.js";
 import { findAnswerKindMismatch } from "./qaAnswerKind.js";
+import { splitMultiAsk } from "./qaMultiAsk.js";
 import { ensureDialog, buildAnswerFrame, recordDialogTurn, clarifyCandidatesOf, resolveClarifyReply, markClarifyChosen, rewriteCandidateSet, findBackReference, splitClarifyReplyTail } from "./qaDialog.js";
 import { answerMoreFacts } from "./qaMoreFacts.js";
 import { resolveMemberPhrase, findRecordsByName } from "./qaPeoplePaths.js";
@@ -4625,6 +4626,20 @@ export function answerQuestion(text, options = {}) {
       }
     }
     if (answer && !route) route = "memberPhrase";
+    // 【R20→R21】1つの質問で2つを聞く（「出身とメンバーカラー」「最初と最後の曲」）：分けて1つずつ答え、両方答えられたときだけ答えにする（js/qaMultiAsk.js）
+    const asks = !answer && !options.noMultiAsk ? splitMultiAsk(original.raw) : null;
+    if (asks) {
+      const parts = asks.map((asked) => ({ item: { id: asked, name: asked.replace(/[？?]$/, "") }, answer: answerQuestion(asked, { today, noMultiAsk: true }) }));
+      if (parts.every((part) => part.answer.status === QA_STATUS.ANSWER)) {
+        const songIds = parts.map((part) => part.answer.answerSongId).filter(Boolean);
+        const memberIds = [...new Set(parts.flatMap((part) => [...(part.answer.answerMemberIds ?? []), part.answer.answerMemberId].filter(Boolean)))];
+        answer = { ...combineMappedAnswers(parts), intent: "multiAsk", answerMemberIds: memberIds, answerSongIds: undefined };
+        // 2つとも曲の答え（最初と最後の曲）なら、答えの曲の一覧にする（次の「その2曲」が指せるように）
+        if (songIds.length === parts.length) answer.resultSet = makeResultSet("song", "聞かれた曲", songIds.map((id) => ({ id, songId: id, type: "song", label: SONG_BY_ID.get(id)?.title ?? id, search: normalizeTerm(SONG_BY_ID.get(id)?.title ?? "") })), "given");
+        contextNote = `2つのこと（${asks.map((asked) => asked.replace(/[？?]$/, "")).join("・")}）を分けて答えています。`;
+        route = "multiAsk";
+      }
+    }
     // 【R17】質問を分けて答える（前半を先に答えて、1つに決まったときだけ）
     if (!answer && !options.noDecompose) {
       const first = decide(original, today);
