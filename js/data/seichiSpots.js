@@ -6,7 +6,7 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 195 件（確認済み 163・ファン調査による推定 32）／
+// 【件数】スポット 224 件（確認済み 190・ファン調査による推定 34）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）17 件
 // 【v2 の追加（2026-12-03）】調査担当 S1・S2・S3 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した
 //   （C:\EqualLove-seichi-research\v2\verify\merge.mjs ・判断と理由は v2\VERIFY_LOG.md）。既存の spotId は変えていない。
@@ -3966,7 +3966,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "諸橋沙夏のはしご酒企画の第4回の説明文に「浅草」「ホッピー通り」と書かれている。どのお店に入ったかは説明文に無い／はしご酒の動画の題名とハッシュタグにホッピー通りと明記（店名は説明欄に無い）",
+    "evidence": "諸橋沙夏のはしご酒企画（つんはしご）第4回の題名・説明文に「浅草」「ホッピー通り」とある。動画の字幕で、1軒目「金華園」（通りから一本入った路地）・2軒目「酒処 えびす」（通り沿い）と店名が出る",
     "visit": "ok",
     "cautions": [
       "飲食店が並ぶ通り。お店の前や店内での撮影はお店の許可を取る",
@@ -7495,7 +7495,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンのロケ地調査（てゆーか、ロケ地ってどこ？・はやぶさのブログ・ほかのファンのブログ。検索で見たロケ地まとめサイトも同じ）が、「BPM170の君へ」MV の走る場面の多くを、隣り合う春海橋公園（都立の海上公園）と豊洲公園（区立）としている。公式の発表は無い。2 つの公園は隣り合うので 1 か所にまとめた",
+    "evidence": "ファンのロケ地調査（てゆーか、ロケ地ってどこ？・はやぶさのブログ・ほかのファンのブログ。検索で見たロケ地まとめサイトも同じ）が、「BPM170の君へ」MV の走る場面の多くを、隣り合う春海橋公園（都立の海上公園）と豊洲公園（区立）としている。公式の発表は無い。2 つの公園は隣り合うので 1 か所にまとめた。なお、同じファンの一人は後の記事で、別の MV の場面を説明するときに豊洲ぐるり公園を「BPM170 で知られる場所」と書いており、場面によっては説が分かれる",
     "visit": "ok",
     "cautions": [
       "公園の利用ルールに従う。遊具・広場はほかの利用者（特に子ども）を優先する",
@@ -7528,5 +7528,1100 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-03",
     "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "iwaki-akaoni",
+    "name": "赤鬼（いわき駅前の居酒屋）",
+    "prefecture": "福島県",
+    "city": "いわき市",
+    "address": "福島県いわき市平字白銀町3-1",
+    "lat": 37.057,
+    "lng": 140.8946,
+    "precision": "facility",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルのはしご酒（いわき編）の動画内に「1軒目 赤鬼さん」のテロップと店の看板が出る",
+    "visit": "ok",
+    "cautions": [
+      "営業中のお店。撮影目的の長居・店内での無断撮影はしない",
+      "営業時間・定休日はお店の告知で確認",
+      "動画は2024年7月の公開。今の営業はお店の告知で確かめてから行く",
+      "お酒を出すお店です（20歳未満の飲酒は禁止）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（はしご酒 いわき編。動画内のテロップ）",
+        "url": "https://www.youtube.com/watch?v=YEfEA3jOgwE"
+      },
+      {
+        "label": "ホットペッパーグルメ（赤鬼の店舗情報・住所）",
+        "url": "https://www.hotpepper.jp/strJ000297216/"
+      },
+      {
+        "label": "国土地理院 住所検索（福島県いわき市平字白銀町3-1、番地まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A6%8F%E5%B3%B6%E7%9C%8C%E3%81%84%E3%82%8F%E3%81%8D%E5%B8%82%E5%B9%B3%E5%AD%97%E7%99%BD%E9%8A%80%E7%94%BA3-1"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "koenji-yakiton-nagara",
+    "name": "やきとん長良（高円寺）",
+    "prefecture": "東京都",
+    "city": "杉並区",
+    "address": "東京都杉並区高円寺南3-58-18 山本ビル1F",
+    "lat": 35.7052,
+    "lng": 139.6489,
+    "precision": "facility",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルのはしご酒（高円寺編）の動画内に「2軒目「やきとん長良」」の字幕が出る。最後にも3店の名前を挙げたお礼の字幕がある",
+    "visit": "ok",
+    "cautions": [
+      "営業中のお店。撮影目的の長居・店内での無断撮影はしない",
+      "営業時間・定休日はお店の告知で確認",
+      "動画は2024年12月の公開。今の営業はお店の告知で確かめてから行く",
+      "お酒を出すお店です（20歳未満の飲酒は禁止）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（はしご酒 高円寺編。動画内の字幕）",
+        "url": "https://www.youtube.com/watch?v=BPvNgGIKoeU"
+      },
+      {
+        "label": "ホットペッパーグルメ（やきとん長良 NAGARA 高円寺の地図・住所）",
+        "url": "https://www.hotpepper.jp/strJ003516082/map/"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都杉並区高円寺南3-58-18、番地まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%9D%89%E4%B8%A6%E5%8C%BA%E9%AB%98%E5%86%86%E5%AF%BA%E5%8D%973-58-18"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "koenji-manma-jiima",
+    "name": "まんまじぃま（高円寺）",
+    "prefecture": "東京都",
+    "city": "杉並区",
+    "address": "東京都杉並区高円寺南4-27-18 ケーアイ高円寺ビル1F",
+    "lat": 35.704,
+    "lng": 139.6502,
+    "precision": "facility",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルのはしご酒（高円寺編）の動画内に「3軒目「まんまじぃま」」の字幕が出る。最後にも3店の名前を挙げたお礼の字幕がある",
+    "visit": "ok",
+    "cautions": [
+      "営業中のお店。撮影目的の長居・店内での無断撮影はしない",
+      "営業時間・定休日はお店の告知で確認",
+      "動画は2024年12月の公開。今の営業はお店の告知で確かめてから行く",
+      "お酒を出すお店です（20歳未満の飲酒は禁止）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（はしご酒 高円寺編。動画内の字幕）",
+        "url": "https://www.youtube.com/watch?v=BPvNgGIKoeU"
+      },
+      {
+        "label": "高円寺百貨店（まんまじぃまの店舗紹介）",
+        "url": "https://koenji-depart.com/shop_info/manma-jima/"
+      },
+      {
+        "label": "ヒトサラ（まんまじぃまの店舗情報・住所）",
+        "url": "https://hitosara.com/0031254372/"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都杉並区高円寺南4-27-18、番地まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%9D%89%E4%B8%A6%E5%8C%BA%E9%AB%98%E5%86%86%E5%AF%BA%E5%8D%974-27-18"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "numazuko-kaisho-zero-ueno",
+    "name": "沼津港 海将 zero 上野店",
+    "prefecture": "東京都",
+    "city": "台東区",
+    "address": "東京都台東区上野6-9-13 1F",
+    "lat": 35.7104,
+    "lng": 139.7751,
+    "precision": "facility",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルのはしご酒（上野編）の動画内に「1軒目「沼津港海将zero」」の字幕が出る。上野にある「海将 zero」は上野店（店の公式ページで住所を確認）",
+    "visit": "ok",
+    "cautions": [
+      "営業中のお店。撮影目的の長居・店内での無断撮影はしない",
+      "営業時間・定休日はお店の告知で確認",
+      "動画は2025年11月の公開。今の営業はお店の告知で確かめてから行く",
+      "お酒を出すお店です（20歳未満の飲酒は禁止）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（はしご酒 上野編。動画内の字幕）",
+        "url": "https://www.youtube.com/watch?v=Hj0HB_c5yKw"
+      },
+      {
+        "label": "沼津港 海将 zero 上野店 公式ページ（ぐるなび）",
+        "url": "https://gdcm102.gorp.jp/"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都台東区上野6-9-13、番地まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E5%8F%B0%E6%9D%B1%E5%8C%BA%E4%B8%8A%E9%87%8E6-9-13"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "hareruya-shinbashi",
+    "name": "個室居酒屋 晴れる屋 新橋店",
+    "prefecture": "東京都",
+    "city": "港区",
+    "address": "東京都港区新橋4-9-1 新橋プラザビル B102",
+    "lat": 35.6642,
+    "lng": 139.7565,
+    "precision": "facility",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルのつんはしご（新橋編）の動画内に「一軒目「晴れる屋」」の字幕。新橋にある晴れる屋は新橋店（店の公式サイトで住所を確認）。個室の店内の様子も一致",
+    "visit": "ok",
+    "cautions": [
+      "営業中のお店。撮影目的の長居・店内での無断撮影はしない",
+      "営業時間・定休日はお店の告知で確認",
+      "動画は2026年2月の公開。今の営業はお店の告知で確かめてから行く",
+      "個室の居酒屋。ほかのお客さんの部屋をのぞかない",
+      "お酒を出すお店です（20歳未満の飲酒は禁止）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（つんはしご 新橋編。動画内の字幕）",
+        "url": "https://www.youtube.com/watch?v=K7CCROY8Xm4"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都港区新橋4-9-1、番地まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%AF%E5%8C%BA%E6%96%B0%E6%A9%8B4-9-1"
+      },
+      {
+        "label": "個室居酒屋 晴れる屋 新橋店 公式ページ（ぐるなび）",
+        "url": "https://gf1a609.gorp.jp/"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "fukuenya-shinbashi",
+    "name": "福炎や（新橋）",
+    "prefecture": "東京都",
+    "city": "港区",
+    "address": "東京都港区新橋2-9-6 烏森神社ビル4F",
+    "lat": 35.6669,
+    "lng": 139.7566,
+    "precision": "facility",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルのつんはしご（新橋編）の動画内に「二軒目「福炎や」」の字幕（新橋の1店舗だけの店）",
+    "visit": "ok",
+    "cautions": [
+      "営業中のお店。撮影目的の長居・店内での無断撮影はしない",
+      "営業時間・定休日はお店の告知で確認",
+      "動画は2026年2月の公開。今の営業はお店の告知で確かめてから行く",
+      "ビルの4階の個室居酒屋",
+      "お酒を出すお店です（20歳未満の飲酒は禁止）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（つんはしご 新橋編。動画内の字幕）",
+        "url": "https://www.youtube.com/watch?v=K7CCROY8Xm4"
+      },
+      {
+        "label": "ホットペッパーグルメ（福炎や 新橋の店舗情報・住所）",
+        "url": "https://www.hotpepper.jp/strJ000711062/"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都港区新橋2-9-6、番地まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%AF%E5%8C%BA%E6%96%B0%E6%A9%8B2-9-6"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "asakusa-kaminarimon-nakamise",
+    "name": "雷門・仲見世通り（浅草寺の参道）",
+    "prefecture": "東京都",
+    "city": "台東区",
+    "address": "東京都台東区浅草1-2（雷門）〜浅草寺の参道",
+    "lat": 35.7111,
+    "lng": 139.7964,
+    "precision": "area",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルの浅草ロケ動画で、雷門の大ちょうちんの前で4人が並び、「仲見世通りに来ています」の字幕が出る",
+    "visit": "ok",
+    "cautions": [
+      "参道は観光客で混み合う。通行の妨げになる場所で立ち止まって撮影しない",
+      "お店の商品や店内を撮るときはお店に断る"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（浅草の初詣ロケ。動画内の字幕・雷門の映像）",
+        "url": "https://www.youtube.com/watch?v=YRwk6TmnUmU"
+      },
+      {
+        "label": "OpenStreetMap（雷門の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E9%9B%B7%E9%96%80%20%E5%8F%B0%E6%9D%B1%E5%8C%BA"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-in-area"
+  },
+  {
+    "spotId": "yomiuriland",
+    "name": "よみうりランド",
+    "prefecture": "東京都",
+    "city": "稲城市",
+    "address": "東京都稲城市矢野口（よみうりランド）",
+    "lat": 35.6252,
+    "lng": 139.5188,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルの「The 5th Special Movie」の説明欄に「ロケーション協力：よみうりランド」。動画では夜のイルミネーションの前で踊る",
+    "visit": "ok",
+    "cautions": [
+      "入園は有料。営業日・営業時間・イルミネーションの開催期間は公式で確認",
+      "園内の撮影ルールに従う（ほかのお客さんが写り込まないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（The 5th Special Movie の説明欄）",
+        "url": "https://www.youtube.com/watch?v=fvVnvK12ZAE"
+      },
+      {
+        "label": "OpenStreetMap（よみうりランドの位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E3%82%88%E3%81%BF%E3%81%86%E3%82%8A%E3%83%A9%E3%83%B3%E3%83%89"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "ikazuchi-kitamatsudo-honten",
+    "name": "雷 北松戸本店（ラーメン）",
+    "prefecture": "千葉県",
+    "city": "松戸市",
+    "address": "千葉県松戸市北松戸3-1-76",
+    "lat": 35.8023,
+    "lng": 139.9148,
+    "precision": "facility",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "大谷映美里の個人 YouTube「みりにゃと申します。」の動画の説明文の「撮影協力」に「雷 北松戸本店」",
+    "visit": "ok",
+    "cautions": [
+      "営業中のお店。撮影目的の長居・店内での無断撮影はしない",
+      "営業時間・定休日はお店の告知で確認",
+      "行列ができやすいお店。並ぶときは近所の迷惑にならないように"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
+        "url": "https://www.youtube.com/watch?v=MYDcp3vSmxI"
+      },
+      {
+        "label": "ホットペッパーグルメ（雷 本店の店舗情報・住所）",
+        "url": "https://www.hotpepper.jp/strJ000811874/"
+      },
+      {
+        "label": "国土地理院 住所検索（千葉県松戸市北松戸3-1-76、番地まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%8D%83%E8%91%89%E7%9C%8C%E6%9D%BE%E6%88%B8%E5%B8%82%E5%8C%97%E6%9D%BE%E6%88%B83-1-76"
+      },
+      {
+        "label": "中華蕎麦とみ田 公式（店舗案内：雷 北松戸本店）",
+        "url": "https://www.tomita-cocoro.jp/kaminari.html"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "edomondo-nakano",
+    "name": "えどもんど 中野（ラーメン）",
+    "prefecture": "東京都",
+    "city": "中野区",
+    "address": "東京都中野区中野5-56-12",
+    "lat": 35.7085,
+    "lng": 139.6662,
+    "precision": "facility",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "大谷映美里の個人 YouTube「みりにゃと申します。」の動画の説明文の「撮影協力」に「えどもんど 中野」",
+    "visit": "ok",
+    "cautions": [
+      "営業中のお店。撮影目的の長居・店内での無断撮影はしない",
+      "営業時間・定休日はお店の告知で確認",
+      "行列ができやすいお店。並ぶときは近所の迷惑にならないように"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
+        "url": "https://www.youtube.com/watch?v=1QLZfSE6X3Q"
+      },
+      {
+        "label": "なかのく通信（えどもんど中野の開店の記事・住所）",
+        "url": "https://nakanoku2shin.com/archives/21621836.html"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都中野区中野5-56-12、番地まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E4%B8%AD%E9%87%8E%E5%8C%BA%E4%B8%AD%E9%87%8E5-56-12"
+      },
+      {
+        "label": "SUSURU TV.（えどもんど 中野の店舗情報・営業時間）",
+        "url": "https://www.susurulab.co.jp/edomondonakano/"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "moko-tanmen-nakamoto-kamiitabashi",
+    "name": "蒙古タンメン中本 上板橋本店",
+    "prefecture": "東京都",
+    "city": "板橋区",
+    "address": "東京都板橋区常盤台4-33-3 浅香ビル201",
+    "lat": 35.7639,
+    "lng": 139.6762,
+    "precision": "facility",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "大谷映美里の個人 YouTube「みりにゃと申します。」の動画の説明文の「撮影協力」に「蒙古タンメン中本 本店」",
+    "visit": "ok",
+    "cautions": [
+      "営業中のお店。撮影目的の長居・店内での無断撮影はしない",
+      "営業時間・定休日はお店の告知で確認",
+      "行列ができやすいお店。並ぶときは近所の迷惑にならないように"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
+        "url": "https://www.youtube.com/watch?v=B-BrYhxEh9I"
+      },
+      {
+        "label": "蒙古タンメン中本 公式サイト（会社概要の店舗一覧）",
+        "url": "https://www.moukotanmen-nakamoto.com/company/"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都板橋区常盤台4-33-3、番地まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%9D%BF%E6%A9%8B%E5%8C%BA%E5%B8%B8%E7%9B%A4%E5%8F%B04-33-3"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "hankyu-umeda-main-store",
+    "name": "阪急うめだ本店",
+    "prefecture": "大阪府",
+    "city": "大阪市北区",
+    "address": "大阪府大阪市北区角田町8-7",
+    "lat": 34.7021,
+    "lng": 135.4985,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "大谷映美里がプロデュースするブランド Rosé Muse の大阪で初めてのポップアップ（3階、2024年3月・期間限定）を本人が訪れた動画。説明文に会場と住所",
+    "visit": "ok",
+    "cautions": [
+      "ポップアップは2024年3月の期間限定で終わっている（今は同じ売り場は無い）",
+      "百貨店の売り場での撮影はお店のルールに従う"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文に会場・住所）",
+        "url": "https://www.youtube.com/watch?v=4ZQll47SZno"
+      },
+      {
+        "label": "国土地理院 住所検索（大阪府大阪市北区角田町8-7、番地まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%A4%A7%E9%98%AA%E5%BA%9C%E5%A4%A7%E9%98%AA%E5%B8%82%E5%8C%97%E5%8C%BA%E8%A7%92%E7%94%B0%E7%94%BA8-7"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "showa-kinen-park",
+    "name": "国営昭和記念公園",
+    "prefecture": "東京都",
+    "city": "立川市",
+    "address": "東京都立川市・昭島市（国営昭和記念公園）",
+    "lat": 35.7123,
+    "lng": 139.3943,
+    "precision": "area",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "大谷映美里が本人の Instagram（2026-05-05）のハッシュタグで「国営昭和記念公園」と施設名を出した（投稿の公開情報で確認）。同じ時期の個人 YouTube のピクニックの回は、公園名の字幕は無い",
+    "visit": "ok",
+    "cautions": [
+      "入園は有料。開園時間・花の見ごろは公式で確認",
+      "広い公園。ほかの利用者が写り込まないように撮影する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "大谷映美里 公式 Instagram（2026-05-05。ハッシュタグに施設名）",
+        "url": "https://www.instagram.com/p/DX9QrjPiSai/"
+      },
+      {
+        "label": "OpenStreetMap（国営昭和記念公園の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E5%9B%BD%E5%96%B6%E6%98%AD%E5%92%8C%E8%A8%98%E5%BF%B5%E5%85%AC%E5%9C%92"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "omicho-market",
+    "name": "近江町市場（金沢）",
+    "prefecture": "石川県",
+    "city": "金沢市",
+    "address": "石川県金沢市上近江町（近江町市場）",
+    "lat": 36.5719,
+    "lng": 136.6558,
+    "precision": "area",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "大谷映美里の個人 YouTube の金沢旅行の回。説明文のハッシュタグに「#近江町市場」があり、動画に市場の通路と鮮魚の店が映る",
+    "visit": "ok",
+    "cautions": [
+      "市場のお店の商品・人を撮るときはお店に断る",
+      "通路で立ち止まって長く撮影しない",
+      "営業時間・定休日は市場の公式で確認"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（金沢旅行の回の説明文）",
+        "url": "https://www.youtube.com/watch?v=6loT5JM_yQo"
+      },
+      {
+        "label": "OpenStreetMap（近江町市場の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "umihotaru-pa",
+    "name": "海ほたるパーキングエリア（東京湾アクアライン）",
+    "prefecture": "千葉県",
+    "city": "木更津市",
+    "address": "千葉県木更津市中島地先 海ほたる",
+    "lat": 35.463,
+    "lng": 139.8764,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "大谷映美里の個人 YouTube の題名に「木更津アウトレットとコストコと海ほたるに行ってきた」と明記",
+    "visit": "ok",
+    "cautions": [
+      "高速道路（アクアライン）の中のパーキングエリア。車・高速バスで行く",
+      "展望デッキは風が強い日がある"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（題名・説明文）",
+        "url": "https://www.youtube.com/watch?v=JxiV1tdmbgQ"
+      },
+      {
+        "label": "OpenStreetMap（海ほたるPA の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E6%B5%B7%E3%81%BB%E3%81%9F%E3%82%8B"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "karuizawa-prince-shopping-plaza",
+    "name": "軽井沢・プリンスショッピングプラザ",
+    "prefecture": "長野県",
+    "city": "北佐久郡軽井沢町",
+    "address": "長野県北佐久郡軽井沢町軽井沢",
+    "lat": 36.3392,
+    "lng": 138.6331,
+    "precision": "facility",
+    "category": "shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "大谷映美里の個人 YouTube の説明文は「軽井沢アウトレット」まで。軽井沢のアウトレットはここだけなので施設を推定（千歳・木更津のアウトレットと同じ判断）。公式の施設名の明記は無い",
+    "visit": "ok",
+    "cautions": [
+      "営業時間は公式で確認",
+      "店内の撮影はお店のルールに従う"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
+        "url": "https://www.youtube.com/watch?v=_TClQ4Pf4sg"
+      },
+      {
+        "label": "OpenStreetMap（軽井沢・プリンスショッピングプラザの位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E8%BB%BD%E4%BA%95%E6%B2%A2%E3%83%BB%E3%83%97%E3%83%AA%E3%83%B3%E3%82%B9%E3%82%B7%E3%83%A7%E3%83%83%E3%83%94%E3%83%B3%E3%82%B0%E3%83%97%E3%83%A9%E3%82%B6"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "kiyomizu-dera",
+    "name": "清水寺（仁王門・清水坂の参道）",
+    "prefecture": "京都府",
+    "city": "京都市東山区",
+    "address": "京都府京都市東山区清水1丁目",
+    "lat": 34.9943,
+    "lng": 135.7844,
+    "precision": "area",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルの大阪＆京都旅の動画に「#清水寺参道で食べ歩き」「#清水寺」の字幕が出て、仁王門の前でメンバーが話す",
+    "visit": "ok",
+    "cautions": [
+      "参拝の場所。境内のきまり（撮影禁止の場所など）に従う",
+      "参道は混み合う。立ち止まって長く撮影しない"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（大阪＆京都旅。動画内の字幕）",
+        "url": "https://www.youtube.com/watch?v=YgOd8ZpFaUU"
+      },
+      {
+        "label": "OpenStreetMap（清水寺の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E6%B8%85%E6%B0%B4%E5%AF%BA%20%E4%BA%AC%E9%83%BD%E5%B8%82%E6%9D%B1%E5%B1%B1%E5%8C%BA"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "yasaka-koshindo",
+    "name": "八坂庚申堂（金剛寺）",
+    "prefecture": "京都府",
+    "city": "京都市東山区",
+    "address": "京都府京都市東山区金園町（八坂庚申堂）",
+    "lat": 34.9984,
+    "lng": 135.7788,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルの大阪＆京都旅の動画に「#八坂庚申堂」の字幕が出て、色とりどりのくくり猿の前でメンバーが写る",
+    "visit": "ok",
+    "cautions": [
+      "お寺の境内。参拝の人のじゃまにならないように撮影する",
+      "混雑時は長く場所を取らない"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（大阪＆京都旅。動画内の字幕）",
+        "url": "https://www.youtube.com/watch?v=YgOd8ZpFaUU"
+      },
+      {
+        "label": "OpenStreetMap（八坂庚申堂の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E5%85%AB%E5%9D%82%E5%BA%9A%E7%94%B3%E5%A0%82"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "nishiki-market",
+    "name": "錦市場（京都）",
+    "prefecture": "京都府",
+    "city": "京都市中京区",
+    "address": "京都府京都市中京区錦小路通",
+    "lat": 35.005,
+    "lng": 135.7656,
+    "precision": "area",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルの大阪＆京都旅の動画に「#錦市場で食べ歩き」の字幕が出る",
+    "visit": "ok",
+    "cautions": [
+      "市場のお店の商品・人を撮るときはお店に断る",
+      "食べ歩きのルール（店先で食べるなど）に従う",
+      "通路で立ち止まって長く撮影しない"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（大阪＆京都旅。動画内の字幕）",
+        "url": "https://www.youtube.com/watch?v=YgOd8ZpFaUU"
+      },
+      {
+        "label": "OpenStreetMap（錦市場の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E9%8C%A6%E5%B8%82%E5%A0%B4%20%E4%BA%AC%E9%83%BD"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "universal-studios-japan",
+    "name": "ユニバーサル・スタジオ・ジャパン",
+    "prefecture": "大阪府",
+    "city": "大阪市此花区",
+    "address": "大阪府大阪市此花区桜島2-1-33",
+    "lat": 34.6656,
+    "lng": 135.4325,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルの大阪＆京都旅の動画に「USJの様子は写真でお伝えします!」の字幕（パークの中の映像は無く、写真で紹介）",
+    "visit": "ok",
+    "cautions": [
+      "入場は有料。営業日・時間は公式で確認",
+      "パークの撮影ルールに従う（ほかのお客さんが写り込まないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（大阪＆京都旅。動画内の字幕）",
+        "url": "https://www.youtube.com/watch?v=YgOd8ZpFaUU"
+      },
+      {
+        "label": "OpenStreetMap（ユニバーサル・スタジオ・ジャパンの位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E3%83%A6%E3%83%8B%E3%83%90%E3%83%BC%E3%82%B5%E3%83%AB%E3%83%BB%E3%82%B9%E3%82%BF%E3%82%B8%E3%82%AA%E3%83%BB%E3%82%B8%E3%83%A3%E3%83%91%E3%83%B3"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "gigo-shinjuku-kabukicho",
+    "name": "GiGO 新宿歌舞伎町",
+    "prefecture": "東京都",
+    "city": "新宿区",
+    "address": "東京都新宿区歌舞伎町1-21-1 第二東亜会館 2F",
+    "lat": 35.6952,
+    "lng": 139.7013,
+    "precision": "facility",
+    "category": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルのクレーンゲーム企画（大谷・齋藤樹愛羅・髙松）の説明欄に「撮影協力：GiGO 新宿歌舞伎町店」",
+    "visit": "ok",
+    "cautions": [
+      "ゲームセンター。店内の撮影はお店のルールに従う",
+      "夜の歌舞伎町は混み合う。年齢による入店時間の制限に注意"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=4prgY9pFZ4Q"
+      },
+      {
+        "label": "GiGO 公式サイト（GiGO新宿歌舞伎町の店舗情報・住所）",
+        "url": "https://www.gigo.co.jp/shops/shinjuku-kabukicho"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都新宿区歌舞伎町1-21-1、番地まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%96%B0%E5%AE%BF%E5%8C%BA%E6%AD%8C%E8%88%9E%E4%BC%8E%E7%94%BA1-21-1"
+      },
+      {
+        "label": "OpenStreetMap Nominatim（第二東亜会館の建物の代表地点）",
+        "url": "https://nominatim.openstreetmap.org/search?q=%E7%AC%AC%E4%BA%8C%E6%9D%B1%E4%BA%9C%E4%BC%9A%E9%A4%A8&format=jsonv2"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "noborock-shibuya",
+    "name": "NOBOROCK 渋谷店（ボルダリングジム）",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区桜丘町9-1 ビアンクォードビル B1",
+    "lat": 35.6549,
+    "lng": 139.703,
+    "precision": "facility",
+    "category": "facility",
+    "groups": [
+      "equal-love",
+      "not-equal-me"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルのイコノイ合同企画（＝LOVE 山本杏奈と ≠ME 本田珠由記）の説明欄に「撮影協力：NOBOROCK 渋谷店」",
+    "visit": "ok",
+    "cautions": [
+      "利用は有料（初めての人は登録・講習あり）。営業時間は公式で確認",
+      "ほかの利用者を撮らない"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=8BbSwBPmchs"
+      },
+      {
+        "label": "NOBOROCK 公式サイト（渋谷店）",
+        "url": "https://noborock-climbing.com/program/shibuya/"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都渋谷区桜丘町9-1、番地まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%8B%E8%B0%B7%E5%8C%BA%E6%A1%9C%E4%B8%98%E7%94%BA9-1"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "tokyo-skytree-town",
+    "name": "東京スカイツリータウン（ソラマチ広場）",
+    "prefecture": "東京都",
+    "city": "墨田区",
+    "address": "東京都墨田区押上1丁目（東京スカイツリータウン）",
+    "lat": 35.7101,
+    "lng": 139.8107,
+    "precision": "area",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルの山本杏奈「真夜中Labo」コラボ企画の説明欄に、お化け屋敷（無顔／MUGAN）は東京スカイツリータウン・ソラマチ広場で開催と明記（2021年10月まで）。※既存の「すみだ水族館」と同じ複合施設の中",
+    "visit": "ok",
+    "cautions": [
+      "お化け屋敷は2021年10月までの期間限定で、今は無い",
+      "広場は催しによって様子が変わる"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=SjXTQs_-wZQ"
+      },
+      {
+        "label": "OpenStreetMap（東京スカイツリーの位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E6%9D%B1%E4%BA%AC%E3%82%B9%E3%82%AB%E3%82%A4%E3%83%84%E3%83%AA%E3%83%BC"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "hamarikyu-gardens",
+    "name": "浜離宮恩賜庭園",
+    "prefecture": "東京都",
+    "city": "中央区",
+    "address": "東京都中央区浜離宮庭園",
+    "lat": 35.6602,
+    "lng": 139.7638,
+    "precision": "area",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルの「しょこりさんぽ」築地編（音嶋莉沙・瀧脇笙古）の説明欄の撮影協力に「浜離宮恩賜庭園」",
+    "visit": "ok",
+    "cautions": [
+      "入園は有料。開園時間・休園日は公式で確認",
+      "庭園の決まりに従い、ほかの来園者のじゃまにならないように撮影する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=BIXts2VKfd4"
+      },
+      {
+        "label": "OpenStreetMap（浜離宮恩賜庭園の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E6%B5%9C%E9%9B%A2%E5%AE%AE%E6%81%A9%E8%B3%9C%E5%BA%AD%E5%9C%92"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "tsukiji-uogashi",
+    "name": "築地魚河岸（浜焼きBBQテラスを含む）",
+    "prefecture": "東京都",
+    "city": "中央区",
+    "address": "東京都中央区築地6丁目",
+    "lat": 35.6639,
+    "lng": 139.7708,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルの「しょこりさんぽ」築地編の説明欄の撮影協力に「築地魚河岸」「築地魚河岸 浜焼きBBQテラス」",
+    "visit": "ok",
+    "cautions": [
+      "市場の施設。営業時間（朝が中心）・休みの日は公式で確認",
+      "お店の人・商品を撮るときは断る"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=BIXts2VKfd4"
+      },
+      {
+        "label": "OpenStreetMap（築地魚河岸の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E7%AF%89%E5%9C%B0%E9%AD%9A%E6%B2%B3%E5%B2%B8"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "ginowan-stadium",
+    "name": "ユニオンですからスタジアム宜野湾（宜野湾市立野球場）・宜野湾海浜公園",
+    "prefecture": "沖縄県",
+    "city": "宜野湾市",
+    "address": "沖縄県宜野湾市（宜野湾海浜公園の中）",
+    "lat": 26.2822,
+    "lng": 127.7373,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "横浜DeNAベイスターズの2025年春季キャンプで、瀧脇笙古がトークショー（スタジアムの広場のステージ）とシーサーの絵付け体験（トロピカルビーチ）に出演。会場は球団・＝LOVE 公式のお知らせで確認",
+    "visit": "ok",
+    "cautions": [
+      "キャンプの時期は混み合う。観覧のきまりは球団の案内で確認",
+      "球場の中の撮影は施設・球団のルールに従う"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（出演情報：DeNA 2025 SPRING CAMP）",
+        "url": "https://equal-love.jp/news/detail/9613"
+      },
+      {
+        "label": "横浜DeNAベイスターズ 公式（2/15 瀧脇笙古さんの来場のお知らせ）",
+        "url": "https://www.baystars.co.jp/news/2025/02/0207_04.php"
+      },
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=pKRW2fHU764"
+      },
+      {
+        "label": "OpenStreetMap（宜野湾市立野球場の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E5%AE%9C%E9%87%8E%E6%B9%BE%E5%B8%82%E7%AB%8B%E9%87%8E%E7%90%83%E5%A0%B4"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "shibuya-modi",
+    "name": "渋谷モディ（MODI）",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区神南1-21-3",
+    "lat": 35.6618,
+    "lng": 139.7007,
+    "precision": "facility",
+    "category": "exhibition",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせで「イコノイジョイ衣装展」（2023年1月、2階 東京アニメセンター）の会場、イコノイジョイチャンネルの説明欄で「イコノイジョイミュージアム」東京会場（2023年7〜8月、hmv museum 渋谷・HMV&BOOKS SHIBUYA）と明記。どちらもメンバーが訪れた動画がある",
+    "visit": "ok",
+    "cautions": [
+      "展示はどちらも期間限定で終わっている（今は同じ展示は無い）",
+      "建物の中の店・催しの撮影ルールに従う"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（「イコノイジョイ衣装展」開催のお知らせ）",
+        "url": "https://equal-love.jp/news/detail/6130"
+      },
+      {
+        "label": "東京アニメセンター（イコノイジョイ衣装展）",
+        "url": "https://tokyoanimecenter.jp/event/ikonoijoy/"
+      },
+      {
+        "label": "イコノイジョイ公式 YouTube（イコノイジョイミュージアムの回の説明欄）",
+        "url": "https://www.youtube.com/watch?v=3IgaFhE3uys"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都渋谷区神南1-21-3、番地まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%8B%E8%B0%B7%E5%8C%BA%E7%A5%9E%E5%8D%971-21-3"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "okonomimura-hiroshima",
+    "name": "お好み村（広島・新天地プラザビル）",
+    "prefecture": "広島県",
+    "city": "広島市中区",
+    "address": "広島県広島市中区新天地5-13 新天地プラザビル 2〜4F",
+    "lat": 34.3912,
+    "lng": 132.4616,
+    "precision": "facility",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "イコノイジョイ公式チャンネルの「いおあん超自由旅」で、お好み焼き店が何軒も入ったビルの案内板を指して「てつさん」の字幕が出て、2人が店にサインを書く。ファンのグルメまとめは「お好み村 てつ」とし、お好み村の2階に「てつ」がある（店の紹介サイトで確認）。動画の中でビルの名前は確かめていない。また、山本杏奈「おかえり、花便り」MV の 0:20 に「お好み村」の看板（新天地）が映る（検証役が確認）",
+    "visit": "ok",
+    "cautions": [
+      "営業中のお店。撮影目的の長居・店内での無断撮影はしない",
+      "営業時間・定休日はお店の告知で確認",
+      "ビルの中に小さなお店が並ぶ。通路をふさいで撮影しない"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（いおあん超自由旅。動画内の字幕）",
+        "url": "https://www.youtube.com/watch?v=FFILw3D41B8"
+      },
+      {
+        "label": "Retty（てつ お好み村の店舗情報・住所 2F）",
+        "url": "https://retty.me/area/PRE34/ARE152/SUB56605/100001685618/"
+      },
+      {
+        "label": "推しグルメ巡礼MAP（候補の手がかり。お好み村てつ）",
+        "url": "https://gourmet.oshikatsu-guide.com/articles/2026/05/13/equallove-gourmet-matome/"
+      },
+      {
+        "label": "国土地理院 住所検索（広島県広島市中区新天地5-13、番地まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%BA%83%E5%B3%B6%E7%9C%8C%E5%BA%83%E5%B3%B6%E5%B8%82%E4%B8%AD%E5%8C%BA%E6%96%B0%E5%A4%A9%E5%9C%B05-13"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "enoshima-aquarium",
+    "name": "新江ノ島水族館",
+    "prefecture": "神奈川県",
+    "city": "藤沢市",
+    "address": "神奈川県藤沢市片瀬海岸2-19-1",
+    "lat": 35.3101,
+    "lng": 139.4794,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせで、野口衣織が声優を務めた新江ノ島水族館とのコラボアニメ「クラゲの相談」が館内で上映（2019年3月から1か月）。本人の X（2019-06-18）で大谷映美里と訪れたと施設名を出している",
+    "visit": "ok",
+    "cautions": [
+      "入館は有料。営業時間は公式で確認",
+      "館内の撮影ルールに従う（フラッシュ禁止など）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（えのしまんず SPINOFF クラゲの相談：新江ノ島水族館で上映）",
+        "url": "https://equal-love.jp/news/detail/1437"
+      },
+      {
+        "label": "野口衣織 公式X（2019-06-18。検索結果に出た投稿の本文で施設名を確認）",
+        "url": "https://x.com/noguchi_iori/status/1140955784852803584"
+      },
+      {
+        "label": "OpenStreetMap（新江ノ島水族館の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E6%96%B0%E6%B1%9F%E3%83%8E%E5%B3%B6%E6%B0%B4%E6%97%8F%E9%A4%A8"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
   }
 ];
