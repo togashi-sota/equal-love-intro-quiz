@@ -52,6 +52,8 @@ const formatDate = (dateText) => {
   return `${year}年${month}月${day}日`;
 };
 const perfLabel = (perf) => `${perf.title}${perf.dayLabel ? `（${perf.dayLabel}）` : ""}`;
+// 【R22】日ごとに確かめる候補の名前：「（公演名） DAY1（2026年4月18日）」（日の名前と日付を並べて、どちらの日か読みやすく）
+const dayCandidateLabel = (day) => (day.dayLabel ? `${day.title} ${day.dayLabel}（${formatDate(day.date)}）` : `${perfLabel(day)}（${formatDate(day.date)}）`);
 const normalizedPerf = new Map(SETLIST_PERFORMANCES.map((perf) => [perf, normalizeTerm(`${perf.title} ${perf.venue ?? ""}`)]));
 
 function counted(perf) {
@@ -529,7 +531,7 @@ export function answerSetlistForPerformances(list, raw, today) {
         selectedLiveId,
         text: `${perf.title}は、曲順が登録されている公演が${rowsByDay.length}つあり、${SETLIST_SECTION_LABELS[sectionAsked]}の曲が公演によって違います。どの公演のことですか？`,
         details: [],
-        candidates: rowsByDay.map(({ day }) => ({ label: `${perfLabel(day)}（${formatDate(day.date)}）`, question: `${day.title} ${day.dayLabel ?? ""}の${SETLIST_SECTION_LABELS[sectionAsked]}`.replace(/\s+/g, " "), rerun: raw, bind: { type: "perf", id: day.id }, date: day.date })),
+        candidates: rowsByDay.map(({ day }) => ({ label: dayCandidateLabel(day), question: `${day.title} ${day.dayLabel ?? ""}の${SETLIST_SECTION_LABELS[sectionAsked]}`.replace(/\s+/g, " "), rerun: raw, bind: { type: "perf", id: day.id }, date: day.date })),
         evidence: [evidence()],
         links: [],
       };
@@ -573,7 +575,7 @@ export function answerSetlistForPerformances(list, raw, today) {
         intent: "setlistPosition",
         text: `${perf.title}は、曲順が登録されている公演が${byDay.length}つあり、${position.kind === "last" ? "最後の曲" : `${position.order}曲目`}が公演によって違います。どの公演のことですか？`,
         details: [],
-        candidates: byDay.map(({ day }) => ({ label: `${perfLabel(day)}（${formatDate(day.date)}）`, question: `${day.title} ${day.dayLabel ?? ""}の${position.kind === "last" ? "最後の曲" : `${position.order}曲目`}`.replace(/\s+/g, " "), rerun: raw, bind: { type: "perf", id: day.id }, date: day.date })),
+        candidates: byDay.map(({ day }) => ({ label: dayCandidateLabel(day), question: `${day.title} ${day.dayLabel ?? ""}の${position.kind === "last" ? "最後の曲" : `${position.order}曲目`}`.replace(/\s+/g, " "), rerun: raw, bind: { type: "perf", id: day.id }, date: day.date })),
         evidence: [evidence()],
         links: [],
       };
