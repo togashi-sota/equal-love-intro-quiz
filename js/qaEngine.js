@@ -2491,6 +2491,37 @@ function tvStatsOptions(rawText, today) {
   return { period, constraints: constraints.filter((constraint) => !/^release/.test(constraint.key ?? "") || releaseAsked) };
 }
 
+// 【R22】生まれた年（年代・同じ年）でメンバーを集める。誕生日のデータの年だけを使う（学年は数えない）
+const BORN_DECADE = /((?:19|20)\d)0年代(に|の)?生まれ/;
+// 「同い年」は今までの答え方（年齢が同じ）に任せる
+const BORN_SAME_YEAR = /同じ年に生まれ|同じ年生まれ|生まれ(た)?年が同じ/;
+function answerBornYearGroup(parsed) {
+  const raw = parsed.raw.normalize("NFKC");
+  const decade = BORN_DECADE.exec(raw);
+  const baseId = !decade && parsed.memberIds.length === 1 && BORN_SAME_YEAR.test(raw) ? parsed.memberIds[0] : null;
+  if (!decade && !baseId) return null;
+  const baseYear = baseId ? String(MEMBER_BY_ID.get(baseId)?.birthday ?? "").slice(0, 4) : null;
+  if (baseId && !/^\d{4}$/.test(baseYear)) return null;
+  const from = decade ? Number(`${decade[1]}0`) : Number(baseYear);
+  const to = decade ? from + 9 : from;
+  const scope = /現役|今の|今いる|いまの/.test(raw) ? "active" : /卒業/.test(raw) ? "graduated" : "all";
+  const scopeLabel = { active: "今のメンバー", graduated: "卒業したメンバー", all: "メンバー（卒業した人も含む）" }[scope];
+  const members = MEMBERS.filter((member) => member.id !== baseId && member.birthday && Number(String(member.birthday).slice(0, 4)) >= from && Number(String(member.birthday).slice(0, 4)) <= to)
+    .filter((member) => scope === "all" || (scope === "graduated") === (member.status === MEMBER_STATUS.GRADUATED))
+    .sort((a, b) => String(a.birthday).localeCompare(String(b.birthday)));
+  const label = decade ? `${from}年代（${from}〜${to}年）生まれ` : `${nameOf(baseId)}と同じ${from}年生まれ`;
+  if (!members.length) return notFound("bornYearGroup", `${scopeLabel}で${label}の人は、登録されている情報ではいません。`, { reason: "noData", evidence: [evidence("メンバーのデータ（誕生日）")], handled: ["bornYear"] });
+  return result(QA_STATUS.ANSWER, "bornYearGroup", {
+    text: `${scopeLabel}で${label}は、${members.length}人：${members.map((member) => member.name).join("・")}です${baseId ? `（${nameOf(baseId)}を除く）` : ""}。`,
+    details: members.map((member) => `${member.name}：${formatQaDate(member.birthday)}生まれ`),
+    answerMemberIds: members.map((member) => member.id),
+    contextMemberIds: baseId ? [baseId] : [],
+    resultSet: makeResultSet("member", label, members.map((member) => ({ id: member.id, type: "member", label: member.name })), "given"),
+    evidence: [evidence("メンバーのデータ（誕生日）")],
+    handled: ["bornYear"],
+  });
+}
+
 function decide(parsed, today) {
   const has = parsed.has;
   const memberId = parsed.memberIds[0] ?? null;
@@ -2520,6 +2551,9 @@ function decide(parsed, today) {
     return result(QA_STATUS.ANSWER, "titleContains", { text: `曲名に「${titleHas.term}」が入っている曲は、${songs.map((song) => `「${song.title}」`).join("・")}です。`, resultSet: makeResultSet("song", `曲名に「${titleHas.term}」が入っている曲`, songItems(songs), "asc"), answerSongId: songs.length === 1 ? songs[0].id : null, evidence: [songEvidence()] });
   }
   // 【R20→R21】名前を挙げた2つ（人・曲・CD）を、聞かれた性質（年上・背が高い・先に出た・テレビで多く歌った・初週売上）で比べて1つを選ぶ（js/qaCompare.js の表）
+  // 【R22】生まれた年でメンバーを集める（「1990年代に生まれた現役メンバー」「佐々木舞香と同じ年に生まれたメンバー」）
+  const bornGroup = answerBornYearGroup(parsed);
+  if (bornGroup) return bornGroup;
   // 【R22】曲の MV の公開日（公式 YouTube。js/qaMv.js）：発売日と取り違えない。2曲なら MV の公開日で比べる
   const mvAnswer = answerMvQuestion(parsed, today, compareTwo);
   if (mvAnswer) return result(mvAnswer.status, mvAnswer.intent, { ...mvAnswer, handled: ["mv"] });
@@ -4498,6 +4532,10 @@ export function answerQuestion(text, options = {}) {
     const wantKind = /人|子|メンバー|彼女/.test(String(text)) ? QA_SUBJECT_KIND.MEMBER : /曲|歌/.test(String(text)) ? QA_SUBJECT_KIND.SONG : null;
     if ((!wantKind || before.kind === wantKind) && conversation.subject?.kind !== before.kind) conversation.subject = before;
     conversation.subjectBeforeShift = null;
+  }
+  // 【R22】「同じ年に生まれたメンバーは？」（名前が無い）：今の話題の人と同じ年生まれ、として読む
+  if (conversation?.subject?.kind === QA_SUBJECT_KIND.MEMBER && conversation.subject.name && BORN_SAME_YEAR.test(String(text ?? "")) && !parseQuestion(text).memberIds.length) {
+    text = `${conversation.subject.name}と${String(text).replace(/^(じゃあ|では|で)?[、,\s]*/, "")}`;
   }
   // 【R21】確かめた候補への返事に、続けて聞くことが付いている（「18日のほうの2人で、年下なのは？」）：
   // 選ぶ部分で元の質問に答えてから（会話に1ターンとして残す）、続きの質問をその答えへの続きとして答える
