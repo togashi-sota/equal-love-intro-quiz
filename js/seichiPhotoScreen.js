@@ -738,7 +738,7 @@ function renderCompareStage() {
   const state = ui.compare;
   if (!box || !state) return;
   box.replaceChildren();
-  const tabs = h("div", { class: "seichi-cmp-layouts", role: "group", "aria-label": "比べ方" });
+  const tabs = h("div", { class: "seichi-cmp-layouts", role: "group", "aria-label": "比べ方", "data-floating-back-avoid": "" }); // 【v3】浮く［戻る］を重ねない
   LAYOUTS.forEach((layout) => {
     put(
       tabs,
