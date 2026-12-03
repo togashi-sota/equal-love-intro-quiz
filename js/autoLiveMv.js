@@ -136,7 +136,8 @@ export function buildAutoLiveSection(snapshot, liveEvents, today) {
 // ======================= MV（新しい MV・撮影地は調査中） =======================
 
 const MV_TITLE = /\bMV\b|MUSIC\s*VIDEO|ミュージックビデオ/i;
-const MV_EXCLUDE = /メイキング|MAKING|BEHIND|ティザー|TEASER|予告|TRAILER|リアクション|REACTION|ダンス|DANCE|CHOREO|振り付け|振付|踊ってみた|SHORTS?\b|切り抜き|撮影の裏|オフショット|LYRIC|リリック|SPOT|ダイジェスト|DIGEST/i;
+// 【2026-12-04】公開中のデータには「MV密着」「MVを解説」「MV撮影の裏側」などの動画がある（MV そのものではない）ので除く
+const MV_EXCLUDE = /解説|密着|裏側|撮影|見てみた|鑑賞|振り返|反応|メイキング|MAKING|BEHIND|ティザー|TEASER|予告|TRAILER|リアクション|REACTION|ダンス|DANCE|CHOREO|振り付け|振付|踊ってみた|SHORTS?\b|切り抜き|撮影の裏|オフショット|LYRIC|リリック|SPOT|ダイジェスト|DIGEST/i;
 
 export function isMvTitle(title) {
   const text = String(title ?? "").normalize("NFKC");

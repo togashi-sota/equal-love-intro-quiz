@@ -61,6 +61,8 @@ export async function runAutoLiveMvTests() {
 
   // ---- MV ----
   assertEqual([isMvTitle("＝LOVE「新しい曲」MV"), isMvTitle("＝LOVE / 新しい曲 Music Video"), isMvTitle("「新しい曲」MVメイキング"), isMvTitle("新しい曲 Dance Practice"), isMvTitle("新しい曲 MV Teaser"), isMvTitle("メンバーのVlog")], [true, true, false, false, false, false], "MV 自動：題に MV／Music Video がある公式の動画だけ（メイキング・ダンス・予告は除く）");
+  // 公開中のデータ（2026-12-04）に実際にある、MV そのものではない動画の題
+  assertEqual([isMvTitle("【知らんけど】MVをイコラブメンバーが完全解説しちゃいます！"), isMvTitle("【MV密着】=LOVE「ヒロインズ」MV撮影の裏側公開！【イコラブ メイキング】"), isMvTitle("【=LOVE】ウィークエンドシトロンのMVをメンバーが徹底解説します！")], [false, false, false], "MV 自動：MV の解説・密着・撮影の裏側は MV ではない");
   const knownIds = knownMvVideoIds(SONGS, SEICHI_MV_LEDGER);
   const knownId = youtubeIdOf(SONGS.find((song) => youtubeIdOf(song.youtubeUrl)).youtubeUrl);
   assertEqual(knownIds.has(knownId) && knownIds.has(youtubeIdOf(SEICHI_MV_LEDGER[0].videoUrl)), true, "MV 自動：songs.js と MV の台帳の動画を集める");
