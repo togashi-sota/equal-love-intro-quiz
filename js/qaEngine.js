@@ -71,6 +71,8 @@ import { SETLIST_PERFORMANCES } from "./data/setlists.js";
 import { GROUP_INFO } from "./data/groupInfo.js";
 import { answerSongConditions, answerSalesConditions, extractSongConstraints } from "./qaSongFilter.js";
 import { canonicalizeQuestion, readTitleContains } from "./qaFrame.js";
+import { readTopicShift } from "./qaTopicShift.js";
+import { answerMvQuestion } from "./qaMv.js";
 import { readArithFrame, answerArithFrame, rewriteYearHop, readAggregate, answerAggregate } from "./qaArith.js";
 import { resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty, resolveSuperlativeThenAsk, rewriteWithPreviousSubject, resolveEachOfList, resolvePerformancePick } from "./qaDialogFrame.js";
 import { answerCompareNamed, readCompareAttribute, compareTwo, splitSortClause, sortMembersByAttribute } from "./qaCompare.js";
@@ -167,9 +169,14 @@ function memberTerms(member) {
 }
 
 // 曲：曲名・読み・別名。「＝LOVE」（1st の表題曲）は、グループ名と区別できないので「」付きのときだけ（下の findSongs）
+// 【R22】質問AI だけで使う曲の略し方（ファンの言い方・音声入力。曲のデータの事実は変えない）
+const QA_SONG_SHORT_NAMES = {
+  "tokubechu-shite": ["とくべチュ", "とくべちゅ"],
+  "koi-hajimemashita": ["恋はじ", "こいはじ"],
+};
 function songTerms(song) {
   const aliases = (song.searchAliases ?? []).flatMap((alias) => (typeof alias === "string" ? [alias] : [alias.text, alias.reading]));
-  return [song.title, song.searchReading, ...aliases, ...kanjiReadingVariants(song.title, song.searchReading)].filter(Boolean);
+  return [song.title, song.searchReading, ...aliases, ...(QA_SONG_SHORT_NAMES[song.id] ?? []), ...kanjiReadingVariants(song.title, song.searchReading)].filter(Boolean);
 }
 
 // 【2026-12-03・音声入力の言い方】曲名の漢字のかたまりの一部だけをひらがなにした言い方
@@ -2505,6 +2512,9 @@ function decide(parsed, today) {
     return result(QA_STATUS.ANSWER, "titleContains", { text: `曲名に「${titleHas.term}」が入っている曲は、${songs.map((song) => `「${song.title}」`).join("・")}です。`, resultSet: makeResultSet("song", `曲名に「${titleHas.term}」が入っている曲`, songItems(songs), "asc"), answerSongId: songs.length === 1 ? songs[0].id : null, evidence: [songEvidence()] });
   }
   // 【R20→R21】名前を挙げた2つ（人・曲・CD）を、聞かれた性質（年上・背が高い・先に出た・テレビで多く歌った・初週売上）で比べて1つを選ぶ（js/qaCompare.js の表）
+  // 【R22】曲の MV の公開日（公式 YouTube。js/qaMv.js）：発売日と取り違えない。2曲なら MV の公開日で比べる
+  const mvAnswer = answerMvQuestion(parsed, today, compareTwo);
+  if (mvAnswer) return result(mvAnswer.status, mvAnswer.intent, { ...mvAnswer, handled: ["mv"] });
   const comparedTwo = answerCompareNamed(parsed, today);
   if (comparedTwo) return comparedTwo;
   // 【R16】歌詞の本文は載せない（著作権。アプリにも登録していない）
@@ -3212,22 +3222,37 @@ function setOpNeeded(setOp, answer) {
   if (answer?.status !== QA_STATUS.ANSWER) return true;
   const text = `${answer.text ?? ""} ${(answer.details ?? []).join(" ")} ${answer.contextNote ?? ""}`;
   if (setOp.op === "or") return setOp.values.some((value) => !text.includes(value));
+  // 【R22】曲を除く：答えの一覧にその曲が入っている（または一覧が無い）ときだけ
+  if (setOp.op === "except" && setOp.exceptType === "song") {
+    const ids = (answer.resultSet?.items ?? []).map((item) => item.songId ?? item.id);
+    return !ids.length || ids.includes(setOp.exceptId);
+  }
   if (setOp.op === "except") {
     // 答えが「〜以外」を読めていれば（本文で「髙松瞳以外」「髙松瞳がセンターに入っていない」と書いている）、ふつうの答えのまま
     const name = nameOf(setOp.exceptId);
     const rest = String(answer.text ?? "").split(new RegExp(`${name}(以外|を除|じゃない|では?ない|が(センター)?に入っていない)`)).join(" ");
     return (answer.answerMemberIds ?? [answer.answerMemberId]).includes(setOp.exceptId) || rest.includes(name);
   }
+  // 【R22】積（「2人そろってセンター」「両方に参加」）を、2つの比べ（どちらが多い・先）で答えていたら、分けて答え直す
+  if (setOp.op === "and") return /Compare$|^compareTwo$/.test(answer.intent ?? "");
   return false;
 }
 
 // 【R21】集合の質問の道具（1つずつの質問は、会話の写しで答える）
-function setOpTools(conversation, today, memberIds) {
+function setOpTools(conversation, today, memberIds, songIds = []) {
   const turns = conversation?.dialog?.turns ?? [];
   return {
     ask: (text) => answerQuestion(text, { today, conversation: cloneConversation(conversation), noSetOp: true, noReplyTail: true }),
     // 今の質問の人は、読んである結果を使う（もう一度読まない）
     memberIdsIn: () => memberIds,
+    // 【R22】今の質問の曲と、質問の中のその曲の書き方（曲名・読み・略称。長いものから）
+    songIdsIn: () => [...new Set(songIds)],
+    songSurfaceOf: (raw, id) => {
+      const song = SONG_BY_ID.get(id);
+      if (!song) return null;
+      const text = String(raw ?? "").normalize("NFKC");
+      return songTerms(song).map((word) => String(word).normalize("NFKC")).filter((word) => word.length >= 2).sort((a, b) => b.length - a.length).find((word) => text.includes(word)) ?? null;
+    },
     nameOf,
     songTitle: (id) => SONG_BY_ID.get(id)?.title ?? String(id),
     // 質問の中の、その人の書き方（名前・名前だけ・愛称など。長いものから）
@@ -4435,6 +4460,37 @@ export function answerQuestion(text, options = {}) {
   const started = typeof performance !== "undefined" ? performance.now() : Date.now();
   const today = options.today ?? getTodayInJapan();
   const conversation = options.conversation ?? null;
+  // 【R22】話題の切り替え（「話を変えて」「さっきの話はなし」「別の質問だけど」）：前の人・曲・一覧を引き継がずに1問として答える。
+  // 会話の記録（dialog の turns）は残す（「さっきの〜」で前の話題に戻れるように）。残りに「その・それ」があれば言い方だけ外す
+  if (conversation && !options.noTopicShift) {
+    const shift = readTopicShift(text);
+    if (shift) {
+      if (shift.keepContext) return { ...answerQuestion(shift.rest, { ...options, noTopicShift: true }), question: String(text ?? "") };
+      // 答える間だけ前の記録を隠し、答えたあとで新しいターンの下に戻す（「さっきの人」「さっきのラジオ」で前の話題を指せるように）
+      const savedTurns = conversation.dialog?.turns ?? [];
+      const savedCount = conversation.dialog?.turnCount ?? 0;
+      const savedRefs = conversation.refTurns ?? [];
+      const savedSubject = conversation.subject ?? null;
+      resetQaConversation(conversation);
+      conversation.refTurns = [];
+      conversation.pendingCandidates = null;
+      conversation.dialog = { turns: [], clarify: null, turnCount: savedCount };
+      const inner = answerQuestion(shift.rest, { ...options, noTopicShift: true });
+      conversation.dialog.turns = [...conversation.dialog.turns, ...savedTurns].slice(0, 8);
+      conversation.refTurns = [...(conversation.refTurns ?? []), ...savedRefs].slice(0, 6);
+      // 切り替える前の話題（人・曲）は、「さっきの人」「さっきの曲」で戻るときのために別に残す
+      conversation.subjectBeforeShift = savedSubject ?? conversation.subjectBeforeShift ?? null;
+      const note = `「${shift.phrase}」とあったので、前の話の人・曲を引き継がずに答えています。`;
+      return { ...inner, question: String(text ?? ""), topicShift: true, contextNote: [inner.contextNote, note].filter(Boolean).join(" "), trace: { ...(inner.trace ?? {}), route: `topicShift+${inner.trace?.route ?? "-"}` } };
+    }
+  }
+  // 【R22】話題を切り替えたあとで「さっきの人・さっきの曲」と前の話題に戻る：今の話題に同じ種類が無ければ、切り替える前の話題を使う
+  if (conversation?.subjectBeforeShift && /さっき|前に聞いた|最初に聞いた|話(を|は|が)?戻|元の話|戻るけど|戻って/.test(String(text ?? ""))) {
+    const before = conversation.subjectBeforeShift;
+    const wantKind = /人|子|メンバー|彼女/.test(String(text)) ? QA_SUBJECT_KIND.MEMBER : /曲|歌/.test(String(text)) ? QA_SUBJECT_KIND.SONG : null;
+    if ((!wantKind || before.kind === wantKind) && conversation.subject?.kind !== before.kind) conversation.subject = before;
+    conversation.subjectBeforeShift = null;
+  }
   // 【R21】確かめた候補への返事に、続けて聞くことが付いている（「18日のほうの2人で、年下なのは？」）：
   // 選ぶ部分で元の質問に答えてから（会話に1ターンとして残す）、続きの質問をその答えへの続きとして答える
   if (conversation && !options.noReplyTail) {
@@ -4937,7 +4993,7 @@ export function answerQuestion(text, options = {}) {
     // 【R21】集合の質問（AかB・AとBの両方・A以外）：ふつうの答えが答えになっていない（または和の片方・除くはずの人を含む）ときだけ、
     // 1つずつの質問に分けて答え、和・積・差でまとめる（どれかが答えられなければ使わない）
     if (!options.noSetOp) {
-      const tools = setOpTools(conversation, today, original.memberIds);
+      const tools = setOpTools(conversation, today, original.memberIds, original.songIds);
       const setOp = readSetOp(original.raw, tools);
       const combined = setOp && setOpNeeded(setOp, answer) ? answerSetOp(setOp, tools) : null;
       if (combined) {
@@ -4961,9 +5017,15 @@ export function answerQuestion(text, options = {}) {
     }
     // 【R21】「ほかに」（曲）：答えの曲の一覧に、前の答えの曲（1曲）が入っていれば除く（「そのシングルの収録曲で、ほかに野口衣織がセンターの曲は？」）
     if (conversation && answer.status === QA_STATUS.ANSWER && /ほかに|他に|ほかの曲|他の曲/.test(original.raw) && answer.resultSet?.type === "song" && answer.resultSet.items.length >= 2 && !original.songIds.length) {
-      const lastTurn = (conversation.dialog?.turns ?? [])[0];
-      const frameSongs = [...new Set(lastTurn?.frame?.byKind?.songs ?? [])];
-      const previousSong = frameSongs.length === 1 ? frameSongs[0] : parseQuestion(lastTurn?.effectiveQuestion ?? lastTurn?.question ?? "").songIds.length === 1 ? parseQuestion(lastTurn?.effectiveQuestion ?? lastTurn?.question ?? "").songIds[0] : null;
+      // 【R22】直前のターンに曲が無ければ、3ターン前まで戻って「1曲だけ出たターン」の曲（「絶対アイドル辞めないで」→センター→誕生日→「その人がセンターのほかの曲」）
+      const songOfTurn = (turn) => {
+        const frameSongs = [...new Set(turn?.frame?.byKind?.songs ?? [])];
+        if (frameSongs.length === 1) return frameSongs[0];
+        if (frameSongs.length > 1) return null;
+        const asked = parseQuestion(turn?.effectiveQuestion ?? turn?.question ?? "").songIds;
+        return asked.length === 1 ? asked[0] : null;
+      };
+      const previousSong = (conversation.dialog?.turns ?? []).slice(0, 3).map(songOfTurn).find(Boolean) ?? null;
       const items = answer.resultSet.items;
       if (previousSong && items.some((item) => (item.songId ?? item.id) === previousSong)) {
         const rest = items.filter((item) => (item.songId ?? item.id) !== previousSong);

@@ -13,11 +13,19 @@ import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { TV_APPEARANCES } from "./data/tvAppearances.js";
 import { SETLIST_PERFORMANCES } from "./data/setlists.js";
 import { CD_SALES_SINGLES, CD_SALES_ALBUMS } from "./data/cdSales.js";
+import { mvPublishedAt } from "./qaMv.js";
 
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
 const WORK_BY_ID = new Map(CD_BONUS_WORKS.map((work) => [work.workId, work]));
 const SALES_BY_WORK = new Map([...CD_SALES_SINGLES, ...CD_SALES_ALBUMS].map((entry) => [entry.workId, entry]));
+// 【R22】表題曲（曲名と CD の名前が同じ）のときだけ、その CD のオリコン初週売上（カップリング曲に CD の売上を当てない）
+function titleTrackSales(songId) {
+  const song = SONG_BY_ID.get(songId);
+  const work = song ? WORK_BY_ID.get(song.workId) : null;
+  if (!work || String(work.title).normalize("NFKC") !== String(song.title).normalize("NFKC")) return null;
+  return SALES_BY_WORK.get(work.workId)?.oriconFirstWeek?.manCopies ?? null;
+}
 const make = (status, intent, fields = {}) => ({ status, intent, text: "", details: [], evidence: [], links: [], candidates: [], related: [], ...fields });
 const dateText = (iso) => {
   const [y, m, d] = String(iso ?? "").split("-").map(Number);
@@ -48,9 +56,14 @@ const COMPARE_ATTRIBUTES = [
   { key: "graduatedFirst", word: "先の卒業", kind: "member", words: /先に卒業|早く卒業|最初に卒業|前に卒業/, value: (id) => MEMBER_BY_ID.get(id)?.graduationDate ?? null, pick: "min", label: "卒業日", show: (v) => `${dateText(v)}卒業` },
   { key: "graduatedLater", word: "あとの卒業", kind: "member", words: /(あと|後)に卒業|遅く卒業|最近卒業/, value: (id) => MEMBER_BY_ID.get(id)?.graduationDate ?? null, pick: "max", label: "卒業日", show: (v) => `${dateText(v)}卒業` },
   { key: "birthdaySoon", word: "次の誕生日が先", kind: "member", words: /(次の)?誕生日が(先|早く|近)|誕生日(が)?先に来/, value: (id, today) => nextBirthday(MEMBER_BY_ID.get(id)?.birthday, today), pick: "min", label: "次の誕生日", show: (v) => dateText(v) },
+  // 【R22】曲の MV の公開日（公式 YouTube。js/qaMv.js）：発売の前後より先に読む（「MV が先に出たのは」を発売日で答えない）
+  { key: "mvFirst", word: "MV の公開が先", kind: "song", words: /(MV|PV|ミュージックビデオ).{0,16}(先|早|古|前に)|(先|早く)に?(公開|解禁|アップ)/i, value: (id) => mvPublishedAt(id), pick: "min", label: "MV の公開日", show: (v) => `${dateText(v)}に MV 公開` },
+  { key: "mvLater", word: "MV の公開があと", kind: "song", words: /(MV|PV|ミュージックビデオ).{0,16}(新しい|あと|後|最近|遅)|(あと|後)に?(公開|解禁|アップ)/i, value: (id) => mvPublishedAt(id), pick: "max", label: "MV の公開日", show: (v) => `${dateText(v)}に MV 公開` },
+  // 【R22】「よりヒットしたのは」「売れたのは」（表題曲だけ）：その曲が表題曲の CD のオリコン初週売上で比べる
+  { key: "hitMore", word: "オリコン初週売上（表題曲の CD）が多い", kind: "song", words: /ヒット|売れ(た|て|る)|売上|売り上げ|セールス/, value: (id) => titleTrackSales(id), pick: "max", label: "表題曲の CD のオリコン初週売上", show: (v) => `${v}万枚` },
   // 曲：テレビ・ライブで歌った回数（「いっぱい」「多く」）は、発売の前後より先に読む
   { key: "tvMore", word: "音楽番組で歌った回数が多い", kind: "song", words: /(テレビ|TV|音楽番組|歌番組|地上波).{0,12}(いっぱい|たくさん|多く|多い|よく)/i, value: (id) => tvCount(id), pick: "max", label: "音楽番組で歌った回数（登録上）", show: (v) => `${v}回` },
-  { key: "liveMore", word: "ライブで歌った回数が多い", kind: "song", words: /(ライブ|公演|コンサート|セトリ).{0,12}(いっぱい|たくさん|多く|多い|よく)/, value: (id) => liveCount(id), pick: "max", label: "曲順の記録がある公演で歌った数", show: (v) => `${v}公演` },
+  { key: "liveMore", word: "ライブで歌った回数が多い", kind: "song", words: /(ライブ|公演|コンサート|セトリ).{0,40}(いっぱい|たくさん|多く|多い|よく)/, value: (id) => liveCount(id), pick: "max", label: "曲順の記録がある公演で歌った数", show: (v) => `${v}公演` },
   { key: "releasedFirst", word: "先", kind: "song", words: /先に(出|発売|リリース|配信)|早く(出|発売)|前に(出|発売)|古い|出たのが早/, value: (id) => SONG_BY_ID.get(id)?.releaseDate ?? null, pick: "min", label: "発売日", show: (v) => `${dateText(v)}発売` },
   { key: "releasedLater", word: "新しい", kind: "song", words: /あとに(出|発売)|後に(出|発売)|新しい|最近/, value: (id) => SONG_BY_ID.get(id)?.releaseDate ?? null, pick: "max", label: "発売日", show: (v) => `${dateText(v)}発売` },
   // CD：初週の売上（オリコン・ビルボード）・発売日
@@ -62,7 +75,7 @@ const COMPARE_ATTRIBUTES = [
 ];
 
 // 「どっち」「どちら」で2つから選ぶ質問か
-const CHOICE_WORDS = /どっち|どちら|どっちの方|どちらの方/;
+const CHOICE_WORDS = /どっち|どちら|どっちの方|どちらの方|比べ(て|ると|たら)/;
 const nameOfItem = (kind, id) => (kind === "member" ? MEMBER_BY_ID.get(id)?.name : kind === "song" ? `「${SONG_BY_ID.get(id)?.title}」` : `「${WORK_BY_ID.get(id)?.title}」`);
 
 // 性質の行を決める（比べる種類が分かっていれば、その種類の行だけ）

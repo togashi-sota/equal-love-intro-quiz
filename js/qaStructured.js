@@ -45,6 +45,8 @@ const OLDER = /年上|年齢が上|お姉さん|年長|年が上/;
 const YOUNGER = /年下|年齢が下|若い|わかい|年少|年が下/;
 const EARLIER = /先|早い|古い|前に出/;
 const LATER = /後|あと|遅い|新しい|最近/;
+// 【R22】発売の前後ではないことを聞いている言葉（売れ方・MV・どちらか片方・歌っている人）
+const OTHER_SONG_ASPECT = /ヒット|売れ|人気|再生|MV|PV|ミュージックビデオ|どっちか|どちらか|いずれか|片方|両方|参加|歌って|歌う|メンバー|センター|テレビ|ライブ|公演/i;
 const RELEASE_WORDS = /発売|出た|でた|リリース|出し|出てる|出して|発表された/;
 const CD_WORDS = /CD|ＣＤ|シングル|アルバム|作品/i;
 const COUNT_WORDS = /何枚|なんまい|何作|いくつ|何個|何曲|何本|何件|何回|数/;
@@ -404,7 +406,8 @@ export function answerStructuredQuestion(parsed, today) {
   // 曲が2つ：センターを並べる・どっちが先？
   if (songs.length >= 2 && /センター/.test(raw)) return centersOfSongs(songs.slice(0, 3));
   if (songs.length >= 2 && /何枚目|何番目|何作目|何thシングル|なんまいめ/.test(raw) && !COMPARE.test(raw)) return singlesOfSongs(songs.slice(0, 4));
-  if (songs.length >= 2 && (COMPARE.test(raw) || EARLIER.test(raw) || LATER.test(raw) || /発売日|いつ/.test(raw))) return songCompare(songs.slice(0, 2), raw);
+  // 【R22】発売の前後を聞いているときだけ（「よりヒットしたのは」「どっちかを歌ってる人」「MV が先」を発売の前後で答えない）
+  if (songs.length >= 2 && (EARLIER.test(raw) || LATER.test(raw) || /早|発売|リリース|配信|出た|出て|いつ/.test(raw)) && !OTHER_SONG_ASPECT.test(raw)) return songCompare(songs.slice(0, 2), raw);
   // 曲＋次の／前のシングル
   if (songs.length === 1 && /(次|つぎ|前|まえ)の?(シングル|作品|曲)/.test(raw)) return neighborSingle(songs[0], raw);
 

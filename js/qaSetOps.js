@@ -13,7 +13,9 @@ const VALUE_PAIRS = [
   /(AB|A|B|O)型(か|と|や|または|もしくは)[、,\s]*(AB|A|B|O)型/,
   /([『「][^』」]{1,16}[』」])(か|や|または|もしくは)[、,\s]*([『「][^』」]{1,16}[』」])/,
 ];
-const BOTH_WORDS = /両方|どちらも|どっちも|2人とも|二人とも|ふたりとも|ともに|一緒に|共通/;
+const BOTH_WORDS = /両方|どちらも|どっちも|2人とも|二人とも|ふたりとも|ともに|一緒に|共通|(2人|二人|ふたり)?(そろって|揃って)|2曲とも|二曲とも/;
+// 【R22】積の言葉を外す（「2人そろって」「両方で」）
+const stripBoth = (text) => text.replace(/(両方|どちらも|どっちも|2人とも|二人とも|ふたりとも|ともに|2曲とも|二曲とも)(で|が)?|(2人|二人|ふたり)?(そろって|揃って)/, "").replace(/一緒に/, "").replace(/[（(]両方でも[）)]/, "");
 
 // 戻り値：null／{ op: "or"|"and"|"except", texts: [質問…], label, exceptId }
 export function readSetOp(rawText, tools) {
@@ -43,9 +45,29 @@ export function readSetOp(rawText, tools) {
     const isAnd = !isOr && BOTH_WORDS.test(raw);
     if (!isOr && !isAnd) return null;
     const particle = match[4] ?? match[2] ?? "が";
-    const strip = (text) => text.replace(/(両方|どちらも|どっちも|2人とも|二人とも|ふたりとも|ともに)(で|が)?/, "").replace(/一緒に/, "").replace(/[（(]両方でも[）)]/, "");
-    const texts = ids.map((id) => strip(raw.replace(match[0], `${tools.nameOf(id)}${particle}`)));
+    const texts = ids.map((id) => stripBoth(raw.replace(match[0], `${tools.nameOf(id)}${particle}`)));
     return { op: isOr ? "or" : "and", texts, label: `${tools.nameOf(ids[0])}${isOr ? "か" : "と"}${tools.nameOf(ids[1])}${isOr ? "" : "の両方"}`, values: ids.map((id) => tools.nameOf(id)) };
+  }
+  // 【R22】曲の2つ（「虹の素か知らんけど、どっちかを歌ってるメンバー」「AとBの両方に参加している人」）
+  const songIds = ids.length ? [] : (tools.songIdsIn?.() ?? []);
+  if (songIds.length === 2) {
+    const [a, b] = songIds.map((id) => tools.songSurfaceOf(raw, id));
+    if (!a || !b) return null;
+    const pair = new RegExp(`[『「]?${escape(a)}[』」]?(と|か|や|、)[、,\s]*[『「]?${escape(b)}[』」]?(の|が|は|で|に|を)?[、,\s]*`);
+    const match = pair.exec(raw);
+    if (!match) return null;
+    const isOr = match[1] === "か" || /どちらか|どっちか|どちらでも|いずれか|片方/.test(raw);
+    const isAnd = !isOr && BOTH_WORDS.test(raw);
+    if (!isOr && !isAnd) return null;
+    const rest = (text) => stripBoth(text.replace(/(どちらか|どっちか|いずれか)(一方|片方)?(に|を|で|が)?(でも|だけでも)?/, "$3"));
+    const texts = songIds.map((id) => rest(raw.replace(match[0], `「${tools.songTitle(id)}」${match[2] ?? ""}`)));
+    return { op: isOr ? "or" : "and", texts, label: `「${tools.songTitle(songIds[0])}」${isOr ? "か" : "と"}「${tools.songTitle(songIds[1])}」${isOr ? "" : "の両方"}`, values: songIds.map((id) => tools.songTitle(id)) };
+  }
+  // 【R22】曲の1つを除く（「その子がセンターの曲、とくべチュ以外だと何がある？」）
+  if (songIds.length === 1) {
+    const surface = tools.songSurfaceOf(raw, songIds[0]);
+    const except = surface ? new RegExp(`[『「]?${escape(surface)}[』」]?(以外|を除いた|を除く|を除いて|は除いて|は除く|を抜いて|は抜きで|抜きで)(だと|で|の|に|は)?[、,\s]*`).exec(raw) : null;
+    if (except) return { op: "except", exceptType: "song", texts: [raw.replace(except[0], "")], exceptId: songIds[0], label: `「${tools.songTitle(songIds[0])}」以外` };
   }
   if (ids.length === 1) {
     const surface = tools.surfaceOf(raw, ids[0]);
@@ -88,7 +110,7 @@ export function answerSetOp(setOp, tools) {
     if (!sets[0]) return null;
     const kept = sets[0].items.filter((item) => item.id !== setOp.exceptId);
     if (kept.length === sets[0].items.length) return null;
-    return { type: sets[0].type, items: kept, text: kept.length ? `${setOp.label}で当てはまるのは、${kept.map((item) => item.label).join("・")}です。` : `${setOp.label}で当てはまるものはありません（登録上）。`, details };
+    return { type: sets[0].type, items: kept, text: kept.length ? `${setOp.label}で当てはまるのは、${kept.map((item) => (sets[0].type === "song" ? `「${item.label}」` : item.label)).join("・")}です。` : `${setOp.label}で当てはまるものはありません（登録上）。`, details };
   }
   // 和・積は、2つとも答え（同じ種類の一覧・人）が出たときだけ。積で片方が「無い」と分かったときは「無い」
   if (setOp.op === "and" && answers.some((answer) => answer?.status === "notFound" && answer.reason === "noData") && answers.every((answer) => ["answer", "notFound"].includes(answer?.status))) {
