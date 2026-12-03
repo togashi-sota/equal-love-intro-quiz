@@ -71,7 +71,7 @@ import { SETLIST_PERFORMANCES } from "./data/setlists.js";
 import { GROUP_INFO } from "./data/groupInfo.js";
 import { answerSongConditions, answerSalesConditions, extractSongConstraints } from "./qaSongFilter.js";
 import { canonicalizeQuestion, readTitleContains } from "./qaFrame.js";
-import { readTopicShift } from "./qaTopicShift.js";
+import { readTopicShift, readUnresolvedPointer } from "./qaTopicShift.js";
 import { answerMvQuestion } from "./qaMv.js";
 import { readArithFrame, answerArithFrame, rewriteYearHop, readAggregate, answerAggregate } from "./qaArith.js";
 import { resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty, resolveSuperlativeThenAsk, rewriteWithPreviousSubject, resolveEachOfList, resolvePerformancePick } from "./qaDialogFrame.js";
@@ -4537,7 +4537,13 @@ export function answerQuestion(text, options = {}) {
     // 【R21】会話の状態で、指す言い方を具体的な名前に置きかえる（並びの位置「最初に挙げた方の〜」・言い直し「やっぱり1日目にして」）。
     // 置きかえた質問は、1問として今の仕組みで答える。確かめた候補への返事のときは使わない（返事の読み方に任せる）
     let framedRoute = null;
-    if (conversation && !options.noDialogFrame && !resolveClarifyReply(original.raw, conversation, clarifyReplyOptions())) {
+    // 【R22】答えが決まらなかった質問（「MV の監督は？」）のあとの「その人」「その曲」：前の話題の人・曲で推測して続けない
+    const unresolved = conversation && !options.noDialogFrame ? readUnresolvedPointer(original.raw, conversation) : null;
+    if (unresolved) {
+      answer = notFound("unresolvedReference", unresolved.text, { reason: "noData", guarded: true, handled: ["reference"] });
+      framedRoute = "frame:unresolved";
+    }
+    if (!answer && conversation && !options.noDialogFrame && !resolveClarifyReply(original.raw, conversation, clarifyReplyOptions())) {
       const tools = dialogFrameTools();
       const picked = resolvePickByProperty(original.raw, conversation, tools);
       // 前の一覧の1つずつに同じことを聞く（「その2曲のセンターは？」）：1つずつの答えをまとめる
@@ -4685,6 +4691,12 @@ export function answerQuestion(text, options = {}) {
       }
     }
     if (answer) route = framedRoute ?? `followUp:${followUp.kind}${followUp.reply ? `:${followUp.reply.kind}` : ""}`;
+    // 【R22】前のターンが「答えが決まらず、指すものも決められない」だったのに、名前の無い続き（「出身は？」）を前の話題の人で答え直していたら止める
+    if (answer && followUp?.kind === "rewrite" && conversation?.dialog?.turns?.[0]?.intent === "unresolvedReference" && !original.memberIds.length && !original.songIds.length) {
+      answer = notFound("unresolvedReference", "前の質問の答えが決まっていないため、続けて聞かれたことの対象も決められません。名前を入れて聞き直してください。", { reason: "noData", guarded: true, handled: ["reference"] });
+      contextNote = null;
+      route = "frame:unresolved";
+    }
     // 【R16】2段の質問（「Kiara Tiaraを歌ってる人ってどこ出身？」）：人を指す言い方を、その人の名前に置きかえて答える
     if (!answer) {
       const hop = resolveMemberPhrase(original.raw, { parseQuestion });
