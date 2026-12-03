@@ -248,8 +248,9 @@ function renderAnswer() {
   // ［話題をリセット］のあとは出さない
   const subjectKind = state.conversation.subject ? answer.subjectKind : null;
   // 【R16】今聞いたことと同じ聞き方（「その曲のセンターは？」のあとの「センターは？」）は出さない
-  const asked = answer.question.normalize("NFKC");
-  const followUps = answer.status === QA_STATUS.ANSWER && subjectKind ? (QA_FOLLOW_UP_SUGGESTIONS[subjectKind] ?? []).filter((question) => question !== answer.question && !asked.includes(question.replace(/[はって？?]+$/, ""))) : [];
+  // 【2026-12-03】「の」を外して比べる（「野口衣織がセンターの曲は？」のあとに「センター曲は？」を出さない）
+  const asked = answer.question.normalize("NFKC").replace(/の/g, "");
+  const followUps = answer.status === QA_STATUS.ANSWER && subjectKind ? (QA_FOLLOW_UP_SUGGESTIONS[subjectKind] ?? []).filter((question) => question !== answer.question && !asked.includes(question.replace(/[はって？?]+$/, "").replace(/の/g, ""))) : [];
   if (followUps.length) {
     const row = el("div", "qa-followups is-continue");
     row.appendChild(el("span", "qa-followups-label", `続けて聞く：${state.conversation.subject?.name ?? ""}について`));

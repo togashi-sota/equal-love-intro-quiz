@@ -171,6 +171,9 @@ async function runScreenTests() {
     assertEqual([box.querySelector(".qa-topic-name")?.textContent, box.querySelector(".qa-topic")?.hidden, box.querySelector(".qa-followups.is-continue .qa-followups-label")?.textContent], ["野口衣織", false, "続けて聞く：野口衣織について"], "画面：いまの話題と、続けて聞く欄に話題の名前");
     assertEqual(box.querySelector(".qa-card-text")?.textContent.includes("＝LOVE のメンバーです"), true, "画面：「どんな人？」は最初の文から");
     assertEqual(box.querySelectorAll(".qa-card b").length, 0, "画面：<b> を使わない（質問の文字を HTML として出さない決まりの確かめと同じ）");
+    await askQaForTest("野口衣織がセンターの曲は？");
+    const chips = [...box.querySelectorAll(".qa-followups.is-continue .qa-followup")].map((button) => button.textContent);
+    assertEqual([chips.includes("センター曲は？"), chips.includes("誕生日は？")], [false, true], "画面：続けて聞く欄に、今聞いたのと同じ質問（「の」の有無だけ違う）を出さない");
   } finally {
     box.remove();
     resetQaScreenForTest();
