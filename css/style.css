@@ -22485,3 +22485,40 @@ button.search-mode-tab:active {
   color: #6a4f8a;
   background: #efe7f8;
 }
+
+/* 【2026-12-04新設】CD 図鑑：公式サイトで発表された作品（自動取得・確認待ち）。js/autoReleaseSection.js
+   カードは発売予定のカード（.upcoming-release-card）を使い回し、点線の枠で「確かめ済みの作品ではない」ことを見分けやすくする */
+.auto-release-section {
+  margin: 0 0 16px;
+}
+
+.auto-release-heading {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.auto-release-note,
+.auto-release-updated {
+  margin: 0 0 6px;
+  color: #777;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.auto-release-card {
+  border-style: dashed;
+}
+
+.auto-release-date,
+.auto-release-details {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.auto-release-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 0.85rem;
+}

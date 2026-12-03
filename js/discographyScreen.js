@@ -20,6 +20,9 @@ import { buildGroupCommercialsSection } from "./commercialsSection.js";
 // 【2026-10-31追加】作品詳細の「売上・チャート」欄（数値は js/data/cdSales.js。ページは js/cdSalesScreen.js）
 import { CD_SALES_SINGLES, CD_SALES_ALBUMS } from "./data/cdSales.js";
 import { sortSongsByTrackList, findTrackEntry } from "./data/discography.js";
+// 【2026-12-04追加】公式サイトで発表された作品（自動取得・確認待ち）の欄
+import { buildAutoReleaseSection } from "./autoReleaseSection.js";
+import { getOfficialNewsSnapshot, onOfficialNewsDataChange } from "./officialNewsData.js";
 
 // workIdから種別が判定できない場合だけ使う、最後のフォールバック表示。
 const WORK_TYPE_LABELS_FALLBACK = {
@@ -1225,9 +1228,28 @@ function renderWorksTab(workSummaries, upcomingRelease) {
   if (upcomingRelease) {
     elements.workList.appendChild(buildUpcomingReleaseCard(upcomingRelease));
   }
+  renderAutoReleaseSection();
   worksAscending.forEach((work) => {
     elements.workList.appendChild(buildWorkCard(work));
   });
+}
+
+// 【2026-12-04追加】自動取得の作品の欄を、発売予定のカードのすぐ下に入れる（あれば入れ替える）。
+// 公式の自動取得データはアプリの起動のあとに届くので、届いたときにも入れ直す
+let autoReleaseListening = false;
+function renderAutoReleaseSection() {
+  if (!elements.workList) return;
+  elements.workList.querySelector("[data-auto-release]")?.remove();
+  const section = buildAutoReleaseSection(getOfficialNewsSnapshot());
+  if (section) {
+    const upcoming = elements.workList.querySelector(".upcoming-release-card:not(.auto-release-card)");
+    if (upcoming) upcoming.after(section);
+    else elements.workList.prepend(section);
+  }
+  if (!autoReleaseListening) {
+    autoReleaseListening = true;
+    onOfficialNewsDataChange(() => renderAutoReleaseSection());
+  }
 }
 
 // タブ切替（＝LOVEについて／年表／作品一覧／ライブ）。画面遷移は伴わず、同じ画面内の表示だけを切り替える。

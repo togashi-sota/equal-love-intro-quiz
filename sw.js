@@ -435,6 +435,8 @@ const APP_SHELL_FILES = [
   // 無いと、ブラウザの普通のキャッシュが切れたあと（GitHub Pages は10分）に電波の無い所で開くと、アプリ全体が起動しない
   "./js/officialNewsCore.js",
   "./js/officialNewsData.js",
+  // 【2026-12-04新設】CD 図鑑の「公式サイトで発表された作品（自動取得）」
+  "./js/autoReleaseSection.js",
   "./js/officialNewsScreen.js",
   // 【2026-11-24新設】＝LOVEカレンダー（データの本体 data/official-schedule.json・土台は APP_SHELL に入れない。network-first）
   "./css/calendar.css",

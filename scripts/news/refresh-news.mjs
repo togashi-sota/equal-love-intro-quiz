@@ -24,6 +24,10 @@ const core = await load("js/officialNewsCore.js");
 const { OFFICIAL_NEWS_DATA_PATH, OFFICIAL_NEWS_LIST_URL, validateOfficialNewsData } = await load("js/officialNewsData.js");
 const { MEMBERS } = await load("js/data/members.js");
 const cdBonus = await load("js/data/cdBonus.js");
+// 【2026-12-04追加】アプリにすでにある作品（URL・曲名）。この3つと CD・特典映像図鑑にあるものは候補にしない
+const discographyData = await load("js/data/discography.js");
+const upcomingReleaseData = await load("js/data/upcomingRelease.js");
+const { SONGS } = await load("js/data/songs.js");
 
 function argValue(name) {
   const index = process.argv.indexOf(name);
@@ -150,13 +154,15 @@ try {
     fetchedRaw,
     previous: previousIsValid ? previous : null,
     discographyItems,
-    knownDiscographyIds: core.knownDiscographyIdsFrom(cdBonus),
+    knownDiscographyIds: core.knownDiscographyIdsFrom({ cdBonus, discography: discographyData, upcoming: upcomingReleaseData }),
+    knownDiscographyTitles: core.knownReleaseTitlesFrom({ songs: SONGS, upcomingRelease: upcomingReleaseData.UPCOMING_RELEASE }),
     discographyError,
     now,
     pagesRead,
     partialError,
   });
   report = built.report;
+  if (built.report.discographyGuard) warnings.push(built.report.discographyGuard);
   check = core.checkNewsPublication({ data: built.data, firstPageCount, problems, previous: previousIsValid ? previous : null, now, memberIds });
   warnings.push(...check.warnings);
   fresh = check.ok ? { ok: true, data: built.data } : { ok: false, error: `検査に通らない：${check.errors.join("／")}` };

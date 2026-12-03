@@ -260,11 +260,33 @@ export function knownDiscographyIdsFrom(cdBonusModule) {
   return new Set([...text.matchAll(/equal-love\.jp\/discography\/detail\/(\d+)/g)].map((match) => Number(match[1])));
 }
 
-export function buildReleaseCandidates({ discographyItems = [], knownIds = new Set(), previousCandidates = [], now = new Date() }) {
+// 【2026-12-04追加・楽曲・CD 図鑑の自動更新 第1段】
+// 作品名の照合用のかぎ：「」があれば中の名前、無ければ題そのもの。全角・半角・空白をそろえる
+export function releaseTitleKey(title) {
+  const text = String(title ?? "");
+  const quoted = /「([^」]+)」/.exec(text)?.[1];
+  return normalizeForMatch(quoted ?? text);
+}
+
+// アプリにすでにある作品・曲の名前（songs.js の曲名と、upcomingRelease.js の発売予定の作品名）のかぎの集合。
+// 表題曲が songs.js にある作品は「アプリにある」とみなして候補から外す（推測で曲名・songId を作らない）
+export function knownReleaseTitlesFrom({ songs = [], upcomingRelease = null } = {}) {
+  const keys = new Set();
+  songs.forEach((song) => song?.title && keys.add(releaseTitleKey(song.title)));
+  if (upcomingRelease?.title) keys.add(releaseTitleKey(upcomingRelease.title));
+  keys.delete("");
+  return keys;
+}
+
+// 一覧の作品数がこの割合より減ったら、ページの形の変化・取得の失敗とみなして、前の候補を守る
+export const DISCOGRAPHY_SUDDEN_DROP_RATIO = 0.5;
+export const DISCOGRAPHY_DROP_CHECK_MIN = 6;
+
+export function buildReleaseCandidates({ discographyItems = [], knownIds = new Set(), knownTitles = new Set(), previousCandidates = [], now = new Date() }) {
   const nowIso = now.toISOString();
   const previousById = new Map(previousCandidates.map((candidate) => [candidate.sourceId, candidate]));
   return discographyItems
-    .filter((item) => !knownIds.has(item.sourceId))
+    .filter((item) => !knownIds.has(item.sourceId) && !knownTitles.has(releaseTitleKey(item.title)))
     .map((item) => ({
       kind: "discography",
       sourceId: item.sourceId,
@@ -276,6 +298,10 @@ export function buildReleaseCandidates({ discographyItems = [], knownIds = new S
       confirmed: ["作品名", "種類", "発売日"].filter((label, index) => [item.title, item.kind, item.releaseOn][index]),
       needsReview: "収録曲・特典映像・TYPE ごとの中身は、公式の作品のページで確かめてから図鑑に足す",
       firstSeenAt: previousById.get(item.sourceId)?.firstSeenAt ?? nowIso,
+      // 【2026-12-04追加】自動取得の作品（人が確かめた固定データとは別）。収録曲・TYPE・特典は一覧に無いので「詳細未発表」
+      lastSeenAt: nowIso,
+      review: "auto",
+      details: "詳細未発表",
     }));
 }
 
@@ -320,11 +346,20 @@ export function decideNewsPublication({ fresh, previous = null, now = new Date()
 }
 
 // 取り直したデータを組み立てる
-export function buildOfficialNewsData({ fetchedRaw, previous = null, discographyItems = null, knownDiscographyIds = new Set(), discographyError = null, now = new Date(), pagesRead = 0, partialError = null }) {
+export function buildOfficialNewsData({ fetchedRaw, previous = null, discographyItems = null, knownDiscographyIds = new Set(), knownDiscographyTitles = new Set(), discographyError = null, now = new Date(), pagesRead = 0, partialError = null }) {
   const previousItems = Array.isArray(previous?.items) ? previous.items : [];
   const { items, report } = mergeNewsItems({ previousItems, fetchedRaw, now, previousFetchedAt: previous?.fetchedAt ?? null });
+  // 【2026-12-04追加】DISCOGRAPHY の作品数が前より急に減ったら（形の変化・取得の失敗）、今回の一覧は使わず前の候補を守る
+  const previousDiscographyCount = Number(previous?.lastAttempt?.discographyCount) || 0;
+  let discographyGuard = null;
+  if (discographyItems && previousDiscographyCount >= DISCOGRAPHY_DROP_CHECK_MIN && discographyItems.length < previousDiscographyCount * DISCOGRAPHY_SUDDEN_DROP_RATIO) {
+    discographyGuard = `DISCOGRAPHY の作品数の急減（前 ${previousDiscographyCount} 件 → ${discographyItems.length} 件）。確認待ちの候補は前のまま`;
+    discographyError = discographyError ?? discographyGuard;
+    discographyItems = null;
+  }
+  const discographyCount = discographyItems ? discographyItems.length : previousDiscographyCount || null;
   const candidates = discographyItems
-    ? buildReleaseCandidates({ discographyItems, knownIds: knownDiscographyIds, previousCandidates: previous?.candidates ?? [], now })
+    ? buildReleaseCandidates({ discographyItems, knownIds: knownDiscographyIds, knownTitles: knownDiscographyTitles, previousCandidates: previous?.candidates ?? [], now })
     : Array.isArray(previous?.candidates)
       ? previous.candidates
       : [];
@@ -333,12 +368,12 @@ export function buildOfficialNewsData({ fetchedRaw, previous = null, discography
     schema: OFFICIAL_NEWS_SCHEMA,
     source: { name: "＝LOVE 公式サイト NEWS", url: `${OFFICIAL_SITE_ORIGIN}/news/`, discographyUrl: `${OFFICIAL_SITE_ORIGIN}/discography/` },
     fetchedAt: nowIso,
-    lastAttempt: { at: nowIso, ok: true, error: null, consecutiveFailures: 0, pagesRead, partialError, discographyError },
+    lastAttempt: { at: nowIso, ok: true, error: null, consecutiveFailures: 0, pagesRead, partialError, discographyError, discographyCount },
     items,
     candidates,
   };
   const newCandidates = candidates.filter((candidate) => !(previous?.candidates ?? []).some((old) => old.sourceId === candidate.sourceId));
-  return { data, report: { ...report, newCandidates: newCandidates.map((candidate) => candidate.sourceId) } };
+  return { data, report: { ...report, newCandidates: newCandidates.map((candidate) => candidate.sourceId), discographyGuard } };
 }
 
 // 次のページを読むか：新しい記事があり、次のページがあり、上限より前
