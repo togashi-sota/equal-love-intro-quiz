@@ -73,6 +73,7 @@ import { canonicalizeSetlistPosition } from "./qaFrame.js";
 import { readArithFrame, answerArithFrame } from "./qaArith.js";
 import { resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty } from "./qaDialogFrame.js";
 import { answerCompareNamed, readCompareAttribute, compareTwo } from "./qaCompare.js";
+import { readSetOp, answerSetOp } from "./qaSetOps.js";
 import { ensureDialog, buildAnswerFrame, recordDialogTurn, clarifyCandidatesOf, resolveClarifyReply, markClarifyChosen, rewriteCandidateSet, findBackReference, splitClarifyReplyTail } from "./qaDialog.js";
 import { answerMoreFacts } from "./qaMoreFacts.js";
 import { resolveMemberPhrase, findRecordsByName } from "./qaPeoplePaths.js";
@@ -3122,6 +3123,46 @@ function filterResidual(text, memberNames) {
   return normalizeTerm(rest.replace(/その中で|その中の|その中|そのうち|この中|中から|中で|の中|は[？?]?$|って[？?]?$|[？?。、,]|教えて|どれ|何|ある|ない|ですか|だけにして|だけ|にして|今いる|いまいる|現役|今の|卒業した|卒業|元|メンバー|のは|の|は|が|を|で|に/g, " ")).split(/\s+/).filter((word) => word.length >= 2);
 }
 
+// 【R21】「もう1人」「もう片方」の言葉（会話の人を調べる前に、言葉があるかだけを見る）
+const OTHER_ONE_WORDS = /もう(1|一|ひと)(人|り)|もう片方|もう一方|もう片割れ|相方|相棒|ペアの(相手|もう)/;
+
+// 【R21】集合の質問：ふつうの答えでは足りないか（答えが無い・和の片方の値が答えに無い・除くはずの人が答えに入っている）
+function setOpNeeded(setOp, answer) {
+  if (answer?.status !== QA_STATUS.ANSWER) return true;
+  const text = `${answer.text ?? ""} ${(answer.details ?? []).join(" ")} ${answer.contextNote ?? ""}`;
+  if (setOp.op === "or") return setOp.values.some((value) => !text.includes(value));
+  if (setOp.op === "except") {
+    // 答えが「〜以外」を読めていれば（本文で「髙松瞳以外」「髙松瞳がセンターに入っていない」と書いている）、ふつうの答えのまま
+    const name = nameOf(setOp.exceptId);
+    const rest = String(answer.text ?? "").split(new RegExp(`${name}(以外|を除|じゃない|では?ない|が(センター)?に入っていない)`)).join(" ");
+    return (answer.answerMemberIds ?? [answer.answerMemberId]).includes(setOp.exceptId) || rest.includes(name);
+  }
+  return false;
+}
+
+// 【R21】集合の質問の道具（1つずつの質問は、会話の写しで答える）
+function setOpTools(conversation, today, memberIds) {
+  const turns = conversation?.dialog?.turns ?? [];
+  return {
+    ask: (text) => answerQuestion(text, { today, conversation: conversation ? structuredClone(conversation) : null, noSetOp: true, noReplyTail: true }),
+    // 今の質問の人は、読んである結果を使う（もう一度読まない）
+    memberIdsIn: () => memberIds,
+    nameOf,
+    songTitle: (id) => SONG_BY_ID.get(id)?.title ?? String(id),
+    // 質問の中の、その人の書き方（名前・名前だけ・愛称など。長いものから）
+    surfaceOf: (raw, id) => {
+      const member = MEMBER_BY_ID.get(id);
+      if (!member) return null;
+      const words = memberTerms(member).filter((word) => word.length >= 2 || /ちゃん|さん/.test(word)).sort((a, b) => b.length - a.length);
+      return words.find((word) => raw.includes(word)) ?? null;
+    },
+    lastMembers: () => {
+      const turn = turns.find((entry) => entry.status === QA_STATUS.ANSWER);
+      return turn?.frame?.byKind?.members ?? [];
+    },
+  };
+}
+
 // 【R21】会話の状態で指す言い方を置きかえるときの道具（名前の引き方・人の名前の入れかえ）
 function dialogFrameTools() {
   const workTitleOf = (id) => CD_BONUS_WORKS.find((work) => work.workId === id)?.title ?? null;
@@ -4681,13 +4722,27 @@ export function answerQuestion(text, options = {}) {
       answer = together ? result(together.status, together.intent, together) : notFound("droppedCondition", `「${uncovered.label}」の条件を組み合わせて調べる仕組みが無いため、答えを確定しません。`, { reason: "partialCondition", details: ["条件を1つずつ聞くと答えられることがあります。"], contextNote: answer.contextNote ?? null, unhandledCondition: uncovered.kind });
     }
     // 【R21】「もう1人のセンターは誰？」「もう片方は？」：答えの2人のうち、今の質問・前の質問に出た人を除いた1人を答える（集合の「A以外」）
-    if (answer.status === QA_STATUS.ANSWER) {
+    if (answer.status === QA_STATUS.ANSWER && OTHER_ONE_WORDS.test(original.raw)) {
       const answerIds = (answer.answerMemberIds ?? []).length ? answer.answerMemberIds : MEMBERS.filter((member) => String(answer.text ?? "").includes(member.name)).map((member) => member.id);
       const mentioned = [...new Set([...original.memberIds, ...(conversation?.dialog?.turns ?? []).slice(0, 3).flatMap((turn) => parseQuestion(turn.effectiveQuestion ?? turn.question ?? "").memberIds)])];
       const other = pickOtherOne(original.raw, answerIds, mentioned);
       if (other) {
         answer = result(QA_STATUS.ANSWER, answer.intent, { ...answer, text: `もう1人は${nameOf(other.id)}です。`, details: [String(answer.text ?? ""), ...(answer.details ?? [])], answerMemberIds: [other.id], answerMemberId: other.id, pickedMemberId: other.id });
         contextNote = [contextNote, `答えの2人（${answerIds.map(nameOf).join("・")}）のうち、前に出た${nameOf(other.excluded)}を除きました。`].filter(Boolean).join(" ");
+      }
+    }
+    // 【R21】集合の質問（AかB・AとBの両方・A以外）：ふつうの答えが答えになっていない（または和の片方・除くはずの人を含む）ときだけ、
+    // 1つずつの質問に分けて答え、和・積・差でまとめる（どれかが答えられなければ使わない）
+    if (!options.noSetOp) {
+      const tools = setOpTools(conversation, today, original.memberIds);
+      const setOp = readSetOp(original.raw, tools);
+      const combined = setOp && setOpNeeded(setOp, answer) ? answerSetOp(setOp, tools) : null;
+      if (combined) {
+        const items = combined.type === "song" ? songItems(combined.items.map((item) => SONG_BY_ID.get(item.id)).filter(Boolean)) : combined.items.map((item) => item.raw ?? { id: item.id, type: combined.type, label: item.label, search: normalizeTerm(item.label ?? "") });
+        answer = result(QA_STATUS.ANSWER, "setOp", { text: combined.text, details: combined.details, guarded: true, resultSet: items.length && combined.type ? makeResultSet(combined.type, setOp.label, items, "given") : null, answerMemberIds: combined.type === "member" ? combined.items.map((item) => item.id) : undefined, answerSongId: combined.type === "song" && combined.items.length === 1 ? combined.items[0].id : null, evidence: [evidence("1つずつの質問の答え（集合の演算でまとめた）")] });
+        contextNote = `「${setOp.label}」を、${setOp.texts.length}つの質問に分けて答え、${setOp.op === "or" ? "合わせ" : setOp.op === "and" ? "両方に共通するものを選び" : "除き"}ました。`;
+        route = `setOp:${setOp.op}`;
+        guard = null;
       }
     }
     // 【R21】演算の型（曜日・経った日数・あと何日・2つの日の間・そのときの年齢・2つの値の差）：

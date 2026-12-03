@@ -133,11 +133,12 @@ export function resolvePickByProperty(rawText, conversation, tools) {
   const turn = conversation?.dialog?.turns?.[0];
   if (!turn || turn.status !== "answer") return null;
   const raw = String(rawText ?? "").normalize("NFKC").trim().replace(/[？?。]+$/, "");
-  if (tools.parseQuestion(raw).memberIds.length || tools.parseQuestion(raw).songIds.length) return null;
   // 並べる質問（「背の高いほうから順番に」）は選ぶ質問ではない
   if (/順番|順に|順で|並べ/.test(raw)) return null;
   const lead = CHOSEN_LEAD.exec(raw);
-  if (!lead) return null;
+  if (!lead || !tools.readCompareAttribute(lead[7])) return null;
+  const parsedRaw = tools.parseQuestion(raw);
+  if (parsedRaw.memberIds.length || parsedRaw.songIds.length) return null;
   // 「そのうち年上の方」の「そのうち」は、選ぶ言葉ではない
   const word = lead[7].replace(/^(その|この)(うち|中で|なか)[、,\s]*/, "");
   const rest = String(lead[13] ?? "").replace(/^(どっち|どちら)(の方|のほう)?(か)?$/, "").trim();
