@@ -76,7 +76,7 @@ import { answerMvQuestion } from "./qaMv.js";
 import { readArithFrame, answerArithFrame, rewriteYearHop, readAggregate, answerAggregate } from "./qaArith.js";
 import { resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty, resolveSuperlativeThenAsk, rewriteWithPreviousSubject, resolveEachOfList, resolvePerformancePick } from "./qaDialogFrame.js";
 import { answerCompareNamed, readCompareAttribute, compareTwo, splitSortClause, sortMembersByAttribute } from "./qaCompare.js";
-import { readSetOp, answerSetOp } from "./qaSetOps.js";
+import { readSetOp, answerSetOp, readRelativeRelease, answerRelativeRelease } from "./qaSetOps.js";
 import { findAnswerKindMismatch } from "./qaAnswerKind.js";
 import { splitMultiAsk } from "./qaMultiAsk.js";
 import { ensureDialog, buildAnswerFrame, recordDialogTurn, clarifyCandidatesOf, resolveClarifyReply, markClarifyChosen, rewriteCandidateSet, findBackReference, splitClarifyReplyTail } from "./qaDialog.js";
@@ -5066,7 +5066,16 @@ export function answerQuestion(text, options = {}) {
     // 1つずつの質問に分けて答え、和・積・差でまとめる（どれかが答えられなければ使わない）
     if (!options.noSetOp) {
       const tools = setOpTools(conversation, today, original.memberIds, original.songIds);
-      const setOp = readSetOp(original.raw, tools);
+      // 【R22】曲を基準にした発売の前後（「〇〇よりあとに発売された表題曲」）：基準を外した一覧を答えてから、発売日で絞る
+      const relative = readRelativeRelease(original.raw, tools);
+      const relativeAnswer = relative ? answerRelativeRelease(relative, { ...tools, songById: (id) => SONG_BY_ID.get(id), dateText: formatQaDate }) : null;
+      if (relativeAnswer) {
+        answer = result(QA_STATUS.ANSWER, "tracksFiltered", { text: relativeAnswer.text, details: relativeAnswer.details, guarded: true, handled: ["relativeRelease"], resultSet: relativeAnswer.items.length ? makeResultSet("song", relativeAnswer.label, songItems(relativeAnswer.items), "given") : null, evidence: [songEvidence()] });
+        contextNote = `「${relative.text}」に答えてから、基準の曲の発売日で絞りました。`;
+        route = "setOp:relativeRelease";
+        guard = null;
+      }
+      const setOp = relativeAnswer ? null : readSetOp(original.raw, tools);
       const combined = setOp && setOpNeeded(setOp, answer) ? answerSetOp(setOp, tools) : null;
       if (combined) {
         const items = combined.type === "song" ? songItems(combined.items.map((item) => SONG_BY_ID.get(item.id)).filter(Boolean)) : combined.items.map((item) => item.raw ?? { id: item.id, type: combined.type, label: item.label, search: normalizeTerm(item.label ?? "") });
