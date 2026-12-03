@@ -44,7 +44,14 @@ export const SEICHI_APPEARANCES = [
         "label": "イコラブ＠プレス（流星群 ロケ地まとめ）",
         "url": "https://equallove-2017.blog.jp/archives/24976800.html"
       }
-    ]
+    ],
+    "sceneTitle": "展望台で夜景を見る場面",
+    "recreate": {
+      "timeOfDay": "night",
+      "standHint": "光る三角すいの塔の中に2人で立ち、正面から撮る",
+      "frameHint": "青白く光る三角すいの塔と鐘、手すり、夜空",
+      "difficulty": 2
+    }
   },
   {
     "appearanceId": "hokkai-kitayell--8th-tour",
@@ -97,7 +104,14 @@ export const SEICHI_APPEARANCES = [
         "label": "イコラブ＠プレス（流星群 ロケ地まとめ）",
         "url": "https://equallove-2017.blog.jp/archives/24976800.html"
       }
-    ]
+    ],
+    "sceneTitle": "線路跡を歩く2人",
+    "recreate": {
+      "timeOfDay": "day",
+      "standHint": "線路に沿って低い位置から、線路の上を歩く人物を撮る",
+      "frameHint": "足元にさびた線路と草、右に青い壁の建物、奥に街の建物",
+      "difficulty": 1
+    }
   },
   {
     "appearanceId": "otaru-canal--ryuseigun",
@@ -128,7 +142,14 @@ export const SEICHI_APPEARANCES = [
         "label": "イコラブ＠プレス（流星群 ロケ地まとめ）",
         "url": "https://equallove-2017.blog.jp/archives/24976800.html"
       }
-    ]
+    ],
+    "sceneTitle": "夜の運河を歩く場面",
+    "recreate": {
+      "timeOfDay": "night",
+      "standHint": "運河を左に見ながら遊歩道に立ち、運河の先へ向かって撮る",
+      "frameHint": "左に青い電飾の手すりと運河・石造りの倉庫、奥に街の明かり",
+      "difficulty": 1
+    }
   },
   {
     "appearanceId": "chitose-outlet-mall-rera--hokkaido-tabi-2022",
@@ -153,7 +174,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=tSU-TMf1mE0"
       }
-    ]
+    ],
+    "sceneTitle": "アウトレットで買い物"
   },
   {
     "appearanceId": "tomakomai-civic-hall--tour-2022-opening",
@@ -366,7 +388,8 @@ export const SEICHI_APPEARANCES = [
         "label": "復興庁 公式 YouTube（Hand in Hand 颯サイクル・いわきFC 編）",
         "url": "https://www.youtube.com/watch?v=EhuKH-BEw5o"
       }
-    ]
+    ],
+    "sceneTitle": "レンタサイクル店を取材"
   },
   {
     "appearanceId": "asaka-history-museum--sagase-diamond-lily",
@@ -394,7 +417,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式 YouTube「探せ ダイヤモンドリリー」（説明欄）",
         "url": "https://www.youtube.com/watch?v=t5r0rNwjXQU"
       }
-    ]
+    ],
+    "sceneTitle": "古い校舎で踊る場面"
   },
   {
     "appearanceId": "fun-eat-makers-okuma--hand-in-hand",
@@ -418,7 +442,8 @@ export const SEICHI_APPEARANCES = [
         "label": "復興庁 公式 YouTube（Hand in Hand 大熊町 FUN EAT MAKERS 編）",
         "url": "https://www.youtube.com/watch?v=o8r2rh5TETA"
       }
-    ]
+    ],
+    "sceneTitle": "食の複合施設を取材"
   },
   {
     "appearanceId": "shokujidokoro-ikedaya-okuma--hand-in-hand",
@@ -442,7 +467,8 @@ export const SEICHI_APPEARANCES = [
         "label": "復興庁 公式 YouTube（Hand in Hand 相馬・大熊・浪江編）",
         "url": "https://www.youtube.com/watch?v=UpNjY7lK6xU"
       }
-    ]
+    ],
+    "sceneTitle": "食事処の店主を取材"
   },
   {
     "appearanceId": "baum-house-yonomori--hand-in-hand",
@@ -466,7 +492,8 @@ export const SEICHI_APPEARANCES = [
         "label": "復興庁 公式 YouTube（Hand in Hand 富岡町・夜の森編）",
         "url": "https://www.youtube.com/watch?v=wjt0wrzUg4k"
       }
-    ]
+    ],
+    "sceneTitle": "バウムクーヘン店を取材"
   },
   {
     "appearanceId": "tougei-no-mori-obori--hand-in-hand",
@@ -490,7 +517,8 @@ export const SEICHI_APPEARANCES = [
         "label": "復興庁 公式 YouTube（Hand in Hand 相馬・大熊・浪江編）",
         "url": "https://www.youtube.com/watch?v=UpNjY7lK6xU"
       }
-    ]
+    ],
+    "sceneTitle": "陶芸の杜を訪ねる"
   },
   {
     "appearanceId": "michi-no-eki-namie--hand-in-hand",
@@ -514,7 +542,8 @@ export const SEICHI_APPEARANCES = [
         "label": "復興庁 公式 YouTube（Hand in Hand 浪江町・富岡町編）",
         "url": "https://www.youtube.com/watch?v=hA8Dn-PKlno"
       }
-    ]
+    ],
+    "sceneTitle": "道の駅の料理長を取材"
   },
   {
     "appearanceId": "fukuso-shokuhin-odaka--hand-in-hand",
@@ -538,7 +567,8 @@ export const SEICHI_APPEARANCES = [
         "label": "復興庁 公式 YouTube（Hand in Hand 南相馬市小高区編）",
         "url": "https://www.youtube.com/watch?v=bUwz2z6cIa8"
       }
-    ]
+    ],
+    "sceneTitle": "ハム工場を取材"
   },
   {
     "appearanceId": "fukushima-prefectural-cultural-center--zenbu-naisho-tour",
@@ -671,7 +701,8 @@ export const SEICHI_APPEARANCES = [
         "label": "Wikipedia「=LOVE (曲)」（MV の撮影地の記載）",
         "url": "https://ja.wikipedia.org/wiki/=LOVE_(曲)"
       }
-    ]
+    ],
+    "sceneTitle": "海岸でのダンス"
   },
   {
     "appearanceId": "utsunomiya-zoo--tochibura-2024-11",
@@ -750,7 +781,8 @@ export const SEICHI_APPEARANCES = [
         "label": "大谷資料館 撮影実績",
         "url": "https://www.oya909.co.jp/as-studio/"
       }
-    ]
+    ],
+    "sceneTitle": "採掘場跡で歌う場面"
   },
   {
     "appearanceId": "tochigi-prefectural-cultural-center--zenbu-naisho-tour",
@@ -796,7 +828,8 @@ export const SEICHI_APPEARANCES = [
         "label": "栃木県公式 YouTube「15Tube」（とちブラ 2026 #3 の説明文）",
         "url": "https://www.youtube.com/watch?v=w568Qw-pOE0"
       }
-    ]
+    ],
+    "sceneTitle": "桜のお花見"
   },
   {
     "appearanceId": "imoya-kaneki--tochibura-2024-34",
@@ -875,7 +908,14 @@ export const SEICHI_APPEARANCES = [
         "label": "リアルサウンド（那須ハイランドパークのロケ地記事）",
         "url": "https://realsound.jp/2024/08/post-1742452.html"
       }
-    ]
+    ],
+    "sceneTitle": "レストランで歌い踊る場面",
+    "recreate": {
+      "timeOfDay": null,
+      "standHint": "オレンジの壁の看板を背に、トレーを持って正面を向く（胸から上）",
+      "frameHint": "オレンジの壁と光る看板、赤いボックス席と白黒の床（2:58）",
+      "difficulty": 2
+    }
   },
   {
     "appearanceId": "nikko-okaki-kobo--tochibura-2025-45",
@@ -903,7 +943,8 @@ export const SEICHI_APPEARANCES = [
         "label": "栃木県公式 YouTube「15Tube」（とちブラ 2025 #45 の説明文）",
         "url": "https://www.youtube.com/watch?v=aGdvxsZJBo8"
       }
-    ]
+    ],
+    "sceneTitle": "お煎餅の手焼き体験"
   },
   {
     "appearanceId": "ichikai-shibazakura-park--tochibura-2026-3",
@@ -927,7 +968,8 @@ export const SEICHI_APPEARANCES = [
         "label": "栃木県公式 YouTube「15Tube」（とちブラ 2026 #3 の説明文）",
         "url": "https://www.youtube.com/watch?v=w568Qw-pOE0"
       }
-    ]
+    ],
+    "sceneTitle": "芝ざくらを楽しむ"
   },
   {
     "appearanceId": "motegi-showakan--tochibura-2025-22",
@@ -1011,7 +1053,8 @@ export const SEICHI_APPEARANCES = [
         "label": "群馬サファリパーク公式（周辺スポット：めんたいパーク群馬。住所・地図）",
         "url": "https://safari.co.jp/spot/mentai-park-gunma/"
       }
-    ]
+    ],
+    "sceneTitle": "めんたいパークに寄り道"
   },
   {
     "appearanceId": "lockhart-castle--shukusai",
@@ -1035,7 +1078,8 @@ export const SEICHI_APPEARANCES = [
         "label": "大場花菜 公式ブログ「はなまるきぶん」",
         "url": "https://ameblo.jp/equal-oba/entry-12695538822.html"
       }
-    ]
+    ],
+    "sceneTitle": "お城での演技とダンス"
   },
   {
     "appearanceId": "royal-chester-maebashi--queens",
@@ -1062,7 +1106,8 @@ export const SEICHI_APPEARANCES = [
         "label": "メモリードグループ お知らせ（Queens MV のロケ地）",
         "url": "https://kanto.memolead.co.jp/info/media/002729.html"
       }
-    ]
+    ],
+    "sceneTitle": "大聖堂風の建物で歌う場面"
   },
   {
     "appearanceId": "gunma-safari-park--otani-insta-2026",
@@ -1121,7 +1166,8 @@ export const SEICHI_APPEARANCES = [
         "label": "WEBザテレビジョン（Yahoo!ニュース。大谷映美里の Instagram 投稿を紹介、2026-08-17）",
         "url": "https://news.yahoo.co.jp/articles/62129c3a09dcc8bf5bf3cea63d38c561a879b377"
       }
-    ]
+    ],
+    "sceneTitle": "サファリパークの休日"
   },
   {
     "appearanceId": "saitama-city-hall--oba-ambassador-2026",
@@ -1173,7 +1219,8 @@ export const SEICHI_APPEARANCES = [
         "label": "アニヴェルセル omotte magazine（大宮・柏のロケ地紹介）",
         "url": "https://www.anniversaire.co.jp/brand/omotte/magazine/life/11347/"
       }
-    ]
+    ],
+    "sceneTitle": "イルミネーションの街でダンス"
   },
   {
     "appearanceId": "cafe-cervin-omiya--oba-tsunagu-2026",
@@ -1551,7 +1598,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=N8QKi65-cXA"
       }
-    ]
+    ],
+    "sceneTitle": "場内グルメとVR体験"
   },
   {
     "appearanceId": "boat-race-toda--boatrace-club-2023-2",
@@ -1576,7 +1624,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=3uVkIQk5rnI"
       }
-    ]
+    ],
+    "sceneTitle": "舟券予想（後編）"
   },
   {
     "appearanceId": "tokorozawa-shinmeisha--natsumatsuri-koishitau",
@@ -1604,7 +1653,14 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンのロケ地巡りブログ（夏祭り恋慕う）",
         "url": "https://ameblo.jp/hkt48dena/entry-12712567652.html"
       }
-    ]
+    ],
+    "sceneTitle": "夏祭りの夜の石段",
+    "recreate": {
+      "timeOfDay": "night",
+      "standHint": "石段の下から、上の社殿を背にした人物を少し見上げて撮る",
+      "frameHint": "上に明かりのついた社殿、広い石段",
+      "difficulty": 2
+    }
   },
   {
     "appearanceId": "taito-beach--umi-to-lemon-tea",
@@ -1632,7 +1688,14 @@ export const SEICHI_APPEARANCES = [
         "label": "ロケ地調査ブログ mqa（海とレモンティー）",
         "url": "https://mqa.jp/equallove-sealemontea-mv-filminglocation-where/"
       }
-    ]
+    ],
+    "sceneTitle": "砂浜で踊る場面",
+    "recreate": {
+      "timeOfDay": "day",
+      "standHint": "遊歩道の真ん中を、海を左に見ながらカメラの方へ歩く（正面から）",
+      "frameHint": "右にヤシの木、左奥に海、足元にれんが色の遊歩道",
+      "difficulty": 1
+    }
   },
   {
     "appearanceId": "tokyo-disney-resort--takamatsu-birthday-2024",
@@ -1811,7 +1874,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの歌割・ロケ地ブログ（ドライブ デート 都内）",
         "url": "https://ameblo.jp/tanmen2021/entry-12829922574.html"
       }
-    ]
+    ],
+    "sceneTitle": "商業施設に立ち寄る場面"
   },
   {
     "appearanceId": "soga-sports-park--rijf-2026",
@@ -1973,7 +2037,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ロケ地紹介サイト（夏名残サマーチューン）",
         "url": "https://filminglocation-star.com/natsunagori/"
       }
-    ]
+    ],
+    "sceneTitle": "海沿いの公園の場面"
   },
   {
     "appearanceId": "haraoka-pier--mayonaka-mermaid",
@@ -2003,7 +2068,14 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの聖地巡礼記（真夜中マーメイド）",
         "url": "https://ameblo.jp/nukuida/entry-12769415354.html"
       }
-    ]
+    ],
+    "sceneTitle": "夜の桟橋で歌う場面",
+    "recreate": {
+      "timeOfDay": "night",
+      "standHint": "桟橋のつけ根の近くから、海へ延びる桟橋を斜めに見て、人物は手前の街灯のそばに",
+      "frameHint": "海へまっすぐ延びる低い桟橋と等間隔の街灯、暗い海",
+      "difficulty": 3
+    }
   },
   {
     "appearanceId": "kazusaminato-beach--mayonaka-mermaid",
@@ -2033,7 +2105,14 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの聖地巡礼記（真夜中マーメイド）",
         "url": "https://ameblo.jp/nukuida/entry-12769415354.html"
       }
-    ]
+    ],
+    "sceneTitle": "夕方の海辺を歩く場面",
+    "recreate": {
+      "timeOfDay": null,
+      "standHint": "階段の上から、海へ下りていく後ろ姿を撮る",
+      "frameHint": "両側に茂み、正面にコンクリートの階段とその先の海、夕焼けの空",
+      "difficulty": 1
+    }
   },
   {
     "appearanceId": "mitsui-outlet-park-kisarazu--vlog-2021",
@@ -2060,7 +2139,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=q2Z_6VpPb0g"
       }
-    ]
+    ],
+    "sceneTitle": "ペアで買い物"
   },
   {
     "appearanceId": "boat-race-edogawa--boatrace-club-2023",
@@ -2085,7 +2165,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=gYQzD0hFPvI"
       }
-    ]
+    ],
+    "sceneTitle": "舟券予想"
   },
   {
     "appearanceId": "toyota-arena-tokyo--9th-anniversary",
@@ -2203,7 +2284,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの歌割・ロケ地ブログ（ドライブ デート 都内）",
         "url": "https://ameblo.jp/tanmen2021/entry-12829922574.html"
       }
-    ]
+    ],
+    "sceneTitle": "駅前の待ち合わせ"
   },
   {
     "appearanceId": "ariake-arena--arena-tour-2024-final",
@@ -2275,7 +2357,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=8qjA3g5OpAo"
       }
-    ]
+    ],
+    "sceneTitle": "初めての個室サウナ"
   },
   {
     "appearanceId": "fcg-building-odaiba--odaiba-dino-2024",
@@ -2302,7 +2385,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=aHO9nNp2I-c"
       }
-    ]
+    ],
+    "sceneTitle": "期間限定の展示を見学"
   },
   {
     "appearanceId": "tokyo-tower--drive-in-obakeyashiki-2021",
@@ -2329,7 +2413,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=f7P0TY-Cin4"
       }
-    ]
+    ],
+    "sceneTitle": "ドライブインお化け屋敷"
   },
   {
     "appearanceId": "shinagawa-stellar-ball--kanshasai-2023",
@@ -2404,7 +2489,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=LXebPFtWQhE"
       }
-    ]
+    ],
+    "sceneTitle": "バーガーグランプリ巡り"
   },
   {
     "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2017",
@@ -2546,7 +2632,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=Ev-wsPc9Q68"
       }
-    ]
+    ],
+    "sceneTitle": "お疲れさまバーベキュー"
   },
   {
     "appearanceId": "adores-shibuya--crane-game-2023",
@@ -2573,7 +2660,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=UWWD5Q1m7yk"
       }
-    ]
+    ],
+    "sceneTitle": "クレーンゲーム対決"
   },
   {
     "appearanceId": "ishigamaya-goku-burger--hamburger-club-2024",
@@ -2598,7 +2686,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=evDdxOemuh8"
       }
-    ]
+    ],
+    "sceneTitle": "ハンバーガーを食べる"
   },
   {
     "appearanceId": "laforet-harajuku--popup-shop-2023",
@@ -2695,7 +2784,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=KFN1BkBzQ88"
       }
-    ]
+    ],
+    "sceneTitle": "コーデ対決"
   },
   {
     "appearanceId": "harajuku-takeshita-dori--harajuku-loke-2-2020",
@@ -2722,7 +2812,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=IGsa9tjcw80"
       }
-    ]
+    ],
+    "sceneTitle": "コーデ対決の結果発表"
   },
   {
     "appearanceId": "harajuku-takeshita-dori--harajuku-loke-3-2020",
@@ -2749,7 +2840,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=JCPvDX7y3-k"
       }
-    ]
+    ],
+    "sceneTitle": "竹下通りで食べ歩き"
   },
   {
     "appearanceId": "neko-cafe-mocha-shibuya-koen-dori--hatsu-baito-2022",
@@ -2775,7 +2867,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=uHpPxEV3Qss"
       }
-    ]
+    ],
+    "sceneTitle": "猫カフェの店員体験"
   },
   {
     "appearanceId": "rose-muse-lumine-est-shinjuku--otani-brand-shop-2026",
@@ -2833,7 +2926,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=B0h_2YZ99B8"
       }
-    ]
+    ],
+    "sceneTitle": "人気メニューのビンゴ"
   },
   {
     "appearanceId": "donki-shin-okubo-ekimae--ioan-2026",
@@ -2858,7 +2952,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=bNTw0e36P28"
       }
-    ]
+    ],
+    "sceneTitle": "1人1万円の買い物"
   },
   {
     "appearanceId": "kurukuru-wanko--ogui-taikai-2022",
@@ -2884,7 +2979,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=r57aY-wm1k8"
       }
-    ]
+    ],
+    "sceneTitle": "わんこそば大食い対決"
   },
   {
     "appearanceId": "japan-national-stadium--beyond-kyun",
@@ -2934,7 +3030,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式 YouTube「夢の続き」（説明欄）",
         "url": "https://www.youtube.com/watch?v=RjHjQlEjs_E"
       }
-    ]
+    ],
+    "sceneTitle": "競技場でのダンス"
   },
   {
     "appearanceId": "shinjuku-copa-bowl--bowling-2026",
@@ -2961,7 +3058,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=T9kq0EVZgzY"
       }
-    ]
+    ],
+    "sceneTitle": "ボウリング対決"
   },
   {
     "appearanceId": "showa-womens-university-hitomi-memorial-hall--1st-concert",
@@ -3010,7 +3108,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=c8ca4ir4Q_c"
       }
-    ]
+    ],
+    "sceneTitle": "食べ放題に挑戦"
   },
   {
     "appearanceId": "active-akiba-batting-center--yamamoto-batting-2026",
@@ -3034,7 +3133,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=-dtP-C6YcHI"
       }
-    ]
+    ],
+    "sceneTitle": "バッティングに挑戦"
   },
   {
     "appearanceId": "palace-side-building--dakaratote",
@@ -3062,7 +3162,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコラブ＠プレス（だからとて ロケ地）",
         "url": "https://equallove-2017.blog.jp/archives/32771542.html"
       }
-    ]
+    ],
+    "sceneTitle": "屋上で歌い踊る場面"
   },
   {
     "appearanceId": "hibiya-open-air-concert-hall--24girls-2019",
@@ -3157,7 +3258,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=2Sm9yOFAsWg"
       }
-    ]
+    ],
+    "sceneTitle": "買い物とアトラクション"
   },
   {
     "appearanceId": "asakusa-hoppy-dori--tsunhashigo-4",
@@ -3181,7 +3283,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（はしご酒 第4回の説明文に「浅草」「ホッピー通り」）",
         "url": "https://www.youtube.com/watch?v=tvUBTJDvKQI"
       }
-    ]
+    ],
+    "sceneTitle": "ホッピー通りではしご酒"
   },
   {
     "appearanceId": "tenkubashi-station--last-note",
@@ -3211,7 +3314,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの歌割・ロケ地ブログ（ラストノートしか知らない）",
         "url": "https://ameblo.jp/tanmen2021/entry-12827191577.html"
       }
-    ]
+    ],
+    "sceneTitle": "駅で見送る場面"
   },
   {
     "appearanceId": "nakano-sunplaza--2nd-anniversary",
@@ -3327,7 +3431,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンブログ（ようこそ！イコラブ沼 MV の雑記）",
         "url": "https://ameblo.jp/nix52/entry-12660496336.html"
       }
-    ]
+    ],
+    "sceneTitle": "劇場で歌い踊る場面"
   },
   {
     "appearanceId": "tennozu-ginga-theater--ginga-2019",
@@ -3395,7 +3500,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=di8A63EpojM"
       }
-    ]
+    ],
+    "sceneTitle": "初陣の舟券予想"
   },
   {
     "appearanceId": "fuchu-keiba-seimon-mae-station--zurui-yo-zurui-ne",
@@ -3425,7 +3531,8 @@ export const SEICHI_APPEARANCES = [
         "label": "てゆーか、ロケ地ってどこ？（ズルいよ ズルいね）",
         "url": "https://miruwz7.blog.jp/archives/20786682.html"
       }
-    ]
+    ],
+    "sceneTitle": "駅のホームで泣く場面"
   },
   {
     "appearanceId": "tokyo-dome-city-hall--winter-tour-2020",
@@ -3493,7 +3600,14 @@ export const SEICHI_APPEARANCES = [
         "label": "PR TIMES（ソニー・ミュージックレーベルズ）「笑顔のレシピ」MV公開",
         "url": "https://prtimes.jp/main/html/rd/p/000003232.000013546.html"
       }
-    ]
+    ],
+    "sceneTitle": "ドームを背に踊る場面",
+    "recreate": {
+      "timeOfDay": "night",
+      "standHint": "「TOKYO DOME」の文字を背に、広場に横一列に並ぶ（正面から、目の高さより少し低め）",
+      "frameHint": "光る「TOKYO DOME」の文字の屋根、タイル敷きの広場",
+      "difficulty": 3
+    }
   },
   {
     "appearanceId": "tokyo-dome--uni-con-2025",
@@ -3543,7 +3657,8 @@ export const SEICHI_APPEARANCES = [
         "label": "てゆーか、ロケ地ってどこ？（夢の続き）",
         "url": "https://miruwz7.blog.jp/archives/30692132.html"
       }
-    ]
+    ],
+    "sceneTitle": "旅の先の東京ドーム"
   },
   {
     "appearanceId": "tokyo-dome--tokyo-dome-2027",
@@ -3590,7 +3705,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=vj9XVEydBW4"
       }
-    ]
+    ],
+    "sceneTitle": "ラクーアで食べ歩き"
   },
   {
     "appearanceId": "ikebukuro-p-parco--cinnamoroll-popup-2021",
@@ -3637,7 +3753,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=hpGlWurQEKU"
       }
-    ]
+    ],
+    "sceneTitle": "水族館を巡る"
   },
   {
     "appearanceId": "seibu-ikebukuro--sanrio-valentine-popup-2020",
@@ -3683,7 +3800,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=sn9-GWZQ5ps"
       }
-    ]
+    ],
+    "sceneTitle": "はしご酒の2軒目"
   },
   {
     "appearanceId": "akabane-motsuyaki-nonki--hashigo-zake-akabane-2024",
@@ -3707,7 +3825,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=sn9-GWZQ5ps"
       }
-    ]
+    ],
+    "sceneTitle": "はしご酒の1軒目"
   },
   {
     "appearanceId": "sumida-aquarium--kyujitsu-vlog-2021",
@@ -3733,7 +3852,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=1IY3x8mSbtE"
       }
-    ]
+    ],
+    "sceneTitle": "水族館を巡る"
   },
   {
     "appearanceId": "jingisukan-fujiya-nakameguro--mirinya-yt-2026",
@@ -3757,7 +3877,8 @@ export const SEICHI_APPEARANCES = [
         "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文に店名）",
         "url": "https://www.youtube.com/watch?v=yme2aPIPDDU"
       }
-    ]
+    ],
+    "sceneTitle": "ジンギスカンの食事"
   },
   {
     "appearanceId": "yokohama-arena--zenbu-naisho-final",
@@ -3960,7 +4081,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=9AfTyMg5W-0"
       }
-    ]
+    ],
+    "sceneTitle": "球場で野球観戦"
   },
   {
     "appearanceId": "yokohama-stadium--hamburger-collab-2025",
@@ -3989,7 +4111,8 @@ export const SEICHI_APPEARANCES = [
         "label": "BALLPARK BURGER &9（球団の店舗ページ）",
         "url": "https://www.baystars.co.jp/foods/shops/ballpark-burger/"
       }
-    ]
+    ],
+    "sceneTitle": "コラボバーガーの販売"
   },
   {
     "appearanceId": "yokohama-stadium--oshioshi-idol-series-2025",
@@ -4039,7 +4162,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=LNyRws9Wkx0"
       }
-    ]
+    ],
+    "sceneTitle": "ハマスタ出演の密着"
   },
   {
     "appearanceId": "yokohama-stadium--8th-tour-final",
@@ -4086,7 +4210,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=UT4dNcRffPY"
       }
-    ]
+    ],
+    "sceneTitle": "中華街で食べ歩き"
   },
   {
     "appearanceId": "yokohama-chinatown--kiamai-2023-2",
@@ -4111,7 +4236,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=Dp0KTso3Suw"
       }
-    ]
+    ],
+    "sceneTitle": "中華街のカフェと占い"
   },
   {
     "appearanceId": "culttz-kawasaki--winter-tour-2020",
@@ -4205,7 +4331,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの歌割・ロケ地ブログ（ラストノートしか知らない）",
         "url": "https://ameblo.jp/tanmen2021/entry-12827191577.html"
       }
-    ]
+    ],
+    "sceneTitle": "オルガンの前で踊る場面"
   },
   {
     "appearanceId": "fuji-q-highland--oh-darling",
@@ -4229,7 +4356,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式 YouTube「Oh!Darling」（説明欄）",
         "url": "https://www.youtube.com/watch?v=E-mJ15dJ3Fg"
       }
-    ]
+    ],
+    "sceneTitle": "遊園地で遊ぶ場面"
   },
   {
     "appearanceId": "fujiq-highland-conifer-forest--ikonoi-fes-2021",
@@ -4371,7 +4499,14 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの聖地巡礼ブログ（桜の咲く音がした）",
         "url": "https://ameblo.jp/jeyayu/entry-12730869074.html"
       }
-    ]
+    ],
+    "sceneTitle": "駅と桜並木の場面",
+    "recreate": {
+      "timeOfDay": "day",
+      "standHint": "ホームに立つ2人を後ろから、ホームの奥へ向かって撮る",
+      "frameHint": "左に青い帯の電車、上に鉄骨の屋根、右にベンチ",
+      "difficulty": 2
+    }
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2023-09",
@@ -4396,7 +4531,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=PITkU-psxk4"
       }
-    ]
+    ],
+    "sceneTitle": "レディース戦の予想"
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2023-10",
@@ -4446,7 +4582,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=NeBuUoxGTM4"
       }
-    ]
+    ],
+    "sceneTitle": "浜名湖とのコラボ企画"
   },
   {
     "appearanceId": "boat-race-hamanako--collab-kouhen-2023-12",
@@ -4496,7 +4633,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=awu4tx4bAeE"
       }
-    ]
+    ],
+    "sceneTitle": "女子選手との対談"
   },
   {
     "appearanceId": "boat-race-hamanako--collab-kouhen-2024-01",
@@ -4571,7 +4709,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=_NLJSkoyGw4"
       }
-    ]
+    ],
+    "sceneTitle": "レディース戦の予想"
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2024-12",
@@ -4596,7 +4735,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=n2fJpHfNV5I"
       }
-    ]
+    ],
+    "sceneTitle": "G1の舟券対決"
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2025-02",
@@ -4620,7 +4760,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=ZjAo9NAjBa4"
       }
-    ]
+    ],
+    "sceneTitle": "選手と1日ロケ"
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2025-08",
@@ -4645,7 +4786,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=7GtrlUspx_I"
       }
-    ]
+    ],
+    "sceneTitle": "レディース戦の予想"
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2025-10",
@@ -4669,7 +4811,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=tstkViHr5tI"
       }
-    ]
+    ],
+    "sceneTitle": "4点縛りの予想"
   },
   {
     "appearanceId": "gotemba-premium-outlets--puchi-ryoko-2024",
@@ -4695,7 +4838,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=jtuw4evVaaM"
       }
-    ]
+    ],
+    "sceneTitle": "ご褒美の買い物"
   },
   {
     "appearanceId": "gotemba-premium-outlets--mirinya-yt-2026",
@@ -4719,7 +4863,8 @@ export const SEICHI_APPEARANCES = [
         "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
         "url": "https://www.youtube.com/watch?v=nokQuZzWZPk"
       }
-    ]
+    ],
+    "sceneTitle": "ご褒美の買い物"
   },
   {
     "appearanceId": "gotemba-premium-outlets--iorisa-2026",
@@ -4744,7 +4889,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=q7efh7bAl0I"
       }
-    ]
+    ],
+    "sceneTitle": "買い物と食事"
   },
   {
     "appearanceId": "fujisan-messe--gekiyaku-chudoku",
@@ -4772,7 +4918,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ロケ地紹介ブログ（劇薬中毒）",
         "url": "https://seichi-shioricho.com/gekyaku-chudoku-mv-location/"
       }
-    ]
+    ],
+    "sceneTitle": "屋外の広場でダンス"
   },
   {
     "appearanceId": "aichi-sky-expo--arena-tour-2024",
@@ -4818,7 +4965,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式 YouTube「ウィークエンドシトロン」（説明欄）",
         "url": "https://www.youtube.com/watch?v=skgh3juWdFU"
       }
-    ]
+    ],
+    "sceneTitle": "ひまわり畑の場面"
   },
   {
     "appearanceId": "aichi-prefectural-gymnasium--timeless-tales",
@@ -5019,7 +5167,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=JtBbhZrdjzk"
       }
-    ]
+    ],
+    "sceneTitle": "オールスターの予想"
   },
   {
     "appearanceId": "boat-race-biwako--vr-splash-battle-2024",
@@ -5044,7 +5193,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=NcDizNoUVMs"
       }
-    ]
+    ],
+    "sceneTitle": "VRスプラッシュバトル"
   },
   {
     "appearanceId": "omigyu-kanekichi--boatrace-club-sukiyaki-2024",
@@ -5069,7 +5219,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=NcDizNoUVMs"
       }
-    ]
+    ],
+    "sceneTitle": "近江牛のすき焼き"
   },
   {
     "appearanceId": "orix-theater--tour-2022",
@@ -5305,7 +5456,14 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式 YouTube「おかえり、花便り」（説明欄）",
         "url": "https://www.youtube.com/watch?v=3qUaLsDj__M"
       }
-    ]
+    ],
+    "sceneTitle": "赤いオブジェの広場",
+    "recreate": {
+      "timeOfDay": "day",
+      "standHint": "赤い鉄骨のオブジェの前を歩く人物を正面から",
+      "frameHint": "赤い鉄骨のオブジェ、まわりのビル",
+      "difficulty": 1
+    }
   },
   {
     "appearanceId": "orizuru-tower--tabiran-hiroshima-2025",
@@ -5429,7 +5587,14 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式 YouTube「おかえり、花便り」（説明欄）",
         "url": "https://www.youtube.com/watch?v=3qUaLsDj__M"
       }
-    ]
+    ],
+    "sceneTitle": "スタジアムの前の場面",
+    "recreate": {
+      "timeOfDay": "day",
+      "standHint": "スタジアムの赤い外壁に向かって立つ後ろ姿を、肩越しに撮る",
+      "frameHint": "赤い外壁のスタジアム、右に木",
+      "difficulty": 1
+    }
   },
   {
     "appearanceId": "mazda-stadium--vlog-2024",
@@ -5454,7 +5619,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=gOJ_jjaT__4"
       }
-    ]
+    ],
+    "sceneTitle": "スタジアムへ行った日"
   },
   {
     "appearanceId": "mazda-stadium--yamamoto-first-pitch",
@@ -5580,7 +5746,14 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式 YouTube「おかえり、花便り」（説明欄）",
         "url": "https://www.youtube.com/watch?v=3qUaLsDj__M"
       }
-    ]
+    ],
+    "sceneTitle": "白い大理石の丘の場面",
+    "recreate": {
+      "timeOfDay": "day",
+      "standHint": "白い大理石の階段を背に、胸から上のアップ",
+      "frameHint": "後ろに白い大理石の階段",
+      "difficulty": 2
+    }
   },
   {
     "appearanceId": "tsunoshima-ohashi--seishun-subliminal",
@@ -5608,7 +5781,8 @@ export const SEICHI_APPEARANCES = [
         "label": "てゆーか、ロケ地ってどこ？（青春\"サブリミナル\"）",
         "url": "https://miruwz7.blog.jp/archives/20787449.html"
       }
-    ]
+    ],
+    "sceneTitle": "橋の見える海辺で踊る"
   },
   {
     "appearanceId": "shunan-cultural-hall--tour-2022",
@@ -5655,7 +5829,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=8njgVWW_8YA"
       }
-    ]
+    ],
+    "sceneTitle": "博多・福岡めぐり"
   },
   {
     "appearanceId": "boss-e-zo-fukuoka--fukuoka-tabi-2021",
@@ -5680,7 +5855,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=8njgVWW_8YA"
       }
-    ]
+    ],
+    "sceneTitle": "博多・福岡めぐり"
   },
   {
     "appearanceId": "drum-logos-fukuoka--866-tour",
@@ -5726,7 +5902,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=BJl7NwQuiQA"
       }
-    ]
+    ],
+    "sceneTitle": "初遠征の舟券予想"
   },
   {
     "appearanceId": "fukuoka-civic-hall--zenbu-naisho-tour",
@@ -5892,7 +6069,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの聖地巡礼ブログ（My Voice Is For You 沖縄）",
         "url": "https://aitanidollife.com/%E3%82%A4%E3%82%B3%E3%83%A9%E3%83%96%E8%81%96%E5%9C%B0%E5%B7%A1%E7%A4%BC%E2%99%A1%E6%B2%96%E7%B8%84%E8%A1%8C%E3%81%A3%E3%81%9F%E3%82%89%E3%81%93%E3%81%93%E3%82%88%E3%81%A3%E3%81%A6%EF%BC%81%E8%AB%B8/"
       }
-    ]
+    ],
+    "sceneTitle": "沖縄の自然を巡る場面"
   },
   {
     "appearanceId": "naha-cultural-arts-theater-nahart--tour-2022-final",
@@ -5938,7 +6116,8 @@ export const SEICHI_APPEARANCES = [
         "label": "山梨英和大学「＝LOVE『僕らの制服クリスマス』MV撮影が行われました」",
         "url": "https://www.yamanashi-eiwa.ac.jp/post-6199/"
       }
-    ]
+    ],
+    "sceneTitle": "中庭で歌い踊る場面"
   },
   {
     "appearanceId": "cafe-meursault-asakusa--the-5th",
@@ -5972,7 +6151,8 @@ export const SEICHI_APPEARANCES = [
         "label": "おしたび「The 5th」MV のロケ地ガイド",
         "url": "https://oshitabi.net/guides/equal-love-the-5th-mv-locations"
       }
-    ]
+    ],
+    "sceneTitle": "窓辺の席の場面"
   },
   {
     "appearanceId": "books-cafe-bousingot-sendagi--the-5th",
@@ -6006,7 +6186,8 @@ export const SEICHI_APPEARANCES = [
         "label": "おしたび「The 5th」MV のロケ地ガイド",
         "url": "https://oshitabi.net/guides/equal-love-the-5th-mv-locations"
       }
-    ]
+    ],
+    "sceneTitle": "本棚に囲まれた店内"
   },
   {
     "appearanceId": "konan-ryokusui-park--the-5th",
@@ -6040,7 +6221,8 @@ export const SEICHI_APPEARANCES = [
         "label": "おしたび「The 5th」MV のロケ地ガイド",
         "url": "https://oshitabi.net/guides/equal-love-the-5th-mv-locations"
       }
-    ]
+    ],
+    "sceneTitle": "夜のぶらんこの場面"
   },
   {
     "appearanceId": "otaru-sakaimachi-dori--ryuseigun",
@@ -6075,7 +6257,14 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式 YouTube「流星群」（題名・説明欄）",
         "url": "https://www.youtube.com/watch?v=FbMXfjeUXXA"
       }
-    ]
+    ],
+    "sceneTitle": "商店街の店に入る場面",
+    "recreate": {
+      "timeOfDay": null,
+      "standHint": "店の入口の正面から、店を出てくるところを外から撮る",
+      "frameHint": "ガラス戸の店の入口、左に黒板の立て看板",
+      "difficulty": 2
+    }
   },
   {
     "appearanceId": "kotakizawa-campground--love",
@@ -6103,7 +6292,8 @@ export const SEICHI_APPEARANCES = [
         "label": "はやぶさのブログ「=LOVE 聖地巡礼 その1」",
         "url": "https://ameblo.jp/hayabusa1043/entry-12643099773.html"
       }
-    ]
+    ],
+    "sceneTitle": "森の沢を渡る場面"
   },
   {
     "appearanceId": "restaurant-monnalisa-ebisu--teokure-caution",
@@ -6131,7 +6321,8 @@ export const SEICHI_APPEARANCES = [
         "label": "はやぶさのブログ「=LOVE 聖地巡礼 その3」",
         "url": "https://ameblo.jp/hayabusa1043/entry-12643887130.html"
       }
-    ]
+    ],
+    "sceneTitle": "レストランの入口の前"
   },
   {
     "appearanceId": "koriyama-culture-park--sagase-diamond-lily",
@@ -6159,7 +6350,8 @@ export const SEICHI_APPEARANCES = [
         "label": "はやぶさのブログ「=LOVE 聖地巡礼 その5」",
         "url": "https://ameblo.jp/hayabusa1043/entry-12644670681.html"
       }
-    ]
+    ],
+    "sceneTitle": "バス停の場面"
   },
   {
     "appearanceId": "shibuya-station-east-exit-footbridge--niji-no-moto",
@@ -6190,7 +6382,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンのブログ（イコラブのドラマ的MVあれこれ）",
         "url": "https://ameblo.jp/nix52/entry-12958771320.html"
       }
-    ]
+    ],
+    "sceneTitle": "夜の歩道橋で向き合う"
   },
   {
     "appearanceId": "keisei-arakawa-bridge-riverside--zurui-yo-zurui-ne",
@@ -6220,7 +6413,8 @@ export const SEICHI_APPEARANCES = [
         "label": "はやぶさのブログ「=LOVE 聖地巡礼 その8」",
         "url": "https://ameblo.jp/hayabusa1043/entry-12645339139.html"
       }
-    ]
+    ],
+    "sceneTitle": "鉄橋の下で泣く場面"
   },
   {
     "appearanceId": "ikebukuro-ohashi--zurui-yo-zurui-ne",
@@ -6250,7 +6444,8 @@ export const SEICHI_APPEARANCES = [
         "label": "はやぶさのブログ「=LOVE 聖地巡礼 その7」",
         "url": "https://ameblo.jp/hayabusa1043/entry-12645245210.html"
       }
-    ]
+    ],
+    "sceneTitle": "橋の上で泣く場面"
   },
   {
     "appearanceId": "doigahama-beach--seishun-subliminal",
@@ -6286,7 +6481,8 @@ export const SEICHI_APPEARANCES = [
         "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」",
         "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
       }
-    ]
+    ],
+    "sceneTitle": "夕暮れの浜辺の場面"
   },
   {
     "appearanceId": "yumesakinami-park--seishun-subliminal",
@@ -6324,7 +6520,8 @@ export const SEICHI_APPEARANCES = [
         "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」",
         "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
       }
-    ]
+    ],
+    "sceneTitle": "海の見える花壇の場面"
   },
   {
     "appearanceId": "tsunoshima-lighthouse-park--seishun-subliminal",
@@ -6358,7 +6555,8 @@ export const SEICHI_APPEARANCES = [
         "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」",
         "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
       }
-    ]
+    ],
+    "sceneTitle": "東屋風の建物の場面"
   },
   {
     "appearanceId": "makizaki-kaze-no-koen--seishun-subliminal",
@@ -6394,7 +6592,8 @@ export const SEICHI_APPEARANCES = [
         "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」",
         "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
       }
-    ]
+    ],
+    "sceneTitle": "坂道を駆け抜ける場面"
   },
   {
     "appearanceId": "hotel-nishinagato-resort--seishun-subliminal",
@@ -6426,7 +6625,8 @@ export const SEICHI_APPEARANCES = [
         "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」",
         "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
       }
-    ]
+    ],
+    "sceneTitle": "チャペルとプールの場面"
   },
   {
     "appearanceId": "former-tsunoshima-schools--seishun-subliminal",
@@ -6458,7 +6658,8 @@ export const SEICHI_APPEARANCES = [
         "label": "はやぶさのブログ「=LOVE 聖地巡礼 その11」",
         "url": "https://ameblo.jp/hayabusa1043/entry-12646747146.html"
       }
-    ]
+    ],
+    "sceneTitle": "校庭と校舎の場面"
   },
   {
     "appearanceId": "harumibashi-park-toyosu-park--bpm170-no-kimi-e",
@@ -6492,7 +6693,8 @@ export const SEICHI_APPEARANCES = [
         "label": "はやぶさのブログ「=LOVE 聖地巡礼 その20」",
         "url": "https://ameblo.jp/hayabusa1043/entry-12710478962.html"
       }
-    ]
+    ],
+    "sceneTitle": "水辺の公園を走る場面"
   },
   {
     "appearanceId": "iwaki-akaoni--hashigo-iwaki-2024",
@@ -6516,7 +6718,14 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（はしご酒 いわき編）",
         "url": "https://www.youtube.com/watch?v=YEfEA3jOgwE"
       }
-    ]
+    ],
+    "sceneTitle": "はしご酒の1軒目",
+    "recreate": {
+      "timeOfDay": "day",
+      "standHint": "店の前の道から、看板のある店の外観を撮る",
+      "frameHint": "縦長の赤い字の看板の建物",
+      "difficulty": 2
+    }
   },
   {
     "appearanceId": "koenji-yakiton-nagara--tsunhashigo-koenji-2024",
@@ -6540,7 +6749,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（はしご酒 高円寺編）",
         "url": "https://www.youtube.com/watch?v=BPvNgGIKoeU"
       }
-    ]
+    ],
+    "sceneTitle": "はしご酒の2軒目"
   },
   {
     "appearanceId": "koenji-manma-jiima--tsunhashigo-koenji-2024",
@@ -6564,7 +6774,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（はしご酒 高円寺編）",
         "url": "https://www.youtube.com/watch?v=BPvNgGIKoeU"
       }
-    ]
+    ],
+    "sceneTitle": "はしご酒の3軒目"
   },
   {
     "appearanceId": "numazuko-kaisho-zero-ueno--tsunhashigo-ueno-2025",
@@ -6588,7 +6799,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（はしご酒 上野編）",
         "url": "https://www.youtube.com/watch?v=Hj0HB_c5yKw"
       }
-    ]
+    ],
+    "sceneTitle": "はしご酒の1軒目"
   },
   {
     "appearanceId": "hareruya-shinbashi--tsunhashigo-shinbashi-2026",
@@ -6612,7 +6824,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（つんはしご 新橋編）",
         "url": "https://www.youtube.com/watch?v=K7CCROY8Xm4"
       }
-    ]
+    ],
+    "sceneTitle": "個室で乾杯する1軒目"
   },
   {
     "appearanceId": "fukuenya-shinbashi--tsunhashigo-shinbashi-2026",
@@ -6636,7 +6849,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（つんはしご 新橋編）",
         "url": "https://www.youtube.com/watch?v=K7CCROY8Xm4"
       }
-    ]
+    ],
+    "sceneTitle": "はしご酒の2軒目"
   },
   {
     "appearanceId": "asakusa-kaminarimon-nakamise--hatsumode-asakusa-2021",
@@ -6663,7 +6877,14 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（浅草の初詣ロケ）",
         "url": "https://www.youtube.com/watch?v=YRwk6TmnUmU"
       }
-    ]
+    ],
+    "sceneTitle": "雷門の前であいさつ",
+    "recreate": {
+      "timeOfDay": "day",
+      "standHint": "大ちょうちんの下に横に並び、正面から撮る",
+      "frameHint": "上に雷門の赤い大ちょうちん",
+      "difficulty": 3
+    }
   },
   {
     "appearanceId": "yomiuriland--the-5th-special-movie",
@@ -6691,7 +6912,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（The 5th Special Movie の説明欄）",
         "url": "https://www.youtube.com/watch?v=fvVnvK12ZAE"
       }
-    ]
+    ],
+    "sceneTitle": "イルミネーションで踊る"
   },
   {
     "appearanceId": "ikazuchi-kitamatsudo-honten--mirinya-202306",
@@ -6715,7 +6937,8 @@ export const SEICHI_APPEARANCES = [
         "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
         "url": "https://www.youtube.com/watch?v=MYDcp3vSmxI"
       }
-    ]
+    ],
+    "sceneTitle": "ラーメンを食べる"
   },
   {
     "appearanceId": "edomondo-nakano--mirinya-202502",
@@ -6739,7 +6962,8 @@ export const SEICHI_APPEARANCES = [
         "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
         "url": "https://www.youtube.com/watch?v=1QLZfSE6X3Q"
       }
-    ]
+    ],
+    "sceneTitle": "念願のラーメン"
   },
   {
     "appearanceId": "moko-tanmen-nakamoto-kamiitabashi--mirinya-202501",
@@ -6763,7 +6987,8 @@ export const SEICHI_APPEARANCES = [
         "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
         "url": "https://www.youtube.com/watch?v=B-BrYhxEh9I"
       }
-    ]
+    ],
+    "sceneTitle": "激辛ラーメンを食べる"
   },
   {
     "appearanceId": "tokyo-tower--mirinya-202508",
@@ -6787,7 +7012,8 @@ export const SEICHI_APPEARANCES = [
         "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
         "url": "https://www.youtube.com/watch?v=OpcGTqxhxcg"
       }
-    ]
+    ],
+    "sceneTitle": "東京タワーに登る"
   },
   {
     "appearanceId": "hankyu-umeda-main-store--rose-muse-popup-2024",
@@ -6811,7 +7037,8 @@ export const SEICHI_APPEARANCES = [
         "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
         "url": "https://www.youtube.com/watch?v=4ZQll47SZno"
       }
-    ]
+    ],
+    "sceneTitle": "ポップアップを訪れる"
   },
   {
     "appearanceId": "showa-kinen-park--otani-insta-2026",
@@ -6874,7 +7101,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコラブ＠プレス（投稿のまとめ。候補の手がかり）",
         "url": "https://equallove-2017.blog.jp/archives/40368090.html"
       }
-    ]
+    ],
+    "sceneTitle": "芝生でピクニック"
   },
   {
     "appearanceId": "omicho-market--mirinya-kanazawa-2023",
@@ -6898,7 +7126,8 @@ export const SEICHI_APPEARANCES = [
         "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
         "url": "https://www.youtube.com/watch?v=6loT5JM_yQo"
       }
-    ]
+    ],
+    "sceneTitle": "市場で食べ歩き"
   },
   {
     "appearanceId": "umihotaru-pa--mirinya-kisarazu-2024",
@@ -6922,7 +7151,8 @@ export const SEICHI_APPEARANCES = [
         "label": "大谷映美里 YouTube「みりにゃと申します。」（題名）",
         "url": "https://www.youtube.com/watch?v=JxiV1tdmbgQ"
       }
-    ]
+    ],
+    "sceneTitle": "海ほたるに立ち寄る"
   },
   {
     "appearanceId": "mitsui-outlet-park-kisarazu--mirinya-2024",
@@ -6946,7 +7176,8 @@ export const SEICHI_APPEARANCES = [
         "label": "大谷映美里 YouTube「みりにゃと申します。」（題名・説明文）",
         "url": "https://www.youtube.com/watch?v=JxiV1tdmbgQ"
       }
-    ]
+    ],
+    "sceneTitle": "アウトレットで買い物"
   },
   {
     "appearanceId": "karuizawa-prince-shopping-plaza--mirinya-2025",
@@ -6970,7 +7201,8 @@ export const SEICHI_APPEARANCES = [
         "label": "大谷映美里 YouTube「みりにゃと申します。」（題名・説明文）",
         "url": "https://www.youtube.com/watch?v=_TClQ4Pf4sg"
       }
-    ]
+    ],
+    "sceneTitle": "アウトレットで食事と買い物"
   },
   {
     "appearanceId": "universal-studios-japan--osaka-kyoto-trip-2023",
@@ -6992,7 +7224,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（大阪＆京都旅。動画内の字幕）",
         "url": "https://www.youtube.com/watch?v=YgOd8ZpFaUU"
       }
-    ]
+    ],
+    "sceneTitle": "パークの思い出（写真）"
   },
   {
     "appearanceId": "kiyomizu-dera--osaka-kyoto-trip-2023",
@@ -7014,7 +7247,14 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（大阪＆京都旅。動画内の字幕）",
         "url": "https://www.youtube.com/watch?v=YgOd8ZpFaUU"
       }
-    ]
+    ],
+    "sceneTitle": "仁王門の前に到着",
+    "recreate": {
+      "timeOfDay": "day",
+      "standHint": "仁王門を背に、自撮りの近さで並ぶ",
+      "frameHint": "朱色の仁王門と石段",
+      "difficulty": 3
+    }
   },
   {
     "appearanceId": "yasaka-koshindo--osaka-kyoto-trip-2023",
@@ -7036,7 +7276,14 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（大阪＆京都旅。動画内の字幕）",
         "url": "https://www.youtube.com/watch?v=YgOd8ZpFaUU"
       }
-    ]
+    ],
+    "sceneTitle": "くくり猿の前で写る",
+    "recreate": {
+      "timeOfDay": "day",
+      "standHint": "色とりどりのくくり猿を背に、自撮りの近さで並ぶ",
+      "frameHint": "後ろ一面に色とりどりのくくり猿",
+      "difficulty": 3
+    }
   },
   {
     "appearanceId": "nishiki-market--osaka-kyoto-trip-2023",
@@ -7058,7 +7305,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（大阪＆京都旅。動画内の字幕）",
         "url": "https://www.youtube.com/watch?v=YgOd8ZpFaUU"
       }
-    ]
+    ],
+    "sceneTitle": "錦市場で食べ歩き"
   },
   {
     "appearanceId": "gigo-shinjuku-kabukicho--crane-present-2022",
@@ -7084,7 +7332,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（説明欄）",
         "url": "https://www.youtube.com/watch?v=4prgY9pFZ4Q"
       }
-    ]
+    ],
+    "sceneTitle": "クレーンゲームで景品取り"
   },
   {
     "appearanceId": "noborock-shibuya--anna-miyuki-bouldering-2022",
@@ -7108,7 +7357,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（説明欄）",
         "url": "https://www.youtube.com/watch?v=8BbSwBPmchs"
       }
-    ]
+    ],
+    "sceneTitle": "ボルダリングに挑戦"
   },
   {
     "appearanceId": "tokyo-skytree-town--mugan-obakeyashiki-2021",
@@ -7134,7 +7384,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（説明欄）",
         "url": "https://www.youtube.com/watch?v=SjXTQs_-wZQ"
       }
-    ]
+    ],
+    "sceneTitle": "期間限定のお化け屋敷"
   },
   {
     "appearanceId": "fuji-q-highland--senritsu-meikyu-2026",
@@ -7159,7 +7410,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（説明欄）",
         "url": "https://www.youtube.com/watch?v=rSZOCabKYyU"
       }
-    ]
+    ],
+    "sceneTitle": "お化け屋敷に挑戦"
   },
   {
     "appearanceId": "hamarikyu-gardens--shokorisanpo-tsukiji-2026",
@@ -7184,7 +7436,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（説明欄）",
         "url": "https://www.youtube.com/watch?v=BIXts2VKfd4"
       }
-    ]
+    ],
+    "sceneTitle": "雨の庭園を散歩"
   },
   {
     "appearanceId": "tsukiji-uogashi--shokorisanpo-tsukiji-2026",
@@ -7209,7 +7462,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（説明欄）",
         "url": "https://www.youtube.com/watch?v=BIXts2VKfd4"
       }
-    ]
+    ],
+    "sceneTitle": "市場と浜焼きテラス"
   },
   {
     "appearanceId": "ginowan-stadium--baystars-camp-2025",
@@ -7265,7 +7519,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式サイト（出演情報）",
         "url": "https://equal-love.jp/news/detail/9613"
       }
-    ]
+    ],
+    "sceneTitle": "春季キャンプの1日"
   },
   {
     "appearanceId": "universal-studios-japan--unihaaru-live-2024",
@@ -7287,7 +7542,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（説明欄）",
         "url": "https://www.youtube.com/watch?v=L8mZa1izUWI"
       }
-    ]
+    ],
+    "sceneTitle": "ライブの舞台裏"
   },
   {
     "appearanceId": "zozo-marine-stadium--ceremonial-pitch-vlog-2023",
@@ -7309,7 +7565,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（題名・説明欄）",
         "url": "https://www.youtube.com/watch?v=73Mm5rzQ52A"
       }
-    ]
+    ],
+    "sceneTitle": "出演した日の密着"
   },
   {
     "appearanceId": "shibuya-modi--ikonoijoy-ishouten-2023",
@@ -7341,7 +7598,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（説明欄）",
         "url": "https://www.youtube.com/watch?v=8aA6Bz7SjfE"
       }
-    ]
+    ],
+    "sceneTitle": "衣装展を見て回る"
   },
   {
     "appearanceId": "shibuya-modi--ikonoijoy-museum-2023",
@@ -7369,7 +7627,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（説明欄）",
         "url": "https://www.youtube.com/watch?v=3IgaFhE3uys"
       }
-    ]
+    ],
+    "sceneTitle": "ミュージアムで落書き"
   },
   {
     "appearanceId": "fcg-building-odaiba--dokkiri-gp-museum-2024",
@@ -7393,7 +7652,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイ公式 YouTube（説明欄）",
         "url": "https://www.youtube.com/watch?v=CIkTHjt07sY"
       }
-    ]
+    ],
+    "sceneTitle": "自分の展示を見に行く"
   },
   {
     "appearanceId": "okonomimura-hiroshima--ioan-hiroshima-2024",
@@ -7422,7 +7682,8 @@ export const SEICHI_APPEARANCES = [
         "label": "Retty（てつ お好み村）",
         "url": "https://retty.me/area/PRE34/ARE152/SUB56605/100001685618/"
       }
-    ]
+    ],
+    "sceneTitle": "お好み焼きを食べる"
   },
   {
     "appearanceId": "enoshima-aquarium--kurage-no-soudan-2019",
@@ -7510,7 +7771,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの聖地巡礼記 その37（呪って呪って）",
         "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
       }
-    ]
+    ],
+    "sceneTitle": "銭湯の浴室の場面"
   },
   {
     "appearanceId": "konno-hachimangu--norotte-norotte",
@@ -7538,7 +7800,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの聖地巡礼記 その37（呪って呪って）",
         "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
       }
-    ]
+    ],
+    "sceneTitle": "神楽殿の前の場面"
   },
   {
     "appearanceId": "yoyogi-nohbutai--norotte-norotte",
@@ -7566,7 +7829,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの聖地巡礼記 その37（呪って呪って）",
         "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
       }
-    ]
+    ],
+    "sceneTitle": "能舞台の場面"
   },
   {
     "appearanceId": "tokyo-budokan-ayase--norotte-norotte",
@@ -7594,7 +7858,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの聖地巡礼記 その37（呪って呪って）",
         "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
       }
-    ]
+    ],
+    "sceneTitle": "弓道場で弓を引く場面"
   },
   {
     "appearanceId": "fujun-kissa-dope-ueno-okachimachi--norotte-norotte",
@@ -7626,7 +7891,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式 YouTube「呪って呪って」MV",
         "url": "https://www.youtube.com/watch?v=cyRZGtNx_a4"
       }
-    ]
+    ],
+    "sceneTitle": "夜の喫茶店の前"
   },
   {
     "appearanceId": "toyosu-gururi-park--kono-sora-ga-trigger",
@@ -7654,7 +7920,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの聖地巡礼記 その28（この空がトリガー）",
         "url": "https://ameblo.jp/hayabusa1043/entry-12786543615.html"
       }
-    ]
+    ],
+    "sceneTitle": "水辺の遊歩道を走る"
   },
   {
     "appearanceId": "tamagawa-sengen-jinja--naisho-banashi",
@@ -7682,7 +7949,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの聖地巡礼記 その40（内緒バナシ）",
         "url": "https://ameblo.jp/hayabusa1043/entry-12924543312.html"
       }
-    ]
+    ],
+    "sceneTitle": "神社の夏祭りの場面"
   },
   {
     "appearanceId": "makuhari-messe-mall--egao-no-recipe",
@@ -7714,7 +7982,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの聖地巡礼記 その22",
         "url": "https://ameblo.jp/hayabusa1043/entry-12743709137.html"
       }
-    ]
+    ],
+    "sceneTitle": "歩道橋でのダンス"
   },
   {
     "appearanceId": "makuhari-messe-mall--moratorium",
@@ -7742,7 +8011,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ロケ地紹介ブログ（モラトリアム）",
         "url": "https://seichi-shioricho.com/moratorium-mv-location/"
       }
-    ]
+    ],
+    "sceneTitle": "広場の彫刻の前の場面"
   },
   {
     "appearanceId": "motoyasu-bridge--okaeri-hanadayori",
@@ -7768,7 +8038,14 @@ export const SEICHI_APPEARANCES = [
         "label": "てゆーか、ロケ地ってどこ？（おかえり、花便り）",
         "url": "https://miruwz7.blog.jp/archives/20794469.html"
       }
-    ]
+    ],
+    "sceneTitle": "橋の上を歩く場面",
+    "recreate": {
+      "timeOfDay": "day",
+      "standHint": "橋の歩道を歩く人物を正面から。石の親柱を人物の後ろに入れる",
+      "frameHint": "石の親柱と黒い鉄の欄干、奥にビル",
+      "difficulty": 1
+    }
   },
   {
     "appearanceId": "shimanami-beach-innoshima--okaeri-hanadayori",
@@ -7798,7 +8075,14 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの訪問記（僕らの街、君の故郷）",
         "url": "https://ameblo.jp/nukuida/entry-12795760351.html"
       }
-    ]
+    ],
+    "sceneTitle": "夕方の浜辺で歌う場面",
+    "recreate": {
+      "timeOfDay": null,
+      "standHint": "浜に立つ人物を正面から。吊り橋の塔を右奥に入れる",
+      "frameHint": "右奥に吊り橋の塔、低い山並み、曇り空",
+      "difficulty": 1
+    }
   },
   {
     "appearanceId": "hiroshima-hondori--okaeri-hanadayori",
@@ -7824,7 +8108,8 @@ export const SEICHI_APPEARANCES = [
         "label": "てゆーか、ロケ地ってどこ？（おかえり、花便り）",
         "url": "https://miruwz7.blog.jp/archives/20794469.html"
       }
-    ]
+    ],
+    "sceneTitle": "アーケードの商店街"
   },
   {
     "appearanceId": "shinko-chuo-hiroba--last-note",
@@ -7856,7 +8141,8 @@ export const SEICHI_APPEARANCES = [
         "label": "おしたび「新港中央広場」",
         "url": "https://oshitabi.net/spots/75TmEXVAt3imqEfVuOjw"
       }
-    ]
+    ],
+    "sceneTitle": "海辺の広場を歩く場面"
   },
   {
     "appearanceId": "tomigaya-hodokyo--last-note",
@@ -7884,7 +8170,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの聖地巡礼記 その35",
         "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
       }
-    ]
+    ],
+    "sceneTitle": "歩道橋の場面"
   },
   {
     "appearanceId": "saigo-bashi-shibuya--last-note",
@@ -7912,7 +8199,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの聖地巡礼記 その35",
         "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
       }
-    ]
+    ],
+    "sceneTitle": "橋の上の場面"
   },
   {
     "appearanceId": "nakagawa-station-plaza--last-note",
@@ -7944,7 +8232,8 @@ export const SEICHI_APPEARANCES = [
         "label": "おしたび「中川駅前みんなの広場」",
         "url": "https://oshitabi.net/spots/umotGAN11RolTCSbRXAt"
       }
-    ]
+    ],
+    "sceneTitle": "駅前のバス停の場面"
   },
   {
     "appearanceId": "ariake-kita-ryokudo-park--last-note-jacket",
@@ -8004,7 +8293,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの聖地巡礼記 その36",
         "url": "https://ameblo.jp/hayabusa1043/entry-12830382345.html"
       }
-    ]
+    ],
+    "sceneTitle": "水辺の公園の場面"
   },
   {
     "appearanceId": "okonomimura-hiroshima--okaeri-hanadayori",
@@ -8030,7 +8320,14 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式 YouTube「おかえり、花便り」MV（説明欄：地元の広島県で撮影）",
         "url": "https://www.youtube.com/watch?v=3qUaLsDj__M"
       }
-    ]
+    ],
+    "sceneTitle": "「お好み村」の看板",
+    "recreate": {
+      "timeOfDay": "day",
+      "standHint": "ビルの入口の下から看板を見上げて撮る",
+      "frameHint": "「お好み村」の大きな看板とビルの外壁、空",
+      "difficulty": 1
+    }
   },
   {
     "appearanceId": "tokyo-disneysea--best-artist-2026",
