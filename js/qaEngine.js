@@ -1021,8 +1021,8 @@ function answerSalesRecord(parsed) {
     const oricon = row?.oriconFirstWeek;
     const billboard = row?.billboardFirstWeek;
     const wantsOricon = /オリコン/.test(raw) || !/ビルボード|Billboard/i.test(raw);
-    if (wantsOricon && oricon?.manCopies) return result(QA_STATUS.ANSWER, "salesRecord", { text: `${cdBonusWorkLabel(work)}「${work.title}」のオリコン初週売上は${oricon.manCopies}万枚です（${oricon.chartDate}）。`, details: billboard?.copies ? [`参考：Billboard JAPAN の初週は${billboard.copies.toLocaleString("ja-JP")}枚`] : [], evidence: [salesEvidence([oricon.source?.url])] });
-    if (!wantsOricon && billboard?.copies) return result(QA_STATUS.ANSWER, "salesRecord", { text: `${cdBonusWorkLabel(work)}「${work.title}」の Billboard JAPAN 初週売上は${billboard.copies.toLocaleString("ja-JP")}枚です（${billboard.chartDate}）。`, evidence: [salesEvidence([billboard.source?.url])] });
+    if (wantsOricon && oricon?.manCopies) return result(QA_STATUS.ANSWER, "salesRecord", { text: `${cdBonusWorkLabel(work)}「${work.title}」のオリコン初週売上は${oricon.manCopies}万枚です${oricon.chartDate ? `（${oricon.chartDate}）` : ""}。`, details: billboard?.copies ? [`参考：Billboard JAPAN の初週は${billboard.copies.toLocaleString("ja-JP")}枚`] : [], evidence: [salesEvidence([oricon.source?.url])] });
+    if (!wantsOricon && billboard?.copies) return result(QA_STATUS.ANSWER, "salesRecord", { text: `${cdBonusWorkLabel(work)}「${work.title}」の Billboard JAPAN 初週売上は${billboard.copies.toLocaleString("ja-JP")}枚です${billboard.chartDate ? `（${billboard.chartDate}）` : ""}。`, evidence: [salesEvidence([billboard.source?.url])] });
     return notFound("salesRecord", `${cdBonusWorkLabel(work)}「${work.title}」の${wantsOricon ? "オリコン" : "Billboard JAPAN の"}初週売上は、アプリに登録されていません。`, { reason: "noData", details: billboard?.copies && wantsOricon ? [`参考：Billboard JAPAN の初週は${billboard.copies.toLocaleString("ja-JP")}枚（別の集計）`] : [] });
   }
   if (/Hot\s*100|ホット100/i.test(raw) && /1位/.test(raw)) {
