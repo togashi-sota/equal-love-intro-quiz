@@ -123,6 +123,8 @@ function runCascadeAndHopTests() {
   const days = askFlow(["6周年のライブはどこでやったの？", "そのライブは何日間あった？", "そのライブの1日目は何月何日？"]);
   assertEqual(days[1].intent === "showDays" && days[1].text.includes("2日間"), true, "R22 公演の日：何日間あった");
   assertEqual(days[2].intent === "showDays" && days[2].text.includes("2023年10月18日"), true, "R22 公演の日：1日目は何月何日");
+  const firstDay = ask("名古屋ドームの2日目は何曜日？");
+  assertEqual(firstDay.text.includes("2月25日") && !firstDay.text.startsWith("2027年2月24日"), true, "R22 予定の日：続いた日の予定から2日目を選ぶ");
 }
 
 // ---- 報告用にコピーの文 ----

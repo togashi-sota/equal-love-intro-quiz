@@ -4259,6 +4259,27 @@ const SHOW_FOLLOW_WORDS = /セトリ|セットリスト|曲順|何歌|何を歌|
 // 曲のことを聞く言葉（「それって何のシングルに入ってる曲？」「それっていつリリースされた？」）
 const SONG_ATTRIBUTE_WORDS = /センター|シングル|アルバム|収録|発売|リリース|何枚目|カップリング|表題曲|いつ出た|何年に出|何年|出た|入ってる|何に入|ライブで|ライブでやった|歌った|披露|誰が歌|歌唱/;
 
+// 【R22】続いた日の予定から「初日」「N日目」「最終日」の1日を選ぶ（同じ名前で、日が4日以内に続くときだけ）
+function pickEventDay(rawText, refs) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  const nth = /([1-4])日目|DAY\s*([1-4])/i.exec(raw);
+  const wantFirst = /初日|一日目/.test(raw);
+  const wantLast = /最終日|千秋楽/.test(raw);
+  if (!nth && !wantFirst && !wantLast) return null;
+  const events = refs.filter((ref) => ref.type === "event" && /^\d{4}-\d{2}-\d{2}$/.test(ref.data?.date ?? ""));
+  const dates = [...new Set(events.map((ref) => ref.data.date))].sort();
+  if (dates.length < 2 || dates.length > 4) return null;
+  const titles = new Set(events.map((ref) => String(ref.data.title ?? "").slice(0, 12)));
+  const span = Math.round((Date.parse(`${dates[dates.length - 1]}T00:00:00Z`) - Date.parse(`${dates[0]}T00:00:00Z`)) / 86400000);
+  if (titles.size !== 1 || span > 3) return null;
+  const index = wantFirst ? 0 : wantLast ? dates.length - 1 : Number(nth[1] ?? nth[2]) - 1;
+  if (index >= dates.length) return null;
+  const date = dates[index];
+  const ref = events.find((entry) => entry.data.date === date);
+  const label = wantFirst ? "初日" : wantLast ? "最終日" : `${index + 1}日目`;
+  return { date, ref, text: `「${ref.data.title}」の${label}は、${formatQaDate(date)}（${"日月火水木金土"[new Date(`${date}T00:00:00Z`).getUTCDay()]}）です。` };
+}
+
 // 【R22】初日〜最終日が続いた日（4日以内）のライブだけ。ツアー（日が飛ぶ）は日を数えない
 function answerShowDays(show, raw) {
   if (!show?.startDate || !show.endDate || /曲|歌|セトリ|披露|映像|円|チケット/.test(raw)) return null;
@@ -5201,6 +5222,11 @@ export function answerQuestion(text, options = {}) {
         });
       }
     }
+  // 【R22】予定の名前で探した答えに、続いた日の予定（2〜4日）があり、「初日」「2日目」「最終日」と聞かれたら、その日に決める
+  if (answer.status === QA_STATUS.ANSWER && answer.intent === "eventByName") {
+    const picked = pickEventDay(parsed.raw, answer.refs ?? []);
+    if (picked) answer = result(QA_STATUS.ANSWER, "eventDay", { ...answer, intent: "eventDay", text: picked.text, details: [String(answer.text ?? ""), ...(answer.details ?? [])], subjectDate: picked.date, answerDate: picked.date, refs: [picked.ref] });
+  }
   const keepContext = answer.status === QA_STATUS.NOT_FOUND && answer.intent === "droppedCondition";
   if (conversation && !keepContext && [QA_STATUS.ANSWER, QA_STATUS.NOT_FOUND].includes(answer.status)) rememberRefTurn(conversation, refsFromAnswer(answer, parsed, { whoAsked: /誰|だれ|メンバー|どの子|人は|人って/.test(parsed.raw) }), { intent: answer.intent, question: parsed.raw });
   // 【R17】候補を出して確かめたときは、その候補を覚える（次の返事で選べるように）。それ以外の答えのあとは消す
