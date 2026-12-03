@@ -98,6 +98,7 @@ export const MUSIC_LOG_CODE = Object.freeze({
   STRATEGY: "strategy",
   MEDIA_SESSION: "media-session",
   ELEMENT: "el",
+  ENGINE_ERROR: "engine-error", // アプリ（このファイルの通知先など）の処理で起きたエラー（原因の分類 A に使う）
   OTHER: "other",
 });
 
@@ -286,7 +287,7 @@ export function createContinuousPlayEngine(options) {
       try {
         listener(state);
       } catch (error) {
-        log("状態の通知先でエラー（再生は続ける）", { name: error?.name, message: error?.message }, MUSIC_LOG_CODE.OTHER);
+        log("状態の通知先でエラー（再生は続ける）", { name: error?.name, message: error?.message }, MUSIC_LOG_CODE.ENGINE_ERROR);
       }
     });
   }
@@ -607,11 +608,16 @@ export function createContinuousPlayEngine(options) {
     if (attempt !== attemptSerial) return; // すでに別の曲へ進んでいる（同じ失敗を二重に扱わない）
     clearStartTimers();
     consecutiveFailureCount += 1;
-    log("曲を再生できなかった", { kind, song: song?.title ?? null, consecutiveFailureCount, ...detail, ...visibilityOnly() }, MUSIC_LOG_CODE.TRACK_FAIL);
     const upcoming = repeatMode === "one" ? null : peekNextAfterNaturalEnd();
     const upcomingSong = upcoming ? upcoming.queue[upcoming.index] : null;
     const canSkip =
       upcomingSong && consecutiveFailureCount < ENGINE_TIMING.MAX_CONSECUTIVE_FAILURES && upcomingSong.id !== song?.id;
+    // willSkip：このあと次の曲へ自動で進むか（進むなら、音楽そのものは止まらない。記録を読むときの手がかり）
+    log(
+      "曲を再生できなかった",
+      { kind, song: song?.title ?? null, consecutiveFailureCount, willSkip: Boolean(canSkip), ...detail, ...visibilityOnly() },
+      MUSIC_LOG_CODE.TRACK_FAIL,
+    );
     if (canSkip) {
       notice = { kind: "skippedTrack", text: skippedTrackNoticeText(song?.title ?? "") };
       if (upcoming.queue !== queue) queue = upcoming.queue;
