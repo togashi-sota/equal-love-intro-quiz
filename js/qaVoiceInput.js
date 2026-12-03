@@ -200,7 +200,7 @@ export function attachQaVoiceInput(options) {
   const button = el("button", "qa-voice-button");
   button.type = "button";
   button.dataset.support = support.kind;
-  button.setAttribute("aria-pressed", "false");
+  // 読み上げ：押すと何が起きるかを名前で伝える（聞いている間は「マイクを止める」。aria-pressed と名前の変化は併用しない）
   const label = support.kind === "none" ? "声で入力する方法" : "マイクで入力する";
   button.setAttribute("aria-label", label);
   button.title = label;
@@ -246,7 +246,7 @@ export function attachQaVoiceInput(options) {
   function renderButton() {
     const listening = state.status === "starting" || state.status === "listening";
     button.classList.toggle("is-listening", listening);
-    button.setAttribute("aria-pressed", String(listening));
+    button.dataset.listening = String(listening);
     const text = listening ? "マイクを止める" : label;
     button.setAttribute("aria-label", text);
     button.title = text;

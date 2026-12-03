@@ -128,7 +128,7 @@ async function runRemoteFlowTests() {
     assertEqual([storage.map.get(QA_VOICE_CONSENT_KEY), fake.instances.length, recognition?.startCalls], [QA_VOICE_CONSENT.REMOTE, 1, 1], "マイク入力：［外部の音声認識を使う］で同意を端末に保存して、認識を始める");
     assertEqual([recognition.lang, recognition.interimResults, recognition.continuous, recognition.processLocally === true], ["ja-JP", true, false, false], "マイク入力：日本語・途中の文あり・1回だけ。端末内と確かめていないので processLocally にしない");
     recognition.onstart();
-    assertEqual([ui.voice.button.getAttribute("aria-pressed"), ui.voice.button.classList.contains("is-listening"), Boolean(ui.host.querySelector(".qa-voice-stop"))], ["true", true, true], "マイク入力：聞いている間は、ボタンが停止の形・止めるボタン");
+    assertEqual([ui.voice.button.getAttribute("aria-label"), ui.voice.button.classList.contains("is-listening"), Boolean(ui.host.querySelector(".qa-voice-stop"))], ["マイクを止める", true, true], "マイク入力：聞いている間は、ボタンが停止の形（読み上げは「マイクを止める」）・止めるボタン");
     recognition.onresult(interimEvent("内緒話って"));
     assertEqual([ui.host.textContent.includes("内緒話って"), ui.input.value], [true, ""], "マイク入力：途中の文は案内に出すだけ（入力欄はまだ変えない）");
     recognition.onresult(finalEvent("内緒話っていつ出た"));
@@ -186,7 +186,7 @@ async function runRemoteFlowTests() {
     ui.screen.active = false;
     document.body.dataset.screen = "start";
     await tick(20);
-    assertEqual([fake.instances[6].abortCalls, ui.voice.getState().listening, ui.voice.button.getAttribute("aria-pressed")], [1, false, "false"], "マイク入力：画面を離れたら必ず止める（マイクを使い続けない）");
+    assertEqual([fake.instances[6].abortCalls, ui.voice.getState().listening, ui.voice.button.getAttribute("aria-label")], [1, false, "マイクで入力する"], "マイク入力：画面を離れたら必ず止める（マイクを使い続けない）");
     if (savedScreen === undefined) delete document.body.dataset.screen;
     else document.body.dataset.screen = savedScreen;
     ui.screen.active = true;
