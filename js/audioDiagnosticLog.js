@@ -101,3 +101,121 @@ export function clearAudioDiagnosticLog() {
 export function getAudioDiagnosticLogCount() {
   return entries.length;
 }
+
+// ===== 音楽プレイヤーの再生記録（2026-12-03新設・音楽のバックグラウンド再生の改善） =====
+//
+// 【なぜ別に持つか】上の記録（sessionStorage）は「同じ起動の間だけ」残る。ところが、画面ロック中に
+// 音楽が止まる不具合では、OS がアプリごと終了させる（メモリー不足・強制終了など）ことがあり、
+// その場合は次に開いたときに記録が消えてしまい、何が起きたのか確かめられない。
+// そこで、連続再生（音楽プレイヤー）の出来事だけを、件数と容量に上限を付けて
+// localStorage（この端末の中だけ。外部へは送らない）にも残す。
+// - 上の共有タイムラインにも同じ内容を書く（recordAudioDiagnostic）ので、クイズの記録と時系列で並べて見られる。
+// - 記録するのは、曲名・時刻・再生状態・画面の表示状態・OS とブラウザの種類だけ。
+//   音源・写真・位置情報・アカウント情報・名前（プレイヤー名・プレイリスト名など）は記録しない（呼び出し側の約束）。
+// - 「記録が無い＝正常」ではない：OS が JavaScript を止めている間は、何も記録できない。
+const MUSIC_HISTORY_STORAGE_KEY = "equalLoveIntroQuiz.musicPlaybackHistory.v1";
+export const MUSIC_HISTORY_MAX_ENTRIES = 600;
+// 保存する文字数の上限（およそ 250KB。localStorage 全体〈多くの端末で約5MB〉を圧迫しないため）。
+export const MUSIC_HISTORY_MAX_CHARS = 250000;
+// 1件あたりの詳細の文字数の上限（大きすぎる情報が紛れ込んでも、記録全体が膨らまないように）。
+const MUSIC_HISTORY_DETAIL_MAX_CHARS = 600;
+
+let musicHistory = null; // 初めて使うときに localStorage から読み込む
+
+function loadMusicHistory() {
+  if (musicHistory !== null) return musicHistory;
+  musicHistory = [];
+  try {
+    const raw = localStorage.getItem(MUSIC_HISTORY_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) musicHistory = parsed.filter((entry) => entry && typeof entry.l === "string");
+    }
+  } catch {
+    musicHistory = [];
+  }
+  return musicHistory;
+}
+
+function shortenDetail(detail) {
+  if (detail === undefined) return undefined;
+  try {
+    const text = JSON.stringify(detail);
+    if (text.length <= MUSIC_HISTORY_DETAIL_MAX_CHARS) return detail;
+    return `${text.slice(0, MUSIC_HISTORY_DETAIL_MAX_CHARS)}…（省略）`;
+  } catch {
+    return String(detail).slice(0, MUSIC_HISTORY_DETAIL_MAX_CHARS);
+  }
+}
+
+// 件数・文字数の上限を超えないよう、古いものから捨てて保存する。保存できない（容量不足・
+// プライベートブラウズ等）ときは、さらに半分に減らして1回だけ試し、それでもだめなら諦める
+// （記録のために再生を止めることは絶対にしない）。
+function persistMusicHistory() {
+  const history = loadMusicHistory();
+  while (history.length > MUSIC_HISTORY_MAX_ENTRIES) history.shift();
+  let text = JSON.stringify(history);
+  while (text.length > MUSIC_HISTORY_MAX_CHARS && history.length > 1) {
+    history.splice(0, Math.ceil(history.length / 4));
+    text = JSON.stringify(history);
+  }
+  try {
+    localStorage.setItem(MUSIC_HISTORY_STORAGE_KEY, text);
+  } catch {
+    try {
+      history.splice(0, Math.ceil(history.length / 2));
+      localStorage.setItem(MUSIC_HISTORY_STORAGE_KEY, JSON.stringify(history));
+    } catch {
+      // 保存できなくても、メモリー上の記録と再生はそのまま続ける
+    }
+  }
+}
+
+// 音楽プレイヤーの出来事を1件記録する（共有タイムライン＋端末に残る記録の両方）。
+export function recordMusicPlaybackDiagnostic(label, detail) {
+  recordAudioDiagnostic(`[MUSIC] ${label}`, detail);
+  const history = loadMusicHistory();
+  const entry = { t: new Date().toISOString(), l: String(label) };
+  const shortDetail = shortenDetail(detail);
+  if (shortDetail !== undefined) entry.d = shortDetail;
+  history.push(entry);
+  persistMusicHistory();
+}
+
+// 端末に残っている音楽プレイヤーの記録を、コピーしやすいテキストにする（古い順）。
+export function formatMusicPlaybackHistoryText() {
+  const history = loadMusicHistory();
+  if (history.length === 0) return "（音楽プレイヤーの記録はまだありません）";
+  return history
+    .map((entry) => {
+      let line = `${entry.t}  ${entry.l}`;
+      if (entry.d !== undefined) {
+        try {
+          line += `  ${typeof entry.d === "string" ? entry.d : JSON.stringify(entry.d)}`;
+        } catch {
+          line += `  ${String(entry.d)}`;
+        }
+      }
+      return line;
+    })
+    .join("\n");
+}
+
+export function getMusicPlaybackHistoryCount() {
+  return loadMusicHistory().length;
+}
+
+// 本人が「消す」を選んだときだけ呼ぶ。
+export function clearMusicPlaybackHistory() {
+  musicHistory = [];
+  try {
+    localStorage.removeItem(MUSIC_HISTORY_STORAGE_KEY);
+  } catch {
+    // 消せない環境でも、メモリー上は空にする
+  }
+}
+
+// テスト用：localStorage から読み直させる（本番の呼び出し元は使わない）。
+export function reloadMusicPlaybackHistoryForTests() {
+  musicHistory = null;
+}

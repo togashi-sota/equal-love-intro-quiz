@@ -23,6 +23,13 @@ import {
   togglePlayPause,
   goToPrevious,
   goToNextManually,
+  seekCurrentTrack,
+  getMusicDiagnosticsReportText,
+  getMusicDiagnosticsCount,
+  clearMusicDiagnostics,
+  getMusicEnvironmentSummary,
+  getTrackSwitchSetting,
+  setTrackSwitchSetting,
 } from "./continuousPlay.js";
 
 let elements = null;
@@ -225,10 +232,15 @@ function formatSongMeta(song) {
   return parts.join(" ／ ");
 }
 
+// 【2026-12-03改訂・音楽のバックグラウンド再生の改善】「読み込み中」（再生を頼んだが、まだ鳴り始めていない）・
+// 「外部で停止」（通話・ほかのアプリなど）・「再生できない」を追加した。js/miniPlayer.jsのSTATUS_TEXTと同じ内容。
 const STATUS_TEXT = {
+  loading: "読み込み中…",
   playing: "再生中",
   paused: "一時停止中",
+  interrupted: "一時停止中（外部で停止）",
   finished: "最後まで再生しました",
+  error: "再生できませんでした",
 };
 
 // リピートの循環ボタン（なし→全体→1曲→なし）。状態は見た目にも一目で分かるよう、
@@ -253,7 +265,8 @@ function updateRepeatButton(repeatMode) {
 }
 
 function renderNowPlaying(state) {
-  const hasQueue = state.status === "playing" || state.status === "paused" || state.status === "finished";
+  // hasQueue：再生中・読み込み中・一時停止中・最後まで再生した・再生できない のいずれか（js/continuousPlayEngine.js）
+  const hasQueue = state.hasQueue;
 
   elements.emptyMessage.hidden = state.status !== "empty";
   if (state.status === "empty") {
@@ -284,6 +297,7 @@ function renderNowPlaying(state) {
     elements.statusText.textContent =
       state.status === "idle" ? "再生設定を開いて、再生元を選んでください" : "";
     elements.notice.hidden = true;
+    renderPlaybackNotice(null);
     return;
   }
 
@@ -299,11 +313,23 @@ function renderNowPlaying(state) {
     elements.notice.hidden = true;
   }
 
-  elements.toggleButton.classList.toggle("is-playing", state.status === "playing");
+  renderPlaybackNotice(state.notice);
+
+  // 読み込み中も「一時停止」ボタンにする（押すと読み込みをやめて止まる）。実際に鳴り始めるまでは「再生中」と書かない。
+  elements.toggleButton.classList.toggle("is-playing", state.isActive);
   elements.toggleButton.disabled = state.status === "finished";
-  elements.toggleButton.setAttribute("aria-label", state.status === "playing" ? "一時停止する" : "再生する");
+  elements.toggleButton.setAttribute("aria-label", state.isActive ? "一時停止する" : "再生する");
   elements.prevButton.disabled = !state.canGoPrevious;
   elements.nextButton.disabled = !state.canGoNext;
+}
+
+// 再生が止まった理由と、次にすること（js/continuousPlayEngine.jsのNOTICE_TEXT）。無いときは隠す。
+// 同じ文を何度も出し直さない（読み上げ機能で繰り返し読まれないように、文が変わったときだけ書き換える）。
+function renderPlaybackNotice(notice) {
+  if (!helpElements.playbackNotice) return;
+  const text = notice?.text ?? "";
+  helpElements.playbackNotice.hidden = text === "";
+  if (helpElements.playbackNotice.textContent !== text) helpElements.playbackNotice.textContent = text;
 }
 
 function renderState(state) {
@@ -332,7 +358,80 @@ function wireSeekBar() {
     elements.currentTime.textContent = formatTime(audio.currentTime);
   });
   elements.seekRange.addEventListener("input", () => {
-    audio.currentTime = elements.seekRange.valueAsNumber;
+    // 【2026-12-03改訂】<audio>へ直接書かず、再生の仕組み（js/continuousPlay.js）を通す。
+    // 本人が動かした位置を知っておき、「曲の終わり→先頭」への移動を曲の切り替えと取り違えないため。
+    seekCurrentTrack(elements.seekRange.valueAsNumber);
+  });
+}
+
+// ---- 「画面を消したときに音楽が止まるときは」（案内・再生の記録・確認用の設定。2026-12-03追加） ----
+// これらの要素は、統合のときにjs/main.jsとぶつかりにくいよう、main.jsから渡さずにここでidから取り出す。
+const helpElements = {
+  playbackNotice: document.getElementById("continuous-play-playback-notice"),
+  details: document.getElementById("continuous-play-help"),
+  env: document.getElementById("continuous-play-help-env"),
+  advice: document.getElementById("continuous-play-help-advice"),
+  copyButton: document.getElementById("continuous-play-log-copy-button"),
+  showButton: document.getElementById("continuous-play-log-show-button"),
+  clearButton: document.getElementById("continuous-play-log-clear-button"),
+  status: document.getElementById("continuous-play-log-status"),
+  textarea: document.getElementById("continuous-play-log-textarea"),
+  strategySelect: document.getElementById("continuous-play-track-switch-select"),
+};
+
+function showHelpStatus(message) {
+  helpElements.status.textContent = message;
+  helpElements.status.hidden = false;
+}
+
+function renderHelpPanel() {
+  const environment = getMusicEnvironmentSummary();
+  helpElements.env.textContent = `この端末：${environment.description}／ロック画面・通知欄の操作：${environment.mediaSession ? "対応" : "非対応（ブラウザ標準の表示のみ）"}`;
+  helpElements.advice.hidden = !environment.advice;
+  helpElements.advice.textContent = environment.advice ?? "";
+  helpElements.strategySelect.value = getTrackSwitchSetting();
+}
+
+async function handleCopyMusicLog() {
+  playSfx(SFX_EVENTS.UI_CLICK);
+  const text = getMusicDiagnosticsReportText();
+  try {
+    // PWA でも使える標準の方法。使えない環境では、記録欄を選んだ状態にして手でコピーしてもらう。
+    await navigator.clipboard.writeText(text);
+    showHelpStatus(`記録（${getMusicDiagnosticsCount()}件）をコピーしました。そのまま貼り付けて送ってください。`);
+  } catch {
+    helpElements.textarea.value = text;
+    helpElements.textarea.hidden = false;
+    helpElements.textarea.focus();
+    helpElements.textarea.select();
+    showHelpStatus("自動でコピーできませんでした。下の欄が選ばれた状態なので、手でコピーしてください。");
+  }
+}
+
+function wireHelpPanel() {
+  if (!helpElements.details) return; // 古い index.html との組み合わせでも落ちないように
+  helpElements.details.addEventListener("toggle", () => {
+    if (helpElements.details.open) renderHelpPanel();
+  });
+  helpElements.copyButton.addEventListener("click", handleCopyMusicLog);
+  helpElements.showButton.addEventListener("click", () => {
+    playSfx(SFX_EVENTS.UI_CLICK);
+    helpElements.textarea.value = getMusicDiagnosticsReportText();
+    helpElements.textarea.hidden = false;
+    showHelpStatus(`記録は${getMusicDiagnosticsCount()}件です（新しいものが下）。`);
+  });
+  helpElements.clearButton.addEventListener("click", () => {
+    // 実機で再現させた直後の記録を誤って消さないよう、一度確認する（既存の診断ログ画面と同じ考え方）
+    if (!window.confirm("再生の記録をすべて消しますか？（止まった直後は、先に「記録をコピー」してください）")) return;
+    playSfx(SFX_EVENTS.UI_CONFIRM);
+    clearMusicDiagnostics();
+    helpElements.textarea.value = "";
+    helpElements.textarea.hidden = true;
+    showHelpStatus("記録を消しました。");
+  });
+  helpElements.strategySelect.addEventListener("change", () => {
+    setTrackSwitchSetting(helpElements.strategySelect.value);
+    showHelpStatus("曲の切り替え方を変えました（今の曲の終わりから使われます）。");
   });
 }
 
@@ -434,6 +533,7 @@ export function initContinuousPlayScreen(newElements) {
   });
 
   wireSeekBar();
+  wireHelpPanel();
   onPlaybackStateChange(renderState);
 }
 

@@ -1931,6 +1931,9 @@
         <p id="continuous-play-song-meta" class="continuous-play-song-meta"></p>
         <p id="continuous-play-status-text" class="continuous-play-status-text"></p>
         <p id="continuous-play-notice" class="continuous-play-notice" hidden></p>
+        <!-- 【2026-12-03追加・音楽のバックグラウンド再生の改善】再生が止まった理由と、次にすること
+             （例：ほかのアプリの音声で一時停止した・ブラウザの制限で ▶ が必要 など）。中身はjs/continuousPlayScreen.jsが出す。 -->
+        <p id="continuous-play-playback-notice" class="continuous-play-playback-notice" role="status" hidden></p>
 
         <div class="continuous-play-controls">
           <button id="continuous-play-prev-button" class="continuous-play-control-button" type="button" aria-label="前の曲">
@@ -2048,6 +2051,40 @@
       </div>
 
       <p id="continuous-play-empty-message" class="continuous-play-empty-message" hidden></p>
+
+      <!-- 【2026-12-03追加・音楽のバックグラウンド再生の改善】画面を消したときに止まるときの案内と、
+           再生の記録（止まった原因を調べるため。端末の中だけに保存し、外部へは送らない）。
+           ふだんは閉じておき、困ったときだけ開く（<details>）。動きはjs/continuousPlayScreen.jsが担当する。 -->
+      <details id="continuous-play-help" class="continuous-play-help">
+        <summary class="continuous-play-help-summary">画面を消したときに音楽が止まるときは</summary>
+        <div class="continuous-play-help-body">
+          <ul class="continuous-play-help-list">
+            <li>対応している端末・ブラウザでは、ロック画面・コントロールセンター（Android は通知欄）・イヤホンのボタンから、再生・一時停止・曲送りができます。</li>
+            <li>通話やほかのアプリの音声で止まったときは、▶ で再開してください（勝手には再開しません）。</li>
+            <li>アプリを終了（上にスワイプして閉じる）すると、音楽も止まります。</li>
+            <li>端末の省電力の設定や、OS のメモリー不足によって、裏で止まることがあります（アプリからは止められない場合があります）。</li>
+          </ul>
+          <p id="continuous-play-help-env" class="continuous-play-explain"></p>
+          <p id="continuous-play-help-advice" class="continuous-play-help-advice" hidden></p>
+
+          <p class="continuous-play-section-label">再生の記録</p>
+          <p class="continuous-play-explain">曲名・時刻・再生の状態だけを、この端末の中に記録しています（外部へは送りません）。止まったときは「記録をコピー」して、そのまま貼り付けて送ってください。</p>
+          <div class="continuous-play-help-buttons">
+            <button id="continuous-play-log-copy-button" class="secondary-button" type="button">記録をコピー</button>
+            <button id="continuous-play-log-show-button" class="secondary-button" type="button">記録を表示</button>
+            <button id="continuous-play-log-clear-button" class="secondary-button" type="button">記録を消す</button>
+          </div>
+          <p id="continuous-play-log-status" class="continuous-play-help-status" role="status" hidden></p>
+          <textarea id="continuous-play-log-textarea" class="continuous-play-log-textarea" readonly hidden aria-label="再生の記録"></textarea>
+
+          <label class="continuous-play-help-strategy" for="continuous-play-track-switch-select">曲の切り替え方（実機での確認用。ふつうは「自動」のままにしてください）</label>
+          <select id="continuous-play-track-switch-select" class="continuous-play-help-select">
+            <option value="auto">自動（おすすめ）</option>
+            <option value="loop-wrap">ループ検出（iPhone・iPad 向け）</option>
+            <option value="ended">曲の終わりで切り替え（従来の方式）</option>
+          </select>
+        </div>
+      </details>
 
       <!-- 試聴・クイズ本編とは別の専用音源要素。playbackCoordinator.js経由で、
            他の音声と同時に鳴らないよう調整する（js/continuousPlay.js参照）。 -->

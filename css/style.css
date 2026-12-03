@@ -13012,6 +13012,131 @@ body[data-screen="liveCallModePlayer"] .game-frame {
   display: none;
 }
 
+/* 【2026-12-03追加・音楽のバックグラウンド再生の改善】再生が止まった理由と次にすること。
+   エラーの赤ではなく、落ち着いた注意の色（大量の警告に見えないように）。 */
+.continuous-play-playback-notice {
+  margin: 8px auto 0;
+  max-width: 340px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+  font-size: 0.74rem;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.continuous-play-playback-notice[hidden] {
+  display: none;
+}
+
+/* 「画面を消したときに音楽が止まるときは」（困ったときだけ開く案内と、再生の記録） */
+.continuous-play-help {
+  margin: 18px 0 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-card-border);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.continuous-play-help-summary {
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+.continuous-play-help-body {
+  padding-top: 6px;
+}
+
+.continuous-play-help-list {
+  margin: 6px 0 0;
+  padding-left: 1.2em;
+  font-size: 0.72rem;
+  line-height: 1.65;
+}
+
+.continuous-play-help-advice {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--color-accent-soft);
+  font-size: 0.72rem;
+  line-height: 1.6;
+}
+
+.continuous-play-help-advice[hidden] {
+  display: none;
+}
+
+.continuous-play-help-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.continuous-play-help-buttons .secondary-button {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.74rem;
+}
+
+.continuous-play-help-status {
+  margin: 8px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.6;
+}
+
+.continuous-play-help-status[hidden] {
+  display: none;
+}
+
+.continuous-play-log-textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  height: 180px;
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--color-card-border);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  /* iPhone は 16px 未満の入力欄に触れると画面を自動で拡大する（このアプリはピンチで戻せない）ため 16px にする */
+  font-size: 16px;
+  line-height: 1.4;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.continuous-play-log-textarea[hidden] {
+  display: none;
+}
+
+.continuous-play-help-strategy {
+  display: block;
+  margin-top: 14px;
+  font-size: 0.68rem;
+  opacity: 0.7;
+}
+
+.continuous-play-help-select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--color-card-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+  /* 16px 未満だと iPhone で選んだときに画面が拡大されるため（上の記録欄と同じ理由） */
+  font-size: 16px;
+}
+
 /* シークバー行。見た目の線は細くても、input自体の高さを32pxにしてタップしやすくする
    （本人フィードバック：見た目が細くても当たり判定は広めに、という指示に対応）。 */
 .continuous-play-seek-row {

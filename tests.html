@@ -75,6 +75,8 @@
     import { runAudioTroubleClassificationTests } from "./tests/audioTroubleClassification.test.js";
     import { runLyricsStorageTests } from "./tests/lyricsStorage.test.js";
     import { runAudioStorageTests } from "./tests/audioStorage.test.js";
+    // 【2026-12-03新設】音楽のバックグラウンド再生の改善（再生の状態・曲の切り替え・ロック画面の連携・端末の判定・再生の記録。偽物の<audio>だけを使う）
+    import { runBackgroundAudioTests, runBackgroundAudioWiringTests, runBackgroundAudioStorageTests } from "./tests/backgroundAudio.test.js";
     import { runLyricsSyncTests } from "./tests/lyricsSync.test.js";
     import { runCallSyncTests } from "./tests/callSync.test.js";
     import { runCallStorageTests } from "./tests/callStorage.test.js";
@@ -354,6 +356,9 @@
     // runAudioStorageTestsは実在しない曲IDでのIndexedDB再試行を含むため完了までに1秒強かかる
     // （tests/audio.test.jsのrunAudioTestsと同じ理由）。集計（printSummary）より前に必ず完了を待つ。
     await runAudioStorageTests();
+    await runBackgroundAudioTests();
+    await runBackgroundAudioWiringTests();
+    await runBackgroundAudioStorageTests();
     runLyricsSyncTests();
     runCallSyncTests();
     await runCallStorageTests();

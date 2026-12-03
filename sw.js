@@ -384,6 +384,11 @@ const APP_SHELL_FILES = [
   "./js/playlistAddSongsScreen.js",
   "./js/playbackCoordinator.js",
   "./js/continuousPlay.js",
+  // 【2026-12-03追加・音楽のバックグラウンド再生の改善】再生の中身・ロック画面との連携・端末の判定・再生の記録
+  "./js/continuousPlayEngine.js",
+  "./js/mediaSessionBridge.js",
+  "./js/audioPlatform.js",
+  "./js/musicPlaybackDiagnostics.js",
   "./js/continuousPlayScreen.js",
   "./js/continuousPlayQueueScreen.js",
   "./js/songPickSelection.js", // 【2026-11-01 r8-music】曲を選んで再生
