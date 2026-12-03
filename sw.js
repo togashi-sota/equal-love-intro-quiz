@@ -490,6 +490,13 @@ const APP_SHELL_FILES = [
   "./js/seichiScreen.js",
   "./js/seichiPhotoHooks.js",
   "./js/seichiCandidate.js",
+  // 【2026-12-03 UX v2】絵（サムネイル・種類の絵）・使い方の図・MV 図鑑（どれも聖地巡礼を開いたときに読み込む）
+  "./js/seichiArt.js",
+  "./js/seichiGuide.js",
+  "./js/seichiMvCatalog.js",
+  "./js/data/seichiMvLedger.js",
+  "./js/data/seichiSearchSummary.js", // 全体検索の小さな索引（起動時に読む）
+  "./js/seichiSearchSummaryModel.js",
   // 【2026-12-03 第2段階】写真再現・巡礼アルバム・バックアップ（入口だけを起動時に読み込み、ほかは開いたときに読み込む。オフラインでも開けるよう、ここに入れる）
   "./js/seichiPhotoEntry.js",
   // 【2026-12-03 公開前の直し】起動時に読む入口と件数だけのファイル（データ本体は開いたときに読む。オフラインでも開けるよう、上・下のファイルもここに入れたまま）
@@ -547,7 +554,9 @@ self.addEventListener("activate", (event) => {
 // 【2026-11-02追加・YouTube 出演図鑑】YouTube のサムネイル（i.ytimg.com など ytimg.com）も同じく素通し（アプリにためない）。
 // 【2026-12-03追加・聖地巡礼モード】OpenStreetMap の地図の画像（tile.openstreetmap.org）も素通し：利用規約により、
 // アプリ側にまとめて保存しない（Service Worker のキャッシュに入れない。ブラウザの普通のキャッシュの決まりに任せる）。
-const SW_PASS_THROUGH_HOST_PATTERN = /(^|\.)(twitter\.com|x\.com|twimg\.com|t\.co|ytimg\.com|openstreetmap\.org)$/;
+// 【2026-12-03 UX v2・聖地巡礼モード】YouTube の公式のサムネイル（img.youtube.com/vi/…/mqdefault.jpg。一覧のカード・詳細の絵）も素通し
+// （アプリにためない。YouTube の動画ページ〈www.youtube.com〉は今までどおり）。
+const SW_PASS_THROUGH_HOST_PATTERN = /(^|\.)(twitter\.com|x\.com|twimg\.com|t\.co|ytimg\.com|openstreetmap\.org)$|^img\.youtube\.com$/;
 function shouldPassThroughRequest(url) {
   try {
     return SW_PASS_THROUGH_HOST_PATTERN.test(new URL(url).hostname);

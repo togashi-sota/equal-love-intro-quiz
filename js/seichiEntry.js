@@ -49,6 +49,15 @@ export function initSeichiEntry(d) {
     d.playClickSound?.();
     openSeichiFromHome();
   });
+  // 【2026-12-03 UX v2】ホームの小さな入口：MV から探す（MV 図鑑）・マイ巡礼
+  d.elements.homeMvLink?.addEventListener("click", () => {
+    d.playClickSound?.();
+    openSeichiFromHome({ view: "works" });
+  });
+  d.elements.homeMyLink?.addEventListener("click", () => {
+    d.playClickSound?.();
+    openSeichiFromHome({ tab: "my" });
+  });
 
   // 読み込みの途中・失敗したときの［戻る］（読み込めたあとは js/seichiScreen.js の［戻る］が受け持つ）
   d.elements.mainBackButton?.addEventListener("click", () => {
@@ -109,8 +118,9 @@ export function isSeichiLoaded() {
   return modules !== null;
 }
 
-// ホームの［聖地巡礼］：先に画面を移して「読み込んでいます」を出し、読み終えたらトップを描く
-export async function openSeichiFromHome() {
+// ホームの［聖地巡礼］：先に画面を移して「読み込んでいます」を出し、読み終えたらトップを描く。
+// target：{ tab: "my" } ／ { view: "works" }（ホームの小さな入口。無ければ、さがすのトップ）
+export async function openSeichiFromHome(target = {}) {
   if (!deps) return false;
   if (!modules) {
     const current = deps.currentScreen ? deps.currentScreen() : document.body.dataset.screen;
@@ -119,11 +129,30 @@ export async function openSeichiFromHome() {
   }
   try {
     const { screen } = await loadSeichiModules();
-    screen.openSeichi({ returnScreen: "start" });
+    screen.openSeichi({ returnScreen: "start", tab: target.tab ?? null, view: target.view ?? null });
     return true;
   } catch (error) {
     console.warn("[聖地巡礼] 読み込めませんでした", error);
-    showLoadError(() => openSeichiFromHome());
+    showLoadError(() => openSeichiFromHome(target));
+    return false;
+  }
+}
+
+// 【2026-12-03 UX v2】全体検索などアプリのほかの画面から、その場所の詳細を開く（［戻る］で元の画面へ）
+export async function openSeichiSpotFromOutside(spotId, { returnScreen = "start" } = {}) {
+  if (!deps) return false;
+  if (!modules) {
+    deps.navigate("seichi");
+    showLoading();
+  }
+  try {
+    const { screen } = await loadSeichiModules();
+    if (screen.openSpotFromOutside(spotId, { returnScreen })) return true;
+    screen.openSeichi({ returnScreen });
+    return false;
+  } catch (error) {
+    console.warn("[聖地巡礼] 読み込めませんでした", error);
+    showLoadError(() => openSeichiSpotFromOutside(spotId, { returnScreen }));
     return false;
   }
 }

@@ -193,7 +193,17 @@ export const DEFAULT_SEICHI_FILTERS = Object.freeze({
   state: "all", // all ／ wish（行きたい）／ visited（巡礼済み）／ unvisited（未訪問）
   status: "all", // all ／ confirmed ／ fan-probable
   sort: "north", // north（北から）／ new（新しい作品から）／ near（近い順：origin が要る）
+  // 【2026-12-03 UX v2】「作品から探す」で選んだ作品（workKeyOf の値）。保存はしない（その場の絞り込みだけ）
+  workKey: "",
+  // 【2026-12-03 UX v2】MV 図鑑の「この作品の撮影地を地図で見る」：決まった場所だけ（spotIds）と、その説明（帯に出す）。保存はしない
+  spotIds: Object.freeze([]),
+  spotSetLabel: "",
 });
+
+// 作品（登場）のまとまりの鍵：groupByWork と同じ考え方（ライブは公演の id、それ以外は種類と題名）
+export function workKeyOf(item) {
+  return `${item.kind}|${item.liveId ?? item.title}`;
+}
 
 // 保存された絞り込み（localStorage など）が壊れていても、使える値だけを取り出す
 export function sanitizeSeichiFilters(raw, { memberIds = [] } = {}) {
@@ -210,6 +220,10 @@ export function sanitizeSeichiFilters(raw, { memberIds = [] } = {}) {
     status: pick("status", ["all", "confirmed", "fan-probable"]),
     // 近い順は、現在地をその場で取ったときだけ（保存しない）。保存された値からは戻さない
     sort: pick("sort", ["north", "new"]),
+    // 作品・場所の組の絞り込みは保存された値からは戻さない（開き直したら、いつも全部から）
+    workKey: "",
+    spotIds: [],
+    spotSetLabel: "",
   };
 }
 
@@ -217,6 +231,7 @@ export function sanitizeSeichiFilters(raw, { memberIds = [] } = {}) {
 export function filterSeichiEntries(index, filters = DEFAULT_SEICHI_FILTERS, state = null, origin = null) {
   const f = { ...DEFAULT_SEICHI_FILTERS, ...filters };
   const tokens = splitSearchTokens(f.query);
+  const spotSet = Array.isArray(f.spotIds) && f.spotIds.length > 0 ? new Set(f.spotIds) : null;
   const results = index.entries.filter((entry) => {
     if (f.status !== "all" && entry.spot.status !== f.status) return false;
     if (f.prefecture && entry.spot.prefecture !== f.prefecture) return false;
@@ -226,6 +241,8 @@ export function filterSeichiEntries(index, filters = DEFAULT_SEICHI_FILTERS, sta
     if (f.state === "wish" && !state?.isWished(entry.id)) return false;
     if (f.state === "visited" && !state?.isVisited(entry.id)) return false;
     if (f.state === "unvisited" && state?.isVisited(entry.id)) return false;
+    if (f.workKey && !entry.appearances.some((item) => workKeyOf(item) === f.workKey)) return false;
+    if (spotSet && !spotSet.has(entry.id)) return false;
     return tokens.length === 0 || matchesQuery(entry, tokens);
   });
   return sortSeichiEntries(results, f.sort, origin);
@@ -268,7 +285,7 @@ export function groupByWork(entries) {
   const groups = new Map();
   entries.forEach((entry) => {
     entry.appearances.forEach((item) => {
-      const key = `${item.kind}|${item.liveId ?? item.title}`;
+      const key = workKeyOf(item);
       if (!groups.has(key)) groups.set(key, { key, kind: item.kind, title: item.title, date: item.date ?? null, entries: [] });
       const group = groups.get(key);
       if (!group.entries.includes(entry)) group.entries.push(entry);
@@ -442,4 +459,161 @@ export function judgeCheckIn(spot, position) {
   const radius = checkInRadiusMeters(spot);
   const allowed = radius + Math.min(accuracy, CHECKIN_ACCURACY_ALLOWANCE_MAX);
   return { result: distance <= allowed ? "ok" : "far", distance, accuracy, radius, allowed };
+}
+
+// ======================================================================
+// 【2026-12-03 UX v2】画面を分かりやすくするための計算（DOM に触れない）
+// ======================================================================
+
+// ---- YouTube の動画のサムネイル ----
+// 画像はアプリに入れず、表示するときに YouTube の公式のサムネイルの URL（img.youtube.com）を参照するだけ（js/youtubeThumbnail.js と同じ方針）。
+// 動画 ID は、データの url（https://www.youtube.com/watch?v=… の形）からだけ取り出す。推測で作らない・ほかの形の URL からは作らない。
+const YOUTUBE_WATCH_HOSTS = new Set(["www.youtube.com", "youtube.com", "m.youtube.com"]);
+const YOUTUBE_VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
+
+export function youtubeVideoIdOf(url) {
+  if (typeof url !== "string" || url === "") return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || !YOUTUBE_WATCH_HOSTS.has(parsed.hostname) || parsed.pathname !== "/watch") return null;
+    const id = parsed.searchParams.get("v");
+    return id && YOUTUBE_VIDEO_ID_PATTERN.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+// mqdefault：320×180（16:9・黒い帯なし。一覧の小さな絵）。大きく出す所（詳細のいちばん上など）は hqdefault：480×360
+// （上下の黒い帯は、16:9 の枠に object-fit: cover で入れて見えなくする。320px の画像を無理に引き伸ばさないため）
+export function youtubeThumbnailUrl(videoId, quality = "mq") {
+  if (!YOUTUBE_VIDEO_ID_PATTERN.test(videoId ?? "")) return null;
+  return `https://img.youtube.com/vi/${videoId}/${quality === "hq" ? "hqdefault" : "mqdefault"}.jpg`;
+}
+
+// 一覧のカード・詳細のいちばん上に出す「この場所が出てくる動画」を1つ選ぶ。
+// 順番：再生位置まで確かめた MV → MV → YouTube の企画動画 → そのほか（番組・ラジオの公式動画など）。同じ順位なら新しいもの。
+// 戻り値：{ appearance, videoId, url（再生位置つき） } ／ 動画が無ければ null
+const VIDEO_KIND_RANK = { mv: 0, youtube: 1 };
+export function spotVideosOf(entry) {
+  return entry.appearances
+    .map((appearance) => ({ appearance, videoId: youtubeVideoIdOf(appearance.url) }))
+    .filter((item) => item.videoId)
+    .sort((a, b) => {
+      const rank = (item) => (item.appearance.kind === "mv" && Number.isInteger(item.appearance.timeSeconds) ? -1 : VIDEO_KIND_RANK[item.appearance.kind] ?? 2);
+      return rank(a) - rank(b) || String(b.appearance.date ?? "").localeCompare(String(a.appearance.date ?? ""));
+    })
+    .map((item) => ({ ...item, url: buildOfficialVideoUrl(item.appearance.url, item.appearance.timeSeconds) }));
+}
+
+export function pickSpotVideo(entry) {
+  return spotVideosOf(entry)[0] ?? null;
+}
+
+// ---- 絞り込みの状態（「絞り込み中：72 / 177か所」と、何で絞っているか） ----
+
+export function isSeichiFilterActive(filters) {
+  const f = { ...DEFAULT_SEICHI_FILTERS, ...filters };
+  return Boolean(String(f.query).trim() || f.section !== "all" || f.memberId || f.prefecture || f.region || f.state !== "all" || f.status !== "all" || f.workKey || (Array.isArray(f.spotIds) && f.spotIds.length > 0));
+}
+
+const STATE_FILTER_LABELS = { wish: "行きたい場所", visited: "行った場所", unvisited: "まだ行っていない場所" };
+const STATUS_FILTER_LABELS = { confirmed: "確認済みだけ", "fan-probable": "推定だけ" };
+
+// 絞り込みの条件を、人が読める短い言葉の一覧にする（例：["「野口衣織」", "ライブ・イベント", "関東"]）
+export function describeSeichiFilters(filters, index = null) {
+  const f = { ...DEFAULT_SEICHI_FILTERS, ...filters };
+  const labels = [];
+  const query = String(f.query).trim();
+  if (query) labels.push(`「${query.length > 24 ? `${query.slice(0, 24)}…` : query}」`);
+  if (f.workKey) {
+    const title = workTitleOf(index, f.workKey);
+    labels.push(title ? `作品：${title}` : "作品");
+  }
+  if (Array.isArray(f.spotIds) && f.spotIds.length > 0) labels.push(f.spotSetLabel || `選んだ ${f.spotIds.length}か所`);
+  if (f.memberId) {
+    const name = index?.membersById?.get(f.memberId)?.name;
+    labels.push(name ? `メンバー：${name}` : "メンバー");
+  }
+  if (f.section !== "all") labels.push(SEICHI_SECTIONS.find((section) => section.id === f.section)?.label ?? "");
+  if (f.region) labels.push(f.region);
+  if (f.prefecture) labels.push(f.prefecture);
+  if (f.state !== "all") labels.push(STATE_FILTER_LABELS[f.state] ?? "");
+  if (f.status !== "all") labels.push(STATUS_FILTER_LABELS[f.status] ?? "");
+  return labels.filter(Boolean);
+}
+
+function workTitleOf(index, workKey) {
+  if (!index) return "";
+  for (const entry of index.entries) {
+    const found = entry.appearances.find((item) => workKeyOf(item) === workKey);
+    if (found) return found.liveId ? index.livesById.get(found.liveId)?.title ?? found.title : found.title;
+  }
+  return "";
+}
+
+// ---- 作品から探す ----
+// 種類ごとのまとまり（タブ）。MV ／ ライブ・イベント ／ 番組・YouTube ／ そのほか
+export const SEICHI_WORK_SHELVES = [
+  { id: "mv", label: "MV", kinds: ["mv"] },
+  { id: "live", label: "ライブ・イベント", kinds: ["live", "event"] },
+  { id: "media", label: "番組・YouTube", kinds: ["youtube", "tv", "radio", "drama"] },
+  { id: "other", label: "雑誌・SNS・コラボ", kinds: ["magazine", "sns", "collab", "ad", "exhibition"] },
+];
+
+// 戻り値：[{ id, label, works: [{ key, kind, title, date, videoId, url, timeSeconds, count }] }]（作品は新しい順。同じ日付なら題名順）
+export function buildWorkShelves(index) {
+  const works = new Map();
+  index.entries.forEach((entry) => {
+    entry.appearances.forEach((item) => {
+      const key = workKeyOf(item);
+      if (!works.has(key)) {
+        const live = item.liveId ? index.livesById.get(item.liveId) : null;
+        works.set(key, { key, kind: item.kind, title: live?.title ?? item.title, date: item.date ?? null, videoId: null, url: null, timeSeconds: null, spotIds: new Set() });
+      }
+      const work = works.get(key);
+      work.spotIds.add(entry.id);
+      if (item.date && (!work.date || item.date > work.date)) work.date = item.date;
+      const videoId = youtubeVideoIdOf(item.url);
+      if (videoId && !work.videoId) {
+        work.videoId = videoId;
+        work.url = item.url;
+      }
+    });
+  });
+  const list = [...works.values()]
+    .map(({ spotIds, ...work }) => ({ ...work, count: spotIds.size }))
+    .sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? "")) || a.title.localeCompare(b.title, "ja"));
+  return SEICHI_WORK_SHELVES.map((shelf) => ({ id: shelf.id, label: shelf.label, works: list.filter((work) => shelf.kinds.includes(work.kind)) }));
+}
+
+// ---- 検索の例（モードのトップの「例」のチップ。押すと検索欄に入る） ----
+export const SEICHI_SEARCH_EXAMPLES = ["野口衣織", "絶対アイドル辞めないで", "横浜アリーナ", "那須", "MV"];
+
+// ---- 初回の使い方（図解）を見たか（端末に覚える。キーは既存の equalLoveSeichi.* にそろえる） ----
+export const SEICHI_GUIDE_SEEN_KEY = "equalLoveSeichi.guide.v1";
+
+export function readSeichiGuideSeen(storage) {
+  try {
+    return storage?.getItem(SEICHI_GUIDE_SEEN_KEY) === "seen";
+  } catch {
+    // 読めない端末（プライベートブラウズなど）では「見た」ことにする（毎回出してじゃまにならないように。［使い方］からいつでも見られる）
+    return true;
+  }
+}
+
+export function markSeichiGuideSeen(storage) {
+  try {
+    storage?.setItem(SEICHI_GUIDE_SEEN_KEY, "seen");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ---- マイ巡礼の数（行きたい・行った・訪問の記録）。画面に出してよい場所だけを数える ----
+export function countMyRecords(index, store) {
+  const wish = store.wishedSpotIds().filter((id) => index.byId.has(id)).length;
+  const visited = store.visitedSpotIds().filter((id) => index.byId.has(id)).length;
+  const visits = store.allVisits().filter((visit) => index.byId.has(visit.spotId)).length;
+  return { wish, visited, visits };
 }

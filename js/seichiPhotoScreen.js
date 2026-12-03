@@ -4,6 +4,7 @@
 //   album   … 巡礼アルバム：自分の写真を聖地ごとに（サムネイル）。spotId があればその場所だけ
 //   viewer  … 写真1枚：大きく見る・共有・比べる・日付とメモを直す・入れ替える・削除（確かめてから）
 //   backup  … バックアップ（ファイルに書き出す）・復元（足すだけ。上書きしない）
+//   save    … 【2026-12-03 UX v2】写真を撮る・保存する（比べずに、そのままアルバムへ。①写真を選ぶ → ②アルバムに保存 → ③保存しました）
 //
 // 【守ること（本人の依頼 13〜15・18・19・21・26）】
 // ・公式の写真・MV の画面は、アプリに入っていない・ダウンロードしない・出さない。場面は公式の動画へのリンク（再生位置は確かめたときだけ）で見る
@@ -19,8 +20,10 @@ import { processPhotoFile, reencodeForShare, photoErrorText, formatBytes, COMPAR
 import { buildBackupBlob, backupFileName, previewBackupFile, restoreBackupFile, backupErrorText } from "./seichiPhotoBackup.js";
 import { buildPhotoShareText, preparePhotoShareFile, sharePhotoFile, canShareFile, downloadBlob, SHARE_PHOTO_FILE_NAME } from "./seichiPhotoShare.js";
 import { buildSeichiShareUrl } from "./seichiShare.js";
+import { iconSvg } from "./seichiArt.js";
 
-const MODE_TITLES = { compare: "写真再現", album: "巡礼アルバム", viewer: "写真", backup: "バックアップ・復元" };
+// 【2026-12-03 UX v2】「比べる」と「保存する」を名前で分ける（前の「写真再現」は「参考写真と比べる」）
+const MODE_TITLES = { compare: "参考写真と比べる", album: "思い出アルバム", viewer: "写真", backup: "バックアップ・復元", save: "写真を撮る・保存する" };
 const LAYOUTS = [
   { id: "side", label: "左右" },
   { id: "slider", label: "スライダー" },
@@ -67,14 +70,14 @@ function externalLink(url, text) {
 }
 
 // 写真を選ぶボタン（<label> の中に <input type="file">。iPhone で確実にファイル選択・カメラが開くように、label を押す形にする）
-function fileButton(text, { capture = false, accept = "image/*", className = "seichi-button seichi-button--ghost seichi-button--small", onFile, id = null }) {
+function fileButton(text, { capture = false, accept = "image/*", className = "seichi-button seichi-button--ghost seichi-button--small", onFile, id = null, icon = null }) {
   const input = h("input", { type: "file", accept, class: "seichi-file-input", capture: capture ? "environment" : null, id, "aria-label": text });
   input.addEventListener("change", () => {
     const file = input.files?.[0] ?? null;
     input.value = ""; // 同じファイルをもう一度選んでも change が来るように
     if (file) onFile(file);
   });
-  return h("label", { class: `${className} seichi-file-button` }, text, input);
+  return h("label", { class: `${className} seichi-file-button` }, icon ? iconSvg(icon, "seichi-button-icon") : null, text, input);
 }
 
 // ---- 状態（この画面の中だけ） ----
@@ -89,6 +92,7 @@ const ui = {
   away: false,
   opening: false,
   compare: null,
+  save: null, // 写真を撮る・保存するの途中の状態（{ spotId, images, saved, message, loading }）
   refreshBackupSummary: null, // バックアップの画面の「入るもの」を数え直す（復元のあと）
 };
 
@@ -154,6 +158,7 @@ export function initSeichiPhotoScreen(ctx) {
     }
     ui.away = true;
     clearCompareMemory();
+    ui.save = null; // 保存の途中の写真も手放す（メモリーを早めに空ける）
     releaseUrls();
   });
 }
@@ -167,6 +172,7 @@ export function openSeichiPhoto(mode, args = {}, { from = "seichi" } = {}) {
       ui.from = from === "seichiPhoto" ? "seichi" : from;
       ui.stack = [{ mode, args }];
       clearCompareMemory();
+      ui.save = null;
     }
     ui.away = false;
     ui.ctx.navigate("seichiPhoto");
@@ -212,6 +218,7 @@ function renderTop() {
   if (top.mode === "compare") renderCompare(top.args);
   else if (top.mode === "album") renderAlbum(top.args);
   else if (top.mode === "viewer") renderViewer(top.args);
+  else if (top.mode === "save") renderSave(top.args);
   else renderBackup();
 }
 
@@ -231,6 +238,152 @@ function spotHeader(spot, spotId) {
     h("p", { class: "seichi-photo-spot-name", text: spot?.name ?? "このアプリの版に無い場所" }),
     spot?.place ? h("p", { class: "seichi-note", text: spot.place }) : null,
     spot && ui.ctx.openSpot ? h("button", { class: "seichi-text-button", type: "button", text: "この場所の詳細を見る", onclick: () => ui.ctx.openSpot(spotId) }) : null,
+  );
+}
+
+// ======================================================================
+// 写真を撮る・保存する（2026-12-03 UX v2）
+// ======================================================================
+// 本人の感想：「自分の写真とかもどうやって保存するのか、自分で探さないといけない」。
+// そこで、比べる（写真再現）とは別に、保存だけの短い流れを作る：
+//   ① 写真を選ぶ（カメラで撮る／写真を選ぶ） → ② アルバムに保存（訪問日・メモ） → ③ 保存しました（アルバムを見る・比べる・端末の写真にも保存・もう1枚）
+// 保存に失敗したら成功に見せない（理由と、もう一度の操作を出す。buildSaveForm）。
+// 保存先：この端末のアプリの中（IndexedDB）だけ。撮影データ（位置情報など）は描き直して消してから保存する（js/seichiPhotoImage.js）。
+// ［カメラで撮る］は <input type="file" capture>：iPhone では、撮った写真は「写真」アプリには入らない（アプリに渡されるだけ）。
+
+function renderSave(args) {
+  const spotId = args?.spotId ?? null;
+  const content = ui.ctx.elements.content;
+  const spot = spotOf(spotId);
+  // アルバム・比べるから［戻る］で戻ったときは、保存できた状態のまま（同じ場所なら）
+  if (!(ui.save && ui.save.spotId === spotId)) ui.save = { spotId, images: null, saved: null, message: "", loading: false };
+  put(
+    content,
+    spotHeader(spot, spotId),
+    h(
+      "div",
+      { class: "seichi-save-where", role: "note", id: "seichi-save-where" },
+      h("p", { class: "seichi-save-where-title", text: "写真はこの端末のアプリの中だけに保存します" }),
+      h("ul", { class: "seichi-save-where-list" },
+        h("li", { text: "サーバーには送りません。位置情報などの撮影データは消してから保存します。" }),
+        h("li", { text: "［カメラで撮る］で撮った写真は、端末の「写真」アプリには自動では入りません。端末にも残したいときは、保存のあとの［端末の写真にも保存］で。" }),
+        h("li", { text: "保存した写真は「マイ巡礼」の思い出アルバムで、いつでも見返せます。" }),
+      ),
+    ),
+    h("div", { class: "seichi-save-steps", id: "seichi-save-steps" }),
+  );
+  renderSaveStep();
+}
+
+function saveStepHead(number, text, state) {
+  return h("p", { class: `seichi-save-step-head is-${state}` }, h("span", { class: "seichi-save-step-number", text: number }), text);
+}
+
+function renderSaveStep() {
+  const box = document.getElementById("seichi-save-steps");
+  const state = ui.save;
+  if (!box || !state) return;
+  box.replaceChildren();
+  const pick = async (file) => {
+    state.loading = true;
+    state.message = "";
+    renderSaveStep();
+    try {
+      const images = await processPhotoFile(file);
+      if (ui.save !== state) return;
+      state.images = images;
+    } catch (error) {
+      if (ui.save !== state) return;
+      state.message = `${photoErrorText(error)}（ほかの写真を選ぶか、もう一度撮ってください）`;
+    } finally {
+      state.loading = false;
+      renderSaveStep();
+    }
+  };
+
+  // ③ 保存できた
+  if (state.saved) {
+    const shareSlot = h("div", { class: "seichi-share-slot", id: "seichi-save-share-slot" });
+    put(
+      box,
+      h(
+        "div",
+        { class: "seichi-save-done", role: "status", id: "seichi-save-done" },
+        h("img", { class: "seichi-save-done-image", src: objectUrl(state.images.thumb ?? state.images.blob), alt: "保存した写真" }),
+        h("div", {}, h("p", { class: "seichi-save-done-title", text: "✓ アルバムに保存しました" }), h("p", { class: "seichi-note", text: `${formatDate(state.saved.date)}・この端末のアプリの中に保存しました。` })),
+      ),
+      h(
+        "div",
+        { class: "seichi-save-next" },
+        h("button", { class: "seichi-button", type: "button", id: "seichi-save-open-album", text: "アルバムを見る", onclick: () => pushMode("album", { spotId: state.spotId }) }),
+        h("button", { class: "seichi-button seichi-button--ghost", type: "button", id: "seichi-save-compare", text: "参考写真と比べる", onclick: () => pushMode("compare", { spotId: state.spotId, minePhotoId: state.saved.photoId }) }),
+        h("button", {
+          class: "seichi-button seichi-button--ghost",
+          type: "button",
+          id: "seichi-save-to-device",
+          text: "端末の写真にも保存",
+          onclick: () => showPhotoShareConfirm(shareSlot, { blob: state.images.blob, spotId: state.spotId, memo: state.saved.memo ?? "" }),
+        }),
+        h("button", {
+          class: "seichi-text-button",
+          type: "button",
+          id: "seichi-save-another",
+          text: "もう1枚保存する",
+          onclick: () => {
+            ui.ctx.playClickSound?.();
+            ui.save = { spotId: state.spotId, images: null, saved: null, message: "", loading: false };
+            renderSaveStep();
+          },
+        }),
+      ),
+      h("p", { class: "seichi-note", text: "［端末の写真にも保存］：共有の画面で「画像を保存」を選ぶと、端末の写真アプリにも入ります（撮影データは消した画像です）。" }),
+      shareSlot,
+    );
+    return;
+  }
+
+  // ① 写真を選ぶ
+  put(box, saveStepHead("1", "写真を選ぶ", state.images ? "done" : "current"));
+  if (!state.images) {
+    put(
+      box,
+      h(
+        "div",
+        { class: "seichi-save-pick" },
+        fileButton("カメラで撮る", { capture: true, id: "seichi-save-camera", className: "seichi-button seichi-save-pick-button", onFile: pick, icon: "camera" }),
+        fileButton("写真を選ぶ", { id: "seichi-save-file", className: "seichi-button seichi-button--ghost seichi-save-pick-button", onFile: pick, icon: "photo" }),
+      ),
+      state.loading ? h("p", { class: "seichi-inline-message", role: "status", text: "写真を読み込んでいます…" }) : null,
+      state.message ? h("p", { class: "seichi-inline-message is-warn", role: "alert", id: "seichi-save-pick-error", text: state.message }) : null,
+    );
+    put(box, saveStepHead("2", "アルバムに保存する", "todo"));
+    return;
+  }
+  put(
+    box,
+    h(
+      "div",
+      { class: "seichi-save-preview" },
+      h("img", { class: "seichi-save-preview-image", src: objectUrl(state.images.blob), alt: "保存する写真", id: "seichi-save-preview" }),
+      h("button", { class: "seichi-text-button", type: "button", id: "seichi-save-repick", text: "写真を選び直す", onclick: () => { state.images = null; renderSaveStep(); } }),
+    ),
+  );
+
+  // ② アルバムに保存（訪問日・行った記録・メモ）
+  put(box, saveStepHead("2", "アルバムに保存する", "current"));
+  put(
+    box,
+    buildSaveForm({
+      spotId: state.spotId,
+      images: state.images,
+      title: "この写真をアルバムに保存",
+      onSaved: (record) => {
+        if (ui.save !== state) return;
+        state.saved = record;
+        renderSaveStep();
+        document.getElementById("seichi-save-done")?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+      },
+    }),
   );
 }
 
@@ -949,14 +1102,14 @@ async function renderAlbum(args) {
         { class: "seichi-inline-actions" },
         fileButton("カメラで撮る", { capture: true, className: "seichi-button seichi-button--small", id: "seichi-album-camera", onFile: showForm }),
         fileButton("写真を追加", { id: "seichi-album-file", onFile: showForm }),
-        h("button", { class: "seichi-button seichi-button--ghost seichi-button--small", type: "button", text: "写真再現を開く", onclick: () => pushMode("compare", { spotId }) }),
+        h("button", { class: "seichi-button seichi-button--ghost seichi-button--small", type: "button", text: "参考写真と比べる", onclick: () => pushMode("compare", { spotId }) }),
       ),
       addBox,
     );
   }
 
   if (photos.length === 0) {
-    put(content, h("p", { class: "seichi-empty", text: spotId ? "この場所の写真はまだありません。［カメラで撮る］［写真を追加］か、写真再現から保存できます。" : "写真はまだありません。スポットの詳細の［写真再現］か［この場所のアルバム］から保存できます。" }));
+    put(content, h("p", { class: "seichi-empty", text: spotId ? "この場所の写真はまだありません。上の［カメラで撮る］［写真を追加］で保存できます。" : "写真はまだありません。場所のページの［写真を撮る・保存する］で保存すると、ここに並びます。" }));
     if (!spotId) put(content, h("p", { class: "seichi-note", text: "公式の写真や、比べるために選んだ写真は、アルバムに自動では入りません。" }));
     return;
   }
@@ -1177,9 +1330,19 @@ async function renderBackup() {
   put(
     content,
     h(
-      "p",
-      { class: "seichi-panel-lead" },
-      "巡礼の記録（行きたい場所・訪問の記録・ルート）と、アルバムの写真を、1つのファイル（.json）にまとめて保存します。アプリのバックアップ（Firebase）とは別で、サーバーには送りません。",
+      "div",
+      { class: "seichi-backup-intro", id: "seichi-backup-intro" },
+      h("p", { class: "seichi-backup-intro-title", text: "バックアップは、写真と記録を「ファイル」にして守るためのものです" }),
+      h(
+        "ul",
+        { class: "seichi-backup-intro-list" },
+        h("li", {}, h("b", { text: "入るもの：" }), "行きたい場所・行った記録・巡礼ルート・写真（写真は入れないこともできます）"),
+        h("li", {}, h("b", { text: "保存先：" }), "この端末のファイル（iPhone は「ファイル」アプリ）。サーバーには送りません"),
+        h("li", {}, h("b", { text: "別のもの：" }), "アプリのバックアップ（Firebase）とは別です"),
+        h("li", {}, h("b", { text: "復元：" }), "今の写真・記録は消えません（無いものを足すだけ）"),
+        h("li", {}, h("b", { text: "注意：" }), "写真・メモが入るので、ほかの人には送らないでください"),
+      ),
+      h("p", { class: "seichi-note", text: "写真をアルバムに保存するだけなら、バックアップは要りません。機種変更の前や、ブラウザのデータを消す前に使ってください。" }),
     ),
   );
 

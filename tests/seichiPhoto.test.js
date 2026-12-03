@@ -370,7 +370,7 @@ async function runScreenTests() {
     document.body.dataset.screen = "seichiSpot";
     initSeichiPhotoScreen(ctx);
     openSeichiPhoto("compare", { spotId: "nippon-budokan", spotName: "日本武道館" }, { from: "seichiSpot" });
-    assertEqual([navigations.at(-1), title.textContent, getSeichiPhotoUiStateForTest().mode], ["seichiPhoto", "写真再現", "compare"], "写真再現を開く");
+    assertEqual([navigations.at(-1), title.textContent, getSeichiPhotoUiStateForTest().mode], ["seichiPhoto", "参考写真と比べる", "compare"], "参考写真と比べる（前の写真再現）を開く");
     assertEqual(content.querySelectorAll("img").length, 0, "写真を選ぶまで、画像は1枚も出さない（公式の写真・MV の画面を出さない）");
     const links = [...content.querySelectorAll(".seichi-photo-ref-list a")];
     assertEqual([links.length, links[0].textContent.includes("再生位置は確かめていません"), links[0].href.includes("t="), links[1].textContent.includes("（1:23 付近から）")], [2, true, false, true], "場面の確かめ方：公式の動画へのリンクだけ（再生位置は確かめたときだけ）");
@@ -453,7 +453,7 @@ async function runScreenTests() {
     // アルバム
     openSeichiPhoto("album", { spotId: null }, { from: "seichi" });
     await waitFor(() => content.querySelector("#seichi-album-count"));
-    assertEqual([title.textContent, content.querySelector("#seichi-album-count").textContent, content.querySelectorAll(".seichi-album-thumb").length, content.textContent.includes("約5.0MB")], ["巡礼アルバム", "写真 1枚（1か所）", 1, true], "巡礼アルバム：場所ごとの写真（一覧用の小さな画像）・容量の目安");
+    assertEqual([title.textContent, content.querySelector("#seichi-album-count").textContent, content.querySelectorAll(".seichi-album-thumb").length, content.textContent.includes("約5.0MB")], ["思い出アルバム", "写真 1枚（1か所）", 1, true], "巡礼アルバム：場所ごとの写真（一覧用の小さな画像）・容量の目安");
     content.querySelector(".seichi-album-thumb").click();
     await waitFor(() => content.querySelector("#seichi-viewer-image"));
     assertEqual([getSeichiPhotoUiStateForTest().mode, content.textContent.includes("同じ場所で撮った"), content.textContent.includes("巡礼の記録（2026年5月5日")], ["viewer", true, true], "写真を押すと大きく見る（メモ・つないだ訪問の記録）");

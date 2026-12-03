@@ -86,9 +86,9 @@ function pinIcon(L, { state = "", number = null, status = "confirmed" } = {}) {
   });
 }
 
-// container：地図を描く要素。options：{ onSelectSpot(spotId), onTileProblem(kind) }
+// container：地図を描く要素。options：{ onSelectSpot(spotId), onSelectCluster(spotIds)（【UX v2】数字のまとまりを押したとき）, onTileProblem(kind) }
 // kind：tile-error（タイルが1枚も読めない）／tile-ok（読めた）
-export function createSeichiMap(L, container, { onSelectSpot = () => {}, onTileProblem = () => {} } = {}) {
+export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelectCluster = null, onTileProblem = () => {} } = {}) {
   const map = L.map(container, { zoomControl: true, attributionControl: true, worldCopyJump: false, minZoom: 4, maxZoom: 18 });
   map.setView(JAPAN_CENTER, JAPAN_ZOOM);
   const tiles = L.tileLayer(OSM_TILE_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION });
@@ -115,6 +115,14 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onTileP
       L.divIcon({ className: "seichi-cluster-wrap", html: `<span class="seichi-cluster">${group.getChildCount()}</span>`, iconSize: [40, 40] }),
   });
   map.addLayer(cluster);
+  // 【2026-12-03 UX v2】まとまりを押したとき：地図は広がる（markercluster の初期の動き）。呼び出し側は、その中の場所を一覧で出す
+  // （同じ位置に重なっていて、広げても押し分けられない場所も選べるように）
+  if (typeof onSelectCluster === "function") {
+    cluster.on("clusterclick", (event) => {
+      const ids = event.layer.getAllChildMarkers().map((marker) => marker.seichiId).filter(Boolean);
+      if (ids.length > 0) onSelectCluster(ids);
+    });
+  }
   const markers = new Map();
   let routeLayer = null;
   let userLayer = null;
@@ -142,6 +150,7 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onTileP
         marker.on("keypress", (event) => {
           if (event.originalEvent?.key === "Enter" || event.originalEvent?.key === " ") onSelectSpot(entry.id);
         });
+        marker.seichiId = entry.id;
         marker.seichiState = stateOf(entry.id);
         marker.seichiStatus = entry.spot.status;
         markers.set(entry.id, marker);

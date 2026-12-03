@@ -402,7 +402,7 @@ function runHomePureFunctionTests() {
   assertEqual(buildHomeDataAlert({ importedCount: 30, backupKind: "unknown" }), null, "D: 未確認だけでは出さない（「最新版です」とも言わない）");
 
   // 目次
-  assertEqual(HOME_NAV_SECTIONS.map((section) => section.label), ["ゲーム", "ライブ", "楽曲", "＝LOVE", "マイ・データ"], "D: 目次の5つ");
+  assertEqual(HOME_NAV_SECTIONS.map((section) => section.label), ["ゲーム", "ライブ", "楽曲", "聖地巡礼", "＝LOVE", "マイ・データ"], "D: 目次の6つ（【2026-12-03 UX v2】楽曲の次に聖地巡礼）");
   assertEqual(HOME_NAV_SECTIONS.find((section) => section.id === "my").target, "home-data-box", "D: マイ・データはデータの箱へスクロール");
   assertEqual(pickCurrentNavIndex([100, 800, 1400, 1900, 2400], 120, false), 0, "D: 一番上ではゲーム");
   assertEqual(pickCurrentNavIndex([-900, -200, 60, 700, 1200], 120, false), 2, "D: 目次のすぐ下を通り過ぎた最後のカード（楽曲）");
@@ -584,11 +584,11 @@ async function runHomeEntryWiringTests() {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const home = doc.getElementById("start-screen");
   const order = [...home.querySelectorAll(".home-topbar, #app-search-link, #home-data-alert, #home-category-nav, .home-card")].map((element) => element.id || "home-topbar");
-  assertEqual(order, ["home-topbar", "app-search-link", "home-data-alert", "home-category-nav", "home-card-game", "home-card-live", "home-card-music", "home-card-members", "home-card-know", "home-card-my"], "E: ホームの並び：上部バー → 検索 → 案内 → 目次 → ゲーム・ライブ・楽曲・メンバーを知る（2026-11-03 R10-3）・＝LOVE・マイページ");
+  assertEqual(order, ["home-topbar", "app-search-link", "home-data-alert", "home-category-nav", "home-card-game", "home-card-live", "home-card-music", "home-card-seichi", "home-card-members", "home-card-know", "home-card-my"], "E: ホームの並び：上部バー → 検索 → 案内 → 目次 → ゲーム・ライブ・楽曲・聖地巡礼（2026-12-03 UX v2）・メンバーを知る（2026-11-03 R10-3）・＝LOVE・マイページ");
   const barIds = ["player-name-chip", "oshi-summary-chip", "player-hero-swatch", "home-player-rank", "home-player-titles", "home-oshi-dot", "fan-profiles-link", "home-leaderboard-link", "title-list-link"];
   assertEqual(barIds.filter((id) => !home.querySelector(`.home-topbar #${id}`)), [], "E: 上部バーに名前・ランク・推し（色の点）・フレンド・ランキング・実績");
   assertEqual([...home.querySelectorAll(".home-topbar-actions .home-tact-label")].map((element) => element.textContent), ["フレンド", "ランキング", "実績"], "E: 右上の3つ");
-  assertEqual(home.querySelectorAll("#home-category-nav [data-home-jump]").length, 5, "E: 目次は5つ");
+  assertEqual(home.querySelectorAll("#home-category-nav [data-home-jump]").length, 6, "E: 目次は6つ（【2026-12-03 UX v2】聖地巡礼を足した）");
   assertEqual(
     [...home.querySelectorAll("#home-category-nav [data-home-jump]")].map((button) => button.dataset.homeJump),
     HOME_NAV_SECTIONS.map((section) => section.target),
@@ -601,9 +601,9 @@ async function runHomeEntryWiringTests() {
   assertEqual(cardIds("home-card-live", "button"), ["home-next-live", "learn-calls", "live-hub-link", "live-guide"], "E: ライブ：次のライブ・コールを覚える（入口は1つ）・ライブ履歴・はじめてのライブ");
   assertEqual(cardIds("home-card-music", "button"), ["continuous-play", "pick-songs", "playlists", "favorites", "songlist", "works", "center-sheet", "lyrics-search"], "E: 楽曲：聴く（曲を聴く・曲を選んで再生〈r8-music〉・プレイリスト・お気に入り）・読む・調べる（楽曲一覧・シングル・アルバム・センター1枚表〈r8-center〉）・探す（歌詞検索）");
   // 【2026-11-03 R10-3】＝LOVE は3つのまとまり（グループを知る・メディア・活動・作品・記録）。メンバー一覧は「メンバーを知る」の下の行へ
-  assertEqual(cardIds("home-card-know", "button"), ["about-group", "anniversary-home-link", "centers", "youtube-appearances-home-link", "tv-variety-home-link", "tv-appearances-home-link", "commercials", "cd-bonus-home-link", "cd-sales-home-link", "goods-home-link", "seichi-home-link", "celebration-archive-home-link"], "E: ＝LOVE：グループを知る（＝LOVEについて・周年ヒストリー・歴代センター）・メディア・活動（YouTube 出演・テレビ出演・音楽番組・CM・企業コラボ）・作品・記録（CD・特典映像図鑑・CD売上・チャート・歴代グッズ図鑑）・【2026-12-03】出かける（聖地巡礼）・【2026-11-25】一番下に小さな「記念ポップアップ」");
-  assertEqual([...home.querySelectorAll("#home-card-know .home-know-group-title")].map((element) => element.textContent.trim()), ["グループを知る", "メディア・活動", "作品・記録", "出かける"], "E: ＝LOVE のまとまりの見出し（【2026-12-03】4つ目「出かける」＝聖地巡礼）");
-  assertEqual([...home.querySelectorAll("#home-card-know .home-know-grid")].map((grid) => [grid.children.length, grid.querySelectorAll(".home-know--wide").length]), [[3, 1], [4, 0], [3, 1], [1, 1]], "E: 3枚のまとまりは先頭の1枚を横いっぱいに（2列で空きを作らない）。4枚は2×2。【2026-12-03】聖地巡礼は1枚で横いっぱい");
+  assertEqual(cardIds("home-card-know", "button"), ["about-group", "anniversary-home-link", "centers", "youtube-appearances-home-link", "tv-variety-home-link", "tv-appearances-home-link", "commercials", "cd-bonus-home-link", "cd-sales-home-link", "goods-home-link", "celebration-archive-home-link"], "E: ＝LOVE：グループを知る（＝LOVEについて・周年ヒストリー・歴代センター）・メディア・活動（YouTube 出演・テレビ出演・音楽番組・CM・企業コラボ）・作品・記録（CD・特典映像図鑑・CD売上・チャート・歴代グッズ図鑑）・【2026-11-25】一番下に小さな「記念ポップアップ」（【2026-12-03 UX v2】聖地巡礼は独立したカードへ移した）");
+  assertEqual([...home.querySelectorAll("#home-card-know .home-know-group-title")].map((element) => element.textContent.trim()), ["グループを知る", "メディア・活動", "作品・記録"], "E: ＝LOVE のまとまりの見出し（【2026-12-03 UX v2】「出かける」＝聖地巡礼は独立したカードへ）");
+  assertEqual([...home.querySelectorAll("#home-card-know .home-know-grid")].map((grid) => [grid.children.length, grid.querySelectorAll(".home-know--wide").length]), [[3, 1], [4, 0], [3, 1]], "E: 3枚のまとまりは先頭の1枚を横いっぱいに（2列で空きを作らない）。4枚は2×2");
   assertEqual(cardIds("home-card-members", "button"), ["members-link"], "E: メンバーを知る：カードは JS が作る。メンバー一覧（卒業メンバー・推し登録）への入口は残す");
   // 【2026-10-31・本人の依頼 A】プレイ履歴・遊び方・機能ガイドはイントロクイズの箱のすぐ下へ移した（2か所に置かない）
   assertEqual(cardIds("home-card-my", ".home-my-link"), ["settings"], "E: マイページ：設定（プレイ履歴・ガイドはイントロの下へ移した。フレンド・ランキング・実績・プロフィールは置かない）");
@@ -769,8 +769,8 @@ async function runHomeNightTests() {
   // ＝LOVE：ページの名前と「何が見られるか」
   assertEqual(
     [...home.querySelectorAll(".home-know")].map((button) => [button.querySelector("b").textContent, (button.querySelector(".home-know-hook")?.textContent ?? "").length > 0]),
-    [["＝LOVEについて", true], ["周年ヒストリー", true], ["歴代センター", true], ["YouTube 出演", true], ["テレビ出演", true], ["音楽番組", true], ["CM・企業コラボ", true], ["CD・特典映像図鑑", true], ["CD売上・チャート", true], ["歴代グッズ図鑑", true], ["聖地巡礼", true]],
-    "F: ＝LOVE の10のページに名前と見どころ（2026-11-03 R10-3：メンバー一覧は「メンバーを知る」の下の行へ移し、3つのまとまりに並べ替えた）＋【2026-12-03】聖地巡礼",
+    [["＝LOVEについて", true], ["周年ヒストリー", true], ["歴代センター", true], ["YouTube 出演", true], ["テレビ出演", true], ["音楽番組", true], ["CM・企業コラボ", true], ["CD・特典映像図鑑", true], ["CD売上・チャート", true], ["歴代グッズ図鑑", true]],
+    "F: ＝LOVE の10のページに名前と見どころ（2026-11-03 R10-3：メンバー一覧は「メンバーを知る」の下の行へ移し、3つのまとまりに並べ替えた）（【2026-12-03 UX v2】聖地巡礼は独立したカードへ）",
   );
   assertEqual(home.querySelectorAll("#home-card-know img, #home-card-members img, #home-card-live img, #home-card-music img").length, 0, "F: 写真などの画像は足さない");
   // 楽曲：聴く・読む・探す
@@ -855,7 +855,7 @@ async function runHomeFixTests() {
   assertEqual(wide.includes("align-items: stretch;") && wide.includes(".home-card--music .home-music-cols {\n    flex: 1;"), true, "G: 1024px 以上で、楽曲のカードをライブと同じ高さにし、中のボタンで埋める（下の空きを作らない）");
 
   // ＝LOVE：見どころの札・メンバーカラーの帯
-  assertEqual([...home.querySelectorAll(".home-know")].map((button) => Boolean(button.querySelector(".home-know-badge"))), [true, true, true, true, true, true, true, true, true, true, true], "G: ＝LOVE の10のカードに見どころの札（2026-11-03 R10-3：メンバー一覧は「メンバーを知る」へ）＋【2026-12-03】聖地巡礼（登録数）");
+  assertEqual([...home.querySelectorAll(".home-know")].map((button) => Boolean(button.querySelector(".home-know-badge"))), [true, true, true, true, true, true, true, true, true, true], "G: ＝LOVE の10のカードに見どころの札（2026-11-03 R10-3：メンバー一覧は「メンバーを知る」へ）＋【2026-12-03】聖地巡礼（登録数）");
   assertEqual(home.querySelector(".home-know--about .home-know-badge")?.textContent, "はじめに", "G: ＝LOVEについては「はじめに」");
   // 【2026-11-03 R10-3】メンバーカラーの帯は、ホームの「メンバーを知る」の1人ずつのカードの下へ（css/homeMembers.css）
   const membersCss = await fetchText("css/homeMembers.css");

@@ -2323,3 +2323,181 @@
     transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s;
   }
 }
+
+/* ---------- 【2026-12-03 UX v2】聖地巡礼：「曲を聴く」と同じくらい目立つ主役のボタン ----------
+   本人の依頼：「曲を聴くみたいに作っていい。ちょんって置くのでなく、背景もしっかり」。
+   色：アプリのピンク・白・淡い紫になじむ、淡いピンク〜ラベンダー〜空色（「曲を聴く」の濃いピンク〜紫とは見分けられる明るい色。文字は濃い色）。
+   右の絵（地図・道・川・ピン・巡るルートの点線）は SVG。文は絵の手前で止める（文と絵を重ねない。【第2段階】390px で文がピンに重なっていた）。
+   下に小さな入口2つ（MV から探す・マイ巡礼）。スマホ：横いっぱいの1枚。iPad 横・PC（2列）：横いっぱい（楽曲・ライブの下）。 */
+.home-card.home-card--seichi {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(255, 214, 236, 0.55), transparent 45%),
+    radial-gradient(circle at 100% 100%, rgba(205, 230, 255, 0.55), transparent 50%),
+    linear-gradient(150deg, #fff7fb 0%, #f7f2ff 60%, #f1f8ff 100%);
+  border-color: #eadcf3;
+}
+.home-card--seichi .home-card-head {
+  margin-bottom: 6px;
+}
+.home-seichi-hero {
+  --seichi-art: clamp(112px, 34%, 200px);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 116px;
+  padding: 12px 10px 12px 16px;
+  border: 1px solid #e6d3f3;
+  border-radius: 20px;
+  overflow: hidden;
+  background: linear-gradient(120deg, #ffdcec 0%, #ece0ff 52%, #d9ecff 100%);
+  box-shadow: 0 12px 24px -18px rgba(120, 70, 170, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  color: var(--color-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease;
+}
+.home-seichi-hero:active {
+  transform: scale(0.98);
+}
+.home-seichi-hero:focus-visible {
+  outline: 3px solid #4a9be0;
+  outline-offset: 2px;
+}
+.home-seichi-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  max-width: 19rem;
+}
+.home-seichi-text b {
+  font-size: 1.375rem;
+  font-weight: 900;
+  line-height: 1.25;
+  color: #7b2c8f;
+}
+.home-seichi-text small {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #5a3d5c;
+}
+.home-seichi-count {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #f3c6dc;
+  color: #c2255c;
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+.home-seichi-count[hidden] {
+  display: none;
+}
+/* 右の絵：文の右の決まった幅の中だけ（文に重ならない） */
+.home-seichi-map {
+  flex: none;
+  width: var(--seichi-art);
+  height: auto;
+  aspect-ratio: 160 / 140;
+  max-height: 120px;
+  margin-left: auto;
+}
+.home-seichi-land {
+  fill: rgba(255, 255, 255, 0.55);
+  stroke: rgba(255, 255, 255, 0.9);
+  stroke-width: 2;
+}
+.home-seichi-water {
+  fill: #c5e3ff;
+}
+.home-seichi-road {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.home-seichi-road--thin {
+  stroke-width: 3;
+}
+.home-seichi-route {
+  fill: none;
+  stroke: #ff6fa8;
+  stroke-width: 2.6;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+.home-seichi-pin path {
+  fill: #ff4f96;
+  stroke: #fff;
+  stroke-width: 1.6;
+}
+.home-seichi-pin circle {
+  fill: #fff;
+}
+.home-seichi-pin--b path {
+  fill: #9b6bff;
+}
+.home-seichi-pin--c path {
+  fill: #4dabf7;
+}
+/* 小さな入口2つ */
+.home-seichi-subs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.home-seichi-sub {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #ead5f3;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #7b2c8f;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.home-seichi-sub .hi {
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 359px) {
+  .home-seichi-hero {
+    padding-left: 12px;
+    gap: 6px;
+  }
+  .home-seichi-text b {
+    font-size: 1.15rem;
+  }
+}
+/* iPad 横・PC：2列の段組みでは横いっぱい（ライブ・楽曲の下）。
+   （「@media screen and」と書くのは、ほかの 1024px の決まり〈最後の @media (min-width: 1024px)〉を確かめるテストの目印を変えないため） */
+@media screen and (min-width: 1024px) {
+  .home-card--seichi {
+    grid-column: 1 / -1;
+  }
+  .home-seichi-hero {
+    min-height: 132px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-seichi-hero {
+    transition: none;
+  }
+}

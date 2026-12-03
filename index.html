@@ -438,6 +438,7 @@
         <button class="home-cat-nav-item" type="button" data-home-jump="home-card-game" aria-current="true">ゲーム</button>
         <button class="home-cat-nav-item" type="button" data-home-jump="home-card-live">ライブ</button>
         <button class="home-cat-nav-item" type="button" data-home-jump="home-card-music">楽曲</button>
+        <button class="home-cat-nav-item" type="button" data-home-jump="home-card-seichi">聖地巡礼</button>
         <button class="home-cat-nav-item" type="button" data-home-jump="home-card-members">＝LOVE</button>
         <button class="home-cat-nav-item" type="button" data-home-jump="home-data-box">マイ・データ</button>
       </nav>
@@ -647,6 +648,40 @@
           </div>
         </section>
 
+        <!-- ③-1 聖地巡礼（2026-12-03 UX v2 新設・本人の依頼「曲を聴くみたいに、ちょんって置くのでなく、聖地巡礼する項目を作って背景もしっかり」）。
+             「曲を聴く」と同じくらい目立つ主役のボタン。地図・道・ピン・巡るルートの線は SVG と CSS で描く（画像ファイル・公式写真は使わない）。
+             押すと聖地巡礼モード（中身は開いたときに読み込む：js/seichiEntry.js）。数（登録している場所の数）は js/seichiEntry.js が入れる。
+             前の「＝LOVEをもっと知る」の中の小さな入口（出かける）は、同じ入口が2つにならないよう、このカードに移した（id は同じ seichi-home-link）。 -->
+        <section id="home-card-seichi" class="home-card home-card--seichi" aria-labelledby="home-card-seichi-title">
+          <div class="home-card-head">
+            <h2 id="home-card-seichi-title" class="home-card-title">聖地巡礼</h2>
+            <span class="home-card-lead">MV・ライブ・メンバーゆかりの場所</span>
+          </div>
+          <button id="seichi-home-link" class="home-seichi-hero" type="button">
+            <span class="home-seichi-text">
+              <b>聖地巡礼する</b>
+              <small>MV の撮影地・ライブ会場を探して、写真で思い出を残そう</small>
+              <span class="home-seichi-count" id="home-seichi-count" hidden></span>
+            </span>
+            <!-- 右の絵（文の右に置く。文とは重ねない）：川・道・巡るルートの点線・ピン3つ -->
+            <svg class="home-seichi-map" aria-hidden="true" focusable="false" viewBox="0 0 160 140" preserveAspectRatio="xMidYMid meet">
+              <rect class="home-seichi-land" x="2" y="4" width="156" height="132" rx="22"/>
+              <path class="home-seichi-water" d="M112 4c-8 26 14 40 4 68s-26 36-16 64h-18c-8-28 10-38 18-64s-12-42-6-68Z"/>
+              <path class="home-seichi-road" d="M2 96c30-6 52 6 80-4s46-24 76-14"/>
+              <path class="home-seichi-road home-seichi-road--thin" d="M44 4c6 30-2 52 6 76s10 30 6 56M148 6c-8 24 4 44-4 70"/>
+              <path class="home-seichi-route" d="M128 108c-18-4-24-22-42-26s-24 12-40 6-16-26-26-34"/>
+              <g class="home-seichi-pin home-seichi-pin--a"><path d="M34 52s-10-9-10-17a10 10 0 0 1 20 0c0 8-10 17-10 17Z"/><circle cx="34" cy="35" r="3.6"/></g>
+              <g class="home-seichi-pin home-seichi-pin--b"><path d="M86 84s-13-12-13-22a13 13 0 0 1 26 0c0 10-13 22-13 22Z"/><circle cx="86" cy="62" r="4.6"/></g>
+              <g class="home-seichi-pin home-seichi-pin--c"><path d="M128 118s-10-9-10-17a10 10 0 0 1 20 0c0 8-10 17-10 17Z"/><circle cx="128" cy="101" r="3.6"/></g>
+            </svg>
+          </button>
+          <!-- 【UX v2】小さな入口2つ（よく使う所へ直接）。中身は js/seichiEntry.js -->
+          <div class="home-seichi-subs">
+            <button id="seichi-home-mv" class="home-seichi-sub" type="button"><svg class="hi" aria-hidden="true" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M10 9.2v5.6l4.8-2.8Z" fill="currentColor"/></svg><span>MV から探す</span></button>
+            <button id="seichi-home-my" class="home-seichi-sub" type="button"><svg class="hi" aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 6.5c-2-1.6-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6-.1-8 1.5ZM12 6.5v13" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>マイ巡礼</span></button>
+          </div>
+        </section>
+
         <!-- ③-2 メンバーを知る（2026-11-03 新設・本人の依頼 R10-3）：現役メンバーのカード（正式な順＝出席番号順。スマホは2列×5行）。
              カードは js/homeMembersSection.js がデータ（members.js・memberProfiles.js の homeLead）から作る。写真は使わない（色と文字だけ）。
              押すとメンバーの個人ページ、［戻る］でホームの元の位置へ。メンバー一覧（卒業メンバー・推し登録）への入口は下の行（#members-link）。 -->
@@ -742,18 +777,7 @@
               </button>
             </div>
           </div>
-          <!-- 【2026-12-03新設・聖地巡礼モード】4つ目のまとまり「出かける」：聖地巡礼（中身は js/seichiScreen.js）。
-               大きなカードは増やさず、＝LOVE のカードの中に横長の1枚だけ。札の数（登録している場所の数）は main.js がデータから数えて入れる -->
-          <div class="home-know-group" role="group" aria-labelledby="home-know-group-go">
-            <p id="home-know-group-go" class="home-know-group-title"><svg class="hi" aria-hidden="true"><use href="#hi-pin"/></svg>出かける</p>
-            <div class="home-know-grid home-know-grid--1">
-              <button id="seichi-home-link" class="home-know home-know--seichi home-know--wide" type="button">
-                <span class="home-know-icon" aria-hidden="true"><svg class="hi"><use href="#hi-pin"/></svg></span>
-                <span class="home-know-badge" id="home-know-seichi-badge" hidden></span>
-                <span class="home-know-text"><b>聖地巡礼</b><span class="home-know-hook">MV・ライブ・メンバー<wbr>ゆかりの場所を地図で</span></span>
-              </button>
-            </div>
-          </div>
+          <!-- 【2026-12-03 UX v2】前はここに4つ目のまとまり「出かける」（聖地巡礼の小さな入口）があった。楽曲のカードの下の「聖地巡礼」のカードへ移した -->
           <!-- 【2026-11-25新設・本人の依頼】記念ポップアップの一覧への小さな入口（起動時には出さなくなったお祝いを見返す。大きなカードは足さない） -->
           <button id="celebration-archive-home-link" class="home-know-more-link" type="button">
             <svg class="hi" aria-hidden="true"><use href="#hi-spark"/></svg>
@@ -6331,7 +6355,7 @@
     </section>
 
     <!-- 【2026-12-03新設】聖地巡礼モード（中身は js/seichiScreen.js が js/data/seichiSpots.js・seichiAppearances.js から組み立てる）。
-         トップ（地図・一覧・メンバー別・マイ巡礼）／スポットの詳細／巡礼ルート（共有リンクで開いた一覧も）の3つの画面。
+         トップ（【UX v2】さがす〈MV・作品から／メンバーから／場所の名前で〉・地図・マイ巡礼）／スポットの詳細／巡礼ルート（共有リンクで開いた一覧も）の3つの画面。
          公式の写真・MV の画像は入れない（公式のページへのリンクだけ）。地図は開いたときだけ読み込む（js/seichiMap.js） -->
     <section id="seichi-screen" class="screen seichi-screen">
       <div class="list-header">
@@ -6346,8 +6370,14 @@
             <svg class="mini-star" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0 9.4 6.6 16 8 9.4 9.4 8 16 6.6 9.4 0 8 6.6 6.6Z"/></svg>
             PILGRIMAGE
           </p>
-          <h2 id="seichi-title" tabindex="-1">聖地巡礼</h2>
-          <p class="seichi-subtitle">MV・ライブ・メンバーゆかりの場所</p>
+          <h2 id="seichi-title" tabindex="-1">聖地巡礼する</h2>
+        </div>
+        <!-- 【2026-12-03 UX v2】使い方（図解のガイド。js/seichiGuide.js）をいつでも出せる -->
+        <div class="list-header-actions">
+          <button id="seichi-help-button" class="seichi-help-button" type="button" aria-label="聖地巡礼の使い方を見る">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.4M12 17v.1"/></svg>
+            <span>使い方</span>
+          </button>
         </div>
       </div>
       <div id="seichi-content" class="seichi-content"></div>

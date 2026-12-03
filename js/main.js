@@ -374,7 +374,7 @@ import {
 } from "./newSingleAnnouncement.js";
 // 【2026-12-03新設】聖地巡礼モード（地図・一覧・メンバー別・マイ巡礼・スポットの詳細・巡礼ルート・共有リンク・写真）。
 // 起動時に読むのは小さな入口だけ。データ（約 440KB）と画面のプログラムは、［聖地巡礼］を押したとき・共有リンクで開いたときに読み込む
-import { initSeichiEntry } from "./seichiEntry.js";
+import { initSeichiEntry, openSeichiSpotFromOutside } from "./seichiEntry.js";
 
 // センターお祝いポップアップのDOM要素参照と、「見た！」ボタンのイベント登録。
 // 下の「センターお祝いポップアップの表示判定」より前に用意しておく必要があるため、
@@ -6106,7 +6106,10 @@ async function openSearchTarget(target) {
       openCdSalesFrom(searchScreen, { workId: target.workId, tab: target.tab });
     } else if (target.kind === "cdBonus") {
       // 【2026-11-02追加】CD・特典映像図鑑のその作品（TYPE・映像まで）
-      openCdBonusFrom(searchScreen, { workId: target.workId, typeId: target.typeId, videoId: target.videoId });    } else if (target.kind === "calendar") {
+      openCdBonusFrom(searchScreen, { workId: target.workId, typeId: target.typeId, videoId: target.videoId });    } else if (target.kind === "seichi") {
+      // 【2026-12-03 UX v2】聖地巡礼のその場所（［戻る］で検索の画面へ）
+      openSeichiSpotFromOutside(target.spotId, { returnScreen: searchScreen });
+    } else if (target.kind === "calendar") {
       // 【2026-11-24追加】＝LOVEカレンダーのその日（質問AIの「カレンダーで見る」）
       openCalendar({ date: target.date ?? null, memberId: target.memberId ?? null, category: target.category ?? null, returnScreen: searchScreen });
     }
@@ -6559,7 +6562,7 @@ document.getElementById("celebration-archive-back-button").addEventListener("cli
   navigateWithScrollMemory("start");
 });
 
-// 【2026-12-03新設】聖地巡礼モード。入口はホーム「＝LOVEをもっと知る」の4つ目のまとまり「出かける」（#seichi-home-link）と、共有リンク（?seichi=…）。
+// 【2026-12-03新設】聖地巡礼モード。入口はホームの「聖地巡礼」のカード（#seichi-home-link。【UX v2】楽曲のカードの下へ移した）と、全体検索・共有リンク（?seichi=…）。
 // 【2026-12-03 公開前の直し】iPhone で軽くするため、中身（js/seichiScreen.js・データ・写真の仕組み）は開いたときに初めて読み込む。
 // 読み込み・準備・共有リンクの処理は js/seichiEntry.js。ここでは画面の要素・画面の移動・効果音を渡すだけ。
 // 写真はこの端末の中（IndexedDB）だけ。Firebase のバックアップとは混ぜない。
@@ -6572,7 +6575,9 @@ initSeichiEntry({
     spotBackButton: document.getElementById("seichi-spot-back-button"),
     routeBackButton: document.getElementById("seichi-route-back-button"),
     homeLink: document.getElementById("seichi-home-link"),
-    homeBadge: document.getElementById("home-know-seichi-badge"),
+    homeBadge: document.getElementById("home-seichi-count"),
+    homeMvLink: document.getElementById("seichi-home-mv"),
+    homeMyLink: document.getElementById("seichi-home-my"),
   },
   photoElements: {
     screen: document.getElementById("seichi-photo-screen"),

@@ -1,0 +1,160 @@
+// 聖地巡礼モードの「絵」を担当するファイル（2026-12-03 UX v2 新設）。
+//
+// 【なぜこのファイルがあるか】
+// 本人の実機の感想：「ピンが立つのはいいけど、文字だけだとしょぼい・分かりづらい」。
+// そこで、一覧のカード・地図のプレビュー・詳細のいちばん上に「絵」を出す：
+//   1. その場所が出てくる公式の YouTube 動画があれば、その動画の公式のサムネイル（img.youtube.com を表示するときに参照するだけ。
+//      アプリには保存しない・Service Worker でも保存しない。js/youtubeThumbnail.js と同じ方針）。
+//      サムネイルに「この場所が写っている」とは限らないので、カードでは「動画」の札、詳細では「この場所が出てくる動画」と注意を添える（呼び出し側）。
+//   2. 動画が無い場所・サムネイルが読めないとき（電波が無いなど）は、場所の種類（ライブ会場・観光地・カフェ…）ごとのオリジナルの絵
+//      （SVG の線画＋淡いグラデーション）。本物の写真と間違えないよう、記号のような絵にする。種類ごとに色を変えて見分けやすくする。
+// X などの SNS の画像は使わない（埋め込み〈widgets.js〉は第三者への通信・追跡があるため使わない。画像の保存・収録もしない）。
+//
+// 絵の SVG は決まった文字（データを入れない）なので、innerHTML で入れてよい。データの文字（名前など）はここでは扱わない。
+import { youtubeThumbnailUrl } from "./seichiModel.js";
+
+// ---- 線画のアイコン（24×24。線の色は currentColor） ----
+const ICON_PATHS = {
+  pin: '<path d="M12 21s-6.5-6-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15 12 21 12 21Z"/><circle cx="12" cy="9.8" r="2.4"/>',
+  stage: '<path d="M3 20h18M5.5 20v-3.5h13V20"/><path d="M6 3.5 9.5 13M18 3.5 14.5 13" stroke-dasharray="1.6 2"/><circle cx="12" cy="9" r="2.2"/><path d="M12 11.2v5.3"/>',
+  play: '<rect x="3" y="5" width="18" height="14" rx="3.2"/><path d="M10 9.2v5.6l4.8-2.8Z" fill="currentColor"/>',
+  mountain: '<path d="M2.5 19.5 9 9l3.3 5.2L15 10.5l6.5 9Z"/><circle cx="17.2" cy="5.8" r="2"/>',
+  building: '<path d="M5 20.5V6.5L12 3l7 3.5v14M3 20.5h18"/><path d="M9 9.5h1.5M13.5 9.5H15M9 13h1.5M13.5 13H15M10.5 20.5V17h3v3.5"/>',
+  shop: '<path d="M4 9.5 5.5 4h13L20 9.5Z"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12v8.5h13V12M10 20.5V16h4v4.5"/>',
+  food: '<path d="M7 3v7.5M5 3v4.5a2 2 0 0 0 4 0V3M7 10.5V21M16.5 21V3c-2 1.5-3 4-3 7v3h3"/>',
+  tent: '<path d="M3 20 12 5l9 15Z"/><path d="M12 5v15M9.2 20 12 15l2.8 5M12 5V2.5l2.5 1-2.5 1"/>',
+  bag: '<path d="M5 8h14l-1 12.5H6Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/><path d="M12 17.6s-2.6-1.6-2.6-3.3a1.3 1.3 0 0 1 2.6-.5 1.3 1.3 0 0 1 2.6.5c0 1.7-2.6 3.3-2.6 3.3Z" fill="currentColor" stroke="none"/>',
+  onsen: '<path d="M4 15.5c0 3 3.6 5 8 5s8-2 8-5Z"/><path d="M8 12.3c-1.1-1.4 1.1-2.6 0-4.1M12 12.3c-1.1-1.4 1.1-2.6 0-4.1M16 12.3c-1.1-1.4 1.1-2.6 0-4.1"/>',
+  cafe: '<path d="M4.5 10h12v4.5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5Z"/><path d="M16.5 11.5h1.6a2.3 2.3 0 0 1 0 4.6h-1.9M8.5 3.5c-.9 1.2.9 2.1 0 3.4M12.5 3.5c-.9 1.2.9 2.1 0 3.4"/>',
+  tv: '<rect x="3" y="6.5" width="18" height="13" rx="2"/><path d="M8 2.8l4 3.7 4-3.7"/>',
+  radio: '<rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M6 8 16.5 3.5"/><circle cx="15.5" cy="14" r="3"/><path d="M6.5 12.2h4M6.5 15.8h4"/>',
+  chat: '<path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h10a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 16h-6l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5Z"/>',
+  book: '<path d="M5 4.5h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3ZM5 17.5a3 3 0 0 1 3-3h11M9 8.5h6"/>',
+  megaphone: '<path d="M3.5 10v4H7l8 5V5L7 10ZM18.5 9a4.2 4.2 0 0 1 0 6M7 14l1.4 5.5h2.6l-1-5"/>',
+  sparkle: '<path d="M11 3.5l1.8 5.2L18 10.5l-5.2 1.8L11 17.5l-1.8-5.2L4 10.5l5.2-1.8ZM18.5 15v5M16 17.5h5"/>',
+  frame: '<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="m6.5 17 4-5 3 3.5 2-2.5 2 4"/>',
+  clapper: '<path d="M3.5 9.5h17v10h-17Z"/><path d="m3.5 9.5 1-4.5 15.5 3.5M8 5.6l2 3.9M13 6.7l2 3.1"/>',
+  camera: '<path d="M4 8.5h3l1.5-2.5h7L17 8.5h3a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.6" r="3.6"/>',
+  // ここから下は操作のアイコン（ボタン・タイル用）
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20Z"/>',
+  heartFill: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20Z" fill="currentColor"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  checkCircle: '<circle cx="12" cy="12" r="9"/><path d="m7.8 12.3 2.9 2.9 5.6-6"/>',
+  route: '<path d="M12 2.8 21.2 12 12 21.2 2.8 12Z"/><path d="M9 15v-2.6a1.6 1.6 0 0 1 1.6-1.6H15M13 8.8l2 2-2 2"/>',
+  share: '<path d="M12 3.5v11M8 7.5l4-4 4 4M5.5 11v8.5h13V11"/>',
+  map: '<path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20Z"/><path d="M9 4v13.5M15 6.5V20"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.6"/><path d="M16.2 14.1A5 5 0 0 1 21.5 19"/>',
+  film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 8.5h4M3 12h4M3 15.5h4M17 8.5h4M17 12h4M17 15.5h4"/>',
+  journal: '<path d="M12 6.5c-2-1.6-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6-.1-8 1.5ZM12 6.5v13"/>',
+  photo: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m3.5 16 5-5 4 4 2.5-2.5 5.5 5"/><circle cx="15.5" cy="9.5" r="1.6"/>',
+  shield: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8.2-7.5 9.5-4.3-1.3-7.5-5-7.5-9.5V6ZM8.7 12l2.4 2.4 4.2-4.6"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.4M12 17v.1"/>',
+  locate: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
+  list: '<path d="M8.5 6.5h12M8.5 12h12M8.5 17.5h12"/><circle cx="4.5" cy="6.5" r="1.1" fill="currentColor"/><circle cx="4.5" cy="12" r="1.1" fill="currentColor"/><circle cx="4.5" cy="17.5" r="1.1" fill="currentColor"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  chevron: '<path d="m9 5 7 7-7 7"/>',
+  back: '<path d="M15 5 8 12l7 7"/>',
+  compare: '<rect x="3" y="5" width="11" height="14" rx="1.5"/><rect x="10" y="5" width="11" height="14" rx="1.5" stroke-dasharray="2.4 2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  flag: '<path d="M5 21V4M5 4.5h11l-2.2 3.5L16 11.5H5"/>',
+};
+
+// SVG のアイコン（飾り：aria-hidden）。name が無ければ pin
+export function iconSvg(name, className = "seichi-icon") {
+  const span = document.createElement("span");
+  span.className = `${className} ${className}--${ICON_PATHS[name] ? name : "pin"}`;
+  span.setAttribute("aria-hidden", "true");
+  span.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${ICON_PATHS[name] ?? ICON_PATHS.pin}</svg>`;
+  return span;
+}
+
+// ---- 場所の種類・登場の種類ごとの絵（色＝tone・アイコン） ----
+// 色は css/seichi.css の .seichi-art--{tone}（アプリのピンク・白・淡い紫に合う、見分けやすい淡い色）
+export const SEICHI_CATEGORY_ART = {
+  "live-venue": { tone: "live", icon: "stage" },
+  "mv-location": { tone: "mv", icon: "play" },
+  "youtube-location": { tone: "mv", icon: "play" },
+  "shooting-location": { tone: "mv", icon: "camera" },
+  "tv-location": { tone: "media", icon: "tv" },
+  "sns-place": { tone: "sns", icon: "chat" },
+  sightseeing: { tone: "sight", icon: "mountain" },
+  facility: { tone: "facility", icon: "building" },
+  shop: { tone: "shop", icon: "shop" },
+  restaurant: { tone: "food", icon: "food" },
+  "event-venue": { tone: "event", icon: "tent" },
+  "collab-shop": { tone: "collab", icon: "bag" },
+  exhibition: { tone: "collab", icon: "frame" },
+  onsen: { tone: "onsen", icon: "onsen" },
+  cafe: { tone: "cafe", icon: "cafe" },
+  other: { tone: "other", icon: "pin" },
+};
+
+export const SEICHI_KIND_ART = {
+  mv: { tone: "mv", icon: "play" },
+  youtube: { tone: "mv", icon: "play" },
+  live: { tone: "live", icon: "stage" },
+  event: { tone: "event", icon: "tent" },
+  tv: { tone: "media", icon: "tv" },
+  radio: { tone: "media", icon: "radio" },
+  drama: { tone: "media", icon: "clapper" },
+  sns: { tone: "sns", icon: "chat" },
+  magazine: { tone: "other", icon: "book" },
+  collab: { tone: "collab", icon: "sparkle" },
+  ad: { tone: "event", icon: "megaphone" },
+  exhibition: { tone: "collab", icon: "frame" },
+};
+
+export function artOfCategory(category) {
+  return SEICHI_CATEGORY_ART[category] ?? SEICHI_CATEGORY_ART.other;
+}
+
+export function artOfKind(kind) {
+  return SEICHI_KIND_ART[kind] ?? { tone: "other", icon: "pin" };
+}
+
+// 絵（グラデーションの地＋白い線画）。size：card ／ hero ／ mini
+export function artElement({ tone, icon }, size = "card") {
+  const box = document.createElement("span");
+  box.className = `seichi-art seichi-art--${tone} seichi-art--${size}`;
+  box.setAttribute("aria-hidden", "true");
+  box.append(iconSvg(icon, "seichi-art-icon"));
+  return box;
+}
+
+export function categoryArt(category, size = "card") {
+  return artElement(artOfCategory(category), size);
+}
+
+// ---- YouTube のサムネイル（読めないときは fallback の絵に差し替える） ----
+// videoId：データの url から取り出した ID（js/seichiModel.js の youtubeVideoIdOf）。fallback：{ tone, icon }。
+// badge：小さな札の文字（カードは「動画」、詳細は「YouTube」）。
+// 画像は表示するときに img.youtube.com を読むだけ（referrer を送らない・遅延読み込み）。アプリ・Service Worker には保存しない
+export function videoThumbElement(videoId, { fallback, size = "card", badge = "動画", onFallback = null } = {}) {
+  // 大きく出す所（詳細・作品のいちばん上）は大きめの画像（hqdefault）。一覧の小さな絵は mqdefault
+  const url = youtubeThumbnailUrl(videoId, size === "hero" ? "hq" : "mq");
+  if (!url) return artElement(fallback ?? { tone: "mv", icon: "play" }, size);
+  const box = document.createElement("span");
+  box.className = `seichi-thumb seichi-thumb--${size}`;
+  const img = document.createElement("img");
+  img.alt = "";
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.referrerPolicy = "no-referrer";
+  img.width = size === "hero" ? 480 : 320;
+  img.height = size === "hero" ? 270 : 180;
+  img.addEventListener("error", () => {
+    // 電波が無い・動画が非公開になったなど：種類の絵に差し替える（壊れた画像の印を出さない）
+    box.replaceWith(artElement(fallback ?? { tone: "mv", icon: "play" }, size));
+    onFallback?.();
+  });
+  img.src = url;
+  box.append(img);
+  if (badge) {
+    const mark = document.createElement("span");
+    mark.className = "seichi-thumb-badge";
+    mark.append(iconSvg("play", "seichi-thumb-badge-icon"), document.createTextNode(badge));
+    box.append(mark);
+  }
+  return box;
+}
