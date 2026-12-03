@@ -679,11 +679,14 @@ function answerMusicTvOfSong(song, parsed = null) {
   const raw = parsed?.raw?.normalize("NFKC") ?? "";
   const station = STATION_WORDS.find(([ask]) => ask.test(raw));
   const period = parsed ? extractQaPeriod(raw, todayForActivities) : null;
+  // 【R22】番組の名前（「Mステで歌ったのは何月何日？」）で絞る
+  const program = MUSIC_PROGRAM_ALIASES.find(([ask]) => ask.test(raw));
+  const programPattern = program ? new RegExp(program[1], "i") : null;
   let records = TV_APPEARANCES.filter((record) => (record.songs ?? []).some((entry) => entry.songId === song.id)).sort((a, b) => a.date.localeCompare(b.date));
   // 【R16】放送局・期間で絞る（条件を捨てない）
-  if (station || period) {
-    records = records.filter((record) => (!station || station[1].test(`${record.station ?? ""} ${record.program}`)) && (!period || (record.date >= period.from && record.date <= period.to)));
-    const what = [period ? period.label : null, station ? `${station[1].source.split("|")[0]}の番組` : null].filter(Boolean).join("・");
+  if (station || period || program) {
+    records = records.filter((record) => (!station || station[1].test(`${record.station ?? ""} ${record.program}`)) && (!programPattern || programPattern.test(record.program)) && (!period || (record.date >= period.from && record.date <= period.to)));
+    const what = [period ? period.label : null, station ? `${station[1].source.split("|")[0]}の番組` : null, program ? program[1].split("|")[0] : null].filter(Boolean).join("・");
     if (!records.length) return notFound("musicTvOfSong", `「${song.title}」を「${what}」で披露した記録は、音楽番組の記録にありません。`, { reason: "noData", evidence: [evidence("音楽番組の出演記録（披露曲が確認できたもの）")] });
     return result(QA_STATUS.ANSWER, "musicTvOfSong", { text: `「${song.title}」を「${what}」で披露した記録は、登録上${records.length}回です：${records.slice(0, 8).map((record) => `${formatQaDate(record.date)}の「${record.program}」`).join("・")}${records.length > 8 ? " ほか" : ""}。`, resultSet: makeResultSet("tv", `「${song.title}」を「${what}」で披露した音楽番組`, tvItems(records), "asc"), details: records.map((record) => `${formatQaDate(record.date)}：${record.program}（${record.station ?? ""}）`), evidence: [evidence("音楽番組の出演記録（披露曲が確認できたもの）")] });
   }
