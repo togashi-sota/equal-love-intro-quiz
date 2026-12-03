@@ -12,11 +12,16 @@ import { OFFICIAL_NEWS_STATE, japanDateOf } from "./officialNewsData.js";
 export const AUTO_RELEASE_BADGE = "公式サイトで発表（詳細未発表）";
 export const AUTO_RELEASE_NOTE = "公式サイトの DISCOGRAPHY から自動で見つけた、図鑑にまだ無い作品です。収録曲・TYPE・特典は、公式で確かめてから図鑑に足します。図鑑に載ることと、アプリで音源が使えることは別です。";
 
+// 楽曲・CD の図鑑なので、ライブ映像（公式の種類が DVD/BD 等）はここには出さない（＝LOVE 最新情報の「確認待ち」には残る）
+export function isVideoWorkKind(workKind) {
+  return /DVD|BD|BLU-?RAY|映像/i.test(String(workKind ?? ""));
+}
+
 // 表示してよい自動取得の作品（新しい発売日の順・発売日の無いものは最後）
 export function getAutoReleaseWorks(snapshot) {
   if (!snapshot || snapshot.state !== OFFICIAL_NEWS_STATE.READY) return [];
   return (snapshot.candidates ?? [])
-    .filter((candidate) => candidate && typeof candidate.title === "string" && (candidate.review ?? "auto") === "auto")
+    .filter((candidate) => candidate && typeof candidate.title === "string" && (candidate.review ?? "auto") === "auto" && !isVideoWorkKind(candidate.workKind))
     .sort((a, b) => (b.releaseOn ?? "").localeCompare(a.releaseOn ?? ""));
 }
 

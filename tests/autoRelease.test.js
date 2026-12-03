@@ -67,6 +67,8 @@ export async function runAutoReleaseTests() {
   assertEqual([OFFICIAL_NEWS_STATE.STALE, OFFICIAL_NEWS_STATE.INVALID, OFFICIAL_NEWS_STATE.IDLE].map((state) => buildAutoReleaseSection(snapshot(state))), [null, null, null], "CD 自動：データが古い・正しくない・まだ無いときは出さない");
   assertEqual(buildAutoReleaseSection({ ...snapshot(OFFICIAL_NEWS_STATE.READY), candidates: [] }), null, "CD 自動：候補が無ければ欄ごと出さない");
   assertEqual(getAutoReleaseWorks({ ...snapshot(OFFICIAL_NEWS_STATE.READY), candidates: [{ ...candidates[0], review: "verified" }] }).length, 0, "CD 自動：確認状態が auto のものだけ出す");
+  // 2026-12-04 公開中のデータの候補は、ライブ映像（DVD/BD）の Type-A〜C の3件だった。楽曲・CD の図鑑には出さない
+  assertEqual(getAutoReleaseWorks({ ...snapshot(OFFICIAL_NEWS_STATE.READY), candidates: [{ ...candidates[0], workKind: "DVD/BD" }, { ...candidates[1], workKind: "SINGLE" }] }).map((work) => work.workKind), ["SINGLE"], "CD 自動：ライブ映像（DVD/BD）は CD 図鑑には出さない");
   const sw = await fetchText("./sw.js");
   assertEqual(sw.includes('"./js/autoReleaseSection.js"'), true, "CD 自動：Service Worker に入れる");
 }
