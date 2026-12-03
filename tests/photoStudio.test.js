@@ -517,14 +517,14 @@ async function runWiringTests() {
   const [main, sw, html, seichiScreen, entry] = await Promise.all([fetchText("./js/main.js"), fetchText("./sw.js"), fetchText("./index.html"), fetchText("./js/seichiPhotoScreen.js"), fetchText("./js/photoStudioEntry.js")]);
   assertEqual(/import \{ initPhotoStudioEntry \} from "\.\/photoStudioEntry\.js";/.test(main) && !/from "\.\/photoStudioScreen\.js"/.test(main), true, "フォト配線：起動時は入口だけを読み込む（画面は開いたときに import()）");
   assertEqual(/import\("\.\/photoStudioScreen\.js"\)/.test(entry), true, "フォト配線：画面は import() で読む");
-  ["photoStudioEntry", "photoStudioScreen", "photoStudioStore", "photoFrameModel", "photoFrameRender", "photoFrameEditor", "photoExport", "photoDom"].forEach((name) => assertEqual(sw.includes(`"./js/${name}.js"`), true, `フォト配線：sw.js に ${name}.js`));
+  ["photoStudioEntry", "photoStudioScreen", "photoStudioStore", "photoFrameModel", "photoFrameRender", "photoFrameEditor", "photoExport", "photoDom", "photoStudioFeatures", "photoStudioVideo", "photoStudioStory", "photoStudioBackup", "photoStudioSamples", "data/photoStudioSamples"].forEach((name) => assertEqual(sw.includes(`"./js/${name}.js"`), true, `フォト配線：sw.js に ${name}.js`));
   assertEqual(sw.includes('"./css/photoStudio.css"'), true, "フォト配線：sw.js に photoStudio.css");
   const doc = new DOMParser().parseFromString(html, "text/html");
   assertEqual([Boolean(doc.querySelector("#home-card-photo #photo-studio-home-link")), Boolean(doc.querySelector('#home-category-nav [data-home-jump="home-card-photo"]')), Boolean(doc.querySelector("#photo-studio-screen .back-link"))], [true, true, true], "フォト配線：ホームの入口・目次・画面の［戻る］");
   assertEqual(["seichi-viewer-frame", "seichi-cmp-frame", "seichi-save-frame"].every((id) => seichiScreen.includes(`id: "${id}"`)), true, "フォト配線：聖地巡礼（写真1枚・比べる・保存したあと）から［フレームで飾る］");
   assertEqual(/参考の画像はアプリでは保存・書き出しをしません/.test(await fetchText("./js/photoFrameEditor.js")), true, "フォト配線：並べた画面の権利の案内");
   // 写真の仕組みは外へ送らない（fetch・Firebase を使わない）
-  const sources = await Promise.all(["photoStudioScreen", "photoStudioStore", "photoFrameModel", "photoFrameRender", "photoFrameEditor", "photoExport"].map((name) => fetchText(`./js/${name}.js`)));
+  const sources = await Promise.all(["photoStudioScreen", "photoStudioStore", "photoFrameModel", "photoFrameRender", "photoFrameEditor", "photoExport", "photoStudioVideo", "photoStudioStory", "photoStudioBackup", "photoStudioSamples"].map((name) => fetchText(`./js/${name}.js`)));
   // コメント（「Firebase には送らない」などの説明）は除いて調べる
   const code = sources.map((text) => text.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, ""));
   assertEqual(code.some((text) => /\bfetch\(|firebase|XMLHttpRequest|sendBeacon|WebSocket/i.test(text)), false, "フォト配線：写真を外へ送る処理が無い");

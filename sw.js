@@ -518,6 +518,13 @@ const APP_SHELL_FILES = [
   "./js/photoFrameEditor.js",
   "./js/photoExport.js",
   "./js/photoDom.js",
+  // 【第2段階】コラージュ・動画（動くフォトカード）・推し活ストーリー・バックアップ（開いたときだけ読み込む）
+  "./js/photoStudioFeatures.js",
+  "./js/photoStudioVideo.js",
+  "./js/photoStudioStory.js",
+  "./js/photoStudioBackup.js",
+  "./js/photoStudioSamples.js",
+  "./js/data/photoStudioSamples.js",
   "./js/data/seichiSpots.js",
   "./js/data/seichiAppearances.js",
   "./vendor/leaflet-1.9.4/leaflet.js",

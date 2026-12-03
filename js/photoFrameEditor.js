@@ -21,8 +21,16 @@ import {
   placePhoto,
   coverZoom,
   frameById,
+  defaultCollageSettings,
+  computeCollageLayout,
+  templatesFor,
+  collageTemplate,
+  placeInCell,
+  containZoomInCell,
+  cellAt,
+  COLLAGE_ZOOM_MIN,
 } from "./photoFrameModel.js";
-import { renderFramePreview, scaledImage, exportFramedImage, loadFrameFonts } from "./photoFrameRender.js";
+import { renderFramePreview, scaledImage, exportFramedImage, loadFrameFonts, renderCollagePreview, exportCollageImage, renderFrameLayer, slotRadius } from "./photoFrameRender.js";
 import { h, put, photoPickButton, lineIcon, ICONS } from "./photoDom.js";
 
 export const COLOR_SWATCHES = ["#ff6fa3", "#ffb3d1", "#c56bff", "#9d6fe0", "#7dd3f0", "#c9a063", "#ff9b3d", "#ff5c5c", "#ffffff", "#222222"];
@@ -78,14 +86,25 @@ function swatches(label, colors, current, onPick, { autoLabel = "自動", id = "
 // photo：{ source, width, height }（長い辺 2048px までの、撮影データを消した写真を読み込んだもの）。
 // options：settings（前の設定。編集し直すとき）・companion（参考の場面。画面で見るだけ）・onChangePhoto(file)（［写真を変える］）・
 //   actions（下に並べるボタンの要素。呼んだ側が作る）・date（文字の日付の初めの値）・idPrefix
+//   【第2段階】photos（2〜4枚の写真の配列：コラージュ）・video（<video> 要素：動くフォトカード。photo には動画の1コマ〈ポスター〉を渡す）
 export function createFrameEditor(photo, options = {}) {
-  const initial = options.settings ? sanitizeFrameSettings(options.settings) : defaultFrameSettings("simple", { date: options.date ?? todayText() });
+  const collageMode = Array.isArray(options.photos) && options.photos.length >= 2;
+  const videoMode = Boolean(options.video) && !collageMode;
+  const initial = options.settings
+    ? sanitizeFrameSettings(options.settings)
+    : collageMode
+      ? defaultCollageSettings(options.photos.length, "simple", { date: options.date ?? todayText() })
+      : defaultFrameSettings("simple", { date: options.date ?? todayText() });
   if (!initial.text.date && !options.settings) initial.text.date = options.date ?? todayText();
   const history = createEditHistory(initial);
   const state = {
     photo,
-    preview: scaledImage(photo, 1400),
-    small: scaledImage(photo, 320),
+    preview: collageMode ? null : scaledImage(photo, 1400),
+    small: collageMode ? null : scaledImage(photo, 320),
+    photos: collageMode ? options.photos : null,
+    previews: collageMode ? options.photos.map((item) => scaledImage(item, 900)) : null,
+    smalls: collageMode ? options.photos.map((item) => scaledImage(item, 200)) : null,
+    selectedCell: 0,
     savedSettings: initial,
     showMore: false,
     panMode: false,
@@ -100,7 +119,11 @@ export function createFrameEditor(photo, options = {}) {
 
   const canvas = h("canvas", { class: "pfe-canvas", id: `${prefix}-canvas`, role: "img", "aria-label": "フレームを付けた写真のプレビュー" });
   // data-floating-back-avoid：浮く［戻る］（js/floatingBack.js）が写真にかかる間は出さない（写真を隠さない・指の操作の邪魔をしない）
-  const stage = h("div", { class: "pfe-stage", id: `${prefix}-stage`, "data-floating-back-avoid": true }, canvas);
+  // 動くフォトカード：背景の canvas（写真の下）→ 動画 → 前景の canvas（飾り・文字）の3枚を重ねる。動画そのものは加工しない
+  const fgCanvas = videoMode ? h("canvas", { class: "pfe-canvas-front", id: `${prefix}-front`, "aria-hidden": "true" }) : null;
+  const videoBox = videoMode ? h("div", { class: "pfe-video-box", id: `${prefix}-video-box` }, options.video) : null;
+  const canvasWrap = h("div", { class: "pfe-canvas-wrap" }, canvas, videoBox, fgCanvas);
+  const stage = h("div", { class: `pfe-stage${videoMode ? " pfe-stage--video" : ""}`, id: `${prefix}-stage`, "data-floating-back-avoid": true }, canvasWrap);
   const pairNote = h("p", {
     class: "pfe-pair-note",
     id: `${prefix}-pair-note`,
@@ -133,6 +156,18 @@ export function createFrameEditor(photo, options = {}) {
       })
     : null;
   const toolbar = h("div", { class: "pfe-toolbar" }, h("div", { class: "pfe-toolbar-group" }, undoButton, redoButton), h("div", { class: "pfe-toolbar-group" }, pairToggle, changePhoto, moreButton));
+  // コラージュ：並べ方・マスの写真の入れかえ
+  const templateList = collageMode ? h("div", { class: "pfe-seg pfe-templates", role: "radiogroup", "aria-label": "並べ方", id: `${prefix}-templates` }) : null;
+  const cellNote = collageMode ? h("p", { class: "pfe-note", id: `${prefix}-cell-note` }) : null;
+  const cellControls = collageMode
+    ? h(
+        "div",
+        { class: "pfe-row pfe-cell-controls" },
+        h("button", { type: "button", class: "pfe-chip", id: `${prefix}-swap-prev`, text: "◀ 前と入れかえ", onclick: () => swapCell(-1) }),
+        h("button", { type: "button", class: "pfe-chip", id: `${prefix}-swap-next`, text: "次と入れかえ ▶", onclick: () => swapCell(1) }),
+      )
+    : null;
+  const collageBlock = collageMode ? h("div", { class: "pfe-collage" }, h("p", { class: "pfe-step-label", text: "並べ方" }), templateList, cellNote, cellControls) : null;
   const frameList = h("div", { class: "pfe-frames", role: "radiogroup", "aria-label": "フレームを選ぶ", id: `${prefix}-frames` });
   const frameButtons = FRAMES.map((frame) => {
     const thumb = h("canvas", { class: "pfe-frame-thumb", "aria-hidden": "true" });
@@ -148,7 +183,7 @@ export function createFrameEditor(photo, options = {}) {
   const more = h("div", { class: "pfe-more", id: `${prefix}-more`, hidden: true });
   const actions = h("div", { class: "pfe-actions", id: `${prefix}-actions` });
   if (options.actions) put(actions, options.actions);
-  const root = h("div", { class: "pfe", id: prefix }, stage, options.companion ? pairNote : null, toolbar, h("p", { class: "pfe-step-label", text: "フレームを選ぶ" }), frameList, more, actions);
+  const root = h("div", { class: `pfe${collageMode ? " pfe--collage" : ""}${videoMode ? " pfe--video" : ""}`, id: prefix }, stage, options.companion ? pairNote : null, toolbar, collageBlock, h("p", { class: "pfe-step-label", text: "フレームを選ぶ" }), frameList, more, actions);
 
   // ---- 変更 ----
   function current() {
@@ -199,10 +234,28 @@ export function createFrameEditor(photo, options = {}) {
   }
   function renderPreviewNow() {
     const companion = state.pairView && state.companionSmall ? state.companionSmall : null;
-    renderFramePreview(canvas, current(), state.preview, { maxLong: 1400, companion });
+    if (collageMode) {
+      renderCollagePreview(canvas, current(), state.previews, { maxLong: 1400, selected: state.selectedCell });
+      updateCollageControls();
+    } else if (videoMode) {
+      renderVideoCard();
+    } else renderFramePreview(canvas, current(), state.preview, { maxLong: 1400, companion });
     canvas.dataset.frame = current().frameId;
     canvas.dataset.pair = companion ? "1" : "0";
     stage.classList.toggle("is-landscape", canvas.width > canvas.height);
+  }
+  // 動くフォトカード：背景と前景を描き、動画を写真の窓の位置に置く（位置と大きさは％なので、画面の幅が変わってもずれない）
+  function renderVideoCard() {
+    const s = current();
+    const media = { ...state.preview, poster: state.preview.source };
+    const layout = renderFrameLayer(canvas, s, media, "back", { maxLong: 1400 });
+    renderFrameLayer(fgCanvas, s, media, "front", { maxLong: 1400 });
+    const slot = layout.slot;
+    const place = placePhoto(slot, media, s.crop);
+    const pct = (value, total) => `${(value / total) * 100}%`;
+    Object.assign(videoBox.style, { left: pct(slot.x, layout.width), top: pct(slot.y, layout.height), width: pct(slot.w, layout.width), height: pct(slot.h, layout.height) });
+    videoBox.style.borderRadius = `${(slotRadius(s.frameId, layout.u) / slot.w) * 100}% / ${(slotRadius(s.frameId, layout.u) / slot.h) * 100}%`;
+    Object.assign(options.video.style, { left: pct(place.x - slot.x, slot.w), top: pct(place.y - slot.y, slot.h), width: pct(place.w, slot.w), height: pct(place.h, slot.h) });
   }
   function queueThumbs() {
     if (state.thumbsQueued || state.destroyed) return;
@@ -219,8 +272,60 @@ export function createFrameEditor(photo, options = {}) {
       const selected = frame.id === s.frameId;
       button.setAttribute("aria-checked", selected ? "true" : "false");
       const settings = selected ? s : switchFrame(s, frame.id);
-      renderFramePreview(thumb, settings, state.small, { maxLong: 168 });
+      if (collageMode) renderCollagePreview(thumb, settings, state.smalls, { maxLong: 168 });
+      else renderFramePreview(thumb, settings, state.small, { maxLong: 168 });
     });
+  }
+
+  // ---- コラージュ：並べ方・マスを選ぶ・入れかえ ----
+  function updateCollageControls() {
+    const s = current();
+    const layout = computeCollageLayout(s);
+    if (state.selectedCell >= layout.cells.length) state.selectedCell = 0;
+    templateList.replaceChildren(
+      ...templatesFor(state.photos.length).map((template) =>
+        h("button", {
+          type: "button",
+          class: "pfe-seg-button",
+          role: "radio",
+          "aria-checked": template.id === s.collage.template ? "true" : "false",
+          dataset: { value: template.id },
+          text: template.label,
+          onclick: () => update((next) => (next.collage.template = template.id)),
+        }),
+      ),
+    );
+    const used = layout.cells.length;
+    cellNote.textContent = `プレビューのマスを押して選ぶと、写真の入れかえ・位置の調整ができます（いま ${state.selectedCell + 1} 番目のマス）。${used < state.photos.length ? `この並べ方で使うのは ${used} 枚です。` : ""}`;
+    cellControls.querySelector(`#${prefix}-swap-prev`).disabled = state.selectedCell <= 0;
+    cellControls.querySelector(`#${prefix}-swap-next`).disabled = state.selectedCell >= state.photos.length - 1;
+  }
+  function selectedPhotoIndex() {
+    return current().collage.order[state.selectedCell] ?? 0;
+  }
+  function selectCell(index) {
+    if (index === state.selectedCell || index < 0) return;
+    state.selectedCell = index;
+    queueRender();
+    if (state.showMore) refreshMore(true);
+  }
+  function swapCell(direction) {
+    const target = state.selectedCell + direction;
+    if (target < 0 || target >= current().collage.order.length) return;
+    update((next) => {
+      const order = next.collage.order;
+      [order[state.selectedCell], order[target]] = [order[target], order[state.selectedCell]];
+    });
+    state.selectedCell = target;
+    queueRender();
+  }
+  // 選んでいる写真の位置（コラージュはマスごと、1枚のときは写真の位置）
+  function getCrop(s = current()) {
+    return collageMode ? s.collage.crops[s.collage.order[state.selectedCell] ?? 0] : s.crop;
+  }
+  function setCrop(next, crop) {
+    if (collageMode) next.collage.crops[next.collage.order[state.selectedCell] ?? 0] = { ...getCrop(next), ...crop };
+    else next.crop = { ...next.crop, ...crop };
   }
   function updateToolbar() {
     undoButton.disabled = !history.canUndo();
@@ -261,12 +366,13 @@ export function createFrameEditor(photo, options = {}) {
     const ratioRow = h(
       "div",
       { class: "pfe-row" },
-      segment("比率", RATIOS, s.ratio, (ratio) => update((next) => (next.ratio = ratio)), { id: `${prefix}-ratio` }),
+      segment("比率", collageMode ? RATIOS.map((ratio) => (ratio.id === "original" ? { ...ratio, label: "おまかせ" } : ratio)) : RATIOS, s.ratio, (ratio) => update((next) => (next.ratio = ratio)), { id: `${prefix}-ratio` }),
       h("button", {
         type: "button",
         class: "pfe-chip",
         id: `${prefix}-orientation`,
         disabled: s.ratio === "original" || s.ratio === "1:1",
+        hidden: collageMode && s.ratio === "original",
         text: s.landscape ? "縦長にする" : "横長にする",
         onclick: () => update((next) => (next.landscape = !next.landscape)),
       }),
@@ -318,18 +424,18 @@ export function createFrameEditor(photo, options = {}) {
     );
     const zoomInput = h("input", {
       type: "range",
-      min: "1",
+      min: collageMode ? String(COLLAGE_ZOOM_MIN) : "1",
       max: String(ZOOM_MAX),
       step: "0.01",
-      value: String(s.crop.zoom),
+      value: String(getCrop(s).zoom),
       id: `${prefix}-zoom`,
       "aria-label": "写真の大きさ",
       oninput: (event) => {
-        update((next) => (next.crop.zoom = Number(event.target.value)), "zoom");
-        if (Number(event.target.value) > 1.001) setPanMode(true);
+        update((next) => setCrop(next, { zoom: Number(event.target.value) }), `zoom-${state.selectedCell}`);
+        if (!videoMode && Number(event.target.value) > 1.001) setPanMode(true);
       },
     });
-    const panButton = h("button", {
+    const panButton = videoMode ? null : h("button", {
       type: "button",
       class: "pfe-chip",
       id: `${prefix}-pan-toggle`,
@@ -338,25 +444,46 @@ export function createFrameEditor(photo, options = {}) {
       onclick: () => setPanMode(!state.panMode),
     });
     const cropSection = section(
-      "写真の位置・大きさ",
-      h("p", { class: "pfe-note", text: "初めは写真の全部が入る大きさです（勝手に切りません）。大きくすると、はみ出た所が切れます。" }),
+      collageMode ? `選んだマス（${state.selectedCell + 1} 番目）の写真の位置・大きさ` : videoMode ? "動画の大きさ" : "写真の位置・大きさ",
+      h("p", {
+        class: "pfe-note",
+        text: collageMode
+          ? "コラージュのマスは、すき間が出ないよう初めはマスいっぱいです（はみ出た所は切れて見えます。元の写真は変わりません）。［全体を入れる］で全部を入れられます。"
+          : videoMode
+            ? "初めは動画の全部が入る大きさです。大きくすると、はみ出た所が見えなくなります（動画そのものは変わりません）。"
+            : "初めは写真の全部が入る大きさです（勝手に切りません）。大きくすると、はみ出た所が切れます。",
+      }),
       h("div", { class: "pfe-row pfe-row--zoom" }, h("span", { class: "pfe-mini-label", text: "大きさ" }), zoomInput),
       h(
         "div",
         { class: "pfe-row" },
-        h("button", { type: "button", class: "pfe-chip", id: `${prefix}-fit-all`, text: "全体を入れる", onclick: () => update((next) => (next.crop = { zoom: 1, cx: 0.5, cy: 0.5 })) }),
+        h("button", {
+          type: "button",
+          class: "pfe-chip",
+          id: `${prefix}-fit-all`,
+          text: "全体を入れる",
+          onclick: () => {
+            if (collageMode) {
+              const cell = computeCollageLayout(current()).cells[state.selectedCell];
+              update((next) => setCrop(next, { zoom: Math.round(containZoomInCell(cell.inner ?? cell, state.photos[selectedPhotoIndex()]) * 1000) / 1000, cx: 0.5, cy: 0.5 }));
+            } else update((next) => (next.crop = { zoom: 1, cx: 0.5, cy: 0.5 }));
+          },
+        }),
         h("button", {
           type: "button",
           class: "pfe-chip",
           id: `${prefix}-fill`,
           text: "すき間なく埋める",
           onclick: () => {
-            const layout = computeFrameLayout(current(), state.photo);
-            update((next) => (next.crop = { zoom: Math.round(coverZoom(layout.slot, state.photo) * 1000) / 1000, cx: next.crop.cx, cy: next.crop.cy }));
-            setPanMode(true);
+            if (collageMode) update((next) => setCrop(next, { zoom: 1 }));
+            else {
+              const layout = computeFrameLayout(current(), state.photo);
+              update((next) => (next.crop = { zoom: Math.round(coverZoom(layout.slot, state.photo) * 1000) / 1000, cx: next.crop.cx, cy: next.crop.cy }));
+            }
+            if (!videoMode) setPanMode(true);
           },
         }),
-        h("button", { type: "button", class: "pfe-chip", text: "真ん中へ", onclick: () => update((next) => { next.crop.cx = 0.5; next.crop.cy = 0.5; }) }),
+        h("button", { type: "button", class: "pfe-chip", text: "真ん中へ", onclick: () => update((next) => setCrop(next, { cx: 0.5, cy: 0.5 })) }),
         panButton,
       ),
       h("p", { class: "pfe-note pfe-pan-hint", hidden: !state.panMode, text: "プレビューの写真を指でなぞると動かせます（2本の指で大きさも変えられます）。" }),
@@ -374,7 +501,7 @@ export function createFrameEditor(photo, options = {}) {
   }
   function updateZoomInput() {
     const input = more.querySelector(`#${prefix}-zoom`);
-    if (input && document.activeElement !== input) input.value = String(current().crop.zoom);
+    if (input && document.activeElement !== input) input.value = String(getCrop().zoom);
   }
 
   function memberSelect(s) {
@@ -424,17 +551,35 @@ export function createFrameEditor(photo, options = {}) {
     if (hint) hint.hidden = !state.panMode;
   }
   function photoScreenSize() {
+    if (collageMode) {
+      const layout = computeCollageLayout(current());
+      const cell = layout.cells[state.selectedCell];
+      const place = placeInCell(cell.inner ?? cell, state.photos[selectedPhotoIndex()], getCrop());
+      const scale = canvas.getBoundingClientRect().width / layout.width;
+      return { w: place.w * scale, h: place.h * scale };
+    }
     const layout = computeFrameLayout(current(), state.photo);
     const place = placePhoto(layout.slot, state.photo, current().crop);
     const scale = canvas.getBoundingClientRect().width / layout.width;
     return { w: place.w * scale, h: place.h * scale };
   }
+  // コラージュ：プレビューのマスを押すと、そのマスを選ぶ
+  function cellFromEvent(event) {
+    const layout = computeCollageLayout(current());
+    const rect = canvas.getBoundingClientRect();
+    return cellAt(layout, ((event.clientX - rect.left) / rect.width) * layout.width, ((event.clientY - rect.top) / rect.height) * layout.height);
+  }
+  if (collageMode) canvas.addEventListener("click", (event) => selectCell(cellFromEvent(event)));
   canvas.addEventListener("pointerdown", (event) => {
-    if (!state.panMode || (state.pairView && options.companion)) return;
+    if (collageMode) {
+      const index = cellFromEvent(event);
+      if (index >= 0 && index !== state.selectedCell) selectCell(index);
+    }
+    if (videoMode || !state.panMode || (state.pairView && options.companion)) return;
     canvas.setPointerCapture?.(event.pointerId);
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     gestureCount += 1;
-    gesture = { id: `pan-${gestureCount}`, start: JSON.parse(JSON.stringify(current().crop)), points: new Map([...pointers].map(([key, value]) => [key, { ...value }])) };
+    gesture = { id: `pan-${gestureCount}`, start: JSON.parse(JSON.stringify(getCrop())), points: new Map([...pointers].map(([key, value]) => [key, { ...value }])) };
     event.preventDefault();
   });
   canvas.addEventListener("pointermove", (event) => {
@@ -448,27 +593,33 @@ export function createFrameEditor(photo, options = {}) {
       const before = gesture.points;
       const d0 = Math.hypot(before.get(a).x - before.get(b).x, before.get(a).y - before.get(b).y);
       const d1 = Math.hypot(pointers.get(a).x - pointers.get(b).x, pointers.get(a).y - pointers.get(b).y);
-      if (d0 > 10) update((next) => (next.crop.zoom = Math.min(ZOOM_MAX, Math.max(1, start.zoom * (d1 / d0)))), gesture.id);
+      if (d0 > 10) update((next) => setCrop(next, { zoom: Math.min(ZOOM_MAX, Math.max(collageMode ? COLLAGE_ZOOM_MIN : 1, start.zoom * (d1 / d0))) }), gesture.id);
     } else {
       const origin = gesture.points.get(event.pointerId);
       if (!origin) return;
       const dx = event.clientX - origin.x;
       const dy = event.clientY - origin.y;
       update((next) => {
-        next.crop.cx = Math.min(1, Math.max(0, start.cx - dx / Math.max(1, size.w)));
-        next.crop.cy = Math.min(1, Math.max(0, start.cy - dy / Math.max(1, size.h)));
+        const cx = Math.min(1, Math.max(0, start.cx - dx / Math.max(1, size.w)));
+        const cy = Math.min(1, Math.max(0, start.cy - dy / Math.max(1, size.h)));
         // 動かせない所まで行った値は、計算した位置にそろえる（次に動かしたとき、すぐ動くように）
-        const layout = computeFrameLayout(next, state.photo);
-        const place = placePhoto(layout.slot, state.photo, next.crop);
-        next.crop.cx = place.cx;
-        next.crop.cy = place.cy;
+        if (collageMode) {
+          const cell = computeCollageLayout(next).cells[state.selectedCell];
+          const place = placeInCell(cell.inner ?? cell, state.photos[selectedPhotoIndex()], { ...getCrop(next), cx, cy });
+          setCrop(next, { cx: place.cx, cy: place.cy });
+        } else {
+          const layout = computeFrameLayout({ ...next, crop: { ...next.crop, cx, cy } }, state.photo);
+          const place = placePhoto(layout.slot, state.photo, { ...next.crop, cx, cy });
+          next.crop.cx = place.cx;
+          next.crop.cy = place.cy;
+        }
       }, gesture.id);
     }
   });
   const endPointer = (event) => {
     pointers.delete(event.pointerId);
     if (pointers.size === 0) gesture = null;
-    else if (gesture) gesture = { ...gesture, start: JSON.parse(JSON.stringify(current().crop)), points: new Map([...pointers].map(([key, value]) => [key, { ...value }])) };
+    else if (gesture) gesture = { ...gesture, start: JSON.parse(JSON.stringify(getCrop())), points: new Map([...pointers].map(([key, value]) => [key, { ...value }])) };
   };
   canvas.addEventListener("pointerup", endPointer);
   canvas.addEventListener("pointercancel", endPointer);
@@ -510,12 +661,18 @@ export function createFrameEditor(photo, options = {}) {
     setPanMode,
     // 書き出す（自分の写真だけ。参考の場面は入れない）
     exportImage(format = "jpeg") {
+      if (collageMode) return exportCollageImage(state.photos, current(), { format });
       return exportFramedImage(state.photo, current(), { format });
     },
+    isCollage: () => collageMode,
+    getSelectedCell: () => state.selectedCell,
+    selectCell,
     destroy() {
       state.destroyed = true;
-      state.preview.release?.();
-      state.small.release?.();
+      state.preview?.release?.();
+      state.small?.release?.();
+      state.previews?.forEach((item) => item.release?.());
+      state.smalls?.forEach((item) => item.release?.());
       state.companionSmall?.release?.();
       try {
         canvas.width = 0;

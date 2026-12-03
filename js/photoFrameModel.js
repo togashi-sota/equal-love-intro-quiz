@@ -103,6 +103,7 @@ export function switchFrame(settings, frameId) {
     color: keepOshiColor ? base.color : next.color,
     text: { ...base.text, show: base.text.title || base.text.sub ? base.text.show : frame.text || base.text.show },
     crop: { ...base.crop },
+    collage: base.collage,
   };
 }
 
@@ -135,6 +136,8 @@ export function sanitizeFrameSettings(raw) {
       cx: clampNumber(crop.cx, 0, 1, 0.5),
       cy: clampNumber(crop.cy, 0, 1, 0.5),
     },
+    // コラージュのときだけ（1枚の写真のときは null）
+    collage: source.collage ? sanitizeCollage(source.collage, source.collage.count ?? source.collage.order?.length ?? 2) : null,
   };
 }
 
@@ -418,4 +421,122 @@ export function seededRandom(seed) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+// ---- コラージュ（2〜4枚）。2026-12-03 第2段階 ----
+// 並べ方（テンプレート）。cells：写真の窓の中の位置（0〜1 の割合：[x, y, 幅, 高さ]）。ratio：比率が「元の写真」のときに使う比率
+// コラージュのマスは、すき間が出ないよう最初は「マスいっぱい」（はみ出た所は切れて見える）。写真ごとに位置・大きさを直せる。元の写真は変えない
+const CHEKI_CELLS = {
+  2: [[0.03, 0.1, 0.45, 0.8], [0.52, 0.1, 0.45, 0.8]],
+  3: [[0.02, 0.03, 0.46, 0.46], [0.52, 0.03, 0.46, 0.46], [0.27, 0.51, 0.46, 0.46]],
+  4: [[0.03, 0.03, 0.45, 0.45], [0.52, 0.03, 0.45, 0.45], [0.03, 0.52, 0.45, 0.45], [0.52, 0.52, 0.45, 0.45]],
+};
+export const COLLAGE_TEMPLATES = Object.freeze([
+  { id: "side2", label: "左右に2枚", count: 2, ratio: "1:1", cells: [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]] },
+  { id: "stack2", label: "上下に2枚", count: 2, ratio: "4:5", cells: [[0, 0, 1, 0.5], [0, 0.5, 1, 0.5]] },
+  { id: "big1small2", label: "大1＋小2", count: 3, ratio: "4:5", cells: [[0, 0, 1, 0.6], [0, 0.6, 0.5, 0.4], [0.5, 0.6, 0.5, 0.4]] },
+  { id: "grid4", label: "2×2", count: 4, ratio: "1:1", cells: [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]] },
+  { id: "cheki", label: "チェキ風", count: 0, ratio: "1:1", tilt: true },
+]);
+export const COLLAGE_ZOOM_MIN = 0.35;
+
+export function collageTemplate(id) {
+  return COLLAGE_TEMPLATES.find((template) => template.id === id) ?? COLLAGE_TEMPLATES[0];
+}
+
+// 写真の枚数（2〜4）で使える並べ方
+export function templatesFor(photoCount) {
+  return COLLAGE_TEMPLATES.filter((template) => template.count === 0 || template.count <= photoCount);
+}
+
+export function cellCount(template, photoCount) {
+  return template.count === 0 ? Math.min(4, Math.max(2, photoCount)) : template.count;
+}
+
+export function bestTemplate(photoCount) {
+  return photoCount >= 4 ? "grid4" : photoCount === 3 ? "big1small2" : "side2";
+}
+
+function cleanCrop(raw) {
+  const crop = raw && typeof raw === "object" ? raw : {};
+  const number = (value, min, max, fallback) => (Number.isFinite(Number(value)) ? Math.min(max, Math.max(min, Number(value))) : fallback);
+  return { zoom: number(crop.zoom, COLLAGE_ZOOM_MIN, ZOOM_MAX, 1), cx: number(crop.cx, 0, 1, 0.5), cy: number(crop.cy, 0, 1, 0.5) };
+}
+
+// コラージュの設定（並べ方・どのマスにどの写真か・マスごとの位置）。photoCount：作品の写真の数
+export function sanitizeCollage(raw, photoCount) {
+  if (!raw || typeof raw !== "object") return null;
+  const count = Math.min(4, Math.max(2, Math.round(Number(photoCount) || 2)));
+  const template = templatesFor(count).find((item) => item.id === raw.template) ? raw.template : bestTemplate(count);
+  const order = Array.isArray(raw.order) ? raw.order.map(Number).filter((index) => Number.isInteger(index) && index >= 0 && index < count) : [];
+  const unique = [...new Set(order)];
+  for (let index = 0; index < count; index += 1) if (!unique.includes(index)) unique.push(index);
+  const crops = Array.from({ length: count }, (_, index) => cleanCrop(Array.isArray(raw.crops) ? raw.crops[index] : null));
+  return { template, order: unique, crops, count };
+}
+
+export function defaultCollageSettings(photoCount, frameId = "simple", options = {}) {
+  const base = defaultFrameSettings(frameId, options);
+  const count = Math.min(4, Math.max(2, photoCount));
+  return { ...base, collage: sanitizeCollage({ template: bestTemplate(count) }, count) };
+}
+
+// コラージュの大きさとマスの位置。戻り値：computeFrameLayout の結果＋ cells：[{ x, y, w, h, tilt, photoIndex, cellIndex, inner（チェキの写真の所） }]
+export function computeCollageLayout(settings) {
+  const collage = sanitizeCollage(settings?.collage, settings?.collage?.count ?? settings?.collage?.order?.length ?? 2);
+  const template = collageTemplate(collage.template);
+  const ratio = settings?.ratio && settings.ratio !== "original" ? settings.ratio : template.ratio;
+  const layout = computeFrameLayout({ ...settings, ratio }, { width: 1, height: 1 });
+  const { slot, u } = layout;
+  const count = cellCount(template, collage.count);
+  const cells = (template.count === 0 ? CHEKI_CELLS[count] : template.cells).map(([fx, fy, fw, fh], cellIndex) => {
+    const gap = template.tilt ? 0 : Math.max(0.8, 1.4 * SPACE_STEPS[Math.max(1, layout.settings.space)]) * u;
+    let x0 = slot.x + fx * slot.w;
+    let x1 = slot.x + (fx + fw) * slot.w;
+    let y0 = slot.y + fy * slot.h;
+    let y1 = slot.y + (fy + fh) * slot.h;
+    if (fx > 0.001) x0 += gap / 2;
+    if (fx + fw < 0.999) x1 -= gap / 2;
+    if (fy > 0.001) y0 += gap / 2;
+    if (fy + fh < 0.999) y1 -= gap / 2;
+    const cell = { x: x0, y: y0, w: x1 - x0, h: y1 - y0, cellIndex, photoIndex: collage.order[cellIndex], tilt: 0 };
+    if (template.tilt) {
+      // チェキ：白い台紙の中に写真（下を広く）。少しだけ傾ける（左右交互）
+      const pad = cell.w * 0.05;
+      cell.inner = { x: cell.x + pad, y: cell.y + pad, w: cell.w - pad * 2, h: cell.h - pad - cell.w * 0.18 };
+      cell.tilt = (cellIndex % 2 === 0 ? -1 : 1) * (2 + (cellIndex % 3)) * (Math.PI / 180);
+    }
+    return cell;
+  });
+  return { ...layout, settings: { ...layout.settings, collage }, collage, cells, template };
+}
+
+// コラージュのマスの中の写真の位置：zoom 1 ＝マスいっぱい（はみ出た所は切れる）。1 より小さくすると全体が入る
+export function placeInCell(rect, photo, crop) {
+  const pw = Math.max(1, Number(photo?.width) || 1);
+  const ph = Math.max(1, Number(photo?.height) || 1);
+  const c = cleanCrop(crop);
+  const scale = Math.max(rect.w / pw, rect.h / ph) * c.zoom;
+  const drawW = pw * scale;
+  const drawH = ph * scale;
+  const clampCenter = (value, drawSize, slotSize) => {
+    if (drawSize <= slotSize + 0.001) return 0.5;
+    const half = slotSize / 2 / drawSize;
+    return Math.min(1 - half, Math.max(half, value));
+  };
+  const cx = clampCenter(c.cx, drawW, rect.w);
+  const cy = clampCenter(c.cy, drawH, rect.h);
+  return { x: rect.x + rect.w / 2 - cx * drawW, y: rect.y + rect.h / 2 - cy * drawH, w: drawW, h: drawH, cx, cy, zoom: c.zoom };
+}
+
+// 全体が入る拡大率（マスいっぱい＝1 に対して）
+export function containZoomInCell(rect, photo) {
+  const pw = Math.max(1, Number(photo?.width) || 1);
+  const ph = Math.max(1, Number(photo?.height) || 1);
+  return Math.max(COLLAGE_ZOOM_MIN, Math.min(rect.w / pw, rect.h / ph) / Math.max(rect.w / pw, rect.h / ph));
+}
+
+// 押した所のマス（layout の単位の座標）。無ければ -1
+export function cellAt(layout, x, y) {
+  return layout.cells.findIndex((cell) => x >= cell.x && x <= cell.x + cell.w && y >= cell.y && y <= cell.y + cell.h);
 }

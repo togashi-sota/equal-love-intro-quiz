@@ -957,3 +957,375 @@
     transition: none;
   }
 }
+
+/* ===== 第2段階：コラージュ・アルバムの整理・動画・ストーリー（2026-12-03） ===== */
+.ps-tile .ps-button-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ps-tile .ps-button-texts b {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.ps-tile .ps-button-texts small {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ps-sub, #7a5a6e);
+}
+.ps-top-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.ps-video-badge,
+.ps-kind-badge {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(30, 10, 30, 0.72);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.ps-pick-number {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #ff4f96;
+  color: #fff;
+  font-weight: 900;
+  font-size: 0.85rem;
+}
+.ps-pick-number:empty {
+  display: none;
+}
+.ps-work-tile[aria-pressed="true"] {
+  border-color: #ff4f96;
+  box-shadow: 0 0 0 2px #ff4f96;
+}
+.ps-album-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ps-album-row input {
+  flex: 1 1 160px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 1rem;
+}
+.ps-chip-danger {
+  color: #c92a2a;
+  border-color: #f3c0c0;
+}
+.ps-video-state {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff1dc;
+  color: #8a4b00;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.ps-video-state.is-saved {
+  background: #e3f6e8;
+  color: #2b6a3a;
+}
+/* 動くフォトカード：背景の canvas・動画・前景の canvas を重ねる（動画そのものは加工しない） */
+.pfe-canvas-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+}
+.pfe-canvas-front {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.pfe-video-box {
+  position: absolute;
+  overflow: hidden;
+  background: #0d0618;
+}
+.pfe-video-box video {
+  position: absolute;
+  display: block;
+  object-fit: fill;
+  background: #000;
+}
+.pfe-templates .pfe-seg-button {
+  min-height: 36px;
+}
+.pfe-collage {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* ---- 推し活ストーリー ---- */
+.ps-story-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ps-story-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  border-radius: 16px;
+  background: #fff;
+}
+.ps-story-cover {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #faf3f7;
+}
+.ps-story-texts {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.ps-story-texts b {
+  overflow: hidden;
+  font-weight: 800;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ps-story-texts small {
+  font-size: 0.75rem;
+  color: var(--ps-sub, #7a5a6e);
+}
+.ps-story-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ps-story-chosen {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ps-story-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #f3dbe6;
+}
+.ps-story-item img {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.ps-story-item-text {
+  flex: 1 1 120px;
+  min-width: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.ps-story-player {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: calc(14px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom));
+  background: radial-gradient(circle at 50% 20%, #3b1460, #12061f 70%);
+  color: #fff;
+}
+.ps-story-bars {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 4px;
+}
+.ps-story-bar {
+  flex: 1 1 0;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.3);
+}
+.ps-story-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #fff;
+}
+.ps-story-title {
+  margin: 14px 0 0;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+.ps-story-slide {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+.ps-story-canvas,
+.ps-story-slide .pfe-canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 72vh;
+  width: auto;
+  height: auto;
+}
+.ps-story-video {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+.ps-story-caption {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+}
+.ps-story-loading {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  text-align: center;
+}
+.ps-story-close {
+  position: absolute;
+  top: calc(18px + env(safe-area-inset-top));
+  right: 12px;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+/* 左右の端を押すと前へ・次へ（真ん中は動画の操作のために空けておく） */
+.ps-story-zone {
+  position: absolute;
+  top: 70px;
+  bottom: 70px;
+  z-index: 1;
+  width: 24%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+.ps-story-zone--prev {
+  left: 0;
+}
+.ps-story-zone--next {
+  right: 0;
+}
+/* ---- フレームの見本（本物の写真・無ければイラスト）と出典 ---- */
+.ps-sample {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ps-sample-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  -webkit-overflow-scrolling: touch;
+}
+.ps-sample-strip:empty {
+  min-height: 120px;
+}
+.ps-sample-item {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 96px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--color-text);
+}
+.ps-sample-canvas {
+  display: block;
+  max-width: 96px;
+  max-height: 112px;
+  width: auto;
+  height: auto;
+  box-shadow: 0 6px 12px -8px rgba(70, 20, 60, 0.6);
+}
+.ps-credit {
+  margin: 0;
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: var(--ps-sub, #7a5a6e);
+}
+.ps-credit a {
+  color: inherit;
+}
+.ps-about {
+  padding: 8px 12px;
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  border-radius: 14px;
+  background: #fff;
+}
+.ps-about[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ps-about summary {
+  min-height: 32px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ps-empty .ps-sample {
+  margin-top: 10px;
+  text-align: left;
+}

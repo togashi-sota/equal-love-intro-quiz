@@ -115,7 +115,8 @@ function checkHeader(header) {
 }
 
 // ファイルを少しずつ読み、1行ずつ渡す（UTF-8 の文字の途中で切れても TextDecoder の stream でつなぐ）
-async function forEachLine(file, onLine, chunkBytes = READ_CHUNK_BYTES) {
+// 【2026-12-03】推しフォトスタジオのバックアップ（js/photoStudioBackup.js）でも使う（読み方は同じ。聖地巡礼のファイルの形は変えていない）
+export async function forEachLine(file, onLine, chunkBytes = READ_CHUNK_BYTES) {
   const decoder = new TextDecoder("utf-8");
   let rest = "";
   for (let start = 0; start < file.size; start += chunkBytes) {

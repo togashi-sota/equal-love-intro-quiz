@@ -21,6 +21,8 @@ import {
   BORDER_STEPS,
   EXPORT_MAX_EDGE,
   EXPORT_MAX_PIXELS,
+  computeCollageLayout,
+  placeInCell,
 } from "./photoFrameModel.js";
 import { removeJpegMetadataFromBlob } from "./seichiPhotoImage.js";
 
@@ -83,22 +85,24 @@ function rgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-// 写真の窓の外（余白）に、乱数で飾りの点を置く。窓の近くには置かない
+// 写真の窓の外（余白）に、乱数で飾りの点を置く。窓の近く・文字の欄の上には置かない（文字が読めなくならないように）
 function marginPoints(layout, count, seed, keepOut = 1.5) {
   const random = seededRandom(seed);
   const { width, height, slot, u } = layout;
+  const text = layout.textBox && !layout.textBox.over ? layout.textBox : null;
   const points = [];
   for (let i = 0; i < count * 6 && points.length < count; i += 1) {
     const x = random() * width;
     const y = random() * height;
     const r = random();
     const inside = x > slot.x - keepOut * u && x < slot.x + slot.w + keepOut * u && y > slot.y - keepOut * u && y < slot.y + slot.h + keepOut * u;
-    if (!inside) points.push({ x, y, r });
+    const onText = text && x > text.x - 2 * u && x < text.x + text.w + 2 * u && y > text.y - 2 * u && y < text.y + text.h + 2 * u;
+    if (!inside && !onText) points.push({ x, y, r });
   }
   return points;
 }
 
-function slotRadius(frameId, u) {
+export function slotRadius(frameId, u) {
   return { simple: 0, pink: 3 * u, stage: 1 * u, oshi: 2.5 * u, film: 0.5 * u, card: 2 * u }[frameId] ?? 0;
 }
 
@@ -405,7 +409,11 @@ export function drawFrameForeground(ctx, layout) {
     ctx.shadowColor = "#ffffff";
     ctx.shadowBlur = 1.5 * u;
     ctx.fillStyle = "#ffffff";
-    [[slot.x + slot.w, slot.y, 3.4], [slot.x, slot.y + slot.h, 2.6], [slot.x + slot.w - 3 * u, slot.y + slot.h + 0.2 * u, 1.6]].forEach(([x, y, r]) => {
+    // 文字の欄が写真のすぐ下・上にあるときは、その近くの角のきらめきを置かない（文字に重ねない）
+    const textBelow = layout.textBox && !layout.textBox.over && layout.textBox.y > slot.y;
+    const textAbove = layout.textBox && !layout.textBox.over && layout.textBox.y < slot.y;
+    const corners = [textAbove ? null : [slot.x + slot.w, slot.y, 3.4], textBelow ? null : [slot.x, slot.y + slot.h, 2.6], textBelow ? null : [slot.x + slot.w - 3 * u, slot.y + slot.h + 0.2 * u, 1.6]].filter(Boolean);
+    corners.forEach(([x, y, r]) => {
       sparklePath(ctx, x, y, r * u);
       ctx.fill();
     });
@@ -463,10 +471,18 @@ export function drawFrameForeground(ctx, layout) {
       ctx.font = `700 ${size}px ${STAMP_FONT}`;
       ctx.textAlign = "right";
       ctx.textBaseline = "bottom";
+      const stampX = slot.x + slot.w - size * 0.8;
+      const stampY = slot.y + slot.h - size * 0.6;
+      ctx.fillStyle = mixColor(s.color, "#fff2c0", 0.25);
+      // 薄い影（明るい写真の上でも読めるように）→ 光（フィルムの焼き込みらしさ）の順に重ねる
+      ctx.shadowColor = "rgba(0, 0, 0, 0.6)";
+      ctx.shadowBlur = size * 0.35;
+      ctx.shadowOffsetY = size * 0.05;
+      ctx.fillText(stamp, stampX, stampY);
+      ctx.shadowOffsetY = 0;
       ctx.shadowColor = rgba(s.color, 0.9);
       ctx.shadowBlur = size * 0.5;
-      ctx.fillStyle = mixColor(s.color, "#fff2c0", 0.25);
-      ctx.fillText(stamp, slot.x + slot.w - size * 0.8, slot.y + slot.h - size * 0.6);
+      ctx.fillText(stamp, stampX, stampY);
     }
     ctx.restore();
     // 余白の文字は、日付を焼き込みに出したので、タイトルとメモだけ
@@ -722,4 +738,138 @@ export async function pngHasMetadata(blob) {
     offset += 12 + (length >>> 0);
   }
   return false;
+}
+
+// ---- コラージュ（2〜4枚）。2026-12-03 第2段階 ----
+
+// マスに写真を描く。images：写真の配列（作品の写真の順）。selected：選んでいるマス（画面のプレビューだけ枠を出す）
+export function drawCollageCells(ctx, layout, images, { selected = -1 } = {}) {
+  const s = layout.settings;
+  const radius = slotRadius(s.frameId, layout.u) * 0.6;
+  layout.cells.forEach((cell) => {
+    const image = images[cell.photoIndex];
+    const crop = layout.collage.crops[cell.photoIndex];
+    ctx.save();
+    if (cell.tilt) {
+      // チェキ：白い台紙（影つき）を少し傾けて置き、その中に写真
+      ctx.translate(cell.x + cell.w / 2, cell.y + cell.h / 2);
+      ctx.rotate(cell.tilt);
+      ctx.translate(-(cell.x + cell.w / 2), -(cell.y + cell.h / 2));
+      ctx.shadowColor = "rgba(40, 10, 30, 0.28)";
+      ctx.shadowBlur = layout.u * 1.6;
+      ctx.shadowOffsetY = layout.u * 0.4;
+      ctx.fillStyle = "#ffffff";
+      roundRectPath(ctx, cell.x, cell.y, cell.w, cell.h, layout.u * 0.6);
+      ctx.fill();
+      ctx.shadowColor = "transparent";
+    }
+    const rect = cell.inner ?? cell;
+    roundRectPath(ctx, rect.x, rect.y, rect.w, rect.h, cell.inner ? layout.u * 0.3 : radius);
+    ctx.clip();
+    ctx.fillStyle = matColor(s);
+    ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+    if (image?.source) {
+      const place = placeInCell(rect, image, crop);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(image.source, place.x, place.y, place.w, place.h);
+    }
+    ctx.restore();
+    if (selected === cell.cellIndex) {
+      ctx.save();
+      if (cell.tilt) {
+        ctx.translate(cell.x + cell.w / 2, cell.y + cell.h / 2);
+        ctx.rotate(cell.tilt);
+        ctx.translate(-(cell.x + cell.w / 2), -(cell.y + cell.h / 2));
+      }
+      ctx.strokeStyle = "#ff4f96";
+      ctx.lineWidth = layout.u * 0.8;
+      ctx.setLineDash([layout.u * 2, layout.u * 1.2]);
+      ctx.strokeRect(rect.x + layout.u * 0.4, rect.y + layout.u * 0.4, rect.w - layout.u * 0.8, rect.h - layout.u * 0.8);
+      ctx.restore();
+    }
+  });
+}
+
+export function drawCollage(ctx, layout, images, pixelWidth, options = {}) {
+  const k = pixelWidth / layout.width;
+  ctx.save();
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  drawFrameBackground(ctx, layout);
+  drawCollageCells(ctx, layout, images, options);
+  drawFrameForeground(ctx, layout);
+  ctx.restore();
+}
+
+export function renderCollagePreview(canvas, settings, images, { maxLong = 1100, selected = -1 } = {}) {
+  const layout = computeCollageLayout(settings);
+  const scale = maxLong / Math.max(layout.width, layout.height);
+  const width = Math.max(1, Math.round(layout.width * scale));
+  const height = Math.max(1, Math.round(layout.height * scale));
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, width, height);
+  drawCollage(ctx, layout, images, width, { selected });
+  return layout;
+}
+
+// コラージュを書き出す（長い辺 2048px・420万画素まで。撮影データなし）
+export async function exportCollageImage(images, settings, { format = "jpeg", quality = 0.92, maxEdge = EXPORT_MAX_EDGE, maxPixels = EXPORT_MAX_PIXELS } = {}) {
+  if (!images?.length || images.some((image) => !image?.source)) throw new PhotoFrameError("no-photo", "写真が無い");
+  const layout = computeCollageLayout(settings);
+  const shortRatio = Math.min(layout.width, layout.height) / Math.max(layout.width, layout.height);
+  let longEdge = Math.min(maxEdge, Math.floor(Math.sqrt(maxPixels / shortRatio)));
+  const shortEdge = Math.max(1, Math.round(longEdge * shortRatio));
+  const width = layout.width >= layout.height ? longEdge : shortEdge;
+  const height = layout.width >= layout.height ? shortEdge : longEdge;
+  const type = format === "png" ? "image/png" : "image/jpeg";
+  await loadFrameFonts();
+  const canvas = createFrameCanvas(width, height);
+  try {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new PhotoFrameError("encode", "2D の描画が使えない");
+    drawCollage(ctx, layout, images, width);
+    let blob = await canvasToBlob(canvas, type, type === "image/jpeg" ? quality : undefined);
+    if (!blob || blob.size === 0) throw new PhotoFrameError("encode", "画像が空");
+    if (type === "image/jpeg") blob = await removeJpegMetadataFromBlob(blob);
+    return { blob, width, height, type };
+  } catch (error) {
+    if (error instanceof PhotoFrameError) throw error;
+    throw new PhotoFrameError("encode", String(error?.message ?? error));
+  } finally {
+    releaseFrameCanvas(canvas);
+  }
+}
+
+export async function renderCollageThumb(images, settings, { maxLong = 480, quality = 0.82 } = {}) {
+  const canvas = createFrameCanvas(1, 1);
+  try {
+    renderCollagePreview(canvas, settings, images, { maxLong });
+    let blob = await canvasToBlob(canvas, "image/jpeg", quality);
+    blob = await removeJpegMetadataFromBlob(blob);
+    return { blob, width: canvas.width, height: canvas.height, thumb: blob, thumbWidth: canvas.width, thumbHeight: canvas.height };
+  } finally {
+    releaseFrameCanvas(canvas);
+  }
+}
+
+// 動いている動画のまわりに飾るとき：背景（写真の下）か前景（写真の上）だけを描く。layers："back" ／ "front"
+export function renderFrameLayer(canvas, settings, media, layer, { maxLong = 1100 } = {}) {
+  const layout = computeFrameLayout(settings, media);
+  const scale = maxLong / Math.max(layout.width, layout.height);
+  const width = Math.max(1, Math.round(layout.width * scale));
+  const height = Math.max(1, Math.round(layout.height * scale));
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, width, height);
+  ctx.save();
+  ctx.setTransform(width / layout.width, 0, 0, width / layout.width, 0, 0);
+  if (layer === "back") {
+    drawFrameBackground(ctx, layout);
+    drawFramePhotos(ctx, layout, [{ ...media, source: media.poster ?? null }]);
+  } else drawFrameForeground(ctx, layout);
+  ctx.restore();
+  return layout;
 }

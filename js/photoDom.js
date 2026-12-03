@@ -73,4 +73,6 @@ export const ICONS = {
   trash: "M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13",
   edit: "M4 20h4L19 9l-4-4L4 16ZM13.5 6.5l4 4",
   star: "M12 4l2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6Z",
+  video: "M4 6h11v12H4ZM15 10l5-3v10l-5-3",
+  collage: "M4 4h7v9H4ZM13 4h7v5h-7ZM13 11h7v9h-7ZM4 15h7v5H4Z",
 };
