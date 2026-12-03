@@ -423,7 +423,8 @@ function buildMainSkeleton() {
   buildListPanel(panels[1]);
 }
 
-function showMainNotice(text) {
+// トップの上の知らせ（共有リンクが読めなかったときなど。js/seichiEntry.js からも使う）
+export function showMainNotice(text) {
   const notice = document.getElementById("seichi-main-notice");
   if (!notice) return;
   notice.textContent = text;

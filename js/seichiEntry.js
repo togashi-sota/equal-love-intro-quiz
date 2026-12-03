@@ -167,8 +167,9 @@ export async function openSharedFromPending() {
     const { screen, share } = await loadSeichiModules();
     const shared = share.readSeichiShareFromUrl(href, screen.listSeichiSpotIds());
     if (!shared) {
-      // 引数はあったが読めない値（壊れたリンクなど）：トップを開いて、そのことを伝える
+      // 引数はあったが読めない値（壊れたリンク・長すぎるリンクなど）：トップを開いて、そのことを伝える
       screen.openSeichi({ returnScreen: "start" });
+      screen.showMainNotice?.("共有リンクを読み取れませんでした（リンクが途中で切れているか、形が違います）。送った人に、もう一度送ってもらってください。");
       return false;
     }
     return screen.openSeichiShared(shared, { returnScreen: "start" });

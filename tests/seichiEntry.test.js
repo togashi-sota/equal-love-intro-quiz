@@ -21,6 +21,7 @@ function fakeModules(log, { spotIds = ["tokyo-dome", "k-arena-yokohama"] } = {})
   const screen = {
     initSeichiScreen: (elements, callbacks) => log.push(["initScreen", Object.keys(elements).length, typeof callbacks.navigate]),
     openSeichi: (options) => log.push(["openSeichi", options.returnScreen]),
+    showMainNotice: (text) => log.push(["notice", text.includes("読み取れませんでした")]),
     openSeichiShared: (shared, options) => {
       log.push(["openShared", shared.type, shared.spotIds, options.returnScreen]);
       return true;
@@ -144,7 +145,7 @@ export async function runSeichiEntryTests() {
     env = makeEnv({ href: "https://example.test/app/index.html?seichi=%%%bad" });
     initSeichiEntry(env.deps);
     await wait(40);
-    assertEqual([env.log.some((item) => item[0] === "openShared"), env.log.filter((item) => item[0] === "openSeichi").length], [false, 1], "壊れた・知らない値の共有リンク：トップを開くだけ（落ちない）");
+    assertEqual([env.log.some((item) => item[0] === "openShared"), env.log.filter((item) => item[0] === "openSeichi").length, env.log.some((item) => item[0] === "notice" && item[1])], [false, 1, true], "壊れた値の共有リンク：トップを開き、読み取れなかったことを伝える（落ちない）");
 
     // 6. 初回のセットアップ中：ホームに来るまで開かない
     resetSeichiEntryForTest();
