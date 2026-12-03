@@ -3,8 +3,10 @@
 //
 // 【なぜ必要か】画面ロック中・別アプリ使用中の音楽の続き方は、OS（iPhone／Android）と
 // ブラウザ（Safari／Chrome など）、ホーム画面に追加したアプリ（PWA）かどうかで変わる。
-// 特に iPhone・iPad では、Chrome や Firefox も中身は Safari と同じ仕組み（WebKit）で動くため、
-// 「iPhone・iPad かどうか」で曲の切り替え方を変える必要がある（js/continuousPlayEngine.js 参照）。
+// 判定した結果は診断ログに残し、実機で止まったときに「どの環境で起きたか」を分けて調べられるようにする。
+// iPhone・iPad では、Chrome や Firefox も中身は Safari と同じ仕組み（WebKit）で動く点に注意。
+// 【2026-12-03 夕方の改訂】曲の切り替え方は、端末で自動的に変えない（すべての端末で標準の方式）。
+// 実験的な「ループ検出」は、本人が開発者向けの画面で選んだときだけ使う（実機で効果が確かめられるまで）。
 //
 // 【方針】
 // - 使える機能（Media Session など）は、名前があるかどうかで調べる（機能検出）。
@@ -18,10 +20,16 @@
 export const TRACK_SWITCH_STRATEGY_LOOP_WRAP = "loop-wrap";
 export const TRACK_SWITCH_STRATEGY_ENDED = "ended";
 
-// 本人が実機で確かめるときに、切り替え方を手で選べるようにするための保存場所
-// （ふつうは保存されておらず「自動」。js/continuousPlayScreen.js の確認用の選択欄から変える）。
+// 本人が実機で比べるときに、実験的な「ループ検出」を選んだことを覚えておく場所
+// （ふつうは保存されておらず「標準」。開発者向けの画面〈js/musicDevTools.js〉からだけ変えられる）。
 export const TRACK_SWITCH_OVERRIDE_STORAGE_KEY = "equalLoveIntroQuiz.musicTrackSwitchStrategy";
-export const TRACK_SWITCH_OVERRIDE_VALUES = ["auto", TRACK_SWITCH_STRATEGY_LOOP_WRAP, TRACK_SWITCH_STRATEGY_ENDED];
+export const TRACK_SWITCH_SETTING_STANDARD = "standard";
+export const TRACK_SWITCH_OVERRIDE_VALUES = [TRACK_SWITCH_SETTING_STANDARD, TRACK_SWITCH_STRATEGY_LOOP_WRAP];
+
+// 開発者向けの道具（切り替え方の選択・止まった場面を分けるための「印」）を、連続再生画面に出すかどうか。
+// アプリの URL に ?musicdev=on を付けて1回開くと、その端末だけで出る（?musicdev=off で消える）。
+// ふつうの利用者には出さない。管理者は、既存の「音源診断ログ」画面からも同じ道具を使える。
+export const MUSIC_DEV_TOOLS_STORAGE_KEY = "equalLoveIntroQuiz.musicDevTools";
 
 // 本物の window から、判定に必要な値だけを安全に集める（どれかが読めなくても落ちない）。
 export function readAudioPlatformEnv(win = typeof window !== "undefined" ? window : undefined) {
@@ -142,7 +150,8 @@ export function detectAudioPlatform(env) {
     isStandalone,
     isInAppBrowser,
     // iPhone・iPad の WebKit は、画面ロック中などに曲が「最後まで終わる」と、その後の再生を
-    // 前面に戻るまで再開させないことがある（DESIGN.md・INVESTIGATION.md 参照）。
+    // 前面に戻るまで再開させないことがある、と報告されている（INVESTIGATION.md P1。実機では未確認）。
+    // 記録・案内のための情報で、これを見て曲の切り替え方を自動で変えることはしない。
     isAppleMobileWebKit: isAppleMobile,
   };
 }
@@ -160,31 +169,45 @@ export function detectAudioApiSupport(env) {
   };
 }
 
-// 曲の切り替え方を決める。override は "auto"／"loop-wrap"／"ended"（保存が無い・壊れているときは "auto"）。
-// 自動のときは、iPhone・iPad（WebKit）だけ「ループ検出」、それ以外は今までどおり「曲の終わり（ended）」。
-export function chooseTrackSwitchStrategy(platform, override = "auto") {
-  if (override === TRACK_SWITCH_STRATEGY_LOOP_WRAP || override === TRACK_SWITCH_STRATEGY_ENDED) return override;
-  return platform?.isAppleMobileWebKit ? TRACK_SWITCH_STRATEGY_LOOP_WRAP : TRACK_SWITCH_STRATEGY_ENDED;
+// 曲の切り替え方を決める。setting は "standard"（既定）／"loop-wrap"（実験的）。
+// 端末（platform）によって自動で変えることはしない（iPhone でも Android でも PC でも、既定は標準の方式）。
+// platform は記録のために受け取るだけ（将来、実機の結果で端末ごとの既定を決めるときの入口）。
+export function chooseTrackSwitchStrategy(platform, setting = TRACK_SWITCH_SETTING_STANDARD) {
+  return setting === TRACK_SWITCH_STRATEGY_LOOP_WRAP ? TRACK_SWITCH_STRATEGY_LOOP_WRAP : TRACK_SWITCH_STRATEGY_ENDED;
 }
 
+// 保存されている設定を読む。"loop-wrap" のときだけ実験的な方式、それ以外（保存なし・壊れた値・以前の版の "auto"／"ended"）は標準。
 export function readTrackSwitchOverride(storage = typeof localStorage !== "undefined" ? localStorage : undefined) {
   try {
-    const value = storage?.getItem(TRACK_SWITCH_OVERRIDE_STORAGE_KEY);
-    return TRACK_SWITCH_OVERRIDE_VALUES.includes(value) ? value : "auto";
+    return storage?.getItem(TRACK_SWITCH_OVERRIDE_STORAGE_KEY) === TRACK_SWITCH_STRATEGY_LOOP_WRAP
+      ? TRACK_SWITCH_STRATEGY_LOOP_WRAP
+      : TRACK_SWITCH_SETTING_STANDARD;
   } catch {
-    return "auto";
+    return TRACK_SWITCH_SETTING_STANDARD;
   }
 }
 
 export function writeTrackSwitchOverride(value, storage = typeof localStorage !== "undefined" ? localStorage : undefined) {
   try {
-    if (value === TRACK_SWITCH_STRATEGY_LOOP_WRAP || value === TRACK_SWITCH_STRATEGY_ENDED) {
+    if (value === TRACK_SWITCH_STRATEGY_LOOP_WRAP) {
       storage?.setItem(TRACK_SWITCH_OVERRIDE_STORAGE_KEY, value);
     } else {
       storage?.removeItem(TRACK_SWITCH_OVERRIDE_STORAGE_KEY);
     }
   } catch {
-    // 保存できない環境では「自動」のまま（再生には影響しない）
+    // 保存できない環境では「標準」のまま（再生には影響しない）
+  }
+}
+
+// URL の ?musicdev=on／off を読んで、開発者向けの道具を出すかを保存する。戻り値は「出すか」。
+export function applyMusicDevToolsUrlFlag(search, storage = typeof localStorage !== "undefined" ? localStorage : undefined) {
+  try {
+    const value = new URLSearchParams(search || "").get("musicdev");
+    if (value === "on") storage?.setItem(MUSIC_DEV_TOOLS_STORAGE_KEY, "on");
+    else if (value === "off") storage?.removeItem(MUSIC_DEV_TOOLS_STORAGE_KEY);
+    return storage?.getItem(MUSIC_DEV_TOOLS_STORAGE_KEY) === "on";
+  } catch {
+    return false;
   }
 }
 

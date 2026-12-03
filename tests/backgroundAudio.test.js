@@ -15,6 +15,7 @@ import {
   ENGINE_TIMING,
   NOTICE_TEXT,
   reshuffleAvoidingRepeatBoundary,
+  MUSIC_LOG_CODE,
 } from "../js/continuousPlayEngine.js";
 import { createMediaSessionBridge, buildMediaMetadataInit, MEDIA_SESSION_ARTWORK } from "../js/mediaSessionBridge.js";
 import {
@@ -26,7 +27,16 @@ import {
   readAudioPlatformEnv,
   describeAudioPlatform,
   TRACK_SWITCH_OVERRIDE_STORAGE_KEY,
+  MUSIC_DEV_TOOLS_STORAGE_KEY,
+  applyMusicDevToolsUrlFlag,
 } from "../js/audioPlatform.js";
+import {
+  analyzeMusicStops,
+  formatMusicStopSummary,
+  STOP_SCENE,
+  STOP_SCENE_LABELS,
+  TEST_MARKER_KIND,
+} from "../js/musicStopAnalysis.js";
 import {
   takePreviousMusicSessionMarker,
   describePreviousMusicSessionMarker,
@@ -65,6 +75,7 @@ class FakeAudio {
     this.pendingPlays = [];
     this.playMode = "resolve"; // "resolve" | "pending" | "NotAllowedError" | "NotSupportedError" | "legacy"
     this.nextDuration = 200;
+    this.seekingOnLoop = true; // false：ループで先頭へ戻るとき seeking を出さない（timeupdate だけで気付く端末の再現）
     this.loadCalls = 0;
     this.srcHistory = [];
   }
@@ -125,8 +136,13 @@ class FakeAudio {
   resolvePlay(entry = this.pendingPlays[0]) {
     if (!entry || !this.pendingPlays.includes(entry)) return;
     this.pendingPlays = this.pendingPlays.filter((item) => item !== entry);
+    const durationChanged = !Object.is(this.duration, this.nextDuration);
     this.duration = this.nextDuration;
     this.readyState = 4;
+    if (durationChanged) {
+      this.dispatch("loadedmetadata");
+      this.dispatch("durationchange");
+    }
     entry.resolve();
     this.dispatchSoon("playing");
   }
@@ -150,9 +166,15 @@ class FakeAudio {
   // 曲の最後まで流れたときの、本物の動きをまねる
   reachEnd() {
     if (this.loop) {
-      this.currentTime = 0; // ループ再生：先頭へ戻って鳴り続ける（seeking が届く）
-      this.dispatch("seeking");
-      this.dispatch("timeupdate");
+      // ループ再生：先頭へ戻って鳴り続ける。seeking が届く端末と、少し進んでから timeupdate で気付く端末がある
+      if (this.seekingOnLoop) {
+        this.currentTime = 0;
+        this.dispatch("seeking");
+        this.dispatch("timeupdate");
+      } else {
+        this.currentTime = 0.25; // 次の timeupdate までに、曲の頭が少し流れてしまう
+        this.dispatch("timeupdate");
+      }
       return;
     }
     this.currentTime = this.duration;
@@ -279,7 +301,7 @@ function setupEngine({ available = SONGS.map((s) => s.id), strategy = TRACK_SWIT
       if (audio.src === url) revokeWhileCurrent.push(url);
     },
     trackSwitchStrategy: strategy,
-    log: (label, detail) => logs.push({ label, detail }),
+    log: (label, detail, code) => logs.push({ label, detail, code, t: new Date(nowMs).toISOString(), l: label, c: code, d: detail }),
     now: () => nowMs,
     setTimer: timers.setTimer,
     clearTimer: timers.clearTimer,
@@ -309,6 +331,9 @@ function setupEngine({ available = SONGS.map((s) => s.id), strategy = TRACK_SWIT
     srcSong() {
       const match = audio.src.match(/^blob:fake\/([^/]+)\//);
       return match ? match[1] : null;
+    },
+    logsWithCode(code) {
+      return logs.filter((entry) => entry.code === code);
     },
   };
 }
@@ -462,7 +487,7 @@ async function runTrackSwitchTests() {
     assertEqual(ctx.srcSong(), "s2", "BG-C5: 先頭へ戻ったのを見つけて、その場で次の曲へ切り替える（曲を「終わらせない」）");
     await flush();
     assertEqual(ctx.engine.getState().currentIndex, 1, "BG-C5: 位置は曲2");
-    assertEqual(ctx.logs.filter((l) => l.label.includes("ループで先頭へ戻った")).length, 1, "BG-C5: 1回の終わりで1回だけ切り替える（二重に進まない）");
+    assertEqual(ctx.logsWithCode(MUSIC_LOG_CODE.TRACK_END).filter((l) => l.detail?.via === "loop-wrap").length, 1, "BG-C5: 1回の終わりで1回だけ切り替える（二重に進まない）");
   }
   {
     const ctx = setupEngine({ strategy: TRACK_SWITCH_STRATEGY.LOOP_WRAP });
@@ -478,14 +503,14 @@ async function runTrackSwitchTests() {
     assertEqual(ctx.srcSong(), "s1", "BG-C6: アプリのシークバー（seekTo）で先頭へ戻しても、次の曲へ進まない");
   }
   {
-    // 曲の長さが分からない音源（まれ）でも、同じ曲を繰り返し続けずに次へ進む
+    // 曲の長さが分からない音源（まれ）：実験的なループ検出は使わず、標準（曲の終わりの知らせ）で次へ進む
     const ctx = setupEngine({ strategy: TRACK_SWITCH_STRATEGY.LOOP_WRAP });
     ctx.audio.nextDuration = NaN;
     await startPlaying(ctx);
-    ctx.audio.tick(30);
-    ctx.audio.tick(185);
+    assertEqual(ctx.audio.loop, false, "BG-C6b: 曲の長さが分からない音源は、ループ検出でもループにしない（同じ曲を繰り返し続けない）");
+    ctx.audio.duration = 180;
     ctx.audio.reachEnd();
-    assertEqual(ctx.srcSong(), "s2", "BG-C6b: 曲の長さが分からなくても、大きく先頭へ戻ったら次の曲へ進む");
+    assertEqual(ctx.srcSong(), "s2", "BG-C6b: 曲の終わりの知らせで次の曲へ進む");
   }
   {
     const ctx = setupEngine({ strategy: TRACK_SWITCH_STRATEGY.LOOP_WRAP });
@@ -941,11 +966,11 @@ const UA = {
 function runPlatformTests() {
   const iphone = detectAudioPlatform({ userAgent: UA.iphoneSafari, maxTouchPoints: 5 });
   assertEqual([iphone.os, iphone.osVersion, iphone.browser, iphone.engine, iphone.isAppleMobileWebKit], ["ios", "17.5", "safari", "webkit", true], "BG-I1: iPhone の Safari");
-  assertEqual(chooseTrackSwitchStrategy(iphone), TRACK_SWITCH_STRATEGY.LOOP_WRAP, "BG-I1: iPhone は自動でループ検出方式");
+  assertEqual(chooseTrackSwitchStrategy(iphone), TRACK_SWITCH_STRATEGY.ENDED, "BG-I1: iPhone も既定は標準の切り替え（ループ検出は実機で確かめるまで使わない）");
   const iphoneChrome = detectAudioPlatform({ userAgent: UA.iphoneChrome, maxTouchPoints: 5 });
-  assertEqual([iphoneChrome.browser, iphoneChrome.engine, chooseTrackSwitchStrategy(iphoneChrome)], ["chrome", "webkit", "loop-wrap"], "BG-I2: iPhone の Chrome も中身は WebKit なのでループ検出方式");
+  assertEqual([iphoneChrome.browser, iphoneChrome.engine, chooseTrackSwitchStrategy(iphoneChrome)], ["chrome", "webkit", "ended"], "BG-I2: iPhone の Chrome（中身は WebKit）も既定は標準");
   const iphoneFirefox = detectAudioPlatform({ userAgent: UA.iphoneFirefox, maxTouchPoints: 5 });
-  assertEqual([iphoneFirefox.browser, chooseTrackSwitchStrategy(iphoneFirefox)], ["firefox", "loop-wrap"], "BG-I2: iPhone の Firefox もループ検出方式");
+  assertEqual([iphoneFirefox.browser, chooseTrackSwitchStrategy(iphoneFirefox)], ["firefox", "ended"], "BG-I2: iPhone の Firefox も既定は標準");
   const pwa = detectAudioPlatform({ userAgent: UA.iphonePwa, maxTouchPoints: 5, displayModeStandalone: true });
   assertEqual([pwa.os, pwa.isStandalone, pwa.browser], ["ios", true, "webview-or-other"], "BG-I3: ホーム画面に追加した iPhone のアプリ（PWA）");
   const line = detectAudioPlatform({ userAgent: UA.iphoneLine, maxTouchPoints: 5 });
@@ -953,17 +978,22 @@ function runPlatformTests() {
   const ipad = detectAudioPlatform({ userAgent: UA.ipadDesktop, maxTouchPoints: 5 });
   assertEqual([ipad.os, ipad.isAppleMobileWebKit], ["ipados", true], "BG-I5: Mac のふりをする iPad も iPad と判断する");
   const mac = detectAudioPlatform({ userAgent: UA.macSafari, maxTouchPoints: 0 });
-  assertEqual([mac.os, chooseTrackSwitchStrategy(mac)], ["macos", "ended"], "BG-I5: 本物の Mac（タッチなし）は従来の方式");
+  assertEqual([mac.os, chooseTrackSwitchStrategy(mac)], ["macos", "ended"], "BG-I5: 本物の Mac（タッチなし）は標準");
   const android = detectAudioPlatform({ userAgent: UA.androidChrome, maxTouchPoints: 5 });
-  assertEqual([android.os, android.osVersion, android.browser, android.engine, chooseTrackSwitchStrategy(android)], ["android", "10", "chrome", "blink", "ended"], "BG-I6: Android の Chrome は従来の方式（ended）");
+  assertEqual([android.os, android.osVersion, android.browser, android.engine, chooseTrackSwitchStrategy(android)], ["android", "10", "chrome", "blink", "ended"], "BG-I6: Android の Chrome は標準（ended）");
   assertEqual(detectAudioPlatform({ userAgent: UA.androidSamsung }).browser, "samsung-internet", "BG-I7: Samsung Internet");
   assertEqual([detectAudioPlatform({ userAgent: UA.androidFirefox }).browser, detectAudioPlatform({ userAgent: UA.androidFirefox }).engine], ["firefox", "gecko"], "BG-I7: Android の Firefox");
   assertEqual(detectAudioPlatform({ userAgent: UA.androidEdge }).browser, "edge", "BG-I7: Android の Edge");
   assertEqual(detectAudioPlatform({ userAgent: UA.androidWebView }).isInAppBrowser, true, "BG-I7: Android のアプリの中の表示（WebView）");
-  assertEqual(chooseTrackSwitchStrategy(detectAudioPlatform({ userAgent: UA.windowsChrome })), "ended", "BG-I8: パソコンは従来の方式（既存の動きを保つ）");
-  assertEqual(chooseTrackSwitchStrategy(iphone, "ended"), "ended", "BG-I9: 確認用の設定で、iPhone でも従来の方式に戻せる");
-  assertEqual(chooseTrackSwitchStrategy(android, "loop-wrap"), "loop-wrap", "BG-I9: 確認用の設定で、Android でもループ検出方式を試せる");
-  assertEqual(chooseTrackSwitchStrategy(android, "変な値"), "ended", "BG-I9: 壊れた設定値は「自動」として扱う");
+  assertEqual(chooseTrackSwitchStrategy(detectAudioPlatform({ userAgent: UA.windowsChrome })), "ended", "BG-I8: パソコンは標準（既存の動きを保つ）");
+  assertEqual(
+    Object.values(UA).map((ua) => chooseTrackSwitchStrategy(detectAudioPlatform({ userAgent: ua, maxTouchPoints: 5 }))),
+    Object.values(UA).map(() => "ended"),
+    "BG-I8: 設定を変えない限り、どの端末・ブラウザでも標準の切り替え",
+  );
+  assertEqual(chooseTrackSwitchStrategy(iphone, "loop-wrap"), "loop-wrap", "BG-I9: 開発者向けの設定を選んだときだけ、iPhone で実験的なループ検出を試せる");
+  assertEqual(chooseTrackSwitchStrategy(android, "loop-wrap"), "loop-wrap", "BG-I9: Android でも同じく試せる（比べるため）");
+  assertEqual([chooseTrackSwitchStrategy(android, "変な値"), chooseTrackSwitchStrategy(iphone, "auto"), chooseTrackSwitchStrategy(iphone, "ended")], ["ended", "ended", "ended"], "BG-I9: 壊れた値・以前の版の値（auto・ended）は標準");
   assertEqual(detectAudioPlatform({}).os, "other", "BG-I10: 何も分からなくても落ちない");
   assertEqual(describeAudioPlatform(pwa).includes("ホーム画面に追加したアプリ"), true, "BG-I11: 日本語の説明に PWA かどうかが入る");
 
@@ -974,13 +1004,19 @@ function runPlatformTests() {
     const map = new Map();
     return { getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k), map };
   })();
-  assertEqual(readTrackSwitchOverride(fakeStorage), "auto", "BG-I13: 保存が無ければ「自動」");
-  writeTrackSwitchOverride("ended", fakeStorage);
-  assertEqual([readTrackSwitchOverride(fakeStorage), fakeStorage.map.get(TRACK_SWITCH_OVERRIDE_STORAGE_KEY)], ["ended", "ended"], "BG-I13: 確認用の設定を保存できる");
-  writeTrackSwitchOverride("auto", fakeStorage);
-  assertEqual(fakeStorage.map.has(TRACK_SWITCH_OVERRIDE_STORAGE_KEY), false, "BG-I13: 「自動」に戻すと保存を消す");
+  assertEqual(readTrackSwitchOverride(fakeStorage), "standard", "BG-I13: 保存が無ければ「標準」");
+  writeTrackSwitchOverride("loop-wrap", fakeStorage);
+  assertEqual([readTrackSwitchOverride(fakeStorage), fakeStorage.map.get(TRACK_SWITCH_OVERRIDE_STORAGE_KEY)], ["loop-wrap", "loop-wrap"], "BG-I13: 実験的な方式を選んだことを保存できる");
+  writeTrackSwitchOverride("standard", fakeStorage);
+  assertEqual(fakeStorage.map.has(TRACK_SWITCH_OVERRIDE_STORAGE_KEY), false, "BG-I13: 「標準」に戻すと保存を消す");
+  fakeStorage.setItem(TRACK_SWITCH_OVERRIDE_STORAGE_KEY, "ended");
+  assertEqual(readTrackSwitchOverride(fakeStorage), "standard", "BG-I13: 以前の版の値（ended）は「標準」");
   fakeStorage.setItem(TRACK_SWITCH_OVERRIDE_STORAGE_KEY, "broken");
-  assertEqual(readTrackSwitchOverride(fakeStorage), "auto", "BG-I13: 壊れた保存は「自動」");
+  assertEqual(readTrackSwitchOverride(fakeStorage), "standard", "BG-I13: 壊れた保存は「標準」");
+  assertEqual(applyMusicDevToolsUrlFlag("", fakeStorage), false, "BG-I15: 開発者向けの道具は、ふだんは出さない");
+  assertEqual(applyMusicDevToolsUrlFlag("?musicdev=on", fakeStorage), true, "BG-I15: URL に ?musicdev=on を付けて開くと出す");
+  assertEqual([applyMusicDevToolsUrlFlag("?x=1", fakeStorage), fakeStorage.map.get(MUSIC_DEV_TOOLS_STORAGE_KEY)], [true, "on"], "BG-I15: 一度出したら、その端末では出し続ける");
+  assertEqual(applyMusicDevToolsUrlFlag("?musicdev=off", fakeStorage), false, "BG-I15: ?musicdev=off で消える");
   const throwingStorage = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); }, removeItem() { throw new Error("blocked"); } };
   let threw = false;
   try {
@@ -1038,7 +1074,7 @@ export async function runBackgroundAudioWiringTests() {
   const sw = await fetchText("sw.js");
   const shellStart = sw.indexOf("const APP_SHELL_FILES = [");
   const shellBody = sw.slice(shellStart, sw.indexOf("];", shellStart));
-  const newFiles = ["./js/continuousPlayEngine.js", "./js/mediaSessionBridge.js", "./js/audioPlatform.js", "./js/musicPlaybackDiagnostics.js"];
+  const newFiles = ["./js/continuousPlayEngine.js", "./js/mediaSessionBridge.js", "./js/audioPlatform.js", "./js/musicPlaybackDiagnostics.js", "./js/musicStopAnalysis.js", "./js/musicDevTools.js"];
   assertEqual(newFiles.filter((file) => !shellBody.includes(`"${file}"`)), [], "BG-K1: 新しいファイルはオフラインでも使えるよう sw.js の APP_SHELL_FILES に入っている");
   assertEqual(sw.includes('const CACHE_VERSION = "v422";'), true, "BG-K1: CACHE_VERSION は上げていない（統合のときに決める）");
 
@@ -1049,7 +1085,7 @@ export async function runBackgroundAudioWiringTests() {
   assertEqual(/audioElement\.play\(\)/.test(play), false, "BG-K2: <audio> の play() を直接呼ぶのは engine だけ");
   assertEqual(play.includes("audioSession.type ="), false, "BG-K3: Audio Session の種類はアプリから変えない（効果音のふるまいを変えないため。DESIGN.md）");
 
-  const newSources = await Promise.all(["js/continuousPlayEngine.js", "js/mediaSessionBridge.js", "js/audioPlatform.js", "js/musicPlaybackDiagnostics.js", "js/continuousPlay.js"].map(fetchText));
+  const newSources = await Promise.all(["js/continuousPlayEngine.js", "js/mediaSessionBridge.js", "js/audioPlatform.js", "js/musicPlaybackDiagnostics.js", "js/musicStopAnalysis.js", "js/musicDevTools.js", "js/continuousPlay.js"].map(fetchText));
   const joined = newSources.join("\n");
   assertEqual(
     [/setInterval\(/.test(joined), /createElement\(["']video/.test(joined), /data:audio/.test(joined), /new (window\.)?AudioContext/.test(joined)],
@@ -1057,13 +1093,13 @@ export async function runBackgroundAudioWiringTests() {
     "BG-K4: 無音ループ・隠し動画・頻繁なタイマーなど、OS の制限を回避する不自然な方法を使っていない",
   );
   // 「prefetch（先読み）」の関数名を通信と取り違えないよう、fetch( の前が英字でないものだけを数える
-  assertEqual(/(^|[^A-Za-z])fetch\(|XMLHttpRequest|sendBeacon|firebase/i.test(newSources.slice(0, 4).join("\n")), false, "BG-K5: 新しいファイルは外部へ通信しない（記録は端末の中だけ）");
+  assertEqual(/(^|[^A-Za-z])fetch\(|XMLHttpRequest|sendBeacon|firebase/i.test(newSources.slice(0, 6).join("\n")), false, "BG-K5: 新しいファイルは外部へ通信しない（記録は端末の中だけ）");
 
   const html = await fetchText("index.html");
   const screenStart = html.indexOf('<section id="continuous-play-screen"');
   const screenEnd = html.indexOf("</section>", screenStart);
   const screenHtml = html.slice(screenStart, screenEnd);
-  const ids = ["continuous-play-playback-notice", "continuous-play-help", "continuous-play-log-copy-button", "continuous-play-log-show-button", "continuous-play-log-clear-button", "continuous-play-log-status", "continuous-play-log-textarea", "continuous-play-track-switch-select", "continuous-play-audio"];
+  const ids = ["continuous-play-playback-notice", "continuous-play-help", "continuous-play-log-copy-button", "continuous-play-log-show-button", "continuous-play-log-clear-button", "continuous-play-log-status", "continuous-play-log-textarea", "continuous-play-dev-tools", "continuous-play-audio"];
   assertEqual(ids.filter((id) => !screenHtml.includes(`id="${id}"`)), [], "BG-K6: 案内と再生の記録の部品が、連続再生画面の中にある");
   assertEqual(html.split('id="continuous-play-audio"').length - 1, 1, "BG-K6: 再生用の <audio> は1つだけ（画面を移っても作り直さない）");
 
@@ -1072,10 +1108,27 @@ export async function runBackgroundAudioWiringTests() {
   const screen = await fetchText("js/continuousPlayScreen.js");
   assertEqual(screen.includes("seekCurrentTrack(elements.seekRange.valueAsNumber)"), true, "BG-K8: 連続再生画面のシークバーは再生の仕組みを通して位置を動かす");
   const debugScreen = await fetchText("js/debugAudioLogScreen.js");
-  assertEqual(debugScreen.includes("formatMusicPlaybackHistoryText()"), true, "BG-K9: 既存の診断ログ画面にも音楽プレイヤーの記録が並ぶ（仕組みを重複させない）");
+  assertEqual(debugScreen.includes("getMusicDiagnosticsReportText()"), true, "BG-K9: 既存の診断ログ画面にも音楽プレイヤーの記録（止まった場面の候補つき）が並ぶ（仕組みを重複させない）");
+  assertEqual(debugScreen.includes('mountMusicDevTools(document.getElementById("debug-audio-music-dev-tools"))'), true, "BG-K11: 開発者向けの道具（切り替え方・印）は管理者用の診断ログ画面にある");
+  assertEqual(html.includes('<div id="debug-audio-music-dev-tools"></div>'), true, "BG-K11: 診断ログ画面に道具の入れ物がある");
+  assertEqual(/<select/.test(screenHtml), false, "BG-K11: ふつうの利用者が見る連続再生画面には、切り替え方を選ぶ欄が無い");
+  assertEqual(screenHtml.includes('<div id="continuous-play-dev-tools" hidden></div>'), true, "BG-K11: 連続再生画面の道具の入れ物は、ふだん隠れている（?musicdev=on の端末だけ出す）");
+  assertEqual(screen.includes("applyMusicDevToolsUrlFlag("), true, "BG-K11: 連続再生画面の道具は、?musicdev=on の印を確かめてから出す");
+  const devTools = await fetchText("js/musicDevTools.js");
+  assertEqual(
+    ['value: "standard"', 'value: "loop-wrap"', "TEST_MARKER_KIND.LOCK", "TEST_MARKER_KIND.HOME", "TEST_MARKER_KIND.APP", "TEST_MARKER_KIND.RETURNED"].filter((text) => !devTools.includes(text)),
+    [],
+    "BG-K11: 道具には、標準・実験的な切り替え方と、ロック・ホーム・別アプリ・戻った の印がある",
+  );
+  // 浮く［戻る］を避ける印（統合候補の js/floatingBack.js が読む）。このブランチの floatingBack.js は変えない
+  assertEqual(
+    [screenHtml.includes('<div class="continuous-play-controls" data-floating-back-avoid>'), screenHtml.includes('<div class="continuous-play-seek-row" data-floating-back-avoid>')],
+    [true, true],
+    "BG-K12: 連続再生の操作の帯（前の曲・再生・次の曲）とシークバーの帯に、浮く［戻る］を避ける印がある",
+  );
 
   const css = await fetchText("css/style.css");
-  const selectRule = css.slice(css.indexOf(".continuous-play-help-select {"), css.indexOf("}", css.indexOf(".continuous-play-help-select {")));
+  const selectRule = css.slice(css.indexOf(".music-dev-tools-select {"), css.indexOf("}", css.indexOf(".music-dev-tools-select {")));
   const textareaRule = css.slice(css.indexOf(".continuous-play-log-textarea {"), css.indexOf("}", css.indexOf(".continuous-play-log-textarea {")));
   assertEqual([selectRule.includes("font-size: 16px"), textareaRule.includes("font-size: 16px")], [true, true], "BG-K10: 入力欄は 16px（iPhone で勝手に拡大されない）");
 }
@@ -1118,6 +1171,367 @@ export async function runBackgroundAudioStorageTests() {
   }
 }
 
+// ===== 実験的なループ検出の危険（総合レビュー1：既定では使わないが、実機で比べるために危険を確かめておく） =====
+
+async function runLoopWrapRiskTests() {
+  {
+    // 曲の終わりが切れない：終わりの直前では切り替えない（標準・実験的の両方）
+    for (const strategy of [TRACK_SWITCH_STRATEGY.ENDED, TRACK_SWITCH_STRATEGY.LOOP_WRAP]) {
+      const ctx = setupEngine({ strategy });
+      await startPlaying(ctx);
+      [190, 198.5, 199.5, 199.9].forEach((time) => ctx.audio.tick(time));
+      assertEqual(ctx.srcSong(), "s1", `BG-R1(${strategy}): 曲の終わりの直前（残り0.1秒まで）では切り替えない＝曲の終わりを切らない`);
+      ctx.audio.reachEnd();
+      assertEqual(ctx.srcSong(), "s2", `BG-R1(${strategy}): 最後まで流れてから次の曲へ`);
+    }
+  }
+  {
+    // 次の曲の頭：新しい曲は先頭から始まり、すぐもう一度切り替わったりしない
+    const ctx = setupEngine({ strategy: TRACK_SWITCH_STRATEGY.LOOP_WRAP });
+    await startPlaying(ctx);
+    ctx.audio.tick(199.6);
+    ctx.audio.reachEnd();
+    assertEqual([ctx.srcSong(), ctx.audio.currentTime], ["s2", 0], "BG-R2: 次の曲は先頭（0秒）から始まる");
+    await flush();
+    [0.3, 1.0, 1.4].forEach((time) => ctx.audio.tick(time));
+    assertEqual(ctx.srcSong(), "s2", "BG-R2: 次の曲の頭で、もう一度切り替わったりしない");
+    assertEqual(ctx.audio.loop, true, "BG-R2: 次の曲の長さが分かったら、次の曲にもループ検出が使われる");
+  }
+  {
+    // 同じ音が一瞬聞こえる：seeking が届かず timeupdate で気付く端末では、曲の頭が少し流れてから切り替わる。その長さを記録する
+    const ctx = setupEngine({ strategy: TRACK_SWITCH_STRATEGY.LOOP_WRAP });
+    ctx.audio.seekingOnLoop = false;
+    await startPlaying(ctx);
+    ctx.audio.tick(199.7);
+    ctx.audio.reachEnd();
+    const endLog = ctx.logsWithCode(MUSIC_LOG_CODE.TRACK_END).pop();
+    assertEqual([ctx.srcSong(), endLog?.detail?.glimpseSec, endLog?.detail?.detectedBy], ["s2", 0.3, "timeupdate"], "BG-R3: timeupdate で気付く場合、曲の頭が約0.25秒聞こえてから切り替わる（記録に残る）");
+    const ctx2 = setupEngine({ strategy: TRACK_SWITCH_STRATEGY.LOOP_WRAP });
+    await startPlaying(ctx2);
+    ctx2.audio.tick(199.7);
+    ctx2.audio.reachEnd();
+    const endLog2 = ctx2.logsWithCode(MUSIC_LOG_CODE.TRACK_END).pop();
+    assertEqual([endLog2?.detail?.glimpseSec, endLog2?.detail?.detectedBy], [0, "seeking"], "BG-R3: seeking で気付く場合は、曲の頭は聞こえない（0秒）");
+    const ctx3 = setupEngine({ strategy: TRACK_SWITCH_STRATEGY.ENDED });
+    await startPlaying(ctx3);
+    ctx3.audio.reachEnd();
+    const endLog3 = ctx3.logsWithCode(MUSIC_LOG_CODE.TRACK_END).pop();
+    assertEqual([endLog3?.detail?.via, endLog3?.detail?.glimpseSec], ["ended", undefined], "BG-R3: 標準の切り替えでは、曲の頭が聞こえる心配が無い");
+  }
+  {
+    // リピートとの組み合わせ
+    const ctx = setupEngine({ strategy: TRACK_SWITCH_STRATEGY.LOOP_WRAP });
+    await startPlaying(ctx, SONGS.slice(0, 2));
+    ctx.engine.setRepeatMode("one");
+    ctx.audio.tick(199.6);
+    ctx.audio.reachEnd();
+    assertEqual([ctx.srcSong(), ctx.logsWithCode(MUSIC_LOG_CODE.TRACK_END).length], ["s1", 0], "BG-R4: 1曲リピート中は、先頭へ戻っても次の曲へ進まない");
+    ctx.engine.goToNext();
+    await flush();
+    ctx.engine.setRepeatMode("none");
+    assertEqual(ctx.audio.loop, false, "BG-R4: 最後の曲で1曲リピートをやめると、ループも外れる（普通に終わる）");
+    ctx.engine.setRepeatMode("all");
+    assertEqual(ctx.audio.loop, true, "BG-R4: 最後の曲で全体リピートにすると、次（先頭）があるのでループ検出が使われる");
+    ctx.engine.setRepeatMode("none");
+    ctx.audio.reachEnd();
+    await flush();
+    assertEqual(ctx.engine.getState().status, PLAYBACK_STATUS.FINISHED, "BG-R4: リピートなしに戻したら、最後まで流れて終わる");
+  }
+  {
+    const ctx = setupEngine({ strategy: TRACK_SWITCH_STRATEGY.LOOP_WRAP });
+    await startPlaying(ctx, SONGS.slice(0, 1));
+    ctx.engine.setRepeatMode("all");
+    ctx.audio.tick(199.6);
+    ctx.audio.reachEnd();
+    await flush();
+    assertEqual([ctx.srcSong(), ctx.audio.srcHistory.length, ctx.engine.getState().status], ["s1", 1, PLAYBACK_STATUS.PLAYING], "BG-R4: 1曲だけの全体リピートは、読み直さずにそのまま続く");
+  }
+  {
+    // 短い曲：実験的なループ検出は使わない（終わり付近と先頭付近が近すぎて取り違えるため）
+    const ctx = setupEngine({ strategy: TRACK_SWITCH_STRATEGY.LOOP_WRAP });
+    ctx.audio.nextDuration = 6;
+    await startPlaying(ctx);
+    assertEqual(ctx.audio.loop, false, `BG-R5: ${ENGINE_TIMING.LOOP_WRAP_MIN_DURATION_SEC}秒より短い曲はループにしない`);
+    ctx.audio.tick(5.5);
+    ctx.audio.currentTime = 0.4; // 本人がシークで先頭へ戻しても
+    ctx.audio.dispatch("seeking");
+    assertEqual(ctx.srcSong(), "s1", "BG-R5: 短い曲で先頭へ戻しても、曲の終わりと取り違えない");
+    ctx.audio.reachEnd();
+    assertEqual(ctx.srcSong(), "s2", "BG-R5: 短い曲は標準（曲の終わりの知らせ）で次へ進む");
+  }
+  {
+    // 長さちょうど下限の曲・下限より少し長い曲
+    const ctx = setupEngine({ strategy: TRACK_SWITCH_STRATEGY.LOOP_WRAP });
+    ctx.audio.nextDuration = ENGINE_TIMING.LOOP_WRAP_MIN_DURATION_SEC;
+    await startPlaying(ctx);
+    assertEqual(ctx.audio.loop, true, "BG-R5: 下限の長さの曲はループ検出を使う");
+    ctx.audio.tick(ENGINE_TIMING.LOOP_WRAP_MIN_DURATION_SEC - 0.3);
+    ctx.audio.reachEnd();
+    assertEqual(ctx.srcSong(), "s2", "BG-R5: 下限の長さの曲でも、先頭へ戻ったのを見つけて次の曲へ");
+  }
+  {
+    // 曲の終わりから次の曲が鳴り始めるまでの時間を記録する（標準と実験的な方式を、実機の記録で比べるため）
+    const ctx = setupEngine({ strategy: TRACK_SWITCH_STRATEGY.ENDED });
+    await startPlaying(ctx);
+    ctx.audio.reachEnd();
+    ctx.advance(40);
+    await flush();
+    const switchLog = ctx.logsWithCode(MUSIC_LOG_CODE.SWITCH_DONE).pop();
+    assertEqual([switchLog?.detail?.via, switchLog?.detail?.gapMs], ["ended", 40], "BG-R6: 曲の終わりから次の曲が鳴るまでの時間が記録に残る");
+  }
+}
+
+// ===== 本人が止めた音楽を勝手に再開しない・表示を実際と一致させる（総合レビュー4） =====
+
+async function runNoAutoResumeTests() {
+  const scenarios = [
+    { name: "本人の一時停止", act: (ctx) => ctx.engine.togglePlayPause(), status: PLAYBACK_STATUS.PAUSED },
+    { name: "アプリの外での停止", act: (ctx) => ctx.audio.externalPause(), status: PLAYBACK_STATUS.INTERRUPTED },
+    { name: "ほかのアプリ内音声", act: (ctx) => ctx.engine.yieldToOtherAudio(), status: PLAYBACK_STATUS.PAUSED },
+  ];
+  for (const scenario of scenarios) {
+    const ctx = setupEngine();
+    await startPlaying(ctx);
+    scenario.act(ctx);
+    await flush();
+    const playCallsBefore = ctx.audio.playCalls.length;
+    ctx.setVisibility("hidden");
+    ctx.engine.handleVisibilityChange("hidden");
+    ctx.advance(60000);
+    ctx.setVisibility("visible");
+    ctx.engine.handleVisibilityChange("visible");
+    ctx.timers.runUpTo(60000);
+    await flush();
+    const state = ctx.engine.getState();
+    assertEqual([ctx.audio.playCalls.length, state.status, state.isActive], [playCallsBefore, scenario.status, false], `BG-N1: ${scenario.name}のあと、画面を離れて戻っても勝手に再開しない（表示は ▶）`);
+  }
+  {
+    const ctx = setupEngine();
+    ctx.audio.playMode = "NotAllowedError";
+    await startPlaying(ctx);
+    ctx.engine.handleVisibilityChange("visible");
+    await flush();
+    assertEqual([ctx.audio.playCalls.length, ctx.engine.getState().status, ctx.engine.getState().notice?.kind], [1, PLAYBACK_STATUS.PAUSED, "playBlocked"], "BG-N2: 再生が許可されなかったときは、▶ の案内を出したまま待つ（勝手に何度も試さない）");
+  }
+  {
+    const ctx = setupEngine();
+    await startPlaying(ctx);
+    ["s2", "s3", "s4"].forEach((id) => ctx.store.available.delete(id));
+    ctx.engine.jumpToIndex(3);
+    await flush(6);
+    const state = ctx.engine.getState();
+    assertEqual([state.status, state.isActive, ctx.audio.paused], [PLAYBACK_STATUS.ERROR, false, true], "BG-N3: 再生できないときは、表示も音も止まっている状態で一致する");
+    ctx.store.available.add("s4");
+    ctx.engine.togglePlayPause();
+    await flush();
+    assertEqual([ctx.engine.getState().status, ctx.srcSong()], [PLAYBACK_STATUS.PLAYING, "s4"], "BG-N3: 音源が戻れば、▶ で読み込み直して再生できる");
+  }
+}
+
+// ===== Android・Media Session が無い環境でも基本の再生が壊れない（総合レビュー6・モックでの確認） =====
+
+function navigatorVariant(kind) {
+  if (kind === "none") return { navigatorLike: {}, mediaSession: null };
+  if (kind === "partial") {
+    // Firefox for Android のように、API はあるが一部の操作・位置の知らせが無い
+    const fake = createFakeNavigator({ throwFor: ["stop", "seekto", "previoustrack"], withPositionState: false });
+    return fake;
+  }
+  return createFakeNavigator();
+}
+
+async function runPlatformMatrixTests() {
+  const cases = [
+    { name: "Android Chrome", env: { userAgent: UA.androidChrome, maxTouchPoints: 5, hasMediaSession: true }, nav: "full", metadata: true },
+    { name: "Android PWA（インストール）", env: { userAgent: UA.androidChrome, maxTouchPoints: 5, displayModeStandalone: true, hasMediaSession: true }, nav: "full", metadata: true },
+    { name: "Samsung Internet", env: { userAgent: UA.androidSamsung, maxTouchPoints: 5, hasMediaSession: true }, nav: "full", metadata: true },
+    { name: "Firefox for Android", env: { userAgent: UA.androidFirefox, maxTouchPoints: 5, hasMediaSession: true }, nav: "partial", metadata: true },
+    { name: "Android Edge", env: { userAgent: UA.androidEdge, maxTouchPoints: 5, hasMediaSession: true }, nav: "full", metadata: true },
+    { name: "Android WebView（Media Session なし）", env: { userAgent: UA.androidWebView, maxTouchPoints: 5 }, nav: "none", metadata: false },
+    { name: "iPhone Safari", env: { userAgent: UA.iphoneSafari, maxTouchPoints: 5, hasMediaSession: true }, nav: "full", metadata: true },
+    { name: "iPhone PWA", env: { userAgent: UA.iphonePwa, maxTouchPoints: 5, displayModeStandalone: true, hasMediaSession: true }, nav: "full", metadata: true },
+    { name: "古い iPhone（Media Session なし）", env: { userAgent: UA.iphoneSafari.replace("17_5", "14_8"), maxTouchPoints: 5 }, nav: "none", metadata: false },
+    { name: "Windows Chrome", env: { userAgent: UA.windowsChrome, hasMediaSession: true }, nav: "full", metadata: true },
+  ];
+  for (const testCase of cases) {
+    const platform = detectAudioPlatform(testCase.env);
+    const strategy = chooseTrackSwitchStrategy(platform);
+    const ctx = setupEngine({ strategy });
+    const nav = navigatorVariant(testCase.nav);
+    let threw = null;
+    try {
+      const bridge = createMediaSessionBridge({
+        navigatorLike: nav.navigatorLike,
+        MediaMetadataCtor: testCase.metadata ? FakeMediaMetadata : undefined,
+        audioElement: ctx.audio,
+        actions: {
+          play: () => ctx.engine.resume(),
+          pause: () => ctx.engine.pause(),
+          stop: () => ctx.engine.pause(),
+          previous: () => ctx.engine.goToPrevious(),
+          next: () => ctx.engine.goToNext(),
+          seekTo: (sec) => ctx.engine.seekTo(sec),
+        },
+      });
+      ctx.engine.onStateChange((state) => bridge.sync(state));
+      await startPlaying(ctx);
+      const started = ctx.engine.getState().status;
+      ctx.audio.reachEnd(); // 曲の終わり → 次の曲
+      await flush();
+      const afterEnd = [ctx.engine.getState().currentIndex, ctx.engine.getState().status];
+      ctx.audio.externalPause(); // 通話など
+      const interrupted = ctx.engine.getState().status;
+      ctx.engine.togglePlayPause(); // ▶ で再開
+      await flush();
+      const resumed = ctx.engine.getState().status;
+      const title = nav.mediaSession ? nav.mediaSession.metadata?.title ?? null : null;
+      ctx.engine.stop();
+      assertEqual(
+        [strategy, started, afterEnd, interrupted, resumed, ctx.engine.getState().status],
+        ["ended", PLAYBACK_STATUS.PLAYING, [1, PLAYBACK_STATUS.PLAYING], PLAYBACK_STATUS.INTERRUPTED, PLAYBACK_STATUS.PLAYING, PLAYBACK_STATUS.IDLE],
+        `BG-M1: ${testCase.name}：再生・曲の終わりで次へ・外部の停止・▶ で再開・停止が動く（標準の切り替え）`,
+      );
+      if (nav.mediaSession) {
+        assertEqual(title, "曲2", `BG-M2: ${testCase.name}：ロック画面・通知欄に曲名が出る`);
+      } else {
+        assertEqual(nav.navigatorLike.mediaSession, undefined, `BG-M2: ${testCase.name}：Media Session が無くても何もしない（再生は上のとおり動く）`);
+      }
+    } catch (error) {
+      threw = error?.message ?? String(error);
+    }
+    assertEqual(threw, null, `BG-M3: ${testCase.name}：途中でエラーにならない`);
+  }
+}
+
+// ===== 止まった場面の候補（総合レビュー3） =====
+
+function entryAt(baseMs, offsetSec, code, detail) {
+  return { t: new Date(baseMs + offsetSec * 1000).toISOString(), l: code, c: code, d: detail };
+}
+
+function runStopAnalysisTests() {
+  const base = Date.parse("2026-12-03T09:00:00.000Z");
+  const C = MUSIC_LOG_CODE;
+  const playing = (offset, song = "曲1") => [entryAt(base, offset, C.LOAD_START, { song, origin: "app" }), entryAt(base, offset + 0.1, C.PLAYING, { song })];
+  const scene = (entries) => analyzeMusicStops(entries).stops.map((stop) => stop.scene);
+
+  assertEqual(
+    scene([entryAt(base, 0, C.BOOT, {}), ...playing(1), entryAt(base, 10, C.MARKER, { kind: TEST_MARKER_KIND.LOCK }), entryAt(base, 12, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 15, C.INTERRUPTED, { cause: "pause-event", song: "曲1", t: 20, d: 200 })]),
+    [STOP_SCENE.AFTER_LOCK],
+    "BG-S1: 印「ロックする」のあと画面が隠れて、すぐ止まった →「ロック直後」",
+  );
+  assertEqual(
+    scene([...playing(1), entryAt(base, 10, C.MARKER, { kind: TEST_MARKER_KIND.APP }), entryAt(base, 12, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 15, C.INTERRUPTED, { cause: "pause-event" })]),
+    [STOP_SCENE.AFTER_APP],
+    "BG-S1: 印「別アプリへ」→「別アプリへ移った直後」",
+  );
+  assertEqual(
+    scene([...playing(1), entryAt(base, 10, C.MARKER, { kind: TEST_MARKER_KIND.HOME }), entryAt(base, 12, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 15, C.INTERRUPTED, { cause: "pause-event" })]),
+    [STOP_SCENE.AFTER_HOME],
+    "BG-S1: 印「ホームへ」→「ホーム画面へ戻った直後」",
+  );
+  assertEqual(
+    scene([...playing(1), entryAt(base, 12, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 15, C.INTERRUPTED, { cause: "pause-event" })]),
+    [STOP_SCENE.AFTER_HIDE],
+    "BG-S1: 印が無ければ「画面が隠れた直後（区別できない）」",
+  );
+  assertEqual(
+    scene([...playing(1), entryAt(base, 10, C.MARKER, { kind: TEST_MARKER_KIND.LOCK }), entryAt(base, 400, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 403, C.INTERRUPTED, { cause: "pause-event" })]),
+    [STOP_SCENE.AFTER_HIDE],
+    "BG-S1: 古い印（2分より前）は使わない",
+  );
+  assertEqual(
+    scene([...playing(1), entryAt(base, 12, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 100, C.INTERRUPTED, { cause: "pause-event", t: 99, d: 200 })]),
+    [STOP_SCENE.MID_SONG_HIDDEN],
+    "BG-S2: 画面が隠れてしばらくしてから止まった →「画面が隠れている間の、曲の途中」",
+  );
+  assertEqual(
+    scene([...playing(1), entryAt(base, 12, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 200, C.TRACK_END, { via: "ended", song: "曲1" }), ...playing(200.01, "曲2"), entryAt(base, 202, C.INTERRUPTED, { cause: "pause-event", song: "曲2" })]),
+    [STOP_SCENE.RIGHT_AFTER_END],
+    "BG-S3: 次の曲が鳴り始めてすぐ止まった →「曲が終わった直後」",
+  );
+  const stall = analyzeMusicStops([...playing(1), entryAt(base, 12, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 200, C.TRACK_END, { via: "ended", song: "曲1" }), entryAt(base, 200.01, C.LOAD_START, { song: "曲2", origin: "ended" }), entryAt(base, 900, C.VISIBILITY, { visibilityState: "visible" })]);
+  assertEqual(
+    [stall.stops.map((stop) => stop.scene), stall.stops[0]?.song, stall.stops[0]?.cause],
+    [[STOP_SCENE.DURING_SWITCH], "曲2", "switch-stall"],
+    "BG-S4: 次の曲の切り替えが、戻るまで進まなかった →「次の曲への切り替え中」",
+  );
+  assertEqual(
+    scene([...playing(1), entryAt(base, 12, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 200, C.TRACK_END, { via: "ended" }), entryAt(base, 200.01, C.LOAD_START, { song: "曲2", origin: "ended" }), entryAt(base, 200.05, C.PLAY_FAIL, { name: "NotAllowedError", song: "曲2" })]),
+    [STOP_SCENE.DURING_SWITCH],
+    "BG-S4: 切り替えの途中で再生を始められなかった →「次の曲への切り替え中」",
+  );
+  assertEqual(
+    scene([...playing(1), entryAt(base, 12, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 600, C.VISIBILITY, { visibilityState: "visible" }), entryAt(base, 600.01, C.INTERRUPTED, { cause: "resync" })]),
+    [STOP_SCENE.FOUND_ON_RETURN],
+    "BG-S5: 戻ったときに止まっていたと分かった（いつ止まったかは記録に無い）",
+  );
+  assertEqual(
+    scene([...playing(1), entryAt(base, 12, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 600, C.VISIBILITY, { visibilityState: "visible" }), entryAt(base, 603, C.INTERRUPTED, { cause: "pause-event" })]),
+    [STOP_SCENE.ON_RETURN],
+    "BG-S6: 戻った直後に止まった →「アプリへ戻った直後」",
+  );
+  assertEqual(
+    scene([...playing(1), entryAt(base, 300, C.INTERRUPTED, { cause: "pause-event" })]),
+    [STOP_SCENE.WHILE_VISIBLE],
+    "BG-S7: 画面を見ている間に止まった",
+  );
+  assertEqual(scene([entryAt(base, 0, C.PREVIOUS_SESSION_CUT, {}), entryAt(base, 0, C.BOOT, {})]), [STOP_SCENE.APP_TERMINATED], "BG-S8: 前回の起動が再生中のまま途切れた →「アプリごと終了した可能性」");
+  const userOnly = analyzeMusicStops([...playing(1), entryAt(base, 20, C.PAUSE, { reason: "user" }), entryAt(base, 30, C.YIELD, {}), entryAt(base, 31, C.PAUSE, { reason: "conflict" })]);
+  assertEqual([userOnly.stops.length, userOnly.counts.userPause, userOnly.counts.yieldToOtherAudio], [0, 1, 1], "BG-S9: 本人の一時停止・ほかの音声への譲り渡しは、止まった候補に数えない");
+  const summary = formatMusicStopSummary(stall, { formatTime: () => "12/3 18:15:00" });
+  assertEqual(
+    [summary.includes("止まった場面の候補"), summary.includes("断定ではありません"), summary.includes("【次の曲への切り替え中】"), summary.includes("曲「曲2」"), summary.includes("記録されません")],
+    [true, true, true, true, true],
+    "BG-S10: 要約に、場面・曲名・推定であること・記録できない時間があることが書かれる",
+  );
+  assertEqual(formatMusicStopSummary(analyzeMusicStops([])).includes("止まった候補は見つかりませんでした"), true, "BG-S10: 候補が無いときもそう書く");
+  assertEqual(analyzeMusicStops([{ t: "壊れた時刻", c: C.INTERRUPTED }, null, { c: C.INTERRUPTED, t: new Date(base).toISOString(), d: "文字だけの詳細" }]).stops.length, 1, "BG-S11: 壊れた記録が混ざっても落ちない");
+  assertEqual(Object.keys(STOP_SCENE_LABELS).length, Object.keys(STOP_SCENE).length, "BG-S12: すべての場面に日本語の名前がある");
+}
+
+// エンジンが実際に出す記録から、場面が正しく分かれるか（記録の種類のつながりの確認）
+async function runEngineStopAnalysisTests() {
+  {
+    const ctx = setupEngine();
+    await startPlaying(ctx);
+    ctx.logs.push({ t: new Date().toISOString(), c: MUSIC_LOG_CODE.MARKER, d: { kind: TEST_MARKER_KIND.LOCK } });
+    ctx.logs[ctx.logs.length - 1].t = ctx.logs[ctx.logs.length - 2].t;
+    ctx.setVisibility("hidden");
+    ctx.engine.handleVisibilityChange("hidden");
+    ctx.advance(3000);
+    ctx.audio.externalPause();
+    const result = analyzeMusicStops(ctx.logs);
+    assertEqual([result.stops.map((stop) => stop.scene), result.stops[0]?.song], [[STOP_SCENE.AFTER_LOCK], "曲1"], "BG-S13: エンジンの記録から「ロック直後」と分かる");
+  }
+  {
+    const ctx = setupEngine();
+    ctx.store.deferIds.add("s2");
+    await startPlaying(ctx);
+    ctx.setVisibility("hidden");
+    ctx.engine.handleVisibilityChange("hidden");
+    ctx.advance(200000);
+    ctx.audio.reachEnd(); // 曲の終わり → 次の曲の読み込みが進まない（先読みも間に合っていない）
+    ctx.advance(300000);
+    ctx.setVisibility("visible");
+    ctx.engine.handleVisibilityChange("visible");
+    const result = analyzeMusicStops(ctx.logs);
+    assertEqual([result.stops.map((stop) => stop.scene), result.stops[0]?.song], [[STOP_SCENE.DURING_SWITCH], "曲2"], "BG-S14: エンジンの記録から「次の曲への切り替え中に進まなかった」と分かる");
+  }
+  {
+    const ctx = setupEngine();
+    await startPlaying(ctx);
+    ctx.setVisibility("hidden");
+    ctx.engine.handleVisibilityChange("hidden");
+    ctx.advance(600000);
+    ctx.audio.paused = true; // 知らせが届かないまま止まっていた
+    ctx.setVisibility("visible");
+    ctx.engine.handleVisibilityChange("visible");
+    const result = analyzeMusicStops(ctx.logs);
+    assertEqual(result.stops.map((stop) => stop.scene), [STOP_SCENE.FOUND_ON_RETURN], "BG-S15: エンジンの記録から「戻ったときに止まっていたと分かった」と分かる");
+  }
+}
+
 // tests.html から呼ぶ入口（偽物を使う部分。Node でも動く）。
 export async function runBackgroundAudioTests() {
   await runStartTests();
@@ -1130,4 +1544,9 @@ export async function runBackgroundAudioTests() {
   await runEngineWithMediaSessionTests();
   runPlatformTests();
   runDiagnosticsMarkerTests();
+  await runLoopWrapRiskTests();
+  await runNoAutoResumeTests();
+  await runPlatformMatrixTests();
+  runStopAnalysisTests();
+  await runEngineStopAnalysisTests();
 }

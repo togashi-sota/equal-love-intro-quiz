@@ -389,6 +389,9 @@ const APP_SHELL_FILES = [
   "./js/mediaSessionBridge.js",
   "./js/audioPlatform.js",
   "./js/musicPlaybackDiagnostics.js",
+  // 【2026-12-03 夕方追加】止まった場面の候補（記録の要約）・開発者向けの道具（切り替え方・印）
+  "./js/musicStopAnalysis.js",
+  "./js/musicDevTools.js",
   "./js/continuousPlayScreen.js",
   "./js/continuousPlayQueueScreen.js",
   "./js/songPickSelection.js", // 【2026-11-01 r8-music】曲を選んで再生

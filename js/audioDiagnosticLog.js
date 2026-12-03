@@ -172,14 +172,22 @@ function persistMusicHistory() {
 }
 
 // 音楽プレイヤーの出来事を1件記録する（共有タイムライン＋端末に残る記録の両方）。
-export function recordMusicPlaybackDiagnostic(label, detail) {
+// code：記録の種類（短い英字。js/continuousPlayEngine.js の MUSIC_LOG_CODE）。「止まった場面の候補」を
+// 機械的に作るために使う（js/musicStopAnalysis.js）。無くてもよい（2026-12-03 夕方に追加）。
+export function recordMusicPlaybackDiagnostic(label, detail, code) {
   recordAudioDiagnostic(`[MUSIC] ${label}`, detail);
   const history = loadMusicHistory();
   const entry = { t: new Date().toISOString(), l: String(label) };
+  if (typeof code === "string" && code !== "") entry.c = code;
   const shortDetail = shortenDetail(detail);
   if (shortDetail !== undefined) entry.d = shortDetail;
   history.push(entry);
   persistMusicHistory();
+}
+
+// 端末に残っている音楽プレイヤーの記録そのもの（古い順の写し）。「止まった場面の候補」を作るのに使う。
+export function getMusicPlaybackHistoryEntries() {
+  return loadMusicHistory().map((entry) => ({ ...entry }));
 }
 
 // 端末に残っている音楽プレイヤーの記録を、コピーしやすいテキストにする（古い順）。

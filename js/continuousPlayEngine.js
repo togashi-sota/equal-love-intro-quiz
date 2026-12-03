@@ -52,11 +52,54 @@ export const PAUSE_REASON = Object.freeze({
 });
 
 // 曲の切り替え方（js/audioPlatform.js の chooseTrackSwitchStrategy() が決める）。
-// - ended     : 曲の終わり（ended の知らせ）で次の曲へ。Android・PC など。
-// - loop-wrap : 曲を「ループ再生」の設定で流し、終わりから先頭へ戻った瞬間を見つけて次の曲へ。
-//               iPhone・iPad で、画面ロック中に曲が終わると次の曲を始められない問題への対策
-//               （曲が「終わった」状態を作らないことで、再生を途切れさせない。DESIGN.md 参照）。
+// - ended     : 【標準・すべての端末の既定】曲の終わり（ended の知らせ）で、先読みしておいた次の曲へ
+//               待たずに切り替える。
+// - loop-wrap : 【実験的・既定では使わない】曲を「ループ再生」の設定で流し、終わりから先頭へ戻った瞬間を
+//               見つけて次の曲へ。iPhone・iPad で、画面ロック中に曲が終わると次の曲を始められない
+//               （と報告されている）問題への対策候補。実機で効果が確かめられるまでは、開発者向けの
+//               診断画面から本人が選んだときだけ使う（2026-12-03 夕方の総合レビューで既定を無効に変更）。
+//               危険（曲の頭が一瞬聞こえる・短い曲・リピートとの組み合わせ）は DESIGN.md と
+//               tests/backgroundAudio.test.js の「実験的なループ検出の危険」で確かめている。
 export const TRACK_SWITCH_STRATEGY = Object.freeze({ ENDED: "ended", LOOP_WRAP: "loop-wrap" });
+
+// 診断ログの「種類」（記録を機械的に読み分けるための短い英字。js/musicStopAnalysis.js が
+// 「止まった場面の候補」を作るときに使う。画面には出さない）。
+export const MUSIC_LOG_CODE = Object.freeze({
+  BOOT: "boot",
+  PREVIOUS_SESSION_CUT: "prev-cut",
+  MARKER: "marker",
+  VISIBILITY: "vis",
+  PAGEHIDE: "pagehide",
+  PAGESHOW: "pageshow",
+  FREEZE: "freeze",
+  PAGE_RESUME: "page-resume",
+  QUEUE: "queue",
+  LOAD_START: "load-start",
+  LOAD_END: "load-end",
+  PREFETCH: "prefetch",
+  PLAY_CALL: "play-call",
+  PLAY_OK: "play-ok",
+  PLAY_FAIL: "play-fail",
+  PLAY_FAIL_STALE: "play-fail-stale",
+  PLAYING: "playing",
+  SWITCH_DONE: "switch-done",
+  START_SLOW: "start-slow",
+  START_SLOW_NOTICE: "start-slow-notice",
+  INTERRUPTED: "interrupted",
+  RESUMED_EXTERNALLY: "resumed-externally",
+  RESYNC_PLAYING: "resync-playing",
+  TRACK_END: "track-end",
+  TRACK_FAIL: "track-fail",
+  FINISHED: "finished",
+  PAUSE: "pause",
+  YIELD: "yield",
+  STOP: "stop",
+  SEEK: "seek",
+  STRATEGY: "strategy",
+  MEDIA_SESSION: "media-session",
+  ELEMENT: "el",
+  OTHER: "other",
+});
 
 // 調整用の数値（意味を名前で分かるようにまとめておく）。
 export const ENGINE_TIMING = Object.freeze({
@@ -67,7 +110,9 @@ export const ENGINE_TIMING = Object.freeze({
   USER_SEEK_GRACE_MS: 1500, // 本人が操作した直後の「先頭へ戻る」は、曲の切り替えと見なさない
   MAX_CONSECUTIVE_FAILURES: 3, // 続けてこの曲数だけ再生できなければ、自動で進むのをやめる
   END_EPSILON_SEC: 0.25, // 「曲の最後にいる」とみなす誤差
-  UNKNOWN_DURATION_WRAP_JUMP_SEC: 10, // 曲の長さが分からないとき、この秒数以上先頭へ戻ったら「1周した」とみなす
+  // 実験的なループ検出を使う曲の長さの下限。これより短い曲・長さが分からない曲は、ループにせず標準の切り替えにする
+  // （短い曲では「終わり付近」と「先頭付近」が近すぎて、本人のシークや一時的な位置の揺れを曲の終わりと取り違えるため）。
+  LOOP_WRAP_MIN_DURATION_SEC: 10,
 });
 
 // 画面に出す案内文（技術的な言葉を使わず、次に何をすればよいかを書く）。
@@ -169,6 +214,7 @@ export function createContinuousPlayEngine(options) {
   let prefetchInFlightSongId = null;
   let prefetchGeneration = 0;
   let upcomingWrapQueue = null; // 全体リピート＋シャッフルで、1周したあとに使う並び（先読みのために前もって決める）
+  let pendingSwitch = null; // 曲の終わりから次の曲が鳴り始めるまでを測るための { since, via }
   const listeners = new Set();
 
   // ---- 状態の読み出し・通知 ----
@@ -240,7 +286,7 @@ export function createContinuousPlayEngine(options) {
       try {
         listener(state);
       } catch (error) {
-        log("状態の通知先でエラー（再生は続ける）", { name: error?.name, message: error?.message });
+        log("状態の通知先でエラー（再生は続ける）", { name: error?.name, message: error?.message }, MUSIC_LOG_CODE.OTHER);
       }
     });
   }
@@ -266,6 +312,11 @@ export function createContinuousPlayEngine(options) {
     };
   }
 
+  // 記録用：画面が見えているかだけ（snapshot より短い）
+  function visibilityOnly() {
+    return { vis: getVisibilityState() };
+  }
+
   function isOurSrcLoaded() {
     return currentObjectUrl !== null && audio.src === currentObjectUrl;
   }
@@ -275,13 +326,21 @@ export function createContinuousPlayEngine(options) {
     return Number.isFinite(duration) && duration > 0 && audio.currentTime >= duration - ENGINE_TIMING.END_EPSILON_SEC;
   }
 
+  // 実験的なループ検出を、今の曲に使ってよいか（曲の長さが分かっていて、十分に長いときだけ）。
+  function isLoopWrapEligibleDuration() {
+    const duration = audio.duration;
+    return Number.isFinite(duration) && duration >= ENGINE_TIMING.LOOP_WRAP_MIN_DURATION_SEC;
+  }
+
   // ループ再生の設定を、今の状況に合わせる。
   // - 1曲リピート：どの端末でもループ再生（曲の終わりで止まらず、そのまま頭から流れる）
-  // - ループ検出方式（iPhone・iPad）：次の曲があるときだけループ再生にし、先頭へ戻った瞬間に次の曲へ切り替える
-  // - リピートなしの最後の曲：ループしない（普通に終わって「最後まで再生しました」になる）
+  // - 実験的なループ検出：次の曲があり、曲の長さが分かって十分長いときだけループ再生にし、先頭へ戻った瞬間に次の曲へ
+  //   （曲の長さが分かるまで〈読み込み直後〉はループにしない。loadedmetadata・durationchange で決め直す）
+  // - 標準・リピートなしの最後の曲：ループしない（普通に終わる）
   function applyLoopAttribute() {
     const hasNext = peekNextAfterNaturalEnd() !== null;
-    const shouldLoop = currentIndex >= 0 && (repeatMode === "one" || (strategy === TRACK_SWITCH_STRATEGY.LOOP_WRAP && hasNext));
+    const useLoopWrap = strategy === TRACK_SWITCH_STRATEGY.LOOP_WRAP && hasNext && isLoopWrapEligibleDuration();
+    const shouldLoop = currentIndex >= 0 && (repeatMode === "one" || useLoopWrap);
     if (audio.loop !== shouldLoop) {
       try {
         audio.loop = shouldLoop;
@@ -303,11 +362,11 @@ export function createContinuousPlayEngine(options) {
     startTimerIds.push(
       setTimer(() => {
         if (token !== requestToken || status !== PLAYBACK_STATUS.LOADING) return;
-        log("再生の開始がまだ終わらない（長時間未完了）", { waitedMs: ENGINE_TIMING.SLOW_START_LOG_MS, ...snapshot() });
+        log("再生の開始がまだ終わらない（長時間未完了）", { waitedMs: ENGINE_TIMING.SLOW_START_LOG_MS, ...snapshot() }, MUSIC_LOG_CODE.START_SLOW);
       }, ENGINE_TIMING.SLOW_START_LOG_MS),
       setTimer(() => {
         if (token !== requestToken || status !== PLAYBACK_STATUS.LOADING) return;
-        log("再生の開始が長く終わらないため、画面に案内を出す", { waitedMs: ENGINE_TIMING.SLOW_START_NOTICE_MS, ...snapshot() });
+        log("再生の開始が長く終わらないため、画面に案内を出す", { waitedMs: ENGINE_TIMING.SLOW_START_NOTICE_MS, song: currentSongOrNull()?.title ?? null, ...snapshot() }, MUSIC_LOG_CODE.START_SLOW_NOTICE);
         notice = { kind: "slowStart", text: NOTICE_TEXT.slowStart };
         notify();
       }, ENGINE_TIMING.SLOW_START_NOTICE_MS),
@@ -352,12 +411,12 @@ export function createContinuousPlayEngine(options) {
           if (generation !== prefetchGeneration) return;
           prefetchInFlightSongId = null;
           prefetched = blob ? { songId: song.id, blob } : null;
-          log("次の曲を先読みした", { song: song.title, found: Boolean(blob), ms: now() - startedAt });
+          log("次の曲を先読みした", { song: song.title, found: Boolean(blob), ms: now() - startedAt }, MUSIC_LOG_CODE.PREFETCH);
         },
         (error) => {
           if (generation !== prefetchGeneration) return;
           prefetchInFlightSongId = null;
-          log("次の曲の先読みに失敗（切り替えのときに読み直す）", { song: song.title, name: error?.name });
+          log("次の曲の先読みに失敗（切り替えのときに読み直す）", { song: song.title, name: error?.name }, MUSIC_LOG_CODE.PREFETCH);
         },
       );
   }
@@ -384,22 +443,22 @@ export function createContinuousPlayEngine(options) {
     // 先読み済みなら、待たずにその場で切り替える（画面ロック中でも、待ち時間を作らないため）。
     let blob = takePrefetchedBlob(song.id);
     if (blob) {
-      log("先読みしておいた音源で切り替える", { song: song.title, origin });
+      log("先読みしておいた音源で切り替える", { song: song.title, origin, prefetched: true, ...visibilityOnly() }, MUSIC_LOG_CODE.LOAD_START);
     } else {
       const startedAt = now();
-      log("音源の読み込み開始", { song: song.title, origin });
+      log("音源の読み込み開始", { song: song.title, origin, prefetched: false, ...visibilityOnly() }, MUSIC_LOG_CODE.LOAD_START);
       try {
         blob = await getAudioBlob(song.id);
       } catch (error) {
         // IndexedDB 自体の失敗も、止まらずに「再生できなかった曲」として扱う（2026-09-07 の修正と同じ考え方）
-        log("音源の読み込みでエラー", { song: song.title, name: error?.name, message: error?.message });
+        log("音源の読み込みでエラー", { song: song.title, name: error?.name, message: error?.message }, MUSIC_LOG_CODE.LOAD_END);
         blob = null;
       }
       if (token !== requestToken) {
-        log("古い読み込みの結果なので使わない", { song: song.title });
+        log("古い読み込みの結果なので使わない", { song: song.title }, MUSIC_LOG_CODE.LOAD_END);
         return;
       }
-      log("音源の読み込み終了", { song: song.title, found: Boolean(blob), ms: now() - startedAt });
+      log("音源の読み込み終了", { song: song.title, found: Boolean(blob), ms: now() - startedAt }, MUSIC_LOG_CODE.LOAD_END);
     }
 
     if (!blob) {
@@ -418,8 +477,10 @@ export function createContinuousPlayEngine(options) {
     srcSongId = song.id;
     srcAttemptSerial = attempt;
     lastObservedTime = 0;
-    applyLoopAttribute();
     audio.src = currentObjectUrl;
+    // 新しい曲の長さはまだ分からない（NaN）ので、ここでは1曲リピートのループだけが付く。
+    // 実験的なループ検出を使うかは、長さが分かったとき（loadedmetadata・durationchange）に決める。
+    applyLoopAttribute();
     // 前の曲の URL は、src を新しい URL に切り替えた「あと」で解放する
     // （今 src に入っている URL を先に解放すると、iPhone で <audio> がエラー状態になることがある：js/audio.js と同じ教訓）。
     if (previousUrl) revokeObjectUrl(previousUrl);
@@ -447,7 +508,7 @@ export function createContinuousPlayEngine(options) {
   // play() を呼び、その結果（成功・失敗・長時間未完了）を見張る。
   function requestPlay(token, origin) {
     intendedPlaying = true;
-    log("play() を呼ぶ", { origin, song: currentSongOrNull()?.title ?? null, ...snapshot() });
+    log("play() を呼ぶ", { origin, song: currentSongOrNull()?.title ?? null, ...snapshot() }, MUSIC_LOG_CODE.PLAY_CALL);
     let playResult;
     try {
       playResult = audio.play();
@@ -461,7 +522,7 @@ export function createContinuousPlayEngine(options) {
     playResult.then(
       () => {
         if (token !== requestToken) return;
-        log("play() 成功", { origin });
+        log("play() 成功", { origin }, MUSIC_LOG_CODE.PLAY_OK);
         markPlaying(token, "play-promise");
       },
       (error) => handlePlayRejected(token, error),
@@ -479,7 +540,12 @@ export function createContinuousPlayEngine(options) {
     isBuffering = false;
     consecutiveFailureCount = 0;
     if (clearsNotice) notice = null;
-    if (!wasPlaying) log("再生中になった", { via, song: currentSongOrNull()?.title ?? null });
+    if (!wasPlaying) log("再生中になった", { via, song: currentSongOrNull()?.title ?? null, ...visibilityOnly() }, MUSIC_LOG_CODE.PLAYING);
+    if (pendingSwitch) {
+      // 曲の終わりから、次の曲が実際に鳴り始めるまでの時間（標準と実験的な方式を、実機の記録で比べるため）
+      log("次の曲が鳴り始めるまでの時間", { gapMs: now() - pendingSwitch.since, via: pendingSwitch.via, ...visibilityOnly() }, MUSIC_LOG_CODE.SWITCH_DONE);
+      pendingSwitch = null;
+    }
     if (changed) notify();
     schedulePrefetch();
   }
@@ -487,11 +553,15 @@ export function createContinuousPlayEngine(options) {
   function handlePlayRejected(token, error) {
     const name = error?.name ?? "Error";
     if (token !== requestToken) {
-      log("古い play() の失敗なので無視する", { name });
+      log("古い play() の失敗なので無視する", { name }, MUSIC_LOG_CODE.PLAY_FAIL_STALE);
       return;
     }
-    log("play() 失敗", { name, message: error?.message, ...snapshot() });
-    if (!intendedPlaying) return; // その間に一時停止された（AbortError など）
+    if (!intendedPlaying) {
+      // その間に一時停止された（AbortError など）。止めたのは本人・アプリなので、止まった候補には数えない
+      log("play() 失敗（その前に一時停止されていた）", { name }, MUSIC_LOG_CODE.PLAY_FAIL_STALE);
+      return;
+    }
+    log("play() 失敗", { name, message: error?.message, song: currentSongOrNull()?.title ?? null, ...snapshot() }, MUSIC_LOG_CODE.PLAY_FAIL);
     if (name === "AbortError") {
       // 同じ曲のまま中断された。実際に止まっているなら、アプリの外からの停止として扱う。
       if (audio.paused) setInterrupted("play-aborted", NOTICE_TEXT.externalPause, "externalPause");
@@ -526,7 +596,8 @@ export function createContinuousPlayEngine(options) {
     pauseReason = PAUSE_REASON.EXTERNAL;
     isBuffering = false;
     notice = { kind, text };
-    log("アプリの外で止められたと判断", { cause, ...snapshot() });
+    pendingSwitch = null;
+    log("アプリの外で止められたと判断", { cause, song: currentSongOrNull()?.title ?? null, ...snapshot() }, MUSIC_LOG_CODE.INTERRUPTED);
     notify();
   }
 
@@ -536,7 +607,7 @@ export function createContinuousPlayEngine(options) {
     if (attempt !== attemptSerial) return; // すでに別の曲へ進んでいる（同じ失敗を二重に扱わない）
     clearStartTimers();
     consecutiveFailureCount += 1;
-    log("曲を再生できなかった", { kind, song: song?.title ?? null, consecutiveFailureCount, ...detail });
+    log("曲を再生できなかった", { kind, song: song?.title ?? null, consecutiveFailureCount, ...detail, ...visibilityOnly() }, MUSIC_LOG_CODE.TRACK_FAIL);
     const upcoming = repeatMode === "one" ? null : peekNextAfterNaturalEnd();
     const upcomingSong = upcoming ? upcoming.queue[upcoming.index] : null;
     const canSkip =
@@ -563,7 +634,10 @@ export function createContinuousPlayEngine(options) {
   }
 
   // 曲が最後まで流れたとき（ended の知らせ、またはループで先頭へ戻ったのを見つけたとき）。
-  function advanceAfterNaturalEnd(via) {
+  // extra：記録に足す情報（ループ検出なら、見つけたときに先頭から何秒の位置だったか＝曲の頭が聞こえた長さの目安）。
+  function advanceAfterNaturalEnd(via, extra = {}) {
+    log("曲の終わり", { via, song: currentSongOrNull()?.title ?? null, ...extra, ...visibilityOnly() }, MUSIC_LOG_CODE.TRACK_END);
+    pendingSwitch = { since: now(), via };
     const upcoming = peekNextAfterNaturalEnd();
     if (!upcoming) {
       finishQueue();
@@ -572,13 +646,14 @@ export function createContinuousPlayEngine(options) {
     const upcomingSong = upcoming.queue[upcoming.index];
     if (via === "loop-wrap" && upcomingSong?.id === srcSongId) {
       // 全体リピートで1曲だけのキュー：同じ曲を読み直さず、そのままループさせる
-      log("同じ曲をそのまま続ける（1曲だけの全体リピート）");
+      log("同じ曲をそのまま続ける（1曲だけの全体リピート）", undefined, MUSIC_LOG_CODE.OTHER);
       upcomingWrapQueue = null;
+      pendingSwitch = null;
       return;
     }
     if (upcoming.queue !== queue) {
       queue = upcoming.queue;
-      log("全体リピート：並びを混ぜ直して先頭へ戻る");
+      log("全体リピート：並びを混ぜ直して先頭へ戻る", undefined, MUSIC_LOG_CODE.OTHER);
     }
     if (notice?.kind === "skippedTrack") notice = null;
     loadAndPlayTrack(upcoming.index, { origin: via });
@@ -597,14 +672,15 @@ export function createContinuousPlayEngine(options) {
     status = PLAYBACK_STATUS.FINISHED;
     pauseReason = null;
     isBuffering = false;
-    log("キューの最後まで再生した");
+    pendingSwitch = null;
+    log("キューの最後まで再生した", undefined, MUSIC_LOG_CODE.FINISHED);
     notify();
   }
 
   // ---- <audio>要素から届く知らせ ----
 
   function logElementEvent(eventName, extra = {}) {
-    log(`audio要素: ${eventName}`, { ...snapshot(), ...extra });
+    log(`audio要素: ${eventName}`, { ...snapshot(), ...extra }, `${MUSIC_LOG_CODE.ELEMENT}:${eventName}`);
   }
 
   function handlePlayingEvent() {
@@ -614,7 +690,7 @@ export function createContinuousPlayEngine(options) {
     if (!intendedPlaying) {
       // アプリが止めたつもりなのに鳴り始めた（通話のあとに OS が再開した・ブラウザ標準のボタン など）。
       // 実際に合わせて「再生中」にし、アプリ内のほかの音声とは重ならないようにする。
-      log("アプリの外から再生が再開された（実際の状態に合わせる）", snapshot());
+      log("アプリの外から再生が再開された（実際の状態に合わせる）", snapshot(), MUSIC_LOG_CODE.RESUMED_EXTERNALLY);
       notifyPlaybackStarting();
       requestToken += 1;
       intendedPlaying = true;
@@ -677,24 +753,23 @@ export function createContinuousPlayEngine(options) {
     lastObservedTime = time;
     if (!audio.loop) return;
     if (time >= ENGINE_TIMING.WRAP_HEAD_SEC) return;
-    // 曲の長さが分かるときは「終わり付近 → 先頭付近」、分からないとき（まれ）は「大きく先頭へ戻った」で判断する
-    // （長さが分からないまま判断できないと、同じ曲がずっと繰り返されてしまうため）。
-    const wrapped = Number.isFinite(duration) && duration > 0
-      ? duration >= ENGINE_TIMING.WRAP_TAIL_SEC * 2 && previous >= duration - ENGINE_TIMING.WRAP_TAIL_SEC
-      : previous - time >= ENGINE_TIMING.UNKNOWN_DURATION_WRAP_JUMP_SEC;
+    // 「終わり付近 → 先頭付近」へ戻ったときだけ。曲の長さが分からない・短い曲は、実験的なループ検出では
+    // そもそもループにしていない（applyLoopAttribute）。1曲リピートのループも同じ判定で「1周した」ことだけを記録する。
+    if (!Number.isFinite(duration) || duration < ENGINE_TIMING.WRAP_TAIL_SEC * 2) return;
+    const wrapped = previous >= duration - ENGINE_TIMING.WRAP_TAIL_SEC;
     if (!wrapped) return;
     const lastUserAction = Math.max(lastUserSeekAt, getLastUserGestureAt());
     if (now() - lastUserAction < ENGINE_TIMING.USER_SEEK_GRACE_MS) {
-      log("本人の操作で先頭へ戻ったので、曲は切り替えない", { via: eventName });
+      log("本人の操作で先頭へ戻ったので、曲は切り替えない", { via: eventName }, MUSIC_LOG_CODE.OTHER);
       return;
     }
     if (repeatMode === "one") {
-      log("1曲リピート：先頭に戻った", { via: eventName });
+      log("1曲リピート：先頭に戻った", { via: eventName }, MUSIC_LOG_CODE.OTHER);
       return;
     }
     if (!intendedPlaying) return;
-    log("曲の終わりに達した（ループで先頭へ戻ったのを検出）", { via: eventName, previous: roundOne(previous), d: roundOne(duration) });
-    advanceAfterNaturalEnd("loop-wrap");
+    // glimpseSec：見つけたときに先頭から何秒の位置だったか（＝次の曲へ移る前に、今の曲の頭が聞こえた長さの目安）
+    advanceAfterNaturalEnd("loop-wrap", { detectedBy: eventName, previous: roundOne(previous), d: roundOne(duration), glimpseSec: roundOne(time) });
   }
 
   function wireAudioElementEvents() {
@@ -706,6 +781,9 @@ export function createContinuousPlayEngine(options) {
     audio.addEventListener("stalled", () => logElementEvent("stalled"));
     audio.addEventListener("suspend", () => logElementEvent("suspend"));
     audio.addEventListener("timeupdate", () => observePosition("timeupdate"));
+    // 曲の長さが分かった・変わったら、ループ再生の設定を決め直す（実験的なループ検出は長さで使うかを決めるため）
+    audio.addEventListener("loadedmetadata", applyLoopAttribute);
+    audio.addEventListener("durationchange", applyLoopAttribute);
     audio.addEventListener("seeking", () => observePosition("seeking"));
   }
   wireAudioElementEvents();
@@ -728,13 +806,13 @@ export function createContinuousPlayEngine(options) {
     try {
       importedIds = new Set(await getImportedSongIds());
     } catch (error) {
-      log("音源の一覧を確かめられなかった", { name: error?.name });
+      log("音源の一覧を確かめられなかった", { name: error?.name }, MUSIC_LOG_CODE.QUEUE);
       if (token !== requestToken) return;
       setEmpty("音源の確認中にエラーが発生しました。もう一度お試しください。");
       return;
     }
     if (token !== requestToken) {
-      log("再生を始める前に別の操作があったため、始めない");
+      log("再生を始める前に別の操作があったため、始めない", undefined, MUSIC_LOG_CODE.QUEUE);
       return;
     }
     const plan = planQueue({ songs, importedIds, shuffle: shuffleEnabled });
@@ -749,7 +827,7 @@ export function createContinuousPlayEngine(options) {
     consecutiveFailureCount = 0;
     errorMessage = "";
     notice = null;
-    log("再生キューを作った", { source, shuffle: shuffleEnabled, songs: queue.length, unavailableCount, strategy });
+    log("再生キューを作った", { source, shuffle: shuffleEnabled, songs: queue.length, unavailableCount, strategy }, MUSIC_LOG_CODE.QUEUE);
     await loadAndPlayTrack(0, { origin: "start-queue" });
   }
 
@@ -783,7 +861,8 @@ export function createContinuousPlayEngine(options) {
     pauseReason = reason;
     isBuffering = false;
     notice = reason === PAUSE_REASON.CONFLICT ? { kind: "conflict", text: NOTICE_TEXT.conflict } : null;
-    log("一時停止", { reason, origin });
+    pendingSwitch = null;
+    log("一時停止", { reason, origin, ...visibilityOnly() }, MUSIC_LOG_CODE.PAUSE);
     notify();
     return true;
   }
@@ -862,7 +941,7 @@ export function createContinuousPlayEngine(options) {
     } catch {
       return false;
     }
-    if (origin !== "app") log("再生位置を移動", { origin, to: roundOne(target) });
+    if (origin !== "app") log("再生位置を移動", { origin, to: roundOne(target) }, MUSIC_LOG_CODE.SEEK);
     return true;
   }
 
@@ -871,7 +950,7 @@ export function createContinuousPlayEngine(options) {
   function yieldToOtherAudio() {
     requestToken += 1; // 読み込み途中の曲が、あとから鳴り出さないように
     if (status === PLAYBACK_STATUS.PLAYING || status === PLAYBACK_STATUS.LOADING) {
-      log("アプリ内のほかの音声が始まるため一時停止", snapshot());
+      log("アプリ内のほかの音声が始まるため一時停止", snapshot(), MUSIC_LOG_CODE.YIELD);
       pause({ reason: PAUSE_REASON.CONFLICT, origin: "other-in-app-audio" });
     }
     if (!yieldedToOtherAudio && currentSongOrNull() && HAS_QUEUE_STATUSES.has(status)) {
@@ -883,6 +962,7 @@ export function createContinuousPlayEngine(options) {
   // 再生元の選択（source・shuffle など）は、次に設定を開いたときの初期値として残す（以前と同じ）。
   function stopInternal() {
     requestToken += 1;
+    pendingSwitch = null;
     attemptSerial += 1;
     intendedPlaying = false;
     clearStartTimers();
@@ -923,14 +1003,14 @@ export function createContinuousPlayEngine(options) {
 
   // 再生を完全に止め、キューも空にする（ミニプレイヤーの×・プレイヤー切替）。
   function stop({ origin = "app" } = {}) {
-    log("停止（キューを空にする）", { origin });
+    log("停止（キューを空にする）", { origin }, MUSIC_LOG_CODE.STOP);
     stopInternal();
     notify();
   }
 
   // 画面の表示・非表示が変わったとき（js/continuousPlay.js が document から受け取って渡す）。
   function handleVisibilityChange(visibilityState) {
-    log("画面の表示状態が変わった", { visibilityState, ...snapshot() });
+    log("画面の表示状態が変わった", { visibilityState, ...snapshot() }, MUSIC_LOG_CODE.VISIBILITY);
     if (visibilityState === "visible") resyncWithElement("visible");
   }
 
@@ -942,12 +1022,12 @@ export function createContinuousPlayEngine(options) {
     }
     const actuallyPlaying = !audio.paused && !audio.ended;
     if (status === PLAYBACK_STATUS.PLAYING && !actuallyPlaying) {
-      log("状態のずれ：アプリは再生中のつもりだが、実際は止まっている", { trigger, ...snapshot() });
+      log("状態のずれ：アプリは再生中のつもりだが、実際は止まっている", { trigger, ...snapshot() }, MUSIC_LOG_CODE.OTHER);
       setInterrupted("resync", NOTICE_TEXT.detectedStopOnReturn, "detectedStopOnReturn");
       return;
     }
     if ((status === PLAYBACK_STATUS.PAUSED || status === PLAYBACK_STATUS.INTERRUPTED) && actuallyPlaying) {
-      log("状態のずれ：アプリは止まっているつもりだが、実際は鳴っている", { trigger, ...snapshot() });
+      log("状態のずれ：アプリは止まっているつもりだが、実際は鳴っている", { trigger, ...snapshot() }, MUSIC_LOG_CODE.RESYNC_PLAYING);
       requestToken += 1;
       intendedPlaying = true;
       status = PLAYBACK_STATUS.PLAYING;
@@ -962,7 +1042,7 @@ export function createContinuousPlayEngine(options) {
   function setTrackSwitchStrategy(nextStrategy) {
     if (nextStrategy !== TRACK_SWITCH_STRATEGY.ENDED && nextStrategy !== TRACK_SWITCH_STRATEGY.LOOP_WRAP) return;
     strategy = nextStrategy;
-    log("曲の切り替え方を変えた", { strategy });
+    log("曲の切り替え方を変えた", { strategy }, MUSIC_LOG_CODE.STRATEGY);
     notify();
   }
 

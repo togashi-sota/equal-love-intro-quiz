@@ -20,7 +20,8 @@ import { getPlaylistById } from "./playlists.js";
 import { getAudioBlob, getImportedSongIds } from "./audioStorage.js";
 import { registerPlaybackStopper, notifyPlaybackStarting } from "./playbackCoordinator.js";
 import { loadLyricsForSong, destroyLyricsSync } from "./lyricsSync.js";
-import { createContinuousPlayEngine, PLAYBACK_STATUS } from "./continuousPlayEngine.js";
+import { createContinuousPlayEngine, PLAYBACK_STATUS, MUSIC_LOG_CODE } from "./continuousPlayEngine.js";
+import { TEST_MARKER_LABELS } from "./musicStopAnalysis.js";
 // キューの組み立て方（重複の除去・音源の無い曲の除外・シャッフル）は、テストできるよう js/continuousPlayQueuePlan.js へ移した（2026-11-01 r8-music）
 import { planPlaybackQueue } from "./continuousPlayQueuePlan.js";
 import { createMediaSessionBridge } from "./mediaSessionBridge.js";
@@ -42,6 +43,7 @@ import {
   clearMusicPlaybackActiveMarker,
   notePagehideOnActiveMarker,
   buildMusicDiagnosticsReport,
+  buildMusicStopSummaryText,
   clearMusicPlaybackHistory,
   getMusicPlaybackHistoryCount,
   inAppBrowserAdvice,
@@ -51,6 +53,8 @@ const audioElement = document.getElementById("continuous-play-audio");
 const lyricsPanelElement = document.getElementById("continuous-play-lyrics-panel");
 
 // ---- 端末・ブラウザの種類と、曲の切り替え方 ----
+// 切り替え方は、すべての端末で標準（先読み＋曲の終わりですぐ切り替え）が既定。実験的な「ループ検出」は、
+// 本人が開発者向けの画面（js/musicDevTools.js）で選んだときだけ使う（2026-12-03 夕方の総合レビュー1）。
 const platformEnv = readAudioPlatformEnv();
 const platform = detectAudioPlatform(platformEnv);
 const apiSupport = detectAudioApiSupport(platformEnv);
@@ -59,9 +63,9 @@ const initialStrategy = chooseTrackSwitchStrategy(platform, trackSwitchOverride)
 
 recordMusicEnvironmentOnStartup({ platform, apiSupport, strategy: initialStrategy, strategyOverride: trackSwitchOverride });
 const previousSessionNote = describePreviousMusicSessionMarker(takePreviousMusicSessionMarker());
-if (previousSessionNote) recordMusicPlaybackDiagnostic(previousSessionNote);
+if (previousSessionNote) recordMusicPlaybackDiagnostic(previousSessionNote, undefined, MUSIC_LOG_CODE.PREVIOUS_SESSION_CUT);
 
-// 本人が最後に画面を触った時刻（ループ検出方式で「本人が先頭へ戻した」のか「曲が終わった」のかを分けるため）。
+// 本人が最後に画面を触った時刻（実験的なループ検出で「本人が先頭へ戻した」のか「曲が終わった」のかを分けるため）。
 let lastUserGestureAt = -Infinity;
 ["pointerdown", "keydown", "input", "change"].forEach((eventName) => {
   document.addEventListener(
@@ -96,7 +100,7 @@ const mediaSessionBridge = createMediaSessionBridge({
   navigatorLike: typeof navigator !== "undefined" ? navigator : null,
   MediaMetadataCtor: typeof window !== "undefined" ? window.MediaMetadata : undefined,
   audioElement,
-  log: recordMusicPlaybackDiagnostic,
+  log: (label, detail) => recordMusicPlaybackDiagnostic(label, detail, MUSIC_LOG_CODE.MEDIA_SESSION),
   actions: {
     play: () => engine.resume({ origin: "media-session" }),
     pause: () => engine.pause({ origin: "media-session" }),
@@ -124,24 +128,30 @@ document.addEventListener("visibilitychange", () => {
   engine.handleVisibilityChange(document.visibilityState);
 });
 window.addEventListener("pagehide", (event) => {
-  recordMusicPlaybackDiagnostic("pagehide（ページを離れる・閉じる合図）", { persisted: Boolean(event.persisted), status: engine.getState().status });
+  recordMusicPlaybackDiagnostic("pagehide（ページを離れる・閉じる合図）", { persisted: Boolean(event.persisted), status: engine.getState().status }, MUSIC_LOG_CODE.PAGEHIDE);
   notePagehideOnActiveMarker();
 });
 window.addEventListener("pageshow", (event) => {
-  recordMusicPlaybackDiagnostic("pageshow（ページが表示された）", { persisted: Boolean(event.persisted), status: engine.getState().status });
+  recordMusicPlaybackDiagnostic("pageshow（ページが表示された）", { persisted: Boolean(event.persisted), status: engine.getState().status }, MUSIC_LOG_CODE.PAGESHOW);
   if (event.persisted) engine.resyncWithElement("pageshow");
 });
 // Chrome などのページの「凍結」（裏で長く置かれたときに JavaScript が止められる）と、その解除
-document.addEventListener("freeze", () => recordMusicPlaybackDiagnostic("freeze（ブラウザがページを凍結）", { status: engine.getState().status }));
+document.addEventListener("freeze", () =>
+  recordMusicPlaybackDiagnostic("freeze（ブラウザがページを凍結）", { status: engine.getState().status }, MUSIC_LOG_CODE.FREEZE),
+);
 document.addEventListener("resume", () => {
-  recordMusicPlaybackDiagnostic("resume（ページの凍結が解除された）", { status: engine.getState().status });
+  recordMusicPlaybackDiagnostic("resume（ページの凍結が解除された）", { status: engine.getState().status }, MUSIC_LOG_CODE.PAGE_RESUME);
   engine.resyncWithElement("resume");
 });
 // Audio Session API の「中断」の知らせ（対応ブラウザだけ。種類〈type〉はアプリからは変えない：DESIGN.md 参照）
 try {
   if (navigator.audioSession && typeof navigator.audioSession.addEventListener === "function") {
     navigator.audioSession.addEventListener("statechange", () => {
-      recordMusicPlaybackDiagnostic("Audio Session の状態が変わった", { state: navigator.audioSession.state ?? null, type: navigator.audioSession.type ?? null });
+      recordMusicPlaybackDiagnostic(
+        "Audio Session の状態が変わった",
+        { state: navigator.audioSession.state ?? null, type: navigator.audioSession.type ?? null },
+        MUSIC_LOG_CODE.OTHER,
+      );
     });
   }
 } catch {
@@ -263,7 +273,8 @@ export function handlePlayerChanged() {
   engine.stop({ origin: "player-changed" });
 }
 
-// ---- 再生の記録（診断）・確認用の設定（js/continuousPlayScreen.js の「再生が止まるときは」から使う） ----
+// ---- 再生の記録（診断）・開発者向けの設定（js/continuousPlayScreen.js の「再生が止まるときは」と、
+//      js/musicDevTools.js〈管理者用の音源診断ログ画面・?musicdev=on のときの連続再生画面〉から使う） ----
 
 export function getMusicDiagnosticsReportText() {
   return buildMusicDiagnosticsReport({
@@ -274,6 +285,11 @@ export function getMusicDiagnosticsReportText() {
     state: engine.getState(),
     engineDiagnostics: engine.getDiagnostics(),
   });
+}
+
+// 「止まった場面の候補」の要約だけ（記録の先頭に付くものと同じ）。
+export function getMusicStopSummaryText() {
+  return buildMusicStopSummaryText();
 }
 
 export function getMusicDiagnosticsCount() {
@@ -292,13 +308,22 @@ export function getMusicEnvironmentSummary() {
   };
 }
 
+// "standard"（既定）／"loop-wrap"（実験的）。開発者向けの画面だけから使う。
 export function getTrackSwitchSetting() {
   return trackSwitchOverride;
 }
 
-// "auto"（おすすめ）／"loop-wrap"／"ended"。実機で確かめるとき用（ふつうは「自動」のまま）。
 export function setTrackSwitchSetting(value) {
   writeTrackSwitchOverride(value);
   trackSwitchOverride = readTrackSwitchOverride();
   engine.setTrackSwitchStrategy(chooseTrackSwitchStrategy(platform, trackSwitchOverride));
+}
+
+// 本人が実機で確かめるときの「印」（これからロックする・ホームへ戻る・別アプリへ移る・戻った）。
+// ブラウザからはロック・ホーム・別アプリの区別がつかないため、操作の直前に印を付けて記録に残す。
+export function recordMusicTestMarker(kind) {
+  const label = TEST_MARKER_LABELS[kind];
+  if (!label) return false;
+  recordMusicPlaybackDiagnostic(`印：${label}`, { kind, status: engine.getState().status }, MUSIC_LOG_CODE.MARKER);
+  return true;
 }

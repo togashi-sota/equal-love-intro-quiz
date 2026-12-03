@@ -1935,7 +1935,9 @@
              （例：ほかのアプリの音声で一時停止した・ブラウザの制限で ▶ が必要 など）。中身はjs/continuousPlayScreen.jsが出す。 -->
         <p id="continuous-play-playback-notice" class="continuous-play-playback-notice" role="status" hidden></p>
 
-        <div class="continuous-play-controls">
+        <!-- data-floating-back-avoid：浮く［戻る］がこの帯にかかる間は札を出さない印（2026-12-03 夕方。統合候補の
+             js/floatingBack.js が読む。このブランチの floatingBack.js では何も起きない） -->
+        <div class="continuous-play-controls" data-floating-back-avoid>
           <button id="continuous-play-prev-button" class="continuous-play-control-button" type="button" aria-label="前の曲">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 6h2v12H7zM18 6 9 12l9 6Z"/></svg>
           </button>
@@ -1948,7 +1950,7 @@
           </button>
         </div>
 
-        <div class="continuous-play-seek-row">
+        <div class="continuous-play-seek-row" data-floating-back-avoid>
           <span id="continuous-play-current-time" class="continuous-play-time">0:00</span>
           <input type="range" id="continuous-play-seek-range" class="continuous-play-seek-range" min="0" value="0" step="0.1">
           <span id="continuous-play-duration" class="continuous-play-time">0:00</span>
@@ -2077,12 +2079,9 @@
           <p id="continuous-play-log-status" class="continuous-play-help-status" role="status" hidden></p>
           <textarea id="continuous-play-log-textarea" class="continuous-play-log-textarea" readonly hidden aria-label="再生の記録"></textarea>
 
-          <label class="continuous-play-help-strategy" for="continuous-play-track-switch-select">曲の切り替え方（実機での確認用。ふつうは「自動」のままにしてください）</label>
-          <select id="continuous-play-track-switch-select" class="continuous-play-help-select">
-            <option value="auto">自動（おすすめ）</option>
-            <option value="loop-wrap">ループ検出（iPhone・iPad 向け）</option>
-            <option value="ended">曲の終わりで切り替え（従来の方式）</option>
-          </select>
+          <!-- 【2026-12-03 夕方】開発者向けの道具（曲の切り替え方・印）の入れ物。ふつうの利用者には出さない
+               （アプリの URL に ?musicdev=on を付けて開いた端末だけ。中身はjs/musicDevTools.jsが作る）。 -->
+          <div id="continuous-play-dev-tools" hidden></div>
         </div>
       </details>
 
@@ -2724,6 +2723,9 @@
       </div>
       <p id="debug-audio-log-status" class="lyrics-import-status" hidden></p>
       <p id="debug-audio-log-count" class="admin-backup-row-detail"></p>
+
+      <!-- 【2026-12-03 夕方】音楽プレイヤーの開発者向けの道具（曲の切り替え方・印）。中身はjs/musicDevTools.jsが作る。 -->
+      <div id="debug-audio-music-dev-tools"></div>
 
       <textarea id="debug-audio-log-textarea" class="debug-audio-log-textarea" readonly rows="20"></textarea>
     </section>

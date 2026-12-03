@@ -28,9 +28,10 @@ import {
   getMusicDiagnosticsCount,
   clearMusicDiagnostics,
   getMusicEnvironmentSummary,
-  getTrackSwitchSetting,
-  setTrackSwitchSetting,
 } from "./continuousPlay.js";
+// 【2026-12-03 夕方】開発者向けの道具（曲の切り替え方・印）。ふつうの利用者には出さない（?musicdev=on の端末だけ）
+import { mountMusicDevTools } from "./musicDevTools.js";
+import { applyMusicDevToolsUrlFlag } from "./audioPlatform.js";
 
 let elements = null;
 
@@ -376,8 +377,11 @@ const helpElements = {
   clearButton: document.getElementById("continuous-play-log-clear-button"),
   status: document.getElementById("continuous-play-log-status"),
   textarea: document.getElementById("continuous-play-log-textarea"),
-  strategySelect: document.getElementById("continuous-play-track-switch-select"),
+  devTools: document.getElementById("continuous-play-dev-tools"),
 };
+
+// 開発者向けの道具の表示を最新にする関数（道具を出していないときは何もしない）
+let refreshDevTools = () => {};
 
 function showHelpStatus(message) {
   helpElements.status.textContent = message;
@@ -389,7 +393,7 @@ function renderHelpPanel() {
   helpElements.env.textContent = `この端末：${environment.description}／ロック画面・通知欄の操作：${environment.mediaSession ? "対応" : "非対応（ブラウザ標準の表示のみ）"}`;
   helpElements.advice.hidden = !environment.advice;
   helpElements.advice.textContent = environment.advice ?? "";
-  helpElements.strategySelect.value = getTrackSwitchSetting();
+  refreshDevTools();
 }
 
 async function handleCopyMusicLog() {
@@ -429,10 +433,11 @@ function wireHelpPanel() {
     helpElements.textarea.hidden = true;
     showHelpStatus("記録を消しました。");
   });
-  helpElements.strategySelect.addEventListener("change", () => {
-    setTrackSwitchSetting(helpElements.strategySelect.value);
-    showHelpStatus("曲の切り替え方を変えました（今の曲の終わりから使われます）。");
-  });
+  // 開発者向けの道具：アプリの URL に ?musicdev=on を付けて開いた端末だけ出す（?musicdev=off で消える）
+  if (helpElements.devTools && applyMusicDevToolsUrlFlag(typeof location !== "undefined" ? location.search : "")) {
+    helpElements.devTools.hidden = false;
+    refreshDevTools = mountMusicDevTools(helpElements.devTools);
+  }
 }
 
 // elements: {

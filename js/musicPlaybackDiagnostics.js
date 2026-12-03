@@ -15,10 +15,13 @@ import {
   recordMusicPlaybackDiagnostic,
   formatMusicPlaybackHistoryText,
   getMusicPlaybackHistoryCount,
+  getMusicPlaybackHistoryEntries,
   clearMusicPlaybackHistory,
   MUSIC_HISTORY_MAX_ENTRIES,
 } from "./audioDiagnosticLog.js";
 import { describeAudioPlatform } from "./audioPlatform.js";
+import { MUSIC_LOG_CODE } from "./continuousPlayEngine.js";
+import { analyzeMusicStops, formatMusicStopSummary } from "./musicStopAnalysis.js";
 
 export const MUSIC_ACTIVE_MARKER_STORAGE_KEY = "equalLoveIntroQuiz.musicPlaybackActiveMarker.v1";
 
@@ -99,7 +102,7 @@ export function recordMusicEnvironmentOnStartup({ platform, apiSupport, strategy
     api: apiSupport,
     trackSwitch: strategy,
     trackSwitchSetting: strategyOverride,
-  });
+  }, MUSIC_LOG_CODE.BOOT);
 }
 
 // アプリ内ブラウザ（LINE など）で開いているときの、利用者向けの短い注意。それ以外は null。
@@ -114,8 +117,13 @@ const API_LABELS = [
   ["audioSession", "Audio Session（音の種類の設定）"],
 ];
 
-// 本人がコピーして渡すためのテキスト（環境の要約 → 今の状態 → 端末に残っている記録）。
-export function buildMusicDiagnosticsReport({ platform, apiSupport, strategy, strategyOverride, state, engineDiagnostics }) {
+// 「止まった場面の候補」の要約だけ（記録をまだ全部は見ない人向け。entries を渡さなければ端末の記録を使う）。
+export function buildMusicStopSummaryText(entries = getMusicPlaybackHistoryEntries(), options) {
+  return formatMusicStopSummary(analyzeMusicStops(entries), options);
+}
+
+// 本人がコピーして渡すためのテキスト（環境の要約 → 今の状態 → 止まった場面の候補 → 端末に残っている記録）。
+export function buildMusicDiagnosticsReport({ platform, apiSupport, strategy, strategyOverride, state, engineDiagnostics, entries }) {
   const lines = [];
   lines.push("===== ＝LOVE アプリ 音楽プレイヤーの記録 =====");
   lines.push(`作成：${new Date().toISOString()}`);
@@ -124,7 +132,9 @@ export function buildMusicDiagnosticsReport({ platform, apiSupport, strategy, st
     `使える機能：${API_LABELS.map(([key, label]) => `${label}=${apiSupport?.[key] ? "あり" : "なし"}`).join(" ／ ")}` +
       (apiSupport?.audioSessionType ? `（Audio Session の種類：${apiSupport.audioSessionType}）` : ""),
   );
-  lines.push(`曲の切り替え方：${strategy}（設定：${strategyOverride}）`);
+  lines.push(
+    `曲の切り替え方：${strategy === "loop-wrap" ? "実験的なループ検出（loop-wrap）" : "標準（曲の終わりで先読みした次の曲へ・ended）"}（設定：${strategyOverride}）`,
+  );
   if (state) {
     lines.push(
       `今の状態：${state.status}${state.pauseReason ? `（理由：${state.pauseReason}）` : ""} ／ ` +
@@ -135,6 +145,7 @@ export function buildMusicDiagnosticsReport({ platform, apiSupport, strategy, st
     lines.push(`内部の様子：${JSON.stringify(engineDiagnostics)}`);
   }
   lines.push("※ OS が JavaScript を止めている間は記録できないため、「記録が無い＝正常」ではありません。");
+  lines.push(buildMusicStopSummaryText(entries ?? getMusicPlaybackHistoryEntries()));
   lines.push(`----- 端末に残っている記録（古い順・最大${MUSIC_HISTORY_MAX_ENTRIES}件・${getMusicPlaybackHistoryCount()}件） -----`);
   lines.push(formatMusicPlaybackHistoryText());
   return lines.join("\n");
