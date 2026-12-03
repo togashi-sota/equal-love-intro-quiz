@@ -4537,6 +4537,19 @@ export function answerQuestion(text, options = {}) {
   if (conversation?.subject?.kind === QA_SUBJECT_KIND.MEMBER && conversation.subject.name && BORN_SAME_YEAR.test(String(text ?? "")) && !parseQuestion(text).memberIds.length) {
     text = `${conversation.subject.name}と${String(text).replace(/^(じゃあ|では|で)?[、,\s]*/, "")}`;
   }
+  // 【R22】「その曲と恋人以上、好き未満は、どっちが先？」「それと劇薬中毒だと、どっちが多い？」：指す言葉と名前を挙げた曲の2つ。
+  // 指す言葉を前の答えの曲名に置きかえて、名前を挙げた2曲の質問として読む（名前を挙げた曲が1つで、前の答えの曲と違うときだけ）
+  let namedPairRewritten = false;
+  const pairPointer = conversation ? /(その|この|さっきの)曲(?=と|や)|^(じゃあ|では)?[、,\s]*それ(?=と|や)/.exec(String(text ?? "").normalize("NFKC")) : null;
+  if (pairPointer) {
+    const pointedSongId = conversation.lastAnswerSongId ?? (conversation.subject?.kind === QA_SUBJECT_KIND.SONG ? conversation.subject.ids?.[0] : null);
+    const named = parseQuestion(text).songIds;
+    if (pointedSongId && SONG_BY_ID.has(pointedSongId) && named.length === 1 && named[0] !== pointedSongId) {
+      const normalized = String(text).normalize("NFKC");
+      text = `${normalized.slice(0, pairPointer.index)}${pairPointer[0].replace(/(その|この|さっきの)曲|それ/, `「${SONG_BY_ID.get(pointedSongId).title}」`)}${normalized.slice(pairPointer.index + pairPointer[0].length)}`;
+      namedPairRewritten = true;
+    }
+  }
   // 【R21】確かめた候補への返事に、続けて聞くことが付いている（「18日のほうの2人で、年下なのは？」）：
   // 選ぶ部分で元の質問に答えてから（会話に1ターンとして残す）、続きの質問をその答えへの続きとして答える
   if (conversation && !options.noReplyTail) {
@@ -4610,7 +4623,8 @@ export function answerQuestion(text, options = {}) {
         }
       }
     }
-    const followUp = conversation && !answer ? resolveFollowUp(original, conversation) : null;
+    // 【R22】指す言葉を曲名に置きかえて2曲の質問にしたときは、前の話題（人）を足さない
+    const followUp = conversation && !answer && !namedPairRewritten ? resolveFollowUp(original, conversation) : null;
     if (followUp?.kind === "clarifyReply") {
       // 【R18】確かめた候補を選んだ：元の質問を、ふつうの質問と同じ流れ（2段の質問・分けて答える・点検）でもう一度答える
       const { reply } = followUp;
