@@ -169,7 +169,46 @@ function memberTerms(member) {
 // 曲：曲名・読み・別名。「＝LOVE」（1st の表題曲）は、グループ名と区別できないので「」付きのときだけ（下の findSongs）
 function songTerms(song) {
   const aliases = (song.searchAliases ?? []).flatMap((alias) => (typeof alias === "string" ? [alias] : [alias.text, alias.reading]));
-  return [song.title, song.searchReading, ...aliases].filter(Boolean);
+  return [song.title, song.searchReading, ...aliases, ...kanjiReadingVariants(song.title, song.searchReading)].filter(Boolean);
+}
+
+// 【2026-12-03・音声入力の言い方】曲名の漢字のかたまりの一部だけをひらがなにした言い方
+// （「絶対アイドルやめないで」「ぜったいアイドル辞めないで」）も、曲名として読めるようにする。
+// 音声入力やスマホの変換では、漢字とかなが混ざった形になりやすいため（読みだけ・曲名どおりの形は前から読める）。
+// 曲名と読み（songs.js の searchReading）を、かなの部分で突き合わせて、漢字のかたまりごとの読みを決める。
+// 英字・数字・記号を含む部分がある曲名や、突き合わせで読みが決まらない曲名は作らない（推測で言い方を増やさない）。
+const KANJI_RUN_PATTERN = /[一-鿿々]+|[^一-鿿々]+/gu;
+const IS_KANJI_RUN = /^[一-鿿々]/u;
+const toHiraganaText = (text) => text.replace(/[ァ-ヶ]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0x60));
+export function kanjiReadingVariants(title, reading) {
+  if (!title || !reading) return [];
+  const runs = String(title).match(KANJI_RUN_PATTERN) ?? [];
+  const kanjiIndexes = runs.map((run, index) => (IS_KANJI_RUN.test(run) ? index : -1)).filter((index) => index >= 0);
+  if (kanjiIndexes.length === 0 || kanjiIndexes.length > 4) return [];
+  const read = toHiraganaText(String(reading).normalize("NFKC")).replace(/[\s、。・，．！？!?「」『』]/g, "");
+  if (/[^ぁ-ゖー]/.test(read)) return [];
+  const kanaOf = runs.map((run) => (IS_KANJI_RUN.test(run) ? null : toHiraganaText(run.normalize("NFKC")).replace(/[\s、。・，．！？!?「」『』]/g, "")));
+  if (kanaOf.some((kana) => kana !== null && /[^ぁ-ゖー]/.test(kana))) return [];
+  // かなの部分を読みの中の同じ位置に当て、間の漢字のかたまりの読みを決める（後戻りあり。最初に全部が合った当て方を使う）
+  const assigned = [];
+  const align = (index, position) => {
+    if (index === runs.length) return position === read.length;
+    if (kanaOf[index] !== null) {
+      return read.startsWith(kanaOf[index], position) && align(index + 1, position + kanaOf[index].length);
+    }
+    for (let length = 1; position + length <= read.length && length <= runs[index].length * 4; length += 1) {
+      assigned[index] = read.slice(position, position + length);
+      if (align(index + 1, position + length)) return true;
+    }
+    return false;
+  };
+  if (!align(0, 0)) return [];
+  const variants = [];
+  for (let mask = 1; mask < 1 << kanjiIndexes.length; mask += 1) {
+    const replace = new Set(kanjiIndexes.filter((_, bit) => mask & (1 << bit)));
+    variants.push(runs.map((run, index) => (replace.has(index) ? assigned[index] : run)).join(""));
+  }
+  return variants;
 }
 
 let lexicon = null;
