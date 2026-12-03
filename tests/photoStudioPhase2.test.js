@@ -366,6 +366,11 @@ async function runSampleTests() {
   assertEqual([credits.textContent.includes("作者A"), credits.textContent.includes("CC BY 4.0"), credits.querySelectorAll("a").length], [true, true, 2], "見本：出典（作者・ライセンス・元のページ）を出す");
   const samples = listSamples();
   assertEqual(samples.every((item) => /^assets\/samples\//.test(item.file) && item.author && item.license && /^https:\/\/commons\.wikimedia\.org\//.test(item.sourceUrl) && /^(CC0|CC BY|Public domain|PD)/i.test(item.license)), true, "見本：一覧はアプリの中の画像だけ・作者とライセンスと元のページがある（CC0・PD・CC BY だけ）");
+  if (samples.length > 0) {
+    const real = await loadSamplePhoto(0);
+    assertEqual([Boolean(real.sample), real.width > 0, real.source instanceof HTMLImageElement], [true, true, true], "見本：アプリの中の本物の写真を読める");
+    assertEqual(creditsBlock(samples).textContent.includes("フレームを付けて表示"), true, "見本：出典に「フレームを付けて表示」と書き添える");
+  }
   for (const item of samples) {
     const response = await fetch(item.file, { cache: "no-store" });
     assertEqual(response.ok && Number(response.headers.get("content-length") || (await response.clone().blob()).size) <= 320 * 1024, true, `見本：${item.file} がある（300KB 前後まで）`);

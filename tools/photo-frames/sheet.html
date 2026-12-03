@@ -10,14 +10,21 @@ import { renderFramePreview, loadFrameFonts } from "../../js/photoFrameRender.js
 import { makeLiveSampleCanvas } from "./sampleImage.js";
 const params = new URLSearchParams(location.search);
 const long = Number(params.get("size") || 300);
-const portrait = makeLiveSampleCanvas(1080, 1440);
-const landscape = makeLiveSampleCanvas(1600, 900, { seed: 3 });
+// ?photo=1：アプリの見本の本物の写真（assets/samples/。Wikimedia Commons）で並べる。無ければイラスト
+const { loadSamplePhoto } = await import("../../js/photoStudioSamples.js");
+const real = params.get("photo") === "1";
+const photoA = real ? await loadSamplePhoto(0) : null;
+const photoB = real ? await loadSamplePhoto(1) : null;
+const portrait = real ? photoB.source : makeLiveSampleCanvas(1080, 1440);
+const landscape = real ? photoA.source : makeLiveSampleCanvas(1600, 900, { seed: 3 });
 await loadFrameFonts();
 const root = document.getElementById("root");
 const variants = (params.get("variants") || "p,l").split(",");
 for (const frame of FRAMES) {
   for (const v of variants) {
-    const image = v === "l" ? { source: landscape, width: 1600, height: 900 } : { source: portrait, width: 1080, height: 1440 };
+    const image = real
+      ? (v === "l" ? { source: photoA.source, width: photoA.width, height: photoA.height } : { source: photoB.source, width: photoB.width, height: photoB.height })
+      : v === "l" ? { source: landscape, width: 1600, height: 900 } : { source: portrait, width: 1080, height: 1440 };
     const s = defaultFrameSettings(frame.id, { date: "2026-12-03" });
     if (params.get("text") === "1" || frame.text) { s.text.show = true; s.text.title = "ライブに行った日"; s.text.sub = "スタジアム"; }
     if (params.get("ratio")) s.ratio = params.get("ratio");

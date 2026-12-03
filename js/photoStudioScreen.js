@@ -613,13 +613,13 @@ async function renderAlbum(args = {}) {
           h("img", { src: objectUrl(work.thumb), alt: work.title || work.eventName || "作品", loading: "lazy", decoding: "async", width: String(work.thumbWidth || 300), height: String(work.thumbHeight || 300) }),
           work.favorite ? h("span", { class: "ps-work-fav", "aria-label": "お気に入り" }, lineIcon(ICONS.heart)) : null,
           // 動画：再生マークと長さ（一覧では再生しない。押したときだけ）
-          work.kind === "video" ? h("span", { class: "ps-video-badge", "aria-label": `動画 ${formatClock(work.duration)}` }, "▶ ", formatClock(work.duration)) : null,
+          work.kind === "video" ? h("span", { class: "ps-video-badge", "aria-label": work.duration > 0 ? `動画 ${formatClock(work.duration)}` : "動画" }, "▶ ", work.duration > 0 ? formatClock(work.duration) : "動画") : null,
           work.kind === "collage" ? h("span", { class: "ps-kind-badge", text: `${work.photoIds.length}枚` }) : null,
           h("span", { class: "ps-work-caption" }, h("b", { text: work.title || work.eventName || albumName.get(work.albumId) || "作品" }), h("small", { text: work.date ? formatFrameDate(work.date) : "" })),
         ),
       ),
     );
-    if (works.length === 0) grid.replaceChildren(h("div", { class: "ps-empty" }, h("p", { text: "まだ作品がありません。［写真を飾る］で作って、［アルバムに保存］を押すとここに並びます。" }), frameSampleStrip({ id: "ps-album-samples" })));
+    if (works.length === 0) grid.replaceChildren(h("div", { class: "ps-empty" }, h("p", { text: "まだ作品がありません。［写真を飾る］で作って、［アルバムに保存］を押すとここに並びます。" }), frameSampleStrip({ id: "ps-album-samples", sampleIndex: 1 })));
     else if (shown.length === 0) grid.replaceChildren(h("p", { class: "ps-empty", text: "見つかりませんでした。言葉を変えるか、「すべて」を選んでください。" }));
   };
   search.addEventListener("input", () => {

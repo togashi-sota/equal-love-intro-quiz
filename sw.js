@@ -525,6 +525,7 @@ const APP_SHELL_FILES = [
   "./js/photoStudioBackup.js",
   "./js/photoStudioSamples.js",
   "./js/data/photoStudioSamples.js",
+  "./assets/samples/stage_pink_purple_waiting.jpg", // フレームの見本の写真（Wikimedia Commons・CC0・38KB）。もう1枚は開いたときだけ読む
   "./js/data/seichiSpots.js",
   "./js/data/seichiAppearances.js",
   "./vendor/leaflet-1.9.4/leaflet.js",

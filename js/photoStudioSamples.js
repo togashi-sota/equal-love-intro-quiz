@@ -85,7 +85,8 @@ export async function loadSamplePhoto(index = 0, { samples = PHOTO_STUDIO_SAMPLE
         image.onerror = reject;
         setTimeout(() => reject(new Error("timeout")), timeout);
       });
-      image.src = sample.file;
+      // アプリの中の場所（このファイルの1つ上の assets/samples/）。どのページから使っても同じ場所を読む
+      image.src = new URL(`../${sample.file}`, import.meta.url).href;
       await loaded;
       if (image.naturalWidth > 0) return { source: image, width: image.naturalWidth, height: image.naturalHeight, sample };
     } catch {
@@ -107,6 +108,8 @@ export function creditLine(sample) {
     sample.licenseUrl ? link(sample.licenseUrl, sample.license) : sample.license,
     "／",
     link(sample.sourceUrl, "元のページ（Wikimedia Commons）"),
+    // フレームを付けて見せるのは「改変」にあたるため、そう書き添える（CC BY の決まり。CC0・PD も同じ形で載せる）
+    "（フレームを付けて表示）",
   );
 }
 
