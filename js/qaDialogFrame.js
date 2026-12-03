@@ -1,0 +1,171 @@
+// 質問AI：会話の状態から、指す言葉を具体的な名前に置きかえる（R21・2026-12-03新設）。DOM に触れない。
+//
+// 会話の状態（js/qaDialog.js の conversation.dialog.turns：答えた1ターンずつの構造）を使って、
+// 前の答えを指す言い方を、具体的な名前に置きかえた「1問として読める質問」を作る。答えるのは今の単発の仕組み（qaEngine.js）。
+//   1. 並びの位置で指す（「最初に挙げた方の〜」「2番目に名前が出た人の〜」「上に書いてある方の曲で〜」）
+//      → 前の答えの本文に名前が出た順で、その位置の1つ
+//   2. 言い直し（「やっぱり1日目にして」「あ、2021年の方だった」「さっきの色の話、樹愛羅のほうも」）
+//      → 前の質問（または話題の言葉が入った前の質問）の、同じ種類の値（日目・部・年・人）を入れかえる
+// どちらも、指す先がちょうど1つに決まるときだけ置きかえる（決まらなければ null＝今までの答え方）。推測で会話を続けない。
+
+// ---- 1. 並びの位置 ----
+// 「並べて見せたもの」を指す動詞（「最初に出た曲」＝発売が一番早い、とは区別する）
+const LISTED = "(挙げた|あげた|挙げてくれた|書いた|書いてくれた|書いてある|書いてた|名前が出た|名前の出た|名前が出てきた|出てきた|表示された|並んだ|並んでる|言った|言ってた|教えてくれた)";
+const POSITION_WORDS = [
+  [/^(最初|1番目|一番目|1つ目|ひとつ目|一つ目|1個目|先|上)$/, 0],
+  [/^(2番目|二番目|2つ目|ふたつ目|二つ目|2個目)$/, 1],
+  [/^(3番目|三番目|3つ目|みっつ目|三つ目|3個目)$/, 2],
+  [/^(4番目|四番目|4つ目|よっつ目|四つ目)$/, 3],
+  [/^(最後|後|あと|下)$/, -1],
+];
+const ORDINAL_REF = new RegExp(`(その中で|そのうち|その中の|さっきの)?[、,\\s]*(最初|1番目|一番目|1つ目|ひとつ目|一つ目|1個目|2番目|二番目|2つ目|ふたつ目|二つ目|2個目|3番目|三番目|3つ目|三つ目|3個目|4番目|四番目|4つ目|四つ目|最後|先|後|あと|上|下)に?${LISTED}(方|ほう|人|子|メンバー|曲|作品|シングル|CD|公演|ライブ|もの|やつ)?(の|で|は|が|って)?[、,\\s]*`);
+
+// 前の答えの本文で名前が出た順（names：{ id, name } の一覧）
+function orderedByText(text, names) {
+  return names.map((entry) => ({ ...entry, at: text.indexOf(entry.name) })).filter((entry) => entry.at >= 0).sort((a, b) => a.at - b.at);
+}
+
+// 戻り値：null／{ text（置きかえた質問）, note, picked: { id, name, kind } }
+export function resolveOrdinalReference(rawText, conversation, tools) {
+  const turns = conversation?.dialog?.turns ?? [];
+  const last = turns[0];
+  if (!last || last.status !== "answer") return null;
+  const raw = String(rawText ?? "").normalize("NFKC").trim();
+  const match = ORDINAL_REF.exec(raw);
+  if (!match) return null;
+  const position = POSITION_WORDS.find(([pattern]) => pattern.test(match[2]))?.[1];
+  if (position === undefined) return null;
+  // 指す種類：言葉（「人」「曲」）→ 前の答えの種類
+  const noun = match[4] ?? "";
+  // 「下に書いてある日のほう」のように、知らない名詞が続くときは指す種類が決まらないので使わない
+  if (!noun && !match[5] && /^[^のでがはをにと、,？?]/.test(raw.slice(match.index + match[0].length))) return null;
+  const kind = /人|子|メンバー/.test(noun) ? "members" : /曲/.test(noun) ? "songs" : /作品|シングル|CD/.test(noun) ? "works" : /公演|ライブ/.test(noun) ? "lives" : null;
+  const kinds = kind ? [kind] : ["songs", "members", "works"];
+  const text = String(last.answerText ?? "");
+  for (const k of kinds) {
+    const ids = k === last.frame?.list?.kind ? last.frame.list.ids : last.frame?.byKind?.[k] ?? [];
+    if (ids.length < 2) continue;
+    const names = ids.map((id) => ({ id, name: tools.nameOf(k, id) })).filter((entry) => entry.name);
+    // 本文に名前が出た順（出ていなければ、一覧の順）
+    const ordered = orderedByText(text, names);
+    const list = ordered.length === names.length ? ordered : names;
+    if (list.length < 2) continue;
+    const picked = position === -1 ? list.at(-1) : list[position];
+    if (!picked) return null;
+    const label = k === "songs" ? `「${picked.name}」` : picked.name;
+    const rest = raw.slice(match.index + match[0].length);
+    const head = raw.slice(0, match.index).replace(/^(じゃあ|では|あと)[、,\s]*/, "");
+    const joint = /^(が|は|の|って|を|に|で|と)/.test(rest) ? "" : match[5] === "で" || match[5] === "は" || match[5] === "が" ? match[5] : "の";
+    return { text: `${head}${label}${joint}${rest}`, note: `前の答えで${position === -1 ? "最後" : `${position + 1}番目`}に出た「${picked.name}」について答えています。`, picked: { ...picked, kind: k } };
+  }
+  return null;
+}
+
+// ---- 2. 言い直し（同じ種類の値を入れかえて、前の質問をもう一度） ----
+const RETRY_LEAD = /^((やっぱり|やっぱ|あ、|あっ|ごめん|ごめんなさい|いや|そうじゃなくて|じゃなくて|そっちじゃなくて|違う|ちがう|違った)[、,\s]*)+/;
+const RETRY_TAIL = /(にして(ください)?|のほうにして|の方にして|のほうだった|の方だった|だった|のほうで|の方で|でお願い|のほうも(教えて|知りたい)?|の方も(教えて|知りたい)?|も教えて|も知りたい|のほうは|の方は)[。！!？?]*$/;
+// 値の種類と読み方
+const SLOT_TYPES = [
+  { type: "day", re: /(DAY\s*\d|\d日目|初日|最終日|千秋楽)/i },
+  { type: "part", re: /(第?[12１２]部|昼公演|夜公演|昼の部|夜の部)/ },
+  { type: "year", re: /(20\d{2})年|去年|今年|昨年|おととし/ },
+];
+
+export function resolveSlotRetry(rawText, conversation, tools) {
+  const turns = conversation?.dialog?.turns ?? [];
+  if (!turns.length) return null;
+  const raw = String(rawText ?? "").normalize("NFKC").trim();
+  const hasLead = RETRY_LEAD.test(raw);
+  const hasTail = RETRY_TAIL.test(raw);
+  if (!hasLead && !hasTail) return null;
+  let core = raw.replace(RETRY_LEAD, "").replace(RETRY_TAIL, "").trim();
+  // 話題の言葉（「さっきの色の話、」「さっきの有明の、」）：その言葉が入った前の質問を探す
+  const topic = /^(さっきの|前の)(.{1,10}?)(の話|のこと|の件)?[、,\s]+/.exec(core);
+  if (topic) core = core.slice(topic[0].length);
+  if (!core || core.length > 16) return null;
+  const memberIds = tools.parseQuestion(core).memberIds ?? [];
+  const slot = SLOT_TYPES.map((entry) => ({ ...entry, value: entry.re.exec(core)?.[0] })).find((entry) => entry.value) ?? (memberIds.length === 1 ? { type: "member", value: memberIds[0] } : null);
+  if (!slot) return null;
+  // 置きかえた値のほかに、選ぶ言葉以外の言葉が残っていれば言い直しではない（「1日目のアンコールの曲は？」は新しい質問）
+  // 人のときは、人の名前のほかに名前（曲・CD など）が無く、短い言い方（「樹愛羅ちゃんのほう」）だけ
+  if (slot.type === "member") {
+    if (tools.otherEntityCount(core) > 0 || core.replace(/(ちゃん|さん|くん|の|ほう|方|で|は|も)/g, "").length > 8) return null;
+  } else if (core.replace(slot.value, "").replace(/(の|ほう|方|で|は|も|を|が|って)/g, "").trim().length > 2) return null;
+  const topicWord = topic ? topic[2].replace(/(色|カラー)$/, "$1") : null;
+  for (const turn of turns.slice(0, 5)) {
+    const question = String(turn.effectiveQuestion ?? turn.question ?? "").normalize("NFKC");
+    // 前の質問が、それだけで読める質問のときだけ（「新しい方の武道館（2023年）で」のような返事の切れ端は入れかえない）
+    if (question.length < 8 || /(で|のほう|の方|ほう|方)[。！!]?$/.test(question)) continue;
+    if (topicWord && !question.includes(topicWord) && !String(turn.question ?? "").includes(topicWord) && !(topicWord === "色" && /カラー|色/.test(question))) continue;
+    if (slot.type === "member") {
+      const ids = tools.parseQuestion(question).memberIds ?? [];
+      if (ids.length !== 1 || ids[0] === slot.value) continue;
+      const replaced = tools.replaceMember(question, ids[0], slot.value);
+      if (!replaced || replaced === question) continue;
+      return { text: replaced, note: `前の質問（${question}）の人を${tools.nameOf("members", slot.value)}に変えて答えています。` };
+    }
+    const old = SLOT_TYPES.find((entry) => entry.type === slot.type).re.exec(question)?.[0];
+    if (!old || old === slot.value) continue;
+    return { text: question.replace(old, slot.value), note: `前の質問（${question}）の「${old}」を「${slot.value}」に変えて答えています。` };
+  }
+  return null;
+}
+
+// ---- 3. 「もう1人」「もう片方」（集合の「A以外」）：答えの2人のうち、会話で先に出た人を除いた1人 ----
+// answerIds：答えに出た人（2人のときだけ使う）／mentionedIds：今の質問・前の質問に出た人
+// 戻り値：null／{ id（残った1人）, excluded（除いた人） }
+const OTHER_ONE = /もう(1|一|ひと)(人|り)|もう片方|もう一方|もう片割れ|相方|相棒|ペアの(相手|もう)/;
+export function pickOtherOne(rawText, answerIds, mentionedIds) {
+  if (!OTHER_ONE.test(String(rawText ?? "").normalize("NFKC"))) return null;
+  const ids = [...new Set(answerIds)];
+  if (ids.length !== 2) return null;
+  const known = ids.filter((id) => mentionedIds.includes(id));
+  if (known.length !== 1) return null;
+  return { id: ids.find((id) => id !== known[0]), excluded: known[0] };
+}
+
+// ---- 4. 前の答えの2つから、性質で1つを選ぶ（「年下の方のファンの名前は？」「先に卒業したほうは？」「その2枚で初週が多かったのはどっち？」） ----
+// 比べる性質は js/qaCompare.js の表（年上・年下・背・卒業の前後・発売の前後・初週売上）。前の答えにちょうど2つ（人・曲・CD）があるときだけ。
+// 戻り値：null／{ answer（選んだ答え。続きの質問が無いとき）} ／{ text（選んだ名前で聞き直す質問）, note }
+const CHOSEN_LEAD = /^(じゃあ|では|で)?[、,\s]*(その(2|二|ふた)(人|り|曲|枚|作|つ)(で|の(うち|中で)|だと)?[、,\s]*)?(.{1,14}?)(のほう|の方|ほう|方|のは|の(子|人|メンバー|曲|シングル))(の(子|人|メンバー|曲))?(は|が|の|って|で)?[、,\s]*(.*)$/;
+const KIND_OF_FRAME = { members: "member", songs: "song", works: "work" };
+export function resolvePickByProperty(rawText, conversation, tools) {
+  const turn = conversation?.dialog?.turns?.[0];
+  if (!turn || turn.status !== "answer") return null;
+  const raw = String(rawText ?? "").normalize("NFKC").trim().replace(/[？?。]+$/, "");
+  if (tools.parseQuestion(raw).memberIds.length || tools.parseQuestion(raw).songIds.length) return null;
+  // 並べる質問（「背の高いほうから順番に」）は選ぶ質問ではない
+  if (/順番|順に|順で|並べ/.test(raw)) return null;
+  const lead = CHOSEN_LEAD.exec(raw);
+  if (!lead) return null;
+  // 「そのうち年上の方」の「そのうち」は、選ぶ言葉ではない
+  const word = lead[7].replace(/^(その|この)(うち|中で|なか)[、,\s]*/, "");
+  const rest = String(lead[13] ?? "").replace(/^(どっち|どちら)(の方|のほう)?(か)?$/, "").trim();
+  const byKind = turn.frame?.byKind ?? {};
+  const order = /人|子|メンバー|卒業|年上|年下|背/.test(raw) ? ["members", "songs", "works"] : /曲/.test(raw) ? ["songs", "works", "members"] : /枚|作|シングル|CD|初週|売上/.test(raw) ? ["works", "songs", "members"] : ["members", "songs", "works"];
+  for (const frameKind of order) {
+    const kind = KIND_OF_FRAME[frameKind];
+    let ids = [...new Set(byKind[frameKind] ?? [])];
+    // 前の答えが2人を比べて1人を選んだ答え（「年上はどっち？」）なら、前の質問に出た2人
+    if (frameKind === "members" && ids.length < 2) {
+      const asked = tools.parseQuestion(turn.effectiveQuestion ?? turn.question ?? "").memberIds ?? [];
+      if (asked.length === 2) ids = asked;
+    }
+    let compareKind = kind;
+    // CD の性質（初週の売上）で、一覧が曲なら、その曲の入っている CD で比べる
+    if (kind === "song" && ids.length === 2 && !tools.readCompareAttribute(word, "song") && tools.readCompareAttribute(word, "work")) {
+      ids = [...new Set(ids.map((id) => tools.workOfSong(id)).filter(Boolean))];
+      compareKind = "work";
+    }
+    if (ids.length !== 2 || !tools.readCompareAttribute(word, compareKind)) continue;
+    const chosen = tools.compareTwo(compareKind, ids, word, tools.today, `前の答えの${ids.map((id) => tools.label(compareKind, id)).join("と")}を比べています。`);
+    if (!chosen) return null;
+    if (chosen.status !== "answer" || !rest || /^(誰|だれ|どれ|どっち|どちら|何)$/.test(rest)) return { answer: chosen };
+    const id = chosen.answerMemberId ?? chosen.answerSongId ?? chosen.subjectWorkId;
+    if (!id) return null;
+    const name = tools.label(compareKind, id);
+    const particle = lead[12] === "が" ? "が" : lead[12] === "で" ? "で" : lead[12] === "は" ? "は、" : "の";
+    return { text: `${name}${particle}${rest}`, note: `前の答えの${ids.map((entry) => tools.label(compareKind, entry)).join("・")}のうち、${word}${lead[8]}は${name}なので、${name}について答えています。` };
+  }
+  return null;
+}
