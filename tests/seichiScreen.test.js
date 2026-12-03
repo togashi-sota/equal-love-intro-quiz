@@ -24,11 +24,12 @@ async function runWiringTests() {
   const screens = await fetchText("js/screens.js");
   assertEqual(["seichi:", "seichiSpot:", "seichiRoute:"].every((key) => screens.includes(key)), true, "js/screens.js に3つの画面");
   const main = await fetchText("js/main.js");
-  assertEqual([main.includes('from "./seichiScreen.js"'), main.includes("readSeichiShareFromUrl(window.location.href"), main.includes("urlWithoutSeichiShare(")], [true, true, true], "main.js：画面の初期化・共有リンクを読む・読み終えたら URL から消す");
+  // 【2026-12-03 公開前の直し】main.js は小さな入口（js/seichiEntry.js）だけを読む。画面・データは開いたときに読み込む
+  assertEqual([main.includes('from "./seichiEntry.js"'), main.includes("initSeichiEntry({"), /from "\.\/(seichiScreen|seichiShare|seichiPhotoEntry|data\/seichiSpots|data\/seichiAppearances)\.js"/.test(main)], [true, true, false], "main.js：入口だけを読み込む（聖地のデータ・画面は起動時に読まない＝iPhone で軽く）");
   const sw = await fetchText("sw.js");
   assertEqual([/const CACHE_VERSION = "v422";/.test(sw), /const CACHE_LOCAL_DEV_SUFFIX = "-seichi-dev1";/.test(sw), sw.includes("${CACHE_VERSION}${CACHE_LOCAL_DEV_SUFFIX}")], [true, true, true], "Service Worker：番号は上げず（ほかの作業と重ならない）、ローカル確認用の印 -seichi-dev1 でキャッシュの名前だけ分ける");
   const shell = sw.slice(sw.indexOf("const APP_SHELL_FILES = ["), sw.indexOf("];", sw.indexOf("const APP_SHELL_FILES = [")));
-  const needed = ["./css/seichi.css", "./js/seichiSchema.js", "./js/seichiModel.js", "./js/seichiStore.js", "./js/seichiShare.js", "./js/seichiMap.js", "./js/seichiScreen.js", "./js/seichiPhotoHooks.js", "./js/seichiCandidate.js", "./js/data/seichiSpots.js", "./js/data/seichiAppearances.js", "./vendor/leaflet-1.9.4/leaflet.js", "./vendor/leaflet.markercluster-1.5.3/leaflet.markercluster.js"];
+  const needed = ["./css/seichi.css", "./js/seichiEntry.js", "./js/data/seichiSummary.js", "./js/seichiSchema.js", "./js/seichiModel.js", "./js/seichiStore.js", "./js/seichiShare.js", "./js/seichiMap.js", "./js/seichiScreen.js", "./js/seichiPhotoHooks.js", "./js/seichiCandidate.js", "./js/data/seichiSpots.js", "./js/data/seichiAppearances.js", "./vendor/leaflet-1.9.4/leaflet.js", "./vendor/leaflet.markercluster-1.5.3/leaflet.markercluster.js"];
   assertEqual(needed.filter((file) => !shell.includes(`"${file}"`)), [], "新しいファイルは APP_SHELL_FILES に（オフラインでも一覧・詳細・記録が使える）");
   assertEqual([shell.includes("openstreetmap"), /openstreetmap\\\.org\)\$\//.test(sw)], [false, true], "地図の画像は Service Worker に保存しない（tile.openstreetmap.org は素通し）");
   assertEqual([OSM_TILE_URL, OSM_ATTRIBUTION.includes("OpenStreetMap</a> contributors")], ["https://tile.openstreetmap.org/{z}/{x}/{y}.png", true], "地図：OpenStreetMap の公共タイル・クレジット表記");

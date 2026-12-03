@@ -546,7 +546,9 @@ async function runEntryAndWiringTests() {
   }
 
   const main = await fetchText("js/main.js");
-  assertEqual([/from "\.\/seichiPhotoEntry\.js"/.test(main), /from "\.\/seichiPhoto(Screen|Store|Image|Backup|Share)\.js"/.test(main), main.includes("initSeichiPhotoEntry({")], [true, false, true], "main.js は入口だけを読み込む（写真の仕組みの本体は開いたときに読み込む＝iPhone で軽く）");
+  // 【2026-12-03 公開前の直し】写真の入口も、聖地巡礼の入口（js/seichiEntry.js）が開いたときに読み込んで準備する
+  const entry = await fetchText("js/seichiEntry.js");
+  assertEqual([/from "\.\/seichiPhoto(Entry|Screen|Store|Image|Backup|Share)\.js"/.test(main), entry.includes('import("./seichiPhotoEntry.js")'), entry.includes("initSeichiPhotoEntry({")], [false, true, true], "main.js は写真の仕組みを読まない。聖地巡礼を開いたときに入口（seichiPhotoEntry）を読み、本体は写真を開いたときに読む（iPhone で軽く）");
   const html = await fetchText("index.html");
   const doc = new DOMParser().parseFromString(html, "text/html");
   assertEqual([Boolean(doc.querySelector("#seichi-photo-screen .back-link")), Boolean(doc.getElementById("seichi-photo-content")), Boolean(doc.getElementById("seichi-photo-title"))], [true, true, true], "写真の画面（［戻る］・中身・題）");

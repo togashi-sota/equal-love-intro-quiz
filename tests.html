@@ -196,6 +196,7 @@
     import { runSeichiScreenTests } from "./tests/seichiScreen.test.js";
     import { runSeichiConvertTests } from "./tests/seichiConvert.test.js";
     import { runSeichiPhotoTests } from "./tests/seichiPhoto.test.js";
+    import { runSeichiEntryTests } from "./tests/seichiEntry.test.js";
     // 【2026-11-25新設】記念ポップアップ（起動時に出さない・一覧から見返す）
     import { runCelebrationArchiveTests } from "./tests/celebrationArchive.test.js";
     // 【2026-12-02新設】メンバーの年齢・質問AIの自然な日本語
@@ -633,6 +634,7 @@
     // 【2026-12-03 第2段階】調査データの変換・写真再現・巡礼アルバム・写真の共有・バックアップと復元
     await runSeichiConvertTests();
     await runSeichiPhotoTests();
+    await runSeichiEntryTests();
     const { passCount, failCount, failedDetails } = printSummary();
 
     const summaryElement = document.getElementById("test-summary");

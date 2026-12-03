@@ -454,6 +454,9 @@ const APP_SHELL_FILES = [
   "./js/seichiCandidate.js",
   // 【2026-12-03 第2段階】写真再現・巡礼アルバム・バックアップ（入口だけを起動時に読み込み、ほかは開いたときに読み込む。オフラインでも開けるよう、ここに入れる）
   "./js/seichiPhotoEntry.js",
+  // 【2026-12-03 公開前の直し】起動時に読む入口と件数だけのファイル（データ本体は開いたときに読む。オフラインでも開けるよう、上・下のファイルもここに入れたまま）
+  "./js/seichiEntry.js",
+  "./js/data/seichiSummary.js",
   "./js/seichiPhotoScreen.js",
   "./js/seichiPhotoStore.js",
   "./js/seichiPhotoImage.js",

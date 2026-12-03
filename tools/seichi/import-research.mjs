@@ -116,6 +116,13 @@ const appearancesHeader = `// 聖地巡礼モードの「作品の中の登場�
 // - scene・shotHint・evidence は自分の言葉で短く（他サイトの文を写さない）
 export const SEICHI_APPEARANCES = ${JSON.stringify(converted.appearances, null, 2)};
 `;
+// 【2026-12-03 公開前の直し】ホームの札に出す件数だけのファイル（起動時はこれだけを読み、データ本体は開いたときに読む）
+const summaryText = `// 聖地巡礼モードの件数だけのファイル（ホームの［聖地巡礼］の札「N か所」に使う。起動時に読むのはこれだけ）。
+// 【このファイルは tools/seichi/import-research.mjs が作る。手で直さない】データ本体は js/data/seichiSpots.js（開いたときに読み込む）。
+// 画面に出す場所（確認済み・ファン調査による推定）の数。tests/seichiEntry.test.js で、データ本体から数えた数と同じことを確かめる。
+export const SEICHI_SHOWN_SPOT_COUNT = ${converted.spots.length};
+`;
+await writeFile(path.join(REPO, "js/data/seichiSummary.js"), summaryText, "utf8");
 await writeFile(path.join(REPO, "js/data/seichiSpots.js"), spotsHeader, "utf8");
 await writeFile(path.join(REPO, "js/data/seichiAppearances.js"), appearancesHeader, "utf8");
-console.log("\n→ js/data/seichiSpots.js・js/data/seichiAppearances.js を書き直しました。node tools/seichi/validate.mjs と tests.html で確かめてください");
+console.log("\n→ js/data/seichiSpots.js・js/data/seichiAppearances.js・js/data/seichiSummary.js を書き直しました。node tools/seichi/validate.mjs と tests.html で確かめてください");

@@ -1430,6 +1430,18 @@
   flex: 1 1 8rem;
 }
 
+/* ---- 開いたときの読み込み中・読み込めなかったとき（js/seichiEntry.js） ---- */
+.seichi-loading,
+.seichi-load-error {
+  margin: 24px 0 12px;
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.seichi-load-error + .seichi-button {
+  margin-top: 4px;
+}
+
 /* ---- ホームの入口（＝LOVEをもっと知る の4つ目のまとまり「出かける」） ---- */
 .home-know--seichi {
   --know: #e8590c;

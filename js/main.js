@@ -372,11 +372,9 @@ import {
   recheckNewSingleAnnouncementAfterImport,
   resetAnnouncementDoneAndRecheck,
 } from "./newSingleAnnouncement.js";
-// 【2026-12-03新設】聖地巡礼モード（地図・一覧・メンバー別・マイ巡礼・スポットの詳細・巡礼ルート・共有リンク）
-import { initSeichiScreen, openSeichi, openSeichiShared, listSeichiSpotIds, openSpot as openSeichiSpot, getSeichiSpotSummary } from "./seichiScreen.js";
-// 写真再現・巡礼アルバム・バックアップの入口（小さなファイル。写真の仕組みの本体は、開いたときに初めて読み込む）
-import { initSeichiPhotoEntry } from "./seichiPhotoEntry.js";
-import { readSeichiShareFromUrl, urlWithoutSeichiShare } from "./seichiShare.js";
+// 【2026-12-03新設】聖地巡礼モード（地図・一覧・メンバー別・マイ巡礼・スポットの詳細・巡礼ルート・共有リンク・写真）。
+// 起動時に読むのは小さな入口だけ。データ（約 440KB）と画面のプログラムは、［聖地巡礼］を押したとき・共有リンクで開いたときに読み込む
+import { initSeichiEntry } from "./seichiEntry.js";
 
 // センターお祝いポップアップのDOM要素参照と、「見た！」ボタンのイベント登録。
 // 下の「センターお祝いポップアップの表示判定」より前に用意しておく必要があるため、
@@ -6562,28 +6560,21 @@ document.getElementById("celebration-archive-back-button").addEventListener("cli
 });
 
 // 【2026-12-03新設】聖地巡礼モード。入口はホーム「＝LOVEをもっと知る」の4つ目のまとまり「出かける」（#seichi-home-link）と、共有リンク（?seichi=…）。
-// 画面の中身は js/seichiScreen.js。ここでは画面の移動・効果音を渡すだけ。
-// 写真再現・巡礼アルバム・バックアップは js/seichiPhotoEntry.js（下の initSeichiPhotoEntry）が登録する。
-initSeichiScreen(
-  {
+// 【2026-12-03 公開前の直し】iPhone で軽くするため、中身（js/seichiScreen.js・データ・写真の仕組み）は開いたときに初めて読み込む。
+// 読み込み・準備・共有リンクの処理は js/seichiEntry.js。ここでは画面の要素・画面の移動・効果音を渡すだけ。
+// 写真はこの端末の中（IndexedDB）だけ。Firebase のバックアップとは混ぜない。
+initSeichiEntry({
+  elements: {
     mainContainer: document.getElementById("seichi-content"),
     spotContainer: document.getElementById("seichi-spot-content"),
     routeContainer: document.getElementById("seichi-route-content"),
     mainBackButton: document.getElementById("seichi-back-button"),
     spotBackButton: document.getElementById("seichi-spot-back-button"),
     routeBackButton: document.getElementById("seichi-route-back-button"),
+    homeLink: document.getElementById("seichi-home-link"),
+    homeBadge: document.getElementById("home-know-seichi-badge"),
   },
-  {
-    navigate: navigateWithScrollMemory,
-    playClickSound,
-    playBackSound: () => playSfx(SFX_EVENTS.UI_BACK),
-    onScreenChange,
-  }
-);
-// 【2026-12-03 第2段階】写真再現・巡礼アルバム・写真の共有・バックアップと復元（#seichi-photo-screen）。
-// 写真はこの端末の中（IndexedDB）だけ。Firebase のバックアップとは混ぜない。中身（js/seichiPhotoScreen.js）は開いたときに読み込む
-initSeichiPhotoEntry({
-  elements: {
+  photoElements: {
     screen: document.getElementById("seichi-photo-screen"),
     content: document.getElementById("seichi-photo-content"),
     title: document.getElementById("seichi-photo-title"),
@@ -6593,45 +6584,8 @@ initSeichiPhotoEntry({
   playClickSound,
   playBackSound: () => playSfx(SFX_EVENTS.UI_BACK),
   onScreenChange,
-  getSpot: getSeichiSpotSummary,
-  openSpot: (spotId) => openSeichiSpot(spotId, { from: "seichiPhoto" }),
   appBaseUrl: () => `${window.location.origin}${window.location.pathname}`,
 });
-document.getElementById("seichi-home-link").addEventListener("click", () => {
-  playClickSound();
-  openSeichi({ returnScreen: "start" });
-});
-{
-  // ホームの札：登録している場所の数（画面に出す確認済み・ファン調査の推定だけ）
-  const badge = document.getElementById("home-know-seichi-badge");
-  const count = listSeichiSpotIds().length;
-  if (badge) {
-    badge.textContent = count > 0 ? `${count}か所` : "";
-    badge.hidden = count === 0;
-  }
-}
-// 共有リンク（?seichi=spot:… ／ route:… ／ list:…）で開いたとき：読み終えたら URL から消し（再読み込みで何度も開かない）、
-// その場所・ルートを開く。初回のセットアップ中なら、終わってホームに来たときに開く
-{
-  const shared = readSeichiShareFromUrl(window.location.href, listSeichiSpotIds());
-  const hadParam = new URLSearchParams(window.location.search).has("seichi");
-  if (hadParam) {
-    const cleaned = urlWithoutSeichiShare(window.location.href);
-    if (cleaned) window.history.replaceState(window.history.state, "", cleaned);
-  }
-  if (shared) {
-    if (document.body.dataset.screen === "onboarding") {
-      let opened = false;
-      onScreenChange((screenName) => {
-        if (opened || screenName !== "start") return;
-        opened = true;
-        setTimeout(() => openSeichiShared(shared, { returnScreen: "start" }), 0);
-      });
-    } else {
-      openSeichiShared(shared, { returnScreen: "start" });
-    }
-  }
-}
 
 // 【2026-11-02新設・本人の依頼 R10-2】「CD・特典映像図鑑」。入口はホーム「＝LOVEをもっと知る」（仮の入口。配置はあとで整理）・全体検索。
 // 一覧（cdBonus）→ 詳細（cdBonusDetail）の2つの画面。詳細の［一覧へ］・端末の「戻る」で一覧へ（一覧の条件・位置はそのまま）。
