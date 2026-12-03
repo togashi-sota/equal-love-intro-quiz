@@ -211,6 +211,26 @@ export function isFanSiteUrl(url) {
   return SEICHI_FAN_SITE_HOSTS.some((fan) => host === fan || host.endsWith(`.${fan}`));
 }
 
+// 【2026-12-03 UX v2 第3段階】出演記録の任意の recreate（場面を再現するヒント）の形：
+//   recreate: { timeOfDay: "day" | "night" | null, standHint: string | null, frameHint: string | null, difficulty: 1 | 2 | 3 | null }
+//   timeOfDay：昼の場面か夜の場面か／standHint：立ち位置／frameHint：画面に入れるとよい物／difficulty：難しさ（1 かんたん〜3 むずかしい）。
+//   公式の映像・現地で確かめたことだけを書く（推測で入れない）。無い項目は null。知らない項目は書かない
+export const SEICHI_RECREATE_KEYS = ["timeOfDay", "standHint", "frameHint", "difficulty"];
+export const SEICHI_RECREATE_TIME_LABELS = { day: "昼の場面", night: "夜の場面" };
+export const SEICHI_RECREATE_DIFFICULTY_LABELS = { 1: "かんたん", 2: "ふつう", 3: "むずかしい" };
+export function validateRecreate(recreate) {
+  if (typeof recreate !== "object" || Array.isArray(recreate)) return ["形が { timeOfDay, standHint, frameHint, difficulty } ではありません"];
+  const errors = [];
+  Object.keys(recreate).filter((key) => !SEICHI_RECREATE_KEYS.includes(key)).forEach((key) => errors.push(`知らない項目「${key}」があります`));
+  if (![undefined, null, "day", "night"].includes(recreate.timeOfDay)) errors.push("timeOfDay は day ／ night ／ null にしてください");
+  ["standHint", "frameHint"].forEach((key) => {
+    const value = recreate[key];
+    if (value !== undefined && value !== null && (typeof value !== "string" || value.trim() === "" || value.length > 120)) errors.push(`${key} は120文字までの文か null にしてください`);
+  });
+  if (![undefined, null, 1, 2, 3].includes(recreate.difficulty)) errors.push("difficulty は 1 ／ 2 ／ 3 ／ null にしてください");
+  return errors;
+}
+
 // YouTube の動画の URL か（再生位置 t= を付けてよいのはこれだけ）
 export function isYoutubeVideoUrl(url) {
   const host = hostOf(url);
@@ -410,6 +430,8 @@ export function validateSeichiData(spots, appearances, known = {}) {
       if (!Number.isInteger(item.timeSeconds) || item.timeSeconds < 0) errors.push(`${where}：timeSeconds は 0 以上の整数（秒）か null にしてください`);
       else if (!isYoutubeVideoUrl(item.url)) errors.push(`${where}：timeSeconds を付けられるのは YouTube の動画の url だけです`);
     }
+    // 【2026-12-03 UX v2 第3段階】任意の recreate（場面を再現するヒント）。確かめたことだけを書く（推測で入れない）
+    if (item.recreate !== null && item.recreate !== undefined) errors.push(...validateRecreate(item.recreate).map((message) => `${where}：recreate の ${message}`));
     if (!SEICHI_STATUSES.includes(item.status)) errors.push(`${where}：status「${item.status}」は決まった値ではありません`);
     const isPublic = SEICHI_PUBLIC_STATUSES.includes(item.status);
     if (isPublic && (typeof item.evidence !== "string" || item.evidence.trim() === "")) errors.push(`${where}：確認済み・ファン調査の推定には evidence（根拠）が要ります`);

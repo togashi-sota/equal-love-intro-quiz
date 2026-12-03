@@ -43,7 +43,9 @@ import { MEMBERS } from "../js/data/members.js";
 import { MEMBER_PROFILES } from "../js/data/memberProfiles.js";
 import { LIVE_EVENTS } from "../js/data/liveHistory.js";
 import { DISCOGRAPHY, sortSongsByTrackList } from "../js/data/discography.js";
-import { SEICHI_CATEGORIES, SEICHI_KINDS } from "../js/seichiSchema.js";
+import { SEICHI_CATEGORIES, SEICHI_KINDS, validateRecreate, validateSeichiData } from "../js/seichiSchema.js";
+import { buildSceneList, filterScenes } from "../js/seichiModel.js";
+import { openOverlayCamera, closeOverlayCamera, isOverlayCameraOpen, canUseOverlayCamera, SEICHI_RECREATE_TIPS } from "../js/seichiOverlayCamera.js";
 import { assertEqual } from "./test-utils.js";
 
 const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -554,6 +556,203 @@ function runScaleTests() {
   assertEqual(catalog.works.flatMap((work) => work.songs).every((row) => new Set(row.locations.map((item) => item.spotId)).size === row.locations.length), true, "データが増えても、同じ曲の撮影地は1つの場所に1回");
 }
 
+// ======================================================================
+// 【第3段階】この場面を再現する・重ねて撮るカメラ・場面から探す・recreate の決まり
+// ======================================================================
+function runRecreateDataTests() {
+  console.log("--- 聖地巡礼 UX v2 第3段階：recreate の決まり・場面から探す ---");
+  assertEqual(
+    [validateRecreate({ timeOfDay: "night", standHint: "そりの正面", frameHint: null, difficulty: 2 }).length, validateRecreate({}).length, validateRecreate({ timeOfDay: "noon" }).length, validateRecreate({ difficulty: 5 }).length, validateRecreate({ standHint: "" }).length, validateRecreate({ season: "冬" }).length, validateRecreate([]).length],
+    [0, 0, 1, 1, 1, 1, 1],
+    "recreate の形：timeOfDay は day/night/null・難しさは 1〜3/null・ヒントは120文字までの文・知らない項目は書かない"
+  );
+  const broken = SEICHI_APPEARANCES.slice(0, 1).map((item) => ({ ...item, recreate: { timeOfDay: "noon" } }));
+  const spotIds = new Set(broken.map((item) => item.spotId));
+  const result = validateSeichiData(SEICHI_SPOTS.filter((spot) => spotIds.has(spot.spotId)), broken, {});
+  assertEqual(result.errors.some((message) => message.includes("recreate")), true, "データの検査：recreate の形が違えばエラー（tools/seichi/validate.mjs でも同じ検査）");
+  assertEqual(SEICHI_APPEARANCES.filter((item) => item.recreate).length, 0, "recreate の中身は推測で入れない（今のデータは空）");
+
+  const scenes = buildSceneList(index);
+  assertEqual([scenes.length > 50, scenes.every((scene) => scene.videoId || scene.postUrl), scenes.every((scene) => !scene.videoId || scene.videoUrl.startsWith("https://www.youtube.com/watch?v="))], [true, true, true], "場面から探す：公式の動画・元の投稿がある場面だけ");
+  const timed = filterScenes(scenes, { timeOnly: true });
+  assertEqual([timed.length, timed.every((scene) => Number.isInteger(scene.appearance.timeSeconds)), scenes[0].hasTime], [SEICHI_APPEARANCES.filter((item) => Number.isInteger(item.timeSeconds) && index.byId.has(item.spotId)).length, true, true], "場面の時刻が分かる（timeSeconds あり）で絞れる・時刻の分かる場面を先に");
+  assertEqual(filterScenes(scenes, { visitOk: true }).every((scene) => scene.entry.spot.visit === "ok" && scene.entry.located), true, "一般に訪問できる（visit: ok）で絞れる");
+  assertEqual([filterScenes(scenes, { kind: "mv" }).every((scene) => scene.appearance.kind === "mv"), filterScenes(scenes, { status: "fan-probable" }).every((scene) => scene.probable), filterScenes(scenes, { region: "関東" }).every((scene) => scene.entry.region === "関東")], [true, true, true], "種類・確認状態・地域で絞れる");
+  assertEqual(scenes.filter((scene) => scene.difficulty).length, 0, "難しさはデータがある場面だけ（今は無いので、絞り込みも出さない）");
+  assertEqual(SEICHI_RECREATE_TIPS.length >= 6, true, "撮り方のコツ（共通）");
+}
+
+// テスト用のカメラ：赤一色の canvas の映像（本物のカメラは使わない）
+function fakeCamera(color = "#ff0000") {
+  const canvas = document.createElement("canvas");
+  canvas.width = 160;
+  canvas.height = 120;
+  const context = canvas.getContext("2d");
+  const paint = () => {
+    context.fillStyle = color;
+    context.fillRect(0, 0, 160, 120);
+  };
+  paint();
+  const timer = setInterval(paint, 50);
+  const calls = [];
+  let stream = null;
+  return {
+    calls,
+    get stream() {
+      return stream;
+    },
+    mediaDevices: {
+      getUserMedia: async (constraints) => {
+        calls.push(constraints);
+        stream = canvas.captureStream(20);
+        return stream;
+      },
+    },
+    stop: () => clearInterval(timer),
+  };
+}
+
+async function centerColor(blob) {
+  const bitmap = await createImageBitmap(blob);
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  const context = canvas.getContext("2d");
+  context.drawImage(bitmap, 0, 0);
+  const [r, g, b] = context.getImageData(Math.floor(bitmap.width / 2), Math.floor(bitmap.height / 2), 1, 1).data;
+  return { r, g, b };
+}
+
+async function blueImageUrl() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 160;
+  canvas.height = 120;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#0000ff";
+  context.fillRect(0, 0, 160, 120);
+  return canvas.toDataURL("image/png");
+}
+
+async function runOverlayCameraTests() {
+  console.log("--- 聖地巡礼 UX v2 第3段階：参考の場面を重ねたカメラ（偽の getUserMedia） ---");
+  assertEqual([canUseOverlayCamera(undefined), canUseOverlayCamera({}), canUseOverlayCamera({ getUserMedia: () => {} })], [false, false, true], "使えるかの判定");
+  // 使えない環境・拒否：開かずに案内（呼び出し側は標準のカメラへ）
+  let fallback = "";
+  assertEqual([await openOverlayCamera({ mediaDevices: undefined, onFallback: (message) => (fallback = message) }), fallback.includes("標準のカメラ"), isOverlayCameraOpen()], [false, true, false], "getUserMedia が無い：開かず、標準のカメラへの案内");
+  const denied = { getUserMedia: async () => { const error = new Error("denied"); error.name = "NotAllowedError"; throw error; } };
+  assertEqual([await openOverlayCamera({ mediaDevices: denied, onFallback: (message) => (fallback = message) }), fallback.includes("許可されていません"), document.getElementById("seichi-camera")], [false, true, null], "許可されなかった：開かず、理由と標準のカメラへの案内");
+
+  // 撮る：カメラの映像だけ（参考の場面〈青〉は入らない）・撮ったらトラックを止める
+  const camera = fakeCamera("#ff0000");
+  try {
+    let captured = null;
+    const ok = await openOverlayCamera({ refUrl: await blueImageUrl(), mediaDevices: camera.mediaDevices, onCapture: (file) => (captured = file) });
+    const overlay = document.getElementById("seichi-camera");
+    assertEqual([ok, camera.calls[0]?.audio, Boolean(camera.calls[0]?.video), overlay?.classList.contains("modal-overlay"), Boolean(overlay?.querySelector(".seichi-camera-ref")), Boolean(overlay?.querySelector(".seichi-camera-grid")), Boolean(overlay?.querySelector("#seichi-camera-opacity")), overlay?.querySelector("#seichi-camera-close")?.id.endsWith("-close")], [true, false, true, true, true, true, true, true], "重ねて撮るカメラ：映像だけ（音声なし）・参考の場面を半透明で・3分割の線・濃さ・閉じる（端末の戻るでも閉じる）");
+    overlay.querySelector("#seichi-camera-opacity").value = "80";
+    overlay.querySelector("#seichi-camera-opacity").dispatchEvent(new Event("input"));
+    assertEqual(overlay.querySelector(".seichi-camera-ref").style.opacity, "0.8", "重ねる濃さを変えられる");
+    const track = camera.stream.getTracks()[0];
+    await waitFor(() => overlay.querySelector(".seichi-camera-video")?.videoWidth > 0, 6000); // テストの映像が流れ始めるまで
+    overlay.querySelector("#seichi-camera-shoot").click();
+    await waitFor(() => captured, 6000);
+    const color = captured ? await centerColor(captured) : { r: 0, g: 0, b: 255 };
+    assertEqual([Boolean(captured), color.r > 200 && color.b < 60, track.readyState, document.getElementById("seichi-camera"), isOverlayCameraOpen()], [true, true, "ended", null, false], "撮った写真はカメラの映像だけ（参考の場面は入らない）・撮ったらカメラを止める");
+    // 閉じる・画面を離れる（pagehide）でも止める
+    await openOverlayCamera({ mediaDevices: camera.mediaDevices });
+    const track2 = camera.stream.getTracks()[0];
+    document.getElementById("seichi-camera-close").click();
+    await openOverlayCamera({ mediaDevices: camera.mediaDevices });
+    const track3 = camera.stream.getTracks()[0];
+    window.dispatchEvent(new Event("pagehide"));
+    assertEqual([track2.readyState, track3.readyState, isOverlayCameraOpen()], ["ended", "ended", false], "［閉じる］・画面が隠れたとき（pagehide）もカメラを止める");
+  } finally {
+    closeOverlayCamera("test");
+    camera.stop();
+  }
+}
+
+async function runRecreateFlowTests() {
+  console.log("--- 聖地巡礼 UX v2 第3段階：この場面を再現する（写真の画面） ---");
+  const root = document.createElement("div");
+  root.hidden = true;
+  const content = document.createElement("div");
+  const title = document.createElement("h2");
+  root.append(title, content);
+  document.body.append(root);
+  const previousScreen = document.body.dataset.screen;
+  const realStore = createSeichiPhotoStore(createMemoryPhotoBackend(), { presenceStorage: createMemoryStorage() });
+  const camera = fakeCamera("#ff0000");
+  const listeners = [];
+  let mediaDevices = { getUserMedia: async () => { const error = new Error("denied"); error.name = "NotAllowedError"; throw error; } };
+  const ctx = {
+    elements: { content, title, backButton: document.createElement("button") },
+    navigate: (name) => {
+      document.body.dataset.screen = name;
+      listeners.forEach((listener) => listener(name));
+    },
+    onScreenChange: (listener) => listeners.push(listener),
+    playClickSound: () => {},
+    playBackSound: () => {},
+    getSpot: (spotId) => ({ spotId, name: "日本武道館", place: "東京都千代田区", status: "confirmed", memberNames: [], works: [{ appearanceId: "a2", kind: "tv", kindLabel: "テレビ番組", title: "テストの歌番組", date: null, videoUrl: "https://www.youtube.com/watch?v=def&t=83s", timeLabel: "1:23", postUrl: null, scene: "そりの前で歌う場面", recreate: null }] }),
+    openSpot: () => {},
+    appBaseUrl: () => "https://example.github.io/app/index.html",
+    seichiStore: createSeichiStore(createMemoryStorage()),
+    photoStore: realStore,
+    navigatorRef: { canShare: () => false, storage: { estimate: async () => ({ usage: 1, quota: 2 }) } },
+    get mediaDevices() {
+      return mediaDevices;
+    },
+  };
+  try {
+    initSeichiPhotoScreen(ctx);
+    openSeichiPhoto("compare", { spotId: "nippon-budokan", spotName: "日本武道館", appearanceId: "a2" }, { from: "seichiSpot" });
+    const steps = [...content.querySelectorAll(".seichi-recreate-step-title")].map((element) => element.textContent.replace(/^\d/, ""));
+    const videoLink = [...content.querySelectorAll("#seichi-recreate-steps a")].find((element) => element.textContent.includes("この場面を見る"));
+    assertEqual(
+      [title.textContent, steps, videoLink?.textContent.includes("1:23 付近"), videoLink?.href.includes("t=83s"), Boolean(content.querySelector("#seichi-cmp-ref-file")), Boolean(content.querySelector("#seichi-recreate-camera")), Boolean(content.querySelector("#seichi-cmp-mine-camera")), Boolean(content.querySelector("#seichi-recreate-tips")), content.querySelectorAll(".seichi-cmp-layouts .seichi-chip").length, content.querySelectorAll("img").length],
+      ["この場面を再現する", ["参考の場面を用意する", "参考の場面を選ぶ", "同じ構図で撮る", "比べる", "自分の写真をアルバムに保存"], true, true, true, true, true, true, 3, 0],
+      "この場面を再現する：①公式の動画（1:23 付近）②参考の場面を選ぶ ③重ねて撮る／標準のカメラ ④左右・スライダー・重ねる ⑤保存・撮り方のコツ（はじめは画像なし）"
+    );
+    // 拒否：重ねるカメラは開かず、理由と標準のカメラ（ファイルの選択）が残る
+    content.querySelector("#seichi-recreate-camera").click();
+    await waitFor(() => content.querySelector("#seichi-recreate-camera-message"));
+    assertEqual([content.querySelector("#seichi-recreate-camera-message")?.textContent.includes("許可されていません"), Boolean(content.querySelector("#seichi-cmp-mine-camera")), document.getElementById("seichi-camera")], [true, true, null], "カメラを拒否：案内を出し、標準のカメラで撮れる");
+    // 参考の場面（青）を選んで、重ねるカメラ（赤）で撮る → 保存するのは自分の写真（赤）だけ
+    const blue = await (await fetch(await blueImageUrl())).blob();
+    const refInput = content.querySelector("#seichi-cmp-ref-file");
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([blue], "screenshot.png", { type: "image/png" }));
+    refInput.files = transfer.files;
+    refInput.dispatchEvent(new Event("change"));
+    await waitFor(() => content.querySelector("#seichi-cmp-ref-status")?.textContent.includes("端末から選んだ写真"));
+    mediaDevices = camera.mediaDevices;
+    content.querySelector("#seichi-recreate-camera").click();
+    await waitFor(() => document.getElementById("seichi-camera-shoot"));
+    assertEqual(Boolean(document.querySelector("#seichi-camera .seichi-camera-ref")), true, "選んだ参考の場面を、カメラに重ねる");
+    await waitFor(() => document.querySelector(".seichi-camera-video")?.videoWidth > 0, 6000); // テストの映像が流れ始めるまで
+    document.getElementById("seichi-camera-shoot").click();
+    await waitFor(() => content.querySelector("#seichi-photo-save-button"), 8000);
+    content.querySelector("#seichi-photo-save-button").click();
+    await waitFor(() => content.querySelector("#seichi-cmp-save-message"), 8000);
+    const saved = await realStore.list();
+    const color = saved[0] ? await centerColor(saved[0].blob) : { r: 0, g: 0, b: 255 };
+    assertEqual([saved.length, color.r > 200 && color.b < 60, isOverlayCameraOpen()], [1, true, false], "保存されるのはカメラの写真だけ（参考の場面〈青〉は入らない）・カメラは止まっている");
+    // 画面を離れたら、カメラ・参考の場面を手放す
+    content.querySelector("#seichi-recreate-camera").click();
+    await waitFor(() => document.getElementById("seichi-camera"));
+    const track = camera.stream.getTracks()[0];
+    ctx.navigate("seichiSpot");
+    assertEqual([track.readyState, isOverlayCameraOpen()], ["ended", false], "写真の画面を離れたら、カメラを止める");
+  } finally {
+    closeOverlayCamera("test");
+    camera.stop();
+    root.remove();
+    if (previousScreen === undefined) delete document.body.dataset.screen;
+    else document.body.dataset.screen = previousScreen;
+  }
+}
+
 export async function runSeichiUxV2Tests() {
   runModelTests();
   runMvCatalogTests();
@@ -564,4 +763,7 @@ export async function runSeichiUxV2Tests() {
   await runSaveFlowTests();
   await runPhase2Tests();
   runScaleTests();
+  runRecreateDataTests();
+  await runOverlayCameraTests();
+  await runRecreateFlowTests();
 }
