@@ -213,6 +213,8 @@
     // 【R17】質問AI：会話の参照の層・2段の質問・条件の構造・データの活用
     import { runQaR17Tests } from "./tests/qaR17.test.js";
     import { runQaR18Tests } from "./tests/qaR18.test.js";
+    // 【2026-12-03新設・R21】質問AI：質問の型（曲順の位置・否定）・演算（曜日・日数・差）・集合・会話の状態で置きかえる
+    import { runQaR21Tests } from "./tests/qaR21.test.js";
     import { runQaCompatTests } from "./tests/qaCompat.test.js";
     import { runSwShellTests } from "./tests/swShell.test.js";
     // 【2026-11-01 r7-home】作品の枠を songs.js から自動で（21st・22nd）・ホームの楽曲エリア
@@ -518,6 +520,7 @@
     await runQaR16Tests();
     await runQaR17Tests();
     await runQaR18Tests();
+    await runQaR21Tests();
     await runQaCompatTests();
     await runSwShellTests();
     await runDiscographyAutoAndHomeMusicTests();

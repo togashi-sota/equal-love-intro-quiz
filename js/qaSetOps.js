@@ -1,0 +1,109 @@
+// 質問AI：集合の質問（AかB・AとBの両方・A以外）を、1つずつの質問に分けて答え、集合の演算でまとめる（R21・2026-12-03新設）。DOM に触れない。
+//
+//   または（和）：「おうし座か、いて座のメンバー」「1月生まれと2月生まれを全員」（同時に当てはまらない値の「と」も和）・「齋藤樹愛羅か齊藤なぎさがセンターの曲」
+//   両方（積）：「大谷映美里と野口衣織が両方出てるCM」「その2人がどちらも出ているCM」
+//   以外（差）：「諸橋沙夏以外で朗読劇に出たメンバー」
+// 1つずつの質問は、ふつうの質問として答える（tools.ask）。どれも答え（一覧・人）が出て、答えの種類が同じときだけまとめる。
+// 1つでも答えが出なければ、まとめない（条件の一部だけを使った「それらしい」答えを返さない）。
+
+// 同時に当てはまらない値（月・星座・血液型・「」の言葉）の2つ：「と」も「か」も和
+const VALUE_PAIRS = [
+  /(\d{1,2})月(生まれ)?(か|と|や|または|もしくは)[、,\s]*(\d{1,2})月(生まれ)?/,
+  /([^\s、,のがはをと]{2,4}座)(か|と|や|または|もしくは)[、,\s]*([^\s、,のがはを]{2,4}座)/,
+  /(AB|A|B|O)型(か|と|や|または|もしくは)[、,\s]*(AB|A|B|O)型/,
+  /([『「][^』」]{1,16}[』」])(か|や|または|もしくは)[、,\s]*([『「][^』」]{1,16}[』」])/,
+];
+const BOTH_WORDS = /両方|どちらも|どっちも|2人とも|二人とも|ふたりとも|ともに|一緒に|共通/;
+
+// 戻り値：null／{ op: "or"|"and"|"except", texts: [質問…], label, exceptId }
+export function readSetOp(rawText, tools) {
+  const raw = String(rawText ?? "").normalize("NFKC").trim();
+  // 値の2つ（和）
+  for (const pattern of VALUE_PAIRS) {
+    const match = pattern.exec(raw);
+    if (!match) continue;
+    const whole = match[0];
+    // 「1月か2月生まれ」：片方にだけ書いた「生まれ」は両方に付ける
+    const born = match[2] ?? match[5] ?? "";
+    const [left, right] = pattern === VALUE_PAIRS[0] ? [`${match[1]}月${born}`, `${match[4]}月${born}`] : pattern === VALUE_PAIRS[2] ? [`${match[1]}型`, `${match[3]}型`] : [match[1], match[3]];
+    if (left === right) return null;
+    // 「〜のどちらか」「（両方でも）」は外す
+    const base = raw.replace(/の?(どちらか|どっちか)(一方)?/, "").replace(/[（(]両方でも[）)]/, "");
+    return { op: "or", texts: [base.replace(whole, left), base.replace(whole, right)], label: `${left}か${right}`, values: [left, right].map((value) => value.replace(/[『』「」]|生まれ$/g, "")) };
+  }
+  // 人の2人（和・積）／人の1人（差）
+  const ids = tools.memberIdsIn(raw);
+  if (ids.length === 2) {
+    const [a, b] = ids.map((id) => tools.surfaceOf(raw, id));
+    if (!a || !b) return null;
+    const pair = new RegExp(`${escape(a)}(と|か|や|、)[、,\\s]*${escape(b)}(の|が|は|で)?(どちらか|どっちか)?(が|の|は)?[、,\\s]*`);
+    const match = pair.exec(raw);
+    if (!match) return null;
+    const isOr = match[1] === "か" || Boolean(match[3]) || /どちらか|どっちか|どちらでも/.test(raw);
+    const isAnd = !isOr && BOTH_WORDS.test(raw);
+    if (!isOr && !isAnd) return null;
+    const particle = match[4] ?? match[2] ?? "が";
+    const strip = (text) => text.replace(/(両方|どちらも|どっちも|2人とも|二人とも|ふたりとも|ともに)(で|が)?/, "").replace(/一緒に/, "").replace(/[（(]両方でも[）)]/, "");
+    const texts = ids.map((id) => strip(raw.replace(match[0], `${tools.nameOf(id)}${particle}`)));
+    return { op: isOr ? "or" : "and", texts, label: `${tools.nameOf(ids[0])}${isOr ? "か" : "と"}${tools.nameOf(ids[1])}${isOr ? "" : "の両方"}`, values: ids.map((id) => tools.nameOf(id)) };
+  }
+  if (ids.length === 1) {
+    const surface = tools.surfaceOf(raw, ids[0]);
+    const except = surface ? new RegExp(`${escape(surface)}(さん|ちゃん)?(以外|を除いた|を除く|を除いて|じゃない)(で|の|に|は)?[、,\\s]*`).exec(raw) : null;
+    if (except) return { op: "except", texts: [raw.replace(except[0], "")], exceptId: ids[0], label: `${tools.nameOf(ids[0])}以外` };
+  }
+  // 前の答えの2人（「その2人がどちらも出ているCM」）
+  if (!ids.length && BOTH_WORDS.test(raw)) {
+    const match = /^(じゃあ|では)?[、,\s]*(その|この|さっきの)(2|二|ふた)(人|り)(が|の|は|で)?[、,\s]*/.exec(raw);
+    const last = match ? tools.lastMembers() : [];
+    if (match && last.length === 2) {
+      const strip = (text) => text.replace(/(両方|どちらも|どっちも|2人とも|二人とも|ふたりとも|ともに)(で|が)?/, "").replace(/一緒に/, "");
+      return { op: "and", texts: last.map((id) => strip(raw.replace(match[0], `${tools.nameOf(id)}${match[5] ?? "が"}`))), label: `${tools.nameOf(last[0])}と${tools.nameOf(last[1])}の両方` };
+    }
+  }
+  return null;
+}
+
+function escape(text) {
+  return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// 答えから、集合の要素（種類・id・名前）を取る。一覧が無ければ答えの人・曲
+function elementsOf(answer, tools) {
+  if (answer?.status !== "answer") return null;
+  const set = answer.resultSet;
+  if (set?.items?.length) return { type: set.type, items: set.items.map((item) => ({ id: item.songId ?? item.id, label: item.label ?? String(item.id), raw: item })) };
+  const memberIds = (answer.answerMemberIds ?? []).length ? answer.answerMemberIds : [answer.answerMemberId].filter(Boolean);
+  if (memberIds.length) return { type: "member", items: memberIds.map((id) => ({ id, label: tools.nameOf(id) })) };
+  if (answer.answerSongId) return { type: "song", items: [{ id: answer.answerSongId, label: tools.songTitle(answer.answerSongId) }] };
+  return null;
+}
+
+// 集合の演算をして、答えの形（本文・詳細・一覧）にする。まとめられなければ null
+export function answerSetOp(setOp, tools) {
+  const answers = setOp.texts.map((text) => tools.ask(text));
+  const sets = answers.map((answer) => elementsOf(answer, tools));
+  const details = answers.map((answer, index) => `「${setOp.texts[index]}」：${String(answer?.text ?? "").slice(0, 100)}`);
+  if (setOp.op === "except") {
+    if (!sets[0]) return null;
+    const kept = sets[0].items.filter((item) => item.id !== setOp.exceptId);
+    if (kept.length === sets[0].items.length) return null;
+    return { type: sets[0].type, items: kept, text: kept.length ? `${setOp.label}で当てはまるのは、${kept.map((item) => item.label).join("・")}です。` : `${setOp.label}で当てはまるものはありません（登録上）。`, details };
+  }
+  // 和・積は、2つとも答え（同じ種類の一覧・人）が出たときだけ。積で片方が「無い」と分かったときは「無い」
+  if (setOp.op === "and" && answers.some((answer) => answer?.status === "notFound" && answer.reason === "noData") && answers.every((answer) => ["answer", "notFound"].includes(answer?.status))) {
+    return { type: null, items: [], text: `${setOp.label}に当てはまるものは、登録されていません。`, details };
+  }
+  if (sets.some((entry) => !entry) || sets[0].type !== sets[1].type) return null;
+  const key = (item) => String(item.id);
+  let items;
+  if (setOp.op === "or") {
+    const seen = new Set();
+    items = [...sets[0].items, ...sets[1].items].filter((item) => (seen.has(key(item)) ? false : seen.add(key(item))));
+  } else {
+    const right = new Set(sets[1].items.map(key));
+    items = sets[0].items.filter((item) => right.has(key(item)));
+  }
+  const text = items.length ? `${setOp.label}${setOp.op === "or" ? "に当てはまるのは" : "に当てはまるのは"}、${items.length}件：${items.map((item) => (sets[0].type === "song" ? `「${item.label}」` : item.label)).join("・")}です。` : `${setOp.label}に当てはまるものは、登録されていません。`;
+  return { type: sets[0].type, items, text, details };
+}

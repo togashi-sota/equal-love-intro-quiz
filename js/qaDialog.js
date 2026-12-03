@@ -61,6 +61,8 @@ export function buildAnswerFrame(answer, today) {
     list,
     byKind,
     value: { date: answer?.subjectDate ?? null, range: answer?.range ?? null },
+    // 【R21】話の中の人（答えではないが、答えと一緒に話に出た人。「ほかに誰？」で除いた人）
+    context: { members: answer?.contextMemberIds ?? [] },
     asOf: today ?? null,
   };
 }
@@ -122,6 +124,14 @@ const ORDINAL = [
 ];
 const CORRECTION = /^(違う|ちがう|違った|ちがった|違います|ちがいます|間違えた|まちがえた|いや|いや、|そっちじゃな|そうじゃな|それじゃな|じゃなくて)|もう(1|一|ひと)(つ|人|り|個|方|日|公演|曲)|もう片方|もう一方|他の方|ほかの方|他のほう|ほかのほう|別の方|別のほう|反対の方/;
 const BOTH = /^(両方|どっちも|どちらも|2つとも|二つとも|2人とも|二人とも|ふたりとも|全部|ぜんぶ|全員)/;
+// 【R21】返事の終わりの頼み方（「〜のほうが聞きたい」「〜にして」「〜でいいよ」「〜を見せて」）。選ぶ言葉ではないので外す
+const REQUEST_TAIL = /(が|を|は)?(聞きたい|聞きたかった|ききたい|ききたかった|知りたい|知りたかった|しりたい|見たい|見たかった|みたい|見せて|みせて|お願い|おねがい)(です|ください|下さい|な|んだけど|んですけど)?$|(に|で)して(ください|下さい|ほしい|欲しい)?$|でいい(よ|です)?$/;
+// 【R21】見せた候補の並び（「上に出てた方」「下に書いてある方」「最初に出てきた方」「後に出た方」）
+const POSITION = [
+  [/^(一番|いちばん)?(上|うえ)(に|の|側|で)?(出|書|あ|表示|並|載|の(方|ほう))|^(最初|先|さき)に(出|書|挙|言|表示|並|載)/, 0],
+  [/^(一番|いちばん)(下|した)|^(最後|後|あと)に(出|書|挙|言|表示|並|載)/, -1],
+  [/^(下|した)(に|の|側|で)?(出|書|あ|表示|並|載|の(方|ほう))/, "below"],
+];
 const RECENT = /新しい(方|ほう)|最近の(方|ほう)|後の(方|ほう)|あとの(方|ほう)|最新の?(方|ほう)?$|新しいの/;
 const OLD = /古い(方|ほう)|昔の(方|ほう)|前の(方|ほう)|先の(方|ほう)|初めての(方|ほう)|最初にやった|古いの/;
 
@@ -146,7 +156,10 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
   const rawReply = String(rawText ?? "").normalize("NFKC").trim();
   // 【R18】「やっぱり名古屋の方を教えて」：頭の「やっぱり」は言い直し
   const changedMind = /^(やっぱり|やっぱ)/.test(rawReply.replace(/^(じゃあ|じゃ|えっと|うーん|あ、|あっ|ごめん)[、,\s]*/, ""));
-  let text = rawReply.replace(LEAD, "").replace(/[。！!？?]+$/, "").replace(/(を)?(教えて|おしえて)(ください|下さい)?$/, "");
+  let text = rawReply.replace(LEAD, "").replace(/[。！!？?]+$/, "").replace(/(を)?(教えて|おしえて)(ください|下さい)?$/, "").replace(REQUEST_TAIL, "");
+  // 【R21】「やっぱり2曲とも知りたい。それぞれのセンターを教えて」：両方の言葉で始まる返事は、続きの言葉（元の質問の言い直し）があっても両方
+  const bothLead = /^(両方|どっちも|どちらも|2つとも|二つとも|2曲とも|二曲とも|2人とも|二人とも|ふたりとも|全部)(とも)?(知りたい|教えて|お願い|で)?/.exec(text);
+  if (bothLead && (pending || changedMind) && text.length <= 40) return { kind: "both", candidates: clarify.candidates, note: `前に確かめた候補の全部（${clarify.candidates.map((candidate) => candidate.label).join("・")}）について、元の質問（${clarify.original}）に答えています。` };
   if (!text || text.length > 24) return null;
   const correction = CORRECTION.test(text) || changedMind;
   if (!pending && !correction) return null;
@@ -172,6 +185,20 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
   // 1. 名前（候補の名前の一部・候補の名前を含む返事）
   const byLabel = pool.filter((entry) => core.length >= 2 && (key(entry.candidate.label).includes(key(core)) || key(core).includes(key(entry.candidate.label))));
   if (byLabel.length === 1) return choose(byLabel[0], "名前");
+  // 1a. 【R21】返事の言葉のかたまり（「ロッキンのやつ」「Timeless Talesのツアーの時のほう」）：正規化と略称の言いかえ（options.normalizeLabel）をして、
+  //     ちょうど1つの候補の名前にだけ入っているかたまりがあれば、その候補（全部の候補に入っている言葉・年・数字は手がかりにしない）
+  if (options.normalizeLabel) {
+    const labels = pool.map((entry) => options.normalizeLabel(entry.candidate.label));
+    const chunks = core.split(/[のでがをはと、,\s]|やつ|とき|時|ほう|方/).map((chunk) => chunk.trim()).filter((chunk) => chunk.length >= 2 && !/^\d+$|^(20\d{2})年?$|^\d+日目?$|^(初日|最終日|昼|夜|ツアー|公演|ライブ|コンサート)$/.test(chunk));
+    const singles = new Set();
+    chunks.forEach((chunk) => {
+      const norm = options.normalizeLabel(chunk);
+      if (norm.length < 2 || (norm.length < 3 && !/[一-龯]/.test(norm))) return;
+      const hits = labels.map((label, index) => (label.includes(norm) ? index : -1)).filter((index) => index >= 0);
+      if (hits.length === 1) singles.add(hits[0]);
+    });
+    if (singles.size === 1) return choose(pool[[...singles][0]], "名前");
+  }
   // 1b. 場所（「東京の方」「名古屋の方」）：候補の会場・都市の言葉
   const byPlace = pool.filter((entry) => core.length >= 2 && entry.candidate.attrs?.place && key(entry.candidate.attrs.place).includes(key(core)));
   if (byPlace.length === 1) return choose(byPlace[0], "場所");
@@ -189,6 +216,19 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
   if (memberIds.length === 1) {
     const hit = pool.filter((entry) => entry.candidate.memberId === memberIds[0] || (options.memberNameOf && String(entry.candidate.label).startsWith(options.memberNameOf(memberIds[0]))));
     if (hit.length === 1) return choose(hit[0], "名前");
+    // 【R21】メンバーではない候補（卒業コンサートなど）：候補の名前にその人の名前が入っているもの（「なぎさちゃんの卒コンのほう」）
+    if (options.memberNameOf && !pool.some((entry) => entry.candidate.memberId)) {
+      const name = options.memberNameOf(memberIds[0]);
+      const byName = name ? pool.filter((entry) => String(entry.candidate.label ?? "").normalize("NFKC").includes(name)) : [];
+      if (byName.length === 1) return choose(byName[0], "名前");
+    }
+  }
+  // 3a. 【R21】候補の並びの言い方（「上に出てた方」「下に書いてある方」）。「下の方」は2つのときだけ2つ目（3つ以上なら、どれかを確かめる）
+  for (const [pattern, index] of POSITION) {
+    if (!pattern.test(core)) continue;
+    const entry = index === "below" ? (pool.length === 2 ? pool[1] : null) : index === -1 ? pool.at(-1) : pool[index];
+    if (entry) return choose(entry, "順番");
+    return { kind: "again", candidates: pool.map((item) => item.candidate), text: `候補は${pool.length}つです。どれのことですか？` };
   }
   // 3. 順番（「2番目」「下の方」）：見せた候補の並びで
   for (const [pattern, index] of ORDINAL) {
@@ -211,6 +251,13 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
     const hit = pool.filter((entry) => entry.candidate.attrs.time === time);
     if (hit.length === 1) return choose(hit[0], "昼夜");
   }
+  // 4b. 【R21】日にち（「18日のほう」「10月19日の方」）：候補の公演の日と合うもの（年の無い書き方）
+  const monthDay = /(?:^|[^0-9年])(?:(\d{1,2})月)?(\d{1,2})日(?!目)/.exec(core);
+  if (monthDay && !/(20\d{2})年/.test(core)) {
+    const tail = `${monthDay[1] ? `-${String(monthDay[1]).padStart(2, "0")}` : ""}-${String(monthDay[2]).padStart(2, "0")}`;
+    const hit = pool.filter((entry) => (entry.candidate.attrs.dates?.length ? entry.candidate.attrs.dates : [entry.candidate.attrs.date]).some((date) => String(date ?? "").endsWith(tail)));
+    if (hit.length === 1) return choose(hit[0], "日にち");
+  }
   // 5. 日付（「2021年1月17日の方」）・年（「去年の方」「2023年のほう」）
   const fullDate = /(20\d{2})年(\d{1,2})月(\d{1,2})日/.exec(core);
   if (fullDate) {
@@ -232,6 +279,17 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
       return choose(RECENT.test(core) ? sorted.at(-1) : sorted[0], RECENT.test(core) ? "新しい方" : "古い方");
     }
   }
+  // 6b. 【R21】曲の候補の性質（「ソロで歌ってる方」「ユニット曲のほう」「表題曲のほう」）：候補の曲の登録（歌唱メンバーの数・曲の種類）で選ぶ
+  if (options.songOf && pool.every((entry) => entry.candidate.songId)) {
+    const songTest = /ソロ|1人で|一人で|ひとりで/.test(core) ? (song) => (song.members ?? []).length === 1 : /ユニット/.test(core) ? (song) => song.category === "ユニット曲" : /表題曲|タイトル曲/.test(core) ? (song) => song.category === "表題曲" : /全員/.test(core) ? (song) => song.category === "全員曲" : null;
+    if (songTest) {
+      const hit = pool.filter((entry) => {
+        const song = options.songOf(entry.candidate.songId);
+        return song && songTest(song);
+      });
+      if (hit.length === 1) return choose(hit[0], "曲の種類");
+    }
+  }
   // 7. 今もいる方・卒業した方（メンバーの候補）
   const statusWord = /今も|いまも|現役|在籍|今いる|いまいる|残って/.test(core) ? "active" : /卒業|元メンバー|やめた|辞めた|抜けた/.test(core) ? "graduated" : null;
   if (statusWord) {
@@ -250,6 +308,26 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
     }
   }
   return null;
+}
+
+// 【R21】選ぶ言葉のあとに、続けて聞くことがある返事（「18日のほうの2人で、年下なのは？」「夜公演のほうの1曲目のセンターは？」）を、
+// 選ぶ部分（head）と続きの質問（tail。「その〜」を付けて前の答えを指す）に分ける。選ぶ部分だけで候補が1つに決まるときだけ
+export function splitClarifyReplyTail(rawText, conversation, options = {}) {
+  const clarify = conversation?.dialog?.clarify;
+  if (!clarify?.candidates?.length || clarify.chosen !== null) return null;
+  const raw = String(rawText ?? "").normalize("NFKC").trim();
+  const match = /^(.{1,16}?)(のほう|の方|の日|の公演|の回)(の|で|は|が|って)?[、,\s]*(.{3,30})$/.exec(raw);
+  if (!match) return null;
+  // 返事全体を今までの読み方で読めるとき（「東京の方まであと何日？」）は分けない。続きが助詞で始まるときも分けない
+  const whole = resolveClarifyReply(raw, conversation, options);
+  if (/（場所）/.test(whole?.note ?? "") || /^(まで|から|に|へ|より)/.test(match[4])) return null;
+  const head = `${match[1]}${match[2]}`;
+  const reply = resolveClarifyReply(head, conversation, options);
+  if (reply?.kind !== "choose") return null;
+  const rest = match[4].replace(/^(その|この)/, "");
+  if (!/[？?]$|(は|って|なの|どっち|誰|何|いつ|どこ)[？?]?$/.test(rest)) return null;
+  // 「その2人で、年下なのは？」は、前の答えの2人から選ぶ質問（「その2人のうち、〜」）
+  return { head, tail: `その${rest}`.replace(/^その((\d|二|三|四)(人|曲|つ))で[、,]?/, "その$1のうち、") };
 }
 
 // 【R18】「その2曲、どっちが新しい？」「その2人が一緒に歌ってる曲」：確かめたときの候補（曲・人）を指す言葉を、候補の名前に置きかえる
