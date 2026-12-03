@@ -9,7 +9,7 @@
 // 文字はすべて textContent で入れる（HTML として解釈しない）。開く先の移動は main.js（openSearchTarget）が行う。
 import { answerQuestion, prepareQaSearch, prepareCalendarForQuestion, QA_STATUS, formatQaDate, createQaConversation, resetQaConversation } from "./qaEngine.js";
 import { QA_SUGGESTION_CATEGORIES } from "./data/qaSuggestions.js";
-import { buildQaAnswerView, splitLeadAsides, isQaCautionText } from "./qaAnswerView.js";
+import { buildQaAnswerView, splitLeadAsides, isQaCautionText, buildQaReportText } from "./qaAnswerView.js";
 // 【2026-12-03】マイク入力（声を文字にして入力欄に入れるだけ。答えのエンジンとは別の仕組み。自動では質問しない）
 import { attachQaVoiceInput } from "./qaVoiceInput.js";
 
@@ -265,8 +265,50 @@ function renderAnswer() {
   // 登録に無いことは無かったという意味ではない、という決まり（小さく、いつも見せる）
   if (answer.note) card.appendChild(el("p", "qa-note", answer.note));
   if (!hasEvidence) card.appendChild(timeLine);
+  card.appendChild(reportCopyRow(answer));
   area.appendChild(card);
   renderTopic();
+}
+
+// 【R22】「この回答を報告用にコピー」：押したときだけ、質問・答え・読み取った条件の短い文をクリップボードに入れる（送信・保存はしない）
+function reportCopyRow(answer) {
+  const row = el("div", "qa-report-copy");
+  const button = el("button", "qa-report-copy-button", "この回答を報告用にコピー");
+  button.type = "button";
+  const status = el("span", "qa-report-copy-status", "");
+  status.setAttribute("aria-live", "polite");
+  button.addEventListener("click", async () => {
+    const copied = await copyText(buildQaReportText(answer));
+    status.textContent = copied ? "コピーしました（送信はしていません）" : "コピーできませんでした";
+  });
+  row.append(button, status);
+  return row;
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (error) {
+    // 下の方法を試す
+  }
+  // 古いブラウザ：見えない入力欄に入れてコピーする
+  try {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const done = document.execCommand("copy");
+    area.remove();
+    return done;
+  } catch (error) {
+    return false;
+  }
 }
 
 // 【R14】今の話題（会話の続きで引き継ぐもの）と、消すボタン

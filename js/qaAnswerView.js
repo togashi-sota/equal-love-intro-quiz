@@ -237,3 +237,24 @@ export function findMissingInView(answer, view) {
   });
   return missing;
 }
+
+// 【R22】「この回答を報告用にコピー」の文：質問・答えの本文・読み取った条件の短い要約だけ（会話の履歴・ほかの質問は入れない）。
+// 利用者が自分でボタンを押したときだけ、画面（js/qaScreen.js）がクリップボードに入れる。送信・保存はしない
+const REPORT_LINE_LIMIT = 300;
+const clip = (text, limit = REPORT_LINE_LIMIT) => {
+  const value = String(text ?? "").replace(/\s+/g, " ").trim();
+  return value.length > limit ? `${value.slice(0, limit)}…` : value;
+};
+export function buildQaReportText(answer) {
+  if (!answer) return "";
+  const lines = ["【＝LOVE 質問AI の回答（報告用）】", `質問：${clip(answer.question, 200)}`, `答え：${clip(answer.text, 600)}`];
+  const details = (answer.details ?? []).filter(Boolean).slice(0, 4);
+  if (details.length) lines.push(`詳しく：${details.map((line) => clip(line, 120)).join("／")}`);
+  if (answer.contextNote) lines.push(`注：${clip(answer.contextNote, 200)}`);
+  const understood = [...(answer.understood ?? []), ...(answer.checks ?? []).map((entry) => String(entry).replace(/^条件：/, ""))].filter(Boolean);
+  if (understood.length) lines.push(`読み取った条件：${clip(understood.join("／"), 200)}`);
+  const basis = (answer.evidence ?? []).map((item) => item?.label).filter(Boolean).slice(0, 3);
+  if (basis.length) lines.push(`情報源：${clip(basis.join("／"), 200)}`);
+  lines.push(`答えの種類：${answer.status ?? "-"}／${answer.intent ?? "-"}${answer.trace?.route ? `／${answer.trace.route}` : ""}`);
+  return lines.join("\n");
+}

@@ -13,7 +13,9 @@ const VALUE_PAIRS = [
   /(AB|A|B|O)型(か|と|や|または|もしくは)[、,\s]*(AB|A|B|O)型/,
   /([『「][^』」]{1,16}[』」])(か|や|または|もしくは)[、,\s]*([『「][^』」]{1,16}[』」])/,
 ];
-const BOTH_WORDS = /両方|どちらも|どっちも|2人とも|二人とも|ふたりとも|ともに|一緒に|共通/;
+const BOTH_WORDS = /両方|どちらも|どっちも|2人とも|二人とも|ふたりとも|ともに|一緒に|共通|(2人|二人|ふたり)?(そろって|揃って)|2曲とも|二曲とも/;
+// 【R22】積の言葉を外す（「2人そろって」「両方で」）
+const stripBoth = (text) => text.replace(/(両方|どちらも|どっちも|2人とも|二人とも|ふたりとも|ともに|2曲とも|二曲とも)(で|が)?|(2人|二人|ふたり)?(そろって|揃って)/, "").replace(/一緒に/, "").replace(/[（(]両方でも[）)]/, "");
 
 // 戻り値：null／{ op: "or"|"and"|"except", texts: [質問…], label, exceptId }
 export function readSetOp(rawText, tools) {
@@ -43,9 +45,29 @@ export function readSetOp(rawText, tools) {
     const isAnd = !isOr && BOTH_WORDS.test(raw);
     if (!isOr && !isAnd) return null;
     const particle = match[4] ?? match[2] ?? "が";
-    const strip = (text) => text.replace(/(両方|どちらも|どっちも|2人とも|二人とも|ふたりとも|ともに)(で|が)?/, "").replace(/一緒に/, "").replace(/[（(]両方でも[）)]/, "");
-    const texts = ids.map((id) => strip(raw.replace(match[0], `${tools.nameOf(id)}${particle}`)));
+    const texts = ids.map((id) => stripBoth(raw.replace(match[0], `${tools.nameOf(id)}${particle}`)));
     return { op: isOr ? "or" : "and", texts, label: `${tools.nameOf(ids[0])}${isOr ? "か" : "と"}${tools.nameOf(ids[1])}${isOr ? "" : "の両方"}`, values: ids.map((id) => tools.nameOf(id)) };
+  }
+  // 【R22】曲の2つ（「虹の素か知らんけど、どっちかを歌ってるメンバー」「AとBの両方に参加している人」）
+  const songIds = ids.length ? [] : (tools.songIdsIn?.() ?? []);
+  if (songIds.length === 2) {
+    const [a, b] = songIds.map((id) => tools.songSurfaceOf(raw, id));
+    if (!a || !b) return null;
+    const pair = new RegExp(`[『「]?${escape(a)}[』」]?(と|か|や|、)[、,\s]*[『「]?${escape(b)}[』」]?(の|が|は|で|に|を)?[、,\s]*`);
+    const match = pair.exec(raw);
+    if (!match) return null;
+    const isOr = match[1] === "か" || /どちらか|どっちか|どちらでも|いずれか|片方/.test(raw);
+    const isAnd = !isOr && BOTH_WORDS.test(raw);
+    if (!isOr && !isAnd) return null;
+    const rest = (text) => stripBoth(text.replace(/(どちらか|どっちか|いずれか)(一方|片方)?(に|を|で|が)?(でも|だけでも)?/, "$3"));
+    const texts = songIds.map((id) => rest(raw.replace(match[0], `「${tools.songTitle(id)}」${match[2] ?? ""}`)));
+    return { op: isOr ? "or" : "and", texts, label: `「${tools.songTitle(songIds[0])}」${isOr ? "か" : "と"}「${tools.songTitle(songIds[1])}」${isOr ? "" : "の両方"}`, values: songIds.map((id) => tools.songTitle(id)) };
+  }
+  // 【R22】曲の1つを除く（「その子がセンターの曲、とくべチュ以外だと何がある？」）
+  if (songIds.length === 1) {
+    const surface = tools.songSurfaceOf(raw, songIds[0]);
+    const except = surface ? new RegExp(`[『「]?${escape(surface)}[』」]?(以外|を除いた|を除く|を除いて|は除いて|は除く|を抜いて|は抜きで|抜きで)(だと|で|の|に|は)?[、,\s]*`).exec(raw) : null;
+    if (except) return { op: "except", exceptType: "song", texts: [raw.replace(except[0], "")], exceptId: songIds[0], label: `「${tools.songTitle(songIds[0])}」以外` };
   }
   if (ids.length === 1) {
     const surface = tools.surfaceOf(raw, ids[0]);
@@ -88,7 +110,7 @@ export function answerSetOp(setOp, tools) {
     if (!sets[0]) return null;
     const kept = sets[0].items.filter((item) => item.id !== setOp.exceptId);
     if (kept.length === sets[0].items.length) return null;
-    return { type: sets[0].type, items: kept, text: kept.length ? `${setOp.label}で当てはまるのは、${kept.map((item) => item.label).join("・")}です。` : `${setOp.label}で当てはまるものはありません（登録上）。`, details };
+    return { type: sets[0].type, items: kept, text: kept.length ? `${setOp.label}で当てはまるのは、${kept.map((item) => (sets[0].type === "song" ? `「${item.label}」` : item.label)).join("・")}です。` : `${setOp.label}で当てはまるものはありません（登録上）。`, details };
   }
   // 和・積は、2つとも答え（同じ種類の一覧・人）が出たときだけ。積で片方が「無い」と分かったときは「無い」
   if (setOp.op === "and" && answers.some((answer) => answer?.status === "notFound" && answer.reason === "noData") && answers.every((answer) => ["answer", "notFound"].includes(answer?.status))) {
@@ -106,4 +128,46 @@ export function answerSetOp(setOp, tools) {
   }
   const text = items.length ? `${setOp.label}${setOp.op === "or" ? "に当てはまるのは" : "に当てはまるのは"}、${items.length}件：${items.map((item) => (sets[0].type === "song" ? `「${item.label}」` : item.label)).join("・")}です。` : `${setOp.label}に当てはまるものは、登録されていません。`;
   return { type: sets[0].type, items, text, details };
+}
+
+// ---- 【R22】曲を基準にした発売の前後（「絶対アイドル辞めないでよりあとに発売された表題曲をすべて」「とくべチュ、してより前に出たもの」） ----
+// 基準の曲の言い方を外した質問（「表題曲をすべて」）をふつうに答え、答えの曲の一覧を、基準の曲の発売日より前・あとで絞る。
+// 戻り値：null／{ songId, dir: "after"|"before", text（基準を外した質問） }
+export function readRelativeRelease(rawText, tools) {
+  const raw = String(rawText ?? "").normalize("NFKC").trim();
+  const songIds = tools.songIdsIn?.() ?? [];
+  if (songIds.length !== 1 || (tools.memberIdsIn?.() ?? []).length > 1) return null;
+  const surface = tools.songSurfaceOf(raw, songIds[0]);
+  if (!surface) return null;
+  const clause = new RegExp(`[『「]?${escape(surface)}[』」]?(より|よりも)(あと|後|前|先)(に|で)?((発売|リリース|配信)(され|し)?た|出た|出て(る|いる))(もの|曲|やつ|の)?`).exec(raw);
+  if (!clause) return null;
+  let text = raw.replace(clause[0], "").replace(/^[、,\s]+/, "").trim();
+  // 「〜の表題曲で、（基準）より前に出たものは？」→「〜の表題曲は？」
+  text = text.replace(/(で|の)?[、,\s]*(は|を)?([？?]*)$/, (whole, _p, particle, mark) => (whole.trim() ? `は${mark || "?"}` : whole));
+  if (text.length < 2) return null;
+  return { songId: songIds[0], dir: /前|先/.test(clause[2]) ? "before" : "after", text };
+}
+
+// 基準を外した質問の答え（曲の一覧）を、基準の曲の発売日で絞る。曲の一覧でなければ null
+export function answerRelativeRelease(frame, tools) {
+  const base = tools.songById(frame.songId);
+  if (!base?.releaseDate) return null;
+  let answer = tools.ask(frame.text);
+  // 条件が曲の種類だけ（「表題曲をすべて」）で一覧が出ないときは、基準の曲の年で区切ってから聞く（そのあと日付で絞る）
+  if (answer?.status !== "answer" || answer.resultSet?.type !== "song") {
+    const year = base.releaseDate.slice(0, 4);
+    answer = tools.ask(`${year}年${frame.dir === "after" ? "以降" : "以前"}に発売された${frame.text}`);
+  }
+  if (answer?.status !== "answer" || answer.resultSet?.type !== "song") return null;
+  const songs = answer.resultSet.items.map((item) => tools.songById(item.songId ?? item.id)).filter((song) => song?.releaseDate);
+  if (!songs.length) return null;
+  const kept = songs.filter((song) => song.id !== base.id && (frame.dir === "after" ? song.releaseDate > base.releaseDate : song.releaseDate < base.releaseDate)).sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
+  const where = `「${base.title}」（${tools.dateText(base.releaseDate)}発売）より${frame.dir === "after" ? "あと" : "前"}に出た`;
+  const label = answer.resultSet.label ?? "曲";
+  return {
+    items: kept,
+    text: kept.length ? `${label}のうち、${where}のは${kept.length}曲：${kept.map((song) => `「${song.title}」`).join("・")}です。` : `${label}のうち、${where}ものはありません。`,
+    details: kept.map((song) => `「${song.title}」：${tools.dateText(song.releaseDate)}発売`),
+    label: `${label}（${where}）`,
+  };
 }

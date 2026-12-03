@@ -161,6 +161,13 @@ export function resolvePickByProperty(rawText, conversation, tools) {
       if (asked.length === 2) ids = asked;
       else if (new Set(context).size === 2) ids = [...new Set(context)];
     }
+    // 【R22】前の答えが2曲を比べて1曲を選んだ答え（「リリースが早かったのはどっち？」）なら、比べた2曲（前の質問の2曲か、その前の一覧の2曲）
+    if (frameKind === "songs" && ids.length === 1 && turn.intent === "compareTwo") {
+      const asked = [...new Set(tools.parseQuestion(turn.effectiveQuestion ?? turn.question ?? "").songIds ?? [])];
+      const before = [...new Set(conversation.dialog.turns[1]?.frame?.byKind?.songs ?? [])];
+      if (asked.length === 2 && asked.includes(ids[0])) ids = asked;
+      else if (before.length === 2 && before.includes(ids[0])) ids = before;
+    }
     let compareKind = kind;
     // CD の性質（初週の売上）で、一覧が曲なら、その曲の入っている CD で比べる
     if (kind === "song" && ids.length === 2 && !tools.readCompareAttribute(word, "song") && tools.readCompareAttribute(word, "work")) {

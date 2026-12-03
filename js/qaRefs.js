@@ -179,8 +179,13 @@ export function pickMemberByWord(ids, text) {
   return null;
 }
 
+// 【R22】指す言葉を含む曲名（「あの子コンプレックス」「この空がトリガー」）は、指す言葉として読まない（同じ長さの記号で隠して探す）
+const TITLES_WITH_POINTER = SONGS.map((song) => String(song.title).normalize("NFKC")).filter((title) => /その|この|あの|彼女|そっち|そちら/.test(title));
+function maskPointerTitles(text) {
+  return TITLES_WITH_POINTER.reduce((out, title) => out.split(title).join("＿".repeat(title.length)), text);
+}
 export function detectAnaphor(rawText) {
-  const raw = String(rawText ?? "").normalize("NFKC").trim();
+  const raw = maskPointerTitles(String(rawText ?? "").normalize("NFKC").trim());
   for (const entry of ANAPHORS) {
     const match = entry.re.exec(raw);
     if (match) return { type: entry.type, number: entry.number ?? null, phrase: match[0], index: match.index };
