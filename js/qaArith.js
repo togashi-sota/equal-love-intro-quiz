@@ -51,7 +51,7 @@ export function singleNumberOf(answer, unit) {
 const EVENT_WORDS = ["発表", "発売", "デビュー", "結成", "卒業", "加入", "開催", "放送", "配信", "公開", "始ま", "開始", "就任", "誕生", "初披露", "初めて", "最初", "決定", "解禁", "オープン"];
 function eventWordsOk(target, answerText) {
   const words = EVENT_WORDS.filter((word) => target.includes(word));
-  return words.every((word) => answerText.includes(word) || (word === "発売" && /に出た|発売/.test(answerText)) || ((word === "初めて" || word === "最初") && /初めて|最初|初/.test(answerText)) || (word === "始ま" && /から|開始|始/.test(answerText)));
+  return words.every((word) => answerText.includes(word) || (word === "発売" && /に出た|発売/.test(answerText)) || ((word === "初めて" || word === "最初") && /初めて|最初|初|一番古い|いちばん古い|最も古い/.test(answerText)) || (word === "始ま" && /から|開始|始/.test(answerText)));
 }
 
 // ---- 質問を演算の型に読む ----
@@ -104,7 +104,9 @@ function dateOfTarget(targetText, tools) {
   for (const question of [...new Set(tries)]) {
     const answer = tools.ask(question);
     const date = singleDateOf(answer);
-    if (date && !eventWordsOk(target, String(answer.text ?? ""))) continue;
+    // 【R22】一覧から一番古いものを選んだ答え（「〜が初めて出たのはいつ？」）は、「初めて」を答えたことにする
+    const pickedOldest = answer.intent === "resultPick" && answer.resultSet?.order === "asc" ? " 一番古い" : "";
+    if (date && !eventWordsOk(target, `${answer.text ?? ""} ${answer.contextNote ?? ""}${pickedOldest}`)) continue;
     if (date) return { date, from: `「${question}」の答え（${String(answer.text ?? "").slice(0, 80)}）` };
   }
   return null;
@@ -242,12 +244,14 @@ function answerDiff(frame, tools) {
 
 // ---- 「Xした年の〜」「Xした年に出た〜」：X の年を先に答えてから、その年に置きかえて聞き直す（2段の質問） ----
 // 戻り値：null／{ text（年に置きかえた質問）, note }
-const YEAR_HOP = /^(.{3,40}?)(が|を|に)?(始まった|始まる|出た|出演した|発売された|開かれた|開催された|あった|就任した|なった|就いた|選ばれた|決まった|発表された|放送された|公開された)(年)(の|に|で)[、,\s]*(.{2,})$/;
+// 【R22】動詞を足した（卒業した・加入した・生まれた・デビューした・初披露された・センターを務めた など）
+const YEAR_HOP = /^(.{3,40}?)(が|を|に)?(始まった|始まる|出た|出演した|発売された|開かれた|開催された|あった|就任した|なった|就いた|選ばれた|決まった|発表された|放送された|公開された|卒業した|加入した|生まれた|デビューした|結成された|リリースされた|行われた|披露された|初披露された|センターを(?:務めた|やった)|ライブをした|ライブをやった)(年)(の|に|で)[、,\s]*(.{2,})$/;
 export function rewriteYearHop(rawText, tools) {
   const raw = String(rawText ?? "").normalize("NFKC").trim();
   const match = YEAR_HOP.exec(raw);
   if (!match || /^(今|去|来|昨|一昨)$/.test(match[1].slice(-1))) return null;
-  const event = `${match[1]}${match[2] ?? "が"}${match[3]}`;
+  // 【R22】「初めて出た」「最初に開かれた」のように、名前のあとが副詞なら「が」を足さない
+  const event = `${match[1]}${match[2] ?? (/(初めて|はじめて|最初に|最後に|一番|いちばん|やっと|ついに|[でにとをがはも])$/.test(match[1]) ? "" : "が")}${match[3]}`;
   const found = dateOfTarget(event.replace(/た$/, "て"), tools) ?? dateOfTarget(event, tools);
   if (!found) return null;
   const year = found.date.slice(0, 4);

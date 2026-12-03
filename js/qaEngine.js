@@ -173,6 +173,11 @@ function memberTerms(member) {
 const QA_SONG_SHORT_NAMES = {
   "tokubechu-shite": ["とくべチュ", "とくべちゅ"],
   "koi-hajimemashita": ["恋はじ", "こいはじ"],
+  "teokure-caution": ["手遅れコーション"],
+  "want-you-want-you": ["ワンチューワンチュー", "わんちゅーわんちゅー"],
+  "todoite-love-you": ["届いてラブユー"],
+  "bpm170-no-kimi-e": ["BPM170のきみへ"],
+  "24-7": ["トゥエンティフォーセブン", "トゥエンティーフォーセブン"],
 };
 function songTerms(song) {
   const aliases = (song.searchAliases ?? []).flatMap((alias) => (typeof alias === "string" ? [alias] : [alias.text, alias.reading]));
