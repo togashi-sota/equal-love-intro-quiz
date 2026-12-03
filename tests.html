@@ -212,6 +212,7 @@
     import { runQaR17Tests } from "./tests/qaR17.test.js";
     import { runQaR18Tests } from "./tests/qaR18.test.js";
     import { runQaCompatTests } from "./tests/qaCompat.test.js";
+    import { runSwShellTests } from "./tests/swShell.test.js";
     // 【2026-11-01 r7-home】作品の枠を songs.js から自動で（21st・22nd）・ホームの楽曲エリア
     import { runDiscographyAutoAndHomeMusicTests } from "./tests/discographyAuto.test.js";
     // 【2026-10-28新設】ライブページ・ID／在席の修正・歌詞クイズの重複フレーズ対策
@@ -513,6 +514,7 @@
     await runQaR17Tests();
     await runQaR18Tests();
     await runQaCompatTests();
+    await runSwShellTests();
     await runDiscographyAutoAndHomeMusicTests();
     runCallTextModeTests();
     await runCallTextModeMarkupTests();

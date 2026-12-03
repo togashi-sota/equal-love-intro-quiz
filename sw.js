@@ -417,6 +417,9 @@ const APP_SHELL_FILES = [
   "./js/newSingleAnnouncement.js",
   // 【2026-11-03追加・R11 D】＝LOVE 最新情報（データの本体 data/official-news.json は APP_SHELL に入れない。network-first）
   "./css/officialNews.css",
+  // 【2026-12-03 公開候補の確かめで追加】カレンダー（js/calendarCore.js）が起動時に読むのに、この一覧に無かった。
+  // 無いと、ブラウザの普通のキャッシュが切れたあと（GitHub Pages は10分）に電波の無い所で開くと、アプリ全体が起動しない
+  "./js/officialNewsCore.js",
   "./js/officialNewsData.js",
   "./js/officialNewsScreen.js",
   // 【2026-11-24新設】＝LOVEカレンダー（データの本体 data/official-schedule.json・土台は APP_SHELL に入れない。network-first）
