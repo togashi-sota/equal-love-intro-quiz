@@ -718,3 +718,17 @@ export function osmTilesAround(lat, lng, zoom, width, height) {
   }
   return tiles;
 }
+
+// ---- 【v3】場面の短い名前（MV 図鑑のシーン一覧・再現の流れ）。番号ではなく名前で呼ぶ ----
+// 1. 出演記録の sceneTitle（確かめて付けた名前） 2. 場面の説明（scene）の短い形 3. 「場面（0:18 付近）」 4. 「場面」
+export function sceneTitleOf(appearance) {
+  const title = typeof appearance?.sceneTitle === "string" ? appearance.sceneTitle.trim() : "";
+  if (title) return title;
+  const scene = String(appearance?.scene ?? "")
+    .replace(/、?とされる$/, "")
+    .replace(/(場面|シーン)が(ある|あります)$/, "$1")
+    .trim();
+  if (scene) return scene.length > 24 ? `${scene.slice(0, 23)}…` : scene;
+  if (Number.isInteger(appearance?.timeSeconds)) return `場面（${formatVideoTime(appearance.timeSeconds)} 付近）`;
+  return "場面";
+}

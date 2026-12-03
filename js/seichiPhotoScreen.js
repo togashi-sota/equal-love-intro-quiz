@@ -21,8 +21,8 @@ import { buildBackupBlob, backupFileName, previewBackupFile, restoreBackupFile, 
 import { buildPhotoShareText, preparePhotoShareFile, sharePhotoFile, canShareFile, downloadBlob, SHARE_PHOTO_FILE_NAME } from "./seichiPhotoShare.js";
 import { buildSeichiShareUrl } from "./seichiShare.js";
 import { iconSvg } from "./seichiArt.js";
-import { canUseOverlayCamera, openOverlayCamera, closeOverlayCamera, SEICHI_RECREATE_TIPS } from "./seichiOverlayCamera.js";
-import { SEICHI_RECREATE_TIME_LABELS, SEICHI_RECREATE_DIFFICULTY_LABELS } from "./seichiSchema.js";
+import { canUseOverlayCamera, openOverlayCamera, closeOverlayCamera } from "./seichiOverlayCamera.js";
+import { recreateGuideBox, recreateTipsBox, recreateHowtoFigure } from "./seichiRecreateHelp.js";
 
 // 【2026-12-03 UX v2】「比べる」と「保存する」を名前で分ける（前の「写真再現」は「参考写真と比べる」）
 const MODE_TITLES = { compare: "参考写真と比べる", album: "思い出アルバム", viewer: "写真", backup: "バックアップ・復元", save: "写真を撮る・保存する" };
@@ -529,19 +529,13 @@ function recreateStep(number, title, ...children) {
   return h("li", { class: "seichi-recreate-step" }, h("p", { class: "seichi-recreate-step-title" }, h("span", { class: "seichi-save-step-number", text: number }), title), ...children);
 }
 
+// 【v3】「この場面の撮り方（確かめた情報）」と「撮り方のコツ（一般的な助言）」は js/seichiRecreateHelp.js の部品
 function recreateHints(recreate) {
-  if (!recreate) return null;
-  const items = [
-    recreate.timeOfDay ? SEICHI_RECREATE_TIME_LABELS[recreate.timeOfDay] : null,
-    recreate.difficulty ? `難しさ：${SEICHI_RECREATE_DIFFICULTY_LABELS[recreate.difficulty]}` : null,
-    recreate.standHint ? `立ち位置：${recreate.standHint}` : null,
-    recreate.frameHint ? `映すとよい物：${recreate.frameHint}` : null,
-  ].filter(Boolean);
-  return items.length ? h("ul", { class: "seichi-recreate-hints", id: "seichi-recreate-hints" }, items.map((text) => h("li", { text }))) : null;
+  return recreateGuideBox(recreate, { id: "seichi-recreate-hints" });
 }
 
 export function recreateTipsDetails() {
-  return h("details", { class: "seichi-recreate-tips", id: "seichi-recreate-tips" }, h("summary", { text: "撮り方のコツ" }), h("ul", {}, SEICHI_RECREATE_TIPS.map((text) => h("li", { text }))));
+  return recreateTipsBox();
 }
 
 function openRecreateCamera(state) {
@@ -594,6 +588,7 @@ function renderRecreateSteps(box, state) {
     recreateStep(
       "3",
       "同じ構図で撮る",
+      recreateHowtoFigure(work),
       h("p", { class: "seichi-cmp-slot-status", id: "seichi-cmp-mine-status", text: slotStatusText(state.mine, "mine") }),
       h(
         "div",
@@ -613,7 +608,7 @@ function renderRecreateSteps(box, state) {
     h(
       "section",
       { class: "seichi-recreate", "aria-label": "この場面を再現する" },
-      h("p", { class: "seichi-recreate-work" }, h("b", { text: work.title }), work.scene ? h("span", { text: work.scene }) : null),
+      h("p", { class: "seichi-recreate-work" }, h("b", { text: work.title }), work.sceneTitle ? h("span", { class: "seichi-recreate-scene-title", text: `場面：${work.sceneTitle}` }) : null, work.scene ? h("span", { text: work.scene }) : null),
       recreateHints(work.recreate),
       steps,
       recreateTipsDetails(),
@@ -792,6 +787,7 @@ function applyCompareView() {
   stage.querySelectorAll("[data-layer]").forEach((layer) => {
     const t = state.transforms[layer.dataset.layer];
     layer.style.transform = `translate(${t.x}px, ${t.y}px) scale(${t.scale}) rotate(${t.rotate}deg)`;
+    layer.classList.toggle("is-moving", layer.dataset.layer === state.active); // 【v3】いま動かしている写真に色の枠
   });
   const top = document.getElementById("seichi-cmp-top");
   if (top) {
@@ -891,7 +887,7 @@ function renderCompareControls() {
   box.replaceChildren();
   const target = h("div", { class: "seichi-cmp-target", role: "group", "aria-label": "動かす写真" });
   [
-    { id: "ref", label: "比べる写真を動かす" },
+    { id: "ref", label: "参考を動かす" },
     { id: "mine", label: "自分の写真を動かす" },
   ].forEach((item) =>
     put(
@@ -905,6 +901,7 @@ function renderCompareControls() {
         onclick: () => {
           state.active = item.id;
           renderCompareControls();
+          applyCompareView();
         },
       }),
     ),
@@ -916,6 +913,12 @@ function renderCompareControls() {
     h("button", { class: "seichi-icon-button", type: "button", "aria-label": "大きくする", text: "＋", onclick: () => { t().scale = Math.min(SCALE_MAX, t().scale * 1.2); applyCompareView(); } }),
     h("button", { class: "seichi-icon-button", type: "button", "aria-label": "小さくする", text: "－", onclick: () => { t().scale = Math.max(SCALE_MIN, t().scale / 1.2); applyCompareView(); } }),
     h("button", { class: "seichi-icon-button", type: "button", "aria-label": "右へ90度回す", text: "⟳", dataset: { action: "rotate" }, onclick: () => { t().rotate = (t().rotate + 90) % 360; applyCompareView(); } }),
+    // 【v3】角度の細かい調整（2度ずつ）と、位置の細かい調整（矢印）
+    h("button", { class: "seichi-icon-button", type: "button", "aria-label": "左へ2度回す", text: "↺2°", dataset: { action: "rotate-left" }, onclick: () => { t().rotate = (t().rotate + 358) % 360; applyCompareView(); } }),
+    h("button", { class: "seichi-icon-button", type: "button", "aria-label": "右へ2度回す", text: "↻2°", dataset: { action: "rotate-right" }, onclick: () => { t().rotate = (t().rotate + 2) % 360; applyCompareView(); } }),
+    ...[["←", "左へ動かす", -6, 0], ["↑", "上へ動かす", 0, -6], ["↓", "下へ動かす", 0, 6], ["→", "右へ動かす", 6, 0]].map(([text, label, dx, dy]) =>
+      h("button", { class: "seichi-icon-button seichi-nudge", type: "button", "aria-label": label, text, dataset: { action: "nudge" }, onclick: () => { t().x += dx; t().y += dy; applyCompareView(); } }),
+    ),
     h("button", {
       class: "seichi-button seichi-button--ghost seichi-button--small",
       type: "button",

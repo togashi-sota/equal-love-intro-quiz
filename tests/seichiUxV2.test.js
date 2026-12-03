@@ -44,7 +44,8 @@ import { MEMBER_PROFILES } from "../js/data/memberProfiles.js";
 import { LIVE_EVENTS } from "../js/data/liveHistory.js";
 import { DISCOGRAPHY, sortSongsByTrackList } from "../js/data/discography.js";
 import { SEICHI_CATEGORIES, SEICHI_KINDS, validateRecreate, validateSeichiData } from "../js/seichiSchema.js";
-import { buildSceneList, filterScenes, pickGuideSample, osmTilesAround, SEICHI_GUIDE_SAMPLE_APPEARANCE_ID } from "../js/seichiModel.js";
+import { buildSceneList, filterScenes, pickGuideSample, osmTilesAround, SEICHI_GUIDE_SAMPLE_APPEARANCE_ID, sceneTitleOf } from "../js/seichiModel.js";
+import { recreateGuideLines, recreateGuideBox, recreateTipsBox } from "../js/seichiRecreateHelp.js";
 import { openOverlayCamera, closeOverlayCamera, isOverlayCameraOpen, canUseOverlayCamera, SEICHI_RECREATE_TIPS } from "../js/seichiOverlayCamera.js";
 import { assertEqual } from "./test-utils.js";
 
@@ -310,9 +311,20 @@ async function runScreenFlowTests() {
     mvSearch.value = "17th";
     mvSearch.dispatchEvent(new Event("input"));
     assertEqual([main.querySelectorAll(".seichi-mv-work").length, main.querySelector(".seichi-mv-work-title")?.textContent, main.querySelector("#seichi-mv-count")?.textContent.includes("null")], [1, "絶対アイドル辞めないで", false], "図鑑の検索：17th");
-    assertEqual([...main.querySelectorAll(".seichi-mv-song .seichi-mv-none")].map((element) => element.textContent), ["撮影地は調べましたが、見つかっていません"], "撮影地の無い曲も消さない（台帳どおりの言い方）");
+    assertEqual([...main.querySelectorAll(".seichi-mv-song .seichi-mv-none")].map((element) => element.textContent.startsWith("撮影地は調べましたが、見つかっていません")), [true], "撮影地の無い曲も消さない（台帳どおりの言い方＋調べた状況）");
     main.querySelector(".seichi-mv-work-head").click();
-    assertEqual([getSeichiUiStateForTest().view, main.querySelectorAll(".seichi-mv-song-section").length, main.querySelectorAll(".seichi-mv-song-section .seichi-card").length], ["mvWork", 3, 2], "作品を開く：曲ごとに MV（公式の動画）と撮影地のカード");
+    // 【v3】作品 → MV（曲）の一覧 → シーン一覧
+    assertEqual([getSeichiUiStateForTest().view, main.querySelectorAll(".seichi-mv-song-row").length], ["mvWork", 3], "作品を開く：MV（曲）の一覧");
+    const songWithScenes = [...main.querySelectorAll(".seichi-mv-song-row")].find((element) => !element.querySelector(".seichi-work-count.is-none"));
+    songWithScenes.click();
+    const sceneCards = [...main.querySelectorAll("#seichi-mv-scenes .seichi-scene-card")];
+    assertEqual(
+      [getSeichiUiStateForTest().view, sceneCards.length > 0, sceneCards.every((card) => card.querySelector(".seichi-scene-title")?.textContent && card.querySelector(".seichi-scene-place")?.textContent), sceneCards.every((card) => card.querySelectorAll(".seichi-scene-actions .seichi-button").length >= 3)],
+      ["mvSong", true, true, true],
+      "MV（曲）を開く：シーン一覧（場面の名前・撮影地・場所／地図／再現する／動画）"
+    );
+    back.click();
+    assertEqual(getSeichiUiStateForTest().view, "mvWork", "［戻る］でシーン一覧 → MV（曲）の一覧");
     main.querySelector("#seichi-mv-work-map").click();
     const state = getSeichiUiStateForTest();
     assertEqual([state.tab, state.filters.spotIds.length, main.querySelector('[data-filter-banner="map"]')?.textContent.includes("絞り込み中"), main.querySelector('[data-filter-banner="map"]')?.textContent.includes("17th SINGLE")], ["map", 2, true, true], "この作品の撮影地を地図で：地図の上に「絞り込み中 2 / 177か所・何の場所か」");
@@ -514,12 +526,13 @@ async function runPhase2Tests() {
     search.dispatchEvent(new Event("input"));
     const songLine = (title) => [...main.querySelectorAll(".seichi-mv-song")].find((element) => element.querySelector(".seichi-mv-song-title")?.textContent === title);
     assertEqual(
-      [songLine("絶対アイドル辞めないで")?.querySelector(".seichi-badge--mv")?.textContent, songLine("絶対アイドル辞めないで")?.querySelector(".seichi-mv-none")?.textContent, songLine("仲直りシュークリーム")?.querySelector(".seichi-badge--video")?.textContent, songLine("仲直りシュークリーム")?.querySelectorAll(".seichi-mv-loc").length],
-      ["MV", "実際の撮影地の対象外（スタジオ・アニメなど）", "公式の動画", 1],
+      [songLine("絶対アイドル辞めないで")?.querySelector(".seichi-badge--mv")?.textContent, songLine("絶対アイドル辞めないで")?.querySelector(".seichi-mv-none")?.textContent.startsWith("実際の撮影地の対象外（スタジオ・アニメなど）"), songLine("仲直りシュークリーム")?.querySelector(".seichi-badge--video")?.textContent, songLine("仲直りシュークリーム")?.querySelectorAll(".seichi-mv-loc").length],
+      ["MV", true, "公式の動画", 1],
       "台帳どおり：MV／公式の動画の呼び分け・撮影地の対象外。撮影地のデータは消さない"
     );
     main.querySelector(".seichi-mv-work-head").click();
-    assertEqual([main.textContent.includes("テストのメモ：スタジオでの撮影"), main.querySelector('.seichi-mv-song-section a[href*="AAAAAAAAAAA"]') !== null], [true, true], "台帳のメモ（note）と、台帳の MV の URL を出す");
+    [...main.querySelectorAll(".seichi-mv-song-row")].find((element) => element.textContent.includes("絶対アイドル辞めないで")).click();
+    assertEqual([main.querySelector("#seichi-research-status")?.textContent.includes("テストのメモ：スタジオでの撮影"), main.querySelector('.seichi-work-hero a[href*="AAAAAAAAAAA"]') !== null], [true, true], "MV（曲）のページ：MV の調査の状況（台帳のメモ）と、台帳の MV の URL");
   } finally {
     root.remove();
     resetSeichiPhotoFeatureForTest();
@@ -803,6 +816,70 @@ async function runGuideRealImageTests() {
   assertEqual([/fetch\(|caches\.|indexedDB|localStorage\.setItem/.test(sources)], [false], "使い方の図の画像は保存しない（Service Worker は img.youtube.com・tile.openstreetmap.org を素通し）");
 }
 
+// ======================================================================
+// 【v3】場面の名前（sceneTitle）・撮り方（確かめた情報／一般的な助言）・比べる操作
+// ======================================================================
+async function runV3Tests() {
+  console.log("--- 聖地巡礼 v3：場面の名前・撮り方・比べる操作 ---");
+  assertEqual(
+    [sceneTitleOf({ sceneTitle: " ダイナーで歌う ", scene: "長い説明" }), sceneTitleOf({ scene: "海辺で踊る場面がある、とされる" }), sceneTitleOf({ scene: "", timeSeconds: 18 }), sceneTitleOf({})],
+    ["ダイナーで歌う", "海辺で踊る場面", "場面（0:18 付近）", "場面"],
+    "場面の名前：sceneTitle → 説明の短い形 → 「場面（0:18 付近）」（番号では呼ばない）"
+  );
+  const broken = SEICHI_APPEARANCES.slice(0, 1).map((item) => ({ ...item, sceneTitle: "あ".repeat(41) }));
+  const spotIds = new Set(broken.map((item) => item.spotId));
+  assertEqual(validateSeichiData(SEICHI_SPOTS.filter((spot) => spotIds.has(spot.spotId)), broken, {}).errors.some((message) => message.includes("sceneTitle")), true, "データの検査：sceneTitle は40文字まで");
+  assertEqual(
+    [recreateGuideLines(null).length, recreateGuideLines({ timeOfDay: "night", standHint: "そりの正面", frameHint: null, difficulty: 2 }).map((line) => `${line.label}:${line.text}`)],
+    [0, ["時間帯:夜の場面", "立ち位置:そりの正面", "行きやすさ:●●○ 条件あり"]],
+    "確かめた撮り方：ある項目だけ・行きやすさはやさしい言葉と印（1 行きやすい／2 条件あり／3 むずかしい）"
+  );
+  const guide = recreateGuideBox({ timeOfDay: "day", standHint: null, frameHint: "観覧車", difficulty: 1 });
+  const tips = recreateTipsBox();
+  assertEqual([recreateGuideBox(null), guide.querySelector(".seichi-recreate-guide-title")?.textContent, tips.querySelector("summary")?.textContent, guide.textContent.includes("●○○ 行きやすい")], [null, "この場面の撮り方（確かめた情報）", "撮り方のコツ（一般的な助言）", true], "「確かめた情報」と「一般的な助言」を見出しで分ける。recreate が無い場面には出さない");
+
+  // 再現の流れ：撮る前の短い図・動かす写真の切りかえ・角度と位置の細かい調整
+  const root = document.createElement("div");
+  root.hidden = true;
+  const content = document.createElement("div");
+  const title = document.createElement("h2");
+  root.append(title, content);
+  document.body.append(root);
+  const previousScreen = document.body.dataset.screen;
+  const ctx = {
+    elements: { content, title, backButton: document.createElement("button") },
+    navigate: (name) => {
+      document.body.dataset.screen = name;
+    },
+    onScreenChange: () => {},
+    playClickSound: () => {},
+    playBackSound: () => {},
+    getSpot: (spotId) => ({ spotId, name: "日本武道館", place: "東京都千代田区", status: "confirmed", memberNames: [], works: [{ appearanceId: "a2", kind: "mv", kindLabel: "MV", title: "テストの MV", date: null, videoUrl: "https://www.youtube.com/watch?v=badvideoid0&t=18s", timeLabel: "0:18", postUrl: null, scene: "", sceneTitle: "そりの前で歌う", recreate: { timeOfDay: "night", standHint: null, frameHint: null, difficulty: 3 } }] }),
+    openSpot: () => {},
+    appBaseUrl: () => "https://example.github.io/app/index.html",
+    seichiStore: createSeichiStore(createMemoryStorage()),
+    photoStore: createSeichiPhotoStore(createMemoryPhotoBackend(), { presenceStorage: createMemoryStorage() }),
+    navigatorRef: { canShare: () => false, storage: { estimate: async () => ({ usage: 1, quota: 2 }) } },
+    mediaDevices: undefined,
+  };
+  try {
+    initSeichiPhotoScreen(ctx);
+    openSeichiPhoto("compare", { spotId: "nippon-budokan", appearanceId: "a2" }, { from: "seichiSpot" });
+    assertEqual(
+      [content.querySelector(".seichi-recreate-scene-title")?.textContent, Boolean(content.querySelector("#seichi-recreate-hints .seichi-recreate-guide-title")), content.querySelector("#seichi-recreate-hints")?.textContent.includes("●●● むずかしい"), Boolean(content.querySelector("#seichi-recreate-steps .seichi-howto")), content.querySelector("#seichi-recreate-tips summary")?.textContent],
+      ["場面：そりの前で歌う", true, true, true, "撮り方のコツ（一般的な助言）"],
+      "再現の流れ：場面の名前・この場面の撮り方（確かめた情報）・撮る前の短い図・撮り方のコツ（一般的な助言）"
+    );
+    const targets = [...content.querySelectorAll(".seichi-cmp-target .seichi-chip")].map((chip) => chip.textContent);
+    const actions = [...content.querySelectorAll("#seichi-cmp-controls [data-action]")].map((button) => button.dataset.action);
+    assertEqual([targets, ["rotate", "rotate-left", "rotate-right", "nudge", "reset"].every((action) => actions.includes(action))], [["参考を動かす", "自分の写真を動かす"], true], "比べる：「参考を動かす／自分の写真を動かす」の切りかえ・90度と2度の回転・矢印で位置合わせ・元に戻す");
+  } finally {
+    root.remove();
+    if (previousScreen === undefined) delete document.body.dataset.screen;
+    else document.body.dataset.screen = previousScreen;
+  }
+}
+
 export async function runSeichiUxV2Tests() {
   runModelTests();
   runMvCatalogTests();
@@ -817,4 +894,5 @@ export async function runSeichiUxV2Tests() {
   await runOverlayCameraTests();
   await runRecreateFlowTests();
   await runGuideRealImageTests();
+  await runV3Tests();
 }

@@ -493,7 +493,8 @@ const APP_SHELL_FILES = [
   // 【2026-12-03 UX v2】絵（サムネイル・種類の絵）・使い方の図・MV 図鑑（どれも聖地巡礼を開いたときに読み込む）
   "./js/seichiArt.js",
   "./js/seichiGuide.js",
-  "./js/seichiOverlayCamera.js", // 【第3段階】参考の場面を重ねて撮るカメラ（写真の画面を開いたときだけ読み込む）
+  "./js/seichiOverlayCamera.js",
+  "./js/seichiRecreateHelp.js", // 【v3】撮り方（確かめた情報／一般的な助言）・撮る前の短い図 // 【第3段階】参考の場面を重ねて撮るカメラ（写真の画面を開いたときだけ読み込む）
   "./js/seichiMvCatalog.js",
   "./js/data/seichiMvLedger.js",
   "./js/data/seichiSearchSummary.js", // 全体検索の小さな索引（起動時に読む）

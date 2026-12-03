@@ -71,8 +71,10 @@ import {
   SEICHI_SCENE_KIND_GROUPS,
   DEFAULT_SCENE_FILTERS,
   pickGuideSample,
+  sceneTitleOf,
 } from "./seichiModel.js";
 import { SEICHI_RECREATE_TIPS } from "./seichiOverlayCamera.js";
+import { recreateGuideBox, recreateTipsBox } from "./seichiRecreateHelp.js";
 import { buildMvCatalog, filterMvCatalog, workLocationSpotIds, locationStateText, MV_STATUS_FILTERS, MV_WORK_TYPE_FILTERS } from "./seichiMvCatalog.js";
 import { iconSvg, artElement, artOfCategory, artOfKind, categoryArt, videoThumbElement } from "./seichiArt.js";
 import { maybeShowSeichiGuide, showSeichiGuide } from "./seichiGuide.js";
@@ -181,6 +183,7 @@ const ui = {
   mvCatalog: null,
   mv: { query: "", status: "all", type: "all", order: "release", shown: 8 }, // MV 図鑑の検索・絞り込み（戻っても保つ）
   mvWorkId: null,
+  mvSongId: null, // 【v3】MV（曲）のシーン一覧で見ている曲
   scenes: { ...DEFAULT_SCENE_FILTERS, shown: 40 }, // 【第3段階】場面から探すの絞り込み（戻っても保つ）
   resultsShown: 60, // 一覧に出しているカードの数（RESULTS_PAGE_SIZE ずつ増える。条件が変わったら戻す）
   workMeta: null,
@@ -430,6 +433,7 @@ export function getSeichiSpotSummary(spotId) {
         timeLabel: isVideo && Number.isInteger(item.timeSeconds) ? formatVideoTime(item.timeSeconds) : "",
         postUrl: item.post?.url ?? null,
         scene: item.scene ?? "",
+        sceneTitle: item.sceneTitle ?? null,
         recreate: item.recreate ?? null,
       };
     }),
@@ -489,7 +493,8 @@ export function positionErrorText(error) {
 //   work    … 選んだ作品（ライブ・番組など）に出てくる場所
 //   mvWork  … MV 図鑑で選んだシングル・アルバム（曲ごとの MV・公式の動画と撮影地）
 //   scenes  … 【第3段階】場面から探す（再現）：公式の動画・投稿がある場面の一覧
-const SEARCH_VIEWS = new Set(["hub", "results", "members", "member", "works", "work", "mvWork", "scenes"]);
+//   mvSong  … 【v3】MV（曲）のシーン一覧（どの場面がどの場所か → 地図・再現・公式の動画）
+const SEARCH_VIEWS = new Set(["hub", "results", "members", "member", "works", "work", "mvWork", "mvSong", "scenes"]);
 const SCENES_PAGE_SIZE = 40;
 // 一覧に1回で出すカードの数（スポットが数百か所になっても、1回に作る部品を抑える。［もっと見る］で次へ）
 const RESULTS_PAGE_SIZE = 60;
@@ -593,6 +598,10 @@ function goUpInMain() {
   }
   if (ui.view === "member") {
     setSearchView("members", { restore: true });
+    return true;
+  }
+  if (ui.view === "mvSong") {
+    setSearchView("mvWork", { restore: true });
     return true;
   }
   if (ui.view === "work" || ui.view === "mvWork") {
@@ -751,7 +760,7 @@ function renderSearchBody() {
   if (examples) examples.hidden = ui.view !== "hub";
   // MV・作品から探すの中では、MV 図鑑の中の検索欄を使う（上の場所の検索欄は隠す。2つの検索欄を同時に見せない）
   const searchBox = panel.querySelector(".seichi-search-box");
-  if (searchBox) searchBox.hidden = ui.view === "works" || ui.view === "mvWork" || ui.view === "work" || ui.view === "scenes";
+  if (searchBox) searchBox.hidden = ["works", "mvWork", "mvSong", "work", "scenes"].includes(ui.view);
   panel.dataset.view = ui.view;
   body.replaceChildren();
   if (ui.view === "members") renderMembersView(body);
@@ -759,6 +768,7 @@ function renderSearchBody() {
   else if (ui.view === "works") renderWorksView(body);
   else if (ui.view === "work") renderWorkView(body);
   else if (ui.view === "mvWork") renderMvWorkView(body);
+  else if (ui.view === "mvSong") renderMvSongView(body);
   else if (ui.view === "scenes") renderScenesView(body);
   else if (ui.view === "results") renderResultsView(body);
   else renderHubView(body);
@@ -1217,6 +1227,7 @@ function sceneRow(scene) {
         "span",
         { class: "seichi-card-body" },
         h("span", { class: "seichi-card-works", text: `${SEICHI_KIND_LABELS[appearance.kind] ?? ""}｜${appearance.title}` }),
+        h("b", { class: "seichi-scene-title", text: sceneTitleOf(appearance) }),
         h("span", { class: "seichi-card-name", text: entry.spot.name }),
         appearance.scene ? h("span", { class: "seichi-card-scene", text: appearance.scene }) : null,
         h(
@@ -1286,7 +1297,7 @@ function renderScenesView(body) {
   put(
     body,
     list,
-    h("details", { class: "seichi-recreate-tips", id: "seichi-scene-tips" }, h("summary", { text: "撮り方のコツ" }), h("ul", {}, SEICHI_RECREATE_TIPS.map((text) => h("li", { text })))),
+    recreateTipsBox({ id: "seichi-scene-tips" }),
     h("p", { class: "seichi-note", text: "サムネイルは YouTube の公式の動画の画像です（この場所が写っているとは限りません）。参考の場面の画像は、アプリに保存しません。" }),
   );
 }
@@ -1832,9 +1843,9 @@ function mvHeroTile() {
     h(
       "span",
       { class: "seichi-mv-hero-text" },
-      h("small", { class: "seichi-mv-hero-eyebrow", text: "おすすめ" }),
+      h("small", { class: "seichi-mv-hero-eyebrow", text: "はじめはここから" }),
       h("b", { text: "MV・作品から探す" }),
-      h("span", { class: "seichi-mv-hero-sub", text: `1st シングルから順に、MV の撮影地へ（撮影地のある曲 ${catalog.locatedSongCount}）` }),
+      h("span", { class: "seichi-mv-hero-sub", text: `MV を選ぶ → 撮影地 → 地図で見る（撮影地のある曲 ${catalog.locatedSongCount}）` }),
     ),
     h("span", { class: "seichi-mv-hero-stack", "aria-hidden": "true" }, samples.map((row, index) => h("span", { class: `seichi-mv-hero-card seichi-mv-hero-card--${index + 1}` }, videoThumbElement(row.video.videoId, { fallback: artOfKind("mv"), size: "stack", badge: "" })))),
     iconSvg("chevron", "seichi-chevron-icon seichi-mv-hero-chevron"),
@@ -1859,15 +1870,152 @@ function mvLocationLink(row, location) {
   );
 }
 
-function mvSongLine(row) {
+function openMvSong(workId, songId) {
+  ui.callbacks.playClickSound?.();
+  ui.mvWorkId = workId;
+  ui.mvSongId = songId;
+  setSearchView("mvSong");
+}
+
+// 調べた状況（MV の調査の状況。台帳の note・確かめた日）。撮影地がまだの曲で出す
+function researchStatus(row, { full = false } = {}) {
+  const parts = [];
+  if (row.locations.length === 0) parts.push(locationStateText(row));
+  if (row.ledger?.note) parts.push(full ? row.ledger.note : row.ledger.note.length > 40 ? `${row.ledger.note.slice(0, 39)}…` : row.ledger.note);
+  if (full && row.ledger?.checkedAt) parts.push(`確認日：${formatDate(row.ledger.checkedAt)}`);
+  return parts.filter(Boolean).join("　");
+}
+
+function mvSongLine(row, workId) {
+  const sceneCount = row.locations.length;
   return h(
     "li",
     { class: "seichi-mv-song", dataset: { songId: row.songId } },
-    h("p", { class: "seichi-mv-song-head" }, h("span", { class: "seichi-mv-song-dot", "aria-hidden": "true", text: "・" }), h("b", { class: "seichi-mv-song-title", text: row.title }), videoKindBadge(row)),
+    h(
+      "button",
+      { class: "seichi-mv-song-head seichi-mv-song-open", type: "button", onclick: () => openMvSong(workId, row.songId) },
+      h("span", { class: "seichi-mv-song-dot", "aria-hidden": "true", text: "・" }),
+      h("b", { class: "seichi-mv-song-title", text: row.title }),
+      videoKindBadge(row),
+      h("small", { class: `seichi-mv-song-scenes${sceneCount ? "" : " is-none"}`, text: sceneCount ? `${sceneCount}場面` : "撮影地まだ" }),
+      iconSvg("chevron", "seichi-chevron-icon"),
+    ),
     row.locations.length > 0
       ? h("div", { class: "seichi-mv-locs" }, row.locations.map((location) => mvLocationLink(row, location)))
-      : h("p", { class: "seichi-mv-none", text: locationStateText(row) }),
+      : h("p", { class: "seichi-mv-none", text: researchStatus(row) }),
   );
+}
+
+// 作品の画面の MV（曲）の行
+function mvSongRow(work, row) {
+  const sceneCount = row.locations.length;
+  return h(
+    "button",
+    { class: "seichi-work-row seichi-mv-song-row", type: "button", dataset: { songId: row.songId }, onclick: () => openMvSong(work.workId, row.songId) },
+    h("span", { class: "seichi-mv-song-thumb" }, row.video ? videoThumbElement(row.video.videoId, { fallback: artOfKind("mv"), size: "row", badge: row.video.kind === "mv" ? "MV" : "動画" }) : artElement(artOfKind("mv"), "row")),
+    h(
+      "span",
+      { class: "seichi-work-text" },
+      h("small", {}, row.category, " ", videoKindBadge(row)),
+      h("b", { text: row.title }),
+      h("span", { class: `seichi-work-count${sceneCount ? "" : " is-none"}`, text: sceneCount ? `${sceneCount}場面・${new Set(row.locations.map((item) => item.spotId)).size}か所` : researchStatus(row) || "撮影地はまだ確認できていません" }),
+    ),
+    iconSvg("chevron", "seichi-chevron-icon"),
+  );
+}
+
+// 【v3】MV（曲）のシーン一覧：どの場面がどの場所か → 場所のページ・地図・この場面を再現する・公式の動画
+function sceneCard(row, location) {
+  const { entry, appearance } = location;
+  const photo = getSeichiPhotoFeature();
+  const canRecreate = typeof photo?.openCompare === "function";
+  return h(
+    "article",
+    { class: "seichi-scene-card", dataset: { appearanceId: appearance.appearanceId } },
+    h(
+      "div",
+      { class: "seichi-scene-card-main" },
+      h("span", { class: "seichi-card-visual" }, row.video ? videoThumbElement(row.video.videoId, { fallback: artOfKind("mv"), size: "card", badge: location.timeLabel ? `${location.timeLabel}〜` : "動画" }) : artElement(artOfKind("mv"), "card")),
+      h(
+        "span",
+        { class: "seichi-card-body" },
+        h("b", { class: "seichi-scene-title", text: sceneTitleOf(appearance) }),
+        h("span", { class: "seichi-scene-place" }, iconSvg("pin", "seichi-strip-icon"), entry.spot.name),
+        h("span", { class: "seichi-card-meta" }, h("span", { text: placeText(entry.spot) }), location.timeLabel ? h("span", { class: "seichi-card-distance", text: `${location.timeLabel} 付近` }) : null),
+        h("span", { class: "seichi-card-badges" }, location.status === "probable" ? badge("推定", "probable") : badge("確認済み", "confirmed")),
+      ),
+    ),
+    recreateGuideBox(appearance.recreate),
+    h(
+      "div",
+      { class: "seichi-scene-actions" },
+      h("button", { class: "seichi-button seichi-button--small seichi-button--ghost", type: "button", onclick: () => openSpot(entry.id, { from: "seichi" }) }, iconSvg("pin", "seichi-button-icon"), "場所"),
+      h(
+        "button",
+        {
+          class: "seichi-button seichi-button--small seichi-button--ghost",
+          type: "button",
+          disabled: !entry.located,
+          onclick: () => {
+            ui.callbacks.playClickSound?.();
+            ui.filters = { ...DEFAULT_SEICHI_FILTERS, spotIds: [entry.id], spotSetLabel: `${row.title}：${sceneTitleOf(appearance)}` };
+            ui.pendingFocusSpotId = entry.id;
+            ui.mapSelectedId = entry.id;
+            ui.mapCluster = null;
+            switchTab("map", { sound: false });
+          },
+        },
+        iconSvg("map", "seichi-button-icon"),
+        "地図",
+      ),
+      h(
+        "button",
+        { class: "seichi-button seichi-button--small", type: "button", disabled: !canRecreate, dataset: { recreateAppearance: appearance.appearanceId }, onclick: canRecreate ? () => photo.openCompare({ spotId: entry.id, spotName: entry.spot.name, appearanceId: appearance.appearanceId }) : null },
+        iconSvg("camera", "seichi-button-icon"),
+        "再現する",
+      ),
+      location.videoUrl ? externalLink(location.videoUrl, location.timeLabel ? `動画 ${location.timeLabel}〜` : "動画", "seichi-button seichi-button--small seichi-button--link") : null,
+    ),
+  );
+}
+
+function renderMvSongView(body) {
+  const catalog = mvCatalog();
+  const work = catalog.works.find((item) => item.workId === ui.mvWorkId);
+  const row = work?.songs.find((item) => item.songId === ui.mvSongId);
+  if (!work || !row) {
+    setSearchView(work ? "mvWork" : "works");
+    return;
+  }
+  put(
+    body,
+    upLink(`【${work.label}】${work.title}へ`, () => setSearchView("mvWork", { restore: true })),
+    h(
+      "div",
+      { class: "seichi-work-hero" },
+      row.video
+        ? h("a", { class: "seichi-work-hero-visual", href: row.video.url, target: "_blank", rel: "noopener noreferrer", "aria-label": `${row.title}の${row.video.kind === "mv" ? "MV" : "公式の動画"}を YouTube で見る` }, videoThumbElement(row.video.videoId, { fallback: artOfKind("mv"), size: "hero", badge: "YouTube" }))
+        : h("span", { class: "seichi-work-hero-visual" }, artElement(artOfKind("mv"), "hero")),
+      h(
+        "div",
+        { class: "seichi-work-hero-text" },
+        h("p", { class: "seichi-work-hero-kind" }, badge(work.label, "kind"), h("span", { text: row.category }), videoKindBadge(row)),
+        h("h3", { class: "seichi-view-title seichi-view-title--work", id: "seichi-mv-song-title", text: row.title }),
+        h("p", { class: "seichi-note", text: row.locations.length ? `${row.locations.length}場面・${new Set(row.locations.map((item) => item.spotId)).size}か所` : "撮影地はまだ確認できていません" }),
+      ),
+    ),
+  );
+  // 調べた状況（台帳）。撮影地がまだの曲、または台帳にメモがある曲
+  if (row.locations.length === 0 || row.ledger?.note) {
+    put(body, h("div", { class: "seichi-research-status", id: "seichi-research-status" }, h("p", { class: "seichi-research-status-title", text: "MV の調査の状況" }), h("p", { text: researchStatus(row, { full: true }) || "まだ調べていません" })));
+  }
+  if (row.locations.length > 0) {
+    put(body, h("h4", { class: "seichi-subhead", text: "シーン（場面と撮影地）" }));
+    const list = h("div", { class: "seichi-scene-cards", id: "seichi-mv-scenes" });
+    row.locations.forEach((location) => put(list, sceneCard(row, location)));
+    put(body, list);
+  }
+  put(body, h("p", { class: "seichi-note", text: "サムネイルは YouTube の公式の動画の画像です（この場所が写っているとは限りません）。「動画」は確かめた時刻から開きます。" }));
 }
 
 function mvWorkCard(work) {
@@ -1897,7 +2045,7 @@ function mvWorkCard(work) {
       ),
       iconSvg("chevron", "seichi-chevron-icon"),
     ),
-    h("ul", { class: "seichi-mv-songs" }, work.songs.map(mvSongLine)),
+    h("ul", { class: "seichi-mv-songs" }, work.songs.map((row) => mvSongLine(row, work.workId))),
   );
 }
 
@@ -2046,33 +2194,11 @@ function renderMvWorkView(body) {
       located ? `この作品の撮影地を地図で見る（${located}か所）` : "地図に出せる撮影地はありません",
     ),
   );
-  work.songs.forEach((row) => {
-    const section = h(
-      "section",
-      { class: "seichi-mv-song-section", dataset: { songId: row.songId }, "aria-label": row.title },
-      h(
-        "div",
-        { class: "seichi-mv-song-section-head" },
-        row.video
-          ? h("a", { class: "seichi-mv-song-thumb", href: row.video.url, target: "_blank", rel: "noopener noreferrer", "aria-label": `${row.title}の${row.video.kind === "mv" ? "MV" : "公式の動画"}を YouTube で見る` }, videoThumbElement(row.video.videoId, { fallback: artOfKind("mv"), size: "row", badge: "YouTube" }))
-          : h("span", { class: "seichi-mv-song-thumb" }, artElement(artOfKind("mv"), "row")),
-        h(
-          "div",
-          { class: "seichi-mv-song-section-text" },
-          h("p", { class: "seichi-mv-song-meta" }, h("small", { text: row.category }), videoKindBadge(row)),
-          h("h4", { class: "seichi-mv-song-section-title", text: row.title }),
-          row.video ? externalLink(row.video.url, row.video.kind === "mv" ? "MV を YouTube で見る" : "公式の動画を YouTube で見る") : null,
-        ),
-      ),
-    );
-    if (row.locations.length > 0) {
-      row.locations.forEach((location) => put(section, spotCard(location.entry, { appearances: [location.appearance] })));
-    } else {
-      put(section, h("p", { class: "seichi-mv-none", text: locationStateText(row) }));
-    }
-    if (row.ledger?.note) put(section, h("p", { class: "seichi-note", text: row.ledger.note }));
-    put(body, section);
-  });
+  // 【v3】MV（曲）の一覧：作品 → MV（曲）→ シーン → 撮影地。押すと、その MV のシーン一覧
+  put(body, h("p", { class: "seichi-subhead", text: "MV（曲）を選ぶと、どの場面がどこで撮られたかが分かります" }));
+  const songList = h("div", { class: "seichi-mv-song-list", id: "seichi-mv-song-list" });
+  work.songs.forEach((row) => put(songList, mvSongRow(work, row)));
+  put(body, songList);
   put(body, h("p", { class: "seichi-note", text: "サムネイルは YouTube の公式の動画の画像です（撮影地が写っているとは限りません）。押すと YouTube の公式の動画を開きます。" }));
 }
 
@@ -2405,7 +2531,9 @@ function appearanceCard(item) {
       videoUrl && linkText ? externalLink(videoUrl, linkText) : null,
       post?.url ? h("a", { class: "seichi-ext-link seichi-post-link", href: post.url, target: "_blank", rel: "noopener noreferrer" }, iconSvg("chat", "seichi-post-icon"), `元の投稿を見る${platform ? `（${platform}）` : ""}`, h("span", { class: "seichi-ext-mark", "aria-hidden": "true", text: "↗" })) : null,
     ),
+    item.sceneTitle ? h("p", { class: "seichi-appearance-scene-title", text: `場面：${item.sceneTitle}` }) : null,
     recreateButton(item),
+    recreateGuideBox(item.recreate),
     appearanceMore(item, { live, post, platform }),
   );
 }

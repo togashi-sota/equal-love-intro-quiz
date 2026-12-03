@@ -217,7 +217,11 @@ export function isFanSiteUrl(url) {
 //   公式の映像・現地で確かめたことだけを書く（推測で入れない）。無い項目は null。知らない項目は書かない
 export const SEICHI_RECREATE_KEYS = ["timeOfDay", "standHint", "frameHint", "difficulty"];
 export const SEICHI_RECREATE_TIME_LABELS = { day: "昼の場面", night: "夜の場面" };
-export const SEICHI_RECREATE_DIFFICULTY_LABELS = { 1: "かんたん", 2: "ふつう", 3: "むずかしい" };
+// 【v3】やさしい言葉と印（1 行きやすい／2 条件あり／3 むずかしい）
+export const SEICHI_RECREATE_DIFFICULTY_LABELS = { 1: "行きやすい", 2: "条件あり", 3: "むずかしい" };
+export const SEICHI_RECREATE_DIFFICULTY_MARKS = { 1: "●○○", 2: "●●○", 3: "●●●" };
+// 【v3】出演記録の任意の sceneTitle（場面の短い名前。例：「ダイナーで歌う」）。40文字まで
+export const SEICHI_SCENE_TITLE_MAX = 40;
 export function validateRecreate(recreate) {
   if (typeof recreate !== "object" || Array.isArray(recreate)) return ["形が { timeOfDay, standHint, frameHint, difficulty } ではありません"];
   const errors = [];
@@ -432,6 +436,8 @@ export function validateSeichiData(spots, appearances, known = {}) {
     }
     // 【2026-12-03 UX v2 第3段階】任意の recreate（場面を再現するヒント）。確かめたことだけを書く（推測で入れない）
     if (item.recreate !== null && item.recreate !== undefined) errors.push(...validateRecreate(item.recreate).map((message) => `${where}：recreate の ${message}`));
+    // 【v3】任意の sceneTitle（場面の短い名前）
+    if (item.sceneTitle !== null && item.sceneTitle !== undefined && (typeof item.sceneTitle !== "string" || item.sceneTitle.trim() === "" || item.sceneTitle.length > SEICHI_SCENE_TITLE_MAX)) errors.push(`${where}：sceneTitle は${SEICHI_SCENE_TITLE_MAX}文字までの文か null にしてください`);
     if (!SEICHI_STATUSES.includes(item.status)) errors.push(`${where}：status「${item.status}」は決まった値ではありません`);
     const isPublic = SEICHI_PUBLIC_STATUSES.includes(item.status);
     if (isPublic && (typeof item.evidence !== "string" || item.evidence.trim() === "")) errors.push(`${where}：確認済み・ファン調査の推定には evidence（根拠）が要ります`);
