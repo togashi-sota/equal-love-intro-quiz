@@ -3,6 +3,7 @@
 // 検証が「載せてはいけないデータ」をきちんと見つけることを、テストの中で作った小さなデータで確かめる。
 import { SEICHI_SPOTS, SEICHI_DATA_CHECKED_AT, SEICHI_DATA_IS_SAMPLE } from "../js/data/seichiSpots.js";
 import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
+import { SEICHI_MV_LEDGER, SEICHI_MV_LEDGER_CHECKED_AT } from "../js/data/seichiMvLedger.js";
 import { SONGS } from "../js/data/songs.js";
 import { MEMBERS } from "../js/data/members.js";
 import { LIVE_EVENTS } from "../js/data/liveHistory.js";
@@ -85,11 +86,13 @@ function runAppDataTests() {
   //   安積歴史博物館（元は旧制中学の校舎。今は一般公開の博物館。調査記録で確認済み）／情報源が http だけの施設の公式サイト3件
   const reviewedWarnings = [
     "（asaka-history-museum）：「学校」",
+    // v2（2026-12-03 検証役）：MV の撮影を町の観光協会が告知した閉校済みの学校。visit: no-visit・座標なし・番地なしで、作品との関係だけを書く
+    "（former-tsunoshima-schools）：「学校」",
     "（mori-no-hall-21）：sources[1] の url が http",
     "（balconiwa-sendagaya）：sources[1] の url が http",
     "（drum-logos-fukuoka）：sources[0] の url が http",
   ];
-  assertEqual(result.warnings.filter((message) => !reviewedWarnings.some((known) => message.includes(known))), [], "アプリの聖地データ：警告は、人が確かめた4件だけ（学校の言葉1件・http の情報源3件）");
+  assertEqual(result.warnings.filter((message) => !reviewedWarnings.some((known) => message.includes(known))), [], "アプリの聖地データ：警告は、人が確かめたものだけ（学校の言葉2件・http の情報源3件）");
   assertEqual(SEICHI_SPOTS.length > 0 && SEICHI_APPEARANCES.length >= SEICHI_SPOTS.length, true, "スポットと登場が1件以上ある（どのスポットにも登場がある）");
   assertEqual(isValidDateText(SEICHI_DATA_CHECKED_AT), true, "データの確認日は YYYY-MM-DD");
   assertEqual(SEICHI_DATA_IS_SAMPLE, false, "見本のデータではない（調査担当のデータに差し替えた）");
@@ -222,7 +225,8 @@ function runConfirmScopeTests() {
   assertEqual([ids.has("haimuru-musashikoyama"), ids.has("ohori-soma-yaki-haruyama-gama"), ids.has("tougei-no-mori-obori")], [false, false, true], "再点検：根拠が弱い場所は外し（はいむる）、移転した窯元は今の施設（陶芸の杜おおぼり）に付け替えた");
   // 本人の方針（2026-12-03 夕方）：結婚式場・会員制の施設・学校の構内など、一般の人が自由に入れるとは限らない施設は no-visit（ピン・行き方を出さない）
   const noVisitIds = SEICHI_SPOTS.filter((spot) => spot.visit === "no-visit").map((spot) => spot.spotId).sort();
-  assertEqual(noVisitIds, ["anniversaire-omiya", "asaka-history-museum", "koshigaya-golf-club", "royal-chester-maebashi", "showa-womens-university-hitomi-memorial-hall"], "訪問をおすすめしない場所（no-visit）：結婚式場2・ゴルフ場・休館中で高校の敷地の博物館・大学の構内のホール");
+  // v2（2026-12-03 検証役）：MV の撮影地の大学のキャンパス・閉校した学校・宿泊施設（ホテル）を足した（作品との関係だけを書き、ピン・番地を出さない）
+  assertEqual(noVisitIds, ["anniversaire-omiya", "asaka-history-museum", "former-tsunoshima-schools", "hotel-nishinagato-resort", "koshigaya-golf-club", "royal-chester-maebashi", "showa-womens-university-hitomi-memorial-hall", "yamanashi-eiwa-university"], "訪問をおすすめしない場所（no-visit）：結婚式場2・ゴルフ場・休館中で高校の敷地の博物館・大学の構内のホール・大学のキャンパス・閉校した学校・ホテル");
   const indexForVisit = buildSeichiIndex({ spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES, songs: SONGS, members: MEMBERS, lives: LIVE_EVENTS });
   assertEqual(noVisitIds.map((id) => indexForVisit.byId.get(id)?.located), noVisitIds.map(() => false), "no-visit の場所は地図にピンを出さない（座標があっても）");
   // MV の再生位置：公式の動画を見て確かめたものだけ（2026-12-03）。MV・YouTube 以外には付けない・動画の URL がある
@@ -230,8 +234,23 @@ function runConfirmScopeTests() {
   assertEqual([timed.length >= 20, timed.every((item) => ["mv", "youtube"].includes(item.kind) && Number.isInteger(item.timeSeconds) && item.timeSeconds >= 0 && /youtube\.com\/watch\?v=/.test(item.url ?? ""))], [true, true], "再生位置は MV・YouTube の登場だけ・整数の秒・公式の動画の URL がある");
 }
 
+// MV の台帳（js/data/seichiMvLedger.js。v2 の検証役が作った・画面の担当と形を約束している）
+function runMvLedgerTests() {
+  console.log("--- 聖地巡礼：MV の台帳 ---");
+  assertEqual(isValidDateText(SEICHI_MV_LEDGER_CHECKED_AT), true, "台帳の確認日は YYYY-MM-DD");
+  assertEqual(SEICHI_MV_LEDGER.map((item) => item.songId), SONGS.map((song) => song.id), "台帳は songs.js の全曲（同じ順・重複なし。≠ME の曲は入れない）");
+  const keys = JSON.stringify(["songId", "mv", "videoUrl", "publishedAt", "locationResearch", "checkedAt", "note"]);
+  assertEqual(SEICHI_MV_LEDGER.filter((item) => JSON.stringify(Object.keys(item)) !== keys).map((item) => item.songId), [], "1件の形は約束どおり（足すフィールドは無し）");
+  assertEqual(SEICHI_MV_LEDGER.filter((item) => !["official", "none", "unknown"].includes(item.mv) || !["found", "partial", "not-found", "not-applicable"].includes(item.locationResearch) || !isValidDateText(item.checkedAt)).map((item) => item.songId), [], "mv・locationResearch は決まった値、checkedAt は日付");
+  assertEqual(SEICHI_MV_LEDGER.filter((item) => item.mv === "official" ? !(/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(item.videoUrl ?? "") && isValidDateText(item.publishedAt ?? "")) : (item.videoUrl !== null || item.publishedAt !== null)).map((item) => item.songId), [], "公式 MV があれば YouTube の URL と公開日、無ければどちらも null");
+  const songsWithMvPlace = new Set(SEICHI_APPEARANCES.filter((item) => item.kind === "mv").flatMap((item) => item.songIds ?? []));
+  assertEqual(SEICHI_MV_LEDGER.filter((item) => ["found", "partial"].includes(item.locationResearch) !== songsWithMvPlace.has(item.songId)).map((item) => item.songId), [], "撮影地が found／partial の曲 ＝ アプリのデータに MV の登場がある曲（台帳とデータが食い違わない）");
+  assertEqual(SEICHI_MV_LEDGER.filter((item) => item.note !== null && (typeof item.note !== "string" || item.note.length > 80 || /https?:/.test(item.note))).map((item) => item.songId), [], "note は利用者に見せる短い文（80字まで・URL を入れない）");
+}
+
 export async function runSeichiDataTests() {
   runAppDataTests();
+  runMvLedgerTests();
   runSchemaHelperTests();
   runValidationTests();
   runConfirmScopeTests();

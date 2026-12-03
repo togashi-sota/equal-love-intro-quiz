@@ -1,18 +1,765 @@
-// 聖地巡礼モード「MV・作品から探す（MV 図鑑）」の台帳（2026-12-03 UX v2 新設）。
-// 【中身は別の調査担当が入れる。いまは空】空の間は、画面が今のデータ（js/data/songs.js の youtubeUrl と、
-//   js/data/seichiAppearances.js の kind: "mv" の登場）から「撮影地あり／撮影地はまだ確認できていません」を出す
-//   （js/seichiMvCatalog.js の buildMvCatalog）。台帳にその曲の記録があれば、台帳の内容を優先する。
-//
-// 【1件の形】（songId 1つにつき1件まで。知らない songId・形の違う値の行は、画面では使わない〈normalizeMvLedger〉）
-//   {
-//     songId: "zettai-idol-yamenaide",           // js/data/songs.js の id
-//     mv: "official" | "none" | "unknown",       // 公式の MV があるか（none：MV は無い。曲の動画は振り付け動画など）
-//     videoUrl: "https://www.youtube.com/watch?v=…" | null,  // 公式の MV の URL（mv が official のとき。無ければ songs.js の youtubeUrl を使う）
-//     publishedAt: "YYYY-MM-DD" | null,          // MV の公開日
-//     locationResearch: "found" | "partial" | "not-found" | "not-applicable",
-//                                                // 撮影地の調べ：見つかった／一部だけ／調べたが見つからない／対象外（スタジオ・CG など）
-//     checkedAt: "YYYY-MM-DD",                   // 確かめた日
-//     note: string | null,                       // 短いメモ（自分の言葉で。ほかのサイトの文を写さない）
-//   }
-// 【決まり】推測で mv: "official" にしない。撮影地そのもの（場所・登場）は今までどおり seichiSpots.js・seichiAppearances.js に入れる。
-export const SEICHI_MV_LEDGER = [];
+// 聖地巡礼モードの「MV の台帳」：＝LOVE の曲ごとに、公式 MV の有無と、撮影地の調べの状態を持つ（≠ME・≒JOY の曲は入れない）。
+// 【作り方】調査担当 S1・S2 の下書きの ledger を検証役が確かめて書いた（C:\EqualLove-seichi-research\v2\verify\merge.mjs・ledger.json）。
+// mv            : "official"＝公式 YouTube に MV がある／"none"＝MV が無い（根拠のあるときだけ）／"unknown"＝分からない・公式 YouTube に無い
+// locationResearch : "found"＝データに入れた撮影地がある／"partial"＝一部の場面だけ／"not-found"＝調べたが分からない／"not-applicable"＝実写の撮影地が無い（アニメなど）・MV が無い
+// note          : 利用者に見せてよい短い文（推測を事実のように書かない）
+export const SEICHI_MV_LEDGER_CHECKED_AT = "2026-12-03";
+
+export const SEICHI_MV_LEDGER = [
+  {
+    "songId": "love",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=xOAaBsPaPpY",
+    "publishedAt": "2017-08-18",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "kioku-no-dokoka-de",
+    "mv": "none",
+    "videoUrl": null,
+    "publishedAt": null,
+    "locationResearch": "not-applicable",
+    "checkedAt": "2026-12-03",
+    "note": "MV はありません（公式の音源・振り付け動画などだけ）"
+  },
+  {
+    "songId": "start",
+    "mv": "unknown",
+    "videoUrl": null,
+    "publishedAt": null,
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "MV は DVD の特典だけに入っています（公式 YouTube にはありません）。撮影地は確かめていません"
+  },
+  {
+    "songId": "zurui-yo-zurui-ne",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=J5eTB_0SEeg",
+    "publishedAt": "2019-10-04",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "bokura-no-seifuku-christmas",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=YIjPbF-dKQA",
+    "publishedAt": "2017-11-06",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "公式の情報で確かめた撮影地です"
+  },
+  {
+    "songId": "todoite-love-you",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=RxcNhst20uw",
+    "publishedAt": "2017-11-20",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地はまだ確認できていません"
+  },
+  {
+    "songId": "youkoso-ikorabu-numa",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=z858cLcnaJo",
+    "publishedAt": "2021-03-03",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "sakura-no-saku-oto-ga-shita",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=0ImFNEs7P_Q",
+    "publishedAt": "2021-03-23",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "oh-darling",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=E-mJ15dJ3Fg",
+    "publishedAt": "2021-04-28",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "公式の情報で確かめた撮影地です"
+  },
+  {
+    "songId": "senobi-in-love",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=9SX3F0LDdQc",
+    "publishedAt": "2021-05-03",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
+  },
+  {
+    "songId": "cinema",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=evMRqRppb5w",
+    "publishedAt": "2021-04-21",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
+  },
+  {
+    "songId": "genneki-idol-chu",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=j0m03h8KD2U",
+    "publishedAt": "2021-05-05",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
+  },
+  {
+    "songId": "haikei-anata-sama",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=PFBhWKdjBTQ",
+    "publishedAt": "2021-05-08",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
+  },
+  {
+    "songId": "24-7",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=aEZJGY4_aQo",
+    "publishedAt": "2021-07-05",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
+  },
+  {
+    "songId": "oneesan-ja-dame-desuka",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=NbEMIGOK3pA",
+    "publishedAt": "2021-05-26",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
+  },
+  {
+    "songId": "seishun-subliminal",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=8id6i_QeNJM",
+    "publishedAt": "2020-10-24",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "公式の情報で確かめた撮影地です"
+  },
+  {
+    "songId": "shukipi",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=hTu7a1kRXYQ",
+    "publishedAt": "2020-11-24",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
+  },
+  {
+    "songId": "ryuseigun",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=FbMXfjeUXXA",
+    "publishedAt": "2020-12-07",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "teokure-caution",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=w0N0TiOlAY0",
+    "publishedAt": "2018-04-09",
+    "locationResearch": "partial",
+    "checkedAt": "2026-12-03",
+    "note": "一部の場面の撮影地だけを載せています。ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "bukatsuchu-ni-megaau-natte-omotteta-nda",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=vJIPN_iZnIU",
+    "publishedAt": "2018-05-07",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地はまだ確認できていません"
+  },
+  {
+    "songId": "kiara-tasuke-ni-kita-zo",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=Qg9344QHJDU",
+    "publishedAt": "2018-05-16",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地はまだ確認できていません"
+  },
+  {
+    "songId": "want-you-want-you",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=Bot92Nn-ozk",
+    "publishedAt": "2018-09-06",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+  },
+  {
+    "songId": "ima-kono-fune-ni-nore",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=canxm5HHHQc",
+    "publishedAt": "2018-10-13",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地はまだ確認できていません"
+  },
+  {
+    "songId": "aikatsu-happy-end",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=SrqqHpWIN9M",
+    "publishedAt": "2018-10-09",
+    "locationResearch": "not-applicable",
+    "checkedAt": "2026-12-03",
+    "note": "アニメーションの MV で、実在の撮影地はありません"
+  },
+  {
+    "songId": "sagase-diamond-lily",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=t5r0rNwjXQU",
+    "publishedAt": "2019-03-25",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "公式の情報で確かめた場所と、ファンの調査による推定の場所があります"
+  },
+  {
+    "songId": "iranai-twintail",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=hRdSH41gjx0",
+    "publishedAt": "2019-05-01",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地はまだ確認できていません"
+  },
+  {
+    "songId": "niji-no-moto",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=qoPqgiQVhok",
+    "publishedAt": "2019-05-11",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "sweetest-girl",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=TA0oDNGCFHQ",
+    "publishedAt": "2019-11-08",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
+  },
+  {
+    "songId": "oshi-no-iru-sekai",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=E8OqOUTLesg",
+    "publishedAt": "2019-11-16",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
+  },
+  {
+    "songId": "cameo",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=iEYwHScdJFQ",
+    "publishedAt": "2020-03-28",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
+  },
+  {
+    "songId": "kimi-to-watashi-no-uta",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=juImxVpogRY",
+    "publishedAt": "2020-04-16",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+  },
+  {
+    "songId": "my-voice-is-for-you",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=v3wVAbAWrE0",
+    "publishedAt": "2022-08-03",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "the-5th",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=Q1-yYjZqk7o",
+    "publishedAt": "2021-11-12",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "公式の情報で確かめた場所と、ファンの調査による推定の場所があります"
+  },
+  {
+    "songId": "ohimesama-ni-shiteyo",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=oCb89c0MDVk",
+    "publishedAt": "2021-12-15",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
+  },
+  {
+    "songId": "poison-girl",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=2l7yxbJ2Eqc",
+    "publishedAt": "2021-12-13",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
+  },
+  {
+    "songId": "bpm170-no-kimi-e",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=TCTylb6qGdw",
+    "publishedAt": "2021-12-17",
+    "locationResearch": "partial",
+    "checkedAt": "2026-12-03",
+    "note": "一部の場面の撮影地だけを載せています。ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "ano-ko-complex",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=ShbfYtAPXuI",
+    "publishedAt": "2022-04-30",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "公式の情報で確かめた撮影地です"
+  },
+  {
+    "songId": "egao-no-recipe",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=LKwERkGBiog",
+    "publishedAt": "2022-05-19",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "公式の情報で確かめた場所と、ファンの調査による推定の場所があります"
+  },
+  {
+    "songId": "shiran-kedo",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=IplzPaWoFXo",
+    "publishedAt": "2022-05-25",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影に使われたとされる店はありますが、確かめきれていないため載せていません"
+  },
+  {
+    "songId": "boku-no-heroine",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=AJ1GQ-iLyEM",
+    "publishedAt": "2022-05-24",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影用の建物（ハウススタジオ）の周りとされるため、載せていません"
+  },
+  {
+    "songId": "takaramono-wa-green",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=mxKcIpKgwP0",
+    "publishedAt": "2023-12-02",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地はまだ確認できていません"
+  },
+  {
+    "songId": "kimi-dake-no-hanamichi",
+    "mv": "none",
+    "videoUrl": null,
+    "publishedAt": null,
+    "locationResearch": "not-applicable",
+    "checkedAt": "2026-12-03",
+    "note": "MV はありません（公式の音源・振り付け動画などだけ）"
+  },
+  {
+    "songId": "okaeri-hanadayori",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=3qUaLsDj__M",
+    "publishedAt": "2023-03-27",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "公式の情報で確かめた場所と、ファンの調査による推定の場所があります"
+  },
+  {
+    "songId": "naisho-banashi",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=1Cy9oaBAxns",
+    "publishedAt": "2025-08-10",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "weekend-citron",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=skgh3juWdFU",
+    "publishedAt": "2021-07-07",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "公式の情報で確かめた撮影地です"
+  },
+  {
+    "songId": "zuttomo-anken",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=L7QUReMgJBY",
+    "publishedAt": "2021-08-22",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地とされる施設は営業を終えているため、載せていません"
+  },
+  {
+    "songId": "natsumatsuri-koishitau",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=8VBDO8ZQyDo",
+    "publishedAt": "2021-08-23",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "shukusai",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=m8WtzVPXxwU",
+    "publishedAt": "2021-08-26",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "公式の情報で確かめた撮影地です"
+  },
+  {
+    "songId": "kono-sora-ga-trigger",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=20QJax8CwQo",
+    "publishedAt": "2023-01-27",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "junkies",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=POBlJq_P8os",
+    "publishedAt": "2023-02-25",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+  },
+  {
+    "songId": "love-create",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=11SXnMJKljk",
+    "publishedAt": "2023-02-27",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
+  },
+  {
+    "songId": "kiara-tiara",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=WB30LnBxwfk",
+    "publishedAt": "2023-02-21",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
+  },
+  {
+    "songId": "natsumatope",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=Y1Bboo5KXL4",
+    "publishedAt": "2023-06-19",
+    "locationResearch": "not-applicable",
+    "checkedAt": "2026-12-03",
+    "note": "海外（フィリピン・セブ島など）で撮影された MV です（国内の聖地の対象外）"
+  },
+  {
+    "songId": "dakaratote",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=zKkx-rtOIPo",
+    "publishedAt": "2023-07-10",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "heroines",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=B2teLF9l4aI",
+    "publishedAt": "2023-07-08",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+  },
+  {
+    "songId": "love-locke",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=u_Y91a-uILM",
+    "publishedAt": "2023-07-12",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+  },
+  {
+    "songId": "last-note-shika-shiranai",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=C8WMX7dEH7Y",
+    "publishedAt": "2023-10-18",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "公式の情報で確かめた場所と、ファンの調査による推定の場所があります"
+  },
+  {
+    "songId": "drive-date-tonai",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=Y3aRUM8ebKE",
+    "publishedAt": "2023-11-23",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "kyousou-catastrophe",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=RG_B3gfOzLo",
+    "publishedAt": "2023-11-25",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+  },
+  {
+    "songId": "doko-ga-suki-ka-itte",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=Mdsq8dUNvrI",
+    "publishedAt": "2023-11-27",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
+  },
+  {
+    "songId": "norotte-norotte",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=cyRZGtNx_a4",
+    "publishedAt": "2024-02-03",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "darenimo-barezuni",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=E4PVynHrfp8",
+    "publishedAt": "2024-03-04",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地はまだ確認できていません"
+  },
+  {
+    "songId": "kimi-no-dai-3-button",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=xmo-UbsUZE4",
+    "publishedAt": "2024-03-05",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+  },
+  {
+    "songId": "zettai-idol-yamenaide",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=17NBPoc78oM",
+    "publishedAt": "2024-06-22",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "MV はスタジオでの撮影とされます。ジャケット写真の撮影地を載せています"
+  },
+  {
+    "songId": "nakanaori-shu-cream",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=D0SfIi-0Zpo",
+    "publishedAt": "2024-07-24",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "公式の情報で確かめた撮影地です"
+  },
+  {
+    "songId": "umi-to-lemon-tea",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=i024yWd9oiI",
+    "publishedAt": "2024-07-29",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "tokubechu-shite",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=F3P8vcZkIh4",
+    "publishedAt": "2025-02-02",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
+  },
+  {
+    "songId": "koibito-ijou-suki-miman",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=p-jc9qMpBb4",
+    "publishedAt": "2025-01-28",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+  },
+  {
+    "songId": "chotokkyu-tousouchu",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=d20dEAtbL08",
+    "publishedAt": "2025-02-27",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+  },
+  {
+    "songId": "love-song-ni-osowareru",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=_cf4UTe1qrY",
+    "publishedAt": "2025-09-06",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+  },
+  {
+    "songId": "komorebi-mezzoforte",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=4xBmuiQNGdc",
+    "publishedAt": "2025-09-27",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+  },
+  {
+    "songId": "queens",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=Pyts1pc0u1A",
+    "publishedAt": "2025-10-03",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "公式の情報で確かめた撮影地です"
+  },
+  {
+    "songId": "gekiyaku-chudoku",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=Bco8bY9r_H4",
+    "publishedAt": "2026-03-01",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "moratorium",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=ZROuG57QGls",
+    "publishedAt": "2026-03-24",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "ohimesama-no-tsukurikata",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=2udLA8-QuD8",
+    "publishedAt": "2026-03-31",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+  },
+  {
+    "songId": "koi-hajimemashita",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=ikFaEAlO5N0",
+    "publishedAt": "2026-08-14",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+  },
+  {
+    "songId": "natsunagori-summer-tune",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=_Bm66BRnM1A",
+    "publishedAt": "2026-08-24",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  },
+  {
+    "songId": "yume-no-tsuzuki",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=RjHjQlEjs_E",
+    "publishedAt": "2026-08-25",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "公式の情報で確かめた場所と、ファンの調査による推定の場所があります"
+  },
+  {
+    "songId": "866",
+    "mv": "unknown",
+    "videoUrl": null,
+    "publishedAt": null,
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "MV は映像商品・配信だけとされます（公式 YouTube にはありません）。撮影地は確かめていません"
+  },
+  {
+    "songId": "overture",
+    "mv": "none",
+    "videoUrl": null,
+    "publishedAt": null,
+    "locationResearch": "not-applicable",
+    "checkedAt": "2026-12-03",
+    "note": "MV はありません（公式の音源・振り付け動画などだけ）"
+  },
+  {
+    "songId": "be-selfish",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=suf7S4AKdmY",
+    "publishedAt": "2022-08-25",
+    "locationResearch": "not-applicable",
+    "checkedAt": "2026-12-03",
+    "note": "海外（韓国）で撮影された MV です（国内の聖地の対象外）"
+  },
+  {
+    "songId": "sukitte-ienakatta",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=Jsz-Hzb4fyY",
+    "publishedAt": "2022-09-17",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+  },
+  {
+    "songId": "watashi-mahoutsukai",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=nqgFDf46MZI",
+    "publishedAt": "2022-09-23",
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-03",
+    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+  },
+  {
+    "songId": "mayonaka-mermaid",
+    "mv": "official",
+    "videoUrl": "https://www.youtube.com/watch?v=qzFBzJ2KWwY",
+    "publishedAt": "2022-09-25",
+    "locationResearch": "found",
+    "checkedAt": "2026-12-03",
+    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+  }
+];

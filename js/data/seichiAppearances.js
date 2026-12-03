@@ -3,7 +3,9 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 239 件（live 87・youtube 58・mv 34・event 15・tv 14・magazine 10・sns 7・radio 7・collab 6・ad 1）
+// 【件数】登場 316 件（youtube 89・live 87・mv 70・event 16・tv 15・magazine 10・sns 9・collab 8・radio 7・exhibition 3・ad 2）
+// 【v2 の追加（2026-12-03）】調査担当 S1・S2・S3 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した
+//   （C:\EqualLove-seichi-research\v2\verify\merge.mjs ・判断と理由は v2\VERIFY_LOG.md）。既存の spotId は変えていない。
 //
 // 【決まり】
 // - songIds は js/data/songs.js、memberIds は js/data/members.js、liveId は js/data/liveHistory.js の id（無ければ [] ／ null）
@@ -113,7 +115,7 @@ export const SEICHI_APPEARANCES = [
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=FbMXfjeUXXA",
     "timeSeconds": 47,
-    "scene": "2 人が小樽の街を旅する場面がある、とされる",
+    "scene": "2 人が小樽の街を旅する場面がある、とされる（ファンの調査では、運河沿いの遊歩道・中央橋のほか、運河クルーズの船の上の場面もある）",
     "shotHint": null,
     "status": "fan-probable",
     "evidence": "ファンのロケ地まとめ 2 件が一致",
@@ -1978,7 +1980,7 @@ export const SEICHI_APPEARANCES = [
     "spotId": "haraoka-pier",
     "kind": "mv",
     "title": "佐々木舞香「真夜中マーメイド」MV",
-    "date": "2022-09-24",
+    "date": "2022-09-25",
     "songIds": [
       "mayonaka-mermaid"
     ],
@@ -2008,7 +2010,7 @@ export const SEICHI_APPEARANCES = [
     "spotId": "kazusaminato-beach",
     "kind": "mv",
     "title": "佐々木舞香「真夜中マーメイド」MV",
-    "date": "2022-09-24",
+    "date": "2022-09-25",
     "songIds": [
       "mayonaka-mermaid"
     ],
@@ -3169,11 +3171,11 @@ export const SEICHI_APPEARANCES = [
     ],
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=tvUBTJDvKQI",
-    "timeSeconds": null,
-    "scene": "「つんはしご」第4回。浅草ホッピー通りではしご酒",
+    "timeSeconds": 56,
+    "scene": "「つんはしご」第4回。浅草ホッピー通りではしご酒（1軒目は通りから一本入った「金華園」、2軒目は通り沿いの「酒処 えびす」。動画の字幕による）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "イコノイジョイ公式チャンネルの動画の説明文。入ったお店の名前は説明文に無いので登録していない",
+    "evidence": "イコノイジョイ公式チャンネルの動画の題名・説明文と、動画内の店名の字幕",
     "sources": [
       {
         "label": "イコノイジョイ公式 YouTube（はしご酒 第4回の説明文に「浅草」「ホッピー通り」）",
@@ -5593,10 +5595,10 @@ export const SEICHI_APPEARANCES = [
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=8id6i_QeNJM",
     "timeSeconds": 307,
-    "scene": "角島大橋が見える海辺でメンバーが踊る場面がある、とされる",
+    "scene": "角島大橋が見える海辺でメンバーが踊る場面（場面の特定はファンの調査による）",
     "shotHint": null,
-    "status": "fan-probable",
-    "evidence": "町の観光協会が豊北町での撮影を告知。橋の近くの浜の特定はファンの調査",
+    "status": "confirmed",
+    "evidence": "町の観光協会の公式 Instagram が豊北町での撮影を伝え、#ロケ地 #角島大橋 #赤田海水浴場 を挙げている。場面の特定はファンの調査",
     "sources": [
       {
         "label": "豊北町観光協会 公式 Instagram（2020-10-28）",
@@ -5911,6 +5913,2152 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "＝LOVE 公式 NEWS（全国ツアー2022 開催決定）",
         "url": "https://equal-love.jp/news/detail/4971"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yamanashi-eiwa-university--bokura-no-seifuku-christmas",
+    "spotId": "yamanashi-eiwa-university",
+    "kind": "mv",
+    "title": "＝LOVE「僕らの制服クリスマス」MV",
+    "date": "2017-11-06",
+    "songIds": [
+      "bokura-no-seifuku-christmas"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=YIjPbF-dKQA",
+    "timeSeconds": null,
+    "scene": "制服姿のメンバーが、クリスマスツリーのある中庭など学内のあちこちで歌い踊る",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "大学の公式サイトの発表（2017-12-09）",
+    "sources": [
+      {
+        "label": "山梨英和大学「＝LOVE『僕らの制服クリスマス』MV撮影が行われました」",
+        "url": "https://www.yamanashi-eiwa.ac.jp/post-6199/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "cafe-meursault-asakusa--the-5th",
+    "spotId": "cafe-meursault-asakusa",
+    "kind": "mv",
+    "title": "＝LOVE「The 5th」MV",
+    "date": "2021-11-12",
+    "songIds": [
+      "the-5th"
+    ],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Q1-yYjZqk7o",
+    "timeSeconds": null,
+    "scene": "窓辺の席でケーキを前にくつろぐ野口衣織の場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 3 件が一致（公式の発表は無い）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（The 5th）※ファンの調査・出発点",
+        "url": "https://miruwz7.blog.jp/archives/20793784.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その20」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12710478962.html"
+      },
+      {
+        "label": "おしたび「The 5th」MV のロケ地ガイド",
+        "url": "https://oshitabi.net/guides/equal-love-the-5th-mv-locations"
+      }
+    ]
+  },
+  {
+    "appearanceId": "books-cafe-bousingot-sendagi--the-5th",
+    "spotId": "books-cafe-bousingot-sendagi",
+    "kind": "mv",
+    "title": "＝LOVE「The 5th」MV",
+    "date": "2021-11-12",
+    "songIds": [
+      "the-5th"
+    ],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Q1-yYjZqk7o",
+    "timeSeconds": null,
+    "scene": "本棚に囲まれ、クリスマスの飾りつけをした店内での山本杏奈の場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 3 件が一致（公式の発表は無い）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（The 5th）※ファンの調査・出発点",
+        "url": "https://miruwz7.blog.jp/archives/20793784.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その20」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12710478962.html"
+      },
+      {
+        "label": "おしたび「The 5th」MV のロケ地ガイド",
+        "url": "https://oshitabi.net/guides/equal-love-the-5th-mv-locations"
+      }
+    ]
+  },
+  {
+    "appearanceId": "konan-ryokusui-park--the-5th",
+    "spotId": "konan-ryokusui-park",
+    "kind": "mv",
+    "title": "＝LOVE「The 5th」MV",
+    "date": "2021-11-12",
+    "songIds": [
+      "the-5th"
+    ],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Q1-yYjZqk7o",
+    "timeSeconds": null,
+    "scene": "夜の公園で、赤い枠のぶらんこに座る大場花菜の場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 3 件が一致（公式の発表は無い）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（The 5th）※ファンの調査・出発点",
+        "url": "https://miruwz7.blog.jp/archives/20793784.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その20」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12710478962.html"
+      },
+      {
+        "label": "おしたび「The 5th」MV のロケ地ガイド",
+        "url": "https://oshitabi.net/guides/equal-love-the-5th-mv-locations"
+      }
+    ]
+  },
+  {
+    "appearanceId": "otaru-sakaimachi-dori--ryuseigun",
+    "spotId": "otaru-sakaimachi-dori",
+    "kind": "mv",
+    "title": "髙松瞳・齊藤なぎさ「流星群」MV",
+    "date": "2020-12-07",
+    "songIds": [
+      "ryuseigun"
+    ],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "saito-nagisa"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=FbMXfjeUXXA",
+    "timeSeconds": 67,
+    "scene": "雪の残る商店街を 2 人で歩き、店に入ったり店先をのぞいたりする場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地まとめ 3 件が一致。MV の 1:07 に「□○堂」の看板の店の入口が映る（公式の発表は無い）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（流星群）※ファンの調査・出発点",
+        "url": "https://miruwz7.blog.jp/archives/20787560.html"
+      },
+      {
+        "label": "イコラブ＠プレス（流星群 ロケ地まとめ）",
+        "url": "https://equallove-2017.blog.jp/archives/24976800.html"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「流星群」（題名・説明欄）",
+        "url": "https://www.youtube.com/watch?v=FbMXfjeUXXA"
+      }
+    ]
+  },
+  {
+    "appearanceId": "kotakizawa-campground--love",
+    "spotId": "kotakizawa-campground",
+    "kind": "mv",
+    "title": "＝LOVE「＝LOVE」MV",
+    "date": "2017-08-18",
+    "songIds": [
+      "love"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=xOAaBsPaPpY",
+    "timeSeconds": null,
+    "scene": "制服風の衣装のメンバーが、森の中の浅い沢を飛び石づたいに渡る場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 2 件（1 件は推定の書き方）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（＝LOVE）",
+        "url": "https://miruwz7.blog.jp/archives/20780508.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その1」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12643099773.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "restaurant-monnalisa-ebisu--teokure-caution",
+    "spotId": "restaurant-monnalisa-ebisu",
+    "kind": "mv",
+    "title": "＝LOVE「手遅れcaution」MV",
+    "date": "2018-04-09",
+    "songIds": [
+      "teokure-caution"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=w0N0TiOlAY0",
+    "timeSeconds": null,
+    "scene": "恵比寿の街の場面のうち、レストランの入口の前の場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 2 件が一致（1 件はメイキング映像から）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（手遅れcaution）",
+        "url": "https://miruwz7.blog.jp/archives/20786143.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その3」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12643887130.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "koriyama-culture-park--sagase-diamond-lily",
+    "spotId": "koriyama-culture-park",
+    "kind": "mv",
+    "title": "＝LOVE「探せ ダイヤモンドリリー」MV",
+    "date": "2019-03-25",
+    "songIds": [
+      "sagase-diamond-lily"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=t5r0rNwjXQU",
+    "timeSeconds": null,
+    "scene": "バス停でバスを待つ・バスが来る場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（探せ ダイヤモンドリリー）",
+        "url": "https://miruwz7.blog.jp/archives/20786314.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その5」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12644670681.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "shibuya-station-east-exit-footbridge--niji-no-moto",
+    "spotId": "shibuya-station-east-exit-footbridge",
+    "kind": "mv",
+    "title": "佐々木舞香・野口衣織「虹の素」MV",
+    "date": "2019-05-11",
+    "songIds": [
+      "niji-no-moto"
+    ],
+    "memberIds": [
+      "sasaki-maika",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=qoPqgiQVhok",
+    "timeSeconds": null,
+    "scene": "大人になった 2 人が夜の歩道橋で向き合う場面（曲の中の数か所と、曲の後の再会の場面。ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査とファンのブログ・投稿が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（虹の素）",
+        "url": "https://miruwz7.blog.jp/archives/20786540.html"
+      },
+      {
+        "label": "ファンのブログ（イコラブのドラマ的MVあれこれ）",
+        "url": "https://ameblo.jp/nix52/entry-12958771320.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "keisei-arakawa-bridge-riverside--zurui-yo-zurui-ne",
+    "spotId": "keisei-arakawa-bridge-riverside",
+    "kind": "mv",
+    "title": "＝LOVE「ズルいよ ズルいね」MV",
+    "date": "2019-10-04",
+    "songIds": [
+      "zurui-yo-zurui-ne"
+    ],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=J5eTB_0SEeg",
+    "timeSeconds": null,
+    "scene": "諸橋沙夏が鉄橋の下の河川敷で泣く場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ズルいよ ズルいね）",
+        "url": "https://miruwz7.blog.jp/archives/20786682.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その8」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12645339139.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "ikebukuro-ohashi--zurui-yo-zurui-ne",
+    "spotId": "ikebukuro-ohashi",
+    "kind": "mv",
+    "title": "＝LOVE「ズルいよ ズルいね」MV",
+    "date": "2019-10-04",
+    "songIds": [
+      "zurui-yo-zurui-ne"
+    ],
+    "memberIds": [
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=J5eTB_0SEeg",
+    "timeSeconds": null,
+    "scene": "佐々木舞香が線路をまたぐ橋の上で泣く場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ズルいよ ズルいね）",
+        "url": "https://miruwz7.blog.jp/archives/20786682.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その7」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12645245210.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "doigahama-beach--seishun-subliminal",
+    "spotId": "doigahama-beach",
+    "kind": "mv",
+    "title": "＝LOVE「青春\"サブリミナル\"」MV",
+    "date": "2020-10-24",
+    "songIds": [
+      "seishun-subliminal"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8id6i_QeNJM",
+    "timeSeconds": null,
+    "scene": "夕暮れの浜辺の場面や、メンバーが浜へ駆け込む場面（場面の特定はファンの調査による）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram に撮影地として名前（ハッシュタグ）。場面の特定はファンの調査",
+    "sources": [
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（青春\"サブリミナル\"）",
+        "url": "https://miruwz7.blog.jp/archives/20787449.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その11」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12646747146.html"
+      },
+      {
+        "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」",
+        "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yumesakinami-park--seishun-subliminal",
+    "spotId": "yumesakinami-park",
+    "kind": "mv",
+    "title": "＝LOVE「青春\"サブリミナル\"」MV",
+    "date": "2020-10-24",
+    "songIds": [
+      "seishun-subliminal"
+    ],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8id6i_QeNJM",
+    "timeSeconds": null,
+    "scene": "海の見える花壇のそばの場面（場面の特定はファンの調査による）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram に撮影地として名前（ハッシュタグ）。場面の特定はファンの調査",
+    "sources": [
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（青春\"サブリミナル\"）",
+        "url": "https://miruwz7.blog.jp/archives/20787449.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その11」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12646747146.html"
+      },
+      {
+        "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」",
+        "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tsunoshima-lighthouse-park--seishun-subliminal",
+    "spotId": "tsunoshima-lighthouse-park",
+    "kind": "mv",
+    "title": "＝LOVE「青春\"サブリミナル\"」MV",
+    "date": "2020-10-24",
+    "songIds": [
+      "seishun-subliminal"
+    ],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8id6i_QeNJM",
+    "timeSeconds": null,
+    "scene": "灯台公園の東屋風の建物での場面（場面の特定はファンの調査による）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram に撮影地として名前（ハッシュタグ）。場面の特定はファンの調査",
+    "sources": [
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その11」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12646747146.html"
+      },
+      {
+        "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」",
+        "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
+      }
+    ]
+  },
+  {
+    "appearanceId": "makizaki-kaze-no-koen--seishun-subliminal",
+    "spotId": "makizaki-kaze-no-koen",
+    "kind": "mv",
+    "title": "＝LOVE「青春\"サブリミナル\"」MV",
+    "date": "2020-10-24",
+    "songIds": [
+      "seishun-subliminal"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8id6i_QeNJM",
+    "timeSeconds": null,
+    "scene": "メンバーが牧崎へ向かう坂道を駆け抜ける場面（場面の特定はファンの調査による）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram に撮影地として名前（ハッシュタグ）。場面の特定はファンの調査",
+    "sources": [
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（青春\"サブリミナル\"）",
+        "url": "https://miruwz7.blog.jp/archives/20787449.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その11」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12646747146.html"
+      },
+      {
+        "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」",
+        "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
+      }
+    ]
+  },
+  {
+    "appearanceId": "hotel-nishinagato-resort--seishun-subliminal",
+    "spotId": "hotel-nishinagato-resort",
+    "kind": "mv",
+    "title": "＝LOVE「青春\"サブリミナル\"」MV",
+    "date": "2020-10-24",
+    "songIds": [
+      "seishun-subliminal"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8id6i_QeNJM",
+    "timeSeconds": null,
+    "scene": "ホテルのチャペル・プール・海辺のテラスでの場面、夜の花火の場面（場面の特定はファンの調査による）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram に撮影地として名前（ハッシュタグ）。場面の特定はファンの調査",
+    "sources": [
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（青春\"サブリミナル\"）",
+        "url": "https://miruwz7.blog.jp/archives/20787449.html"
+      },
+      {
+        "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」",
+        "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
+      }
+    ]
+  },
+  {
+    "appearanceId": "former-tsunoshima-schools--seishun-subliminal",
+    "spotId": "former-tsunoshima-schools",
+    "kind": "mv",
+    "title": "＝LOVE「青春\"サブリミナル\"」MV",
+    "date": "2020-10-24",
+    "songIds": [
+      "seishun-subliminal"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8id6i_QeNJM",
+    "timeSeconds": null,
+    "scene": "校庭・校舎での場面（場面の特定はファンの調査による）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram に撮影地として名前（ハッシュタグ）。場面の特定はファンの調査",
+    "sources": [
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（青春\"サブリミナル\"）",
+        "url": "https://miruwz7.blog.jp/archives/20787449.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その11」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12646747146.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "harumibashi-park-toyosu-park--bpm170-no-kimi-e",
+    "spotId": "harumibashi-park-toyosu-park",
+    "kind": "mv",
+    "title": "＝LOVE「BPM170の君へ」MV",
+    "date": "2021-12-17",
+    "songIds": [
+      "bpm170-no-kimi-e"
+    ],
+    "memberIds": [
+      "oba-hana",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=TCTylb6qGdw",
+    "timeSeconds": null,
+    "scene": "メンバーが水辺の公園を走る場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 3 件が一致（ほかに検索で見たロケ地まとめサイトも同じ）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（BPM170の君へ）",
+        "url": "https://miruwz7.blog.jp/archives/20793782.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その20」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12710478962.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "iwaki-akaoni--hashigo-iwaki-2024",
+    "spotId": "iwaki-akaoni",
+    "kind": "youtube",
+    "title": "【念願】地元ではしご酒、最高に楽しみすぎてしまいました🍶（はしご酒 第2弾・いわき）",
+    "date": "2024-07-25",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=YEfEA3jOgwE",
+    "timeSeconds": 57,
+    "scene": "地元いわきでのはしご酒の1軒目。夜明け市場の門を映したあと、店の前で店名の字幕が出る",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "動画内のテロップ「1軒目 赤鬼さん」と店の看板（0:57。自分で再生して確認）",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（はしご酒 いわき編）",
+        "url": "https://www.youtube.com/watch?v=YEfEA3jOgwE"
+      }
+    ]
+  },
+  {
+    "appearanceId": "koenji-yakiton-nagara--tsunhashigo-koenji-2024",
+    "spotId": "koenji-yakiton-nagara",
+    "kind": "youtube",
+    "title": "【はしご酒】高円寺で飲むお酒がとにかく最高すぎました（つんはしご vol.3）",
+    "date": "2024-12-15",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=BPvNgGIKoeU",
+    "timeSeconds": 734,
+    "scene": "はしご酒の2軒目。店の外の席で飲む場面",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "動画内の字幕「2軒目「やきとん長良」」（12:14。自分で再生して確認）と、終わりの3店へのお礼の字幕（20:22）",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（はしご酒 高円寺編）",
+        "url": "https://www.youtube.com/watch?v=BPvNgGIKoeU"
+      }
+    ]
+  },
+  {
+    "appearanceId": "koenji-manma-jiima--tsunhashigo-koenji-2024",
+    "spotId": "koenji-manma-jiima",
+    "kind": "youtube",
+    "title": "【はしご酒】高円寺で飲むお酒がとにかく最高すぎました（つんはしご vol.3）",
+    "date": "2024-12-15",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=BPvNgGIKoeU",
+    "timeSeconds": 1160,
+    "scene": "はしご酒の3軒目。カツオのわら焼きを食べる場面",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "動画内の字幕「3軒目「まんまじぃま」」（19:20。自分で再生して確認）と、終わりの3店へのお礼の字幕（20:22）",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（はしご酒 高円寺編）",
+        "url": "https://www.youtube.com/watch?v=BPvNgGIKoeU"
+      }
+    ]
+  },
+  {
+    "appearanceId": "numazuko-kaisho-zero-ueno--tsunhashigo-ueno-2025",
+    "spotId": "numazuko-kaisho-zero-ueno",
+    "kind": "youtube",
+    "title": "【はしご酒】さなつんが上野に上陸🍻楽しく好きなだけ飲みました！！！【重大発表あり】",
+    "date": "2025-11-14",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Hj0HB_c5yKw",
+    "timeSeconds": 30,
+    "scene": "上野でのはしご酒の1軒目。ガード下に近い店の外の席で生ビールを飲む",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "動画内の字幕「1軒目「沼津港海将zero」」（0:30 から画面の隅に表示。自分で再生して確認）",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（はしご酒 上野編）",
+        "url": "https://www.youtube.com/watch?v=Hj0HB_c5yKw"
+      }
+    ]
+  },
+  {
+    "appearanceId": "hareruya-shinbashi--tsunhashigo-shinbashi-2026",
+    "spotId": "hareruya-shinbashi",
+    "kind": "youtube",
+    "title": "【祝初ゲスト】元AKB48村山彩希×イコラブ諸橋沙夏の新橋はしご酒！仲良すぎてもはやカメラを忘れてほぼプライベート動画です【マブ】",
+    "date": "2026-02-07",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=K7CCROY8Xm4",
+    "timeSeconds": 120,
+    "scene": "ゲストの村山彩希（元AKB48）と、障子のある個室でメニューを見ながら乾杯する1軒目",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "動画内の字幕「一軒目「晴れる屋」」（2:00 ごろから画面の隅に表示。自分で再生して確認）",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（つんはしご 新橋編）",
+        "url": "https://www.youtube.com/watch?v=K7CCROY8Xm4"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fukuenya-shinbashi--tsunhashigo-shinbashi-2026",
+    "spotId": "fukuenya-shinbashi",
+    "kind": "youtube",
+    "title": "【祝初ゲスト】元AKB48村山彩希×イコラブ諸橋沙夏の新橋はしご酒！仲良すぎてもはやカメラを忘れてほぼプライベート動画です【マブ】",
+    "date": "2026-02-07",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=K7CCROY8Xm4",
+    "timeSeconds": 1140,
+    "scene": "新橋の夜道を歩いて移った2軒目。暗めの個室で話し込む",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "動画内の字幕「二軒目「福炎や」」（18:30 ごろから画面の隅に表示。自分で再生して確認）",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（つんはしご 新橋編）",
+        "url": "https://www.youtube.com/watch?v=K7CCROY8Xm4"
+      }
+    ]
+  },
+  {
+    "appearanceId": "asakusa-kaminarimon-nakamise--hatsumode-asakusa-2021",
+    "spotId": "asakusa-kaminarimon-nakamise",
+    "kind": "youtube",
+    "title": "【初詣】お寺にたどり着かない初詣動画 in 浅草",
+    "date": "2021-01-03",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=YRwk6TmnUmU",
+    "timeSeconds": 4,
+    "scene": "雷門の大ちょうちんの下で4人が並んであいさつし、そのまま仲見世通りのお店をのぞきながら食べ歩きをする（撮影は2020年11月）",
+    "shotHint": "冒頭は雷門の大ちょうちんの真下で、4人が横に並んだ構図",
+    "status": "confirmed",
+    "evidence": "動画の冒頭（0:04）に雷門の大ちょうちんの前で4人の名前の字幕、1:50 に「早速 仲見世通りに来ています♪」の字幕（自分で再生して確認）",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（浅草の初詣ロケ）",
+        "url": "https://www.youtube.com/watch?v=YRwk6TmnUmU"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yomiuriland--the-5th-special-movie",
+    "spotId": "yomiuriland",
+    "kind": "youtube",
+    "title": "【=LOVE】The 5th Special Movie【踊ってみた】",
+    "date": "2021-12-28",
+    "songIds": [
+      "the-5th"
+    ],
+    "memberIds": [
+      "otani-emiri",
+      "takamatsu-hitomi",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=fvVnvK12ZAE",
+    "timeSeconds": 19,
+    "scene": "10thシングル「The 5th」の特別版ダンス動画。光るツリーや建物のイルミネーションの前で3人が踊る",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄に「ロケーション協力：よみうりランド」（夜のイルミネーションの場面は 0:19 から。自分で再生して確認）",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（The 5th Special Movie の説明欄）",
+        "url": "https://www.youtube.com/watch?v=fvVnvK12ZAE"
+      }
+    ]
+  },
+  {
+    "appearanceId": "ikazuchi-kitamatsudo-honten--mirinya-202306",
+    "spotId": "ikazuchi-kitamatsudo-honten",
+    "kind": "youtube",
+    "title": "みりにゃと申します。「【ラー活】この二郎系ラーメン、本当にやばい。【雷本店】」",
+    "date": "2023-06-09",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=MYDcp3vSmxI",
+    "timeSeconds": null,
+    "scene": "一番好きと話すラーメン店で、ひとりでラーメンを食べる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人のチャンネルの説明文に店名（説明文の「撮影協力」に「雷 北松戸本店」）",
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
+        "url": "https://www.youtube.com/watch?v=MYDcp3vSmxI"
+      }
+    ]
+  },
+  {
+    "appearanceId": "edomondo-nakano--mirinya-202502",
+    "spotId": "edomondo-nakano",
+    "kind": "youtube",
+    "title": "みりにゃと申します。「【二郎系ラーメン】ニンニクアブラは魔法の呪文♪【えどもんど】」",
+    "date": "2025-02-15",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=1QLZfSE6X3Q",
+    "timeSeconds": null,
+    "scene": "すすめられて念願だった店を訪れ、ラーメンを食べる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人のチャンネルの説明文に店名（説明文の「撮影協力」に「えどもんど 中野」）",
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
+        "url": "https://www.youtube.com/watch?v=1QLZfSE6X3Q"
+      }
+    ]
+  },
+  {
+    "appearanceId": "moko-tanmen-nakamoto-kamiitabashi--mirinya-202501",
+    "spotId": "moko-tanmen-nakamoto-kamiitabashi",
+    "kind": "youtube",
+    "title": "みりにゃと申します。「【激辛】中本で北極やさいシャキシャキ食べてきた」",
+    "date": "2025-01-31",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=B-BrYhxEh9I",
+    "timeSeconds": null,
+    "scene": "激辛のラーメンを食べる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人のチャンネルの説明文に店名（説明文の「撮影協力」に「蒙古タンメン中本 本店」）",
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
+        "url": "https://www.youtube.com/watch?v=B-BrYhxEh9I"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-tower--mirinya-202508",
+    "spotId": "tokyo-tower",
+    "kind": "youtube",
+    "title": "みりにゃと申します。「アフヌンの後のお散歩は最高⭐」",
+    "date": "2025-08-01",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=OpcGTqxhxcg",
+    "timeSeconds": null,
+    "scene": "指原莉乃とのアフタヌーンティーの帰りに、近くの東京タワーに登る",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人のチャンネルの説明文に「近くの東京タワーを登ってきました」",
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
+        "url": "https://www.youtube.com/watch?v=OpcGTqxhxcg"
+      }
+    ]
+  },
+  {
+    "appearanceId": "hankyu-umeda-main-store--rose-muse-popup-2024",
+    "spotId": "hankyu-umeda-main-store",
+    "kind": "collab",
+    "title": "みりにゃと申します。「【Rosé Muse】プロデュースしているブランドが大阪に進出しました🐈♡お寿司も食べてきたよ🍣」",
+    "date": "2024-03-24",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=4ZQll47SZno",
+    "timeSeconds": null,
+    "scene": "【過去の催し】プロデュースブランド Rosé Muse の大阪で初めてのポップアップ（2024 年 3 月、阪急うめだ本店 3 階）を訪れる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人のチャンネルの説明文に「阪急うめだ pop up store」と会場の住所",
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
+        "url": "https://www.youtube.com/watch?v=4ZQll47SZno"
+      }
+    ]
+  },
+  {
+    "appearanceId": "showa-kinen-park--otani-insta-2026",
+    "spotId": "showa-kinen-park",
+    "kind": "sns",
+    "title": "大谷映美里 Instagram（国営昭和記念公園でピクニック）",
+    "date": "2026-05-05",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.instagram.com/p/DX9QrjPiSai/",
+    "timeSeconds": null,
+    "scene": "春の休日に公園を訪れた写真の投稿。ハッシュタグで公園の名前を出していた",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿のハッシュタグに「#国営昭和記念公園」（投稿の公開情報で確認。写真・本文は写していない）",
+    "sources": [
+      {
+        "label": "大谷映美里 公式 Instagram（2026-05-05）",
+        "url": "https://www.instagram.com/p/DX9QrjPiSai/"
+      }
+    ],
+    "post": {
+      "url": "https://www.instagram.com/p/DX9QrjPiSai/",
+      "author": "大谷映美里 公式Instagram",
+      "postedAt": "2026-05-05",
+      "platform": "instagram",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "showa-kinen-park--mirinya-picnic-2026",
+    "spotId": "showa-kinen-park",
+    "kind": "youtube",
+    "title": "みりにゃと申します。「チャリで来た」",
+    "date": "2026-05-13",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=vy9tysVJFvQ",
+    "timeSeconds": 194,
+    "scene": "自転車で広い公園の中を走り、大きな芝生の原っぱで手作りのお弁当のピクニックをする",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "動画の説明文・字幕に公園の名前は無い。8日前の本人の Instagram（#国営昭和記念公園）と同じ時期で、広い原っぱ・園内の自転車の様子が一致する（3:14 から園内。自分で再生して確認）",
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（チャリで来た）",
+        "url": "https://www.youtube.com/watch?v=vy9tysVJFvQ"
+      },
+      {
+        "label": "大谷映美里 公式 Instagram（2026-05-05）",
+        "url": "https://www.instagram.com/p/DX9QrjPiSai/"
+      },
+      {
+        "label": "イコラブ＠プレス（投稿のまとめ。候補の手がかり）",
+        "url": "https://equallove-2017.blog.jp/archives/40368090.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "omicho-market--mirinya-kanazawa-2023",
+    "spotId": "omicho-market",
+    "kind": "youtube",
+    "title": "みりにゃと申します。「【休日Vlog】金沢でおいしいものをひたすら食べまくりました🍣🍢🍜」",
+    "date": "2023-12-29",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=6loT5JM_yQo",
+    "timeSeconds": 70,
+    "scene": "初めての金沢で、市場の通路を歩いて海鮮や揚げ物を食べ歩く（1:10 に鮮魚の店が並ぶ通路）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明文のハッシュタグ「#近江町市場」「#金沢」と、市場の通路の映像（自分で再生して確認）。入ったお店の名前は説明文に無い",
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
+        "url": "https://www.youtube.com/watch?v=6loT5JM_yQo"
+      }
+    ]
+  },
+  {
+    "appearanceId": "umihotaru-pa--mirinya-kisarazu-2024",
+    "spotId": "umihotaru-pa",
+    "kind": "youtube",
+    "title": "みりにゃと申します。「【Vlog】木更津アウトレットとコストコと海ほたるに行ってきたよ👜♡【購入品紹介】」",
+    "date": "2024-11-29",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=JxiV1tdmbgQ",
+    "timeSeconds": null,
+    "scene": "木更津でお買い物をした日のお出かけで、海ほたるにも立ち寄る",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "動画の題名に「海ほたる」と明記（場面の時刻は確かめていない）",
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（題名）",
+        "url": "https://www.youtube.com/watch?v=JxiV1tdmbgQ"
+      }
+    ]
+  },
+  {
+    "appearanceId": "mitsui-outlet-park-kisarazu--mirinya-2024",
+    "spotId": "mitsui-outlet-park-kisarazu",
+    "kind": "youtube",
+    "title": "みりにゃと申します。「【Vlog】木更津アウトレットとコストコと海ほたるに行ってきたよ👜♡【購入品紹介】」",
+    "date": "2024-11-29",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=JxiV1tdmbgQ",
+    "timeSeconds": null,
+    "scene": "木更津のアウトレットでお買い物をし、購入品を紹介する",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "題名と説明文のハッシュタグは「木更津アウトレット」「#木更津 #アウトレット」まで。木更津のアウトレットはここだけなので施設を推定（既存スポットと同じ判断）",
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（題名・説明文）",
+        "url": "https://www.youtube.com/watch?v=JxiV1tdmbgQ"
+      }
+    ]
+  },
+  {
+    "appearanceId": "karuizawa-prince-shopping-plaza--mirinya-2025",
+    "spotId": "karuizawa-prince-shopping-plaza",
+    "kind": "youtube",
+    "title": "みりにゃと申します。「ご褒美デイin軽井沢アウトレット【購入品紹介もしたよ】」",
+    "date": "2025-05-30",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=_TClQ4Pf4sg",
+    "timeSeconds": null,
+    "scene": "ご褒美の日として軽井沢のアウトレットで食事と買い物をする",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "題名・説明文は「軽井沢アウトレット」まで（施設名は推定）",
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（題名・説明文）",
+        "url": "https://www.youtube.com/watch?v=_TClQ4Pf4sg"
+      }
+    ]
+  },
+  {
+    "appearanceId": "universal-studios-japan--osaka-kyoto-trip-2023",
+    "spotId": "universal-studios-japan",
+    "kind": "youtube",
+    "title": "メンバーだけで旅行に行ってきました！！！【大阪&京都旅】",
+    "date": "2023-01-05",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=YgOd8ZpFaUU",
+    "timeSeconds": 86,
+    "scene": "旅行の1日目に訪れたパークの様子を、映像ではなく写真で紹介する",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "動画内の字幕「USJの様子は写真でお伝えします!」（1:26。自分で再生して確認）。イコノイジョイ大運動会の優勝特典として当時のメンバー11人全員で行った旅行",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（大阪＆京都旅。動画内の字幕）",
+        "url": "https://www.youtube.com/watch?v=YgOd8ZpFaUU"
+      }
+    ]
+  },
+  {
+    "appearanceId": "kiyomizu-dera--osaka-kyoto-trip-2023",
+    "spotId": "kiyomizu-dera",
+    "kind": "youtube",
+    "title": "メンバーだけで旅行に行ってきました！！！【大阪&京都旅】",
+    "date": "2023-01-05",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=YgOd8ZpFaUU",
+    "timeSeconds": 760,
+    "scene": "着物姿で清水坂の参道を食べ歩きし、清水寺の仁王門の前に到着する",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "動画内の字幕「#清水寺参道で食べ歩き」（7:21）と「#清水寺」（12:40。仁王門の前。自分で再生して確認）。イコノイジョイ大運動会の優勝特典として当時のメンバー11人全員で行った旅行",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（大阪＆京都旅。動画内の字幕）",
+        "url": "https://www.youtube.com/watch?v=YgOd8ZpFaUU"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yasaka-koshindo--osaka-kyoto-trip-2023",
+    "spotId": "yasaka-koshindo",
+    "kind": "youtube",
+    "title": "メンバーだけで旅行に行ってきました！！！【大阪&京都旅】",
+    "date": "2023-01-05",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=YgOd8ZpFaUU",
+    "timeSeconds": 740,
+    "scene": "着物姿のメンバーが、色とりどりのくくり猿の前で写る",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "動画内の字幕「#八坂庚申堂」（12:20。自分で再生して確認）。イコノイジョイ大運動会の優勝特典として当時のメンバー11人全員で行った旅行",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（大阪＆京都旅。動画内の字幕）",
+        "url": "https://www.youtube.com/watch?v=YgOd8ZpFaUU"
+      }
+    ]
+  },
+  {
+    "appearanceId": "nishiki-market--osaka-kyoto-trip-2023",
+    "spotId": "nishiki-market",
+    "kind": "youtube",
+    "title": "メンバーだけで旅行に行ってきました！！！【大阪&京都旅】",
+    "date": "2023-01-05",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=YgOd8ZpFaUU",
+    "timeSeconds": 654,
+    "scene": "錦市場の通りを食べ歩きし、市場の中の甘味処（Sweet Memories。今は閉店）でかき氷とうどんを食べる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "動画内の字幕「#錦市場で食べ歩き」（10:54）と「#Sweet Memoriesさん」（13:05。自分で再生して確認）。イコノイジョイ大運動会の優勝特典として当時のメンバー11人全員で行った旅行",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（大阪＆京都旅。動画内の字幕）",
+        "url": "https://www.youtube.com/watch?v=YgOd8ZpFaUU"
+      }
+    ]
+  },
+  {
+    "appearanceId": "gigo-shinjuku-kabukicho--crane-present-2022",
+    "spotId": "gigo-shinjuku-kabukicho",
+    "kind": "youtube",
+    "title": "【クレーンゲーム】メンバーの欲しいものを予想して景品プレゼント交換🎁髙松瞳が奇跡を起こす！",
+    "date": "2022-10-22",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "saito-kiara",
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=4prgY9pFZ4Q",
+    "timeSeconds": null,
+    "scene": "3人がクレーンゲームで、ほかのメンバーが欲しそうな景品を予想して取り合う",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の「撮影協力：GiGO 新宿歌舞伎町店」",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=4prgY9pFZ4Q"
+      }
+    ]
+  },
+  {
+    "appearanceId": "noborock-shibuya--anna-miyuki-bouldering-2022",
+    "spotId": "noborock-shibuya",
+    "kind": "youtube",
+    "title": "みるてんは杏奈さんとボルダリングに行ってきたようです",
+    "date": "2022-02-09",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8BbSwBPmchs",
+    "timeSeconds": null,
+    "scene": "＝LOVE の山本杏奈が ≠ME の本田珠由記とボルダリングに挑戦する（イコノイ合同企画の第1回）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の「撮影協力：NOBOROCK 渋谷店」",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=8BbSwBPmchs"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-skytree-town--mugan-obakeyashiki-2021",
+    "spotId": "tokyo-skytree-town",
+    "kind": "youtube",
+    "title": "【絶叫】スカイツリーで衝撃の恐怖体験をしました・・・",
+    "date": "2021-10-27",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara",
+      "takiwaki-shoko",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=SjXTQs_-wZQ",
+    "timeSeconds": null,
+    "scene": "【過去の企画・今は無い】山本杏奈の「真夜中Labo」とのコラボで、ソラマチ広場で 2021 年 10 月まで開かれていた期間限定のお化け屋敷に 3 人で入る",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の「撮影協力：無顔／MUGAN」と、ソラマチ広場での開催の告知",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=SjXTQs_-wZQ"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fuji-q-highland--senritsu-meikyu-2026",
+    "spotId": "fuji-q-highland",
+    "kind": "youtube",
+    "title": "【大ビビり】戦慄迷宮にチャレンジしてみたら本当に色々やばかった",
+    "date": "2026-11-06",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=rSZOCabKYyU",
+    "timeSeconds": null,
+    "scene": "野口衣織のリクエストで、アウトレットのあとに富士急ハイランドのお化け屋敷「戦慄迷宮」に挑戦する",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の「撮影協力：富士急ハイランド」と戦慄迷宮の名前",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=rSZOCabKYyU"
+      }
+    ]
+  },
+  {
+    "appearanceId": "hamarikyu-gardens--shokorisanpo-tsukiji-2026",
+    "spotId": "hamarikyu-gardens",
+    "kind": "youtube",
+    "title": "【雨】築地でイコラブしょこりさんぽ🚶雨でもずっと楽しいです。【尺が大ボリューム】",
+    "date": "2026-07-31",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa",
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=BIXts2VKfd4",
+    "timeSeconds": null,
+    "scene": "雨の日に築地の近くを散歩する企画で、庭園を歩く",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力（浜離宮恩賜庭園・築地魚河岸・築地魚河岸 浜焼きBBQテラス）",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=BIXts2VKfd4"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tsukiji-uogashi--shokorisanpo-tsukiji-2026",
+    "spotId": "tsukiji-uogashi",
+    "kind": "youtube",
+    "title": "【雨】築地でイコラブしょこりさんぽ🚶雨でもずっと楽しいです。【尺が大ボリューム】",
+    "date": "2026-07-31",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa",
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=BIXts2VKfd4",
+    "timeSeconds": null,
+    "scene": "雨の日に築地の近くを散歩する企画で、市場の施設と屋上の浜焼きのテラスを訪れる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力（浜離宮恩賜庭園・築地魚河岸・築地魚河岸 浜焼きBBQテラス）",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=BIXts2VKfd4"
+      }
+    ]
+  },
+  {
+    "appearanceId": "ginowan-stadium--baystars-camp-2025",
+    "spotId": "ginowan-stadium",
+    "kind": "event",
+    "title": "横浜DeNAベイスターズ『2025 SPRING CAMP Supported by マルハニチロ』トークショー・シーサー絵付け体験",
+    "date": "2025-02-15",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/9613",
+    "timeSeconds": null,
+    "scene": "春季キャンプのイベントで、スタジアムの広場のステージでトークショーをし、トロピカルビーチでシーサーの絵付けを体験",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式と球団公式のお知らせに日時・会場（ユニオンですからスタジアム宜野湾）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（出演情報）",
+        "url": "https://equal-love.jp/news/detail/9613"
+      },
+      {
+        "label": "横浜DeNAベイスターズ 公式（来場のお知らせ）",
+        "url": "https://www.baystars.co.jp/news/2025/02/0207_04.php"
+      }
+    ]
+  },
+  {
+    "appearanceId": "ginowan-stadium--takiwaki-camp-vlog-2025",
+    "spotId": "ginowan-stadium",
+    "kind": "youtube",
+    "title": "【in沖縄】瀧脇、横浜DeNAベイスターズの春季キャンプに行ってきました⚾️！練習試合観戦も👀ハンバーガーも大満喫！",
+    "date": "2025-03-17",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=pKRW2fHU764",
+    "timeSeconds": null,
+    "scene": "春季キャンプのイベント出演の日の様子と、練習試合の観戦",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄に DeNA の春季キャンプのイベントに参加したと明記（会場は公式のお知らせで確認）",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=pKRW2fHU764"
+      },
+      {
+        "label": "＝LOVE 公式サイト（出演情報）",
+        "url": "https://equal-love.jp/news/detail/9613"
+      }
+    ]
+  },
+  {
+    "appearanceId": "universal-studios-japan--unihaaru-live-2024",
+    "spotId": "universal-studios-japan",
+    "kind": "youtube",
+    "title": "【裏側密着🎥】イコラブがUSJでライブをしてきました！【ユニ春！ライブ2024】",
+    "date": "2024-04-12",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=L8mZa1izUWI",
+    "timeSeconds": null,
+    "scene": "2024年3月10日にパークで行われた「ユニ春！ライブ2024」に出演した日の舞台裏",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄に「2024年3月10日にユニバーサル・スタジオ・ジャパンで行われた『ユニ春！ライブ2024』」と明記",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=L8mZa1izUWI"
+      }
+    ]
+  },
+  {
+    "appearanceId": "zozo-marine-stadium--ceremonial-pitch-vlog-2023",
+    "spotId": "zozo-marine-stadium",
+    "kind": "youtube",
+    "title": "【1日密着】=LOVEが「千葉ロッテマリーンズ 福岡ソフトバンク戦」に出演！野口衣織のセレモニアルピッチの様子も大公開⚾",
+    "date": "2023-10-10",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=73Mm5rzQ52A",
+    "timeSeconds": null,
+    "scene": "千葉ロッテ対福岡ソフトバンク戦に出演した日の密着。野口衣織の投球の様子も映る",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "題名に試合名と出演。同じ試合の始球式は既存の登場（ZOZOマリン、2023-09-25）と同じ出来事",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（題名・説明欄）",
+        "url": "https://www.youtube.com/watch?v=73Mm5rzQ52A"
+      }
+    ]
+  },
+  {
+    "appearanceId": "shibuya-modi--ikonoijoy-ishouten-2023",
+    "spotId": "shibuya-modi",
+    "kind": "exhibition",
+    "title": "イコノイジョイ衣装展（渋谷MODI 2F 東京アニメセンター）",
+    "date": "2023-01-06",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8aA6Bz7SjfE",
+    "timeSeconds": null,
+    "scene": "3グループがこれまでに着た衣装を集めた展示（2023年1月6〜10日）。＝LOVE の山本杏奈と ≠ME の蟹沢萌子のリーダー2人が展示を見て回る動画がある",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと東京アニメセンターのページに会期・会場。メンバーの訪問はイコノイジョイチャンネルの動画（2023-02-06 公開）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（衣装展のお知らせ）",
+        "url": "https://equal-love.jp/news/detail/6130"
+      },
+      {
+        "label": "東京アニメセンター（イコノイジョイ衣装展）",
+        "url": "https://tokyoanimecenter.jp/event/ikonoijoy/"
+      },
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=8aA6Bz7SjfE"
+      }
+    ]
+  },
+  {
+    "appearanceId": "shibuya-modi--ikonoijoy-museum-2023",
+    "spotId": "shibuya-modi",
+    "kind": "exhibition",
+    "title": "イコノイジョイミュージアム 東京会場（hmv museum 渋谷・HMV&BOOKS SHIBUYA）",
+    "date": "2023-07-15",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana",
+      "otoshima-risa",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=3IgaFhE3uys",
+    "timeSeconds": null,
+    "scene": "3グループの歴史をたどる展示（東京会場は2023年7月15日〜8月13日）。＝LOVE の5人が展示を見て、落書きコーナーに書き込む",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "イコノイジョイチャンネルの説明欄に東京会場（hmv museum 渋谷、HMV&BOOKS SHIBUYA）と会期。動画は2023-07-26 公開",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=3IgaFhE3uys"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fcg-building-odaiba--dokkiri-gp-museum-2024",
+    "spotId": "fcg-building-odaiba",
+    "kind": "exhibition",
+    "title": "【想像以上】ドッキリGP博物館に展示されている大絶叫髙松瞳を本人が見に行ってみたら・・・（お台場冒険王2024）",
+    "date": "2024-08-15",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=CIkTHjt07sY",
+    "timeSeconds": null,
+    "scene": "フジテレビのイベント「お台場冒険王2024」の「ドッキリGP博物館」に自分の驚いた顔と声が展示され、本人が見に行く",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄にイベント名と場所（フジテレビ本社屋およびお台場・青海周辺エリア、2024年7月20日〜8月25日）",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=CIkTHjt07sY"
+      }
+    ]
+  },
+  {
+    "appearanceId": "okonomimura-hiroshima--ioan-hiroshima-2024",
+    "spotId": "okonomimura-hiroshima",
+    "kind": "youtube",
+    "title": "【Vlog】杏奈の地元広島で遊び尽くしました🎶たくさん食べてイルミネーションも見たよ🍜🌟【いおあん超自由旅】",
+    "date": "2024-03-24",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=FFILw3D41B8",
+    "timeSeconds": 922,
+    "scene": "お好み焼き店が並ぶビルで店を選び、「てつ」さんでお好み焼きを食べてサインを書く",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "字幕「いろんなお好み焼き屋さんが」（15:22）「てつさん」（15:40ごろ）と、サイン色紙の「てつさん」（17:54）。ビルの名前（お好み村）は動画では確かめていない（自分で再生して確認）",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=FFILw3D41B8"
+      },
+      {
+        "label": "Retty（てつ お好み村）",
+        "url": "https://retty.me/area/PRE34/ARE152/SUB56605/100001685618/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "enoshima-aquarium--kurage-no-soudan-2019",
+    "spotId": "enoshima-aquarium",
+    "kind": "collab",
+    "title": "えのしまんず SPINOFF「クラゲの相談」（新江ノ島水族館×mysta のコラボアニメ。野口衣織が声優）館内上映",
+    "date": "2019-03-01",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/1437",
+    "timeSeconds": null,
+    "scene": "野口衣織が声を担当した水族館のコラボアニメが、館内で1か月上映された",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせに上映の場所（新江ノ島水族館）と期間（3月1日から1か月）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（出演情報）",
+        "url": "https://equal-love.jp/news/detail/1437"
+      }
+    ]
+  },
+  {
+    "appearanceId": "enoshima-aquarium--noguchi-x-2019",
+    "spotId": "enoshima-aquarium",
+    "kind": "sns",
+    "title": "野口衣織 公式X（大谷映美里と新江ノ島水族館へ）",
+    "date": "2019-06-18",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori",
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://x.com/noguchi_iori/status/1140955784852803584",
+    "timeSeconds": null,
+    "scene": "大谷映美里と訪れ、前に見られなかったクラゲのショーを見たと投稿。大谷映美里も同じ日に江ノ島の写真を Instagram に投稿",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿で施設名を公表（X の投稿ページは開けず、検索結果に表示された投稿の本文で確認）。大谷映美里の Instagram（#江ノ島）は開いて確認",
+    "sources": [
+      {
+        "label": "野口衣織 公式X（2019-06-18）",
+        "url": "https://x.com/noguchi_iori/status/1140955784852803584"
+      },
+      {
+        "label": "大谷映美里 公式 Instagram（2019-06-18。#江ノ島）",
+        "url": "https://www.instagram.com/p/By2sJ_GHu3n/"
+      }
+    ],
+    "post": {
+      "url": "https://x.com/noguchi_iori/status/1140955784852803584",
+      "author": "野口衣織 公式X",
+      "postedAt": "2019-06-18",
+      "platform": "x",
+      "accessible": false
+    }
+  },
+  {
+    "appearanceId": "myojinyu-minamiyukigaya--norotte-norotte",
+    "spotId": "myojinyu-minamiyukigaya",
+    "kind": "mv",
+    "title": "＝LOVE「呪って呪って」MV",
+    "date": "2024-02-03",
+    "songIds": [
+      "norotte-norotte"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=cyRZGtNx_a4",
+    "timeSeconds": null,
+    "scene": "富士山の壁画のある銭湯の浴室で、セーラー服のメンバーが立つ場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致。0:13・0:21 に富士山の壁画の銭湯が映ることは自分で確認したが、施設の公式写真とは壁画の構図は似るものの扉の位置が違う（反対側の浴室の可能性）ので、時刻は入れていない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（呪って呪って）",
+        "url": "https://miruwz7.blog.jp/archives/23388975.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その37（呪って呪って）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "konno-hachimangu--norotte-norotte",
+    "spotId": "konno-hachimangu",
+    "kind": "mv",
+    "title": "＝LOVE「呪って呪って」MV",
+    "date": "2024-02-03",
+    "songIds": [
+      "norotte-norotte"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=cyRZGtNx_a4",
+    "timeSeconds": null,
+    "scene": "神社の神楽殿の前の場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致（ちょうちんの文字から特定したとされる）。場面の時刻は自分では見つけられていない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（呪って呪って）",
+        "url": "https://miruwz7.blog.jp/archives/23388975.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その37（呪って呪って）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yoyogi-nohbutai--norotte-norotte",
+    "spotId": "yoyogi-nohbutai",
+    "kind": "mv",
+    "title": "＝LOVE「呪って呪って」MV",
+    "date": "2024-02-03",
+    "songIds": [
+      "norotte-norotte"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=cyRZGtNx_a4",
+    "timeSeconds": null,
+    "scene": "松の絵のある能舞台の場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致（能舞台の松の絵から特定したとされる。松の絵はどの能舞台にもあるので、決め手は弱め）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（呪って呪って）",
+        "url": "https://miruwz7.blog.jp/archives/23388975.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その37（呪って呪って）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-budokan-ayase--norotte-norotte",
+    "spotId": "tokyo-budokan-ayase",
+    "kind": "mv",
+    "title": "＝LOVE「呪って呪って」MV",
+    "date": "2024-02-03",
+    "songIds": [
+      "norotte-norotte"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=cyRZGtNx_a4",
+    "timeSeconds": null,
+    "scene": "大きな屋根の弓道場で弓を引く場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致。0:10 ごろに屋内の弓道場の場面が映ることは自分で確認したが、施設の写真とは見比べていないので時刻は入れていない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（呪って呪って）",
+        "url": "https://miruwz7.blog.jp/archives/23388975.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その37（呪って呪って）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fujun-kissa-dope-ueno-okachimachi--norotte-norotte",
+    "spotId": "fujun-kissa-dope-ueno-okachimachi",
+    "kind": "mv",
+    "title": "＝LOVE「呪って呪って」MV",
+    "date": "2024-02-03",
+    "songIds": [
+      "norotte-norotte"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=cyRZGtNx_a4",
+    "timeSeconds": 35,
+    "scene": "夜の喫茶店の前の場面（入口の上と立て看板に店の名前が映る）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "0:35 に「不純喫茶ドープ」の看板の店の前が映ることを自分で確認。どの店舗かはファンの調査（外観の比較）による",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（呪って呪って）",
+        "url": "https://miruwz7.blog.jp/archives/23388975.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その37（呪って呪って）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「呪って呪って」MV",
+        "url": "https://www.youtube.com/watch?v=cyRZGtNx_a4"
+      }
+    ]
+  },
+  {
+    "appearanceId": "toyosu-gururi-park--kono-sora-ga-trigger",
+    "spotId": "toyosu-gururi-park",
+    "kind": "mv",
+    "title": "＝LOVE「この空がトリガー」MV",
+    "date": "2023-01-27",
+    "songIds": [
+      "kono-sora-ga-trigger"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=20QJax8CwQo",
+    "timeSeconds": null,
+    "scene": "レインボーブリッジを望む水辺の遊歩道を走る場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致（ロケ地ブログの画面番号は 1:42、聖地巡礼記は瀧脇笙古の場面とする）。1:38 ごろにレインボーブリッジを背に走る場面を自分で確認したが、晴海・芝浦など同じ橋が見える水辺はほかにもあり決め手が弱いので、時刻は入れていない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（この空がトリガー）",
+        "url": "https://miruwz7.blog.jp/archives/20794308.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その28（この空がトリガー）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12786543615.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tamagawa-sengen-jinja--naisho-banashi",
+    "spotId": "tamagawa-sengen-jinja",
+    "kind": "mv",
+    "title": "＝LOVE「内緒バナシ」MV（縦型）",
+    "date": "2025-08-10",
+    "songIds": [
+      "naisho-banashi"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=1Cy9oaBAxns",
+    "timeSeconds": null,
+    "scene": "浴衣のメンバーが神社の夏祭りで過ごす場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致（ロケ地ブログの画面番号は 1:50。自分では場所を決められる場面を確認できていない）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（内緒バナシ）",
+        "url": "https://miruwz7.blog.jp/archives/28261978.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その40（内緒バナシ）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12924543312.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "makuhari-messe-mall--egao-no-recipe",
+    "spotId": "makuhari-messe-mall",
+    "kind": "mv",
+    "title": "＝LOVE「笑顔のレシピ」MV",
+    "date": "2022-05-19",
+    "songIds": [
+      "egao-no-recipe"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=LKwERkGBiog",
+    "timeSeconds": null,
+    "scene": "いなくなったメンバーを探して幕張の街を歩く場面と、幕張メッセ前の歩道橋（ペデストリアンデッキ）でのダンスの場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ、現地を訪ねたファンの訪問記、聖地巡礼記その22の3件が幕張メッセ周辺で一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（笑顔のレシピ）",
+        "url": "https://miruwz7.blog.jp/archives/20793789.html"
+      },
+      {
+        "label": "ファンの訪問記（笑顔のレシピ）",
+        "url": "https://ameblo.jp/nukuida/entry-12745333534.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その22",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12743709137.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "makuhari-messe-mall--moratorium",
+    "spotId": "makuhari-messe-mall",
+    "kind": "mv",
+    "title": "＝LOVE「モラトリアム」MV",
+    "date": "2026-03-24",
+    "songIds": [
+      "moratorium"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=ZROuG57QGls",
+    "timeSeconds": null,
+    "scene": "幕張の歩道・歩道橋を歩く場面と、遊歩道の広場（友好広場）の彫刻の前に立つ場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致（広場の彫刻の場面の時刻は、2件で 0:47 と 1:45 に分かれる。自分では未確認）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（モラトリアム）",
+        "url": "https://miruwz7.blog.jp/archives/29739293.html"
+      },
+      {
+        "label": "ロケ地紹介ブログ（モラトリアム）",
+        "url": "https://seichi-shioricho.com/moratorium-mv-location/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "motoyasu-bridge--okaeri-hanadayori",
+    "spotId": "motoyasu-bridge",
+    "kind": "mv",
+    "title": "＝LOVE 山本杏奈「おかえり、花便り」MV",
+    "date": "2023-03-27",
+    "songIds": [
+      "okaeri-hanadayori"
+    ],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=3qUaLsDj__M",
+    "timeSeconds": 132,
+    "scene": "石の親柱と黒い鉄の欄干の橋の上を歩く場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ・聖地サイトが一致。2:12 の映像の親柱・街灯・欄干の形を Commons の写真と見比べて一致を確認",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（おかえり、花便り）",
+        "url": "https://miruwz7.blog.jp/archives/20794469.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "shimanami-beach-innoshima--okaeri-hanadayori",
+    "spotId": "shimanami-beach-innoshima",
+    "kind": "mv",
+    "title": "＝LOVE 山本杏奈「おかえり、花便り」MV",
+    "date": "2023-03-27",
+    "songIds": [
+      "okaeri-hanadayori"
+    ],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=3qUaLsDj__M",
+    "timeSeconds": null,
+    "scene": "夕方の浜辺で衣装姿で歌う場面（奥に因島大橋とみられる吊り橋の塔）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログと訪問記が一致。4:49 ごろに奥に吊り橋の塔の見える浜辺が映ることは確認したが、浜の写真との決め手が弱いので時刻は入れていない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（おかえり、花便り）",
+        "url": "https://miruwz7.blog.jp/archives/20794469.html"
+      },
+      {
+        "label": "ファンの訪問記（僕らの街、君の故郷）",
+        "url": "https://ameblo.jp/nukuida/entry-12795760351.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "hiroshima-hondori--okaeri-hanadayori",
+    "spotId": "hiroshima-hondori",
+    "kind": "mv",
+    "title": "＝LOVE 山本杏奈「おかえり、花便り」MV",
+    "date": "2023-03-27",
+    "songIds": [
+      "okaeri-hanadayori"
+    ],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=3qUaLsDj__M",
+    "timeSeconds": 39,
+    "scene": "アーケードの商店街で話しかける場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ（1件）が本通商店街とする。0:39 のアーケードの高いアーチ形の骨組みの屋根が、Commons の本通の写真と一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（おかえり、花便り）",
+        "url": "https://miruwz7.blog.jp/archives/20794469.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "shinko-chuo-hiroba--last-note",
+    "spotId": "shinko-chuo-hiroba",
+    "kind": "mv",
+    "title": "＝LOVE「ラストノートしか知らない」MV",
+    "date": "2023-10-18",
+    "songIds": [
+      "last-note-shika-shiranai"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=C8WMX7dEH7Y",
+    "timeSeconds": null,
+    "scene": "海辺の広場と円形の歩道橋のあたりを歩く場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査3件以上が一致（ブログの画面番号は 3:45・4:01 ごろ。自分では未確認）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない）",
+        "url": "https://miruwz7.blog.jp/archives/22133777.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その35",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
+      },
+      {
+        "label": "おしたび「新港中央広場」",
+        "url": "https://oshitabi.net/spots/75TmEXVAt3imqEfVuOjw"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tomigaya-hodokyo--last-note",
+    "spotId": "tomigaya-hodokyo",
+    "kind": "mv",
+    "title": "＝LOVE「ラストノートしか知らない」MV",
+    "date": "2023-10-18",
+    "songIds": [
+      "last-note-shika-shiranai"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=C8WMX7dEH7Y",
+    "timeSeconds": null,
+    "scene": "歩道橋の場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致（ブログの画面番号は 0:36・0:38 ごろ。自分では未確認）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない）",
+        "url": "https://miruwz7.blog.jp/archives/22133777.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その35",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "saigo-bashi-shibuya--last-note",
+    "spotId": "saigo-bashi-shibuya",
+    "kind": "mv",
+    "title": "＝LOVE「ラストノートしか知らない」MV",
+    "date": "2023-10-18",
+    "songIds": [
+      "last-note-shika-shiranai"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=C8WMX7dEH7Y",
+    "timeSeconds": null,
+    "scene": "橋の上の場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致（ブログの画面番号は 1:39・2:04 ごろ。自分では未確認）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない）",
+        "url": "https://miruwz7.blog.jp/archives/22133777.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その35",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "nakagawa-station-plaza--last-note",
+    "spotId": "nakagawa-station-plaza",
+    "kind": "mv",
+    "title": "＝LOVE「ラストノートしか知らない」MV",
+    "date": "2023-10-18",
+    "songIds": [
+      "last-note-shika-shiranai"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=C8WMX7dEH7Y",
+    "timeSeconds": null,
+    "scene": "駅前のバス停と歩道橋の場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査3件が一致（ブログの画面番号は 2:26〜3:14 ごろ。自分では未確認）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない）",
+        "url": "https://miruwz7.blog.jp/archives/22133777.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その35",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
+      },
+      {
+        "label": "おしたび「中川駅前みんなの広場」",
+        "url": "https://oshitabi.net/spots/umotGAN11RolTCSbRXAt"
+      }
+    ]
+  },
+  {
+    "appearanceId": "ariake-kita-ryokudo-park--last-note-jacket",
+    "spotId": "ariake-kita-ryokudo-park",
+    "kind": "ad",
+    "title": "＝LOVE 15th シングル「ラストノートしか知らない」ジャケット写真",
+    "date": "2023-11-29",
+    "songIds": [
+      "last-note-shika-shiranai"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ジャケット写真・アーティスト写真を撮った場所とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンの調査3件以上が一致（公式の発表はない）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（アー写・ジャケ写）",
+        "url": "https://miruwz7.blog.jp/archives/22134428.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その35",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
+      },
+      {
+        "label": "おしたび「有明北緑道公園」",
+        "url": "https://oshitabi.net/spots/e7VKsjxjs5kCKl1Z9ezv"
+      }
+    ]
+  },
+  {
+    "appearanceId": "toyosu-gururi-park--drive-date-tonai",
+    "spotId": "toyosu-gururi-park",
+    "kind": "mv",
+    "title": "＝LOVE「ドライブ デート 都内」MV",
+    "date": "2023-11-23",
+    "songIds": [
+      "drive-date-tonai"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Y3aRUM8ebKE",
+    "timeSeconds": null,
+    "scene": "冒頭のレインボーブリッジのあとの、水辺の公園の場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査2件が一致（ロケ地ブログは画面5枚ぶん、聖地巡礼記は「と思われる」）。前回は C（ファン1件）だったが、聖地巡礼記その36で2件目を確認",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ドライブ デート 都内）",
+        "url": "https://miruwz7.blog.jp/archives/22612563.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記 その36",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12830382345.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "okonomimura-hiroshima--okaeri-hanadayori",
+    "spotId": "okonomimura-hiroshima",
+    "kind": "mv",
+    "title": "＝LOVE 山本杏奈「おかえり、花便り」MV",
+    "date": "2023-03-27",
+    "songIds": [
+      "okaeri-hanadayori"
+    ],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=3qUaLsDj__M",
+    "timeSeconds": 20,
+    "scene": "ビルの入口の「お好み村」の看板を見上げる、広島の街の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "MV の 0:20 に「お好み村」の看板が映る（検証役が公式の MV で確認）。公式の撮影地の発表は無い（説明欄は「地元の広島県で撮影」まで）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「おかえり、花便り」MV（説明欄：地元の広島県で撮影）",
+        "url": "https://www.youtube.com/watch?v=3qUaLsDj__M"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-disneysea--best-artist-2026",
+    "spotId": "tokyo-disneysea",
+    "kind": "tv",
+    "title": "ベストアーティスト 2026（日本テレビ系）東京ディズニーシー 25 周年特別企画",
+    "date": "2026-11-28",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ディズニーシー 25 周年の特別企画で、映画『アナと雪の女王』の「雪だるまつくろう」を歌う（生放送の 20 時台）。放送の画面では、アナと雪の女王のエリアのそりの前で歌っている",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトの出演情報（曲名と特別企画）と、東京ディズニーリゾート PR の公式 X（東京ディズニーシーでのパフォーマンス）。エリアの名前は公式の文に無い",
+    "sources": [
+      {
+        "label": "東京ディズニーリゾートPR 公式 X（2026-11-27：ベストアーティスト2026 は東京ディズニーシーで一夜限りのパフォーマンス、25周年の特別企画は20時台）",
+        "url": "https://x.com/TDR_PR/status/2126119204952912342"
+      },
+      {
+        "label": "＝LOVE 公式サイト「【出演情報】日本テレビ系『ベストアーティスト 2026』」（20時台に東京ディズニーシー 25 周年特別企画で『雪だるまつくろう』）",
+        "url": "https://equal-love.jp/news/detail/12486"
+      },
+      {
+        "label": "MANTANWEB（ベストアーティスト2026 第2部のタイムテーブル：東京ディズニーシー特別企画の出演者と曲名）",
+        "url": "https://mantan-web.jp/article/20261128dog00m200020000a.html"
       }
     ]
   }
