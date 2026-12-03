@@ -6,8 +6,10 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 177 件（確認済み 155・ファン調査による推定 22）／
-//   位置の詳細が不明（地図にピンを出さない・一覧には出す）14 件
+// 【件数】スポット 195 件（確認済み 163・ファン調査による推定 32）／
+//   位置の詳細が不明（地図にピンを出さない・一覧には出す）17 件
+// 【v2 の追加（2026-12-03）】調査担当 S1・S2・S3 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した
+//   （C:\EqualLove-seichi-research\v2\verify\merge.mjs ・判断と理由は v2\VERIFY_LOG.md）。既存の spotId は変えていない。
 //
 // 【決まり】
 // - 1つの場所は1件だけ。複数の作品に出るときは、seichiAppearances.js に登場を足す
@@ -6243,8 +6245,8 @@ export const SEICHI_SPOTS = [
     "groups": [
       "equal-love"
     ],
-    "status": "fan-probable",
-    "evidence": "豊北町観光協会の公式 Instagram が「MV は全編豊北町で撮影」と投稿している。橋のそばの海水浴場など具体的な場所はファンのロケ地ブログが挙げ、橋の見え方も一致するとされる",
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram（2020-10-28）が「青春\"サブリミナル\"」MV を豊北町で撮影したと伝え、#ロケ地 とともに #角島大橋 #赤田海水浴場 を挙げている（2026-12-03 に投稿を開いて確認）。橋のどの位置・どの浜の場面かは、ファンのロケ地調査による",
     "visit": "ok",
     "cautions": [
       "橋の上での駐停車や車道に出ての撮影はしない",
@@ -6272,7 +6274,7 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "filmed-in-area"
   },
   {
     "spotId": "shunan-cultural-hall",
@@ -6702,5 +6704,829 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-03",
     "confirmScope": "held-at"
+  },
+  {
+    "spotId": "yamanashi-eiwa-university",
+    "name": "山梨英和大学（キャンパス）",
+    "prefecture": "山梨県",
+    "city": "甲府市",
+    "address": "山梨県甲府市",
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "大学の公式サイトが、2nd シングル「僕らの制服クリスマス」の MV をキャンパスで撮影したと発表している（大学院棟前の中庭を中心にキャンパス全体を使用、ツリーは撮影用のセット）。大学の構内のため訪問は勧めず、地図のピン・番地は出さない",
+    "visit": "no-visit",
+    "cautions": [
+      "大学の構内です。学生・教職員のための場所なので、撮影や見学を目的に立ち入らないでください（地図のピン・行き方は出していません）。",
+      "MV のクリスマスツリーは撮影用のセットで、今は無い"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "山梨英和大学「＝LOVE『僕らの制服クリスマス』MV撮影が行われました」（2017-12-09）",
+        "url": "https://www.yamanashi-eiwa.ac.jp/post-6199/"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「僕らの制服クリスマス」（題名・説明欄）",
+        "url": "https://www.youtube.com/watch?v=YIjPbF-dKQA"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "cafe-meursault-asakusa",
+    "name": "カフェ ムルソー（浅草）",
+    "prefecture": "東京都",
+    "city": "台東区",
+    "address": "東京都台東区雷門2-1-5 中村ビル2F",
+    "lat": 35.7092,
+    "lng": 139.7971,
+    "precision": "facility",
+    "category": "cafe",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 3 件（てゆーか、ロケ地ってどこ？・はやぶさのブログ・おしたび）が、「The 5th」MV の野口衣織の場面をこのカフェとしている（公式の発表は無い）",
+    "visit": "ok",
+    "cautions": [
+      "営業中のお店です。撮影目的の長居・店内での無断撮影はしない（撮るときはお店の許可を取る）",
+      "ほかのお客さんが写らないようにする",
+      "営業時間・定休日は公式・お店の SNS で確認"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（The 5th）※ファンの調査・出発点",
+        "url": "https://miruwz7.blog.jp/archives/20793784.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その20」（The 5th）※ファンの調査",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12710478962.html"
+      },
+      {
+        "label": "おしたび「The 5th」MV のロケ地ガイド ※ファンの調査",
+        "url": "https://oshitabi.net/guides/equal-love-the-5th-mv-locations"
+      },
+      {
+        "label": "国土地理院 住所検索（雷門二丁目1番5号の代表地点）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=東京都台東区雷門二丁目1-5"
+      },
+      {
+        "label": "カフェ ムルソー 公式サイト（アクセス・営業時間）",
+        "url": "https://cafe-meursault.jp/map.html"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "books-cafe-bousingot-sendagi",
+    "name": "books&café BOUSINGOT（ブーザンゴ・千駄木）",
+    "prefecture": "東京都",
+    "city": "文京区",
+    "address": "東京都文京区千駄木2-33-2",
+    "lat": 35.7237,
+    "lng": 139.7628,
+    "precision": "facility",
+    "category": "cafe",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 3 件（てゆーか、ロケ地ってどこ？・はやぶさのブログ・おしたび）が、「The 5th」MV の山本杏奈の場面をこの古書店カフェとしている（公式の発表は無い）",
+    "visit": "ok",
+    "cautions": [
+      "営業中のお店です。撮影目的の長居・店内での無断撮影はしない（撮るときはお店の許可を取る）",
+      "ほかのお客さんが写らないようにする",
+      "営業時間・定休日は公式・お店の SNS で確認",
+      "開店時間が日によって変わる（お店の公式サイト・X で確認）。火曜定休"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（The 5th）※ファンの調査・出発点",
+        "url": "https://miruwz7.blog.jp/archives/20793784.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その20」（The 5th）※ファンの調査",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12710478962.html"
+      },
+      {
+        "label": "おしたび「The 5th」MV のロケ地ガイド ※ファンの調査",
+        "url": "https://oshitabi.net/guides/equal-love-the-5th-mv-locations"
+      },
+      {
+        "label": "books&café BOUSINGOT 公式サイト（住所・営業）",
+        "url": "https://www.bousingot.com/"
+      },
+      {
+        "label": "国土地理院 住所検索（千駄木二丁目33番2号の代表地点）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=東京都文京区千駄木二丁目33-2"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "konan-ryokusui-park",
+    "name": "港南緑水公園",
+    "prefecture": "東京都",
+    "city": "港区",
+    "address": "東京都港区港南4-7-47",
+    "lat": 35.6286,
+    "lng": 139.7514,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 3 件（てゆーか、ロケ地ってどこ？・はやぶさのブログ・おしたび）が、「The 5th」MV の大場花菜のぶらんこの場面をこの公園としている（公式の発表は無い）",
+    "visit": "ok",
+    "cautions": [
+      "区立公園です。遊具は子どもの利用を優先し、長く占有しない",
+      "撮影時はほかの利用者（特に子ども）が写らないようにする",
+      "夜は近くの住宅の迷惑にならないよう静かに"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（The 5th）※ファンの調査・出発点",
+        "url": "https://miruwz7.blog.jp/archives/20793784.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その20」（The 5th）※ファンの調査",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12710478962.html"
+      },
+      {
+        "label": "おしたび「The 5th」MV のロケ地ガイド ※ファンの調査",
+        "url": "https://oshitabi.net/guides/equal-love-the-5th-mv-locations"
+      },
+      {
+        "label": "Wikipedia「港南緑水公園」（所在地・座標）",
+        "url": "https://ja.wikipedia.org/wiki/港南緑水公園"
+      },
+      {
+        "label": "OpenStreetMap Nominatim（港南緑水公園）",
+        "url": "https://nominatim.openstreetmap.org/search?q=港南緑水公園&format=jsonv2"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "otaru-sakaimachi-dori",
+    "name": "堺町通り商店街（小樽）",
+    "prefecture": "北海道",
+    "city": "小樽市",
+    "address": "北海道小樽市堺町",
+    "lat": 43.194,
+    "lng": 141.005,
+    "precision": "area",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地まとめ 4 件（てゆーか、ロケ地ってどこ？・イコラブ＠プレス・はやぶさのブログ・おしたび）が、「流星群」MV の 2 人が店先を歩く場面を堺町通りの店々（□○堂・北の漁場・可否茶館・大正硝子 かんざし屋など）としている。MV の 1:07 の店の入口に「□○堂」の看板が映る。公式の説明欄は「各ロケ地・店舗の許可を得て撮影」とだけで、場所の名前は無い",
+    "visit": "ok",
+    "cautions": [
+      "観光客の多い商店街です。立ち止まって通りをふさがない",
+      "店の中・店先での撮影は、お店の許可を取る（MV もお店の許可を得て撮影されている）",
+      "ほかの観光客が写らないようにする",
+      "MV に出た店のうち、閉店・取り壊しになった店がある（さいとう鮮魚 錦屋の建物・味の栄六など、ファンの記録による）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（流星群）※ファンの調査・出発点",
+        "url": "https://miruwz7.blog.jp/archives/20787560.html"
+      },
+      {
+        "label": "イコラブ＠プレス（流星群 ロケ地まとめ）※ファンの調査",
+        "url": "https://equallove-2017.blog.jp/archives/24976800.html"
+      },
+      {
+        "label": "おしたび（＝LOVE の聖地一覧。小樽の店々）※ファンの調査",
+        "url": "https://oshitabi.net/groups/equal_love/spots"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その12」（流星群。大正硝子 かんざし屋など）※ファンの調査",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12648266496.html"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「流星群」（題名・説明欄）",
+        "url": "https://www.youtube.com/watch?v=FbMXfjeUXXA"
+      },
+      {
+        "label": "おたるぽーたる（小樽観光協会）市内中心部の商店街の紹介",
+        "url": "https://otaru.gr.jp/guidemap/machiaruki-01"
+      },
+      {
+        "label": "小樽堺町通り商店街 公式（□○（カクマル）堂 小樽。堺町2-14）",
+        "url": "https://otaru-sakaimachi.com/shop/kakumarudo/"
+      },
+      {
+        "label": "国土地理院 住所検索（小樽市堺町2番・4番の代表地点の間をエリアとした）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=北海道小樽市堺町4-8"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "kotakizawa-campground",
+    "name": "小滝沢キャンプ場（花貫渓谷）",
+    "prefecture": "茨城県",
+    "city": "高萩市",
+    "address": "茨城県高萩市大能",
+    "lat": 36.7348,
+    "lng": 140.6157,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 2 件（てゆーか、ロケ地ってどこ？・はやぶさのブログ）が、デビュー曲「＝LOVE」MV の渓流を渡る森の場面をこのキャンプ場の沢としている（1 件は「たぶん」と推定の書き方）。公式の発表は無い",
+    "visit": "ok",
+    "cautions": [
+      "沢・渓流では足元とすべりやすい岩に注意。雨の後の増水時は近づかない",
+      "市のキャンプ場です。キャンプ・バーベキューの利用者の迷惑にならないようにする。紅葉まつりの時期はキャンプ・BBQ ができない（市の案内）",
+      "ごみ・灰は持ち帰る（市の案内）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（＝LOVE）※ファンの調査・出発点",
+        "url": "https://miruwz7.blog.jp/archives/20780508.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その1」（＝LOVE）※ファンの調査",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12643099773.html"
+      },
+      {
+        "label": "高萩市公式「小滝沢キャンプ場」",
+        "url": "https://www.city.takahagi.ibaraki.jp/kankou/spot/shisetsu/page003814.html"
+      },
+      {
+        "label": "OpenStreetMap Nominatim（小滝沢キャンプ場）",
+        "url": "https://nominatim.openstreetmap.org/search?q=小滝沢キャンプ場&format=jsonv2"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "restaurant-monnalisa-ebisu",
+    "name": "レストラン モナリザ 恵比寿本店（店の前）",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区恵比寿西1-14-4",
+    "lat": 35.6477,
+    "lng": 139.7077,
+    "precision": "facility",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 2 件（てゆーか、ロケ地ってどこ？・はやぶさのブログ）が、「手遅れcaution」MV の恵比寿の街の場面の一つをこの店の入口の前としている（はやぶさのブログはメイキング映像から特定）。公式の発表は無い",
+    "visit": "ok",
+    "cautions": [
+      "営業中のレストランです。MV に出たのは店の入口の前。入口や歩道をふさがず、立ち止まって長く撮影しない",
+      "店内の利用は予約・営業時間をお店の公式で確認する",
+      "通行人やお客さんが写らないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（手遅れcaution）※ファンの調査・出発点",
+        "url": "https://miruwz7.blog.jp/archives/20786143.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その3」（手遅れcaution）※ファンの調査",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12643887130.html"
+      },
+      {
+        "label": "国土地理院 住所検索（恵比寿西一丁目14番4号の代表地点）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=東京都渋谷区恵比寿西一丁目14-4"
+      },
+      {
+        "label": "レストラン モナリザ 公式サイト（アクセス・恵比寿店の営業）",
+        "url": "https://www.monnalisa.co.jp/access/"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "koriyama-culture-park",
+    "name": "郡山カルチャーパーク（カルチャーセンター前のあたり）",
+    "prefecture": "福島県",
+    "city": "郡山市",
+    "address": "福島県郡山市安積町成田字東丸山61",
+    "lat": 37.3672,
+    "lng": 140.3293,
+    "precision": "facility",
+    "category": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 2 件（てゆーか、ロケ地ってどこ？・はやぶさのブログ）（ほかに検索結果で見たファンの X の投稿も同じ）が、「探せ ダイヤモンドリリー」MV のバス停の場面をこの公園のカルチャーセンター前（駐車場のそば）としている。公式の発表は無い（同じ MV の安積歴史博物館は施設が公式に撮影協力を告知）",
+    "visit": "ok",
+    "cautions": [
+      "市の施設（遊園地・体育館などのある公園）です。開園時間・休園日は公式で確認する",
+      "駐車場のそばなので、車の出入りに注意し、通路をふさがない",
+      "撮影時はほかの利用者（特に子ども）が写らないようにする",
+      "MV のバス停は撮影用に置かれたもので、今は無いと考えられる（未確認）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（探せ ダイヤモンドリリー）※ファンの調査・出発点",
+        "url": "https://miruwz7.blog.jp/archives/20786314.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その5」（探せ ダイヤモンドリリー）※ファンの調査",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12644670681.html"
+      },
+      {
+        "label": "AGCエレクトロニクス郡山カルチャーパーク 公式（所在地）",
+        "url": "https://www.koriyamaculturepark.com/"
+      },
+      {
+        "label": "国土地理院 住所検索（安積町成田東丸山61番地の代表地点）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=福島県郡山市安積町成田字東丸山61"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "shibuya-station-east-exit-footbridge",
+    "name": "渋谷駅東口歩道橋（国道246号・明治通り）",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区渋谷2丁目・3丁目（渋谷駅東口交差点）",
+    "lat": 35.659,
+    "lng": 139.703,
+    "precision": "area",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査（てゆーか、ロケ地ってどこ？）が「虹の素」MV の夜の歩道橋の場面（曲の中の数か所）をこの歩道橋とし、別のファンのブログも曲の後の再会の場面を「渋谷警察署前の新しい歩道橋」（＝東口交差点の歩道橋。2019 年 3 月に架け替え完了）としている。公式の発表は無い",
+    "visit": "ok",
+    "cautions": [
+      "人通りのとても多い歩道橋です。立ち止まって通路をふさがない・手すりに乗り出さない",
+      "通行人が写らないようにする",
+      "MV のころ（2019 年）と比べて、周りのビルの景色は変わっている"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（虹の素）※ファンの調査",
+        "url": "https://miruwz7.blog.jp/archives/20786540.html"
+      },
+      {
+        "label": "ファンのブログ（虹の素 MV の雑記）※ファンの調査",
+        "url": "https://ameblo.jp/nix52/entry-12958771320.html"
+      },
+      {
+        "label": "シブヤ経済新聞「渋谷駅東口歩道橋、『ロの字』通路が全て開通」",
+        "url": "https://www.shibukei.com/headline/13963/"
+      },
+      {
+        "label": "OpenStreetMap Nominatim（交差点わきのバス停「渋谷駅東口」2 か所の間をエリアとした）",
+        "url": "https://nominatim.openstreetmap.org/search?q=渋谷駅東口&format=jsonv2"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "keisei-arakawa-bridge-riverside",
+    "name": "京成本線 荒川橋梁のたもと（荒川河川敷・足立区側）",
+    "prefecture": "東京都",
+    "city": "足立区",
+    "address": "東京都足立区柳原1丁目（荒川河川敷）",
+    "lat": 35.746,
+    "lng": 139.819,
+    "precision": "area",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 2 件（てゆーか、ロケ地ってどこ？・はやぶさのブログ）が、「ズルいよ ズルいね」MV の諸橋沙夏が泣く場面を、京成本線が荒川を渡る鉄橋の下の河川敷としている。公式の発表は無い",
+    "visit": "ok",
+    "cautions": [
+      "河川敷です。大雨・台風の後の増水時は近づかない",
+      "線路・鉄橋の敷地や柵の中には入らない",
+      "ジョギング・自転車の通行の妨げにならないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ズルいよ ズルいね）※ファンの調査",
+        "url": "https://miruwz7.blog.jp/archives/20786682.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その8」（ズルいよ ズルいね の続き）※ファンの調査",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12645339139.html"
+      },
+      {
+        "label": "Wikipedia「荒川橋梁 (京成本線)」（所在地・座標）",
+        "url": "https://ja.wikipedia.org/wiki/荒川橋梁_(京成本線)"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "ikebukuro-ohashi",
+    "name": "池袋大橋（JR の線路をまたぐ橋）",
+    "prefecture": "東京都",
+    "city": "豊島区",
+    "address": "東京都豊島区上池袋2丁目",
+    "lat": 35.7342,
+    "lng": 139.7135,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 2 件（てゆーか、ロケ地ってどこ？・はやぶさのブログ）が、「ズルいよ ズルいね」MV の佐々木舞香が泣く場面を、池袋駅の北で線路をまたぐこの橋（の歩道）としている。公式の発表は無い",
+    "visit": "ok",
+    "cautions": [
+      "車の多い道路の橋です。歩道から出ない・立ち止まって通行をふさがない",
+      "手すりに乗り出さない・線路に物を落とさない"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ズルいよ ズルいね）※ファンの調査",
+        "url": "https://miruwz7.blog.jp/archives/20786682.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その7」（ズルいよ ズルいね）※ファンの調査",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12645245210.html"
+      },
+      {
+        "label": "Wikipedia「池袋大橋」",
+        "url": "https://ja.wikipedia.org/wiki/池袋大橋"
+      },
+      {
+        "label": "豊島区公式「橋の世界～その１（線路・道路にかかる橋）」",
+        "url": "https://www.city.toshima.lg.jp/132/miryoku/meguru/spot/jimotoshima060.html"
+      },
+      {
+        "label": "OpenStreetMap Nominatim（池袋大橋）",
+        "url": "https://nominatim.openstreetmap.org/search?q=池袋大橋&format=jsonv2"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "doigahama-beach",
+    "name": "土井ヶ浜海水浴場",
+    "prefecture": "山口県",
+    "city": "下関市",
+    "address": "山口県下関市豊北町大字神田上",
+    "lat": 34.299,
+    "lng": 130.885,
+    "precision": "area",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram（2020-10-28）が、「青春\"サブリミナル\"」MV を全編豊北町で撮影したと告知し、#ロケ地 とともに #土井ヶ浜海水浴場 #土井ヶ浜バンガロー を挙げている。どの場面かは、ファンのロケ地調査 3 件（冒頭・夕暮れ・メンバーが駆け込む場面など。沖の島影の一致を根拠にするものもある）による",
+    "visit": "ok",
+    "cautions": [
+      "海辺では天候・波・潮の満ち引きに注意する",
+      "海水浴シーズンは混雑する。地元の方や海水浴客の迷惑にならないようにする",
+      "撮影時は周りの人が写らないようにする",
+      "近くの宿泊施設・バンガローの敷地には入らない"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（青春\"サブリミナル\"）※ファンの調査",
+        "url": "https://miruwz7.blog.jp/archives/20787449.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その11」（青春\"サブリミナル\" その2）※ファンの調査",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12646747146.html"
+      },
+      {
+        "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」※ファンの調査",
+        "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
+      },
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28。全編を豊北町で撮影、#ロケ地 と場所のハッシュタグ。ログイン不要の埋め込みページで確認）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "おいでませ山口へ（山口県観光サイト）「土井ヶ浜海岸（海水浴場・キャンプ場）」",
+        "url": "https://yamaguchi-tourism.jp/spot/detail_10868.html"
+      },
+      {
+        "label": "OpenStreetMap Nominatim（土井ヶ浜海水浴場）",
+        "url": "https://nominatim.openstreetmap.org/search?q=土井ヶ浜海水浴場&format=jsonv2"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-in-area"
+  },
+  {
+    "spotId": "yumesakinami-park",
+    "name": "夢崎波の公園（角島）",
+    "prefecture": "山口県",
+    "city": "下関市",
+    "address": "山口県下関市豊北町大字角島",
+    "lat": 34.3538,
+    "lng": 130.8408,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram（2020-10-28）が、「青春\"サブリミナル\"」MV を全編豊北町で撮影したと告知し、#ロケ地 とともに #夢崎波の公園 を挙げている。どの場面かは、ファンのロケ地調査 3 件（大場花菜らの、ハマユウを守る柵と海の見える場所）による",
+    "visit": "ok",
+    "cautions": [
+      "公園の利用ルールに従う。遊具・広場はほかの利用者（特に子ども）を優先する",
+      "撮影時はほかの利用者が写らないようにする",
+      "ハマユウの群生地の柵の中には入らない",
+      "海沿いで風が強い日がある"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（青春\"サブリミナル\"）※ファンの調査",
+        "url": "https://miruwz7.blog.jp/archives/20787449.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その11」（青春\"サブリミナル\" その2）※ファンの調査",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12646747146.html"
+      },
+      {
+        "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」※ファンの調査",
+        "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
+      },
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28。全編を豊北町で撮影、#ロケ地 と場所のハッシュタグ。ログイン不要の埋め込みページで確認）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "おいでませ山口へ（山口県観光サイト）「夢崎波の公園」",
+        "url": "https://yamaguchi-tourism.jp/spot/detail_11055.html"
+      },
+      {
+        "label": "OpenStreetMap Nominatim（夢崎波の公園）",
+        "url": "https://nominatim.openstreetmap.org/search?q=夢崎波の公園&format=jsonv2"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-in-area"
+  },
+  {
+    "spotId": "tsunoshima-lighthouse-park",
+    "name": "角島灯台公園",
+    "prefecture": "山口県",
+    "city": "下関市",
+    "address": "山口県下関市豊北町大字角島2343-2",
+    "lat": 34.3523,
+    "lng": 130.8412,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram（2020-10-28）が、「青春\"サブリミナル\"」MV を全編豊北町で撮影したと告知し、#ロケ地 とともに #角島灯台 #角島灯台公園 を挙げている。どの場面かは、ファンのロケ地調査 2 件（園内の東屋風の建物での場面など）による",
+    "visit": "ok",
+    "cautions": [
+      "公園の利用ルールに従う。遊具・広場はほかの利用者（特に子ども）を優先する",
+      "撮影時はほかの利用者が写らないようにする",
+      "灯台の見学（参観）は有料で、時間が決まっている（公式で確認）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その11」（青春\"サブリミナル\" その2）※ファンの調査",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12646747146.html"
+      },
+      {
+        "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」※ファンの調査",
+        "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
+      },
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28。全編を豊北町で撮影、#ロケ地 と場所のハッシュタグ。ログイン不要の埋め込みページで確認）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "おいでませ山口へ（山口県観光サイト）「角島灯台／角島灯台公園」",
+        "url": "https://yamaguchi-tourism.jp/spot/detail_11102.html"
+      },
+      {
+        "label": "OpenStreetMap Nominatim（角島灯台公園）",
+        "url": "https://nominatim.openstreetmap.org/search?q=角島灯台公園&format=jsonv2"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-in-area"
+  },
+  {
+    "spotId": "makizaki-kaze-no-koen",
+    "name": "牧崎風の公園と手前の坂道（角島）",
+    "prefecture": "山口県",
+    "city": "下関市",
+    "address": "山口県下関市豊北町大字角島",
+    "lat": 34.372,
+    "lng": 130.87,
+    "precision": "area",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram（2020-10-28）が、「青春\"サブリミナル\"」MV を全編豊北町で撮影したと告知し、#ロケ地 とともに #牧崎風の公園 を挙げている。どの場面かは、ファンのロケ地調査 3 件（メンバーが牧崎へ向かう坂道「風波のクロスロード」付近を駆け抜ける場面）による",
+    "visit": "ok",
+    "cautions": [
+      "坂道は車も通る道で、手前は住宅のそばを通る。道の真ん中で立ち止まったり走ったりせず、静かに通る",
+      "公園の遊歩道は岩場が多く足元が悪い（県の観光サイト）。歩きやすい靴で",
+      "放牧場の柵の中には入らない",
+      "海沿いで風が強い日がある"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（青春\"サブリミナル\"）※ファンの調査",
+        "url": "https://miruwz7.blog.jp/archives/20787449.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その11」（青春\"サブリミナル\" その2）※ファンの調査",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12646747146.html"
+      },
+      {
+        "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」※ファンの調査",
+        "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
+      },
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28。全編を豊北町で撮影、#ロケ地 と場所のハッシュタグ。ログイン不要の埋め込みページで確認）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "おいでませ山口へ（山口県観光サイト）ブログ「角島おすすめ…」（牧崎風の公園への道・注意）",
+        "url": "https://yamaguchi-tourism.jp/blog/detail_20.html"
+      },
+      {
+        "label": "OpenStreetMap Nominatim（牧崎風の公園）",
+        "url": "https://nominatim.openstreetmap.org/search?q=牧崎風の公園&format=jsonv2"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-in-area"
+  },
+  {
+    "spotId": "hotel-nishinagato-resort",
+    "name": "ホテル西長門リゾート（角島大橋のたもと）",
+    "prefecture": "山口県",
+    "city": "下関市",
+    "address": "山口県下関市豊北町",
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram（2020-10-28）が、「青春\"サブリミナル\"」MV を全編豊北町で撮影したと告知し、#ロケ地 とともに #ホテル西長門リゾート を挙げている。場面はファンの調査でチャペル・プール・テラスなど。宿泊施設のため、訪問は勧めず地図のピン・番地は出さない（前回は C としていた）",
+    "visit": "no-visit",
+    "cautions": [
+      "宿泊施設です。チャペル・プール・客室などは宿泊者・利用者のための場所なので、撮影や見学を目的に立ち入らないでください（地図のピン・行き方は出していません）。",
+      "宿泊者・結婚式の参列者などが写らないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28。全編を豊北町で撮影、#ロケ地 と場所のハッシュタグ。ログイン不要の埋め込みページで確認）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（青春\"サブリミナル\"）※ファンの調査",
+        "url": "https://miruwz7.blog.jp/archives/20787449.html"
+      },
+      {
+        "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」※ファンの調査",
+        "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "former-tsunoshima-schools",
+    "name": "旧角島小学校・旧角島中学校",
+    "prefecture": "山口県",
+    "city": "下関市",
+    "address": "山口県下関市豊北町",
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram（2020-10-28）が、「青春\"サブリミナル\"」MV を豊北町で撮影したと伝え、#ロケ地 とともに #角島小学校 #角島中学校 を挙げている。角島小学校は 2020 年 3 月、角島中学校は 2006 年に統合で閉校している。場面はファンの調査で校庭・校舎など。学校の敷地のため、訪問は勧めず地図のピン・番地は出さない",
+    "visit": "no-visit",
+    "cautions": [
+      "学校の敷地（旧校舎）です。立ち入りや外からの撮影を目的に訪れないでください（地図のピン・行き方は出していません）。"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28。全編を豊北町で撮影、#ロケ地 と場所のハッシュタグ。ログイン不要の埋め込みページで確認）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（青春\"サブリミナル\"）※ファンの調査",
+        "url": "https://miruwz7.blog.jp/archives/20787449.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その11」※ファンの調査",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12646747146.html"
+      },
+      {
+        "label": "Wikipedia「山口県小学校の廃校一覧」（角島小学校の閉校）",
+        "url": "https://ja.wikipedia.org/wiki/%E5%B1%B1%E5%8F%A3%E7%9C%8C%E5%B0%8F%E5%AD%A6%E6%A0%A1%E3%81%AE%E5%BB%83%E6%A0%A1%E4%B8%80%E8%A6%A7"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "harumibashi-park-toyosu-park",
+    "name": "春海橋公園・豊洲公園（豊洲）",
+    "prefecture": "東京都",
+    "city": "江東区",
+    "address": "東京都江東区豊洲2丁目",
+    "lat": 35.6534,
+    "lng": 139.7926,
+    "precision": "area",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査（てゆーか、ロケ地ってどこ？・はやぶさのブログ・ほかのファンのブログ。検索で見たロケ地まとめサイトも同じ）が、「BPM170の君へ」MV の走る場面の多くを、隣り合う春海橋公園（都立の海上公園）と豊洲公園（区立）としている。公式の発表は無い。2 つの公園は隣り合うので 1 か所にまとめた",
+    "visit": "ok",
+    "cautions": [
+      "公園の利用ルールに従う。遊具・広場はほかの利用者（特に子ども）を優先する",
+      "撮影時はほかの利用者が写らないようにする",
+      "水辺の柵を越えない",
+      "広場はイベントで使われる日がある"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（BPM170の君へ）※ファンの調査",
+        "url": "https://miruwz7.blog.jp/archives/20793782.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その20」（BPM170の君へ）※ファンの調査",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12710478962.html"
+      },
+      {
+        "label": "ファンのブログ「行ってみた：『#おふしょるにっと』撮影現場」（豊洲公園＝BPM170 の場所とする）※ファンの調査",
+        "url": "https://ameblo.jp/nukuida/entry-12728040560.html"
+      },
+      {
+        "label": "海上公園なび（東京港埠頭）「春海橋公園」",
+        "url": "https://www.tptc.co.jp/park/02_02"
+      },
+      {
+        "label": "OpenStreetMap Nominatim（春海橋公園・豊洲公園。2 つの代表地点の間をエリアとした）",
+        "url": "https://nominatim.openstreetmap.org/search?q=豊洲公園&format=jsonv2"
+      }
+    ],
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   }
 ];

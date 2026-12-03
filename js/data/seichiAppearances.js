@@ -3,7 +3,9 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 239 件（live 87・youtube 58・mv 34・event 15・tv 14・magazine 10・sns 7・radio 7・collab 6・ad 1）
+// 【件数】登場 257 件（live 87・youtube 58・mv 52・event 15・tv 14・magazine 10・sns 7・radio 7・collab 6・ad 1）
+// 【v2 の追加（2026-12-03）】調査担当 S1・S2・S3 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した
+//   （C:\EqualLove-seichi-research\v2\verify\merge.mjs ・判断と理由は v2\VERIFY_LOG.md）。既存の spotId は変えていない。
 //
 // 【決まり】
 // - songIds は js/data/songs.js、memberIds は js/data/members.js、liveId は js/data/liveHistory.js の id（無ければ [] ／ null）
@@ -113,7 +115,7 @@ export const SEICHI_APPEARANCES = [
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=FbMXfjeUXXA",
     "timeSeconds": 47,
-    "scene": "2 人が小樽の街を旅する場面がある、とされる",
+    "scene": "2 人が小樽の街を旅する場面がある、とされる（ファンの調査では、運河沿いの遊歩道・中央橋のほか、運河クルーズの船の上の場面もある）",
     "shotHint": null,
     "status": "fan-probable",
     "evidence": "ファンのロケ地まとめ 2 件が一致",
@@ -5593,10 +5595,10 @@ export const SEICHI_APPEARANCES = [
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=8id6i_QeNJM",
     "timeSeconds": 307,
-    "scene": "角島大橋が見える海辺でメンバーが踊る場面がある、とされる",
+    "scene": "角島大橋が見える海辺でメンバーが踊る場面（場面の特定はファンの調査による）",
     "shotHint": null,
-    "status": "fan-probable",
-    "evidence": "町の観光協会が豊北町での撮影を告知。橋の近くの浜の特定はファンの調査",
+    "status": "confirmed",
+    "evidence": "町の観光協会の公式 Instagram が豊北町での撮影を伝え、#ロケ地 #角島大橋 #赤田海水浴場 を挙げている。場面の特定はファンの調査",
     "sources": [
       {
         "label": "豊北町観光協会 公式 Instagram（2020-10-28）",
@@ -5911,6 +5913,584 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "＝LOVE 公式 NEWS（全国ツアー2022 開催決定）",
         "url": "https://equal-love.jp/news/detail/4971"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yamanashi-eiwa-university--bokura-no-seifuku-christmas",
+    "spotId": "yamanashi-eiwa-university",
+    "kind": "mv",
+    "title": "＝LOVE「僕らの制服クリスマス」MV",
+    "date": "2017-11-06",
+    "songIds": [
+      "bokura-no-seifuku-christmas"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=YIjPbF-dKQA",
+    "timeSeconds": null,
+    "scene": "制服姿のメンバーが、クリスマスツリーのある中庭など学内のあちこちで歌い踊る",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "大学の公式サイトの発表（2017-12-09）",
+    "sources": [
+      {
+        "label": "山梨英和大学「＝LOVE『僕らの制服クリスマス』MV撮影が行われました」",
+        "url": "https://www.yamanashi-eiwa.ac.jp/post-6199/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "cafe-meursault-asakusa--the-5th",
+    "spotId": "cafe-meursault-asakusa",
+    "kind": "mv",
+    "title": "＝LOVE「The 5th」MV",
+    "date": "2021-11-12",
+    "songIds": [
+      "the-5th"
+    ],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Q1-yYjZqk7o",
+    "timeSeconds": null,
+    "scene": "窓辺の席でケーキを前にくつろぐ野口衣織の場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 3 件が一致（公式の発表は無い）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（The 5th）※ファンの調査・出発点",
+        "url": "https://miruwz7.blog.jp/archives/20793784.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その20」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12710478962.html"
+      },
+      {
+        "label": "おしたび「The 5th」MV のロケ地ガイド",
+        "url": "https://oshitabi.net/guides/equal-love-the-5th-mv-locations"
+      }
+    ]
+  },
+  {
+    "appearanceId": "books-cafe-bousingot-sendagi--the-5th",
+    "spotId": "books-cafe-bousingot-sendagi",
+    "kind": "mv",
+    "title": "＝LOVE「The 5th」MV",
+    "date": "2021-11-12",
+    "songIds": [
+      "the-5th"
+    ],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Q1-yYjZqk7o",
+    "timeSeconds": null,
+    "scene": "本棚に囲まれ、クリスマスの飾りつけをした店内での山本杏奈の場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 3 件が一致（公式の発表は無い）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（The 5th）※ファンの調査・出発点",
+        "url": "https://miruwz7.blog.jp/archives/20793784.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その20」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12710478962.html"
+      },
+      {
+        "label": "おしたび「The 5th」MV のロケ地ガイド",
+        "url": "https://oshitabi.net/guides/equal-love-the-5th-mv-locations"
+      }
+    ]
+  },
+  {
+    "appearanceId": "konan-ryokusui-park--the-5th",
+    "spotId": "konan-ryokusui-park",
+    "kind": "mv",
+    "title": "＝LOVE「The 5th」MV",
+    "date": "2021-11-12",
+    "songIds": [
+      "the-5th"
+    ],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Q1-yYjZqk7o",
+    "timeSeconds": null,
+    "scene": "夜の公園で、赤い枠のぶらんこに座る大場花菜の場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 3 件が一致（公式の発表は無い）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（The 5th）※ファンの調査・出発点",
+        "url": "https://miruwz7.blog.jp/archives/20793784.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その20」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12710478962.html"
+      },
+      {
+        "label": "おしたび「The 5th」MV のロケ地ガイド",
+        "url": "https://oshitabi.net/guides/equal-love-the-5th-mv-locations"
+      }
+    ]
+  },
+  {
+    "appearanceId": "otaru-sakaimachi-dori--ryuseigun",
+    "spotId": "otaru-sakaimachi-dori",
+    "kind": "mv",
+    "title": "髙松瞳・齊藤なぎさ「流星群」MV",
+    "date": "2020-12-07",
+    "songIds": [
+      "ryuseigun"
+    ],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "saito-nagisa"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=FbMXfjeUXXA",
+    "timeSeconds": 67,
+    "scene": "雪の残る商店街を 2 人で歩き、店に入ったり店先をのぞいたりする場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地まとめ 3 件が一致。MV の 1:07 に「□○堂」の看板の店の入口が映る（公式の発表は無い）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（流星群）※ファンの調査・出発点",
+        "url": "https://miruwz7.blog.jp/archives/20787560.html"
+      },
+      {
+        "label": "イコラブ＠プレス（流星群 ロケ地まとめ）",
+        "url": "https://equallove-2017.blog.jp/archives/24976800.html"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「流星群」（題名・説明欄）",
+        "url": "https://www.youtube.com/watch?v=FbMXfjeUXXA"
+      }
+    ]
+  },
+  {
+    "appearanceId": "kotakizawa-campground--love",
+    "spotId": "kotakizawa-campground",
+    "kind": "mv",
+    "title": "＝LOVE「＝LOVE」MV",
+    "date": "2017-08-18",
+    "songIds": [
+      "love"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=xOAaBsPaPpY",
+    "timeSeconds": null,
+    "scene": "制服風の衣装のメンバーが、森の中の浅い沢を飛び石づたいに渡る場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 2 件（1 件は推定の書き方）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（＝LOVE）",
+        "url": "https://miruwz7.blog.jp/archives/20780508.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その1」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12643099773.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "restaurant-monnalisa-ebisu--teokure-caution",
+    "spotId": "restaurant-monnalisa-ebisu",
+    "kind": "mv",
+    "title": "＝LOVE「手遅れcaution」MV",
+    "date": "2018-04-09",
+    "songIds": [
+      "teokure-caution"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=w0N0TiOlAY0",
+    "timeSeconds": null,
+    "scene": "恵比寿の街の場面のうち、レストランの入口の前の場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 2 件が一致（1 件はメイキング映像から）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（手遅れcaution）",
+        "url": "https://miruwz7.blog.jp/archives/20786143.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その3」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12643887130.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "koriyama-culture-park--sagase-diamond-lily",
+    "spotId": "koriyama-culture-park",
+    "kind": "mv",
+    "title": "＝LOVE「探せ ダイヤモンドリリー」MV",
+    "date": "2019-03-25",
+    "songIds": [
+      "sagase-diamond-lily"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=t5r0rNwjXQU",
+    "timeSeconds": null,
+    "scene": "バス停でバスを待つ・バスが来る場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（探せ ダイヤモンドリリー）",
+        "url": "https://miruwz7.blog.jp/archives/20786314.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その5」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12644670681.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "shibuya-station-east-exit-footbridge--niji-no-moto",
+    "spotId": "shibuya-station-east-exit-footbridge",
+    "kind": "mv",
+    "title": "佐々木舞香・野口衣織「虹の素」MV",
+    "date": "2019-05-11",
+    "songIds": [
+      "niji-no-moto"
+    ],
+    "memberIds": [
+      "sasaki-maika",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=qoPqgiQVhok",
+    "timeSeconds": null,
+    "scene": "大人になった 2 人が夜の歩道橋で向き合う場面（曲の中の数か所と、曲の後の再会の場面。ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査とファンのブログ・投稿が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（虹の素）",
+        "url": "https://miruwz7.blog.jp/archives/20786540.html"
+      },
+      {
+        "label": "ファンのブログ（イコラブのドラマ的MVあれこれ）",
+        "url": "https://ameblo.jp/nix52/entry-12958771320.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "keisei-arakawa-bridge-riverside--zurui-yo-zurui-ne",
+    "spotId": "keisei-arakawa-bridge-riverside",
+    "kind": "mv",
+    "title": "＝LOVE「ズルいよ ズルいね」MV",
+    "date": "2019-10-03",
+    "songIds": [
+      "zurui-yo-zurui-ne"
+    ],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=J5eTB_0SEeg",
+    "timeSeconds": null,
+    "scene": "諸橋沙夏が鉄橋の下の河川敷で泣く場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ズルいよ ズルいね）",
+        "url": "https://miruwz7.blog.jp/archives/20786682.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その8」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12645339139.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "ikebukuro-ohashi--zurui-yo-zurui-ne",
+    "spotId": "ikebukuro-ohashi",
+    "kind": "mv",
+    "title": "＝LOVE「ズルいよ ズルいね」MV",
+    "date": "2019-10-03",
+    "songIds": [
+      "zurui-yo-zurui-ne"
+    ],
+    "memberIds": [
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=J5eTB_0SEeg",
+    "timeSeconds": null,
+    "scene": "佐々木舞香が線路をまたぐ橋の上で泣く場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ズルいよ ズルいね）",
+        "url": "https://miruwz7.blog.jp/archives/20786682.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その7」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12645245210.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "doigahama-beach--seishun-subliminal",
+    "spotId": "doigahama-beach",
+    "kind": "mv",
+    "title": "＝LOVE「青春\"サブリミナル\"」MV",
+    "date": "2020-10-24",
+    "songIds": [
+      "seishun-subliminal"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8id6i_QeNJM",
+    "timeSeconds": null,
+    "scene": "夕暮れの浜辺の場面や、メンバーが浜へ駆け込む場面（場面の特定はファンの調査による）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram に撮影地として名前（ハッシュタグ）。場面の特定はファンの調査",
+    "sources": [
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（青春\"サブリミナル\"）",
+        "url": "https://miruwz7.blog.jp/archives/20787449.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その11」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12646747146.html"
+      },
+      {
+        "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」",
+        "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yumesakinami-park--seishun-subliminal",
+    "spotId": "yumesakinami-park",
+    "kind": "mv",
+    "title": "＝LOVE「青春\"サブリミナル\"」MV",
+    "date": "2020-10-24",
+    "songIds": [
+      "seishun-subliminal"
+    ],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8id6i_QeNJM",
+    "timeSeconds": null,
+    "scene": "海の見える花壇のそばの場面（場面の特定はファンの調査による）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram に撮影地として名前（ハッシュタグ）。場面の特定はファンの調査",
+    "sources": [
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（青春\"サブリミナル\"）",
+        "url": "https://miruwz7.blog.jp/archives/20787449.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その11」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12646747146.html"
+      },
+      {
+        "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」",
+        "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tsunoshima-lighthouse-park--seishun-subliminal",
+    "spotId": "tsunoshima-lighthouse-park",
+    "kind": "mv",
+    "title": "＝LOVE「青春\"サブリミナル\"」MV",
+    "date": "2020-10-24",
+    "songIds": [
+      "seishun-subliminal"
+    ],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8id6i_QeNJM",
+    "timeSeconds": null,
+    "scene": "灯台公園の東屋風の建物での場面（場面の特定はファンの調査による）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram に撮影地として名前（ハッシュタグ）。場面の特定はファンの調査",
+    "sources": [
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その11」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12646747146.html"
+      },
+      {
+        "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」",
+        "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
+      }
+    ]
+  },
+  {
+    "appearanceId": "makizaki-kaze-no-koen--seishun-subliminal",
+    "spotId": "makizaki-kaze-no-koen",
+    "kind": "mv",
+    "title": "＝LOVE「青春\"サブリミナル\"」MV",
+    "date": "2020-10-24",
+    "songIds": [
+      "seishun-subliminal"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8id6i_QeNJM",
+    "timeSeconds": null,
+    "scene": "メンバーが牧崎へ向かう坂道を駆け抜ける場面（場面の特定はファンの調査による）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram に撮影地として名前（ハッシュタグ）。場面の特定はファンの調査",
+    "sources": [
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（青春\"サブリミナル\"）",
+        "url": "https://miruwz7.blog.jp/archives/20787449.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その11」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12646747146.html"
+      },
+      {
+        "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」",
+        "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
+      }
+    ]
+  },
+  {
+    "appearanceId": "hotel-nishinagato-resort--seishun-subliminal",
+    "spotId": "hotel-nishinagato-resort",
+    "kind": "mv",
+    "title": "＝LOVE「青春\"サブリミナル\"」MV",
+    "date": "2020-10-24",
+    "songIds": [
+      "seishun-subliminal"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8id6i_QeNJM",
+    "timeSeconds": null,
+    "scene": "ホテルのチャペル・プール・海辺のテラスでの場面、夜の花火の場面（場面の特定はファンの調査による）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram に撮影地として名前（ハッシュタグ）。場面の特定はファンの調査",
+    "sources": [
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（青春\"サブリミナル\"）",
+        "url": "https://miruwz7.blog.jp/archives/20787449.html"
+      },
+      {
+        "label": "べるしぃ note「青春\"サブリミナル\" MVロケ地探訪記」",
+        "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
+      }
+    ]
+  },
+  {
+    "appearanceId": "former-tsunoshima-schools--seishun-subliminal",
+    "spotId": "former-tsunoshima-schools",
+    "kind": "mv",
+    "title": "＝LOVE「青春\"サブリミナル\"」MV",
+    "date": "2020-10-24",
+    "songIds": [
+      "seishun-subliminal"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8id6i_QeNJM",
+    "timeSeconds": null,
+    "scene": "校庭・校舎での場面（場面の特定はファンの調査による）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "豊北町観光協会の公式 Instagram に撮影地として名前（ハッシュタグ）。場面の特定はファンの調査",
+    "sources": [
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（青春\"サブリミナル\"）",
+        "url": "https://miruwz7.blog.jp/archives/20787449.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その11」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12646747146.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "harumibashi-park-toyosu-park--bpm170-no-kimi-e",
+    "spotId": "harumibashi-park-toyosu-park",
+    "kind": "mv",
+    "title": "＝LOVE「BPM170の君へ」MV",
+    "date": "2021-12-17",
+    "songIds": [
+      "bpm170-no-kimi-e"
+    ],
+    "memberIds": [
+      "oba-hana",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=TCTylb6qGdw",
+    "timeSeconds": null,
+    "scene": "メンバーが水辺の公園を走る場面（ファンの調査による）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地調査 3 件が一致（ほかに検索で見たロケ地まとめサイトも同じ）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（BPM170の君へ）",
+        "url": "https://miruwz7.blog.jp/archives/20793782.html"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その20」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12710478962.html"
       }
     ]
   }
