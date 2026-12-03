@@ -1980,7 +1980,7 @@ export const SEICHI_APPEARANCES = [
     "spotId": "haraoka-pier",
     "kind": "mv",
     "title": "佐々木舞香「真夜中マーメイド」MV",
-    "date": "2022-09-24",
+    "date": "2022-09-25",
     "songIds": [
       "mayonaka-mermaid"
     ],
@@ -2010,7 +2010,7 @@ export const SEICHI_APPEARANCES = [
     "spotId": "kazusaminato-beach",
     "kind": "mv",
     "title": "佐々木舞香「真夜中マーメイド」MV",
-    "date": "2022-09-24",
+    "date": "2022-09-25",
     "songIds": [
       "mayonaka-mermaid"
     ],
@@ -6197,7 +6197,7 @@ export const SEICHI_APPEARANCES = [
     "spotId": "keisei-arakawa-bridge-riverside",
     "kind": "mv",
     "title": "＝LOVE「ズルいよ ズルいね」MV",
-    "date": "2019-10-03",
+    "date": "2019-10-04",
     "songIds": [
       "zurui-yo-zurui-ne"
     ],
@@ -6227,7 +6227,7 @@ export const SEICHI_APPEARANCES = [
     "spotId": "ikebukuro-ohashi",
     "kind": "mv",
     "title": "＝LOVE「ズルいよ ズルいね」MV",
-    "date": "2019-10-03",
+    "date": "2019-10-04",
     "songIds": [
       "zurui-yo-zurui-ne"
     ],

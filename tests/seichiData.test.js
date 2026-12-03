@@ -3,6 +3,7 @@
 // 検証が「載せてはいけないデータ」をきちんと見つけることを、テストの中で作った小さなデータで確かめる。
 import { SEICHI_SPOTS, SEICHI_DATA_CHECKED_AT, SEICHI_DATA_IS_SAMPLE } from "../js/data/seichiSpots.js";
 import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
+import { SEICHI_MV_LEDGER, SEICHI_MV_LEDGER_CHECKED_AT } from "../js/data/seichiMvLedger.js";
 import { SONGS } from "../js/data/songs.js";
 import { MEMBERS } from "../js/data/members.js";
 import { LIVE_EVENTS } from "../js/data/liveHistory.js";
@@ -233,8 +234,23 @@ function runConfirmScopeTests() {
   assertEqual([timed.length >= 20, timed.every((item) => ["mv", "youtube"].includes(item.kind) && Number.isInteger(item.timeSeconds) && item.timeSeconds >= 0 && /youtube\.com\/watch\?v=/.test(item.url ?? ""))], [true, true], "再生位置は MV・YouTube の登場だけ・整数の秒・公式の動画の URL がある");
 }
 
+// MV の台帳（js/data/seichiMvLedger.js。v2 の検証役が作った・画面の担当と形を約束している）
+function runMvLedgerTests() {
+  console.log("--- 聖地巡礼：MV の台帳 ---");
+  assertEqual(isValidDateText(SEICHI_MV_LEDGER_CHECKED_AT), true, "台帳の確認日は YYYY-MM-DD");
+  assertEqual(SEICHI_MV_LEDGER.map((item) => item.songId), SONGS.map((song) => song.id), "台帳は songs.js の全曲（同じ順・重複なし。≠ME の曲は入れない）");
+  const keys = JSON.stringify(["songId", "mv", "videoUrl", "publishedAt", "locationResearch", "checkedAt", "note"]);
+  assertEqual(SEICHI_MV_LEDGER.filter((item) => JSON.stringify(Object.keys(item)) !== keys).map((item) => item.songId), [], "1件の形は約束どおり（足すフィールドは無し）");
+  assertEqual(SEICHI_MV_LEDGER.filter((item) => !["official", "none", "unknown"].includes(item.mv) || !["found", "partial", "not-found", "not-applicable"].includes(item.locationResearch) || !isValidDateText(item.checkedAt)).map((item) => item.songId), [], "mv・locationResearch は決まった値、checkedAt は日付");
+  assertEqual(SEICHI_MV_LEDGER.filter((item) => item.mv === "official" ? !(/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(item.videoUrl ?? "") && isValidDateText(item.publishedAt ?? "")) : (item.videoUrl !== null || item.publishedAt !== null)).map((item) => item.songId), [], "公式 MV があれば YouTube の URL と公開日、無ければどちらも null");
+  const songsWithMvPlace = new Set(SEICHI_APPEARANCES.filter((item) => item.kind === "mv").flatMap((item) => item.songIds ?? []));
+  assertEqual(SEICHI_MV_LEDGER.filter((item) => ["found", "partial"].includes(item.locationResearch) !== songsWithMvPlace.has(item.songId)).map((item) => item.songId), [], "撮影地が found／partial の曲 ＝ アプリのデータに MV の登場がある曲（台帳とデータが食い違わない）");
+  assertEqual(SEICHI_MV_LEDGER.filter((item) => item.note !== null && (typeof item.note !== "string" || item.note.length > 80 || /https?:/.test(item.note))).map((item) => item.songId), [], "note は利用者に見せる短い文（80字まで・URL を入れない）");
+}
+
 export async function runSeichiDataTests() {
   runAppDataTests();
+  runMvLedgerTests();
   runSchemaHelperTests();
   runValidationTests();
   runConfirmScopeTests();
