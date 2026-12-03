@@ -71,7 +71,7 @@ import { SETLIST_PERFORMANCES } from "./data/setlists.js";
 import { GROUP_INFO } from "./data/groupInfo.js";
 import { answerSongConditions, answerSalesConditions, extractSongConstraints } from "./qaSongFilter.js";
 import { canonicalizeQuestion, readTitleContains } from "./qaFrame.js";
-import { readArithFrame, answerArithFrame } from "./qaArith.js";
+import { readArithFrame, answerArithFrame, rewriteYearHop } from "./qaArith.js";
 import { resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty, resolveSuperlativeThenAsk, rewriteWithPreviousSubject, resolveEachOfList, resolvePerformancePick } from "./qaDialogFrame.js";
 import { answerCompareNamed, readCompareAttribute, compareTwo, splitSortClause, sortMembersByAttribute } from "./qaCompare.js";
 import { readSetOp, answerSetOp } from "./qaSetOps.js";
@@ -4642,6 +4642,19 @@ export function answerQuestion(text, options = {}) {
       }
     }
     if (answer && !route) route = "memberPhrase";
+    // 【R21】「Xした年の〜」：X の年を先に答えてから、その年に置きかえて1問として聞き直す（2段の質問。年が1つに決まり、答えが出たときだけ）
+    if (!answer && !options.noYearHop) {
+      const hop = rewriteYearHop(original.raw, arithTools(conversation, today));
+      if (hop) {
+        const inner = answerQuestion(hop.text, { today, noYearHop: true });
+        if (inner.status === QA_STATUS.ANSWER) {
+          answer = { ...inner, guarded: true };
+          parsed = parseQuestion(hop.text);
+          contextNote = hop.note;
+          route = "yearHop";
+        }
+      }
+    }
     // 【R20→R21】1つの質問で2つを聞く（「出身とメンバーカラー」「最初と最後の曲」）：分けて1つずつ答え、両方答えられたときだけ答えにする（js/qaMultiAsk.js）
     const asks = !answer && !options.noMultiAsk ? splitMultiAsk(original.raw) : null;
     if (asks) {

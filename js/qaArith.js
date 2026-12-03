@@ -239,3 +239,17 @@ function answerDiff(frame, tools) {
   const show = (value) => (a.man && b.man ? `${Math.round(value / 1000) / 10}万枚` : `${value.toLocaleString("ja-JP")}枚`);
   return { text: `${attr}は、${more.text}のほうが${show(diff)}多いです（${more.text} ${show(more.value)}・${less.text} ${show(less.value)}）。`, details: values.map((entry) => `${entry.text}：${entry.from}`), value: diff };
 }
+
+// ---- 「Xした年の〜」「Xした年に出た〜」：X の年を先に答えてから、その年に置きかえて聞き直す（2段の質問） ----
+// 戻り値：null／{ text（年に置きかえた質問）, note }
+const YEAR_HOP = /^(.{3,40}?)(が|を|に)?(始まった|始まる|出た|出演した|発売された|開かれた|開催された|あった|就任した|なった|就いた|選ばれた|決まった|発表された|放送された|公開された)(年)(の|に|で)[、,\s]*(.{2,})$/;
+export function rewriteYearHop(rawText, tools) {
+  const raw = String(rawText ?? "").normalize("NFKC").trim();
+  const match = YEAR_HOP.exec(raw);
+  if (!match || /^(今|去|来|昨|一昨)$/.test(match[1].slice(-1))) return null;
+  const event = `${match[1]}${match[2] ?? "が"}${match[3]}`;
+  const found = dateOfTarget(event.replace(/た$/, "て"), tools) ?? dateOfTarget(event, tools);
+  if (!found) return null;
+  const year = found.date.slice(0, 4);
+  return { text: `${year}年${match[5] === "に" ? "に" : "の"}${match[6]}`, note: `「${event}」のは${year}年（${found.from}）なので、${year}年で答えています。` };
+}
