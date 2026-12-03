@@ -8,12 +8,15 @@
 
 // containerを空にした上で、breakdown（[{questionNumber, correctSongTitle?, teamAnswerTitle?, rows}]）を描画する。
 // breakdownが空、またはnullの場合は「問題別結果」自体を表示しない（containerを空にするだけ）。
-export function renderQuestionBreakdownAccordion(container, breakdown) {
+// options.renderItemExtra（2026-12-03追加・省略可）：各問題の本文の最後に、モード固有の表示を
+// 足すための差し込み口。(breakdownItem, index, bodyElement)で呼ぶ。歌詞クイズ対戦の最終結果画面が
+// ［この問題のヒントを見る］を足すのに使う。省略時（履歴画面・ほかの対戦）は今までと全く同じ表示。
+export function renderQuestionBreakdownAccordion(container, breakdown, options = {}) {
   if (!container) return;
   container.innerHTML = "";
   if (!Array.isArray(breakdown) || breakdown.length === 0) return;
 
-  breakdown.forEach((question) => {
+  breakdown.forEach((question, breakdownIndex) => {
     const item = document.createElement("details");
     item.className = "battle-question-breakdown-item";
 
@@ -65,6 +68,10 @@ export function renderQuestionBreakdownAccordion(container, breakdown) {
       list.appendChild(li);
     });
     body.appendChild(list);
+
+    if (typeof options?.renderItemExtra === "function") {
+      options.renderItemExtra(question, breakdownIndex, body);
+    }
 
     item.appendChild(body);
     container.appendChild(item);

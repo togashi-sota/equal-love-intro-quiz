@@ -15957,6 +15957,201 @@ body[data-screen="liveCallModePlayer"] .game-frame {
   color: var(--color-danger);
 }
 
+/* ===== 歌詞クイズ：答え合わせの「この問題のヒント一覧」（2026-12-03新設・本人指示） =====
+   回答が確定したあとに、その問題に設定されていたヒントを全部（まだ出していなかったものも）
+   並べる一覧。オフラインの答え合わせカード・オフラインの結果画面・オンライン対戦の最終結果画面で
+   共通に使う（中身はjs/lyricsQuizHintReview.jsが組み立てる）。
+   ・並びは歌詞の登場順、バッジの番号は「ヒントを出した順」のまま（出題中の表示と同じ決まり）。
+   ・回答の前に使ったヒントは塗りつぶしのバッジ、答え合わせで初めて見せたヒントは点線の枠と
+     「答え合わせで公開」の控えめな印で区別する（全部使い切ったときは印を出さない）。
+   ・答え合わせカードの中では縦に長くなりすぎないよう、文字と余白を出題中より少し詰める。 */
+.lyrics-hint-review {
+  width: 100%;
+  margin: 2px 0 12px;
+  text-align: left;
+}
+
+.lyrics-hint-review[hidden] {
+  display: none;
+}
+
+.lyrics-hint-review-heading {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--color-primary-dark);
+}
+
+.lyrics-hint-review-note {
+  margin: 1px 0 6px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--color-text);
+  opacity: 0.65;
+}
+
+.lyrics-hint-review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lyrics-hint-review-item {
+  display: block;
+  padding: 6px 10px 7px;
+  border-radius: 10px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-border);
+}
+
+.lyrics-hint-review-item.is-review-only {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px dashed rgba(255, 111, 168, 0.55);
+}
+
+.lyrics-hint-review-item-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.lyrics-hint-review-badge {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-primary-dark);
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.lyrics-hint-review-item.is-review-only .lyrics-hint-review-badge {
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+}
+
+.lyrics-hint-review-tag {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+.lyrics-hint-review-tag.is-review-only {
+  opacity: 0.85;
+}
+
+.lyrics-hint-review-text {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* 答え合わせカード表示中は、出題中のヒント欄（使ったヒントだけの一覧・ヒント切り替え・
+   「次のヒントを見る」）を隠し、カードの中の「この問題のヒント一覧」へ一本化する
+   （同じ歌詞が2回並んで［次の問題へ］が画面の下へ押し出されないようにするため）。
+   クラスはjs/lyricsQuizScreen.jsのshowAnswerReveal()/hideAnswerReveal()が付け外しする。 */
+.is-showing-lyrics-answer-reveal > .lyrics-quiz-hint-card {
+  display: none;
+}
+
+/* 答え合わせカードにヒント一覧が入る分、カードの上下の余白を少し詰め、［次の問題へ］が
+   画面の下へ押し出されにくくする（オフラインの歌詞クイズのカードだけ。一瞬チャレンジ等の
+   同じクラスのカードには当たらない）。 */
+.is-showing-lyrics-answer-reveal > .lyrics-quiz-answer-reveal {
+  padding: 16px 14px 14px;
+}
+
+.is-showing-lyrics-answer-reveal > .lyrics-quiz-answer-reveal .lyrics-quiz-answer-reveal-meta {
+  margin-bottom: 8px;
+}
+
+/* 縦の短い画面（iPhone SE など）では、ヒント一覧の文字と余白をさらに少しだけ詰める。 */
+@media (max-height: 740px) {
+  .lyrics-hint-review-item {
+    padding: 4px 9px 5px;
+  }
+
+  .lyrics-hint-review-list {
+    gap: 4px;
+  }
+
+  .lyrics-hint-review-text {
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+
+  .lyrics-hint-review-note {
+    margin-bottom: 4px;
+  }
+}
+
+/* 結果画面の各問題に付ける［この問題のヒントを見る］。行の下にぶら下げる控えめなボタン。 */
+.lyrics-quiz-breakdown-row {
+  flex-wrap: wrap;
+}
+
+.lyrics-hint-review-toggle {
+  flex-basis: 100%;
+  width: 100%;
+}
+
+.lyrics-hint-review-toggle-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 111, 168, 0.45);
+  background: var(--color-surface);
+  color: var(--color-primary-dark);
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.lyrics-hint-review-toggle-button::before {
+  content: "▸";
+  font-size: 0.7rem;
+}
+
+.lyrics-hint-review-toggle-button[aria-expanded="true"]::before {
+  content: "▾";
+}
+
+/* パーティーモード（歌詞タイプ）の結果画面の「問題ごとのヒントを見る」（js/partyBattleScreen.js）。 */
+.party-result-hint-review {
+  width: 100%;
+  margin: 10px 0 14px;
+  text-align: left;
+}
+
+.party-result-hint-review[hidden] {
+  display: none;
+}
+
+.lyrics-hint-review.is-in-result {
+  margin: 6px 0 4px;
+}
+
+.lyrics-hint-review.is-in-result .lyrics-hint-review-text {
+  font-size: 0.85rem;
+}
+
 /* スマホ幅では歌詞ヒントの文字サイズ・行間・最大高さを少し詰め、スクロールしすぎないようにする。 */
 @media (max-width: 480px) {
   .lyrics-quiz-hint-level-nav {
@@ -16579,6 +16774,24 @@ body[data-screen="liveCallModePlayer"] .game-frame {
   min-width: 0;
   font-weight: 700;
   color: var(--color-text);
+}
+
+/* 【2026-12-03新設・本人指示：答え合わせで全ヒントを見る】回答の前に自分が使っていなかった
+   ヒント（答え合わせで初めて見せたもの）は、点線の枠と「答え合わせで公開」の小さな印で区別する
+   （オフラインの.lyrics-hint-review-item.is-review-onlyと同じ考え方・同じ色味）。 */
+.online-lyrics-battle-hint-summary-item.is-review-only {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px dashed rgba(255, 111, 168, 0.55);
+}
+
+.online-lyrics-battle-hint-summary-review-tag {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  opacity: 0.8;
+  white-space: nowrap;
 }
 
 /* 新しく開放されたヒントだけに付ける、登場時1回きりの軽いフェードイン
@@ -19238,6 +19451,23 @@ body[data-screen="partyBattlePlay"] .game-frame {
 
 .party-lyric-row.is-placeholder {
   opacity: 0.5;
+}
+
+/* 【2026-12-03新設・本人指示：答え合わせで全ヒントを見る】正解を公開したあとに初めて全文を見せた
+   ヒント（出題中には出ていなかった段階）。オフライン・オンラインの「答え合わせで公開」と同じ考え方。 */
+.party-lyric-row.is-review-only .party-lyric-level {
+  background: transparent;
+  border: 1px dashed rgba(255, 111, 168, 0.6);
+}
+
+.party-lyric-review-tag {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 0.62em;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  opacity: 0.8;
+  white-space: nowrap;
 }
 
 /* 【第7回】まだ公開されていない固定スロット：位置だけ取っておき、薄い「…」で示す（曲名や歌詞は一切出さない） */

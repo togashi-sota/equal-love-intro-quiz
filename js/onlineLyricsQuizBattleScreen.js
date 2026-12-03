@@ -155,6 +155,14 @@ import { normalizeForSearch, songMatchesSearch, GOJUON_ROWS, deriveGojuonRowKey,
 import { bindSearchInputKeyboardAvoidance } from "./answerPoolBrowseUi.js";
 import { LARGE_ANSWER_POOL_THRESHOLD } from "./lyricsQuizEngine.js";
 import { computeRevealedHintLines } from "./lyricsSegmentEngine.js";
+// 【2026-12-03追加・本人指示：答え合わせで全ヒントを見る・試合の最終結果から見返す】
+import {
+  buildHintReviewItems,
+  buildOnlineHintReviewEntries,
+  createHintReviewToggle,
+  HINT_REVIEW_HEADING,
+  HINT_REVIEW_UNUSED_LABEL,
+} from "./lyricsQuizHintReview.js";
 // 【2026-08-08新設】出題する曲をホストが選べる機能。他の対戦モード（js/onlineBattleScreen.js）と
 // 同じ曲選択画面を共有する（gameModeごとに別々の選曲UIを持たない、本人指示）。
 import { openOnlineBattleSongPicker, updateOnlineBattleSongPickerLiveSelections } from "./onlineBattleSongPicker.js";
@@ -263,6 +271,10 @@ let submitInFlight = false;
 let myOutcomeHistory = [];
 let myComboCount = 0;
 let myQuestionStartedAtCache = {};
+// 【2026-12-03新設・本人指示：答え合わせで全ヒントを見る】問題ごとに「決着の前に自分の画面に
+// 出ていたヒントの段階数」を覚えておく（表示だけに使う。採点・送信・保存には使わない）。
+// 答え合わせの一覧と試合の最終結果で、「答え合わせで公開」の印を付ける境目に使う。
+let mySeenHintLevelByQuestion = {};
 // 【2026-08-31改訂】以前は単一のlastWinnerNameCache（直近の獲得者名）だったが、
 // 「勝者が確定しなかった問題の後」でも前の問題の値が残り続ける不正確さがあったため、
 // 問題インデックスごとに持つ形へ変更した（qIndex -> 表示名 | undefined）。
@@ -741,6 +753,7 @@ export function resetLyricsQuizBattleState() {
   myOutcomeHistory = [];
   myComboCount = 0;
   myQuestionStartedAtCache = {};
+  mySeenHintLevelByQuestion = {};
   winnerNameByQuestionIndex = {};
   confirmedOwnWinQuestionIndexes.clear();
   myOpenedHintLevel = 1;
@@ -1622,6 +1635,7 @@ export async function enterLyricsQuizBattlePlay(room) {
   myOutcomeHistory = [];
   myComboCount = 0;
   myQuestionStartedAtCache = {};
+  mySeenHintLevelByQuestion = {};
   winnerNameByQuestionIndex = {};
   confirmedOwnWinQuestionIndexes.clear();
   myOpenedHintLevel = 1;
@@ -2064,8 +2078,16 @@ function computeMyLiveHudStats() {
 // ごとに呼ばれ続けるため、歌詞クイズの答え合わせ点滅バグ〈同じ内容を毎tick作り直すとCSSの
 // 出現アニメーションが再生し直される〉と同じ轍を踏まないよう、lastHintRevealedQuestionIndexで
 // 「この問題はもう組み立て済みか」を追跡する）。
-function renderResolvedHintSummary(question, questionIndex) {
-  elements.battleHintLevel.textContent = "ヒント（全4段階）";
+// 【2026-12-03改訂・本人指示：答え合わせで全ヒントを見る（歌詞クイズのすべてのモードで統一）】
+// ・見出しを「この問題のヒント一覧」にした（以前は問題のヒントが4つ未満でも「全4段階」と出ていた）。
+// ・オフラインの答え合わせと同じく、決着の前に自分の画面に出ていなかったヒントに「答え合わせで公開」の
+//   控えめな印を付ける（usedHintCount＝resolveMySeenHintLevelBeforeResolve()の値。分からなければnullで印なし）。
+// ・並べる項目はjs/lyricsQuizHintReview.jsのbuildHintReviewItems()（オフラインと共通、歌詞の登場順・
+//   番号は出した順のまま）で作る。表示だけの変更で、採点・同期には一切触れない。
+// ・この関数はisResolved（＝ホストが問題の決着を確定させ、questionStatusがresolvedになった）のとき
+//   だけ呼ばれるため、決着前に誰かだけが先に残りのヒントを見ることは無い（renderHintArea参照）。
+function renderResolvedHintSummary(question, questionIndex, usedHintCount = null) {
+  elements.battleHintLevel.textContent = HINT_REVIEW_HEADING;
   elements.battleHintActions.hidden = true;
   if (lastHintRevealedQuestionIndex === questionIndex) return;
   lastHintRevealedQuestionIndex = questionIndex;
@@ -2079,27 +2101,56 @@ function renderResolvedHintSummary(question, questionIndex) {
   // 【2026-11-XX改訂・本人指示：画面表示は歌詞の時系列順】回答前の一覧
   // （このすぐ上のrenderHintArea内）と同じく、答え合わせ時も歌詞の登場順に並べて見せる
   // （バッジのヒント番号は元のhintLevelのまま変えない）。
-  const hintsSortedByTime = [...question.hints].sort((a, b) => a.startLine - b.startLine);
-  hintsSortedByTime.forEach((hint) => {
-    const text = (hint.segment?.text ?? "").replace(/\n/g, " ").trim();
-    if (!text) return;
+  const reviewItems = buildHintReviewItems(question.hints, usedHintCount);
+  reviewItems.forEach((reviewItem) => {
     const item = document.createElement("p");
     item.className = "online-lyrics-battle-hint-summary-item";
+    if (reviewItem.isRevealedAtReview) item.classList.add("is-review-only");
     const levelBadge = document.createElement("span");
     levelBadge.className = "online-lyrics-battle-hint-summary-level";
-    levelBadge.textContent = `ヒント${hint.hintLevel}`;
+    levelBadge.textContent = `ヒント${reviewItem.hintLevel}`;
     item.appendChild(levelBadge);
     const textSpan = document.createElement("span");
     textSpan.className = "online-lyrics-battle-hint-summary-text";
-    textSpan.textContent = text;
+    textSpan.textContent = reviewItem.text;
+    // 「答え合わせで公開」の印は、歌詞の文のすぐ後ろへ小さく続ける（バッジの横に並べると
+    // 狭い画面で歌詞の幅が削られるため。歌詞はtextContentで入れたまま、印は別の要素）。
+    if (reviewItem.isRevealedAtReview) {
+      const tag = document.createElement("span");
+      tag.className = "online-lyrics-battle-hint-summary-review-tag";
+      tag.textContent = HINT_REVIEW_UNUSED_LABEL;
+      textSpan.appendChild(tag);
+    }
     item.appendChild(textSpan);
     elements.battleHintLinesContainer.appendChild(item);
   });
 }
 
-function renderHintArea(question, { ruleId, elapsedMs, isResolved, myAnsweredThisQuestion, questionIndex }) {
+// 【2026-12-03新設】決着の前に自分の画面に出ていたヒントの段階数（答え合わせの印の境目、表示だけ）。
+// ・早押し：ヒントは全員共通で時間とともに出るため、決着した時刻（resolvedAt）までに出ていた段階数。
+// ・正解数／ポイント：自分で開いた段階（myOpenedHintLevel）と、回答に記録された段階の大きいほう
+//   （途中復帰で手元の値が1に戻っていても、回答の記録があればそちらを使う）。
+// 分からないときはnull（印を付けない）。
+function resolveMySeenHintLevelBeforeResolve(match, question, ruleId, myUid) {
+  const recorded = match.answers?.[match.currentQuestionIndex]?.[myUid]?.hintLevel;
+  const recordedLevel = Number.isInteger(recorded) ? recorded : 0;
+  if (ruleId === "steal") {
+    if (typeof match.resolvedAt === "number" && typeof match.currentQuestionStartedAt === "number") {
+      const hintTexts = question.hints.map((hint) => hint.segment?.text ?? "");
+      const { levels } = computeStealHintProgress({
+        elapsedMs: Math.max(0, match.resolvedAt - match.currentQuestionStartedAt),
+        hintTexts,
+      });
+      return Math.max(levels.length, recordedLevel) || null;
+    }
+    return recordedLevel || null;
+  }
+  return Math.max(myOpenedHintLevel, recordedLevel) || null;
+}
+
+function renderHintArea(question, { ruleId, elapsedMs, isResolved, myAnsweredThisQuestion, questionIndex, mySeenHintLevel = null }) {
   if (isResolved) {
-    renderResolvedHintSummary(question, questionIndex);
+    renderResolvedHintSummary(question, questionIndex, mySeenHintLevel);
     return;
   }
 
@@ -2843,7 +2894,20 @@ function renderCurrentQuestionState() {
   const nowServerTimeMs = Date.now() + serverTimeOffset;
   const elapsedMs = computeElapsedMs({ questionStartedAt: match.currentQuestionStartedAt, nowServerTimeMs });
 
-  renderHintArea(question, { ruleId, elapsedMs, isResolved, myAnsweredThisQuestion, questionIndex: qIndex });
+  // 【2026-12-03追加】答え合わせの一覧で「決着の前に見ていたヒント」と「答え合わせで初めて
+  // 見せたヒント」を区別するため、決着の前に自分の画面に出ていた段階数を渡す（表示だけ）。
+  // 決着した問題は、最初に決着を描いた時点の値を覚えておき、最終結果の見返しにも使う。
+  if (isResolved && !(qIndex in mySeenHintLevelByQuestion)) {
+    mySeenHintLevelByQuestion[qIndex] = resolveMySeenHintLevelBeforeResolve(match, question, ruleId, myUid);
+  }
+  renderHintArea(question, {
+    ruleId,
+    elapsedMs,
+    isResolved,
+    myAnsweredThisQuestion,
+    questionIndex: qIndex,
+    mySeenHintLevel: isResolved ? mySeenHintLevelByQuestion[qIndex] : null,
+  });
   renderAnswerChoices(question, {
     isResolved,
     myAnsweredThisQuestion,
@@ -3173,7 +3237,27 @@ export function enterLyricsQuizResult(room) {
   if (elements.resultQuestionBreakdownSection) {
     elements.resultQuestionBreakdownSection.hidden = questionBreakdown.length === 0;
   }
-  renderQuestionBreakdownAccordion(elements.resultQuestionBreakdown, questionBreakdown);
+  // 【2026-12-03追加・本人指示：試合の最終結果画面から各問題のヒントを見返す】
+  // 問題別結果の各問題に［この問題のヒントを見る］を付ける（はじめは閉じている）。
+  // ヒントは、この端末が試合の中で使った問題データ（currentQuestions、端末内の歌詞から
+  // 作ったもの）をそのまま使う。Firebaseへ歌詞を送ったり、履歴へ保存したりはしない
+  // （下のsaveLyricsQuizBattleHistoryEntryへ渡すquestionBreakdownにはヒントを入れない）。
+  // 決着が確定していない問題（試合が途中で終わった等）のヒントは出さない
+  // （buildOnlineHintReviewEntries参照）。
+  const hintReviewEntries = buildOnlineHintReviewEntries({
+    questions: currentQuestions,
+    match,
+    myUid,
+    seenHintLevelByQuestion: mySeenHintLevelByQuestion,
+  });
+  renderQuestionBreakdownAccordion(elements.resultQuestionBreakdown, questionBreakdown, {
+    renderItemExtra: (breakdownItem, index, body) => {
+      const entry = hintReviewEntries[index];
+      if (!entry) return;
+      const toggle = createHintReviewToggle(entry.hints, { usedHintCount: entry.usedHintCount });
+      if (toggle) body.appendChild(toggle);
+    },
+  });
 
   saveLyricsQuizBattleHistoryEntry(room, rankedEntries, questionBreakdown);
 }

@@ -216,7 +216,16 @@ function updateCenter(match, runtime, ui) {
   if (settings.quizType === PARTY_QUIZ_TYPE.LYRICS) {
     elements.lyrics.hidden = false;
     const hintTexts = (runtime.question.hints ?? []).map((hint) => hint.segment?.text ?? "");
-    const { levels } = computeStealHintProgress({ elapsedMs: ui.lyricsElapsedMs, hintTexts });
+    const { levels: playedLevels } = computeStealHintProgress({ elapsedMs: ui.lyricsElapsedMs, hintTexts });
+    // 【2026-12-03追加・本人指示：答え合わせで全ヒントを見る（歌詞クイズのすべてのモードで統一）】
+    // 正解の曲名を公開した（canRevealSolution＝その問題の決着が確定し、出題中へは戻らない）あとだけ、
+    // まだ出ていなかったヒントも全文で見せる。出題中に出ていなかった段階には「答え合わせで公開」の
+    // 印を付けて区別する（出題中の文字送り・判定・得点には一切触れない、表示だけの変更）。
+    const isReviewingAllHints = canRevealSolution(runtime);
+    const levels = isReviewingAllHints
+      ? computeStealHintProgress({ elapsedMs: Number.POSITIVE_INFINITY, hintTexts }).levels
+      : playedLevels;
+    const playedLevelNumbers = new Set(playedLevels.map((level) => level.level));
     const isTwoPlayers = match.layout === "two";
     elements.lyrics.classList.toggle("is-dual", isTwoPlayers);
     const views = isTwoPlayers ? ["mirror", "normal"] : ["normal"];
@@ -239,13 +248,16 @@ function updateCenter(match, runtime, ui) {
     const hints = runtime.question.hints ?? [];
     const slotOrder = resolveLyricSlotOrder(hints);
     const levelByNumber = new Map(levels.map((level) => [level.level, level]));
-    const latestLevel = levels.length > 0 ? levels[levels.length - 1].level : null;
+    // 「最新」の強調は、出題中に最後に出ていた段階のまま（答え合わせで全文を見せても動かさない）。
+    const latestLevel = playedLevels.length > 0 ? playedLevels[playedLevels.length - 1].level : null;
     [...elements.lyrics.children].forEach((container) => {
       container.innerHTML = "";
       slotOrder.forEach((slot) => {
         const level = levelByNumber.get(slot.hintLevel) ?? null;
+        const isReviewOnly = isReviewingAllHints && Boolean(level) && !playedLevelNumbers.has(slot.hintLevel);
+        const isLatest = Boolean(level) && slot.hintLevel === latestLevel;
         const row = document.createElement("p");
-        row.className = `party-lyric-row${level ? "" : " is-pending"}${level && slot.hintLevel === latestLevel ? " is-latest" : ""}`;
+        row.className = `party-lyric-row${level ? "" : " is-pending"}${isLatest ? " is-latest" : ""}${isReviewOnly ? " is-review-only" : ""}`;
         row.dataset.level = String(slot.hintLevel);
         row.dataset.slot = String(slot.slotIndex);
         row.dataset.revealed = level ? "true" : "false";
@@ -255,6 +267,12 @@ function updateCenter(match, runtime, ui) {
         const text = document.createElement("span");
         text.className = "party-lyric-text";
         text.textContent = level ? level.revealedText : "";
+        if (isReviewOnly) {
+          const tag = document.createElement("span");
+          tag.className = "party-lyric-review-tag";
+          tag.textContent = "答え合わせで公開";
+          text.appendChild(tag);
+        }
         row.append(badge, text);
         container.appendChild(row);
       });

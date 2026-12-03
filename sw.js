@@ -192,6 +192,7 @@ const APP_SHELL_FILES = [
   "./js/answerPoolBrowseUi.js",
   "./js/lyricsQuizQuestionBuilder.js",
   "./js/lyricsQuizRunState.js",
+  "./js/lyricsQuizHintReview.js",
   "./js/lyricsQuizScore.js",
   "./js/lyricsQuizScreen.js",
   "./js/revealAudioPreference.js",

@@ -3725,8 +3725,9 @@
              スクロールしないと見えない）になりうる回答方式では、不正解表示を一瞬見せて自動で
              次へ進む従来方式だと、正解の曲名を確認できないまま次の問題へ進んでしまう。
              このカードは自動では消えず、「次の問題へ」を押すまで居座ることで、
-             自分のペースで正解を確認できるようにする（js/lyricsQuizScreen.js参照。
-             4択のときはこのカードを使わず、従来どおりの自動進行のままにしている）。 -->
+             自分のペースで正解を確認できるようにする（js/lyricsQuizScreen.js参照）。
+             【2026-12-03改訂】答え合わせで全ヒントを読めるよう、4択・音源OFFも含めて
+             すべての回答方式・正解／不正解／わからないでこのカードを通すようにした。 -->
         <div id="lyrics-quiz-answer-reveal" class="lyrics-quiz-answer-reveal" hidden>
           <p id="lyrics-quiz-answer-reveal-status" class="lyrics-quiz-answer-reveal-status">不正解</p>
           <p class="lyrics-quiz-answer-reveal-caption">正解は</p>
@@ -3737,6 +3738,9 @@
                （新しいデザインは作らず、既存のオンライン対戦側の実装をそのまま踏襲）。 -->
           <p id="lyrics-quiz-answer-reveal-my-answer" class="lyrics-quiz-answer-reveal-my-answer" hidden></p>
           <p id="lyrics-quiz-answer-reveal-meta" class="lyrics-quiz-answer-reveal-meta"></p>
+          <!-- 【2026-12-03追加・本人指示】この問題に設定されていたヒントを全部（まだ出していなかった
+               ものも）並べる一覧。中身はjs/lyricsQuizHintReview.jsがtextContentで組み立てる。 -->
+          <div id="lyrics-quiz-answer-reveal-hints" class="lyrics-hint-review" hidden></div>
           <button id="lyrics-quiz-answer-reveal-next-button" class="primary-button" type="button">次の問題へ</button>
         </div>
         </div>
@@ -3787,7 +3791,7 @@
       </div>
 
       <details class="lyrics-quiz-breakdown-details">
-        <summary>問題ごとの内訳を見る</summary>
+        <summary>問題ごとの内訳・ヒントを見る</summary>
         <ul id="lyrics-quiz-result-breakdown-list" class="lyrics-quiz-breakdown-list"></ul>
       </details>
 
@@ -4585,6 +4589,8 @@
       </div>
       <div id="party-result-confetti" class="party-confetti" aria-hidden="true"></div>
       <p id="party-result-note" class="party-result-note"></p>
+      <!-- 【2026-12-03追加】歌詞タイプの試合だけ、問題ごとのヒントを見返す欄（js/partyBattleScreen.js）。 -->
+      <div id="party-result-hint-review" class="party-result-hint-review" hidden></div>
       <div id="party-result-actions" class="party-result-actions" hidden>
         <button id="party-result-rematch-button" class="primary-button" type="button">同じ設定でもう一戦</button>
         <button id="party-result-change-button" class="secondary-button" type="button">設定を変えて再戦</button>

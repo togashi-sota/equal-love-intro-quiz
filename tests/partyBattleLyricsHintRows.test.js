@@ -163,6 +163,38 @@ export async function runPartyBattleLyricsHintRowsTests() {
         assertEqual(rowRect.right <= viewRect.right + 1 && rowRect.left >= viewRect.left - 1, true, `${label}：長い歌詞でも行がビューの横幅からはみ出さない`);
         assertEqual(row.querySelector(".party-lyric-text").getBoundingClientRect().height > rowRect.height * 0.5, true, `${label}：本文は自然に折り返す（文字を極端に小さくしない）`);
       }
+      // 【2026-12-03追加・本人指示：答え合わせで全ヒントを見る】正解を公開した（solutionRevealed）あとは、
+      // 出題中に出ていなかったヒントも全文で見せ、「答え合わせで公開」の印で区別する。公開前は今までどおり。
+      {
+        const elapsedMs = elapsedForLevel(2);
+        renderPartyPlaySnapshot({ match, runtime: { ...runtime, phase: PARTY_PHASE.ACTIVE, solutionRevealed: false }, ui: ui(elapsedMs) });
+        const activeRows = [...elements.lyrics.querySelector(".party-lyric-view").querySelectorAll(".party-lyric-row")];
+        assertEqual(activeRows.filter((row) => row.dataset.revealed === "true").length, 2, `${label}：正解の公開前は、出ている段階（2つ）だけ`);
+        assertEqual(elements.lyrics.querySelectorAll(".is-review-only").length, 0, `${label}：正解の公開前は「答え合わせで公開」を出さない（先に見せない）`);
+        renderPartyPlaySnapshot({ match, runtime: { ...runtime, phase: PARTY_PHASE.PASS_RESULT, solutionRevealed: true }, ui: ui(elapsedMs) });
+        const view = elements.lyrics.querySelector(".party-lyric-view");
+        const rows = [...view.querySelectorAll(".party-lyric-row")];
+        assertEqual(rows.map((row) => Number(row.dataset.level)), SLOT_ORDER, `${label}：答え合わせでも並び（曲中の位置順）は変えない`);
+        assertEqual(rows.every((row) => row.dataset.revealed === "true"), true, `${label}：正解の公開後は全ヒントを見せる`);
+        assertEqual(
+          rows.filter((row) => row.classList.contains("is-review-only")).map((row) => Number(row.dataset.level)).sort(),
+          [3, 4],
+          `${label}：出題中に出ていなかったヒント3・4だけに「答え合わせで公開」`
+        );
+        rows.forEach((row) => {
+          const hint = HINTS.find((entry) => entry.hintLevel === Number(row.dataset.level));
+          assertEqual(
+            row.querySelector(".party-lyric-text").firstChild?.textContent,
+            hint.segment.text,
+            `${label}：答え合わせのヒント${row.dataset.level}は、出題した歌詞の全文`
+          );
+        });
+        assertEqual(
+          rows.filter((row) => row.classList.contains("is-latest")).map((row) => Number(row.dataset.level)),
+          [2],
+          `${label}：答え合わせ中も「最新」の強調は出題中に最後に出ていた段階（2）のまま`
+        );
+      }
       resetPartyPlayScreen();
     }
     iframe.remove();
