@@ -587,7 +587,8 @@ function runRecreateDataTests() {
   const spotIds = new Set(broken.map((item) => item.spotId));
   const result = validateSeichiData(SEICHI_SPOTS.filter((spot) => spotIds.has(spot.spotId)), broken, {});
   assertEqual(result.errors.some((message) => message.includes("recreate")), true, "データの検査：recreate の形が違えばエラー（tools/seichi/validate.mjs でも同じ検査）");
-  assertEqual(SEICHI_APPEARANCES.filter((item) => item.recreate).length, 0, "recreate の中身は推測で入れない（今のデータは空）");
+  // 【v3】検証役が確かめた表（scene_guides.json）から入れた recreate は、どれも決まった形（推測の項目・知らない項目が無い）
+  assertEqual(SEICHI_APPEARANCES.filter((item) => item.recreate).every((item) => validateRecreate(item.recreate).length === 0), true, "データの recreate は、どれも決まった形（tools/seichi/apply-scene-guides.mjs で検査して入れる）");
 
   const scenes = buildSceneList(index);
   assertEqual([scenes.length > 50, scenes.every((scene) => scene.videoId || scene.postUrl), scenes.every((scene) => !scene.videoId || scene.videoUrl.startsWith("https://www.youtube.com/watch?v="))], [true, true, true], "場面から探す：公式の動画・元の投稿がある場面だけ");
@@ -595,7 +596,7 @@ function runRecreateDataTests() {
   assertEqual([timed.length, timed.every((scene) => Number.isInteger(scene.appearance.timeSeconds)), scenes[0].hasTime], [SEICHI_APPEARANCES.filter((item) => Number.isInteger(item.timeSeconds) && index.byId.has(item.spotId)).length, true, true], "場面の時刻が分かる（timeSeconds あり）で絞れる・時刻の分かる場面を先に");
   assertEqual(filterScenes(scenes, { visitOk: true }).every((scene) => scene.entry.spot.visit === "ok" && scene.entry.located), true, "一般に訪問できる（visit: ok）で絞れる");
   assertEqual([filterScenes(scenes, { kind: "mv" }).every((scene) => scene.appearance.kind === "mv"), filterScenes(scenes, { status: "fan-probable" }).every((scene) => scene.probable), filterScenes(scenes, { region: "関東" }).every((scene) => scene.entry.region === "関東")], [true, true, true], "種類・確認状態・地域で絞れる");
-  assertEqual(scenes.filter((scene) => scene.difficulty).length, 0, "難しさはデータがある場面だけ（今は無いので、絞り込みも出さない）");
+  assertEqual(scenes.filter((scene) => scene.difficulty).length, scenes.filter((scene) => [1, 2, 3].includes(scene.appearance.recreate?.difficulty)).length, "難しさ（行きやすさ）は、データに書いてある場面だけ");
   assertEqual(SEICHI_RECREATE_TIPS.length >= 6, true, "撮り方のコツ（共通）");
 }
 
