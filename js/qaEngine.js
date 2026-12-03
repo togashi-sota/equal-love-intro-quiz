@@ -63,6 +63,7 @@ import { answerMembersByText, answerMemberText } from "./qaMemberText.js";
 import { findRelatedInfo } from "./qaRelated.js";
 // 【2026-12-02 R16】前の答えの一覧を引き継ぐ会話
 import { memberItems } from "./qaResultSet.js";
+import { performanceItems } from "./qaResultSet.js";
 import { detectResultOp, applyResultOp, makeResultSet, liveItems, songItems, videoItems, setlistSongItems, itemLine, formatResultDate, RESULT_TYPE_LABELS, tvItems, stageItems, commercialItems } from "./qaResultSet.js";
 import { CD_SALES_SINGLES, CD_SALES_CHECKED_AT, SONG_RECORDS } from "./data/cdSales.js";
 import { refsFromAnswer, rememberRefTurn, resolveRefFollowUp, resolvePendingChoice, activityRefs, describeUsedRecords, pickMemberByWord } from "./qaRefs.js";
@@ -71,7 +72,7 @@ import { GROUP_INFO } from "./data/groupInfo.js";
 import { answerSongConditions, answerSalesConditions, extractSongConstraints } from "./qaSongFilter.js";
 import { canonicalizeQuestion, readTitleContains } from "./qaFrame.js";
 import { readArithFrame, answerArithFrame } from "./qaArith.js";
-import { resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty, resolveSuperlativeThenAsk, rewriteWithPreviousSubject, resolveEachOfList } from "./qaDialogFrame.js";
+import { resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty, resolveSuperlativeThenAsk, rewriteWithPreviousSubject, resolveEachOfList, resolvePerformancePick } from "./qaDialogFrame.js";
 import { answerCompareNamed, readCompareAttribute, compareTwo, splitSortClause, sortMembersByAttribute } from "./qaCompare.js";
 import { readSetOp, answerSetOp } from "./qaSetOps.js";
 import { findAnswerKindMismatch } from "./qaAnswerKind.js";
@@ -2447,6 +2448,15 @@ function decide(parsed, today) {
     if (parsed.raw.trim() && GROUP_INFO.introduction?.text) return answerGroupInfo({ ...parsed, raw: "どんなグループ" });
     return result(QA_STATUS.UNKNOWN, "empty", { text: "質問を入れてください。", note: "" });
   }
+  // 【R21】曲順（セトリ）が登録されている公演の一覧（「2024年のライブで、セトリが残っているのはどれ？」）：年があればその年だけ
+  if (/(セトリ|セットリスト|曲順)(が|の)?(残って|分かる|わかる|登録されて|載って|ある)/.test(parsed.raw) && /(どれ|どの|一覧|全部|並べ|教えて|は[？?]?$|ある[？?]?$|公演|ライブ|もの)/.test(parsed.raw) && !parsed.songIds.length && !parsed.memberIds.length) {
+    const year = parsed.year ?? yearFromWords(parsed.raw, today);
+    const perfs = SETLIST_PERFORMANCES.filter((perf) => !year || String(perf.date).startsWith(String(year))).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    if (perfs.length && perfs.length <= 40) {
+      const label = `${year ? `${year}年の` : ""}曲順が登録されている公演`;
+      return result(QA_STATUS.ANSWER, "setlistPerformances", { text: `${label}は${perfs.length}公演です：${perfs.map((perf) => `${perf.title}${perf.dayLabel ? `（${perf.dayLabel}）` : ""}（${formatQaDate(perf.date)}${perf.venue ? `・${perf.venue}` : ""}）`).join("／")}。`, resultSet: makeResultSet("performance", label, performanceItems(perfs), "asc"), evidence: [evidence("ライブのセットリスト（公式・報道で曲順を確かめた公演）")] });
+    }
+  }
   // 【R21】曲名に入っている言葉（「タイトルに『レモン』が入ってる曲は？」）：曲名の文字で探す
   const titleHas = readTitleContains(parsed.raw);
   if (titleHas) {
@@ -3206,6 +3216,10 @@ function dialogFrameTools() {
     workOfSong: (id) => SONG_BY_ID.get(id)?.workId ?? null,
     label: (kind, id) => (kind === "member" ? nameOf(id) : kind === "song" ? `「${SONG_BY_ID.get(id)?.title ?? id}」` : `「${workTitleOf(id) ?? id}」`),
     nameOf: (kind, id) => (kind === "members" ? nameOf(id) : kind === "songs" ? SONG_BY_ID.get(id)?.title ?? null : kind === "works" ? workTitleOf(id) : null),
+    performanceTitle: (id) => {
+      const perf = SETLIST_PERFORMANCES.find((entry) => entry.id === id);
+      return perf ? `${perf.title} ${perf.dayLabel ?? ""}`.trim() : null;
+    },
     otherEntityCount: (text) => parseQuestion(text).entities.filter((entity) => entity.kind !== "member").length,
     // 前の質問の人の書き方（名前・名字と名前・名前だけ・読み）を、新しい人の名前に入れかえる（見つからなければ null）
     replaceMember: (question, oldId, newId) => {
@@ -4437,7 +4451,7 @@ export function answerQuestion(text, options = {}) {
         contextNote = picked.answer.contextNote ?? null;
         framedRoute = "frame:pick";
       }
-      const framed = answer ? null : picked ?? resolveOrdinalReference(original.raw, conversation, tools) ?? resolveSuperlativeThenAsk(original.raw, conversation, tools) ?? resolveSlotRetry(original.raw, conversation, tools);
+      const framed = answer ? null : picked ?? resolvePerformancePick(original.raw, conversation, tools) ?? resolveOrdinalReference(original.raw, conversation, tools) ?? resolveSuperlativeThenAsk(original.raw, conversation, tools) ?? resolveSlotRetry(original.raw, conversation, tools);
       if (framed) {
         const inner = answerQuestion(framed.text, { today, noDialogFrame: true });
         if (inner.status === QA_STATUS.ANSWER || inner.status === QA_STATUS.NOT_FOUND) {

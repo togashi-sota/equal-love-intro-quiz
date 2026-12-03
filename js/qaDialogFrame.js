@@ -276,3 +276,21 @@ export function resolveEachOfList(rawText, conversation, tools) {
   if (items.some((item) => !item)) return null;
   return { items, note: `前の答えの${items.map((item) => item.name).join("・")}について、1つずつ答えています。` };
 }
+
+// ---- 8. 前の答えの公演の一覧から、日（初日・最終日・2日目）で1つを選んで続けて聞く（「初日のほう、ラストに歌った曲は？」） ----
+const DAY_PICK = /^(じゃあ|では)?[、,\s]*(初日|最終日|千秋楽|(\d)日目|DAY\s*(\d))(のほう|の方|の公演)?(の|で|は|、)?[、,\s]*(.{2,})$/i;
+export function resolvePerformancePick(rawText, conversation, tools) {
+  const set = conversation?.lastResultSet;
+  const turn = conversation?.dialog?.turns?.[0];
+  if (!turn || turn.status !== "answer" || set?.type !== "performance" || set.items.length < 2 || set.items.length > 6) return null;
+  const raw = String(rawText ?? "").normalize("NFKC").trim();
+  const match = DAY_PICK.exec(raw);
+  if (!match) return null;
+  const sorted = set.items.slice().sort((a, b) => String(a.date ?? "").localeCompare(String(b.date ?? "")));
+  const n = Number(match[3] ?? match[4] ?? 0);
+  const picked = /初日/.test(match[2]) ? sorted[0] : /最終日|千秋楽/.test(match[2]) ? sorted.at(-1) : n >= 1 ? sorted[n - 1] : null;
+  if (!picked) return null;
+  const label = tools.performanceTitle(picked.id);
+  if (!label) return null;
+  return { text: `${label}の${match[7]}`, note: `前の答えの公演（${sorted.length}件）のうち、${match[2]}の「${label}」について答えています。`, picked: { id: picked.id, kind: "performances" } };
+}
