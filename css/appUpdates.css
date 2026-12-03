@@ -1,0 +1,117 @@
+/* 「アプリに最近追加された情報」（2026-12-04新設）：ホームの小さな入口と、開くダイアログ。
+   ホームを長くしないよう入口は1行の小さな文字のボタン。320px の幅でも折り返して崩れないようにする。 */
+.home-app-updates-row {
+  margin: 4px 0 0;
+  text-align: right;
+}
+
+.home-app-updates-link {
+  max-width: 100%;
+  padding: 4px 6px;
+  border: none;
+  background: none;
+  color: #8a5cc7;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.app-updates-dialog {
+  box-sizing: border-box;
+  width: min(32rem, calc(100vw - 24px));
+  max-height: calc(100dvh - 48px);
+  padding: 14px 14px 18px;
+  border: none;
+  border-radius: 16px;
+  background: #fff;
+  color: #333;
+  overflow-y: auto;
+}
+
+.app-updates-dialog::backdrop {
+  background: rgba(40, 20, 60, 0.45);
+}
+
+.app-updates-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.app-updates-head h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.app-updates-close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: #f3ecfb;
+  color: #5b3a8c;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.app-updates-note {
+  margin: 6px 0 10px;
+  color: #777;
+  font-size: 0.78rem;
+}
+
+.app-updates-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-update {
+  padding: 10px 0;
+  border-top: 1px solid #eee;
+}
+
+.app-update-meta {
+  margin: 0;
+  color: #8a5cc7;
+  font-size: 0.75rem;
+}
+
+.app-update-title {
+  margin: 2px 0 4px;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.app-update-description {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.app-update-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.app-update-link {
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid #d9c6f2;
+  border-radius: 999px;
+  background: #faf6ff;
+  color: #5b3a8c;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}

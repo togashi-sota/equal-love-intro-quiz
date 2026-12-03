@@ -1,0 +1,52 @@
+// 確認待ちの候補を探す手順（2026-12-04新設。GitHub Actions の毎日の公開の中で、最新情報の手順のあとに動く）。
+//
+// 使い方：
+//   node scripts/candidates/find-candidates.mjs --news-file data/official-news.json --out <候補の JSON> [--report <Issue の本文ファイル>]
+//
+// ・外へはアクセスしない（すでに取ってある data/official-news.json だけを読む）
+// ・候補の JSON は公開しない場所（$RUNNER_TEMP）に書く。図鑑のデータには入れない
+// ・新しい候補があれば、＝LOVE 最新情報の Issue の本文に「新しい候補 N件」として足す
+// ・何が起きても終わりのコードは 0（ほかの更新を止めない）。結果は GITHUB_OUTPUT に found（新しい候補があるか）・count を書く
+
+import { readFile, writeFile, appendFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { buildReviewCandidates, collectRegisteredNewsNumbers, describeCandidatesForIssue } from "./candidatesCore.mjs";
+import { COMMERCIALS } from "../../js/data/commercials.js";
+import { MEMBER_ACTIVITIES } from "../../js/data/memberActivities.js";
+import { GROUP_ACTIVITIES } from "../../js/data/groupActivities.js";
+
+function argValue(name) {
+  const index = process.argv.indexOf(name);
+  return index >= 0 ? process.argv[index + 1] : null;
+}
+
+async function setOutput(values) {
+  const lines = Object.entries(values).map(([key, value]) => `${key}=${value}`);
+  console.log(lines.join("\n"));
+  if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `${lines.join("\n")}\n`, "utf8");
+}
+
+const newsFile = argValue("--news-file") ?? "data/official-news.json";
+const outFile = argValue("--out");
+const reportFile = argValue("--report");
+
+try {
+  if (!existsSync(newsFile)) {
+    console.log("最新情報のデータが無いので、候補は探さない");
+    await setOutput({ found: "false", count: "0" });
+  } else {
+    const newsData = JSON.parse(await readFile(newsFile, "utf8"));
+    const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
+    const registeredNumbers = collectRegisteredNewsNumbers([COMMERCIALS, MEMBER_ACTIVITIES, GROUP_ACTIVITIES]);
+    const result = buildReviewCandidates({ newsData, registeredNumbers, today });
+    if (outFile) await writeFile(outFile, `${JSON.stringify(result, null, 2)}\n`, "utf8");
+    const newCount = result.candidates.filter((candidate) => candidate.isNew).length;
+    console.log(`候補 ${result.candidates.length}件（新しい候補 ${newCount}件）`);
+    const text = describeCandidatesForIssue(result);
+    if (text && reportFile) await appendFile(reportFile, text, "utf8");
+    await setOutput({ found: newCount > 0 && Boolean(reportFile) ? "true" : "false", count: String(newCount) });
+  }
+} catch (error) {
+  console.log(`候補を探す途中で失敗しました（${error?.message ?? error}）。ほかの更新は続けます`);
+  await setOutput({ found: "false", count: "0" });
+}

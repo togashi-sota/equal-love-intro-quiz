@@ -376,6 +376,7 @@ import {
 // 起動時に読むのは小さな入口だけ。データ（約 440KB）と画面のプログラムは、［聖地巡礼］を押したとき・共有リンクで開いたときに読み込む
 import { initSeichiEntry, openSeichiSpotFromOutside } from "./seichiEntry.js";
 import { initPhotoStudioEntry } from "./photoStudioEntry.js";
+import { initAppUpdatesPanel } from "./appUpdatesPanel.js";
 
 // センターお祝いポップアップのDOM要素参照と、「見た！」ボタンのイベント登録。
 // 下の「センターお祝いポップアップの表示判定」より前に用意しておく必要があるため、
@@ -6597,6 +6598,14 @@ initSeichiEntry({
 // 【2026-12-03新設】推しフォトスタジオ。入口はホームの「推しフォトスタジオ」のカード（#photo-studio-home-link）。
 // 中身（js/photoStudioScreen.js・フレームの部品・IndexedDB）は開いたときに初めて読み込む（js/photoStudioEntry.js）。
 // 写真はこの端末の中（IndexedDB）だけ。Firebase のバックアップとは混ぜない。
+// 【2026-12-04新設】アプリに最近追加された情報（行き先は全体検索と同じ openSearchTarget で開く）
+initAppUpdatesPanel({
+  entryButton: document.getElementById("app-updates-home-link"),
+  dialog: document.getElementById("app-updates-dialog"),
+  openTarget: (target) => openSearchTarget(target),
+  playClickSound,
+});
+
 initPhotoStudioEntry({
   elements: {
     screen: document.getElementById("photo-studio-screen"),

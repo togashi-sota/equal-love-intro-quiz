@@ -515,6 +515,10 @@ const APP_SHELL_FILES = [
   // 【2026-12-03新設】推しフォトスタジオ・写真フレーム（入口だけを起動時に読み込み、ほかは開いたときに読み込む。オフラインでも開けるよう、ここに入れる）
   "./css/photoStudio.css",
   "./js/photoStudioEntry.js",
+  // 【2026-12-04新設】アプリに最近追加された情報
+  "./css/appUpdates.css",
+  "./js/appUpdatesPanel.js",
+  "./js/data/appUpdates.js",
   "./js/photoStudioScreen.js",
   "./js/photoStudioStore.js",
   "./js/photoFrameModel.js",

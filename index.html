@@ -60,6 +60,8 @@
   <link rel="stylesheet" href="css/seichi.css">
   <!-- 【2026-12-03新設】推しフォトスタジオ・写真フレーム（ホームの入口のカードも） -->
   <link rel="stylesheet" href="css/photoStudio.css">
+  <!-- 【2026-12-04新設】アプリに最近追加された情報（ホームの小さな入口とダイアログ） -->
+  <link rel="stylesheet" href="css/appUpdates.css">
   <!-- 【2026-11-02追加】CD・特典映像図鑑（#cd-bonus-screen・#cd-bonus-detail-screen） -->
   <link rel="stylesheet" href="css/cdBonus.css">
   <!-- 【R11-qa】質問AI（#qa-screen・ホームの #qa-home-link）。2026-11-03 -->
@@ -407,6 +409,10 @@
           <span class="home-chevron" aria-hidden="true">›</span>
         </button>
       </div>
+      <!-- 【2026-12-04新設】アプリに最近追加された情報（js/appUpdatesPanel.js・データは js/data/appUpdates.js）。
+           ＝LOVE 公式の NEWS とは別物。ホームを長くしないよう、1行の小さな文字のボタンだけ -->
+      <p class="home-app-updates-row"><button id="app-updates-home-link" class="home-app-updates-link" type="button">アプリに最近追加された情報</button></p>
+      <dialog id="app-updates-dialog" class="app-updates-dialog" aria-labelledby="app-updates-title"></dialog>
 
       <!-- 必要なときだけの案内（js/homeScreen.js の buildHomeDataAlert）：音源が1曲も無い／バックアップに書き込めていない。
            問題なく遊べるときは何も出さない（「最新版です」とは言わない。端末だけでは判定できないため）。押すとデータの箱へ。 -->

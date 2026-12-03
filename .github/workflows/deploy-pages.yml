@@ -90,6 +90,15 @@ jobs:
           esac
           node scripts/news/refresh-news.mjs             --trigger "$TRIGGER"             --previous-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-news.json"             --report "$RUNNER_TEMP/news-issue.md"
 
+      # 【2026-12-04追加】確認待ちの候補（最新情報の題から。外へはアクセスしない・図鑑には入れない・失敗してもほかを止めない）
+      # 候補の JSON は公開しない場所（$RUNNER_TEMP）に置く。新しい候補があれば、最新情報の Issue に「新しい候補 N件」を足す
+      - name: 確認待ちの候補を探す
+        id: candidates
+        if: always() && steps.news.outputs.wrote == 'true'
+        continue-on-error: true
+        run: |
+          node scripts/candidates/find-candidates.mjs --news-file data/official-news.json --out "$RUNNER_TEMP/review-candidates.json" --report "$RUNNER_TEMP/news-issue.md"
+
       # 【2026-11-24追加】＝LOVEカレンダー（公式 SCHEDULE。YouTube・最新情報とは独立。失敗してもほかの手順は続ける）
       # 前のデータ＝git の土台（data/calendar/official-schedule-seed.json）＋公開中のデータ。消さずに足す。git にはコミットしない
       # 公開するかどうかの判断（YouTube・最新情報）は変えない。カレンダーは、そのときの公開に一緒に載るだけ
@@ -179,7 +188,7 @@ jobs:
 
       # 【2026-11-03追加・R11 D】＝LOVE 最新情報の知らせ（YouTube とは別の題。この手順が失敗しても公開は止めない）
       - name: 知らせる（Issue・＝LOVE 最新情報）
-        if: always() && (steps.news.outputs.alert == 'true' || steps.news.outcome == 'failure')
+        if: always() && (steps.news.outputs.alert == 'true' || steps.news.outcome == 'failure' || steps.candidates.outputs.found == 'true')
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
