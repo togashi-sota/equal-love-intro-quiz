@@ -1,0 +1,327 @@
+// 聖地巡礼モードの「巡礼アルバムのバックアップ・復元」を担当するファイル（2026-12-03新設・第2段階）。
+// 使うときだけ読み込む（js/seichiPhotoEntry.js の import()）。アプリのバックアップ（Firebase）とは混ぜない・どこへも送らない。
+//
+// ファイルの形（ふつうの JSON。1つのファイル）：
+//   {"format":"equal-love-seichi-backup","version":1,"exportedAt":"…","records":{ 行きたい・訪問の記録・ルート },"photoCount":N,"photos":[
+//   {"photoId":…,"spotId":…,"visitId":…,"date":…,"memo":…,"createdAt":…,"width":…,"height":…,"type":"image/jpeg","data":"（JPEG を base64 にした文字）"},
+//   …（1枚ずつ1行）
+//   ]}
+// 全体として正しい JSON だが、写真を1枚ずつ1行に置いている。読むときは少しずつ（1行ずつ）読み、
+// 写真の文字を一度に全部メモリーに持たない（iPhone で大きなファイルを開いてもアプリが落ちにくいように）。
+// 1行ずつ読めない形（ほかの道具で整形した など）のときだけ、全体を JSON として読む（大きすぎるときは読まない）。
+//
+// 復元は「足すだけ」：訪問の記録は store.mergeFrom（同じ visitId は今の端末の方を残す）、写真は同じ photoId があれば足さない。
+// 途中で失敗しても、今ある記録・写真は消さない（書き換えない）。
+import { sanitizeSeichiState } from "./seichiStore.js";
+import { sanitizePhotoMeta } from "./seichiPhotoStore.js";
+
+export const BACKUP_FORMAT = "equal-love-seichi-backup";
+export const BACKUP_VERSION = 1;
+export const BACKUP_MAX_PHOTO_BYTES = 20 * 1024 * 1024; // 1枚の写真の上限（base64 を戻した大きさ）
+export const BACKUP_MAX_WHOLE_JSON_BYTES = 80 * 1024 * 1024; // 1行ずつ読めないファイルを丸ごと読む上限
+const READ_CHUNK_BYTES = 4 * 1024 * 1024;
+// 1行の長さの上限（文字数）。写真1枚の行（上限 20MB の base64 ≒ 27M 文字）より少し長く。改行の無い大きなファイルで止まるため
+const MAX_LINE_CHARS = 32 * 1024 * 1024;
+class LineTooLongError extends Error {}
+const BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/;
+
+export class SeichiBackupError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.name = "SeichiBackupError";
+    this.code = code; // not-backup ／ version ／ broken ／ too-large
+  }
+}
+
+export function backupErrorText(error) {
+  const code = error?.code;
+  if (code === "version") return "このバックアップは、新しい版のアプリで作られたため読めません。アプリを新しくしてから、もう一度お試しください。今の記録は変わっていません。";
+  if (code === "too-large") return "このファイルは大きすぎるため、読み込めませんでした。今の記録は変わっていません。";
+  if (code === "not-backup") return "このファイルは、聖地巡礼のバックアップではありません。今の記録は変わっていません。";
+  return "このファイルは壊れているため、読み込めませんでした。今の記録は変わっていません。";
+}
+
+// ファイルの名前（日付だけ。名前・場所は入れない）
+export function backupFileName(now = new Date()) {
+  const japan = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  return `equal-love-seichi-backup-${japan.toISOString().slice(0, 10).replace(/-/g, "")}.json`;
+}
+
+// Blob → base64（"data:…;base64," の後ろだけ）
+export function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+function photoLine(meta, base64) {
+  return JSON.stringify({
+    photoId: meta.photoId,
+    spotId: meta.spotId,
+    visitId: meta.visitId,
+    date: meta.date,
+    memo: meta.memo,
+    createdAt: meta.createdAt,
+    width: meta.width,
+    height: meta.height,
+    type: "image/jpeg",
+    data: base64,
+  });
+}
+
+// バックアップのファイル（Blob）を作る。records：store.snapshot()、photos：写真の記録（blob 付き）の配列。
+// 写真の文字は1枚ずつ作り、すぐ Blob にまとめる（全部の写真の文字を同時にメモリーに持たない）。onProgress(済んだ枚数, 全部)
+export async function buildBackupBlob({ records, photos = [], now = new Date(), onProgress = () => {} }) {
+  const cleanRecords = sanitizeSeichiState(records);
+  const header = JSON.stringify({
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    exportedAt: now.toISOString(),
+    note: "＝LOVE 聖地巡礼モードのバックアップ（この端末の記録と写真）。写真・メモ・訪問日が入っています。ほかの人に送らないでください。",
+    records: cleanRecords,
+    photoCount: photos.length,
+  });
+  // 先頭は header の最後の } の前に "photos":[ を続ける
+  let blob = new Blob([`${header.slice(0, -1)},"photos":[\n`], { type: "application/json" });
+  let written = 0;
+  for (const photo of photos) {
+    const meta = sanitizePhotoMeta(photo);
+    if (!meta || !(photo.blob instanceof Blob)) continue;
+    const base64 = await blobToBase64(photo.blob);
+    blob = new Blob([blob, `${written > 0 ? ",\n" : ""}${photoLine(meta, base64)}`], { type: "application/json" });
+    written += 1;
+    onProgress(written, photos.length);
+  }
+  blob = new Blob([blob, "\n]}\n"], { type: "application/json" });
+  return { blob, photoCount: written, records: cleanRecords };
+}
+
+// ---- 読む ----
+
+// 写真の行を確かめる（data は base64 のまま。足すときに Blob に戻す）
+function parsePhotoItem(item) {
+  const meta = sanitizePhotoMeta(item);
+  if (!meta || typeof item.data !== "string" || item.data.length === 0 || item.data.length % 4 !== 0 || !BASE64_PATTERN.test(item.data)) return null;
+  if ((item.data.length / 4) * 3 > BACKUP_MAX_PHOTO_BYTES) return null;
+  return { meta, data: item.data };
+}
+
+function checkHeader(header) {
+  if (!header || typeof header !== "object" || header.format !== BACKUP_FORMAT) throw new SeichiBackupError("not-backup", "形が違う");
+  if (!Number.isInteger(header.version) || header.version > BACKUP_VERSION) throw new SeichiBackupError("version", "新しい版");
+}
+
+// ファイルを少しずつ読み、1行ずつ渡す（UTF-8 の文字の途中で切れても TextDecoder の stream でつなぐ）
+async function forEachLine(file, onLine, chunkBytes = READ_CHUNK_BYTES) {
+  const decoder = new TextDecoder("utf-8");
+  let rest = "";
+  for (let start = 0; start < file.size; start += chunkBytes) {
+    const buffer = await file.slice(start, Math.min(file.size, start + chunkBytes)).arrayBuffer();
+    rest += decoder.decode(buffer, { stream: start + chunkBytes < file.size });
+    if (rest.length > MAX_LINE_CHARS && rest.indexOf("\n") < 0) throw new LineTooLongError("1行が長すぎる");
+    let newline = rest.indexOf("\n");
+    while (newline >= 0) {
+      const line = rest.slice(0, newline);
+      rest = rest.slice(newline + 1);
+      if ((await onLine(line)) === false) return;
+      newline = rest.indexOf("\n");
+    }
+  }
+  rest += decoder.decode();
+  if (rest.length > 0) await onLine(rest);
+}
+
+// 1行ずつの形で読む。onPhoto(写真) を1枚ずつ呼ぶ（null を返すと読むのをやめる）。戻り値：{ header, records, photoCount, invalidPhotos }
+// 1行ずつの形でなければ null（呼ぶ側が丸ごと読む）
+async function readLineFormat(file, onPhoto, chunkBytes) {
+  let header = null;
+  let records = null;
+  let state = "header"; // header → photos → end
+  let photoCount = 0;
+  let invalidPhotos = 0;
+  let lineFormat = true; // 先頭の行が「1行ずつの形」か（違えば、丸ごと読む方へ）
+  let stopped = false; // 呼ぶ側が止めた（容量が足りない など）
+  try {
+    await forEachLine(
+      file,
+      async (rawLine) => {
+        const line = rawLine.trim();
+        if (state === "header") {
+          if (!line.endsWith('"photos":[')) {
+            lineFormat = false;
+            return false;
+          }
+          try {
+            header = JSON.parse(`${line.slice(0, -'"photos":['.length).replace(/,$/, "")}}`);
+          } catch {
+            lineFormat = false;
+            return false;
+          }
+          checkHeader(header);
+          records = sanitizeSeichiState(header.records);
+          state = "photos";
+          return true;
+        }
+        if (state === "photos") {
+          if (line === "") return true;
+          if (line === "]}") {
+            state = "end";
+            return true;
+          }
+          let item;
+          try {
+            item = JSON.parse(line.replace(/,$/, ""));
+          } catch {
+            // 先頭は正しいのに写真の行が読めない：途中で切れた・壊れたファイル
+            throw new SeichiBackupError("broken", "写真の行が読めない");
+          }
+          const photo = parsePhotoItem(item);
+          if (!photo) {
+            invalidPhotos += 1;
+            return true;
+          }
+          photoCount += 1;
+          if ((await onPhoto(photo)) === null) {
+            stopped = true;
+            return false;
+          }
+          return true;
+        }
+        // 終わりの "]}" の後ろは空の行だけ
+        if (line !== "") throw new SeichiBackupError("broken", "終わりの後ろに文字がある");
+        return true;
+      },
+      chunkBytes,
+    );
+  } catch (error) {
+    // 改行の無い大きなファイル：先頭（header）を読んでいる途中なら、1行ずつの形ではない（丸ごと読む方へ）
+    if (error instanceof LineTooLongError) {
+      if (state === "header") return null;
+      throw new SeichiBackupError("too-large", "1行が長すぎる");
+    }
+    throw error;
+  }
+  if (!lineFormat || state === "header") return null;
+  if (!stopped && state !== "end") throw new SeichiBackupError("broken", "途中で終わっている");
+  return { header, records, photoCount, invalidPhotos };
+}
+
+// 丸ごと JSON として読む（1行ずつの形でないファイル）
+async function readWholeJson(file, onPhoto) {
+  if (file.size > BACKUP_MAX_WHOLE_JSON_BYTES) throw new SeichiBackupError("too-large", "大きすぎる");
+  let data;
+  try {
+    data = JSON.parse(await file.text());
+  } catch {
+    throw new SeichiBackupError("not-backup", "JSON ではない");
+  }
+  checkHeader(data);
+  const records = sanitizeSeichiState(data.records);
+  let photoCount = 0;
+  let invalidPhotos = 0;
+  for (const item of Array.isArray(data.photos) ? data.photos : []) {
+    const photo = parsePhotoItem(item);
+    if (!photo) {
+      invalidPhotos += 1;
+      continue;
+    }
+    photoCount += 1;
+    if ((await onPhoto(photo)) === null) break;
+  }
+  return { header: data, records, photoCount, invalidPhotos };
+}
+
+// バックアップのファイルを読む。onPhoto({ meta, data }) を写真ごとに呼ぶ（null を返すと止める）。
+// 戻り値：{ exportedAt, records, photoCount, invalidPhotos }。壊れていれば SeichiBackupError
+export async function readBackupFile(file, { onPhoto = () => true, chunkBytes = READ_CHUNK_BYTES } = {}) {
+  if (!file || typeof file.size !== "number" || file.size === 0) throw new SeichiBackupError("not-backup", "空");
+  let result;
+  try {
+    result = await readLineFormat(file, onPhoto, chunkBytes);
+    if (!result) result = await readWholeJson(file, onPhoto);
+  } catch (error) {
+    if (error instanceof SeichiBackupError) throw error;
+    throw new SeichiBackupError("broken", String(error?.message ?? error));
+  }
+  return { exportedAt: typeof result.header?.exportedAt === "string" ? result.header.exportedAt : null, records: result.records, photoCount: result.photoCount, invalidPhotos: result.invalidPhotos };
+}
+
+// 復元の前の確認：ファイルの中身と、この端末の記録・写真との重なりを数える（まだ何も書かない）
+export async function previewBackupFile(file, { seichiStore, existingPhotoIds = new Set(), chunkBytes } = {}) {
+  let duplicatePhotos = 0;
+  const spotIds = new Set();
+  const read = await readBackupFile(file, {
+    chunkBytes,
+    onPhoto: (photo) => {
+      if (existingPhotoIds.has(photo.meta.photoId)) duplicatePhotos += 1;
+      spotIds.add(photo.meta.spotId);
+      return true;
+    },
+  });
+  const current = seichiStore?.snapshot?.() ?? { visits: [], routes: [], wish: {} };
+  const currentVisitIds = new Set(current.visits.map((visit) => visit.visitId));
+  const currentRouteIds = new Set(current.routes.map((route) => route.routeId));
+  return {
+    exportedAt: read.exportedAt,
+    visits: read.records.visits.length,
+    duplicateVisits: read.records.visits.filter((visit) => currentVisitIds.has(visit.visitId)).length,
+    wish: Object.keys(read.records.wish).length,
+    routes: read.records.routes.length,
+    duplicateRoutes: read.records.routes.filter((route) => currentRouteIds.has(route.routeId)).length,
+    photos: read.photoCount,
+    duplicatePhotos,
+    invalidPhotos: read.invalidPhotos,
+    photoSpotIds: [...spotIds],
+  };
+}
+
+// 復元する（足すだけ）。seichiStore：js/seichiStore.js の記録、photoStore：js/seichiPhotoStore.js、
+// makeImages(blob)：写真を描き直して保存用・一覧用を作る（js/seichiPhotoImage.js の processPhotoFile）。
+// 戻り値：{ records: { added, skipped, saved }, photos: { added, skipped, failed, stopped（容量など）}, error }
+export async function restoreBackupFile(file, { seichiStore, photoStore, makeImages, chunkBytes, onProgress = () => {} }) {
+  const photos = { added: 0, skipped: 0, failed: 0, stopped: null };
+  let records = null;
+  // 1. 先に全部を読んで形を確かめる（壊れたファイルなら、何も書かない）
+  const preview = await readBackupFile(file, { chunkBytes, onPhoto: () => true });
+  // 2. 訪問の記録・行きたい・ルート（上書きしない）
+  records = seichiStore.mergeFrom(preview.records);
+  // 3. 写真を1枚ずつ
+  let done = 0;
+  await readBackupFile(file, {
+    chunkBytes,
+    onPhoto: async ({ meta, data }) => {
+      done += 1;
+      onProgress(done, preview.photoCount);
+      try {
+        const existing = await photoStore.get(meta.photoId);
+        if (existing) {
+          photos.skipped += 1;
+          return true;
+        }
+        const images = await makeImages(base64ToJpegBlob(data));
+        const result = await photoStore.addRestored(meta, images);
+        if (result === "added") photos.added += 1;
+        else photos.skipped += 1;
+        return true;
+      } catch (error) {
+        if (error?.code === "quota" || error?.code === "limit") {
+          photos.stopped = error.code;
+          return null; // 容量が足りない：ここで止める（足した分は残る・今ある写真は消えない）
+        }
+        photos.failed += 1; // その1枚だけ飛ばす（読めない画像など）
+        return true;
+      }
+    },
+  });
+  return { records, photos, invalidPhotos: preview.invalidPhotos };
+}
+
+function base64ToJpegBlob(base64) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type: "image/jpeg" });
+}

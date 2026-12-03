@@ -1,0 +1,5917 @@
+// 聖地巡礼モードの「作品の中の登場」のデータ（spotId で js/data/seichiSpots.js の場所につなぐ）。
+// 【このファイルは tools/seichi/import-research.mjs が作る。手で直さない】
+//   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
+// 決まった値の意味は js/seichiSchema.js。
+//
+// 【件数】登場 239 件（live 87・youtube 58・mv 34・event 15・tv 14・magazine 10・sns 7・radio 7・collab 6・ad 1）
+//
+// 【決まり】
+// - songIds は js/data/songs.js、memberIds は js/data/members.js、liveId は js/data/liveHistory.js の id（無ければ [] ／ null）
+//   memberIds が空 [] の登場は「グループ全体」（メンバー別の検索では「グループ全体の場所も表示」を選んだときだけ出す）
+// - timeSeconds（動画の再生位置）は、公式の動画の画面を見て、参照の写真と一致を確かめたときだけ数を入れる。推測で作らない（確かめ方：C:EqualLove-seichi-researchMV_TIMES_LOG.md）
+// - SNS の投稿は post: { url, author, postedAt, platform, accessible } を付ける。本文・写真は写さない。
+//   ログインが要るなどで投稿を開けなかったときは accessible: false（URL が分からなければ url: null）
+// - scene・shotHint・evidence は自分の言葉で短く（他サイトの文を写さない）
+export const SEICHI_APPEARANCES = [
+  {
+    "appearanceId": "mt-moiwa--ryuseigun",
+    "spotId": "mt-moiwa",
+    "kind": "mv",
+    "title": "髙松瞳・齊藤なぎさ「流星群」MV",
+    "date": null,
+    "songIds": [
+      "ryuseigun"
+    ],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "saito-nagisa"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=FbMXfjeUXXA",
+    "timeSeconds": 262,
+    "scene": "2 人の旅の終わりに、山の上の展望台で夜景を見る場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地まとめ 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（流星群）",
+        "url": "https://miruwz7.blog.jp/archives/20787560.html"
+      },
+      {
+        "label": "イコラブ＠プレス（流星群 ロケ地まとめ）",
+        "url": "https://equallove-2017.blog.jp/archives/24976800.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "hokkai-kitayell--8th-tour",
+    "spotId": "hokkai-kitayell",
+    "kind": "live",
+    "title": "＝LOVE 8th ANNIVERSARY PREMIUM TOUR 北海道公演",
+    "date": "2025-11-22",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/feature/specialsite_8thconcert",
+    "timeSeconds": null,
+    "scene": "8周年ツアーの北海道公演（11月22日・23日の2日間）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式特設サイトの SCHEDULE",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 8周年ツアー特設サイト（SCHEDULE）",
+        "url": "https://equal-love.jp/feature/specialsite_8thconcert"
+      }
+    ]
+  },
+  {
+    "appearanceId": "old-temiya-line--ryuseigun",
+    "spotId": "old-temiya-line",
+    "kind": "mv",
+    "title": "髙松瞳・齊藤なぎさ「流星群」MV",
+    "date": null,
+    "songIds": [
+      "ryuseigun"
+    ],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "saito-nagisa"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=FbMXfjeUXXA",
+    "timeSeconds": 38,
+    "scene": "2 人が小樽の街を旅する場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地まとめ 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（流星群）",
+        "url": "https://miruwz7.blog.jp/archives/20787560.html"
+      },
+      {
+        "label": "イコラブ＠プレス（流星群 ロケ地まとめ）",
+        "url": "https://equallove-2017.blog.jp/archives/24976800.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "otaru-canal--ryuseigun",
+    "spotId": "otaru-canal",
+    "kind": "mv",
+    "title": "髙松瞳・齊藤なぎさ「流星群」MV",
+    "date": null,
+    "songIds": [
+      "ryuseigun"
+    ],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "saito-nagisa"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=FbMXfjeUXXA",
+    "timeSeconds": 47,
+    "scene": "2 人が小樽の街を旅する場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地まとめ 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（流星群）",
+        "url": "https://miruwz7.blog.jp/archives/20787560.html"
+      },
+      {
+        "label": "イコラブ＠プレス（流星群 ロケ地まとめ）",
+        "url": "https://equallove-2017.blog.jp/archives/24976800.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "chitose-outlet-mall-rera--hokkaido-tabi-2022",
+    "spotId": "chitose-outlet-mall-rera",
+    "kind": "youtube",
+    "title": "Vlog）全国ツアー初日翌日！２人で北海道を満喫しました♡【北海道旅#1】",
+    "date": "2022-04-17",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=tSU-TMf1mE0",
+    "timeSeconds": null,
+    "scene": "全国ツアー北海道公演の翌日、大谷映美里と佐々木舞香が千歳のアウトレットで買い物",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "目次の「千歳のアウトレット」から施設を推定",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=tSU-TMf1mE0"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tomakomai-civic-hall--tour-2022-opening",
+    "spotId": "tomakomai-civic-hall",
+    "kind": "live",
+    "title": "全国ツアー2022「どう考えても、君ってイコラブのこと好きじゃん」北海道公演（ツアー初日）",
+    "date": "2022-04-03",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-nationwide-tour-2022",
+    "url": "https://equal-love.jp/news/detail/4971",
+    "timeSeconds": null,
+    "scene": "全国ツアー2022の初日",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー2022 開催決定）",
+        "url": "https://equal-love.jp/news/detail/4971"
+      }
+    ]
+  },
+  {
+    "appearanceId": "es-con-field-hokkaido--first-pitch-mini-live-2025",
+    "spotId": "es-con-field-hokkaido",
+    "kind": "event",
+    "title": "北海道日本ハムファイターズ×千葉ロッテ戦 ＝LOVE スペシャルミニライブ・ファーストピッチ（髙松瞳）",
+    "date": "2025-09-22",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/9983",
+    "timeSeconds": null,
+    "scene": "＝LOVE のミニライブと、髙松瞳のファーストピッチ（球団の呼び方）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式ニュース",
+    "sources": [
+      {
+        "label": "＝LOVE 公式ニュース",
+        "url": "https://equal-love.jp/news/detail/9983"
+      }
+    ]
+  },
+  {
+    "appearanceId": "sendai-sunplaza-hall--tour-2022",
+    "spotId": "sendai-sunplaza-hall",
+    "kind": "live",
+    "title": "全国ツアー2022「どう考えても、君ってイコラブのこと好きじゃん」宮城公演",
+    "date": "2022-04-16",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-nationwide-tour-2022",
+    "url": "https://equal-love.jp/news/detail/4971",
+    "timeSeconds": null,
+    "scene": "全国ツアー2022の宮城公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー2022 開催決定）",
+        "url": "https://equal-love.jp/news/detail/4971"
+      }
+    ]
+  },
+  {
+    "appearanceId": "sendai-sunplaza-hall--trigger-tour-2023",
+    "spotId": "sendai-sunplaza-hall",
+    "kind": "live",
+    "title": "全国ツアー2023「Today is your Trigger」宮城公演",
+    "date": "2023-02-04",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html",
+    "timeSeconds": null,
+    "scene": "全国ツアー2023の宮城公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "ツアー初日のプレスリリースに日程と会場（開催の報告記事は未確認）",
+    "sources": [
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）全国ツアー2023 福岡公演スタート",
+        "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "rensa-sendai--866-tour",
+    "spotId": "rensa-sendai",
+    "kind": "live",
+    "title": "冬の全国ツアー「866」仙台公演（ツアー初日）",
+    "date": "2019-12-25",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/2322",
+    "timeSeconds": null,
+    "scene": "冬の全国ツアー「866」の初日",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS の公演スケジュール",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（冬の全国ツアー「866」公演スケジュール）",
+        "url": "https://equal-love.jp/news/detail/2322"
+      }
+    ]
+  },
+  {
+    "appearanceId": "xebio-arena-sendai--8th-tour",
+    "spotId": "xebio-arena-sendai",
+    "kind": "live",
+    "title": "＝LOVE 8th ANNIVERSARY PREMIUM TOUR 宮城公演",
+    "date": "2025-10-11",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/feature/specialsite_8thconcert",
+    "timeSeconds": null,
+    "scene": "8周年ツアーの宮城公演（10月11日・12日の2日間）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式特設サイトの SCHEDULE",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 8周年ツアー特設サイト（SCHEDULE）",
+        "url": "https://equal-love.jp/feature/specialsite_8thconcert"
+      }
+    ]
+  },
+  {
+    "appearanceId": "spa-resort-hawaiians--morohashi-x-2018",
+    "spotId": "spa-resort-hawaiians",
+    "kind": "sns",
+    "title": "諸橋沙夏 公式X（元日にスパリゾートハワイアンズ）",
+    "date": "2018-01-01",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://twitter.com/morohashi_sana/status/947820453212471296",
+    "timeSeconds": null,
+    "scene": "元日に訪れ、フラダンス・タヒチアンダンスを習い始めたきっかけの場所だと紹介",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿で施設名を公表（X の公式の埋め込み用ページで投稿を確認）",
+    "post": {
+      "url": "https://twitter.com/morohashi_sana/status/947820453212471296",
+      "author": "諸橋沙夏 公式X",
+      "postedAt": "2018-01-01",
+      "platform": "x",
+      "accessible": true
+    },
+    "sources": [
+      {
+        "label": "諸橋沙夏 公式X（2018-01-01）",
+        "url": "https://twitter.com/morohashi_sana/status/947820453212471296"
+      }
+    ]
+  },
+  {
+    "appearanceId": "latov-iwaki--morohashi-birthday-2026",
+    "spotId": "latov-iwaki",
+    "kind": "event",
+    "title": "ラトブでの諸橋沙夏 生誕祭（特設会場）",
+    "date": "2026-08-03",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "館内に生誕祭の特設会場ができ、＝LOVE の曲も流れていた",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "地域ニュースサイトの記事",
+    "sources": [
+      {
+        "label": "号外NET いわき市（2026-08-03）",
+        "url": "https://iwaki.goguynet.jp/2026/08/03/latov-11/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "hayate-cycle-yotsukura--hand-in-hand",
+    "spotId": "hayate-cycle-yotsukura",
+    "kind": "radio",
+    "title": "復興支援プログラム「Hand in Hand」（TOKYO FM） 颯サイクル編",
+    "date": "2026-11-04",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=EhuKH-BEw5o",
+    "timeSeconds": null,
+    "scene": "ふくしま浜通りサイクルルートの魅力を伝えるレンタサイクル店を取材",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "復興庁の公式動画の説明文に店名（日付は動画の公開日）",
+    "sources": [
+      {
+        "label": "復興庁 公式 YouTube（Hand in Hand 颯サイクル・いわきFC 編）",
+        "url": "https://www.youtube.com/watch?v=EhuKH-BEw5o"
+      }
+    ]
+  },
+  {
+    "appearanceId": "asaka-history-museum--sagase-diamond-lily",
+    "spotId": "asaka-history-museum",
+    "kind": "mv",
+    "title": "＝LOVE「探せ ダイヤモンドリリー」MV",
+    "date": "2019-03-25",
+    "songIds": [
+      "sagase-diamond-lily"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=t5r0rNwjXQU",
+    "timeSeconds": 67,
+    "scene": "明治時代の校舎の中で、メンバーが踊る場面がある、とされる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "施設側のロケ撮影協力の告知",
+    "sources": [
+      {
+        "label": "安積歴史博物館 お知らせ（ロケ撮影協力）",
+        "url": "https://anrekihaku.or.jp/news/1364.html"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「探せ ダイヤモンドリリー」（説明欄）",
+        "url": "https://www.youtube.com/watch?v=t5r0rNwjXQU"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fun-eat-makers-okuma--hand-in-hand",
+    "spotId": "fun-eat-makers-okuma",
+    "kind": "radio",
+    "title": "復興支援プログラム「Hand in Hand」（TOKYO FM） 大熊町・農業の6次化複合施設",
+    "date": "2026-01-26",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=o8r2rh5TETA",
+    "timeSeconds": null,
+    "scene": "野菜の栽培・加工・レストランをまとめた施設を取材",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "復興庁の公式動画の説明文に施設名（日付は動画の公開日）",
+    "sources": [
+      {
+        "label": "復興庁 公式 YouTube（Hand in Hand 大熊町 FUN EAT MAKERS 編）",
+        "url": "https://www.youtube.com/watch?v=o8r2rh5TETA"
+      }
+    ]
+  },
+  {
+    "appearanceId": "shokujidokoro-ikedaya-okuma--hand-in-hand",
+    "spotId": "shokujidokoro-ikedaya-okuma",
+    "kind": "radio",
+    "title": "復興支援プログラム「Hand in Hand」（TOKYO FM） 相馬・大熊・浪江の復興ストーリー",
+    "date": "2024-09-26",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=UpNjY7lK6xU",
+    "timeSeconds": null,
+    "scene": "大熊町の特定復興再生拠点区域にできた食事処の店主を取材",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "復興庁の公式動画の説明文に店名（日付は動画の公開日）",
+    "sources": [
+      {
+        "label": "復興庁 公式 YouTube（Hand in Hand 相馬・大熊・浪江編）",
+        "url": "https://www.youtube.com/watch?v=UpNjY7lK6xU"
+      }
+    ]
+  },
+  {
+    "appearanceId": "baum-house-yonomori--hand-in-hand",
+    "spotId": "baum-house-yonomori",
+    "kind": "radio",
+    "title": "復興支援プログラム「Hand in Hand」（TOKYO FM） 富岡町・夜の森 復興を支えるバウムクーヘン",
+    "date": "2025-10-24",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=wjt0wrzUg4k",
+    "timeSeconds": null,
+    "scene": "地元の米粉を使ったバウムクーヘンのお店の代表を取材",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "復興庁の公式動画の説明文に店名（日付は動画の公開日）",
+    "sources": [
+      {
+        "label": "復興庁 公式 YouTube（Hand in Hand 富岡町・夜の森編）",
+        "url": "https://www.youtube.com/watch?v=wjt0wrzUg4k"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tougei-no-mori-obori--hand-in-hand",
+    "spotId": "tougei-no-mori-obori",
+    "kind": "radio",
+    "title": "復興支援プログラム「Hand in Hand」（TOKYO FM） 相馬・大熊・浪江の復興ストーリー",
+    "date": "2024-09-26",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=UpNjY7lK6xU",
+    "timeSeconds": null,
+    "scene": "大堀相馬焼の窯元・春山窯の小野田利治さんの案内で、再開した陶芸の杜おおぼりを訪ねた（陶芸体験の写真もある）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "復興庁の公式動画の説明文に窯元の名前（日付は動画の公開日）",
+    "sources": [
+      {
+        "label": "復興庁 公式 YouTube（Hand in Hand 相馬・大熊・浪江編）",
+        "url": "https://www.youtube.com/watch?v=UpNjY7lK6xU"
+      }
+    ]
+  },
+  {
+    "appearanceId": "michi-no-eki-namie--hand-in-hand",
+    "spotId": "michi-no-eki-namie",
+    "kind": "radio",
+    "title": "復興支援プログラム「Hand in Hand」（TOKYO FM） 浪江町編・日本代表チームを“食”で支えた料理人",
+    "date": "2026-09-17",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=hA8Dn-PKlno",
+    "timeSeconds": null,
+    "scene": "道の駅のフードテラスの総料理長を取材",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "復興庁の公式動画の説明文に施設名（日付は動画の公開日）",
+    "sources": [
+      {
+        "label": "復興庁 公式 YouTube（Hand in Hand 浪江町・富岡町編）",
+        "url": "https://www.youtube.com/watch?v=hA8Dn-PKlno"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fukuso-shokuhin-odaka--hand-in-hand",
+    "spotId": "fukuso-shokuhin-odaka",
+    "kind": "radio",
+    "title": "復興支援プログラム「Hand in Hand」（TOKYO FM） 南相馬市小高区・伝統の小高ハム",
+    "date": "2026-03-21",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=bUwz2z6cIa8",
+    "timeSeconds": null,
+    "scene": "創業160年のハム工場を訪ね、震災からの再建の話を取材",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "復興庁の公式動画の説明文に施設名（日付は動画の公開日）",
+    "sources": [
+      {
+        "label": "復興庁 公式 YouTube（Hand in Hand 南相馬市小高区編）",
+        "url": "https://www.youtube.com/watch?v=bUwz2z6cIa8"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fukushima-prefectural-cultural-center--zenbu-naisho-tour",
+    "spotId": "fukushima-prefectural-cultural-center",
+    "kind": "live",
+    "title": "全国ツアー「全部、内緒。」福島公演",
+    "date": "2021-06-26",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/3931",
+    "timeSeconds": null,
+    "scene": "全国ツアー「全部、内緒。」の福島公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー「全部、内緒。」開催決定）",
+        "url": "https://equal-love.jp/news/detail/3931"
+      }
+    ]
+  },
+  {
+    "appearanceId": "hitachi-seaside-park--luckyfes-2025",
+    "spotId": "hitachi-seaside-park",
+    "kind": "live",
+    "title": "LuckyFes'25（初日・RAINBOW STAGE に出演）",
+    "date": "2025-08-09",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://barks.jp/news/1006490/",
+    "timeSeconds": null,
+    "scene": "初出場の夏フェス",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "BARKS の速報レポートと、会場を記したフェスの告知記事",
+    "sources": [
+      {
+        "label": "BARKS（LuckyFes'25 ＝LOVE 速レポ）",
+        "url": "https://barks.jp/news/1006490/"
+      },
+      {
+        "label": "Skream!（LuckyFes'25 タイムテーブル・会場）",
+        "url": "https://skream.jp/news/2025/06/luckyfes25_timetable.php"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yuki-across--zenbu-naisho-tour",
+    "spotId": "yuki-across",
+    "kind": "live",
+    "title": "全国ツアー「全部、内緒。」茨城公演（ツアー初日）",
+    "date": "2021-05-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/3931",
+    "timeSeconds": null,
+    "scene": "全国ツアー「全部、内緒。」の初日（大ホール）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー「全部、内緒。」開催決定）",
+        "url": "https://equal-love.jp/news/detail/3931"
+      }
+    ]
+  },
+  {
+    "appearanceId": "kinunoyu--noguchi-insta-2025",
+    "spotId": "kinunoyu",
+    "kind": "sns",
+    "title": "野口衣織 Instagram（茨城のきぬの湯）",
+    "date": "2025-12-13",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "温泉でくつろぐオフショットを投稿。施設名と、館内で見つけたおみやげのお菓子を紹介していた",
+    "shotHint": "館内着で撮った写真。館内は撮影できない場所があるので、外観や入口で記念撮影する",
+    "status": "confirmed",
+    "evidence": "本人が投稿で施設名を公表（モデルプレスの記事で確認。投稿そのものはログインが要るため開いていない）",
+    "post": {
+      "url": null,
+      "author": "野口衣織 公式Instagram",
+      "postedAt": "2025-12-13",
+      "platform": "instagram",
+      "accessible": false
+    },
+    "sources": [
+      {
+        "label": "モデルプレス（野口衣織の Instagram 投稿を紹介、2025-12-15）",
+        "url": "https://mdpr.jp/news/detail/4696490"
+      }
+    ]
+  },
+  {
+    "appearanceId": "otajiri-coast--love",
+    "spotId": "otajiri-coast",
+    "kind": "mv",
+    "title": "＝LOVE「＝LOVE」MV",
+    "date": null,
+    "songIds": [
+      "love"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=xOAaBsPaPpY",
+    "timeSeconds": 199,
+    "scene": "海岸でのダンスやラストの場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "旅行サイトの記事・ファンのブログ・Wikipedia が一致",
+    "sources": [
+      {
+        "label": "トラベルjp（うのしまヴィラ前の海岸の記事）",
+        "url": "https://www.travel.co.jp/guide/article/29623/"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（＝LOVE）",
+        "url": "https://miruwz7.blog.jp/archives/20780508.html"
+      },
+      {
+        "label": "Wikipedia「=LOVE (曲)」（MV の撮影地の記載）",
+        "url": "https://ja.wikipedia.org/wiki/=LOVE_(曲)"
+      }
+    ]
+  },
+  {
+    "appearanceId": "utsunomiya-zoo--tochibura-2024-11",
+    "spotId": "utsunomiya-zoo",
+    "kind": "tv",
+    "title": "魅せます！とちブラ（とちぎテレビ・栃木県広報番組） 2024 #11「動物たちと触れ合おう！」",
+    "date": "2024-06-29",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "動物たちと触れ合うロケ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の公式Xで施設名を公表（栃木県公式 YouTube の動画は現在非公開）",
+    "post": {
+      "url": "https://x.com/saitou_kiara/status/1810280955506229472",
+      "author": "齋藤樹愛羅 公式X",
+      "postedAt": "2024-07-08",
+      "platform": "x",
+      "accessible": true
+    },
+    "sources": [
+      {
+        "label": "齋藤樹愛羅 公式X（2024-07-08）",
+        "url": "https://x.com/saitou_kiara/status/1810280955506229472"
+      }
+    ]
+  },
+  {
+    "appearanceId": "wakatake-no-mori-wakayama-farm--tochibura-2025-3",
+    "spotId": "wakatake-no-mori-wakayama-farm",
+    "kind": "tv",
+    "title": "魅せます！とちブラ（とちぎテレビ・栃木県広報番組） 2025 #3「若竹の杜」",
+    "date": "2025-04-19",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "竹林を散歩して竹の種類や使い方を学ぶ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "栃木県公式Xの告知（YouTube の動画は現在非公開）",
+    "sources": [
+      {
+        "label": "栃木県 公式X（とちブラ「若竹の杜」告知、2025-04-18）",
+        "url": "https://twitter.com/pref_tochigi/status/1913140442167988700"
+      }
+    ]
+  },
+  {
+    "appearanceId": "oya-history-museum--ano-ko-complex",
+    "spotId": "oya-history-museum",
+    "kind": "mv",
+    "title": "＝LOVE「あの子コンプレックス」MV",
+    "date": "2022-04-30",
+    "songIds": [
+      "ano-ko-complex"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=ShbfYtAPXuI",
+    "timeSeconds": null,
+    "scene": "石の採掘場跡とみられる空間で、メンバーが歌う場面がある、とされる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "施設の撮影実績に作品名が載っている（場面の位置はファンの情報）",
+    "sources": [
+      {
+        "label": "大谷資料館 撮影実績",
+        "url": "https://www.oya909.co.jp/as-studio/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tochigi-prefectural-cultural-center--zenbu-naisho-tour",
+    "spotId": "tochigi-prefectural-cultural-center",
+    "kind": "live",
+    "title": "全国ツアー「全部、内緒。」栃木公演",
+    "date": "2021-06-15",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/3931",
+    "timeSeconds": null,
+    "scene": "全国ツアー「全部、内緒。」の栃木公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー「全部、内緒。」開催決定）",
+        "url": "https://equal-love.jp/news/detail/3931"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tempyo-no-oka-park--tochibura-2026-3",
+    "spotId": "tempyo-no-oka-park",
+    "kind": "tv",
+    "title": "魅せます！とちブラ（とちぎテレビ・栃木県広報番組） 2026 #3「とちぎでお花見」",
+    "date": "2026-04-18",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=w568Qw-pOE0",
+    "timeSeconds": null,
+    "scene": "次々と咲く桜のリレーを楽しむお花見",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "栃木県公式 YouTube の説明文",
+    "sources": [
+      {
+        "label": "栃木県公式 YouTube「15Tube」（とちブラ 2026 #3 の説明文）",
+        "url": "https://www.youtube.com/watch?v=w568Qw-pOE0"
+      }
+    ]
+  },
+  {
+    "appearanceId": "imoya-kaneki--tochibura-2024-34",
+    "spotId": "imoya-kaneki",
+    "kind": "tv",
+    "title": "魅せます！とちブラ（とちぎテレビ・栃木県広報番組） 2024 #34「芋スイーツを食べつくせ！」",
+    "date": "2024-12-14",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "県内の芋スイーツを食べ比べ、このお店の芋キューブシューがお気に入りと紹介",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "栃木県公式Xの投稿（YouTube の動画は現在非公開）",
+    "sources": [
+      {
+        "label": "栃木県 公式X（とちブラ「芋スイーツ」配信告知、2024-12-23）",
+        "url": "https://twitter.com/pref_tochigi/status/1870982655119897020"
+      }
+    ]
+  },
+  {
+    "appearanceId": "nasu-animal-kingdom--tochibura-2024-11",
+    "spotId": "nasu-animal-kingdom",
+    "kind": "tv",
+    "title": "魅せます！とちブラ（とちぎテレビ・栃木県広報番組） 2024 #11「動物たちと触れ合おう！」",
+    "date": "2024-06-29",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "動物たちと触れ合うロケ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の公式Xで施設名を公表（栃木県公式 YouTube の動画は現在非公開）",
+    "post": {
+      "url": "https://x.com/saitou_kiara/status/1810280955506229472",
+      "author": "齋藤樹愛羅 公式X",
+      "postedAt": "2024-07-08",
+      "platform": "x",
+      "accessible": true
+    },
+    "sources": [
+      {
+        "label": "齋藤樹愛羅 公式X（2024-07-08）",
+        "url": "https://x.com/saitou_kiara/status/1810280955506229472"
+      }
+    ]
+  },
+  {
+    "appearanceId": "nasu-highland-park--nakanaori-shu-cream",
+    "spotId": "nasu-highland-park",
+    "kind": "mv",
+    "title": "＝LOVE「仲直りシュークリーム」MV",
+    "date": "2024-07-24",
+    "songIds": [
+      "nakanaori-shu-cream"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=D0SfIi-0Zpo",
+    "timeSeconds": 18,
+    "scene": "アメリカのダイナー風の店で、メンバーがウエイトレス姿で歌い踊る場面がある、とされる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "施設の公式 X の投稿（報道記事で確認）",
+    "sources": [
+      {
+        "label": "リアルサウンド（那須ハイランドパークのロケ地記事）",
+        "url": "https://realsound.jp/2024/08/post-1742452.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "nikko-okaki-kobo--tochibura-2025-45",
+    "spotId": "nikko-okaki-kobo",
+    "kind": "tv",
+    "title": "魅せます！とちブラ（とちぎテレビ・栃木県広報番組） 2025 #45「とちぎの煎餅」",
+    "date": "2026-03-14",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=aGdvxsZJBo8",
+    "timeSeconds": null,
+    "scene": "世界に一つだけのお煎餅づくり（手焼き体験）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "お店の公式の告知と、栃木県公式 YouTube の説明文",
+    "sources": [
+      {
+        "label": "名水の郷 日光おかき工房 公式（とちブラ出演のお知らせ、2026-03-12）",
+        "url": "https://nikkookaki.com/info/6676518"
+      },
+      {
+        "label": "栃木県公式 YouTube「15Tube」（とちブラ 2025 #45 の説明文）",
+        "url": "https://www.youtube.com/watch?v=aGdvxsZJBo8"
+      }
+    ]
+  },
+  {
+    "appearanceId": "ichikai-shibazakura-park--tochibura-2026-3",
+    "spotId": "ichikai-shibazakura-park",
+    "kind": "tv",
+    "title": "魅せます！とちブラ（とちぎテレビ・栃木県広報番組） 2026 #3「とちぎでお花見」",
+    "date": "2026-04-18",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=w568Qw-pOE0",
+    "timeSeconds": null,
+    "scene": "丘一面の芝ざくらを楽しむ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "栃木県公式 YouTube の説明文",
+    "sources": [
+      {
+        "label": "栃木県公式 YouTube「15Tube」（とちブラ 2026 #3 の説明文）",
+        "url": "https://www.youtube.com/watch?v=w568Qw-pOE0"
+      }
+    ]
+  },
+  {
+    "appearanceId": "motegi-showakan--tochibura-2025-22",
+    "spotId": "motegi-showakan",
+    "kind": "tv",
+    "title": "魅せます！とちブラ（とちぎテレビ・栃木県広報番組） 2025 #22「とちぎでレトロ体験」",
+    "date": "2025-09-13",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "昔懐かしの物や駄菓子などの昭和レトロを満喫",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "栃木県公式 YouTube の説明文（現在は非公開）・県公式X",
+    "sources": [
+      {
+        "label": "栃木県 公式X（とちブラ「とちぎでレトロ体験」告知、2025-09-22）",
+        "url": "https://twitter.com/pref_tochigi/status/1969974943124488488"
+      },
+      {
+        "label": "イコラブ＠プレス（とちブラ 2025 #22 のまとめ）",
+        "url": "https://equallove-2017.blog.jp/archives/39344289.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "showa-furusato-mura--tochibura-2025-22",
+    "spotId": "showa-furusato-mura",
+    "kind": "tv",
+    "title": "魅せます！とちブラ（とちぎテレビ・栃木県広報番組） 2025 #22「とちぎでレトロ体験」",
+    "date": "2025-09-13",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "昭和レトロの給食などを体験",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "栃木県公式 YouTube の説明文（現在は非公開）・県公式X",
+    "sources": [
+      {
+        "label": "栃木県 公式X（とちブラ「とちぎでレトロ体験」告知、2025-09-22）",
+        "url": "https://twitter.com/pref_tochigi/status/1969974943124488488"
+      },
+      {
+        "label": "イコラブ＠プレス（とちブラ 2025 #22 のまとめ）",
+        "url": "https://equallove-2017.blog.jp/archives/39344289.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "mentai-park-gunma--mirinya-yt-2026",
+    "spotId": "mentai-park-gunma",
+    "kind": "youtube",
+    "title": "みりにゃと申します。「サファリパークの後のペヤングって最高【夏休み】」",
+    "date": "2026-08-16",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=qZHV-0OGKxQ",
+    "timeSeconds": null,
+    "scene": "サファリパークの帰りに寄り道しためんたいパーク",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "説明文に「めんたいパーク」。どの店舗かは本人が書いておらず、サファリパークとの位置関係からの推定",
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
+        "url": "https://www.youtube.com/watch?v=qZHV-0OGKxQ"
+      },
+      {
+        "label": "群馬サファリパーク公式（周辺スポット：めんたいパーク群馬。住所・地図）",
+        "url": "https://safari.co.jp/spot/mentai-park-gunma/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "lockhart-castle--shukusai",
+    "spotId": "lockhart-castle",
+    "kind": "mv",
+    "title": "＝LOVE「祝祭」MV",
+    "date": "2021-08-26",
+    "songIds": [
+      "shukusai"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=m8WtzVPXxwU",
+    "timeSeconds": null,
+    "scene": "中世のお城を舞台に、演技とダンスが続く",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "メンバー本人の公式ブログ",
+    "sources": [
+      {
+        "label": "大場花菜 公式ブログ「はなまるきぶん」",
+        "url": "https://ameblo.jp/equal-oba/entry-12695538822.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "royal-chester-maebashi--queens",
+    "spotId": "royal-chester-maebashi",
+    "kind": "mv",
+    "title": "＝LOVE「Queens」MV",
+    "date": "2025-10-03",
+    "songIds": [
+      "queens"
+    ],
+    "memberIds": [
+      "saito-kiara",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Pyts1pc0u1A",
+    "timeSeconds": 14,
+    "scene": "大聖堂のような建物の中で 2 人が歌い踊る場面がある、とされる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "施設の運営会社の告知",
+    "sources": [
+      {
+        "label": "メモリードグループ お知らせ（Queens MV のロケ地）",
+        "url": "https://kanto.memolead.co.jp/info/media/002729.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "gunma-safari-park--otani-insta-2026",
+    "spotId": "gunma-safari-park",
+    "kind": "sns",
+    "title": "大谷映美里 Instagram（群馬サファリパーク）",
+    "date": "2026-08-16",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ライオンのぬいぐるみを頭に乗せた写真などを投稿",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人が投稿で施設名を公表（WEBザテレビジョンの記事で確認。投稿は開いていない）",
+    "post": {
+      "url": null,
+      "author": "大谷映美里 公式Instagram",
+      "postedAt": "2026-08-16",
+      "platform": "instagram",
+      "accessible": false
+    },
+    "sources": [
+      {
+        "label": "WEBザテレビジョン（Yahoo!ニュース。大谷映美里の Instagram 投稿を紹介、2026-08-17）",
+        "url": "https://news.yahoo.co.jp/articles/62129c3a09dcc8bf5bf3cea63d38c561a879b377"
+      }
+    ]
+  },
+  {
+    "appearanceId": "gunma-safari-park--mirinya-yt-2026",
+    "spotId": "gunma-safari-park",
+    "kind": "youtube",
+    "title": "みりにゃと申します。「サファリパークの後のペヤングって最高【夏休み】」",
+    "date": "2026-08-16",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=qZHV-0OGKxQ",
+    "timeSeconds": null,
+    "scene": "念願のサファリパークへ行った休日の動画",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "動画の説明文は「サファリパーク」とだけ書いているが、同じ日の本人の Instagram で群馬サファリパークと分かる",
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
+        "url": "https://www.youtube.com/watch?v=qZHV-0OGKxQ"
+      },
+      {
+        "label": "WEBザテレビジョン（Yahoo!ニュース。大谷映美里の Instagram 投稿を紹介、2026-08-17）",
+        "url": "https://news.yahoo.co.jp/articles/62129c3a09dcc8bf5bf3cea63d38c561a879b377"
+      }
+    ]
+  },
+  {
+    "appearanceId": "saitama-city-hall--oba-ambassador-2026",
+    "spotId": "saitama-city-hall",
+    "kind": "event",
+    "title": "さいたま観光大使 委嘱式",
+    "date": "2026-10-01",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "市長から観光大使を委嘱され、観光国際課や議会棟もまわった",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "ASCII.jp の委嘱式の記事",
+    "sources": [
+      {
+        "label": "ASCII.jp（さいたま観光大使の委嘱式の記事、2026-10-31）",
+        "url": "https://ascii.jp/elem/000/004/447/4447144/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "anniversaire-omiya--the-5th",
+    "spotId": "anniversaire-omiya",
+    "kind": "mv",
+    "title": "＝LOVE「The 5th」MV",
+    "date": "2021-11-12",
+    "songIds": [
+      "the-5th"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Q1-yYjZqk7o",
+    "timeSeconds": 6,
+    "scene": "イルミネーションに彩られた街並みでのダンスの場面がある、とされる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 MV の説明欄のロケーション協力の記載",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「The 5th」（説明欄）",
+        "url": "https://www.youtube.com/watch?v=Q1-yYjZqk7o"
+      },
+      {
+        "label": "アニヴェルセル omotte magazine（大宮・柏のロケ地紹介）",
+        "url": "https://www.anniversaire.co.jp/brand/omotte/magazine/life/11347/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "cafe-cervin-omiya--oba-tsunagu-2026",
+    "spotId": "cafe-cervin-omiya",
+    "kind": "magazine",
+    "title": "つなぐ旅〜東日本〜 絶品カフェご飯＆東日本の特産ショッピングの旅（cafe CERVIN＆まるまるひがしにほん編）",
+    "date": "2026-02-13",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://www.experienceeastjapan.jp/other/2602002.html",
+    "timeSeconds": null,
+    "scene": "カフェで人気のランチを味わった",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "記事で店名と訪問を明記",
+    "sources": [
+      {
+        "label": "つなぐ旅〜東日本〜（cafe CERVIN＆まるまるひがしにほん編、2026-02-13）",
+        "url": "https://www.experienceeastjapan.jp/other/2602002.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "saitama-city-museum--oba-tsunagu-2026",
+    "spotId": "saitama-city-museum",
+    "kind": "magazine",
+    "title": "つなぐ旅〜東日本〜 大場花菜さんと一緒にさいたま市で時間旅行！（さいたま市立博物館編）",
+    "date": "2026-02-06",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://www.experienceeastjapan.jp/other/2602001.html",
+    "timeSeconds": null,
+    "scene": "さいたま市の歴史と文化の展示を見てまわった",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "記事で施設名と訪問を明記",
+    "sources": [
+      {
+        "label": "つなぐ旅〜東日本〜（さいたま市立博物館編、2026-02-06）",
+        "url": "https://www.experienceeastjapan.jp/other/2602001.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "marumaru-higashinihon--oba-tsunagu-2026",
+    "spotId": "marumaru-higashinihon",
+    "kind": "magazine",
+    "title": "つなぐ旅〜東日本〜 絶品カフェご飯＆東日本の特産ショッピングの旅（cafe CERVIN＆まるまるひがしにほん編）",
+    "date": "2026-02-13",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://www.experienceeastjapan.jp/other/2602002.html",
+    "timeSeconds": null,
+    "scene": "大宮駅前で東日本各地の特産品を買い物した",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "記事で施設名と訪問を明記",
+    "sources": [
+      {
+        "label": "つなぐ旅〜東日本〜（cafe CERVIN＆まるまるひがしにほん編、2026-02-13）",
+        "url": "https://www.experienceeastjapan.jp/other/2602002.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "omiya-sonic-city--winter-tour-2020",
+    "spotId": "omiya-sonic-city",
+    "kind": "live",
+    "title": "WINTER TOUR『You all are \"My ideal\"』埼玉公演",
+    "date": "2020-12-04",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/3382",
+    "timeSeconds": null,
+    "scene": "冬のツアーの埼玉公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（WINTER TOUR『You all are \"My ideal\"』開催決定）",
+        "url": "https://equal-love.jp/news/detail/3382"
+      }
+    ]
+  },
+  {
+    "appearanceId": "saitama-super-arena--6th-anniversary",
+    "spotId": "saitama-super-arena",
+    "kind": "live",
+    "title": "＝LOVE 6th ANNIVERSARY PREMIUM CONCERT",
+    "date": "2023-10-18",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-6th-anniversary",
+    "url": "https://equal-love.jp/feature/specialsite_6thconcert",
+    "timeSeconds": null,
+    "scene": "デビュー6周年の記念コンサート（10月18日・19日の2日間）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式の6周年コンサート特設サイト",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 6周年コンサート特設サイト",
+        "url": "https://equal-love.jp/feature/specialsite_6thconcert"
+      }
+    ]
+  },
+  {
+    "appearanceId": "saitama-super-arena--timeless-tales-opening",
+    "spotId": "saitama-super-arena",
+    "kind": "live",
+    "title": "ARENA TOUR 2025「～Timeless Tales～」埼玉公演（ツアー初日）",
+    "date": "2025-02-02",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-arena-tour-2025",
+    "url": "https://equal-love.jp/schedule/detail/8924",
+    "timeSeconds": null,
+    "scene": "アリーナツアー2025の初日（昼・夜の2公演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式スケジュールの日程一覧",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（ARENA TOUR 2025「～Timeless Tales～」日程一覧）",
+        "url": "https://equal-love.jp/schedule/detail/8924"
+      }
+    ]
+  },
+  {
+    "appearanceId": "saitama-city-cultural-center--satake-graduation",
+    "spotId": "saitama-city-cultural-center",
+    "kind": "live",
+    "title": "＝LOVE 佐竹のん乃卒業コンサート〜君のいる世界〜（大ホール）",
+    "date": "2021-03-06",
+    "songIds": [],
+    "memberIds": [
+      "satake-nonno"
+    ],
+    "liveId": "live-satake-graduation",
+    "url": "https://natalie.mu/music/news/419121",
+    "timeSeconds": null,
+    "scene": "グループ初の卒業となった佐竹のん乃の卒業コンサート（アプリの公演データでは配信形式の公演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "音楽ナタリーのライブレポート",
+    "sources": [
+      {
+        "label": "音楽ナタリー（佐竹のん乃 卒業コンサート）",
+        "url": "https://natalie.mu/music/news/419121"
+      }
+    ]
+  },
+  {
+    "appearanceId": "saitama-city-cultural-center--zenbu-naisho-tour",
+    "spotId": "saitama-city-cultural-center",
+    "kind": "live",
+    "title": "全国ツアー「全部、内緒。」埼玉公演",
+    "date": "2021-05-21",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/3931",
+    "timeSeconds": null,
+    "scene": "全国ツアー「全部、内緒。」の埼玉公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー「全部、内緒。」開催決定）",
+        "url": "https://equal-love.jp/news/detail/3931"
+      }
+    ]
+  },
+  {
+    "appearanceId": "saitama-city-cultural-center--morohashi-2nd-solo",
+    "spotId": "saitama-city-cultural-center",
+    "kind": "live",
+    "title": "＝LOVE 諸橋沙夏 2nd Solo concert ～ Serenade For You ～（大ホール）",
+    "date": "2026-11-14",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/12171",
+    "timeSeconds": null,
+    "scene": "諸橋沙夏の2回目のソロコンサート",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS の開催決定告知",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（諸橋沙夏 2nd Solo concert 開催決定）",
+        "url": "https://equal-love.jp/news/detail/12171"
+      }
+    ]
+  },
+  {
+    "appearanceId": "omiya-bonsai-art-museum--oba-tsunagu-2025",
+    "spotId": "omiya-bonsai-art-museum",
+    "kind": "magazine",
+    "title": "つなぐ旅〜東日本〜「盆栽の聖地」で癒やされまくりの旅（大宮盆栽美術館・イベント編）",
+    "date": "2025-11-07",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://www.experienceeastjapan.jp/other/2511001.html",
+    "timeSeconds": null,
+    "scene": "盆栽を初めて間近で見て、盆栽の基本を教わった",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "記事で施設名と訪問を明記",
+    "sources": [
+      {
+        "label": "つなぐ旅〜東日本〜（さいたま市大宮盆栽美術館編、2025-11-07）",
+        "url": "https://www.experienceeastjapan.jp/other/2511001.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "shimin-no-mori-risu-no-ie--oba-ambassador-2026",
+    "spotId": "shimin-no-mori-risu-no-ie",
+    "kind": "event",
+    "title": "さいたま観光大使 委嘱式（囲み取材）",
+    "date": "2026-10-01",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "子どものころからよく行っていた場所として紹介した（この日に訪れたわけではない）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "ASCII.jp の記事で本人の話として紹介",
+    "sources": [
+      {
+        "label": "ASCII.jp（さいたま観光大使の委嘱式の記事、2026-10-31）",
+        "url": "https://ascii.jp/elem/000/004/447/4447144/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "seikouen-bonsai--oba-tsunagu-2025",
+    "spotId": "seikouen-bonsai",
+    "kind": "magazine",
+    "title": "つなぐ旅〜東日本〜 自分だけの推し鉢を手に入れる大宮「盆栽」の旅（清香園、盆栽レストラン大宮編）",
+    "date": "2025-11-14",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://www.experienceeastjapan.jp/other/2511002.html",
+    "timeSeconds": null,
+    "scene": "ミニ盆栽の鉢を選んだ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "記事で施設名と訪問を明記",
+    "sources": [
+      {
+        "label": "つなぐ旅〜東日本〜（清香園・盆栽レストラン大宮編、2025-11-14）",
+        "url": "https://www.experienceeastjapan.jp/other/2511002.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "bonsai-restaurant-omiya--oba-tsunagu-2025",
+    "spotId": "bonsai-restaurant-omiya",
+    "kind": "magazine",
+    "title": "つなぐ旅〜東日本〜 自分だけの推し鉢を手に入れる大宮「盆栽」の旅（清香園、盆栽レストラン大宮編）",
+    "date": "2025-11-14",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://www.experienceeastjapan.jp/other/2511002.html",
+    "timeSeconds": null,
+    "scene": "盆栽にちなんだ料理とスイーツを味わった",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "記事で店名と訪問を明記",
+    "sources": [
+      {
+        "label": "つなぐ旅〜東日本〜（清香園・盆栽レストラン大宮編、2025-11-14）",
+        "url": "https://www.experienceeastjapan.jp/other/2511002.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "aeon-laketown--fukushima-event-2024",
+    "spotId": "aeon-laketown",
+    "kind": "event",
+    "title": "復興庁イベント「知って、学んで、行ってみよう！ふくしま」",
+    "date": "2024-12-07",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana",
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "福島の復興のいまを伝えるイベントに出演（12月7日・8日）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "イベントを伝える記事",
+    "sources": [
+      {
+        "label": "gzn.tokyo（復興庁イベントの記事、2024-12-11）",
+        "url": "https://gzn.tokyo/25084"
+      }
+    ]
+  },
+  {
+    "appearanceId": "koshigaya-golf-club--otoshima-golf-2021",
+    "spotId": "koshigaya-golf-club",
+    "kind": "magazine",
+    "title": "Pop'n'Roll 連載「＝LOVE 音嶋莉沙 ゴルフはじめました！」第11回 ゴルフコースデビュー編",
+    "date": "2021-10-28",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": "https://popnroll.tv/articles/21211",
+    "timeSeconds": null,
+    "scene": "念願のゴルフコースデビューをしたラウンド",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "連載記事でゴルフ場名を明記",
+    "sources": [
+      {
+        "label": "Pop'n'Roll 連載「＝LOVE 音嶋莉沙 ゴルフはじめました！」第11回（2021-10-28）",
+        "url": "https://popnroll.tv/articles/21211"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-toda--boatrace-club-2023-1",
+    "spotId": "boat-race-toda",
+    "kind": "youtube",
+    "title": "ボートレース戸田を大満喫！VR体験でガチレース🔥競艇グルメも堪能しました！【イコラブボートレース部】",
+    "date": "2023-07-02",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=N8QKi65-cXA",
+    "timeSeconds": null,
+    "scene": "髙松瞳・瀧脇笙古が場内のグルメと VR 体験を楽しむ（前編）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=N8QKi65-cXA"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-toda--boatrace-club-2023-2",
+    "spotId": "boat-race-toda",
+    "kind": "youtube",
+    "title": "【神回】イコラブボートレース部がついにやりました🚤！！！ボートレース戸田で大絶叫！",
+    "date": "2023-07-20",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=3uVkIQk5rnI",
+    "timeSeconds": null,
+    "scene": "戸田での舟券予想（後編）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "動画の題名と説明欄に戸田と明記",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=3uVkIQk5rnI"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokorozawa-shinmeisha--natsumatsuri-koishitau",
+    "spotId": "tokorozawa-shinmeisha",
+    "kind": "mv",
+    "title": "＝LOVE「夏祭り恋慕う」MV",
+    "date": "2021-08-23",
+    "songIds": [
+      "natsumatsuri-koishitau"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8VBDO8ZQyDo",
+    "timeSeconds": 282,
+    "scene": "神社の鳥居と階段で、夏祭りの夜を思わせる場面がある、とされる",
+    "shotHint": "鳥居から拝殿に向かう階段のあたり、とファンのブログにある",
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（夏祭り恋慕う）",
+        "url": "https://miruwz7.blog.jp/archives/20793769.html"
+      },
+      {
+        "label": "ファンのロケ地巡りブログ（夏祭り恋慕う）",
+        "url": "https://ameblo.jp/hkt48dena/entry-12712567652.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "taito-beach--umi-to-lemon-tea",
+    "spotId": "taito-beach",
+    "kind": "mv",
+    "title": "＝LOVE「海とレモンティー」MV",
+    "date": "2024-07-29",
+    "songIds": [
+      "umi-to-lemon-tea"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=i024yWd9oiI",
+    "timeSeconds": 12,
+    "scene": "青空の下の砂浜でメンバーが踊る場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（海とレモンティー）",
+        "url": "https://miruwz7.blog.jp/archives/25154574.html"
+      },
+      {
+        "label": "ロケ地調査ブログ mqa（海とレモンティー）",
+        "url": "https://mqa.jp/equallove-sealemontea-mv-filminglocation-where/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-disney-resort--takamatsu-birthday-2024",
+    "spotId": "tokyo-disney-resort",
+    "kind": "sns",
+    "title": "髙松瞳 公式X（誕生日にディズニー）",
+    "date": "2024-01-19",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "誕生日にディズニーへ行ったと投稿。パーク名は書いておらず、ファンは写真から東京ディズニーシーと推定している",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ディズニーへ行ったことは本人の投稿（まとめブログに残る投稿の写しで確認。投稿 URL は見つからず開いていない）。東京ディズニーシーかどうかはファンの推定で確認していない。投稿そのものは開けず、投稿 URL も見つからない。まとめブログに残る写しで確かめただけなので B とする",
+    "post": {
+      "url": null,
+      "author": "髙松瞳 公式X",
+      "postedAt": "2024-01-19",
+      "platform": "x",
+      "accessible": false
+    },
+    "sources": [
+      {
+        "label": "イコラブ＠プレス（髙松瞳の誕生日の投稿のまとめ。候補の手がかり）",
+        "url": "https://equallove-2017.blog.jp/archives/34841895.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-disney-resort--takiwaki-insta-2026",
+    "spotId": "tokyo-disney-resort",
+    "kind": "sns",
+    "title": "瀧脇笙古 Instagram（ディズニーランド）",
+    "date": "2026-05-15",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ディズニーランドで遊んだ写真を投稿",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿（モデルプレスの記事で確認。投稿は開いていない）",
+    "post": {
+      "url": null,
+      "author": "瀧脇笙古 公式Instagram",
+      "postedAt": "2026-05-15",
+      "platform": "instagram",
+      "accessible": false
+    },
+    "sources": [
+      {
+        "label": "モデルプレス（瀧脇笙古の Instagram 投稿を紹介、2026-05-16）",
+        "url": "https://mdpr.jp/news/detail/4782169"
+      },
+      {
+        "label": "スポーツ報知（Yahoo!ニュース。東京ディズニーランドと記載、5/16）",
+        "url": "https://news.yahoo.co.jp/articles/56fcdb473272ae0534438b954037b95543c2e553"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-disney-resort--anmai-insta-2026",
+    "spotId": "tokyo-disney-resort",
+    "kind": "sns",
+    "title": "佐々木舞香 Instagram（山本杏奈とディズニー）",
+    "date": "2026-06-04",
+    "songIds": [],
+    "memberIds": [
+      "sasaki-maika",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "山本杏奈と2人でディズニーを楽しんだ写真を投稿（パーク名は記事に無い）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿（モデルプレスの記事で確認。投稿は開いていない）",
+    "post": {
+      "url": null,
+      "author": "佐々木舞香 公式Instagram",
+      "postedAt": "2026-06-04",
+      "platform": "instagram",
+      "accessible": false
+    },
+    "sources": [
+      {
+        "label": "モデルプレス（佐々木舞香の Instagram 投稿を紹介、2026-06-06）",
+        "url": "https://mdpr.jp/news/detail/4793387"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-disney-resort--noguchi-insta-2026",
+    "spotId": "tokyo-disney-resort",
+    "kind": "sns",
+    "title": "野口衣織 Instagram（1人ディズニー）",
+    "date": "2026-07-24",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "1人でディズニーを楽しんだ写真を投稿（パーク名は記事に無い）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿（モデルプレスの記事で確認。投稿は開いていない）",
+    "post": {
+      "url": null,
+      "author": "野口衣織 公式Instagram",
+      "postedAt": "2026-07-24",
+      "platform": "instagram",
+      "accessible": false
+    },
+    "sources": [
+      {
+        "label": "モデルプレス（野口衣織の Instagram 投稿を紹介、2026-07-25）",
+        "url": "https://mdpr.jp/news/detail/4819498"
+      }
+    ]
+  },
+  {
+    "appearanceId": "mori-no-hall-21--winter-tour-2020",
+    "spotId": "mori-no-hall-21",
+    "kind": "live",
+    "title": "WINTER TOUR『You all are \"My ideal\"』千葉公演",
+    "date": "2020-12-19",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/3382",
+    "timeSeconds": null,
+    "scene": "冬のツアーの千葉公演（12月19日・20日の2日間）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（WINTER TOUR『You all are \"My ideal\"』開催決定）",
+        "url": "https://equal-love.jp/news/detail/3382"
+      }
+    ]
+  },
+  {
+    "appearanceId": "festival-walk-soga--drive-date-tonai",
+    "spotId": "festival-walk-soga",
+    "kind": "mv",
+    "title": "＝LOVE「ドライブ デート 都内」MV",
+    "date": "2023-11-23",
+    "songIds": [
+      "drive-date-tonai"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Y3aRUM8ebKE",
+    "timeSeconds": 6,
+    "scene": "ドライブの途中で立ち寄る商業施設の場面がある、とされる",
+    "shotHint": "海側の広場や 2 階のテラス席のあたり、とファンのブログにある",
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ドライブ デート 都内）",
+        "url": "https://miruwz7.blog.jp/archives/22612563.html"
+      },
+      {
+        "label": "ファンの歌割・ロケ地ブログ（ドライブ デート 都内）",
+        "url": "https://ameblo.jp/tanmen2021/entry-12829922574.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "soga-sports-park--rijf-2026",
+    "spotId": "soga-sports-park",
+    "kind": "live",
+    "title": "ROCK IN JAPAN FESTIVAL 2026（出演）",
+    "date": "2026-09-20",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://mikiki.tokyo.jp/articles/-/46165",
+    "timeSeconds": null,
+    "scene": "大型ロックフェスに出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "Mikiki のオフィシャルレポート（出演日は9月20日と記載）",
+    "sources": [
+      {
+        "label": "Mikiki（ROCK IN JAPAN FESTIVAL 2026 ＝LOVE レポート）",
+        "url": "https://mikiki.tokyo.jp/articles/-/46165"
+      }
+    ]
+  },
+  {
+    "appearanceId": "zozo-marine-stadium--noguchi-first-pitch",
+    "spotId": "zozo-marine-stadium",
+    "kind": "event",
+    "title": "始球式（千葉ロッテマリーンズ 対 福岡ソフトバンクホークス）",
+    "date": "2023-09-25",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://pacificleague.com/en/news/2023/9/10024203",
+    "timeSeconds": null,
+    "scene": "プロ野球の試合前に始球式を担当",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "パ・リーグ公式の記事",
+    "sources": [
+      {
+        "label": "パ・リーグ公式（始球式の記事）",
+        "url": "https://pacificleague.com/en/news/2023/9/10024203"
+      }
+    ]
+  },
+  {
+    "appearanceId": "makuhari-event-hall--4th-anniversary",
+    "spotId": "makuhari-event-hall",
+    "kind": "live",
+    "title": "＝LOVE 4th ANNIVERSARY PREMIUM CONCERT",
+    "date": "2021-09-20",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-4th-anniversary",
+    "url": "https://equal-love.jp/news/detail/4518",
+    "timeSeconds": null,
+    "scene": "デビュー4周年の記念コンサート",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS（物販情報）に日付と会場",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（4th ANNIVERSARY 物販情報・会場）",
+        "url": "https://equal-love.jp/news/detail/4518"
+      }
+    ]
+  },
+  {
+    "appearanceId": "makuhari-event-hall--ikonoijoy-undokai-2022",
+    "spotId": "makuhari-event-hall",
+    "kind": "event",
+    "title": "イコノイジョイ大運動会 2022",
+    "date": "2022-10-15",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://natalie.mu/music/news/484094",
+    "timeSeconds": null,
+    "scene": "＝LOVE・≠ME・≒JOY の3グループによる運動会イベント",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "音楽ナタリーの記事で日程と会場の発表を確認",
+    "sources": [
+      {
+        "label": "音楽ナタリー（イコノイジョイ 2022 レポート）",
+        "url": "https://natalie.mu/music/news/484094"
+      }
+    ]
+  },
+  {
+    "appearanceId": "lala-arena-tokyo-bay--timeless-tales",
+    "spotId": "lala-arena-tokyo-bay",
+    "kind": "live",
+    "title": "ARENA TOUR 2025「～Timeless Tales～」千葉公演",
+    "date": "2025-02-22",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-arena-tour-2025",
+    "url": "https://equal-love.jp/schedule/detail/8924",
+    "timeSeconds": null,
+    "scene": "アリーナツアー2025の千葉公演（2月22日・23日の2日間）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式スケジュールの日程一覧",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（ARENA TOUR 2025「～Timeless Tales～」日程一覧）",
+        "url": "https://equal-love.jp/schedule/detail/8924"
+      }
+    ]
+  },
+  {
+    "appearanceId": "lala-arena-tokyo-bay--8th-tour",
+    "spotId": "lala-arena-tokyo-bay",
+    "kind": "live",
+    "title": "＝LOVE 8th ANNIVERSARY PREMIUM TOUR 千葉公演",
+    "date": "2025-11-01",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/feature/specialsite_8thconcert",
+    "timeSeconds": null,
+    "scene": "8周年ツアーの千葉公演（11月1日・2日の2日間）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式特設サイトの SCHEDULE",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 8周年ツアー特設サイト（SCHEDULE）",
+        "url": "https://equal-love.jp/feature/specialsite_8thconcert"
+      }
+    ]
+  },
+  {
+    "appearanceId": "sodegaura-seaside-park--natsunagori-summer-tune",
+    "spotId": "sodegaura-seaside-park",
+    "kind": "mv",
+    "title": "＝LOVE「夏名残サマーチューン」MV",
+    "date": "2026-08-24",
+    "songIds": [
+      "natsunagori-summer-tune"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=_Bm66BRnM1A",
+    "timeSeconds": null,
+    "scene": "海沿いの公園の場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地サイト 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（夏名残サマーチューン）",
+        "url": "https://miruwz7.blog.jp/archives/30686554.html"
+      },
+      {
+        "label": "ロケ地紹介サイト（夏名残サマーチューン）",
+        "url": "https://filminglocation-star.com/natsunagori/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "haraoka-pier--mayonaka-mermaid",
+    "spotId": "haraoka-pier",
+    "kind": "mv",
+    "title": "佐々木舞香「真夜中マーメイド」MV",
+    "date": "2022-09-24",
+    "songIds": [
+      "mayonaka-mermaid"
+    ],
+    "memberIds": [
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=qzFBzJ2KWwY",
+    "timeSeconds": 198,
+    "scene": "終盤、夜の桟橋に立って歌う場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（真夜中マーメイド）",
+        "url": "https://miruwz7.blog.jp/archives/20794177.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記（真夜中マーメイド）",
+        "url": "https://ameblo.jp/nukuida/entry-12769415354.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "kazusaminato-beach--mayonaka-mermaid",
+    "spotId": "kazusaminato-beach",
+    "kind": "mv",
+    "title": "佐々木舞香「真夜中マーメイド」MV",
+    "date": "2022-09-24",
+    "songIds": [
+      "mayonaka-mermaid"
+    ],
+    "memberIds": [
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=qzFBzJ2KWwY",
+    "timeSeconds": 52,
+    "scene": "夕方の海辺をランタンを持って歩く場面などがある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（真夜中マーメイド）",
+        "url": "https://miruwz7.blog.jp/archives/20794177.html"
+      },
+      {
+        "label": "ファンの聖地巡礼記（真夜中マーメイド）",
+        "url": "https://ameblo.jp/nukuida/entry-12769415354.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "mitsui-outlet-park-kisarazu--vlog-2021",
+    "spotId": "mitsui-outlet-park-kisarazu",
+    "kind": "youtube",
+    "title": "【VLOG】木更津のアウトレットでお買い物してきました！",
+    "date": "2021-08-28",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana",
+      "saito-kiara",
+      "noguchi-iori",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=q2Z_6VpPb0g",
+    "timeSeconds": null,
+    "scene": "大場花菜・齋藤樹愛羅・野口衣織・山本杏奈がペアで買い物",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "題名の「木更津のアウトレット」から施設を推定",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=q2Z_6VpPb0g"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-edogawa--boatrace-club-2023",
+    "spotId": "boat-race-edogawa",
+    "kind": "youtube",
+    "title": "【指原P参戦】遂に３連単的中！イコラブボートレース部が奇跡を起こす！！",
+    "date": "2023-02-17",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=gYQzD0hFPvI",
+    "timeSeconds": null,
+    "scene": "髙松瞳・大場花菜と指原莉乃が舟券予想",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=gYQzD0hFPvI"
+      }
+    ]
+  },
+  {
+    "appearanceId": "toyota-arena-tokyo--9th-anniversary",
+    "spotId": "toyota-arena-tokyo",
+    "kind": "live",
+    "title": "＝LOVE 9th ANNIVERSARY PREMIUM CONCERT",
+    "date": "2026-10-15",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-9th-anniversary-premium-concert",
+    "url": "https://equal-love.jp/news/detail/11612",
+    "timeSeconds": null,
+    "scene": "デビュー9周年の記念コンサート（10月15日・16日の2日間）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS の開催決定告知に日程と会場",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（9周年コンサート 開催決定）",
+        "url": "https://equal-love.jp/news/detail/11612"
+      }
+    ]
+  },
+  {
+    "appearanceId": "zepp-divercity-tokyo--1st-anniversary-event",
+    "spotId": "zepp-divercity-tokyo",
+    "kind": "event",
+    "title": "＝LOVE デビュー1周年記念プレミアムイベント",
+    "date": "2018-09-06",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/776",
+    "timeSeconds": null,
+    "scene": "デビュー1周年の記念イベント",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のイベント告知に日時と会場",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（デビュー1周年記念プレミアムイベント）",
+        "url": "https://equal-love.jp/news/detail/776"
+      }
+    ]
+  },
+  {
+    "appearanceId": "zepp-tokyo--first-tour-2019",
+    "spotId": "zepp-tokyo",
+    "kind": "live",
+    "title": "ファーストツアー「今、この船に乗れ！」東京公演",
+    "date": "2019-04-19",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/1358",
+    "timeSeconds": null,
+    "scene": "初めてのツアー（3都市）の東京公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（ファーストツアー「今、この船に乗れ！」）",
+        "url": "https://equal-love.jp/news/detail/1358"
+      }
+    ]
+  },
+  {
+    "appearanceId": "zepp-tokyo--866-tour-final",
+    "spotId": "zepp-tokyo",
+    "kind": "live",
+    "title": "冬の全国ツアー「866」東京公演（最終公演）",
+    "date": "2020-01-17",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/2322",
+    "timeSeconds": null,
+    "scene": "冬の全国ツアー「866」（5都市）の最終公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS の公演スケジュール",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（冬の全国ツアー「866」公演スケジュール）",
+        "url": "https://equal-love.jp/news/detail/2322"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-teleport-station--drive-date-tonai",
+    "spotId": "tokyo-teleport-station",
+    "kind": "mv",
+    "title": "＝LOVE「ドライブ デート 都内」MV",
+    "date": "2023-11-23",
+    "songIds": [
+      "drive-date-tonai"
+    ],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Y3aRUM8ebKE",
+    "timeSeconds": 35,
+    "scene": "MV の冒頭、待ち合わせの場面で駅前が出てくる、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ドライブ デート 都内）",
+        "url": "https://miruwz7.blog.jp/archives/22612563.html"
+      },
+      {
+        "label": "ファンの歌割・ロケ地ブログ（ドライブ デート 都内）",
+        "url": "https://ameblo.jp/tanmen2021/entry-12829922574.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "ariake-arena--arena-tour-2024-final",
+    "spotId": "ariake-arena",
+    "kind": "live",
+    "title": "アリーナツアー2024「Tell me what's more than \"LOVE\"」ファイナル",
+    "date": "2024-04-13",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-arena-tour-2024",
+    "url": "https://prtimes.jp/main/html/rd/p/000004153.000013546.html",
+    "timeSeconds": null,
+    "scene": "初のアリーナツアーの最終会場（4月13日・14日の2日間）。7周年コンサートの開催が発表された",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程とレーベルのプレスリリース",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（アリーナツアー2024 開催決定・日程）",
+        "url": "https://equal-love.jp/news/detail/7413"
+      },
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）アリーナツアー2024 ファイナル",
+        "url": "https://prtimes.jp/main/html/rd/p/000004153.000013546.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "ariake-arena--timeless-tales-extra",
+    "spotId": "ariake-arena",
+    "kind": "live",
+    "title": "ARENA TOUR 2025「～Timeless Tales～」追加公演",
+    "date": "2025-07-12",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-arena-tour-2025",
+    "url": "https://prtimes.jp/main/html/rd/p/000004526.000013546.html",
+    "timeSeconds": null,
+    "scene": "アリーナツアー2025の追加公演（7月12日・13日の2日間）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "代々木公演のプレスリリースに追加公演の日程と会場",
+    "sources": [
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）ARENA TOUR 2025 ファイナル・追加公演発表",
+        "url": "https://prtimes.jp/main/html/rd/p/000004526.000013546.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "akasaka-sauna--noguchi-sauna-2024",
+    "spotId": "akasaka-sauna",
+    "kind": "youtube",
+    "title": "【サウナ】衣織、はじめての一人サウナデビュー🧖大緊張の水風呂でした",
+    "date": "2024-11-14",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8qjA3g5OpAo",
+    "timeSeconds": null,
+    "scene": "野口衣織が初めての一人個室サウナ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=8qjA3g5OpAo"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fcg-building-odaiba--odaiba-dino-2024",
+    "spotId": "fcg-building-odaiba",
+    "kind": "youtube",
+    "title": "大迫力の恐竜とのご対面に終始大はしゃぎのイコラブ🦖🎶【オダイバ恐竜博覧会2024】",
+    "date": "2024-04-27",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara",
+      "takamatsu-hitomi",
+      "noguchi-iori",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=aHO9nNp2I-c",
+    "timeSeconds": null,
+    "scene": "『呪って呪って』がタイアップソングだった期間限定の展示（2024年5月6日まで・終了）を4人で見学",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=aHO9nNp2I-c"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-tower--drive-in-obakeyashiki-2021",
+    "spotId": "tokyo-tower",
+    "kind": "youtube",
+    "title": "【トラウマ級】アイドルが恐怖のドライブに行ってきたら・・・【リアクション女王】",
+    "date": "2021-01-23",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara",
+      "satake-nonno",
+      "noguchi-iori",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=f7P0TY-Cin4",
+    "timeSeconds": null,
+    "scene": "期間限定イベント「ドライブインお化け屋敷 in 東京タワー」に4人で挑戦（イベントは終了）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=f7P0TY-Cin4"
+      }
+    ]
+  },
+  {
+    "appearanceId": "shinagawa-stellar-ball--kanshasai-2023",
+    "spotId": "shinagawa-stellar-ball",
+    "kind": "event",
+    "title": "イコノイジョイ大感謝祭（2023）＝LOVE の公演日",
+    "date": "2023-09-13",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/7012",
+    "timeSeconds": null,
+    "scene": "3グループ合同の感謝祭。＝LOVE は9月13日・14日・18日に出演（パジャマゲームパーティー・カラオケ大会など）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS の開催決定告知に会場と公演スケジュール",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（イコノイジョイ大感謝祭 開催決定）",
+        "url": "https://equal-love.jp/news/detail/7012"
+      }
+    ]
+  },
+  {
+    "appearanceId": "shinagawa-stellar-ball--morohashi-solo-2023",
+    "spotId": "shinagawa-stellar-ball",
+    "kind": "live",
+    "title": "＝LOVE 諸橋沙夏 ソロコンサート（イコノイジョイ大感謝祭 3日目）",
+    "date": "2023-09-14",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.thefirsttimes.jp/report/0000326233/",
+    "timeSeconds": null,
+    "scene": "諸橋沙夏の初めてのソロコンサート",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS の公演スケジュールとライブレポート",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（イコノイジョイ大感謝祭 開催決定）",
+        "url": "https://equal-love.jp/news/detail/7012"
+      },
+      {
+        "label": "THE FIRST TIMES（諸橋沙夏 ソロコンサート レポート）",
+        "url": "https://www.thefirsttimes.jp/report/0000326233/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "roppongi-hills--hamburger-club-2024",
+    "spotId": "roppongi-hills",
+    "kind": "youtube",
+    "title": "【感動】おいしすぎて衝撃のハンバーガーに出会ってしまいました🥹🍔【イコラブハンバーガー部】",
+    "date": "2024-09-25",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=LXebPFtWQhE",
+    "timeSeconds": null,
+    "scene": "「六本木グルメバーガーグランプリ 2024」（期間限定・終了）で「オービカ モッツァレラバー」「37 ステーキハウス & バー」の2軒を回った",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=LXebPFtWQhE"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2017",
+    "spotId": "tokyo-idol-festival-odaiba-aomi-area",
+    "kind": "live",
+    "title": "TOKYO IDOL FESTIVAL 2017（＝LOVE 初ステージ）",
+    "date": "2017-08-05",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-tif2017-first-stage",
+    "url": "https://natalie.mu/music/news/241232",
+    "timeSeconds": null,
+    "scene": "グループとして初めて立ったステージ（HOT STAGE）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "音楽ナタリーの出演告知（会場：お台場・青海周辺エリア）",
+    "sources": [
+      {
+        "label": "音楽ナタリー（TOKYO IDOL FESTIVAL 2017 出演）",
+        "url": "https://natalie.mu/music/news/241232"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2024",
+    "spotId": "tokyo-idol-festival-odaiba-aomi-area",
+    "kind": "live",
+    "title": "TOKYO IDOL FESTIVAL 2024 supported by にしたんクリニック",
+    "date": "2024-08-04",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.thefirsttimes.jp/report/0000464059/",
+    "timeSeconds": null,
+    "scene": "野外のメインステージ HOT STAGE に出演（8年連続の TIF 出演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "THE FIRST TIMES のライブレポート",
+    "sources": [
+      {
+        "label": "THE FIRST TIMES（TIF2024 ＝LOVE ライブレポート）",
+        "url": "https://www.thefirsttimes.jp/report/0000464059/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "line-cube-shibuya--tour-2022",
+    "spotId": "line-cube-shibuya",
+    "kind": "live",
+    "title": "全国ツアー2022「どう考えても、君ってイコラブのこと好きじゃん」東京公演",
+    "date": "2022-04-30",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-nationwide-tour-2022",
+    "url": "https://equal-love.jp/news/detail/4971",
+    "timeSeconds": null,
+    "scene": "全国ツアー2022の東京公演（映像商品に収録された公演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー2022 開催決定）",
+        "url": "https://equal-love.jp/news/detail/4971"
+      }
+    ]
+  },
+  {
+    "appearanceId": "miyashita-park--zettai-idol-yamenaide-jacket",
+    "spotId": "miyashita-park",
+    "kind": "ad",
+    "title": "＝LOVE「絶対アイドル辞めないで」CD ジャケット写真",
+    "date": "2024-07-31",
+    "songIds": [
+      "zettai-idol-yamenaide"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "公園の階段まわりで撮られたジャケット写真がある、とされる",
+    "shotHint": "公園の階段のあたり、とファンのブログにある（どの盤のジャケットかはブログ間で食い違う）",
+    "status": "fan-probable",
+    "evidence": "ファンのブログ 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（絶対アイドル辞めないで ジャケ写）",
+        "url": "https://miruwz7.blog.jp/archives/24811015.html"
+      },
+      {
+        "label": "ファンの聖地巡礼ブログ（絶対アイドル辞めないで ジャケ写）",
+        "url": "https://ameblo.jp/jeyayu/entry-12863168456.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "shibuya-109--cinnamoroll-popup-2020",
+    "spotId": "shibuya-109",
+    "kind": "collab",
+    "title": "CINNAMOROLL=LOVE POP UP STORE（SHIBUYA109 渋谷店 B1F）",
+    "date": "2020-07-28",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "2020年7月28日〜8月10日のシナモロール×＝LOVE のポップアップ（終了）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "コラボ情報サイトの記事（公式ページは閉鎖）",
+    "sources": [
+      {
+        "label": "コラボカフェ（情報サイトの記事）",
+        "url": "https://collabo-cafe.com/events/collabo/cinnamoroll-equal-love-pop-up-store-shibuya109-2020/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "balconiwa-sendagaya--bbq-2023",
+    "spotId": "balconiwa-sendagaya",
+    "kind": "youtube",
+    "title": "【BBQ】さなつん舞台お疲れ様パーティー！🍻お肉食べてお酒も飲んでワイワイしてきた❣️",
+    "date": "2023-04-22",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Ev-wsPc9Q68",
+    "timeSeconds": null,
+    "scene": "諸橋沙夏の舞台お疲れさま会を3人でバーベキュー",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=Ev-wsPc9Q68"
+      }
+    ]
+  },
+  {
+    "appearanceId": "adores-shibuya--crane-game-2023",
+    "spotId": "adores-shibuya",
+    "kind": "youtube",
+    "title": "【クレーンゲーム対決】どっちのチームが担当カラーの景品を多く取れるかガチ勝負👊❣️【イコラブ】",
+    "date": "2023-11-02",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "saito-kiara",
+      "takiwaki-shoko",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=UWWD5Q1m7yk",
+    "timeSeconds": null,
+    "scene": "2チームに分かれて30分のクレーンゲーム対決",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=UWWD5Q1m7yk"
+      }
+    ]
+  },
+  {
+    "appearanceId": "ishigamaya-goku-burger--hamburger-club-2024",
+    "spotId": "ishigamaya-goku-burger",
+    "kind": "youtube",
+    "title": "【爆食】ずっと食べたかったハンバーガーとついに対面しました、最高🤤🍔【イコラブハンバーガー部】",
+    "date": "2024-05-18",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=evDdxOemuh8",
+    "timeSeconds": null,
+    "scene": "イコラブハンバーガー部の初めての動画。髙松瞳・瀧脇笙古がハンバーガーを食べる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=evDdxOemuh8"
+      }
+    ]
+  },
+  {
+    "appearanceId": "laforet-harajuku--popup-shop-2023",
+    "spotId": "laforet-harajuku",
+    "kind": "collab",
+    "title": "「＝LOVE POPUP SHOP」（ラフォーレ原宿 5階 MAKE THE STAGE）",
+    "date": "2023-12-26",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/7682",
+    "timeSeconds": null,
+    "scene": "2023年12月26日〜2024年1月8日の公式ポップアップショップ（終了）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式ニュース",
+    "sources": [
+      {
+        "label": "＝LOVE 公式ニュース",
+        "url": "https://equal-love.jp/news/detail/7682"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yoyogi-national-gymnasium--5th-anniversary",
+    "spotId": "yoyogi-national-gymnasium",
+    "kind": "live",
+    "title": "＝LOVE 5th ANNIVERSARY PREMIUM CONCERT",
+    "date": "2022-09-25",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-5th-anniversary",
+    "url": "https://equal-love.jp/feature/specialsite_5thconcert",
+    "timeSeconds": null,
+    "scene": "デビュー5周年の記念コンサート。当時の最大規模の会場",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式の5周年コンサート特設サイトに日程と会場",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 5周年コンサート特設サイト",
+        "url": "https://equal-love.jp/feature/specialsite_5thconcert"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yoyogi-national-gymnasium--timeless-tales-final",
+    "spotId": "yoyogi-national-gymnasium",
+    "kind": "live",
+    "title": "ARENA TOUR 2025「～Timeless Tales～」東京公演（ツアーファイナル）",
+    "date": "2025-05-05",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-arena-tour-2025",
+    "url": "https://prtimes.jp/main/html/rd/p/000004526.000013546.html",
+    "timeSeconds": null,
+    "scene": "アリーナツアー2025の東京公演（5月5日・6日の2日間）。6日がツアーファイナルで、有明アリーナの追加公演が発表された",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式スケジュールの日程一覧とレーベルのプレスリリース",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（ARENA TOUR 2025「～Timeless Tales～」日程一覧）",
+        "url": "https://equal-love.jp/schedule/detail/8924"
+      },
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）ARENA TOUR 2025 ファイナル・追加公演発表",
+        "url": "https://prtimes.jp/main/html/rd/p/000004526.000013546.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "harajuku-takeshita-dori--harajuku-loke-1-2020",
+    "spotId": "harajuku-takeshita-dori",
+    "kind": "youtube",
+    "title": "【WEGO】1万円であざとカワイイを作れ！ファッションコーディネート対決！原宿ロケ#1",
+    "date": "2020-11-28",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa",
+      "satake-nonno",
+      "noguchi-iori",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=KFN1BkBzQ88",
+    "timeSeconds": null,
+    "scene": "「WEGO 原宿竹下通り店」でコーデ対決（店はその後に名前・業態が変わった可能性があり、今の店は未確認）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=KFN1BkBzQ88"
+      }
+    ]
+  },
+  {
+    "appearanceId": "harajuku-takeshita-dori--harajuku-loke-2-2020",
+    "spotId": "harajuku-takeshita-dori",
+    "kind": "youtube",
+    "title": "【結果発表〜〜！】あざとカワイイ初デート服センスNo.1は誰！？原宿ロケ#2",
+    "date": "2020-12-01",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa",
+      "satake-nonno",
+      "noguchi-iori",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=IGsa9tjcw80",
+    "timeSeconds": null,
+    "scene": "コーデ対決の結果発表（前の回の続き）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=IGsa9tjcw80"
+      }
+    ]
+  },
+  {
+    "appearanceId": "harajuku-takeshita-dori--harajuku-loke-3-2020",
+    "spotId": "harajuku-takeshita-dori",
+    "kind": "youtube",
+    "title": "【原宿お散歩ロケ】休日の竹下通りで食べまくる！原宿ロケ#3",
+    "date": "2020-12-05",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa",
+      "satake-nonno",
+      "noguchi-iori",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=JCPvDX7y3-k",
+    "timeSeconds": null,
+    "scene": "竹下通りで食べ歩き（店名は説明欄に無い）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "題名",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=JCPvDX7y3-k"
+      }
+    ]
+  },
+  {
+    "appearanceId": "neko-cafe-mocha-shibuya-koen-dori--hatsu-baito-2022",
+    "spotId": "neko-cafe-mocha-shibuya-koen-dori",
+    "kind": "youtube",
+    "title": "【初バイト】猫カフェの店員さんになってみたら・・・",
+    "date": "2022-03-30",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara",
+      "takamatsu-hitomi",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=uHpPxEV3Qss",
+    "timeSeconds": null,
+    "scene": "3人が猫カフェの店員を体験",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=uHpPxEV3Qss"
+      }
+    ]
+  },
+  {
+    "appearanceId": "rose-muse-lumine-est-shinjuku--otani-brand-shop-2026",
+    "spotId": "rose-muse-lumine-est-shinjuku",
+    "kind": "collab",
+    "title": "Rosé Muse 初の常設店（ルミネエスト新宿 B1F）グランドオープン",
+    "date": "2026-09-01",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://x.com/otani_emiri/status/2083469801931096467",
+    "timeSeconds": null,
+    "scene": "大谷映美里がプロデュースするアパレルブランドの常設店。本人は以前から通い、ポップアップも開いた場所だと紹介",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の X（店の場所と開店日）",
+    "post": {
+      "url": "https://x.com/otani_emiri/status/2083469801931096467",
+      "author": "大谷映美里",
+      "postedAt": "2026-08-01",
+      "platform": "x",
+      "accessible": false
+    },
+    "sources": [
+      {
+        "label": "大谷映美里の X",
+        "url": "https://x.com/otani_emiri/status/2083469801931096467"
+      }
+    ]
+  },
+  {
+    "appearanceId": "sushiro-shinjuku-nishiguchi--menu-bingo-2025",
+    "spotId": "sushiro-shinjuku-nishiguchi",
+    "kind": "youtube",
+    "title": "【スシロー】人気メニュービンゴ！達成するまで帰れません🙅‍♀️！！",
+    "date": "2025-12-17",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "sasaki-maika",
+      "takamatsu-hitomi",
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=B0h_2YZ99B8",
+    "timeSeconds": null,
+    "scene": "4人で人気メニュー TOP30 のビンゴに挑戦",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=B0h_2YZ99B8"
+      }
+    ]
+  },
+  {
+    "appearanceId": "donki-shin-okubo-ekimae--ioan-2026",
+    "spotId": "donki-shin-okubo-ekimae",
+    "kind": "youtube",
+    "title": "【ドンキ購入品】１人１万円分好きなものをお買い物！【いおあん】",
+    "date": "2026-02-18",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=bNTw0e36P28",
+    "timeSeconds": null,
+    "scene": "野口衣織・山本杏奈が1人1万円で買い物",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=bNTw0e36P28"
+      }
+    ]
+  },
+  {
+    "appearanceId": "kurukuru-wanko--ogui-taikai-2022",
+    "spotId": "kurukuru-wanko",
+    "kind": "youtube",
+    "title": "【イコラブ大食い大会】早朝から大食い！アイドルの限界に挑戦！【わんこそば】",
+    "date": "2022-09-11",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "saito-kiara",
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=r57aY-wm1k8",
+    "timeSeconds": null,
+    "scene": "開店前の店を借りて回転わんこそばの大食い対決",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=r57aY-wm1k8"
+      }
+    ]
+  },
+  {
+    "appearanceId": "japan-national-stadium--beyond-kyun",
+    "spotId": "japan-national-stadium",
+    "kind": "live",
+    "title": "＝LOVE STADIUM LIVE「Beyond \"KYUN\"♡」",
+    "date": "2026-06-20",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-stadium-beyond-kyun",
+    "url": "https://prtimes.jp/main/html/rd/p/000004904.000013546.html",
+    "timeSeconds": null,
+    "scene": "国立競技場での2日間（6月20日・21日）。グループ史上最大の動員で、東京ドーム公演が発表された",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "レーベルのプレスリリース",
+    "sources": [
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）STADIUM LIVE「Beyond \"KYUN\"♡」",
+        "url": "https://prtimes.jp/main/html/rd/p/000004904.000013546.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "japan-national-stadium--yume-no-tsuzuki",
+    "spotId": "japan-national-stadium",
+    "kind": "mv",
+    "title": "＝LOVE「夢の続き」MV",
+    "date": "2026-08-25",
+    "songIds": [
+      "yume-no-tsuzuki"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=RjHjQlEjs_E",
+    "timeSeconds": 6,
+    "scene": "初のスタジアム公演を行った競技場でのダンスの場面",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "レーベルのプレスリリース",
+    "sources": [
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）「夢の続き」MV公開",
+        "url": "https://prtimes.jp/main/html/rd/p/000004979.000013546.html"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「夢の続き」（説明欄）",
+        "url": "https://www.youtube.com/watch?v=RjHjQlEjs_E"
+      }
+    ]
+  },
+  {
+    "appearanceId": "shinjuku-copa-bowl--bowling-2026",
+    "spotId": "shinjuku-copa-bowl",
+    "kind": "youtube",
+    "title": "【騒】イコラブ真剣ボウリング対決🎳！負けたら罰ゲームだよ【泥試合】",
+    "date": "2026-08-18",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana",
+      "otoshima-risa",
+      "takiwaki-shoko",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=T9kq0EVZgzY",
+    "timeSeconds": null,
+    "scene": "4人でボウリングのチーム対決（店はこの後に閉店）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=T9kq0EVZgzY"
+      }
+    ]
+  },
+  {
+    "appearanceId": "showa-womens-university-hitomi-memorial-hall--1st-concert",
+    "spotId": "showa-womens-university-hitomi-memorial-hall",
+    "kind": "live",
+    "title": "＝LOVE 1stコンサート「初めまして、＝LOVEです。」",
+    "date": "2019-02-16",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://natalie.mu/music/news/320299",
+    "timeSeconds": null,
+    "scene": "初めての単独コンサート（昼夜2部）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "音楽ナタリーのライブレポート",
+    "sources": [
+      {
+        "label": "音楽ナタリー（1stコンサート「初めまして、＝LOVEです。」）",
+        "url": "https://natalie.mu/music/news/320299"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yakiniku-king-komazawa-koen--tabehoudai-2025",
+    "spotId": "yakiniku-king-komazawa-koen",
+    "kind": "youtube",
+    "title": "【焼肉きんぐ】イコラブが本気で食べ放題で爆食したら元を取ることはできるのか検証してみた",
+    "date": "2025-09-16",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "takamatsu-hitomi",
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=c8ca4ir4Q_c",
+    "timeSeconds": null,
+    "scene": "4人で食べ放題に挑戦",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=c8ca4ir4Q_c"
+      }
+    ]
+  },
+  {
+    "appearanceId": "active-akiba-batting-center--yamamoto-batting-2026",
+    "spotId": "active-akiba-batting-center",
+    "kind": "youtube",
+    "title": "球速130キロを打ちたいイコラブの山本⚾️【それ行けカープ】",
+    "date": "2026-03-27",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=-dtP-C6YcHI",
+    "timeSeconds": null,
+    "scene": "山本杏奈がバッティングセンターに挑戦",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=-dtP-C6YcHI"
+      }
+    ]
+  },
+  {
+    "appearanceId": "palace-side-building--dakaratote",
+    "spotId": "palace-side-building",
+    "kind": "mv",
+    "title": "＝LOVE「だからとて」MV",
+    "date": "2023-07-10",
+    "songIds": [
+      "dakaratote"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=zKkx-rtOIPo",
+    "timeSeconds": 109,
+    "scene": "ビル群に囲まれた屋上で、空の下で歌い踊る場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ・投稿が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（だからとて）",
+        "url": "https://miruwz7.blog.jp/archives/20794769.html"
+      },
+      {
+        "label": "イコラブ＠プレス（だからとて ロケ地）",
+        "url": "https://equallove-2017.blog.jp/archives/32771542.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "hibiya-open-air-concert-hall--24girls-2019",
+    "spotId": "hibiya-open-air-concert-hall",
+    "kind": "live",
+    "title": "＝LOVE ≠ME スペシャルコンサート『24 girls』",
+    "date": "2019-08-17",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://natalie.mu/music/news/344008",
+    "timeSeconds": null,
+    "scene": "＝LOVE と ≠ME の初めての合同コンサート（野外）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "音楽ナタリーのライブレポート",
+    "sources": [
+      {
+        "label": "音楽ナタリー（＝LOVE ≠ME 合同コンサート「24 girls」）",
+        "url": "https://natalie.mu/music/news/344008"
+      }
+    ]
+  },
+  {
+    "appearanceId": "nippon-budokan--winter-tour-2021",
+    "spotId": "nippon-budokan",
+    "kind": "live",
+    "title": "WINTER TOUR『You all are \"My ideal\"』～日本武道館～",
+    "date": "2021-01-16",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-winter-tour-2021-budokan",
+    "url": "https://equal-love.jp/news/detail/3382",
+    "timeSeconds": null,
+    "scene": "初めての日本武道館公演（2021年1月16日・17日の2日間）。冬のツアーの最終公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程に「2021年1月16日・17日 日本武道館」",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（WINTER TOUR『You all are \"My ideal\"』開催決定）",
+        "url": "https://equal-love.jp/news/detail/3382"
+      }
+    ]
+  },
+  {
+    "appearanceId": "nippon-budokan--trigger-tour-2023",
+    "spotId": "nippon-budokan",
+    "kind": "live",
+    "title": "全国ツアー2023「Today is your Trigger」日本武道館追加公演",
+    "date": "2023-03-02",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-nationwide-tour-2023-budokan",
+    "url": "https://prtimes.jp/main/html/rd/p/000003632.000013546.html",
+    "timeSeconds": null,
+    "scene": "2年ぶりの武道館。福岡公演でサプライズ発表された追加公演（昼・夜の2公演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "レーベルのプレスリリースで追加公演の日程と会場を確認",
+    "sources": [
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）全国ツアー2023 福岡公演スタート",
+        "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html"
+      },
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）全国ツアー2023 武道館追加公演・イコノイジョイ 2023 発表",
+        "url": "https://prtimes.jp/main/html/rd/p/000003632.000013546.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "sanrio-puroland--mirinyatan-2022",
+    "spotId": "sanrio-puroland",
+    "kind": "youtube",
+    "title": "【サンリオ】大谷映美里と齊藤なぎさが全力で楽しむピューロランドVlog💖【みりにゃーたん】",
+    "date": "2022-03-09",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "saito-nagisa"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=2Sm9yOFAsWg",
+    "timeSeconds": null,
+    "scene": "大谷映美里と齊藤なぎさ（当時メンバー）がショッピング・カフェ・アトラクションを楽しむ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=2Sm9yOFAsWg"
+      }
+    ]
+  },
+  {
+    "appearanceId": "asakusa-hoppy-dori--tsunhashigo-4",
+    "spotId": "asakusa-hoppy-dori",
+    "kind": "youtube",
+    "title": "【はしご酒】現役アイドルが浅草ホッピー通りでガチ飲みしたら素で楽しみ過ぎてしまいました。",
+    "date": "2025-04-09",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=tvUBTJDvKQI",
+    "timeSeconds": null,
+    "scene": "「つんはしご」第4回。浅草ホッピー通りではしご酒",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルの動画の説明文。入ったお店の名前は説明文に無いので登録していない",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube（はしご酒 第4回の説明文に「浅草」「ホッピー通り」）",
+        "url": "https://www.youtube.com/watch?v=tvUBTJDvKQI"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tenkubashi-station--last-note",
+    "spotId": "tenkubashi-station",
+    "kind": "mv",
+    "title": "＝LOVE「ラストノートしか知らない」MV",
+    "date": "2023-10-18",
+    "songIds": [
+      "last-note-shika-shiranai"
+    ],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=C8WMX7dEH7Y",
+    "timeSeconds": 33,
+    "scene": "駅で相手を見送る場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ 2 件が一致（1 件は一部を推測としている）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない）",
+        "url": "https://miruwz7.blog.jp/archives/22133777.html"
+      },
+      {
+        "label": "ファンの歌割・ロケ地ブログ（ラストノートしか知らない）",
+        "url": "https://ameblo.jp/tanmen2021/entry-12827191577.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "nakano-sunplaza--2nd-anniversary",
+    "spotId": "nakano-sunplaza",
+    "kind": "live",
+    "title": "＝LOVE デビュー2周年記念コンサート（中野サンプラザホール）",
+    "date": "2019-09-12",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-2nd-anniversary",
+    "url": "https://natalie.mu/music/news/347277",
+    "timeSeconds": null,
+    "scene": "デビュー2周年の記念コンサート。グループにとって初の中野サンプラザホール公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "音楽ナタリーのライブレポート",
+    "sources": [
+      {
+        "label": "音楽ナタリー（デビュー2周年記念コンサート）",
+        "url": "https://natalie.mu/music/news/347277"
+      }
+    ]
+  },
+  {
+    "appearanceId": "nakano-sunplaza--zenbu-naisho-tour",
+    "spotId": "nakano-sunplaza",
+    "kind": "live",
+    "title": "全国ツアー「全部、内緒。」東京公演",
+    "date": "2021-06-22",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/3931",
+    "timeSeconds": null,
+    "scene": "1stアルバムを掲げた全国ツアーの東京公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー「全部、内緒。」開催決定）",
+        "url": "https://equal-love.jp/news/detail/3931"
+      }
+    ]
+  },
+  {
+    "appearanceId": "musashino-forest-sport-plaza--arena-tour-2024",
+    "spotId": "musashino-forest-sport-plaza",
+    "kind": "live",
+    "title": "アリーナツアー2024「Tell me what's more than \"LOVE\"」東京・武蔵野公演",
+    "date": "2024-03-02",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-arena-tour-2024",
+    "url": "https://equal-love.jp/news/detail/7413",
+    "timeSeconds": null,
+    "scene": "初のアリーナツアーの2会場目（昼・夜の2公演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（アリーナツアー2024 開催決定・日程）",
+        "url": "https://equal-love.jp/news/detail/7413"
+      }
+    ]
+  },
+  {
+    "appearanceId": "theater-h--kanshasai-2025",
+    "spotId": "theater-h",
+    "kind": "event",
+    "title": "イコノイジョイ大感謝祭 2025（＝LOVE の日）",
+    "date": "2025-09-19",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/10259",
+    "timeSeconds": null,
+    "scene": "3グループが日替わりで出演した感謝祭のうち、＝LOVE の日（2部制）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のチケット告知に日時・会場・出演",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（イコノイジョイ大感謝祭 2025 FC限定2次受付）",
+        "url": "https://equal-love.jp/news/detail/10259"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tennozu-ginga-theater--youkoso-ikorabu-numa",
+    "spotId": "tennozu-ginga-theater",
+    "kind": "mv",
+    "title": "＝LOVE「ようこそ！イコラブ沼」MV",
+    "date": null,
+    "songIds": [
+      "youkoso-ikorabu-numa"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=z858cLcnaJo",
+    "timeSeconds": null,
+    "scene": "歴代の衣装を着たメンバーが劇場で歌い踊る場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのブログ 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ようこそ！イコラブ沼）",
+        "url": "https://miruwz7.blog.jp/archives/20780599.html"
+      },
+      {
+        "label": "ファンブログ（ようこそ！イコラブ沼 MV の雑記）",
+        "url": "https://ameblo.jp/nix52/entry-12660496336.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tennozu-ginga-theater--ginga-2019",
+    "spotId": "tennozu-ginga-theater",
+    "kind": "live",
+    "title": "＝LOVE 天王洲 銀河劇場公演（ファンクラブ先行の単独公演）",
+    "date": "2019-02-23",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/1318",
+    "timeSeconds": null,
+    "scene": "劇場での単独公演（1日2公演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式スケジュールの公演告知",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（天王洲 銀河劇場公演 2019-02-23）",
+        "url": "https://equal-love.jp/schedule/detail/1318"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tennozu-ginga-theater--seishun-subliminal-live",
+    "spotId": "tennozu-ginga-theater",
+    "kind": "live",
+    "title": "8thシングル『青春\"サブリミナル\"』発売記念スペシャルライブ＠銀河劇場",
+    "date": "2021-02-07",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/3550",
+    "timeSeconds": null,
+    "scene": "8thシングルの発売記念ライブ（2部制）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式スケジュールの公演告知（会場の所在地も記載）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（青春\"サブリミナル\"発売記念スペシャルライブ＠銀河劇場）",
+        "url": "https://equal-love.jp/schedule/detail/3550"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-tamagawa--boatrace-club-debut-2022",
+    "spotId": "boat-race-tamagawa",
+    "kind": "youtube",
+    "title": "指原さんとボートレースに！衝撃の結末を見逃すな！【イコラブボートレース部】",
+    "date": "2022-11-13",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=di8A63EpojM",
+    "timeSeconds": null,
+    "scene": "イコラブボートレース部の初陣。髙松瞳がゲストの指原莉乃と舟券予想",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=di8A63EpojM"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fuchu-keiba-seimon-mae-station--zurui-yo-zurui-ne",
+    "spotId": "fuchu-keiba-seimon-mae-station",
+    "kind": "mv",
+    "title": "＝LOVE「ズルいよ ズルいね」MV",
+    "date": null,
+    "songIds": [
+      "zurui-yo-zurui-ne"
+    ],
+    "memberIds": [
+      "saito-nagisa"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=J5eTB_0SEeg",
+    "timeSeconds": 12,
+    "scene": "駅のホームで齊藤なぎさが泣く演技をする場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "Wikipedia の記載とファンのロケ地ブログが一致",
+    "sources": [
+      {
+        "label": "Wikipedia「府中競馬正門前駅」（座標・ロケ作品の一覧に MV の記載）",
+        "url": "https://ja.wikipedia.org/wiki/府中競馬正門前駅"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ズルいよ ズルいね）",
+        "url": "https://miruwz7.blog.jp/archives/20786682.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-dome-city-hall--winter-tour-2020",
+    "spotId": "tokyo-dome-city-hall",
+    "kind": "live",
+    "title": "WINTER TOUR『You all are \"My ideal\"』東京公演（ツアー初日）",
+    "date": "2020-11-27",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/3382",
+    "timeSeconds": null,
+    "scene": "冬のツアーの初日公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程に「11月27日 TDCホール」",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（WINTER TOUR『You all are \"My ideal\"』開催決定）",
+        "url": "https://equal-love.jp/news/detail/3382"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-dome-city-hall--kanshasai-2024",
+    "spotId": "tokyo-dome-city-hall",
+    "kind": "event",
+    "title": "イコノイジョイ大感謝祭 2024（＝LOVE の日）",
+    "date": "2024-10-23",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/8911",
+    "timeSeconds": null,
+    "scene": "≠ME・≒JOY と日替わりで開いた感謝祭のうち、＝LOVE が出演した日",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のチケット告知に日時・会場・出演",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（イコノイジョイ大感謝祭 2024 FC先行）",
+        "url": "https://equal-love.jp/news/detail/8911"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-dome--egao-no-recipe",
+    "spotId": "tokyo-dome",
+    "kind": "mv",
+    "title": "＝LOVE「笑顔のレシピ」MV",
+    "date": "2022-05-19",
+    "songIds": [
+      "egao-no-recipe"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=LKwERkGBiog",
+    "timeSeconds": 206,
+    "scene": "最後に東京ドームを背にして、メンバーがそろって踊る場面",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "レーベルのプレスリリース",
+    "sources": [
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）「笑顔のレシピ」MV公開",
+        "url": "https://prtimes.jp/main/html/rd/p/000003232.000013546.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-dome--uni-con-2025",
+    "spotId": "tokyo-dome",
+    "kind": "live",
+    "title": "INGALIVE \"UNI-CON\" in TOKYO DOME powered by SBS INKIGAYO（出演）",
+    "date": "2025-04-13",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/9789",
+    "timeSeconds": null,
+    "scene": "韓国の音楽番組系イベントに出演した東京ドームのステージ（複数組が出演するイベント）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式スケジュールの出演告知（＝LOVE は4月13日に出演）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（INGALIVE \"UNI-CON\" in TOKYO DOME）",
+        "url": "https://equal-love.jp/schedule/detail/9789"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-dome--yume-no-tsuzuki",
+    "spotId": "tokyo-dome",
+    "kind": "mv",
+    "title": "＝LOVE「夢の続き」MV",
+    "date": "2026-08-25",
+    "songIds": [
+      "yume-no-tsuzuki"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=RjHjQlEjs_E",
+    "timeSeconds": 174,
+    "scene": "旅の行き着く先として東京ドームが出てくる、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "プレスリリースは物語の行き先として東京ドームを挙げる。映像の場面がドームだとするのはファンのロケ地ブログ",
+    "sources": [
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）「夢の続き」MV公開",
+        "url": "https://prtimes.jp/main/html/rd/p/000004979.000013546.html"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（夢の続き）",
+        "url": "https://miruwz7.blog.jp/archives/30692132.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tokyo-dome--tokyo-dome-2027",
+    "spotId": "tokyo-dome",
+    "kind": "live",
+    "title": "＝LOVE in TOKYO DOME「全ては＝LOVE」（開催予定）",
+    "date": "2027-01-19",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-tokyo-dome-announced",
+    "url": "https://equal-love.jp/news/detail/11613",
+    "timeSeconds": null,
+    "scene": "初の東京ドーム単独公演（2027年1月19日・20日の予定）。まだ開催前の発表済み公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS の開催決定告知",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（＝LOVE in TOKYO DOME 開催決定）",
+        "url": "https://equal-love.jp/news/detail/11613"
+      }
+    ]
+  },
+  {
+    "appearanceId": "laqua-tokyo-dome-city--ioki-2026",
+    "spotId": "laqua-tokyo-dome-city",
+    "kind": "youtube",
+    "title": "【爆食】2人でたくさん食べてたくさんはしゃぎました❣️inラクーア🎡",
+    "date": "2026-03-20",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=vj9XVEydBW4",
+    "timeSeconds": null,
+    "scene": "齋藤樹愛羅と野口衣織が思い出のラクーアで食べ歩き（1階フードゾーン DELI&DISH など）",
+    "shotHint": "ラクーア1階のフードゾーン「DELI&DISH」",
+    "status": "confirmed",
+    "evidence": "説明欄",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=vj9XVEydBW4"
+      }
+    ]
+  },
+  {
+    "appearanceId": "ikebukuro-p-parco--cinnamoroll-popup-2021",
+    "spotId": "ikebukuro-p-parco",
+    "kind": "collab",
+    "title": "「＝LOVE×シナモロール」POP UP SHOP（P'PARCO 3F A3Store）",
+    "date": "2021-11-19",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/4624",
+    "timeSeconds": null,
+    "scene": "2021年11月19日〜12月1日のコラボポップアップ（終了）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式ニュース",
+    "sources": [
+      {
+        "label": "＝LOVE 公式ニュース",
+        "url": "https://equal-love.jp/news/detail/4624"
+      }
+    ]
+  },
+  {
+    "appearanceId": "sunshine-aquarium--iomiri-2023",
+    "spotId": "sunshine-aquarium",
+    "kind": "youtube",
+    "title": "【癒し】いおみりで水族館デートに行ってきたよ🐠【Vlog】",
+    "date": "2023-08-09",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=hpGlWurQEKU",
+    "timeSeconds": null,
+    "scene": "大谷映美里と野口衣織の水族館 Vlog",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄に施設名",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=hpGlWurQEKU"
+      }
+    ]
+  },
+  {
+    "appearanceId": "seibu-ikebukuro--sanrio-valentine-popup-2020",
+    "spotId": "seibu-ikebukuro",
+    "kind": "collab",
+    "title": "サンリオ バレンタイン POP-UP ショップ（シナモロール×＝LOVE グッズ）",
+    "date": "2020-01-29",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/2594",
+    "timeSeconds": null,
+    "scene": "2020年1月29日〜2月14日、シナモロール×＝LOVE の限定グッズを販売（終了）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式ニュース",
+    "sources": [
+      {
+        "label": "＝LOVE 公式ニュース",
+        "url": "https://equal-love.jp/news/detail/2594"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yakiton-daio-akabane--hashigo-zake-akabane-2024",
+    "spotId": "yakiton-daio-akabane",
+    "kind": "youtube",
+    "title": "【赤羽】昼飲みで念願のはしご酒してきました🍻🤍最高！！！",
+    "date": "2024-06-08",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=sn9-GWZQ5ps",
+    "timeSeconds": null,
+    "scene": "諸橋沙夏のはしご酒シリーズの第1回。2軒目の店",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=sn9-GWZQ5ps"
+      }
+    ]
+  },
+  {
+    "appearanceId": "akabane-motsuyaki-nonki--hashigo-zake-akabane-2024",
+    "spotId": "akabane-motsuyaki-nonki",
+    "kind": "youtube",
+    "title": "【赤羽】昼飲みで念願のはしご酒してきました🍻🤍最高！！！",
+    "date": "2024-06-08",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=sn9-GWZQ5ps",
+    "timeSeconds": null,
+    "scene": "諸橋沙夏のはしご酒シリーズの第1回。1軒目の店",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=sn9-GWZQ5ps"
+      }
+    ]
+  },
+  {
+    "appearanceId": "sumida-aquarium--kyujitsu-vlog-2021",
+    "spotId": "sumida-aquarium",
+    "kind": "youtube",
+    "title": "【デート風】水族館に行ってきた！ペンギン可愛すぎた...【休日VLOG】",
+    "date": "2021-11-20",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara",
+      "takiwaki-shoko",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=1IY3x8mSbtE",
+    "timeSeconds": null,
+    "scene": "齋藤樹愛羅・瀧脇笙古・山本杏奈の水族館 Vlog",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=1IY3x8mSbtE"
+      }
+    ]
+  },
+  {
+    "appearanceId": "jingisukan-fujiya-nakameguro--mirinya-yt-2026",
+    "spotId": "jingisukan-fujiya-nakameguro",
+    "kind": "youtube",
+    "title": "みりにゃと申します。「加藤浩次さんの「ツケでいいよ」を信じて本当に食べに行ってみた」",
+    "date": "2026-11-20",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=yme2aPIPDDU",
+    "timeSeconds": null,
+    "scene": "ラジオ共演者の知り合いのジンギスカン店で食事をした動画",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "動画の説明文に店名",
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文に店名）",
+        "url": "https://www.youtube.com/watch?v=yme2aPIPDDU"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yokohama-arena--zenbu-naisho-final",
+    "spotId": "yokohama-arena",
+    "kind": "live",
+    "title": "全国ツアー「全部、内緒。」～横浜アリーナ～（ツアーファイナル）",
+    "date": "2021-07-07",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-zenbu-naisho-tour-2021",
+    "url": "https://equal-love.jp/news/detail/3931",
+    "timeSeconds": null,
+    "scene": "全国ツアー「全部、内緒。」の最終公演。初の横浜アリーナ単独公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー「全部、内緒。」開催決定）",
+        "url": "https://equal-love.jp/news/detail/3931"
+      }
+    ]
+  },
+  {
+    "appearanceId": "k-arena-yokohama--7th-anniversary",
+    "spotId": "k-arena-yokohama",
+    "kind": "live",
+    "title": "＝LOVE 7th ANNIVERSARY PREMIUM CONCERT",
+    "date": "2024-09-07",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-7th-anniversary",
+    "url": "https://ototoy.jp/news/119585",
+    "timeSeconds": null,
+    "scene": "デビュー7周年の記念コンサート（9月7日・8日の2日間）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "OTOTOY のライブレポート",
+    "sources": [
+      {
+        "label": "OTOTOY（7th ANNIVERSARY PREMIUM CONCERT レポート）",
+        "url": "https://ototoy.jp/news/119585"
+      }
+    ]
+  },
+  {
+    "appearanceId": "k-arena-yokohama--lawson-50th-special-live",
+    "spotId": "k-arena-yokohama",
+    "kind": "live",
+    "title": "LAWSON 50th Anniversary presents ＝LOVE・≠ME・≒JOY Special LIVE",
+    "date": "2026-01-24",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/10308",
+    "timeSeconds": null,
+    "scene": "ローソン創業50周年を記念した3グループ合同のライブ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式スケジュールの公演告知",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（LAWSON 50th Anniversary presents Special LIVE）",
+        "url": "https://equal-love.jp/schedule/detail/10308"
+      }
+    ]
+  },
+  {
+    "appearanceId": "pacifico-yokohama-national-convention-hall--3rd-anniversary",
+    "spotId": "pacifico-yokohama-national-convention-hall",
+    "kind": "live",
+    "title": "＝LOVE 3rd ANNIVERSARY PREMIUM CONCERT",
+    "date": "2020-09-06",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-3rd-anniversary",
+    "url": "https://equal-love.jp/schedule/detail/3249",
+    "timeSeconds": null,
+    "scene": "デビュー3周年の記念コンサート。髙松瞳が活動に復帰した公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式スケジュールの公演告知に日時と会場",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（3rd ANNIVERSARY PREMIUM CONCERT）",
+        "url": "https://equal-love.jp/schedule/detail/3249"
+      }
+    ]
+  },
+  {
+    "appearanceId": "pacifico-yokohama-national-convention-hall--nagisa-graduation",
+    "spotId": "pacifico-yokohama-national-convention-hall",
+    "kind": "live",
+    "title": "＝LOVE ～齊藤なぎさ卒業コンサート～ 現役アイドルちゅ～ みんなのこと大好きだよ♡",
+    "date": "2023-01-13",
+    "songIds": [],
+    "memberIds": [
+      "saito-nagisa"
+    ],
+    "liveId": "live-nagisa-graduation",
+    "url": "https://natalie.mu/music/news/508688",
+    "timeSeconds": null,
+    "scene": "齊藤なぎさの卒業コンサート",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "音楽ナタリーのライブレポート",
+    "sources": [
+      {
+        "label": "音楽ナタリー（齊藤なぎさ 卒業コンサート）",
+        "url": "https://natalie.mu/music/news/508688"
+      }
+    ]
+  },
+  {
+    "appearanceId": "pacifico-yokohama-national-convention-hall--yokohama-natsumatsuri-2023",
+    "spotId": "pacifico-yokohama-national-convention-hall",
+    "kind": "live",
+    "title": "イコラブヨコハマ夏祭り Presented by Rakuten Optimism",
+    "date": "2023-08-05",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://prtimes.jp/main/html/rd/p/000003826.000013546.html",
+    "timeSeconds": null,
+    "scene": "浴衣・和風のステージで行った夏祭り公演（2公演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "レーベルのプレスリリース",
+    "sources": [
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）イコラブヨコハマ夏祭り",
+        "url": "https://prtimes.jp/main/html/rd/p/000003826.000013546.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "pia-arena-mm--24girls-2020",
+    "spotId": "pia-arena-mm",
+    "kind": "live",
+    "title": "＝LOVE ≠ME スペシャルコンサート『24girls 2020』",
+    "date": "2020-10-24",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://music.fanplus.co.jp/liveReport/2020101614181b955",
+    "timeSeconds": null,
+    "scene": "＝LOVE と ≠ME の2回目の合同コンサート。＝LOVE の日本武道館公演が発表された",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "Fanplus のライブレポート",
+    "sources": [
+      {
+        "label": "Fanplus Music ライブレポート（24girls 2020）",
+        "url": "https://music.fanplus.co.jp/liveReport/2020101614181b955"
+      }
+    ]
+  },
+  {
+    "appearanceId": "pia-arena-mm--starfes-2026",
+    "spotId": "pia-arena-mm",
+    "kind": "live",
+    "title": "フジテレビ「STARフェス」（出演）",
+    "date": "2026-10-10",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.idol-culture.jp/geinou/227913/",
+    "timeSeconds": null,
+    "scene": "音楽番組「STAR」の大型ライブイベントに出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "BUBKA Web の出演レポート",
+    "sources": [
+      {
+        "label": "BUBKA Web（STARフェス ＝LOVE）",
+        "url": "https://www.idol-culture.jp/geinou/227913/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yokohama-stadium--kansen-vlog-2022",
+    "spotId": "yokohama-stadium",
+    "kind": "youtube",
+    "title": "【イコラブ】野球女子の現地観戦ルーティーン💓⚾【Vlog】【DeNA vs 広島】",
+    "date": "2022-08-13",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=9AfTyMg5W-0",
+    "timeSeconds": null,
+    "scene": "瀧脇笙古・山本杏奈が横浜スタジアムで野球観戦（観戦前に J SPORTS の中継にも出演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式チャンネルの説明欄に横浜スタジアムと明記",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=9AfTyMg5W-0"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yokohama-stadium--hamburger-collab-2025",
+    "spotId": "yokohama-stadium",
+    "kind": "collab",
+    "title": "BALLPARK BURGER &9 × イコラブハンバーガー部「クアトロフォルマッジバーガー」",
+    "date": "2025-06-10",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=xUoPnF8uUXY",
+    "timeSeconds": null,
+    "scene": "球場内の店「BALLPARK BURGER &9」で、イコラブハンバーガー部とのコラボバーガーを販売（2025年6月10日〜29日の期間限定。今は販売していない）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式チャンネルのお知らせ動画の説明欄に店名・場所・販売期間が明記",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=xUoPnF8uUXY"
+      },
+      {
+        "label": "BALLPARK BURGER &9（球団の店舗ページ）",
+        "url": "https://www.baystars.co.jp/foods/shops/ballpark-burger/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yokohama-stadium--oshioshi-idol-series-2025",
+    "spotId": "yokohama-stadium",
+    "kind": "event",
+    "title": "『推せ推せ！YOKOHAMA☆IDOL SERIES 2025』第2戦（横浜DeNA×埼玉西武）",
+    "date": "2025-06-18",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://www.baystars.co.jp/news/2025/06/0605_03.php",
+    "timeSeconds": null,
+    "scene": "瀧脇笙古のセレモニアルピッチ、試合前のミニライブ、イニング間イベント、試合後のライブに＝LOVE が出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "ベイスターズ公式サイトの出演詳細",
+    "sources": [
+      {
+        "label": "横浜DeNAベイスターズ 公式ニュース",
+        "url": "https://www.baystars.co.jp/news/2025/06/0605_03.php"
+      },
+      {
+        "label": "Full-Count（セレモニアルピッチの記事、2025-06-18）",
+        "url": "https://full-count.jp/2025/06/18/post1776532"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yokohama-stadium--hamasuta-micchaku-2025",
+    "spotId": "yokohama-stadium",
+    "kind": "youtube",
+    "title": "【感動】ハマスタでのイコラブの1日に密着📹瀧脇のセレモニアルピッチ＆ライブパフォーマンスも！",
+    "date": "2025-07-01",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=LNyRws9Wkx0",
+    "timeSeconds": null,
+    "scene": "6/18 のハマスタ出演の1日に密着した動画",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式チャンネルの説明欄に横浜スタジアムと明記",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=LNyRws9Wkx0"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yokohama-stadium--8th-tour-final",
+    "spotId": "yokohama-stadium",
+    "kind": "live",
+    "title": "＝LOVE 8th ANNIVERSARY PREMIUM TOUR FINAL in 横浜スタジアム",
+    "date": "2026-04-18",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-8th-anniversary-tour-yokohama-final",
+    "url": "https://equal-love.jp/feature/specialsite_8thconcert",
+    "timeSeconds": null,
+    "scene": "8周年ツアーのファイナル（4月18日・19日の2日間）。グループ初のスタジアム公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式特設サイトの SCHEDULE",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 8周年ツアー特設サイト（SCHEDULE）",
+        "url": "https://equal-love.jp/feature/specialsite_8thconcert"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yokohama-chinatown--kiamai-2023-1",
+    "spotId": "yokohama-chinatown",
+    "kind": "youtube",
+    "title": "【きあまい】2人で念願の中華街に食べ歩きに行ってきたよ〜♡【中華街旅#1】",
+    "date": "2023-06-17",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara",
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=UT4dNcRffPY",
+    "timeSeconds": null,
+    "scene": "齋藤樹愛羅と佐々木舞香が中華街で食べ歩き",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=UT4dNcRffPY"
+      }
+    ]
+  },
+  {
+    "appearanceId": "yokohama-chinatown--kiamai-2023-2",
+    "spotId": "yokohama-chinatown",
+    "kind": "youtube",
+    "title": "【日常】中華街のカフェでひたすらお喋り♡占いにも行ったよー🔮！！【中華街旅#2】",
+    "date": "2023-06-23",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara",
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Dp0KTso3Suw",
+    "timeSeconds": null,
+    "scene": "中華街のカフェと占い（店名は説明欄に無い）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "題名・説明欄",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=Dp0KTso3Suw"
+      }
+    ]
+  },
+  {
+    "appearanceId": "culttz-kawasaki--winter-tour-2020",
+    "spotId": "culttz-kawasaki",
+    "kind": "live",
+    "title": "WINTER TOUR『You all are \"My ideal\"』神奈川公演",
+    "date": "2020-12-17",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/3382",
+    "timeSeconds": null,
+    "scene": "冬のツアーの神奈川公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（WINTER TOUR『You all are \"My ideal\"』開催決定）",
+        "url": "https://equal-love.jp/news/detail/3382"
+      }
+    ]
+  },
+  {
+    "appearanceId": "culttz-kawasaki--tour-2022",
+    "spotId": "culttz-kawasaki",
+    "kind": "live",
+    "title": "全国ツアー2022「どう考えても、君ってイコラブのこと好きじゃん」神奈川公演",
+    "date": "2022-04-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-nationwide-tour-2022",
+    "url": "https://equal-love.jp/news/detail/4971",
+    "timeSeconds": null,
+    "scene": "全国ツアー2022の神奈川公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー2022 開催決定）",
+        "url": "https://equal-love.jp/news/detail/4971"
+      }
+    ]
+  },
+  {
+    "appearanceId": "niigata-terrsa--tour-2022",
+    "spotId": "niigata-terrsa",
+    "kind": "live",
+    "title": "全国ツアー2022「どう考えても、君ってイコラブのこと好きじゃん」新潟公演",
+    "date": "2022-04-22",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-nationwide-tour-2022",
+    "url": "https://equal-love.jp/news/detail/4971",
+    "timeSeconds": null,
+    "scene": "全国ツアー2022の新潟公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー2022 開催決定）",
+        "url": "https://equal-love.jp/news/detail/4971"
+      }
+    ]
+  },
+  {
+    "appearanceId": "kawaguchiko-music-forest--last-note",
+    "spotId": "kawaguchiko-music-forest",
+    "kind": "mv",
+    "title": "＝LOVE「ラストノートしか知らない」MV",
+    "date": "2023-10-18",
+    "songIds": [
+      "last-note-shika-shiranai"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=C8WMX7dEH7Y",
+    "timeSeconds": null,
+    "scene": "大きな自動演奏オルガンの前でメンバーが踊る場面がある、とされる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "施設の撮影実績に作品名が載っている（場面の位置はファンの情報）",
+    "sources": [
+      {
+        "label": "河口湖音楽と森の美術館 施設利用・撮影のご案内（撮影実績）",
+        "url": "https://kawaguchikomusicforest.jp/facility/"
+      },
+      {
+        "label": "ファンの歌割・ロケ地ブログ（ラストノートしか知らない）",
+        "url": "https://ameblo.jp/tanmen2021/entry-12827191577.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fuji-q-highland--oh-darling",
+    "spotId": "fuji-q-highland",
+    "kind": "mv",
+    "title": "＝LOVE「Oh!Darling」MV",
+    "date": null,
+    "songIds": [
+      "oh-darling"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=E-mJ15dJ3Fg",
+    "timeSeconds": 56,
+    "scene": "メンバーが遊園地で遊び回る場面が続く",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 MV の説明欄の特別協力の記載",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「Oh!Darling」（説明欄）",
+        "url": "https://www.youtube.com/watch?v=E-mJ15dJ3Fg"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fujiq-highland-conifer-forest--ikonoi-fes-2021",
+    "spotId": "fujiq-highland-conifer-forest",
+    "kind": "live",
+    "title": "イコノイフェス2021（＝LOVE・≠ME 合同）",
+    "date": "2021-10-09",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://natalie.mu/music/news/484094",
+    "timeSeconds": null,
+    "scene": "＝LOVE と ≠ME の2組による野外の合同フェス",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "音楽ナタリーの記事に「昨年10月に同会場で」開催と記載（日付はアプリの公式スケジュール取り込みデータ）",
+    "sources": [
+      {
+        "label": "音楽ナタリー（イコノイジョイ 2022 レポート）",
+        "url": "https://natalie.mu/music/news/484094"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fujiq-highland-conifer-forest--ikonoijoy-2022",
+    "spotId": "fujiq-highland-conifer-forest",
+    "kind": "live",
+    "title": "イコノイジョイ 2022",
+    "date": "2022-07-03",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://natalie.mu/music/news/484094",
+    "timeSeconds": null,
+    "scene": "≒JOY が加わった3グループ初の合同フェス（昼・夜の2公演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "音楽ナタリーのライブレポート",
+    "sources": [
+      {
+        "label": "音楽ナタリー（イコノイジョイ 2022 レポート）",
+        "url": "https://natalie.mu/music/news/484094"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fujiq-highland-conifer-forest--ikonoijoy-2023",
+    "spotId": "fujiq-highland-conifer-forest",
+    "kind": "live",
+    "title": "イコノイジョイ 2023",
+    "date": "2023-07-29",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://prtimes.jp/main/html/rd/p/000003632.000013546.html",
+    "timeSeconds": null,
+    "scene": "3グループ合同フェス（7月29日・30日の2日間）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "武道館公演のプレスリリースで開催発表、夏祭りのプレスリリースで開催済みを確認",
+    "sources": [
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）全国ツアー2023 武道館追加公演・イコノイジョイ 2023 発表",
+        "url": "https://prtimes.jp/main/html/rd/p/000003632.000013546.html"
+      },
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）イコラブヨコハマ夏祭り",
+        "url": "https://prtimes.jp/main/html/rd/p/000003826.000013546.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fujiq-highland-conifer-forest--ikonoijoy-2024",
+    "spotId": "fujiq-highland-conifer-forest",
+    "kind": "live",
+    "title": "イコノイジョイ 2024",
+    "date": "2024-09-28",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://prtimes.jp/main/html/rd/p/000004325.000013546.html",
+    "timeSeconds": null,
+    "scene": "3グループ合同コンサート（昼・夜の2公演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "レーベルのプレスリリース",
+    "sources": [
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）イコノイジョイ 2024",
+        "url": "https://prtimes.jp/main/html/rd/p/000004325.000013546.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fujiq-highland-conifer-forest--8th-tour",
+    "spotId": "fujiq-highland-conifer-forest",
+    "kind": "live",
+    "title": "＝LOVE 8th ANNIVERSARY PREMIUM TOUR 山梨公演",
+    "date": "2025-09-27",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/feature/specialsite_8thconcert",
+    "timeSeconds": null,
+    "scene": "8周年ツアーの山梨公演（9月27日・28日の2日間）。映像がシングルの特典に収録",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式特設サイトの SCHEDULE",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 8周年ツアー特設サイト（SCHEDULE）",
+        "url": "https://equal-love.jp/feature/specialsite_8thconcert"
+      }
+    ]
+  },
+  {
+    "appearanceId": "izukogen-station--sakura-no-saku-oto-ga-shita",
+    "spotId": "izukogen-station",
+    "kind": "mv",
+    "title": "＝LOVE「桜の咲く音がした」MV",
+    "date": null,
+    "songIds": [
+      "sakura-no-saku-oto-ga-shita"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=0ImFNEs7P_Q",
+    "timeSeconds": 252,
+    "scene": "駅のホームや桜並木をメンバーが歩く場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ 2 件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（桜の咲く音がした）",
+        "url": "https://miruwz7.blog.jp/archives/20787673.html"
+      },
+      {
+        "label": "ファンの聖地巡礼ブログ（桜の咲く音がした）",
+        "url": "https://ameblo.jp/jeyayu/entry-12730869074.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-hamanako--boatrace-club-2023-09",
+    "spotId": "boat-race-hamanako",
+    "kind": "youtube",
+    "title": "【ガチ神回】活動史上最高額的中！？ボートレース浜名湖でレディース戦勝負🚤！",
+    "date": "2023-09-20",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=PITkU-psxk4",
+    "timeSeconds": null,
+    "scene": "髙松瞳と大谷映美里が浜名湖でレディース戦を予想（前編）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式チャンネルの説明欄（提供・プロモーション：ボートレース浜名湖、題名に浜名湖）",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=PITkU-psxk4"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-hamanako--boatrace-club-2023-10",
+    "spotId": "boat-race-hamanako",
+    "kind": "youtube",
+    "title": "【神回後編】イコラブボートレース部が浜名湖でまたしても奇跡を引き起こす...！？",
+    "date": "2023-10-08",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Iaa3Ay0h0KI",
+    "timeSeconds": null,
+    "scene": "前の回の続き（後編）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式チャンネルの説明欄（提供・プロモーション：ボートレース浜名湖、題名に浜名湖）",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=Iaa3Ay0h0KI"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-hamanako--boatrace-club-2023-11",
+    "spotId": "boat-race-hamanako",
+    "kind": "youtube",
+    "title": "【神回再更新】指原監督参戦！イコラブボートレース部が浜名湖で遂に大奇跡を起こしました。",
+    "date": "2023-11-23",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=NeBuUoxGTM4",
+    "timeSeconds": null,
+    "scene": "ボートレース浜名湖とのコラボ企画。髙松瞳・大谷映美里と指原莉乃",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式チャンネルの説明欄（提供・プロモーション：ボートレース浜名湖、題名に浜名湖）",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=NeBuUoxGTM4"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-hamanako--collab-kouhen-2023-12",
+    "spotId": "boat-race-hamanako",
+    "kind": "youtube",
+    "title": "【コラボ後編】イコラブボートレース部が浜名湖に！🚤再び奇跡の的中なるか！？【指原監督参戦】",
+    "date": "2023-12-13",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=tlp6jsqXfMg",
+    "timeSeconds": null,
+    "scene": "コラボ企画の後編（ボートレース浜名湖の公式チャンネルで公開）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "ボートレース浜名湖の公式チャンネルの動画",
+    "sources": [
+      {
+        "label": "ボートレース浜名湖 公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=tlp6jsqXfMg"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-hamanako--boatrace-club-2024-01",
+    "spotId": "boat-race-hamanako",
+    "kind": "youtube",
+    "title": "【大興奮】再び奇跡を起こしに浜名湖にやってきました！🔥憧れの選手との女子会も...",
+    "date": "2024-01-06",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=awu4tx4bAeE",
+    "timeSeconds": null,
+    "scene": "髙松瞳・諸橋沙夏が再び浜名湖へ。女子選手との対談も",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式チャンネルの説明欄（提供・プロモーション：ボートレース浜名湖、題名に浜名湖）",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=awu4tx4bAeE"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-hamanako--collab-kouhen-2024-01",
+    "spotId": "boat-race-hamanako",
+    "kind": "youtube",
+    "title": "【コラボ後編】イコラブボートレース部が再び浜名湖へ！🚤憧れの女子選手との女子会も...",
+    "date": "2024-01-15",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=uDaf-fMvH0A",
+    "timeSeconds": null,
+    "scene": "コラボ企画の後編（ボートレース浜名湖の公式チャンネルで公開）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "ボートレース浜名湖の公式チャンネルの動画",
+    "sources": [
+      {
+        "label": "ボートレース浜名湖 公式 YouTube（説明欄）",
+        "url": "https://www.youtube.com/watch?v=uDaf-fMvH0A"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-hamanako--takamatsu-2024",
+    "spotId": "boat-race-hamanako",
+    "kind": "event",
+    "title": "ヴィーナスシリーズ第8戦 マンスリーBOATRACE杯 オープニングセレモニー",
+    "date": "2024-07-08",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/8611",
+    "timeSeconds": null,
+    "scene": "サンホールでのオープニングセレモニーに出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式スケジュール",
+    "sources": [
+      {
+        "label": "＝LOVE 公式スケジュール（ボートレース浜名湖）",
+        "url": "https://equal-love.jp/schedule/detail/8611"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-hamanako--boatrace-club-2024-08",
+    "spotId": "boat-race-hamanako",
+    "kind": "youtube",
+    "title": "【大絶叫再来】イコラブボートレース部がレディース戦で勝負！【レディース戦盛り上げ大使奮闘記】",
+    "date": "2024-08-16",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "otoshima-risa",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=_NLJSkoyGw4",
+    "timeSeconds": null,
+    "scene": "盛り上げ大使の髙松瞳が音嶋莉沙・野口衣織と浜名湖でレディース戦を予想",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式チャンネルの説明欄（提供・プロモーション：ボートレース浜名湖、題名に浜名湖）",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=_NLJSkoyGw4"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-hamanako--boatrace-club-2024-12",
+    "spotId": "boat-race-hamanako",
+    "kind": "youtube",
+    "title": "【ガチ勝負】記者予想に全乗っかりしたらイコラブボートレース部 部長に勝てるのか！？G1浜名湖賞",
+    "date": "2024-12-18",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=n2fJpHfNV5I",
+    "timeSeconds": null,
+    "scene": "G1浜名湖賞で髙松瞳と音嶋莉沙が舟券対決",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式チャンネルの説明欄（提供・プロモーション：ボートレース浜名湖、題名に浜名湖）",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=n2fJpHfNV5I"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-hamanako--boatrace-club-2025-02",
+    "spotId": "boat-race-hamanako",
+    "kind": "youtube",
+    "title": "【念願】大活躍中の川井萌選手登場！髙松部長がピットでペラ叩き＆宿舎探索🚤！",
+    "date": "2025-02-16",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=ZjAo9NAjBa4",
+    "timeSeconds": null,
+    "scene": "髙松瞳が選手と1日ロケ。場内の裏側を紹介",
+    "shotHint": "ピット・選手宿舎は一般には入れない場所。一般の観覧エリアから楽しむ",
+    "status": "confirmed",
+    "evidence": "公式チャンネルの説明欄（提供・プロモーション：ボートレース浜名湖、題名に浜名湖）",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=ZjAo9NAjBa4"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-hamanako--boatrace-club-2025-08",
+    "spotId": "boat-race-hamanako",
+    "kind": "youtube",
+    "title": "【⚠️大声祭り⚠️】レディース戦で真剣勝負🚤こんなに的中するイコラブボートレース部は初めてです！！！",
+    "date": "2025-08-02",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=7GtrlUspx_I",
+    "timeSeconds": null,
+    "scene": "2025年6月14日のレディース戦を髙松瞳・山本杏奈が予想（山本は初参加）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式チャンネルの説明欄（提供・プロモーション：ボートレース浜名湖、題名に浜名湖）",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=7GtrlUspx_I"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-hamanako--boatrace-club-2025-10",
+    "spotId": "boat-race-hamanako",
+    "kind": "youtube",
+    "title": "【激ムズ】舟券的中するまでボートレース浜名湖から帰れません！【超盛り上げ大使】",
+    "date": "2025-10-31",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=tstkViHr5tI",
+    "timeSeconds": null,
+    "scene": "超盛り上げ大使の髙松瞳が4点縛りの予想に挑戦",
+    "shotHint": "説明欄によると、髙松瞳の声が流れる券売機が1階の大時計付近の投票所にあった（期間限定の企画。今もあるかは未確認）",
+    "status": "confirmed",
+    "evidence": "公式チャンネルの説明欄（提供・プロモーション：ボートレース浜名湖、題名に浜名湖）",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=tstkViHr5tI"
+      }
+    ]
+  },
+  {
+    "appearanceId": "gotemba-premium-outlets--puchi-ryoko-2024",
+    "spotId": "gotemba-premium-outlets",
+    "kind": "youtube",
+    "title": "【プチ旅行】御殿場プレミアムアウトレットでお買い物🛍️🎶お互いにプレゼントも買いました🤍",
+    "date": "2024-05-29",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "saito-kiara",
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=jtuw4evVaaM",
+    "timeSeconds": null,
+    "scene": "わんこそば企画のご褒美ロケ。大谷映美里・齋藤樹愛羅・瀧脇笙古が買い物",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "動画の題名に施設名",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=jtuw4evVaaM"
+      }
+    ]
+  },
+  {
+    "appearanceId": "gotemba-premium-outlets--mirinya-yt-2026",
+    "spotId": "gotemba-premium-outlets",
+    "kind": "youtube",
+    "title": "みりにゃと申します。「御殿場アウトレットで爆買い予定のみりにゃ【購入品紹介も🛍️】」",
+    "date": "2026-07-12",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=nokQuZzWZPk",
+    "timeSeconds": null,
+    "scene": "国立競技場公演のごほうびにアウトレットで買い物をした動画",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "動画の説明文に施設名",
+    "sources": [
+      {
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（説明文）",
+        "url": "https://www.youtube.com/watch?v=nokQuZzWZPk"
+      }
+    ]
+  },
+  {
+    "appearanceId": "gotemba-premium-outlets--iorisa-2026",
+    "spotId": "gotemba-premium-outlets",
+    "kind": "youtube",
+    "title": "【爆買い】アウトレットで大量にお買い物🛍️🎶購入品紹介します！【イコラブ】",
+    "date": "2026-10-10",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=q7efh7bAl0I",
+    "timeSeconds": null,
+    "scene": "音嶋莉沙・野口衣織が買い物と食事（場内の「瓢六亭 御殿場プレミアム・アウトレット店」）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=q7efh7bAl0I"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fujisan-messe--gekiyaku-chudoku",
+    "spotId": "fujisan-messe",
+    "kind": "mv",
+    "title": "＝LOVE「劇薬中毒」MV",
+    "date": "2026-03-01",
+    "songIds": [
+      "gekiyaku-chudoku"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Bco8bY9r_H4",
+    "timeSeconds": null,
+    "scene": "屋外の広い場所でのダンスの場面がある、とされる（背景の山や大きなリボンは合成とする説もある）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地サイト 2 件が一致（どちらも推定と書いている）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（劇薬中毒）",
+        "url": "https://miruwz7.blog.jp/archives/29610540.html"
+      },
+      {
+        "label": "ロケ地紹介ブログ（劇薬中毒）",
+        "url": "https://seichi-shioricho.com/gekyaku-chudoku-mv-location/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "aichi-sky-expo--arena-tour-2024",
+    "spotId": "aichi-sky-expo",
+    "kind": "live",
+    "title": "アリーナツアー2024「Tell me what's more than \"LOVE\"」愛知公演",
+    "date": "2024-03-23",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-arena-tour-2024",
+    "url": "https://equal-love.jp/news/detail/7413",
+    "timeSeconds": null,
+    "scene": "初のアリーナツアーの愛知公演（昼・夜の2公演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（アリーナツアー2024 開催決定・日程）",
+        "url": "https://equal-love.jp/news/detail/7413"
+      }
+    ]
+  },
+  {
+    "appearanceId": "kanko-noen-hana-hiroba--weekend-citron",
+    "spotId": "kanko-noen-hana-hiroba",
+    "kind": "mv",
+    "title": "＝LOVE「ウィークエンドシトロン」MV",
+    "date": "2021-07-07",
+    "songIds": [
+      "weekend-citron"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=skgh3juWdFU",
+    "timeSeconds": null,
+    "scene": "一面のひまわり畑の場面がある",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 MV の説明欄の Special Thanks",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「ウィークエンドシトロン」（説明欄）",
+        "url": "https://www.youtube.com/watch?v=skgh3juWdFU"
+      }
+    ]
+  },
+  {
+    "appearanceId": "aichi-prefectural-gymnasium--timeless-tales",
+    "spotId": "aichi-prefectural-gymnasium",
+    "kind": "live",
+    "title": "ARENA TOUR 2025「～Timeless Tales～」愛知公演",
+    "date": "2025-03-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-arena-tour-2025",
+    "url": "https://equal-love.jp/schedule/detail/8924",
+    "timeSeconds": null,
+    "scene": "アリーナツアー2025の愛知公演（昼・夜の2公演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式スケジュールの日程一覧",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（ARENA TOUR 2025「～Timeless Tales～」日程一覧）",
+        "url": "https://equal-love.jp/schedule/detail/8924"
+      }
+    ]
+  },
+  {
+    "appearanceId": "nagoya-civic-assembly-hall--zenbu-naisho-tour",
+    "spotId": "nagoya-civic-assembly-hall",
+    "kind": "live",
+    "title": "全国ツアー「全部、内緒。」愛知公演",
+    "date": "2021-05-23",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/3931",
+    "timeSeconds": null,
+    "scene": "全国ツアー「全部、内緒。」の愛知公演（当時の名称：日本特殊陶業市民会館フォレストホール）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー「全部、内緒。」開催決定）",
+        "url": "https://equal-love.jp/news/detail/3931"
+      }
+    ]
+  },
+  {
+    "appearanceId": "nagoya-civic-assembly-hall--trigger-tour-2023",
+    "spotId": "nagoya-civic-assembly-hall",
+    "kind": "live",
+    "title": "全国ツアー2023「Today is your Trigger」愛知公演",
+    "date": "2023-02-12",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html",
+    "timeSeconds": null,
+    "scene": "全国ツアー2023の愛知公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "ツアー初日のプレスリリースに日程と会場",
+    "sources": [
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）全国ツアー2023 福岡公演スタート",
+        "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "zepp-nagoya--first-tour-2019",
+    "spotId": "zepp-nagoya",
+    "kind": "live",
+    "title": "ファーストツアー「今、この船に乗れ！」名古屋公演（ツアー初日）",
+    "date": "2019-04-11",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/1358",
+    "timeSeconds": null,
+    "scene": "初めてのツアーの初日",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（ファーストツアー「今、この船に乗れ！」）",
+        "url": "https://equal-love.jp/news/detail/1358"
+      }
+    ]
+  },
+  {
+    "appearanceId": "zepp-nagoya--866-tour",
+    "spotId": "zepp-nagoya",
+    "kind": "live",
+    "title": "冬の全国ツアー「866」名古屋公演",
+    "date": "2020-01-10",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/2322",
+    "timeSeconds": null,
+    "scene": "冬の全国ツアー「866」の名古屋公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS の公演スケジュール",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（冬の全国ツアー「866」公演スケジュール）",
+        "url": "https://equal-love.jp/news/detail/2322"
+      }
+    ]
+  },
+  {
+    "appearanceId": "vantelin-dome-nagoya--dome-live-2027",
+    "spotId": "vantelin-dome-nagoya",
+    "kind": "live",
+    "title": "＝LOVE DOME LIVE in NAGOYA「全ては＝LOVE」（開催予定）",
+    "date": "2027-02-24",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-nagoya-dome-announced",
+    "url": "https://equal-love.jp/news/detail/12275",
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に続くドーム公演（2027年2月24日・25日の予定）。まだ開催前の発表済み公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS の開催決定告知",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（DOME LIVE in NAGOYA 開催決定）",
+        "url": "https://equal-love.jp/news/detail/12275"
+      }
+    ]
+  },
+  {
+    "appearanceId": "nagoya-congress-center--tour-2022",
+    "spotId": "nagoya-congress-center",
+    "kind": "live",
+    "title": "全国ツアー2022「どう考えても、君ってイコラブのこと好きじゃん」愛知公演",
+    "date": "2022-05-04",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-nationwide-tour-2022",
+    "url": "https://equal-love.jp/news/detail/4971",
+    "timeSeconds": null,
+    "scene": "全国ツアー2022の愛知公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー2022 開催決定）",
+        "url": "https://equal-love.jp/news/detail/4971"
+      }
+    ]
+  },
+  {
+    "appearanceId": "ig-arena--8th-tour",
+    "spotId": "ig-arena",
+    "kind": "live",
+    "title": "＝LOVE 8th ANNIVERSARY PREMIUM TOUR 愛知公演",
+    "date": "2025-11-15",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-8th-anniversary-tour-ig-arena",
+    "url": "https://equal-love.jp/feature/specialsite_8thconcert",
+    "timeSeconds": null,
+    "scene": "8周年ツアーの愛知公演（11月15日・16日の2日間）。16日に横浜スタジアム公演が発表された",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式特設サイトの SCHEDULE",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 8周年ツアー特設サイト（SCHEDULE）",
+        "url": "https://equal-love.jp/feature/specialsite_8thconcert"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-biwako--boatrace-club-2024-02",
+    "spotId": "boat-race-biwako",
+    "kind": "youtube",
+    "title": "【大大大絶叫】イコラブボートレース部がびわこで今回も奇跡を起こしました🚤【佐々木舞香初参戦】",
+    "date": "2024-02-22",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=JtBbhZrdjzk",
+    "timeSeconds": null,
+    "scene": "髙松瞳・佐々木舞香がびわこでレディースオールスターを予想",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の提供・所在地",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=JtBbhZrdjzk"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-biwako--vr-splash-battle-2024",
+    "spotId": "boat-race-biwako",
+    "kind": "youtube",
+    "title": "VRでボートレース対決🚤🔥！ガチすぎてもちろん大絶叫！絶品の近江牛すき焼きに大感動...",
+    "date": "2024-03-09",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=NcDizNoUVMs",
+    "timeSeconds": null,
+    "scene": "前の回の続きで「BOATRACE VR スプラッシュバトル」に挑戦",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "提供はボートレースびわこで前編の続きだが、VR 体験をした場所は説明欄に明記がない",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=NcDizNoUVMs"
+      }
+    ]
+  },
+  {
+    "appearanceId": "omigyu-kanekichi--boatrace-club-sukiyaki-2024",
+    "spotId": "omigyu-kanekichi",
+    "kind": "youtube",
+    "title": "VRでボートレース対決🚤🔥！…絶品の近江牛すき焼きに大感動...【イコラブボートレース部】",
+    "date": "2024-03-09",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=NcDizNoUVMs",
+    "timeSeconds": null,
+    "scene": "髙松瞳・佐々木舞香が近江牛のすき焼きを食べる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=NcDizNoUVMs"
+      }
+    ]
+  },
+  {
+    "appearanceId": "orix-theater--tour-2022",
+    "spotId": "orix-theater",
+    "kind": "live",
+    "title": "全国ツアー2022「どう考えても、君ってイコラブのこと好きじゃん」大阪公演",
+    "date": "2022-04-19",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-nationwide-tour-2022",
+    "url": "https://equal-love.jp/news/detail/4971",
+    "timeSeconds": null,
+    "scene": "全国ツアー2022の大阪公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー2022 開催決定）",
+        "url": "https://equal-love.jp/news/detail/4971"
+      }
+    ]
+  },
+  {
+    "appearanceId": "orix-theater--trigger-tour-2023",
+    "spotId": "orix-theater",
+    "kind": "live",
+    "title": "全国ツアー2023「Today is your Trigger」大阪公演",
+    "date": "2023-02-10",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html",
+    "timeSeconds": null,
+    "scene": "全国ツアー2023の大阪公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "ツアー初日のプレスリリースに日程と会場",
+    "sources": [
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）全国ツアー2023 福岡公演スタート",
+        "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "bigcat-osaka--first-tour-2019",
+    "spotId": "bigcat-osaka",
+    "kind": "live",
+    "title": "ファーストツアー「今、この船に乗れ！」大阪公演",
+    "date": "2019-04-13",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/1358",
+    "timeSeconds": null,
+    "scene": "初めてのツアーの大阪公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（ファーストツアー「今、この船に乗れ！」）",
+        "url": "https://equal-love.jp/news/detail/1358"
+      }
+    ]
+  },
+  {
+    "appearanceId": "osaka-jo-hall--8th-tour",
+    "spotId": "osaka-jo-hall",
+    "kind": "live",
+    "title": "＝LOVE 8th ANNIVERSARY PREMIUM TOUR 大阪公演",
+    "date": "2025-12-23",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/feature/specialsite_8thconcert",
+    "timeSeconds": null,
+    "scene": "8周年ツアーの大阪公演（12月23日・24日の2日間）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式特設サイトの SCHEDULE",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 8周年ツアー特設サイト（SCHEDULE）",
+        "url": "https://equal-love.jp/feature/specialsite_8thconcert"
+      }
+    ]
+  },
+  {
+    "appearanceId": "zepp-namba--866-tour",
+    "spotId": "zepp-namba",
+    "kind": "live",
+    "title": "冬の全国ツアー「866」大阪公演",
+    "date": "2020-01-12",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/2322",
+    "timeSeconds": null,
+    "scene": "冬の全国ツアー「866」の大阪公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS の公演スケジュール",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（冬の全国ツアー「866」公演スケジュール）",
+        "url": "https://equal-love.jp/news/detail/2322"
+      }
+    ]
+  },
+  {
+    "appearanceId": "kobe-world-memorial-hall--arena-tour-2024-opening",
+    "spotId": "kobe-world-memorial-hall",
+    "kind": "live",
+    "title": "アリーナツアー2024「Tell me what's more than \"LOVE\"」兵庫公演（ツアー初日）",
+    "date": "2024-02-03",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-arena-tour-2024",
+    "url": "https://equal-love.jp/news/detail/7413",
+    "timeSeconds": null,
+    "scene": "グループ初のアリーナツアーの初日（昼・夜の2公演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程とレーベルのプレスリリース",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（アリーナツアー2024 開催決定・日程）",
+        "url": "https://equal-love.jp/news/detail/7413"
+      },
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）アリーナツアー2024 ファイナル",
+        "url": "https://prtimes.jp/main/html/rd/p/000004153.000013546.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "kure-renga-dori--tabiran-kure-2024",
+    "spotId": "kure-renga-dori",
+    "kind": "tv",
+    "title": "旅ランTV 第8弾（呉）",
+    "date": "2024-09-30",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://newscast.jp/news/3989508",
+    "timeSeconds": null,
+    "scene": "山本杏奈が出演する広島ホームテレビの旅とランニングの番組。れんがどおりで合流し、近くのスイーツ自販機などのお題に挑戦",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "広島ホームテレビのプレスリリース",
+    "sources": [
+      {
+        "label": "広島ホームテレビ プレスリリース（NewsCast）",
+        "url": "https://newscast.jp/news/3989508"
+      }
+    ]
+  },
+  {
+    "appearanceId": "kure-museum-tetsunokujira--tabiran-kure-2024",
+    "spotId": "kure-museum-tetsunokujira",
+    "kind": "tv",
+    "title": "旅ランTV 第8弾（呉）",
+    "date": "2024-09-30",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://newscast.jp/news/3989508",
+    "timeSeconds": null,
+    "scene": "山本杏奈が出演する広島ホームテレビの旅とランニングの番組。共演者の組が「てつのくじら館」前からスタートした（山本杏奈の組は呉駅前から）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "広島ホームテレビのプレスリリース",
+    "sources": [
+      {
+        "label": "広島ホームテレビ プレスリリース（NewsCast）",
+        "url": "https://newscast.jp/news/3989508"
+      }
+    ]
+  },
+  {
+    "appearanceId": "hiroshima-sunplaza-hall--8th-tour-opening",
+    "spotId": "hiroshima-sunplaza-hall",
+    "kind": "live",
+    "title": "＝LOVE 8th ANNIVERSARY PREMIUM TOUR 広島公演（ツアー初日）",
+    "date": "2025-09-06",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/feature/specialsite_8thconcert",
+    "timeSeconds": null,
+    "scene": "8周年ツアーの開幕公演（9月6日・7日の2日間）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式特設サイトの SCHEDULE",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 8周年ツアー特設サイト（SCHEDULE）",
+        "url": "https://equal-love.jp/feature/specialsite_8thconcert"
+      }
+    ]
+  },
+  {
+    "appearanceId": "alice-garden-hiroshima--okaeri-hanadayori",
+    "spotId": "alice-garden-hiroshima",
+    "kind": "mv",
+    "title": "山本杏奈「おかえり、花便り」MV",
+    "date": "2023-03-27",
+    "songIds": [
+      "okaeri-hanadayori"
+    ],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=3qUaLsDj__M",
+    "timeSeconds": 14,
+    "scene": "地元・広島の思い出の場所をスタンプラリーのように巡る MV の 1 か所としてアリスガーデンが出てくる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 MV の説明欄（広島で撮影）と MV 公開時の記事の撮影場所の紹介",
+    "sources": [
+      {
+        "label": "THE FIRST TIMES「おかえり、花便り」MV公開",
+        "url": "https://www.thefirsttimes.jp/news/0000262027/"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「おかえり、花便り」（説明欄）",
+        "url": "https://www.youtube.com/watch?v=3qUaLsDj__M"
+      }
+    ]
+  },
+  {
+    "appearanceId": "orizuru-tower--tabiran-hiroshima-2025",
+    "spotId": "orizuru-tower",
+    "kind": "tv",
+    "title": "旅ランTV 広島市編",
+    "date": "2025-02-25",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.atpress.ne.jp/news/3028211",
+    "timeSeconds": null,
+    "scene": "山本杏奈が出演する広島ホームテレビの番組。おりづるタワーがゴール地点",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "広島ホームテレビのプレスリリース",
+    "sources": [
+      {
+        "label": "広島ホームテレビ プレスリリース（@Press）",
+        "url": "https://www.atpress.ne.jp/news/3028211"
+      }
+    ]
+  },
+  {
+    "appearanceId": "hiroshima-prefectural-cultural-arts-hall--zenbu-naisho-tour",
+    "spotId": "hiroshima-prefectural-cultural-arts-hall",
+    "kind": "live",
+    "title": "全国ツアー「全部、内緒。」広島公演",
+    "date": "2021-05-29",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/3931",
+    "timeSeconds": null,
+    "scene": "全国ツアー「全部、内緒。」の広島公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー「全部、内緒。」開催決定）",
+        "url": "https://equal-love.jp/news/detail/3931"
+      }
+    ]
+  },
+  {
+    "appearanceId": "hiroshima-hondori--yamamoto-suumo-2019",
+    "spotId": "hiroshima-hondori",
+    "kind": "magazine",
+    "title": "SUUMOタウン「私が育った街の魅力」山本杏奈インタビュー",
+    "date": "2019-01-24",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://suumo.jp/town/entry/hiroshima-yamamotoanna/",
+    "timeSeconds": null,
+    "scene": "学生時代に路面電車で出かけた本通りの思い出を紹介",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人のインタビュー記事",
+    "sources": [
+      {
+        "label": "SUUMOタウン（山本杏奈インタビュー、2019-01-24）",
+        "url": "https://suumo.jp/town/entry/hiroshima-yamamotoanna/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "mazda-stadium--yamamoto-suumo-2019",
+    "spotId": "mazda-stadium",
+    "kind": "magazine",
+    "title": "SUUMOタウン「私が育った街の魅力」山本杏奈インタビュー",
+    "date": "2019-01-24",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://suumo.jp/town/entry/hiroshima-yamamotoanna/",
+    "timeSeconds": null,
+    "scene": "何度も観戦に通った球場として魅力を紹介",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人のインタビュー記事",
+    "sources": [
+      {
+        "label": "SUUMOタウン（山本杏奈インタビュー、2019-01-24）",
+        "url": "https://suumo.jp/town/entry/hiroshima-yamamotoanna/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "mazda-stadium--okaeri-hanadayori",
+    "spotId": "mazda-stadium",
+    "kind": "mv",
+    "title": "山本杏奈「おかえり、花便り」MV",
+    "date": "2023-03-27",
+    "songIds": [
+      "okaeri-hanadayori"
+    ],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=3qUaLsDj__M",
+    "timeSeconds": 46,
+    "scene": "地元・広島の思い出の場所をスタンプラリーのように巡る MV の 1 か所としてMAZDA Zoom-Zoom スタジアム広島が出てくる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 MV の説明欄（広島で撮影）と MV 公開時の記事の撮影場所の紹介",
+    "sources": [
+      {
+        "label": "THE FIRST TIMES「おかえり、花便り」MV公開",
+        "url": "https://www.thefirsttimes.jp/news/0000262027/"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「おかえり、花便り」（説明欄）",
+        "url": "https://www.youtube.com/watch?v=3qUaLsDj__M"
+      }
+    ]
+  },
+  {
+    "appearanceId": "mazda-stadium--vlog-2024",
+    "spotId": "mazda-stadium",
+    "kind": "youtube",
+    "title": "【Vlog】ふたりで山本杏奈の地元 広島に行ってきました！【マツダ スタジアム】",
+    "date": "2024-06-25",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=gOJ_jjaT__4",
+    "timeSeconds": null,
+    "scene": "髙松瞳と山本杏奈がマツダスタジアムへ行った日の Vlog",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式チャンネルの動画の題名・説明欄にマツダスタジアムと明記",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=gOJ_jjaT__4"
+      }
+    ]
+  },
+  {
+    "appearanceId": "mazda-stadium--yamamoto-first-pitch",
+    "spotId": "mazda-stadium",
+    "kind": "event",
+    "title": "始球式（広島東洋カープ 対 阪神タイガース）",
+    "date": "2025-09-17",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/10286",
+    "timeSeconds": null,
+    "scene": "地元・広島の球場で始球式を担当",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのお知らせ",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（始球式のお知らせ）",
+        "url": "https://equal-love.jp/news/detail/10286"
+      }
+    ]
+  },
+  {
+    "appearanceId": "hiroshima-ujina-port--tabiran-ujina-2022",
+    "spotId": "hiroshima-ujina-port",
+    "kind": "tv",
+    "title": "旅ランTV 第3弾（宇品編）",
+    "date": "2022-07-12",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://newscast.jp/news/4510051",
+    "timeSeconds": null,
+    "scene": "広島市の海の玄関・宇品エリアを海沿いや路面電車沿いに走る回",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "広島ホームテレビのプレスリリース",
+    "sources": [
+      {
+        "label": "広島ホームテレビ プレスリリース（NewsCast）",
+        "url": "https://newscast.jp/news/4510051"
+      }
+    ]
+  },
+  {
+    "appearanceId": "hiroshima-station-minamoa--tabiran-hiroshima-2025",
+    "spotId": "hiroshima-station-minamoa",
+    "kind": "tv",
+    "title": "旅ランTV 広島市編",
+    "date": "2025-02-25",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.atpress.ne.jp/news/3028211",
+    "timeSeconds": null,
+    "scene": "山本杏奈が出演する広島ホームテレビの番組。新しい広島駅ビル「ミナモア」がスタート地点",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "広島ホームテレビのプレスリリース",
+    "sources": [
+      {
+        "label": "広島ホームテレビ プレスリリース（@Press）",
+        "url": "https://www.atpress.ne.jp/news/3028211"
+      }
+    ]
+  },
+  {
+    "appearanceId": "miyajima-itsukushima--yamamoto-suumo-2019",
+    "spotId": "miyajima-itsukushima",
+    "kind": "magazine",
+    "title": "SUUMOタウン「私が育った街の魅力」山本杏奈インタビュー",
+    "date": "2019-01-24",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://suumo.jp/town/entry/hiroshima-yamamotoanna/",
+    "timeSeconds": null,
+    "scene": "宮島を訪れたときの写真を本人が提供",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人のインタビュー記事（本人提供の写真）",
+    "sources": [
+      {
+        "label": "SUUMOタウン（山本杏奈インタビュー、2019-01-24）",
+        "url": "https://suumo.jp/town/entry/hiroshima-yamamotoanna/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "mirai-shin-no-oka--okaeri-hanadayori",
+    "spotId": "mirai-shin-no-oka",
+    "kind": "mv",
+    "title": "山本杏奈「おかえり、花便り」MV",
+    "date": "2023-03-27",
+    "songIds": [
+      "okaeri-hanadayori"
+    ],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=3qUaLsDj__M",
+    "timeSeconds": 254,
+    "scene": "地元・広島の思い出の場所をスタンプラリーのように巡る MV の 1 か所として未来心の丘が出てくる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 MV の説明欄（広島で撮影）と MV 公開時の記事の撮影場所の紹介",
+    "sources": [
+      {
+        "label": "THE FIRST TIMES「おかえり、花便り」MV公開",
+        "url": "https://www.thefirsttimes.jp/news/0000262027/"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「おかえり、花便り」（説明欄）",
+        "url": "https://www.youtube.com/watch?v=3qUaLsDj__M"
+      }
+    ]
+  },
+  {
+    "appearanceId": "tsunoshima-ohashi--seishun-subliminal",
+    "spotId": "tsunoshima-ohashi",
+    "kind": "mv",
+    "title": "＝LOVE「青春\"サブリミナル\"」MV",
+    "date": null,
+    "songIds": [
+      "seishun-subliminal"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8id6i_QeNJM",
+    "timeSeconds": 307,
+    "scene": "角島大橋が見える海辺でメンバーが踊る場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "町の観光協会が豊北町での撮影を告知。橋の近くの浜の特定はファンの調査",
+    "sources": [
+      {
+        "label": "豊北町観光協会 公式 Instagram（2020-10-28）",
+        "url": "https://www.instagram.com/p/CG4zZ3urI9g/"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（青春\"サブリミナル\"）",
+        "url": "https://miruwz7.blog.jp/archives/20787449.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "shunan-cultural-hall--tour-2022",
+    "spotId": "shunan-cultural-hall",
+    "kind": "live",
+    "title": "全国ツアー2022「どう考えても、君ってイコラブのこと好きじゃん」山口公演",
+    "date": "2022-04-10",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-nationwide-tour-2022",
+    "url": "https://equal-love.jp/news/detail/4971",
+    "timeSeconds": null,
+    "scene": "全国ツアー2022の山口公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー2022 開催決定）",
+        "url": "https://equal-love.jp/news/detail/4971"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fukuoka-tower--fukuoka-tabi-2021",
+    "spotId": "fukuoka-tower",
+    "kind": "youtube",
+    "title": "【博多Vlog】全国ツアー福岡公演前日に実は二人で遊びに行ってました・・！【福岡旅#1】",
+    "date": "2021-07-03",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa",
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8njgVWW_8YA",
+    "timeSeconds": null,
+    "scene": "全国ツアー福岡公演の前日に、音嶋莉沙と佐々木舞香が博多・福岡を巡ったロケ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=8njgVWW_8YA"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boss-e-zo-fukuoka--fukuoka-tabi-2021",
+    "spotId": "boss-e-zo-fukuoka",
+    "kind": "youtube",
+    "title": "【博多Vlog】全国ツアー福岡公演前日に実は二人で遊びに行ってました・・！【福岡旅#1】",
+    "date": "2021-07-03",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa",
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=8njgVWW_8YA",
+    "timeSeconds": null,
+    "scene": "全国ツアー福岡公演の前日に、音嶋莉沙と佐々木舞香が博多・福岡を巡ったロケ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=8njgVWW_8YA"
+      }
+    ]
+  },
+  {
+    "appearanceId": "drum-logos-fukuoka--866-tour",
+    "spotId": "drum-logos-fukuoka",
+    "kind": "live",
+    "title": "冬の全国ツアー「866」福岡公演",
+    "date": "2019-12-27",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/2322",
+    "timeSeconds": null,
+    "scene": "冬の全国ツアー「866」の福岡公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS の公演スケジュール",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（冬の全国ツアー「866」公演スケジュール）",
+        "url": "https://equal-love.jp/news/detail/2322"
+      }
+    ]
+  },
+  {
+    "appearanceId": "boat-race-fukuoka--boatrace-club-2023",
+    "spotId": "boat-race-fukuoka",
+    "kind": "youtube",
+    "title": "【ボートレース部】指原監督と福岡に初遠征！遂に激アツ３連単的中！？",
+    "date": "2023-05-03",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=BJl7NwQuiQA",
+    "timeSeconds": null,
+    "scene": "髙松瞳と指原莉乃が初の遠征で舟券予想",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "説明欄の撮影協力",
+    "sources": [
+      {
+        "label": "イコノイジョイチャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=BJl7NwQuiQA"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fukuoka-civic-hall--zenbu-naisho-tour",
+    "spotId": "fukuoka-civic-hall",
+    "kind": "live",
+    "title": "全国ツアー「全部、内緒。」福岡公演",
+    "date": "2021-05-15",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/3931",
+    "timeSeconds": null,
+    "scene": "全国ツアー「全部、内緒。」の福岡公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー「全部、内緒。」開催決定）",
+        "url": "https://equal-love.jp/news/detail/3931"
+      }
+    ]
+  },
+  {
+    "appearanceId": "fukuoka-civic-hall--trigger-tour-2023-opening",
+    "spotId": "fukuoka-civic-hall",
+    "kind": "live",
+    "title": "全国ツアー2023「Today is your Trigger」福岡公演（ツアー初日）",
+    "date": "2023-01-28",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html",
+    "timeSeconds": null,
+    "scene": "全国ツアー2023の初日。夜の部で日本武道館の追加公演がサプライズ発表された",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "レーベルのプレスリリース",
+    "sources": [
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）全国ツアー2023 福岡公演スタート",
+        "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html"
+      }
+    ]
+  },
+  {
+    "appearanceId": "marine-messe-fukuoka--timeless-tales",
+    "spotId": "marine-messe-fukuoka",
+    "kind": "live",
+    "title": "ARENA TOUR 2025「～Timeless Tales～」福岡公演",
+    "date": "2025-04-12",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-arena-tour-2025",
+    "url": "https://equal-love.jp/schedule/detail/8924",
+    "timeSeconds": null,
+    "scene": "アリーナツアー2025の福岡公演（昼・夜の2公演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式スケジュールの日程一覧",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（ARENA TOUR 2025「～Timeless Tales～」日程一覧）",
+        "url": "https://equal-love.jp/schedule/detail/8924"
+      }
+    ]
+  },
+  {
+    "appearanceId": "kitakyushu-soleil-hall--tour-2022",
+    "spotId": "kitakyushu-soleil-hall",
+    "kind": "live",
+    "title": "全国ツアー2022「どう考えても、君ってイコラブのこと好きじゃん」福岡公演",
+    "date": "2022-05-14",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-nationwide-tour-2022",
+    "url": "https://equal-love.jp/news/detail/4971",
+    "timeSeconds": null,
+    "scene": "全国ツアー2022の福岡（北九州）公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー2022 開催決定）",
+        "url": "https://equal-love.jp/news/detail/4971"
+      }
+    ]
+  },
+  {
+    "appearanceId": "amu-plaza-oita--datte-oita-love-2018",
+    "spotId": "amu-plaza-oita",
+    "kind": "event",
+    "title": "「だって、大分LOVE」キャンペーン アミュグランドリニューアル記念イベント",
+    "date": "2018-03-18",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/473",
+    "timeSeconds": null,
+    "scene": "キャンペーンキャラクターとしてライブとトークショーに出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式ニュース",
+    "sources": [
+      {
+        "label": "＝LOVE 公式ニュース",
+        "url": "https://equal-love.jp/news/detail/473"
+      }
+    ]
+  },
+  {
+    "appearanceId": "okinawa-convention-center--8th-tour",
+    "spotId": "okinawa-convention-center",
+    "kind": "live",
+    "title": "＝LOVE 8th ANNIVERSARY PREMIUM TOUR 沖縄公演",
+    "date": "2025-10-03",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/feature/specialsite_8thconcert",
+    "timeSeconds": null,
+    "scene": "8周年ツアーの沖縄公演（10月3日・4日の2日間）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式特設サイトの SCHEDULE",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 8周年ツアー特設サイト（SCHEDULE）",
+        "url": "https://equal-love.jp/feature/specialsite_8thconcert"
+      }
+    ]
+  },
+  {
+    "appearanceId": "daisekirinzan--my-voice-is-for-you",
+    "spotId": "daisekirinzan",
+    "kind": "mv",
+    "title": "諸橋沙夏「My Voice Is For You」in Okinawa MV",
+    "date": "2022-08-03",
+    "songIds": [
+      "my-voice-is-for-you"
+    ],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=v3wVAbAWrE0",
+    "timeSeconds": 79,
+    "scene": "沖縄の自然の中を巡る場面がある、とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "公式（沖縄で撮影）＋ファンのブログ 2 件",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「My Voice Is For You」（説明欄）",
+        "url": "https://www.youtube.com/watch?v=v3wVAbAWrE0"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（My Voice Is For You）",
+        "url": "https://miruwz7.blog.jp/archives/20793965.html"
+      },
+      {
+        "label": "ファンの聖地巡礼ブログ（My Voice Is For You 沖縄）",
+        "url": "https://aitanidollife.com/%E3%82%A4%E3%82%B3%E3%83%A9%E3%83%96%E8%81%96%E5%9C%B0%E5%B7%A1%E7%A4%BC%E2%99%A1%E6%B2%96%E7%B8%84%E8%A1%8C%E3%81%A3%E3%81%9F%E3%82%89%E3%81%93%E3%81%93%E3%82%88%E3%81%A3%E3%81%A6%EF%BC%81%E8%AB%B8/"
+      }
+    ]
+  },
+  {
+    "appearanceId": "naha-cultural-arts-theater-nahart--tour-2022-final",
+    "spotId": "naha-cultural-arts-theater-nahart",
+    "kind": "live",
+    "title": "全国ツアー2022「どう考えても、君ってイコラブのこと好きじゃん」沖縄公演（ツアー最終公演）",
+    "date": "2022-05-21",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": "live-nationwide-tour-2022",
+    "url": "https://equal-love.jp/news/detail/4971",
+    "timeSeconds": null,
+    "scene": "全国ツアー2022の最終公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS のツアー日程",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（全国ツアー2022 開催決定）",
+        "url": "https://equal-love.jp/news/detail/4971"
+      }
+    ]
+  }
+];

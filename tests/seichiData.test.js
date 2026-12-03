@@ -1,0 +1,233 @@
+// 【2026-12-03新設】聖地巡礼モード：データの形と検証（js/seichiSchema.js の validateSeichiData）のテスト。
+// アプリのデータ（js/data/seichiSpots.js・seichiAppearances.js）がエラー0件であること、
+// 検証が「載せてはいけないデータ」をきちんと見つけることを、テストの中で作った小さなデータで確かめる。
+import { SEICHI_SPOTS, SEICHI_DATA_CHECKED_AT, SEICHI_DATA_IS_SAMPLE } from "../js/data/seichiSpots.js";
+import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
+import { SONGS } from "../js/data/songs.js";
+import { MEMBERS } from "../js/data/members.js";
+import { LIVE_EVENTS } from "../js/data/liveHistory.js";
+import {
+  validateSeichiData,
+  buildSeichiStats,
+  isHttpsUrl,
+  isYoutubeVideoUrl,
+  isValidDateText,
+  regionOfPrefecture,
+  distanceMeters,
+  SEICHI_SECTIONS,
+  SEICHI_STATUSES,
+  SEICHI_KINDS,
+  SEICHI_CATEGORIES,
+  PREFECTURES,
+} from "../js/seichiSchema.js";
+import { assertEqual } from "./test-utils.js";
+
+const KNOWN = { songIds: SONGS.map((song) => song.id), memberIds: MEMBERS.map((member) => member.id), liveIds: LIVE_EVENTS.map((live) => live.id) };
+
+// テスト用の正しいスポット・登場（ここから1か所ずつ壊して確かめる）
+export function sampleSpot(overrides = {}) {
+  const spot = {
+    spotId: "test-spot",
+    name: "テストの場所",
+    prefecture: "東京都",
+    city: "千代田区",
+    address: "東京都千代田区テスト1-1",
+    lat: 35.68,
+    lng: 139.76,
+    precision: "facility",
+    category: "cafe",
+    groups: ["equal-love"],
+    status: "confirmed",
+    evidence: "テストの根拠",
+    visit: "ok",
+    cautions: [],
+    closed: null,
+    sources: [{ label: "公式", url: "https://equal-love.jp/" }],
+    lastChecked: "2026-12-03",
+    ...overrides,
+  };
+  // 何を確かめたか（2026-12-03 追加）：指定が無ければ、推定は fan-estimate、確認済みは「撮影した施設」
+  if (!("confirmScope" in overrides)) spot.confirmScope = spot.status === "fan-probable" ? "fan-estimate" : "filmed-at-facility";
+  return spot;
+}
+
+export function sampleAppearance(overrides = {}) {
+  return {
+    appearanceId: "test-spot--a",
+    spotId: "test-spot",
+    kind: "mv",
+    title: "テストの MV",
+    date: "2026-01-01",
+    songIds: [],
+    memberIds: [],
+    liveId: null,
+    url: "https://www.youtube.com/watch?v=abc",
+    timeSeconds: null,
+    scene: "テストの場面",
+    shotHint: null,
+    status: "confirmed",
+    evidence: "テストの根拠",
+    sources: [{ label: "公式", url: "https://equal-love.jp/" }],
+    ...overrides,
+  };
+}
+
+const errorsOf = (spots, appearances) => validateSeichiData(spots, appearances, KNOWN).errors;
+const hasError = (spots, appearances, word) => errorsOf(spots, appearances).some((message) => message.includes(word));
+const hasWarning = (spots, appearances, word) => validateSeichiData(spots, appearances, KNOWN).warnings.some((message) => message.includes(word));
+
+function runAppDataTests() {
+  console.log("--- 聖地巡礼：アプリのデータ ---");
+  const result = validateSeichiData(SEICHI_SPOTS, SEICHI_APPEARANCES, KNOWN);
+  assertEqual(result.errors, [], "アプリの聖地データ：エラー0件（js/data/seichiSpots.js・seichiAppearances.js）");
+  // 【2026-12-03 調査データに差し替え】警告は、人が確かめたものだけ（新しい警告が出たら、このテストが知らせる）：
+  //   安積歴史博物館（元は旧制中学の校舎。今は一般公開の博物館。調査記録で確認済み）／情報源が http だけの施設の公式サイト3件
+  const reviewedWarnings = [
+    "（asaka-history-museum）：「学校」",
+    "（mori-no-hall-21）：sources[1] の url が http",
+    "（balconiwa-sendagaya）：sources[1] の url が http",
+    "（drum-logos-fukuoka）：sources[0] の url が http",
+  ];
+  assertEqual(result.warnings.filter((message) => !reviewedWarnings.some((known) => message.includes(known))), [], "アプリの聖地データ：警告は、人が確かめた4件だけ（学校の言葉1件・http の情報源3件）");
+  assertEqual(SEICHI_SPOTS.length > 0 && SEICHI_APPEARANCES.length >= SEICHI_SPOTS.length, true, "スポットと登場が1件以上ある（どのスポットにも登場がある）");
+  assertEqual(isValidDateText(SEICHI_DATA_CHECKED_AT), true, "データの確認日は YYYY-MM-DD");
+  assertEqual(SEICHI_DATA_IS_SAMPLE, false, "見本のデータではない（調査担当のデータに差し替えた）");
+  assertEqual(SEICHI_SPOTS.filter((spot) => spot.status === "unverified").length, 0, "アプリのデータに未確認（unverified）の場所を入れない（調査記録に残す）");
+  assertEqual(SEICHI_APPEARANCES.filter((item) => item.status === "unverified").length, 0, "アプリのデータに未確認（unverified）の登場を入れない");
+  // 1つの場所に複数の登場（パシフィコ横浜：3周年・齊藤なぎさ卒業コンサートなど）＝ 場所を分けない
+  assertEqual(SEICHI_APPEARANCES.filter((item) => item.spotId === "pacifico-yokohama-national-convention-hall").length >= 2, true, "同じ場所が複数の公演に出る → 場所は1件・登場が複数");
+  // 位置の詳細が不明な場所は座標を持たない（地図にピンを出さない・一覧には出す）
+  const unknownSpots = SEICHI_SPOTS.filter((spot) => spot.precision === "unknown");
+  assertEqual([unknownSpots.length > 0, unknownSpots.every((spot) => spot.lat === null && spot.lng === null)], [true, true], "位置の詳細が不明な場所は lat・lng が null");
+  // 再生位置（timeSeconds）は確かめたものだけ（調査では1件も確かめていない＝全部 null）
+  assertEqual(SEICHI_APPEARANCES.filter((item) => item.timeSeconds !== null && item.timeSeconds !== undefined).every((item) => Number.isInteger(item.timeSeconds)), true, "再生位置は確かめた整数か null");
+  // 公式の写真・画像の URL を入れない
+  assertEqual(JSON.stringify([SEICHI_SPOTS, SEICHI_APPEARANCES]).match(/https?:[^"]*\.(?:jpe?g|png|webp|gif|heic)(?:\?|")/gi), null, "聖地のデータに画像の URL を入れない");
+  const stats = buildSeichiStats(SEICHI_SPOTS, SEICHI_APPEARANCES);
+  assertEqual([stats.spots, stats.appearances], [SEICHI_SPOTS.length, SEICHI_APPEARANCES.length], "件数のまとめ（検証ツール・最終報告に使う）");
+}
+
+function runSchemaHelperTests() {
+  console.log("--- 聖地巡礼：決まった値・小さな関数 ---");
+  assertEqual(SEICHI_STATUSES, ["confirmed", "fan-probable", "unverified"], "確認状態は3つ（A 確認済み／B ファン調査で有力／C 未確認）");
+  assertEqual(["drama", "radio", "sns", "collab", "exhibition"].every((kind) => SEICHI_KINDS.includes(kind)), true, "登場の種類：ドラマ・ラジオ・SNS・コラボ・展示（追加の指示）");
+  assertEqual(["cafe", "sightseeing", "onsen", "collab-shop", "exhibition"].every((category) => SEICHI_CATEGORIES.includes(category)), true, "スポットの分類：カフェ・観光地・温泉・コラボ店舗・展示会場（追加の指示）");
+  assertEqual(SEICHI_SECTIONS.map((section) => section.label), ["MV撮影地", "番組・YouTubeロケ地", "本人SNS・訪問地", "飲食店・観光地", "ライブ・イベント", "コラボ・展示"], "メンバー別の6つの区分（画面の言葉）");
+  assertEqual(SEICHI_SECTIONS.map((section) => [section.id, section.kinds, section.categories]), [
+    ["mv", ["mv", "ad", "magazine", "drama"], []],
+    ["media", ["tv", "youtube", "radio"], []],
+    ["sns", ["sns"], []],
+    ["food", [], ["restaurant", "cafe", "shop", "sightseeing", "onsen"]],
+    ["live", ["live", "event"], []],
+    ["collab", ["collab", "exhibition"], []],
+  ], "6つの区分の中身（追加の指示どおり）");
+  assertEqual(PREFECTURES.length, 47, "都道府県は47");
+  assertEqual([regionOfPrefecture("神奈川県"), regionOfPrefecture("沖縄県"), regionOfPrefecture("東京")], ["関東", "九州・沖縄", null], "都道府県 → 地域");
+  assertEqual([isHttpsUrl("https://equal-love.jp/"), isHttpsUrl("http://example.com/"), isHttpsUrl("javascript:alert(1)"), isHttpsUrl("")], [true, false, false, false], "https の URL だけを使う");
+  assertEqual(
+    [isYoutubeVideoUrl("https://www.youtube.com/watch?v=abc"), isYoutubeVideoUrl("https://youtu.be/abc"), isYoutubeVideoUrl("https://www.youtube.com/@equal_love"), isYoutubeVideoUrl("https://equal-love.jp/")],
+    [true, true, false, false],
+    "再生位置を付けてよいのは YouTube の動画の URL だけ",
+  );
+  assertEqual([isValidDateText("2026-02-29"), isValidDateText("2028-02-29"), isValidDateText("2026/12/03")], [false, true, false], "日付の形（うるう年も確かめる）");
+  // 距離：日本武道館（35.693, 139.75）→ 東京ドーム（35.706, 139.752）はおよそ1.45km
+  const meters = distanceMeters({ lat: 35.693, lng: 139.75 }, { lat: 35.706, lng: 139.752 });
+  assertEqual(meters > 1400 && meters < 1500, true, `距離の計算（約1.45km：${Math.round(meters)}m）`);
+  // 東京駅（35.6812, 139.7671）→ 新大阪駅（34.7334, 135.5001）はおよそ400km
+  const far = distanceMeters({ lat: 35.6812, lng: 139.7671 }, { lat: 34.7334, lng: 135.5001 });
+  assertEqual(far > 395000 && far < 405000, true, `距離の計算（約400km：${Math.round(far / 1000)}km）`);
+}
+
+function runValidationTests() {
+  console.log("--- 聖地巡礼：検証が見つけること ---");
+  const ok = [sampleSpot()];
+  const okAppearances = [sampleAppearance()];
+  assertEqual(errorsOf(ok, okAppearances), [], "正しい見本はエラー0件");
+  // 重複
+  assertEqual(hasError([sampleSpot(), sampleSpot()], okAppearances, "重複"), true, "spotId の重複");
+  assertEqual(hasError([sampleSpot(), sampleSpot({ spotId: "test-spot-2" })], okAppearances, "同じ名前・同じ都道府県"), true, "同じ名前・同じ都道府県の二重登録");
+  assertEqual(hasWarning([sampleSpot(), sampleSpot({ spotId: "test-spot-2", name: "別の名前", lat: 35.6801, lng: 139.7601 })], okAppearances, "しか離れていません"), true, "30m 以内の2つのスポットは警告（同じ場所の二重登録の疑い）");
+  assertEqual(hasError(ok, [sampleAppearance(), sampleAppearance()], "重複"), true, "appearanceId の重複");
+  assertEqual(hasError([sampleSpot({ spotId: "Test_Spot" })], [], "spotId"), true, "spotId の形（英小文字・数字・ハイフン）");
+  // 座標
+  assertEqual(hasError([sampleSpot({ lat: 139.76, lng: 35.68 })], okAppearances, "日本の範囲の外"), true, "緯度と経度が逆（日本の範囲の外）");
+  assertEqual(hasError([sampleSpot({ lat: null, lng: null })], okAppearances, "数字ではありません"), true, "precision が unknown 以外なのに座標が無い");
+  assertEqual(errorsOf([sampleSpot({ precision: "unknown", lat: null, lng: null })], okAppearances), [], "位置の詳細が不明（unknown）なら座標は無くてよい");
+  assertEqual(hasWarning([sampleSpot({ lat: 35.6812345, lng: 139.7654321 })], okAppearances, "細かすぎます"), true, "施設の代表地点なのに座標が細かすぎる（推測で精密な座標を作らない）");
+  // 決まった値
+  assertEqual(hasError([sampleSpot({ status: "probable" })], okAppearances, "status"), true, "古い値 probable は使わない（fan-probable に読み替え）");
+  assertEqual(hasError([sampleSpot({ category: "home" })], okAppearances, "category"), true, "分類は決まった値だけ");
+  assertEqual(hasError([sampleSpot({ prefecture: "東京" })], okAppearances, "都道府県の名前ではありません"), true, "都道府県は正式な名前（東京都）");
+  assertEqual(hasError(ok, [sampleAppearance({ kind: "photo" })], "kind"), true, "登場の種類は決まった値だけ");
+  // ＝LOVE が主役
+  assertEqual(hasError([sampleSpot({ groups: ["not-equal-me"] })], okAppearances, "＝LOVE と関係のない場所"), true, "≠ME だけの場所は載せない");
+  assertEqual(errorsOf([sampleSpot({ groups: ["equal-love", "not-equal-me"] })], okAppearances), [], "＝LOVE と ≠ME の共通の場所はよい");
+  // 根拠・出典
+  assertEqual(hasError([sampleSpot({ evidence: "" })], okAppearances, "evidence"), true, "確認済みには根拠が要る");
+  assertEqual(hasError([sampleSpot({ sources: [] })], okAppearances, "情報源"), true, "確認済みには情報源が要る");
+  assertEqual(hasError([sampleSpot({ sources: [{ label: "x", url: "javascript:alert(1)" }] })], okAppearances, "https"), true, "情報源の URL は http(s) だけ（javascript: などはエラー）");
+  assertEqual([hasError([sampleSpot({ sources: [{ label: "x", url: "http://example.com/" }] })], okAppearances, "https"), hasWarning([sampleSpot({ sources: [{ label: "x", url: "http://example.com/" }] })], okAppearances, "http です")], [false, true], "情報源が http だけ（施設の公式サイトに https が無い）のときは警告（リンクを開くだけのため）");
+  assertEqual(hasError([sampleSpot({ sources: [{ label: "まとめ", url: "https://tripledatemap.com/xxx" }] })], okAppearances, "まとめサイト"), true, "確認済みの根拠がまとめサイトだけはだめ");
+  assertEqual(errorsOf([sampleSpot({ status: "fan-probable", cautions: ["推定"], sources: [{ label: "まとめ", url: "https://tripledatemap.com/xxx" }] })], okAppearances), [], "ファン調査の推定は、まとめサイトの情報も根拠にできる（照合したうえで）");
+  // ファン調査の推定・訪問
+  assertEqual(hasError([sampleSpot({ status: "fan-probable", visit: "no-visit", cautions: ["x"] })], okAppearances, "訪問が安全な一般公開の場所"), true, "ファン調査の推定は一般公開の安全な場所だけ");
+  assertEqual(hasWarning([sampleSpot({ status: "fan-probable" })], okAppearances, "注意書き"), true, "ファン調査の推定には注意書きを添える（警告）");
+  assertEqual(hasError([sampleSpot({ visit: "no-visit", precision: "exact" })], okAppearances, "所在地を細かく出さない"), true, "訪問をおすすめしない場所は、撮影位置まで出さない");
+  assertEqual(hasError([sampleSpot({ visit: "no-visit" })], okAppearances, "所在地を細かく出さない"), true, "訪問をおすすめしない場所は、番地まで出さない");
+  assertEqual(hasWarning([sampleSpot({ name: "メンバーの自宅の近く" })], okAppearances, "自宅"), true, "「自宅」などの言葉は人の目で確かめる（警告）");
+  // つなぎ先
+  assertEqual(hasError(ok, [sampleAppearance({ spotId: "nowhere" })], "スポットがありません"), true, "登場の spotId が無いスポット");
+  assertEqual(hasError(ok, [sampleAppearance({ memberIds: ["nobody"] })], "members.js にありません"), true, "memberIds は members.js の id");
+  assertEqual(hasError(ok, [sampleAppearance({ songIds: ["no-song"] })], "songs.js にありません"), true, "songIds は songs.js の id");
+  assertEqual(hasError(ok, [sampleAppearance({ liveId: "no-live" })], "liveHistory.js にありません"), true, "liveId は liveHistory.js の id");
+  assertEqual(errorsOf(ok, [sampleAppearance({ memberIds: ["noguchi-iori"], songIds: [SONGS[0].id] })]), [], "実在のメンバー・曲はよい");
+  // 再生位置
+  assertEqual(errorsOf(ok, [sampleAppearance({ timeSeconds: 83 })]), [], "YouTube の動画には再生位置（秒）を付けられる");
+  assertEqual(hasError(ok, [sampleAppearance({ timeSeconds: 83, url: "https://equal-love.jp/" })], "YouTube の動画"), true, "YouTube 以外に再生位置は付けない");
+  assertEqual(hasError(ok, [sampleAppearance({ timeSeconds: 1.5 })], "整数"), true, "再生位置は整数の秒");
+  // SNS の投稿
+  const post = { url: "https://x.com/equal_love_12/status/1", author: "＝LOVE 公式", postedAt: "2026-01-02", platform: "x", accessible: true };
+  assertEqual(errorsOf(ok, [sampleAppearance({ kind: "sns", url: null, post })]), [], "SNS の登場：post（URL・投稿者・日付・場所・見られたか）");
+  assertEqual(hasError(ok, [sampleAppearance({ kind: "sns" })], "post"), true, "SNS の登場には post が要る");
+  assertEqual(hasError(ok, [sampleAppearance({ kind: "sns", post: { ...post, platform: "mixi" } })], "platform"), true, "post.platform は決まった値");
+  assertEqual(hasError(ok, [sampleAppearance({ kind: "sns", post: { ...post, accessible: "yes" } })], "accessible"), true, "post.accessible は true／false");
+  assertEqual(hasError(ok, [sampleAppearance({ kind: "sns", post: { ...post, text: "投稿の本文" } })], "本文・画像は写さない"), true, "投稿の本文・画像は写さない");
+  // 【2026-12-03 調査データに差し替え】開けなかった投稿（ログインが要る）で URL も分からないときだけ url: null を認める
+  assertEqual(errorsOf(ok, [sampleAppearance({ kind: "sns", url: null, post: { ...post, url: null, accessible: false } })]), [], "開けなかった投稿（accessible: false）は post.url を null にできる");
+  assertEqual(hasError(ok, [sampleAppearance({ kind: "sns", url: null, post: { ...post, url: null, accessible: true } })], "post.url"), true, "開けた投稿は post.url（https）が要る");
+  assertEqual(hasError(ok, [sampleAppearance({ kind: "sns", url: null, post: { ...post, url: "http://x.com/a", accessible: false } })], "post.url"), true, "post.url を書くなら https");
+  assertEqual([errorsOf(ok, [sampleAppearance({ kind: "tv", post })]), validateSeichiData(ok, [sampleAppearance({ kind: "tv", post })], KNOWN).warnings], [[], []], "番組・コラボなどの登場にも、根拠の投稿（post）を付けられる");
+  assertEqual(hasError(ok, [sampleAppearance({ kind: "collab", post: { ...post, image: "a.jpg" } })], "本文・画像は写さない"), true, "SNS 以外の登場の post も同じ決まりで確かめる");
+  // 壊れた入力でも落ちない
+  assertEqual(validateSeichiData(null, []).errors.length, 1, "配列でない入力はエラーとして返す（例外で止まらない）");
+  assertEqual(validateSeichiData([null, 1], [undefined]).errors.length >= 3, true, "中身が壊れていてもエラーとして返す");
+}
+
+// 【2026-12-03 公開前の直し】何を確かめたか（confirmScope）と、公開前の再点検の結果
+function runConfirmScopeTests() {
+  console.log("--- 聖地巡礼：何を確かめたか（confirmScope） ---");
+  const app = [sampleAppearance()];
+  assertEqual(hasError([sampleSpot({ confirmScope: undefined })], app, "confirmScope"), true, "画面に出す場所には confirmScope（何を確かめたか）が要る");
+  assertEqual(hasError([sampleSpot({ confirmScope: "held-at", status: "fan-probable", cautions: ["公式の確認はありません"] })], [sampleAppearance({ status: "fan-probable" })], "fan-estimate"), true, "推定（B）なのに確認済みの範囲を付けたらエラー");
+  assertEqual(hasError([sampleSpot({ confirmScope: "fan-estimate" })], app, "fan-estimate"), true, "確認済み（A）なのに推定の範囲を付けたらエラー");
+  assertEqual(hasError([sampleSpot({ secondaryScopes: ["held-at", "nanika"] })], app, "secondaryScopes"), true, "secondaryScopes も決まった値だけ");
+  assertEqual(errorsOf([sampleSpot({ confirmScope: "held-at", secondaryScopes: ["filmed-in-area"] })], app), [], "決まった値ならよい");
+  const scopes = new Set(SEICHI_SPOTS.map((spot) => spot.confirmScope));
+  assertEqual([SEICHI_SPOTS.every((spot) => spot.confirmScope), scopes.has("shot-position"), SEICHI_SPOTS.filter((spot) => spot.status === "fan-probable").every((spot) => spot.confirmScope === "fan-estimate")], [true, false, true], "アプリのデータ：全部の場所に confirmScope。撮影位置まで確かめた場所は無い（0件）。推定はすべて fan-estimate");
+  // 再点検の結果が入っている（http の情報源が無い・C に下げた場所が無い・付け替えた場所）
+  const allUrls = [...SEICHI_SPOTS.flatMap((spot) => spot.sources), ...SEICHI_APPEARANCES.flatMap((item) => item.sources ?? [])].map((source) => source.url ?? "");
+  assertEqual(allUrls.filter((url) => url.startsWith("http://")), [], "情報源はすべて https（http だけのページは置き換えた）");
+  const ids = new Set(SEICHI_SPOTS.map((spot) => spot.spotId));
+  assertEqual([ids.has("haimuru-musashikoyama"), ids.has("ohori-soma-yaki-haruyama-gama"), ids.has("tougei-no-mori-obori")], [false, false, true], "再点検：根拠が弱い場所は外し（はいむる）、移転した窯元は今の施設（陶芸の杜おおぼり）に付け替えた");
+  assertEqual(SEICHI_SPOTS.find((spot) => spot.spotId === "asaka-history-museum")?.visit, "outside-only", "再点検：高校の敷地の中にある休館中の博物館は「外から見るだけ」");
+  // MV の再生位置：公式の動画を見て確かめたものだけ（2026-12-03）。MV・YouTube 以外には付けない・動画の URL がある
+  const timed = SEICHI_APPEARANCES.filter((item) => item.timeSeconds !== null);
+  assertEqual([timed.length >= 20, timed.every((item) => ["mv", "youtube"].includes(item.kind) && Number.isInteger(item.timeSeconds) && item.timeSeconds >= 0 && /youtube\.com\/watch\?v=/.test(item.url ?? ""))], [true, true], "再生位置は MV・YouTube の登場だけ・整数の秒・公式の動画の URL がある");
+}
+
+export async function runSeichiDataTests() {
+  runAppDataTests();
+  runSchemaHelperTests();
+  runValidationTests();
+  runConfirmScopeTests();
+}

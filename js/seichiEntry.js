@@ -1,0 +1,231 @@
+// 聖地巡礼モードの入口（2026-12-03・公開前の直し）。main.js が起動時に読み込む小さなファイル。
+//
+// 【なぜこのファイルがあるか】
+// 聖地巡礼のデータ（js/data/seichiSpots.js・seichiAppearances.js。合わせて約 440KB）と画面のプログラムを、
+// 前はアプリの起動時に読み込んでいた。ホームやイントロクイズだけを使う人には要らないので、iPhone で軽くするため、
+// 本人が［聖地巡礼］を押したとき（または聖地の共有リンクで開いたとき）に初めて読み込む（import()）。
+// 起動時に読むのは、このファイルと、ホームの札に出す件数だけのファイル（js/data/seichiSummary.js）。
+//
+// 【読み込む順番】
+//   1. 画面（js/seichiScreen.js：データ・地図の部品・記録を一緒に読む）と、写真の入口（js/seichiPhotoEntry.js）と、
+//      共有リンクの読み取り（js/seichiShare.js）を読み込む
+//   2. initSeichiScreen → initSeichiPhotoEntry の順に準備する（前の main.js と同じ順番）
+//   3. ホームから開いたときはトップを、共有リンクのときはその場所・ルートを開く
+// 読み込みに失敗したとき（電波が無く、まだこの端末に保存されていないなど）は、画面に理由と［もう一度読み込む］を出す。
+// 地図の画像（タイル）・位置情報は、ここでは一切取りに行かない（地図を開いたとき・本人がボタンを押したときだけ）。
+import { SEICHI_SHOWN_SPOT_COUNT } from "./data/seichiSummary.js";
+
+// 共有リンクの引数の名前（js/seichiShare.js の SEICHI_SHARE_PARAM と同じ値。起動時にそのファイルを読まないため、ここにも書く。テストで同じことを確かめる）
+export const SEICHI_ENTRY_SHARE_PARAM = "seichi";
+
+// 聖地巡礼の画面の名前（js/screens.js）
+const SEICHI_SCREEN_NAMES = new Set(["seichi", "seichiSpot", "seichiRoute", "seichiPhoto"]);
+
+let deps = null;
+let loadPromise = null;
+let modules = null;
+let pendingShareHref = null;
+
+// d：{
+//   elements: { mainContainer, spotContainer, routeContainer, mainBackButton, spotBackButton, routeBackButton, homeLink, homeBadge },
+//   photoElements: { screen, content, title, backButton },
+//   navigate(screenName), playClickSound(), playBackSound(), onScreenChange(listener), appBaseUrl(),
+//   テスト用（省略すると本物）：loadModules（3つのモジュールを読む関数）, location, history, currentScreen()
+// }
+export function initSeichiEntry(d) {
+  deps = d;
+  loadPromise = null;
+  modules = null;
+  pendingShareHref = null;
+
+  // ホームの札：登録している場所の数（画面に出す確認済み・ファン調査の推定だけ）
+  const badge = d.elements.homeBadge;
+  if (badge) {
+    badge.textContent = SEICHI_SHOWN_SPOT_COUNT > 0 ? `${SEICHI_SHOWN_SPOT_COUNT}か所` : "";
+    badge.hidden = SEICHI_SHOWN_SPOT_COUNT === 0;
+  }
+
+  d.elements.homeLink?.addEventListener("click", () => {
+    d.playClickSound?.();
+    openSeichiFromHome();
+  });
+
+  // 読み込みの途中・失敗したときの［戻る］（読み込めたあとは js/seichiScreen.js の［戻る］が受け持つ）
+  d.elements.mainBackButton?.addEventListener("click", () => {
+    if (modules) return;
+    d.playBackSound?.();
+    d.navigate("start");
+  });
+
+  // 端末の「戻る・進む」などで、読み込む前に聖地巡礼の画面が出たとき：読み込んでトップを開く
+  d.onScreenChange?.((screenName) => {
+    if (!modules && SEICHI_SCREEN_NAMES.has(screenName)) openSeichiFromHome();
+  });
+
+  handleShareLinkAtStartup();
+}
+
+// 3つのモジュールを1回だけ読み込み、準備する（同時に2回押されても1回だけ）
+export function loadSeichiModules() {
+  if (modules) return Promise.resolve(modules);
+  if (!loadPromise) {
+    const load = deps.loadModules ?? (() => Promise.all([import("./seichiScreen.js"), import("./seichiPhotoEntry.js"), import("./seichiShare.js")]));
+    loadPromise = load()
+      .then(([screen, photo, share]) => {
+        const { elements } = deps;
+        screen.initSeichiScreen(
+          {
+            mainContainer: elements.mainContainer,
+            spotContainer: elements.spotContainer,
+            routeContainer: elements.routeContainer,
+            mainBackButton: elements.mainBackButton,
+            spotBackButton: elements.spotBackButton,
+            routeBackButton: elements.routeBackButton,
+          },
+          { navigate: deps.navigate, playClickSound: deps.playClickSound, playBackSound: deps.playBackSound, onScreenChange: deps.onScreenChange }
+        );
+        photo.initSeichiPhotoEntry({
+          elements: deps.photoElements,
+          navigate: deps.navigate,
+          playClickSound: deps.playClickSound,
+          playBackSound: deps.playBackSound,
+          onScreenChange: deps.onScreenChange,
+          getSpot: screen.getSeichiSpotSummary,
+          openSpot: (spotId) => screen.openSpot(spotId, { from: "seichiPhoto" }),
+          appBaseUrl: deps.appBaseUrl,
+        });
+        modules = { screen, photo, share };
+        return modules;
+      })
+      .catch((error) => {
+        loadPromise = null; // 次に押したとき、もう一度読み込む
+        throw error;
+      });
+  }
+  return loadPromise;
+}
+
+export function isSeichiLoaded() {
+  return modules !== null;
+}
+
+// ホームの［聖地巡礼］：先に画面を移して「読み込んでいます」を出し、読み終えたらトップを描く
+export async function openSeichiFromHome() {
+  if (!deps) return false;
+  if (!modules) {
+    const current = deps.currentScreen ? deps.currentScreen() : document.body.dataset.screen;
+    if (current !== "seichi") deps.navigate("seichi");
+    showLoading();
+  }
+  try {
+    const { screen } = await loadSeichiModules();
+    screen.openSeichi({ returnScreen: "start" });
+    return true;
+  } catch (error) {
+    console.warn("[聖地巡礼] 読み込めませんでした", error);
+    showLoadError(() => openSeichiFromHome());
+    return false;
+  }
+}
+
+// ---- 共有リンク（?seichi=spot:… ／ route:… ／ list:…）----
+// 起動時は引数があるかだけを見て、URL から消す（再読み込みで何度も開かないように）。
+// 中身（どの場所か）は、モジュールを読み込んでから js/seichiShare.js で確かめる（知らない id・壊れた値は無視される）
+function handleShareLinkAtStartup() {
+  const loc = deps.location ?? window.location;
+  let hasParam = false;
+  try {
+    hasParam = new URL(loc.href).searchParams.has(SEICHI_ENTRY_SHARE_PARAM);
+  } catch {
+    hasParam = false;
+  }
+  if (!hasParam) return;
+  pendingShareHref = loc.href;
+  const cleaned = urlWithoutParam(loc.href);
+  const hist = deps.history ?? window.history;
+  if (cleaned) hist.replaceState(hist.state, "", cleaned);
+
+  const current = deps.currentScreen ? deps.currentScreen() : document.body.dataset.screen;
+  if (current === "onboarding") {
+    // 初回のセットアップ中：終わってホームに来たときに開く
+    let opened = false;
+    deps.onScreenChange?.((screenName) => {
+      if (opened || screenName !== "start") return;
+      opened = true;
+      setTimeout(() => openSharedFromPending(), 0);
+    });
+  } else {
+    openSharedFromPending();
+  }
+}
+
+export async function openSharedFromPending() {
+  const href = pendingShareHref;
+  pendingShareHref = null;
+  if (!href) return false;
+  try {
+    const { screen, share } = await loadSeichiModules();
+    const shared = share.readSeichiShareFromUrl(href, screen.listSeichiSpotIds());
+    if (!shared) {
+      // 引数はあったが読めない値（壊れたリンク・長すぎるリンクなど）：トップを開いて、そのことを伝える
+      screen.openSeichi({ returnScreen: "start" });
+      screen.showMainNotice?.("共有リンクを読み取れませんでした（リンクが途中で切れているか、形が違います）。送った人に、もう一度送ってもらってください。");
+      return false;
+    }
+    return screen.openSeichiShared(shared, { returnScreen: "start" });
+  } catch (error) {
+    console.warn("[聖地巡礼] 共有リンクを開けませんでした", error);
+    deps.navigate("seichi");
+    showLoadError(() => openSeichiFromHome());
+    return false;
+  }
+}
+
+// js/seichiShare.js の urlWithoutSeichiShare と同じ形（パス＋残りの引数＋#）
+function urlWithoutParam(href) {
+  try {
+    const parsed = new URL(href);
+    parsed.searchParams.delete(SEICHI_ENTRY_SHARE_PARAM);
+    const rest = parsed.searchParams.toString();
+    return `${parsed.pathname}${rest ? `?${rest}` : ""}${parsed.hash}`;
+  } catch {
+    return null;
+  }
+}
+
+// ---- 読み込み中・失敗の表示（データの文字は入れない。決まった文だけ） ----
+function showLoading() {
+  const box = deps.elements.mainContainer;
+  if (!box) return;
+  const p = document.createElement("p");
+  p.className = "seichi-loading";
+  p.setAttribute("role", "status");
+  p.textContent = "聖地巡礼を読み込んでいます…";
+  box.replaceChildren(p);
+}
+
+function showLoadError(retry) {
+  const box = deps.elements.mainContainer;
+  if (!box) return;
+  const p = document.createElement("p");
+  p.className = "seichi-load-error";
+  p.setAttribute("role", "alert");
+  p.textContent = "聖地巡礼を読み込めませんでした。電波のよい所で、もう一度試してください（一度開けば、次からは電波が無くても一覧を見られます）。";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "seichi-button";
+  button.textContent = "もう一度読み込む";
+  button.addEventListener("click", () => {
+    deps.playClickSound?.();
+    retry();
+  });
+  box.replaceChildren(p, button);
+}
+
+// テスト用：状態を最初に戻す
+export function resetSeichiEntryForTest() {
+  deps = null;
+  loadPromise = null;
+  modules = null;
+  pendingShareHref = null;
+}

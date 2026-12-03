@@ -55,6 +55,17 @@ export const FLOATING_BACK_EXCLUDED_SCREENS = Object.freeze({
 // 見出しの下に貼り付く（sticky / fixed で画面の上に残る）帯。札をこの下へずらす
 export const STICKY_TOP_SELECTORS = [".lc-toolbar", ".calls-toggle-button", ".lyrics-mode-toggle-button", ".ct-section-label"];
 
+// 【2026-12-03追加・聖地巡礼の写真再現】札を重ねてはいけない場所（指で動かす・拡大する写真の比べる場所など）。
+// この印（data-floating-back-avoid）を付けた要素に札がかかる間は、札を出さない（指の操作の邪魔をしない・写真を隠さない）。
+// 少し上へ動かして要素が札の位置から外れれば、また出る
+export const FLOATING_BACK_AVOID_SELECTOR = "[data-floating-back-avoid]";
+const AVOID_MARGIN_PX = 4;
+
+// 札（pill：{ left, right, top, bottom }）が、重ねてはいけない場所（zones：同じ形の一覧）にかかるか（DOM に触らない）
+export function overlapsAvoidZone(pill, zones, margin = AVOID_MARGIN_PX) {
+  return zones.some((zone) => zone.left < pill.right + margin && zone.right > pill.left - margin && zone.top < pill.bottom + margin && zone.bottom > pill.top - margin);
+}
+
 // 札の上の基本の余白（安全領域の下から）と、帯との間
 const BASE_GAP_PX = 8;
 const STICKY_GAP_PX = 6;
@@ -181,7 +192,7 @@ export function updateFloatingBack() {
   const screenName = document.body.dataset.screen;
   const control = currentControl();
   const overlayOpen = state.isOverlayOpen();
-  const shown = decideFloatingBack({
+  let shown = decideFloatingBack({
     screenName,
     hasControl: isVisible(control),
     controlBottom: control ? control.getBoundingClientRect().bottom : null,
@@ -191,7 +202,11 @@ export function updateFloatingBack() {
     const label = buildFloatingBackLabel(control);
     state.labelElement.textContent = label;
     state.button.setAttribute("aria-label", label === "戻る" ? "戻る" : `戻る（${label}）`);
-    placePill(state.getScreenElement(screenName));
+    const screenElement = state.getScreenElement(screenName);
+    placePill(screenElement);
+    // 重ねてはいけない場所（写真の比べる場所など）にかかるなら出さない
+    const zones = [...(screenElement?.querySelectorAll(FLOATING_BACK_AVOID_SELECTOR) ?? [])].filter(isVisible).map((element) => element.getBoundingClientRect());
+    if (zones.length > 0 && overlapsAvoidZone(state.button.getBoundingClientRect(), zones)) shown = false;
   }
   setShown(shown);
   return shown;

@@ -12,6 +12,8 @@ import {
   isFloatingBackScreen,
   decideFloatingBack,
   computeStickyOffset,
+  overlapsAvoidZone,
+  FLOATING_BACK_AVOID_SELECTOR,
   buildFloatingBackLabel,
   initFloatingBack,
   updateFloatingBack,
@@ -50,6 +52,12 @@ export async function runFloatingBackTests() {
 
   const pill = { left: 8, right: 80, height: 44 };
   assertEqual(computeStickyOffset(8, pill, []), 0, "A: 貼り付く帯が無ければずらさない");
+  // 【2026-12-03追加】重ねてはいけない場所（聖地巡礼の写真の比べる場所）
+  const pillBox = { left: 8, right: 96, top: 8, bottom: 52 };
+  assertEqual(overlapsAvoidZone(pillBox, [{ left: 16, right: 374, top: 0, bottom: 400 }]), true, "A: 写真の比べる場所に札がかかるなら、かかっていると判断する（出さない）");
+  assertEqual(overlapsAvoidZone(pillBox, [{ left: 16, right: 374, top: 120, bottom: 520 }]), false, "A: 比べる場所が札より下にあるなら、かかっていない（出す）");
+  assertEqual(overlapsAvoidZone(pillBox, []), false, "A: 重ねてはいけない場所が無い画面では、今までどおり");
+  assertEqual(FLOATING_BACK_AVOID_SELECTOR, "[data-floating-back-avoid]", "A: 印は data-floating-back-avoid");
   assertEqual(computeStickyOffset(8, pill, [{ top: 0, bottom: 86, left: 0, right: 390 }]), 84, "A: 上に貼り付いた帯（0〜86px）があれば、その下（92px）へずらす");
   assertEqual(computeStickyOffset(8, pill, [{ top: 300, bottom: 360, left: 0, right: 390 }]), 0, "A: まだ貼り付いていない（下にある）帯ではずらさない");
   assertEqual(computeStickyOffset(8, pill, [{ top: 0, bottom: 60, left: 200, right: 390 }]), 0, "A: 横に重ならない帯ではずらさない");

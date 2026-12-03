@@ -7,7 +7,9 @@
 //
 // 新しいバージョンを配信したいときは、CACHE_VERSIONの値を必ず上げること。
 // 上げないと、ブラウザが「内容が変わっていない」と判断し、更新が反映されない。
-const CACHE_VERSION = "v426";
+// 【2026-12-03 公開候補（質問AI R18＋聖地巡礼）】公開中の v422 と、ローカルの作業で使った番号（R16〜R18 の v423〜v426・聖地巡礼の v422-seichi-dev1）の
+// どれとも重ならない v427 にする。キャッシュの名前は番号だけで決まる（ローカル確認用の印はやめた）
+const CACHE_VERSION = "v427";
 const CACHE_NAME = `equal-love-intro-quiz-${CACHE_VERSION}`;
 
 // キャッシュするアプリ本体のファイル一覧。
@@ -455,6 +457,33 @@ const APP_SHELL_FILES = [
   "./js/qaMoreFacts.js",
   "./js/qaPeoplePaths.js",
   "./js/qaGroupFacts.js",
+  // 【2026-12-03新設】聖地巡礼モード。地図のライブラリ（vendor/）も入れる（地図の画像〈タイル〉は入れない・下の fetch で素通し）
+  "./css/seichi.css",
+  "./js/seichiSchema.js",
+  "./js/seichiModel.js",
+  "./js/seichiStore.js",
+  "./js/seichiShare.js",
+  "./js/seichiMap.js",
+  "./js/seichiScreen.js",
+  "./js/seichiPhotoHooks.js",
+  "./js/seichiCandidate.js",
+  // 【2026-12-03 第2段階】写真再現・巡礼アルバム・バックアップ（入口だけを起動時に読み込み、ほかは開いたときに読み込む。オフラインでも開けるよう、ここに入れる）
+  "./js/seichiPhotoEntry.js",
+  // 【2026-12-03 公開前の直し】起動時に読む入口と件数だけのファイル（データ本体は開いたときに読む。オフラインでも開けるよう、上・下のファイルもここに入れたまま）
+  "./js/seichiEntry.js",
+  "./js/data/seichiSummary.js",
+  "./js/seichiPhotoScreen.js",
+  "./js/seichiPhotoStore.js",
+  "./js/seichiPhotoImage.js",
+  "./js/seichiPhotoBackup.js",
+  "./js/seichiPhotoShare.js",
+  "./js/data/seichiSpots.js",
+  "./js/data/seichiAppearances.js",
+  "./vendor/leaflet-1.9.4/leaflet.js",
+  "./vendor/leaflet-1.9.4/leaflet.css",
+  "./vendor/leaflet.markercluster-1.5.3/leaflet.markercluster.js",
+  "./vendor/leaflet.markercluster-1.5.3/MarkerCluster.css",
+  "./vendor/leaflet.markercluster-1.5.3/MarkerCluster.Default.css",
 ];
 
 self.addEventListener("install", (event) => {
@@ -493,7 +522,9 @@ self.addEventListener("activate", (event) => {
 // pbs.twimg.com などの画像）は、Service Worker を通さず素通しにする（respondWith を呼ばない）。
 // 画像をアプリ側に一切ためない約束のため（キャッシュに入れない・横取りしない）。オフラインでは読めず「表示できません」になる。
 // 【2026-11-02追加・YouTube 出演図鑑】YouTube のサムネイル（i.ytimg.com など ytimg.com）も同じく素通し（アプリにためない）。
-const SW_PASS_THROUGH_HOST_PATTERN = /(^|\.)(twitter\.com|x\.com|twimg\.com|t\.co|ytimg\.com)$/;
+// 【2026-12-03追加・聖地巡礼モード】OpenStreetMap の地図の画像（tile.openstreetmap.org）も素通し：利用規約により、
+// アプリ側にまとめて保存しない（Service Worker のキャッシュに入れない。ブラウザの普通のキャッシュの決まりに任せる）。
+const SW_PASS_THROUGH_HOST_PATTERN = /(^|\.)(twitter\.com|x\.com|twimg\.com|t\.co|ytimg\.com|openstreetmap\.org)$/;
 function shouldPassThroughRequest(url) {
   try {
     return SW_PASS_THROUGH_HOST_PATTERN.test(new URL(url).hostname);

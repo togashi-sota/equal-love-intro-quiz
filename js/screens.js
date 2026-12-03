@@ -72,6 +72,11 @@ const SCREEN_ELEMENTS = {
   officialNews: document.getElementById("official-news-screen"), // 【2026-11-03追加・R11 D】＝LOVE 最新情報
   calendar: document.getElementById("calendar-screen"), // 【2026-11-24新設】＝LOVEカレンダー
   celebrationArchive: document.getElementById("celebration-archive-screen"), // 【2026-11-25新設】記念ポップアップの一覧
+  // 【2026-12-03新設】聖地巡礼モード（js/seichiScreen.js）：トップ・スポットの詳細・巡礼ルート
+  seichi: document.getElementById("seichi-screen"),
+  seichiSpot: document.getElementById("seichi-spot-screen"),
+  seichiRoute: document.getElementById("seichi-route-screen"),
+  seichiPhoto: document.getElementById("seichi-photo-screen"), // 写真再現・巡礼アルバム・バックアップ（js/seichiPhotoScreen.js）
   goodsDetail: document.getElementById("goods-detail-screen"),
   qa: document.getElementById("qa-screen"), // 【R11-qa】質問AI
   cdBonus: document.getElementById("cd-bonus-screen"), // 【2026-11-02追加】CD・特典映像図鑑
