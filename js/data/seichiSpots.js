@@ -4,10 +4,10 @@
 //   直すときは調査のデータを直し、node tools/seichi/import-research.mjs で作り直す（検証 js/seichiSchema.js を通らなければ書き出さない）
 // データの形・決まった値の意味は js/seichiSchema.js、作品の中の登場は js/data/seichiAppearances.js。
 //
-// 【変換でしたこと】未確認（C：unverified）のスポット 4 件と、その登場・未確認の登場（合わせて 6 件）を入れていない
+// 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 178 件（確認済み 155・ファン調査による推定 23）／
-//   位置の詳細が不明（地図にピンを出さない・一覧には出す）26 件
+// 【件数】スポット 177 件（確認済み 155・ファン調査による推定 22）／
+//   位置の詳細が不明（地図にピンを出さない・一覧には出す）14 件
 //
 // 【決まり】
 // - 1つの場所は1件だけ。複数の作品に出るときは、seichiAppearances.js に登場を足す
@@ -56,7 +56,8 @@ export const SEICHI_SPOTS = [
         "url": "https://www.wikidata.org/wiki/Q11625132"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "hokkai-kitayell",
@@ -90,7 +91,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "old-temiya-line",
@@ -123,7 +125,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equallove-2017.blog.jp/archives/24976800.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "otaru-canal",
@@ -162,7 +165,8 @@ export const SEICHI_SPOTS = [
         "url": "https://www.wikidata.org/wiki/Q10959355"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "chitose-outlet-mall-rera",
@@ -195,7 +199,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E5%8D%83%E6%AD%B3%E3%82%A2%E3%82%A6%E3%83%88%E3%83%AC%E3%83%83%E3%83%88%E3%83%A2%E3%83%BC%E3%83%AB%E3%83%BB%E3%83%AC%E3%83%A9"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "tomakomai-civic-hall",
@@ -228,7 +233,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "es-con-field-hokkaido",
@@ -263,7 +269,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%82%A8%E3%82%B9%E3%82%B3%E3%83%B3%E3%83%95%E3%82%A3%E3%83%BC%E3%83%AB%E3%83%89HOKKAIDO"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "sendai-sunplaza-hall",
@@ -301,7 +308,8 @@ export const SEICHI_SPOTS = [
         "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "rensa-sendai",
@@ -334,7 +342,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/2322"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "xebio-arena-sendai",
@@ -368,7 +377,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "spa-resort-hawaiians",
@@ -408,7 +418,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%82%B9%E3%83%91%E3%83%AA%E3%82%BE%E3%83%BC%E3%83%88%E3%83%8F%E3%83%AF%E3%82%A4%E3%82%A2%E3%83%B3%E3%82%BA"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
   },
   {
     "spotId": "latov-iwaki",
@@ -442,17 +453,21 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%83%A9%E3%83%88%E3%83%96"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at",
+    "secondaryScopes": [
+      "featured"
+    ]
   },
   {
     "spotId": "hayate-cycle-yotsukura",
     "name": "颯サイクル（レンタサイクル）",
     "prefecture": "福島県",
     "city": "いわき市",
-    "address": null,
-    "lat": null,
-    "lng": null,
-    "precision": "unknown",
+    "address": "福島県いわき市四倉町東4丁目133-9",
+    "lat": 37.1069,
+    "lng": 140.9915,
+    "precision": "facility",
     "category": "shop",
     "groups": [
       "equal-love"
@@ -470,9 +485,18 @@ export const SEICHI_SPOTS = [
       {
         "label": "復興庁 公式 YouTube（Hand in Hand 颯サイクル・いわきFC 編）",
         "url": "https://www.youtube.com/watch?v=EhuKH-BEw5o"
+      },
+      {
+        "label": "いわき市観光サイト（颯サイクル）",
+        "url": "https://kankou-iwaki.or.jp/spot/51832"
+      },
+      {
+        "label": "国土地理院 住所検索（四倉町東四丁目133番地の代表地点）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=福島県いわき市四倉町東4丁目133-9"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "asaka-history-museum",
@@ -489,10 +513,10 @@ export const SEICHI_SPOTS = [
     ],
     "status": "confirmed",
     "evidence": "博物館の公式サイトのお知らせ（2019-03-26）に「探せ ダイヤモンドリリー」MV のロケ撮影協力の記載がある",
-    "visit": "ok",
+    "visit": "outside-only",
     "cautions": [
-      "現在は長期休館中（2026-12-03 時点で公式サイトに休館の表示）。再開時期は公式で確認する",
-      "隣接する高校の敷地には入らない",
+      "2023年10月から長期休館中（地震の災害復旧工事）。再開は2027年9月ごろの見込み（2026年6月の報道）。開館日は公式で確認する",
+      "博物館は県立高校の敷地の中にある。休館中は敷地に入らず、外から見るだけにする",
       "国の重要文化財の建物なので、決まりに従って見学する"
     ],
     "closed": null,
@@ -504,16 +528,21 @@ export const SEICHI_SPOTS = [
       {
         "label": "Wikipedia「安積歴史博物館」（座標・所在地）",
         "url": "https://ja.wikipedia.org/wiki/安積歴史博物館"
+      },
+      {
+        "label": "福島民友（安積歴史博物館 27年9月再開館へ、2026-06）",
+        "url": "https://www.minyu-net.com/news/detail/2026061209514950970"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "fun-eat-makers-okuma",
     "name": "FUN EAT MAKERS in Okuma",
     "prefecture": "福島県",
     "city": "双葉郡大熊町",
-    "address": null,
+    "address": "福島県双葉郡大熊町大字下野上字原94-5",
     "lat": null,
     "lng": null,
     "precision": "unknown",
@@ -534,16 +563,21 @@ export const SEICHI_SPOTS = [
       {
         "label": "復興庁 公式 YouTube（Hand in Hand 大熊町 FUN EAT MAKERS 編）",
         "url": "https://www.youtube.com/watch?v=o8r2rh5TETA"
+      },
+      {
+        "label": "PR TIMES（FUN EAT MAKERS in Okuma グランドオープン）",
+        "url": "https://prtimes.jp/main/html/rd/p/000004146.000003670.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "shokujidokoro-ikedaya-okuma",
     "name": "食事処 池田屋",
     "prefecture": "福島県",
     "city": "双葉郡大熊町",
-    "address": null,
+    "address": "福島県双葉郡大熊町大字下野上字金谷平542-2（要確認）",
     "lat": null,
     "lng": null,
     "precision": "unknown",
@@ -564,19 +598,24 @@ export const SEICHI_SPOTS = [
       {
         "label": "復興庁 公式 YouTube（Hand in Hand 相馬・大熊・浪江編）",
         "url": "https://www.youtube.com/watch?v=UpNjY7lK6xU"
+      },
+      {
+        "label": "復興庁 Hand in Hand No.75（食事処 池田屋）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-75/"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "baum-house-yonomori",
     "name": "BAUM HOUSE YONOMORI",
     "prefecture": "福島県",
     "city": "双葉郡富岡町",
-    "address": null,
-    "lat": null,
-    "lng": null,
-    "precision": "unknown",
+    "address": "福島県双葉郡富岡町夜の森北3丁目14-2",
+    "lat": 37.3685,
+    "lng": 140.9962,
+    "precision": "facility",
     "category": "shop",
     "groups": [
       "equal-love"
@@ -595,29 +634,38 @@ export const SEICHI_SPOTS = [
       {
         "label": "復興庁 公式 YouTube（Hand in Hand 富岡町・夜の森編）",
         "url": "https://www.youtube.com/watch?v=wjt0wrzUg4k"
+      },
+      {
+        "label": "BAUM HOUSE YONOMORI 公式サイト（住所）",
+        "url": "https://www.yonomori-baum.com/"
+      },
+      {
+        "label": "国土地理院 住所検索（夜の森北三丁目14番地の代表地点）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=福島県双葉郡富岡町夜の森北3丁目14-2"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
-    "spotId": "ohori-soma-yaki-haruyama-gama",
-    "name": "大堀相馬焼 春山窯",
+    "spotId": "tougei-no-mori-obori",
+    "name": "陶芸の杜おおぼり（大堀相馬焼）",
     "prefecture": "福島県",
     "city": "双葉郡浪江町",
-    "address": null,
-    "lat": null,
-    "lng": null,
-    "precision": "unknown",
-    "category": "shop",
+    "address": "福島県双葉郡浪江町大字大堀字大堀37",
+    "lat": 37.4678,
+    "lng": 140.9432,
+    "precision": "facility",
+    "category": "facility",
     "groups": [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "諸橋沙夏が Hand in Hand の取材で訪れ、陶芸体験もした窯元（復興庁の公式動画の説明文）",
+    "evidence": "諸橋沙夏が Hand in Hand の取材で、大堀相馬焼の窯元・春山窯の小野田利治さんの案内で、再開した陶芸の杜おおぼりを訪ねた（復興庁の取材記事）。春山窯の工房は今は本宮市にある",
     "visit": "ok",
     "cautions": [
-      "窯元の作業場には勝手に入らない。体験・見学は事前に確認",
-      "撮影は窯元の許可を取る",
+      "開館は金〜月曜の10時〜15時（火・水・木は休み。浪江町の観光サイト）。開館日は公式で確認",
+      "展示・販売の撮影は施設の決まりに従う",
       "店内・館内での撮影は施設のルールに従い、撮影目的の長居はしない"
     ],
     "closed": null,
@@ -625,9 +673,22 @@ export const SEICHI_SPOTS = [
       {
         "label": "復興庁 公式 YouTube（Hand in Hand 相馬・大熊・浪江編）",
         "url": "https://www.youtube.com/watch?v=UpNjY7lK6xU"
+      },
+      {
+        "label": "復興庁 Hand in Hand No.77（大堀相馬焼）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-77/"
+      },
+      {
+        "label": "浪江町観光サイト（陶芸の杜おおぼり）",
+        "url": "https://namietourism.jp/spot/ceramic-art-forest-obori/"
+      },
+      {
+        "label": "国土地理院 住所検索（大堀37番地の代表地点）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=福島県双葉郡浪江町大字大堀字大堀37"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "michi-no-eki-namie",
@@ -664,14 +725,15 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/道の駅なみえ"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "fukuso-shokuhin-odaka",
     "name": "福相食品工業（小高ハム）",
     "prefecture": "福島県",
     "city": "南相馬市",
-    "address": null,
+    "address": "福島県南相馬市小高区岡田字上川原田112",
     "lat": null,
     "lng": null,
     "precision": "unknown",
@@ -683,7 +745,7 @@ export const SEICHI_SPOTS = [
     "evidence": "諸橋沙夏が Hand in Hand の取材で訪れた（復興庁の公式動画の説明文）。公式サイトに工場直売所の案内がある",
     "visit": "ok",
     "cautions": [
-      "工場の中は立ち入らない。直売所の日時は公式で確認",
+      "ふだんは工場で、一般の人が買い物できるのは告知される工場直売会の日だけ。工場の敷地・建物には入らない",
       "撮影はお店の許可を取る",
       "店内・館内での撮影は施設のルールに従い、撮影目的の長居はしない"
     ],
@@ -696,9 +758,14 @@ export const SEICHI_SPOTS = [
       {
         "label": "福相食品工業 公式サイト（直売所の案内）",
         "url": "https://www.fukusosyokuhin.com/"
+      },
+      {
+        "label": "ふくしま復興情報（福相食品工業 工場直売会の告知、2026-11-18）",
+        "url": "https://www.fsrt.jp/now/no1/24710.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "fukushima-prefectural-cultural-center",
@@ -732,7 +799,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/3931"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "hitachi-seaside-park",
@@ -769,7 +837,8 @@ export const SEICHI_SPOTS = [
         "url": "https://barks.jp/news/1006490/"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "yuki-across",
@@ -803,7 +872,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/3931"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "kinunoyu",
@@ -841,7 +911,8 @@ export const SEICHI_SPOTS = [
         "url": "https://www.kinunoyu.com/access"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
   },
   {
     "spotId": "otajiri-coast",
@@ -880,7 +951,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/=LOVE_(曲)"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "utsunomiya-zoo",
@@ -913,14 +985,18 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E5%AE%87%E9%83%BD%E5%AE%AE%E5%8B%95%E7%89%A9%E5%9C%92"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility",
+    "secondaryScopes": [
+      "visited"
+    ]
   },
   {
     "spotId": "wakatake-no-mori-wakayama-farm",
     "name": "若竹の杜 若山農場",
     "prefecture": "栃木県",
     "city": "宇都宮市",
-    "address": null,
+    "address": "栃木県宇都宮市宝木本町2018",
     "lat": null,
     "lng": null,
     "precision": "unknown",
@@ -940,9 +1016,14 @@ export const SEICHI_SPOTS = [
       {
         "label": "栃木県 公式X（とちブラ「若竹の杜」告知、2025-04-18）",
         "url": "https://twitter.com/pref_tochigi/status/1913140442167988700"
+      },
+      {
+        "label": "宇都宮観光ナビ（若竹の杜 若山農場）",
+        "url": "https://www.utsunomiya-cvb.org/spot/detail_10012.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "oya-history-museum",
@@ -977,7 +1058,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/大谷資料館"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "tochigi-prefectural-cultural-center",
@@ -1011,7 +1093,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/3931"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "tempyo-no-oka-park",
@@ -1045,23 +1128,24 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E4%B8%8B%E9%87%8E%E5%9B%BD%E5%88%86%E5%AF%BA%E8%B7%A1"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-in-area"
   },
   {
     "spotId": "imoya-kaneki",
     "name": "いも家kaneki",
     "prefecture": "栃木県",
     "city": "佐野市",
-    "address": null,
-    "lat": null,
-    "lng": null,
-    "precision": "unknown",
+    "address": "栃木県佐野市赤坂町939-15",
+    "lat": 36.3051,
+    "lng": 139.562,
+    "precision": "facility",
     "category": "shop",
     "groups": [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "栃木県公式Xが、とちブラで齋藤樹愛羅が気に入った芋スイーツのお店として店名を紹介",
+    "evidence": "栃木県公式Xが、とちブラで齋藤樹愛羅が気に入った芋スイーツのお店として店名を紹介（番組の中でこの店を訪れたかは、公式の文では確かめていない）",
     "visit": "ok",
     "cautions": [
       "撮影目的の長居・店内での無断撮影はしない（撮るときはお店の許可を取る）",
@@ -1073,9 +1157,14 @@ export const SEICHI_SPOTS = [
       {
         "label": "栃木県 公式X（とちブラ「芋スイーツ」配信告知、2024-12-23）",
         "url": "https://twitter.com/pref_tochigi/status/1870982655119897020"
+      },
+      {
+        "label": "国土地理院 住所検索（赤坂町939番地の代表地点）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=栃木県佐野市赤坂町939-15"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "featured"
   },
   {
     "spotId": "nasu-animal-kingdom",
@@ -1113,7 +1202,11 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%A0%83%E6%9C%A8%E7%9C%8C%E9%82%A3%E9%A0%88%E9%83%A1%E9%82%A3%E9%A0%88%E7%94%BA%E5%A4%A7%E5%B3%B61042-1"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility",
+    "secondaryScopes": [
+      "visited"
+    ]
   },
   {
     "spotId": "nasu-highland-park",
@@ -1147,7 +1240,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/那須ハイランドパーク"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "nikko-okaki-kobo",
@@ -1184,7 +1278,8 @@ export const SEICHI_SPOTS = [
         "url": "https://www.youtube.com/watch?v=aGdvxsZJBo8"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "ichikai-shibazakura-park",
@@ -1218,17 +1313,18 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E5%B8%82%E8%B2%9D%E7%94%BA%E8%8A%9D%E3%81%96%E3%81%8F%E3%82%89%E5%85%AC%E5%9C%92"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "motegi-showakan",
     "name": "もてぎ昭和館",
     "prefecture": "栃木県",
     "city": "芳賀郡茂木町",
-    "address": null,
-    "lat": null,
-    "lng": null,
-    "precision": "unknown",
+    "address": "栃木県芳賀郡茂木町茂木1659-2",
+    "lat": 36.5326,
+    "lng": 140.1826,
+    "precision": "facility",
     "category": "facility",
     "groups": [
       "equal-love"
@@ -1249,19 +1345,28 @@ export const SEICHI_SPOTS = [
       {
         "label": "イコラブ＠プレス（とちブラ 2025 #22 のまとめ）",
         "url": "https://equallove-2017.blog.jp/archives/39344289.html"
+      },
+      {
+        "label": "栃木県 農村めぐり（もてぎ昭和館・第2もてぎ昭和館）",
+        "url": "https://www.agrinet.pref.tochigi.lg.jp/tochigi-nouson-meguri/archives/spot_all_season/motegi_showa"
+      },
+      {
+        "label": "国土地理院 住所検索（茂木1659番地の代表地点）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=栃木県芳賀郡茂木町茂木1659-2"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "showa-furusato-mura",
     "name": "昭和ふるさと村",
     "prefecture": "栃木県",
     "city": "芳賀郡茂木町",
-    "address": null,
-    "lat": null,
-    "lng": null,
-    "precision": "unknown",
+    "address": "栃木県芳賀郡茂木町木幡252",
+    "lat": 36.5027,
+    "lng": 140.1651,
+    "precision": "facility",
     "category": "sightseeing",
     "groups": [
       "equal-love"
@@ -1271,7 +1376,8 @@ export const SEICHI_SPOTS = [
     "visit": "ok",
     "cautions": [
       "営業日・体験の受付は公式で確認",
-      "施設のルールに従って撮影する"
+      "施設のルールに従って撮影する",
+      "旧小学校の校舎を使った宿泊・体験施設。宿泊の部分や利用者だけの場所には入らない"
     ],
     "closed": null,
     "sources": [
@@ -1282,9 +1388,18 @@ export const SEICHI_SPOTS = [
       {
         "label": "イコラブ＠プレス（とちブラ 2025 #22 のまとめ）",
         "url": "https://equallove-2017.blog.jp/archives/39344289.html"
+      },
+      {
+        "label": "昭和ふるさと村 公式サイト",
+        "url": "https://showafurusato.com/"
+      },
+      {
+        "label": "国土地理院 住所検索（木幡252番地の代表地点）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=栃木県芳賀郡茂木町木幡252"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "mentai-park-gunma",
@@ -1322,7 +1437,8 @@ export const SEICHI_SPOTS = [
         "url": "https://mentai-park.com/gunma/"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "lockhart-castle",
@@ -1356,17 +1472,18 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/大理石村ロックハート城"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "royal-chester-maebashi",
     "name": "アルフォンソ・ロイヤルチェスター前橋（結婚式場）",
     "prefecture": "群馬県",
     "city": "前橋市",
-    "address": null,
-    "lat": null,
-    "lng": null,
-    "precision": "unknown",
+    "address": "群馬県前橋市大友町1-2-11",
+    "lat": 36.3872,
+    "lng": 139.0505,
+    "precision": "facility",
     "category": "mv-location",
     "groups": [
       "equal-love"
@@ -1383,9 +1500,18 @@ export const SEICHI_SPOTS = [
       {
         "label": "メモリードグループ お知らせ（Queens MV のロケ地）",
         "url": "https://kanto.memolead.co.jp/info/media/002729.html"
+      },
+      {
+        "label": "ロイヤルチェスター前橋 公式 アクセス",
+        "url": "https://rc-maebashi.com/access/"
+      },
+      {
+        "label": "国土地理院 住所検索（大友町一丁目2番の代表地点）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=群馬県前橋市大友町1-2-11"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "gunma-safari-park",
@@ -1423,7 +1549,11 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E7%BE%A4%E9%A6%AC%E3%82%B5%E3%83%95%E3%82%A1%E3%83%AA%E3%83%91%E3%83%BC%E3%82%AF"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited",
+    "secondaryScopes": [
+      "filmed-at-facility"
+    ]
   },
   {
     "spotId": "saitama-city-hall",
@@ -1456,17 +1586,18 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%81%95%E3%81%84%E3%81%9F%E3%81%BE%E5%B8%82%E5%BD%B9%E6%89%80"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "anniversaire-omiya",
     "name": "アニヴェルセル 大宮（結婚式場）",
     "prefecture": "埼玉県",
     "city": "さいたま市西区",
-    "address": null,
-    "lat": null,
-    "lng": null,
-    "precision": "unknown",
+    "address": "埼玉県さいたま市西区宮前町1330",
+    "lat": 35.9268,
+    "lng": 139.5963,
+    "precision": "facility",
     "category": "mv-location",
     "groups": [
       "equal-love"
@@ -1487,9 +1618,18 @@ export const SEICHI_SPOTS = [
       {
         "label": "アニヴェルセル omotte magazine（大宮・柏のロケ地紹介）",
         "url": "https://www.anniversaire.co.jp/brand/omotte/magazine/life/11347/"
+      },
+      {
+        "label": "アニヴェルセル 大宮 公式 アクセス",
+        "url": "https://www.anniversaire.co.jp/wedding/omiya/access/"
+      },
+      {
+        "label": "国土地理院 住所検索（宮前町1330番地の代表地点）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=埼玉県さいたま市西区宮前町1330"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "cafe-cervin-omiya",
@@ -1519,7 +1659,8 @@ export const SEICHI_SPOTS = [
         "url": "https://www.experienceeastjapan.jp/other/2602002.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
   },
   {
     "spotId": "saitama-city-museum",
@@ -1552,7 +1693,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%81%95%E3%81%84%E3%81%9F%E3%81%BE%E5%B8%82%E7%AB%8B%E5%8D%9A%E7%89%A9%E9%A4%A8"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
   },
   {
     "spotId": "marumaru-higashinihon",
@@ -1586,7 +1728,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%9F%BC%E7%8E%89%E7%9C%8C%E3%81%95%E3%81%84%E3%81%9F%E3%81%BE%E5%B8%82%E5%A4%A7%E5%AE%AE%E5%8C%BA%E5%A4%A7%E9%96%80%E7%94%BA1-6-1"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
   },
   {
     "spotId": "omiya-sonic-city",
@@ -1620,7 +1763,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/3382"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "saitama-super-arena",
@@ -1658,7 +1802,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/schedule/detail/8924"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "saitama-city-cultural-center",
@@ -1700,7 +1845,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/12171"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "omiya-bonsai-art-museum",
@@ -1737,17 +1883,21 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%81%95%E3%81%84%E3%81%9F%E3%81%BE%E5%B8%82%E5%A4%A7%E5%AE%AE%E7%9B%86%E6%A0%BD%E7%BE%8E%E8%A1%93%E9%A4%A8"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited",
+    "secondaryScopes": [
+      "featured"
+    ]
   },
   {
     "spotId": "shimin-no-mori-risu-no-ie",
     "name": "市民の森「りすの家」",
     "prefecture": "埼玉県",
     "city": "さいたま市北区",
-    "address": null,
-    "lat": null,
-    "lng": null,
-    "precision": "unknown",
+    "address": "埼玉県さいたま市北区見沼2丁目94",
+    "lat": 35.9328,
+    "lng": 139.6377,
+    "precision": "facility",
     "category": "facility",
     "groups": [
       "equal-love"
@@ -1764,9 +1914,18 @@ export const SEICHI_SPOTS = [
       {
         "label": "ASCII.jp（さいたま観光大使の委嘱式の記事、2026-10-31）",
         "url": "https://ascii.jp/elem/000/004/447/4447144/"
+      },
+      {
+        "label": "さいたま市 りすの家 案内（PDF・所在地）",
+        "url": "https://www.city.saitama.lg.jp/004/001/003/001/p000088_d/fil/risunoie.pdf"
+      },
+      {
+        "label": "国土地理院 住所検索（見沼二丁目94番地の代表地点）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=埼玉県さいたま市北区見沼2丁目94"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "featured"
   },
   {
     "spotId": "seikouen-bonsai",
@@ -1800,7 +1959,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%9F%BC%E7%8E%89%E7%9C%8C%E3%81%95%E3%81%84%E3%81%9F%E3%81%BE%E5%B8%82%E5%8C%97%E5%8C%BA%E7%9B%86%E6%A0%BD%E7%94%BA268"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
   },
   {
     "spotId": "bonsai-restaurant-omiya",
@@ -1838,7 +1998,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%9F%BC%E7%8E%89%E7%9C%8C%E3%81%95%E3%81%84%E3%81%9F%E3%81%BE%E5%B8%82%E5%8C%97%E5%8C%BA%E5%9C%9F%E5%91%82%E7%94%BA2-6-8"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
   },
   {
     "spotId": "aeon-laketown",
@@ -1871,7 +2032,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%82%A4%E3%82%AA%E3%83%B3%E3%83%AC%E3%82%A4%E3%82%AF%E3%82%BF%E3%82%A6%E3%83%B3"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "koshigaya-golf-club",
@@ -1908,7 +2070,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%9F%BC%E7%8E%89%E7%9C%8C%E5%90%89%E5%B7%9D%E5%B8%82%E5%90%89%E5%B1%8B525"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
   },
   {
     "spotId": "boat-race-toda",
@@ -1942,7 +2105,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E6%88%B8%E7%94%B0%E7%AB%B6%E8%89%87%E5%A0%B4"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "tokorozawa-shinmeisha",
@@ -1980,17 +2144,18 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/所澤神明社"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "taito-beach",
     "name": "太東海水浴場",
     "prefecture": "千葉県",
     "city": "いすみ市",
-    "address": "千葉県いすみ市岬町和泉",
-    "lat": null,
-    "lng": null,
-    "precision": "unknown",
+    "address": "千葉県いすみ市岬町中原",
+    "lat": 35.329,
+    "lng": 140.4,
+    "precision": "area",
     "category": "mv-location",
     "groups": [
       "equal-love"
@@ -2013,9 +2178,14 @@ export const SEICHI_SPOTS = [
       {
         "label": "ロケ地調査ブログ mqa（海とレモンティー）",
         "url": "https://mqa.jp/equallove-sealemontea-mv-filminglocation-where/"
+      },
+      {
+        "label": "ちば観光ナビ（千葉県公式観光サイト）太東海水浴場（所在地・地図）",
+        "url": "https://maruchiba.jp/spot/detail_10688.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "tokyo-disney-resort",
@@ -2057,7 +2227,11 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E6%9D%B1%E4%BA%AC%E3%83%87%E3%82%A3%E3%82%BA%E3%83%8B%E3%83%BC%E3%83%AA%E3%82%BE%E3%83%BC%E3%83%88"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited",
+    "secondaryScopes": [
+      "fan-estimate"
+    ]
   },
   {
     "spotId": "mori-no-hall-21",
@@ -2088,14 +2262,15 @@ export const SEICHI_SPOTS = [
       },
       {
         "label": "松戸市文化会館（森のホール21）公式 アクセス（地図）",
-        "url": "http://www.morinohall21.com/access/"
+        "url": "https://www.morinohall21.com/access/"
       },
       {
         "label": "＝LOVE 公式 NEWS（WINTER TOUR『You all are \"My ideal\"』開催決定）",
         "url": "https://equal-love.jp/news/detail/3382"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "festival-walk-soga",
@@ -2133,7 +2308,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/ハーバーシティ蘇我"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "soga-sports-park",
@@ -2166,7 +2342,8 @@ export const SEICHI_SPOTS = [
         "url": "https://mikiki.tokyo.jp/articles/-/46165"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "zozo-marine-stadium",
@@ -2201,7 +2378,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E5%8D%83%E8%91%89%E3%83%9E%E3%83%AA%E3%83%B3%E3%82%B9%E3%82%BF%E3%82%B8%E3%82%A2%E3%83%A0"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "makuhari-event-hall",
@@ -2241,7 +2419,8 @@ export const SEICHI_SPOTS = [
         "url": "https://natalie.mu/music/news/484094"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "lala-arena-tokyo-bay",
@@ -2279,7 +2458,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "sodegaura-seaside-park",
@@ -2317,7 +2497,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/袖ケ浦海浜公園"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "haraoka-pier",
@@ -2356,7 +2537,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/原岡桟橋"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "kazusaminato-beach",
@@ -2372,7 +2554,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "2 つの MV について、複数のファンのロケ地ブログがこの海辺を挙げている。座標は未確認（地図にピンを出さない）",
+    "evidence": "佐々木舞香「真夜中マーメイド」MV について、複数のファンのロケ地ブログがこの海辺を挙げている（「夏名残サマーチューン」MV にも出るとするブログが1件あるが、確かめきれないので載せていない）。座標は未確認（地図にピンを出さない）",
     "visit": "ok",
     "cautions": [
       "海辺では天候・波・潮の満ち引きに注意する",
@@ -2394,7 +2576,8 @@ export const SEICHI_SPOTS = [
         "url": "https://miruwz7.blog.jp/archives/30686554.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "mitsui-outlet-park-kisarazu",
@@ -2428,7 +2611,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E4%B8%89%E4%BA%95%E3%82%A2%E3%82%A6%E3%83%88%E3%83%AC%E3%83%83%E3%83%88%E3%83%91%E3%83%BC%E3%82%AF%20%E6%9C%A8%E6%9B%B4%E6%B4%A5"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "boat-race-edogawa",
@@ -2462,7 +2646,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E6%B1%9F%E6%88%B8%E5%B7%9D%E7%AB%B6%E8%89%87%E5%A0%B4"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "toyota-arena-tokyo",
@@ -2496,7 +2681,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/11612"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "zepp-divercity-tokyo",
@@ -2530,7 +2716,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/776"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "zepp-tokyo",
@@ -2571,7 +2758,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/2322"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "tokyo-teleport-station",
@@ -2609,7 +2797,8 @@ export const SEICHI_SPOTS = [
         "url": "https://www.wikidata.org/wiki/Q906738"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "ariake-arena",
@@ -2651,7 +2840,8 @@ export const SEICHI_SPOTS = [
         "url": "https://prtimes.jp/main/html/rd/p/000004526.000013546.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "akasaka-sauna",
@@ -2690,7 +2880,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "fcg-building-odaiba",
@@ -2723,7 +2914,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/FCG%E3%83%93%E3%83%AB"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "tokyo-tower",
@@ -2756,7 +2948,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E6%9D%B1%E4%BA%AC%E3%82%BF%E3%83%AF%E3%83%BC"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "shinagawa-stellar-ball",
@@ -2795,7 +2988,8 @@ export const SEICHI_SPOTS = [
         "url": "https://www.thefirsttimes.jp/report/0000326233/"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "roppongi-hills",
@@ -2828,7 +3022,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E5%85%AD%E6%9C%AC%E6%9C%A8%E3%83%92%E3%83%AB%E3%82%BA"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "tokyo-idol-festival-odaiba-aomi-area",
@@ -2866,7 +3061,8 @@ export const SEICHI_SPOTS = [
         "url": "https://www.thefirsttimes.jp/report/0000464059/"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "line-cube-shibuya",
@@ -2900,7 +3096,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "miyashita-park",
@@ -2938,7 +3135,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/MIYASHITA_PARK"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "shibuya-109",
@@ -2972,7 +3170,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/109%20(%E5%95%86%E6%A5%AD%E6%96%BD%E8%A8%AD)"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "featured"
   },
   {
     "spotId": "balconiwa-sendagaya",
@@ -3002,14 +3201,15 @@ export const SEICHI_SPOTS = [
       },
       {
         "label": "BALCONIWA 公式サイト",
-        "url": "http://balconiwa.com/"
+        "url": "https://balconiwa.com/"
       },
       {
         "label": "国土地理院 住所検索（座標）",
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "adores-shibuya",
@@ -3047,7 +3247,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "ishigamaya-goku-burger",
@@ -3084,7 +3285,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "laforet-harajuku",
@@ -3118,7 +3320,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%83%A9%E3%83%95%E3%82%A9%E3%83%BC%E3%83%AC%E5%8E%9F%E5%AE%BF"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "featured"
   },
   {
     "spotId": "yoyogi-national-gymnasium",
@@ -3160,7 +3363,8 @@ export const SEICHI_SPOTS = [
         "url": "https://prtimes.jp/main/html/rd/p/000004526.000013546.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "harajuku-takeshita-dori",
@@ -3197,7 +3401,11 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E7%AB%B9%E4%B8%8B%E9%80%9A%E3%82%8A"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-in-area",
+    "secondaryScopes": [
+      "filmed-at-facility"
+    ]
   },
   {
     "spotId": "neko-cafe-mocha-shibuya-koen-dori",
@@ -3236,7 +3444,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "rose-muse-lumine-est-shinjuku",
@@ -3270,7 +3479,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%83%AB%E3%83%9F%E3%83%8D%E3%82%A8%E3%82%B9%E3%83%88%E6%96%B0%E5%AE%BF"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "featured"
   },
   {
     "spotId": "sushiro-shinjuku-nishiguchi",
@@ -3307,7 +3517,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "donki-shin-okubo-ekimae",
@@ -3344,7 +3555,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "kurukuru-wanko",
@@ -3381,7 +3593,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "japan-national-stadium",
@@ -3426,7 +3639,11 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/国立競技場"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at",
+    "secondaryScopes": [
+      "filmed-at-facility"
+    ]
   },
   {
     "spotId": "shinjuku-copa-bowl",
@@ -3463,7 +3680,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "showa-womens-university-hitomi-memorial-hall",
@@ -3497,7 +3715,8 @@ export const SEICHI_SPOTS = [
         "url": "https://natalie.mu/music/news/320299"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "yakiniku-king-komazawa-koen",
@@ -3534,7 +3753,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "active-akiba-batting-center",
@@ -3571,7 +3791,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%83%A8%E3%83%89%E3%83%90%E3%82%B7Akiba"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "palace-side-building",
@@ -3590,7 +3811,7 @@ export const SEICHI_SPOTS = [
     "evidence": "複数のファンのロケ地ブログ・投稿が同じビルの屋上を挙げ、背景に日本武道館の屋根が見えることなどを根拠にしている（公式の発表はない）",
     "visit": "ok",
     "cautions": [
-      "オフィスビル。屋上に入れる日時は限られるので、ビルの案内で確認する",
+      "オフィスビル。屋上の一般開放は平日の昼間だけ（雨の日は閉鎖。管理会社の案内では 11〜15 時）。土日祝は入れない",
       "ビルの利用者・テナントの迷惑にならないようにする",
       "撮影時は周りの人が写らないようにする"
     ],
@@ -3607,9 +3828,14 @@ export const SEICHI_SPOTS = [
       {
         "label": "Wikipedia「パレスサイドビルディング」（座標）",
         "url": "https://ja.wikipedia.org/wiki/パレスサイドビルディング"
+      },
+      {
+        "label": "毎栄（パレスサイドビル管理）ロケ地提供（屋上の一般開放時間の記載）",
+        "url": "https://www.maiei.co.jp/business/location/"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "hibiya-open-air-concert-hall",
@@ -3643,7 +3869,8 @@ export const SEICHI_SPOTS = [
         "url": "https://natalie.mu/music/news/344008"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "nippon-budokan",
@@ -3681,7 +3908,8 @@ export const SEICHI_SPOTS = [
         "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "sanrio-puroland",
@@ -3714,7 +3942,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%82%B5%E3%83%B3%E3%83%AA%E3%82%AA%E3%83%94%E3%83%A5%E3%83%BC%E3%83%AD%E3%83%A9%E3%83%B3%E3%83%89"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "asakusa-hoppy-dori",
@@ -3747,7 +3976,8 @@ export const SEICHI_SPOTS = [
         "url": "https://www.youtube.com/watch?v=tvUBTJDvKQI"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-in-area"
   },
   {
     "spotId": "tenkubashi-station",
@@ -3785,7 +4015,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/天空橋駅"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "nakano-sunplaza",
@@ -3822,7 +4053,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/3931"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "musashino-forest-sport-plaza",
@@ -3856,7 +4088,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/7413"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "theater-h",
@@ -3892,43 +4125,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/10259"
       }
     ],
-    "lastChecked": "2026-12-03"
-  },
-  {
-    "spotId": "haimuru-musashikoyama",
-    "name": "らーめん＆かき氷 はいむる（旧 はいむる珈琲店）",
-    "prefecture": "東京都",
-    "city": "品川区",
-    "address": "東京都品川区小山4-9-4",
-    "lat": null,
-    "lng": null,
-    "precision": "unknown",
-    "category": "cafe",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "fan-probable",
-    "evidence": "大谷映美里が2018年の投稿で「はいむる珈琲」と店名を書いた（まとめブログの写しで確認）。店は2022年に武蔵小山駅の近くで移転しており、訪れた当時の店舗とは場所が違う",
-    "visit": "ok",
-    "cautions": [
-      "撮影目的の長居・店内での無断撮影はしない（撮るときはお店の許可を取る）",
-      "営業時間・定休日は公式で確認",
-      "閉店・移転していることがある",
-      "夏は行列ができる",
-      "2022年に移転しているので、投稿の写真の店内とは違う"
-    ],
-    "closed": "moved",
-    "sources": [
-      {
-        "label": "イコラブ＠プレス（大谷映美里の 2018-03-02 の投稿の写し）",
-        "url": "https://equallove-2017.blog.jp/archives/7642233.html"
-      },
-      {
-        "label": "しながわ観光協会（店舗情報・2022年の移転）",
-        "url": "https://shinagawa-kanko.or.jp/spot/haimuru/"
-      }
-    ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "tennozu-ginga-theater",
@@ -3980,7 +4178,11 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/天王洲_銀河劇場"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at",
+    "secondaryScopes": [
+      "fan-estimate"
+    ]
   },
   {
     "spotId": "boat-race-tamagawa",
@@ -4014,7 +4216,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E5%A4%9A%E6%91%A9%E5%B7%9D%E7%AB%B6%E8%89%87%E5%A0%B4"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "fuchu-keiba-seimon-mae-station",
@@ -4049,7 +4252,8 @@ export const SEICHI_SPOTS = [
         "url": "https://miruwz7.blog.jp/archives/20786682.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "tokyo-dome-city-hall",
@@ -4087,7 +4291,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/8911"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "tokyo-dome",
@@ -4136,7 +4341,12 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/東京ドーム"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at",
+    "secondaryScopes": [
+      "filmed-in-area",
+      "fan-estimate"
+    ]
   },
   {
     "spotId": "laqua-tokyo-dome-city",
@@ -4173,7 +4383,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/ラクーア"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "ikebukuro-p-parco",
@@ -4207,7 +4418,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "featured"
   },
   {
     "spotId": "sunshine-aquarium",
@@ -4240,7 +4452,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%82%B5%E3%83%B3%E3%82%B7%E3%83%A3%E3%82%A4%E3%83%B3%E6%B0%B4%E6%97%8F%E9%A4%A8"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "seibu-ikebukuro",
@@ -4274,7 +4487,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E8%A5%BF%E6%AD%A6%E3%81%AE%E5%BA%97%E8%88%97%E4%B8%80%E8%A6%A7"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "featured"
   },
   {
     "spotId": "yakiton-daio-akabane",
@@ -4308,7 +4522,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "akabane-motsuyaki-nonki",
@@ -4342,7 +4557,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "sumida-aquarium",
@@ -4375,7 +4591,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%81%99%E3%81%BF%E3%81%A0%E6%B0%B4%E6%97%8F%E9%A4%A8"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "jingisukan-fujiya-nakameguro",
@@ -4414,7 +4631,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E7%9B%AE%E9%BB%92%E5%8C%BA%E4%B8%AD%E7%9B%AE%E9%BB%921-10-23"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "yokohama-arena",
@@ -4448,7 +4666,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/3931"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "k-arena-yokohama",
@@ -4488,7 +4707,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/schedule/detail/10308"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "pacifico-yokohama-national-convention-hall",
@@ -4530,7 +4750,8 @@ export const SEICHI_SPOTS = [
         "url": "https://prtimes.jp/main/html/rd/p/000003826.000013546.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "pia-arena-mm",
@@ -4569,7 +4790,8 @@ export const SEICHI_SPOTS = [
         "url": "https://www.idol-culture.jp/geinou/227913/"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "yokohama-stadium",
@@ -4615,7 +4837,12 @@ export const SEICHI_SPOTS = [
         "url": "https://www.baystars.co.jp/news/2025/06/0605_03.php"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at",
+    "secondaryScopes": [
+      "filmed-at-facility",
+      "featured"
+    ]
   },
   {
     "spotId": "yokohama-chinatown",
@@ -4648,7 +4875,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E6%A8%AA%E6%B5%9C%E4%B8%AD%E8%8F%AF%E8%A1%97"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-in-area"
   },
   {
     "spotId": "culttz-kawasaki",
@@ -4686,7 +4914,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "niigata-terrsa",
@@ -4720,7 +4949,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "kawaguchiko-music-forest",
@@ -4754,7 +4984,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/河口湖音楽と森の美術館"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "fuji-q-highland",
@@ -4788,7 +5019,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/富士急ハイランド"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "fujiq-highland-conifer-forest",
@@ -4840,7 +5072,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "izukogen-station",
@@ -4879,7 +5112,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/伊豆高原駅"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "boat-race-hamanako",
@@ -4919,7 +5153,11 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love-boatrace.jp/"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility",
+    "secondaryScopes": [
+      "held-at"
+    ]
   },
   {
     "spotId": "gotemba-premium-outlets",
@@ -4962,7 +5200,8 @@ export const SEICHI_SPOTS = [
         "url": "https://www.youtube.com/watch?v=jtuw4evVaaM"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "fujisan-messe",
@@ -5000,7 +5239,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/富士市産業交流展示場"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "aichi-sky-expo",
@@ -5034,17 +5274,18 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/7413"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "kanko-noen-hana-hiroba",
     "name": "観光農園花ひろば",
     "prefecture": "愛知県",
     "city": "知多郡南知多町",
-    "address": null,
-    "lat": null,
-    "lng": null,
-    "precision": "unknown",
+    "address": "愛知県知多郡南知多町豊丘高見台48",
+    "lat": 34.7198,
+    "lng": 136.9399,
+    "precision": "facility",
     "category": "sightseeing",
     "groups": [
       "equal-love"
@@ -5061,9 +5302,18 @@ export const SEICHI_SPOTS = [
       {
         "label": "＝LOVE 公式 YouTube「ウィークエンドシトロン」（説明欄）",
         "url": "https://www.youtube.com/watch?v=skgh3juWdFU"
+      },
+      {
+        "label": "Aichi Now（愛知県公式観光サイト）観光農園花ひろば",
+        "url": "https://aichinow.pref.aichi.jp/spots/detail/113/"
+      },
+      {
+        "label": "国土地理院 住所検索（豊丘高見台48番地の代表地点）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=愛知県知多郡南知多町豊丘高見台48"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "aichi-prefectural-gymnasium",
@@ -5079,10 +5329,10 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "公式スケジュールに会場「ドルフィンズアリーナ」として記載。IGアリーナの開業で一般利用を終え、2026年3月31日に暫定利用も終了（Wikipedia による）",
+    "evidence": "公式スケジュールに会場「ドルフィンズアリーナ」として記載。一般利用は2025年6月で終わり、2026年12月に閉館（12月19日に閉館セレモニー。愛知県の発表）",
     "visit": "outside-only",
     "cautions": [
-      "閉館した施設です（名古屋城の二の丸にあった県の体育館）。建物には入れません。",
+      "一般の利用は終わり、2026年12月に閉館する県の体育館です（名古屋城の二の丸）。建物には入れません。",
       "名古屋城の敷地の決まり・工事の表示に従ってください。"
     ],
     "closed": "closed",
@@ -5094,9 +5344,14 @@ export const SEICHI_SPOTS = [
       {
         "label": "＝LOVE 公式 SCHEDULE（ARENA TOUR 2025「～Timeless Tales～」日程一覧）",
         "url": "https://equal-love.jp/schedule/detail/8924"
+      },
+      {
+        "label": "愛知県 愛知県体育館閉館セレモニーの開催について（2026-11-19）",
+        "url": "https://www.pref.aichi.jp/press-release/taikukan-heikan.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "nagoya-civic-assembly-hall",
@@ -5134,7 +5389,8 @@ export const SEICHI_SPOTS = [
         "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "zepp-nagoya",
@@ -5172,7 +5428,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/2322"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "vantelin-dome-nagoya",
@@ -5206,7 +5463,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/12275"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "nagoya-congress-center",
@@ -5240,7 +5498,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "ig-arena",
@@ -5278,7 +5537,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "boat-race-biwako",
@@ -5312,7 +5572,11 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%81%B3%E3%82%8F%E3%81%93%E7%AB%B6%E8%89%87%E5%A0%B4"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility",
+    "secondaryScopes": [
+      "fan-estimate"
+    ]
   },
   {
     "spotId": "omigyu-kanekichi",
@@ -5349,7 +5613,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "orix-theater",
@@ -5387,7 +5652,8 @@ export const SEICHI_SPOTS = [
         "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "bigcat-osaka",
@@ -5420,7 +5686,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/1358"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "osaka-jo-hall",
@@ -5454,7 +5721,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "zepp-namba",
@@ -5488,7 +5756,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/2322"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "kobe-world-memorial-hall",
@@ -5526,7 +5795,8 @@ export const SEICHI_SPOTS = [
         "url": "https://prtimes.jp/main/html/rd/p/000004153.000013546.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "kure-renga-dori",
@@ -5554,7 +5824,8 @@ export const SEICHI_SPOTS = [
         "url": "https://newscast.jp/news/3989508"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-in-area"
   },
   {
     "spotId": "kure-museum-tetsunokujira",
@@ -5586,7 +5857,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E6%B5%B7%E4%B8%8A%E8%87%AA%E8%A1%9B%E9%9A%8A%E5%91%89%E5%8F%B2%E6%96%99%E9%A4%A8"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "hiroshima-sunplaza-hall",
@@ -5620,7 +5892,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "alice-garden-hiroshima",
@@ -5657,7 +5930,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/アリスガーデン"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "orizuru-tower",
@@ -5689,7 +5963,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%81%8A%E3%82%8A%E3%81%A5%E3%82%8B%E3%82%BF%E3%83%AF%E3%83%BC"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "hiroshima-prefectural-cultural-arts-hall",
@@ -5723,7 +5998,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/3931"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "hiroshima-hondori",
@@ -5757,7 +6033,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E5%BA%83%E5%B3%B6%E6%9C%AC%E9%80%9A%E5%95%86%E5%BA%97%E8%A1%97"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "featured"
   },
   {
     "spotId": "mazda-stadium",
@@ -5807,7 +6084,12 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/MAZDA%20Zoom-Zoom%20%E3%82%B9%E3%82%BF%E3%82%B8%E3%82%A2%E3%83%A0%E5%BA%83%E5%B3%B6"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at",
+    "secondaryScopes": [
+      "filmed-at-facility",
+      "featured"
+    ]
   },
   {
     "spotId": "hiroshima-ujina-port",
@@ -5839,7 +6121,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/広島港"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-in-area"
   },
   {
     "spotId": "hiroshima-station-minamoa",
@@ -5871,7 +6154,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E5%BA%83%E5%B3%B6%E9%A7%85"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "miyajima-itsukushima",
@@ -5904,7 +6188,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E5%8E%B3%E5%B3%B6%E7%A5%9E%E7%A4%BE"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "visited"
   },
   {
     "spotId": "mirai-shin-no-oka",
@@ -5937,7 +6222,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/耕三寺"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "tsunoshima-ohashi",
@@ -5980,7 +6266,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/角島大橋"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "shunan-cultural-hall",
@@ -6014,7 +6301,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "fukuoka-tower",
@@ -6046,7 +6334,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E7%A6%8F%E5%B2%A1%E3%82%BF%E3%83%AF%E3%83%BC"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "boss-e-zo-fukuoka",
@@ -6078,7 +6367,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/E%E3%83%BBZO%20FUKUOKA"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "drum-logos-fukuoka",
@@ -6104,7 +6394,7 @@ export const SEICHI_SPOTS = [
     "sources": [
       {
         "label": "LIVEHOUSE DRUM 公式サイト（DRUM LOGOS 所在地）",
-        "url": "http://www.live-drum.com/index1.shtml"
+        "url": "https://www.live-drum.com/index1.shtml"
       },
       {
         "label": "＝LOVE 公式 NEWS（冬の全国ツアー「866」公演スケジュール）",
@@ -6115,7 +6405,8 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A6%8F%E5%B2%A1%E7%9C%8C%E7%A6%8F%E5%B2%A1%E5%B8%82%E4%B8%AD%E5%A4%AE%E5%8C%BA%E8%88%9E%E9%B6%B41-8-25"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "boat-race-fukuoka",
@@ -6149,7 +6440,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E7%A6%8F%E5%B2%A1%E7%AB%B6%E8%89%87%E5%A0%B4"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "fukuoka-civic-hall",
@@ -6187,7 +6479,8 @@ export const SEICHI_SPOTS = [
         "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "marine-messe-fukuoka",
@@ -6221,7 +6514,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/schedule/detail/8924"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "kitakyushu-soleil-hall",
@@ -6255,7 +6549,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "amu-plaza-oita",
@@ -6288,7 +6583,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%82%A2%E3%83%9F%E3%83%A5%E3%83%97%E3%83%A9%E3%82%B6%E3%81%8A%E3%81%8A%E3%81%84%E3%81%9F"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "okinawa-convention-center",
@@ -6322,7 +6618,8 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   },
   {
     "spotId": "daisekirinzan",
@@ -6363,7 +6660,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/大石林山"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "naha-cultural-arts-theater-nahart",
@@ -6397,6 +6695,7 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "lastChecked": "2026-12-03"
+    "lastChecked": "2026-12-03",
+    "confirmScope": "held-at"
   }
 ];

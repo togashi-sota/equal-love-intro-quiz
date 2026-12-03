@@ -14,6 +14,7 @@
 export const KNOWN_SPOT_KEYS = [
   "spotId", "name", "prefecture", "city", "address", "lat", "lng", "precision", "category", "groups",
   "status", "evidence", "visit", "cautions", "closed", "sources", "lastChecked",
+  "confirmScope", "secondaryScopes", // 2026-12-03 公開前の再点検で追加（何を確かめたか。js/seichiSchema.js）
 ];
 export const KNOWN_APPEARANCE_KEYS = [
   "appearanceId", "spotId", "kind", "title", "date", "songIds", "memberIds", "liveId", "url", "timeSeconds",

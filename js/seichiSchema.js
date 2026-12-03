@@ -73,6 +73,35 @@ export const SEICHI_STATUS_LABELS = {
 // 画面に出してよい確認状態（unverified は出さない）
 export const SEICHI_PUBLIC_STATUSES = ["confirmed", "fan-probable"];
 
+// 何を確かめたか（2026-12-03 公開前の再点検で追加。「確認済み」が何を確かめたものかを分けて見せる）
+//   held-at            … ライブ・イベントがその会場で行われたことを確認
+//   filmed-at-facility … MV・番組・動画がその施設で撮影されたことを確認（施設の中のどこか・カメラの位置までは分からない）
+//   filmed-in-area     … そのエリア（周辺）で撮影されたことを確認（店・立ち位置までは分からない）
+//   visited            … メンバーが訪れた・投稿したことを確認
+//   featured           … 番組・雑誌・コラボで取り上げられた・関係があることを確認（その場で撮影・訪問したとは限らない）
+//   shot-position      … カメラの位置・場面まで確認（今は 0 件）
+//   fan-estimate       … ファン調査による推定（公式の確認なし）
+export const SEICHI_CONFIRM_SCOPES = ["held-at", "filmed-at-facility", "filmed-in-area", "visited", "featured", "shot-position", "fan-estimate"];
+export const SEICHI_CONFIRM_SCOPE_LABELS = {
+  "held-at": "ライブ・イベントの会場",
+  "filmed-at-facility": "撮影した施設",
+  "filmed-in-area": "撮影したエリア",
+  visited: "メンバーが訪れた場所",
+  featured: "取り上げられた場所",
+  "shot-position": "撮影位置まで確認",
+  "fan-estimate": "ファン調査による推定",
+};
+// 詳細に出す「確かめられていること」と「まだ確かめられていないこと」
+export const SEICHI_CONFIRM_SCOPE_TEXTS = {
+  "held-at": { known: "この会場でライブ・イベントが行われたことは、公式の情報で確かめています。", unknown: "" },
+  "filmed-at-facility": { known: "この施設で撮影されたことは、公式・施設などの情報で確かめています。", unknown: "施設の中のどこで撮ったか（カメラの位置）までは確かめていません。" },
+  "filmed-in-area": { known: "この周辺で撮影されたことは、公式などの情報で確かめています。", unknown: "どの店・どの立ち位置で撮ったかまでは確かめていません。" },
+  visited: { known: "メンバーがここを訪れたことは、本人の投稿・番組などで確かめています。", unknown: "" },
+  featured: { known: "番組・雑誌・コラボなどで取り上げられたことを確かめています。", unknown: "メンバーがこの場所で撮影した・訪れたとは限りません。" },
+  "shot-position": { known: "撮影の場面・位置まで確かめています。", unknown: "" },
+  "fan-estimate": { known: "ファンの調査で有力とされている場所です。", unknown: "公式の確認はありません。違う場所の可能性もあります。" },
+};
+
 // 訪問できるか
 export const SEICHI_VISITS = ["ok", "outside-only", "no-visit"];
 export const SEICHI_VISIT_LABELS = {
@@ -298,6 +327,14 @@ export function validateSeichiData(spots, appearances, known = {}) {
     if (!SEICHI_STATUSES.includes(spot.status)) errors.push(`${where}：status「${spot.status}」は決まった値（${SEICHI_STATUSES.join("／")}）ではありません`);
     if (!SEICHI_VISITS.includes(spot.visit)) errors.push(`${where}：visit「${spot.visit}」は決まった値（${SEICHI_VISITS.join("／")}）ではありません`);
     if (!SEICHI_CLOSED_STATES.includes(spot.closed ?? null)) errors.push(`${where}：closed は null・"closed"・"moved" のどれかにしてください`);
+    // 何を確かめたか（画面に出す場所には必須。推定は fan-estimate、確認済みは fan-estimate 以外）
+    if (SEICHI_PUBLIC_STATUSES.includes(spot.status)) {
+      if (!SEICHI_CONFIRM_SCOPES.includes(spot.confirmScope)) errors.push(`${where}：confirmScope（何を確かめたか）「${spot.confirmScope}」は決まった値（${SEICHI_CONFIRM_SCOPES.join("／")}）ではありません`);
+      else if ((spot.status === "fan-probable") !== (spot.confirmScope === "fan-estimate")) errors.push(`${where}：ファン調査の推定（B）の confirmScope は fan-estimate、確認済み（A）は fan-estimate 以外にしてください`);
+    }
+    if (spot.secondaryScopes !== undefined && (!Array.isArray(spot.secondaryScopes) || spot.secondaryScopes.some((scope) => !SEICHI_CONFIRM_SCOPES.includes(scope)))) {
+      errors.push(`${where}：secondaryScopes は confirmScope と同じ決まった値の配列にしてください`);
+    }
     if (!Array.isArray(spot.groups) || spot.groups.length === 0 || spot.groups.some((group) => !SEICHI_GROUPS.includes(group))) {
       errors.push(`${where}：groups は ${SEICHI_GROUPS.join("／")} の配列にしてください`);
     } else if (!spot.groups.includes("equal-love")) {

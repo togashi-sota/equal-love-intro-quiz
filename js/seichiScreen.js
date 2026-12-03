@@ -24,6 +24,8 @@ import {
   SEICHI_CATEGORY_LABELS,
   SEICHI_KIND_LABELS,
   SEICHI_STATUS_LABELS,
+  SEICHI_CONFIRM_SCOPE_LABELS,
+  SEICHI_CONFIRM_SCOPE_TEXTS,
   SEICHI_VISIT_LABELS,
   SEICHI_CLOSED_LABELS,
   SEICHI_PRECISION_LABELS,
@@ -113,6 +115,22 @@ function statusBadge(status) {
   if (status === "fan-probable") return badge("ファン調査による推定", "probable");
   if (status === "confirmed") return badge("確認済み", "confirmed");
   return null;
+}
+
+// 【2026-12-03 公開前の直し】「確かめられていること」「まだ確かめられていないこと」（js/seichiSchema.js の SEICHI_CONFIRM_SCOPE_TEXTS）。
+// 施設の名前が正しいだけで、撮影の場面・位置まで確かめたと誤解されないようにする
+function confirmScopeLines(spot) {
+  const scopes = [spot.confirmScope, ...(spot.secondaryScopes ?? [])].filter((scope, index, all) => SEICHI_CONFIRM_SCOPE_TEXTS[scope] && all.indexOf(scope) === index);
+  const known = scopes.map((scope) => SEICHI_CONFIRM_SCOPE_TEXTS[scope].known).filter(Boolean);
+  const unknown = [...new Set(scopes.map((scope) => SEICHI_CONFIRM_SCOPE_TEXTS[scope].unknown).filter(Boolean))];
+  if (spot.precision !== "exact" && !scopes.includes("shot-position") && scopes.some((scope) => scope.startsWith("filmed") || scope === "fan-estimate")) {
+    const text = "地図の位置は施設・エリアの代表の地点で、撮影した場所そのものではありません。";
+    if (!unknown.includes(text)) unknown.push(text);
+  }
+  return [
+    known.length ? h("p", { class: "seichi-scope-known" }, h("b", { text: "確かめられていること：" }), known.join("")) : null,
+    unknown.length ? h("p", { class: "seichi-scope-unknown" }, h("b", { text: "まだ確かめられていないこと：" }), unknown.join("")) : null,
+  ];
 }
 
 function formatDate(date) {
@@ -1342,7 +1360,15 @@ export function renderSpotDetail(spotId) {
     "header",
     { class: "seichi-spot-head" },
     h("h2", { class: "seichi-spot-title", id: "seichi-spot-title", tabindex: "-1", text: spot.name }),
-    h("p", { class: "seichi-spot-place" }, h("span", { text: placeText(spot) }), badge(SEICHI_CATEGORY_LABELS[spot.category], "category"), statusBadge(spot.status)),
+    h(
+      "p",
+      { class: "seichi-spot-place" },
+      h("span", { text: placeText(spot) }),
+      badge(SEICHI_CATEGORY_LABELS[spot.category], "category"),
+      statusBadge(spot.status),
+      // 【2026-12-03 公開前の直し】確認済みが「何を」確かめたものか（ライブの会場／撮影した施設／訪れた場所 など）
+      spot.status === "confirmed" && SEICHI_CONFIRM_SCOPE_LABELS[spot.confirmScope] ? badge(SEICHI_CONFIRM_SCOPE_LABELS[spot.confirmScope], "scope") : null,
+    ),
   );
   const banners = [];
   if (spot.status === "fan-probable") {
@@ -1471,6 +1497,7 @@ export function renderSpotDetail(spotId) {
     { class: "seichi-spot-section", "aria-labelledby": "seichi-spot-info-title" },
     h("h3", { class: "seichi-section-title", id: "seichi-spot-info-title", text: "情報源・注意事項" }),
     h("p", {}, h("b", { text: "確認状態：" }), `${SEICHI_STATUS_LABELS[spot.status]}（${spot.evidence}）`),
+    ...confirmScopeLines(spot),
     h("p", {}, h("b", { text: "訪問：" }), SEICHI_VISIT_LABELS[spot.visit]),
     spot.cautions.length > 0 ? h("ul", { class: "seichi-cautions" }, spot.cautions.map((text) => h("li", { text }))) : null,
     h(

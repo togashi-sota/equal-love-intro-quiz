@@ -26,7 +26,7 @@ const KNOWN = { songIds: SONGS.map((song) => song.id), memberIds: MEMBERS.map((m
 
 // テスト用の正しいスポット・登場（ここから1か所ずつ壊して確かめる）
 export function sampleSpot(overrides = {}) {
-  return {
+  const spot = {
     spotId: "test-spot",
     name: "テストの場所",
     prefecture: "東京都",
@@ -46,6 +46,9 @@ export function sampleSpot(overrides = {}) {
     lastChecked: "2026-12-03",
     ...overrides,
   };
+  // 何を確かめたか（2026-12-03 追加）：指定が無ければ、推定は fan-estimate、確認済みは「撮影した施設」
+  if (!("confirmScope" in overrides)) spot.confirmScope = spot.status === "fan-probable" ? "fan-estimate" : "filmed-at-facility";
+  return spot;
 }
 
 export function sampleAppearance(overrides = {}) {
@@ -200,8 +203,28 @@ function runValidationTests() {
   assertEqual(validateSeichiData([null, 1], [undefined]).errors.length >= 3, true, "中身が壊れていてもエラーとして返す");
 }
 
+// 【2026-12-03 公開前の直し】何を確かめたか（confirmScope）と、公開前の再点検の結果
+function runConfirmScopeTests() {
+  console.log("--- 聖地巡礼：何を確かめたか（confirmScope） ---");
+  const app = [sampleAppearance()];
+  assertEqual(hasError([sampleSpot({ confirmScope: undefined })], app, "confirmScope"), true, "画面に出す場所には confirmScope（何を確かめたか）が要る");
+  assertEqual(hasError([sampleSpot({ confirmScope: "held-at", status: "fan-probable", cautions: ["公式の確認はありません"] })], [sampleAppearance({ status: "fan-probable" })], "fan-estimate"), true, "推定（B）なのに確認済みの範囲を付けたらエラー");
+  assertEqual(hasError([sampleSpot({ confirmScope: "fan-estimate" })], app, "fan-estimate"), true, "確認済み（A）なのに推定の範囲を付けたらエラー");
+  assertEqual(hasError([sampleSpot({ secondaryScopes: ["held-at", "nanika"] })], app, "secondaryScopes"), true, "secondaryScopes も決まった値だけ");
+  assertEqual(errorsOf([sampleSpot({ confirmScope: "held-at", secondaryScopes: ["filmed-in-area"] })], app), [], "決まった値ならよい");
+  const scopes = new Set(SEICHI_SPOTS.map((spot) => spot.confirmScope));
+  assertEqual([SEICHI_SPOTS.every((spot) => spot.confirmScope), scopes.has("shot-position"), SEICHI_SPOTS.filter((spot) => spot.status === "fan-probable").every((spot) => spot.confirmScope === "fan-estimate")], [true, false, true], "アプリのデータ：全部の場所に confirmScope。撮影位置まで確かめた場所は無い（0件）。推定はすべて fan-estimate");
+  // 再点検の結果が入っている（http の情報源が無い・C に下げた場所が無い・付け替えた場所）
+  const allUrls = [...SEICHI_SPOTS.flatMap((spot) => spot.sources), ...SEICHI_APPEARANCES.flatMap((item) => item.sources ?? [])].map((source) => source.url ?? "");
+  assertEqual(allUrls.filter((url) => url.startsWith("http://")), [], "情報源はすべて https（http だけのページは置き換えた）");
+  const ids = new Set(SEICHI_SPOTS.map((spot) => spot.spotId));
+  assertEqual([ids.has("haimuru-musashikoyama"), ids.has("ohori-soma-yaki-haruyama-gama"), ids.has("tougei-no-mori-obori")], [false, false, true], "再点検：根拠が弱い場所は外し（はいむる）、移転した窯元は今の施設（陶芸の杜おおぼり）に付け替えた");
+  assertEqual(SEICHI_SPOTS.find((spot) => spot.spotId === "asaka-history-museum")?.visit, "outside-only", "再点検：高校の敷地の中にある休館中の博物館は「外から見るだけ」");
+}
+
 export async function runSeichiDataTests() {
   runAppDataTests();
   runSchemaHelperTests();
   runValidationTests();
+  runConfirmScopeTests();
 }

@@ -130,6 +130,15 @@ async function runScreenTests() {
     assertEqual([gmaps.length, gmaps.every((url) => !url.includes("key=")), gmaps.filter((url) => url.includes("travelmode=")).length], [4, true, 3], "Google マップ：場所を見る＋行き方（徒歩・電車・車）。API キーは使わない");
     assertEqual([...spotBox.querySelectorAll('a[target="_blank"]')].every((element) => element.rel.includes("noopener")), true, "外のリンクは新しいタブ・元のページを渡さない");
     assertEqual(spotBox.querySelector("#seichi-spot-compare")?.disabled, true, "写真再現は「準備中」で押せない");
+    // 【2026-12-03 公開前の直し】何を確かめたか：ライブの会場（武道館）は「会場」、撮影の場所は「位置までは確かめていない」と出す
+    assertEqual([spotBox.querySelector(".seichi-badge--scope")?.textContent, spotBox.querySelector(".seichi-scope-known")?.textContent.includes("ライブ・イベントが行われた")], ["ライブ・イベントの会場", true], "詳細：確認済みが何を確かめたものか（ライブの会場）を札と文で出す");
+    const filmed = SEICHI_SPOTS.find((spot) => spot.confirmScope === "filmed-at-facility" && !spot.secondaryScopes);
+    openSpot(filmed.spotId, { from: "seichi" });
+    assertEqual([spotBox.querySelector(".seichi-badge--scope")?.textContent, spotBox.querySelector(".seichi-scope-unknown")?.textContent.includes("カメラの位置")], ["撮影した施設", true], "撮影した施設：施設の中のどこで撮ったか（カメラの位置）までは確かめていない、と出す（施設名だけで場面まで確定扱いにしない）");
+    const probable = SEICHI_SPOTS.find((spot) => spot.status === "fan-probable");
+    openSpot(probable.spotId, { from: "seichi" });
+    assertEqual([Boolean(spotBox.querySelector(".seichi-badge--scope")), spotBox.querySelector(".seichi-scope-unknown")?.textContent.includes("公式の確認はありません")], [false, true], "推定：「確認済み」の札は出さず、公式の確認が無いことを出す");
+    openSpot("nippon-budokan", { from: "seichi" });
     assertEqual(spotBox.textContent.includes("移動時間") && !/\d+\s*分/.test(spotBox.querySelector(".seichi-gmaps")?.textContent ?? ""), true, "移動時間はアプリで出さない（Google マップに任せる）");
 
     // GPS チェックイン：近い（武道館の代表地点）

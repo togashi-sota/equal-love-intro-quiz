@@ -3,7 +3,7 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 240 件（live 87・youtube 58・mv 34・event 15・tv 14・magazine 10・sns 8・radio 7・collab 6・ad 1）
+// 【件数】登場 239 件（live 87・youtube 58・mv 34・event 15・tv 14・magazine 10・sns 7・radio 7・collab 6・ad 1）
 //
 // 【決まり】
 // - songIds は js/data/songs.js、memberIds は js/data/members.js、liveId は js/data/liveHistory.js の id（無ければ [] ／ null）
@@ -467,8 +467,8 @@ export const SEICHI_APPEARANCES = [
     ]
   },
   {
-    "appearanceId": "ohori-soma-yaki-haruyama-gama--hand-in-hand",
-    "spotId": "ohori-soma-yaki-haruyama-gama",
+    "appearanceId": "tougei-no-mori-obori--hand-in-hand",
+    "spotId": "tougei-no-mori-obori",
     "kind": "radio",
     "title": "復興支援プログラム「Hand in Hand」（TOKYO FM） 相馬・大熊・浪江の復興ストーリー",
     "date": "2024-09-26",
@@ -479,7 +479,7 @@ export const SEICHI_APPEARANCES = [
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=UpNjY7lK6xU",
     "timeSeconds": null,
-    "scene": "江戸時代から続く大堀相馬焼の窯元を取材し、陶芸体験にも挑戦",
+    "scene": "大堀相馬焼の窯元・春山窯の小野田利治さんの案内で、再開した陶芸の杜おおぼりを訪ねた（陶芸体験の写真もある）",
     "shotHint": null,
     "status": "confirmed",
     "evidence": "復興庁の公式動画の説明文に窯元の名前（日付は動画の公開日）",
@@ -1418,7 +1418,7 @@ export const SEICHI_APPEARANCES = [
     "liveId": null,
     "url": null,
     "timeSeconds": null,
-    "scene": "子どものころの思い出の場所として紹介した（この日に訪れたわけではない）",
+    "scene": "子どものころからよく行っていた場所として紹介した（この日に訪れたわけではない）",
     "shotHint": null,
     "status": "confirmed",
     "evidence": "ASCII.jp の記事で本人の話として紹介",
@@ -1691,6 +1691,10 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "モデルプレス（瀧脇笙古の Instagram 投稿を紹介、2026-05-16）",
         "url": "https://mdpr.jp/news/detail/4782169"
+      },
+      {
+        "label": "スポーツ報知（Yahoo!ニュース。東京ディズニーランドと記載、5/16）",
+        "url": "https://news.yahoo.co.jp/articles/56fcdb473272ae0534438b954037b95543c2e553"
       }
     ]
   },
@@ -3296,37 +3300,6 @@ export const SEICHI_APPEARANCES = [
     ]
   },
   {
-    "appearanceId": "haimuru-musashikoyama--otani-x-2018",
-    "spotId": "haimuru-musashikoyama",
-    "kind": "sns",
-    "title": "大谷映美里 公式X（はいむる珈琲のかき氷）",
-    "date": "2018-03-02",
-    "songIds": [],
-    "memberIds": [
-      "otani-emiri"
-    ],
-    "liveId": null,
-    "url": null,
-    "timeSeconds": null,
-    "scene": "その年初めてのかき氷を食べに行ったと投稿（移転前の店舗）",
-    "shotHint": null,
-    "status": "fan-probable",
-    "evidence": "本人が投稿で店名を公表（まとめブログに残る投稿の写しで確認。投稿 URL は見つからず開いていない）。投稿そのものは開けず、投稿 URL も見つからない。まとめブログに残る写しで確かめただけなので B とする",
-    "post": {
-      "url": null,
-      "author": "大谷映美里 公式X",
-      "postedAt": "2018-03-02",
-      "platform": "x",
-      "accessible": false
-    },
-    "sources": [
-      {
-        "label": "イコラブ＠プレス（大谷映美里の 2018-03-02 の投稿の写し）",
-        "url": "https://equallove-2017.blog.jp/archives/7642233.html"
-      }
-    ]
-  },
-  {
     "appearanceId": "tennozu-ginga-theater--youkoso-ikorabu-numa",
     "spotId": "tennozu-ginga-theater",
     "kind": "mv",
@@ -4784,7 +4757,7 @@ export const SEICHI_APPEARANCES = [
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=Bco8bY9r_H4",
     "timeSeconds": null,
-    "scene": "正面に富士山が見える屋外でのダンスの場面がある、とされる",
+    "scene": "屋外の広い場所でのダンスの場面がある、とされる（背景の山や大きなリボンは合成とする説もある）",
     "shotHint": null,
     "status": "fan-probable",
     "evidence": "ファンのロケ地サイト 2 件が一致（どちらも推定と書いている）",
@@ -5269,7 +5242,7 @@ export const SEICHI_APPEARANCES = [
     "liveId": null,
     "url": "https://newscast.jp/news/3989508",
     "timeSeconds": null,
-    "scene": "山本杏奈が出演する広島ホームテレビの旅とランニングの番組。呉のランドマーク「てつのくじら館」がスタート地点",
+    "scene": "山本杏奈が出演する広島ホームテレビの旅とランニングの番組。共演者の組が「てつのくじら館」前からスタートした（山本杏奈の組は呉駅前から）",
     "shotHint": null,
     "status": "confirmed",
     "evidence": "広島ホームテレビのプレスリリース",
