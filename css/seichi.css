@@ -1971,3 +1971,1861 @@
 .seichi-backup-restore:empty {
   display: none;
 }
+
+/* ======================================================================
+   【2026-12-03 UX v2】聖地巡礼モードの作り直し（js/seichiScreen.js・js/seichiArt.js・js/seichiGuide.js）
+   ・トップ：大きな検索欄・MV・作品から探す（いちばん目立つ入口）・4つのタイル・自分の記録の帯
+   ・カード：左に絵（公式の YouTube のサムネイル／場所の種類のオリジナルの絵）、右に文
+   ・絞り込み中の帯（一覧・地図で同じ）・マイ巡礼の空のときの案内・詳細の操作の列・写真の保存の流れ・使い方の図
+   iOS 15.4〜でも崩れないように、新しいコンテナクエリは使わない（幅は @media で調整）。320px で横にはみ出さない。
+   ====================================================================== */
+
+.seichi-screen {
+  --seichi-ink: #4a2e42;
+  --seichi-lilac: #6a2f86;
+  --seichi-card-line: #eedcf3;
+}
+
+/* ---- 線画のアイコン（js/seichiArt.js の iconSvg） ---- */
+.seichi-icon,
+.seichi-button-icon,
+.seichi-tab-icon,
+.seichi-search-icon,
+.seichi-chevron-icon,
+.seichi-action-icon,
+.seichi-wish-icon,
+.seichi-strip-icon,
+.seichi-stat-icon,
+.seichi-my-icon,
+.seichi-view-icon,
+.seichi-up-icon,
+.seichi-all-icon,
+.seichi-hint-icon,
+.seichi-tile-icon,
+.seichi-post-icon,
+.seichi-thumb-badge-icon {
+  display: inline-flex;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+}
+.seichi-icon svg,
+.seichi-button-icon svg,
+.seichi-tab-icon svg,
+.seichi-search-icon svg,
+.seichi-chevron-icon svg,
+.seichi-action-icon svg,
+.seichi-wish-icon svg,
+.seichi-strip-icon svg,
+.seichi-stat-icon svg,
+.seichi-my-icon svg,
+.seichi-view-icon svg,
+.seichi-up-icon svg,
+.seichi-all-icon svg,
+.seichi-hint-icon svg,
+.seichi-tile-icon svg,
+.seichi-post-icon svg,
+.seichi-thumb-badge-icon svg,
+.seichi-art-icon svg {
+  width: 100%;
+  height: 100%;
+}
+.seichi-chevron-icon {
+  color: #c9a4bd;
+}
+
+/* ---- 見出し：［使い方］ ---- */
+.seichi-help-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 4px 12px 4px 8px;
+  border: 1.5px solid var(--seichi-line);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-primary-dark);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.seichi-help-button svg {
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 359px) {
+  .seichi-help-button span {
+    display: none;
+  }
+  .seichi-help-button {
+    padding: 4px 8px;
+  }
+}
+
+.seichi-lead {
+  margin: -4px 0 0;
+  text-align: center;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--seichi-lilac);
+}
+
+/* ---- タブ（さがす／地図／マイ巡礼） ---- */
+.seichi-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.seichi-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 0.88rem;
+}
+.seichi-tab-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---- 検索欄（お出かけの地図の模様の上） ---- */
+.seichi-search-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 92% 12%, rgba(255, 255, 255, 0.85) 0 18px, transparent 19px),
+    repeating-linear-gradient(115deg, transparent 0 34px, rgba(255, 255, 255, 0.55) 34px 38px),
+    repeating-linear-gradient(25deg, transparent 0 46px, rgba(255, 255, 255, 0.45) 46px 49px),
+    linear-gradient(135deg, #ffe3ef 0%, #f1e6ff 55%, #e3f4ff 100%);
+  border: 1px solid #f0d7ea;
+}
+.seichi-search-box[hidden] {
+  display: none;
+}
+.seichi-search-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 6px 0 12px;
+  border: 2px solid #ffb3d1;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 6px 16px -10px rgba(200, 30, 100, 0.55);
+}
+.seichi-search-field:focus-within {
+  border-color: var(--color-primary-dark);
+}
+.seichi-search-icon {
+  width: 22px;
+  height: 22px;
+  color: var(--color-primary-dark);
+}
+.seichi-search-field .seichi-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--seichi-ink);
+  font-family: inherit;
+  font-size: 1rem; /* iPhone で、押したときに画面が拡大されない大きさ */
+  font-weight: 700;
+}
+.seichi-search-field .seichi-search-input::placeholder {
+  color: #a5899b;
+  font-weight: 600;
+}
+.seichi-search-field .seichi-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+.seichi-search-clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: #f6edf2;
+  color: var(--seichi-sub);
+  cursor: pointer;
+}
+.seichi-search-clear[hidden] {
+  display: none;
+}
+.seichi-search-clear .seichi-icon {
+  width: 18px;
+  height: 18px;
+}
+.seichi-examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.seichi-examples[hidden] {
+  display: none;
+}
+.seichi-examples-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--seichi-sub);
+}
+.seichi-example-chip {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid #f2c6d9;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--color-primary-dark);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.seichi-search-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* ---- いちばん目立つ入口：MV・作品から探す ---- */
+.seichi-mv-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 112px;
+  padding: 14px 12px 14px 16px;
+  border: 1px solid rgba(255, 200, 228, 0.7);
+  border-radius: 22px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(255, 255, 255, 0.25), transparent 42%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 10px, transparent 10px 22px),
+    linear-gradient(125deg, #d6336c 0%, #ae3ec9 55%, #5f3dc4 100%);
+  box-shadow: 0 14px 26px -16px rgba(150, 30, 140, 0.95);
+  color: #fff;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.seichi-mv-hero:active {
+  transform: scale(0.985);
+}
+.seichi-mv-hero-text {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.seichi-mv-hero-eyebrow {
+  align-self: flex-start;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+.seichi-mv-hero-text b {
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1.25;
+}
+.seichi-mv-hero-sub {
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.45;
+  opacity: 0.95;
+}
+.seichi-mv-hero-stack {
+  position: relative;
+  flex: none;
+  width: 118px;
+  height: 84px;
+}
+.seichi-mv-hero-card {
+  position: absolute;
+  width: 92px;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 6px 14px -6px rgba(20, 0, 40, 0.7);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: #2a1f40;
+}
+.seichi-mv-hero-card .seichi-thumb,
+.seichi-mv-hero-card .seichi-art {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.seichi-mv-hero-card--1 { top: 0; right: 0; transform: rotate(5deg); }
+.seichi-mv-hero-card--2 { top: 22px; right: 18px; transform: rotate(-4deg); }
+.seichi-mv-hero-card--3 { top: 42px; right: 4px; transform: rotate(2deg); }
+.seichi-mv-hero-chevron {
+  color: #fff;
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 359px) {
+  .seichi-mv-hero-stack {
+    width: 84px;
+  }
+  .seichi-mv-hero-card {
+    width: 70px;
+  }
+  .seichi-mv-hero-text b {
+    font-size: 1.12rem;
+  }
+}
+
+/* ---- 4つの入口 ---- */
+.seichi-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.seichi-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--seichi-card-line);
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: 0 6px 16px -14px rgba(74, 46, 66, 0.6);
+  color: var(--seichi-ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.seichi-tile:active {
+  transform: scale(0.98);
+}
+.seichi-tile-art {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(135deg, #ff6fa8, #ff4f96);
+}
+.seichi-tile--map .seichi-tile-art { background: linear-gradient(135deg, #38c7a0, #2b9fd8); }
+.seichi-tile--members .seichi-tile-art { background: linear-gradient(135deg, #b48cff, #7c5cff); }
+.seichi-tile--search .seichi-tile-art { background: linear-gradient(135deg, #ffa94d, #ff7b7b); }
+.seichi-tile--my .seichi-tile-art { background: linear-gradient(135deg, #ff8fbd, #e64980); }
+.seichi-tile-icon {
+  width: 22px;
+  height: 22px;
+}
+.seichi-tile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.seichi-tile-text b {
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.seichi-tile-text small {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--seichi-sub);
+  line-height: 1.35;
+}
+@media (max-width: 359px) {
+  .seichi-tile {
+    padding: 8px;
+    gap: 6px;
+  }
+  .seichi-tile-art {
+    width: 34px;
+    height: 34px;
+  }
+  .seichi-tile-text b {
+    font-size: 0.82rem;
+  }
+}
+
+/* ---- 自分の記録の帯 ---- */
+.seichi-record-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px dashed #f2bcd5;
+  border-radius: 16px;
+  background: #fff8fb;
+  color: var(--seichi-ink);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.seichi-strip-title {
+  font-weight: 800;
+  color: var(--seichi-lilac);
+}
+.seichi-strip-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.seichi-strip-item b {
+  font-size: 0.95rem;
+  color: var(--color-primary-dark);
+}
+.seichi-strip-icon {
+  color: var(--color-primary-dark);
+}
+.seichi-record-strip .seichi-chevron-icon {
+  margin-left: auto;
+}
+
+.seichi-all-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1px solid var(--seichi-card-line);
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--seichi-ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.seichi-all-icon {
+  width: 22px;
+  height: 22px;
+  color: var(--seichi-lilac);
+}
+.seichi-all-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.seichi-all-text b {
+  font-size: 0.88rem;
+}
+.seichi-all-text small {
+  font-size: 0.72rem;
+  color: var(--seichi-sub);
+  font-weight: 700;
+}
+
+/* ---- 1つ上へ・見出し ---- */
+.seichi-up-link {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 4px 8px 4px 2px;
+  border: none;
+  background: none;
+  color: var(--color-primary-dark);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.seichi-up-icon {
+  width: 18px;
+  height: 18px;
+}
+.seichi-view-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 900;
+  color: var(--seichi-ink);
+}
+.seichi-view-icon {
+  width: 22px;
+  height: 22px;
+  color: var(--color-primary-dark);
+}
+.seichi-view-title--work {
+  font-size: 1rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.seichi-subhead {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--seichi-ink);
+}
+
+/* ---- 絞り込み中の帯（一覧・地図で同じ） ---- */
+.seichi-filter-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 10px 12px;
+  border: 2px solid #ffc078;
+  border-radius: 16px;
+  background: #fff4e6;
+}
+.seichi-filter-banner.is-all {
+  border: 1px solid #e3f0e8;
+  background: #f3fbf6;
+  padding: 8px 12px;
+}
+.seichi-filter-banner-count {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--seichi-ink);
+}
+.seichi-filter-banner-count b {
+  font-size: 1.15rem;
+  color: #d9480f;
+}
+.seichi-filter-banner.is-all .seichi-filter-banner-count b {
+  color: var(--seichi-visited);
+}
+.seichi-filter-banner-label {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e8590c;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  vertical-align: 2px;
+}
+.seichi-filter-banner-conditions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  flex: 1 1 100%;
+  order: 3; /* 件数と［条件を解除］を1行目に、条件はその下 */
+}
+.seichi-filter-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #ffd8a8;
+  color: #a74b00;
+  font-size: 0.74rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.seichi-filter-clear {
+  margin-left: auto;
+}
+
+/* 横に流れるチップ（区分・作品の種類） */
+.seichi-chips--scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: -2px;
+  padding: 2px 2px 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.seichi-chips--scroll::-webkit-scrollbar {
+  display: none;
+}
+.seichi-chips--scroll .seichi-chip {
+  flex: none;
+  white-space: nowrap;
+}
+.seichi-result-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+.seichi-result-tools .seichi-more-filters {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+.seichi-to-map {
+  align-self: flex-start;
+}
+.seichi-empty-box {
+  padding: 16px 12px;
+  border-radius: 16px;
+  background: var(--seichi-soft);
+  text-align: center;
+}
+.seichi-empty-box p {
+  margin: 4px 0;
+}
+
+/* ---- 絵（場所の種類・登場の種類のオリジナルの絵）：淡いグラデーション＋白い線画。写真と間違えない記号の絵 ---- */
+.seichi-art {
+  --art-a: #b39ab0;
+  --art-b: #d9c6d6;
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(255, 255, 255, 0.35) 0 14%, transparent 15%),
+    radial-gradient(circle at 88% 86%, rgba(255, 255, 255, 0.22) 0 20%, transparent 21%),
+    linear-gradient(135deg, var(--art-a), var(--art-b));
+  color: #fff;
+}
+.seichi-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.28) 1px, transparent 1.4px);
+  background-size: 8px 8px;
+  opacity: 0.6;
+}
+.seichi-art-icon {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 46%;
+  max-width: 64px;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.12));
+}
+.seichi-art--live { --art-a: #7c5cff; --art-b: #c4a6ff; }
+.seichi-art--mv { --art-a: #ff5c9a; --art-b: #c86bff; }
+.seichi-art--sight { --art-a: #2fb38a; --art-b: #8edcc8; }
+.seichi-art--facility { --art-a: #5b7fd6; --art-b: #a7bdf2; }
+.seichi-art--shop { --art-a: #ff8f4f; --art-b: #ffc79a; }
+.seichi-art--food { --art-a: #f25f5c; --art-b: #ffad85; }
+.seichi-art--event { --art-a: #e8a317; --art-b: #ffd97a; }
+.seichi-art--collab { --art-a: #d56fd0; --art-b: #ffb3d9; }
+.seichi-art--onsen { --art-a: #2aa7cf; --art-b: #9be3f0; }
+.seichi-art--cafe { --art-a: #a9744f; --art-b: #e3c2a0; }
+.seichi-art--media { --art-a: #4c6ef5; --art-b: #91a7ff; }
+.seichi-art--sns { --art-a: #12b886; --art-b: #96f2d7; }
+.seichi-art--other { --art-a: #a5899b; --art-b: #dccbd5; }
+.seichi-art--mini {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+}
+.seichi-art--mini .seichi-art-icon {
+  width: 60%;
+}
+
+/* ---- YouTube のサムネイル（表示するときに img.youtube.com を参照するだけ）。小さな札で「動画の画像」と分かるように ---- */
+.seichi-thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #2a1f40;
+}
+.seichi-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.seichi-thumb-badge {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px 1px 4px;
+  border-radius: 6px;
+  background: rgba(20, 10, 30, 0.78);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.5;
+  pointer-events: none;
+}
+.seichi-thumb-badge-icon {
+  width: 11px;
+  height: 11px;
+  color: #ff5c5c;
+}
+
+/* ---- 一覧のカード：左に絵、右に文 ---- */
+.seichi-card-open {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+}
+.seichi-card-visual {
+  flex: none;
+  width: clamp(88px, 27vw, 112px);
+}
+.seichi-card-visual > .seichi-thumb,
+.seichi-card-visual > .seichi-art {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.seichi-card-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.seichi-card-name {
+  font-size: 0.94rem;
+}
+.seichi-card-works {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--seichi-lilac);
+  font-weight: 700;
+}
+.seichi-card-scene {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--seichi-sub);
+}
+.seichi-card-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--seichi-ink);
+}
+.seichi-card-member {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.seichi-card-member i,
+.seichi-chip-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--member-color, #ccc);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.seichi-card-member-more {
+  color: var(--seichi-sub);
+}
+.seichi-card.is-compact .seichi-card-visual {
+  width: clamp(72px, 22vw, 92px);
+}
+/* ♡（行きたい）はカードの右下の丸いボタン（右の文字の幅を狭くしない）。札の行の右を空けておく */
+.seichi-card {
+  position: relative;
+}
+.seichi-card-badges {
+  min-height: 30px;
+  align-items: center;
+  margin-right: 46px;
+}
+.seichi-wish-toggle {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1.5px solid #f6cadd;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 3px 8px -4px rgba(200, 30, 100, 0.5);
+}
+.seichi-wish-toggle.is-on {
+  border-color: #f783ac;
+  background: #fff0f6;
+}
+.seichi-wish-icon {
+  width: 24px;
+  height: 24px;
+}
+.seichi-wish-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+@media (max-width: 359px) {
+  .seichi-card-open {
+    gap: 8px;
+    padding: 8px;
+  }
+}
+
+/* ---- メンバーから探す ---- */
+.seichi-member-chip {
+  --member-color: #ccc;
+}
+.seichi-member-chip .seichi-member-dot {
+  background: var(--member-color);
+}
+.seichi-member-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 18px;
+  background: #fff6fa;
+  border: 1px solid var(--seichi-card-line);
+  border-left: 6px solid var(--member-color, #ffc2da);
+}
+.seichi-member-hero .seichi-member-title {
+  margin: 0;
+}
+.seichi-member-hero .seichi-note {
+  margin: 2px 0 0;
+}
+.seichi-member-dot--large {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--member-color, #ccc);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 4px rgba(0, 0, 0, 0.08);
+}
+
+/* ---- 作品から探す（ライブ・番組…） ---- */
+.seichi-work-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.seichi-work-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 10px;
+  border: 1px solid var(--seichi-card-line);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--seichi-ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.seichi-work-visual,
+.seichi-mv-work-visual,
+.seichi-mv-song-thumb {
+  flex: none;
+  width: clamp(84px, 25vw, 104px);
+}
+.seichi-work-visual > *,
+.seichi-mv-work-visual > *,
+.seichi-mv-song-thumb > * {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.seichi-work-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.seichi-work-text b {
+  font-size: 0.86rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.seichi-work-text small {
+  font-size: 0.72rem;
+  color: var(--seichi-sub);
+  font-weight: 700;
+}
+.seichi-work-count {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--color-primary-dark);
+}
+.seichi-work-hero {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--color-surface);
+  border: 1px solid var(--seichi-card-line);
+}
+.seichi-work-hero-visual {
+  flex: 1 1 200px;
+  max-width: 360px;
+}
+.seichi-work-hero-visual > * {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.seichi-work-hero-text {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.seichi-work-hero-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: 0.76rem;
+  color: var(--seichi-sub);
+  font-weight: 700;
+}
+
+/* ---- MV 図鑑 ---- */
+.seichi-shelf-tabs .seichi-chip[data-shelf="mvbook"] {
+  border-color: #e599f7;
+}
+.seichi-search-field--mv .seichi-search-input {
+  min-height: 46px;
+}
+.seichi-mv-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--seichi-ink);
+}
+.seichi-mv-count b {
+  color: var(--color-primary-dark);
+}
+.seichi-mv-count .seichi-text-button {
+  margin-left: auto;
+}
+.seichi-mv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.seichi-mv-work {
+  border: 1px solid var(--seichi-card-line);
+  border-radius: 18px;
+  background: var(--color-surface);
+  overflow: hidden;
+}
+.seichi-mv-work-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-bottom: 1px solid #f6e8f0;
+  background: linear-gradient(120deg, #fff5fa, #f6efff);
+  color: var(--seichi-ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.seichi-mv-work-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.seichi-mv-work-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--seichi-lilac);
+  letter-spacing: 0.02em;
+}
+.seichi-mv-work-title {
+  font-size: 0.95rem;
+  font-weight: 900;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.seichi-mv-work-count {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--color-primary-dark);
+}
+.seichi-mv-work-count.is-none {
+  color: var(--seichi-sub);
+}
+.seichi-mv-songs {
+  margin: 0;
+  padding: 6px 10px 10px;
+  list-style: none;
+}
+.seichi-mv-song {
+  padding: 6px 0;
+  border-bottom: 1px dashed #f1e2ea;
+}
+.seichi-mv-song:last-child {
+  border-bottom: none;
+}
+.seichi-mv-song-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin: 0;
+}
+.seichi-mv-song-dot {
+  color: var(--seichi-sub);
+}
+.seichi-mv-song-title {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--seichi-ink);
+  overflow-wrap: anywhere;
+}
+.seichi-badge--mv { background: #ffe3e3; color: #c92a2a; }
+.seichi-badge--video { background: #edf2ff; color: #364fc7; }
+.seichi-mv-locs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin: 2px 0 0 14px;
+}
+.seichi-mv-loc {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  min-height: 36px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 10px;
+  background: #fff6fa;
+  color: var(--seichi-ink);
+  font-family: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+.seichi-mv-loc-arrow {
+  color: var(--color-primary-dark);
+  font-weight: 900;
+}
+.seichi-mv-loc-name {
+  font-weight: 800;
+  color: var(--color-primary-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.seichi-mv-loc-time {
+  color: var(--seichi-sub);
+  font-weight: 700;
+}
+.seichi-mv-none {
+  margin: 2px 0 0 14px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #8f7a86;
+}
+.seichi-mv-more {
+  align-self: center;
+}
+.seichi-mv-song-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--color-surface-glass);
+}
+.seichi-mv-song-section-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.seichi-mv-song-section-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.seichi-mv-song-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--seichi-sub);
+  font-weight: 700;
+}
+.seichi-mv-song-section-title {
+  margin: 0;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.seichi-mv-song-section .seichi-mv-none {
+  margin-left: 0;
+}
+
+/* ---- 地図 ---- */
+.seichi-map-banner-slot:empty {
+  display: none;
+}
+.seichi-map-toolbar {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seichi-map-preview,
+.seichi-map-cluster {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border: 2px solid #f2c6d9;
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: 0 8px 20px -14px rgba(74, 46, 66, 0.6);
+}
+.seichi-map-cluster {
+  flex-direction: column;
+}
+.seichi-map-preview-visual {
+  flex: none;
+  width: clamp(92px, 28vw, 140px);
+}
+.seichi-map-preview-visual > * {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.seichi-map-preview-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.seichi-map-preview-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+.seichi-map-preview-name,
+.seichi-map-cluster-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 900;
+  line-height: 1.35;
+  color: var(--seichi-ink);
+  overflow-wrap: anywhere;
+}
+.seichi-map-preview-place,
+.seichi-map-preview-work {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--seichi-sub);
+  overflow-wrap: anywhere;
+}
+.seichi-map-preview-work {
+  color: var(--seichi-lilac);
+}
+.seichi-map-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.seichi-map-preview-close {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+.seichi-map-preview-close .seichi-icon {
+  width: 16px;
+  height: 16px;
+}
+.seichi-map-cluster-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.seichi-wish-button.is-on {
+  background: var(--color-primary-light);
+  border-color: #e64980;
+  color: #c2255c;
+}
+.seichi-map-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.seichi-hint-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--color-primary-dark);
+  margin-top: 2px;
+}
+
+/* ---- マイ巡礼 ---- */
+.seichi-my-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.seichi-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-height: 72px;
+  border: 1px solid var(--seichi-card-line);
+  font-family: inherit;
+  color: var(--seichi-ink);
+  cursor: pointer;
+}
+.seichi-stat-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--color-primary-dark);
+}
+.seichi-stat--visited .seichi-stat-icon { color: var(--seichi-visited); }
+.seichi-stat--photo .seichi-stat-icon { color: #1c7ed6; }
+.seichi-my-section {
+  scroll-margin-top: 16px;
+}
+.seichi-my-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.seichi-my-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(135deg, #ff8fbd, #e64980);
+}
+.seichi-my-badge--visited { background: linear-gradient(135deg, #69db7c, #2b8a3e); }
+.seichi-my-badge--album { background: linear-gradient(135deg, #74c0fc, #1c7ed6); }
+.seichi-my-badge--route { background: linear-gradient(135deg, #b48cff, #7c5cff); }
+.seichi-my-badge--backup { background: linear-gradient(135deg, #adb5bd, #6a7a8a); }
+.seichi-my-icon {
+  width: 22px;
+  height: 22px;
+}
+.seichi-my-head-text {
+  min-width: 0;
+}
+.seichi-my-head .seichi-my-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.seichi-my-count {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  font-size: 0.76rem;
+  font-weight: 900;
+}
+.seichi-my-role {
+  margin: 1px 0 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--seichi-sub);
+  line-height: 1.45;
+}
+.seichi-my-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--seichi-soft);
+}
+.seichi-my-empty-line {
+  flex: none;
+}
+.seichi-my-empty p {
+  flex: 1 1 12rem;
+}
+.seichi-my-empty p,
+.seichi-my-empty-line {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--seichi-ink);
+}
+.seichi-my-album-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.seichi-my-album-count {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--seichi-ink);
+}
+.seichi-my-more {
+  border-radius: 16px;
+  background: var(--color-surface-glass);
+  padding: 4px 12px;
+}
+.seichi-my-more > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--seichi-lilac);
+  cursor: pointer;
+}
+.seichi-my-more[open] {
+  padding-bottom: 12px;
+}
+
+/* ---- 詳細 ---- */
+.seichi-spot-hero-visual {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+}
+.seichi-spot-hero-visual > .seichi-thumb,
+.seichi-spot-hero-visual > .seichi-art {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 220px;
+  border-radius: 18px;
+}
+.seichi-spot-hero-visual > .seichi-art .seichi-art-icon {
+  width: 30%;
+  max-width: 84px;
+}
+.seichi-spot-hero-caption {
+  margin: -2px 0 0;
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--seichi-sub);
+  line-height: 1.45;
+}
+.seichi-spot-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.seichi-spot-title-row .seichi-spot-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.seichi-spot-share {
+  flex: none;
+}
+.seichi-spot-share .seichi-icon {
+  width: 20px;
+  height: 20px;
+}
+.seichi-spot-actions {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.seichi-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 64px;
+  padding: 6px 2px;
+}
+.seichi-action-icon {
+  width: 24px;
+  height: 24px;
+}
+.seichi-action-label {
+  font-size: 0.74rem;
+  line-height: 1.25;
+}
+.seichi-action:disabled {
+  border-color: #eee3ea;
+  color: #a5899b;
+  background: #faf6f8;
+  cursor: not-allowed;
+}
+#seichi-spot-visit-toggle.is-on {
+  border-color: #8ce99a;
+  background: var(--seichi-visited-soft);
+  color: var(--seichi-visited);
+}
+.seichi-visit-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 2px solid #b2f2bb;
+  border-radius: 18px;
+  background: #f4fcf5;
+}
+.seichi-visit-panel[hidden] {
+  display: none;
+}
+.seichi-visit-panel-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: var(--seichi-visited);
+}
+.seichi-visit-panel .seichi-manual {
+  background: #fff;
+}
+.seichi-video-strip-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.seichi-video-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+.seichi-video-card {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  width: 176px;
+  max-width: 70vw;
+  color: var(--seichi-ink);
+  text-decoration: none;
+}
+.seichi-video-card-visual {
+  position: relative;
+  display: block;
+}
+.seichi-video-card-visual > .seichi-thumb,
+.seichi-video-card-visual > .seichi-art {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.seichi-video-time {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #c92a2a;
+  font-size: 0.66rem;
+  font-weight: 900;
+}
+.seichi-video-card-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.seichi-video-card-text small {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--seichi-sub);
+}
+.seichi-video-card-text b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+.seichi-video-note {
+  margin: 0;
+}
+.seichi-chip--member {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.seichi-appearance-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.seichi-appearance-head-text {
+  min-width: 0;
+}
+.seichi-post-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.seichi-post-icon {
+  width: 16px;
+  height: 16px;
+}
+.seichi-spot-info > summary {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.seichi-visit-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 359px) {
+  .seichi-action-label {
+    font-size: 0.68rem;
+  }
+  .seichi-action {
+    min-height: 60px;
+  }
+}
+
+/* ---- 写真を撮る・保存する ---- */
+.seichi-save-where {
+  padding: 10px 12px;
+  border: 1px solid #c5e3f6;
+  border-radius: 16px;
+  background: #f1f8fe;
+}
+.seichi-save-where-title {
+  margin: 0 0 4px;
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #1864ab;
+}
+.seichi-save-where-list {
+  margin: 0;
+  padding-left: 1.1em;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--seichi-ink);
+}
+.seichi-save-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.seichi-save-step-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: var(--seichi-ink);
+}
+.seichi-save-step-head.is-todo {
+  color: #b9a4b2;
+}
+.seichi-save-step-number {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  color: #fff;
+  font-size: 0.86rem;
+}
+.seichi-save-step-head.is-todo .seichi-save-step-number {
+  background: #eadde4;
+}
+.seichi-save-step-head.is-done .seichi-save-step-number {
+  background: var(--seichi-visited);
+}
+.seichi-save-pick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.seichi-save-pick-button {
+  min-height: 64px;
+  font-size: 0.95rem;
+}
+.seichi-save-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.seichi-save-preview-image {
+  display: block;
+  max-width: 100%;
+  max-height: 46vh;
+  border-radius: 14px;
+  object-fit: contain;
+  background: #f3eef1;
+}
+.seichi-save-done {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 2px solid #8ce99a;
+  border-radius: 18px;
+  background: #ebfbee;
+}
+.seichi-save-done-image {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.seichi-save-done-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 900;
+  color: var(--seichi-visited);
+}
+.seichi-save-done .seichi-note {
+  margin: 2px 0 0;
+}
+.seichi-save-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.seichi-save-next .seichi-button {
+  flex: 1 1 9rem;
+}
+
+/* ---- バックアップのはじめの説明 ---- */
+.seichi-backup-intro {
+  padding: 12px;
+  border: 1px solid #dee2e6;
+  border-radius: 16px;
+  background: #f8f9fa;
+}
+.seichi-backup-intro-title {
+  margin: 0 0 6px;
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: var(--seichi-ink);
+}
+.seichi-backup-intro-list {
+  margin: 0 0 6px;
+  padding-left: 1.1em;
+  font-size: 0.8rem;
+  line-height: 1.65;
+}
+.seichi-backup-intro .seichi-note {
+  margin: 0;
+}
+
+/* ---- 使い方（図解のガイド。.modal-overlay の中） ---- */
+.seichi-guide-overlay {
+  z-index: 40;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+.seichi-guide-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 420px;
+  padding: 18px 18px 14px;
+  border-radius: 24px;
+}
+.seichi-guide-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: #f6edf2;
+  color: var(--seichi-sub, #7a5a6e);
+  cursor: pointer;
+}
+.seichi-guide-close svg {
+  width: 18px;
+  height: 18px;
+}
+.seichi-guide-eyebrow {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--color-primary-dark);
+}
+.seichi-guide-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 34vh;
+}
+.seichi-guide-title {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: #4a2e42;
+}
+.seichi-guide-text {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: #4a2e42;
+}
+.seichi-guide-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.seichi-guide-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #eadde4;
+}
+.seichi-guide-dots i.is-current {
+  width: 22px;
+  border-radius: 999px;
+  background: var(--color-primary-dark);
+}
+.seichi-guide-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+.seichi-guide-extra {
+  align-self: center;
+}
+
+.seichi-guide-title:focus {
+  outline: none;
+}
+
+/* 見出しへのフォーカス（画面を開いたとき）は枠を出さない（キーボードの枠は、押せる部品だけ） */
+.seichi-spot-title:focus,
+#seichi-title:focus {
+  outline: none;
+}
+.seichi-spot-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--seichi-sub);
+}
+.seichi-spot-scope b {
+  color: var(--seichi-ink);
+}
+.seichi-appearance-more > summary {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--seichi-lilac);
+  cursor: pointer;
+}
+.seichi-appearance-more > p {
+  margin: 2px 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* 横に広い画面（iPad・PC）：4つの入口を1列に */
+@media (min-width: 600px) {
+  .seichi-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* 折りたたみ（根拠・詳しく見る・そのほか）の開く印（summary を flex にすると標準の三角が消えるため、自分で出す） */
+.seichi-spot-info > summary::-webkit-details-marker,
+.seichi-appearance-more > summary::-webkit-details-marker,
+.seichi-my-more > summary::-webkit-details-marker {
+  display: none;
+}
+.seichi-spot-info > summary::before,
+.seichi-appearance-more > summary::before,
+.seichi-my-more > summary::before {
+  content: "▸";
+  display: inline-block;
+  width: 1.1em;
+  color: var(--color-primary-dark);
+}
+.seichi-spot-info[open] > summary::before,
+.seichi-appearance-more[open] > summary::before,
+.seichi-my-more[open] > summary::before {
+  content: "▾";
+}
+
+/* マイ巡礼：新しい写真（4枚まで） */
+.seichi-my-recent {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.seichi-my-recent[hidden] {
+  display: none;
+}
+.seichi-my-recent-thumb {
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f3eef1;
+  aspect-ratio: 1;
+  cursor: pointer;
+}
+.seichi-my-recent-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

@@ -16,13 +16,16 @@
 //   openAlbum({ spotId })              … 巡礼アルバムを開く（spotId が null ならアルバム全体。マイ巡礼・詳細から）
 //   countPhotos(spotId) → Promise<number> … そのスポットの自分の写真の枚数（詳細の「写真 N 枚」。無ければ出さない）
 //   openBackup()                       … 巡礼アルバムのバックアップ・復元の画面を開く（マイ巡礼から）
+//   openSave({ spotId, spotName })     … 【2026-12-03 UX v2】写真を撮る・保存する（比べずに、そのままアルバムへ保存する流れ）
+//   countAllPhotos() → Promise<number> … 【2026-12-03 UX v2】自分の写真の全部の枚数（モードのトップ・マイ巡礼の「写真 N」）
+//   listRecentPhotos(limit) → Promise<[{ photoId, spotId, date, thumb }]> … 【UX v2】新しい写真（マイ巡礼の思い出アルバムに小さく並べる）
 // 訪問の記録（日付・メモ）は js/seichiStore.js の getSharedSeichiStore() から読む・書く（同じ記録を2つ持たない）。
 // バックアップの復元で訪問の記録を戻すときは、store.mergeFrom(…)（上書きしない・重なりは今の端末の方を残す）。
 
 let feature = null;
 const listeners = new Set();
 
-const FEATURE_KEYS = ["openCompare", "openAlbum", "countPhotos", "openBackup"];
+const FEATURE_KEYS = ["openCompare", "openAlbum", "countPhotos", "openBackup", "openSave", "countAllPhotos", "listRecentPhotos"];
 
 export function registerSeichiPhotoFeature(implementation) {
   const next = {};

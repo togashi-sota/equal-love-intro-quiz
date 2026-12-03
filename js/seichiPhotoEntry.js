@@ -35,6 +35,10 @@ export function initSeichiPhotoEntry(ctx) {
     openAlbum: (args) => openPhotoMode("album", args),
     openBackup: () => openPhotoMode("backup", {}),
     countPhotos: (spotId) => countSeichiPhotos(spotId),
+    // 【2026-12-03 UX v2】写真を撮る・保存する（比べる〈写真再現〉とは別の、保存だけの流れ）と、全部の枚数
+    openSave: (args) => openPhotoMode("save", args),
+    countAllPhotos: () => countSeichiPhotos(null),
+    listRecentPhotos: (limit) => listRecentSeichiPhotos(limit),
   });
 }
 
@@ -95,11 +99,24 @@ function readPresence() {
   }
 }
 
-// そのスポットの自分の写真の枚数（写真を保存したことが無い端末では、写真の仕組みを読み込まずに 0）
+// 【2026-12-03 UX v2】新しい写真（一覧用の小さな画像だけ）。写真を保存したことが無い端末では、写真の仕組みを読み込まずに空
+export async function listRecentSeichiPhotos(limit = 4) {
+  if (!readPresence()) return [];
+  try {
+    const store = context?.photoStore ?? (await (await import("./seichiPhotoStore.js")).getSharedSeichiPhotoStore());
+    const list = await store.list();
+    return list.slice(0, Math.max(0, limit)).map((photo) => ({ photoId: photo.photoId, spotId: photo.spotId, date: photo.date, thumb: photo.thumb ?? null }));
+  } catch {
+    return [];
+  }
+}
+
+// そのスポットの自分の写真の枚数（写真を保存したことが無い端末では、写真の仕組みを読み込まずに 0）。spotId が null なら全部の枚数
 export async function countSeichiPhotos(spotId) {
   if (!readPresence()) return 0;
   try {
     const store = context?.photoStore ?? (await (await import("./seichiPhotoStore.js")).getSharedSeichiPhotoStore());
+    if (spotId === null || spotId === undefined) return typeof store.countAll === "function" ? await store.countAll() : 0;
     return await store.count(spotId);
   } catch {
     return 0;

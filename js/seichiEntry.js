@@ -128,6 +128,25 @@ export async function openSeichiFromHome() {
   }
 }
 
+// 【2026-12-03 UX v2】全体検索などアプリのほかの画面から、その場所の詳細を開く（［戻る］で元の画面へ）
+export async function openSeichiSpotFromOutside(spotId, { returnScreen = "start" } = {}) {
+  if (!deps) return false;
+  if (!modules) {
+    deps.navigate("seichi");
+    showLoading();
+  }
+  try {
+    const { screen } = await loadSeichiModules();
+    if (screen.openSpotFromOutside(spotId, { returnScreen })) return true;
+    screen.openSeichi({ returnScreen });
+    return false;
+  } catch (error) {
+    console.warn("[聖地巡礼] 読み込めませんでした", error);
+    showLoadError(() => openSeichiSpotFromOutside(spotId, { returnScreen }));
+    return false;
+  }
+}
+
 // ---- 共有リンク（?seichi=spot:… ／ route:… ／ list:…）----
 // 起動時は引数があるかだけを見て、URL から消す（再読み込みで何度も開かないように）。
 // 中身（どの場所か）は、モジュールを読み込んでから js/seichiShare.js で確かめる（知らない id・壊れた値は無視される）

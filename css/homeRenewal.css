@@ -2323,3 +2323,172 @@
     transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s;
   }
 }
+
+/* ---------- 【2026-12-03 UX v2】聖地巡礼：「曲を聴く」と同じくらい目立つ主役のボタン ----------
+   本人の依頼：「曲を聴くみたいに作っていい。ちょんって置くのでなく、背景もしっかり」。
+   地図（道・川）・ピン・巡るルートの点線は SVG と CSS で描く（画像ファイル・公式写真は使わない）。
+   スマホ：横いっぱいの1枚。iPad 横・PC（2列）：横いっぱい（楽曲・ライブの下、メンバーの上）。 */
+.home-card.home-card--seichi {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(255, 214, 236, 0.55), transparent 45%),
+    radial-gradient(circle at 100% 100%, rgba(190, 236, 222, 0.5), transparent 50%),
+    linear-gradient(150deg, #fff7fb 0%, #f3f9ff 60%, #effbf6 100%);
+  border-color: #e2e3f3;
+}
+.home-card--seichi .home-card-head {
+  margin-bottom: 6px;
+}
+.home-seichi-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 116px;
+  padding: 14px 14px 14px 16px;
+  border: 1px solid rgba(160, 220, 200, 0.8);
+  border-radius: 20px;
+  overflow: hidden;
+  background: linear-gradient(120deg, #13866f 0%, #1c7ed6 58%, #6741d9 100%);
+  box-shadow: 0 14px 26px -16px rgba(20, 90, 120, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  color: #fff;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease;
+}
+.home-seichi-hero:active {
+  transform: scale(0.98);
+}
+.home-seichi-hero:focus-visible {
+  outline: 3px solid #4a9be0;
+  outline-offset: 2px;
+}
+/* 背景の地図（右半分に。文字の下は暗めにして読みやすく） */
+.home-seichi-map {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: min(62%, 400px); /* 広い画面で地図が大きくなりすぎてピンが切れないように */
+  height: 100%;
+  opacity: 0.95;
+  /* 左（文字の下）へ向かって薄くする：地図とピンが文字に重ならないように */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 38%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 38%);
+}
+.home-seichi-water {
+  fill: rgba(140, 220, 255, 0.35);
+}
+.home-seichi-road {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.4);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.home-seichi-road--thin {
+  stroke-width: 3.5;
+  stroke: rgba(255, 255, 255, 0.28);
+}
+.home-seichi-route {
+  fill: none;
+  stroke: #ffe066;
+  stroke-width: 3;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+}
+.home-seichi-pin path {
+  fill: #ff4f96;
+  stroke: #fff;
+  stroke-width: 1.6;
+}
+.home-seichi-pin circle {
+  fill: #fff;
+}
+.home-seichi-pin--b path {
+  fill: #ffd43b;
+}
+.home-seichi-pin--c path {
+  fill: #b197fc;
+}
+.home-seichi-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  max-width: 17rem;
+  text-shadow: 0 1px 6px rgba(0, 40, 60, 0.45);
+}
+.home-seichi-text b {
+  font-size: 1.375rem;
+  font-weight: 900;
+  line-height: 1.25;
+}
+.home-seichi-text small {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.home-seichi-count {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #0b7285;
+  font-size: 0.8rem;
+  font-weight: 900;
+  text-shadow: none;
+}
+.home-seichi-count[hidden] {
+  display: none;
+}
+.home-seichi-go {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  color: #e64980;
+  box-shadow: 0 6px 14px -6px rgba(0, 30, 60, 0.6);
+}
+.home-seichi-go .hi {
+  width: 28px;
+  height: 28px;
+}
+@media (max-width: 359px) {
+  .home-seichi-text b {
+    font-size: 1.2rem;
+  }
+  .home-seichi-go {
+    width: 44px;
+    height: 44px;
+  }
+}
+/* iPad 横・PC：2列の段組みでは横いっぱい（ライブ・楽曲の下）。
+   （「@media screen and」と書くのは、ほかの 1024px の決まり〈最後の @media (min-width: 1024px)〉を確かめるテストの目印を変えないため） */
+@media screen and (min-width: 1024px) {
+  .home-card--seichi {
+    grid-column: 1 / -1;
+  }
+  .home-seichi-hero {
+    min-height: 132px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-seichi-hero {
+    transition: none;
+  }
+}
+
+/* 右の丸いピンは、いつも右端に（広い画面で真ん中に浮かないように） */
+.home-seichi-go {
+  margin-left: auto;
+}

@@ -55,6 +55,8 @@ import {
   summarizeCdBonusWork,
   isBonusVideo,
 } from "./cdBonusModel.js";
+// 【2026-12-03 UX v2】聖地巡礼：場所の名前・都道府県・関係する曲・メンバーで見つける（小さな索引だけ。聖地のデータ本体は開いたときに読む）
+import { SEICHI_SEARCH_SPOTS } from "./data/seichiSearchSummary.js";
 
 // 絞り込みのカテゴリ（表示順もこの順）。一般のファンが分かる言葉にしている。
 export const APP_SEARCH_CATEGORIES = [
@@ -67,6 +69,7 @@ export const APP_SEARCH_CATEGORIES = [
   { id: "work", label: "出演作品" },
   { id: "program", label: "番組・活動" },
   { id: "youtube", label: "YouTube 出演" }, // 【2026-11-02追加】公式チャンネルの動画（YouTube 出演図鑑）
+  { id: "seichi", label: "聖地巡礼" }, // 【2026-12-03 UX v2】MV の撮影地・ライブ会場・ゆかりの場所
   { id: "guide", label: "ガイド" },
   { id: "feature", label: "機能" },
   { id: "setting", label: "設定" },
@@ -768,6 +771,7 @@ export function buildAppSearchEntries(sources = {}) {
     guideSections: GUIDE_SECTIONS,
     specialModes: SPECIAL_MODES,
     features: APP_SEARCH_FEATURES,
+    seichiSpots: SEICHI_SEARCH_SPOTS,
     today: getTodayInJapan(),
     ...sources,
   };
@@ -786,9 +790,36 @@ export function buildAppSearchEntries(sources = {}) {
     ...buildYoutubeEntries(resolved),
     ...buildStageVoiceEntries(resolved),
     ...buildActivityEntries(resolved),
+    ...buildSeichiEntries(resolved),
     ...buildGuideEntries(resolved),
     ...buildFeatureEntries(resolved),
   ];
+}
+
+// 【2026-12-03 UX v2】聖地巡礼の場所（1か所＝1件）。場所の名前・都道府県・市区町村で見つかり、
+// 関係する曲名・メンバーの名前（本文）でも見つかる（「仲直りシュークリーム」→ 那須ハイランドパーク）。押すとその場所のページ。
+function buildSeichiEntries({ seichiSpots = [], songs, members }) {
+  const songTitle = new Map(songs.map((song) => [song.id, song.title]));
+  const memberName = new Map(members.map((member) => [member.id, member.name]));
+  const memberReading = new Map(members.map((member) => [member.id, member.reading]));
+  return seichiSpots.map(([spotId, name, prefecture, city, categoryLabel, songIds, memberIds]) => {
+    const titles = songIds.map((id) => songTitle.get(id)).filter(Boolean);
+    const names = memberIds.map((id) => memberName.get(id)).filter(Boolean);
+    return createEntry({
+      key: `seichi:${spotId}`,
+      category: "seichi",
+      title: name,
+      subtitle: `聖地巡礼・${categoryLabel}`,
+      lines: [`${prefecture}${city}`, titles.length ? `関係する曲：${titles.slice(0, 3).join("・")}${titles.length > 3 ? " ほか" : ""}` : "", names.length ? `メンバー：${names.slice(0, 4).join("・")}${names.length > 4 ? " ほか" : ""}` : ""],
+      action: { label: "聖地巡礼で見る", target: { kind: "seichi", spotId } },
+      // 場所の名前は「関連の言葉（secondary）」：ライブの会場名など、ほかのページの見出しより上に出しすぎない（「東京ドーム」→ まずライブ）
+      terms: {
+        primary: [],
+        secondary: [name, prefecture, city, categoryLabel, "聖地", "聖地巡礼", "ロケ地"],
+        body: [...titles, ...names, ...memberIds.map((id) => memberReading.get(id)).filter(Boolean)],
+      },
+    });
+  });
 }
 
 // 入力文字列を、空白で区切った検索語（正規化済み）の配列にする。「佐々木 マック」のような絞り込みに使う。

@@ -20,6 +20,15 @@ const SETTING = APP_SEARCH_FEATURE_CATEGORY.SETTING;
 
 export const APP_SEARCH_FEATURES = [
   {
+    // 【2026-12-03 UX v2】聖地巡礼（ホームの「聖地巡礼」のカード。中身は開いたときに読み込む）
+    id: "feature-seichi",
+    category: FEATURE,
+    title: "聖地巡礼する",
+    aliases: ["聖地", "聖地巡礼", "巡礼", "ロケ地", "撮影地", "MV撮影地", "MVのロケ地", "ゆかりの場所", "マイ巡礼", "聖地マップ", "せいち", "じゅんれい", "せいちじゅんれい"],
+    description: "MV の撮影地・ライブ会場・メンバーゆかりの場所を、MV・作品、地図、メンバー、場所の名前で探せます。行きたい場所・行った記録・写真はこの端末だけに保存します。",
+    action: { type: "click", selector: "#seichi-home-link" },
+  },
+  {
     id: "feature-intro-quiz",
     category: FEATURE,
     title: "イントロクイズ（通常プレイ）",
