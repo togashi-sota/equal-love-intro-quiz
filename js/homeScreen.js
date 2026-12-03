@@ -171,6 +171,8 @@ export const HOME_NAV_SECTIONS = [
   { id: "music", label: "楽曲", card: "home-card-music", target: "home-card-music" },
   // 【2026-12-03 UX v2】聖地巡礼（楽曲のカードの下の独立したカード）
   { id: "seichi", label: "聖地巡礼", card: "home-card-seichi", target: "home-card-seichi" },
+  // 【2026-12-03新設】推しフォトスタジオ（聖地巡礼の下の独立したカード）
+  { id: "photo", label: "フォト", card: "home-card-photo", target: "home-card-photo" },
   // 【2026-11-03 R10-3】＝LOVE の分類は「メンバーを知る」から始まる（その下に「＝LOVEをもっと知る」）
   { id: "know", label: "＝LOVE", card: "home-card-members", target: "home-card-members" },
   { id: "my", label: "マイ・データ", card: "home-card-my", target: "home-data-box" },

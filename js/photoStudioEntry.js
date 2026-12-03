@@ -1,0 +1,66 @@
+// 推しフォトスタジオの入口（2026-12-03新設）。main.js が起動時に読み込む小さなファイル。
+//
+// 写真の仕組み（画面・IndexedDB・画像の処理・フレーム）は、本人が開いたときに初めて読み込む（import()。js/photoStudioScreen.js とその仲間）。
+// 起動を重くしないため、ここでは入口のボタンと［戻る］だけをつなぐ。聖地巡礼の入口（js/seichiPhotoEntry.js）と同じ形。
+// 写真はこの端末の中（IndexedDB）だけ。Firebase・外部のサーバーには送らない。
+
+let context = null;
+let modulePromise = null;
+let screenModule = null;
+
+// ctx：{ elements: { screen, content, title, backButton, homeLink }, navigate, playClickSound, playBackSound, onScreenChange,
+//   テスト用（省略すると本物）：loadScreen（画面のモジュールを読む関数）・store }
+export function initPhotoStudioEntry(ctx) {
+  context = ctx;
+  modulePromise = null;
+  screenModule = null;
+  ctx.elements?.homeLink?.addEventListener("click", () => openPhotoStudio("top"));
+  ctx.elements?.backButton?.addEventListener("click", () => {
+    if (screenModule) screenModule.goBackInPhotoStudio();
+    else {
+      ctx.playBackSound?.();
+      ctx.navigate("start");
+    }
+  });
+}
+
+function loadScreenModule() {
+  if (!modulePromise) {
+    const load = context.loadScreen ?? (() => import("./photoStudioScreen.js"));
+    modulePromise = load()
+      .then((module) => {
+        module.initPhotoStudioScreen(context);
+        screenModule = module;
+        return module;
+      })
+      .catch((error) => {
+        modulePromise = null; // 次に押したとき、もう一度読み込む
+        throw error;
+      });
+  }
+  return modulePromise;
+}
+
+// mode：top ／ album ／ decorate（args.file：選んだ写真）／ work（args.workId）
+export async function openPhotoStudio(mode = "top", args = {}) {
+  if (!context) return false;
+  const from = document.body.dataset.screen || "start";
+  context.playClickSound?.();
+  try {
+    const module = await loadScreenModule();
+    module.openPhotoStudioScreen(mode, args, { from });
+    return true;
+  } catch (error) {
+    console.error("[フォトスタジオ] 画面を読み込めませんでした", error);
+    const { content, title } = context.elements ?? {};
+    if (title) title.textContent = "推しフォトスタジオ";
+    if (content) {
+      const message = document.createElement("p");
+      message.className = "ps-notice ps-notice--warn";
+      message.textContent = "フォトスタジオを読み込めませんでした。通信できる所で、アプリを開き直してください。";
+      content.replaceChildren(message);
+    }
+    context.navigate("photoStudio");
+    return false;
+  }
+}

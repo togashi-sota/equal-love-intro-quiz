@@ -402,7 +402,7 @@ function runHomePureFunctionTests() {
   assertEqual(buildHomeDataAlert({ importedCount: 30, backupKind: "unknown" }), null, "D: 未確認だけでは出さない（「最新版です」とも言わない）");
 
   // 目次
-  assertEqual(HOME_NAV_SECTIONS.map((section) => section.label), ["ゲーム", "ライブ", "楽曲", "聖地巡礼", "＝LOVE", "マイ・データ"], "D: 目次の6つ（【2026-12-03 UX v2】楽曲の次に聖地巡礼）");
+  assertEqual(HOME_NAV_SECTIONS.map((section) => section.label), ["ゲーム", "ライブ", "楽曲", "聖地巡礼", "フォト", "＝LOVE", "マイ・データ"], "D: 目次の7つ（【2026-12-03 UX v2】楽曲の次に聖地巡礼・【2026-12-03】その次に推しフォトスタジオ）");
   assertEqual(HOME_NAV_SECTIONS.find((section) => section.id === "my").target, "home-data-box", "D: マイ・データはデータの箱へスクロール");
   assertEqual(pickCurrentNavIndex([100, 800, 1400, 1900, 2400], 120, false), 0, "D: 一番上ではゲーム");
   assertEqual(pickCurrentNavIndex([-900, -200, 60, 700, 1200], 120, false), 2, "D: 目次のすぐ下を通り過ぎた最後のカード（楽曲）");
@@ -584,11 +584,11 @@ async function runHomeEntryWiringTests() {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const home = doc.getElementById("start-screen");
   const order = [...home.querySelectorAll(".home-topbar, #app-search-link, #home-data-alert, #home-category-nav, .home-card")].map((element) => element.id || "home-topbar");
-  assertEqual(order, ["home-topbar", "app-search-link", "home-data-alert", "home-category-nav", "home-card-game", "home-card-live", "home-card-music", "home-card-seichi", "home-card-members", "home-card-know", "home-card-my"], "E: ホームの並び：上部バー → 検索 → 案内 → 目次 → ゲーム・ライブ・楽曲・聖地巡礼（2026-12-03 UX v2）・メンバーを知る（2026-11-03 R10-3）・＝LOVE・マイページ");
+  assertEqual(order, ["home-topbar", "app-search-link", "home-data-alert", "home-category-nav", "home-card-game", "home-card-live", "home-card-music", "home-card-seichi", "home-card-photo", "home-card-members", "home-card-know", "home-card-my"], "E: ホームの並び：上部バー → 検索 → 案内 → 目次 → ゲーム・ライブ・楽曲・聖地巡礼（2026-12-03 UX v2）・推しフォトスタジオ（2026-12-03）・メンバーを知る（2026-11-03 R10-3）・＝LOVE・マイページ");
   const barIds = ["player-name-chip", "oshi-summary-chip", "player-hero-swatch", "home-player-rank", "home-player-titles", "home-oshi-dot", "fan-profiles-link", "home-leaderboard-link", "title-list-link"];
   assertEqual(barIds.filter((id) => !home.querySelector(`.home-topbar #${id}`)), [], "E: 上部バーに名前・ランク・推し（色の点）・フレンド・ランキング・実績");
   assertEqual([...home.querySelectorAll(".home-topbar-actions .home-tact-label")].map((element) => element.textContent), ["フレンド", "ランキング", "実績"], "E: 右上の3つ");
-  assertEqual(home.querySelectorAll("#home-category-nav [data-home-jump]").length, 6, "E: 目次は6つ（【2026-12-03 UX v2】聖地巡礼を足した）");
+  assertEqual(home.querySelectorAll("#home-category-nav [data-home-jump]").length, 7, "E: 目次は7つ（【2026-12-03 UX v2】聖地巡礼・【2026-12-03】フォトを足した）");
   assertEqual(
     [...home.querySelectorAll("#home-category-nav [data-home-jump]")].map((button) => button.dataset.homeJump),
     HOME_NAV_SECTIONS.map((section) => section.target),

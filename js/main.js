@@ -375,6 +375,7 @@ import {
 // 【2026-12-03新設】聖地巡礼モード（地図・一覧・メンバー別・マイ巡礼・スポットの詳細・巡礼ルート・共有リンク・写真）。
 // 起動時に読むのは小さな入口だけ。データ（約 440KB）と画面のプログラムは、［聖地巡礼］を押したとき・共有リンクで開いたときに読み込む
 import { initSeichiEntry, openSeichiSpotFromOutside } from "./seichiEntry.js";
+import { initPhotoStudioEntry } from "./photoStudioEntry.js";
 
 // センターお祝いポップアップのDOM要素参照と、「見た！」ボタンのイベント登録。
 // 下の「センターお祝いポップアップの表示判定」より前に用意しておく必要があるため、
@@ -6590,6 +6591,23 @@ initSeichiEntry({
   playBackSound: () => playSfx(SFX_EVENTS.UI_BACK),
   onScreenChange,
   appBaseUrl: () => `${window.location.origin}${window.location.pathname}`,
+});
+
+// 【2026-12-03新設】推しフォトスタジオ。入口はホームの「推しフォトスタジオ」のカード（#photo-studio-home-link）。
+// 中身（js/photoStudioScreen.js・フレームの部品・IndexedDB）は開いたときに初めて読み込む（js/photoStudioEntry.js）。
+// 写真はこの端末の中（IndexedDB）だけ。Firebase のバックアップとは混ぜない。
+initPhotoStudioEntry({
+  elements: {
+    screen: document.getElementById("photo-studio-screen"),
+    content: document.getElementById("photo-studio-content"),
+    title: document.getElementById("photo-studio-title"),
+    backButton: document.getElementById("photo-studio-back-button"),
+    homeLink: document.getElementById("photo-studio-home-link"),
+  },
+  navigate: navigateWithScrollMemory,
+  playClickSound,
+  playBackSound: () => playSfx(SFX_EVENTS.UI_BACK),
+  onScreenChange,
 });
 
 // 【2026-11-02新設・本人の依頼 R10-2】「CD・特典映像図鑑」。入口はホーム「＝LOVEをもっと知る」（仮の入口。配置はあとで整理）・全体検索。
