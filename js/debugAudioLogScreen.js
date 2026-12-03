@@ -5,7 +5,19 @@
 // 「コピー」ボタン1つでクリップボードへコピーできるようにするだけの、シンプルな画面。
 // Firebaseや外部通信は一切行わない（この端末のメモリ上の記録を、そのまま画面に出すだけ）。
 
-import { formatAudioDiagnosticLogText, clearAudioDiagnosticLog, getAudioDiagnosticLogCount } from "./audioDiagnosticLog.js";
+import {
+  formatAudioDiagnosticLogText,
+  clearAudioDiagnosticLog,
+  getAudioDiagnosticLogCount,
+  // 【2026-12-03追加・音楽のバックグラウンド再生の改善】音楽プレイヤーの記録（アプリを閉じても端末に残る分）も、
+  // 同じ画面でまとめて見られるようにする（連続再生画面の「再生の記録」と同じ中身。新しい画面は増やさない）。
+  clearMusicPlaybackHistory,
+  getMusicPlaybackHistoryCount,
+} from "./audioDiagnosticLog.js";
+// 【2026-12-03 夕方追加】音楽プレイヤーの記録は「止まった場面の候補」付きのまとめ（連続再生画面の「記録をコピー」と同じ）で出し、
+// 開発者向けの道具（曲の切り替え方・印）もこの管理者用の画面に置く（ふつうの利用者の画面からは外した）。
+import { getMusicDiagnosticsReportText } from "./continuousPlay.js";
+import { mountMusicDevTools } from "./musicDevTools.js";
 // 【2026-11-XX追加・本人指示：iPhone下部の白い帯バグの実機診断】音源診断ログと同じ画面へ、
 // 画面サイズ・game-frameの実測値ログもまとめて表示する（本人が実機で1回コピーするだけで
 // 両方の証拠が揃うようにするため。新しい画面・新しいナビゲーションは増やさない）。
@@ -28,6 +40,8 @@ let elements = null;
 // elements: { backButton, refreshButton, copyButton, clearButton, status, count, textarea, onBack }
 export function initDebugAudioLogScreen(newElements) {
   elements = newElements;
+  // 開発者向けの道具の入れ物は、統合のときに js/main.js とぶつからないよう、ここで id から取り出す
+  mountMusicDevTools(document.getElementById("debug-audio-music-dev-tools"));
 
   elements.backButton.addEventListener("click", () => {
     playSfx(SFX_EVENTS.UI_BACK);
@@ -46,6 +60,7 @@ export function initDebugAudioLogScreen(newElements) {
     clearAudioDiagnosticLog();
     clearViewportDiagnosticLog();
     clearLobbyRenderDiagnosticLog();
+    clearMusicPlaybackHistory();
     renderDebugAudioLog();
   });
   elements.copyButton.addEventListener("click", handleCopyClick);
@@ -62,10 +77,11 @@ export function renderDebugAudioLog() {
   elements.textarea.value =
     `===== 音源診断ログ =====\n${audioText}\n\n` +
     `===== 画面サイズ診断ログ（下部の白い帯の調査用） =====\n${viewportText}\n\n` +
-    `===== ロビーrender診断ログ（ロビーの重さの調査用） =====\n${lobbyText}`;
+    `===== ロビーrender診断ログ（ロビーの重さの調査用） =====\n${lobbyText}\n\n` +
+    `===== 音楽プレイヤーの記録（止まった場面の候補・端末に残る分） =====\n${getMusicDiagnosticsReportText()}`;
   elements.count.textContent =
     `記録件数：音源${getAudioDiagnosticLogCount()}件 / 画面サイズ${getViewportDiagnosticLogCount()}件 / ` +
-    `ロビーrender${getLobbyRenderDiagnosticLogCount()}件`;
+    `ロビーrender${getLobbyRenderDiagnosticLogCount()}件 / 音楽プレイヤー${getMusicPlaybackHistoryCount()}件`;
   elements.status.hidden = true;
 }
 

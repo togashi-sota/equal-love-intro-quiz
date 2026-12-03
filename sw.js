@@ -8,8 +8,9 @@
 // 新しいバージョンを配信したいときは、CACHE_VERSIONの値を必ず上げること。
 // 上げないと、ブラウザが「内容が変わっていない」と判断し、更新が反映されない。
 // 【2026-12-03 公開候補（質問AI R18＋聖地巡礼）】公開中の v422 と、ローカルの作業で使った番号（R16〜R18 の v423〜v426・聖地巡礼の v422-seichi-dev1）の
-// どれとも重ならない v427 にする。キャッシュの名前は番号だけで決まる（ローカル確認用の印はやめた）
-const CACHE_VERSION = "v427";
+// どれとも重ならない v427 にした（統合候補1：integration/r18-seichi-release-candidate 63c15d8）。
+// 【2026-12-03 夕方 統合2（＋音楽のバックグラウンド再生）】統合候補1（v427）とも分けるため v428 にする。キャッシュの名前は番号だけで決まる
+const CACHE_VERSION = "v428";
 const CACHE_NAME = `equal-love-intro-quiz-${CACHE_VERSION}`;
 
 // キャッシュするアプリ本体のファイル一覧。
@@ -386,6 +387,14 @@ const APP_SHELL_FILES = [
   "./js/playlistAddSongsScreen.js",
   "./js/playbackCoordinator.js",
   "./js/continuousPlay.js",
+  // 【2026-12-03追加・音楽のバックグラウンド再生の改善】再生の中身・ロック画面との連携・端末の判定・再生の記録
+  "./js/continuousPlayEngine.js",
+  "./js/mediaSessionBridge.js",
+  "./js/audioPlatform.js",
+  "./js/musicPlaybackDiagnostics.js",
+  // 【2026-12-03 夕方追加】止まった場面の候補（記録の要約）・開発者向けの道具（切り替え方・印）
+  "./js/musicStopAnalysis.js",
+  "./js/musicDevTools.js",
   "./js/continuousPlayScreen.js",
   "./js/continuousPlayQueueScreen.js",
   "./js/songPickSelection.js", // 【2026-11-01 r8-music】曲を選んで再生

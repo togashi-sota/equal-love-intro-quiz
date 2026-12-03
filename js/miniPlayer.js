@@ -23,10 +23,15 @@ const HIDDEN_ON_SCREENS = new Set(["continuousPlay", "continuousPlayQueue", "liv
 
 let currentScreenName = "start";
 
+// 【2026-12-03改訂・音楽のバックグラウンド再生の改善】「読み込み中」「外部で止められた」「再生できない」を追加
+// （連続再生画面の表示と同じ言葉にする。js/continuousPlayScreen.jsのSTATUS_TEXTと同じ内容）。
 const STATUS_TEXT = {
+  loading: "読み込み中…",
   playing: "再生中",
   paused: "一時停止中",
+  interrupted: "一時停止中（外部で停止）",
   finished: "最後まで再生しました",
+  error: "再生できませんでした",
 };
 
 // 経過時間の表示。連続再生画面のシークバー（js/continuousPlayScreen.jsのwireSeekBar()）と
@@ -53,8 +58,8 @@ function wireElapsedTime() {
 
 function render() {
   const state = getPlaybackState();
-  const hasQueue = state.status === "playing" || state.status === "paused" || state.status === "finished";
-  const shouldShow = hasQueue && !HIDDEN_ON_SCREENS.has(currentScreenName);
+  // hasQueue：再生中・読み込み中・一時停止中・最後まで再生した・再生できない のいずれか（js/continuousPlayEngine.js）
+  const shouldShow = state.hasQueue && !HIDDEN_ON_SCREENS.has(currentScreenName);
 
   elements.root.hidden = !shouldShow;
   document.body.classList.toggle("has-mini-player", shouldShow);
@@ -63,9 +68,10 @@ function render() {
 
   elements.title.textContent = state.currentSong ? state.currentSong.title : "";
   elements.status.textContent = STATUS_TEXT[state.status] ?? "";
-  elements.toggleButton.classList.toggle("is-playing", state.status === "playing");
+  // 読み込み中も「一時停止」ボタンにする（押すと読み込みをやめて止まる。実際に鳴り始めるまでは「再生中」と書かない）
+  elements.toggleButton.classList.toggle("is-playing", state.isActive);
   elements.toggleButton.disabled = state.status === "finished";
-  elements.toggleButton.setAttribute("aria-label", state.status === "playing" ? "一時停止する" : "再生する");
+  elements.toggleButton.setAttribute("aria-label", state.isActive ? "一時停止する" : "再生する");
 }
 
 // elements: {
