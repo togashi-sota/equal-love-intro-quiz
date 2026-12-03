@@ -57,7 +57,8 @@ export function canonicalizeQuestion(rawText) {
   // 「2026年11月に誕生日を迎えた」は、その月に生まれた人（誕生日の月）
   const first = (canonicalizeSetlistPosition(rawText) ?? String(rawText ?? "")).normalize("NFKC").replace(/メインの曲|メイン曲/g, "表題曲").replace(/(20\d{2})年(\d{1,2})月に誕生日を迎え(た|る)/g, "$2月生まれの").replace(/(\d{1,2})月に誕生日を迎え(た|る)/g, "$1月生まれの").replace(/生まれの(の)?(現役)?メンバー/g, "生まれの$2メンバー");
   const second = canonicalizeNegation(first) ?? first;
-  return second !== String(rawText ?? "") ? second : null;
+  // 文字の形をそろえただけ（「？」→「?」）なら、もとの質問のまま
+  return second !== String(rawText ?? "").normalize("NFKC") && second !== String(rawText ?? "") ? second : null;
 }
 
 // ---- 5. 曲名に入っている言葉（「タイトルに『レモン』が入ってる曲」）：曲名の文字で探す条件 ----
