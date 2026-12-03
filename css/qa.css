@@ -229,6 +229,12 @@
   cursor: pointer;
 }
 
+/* 【2026-12-03】開く先のボタンは横に並べる（縦並びだと、外へ開く印「↗」だけが次の行に回る） */
+.qa-link {
+  flex-direction: row;
+  align-items: center;
+}
+
 .qa-candidate-sub {
   font-size: 0.66rem;
   font-weight: 600;

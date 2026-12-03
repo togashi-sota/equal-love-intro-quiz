@@ -39,6 +39,8 @@ function runSplitTests() {
   assertEqual([key.key.endsWith("一つで、"), key.key + key.rest === oneLong, key.key.length <= QA_VIEW_LIMITS.keyMaxChars], [true, true, true], "まず答え：最初の文も長いときは、かっこの外の最初の区切り（、）まで太字");
   const noBreak = "＝LOVEアリーナツアー2024「Tell me what's more than \"LOVE\"」（DAY2（ファイナル））（2024年4月14日・有明アリーナ）のセットリストは28曲です（Overture は数えていません）。";
   assertEqual(splitLeadKey(noBreak), { key: "", rest: noBreak }, "まず答え：区切りが無い長い文は、太字にしない（全体を少し弱い太さで）");
+  const topicOnly = "次のライブ・イベントは、2027年1月19日（火）の「＝LOVE in TOKYO DOME「全ては＝LOVE」東京都・東京ドーム」です。";
+  assertEqual(splitLeadKey(topicOnly).key, "", "まず答え：「〜は、」（話題）だけを太字にしない（答えの所が普通の太さにならないように）");
 
   // セットリストの行
   assertEqual(splitSetlistLine("本編：1. Junkies／2. Be Selfish／3. 24/7"), { section: "本編", entries: ["1. Junkies", "2. Be Selfish", "3. 24/7"] }, "答えの見せ方：セットリストの行を曲ごとに分ける（曲名の / はそのまま）");

@@ -122,7 +122,7 @@ export function splitSetlistLine(line) {
 
 // まず答えのうち、太字にする所（key）と、普通の太さで続ける所（rest）を分ける。つなぐと元の文に戻る。
 //   短い（wholeBoldChars まで）→ 全部を太字
-//   長い → 最初の文が短ければ、最初の文だけを太字。最初の文も長ければ、かっこの外の最初の「、」まで（keyMinChars〜keyMaxChars 字）
+//   長い → 最初の文が短ければ、最初の文だけを太字。最初の文も長ければ、かっこの外の最初の「、」まで（keyMinChars〜keyMaxChars 字。「〜は、」の話題では切らない）
 //   どれにも当たらない → 太字にしない（key は空。画面は全体を少し弱い太さで出す）
 export function splitLeadKey(leadText) {
   const text = String(leadText ?? "");
@@ -135,7 +135,8 @@ export function splitLeadKey(leadText) {
     const char = first[index];
     if (OPEN_BRACKETS.includes(char)) depth++;
     else if (CLOSE_BRACKETS.includes(char)) depth = Math.max(0, depth - 1);
-    else if (char === "、" && depth === 0 && index + 1 >= QA_VIEW_LIMITS.keyMinChars) return { key: text.slice(0, index + 1), rest: text.slice(index + 1) };
+    // 「〜は、」で切ると話題（「次のライブ・イベントは、」）だけが太字になり、答えが太字にならないので、そこでは切らない
+    else if (char === "、" && depth === 0 && index + 1 >= QA_VIEW_LIMITS.keyMinChars && first[index - 1] !== "は") return { key: text.slice(0, index + 1), rest: text.slice(index + 1) };
   }
   return { key: "", rest: text };
 }
