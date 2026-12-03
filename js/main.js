@@ -6576,6 +6576,8 @@ initSeichiEntry({
     routeBackButton: document.getElementById("seichi-route-back-button"),
     homeLink: document.getElementById("seichi-home-link"),
     homeBadge: document.getElementById("home-seichi-count"),
+    homeMvLink: document.getElementById("seichi-home-mv"),
+    homeMyLink: document.getElementById("seichi-home-my"),
   },
   photoElements: {
     screen: document.getElementById("seichi-photo-screen"),

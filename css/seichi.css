@@ -3835,3 +3835,60 @@
   height: 100%;
   object-fit: cover;
 }
+
+/* 【第2段階】詳細：4つのボタンの下の［参考の写真と並べて比べる］（保存とは別の操作） */
+.seichi-compare-quick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 40px;
+  margin-top: -4px;
+  padding: 6px 12px;
+  border: 1px dashed #e3c3f0;
+  border-radius: 12px;
+  background: #fbf7ff;
+  color: #6a2f86;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+.seichi-compare-quick .seichi-chevron-icon {
+  margin-left: auto;
+}
+.seichi-compare-quick:disabled {
+  color: #a5899b;
+  cursor: not-allowed;
+}
+/* 【第2段階】MV 図鑑：絞り込みを1段（撮影地の状態のチップ＋種類の選ぶ欄） */
+.seichi-mv-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.seichi-mv-filters .seichi-mv-status-chips {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.seichi-mv-type {
+  flex: none;
+  width: auto;
+  max-width: 9.5rem;
+  min-height: 40px;
+}
+.seichi-mv-lead {
+  margin: 0;
+}
+.seichi-results-more {
+  align-self: center;
+}
+/* 【第2段階】地図：スマホでは画面の半分強（ピンを押したらプレビューまで自動で動く） */
+@media (max-width: 767px) {
+  .seichi-map {
+    height: min(54vh, 460px);
+    min-height: 260px;
+  }
+}

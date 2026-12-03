@@ -658,22 +658,28 @@
             <span class="home-card-lead">MV・ライブ・メンバーゆかりの場所</span>
           </div>
           <button id="seichi-home-link" class="home-seichi-hero" type="button">
-            <svg class="home-seichi-map" aria-hidden="true" focusable="false" viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice">
-              <path class="home-seichi-water" d="M228 0c-10 30 18 46 6 78s-34 40-22 72h-26c-10-34 12-44 22-74s-14-48-6-76Z"/>
-              <path class="home-seichi-road" d="M0 104c60-8 96 10 150-6s96-38 210-20"/>
-              <path class="home-seichi-road home-seichi-road--thin" d="M96 0c12 40-4 70 10 100s20 30 14 50M300 0c-16 34 6 58-6 92"/>
-              <path class="home-seichi-route" d="M262 116c-28-6-40-30-66-34s-38 18-64 10-28-40-52-44"/>
-              <g class="home-seichi-pin home-seichi-pin--a"><path d="M80 52s-11-10-11-19a11 11 0 0 1 22 0c0 9-11 19-11 19Z"/><circle cx="80" cy="33" r="4"/></g>
-              <g class="home-seichi-pin home-seichi-pin--b"><path d="M196 86s-13-12-13-22a13 13 0 0 1 26 0c0 10-13 22-13 22Z"/><circle cx="196" cy="64" r="4.8"/></g>
-              <g class="home-seichi-pin home-seichi-pin--c"><path d="M262 120s-10-9-10-17a10 10 0 0 1 20 0c0 8-10 17-10 17Z"/><circle cx="262" cy="103" r="3.6"/></g>
-            </svg>
             <span class="home-seichi-text">
               <b>聖地巡礼する</b>
               <small>MV の撮影地・ライブ会場を探して、写真で思い出を残そう</small>
               <span class="home-seichi-count" id="home-seichi-count" hidden></span>
             </span>
-            <span class="home-seichi-go" aria-hidden="true"><svg class="hi" focusable="false"><use href="#hi-pin"/></svg></span>
+            <!-- 右の絵（文の右に置く。文とは重ねない）：川・道・巡るルートの点線・ピン3つ -->
+            <svg class="home-seichi-map" aria-hidden="true" focusable="false" viewBox="0 0 160 140" preserveAspectRatio="xMidYMid meet">
+              <rect class="home-seichi-land" x="2" y="4" width="156" height="132" rx="22"/>
+              <path class="home-seichi-water" d="M112 4c-8 26 14 40 4 68s-26 36-16 64h-18c-8-28 10-38 18-64s-12-42-6-68Z"/>
+              <path class="home-seichi-road" d="M2 96c30-6 52 6 80-4s46-24 76-14"/>
+              <path class="home-seichi-road home-seichi-road--thin" d="M44 4c6 30-2 52 6 76s10 30 6 56M148 6c-8 24 4 44-4 70"/>
+              <path class="home-seichi-route" d="M128 108c-18-4-24-22-42-26s-24 12-40 6-16-26-26-34"/>
+              <g class="home-seichi-pin home-seichi-pin--a"><path d="M34 52s-10-9-10-17a10 10 0 0 1 20 0c0 8-10 17-10 17Z"/><circle cx="34" cy="35" r="3.6"/></g>
+              <g class="home-seichi-pin home-seichi-pin--b"><path d="M86 84s-13-12-13-22a13 13 0 0 1 26 0c0 10-13 22-13 22Z"/><circle cx="86" cy="62" r="4.6"/></g>
+              <g class="home-seichi-pin home-seichi-pin--c"><path d="M128 118s-10-9-10-17a10 10 0 0 1 20 0c0 8-10 17-10 17Z"/><circle cx="128" cy="101" r="3.6"/></g>
+            </svg>
           </button>
+          <!-- 【UX v2】小さな入口2つ（よく使う所へ直接）。中身は js/seichiEntry.js -->
+          <div class="home-seichi-subs">
+            <button id="seichi-home-mv" class="home-seichi-sub" type="button"><svg class="hi" aria-hidden="true" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M10 9.2v5.6l4.8-2.8Z" fill="currentColor"/></svg><span>MV から探す</span></button>
+            <button id="seichi-home-my" class="home-seichi-sub" type="button"><svg class="hi" aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 6.5c-2-1.6-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6-.1-8 1.5ZM12 6.5v13" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>マイ巡礼</span></button>
+          </div>
         </section>
 
         <!-- ③-2 メンバーを知る（2026-11-03 新設・本人の依頼 R10-3）：現役メンバーのカード（正式な順＝出席番号順。スマホは2列×5行）。

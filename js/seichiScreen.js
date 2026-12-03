@@ -175,6 +175,7 @@ const ui = {
   mvCatalog: null,
   mv: { query: "", status: "all", type: "all", order: "release", shown: 8 }, // MV 図鑑の検索・絞り込み（戻っても保つ）
   mvWorkId: null,
+  resultsShown: 60, // 一覧に出しているカードの数（RESULTS_PAGE_SIZE ずつ増える。条件が変わったら戻す）
   workMeta: null,
   moreFiltersOpen: false,
   nearMessage: "",
@@ -236,6 +237,7 @@ export function initSeichiScreen(elements, callbacks) {
   ui.tab = "search";
   ui.view = "hub";
   ui.candidates = loadCandidates(safeStorage());
+  ui.mvCatalog = null;
 
   // ［戻る］（端末の戻る・浮く［戻る］も同じボタン）：モードの中で1つ上へ。いちばん上ならホームなどへ
   elements.mainBackButton?.addEventListener("click", () => {
@@ -338,8 +340,9 @@ function forgetPosition() {
 // ---- 入口 ----
 
 // ホーム・共有リンクから開く。returnScreen：［戻る］の行き先
-// reset：最初の画面（さがすのトップ・条件なし）から始める（ホームから開いたとき）
-export function openSeichi({ returnScreen = "start", tab = null, reset = true } = {}) {
+// reset：最初の画面（さがすのトップ・条件なし）から始める（ホームから開いたとき）。
+// view："works"（MV・作品から探す。ホームの［MV から探す］）
+export function openSeichi({ returnScreen = "start", tab = null, view = null, reset = true } = {}) {
   if (returnScreen && !SEICHI_SCREENS.has(returnScreen)) ui.returnScreen = returnScreen;
   if (reset) {
     ui.filters = { ...DEFAULT_SEICHI_FILTERS };
@@ -353,6 +356,11 @@ export function openSeichi({ returnScreen = "start", tab = null, reset = true } 
     ui.nearMessage = "";
   }
   if (tab && TABS.some((item) => item.id === tab)) ui.tab = tab;
+  if (view === "works") {
+    ui.tab = "search";
+    ui.view = "works";
+    ui.worksShelf = "mvbook";
+  }
   ui.callbacks.navigate("seichi");
   window.scrollTo(0, 0);
   renderMain();
@@ -466,6 +474,8 @@ export function positionErrorText(error) {
 //   work    … 選んだ作品（ライブ・番組など）に出てくる場所
 //   mvWork  … MV 図鑑で選んだシングル・アルバム（曲ごとの MV・公式の動画と撮影地）
 const SEARCH_VIEWS = new Set(["hub", "results", "members", "member", "works", "work", "mvWork"]);
+// 一覧に1回で出すカードの数（スポットが数百か所になっても、1回に作る部品を抑える。［もっと見る］で次へ）
+const RESULTS_PAGE_SIZE = 60;
 
 function buildMainSkeleton() {
   const container = ui.elements.mainContainer;
@@ -583,6 +593,7 @@ function goUpInMain() {
 // さがすの見え方を変える。restore：1つ上へ戻るとき、前にその見え方で見ていた位置（スクロール）へ戻す
 function setSearchView(view, { restore = false } = {}) {
   if (ui.tab === "search") ui.viewScroll[ui.view] = window.scrollY;
+  if (!restore) ui.resultsShown = RESULTS_PAGE_SIZE;
   ui.view = SEARCH_VIEWS.has(view) ? view : "hub";
   if (ui.view === "hub") ui.showAll = false;
   if (ui.view === "members" || ui.view === "works") {
@@ -656,6 +667,7 @@ function buildSearchPanel(panel) {
   });
   input.addEventListener("input", () => {
     ui.filters.query = input.value;
+    ui.resultsShown = RESULTS_PAGE_SIZE;
     if (input.value.trim() && (ui.view === "hub" || ui.view === "members" || ui.view === "works")) {
       ui.view = "results";
     }
@@ -845,6 +857,7 @@ function renderResultsView(body) {
         text: label,
         onclick: () => {
           ui.filters.section = id;
+          ui.resultsShown = RESULTS_PAGE_SIZE;
           renderSearchBody();
         },
       }),
@@ -898,7 +911,22 @@ function renderResultsView(body) {
     });
     return;
   }
-  results.forEach((entry) => put(list, spotCard(entry)));
+  results.slice(0, ui.resultsShown).forEach((entry) => put(list, spotCard(entry)));
+  if (results.length > ui.resultsShown) {
+    put(
+      list,
+      h("button", {
+        class: "seichi-button seichi-button--ghost seichi-results-more",
+        type: "button",
+        id: "seichi-results-more",
+        text: `もっと見る（あと ${results.length - ui.resultsShown}か所）`,
+        onclick: () => {
+          ui.resultsShown += RESULTS_PAGE_SIZE;
+          renderSearchBody();
+        },
+      }),
+    );
+  }
 }
 
 function selectField(id, label, options, value, onChange) {
@@ -1656,7 +1684,7 @@ function mvCatalog() {
       songs: SONGS,
       discography: DISCOGRAPHY,
       index: ui.index,
-      ledger: SEICHI_MV_LEDGER,
+      ledger: ui.callbacks?.mvLedger ?? SEICHI_MV_LEDGER, // テストでは台帳の見本を渡せる
       profiles: MEMBER_PROFILES,
       sortSongs: (songs, work) => sortSongsByTrackList(songs, work.trackList),
     });
@@ -1813,7 +1841,7 @@ function renderMvBook(body) {
     }
   });
   const chipRow = (id, label, options, key) => {
-    const row = h("div", { class: "seichi-chips seichi-chips--scroll", role: "group", "aria-label": label, id });
+    const row = h("div", { class: "seichi-chips seichi-chips--scroll seichi-mv-status-chips", role: "group", "aria-label": label, id });
     options.forEach(([value, text]) => {
       put(
         row,
@@ -1833,12 +1861,18 @@ function renderMvBook(body) {
     });
     return row;
   };
+  // 作品の種類は選ぶ欄（▾）にして、撮影地の状態のチップと1段にまとめる（検索欄と結果が早く見えるように）
+  const typeSelect = h("select", { id: "seichi-mv-type", class: "seichi-select seichi-mv-type", "aria-label": "作品の種類", onchange: (event) => { state.type = event.target.value; state.shown = MV_PAGE_SIZE; renderSearchBody(); } });
+  MV_WORK_TYPE_FILTERS.forEach(([value, text]) => {
+    const option = h("option", { value, text: value === "all" ? "種類：すべて" : text });
+    if (state.type === value) option.selected = true;
+    put(typeSelect, option);
+  });
   put(
     body,
-    h("p", { class: "seichi-panel-lead", text: "1st シングルから順に、曲ごとの MV（公式の動画）と撮影地を並べています。撮影地を押すと、その場所のページへ。" }),
+    h("p", { class: "seichi-panel-lead seichi-mv-lead", text: "1st シングルから順に、MV（公式の動画）と撮影地。撮影地を押すとその場所へ。" }),
     h("div", { class: "seichi-search-field seichi-search-field--mv" }, iconSvg("search", "seichi-search-icon"), input),
-    chipRow("seichi-mv-status", "撮影地の状態", MV_STATUS_FILTERS, "status"),
-    chipRow("seichi-mv-type", "作品の種類", MV_WORK_TYPE_FILTERS, "type"),
+    h("div", { class: "seichi-mv-filters" }, chipRow("seichi-mv-status", "撮影地の状態", MV_STATUS_FILTERS, "status"), typeSelect),
     countLine,
     listBox,
     h("p", { class: "seichi-note", text: "「MV」は、撮影地の調べで公式の MV と確かめた曲です。ほかの曲の動画は「公式の動画」（振り付け動画などのことがあります）。サムネイルは YouTube の公式の動画の画像で、撮影地が写っているとは限りません。" }),
@@ -2348,13 +2382,8 @@ export function renderSpotDetail(spotId) {
       // 【2026-12-03 公開前の直し】確認済みが「何を」確かめたものか（ライブの会場／撮影した施設／訪れた場所 など）
       spot.status === "confirmed" && SEICHI_CONFIRM_SCOPE_LABELS[spot.confirmScope] ? badge(SEICHI_CONFIRM_SCOPE_LABELS[spot.confirmScope], "scope") : null,
     ),
-    // 【UX v2】「確かめた範囲（ここで何があったか）」と「訪問できる範囲」を分けて短く（詳しくは下の「根拠・確認の範囲・注意」）
-    h(
-      "p",
-      { class: "seichi-spot-scope", id: "seichi-spot-scope" },
-      h("span", {}, h("b", { text: "確認：" }), SEICHI_CONFIRM_SCOPE_LABELS[spot.confirmScope] ?? SEICHI_STATUS_LABELS[spot.status] ?? ""),
-      h("span", {}, h("b", { text: "訪問：" }), SEICHI_VISIT_LABELS[spot.visit] ?? ""),
-    ),
+    // 【UX v2】確かめた範囲（撮影した施設など）は上の札、訪問できる範囲はこの1行（撮影の場面と訪問できる範囲を分ける。詳しくは下の「根拠・確認の範囲・注意」）
+    h("p", { class: "seichi-spot-scope", id: "seichi-spot-scope" }, h("span", {}, h("b", { text: "訪問：" }), SEICHI_VISIT_LABELS[spot.visit] ?? "")),
   );
 
   // ② すぐ押せる操作
@@ -2391,6 +2420,15 @@ export function renderSpotDetail(spotId) {
         document.getElementById("seichi-spot-map-section")?.scrollIntoView({ block: "start", behavior: "smooth" });
       },
     }),
+  );
+  // 「比べる」の小さな入口（保存とは別の操作。下の「参考写真と比べる」と同じ）
+  const compareReady = hasSeichiPhotoFeature("openCompare");
+  const compareQuick = h(
+    "button",
+    { class: "seichi-compare-quick", type: "button", id: "seichi-spot-compare-quick", disabled: !compareReady, onclick: compareReady ? () => photo.openCompare({ spotId: spot.spotId, spotName: spot.name }) : null },
+    iconSvg("compare", "seichi-button-icon"),
+    compareReady ? "参考の写真と並べて比べる" : "参考の写真と比べる（準備中）",
+    iconSvg("chevron", "seichi-chevron-icon"),
   );
   // ✓ 行った：押すと、すぐ下に記録の欄（GPS で確かめる・日付を選んで記録）が開く
   const visitPanel = h("div", { class: "seichi-visit-panel", id: "seichi-visit-panel", hidden: true });
@@ -2516,7 +2554,7 @@ export function renderSpotDetail(spotId) {
     h("p", { class: "seichi-note", text: `最終確認日：${formatDate(spot.lastChecked)}` }),
   );
 
-  put(container, header, actions, visitPanel, shareSlot, ...banners, related, scenes, mapSection, compareSection, records, info);
+  put(container, header, actions, compareQuick, visitPanel, shareSlot, ...banners, related, scenes, mapSection, compareSection, records, info);
   renderSpotRecords();
   refreshSpotPhotoCount(spot.spotId);
 }

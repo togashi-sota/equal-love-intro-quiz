@@ -116,7 +116,13 @@ async function runScreenTests() {
       "トップ：検索欄・例のチップ・いちばん目立つ［MV・作品から探す］・4つの入口（地図・メンバー・場所の名前・マイ巡礼）・自分の記録の帯"
     );
     main.querySelector("#seichi-show-all").click();
-    assertEqual(main.querySelectorAll("#seichi-results .seichi-card").length, SEICHI_SPOTS.length, "［すべての聖地を一覧で見る］：全部の場所のカード");
+    // 【第2段階】一覧は60か所ずつ（スポットが増えても重くしない）。［もっと見る］で全部
+    assertEqual([main.querySelectorAll("#seichi-results .seichi-card").length, Boolean(main.querySelector("#seichi-results-more"))], [Math.min(60, SEICHI_SPOTS.length), SEICHI_SPOTS.length > 60], "［すべての聖地を一覧で見る］：はじめは60か所・［もっと見る］");
+    const showAllCards = () => {
+      for (let i = 0; i < 20 && main.querySelector("#seichi-results-more"); i += 1) main.querySelector("#seichi-results-more").click();
+    };
+    showAllCards();
+    assertEqual(main.querySelectorAll("#seichi-results .seichi-card").length, SEICHI_SPOTS.length, "［もっと見る］で全部の場所のカード");
     assertEqual(main.textContent.includes("null"), false, "画面に「null」などの文字が出ない");
     const search = main.querySelector("#seichi-search-input");
     search.value = "なぎさ";
@@ -129,7 +135,8 @@ async function runScreenTests() {
     assertEqual([main.querySelector('[data-filter-banner="list"]')?.textContent.includes(`${foundIds.length} / ${SEICHI_SPOTS.length}か所`), main.querySelector('[data-filter-banner="list"]')?.textContent.includes("「なぎさ」")], [true, true], "絞り込み中の帯：「絞り込み中 N / 177か所」と、何で絞っているか");
     search.value = "";
     search.dispatchEvent(new Event("input"));
-    assertEqual([getSeichiUiStateForTest().view, main.querySelectorAll("#seichi-results .seichi-card").length], ["results", SEICHI_SPOTS.length], "「すべての聖地」から検索して言葉を消したら、すべての一覧に戻る");
+    assertEqual([getSeichiUiStateForTest().view, main.querySelectorAll("#seichi-results .seichi-card").length], ["results", Math.min(60, SEICHI_SPOTS.length)], "「すべての聖地」から検索して言葉を消したら、すべての一覧に戻る（はじめの60か所から）");
+    showAllCards();
     // ♡ 行きたい
     main.querySelector('[data-spot-id="tokyo-dome"] .seichi-wish-toggle').click();
     assertEqual([store.isWished("tokyo-dome"), main.querySelector('[data-spot-id="tokyo-dome"] .seichi-wish-toggle').getAttribute("aria-pressed")], [true, "true"], "一覧の［♡］で行きたい場所に入れる（すぐ描き直す）");

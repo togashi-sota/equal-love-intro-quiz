@@ -61,9 +61,9 @@ export const MV_WORK_TYPE_FILTERS = [
 ];
 export const MV_STATUS_FILTERS = [
   ["all", "すべて"],
-  ["confirmed", "撮影地あり（確認済み）"],
-  ["probable", "推定の撮影地あり"],
-  ["unknown", "撮影地はまだ"],
+  ["confirmed", "撮影地あり"],
+  ["probable", "推定あり"],
+  ["unknown", "撮影地まだ"],
 ];
 
 // 作品の札（【17th SINGLE】の中身）

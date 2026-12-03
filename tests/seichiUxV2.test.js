@@ -30,7 +30,8 @@ import { showSeichiGuide, maybeShowSeichiGuide, closeSeichiGuide, SEICHI_GUIDE_S
 import { buildSeichiSearchRows } from "../js/seichiSearchSummaryModel.js";
 import { SEICHI_SEARCH_SPOTS } from "../js/data/seichiSearchSummary.js";
 import { buildAppSearchEntries, searchAppEntries } from "../js/appSearchIndex.js";
-import { initSeichiScreen, openSeichi, openSpotFromOutside, getSeichiUiStateForTest } from "../js/seichiScreen.js";
+import { initSeichiScreen, openSeichi, openSpot, openSpotFromOutside, getSeichiUiStateForTest } from "../js/seichiScreen.js";
+import { initSeichiEntry, resetSeichiEntryForTest } from "../js/seichiEntry.js";
 import { initSeichiPhotoScreen, openSeichiPhoto } from "../js/seichiPhotoScreen.js";
 import { createSeichiPhotoStore, createMemoryPhotoBackend } from "../js/seichiPhotoStore.js";
 import { createSeichiStore, createMemoryStorage } from "../js/seichiStore.js";
@@ -426,6 +427,133 @@ async function runSaveFlowTests() {
   }
 }
 
+// 【第2段階】ホームの主役カードの下の小さな入口（MV から探す・マイ巡礼）・詳細の［比べる］の入口・MV 図鑑の絞り込み1段・台帳どおりの表示
+async function runPhase2Tests() {
+  console.log("--- 聖地巡礼 UX v2 第2段階：小さな入口・比べるの入口・絞り込み1段・台帳 ---");
+  const html = await fetchText("index.html");
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const card = doc.getElementById("home-card-seichi");
+  assertEqual([Boolean(card?.querySelector("#seichi-home-mv")), Boolean(card?.querySelector("#seichi-home-my")), card?.querySelectorAll("img").length, Boolean(card?.querySelector("#seichi-home-link .home-seichi-text + svg.home-seichi-map"))], [true, true, 0, true], "ホーム：主役のボタン（文の右に絵）・下に［MV から探す］［マイ巡礼］");
+  const homeCss = await fetchText("css/homeRenewal.css");
+  assertEqual([/\.home-seichi-hero \{[^}]*#ffdcec/.test(homeCss), /\.home-seichi-map \{[^}]*flex: none;/.test(homeCss)], [true, true], "ホーム：淡いピンク〜ラベンダー〜空色・絵は決まった幅（文に重ねない）");
+
+  // 入口：小さな入口から、MV 図鑑・マイ巡礼を直接開く（画面はにせもの）
+  resetSeichiEntryForTest();
+  const opened = [];
+  const homeMv = document.createElement("button");
+  const homeMy = document.createElement("button");
+  initSeichiEntry({
+    elements: { mainContainer: document.createElement("div"), homeMvLink: homeMv, homeMyLink: homeMy },
+    photoElements: {},
+    navigate: () => {},
+    currentScreen: () => "start",
+    location: { href: "https://example.test/app/index.html" },
+    history: { replaceState: () => {}, state: null },
+    loadModules: async () => [
+      { initSeichiScreen: () => {}, openSeichi: (options) => opened.push([options.tab, options.view]), getSeichiSpotSummary: () => null, openSpot: () => {}, listSeichiSpotIds: () => [] },
+      { initSeichiPhotoEntry: () => {} },
+      { readSeichiShareFromUrl: () => null },
+    ],
+  });
+  homeMv.click();
+  await wait(10);
+  homeMy.click();
+  await wait(10);
+  assertEqual(opened, [[null, "works"], ["my", null]], "ホームの［MV から探す］は MV 図鑑、［マイ巡礼］はマイ巡礼を直接開く");
+  resetSeichiEntryForTest();
+
+  // 画面：詳細の［比べる］の入口・札と重ならない訪問の1行・MV 図鑑の絞り込み1段・台帳どおり
+  const root = document.createElement("div");
+  root.hidden = true;
+  const main = document.createElement("div");
+  const spotBox = document.createElement("div");
+  const back = document.createElement("button");
+  root.append(main, spotBox, back);
+  document.body.append(root);
+  const previousScreen = document.body.dataset.screen;
+  const songIdOf = (title) => SONGS.find((song) => song.title === title)?.id;
+  const ledger = [
+    { songId: songIdOf("絶対アイドル辞めないで"), mv: "official", videoUrl: "https://www.youtube.com/watch?v=AAAAAAAAAAA", publishedAt: "2024-07-01", locationResearch: "not-applicable", checkedAt: "2026-12-03", note: "テストのメモ：スタジオでの撮影" },
+    { songId: songIdOf("仲直りシュークリーム"), mv: "none", videoUrl: null, publishedAt: null, locationResearch: "found", checkedAt: "2026-12-03", note: null },
+    { songId: songIdOf("海とレモンティー"), mv: "official", videoUrl: null, publishedAt: null, locationResearch: "partial", checkedAt: "2026-12-03", note: null },
+  ];
+  const callbacks = {
+    navigate: (name) => {
+      document.body.dataset.screen = name;
+    },
+    playClickSound: () => {},
+    playBackSound: () => {},
+    onScreenChange: () => {},
+    store: createSeichiStore(createMemoryStorage()),
+    storage: createMemoryStorage(),
+    mapsEnabled: false,
+    guideEnabled: false,
+    mvLedger: ledger,
+  };
+  resetSeichiPhotoFeatureForTest();
+  initSeichiScreen({ mainContainer: main, spotContainer: spotBox, routeContainer: document.createElement("div"), mainBackButton: back }, callbacks);
+  try {
+    openSpot("nippon-budokan", { from: "seichi" });
+    assertEqual([Boolean(spotBox.querySelector("#seichi-spot-compare-quick")), spotBox.querySelector("#seichi-spot-compare-quick")?.disabled, spotBox.querySelector("#seichi-spot-scope")?.textContent.includes("確認："), spotBox.querySelector("#seichi-spot-scope")?.textContent.startsWith("訪問：")], [true, true, false, true], "詳細：4つのボタンの下に［比べる］の入口（登録されるまで押せない）。札と同じ「確認：」は出さず、訪問の1行だけ");
+    let compared = null;
+    registerSeichiPhotoFeature({ openCompare: ({ spotId }) => (compared = spotId) });
+    spotBox.querySelector("#seichi-spot-compare-quick").click();
+    assertEqual(compared, "nippon-budokan", "［参考の写真と並べて比べる］で比べる画面（保存とは別）");
+    resetSeichiPhotoFeatureForTest();
+
+    openSeichi({ returnScreen: "start", view: "works" });
+    assertEqual([getSeichiUiStateForTest().view, main.querySelector("#seichi-mv-type")?.tagName, main.querySelectorAll("#seichi-mv-status .seichi-chip").length, main.querySelectorAll(".seichi-mv-filters").length], ["works", "SELECT", 4, 1], "MV 図鑑：絞り込みは1段（撮影地の状態のチップ＋種類の選ぶ欄）");
+    const search = main.querySelector("#seichi-mv-search");
+    search.value = "17th";
+    search.dispatchEvent(new Event("input"));
+    const songLine = (title) => [...main.querySelectorAll(".seichi-mv-song")].find((element) => element.querySelector(".seichi-mv-song-title")?.textContent === title);
+    assertEqual(
+      [songLine("絶対アイドル辞めないで")?.querySelector(".seichi-badge--mv")?.textContent, songLine("絶対アイドル辞めないで")?.querySelector(".seichi-mv-none")?.textContent, songLine("仲直りシュークリーム")?.querySelector(".seichi-badge--video")?.textContent, songLine("仲直りシュークリーム")?.querySelectorAll(".seichi-mv-loc").length],
+      ["MV", "撮影地の対象外（スタジオなど）", "公式の動画", 1],
+      "台帳どおり：MV／公式の動画の呼び分け・撮影地の対象外。撮影地のデータは消さない"
+    );
+    main.querySelector(".seichi-mv-work-head").click();
+    assertEqual([main.textContent.includes("テストのメモ：スタジオでの撮影"), main.querySelector('.seichi-mv-song-section a[href*="AAAAAAAAAAA"]') !== null], [true, true], "台帳のメモ（note）と、台帳の MV の URL を出す");
+  } finally {
+    root.remove();
+    resetSeichiPhotoFeatureForTest();
+    if (previousScreen === undefined) delete document.body.dataset.screen;
+    else document.body.dataset.screen = previousScreen;
+  }
+}
+
+// 【第2段階】データが増えても重くならないか（スポット 300・登場 500 のにせもののデータで測る）
+function runScaleTests() {
+  console.log("--- 聖地巡礼 UX v2 第2段階：データが増えたとき（300か所・登場500件） ---");
+  const spots = [];
+  const appearances = [];
+  for (let i = 0; spots.length < 300; i += 1) {
+    const base = SEICHI_SPOTS[i % SEICHI_SPOTS.length];
+    spots.push({ ...base, spotId: `${base.spotId}-x${Math.floor(i / SEICHI_SPOTS.length)}` });
+  }
+  for (let i = 0; appearances.length < 500; i += 1) {
+    const base = SEICHI_APPEARANCES[i % SEICHI_APPEARANCES.length];
+    const copy = Math.floor(i / SEICHI_APPEARANCES.length);
+    const spotId = `${base.spotId}-x${copy % 2}`;
+    if (!spots.some((spot) => spot.spotId === spotId)) continue;
+    appearances.push({ ...base, appearanceId: `${base.appearanceId}-x${copy}`, spotId });
+  }
+  const t0 = performance.now();
+  const bigIndex = buildSeichiIndex({ spots, appearances, songs: SONGS, members: MEMBERS, profiles: MEMBER_PROFILES, lives: LIVE_EVENTS });
+  const t1 = performance.now();
+  ["野口衣織", "MV", "横浜", "那須 MV", "ライブ 東京", "いおり"].forEach((query) => filterSeichiEntries(bigIndex, { query }));
+  const t2 = performance.now();
+  const catalog = buildMvCatalog({ songs: SONGS, discography: DISCOGRAPHY, index: bigIndex, ledger: [], profiles: MEMBER_PROFILES });
+  filterMvCatalog(catalog, { query: "17th" });
+  const t3 = performance.now();
+  const rows = buildSeichiSearchRows(bigIndex);
+  const t4 = performance.now();
+  console.log(`  300か所・登場${appearances.length}件：索引 ${Math.round(t1 - t0)}ms・検索6回 ${Math.round(t2 - t1)}ms・MV 図鑑 ${Math.round(t3 - t2)}ms・全体検索の索引 ${Math.round(t4 - t3)}ms`);
+  assertEqual([bigIndex.entries.length, appearances.length, rows.length], [300, 500, 300], "にせもののデータ：300か所・登場500件");
+  assertEqual([t1 - t0 < 800, t2 - t1 < 400, t3 - t2 < 400, t4 - t3 < 200], [true, true, true, true], "300か所・登場500件でも、索引・検索・MV 図鑑・全体検索の索引は短い時間で作れる（PC の目安）");
+  assertEqual(catalog.works.flatMap((work) => work.songs).every((row) => new Set(row.locations.map((item) => item.spotId)).size === row.locations.length), true, "データが増えても、同じ曲の撮影地は1つの場所に1回");
+}
+
 export async function runSeichiUxV2Tests() {
   runModelTests();
   runMvCatalogTests();
@@ -434,4 +562,6 @@ export async function runSeichiUxV2Tests() {
   await runGuideTests();
   await runScreenFlowTests();
   await runSaveFlowTests();
+  await runPhase2Tests();
+  runScaleTests();
 }
