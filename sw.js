@@ -257,6 +257,8 @@ const APP_SHELL_FILES = [
   // 【R11-qa】質問AI（オフラインでも答えられるように）
   "./css/qa.css",
   "./js/qaScreen.js",
+  // 【2026-12-03】質問AI の答えの見せ方（まず答え・見える注意・詳しく見る）
+  "./js/qaAnswerView.js",
   "./js/qaEngine.js",
   "./js/qaText.js",
   "./js/qaNewsBridge.js",

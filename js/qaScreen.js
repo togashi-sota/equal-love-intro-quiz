@@ -4,9 +4,12 @@
 // ・質問は外に送らず、保存もしない（履歴を持たない）。画面を離れて戻ったときは、最後の質問と答えをそのまま出す
 // ・【2026-12-02 R14】会話の続き：今の話題（メンバー・曲・予定）だけをメモリーに持つ（保存しない。アプリを閉じると消える）。
 //   話題を画面に出し、［話題をリセット］で消せる。前の質問の続きとして答えたときは、答えにそう書く
+// ・【2026-12-03】答えのカードの構成：まず答え（最初の1〜2文）→ 一覧（先頭の数件＋［すべて見る］）→ 見える注意 → 開く先 →
+//   ［詳しく見る］（説明の続き）・［根拠を見る］（読み取った条件・情報源・かかった時間）→ 続けて聞く。どこに出すかは js/qaAnswerView.js
 // 文字はすべて textContent で入れる（HTML として解釈しない）。開く先の移動は main.js（openSearchTarget）が行う。
 import { answerQuestion, prepareQaSearch, prepareCalendarForQuestion, QA_STATUS, formatQaDate, createQaConversation, resetQaConversation } from "./qaEngine.js";
 import { QA_SUGGESTION_CATEGORIES } from "./data/qaSuggestions.js";
+import { buildQaAnswerView, splitLeadAsides, isQaCautionText } from "./qaAnswerView.js";
 
 export const QA_TITLE = "質問AI";
 export const QA_DISCLAIMER = "生成AIではありません。アプリに登録された情報から、決まった形で答えます。質問は外に送らず、保存もしません（続けて聞くための話題は、アプリを閉じるまで端末の中だけで覚えます）。";
@@ -33,7 +36,6 @@ let callbacks = {};
 let built = false;
 const parts = {};
 const state = { question: "", answer: null, category: QA_SUGGESTION_CATEGORIES[0].id, conversation: createQaConversation() };
-const DETAILS_VISIBLE = 5;
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -50,6 +52,55 @@ function externalLink(className, text, href) {
   return link;
 }
 
+// 【2026-12-03 答えの画面を読みやすく】たたむ欄（details/summary）。見出しは「詳しく見る」「根拠を見る」など。
+// summary は押すと開く（読み上げでは「折りたたみ・閉じている」と伝わる）。中身は開くまで見えない
+function foldBox(className, title, hint) {
+  const box = el("details", `qa-fold ${className}`);
+  const summary = el("summary", "qa-fold-summary");
+  summary.appendChild(el("span", "qa-fold-title", title));
+  if (hint) summary.appendChild(el("span", "qa-fold-hint", hint));
+  box.appendChild(summary);
+  return box;
+}
+
+// 文を、本体と「（…）」の添え書きに分けて入れる（添え書きは少し弱く見せる。文字はそのまま。注意の言葉を含む添え書きは弱めない）
+function appendWithAsides(parent, value) {
+  splitLeadAsides(value).forEach((segment) => {
+    if (!segment.aside) parent.appendChild(document.createTextNode(segment.text));
+    else parent.appendChild(el("span", isQaCautionText(segment.text) ? "qa-lead-aside is-caution" : "qa-lead-aside", segment.text));
+  });
+}
+
+// まず答えの文。短ければ全部を太字に。長いときは、最初の文（または最初の区切り）だけを太字にして、続きは普通の太さ（太字は短く）
+function leadParagraph(view) {
+  const text = el("p", "qa-card-text");
+  text.id = "qa-answer-text";
+  text.tabIndex = -1;
+  if (!view.leadKey) {
+    // 太字にする区切りが無い長い答えは、太字をやめて読みやすくする
+    text.classList.add("is-long");
+    appendWithAsides(text, view.leadRest);
+    return text;
+  }
+  if (!view.leadRest) {
+    appendWithAsides(text, view.leadKey);
+    return text;
+  }
+  text.classList.add("has-key");
+  const key = el("span", "qa-lead-key");
+  appendWithAsides(key, view.leadKey);
+  text.appendChild(key);
+  appendWithAsides(text, view.leadRest);
+  return text;
+}
+
+// 一覧の行（セットリストの見出しの行は、太字の小見出しにする。セットリストは曲の番号があるので、行の頭の点を付けない）
+function detailRows(rows, isSetlist) {
+  const list = el("ul", isSetlist ? "qa-details is-setlist" : "qa-details");
+  rows.forEach((row) => list.appendChild(el("li", row.heading ? "qa-detail-heading" : null, row.text)));
+  return list;
+}
+
 function renderAnswer() {
   const area = parts.answer;
   area.replaceChildren();
@@ -60,33 +111,37 @@ function renderAnswer() {
   }
   area.hidden = false;
   area.dataset.status = answer.status;
+  // 【2026-12-03】見せ方（まず答え・見える注意・一覧・詳しく見る）は js/qaAnswerView.js で決める。エンジンの答えは変えない
+  const view = buildQaAnswerView(answer);
   const card = el("article", `qa-card is-${answer.status}`);
   card.setAttribute("aria-live", "polite");
   const head = el("div", "qa-card-head");
   head.append(el("span", `qa-badge is-${answer.status}`, REASON_LABELS[answer.reason] ?? STATUS_LABELS[answer.status] ?? ""), el("span", "qa-card-question", `Q. ${answer.question}`));
   card.appendChild(head);
-  // 【R14】前の質問の続きとして答えたときは、そう書く（取り違えに気づけるように）
+  // 【R14】前の質問の続きとして答えたときは、そう書く（取り違えに気づけるように。たたまない）
   if (answer.contextNote) card.appendChild(el("p", "qa-context-note", answer.contextNote));
-  const text = el("p", "qa-card-text", answer.text);
-  text.id = "qa-answer-text";
-  // 長い答え（「どんな人？」の紹介など）は、太字をやめて読みやすくする
-  if (answer.text.length > 80) text.classList.add("is-long");
-  text.tabIndex = -1;
-  card.appendChild(text);
-  if (answer.details.length) {
+  // 【まず答え】最初の1〜2文（短い質問には結論だけ）。注意に当たる文は、たたまずにすぐ下へ
+  const lead = el("div", "qa-lead");
+  lead.appendChild(leadParagraph(view));
+  if (view.sub.length) lead.appendChild(el("p", "qa-card-sub", view.sub.join("")));
+  card.appendChild(lead);
+  if (view.rows.length) {
     // 【R14】長い一覧は、最初の数行だけ出して残りはたたむ（要点を先に）
-    const list = el("ul", "qa-details");
-    const visible = answer.details.length > DETAILS_VISIBLE + 1 ? answer.details.slice(0, DETAILS_VISIBLE) : answer.details;
-    visible.forEach((line) => list.appendChild(el("li", null, line)));
-    card.appendChild(list);
-    if (visible.length < answer.details.length) {
+    const isSetlist = view.rows.some((row) => row.heading);
+    card.appendChild(detailRows(view.rows.slice(0, view.visibleRows), isSetlist));
+    if (view.visibleRows < view.rows.length) {
       const more = el("details", "qa-more");
-      more.appendChild(el("summary", null, `ほか${answer.details.length - visible.length}件を見る`));
-      const rest = el("ul", "qa-details");
-      answer.details.slice(visible.length).forEach((line) => rest.appendChild(el("li", null, line)));
-      more.appendChild(rest);
+      more.appendChild(el("summary", null, `すべて見る（あと${view.hiddenCount}${view.unit}）`));
+      more.appendChild(detailRows(view.rows.slice(view.visibleRows), isSetlist));
       card.appendChild(more);
     }
+  }
+  // 誤解につながる注意（公式の情報ではない・推定・日付の基準・一部だけ など）は、たたまずに小さく見せる
+  if (view.cautions.length) {
+    const cautions = el("ul", "qa-cautions");
+    cautions.setAttribute("aria-label", "注意");
+    view.cautions.forEach((line) => cautions.appendChild(el("li", null, line)));
+    card.appendChild(cautions);
   }
   if (answer.candidates.length) {
     const list = el("div", "qa-candidates");
@@ -116,17 +171,25 @@ function renderAnswer() {
     });
     card.appendChild(row);
   }
-  // 【R16】根拠の欄：質問から読み取った条件・答えに当てた条件・どの情報から答えたか（たたんでおく）
+  const folds = el("div", "qa-folds");
+  // 【詳しく見る】答えの文の残り（説明の続き・補足）。押すと開く
+  if (view.more.length) {
+    const moreBox = foldBox("qa-detail-more", "詳しく見る", "説明の続き");
+    moreBox.appendChild(el("p", "qa-detail-more-text", view.more.join("")));
+    folds.appendChild(moreBox);
+  }
+  // 【根拠を見る】【R16】質問から読み取った条件・答えに当てた条件・どの情報から答えたか・かかった時間（たたんでおく）
   const understood = answer.understood ?? [];
   const checks = answer.checks ?? [];
-  if (answer.evidence.length || understood.length || checks.length || answer.usedRecords) {
-    const box = el("details", "qa-evidence");
-    box.appendChild(el("summary", null, "根拠（読み取った条件・情報源）"));
-    if (understood.length) box.appendChild(el("p", "qa-evidence-line", `質問から読み取ったこと：${understood.join("／")}`));
-    if (checks.length) box.appendChild(el("p", "qa-evidence-line", `答えに当てた条件：${checks.map((entry) => entry.replace(/^条件：/, "")).join("／")}`));
-    // 【R17】答えに実際に使った記録（関連する登録情報の欄とは別）
-    if (answer.usedRecords) box.appendChild(el("p", "qa-evidence-line", `使った記録：${answer.usedRecords}`));
-    const list = el("ul");
+  const hasEvidence = Boolean(understood.length || checks.length || answer.usedRecords || answer.evidence.length);
+  const timeLine = el("p", "qa-time", `答えるのにかかった時間：${answer.tookMs}ms（端末の中で計算）`);
+  const box = foldBox("qa-evidence", "根拠を見る", "読み取った条件・情報源");
+  if (understood.length) box.appendChild(el("p", "qa-evidence-line", `質問から読み取ったこと：${understood.join("／")}`));
+  if (checks.length) box.appendChild(el("p", "qa-evidence-line", `答えに当てた条件：${checks.map((entry) => entry.replace(/^条件：/, "")).join("／")}`));
+  // 【R17】答えに実際に使った記録（関連する登録情報の欄とは別）
+  if (answer.usedRecords) box.appendChild(el("p", "qa-evidence-line", `使った記録：${answer.usedRecords}`));
+  if (answer.evidence.length) {
+    const list = el("ul", "qa-evidence-list");
     answer.evidence.forEach((item) => {
       const li = el("li", null, `${item.label}${item.checkedAt ? `（${formatQaDate(item.checkedAt)} 確認）` : ""}`);
       item.urls.forEach((url, index) => {
@@ -136,13 +199,18 @@ function renderAnswer() {
       list.appendChild(li);
     });
     box.appendChild(list);
-    card.appendChild(box);
   }
+  // 根拠が何も無い答え（読み取れなかった・推測の質問など）は、根拠の欄を出さない（かかった時間は、いちばん下に小さく）
+  if (hasEvidence) {
+    box.appendChild(timeLine);
+    folds.appendChild(box);
+  }
+  if (folds.childElementCount) card.appendChild(folds);
   // 【R15】関連する登録情報：答えを確定できなかったときだけ。答えとは別の枠で「答えではありません」と書く
   if (answer.related?.length) {
-    const box = el("section", "qa-related");
-    box.setAttribute("aria-label", "関連する登録情報");
-    box.appendChild(el("p", "qa-related-title", "関連する登録情報（答えではありません。近い言葉の登録を出しています）"));
+    const related = el("section", "qa-related");
+    related.setAttribute("aria-label", "関連する登録情報");
+    related.appendChild(el("p", "qa-related-title", "関連する登録情報（答えではありません。近い言葉の登録を出しています）"));
     const list = el("ul", "qa-related-list");
     answer.related.forEach((item) => {
       const li = el("li", null);
@@ -157,8 +225,8 @@ function renderAnswer() {
       } else li.appendChild(el("span", "qa-related-item is-plain", `${item.kind}：${item.text}`));
       list.appendChild(li);
     });
-    box.appendChild(list);
-    card.appendChild(box);
+    related.appendChild(list);
+    card.appendChild(related);
   }
   // 【R14】読み取れなかったときの聞き方の例（押すと、その質問で答える）
   if (answer.examples?.length) {
@@ -172,15 +240,15 @@ function renderAnswer() {
     });
     card.appendChild(row);
   }
-  // 【R14】続けて聞ける質問（この答えが話題を使ったときだけ。今聞いた質問と同じものは出さない）
+  // 【続けて質問】【R14】続けて聞ける質問（この答えが話題を使ったときだけ。今聞いた質問と同じものは出さない）
   // ［話題をリセット］のあとは出さない
   const subjectKind = state.conversation.subject ? answer.subjectKind : null;
   // 【R16】今聞いたことと同じ聞き方（「その曲のセンターは？」のあとの「センターは？」）は出さない
   const asked = answer.question.normalize("NFKC");
   const followUps = answer.status === QA_STATUS.ANSWER && subjectKind ? (QA_FOLLOW_UP_SUGGESTIONS[subjectKind] ?? []).filter((question) => question !== answer.question && !asked.includes(question.replace(/[はって？?]+$/, ""))) : [];
   if (followUps.length) {
-    const row = el("div", "qa-followups");
-    row.appendChild(el("span", "qa-followups-label", `続けて聞く（${state.conversation.subject?.name ?? ""}）`));
+    const row = el("div", "qa-followups is-continue");
+    row.appendChild(el("span", "qa-followups-label", `続けて聞く：${state.conversation.subject?.name ?? ""}について`));
     followUps.forEach((question) => {
       const button = el("button", "qa-followup", question);
       button.type = "button";
@@ -189,8 +257,9 @@ function renderAnswer() {
     });
     card.appendChild(row);
   }
+  // 登録に無いことは無かったという意味ではない、という決まり（小さく、いつも見せる）
   if (answer.note) card.appendChild(el("p", "qa-note", answer.note));
-  card.appendChild(el("p", "qa-time", `答えるのにかかった時間：${answer.tookMs}ms（端末の中で計算）`));
+  if (!hasEvidence) card.appendChild(timeLine);
   area.appendChild(card);
   renderTopic();
 }
@@ -200,7 +269,7 @@ function renderTopic() {
   if (!parts.topic) return;
   const subject = state.conversation.subject;
   parts.topic.hidden = !subject;
-  parts.topicName.textContent = subject ? `いまの話題：${subject.name}` : "";
+  parts.topicName.textContent = subject ? subject.name : "";
 }
 
 async function ask(question) {
@@ -282,9 +351,14 @@ function build() {
   parts.input = input;
   parts.submit = submit;
   // 【R14】今の話題（例：「いまの話題：野口衣織」［話題をリセット］）
+  // 【2026-12-03】話題の札（「いまの話題」）・名前・説明を分けて、何を引き継いでいるかを分かりやすく
   parts.topic = el("div", "qa-topic");
   parts.topic.hidden = true;
+  const topicText = el("p", "qa-topic-text");
+  topicText.appendChild(el("span", "qa-topic-tag", "いまの話題"));
   parts.topicName = el("span", "qa-topic-name");
+  topicText.appendChild(parts.topicName);
+  topicText.appendChild(el("span", "qa-topic-hint", "続けて聞くと、この話題について答えます"));
   const topicReset = el("button", "qa-topic-reset", "話題をリセット");
   topicReset.type = "button";
   topicReset.addEventListener("click", () => {
@@ -293,7 +367,7 @@ function build() {
     renderAnswer();
     parts.input.focus();
   });
-  parts.topic.append(parts.topicName, topicReset);
+  parts.topic.append(topicText, topicReset);
   container.appendChild(parts.topic);
   parts.answer = el("section", "qa-answer");
   parts.answer.setAttribute("aria-label", "答え");

@@ -113,10 +113,16 @@
   display: none;
 }
 
+/* 【2026-12-03】答えへ画面を動かしたとき、左上に浮かぶ［戻る］（js/floatingBack.js）の下に札・質問が隠れないように */
+.qa-answer {
+  scroll-margin-top: 64px;
+  scroll-margin-bottom: 16px;
+}
+
 .qa-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   padding: 12px;
   border-radius: 14px;
   border: 1px solid rgba(95, 61, 196, 0.22);
@@ -166,9 +172,10 @@
 
 .qa-card-text {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 800;
-  line-height: 1.55;
+  line-height: 1.6;
+  color: #212529;
   overflow-wrap: anywhere;
 }
 
@@ -229,21 +236,13 @@
 }
 
 .qa-link.is-external::after {
-  content: " ↗";
+  content: "\00a0↗"; /* 【2026-12-03】矢印だけが次の行へ回らないように（つながる空白） */
 }
 
 .qa-evidence {
   font-size: 0.76rem;
   line-height: 1.5;
   color: #495057;
-}
-
-.qa-evidence summary {
-  min-height: 32px;
-  display: flex;
-  align-items: center;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 .qa-evidence ul {
@@ -264,7 +263,7 @@
 .qa-note,
 .qa-time {
   margin: 0;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   line-height: 1.5;
   color: #6c757d;
 }
@@ -371,22 +370,55 @@
   display: none;
 }
 
+/* 【2026-12-03】いまの話題：札・名前・説明を1つの帯にまとめる（狭い幅では［話題をリセット］が下の段へ回る） */
 .qa-topic {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
+  padding: 6px 8px 6px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(95, 61, 196, 0.22);
+  background: #f6f3ff;
   font-size: 0.76rem;
   color: #3b2a8f;
 }
 
+.qa-topic-text {
+  flex: 1 1 12em;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  line-height: 1.45;
+}
+
+.qa-topic-tag {
+  flex: 0 0 auto;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #5f3dc4;
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+
 .qa-topic-name {
-  font-weight: 700;
+  font-weight: 800;
   overflow-wrap: anywhere;
 }
 
+.qa-topic-hint {
+  flex: 1 0 100%;
+  font-size: 0.68rem;
+  color: #6c5fa8;
+}
+
 .qa-topic-reset {
-  min-height: 32px;
+  flex: 0 0 auto;
+  min-height: 36px;
   padding: 2px 10px;
   border-radius: 999px;
   border: 1px solid rgba(95, 61, 196, 0.3);
@@ -408,14 +440,29 @@
   line-height: 1.5;
 }
 
+/* 一覧の［すべて見る（あとN件）］ */
 .qa-more summary {
-  min-height: 32px;
-  display: flex;
-  align-items: center;
+  position: relative;
+  display: block;
+  list-style: none;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 9px 28px 9px 10px;
+  border-radius: 10px;
+  background: #f6f3ff;
   font-size: 0.78rem;
   font-weight: 700;
+  line-height: 1.5;
   color: #3b2a8f;
   cursor: pointer;
+}
+
+.qa-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.qa-more > .qa-details {
+  margin-top: 6px;
 }
 
 .qa-followups {
@@ -499,4 +546,188 @@
 
 .qa-related-item.is-external::after {
   content: " ↗";
+}
+
+/* ---- 【2026-12-03】答えの画面を読みやすく（まず答え・見える注意・詳しく見る・根拠を見る・続けて聞く） ---- */
+/* まず答え：最初の1〜2文。注意に当たる文は、すぐ下に普通の太さで */
+.qa-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* 長いまず答え：最初の文（または最初の区切り）だけを太字にして、続きは普通の太さ（太字は短く） */
+.qa-card-text.has-key {
+  font-weight: 400; /* 500 は端末の字の形によって太字に見えるので 400 にする */
+  line-height: 1.7;
+}
+
+.qa-lead-key {
+  font-weight: 800;
+}
+
+/* 答えの文の「（…）」の添え書きは、少し弱く（文字はそのまま見せる） */
+.qa-lead-aside {
+  font-weight: 400;
+  color: #5f5a73;
+}
+
+/* 注意の言葉（推定・時点 など）を含む添え書きは、弱めない */
+.qa-lead-aside.is-caution {
+  font-weight: inherit;
+  color: inherit;
+}
+
+.qa-card-sub {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 400;
+  line-height: 1.65;
+  color: #343a40;
+  overflow-wrap: anywhere;
+}
+
+/* セットリストの見出し（本編・アンコール） */
+.qa-details .qa-detail-heading {
+  margin: 4px 0 0 -1.1em;
+  list-style: none;
+  font-weight: 800;
+  color: #2b2160;
+}
+
+.qa-details .qa-detail-heading:first-child {
+  margin-top: 0;
+}
+
+.qa-details.is-setlist {
+  padding-left: 0;
+  list-style: none;
+}
+
+.qa-details.is-setlist .qa-detail-heading {
+  margin-left: 0;
+}
+
+/* 誤解につながる注意（公式の情報ではない・推定・日付の基準・一部だけ など）：たたまずに、小さく */
+.qa-cautions {
+  margin: 0;
+  padding: 6px 10px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-radius: 10px;
+  background: #fff8e6;
+  color: #5c4400;
+  font-size: 0.72rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.qa-cautions li {
+  position: relative;
+  padding-left: 1.35em;
+}
+
+.qa-cautions li::before {
+  content: "!";
+  position: absolute;
+  left: 0;
+  top: 0.2em;
+  width: 1.05em;
+  height: 1.05em;
+  border-radius: 50%;
+  background: #e8a317;
+  color: #fff;
+  font-size: 0.9em;
+  font-weight: 800;
+  line-height: 1.05em;
+  text-align: center;
+}
+
+/* たたむ欄（詳しく見る・根拠を見る）：押しやすい高さの行。右の矢印で開閉が分かる */
+.qa-folds {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid rgba(95, 61, 196, 0.14);
+}
+
+.qa-fold {
+  border-bottom: 1px solid rgba(95, 61, 196, 0.14);
+}
+
+.qa-fold-summary {
+  position: relative;
+  display: block;
+  list-style: none;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 11px 30px 11px 2px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.6;
+  color: #3b2a8f;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.qa-fold-summary::-webkit-details-marker {
+  display: none;
+}
+
+.qa-fold-summary::after,
+.qa-more summary::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-70%) rotate(45deg);
+}
+
+.qa-fold[open] > .qa-fold-summary::after,
+.qa-more[open] > summary::after {
+  transform: translateY(-25%) rotate(-135deg);
+}
+
+.qa-fold-hint {
+  margin-left: 8px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #868e96;
+}
+
+.qa-fold-summary:focus-visible,
+.qa-more summary:focus-visible {
+  outline: 2px solid #5f3dc4;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.qa-detail-more-text {
+  margin: 0 0 12px;
+  font-size: 0.88rem;
+  line-height: 1.75;
+  color: #343a40;
+  overflow-wrap: anywhere;
+}
+
+.qa-evidence > .qa-time {
+  margin: 6px 0 12px;
+}
+
+/* 続けて聞く：今の話題について聞けること（押すとその質問をする） */
+.qa-followups.is-continue {
+  padding: 8px 10px 10px;
+  border-top: 0;
+  border-radius: 12px;
+  background: #f6f3ff;
+}
+
+.qa-followups.is-continue .qa-followup {
+  background: #fff;
 }
