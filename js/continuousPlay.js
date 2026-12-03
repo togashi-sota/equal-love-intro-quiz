@@ -62,8 +62,16 @@ let trackSwitchOverride = readTrackSwitchOverride();
 const initialStrategy = chooseTrackSwitchStrategy(platform, trackSwitchOverride);
 
 recordMusicEnvironmentOnStartup({ platform, apiSupport, strategy: initialStrategy, strategyOverride: trackSwitchOverride });
-const previousSessionNote = describePreviousMusicSessionMarker(takePreviousMusicSessionMarker());
-if (previousSessionNote) recordMusicPlaybackDiagnostic(previousSessionNote, undefined, MUSIC_LOG_CODE.PREVIOUS_SESSION_CUT);
+const previousSessionMarker = takePreviousMusicSessionMarker();
+const previousSessionNote = describePreviousMusicSessionMarker(previousSessionMarker);
+if (previousSessionNote) {
+  // pagehideSeen：前回、ページを閉じる合図が記録されていたか（原因の分類で「本人が閉じた」か「OS が終了した」かの手がかり）
+  recordMusicPlaybackDiagnostic(
+    previousSessionNote,
+    { song: previousSessionMarker?.song ?? null, pagehideSeen: Boolean(previousSessionMarker?.pagehideAt) },
+    MUSIC_LOG_CODE.PREVIOUS_SESSION_CUT,
+  );
+}
 
 // 本人が最後に画面を触った時刻（実験的なループ検出で「本人が先頭へ戻した」のか「曲が終わった」のかを分けるため）。
 let lastUserGestureAt = -Infinity;

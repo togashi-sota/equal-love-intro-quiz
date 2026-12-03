@@ -11,6 +11,10 @@
 //   アプリへ戻ったときに止まっていたと分かった（いつ止まったかは記録に無い）、画面を見ている間、
 //   アプリごと終了した可能性（前回の起動）。
 //
+// 【2026-12-03 夜の追加】止まった1件ごとに「原因の分類」（A〜E）も付ける（classifyStopCauses）。
+//   A アプリの処理上の失敗／B 音源取得の失敗／C 曲切り替えの失敗／D OS・ブラウザによる中断の可能性／E 原因を確認できない
+//   1つに決められないときは候補を並べる。D は「可能性」、ほかも「記録からの推定」であり、確定の原因ではない。
+//
 // 【大事】これは記録からの「推定」で、断定ではない。OS が JavaScript を止めている間は何も記録されないため、
 // 「候補が無い＝止まっていない」ではない。音源・個人情報は扱わない（記録にある曲名・時刻・状態だけを見る）。
 // DOM・localStorage に触れない純粋な関数だけなので、テストでは手で作った記録を渡して確かめられる。
@@ -54,6 +58,16 @@ export const TEST_MARKER_LABELS = Object.freeze({
   [TEST_MARKER_KIND.RETURNED]: "アプリへ戻った",
 });
 
+// 止まった原因の分類（記録からの推定）。名前の後ろに必ず「推定」「可能性」を付けて、確定と取り違えないようにする。
+export const STOP_CAUSE = Object.freeze({ APP: "A", AUDIO_SOURCE: "B", SWITCH: "C", OS: "D", UNKNOWN: "E" });
+export const STOP_CAUSE_LABELS = Object.freeze({
+  [STOP_CAUSE.APP]: "A アプリの処理上の失敗（記録からの推定）",
+  [STOP_CAUSE.AUDIO_SOURCE]: "B 音源取得の失敗（記録からの推定）",
+  [STOP_CAUSE.SWITCH]: "C 曲切り替えの失敗（記録からの推定）",
+  [STOP_CAUSE.OS]: "D OS・ブラウザによる中断の可能性",
+  [STOP_CAUSE.UNKNOWN]: "E 原因を確認できない（記録が足りない）",
+});
+
 // 場面を分けるときの時間の幅
 export const STOP_ANALYSIS_WINDOWS = Object.freeze({
   AFTER_HIDE_MS: 15000, // 画面が隠れてからこの時間以内の停止は「隠れた直後」
@@ -61,7 +75,114 @@ export const STOP_ANALYSIS_WINDOWS = Object.freeze({
   AFTER_RETURN_MS: 10000, // アプリへ戻ってからこの時間以内の停止は「戻った直後」
   MARKER_VALID_MS: 120000, // 印は、画面が隠れる2分前までのものを有効にする
   SWITCH_STALL_MS: 3000, // 切り替えを始めてから、戻るまでにこれ以上かかっていれば「切り替えが進まなかった」
+  RECENT_RETURN_MS: 5000, // 戻ってからこの時間以内の「ずれの発見」は、隠れていた間のことと考える
+  ENGINE_ERROR_MS: 60000, // 止まる前のこの時間以内にアプリの処理のエラーがあれば、原因の候補 A に入れる
+  LONG_SILENCE_MS: 120000, // 画面が隠れている間、これ以上記録が無ければ「記録の無い時間がある」（候補 E）
 });
+
+const FAIL_KIND_REASONS = {
+  "missing-audio": "音源が端末に見つからない・IndexedDB から取り出せなかった",
+  "media-error": "音源の読み込み・形式のエラー（再生する部品が読めなかった）",
+  "not-supported": "音源の形式を再生できなかった（NotSupportedError）",
+};
+
+function minutesText(ms) {
+  return `約${Math.max(1, Math.round(ms / 60000))}分`;
+}
+
+// 止まった1件（analyzeMusicStops が作るもの）から、原因の分類の候補を決める純粋な関数。
+// 戻り値：[{ category: "A"〜"E", label, reason }]（可能性の高そうな順）。1件だけなら「1つに決まった」。
+// 見る情報：stop.cause（止まり方の種類）・stop.errorName・stop.failKind・stop.context（画面が隠れていたか・
+// 切り替え中か・凍結〈freeze〉や pagehide があったか・直前のアプリのエラー・記録の無い時間・前回 pagehide があったか）。
+export function classifyStopCauses(stop) {
+  const context = stop?.context ?? {};
+  const causes = [];
+  const add = (category, reason) => {
+    if (!causes.some((item) => item.category === category)) causes.push({ category, label: STOP_CAUSE_LABELS[category], reason });
+  };
+  const hidden = Boolean(context.hidden);
+  const duringSwitch = Boolean(context.duringSwitch);
+  const frozen = Boolean(context.frozenOrPagehide);
+  const longSilence = Number(context.silentGapMs) >= STOP_ANALYSIS_WINDOWS.LONG_SILENCE_MS;
+
+  switch (stop?.cause) {
+    case "track-fail":
+      add(STOP_CAUSE.AUDIO_SOURCE, FAIL_KIND_REASONS[stop.failKind] ?? "音源を取り出せなかった・読めなかった");
+      break;
+    case "play-fail":
+      if (stop.errorName === "NotSupportedError") {
+        add(STOP_CAUSE.AUDIO_SOURCE, FAIL_KIND_REASONS["not-supported"]);
+      } else if (stop.errorName === "NotAllowedError") {
+        if (duringSwitch) add(STOP_CAUSE.SWITCH, "次の曲の再生を始められなかった");
+        add(
+          STOP_CAUSE.OS,
+          hidden
+            ? "画面が隠れている間に、ブラウザ・OS が再生を許可しなかった（NotAllowedError）"
+            : "ブラウザが再生を許可しなかった（NotAllowedError。▶ の操作が必要）",
+        );
+      } else {
+        if (duringSwitch) add(STOP_CAUSE.SWITCH, "次の曲の再生を始められなかった");
+        add(STOP_CAUSE.APP, `想定していない再生の失敗（${stop.errorName ?? "名前なし"}）`);
+        add(STOP_CAUSE.UNKNOWN, "失敗の理由は記録から分からない");
+      }
+      break;
+    case "pause-event":
+      if (duringSwitch) add(STOP_CAUSE.SWITCH, "次の曲へ切り替える途中で止められた");
+      add(
+        STOP_CAUSE.OS,
+        hidden
+          ? frozen
+            ? "画面が隠れている間、ブラウザがページを凍結（freeze）・pagehide したあとに、アプリの外で一時停止された"
+            : "画面が隠れている間に、アプリの外で一時停止された（通話・ほかのアプリの音声・OS など）"
+          : "アプリの外で一時停止された（イヤホン・Bluetooth・通話・ロック画面の標準ボタン など）",
+      );
+      break;
+    case "play-aborted":
+      if (duringSwitch) add(STOP_CAUSE.SWITCH, "次の曲の再生の開始が打ち切られた");
+      add(STOP_CAUSE.OS, "再生の開始が、アプリの外から打ち切られた可能性");
+      add(STOP_CAUSE.APP, "アプリの処理が再生の開始を打ち切った可能性");
+      break;
+    case "resync":
+      if (context.returnedFromHidden) {
+        add(
+          STOP_CAUSE.OS,
+          frozen
+            ? "画面が隠れている間に、ブラウザがページを凍結（freeze）・pagehide したあとで止まっていた"
+            : "画面が隠れている間に止まっていた（止まった知らせはアプリに届いていない）",
+        );
+      }
+      add(STOP_CAUSE.APP, "アプリは「再生中」と表示していたが、実際の音は止まっていた（表示と音のずれを、戻ったときに見つけた）");
+      // 記録の無い時間は、画面が隠れていた場合だけ問題にする（見ている間に曲の途中で記録が無いのは普通）
+      if (context.returnedFromHidden && longSilence) {
+        add(STOP_CAUSE.UNKNOWN, `画面が隠れている間、${minutesText(context.silentGapMs)}の記録が無い（いつ・なぜ止まったかは分からない）`);
+      }
+      break;
+    case "switch-stall":
+      add(STOP_CAUSE.SWITCH, "曲の終わり→次の曲で、次の曲が鳴り始めないまま、アプリへ戻るまで進まなかった");
+      if (hidden) add(STOP_CAUSE.OS, "画面が隠れている間に、OS がアプリの処理（音源の読み込み・再生の開始）を止めた可能性");
+      if (longSilence) add(STOP_CAUSE.UNKNOWN, `画面が隠れている間、${minutesText(context.silentGapMs)}の記録が無い`);
+      break;
+    case "slow-start":
+      if (duringSwitch) add(STOP_CAUSE.SWITCH, "次の曲の再生の開始が時間切れになった（鳴り始めなかった）");
+      if (hidden) add(STOP_CAUSE.OS, "画面が隠れている間で、処理が遅れた・止められた可能性");
+      if (!duringSwitch) add(STOP_CAUSE.UNKNOWN, "再生の開始が長く終わらなかった理由は、記録から分からない");
+      break;
+    case "prev-cut":
+      add(
+        STOP_CAUSE.OS,
+        context.pagehideSeen
+          ? "アプリが終了していた（ページを閉じる合図はあった：本人が閉じた・OS が裏で閉じた、のどちらもありうる）"
+          : "アプリが終了していた（強制終了・OS によるアプリの終了・異常終了の可能性）",
+      );
+      add(STOP_CAUSE.UNKNOWN, "アプリが終了した前後の記録が無い（原因は確認できない）");
+      break;
+    default:
+      break;
+  }
+  if (context.engineErrorRecently) add(STOP_CAUSE.APP, "止まる前に、アプリの処理でエラーが記録されている");
+  if (causes.length === 0) add(STOP_CAUSE.UNKNOWN, "記録からは原因の手がかりが見つからない");
+  return causes;
+}
 
 const CAUSE_LABELS = {
   "pause-event": "アプリの外で一時停止された（通話・ほかのアプリの音声・イヤホン・ロック画面の標準ボタン・OS など）",
@@ -99,6 +220,10 @@ export function analyzeMusicStops(entries) {
   let lastEndAt = null;
   let switching = null; // { since, song, hiddenDuringSwitch }
   let currentSong = null;
+  let previousEntryAt = null; // 1つ前の記録の時刻（記録の無い時間を測る）
+  let frozenSinceHide = false; // 画面が隠れてから freeze・pagehide があったか
+  let lastReturn = null; // 直前にアプリへ戻ったときの様子 { at, frozen, silentGapMs }
+  let lastEngineErrorAt = null;
 
   function sceneForHiddenStop(atMs) {
     if (hiddenAt !== null && atMs - hiddenAt <= STOP_ANALYSIS_WINDOWS.AFTER_HIDE_MS) {
@@ -123,6 +248,22 @@ export function analyzeMusicStops(entries) {
   function addStop(entry, atMs, cause, extra = {}) {
     const detail = detailObject(entry);
     const scene = classify(atMs, cause);
+    const returnedFromHidden = visible && lastReturn !== null && atMs - lastReturn.at <= STOP_ANALYSIS_WINDOWS.RECENT_RETURN_MS;
+    const context = {
+      hidden: !visible,
+      duringSwitch: scene === STOP_SCENE.DURING_SWITCH,
+      returnedFromHidden,
+      frozenOrPagehide: !visible ? frozenSinceHide : returnedFromHidden ? lastReturn.frozen : false,
+      silentGapMs: returnedFromHidden ? lastReturn.silentGapMs : previousEntryAt !== null ? atMs - previousEntryAt : null,
+      engineErrorRecently: lastEngineErrorAt !== null && atMs - lastEngineErrorAt <= STOP_ANALYSIS_WINDOWS.ENGINE_ERROR_MS,
+      pagehideSeen: Boolean(detail.pagehideSeen),
+    };
+    // 再生の失敗（play()）のすぐあとに、同じ曲の「曲を再生できなかった」が続いたら、1件にまとめる（同じ出来事の二重の記録）
+    const previous = stops[stops.length - 1];
+    if (cause === "track-fail" && previous && previous.cause === "play-fail" && atMs - previous.atMs <= 2000 && previous.song === (detail.song ?? currentSong)) {
+      stops.pop();
+      extra = { errorName: previous.errorName, ...extra };
+    }
     stops.push({
       at: entry.t,
       atMs,
@@ -133,6 +274,7 @@ export function analyzeMusicStops(entries) {
       song: detail.song ?? currentSong,
       position: formatPosition(detail),
       hiddenForMs: !visible && hiddenAt !== null ? atMs - hiddenAt : null,
+      context,
       ...extra,
     });
     switching = null;
@@ -144,6 +286,7 @@ export function analyzeMusicStops(entries) {
     const code = entry.c;
     const detail = detailObject(entry);
     if (detail.song) currentSong = detail.song;
+    const gapFromPreviousMs = previousEntryAt !== null ? atMs - previousEntryAt : null;
 
     switch (code) {
       case MUSIC_LOG_CODE.BOOT:
@@ -153,6 +296,8 @@ export function analyzeMusicStops(entries) {
         visibleAt = atMs;
         switching = null;
         lastEndAt = null;
+        frozenSinceHide = false;
+        lastReturn = null;
         break;
       case MUSIC_LOG_CODE.PREVIOUS_SESSION_CUT:
         addStop(entry, atMs, "prev-cut");
@@ -164,6 +309,7 @@ export function analyzeMusicStops(entries) {
         if (detail.visibilityState === "hidden") {
           visible = false;
           hiddenAt = atMs;
+          frozenSinceHide = false;
           markerAtHide = lastMarker && atMs - lastMarker.at <= STOP_ANALYSIS_WINDOWS.MARKER_VALID_MS ? lastMarker.kind : null;
         } else if (detail.visibilityState === "visible") {
           // 画面が隠れている間に始まった切り替えが、戻るまで進まなかった（鳴り始めの記録が無い）
@@ -179,9 +325,19 @@ export function analyzeMusicStops(entries) {
               position: "",
               hiddenForMs: hiddenAt !== null ? atMs - hiddenAt : null,
               stalledMs: atMs - switching.since,
+              context: {
+                hidden: true,
+                duringSwitch: true,
+                returnedFromHidden: true,
+                frozenOrPagehide: frozenSinceHide,
+                silentGapMs: gapFromPreviousMs,
+                engineErrorRecently: lastEngineErrorAt !== null && atMs - lastEngineErrorAt <= STOP_ANALYSIS_WINDOWS.ENGINE_ERROR_MS,
+                pagehideSeen: false,
+              },
             });
             switching = null;
           }
+          if (!visible) lastReturn = { at: atMs, frozen: frozenSinceHide, silentGapMs: gapFromPreviousMs };
           visible = true;
           visibleAt = atMs;
           // 戻ったら、その前の印は使い終わり
@@ -224,16 +380,43 @@ export function analyzeMusicStops(entries) {
       case MUSIC_LOG_CODE.START_SLOW_NOTICE:
         addStop(entry, atMs, "slow-start");
         break;
+      case MUSIC_LOG_CODE.FREEZE:
+      case MUSIC_LOG_CODE.PAGEHIDE:
+        if (!visible) frozenSinceHide = true;
+        break;
+      case MUSIC_LOG_CODE.ENGINE_ERROR:
+        lastEngineErrorAt = atMs;
+        break;
       default:
         break;
     }
+    previousEntryAt = atMs;
+  });
+
+  // 止まった1件ごとに、原因の分類の候補を付ける
+  stops.forEach((stop) => {
+    stop.causes = classifyStopCauses(stop);
+    stop.causeDecided = stop.causes.length === 1;
+  });
+  const causeCounts = {};
+  stops.forEach((stop) => {
+    stop.causes.forEach((item) => {
+      causeCounts[item.category] = (causeCounts[item.category] ?? 0) + 1;
+    });
   });
 
   const sceneCounts = {};
   stops.forEach((stop) => {
     sceneCounts[stop.scene] = (sceneCounts[stop.scene] ?? 0) + 1;
   });
-  return { stops, sceneCounts, counts };
+  return { stops, sceneCounts, causeCounts, counts };
+}
+
+// 1件の原因の分類を、短い文にする（「記録をコピー」の各行に付ける）
+export function formatStopCauseText(stop) {
+  const causes = stop?.causes ?? classifyStopCauses(stop);
+  if (causes.length === 1) return `原因の分類：${causes[0].label}（${causes[0].reason}）`;
+  return `原因の分類：1つに決められない。候補 ${causes.map((item) => `${item.label}（${item.reason}）`).join("／")}`;
 }
 
 function defaultFormatTime(atMs) {
@@ -259,14 +442,21 @@ export function formatMusicStopSummary(analysis, { formatTime = defaultFormatTim
       if (stop.hiddenForMs !== null && stop.hiddenForMs !== undefined) parts.push(`画面が隠れてから約${Math.round(stop.hiddenForMs / 1000)}秒`);
       if (stop.stalledMs) parts.push(`切り替えを始めてから約${Math.round(stop.stalledMs / 1000)}秒進まず`);
       lines.push(parts.join("  "));
+      lines.push(`    ${formatStopCauseText(stop)}`);
     });
     const countText = Object.entries(analysis.sceneCounts)
       .map(([scene, count]) => `${STOP_SCENE_LABELS[scene]?.split("（")[0] ?? scene} ${count}回`)
       .join("・");
     lines.push(`場面ごとの回数：${countText}`);
+    const causeCountText = Object.values(STOP_CAUSE)
+      .filter((category) => analysis.causeCounts?.[category])
+      .map((category) => `${STOP_CAUSE_LABELS[category].split("（")[0]} ${analysis.causeCounts[category]}件`)
+      .join("・");
+    lines.push(`原因の分類ごとの件数（候補を含む）：${causeCountText}`);
   }
   const counts = analysis?.counts ?? { userPause: 0, yieldToOtherAudio: 0 };
   lines.push(`（参考：本人の一時停止 ${counts.userPause}回・アプリ内のほかの音声に譲った ${counts.yieldToOtherAudio}回。これらは止まった候補に数えていません）`);
+  lines.push("※ 原因の分類は記録からの推定です（D は可能性）。確定の原因ではありません。1つに決められないときは候補を並べています。");
   lines.push("※ OS が JavaScript を止めている間は記録されません。その間に止まった場合は、アプリへ戻ったときに「戻ったときに止まっていたと分かった」として出ます。");
   lines.push("※ ロック・ホーム・別アプリは、ブラウザからは同じ「画面が隠れた」に見えます。分けて調べるときは、開発者向けの画面で「印」を付けてから操作してください。");
   return lines.join("\n");

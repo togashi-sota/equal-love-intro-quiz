@@ -33,6 +33,10 @@ import {
 import {
   analyzeMusicStops,
   formatMusicStopSummary,
+  classifyStopCauses,
+  formatStopCauseText,
+  STOP_CAUSE,
+  STOP_CAUSE_LABELS,
   STOP_SCENE,
   STOP_SCENE_LABELS,
   TEST_MARKER_KIND,
@@ -1532,6 +1536,176 @@ async function runEngineStopAnalysisTests() {
   }
 }
 
+// ===== 止まった原因の分類（2026-12-03 夜・本人の指示） =====
+// A アプリの処理上の失敗／B 音源取得の失敗／C 曲切り替えの失敗／D OS・ブラウザによる中断の可能性／E 原因を確認できない
+
+function runStopCauseTests() {
+  const base = Date.parse("2026-12-03T12:00:00.000Z");
+  const C = MUSIC_LOG_CODE;
+  const playing = (offset, song = "曲1") => [entryAt(base, offset, C.LOAD_START, { song, origin: "app" }), entryAt(base, offset + 0.1, C.PLAYING, { song })];
+  const categoriesOf = (entries) => analyzeMusicStops(entries).stops.map((stop) => stop.causes.map((item) => item.category));
+
+  // A：表示と実際の音のずれ（画面を見ている間に見つけた＝隠れていた時間が無い）・アプリの処理のエラー
+  assertEqual(
+    categoriesOf([...playing(1), entryAt(base, 300, C.INTERRUPTED, { cause: "resync" })]),
+    [[STOP_CAUSE.APP]],
+    "BG-Z1: 画面を見ている間に表示と音のずれを見つけた → A（アプリの処理上の失敗・推定）",
+  );
+  assertEqual(
+    categoriesOf([...playing(1), entryAt(base, 200, C.ENGINE_ERROR, { name: "TypeError" }), entryAt(base, 210, C.PLAY_FAIL, { name: "EncodingError", song: "曲1" })]),
+    [[STOP_CAUSE.APP, STOP_CAUSE.UNKNOWN]],
+    "BG-Z1: 想定していない再生の失敗（直前にアプリのエラー）→ A を先に、理由が分からないので E も候補",
+  );
+  // B：音源取得の失敗
+  assertEqual(
+    categoriesOf([...playing(1), entryAt(base, 200, C.TRACK_FAIL, { kind: "missing-audio", song: "曲2", willSkip: false })]),
+    [[STOP_CAUSE.AUDIO_SOURCE]],
+    "BG-Z2: 音源が見つからない・IndexedDB から取れない → B",
+  );
+  assertEqual(
+    categoriesOf([...playing(1), entryAt(base, 200, C.TRACK_FAIL, { kind: "media-error", code: 4, song: "曲2" })]),
+    [[STOP_CAUSE.AUDIO_SOURCE]],
+    "BG-Z2: 読み込み・形式のエラー → B",
+  );
+  const merged = analyzeMusicStops([
+    ...playing(1),
+    entryAt(base, 200, C.PLAY_FAIL, { name: "NotSupportedError", song: "曲1" }),
+    entryAt(base, 200.1, C.TRACK_FAIL, { kind: "not-supported", song: "曲1" }),
+  ]);
+  assertEqual(
+    [merged.stops.length, merged.stops[0]?.causes.map((item) => item.category), merged.stops[0]?.errorName],
+    [1, [STOP_CAUSE.AUDIO_SOURCE], "NotSupportedError"],
+    "BG-Z2: 形式のエラー（play() の失敗と「再生できなかった」の二重の記録）は1件にまとめて B",
+  );
+  // C：曲切り替えの失敗
+  assertEqual(
+    categoriesOf([...playing(1), entryAt(base, 200, C.TRACK_END, { via: "ended" }), entryAt(base, 200.01, C.LOAD_START, { song: "曲2", origin: "ended" }), entryAt(base, 208, C.START_SLOW_NOTICE, { song: "曲2" })]),
+    [[STOP_CAUSE.SWITCH]],
+    "BG-Z3: 画面を見ている間、次の曲が鳴り始めないまま時間切れ → C",
+  );
+  assertEqual(
+    categoriesOf([...playing(1), entryAt(base, 12, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 200, C.TRACK_END, { via: "ended" }), entryAt(base, 200.01, C.LOAD_START, { song: "曲2", origin: "ended" }), entryAt(base, 260, C.VISIBILITY, { visibilityState: "visible" })]),
+    [[STOP_CAUSE.SWITCH, STOP_CAUSE.OS]],
+    "BG-Z3: 隠れている間に切り替えが進まず戻った → C と D（OS が処理を止めた可能性）の候補。1つに決めない",
+  );
+  // D：OS・ブラウザによる中断の可能性
+  assertEqual(
+    categoriesOf([...playing(1), entryAt(base, 12, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 100, C.INTERRUPTED, { cause: "pause-event" })]),
+    [[STOP_CAUSE.OS]],
+    "BG-Z4: 画面が隠れている間にアプリの外から一時停止 → D（可能性）",
+  );
+  assertEqual(
+    categoriesOf([...playing(1), entryAt(base, 12, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 30, C.PLAY_FAIL, { name: "NotAllowedError", song: "曲1" })]),
+    [[STOP_CAUSE.OS]],
+    "BG-Z4: バックグラウンドで play() が許可されなかった → D",
+  );
+  const frozen = analyzeMusicStops([...playing(1), entryAt(base, 12, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 60, C.FREEZE, {}), entryAt(base, 70, C.VISIBILITY, { visibilityState: "visible" }), entryAt(base, 70.01, C.INTERRUPTED, { cause: "resync" })]);
+  assertEqual(
+    [frozen.stops[0]?.causes.map((item) => item.category), frozen.stops[0]?.causes[0]?.reason.includes("凍結")],
+    [[STOP_CAUSE.OS, STOP_CAUSE.APP], true],
+    "BG-Z4: freeze のあと、戻ったら止まっていた → D を先に（凍結のあと）、表示のずれ A も候補",
+  );
+  // E：原因を確認できない
+  assertEqual(
+    categoriesOf([...playing(1), entryAt(base, 12, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 1800, C.VISIBILITY, { visibilityState: "visible" }), entryAt(base, 1800.01, C.INTERRUPTED, { cause: "resync" })]),
+    [[STOP_CAUSE.OS, STOP_CAUSE.APP, STOP_CAUSE.UNKNOWN]],
+    "BG-Z5: 隠れている間30分記録が無く、戻ったら止まっていた → D・A・E（記録の無い時間がある）の候補",
+  );
+  assertEqual(
+    categoriesOf([entryAt(base, 0, C.PREVIOUS_SESSION_CUT, { pagehideSeen: false }), entryAt(base, 0, C.BOOT, {})]),
+    [[STOP_CAUSE.OS, STOP_CAUSE.UNKNOWN]],
+    "BG-Z5: アプリごと終了していた → D（可能性）と E（前後の記録が無い）",
+  );
+  assertEqual(
+    classifyStopCauses({ cause: "slow-start", context: {} }).map((item) => item.category),
+    [STOP_CAUSE.UNKNOWN],
+    "BG-Z5: 再生の開始が長く終わらなかっただけ（切り替えでもなく、隠れてもいない）→ E",
+  );
+  assertEqual(classifyStopCauses({ cause: "知らない種類" }).map((item) => item.category), [STOP_CAUSE.UNKNOWN], "BG-Z5: 手がかりが無ければ E");
+  // 決められない場合・決まった場合の書き方
+  const undecided = analyzeMusicStops([...playing(1), entryAt(base, 12, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 200, C.TRACK_END, { via: "ended" }), entryAt(base, 200.01, C.LOAD_START, { song: "曲2", origin: "ended" }), entryAt(base, 200.05, C.INTERRUPTED, { cause: "play-aborted" })]).stops[0];
+  assertEqual(
+    [undecided.causeDecided, undecided.causes.map((item) => item.category), formatStopCauseText(undecided).startsWith("原因の分類：1つに決められない。候補")],
+    [false, [STOP_CAUSE.SWITCH, STOP_CAUSE.OS, STOP_CAUSE.APP], true],
+    "BG-Z6: 切り替え中に再生の開始が打ち切られた → C・D・A の候補を並べ「1つに決められない」と書く",
+  );
+  const decided = analyzeMusicStops([...playing(1), entryAt(base, 100, C.TRACK_FAIL, { kind: "missing-audio", song: "曲2" })]).stops[0];
+  assertEqual([decided.causeDecided, formatStopCauseText(decided).startsWith("原因の分類：B 音源取得の失敗（記録からの推定）")], [true, true], "BG-Z6: 1つに決まったときは、その分類を「推定」として書く");
+  // 本人の一時停止・アプリ内のほかの音声は「止まった」に数えない
+  const userOnly = analyzeMusicStops([...playing(1), entryAt(base, 20, C.PAUSE, { reason: "user" }), entryAt(base, 30, C.YIELD, {}), entryAt(base, 31, C.PAUSE, { reason: "conflict" })]);
+  assertEqual([userOnly.stops.length, Object.keys(userOnly.causeCounts).length], [0, 0], "BG-Z7: 本人の一時停止・ほかの音声に譲った分は、原因の分類にも数えない");
+  // 要約に出ること・確定と書かないこと
+  const summary = formatMusicStopSummary(analyzeMusicStops([...playing(1), entryAt(base, 12, C.VISIBILITY, { visibilityState: "hidden" }), entryAt(base, 100, C.INTERRUPTED, { cause: "pause-event" })]), { formatTime: () => "12/3 21:00:00" });
+  assertEqual(
+    [summary.includes("原因の分類：D OS・ブラウザによる中断の可能性"), summary.includes("原因の分類ごとの件数（候補を含む）：D OS・ブラウザによる中断の可能性 1件"), summary.includes("確定の原因ではありません"), /原因は[A-E]です|確定した原因/.test(summary)],
+    [true, true, true, false],
+    "BG-Z8: 記録の要約に原因の分類と件数が出て、推定・可能性であることが書かれる（確定とは書かない）",
+  );
+  assertEqual(
+    Object.values(STOP_CAUSE).every((category) => /推定|可能性|確認できない/.test(STOP_CAUSE_LABELS[category])),
+    true,
+    "BG-Z8: A〜E の名前には、必ず「推定」「可能性」「確認できない」のどれかが付いている",
+  );
+}
+
+// エンジンが実際に出す記録から、原因の分類が正しく付くか
+async function runEngineStopCauseTests() {
+  {
+    // 隠れている間に外から一時停止 → D
+    const ctx = setupEngine();
+    await startPlaying(ctx);
+    ctx.setVisibility("hidden");
+    ctx.engine.handleVisibilityChange("hidden");
+    ctx.advance(60000);
+    ctx.audio.externalPause();
+    const stop = analyzeMusicStops(ctx.logs).stops[0];
+    assertEqual(stop?.causes.map((item) => item.category), [STOP_CAUSE.OS], "BG-Z9: エンジンの記録から、隠れている間の外からの一時停止は D");
+  }
+  {
+    // 音源が消えていて止まった → B
+    const ctx = setupEngine();
+    await startPlaying(ctx);
+    ["s3", "s4"].forEach((id) => ctx.store.available.delete(id));
+    ctx.engine.jumpToIndex(3);
+    await flush(4);
+    const stops = analyzeMusicStops(ctx.logs).stops;
+    assertEqual(stops.map((stop) => stop.causes.map((item) => item.category)), [[STOP_CAUSE.AUDIO_SOURCE]], "BG-Z9: エンジンの記録から、音源が見つからないのは B");
+  }
+  {
+    // 形式のエラー（play() の失敗と error の知らせ）→ 1件にまとめて B
+    const ctx = setupEngine();
+    await startPlaying(ctx);
+    ctx.audio.playMode = "NotSupportedError";
+    ctx.engine.jumpToIndex(3);
+    await flush(4);
+    const stops = analyzeMusicStops(ctx.logs).stops;
+    assertEqual([stops.length, stops[0]?.causes.map((item) => item.category)], [1, [STOP_CAUSE.AUDIO_SOURCE]], "BG-Z9: エンジンの記録から、形式のエラーは1件の B");
+  }
+  {
+    // 隠れている間に曲の切り替えが進まなかった → C と D
+    const ctx = setupEngine();
+    ctx.store.deferIds.add("s2");
+    await startPlaying(ctx);
+    ctx.setVisibility("hidden");
+    ctx.engine.handleVisibilityChange("hidden");
+    ctx.advance(200000);
+    ctx.audio.reachEnd();
+    ctx.advance(30000);
+    ctx.setVisibility("visible");
+    ctx.engine.handleVisibilityChange("visible");
+    const stop = analyzeMusicStops(ctx.logs).stops[0];
+    assertEqual(stop?.causes.map((item) => item.category), [STOP_CAUSE.SWITCH, STOP_CAUSE.OS], "BG-Z9: エンジンの記録から、隠れている間の切り替えの失敗は C・D の候補");
+  }
+  {
+    // 本人の一時停止のあと → 止まった候補なし
+    const ctx = setupEngine();
+    await startPlaying(ctx);
+    ctx.engine.togglePlayPause();
+    await flush();
+    assertEqual(analyzeMusicStops(ctx.logs).stops.length, 0, "BG-Z9: 本人の一時停止は、止まった候補・原因の分類に出ない");
+  }
+}
+
 // tests.html から呼ぶ入口（偽物を使う部分。Node でも動く）。
 export async function runBackgroundAudioTests() {
   await runStartTests();
@@ -1549,4 +1723,6 @@ export async function runBackgroundAudioTests() {
   await runPlatformMatrixTests();
   runStopAnalysisTests();
   await runEngineStopAnalysisTests();
+  runStopCauseTests();
+  await runEngineStopCauseTests();
 }
