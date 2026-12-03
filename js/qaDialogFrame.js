@@ -197,3 +197,76 @@ export function resolveSuperlativeThenAsk(rawText, conversation, tools) {
   const particle = match[6] && match[6] !== "は" ? match[6] : "の";
   return { text: `${name}${particle}${match[7]}`, note: `前の答えの一覧（${ids.length}件）で${match[3]}${match[4]}${noun === "の" ? "もの" : noun}は${name}なので、${name}について答えています。`, picked: { id: best.id, kind: frameKind } };
 }
+
+// ---- 6. 1問として読めなかった続きの質問（「Billboard JAPAN Hot 100では何位？」「その日に歌った曲は？」）を、前の答えの対象で書きかえる ----
+// 前の答え（すぐ前のターン）の対象を種類ごとに1つずつ取り、指す言葉（その日・そのシングル・その曲・その人・そのライブ）を名前に置きかえる。
+// 指す言葉が無い短い質問は、前の答えの対象を頭に付ける（「劇薬中毒の Billboard JAPAN Hot 100では何位？」）。
+// 戻り値：書きかえた質問の候補（先に試すものから）。どれも答えにならなければ使わない（呼ぶ側が確かめる）
+const ANAPHORS = [
+  { kind: "date", re: /(その|この|同じ)(日|日付)(の|に|で|は)?/ },
+  { kind: "works", re: /(その|この|あの)(シングル|CD|作品|アルバム)/ },
+  { kind: "lives", re: /(その|この|あの)(ライブ|公演|コンサート|ツアー)/ },
+  { kind: "songs", re: /(その|この|あの)(曲|歌)|それ(?!ぞれ)(が|は|を|の|って)?/ },
+  { kind: "members", re: /(その|この|あの)(人|子|メンバー|方)/ },
+];
+export function rewriteWithPreviousSubject(rawText, conversation, tools) {
+  const turn = conversation?.dialog?.turns?.[0];
+  if (!turn || turn.status !== "answer") return [];
+  const raw = String(rawText ?? "").normalize("NFKC").trim().replace(/^(じゃあ|では|ちなみに|あと|で)[、,\s]*/, "");
+  if (raw.length > 40) return [];
+  const byKind = turn.frame?.byKind ?? {};
+  // 答えの対象（答えの id）。無ければ、前の質問に名前で書いた対象（「劇薬中毒っていつ出た？」の劇薬中毒）
+  const asked = tools.entitiesOf(turn.effectiveQuestion ?? turn.question ?? "");
+  const one = (kind) => {
+    const ids = [...new Set(byKind[kind] ?? [])];
+    if (ids.length) return ids.length === 1 ? ids[0] : null;
+    const fromQuestion = [...new Set(asked[kind] ?? [])];
+    return fromQuestion.length === 1 ? fromQuestion[0] : null;
+  };
+  const names = {
+    date: turn.answerDate ? tools.jpDate(turn.answerDate) : null,
+    works: one("works") ? tools.nameOf("works", one("works")) : one("songs") ? tools.workTitleOfSong(one("songs")) : null,
+    lives: one("lives") ? tools.liveTitle(one("lives")) : null,
+    songs: one("songs") ? `「${tools.nameOf("songs", one("songs"))}」` : null,
+    members: one("members") ? tools.nameOf("members", one("members")) : null,
+  };
+  const anaphor = ANAPHORS.map((entry) => ({ ...entry, match: entry.re.exec(raw) })).find((entry) => entry.match);
+  if (anaphor) {
+    const name = names[anaphor.kind];
+    if (!name) return [];
+    const particle = anaphor.match[3] ?? "";
+    const rewritten = raw.replace(anaphor.match[0], `${name}${particle}`);
+    // 名前に置きかえたあとに聞くことが残っていなければ使わない（「その日付は？」→「2023年3月5日は？」は聞き直しにならない）
+    return rewritten.replace(name, "").replace(/^(の|は|が|を|に|で|って)?/, "").replace(/[？?。]$/, "").length >= 3 ? [rewritten] : [];
+  }
+  // 指す言葉が無い：人・曲・CD の名前が無い短い質問だけ、前の答えの対象を頭に付ける（対象の種類は前の答えの種類から）。
+  // 読めない指す言葉（「その放送日」「そのキャラ」）や、今日・今のこと（「今日の天気は？」）は付けない
+  // 付けるのは、曲・CD にしか無い性質（チャートの順位・初週の売上・認定）を聞く質問だけ（人の性質は、ほかの言葉と取り違えやすいので付けない）
+  if (raw.length > 30 || tools.hasEntity(raw) || /その|この|あの|それ|これ|あれ|さっき|今日|今|いま|天気/.test(raw)) return [];
+  if (!/初週|売上|売り上げ|何位|最高位|Hot ?100|オリコン|ビルボード|Billboard|認定|プラチナ|ゴールド|ミリオン/i.test(raw)) return [];
+  return ["songs", "works"].map((kind) => names[kind]).filter(Boolean).slice(0, 1).map((name) => `${name}の${raw}`);
+}
+
+// ---- 7. 前の一覧の1つずつに同じことを聞く（「その2曲のセンターは？」「その3人の出身地は？」） ----
+// 書いた数が前の答えの一覧の数と合うときだけ（合わなければ別の一覧のことなので使わない）。「〜のうち」「〜の中で」は選ぶ質問なので除く
+const EACH_LEAD = /^(じゃあ|では)?[、,\s]*(その|この|それらの|それぞれの)((\d|二|三|四|五|六)(曲|人|作品|作|枚|つ))?(の)(?!うち|中|なか)[、,\s]*(.{2,})$/;
+const COUNT = { 二: 2, 三: 3, 四: 4, 五: 5, 六: 6 };
+export function resolveEachOfList(rawText, conversation, tools) {
+  const turn = conversation?.dialog?.turns?.[0];
+  if (!turn || turn.status !== "answer") return null;
+  const raw = String(rawText ?? "").normalize("NFKC").trim();
+  const match = EACH_LEAD.exec(raw);
+  if (!match || (!match[3] && match[2] !== "それぞれの")) return null;
+  const count = match[4] ? COUNT[match[4]] ?? Number(match[4]) : null;
+  const noun = match[5] ?? "";
+  const frameKind = /人/.test(noun) ? "members" : /曲/.test(noun) ? "songs" : /作品|作|枚/.test(noun) ? "works" : turn.frame?.list?.kind ?? turn.frame?.kind;
+  const ids = [...new Set(turn.frame?.list?.kind === frameKind ? turn.frame.list.ids : turn.frame?.byKind?.[frameKind] ?? [])];
+  if (ids.length < 2 || ids.length > 6 || (count && ids.length !== count)) return null;
+  const rest = match[7].replace(/[？?]$/, "");
+  const items = ids.map((id) => {
+    const name = tools.nameOf(frameKind, id);
+    return name ? { id, type: frameKind === "songs" ? "song" : frameKind === "members" ? "member" : "work", name: frameKind === "songs" ? `「${name}」` : name, text: `${frameKind === "songs" ? `「${name}」` : name}の${rest}？` } : null;
+  });
+  if (items.some((item) => !item)) return null;
+  return { items, note: `前の答えの${items.map((item) => item.name).join("・")}について、1つずつ答えています。` };
+}
