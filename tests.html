@@ -231,6 +231,8 @@
     import { runQaR21Tests } from "./tests/qaR21.test.js";
     // 【2026-12-03新設・R22】質問AI：話題の切り替え・MV の公開日・曲の集合・「ほかの曲」・報告用にコピー
     import { runQaR22Tests } from "./tests/qaR22.test.js";
+    // 【2026-12-04新設・R23】質問AI：続けて聞く質問・同じ答えの候補・話し言葉・一覧の操作・MV と発売日・集合・2段の質問
+    import { runQaR23Tests } from "./tests/qaR23.test.js";
     // 【2026-12-03新設】質問AI：音声入力の「漢字とかなが混ざった曲名」
     import { runQaVoiceVariantsTests } from "./tests/qaVoiceVariants.test.js";
     // 【2026-12-03新設】質問AI：答えの画面（まず答え・詳しく見る・根拠を見る・注意を残す）
@@ -549,6 +551,7 @@
     await runQaR18Tests();
     await runQaR21Tests();
     await runQaR22Tests();
+    await runQaR23Tests();
     runQaVoiceVariantsTests();
     await runQaAnswerViewTests();
     await runQaVoiceInputTests();
