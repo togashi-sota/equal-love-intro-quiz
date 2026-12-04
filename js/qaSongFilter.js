@@ -58,6 +58,9 @@ const RELATION_PHRASES = [
   /(セトリ|セットリスト|ライブ)(の記録)?(が|で|に)?(\d+)公演以上(ある|あって)?/g,
   /(ライブの)?(ライブ|セトリ|セットリスト)(で|に)(も)?(披露され|歌われ|披露し|歌っ|入っ|やっ)(た|て(い)?る)?(こと|記録)(が|の)?(ある|あって)|(ライブの)?(ライブ|セトリ)(の記録)?にも入った/g,
   /([^、,。]{2,30}?)(公演|ライブ|コンサート)(でも|で|に)(も)?(歌われ|披露され|歌っ|披露し|やっ)(た|て(い)?る)?/g,
+  // 【R26】「音楽番組でも歌われた曲」「テレビでも披露した曲」・「TIF2024のセトリの中で」
+  /(テレビ|TV|音楽番組|歌番組)(で|に)(も)(歌われ|歌っ|披露され|披露し|歌唱され)(た|て(い)?る)/gi,
+  /([^、,。]{2,30}?)の(セトリ|セットリスト)(の中で|の中から|のうち|で|に入って(い)?る)/g,
 ];
 export function stripSongRelationPhrases(raw) {
   let text = String(raw ?? "").normalize("NFKC");
@@ -74,7 +77,7 @@ function extractRelationConstraints(raw, add) {
   if (tvTimes) {
     const n = Number(tvTimes[7]);
     add({ key: "tvCount", op: "以上", label: `テレビで${n}回以上歌った`, test: (song) => (TV_COUNTS.get(song.id) ?? 0) >= n }, true);
-  } else if (/(テレビ|TV|音楽番組)(で|に)(も)?(歌われ|歌っ|披露され|披露し|歌唱され)(た|て(い)?る)?(こと|記録)(が|の)?(ある|あって)|(テレビ|TV|音楽番組)で(の)?(披露|歌唱)(した|された)?(の)?記録(（確認済み）|\(確認済み\))?(が|の)?ある/i.test(raw)) {
+  } else if (/(テレビ|TV|音楽番組)(で|に)(も)?(歌われ|歌っ|披露され|披露し|歌唱され)(た|て(い)?る)?(こと|記録)(が|の)?(ある|あって)|(テレビ|TV|音楽番組)で(の)?(披露|歌唱)(した|された)?(の)?記録(（確認済み）|\(確認済み\))?(が|の)?ある|(テレビ|TV|音楽番組|歌番組)(で|に)も(歌われ|歌っ|披露され|披露し|歌唱され)(た|て(い)?る)/i.test(raw)) {
     add({ key: "tvAny", label: "テレビで歌った記録がある", test: (song) => (TV_COUNTS.get(song.id) ?? 0) > 0 });
   }
   // セトリ：「ライブでも披露されたことがある」「セトリにも入ったことがある」「セトリの記録が10公演以上」
@@ -95,6 +98,15 @@ function extractRelationConstraints(raw, add) {
     add({ key: "mvAfter", label: "MV が発売日よりあとに公開", test: (song) => { const mv = mvPublishedAt(song.id); return Boolean(mv && song.releaseDate && mv > song.releaseDate); } }, true);
   } else if (/(CD(の)?)?発売日?より(も)?(前|先)に(MV|ミュージックビデオ)が?(公開|出|上が)/.test(raw)) {
     add({ key: "mvBefore", label: "MV が発売日より前に公開", test: (song) => { const mv = mvPublishedAt(song.id); return Boolean(mv && song.releaseDate && mv < song.releaseDate); } }, true);
+  }
+  // 【R26】「TIF2024のセトリの中で」：その公演の曲順の記録にある曲
+  const setlistScope = /([^、,。]{2,30}?)の(セトリ|セットリスト)(の中で|の中から|のうち|で|に入って(い)?る)/.exec(raw);
+  if (setlistScope) {
+    const resolved = resolvePerformances(setlistScope[1]);
+    if (resolved?.perfs?.length) {
+      const ids = new Set(resolved.perfs.flatMap((perf) => perf.items.filter((item) => !item.referenceOnly && item.songId && item.order > 0).map((item) => item.songId)));
+      add({ key: "inPerformance", label: `${resolved.perfs[0].title}のセトリにある`, test: (song) => ids.has(song.id) });
+    }
   }
   // 特定の公演で歌われた：「2026年の横浜スタジアム公演でも歌われた」
   const perfPhrase = /([^、,。]{2,30}?)(公演|ライブ|コンサート)(でも|で|に)(も)?(歌われ|披露され|歌っ|披露し|やっ)/.exec(raw);
@@ -160,7 +172,7 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
     }
   }
   // 【R18】「ソロ曲は除いて」：ソロ曲を除く（ソロ曲だけにしない）
-  if (/ソロ(曲)?(は|を)?(除いて|除く|除き|除いた|以外|抜きで|抜いて|抜いた)/.test(raw)) add({ key: "soloNot", op: "ne", label: "ソロ曲を除く", test: (song) => (song.members ?? []).length !== 1 }, true);
+  if (/ソロ(曲)?(は|を)?(除いて|除く|除き|除いた|以外|抜きで|抜いて|抜いた|じゃない|ではない|でない)/.test(raw)) add({ key: "soloNot", op: "ne", label: "ソロ曲を除く", test: (song) => (song.members ?? []).length !== 1 }, true);
   else if (/ソロ曲|ソロの曲|ソロの(配信|シングル|ユニット)|ソロで歌う/.test(raw)) add({ key: "solo", label: "ソロ曲（歌唱メンバー1人）", test: (song) => (song.members ?? []).length === 1 });
   // センターの人数
   // 「Wセンターも含めて」は条件ではない
@@ -170,7 +182,7 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
   else if (/単独(で)?(の)?センター|1人で(の)?センター|ひとりで(の)?センター|単独センター|センターが(1人|一人|ひとり)/.test(raw)) add({ key: "centerCount", label: "単独センター", test: (song) => (song.center ?? []).length === 1 && song.center[0] !== "全員" });
   // 【R23】センターの人の今（「現役メンバーがセンター」「センターが卒業メンバー」「センターの2人とも今も在籍」）
   const centerNamesActive = (song) => (song.center ?? []).length > 0 && !song.center.includes("全員") && song.center.every((name) => MEMBERS.find((member) => member.name === name)?.status === MEMBER_STATUS.ACTIVE);
-  if (/(現役|今の|今いる)(の)?(メンバー)?がセンター|センター(が|は)(現役|今の)(メンバー)?|センターの(2人|二人|ふたり)?(とも|が)?(今も|現役で)(在籍|いる|グループにいる)|センターの(2人|二人|ふたり)(が|は)?(どちらも|どっちも|とも|2人とも)?(今も|まだ)?(現役|在籍|グループにいる)/.test(raw)) add({ key: "centerActive", label: "センターが今のメンバー", test: centerNamesActive });
+  if (/(現役|今の|今いる)(の)?(メンバー)?がセンター|センター(が|は)(現役|今の)(メンバー)?|センターの(2人|二人|ふたり)?(とも|が)?(今も|現役で)(在籍|いる|グループにいる)|センターの?(2人|二人|ふたり)(が|は)?(どちらも|どっちも|とも|2人とも)?(今も|まだ)?(現役|在籍|グループにいる)/.test(raw)) add({ key: "centerActive", label: "センターが今のメンバー", test: centerNamesActive });
   else if (/(卒業(した)?|元)(メンバー)?がセンター|センター(が|は)(卒業(した)?|元)(メンバー)/.test(raw)) add({ key: "centerGraduated", label: "センターに卒業したメンバーがいる", test: (song) => (song.center ?? []).some((name) => MEMBERS.find((member) => member.name === name)?.status === MEMBER_STATUS.GRADUATED) });
   if (/センターが(決まって|ある|いる)/.test(raw)) add({ key: "centerKnown", label: "センターが決まっている", test: (song) => (song.center ?? []).length > 0 && !song.center.includes("全員") });
   // 歌唱メンバーの人数（「ちょうど6人で歌う」「3人組」）

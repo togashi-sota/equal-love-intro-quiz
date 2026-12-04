@@ -348,7 +348,9 @@ function answerSongFilter(memberIds, period, raw) {
   // 【R26】否定の言葉が、その人の名前・センターのすぐあとにあるときだけ（「ラストノート以外」のように、ほかの言葉の否定は人の否定にしない）
   const negationAt = /以外|じゃない|ではない|を除/.exec(raw);
   const beforeNegation = negationAt ? normalizeTerm(raw.slice(Math.max(0, negationAt.index - 10), negationAt.index)) : "";
-  const excluded = Boolean(negationAt) && names.length === 1 && (/せんたー/.test(beforeNegation) || beforeNegation.includes(normalizeTerm(names[0])) || normalizeTerm(names[0]).split("").filter((char) => beforeNegation.includes(char)).length >= 2);
+  // 否定の言葉のすぐ前が、その人の名前（の終わり）か「センター」のときだけ（「センターの表題曲以外」は人の否定ではない）
+  const nameKey = normalizeTerm(names[0] ?? "");
+  const excluded = Boolean(negationAt) && names.length === 1 && (/せんたー(が|は)?$/.test(beforeNegation) || beforeNegation.endsWith(nameKey) || (nameKey.length >= 2 && beforeNegation.endsWith(nameKey.slice(-2))) || (/[一-龯]/.test(nameKey.slice(-1)) && beforeNegation.endsWith(nameKey.slice(-1))) || /(さん|ちゃん)$/.test(beforeNegation));
   let list = excluded
     ? SONGS.filter((song) => (song.center ?? []).length && !song.center.includes(names[0]) && song.category !== CATEGORY.SPECIAL)
     : SONGS.filter((song) => names.every((name) => (song.center ?? []).includes(name)));

@@ -32,7 +32,7 @@ function item(type, id, label, date, searchText, extra = {}) {
 const LIVE_TYPE_WORDS = { festival: "フェス フェスティバル", solo: "単独 ワンマン", tour: "ツアー 単独 ワンマン" };
 const LIVE_BY_ID = new Map(LIVE_EVENTS.map((event) => [event.id, event]));
 export function liveItems(events) {
-  return events.map((event) => item("live", event.id, event.title, event.startDate, `${(event.venues ?? []).map((venue) => `${venue.name} ${venue.city ?? ""}`).join(" ")} ${LIVE_TYPE_WORDS[event.type] ?? ""}`, { endDate: event.endDate ?? null, venue: (event.venues ?? []).map((venue) => venue.name).join("・") }));
+  return events.map((event) => item("live", event.id, event.title, event.startDate, `${(event.venues ?? []).map((venue) => `${venue.name} ${venue.city ?? ""}`).join(" ")} ${LIVE_TYPE_WORDS[event.type] ?? ""} ${event.isAnniversary ? "周年 周年記念 アニバーサリー" : ""} ${event.isGraduation ? "卒業コンサート 卒コン" : ""}`, { endDate: event.endDate ?? null, venue: (event.venues ?? []).map((venue) => venue.name).join("・") }));
 }
 
 // 【R16】曲の種類の言葉（「表題曲だけ」「ユニット曲はどれ？」「ソロの曲」「ダブルセンターなのは？」で絞れるように）
@@ -51,7 +51,8 @@ export function songItems(songs) {
 }
 
 export function memberItems(members) {
-  return members.map((member) => item("member", member.id, member.name, member.birthday, `${member.birthplace ?? ""} ${member.memberColor?.name ?? ""} ${member.bloodType ?? ""}`, { memberIds: [member.id] }));
+  // 【R26】今の状態の言葉（「今もグループにいる人」「卒業した人」で絞れるように）
+  return members.map((member) => item("member", member.id, member.name, member.birthday, `${member.birthplace ?? ""} ${member.memberColor?.name ?? ""} ${member.bloodType ?? ""} ${member.status === "graduated" ? "卒業 卒業メンバー 元メンバー" : "現役 今のメンバー"}`, { memberIds: [member.id] }));
 }
 
 export function eventItems(found) {
@@ -121,7 +122,7 @@ export function makeResultSet(type, label, items, order = "given") {
 // ---- 一覧を指す質問か ----
 // 【R18】「その3曲で」「その2つのうち」も一覧を指す
 // 【R21】「さらに〜に絞って」「並んだ曲の中で」も前の一覧を指す言葉
-const REF_WORDS = /その中|そのうち|この中|中から|中で|それらの|その一覧|一覧の|そこから|そっから|その([0-9]+|[二三四五六七八九十])(曲|人|件|作|つ|本|公演)(で|の中|のうち|から)|^(じゃあ|では)?[、,\s]*さらに/;
+const REF_WORDS = /その中|そのうち|この中|中から|中で|それらの|その一覧|一覧の|そこから|そっから|その([0-9]+|[二三四五六七八九十])(曲|人|件|作|つ|本|公演|回|枚)(で|の中|のうち|から)|^(じゃあ|では)?[、,\s]*さらに/;
 const SORT_DESC = /新しい順|新しいもの順|最近の順|降順/;
 const SORT_ASC = /古い順|昔の順|日付順|時系列|昇順|順番に/;
 const COUNT_WORDS = /何件|何個|いくつ|何曲|何回|何人|何本|何公演|何作|全部で/;
@@ -143,6 +144,8 @@ const STOP = ["その中で", "その中の", "その中", "そのうち", "こ�
   "ピックアップして", "ピックアップ", "抜き出して", "抜き出す", "取り出す", "選び出して", "拾って", "残して", "になってるやつ", "になってる", "になっている", "なってる", "なっている", "務めてるの", "務めてる", "務めている", "務めた", "一緒に", "いっしょに", "どっち", "どちら", "誰", "だれ", "入ってから", "に入って", "だけで", "のだけ", "ものだけ", "やつだけ",
   // 「相方」「もう1人」は、選んだ曲のもう1人のセンター（答え方で選ぶ）なので、絞り込みの言葉にしない
   "相方", "相棒", "もう1人", "もう一人", "もうひとり", "もう片方", "片割れ",
+  // 「発売が2025年だったのは」「どの番組だった」の「だった」
+  "だったのは", "だったの", "だった",
   // 「除いたら何が残る」の「残る」も操作の言葉
   "何が残る", "残るのは", "残った", "残る", "除いたら", "外したら", "抜いたら"];
 const STOP_NORM = [...new Set(STOP.map((word) => normalizeTerm(word)).filter(Boolean))].sort((a, b) => b.length - a.length);
@@ -152,7 +155,7 @@ function filterTerms(raw) {
   let text = String(raw ?? "").normalize("NFKC");
   [SORT_DESC, SORT_ASC, COUNT_WORDS, NTH, ...PICKS.map(([pattern]) => pattern)].forEach((pattern) => (text = text.replace(new RegExp(pattern.source, "g"), " ")));
   // 「その3曲で」「その2人のうち」は、一覧を指す言葉（絞り込みの言葉にしない）
-  text = text.replace(/その([0-9]+|[二三四五六七八九十])(曲|人|件|作|つ|本|公演)(で|の中|のうち|から)?/g, " ");
+  text = text.replace(/その([0-9]+|[二三四五六七八九十])(曲|人|件|作|つ|本|公演|回|枚)(で|の中|のうち|から)?/g, " ");
   // 【R26】「15曲の中から」「3人のうち」（その が無い言い方）も一覧を指す言葉
   text = text.replace(/([0-9]+|[二三四五六七八九十])(曲|人|件|作|つ|本|公演)(の中|のうち)(から|で)?/g, " ");
   let rest = normalizeTerm(text).replace(/新しい順|古い順|日付順|一番上|一番新しい|一番古い|\d+番目|何件|何個|いくつ|何曲|何回|何人|何本/g, " ");
@@ -168,7 +171,8 @@ function filterTerms(raw) {
 
 // 質問が、前の一覧への操作か。操作でなければ null
 // context：{ memberIds（質問の中のメンバー）, year（質問の中の年） }
-export function detectResultOp(rawText, resultSet, { memberIds = [], year: yearInput = null, hasOtherEntity = false, memberTerms = [] } = {}) {
+export function detectResultOp(rawText, resultSet, { memberIds: memberIdsInput = [], year: yearInput = null, hasOtherEntity = false, memberTerms = [] } = {}) {
+  let memberIds = memberIdsInput.slice();
   if (!resultSet?.items?.length) return null;
   let raw = String(rawText ?? "").normalize("NFKC");
   // 【R26】人の名前の書き方（愛称・下の名前「いおり」）は、人の条件として読むので、言葉の絞り込みにしない
@@ -209,6 +213,14 @@ export function detectResultOp(rawText, resultSet, { memberIds = [], year: yearI
   const yearMonth = /(20\d{2})年\s*(\d{1,2})月/.exec(raw);
   const month = yearMonth ? `${yearMonth[1]}-${String(Number(yearMonth[2])).padStart(2, "0")}` : null;
   const year = month || dateCompare ? null : yearInput;
+  // 【R26】「今もグループにいる」「もうグループにいない」：メンバーの一覧では、今の状態の言葉（現役・卒業）にそろえる
+  if (resultSet.type === "member") raw = raw.replace(/今も(グループ|＝LOVE|=LOVE|イコラブ)?(に)?(い|残って)(る|います)(メンバー|人|子)?/g, " 現役 ").replace(/もう(グループ|＝LOVE|=LOVE|イコラブ)?(に)?(いない|残っていない)(メンバー|人|子)?|卒業(した|して(い)?る)(メンバー|人|子)?/g, " 卒業 ");
+  // 【R26】「野口衣織と諸橋沙夏以外は」：名前のあとの「以外・除いて」は、その人を除く（言葉の絞り込みにしない）
+  const negMemberIds = memberIds.length && /(以外|を除いて|は除いて|を除く|を抜いて|は抜いて|を外して|は外して|じゃない)/.test(raw) && memberTerms.length && memberTerms.every((term) => { const at = normalizeTerm(raw).indexOf(normalizeTerm(term)); const mark = /(以外|除いて|除く|抜いて|外して|じゃない)/.exec(raw); return at >= 0 && mark && at < normalizeTerm(raw.slice(0, mark.index)).length; }) ? memberIds.slice() : [];
+  if (negMemberIds.length) {
+    memberIds = [];
+    raw = raw.replace(/(以外|を除いて|は除いて|を除く|を抜いて|は抜いて|を外して|は外して|じゃない)/g, " ");
+  }
   const ref = REF_WORDS.test(raw);
   const sort = SORT_DESC.test(raw) ? "desc" : SORT_ASC.test(raw) ? "asc" : null;
   // 【R18】「その中で最初に歌った曲」：一覧を指す言葉があるときだけ、並びの最初・最後を選ぶ（一覧を指さない「最後に歌った曲は？」は曲順の質問）
@@ -226,7 +238,7 @@ export function detectResultOp(rawText, resultSet, { memberIds = [], year: yearI
   const short = normalizeTerm(raw).length <= 14;
   // 【R16】「その中で」が無くても、短い言葉だけの質問で、一覧の項目に当たるものがあれば絞り込み（「代々木のは？」「2022年のほう」「表題曲だけにして」）
   // 当たる項目が無ければ、一覧の操作にしない（新しい質問として答える）
-  if (dateCompare && (ref || normalizeTerm(raw).length <= 14)) return { ref: true, sort, pick: nth ? { index: Number(nth[1] ?? nth[2] ?? nth[3]) - 1 } : pickEntry ? { which: pickEntry[1] } : null, count, terms: [], shown: {}, memberIds, year: null, month: null, centerCount: null, dateCompare, negTerms: negTerms.map((word) => normalizeTerm(word)), negShown: negTerms };
+  if (dateCompare && (ref || normalizeTerm(raw).length <= 14)) return { ref: true, sort, pick: nth ? { index: Number(nth[1] ?? nth[2] ?? nth[3]) - 1 } : pickEntry ? { which: pickEntry[1] } : null, count, terms: [], shown: {}, memberIds, year: null, month: null, centerCount: null, dateCompare, negTerms: negTerms.map((word) => normalizeTerm(word)), negShown: negTerms, negMemberIds };
   if (!ref && !sort && !pickEntry && !nth && !count && normalizeTerm(raw).length <= 16 && !/いつ|誰|だれ|何歳|どこ|何時|何日|なぜ|どうして/.test(raw) && !/その曲|この曲|その歌|その人|この人|その子|それ|これ|その日|そのとき|その時/.test(raw)) {
     const implicitTerms = filterTerms(raw).filter((term) => !/^\d{4}年?$/.test(term) && !/^\d{4}年\d{1,2}月$/.test(term));
     if (implicitTerms.length || year || month) {
@@ -242,7 +254,7 @@ export function detectResultOp(rawText, resultSet, { memberIds = [], year: yearI
   if (!ref && !(short && (sort || pickEntry || nth || (count && !hasOtherEntity)))) return null;
   if (hasOtherEntity && !ref) return null;
   // 【R21】「Wセンターじゃないのは？」も、センターが1人の曲（否定）
-  const centerCount = /センターが?(1人|一人|ひとり|単独)|ソロセンター|(Wセンター|ダブルセンター)(の曲)?(は|を)?(除|以外|抜)|(Wセンター|ダブルセンター)(じゃない|ではない|でない)/.test(raw) ? 1 : /センターが?(2人|二人|ふたり)|Wセンター|ダブルセンター/.test(raw) && resultSet.type === "song" ? 2 : null;
+  const centerCount = /センターが?(1人|一人|ひとり|単独)|(1人|一人|ひとり)(だけ)?(が|で)センター|ソロセンター|(Wセンター|ダブルセンター)(の曲)?(は|を)?(除|以外|抜)|(Wセンター|ダブルセンター)(じゃない|ではない|でない)/.test(raw) ? 1 : /センターが?(2人|二人|ふたり)|Wセンター|ダブルセンター/.test(raw) && resultSet.type === "song" ? 2 : null;
   // 【R18】1つ選んで、その項目のこと（センター・発売日など）を聞くときは、聞いていることの言葉を絞り込みに使わない
   const pickRaw = pickEntry || nth ? raw.replace(/最初に(歌|やっ|披露し)(った|た)?|最後に(歌|やっ|披露し)(った|た)?/g, " ").replace(/(の)?(センター|発売日|何枚目|歌唱メンバー|カップリング|収録曲)(は|って|を|が)?(誰|だれ|いつ|何)?[？?]?$/, " ") : raw;
   const terms = (ref ? filterTerms(pickRaw.replace(/(Wセンター|ダブルセンター|表題曲|全員曲|ユニット曲|ソロ曲|ソロ|アルバム|配信限定)(の曲)?(は|を)?(除くと|除いて|除いた|除く|除外|以外|抜くと|抜いて|抜き)/g, " ").replace(/(ちょうど)?([0-9]+|[一二三四五]|ふた|ひと)人(だけ)?(で|の)?(歌う|歌って(い)?る|歌唱|組)?/g, " ").replace(/センターが?(1人|一人|ひとり|2人|二人|ふたり|単独)/g, " ")).filter((term) => !/^\d{4}年\d{1,2}月$/.test(term)) : []).filter((term) => !memberTermWords.some((word) => word.includes(term) || term.includes(word)));
@@ -251,7 +263,7 @@ export function detectResultOp(rawText, resultSet, { memberIds = [], year: yearI
     const katakana = term.replace(/[ぁ-ゖ]/g, (char) => String.fromCharCode(char.charCodeAt(0) + 0x60));
     return [term, raw.includes(katakana) ? katakana : term];
   }));
-  return { ref, sort, pick: nth ? { index: Number(nth[1] ?? nth[2] ?? nth[3]) - 1 } : pickEntry ? { which: pickEntry[1] } : null, count, terms, shown, memberIds, year, month, centerCount, dateCompare, negTerms: negTerms.map((word) => normalizeTerm(word)), negShown: negTerms, memberRole: /センター/.test(raw) ? "center" : /歌|参加|入って|一緒/.test(raw) ? "singer" : null };
+  return { ref, sort, pick: nth ? { index: Number(nth[1] ?? nth[2] ?? nth[3]) - 1 } : pickEntry ? { which: pickEntry[1] } : null, count, terms, shown, memberIds, year, month, centerCount, dateCompare, negTerms: negTerms.map((word) => normalizeTerm(word)), negShown: negTerms, memberRole: /センター/.test(raw) ? "center" : /歌|参加|入って|一緒/.test(raw) ? "singer" : null, negMemberIds };
 }
 
 function byDate(items, dir) {
@@ -268,6 +280,11 @@ export function applyResultOp(resultSet, op) {
     // 【R26】「〜も一緒に歌ってる」「〜が参加してる」：曲の一覧は歌唱メンバーで見る（センターの言葉があればセンター）
     items = items.filter((entry) => op.memberIds.every((id) => (op.memberRole === "singer" && entry.singerIds ? entry.singerIds.includes(id) : (entry.memberIds ?? []).includes(id)) || ((op.memberRole !== "singer" || !entry.singerIds) && entry.search.includes(normalizeTerm(MEMBERS.find((member) => member.id === id)?.name ?? "~")))));
     applied.push(`メンバー（${op.memberIds.map((id) => MEMBERS.find((member) => member.id === id)?.name).join("・")}）`);
+  }
+  // 【R26】名前を挙げた人を除く（「野口衣織と諸橋沙夏以外」）
+  if (op.negMemberIds?.length) {
+    items = items.filter((entry) => !op.negMemberIds.some((id) => (entry.memberIds ?? []).includes(id)));
+    applied.push(`${op.negMemberIds.map((id) => MEMBERS.find((member) => member.id === id)?.name).join("・")}を除く`);
   }
   // 【R18】曲の条件（構造）：一覧の曲の記録に当てる
   if (op.songConstraints?.length) {

@@ -160,12 +160,14 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
   // 選んだ後は、言い直しだけを受け付ける（それ以外の質問はふつうに答える）
   const rawReply = String(rawText ?? "").normalize("NFKC").trim();
   // 【R18】「やっぱり名古屋の方を教えて」：頭の「やっぱり」は言い直し
-  const changedMind = /^(やっぱり|やっぱ)/.test(rawReply.replace(/^(じゃあ|じゃ|えっと|うーん|あ、|あっ|ごめん)[、,\s]*/, ""));
+  // 【R26】選んだあとの「ごめん、〜のほうだった」も言い直し
+  const changedMind = /^(やっぱり|やっぱ)/.test(rawReply.replace(/^(じゃあ|じゃ|えっと|うーん|あ、|あっ|ごめん)[、,\s]*/, "")) || /^(ごめん|ごめんなさい|すみません)[、,\s]*.{1,24}(だった|でした)[。！!]*$/.test(rawReply);
   let text = rawReply.replace(LEAD, "").replace(/[。！!？?]+$/, "").replace(/(を)?(教えて|おしえて)(ください|下さい)?$/, "").replace(REQUEST_TAIL, "");
   // 【R21】「やっぱり2曲とも知りたい。それぞれのセンターを教えて」：両方の言葉で始まる返事は、続きの言葉（元の質問の言い直し）があっても両方
   const bothLead = /^(両方|どっちも|どちらも|2つとも|二つとも|2曲とも|二曲とも|2人とも|二人とも|ふたりとも|全部)(とも)?(知りたい|教えて|お願い|で)?/.exec(text);
   if (bothLead && (pending || changedMind) && text.length <= 40) return { kind: "both", candidates: clarify.candidates, note: `前に確かめた候補の全部（${clarify.candidates.map((candidate) => candidate.label).join("・")}）について、元の質問（${clarify.original}）に答えています。` };
-  if (!text || text.length > 24) return null;
+  // 【R26】言い直しの返事（「そっちじゃなくてもう1人の斎藤さんのほうだった」）は、名前がかなになって長くなるので少し長くまで読む
+  if (!text || text.length > (CORRECTION.test(text) ? 32 : 24)) return null;
   const correction = CORRECTION.test(text) || changedMind;
   if (!pending && !correction) return null;
   const candidates = clarify.candidates;

@@ -19,14 +19,17 @@ const LIST_POINTER = /その中|そのうち|この中|その一覧|そのリス
 // 前の答えを指す言葉で始まる質問（それだけでは読めない）
 const POINTER_LEAD = /^(じゃあ|では|で|あと|ちなみに)?[、,\s]*(その|この|それ|そこ|あの|あれ|さっきの|前の|今の)/;
 // 一覧の操作として残す答えの道筋
-const OP_ROUTES = /^(followUp:resultOp|listOp|frame:pick|frame:each|frame:sort|followUp:map|followUp:memberChoice|listThenFilter)$/;
+// 【R26】会話の前の答え（選んだライブ・一覧・人）を使って答えた続きの質問（followUp:show など）も、それだけでは読めないので操作の段にする
+const OP_ROUTES = /^(followUp:(resultOp|map|memberChoice|show|showDetail|answerText|eventDetail|anchor|nextAfter|rangeKind|nextRange|setlistSinger)|listOp|frame:(pick|each|sort|ordinal|sameDay)|listThenFilter)/;
 
 // 言い直しの言葉
 const RETRY_LEAD = /^((あー|あ|ああ|えっと|うーん|ん|んー)?[、,\s]*(やっぱり|やっぱ|じゃなくて|そうじゃなくて|そっちじゃなくて|ごめん|ごめんなさい|いや|違う|ちがう|違った|訂正(して)?)[、,\s]*)+/;
-const CHANGE_VERB = /(に|へ)(変え|かえ|替え|変更し|入れ替え|入れかえ|差し替え|差しかえ)(て|たら|ると|た場合|てみて|てみたら|れば)?/;
+const CHANGE_VERB = /(に|へ)(変え|かえ|替え|変更し|入れ替え|入れかえ|差し替え|差しかえ|置き換え|置きかえ)(て|たら|ると|た場合|てみて|てみたら|れば)?/;
+// 「じゃあ2023年だとどうなる？」：値だけを言って、前の流れで答え直してほしい言い方
+const VALUE_ONLY_TAIL = /^(じゃあ|では|なら|それなら)?[、,\s]*(.{2,12}?)(だと|だったら|なら|の場合)(どうなる|どう|は)?[？?]?$/;
 const SAME_WAY = /同じ(ように|条件|く|やり方|感じ|内容)/;
 // 種類を言った言い方（「年は2024年に変えて」「センターを佐々木舞香に変えて」）
-const EXPLICIT_SLOT = /(発売年|年|メンバー|人数|人|センター|歌唱メンバー|歌う人|日にち|日|血液型|星座|月|曲|シングル|種類)(を|は|の方を|のほうを)[、,\s]*(.{1,20}?)(に|へ)(変え|かえ|替え|変更|入れ替え|入れかえ|差し替え|差しかえ|して|すると|したら)/;
+const EXPLICIT_SLOT = /(発売年|年|メンバー|人数|人|センター|歌唱メンバー|歌う人|日にち|日|血液型|星座|月|曲|シングル|種類)(を|は|の方を|のほうを)[、,\s]*(.{1,20}?)(に|へ)(変え|かえ|替え|変更|入れ替え|入れかえ|差し替え|差しかえ|置き換え|置きかえ|して|すると|したら)/;
 const SLOT_OF_WORD = { 発売年: "year", 年: "year", メンバー: "member", 人: "member", 歌唱メンバー: "member", 歌う人: "member", センター: "center", 人数: "count", 日にち: "day", 日: "day", 血液型: "blood", 星座: "zodiac", 月: "month", 曲: "song", シングル: "song", 種類: "category" };
 
 const KANJI_NUM = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, ひと: 1, ふた: 2 };
@@ -37,7 +40,7 @@ const VALUE_TYPES = [
   { type: "blood", re: /(AB|A|B|O)型/ },
   { type: "day", re: /DAY\s*[0-9]|[0-9]日目|初日|最終日|千秋楽/i },
   { type: "part", re: /第?[12]部|昼公演|夜公演|昼の部|夜の部/ },
-  { type: "category", re: /表題曲|カップリング曲?|ユニット曲|全員曲|ソロ曲/ },
+  { type: "category", re: /(表題曲|カップリング曲?|ユニット曲|全員曲|ソロ曲)(以外|じゃない|ではない|を除く|は除く)?/ },
   { type: "zodiac", re: /(おひつじ|おうし|ふたご|かに|しし|おとめ|てんびん|さそり|いて|やぎ|みずがめ|うお)座/ },
 ];
 
@@ -115,7 +118,8 @@ export function readRebuildRequest(rawText, chain, tools) {
   const hasLead = RETRY_LEAD.test(raw);
   const hasVerb = CHANGE_VERB.test(raw);
   const sameWay = SAME_WAY.test(raw);
-  if (!explicit && !hasLead && !hasVerb && !sameWay) return null;
+  const valueOnly = VALUE_ONLY_TAIL.exec(raw);
+  if (!explicit && !hasLead && !hasVerb && !sameWay && !valueOnly) return null;
   // 前の一覧を指す言葉がある質問は、操作として今までの読み方に任せる（「その中でA型は？」）
   if (LIST_POINTER.test(raw) && !explicit) return null;
   let core;
@@ -132,8 +136,10 @@ export function readRebuildRequest(rawText, chain, tools) {
       core = core
         .replace(/[？?。！!、,\s]+$/, "")
         .replace(/(で|に|を|は)?同じ(ように|条件|く|やり方|感じ|内容)(で|に|だと|なら|は)?(出して|教えて|やって|並べて|見せて|お願い|して)?(ください)?$/, "")
-        .replace(/(に|へ)(変え|かえ|替え|変更し|入れ替え|入れかえ|差し替え|差しかえ)(て|たら|ると|た場合|てみて|てみたら|れば)?(どうなる|どう|は)?$/, "")
+        .replace(/(に|へ)(変え|かえ|替え|変更し|入れ替え|入れかえ|差し替え|差しかえ|置き換え|置きかえ)(て|たら|ると|た場合|てみて|てみたら|れば)?(どうなる|どう|は)?$/, "")
+        .replace(/^(じゃあ|では|なら|それなら)[、,\s]*/, "")
         .replace(/(どうなる|どう|だと|なら|だったら|の場合(は)?|にして(ください)?|にすると|にしたら|でお願い|で)$/, "")
+        .replace(/(だと|だったら|なら|の場合)$/, "")
         .replace(/(のほう|の方|ほう|方)$/, "");
     }
   }
@@ -254,4 +260,26 @@ export function readFragmentCompletion(rawText, previous, tools) {
     ? `${before.slice(0, pointer.index)}${core}の${pointer[3]}${before.slice(pointer.index + pointer[0].length)}`
     : `${core}の${before.replace(/^(ほらあれ|あれ|ほら|えっと|あのさ)[、,\s]*/, "")}`;
   return { text, note: `前の質問（${before}）を「${core}」のこととして答えています。` };
+}
+
+// ---- 【R26】1つの文の中の言い直し（「しゅきぴのセンター じゃなくて 祝祭のセンター教えて」「7周年の1日目 じゃなくて2日目の6曲目って何」） ----
+// 「A じゃなくて B」で、B の最初の値（人・曲・年・日…）と同じ種類の値が A にあるときだけ、A のその値から先を B に置きかえる。
+// （「センターが瞳じゃなくて、2023年に出た表題曲」のように、種類が違えば条件の否定なので変えない）。戻り値：null ／ { text, note }
+const INLINE_CORRECTION = /^(.{2,24}?)[、,\s]*(じゃなくて|じゃなく|ではなくて|ではなく)[、,\s]*(.{2,40})$/;
+export function resolveInlineCorrection(rawText, tools) {
+  const raw = String(rawText ?? "").normalize("NFKC").trim();
+  const match = INLINE_CORRECTION.exec(raw);
+  if (!match) return null;
+  const [, before, , after] = match;
+  if (/^(ごめん|いや|あ|やっぱり|そっち|そう)/.test(before) || /(でも|も)$/.test(before)) return null;
+  for (const type of ["member", "song", "year", "day", "part", "count"]) {
+    const value = findTyped(after, type, tools);
+    if (!value || value.index > 2) continue;
+    const old = findTyped(before, type, tools);
+    if (!old) return null;
+    if ((type === "member" || type === "song") && old.id === value.id) return null;
+    const text = `${before.slice(0, old.index)}${after.slice(value.index)}`;
+    return { text, note: `「${before}」ではなく「${after}」として答えています。` };
+  }
+  return null;
 }

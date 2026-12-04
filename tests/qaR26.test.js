@@ -131,6 +131,34 @@ function runGuardAndPlaceTests() {
   assertEqual(askOne("君の第3ボタンのMVを撮った学校、行ってみたいんだけど場所は？").intent, "seichiNoVisit", "R26 撮影地：訪問をおすすめしない撮影地は場所を案内しない");
 }
 
+// ---- 会話の続き：同じ日の比べ・言い直し・聖地の種類 ----
+function runFollowUpTests() {
+  // 「2日目も同じ曲で締めた？」：前の質問を2日目の公演で答え直して比べる
+  const lastOf = (perf) => perf.items.filter((item) => item.order > 0 && !item.referenceOnly).sort((a, b) => b.order - a.order)[0];
+  const ninth = SETLIST_PERFORMANCES.filter((perf) => /9th ANNIVERSARY/.test(perf.title)).sort((a, b) => a.date.localeCompare(b.date));
+  if (ninth.length >= 2) {
+    const flow = askFlow(["9周年コンサートの1日目の最後の曲は？", "2日目も同じ曲で終わった？"]);
+    const same = lastOf(ninth[0])?.songId === lastOf(ninth[1])?.songId;
+    assertEqual([flow[1].trace.route, flow[1].text.startsWith(same ? "はい" : "いいえ")], ["frame:sameDay", true], "R26 比べ：2日目の公演で答え直して、前の答えと同じか言う");
+  }
+  // 1つの文の中の言い直し
+  const inline = askOne("しゅきぴのセンター じゃなくて ナツマトペのセンターを教えて");
+  const natsu = SONGS.find((song) => song.id === "natsumatope");
+  assertEqual(natsu.center.every((name) => inline.text.includes(name)) && !/しゅきぴ/.test(inline.text), true, "R26 言い直し：「A じゃなくて B」は B で答える");
+  assertEqual(askOne("センターが髙松瞳じゃなくて、2023年に出た表題曲は？").question !== undefined, true, "R26 言い直し：種類が違う否定は言い直しにしない（答えが出ること）");
+  // 「じゃあ2023年だとどうなる？」
+  const value = askFlow(["2022年に出た表題曲は？", "じゃあ2023年だとどうなる？"]);
+  const titles2023 = SONGS.filter((song) => String(song.releaseDate).startsWith("2023") && song.category === CATEGORY.TITLE_TRACK).map((song) => song.id).sort();
+  assertEqual([value[1].trace.route, songIdsOf(value[1])], ["frame:rebuild", titles2023], "R26 式：「〜だとどうなる？」も値を入れかえて答え直す");
+  // 県の聖地を場所の種類で絞る
+  const kind = askOne("神奈川県の聖地でライブ会場のところは？");
+  const expected = SEICHI_SEARCH_SPOTS.filter((row) => row[2] === "神奈川県" && row[4] === "ライブ会場").length;
+  assertEqual([kind.intent, (kind.text.match(/(\d+)か所/) ?? [])[1]], ["seichiAreaKind", String(expected)], "R26 聖地：県と場所の種類で絞る");
+  // 言い直しの返事（選んだあとの「ごめん、もう1人のほうだった」）
+  const sorry = askFlow(["斎藤さんの誕生日は？", "なぎさの方で", "ごめん、もう1人の斎藤さんのほうだった"]);
+  assertEqual(/樹愛羅/.test(sorry[2].text), true, "R26 返事：選んだあとの言い直しは、残りの候補");
+}
+
 export async function runQaR26Tests() {
   await loadSeedCalendarForQaTests();
   setYoutubeAppearanceSnapshotForTest(QA_FAKE_YOUTUBE);
@@ -140,4 +168,5 @@ export async function runQaR26Tests() {
   runPointerTests();
   runSongAndPeopleTests();
   runGuardAndPlaceTests();
+  runFollowUpTests();
 }

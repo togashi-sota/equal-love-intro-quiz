@@ -120,7 +120,8 @@ export function answerMemberSetQuestion(rawText, { allowSingle = false } = {}) {
   }
   // 1つ：記録の名前（「AOKIのキャンペーンキャラクターに選ばれたメンバー」）・種類の言葉（始球式・大使）で集める
   if (allowSingle) {
-    const ofRecord = /^(.{3,40}?)(に|で|の)(選ばれた|選ばれてる|出てる|出てた|出た|出演した|出演してる|参加した|参加してる|入ってる|入った|起用された|就任した|やってる|やった|担当した|担当してる)?(メンバー|人|子)(は|って|を|が)?(誰|だれ|全員|教えて|いる)?/.exec(raw);
+    // 【R26】「とちぎ未来大使を務めてるメンバー」「〜に任命されたメンバー」も記録の名前の言い方
+    const ofRecord = /^(.{3,40}?)(に|で|の|を)(選ばれた|選ばれてる|出てる|出てた|出た|出演した|出演してる|参加した|参加してる|入ってる|入った|起用された|就任した|やってる|やった|担当した|担当してる|務めてる|務めている|務めた|任命された|しているの|してる)?(メンバー|人|子)(は|って|を|が)?(誰|だれ|全員|教えて|いる)?/.exec(raw);
     // 質問の全体が「（記録）に入っているメンバーは？」の形で、記録の言い方にほかの条件が無いときだけ
     const whole = ofRecord && MEMBER_TAIL.test(raw.slice(ofRecord.index + ofRecord[1].length)) && !EXTRA_CONDITION.test(ofRecord[1]);
     const named = whole ? membersOfPhrase(ofRecord[1]) : null;

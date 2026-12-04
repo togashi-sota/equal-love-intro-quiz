@@ -80,6 +80,15 @@ const LOC_WORD = /ロケ地|ロケ(し|を|で)|撮影(地|場所|され|した|
 const ASKS_SONG = /(MV|曲)(は|って)?[？?]?$|何の曲|なんの曲|何て曲|なんて曲|どの曲|どれ|どのMV|どんなMV|何のMV|なんのMV|曲(は|って|を|が)|MV(って|は|が|も)?(ある|あります|ありますか)|あるの|ある[？?]|教えて|知りたい/i;
 const ASKS_IS_SEICHI = /聖地(なの|なん|です|って|か|に(なって|登録))/;
 const ASKS_COUNT = /何か所|何箇所|何カ所|何ヶ所|何ケ所|いくつ|何個/;
+// 【R26】聖地の場所の種類の言い方（索引の kind）
+const SPOT_KIND_WORDS = [
+  { re: /ライブ会場|ライブ(を)?(した|やった|やってる)|ライブの会場|コンサート会場|公演会場/, kinds: ["ライブ会場"], label: "ライブ会場" },
+  { re: /お店|飲食店|ご飯|ごはん|食べ|レストラン|グルメ/, kinds: ["お店", "飲食店", "カフェ", "コラボ店舗"], label: "お店" },
+  { re: /カフェ/, kinds: ["カフェ"], label: "カフェ" },
+  { re: /温泉/, kinds: ["温泉"], label: "温泉" },
+  { re: /観光地|観光スポット/, kinds: ["観光地"], label: "観光地" },
+  { re: /イベント会場/, kinds: ["イベント会場"], label: "イベント会場" },
+];
 const ASKS_ACCESS = /行き方|アクセス|どうやって行|行きたい|行ける|行っていい|行ってみたい|訪ねたい|訪問|見学|巡礼したい|めぐりたい|巡りたい/;
 
 // 【R26】場所を指す言葉（「その県」「そこ」「その場所」）を、前の答えの場所に置きかえる（前の答えに県・聖地の名前がちょうど1つあるときだけ）
@@ -147,6 +156,16 @@ export function answerSeichiQuestion(rawText, { songIds = [], memberIds = [], ex
   }
   // 1)・2) 場所から
   if (songIds.length) return null;
+  // 【R26】県・市で絞った聖地を、場所の種類（ライブ会場・お店・温泉・観光地…）でさらに絞る（「千葉県の聖地でライブ会場のところは？」）
+  const kindAsk = SPOT_KIND_WORDS.find((entry) => entry.re.test(text));
+  const areaForKind = kindAsk && /聖地|巡礼|スポット/.test(text) ? readArea(text) : null;
+  if (kindAsk && areaForKind) {
+    const inArea = areaForKind.prefecture ? SPOTS.filter((spot) => spot.prefecture === areaForKind.prefecture) : areaForKind.spots ?? [];
+    const label = areaForKind.prefecture ?? areaForKind.city;
+    const hits = inArea.filter((spot) => kindAsk.kinds.includes(spot.kind));
+    if (!hits.length) return { status: "notFound", intent: "seichiAreaKind", reason: "noData", text: `${label}の聖地に、${kindAsk.label}として登録されている場所はありません（聖地巡礼の記録）。`, ...base };
+    return { status: "answer", intent: "seichiAreaKind", text: `${label}の聖地で${kindAsk.label}は、${hits.length}か所です：${hits.slice(0, 10).map((spot) => spot.name).join("・")}${hits.length > 10 ? " など" : ""}。`, details: hits.slice(0, 12).map((spot) => `${spot.name}（${spot.kind}・${spot.prefecture}${spot.city}）`), refs: hits.slice(0, 6).map((spot) => ({ type: "spot", id: spot.spotId })), spotIds: hits.map((spot) => spot.spotId), sourceRecords: hits.slice(0, 6).map((spot) => ({ file: "js/data/seichiSpots.js", key: spot.spotId })), ...base };
+  }
   // 場所の数を聞く質問（「北海道の聖地って何か所ある？」）は、曲を聞く質問として読まない
   const asksCount = ASKS_COUNT.test(text);
   const asksSong = !asksCount && ASKS_SONG.test(text);
