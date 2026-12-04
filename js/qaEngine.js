@@ -76,7 +76,7 @@ import { answerMvQuestion, readMvRelation, filterSongsByMvRelation, mvRelationLi
 import { readArithFrame, answerArithFrame, rewriteYearHop, readAggregate, answerAggregate } from "./qaArith.js";
 import { resolveSortList, resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty, resolveSuperlativeThenAsk, rewriteWithPreviousSubject, resolveEachOfList, resolvePerformancePick } from "./qaDialogFrame.js";
 import { answerCompareNamed, readCompareAttribute, compareTwo, splitSortClause, sortMembersByAttribute } from "./qaCompare.js";
-import { readSetOp, answerSetOp, readRelativeRelease, answerRelativeRelease } from "./qaSetOps.js";
+import { readMembershipSetOp, readSetOp, answerSetOp, readRelativeRelease, answerRelativeRelease } from "./qaSetOps.js";
 import { findAnswerKindMismatch } from "./qaAnswerKind.js";
 import { splitMultiAsk } from "./qaMultiAsk.js";
 import { splitChainQuestion, chainAnchorOf } from "./qaChain.js";
@@ -1977,7 +1977,11 @@ function answerMusicTvQuery(parsed, today) {
     });
   }
   // 期間：年・月のほか、「先週」「今月」などの言い方も（カレンダーと同じ読み方）
-  const period = extractQaPeriod(raw, today) ?? (/先週|今週|来週|先月|今月|来月|昨日|今日|一昨日/.test(raw) ? resolveDateRange(raw, today) : null);
+  // 【R23】番組名のすぐ後の年（「ベストアーティスト2026」「FNS歌謡祭2026」）・かな書きの日（きのう・きょう）も期間として読む
+  // （聞かれた回の記録が無ければ、ほかの回の曲で代わりに答えない）
+  const dayWords = raw.replace(/きのう/g, "昨日").replace(/おととい/g, "一昨日").replace(/きょう/g, "今日");
+  const yearAfterName = program ? /(?:^|[^0-9])(20\d{2})(?![0-9年])/.exec(raw) : null;
+  const period = extractQaPeriod(raw, today) ?? (/先週|今週|来週|先月|今月|来月|昨日|今日|一昨日/.test(dayWords) ? resolveDateRange(dayWords, today) : null) ?? (yearAfterName ? { from: `${yearAfterName[1]}-01-01`, to: `${yearAfterName[1]}-12-31`, label: `${yearAfterName[1]}年` } : null);
   const collabWith = /(.{2,8}?)(と|との)(一緒に|コラボ|共演)/.exec(raw)?.[1]?.replace(/^.*[のでに]/, "") ?? null;
   const programMatch = (name) => !program || program.split("|").some((word) => String(name).toUpperCase().includes(word.toUpperCase()) || normalizeTerm(name).includes(normalizeTerm(word)));
   let rows = TV_APPEARANCES.filter((entry) => programMatch(entry.program) && (!period || (entry.date >= period.from && entry.date <= period.to)));
@@ -2595,7 +2599,7 @@ function decide(parsed, today) {
     return notFound("absence", "メンバーの欠席・休演の情報は、アプリに登録していません（公式サイトの NEWS で確認してください）。", { reason: "noData" });
   }
   // 【R16】「次のシングルのセンター」：予想ではなく、まだ発表されていない事実（「誰になると思う？」は予想なので答えない）
-  if (/次の(シングル|表題曲|曲|新曲)の?センター|次回作の?センター/.test(parsed.raw) && !/思う|予想|なりそう|なってほしい|願/.test(parsed.raw)) {
+  if ((/次の(シングル|表題曲|曲|新曲)の?センター|次回作の?センター/.test(parsed.raw) || (!UPCOMING_RELEASE && /(新曲|次のシングル|次の曲)(って|は)?(いつ|何月|何日)(に)?(出る|出ます|発売|リリース)/.test(parsed.raw))) && !/思う|予想|なりそう|なってほしい|願/.test(parsed.raw)) {
     return notFound("upcomingWork", "次のシングル（の発売・センター）は、アプリに登録されていません（まだ発表されていないか、まだ登録していません）。", { reason: "notYet", details: ["発表された情報は、「最新情報」や公式サイトで確かめてください。"], links: [{ label: "公式サイトの NEWS を開く", url: "https://equal-love.jp/news/" }] });
   }
   // 【R18】『』「」で書いた作品名の中の言葉（『クラスの大嫌いな女子と結婚することになった。』の「結婚」）は、推測の質問の言葉に数えない
@@ -3307,6 +3311,8 @@ function setOpTools(conversation, today, memberIds, songIds = []) {
       const words = memberTerms(member).filter((word) => word.length >= 2 || /ちゃん|さん/.test(word)).sort((a, b) => b.length - a.length);
       return words.find((word) => raw.includes(word)) ?? null;
     },
+    // 【R23】「どちらにも入っていない」の全体（人：卒業した人を入れるか）
+    universe: (scope, type) => (type === "member" ? MEMBERS.filter((member) => scope === "members" || member.status === MEMBER_STATUS.ACTIVE).map((member) => ({ id: member.id, label: member.name })) : null),
     lastMembers: () => {
       const turn = turns.find((entry) => entry.status === QA_STATUS.ANSWER);
       return turn?.frame?.byKind?.members ?? [];
@@ -5161,12 +5167,14 @@ export function answerQuestion(text, options = {}) {
         route = "setOp:mvRelation";
         guard = null;
       }
-      const setOp = relativeAnswer || mvAnswer ? null : readSetOp(original.raw, tools);
-      const combined = setOp && setOpNeeded(setOp, answer) ? answerSetOp(setOp, tools) : null;
+      // 【R23】歌っている関係（曲⇔人）の集合（差・どちらにも無い・和・積）は、決まった言い方の質問に分けて答える
+      const membershipOp = relativeAnswer || mvAnswer ? null : readMembershipSetOp(original.raw, tools);
+      const setOp = relativeAnswer || mvAnswer ? null : membershipOp ?? readSetOp(original.raw, tools);
+      const combined = setOp && (setOp.membership || setOpNeeded(setOp, answer)) ? answerSetOp(setOp, tools) : null;
       if (combined) {
         const items = combined.type === "song" ? songItems(combined.items.map((item) => SONG_BY_ID.get(item.id)).filter(Boolean)) : combined.items.map((item) => item.raw ?? { id: item.id, type: combined.type, label: item.label, search: normalizeTerm(item.label ?? "") });
         answer = result(QA_STATUS.ANSWER, "setOp", { text: combined.text, details: combined.details, guarded: true, resultSet: items.length && combined.type ? makeResultSet(combined.type, setOp.label, items, "given") : null, answerMemberIds: combined.type === "member" ? combined.items.map((item) => item.id) : undefined, answerSongId: combined.type === "song" && combined.items.length === 1 ? combined.items[0].id : null, evidence: [evidence("1つずつの質問の答え（集合の演算でまとめた）")] });
-        contextNote = `「${setOp.label}」を、${setOp.texts.length}つの質問に分けて答え、${setOp.op === "or" ? "合わせ" : setOp.op === "and" ? "両方に共通するものを選び" : "除き"}ました。`;
+        contextNote = `「${setOp.label}」を、${setOp.texts.length}つの質問に分けて答え、${setOp.op === "or" ? "合わせ" : setOp.op === "and" ? "両方に共通するものを選び" : setOp.op === "neither" ? "どちらにも入っていないものを選び" : "除き"}ました。`;
         route = `setOp:${setOp.op}`;
         guard = null;
       }
