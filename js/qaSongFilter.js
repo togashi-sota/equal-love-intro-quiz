@@ -12,6 +12,7 @@ import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
 import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { CD_SALES_SINGLES } from "./data/cdSales.js";
 import { cdBonusWorkLabel } from "./cdBonusModel.js";
+import { normalizeTerm } from "./qaText.js";
 import { makeResultSet, songItems, memberItems } from "./qaResultSet.js";
 import { TV_APPEARANCES } from "./data/tvAppearances.js";
 import { SETLIST_PERFORMANCES } from "./data/setlists.js";
@@ -214,6 +215,16 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
     } else if (/^(以外)/.test(after)) {
       add({ key: "singerNot", op: "ne", label: `${member.name}以外`, test: (song) => !(song.members ?? []).includes(member.name) }, true);
     } else unclassified += 1;
+  }
+  // 【R26】「ラストノート以外」「木漏れ日は除いて」：名前の一部が曲の名前に当たる曲を除く（人・曲の種類の否定はほかで読む）
+  const titleNegation = /([^\s、,。「」『』]{2,20}?)(?:は|を)?(以外|除いて|除く|除き|抜きで|抜いて)/.exec(raw);
+  if (titleNegation && !/センター|表題曲|全員曲|ユニット曲|ソロ|カップリング|アルバム|配信|メンバー|卒業|全員/.test(titleNegation[1]) && !membersIn(raw, entities).some((member) => raw.slice(member.index, member.index + member.length + 4).includes(titleNegation[1].slice(-2)))) {
+    const fragment = normalizeTerm(titleNegation[1].replace(/^.*(で|の|、|は|を|が)(?=.{3,}$)/, ""));
+    const hits = fragment.length >= 3 ? SONGS.filter((song) => normalizeTerm(song.title).includes(fragment)) : [];
+    if (hits.length >= 1 && hits.length <= 2) {
+      const ids = new Set(hits.map((song) => song.id));
+      add({ key: "songNot", op: "ne", label: `${hits.map((song) => `「${song.title}」`).join("・")}を除く`, test: (song) => !ids.has(song.id) }, true);
+    }
   }
   extractRelationConstraints(raw, add);
   if (/オリコン/.test(raw) && /1位|一位|首位/.test(raw)) {

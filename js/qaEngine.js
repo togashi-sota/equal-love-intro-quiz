@@ -308,6 +308,22 @@ function findEntities(loose, strict) {
 // 曲名の頭（3文字以上）で、1曲だけに決まるときだけ返す（2曲以上・短すぎるときは返さない＝推測しない）
 // 1文字の助詞では言葉の途中を切らない（「ラストノート」を「らすと｜のーと」に切って「ラスト」で決めない）。かたまりの端だけ取り除く
 const PREFIX_SPLIT = normalizePhrases(["のセンター", "センター", "何枚目", "何番目", "は何", "って何", "はいつ", "いつ", "って", "誰", "何"]).sort((a, b) => b.length - a.length);
+// 【R26】文の途中のカタカナのかたまり（「さっきのラストノートと」）：曲名の頭と同じ5文字以上で、1曲に決まればその曲（「ドライブ」のような4文字の普通の言葉は使わない）
+// （ひらがなにそろえると「ノ」が助詞の「の」と区別できないので、元の文のカタカナで探す）。ほかの曲の名前が無いときだけ使う
+function findSongsByKatakanaHead(rawText = "") {
+  const found = [];
+  // 「」『』の中（もう曲名として読んだ部分）は使わない
+  const outside = String(rawText ?? "").normalize("NFKC").replace(/[「『][^」』]*[」』]/g, " ");
+  for (const match of outside.matchAll(/[ァ-ヶー]{5,}/g)) {
+    const word = match[0];
+    // 「ラストノート以外」のように除く言葉が続くときは、曲の名前として読まない（曲の条件の「〜を除く」で読む）
+    if (/^(は|を)?(以外|除いて|除く|除き|抜きで|抜いて)/.test(outside.slice(match.index + word.length))) continue;
+    const key = normalizeTerm(word);
+    const matched = SONGS.filter((song) => song.id !== "love" && normalizeTerm(song.title).startsWith(key) && normalizeTerm(song.title) !== key);
+    if (matched.length === 1) found.push({ id: matched[0].id, chunk: key });
+  }
+  return found;
+}
 function findSongByPrefix(loose) {
   let text = loose;
   PREFIX_SPLIT.forEach((word) => (text = text.split(word).join(" ")));
@@ -368,6 +384,10 @@ export function parseQuestion(rawText) {
   if (!entities.length) {
     const prefixSong = findSongByPrefix(loose);
     if (prefixSong) entities.push({ kind: "song", ids: [prefixSong.id], start: 0, end: 0, term: prefixSong.chunk });
+  }
+  // ほかの名前（曲・人）の言葉の中にあるかたまり・もう読んだ曲は足さない
+  for (const katakanaSong of findSongsByKatakanaHead(raw)) {
+    if (!entities.some((entity) => (entity.ids ?? []).includes(katakanaSong.id) || (entity.term && (katakanaSong.chunk.includes(entity.term) || entity.term.includes(katakanaSong.chunk))))) entities.push({ kind: "song", ids: [katakanaSong.id], start: 0, end: 0, term: katakanaSong.chunk });
   }
   const memberGroups = entities.filter((entity) => entity.kind === "member");
   const songGroups = entities.filter((entity) => entity.kind === "song");
@@ -3697,6 +3717,23 @@ function resolveFollowUp(parsed, conversation) {
     const rest = parsed.raw.normalize("NFKC").trim().slice(sidePhrase.index + sidePhrase[0].length);
     return { kind: "rewrite", texts: [`${sideName}${sidePhrase[4] === "の" || !sidePhrase[4] ? "の" : sidePhrase[4]}${rest}`.replace(/のが/, "が")], note: `前の答えの${sideName}について答えています。` };
   }
+  // 【R26】前の答えが曲（1曲・一覧）のときの「その曲の2人」「その3曲のセンターの中で」：曲のセンター（「センター」と言ったとき）か歌唱メンバーの人たちから選ぶ
+  const CHOICE_ASK = /年上|年下|若い|お姉さん|早く生まれ|生まれ(が|は)?(早|遅)|遅く生まれ|背が高|背の高|背が低|背の低|身長|年齢|卒業|現役|今も/;
+  const songPeopleAsk = /(その|この|それらの|それを|その曲を)([0-9]+|[二三四五六])?(曲)?(の)?(センター|歌唱メンバー|メンバー|歌って(い)?る(人|メンバー|子|[0-9]人|[二三]人)|[0-9]人|[二三]人|ふたり)(たち)?(の中で|のうち|で|だと|の中から|は|って)?/.exec(parsed.raw.normalize("NFKC"));
+  // 「その2曲」：数が言われたときは、その数の曲（前の答えの一覧、または最近の答えに出た曲）
+  const pointedCount = songPeopleAsk?.[2] ? ({ 二: 2, 三: 3, 四: 4, 五: 5, 六: 6 }[songPeopleAsk[2]] ?? Number(songPeopleAsk[2])) : null;
+  const listSongs = conversation.lastResultSet?.type === "song" ? conversation.lastResultSet.items.map((item) => item.songId ?? item.id).filter((id) => SONG_BY_ID.has(id)) : [];
+  // 最近の答えに出た曲と、確かめた候補の曲（「お姫様」の2曲を確かめてから「その2曲」）
+  const recentSongs = [...new Set([...(conversation.refTurns ?? []).slice(0, 3).flatMap((turn) => [...(turn.primary ?? []), ...(turn.topic ?? [])]).filter((ref) => ref.type === "song" && SONG_BY_ID.has(ref.id)).map((ref) => ref.id), ...(conversation.dialog?.clarify?.candidates ?? []).map((candidate) => candidate.songId).filter((id) => id && SONG_BY_ID.has(id))])];
+  const listedSongIds = pointedCount && pointedCount >= 2
+    ? (listSongs.length === pointedCount ? listSongs : recentSongs.length >= pointedCount ? recentSongs.slice(0, pointedCount) : [])
+    : listSongs.length && !conversation.lastAnswerSongId ? listSongs : conversation.lastAnswerSongId ? [conversation.lastAnswerSongId] : [];
+  const songPeople = songPeopleAsk && listedSongIds.length && CHOICE_ASK.test(parsed.raw) ? [...new Set(listedSongIds.flatMap((id) => {
+    const song = SONG_BY_ID.get(id);
+    const names = /センター/.test(songPeopleAsk[5]) ? (song?.center ?? []).filter((name) => name !== "全員") : song?.members ?? [];
+    return names.map((name) => MEMBERS.find((member) => member.name === name)?.id).filter(Boolean);
+  }))] : [];
+  if (songPeople.length >= 2 && songPeople.length <= 12 && !parsed.memberIds.length) return { kind: "memberChoice", memberIds: songPeople };
   // 【R18】確かめたときの候補の全体を指す言葉（「その2曲、どっちが新しい？」）
   const latest = (conversation.refTurns ?? [])[0]?.primary ?? [];
   const candidateSet = rewriteCandidateSet(parsed.raw, conversation, { latestCount: Math.max(latest.filter((ref) => ref.type === "song").length, latest.filter((ref) => ref.type === "member").length) });
@@ -3827,8 +3864,8 @@ function resolveFollowUp(parsed, conversation) {
     }
   }
   // 【R18】前の答えの人たち（一覧）から比べて選ぶ（「その2人で背が高いのはどっち？」「その中で一番年上は？」）
-  const memberSetIds = conversation.lastResultSet?.type === "member" ? conversation.lastResultSet.items.map((item) => item.id) : (conversation.refTurns?.[0]?.primary ?? []).filter((ref) => ref.type === "member").map((ref) => ref.id);
-  if (memberSetIds.length >= 2 && memberSetIds.length <= 12 && !parsed.memberIds.length && /どっち|どちら|一番|いちばん|最も/.test(parsed.raw) && /年上|年下|若い|背が高|背の高|背が低|背の低|身長|年齢|卒業|現役/.test(parsed.raw) && /その|この|中で|うち|2人|二人|3人/.test(parsed.raw)) {
+  const memberSetIds = songPeople.length >= 2 ? songPeople : conversation.lastResultSet?.type === "member" ? conversation.lastResultSet.items.map((item) => item.id) : (conversation.refTurns?.[0]?.primary ?? []).filter((ref) => ref.type === "member").map((ref) => ref.id);
+  if (memberSetIds.length >= 2 && memberSetIds.length <= 12 && !parsed.memberIds.length && (/どっち|どちら|一番|いちばん|最も/.test(parsed.raw) || songPeople.length >= 2) && CHOICE_ASK.test(parsed.raw) && /その|この|中で|うち|2人|二人|3人|ふたり/.test(parsed.raw)) {
     return { kind: "memberChoice", memberIds: memberSetIds };
   }
   // 【R18】前に選んだ音楽番組の回で歌った曲（「その番組でもう1曲歌ったのは？」「その回でほかに歌った曲は？」）
@@ -4397,10 +4434,12 @@ function answerMemberChoice(memberIds, rawText, today) {
   } else if (/現役|今も|残って/.test(raw) || graduationNegated) {
     picked = members.filter((member) => member.status === MEMBER_STATUS.ACTIVE);
     reason = "今のメンバー";
-  } else if (/年上|お姉さん|早く生まれ/.test(raw) || /年下|若い|遅く生まれ/.test(raw)) {
+  } else if (/年上|お姉さん|早く生まれ|生まれ(が|は)?早|年長/.test(raw) || /年下|若い|遅く生まれ|生まれ(が|は)?遅|年少/.test(raw)) {
+    // 【R26】「生まれが早いのは」「生まれが遅いのは」も年上・年下（生まれた日の比べ）
+    const older = /年上|お姉さん|早く生まれ|生まれ(が|は)?早|年長/.test(raw);
     const known = members.filter((member) => member.birthday).sort((a, b) => a.birthday.localeCompare(b.birthday));
-    if (known.length >= 2) picked = [/年上|お姉さん|早く生まれ/.test(raw) ? known[0] : known.at(-1)];
-    reason = /年上|お姉さん|早く生まれ/.test(raw) ? "年上" : "年下";
+    if (known.length >= 2) picked = [older ? known[0] : known.at(-1)];
+    reason = older ? "年上" : "年下";
   } else if (/背が高|背の高|大きい|低い|小さい/.test(raw)) {
     const known = members.filter((member) => Number.isFinite(member.heightCm)).sort((a, b) => a.heightCm - b.heightCm);
     if (known.length >= 2) picked = [/高|大き/.test(raw) ? known.at(-1) : known[0]];
@@ -4707,9 +4746,12 @@ export function answerQuestion(text, options = {}) {
       namedPairRewritten = true;
     }
   }
-  const pairPointer = conversation && !namedPairRewritten ? /(その|この|さっきの)曲(?=と|や)|^(じゃあ|では)?[、,\s]*それ(?=と|や)/.exec(String(text ?? "").normalize("NFKC")) : null;
+  // 【R26】「さっきのラストノートとその曲だと」：指す言葉があとに来る形（「Xとその曲」）も同じ
+  const pairPointer = conversation && !namedPairRewritten ? /(その|この|さっきの)曲(?=と|や)|^(じゃあ|では)?[、,\s]*それ(?=と|や)|[とや](その|この)曲(?=だと|で|は|、|の|って|を)/.exec(String(text ?? "").normalize("NFKC")) : null;
   if (pairPointer) {
-    const pointedSongId = conversation.lastAnswerSongId ?? (conversation.subject?.kind === QA_SUBJECT_KIND.SONG ? conversation.subject.ids?.[0] : null);
+    // 【R26】一覧から1曲を選んだ答え（「いちばん最近発売されたのは」）の曲も、指す先にする（選んだ項目・前の答えの参照が1曲のとき）
+    const primarySongs = (conversation.refTurns?.[0]?.primary ?? []).filter((ref) => ref.type === "song").map((ref) => ref.id);
+    const pointedSongId = conversation.lastAnswerSongId ?? (conversation.pickedItem?.type === "song" ? conversation.pickedItem.songId ?? conversation.pickedItem.id : null) ?? (primarySongs.length === 1 ? primarySongs[0] : null) ?? (conversation.subject?.kind === QA_SUBJECT_KIND.SONG ? conversation.subject.ids?.[0] : null);
     const named = parseQuestion(text).songIds;
     if (pointedSongId && SONG_BY_ID.has(pointedSongId) && named.length === 1 && named[0] !== pointedSongId) {
       const normalized = String(text).normalize("NFKC");
@@ -5038,7 +5080,28 @@ export function answerQuestion(text, options = {}) {
         // 【R18】聞き直しの文への答えが、聞かれた種類（出身・誕生日など）に合わないときは使わない（下の、ふつうの流れの聞き直しに任せる）
         // 【R26】決まった答え方（センターだけ）で、質問の続き（センターの人の〜）を落としたときも使わない
         const mismatched = tried.status === QA_STATUS.ANSWER && Boolean(findAnswerTypeMismatch(candidate.raw, tried) || (tried.intent === "centerOfSong" && findBroadIntentLeftover(candidate.raw, tried)));
-        if ((tried.status === QA_STATUS.ANSWER || tried.status === QA_STATUS.NOT_FOUND) && !mismatched) {
+        // 【R26】センターの人についてさらに聞いている（「その曲でもう1人センターだった人は、いまどこの事務所にいる？」）：
+        // センターの答えが1人に決まったら、その人について続きを聞き直す（2段の質問）
+        if (tried.status === QA_STATUS.ANSWER && tried.intent === "centerOfSong" && mismatched) {
+          const namedInText = MEMBERS.filter((member) => String(tried.text ?? "").includes(member.name)).map((member) => member.id);
+          // 「もう1人センターだった人」：答えの2人のうち、会話で先に出た人を除いた1人
+          const mentioned = [...new Set([...(conversation.subject?.kind === QA_SUBJECT_KIND.MEMBER ? conversation.subject.ids ?? [] : []), ...(conversation.refTurns ?? []).slice(0, 3).flatMap((turn) => [...(turn.primary ?? []), ...(turn.topic ?? [])]).filter((ref) => ref.type === "member").map((ref) => ref.id)])];
+          const other = namedInText.length === 2 ? pickOtherOne(candidate.raw, namedInText, mentioned) : null;
+          const pivotId = tried.answerMemberId ?? ((tried.answerMemberIds ?? []).length === 1 ? tried.answerMemberIds[0] : namedInText.length === 1 ? namedInText[0] : other?.id ?? null);
+          const tail = /センター(を務めた|だった|に立った|の)?(子|人|メンバー|方)(が|の|は|って)[、,\s]*([^？?]{3,})/.exec(candidate.raw.normalize("NFKC"));
+          if (pivotId && tail) {
+            const asked = `${nameOf(pivotId)}${tail[3] === "が" ? "が" : tail[3] === "の" ? "の" : "は"}${tail[4]}`;
+            const inner = answerQuestion(asked, { today, noFullRewrite: true });
+            if (inner.status === QA_STATUS.ANSWER || inner.status === QA_STATUS.NOT_FOUND) {
+              parsed = parseQuestion(asked);
+              answer = { ...inner, guarded: true, answerMemberId: inner.answerMemberId ?? pivotId };
+              contextNote = `${followUp.note} ${String(tried.text ?? "").slice(0, 40)}なので、${nameOf(pivotId)}について答えています。`;
+              break;
+            }
+          }
+        }
+        // 【R26】点検で止めた「確定しません」（droppedCondition）は、下のふつうの流れ（条件の答え方・2段の質問）でも試す
+        if ((tried.status === QA_STATUS.ANSWER || (tried.status === QA_STATUS.NOT_FOUND && tried.intent !== "droppedCondition")) && !mismatched) {
           parsed = candidate;
           answer = tried;
           contextNote = followUp.note;
@@ -5052,6 +5115,14 @@ export function answerQuestion(text, options = {}) {
           parsed = parseQuestion(followUp.texts[0]);
           answer = { ...full, guarded: true };
           contextNote = followUp.note;
+        } else {
+          // ふつうの流れでも答えられないときは、聞き直しの文の「確定しません」を答えにする（前と同じ）
+          const guarded = followUp.texts.map((rewritten) => ({ rewritten, tried: decide(parseQuestion(rewritten), today) })).find((entry) => entry.tried.status === QA_STATUS.NOT_FOUND && entry.tried.intent === "droppedCondition");
+          if (guarded) {
+            parsed = parseQuestion(guarded.rewritten);
+            answer = guarded.tried;
+            contextNote = followUp.note;
+          }
         }
       }
     }
@@ -5616,6 +5687,19 @@ export function answerQuestion(text, options = {}) {
     if (single) {
       answer = result(single.status, single.intent, { ...single, guarded: true });
       route = "memberSet:single";
+    }
+  }
+  // 【R26】「その人がセンターの曲をほかにも挙げて」「ほかの曲は？」：答えの曲の一覧から、前の答えの曲（話していた曲）を除く
+  // 話していた曲＝答える前の曲（navBefore）と、最近の答え・確かめた候補に出た曲のうち、答えの一覧に入っているもの（1〜2曲のときだけ）
+  if (conversation && answer.status === QA_STATUS.ANSWER && answer.resultSet?.type === "song" && /ほか(に|の)|他(に|の)/.test(original.raw) && !/(ほか|他)(のも|も|の曲も)?(含め|入れ|込み)/.test(original.raw) && !original.songIds.length) {
+    const items = answer.resultSet.items;
+    const recent = new Set([navBefore?.songId, ...(conversation.refTurns ?? []).slice(0, 3).flatMap((turn) => [...(turn.primary ?? []), ...(turn.topic ?? [])]).filter((ref) => ref.type === "song").map((ref) => ref.id), ...(conversation.dialog?.clarify?.candidates ?? []).map((candidate) => candidate.songId)].filter(Boolean));
+    const mentioned = items.filter((item) => recent.has(item.songId ?? item.id));
+    if (mentioned.length >= 1 && mentioned.length <= 2 && items.length > mentioned.length) {
+      const rest = items.filter((item) => !mentioned.includes(item));
+      const titles = mentioned.map((item) => `「${item.label}」`).join("・");
+      answer = { ...answer, text: `${answer.text.replace(/：.*$|です。$/, "").replace(/(は、)?登録上\d+曲$/, "")}のうち、${titles}のほかは${rest.length}曲です：${rest.map((item) => `「${item.label}」`).join("・")}。`, details: (answer.details ?? []).filter((line) => !mentioned.some((item) => String(line).includes(`「${item.label}」`))), resultSet: makeResultSet("song", `${answer.resultSet.label}（${titles}のほか）`, rest, answer.resultSet.order), answerSongId: rest.length === 1 ? rest[0].songId ?? rest[0].id : null };
+      contextNote = [contextNote, `前の話に出た${titles}を除いています。`].filter(Boolean).join(" ");
     }
   }
   // 【R25】状態を聞く質問（「もう終わった？」「今も続いてる？」）で、ふつうの答えが記録（個人活動・CM・声優・舞台）を使って答えたとき：

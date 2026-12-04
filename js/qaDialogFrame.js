@@ -318,6 +318,8 @@ export function resolveEachOfList(rawText, conversation, tools) {
   const ids = [...new Set(turn.frame?.list?.kind === frameKind ? turn.frame.list.ids : turn.frame?.byKind?.[frameKind] ?? [])];
   if (ids.length < 2 || ids.length > 6 || (count && ids.length !== count)) return null;
   const rest = match[7].replace(/[？?]$/, "");
+  // 【R26】「その3曲のセンターの中で、一番年上なのは？」：1つずつ答えるのではなく、集めた人の中から選ぶ質問（会話の続きの選び方に任せる）
+  if (/(の中で|のうち|の中から|で|だと)[、,\s]*.*(年上|年下|若い|お姉さん|生まれ|背が|背の|一番|いちばん|どっち|どちら)/.test(rest) && /センター|メンバー|歌って|人/.test(rest)) return null;
   const items = ids.map((id) => {
     const name = tools.nameOf(frameKind, id);
     return name ? { id, type: frameKind === "songs" ? "song" : frameKind === "members" ? "member" : "work", name: frameKind === "songs" ? `「${name}」` : name, text: `${frameKind === "songs" ? `「${name}」` : name}の${rest}？` } : null;
