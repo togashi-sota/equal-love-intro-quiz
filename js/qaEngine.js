@@ -92,6 +92,8 @@ import { normalizeSearchText, findApproximateSubstring } from "./searchNormalize
 import { computeAge } from "./memberAge.js";
 import { buildQaActions, answerNavigationRequest } from "./qaActions.js";
 import { deriveAnswerSources } from "./qaSources.js";
+import { answerStatusQuestion, readStatusAsk, statusLeadForRefs } from "./qaStatus.js";
+import { answerSeichiQuestion } from "./qaSeichiAsk.js";
 import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList } from "./qaSetlistRel.js";
 import { hasSongRelationPhrase } from "./qaSongFilter.js";
 import { answerListOperation } from "./qaListOps.js";
@@ -4594,6 +4596,18 @@ function combineMappedAnswers(parts) {
   return result(QA_STATUS.NOT_FOUND, parts[0].answer.intent, { ...fields, reason: "noData" });
 }
 
+// 【R25】状態の質問の指す言葉（「その曲」「それ」）を、前の答えの曲名に置きかえる。指す言葉が無ければそのまま。置きかえられなければ null
+function statusQuestionText(rawText, conversation) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  const pointer = /(その|この|さっきの)(曲|MV|ミュージックビデオ)|^(じゃあ)?[、,\s]*(それ|これ)(って|は|の)/.exec(raw);
+  if (!pointer) return /(その|この)(ライブ|公演|コンサート|番組|放送|CM|仕事|活動|人|子)/.test(raw) ? null : raw;
+  const songId = conversation?.lastAnswerSongId ?? (conversation?.subject?.kind === QA_SUBJECT_KIND.SONG ? conversation.subject.ids?.[0] : null);
+  const song = songId ? SONG_BY_ID.get(songId) : null;
+  if (!song) return null;
+  const replaced = pointer[1] ? (pointer[2] === "曲" ? `「${song.title}」` : `「${song.title}」の${pointer[2]}`) : `「${song.title}」${pointer[5]}`;
+  return `${raw.slice(0, pointer.index)}${pointer[3] ?? ""}${replaced}${raw.slice(pointer.index + pointer[0].length)}`;
+}
+
 export function answerQuestion(text, options = {}) {
   const started = typeof performance !== "undefined" ? performance.now() : Date.now();
   const today = options.today ?? getTodayInJapan();
@@ -4775,6 +4789,28 @@ export function answerQuestion(text, options = {}) {
           contextNote = framed.note;
           framedRoute = framed === picked ? "frame:pick" : framed.picked ? "frame:ordinal" : "frame:retry";
         }
+      }
+    }
+    // 【R25】状態を聞く質問（「もう終わった？」「今も続いてる？」「もう発売されてる？」「確定してる情報？」）：
+    // どの記録の話か1つに決まれば、状態の言葉（開催予定・発売済み・継続中・終了・推定 など）を答えの頭に置いて答える（js/qaStatus.js）。
+    // 指す言葉（その曲・それ）は前の答えの曲に置きかえる（置きかえられなければ使わない）。確かめている途中のときは使わない
+    if (!answer && !options.noStatus && !(conversation?.pendingCandidates ?? []).length && readStatusAsk(original.raw)) {
+      const statusText = statusQuestionText(original.raw, conversation);
+      const statusParsed = statusText ? parseQuestion(statusText) : null;
+      const state = statusParsed ? answerStatusQuestion(statusText, { today, memberIds: statusParsed.memberIds, songIds: statusParsed.songIds }) : null;
+      if (state) {
+        answer = result(state.status, state.intent, { ...state, guarded: true });
+        if (statusText !== original.raw.normalize("NFKC")) contextNote = "前の答えの曲について答えています。";
+        framedRoute = "status";
+      }
+    }
+    // 【R25】聖地を場所から引く質問（場所→MV の曲・その場所は聖地か）・曲の撮影地の数・同じ県で撮った曲・訪問をおすすめしない場所の行き方・
+    // データに無い場所（js/qaSeichiAsk.js）。指す言葉で始まる続きの質問には使わない（続きの読み方に任せる）
+    if (!answer && !options.noSeichiAsk && !/^(じゃあ|では)?[、,\s]*(その|この|それ|そこ|あれ)/.test(original.raw.normalize("NFKC"))) {
+      const seichi = answerSeichiQuestion(original.raw, { songIds: original.songIds, memberIds: original.memberIds });
+      if (seichi) {
+        answer = result(seichi.status, seichi.intent, { ...seichi, guarded: true });
+        framedRoute = "seichiAsk";
       }
     }
     // 【R24】公演の曲順の関係（「アンコール前の本編の最後」「アンコールの頭」「ダンストラック明け」「メドレーのあと」「ユニットのブロックの曲数」
@@ -5450,6 +5486,12 @@ export function answerQuestion(text, options = {}) {
   if (answer.status === QA_STATUS.ANSWER && answer.intent === "eventByName") {
     const picked = pickEventDay(parsed.raw, answer.refs ?? []);
     if (picked) answer = result(QA_STATUS.ANSWER, "eventDay", { ...answer, intent: "eventDay", text: picked.text, details: [String(answer.text ?? ""), ...(answer.details ?? [])], subjectDate: picked.date, answerDate: picked.date, refs: [picked.ref] });
+  }
+  // 【R25】状態を聞く質問（「もう終わった？」「今も続いてる？」）で、ふつうの答えが記録（個人活動・CM・声優・舞台）を使って答えたとき：
+  // その記録の状態（継続中・終了・放送予定 など）の文を答えの頭に足す（答えの中身は変えない）
+  if (answer.status === QA_STATUS.ANSWER && answer.intent !== "recordStatus" && readStatusAsk(original.raw)) {
+    const lead = statusLeadForRefs(answer.refs, today, original.raw);
+    if (lead) answer = { ...answer, text: `${lead.text} ${answer.text}`, statusLabel: lead.label };
   }
   // 【R24】画面の案内だけを求める質問（「Be Selfishのコールを覚えたい」「幕張周辺の聖地」「9周年の思い出を残したい」）：
   // ふつうの答えがその画面の中身に答えていないときだけ、どの画面で見られるかを答えて、その画面を開くボタンを付ける（js/qaActions.js）

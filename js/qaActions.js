@@ -317,10 +317,25 @@ const ANSWER_COVERS = {
   calendar: /calendar|^event|birthdays|dateEvents|activitySchedule|countdown/,
   song: /^song|center|release|work|unitSongs|tracks/,
 };
+// 【R25】案内のほかに事実も聞いている質問（「〜って聖地なの？ページ見たい」「〜のロケ地って公式に発表された場所なの？」）：
+// 画面を求める言い方を外しても、聞きたいこと（何・どこ・いつ・誰・ある？・なの？）が残るか
+const NAV_PHRASES = [
+  WANT_PATTERN,
+  /(ページ|画面|図鑑|一覧|記録|カレンダー|地図|コール表)(って|は|を|で|に|が)?(ある|あります|ありますか|見(たい|せて|られる|れる)|開(いて|きたい|ける)|行きたい)[？?]?/g,
+  /どこで(見|確認|チェック|でき|わかる|分かる)[^、。？?]*/g,
+];
+const FACT_ASK = /何|なに|なん(て|の|で|曲|県|か所|人|回)|どこ|どれ|どっち|どちら|いつ|誰|だれ|いくつ|ある[？?]|あるの|あった[？?]|なの[？?]|なんだ|ですか|[るたい]の[？?]|って[？?]|か[？?]$|教えて|知りたい|(て(い)?る|た|る|い|だ|かな|っけ)[？?]\s*$/;
+export function asksFactBeyondNavigation(rawText) {
+  let text = String(rawText ?? "").normalize("NFKC");
+  NAV_PHRASES.forEach((pattern) => (text = text.replace(new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`), " ")));
+  return FACT_ASK.test(text);
+}
 export function answerNavigationRequest(question, base, { parsed = null, before = null } = {}) {
   const text = String(question || parsed?.raw || "").normalize("NFKC");
   const intent = readNavigationIntent(text);
   if (!intent.screens.length) return null;
+  // 【R25】事実も聞いている質問で、ふつうの答えが答えを出しているときは、答えの文をそのまま残す（案内のボタンは buildQaActions で足す）
+  if (base?.status === ANSWERED && base.intent !== "unknown" && asksFactBeyondNavigation(text)) return null;
   if (base && NO_ACTION_INTENTS.has(base.intent) && base.intent !== "unknown" && base.intent !== "typo") return null;
   // 確かめる答え・「登録されていません」の答え（データが無いと伝える答え）は、そのまま（案内の文で置きかえない）
   if (base?.status === "candidates" || base?.status === "notFound") return null;
