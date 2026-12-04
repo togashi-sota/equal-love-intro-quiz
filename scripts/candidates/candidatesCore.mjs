@@ -11,6 +11,8 @@
 //   live    … ライブ・ツアー・公演 と 決定・開催 の両方がある
 //   release … シングル・アルバム・配信 と 発売・リリース の両方がある
 //   goods   … グッズ と 発売・販売 の両方がある
+//   setlist … セットリスト・ライブレポート の言葉がある（2026-12-04追加）。曲順は間違えやすいので、自動では確定しない。
+//             その公演の「セットリスト確認待ち」として Issue に出すだけ（人が公式の記事で確かめて setlists.js に書く）
 
 export const CANDIDATES_SCHEMA = 1;
 export const CANDIDATES_NOTE = "確認待ちの候補（公式の最新情報の題から自動で見つけたもの。未確認・図鑑には入れていない）";
@@ -24,6 +26,7 @@ export const CANDIDATE_RULES = Object.freeze([
   { kind: "live", label: "ライブ・公演", needsMember: false, any: ["ライブ", "ツアー", "公演", "LIVE", "TOUR"], also: ["決定", "開催"] },
   { kind: "release", label: "CD・配信", needsMember: false, any: ["シングル", "アルバム", "配信", "SINGLE", "ALBUM"], also: ["発売", "リリース"] },
   { kind: "goods", label: "グッズ", needsMember: false, any: ["グッズ"], also: ["発売", "販売"] },
+  { kind: "setlist", label: "セットリスト確認待ち", needsMember: false, any: ["セットリスト", "セトリ", "SETLIST", "SET LIST", "ライブレポート", "ライブレポ", "LIVE REPORT", "公演レポート"], also: null },
 ]);
 
 // 全角・半角をそろえ、空白・中黒を除き、英字は大文字に（「CM 出演」「ＣＭ出演」も同じに扱う）

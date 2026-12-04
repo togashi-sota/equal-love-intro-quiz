@@ -19,6 +19,10 @@ export async function runReviewCandidatesTests() {
   assertEqual(matchCandidateKinds("20thシングル発売決定", []), ["release"], "候補：シングル＋発売決定");
   assertEqual(matchCandidateKinds("新グッズ発売のお知らせ", []), ["goods"], "候補：グッズ＋発売");
   assertEqual(matchCandidateKinds("ライブのお知らせ", []), [], "候補：決定・開催の無いライブの話題は拾わない");
+  // 【2026-12-04】セットリスト：自動で確定しない。公式の記事・告知の題にセットリスト・ライブレポートがあれば「確認待ち」の候補にするだけ
+  assertEqual([matchCandidateKinds("＝LOVE 全国ツアー 東京公演 セットリスト公開", []), matchCandidateKinds("「＝LOVE 10th ANNIVERSARY」ライブレポート", []), matchCandidateKinds("LIVE REPORT 公開", [])], [["setlist"], ["setlist"], ["setlist"]], "候補：セットリスト・ライブレポートの記事は「セットリスト確認待ち」");
+  const setlistIssue = describeCandidatesForIssue({ candidates: [{ isNew: true, publishedOn: "2026-12-04", kinds: ["setlist"], title: "東京公演 セットリスト", url: "https://equal-love.jp/news/detail/90020" }] });
+  assertEqual(setlistIssue.includes("［セットリスト確認待ち］東京公演 セットリスト") && setlistIssue.includes("図鑑には入れていません"), true, "候補：Issue に「セットリスト確認待ち」として出す（確定しない）");
 
   // 登録済みのもの（AOKI＝news 12508）は外す
   const registered = collectRegisteredNewsNumbers([COMMERCIALS, MEMBER_ACTIVITIES, GROUP_ACTIVITIES]);
