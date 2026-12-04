@@ -36,6 +36,7 @@ GitHub Actions「Deploy to GitHub Pages」
 ## 規約・負荷
 - robots.txt（2026-11-03 確認）：`User-agent: *` だけで、禁止の場所は無い
 - robots.txt（2026-12-04 再確認）：変わらず `User-agent: *` だけ。DISCOGRAPHY は一覧の1ページだけ（3秒空ける・20秒の時間切れ）。画像・音源・歌詞は取らない
+- 【2026-12-04 第2段】確認待ちの作品の公式の作品ページ（discography/detail/N/）を1日に最大3ページ読み（7日は読み直さない・ライブ映像は読まない・同じ getHtml で3秒空ける）、TYPE と収録曲を公式の表記のまま候補の contents に付ける。読めないときは前のまま
 - 【2026-12-04】DISCOGRAPHY の候補：CD・特典映像図鑑・discography.js・upcomingRelease.js の URL と songs.js の曲名にあるものは外す。確認状態 review: "auto"・details: "詳細未発表"。作品数が前の半分未満になったら前の候補を守る（DISCOGRAPHY_SUDDEN_DROP_RATIO）。CD 図鑑の作品一覧に「公式サイトで発表（詳細未発表）」として出す（js/autoReleaseSection.js）
 - 公式サイトのページから利用規約・転載の決まりのページは見つからなかった。事実の情報（タイトル・日付）だけを、出典のリンク付きで出す
 - 名乗る：User-Agent に「EqualLoveIntroQuiz-NewsCheck/1.0（個人のファンアプリ・アプリの URL）」
