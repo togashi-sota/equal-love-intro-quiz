@@ -1843,6 +1843,16 @@ body.has-mini-player .ps-save-bar {
   padding-inline: 10px;
   font-size: 0.78rem;
 }
+/* 【v437 総点検】狭い画面（iPhone SE など）で「新しい順・月ごと・公演ごと・場所ごと・選ぶ」が3行に折れ、写真が画面の下に押し出されていた
+   （WebKit の 320px で 126px → 82px、360〜375px は1行に）。押す所の高さ（38px）は変えない */
+@media (max-width: 389px) {
+  .ps-album-groups {
+    gap: 4px;
+  }
+  .ps-album-groups .pfe-seg-button {
+    padding-inline: 8px;
+  }
+}
 .ps-album-sections {
   display: flex;
   flex-direction: column;
@@ -1877,8 +1887,12 @@ body.has-mini-player .ps-save-bar {
     column-count: 4;
   }
 }
+/* 【v437 総点検】段組みの中の1枚は inline-block にする。block のままだと、WebKit（iPhone の Safari と同じ仕組み）で
+   下の余白（margin-bottom）が段の切れ目にかかり、4枚が「3枚と1枚」に片寄って右の列が 8px 下がった（Chromium では起きない）。
+   inline-block なら1枚が途中で分かれず、Chromium と同じ並びになる（2026-12-05 Playwright の WebKit 26.5 で確かめた） */
 .ps-masonry .ps-work-tile {
-  display: block;
+  display: inline-block;
+  vertical-align: top;
   width: 100%;
   margin: 0 0 8px;
   padding: 0;

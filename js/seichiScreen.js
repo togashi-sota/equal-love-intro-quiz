@@ -198,6 +198,9 @@ const ui = {
   mv: { query: "", status: "all", type: "all", order: "release", shown: 8 }, // MV 図鑑の検索・絞り込み（戻っても保つ）
   mvWorkId: null,
   mvSongId: null, // 【v3】MV（曲）のシーン一覧で見ている曲
+  // 【v437 総点検】ほかの画面（質問AI の案内・最近追加された情報など）から開いた見え方（mvSong ／ mvWork ／ works ／ results）。
+  // その見え方のまま［戻る］を押したら、モードの中を1つずつ上がらずに1回で元の画面へ（openSpotFromOutside と同じ）。見え方が変わったら忘れる
+  outsideView: null,
   scenes: { ...DEFAULT_SCENE_FILTERS, shown: 40 }, // 【第3段階】場面から探すの絞り込み（戻っても保つ）
   resultsShown: 60, // 一覧に出しているカードの数（RESULTS_PAGE_SIZE ずつ増える。条件が変わったら戻す）
   workMeta: null,
@@ -412,6 +415,7 @@ export function openSeichi({ returnScreen = "start", tab = null, view = null, re
     ui.pendingFocusSpotId = null; // 【v437】前に頼んだ「地図でこの場所へ」が残っていると、開いたときに現在地へ動かせないため
     ui.nearMessage = "";
     ui.myReturnScroll = null;
+    ui.outsideView = null;
   }
   if (tab && TABS.some((item) => item.id === tab)) ui.tab = tab;
   if (view === "works") {
@@ -639,6 +643,11 @@ function filtersAreActive() {
 // 画面の［戻る］：モードの中で「1つ上へ」。上が無ければ false（呼び出し側がホームなどへ戻す）
 function goUpInMain() {
   if (ui.guideOpen) return false;
+  // 【v437 総点検】ほかの画面から開いた見え方のままなら、1回で元の画面へ（false を返すと returnScreen へ移る）
+  if (ui.outsideView && ui.tab === "search" && ui.view === ui.outsideView) {
+    ui.outsideView = null;
+    return false;
+  }
   // 【v437】マイ巡礼（ふり返りの都道府県・作品・まだ行っていない場所）から開いた一覧は、［戻る］でマイ巡礼の同じ位置へ
   if (ui.tab === "search" && ui.myReturnScroll !== null && (ui.view === "results" || ui.view === "work")) {
     const y = ui.myReturnScroll;
@@ -676,6 +685,8 @@ function goUpInMain() {
 
 // さがすの見え方を変える。restore：1つ上へ戻るとき、前にその見え方で見ていた位置（スクロール）へ戻す
 function setSearchView(view, { restore = false } = {}) {
+  // 【v437 総点検】ほかの画面から開いた見え方から別の見え方へ移ったら、ふつうの［戻る］（1つずつ上へ）に戻す
+  if (ui.outsideView && view !== ui.outsideView) ui.outsideView = null;
   if (ui.tab === "search") ui.viewScroll[ui.view] = window.scrollY;
   if (!restore) ui.resultsShown = RESULTS_PAGE_SIZE;
   ui.view = SEARCH_VIEWS.has(view) ? view : "hub";
@@ -3088,6 +3099,8 @@ export function openSpotFromOutside(spotId, { returnScreen = "start" } = {}) {
 // 開けなければ false（MV 図鑑のトップのまま）
 export function openMvFromOutside({ songId = null, workId = null } = {}, { returnScreen = "start" } = {}) {
   openSeichi({ returnScreen, view: "works" });
+  // 【v437 総点検】見つからないときの MV 図鑑のトップ（works）でも、［戻る］1回で元の画面へ
+  ui.outsideView = "works";
   const catalog = mvCatalog();
   const work = (workId ? catalog.works.find((item) => item.workId === workId) : null) ?? (songId ? catalog.works.find((item) => item.songs.some((row) => row.songId === songId)) : null);
   if (!work) return false;
@@ -3096,6 +3109,7 @@ export function openMvFromOutside({ songId = null, workId = null } = {}, { retur
     ui.mvSongId = songId;
     setSearchView("mvSong");
   } else setSearchView("mvWork");
+  ui.outsideView = ui.view;
   return true;
 }
 
@@ -3119,6 +3133,7 @@ export function openSearchFromOutside({ query = "", area = "", memberId = "" } =
   }
   ui.filters = filters;
   ui.view = "results";
+  ui.outsideView = "results";
   renderMain();
   window.scrollTo(0, 0);
   return Boolean(filters.query || filters.prefecture || filters.region || filters.memberId || filters.scope !== "all");
