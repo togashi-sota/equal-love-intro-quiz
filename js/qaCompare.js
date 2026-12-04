@@ -70,7 +70,7 @@ const COMPARE_ATTRIBUTES = [
   // 【R22】「よりヒットしたのは」「売れたのは」（表題曲だけ）：その曲が表題曲の CD のオリコン初週売上で比べる
   { key: "hitMore", word: "オリコン初週売上（表題曲の CD）が多い", kind: "song", words: /^(?!.*(ビルボード|Billboard)).*(ヒット|売れ(た|て|る)|売上|売り上げ|セールス)/i, value: (id) => titleTrackSales(id), pick: "max", label: "表題曲の CD のオリコン初週売上", show: (v) => `${v}万枚` },
   // 曲：テレビ・ライブで歌った回数（「いっぱい」「多く」）は、発売の前後より先に読む
-  { key: "tvMore", word: "音楽番組で歌った回数が多い", kind: "song", words: /(テレビ|TV|音楽番組|歌番組|地上波).{0,12}(いっぱい|たくさん|多く|多い|よく)/i, value: (id) => tvCount(id), pick: "max", label: "音楽番組で歌った回数（登録上）", show: (v) => `${v}回` },
+  { key: "tvMore", word: "音楽番組で歌った回数が多い", kind: "song", words: /(テレビ|TV|音楽番組|歌番組|地上波).{0,12}(いっぱい|たくさん|多く|多い|よく)|(テレビ|TV|音楽番組|歌番組|地上波).{0,8}(回数|披露).{0,40}(多|少)/i, value: (id) => tvCount(id), pick: "max", label: "音楽番組で歌った回数（登録上）", show: (v) => `${v}回` },
   { key: "liveMore", word: "ライブで歌った回数が多い", kind: "song", words: /(ライブ|公演|コンサート|セトリ).{0,40}(いっぱい|たくさん|多く|多い|よく)/, value: (id) => liveCount(id), pick: "max", label: "曲順の記録がある公演で歌った数", show: (v) => `${v}公演` },
   { key: "peakBetter", word: "オリコン週間の最高順位（表題曲の CD）が上", kind: "song", words: PEAK_WORDS, value: (id) => titleTrackPeak(id), pick: "min", label: "表題曲の CD のオリコン週間の最高順位", show: (v) => `${v}位` },
   { key: "releasedFirst", word: "先", kind: "song", words: /(発売|リリース|配信)(日)?(が|の方が|のほうが)(早|先)|早い(ほう|方)|^早い$|先に(出|発売|リリース|配信)|早く(出|発売)|前に(出|発売)|古い|出たのが早/, value: (id) => SONG_BY_ID.get(id)?.releaseDate ?? null, pick: "min", label: "発売日", show: (v) => `${dateText(v)}発売` },
@@ -120,7 +120,7 @@ export function compareTwo(kind, ids, rawText, today, note = null) {
 
 // 質問に名前が書かれた2つを比べる（parsed：parseQuestion の結果）。当てはまらなければ null
 // 【R23】「AとB、先に卒業したのは」：2つを挙げて「〜のは」で終わる（「どっち」が無い）質問も、2つから選ぶ質問
-const PICK_ENDING = /(と|、|,)[^、,]{0,40}(のは|のって)[？?]?$/;
+const PICK_ENDING = /(と|、|,)[^、,]{0,40}(のは|のって|ほうは|方は|のほう|の方)[？?]?$/;
 // 【R23】「5thシングルと6thシングル」「20枚目と21枚目のシングル」：シングルの番号2つ
 function singlesByNumberIn(raw) {
   const numbers = [...raw.matchAll(/(\d{1,2})(?:th|st|nd|rd|枚目)/gi)].map((match) => Number(match[1]));
@@ -128,9 +128,24 @@ function singlesByNumberIn(raw) {
   const ids = numbers.map((number) => CD_BONUS_WORKS.find((work) => work.kind === "single" && work.number === number)?.workId ?? `single-${String(number).padStart(2, "0")}`);
   return ids.every((id) => WORK_BY_ID.has(id)) && ids[0] !== ids[1] ? ids : [];
 }
+// 【R23】名前を挙げた3人以上の中で一番（「諸橋沙夏・山本杏奈・大谷映美里の3人の中で一番若いのは？」）：性質の表で選ぶ（値がそろうときだけ）
+function answerSuperlativeNamed(memberIds, raw, today) {
+  if (memberIds.length < 3 || !/(の中で|のうち|の中から|で)[、,\s]*(一番|いちばん|最も)/.test(raw)) return null;
+  const attribute = readCompareAttribute(raw, "member");
+  if (!attribute) return null;
+  const values = memberIds.map((id) => ({ id, value: attribute.value(id, today) }));
+  if (values.some((entry) => entry.value === null)) return null;
+  const sorted = values.slice().sort((a, b) => (a.value < b.value ? -1 : a.value > b.value ? 1 : 0));
+  const best = attribute.pick === "max" ? sorted[sorted.length - 1] : sorted[0];
+  if (values.filter((entry) => entry.value === best.value).length > 1) return null;
+  const name = MEMBER_BY_ID.get(best.id)?.name;
+  return make("answer", "compareTwo", { text: `${memberIds.length}人の中で一番${attribute.word}${/い$/.test(attribute.word) ? "" : "な"}のは、${name}です（${attribute.show(best.value)}）。`, details: [], answerMemberIds: [best.id], answerMemberId: best.id, contextMemberIds: memberIds.filter((id) => id !== best.id), contextNote: `比べた${attribute.label}：${values.map((entry) => `${MEMBER_BY_ID.get(entry.id)?.name} ${attribute.show(entry.value)}`).join("／")}。`, evidence: [{ label: "メンバーのデータ", checkedAt: null, urls: [] }], handled: ["compare"] });
+}
 export function answerCompareNamed(parsed, today) {
   const raw = String(parsed.raw ?? "").normalize("NFKC");
   const memberIds = [...new Set(parsed.memberIds ?? [])];
+  const superlative = answerSuperlativeNamed(memberIds, raw, today);
+  if (superlative) return superlative;
   const songIds = [...new Set(parsed.songIds ?? [])];
   const numbered = !songIds.length && !memberIds.length ? singlesByNumberIn(raw) : [];
   const workIds = numbered.length ? numbered : [...new Set(parsed.workIds ?? [])];

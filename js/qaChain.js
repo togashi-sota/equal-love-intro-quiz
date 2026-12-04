@@ -59,7 +59,7 @@ export function splitChainQuestion(rawText) {
   if (TAIL_POINTER.test(tail)) return { kind: "chain", head: headQuestion(head), tail };
   const pointer = POINTER_FOR.find(([pattern]) => pattern.test(head));
   // 2段目が聞き方の言葉で終わる質問のときだけ（「〜は？」「〜いつ？」「〜誰？」）
-  if (pointer && /(は|いつ|誰|だれ|何|なに|どこ|何日|何曜日|何枚)[？?]?$|[？?]$/.test(tail) && !/^(と|も|や|か)/.test(tail)) {
+  if (pointer && (/(は|いつ|誰|だれ|何|なに|どこ|何日|何曜日|何枚)[？?]?$|[？?]$/.test(tail) || /いくつ|何歳|何センチ|何型|どこ|いつ|誰|だれ/.test(tail)) && !/^(と|も|や|か)/.test(tail)) {
     return { kind: "chain", head: headQuestion(head), tail: `${pointer[1]}${tail}` };
   }
   return null;
