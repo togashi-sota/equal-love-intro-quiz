@@ -6,6 +6,12 @@
 //     { kind: "member", memberId, focusSelector }            … メンバーのページ（focusSelector の所まで移る）
 //     { kind: "feature", action: { type: "click", selector } } … ホームの入口のボタンを押したのと同じ
 // ・新しく足すときは、この配列の先頭に1件足すだけでよい（並びは date の新しい順に自動で決まる）。
+// ・【2026-12-04 v437】次の項目は省略できる（あれば画面に出す）：
+//     change："added"（追加）／"changed"（変更）… 何が増えた・変わったか
+//     memberIds：関係するメンバーの id（js/data/members.js）… 画面に名前を出す
+//     songIds：関係する曲の id（js/data/songs.js）… 画面に曲名を出す
+//     checkedOn：公式で確かめた日（YYYY-MM-DD）… 「公式で確認：〇年〇月〇日」
+// ・公式サイトから自動で見つけたもの（人の確認前）は、ここには書かない（data/auto-feed.json から別の欄に自動で出る）。
 
 const AOKI_CARD = '[data-activity-id="campaign-character-aoki-ladies-freshers-2026"]';
 const memberLink = (label, memberId) => ({ label, target: { kind: "member", memberId, focusSelector: AOKI_CARD } });
@@ -16,6 +22,9 @@ export const APP_UPDATES = [
     version: "v431",
     date: "2026-12-04",
     title: "メンバーの「今の主な活動」に AOKI のキャンペーンキャラクター",
+    change: "added",
+    memberIds: ["otani-emiri", "oba-hana", "otoshima-risa", "takamatsu-hitomi", "noguchi-iori"],
+    checkedOn: "2026-12-04",
     description: "大谷映美里・大場花菜・音嶋莉沙・髙松瞳・野口衣織の5人が「AOKIレディースフレッシャーズ」のキャンペーンキャラクターに（＝LOVE公式の発表：2026年12月1日）。5人それぞれのページで見られます。",
     links: [
       memberLink("大谷映美里", "otani-emiri"),
@@ -30,6 +39,7 @@ export const APP_UPDATES = [
     version: "v430",
     date: "2026-12-04",
     title: "推しフォトスタジオ",
+    change: "added",
     description: "写真にフレームを付けて飾り、思い出アルバムに残せるモード。写真はこの端末の中だけに保存されます。",
     links: [{ label: "推しフォトスタジオを開く", target: { kind: "feature", action: { type: "click", selector: "#photo-studio-home-link" } } }],
   },
@@ -38,6 +48,7 @@ export const APP_UPDATES = [
     version: "v429",
     date: "2026-12-03",
     title: "聖地巡礼の場所が240か所に",
+    change: "changed",
     description: "聖地巡礼で探せる場所が240か所になりました。",
     links: [{ label: "聖地巡礼を開く", target: { kind: "feature", action: { type: "click", selector: "#seichi-home-link" } } }],
   },

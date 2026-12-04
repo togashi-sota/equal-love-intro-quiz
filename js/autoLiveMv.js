@@ -9,6 +9,8 @@
 import { CALENDAR_STATE } from "./calendarData.js";
 import { EVENT_STATUS } from "./calendarCore.js";
 import { YOUTUBE_DATA_STATE } from "./youtubeAppearanceData.js";
+// 【2026-12-04 v437】人の判断（data/review/decisions.json）で「図鑑に登録した」「却下（誤検出）」にしたものは、自動の欄に出さない
+import { autoLiveKey, autoMvKey, isAutoFeedKeyHidden } from "./autoFeedKeys.js";
 
 // ======================= ライブ（公式で発表されたライブ） =======================
 
@@ -23,7 +25,15 @@ export const AUTO_LIVE_RECENT_DAYS = 60;
 
 export function isAutoLiveTitle(title) {
   const text = String(title ?? "").normalize("NFKC");
-  return LIVE_INCLUDE.test(text) && !LIVE_EXCLUDE.test(text);
+  return LIVE_INCLUDE.test(text) && !LIVE_EXCLUDE.test(text) && !isMemberOutsideAppearance(text);
+}
+
+// 【2026-12-04 v437】メンバー個人のほかの作品への出演（題の後ろに「※メンバー名」があり、題に ＝LOVE が無い）。
+// 実例：「シャインポスト … Virtual LIVE 2027 …」※齋藤樹愛羅（公式 SCHEDULE のライブ/イベント）。＝LOVE のライブではないので、
+// 自動の「公式で発表されたライブ」・推しフォトスタジオの公演には入れない（カレンダーには今までどおり出る）
+export function isMemberOutsideAppearance(title) {
+  const text = String(title ?? "").normalize("NFKC");
+  return /※/.test(text) && !/=LOVE|イコラブ/i.test(text);
 }
 
 // 1つのツアーを会場ごとに分けすぎないための、まとめのかぎ（「」の中があればそれ、無ければ括弧・日目・公演名の後ろを除いた題）
@@ -105,7 +115,7 @@ function fetchedLine(fetchedAt) {
 // ライブ履歴の画面の欄（出すものが無い・データが古い／無いときは null）
 export function buildAutoLiveSection(snapshot, liveEvents, today) {
   if (!snapshot || snapshot.state !== CALENDAR_STATE.READY) return null;
-  const groups = buildAutoLiveGroups({ events: snapshot.events ?? [], liveEvents, today });
+  const groups = buildAutoLiveGroups({ events: snapshot.events ?? [], liveEvents, today }).filter((group) => !isAutoFeedKeyHidden(autoLiveKey(group.key)));
   if (groups.length === 0) return null;
   const section = el("section", "auto-feed-section auto-live-section");
   section.dataset.autoLive = "true";
@@ -174,7 +184,7 @@ export function findNewMvVideos({ videos = [], knownIds = new Set() }) {
 // MV 図鑑の欄（出すものが無い・データが期限切れ／無いときは null）
 export function buildAutoMvSection(snapshot, songs, ledger) {
   if (!snapshot || snapshot.state !== YOUTUBE_DATA_STATE.READY) return null;
-  const videos = findNewMvVideos({ videos: snapshot.videos ?? [], knownIds: knownMvVideoIds(songs, ledger) });
+  const videos = findNewMvVideos({ videos: snapshot.videos ?? [], knownIds: knownMvVideoIds(songs, ledger) }).filter((video) => !isAutoFeedKeyHidden(autoMvKey(video.id)));
   if (videos.length === 0) return null;
   const section = el("section", "auto-feed-section auto-mv-section");
   section.dataset.autoMv = "true";

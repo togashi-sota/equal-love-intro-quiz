@@ -164,6 +164,8 @@
     import { runAutoReleaseTests } from "./tests/autoRelease.test.js";
     // 【2026-12-04新設】ライブ履歴と聖地（新しい MV）の自動の第1段
     import { runAutoLiveMvTests } from "./tests/autoLiveMv.test.js";
+    // 【2026-12-04 v437】自動取得の索引（人の判断・台帳・情報源の状況・フォトスタジオと質問AIへ渡す形・最近追加された情報の自動の欄）
+    import { runAutoFeedTests } from "./tests/autoFeed.test.js";
     import { runSearchFeaturesTests } from "./tests/searchFeatures.test.js";
     import { runCommercialsResearchTests } from "./tests/commercialsResearch.test.js";
     import { runLyricsGroupNameTests } from "./tests/lyricsGroupName.test.js";
@@ -515,6 +517,7 @@
     await runAppUpdatesTests();
     await runAutoReleaseTests();
     await runAutoLiveMvTests();
+    await runAutoFeedTests();
     // 【2026-10-23新設】ライブ情報更新・全体検索・歌詞検索（ソースの確認でfetchを使うため完了を待つ）
     await runSearchFeaturesTests();
     // 【2026-10-23新設】CM・広告・企業コラボの過去全期間再調査

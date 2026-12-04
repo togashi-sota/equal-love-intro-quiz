@@ -53,7 +53,24 @@ GitHub Actions「Deploy to GitHub Pages」
 | 同じ Issue の「確認待ちの作品」 | 公式の DISCOGRAPHY に、アプリの CD・特典映像図鑑に無い作品がある | 作品のページで収録内容を確かめ、図鑑に足すか決める（足すのは手で。Claude に頼んでよい） |
 | 同じ Issue の「見当たらなくなった記事」 | 公式の一覧から記事が消えた（削除・差し替え） | 公式サイトで確かめる。アプリでは消さずに「見当たらない」の印を付けて出している |
 | 同じ Issue の「知らないカテゴリ」 | 公式の NEWS のカテゴリが増えた | アプリでは「その他」に入れている。必要なら js/officialNewsData.js のカテゴリに足す |
+| 同じ Issue の「確認待ち：新しく見つけたもの」（v437） | 公式サイト・公式 YouTube から、図鑑にまだ無い作品・曲・ライブ・MV・お知らせ・更新漏れを見つけた | 公式で確かめ、図鑑に足すか決める。決めたら `data/review/decisions.json` に【 】の印と state を書く（下の「確認待ちの決め方」）。同じものは次の日から並ばない |
+| Issue「＝LOVE 自動更新の状況：確認が必要です」（v437） | 公式サイト（NEWS・DISCOGRAPHY・SCHEDULE）か YouTube が数日取れていない／前の実行から50時間以上あいた | 表の「最後に取得できた日時」を見る。1日だけなら様子見。続くなら、その情報源の「困ったとき」へ。アプリは最後に取れたデータを出し続けている |
 | アプリに「最新情報の更新が止まっています」 | 8日以上、取得できていない | GitHub の［Actions］で「Deploy to GitHub Pages」が動いているか見る。YouTube の更新も止まっていれば、合図（Apps Script）のトークンを確かめる（scripts/youtube/SETUP.md） |
 
 - 手で動かす：GitHub の［Actions］→「Deploy to GitHub Pages」→［Run workflow］
 - 手元で試す（ネットを使わない）：`node scripts/news/refresh-news.mjs --trigger push --from-html <保存した HTML のフォルダ>`
+
+## 確認待ちの決め方と自動取得の索引（2026-12-04 v437）
+- 毎日の公開で、`data/auto-feed.json`（自動取得の索引）を作って公開する（git には入れない）。作るのは `scripts/candidates/find-candidates.mjs`（公式サイト・YouTube へは行かない。すでに取ったデータと図鑑のデータを突き合わせるだけ）
+  - 中身：図鑑にまだ無い作品・曲（音源の準備とは別。遊べるようにはしない）・ライブ・MV（撮影地は調査中）・公式のお知らせ（確認待ち）・図鑑の更新漏れ（開催予定のまま開催日を過ぎた 等）、情報源ごとの最後の成功の時刻
+  - 質問AI・「アプリに最近追加された情報」・推しフォトスタジオの公演の選択が読む
+- 確認待ちの決め方：`data/review/decisions.json` の decisions に1行足す（GitHub の画面で直してよい。間違えた行は使われないだけで、アプリは止まらない）
+  ```json
+  { "key": "news:12508", "state": "registered", "decidedOn": "2026-12-04", "note": "commercials.js に登録" }
+  ```
+  - registered：図鑑に登録した（アプリの自動の欄に出さない）／verified：公式で確かめた（図鑑には入れない）／on-hold：保留／rejected：誤検出（自動の欄にも出さない）
+  - key は Issue の【 】の中をそのまま写す（例 news:12508・release:123・live:1a2b3c4d・mv:動画のID・check:live-past:live-xxx）
+  - このファイルは公開サイトにも載るので、個人の情報・秘密は書かない
+- 状況を確かめる：公開中の `data/auto-feed.json` の sources、［Actions］の実行の記録の Summary、アプリの「最近追加された情報」のいちばん下の「情報の確認」
+- 公開せずに確かめる：［Actions］→［Deploy to GitHub Pages］→［Run workflow］で dry_run を on（取得・検査・索引・Issue まで動き、サイトは前のまま）
+- 手元で試す：`node scripts/candidates/find-candidates.mjs --news-file <最新情報の JSON> --calendar-file <カレンダーの JSON> --youtube-file <YouTube の JSON> --previous-file <前の索引> --feed-out data/auto-feed.json`

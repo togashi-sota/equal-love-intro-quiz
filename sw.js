@@ -524,6 +524,10 @@ const APP_SHELL_FILES = [
   "./css/appUpdates.css",
   "./js/appUpdatesPanel.js",
   "./js/data/appUpdates.js",
+  // 【2026-12-04 v437】自動取得の索引（データの本体 data/auto-feed.json は APP_SHELL に入れない。network-first）
+  "./js/autoFeedKeys.js",
+  "./js/autoFeedCore.js",
+  "./js/autoFeedData.js",
   "./js/photoStudioScreen.js",
   "./js/photoStudioStore.js",
   "./js/photoFrameModel.js",
@@ -629,7 +633,7 @@ async function youtubeDataNetworkFirst(request) {
 // 【2026-11-03追加・R11 D】＝LOVE 最新情報のデータ data/official-news.json も、YouTube のデータと同じく network-first
 // （公開のたびに作り直すので APP_SHELL に入れない。オフラインのときだけ箱のものを返す。古さはアプリが fetchedAt から出す）。
 const OFFICIAL_NEWS_DATA_CACHE_NAME = "equal-love-official-news-data";
-const OFFICIAL_NEWS_DATA_URL_PATTERN = /\/data\/(?:official-news\.json|official-schedule\.json|calendar\/official-schedule-seed\.json)$/; // 【2026-11-24】カレンダーのデータも同じ network-first
+const OFFICIAL_NEWS_DATA_URL_PATTERN = /\/data\/(?:official-news\.json|official-schedule\.json|calendar\/official-schedule-seed\.json|auto-feed\.json)$/; // 【2026-11-24】カレンダーのデータも同じ network-first・【2026-12-04 v437】自動取得の索引も
 function isOfficialNewsDataRequest(url) {
   try {
     return OFFICIAL_NEWS_DATA_URL_PATTERN.test(new URL(url).pathname);
