@@ -200,6 +200,7 @@ const ui = {
   mapClusterShown: 12, // 【v437】まとまりの一覧に出しているカードの数（［もっと見る］で増える。詳細から戻っても保つ）
   mapFittedKey: null,
   visitPanelOpen: false,
+  visitEditId: null, // 【v437】押すだけで記録した行った記録の、日付・メモを直している記録
   myMoreOpen: false,
   guideOpen: false,
   filters: { ...DEFAULT_SEICHI_FILTERS },
@@ -1457,6 +1458,17 @@ function buildMapPanel(panel) {
       h("div", { class: "seichi-map", id: "seichi-map", role: "application", "aria-label": "聖地の地図（ピンを押すと場所の説明）" }),
       h("div", { class: "seichi-map-overlay", id: "seichi-map-overlay", role: "status" }),
     ),
+    // 【v437】ピンの意味（行きたい＝♥・行った＝✓。色だけに頼らない）
+    h(
+      "ul",
+      { class: "seichi-map-legend", id: "seichi-map-legend", "aria-label": "ピンの意味" },
+      [
+        ["", "確認済み"],
+        ["is-probable", "推定"],
+        ["is-wish", "行きたい"],
+        ["is-visited", "行った"],
+      ].map(([state, label]) => h("li", {}, h("span", { class: `seichi-pin-wrap ${state}`.trim(), "aria-hidden": "true" }, h("span", { class: "seichi-pin" })), label)),
+    ),
     h("div", { class: "seichi-map-selected", id: "seichi-map-selected", "aria-live": "polite" }),
     h("div", { class: "seichi-map-unknown", id: "seichi-map-unknown", hidden: true }),
     h("p", { class: "seichi-map-credit-note", text: "地図：© OpenStreetMap contributors（地図の右下）。地図が表示できないときも、［さがす］から全部の場所を見られます。" }),
@@ -2589,6 +2601,7 @@ export function openSpot(spotId, { from = "seichi" } = {}) {
   ui.spotReturnScreen = SEICHI_SCREENS.has(from) && from !== "seichiSpot" ? from : "seichi";
   ui.checkInMessage = null;
   ui.visitPanelOpen = false;
+  ui.visitEditId = null;
   renderSpotDetail(spotId);
   ui.callbacks.navigate("seichiSpot");
   window.scrollTo(0, 0);
@@ -2805,7 +2818,20 @@ export function renderSpotDetail(spotId) {
       label: "行った",
       onClick: () => {
         ui.callbacks.playClickSound?.();
-        ui.visitPanelOpen = !ui.visitPanelOpen;
+        // 【v437】まだ行った記録が無い場所は、押すだけで「今日行った」と記録する（写真・メモ・日付の入力は要らない。すぐ取り消せる）。
+        // 日付・メモを細かく書く・GPS で確かめる・別の日を足す は、すぐ下の欄で（したい人だけ）。
+        // 訪問をおすすめしない場所は自動で記録しない（欄を開くだけ。日付を選べば記録はできる）
+        const visits = ui.store.visitsOf(spot.spotId);
+        if (visits.length === 0 && spot.visit !== "no-visit") {
+          const visit = ui.store.addVisit(spot.spotId, { date: todayInJapan(), method: "manual" });
+          ui.checkInMessage = visit
+            ? { kind: "ok", text: `今日（${formatDate(visit.date)}）行ったことを記録しました。マイ巡礼の「行った場所」に入りました。`, undoVisitId: visit.visitId }
+            : { kind: "warn", text: "記録を保存できませんでした（容量がいっぱいなど）。もう一度お試しください。" };
+          ui.visitEditId = null;
+          ui.visitPanelOpen = true;
+        } else {
+          ui.visitPanelOpen = !ui.visitPanelOpen;
+        }
         renderSpotRecords();
         if (ui.visitPanelOpen) document.getElementById("seichi-visit-panel")?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
       },
@@ -2987,9 +3013,75 @@ function buildVisitPanel(entry) {
   const message = ui.checkInMessage;
   const date = h("input", { type: "date", id: "seichi-visit-date", class: "seichi-input seichi-input--date", value: todayInJapan(), max: todayInJapan() });
   const memo = h("textarea", { id: "seichi-visit-memo", class: "seichi-textarea", rows: "2", maxlength: String(MEMO_MAX_LENGTH), placeholder: "メモ（この端末だけ。共有には入りません）" });
+  // 【v437】押すだけで記録した直後：取り消す・日付とメモを変える（その記録を直す）
+  const justAdded = message?.undoVisitId ? ui.store.visitsOf(spot.spotId).find((visit) => visit.visitId === message.undoVisitId) ?? null : null;
+  const quickParts = justAdded
+    ? [
+        h(
+          "div",
+          { class: "seichi-inline-actions seichi-visit-quick-actions", id: "seichi-visit-just-added" },
+          h("button", {
+            class: "seichi-text-button",
+            type: "button",
+            id: "seichi-visit-undo",
+            text: "取り消す",
+            onclick: () => {
+              ui.callbacks.playClickSound?.();
+              ui.store.removeVisit(justAdded.visitId);
+              ui.checkInMessage = { kind: "ok", text: "記録を取り消しました。" };
+              ui.visitEditId = null;
+              renderSpotRecords();
+            },
+          }),
+          h("button", { class: "seichi-text-button", type: "button", id: "seichi-visit-edit-new", "aria-expanded": String(ui.visitEditId === justAdded.visitId), text: "日付・メモを変える", onclick: () => { ui.visitEditId = ui.visitEditId === justAdded.visitId ? null : justAdded.visitId; renderSpotRecords(); } }),
+        ),
+        ui.visitEditId === justAdded.visitId ? visitEditForm(justAdded) : null,
+      ]
+    : [];
+  const ways = h(
+    "details",
+    { class: "seichi-visit-more", id: "seichi-visit-more" },
+    h("summary", { text: justAdded ? "別の日も記録する・GPS で確かめる" : "行った日を記録する（日付・メモ・GPS）" }),
+  );
+  put(ways, visitWaysParts(entry, date, memo, gpsAvailable));
+  if (!justAdded) ways.open = true;
   return [
-    h("p", { class: "seichi-visit-panel-title", text: "行った日を記録する" }),
     message ? h("p", { class: `seichi-inline-message${message.kind === "ok" ? " is-ok" : " is-warn"}`, role: "status", id: "seichi-checkin-message", text: message.text }) : null,
+    ...quickParts,
+    ways,
+  ];
+}
+
+// 押すだけで記録した行った記録の、日付とメモを直す欄
+function visitEditForm(visit) {
+  const date = h("input", { type: "date", id: "seichi-visit-edit-date", class: "seichi-input seichi-input--date", value: visit.date, max: todayInJapan(), "aria-label": "行った日" });
+  const memo = h("textarea", { id: "seichi-visit-edit-memo", class: "seichi-textarea", rows: "2", maxlength: String(MEMO_MAX_LENGTH), placeholder: "メモ（なくてもよい。この端末だけ）", "aria-label": "メモ" });
+  memo.value = visit.memo ?? "";
+  return h(
+    "div",
+    { class: "seichi-manual seichi-visit-edit", id: "seichi-visit-edit" },
+    h("label", { class: "seichi-field", for: date.id }, h("span", { class: "seichi-field-label", text: "行った日" }), date),
+    h("label", { class: "seichi-field", for: memo.id }, h("span", { class: "seichi-field-label", text: "メモ（なくてもよい）" }), memo),
+    h("button", {
+      class: "seichi-button seichi-button--small",
+      type: "button",
+      id: "seichi-visit-edit-save",
+      text: "保存",
+      onclick: () => {
+        ui.callbacks.playClickSound?.();
+        ui.store.updateVisit(visit.visitId, { date: date.value || visit.date, memo: memo.value });
+        ui.checkInMessage = { kind: "ok", text: `${formatDate(date.value || visit.date)}に行った記録に直しました。` };
+        ui.visitEditId = null;
+        renderSpotRecords();
+      },
+    }),
+  );
+}
+
+// 別の日・メモつき・GPS の記録の欄（buildVisitPanel の「行った日を記録する」の中身）
+function visitWaysParts(entry, date, memo, gpsAvailable) {
+  const spot = entry.spot;
+  return [
     h(
       "div",
       { class: "seichi-manual" },

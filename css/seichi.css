@@ -483,12 +483,73 @@
   background: #f08c00;
 }
 
+/* 【v437】「行きたい」と「行った」は色だけでなく形でも見分ける（前は行きたい #e64980 と ふつうのピンの濃いピンクがほぼ同じ色だった）：
+   行きたい＝濃い赤紫に白い ♥、行った＝緑に白い ✓ */
 .seichi-pin-wrap.is-wish .seichi-pin {
-  background: #e64980;
+  background: #a61e4d;
 }
 
 .seichi-pin-wrap.is-visited .seichi-pin {
-  background: var(--seichi-visited);
+  background: var(--seichi-visited, #2b8a3e);
+}
+
+.seichi-pin-wrap.is-wish .seichi-pin::after,
+.seichi-pin-wrap.is-visited .seichi-pin::after {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+  transform: rotate(45deg);
+}
+
+.seichi-pin-wrap.is-wish .seichi-pin::after {
+  content: "♥";
+}
+
+.seichi-pin-wrap.is-visited .seichi-pin::after {
+  content: "✓";
+}
+
+/* 地図の下の凡例（ピンの色と形の意味） */
+.seichi-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.74rem;
+  color: var(--seichi-sub);
+}
+.seichi-map-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.seichi-map-legend .seichi-pin-wrap {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+}
+.seichi-map-legend .seichi-pin {
+  width: 16px;
+  height: 16px;
+  margin: 2px;
+  border-width: 1.5px;
+}
+.seichi-map-legend .seichi-pin::after {
+  width: 5px;
+  height: 5px;
+}
+.seichi-map-legend .is-wish .seichi-pin::after,
+.seichi-map-legend .is-visited .seichi-pin::after {
+  width: auto;
+  height: auto;
+  font-size: 8px;
 }
 
 .seichi-pin-wrap.is-selected .seichi-pin {
