@@ -652,6 +652,20 @@ async function officialNewsDataNetworkFirst(request) {
   }
 }
 
+// 【2026-12-04 v437】キャッシュ（APP_SHELL の箱）から返すときは、見出しを「Cache-Control: no-cache」に替えて返す。
+// 箱の中の応答には、取ったときの GitHub Pages の見出し（max-age=600）がそのまま付いている。WebKit のエミュレーションでは、
+// 新しい版に切り替えて読み込み直したとき、ページの中のメモリーのキャッシュが、古い版のときに受け取った応答（max-age=600 でまだ新しい扱い）を
+// この Service Worker に聞かずに使い回し、新しい main.js と古い js/data/seichiSummary.js が混ざって、聖地の数が古いまま出た
+// （そのファイルだけ workerStart 0・5ms。新しい版の箱の中身は正しかった）。no-cache なら、使う前に必ずこの Service Worker に確かめる。
+// 中身（本文・状態）は変えない。外のホスト・不透明な応答は替えない（そもそも箱に入れていない）。
+function withNoCacheHeaders(response) {
+  if (!response || response.type === "opaque" || response.type === "opaqueredirect" || response.status === 0) return response;
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "no-cache");
+  headers.delete("Expires");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   if (shouldPassThroughRequest(event.request.url)) return;
@@ -665,7 +679,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => cachedResponse || fetch(event.request))
+    caches.match(event.request).then((cachedResponse) => (cachedResponse ? withNoCacheHeaders(cachedResponse) : fetch(event.request)))
   );
 });
 

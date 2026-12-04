@@ -226,4 +226,29 @@ export async function runServiceWorkerUpdateCheckTests() {
     reloadWhenWorkerActivated(null, () => (immediate += 1));
     assertEqual([immediate, SW_RELOAD_MAX_WAIT_MS], [2, 5000], "SWU-9: すでに有効・Service Worker が分からないときは、すぐ読み込み直す");
   }
+
+  // 10. sw.js：キャッシュから返すときは見出しを Cache-Control: no-cache に替える（WebKit のメモリーのキャッシュが古い版の応答を使い回さないように）
+  // sw.js はページから import できない（self に見張りを付ける）ので、関数の文だけを取り出して本物の Response で確かめる
+  {
+    const sw = await (await fetch("sw.js")).text();
+    const source = /function withNoCacheHeaders\(response\) \{[\s\S]*?\n\}/.exec(sw)?.[0] ?? "";
+    const withNoCacheHeaders = source ? new Function(`${source}; return withNoCacheHeaders;`)() : null;
+    assertEqual(typeof withNoCacheHeaders, "function", "SWU-10: sw.js に withNoCacheHeaders がある");
+    if (withNoCacheHeaders) {
+      const original = new Response("export const SEICHI_SHOWN_SPOT_COUNT = 260;", { status: 200, statusText: "OK", headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "max-age=600", Expires: "Fri, 04 Dec 2026 08:47:36 GMT", ETag: '"6b125cca-234"' } });
+      const changed = withNoCacheHeaders(original);
+      assertEqual(
+        [changed.status, changed.statusText, changed.headers.get("Cache-Control"), changed.headers.get("Expires"), changed.headers.get("Content-Type"), changed.headers.get("ETag"), await changed.text()],
+        [200, "OK", "no-cache", null, "application/javascript; charset=utf-8", '"6b125cca-234"', "export const SEICHI_SHOWN_SPOT_COUNT = 260;"],
+        "SWU-10: 見出しの Cache-Control だけ no-cache に替え（Expires は外す）、状態・種類・ETag・本文はそのまま"
+      );
+      const failed = Response.error();
+      assertEqual([withNoCacheHeaders(failed) === failed, withNoCacheHeaders(null)], [true, null], "SWU-10: 失敗の応答（状態 0）・応答が無いときは、そのまま返す");
+    }
+    assertEqual(
+      sw.includes("caches.match(event.request).then((cachedResponse) => (cachedResponse ? withNoCacheHeaders(cachedResponse) : fetch(event.request)))"),
+      true,
+      "SWU-10: fetch の受け持ちで、キャッシュから返すときだけ withNoCacheHeaders を通す（ネットから取るときはそのまま）"
+    );
+  }
 }
