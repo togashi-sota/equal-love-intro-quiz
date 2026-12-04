@@ -10,7 +10,7 @@
 // 【2026-12-03 公開候補（質問AI R18＋聖地巡礼）】公開中の v422 と、ローカルの作業で使った番号（R16〜R18 の v423〜v426・聖地巡礼の v422-seichi-dev1）の
 // どれとも重ならない v427 にした（統合候補1：integration/r18-seichi-release-candidate 63c15d8）。
 // 【2026-12-03 夕方 統合2（＋音楽のバックグラウンド再生）】統合候補1（v427）とも分けるため v428 にする。キャッシュの名前は番号だけで決まる
-const CACHE_VERSION = "v434";
+const CACHE_VERSION = "v435";
 const CACHE_NAME = `equal-love-intro-quiz-${CACHE_VERSION}`;
 
 // キャッシュするアプリ本体のファイル一覧。
