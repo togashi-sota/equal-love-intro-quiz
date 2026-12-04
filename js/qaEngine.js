@@ -320,7 +320,10 @@ function findSongsByKatakanaHead(rawText = "") {
     if (/^(は|を)?(以外|除いて|除く|除き|抜きで|抜いて)/.test(outside.slice(match.index + word.length))) continue;
     const key = normalizeTerm(word);
     const matched = SONGS.filter((song) => song.id !== "love" && normalizeTerm(song.title).startsWith(key) && normalizeTerm(song.title) !== key);
-    if (matched.length === 1) found.push({ id: matched[0].id, chunk: key });
+    // 続きの文字が曲名の続きと同じ（「ラストノートしか知らなぃ」）なら、曲名の書きまちがい（今までの確かめ方に任せる）
+    const following = normalizeTerm(outside.slice(match.index + word.length, match.index + word.length + 4));
+    const restOfTitle = matched.length === 1 ? normalizeTerm(matched[0].title).slice(key.length) : "";
+    if (matched.length === 1 && !(restOfTitle.length >= 2 && following.startsWith(restOfTitle.slice(0, 2)))) found.push({ id: matched[0].id, chunk: key });
   }
   return found;
 }
@@ -3727,7 +3730,11 @@ function resolveFollowUp(parsed, conversation) {
   const recentSongs = [...new Set([...(conversation.refTurns ?? []).slice(0, 3).flatMap((turn) => [...(turn.primary ?? []), ...(turn.topic ?? [])]).filter((ref) => ref.type === "song" && SONG_BY_ID.has(ref.id)).map((ref) => ref.id), ...(conversation.dialog?.clarify?.candidates ?? []).map((candidate) => candidate.songId).filter((id) => id && SONG_BY_ID.has(id))])];
   const listedSongIds = pointedCount && pointedCount >= 2
     ? (listSongs.length === pointedCount ? listSongs : recentSongs.length >= pointedCount ? recentSongs.slice(0, pointedCount) : [])
-    : listSongs.length && !conversation.lastAnswerSongId ? listSongs : conversation.lastAnswerSongId ? [conversation.lastAnswerSongId] : [];
+    : listSongs.length && !conversation.lastAnswerSongId ? listSongs : conversation.lastAnswerSongId ? [conversation.lastAnswerSongId] : conversation.subject?.kind === QA_SUBJECT_KIND.SONG && (conversation.subject.ids ?? []).length === 1 ? [conversation.subject.ids[0]] : (() => {
+      // 前の答えの参照に曲がちょうど1つ（「Queensってどのシングル？」の Queens）
+      const lastSongs = [...new Set([...(conversation.refTurns?.[0]?.primary ?? []), ...(conversation.refTurns?.[0]?.topic ?? [])].filter((ref) => ref.type === "song" && SONG_BY_ID.has(ref.id)).map((ref) => ref.id))];
+      return lastSongs.length === 1 ? lastSongs : [];
+    })();
   const songPeople = songPeopleAsk && listedSongIds.length && CHOICE_ASK.test(parsed.raw) ? [...new Set(listedSongIds.flatMap((id) => {
     const song = SONG_BY_ID.get(id);
     const names = /センター/.test(songPeopleAsk[5]) ? (song?.center ?? []).filter((name) => name !== "全員") : song?.members ?? [];
