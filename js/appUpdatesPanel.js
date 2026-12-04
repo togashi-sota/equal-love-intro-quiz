@@ -125,6 +125,8 @@ export function buildAutoUpdatesSection(items, onOpenTarget, now = new Date()) {
     const facts = [];
     const dates = item.dates?.length > 1 ? `${formatShortDate(item.dates[0], now)}〜${formatShortDate(item.dates[item.dates.length - 1], now)}` : item.date ? formatShortDate(item.date, now) : null;
     if (dates) facts.push(item.kind === "mv" ? `公開：${dates}` : item.kind === "live" ? `日付：${dates}` : `発売日：${dates}`);
+    // 自動で見つけた曲は、音源の準備とは別（遊べるようにはしない）
+    if (item.kind === "song" && item.playable !== true) facts.push("音源の準備はまだ（クイズには出ません）");
     const members = (item.memberIds ?? []).map(memberNameOf).filter(Boolean);
     if (members.length) facts.push(`メンバー：${members.join("・")}`);
     const songs = (item.songIds ?? []).map(songTitleOf).filter(Boolean);

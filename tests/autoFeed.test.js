@@ -236,6 +236,8 @@ export async function runAutoFeedTests() {
   const opened = [];
   const section = buildAutoUpdatesSection(recent, (target) => opened.push(target), next);
   assertEqual([section.querySelector("h3").textContent, section.textContent.includes("人が確かめる前の情報です"), section.textContent.includes("自動で見つけた日")], [AUTO_UPDATES_HEADING, true, true], "最近追加：自動の欄は見出し・確認前であること・見つけた日を書く");
+  const songRow = section.querySelector("[data-feed-key^='song:']");
+  assertEqual([Boolean(songRow), songRow?.textContent.includes("音源の準備はまだ（クイズには出ません）"), songRow?.querySelector("[data-song-id], .play-button, audio")], [true, true, null], "最近追加：自動で見つけた曲は「音源の準備はまだ」と書き、再生・クイズのボタンを出さない");
   section.querySelector(".app-update-link").click();
   assertEqual(opened.length === 1 && ["discography", "liveHub", "feature", "song", "calendar"].includes(opened[0].kind), true, "最近追加：自動の欄のボタンで関係する画面へ");
   assertEqual([targetForFeedLink({ screen: "cd" }).tab, targetForFeedLink({ screen: "liveHistory" }).view, targetForFeedLink({ screen: "mvBook" }).action.selector, targetForFeedLink({ screen: "member", params: {} }), targetForFeedLink({ screen: "nowhere" })], ["works", "history", "#seichi-home-mv", null, null], "最近追加：索引の行き先を、今ある画面の開き方に直す（無い行き先はボタンにしない）");
