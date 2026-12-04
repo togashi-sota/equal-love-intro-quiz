@@ -42,6 +42,13 @@ function loadScreenModule() {
 }
 
 // mode：top ／ album ／ decorate（args.file：選んだ写真）／ work（args.workId）
+// 【v437・CONTRACTS A】create：ほかの画面から「入力済み」で開く。
+//   openPhotoStudio("create", { source: "seichi" | "live" | "qa" | "album" | "home",
+//                               template: "seichi-card" | "live-card" | "oshi-card" | "matome" | "goods-card" | null,
+//                               photo: { kind: "seichi-photo", id } | null,   // 聖地巡礼の写真は読むだけ（保存するまで複製しない）
+//                               fields: { title, placeName, spotId, workTitle, songTitle, date, liveId, liveTitle, venue, memberIds } })
+//   写真が渡されていなければ「写真を選ぶ」画面（そのデザインの見本つき）→ 選ぶとすぐ完成イメージ。［戻る］で呼んだ画面へ帰る。
+//   戻り値：開けたら true、読み込めなかったら false（呼ぶ側は今までの動きに戻す）
 export async function openPhotoStudio(mode = "top", args = {}) {
   if (!context) return false;
   const from = document.body.dataset.screen || "start";

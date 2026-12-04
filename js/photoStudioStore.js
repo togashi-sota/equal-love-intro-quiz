@@ -72,6 +72,16 @@ function cleanText(value, max) {
   return typeof value === "string" ? value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, max) : "";
 }
 
+// 撮影日（YYYY-MM-DD か YYYY-MM-DDTHH:MM）。月・日・時刻がおかしいものは空にする
+function validTakenAt(value) {
+  if (typeof value !== "string" || !TAKEN_PATTERN.test(value)) return "";
+  const [y, m, d] = value.slice(0, 10).split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return "";
+  if (value.length > 10 && (Number(value.slice(11, 13)) > 23 || Number(value.slice(14, 16)) > 59)) return "";
+  return value;
+}
+
 // タグ：「#」を外し、空・同じものを除いて10個まで（1つ20文字まで）。文字列（空白・読点区切り）でも配列でも受け取る
 export function cleanTags(value) {
   const list = Array.isArray(value) ? value : typeof value === "string" ? value.split(/[\s　,、，#＃]+/) : [];
@@ -134,7 +144,7 @@ export function sanitizeWorkMeta(raw) {
     liveId: typeof raw.liveId === "string" && /^[a-z0-9-]{1,80}$/.test(raw.liveId) ? raw.liveId : "",
     tags: cleanTags(raw.tags),
     memberIds: Array.isArray(raw.memberIds) ? [...new Set(raw.memberIds.filter((id) => typeof id === "string" && /^[a-z0-9-]{1,40}$/.test(id)))].slice(0, 16) : [],
-    takenAt: typeof raw.takenAt === "string" && TAKEN_PATTERN.test(raw.takenAt) ? raw.takenAt : "",
+    takenAt: validTakenAt(raw.takenAt),
     plain: kind === "plain" || (kind === "video" && raw.plain === true),
     createdAt: isTime(raw.createdAt) ? raw.createdAt : 1,
     updatedAt: isTime(raw.updatedAt) ? raw.updatedAt : isTime(raw.createdAt) ? raw.createdAt : 1,
