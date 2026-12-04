@@ -658,7 +658,7 @@ export function describeAutoFeedForIssue(report, { runUrl = "" } = {}) {
     lines.push("", `## 確認待ち：新しく見つけたもの ${fresh.length}件`, "公式サイト・公式 YouTube から自動で見つけた、アプリの図鑑にまだ無いものです（図鑑には自動で入れていません）。");
     lines.push("判断したら `data/review/decisions.json` に【 】の中の印と state（registered＝図鑑に登録した／verified＝確かめた／on-hold＝保留／rejected＝誤検出）を書くと、アプリの自動の欄・この知らせに反映されます。", "");
     fresh.slice(0, ISSUE_MAX_LINES).forEach((item) => {
-      const when = item.dates?.length > 1 ? `${item.dates[0]}〜${item.dates.at(-1)}` : item.date ?? "日付なし";
+      const when = item.dates?.length > 1 ? `${item.dates[0]}〜${item.dates[item.dates.length - 1]}` : item.date ?? "日付なし";
       lines.push(`- 【${item.key}】［${AUTO_FEED_KINDS[item.kind] ?? item.kind}・${stateLabelOf(item)}］${issueTitleOf(item)}（${when}）`);
       lines.push(`  すること：${item.todo}${item.source?.url ? `\n  出典：${item.source.url}` : ""}`);
     });

@@ -115,3 +115,63 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
+
+/* 【2026-12-04 v437】追加・変更の札、メンバー・曲・確認日の行、自動で見つけた公式の新しい情報、情報の確認日 */
+.app-updates-section-heading {
+  margin: 12px 0 2px;
+  color: #5b3a8c;
+  font-size: 0.9rem;
+}
+
+.app-update-change {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #ffe3f0;
+  color: #b3246b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+.app-update-change--changed {
+  background: #ece3fb;
+  color: #5b3a8c;
+}
+
+.app-update-facts {
+  margin: 0 0 6px;
+  color: #666;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.app-updates-auto {
+  margin-top: 6px;
+  padding-top: 2px;
+  border-top: 2px dashed #ead9f7;
+}
+
+.app-update--auto .app-update-meta {
+  color: #b3246b;
+}
+
+.app-updates-footer {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #eee;
+}
+
+.app-updates-freshness {
+  margin: 8px 0 0;
+  color: #777;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.app-updates-freshness-warn {
+  color: #b3246b;
+}

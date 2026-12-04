@@ -165,7 +165,7 @@ export function listLiveChoices({ now = new Date(), liveEvents = LIVE_EVENTS, ca
     autoLives = feedSnapshot.items.filter((item) => item.kind === "live" && item.review !== REVIEW.REGISTERED && !isAutoFeedKeyHidden(item.key)).map((item) => ({ key: item.key, title: item.title, dates: item.dates ?? [item.date], venues: item.detail?.venues ?? [], state: item.state, url: item.source?.url ?? null }));
   } else if (calendarSnapshot?.state === CALENDAR_STATE.READY || calendarSnapshot?.state === CALENDAR_STATE.STALE) {
     autoLives = buildAutoLiveGroups({ events: calendarSnapshot.events ?? [], liveEvents, today })
-      .map((group) => ({ key: autoLiveKey(group.key), title: group.title, dates: group.dates, venues: group.venues, state: liveStateOf({ notice: group.notice, lastDate: group.dates.at(-1) }, today), url: group.url }))
+      .map((group) => ({ key: autoLiveKey(group.key), title: group.title, dates: group.dates, venues: group.venues, state: liveStateOf({ notice: group.notice, lastDate: group.dates[group.dates.length - 1] }, today), url: group.url }))
       .filter((live) => !isAutoFeedKeyHidden(live.key));
   } else autoLives = [];
   const auto = autoLives

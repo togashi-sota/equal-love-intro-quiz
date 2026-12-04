@@ -103,10 +103,12 @@ export async function runReviewCandidatesTests() {
   // 手順：外へアクセスしない・独立・失敗してもほかを止めない・図鑑のデータに書かない
   const script = await fetchText("./scripts/candidates/find-candidates.mjs");
   const core = await fetchText("./scripts/candidates/candidatesCore.mjs");
-  assertEqual(/fetch\(|https?:\/\/(?!equal-love\.jp\/news\/detail)/.test(script + core.replace(/https:\/\/equal-love\.jp\/news\/detail\/\d+/g, "")), false, "候補の手順：外へアクセスしない（fetch を使わない）");
+  // 【v437】読みに行くのは「前に公開した索引」（--previous-url で渡す自分の公開サイト）だけ。公式サイト・YouTube の URL は書かない
+  const scriptWithoutPrevious = script.replace(/async function loadPreviousFeed\(\)[\s\S]*?\n}\n/, "");
+  assertEqual([/fetch\(|https?:\/\/(?!equal-love\.jp\/news\/detail)/.test(scriptWithoutPrevious + core.replace(/https:\/\/equal-love\.jp\/news\/detail\/\d+/g, "")), /fetch\(previousUrl/.test(script), /https?:\/\//.test(script.replace(/https:\/\/equal-love\.jp\/news\/detail/g, ""))], [false, true, false], "候補の手順：公式サイト・YouTube へアクセスしない（fetch は前に公開した索引を読むときだけ）");
   assertEqual(/writeFile\([^)]*js\/data/.test(script), false, "候補の手順：図鑑のデータ（js/data）には書かない");
   const workflow = await fetchText("./.github/workflows/deploy-pages.yml");
-  const start = workflow.indexOf("- name: 確認待ちの候補を探す");
+  const start = workflow.indexOf("- name: 確認待ちの候補を探し、自動取得の索引を作る");
   const step = workflow.slice(start, workflow.indexOf("- name:", start + 10));
   assertEqual(step.includes("id: candidates") && step.includes("continue-on-error: true") && step.includes('--out "$RUNNER_TEMP/review-candidates.json"'), true, "ワークフロー：候補は独立した手順。失敗しても続ける。出力は公開しない場所");
   assertEqual(workflow.indexOf("id: news") < start && workflow.includes("steps.candidates.outputs.found == 'true'"), true, "ワークフロー：最新情報のあとに動き、新しい候補があれば最新情報の Issue で知らせる");

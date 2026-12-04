@@ -377,6 +377,8 @@ import {
 import { initSeichiEntry, openSeichiSpotFromOutside } from "./seichiEntry.js";
 import { initPhotoStudioEntry } from "./photoStudioEntry.js";
 import { initAppUpdatesPanel } from "./appUpdatesPanel.js";
+// 【2026-12-04 v437】自動取得の索引（data/auto-feed.json）：人の判断で隠すもの・質問AI・最近追加された情報・推しフォトスタジオの公演の選択が使う
+import { loadAutoFeedData } from "./autoFeedData.js";
 
 // センターお祝いポップアップのDOM要素参照と、「見た！」ボタンのイベント登録。
 // 下の「センターお祝いポップアップの表示判定」より前に用意しておく必要があるため、
@@ -6516,6 +6518,8 @@ onOfficialNewsDataChange((snapshot) => {
   else sub.textContent = "公式サイトの NEWS へ";
 });
 loadOfficialNewsData({ memberIds: new Set(MEMBERS.map((member) => member.id)) });
+// 【2026-12-04 v437】自動取得の索引（小さなファイル。読めなくてもほかは今までどおり動く）
+loadAutoFeedData();
 
 // 【2026-11-24新設】「＝LOVEカレンダー」。入口はホームの小さな行（#home-quick-row）の3つ目。
 // データ（data/official-schedule.json：公式サイトの SCHEDULE の日付・種類・タイトル・時間・出演）は、開いたときに読む（js/calendarData.js）。
