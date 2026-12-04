@@ -2157,3 +2157,36 @@ body.has-mini-player .ps-select-bar {
     align-items: center;
   }
 }
+/* 背の低い画面（iPhone SE など）：プレビューを少し低くして、デザインの一覧が［保存］の帯に隠れにくくする */
+@media (max-height: 700px) and (max-width: 899px) {
+  .pfe-canvas {
+    max-height: 36vh;
+  }
+  .ps-showcase-art {
+    max-height: 34vh;
+    min-height: 170px;
+  }
+}
+/* 道具の列（戻す・やり直す・写真を変える・もっと調整）：320px 前後でも1行に */
+.pfe-label-short {
+  display: none;
+}
+@media (max-width: 359px) {
+  .pfe-toolbar,
+  .pfe-toolbar-group {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .pfe-tool--icon {
+    min-width: 40px;
+  }
+  .pfe-tool {
+    padding-inline: 8px;
+  }
+  .pfe-label-long {
+    display: none;
+  }
+  .pfe-label-short {
+    display: inline;
+  }
+}

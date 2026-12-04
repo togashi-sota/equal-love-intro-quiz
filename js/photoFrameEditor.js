@@ -247,8 +247,13 @@ export function createFrameEditor(photo, options = {}) {
     lineIcon(ICONS.sliders),
     h("span", { text: "もっと調整" }),
   );
+  // ［写真を変える］：狭い画面（320px 前後）では「写真」だけを見せて、道具の列を1行にする（CSS の .pfe-label-long ／ short）
   const changePhoto = options.onChangePhoto
-    ? photoPickButton("写真を変える", { className: "pfe-tool", id: `${prefix}-change-photo`, icon: lineIcon(ICONS.photo), onFile: (file) => options.onChangePhoto(file) })
+    ? (() => {
+        const button = photoPickButton("写真を変える", { className: "pfe-tool pfe-tool--change", id: `${prefix}-change-photo`, icon: lineIcon(ICONS.photo), onFile: (file) => options.onChangePhoto(file) });
+        [...button.childNodes].filter((node) => node.nodeType === 3).forEach((node) => node.replaceWith(h("span", { class: "pfe-label-long", text: "写真を変える" }), h("span", { class: "pfe-label-short", text: "写真" })));
+        return button;
+      })()
     : null;
   const pairToggle = options.companion
     ? h("button", {
