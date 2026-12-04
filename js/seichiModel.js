@@ -732,3 +732,12 @@ export function sceneTitleOf(appearance) {
   if (Number.isInteger(appearance?.timeSeconds)) return `場面（${formatVideoTime(appearance.timeSeconds)} 付近）`;
   return "場面";
 }
+
+// 【v437】地図にピンを出さない場所の数（位置の詳細が分からない・訪問をおすすめしない）。重なり（両方）は「訪問をおすすめしない」に数える。
+// unknownOnly ＋ noVisit ＝ total。位置の詳細が分からない場所の全部（データの集計の「位置不明」）は unknownOnly ＋ noVisitUnknown
+export function countNotOnMap(entries) {
+  const noVisit = entries.filter((entry) => entry.spot.visit === "no-visit");
+  const unknownOnly = entries.filter((entry) => !entry.located && entry.spot.visit !== "no-visit");
+  const noVisitUnknown = noVisit.filter((entry) => entry.spot.precision === "unknown" || !Number.isFinite(entry.spot.lat) || !Number.isFinite(entry.spot.lng));
+  return { total: noVisit.length + unknownOnly.length, unknownOnly: unknownOnly.length, noVisit: noVisit.length, noVisitUnknown: noVisitUnknown.length, unknownAll: unknownOnly.length + noVisitUnknown.length };
+}

@@ -75,6 +75,7 @@ import {
   DEFAULT_SCENE_FILTERS,
   pickGuideSample,
   sceneTitleOf,
+  countNotOnMap,
 } from "./seichiModel.js";
 import { SEICHI_RECREATE_TIPS } from "./seichiOverlayCamera.js";
 import { recreateGuideBox, recreateTipsBox } from "./seichiRecreateHelp.js";
@@ -868,6 +869,11 @@ function aboutDetails() {
     { class: "seichi-about" },
     h("summary", { text: "このモードとデータについて" }),
     SEICHI_DATA_IS_SAMPLE ? h("p", { class: "seichi-about-sample", text: "いまは見本のデータ（公式に発表されたライブ会場）だけが入っています。" }) : null,
+    // 【v437】地図に出す数と出さない数（データの集計の「位置不明」と同じ数え方の数も書く。NOTES の 2）
+    (() => {
+      const counts = countNotOnMap(ui.index.entries);
+      return h("p", { id: "seichi-about-map-count", text: `地図にピンがあるのは ${total - counts.total}か所です。位置の詳細が分からない ${counts.unknownAll}か所${counts.noVisitUnknown > 0 ? `（うち ${counts.noVisitUnknown}か所は、一般の人が自由に入れるとは限らない場所）` : ""}と、一般の人が自由に入れるとは限らない場所（計 ${counts.noVisit}か所）は、地図に出さず、一覧だけに載せています。` });
+    })(),
     h("p", { text: `${total}か所（確認済み ${confirmed}・ファン調査による推定 ${total - confirmed}）。「確認済み」は公式の発表・本人の投稿・施設の公式の情報など、直接の根拠がある場所です。「ファン調査による推定」は、公開の映像や写真から一致が強いものの、公式の確認がない場所です（根拠と注意書きを添えています）。確かめられない場所は載せていません。` }),
     h("p", { text: "絵について：動画のサムネイルは YouTube から表示します（表示するときに YouTube へ接続します。アプリには保存しません）。サムネイルに、その場所が写っているとは限りません。動画が無い場所は、場所の種類を表すオリジナルの絵です（本物の写真ではありません）。X などの投稿は、押したときに元の投稿を開くだけです。" }),
     h("p", { text: "SNS に出た場所の決まり：公開の投稿で、本人が場所の名前を出したものだけを載せます。自宅や生活圏につながる場所は載せません。投稿から自動で増えることはなく、「候補 → 確認 → 掲載」の順に人が確かめてから載せます。" }),
@@ -1420,7 +1426,7 @@ function buildMapPanel(panel) {
       h("div", { class: "seichi-map-overlay", id: "seichi-map-overlay", role: "status" }),
     ),
     h("div", { class: "seichi-map-selected", id: "seichi-map-selected", "aria-live": "polite" }),
-    h("p", { class: "seichi-map-unknown", id: "seichi-map-unknown", hidden: true }),
+    h("div", { class: "seichi-map-unknown", id: "seichi-map-unknown", hidden: true }),
     h("p", { class: "seichi-map-credit-note", text: "地図：© OpenStreetMap contributors（地図の右下）。地図が表示できないときも、［さがす］から全部の場所を見られます。" }),
   );
 }
@@ -1429,15 +1435,26 @@ async function renderMapPanel() {
   const results = currentResults();
   const bannerSlot = document.getElementById("seichi-map-banner");
   if (bannerSlot) bannerSlot.replaceChildren(filterBanner({ where: "map" }));
-  const unknown = results.filter((entry) => !entry.located && entry.spot.visit !== "no-visit");
-  const noVisit = results.filter((entry) => entry.spot.visit === "no-visit");
   const unknownNote = document.getElementById("seichi-map-unknown");
   if (unknownNote) {
-    const lines = [];
-    if (unknown.length > 0) lines.push(`位置の詳細が分からないため、地図にピンを出していない場所が ${unknown.length}か所あります（［さがす］の一覧で見られます）。`);
-    if (noVisit.length > 0) lines.push(`一般の人が自由に入れるとは限らない場所 ${noVisit.length}か所は、地図にピンを出していません（作品との関係は一覧で見られます）。`);
-    unknownNote.hidden = lines.length === 0;
-    unknownNote.textContent = lines.join(" ");
+    // 【v437】前は「位置の詳細が分からない 14か所」「自由に入れるとは限らない 11か所」を別々の文で書き、
+    // データの集計の「位置不明 20」（訪問をおすすめしない場所 6か所を含む）と数が合わないように見えた。
+    // 今は合計（地図にピンが無い場所）を先に書き、内訳が足し算で合うようにする（NOTES の 2）
+    const counts = countNotOnMap(results);
+    unknownNote.hidden = counts.total === 0;
+    unknownNote.replaceChildren();
+    if (counts.total > 0) {
+      put(
+        unknownNote,
+        h("p", { class: "seichi-map-unknown-title" }, h("b", { text: `地図にピンを出していない場所：${counts.total}か所` }), "（どれも［さがす］の一覧で見られます）"),
+        h(
+          "ul",
+          { class: "seichi-map-unknown-list" },
+          counts.unknownOnly > 0 ? h("li", { text: `位置の詳細が分からない ${counts.unknownOnly}か所` }) : null,
+          counts.noVisit > 0 ? h("li", { text: `一般の人が自由に入れるとは限らない ${counts.noVisit}か所${counts.noVisitUnknown > 0 ? `（うち ${counts.noVisitUnknown}か所は位置も分からない）` : ""}` }) : null,
+        ),
+      );
+    }
   }
   // 選んでいたピン・まとまりが、今の絞り込みに無ければ外す
   const visibleIds = new Set(results.map((entry) => entry.id));

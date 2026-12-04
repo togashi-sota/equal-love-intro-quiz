@@ -430,6 +430,15 @@
   min-height: 44px;
 }
 
+/* 【v437】地図にピンを出していない場所の数（合計と内訳） */
+.seichi-map-unknown p,
+.seichi-map-unknown ul {
+  margin: 0;
+}
+.seichi-map-unknown-list {
+  padding-left: 1.2em;
+}
+
 /* ピン（画像を使わず CSS で描く。Leaflet の divIcon の中身） */
 .seichi-pin-wrap {
   background: none;
