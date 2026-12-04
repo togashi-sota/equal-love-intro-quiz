@@ -595,10 +595,12 @@ export function answerSetlistForPerformances(list, raw, today) {
         answerSongId: item.songId ?? null,
         setlistItem: { perfId: perf.id, order: item.order },
         text: `${perfLabel(perf)}（${formatDate(perf.date)}）の${position.kind === "last" ? "最後の曲" : `${position.order}曲目`}は「${item.title}」です${item.referenceOnly ? "（ファンの資料のみ）" : ""}${/センター|誰が|だれが/.test(raw) && note ? `（${note}）` : ""}。`,
-        details: [confirmedLast ? `公式・報道で確かめられた曲順では、最後は「${confirmedLast.title}」（${confirmedLast.order}曲目）です。「${item.title}」はファンの資料にだけある行です。` : null, note || null, ...setlistLines(perf).slice(0, 1)].filter(Boolean),
+        // 【R24】1曲を聞いた答えには、曲順の全体（本編の全部の曲）を並べない（答えの曲が埋もれる）。全体は［セットリストを見る］で開ける
+        details: [confirmedLast ? `公式・報道で確かめられた曲順では、最後は「${confirmedLast.title}」（${confirmedLast.order}曲目）です。「${item.title}」はファンの資料にだけある行です。` : null, note || null].filter(Boolean),
+        coverage: setlistLines(perf).slice(0, 1),
         candidates: others.map((other) => ({ label: `${perfLabel(other)}のセトリ`, question: `${other.title} ${other.dayLabel ?? ""}のセトリ`.replace(/\s+/g, " ") })),
         evidence: [{ ...evidence(), urls: (perf.sources ?? []).map((source) => source.url).slice(0, 2) }],
-        links: [],
+        links: [{ label: `「${perfLabel(perf)}」のセットリストを見る`, target: { kind: "liveHub", view: "setlistDetail", liveId: perf.liveId ?? null, performanceId: perf.id } }],
       };
     }
   }

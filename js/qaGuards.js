@@ -52,7 +52,8 @@ const SIGNALS = [
 export function findUncoveredCondition(conditions, answer, normalize) {
   if (!answer || answer.status !== "answer" || conditions.length < 2 || answer.coversAllMembers) return null;
   if (/^result/.test(answer.intent ?? "")) return null;
-  const hay = normalize([answer.text, ...(answer.details ?? []), answer.contextNote ?? "", ...(answer.checks ?? []), ...(answer.candidates ?? []).map((candidate) => candidate.label ?? "")].join("\n"));
+  // 【R24】coverage：画面には出さないが、答えを作るときに見た記録（曲順の全体など）。条件の名前が答えの元にあるかを確かめるのに使う
+  const hay = normalize([answer.text, ...(answer.details ?? []), ...(answer.coverage ?? []), answer.contextNote ?? "", ...(answer.checks ?? []), ...(answer.candidates ?? []).map((candidate) => candidate.label ?? "")].join("\n"));
   return conditions.find((condition) => !condition.names.some((name) => name && hay.includes(normalize(name)))) ?? null;
 }
 

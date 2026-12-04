@@ -12,6 +12,7 @@ import { QA_SUGGESTION_CATEGORIES } from "./data/qaSuggestions.js";
 import { buildQaAnswerView, splitLeadAsides, isQaCautionText, buildQaReportText } from "./qaAnswerView.js";
 // 【2026-12-03】マイク入力（声を文字にして入力欄に入れるだけ。答えのエンジンとは別の仕組み。自動では質問しない）
 import { attachQaVoiceInput } from "./qaVoiceInput.js";
+import { qaActionToTarget, QA_MAX_ACTIONS } from "./qaActions.js";
 
 export const QA_TITLE = "質問AI";
 // 【2026-12-03】マイク入力を足したので、「外に送らない」のが何か（答えを作ること・質問の文）と、声の扱いは別に説明することを書く
@@ -161,9 +162,25 @@ function renderAnswer() {
     });
     card.appendChild(list);
   }
-  if (answer.links.length) {
+  // 【R24】アプリ内の案内（CONTRACTS C）：答えに合った画面を開くボタン（最大2つ。行き先を確かめられたものだけ）
+  const actionTargets = (answer.actions ?? []).map((action) => ({ action, target: qaActionToTarget(action) })).filter((entry) => entry.target).slice(0, QA_MAX_ACTIONS);
+  if (actionTargets.length) {
+    const row = el("div", "qa-actions");
+    actionTargets.forEach(({ action, target }) => {
+      const button = el("button", "qa-action", `${action.label} →`);
+      button.type = "button";
+      button.dataset.screen = action.screen;
+      button.addEventListener("click", () => callbacks.onOpenTarget?.(target));
+      row.appendChild(button);
+    });
+    card.appendChild(row);
+  }
+  // 案内のボタンと同じ行き先のリンクは重ねて出さない
+  const sameTarget = (a, b) => a && b && a.kind === b.kind && ["songId", "memberId", "workId", "liveId", "spotId"].every((key) => (a[key] ?? null) === (b[key] ?? null));
+  const links = answer.links.filter((link) => !actionTargets.some(({ target }) => sameTarget(target, link.target)));
+  if (links.length) {
     const row = el("div", "qa-links");
-    answer.links.forEach((link) => {
+    links.forEach((link) => {
       if (link.url) {
         row.appendChild(externalLink("qa-link is-external", link.label, link.url));
         return;

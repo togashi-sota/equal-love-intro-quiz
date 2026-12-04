@@ -235,6 +235,32 @@
   align-items: center;
 }
 
+/* 【R24】アプリ内の案内（答えに合った画面を開く。最大2つ）：リンクより目立つピンクのボタン。指で押しやすい高さ */
+.qa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.qa-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(232, 93, 145, 0.45);
+  background: linear-gradient(180deg, #fff0f6, #ffe0ec);
+  color: #b0275f;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
 .qa-candidate-sub {
   font-size: 0.66rem;
   font-weight: 600;

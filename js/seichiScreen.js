@@ -2481,6 +2481,36 @@ export function openSpotFromOutside(spotId, { returnScreen = "start" } = {}) {
   return true;
 }
 
+// 【質問AI R24】質問AI の案内（CONTRACTS C の mvBook）から、MV 図鑑のその曲（曲が無ければその作品）を開く。［戻る］で元の画面へ。
+// 開けなければ false（MV 図鑑のトップのまま）
+export function openMvFromOutside({ songId = null, workId = null } = {}, { returnScreen = "start" } = {}) {
+  openSeichi({ returnScreen, view: "works" });
+  const catalog = mvCatalog();
+  const work = (workId ? catalog.works.find((item) => item.workId === workId) : null) ?? (songId ? catalog.works.find((item) => item.songs.some((row) => row.songId === songId)) : null);
+  if (!work) return false;
+  ui.mvWorkId = work.workId;
+  if (songId && work.songs.some((row) => row.songId === songId)) {
+    ui.mvSongId = songId;
+    setSearchView("mvSong");
+  } else setSearchView("mvWork");
+  return true;
+}
+
+// 【質問AI R24】質問AI の案内（CONTRACTS C の seichiSearch）から、聖地のさがすを言葉（query）か地域（area：都道府県・地方）で絞って開く
+export function openSearchFromOutside({ query = "", area = "", memberId = "" } = {}, { returnScreen = "start" } = {}) {
+  openSeichi({ returnScreen });
+  const filters = { ...DEFAULT_SEICHI_FILTERS };
+  if (query) filters.query = String(query);
+  if (memberId && ui.index?.membersById?.has(memberId)) filters.memberId = memberId;
+  if (PREFECTURES.includes(area)) filters.prefecture = area;
+  else if (REGIONS.includes(area)) filters.region = area;
+  ui.filters = filters;
+  ui.view = "results";
+  renderMain();
+  window.scrollTo(0, 0);
+  return Boolean(filters.query || filters.prefecture || filters.region || filters.memberId);
+}
+
 function memberChip(member) {
   return h("span", { class: "seichi-chip seichi-chip--static seichi-chip--member", style: member.memberColor?.hex ? `--member-color:${member.memberColor.hex}` : null }, h("i", { class: "seichi-chip-dot", "aria-hidden": "true" }), member.name);
 }
