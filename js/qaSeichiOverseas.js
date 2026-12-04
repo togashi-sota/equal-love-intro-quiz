@@ -86,10 +86,11 @@ export function isOverseasArea(area) {
 
 // ---- 質問を読む ----
 const OVERSEAS_WORD = /海外|外国|国外/;
-const LIVE_WORD = /ライブ|公演|コンサート|ツアー|フェス|イベント|ステージ|出演/;
+// 「出演」だけではライブと読まない（ドラマ・番組の出演と分けるため）
+const LIVE_WORD = /ライブ|公演|コンサート|ツアー|フェス|イベント|ステージ/;
 const SHOOT_WORD = /撮影|撮った|撮って|撮り|撮る|ロケ/;
 const MV_WORD = /MV|ミュージックビデオ|PV/i;
-const PLACE_WORD = /聖地|巡礼|ゆかり|場所|スポット|どこ|どの(国|都市|街|町)/;
+const PLACE_WORD = /聖地|巡礼|ゆかり|場所|スポット|どこ|どの(国|都市|街|町)|行った|訪れ|訪問/;
 const EVER_WORD = /こと(が|は|って)?(ある|あります|ない|あった)|ある[？?]?$|あるの|ありますか|あった[？?]?$|したの[？?]?$|やったの[？?]?$/;
 // 自分の旅行・予約・お金の話は答えない（旅行の予約・航空券・為替の機能は作らない）
 const TRAVEL_WORD = /航空券|飛行機|フライト|ホテル|宿|予約|為替|両替|円安|円高|ビザ|パスポート|ツアー代|旅費/;
@@ -265,8 +266,9 @@ export function answerSeichiOverseas(parsed) {
     return make("answer", "mvPlace", { text, details, mvSongIds: songs, listLabel: `${where}で撮影された MV の曲`, handled: ["mvShooting"], evidence: [fromData.length ? SEICHI_EVIDENCE : null, fromLedger.length ? LEDGER_EVIDENCE : null].filter(Boolean), actions });
   }
 
-  // 4. 聖地・場所（「イコラブの海外の聖地は？」「フランスの聖地はある？」）
-  if (q.place || q.ever) {
+  // 4. 聖地・場所（「イコラブの海外の聖地は？」「フランスの聖地はある？」「海外に行ったことある？」）。
+  //    「あるか」だけ（「韓国の歌番組に出たことある？」）では聖地の話と読まない
+  if (q.place) {
     if (!pool.length) {
       const ledger = q.codes.length ? ledgerOverseasSongs(q.codes) : ledgerOverseasSongs([]);
       return make("notFound", "seichiOverseas", {
