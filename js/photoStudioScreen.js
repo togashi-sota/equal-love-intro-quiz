@@ -22,6 +22,8 @@ import { creditsBlock, designShowcase } from "./photoStudioSamples.js";
 import { h, put, photoPickButton, lineIcon, ICONS } from "./photoDom.js";
 import { formatFrameDate, frameById, defaultFrameSettings } from "./photoFrameModel.js";
 import { readPhotoTakenDate } from "./photoExif.js";
+// 【v437 総点検】聖地巡礼の写真から飾るとき、場所の名前を入れておくための小さな索引（起動のときに全体検索で読み込み済みのファイル）
+import { SEICHI_SEARCH_SPOTS } from "./data/seichiSearchSummary.js";
 import {
   recommendDesigns,
   initialDesignSettings,
@@ -1448,6 +1450,13 @@ async function renderWork(args) {
   );
 }
 
+// 【v437 総点検】聖地巡礼の写真から飾るときも、聖地の画面から開いたとき（CONTRACTS A）と同じく、訪問日と場所の名前を最初から入れる
+// （前は日付だけで、聖地巡礼の記念の場所の欄が空だった）。名前は画面に出してよい場所の索引にあるときだけ（変えたり消したりできる）
+export function seichiPhotoFields(photo) {
+  const row = SEICHI_SEARCH_SPOTS.find((item) => item[0] === photo?.spotId);
+  return { date: photo?.date ?? "", spotId: photo?.spotId ?? "", ...(row ? { placeName: row[1] } : {}) };
+}
+
 // ---- 聖地巡礼の写真から選ぶ（読むだけ。聖地巡礼の DB は書き換えない） ----
 async function renderSeichiPick() {
   const content = ui.ctx.elements.content;
@@ -1476,7 +1485,7 @@ async function renderSeichiPick() {
         : photos.map((photo) =>
             h(
               "button",
-              { type: "button", class: "ps-work-tile", dataset: { photoId: photo.photoId }, onclick: () => push("decorate", { file: { seichiRecord: photo }, source: "seichi" }) },
+              { type: "button", class: "ps-work-tile", dataset: { photoId: photo.photoId }, onclick: () => push("decorate", { file: { seichiRecord: photo }, source: "seichi", fields: seichiPhotoFields(photo) }) },
               h("img", { src: objectUrl(photo.thumb ?? photo.blob), alt: `${formatFrameDate(photo.date)}の写真`, loading: "lazy", decoding: "async" }),
               h("span", { class: "ps-work-caption" }, h("small", { text: formatFrameDate(photo.date) })),
             ),

@@ -68,7 +68,17 @@ async function runPhotoAlbumMasonryCssTests() {
     "思い出アルバムの石垣：1枚は inline-block・上揃え・途中で分けない（WebKit で 3枚と1枚に片寄らない）");
 }
 
+// 推しフォトスタジオの「聖地巡礼で撮った写真を飾る」：訪問日と場所の名前を最初から入れる（聖地の画面から開いたとき〈CONTRACTS A〉と同じ）
+async function runSeichiPhotoFieldsTests() {
+  const { seichiPhotoFields } = await import("../js/photoStudioScreen.js");
+  assertEqual(seichiPhotoFields({ photoId: "p1", spotId: "otaru-canal", date: "2026-12-05" }), { date: "2026-12-05", spotId: "otaru-canal", placeName: "小樽運河（中央橋付近）" },
+    "聖地巡礼の写真から飾る：訪問日・場所の名前が入る");
+  assertEqual(seichiPhotoFields({ photoId: "p2", spotId: "no-such-spot", date: "2026-12-01" }), { date: "2026-12-01", spotId: "no-such-spot" },
+    "索引に無い場所（画面に出さない場所など）は名前を入れない（日付だけ）");
+}
+
 export async function runIntegrationAuditTests() {
   await runSeichiOutsideBackTests();
   await runPhotoAlbumMasonryCssTests();
+  await runSeichiPhotoFieldsTests();
 }
