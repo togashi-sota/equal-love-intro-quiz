@@ -230,99 +230,11 @@
   text-align: center;
 }
 
-/* ---- いちばん上 ---- */
-.ps-hero {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 120px;
-  padding: 14px 12px 14px 18px;
-  border: 1px solid #f3cde0;
-  border-radius: 22px;
-  background: linear-gradient(120deg, #ffd9ea 0%, #fff0f7 55%, #efe2ff 100%);
-  box-shadow: 0 14px 26px -18px rgba(200, 60, 130, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  color: var(--color-text);
-  -webkit-tap-highlight-color: transparent;
-}
-.ps-hero:active {
-  transform: scale(0.985);
-}
-.ps-hero .ps-button-texts {
-  order: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-.ps-hero .ps-button-texts b {
-  font-size: 1.45rem;
-  font-weight: 900;
-  color: #c2255c;
-}
-.ps-hero .ps-button-texts small {
-  font-size: 0.82rem;
-  font-weight: 700;
-  line-height: 1.5;
-  color: #6b3d57;
-}
-.ps-hero-art {
-  order: 2;
-  flex: none;
-  width: clamp(96px, 32%, 150px);
-}
-.ps-hero-art svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.ps-top-links {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.ps-tile {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 64px;
-  padding: 10px 12px;
-  border: 1.5px solid var(--ps-line, #f2c6d9);
-  border-radius: 16px;
-  background: #fff;
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.ps-tile .ps-icon {
-  width: 24px;
-  height: 24px;
-  color: #ff4f96;
-}
-.ps-tile-texts {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.ps-tile-texts b {
-  font-size: 0.95rem;
-  font-weight: 800;
-}
-.ps-tile-texts small,
+/* ---- いちばん上（v437 で作り直し。下の【v437】を見る） ---- */
 .ps-top-count {
   font-size: 0.74rem;
   font-weight: 700;
   color: var(--ps-sub, #7a5a6e);
-}
-@media (max-width: 359px) {
-  .ps-top-links {
-    grid-template-columns: 1fr;
-  }
-  .ps-hero .ps-button-texts b {
-    font-size: 1.25rem;
-  }
 }
 
 /* ---- 保存・書き出しのボタン ---- */
@@ -952,28 +864,12 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-photo-hero,
-  .ps-hero {
+  .home-photo-hero {
     transition: none;
   }
 }
 
 /* ===== 第2段階：コラージュ・アルバムの整理・動画・ストーリー（2026-12-03） ===== */
-.ps-tile .ps-button-texts {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.ps-tile .ps-button-texts b {
-  font-size: 0.95rem;
-  font-weight: 800;
-}
-.ps-tile .ps-button-texts small {
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--ps-sub, #7a5a6e);
-}
 .ps-top-more {
   display: flex;
   flex-wrap: wrap;
@@ -1390,9 +1286,10 @@ body[data-screen="photoStudio"] .game-frame {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: clamp(220px, 78vw, 400px);
-  max-height: 46vh;
-  min-height: 210px;
+  /* 主な3つのボタンが iPhone の1画面に入る大きさ（画面の高さの 4割まで） */
+  height: clamp(200px, 70vw, 380px);
+  max-height: 40vh;
+  min-height: 190px;
   padding: 12px;
   border-radius: 22px;
   background:
@@ -1515,6 +1412,8 @@ body[data-screen="photoStudio"] .game-frame {
 .ps-showcase-credit {
   margin: 0;
   padding: 0 8px;
+  font-size: 0.66rem;
+  line-height: 1.5;
   text-align: center;
 }
 .ps-first-tip {

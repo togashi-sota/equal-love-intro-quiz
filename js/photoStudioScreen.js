@@ -313,7 +313,6 @@ function renderTop() {
     content,
     h("p", { class: "ps-lead ps-concept", id: "ps-concept", text: STUDIO_CONCEPT }),
     showcase.element,
-    firstTip,
     h(
       "div",
       { class: "ps-main-actions", id: "ps-main-actions" },
@@ -336,6 +335,8 @@ function renderTop() {
         h("button", { type: "button", class: "ps-main ps-main--sub", id: "ps-open-album", onclick: () => push("album", {}) }, albumIcon, h("span", { class: "ps-main-texts" }, h("b", { text: "思い出アルバム" }), count)),
       ),
     ),
+    // 初めての案内は主な3つのボタンの下（ボタンが iPhone の1画面に入るように）
+    firstTip,
     recent,
     h(
       "div",
@@ -1046,7 +1047,7 @@ async function renderBackup() {
       { class: "ps-save-panel" },
       h("p", { class: "px-title", text: "バックアップを書き出す" }),
       h("p", { class: "ps-note", text: "フォトスタジオの写真・作品（フレームの設定・コラージュ）・アルバム・ストーリー・メモを、1つのファイル（.json）にします。機種変更やブラウザのデータ削除に備えて、ときどき書き出して、端末のファイル・クラウドに残してください。" }),
-      h("p", { class: "ps-notice ps-notice--warn", id: "ps-backup-video-note", text: `動画はこのファイルに入りません${videoCount > 0 ? `（いま動画の作品が ${videoCount}件あります）` : ""}。動画は、動画の画面の［元の動画を書き出す］で1本ずつ端末に戻せます。元の動画は端末の写真アプリに残してください。` }),
+      h("p", { class: "ps-notice ps-notice--warn", id: "ps-backup-video-note", text: `動画はこのファイルに入りません${videoCount > 0 ? `（いま動画の作品が ${videoCount}件あります）` : ""}。動画は、動画の画面の［元の動画を書き出す］で1本ずつ端末に戻せます。アプリに戻すときは、思い出アルバムの［＋ 追加］で動画を選ぶと、そのまま保存できます（飾りは付け直し）。元の動画は端末の写真アプリに残してください。` }),
       exportButton,
       exportStatus,
     ),

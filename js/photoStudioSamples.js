@@ -1,10 +1,10 @@
 // 推しフォトスタジオの「フレームの見本」（2026-12-03新設・第2段階）。開いたときだけ読み込む。
-// 写真をまだ選んでいないとき（トップ・空のアルバム・このモードについて）に、本物の写真（Wikimedia Commons の自由な写真。
-// js/data/photoStudioSamples.js）でフレームの見本を見せる。写真を選んだあとは、その人の写真で見本を出す（js/photoFrameEditor.js）。
+// 写真をまだ選んでいないとき（トップの完成例・写真を選ぶ画面・このモードについて）に、本物の写真（Wikimedia Commons の自由な写真。
+// js/data/photoStudioSamples.js）で完成例を見せる。写真を選んだあとは、その人の写真で見本を出す（js/photoFrameEditor.js）。
 // canvas に入れるのは、アプリの中（assets/samples/）に置いた画像だけ（外のサイトの画像は入れない）。
 // 一覧が空・画像が読めない（オフラインで、まだ一度も読んでいない など）ときは、アプリの中で描いたイラストの見本に戻る。
 import { PHOTO_STUDIO_SAMPLES } from "./data/photoStudioSamples.js";
-import { FRAMES, CLASSIC_FRAME_IDS, defaultFrameSettings, defaultCollageSettings, frameById } from "./photoFrameModel.js";
+import { defaultFrameSettings, defaultCollageSettings, frameById } from "./photoFrameModel.js";
 import { renderFramePreview, renderCollagePreview, loadFrameFonts } from "./photoFrameRender.js";
 import { h } from "./photoDom.js";
 
@@ -121,25 +121,6 @@ export function creditLine(sample, { short = false } = {}) {
 export function creditsBlock(samples = PHOTO_STUDIO_SAMPLES, { id = "ps-sample-credits" } = {}) {
   if (samples.length === 0) return h("p", { class: "ps-credit", id, text: "見本はアプリの中で描いたイラストです。" });
   return h("p", { class: "ps-credit", id }, "見本の写真の出典：", ...samples.flatMap((sample, index) => [index > 0 ? "　" : null, creditLine(sample)]).filter(Boolean));
-}
-
-// 6種類のフレームの見本を横に並べる（本物の写真が使えればそれで、無ければイラストで）。戻り値：要素（あとから描く）
-export function frameSampleStrip({ id = "ps-sample-strip", sampleIndex = 0, onPick = null } = {}) {
-  const strip = h("div", { class: "ps-sample-strip", id, role: "list", "aria-label": "フレームの見本" });
-  const credit = h("div", { class: "ps-sample-credit" });
-  const wrap = h("div", { class: "ps-sample" }, strip, credit);
-  loadSamplePhoto(sampleIndex).then((photo) => {
-    FRAMES.filter((frame) => CLASSIC_FRAME_IDS.includes(frame.id)).forEach((frame) => {
-      const canvas = h("canvas", { class: "ps-sample-canvas", "aria-hidden": "true" });
-      const settings = defaultFrameSettings(frame.id, { date: "2026-12-03" });
-      if (frame.text) settings.text = { ...settings.text, show: true, title: "思い出の日", sub: "" };
-      renderFramePreview(canvas, settings, photo, { maxLong: 260 });
-      strip.append(h(onPick ? "button" : "div", { class: "ps-sample-item", role: "listitem", type: onPick ? "button" : null, dataset: { frame: frame.id }, onclick: onPick ? () => onPick(frame.id) : null }, canvas, h("span", { text: frame.label })));
-    });
-    wrap.dataset.kind = photo.sample ? "photo" : "illustration";
-    credit.replaceChildren(photo.sample ? h("p", { class: "ps-credit" }, "見本の写真：", creditLine(photo.sample)) : h("p", { class: "ps-credit", text: "見本はイラストです。あなたの写真を選ぶと、その写真で見本が出ます。" }));
-  });
-  return wrap;
 }
 
 // ---- 【v437】トップの「完成例」：大きく・横にスワイプで切りかえる ----
