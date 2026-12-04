@@ -272,6 +272,9 @@ export function initSeichiScreen(elements, callbacks) {
   }
   // 【v437 海外】海外の場所が1つでもあるときだけ、［すべて・国内・海外］を出す（無ければ画面は今までと同じ）
   ui.hasOverseas = ui.index.entries.some((entry) => entry.overseas);
+  // 【v437】地図を開いたときの現在地は、初めは持たない（メモリーだけ・モードを出たら忘れる）
+  ui.mapStartPosition = null;
+  ui.mapStartToken += 1;
 
   // 【UX v2】保存された絞り込みは読まない（開いたら、いつも全部の場所から。知らないうちに絞られている状態を作らない）
   ui.filters = { ...DEFAULT_SEICHI_FILTERS };
@@ -406,6 +409,7 @@ export function openSeichi({ returnScreen = "start", tab = null, view = null, re
     ui.mapClusterShown = MAP_CLUSTER_PAGE_SIZE;
     ui.mapSelectedId = null;
     ui.mapFittedKey = null;
+    ui.pendingFocusSpotId = null; // 【v437】前に頼んだ「地図でこの場所へ」が残っていると、開いたときに現在地へ動かせないため
     ui.nearMessage = "";
     ui.myReturnScroll = null;
   }
