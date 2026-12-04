@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 316 件（youtube 89・live 87・mv 70・event 16・tv 15・magazine 10・sns 9・collab 8・radio 7・exhibition 3・ad 2）
+// 【件数】登場 351 件（youtube 92・live 87・mv 75・tv 28・event 22・sns 16・magazine 10・collab 8・radio 7・ad 3・exhibition 3）
+// 【v4 の追加（2026-12-04）】調査担当 S4 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した（C:\EqualLove-seichi-research\v4\verify\merge4.mjs・判断と理由は v4\VERIFY_LOG_V4.md）。既存の spotId は変えていない。
 // 【v2 の追加（2026-12-03）】調査担当 S1・S2・S3 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した
 //   （C:\EqualLove-seichi-research\v2\verify\merge.mjs ・判断と理由は v2\VERIFY_LOG.md）。既存の spotId は変えていない。
 //
@@ -8358,5 +8359,1040 @@ export const SEICHI_APPEARANCES = [
         "url": "https://mantan-web.jp/article/20261128dog00m200020000a.html"
       }
     ]
+  },
+  {
+    "appearanceId": "nihon-univ-cst-funabashi-campus--koibito-ijou-suki-miman",
+    "spotId": "nihon-univ-cst-funabashi-campus",
+    "kind": "mv",
+    "title": "＝LOVE「恋人以上、好き未満」MV",
+    "date": "2025-01-28",
+    "songIds": [
+      "koibito-ijou-suki-miman"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=p-jc9qMpBb4",
+    "timeSeconds": null,
+    "scene": "大学のキャンパスを舞台にした場面（大学の構内のため場所の細部は出さない）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "日本大学理工学部の公式 X（2025-02-14）が「ロケ地として撮影協力」と投稿。MV の説明欄の Special thanks にも大学名。キャンパスが船橋であることは、同じシングルの「超特急逃走中」の大学の投稿と、ファンのロケ地調査による",
+    "sources": [
+      {
+        "label": "日本大学理工学部 公式 X（2025-02-14）",
+        "url": "https://x.com/NihonUniv_CST/status/1890242098500366806"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「恋人以上、好き未満」（説明欄）",
+        "url": "https://www.youtube.com/watch?v=p-jc9qMpBb4"
+      }
+    ],
+    "sceneTitle": "キャンパスでの場面"
+  },
+  {
+    "appearanceId": "nihon-univ-cst-funabashi-campus--chotokkyu-tousouchu",
+    "spotId": "nihon-univ-cst-funabashi-campus",
+    "kind": "mv",
+    "title": "＝LOVE「超特急逃走中」MV",
+    "date": "2025-02-27",
+    "songIds": [
+      "chotokkyu-tousouchu"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=d20dEAtbL08",
+    "timeSeconds": null,
+    "scene": "キャンパスの中を逃げ回る場面（大学の構内のため場所の細部は出さない）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "日本大学理工学部の公式 X（2025-02-28）が「船橋キャンパスが撮影協力」と投稿。MV の説明欄の Special thanks にも大学名",
+    "sources": [
+      {
+        "label": "日本大学理工学部 公式 X（2025-02-28）",
+        "url": "https://x.com/NihonUniv_CST/status/1895310748022427863"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「超特急逃走中」（説明欄）",
+        "url": "https://www.youtube.com/watch?v=d20dEAtbL08"
+      }
+    ],
+    "sceneTitle": "キャンパスを逃げ回る場面"
+  },
+  {
+    "appearanceId": "koei-veritas-school--kimi-no-dai-3-button",
+    "spotId": "koei-veritas-school",
+    "kind": "mv",
+    "title": "＝LOVE「君の第3ボタン」MV",
+    "date": "2024-03-05",
+    "songIds": [
+      "kimi-no-dai-3-button"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=xmo-UbsUZE4",
+    "timeSeconds": null,
+    "scene": "卒業式の日の学校を舞台にした MV（学校によると、全編を校内で撮影）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "学校の公式ブログ（2024-04-05）が MV 撮影への協力と、使った場所・全編を校内で撮ったことを書いている",
+    "sources": [
+      {
+        "label": "光英VERITAS中学校・高等学校 公式ブログ（2024-04-05）",
+        "url": "https://www.veritas.ed.jp/blog/2024/04/post-329.html"
+      }
+    ],
+    "sceneTitle": "卒業式の日の学校"
+  },
+  {
+    "appearanceId": "kait-hiroba--kono-sora-ga-trigger",
+    "spotId": "kait-hiroba",
+    "kind": "mv",
+    "title": "＝LOVE「この空がトリガー」MV",
+    "date": "2023-01-27",
+    "songIds": [
+      "kono-sora-ga-trigger"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=20QJax8CwQo",
+    "timeSeconds": null,
+    "scene": "大学の広場でのダンスの場面（説明欄の Location cooperation による。どの場面かは公式の文に無い）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "MV の説明欄に「Location cooperation：神奈川工科大学 KAIT広場」",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「この空がトリガー」（説明欄）",
+        "url": "https://www.youtube.com/watch?v=20QJax8CwQo"
+      }
+    ],
+    "sceneTitle": "大学の広場でのダンス"
+  },
+  {
+    "appearanceId": "king-seimen-oji--ramen-walker-tv2-242",
+    "spotId": "king-seimen-oji",
+    "kind": "tv",
+    "title": "ラーメンWalkerTV2 第242回「キング製麺」（CS フジテレビ）",
+    "date": null,
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "番組に初めて出演した回で、スペシャルゲストとして店を訪れる（2019 年 9 月ごろの放送。正確な放送日は確かめていない）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "ラーメンWalker 公式の番組ページに、王子の「キング製麺」の回のスペシャルゲストとして大谷映美里",
+    "sources": [
+      {
+        "label": "ラーメンWalker 公式（ラーメンWalkerTV2 第242回）",
+        "url": "https://ramen.walkerplus.com/tv/242"
+      }
+    ],
+    "sceneTitle": "番組でラーメンを味わう"
+  },
+  {
+    "appearanceId": "ramen-maikagura-chitosefunabashi--ramen-wo-taberu-5",
+    "spotId": "ramen-maikagura-chitosefunabashi",
+    "kind": "tv",
+    "title": "ラーメンを食べる。#5 らーめん MAIKAGURA（BS-TBS）",
+    "date": "2024-01-03",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "店の一日に密着した最後に、出来たての一杯を黙々と味わう",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "BS-TBS の番組公式ページの放送一覧に店名と大谷映美里",
+    "sources": [
+      {
+        "label": "BS-TBS「ラーメンを食べる。」公式ページ",
+        "url": "https://bs.tbs.co.jp/entertainment/ramenwotaberu/"
+      },
+      {
+        "label": "TV LIFE（2023-12-27 の放送告知）",
+        "url": "https://www.tvlife.jp/variety/648667"
+      }
+    ],
+    "sceneTitle": "密着の最後に一杯を味わう"
+  },
+  {
+    "appearanceId": "aeon-laketown--hirunandesu-2026-10-27",
+    "spotId": "aeon-laketown",
+    "kind": "tv",
+    "title": "ヒルナンデス！（日本テレビ）ランキングだらけツアー in イオンレイクタウン",
+    "date": "2026-10-27",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "大きなショッピングモールを、人気ランキングを頼りに食べ歩き・買い物して回るロケ（VTR 出演）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "番組公式ページの 10 月 27 日の題名に「ランキングだらけツアー in イオンレイクタウン」、＝LOVE 公式 X が同じ日の大谷映美里の VTR 出演を告知、本人の X に「越谷で」のロケ（どれも検証役が確認）。番組の公式の文で、大谷映美里がこのコーナーに出たことは確かめていない（組み合わせによる推定）",
+    "sources": [
+      {
+        "label": "日本テレビ「ヒルナンデス！」公式（10月27日の放送内容の題名）",
+        "url": "https://www.ntv.co.jp/hirunan/articles/3081z8kacqtsppgk6ws9.html"
+      },
+      {
+        "label": "＝LOVE 公式 X（2026-10-23：大谷映美里の VTR 出演の告知）",
+        "url": "https://x.com/Equal_LOVE_12/status/2113496890788773915"
+      },
+      {
+        "label": "大谷映美里 公式 X（2026-10-26：越谷でのロケ）",
+        "url": "https://x.com/otani_emiri/status/2114587543018807802"
+      },
+      {
+        "label": "＝LOVE 公式サイト（出演情報）",
+        "url": "https://equal-love.jp/news/detail/12297"
+      }
+    ],
+    "post": {
+      "url": "https://x.com/otani_emiri/status/2114587543018807802",
+      "author": "大谷映美里 公式X",
+      "postedAt": "2026-10-26",
+      "platform": "x",
+      "accessible": true
+    },
+    "sceneTitle": "ランキングを頼りに食べ歩き"
+  },
+  {
+    "appearanceId": "ichikawa-zoo--takamatsu-x-2026",
+    "spotId": "ichikawa-zoo",
+    "kind": "sns",
+    "title": "髙松瞳 公式X（市川市動植物園）",
+    "date": "2026-04-06",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": "https://x.com/takamatsuhitomi/status/2041108754016665958",
+    "timeSeconds": null,
+    "scene": "雨の日に動物園を訪れたことを報告した投稿（訪れた日は「先日」とだけ書かれている）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿の本文に施設名（X の埋め込み用の公開データで確認。写真・本文は写していない）",
+    "sources": [
+      {
+        "label": "髙松瞳 公式 X（2026-04-06）",
+        "url": "https://x.com/takamatsuhitomi/status/2041108754016665958"
+      }
+    ],
+    "post": {
+      "url": "https://x.com/takamatsuhitomi/status/2041108754016665958",
+      "author": "髙松瞳 公式X",
+      "postedAt": "2026-04-06",
+      "platform": "x",
+      "accessible": true
+    },
+    "sceneTitle": "雨の日の動物園"
+  },
+  {
+    "appearanceId": "meiji-jingu-stadium--takiwaki-x-2026",
+    "spotId": "meiji-jingu-stadium",
+    "kind": "sns",
+    "title": "瀧脇笙古 公式X（神宮球場でヤクルト対 DeNA を観戦）",
+    "date": "2026-05-03",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "応援する横浜 DeNA ベイスターズの試合を神宮球場で観戦した",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "報道（Full-Count・中日スポーツ）が本人の X の観戦報告を伝えている。投稿そのものは開けていない",
+    "sources": [
+      {
+        "label": "Full-Count（2026-05-04）",
+        "url": "https://full-count.jp/2026/05/04/post1955126/"
+      },
+      {
+        "label": "中日スポーツ（相川七瀬と神宮で観戦）",
+        "url": "https://www.chunichi.co.jp/article/1276852"
+      }
+    ],
+    "post": {
+      "url": null,
+      "author": "瀧脇笙古 公式X",
+      "postedAt": "2026-05-03",
+      "platform": "x",
+      "accessible": false
+    },
+    "sceneTitle": "神宮球場で野球観戦"
+  },
+  {
+    "appearanceId": "universal-studios-japan--unihalo-webcm-2026",
+    "spotId": "universal-studios-japan",
+    "kind": "ad",
+    "title": "ユニバーサル・スタジオ・ジャパン「ユニハロ」新 Web CM（キャンペーンソング「地獄の底でズッ友 feat.齋藤樹愛羅」）",
+    "date": "2026-09-04",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ハロウィーン・ホラー・ナイトの学生向けキャンペーン「ユニハロ」の Web CM に出演し、キャンペーンソングを歌う（CM の撮影場所は公式の文に無い）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイト・公式 X（2026-09-04）が新 Web CM への出演を告知。本人の X（同日）もキャンペーンソングを歌っていると投稿（X の埋め込み用の公開データで確認）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（2026-09-04 の出演情報）",
+        "url": "https://equal-love.jp/news/detail/11918"
+      },
+      {
+        "label": "＝LOVE 公式 X（2026-09-04）",
+        "url": "https://x.com/Equal_LOVE_12/status/2095815728612229450"
+      },
+      {
+        "label": "齋藤樹愛羅 公式 X（2026-09-04）",
+        "url": "https://x.com/saitou_kiara/status/2095802357347123678"
+      }
+    ],
+    "sceneTitle": "ハロウィーンの Web CM"
+  },
+  {
+    "appearanceId": "universal-studios-japan--saito-insta-2026",
+    "spotId": "universal-studios-japan",
+    "kind": "sns",
+    "title": "齋藤樹愛羅 Instagram（初めてのユニハロ）",
+    "date": "2026-11-04",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ハロウィーンの時期のパークを訪れ、ホラーのアトラクションに乗ったことを報告した投稿",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "本人の Instagram（2026-11-04）の投稿をモデルプレスが施設名と一緒に報じている。投稿そのものは見つけられず開けていない（推定）",
+    "sources": [
+      {
+        "label": "モデルプレス（2026-11-06：齋藤樹愛羅の Instagram の投稿）",
+        "url": "https://mdpr.jp/news/detail/4871464"
+      }
+    ],
+    "post": {
+      "url": null,
+      "author": "齋藤樹愛羅 公式Instagram",
+      "postedAt": "2026-11-04",
+      "platform": "instagram",
+      "accessible": false
+    },
+    "sceneTitle": "ハロウィーンのパーク"
+  },
+  {
+    "appearanceId": "miyajima-itsukushima--tabiran-tv-10",
+    "spotId": "miyajima-itsukushima",
+    "kind": "tv",
+    "title": "広島ホームテレビ開局55周年特番「旅ランTV」#10 宮島編",
+    "date": "2025-11-25",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "桟橋前から商店街を通って厳島神社まで走る。人力車・もみじ饅頭の手焼き体験・潮が引いたときの大鳥居の下など（放送は 11/25 深夜＝11/26 午前 0 時 15 分から）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "広島ホームテレビの発表（2025-11-18）に宮島編の行程と出演者。＝LOVE 公式サイトにも出演情報",
+    "sources": [
+      {
+        "label": "@Press（広島ホームテレビ 2025-11-18）",
+        "url": "https://www.atpress.ne.jp/news/2977476"
+      },
+      {
+        "label": "＝LOVE 公式サイト（出演情報）",
+        "url": "https://equal-love.jp/news/detail/10911"
+      }
+    ],
+    "sceneTitle": "宮島を走る"
+  },
+  {
+    "appearanceId": "kokyo-run-course--tabiran-tv-10",
+    "spotId": "kokyo-run-course",
+    "kind": "tv",
+    "title": "広島ホームテレビ開局55周年特番「旅ランTV」#10 東京編（皇居ラン）",
+    "date": "2025-11-25",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "皇居のランコース（約 5km）を走る。途中で＝LOVE の思い出の場所にも立ち寄る、とされる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "広島ホームテレビの発表（2025-11-18）に「東京では皇居ランも」と瀧脇笙古の出演。＝LOVE 公式 X も瀧脇笙古の追加出演を告知",
+    "sources": [
+      {
+        "label": "@Press（広島ホームテレビ 2025-11-18）",
+        "url": "https://www.atpress.ne.jp/news/2977476"
+      },
+      {
+        "label": "＝LOVE 公式 X（2025-11-18）",
+        "url": "https://x.com/Equal_LOVE_12/status/1990615957484847200"
+      }
+    ],
+    "sceneTitle": "皇居の周りを走る"
+  },
+  {
+    "appearanceId": "shuzenji-onsen--izu-no-tabi-chuhen",
+    "spotId": "shuzenji-onsen",
+    "kind": "tv",
+    "title": "=LOVEの夏休み！伊豆の旅【中編】（CS TBSチャンネル1）",
+    "date": "2020-08-30",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana",
+      "otoshima-risa",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "浴衣を借りて温泉街を散策し、修善寺で 3 人そろって同じ願いをする。射的・わさびの名物・滝の場面もある（店・滝の名前は公式の文に無い）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "TBS・MBS 公式オンラインストアの番組紹介に修善寺・温泉街。＝LOVE 公式サイトに中編のメンバーと放送日（2020-08-30）",
+    "sources": [
+      {
+        "label": "アニまるっ！【特設】=LOVEの夏休み！伊豆の旅",
+        "url": "https://animaru.jp/anmr/shop/prg/ikolove"
+      },
+      {
+        "label": "＝LOVE 公式サイト（2020-07-17 のお知らせ）",
+        "url": "https://equal-love.jp/news/detail/3093"
+      }
+    ],
+    "sceneTitle": "浴衣で温泉街を散策"
+  },
+  {
+    "appearanceId": "brave-point-odaiba--hatsutaiken-challenge",
+    "spotId": "brave-point-odaiba",
+    "kind": "youtube",
+    "title": "1st Album「全部、内緒。」Type B 特典映像「イコラブ初体験チャレンジ」ダイジェスト",
+    "date": "2021-04-14",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=7mgKF3fSUBo",
+    "timeSeconds": 31,
+    "scene": "迷彩服でサバイバルゲームに挑戦する場面。壁のポスターに「…POINT」「サバゲー体験」の文字（本編は CD 特典の約 90 分の映像）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地まとめ 2 件が BRAVE POINT 台場店とする。0:31 のポスターの文字は自分で確認（店舗名の全部は読めない）。公式の発表は無い",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube（ダイジェスト）",
+        "url": "https://www.youtube.com/watch?v=7mgKF3fSUBo"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（イコラブ初体験チャレンジ）",
+        "url": "https://miruwz7.blog.jp/archives/25196527.html"
+      }
+    ],
+    "sceneTitle": "サバイバルゲームに挑戦"
+  },
+  {
+    "appearanceId": "yomiuriland--hatsutaiken-challenge",
+    "spotId": "yomiuriland",
+    "kind": "youtube",
+    "title": "1st Album「全部、内緒。」Type B 特典映像「イコラブ初体験チャレンジ」ダイジェスト",
+    "date": "2021-04-14",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=7mgKF3fSUBo",
+    "timeSeconds": 62,
+    "scene": "夜のバンジージャンプの塔（下にサメの絵のプール）に挑む場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地まとめ 2 件がよみうりランドとする。1:02 ごろの夜のバンジーの塔と下のプールは自分で確認し、よみうりランドが都内で唯一の常設のバンジージャンプとされることと合う。公式の発表は無い",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube（ダイジェスト）",
+        "url": "https://www.youtube.com/watch?v=7mgKF3fSUBo"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（イコラブ初体験チャレンジ）",
+        "url": "https://miruwz7.blog.jp/archives/25196527.html"
+      },
+      {
+        "label": "よみうりランド（報道発表 2024-12-17：二十歳の入園・観覧車・バンジージャンプ無料。バンジーの常設を確認）",
+        "url": "https://yomiuriland.co.jp/news/wp-content/uploads/2024/12/release_241217.pdf"
+      }
+    ],
+    "sceneTitle": "夜のバンジージャンプ"
+  },
+  {
+    "appearanceId": "hitachinaka-kaihin-railway-minato-line--hirunandesu-2026-02-10",
+    "spotId": "hitachinaka-kaihin-railway-minato-line",
+    "kind": "tv",
+    "title": "ヒルナンデス！（日本テレビ）ローカル線ぶらり旅inひたちなか海浜鉄道（前半）",
+    "date": "2026-02-10",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "勝田駅を出発し、湊線の駅で降りてご当地の名物を探す旅（マドンナとして出演。VTR）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "＝LOVE 公式スケジュールに同じ日の髙松瞳の VTR 出演、テレビの放送内容のまとめ（TVでた蔵）にひたちなか海浜鉄道の旅。番組の公式の文では、この日の内容と出演者を確かめていない（推定）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（2026-02-10）",
+        "url": "https://equal-love.jp/schedule/detail/11209"
+      },
+      {
+        "label": "TVでた蔵（2026-02-10 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%EF%BC%81/1847649"
+      }
+    ],
+    "sceneTitle": "ローカル線で名物探し"
+  },
+  {
+    "appearanceId": "hitachinaka-kaihin-railway-minato-line--hirunandesu-2026-02-17",
+    "spotId": "hitachinaka-kaihin-railway-minato-line",
+    "kind": "tv",
+    "title": "ヒルナンデス！（日本テレビ）ローカル線ぶらり旅inひたちなか海浜鉄道（後半）",
+    "date": "2026-02-17",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "後半戦。海沿いの温泉が多い阿字ヶ浦駅を目指して名物を探す（VTR）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "日本テレビ「ヒルナンデス！」公式ページの紹介文に、マドンナは「ローカル線」2 度目の登場の＝LOVE の髙松瞳さん",
+    "sources": [
+      {
+        "label": "日本テレビ「ヒルナンデス！」公式（2026-02-17 の放送内容）",
+        "url": "https://www.ntv.co.jp/hirunan/articles/3081foa73y3fijntvt7k.html"
+      },
+      {
+        "label": "＝LOVE 公式サイト スケジュール（2026-02-17）",
+        "url": "https://equal-love.jp/schedule/detail/11211"
+      }
+    ],
+    "sceneTitle": "阿字ヶ浦駅を目指す旅"
+  },
+  {
+    "appearanceId": "maxell-aqua-park-shinagawa--moshitale-2025",
+    "spotId": "maxell-aqua-park-shinagawa",
+    "kind": "tv",
+    "title": "キッズが見てる！もしもタレントじゃなかったら #14 水族館の飼育員（TOKYO MX）",
+    "date": "2025-07-06",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "水族館の飼育員の仕事（水槽の掃除・えさ作り・イルカとハンドサインでの交流）に一日挑戦する",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "本人の Instagram の施設へのお礼をスポーツ報知が報道。番組の公式 YouTube の予告と本人の X で番組の内容（水族館の飼育員）を確認",
+    "sources": [
+      {
+        "label": "スポーツ報知（2025-07-07）",
+        "url": "https://hochi.news/articles/20250706-OHT1T51143.html"
+      },
+      {
+        "label": "番組公式 YouTube（第14回の予告）",
+        "url": "https://www.youtube.com/watch?v=E-uHFzycoBY"
+      }
+    ],
+    "post": {
+      "url": null,
+      "author": "大谷映美里 公式Instagram",
+      "postedAt": null,
+      "platform": "instagram",
+      "accessible": false
+    },
+    "sceneTitle": "飼育員の仕事に挑戦"
+  },
+  {
+    "appearanceId": "universal-studios-japan--donani-2026-09-19",
+    "spotId": "universal-studios-japan",
+    "kind": "tv",
+    "title": "土曜はナニする！？（関西テレビ・フジテレビ系）USJ ハロウィーン完全攻略SP",
+    "date": "2026-09-19",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ハロウィーンの時期のパークで、アトラクション・グッズ・限定グルメなどを紹介する特集（VTR 出演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "関西テレビの番組公式ページ（2026-09-19）の出演者に髙松瞳（＝LOVE）、内容は USJ のハロウィーンの特集で、紹介した場所としてユニバーサル・スタジオ・ジャパンの住所。＝LOVE 公式スケジュールに髙松瞳の VTR 出演",
+    "sources": [
+      {
+        "label": "関西テレビ「土曜はナニする！？」公式（2026-09-19 の放送）",
+        "url": "https://www.ktv.jp/donani/260919.html"
+      },
+      {
+        "label": "＝LOVE 公式サイト スケジュール（2026-09-19）",
+        "url": "https://equal-love.jp/schedule/detail/11941"
+      }
+    ],
+    "sceneTitle": "ハロウィーンの特集"
+  },
+  {
+    "appearanceId": "shinagawa-stellar-ball--takaramono-wa-green",
+    "spotId": "shinagawa-stellar-ball",
+    "kind": "mv",
+    "title": "＝LOVE 諸橋沙夏「宝物はグリーン」MV",
+    "date": "2023-12-02",
+    "songIds": [
+      "takaramono-wa-green"
+    ],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=mxKcIpKgwP0",
+    "timeSeconds": 90,
+    "scene": "2023 年 9 月 14 日のソロコンサートの映像を中心にした MV。緑のペンライトで埋まった客席（1:30 ごろ）やステージ（3:20 ごろ）が映る",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "MV の説明欄は、2023-09-14 のイコノイジョイ大感謝祭「諸橋沙夏 ソロコンサート」で初披露した曲の MV と書く（会場は書いていない）。MV がコンサートの映像（緑のペンライトの客席・ステージ）でできていることは調査担当が見て確かめ、会場は公式 NEWS（大感謝祭の会場：品川プリンスホテル ステラボール）との照合による",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「宝物はグリーン」（説明欄）",
+        "url": "https://www.youtube.com/watch?v=mxKcIpKgwP0"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS（イコノイジョイ大感謝祭 開催決定：会場）",
+        "url": "https://equal-love.jp/news/detail/7012"
+      },
+      {
+        "label": "音楽ナタリー（2023-12-02：ソロコンサートで初披露した『宝物はグリーン』の MV 公開）",
+        "url": "https://natalie.mu/music/news/551541"
+      }
+    ],
+    "sceneTitle": "ソロコンサートの映像"
+  },
+  {
+    "appearanceId": "pacific-drive-in-shichirigahama--shokorisa-kamakura-2",
+    "spotId": "pacific-drive-in-shichirigahama",
+    "kind": "youtube",
+    "title": "【自由】しょこりさ鎌倉旅！海沿いのカフェでひたすらおしゃべりしたよ【鎌倉旅#2】",
+    "date": "2023-05-15",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa",
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=dX1BJYop8aQ",
+    "timeSeconds": 200,
+    "scene": "江ノ電で七里ヶ浜へ行き、海沿いのカフェに入って料理を食べながら 2 人で話す",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "動画の 3:20 ごろに「パシフィックドライブインさんへ入店」の字幕、その直前に店の看板（自分で再生して確認）",
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube「しょこりさ鎌倉旅#2」",
+        "url": "https://www.youtube.com/watch?v=dX1BJYop8aQ"
+      }
+    ],
+    "sceneTitle": "海沿いのカフェで食事"
+  },
+  {
+    "appearanceId": "tokyo-garden-theater--cdtv-festival-2023",
+    "spotId": "tokyo-garden-theater",
+    "kind": "event",
+    "title": "CDTVライブ！ライブ！フェスティバル！2023（Day1）",
+    "date": "2023-09-16",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "TBS の音楽番組の公開ライブに初出演し、「あの子コンプレックス」「青春“サブリミナル”」「＝LOVE」など 11 曲を歌った（CS で 2023-10-28 に放送）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "レーベルの発表（PR TIMES）に会場・日付・曲目",
+    "sources": [
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ 2023-09-17）",
+        "url": "https://prtimes.jp/main/html/rd/p/000003888.000013546.html"
+      },
+      {
+        "label": "＝LOVE 公式サイト（放送の出演情報）",
+        "url": "https://equal-love.jp/news/detail/7381"
+      }
+    ],
+    "sceneTitle": "公開ライブに初出演"
+  },
+  {
+    "appearanceId": "nhk-hall--venue101-extra-2026",
+    "spotId": "nhk-hall",
+    "kind": "event",
+    "title": "NHK「Venue101 EXTRA」公開収録",
+    "date": "2026-06-27",
+    "songIds": [
+      "gekiyaku-chudoku"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "NHK の音楽番組の公開収録に出演し、新曲「劇薬中毒」を歌う（2026-07-04 放送）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトの告知に会場（NHKホール）・日時・披露曲",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（2026-05-25）",
+        "url": "https://equal-love.jp/news/detail/11517"
+      }
+    ],
+    "sceneTitle": "公開収録で新曲を披露"
+  },
+  {
+    "appearanceId": "nhk-hall--ragazze-2020",
+    "spotId": "nhk-hall",
+    "kind": "tv",
+    "title": "RAGAZZE！～少女たちよ！～（NHK総合・BSプレミアム）",
+    "date": "2020-03-28",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ガールズグループが集まる NHK の音楽番組で、NHKホールのステージで「ズルいよ ズルいね」「手遅れcaution」を歌う",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトの出演情報（番組・放送日）と、Billboard JAPAN の記事（NHKホールでのステージ・曲目）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（2020-02-29 の出演情報）",
+        "url": "https://equal-love.jp/news/detail/2706"
+      },
+      {
+        "label": "Billboard JAPAN（2020-03-27）",
+        "url": "https://www.billboard-japan.com/d_news/detail/86411/2"
+      }
+    ],
+    "sceneTitle": "音楽番組のステージ"
+  },
+  {
+    "appearanceId": "hiroshima-international-conference-center--inochi-no-uta-fes-2025",
+    "spotId": "hiroshima-international-conference-center",
+    "kind": "event",
+    "title": "いのちのうたフェス２０２５ 平和がいいに決まっている！（NHK 公開収録）",
+    "date": "2025-07-18",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "NHK 広島の音楽特番の公開収録に出演（2025-08-01 に中国地方で、のちに全国でも放送）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトの告知に会場・公開収録の日付",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（2025-05-22）",
+        "url": "https://equal-love.jp/news/detail/9968"
+      }
+    ],
+    "sceneTitle": "音楽特番の公開収録"
+  },
+  {
+    "appearanceId": "yokohama-arena--jam-expo-2019",
+    "spotId": "yokohama-arena",
+    "kind": "event",
+    "title": "@JAM EXPO 2019（DAY2）",
+    "date": "2019-08-25",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "アイドルフェスのストロベリーステージに出演（CS 日テレプラスで 2019-10-19 に放送）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのお知らせに「8/25 横浜アリーナにて開催『@JAM EXPO 2019』」に出演したとある",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（2019-10-18 の出演情報）",
+        "url": "https://equal-love.jp/news/detail/2248"
+      }
+    ],
+    "sceneTitle": "アイドルフェスに出演"
+  },
+  {
+    "appearanceId": "roppongi-hills--summer-station-2019",
+    "spotId": "roppongi-hills",
+    "kind": "event",
+    "title": "テレビ朝日・六本木ヒルズ夏祭り SUMMER STATION 音楽LIVE",
+    "date": "2019-08-10",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "六本木ヒルズアリーナ（SUMMER STATION LIVE アリーナ）での＝LOVE のステージ（CS テレビ朝日で 2019-10-19 に放送）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式スケジュールに場所「SUMMER STATION LIVE アリーナ（六本木ヒルズアリーナ）」と出演日",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（2019-08-10）",
+        "url": "https://equal-love.jp/schedule/detail/1825"
+      },
+      {
+        "label": "＝LOVE 公式サイト（2019-09-10：放送の出演情報）",
+        "url": "https://equal-love.jp/news/detail/2071"
+      }
+    ],
+    "sceneTitle": "夏祭りのステージ"
+  },
+  {
+    "appearanceId": "hiroshima-gokoku-jinja--yamamoto-x-2023",
+    "spotId": "hiroshima-gokoku-jinja",
+    "kind": "sns",
+    "title": "山本杏奈 公式X（広島の護国神社に初詣）",
+    "date": "2023-01-02",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://x.com/yamamoto_anna_/status/1609838344942555136",
+    "timeSeconds": null,
+    "scene": "＝LOVE のスタジャンを着て初詣をした投稿",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿の本文に施設名（埋め込み用の公開データで確認）",
+    "sources": [
+      {
+        "label": "山本杏奈 公式 X（2023-01-02）",
+        "url": "https://x.com/yamamoto_anna_/status/1609838344942555136"
+      }
+    ],
+    "post": {
+      "url": "https://x.com/yamamoto_anna_/status/1609838344942555136",
+      "author": "山本杏奈 公式X",
+      "postedAt": "2023-01-02",
+      "platform": "x",
+      "accessible": true
+    },
+    "sceneTitle": "初詣の投稿"
+  },
+  {
+    "appearanceId": "bihoku-kyuryo-park--yamamoto-x-2022",
+    "spotId": "bihoku-kyuryo-park",
+    "kind": "sns",
+    "title": "山本杏奈 公式X（#備北イルミ）",
+    "date": "2022-12-19",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://x.com/yamamoto_anna_/status/1604775668600143872",
+    "timeSeconds": null,
+    "scene": "冬のイルミネーションを訪れた投稿",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿のハッシュタグ #備北イルミ（公園のイルミネーションの名前）",
+    "sources": [
+      {
+        "label": "山本杏奈 公式 X（2022-12-19）",
+        "url": "https://x.com/yamamoto_anna_/status/1604775668600143872"
+      }
+    ],
+    "post": {
+      "url": "https://x.com/yamamoto_anna_/status/1604775668600143872",
+      "author": "山本杏奈 公式X",
+      "postedAt": "2022-12-19",
+      "platform": "x",
+      "accessible": true
+    },
+    "sceneTitle": "冬のイルミネーション"
+  },
+  {
+    "appearanceId": "sumiyoshi-jinja-hakata--otoshima-x-2018",
+    "spotId": "sumiyoshi-jinja-hakata",
+    "kind": "sns",
+    "title": "音嶋莉沙 公式X（福岡の住吉神社）",
+    "date": "2018-01-02",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": "https://x.com/otoshima_risa/status/948187795733884928",
+    "timeSeconds": null,
+    "scene": "芸能の神様の神社にお参りし、古代力士像に手を合わせたことを報告した投稿（訪れたのは前日）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "本人の投稿の本文に施設名（埋め込み用の公開データで確認）",
+    "sources": [
+      {
+        "label": "音嶋莉沙 公式 X（2018-01-02）",
+        "url": "https://x.com/otoshima_risa/status/948187795733884928"
+      }
+    ],
+    "post": {
+      "url": "https://x.com/otoshima_risa/status/948187795733884928",
+      "author": "音嶋莉沙 公式X",
+      "postedAt": "2018-01-02",
+      "platform": "x",
+      "accessible": true
+    },
+    "sceneTitle": "芸能の神様にお参り"
+  },
+  {
+    "appearanceId": "miyajima-itsukushima--yamamoto-x-2023",
+    "spotId": "miyajima-itsukushima",
+    "kind": "sns",
+    "title": "山本杏奈 公式X（宮島）",
+    "date": "2023-11-07",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://x.com/yamamoto_anna_/status/1721838872584441960",
+    "timeSeconds": null,
+    "scene": "宮島を訪れたときの写真の投稿",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿の本文に「宮島」（埋め込み用の公開データで確認。写真・本文は写していない）",
+    "sources": [
+      {
+        "label": "山本杏奈 公式 X（2023-11-07）",
+        "url": "https://x.com/yamamoto_anna_/status/1721838872584441960"
+      }
+    ],
+    "post": {
+      "url": "https://x.com/yamamoto_anna_/status/1721838872584441960",
+      "author": "山本杏奈 公式X",
+      "postedAt": "2023-11-07",
+      "platform": "x",
+      "accessible": true
+    },
+    "sceneTitle": "宮島を訪れた投稿"
+  },
+  {
+    "appearanceId": "edion-peace-wing-hiroshima--tabiran-tv-7",
+    "spotId": "edion-peace-wing-hiroshima",
+    "kind": "tv",
+    "title": "旅ランTV 第7弾 広島市編（広島ホームテレビ）",
+    "date": "2024-05-27",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "広島市の中心を走る回で、新しいサッカースタジアムの周りを走る（放送は 5/27 深夜＝5/28 午前 0 時 55 分から）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "広島ホームテレビの発表と局の公式 X にスタジアムの名前と山本杏奈の出演",
+    "sources": [
+      {
+        "label": "NEWSCAST（広島ホームテレビ 2024-05-20）",
+        "url": "https://newscast.jp/news/3112543"
+      },
+      {
+        "label": "広島ホームテレビ 公式 X（2024-05-27）",
+        "url": "https://x.com/HOMETV_PR/status/1795107703716450587"
+      }
+    ],
+    "sceneTitle": "スタジアムの周りを走る"
+  },
+  {
+    "appearanceId": "mazda-stadium--tabiran-tv-7",
+    "spotId": "mazda-stadium",
+    "kind": "tv",
+    "title": "旅ランTV 第7弾 広島市編（広島ホームテレビ）",
+    "date": "2024-05-27",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "広島市の中心を走る回で、マツダスタジアムの周りも走る",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "広島ホームテレビの発表と局の公式 X に「マツダスタジアム周辺」と山本杏奈の出演",
+    "sources": [
+      {
+        "label": "NEWSCAST（広島ホームテレビ 2024-05-20）",
+        "url": "https://newscast.jp/news/3112543"
+      },
+      {
+        "label": "広島ホームテレビ 公式 X（2024-05-27）",
+        "url": "https://x.com/HOMETV_PR/status/1795107703716450587"
+      }
+    ],
+    "sceneTitle": "スタジアムの周りを走る"
+  },
+  {
+    "appearanceId": "es-con-field-hokkaido--hokkaido-live-field-2024",
+    "spotId": "es-con-field-hokkaido",
+    "kind": "event",
+    "title": "HOKKAIDO LIVE FIELD（エスコンフィールドHOKKAIDO）",
+    "date": "2024-11-23",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "球場で開かれた音楽とトークのライブに出演し、8 曲を歌った",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトの出演情報に会場・日時。主催の球場側の開催レポート（PR TIMES）にも＝LOVE の出演",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（2024-10-18：HOKKAIDO LIVE FIELD 出演決定）",
+        "url": "https://equal-love.jp/news/detail/9053"
+      },
+      {
+        "label": "PR TIMES（開催レポート：エスコンフィールドHOKKAIDO の HOKKAIDO LIVE FIELD）",
+        "url": "https://prtimes.jp/main/html/rd/p/000000292.000079562.html"
+      }
+    ],
+    "sceneTitle": "球場のライブに出演"
   }
 ];

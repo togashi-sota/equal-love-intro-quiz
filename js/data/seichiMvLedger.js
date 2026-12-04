@@ -355,7 +355,7 @@ export const SEICHI_MV_LEDGER = [
     "publishedAt": "2022-05-25",
     "locationResearch": "not-found",
     "checkedAt": "2026-12-03",
-    "note": "撮影に使われたとされる店はありますが、確かめきれていないため載せていません"
+    "note": "撮影地の店舗は営業形態が変わったため掲載していません"
   },
   {
     "songId": "boku-no-heroine",
@@ -371,9 +371,9 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=mxKcIpKgwP0",
     "publishedAt": "2023-12-02",
-    "locationResearch": "not-found",
+    "locationResearch": "found",
     "checkedAt": "2026-12-03",
-    "note": "撮影地はまだ確認できていません"
+    "note": "ソロコンサートの映像を使った MV と見られます（会場は公式の公演情報との照合による推定）"
   },
   {
     "songId": "kimi-dake-no-hanamichi",
@@ -445,7 +445,7 @@ export const SEICHI_MV_LEDGER = [
     "publishedAt": "2023-01-27",
     "locationResearch": "found",
     "checkedAt": "2026-12-03",
-    "note": "ファンの調査による推定の撮影地です（公式の発表はありません）"
+    "note": "公式の情報で確かめた場所と、ファンの調査による推定の場所があります"
   },
   {
     "songId": "junkies",
@@ -569,9 +569,9 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=xmo-UbsUZE4",
     "publishedAt": "2024-03-05",
-    "locationResearch": "not-found",
+    "locationResearch": "found",
     "checkedAt": "2026-12-03",
-    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+    "note": "公式の情報で確かめた撮影地です（学校の校内のため訪問はおすすめしません）"
   },
   {
     "songId": "zettai-idol-yamenaide",
@@ -614,18 +614,18 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=p-jc9qMpBb4",
     "publishedAt": "2025-01-28",
-    "locationResearch": "not-found",
+    "locationResearch": "found",
     "checkedAt": "2026-12-03",
-    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+    "note": "公式の情報で確かめた撮影地です（大学の構内のため訪問はおすすめしません）"
   },
   {
     "songId": "chotokkyu-tousouchu",
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=d20dEAtbL08",
     "publishedAt": "2025-02-27",
-    "locationResearch": "not-found",
+    "locationResearch": "found",
     "checkedAt": "2026-12-03",
-    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+    "note": "公式の情報で確かめた撮影地です（大学の構内のため訪問はおすすめしません）"
   },
   {
     "songId": "love-song-ni-osowareru",
