@@ -2804,7 +2804,13 @@
   overflow-wrap: anywhere;
 }
 .seichi-spot-photo-credit {
-  text-align: center;
+  text-align: left;
+}
+/* 出典の中のリンクは文の中の小さなリンク（ふつうのリンクの高さ 40px だと、行の間が大きく開いて読みにくい） */
+.seichi-spot-photo-credit .seichi-ext-link {
+  display: inline;
+  min-height: 0;
+  font-size: inherit;
 }
 .seichi-visual-note {
   margin: 2px 0 0;
