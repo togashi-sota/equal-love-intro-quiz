@@ -5268,13 +5268,21 @@ export function answerQuestion(text, options = {}) {
       const unnarrowed = first.status === QA_STATUS.ANSWER && firstPeople.length >= 2 && /(2人|二人|3人|三人|メンバー|人たち)(の中で|のうち|の中から)/.test(original.raw.normalize("NFKC"));
       if (!answer && (first.status !== QA_STATUS.ANSWER || wouldBlock || unnarrowed)) {
         const listed = /^(.{4,40}?)(の中で|のうち|の中から|のなかで)[、,\s]*(.{2,30})$/.exec(original.raw.normalize("NFKC").trim());
-        const innerRaw = listed ? answerQuestion(`${listed[1]}は？`, { today, noDecompose: true }) : null;
+        // 【R26】「「Queens」の2人のうち」：曲の「N人」は、その数に合う歌唱メンバー（なければセンター）
+        const songPeoplePhrase = listed ? /^(.*?)の?([0-9]+|二|三|四|ふた|みっ)(人|り)$/.exec(listed[1]) : null;
+        const phraseSongIds = songPeoplePhrase ? parseQuestion(songPeoplePhrase[1]).songIds : [];
+        const peopleCount = songPeoplePhrase ? ({ 二: 2, 三: 3, 四: 4, ふた: 2, みっ: 3 }[songPeoplePhrase[2]] ?? Number(songPeoplePhrase[2])) : 0;
+        const phraseSong = phraseSongIds.length === 1 ? SONG_BY_ID.get(phraseSongIds[0]) : null;
+        const phraseNames = phraseSong ? ((phraseSong.members ?? []).length === peopleCount ? phraseSong.members : (phraseSong.center ?? []).filter((name) => name !== "全員").length === peopleCount ? phraseSong.center : []) : [];
+        const phraseIds = phraseNames.map((name) => MEMBERS.find((member) => member.name === name)?.id).filter(Boolean);
+        const innerRaw = listed ? (phraseIds.length >= 2 ? result(QA_STATUS.ANSWER, "songSingers", { text: `「${phraseSong.title}」の${peopleCount}人は、${phraseNames.join("・")}です。`, answerMemberIds: phraseIds, answerSongId: phraseSong.id }) : answerQuestion(`${listed[1]}は？`, { today, noDecompose: true })) : null;
         // 【R18】人をたどった答え（「〜のCMに出てるメンバー」）は一覧を持たないので、答えの人たちを一覧にする
         const innerAnswer = innerRaw && !innerRaw.resultSet && (innerRaw.answerMemberIds ?? []).length >= 2 ? { ...innerRaw, resultSet: makeResultSet("member", listed[1], innerRaw.answerMemberIds.map((id) => ({ id, type: "member", label: nameOf(id), search: normalizeTerm(nameOf(id) ?? "") })), "given") } : innerRaw;
         if (innerAnswer?.status === QA_STATUS.ANSWER && innerAnswer.resultSet?.items?.length >= 2) {
           const set = innerAnswer.resultSet;
           // 【R18】「年下の方の出身地は？」「今も＝LOVEにいるメンバーの出身地は？」：選ぶ言葉と、その人に聞くこと（後ろ）に分けて、1人に決まれば聞き直す
-          const pickTail = set.type === "member" ? /^(.{1,20}?)(の方|のほう|な方|なほう|の人|のメンバー|の子|なのは|のは|[るたい](?:人|メンバー|子))(の|は|って)?(.*)$/.exec(listed[3].normalize("NFKC")) : null;
+          // 【R26】「今も＝LOVEにいるほうの誕生日」：動詞のすぐあとの「ほう・方」も選ぶ言い方
+          const pickTail = set.type === "member" ? /^(.{1,20}?)(の方|のほう|な方|なほう|[るたい]ほう|[るたい]方|の人|のメンバー|の子|なのは|のは|[るたい](?:人|メンバー|子))(の|は|って|が)?(.*)$/.exec(listed[3].normalize("NFKC")) : null;
           if (pickTail) {
             const ids = set.items.map((item) => item.id);
             const byWord = pickMemberByWord(ids, pickTail[1]);
@@ -5283,7 +5291,7 @@ export function answerQuestion(text, options = {}) {
             const chosen = byWord?.length ? byWord.map((member) => member.id ?? member) : byFilter && !byFilter.partial && byFilter.list.length ? byFilter.list.map((member) => member.id) : activeOnly?.length ? activeOnly : [];
             const tail = String(pickTail[4] ?? "").replace(/^[、,\s]+/, "");
             if (chosen.length === 1 && tail && !/^(誰|だれ|どっち|どちら)?[？?]?$/.test(tail)) {
-              const inner = answerQuestion(`${nameOf(chosen[0])}の${tail}`, { today, noDecompose: true });
+              const inner = answerQuestion(`${nameOf(chosen[0])}${pickTail[3] === "が" ? "が" : "の"}${tail}`, { today, noDecompose: true });
               if (inner.status === QA_STATUS.ANSWER || inner.status === QA_STATUS.NOT_FOUND) answer = { ...inner, guarded: true };
             } else if (chosen.length === 1) {
               answer = result(QA_STATUS.ANSWER, "listThenFilter", { guarded: true, text: `${nameOf(chosen[0])}です。`, answerMemberIds: chosen });

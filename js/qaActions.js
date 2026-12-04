@@ -386,6 +386,8 @@ export function answerNavigationRequest(question, base, { parsed = null, before 
   if (!intent.screens.length) return null;
   // 【R25】事実も聞いている質問で、ふつうの答えが答えを出しているときは、答えの文をそのまま残す（案内のボタンは buildQaActions で足す）
   if (base?.status === ANSWERED && base.intent !== "unknown" && asksFactBeyondNavigation(text)) return null;
+  // 【R26】状態・確かさを答えた答え（「公式に発表された場所？」に「推定の情報です」）は、案内の文で置きかえない（案内のボタンは足す）
+  if (base?.status === ANSWERED && /^(recordStatus|status)/.test(base.intent ?? "")) return null;
   if (base && NO_ACTION_INTENTS.has(base.intent) && base.intent !== "unknown" && base.intent !== "typo") return null;
   // 確かめる答え・「登録されていません」の答え（データが無いと伝える答え）は、そのまま（案内の文で置きかえない）
   // 【R25】ただし、条件を読めずに止めた答え（partialCondition：答えを出していない）は、案内で答えてよい

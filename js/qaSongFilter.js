@@ -120,7 +120,8 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
   // 【R18】「表題曲とユニット曲は除いて全員曲だけ」：除く種類と、残す種類を分ける
   const CATEGORY_WORDS = [["表題曲", CATEGORY.TITLE_TRACK], ["全員曲", CATEGORY.GROUP_SONG], ["ユニット曲", CATEGORY.UNIT_SONG]];
   const excludeMark = /(は|を)?(除いて|除く|除き|以外|抜きで|抜いて)/;
-  const negatedCategories = CATEGORY_WORDS.filter(([word]) => new RegExp(`${word}((と|や|・|、)(表題曲|全員曲|ユニット曲))*(は|を)?(除いて|除く|除き|除いた|除外|以外|抜きで|抜いて|抜いた|じゃない|ではない)`).test(raw));
+  // 【R26】「表題曲でもユニット曲でもなくて」「表題曲じゃなくて」も除く言い方
+  const negatedCategories = CATEGORY_WORDS.filter(([word]) => new RegExp(`${word}((と|や|・|、)(表題曲|全員曲|ユニット曲))*(は|を)?(除いて|除く|除き|除いた|除外|以外|抜きで|抜いて|抜いた|じゃない|ではない|じゃなく|ではなく|でもな(く|い))|${word}でも(表題曲|全員曲|ユニット曲)でもな(く|い)`).test(raw));
   if (negatedCategories.length) {
     negatedCategories.forEach(([word, category]) => add({ key: "categoryNot", op: "ne", label: `${word}を除く`, test: (song) => song.category !== category }, true));
     const kept = CATEGORY_WORDS.filter(([word]) => raw.includes(word) && !negatedCategories.some(([neg]) => neg === word));
