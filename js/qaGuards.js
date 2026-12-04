@@ -28,7 +28,7 @@ const SIGNALS = [
   { key: "otherGroup", label: "≠ME・≒JOY", pattern: /≠ME|≒JOY|ノイミー|ニアジョイ|ノットイコールミー/i, handledBy: ["calendar", "eventByName", "commercialCoStars", "setlist", "setlistSection", "setlistPosition", "groupIntroduction", "groupProducer", "youtube"] },
   { key: "endTime", label: "終わる時間", pattern: /何時に終わ|終演|終わる時間|何時まで(やる|ある)/, handledBy: [] },
   // 【R18】「2人だけで歌う曲」「ソロで歌う曲」は、歌う人数の言い方（これからの予定ではない）
-  { key: "futureSongs", label: "これから歌う曲", pattern: /何(を)?歌う(の|か|[？?]|$)|(^|[^で人]|[^人ロけり]で)歌う曲|何やる(の|[？?])|セトリ予想/, handledBy: [] },
+  { key: "futureSongs", label: "これから歌う曲", pattern: /何(を)?歌う(の|か|[？?]|$)|(^|[^で人]|[^人ロけり員な]で)歌う曲|何やる(の|[？?])|セトリ予想/, handledBy: [] },
   { key: "commercial", label: "CM", pattern: /CM|コマーシャル/, handledBy: ["memberCommercials", "recentCommercials", "commercialCoStars", "commercialList", "memberTextSearch", "memberRecordSearch", "resultFilter", "resultPick", "resultCount"] },
   { key: "penlight", label: "ペンライトの色", pattern: /ペンライト|ペンラ/, handledBy: ["penlightFilter", "memberColor", "memberPenlight"] },
   { key: "ageAtDate", label: "その日の年齢", pattern: /(日|とき|時|当日|初日|までに|公演)(に|には|で)?.{0,8}何歳(になる|になって|だ)|次の誕生日で何歳|今度の誕生日で何歳/, handledBy: ["ageAtDate"] },

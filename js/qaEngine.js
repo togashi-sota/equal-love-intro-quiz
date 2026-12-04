@@ -101,6 +101,7 @@ import { answerLiveFact } from "./qaRecords.js";
 import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList } from "./qaSetlistRel.js";
 import { hasSongRelationPhrase } from "./qaSongFilter.js";
 import { answerListOperation } from "./qaListOps.js";
+import { nextExprChain, readRebuildRequest } from "./qaExprChain.js";
 
 export const QA_STATUS = Object.freeze({ ANSWER: "answer", CANDIDATES: "candidates", NOT_FOUND: "notFound", REFUSE: "refuse", UNKNOWN: "unknown" });
 export const QA_NOT_FOUND_TEXT = "現在登録されている情報では確認できません。";
@@ -3264,7 +3265,8 @@ function songListConstraints(parsed, resultSet, op) {
   const { constraints, unclassified } = extractSongConstraints(parsed.raw, todayForActivities, parsed.entities ?? [], { withWork: true });
   if (!constraints.length || unclassified) return {};
   const explained = /(1人|ひとり|一人|2人|ふたり|二人)で|単独|ソロ(曲|の曲)?|(Wセンター|ダブルセンター|単独センター|センター)|表題曲|カップリング(曲)?|ユニット曲|全員曲|\d+(st|nd|rd|th)(シングル|アルバム)|\d+枚目(の)?(シングル|アルバム)|(19|20)\d{2}年(以前|以降|より前|より後|まで|から)?(に)?(出た|発売|リリース)?|曲|歌唱|歌って(いる|る)?|入って(いる|る)?|参加/g;
-  const memberNames = parsed.memberIds.map(nameOf).filter(Boolean);
+  // 【R26】人の名前の書き方（愛称「いおり」・下の名前）も、残りの言葉にしない
+  const memberNames = [...parsed.memberIds.map(nameOf), ...(parsed.entities ?? []).filter((entity) => entity.kind === "member").map((entity) => entity.term)].filter(Boolean);
   // 条件で説明できなかった言葉（残りの言葉）だけを、今までどおり文字で探す
   const residual = filterResidual(parsed.raw.normalize("NFKC").replace(explained, " "), memberNames);
   const terms = (op.terms ?? []).filter((term) => residual.some((word) => word.includes(term) || term.includes(word)));
@@ -3273,6 +3275,8 @@ function songListConstraints(parsed, resultSet, op) {
 function filterResidual(text, memberNames) {
   let rest = text;
   memberNames.forEach((name) => (rest = rest.split(name).join(" ")));
+  // 【R26】前の一覧の数を指す言い方（「15曲の中から」）と、一覧の操作の言葉（ピックアップ・抜き出す・なってる・務めてる）・聞く言葉（どっち）は残りの言葉にしない
+  rest = rest.replace(/(その)?([0-9]+|[二三四五六七八九十])(曲|人|件|つ|作)(の中|のうち)(から|で)?/g, " ").replace(/ピックアップ(して)?|抜き出(して|す)?|取り出(して|す)?|選び出(して|す)?|(に)?なって(い)?る(やつ|もの|の)?|務めて(い)?る|務めた|一緒に|いっしょに|どっち|どちら|入ってから|やつ|もの/g, " ");
   return normalizeTerm(rest.replace(/その中で|その中の|その中|そのうち|この中|中から|中で|の中|は[？?]?$|って[？?]?$|[？?。、,]|教えて|どれ|何|ある|じゃない|ではない|でない|ない|ですか|だけにして|だけ|にして|今いる|いまいる|現役|今の|今も|在籍して(いる|る)?|在籍|卒業した|卒業|元|メンバー|とも|なの|のは|の|は|が|を|で|に/g, " ")).split(/\s+/).filter((word) => word.length >= 2);
 }
 
@@ -3774,7 +3778,7 @@ function resolveFollowUp(parsed, conversation) {
     return { kind: "memberChoice", memberIds: conversation.lastResultSet.items.map((item) => item.id) };
   }
   if (conversation.lastResultSet && !calendarKindRefine) {
-    const op = detectResultOp(parsed.raw, conversation.lastResultSet, { memberIds: parsed.memberIds, year: parsed.year ?? yearFromWords(parsed.raw, todayForActivities), hasOtherEntity: parsed.entities.length > 0 || Boolean(findEventAlias(parsed.loose)) });
+    const op = detectResultOp(parsed.raw, conversation.lastResultSet, { memberIds: parsed.memberIds, year: parsed.year ?? yearFromWords(parsed.raw, todayForActivities), hasOtherEntity: parsed.entities.length > 0 || Boolean(findEventAlias(parsed.loose)), memberTerms: parsed.entities.filter((entity) => entity.kind === "member").map((entity) => entity.term) });
     if (op) return { kind: "resultOp", op: { ...op, raw: parsed.raw, ...songListConstraints(parsed, conversation.lastResultSet, op) } };
   }
   // 【R18】順位の続き（「一番背が高いのは？」→「2番目は？」「その次は？」）：前の質問の「一番」を「N番目に」にして聞き直す
@@ -4748,6 +4752,8 @@ export function answerQuestion(text, options = {}) {
   let route = null;
   let routedIntent = null;
   let guard = null;
+  // 【R26】条件を変えて作り直した式（会話の式を入れかえる）
+  let rebuiltSteps = null;
   try {
     // 【R21】会話の状態で、指す言い方を具体的な名前に置きかえる（並びの位置「最初に挙げた方の〜」・言い直し「やっぱり1日目にして」）。
     // 置きかえた質問は、1問として今の仕組みで答える。確かめた候補への返事のときは使わない（返事の読み方に任せる）
@@ -4792,6 +4798,30 @@ export function answerQuestion(text, options = {}) {
           parsed = parseQuestion(framed.text);
           contextNote = framed.note;
           framedRoute = framed === picked ? "frame:pick" : framed.picked ? "frame:ordinal" : "frame:retry";
+        }
+      }
+    }
+    // 【R26】条件を変えて作り直す（「年を2024年に変えて同じように」「メンバーを佐々木舞香に変えたら？」「じゃなくてA型で」）：
+    // 前の答えを作った流れ（式。js/qaExprChain.js）の中の同じ種類の値だけを入れかえ、新しい会話の中で1段ずつ答え直す。
+    // 確かめている途中（候補が残っている）のときは使わない（返事の読み方に任せる）
+    if (!answer && conversation && !options.noRebuild && !options.noDialogFrame && conversation.exprChain?.length && !(conversation.pendingCandidates ?? []).length) {
+      const rebuild = readRebuildRequest(original.raw, conversation.exprChain, { parseQuestion, nameOf: (id) => nameOf(id), today });
+      if (rebuild) {
+        const replay = createQaConversation();
+        let last = null;
+        for (const [index, step] of rebuild.steps.entries()) {
+          last = answerQuestion(step.text, { today, conversation: replay, noRebuild: true, noNavigation: true });
+          const final = index === rebuild.steps.length - 1;
+          if (!(last.status === QA_STATUS.ANSWER || (final && last.status === QA_STATUS.NOT_FOUND && last.reason === "noData"))) {
+            last = null;
+            break;
+          }
+        }
+        if (last) {
+          answer = { ...last, actions: undefined, guarded: true };
+          contextNote = rebuild.note;
+          framedRoute = "frame:rebuild";
+          rebuiltSteps = rebuild.steps;
         }
       }
     }
@@ -4907,7 +4937,8 @@ export function answerQuestion(text, options = {}) {
     } else if (followUp?.kind === "resultOp") {
       answer = answerResultOp(followUp.op, conversation.lastResultSet, today);
       // 【R21】否定の条件（「〜を除く」「Wセンターじゃない」）を一覧に当てたときは、否定を読めたことを記す（点検で止めない）
-      if (answer.status === QA_STATUS.ANSWER && (followUp.op.songConstraints ?? []).some((constraint) => constraint.op === "ne" || /Not$|^centerCount$/.test(constraint.key ?? ""))) answer = { ...answer, handled: [...(answer.handled ?? []), "negation"] };
+      // 【R26】除く言葉（「フェスは外して」「東京以外」）を一覧に当てたときも同じ
+      if (answer.status === QA_STATUS.ANSWER && ((followUp.op.songConstraints ?? []).some((constraint) => constraint.op === "ne" || /Not$|^centerCount$/.test(constraint.key ?? "")) || (followUp.op.negTerms ?? []).length || followUp.op.dateCompare?.negated)) answer = { ...answer, handled: [...(answer.handled ?? []), "negation"] };
       contextNote = answer.contextNote ?? null;
     } else if (followUp?.kind === "showDetail") {
       answer = answerShowDetail(followUp, original.raw, today);
@@ -5588,6 +5619,8 @@ export function answerQuestion(text, options = {}) {
   // 【R18】会話の状態：答えた1ターンを構造で残す（構造の答え・使った条件・期間・並び順・確かめた候補）
   const frame = buildAnswerFrame(answer, today);
   if (conversation) {
+    // 【R26】会話の式（どの質問から始めて、どう絞ったか）をのばす・作り直す（js/qaExprChain.js）
+    conversation.exprChain = nextExprChain(conversation.exprChain, { raw: original.raw, effective: parsed.raw, status: answer.status, route, rebuilt: rebuiltSteps });
     if (usedClarify?.index !== undefined && usedClarify.index !== null) markClarifyChosen(conversation, usedClarify.index);
     recordDialogTurn(conversation, {
       question: original.raw,

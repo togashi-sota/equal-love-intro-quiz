@@ -125,7 +125,8 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
     const kept = CATEGORY_WORDS.filter(([word]) => raw.includes(word) && !negatedCategories.some(([neg]) => neg === word));
     if (kept.length === 1) add({ key: "category", label: kept[0][0], test: (song) => song.category === kept[0][1] });
   } else if (/表題曲/.test(raw)) add({ key: "category", label: "表題曲", test: (song) => song.category === CATEGORY.TITLE_TRACK });
-  else if (/全員曲/.test(raw)) add({ key: "category", label: "全員曲", test: (song) => song.category === CATEGORY.GROUP_SONG });
+  // 【R26】「全員で歌う曲」「みんなで歌う曲」も全員曲（曲の種類の言いかえ）
+  else if (/全員曲|(全員|みんな)で歌(う|って|った)/.test(raw)) add({ key: "category", label: "全員曲", test: (song) => song.category === CATEGORY.GROUP_SONG });
   else if (/ユニット曲/.test(raw)) add({ key: "category", label: "ユニット曲", test: (song) => song.category === CATEGORY.UNIT_SONG });
   else if (/カップリング/.test(raw)) add({ key: "category", label: "カップリング曲", test: (song) => song.category !== CATEGORY.TITLE_TRACK && song.category !== CATEGORY.SPECIAL });
   // 【R18】「配信限定シングル」：配信だけで出た作品の曲
@@ -208,7 +209,7 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
     } else if (/^の(配信限定|配信シングル|デジタルシングル)/.test(after)) {
       // 【R18】「諸橋沙夏の配信限定シングル」：歌唱メンバーかセンターにその人がいる曲
       add({ key: "singerHas", label: `${member.name}が歌う（センターも含む）`, test: (song) => (song.members ?? []).includes(member.name) || (song.center ?? []).includes(member.name) });
-    } else if (/^(が|も)?(参加|歌って|歌唱|入って|歌う)/.test(after) || /^と$/.test(before) || /^(の)?ソロ(曲|の曲)/.test(after)) {
+    } else if (/^(が|も|と)?(一緒に|いっしょに|一緒で|そろって)?(参加|歌って|歌唱|入って|歌う)/.test(after) || /^と$/.test(before) || /^(の)?ソロ(曲|の曲)/.test(after)) {
       add({ key: "singerHas", label: `${member.name}が歌唱メンバー`, test: (song) => (song.members ?? []).includes(member.name) });
     } else if (/^(以外)/.test(after)) {
       add({ key: "singerNot", op: "ne", label: `${member.name}以外`, test: (song) => !(song.members ?? []).includes(member.name) }, true);
@@ -236,12 +237,15 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
     const prefix = `${y}-${String(m).padStart(2, "0")}`;
     add({ key: "release", label: `${y}年${Number(m)}月に発売`, test: (song) => String(song.releaseDate ?? "").startsWith(prefix) });
   } else if (yearCompare) {
-    const [, y, m, opWord] = yearCompare;
+    const [, y, m, opWordRaw] = yearCompare;
     const start = `${y}-${m ? String(m).padStart(2, "0") : "01"}-01`;
     const end = m ? `${y}-${String(m).padStart(2, "0")}-31` : `${y}-12-31`;
+    // 【R26】「2019年までに出た曲以外」：比べ方そのものを除く（逆の比べ方にする）
+    const negated = /^\s*(に)?(出た|発売された|発売した|リリースされた|発売の|リリースの)?(曲|もの|やつ|の)?(は|を)?(以外|除いて|除く|除き|抜いて|外して)/.test(raw.slice(yearCompare.index + yearCompare[0].length - (yearCompare[4] ?? "").length - (yearCompare[5] ?? "").length));
+    const opWord = negated ? { 以降: "より前", から: "より前", 以前: "より後", まで: "より後", より前: "以降", より後: "以前" }[opWordRaw] : opWordRaw;
     const op = /より前/.test(opWord) ? "lt" : /以前|まで/.test(opWord) ? "le" : /以降|から/.test(opWord) ? "ge" : "gt";
     const test = { lt: (d) => d < start, le: (d) => d <= end, ge: (d) => d >= start, gt: (d) => d > end }[op];
-    add({ key: "release", op, label: `${y}年${m ? `${Number(m)}月` : ""}${opWord}に発売`, test: (song) => Boolean(song.releaseDate) && test(song.releaseDate) }, /以前|以降|より前|より後/.test(opWord));
+    add({ key: "release", op, label: `${y}年${m ? `${Number(m)}月` : ""}${opWord}に発売`, test: (song) => Boolean(song.releaseDate) && test(song.releaseDate) }, /以前|以降|より前|より後/.test(opWord) || negated);
   } else {
     const year = /((?:19|20)\d{2})年(に)?(出た|発売|リリース|の)/.exec(raw)?.[1] ?? (/今年(出た|発売|の)/.test(raw) ? today.slice(0, 4) : /去年(出た|発売|の)/.test(raw) ? String(Number(today.slice(0, 4)) - 1) : null);
     if (year) add({ key: "release", label: `${year}年に発売`, test: (song) => String(song.releaseDate ?? "").startsWith(year) });
