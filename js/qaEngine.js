@@ -2266,10 +2266,25 @@ function answerGraduation(memberId) {
 
 // 【R18】その人の出演・活動の記録の名前（個人活動・テレビの出演・CM・舞台・声優・予定）。言葉は normalizeTerm でそろえる
 // 【R24】メンバーの条件（js/qaConditions.js）から、出演・活動の記録の言葉で人を集める（「始球式をしたことがある・O型のメンバー」）
+// 記録の文字は作るのに時間がかかる（予定・出演の記録が多い）ので、人ごとに1回だけ作って覚える（予定のデータが変わったら作り直す）
+const recordTextCache = { snapshot: undefined, byMember: new Map(), byTerm: new Map() };
 setMemberRecordLookup((term) => {
   const word = normalizeTerm(term);
   if (word.length < 2) return [];
-  return MEMBERS.filter((member) => memberRecordTexts(member.id).some((text) => text.includes(word))).map((member) => member.id);
+  const snapshot = getCalendarSnapshot();
+  if (recordTextCache.snapshot !== snapshot) {
+    recordTextCache.snapshot = snapshot;
+    recordTextCache.byMember.clear();
+    recordTextCache.byTerm.clear();
+  }
+  if (recordTextCache.byTerm.has(word)) return recordTextCache.byTerm.get(word);
+  const textsOf = (memberId) => {
+    if (!recordTextCache.byMember.has(memberId)) recordTextCache.byMember.set(memberId, memberRecordTexts(memberId));
+    return recordTextCache.byMember.get(memberId);
+  };
+  const ids = MEMBERS.filter((member) => textsOf(member.id).some((text) => text.includes(word))).map((member) => member.id);
+  recordTextCache.byTerm.set(word, ids);
+  return ids;
 });
 function memberRecordTexts(memberId) {
   const involves = (record) => record.memberId === memberId || (record.relatedMemberIds ?? []).includes(memberId) || (record.memberIds ?? []).includes(memberId) || (record.casts ?? []).some((cast) => cast.memberId === memberId);
