@@ -5501,11 +5501,11 @@ export function answerQuestion(text, options = {}) {
         const tail = pivots[pivots.length - 1].rest;
         const tailKind = askedKindOfPivots(pivots);
         const missesKind = tailKind && !providesKind(answer, tailKind, original.raw, tail);
-        if (answer.status !== QA_STATUS.ANSWER || missesKind || !answer.guarded) {
+        // ふつうの答えが「答え」でない、または最後に聞いていること（出身・会場・曲・いつ・何回）を新しい値として持っていないときだけ
+        if (answer.status !== QA_STATUS.ANSWER || missesKind) {
           // 置きかえた質問がライブの会場・日にちを聞くときは、ライブの特徴で1つに決まる答え（answerLiveFact）を先に使う
           const chained = resolveClauseChain(original.raw, (question, depth) => answerLiveFact(question) ?? answerQuestion(question, { today, chainDepth: chainDepth + depth, noNavigation: true }));
-          const covered = chained && [answer.text, ...(answer.details ?? []), answer.contextNote ?? "", contextNote ?? ""].join(" ").includes(chained.entityKey);
-          if (chained && (answer.status !== QA_STATUS.ANSWER || missesKind || !covered)) {
+          if (chained) {
             answer = { ...chained.answer, guarded: true };
             contextNote = chained.note;
             route = `clauseChain:${chained.steps.length}`;

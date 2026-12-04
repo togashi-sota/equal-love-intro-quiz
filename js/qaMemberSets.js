@@ -74,7 +74,7 @@ export function answerMemberSetQuestion(rawText, { allowSingle = false } = {}) {
     const left = membersOfPhrase(within[1]) ?? membersOfActivityKind(within[1]);
     if (!left) return null;
     const right = within[5];
-    if (!/^(もう|今も|現役|今の)?[^、。？?]{0,12}(卒業|いる|現役|メンバー|人|子|入って|参加して|出て|選ばれて)/.test(right) || /一番|最も|何|いつ|どこ|年上|年下|背|曲|出身/.test(right)) return null;
+    if (!/^(もう|今も|現役|今の)?[^、。？?]{0,24}(卒業|いる|現役|メンバー|人|子|入って|参加して|出て|選ばれて)/.test(right) || /一番|最も|何|いつ|どこ|年上|年下|背|曲|出身/.test(right)) return null;
     if (/卒業(して|した|済)|もう(いない|卒業)|元メンバー|やめた|脱退/.test(right)) {
       const ids = left.ids.filter((id) => MEMBER_BY_ID.get(id)?.status === MEMBER_STATUS.GRADUATED);
       return answerOf("memberSetFilter", ids, ids.length ? `「${left.label}」のメンバーのうち、卒業しているのは${listText(ids)}です。` : `「${left.label}」のメンバーに、卒業したメンバーはいません（登録上）。`, [left]);

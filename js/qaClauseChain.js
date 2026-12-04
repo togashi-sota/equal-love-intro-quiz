@@ -43,7 +43,8 @@ export function findClausePivots(rawText) {
       // 節を作る言い方が名詞のすぐ前にあるか（「出た年」「入ってるシングル」「最後の曲」）
       const head = raw.slice(Math.max(0, nounStart - 12), nounStart);
       if (!CLAUSE_MARK.test(head.replace(/の$/, "の")) && !CLAUSE_MARK.test(head)) continue;
-      if (before.length < 3) continue;
+      // 節の中身が短すぎる（「初めてのライブ」＝聞く人の初めてかもしれない）ものは、記録で解く節にしない
+      if (before.length < 6) continue;
       found.push({ kind: pivot.kind, noun, prefix: raw.slice(0, nounEnd), particle: m[m.length - 1], rest: raw.slice(m.index + m[0].length) });
     }
   });

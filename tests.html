@@ -235,6 +235,8 @@
     import { runQaR23Tests } from "./tests/qaR23.test.js";
     // 【2026-12-04新設・R24】質問AI：アプリ内の案内（actions）・出典（sources）・公演の曲順の関係の表・条件の組み合わせ
     import { runQaR24Tests } from "./tests/qaR24.test.js";
+    // 【2026-12-05新設・R25】質問AI：状態の質問・聖地を場所から引く・メンバーの共通点・記録の集合・名詞を飾る節・案内の行き先
+    import { runQaR25Tests } from "./tests/qaR25.test.js";
     // 【2026-12-03新設】質問AI：音声入力の「漢字とかなが混ざった曲名」
     import { runQaVoiceVariantsTests } from "./tests/qaVoiceVariants.test.js";
     // 【2026-12-03新設】質問AI：答えの画面（まず答え・詳しく見る・根拠を見る・注意を残す）
@@ -555,6 +557,7 @@
     await runQaR22Tests();
     await runQaR23Tests();
     await runQaR24Tests();
+    await runQaR25Tests();
     runQaVoiceVariantsTests();
     await runQaAnswerViewTests();
     await runQaVoiceInputTests();

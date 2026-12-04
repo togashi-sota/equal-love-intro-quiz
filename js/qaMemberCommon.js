@@ -46,6 +46,8 @@ export function answerMemberCommon(rawText, { memberIds = [], names = [] } = {})
   if (/早い|遅い|高い|低い|多い|少ない|年上|年下|どっちが|どちらが|何歳(差|離れ)|いくつ離れ/.test(text)) return null;
   const attributes = attributesIn(text);
   if (!attributes.length) return null;
+  // 生まれ年（同い年・同じ年に生まれた）だけの質問は、今までの答え方（bornYearGroup・sameAge）に任せる
+  if (attributes.every((attribute) => attribute.key === "birthYear")) return null;
   const memberNames = [...names, ...memberIds.map((id) => MEMBER_BY_ID.get(id)?.name)].filter(Boolean).map((name) => String(name).normalize("NFKC"));
   if (leftover(text, memberNames, attributes).length >= 2) return null;
   const ids = [...new Set(memberIds)].filter((id) => MEMBER_BY_ID.has(id));
