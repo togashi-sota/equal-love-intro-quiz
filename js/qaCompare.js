@@ -119,12 +119,23 @@ export function compareTwo(kind, ids, rawText, today, note = null) {
 }
 
 // 質問に名前が書かれた2つを比べる（parsed：parseQuestion の結果）。当てはまらなければ null
+// 【R23】「AとB、先に卒業したのは」：2つを挙げて「〜のは」で終わる（「どっち」が無い）質問も、2つから選ぶ質問
+const PICK_ENDING = /(と|、|,)[^、,]{0,40}(のは|のって)[？?]?$/;
+// 【R23】「5thシングルと6thシングル」「20枚目と21枚目のシングル」：シングルの番号2つ
+function singlesByNumberIn(raw) {
+  const numbers = [...raw.matchAll(/(\d{1,2})(?:th|st|nd|rd|枚目)/gi)].map((match) => Number(match[1]));
+  if (numbers.length !== 2 || !/シングル/.test(raw)) return [];
+  const ids = numbers.map((number) => CD_BONUS_WORKS.find((work) => work.kind === "single" && work.number === number)?.workId ?? `single-${String(number).padStart(2, "0")}`);
+  return ids.every((id) => WORK_BY_ID.has(id)) && ids[0] !== ids[1] ? ids : [];
+}
 export function answerCompareNamed(parsed, today) {
   const raw = String(parsed.raw ?? "").normalize("NFKC");
-  if (!CHOICE_WORDS.test(raw)) return null;
   const memberIds = [...new Set(parsed.memberIds ?? [])];
   const songIds = [...new Set(parsed.songIds ?? [])];
-  const workIds = [...new Set(parsed.workIds ?? [])];
+  const numbered = !songIds.length && !memberIds.length ? singlesByNumberIn(raw) : [];
+  const workIds = numbered.length ? numbered : [...new Set(parsed.workIds ?? [])];
+  const twoNamed = memberIds.length === 2 || songIds.length === 2 || workIds.length === 2;
+  if (!CHOICE_WORDS.test(raw) && !(twoNamed && PICK_ENDING.test(raw) && readCompareAttribute(raw))) return null;
   if (memberIds.length === 2 && !songIds.length) return compareTwo("member", memberIds, raw, today);
   if (songIds.length === 2 && !memberIds.length) {
     // 曲の性質が無く、CD の性質（初週の売上）なら、曲の入っている CD で比べる
