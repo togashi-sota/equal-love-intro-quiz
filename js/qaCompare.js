@@ -68,7 +68,7 @@ const COMPARE_ATTRIBUTES = [
   { key: "mvFirst", word: "MV の公開が先", kind: "song", words: /(MV|PV|ミュージックビデオ).{0,16}(先|早|古|前に)|(先|早く)に?(公開|解禁|アップ)/i, value: (id) => mvPublishedAt(id), pick: "min", label: "MV の公開日", show: (v) => `${dateText(v)}に MV 公開` },
   { key: "mvLater", word: "MV の公開があと", kind: "song", words: /(MV|PV|ミュージックビデオ).{0,16}(新しい|あと|後|最近|遅)|(あと|後)に?(公開|解禁|アップ)/i, value: (id) => mvPublishedAt(id), pick: "max", label: "MV の公開日", show: (v) => `${dateText(v)}に MV 公開` },
   // 【R22】「よりヒットしたのは」「売れたのは」（表題曲だけ）：その曲が表題曲の CD のオリコン初週売上で比べる
-  { key: "hitMore", word: "オリコン初週売上（表題曲の CD）が多い", kind: "song", words: /ヒット|売れ(た|て|る)|売上|売り上げ|セールス/, value: (id) => titleTrackSales(id), pick: "max", label: "表題曲の CD のオリコン初週売上", show: (v) => `${v}万枚` },
+  { key: "hitMore", word: "オリコン初週売上（表題曲の CD）が多い", kind: "song", words: /^(?!.*(ビルボード|Billboard)).*(ヒット|売れ(た|て|る)|売上|売り上げ|セールス)/i, value: (id) => titleTrackSales(id), pick: "max", label: "表題曲の CD のオリコン初週売上", show: (v) => `${v}万枚` },
   // 曲：テレビ・ライブで歌った回数（「いっぱい」「多く」）は、発売の前後より先に読む
   { key: "tvMore", word: "音楽番組で歌った回数が多い", kind: "song", words: /(テレビ|TV|音楽番組|歌番組|地上波).{0,12}(いっぱい|たくさん|多く|多い|よく)/i, value: (id) => tvCount(id), pick: "max", label: "音楽番組で歌った回数（登録上）", show: (v) => `${v}回` },
   { key: "liveMore", word: "ライブで歌った回数が多い", kind: "song", words: /(ライブ|公演|コンサート|セトリ).{0,40}(いっぱい|たくさん|多く|多い|よく)/, value: (id) => liveCount(id), pick: "max", label: "曲順の記録がある公演で歌った数", show: (v) => `${v}公演` },
@@ -76,7 +76,7 @@ const COMPARE_ATTRIBUTES = [
   { key: "releasedFirst", word: "先", kind: "song", words: /(発売|リリース|配信)(日)?(が|の方が|のほうが)(早|先)|早い(ほう|方)|^早い$|先に(出|発売|リリース|配信)|早く(出|発売)|前に(出|発売)|古い|出たのが早/, value: (id) => SONG_BY_ID.get(id)?.releaseDate ?? null, pick: "min", label: "発売日", show: (v) => `${dateText(v)}発売` },
   { key: "releasedLater", word: "新しい", kind: "song", words: /(発売|リリース|配信)(日)?(が|の方が|のほうが)(遅|あと|後)|あとに(出|発売)|後に(出|発売)|新しい|最近/, value: (id) => SONG_BY_ID.get(id)?.releaseDate ?? null, pick: "max", label: "発売日", show: (v) => `${dateText(v)}発売` },
   // CD：初週の売上（オリコン・ビルボード）・発売日
-  { key: "oriconFirstWeekMore", word: "オリコン初週売上が多い", kind: "work", words: /(オリコン).{0,10}(初週|売上|売り上げ|枚数).{0,8}(多|上)|初週.{0,8}(多|上)/, value: (id) => SALES_BY_WORK.get(id)?.oriconFirstWeek?.manCopies ?? null, pick: "max", label: "オリコン初週売上", show: (v) => `${v}万枚` },
+  { key: "oriconFirstWeekMore", word: "オリコン初週売上が多い", kind: "work", words: /^(?!.*(ビルボード|Billboard)).*((オリコン).{0,10}(初週|売上|売り上げ|枚数).{0,8}(多|上)|初週.{0,8}(多|上))/i, value: (id) => SALES_BY_WORK.get(id)?.oriconFirstWeek?.manCopies ?? null, pick: "max", label: "オリコン初週売上", show: (v) => `${v}万枚` },
   { key: "billboardFirstWeekMore", word: "ビルボード初週売上が多い", kind: "work", words: /(ビルボード|Billboard).{0,10}(初週|売上|売り上げ|枚数).{0,8}(多|上)/i, value: (id) => SALES_BY_WORK.get(id)?.billboardFirstWeek?.copies ?? null, pick: "max", label: "ビルボード初週売上", show: (v) => `${v.toLocaleString("en-US")}枚` },
   { key: "workPeakBetter", word: "オリコン週間の最高順位が上", kind: "work", words: PEAK_WORDS, value: (id) => SALES_BY_WORK.get(id)?.oriconPeak?.rank ?? null, pick: "min", label: "オリコン週間の最高順位", show: (v) => `${v}位` },
   { key: "workReleasedFirst", word: "先", kind: "work", words: /(発売|リリース)(日)?(が|の方が|のほうが)(早|先)|先に(出|発売|リリース)|古い|前に(出|発売)/, value: (id) => WORK_BY_ID.get(id)?.releaseDate ?? null, pick: "min", label: "発売日", show: (v) => `${dateText(v)}発売` },

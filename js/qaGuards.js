@@ -33,7 +33,7 @@ const SIGNALS = [
   { key: "penlight", label: "ペンライトの色", pattern: /ペンライト|ペンラ/, handledBy: ["penlightFilter", "memberColor", "memberPenlight"] },
   { key: "ageAtDate", label: "その日の年齢", pattern: /(日|とき|時|当日|初日|までに|公演)(に|には|で)?.{0,8}何歳(になる|になって|だ)|次の誕生日で何歳|今度の誕生日で何歳/, handledBy: ["ageAtDate"] },
   { key: "ageDiff", label: "年齢の差", pattern: /何歳差|何歳離れ|年の差|歳の差|年齢差|いくつ離れ/, handledBy: ["ageGap", "ageCompare", "ageDiff"] },
-  { key: "countdown", label: "あと何日", pattern: /あと何日|まで何日|何日後/, handledBy: ["eventCountdown", "showVideo", "countdown", "calendar", "birthdayList", "memberBirthday", "memberAge", "ageAtDate", "anniversaryCount"] },
+  { key: "countdown", label: "あと何日", pattern: /あと何日|まで何日|何日後/, handledBy: ["eventCountdown", "showVideo", "countdown", "calendar", "birthdayList", "memberBirthday", "memberAge", "ageAtDate", "anniversaryCount", "mvPublished"] },
   { key: "anniversaryCount", label: "何周年", pattern: /何周年/, handledBy: ["anniversaryCount", "calendar", "showList", "anniversaryLive"] },
   { key: "birthdayOnDate", label: "その日が誕生日", pattern: /誕生日(の|な|だった)(メンバー|人|子)|が誕生日(の|な)?(メンバー|人|子)?(って|は|いる)/, handledBy: ["birthdayList", "birthdayOnDate", "calendar", "birthMonth"] },
   { key: "themeSong", label: "主題歌・タイアップ", pattern: THEME_SONG_PATTERN, handledBy: ["animeSongs", "tieUp", "songSummary", "feature", "groupIntroduction"] },

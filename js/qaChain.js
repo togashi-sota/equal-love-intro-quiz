@@ -49,7 +49,9 @@ export function splitChainQuestion(rawText) {
   // 1. 2. 読点で分ける（1段目は名前で終わる）
   const comma = /^(.{4,60}?)[、,]\s*(.{3,45})$/.exec(text);
   if (!comma) return null;
-  const head = comma[1].replace(/(は|って)$/, "");
+  // 「〜は、」「〜って、」は話題を先に言っただけ（1つの質問）。「AとB、」は2つを並べた質問（比べる・両方）なので分けない
+  if (/(は|って)$/.test(comma[1]) || /[^ぁ-ゖ]と(?!同じ)[^ぁ-ゖ]/.test(comma[1])) return null;
+  const head = comma[1];
   if (!HEAD_NOUN.test(head) || /^(その|それ|この)/.test(head) || /(の中で|のうち|の中から|だけど|けど|ので|から)$/.test(head)) return null;
   // 1段目に「どっち・何曲」などの聞き方の言葉があれば分けない（1つの質問の前置き）
   if (/どっち|どちら|何曲|何人|いくつ|何回/.test(head)) return null;

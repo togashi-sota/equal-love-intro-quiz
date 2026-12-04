@@ -72,9 +72,9 @@ import { GROUP_INFO } from "./data/groupInfo.js";
 import { answerSongConditions, answerSalesConditions, extractSongConstraints } from "./qaSongFilter.js";
 import { canonicalizeQuestion, readTitleContains } from "./qaFrame.js";
 import { readTopicShift, readUnresolvedPointer } from "./qaTopicShift.js";
-import { answerMvQuestion } from "./qaMv.js";
+import { answerMvQuestion, readMvRelation, filterSongsByMvRelation, mvRelationLine, MV_RELATION_LABELS, MV_LEDGER_EVIDENCE } from "./qaMv.js";
 import { readArithFrame, answerArithFrame, rewriteYearHop, readAggregate, answerAggregate } from "./qaArith.js";
-import { resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty, resolveSuperlativeThenAsk, rewriteWithPreviousSubject, resolveEachOfList, resolvePerformancePick } from "./qaDialogFrame.js";
+import { resolveSortList, resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty, resolveSuperlativeThenAsk, rewriteWithPreviousSubject, resolveEachOfList, resolvePerformancePick } from "./qaDialogFrame.js";
 import { answerCompareNamed, readCompareAttribute, compareTwo, splitSortClause, sortMembersByAttribute } from "./qaCompare.js";
 import { readSetOp, answerSetOp, readRelativeRelease, answerRelativeRelease } from "./qaSetOps.js";
 import { findAnswerKindMismatch } from "./qaAnswerKind.js";
@@ -3767,6 +3767,11 @@ function resolveFollowUp(parsed, conversation) {
     const singerIds = [...new Set(listSongIds.flatMap((id) => (SONG_BY_ID.get(id)?.members ?? []).map((name) => MEMBERS.find((member) => member.name === name)?.id)).filter(Boolean))];
     if (singerIds.length >= 1 && singerIds.length <= 8) {
       const rest = parsed.raw.normalize("NFKC").trim().slice(singersAsk.index + singersAsk[0].length);
+      // 【R23】「その曲を歌ってるメンバーは？」（後ろに聞くことが無い）：歌っている人そのものを答える（1人ずつの紹介にしない）
+      if (/^(は|って)$/.test(singersAsk[9] ?? "") && /^(誰|だれ|全員|みんな)?(ですか|なの)?[？?]?$/.test(rest.trim())) {
+        const songs = listSongIds.map((id) => SONG_BY_ID.get(id)).filter(Boolean);
+        return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "songSingers", { text: songs.map((song) => `「${song.title}」を歌っているのは、${(song.members ?? []).join("・")}です。`).join(" "), answerSongId: songs.length === 1 ? songs[0].id : null, answerMemberIds: singerIds, contextNote: `前の答えの曲（${songs.map((song) => `「${song.title}」`).join("・")}）について答えています。` }) };
+      }
       if (/の中で|のうち/.test(singersAsk[9] ?? "") && singerIds.length >= 2) return { kind: "memberChoice", memberIds: singerIds };
       const note = `前の答えの曲を歌っている${singerIds.map(nameOf).join("・")}について答えています。`;
       if (singerIds.length === 1) return { kind: "rewrite", texts: [`${nameOf(singerIds[0])}の${rest}`], note };
@@ -3815,7 +3820,8 @@ function resolveFollowUp(parsed, conversation) {
     return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "musicTvQuery", { text: item.songs?.length ? `${formatQaDate(item.date)}の「${item.label}」で歌った曲は、${item.songs.map((title) => `「${title}」`).join("・")}です。` : `${formatQaDate(item.date)}の「${item.label}」の披露曲は、登録されていません。`, contextNote: `前に選んだ「${item.label}」（${formatQaDate(item.date)}）について答えています。`, evidence: [evidence("音楽番組の出演記録（披露曲が確認できたもの）")] }) };
   }
   // 【R16】「2人のうち卒業してるのはどっち？」：前の答えの人たちから選ぶ
-  if ((conversation.lastAnswerMemberIds ?? []).length >= 2 && /どっち|どちら|どの人|誰/.test(parsed.raw) && !parsed.memberIds.length) return { kind: "memberChoice", memberIds: conversation.lastAnswerMemberIds };
+  // 【R23】前の答えの人たちを指す言葉が無い、それだけで読める質問（「誕生日が1月にあるメンバーって誰？」）は、前の答えから選ばない
+  if ((conversation.lastAnswerMemberIds ?? []).length >= 2 && /どっち|どちら|どの人|誰/.test(parsed.raw) && !parsed.memberIds.length && (/その|この|うち|中で|なか|どっち|どちら|どの人|[2-9２-９]人|二人|ふたり|三人/.test(parsed.raw) || parsed.loose.length <= 10)) return { kind: "memberChoice", memberIds: conversation.lastAnswerMemberIds };
   // 【R16】「じゃあそっちの卒コンの会場は？」：前の答えの人
   if (conversation.lastAnswerMemberId && !parsed.memberIds.length && /そっち|そちら|その方(の|は|って)/.test(parsed.raw)) {
     const name = nameOf(conversation.lastAnswerMemberId);
@@ -4365,6 +4371,8 @@ function answerMemberChoice(memberIds, rawText, today) {
     details: picked.map((member) => `${member.name}：${member.status === MEMBER_STATUS.GRADUATED ? `${member.graduationDate ? `${formatQaDate(member.graduationDate)}に` : ""}卒業` : "今のメンバー"}`),
     answerMemberId: picked.length === 1 ? picked[0].id : null,
     pickedMemberId: picked.length === 1 ? picked[0].id : null,
+    // 【R23】比べた相手（選ばなかった人）を「話の中の人」として残す（次の「年下のほうの〜」が、比べた2人から選べるように）
+    contextMemberIds: members.filter((member) => !picked.includes(member)).map((member) => member.id),
     contextNote: note,
     evidence: [evidence("メンバーのデータ")],
   });
@@ -4649,9 +4657,17 @@ export function answerQuestion(text, options = {}) {
     }
     if (!answer && conversation && !options.noDialogFrame && !resolveClarifyReply(original.raw, conversation, clarifyReplyOptions())) {
       const tools = dialogFrameTools();
-      const picked = resolvePickByProperty(original.raw, conversation, tools);
+      // 【R23】前の答えの一覧（曲・CD）を、性質の順に並べ替える（人の並べ替えは今までの答え方）
+      const sortedList = resolveSortList(original.raw, conversation, tools);
+      if (sortedList && sortedList.kind !== "member") {
+        const items = sortedList.kind === "song" ? songItems(sortedList.ids.map((id) => SONG_BY_ID.get(id)).filter(Boolean)) : sortedList.ids.map((id) => ({ id, type: sortedList.kind, label: tools.label(sortedList.kind, id), search: normalizeTerm(tools.label(sortedList.kind, id) ?? "") }));
+        answer = result(QA_STATUS.ANSWER, "listSorted", { guarded: true, text: `${sortedList.attribute.label}で並べると、${sortedList.shown.join("→")}です。`, resultSet: makeResultSet(sortedList.kind, `並べた${sortedList.kind === "song" ? "曲" : "CD"}`, items, "given"), evidence: [evidence("曲・CD のデータ")] });
+        contextNote = `前の答えの一覧（${sortedList.ids.length}件）を、${sortedList.attribute.label}で並べました。`;
+        framedRoute = "frame:sort";
+      }
+      const picked = answer ? null : resolvePickByProperty(original.raw, conversation, tools);
       // 前の一覧の1つずつに同じことを聞く（「その2曲のセンターは？」）：1つずつの答えをまとめる
-      const each = picked ? null : resolveEachOfList(original.raw, conversation, tools);
+      const each = picked || answer ? null : resolveEachOfList(original.raw, conversation, tools);
       if (each) {
         const mapped = combineMappedAnswers(each.items.map((item) => ({ item, answer: answerQuestion(item.text, { today }) })));
         if (mapped.status === QA_STATUS.ANSWER && mapped.reason !== "partialCondition") {
@@ -5136,7 +5152,16 @@ export function answerQuestion(text, options = {}) {
         route = "setOp:relativeRelease";
         guard = null;
       }
-      const setOp = relativeAnswer ? null : readSetOp(original.raw, tools);
+      // 【R23】MV の公開日と発売日の関係で曲を絞る（「MVが発売日よりあとに公開された曲」「発売日とMV公開日が同じ日の曲」）：
+      // 一覧（会話の前の答えの一覧か、関係の言い方を外した条件で答えた一覧）を、MV の台帳の公開日と発売日で絞る
+      const mvAnswer = relativeAnswer || options.noMvRelation ? null : answerMvRelationList(original.raw, conversation, today, answer);
+      if (mvAnswer) {
+        answer = mvAnswer.answer;
+        contextNote = mvAnswer.note;
+        route = "setOp:mvRelation";
+        guard = null;
+      }
+      const setOp = relativeAnswer || mvAnswer ? null : readSetOp(original.raw, tools);
       const combined = setOp && setOpNeeded(setOp, answer) ? answerSetOp(setOp, tools) : null;
       if (combined) {
         const items = combined.type === "song" ? songItems(combined.items.map((item) => SONG_BY_ID.get(item.id)).filter(Boolean)) : combined.items.map((item) => item.raw ?? { id: item.id, type: combined.type, label: item.label, search: normalizeTerm(item.label ?? "") });
@@ -5311,6 +5336,59 @@ export function answerQuestion(text, options = {}) {
     subjectName: conversation?.subject?.name ?? null,
     subjectKind: subjectInUse ? conversation?.subject?.kind ?? null : null,
     tookMs: Math.round((ended - started) * 10) / 10,
+  };
+}
+
+// 【R23】MV の公開日と発売日の関係で、曲の一覧を絞って答える。当てはまらなければ null（ふつうの答えのまま）
+function answerMvRelationList(rawText, conversation, today, current) {
+  const raw = String(rawText ?? "").normalize("NFKC").trim();
+  const relation = readMvRelation(raw);
+  if (!relation) return null;
+  // ふつうの答えが、もう MV の関係の一覧で答えていれば使わない
+  if (current?.status === QA_STATUS.ANSWER && current.intent === "mvRelation") return null;
+  let baseIds = null;
+  let baseLabel = "";
+  const pointsList = /^(じゃあ|では)?[、,\s]*(その中|そのうち|この中|それらの中|その(\d|[二三四五])曲)/.test(raw);
+  if (pointsList && conversation?.lastResultSet?.type === "song") {
+    baseIds = conversation.lastResultSet.items.map((item) => item.songId ?? item.id);
+    baseLabel = `前の答えの一覧（${conversation.lastResultSet.label}）`;
+  } else if (!pointsList) {
+    const rest = `${raw.slice(0, relation.index)}${raw.slice(relation.index + relation.phrase.length)}`
+      .replace(/[、,\s]*(しかも|かつ|それで)?[、,\s]*(もの|曲|やつ|の)?(は|を|って)?[、,\s]*(どれ|何|なに|全部|全て|すべて|教えて|挙げて)?(を)?(全部|教えて|挙げて)?[？?。]*$/, "")
+      .replace(/(の中から|の中で|のなかで|のうち|うち|で)[、,\s]*$/, "")
+      .replace(/[、,\s]+(?=[、,])/g, "")
+      .trim();
+    if (rest.replace(/曲|の|で|、|,/g, "").length < 2) {
+      baseIds = SONGS.map((song) => song.id);
+      baseLabel = "登録されている全部の曲";
+    } else {
+      const asked = /(曲|表題曲|カップリング)$/.test(rest) ? `${rest}を全部教えて` : `${rest}曲を全部教えて`;
+      const inner = answerQuestion(asked, { today, noMvRelation: true, noSetOp: true });
+      const set = inner.status === QA_STATUS.ANSWER && inner.resultSet?.type === "song" ? inner.resultSet : null;
+      if (set?.items?.length) {
+        baseIds = set.items.map((item) => item.songId ?? item.id);
+        baseLabel = `「${rest}」（${set.label}・${baseIds.length}曲）`;
+      } else {
+        // 一覧として答えられないときは、曲の条件（表題曲・年・全員曲など）を構造で読む（条件をぜんぶ読めたときだけ）
+        const { constraints, unclassified } = extractSongConstraints(rest, today, parseQuestion(rest).entities ?? [], { withWork: true });
+        if (!constraints.length || unclassified) return null;
+        baseIds = SONGS.filter((song) => constraints.every((constraint) => constraint.test(song))).map((song) => song.id);
+        baseLabel = `「${constraints.map((constraint) => constraint.label).join("・")}」の曲（${baseIds.length}曲）`;
+      }
+    }
+  }
+  if (!baseIds?.length) return null;
+  const filtered = filterSongsByMvRelation(baseIds, relation);
+  const label = MV_RELATION_LABELS[relation.op];
+  const note = `${baseLabel}を、MV の公開日（MV の台帳）と発売日で「${label}」に絞りました。${filtered.unknownCount ? `MV の公開日が分からない曲が${filtered.unknownCount}曲あり、その曲は数えていません。` : ""}`;
+  const evidenceList = [MV_LEDGER_EVIDENCE(), evidence("曲のデータ（発売日）")];
+  if (!filtered.items.length) {
+    return { answer: notFound("mvRelation", `${baseLabel}には、「${label}」に当てはまる曲はありません（MV の公開日が分かる曲の中で）。`, { reason: "noData", guarded: true, evidence: evidenceList }), note };
+  }
+  const songs = filtered.items.map((row) => SONG_BY_ID.get(row.id)).filter(Boolean);
+  return {
+    answer: result(QA_STATUS.ANSWER, "mvRelation", { guarded: true, text: `「${label}」曲は、${filtered.items.length}曲です：${filtered.items.map(mvRelationLine).join("・")}。`, resultSet: makeResultSet("song", label, songItems(songs), "given"), answerSongId: songs.length === 1 ? songs[0].id : null, evidence: evidenceList }),
+    note,
   };
 }
 

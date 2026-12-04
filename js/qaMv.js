@@ -35,8 +35,8 @@ const ASKS_EXISTS = /(MV|PV|ミュージックビデオ)(は|って|が|も)?(�
 const ASKS_STAFF = /撮った人|監督|撮影した人|誰が撮|だれが撮|ディレクター|制作した人|作った人/;
 const ASKS_PLACE = /撮影地|ロケ地|どこで撮|撮影場所|聖地|ロケ/;
 const ASKS_COUNT = /再生(回数|数)|何回再生|登録者/;
-const ASKS_RELEASE_GAP = /発売|リリース|CD/;
-const ORDER_WORDS = /どっち|どちら|先|前|後|あと|何日/;
+const ASKS_RELEASE_GAP = /発売|リリース|CD|配信/;
+const ORDER_WORDS = /どっち|どちら|先|前|後|あと|何日|早|遅|離れ|ずれ/;
 
 // 曲1つの MV の質問に答える。当てはまらなければ null（今までの答え方に任せる）。
 // compareTwo：js/qaCompare.js の compareTwo（2曲の比べ）
@@ -61,6 +61,10 @@ export function answerMvQuestion(parsed, today, compareTwo) {
   if (!entry || entry.mv === "unknown" || (entry.mv === "official" && !entry.publishedAt)) {
     return make("notFound", "mvPublished", { reason: "noData", text: `${title}の MV の公開日は、アプリに登録されていません（公式 YouTube で MV を確かめられていない曲です）。`, answerSongId: songId, evidence: [ledgerEvidence()] });
   }
+  // 【R23】公開日を聞かれて MV が無いときは、公開日は「無い」（答えられない）として返す。MV があるかだけを聞かれたときは「ありません」と答える
+  if (entry.mv === "none" && asksDate) {
+    return make("notFound", "mvPublished", { reason: "noData", text: `${title}には公式の MV が無いため、MV の公開日はありません（アプリの MV の台帳による）。`, answerSongId: songId, evidence: [ledgerEvidence()], details: song.releaseDate ? [`参考：曲の発売日は${dateText(song.releaseDate)}です（MV の公開日とは別）。`] : [] });
+  }
   if (entry.mv === "none") {
     return make("answer", "mvPublished", { text: `${title}には、公式の MV はありません（アプリの MV の台帳による）。`, answerSongId: songId, evidence: [ledgerEvidence()], details: [] });
   }
@@ -81,3 +85,57 @@ export function answerMvQuestion(parsed, today, compareTwo) {
     : `${title}の MV はあります（公式 YouTube・${dateText(published)}公開）。`;
   return make("answer", "mvPublished", { text, answerSongId: songId, answerDate: published, evidence: [ledgerEvidence([entry.videoUrl])], links, details: song.releaseDate ? [`参考：曲の発売日は${dateText(song.releaseDate)}です（MV の公開日とは別）。`] : [] });
 }
+
+// ---- 【R23】MV の公開日と発売日の関係で、曲の一覧を絞る（関係の表：曲 → MV の公開日・発売日） ----
+//   「MVが発売日よりあとに公開された曲」「発売してからMVが出た曲」「発売日とMV公開日がまったく同じ日だった曲」
+//   「MVが発売より前に公開された」「MVが出てから発売まで（の期間）が一番長かったのは」
+// 戻り値：null／{ op: "after"|"before"|"same"|"maxGap"|"minGap", phrase（関係の言い方。条件の文から外す） }
+const MV_RELATIONS = [
+  ["same", /(発売|リリース|配信)(日)?と(MV|PV|ミュージックビデオ)(の)?(公開)?(日)?(が|は)?(まったく|全く|ちょうど)?同じ(日)?(だった|の|な)?|(MV|PV|ミュージックビデオ)(の)?(公開)?(日)?と(発売|リリース|配信)(日)?(が|は)?(まったく|全く|ちょうど)?同じ(日)?(だった|の|な)?/i],
+  ["maxGap", /(MV|PV|ミュージックビデオ)(が|の公開)?(出て|公開されて|公開して)から(発売|リリース|配信)(される|された)?まで(の期間|の日数|の間)?(が|は)?(いちばん|一番|最も)長(い|かった)(の)?/i],
+  ["minGap", /(MV|PV|ミュージックビデオ)(が|の公開)?(出て|公開されて|公開して)から(発売|リリース|配信)(される|された)?まで(の期間|の日数|の間)?(が|は)?(いちばん|一番|最も)短(い|かった)(の)?/i],
+  ["after", /(MV|PV|ミュージックビデオ)(の公開|の公開日)?(が|は)?(発売|リリース|配信)(日)?より(も)?(あと|後)(に|で)?(なった|なって(い)?る|公開され(た|て(い)?る)|公開した|出た|アップされた|だった)?|(発売|リリース|配信)(して|されて|が始まって)(から|のあとに|の後に)(MV|PV|ミュージックビデオ)(が)?(出た|公開された|公開|アップされた)/i],
+  ["before", /(MV|PV|ミュージックビデオ)(の公開|の公開日)?(が|は)?(発売|リリース|配信)(日)?より(も)?(前|先)(に|で)?(なった|なって(い)?る|公開され(た|て(い)?る|ていて)|公開した|出た|出ていて|アップされた|だった)?|(発売|リリース|配信)(日)?(の)?(前|より前)に(MV|PV|ミュージックビデオ)(が)?(出た|公開された|公開)/i],
+];
+export function readMvRelation(rawText) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  if (!MV_WORD.test(raw)) return null;
+  for (const [op, pattern] of MV_RELATIONS) {
+    const match = pattern.exec(raw);
+    if (match) return { op, phrase: match[0], index: match.index };
+  }
+  return null;
+}
+
+// 曲の一覧（id）を関係で絞る。MV の公開日・発売日の両方がそろう曲だけを比べる（そろわない曲は unknown に数える）
+// 戻り値：{ items: [{ id, title, published, release, gap }], unknownCount }
+export function filterSongsByMvRelation(songIds, relation) {
+  const rows = [];
+  let unknownCount = 0;
+  [...new Set(songIds)].forEach((id) => {
+    const song = SONG_BY_ID.get(id);
+    const entry = LEDGER_BY_SONG.get(id);
+    if (!song?.releaseDate || !entry) return void (unknownCount += 1);
+    if (entry.mv === "none") return;
+    const published = mvPublishedAt(id);
+    if (!published) return void (unknownCount += 1);
+    rows.push({ id, title: song.title, published, release: song.releaseDate, gap: dayCount(published, song.releaseDate) });
+  });
+  let items = rows;
+  if (relation.op === "same") items = rows.filter((row) => row.gap === 0);
+  else if (relation.op === "after") items = rows.filter((row) => row.gap < 0);
+  else if (relation.op === "before") items = rows.filter((row) => row.gap > 0);
+  else if (relation.op === "maxGap" || relation.op === "minGap") {
+    const ahead = rows.filter((row) => row.gap > 0);
+    const best = ahead.length ? (relation.op === "maxGap" ? Math.max(...ahead.map((row) => row.gap)) : Math.min(...ahead.map((row) => row.gap))) : null;
+    items = best === null ? [] : ahead.filter((row) => row.gap === best);
+  }
+  return { items: items.slice().sort((a, b) => a.release.localeCompare(b.release)), unknownCount, checkedCount: rows.length };
+}
+
+// 1曲の行の説明（答えの本文・詳しく）
+export function mvRelationLine(row) {
+  return row.gap === 0 ? `「${row.title}」（発売・MV 公開とも${dateText(row.release)}）` : row.gap > 0 ? `「${row.title}」（MV ${dateText(row.published)}→発売 ${dateText(row.release)}・${row.gap}日前）` : `「${row.title}」（発売 ${dateText(row.release)}→MV ${dateText(row.published)}・${-row.gap}日後）`;
+}
+export const MV_RELATION_LABELS = { same: "発売日と MV の公開日が同じ", after: "MV の公開が発売日よりあと", before: "MV の公開が発売日より前", maxGap: "MV の公開から発売までが一番長い", minGap: "MV の公開から発売までが一番短い" };
+export const MV_LEDGER_EVIDENCE = ledgerEvidence;
