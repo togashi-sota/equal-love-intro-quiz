@@ -81,6 +81,13 @@ export function setSpotPhotosForTest(list) {
   photoMap = normalizeSpotPhotos(list ?? SEICHI_SPOT_PHOTOS).bySpot;
 }
 
+// 【v437】今とは様子の違う時期の写真（閉館前・建て替え前など。調査担当が alt に書いている）は、札で分かるようにする
+const PERIOD_PATTERN = /(閉館前|閉店前|建て替え前|解体前|改装前|移転前|開業前)/;
+export function spotPhotoPeriodNote(photo) {
+  const match = PERIOD_PATTERN.exec(String(photo?.alt ?? ""));
+  return match ? `${match[1]}の写真` : "";
+}
+
 // 出典の短い文（カードの title・地図のプレビューの1行）
 export function spotPhotoCreditText(photo) {
   return `写真：${photo.author}（${photo.license}）／Wikimedia Commons`;
@@ -106,8 +113,9 @@ export function spotPhotoElement(photo, { size = "card", fallback = { tone: "oth
   img.src = photo.file;
   box.append(img);
   const mark = document.createElement("span");
-  mark.className = "seichi-spot-photo-badge";
-  mark.textContent = "写真";
+  const period = spotPhotoPeriodNote(photo);
+  mark.className = `seichi-spot-photo-badge${period ? " is-period" : ""}`;
+  mark.textContent = period || "写真";
   box.append(mark);
   return box;
 }

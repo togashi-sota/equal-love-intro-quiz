@@ -2780,6 +2780,11 @@
   line-height: 1.5;
   pointer-events: none;
 }
+/* 閉館前・建て替え前などの写真（今の様子とは違う） */
+.seichi-spot-photo-badge.is-period {
+  background: rgba(255, 244, 214, 0.95);
+  color: #8a5300;
+}
 .seichi-card-visual > .seichi-spot-photo {
   width: 100%;
   aspect-ratio: 16 / 9;

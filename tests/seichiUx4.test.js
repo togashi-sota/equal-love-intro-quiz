@@ -5,7 +5,7 @@
 import { initSeichiScreen, openSeichi, selectMapClusterForTest, getSeichiUiStateForTest } from "../js/seichiScreen.js";
 import { buildSeichiIndex, distanceMeters, countNotOnMap, filterSeichiEntries, DEFAULT_SEICHI_FILTERS, workKeyOf, buildRegionProgress, buildWorkProgress, buildVisitTimeline, nearestVisitableEntries } from "../js/seichiModel.js";
 import { SEICHI_SPOT_PHOTOS, SEICHI_SPOT_PHOTOS_CHECKED_ON } from "../js/data/seichiSpotPhotos.js";
-import { normalizeSpotPhotos, spotPhotoProblems, setSpotPhotosForTest, spotPhotoOf } from "../js/seichiPlacePhoto.js";
+import { normalizeSpotPhotos, spotPhotoProblems, setSpotPhotosForTest, spotPhotoOf, spotPhotoPeriodNote, spotPhotoElement } from "../js/seichiPlacePhoto.js";
 import { createSeichiStore, createMemoryStorage, todayInJapan } from "../js/seichiStore.js";
 import { initSeichiPhotoScreen, openSeichiPhoto, goBackInSeichiPhoto, getSeichiPhotoUiStateForTest } from "../js/seichiPhotoScreen.js";
 import { createSeichiPhotoStore, createMemoryPhotoBackend } from "../js/seichiPhotoStore.js";
@@ -349,6 +349,12 @@ async function runSpotPhotoTests() {
     [spotPhotoProblems(testSpotPhoto("tokyo-dome")), spotPhotoProblems(testSpotPhoto("tokyo-dome", { license: "Public domain", licenseUrl: "" })), spotPhotoProblems(testSpotPhoto("tokyo-dome", { license: "CC BY-SA 2.1 jp" }))],
     [[], [], []],
     "受け付けるライセンス：CC BY-SA 4.0・Public domain（ライセンスの URL なし）・国別の版"
+  );
+  // 閉館前・建て替え前などの写真は、札で分かるように（alt の言葉から）
+  assertEqual(
+    [spotPhotoPeriodNote({ alt: "閉館前の Zepp Tokyo の入口（夜）" }), spotPhotoPeriodNote({ alt: "建て替え前の日比谷野外大音楽堂の舞台（2019年）" }), spotPhotoPeriodNote({ alt: "北海きたえーるの外観" }), spotPhotoElement(testSpotPhoto("tokyo-dome", { alt: "閉館前の会場" })).querySelector(".seichi-spot-photo-badge")?.textContent],
+    ["閉館前の写真", "建て替え前の写真", "", "閉館前の写真"],
+    "閉館前・建て替え前の写真は、札に「閉館前の写真」など（ふつうは「写真」）"
   );
   const sw = await fetchText("sw.js");
   const shell = sw.slice(sw.indexOf("const APP_SHELL_FILES = ["), sw.indexOf("];", sw.indexOf("const APP_SHELL_FILES = [")));
