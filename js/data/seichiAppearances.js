@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 353 件（youtube 92・live 87・mv 77・tv 28・event 22・sns 16・magazine 10・collab 8・radio 7・ad 3・exhibition 3）
+// 【件数】登場 378 件（youtube 97・live 90・mv 84・tv 29・event 24・sns 22・magazine 11・collab 8・radio 7・ad 3・exhibition 3）
+// 【海外の追加（2026-12-05）】海外の聖地の下書きを独立の検証役が確かめたものだけを足した（tools/seichi/merge-overseas.mjs・判断と理由は C:\EqualLove-seichi-research\overseas-verify\VERIFY.md）。既存の spotId は変えていない。
 // 【v5 の追加（2026-12-05）】MV の撮影地の第5回の調査の下書きを検証役が確かめ直し（ok・fix のものだけ）、取り込んだ（C:\EqualLove-ai-lab\v437\mvdata\merge5.mjs・判断と理由は C:\EqualLove-seichi-research\v5-verify\VERIFY.md）。既存の spotId は変えていない。
 // 【v4 の追加（2026-12-04）】調査担当 S4 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した（C:\EqualLove-seichi-research\v4\verify\merge4.mjs・判断と理由は v4\VERIFY_LOG_V4.md）。既存の spotId は変えていない。
 // 【v2 の追加（2026-12-03）】調査担当 S1・S2・S3 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した
@@ -9541,5 +9542,800 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "学校での場面"
+  },
+  {
+    "appearanceId": "pier2-art-center--megaport-2018",
+    "spotId": "pier2-art-center",
+    "kind": "live",
+    "title": "大港開唱 Megaport Festival 2018（＝LOVE 初の海外のステージ）",
+    "date": "2018-03-24",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/446",
+    "timeSeconds": null,
+    "scene": "台湾・高雄の音楽フェス「大港開唱」に出演（11:40〜12:20、「海龍王」ステージ）。＝LOVE の初めての海外での公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 SCHEDULE・NEWS、高雄市政府文化局の案内（出演者に =LOVE(JP)）、台湾の報道",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE「メガポートフェス」",
+        "url": "https://equal-love.jp/schedule/detail/446"
+      },
+      {
+        "label": "高雄市政府文化局「2018大港開唱」",
+        "url": "https://khcc.kcg.gov.tw/rwd_home03.aspx?ID=%246102&IDK=2&EXEC=D&DATA=743"
+      },
+      {
+        "label": "KEEDAN 起點搜查線（2018 MEGAPORT 日本勢の特集）",
+        "url": "https://keedan.com/track/2018/03/21/2018-megaport-japanese-special/"
+      },
+      {
+        "label": "中國時報（2018-02-25：大港開唱に招かれた）",
+        "url": "https://www.chinatimes.com/realtimenews/20180225000598-260507"
+      }
+    ],
+    "sceneTitle": "初めての海外のフェス"
+  },
+  {
+    "appearanceId": "syntrend-creative-park--taipei-special-live-2018",
+    "spotId": "syntrend-creative-park",
+    "kind": "live",
+    "title": "＝LOVE×#きっと君だ！presents =LOVEスペシャルライブ in 台湾",
+    "date": "2018-03-25",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/443",
+    "timeSeconds": null,
+    "scene": "海外で初めての単独ライブ（開演18:00）。公式のレポートでは、アンコールまで70分・物販でのお渡し会・ハイタッチでのお見送り",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 SCHEDULE・NEWS に日時と会場。公式 X のレポート（埋め込み用の公開ページで本文を確認）。ABEMA TIMES は 350 人を動員と報道",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE「=LOVEスペシャルライブ in 台湾」",
+        "url": "https://equal-love.jp/schedule/detail/443"
+      },
+      {
+        "label": "＝LOVE 公式X「3月25日台湾レポート」",
+        "url": "https://x.com/Equal_LOVE_12/status/977888736338833409"
+      },
+      {
+        "label": "ABEMA TIMES（海外初の単独ライブを FRESH! で放送）",
+        "url": "https://times.abema.tv/articles/-/4046601"
+      }
+    ],
+    "sceneTitle": "海外で初めての単独ライブ"
+  },
+  {
+    "appearanceId": "taipei-101--dingxian-dinner-2018",
+    "spotId": "taipei-101",
+    "kind": "sns",
+    "title": "＝LOVE 公式X「3月24日台湾レポート」（台北101 の86階で夕食）",
+    "date": "2018-03-24",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://x.com/Equal_LOVE_12/status/977548342841393152",
+    "timeSeconds": null,
+    "scene": "台湾遠征の2日目、高雄のフェスのあとの夜に、メンバー全員で86階の台湾料理店「頂鮮101」で夕食。夜景を見ながら食事をした（店は2021年末に閉店）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 X の投稿の本文（埋め込み用の公開データで確認）と、大場花菜の公式ブログ「高級なイコラブ」（台湾2日目の夜ご飯）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式X「3月24日台湾レポート」（2018-03-24）",
+        "url": "https://x.com/Equal_LOVE_12/status/977548342841393152"
+      },
+      {
+        "label": "大場花菜 公式ブログ「高級なイコラブ」（2018-03-28）",
+        "url": "https://ameblo.jp/equal-oba/entry-12363843491.html"
+      }
+    ],
+    "post": {
+      "url": "https://x.com/Equal_LOVE_12/status/977548342841393152",
+      "author": "＝LOVE 公式X",
+      "postedAt": "2018-03-24",
+      "platform": "x",
+      "accessible": true
+    },
+    "sceneTitle": "86階の夜景と夕食"
+  },
+  {
+    "appearanceId": "paris-nord-villepinte--japan-expo-2018",
+    "spotId": "paris-nord-villepinte",
+    "kind": "event",
+    "title": "JAPAN EXPO 2018（サイン会・ライブ）",
+    "date": "2018-07-06",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/758",
+    "timeSeconds": null,
+    "scene": "7月6日にサイン会（スミレステージ）とライブ（イチゴステージ）、7月7日にライブ（カラスステージ）。ヨーロッパで初めての公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS に日時・ステージ・会場。主催者の出演者ページ（保存版）も同じ日時。モデルプレスは台湾に続く2度目の海外ライブ・ヨーロッパ初と報道",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「【フランス】JAPAN EXPO 2018 出演情報決定」",
+        "url": "https://equal-love.jp/news/detail/758"
+      },
+      {
+        "label": "Japan Expo 公式 出演者ページ =LOVE（Wayback Machine の保存版）",
+        "url": "https://web.archive.org/web/20191206233448/https://www.japan-expo-paris.com/en/invites/love_915.htm"
+      },
+      {
+        "label": "モデルプレス（2018-07-09：ヨーロッパ初パフォーマンス）",
+        "url": "https://mdpr.jp/music/detail/1778489"
+      },
+      {
+        "label": "Bonjour Idol（Japan Expo 2018 の写真レポート）",
+        "url": "https://www.bonjouridol.com/articles/180705-08-je2018-report"
+      }
+    ],
+    "sceneTitle": "ヨーロッパで初めてのステージ"
+  },
+  {
+    "appearanceId": "eiffel-tower--france-trip-2018",
+    "spotId": "eiffel-tower",
+    "kind": "sns",
+    "title": "大場花菜 公式ブログ「フランスに現る！！」（フランス遠征でエッフェル塔へ）",
+    "date": "2018-07-05",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://ameblo.jp/equal-oba/entry-12389864756.html",
+    "timeSeconds": null,
+    "scene": "フランス遠征の2日目に、メンバーで最初に向かった場所。諸橋沙夏が塔を抱き寄せるようなポーズで写った（日付は本人のブログの流れからの推定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の公式ブログで場所の名前を確認。記事に日付は無い。出発の記事（2018-07-04 22:58 日本時間の投稿。機内で書き「これを投稿した頃にはきっとおフランス」）の日を遠征の初日とし、エッフェル塔は「次の日」なので 7/5 と推定",
+    "sources": [
+      {
+        "label": "大場花菜 公式ブログ「フランスに現る！！」（2018-07-10）",
+        "url": "https://ameblo.jp/equal-oba/entry-12389864756.html"
+      },
+      {
+        "label": "大場花菜 公式ブログ「飛ぶぞ！おフランス！」（2018-07-04、出発の日）",
+        "url": "https://ameblo.jp/equal-oba/entry-12388519205.html"
+      }
+    ],
+    "post": {
+      "url": "https://ameblo.jp/equal-oba/entry-12389864756.html",
+      "author": "大場花菜 公式ブログ",
+      "postedAt": "2018-07-10",
+      "platform": "blog",
+      "accessible": true
+    },
+    "sceneTitle": "遠征の2日目にエッフェル塔へ"
+  },
+  {
+    "appearanceId": "paris-city--seine-2018",
+    "spotId": "paris-city",
+    "kind": "sns",
+    "title": "大場花菜 公式ブログ（セーヌ川沿いの撮影・ディナークルーズ）",
+    "date": "2018-07-05",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://ameblo.jp/equal-oba/entry-12390133395.html",
+    "timeSeconds": null,
+    "scene": "エッフェル塔へ行った日に、セーヌ川沿いで写真の撮影をし、撮影のあとは船でセーヌ川を一周するディナークルーズ（どの河岸・どの船かはブログに書かれていない。日付はブログの流れからの推定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の公式ブログ 2 本（2018-07-10・07-11）で確認。日付はエッフェル塔と同じ日の流れから 7/5 と推定（記事に日付は無い）",
+    "sources": [
+      {
+        "label": "大場花菜 公式ブログ「フランスに現る！！」（2018-07-10）",
+        "url": "https://ameblo.jp/equal-oba/entry-12389864756.html"
+      },
+      {
+        "label": "大場花菜 公式ブログ「セーヌ川専属カメラマン」（2018-07-11）",
+        "url": "https://ameblo.jp/equal-oba/entry-12390133395.html"
+      }
+    ],
+    "post": {
+      "url": "https://ameblo.jp/equal-oba/entry-12390133395.html",
+      "author": "大場花菜 公式ブログ",
+      "postedAt": "2018-07-11",
+      "platform": "blog",
+      "accessible": true
+    },
+    "sceneTitle": "セーヌ川のディナークルーズ"
+  },
+  {
+    "appearanceId": "shanghai-cross-border-procurement-center--c3-2019",
+    "spotId": "shanghai-cross-border-procurement-center",
+    "kind": "event",
+    "title": "C3 in Shanghai 2019「=LOVE」スペシャルステージ",
+    "date": "2019-04-05",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/1506",
+    "timeSeconds": null,
+    "scene": "上海のアニメ・ゲームのイベントで、13:00 から ＝LOVE のスペシャルステージ。メンバーにとって初めての中国大陸での公演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS・SCHEDULE に日時と会場。上海の地域情報サイトに C3 の日程・会場、中国の取材記事に初めての中国大陸",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「【出演情報】C3 in Shanghai 2019「=LOVE」スペシャルステージ」",
+        "url": "https://equal-love.jp/news/detail/1506"
+      },
+      {
+        "label": "上海本地宝（2019：C3 の日本のステージの案内）",
+        "url": "https://m.sh.bendibao.com/tour/203963.html"
+      },
+      {
+        "label": "贯通日本（178.com の転載、2019-04-24：上海 C3 での ＝LOVE の取材）",
+        "url": "https://dm.kantsuu.com/201904/20190424161330_746299.shtml"
+      }
+    ],
+    "sceneTitle": "初めての中国大陸のステージ"
+  },
+  {
+    "appearanceId": "shanghai-disney-resort--c3-trip-2019",
+    "spotId": "shanghai-disney-resort",
+    "kind": "magazine",
+    "title": "上海 C3 での取材（179動漫／贯通日本、2019-04-24）",
+    "date": null,
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://dm.kantsuu.com/201904/20190424161330_746299.shtml",
+    "timeSeconds": null,
+    "scene": "上海での公演の取材で、諸橋沙夏が「昨日みんなでディズニーへ行った。時間は少なかったけれど楽しかった」という趣旨を話した",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "中国の取材記事の本文（中国語）で発言を確認。行った日は「取材の前日」としか分からない",
+    "sources": [
+      {
+        "label": "贯通日本（178.com の転載、2019-04-24）",
+        "url": "https://dm.kantsuu.com/201904/20190424161330_746299.shtml"
+      }
+    ],
+    "sceneTitle": "上海の公演の合間にディズニーへ"
+  },
+  {
+    "appearanceId": "george-r-brown-convention-center--anime-matsuri-2024",
+    "spotId": "george-r-brown-convention-center",
+    "kind": "live",
+    "title": "Anime Matsuri 2024（北米で初めての公演）",
+    "date": "2024-08-10",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/8341",
+    "timeSeconds": null,
+    "scene": "8月10日の夜（現地時間 21:00〜）のライブ。前日の8月9日にはファンパネル・サイン会・撮影会",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS・SCHEDULE、現地の報道（FOX 26 Houston）、日本の報道（Billboard JAPAN・THE FIRST TIMES・Pop'n'Roll・BUBKA）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「Anime Matsuri 2024 に ＝LOVE出演決定！」",
+        "url": "https://equal-love.jp/news/detail/8341"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE「Anime Matsuri 2024」特典会（8/9）",
+        "url": "https://equal-love.jp/schedule/detail/8342"
+      },
+      {
+        "label": "Billboard JAPAN（2024-08-12）",
+        "url": "https://www.billboard-japan.com/d_news/detail/140510"
+      },
+      {
+        "label": "BUBKA Web（現地の詳細リポート）",
+        "url": "https://www.idol-culture.jp/geinou/135614/"
+      }
+    ],
+    "sceneTitle": "北米で初めてのライブ"
+  },
+  {
+    "appearanceId": "george-r-brown-convention-center--houston-tokuten",
+    "spotId": "george-r-brown-convention-center",
+    "kind": "youtube",
+    "title": "18th Single 特典映像『イコラブ社員旅行 in ヒューストン』ダイジェスト",
+    "date": "2025-02-26",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=eSUqX-h2gCU",
+    "timeSeconds": null,
+    "scene": "Type C は Anime Matsuri のライブに密着、Type B はイベントの様子を収録（公式の説明欄）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 YouTube の説明欄（日付はダイジェストの公開日）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube『イコラブ社員旅行 in ヒューストン』ダイジェスト",
+        "url": "https://www.youtube.com/watch?v=eSUqX-h2gCU"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS（18th シングル収録内容：特典映像『イコラブ社員旅行 in ヒューストン』）",
+        "url": "https://equal-love.jp/news/detail/9668"
+      }
+    ],
+    "sceneTitle": "特典映像のライブ密着"
+  },
+  {
+    "appearanceId": "space-center-houston--houston-tokuten",
+    "spotId": "space-center-houston",
+    "kind": "youtube",
+    "title": "18th Single 特典映像『イコラブ社員旅行 in ヒューストン』ダイジェスト",
+    "date": "2025-02-26",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=eSUqX-h2gCU",
+    "timeSeconds": 40,
+    "scene": "「NASAジョンソン宇宙センターへ行ったり」の字幕とともに、メンバーが入口の前に並ぶ。屋内の展示を見学する場面もある",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式のダイジェストの字幕。0:40 ごろの入口（NASA の印・「Back to the Moon」の看板）は再生バーの見本画像で確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube『イコラブ社員旅行 in ヒューストン』ダイジェスト",
+        "url": "https://www.youtube.com/watch?v=eSUqX-h2gCU"
+      }
+    ],
+    "sceneTitle": "宇宙センターの入口に並ぶ",
+    "recreate": {
+      "timeOfDay": "day",
+      "standHint": "入口の前に横一列に並ぶ",
+      "frameHint": "NASA の印と「Back to the Moon」の看板（看板は変わることがある）",
+      "difficulty": 2
+    }
+  },
+  {
+    "appearanceId": "space-center-houston--oba-x-2024",
+    "spotId": "space-center-houston",
+    "kind": "sns",
+    "title": "大場花菜 公式X「NASAでラブロケしたよ」",
+    "date": "2024-08-15",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://x.com/hana_oba/status/1824065716905271417",
+    "timeSeconds": null,
+    "scene": "横たえたサターンV ロケットの屋内展示の前などで撮った写真。瀧脇笙古・諸橋沙夏も Instagram に「NASA」と投稿",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "投稿の本文（埋め込み用の公開ページ）と写真のサターンV の展示を確認。瀧脇笙古・諸橋沙夏の Instagram の本文も確認",
+    "sources": [
+      {
+        "label": "大場花菜 公式X（2024-08-15）",
+        "url": "https://x.com/hana_oba/status/1824065716905271417"
+      },
+      {
+        "label": "瀧脇笙古 公式Instagram「NASA」（2024-08-24）",
+        "url": "https://www.instagram.com/p/C_DUmWmvlKv/"
+      },
+      {
+        "label": "諸橋沙夏 公式Instagram「NASA！！！！！」（2024-08-23）",
+        "url": "https://www.instagram.com/p/C_A2KUhvdFY/"
+      }
+    ],
+    "post": {
+      "url": "https://x.com/hana_oba/status/1824065716905271417",
+      "author": "大場花菜 公式X",
+      "postedAt": "2024-08-15",
+      "platform": "x",
+      "accessible": true
+    },
+    "sceneTitle": "サターンV の前で"
+  },
+  {
+    "appearanceId": "rakkan-ramen-houston-heights--otani-ig-2024",
+    "spotId": "rakkan-ramen-houston-heights",
+    "kind": "sns",
+    "title": "大谷映美里 公式Instagram（ヒューストンでラーメン）",
+    "date": "2024-08-13",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://www.instagram.com/p/C-nFzs-yg1p/",
+    "timeSeconds": null,
+    "scene": "ヒューストンでの私服の写真とともに、ラーメンを食べに行ったと店名つきで紹介",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "投稿の本文（公開の埋め込みページ）に店名。日付は投稿日",
+    "sources": [
+      {
+        "label": "大谷映美里 公式Instagram（2024-08-13）",
+        "url": "https://www.instagram.com/p/C-nFzs-yg1p/"
+      }
+    ],
+    "post": {
+      "url": "https://www.instagram.com/p/C-nFzs-yg1p/",
+      "author": "大谷映美里 公式Instagram",
+      "postedAt": "2024-08-13",
+      "platform": "instagram",
+      "accessible": true
+    },
+    "sceneTitle": "ヒューストンでラーメン"
+  },
+  {
+    "appearanceId": "houston-city--oba-ig-2024",
+    "spotId": "houston-city",
+    "kind": "sns",
+    "title": "大場花菜 公式Instagram（ヒューストンの街並みとラーメン）",
+    "date": "2024-09-05",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://www.instagram.com/p/C_iXHpsz0P8/",
+    "timeSeconds": null,
+    "scene": "ヒューストンの街並みの写真とともに、指原莉乃さんのおすすめの「楽観」で醤油らーめんを食べたと紹介（どの店舗かは書かれていない）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "投稿の本文（公開の埋め込みページ）で確認。ヒューストンには同じ名前の店が4つあり、店舗が書かれていないので、店のスポットではなく市内につないだ。日付は投稿日",
+    "sources": [
+      {
+        "label": "大場花菜 公式Instagram（2024-09-05）",
+        "url": "https://www.instagram.com/p/C_iXHpsz0P8/"
+      }
+    ],
+    "post": {
+      "url": "https://www.instagram.com/p/C_iXHpsz0P8/",
+      "author": "大場花菜 公式Instagram",
+      "postedAt": "2024-09-05",
+      "platform": "instagram",
+      "accessible": true
+    },
+    "sceneTitle": "ヒューストンの街並み"
+  },
+  {
+    "appearanceId": "houston-city--houston-tokuten",
+    "spotId": "houston-city",
+    "kind": "youtube",
+    "title": "18th Single 特典映像『イコラブ社員旅行 in ヒューストン』ダイジェスト",
+    "date": "2025-02-26",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=eSUqX-h2gCU",
+    "timeSeconds": null,
+    "scene": "Anime Matsuri の遠征の4日間のヒューストン観光の様子（Type B に収録）。宇宙センターのほかの場所の名前は公式に無い",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 YouTube の説明欄・字幕（日付はダイジェストの公開日）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube『イコラブ社員旅行 in ヒューストン』ダイジェスト",
+        "url": "https://www.youtube.com/watch?v=eSUqX-h2gCU"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS（18th シングル収録内容：特典映像『イコラブ社員旅行 in ヒューストン』）",
+        "url": "https://equal-love.jp/news/detail/9668"
+      }
+    ],
+    "sceneTitle": "ヒューストン観光"
+  },
+  {
+    "appearanceId": "misari-boat-racing-park--ikonoijoy-boat-2023",
+    "spotId": "misari-boat-racing-park",
+    "kind": "youtube",
+    "title": "【韓国ボート初挑戦】イコラブボートレース部海外進出！（イコラブ ノイミー ニアジョイ チャンネル）",
+    "date": "2023-11-18",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=lC15DDe3jug",
+    "timeSeconds": 30,
+    "scene": "髙松瞳が韓国の競艇（KBOAT）を初体験。0:30 ごろに KSPO・KBOAT の看板（顧客相談室）が映り、そのあと水面に面したスタンドで予想する",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式の動画の説明欄（「韓国のボートレース場」「撮影協力：KBOAT」）。0:30 ごろの看板と 1:30 ごろからの水面のコース・スタンドは再生バーの見本画像で確認。日付は動画の公開日",
+    "sources": [
+      {
+        "label": "イコラブ ノイミー ニアジョイ チャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=lC15DDe3jug"
+      },
+      {
+        "label": "K-Motorboat（KSPO）公式（競走の会場はミサリ）",
+        "url": "https://eng.krace.or.kr/kboat/guide/about/basic"
+      }
+    ],
+    "sceneTitle": "韓国のボートレースを初体験"
+  },
+  {
+    "appearanceId": "myeongdong--ikonoijoy-coordinate-2023",
+    "spotId": "myeongdong",
+    "kind": "youtube",
+    "title": "【コーデ対決】明洞でイチオシ秋コーデショッピング♡（イコラブ ノイミー ニアジョイ チャンネル）",
+    "date": "2023-11-16",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Se6_2-wsCUU",
+    "timeSeconds": null,
+    "scene": "髙松瞳と ≠ME・≒JOY のメンバー（蟹沢萌子・谷崎早耶・小澤愛実）が、明洞で秋のコーデの買い物で対決（店の名前は書かれていない）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式の動画の題名・説明欄。日付は動画の公開日",
+    "sources": [
+      {
+        "label": "イコラブ ノイミー ニアジョイ チャンネル（説明欄）",
+        "url": "https://www.youtube.com/watch?v=Se6_2-wsCUU"
+      }
+    ],
+    "sceneTitle": "明洞で秋コーデ対決"
+  },
+  {
+    "appearanceId": "seoul-city--inkigayo-2026",
+    "spotId": "seoul-city",
+    "kind": "tv",
+    "title": "SBS「人気歌謡（인기가요）」（『恋、はじめました。』Korean ver. を初披露）",
+    "date": "2026-08-23",
+    "songIds": [
+      "koi-hajimemashita"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/11871",
+    "timeSeconds": null,
+    "scene": "韓国の音楽番組に初めて出演し、21st シングルの韓国語版を初披露。前日に金浦空港に到着（ソニー・ミュージックレーベルズの発表）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 SCHEDULE・公式 X・山本杏奈の X・公式 YouTube の韓国語版の説明欄・SBS の公式クリップ",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE SBS「인기가요(人気歌謡)」",
+        "url": "https://equal-love.jp/schedule/detail/11871"
+      },
+      {
+        "label": "山本杏奈 公式X（2026-08-23：韓国におじゃましています）",
+        "url": "https://x.com/yamamoto_anna_/status/2091360132047487331"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube『恋、はじめました。』Korean version（説明欄）",
+        "url": "https://www.youtube.com/watch?v=jLfxXBNcAic"
+      },
+      {
+        "label": "SBS 인기가요 公式クリップ「사랑, 시작했습니다. - ＝LOVE (이퀄러브)」",
+        "url": "https://m.programs.sbs.co.kr/enter/gayo/clip/54768/OC481181637"
+      },
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ、2026-08-22：金浦空港に到着）",
+        "url": "https://prtimes.jp/main/html/rd/p/000004975.000013546.html"
+      }
+    ],
+    "sceneTitle": "韓国の音楽番組に初出演"
+  },
+  {
+    "appearanceId": "south-korea--be-selfish",
+    "spotId": "south-korea",
+    "kind": "mv",
+    "title": "＝LOVE 12th Single『Be Selfish』MV",
+    "date": null,
+    "songIds": [
+      "be-selfish"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=suf7S4AKdmY",
+    "timeSeconds": null,
+    "scene": "韓国で2日間撮影した MV（指原莉乃プロデュースのグループで初めての海外での撮影）。監督は韓国の制作会社 DESERTBEAGLE の Oroshi",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 MV の説明欄と報道。都市・スタジオの名前はどこにも無い",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「Be Selfish」MV（説明欄）",
+        "url": "https://www.youtube.com/watch?v=suf7S4AKdmY"
+      },
+      {
+        "label": "VOIS（2022-08-26）",
+        "url": "https://voisjp.me/news/234942/"
+      }
+    ],
+    "sceneTitle": "韓国で撮った MV"
+  },
+  {
+    "appearanceId": "cebu-island--natsumatope",
+    "spotId": "cebu-island",
+    "kind": "mv",
+    "title": "＝LOVE 14th Single『ナツマトぺ』MV",
+    "date": null,
+    "songIds": [
+      "natsumatope"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4",
+    "timeSeconds": null,
+    "scene": "公式の説明欄の「Location：Cebu Island」。佐々木舞香は「MVはセブ島で撮影しました」とコメント。インタビューでは、夜のナイトマーケット・プール・砂浜で踊る場面が語られている。どの場面がこの島かは公式には書かれていない",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 MV の説明欄・ソニー・ミュージックレーベルズの発表（PR TIMES）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「ナツマトぺ」MV（説明欄に撮影地の4島）",
+        "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4"
+      },
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ、2023-06-19：フィリピンの4島で撮影）",
+        "url": "https://prtimes.jp/main/html/rd/p/000003766.000013546.html"
+      },
+      {
+        "label": "モデルプレス（2023-07-27：初の海外ロケの MV、セブ島での撮影の話）",
+        "url": "https://mdpr.jp/music/detail/3867164"
+      },
+      {
+        "label": "THE FIRST TIMES（2023-07-28：南の島での MV 撮影のインタビュー）",
+        "url": "https://www.thefirsttimes.jp/interview/0000307984/"
+      }
+    ],
+    "sceneTitle": "10人で行く女子旅の MV"
+  },
+  {
+    "appearanceId": "mactan-island--natsumatope",
+    "spotId": "mactan-island",
+    "kind": "mv",
+    "title": "＝LOVE 14th Single『ナツマトぺ』MV",
+    "date": null,
+    "songIds": [
+      "natsumatope"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4",
+    "timeSeconds": null,
+    "scene": "公式の説明欄が挙げる4つの島の1つ（セブ島の東どなりの島）。エンドロールの撮影協力にある空港（マクタン・セブ国際空港）はこの島にある。ほかのどの場面がこの島かは公式には書かれていない",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 MV の説明欄・エンドロールの撮影協力・ソニー・ミュージックレーベルズの発表（PR TIMES）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「ナツマトぺ」MV（説明欄に撮影地の4島）",
+        "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4"
+      },
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ、2023-06-19：フィリピンの4島で撮影）",
+        "url": "https://prtimes.jp/main/html/rd/p/000003766.000013546.html"
+      }
+    ],
+    "sceneTitle": "10人で行く女子旅の MV"
+  },
+  {
+    "appearanceId": "nalusuan-island--natsumatope",
+    "spotId": "nalusuan-island",
+    "kind": "mv",
+    "title": "＝LOVE 14th Single『ナツマトぺ』MV",
+    "date": null,
+    "songIds": [
+      "natsumatope"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4",
+    "timeSeconds": null,
+    "scene": "公式の説明欄が挙げる4つの島の1つ（島全体がリゾートの小さな島）。エンドロールの撮影協力に Nalusuan Island Resort and Marine Sanctuary。どの場面がこの島かは公式には書かれていない",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 MV の説明欄・エンドロールの撮影協力・ソニー・ミュージックレーベルズの発表（PR TIMES）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「ナツマトぺ」MV（説明欄に撮影地の4島）",
+        "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4"
+      },
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ、2023-06-19：フィリピンの4島で撮影）",
+        "url": "https://prtimes.jp/main/html/rd/p/000003766.000013546.html"
+      }
+    ],
+    "sceneTitle": "10人で行く女子旅の MV"
+  },
+  {
+    "appearanceId": "caohagan-island--natsumatope",
+    "spotId": "caohagan-island",
+    "kind": "mv",
+    "title": "＝LOVE 14th Single『ナツマトぺ』MV",
+    "date": null,
+    "songIds": [
+      "natsumatope"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4",
+    "timeSeconds": null,
+    "scene": "公式の説明欄が挙げる4つの島の1つ。エンドロールの撮影協力に Caohagan Island Resort。どの場面がこの島かは公式には書かれていない",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 MV の説明欄・エンドロールの撮影協力・ソニー・ミュージックレーベルズの発表（PR TIMES）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「ナツマトぺ」MV（説明欄に撮影地の4島）",
+        "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4"
+      },
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ、2023-06-19：フィリピンの4島で撮影）",
+        "url": "https://prtimes.jp/main/html/rd/p/000003766.000013546.html"
+      }
+    ],
+    "sceneTitle": "10人で行く女子旅の MV"
+  },
+  {
+    "appearanceId": "nalusuan-island--natsumatope-pier-rooftop",
+    "spotId": "nalusuan-island",
+    "kind": "mv",
+    "title": "＝LOVE 14th Single『ナツマトぺ』MV",
+    "date": null,
+    "songIds": [
+      "natsumatope"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4",
+    "timeSeconds": null,
+    "scene": "海の上の長い木の桟橋と、旗を飾った色とりどりの屋上でのダンスの場面は、ナルスアン島の桟橋とレストランの屋上とされる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ナルスアン島のリゾートで撮影したことは MV のエンドロールの撮影協力で確か。長い桟橋（エンドロール）と、旗を飾った屋上で踊る場面がこの島の桟橋・レストランの屋上だというのは、ファンのロケ地調査 2 件（どちらも判断の理由は書かれていない）による。島の施設の写真との照合はしていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「ナツマトぺ」MV（エンドロールの撮影協力にナルスアン島のリゾート）",
+        "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ナツマトぺ MV ロケ地・ファンの調査）",
+        "url": "https://miruwz7.blog.jp/archives/20794718.html"
+      },
+      {
+        "label": "=LOVE 聖地巡礼 その31（ファンのブログ・ナツマトぺ）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12811504166.html"
+      }
+    ],
+    "sceneTitle": "長い桟橋と屋上のダンス"
+  },
+  {
+    "appearanceId": "mactan-cebu-international-airport--natsumatope",
+    "spotId": "mactan-cebu-international-airport",
+    "kind": "mv",
+    "title": "＝LOVE 14th Single『ナツマトぺ』MV",
+    "date": null,
+    "songIds": [
+      "natsumatope"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4",
+    "timeSeconds": 35,
+    "scene": "0:35 ごろ、スーツケースを引いて空港の屋根の下を走る場面（エンドロールの撮影協力に Mactan International Airport）。空港の中のどこかは分からない",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "MV のエンドロールの撮影協力（4:56 ごろ）と、0:35〜0:37 の空港の場面を公式の MV で確認。ファンのロケ地調査 2 件も同じ空港とする",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「ナツマトぺ」MV（0:35 ごろ空港の場面・エンドロールの撮影協力）",
+        "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ナツマトぺ MV ロケ地・ファンの調査）",
+        "url": "https://miruwz7.blog.jp/archives/20794718.html"
+      },
+      {
+        "label": "=LOVE 聖地巡礼 その31（ファンのブログ・ナツマトぺ）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12811504166.html"
+      }
+    ],
+    "sceneTitle": "スーツケースを引いて空港へ"
   }
 ];

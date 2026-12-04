@@ -2,8 +2,10 @@
 // アプリの画面からは使わない。海外専用のデータのファイルは作らない（国内と同じファイルに入れる。CONTRACTS D）。
 //
 // 使い方（リポジトリの一番上で）：
-//   node tools/seichi/merge-overseas.mjs --draft <検証済みの JSON> [--note "見出しに書く一言"] [--check]
+//   node tools/seichi/merge-overseas.mjs --draft <検証済みの JSON> [--photos <写真のデータの .js> --photo-dir <写真のファイルのフォルダ>] [--note "見出しに書く一言"] [--check]
 //     --check … 書き直さずに、入れるもの・エラーだけを出す（先にこれで確かめる）
+//     --photos … 検証済みの場所の写真（CONTRACTS B の形の配列を書き出している .js。例 SEICHI_SPOT_PHOTOS_OVERSEAS）を js/data/seichiSpotPhotos.js の末尾に足す
+//     --photo-dir … その写真のファイル（*.webp）のあるフォルダ。assets/seichi-photos/ に写す（同じ名前のファイルがあれば止める）
 //   書き直したあと：node tools/seichi/build-search-summary.mjs → node tools/seichi/validate.mjs → 全体テスト
 //
 // 下書きの形（独立の検証役が確かめたものだけを入れる。調査の記録・候補は入れない）：
@@ -11,8 +13,11 @@
 //     "spots": [ { spotId, name, localName, country, countryName, prefecture: null, city, address, placeLevel, lat, lng, precision, category, groups,
 //                  status, evidence, visit, cautions, closed, sources, lastChecked, confirmScope, secondaryScopes? } ],
 //     "appearances": [ { appearanceId, spotId, kind, title, date, songIds, memberIds, liveId, url, timeSeconds, scene, shotHint, status, evidence, sources, post?, sceneTitle?, recreate? } ],
-//     "ledgerUpdates": [ { songId, field: "locationResearch", from, to, note } ]   … 省略可（MV の台帳の「海外（…）で撮影（国内の聖地の対象外）」を直すとき）
+//     "ledgerUpdates": … 省略可（MV の台帳の「海外（…）で撮影（国内の聖地の対象外）」を直すとき）。2つの形を受け付ける：
+//        ・{ songId, from: { locationResearch, note }, to: { locationResearch, checkedAt, note }, reason }（検証役の形。from の値が今の台帳と同じときだけ、to の値に）
+//        ・{ songId, field: "locationResearch", from, to, note }（前の形）
 //   }
+//   ほかの項目（meta・rejected・sourcesUsed・verification など）は読まない（公開のデータに入れない）
 // 決まり：
 //   ・足すのは海外の場所（country が JP 以外）だけ。既存の spotId・appearanceId とぶつかれば止める（既存は1つも変えない）
 //   ・知らない項目があれば止める（調査の記録を公開のデータに混ぜない）
@@ -79,14 +84,53 @@ for (const item of draft.appearances ?? []) {
   appearances.push(pick(clone(item), APP_KEYS));
   added.appearances.push(item.appearanceId);
 }
+// 台帳で直してよい項目
+const LEDGER_FIELDS = ["locationResearch", "checkedAt", "note"];
+const LOCATION_RESEARCH = ["found", "partial", "not-found", "not-applicable"];
 for (const update of draft.ledgerUpdates ?? []) {
   const entry = ledger.find((row) => row.songId === update.songId) ?? fail(`台帳に無い曲：${update.songId}`);
-  if (update.field !== "locationResearch") fail(`台帳は locationResearch と note だけ直せます（${update.field}）`);
-  if (entry[update.field] !== update.from) fail(`台帳の今の値が from と違います：${update.songId}（${entry[update.field]}）`);
-  if (update.to === "found" && !appearances.some((item) => item.songIds.includes(update.songId) && added.spots.includes(item.spotId))) fail(`台帳を found にするのに、足す海外の場所に ${update.songId} の登場がありません`);
-  entry[update.field] = update.to;
-  if (typeof update.note === "string" && update.note.trim()) entry.note = update.note;
-  added.ledger.push(`${update.songId}：${update.from} → ${update.to}`);
+  // 前の形 { field, from, to, note } を、検証役の形 { from: {...}, to: {...} } にそろえる
+  const from = update.field ? { [update.field]: update.from } : update.from ?? {};
+  const to = update.field ? { [update.field]: update.to, ...(update.note ? { note: update.note } : {}) } : update.to ?? {};
+  if (update.field && update.field !== "locationResearch") fail(`台帳は locationResearch・checkedAt・note だけ直せます（${update.field}）`);
+  [...Object.keys(from), ...Object.keys(to)].forEach((key) => LEDGER_FIELDS.includes(key) || fail(`台帳の ${update.songId}：直せない項目 ${key}（${LEDGER_FIELDS.join("・")} だけ）`));
+  Object.entries(from).forEach(([key, value]) => entry[key] === value || fail(`台帳の今の値が from と違います：${update.songId} の ${key}（今：${entry[key]}）`));
+  if (to.locationResearch !== undefined && !LOCATION_RESEARCH.includes(to.locationResearch)) fail(`台帳の locationResearch「${to.locationResearch}」は決まった値ではありません`);
+  if (to.checkedAt !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(to.checkedAt)) fail(`台帳の checkedAt は YYYY-MM-DD にしてください（${update.songId}）`);
+  if (to.note !== undefined && (typeof to.note !== "string" || !to.note.trim())) fail(`台帳の note が空です（${update.songId}）`);
+  if (to.locationResearch === "found" && !appearances.some((item) => item.songIds.includes(update.songId) && added.spots.includes(item.spotId))) fail(`台帳を found にするのに、足す海外の場所に ${update.songId} の登場がありません`);
+  const before = entry.locationResearch;
+  Object.entries(to).forEach(([key, value]) => (entry[key] = value));
+  added.ledger.push(`${update.songId}：${before} → ${entry.locationResearch}`);
+}
+
+// 場所の写真（--photos）。形の確かめは画面と同じ normalizeSpotPhotos（js/seichiPlacePhoto.js）を使う
+const photosFile = argValue("--photos");
+const photoDir = argValue("--photo-dir");
+const { SEICHI_SPOT_PHOTOS } = await importRepo("js/data/seichiSpotPhotos.js");
+const photos = clone(SEICHI_SPOT_PHOTOS);
+const newPhotos = [];
+if (photosFile) {
+  if (!photoDir) fail("--photos を使うときは --photo-dir（写真のファイルのフォルダ）も指定してください");
+  const module = await import(pathToFileURL(path.resolve(process.cwd(), photosFile)).href);
+  const list = Object.values(module).find((value) => Array.isArray(value)) ?? fail(`${photosFile} に写真の配列がありません`);
+  const { spotPhotoProblems } = await importRepo("js/seichiPlacePhoto.js");
+  const spotIds = new Set(spots.map((spot) => spot.spotId));
+  for (const photo of list) {
+    const problems = spotPhotoProblems(photo);
+    if (problems.length) fail(`写真 ${photo.spotId}：${problems.join("／")}`);
+    if (!spotIds.has(photo.spotId)) fail(`写真 ${photo.spotId}：その場所がデータにありません`);
+    if (!added.spots.includes(photo.spotId)) fail(`写真 ${photo.spotId}：今回足す海外の場所ではありません（既存の場所の写真は写真の取り込みの手順で）`);
+    if (photos.some((item) => item.spotId === photo.spotId) || newPhotos.some((item) => item.spotId === photo.spotId)) fail(`写真 ${photo.spotId}：同じ場所の写真がもうあります`);
+    const source = path.join(path.resolve(process.cwd(), photoDir), path.basename(photo.file));
+    if (!fs.existsSync(source)) fail(`写真のファイルがありません：${source}`);
+    if (fs.existsSync(path.join(REPO, photo.file))) fail(`同じ名前の写真のファイルがもうあります：${photo.file}`);
+    if (fs.statSync(source).size > 60 * 1024) console.log(`  △ 写真 ${photo.spotId} は 60KB を超えています（${fs.statSync(source).size} バイト）`);
+    newPhotos.push({ photo: clone(photo), source });
+  }
+  // 並び：今のファイルの決まり（場所のデータの並び）に合わせる。海外の場所はデータの末尾に足すので、写真も末尾に場所の並びで
+  newPhotos.sort((a, b) => spots.findIndex((spot) => spot.spotId === a.photo.spotId) - spots.findIndex((spot) => spot.spotId === b.photo.spotId));
+  added.photos = newPhotos.map((item) => item.photo.spotId);
 }
 
 const result = schema.validateSeichiData(spots, appearances, {
@@ -94,7 +138,8 @@ const result = schema.validateSeichiData(spots, appearances, {
   memberIds: MEMBERS.map((member) => member.id),
   liveIds: LIVE_EVENTS.map((live) => live.id),
 });
-console.log(`足す：海外の場所 ${added.spots.length} 件・登場 ${added.appearances.length} 件・台帳の直し ${added.ledger.length} 件`);
+console.log(`足す：海外の場所 ${added.spots.length} 件・登場 ${added.appearances.length} 件・台帳の直し ${added.ledger.length} 件・写真 ${newPhotos.length} 枚`);
+added.ledger.forEach((line) => console.log(`  台帳：${line}`));
 console.log(`入れたあと：国内 ${result.stats?.spotsByScope?.domestic ?? "?"}・海外 ${result.stats?.spotsByScope?.overseas ?? "?"}（国ごと ${JSON.stringify(result.stats?.spotsByCountry ?? {})}）`);
 result.warnings.filter((text) => added.spots.some((id) => text.includes(id)) || added.appearances.some((id) => text.includes(id))).forEach((text) => console.log(`  △ ${text}`));
 if (result.errors.length) {
@@ -133,6 +178,22 @@ write("seichiSpots.js", "SEICHI_SPOTS", spots, (header) =>
 const kinds = Object.entries(count(appearances, (item) => item.kind)).sort((a, b) => b[1] - a[1]).map(([kind, n]) => `${kind} ${n}`).join("・");
 write("seichiAppearances.js", "SEICHI_APPEARANCES", appearances, (header) => insertNote(header.replace(/\/\/ 【件数】登場 \d+ 件（[^\n]*）\n/, `// 【件数】登場 ${appearances.length} 件（${kinds}）\n`)));
 if (added.ledger.length) {
-  write("seichiMvLedger.js", "SEICHI_MV_LEDGER", ledger, (header) => header.replace(/(\/\/ 【作り方】[^\n]*\n)/, `$1// 【海外の直し（${today}）】海外の撮影地を聖地のデータに足した曲の locationResearch・note を直した（tools/seichi/merge-overseas.mjs）。\n`));
+  write("seichiMvLedger.js", "SEICHI_MV_LEDGER", ledger, (header) => header.replace(/(\/\/ 【作り方】[^\n]*\n)/, `$1// 【海外の直し（${today}）】海外の撮影地を聖地のデータに足した曲（${added.ledger.map((line) => line.split("：")[0]).join("・")}）の locationResearch・checkedAt・note を、検証役の版のとおりに直した（tools/seichi/merge-overseas.mjs）。\n`));
+}
+if (newPhotos.length) {
+  // 写真のデータは、今のファイルと同じ書き方（キーに引用符を付けない・2つずつの字下げ・末尾のカンマ）で末尾に足す
+  const file = path.join(DATA, "seichiSpotPhotos.js");
+  const text = fs.readFileSync(file, "utf8");
+  if (text.includes("\r")) fail("seichiSpotPhotos.js に CR があります（LF のはず）");
+  const end = text.lastIndexOf("];");
+  if (end < 0) fail("seichiSpotPhotos.js の形が想定と違います");
+  const KEYS = ["spotId", "file", "width", "height", "alt", "author", "license", "licenseUrl", "sourceTitle", "sourceUrl", "changes", "subject", "verifiedBy"];
+  const block = newPhotos.map(({ photo }) => `  {\n${KEYS.filter((key) => photo[key] !== undefined).map((key) => `    ${key}: ${JSON.stringify(photo[key])},`).join("\n")}\n  },\n`).join("");
+  let header = text.slice(0, end);
+  const total = photos.length + newPhotos.length;
+  header = header.replace(/(export const SEICHI_SPOT_PHOTOS_CHECKED_ON)/, `// 【海外の追加（${today}）】海外の聖地の写真 ${newPhotos.length} 件（独立の検証役の版${note ? `・${note}` : ""}）を末尾に足した（tools/seichi/merge-overseas.mjs）。全 ${total} 件。\n$1`);
+  fs.writeFileSync(file, `${header}${block}${text.slice(end)}`, "utf8");
+  fs.mkdirSync(path.join(REPO, "assets/seichi-photos"), { recursive: true });
+  newPhotos.forEach(({ photo, source }) => fs.copyFileSync(source, path.join(REPO, photo.file)));
 }
 console.log("書き直しました。続けて：node tools/seichi/build-search-summary.mjs → node tools/seichi/validate.mjs → 全体テスト");
