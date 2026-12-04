@@ -69,7 +69,8 @@ function formatClock(seconds) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-// api：{ store, push(mode, args), objectUrl(blob), releaseUrls(), isCurrent(), rerender(), state（ui：albumFilter・albumQuery・albumGroup）, videoEnabled, playClickSound, renderWorkImage(work, canvas) }
+// api：{ store, push(mode, args), objectUrl(blob), releaseUrls(), isCurrent(), state（ui：albumFilter・albumQuery・albumGroup）,
+//        videoEnabled, storyEnabled, renderAlbumManager(slot), renderWorkImage(work) → Promise<canvas ／ img ／ null> }
 export async function renderAlbumView(content, api, args = {}) {
   const ui = api.state;
   let works = [];
