@@ -5108,6 +5108,13 @@ export function answerQuestion(text, options = {}) {
         route = "frame:pick+count";
       }
     }
+    // 【R23】「好きな映画・アニメ・色」（好み）を聞いたのに、出演の記録・メンバーカラーなど近い別の情報で答えた：好みは登録が無いと答える
+    const likeAsked = /(好きな|好みの|お気に入りの)(映画|ドラマ|アニメ|色|カラー|本|漫画|マンガ|ゲーム|料理|食べ物|飲み物|曲|歌|場所|季節|動物|ブランド|番組)/.exec(original.raw);
+    if (likeAsked && answer.status === QA_STATUS.ANSWER && !/favorite|hobbies|like/i.test(answer.intent ?? "") && !/好き/.test(String(answer.text ?? ""))) {
+      const who = original.memberIds.length === 1 ? nameOf(original.memberIds[0]) : null;
+      answer = notFound("memberUnknownAttribute", `現在登録されている情報では確認できません。${who ? `${who}の` : ""}「${likeAsked[0]}」は、アプリに登録されていません。`, { reason: "noData", guarded: true, details: ["出演した作品やメンバーカラーなどの記録はありますが、好みの記録ではありません。"] });
+      route = `${route ?? "decide"}+likeGuard`;
+    }
     // 【R23】MV の公開日を聞いたのに、発売日・曲の紹介で答えた（MV の言葉を落とした）：答えの曲（1曲）の MV の公開日を聞き直す
     if (answer.status === QA_STATUS.ANSWER && MV_WORD.test(original.raw) && /公開|いつ|日付|何日|アップ|解禁|出た/.test(original.raw) && !/MV|ミュージックビデオ/i.test(String(answer.text ?? "")) && !readMvRelation(original.raw) && !/^(mvPublished|mvRelation|compareTwo|setOp)$/.test(answer.intent ?? "")) {
       const quoted = [...new Set([...String(answer.text ?? "").matchAll(/「([^」]+)」/g)].map((match) => SONGS.find((entry) => entry.title === match[1])?.id).filter(Boolean))];

@@ -162,6 +162,10 @@ function runHopAndDateTests() {
   const notYet = askOne("ベストアーティスト2026で＝LOVEが披露した曲名は？");
   assertEqual(notYet.status, "notFound", "R23 番組の年：聞かれた年の記録が無ければ、ほかの年の曲で答えない");
   assertEqual(askOne("東京ドームで新曲やるかな").status, "refuse", "R23 予想：これからの披露の予想は答えない");
+  assertEqual(askOne("髙松瞳の好きな映画は？").status, "notFound", "R23 近い別の情報：好きな映画を、出演した映画で答えない");
+  assertEqual(askOne("山本杏奈の好きな色は？").status, "notFound", "R23 近い別の情報：好きな色を、メンバーカラーで答えない");
+  const announced = askOne("髙松瞳がセンター交代を発表した年に出たシングルを教えて");
+  assertEqual(announced.status === "answer" && announced.text.includes("2022年"), true, "R23 2段：〜を発表した年（年表の出来事の年）");
   const compare = askOne("20枚目と21枚目のシングル、Billboard初週の枚数が多かったのは");
   assertEqual(compare.status === "answer" && compare.text.includes("恋、はじめました。"), true, "R23 比べる：シングルの番号2つをビルボード初週売上で");
 }
