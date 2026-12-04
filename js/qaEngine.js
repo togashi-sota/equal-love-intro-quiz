@@ -91,6 +91,8 @@ import { HISTORY_EVENTS } from "./data/historyEvents.js";
 import { normalizeSearchText, findApproximateSubstring } from "./searchNormalize.js";
 import { computeAge } from "./memberAge.js";
 import { buildQaActions, answerNavigationRequest } from "./qaActions.js";
+// 【v437 海外の聖地】海外の聖地・海外で撮影した MV・海外のライブ（js/qaSeichiOverseas.js）
+import { answerSeichiOverseas } from "./qaSeichiOverseas.js";
 import { deriveAnswerSources } from "./qaSources.js";
 import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList } from "./qaSetlistRel.js";
 import { hasSongRelationPhrase } from "./qaSongFilter.js";
@@ -2588,6 +2590,9 @@ function decide(parsed, today) {
   // 【R22】生まれた年でメンバーを集める（「1990年代に生まれた現役メンバー」「佐々木舞香と同じ年に生まれたメンバー」）
   const bornGroup = answerBornYearGroup(parsed);
   if (bornGroup) return bornGroup;
+  // 【v437 海外の聖地】海外の聖地・海外で撮影した MV・海外のライブ（当てはまらなければ null で、下の今までの答え方へ）
+  const overseas = answerSeichiOverseas(parsed);
+  if (overseas) return result(overseas.status, overseas.intent, { ...overseas, ...(overseas.mvSongIds?.length ? { resultSet: makeResultSet("song", overseas.listLabel, songItems(overseas.mvSongIds.map((id) => SONG_BY_ID.get(id)).filter(Boolean)), "given") } : {}) });
   // 【R22】曲の MV の公開日（公式 YouTube。js/qaMv.js）：発売日と取り違えない。2曲なら MV の公開日で比べる
   const mvAnswer = answerMvQuestion(parsed, today, compareTwo);
   // 【R23】曲の一覧の答え（海外で撮影された MV の曲）は、一覧にする（次の「ほかに」「その中で」が使えるように）

@@ -12,6 +12,7 @@
 import { normalizeSearchText } from "./searchNormalize.js";
 import { regionOfPrefecture } from "./seichiSchema.js";
 import { youtubeVideoIdOf, buildOfficialVideoUrl, formatVideoTime } from "./seichiModel.js";
+import { isOverseasSpot, countryNameOf } from "./seichiOverseas.js";
 
 const norm = (text) => normalizeSearchText(text ?? "");
 
@@ -172,6 +173,8 @@ function buildSongRow(song, { ledgerMap, locationsBySong, membersById, nicknames
     ...(song.center ?? []),
     ...memberNames,
     ...locations.flatMap((item) => [item.entry.spot.name, item.entry.spot.prefecture, item.entry.spot.city, regionOfPrefecture(item.entry.spot.prefecture)]),
+    // 【v437 海外】海外の撮影地は、国名・現地の名前・「海外」でも見つかる
+    ...locations.filter((item) => isOverseasSpot(item.entry.spot)).flatMap((item) => ["海外", countryNameOf(item.entry.spot), item.entry.spot.localName]),
   ]
     .filter(Boolean)
     .map(norm);
@@ -238,6 +241,8 @@ export function workLocationSpotIds(work) {
 export function locationStateText(row) {
   if (row.locationState === "found") return "";
   if (row.locationState === "probable") return "";
+  // 【v437 海外】台帳の注が「海外（…）で撮影」の曲は、スタジオ・アニメとは書かない（聖地のデータに海外の撮影地がまだ無いとき）
+  if (row.locationState === "not-applicable" && /海外/.test(String(row.ledger?.note ?? ""))) return String(row.ledger.note).replace(/（国内の聖地の対象外）/, "").trim();
   if (row.locationState === "not-applicable") return "実際の撮影地の対象外（スタジオ・アニメなど）";
   if (row.locationState === "not-found") return "撮影地は調べましたが、見つかっていません";
   if (row.locationState === "no-mv") return "MV はありません";

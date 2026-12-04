@@ -89,7 +89,9 @@ function pinIcon(L, { state = "", number = null, status = "confirmed" } = {}) {
 // container：地図を描く要素。options：{ onSelectSpot(spotId), onSelectCluster(spotIds)（【UX v2】数字のまとまりを押したとき）, onTileProblem(kind) }
 // kind：tile-error（タイルが1枚も読めない）／tile-ok（読めた）
 export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelectCluster = null, onTileProblem = () => {} } = {}) {
-  const map = L.map(container, { zoomControl: true, attributionControl: true, worldCopyJump: false, minZoom: 4, maxZoom: 18 });
+  // 【v437 海外・本人の指示 2026-12-05】地図は世界まで動かせる（いちばん引いて zoom 2。海外のピンまで指で動かして行ける）。
+  // 日付変更線をまたいで動かしたときは、ピンのある元の世界へ戻す（worldCopyJump。太平洋を越えてアメリカへ行ってもピンが出る）
+  const map = L.map(container, { zoomControl: true, attributionControl: true, worldCopyJump: true, minZoom: 2, maxZoom: 18 });
   map.setView(JAPAN_CENTER, JAPAN_ZOOM);
   const tiles = L.tileLayer(OSM_TILE_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION });
   let loadedTiles = 0;
@@ -170,6 +172,18 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelec
     if (current) current.setIcon(pinIcon(L, { state: "selected", status: current.seichiStatus }));
   }
 
+  // 【v437 海外】決まった範囲 [[南, 西], [北, 東]] が入るように動かす（海外の国・地域の表の範囲。その国にピンが無くても動く）
+  function fitToBounds(bounds, { maxZoom = 12 } = {}) {
+    if (!Array.isArray(bounds)) return false;
+    map.fitBounds(bounds, { padding: [24, 24], maxZoom });
+    return true;
+  }
+
+  // 【v437 海外】海外の場所が1つも分からないときの広い範囲
+  function setWideView(center, zoom) {
+    map.setView(center, zoom);
+  }
+
   // 表示しているピンが全部見えるように
   function fitToSpots(entries) {
     const points = entries.filter((entry) => entry.located).map((entry) => [entry.spot.lat, entry.spot.lng]);
@@ -212,15 +226,30 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelec
     }
   }
 
-  // 現在地（押したときだけ。誤差の円も出す）。保存しない
-  function showUserPosition(position) {
+  // 現在地（誤差の円も出す）。保存しない。center：false なら印だけ（地図は動かさない）
+  function showUserPosition(position, { center = true, zoom = 12 } = {}) {
     clearUserPosition();
     if (!position) return;
     userLayer = L.layerGroup();
     L.circle([position.lat, position.lng], { radius: Math.min(position.accuracy ?? 0, 2000), color: "#3d8fe0", weight: 1, fillOpacity: 0.12 }).addTo(userLayer);
     L.circleMarker([position.lat, position.lng], { radius: 7, color: "#ffffff", weight: 2, fillColor: "#3d8fe0", fillOpacity: 1 }).addTo(userLayer);
     userLayer.addTo(map);
-    map.setView([position.lat, position.lng], Math.max(map.getZoom(), 12));
+    if (center) map.setView([position.lat, position.lng], Math.max(map.getZoom(), zoom));
+  }
+
+  // 【v437】利用者が地図を指で動かした・拡大縮小した（プログラムの動きは数えない）。1回だけ呼ぶ。戻り値：やめる関数
+  function onUserInteract(callback) {
+    const events = ["pointerdown", "touchstart", "wheel", "keydown"];
+    let done = false;
+    const handler = () => {
+      if (done) return;
+      done = true;
+      stop();
+      callback();
+    };
+    const stop = () => events.forEach((name) => container.removeEventListener(name, handler, true));
+    events.forEach((name) => container.addEventListener(name, handler, { capture: true, passive: true }));
+    return stop;
   }
 
   function clearUserPosition() {
@@ -235,6 +264,11 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelec
     setSpots,
     setSelected,
     fitToSpots,
+    fitToBounds,
+    setWideView,
+    onUserInteract,
+    getZoom: () => map.getZoom(),
+    getCenter: () => map.getCenter(),
     focusSpot,
     showRoute,
     clearRoute,

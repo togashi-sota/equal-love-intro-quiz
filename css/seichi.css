@@ -5318,3 +5318,73 @@
 .seichi-visit-quick-actions {
   gap: 4px 14px;
 }
+
+/* ======================================================================
+   【v437 海外】海外の聖地（国内と同じ画面に入る。海外の場所が無いときは出ない）
+   ====================================================================== */
+/* ［すべて］［国内 N］［海外 N］と、海外を選んだときの国（件数つき） */
+.seichi-scope-box {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 6px;
+}
+.seichi-scope-chips {
+  flex-wrap: nowrap;
+}
+.seichi-scope-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.seichi-scope-count {
+  min-width: 1.6em;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f3eef1;
+  color: var(--seichi-sub);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.6;
+  text-align: center;
+}
+.seichi-scope-chip[aria-pressed="true"] .seichi-scope-count {
+  background: var(--color-surface);
+  color: var(--color-primary-dark);
+}
+.seichi-country-chips .seichi-chip {
+  min-height: 36px;
+  padding: 4px 10px;
+}
+/* 地図のピンの国内・海外の数 */
+.seichi-map-scope-count {
+  margin: 0 0 6px;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--seichi-sub);
+}
+.seichi-map-scope-count b {
+  color: var(--seichi-ink);
+}
+/* 詳細：現地の正式名称・国と都市・広い範囲の情報 */
+.seichi-spot-overseas {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--seichi-sub);
+  overflow-wrap: anywhere;
+}
+.seichi-spot-overseas p {
+  margin: 0;
+}
+.seichi-spot-overseas b {
+  color: var(--seichi-ink);
+}
+.seichi-spot-wide {
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  font-weight: 700;
+}

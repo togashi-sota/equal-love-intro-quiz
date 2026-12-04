@@ -22,6 +22,8 @@ import {
   distanceMeters,
   isYoutubeVideoUrl,
 } from "./seichiSchema.js";
+// 【v437 海外】海外の場所（国内と同じデータ・同じ画面に入る。CONTRACTS D）
+import { isOverseasSpot, isWideAreaSpot, countryNameOf, countryOf, SEICHI_PLACE_LEVEL_LABELS } from "./seichiOverseas.js";
 
 export { distanceMeters };
 
@@ -94,6 +96,11 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
     // 一般の人が自由に入れるとは限らない場所）ではないとき（2026-12-03 本人の方針：訪問を促すピン・行き方を出さない。作品との関係は残す）
     const located = spot.visit !== "no-visit" && spot.precision !== "unknown" && Number.isFinite(spot.lat) && Number.isFinite(spot.lng);
     const region = regionOfPrefecture(spot.prefecture);
+    // 【v437 海外】海外の場所：国（コード・日本語の名前）。広い範囲の情報（島・都市・国まで）は地図にピンを出さない（located は false のまま）
+    const overseas = isOverseasSpot(spot);
+    const country = overseas ? spot.country : null;
+    const countryName = overseas ? countryNameOf(spot) : null;
+    const countryInfo = overseas ? countryOf(spot.country) : null;
 
     // 部分一致で探す文字（正規化済み）
     const partial = [
@@ -106,6 +113,8 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
       ...spot.groups.map((group) => SEICHI_GROUP_LABELS[group]),
       ...spotAppearances.flatMap((item) => [item.title, item.scene, SEICHI_KIND_LABELS[item.kind], item.post?.author, livesById.get(item.liveId)?.title]),
       ...SEICHI_SECTIONS.filter((section) => sectionMatches(section, spot, spotAppearances)).map((section) => section.label),
+      // 【v437 海外】国名・現地の名前・「海外」でも見つかる（国内の場所の検索の言葉は変えない）
+      ...(overseas ? ["海外", countryName, spot.localName, ...(countryInfo?.aliases ?? [])] : []),
     ]
       .filter(Boolean)
       .map(norm);
@@ -134,6 +143,10 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
       kinds,
       located,
       region,
+      overseas,
+      country,
+      countryName,
+      wideArea: isWideAreaSpot(spot),
       latestDate: spotAppearances.find((item) => item.date)?.date ?? null,
       search: { partial, exact: new Set(exact) },
     });
@@ -198,6 +211,9 @@ export const DEFAULT_SEICHI_FILTERS = Object.freeze({
   // 【2026-12-03 UX v2】MV 図鑑の「この作品の撮影地を地図で見る」：決まった場所だけ（spotIds）と、その説明（帯に出す）。保存はしない
   spotIds: Object.freeze([]),
   spotSetLabel: "",
+  // 【v437 海外】国内・海外（all ／ domestic ／ overseas）と、海外の国（ISO の2文字。"" ＝ すべての国）。保存はしない
+  scope: "all",
+  country: "",
 });
 
 // 作品（登場）のまとまりの鍵：groupByWork と同じ考え方（ライブは公演の id、それ以外は種類と題名）
@@ -224,6 +240,9 @@ export function sanitizeSeichiFilters(raw, { memberIds = [] } = {}) {
     workKey: "",
     spotIds: [],
     spotSetLabel: "",
+    // 【v437 海外】国内・海外の絞り込みも、保存された値からは戻さない（開いたら、いつも「すべて」から）
+    scope: "all",
+    country: "",
   };
 }
 
@@ -243,6 +262,10 @@ export function filterSeichiEntries(index, filters = DEFAULT_SEICHI_FILTERS, sta
     if (f.state === "unvisited" && state?.isVisited(entry.id)) return false;
     if (f.workKey && !entry.appearances.some((item) => workKeyOf(item) === f.workKey)) return false;
     if (spotSet && !spotSet.has(entry.id)) return false;
+    // 【v437 海外】国内・海外・国
+    if (f.scope === "domestic" && entry.overseas) return false;
+    if ((f.scope === "overseas" || f.country) && !entry.overseas) return false;
+    if (f.country && entry.country !== f.country) return false;
     return tokens.length === 0 || matchesQuery(entry, tokens);
   });
   return sortSeichiEntries(results, f.sort, origin);
@@ -250,9 +273,17 @@ export function filterSeichiEntries(index, filters = DEFAULT_SEICHI_FILTERS, sta
 
 const PREFECTURE_ORDER = new Map(PREFECTURES.map((name, index) => [name, index]));
 
+// 【v437 海外】北から順：国内（都道府県の順）のあとに海外（国名の順）
+function areaOrderCompare(a, b) {
+  const overseasA = isOverseasSpot(a.spot);
+  const overseasB = isOverseasSpot(b.spot);
+  if (overseasA !== overseasB) return overseasA ? 1 : -1;
+  if (overseasA) return countryNameOf(a.spot).localeCompare(countryNameOf(b.spot), "ja");
+  return (PREFECTURE_ORDER.get(a.spot.prefecture) ?? 99) - (PREFECTURE_ORDER.get(b.spot.prefecture) ?? 99);
+}
+
 export function sortSeichiEntries(entries, sort = "north", origin = null) {
-  const byNorth = (a, b) =>
-    (PREFECTURE_ORDER.get(a.spot.prefecture) ?? 99) - (PREFECTURE_ORDER.get(b.spot.prefecture) ?? 99) || a.spot.name.localeCompare(b.spot.name, "ja");
+  const byNorth = (a, b) => areaOrderCompare(a, b) || a.spot.name.localeCompare(b.spot.name, "ja");
   const list = [...entries];
   if (sort === "near" && origin && Number.isFinite(origin.lat) && Number.isFinite(origin.lng)) {
     // 位置の分からないスポットは後ろ（北から順）
@@ -268,16 +299,17 @@ export function sortSeichiEntries(entries, sort = "north", origin = null) {
 // ---- まとめ方（都道府県別・作品別） ----
 
 // 都道府県別：[{ key, label, entries }]（北から順）
+// 【v437 海外】海外の場所は国ごと（「海外・フランス（2）」）に、国内のあとに並べる
 export function groupByPrefecture(entries) {
   const groups = new Map();
   entries.forEach((entry) => {
-    const key = entry.spot.prefecture;
+    const key = entry.overseas ? `country:${entry.country}` : entry.spot.prefecture;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(entry);
   });
   return [...groups.entries()]
-    .sort((a, b) => (PREFECTURE_ORDER.get(a[0]) ?? 99) - (PREFECTURE_ORDER.get(b[0]) ?? 99))
-    .map(([key, list]) => ({ key, label: `${key}（${list.length}）`, entries: list }));
+    .sort((a, b) => areaOrderCompare(a[1][0], b[1][0]))
+    .map(([key, list]) => ({ key, label: list[0].overseas ? `海外・${list[0].countryName}（${list.length}）` : `${key}（${list.length}）`, entries: list }));
 }
 
 // 作品別：登場（作品）ごと。1つのスポットが複数の作品に入ることがある。新しい作品から
@@ -378,7 +410,8 @@ export const TRAVEL_MODES = [
 export function googleMapsPlaceOf(spot) {
   if (!spot || spot.visit === "no-visit") return null;
   if (spot.precision === "unknown" || !Number.isFinite(spot.lat) || !Number.isFinite(spot.lng)) return null;
-  if (spot.precision === "facility" && spot.address) return `${spot.name} ${spot.address}`;
+  // 【v437 海外】海外の施設は現地の正式名称で探す（Google マップが日本語の名前を知らないことがあるため）
+  if (spot.precision === "facility" && spot.address) return `${isOverseasSpot(spot) && spot.localName ? spot.localName : spot.name} ${spot.address}`;
   return `${spot.lat},${spot.lng}`;
 }
 
@@ -513,7 +546,7 @@ export function pickSpotVideo(entry) {
 
 export function isSeichiFilterActive(filters) {
   const f = { ...DEFAULT_SEICHI_FILTERS, ...filters };
-  return Boolean(String(f.query).trim() || f.section !== "all" || f.memberId || f.prefecture || f.region || f.state !== "all" || f.status !== "all" || f.workKey || (Array.isArray(f.spotIds) && f.spotIds.length > 0));
+  return Boolean(String(f.query).trim() || f.section !== "all" || f.memberId || f.prefecture || f.region || f.state !== "all" || f.status !== "all" || f.workKey || (Array.isArray(f.spotIds) && f.spotIds.length > 0) || (f.scope && f.scope !== "all") || f.country);
 }
 
 const STATE_FILTER_LABELS = { wish: "行きたい場所", visited: "行った場所", unvisited: "まだ行っていない場所" };
@@ -535,11 +568,21 @@ export function describeSeichiFilters(filters, index = null) {
     labels.push(name ? `メンバー：${name}` : "メンバー");
   }
   if (f.section !== "all") labels.push(SEICHI_SECTIONS.find((section) => section.id === f.section)?.label ?? "");
+  // 【v437 海外】国内・海外・国
+  if (f.country) labels.push(`海外：${countryLabelOf(index, f.country)}`);
+  else if (f.scope === "overseas") labels.push("海外");
+  else if (f.scope === "domestic") labels.push("国内");
   if (f.region) labels.push(f.region);
   if (f.prefecture) labels.push(f.prefecture);
   if (f.state !== "all") labels.push(STATE_FILTER_LABELS[f.state] ?? "");
   if (f.status !== "all") labels.push(STATUS_FILTER_LABELS[f.status] ?? "");
   return labels.filter(Boolean);
+}
+
+// 国のコード → 日本語の名前（データの countryName → 表の名前 → コード）
+function countryLabelOf(index, code) {
+  const entry = index?.entries?.find((item) => item.country === code);
+  return entry?.countryName ?? countryOf(code)?.name ?? code;
 }
 
 function workTitleOf(index, workKey) {
@@ -735,11 +778,48 @@ export function sceneTitleOf(appearance) {
 
 // 【v437】地図にピンを出さない場所の数（位置の詳細が分からない・訪問をおすすめしない）。重なり（両方）は「訪問をおすすめしない」に数える。
 // unknownOnly ＋ noVisit ＝ total。位置の詳細が分からない場所の全部（データの集計の「位置不明」）は unknownOnly ＋ noVisitUnknown
+// 【v437 海外】広い範囲の情報（島・都市・国まで分かる場所）は「位置の詳細が分からない」と分けて wideArea に数える。
+// 足し算：unknownOnly ＋ wideArea ＋ noVisit ＝ total（海外の場所が無いときは wideArea が 0 で、今までの数と同じ）
 export function countNotOnMap(entries) {
   const noVisit = entries.filter((entry) => entry.spot.visit === "no-visit");
-  const unknownOnly = entries.filter((entry) => !entry.located && entry.spot.visit !== "no-visit");
+  const wideArea = entries.filter((entry) => !entry.located && entry.spot.visit !== "no-visit" && isWideAreaSpot(entry.spot));
+  const unknownOnly = entries.filter((entry) => !entry.located && entry.spot.visit !== "no-visit" && !isWideAreaSpot(entry.spot));
   const noVisitUnknown = noVisit.filter((entry) => entry.spot.precision === "unknown" || !Number.isFinite(entry.spot.lat) || !Number.isFinite(entry.spot.lng));
-  return { total: noVisit.length + unknownOnly.length, unknownOnly: unknownOnly.length, noVisit: noVisit.length, noVisitUnknown: noVisitUnknown.length, unknownAll: unknownOnly.length + noVisitUnknown.length };
+  return {
+    total: noVisit.length + unknownOnly.length + wideArea.length,
+    unknownOnly: unknownOnly.length,
+    wideArea: wideArea.length,
+    wideAreaOverseas: wideArea.filter((entry) => entry.overseas).length,
+    noVisit: noVisit.length,
+    noVisitUnknown: noVisitUnknown.length,
+    unknownAll: unknownOnly.length + wideArea.length + noVisitUnknown.length,
+  };
+}
+
+// 【v437 海外】国内と海外の数（地図にピンがある数も）。overseasCountries：海外の国ごとの数（多い順。同じ数なら名前の順）
+export function countByScope(entries) {
+  const domestic = entries.filter((entry) => !entry.overseas);
+  const overseas = entries.filter((entry) => entry.overseas);
+  const countries = new Map();
+  overseas.forEach((entry) => {
+    const item = countries.get(entry.country) ?? { code: entry.country, name: entry.countryName, count: 0, located: 0 };
+    item.count += 1;
+    if (entry.located) item.located += 1;
+    countries.set(entry.country, item);
+  });
+  return {
+    domestic: domestic.length,
+    overseas: overseas.length,
+    domesticLocated: domestic.filter((entry) => entry.located).length,
+    overseasLocated: overseas.filter((entry) => entry.located).length,
+    overseasCountries: [...countries.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "ja")),
+  };
+}
+
+// 位置の言い方（詳細の「位置：」）。広い範囲の情報は「島まで分かっています（地図にピンは出していません）」
+export function placeLevelText(spot) {
+  if (!isWideAreaSpot(spot)) return "";
+  return `広い範囲の情報（${SEICHI_PLACE_LEVEL_LABELS[spot.placeLevel]}まで分かっています。地図にピンは出していません）`;
 }
 
 // ======================================================================
@@ -752,10 +832,22 @@ function isVisitable(entry) {
 }
 
 // 地域ごと（北から）→ その中の都道府県ごと。visited は「行った記録がある場所の数」（同じ場所に何回行っても1）
+// 【v437 海外】海外の場所は、地域「海外」の中で国ごと（prefecture の欄に国名、country に国のコード）。海外の場所が無ければ出さない
 export function buildRegionProgress(index, store) {
-  const regions = REGIONS.map((region) => ({ region, total: 0, visited: 0, prefectures: new Map() }));
+  const regions = [...REGIONS, "海外"].map((region) => ({ region, total: 0, visited: 0, prefectures: new Map() }));
   const byRegion = new Map(regions.map((item) => [item.region, item]));
   index.entries.filter(isVisitable).forEach((entry) => {
+    if (entry.overseas) {
+      const overseas = byRegion.get("海外");
+      const visited = store.isVisited(entry.id);
+      overseas.total += 1;
+      if (visited) overseas.visited += 1;
+      const country = overseas.prefectures.get(entry.country) ?? { prefecture: entry.countryName, country: entry.country, total: 0, visited: 0 };
+      country.total += 1;
+      if (visited) country.visited += 1;
+      overseas.prefectures.set(entry.country, country);
+      return;
+    }
     const region = byRegion.get(entry.region);
     if (!region) return;
     const visited = store.isVisited(entry.id);
@@ -772,7 +864,10 @@ export function buildRegionProgress(index, store) {
       region: item.region,
       total: item.total,
       visited: item.visited,
-      prefectures: PREFECTURES.filter((name) => item.prefectures.has(name)).map((name) => item.prefectures.get(name)),
+      prefectures:
+        item.region === "海外"
+          ? [...item.prefectures.values()].sort((a, b) => b.total - a.total || a.prefecture.localeCompare(b.prefecture, "ja"))
+          : PREFECTURES.filter((name) => item.prefectures.has(name)).map((name) => item.prefectures.get(name)),
     }));
 }
 

@@ -802,20 +802,21 @@ function buildSeichiEntries({ seichiSpots = [], songs, members }) {
   const songTitle = new Map(songs.map((song) => [song.id, song.title]));
   const memberName = new Map(members.map((member) => [member.id, member.name]));
   const memberReading = new Map(members.map((member) => [member.id, member.reading]));
-  return seichiSpots.map(([spotId, name, prefecture, city, categoryLabel, songIds, memberIds]) => {
+  // 【v437 海外】海外の場所の行は、3つ目が国名・8つ目に { country, localName }（js/seichiSearchSummaryModel.js）
+  return seichiSpots.map(([spotId, name, prefecture, city, categoryLabel, songIds, memberIds, overseas = null]) => {
     const titles = songIds.map((id) => songTitle.get(id)).filter(Boolean);
     const names = memberIds.map((id) => memberName.get(id)).filter(Boolean);
     return createEntry({
       key: `seichi:${spotId}`,
       category: "seichi",
       title: name,
-      subtitle: `聖地巡礼・${categoryLabel}`,
-      lines: [`${prefecture}${city}`, titles.length ? `関係する曲：${titles.slice(0, 3).join("・")}${titles.length > 3 ? " ほか" : ""}` : "", names.length ? `メンバー：${names.slice(0, 4).join("・")}${names.length > 4 ? " ほか" : ""}` : ""],
+      subtitle: `聖地巡礼・${overseas ? "海外・" : ""}${categoryLabel}`,
+      lines: [overseas ? `${prefecture}${city ? `・${city}` : ""}${overseas.localName ? `（${overseas.localName}）` : ""}` : `${prefecture}${city}`, titles.length ? `関係する曲：${titles.slice(0, 3).join("・")}${titles.length > 3 ? " ほか" : ""}` : "", names.length ? `メンバー：${names.slice(0, 4).join("・")}${names.length > 4 ? " ほか" : ""}` : ""],
       action: { label: "聖地巡礼で見る", target: { kind: "seichi", spotId } },
       // 場所の名前は「関連の言葉（secondary）」：ライブの会場名など、ほかのページの見出しより上に出しすぎない（「東京ドーム」→ まずライブ）
       terms: {
         primary: [],
-        secondary: [name, prefecture, city, categoryLabel, "聖地", "聖地巡礼", "ロケ地"],
+        secondary: [name, prefecture, city, categoryLabel, "聖地", "聖地巡礼", "ロケ地", ...(overseas ? ["海外", overseas.localName].filter(Boolean) : [])],
         body: [...titles, ...names, ...memberIds.map((id) => memberReading.get(id)).filter(Boolean)],
       },
     });
