@@ -53,7 +53,9 @@ const POSITION_PHRASES = [
 // 曲順の位置の言い方を、決まった言い方にそろえた質問を返す（変わらなければ null）
 export function canonicalizeSetlistPosition(rawText) {
   const raw = String(rawText ?? "").normalize("NFKC");
-  if (!LIVE_CONTEXT.test(raw) || TITLE_GUARD.test(raw)) return null;
+  // 【R23】「その日のオープニングの曲」（会話の続き）：オープニング・幕開けもライブの話の言葉（アニメ・ドラマの「オープニング曲」は除く）
+  const liveOpening = /オープニング|幕開け|トップバッター/.test(raw) && !/アニメ|ドラマ|主題歌|テーマ|番組|映画|ゲーム|OP|ED/.test(raw);
+  if ((!LIVE_CONTEXT.test(raw) && !liveOpening) || TITLE_GUARD.test(raw)) return null;
   let text = raw;
   for (const [pattern, replacement] of POSITION_PHRASES) text = text.replace(pattern, replacement);
   text = text.replace(/(曲目|最後の曲)(は)?(は|って)(何|なに|なん)?(だった|でした|ですか)?/g, "$1は").replace(/は(は)+/g, "は").replace(/\s+/g, " ").trim();
@@ -152,6 +154,8 @@ const PARAPHRASES = [
   [/(おそろい|お揃い)(の|な)/g, "同じ"],
   // 「周年記念コンサート」→「周年コンサート」、「〇〇が出たのと同じ年に」→「〇〇が出た年に」（2段の質問）
   [/周年記念(の)?(コンサート|ライブ|公演)/g, "周年$2"],
+  // 「6th ANNIVERSARYのさいたまスーパーアリーナ」→「6周年のさいたまスーパーアリーナ」（周年の言い方にそろえ、会場と合わせて1つのライブに決める）
+  [/(\d{1,2})(st|nd|rd|th)\s*ANNIVERSARY(?!\s*PREMIUM)/gi, "$1周年"],
   [/([たっ])年[、,]\s*その年(に|の)/g, "$1年$2"],
   [/(が|の)(出た|発売された|リリースされた|配信された|発表された)(のと|と)同じ年(に|の)/g, "が$2年$4"],
   // 「逆の日の方」「反対のほう」→「もう1日の方」（確かめた候補・選んだ日の言い直し）
