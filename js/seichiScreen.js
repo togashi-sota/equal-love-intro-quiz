@@ -392,6 +392,7 @@ export function openSeichi({ returnScreen = "start", tab = null, view = null, re
     ui.mapSelectedId = null;
     ui.mapFittedKey = null;
     ui.nearMessage = "";
+    ui.myReturnScroll = null;
   }
   if (tab && TABS.some((item) => item.id === tab)) ui.tab = tab;
   if (view === "works") {
@@ -660,6 +661,8 @@ function setSearchView(view, { restore = false } = {}) {
   if (!restore) ui.resultsShown = RESULTS_PAGE_SIZE;
   ui.view = SEARCH_VIEWS.has(view) ? view : "hub";
   if (ui.view === "hub") ui.showAll = false;
+  // 【v437】一覧・作品以外へ移ったら「［戻る］でマイ巡礼へ」は忘れる（あとで別の一覧を開いたとき、古い戻り先を使わない）
+  if (ui.view !== "results" && ui.view !== "work") ui.myReturnScroll = null;
   if (ui.view === "members" || ui.view === "works") {
     // 選び直す画面では、前に選んだメンバー・作品の絞り込みを外す（知らないうちに絞られたままにしない）
     ui.filters.memberId = "";

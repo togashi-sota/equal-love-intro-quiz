@@ -637,6 +637,12 @@ async function runDepthTests() {
     assertEqual([getSeichiUiStateForTest().tab, getSeichiUiStateForTest().view, getSeichiUiStateForTest().filters.prefecture], ["search", "results", "千葉県"], "都道府県を押すと、その聖地の一覧");
     back.click();
     assertEqual([getSeichiUiStateForTest().tab, getSeichiUiStateForTest().filters.prefecture], ["my", ""], "［戻る］でマイ巡礼へ（さがすのトップではなく）");
+    // タブで移ったあとは、古い「マイ巡礼へ戻る」を使わない（ふつうの［戻る］＝さがすのトップへ）
+    chiba().click();
+    main.querySelector('[data-seichi-tab="search"]').click();
+    back.click();
+    assertEqual([getSeichiUiStateForTest().tab, getSeichiUiStateForTest().view], ["search", "hub"], "タブで移ったあとの［戻る］は、ふつうどおり さがすのトップへ");
+    main.querySelector('[data-seichi-tab="my"]').click();
     // 作品（MV）・日付と写真
     main.querySelector('#seichi-review-tabs [data-review="work"]').click();
     assertEqual(main.querySelectorAll("#seichi-review-works .seichi-review-work").length > 0, true, "作品（MV）ごとの行った数");
