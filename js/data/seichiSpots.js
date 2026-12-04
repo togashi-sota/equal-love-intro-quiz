@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 240 件（確認済み 191・ファン調査による推定 49）／
-//   位置の詳細が不明（地図にピンを出さない・一覧には出す）17 件
+// 【件数】スポット 260 件（確認済み 207・ファン調査による推定 53）／
+//   位置の詳細が不明（地図にピンを出さない・一覧には出す）20 件
+// 【v4 の追加（2026-12-04）】調査担当 S4 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した（C:\EqualLove-seichi-research\v4\verify\merge4.mjs・判断と理由は v4\VERIFY_LOG_V4.md）。既存の spotId は変えていない。
 // 【v2 の追加（2026-12-03）】調査担当 S1・S2・S3 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した
 //   （C:\EqualLove-seichi-research\v2\verify\merge.mjs ・判断と理由は v2\VERIFY_LOG.md）。既存の spotId は変えていない。
 //
@@ -9312,5 +9313,780 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-03",
     "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "nihon-univ-cst-funabashi-campus",
+    "name": "日本大学理工学部 船橋キャンパス",
+    "prefecture": "千葉県",
+    "city": "船橋市",
+    "address": "千葉県船橋市",
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "日本大学理工学部の公式 X が、「恋人以上、好き未満」MV にロケ地として撮影協力した（2025-02-14）、「超特急逃走中」MV に船橋キャンパスが撮影協力した（2025-02-28）と投稿している（X の埋め込み用の公開データで本文を確認）。2 曲の MV の説明欄の Special thanks にも「日本大学理工学部」とある。大学の構内のため訪問は勧めず、地図のピン・番地は出さない",
+    "visit": "no-visit",
+    "cautions": [
+      "大学の構内です。学生・教職員のための場所なので、撮影や見学を目的に立ち入らないでください（地図のピン・行き方は出していません）。"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "日本大学理工学部 公式 X（2025-02-14：『恋人以上、好き未満』MV にロケ地として撮影協力）",
+        "url": "https://x.com/NihonUniv_CST/status/1890242098500366806"
+      },
+      {
+        "label": "日本大学理工学部 公式 X（2025-02-28：『超特急逃走中』MV で船橋キャンパスが撮影協力）",
+        "url": "https://x.com/NihonUniv_CST/status/1895310748022427863"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「恋人以上、好き未満」（説明欄の Special thanks）",
+        "url": "https://www.youtube.com/watch?v=p-jc9qMpBb4"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「超特急逃走中」（説明欄の Special thanks）",
+        "url": "https://www.youtube.com/watch?v=d20dEAtbL08"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "koei-veritas-school",
+    "name": "光英VERITAS中学校・高等学校",
+    "prefecture": "千葉県",
+    "city": "松戸市",
+    "address": "千葉県松戸市",
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "学校の公式ブログ（2024-04-05）が、16th シングルのカップリング曲「君の第3ボタン」の MV の撮影に協力し、曲の始めから終わりまで校内で撮影したと書いている。中学校・高校のため、訪問は勧めず、地図のピン・番地・校内の場所は出さない",
+    "visit": "no-visit",
+    "cautions": [
+      "中学校・高校の校内です。生徒・教職員のための場所なので、立ち入ったり、校門・生徒を撮影したりしないでください（地図のピン・行き方は出していません）。"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "光英VERITAS中学校・高等学校 公式ブログ「＝ＬＯＶＥ『君の第３ボタン』」（2024-04-05）",
+        "url": "https://www.veritas.ed.jp/blog/2024/04/post-329.html"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「君の第3ボタン」",
+        "url": "https://www.youtube.com/watch?v=xmo-UbsUZE4"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "kait-hiroba",
+    "name": "神奈川工科大学 KAIT広場",
+    "prefecture": "神奈川県",
+    "city": "厚木市",
+    "address": "神奈川県厚木市",
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式 YouTube の「この空がトリガー」MV の説明欄に「Location cooperation：神奈川工科大学 KAIT広場」とある。大学の構内の施設のため訪問は勧めず、地図のピン・番地は出さない",
+    "visit": "no-visit",
+    "cautions": [
+      "大学の構内の施設です。撮影や見学を目的に立ち入らないでください（地図のピン・行き方は出していません）。"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「この空がトリガー」（説明欄の Location cooperation）",
+        "url": "https://www.youtube.com/watch?v=20QJax8CwQo"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "king-seimen-oji",
+    "name": "キング製麺（王子・ラーメン）",
+    "prefecture": "東京都",
+    "city": "北区",
+    "address": "東京都北区王子本町1-14-1",
+    "lat": 35.7534,
+    "lng": 139.7338,
+    "precision": "facility",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "ラーメンWalker 公式サイトの番組ページ（ラーメンWalkerTV2 第242回）が、王子の「キング製麺」の回にスペシャルゲストとして大谷映美里が出演した（番組に初登場）と紹介している",
+    "visit": "ok",
+    "cautions": [
+      "営業中のお店。撮影目的の長居・店内での無断撮影はしない",
+      "営業時間・定休日はお店の告知で確認",
+      "行列ができやすいお店。並ぶときは近所の迷惑にならないように"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "ラーメンWalker 公式（ラーメンWalkerTV2 第242回『キング製麺』、2019-09）",
+        "url": "https://ramen.walkerplus.com/tv/242"
+      },
+      {
+        "label": "Retty（店舗情報・住所・営業時間。閉店の表示なし、2026-11 の口コミあり）",
+        "url": "https://retty.me/area/PRE13/ARE24/SUB2404/100001471598/"
+      },
+      {
+        "label": "国土地理院 住所検索（王子本町一丁目14番1号まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E5%8C%97%E5%8C%BA%E7%8E%8B%E5%AD%90%E6%9C%AC%E7%94%BA%E4%B8%80%E4%B8%81%E7%9B%AE14-1"
+      },
+      {
+        "label": "食べログ（キング製麺の店舗ページ：店からの 2026 年 10 月の休業日のお知らせ・営業時間）",
+        "url": "https://job.tabelog.com/restaurants?id=13232817"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "ramen-maikagura-chitosefunabashi",
+    "name": "らーめん MAIKAGURA（千歳船橋）",
+    "prefecture": "東京都",
+    "city": "世田谷区",
+    "address": "東京都世田谷区船橋1-38-4",
+    "lat": 35.648,
+    "lng": 139.619,
+    "precision": "facility",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "BS-TBS「ラーメンを食べる。」の公式ページの放送一覧に「#5 らーめん ＭＡＩＫＡＧＵＲＡ（東京・千歳船橋）大谷映美里（=LOVE）」とある（2024-01-03 放送）",
+    "visit": "ok",
+    "cautions": [
+      "営業中のお店。撮影目的の長居・店内での無断撮影はしない",
+      "営業時間・定休日はお店の告知で確認",
+      "行列ができやすいお店。並ぶときは近所の迷惑にならないように"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "BS-TBS「ラーメンを食べる。」公式ページ（これまでの放送ラインナップ）",
+        "url": "https://bs.tbs.co.jp/entertainment/ramenwotaberu/"
+      },
+      {
+        "label": "TV LIFE（2023-12-27：らーめん MAIKAGURA（千歳船橋）2024-01-03 放送・出演 大谷映美里）",
+        "url": "https://www.tvlife.jp/variety/648667"
+      },
+      {
+        "label": "楽天ぐるなび（店舗情報・住所・営業時間。閉店の表示なし）",
+        "url": "https://r.gnavi.co.jp/rss2phay0000/"
+      },
+      {
+        "label": "国土地理院 住所検索（船橋一丁目38番4号まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E4%B8%96%E7%94%B0%E8%B0%B7%E5%8C%BA%E8%88%B9%E6%A9%8B%E4%B8%80%E4%B8%81%E7%9B%AE38-4"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "ichikawa-zoo",
+    "name": "市川市動植物園",
+    "prefecture": "千葉県",
+    "city": "市川市",
+    "address": "千葉県市川市大町284-1",
+    "lat": 35.7643,
+    "lng": 139.9642,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "髙松瞳が本人の X（2026-04-06）で「市川市動植物園に行ってきました」と施設名を出して投稿している（X の埋め込み用の公開データで本文を確認。写真・本文は写していない）",
+    "visit": "ok",
+    "cautions": [
+      "入園は有料。開園日・時間は市の公式で確認",
+      "動物にストレスを与えない・ほかのお客さんが写り込まないように撮影する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "髙松瞳 公式 X（2026-04-06）",
+        "url": "https://x.com/takamatsuhitomi/status/2041108754016665958"
+      },
+      {
+        "label": "国土地理院 住所検索（市川市大町284番地まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%8D%83%E8%91%89%E7%9C%8C%E5%B8%82%E5%B7%9D%E5%B8%82%E5%A4%A7%E7%94%BA284-1"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "meiji-jingu-stadium",
+    "name": "明治神宮野球場（神宮球場）",
+    "prefecture": "東京都",
+    "city": "新宿区",
+    "address": "東京都新宿区霞ヶ丘町3-1",
+    "lat": 35.6745,
+    "lng": 139.7172,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "瀧脇笙古が 2026-05-03 に神宮球場でヤクルト対 DeNA を観戦し、本人の X で報告したことを Full-Count などの報道が伝えている。本人の投稿そのものは見つけられず開けていないので、推定（B）として扱う",
+    "visit": "ok",
+    "cautions": [
+      "プロ野球の試合の日は入場券が要る。試合の無い日は外から見るだけ",
+      "観戦の席は人によって違う（メンバーと同じ席・同じ日に行けるわけではない）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "Full-Count（2026-05-04：瀧脇笙古が 5 月 3 日の神宮でのヤクルト対 DeNA を観戦、試合後に X に投稿）",
+        "url": "https://full-count.jp/2026/05/04/post1955126/"
+      },
+      {
+        "label": "中日スポーツ（相川七瀬と瀧脇笙古が神宮で観戦）",
+        "url": "https://www.chunichi.co.jp/article/1276852"
+      },
+      {
+        "label": "OpenStreetMap（明治神宮野球場の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E6%98%8E%E6%B2%BB%E7%A5%9E%E5%AE%AE%E9%87%8E%E7%90%83%E5%A0%B4"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "kokyo-run-course",
+    "name": "皇居のランニングコース（皇居外周）",
+    "prefecture": "東京都",
+    "city": "千代田区",
+    "address": "東京都千代田区（皇居の周り）",
+    "lat": 35.685,
+    "lng": 139.753,
+    "precision": "area",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "広島ホームテレビの発表（2025-11-18）で、開局 55 周年特番「旅ランTV」の東京編で瀧脇笙古が皇居のランコース（約 5km）を走るとされ、＝LOVE 公式 X も瀧脇笙古の追加出演を告知している。座標は皇居の中心あたり（エリア）で、コースのどこで撮ったかは分からない",
+    "visit": "ok",
+    "cautions": [
+      "一周約 5km の歩道。ランナーが多いので、立ち止まって撮影するときは通行の妨げにならないように",
+      "皇居の中（宮殿など）には自由に入れない。周りの歩道・公園のこと"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "@Press（広島ホームテレビ 2025-11-18：「旅ランTV 宮島編」。東京では皇居ランも）",
+        "url": "https://www.atpress.ne.jp/news/2977476"
+      },
+      {
+        "label": "＝LOVE 公式 X（2025-11-18：瀧脇笙古の追加出演）",
+        "url": "https://x.com/Equal_LOVE_12/status/1990615957484847200"
+      },
+      {
+        "label": "OpenStreetMap（皇居の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E7%9A%87%E5%B1%85"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "filmed-in-area"
+  },
+  {
+    "spotId": "shuzenji-onsen",
+    "name": "修善寺温泉（温泉街・修禅寺のあたり）",
+    "prefecture": "静岡県",
+    "city": "伊豆市",
+    "address": "静岡県伊豆市修善寺",
+    "lat": 34.971,
+    "lng": 138.928,
+    "precision": "area",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "TBS・MBS の公式オンラインストア「アニまるっ！」の『=LOVEの夏休み！伊豆の旅』の紹介に、中編（大場花菜・音嶋莉沙・野口衣織）が浴衣で温泉街を散策し、修善寺で 3 人そろって同じ願いをすると書かれている。座標は修禅寺のあたり（エリア）。店・立ち寄り先の名前は公式の文に無い",
+    "visit": "ok",
+    "cautions": [
+      "温泉街・お寺のまわりは生活の場所でもある。私有地や店先で長く撮影しない",
+      "お寺の参拝のきまりに従う"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "アニまるっ！（TBS・MBS 公式オンラインストア）【特設】=LOVEの夏休み！伊豆の旅",
+        "url": "https://animaru.jp/anmr/shop/prg/ikolove"
+      },
+      {
+        "label": "＝LOVE 公式サイト「『=LOVEの夏休み！伊豆の旅』CS放送TBSチャンネル1で放送決定！」（各回のメンバー・放送日）",
+        "url": "https://equal-love.jp/news/detail/3093"
+      },
+      {
+        "label": "OpenStreetMap（修禅寺の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E4%BF%AE%E7%A6%85%E5%AF%BA%20%E4%BC%8A%E8%B1%86%E5%B8%82"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "filmed-in-area"
+  },
+  {
+    "spotId": "brave-point-odaiba",
+    "name": "BRAVE POINT 台場店（室内サバゲー）",
+    "prefecture": "東京都",
+    "city": "港区",
+    "address": "東京都港区台場1-6-1（デックス東京ビーチ アイランドモール5F）",
+    "lat": 35.6291,
+    "lng": 139.7759,
+    "precision": "facility",
+    "category": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "1st アルバム「全部、内緒。」Type B の特典映像「イコラブ初体験チャレンジ」のサバイバルゲームの場面を、ファンのロケ地まとめ 2 件（てゆーか、ロケ地ってどこ？・おしたび）がこの店としている。公式のダイジェスト動画の 0:31 ごろに「…POINT」「30分から気軽にサバゲー体験」と読めるポスターが映ることは自分で確認した（店名の全部・「台場」の文字は読み取れない）。公式の発表は無い",
+    "visit": "ok",
+    "cautions": [
+      "室内のサバイバルゲームの施設。遊ぶには予約・料金が要る（年齢などの決まりは店の案内で確認）",
+      "ほかのお客さんが写り込まないように。施設の中の撮影は店のきまりに従う"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「イコラブ初体験チャレンジ」ダイジェスト（0:31 ごろのポスター）",
+        "url": "https://www.youtube.com/watch?v=7mgKF3fSUBo"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（1st Album 特典映像「イコラブ初体験チャレンジ」）",
+        "url": "https://miruwz7.blog.jp/archives/25196527.html"
+      },
+      {
+        "label": "おしたび（＝LOVE の聖地一覧：BRAVE POINT 台場店を YouTube・番組ロケ地として掲載）",
+        "url": "https://oshitabi.net/groups/equal_love"
+      },
+      {
+        "label": "BRAVE POINT 台場店 公式（アクセス・店舗情報・営業時間）",
+        "url": "https://odaiba.brave-point.jp/access/"
+      },
+      {
+        "label": "OpenStreetMap（デックス東京ビーチの位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E3%83%87%E3%83%83%E3%82%AF%E3%82%B9%E6%9D%B1%E4%BA%AC%E3%83%93%E3%83%BC%E3%83%81"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "hitachinaka-kaihin-railway-minato-line",
+    "name": "ひたちなか海浜鉄道 湊線（勝田駅〜阿字ヶ浦駅の沿線）",
+    "prefecture": "茨城県",
+    "city": "ひたちなか市",
+    "address": "茨城県ひたちなか市（勝田駅〜阿字ヶ浦駅）",
+    "lat": 36.345,
+    "lng": 140.588,
+    "precision": "area",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "日本テレビ「ヒルナンデス！」公式ページ（2026-02-17 の放送内容）に「ローカル線ぶらり旅inひたちなか海浜鉄道」のマドンナとして＝LOVE の髙松瞳さんが 2 度目の登場、とある（題名と紹介文を curl で確認）。前半は 2026-02-10 の放送（番組表のまとめで確認、＝LOVE 公式のスケジュールに 2 回の VTR 出演）。勝田駅から阿字ヶ浦駅までの 8 駅で降りて名物を探す企画。座標は那珂湊駅のあたり（路線の中ほど）のエリアで、どの店に入ったかは確かめていない",
+    "visit": "ok",
+    "cautions": [
+      "路線の沿線（駅の周り）のエリア。駅のホーム・線路の近くでの撮影は鉄道会社のきまりに従う",
+      "列車の本数が少ない路線。時刻表を確かめてから行く"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "日本テレビ「ヒルナンデス！」公式（2026-02-17：ローカル線ぶらり旅inひたちなか海浜鉄道。マドンナは髙松瞳）",
+        "url": "https://www.ntv.co.jp/hirunan/articles/3081foa73y3fijntvt7k.html"
+      },
+      {
+        "label": "＝LOVE 公式サイト スケジュール（2026-02-10 ヒルナンデス！髙松瞳 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/11209"
+      },
+      {
+        "label": "＝LOVE 公式サイト スケジュール（2026-02-17 ヒルナンデス！髙松瞳 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/11211"
+      },
+      {
+        "label": "TVでた蔵（2026-02-10 の放送内容：勝田駅〜阿字ヶ浦駅、マドンナとして髙松瞳）",
+        "url": "https://datazoo.jp/tv/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%EF%BC%81/1847649"
+      },
+      {
+        "label": "OpenStreetMap（那珂湊駅の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E9%82%A3%E7%8F%82%E6%B9%8A%E9%A7%85"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "filmed-in-area"
+  },
+  {
+    "spotId": "maxell-aqua-park-shinagawa",
+    "name": "マクセル アクアパーク品川",
+    "prefecture": "東京都",
+    "city": "港区",
+    "address": "東京都港区高輪4-10-30（品川プリンスホテル内）",
+    "lat": 35.6284,
+    "lng": 139.7358,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "大谷映美里が TOKYO MX「キッズが見てる！もしもタレントじゃなかったら」で水族館の飼育員に挑戦した回（2025-07-06）について、本人の Instagram に「マクセル アクアパーク品川さんありがとうございました」とあったとスポーツ報知が伝えている。本人の X は番組と「水族館の飼育員」までで施設名は無く、Instagram の投稿は開けていないので、推定（B）として扱う",
+    "visit": "ok",
+    "cautions": [
+      "入場は有料。営業時間・イルカのショーの時間は施設の公式で確認",
+      "館内の撮影ルールに従う（フラッシュ禁止など）。飼育員の仕事の場所（裏側）には入れない"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "スポーツ報知（2025-07-07：大谷映美里の Instagram にマクセル アクアパーク品川へのお礼）",
+        "url": "https://hochi.news/articles/20250706-OHT1T51143.html"
+      },
+      {
+        "label": "大谷映美里 公式 X（2025-06-24：番組で水族館の飼育員に挑戦）",
+        "url": "https://x.com/otani_emiri/status/1937471283027185716"
+      },
+      {
+        "label": "番組公式 YouTube「もしタレ」第14回の予告（説明欄）",
+        "url": "https://www.youtube.com/watch?v=E-uHFzycoBY"
+      },
+      {
+        "label": "マクセル アクアパーク品川 公式（アクセス：港区高輪4-10-30 品川プリンスホテル内）",
+        "url": "https://www.aqua-park.jp/aqua/access/"
+      },
+      {
+        "label": "OpenStreetMap（マクセル アクアパーク品川の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E3%83%9E%E3%82%AF%E3%82%BB%E3%83%AB%20%E3%82%A2%E3%82%AF%E3%82%A2%E3%83%91%E3%83%BC%E3%82%AF%E5%93%81%E5%B7%9D"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "pacific-drive-in-shichirigahama",
+    "name": "Pacific DRIVE-IN（パシフィック ドライブイン）七里ヶ浜",
+    "prefecture": "神奈川県",
+    "city": "鎌倉市",
+    "address": "神奈川県鎌倉市七里ガ浜東2-1-12",
+    "lat": 35.3045,
+    "lng": 139.5136,
+    "precision": "facility",
+    "category": "cafe",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "イコノイジョイ公式チャンネルの「しょこりさ鎌倉旅#2」（音嶋莉沙・瀧脇笙古、2023-05-15）の 3:20 ごろに「パシフィックドライブインさんへ入店」の字幕が出て、その前に店の看板（Pacific DRIVE-IN）が映る（自分で再生して確認）。同じ回の前半に江ノ電の七里ヶ浜駅の駅名標が映る。店の公式サイトで七里ヶ浜店の住所・営業を確認",
+    "visit": "ok",
+    "cautions": [
+      "営業中のお店。撮影目的の長居・店内での無断撮影はしない",
+      "営業時間は季節で変わる・不定休（店の公式で確認）",
+      "七里ヶ浜海岸駐車場の中の店。国道134号沿いなので車に気をつける"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコノイジョイ公式 YouTube「しょこりさ鎌倉旅#2」（3:20 ごろの字幕）",
+        "url": "https://www.youtube.com/watch?v=dX1BJYop8aQ"
+      },
+      {
+        "label": "Pacific DRIVE-IN 公式（七里ヶ浜店の住所・営業時間）",
+        "url": "https://pacificdrivein.com/"
+      },
+      {
+        "label": "国土地理院 住所検索（七里ガ浜東二丁目1番12号まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A5%9E%E5%A5%88%E5%B7%9D%E7%9C%8C%E9%8E%8C%E5%80%89%E5%B8%82%E4%B8%83%E9%87%8C%E3%82%AC%E6%B5%9C%E6%9D%B1%E4%BA%8C%E4%B8%81%E7%9B%AE1-12"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "tokyo-garden-theater",
+    "name": "東京ガーデンシアター",
+    "prefecture": "東京都",
+    "city": "江東区",
+    "address": "東京都江東区有明2-1-6",
+    "lat": 35.6377,
+    "lng": 139.7909,
+    "precision": "facility",
+    "category": "live-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE のレーベル（ソニー・ミュージックレーベルズ）の発表（2023-09-17）が、TBS の音楽番組の公開ライブ「CDTVライブ！ライブ！フェスティバル！2023」の初日（2023-09-16）が東京ガーデンシアターで開かれ、＝LOVE が初出演して 11 曲を歌ったと書いている（曲目も掲載）。＝LOVE 公式サイトに放送（CS TBSチャンネル1、2023-10-28）の出演情報",
+    "visit": "ok",
+    "cautions": [
+      "コンサートホール。公演の日以外は中に入れない（外から見るだけ）",
+      "公演日は周りが混む"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ 2023-09-17：CDTVライブ！ライブ！フェスティバル２０２３＠東京ガーデンシアターに出演・セットリスト）",
+        "url": "https://prtimes.jp/main/html/rd/p/000003888.000013546.html"
+      },
+      {
+        "label": "＝LOVE 公式サイト（2023-10-09：放送の出演情報）",
+        "url": "https://equal-love.jp/news/detail/7381"
+      },
+      {
+        "label": "国土地理院 住所検索（有明二丁目1番6号まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B1%9F%E6%9D%B1%E5%8C%BA%E6%9C%89%E6%98%8E%E4%BA%8C%E4%B8%81%E7%9B%AE1-6"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "nhk-hall",
+    "name": "NHKホール",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区神南2-2-1",
+    "lat": 35.6671,
+    "lng": 139.6974,
+    "precision": "facility",
+    "category": "live-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトが NHK「Venue101 EXTRA」の公開収録（2026-06-27、会場 NHKホール）への出演を告知。NHK「RAGAZZE！～少女たちよ！～」（2020-03-28 放送）も NHKホールでのステージ（ビルボード・ジャパンの報道。新型コロナのため無観客の収録）",
+    "visit": "ok",
+    "cautions": [
+      "NHK のホール。公演・公開収録の日以外は中に入れない（外から見るだけ）",
+      "公開収録の観覧は NHK の申し込みが要る"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（2026-05-25：Venue101 EXTRA 公開収録、会場 NHKホール）",
+        "url": "https://equal-love.jp/news/detail/11517"
+      },
+      {
+        "label": "Billboard JAPAN（2020-03-27：『RAGAZZE！～少女たちよ！～』NHKホールでのステージ・セットリスト）",
+        "url": "https://www.billboard-japan.com/d_news/detail/86411/2"
+      },
+      {
+        "label": "国土地理院 住所検索（神南二丁目2番1号まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%8B%E8%B0%B7%E5%8C%BA%E7%A5%9E%E5%8D%97%E4%BA%8C%E4%B8%81%E7%9B%AE2-1"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "hiroshima-international-conference-center",
+    "name": "広島国際会議場（フェニックスホール）",
+    "prefecture": "広島県",
+    "city": "広島市中区",
+    "address": "広島県広島市中区中島町1-5（平和記念公園内）",
+    "lat": 34.3921,
+    "lng": 132.451,
+    "precision": "facility",
+    "category": "live-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトが、NHK の音楽特番「いのちのうたフェス２０２５ 平和がいいに決まっている！」の公開収録（2025-07-18、会場 広島国際会議場フェニックスホール）への出演を告知",
+    "visit": "ok",
+    "cautions": [
+      "平和記念公園の中の会議場。催しの日以外はホールに入れない",
+      "公園の中は慰霊の場所でもある。静かに見学する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（2025-05-22：いのちのうたフェス２０２５ の出演、会場 広島国際会議場フェニックスホール）",
+        "url": "https://equal-love.jp/news/detail/9968"
+      },
+      {
+        "label": "OpenStreetMap（広島国際会議場の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E5%BA%83%E5%B3%B6%E5%9B%BD%E9%9A%9B%E4%BC%9A%E8%AD%B0%E5%A0%B4"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "hiroshima-gokoku-jinja",
+    "name": "広島護国神社",
+    "prefecture": "広島県",
+    "city": "広島市中区",
+    "address": "広島県広島市中区基町21-2（広島城の中）",
+    "lat": 34.4011,
+    "lng": 132.4589,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "山本杏奈が本人の X（2023-01-02）で「広島の護国神社に初詣」と施設名を出して投稿している（X の埋め込み用の公開データで確認。写真・本文は写していない）",
+    "visit": "ok",
+    "cautions": [
+      "神社の参拝のきまりに従う。初詣の時期はとても混む",
+      "広島城の敷地の中にある"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "山本杏奈 公式 X（2023-01-02）",
+        "url": "https://x.com/yamamoto_anna_/status/1609838344942555136"
+      },
+      {
+        "label": "OpenStreetMap（広島護国神社の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E5%BA%83%E5%B3%B6%E8%AD%B7%E5%9B%BD%E7%A5%9E%E7%A4%BE"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "bihoku-kyuryo-park",
+    "name": "国営備北丘陵公園（備北イルミ）",
+    "prefecture": "広島県",
+    "city": "庄原市",
+    "address": "広島県庄原市三日市町4-10",
+    "lat": 34.848,
+    "lng": 133.006,
+    "precision": "area",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "山本杏奈が本人の X（2022-12-19）で「広島いいところ」とハッシュタグ「#備北イルミ」を付けて投稿している（X の埋め込み用の公開データで確認）。「備北イルミ」は国営備北丘陵公園の冬のイルミネーションの名前（公園の公式 X・庄原市の観光サイトで確認）。座標は公園の管理センターのあたり（広い公園のためエリア）",
+    "visit": "ok",
+    "cautions": [
+      "入園は有料。イルミネーションは冬の期間だけ（毎年の日程は公園の公式で確認）",
+      "雪で中止になることがある"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "山本杏奈 公式 X（2022-12-19：#備北イルミ）",
+        "url": "https://x.com/yamamoto_anna_/status/1604775668600143872"
+      },
+      {
+        "label": "庄原観光ナビ（庄原市の公式観光サイト：備北イルミ・国営備北丘陵公園）",
+        "url": "https://www.shobara-info.com/1307"
+      },
+      {
+        "label": "国営備北丘陵公園 公式 X（備北イルミの告知）",
+        "url": "https://x.com/bihokupark/status/1984512730746012003"
+      },
+      {
+        "label": "国土地理院 住所検索（庄原市三日市町4番地）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%BA%83%E5%B3%B6%E7%9C%8C%E5%BA%84%E5%8E%9F%E5%B8%82%E4%B8%89%E6%97%A5%E5%B8%82%E7%94%BA4-10"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "sumiyoshi-jinja-hakata",
+    "name": "住吉神社（福岡市博多区）",
+    "prefecture": "福岡県",
+    "city": "福岡市博多区",
+    "address": "福岡県福岡市博多区住吉3-1-51",
+    "lat": 33.5857,
+    "lng": 130.412,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "音嶋莉沙が本人の X（2018-01-02）で「福岡の芸能の神様がいらっしゃる住吉神社に行ってきました」と書き、境内の古代力士像にも触れている（X の埋め込み用の公開データで確認）。福岡の住吉神社のうち、古代力士像のある博多区の住吉神社と判断した（神社の特定は推定）",
+    "visit": "ok",
+    "cautions": [
+      "神社の参拝のきまりに従う"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "音嶋莉沙 公式 X（2018-01-02）",
+        "url": "https://x.com/otoshima_risa/status/948187795733884928"
+      },
+      {
+        "label": "国土地理院 住所検索（住吉三丁目1番51号まで一致）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A6%8F%E5%B2%A1%E7%9C%8C%E7%A6%8F%E5%B2%A1%E5%B8%82%E5%8D%9A%E5%A4%9A%E5%8C%BA%E4%BD%8F%E5%90%89%E4%B8%89%E4%B8%81%E7%9B%AE1-51"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "edion-peace-wing-hiroshima",
+    "name": "エディオンピースウイング広島（スタジアムの周り）",
+    "prefecture": "広島県",
+    "city": "広島市中区",
+    "address": "広島県広島市中区（中央公園内）",
+    "lat": 34.4015,
+    "lng": 132.4546,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "広島ホームテレビの発表（2024-05-20）と局の公式 X（2024-05-27）が、「旅ランTV」第 7 弾・広島市編（山本杏奈が出演）で新サッカースタジアム「エディオンピースウイング広島」やマツダスタジアムの周辺を走ったと書いている（X は埋め込み用の公開データで本文を確認）。スタジアムの中で撮ったかは分からない",
+    "visit": "ok",
+    "cautions": [
+      "試合・イベントの日は周りが混む。スタジアムの中は試合の日や見学ツアーなどのときだけ",
+      "公園の中の道。ランナー・自転車に気をつける"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "NEWSCAST（広島ホームテレビ 2024-05-20：旅ランTV 第7弾 広島市編）",
+        "url": "https://newscast.jp/news/3112543"
+      },
+      {
+        "label": "広島ホームテレビ 公式 X（2024-05-27：エディオンピースウイング広島やマツダスタジアム周辺をランニング）",
+        "url": "https://x.com/HOMETV_PR/status/1795107703716450587"
+      },
+      {
+        "label": "＝LOVE 公式サイト（2024-05-20：出演情報）",
+        "url": "https://equal-love.jp/news/detail/8492"
+      },
+      {
+        "label": "OpenStreetMap（エディオンピースウイング広島の位置）",
+        "url": "https://www.openstreetmap.org/search?query=%E3%82%A8%E3%83%87%E3%82%A3%E3%82%AA%E3%83%B3%E3%83%94%E3%83%BC%E3%82%B9%E3%82%A6%E3%82%A4%E3%83%B3%E3%82%B0%E5%BA%83%E5%B3%B6"
+      }
+    ],
+    "lastChecked": "2026-12-04",
+    "confirmScope": "filmed-in-area"
   }
 ];
