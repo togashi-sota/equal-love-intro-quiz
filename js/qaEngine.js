@@ -76,7 +76,7 @@ import { answerMvQuestion, readMvRelation, filterSongsByMvRelation, mvRelationLi
 import { readArithFrame, answerArithFrame, rewriteYearHop, readAggregate, answerAggregate } from "./qaArith.js";
 import { resolveSortList, resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty, resolveSuperlativeThenAsk, rewriteWithPreviousSubject, resolveEachOfList, resolvePerformancePick } from "./qaDialogFrame.js";
 import { answerCompareNamed, readCompareAttribute, compareTwo, splitSortClause, sortMembersByAttribute } from "./qaCompare.js";
-import { readMembershipSetOp, readSetOp, answerSetOp, readRelativeRelease, answerRelativeRelease } from "./qaSetOps.js";
+import { readMembershipSetOp, readLiveSetOp, readSetOp, answerSetOp, readRelativeRelease, answerRelativeRelease } from "./qaSetOps.js";
 import { findAnswerKindMismatch } from "./qaAnswerKind.js";
 import { splitMultiAsk } from "./qaMultiAsk.js";
 import { splitChainQuestion, chainAnchorOf } from "./qaChain.js";
@@ -5169,8 +5169,17 @@ export function answerQuestion(text, options = {}) {
       }
       // 【R23】歌っている関係（曲⇔人）の集合（差・どちらにも無い・和・積）は、決まった言い方の質問に分けて答える
       const membershipOp = relativeAnswer || mvAnswer ? null : readMembershipSetOp(original.raw, tools);
-      const setOp = relativeAnswer || mvAnswer ? null : membershipOp ?? readSetOp(original.raw, tools);
-      const combined = setOp && (setOp.membership || setOpNeeded(setOp, answer)) ? answerSetOp(setOp, tools) : null;
+      // 【R23】公演の曲の集合（2つの公演の両方・片方だけ・どちらか・曲数の比べ）。後ろに残った曲の条件は構造で読む（読めなければ使わない）
+      const liveOp = relativeAnswer || mvAnswer || membershipOp ? null : readLiveSetOp(original.raw);
+      if (liveOp?.rest && /曲/.test(liveOp.rest) && !/^(は|って|を)?(どれ|何|なに|ある|全部|教えて|挙げて)?[？?]?$/.test(liveOp.rest.replace(/^(曲|もの|の)/, ""))) {
+        const { constraints, unclassified } = extractSongConstraints(liveOp.rest, today, parseQuestion(liveOp.rest).entities ?? [], {});
+        if (constraints.length && !unclassified) {
+          liveOp.keep = (id) => { const song = SONG_BY_ID.get(id); return Boolean(song) && constraints.every((constraint) => constraint.test(song)); };
+          liveOp.label = `${liveOp.label}（${constraints.map((constraint) => constraint.label).join("・")}）`;
+        } else liveOp.unreadRest = true;
+      }
+      const setOp = relativeAnswer || mvAnswer ? null : membershipOp ?? (liveOp && !liveOp.unreadRest ? liveOp : null) ?? readSetOp(original.raw, tools);
+      const combined = setOp && (setOp.membership || setOp.live || setOpNeeded(setOp, answer)) ? answerSetOp(setOp, tools) : null;
       if (combined) {
         const items = combined.type === "song" ? songItems(combined.items.map((item) => SONG_BY_ID.get(item.id)).filter(Boolean)) : combined.items.map((item) => item.raw ?? { id: item.id, type: combined.type, label: item.label, search: normalizeTerm(item.label ?? "") });
         answer = result(QA_STATUS.ANSWER, "setOp", { text: combined.text, details: combined.details, guarded: true, resultSet: items.length && combined.type ? makeResultSet(combined.type, setOp.label, items, "given") : null, answerMemberIds: combined.type === "member" ? combined.items.map((item) => item.id) : undefined, answerSongId: combined.type === "song" && combined.items.length === 1 ? combined.items[0].id : null, evidence: [evidence("1つずつの質問の答え（集合の演算でまとめた）")] });
