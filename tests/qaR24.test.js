@@ -168,7 +168,7 @@ function runListAndPhraseTests() {
   assertEqual(perfList[0].resultSet?.type, "performance", "R24 公演：曲順が記録されている公演の一覧");
   assertEqual(perfList[2].answerSongId, "natsumatope", "R24 公演：日付で選んだ公演のアンコールの頭");
   assertEqual(/佐々木舞香/.test(perfList[3].text) && /野口衣織/.test(perfList[3].text), true, "R24 言い換え：そのナンバー・センターポジション");
-  assertEqual(askOne("髙松瞳と諸橋沙夏、誕生日が早いのはどっち？").status, "candidates", "R24 確かめる：年上と月日で答えが変わる「誕生日が早い」は確かめる");
+  assertEqual(askOne("髙松瞳と諸橋沙夏、誕生日が早いのはどっち？").intent !== "compareTwo", true, "R24 比べる：年上と月日で答えが変わる「誕生日が早い」は1人を選ばない（2人の誕生日を並べる）");
   assertEqual(/1月21日/.test(askOne("佐々木舞香と大場花菜は生まれ年が同じだけど、誕生日が早いのはどっち？").text), true, "R24 比べる：生まれ年が同じなら月日で答える");
   assertEqual(/諸橋沙夏/.test(askOne("宝物はグリーンを1人で歌ってるのはどのメンバー？").text), true, "R24 言い換え：「〜を1人で歌ってるのは」");
   assertEqual(askFlow(["CAMEOのセンターを教えて", "2人のうち、まだ卒業してないメンバーは？"])[1].text.includes("大谷映美里"), true, "R24 会話：「まだ卒業してない」は今のメンバー");

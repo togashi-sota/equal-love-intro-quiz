@@ -105,16 +105,14 @@ export function compareTwo(kind, ids, rawText, today, note = null) {
   if (!attribute || ids.length !== 2 || ids[0] === ids[1]) return null;
   const values = ids.map((id) => attribute.value(id, today));
   const names = ids.map((id) => nameOfItem(kind, id));
-  // 【R24】「誕生日が早いのはどっち」：生まれた年が違い、「年上」と「1年の中で月日が早い」で答えが変わるときは、どちらの意味か確かめる
+  // 【R24】「誕生日が早いのはどっち」：生まれた年が違い、「年上」と「1年の中で月日が早い」で答えが変わるときは、1人を選ばない（2人の誕生日を並べる今までの答え方）
   if (attribute.key === "birthdayEarlierInYear" && !/月日|生まれ(年|た年)が同じ|同い年|同じ年/.test(String(rawText ?? "").normalize("NFKC"))) {
     const births = ids.map((id) => MEMBER_BY_ID.get(id)?.birthday ?? null);
     if (births.every(Boolean) && births[0].slice(0, 4) !== births[1].slice(0, 4)) {
       const older = births[0] < births[1] ? 0 : 1;
       const earlierInYear = values[0] < values[1] ? 0 : 1;
-      if (older !== earlierInYear) {
-        const pair = `${names[0]}と${names[1]}`;
-        return make("candidates", "compareClarify", { text: `「誕生日が早い」は、年上（早く生まれた）のことですか？ それとも1年の中で誕生日（月日）が早いほうのことですか？（${pair}は、どちらの意味かで答えが変わります）`, candidates: [{ label: "年上のほう（早く生まれた）", question: `${pair}、年上なのはどっち？` }, { label: "1年の中で誕生日（月日）が早いほう", question: `${pair}、生まれた月日が早いのはどっち？` }], details: [], evidence: [{ label: "メンバーのデータ", checkedAt: null, urls: [] }], handled: ["compare"] });
-      }
+      // どちらの意味でも答えられるよう、今までの答え方（2人の誕生日を並べる）に任せる（1人を選ばない）
+      if (older !== earlierInYear) return null;
     }
   }
   // 比べた値（両方）は、答えの注（contextNote）に書く。答えの本文・詳細は選んだ1つだけ（もう一方の名前を答えのように見せない）
