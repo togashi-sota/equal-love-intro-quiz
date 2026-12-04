@@ -61,6 +61,8 @@ export function deriveAnswerSources(answer, frame = null) {
     if (!file || sources.length >= MAX_SOURCES || sources.some((entry) => entry.file === file && entry.key === key)) return;
     sources.push({ file, key: key ?? null });
   };
+  // 【R25】答えを作った部品が、使った記録（ファイルと id）を直接書いたもの（状態の質問・聖地の逆引き・記録の集合など）
+  (answer.sourceRecords ?? []).forEach((entry) => push(entry?.file, entry?.key ?? null));
   // 記録の id（答えの構造から）
   const byKind = frame?.byKind ?? answer.frame?.byKind ?? {};
   // 「perf:」で始まるライブの id は、ライブの記録のカードが無い公演（フェスなど）：曲順のデータの公演の id

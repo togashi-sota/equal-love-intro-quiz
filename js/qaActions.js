@@ -16,6 +16,7 @@ import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { MEMBER_ACTIVITIES } from "./data/memberActivities.js";
 import { SEICHI_SEARCH_SPOTS } from "./data/seichiSearchSummary.js";
 import { SEICHI_MV_LEDGER } from "./data/seichiMvLedger.js";
+import { resolveLiveEvents } from "./qaRecords.js";
 
 export const QA_ACTION_SCREENS = ["song", "call", "mvBook", "seichiSpot", "seichiSearch", "member", "memberActivities", "photoStudio", "liveHistory", "cd", "calendar"];
 export const QA_MAX_ACTIONS = 2;
@@ -41,6 +42,8 @@ export const QA_PREFECTURE_REGIONS = [
 const PREFECTURES = QA_PREFECTURE_REGIONS.map(([name]) => name);
 const REGIONS = ["北海道", "東北", "関東", "中部", "近畿", "中国", "四国", "九州・沖縄"];
 const DATE_TEXT = /^\d{4}-\d{2}-\d{2}$/;
+const WORK_TITLE = new Map(CD_BONUS_WORKS.map((work) => [work.workId, work.title]));
+const workTitleOf = (workId) => WORK_TITLE.get(workId) ?? null;
 
 // ---- 1. 質問が求めている画面（「どこを開くか」の言い方）----
 // 「アンコール」の「コール」をコールと読まないよう、先に別の字に置きかえてから調べる
@@ -50,19 +53,19 @@ const callText = (text) => text.replace(/アンコール/g, "＿");
 // （「海とレモンティーのコール考えた人は？」のような、事実を聞く質問にボタンを付けない）
 const NAV_WORDS = [
   { screen: "call", test: (text) => /コール(表)?|掛け声|かけ声|ＭＩＸ|MIX|ミックス|口上/.test(callText(text)) && !/コール(の|を)?(名前|数|件数|何件)|コール(を)?(考え|作)/.test(callText(text)) },
-  { screen: "photoStudio", strong: true, test: (text) => /フォトスタジオ|推しフォト|思い出(を|に|として)?(残|形|記録|写真|飾|まとめ)|写真(を|に)?(飾|残|デコ|加工|フレーム)|記念(の|に)?写真|フレーム(を|で|に)/.test(text) },
+  { screen: "photoStudio", strong: true, test: (text) => /フォトスタジオ|推しフォト|思い出(を|に|として)?(残|形|記録|写真|飾|まとめ)|写真(を|に|で)?(飾|残|デコ|加工|フレーム|カード)|記念(の|に)?(写真|カード)|フレーム(を|で|に)|カード(を|に)(作|し|する)/.test(text) },
   { screen: "mvBook", strong: true, test: (text) => /MV図鑑|ＭＶ図鑑|MVの図鑑|(MV|ＭＶ|ミュージックビデオ).{0,12}(どこで撮|撮影(地|場所|した場所|された場所)|ロケ(地)?|場面|シーン|聖地)/.test(text) },
-  { screen: "mvBook", test: (text) => /(MV|ＭＶ|ミュージックビデオ)(を|が|って)?(見|観|チェック)/.test(text) },
+  { screen: "mvBook", test: (text) => /(MV|ＭＶ|ミュージックビデオ)(を|が|って)?(図鑑で)?(見|観|チェック)|(MV|ＭＶ).{0,6}図鑑/.test(text) },
   { screen: "seichiSearch", strong: true, test: (text) => /聖地|ロケ地|巡礼|撮影(地|場所)|ゆかりの(地|場所)/.test(text) },
-  { screen: "memberActivities", strong: true, test: (text) => /個人(の)?活動|ソロ(の)?活動|個人(の)?仕事|個人(で|の)?お仕事|出演作(品)?(の)?(一覧|ページ)/.test(text) },
-  { screen: "member", test: (text) => /プロフィール|個人ページ|メンバー(の)?ページ/.test(text) },
-  { screen: "liveHistory", test: (text) => /ライブ(の)?(記録|履歴|歴史|一覧|ページ)|公演(の)?(記録|ページ)|セトリ|セットリスト|過去のライブ/.test(text) },
-  { screen: "cd", test: (text) => /特典(映像)?|CD|ＣＤ|初回(限定)?盤|TYPE-?[A-D]|ジャケット/.test(text) },
+  { screen: "memberActivities", strong: true, test: (text) => /個人(の)?活動|ソロ(の)?活動|個人(の)?仕事|個人(で|の)?お仕事|出演作(品)?(の)?(一覧|ページ)|(今|いま)?(やって(い)?る|の)活動(を|の)?(まとめ|一覧|全部)/.test(text) },
+  { screen: "member", test: (text) => /プロフィール|個人ページ|メンバー(の)?ページ|(の|な)ページ(を|に|って|が)?(開|見|行)/.test(text) },
+  { screen: "liveHistory", test: (text) => /ライブ(の)?(記録|履歴|歴史|一覧|ページ|詳しい情報|詳細)|公演(の)?(記録|ページ|詳しい情報|詳細)|セトリ|セットリスト|過去のライブ/.test(text) },
+  { screen: "cd", test: (text) => /特典(映像)?|CD|ＣＤ|初回(限定)?盤|TYPE-?[A-D]|ジャケット|\d+\s*(枚目|st|nd|rd|th)(の)?(シングル|アルバム)/i.test(text) },
   { screen: "calendar", test: (text) => /カレンダー|スケジュール|予定/.test(text) },
   { screen: "song", test: (text) => /曲(の)?(一覧|ページ)|収録曲(の)?一覧/.test(text) },
 ];
 // 画面での操作を求める言い方（〜したい・見られる・どこで見られる・開いて など）
-const WANT_PATTERN = /たい(な|んだ|です|けど|の|[。！!？?、]|$)|たくて|て(ほしい|欲しい|みたい)|見せて|開いて|開ける|開きたい|見(られ|れ)(る|ます)|どこで(見|確認|チェック|でき|わかる|分かる)|どこから|どうやって|どの(画面|ページ)|アプリ(の|で)(どこ|どの)|案内して|連れてって/;
+const WANT_PATTERN = /たい(な|んだ|です|けど|の|[。！!？?、]|$)|たくて|て(ほしい|欲しい|みたい)|見せて|開いて|開ける|開きたい|見(られ|れ)(る|ます)|どこで(見|確認|チェック|でき|わかる|分かる)|どこから|どうやって|どの(画面|ページ)|アプリ(の|で)(どこ|どの)|案内して|連れてって|(ページ|画面|図鑑|一覧)(って|は|が)?(ある|あります)/;
 
 export function readNavigationIntent(rawText) {
   const text = String(rawText ?? "").normalize("NFKC");
@@ -156,9 +159,15 @@ export function photoStudioArgs(params = {}) {
     fields.title = live.title;
   }
   if (song) fields.songTitle = song.title;
+  // 【R25】聖地の写真のカード：場所の名前と id を入れて開く（場所の写真は利用者のもの。ここでは渡さない）
+  const spot = params.spotId ? SPOT_BY_ID.get(params.spotId) : null;
+  if (spot) {
+    fields.spotId = spot.spotId;
+    fields.placeName = spot.name;
+  }
   if (params.memberId && MEMBER_BY_ID.has(params.memberId)) fields.memberIds = [params.memberId];
   if (params.date && !fields.date) fields.date = params.date;
-  const template = params.template ?? (live ? "live-card" : params.memberId ? "oshi-card" : null);
+  const template = params.template ?? (live ? "live-card" : spot ? "seichi-card" : params.memberId ? "oshi-card" : null);
   return { source: "qa", template, photo: null, fields };
 }
 
@@ -195,6 +204,11 @@ export function readSeichiPlace(rawText) {
   for (const [region, pattern] of REGION_PATTERNS) {
     if (pattern.test(text) && countSpots({ area: region })) return { area: region, label: `${region}地方` };
   }
+  // 【R25】「ロケ地の角島」「聖地の〇〇」（場所の言葉が後ろ）・「〇〇の近くにイコラブの聖地」（あいだに言葉がある）
+  const after = /(ロケ地|聖地|撮影地)の([^\s、。,!?！？「」『』のにへをまで]{2,10})(に|へ|を|の|まで|って|は)/.exec(text);
+  if (after && countSpots({ query: after[2] })) return { query: after[2], label: after[2] };
+  const nearSpaced = /([^\s、。,!?！？「」『』の]{2,10})の?(周辺|付近|近く|あたり|辺り|エリア)(に|で|の)(イコラブ|＝LOVE|=LOVE)?の?(聖地|ロケ地)/.exec(text);
+  if (nearSpaced && countSpots({ query: nearSpaced[1] })) return { query: nearSpaced[1], label: nearSpaced[1] };
   // 「〇〇周辺・付近・近く・あたり・の」＋聖地・ロケ地：その前の言葉（2〜10文字）で聖地の名前・市区町村を探す
   const near = /([^\s、。,!?！？「」『』]{2,10}?)(周辺|付近|近く|あたり|辺り|エリア)?(の|にある|で)?(聖地|ロケ地|撮影(地|場所)|巡礼)/.exec(text);
   if (near) {
@@ -234,7 +248,29 @@ export function entitiesOfAnswer(answer, { parsed = null, before = null, questio
   const linkWork = (answer?.links ?? []).map((link) => link.target?.workId).find(Boolean) ?? null;
   const workId = answer?.subjectWorkId ?? linkWork ?? one(byKind.works) ?? null;
   const date = answer?.answerDate ?? answer?.subjectDate ?? null;
-  return { songId: SONG_BY_ID.has(songId) ? songId : null, memberId: MEMBER_BY_ID.has(memberId) ? memberId : null, liveId: LIVE_BY_ID.has(liveId) ? liveId : null, workId: WORK_IDS.has(workId) ? workId : null, date: typeof date === "string" && DATE_TEXT.test(date) ? date : null };
+  // 【R25】答えに無いときは、質問の言葉から決める：ライブ（特徴で1つに決まるもの）・CD（「21枚目のシングル」「1stアルバム」）・聖地（答えが挙げた1か所）
+  const validLive = LIVE_BY_ID.has(liveId) ? liveId : null;
+  const liveFromText = validLive ?? (LIVE_BY_ID.has(answer?.liveEventId) ? answer.liveEventId : null) ?? (() => { const found = resolveLiveEvents(question); return found?.events.length === 1 ? found.events[0].id : null; })();
+  // 質問に CD の番号（「1stアルバム」）がはっきり書かれていれば、答えの CD より先に使う
+  const workFromText = workIdOfText(question) ?? workId;
+  const spotIds = Array.isArray(answer?.spotIds) ? answer.spotIds : [];
+  const spotId = spotIds.length === 1 ? spotIds[0] : null;
+  return { songId: SONG_BY_ID.has(songId) ? songId : null, memberId: MEMBER_BY_ID.has(memberId) ? memberId : null, liveId: LIVE_BY_ID.has(liveFromText) ? liveFromText : null, workId: WORK_IDS.has(workFromText) ? workFromText : null, date: typeof date === "string" && DATE_TEXT.test(date) ? date : null, spotId: SPOT_BY_ID.has(spotId) ? spotId : null, seichiQuery: answer?.seichiQuery ?? null };
+}
+// 「21枚目のシングル」「1stアルバム」「19枚目のCD」→ single-21 / album-01 / single-19（データにある作品だけ）
+function workIdOfText(text) {
+  const m = /(\d{1,2})\s*(?:枚目|st|nd|rd|th)(?:の)?(シングル|アルバム|CD)/i.exec(String(text ?? "").normalize("NFKC"));
+  if (!m) return null;
+  const id = `${/アルバム/.test(m[2]) ? "album" : "single"}-${String(Number(m[1])).padStart(2, "0")}`;
+  return WORK_IDS.has(id) ? id : null;
+}
+// 次に来る誕生日（今日より後のいちばん近い日）
+function nextBirthday(memberId, today) {
+  const birthday = MEMBER_BY_ID.get(memberId)?.birthday;
+  if (!birthday || !DATE_TEXT.test(today ?? "")) return null;
+  const year = Number(today.slice(0, 4));
+  const thisYear = `${year}-${birthday.slice(5)}`;
+  return thisYear >= today ? thisYear : `${year + 1}-${birthday.slice(5)}`;
 }
 
 function makeAction(screen, params, label) {
@@ -247,14 +283,17 @@ const memberName = (memberId) => MEMBER_BY_ID.get(memberId)?.name ?? "";
 const liveTitle = (liveId) => LIVE_BY_ID.get(liveId)?.title ?? "";
 
 // 画面ごとの案内を1つ作る（作れなければ null）
-function actionFor(screen, entities, rawText) {
-  const { songId, memberId, liveId, workId, date } = entities;
+function actionFor(screen, entities, rawText, today = null) {
+  const { songId, memberId, liveId, workId, date, spotId, seichiQuery } = entities;
   switch (screen) {
     case "call":
       return songId ? makeAction("call", { songId }, `「${songTitle(songId)}」のコール表を開く`) : null;
     case "mvBook":
       return songId && MV_SONG_IDS.has(songId) ? makeAction("mvBook", { songId, workId: SONG_BY_ID.get(songId)?.workId ?? null }, `MV図鑑で「${songTitle(songId)}」を見る`) : null;
     case "seichiSearch": {
+      // 答えが聖地を1か所に決めていれば、その場所。「〇〇の近く」の答えなら、その言葉でさがす
+      if (spotId && !/近く|周辺|付近|あたり|一覧|探|さが/.test(rawText)) return makeAction("seichiSpot", { spotId }, `聖地「${SPOT_BY_ID.get(spotId).name.replace(/（.*?）/g, "")}」を開く`);
+      if (seichiQuery && countSpots({ query: seichiQuery })) return makeAction("seichiSearch", { query: seichiQuery }, `「${seichiQuery}」の聖地をさがす`);
       const spot = readSeichiSpot(rawText);
       if (spot) return makeAction("seichiSpot", { spotId: spot.spotId }, `聖地「${spot.name.replace(/（.*?）/g, "")}」を開く`);
       const place = readSeichiPlace(rawText);
@@ -269,8 +308,14 @@ function actionFor(screen, entities, rawText) {
       return memberId ? makeAction("memberActivities", { memberId }, `${memberName(memberId)}の個人活動を見る`) : null;
     case "member":
       return memberId ? makeAction("member", { memberId }, `${memberName(memberId)}のページを開く`) : null;
-    case "photoStudio":
+    case "photoStudio": {
+      // 聖地（ロケ地）の写真：その場所のカード（答えが1か所に決めたとき、または曲の撮影地が1か所のとき）
+      const placeAsked = /ロケ地|聖地|撮影(地|場所)/.test(rawText);
+      const songSpots = placeAsked && songId ? [...SPOT_BY_ID.values()].filter((spot) => spot.songIds.includes(songId)) : [];
+      const cardSpot = placeAsked ? (spotId ?? (songSpots.length === 1 ? songSpots[0].spotId : null)) : null;
+      if (cardSpot && !liveId) return makeAction("photoStudio", { spotId: cardSpot, template: "seichi-card" }, "フォトスタジオで聖地の写真をカードにする");
       return makeAction("photoStudio", { liveId, songId: liveId ? null : songId, memberId: liveId || songId ? null : memberId, template: liveId ? "live-card" : null }, liveId ? "フォトスタジオで思い出を残す" : "フォトスタジオを開く");
+    }
     case "liveHistory":
       return liveId ? makeAction("liveHistory", { liveId }, `「${liveTitle(liveId)}」の記録を見る`) : null;
     case "cd": {
@@ -278,9 +323,14 @@ function actionFor(screen, entities, rawText) {
       if (!work || !WORK_IDS.has(work)) return null;
       return makeAction("cd", { workId: work, view: /特典|TYPE|初回/.test(rawText) ? "bonus" : null }, /特典|TYPE|初回/.test(rawText) ? "特典映像図鑑で見る" : "CDのページを開く");
     }
-    case "calendar":
-      return makeAction("calendar", { date, memberId }, "カレンダーで見る");
+    case "calendar": {
+      // 誕生日をカレンダーで：次に来る誕生日の日。ライブ：その初日
+      const birthday = memberId && /誕生日|バースデー/.test(rawText) ? nextBirthday(memberId, today) : null;
+      const liveDate = !birthday && !date && liveId ? LIVE_BY_ID.get(liveId)?.startDate ?? null : null;
+      return makeAction("calendar", { date: birthday ?? date ?? liveDate, memberId: birthday ? null : memberId }, "カレンダーで見る");
+    }
     case "song":
+      if (!songId && workId) return makeAction("cd", { workId }, "CDのページを開く");
       return songId ? makeAction("song", { songId }, `曲の一覧で「${songTitle(songId)}」を見る`) : null;
     default:
       return null;
@@ -288,7 +338,7 @@ function actionFor(screen, entities, rawText) {
 }
 
 // 答えに足す案内（最大2つ）。質問が画面での操作を求めていないとき・答えが決まらなかったときは空
-export function buildQaActions(answer, { question = "", parsed = null, before = null } = {}) {
+export function buildQaActions(answer, { question = "", parsed = null, before = null, today = null } = {}) {
   if (!answer || answer.status !== ANSWERED || NO_ACTION_INTENTS.has(answer.intent)) return [];
   // 案内の言葉と指す言葉（この曲・このライブ）は、聞かれたそのままの質問で読む（言い換え・続きの読み直しのあとの文では指す言葉が消える）
   const text = String(question || parsed?.raw || "").normalize("NFKC");
@@ -297,7 +347,7 @@ export function buildQaActions(answer, { question = "", parsed = null, before = 
   const entities = entitiesOfAnswer(answer, { parsed, before, question: text });
   const actions = [];
   for (const screen of intent.screens) {
-    const action = actionFor(screen, entities, text);
+    const action = actionFor(screen, entities, text, today);
     if (action && isValidQaAction(action) && !actions.some((item) => item.screen === action.screen && JSON.stringify(item.params) === JSON.stringify(action.params))) actions.push(action);
     if (actions.length >= QA_MAX_ACTIONS) break;
   }
@@ -317,17 +367,33 @@ const ANSWER_COVERS = {
   calendar: /calendar|^event|birthdays|dateEvents|activitySchedule|countdown/,
   song: /^song|center|release|work|unitSongs|tracks/,
 };
-export function answerNavigationRequest(question, base, { parsed = null, before = null } = {}) {
+// 【R25】案内のほかに事実も聞いている質問（「〜って聖地なの？ページ見たい」「〜のロケ地って公式に発表された場所なの？」）：
+// 画面を求める言い方を外しても、聞きたいこと（何・どこ・いつ・誰・ある？・なの？）が残るか
+const NAV_PHRASES = [
+  WANT_PATTERN,
+  /(ページ|画面|図鑑|一覧|記録|カレンダー|地図|コール表)(って|は|を|で|に|が)?(ある|あります|ありますか|見(たい|せて|られる|れる)|開(いて|きたい|ける)|行きたい)[？?]?/g,
+  /どこで(見|確認|チェック|でき|わかる|分かる)[^、。？?]*/g,
+];
+const FACT_ASK = /何|なに|なん(て|の|で|曲|県|か所|人|回)|どこ|どれ|どっち|どちら|いつ|誰|だれ|いくつ|ある[？?]|あるの|あった[？?]|なの[？?]|なんだ|ですか|[るたい]の[？?]|って[？?]|か[？?]$|教えて|知りたい|(て(い)?る|た|る|い|だ|かな|っけ)[？?]\s*$/;
+export function asksFactBeyondNavigation(rawText) {
+  let text = String(rawText ?? "").normalize("NFKC");
+  NAV_PHRASES.forEach((pattern) => (text = text.replace(new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`), " ")));
+  return FACT_ASK.test(text);
+}
+export function answerNavigationRequest(question, base, { parsed = null, before = null, today = null } = {}) {
   const text = String(question || parsed?.raw || "").normalize("NFKC");
   const intent = readNavigationIntent(text);
   if (!intent.screens.length) return null;
+  // 【R25】事実も聞いている質問で、ふつうの答えが答えを出しているときは、答えの文をそのまま残す（案内のボタンは buildQaActions で足す）
+  if (base?.status === ANSWERED && base.intent !== "unknown" && asksFactBeyondNavigation(text)) return null;
   if (base && NO_ACTION_INTENTS.has(base.intent) && base.intent !== "unknown" && base.intent !== "typo") return null;
   // 確かめる答え・「登録されていません」の答え（データが無いと伝える答え）は、そのまま（案内の文で置きかえない）
-  if (base?.status === "candidates" || base?.status === "notFound") return null;
+  // 【R25】ただし、条件を読めずに止めた答え（partialCondition：答えを出していない）は、案内で答えてよい
+  if (base?.status === "candidates" || (base?.status === "notFound" && base.reason !== "partialCondition")) return null;
   const screen = intent.screens[0];
   if (base?.status === ANSWERED && ANSWER_COVERS[screen]?.test(base.intent ?? "")) return null;
   const entities = entitiesOfAnswer(base?.status === ANSWERED ? base : {}, { parsed, before, question: text });
-  const action = actionFor(screen, entities, text);
+  const action = actionFor(screen, entities, text, today);
   if (!action || !isValidQaAction(action)) return null;
   const lead = navigationText(action, text);
   if (!lead) return null;
@@ -352,6 +418,7 @@ function navigationText(action, rawText) {
       return `${where}の聖地は、聖地巡礼に${count}か所あります（${names.join("・")}${count > 3 ? " など" : ""}）。`;
     }
     case "photoStudio":
+      if (p.spotId && SPOT_BY_ID.get(p.spotId)) return `「${SPOT_BY_ID.get(p.spotId).name}」で撮った写真は、［推しフォトスタジオ］で場所の名前を入れたカードにできます（写真はこの端末の中だけに保存）。`;
       return p.liveId
         ? `「${liveTitle(p.liveId)}」の思い出は、［推しフォトスタジオ］で、写真にライブの名前と日付を入れて残せます（写真はこの端末の中だけに保存）。`
         : "写真を飾って思い出を残すときは、［推しフォトスタジオ］を使えます（写真はこの端末の中だけに保存）。";
@@ -359,12 +426,20 @@ function navigationText(action, rawText) {
       return `${memberName(p.memberId)}の個人活動は、メンバーの個人ページの「活動」で見られます。`;
     case "member":
       return `${memberName(p.memberId)}のプロフィールは、メンバーの個人ページで見られます。`;
-    case "liveHistory":
-      return `「${liveTitle(p.liveId)}」の記録（日程・会場・セットリスト）は、［ライブ］の過去のライブで見られます。`;
+    case "liveHistory": {
+      // 案内の文にも、ライブの日にちと会場を入れる（案内の文で事実を落とさない）
+      const live = LIVE_BY_ID.get(p.liveId);
+      const fmt = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return `${y}年${m}月${d}日`; };
+      const when = live?.startDate ? (live.endDate && live.endDate !== live.startDate ? `${fmt(live.startDate)}〜${fmt(live.endDate)}` : fmt(live.startDate)) : "";
+      const where = (live?.venues ?? []).map((venue) => venue.name).filter(Boolean).join("・");
+      return `「${liveTitle(p.liveId)}」（${[when, where].filter(Boolean).join("・")}）の記録（日程・会場・セットリスト）は、［ライブ］の${live?.status === "announced" ? "これからのライブ" : "過去のライブ"}で見られます。`;
+    }
     case "cd":
-      return p.view === "bonus" ? "その CD の特典映像は、［CD・特典映像図鑑］で見られます。" : "その CD の収録曲・発売日は、作品のページで見られます。";
-    case "calendar":
-      return p.date ? `その日の予定は、［＝LOVEカレンダー］で見られます。` : `予定は［＝LOVEカレンダー］で見られます。`;
+      return p.view === "bonus" ? "その CD の特典映像は、［CD・特典映像図鑑］で見られます。" : `${workTitleOf(p.workId) ? `「${workTitleOf(p.workId)}」` : "その CD"}の収録曲・発売日は、作品のページで見られます。`;
+    case "calendar": {
+      const [y, m, d] = String(p.date ?? "").split("-").map(Number);
+      return p.date ? `${y}年${m}月${d}日の予定は、［＝LOVEカレンダー］で見られます。` : `予定は［＝LOVEカレンダー］で見られます。`;
+    }
     case "song":
       return `「${songTitle(p.songId)}」は、収録曲の一覧で見られます。`;
     default:
