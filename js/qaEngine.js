@@ -72,7 +72,7 @@ import { GROUP_INFO } from "./data/groupInfo.js";
 import { answerSongConditions, answerSalesConditions, extractSongConstraints } from "./qaSongFilter.js";
 import { canonicalizeQuestion, readTitleContains } from "./qaFrame.js";
 import { readTopicShift, readUnresolvedPointer } from "./qaTopicShift.js";
-import { answerMvQuestion, readMvRelation, filterSongsByMvRelation, mvRelationLine, MV_RELATION_LABELS, MV_LEDGER_EVIDENCE } from "./qaMv.js";
+import { answerMvQuestion, MV_WORD, readMvRelation, filterSongsByMvRelation, mvRelationLine, MV_RELATION_LABELS, MV_LEDGER_EVIDENCE } from "./qaMv.js";
 import { readArithFrame, answerArithFrame, rewriteYearHop, readAggregate, answerAggregate } from "./qaArith.js";
 import { resolveSortList, resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty, resolveSuperlativeThenAsk, rewriteWithPreviousSubject, resolveEachOfList, resolvePerformancePick } from "./qaDialogFrame.js";
 import { answerCompareNamed, readCompareAttribute, compareTwo, splitSortClause, sortMembersByAttribute } from "./qaCompare.js";
@@ -4598,6 +4598,10 @@ export function answerQuestion(text, options = {}) {
     const before = conversation.subjectBeforeShift;
     const wantKind = /人|子|メンバー|彼女/.test(String(text)) ? QA_SUBJECT_KIND.MEMBER : /曲|歌/.test(String(text)) ? QA_SUBJECT_KIND.SONG : null;
     if ((!wantKind || before.kind === wantKind) && conversation.subject?.kind !== before.kind) conversation.subject = before;
+    // 【R23】「さっきの子は何県の出身？」：切り替える前の人の名前に置きかえて、1問として読む（話題の人を指す言葉の形によらず）
+    if (before.kind === QA_SUBJECT_KIND.MEMBER && before.name && wantKind === QA_SUBJECT_KIND.MEMBER) {
+      text = String(text).normalize("NFKC").replace(/^(そういえば|そう言えば|ところで)?[、,\s]*/, "").replace(/(さっきの|前に聞いた|最初に聞いた)(子|人|メンバー)(さん|ちゃん)?(は|って|の|が)?/, (whole, lead, noun, honor, particle) => `${before.name}${particle ?? "の"}`);
+    }
     conversation.subjectBeforeShift = null;
   }
   // 【R22】「同じ年に生まれたメンバーは？」（名前が無い）：今の話題の人と同じ年生まれ、として読む
@@ -5074,6 +5078,31 @@ export function answerQuestion(text, options = {}) {
         route = `${route ?? "decide"}+sameCandidates`;
       }
     }
+    // 【R23】前の答えの2曲の「テレビ・ライブで歌った回数が多いのは？」：今までの決まりで答えが出なかったときだけ、性質の表で比べる
+    if (conversation && [QA_STATUS.UNKNOWN, QA_STATUS.NOT_FOUND].includes(answer.status) && /(多|少).{0,8}(どっち|どちら|の(は|って))|(どっち|どちら).{0,12}(多|少)/.test(original.raw)) {
+      // 少し前（3ターンまで）の答えの、ちょうど2曲の一覧
+      const pairTurn = (conversation.dialog?.turns ?? []).slice(0, 3).find((turn) => turn.status === QA_STATUS.ANSWER && new Set(turn.frame?.list?.kind === "songs" ? turn.frame.list.ids : turn.frame?.byKind?.songs ?? []).size === 2);
+      const pairIds = pairTurn ? [...new Set(pairTurn.frame?.list?.kind === "songs" ? pairTurn.frame.list.ids : pairTurn.frame.byKind.songs)] : [];
+      const attribute = pairIds.length === 2 && !original.songIds.length ? readCompareAttribute(original.raw, "song") : null;
+      const counted = attribute && ["tvMore", "liveMore"].includes(attribute.key) ? compareTwo("song", pairIds, original.raw, today, `前の答えの${pairIds.map((id) => `「${SONG_BY_ID.get(id)?.title}」`).join("と")}を比べています。`) : null;
+      if (counted?.status === QA_STATUS.ANSWER) {
+        answer = { ...counted, guarded: true };
+        contextNote = counted.contextNote ?? null;
+        route = "frame:pick+count";
+      }
+    }
+    // 【R23】MV の公開日を聞いたのに、発売日・曲の紹介で答えた（MV の言葉を落とした）：答えの曲（1曲）の MV の公開日を聞き直す
+    if (answer.status === QA_STATUS.ANSWER && MV_WORD.test(original.raw) && /公開|いつ|日付|何日|アップ|解禁|出た/.test(original.raw) && !/MV|ミュージックビデオ/i.test(String(answer.text ?? "")) && !readMvRelation(original.raw) && !/^(mvPublished|mvRelation|compareTwo|setOp)$/.test(answer.intent ?? "")) {
+      const quoted = [...new Set([...String(answer.text ?? "").matchAll(/「([^」]+)」/g)].map((match) => SONGS.find((entry) => entry.title === match[1])?.id).filter(Boolean))];
+      const songId = answer.answerSongId ?? (answer.resultSet?.type === "song" && answer.resultSet.items.length === 1 ? answer.resultSet.items[0].songId ?? answer.resultSet.items[0].id : null) ?? (quoted.length === 1 ? quoted[0] : null);
+      const song = songId ? SONG_BY_ID.get(songId) : null;
+      const inner = song ? answerQuestion(`「${song.title}」のMVの公開日は？`, { today }) : null;
+      if (inner && inner.intent === "mvPublished" && [QA_STATUS.ANSWER, QA_STATUS.NOT_FOUND].includes(inner.status)) {
+        answer = { ...inner, guarded: true };
+        contextNote = [contextNote, `MV の公開日を聞かれたので、答えの曲「${song.title}」の MV の公開日（発売日とは別）で答えています。`].filter(Boolean).join(" ");
+        route = `${route ?? "decide"}+mvDate`;
+      }
+    }
     routedIntent = answer.intent;
     const beforeGuards = answer;
     if (!answer.guarded) answer = guardDroppedConditions(parsed, answer, today);
@@ -5138,7 +5167,8 @@ export function answerQuestion(text, options = {}) {
     // 【R21】「もう1人のセンターは誰？」「もう片方は？」：答えの2人のうち、今の質問・前の質問に出た人を除いた1人を答える（集合の「A以外」）
     if (answer.status === QA_STATUS.ANSWER && OTHER_ONE_WORDS.test(original.raw)) {
       const answerIds = (answer.answerMemberIds ?? []).length ? answer.answerMemberIds : MEMBERS.filter((member) => String(answer.text ?? "").includes(member.name)).map((member) => member.id);
-      const mentioned = [...new Set([...original.memberIds, ...(conversation?.dialog?.turns ?? []).slice(0, 3).flatMap((turn) => parseQuestion(turn.effectiveQuestion ?? turn.question ?? "").memberIds)])];
+      // 【R23】会話の話題の人（「佐々木舞香がセンターの曲」から一覧を絞ってきた会話）も、前に出た人に数える（5ターン前まで）
+      const mentioned = [...new Set([...original.memberIds, ...(conversation?.dialog?.turns ?? []).slice(0, 5).flatMap((turn) => parseQuestion(turn.effectiveQuestion ?? turn.question ?? "").memberIds), ...(conversation?.subject?.kind === QA_SUBJECT_KIND.MEMBER ? conversation.subject.ids ?? [] : [])])];
       const other = pickOtherOne(original.raw, answerIds, mentioned);
       if (other) {
         answer = result(QA_STATUS.ANSWER, answer.intent, { ...answer, text: `もう1人は${nameOf(other.id)}です。`, details: [String(answer.text ?? ""), ...(answer.details ?? [])], answerMemberIds: [other.id], answerMemberId: other.id, pickedMemberId: other.id });

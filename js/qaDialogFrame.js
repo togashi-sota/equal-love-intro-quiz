@@ -143,7 +143,8 @@ export function resolvePickByProperty(rawText, conversation, tools) {
   if (/順番|順に|順で|並べ/.test(raw)) return null;
   const lead = CHOSEN_LEAD.exec(raw);
   // テレビ・ライブで歌った回数の比べは、一覧の中で数える今までの決まりに任せる
-  if (!lead || !tools.readCompareAttribute(lead[7]) || ["tvMore", "liveMore"].includes(tools.readCompareAttribute(lead[7])?.key)) return null;
+  // （【R23】今までの決まりで答えられなかったとき（tools.allowCounts）だけ、回数も性質の表で比べる）
+  if (!lead || !tools.readCompareAttribute(lead[7]) || (!tools.allowCounts && ["tvMore", "liveMore"].includes(tools.readCompareAttribute(lead[7])?.key))) return null;
   const parsedRaw = tools.parseQuestion(raw);
   if (parsedRaw.memberIds.length || parsedRaw.songIds.length) return null;
   // 「そのうち年上の方」の「そのうち」は、選ぶ言葉ではない
