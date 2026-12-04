@@ -80,7 +80,11 @@ import {
   buildWorkProgress,
   buildVisitTimeline,
   nearestVisitableEntries,
+  countByScope,
+  placeLevelText,
 } from "./seichiModel.js";
+// 【v437 海外】海外の場所（国内と同じ画面に入る。CONTRACTS D）：所在地の言い方・広い範囲の情報・地図の範囲
+import { isOverseasSpot, spotPlaceText, spotAreaName, wideAreaText, overseasViewBounds, countryOf, SEICHI_WORLD_VIEW, SEICHI_COUNTRIES } from "./seichiOverseas.js";
 import { SEICHI_RECREATE_TIPS } from "./seichiOverlayCamera.js";
 import { recreateGuideBox, recreateTipsBox } from "./seichiRecreateHelp.js";
 import { buildMvCatalog, filterMvCatalog, workLocationSpotIds, locationStateText, MV_STATUS_FILTERS, MV_WORK_TYPE_FILTERS } from "./seichiMvCatalog.js";
@@ -170,8 +174,9 @@ function formatDate(date) {
   return `${y}年${m}月${d}日`;
 }
 
+// 所在地：国内「東京都渋谷区」（今までどおり）／海外「フランス・ヴィルパント（パリ近郊）」
 function placeText(spot) {
-  return `${spot.prefecture}${spot.city ?? ""}`;
+  return spotPlaceText(spot);
 }
 
 // ---- 状態（この起動の間だけ。位置はここにしか持たない） ----
@@ -219,6 +224,9 @@ const ui = {
   memberId: "",
   memberIncludeGroupWide: false,
   map: null,
+  mapStartPosition: null, // 【v437】地図を開いたときの現在地（地図を動かす・印を出すだけ。保存しない。モードを出たら忘れる）
+  mapStartToken: 0,
+  mapStartReason: "",
   mapState: "idle", // idle ／ loading ／ ready ／ error
   mapSelectedId: null,
   pendingFocusSpotId: null,
@@ -247,7 +255,10 @@ export function initSeichiScreen(elements, callbacks) {
   ui.store = callbacks.store ?? getSharedSeichiStore();
 
   // データを確かめてから使う（エラーがあれば何も出さず、そのことを伝える。壊れたデータを訪問先として見せない）
-  const check = validateSeichiData(SEICHI_SPOTS, SEICHI_APPEARANCES, {
+  // 【v437 海外】テストだけ：callbacks.seichiData（{ spots, appearances }）で、仮のデータ（海外の場所を足したもの）を使える
+  const spotsData = callbacks.seichiData?.spots ?? SEICHI_SPOTS;
+  const appearancesData = callbacks.seichiData?.appearances ?? SEICHI_APPEARANCES;
+  const check = validateSeichiData(spotsData, appearancesData, {
     songIds: SONGS.map((song) => song.id),
     memberIds: MEMBERS.map((member) => member.id),
     liveIds: LIVE_EVENTS.map((live) => live.id),
@@ -257,8 +268,13 @@ export function initSeichiScreen(elements, callbacks) {
     console.error("[聖地巡礼] データにエラーがあるため表示しません", check.errors);
     ui.index = buildSeichiIndex({});
   } else {
-    ui.index = buildSeichiIndex({ spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES, songs: SONGS, members: MEMBERS, profiles: MEMBER_PROFILES, lives: LIVE_EVENTS });
+    ui.index = buildSeichiIndex({ spots: spotsData, appearances: appearancesData, songs: SONGS, members: MEMBERS, profiles: MEMBER_PROFILES, lives: LIVE_EVENTS });
   }
+  // 【v437 海外】海外の場所が1つでもあるときだけ、［すべて・国内・海外］を出す（無ければ画面は今までと同じ）
+  ui.hasOverseas = ui.index.entries.some((entry) => entry.overseas);
+  // 【v437】地図を開いたときの現在地は、初めは持たない（メモリーだけ・モードを出たら忘れる）
+  ui.mapStartPosition = null;
+  ui.mapStartToken += 1;
 
   // 【UX v2】保存された絞り込みは読まない（開いたら、いつも全部の場所から。知らないうちに絞られている状態を作らない）
   ui.filters = { ...DEFAULT_SEICHI_FILTERS };
@@ -366,6 +382,8 @@ function openGuide({ firstTime = false } = {}) {
 
 function forgetPosition() {
   ui.origin = null;
+  ui.mapStartPosition = null; // 【v437】地図を開いたときの現在地（メモリーだけ）も忘れる
+  ui.mapStartToken = (ui.mapStartToken ?? 0) + 1; // 取りに行っている途中の結果は使わない
   ui.originMessage = "";
   ui.nearList = null; // 【v437】マイ巡礼の「近くの聖地」も忘れる
   ui.nearMyMessage = "";
@@ -391,6 +409,7 @@ export function openSeichi({ returnScreen = "start", tab = null, view = null, re
     ui.mapClusterShown = MAP_CLUSTER_PAGE_SIZE;
     ui.mapSelectedId = null;
     ui.mapFittedKey = null;
+    ui.pendingFocusSpotId = null; // 【v437】前に頼んだ「地図でこの場所へ」が残っていると、開いたときに現在地へ動かせないため
     ui.nearMessage = "";
     ui.myReturnScroll = null;
   }
@@ -471,7 +490,7 @@ function geolocationOf() {
 }
 
 // 1回だけ現在地を取る。戻り値：{ lat, lng, accuracy }。失敗したら { error: 文 }
-function requestPositionOnce({ highAccuracy = true, timeout = 15000 } = {}) {
+function requestPositionOnce({ highAccuracy = true, timeout = 15000, maximumAge = 0 } = {}) {
   const geolocation = geolocationOf();
   if (!geolocation || typeof geolocation.getCurrentPosition !== "function") {
     return Promise.resolve({ error: "この端末・ブラウザでは位置情報を使えません。手動で記録・検索できます。" });
@@ -481,7 +500,7 @@ function requestPositionOnce({ highAccuracy = true, timeout = 15000 } = {}) {
       geolocation.getCurrentPosition(
         (position) => resolve({ lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy }),
         (error) => resolve({ error: positionErrorText(error), code: error?.code ?? 0 }),
-        { enableHighAccuracy: highAccuracy, timeout, maximumAge: 0 },
+        { enableHighAccuracy: highAccuracy, timeout, maximumAge },
       );
     } catch {
       resolve({ error: "現在地を取得できませんでした。手動で記録・検索できます。" });
@@ -857,7 +876,7 @@ function renderHubView(body) {
         },
       },
       iconSvg("list", "seichi-all-icon"),
-      h("span", { class: "seichi-all-text" }, h("b", { text: `すべての聖地を一覧で見る（${total}か所）` }), h("small", { text: `確認済み ${confirmed}・ファン調査による推定 ${total - confirmed}` })),
+      h("span", { class: "seichi-all-text" }, h("b", { text: `すべての聖地を一覧で見る（${total}か所）` }), h("small", { text: `確認済み ${confirmed}・ファン調査による推定 ${total - confirmed}${ui.hasOverseas ? `・うち海外 ${countByScope(ui.index.entries).overseas}` : ""}` })),
       iconSvg("chevron", "seichi-chevron-icon"),
     ),
     aboutDetails(),
@@ -902,7 +921,13 @@ function aboutDetails() {
     // 【v437】地図に出す数と出さない数（データの集計の「位置不明」と同じ数え方の数も書く。NOTES の 2）
     (() => {
       const counts = countNotOnMap(ui.index.entries);
-      return h("p", { id: "seichi-about-map-count", text: `地図にピンがあるのは ${total - counts.total}か所です。位置の詳細が分からない ${counts.unknownAll}か所${counts.noVisitUnknown > 0 ? `（うち ${counts.noVisitUnknown}か所は、一般の人が自由に入れるとは限らない場所）` : ""}と、一般の人が自由に入れるとは限らない場所（計 ${counts.noVisit}か所）は、地図に出さず、一覧だけに載せています。` });
+      // 【v437 海外】海外の場所があるときは、国内・海外の数と、広い範囲の情報（島・都市・国まで）の数も書く（足し算が合うように）
+      const scope = countByScope(ui.index.entries);
+      const located = total - counts.total;
+      const scopeText = ui.hasOverseas ? `（国内 ${scope.domesticLocated}・海外 ${scope.overseasLocated}）` : "";
+      const wideText = counts.wideArea > 0 ? `、島・都市・国までしか分からない広い範囲の情報 ${counts.wideArea}か所` : "";
+      const unknownText = counts.wideArea > 0 ? `位置の詳細が分からない ${counts.unknownOnly + counts.noVisitUnknown}か所` : `位置の詳細が分からない ${counts.unknownAll}か所`;
+      return h("p", { id: "seichi-about-map-count", text: `地図にピンがあるのは ${located}か所${scopeText}です。${unknownText}${counts.noVisitUnknown > 0 ? `（うち ${counts.noVisitUnknown}か所は、一般の人が自由に入れるとは限らない場所）` : ""}${wideText}と、一般の人が自由に入れるとは限らない場所（計 ${counts.noVisit}か所）は、地図に出さず、一覧だけに載せています。` });
     })(),
     h("p", { text: `${total}か所（確認済み ${confirmed}・ファン調査による推定 ${total - confirmed}）。「確認済み」は公式の発表・本人の投稿・施設の公式の情報など、直接の根拠がある場所です。「ファン調査による推定」は、公開の映像や写真から一致が強いものの、公式の確認がない場所です（根拠と注意書きを添えています）。確かめられない場所は載せていません。` }),
     h("p", { text: "絵について：場所の写真（「写真」の札）は、自由に使えるライセンスの写真です（作者・ライセンス・元のページは、それぞれの場所の詳細に書いています）。写真が無い場所は、関係する公式の動画のサムネイル（「動画」の札。YouTube から表示し、アプリには保存しません。その場所が写っているとは限りません）か、場所の種類を表すオリジナルの絵です。作品を選んでいるときは、その作品の動画だけを使い、別の動画の画像は出しません。X などの投稿は、押したときに元の投稿を開くだけです。" }),
@@ -961,7 +986,7 @@ function renderResultsView(body) {
     iconSvg("map", "seichi-button-icon"),
     `地図で見る（${located}か所）`,
   );
-  put(body, chips, h("div", { class: "seichi-result-tools" }, more, toMap));
+  put(body, scopeChips({ where: "list" }), chips, h("div", { class: "seichi-result-tools" }, more, toMap));
   renderFilterFields();
 
   const list = h("div", { class: "seichi-results", id: "seichi-results" });
@@ -1006,6 +1031,55 @@ function renderResultsView(body) {
   put(list, visualNote(list));
 }
 
+// ---- 【v437 海外】国内・海外の絞り込み（一覧と地図で同じもの）。海外の場所が無ければ出さない ----
+// ［すべて］［国内 N］［海外 N］。海外を選んだら、その下に国（件数つき）：［すべての国 N］［フランス 2］…
+// 件数は、ほかの条件（言葉・区分・メンバーなど）で絞った結果の中の数（国内・海外の条件だけを外して数える）
+function setScope(scope, country = "") {
+  ui.filters.scope = scope;
+  ui.filters.country = scope === "overseas" ? country : "";
+  // 海外を選んだら、都道府県・地域の条件は外す（海外の場所には当たらないため）
+  if (scope === "overseas") {
+    ui.filters.prefecture = "";
+    ui.filters.region = "";
+  }
+  ui.resultsShown = RESULTS_PAGE_SIZE;
+  ui.mapCluster = null;
+  ui.mapSelectedId = null;
+}
+
+function scopeChips({ where = "list" } = {}) {
+  if (!ui.hasOverseas) return null;
+  const pool = filterSeichiEntries(ui.index, { ...ui.filters, scope: "all", country: "" }, ui.store, ui.origin);
+  const counts = countByScope(pool);
+  const scope = ui.filters.country ? "overseas" : ui.filters.scope;
+  const chip = (id, label, count, pressed, onClick, extra = {}) =>
+    h(
+      "button",
+      { class: "seichi-chip seichi-scope-chip", type: "button", "aria-pressed": String(pressed), dataset: extra, onclick: () => { ui.callbacks.playClickSound?.(); onClick(); } },
+      label,
+      count === null ? null : h("span", { class: "seichi-scope-count", text: String(count) }),
+    );
+  const rerender = () => {
+    if (where === "map") renderMapPanel();
+    else renderSearchBody();
+  };
+  const row = h(
+    "div",
+    { class: "seichi-chips seichi-scope-chips", role: "group", "aria-label": "国内・海外で絞り込む", id: `seichi-scope-${where}` },
+    chip("all", "すべて", null, scope === "all", () => { setScope("all"); rerender(); }, { scope: "all" }),
+    chip("domestic", "国内", counts.domestic, scope === "domestic", () => { setScope("domestic"); rerender(); }, { scope: "domestic" }),
+    chip("overseas", "海外", counts.overseas, scope === "overseas", () => { setScope("overseas"); rerender(); }, { scope: "overseas" }),
+  );
+  if (scope !== "overseas") return h("div", { class: "seichi-scope-box" }, row);
+  const countries = h(
+    "div",
+    { class: "seichi-chips seichi-chips--scroll seichi-country-chips", role: "group", "aria-label": "国・地域で絞り込む", id: `seichi-country-${where}` },
+    chip("country-all", "すべての国", counts.overseas, !ui.filters.country, () => { setScope("overseas"); rerender(); }, { country: "" }),
+    counts.overseasCountries.map((item) => chip(`country-${item.code}`, item.name, item.count, ui.filters.country === item.code, () => { setScope("overseas", item.code); rerender(); }, { country: item.code })),
+  );
+  return h("div", { class: "seichi-scope-box" }, row, countries);
+}
+
 function selectField(id, label, options, value, onChange) {
   const select = h("select", { id, class: "seichi-select", onchange: (event) => onChange(event.target.value) });
   options.forEach(([optionValue, text]) => {
@@ -1024,6 +1098,8 @@ function renderFilterFields() {
     ui.filters[key] = value;
     if (key === "region" && value) ui.filters.prefecture = "";
     if (key === "prefecture" && value) ui.filters.region = "";
+    // 【v437 海外】都道府県・地域を選んだら、海外の絞り込みは外す（国内の場所だけに当たる条件のため）
+    if ((key === "region" || key === "prefecture") && value && (ui.filters.scope === "overseas" || ui.filters.country)) setScope("all");
     renderSearchBody();
   };
   const usedPrefectures = PREFECTURES.filter((name) => ui.index.entries.some((entry) => entry.spot.prefecture === name));
@@ -1034,7 +1110,7 @@ function renderFilterFields() {
     selectField("seichi-filter-prefecture", "都道府県", [["", "すべて"], ...usedPrefectures.map((name) => [name, name])], f.prefecture, update("prefecture")),
     selectField("seichi-filter-state", "自分の記録", [["all", "すべて"], ["wish", "行きたい場所"], ["visited", "行った場所"], ["unvisited", "まだ行っていない場所"]], f.state, update("state")),
     selectField("seichi-filter-status", "確認状態", [["all", "すべて"], ["confirmed", "確認済みだけ"], ["fan-probable", "ファン調査による推定だけ"]], f.status, update("status")),
-    selectField("seichi-filter-group", "まとめ方", [["none", "まとめない"], ["prefecture", "都道府県別"], ["work", "作品別"]], ui.groupBy, (value) => {
+    selectField("seichi-filter-group", "まとめ方", [["none", "まとめない"], ["prefecture", ui.hasOverseas ? "都道府県別（海外は国別）" : "都道府県別"], ["work", "作品別"]], ui.groupBy, (value) => {
       ui.groupBy = value;
       renderSearchBody();
     }),
@@ -1441,7 +1517,7 @@ function spotCard(entry, { appearances = null, compact = false } = {}) {
         spot.status === "fan-probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"),
         spot.closed ? badge(spot.closed === "closed" ? "閉店・閉館" : "移転", "closed") : null,
         visited ? badge("✓ 行った", "visited") : null,
-        spot.visit === "no-visit" ? badge("地図に出さない場所", "muted") : !entry.located ? badge("位置不明", "muted") : null,
+        spot.visit === "no-visit" ? badge("地図に出さない場所", "muted") : entry.wideArea ? badge("広い範囲", "muted") : !entry.located ? badge("位置不明", "muted") : null,
       ),
     ),
   );
@@ -1479,6 +1555,8 @@ function buildMapPanel(panel) {
       h("button", { class: "seichi-button seichi-button--small seichi-button--ghost", type: "button", id: "seichi-map-search", onclick: () => { ui.callbacks.playClickSound?.(); switchTab("search", { sound: false }); document.getElementById("seichi-search-input")?.focus({ preventScroll: true }); } }, iconSvg("search", "seichi-button-icon"), "検索・絞り込み"),
     ),
     h("p", { class: "seichi-inline-message", id: "seichi-map-locate-message", role: "status", hidden: true }),
+    // 【v437 海外】［すべて・国内・海外］（海外の場所があるときだけ）と、ピンのある場所の国内・海外の数
+    h("div", { class: "seichi-map-scope-slot", id: "seichi-map-scope-slot" }),
     h(
       "div",
       // 浮く［戻る］を地図の上（拡大・縮小のボタン）に重ねない（js/floatingBack.js の data-floating-back-avoid）
@@ -1507,6 +1585,16 @@ async function renderMapPanel() {
   const results = currentResults();
   const bannerSlot = document.getElementById("seichi-map-banner");
   if (bannerSlot) bannerSlot.replaceChildren(filterBanner({ where: "map" }));
+  const scopeSlot = document.getElementById("seichi-map-scope-slot");
+  if (scopeSlot) {
+    const scopeCounts = countByScope(results);
+    scopeSlot.replaceChildren();
+    put(
+      scopeSlot,
+      scopeChips({ where: "map" }),
+      ui.hasOverseas ? h("p", { class: "seichi-map-scope-count", id: "seichi-map-scope-count" }, "地図のピン：", h("b", { text: `国内 ${scopeCounts.domesticLocated}か所` }), "・", h("b", { text: `海外 ${scopeCounts.overseasLocated}か所` })) : null,
+    );
+  }
   const unknownNote = document.getElementById("seichi-map-unknown");
   if (unknownNote) {
     // 【v437】前は「位置の詳細が分からない 14か所」「自由に入れるとは限らない 11か所」を別々の文で書き、
@@ -1523,6 +1611,8 @@ async function renderMapPanel() {
           "ul",
           { class: "seichi-map-unknown-list" },
           counts.unknownOnly > 0 ? h("li", { text: `位置の詳細が分からない ${counts.unknownOnly}か所` }) : null,
+          // 【v437 海外】島・都市・国までしか分からない場所（中心に点を作らない）
+          counts.wideArea > 0 ? h("li", { text: `島・都市・国までしか分からない（広い範囲の情報）${counts.wideArea}か所${counts.wideAreaOverseas > 0 && counts.wideAreaOverseas < counts.wideArea ? `（うち海外 ${counts.wideAreaOverseas}か所）` : counts.wideAreaOverseas > 0 ? "（海外）" : ""}` }) : null,
           counts.noVisit > 0 ? h("li", { text: `一般の人が自由に入れるとは限らない ${counts.noVisit}か所${counts.noVisitUnknown > 0 ? `（うち ${counts.noVisitUnknown}か所は位置も分からない）` : ""}` }) : null,
         ),
       );
@@ -1547,13 +1637,106 @@ async function renderMapPanel() {
       renderMapSelected();
       ui.mapFittedKey = key;
     } else if (ui.mapFittedKey !== key) {
-      // 絞り込みが変わったら、その場所が全部見えるように動かす
-      ui.map.fitToSpots(results);
+      // 絞り込みが変わったら、その場所が全部見えるように動かす（【v437 海外】海外を選んだときだけ国・地域の範囲へ）
+      const fitted = fitMapToResults(results);
       ui.mapFittedKey = key;
+      // 【v437 本人の指示】条件なしで開いたときは、日本を出してから現在地へ（取れなければ日本のまま）
+      if (fitted?.mode === "domestic" && !filtersAreActive()) ui.mapStartPromise = startMapFromCurrentLocation();
     }
     if (ui.mapSelectedId) ui.map.setSelected(ui.mapSelectedId);
     if (ui.origin) ui.map.showUserPosition(ui.origin);
+    else if (ui.mapStartPosition) ui.map.showUserPosition(ui.mapStartPosition, { center: false });
   }
+}
+
+// 【v437 海外】地図をどこへ動かすか：
+//  ・海外を選んだ・国を選んだ：その国・地域の範囲（js/seichiOverseas.js の表）。ピンが無くても範囲へ動くだけ。海外の場所が無ければ広い範囲
+//  ・それ以外（初め・国内・すべて）：今までどおり日本の場所のピンが全部見えるように（海外のピンは入れない＝開いたときは日本）。
+//    条件に合う国内の場所が無く、海外の場所だけ（「パリ」で探したなど）のときは、その海外のピンへ
+// 戻り値：{ mode: "overseas" | "domestic" | "overseas-results" }（テスト用）
+function fitMapToResults(results) {
+  if (!ui.map) return null;
+  const overseasMode = ui.filters.scope === "overseas" || Boolean(ui.filters.country);
+  if (overseasMode) {
+    const bounds = overseasViewBounds(results, ui.filters.country) ?? overseasViewBounds(ui.index.entries, ui.filters.country) ?? (ui.filters.country ? countryOf(ui.filters.country)?.bounds ?? null : null);
+    // 国を選んだときは国の範囲、「海外」はピンの範囲（1か所だけでも寄りすぎないよう、引いた所まで）
+    if (bounds) ui.map.fitToBounds(bounds, { maxZoom: ui.filters.country ? 12 : 5 });
+    else ui.map.setWideView(SEICHI_WORLD_VIEW.center, SEICHI_WORLD_VIEW.zoom);
+    return { mode: "overseas", bounds };
+  }
+  const domestic = results.filter((entry) => !entry.overseas);
+  const overseasLocated = results.filter((entry) => entry.overseas && entry.located);
+  if (!domestic.some((entry) => entry.located) && overseasLocated.length > 0) {
+    ui.map.fitToSpots(overseasLocated);
+    return { mode: "overseas-results" };
+  }
+  // 条件なし（開いたとき）は、このあと現在地へ動かすので、日本の表示は動きなしですぐ出す
+  ui.map.fitToSpots(domestic, { animate: filtersAreActive() });
+  return { mode: "domestic" };
+}
+
+// ---- 【v437 本人の指示 2026-12-05】地図を開いたときは現在地から ----
+// ・条件なしで地図を開いたとき（このモードで初めて地図を出したとき・条件を外したとき）だけ。詳細の［アプリの地図で見る］・絞り込み・海外の国を選んだときは、そちらを優先
+// ・位置の許可がすでにある（granted）ならすぐ取る。まだ聞いていなければ、ここで端末の確認が出る（本人の明示の依頼）。断られた（denied）なら聞かない
+// ・まず日本（今までの表示）を出しておき、現在地が取れたらそこへ動かす。断られた・取れない・時間切れ（MAP_START_DEADLINE_MS）なら日本のまま
+// ・取れる前に利用者が地図を動かした・ピンを押したときは、地図を動かさない（現在地の印だけ出す）
+// ・現在地は、この地図を動かすのと印を出すのにだけ使う（ui.mapStartPosition。メモリーの中だけ。モードを出たら忘れる）。
+//   保存しない（localStorage・IndexedDB に書かない）・外へ送らない・ログに出さない。一覧の距離・近い順（ui.origin）には使わない
+const MAP_START_DEADLINE_MS = 8000;
+const MAP_START_ZOOM = 12;
+
+function permissionsOf() {
+  if (ui.callbacks?.permissions !== undefined) return ui.callbacks.permissions;
+  return typeof navigator !== "undefined" ? navigator.permissions ?? null : null;
+}
+
+// 地図の初めの位置に使う現在地。戻り値：{ position: { lat, lng, accuracy } | null, reason: "ok" | "denied" | "unavailable" | "error" | "timeout" }
+export async function requestMapStartPosition({ deadlineMs = MAP_START_DEADLINE_MS } = {}) {
+  const geolocation = geolocationOf();
+  if (!geolocation || typeof geolocation.getCurrentPosition !== "function") return { position: null, reason: "unavailable" };
+  try {
+    const status = await permissionsOf()?.query?.({ name: "geolocation" });
+    if (status?.state === "denied") return { position: null, reason: "denied" };
+  } catch {
+    // permissions が使えない端末（古いブラウザ）：そのまま現在地を聞く（端末が許可を確かめる）
+  }
+  let timer = null;
+  const deadline = new Promise((resolve) => {
+    timer = setTimeout(() => resolve({ position: null, reason: "timeout" }), deadlineMs);
+  });
+  const asked = requestPositionOnce({ highAccuracy: false, timeout: deadlineMs, maximumAge: 300000 }).then((result) =>
+    result.error ? { position: null, reason: result.code === 1 ? "denied" : result.code === 3 ? "timeout" : "error" } : { position: result, reason: "ok" },
+  );
+  const result = await Promise.race([asked, deadline]);
+  clearTimeout(timer);
+  return result;
+}
+
+async function startMapFromCurrentLocation() {
+  if (!ui.map) return null;
+  const token = (ui.mapStartToken = (ui.mapStartToken ?? 0) + 1);
+  let moved = false;
+  const stop = ui.map.onUserInteract?.(() => {
+    moved = true;
+  });
+  const known = ui.origin ?? ui.mapStartPosition;
+  const result = known ? { position: known, reason: "ok" } : await requestMapStartPosition();
+  stop?.();
+  if (token !== ui.mapStartToken || !ui.map) return { ...result, applied: false };
+  ui.mapStartReason = result.reason;
+  if (!result.position) return { ...result, applied: false };
+  ui.mapStartPosition = { lat: result.position.lat, lng: result.position.lng, accuracy: result.position.accuracy };
+  // 地図の画面を出たまま・利用者が先に動かした・場所を選んだ・条件を付けた：動かさない（印だけ）
+  const stillDefault = document.body.dataset.screen === "seichi" && ui.tab === "map" && !moved && !ui.mapSelectedId && !ui.mapCluster && !ui.pendingFocusSpotId && !filtersAreActive();
+  ui.map.showUserPosition(ui.mapStartPosition, { center: stillDefault, zoom: MAP_START_ZOOM });
+  if (stillDefault) {
+    const message = document.getElementById("seichi-map-locate-message");
+    if (message) {
+      message.hidden = false;
+      message.textContent = "現在地の周りを表示しています（位置は保存しません）。";
+    }
+  }
+  return { ...result, applied: stillDefault };
 }
 
 function setMapOverlay(text, { retry = false } = {}) {
@@ -1903,7 +2086,8 @@ function drawReviewRegions(body) {
                   type: "button",
                   dataset: { prefecture: pref.prefecture },
                   "aria-label": `${pref.prefecture}の聖地を見る（${pref.total}か所のうち ${pref.visited}か所に行った）`,
-                  onclick: () => openFromMy({ ...DEFAULT_SEICHI_FILTERS, prefecture: pref.prefecture }, "results"),
+                  // 【v437 海外】海外のまとまりの中は国ごと（その国の一覧）
+                  onclick: () => openFromMy(pref.country ? { ...DEFAULT_SEICHI_FILTERS, scope: "overseas", country: pref.country } : { ...DEFAULT_SEICHI_FILTERS, prefecture: pref.prefecture }, "results"),
                 },
                 h("span", { class: "seichi-review-name", text: pref.prefecture }),
                 progressBar(pref.visited, pref.total),
@@ -1914,7 +2098,7 @@ function drawReviewRegions(body) {
         ),
       ),
     ),
-    h("p", { class: "seichi-note", text: "一般の人が自由に入れるとは限らない場所は数えていません。地域を押すと都道府県、都道府県を押すとその聖地の一覧です。" }),
+    h("p", { class: "seichi-note", text: `一般の人が自由に入れるとは限らない場所は数えていません。地域を押すと都道府県${regions.some((region) => region.region === "海外") ? "（海外は国）" : ""}、都道府県を押すとその聖地の一覧です。` }),
   );
 }
 
@@ -2655,7 +2839,7 @@ function buildRecordShareSection(visited) {
             renderMyPanel();
           },
         }),
-        `${entry.spot.name}（${entry.spot.prefecture}）`,
+        `${entry.spot.name}（${spotAreaName(entry.spot)}）`,
       ),
     );
   });
@@ -2923,11 +3107,21 @@ export function openSearchFromOutside({ query = "", area = "", memberId = "" } =
   if (memberId && ui.index?.membersById?.has(memberId)) filters.memberId = memberId;
   if (PREFECTURES.includes(area)) filters.prefecture = area;
   else if (REGIONS.includes(area)) filters.region = area;
+  else if (area) {
+    // 【v437 海外】area：「海外」・国名（フランス）・国のコード（FR）。データにその国の場所があるときだけ絞る
+    const overseas = ui.index?.entries.filter((entry) => entry.overseas) ?? [];
+    const code = /^[A-Z]{2}$/.test(area) ? area : overseas.find((entry) => entry.countryName === area)?.country ?? SEICHI_COUNTRIES.find((item) => item.name === area)?.code ?? "";
+    if (area === "海外" && overseas.length > 0) filters.scope = "overseas";
+    else if (code && overseas.some((entry) => entry.country === code)) {
+      filters.scope = "overseas";
+      filters.country = code;
+    }
+  }
   ui.filters = filters;
   ui.view = "results";
   renderMain();
   window.scrollTo(0, 0);
-  return Boolean(filters.query || filters.prefecture || filters.region || filters.memberId);
+  return Boolean(filters.query || filters.prefecture || filters.region || filters.memberId || filters.scope !== "all");
 }
 
 function memberChip(member) {
@@ -3033,6 +3227,20 @@ function appearanceMore(item, { live, post, platform }) {
   return h("details", { class: "seichi-appearance-more" }, h("summary", { text: "詳しく見る（メンバー・根拠など）" }), lines);
 }
 
+// 【v437 海外】詳細の見出しの下：現地の正式名称・広い範囲の情報。国内の場所では何も出さない（今までと同じ見た目）。
+// 国と都市は、見出しのすぐ下の所在地（「フランス・ヴィルパント（パリ近郊）」）に出ている（同じことを2回書かない）
+function overseasPlaceBlock(entry) {
+  const spot = entry.spot;
+  const wide = wideAreaText(spot, [...entry.kinds]);
+  if (!isOverseasSpot(spot) && !wide) return null;
+  return h(
+    "div",
+    { class: "seichi-spot-overseas", id: "seichi-spot-overseas" },
+    isOverseasSpot(spot) && spot.localName ? h("p", { class: "seichi-spot-local-name", id: "seichi-spot-local-name" }, h("b", { text: "現地の名前：" }), h("span", { lang: "", text: spot.localName })) : null,
+    wide ? h("p", { class: "seichi-spot-wide", id: "seichi-spot-wide", role: "note" }, wide) : null,
+  );
+}
+
 function actionButton({ id, icon, label, onClick, disabled = false, extraClass = "" }) {
   return h("button", { class: `seichi-action${extraClass ? ` ${extraClass}` : ""}`, type: "button", id, disabled, "aria-disabled": disabled ? "true" : null, onclick: disabled ? null : onClick }, iconSvg(icon, "seichi-action-icon"), h("span", { class: "seichi-action-label", text: label }));
 }
@@ -3113,6 +3321,8 @@ export function renderSpotDetail(spotId) {
       // 【2026-12-03 公開前の直し】確認済みが「何を」確かめたものか（ライブの会場／撮影した施設／訪れた場所 など）
       spot.status === "confirmed" && SEICHI_CONFIRM_SCOPE_LABELS[spot.confirmScope] ? badge(SEICHI_CONFIRM_SCOPE_LABELS[spot.confirmScope], "scope") : null,
     ),
+    // 【v437 海外】海外の場所：現地の正式名称（日本語の名前の下）。島・都市・国までしか分からない場所は「広い範囲の情報」と書く
+    overseasPlaceBlock(entry),
     // 【UX v2】確かめた範囲（撮影した施設など）は上の札、訪問できる範囲はこの1行（撮影の場面と訪問できる範囲を分ける。詳しくは下の「根拠・確認の範囲・注意」）
     h("p", { class: "seichi-spot-scope", id: "seichi-spot-scope" }, h("span", {}, h("b", { text: "訪問：" }), SEICHI_VISIT_LABELS[spot.visit] ?? "")),
   );
@@ -3225,7 +3435,7 @@ export function renderSpotDetail(spotId) {
     { class: "seichi-spot-section", id: "seichi-spot-map-section", "aria-labelledby": "seichi-spot-map-title" },
     h("h3", { class: "seichi-section-title", id: "seichi-spot-map-title", text: "地図と行き方" }),
     spot.address && spot.visit !== "no-visit" ? h("p", { class: "seichi-spot-address", text: spot.address }) : null,
-    h("p", { class: "seichi-spot-precision", text: `位置：${SEICHI_PRECISION_LABELS[spot.precision]}${spot.precision === "facility" ? "（撮影位置・入口とは限りません）" : ""}` }),
+    h("p", { class: "seichi-spot-precision", text: entry.wideArea ? `位置：${placeLevelText(spot)}` : `位置：${SEICHI_PRECISION_LABELS[spot.precision]}${spot.precision === "facility" ? "（撮影位置・入口とは限りません）" : ""}` }),
     searchUrl
       ? h(
           "div",
@@ -3235,7 +3445,7 @@ export function renderSpotDetail(spotId) {
           externalLink(searchUrl, "Google マップで場所を見る", "seichi-button seichi-button--link seichi-button--small"),
           h("p", { class: "seichi-note", text: "経路・移動時間は Google マップで確かめてください（アプリでは出しません）。現在地はアプリから渡しません。" }),
         )
-      : h("p", { class: "seichi-note", text: spot.visit === "no-visit" ? "訪問をおすすめしない場所のため、行き方は出していません。" : "位置の詳細が分からないため、地図・行き方は出していません。" }),
+      : h("p", { class: "seichi-note", text: spot.visit === "no-visit" ? "訪問をおすすめしない場所のため、行き方は出していません。" : entry.wideArea ? "広い範囲しか分からないため、地図のピン・行き方は出していません（中心に点を作りません）。" : "位置の詳細が分からないため、地図・行き方は出していません。" }),
     entry.located
       ? h(
           "button",
@@ -3844,5 +4054,18 @@ export function selectMapClusterForTest(spotIds, center = null) {
 }
 
 export function getSeichiUiStateForTest() {
-  return { tab: ui.tab, view: ui.view, filters: { ...ui.filters }, origin: ui.origin, mapCluster: ui.mapCluster ? [...ui.mapCluster] : null, mapClusterShown: ui.mapClusterShown, spotId: ui.spotId, route: ui.route ? { ...ui.route } : null, dataProblem: ui.dataProblem };
+  return { tab: ui.tab, view: ui.view, filters: { ...ui.filters }, origin: ui.origin, mapCluster: ui.mapCluster ? [...ui.mapCluster] : null, mapClusterShown: ui.mapClusterShown, spotId: ui.spotId, route: ui.route ? { ...ui.route } : null, dataProblem: ui.dataProblem, mapStartPosition: ui.mapStartPosition, mapStartReason: ui.mapStartReason };
+}
+
+// 【v437 海外】テストだけ：にせものの地図（呼ばれた動きを記録する）で、地図をどこへ動かすかを確かめる（本物の地図はテストでは読み込まない）
+export async function runMapViewForTest(fakeMap, { start = false } = {}) {
+  const previous = ui.map;
+  ui.map = fakeMap;
+  try {
+    const fitted = fitMapToResults(currentResults());
+    const started = start && fitted?.mode === "domestic" && !filtersAreActive() ? await startMapFromCurrentLocation() : null;
+    return { fitted, started };
+  } finally {
+    ui.map = previous;
+  }
 }

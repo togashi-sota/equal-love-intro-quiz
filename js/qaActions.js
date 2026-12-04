@@ -17,6 +17,8 @@ import { MEMBER_ACTIVITIES } from "./data/memberActivities.js";
 import { SEICHI_SEARCH_SPOTS } from "./data/seichiSearchSummary.js";
 import { SEICHI_MV_LEDGER } from "./data/seichiMvLedger.js";
 import { resolveLiveEvents } from "./qaRecords.js";
+// 【v437 海外の聖地】area に「海外」・国名を使える（データにその国の場所があるときだけ）
+import { isOverseasArea } from "./qaSeichiOverseas.js";
 
 export const QA_ACTION_SCREENS = ["song", "call", "mvBook", "seichiSpot", "seichiSearch", "member", "memberActivities", "photoStudio", "liveHistory", "cd", "calendar"];
 export const QA_MAX_ACTIONS = 2;
@@ -95,7 +97,7 @@ export function isValidQaAction(action) {
     case "seichiSpot":
       return Boolean(p.spotId);
     case "seichiSearch":
-      return Boolean((p.area && (PREFECTURES.includes(p.area) || REGIONS.includes(p.area)) && countSpots({ area: p.area }) > 0) || (p.query && countSpots({ query: p.query }) > 0) || (p.memberId && countSpots({ memberId: p.memberId }) > 0));
+      return Boolean((p.area && (PREFECTURES.includes(p.area) || REGIONS.includes(p.area)) && countSpots({ area: p.area }) > 0) || isOverseasArea(p.area) || (p.query && countSpots({ query: p.query }) > 0) || (p.memberId && countSpots({ memberId: p.memberId }) > 0));
     case "member":
       return Boolean(p.memberId);
     case "memberActivities":

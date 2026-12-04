@@ -91,6 +91,8 @@ import { HISTORY_EVENTS } from "./data/historyEvents.js";
 import { normalizeSearchText, findApproximateSubstring } from "./searchNormalize.js";
 import { computeAge } from "./memberAge.js";
 import { buildQaActions, answerNavigationRequest } from "./qaActions.js";
+// 【v437 海外の聖地】海外の聖地・海外で撮影した MV・海外のライブ（js/qaSeichiOverseas.js）
+import { answerSeichiOverseas } from "./qaSeichiOverseas.js";
 import { deriveAnswerSources } from "./qaSources.js";
 import { answerStatusQuestion, readStatusAsk, statusLeadForRefs } from "./qaStatus.js";
 import { answerSeichiQuestion } from "./qaSeichiAsk.js";
@@ -2594,6 +2596,9 @@ function decide(parsed, today) {
   // 【R22】生まれた年でメンバーを集める（「1990年代に生まれた現役メンバー」「佐々木舞香と同じ年に生まれたメンバー」）
   const bornGroup = answerBornYearGroup(parsed);
   if (bornGroup) return bornGroup;
+  // 【v437 海外の聖地】海外の聖地・海外で撮影した MV・海外のライブ（当てはまらなければ null で、下の今までの答え方へ）
+  const overseas = answerSeichiOverseas(parsed);
+  if (overseas) return result(overseas.status, overseas.intent, { ...overseas, ...(overseas.mvSongIds?.length ? { resultSet: makeResultSet("song", overseas.listLabel, songItems(overseas.mvSongIds.map((id) => SONG_BY_ID.get(id)).filter(Boolean)), "given") } : {}) });
   // 【R22】曲の MV の公開日（公式 YouTube。js/qaMv.js）：発売日と取り違えない。2曲なら MV の公開日で比べる
   const mvAnswer = answerMvQuestion(parsed, today, compareTwo);
   // 【R23】曲の一覧の答え（海外で撮影された MV の曲）は、一覧にする（次の「ほかに」「その中で」が使えるように）
@@ -4810,7 +4815,8 @@ export function answerQuestion(text, options = {}) {
     }
     // 【R25】聖地を場所から引く質問（場所→MV の曲・その場所は聖地か）・曲の撮影地の数・同じ県で撮った曲・訪問をおすすめしない場所の行き方・
     // データに無い場所（js/qaSeichiAsk.js）。指す言葉で始まる続きの質問には使わない（続きの読み方に任せる）
-    if (!answer && !options.noSeichiAsk && !/^(じゃあ|では)?[、,\s]*(その|この|それ|そこ|あれ)/.test(original.raw.normalize("NFKC"))) {
+    // 【v437 海外の聖地】海外の場所・海外の撮影・海外のライブの質問は js/qaSeichiOverseas.js（decide の中）が答える（ここは国内の場所）
+    if (!answer && !options.noSeichiAsk && !/^(じゃあ|では)?[、,\s]*(その|この|それ|そこ|あれ)/.test(original.raw.normalize("NFKC")) && !answerSeichiOverseas(original)) {
       const seichi = answerSeichiQuestion(original.raw, { songIds: original.songIds, memberIds: original.memberIds });
       if (seichi) {
         answer = result(seichi.status, seichi.intent, { ...seichi, guarded: true });

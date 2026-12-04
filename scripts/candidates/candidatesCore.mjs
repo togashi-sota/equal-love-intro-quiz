@@ -19,9 +19,15 @@
 //   goods     … 公式サイトの分類が goods、または グッズ・生写真・ファンライト・物販 と 発売・販売・通販・ラインナップ の両方がある
 //   setlist   … セットリスト・ライブレポート の言葉がある（2026-12-04追加）。曲順は間違えやすいので、自動では確定しない。
 //               その公演の「セットリスト確認待ち」として Issue に出すだけ（人が公式の記事で確かめて setlists.js に書く）
+//   overseas  … 【2026-12-05 v437 海外の聖地】海外の活動（国名・海外の都市・海外のイベント名・「海外公演」など）。
+//               「海外の活動（聖地の候補）」として確認待ちに出すだけ（聖地のデータには自動で入れない・公開しない）。
+//               国名・都市名は js/seichiOverseas.js の表で読む（「タイトル」の「タイ」・「中国地方」・「舞台北海道」の「台北」は国と読まない）。
+//               海外への配信・海外発送・海外のファンへのお知らせなど、場所の話ではないものは除く
 // 【2026-12-04 第2版】初めての毎日の実行のあと、過去90日の公式の最新情報（98件）に当てはめて直した。
 //   拾いすぎ：「配信チケット発売」を CD、「映像商品発売決定」「〇〇ツアーの映像の発売」「サイン会 開催決定」をライブとしていた
 //   拾い漏れ：「WebCMに〇〇の出演が決定」「〇〇役として出演」「9周年コンサート…開催決定」「生写真セット発売」「Fan Light 発売決定」「紅白 初出場決定」
+
+import { findCountryMentions } from "../../js/seichiOverseas.js";
 
 export const CANDIDATES_SCHEMA = 1;
 export const CANDIDATES_NOTE = "確認待ちの候補（公式の最新情報の題から自動で見つけたもの。未確認・図鑑には入れていない）";
@@ -44,6 +50,11 @@ const VIDEO_WORDS = ["映像商品", "映像作品", "BLU-RAY", "DVD"];
 const EVENT_WORDS = ["サイン会", "特典会", "抽選会", "お話し会", "チケット"];
 const GOODS_WORDS = ["グッズ", "生写真", "ファンライト", "FANLIGHT", "ペンライト", "物販"];
 const MEMBER_STATUS_WORDS = ["卒業", "活動休止", "活動再開", "休養", "復帰", "加入", "新メンバー"];
+// 【v437 海外】海外のイベント名・海外の活動を表す言葉（国名・都市名は js/seichiOverseas.js の表で読む）
+const OVERSEAS_EVENT_WORDS = ["JAPAN EXPO", "ジャパンエキスポ", "ANIME EXPO", "アニメエキスポ", "KCON", "OTAKON", "ANIME FESTIVAL ASIA", "アニメフェスティバルアジア", "C3AFA", "ワールドツアー", "WORLD TOUR", "アジアツアー", "ASIA TOUR"];
+const OVERSEAS_WORDS = ["海外", "国外"];
+// 場所の話ではない「海外」（配信・発送・ファンへのお知らせ・販売）
+const OVERSEAS_EXCLUDE = ["海外配信", "海外向け", "海外在住", "海外発送", "海外からの", "海外のファン", "海外ファン", "海外販売", "海外での配信", "海外でも配信", "海外通販", "国外からの"];
 
 // 種類ごとの判定。ctx = { has（題全体に言葉があるか）, bodyHas（見出しを除いた本文にあるか）, heading（【】の見出し）, memberIds, category }
 export const CANDIDATE_RULES = Object.freeze([
@@ -73,6 +84,12 @@ export const CANDIDATE_RULES = Object.freeze([
   { kind: "setlist", label: "セットリスト確認待ち", test: ({ has }) => has(["セットリスト", "セトリ", "SETLIST", "SET LIST", "ライブレポート", "ライブレポ", "LIVE REPORT", "公演レポート"]) },
   // 【2026-12-04 v437】メンバーの在籍の変化（卒業・活動休止・復帰・加入）。在籍の情報（members.js）と年表の確認待ち。自動では在籍を変えない
   { kind: "member", label: "メンバーの在籍（卒業・休止など）", test: ({ has, heading }) => heading !== "掲載情報" && has(MEMBER_STATUS_WORDS) && !has(["卒業ソング", "卒業式", "卒業アルバム"]) },
+  // 【2026-12-05 v437 海外の聖地】海外の活動：国名・海外の都市・海外のイベント名・「海外公演」など。確認待ちに出すだけ（自動で確定・公開しない）
+  {
+    kind: "overseas",
+    label: "海外の活動（聖地の候補）",
+    test: ({ has, raw }) => !has(OVERSEAS_EXCLUDE) && (has(OVERSEAS_EVENT_WORDS) || has(OVERSEAS_WORDS) || findCountryMentions(raw).length > 0),
+  },
 ]);
 
 // 全角・半角をそろえ、空白・中黒を除き、英字は大文字に（「CM 出演」「ＣＭ出演」も同じに扱う）
@@ -91,6 +108,7 @@ export function matchCandidateKinds(title, memberIds = [], category = null) {
   const body = headingMatch ? text.slice(headingMatch[0].length) : text;
   const includesAny = (source, words) => words.some((word) => source.includes(normalizeTitle(word)));
   const ctx = {
+    raw: String(title ?? ""), // 【v437 海外】国名・都市名の読み取りは、区切り（空白・中黒）を残した題で（「タイ・バンコク」）
     has: (words) => includesAny(text, words),
     bodyHas: (words) => includesAny(body, words),
     heading,
@@ -143,6 +161,7 @@ export function suggestDataFile(title, kinds = [], memberIds = []) {
     video: "js/data/setlists.js の LIVE_VIDEO_PRODUCTS（映像商品。収録順は披露順と分ける）",
     goods: "js/data/goods.js（グッズ図鑑。公式ショップは読まない）",
     setlist: "js/data/setlists.js（公式の記事で全曲・曲順を確かめてから）",
+    overseas: "js/data/seichiSpots.js・seichiAppearances.js（海外の聖地。調査 → 検証 → tools/seichi/merge-overseas.mjs）と js/data/liveHistory.js（海外の公演）",
   };
   return byKind[first] ?? null;
 }

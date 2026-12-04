@@ -264,7 +264,8 @@ async function runNotOnMapCountTests() {
   );
   // 今のデータ（2026-12-05・262か所）：位置不明 21（うち訪問をおすすめしない 7）・訪問をおすすめしない 12 → 地図に出さない 26 ＝ 14 ＋ 12
   //   （v5 で足した2か所：御殿場市民会館＝ピンあり／加藤学園 御殿場キャンパス＝訪問をおすすめしない・位置も不明 → 訪問をおすすめしない・位置不明が1つずつ増える）
-  assertEqual(counts, { total: 26, unknownOnly: 14, noVisit: 12, noVisitUnknown: 7, unknownAll: 21 }, "今のデータ：地図に出さない 26か所＝位置が分からない 14＋自由に入れるとは限らない 12（うち 7 は位置も不明。位置不明は全部で 21）");
+  // 【v437 海外】島・都市・国までの「広い範囲の情報」（wideArea）を分けて数える。今のデータ（国内だけ）では 0
+  assertEqual(counts, { total: 26, unknownOnly: 14, wideArea: 0, wideAreaOverseas: 0, noVisit: 12, noVisitUnknown: 7, unknownAll: 21 }, "今のデータ：地図に出さない 26か所＝位置が分からない 14＋自由に入れるとは限らない 12（うち 7 は位置も不明。位置不明は全部で 21）");
   const screen = setupSeichiScreenForTest();
   try {
     openSeichi({ returnScreen: "start" });

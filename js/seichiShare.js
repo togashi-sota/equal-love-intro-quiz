@@ -7,6 +7,7 @@
 //   巡礼記録の一覧：?seichi=list:<spotId>,<spotId>,…    （本人が選んだ場所だけ）
 // 開いた側は、アプリに入っている聖地のデータからスポットを探して表示する（知らない id は数だけ伝えて無視する）。
 import { ROUTE_MAX_SPOTS } from "./seichiStore.js";
+import { spotPlaceText, spotAreaName } from "./seichiOverseas.js";
 
 export const SEICHI_SHARE_PARAM = "seichi";
 export const SEICHI_SHARE_TYPES = ["spot", "route", "list"];
@@ -69,12 +70,13 @@ export function urlWithoutSeichiShare(href) {
 // ---- 共有する文 ----
 // 文に入れるのは、公開のデータ（スポット名・都道府県）と、本人が選んだときだけ訪問日。メモ・写真・現在地は入れない。
 
+// 【v437 海外】海外の場所は「（フランス・ヴィルパント）」「（フランス）」（国内は今までどおり都道府県）
 export function buildSpotShareText(spot) {
-  return `＝LOVE の聖地「${spot.name}」（${spot.prefecture}${spot.city ?? ""}）`;
+  return `＝LOVE の聖地「${spot.name}」（${spotPlaceText(spot)}）`;
 }
 
 export function buildRouteShareText(spots) {
-  const names = spots.map((spot, index) => `${index + 1}. ${spot.name}（${spot.prefecture}）`);
+  const names = spots.map((spot, index) => `${index + 1}. ${spot.name}（${spotAreaName(spot)}）`);
   return [`＝LOVE 聖地巡礼ルート（${spots.length}か所）`, ...names].join("\n");
 }
 
@@ -82,7 +84,7 @@ export function buildRouteShareText(spots) {
 export function buildRecordShareText(items, { includeDates = false } = {}) {
   const lines = items.map(({ spot, dates = [] }) => {
     const dateText = includeDates && dates.length > 0 ? ` … ${[...dates].sort().map((date) => date.replace(/-/g, "/")).join("、")}` : "";
-    return `・${spot.name}（${spot.prefecture}）${dateText}`;
+    return `・${spot.name}（${spotAreaName(spot)}）${dateText}`;
   });
   return [`＝LOVE の聖地を巡りました（${items.length}か所）`, ...lines].join("\n");
 }

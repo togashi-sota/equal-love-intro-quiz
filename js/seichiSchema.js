@@ -6,6 +6,16 @@
 //
 // このファイルは DOM に触れない（画面・テスト・開発者向けの検証ツール tools/seichi/validate.mjs の全部から使うため）。
 // 決まった値（分類・確認状態など）はここにだけ書く。画面の言葉（日本語の名前）もここに置く。
+// 【v437 海外】海外の場所の項目（country・countryName・city・localName・placeLevel）の決まりは js/seichiOverseas.js（CONTRACTS D）
+import {
+  SEICHI_PLACE_LEVELS,
+  SEICHI_WIDE_PLACE_LEVELS,
+  COUNTRY_CODE_PATTERN,
+  SEICHI_DOMESTIC_COUNTRY,
+  isOverseasSpot,
+  countryOf,
+  isPointInCountry,
+} from "./seichiOverseas.js";
 
 // ---- 決まった値 ----
 
@@ -309,6 +319,40 @@ function pushProblems(target, problems) {
   target.warnings.push(...problems.warnings);
 }
 
+// 【v437 海外】所在地の項目（国内：prefecture。海外：country・countryName・city・localName・placeLevel）。戻り値：{ errors, warnings }
+// 国内（country が無い・"JP"）は今までどおり prefecture が必須（海外の項目は省略してよい。古いデータの形もそのまま通る）。
+// 海外は prefecture が null、country・countryName・localName・placeLevel が必須（CONTRACTS D）
+function placeFieldProblems(spot, where) {
+  const errors = [];
+  const warnings = [];
+  const hasCountry = spot.country !== undefined && spot.country !== null;
+  if (hasCountry && (typeof spot.country !== "string" || !COUNTRY_CODE_PATTERN.test(spot.country))) {
+    errors.push(`${where}：country は ISO 3166-1 の英大文字2文字にしてください（例：FR。日本は "JP" または省略）`);
+    return { errors, warnings };
+  }
+  if (spot.placeLevel !== undefined && spot.placeLevel !== null && !SEICHI_PLACE_LEVELS.includes(spot.placeLevel)) {
+    errors.push(`${where}：placeLevel「${spot.placeLevel}」は決まった値（${SEICHI_PLACE_LEVELS.join("／")}）ではありません`);
+  }
+  const optionalText = (key) => {
+    const value = spot[key];
+    if (value !== undefined && value !== null && (typeof value !== "string" || value.trim() === "")) errors.push(`${where}：${key} は空でない文字か null にしてください`);
+  };
+  optionalText("localName");
+  optionalText("countryName");
+  if (!isOverseasSpot(spot)) {
+    if (!PREFECTURES.includes(spot.prefecture)) errors.push(`${where}：prefecture「${spot.prefecture}」は都道府県の名前ではありません（例：東京都。海外の場所なら country・countryName を入れ、prefecture は null に）`);
+    return { errors, warnings };
+  }
+  if (spot.prefecture !== null) errors.push(`${where}：海外の場所（country: ${spot.country}）は prefecture を null にしてください`);
+  if (typeof spot.countryName !== "string" || spot.countryName.trim() === "") errors.push(`${where}：海外の場所には countryName（日本語の国名。例：フランス）が要ります`);
+  if (typeof spot.localName !== "string" || spot.localName.trim() === "") errors.push(`${where}：海外の場所には localName（現地の正式名称。英語・現地語）が要ります`);
+  if (!SEICHI_PLACE_LEVELS.includes(spot.placeLevel)) errors.push(`${where}：海外の場所には placeLevel（${SEICHI_PLACE_LEVELS.join("／")}）が要ります`);
+  const known = countryOf(spot.country);
+  if (!known) warnings.push(`${where}：country「${spot.country}」は画面の国の表（js/seichiOverseas.js の SEICHI_COUNTRIES）にありません。地図をその国の範囲へ動かせないので、表に足してください`);
+  else if (typeof spot.countryName === "string" && spot.countryName.trim() && spot.countryName !== known.name) warnings.push(`${where}：countryName「${spot.countryName}」が表の名前「${known.name}」と違います（絞り込みの国の名前がそろうよう、どちらかに合わせてください）`);
+  return { errors, warnings };
+}
+
 // ---- データ全体の検証 ----
 // spots・appearances：データの配列。
 // known：つなぎ先の id（songs.js・members.js・liveHistory.js）。省略した種類は確かめない。
@@ -336,13 +380,15 @@ export function validateSeichiData(spots, appearances, known = {}) {
     else if (spotById.has(spot.spotId)) errors.push(`${where}：spotId「${spot.spotId}」が重複しています`);
     else spotById.set(spot.spotId, spot);
     // 名前・場所
+    // 【v437 海外】海外の場所（country が JP 以外）は、都道府県の代わりに国で見分ける（CONTRACTS D）
+    const overseas = isOverseasSpot(spot);
     if (typeof spot.name !== "string" || spot.name.trim() === "") errors.push(`${where}：name（スポット名）が空です`);
     else {
-      const key = `${spot.name.replace(/\s/g, "")}|${spot.prefecture ?? ""}`;
-      if (nameKeys.has(key)) errors.push(`${where}：同じ名前・同じ都道府県のスポットが「${nameKeys.get(key)}」にもあります（1つの場所は1件にして、登場を appearances に足してください）`);
+      const key = `${spot.name.replace(/\s/g, "")}|${overseas ? `country:${spot.country}` : spot.prefecture ?? ""}`;
+      if (nameKeys.has(key)) errors.push(`${where}：同じ名前・同じ${overseas ? "国" : "都道府県"}のスポットが「${nameKeys.get(key)}」にもあります（1つの場所は1件にして、登場を appearances に足してください）`);
       else nameKeys.set(key, spot.spotId);
     }
-    if (!PREFECTURES.includes(spot.prefecture)) errors.push(`${where}：prefecture「${spot.prefecture}」は都道府県の名前ではありません（例：東京都）`);
+    pushProblems({ errors, warnings }, placeFieldProblems(spot, where));
     if (spot.city !== null && spot.city !== undefined && typeof spot.city !== "string") errors.push(`${where}：city は文字か null にしてください`);
     if (spot.address !== null && spot.address !== undefined && typeof spot.address !== "string") errors.push(`${where}：address は文字か null にしてください`);
     // 決まった値
@@ -366,10 +412,19 @@ export function validateSeichiData(spots, appearances, known = {}) {
     }
     // 座標：unknown 以外は数字が必須。範囲と細かさを確かめる
     const hasCoords = typeof spot.lat === "number" && typeof spot.lng === "number" && Number.isFinite(spot.lat) && Number.isFinite(spot.lng);
-    if (spot.precision !== "unknown") {
+    // 【v437 海外】広い範囲の情報（島・都市・国・地域まで）は、中心に点を作らない：lat・lng は null、precision は unknown
+    if (SEICHI_WIDE_PLACE_LEVELS.includes(spot.placeLevel) && ((spot.lat !== null && spot.lat !== undefined) || (spot.lng !== null && spot.lng !== undefined))) {
+      errors.push(`${where}：placeLevel が ${spot.placeLevel}（広い範囲しか分からない）のときは、lat・lng を null にしてください（中心に点を作らない）`);
+    } else if (SEICHI_WIDE_PLACE_LEVELS.includes(spot.placeLevel) && spot.precision !== "unknown") {
+      errors.push(`${where}：placeLevel が ${spot.placeLevel}（広い範囲しか分からない）のときは、precision を unknown にしてください（地図にピンを出さない）`);
+    } else if (spot.precision !== "unknown") {
       if (!hasCoords) errors.push(`${where}：lat・lng が数字ではありません（位置が分からないときは precision を unknown に）`);
-      else if (spot.lat < JAPAN_BOUNDS.minLat || spot.lat > JAPAN_BOUNDS.maxLat || spot.lng < JAPAN_BOUNDS.minLng || spot.lng > JAPAN_BOUNDS.maxLng) {
-        errors.push(`${where}：座標（${spot.lat}, ${spot.lng}）が日本の範囲の外です（緯度と経度が逆になっていないか確かめてください）`);
+      else if (overseas && (Math.abs(spot.lat) > 90 || Math.abs(spot.lng) > 180)) {
+        errors.push(`${where}：座標（${spot.lat}, ${spot.lng}）が緯度・経度の範囲の外です`);
+      } else if (overseas && isPointInCountry(spot.country, spot.lat, spot.lng) === false) {
+        errors.push(`${where}：座標（${spot.lat}, ${spot.lng}）が ${spot.countryName ?? spot.country} の範囲の外です（緯度と経度が逆になっていないか確かめてください）`);
+      } else if (!overseas && (spot.lat < JAPAN_BOUNDS.minLat || spot.lat > JAPAN_BOUNDS.maxLat || spot.lng < JAPAN_BOUNDS.minLng || spot.lng > JAPAN_BOUNDS.maxLng)) {
+        errors.push(`${where}：座標（${spot.lat}, ${spot.lng}）が日本の範囲の外です（緯度と経度が逆になっていないか確かめてください。海外の場所なら country・countryName を入れてください）`);
       } else if (spot.precision !== "exact" && (decimalPlaces(spot.lat) > 5 || decimalPlaces(spot.lng) > 5)) {
         warnings.push(`${where}：precision が ${spot.precision} なのに座標が細かすぎます（小数6桁以上）。推測で精密な座標を作っていないか確かめてください`);
       }
@@ -483,8 +538,11 @@ export function buildSeichiStats(spots, appearances) {
     appearances: safeAppearances.length,
     spotsByStatus: toObject(count(safeSpots, (spot) => spot.status)),
     spotsByCategory: toObject(count(safeSpots, (spot) => spot.category)),
-    spotsByRegion: toObject(count(safeSpots, (spot) => regionOfPrefecture(spot.prefecture) ?? "不明")),
-    spotsByPrefecture: toObject(count(safeSpots, (spot) => spot.prefecture)),
+    // 【v437 海外】海外の場所は地域「海外」、都道府県の代わりに国で数える。国内と海外を分けた数も出す
+    spotsByRegion: toObject(count(safeSpots, (spot) => (isOverseasSpot(spot) ? "海外" : regionOfPrefecture(spot.prefecture) ?? "不明"))),
+    spotsByPrefecture: toObject(count(safeSpots.filter((spot) => !isOverseasSpot(spot)), (spot) => spot.prefecture)),
+    spotsByScope: { domestic: safeSpots.filter((spot) => !isOverseasSpot(spot)).length, overseas: safeSpots.filter((spot) => isOverseasSpot(spot)).length },
+    spotsByCountry: toObject(count(safeSpots.filter((spot) => isOverseasSpot(spot)), (spot) => spot.country)),
     appearancesByKind: toObject(count(safeAppearances, (item) => item.kind)),
     appearancesByStatus: toObject(count(safeAppearances, (item) => item.status)),
   };

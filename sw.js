@@ -501,9 +501,11 @@ const APP_SHELL_FILES = [
   "./js/qaMoreFacts.js",
   "./js/qaPeoplePaths.js",
   "./js/qaGroupFacts.js",
+  "./js/qaSeichiOverseas.js", // 【v437 海外】質問AI：海外の聖地・海外で撮影した MV・海外のライブ
   // 【2026-12-03新設】聖地巡礼モード。地図のライブラリ（vendor/）も入れる（地図の画像〈タイル〉は入れない・下の fetch で素通し）
   "./css/seichi.css",
   "./js/seichiSchema.js",
+  "./js/seichiOverseas.js", // 【v437 海外】海外の場所の決まり（国の表・地図の範囲・所在地の言い方）
   "./js/seichiModel.js",
   "./js/seichiStore.js",
   "./js/seichiShare.js",
