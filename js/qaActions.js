@@ -166,7 +166,7 @@ export function photoStudioArgs(params = {}) {
 const normalize = (text) => String(text ?? "").normalize("NFKC").replace(/[\s　]/g, "").toLowerCase();
 const REGION_OF = new Map(QA_PREFECTURE_REGIONS);
 const regionOf = (prefecture) => REGION_OF.get(prefecture) ?? null;
-// 聖地の検索用の文字（名前・都道府県・市区町村）と、地域ごとの数は、最初に1回だけ作る（質問のたびに 260か所を作り直さない）
+// 聖地の検索用の文字（名前・都道府県・市区町村）と、地域ごとの数は、最初に1回だけ作る（質問のたびに全部の聖地〈約260か所〉を作り直さない）
 const SPOT_SEARCH_TEXT = new Map([...SPOT_BY_ID.values()].map((spot) => [spot.spotId, normalize(`${spot.name}${spot.prefecture}${spot.city}`)]));
 const AREA_COUNTS = new Map();
 SPOT_BY_ID.forEach((spot) => [spot.prefecture, regionOf(spot.prefecture)].filter(Boolean).forEach((area) => AREA_COUNTS.set(area, (AREA_COUNTS.get(area) ?? 0) + 1)));

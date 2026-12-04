@@ -18,6 +18,16 @@ const memberLink = (label, memberId) => ({ label, target: { kind: "member", memb
 
 export const APP_UPDATES = [
   {
+    id: "v437-seichi-262",
+    version: "v437",
+    date: "2026-12-05",
+    title: "聖地巡礼の場所が262か所に",
+    change: "changed",
+    songIds: ["heroines"],
+    description: "聖地巡礼で探せる場所が262か所になりました。「ヒロインズ」の MV の撮影地（御殿場市民会館など）を足し、MV の場面の再生位置・撮影ガイドも増やしました。",
+    links: [{ label: "聖地巡礼を開く", target: { kind: "feature", action: { type: "click", selector: "#seichi-home-link" } } }],
+  },
+  {
     id: "v431-aoki-campaign-character",
     version: "v431",
     date: "2026-12-04",
