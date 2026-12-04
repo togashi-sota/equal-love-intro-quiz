@@ -783,7 +783,8 @@ function openRecreateCamera(state) {
     },
     onFallback: (message) => {
       if (ui.compare !== state) return;
-      state.cameraMessage = message;
+      // 【v437】参考写真と比べる には［カメラで撮る（標準のカメラ）］のボタンが無い（右の枠を押すと端末のカメラ・写真を選べる）ので、案内の行き先を合わせる
+      state.cameraMessage = state.recreate ? message : String(message).replace("［カメラで撮る（標準のカメラ）］で撮ってください", "右の枠（撮る・選ぶ）から端末のカメラで撮れます");
       renderCompareSlots();
       renderCompareCameraSlot();
     },
@@ -1123,7 +1124,7 @@ function renderCompareControls() {
   const target = h("div", { class: "seichi-cmp-target", role: "group", "aria-label": "動かす写真" });
   [
     { id: "ref", label: "参考を動かす" },
-    { id: "mine", label: "自分の写真を動かす" },
+    { id: "mine", label: "自分を動かす" }, // 【v437】320px でチップの文字が切れないよう短く
   ].forEach((item) =>
     put(
       target,

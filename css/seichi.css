@@ -4960,6 +4960,8 @@
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--seichi-sub);
+  /* 「保存しませ／ん」と言葉の途中で折らず、かっこの所で折る */
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 .seichi-cmp-frame-actions {
@@ -5014,6 +5016,9 @@
   padding: 0 12px 10px;
 }
 .seichi-cmp-more > summary {
+  /* 言葉の途中（スライダ／ー）で折らず、かっこ・中黒の所で折る。入りきらないときだけどこでも折る */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   min-height: 44px;
   padding: 11px 0;
   color: var(--color-primary-dark);

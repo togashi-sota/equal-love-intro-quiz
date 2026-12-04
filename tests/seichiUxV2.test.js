@@ -874,7 +874,7 @@ async function runV3Tests() {
     );
     const targets = [...content.querySelectorAll(".seichi-cmp-target .seichi-chip")].map((chip) => chip.textContent);
     const actions = [...content.querySelectorAll("#seichi-cmp-controls [data-action]")].map((button) => button.dataset.action);
-    assertEqual([targets, ["rotate", "rotate-left", "rotate-right", "nudge", "reset"].every((action) => actions.includes(action))], [["参考を動かす", "自分の写真を動かす"], true], "比べる：「参考を動かす／自分の写真を動かす」の切りかえ・90度と2度の回転・矢印で位置合わせ・元に戻す");
+    assertEqual([targets, ["rotate", "rotate-left", "rotate-right", "nudge", "reset"].every((action) => actions.includes(action))], [["参考を動かす", "自分を動かす"], true], "比べる：「参考を動かす／自分の写真を動かす」の切りかえ・90度と2度の回転・矢印で位置合わせ・元に戻す");
   } finally {
     root.remove();
     if (previousScreen === undefined) delete document.body.dataset.screen;

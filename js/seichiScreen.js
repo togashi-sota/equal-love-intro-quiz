@@ -3233,7 +3233,8 @@ export function renderSpotDetail(spotId) {
     "section",
     { class: "seichi-spot-section", "aria-labelledby": "seichi-spot-photo-title" },
     h("h3", { class: "seichi-section-title", id: "seichi-spot-photo-title", text: "参考写真と比べる" }),
-    h("p", { class: "seichi-note", text: "同じ構図で撮れたか、参考にしたい写真と自分の写真を「並べる・スライダー・重ねる」で比べます。参考の写真は端末から選ぶだけで、保存も送信もしません（公式の写真・MV の画像はアプリに入っていません）。" }),
+    // 【v437】比べる画面を「左右の大きな枠」にしたので、説明も短く
+    h("p", { class: "seichi-note", text: "参考にしたい写真と自分の写真を、左右に並べて比べます。参考の写真は保存も送信もしません。" }),
     h(
       "button",
       { class: `seichi-button seichi-button--ghost${compareAvailable ? "" : " is-pending"}`, type: "button", id: "seichi-spot-compare", disabled: !compareAvailable, onclick: compareAvailable ? () => photo.openCompare({ spotId: spot.spotId, spotName: spot.name }) : null },
