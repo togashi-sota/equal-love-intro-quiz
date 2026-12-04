@@ -1,5 +1,6 @@
 // 聖地巡礼モードの「MV の台帳」：＝LOVE の曲ごとに、公式 MV の有無と、撮影地の調べの状態を持つ（≠ME・≒JOY の曲は入れない）。
 // 【作り方】調査担当 S1・S2 の下書きの ledger を検証役が確かめて書いた（C:\EqualLove-seichi-research\v2\verify\merge.mjs・ledger.json）。
+// 【v5 の直し（2026-12-05）】ヒロインズを not-found → found（御殿場市フィルムコミッションのロケ支援実績。C:\EqualLove-seichi-research\v5-verify\VERIFY.md）。確認日（checkedAt）は v4 と同じく変えていない。
 // mv            : "official"＝公式 YouTube に MV がある／"none"＝MV が無い（根拠のあるときだけ）／"unknown"＝分からない・公式 YouTube に無い
 // locationResearch : "found"＝データに入れた撮影地がある／"partial"＝一部の場面だけ／"not-found"＝調べたが分からない／"not-applicable"＝実写の撮影地が無い（アニメなど）・MV が無い
 // note          : 利用者に見せてよい短い文（推測を事実のように書かない）
@@ -497,9 +498,9 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=B2teLF9l4aI",
     "publishedAt": "2023-07-08",
-    "locationResearch": "not-found",
+    "locationResearch": "found",
     "checkedAt": "2026-12-03",
-    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+    "note": "公式の情報（御殿場市フィルムコミッション）で確かめた撮影地です（学校の場面は訪問をおすすめしません）"
   },
   {
     "songId": "love-locke",

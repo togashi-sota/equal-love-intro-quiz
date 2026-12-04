@@ -263,4 +263,6 @@ export const SEICHI_SEARCH_SPOTS = [
   ["bihoku-kyuryo-park","国営備北丘陵公園（備北イルミ）","広島県","庄原市","観光地",[],["yamamoto-anna"]],
   ["sumiyoshi-jinja-hakata","住吉神社（福岡市博多区）","福岡県","福岡市博多区","観光地",[],["otoshima-risa"]],
   ["edion-peace-wing-hiroshima","エディオンピースウイング広島（スタジアムの周り）","広島県","広島市中区","番組ロケ地",[],["yamamoto-anna"]],
+  ["gotemba-shimin-kaikan","御殿場市民会館","静岡県","御殿場市","MV撮影地",["heroines"],[]],
+  ["kato-gakuen-gotemba-campus","加藤学園 御殿場キャンパス","静岡県","御殿場市","MV撮影地",["heroines"],[]],
 ];

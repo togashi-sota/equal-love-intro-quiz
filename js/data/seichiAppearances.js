@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 351 件（youtube 92・live 87・mv 75・tv 28・event 22・sns 16・magazine 10・collab 8・radio 7・ad 3・exhibition 3）
+// 【件数】登場 353 件（youtube 92・live 87・mv 77・tv 28・event 22・sns 16・magazine 10・collab 8・radio 7・ad 3・exhibition 3）
+// 【v5 の追加（2026-12-05）】MV の撮影地の第5回の調査の下書きを検証役が確かめ直し（ok・fix のものだけ）、取り込んだ（C:\EqualLove-ai-lab\v437\mvdata\merge5.mjs・判断と理由は C:\EqualLove-seichi-research\v5-verify\VERIFY.md）。既存の spotId は変えていない。
 // 【v4 の追加（2026-12-04）】調査担当 S4 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した（C:\EqualLove-seichi-research\v4\verify\merge4.mjs・判断と理由は v4\VERIFY_LOG_V4.md）。既存の spotId は変えていない。
 // 【v2 の追加（2026-12-03）】調査担当 S1・S2・S3 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した
 //   （C:\EqualLove-seichi-research\v2\verify\merge.mjs ・判断と理由は v2\VERIFY_LOG.md）。既存の spotId は変えていない。
@@ -222,7 +223,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式ニュース",
         "url": "https://equal-love.jp/news/detail/9983"
       }
-    ]
+    ],
+    "sceneTitle": "ミニライブとファーストピッチ"
   },
   {
     "appearanceId": "sendai-sunplaza-hall--tour-2022",
@@ -341,7 +343,8 @@ export const SEICHI_APPEARANCES = [
         "label": "諸橋沙夏 公式X（2018-01-01）",
         "url": "https://twitter.com/morohashi_sana/status/947820453212471296"
       }
-    ]
+    ],
+    "sceneTitle": "元日にハワイアンズへ"
   },
   {
     "appearanceId": "latov-iwaki--morohashi-birthday-2026",
@@ -365,7 +368,8 @@ export const SEICHI_APPEARANCES = [
         "label": "号外NET いわき市（2026-08-03）",
         "url": "https://iwaki.goguynet.jp/2026/08/03/latov-11/"
       }
-    ]
+    ],
+    "sceneTitle": "生誕祭の特設会場"
   },
   {
     "appearanceId": "hayate-cycle-yotsukura--hand-in-hand",
@@ -670,7 +674,8 @@ export const SEICHI_APPEARANCES = [
         "label": "モデルプレス（野口衣織の Instagram 投稿を紹介、2025-12-15）",
         "url": "https://mdpr.jp/news/detail/4696490"
       }
-    ]
+    ],
+    "sceneTitle": "温泉でくつろぐオフショット"
   },
   {
     "appearanceId": "otajiri-coast--love",
@@ -734,7 +739,8 @@ export const SEICHI_APPEARANCES = [
         "label": "齋藤樹愛羅 公式X（2024-07-08）",
         "url": "https://x.com/saitou_kiara/status/1810280955506229472"
       }
-    ]
+    ],
+    "sceneTitle": "動物たちと触れ合う"
   },
   {
     "appearanceId": "wakatake-no-mori-wakayama-farm--tochibura-2025-3",
@@ -758,7 +764,8 @@ export const SEICHI_APPEARANCES = [
         "label": "栃木県 公式X（とちブラ「若竹の杜」告知、2025-04-18）",
         "url": "https://twitter.com/pref_tochigi/status/1913140442167988700"
       }
-    ]
+    ],
+    "sceneTitle": "竹林を散歩する"
   },
   {
     "appearanceId": "oya-history-museum--ano-ko-complex",
@@ -854,7 +861,8 @@ export const SEICHI_APPEARANCES = [
         "label": "栃木県 公式X（とちブラ「芋スイーツ」配信告知、2024-12-23）",
         "url": "https://twitter.com/pref_tochigi/status/1870982655119897020"
       }
-    ]
+    ],
+    "sceneTitle": "芋スイーツの食べ比べ"
   },
   {
     "appearanceId": "nasu-animal-kingdom--tochibura-2024-11",
@@ -885,7 +893,8 @@ export const SEICHI_APPEARANCES = [
         "label": "齋藤樹愛羅 公式X（2024-07-08）",
         "url": "https://x.com/saitou_kiara/status/1810280955506229472"
       }
-    ]
+    ],
+    "sceneTitle": "動物たちと触れ合う"
   },
   {
     "appearanceId": "nasu-highland-park--nakanaori-shu-cream",
@@ -998,7 +1007,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコラブ＠プレス（とちブラ 2025 #22 のまとめ）",
         "url": "https://equallove-2017.blog.jp/archives/39344289.html"
       }
-    ]
+    ],
+    "sceneTitle": "昭和レトロを満喫"
   },
   {
     "appearanceId": "showa-furusato-mura--tochibura-2025-22",
@@ -1026,7 +1036,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコラブ＠プレス（とちブラ 2025 #22 のまとめ）",
         "url": "https://equallove-2017.blog.jp/archives/39344289.html"
       }
-    ]
+    ],
+    "sceneTitle": "昭和レトロの給食を体験"
   },
   {
     "appearanceId": "mentai-park-gunma--mirinya-yt-2026",
@@ -1139,7 +1150,8 @@ export const SEICHI_APPEARANCES = [
         "label": "WEBザテレビジョン（Yahoo!ニュース。大谷映美里の Instagram 投稿を紹介、2026-08-17）",
         "url": "https://news.yahoo.co.jp/articles/62129c3a09dcc8bf5bf3cea63d38c561a879b377"
       }
-    ]
+    ],
+    "sceneTitle": "サファリパークの写真"
   },
   {
     "appearanceId": "gunma-safari-park--mirinya-yt-2026",
@@ -1192,7 +1204,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ASCII.jp（さいたま観光大使の委嘱式の記事、2026-10-31）",
         "url": "https://ascii.jp/elem/000/004/447/4447144/"
       }
-    ]
+    ],
+    "sceneTitle": "観光大使の委嘱式"
   },
   {
     "appearanceId": "anniversaire-omiya--the-5th",
@@ -1245,7 +1258,8 @@ export const SEICHI_APPEARANCES = [
         "label": "つなぐ旅〜東日本〜（cafe CERVIN＆まるまるひがしにほん編、2026-02-13）",
         "url": "https://www.experienceeastjapan.jp/other/2602002.html"
       }
-    ]
+    ],
+    "sceneTitle": "カフェで人気のランチ"
   },
   {
     "appearanceId": "saitama-city-museum--oba-tsunagu-2026",
@@ -1269,7 +1283,8 @@ export const SEICHI_APPEARANCES = [
         "label": "つなぐ旅〜東日本〜（さいたま市立博物館編、2026-02-06）",
         "url": "https://www.experienceeastjapan.jp/other/2602001.html"
       }
-    ]
+    ],
+    "sceneTitle": "歴史と文化の展示を見る"
   },
   {
     "appearanceId": "marumaru-higashinihon--oba-tsunagu-2026",
@@ -1293,7 +1308,8 @@ export const SEICHI_APPEARANCES = [
         "label": "つなぐ旅〜東日本〜（cafe CERVIN＆まるまるひがしにほん編、2026-02-13）",
         "url": "https://www.experienceeastjapan.jp/other/2602002.html"
       }
-    ]
+    ],
+    "sceneTitle": "東日本の特産品の買い物"
   },
   {
     "appearanceId": "omiya-sonic-city--winter-tour-2020",
@@ -1453,7 +1469,8 @@ export const SEICHI_APPEARANCES = [
         "label": "つなぐ旅〜東日本〜（さいたま市大宮盆栽美術館編、2025-11-07）",
         "url": "https://www.experienceeastjapan.jp/other/2511001.html"
       }
-    ]
+    ],
+    "sceneTitle": "盆栽の基本を教わる"
   },
   {
     "appearanceId": "shimin-no-mori-risu-no-ie--oba-ambassador-2026",
@@ -1477,7 +1494,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ASCII.jp（さいたま観光大使の委嘱式の記事、2026-10-31）",
         "url": "https://ascii.jp/elem/000/004/447/4447144/"
       }
-    ]
+    ],
+    "sceneTitle": "観光大使の取材で紹介した場所"
   },
   {
     "appearanceId": "seikouen-bonsai--oba-tsunagu-2025",
@@ -1501,7 +1519,8 @@ export const SEICHI_APPEARANCES = [
         "label": "つなぐ旅〜東日本〜（清香園・盆栽レストラン大宮編、2025-11-14）",
         "url": "https://www.experienceeastjapan.jp/other/2511002.html"
       }
-    ]
+    ],
+    "sceneTitle": "ミニ盆栽の鉢を選ぶ"
   },
   {
     "appearanceId": "bonsai-restaurant-omiya--oba-tsunagu-2025",
@@ -1525,7 +1544,8 @@ export const SEICHI_APPEARANCES = [
         "label": "つなぐ旅〜東日本〜（清香園・盆栽レストラン大宮編、2025-11-14）",
         "url": "https://www.experienceeastjapan.jp/other/2511002.html"
       }
-    ]
+    ],
+    "sceneTitle": "盆栽にちなんだ料理"
   },
   {
     "appearanceId": "aeon-laketown--fukushima-event-2024",
@@ -1550,7 +1570,8 @@ export const SEICHI_APPEARANCES = [
         "label": "gzn.tokyo（復興庁イベントの記事、2024-12-11）",
         "url": "https://gzn.tokyo/25084"
       }
-    ]
+    ],
+    "sceneTitle": "復興を伝えるイベント"
   },
   {
     "appearanceId": "koshigaya-golf-club--otoshima-golf-2021",
@@ -1574,7 +1595,8 @@ export const SEICHI_APPEARANCES = [
         "label": "Pop'n'Roll 連載「＝LOVE 音嶋莉沙 ゴルフはじめました！」第11回（2021-10-28）",
         "url": "https://popnroll.tv/articles/21211"
       }
-    ]
+    ],
+    "sceneTitle": "ゴルフコースデビュー"
   },
   {
     "appearanceId": "boat-race-toda--boatrace-club-2023-1",
@@ -1727,7 +1749,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコラブ＠プレス（髙松瞳の誕生日の投稿のまとめ。候補の手がかり）",
         "url": "https://equallove-2017.blog.jp/archives/34841895.html"
       }
-    ]
+    ],
+    "sceneTitle": "誕生日にディズニーへ"
   },
   {
     "appearanceId": "tokyo-disney-resort--takiwaki-insta-2026",
@@ -1762,7 +1785,8 @@ export const SEICHI_APPEARANCES = [
         "label": "スポーツ報知（Yahoo!ニュース。東京ディズニーランドと記載、5/16）",
         "url": "https://news.yahoo.co.jp/articles/56fcdb473272ae0534438b954037b95543c2e553"
       }
-    ]
+    ],
+    "sceneTitle": "ディズニーランドの写真"
   },
   {
     "appearanceId": "tokyo-disney-resort--anmai-insta-2026",
@@ -1794,7 +1818,8 @@ export const SEICHI_APPEARANCES = [
         "label": "モデルプレス（佐々木舞香の Instagram 投稿を紹介、2026-06-06）",
         "url": "https://mdpr.jp/news/detail/4793387"
       }
-    ]
+    ],
+    "sceneTitle": "2人でディズニー"
   },
   {
     "appearanceId": "tokyo-disney-resort--noguchi-insta-2026",
@@ -1825,7 +1850,8 @@ export const SEICHI_APPEARANCES = [
         "label": "モデルプレス（野口衣織の Instagram 投稿を紹介、2026-07-25）",
         "url": "https://mdpr.jp/news/detail/4819498"
       }
-    ]
+    ],
+    "sceneTitle": "1人でディズニー"
   },
   {
     "appearanceId": "mori-no-hall-21--winter-tour-2020",
@@ -1922,7 +1948,8 @@ export const SEICHI_APPEARANCES = [
         "label": "パ・リーグ公式（始球式の記事）",
         "url": "https://pacificleague.com/en/news/2023/9/10024203"
       }
-    ]
+    ],
+    "sceneTitle": "試合前の始球式"
   },
   {
     "appearanceId": "makuhari-event-hall--4th-anniversary",
@@ -1966,7 +1993,8 @@ export const SEICHI_APPEARANCES = [
         "label": "音楽ナタリー（イコノイジョイ 2022 レポート）",
         "url": "https://natalie.mu/music/news/484094"
       }
-    ]
+    ],
+    "sceneTitle": "3グループの運動会"
   },
   {
     "appearanceId": "lala-arena-tokyo-bay--timeless-tales",
@@ -2211,7 +2239,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式 NEWS（デビュー1周年記念プレミアムイベント）",
         "url": "https://equal-love.jp/news/detail/776"
       }
-    ]
+    ],
+    "sceneTitle": "1周年の記念イベント"
   },
   {
     "appearanceId": "zepp-tokyo--first-tour-2019",
@@ -2437,7 +2466,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式 NEWS（イコノイジョイ大感謝祭 開催決定）",
         "url": "https://equal-love.jp/news/detail/7012"
       }
-    ]
+    ],
+    "sceneTitle": "合同の感謝祭"
   },
   {
     "appearanceId": "shinagawa-stellar-ball--morohashi-solo-2023",
@@ -2585,7 +2615,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ファンの聖地巡礼ブログ（絶対アイドル辞めないで ジャケ写）",
         "url": "https://ameblo.jp/jeyayu/entry-12863168456.html"
       }
-    ]
+    ],
+    "sceneTitle": "ジャケット写真の撮影"
   },
   {
     "appearanceId": "shibuya-109--cinnamoroll-popup-2020",
@@ -2607,7 +2638,8 @@ export const SEICHI_APPEARANCES = [
         "label": "コラボカフェ（情報サイトの記事）",
         "url": "https://collabo-cafe.com/events/collabo/cinnamoroll-equal-love-pop-up-store-shibuya109-2020/"
       }
-    ]
+    ],
+    "sceneTitle": "シナモロールのポップアップ"
   },
   {
     "appearanceId": "balconiwa-sendagaya--bbq-2023",
@@ -2710,7 +2742,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式ニュース",
         "url": "https://equal-love.jp/news/detail/7682"
       }
-    ]
+    ],
+    "sceneTitle": "公式ポップアップショップ"
   },
   {
     "appearanceId": "yoyogi-national-gymnasium--5th-anniversary",
@@ -2900,7 +2933,8 @@ export const SEICHI_APPEARANCES = [
         "label": "大谷映美里の X",
         "url": "https://x.com/otani_emiri/status/2083469801931096467"
       }
-    ]
+    ],
+    "sceneTitle": "ブランドの常設店"
   },
   {
     "appearanceId": "sushiro-shinjuku-nishiguchi--menu-bingo-2025",
@@ -3404,7 +3438,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式 NEWS（イコノイジョイ大感謝祭 2025 FC限定2次受付）",
         "url": "https://equal-love.jp/news/detail/10259"
       }
-    ]
+    ],
+    "sceneTitle": "感謝祭の＝LOVEの日"
   },
   {
     "appearanceId": "tennozu-ginga-theater--youkoso-ikorabu-numa",
@@ -3577,7 +3612,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式 NEWS（イコノイジョイ大感謝祭 2024 FC先行）",
         "url": "https://equal-love.jp/news/detail/8911"
       }
-    ]
+    ],
+    "sceneTitle": "感謝祭の＝LOVEの日"
   },
   {
     "appearanceId": "tokyo-dome--egao-no-recipe",
@@ -3729,7 +3765,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式ニュース",
         "url": "https://equal-love.jp/news/detail/4624"
       }
-    ]
+    ],
+    "sceneTitle": "シナモロールのポップアップ"
   },
   {
     "appearanceId": "sunshine-aquarium--iomiri-2023",
@@ -3777,7 +3814,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式ニュース",
         "url": "https://equal-love.jp/news/detail/2594"
       }
-    ]
+    ],
+    "sceneTitle": "バレンタインのポップアップ"
   },
   {
     "appearanceId": "yakiton-daio-akabane--hashigo-zake-akabane-2024",
@@ -4141,7 +4179,8 @@ export const SEICHI_APPEARANCES = [
         "label": "Full-Count（セレモニアルピッチの記事、2025-06-18）",
         "url": "https://full-count.jp/2025/06/18/post1776532"
       }
-    ]
+    ],
+    "sceneTitle": "球場のセレモニーとライブ"
   },
   {
     "appearanceId": "yokohama-stadium--hamasuta-micchaku-2025",
@@ -4318,7 +4357,7 @@ export const SEICHI_APPEARANCES = [
     "memberIds": [],
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=C8WMX7dEH7Y",
-    "timeSeconds": null,
+    "timeSeconds": 120,
     "scene": "大きな自動演奏オルガンの前でメンバーが踊る場面がある、とされる",
     "shotHint": null,
     "status": "confirmed",
@@ -4333,7 +4372,13 @@ export const SEICHI_APPEARANCES = [
         "url": "https://ameblo.jp/tanmen2021/entry-12827191577.html"
       }
     ],
-    "sceneTitle": "オルガンの前で踊る場面"
+    "sceneTitle": "オルガンの前で踊る場面",
+    "recreate": {
+      "timeOfDay": null,
+      "standHint": "広間の中央からオルガンの正面に向けて撮る",
+      "frameHint": "左右のシャンデリア、壁の燭台型の照明、正面のオルガン",
+      "difficulty": 2
+    }
   },
   {
     "appearanceId": "fuji-q-highland--oh-darling",
@@ -4558,7 +4603,8 @@ export const SEICHI_APPEARANCES = [
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=Iaa3Ay0h0KI"
       }
-    ]
+    ],
+    "sceneTitle": "レディース戦の予想（後編）"
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2023-11",
@@ -4609,7 +4655,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ボートレース浜名湖 公式 YouTube（説明欄）",
         "url": "https://www.youtube.com/watch?v=tlp6jsqXfMg"
       }
-    ]
+    ],
+    "sceneTitle": "指原監督参戦のコラボ（後編）"
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2024-01",
@@ -4660,7 +4707,8 @@ export const SEICHI_APPEARANCES = [
         "label": "ボートレース浜名湖 公式 YouTube（説明欄）",
         "url": "https://www.youtube.com/watch?v=uDaf-fMvH0A"
       }
-    ]
+    ],
+    "sceneTitle": "女子選手との女子会（後編）"
   },
   {
     "appearanceId": "boat-race-hamanako--takamatsu-2024",
@@ -4684,7 +4732,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式スケジュール（ボートレース浜名湖）",
         "url": "https://equal-love.jp/schedule/detail/8611"
       }
-    ]
+    ],
+    "sceneTitle": "オープニングセレモニー"
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2024-08",
@@ -5381,7 +5430,8 @@ export const SEICHI_APPEARANCES = [
         "label": "広島ホームテレビ プレスリリース（NewsCast）",
         "url": "https://newscast.jp/news/3989508"
       }
-    ]
+    ],
+    "sceneTitle": "れんがどおりで合流"
   },
   {
     "appearanceId": "kure-museum-tetsunokujira--tabiran-kure-2024",
@@ -5405,7 +5455,8 @@ export const SEICHI_APPEARANCES = [
         "label": "広島ホームテレビ プレスリリース（NewsCast）",
         "url": "https://newscast.jp/news/3989508"
       }
-    ]
+    ],
+    "sceneTitle": "共演者の組のスタート地点"
   },
   {
     "appearanceId": "hiroshima-sunplaza-hall--8th-tour-opening",
@@ -5488,7 +5539,8 @@ export const SEICHI_APPEARANCES = [
         "label": "広島ホームテレビ プレスリリース（@Press）",
         "url": "https://www.atpress.ne.jp/news/3028211"
       }
-    ]
+    ],
+    "sceneTitle": "旅ランのゴール地点"
   },
   {
     "appearanceId": "hiroshima-prefectural-cultural-arts-hall--zenbu-naisho-tour",
@@ -5534,7 +5586,8 @@ export const SEICHI_APPEARANCES = [
         "label": "SUUMOタウン（山本杏奈インタビュー、2019-01-24）",
         "url": "https://suumo.jp/town/entry/hiroshima-yamamotoanna/"
       }
-    ]
+    ],
+    "sceneTitle": "学生時代の本通りの思い出"
   },
   {
     "appearanceId": "mazda-stadium--yamamoto-suumo-2019",
@@ -5558,7 +5611,8 @@ export const SEICHI_APPEARANCES = [
         "label": "SUUMOタウン（山本杏奈インタビュー、2019-01-24）",
         "url": "https://suumo.jp/town/entry/hiroshima-yamamotoanna/"
       }
-    ]
+    ],
+    "sceneTitle": "何度も通った球場"
   },
   {
     "appearanceId": "mazda-stadium--okaeri-hanadayori",
@@ -5645,7 +5699,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式サイト（始球式のお知らせ）",
         "url": "https://equal-love.jp/news/detail/10286"
       }
-    ]
+    ],
+    "sceneTitle": "地元の球場で始球式"
   },
   {
     "appearanceId": "hiroshima-ujina-port--tabiran-ujina-2022",
@@ -5669,7 +5724,8 @@ export const SEICHI_APPEARANCES = [
         "label": "広島ホームテレビ プレスリリース（NewsCast）",
         "url": "https://newscast.jp/news/4510051"
       }
-    ]
+    ],
+    "sceneTitle": "宇品の海沿いを走る"
   },
   {
     "appearanceId": "hiroshima-station-minamoa--tabiran-hiroshima-2025",
@@ -5693,7 +5749,8 @@ export const SEICHI_APPEARANCES = [
         "label": "広島ホームテレビ プレスリリース（@Press）",
         "url": "https://www.atpress.ne.jp/news/3028211"
       }
-    ]
+    ],
+    "sceneTitle": "旅ランのスタート地点"
   },
   {
     "appearanceId": "miyajima-itsukushima--yamamoto-suumo-2019",
@@ -5717,7 +5774,8 @@ export const SEICHI_APPEARANCES = [
         "label": "SUUMOタウン（山本杏奈インタビュー、2019-01-24）",
         "url": "https://suumo.jp/town/entry/hiroshima-yamamotoanna/"
       }
-    ]
+    ],
+    "sceneTitle": "宮島を訪れたときの写真"
   },
   {
     "appearanceId": "mirai-shin-no-oka--okaeri-hanadayori",
@@ -6014,7 +6072,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式ニュース",
         "url": "https://equal-love.jp/news/detail/473"
       }
-    ]
+    ],
+    "sceneTitle": "ライブとトークショー"
   },
   {
     "appearanceId": "okinawa-convention-center--8th-tour",
@@ -6204,7 +6263,7 @@ export const SEICHI_APPEARANCES = [
     ],
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=Q1-yYjZqk7o",
-    "timeSeconds": null,
+    "timeSeconds": 79,
     "scene": "夜の公園で、赤い枠のぶらんこに座る大場花菜の場面（ファンの調査による）",
     "shotHint": null,
     "status": "fan-probable",
@@ -6223,7 +6282,13 @@ export const SEICHI_APPEARANCES = [
         "url": "https://oshitabi.net/guides/equal-love-the-5th-mv-locations"
       }
     ],
-    "sceneTitle": "夜のぶらんこの場面"
+    "sceneTitle": "夜のぶらんこの場面",
+    "recreate": {
+      "timeOfDay": "night",
+      "standHint": "ぶらんこから少し離れた正面やや左に立ち、赤いぶらんこの柱と右奥の遊具を入れて撮る（子ども用の遊具なので座らない。子どもが遊んでいるときは撮らない）",
+      "frameHint": "赤いぶらんこの柱、右奥の木の遊具と赤い滑り台、背後の高層マンションの明かり",
+      "difficulty": 2
+    }
   },
   {
     "appearanceId": "otaru-sakaimachi-dori--ryuseigun",
@@ -7070,7 +7135,8 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2026-05-05",
       "platform": "instagram",
       "accessible": true
-    }
+    },
+    "sceneTitle": "春の公園でピクニック"
   },
   {
     "appearanceId": "showa-kinen-park--mirinya-picnic-2026",
@@ -7492,7 +7558,8 @@ export const SEICHI_APPEARANCES = [
         "label": "横浜DeNAベイスターズ 公式（来場のお知らせ）",
         "url": "https://www.baystars.co.jp/news/2025/02/0207_04.php"
       }
-    ]
+    ],
+    "sceneTitle": "キャンプのトークショー"
   },
   {
     "appearanceId": "ginowan-stadium--takiwaki-camp-vlog-2025",
@@ -7708,7 +7775,8 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式サイト（出演情報）",
         "url": "https://equal-love.jp/news/detail/1437"
       }
-    ]
+    ],
+    "sceneTitle": "コラボアニメの上映"
   },
   {
     "appearanceId": "enoshima-aquarium--noguchi-x-2019",
@@ -7744,7 +7812,8 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2019-06-18",
       "platform": "x",
       "accessible": false
-    }
+    },
+    "sceneTitle": "クラゲのショーを見る"
   },
   {
     "appearanceId": "myojinyu-minamiyukigaya--norotte-norotte",
@@ -8062,11 +8131,11 @@ export const SEICHI_APPEARANCES = [
     ],
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=3qUaLsDj__M",
-    "timeSeconds": null,
+    "timeSeconds": 289,
     "scene": "夕方の浜辺で衣装姿で歌う場面（奥に因島大橋とみられる吊り橋の塔）",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのロケ地ブログと訪問記が一致。4:49 ごろに奥に吊り橋の塔の見える浜辺が映ることは確認したが、浜の写真との決め手が弱いので時刻は入れていない",
+    "evidence": "ファンのロケ地ブログと訪問記が一致（公式の発表は無い）。4:49 ごろ（4:40 も）の浜辺の奥に因島大橋の塔が見えることを、Commons の写真と見比べて確かめた。浜そのものを決める物は映っておらず、場所は推定のまま",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（おかえり、花便り）",
@@ -8124,11 +8193,11 @@ export const SEICHI_APPEARANCES = [
     "memberIds": [],
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=C8WMX7dEH7Y",
-    "timeSeconds": null,
+    "timeSeconds": 225,
     "scene": "海辺の広場と円形の歩道橋のあたりを歩く場面がある、とされる",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのロケ地調査3件以上が一致（ブログの画面番号は 3:45・4:01 ごろ。自分では未確認）",
+    "evidence": "ファンのロケ地調査3件以上が一致（公式の発表はない）。MV の 3:45 に JICA横浜のロゴの建物と円形の歩道橋が映ることを検証役が確かめた",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない）",
@@ -8143,7 +8212,13 @@ export const SEICHI_APPEARANCES = [
         "url": "https://oshitabi.net/spots/75TmEXVAt3imqEfVuOjw"
       }
     ],
-    "sceneTitle": "海辺の広場を歩く場面"
+    "sceneTitle": "海辺の広場を歩く場面",
+    "recreate": {
+      "timeOfDay": "day",
+      "standHint": "広場から円形の歩道橋の方を向き、人物の肩越しに撮る",
+      "frameHint": "階段の付いた鉄骨の歩道橋、奥の赤れんが色の高い建物（JICA横浜）と白い低い建物",
+      "difficulty": 1
+    }
   },
   {
     "appearanceId": "tomigaya-hodokyo--last-note",
@@ -8186,11 +8261,11 @@ export const SEICHI_APPEARANCES = [
     "memberIds": [],
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=C8WMX7dEH7Y",
-    "timeSeconds": null,
+    "timeSeconds": 124,
     "scene": "橋の上の場面がある、とされる",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのロケ地調査2件が一致（ブログの画面番号は 1:39・2:04 ごろ。自分では未確認）",
+    "evidence": "ファンのロケ地調査2件が一致（公式の発表はない）。MV の 2:04 に灯りの付いた石の親柱と欄干の歩道が映ることを検証役が確かめた",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない）",
@@ -8201,7 +8276,13 @@ export const SEICHI_APPEARANCES = [
         "url": "https://ameblo.jp/hayabusa1043/entry-12827051163.html"
       }
     ],
-    "sceneTitle": "橋の上の場面"
+    "sceneTitle": "夜の橋の歩道を歩く場面",
+    "recreate": {
+      "timeOfDay": "night",
+      "standHint": "橋の歩道を歩く人を、後ろから歩道に沿って撮る",
+      "frameHint": "左の緑の格子の欄干、右の灯りの付いた石の親柱",
+      "difficulty": 2
+    }
   },
   {
     "appearanceId": "nakagawa-station-plaza--last-note",
@@ -8215,11 +8296,11 @@ export const SEICHI_APPEARANCES = [
     "memberIds": [],
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=C8WMX7dEH7Y",
-    "timeSeconds": null,
+    "timeSeconds": 146,
     "scene": "駅前のバス停と歩道橋の場面がある、とされる",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのロケ地調査3件が一致（ブログの画面番号は 2:26〜3:14 ごろ。自分では未確認）",
+    "evidence": "ファンのロケ地調査3件が一致（公式の発表はない）。MV の 2:26 に中川歩道橋のガラスのドーム屋根が映ることを検証役が確かめた",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない）",
@@ -8234,7 +8315,13 @@ export const SEICHI_APPEARANCES = [
         "url": "https://oshitabi.net/spots/umotGAN11RolTCSbRXAt"
       }
     ],
-    "sceneTitle": "駅前のバス停の場面"
+    "sceneTitle": "ガラス屋根の歩道橋の場面",
+    "recreate": {
+      "timeOfDay": "night",
+      "standHint": "歩道橋のガラスのドーム屋根の下で、少し見上げて撮る（通る人の妨げにならないよう短い時間で）",
+      "frameHint": "ドーム屋根の鉄骨、輪になった梁の小さなアーチ形の飾り、照明",
+      "difficulty": 1
+    }
   },
   {
     "appearanceId": "ariake-kita-ryokudo-park--last-note-jacket",
@@ -8266,7 +8353,8 @@ export const SEICHI_APPEARANCES = [
         "label": "おしたび「有明北緑道公園」",
         "url": "https://oshitabi.net/spots/e7VKsjxjs5kCKl1Z9ezv"
       }
-    ]
+    ],
+    "sceneTitle": "ジャケット写真の撮影"
   },
   {
     "appearanceId": "toyosu-gururi-park--drive-date-tonai",
@@ -8358,7 +8446,8 @@ export const SEICHI_APPEARANCES = [
         "label": "MANTANWEB（ベストアーティスト2026 第2部のタイムテーブル：東京ディズニーシー特別企画の出演者と曲名）",
         "url": "https://mantan-web.jp/article/20261128dog00m200020000a.html"
       }
-    ]
+    ],
+    "sceneTitle": "25周年の特別企画で歌う"
   },
   {
     "appearanceId": "nihon-univ-cst-funabashi-campus--koibito-ijou-suki-miman",
@@ -9394,5 +9483,63 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "球場のライブに出演"
+  },
+  {
+    "appearanceId": "gotemba-shimin-kaikan--heroines",
+    "spotId": "gotemba-shimin-kaikan",
+    "kind": "mv",
+    "title": "＝LOVE「ヒロインズ」MV",
+    "date": "2023-07-08",
+    "songIds": [
+      "heroines"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=B2teLF9l4aI",
+    "timeSeconds": null,
+    "scene": "撮影に使われた施設（市の撮影実績による）。会館の中のどの場面かは、市の一覧にも書かれておらず分かっていない",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "御殿場市フィルムコミッションのロケ支援実績（2023年度）に MV と会館の名前（市の公式ページの本文で確認）。場面の対応は書かれていない",
+    "sources": [
+      {
+        "label": "御殿場市フィルムコミッション ロケ支援実績（2023年度：MV「ヒロインズ」(=LOVE) 撮影地：加藤学園御殿場キャンパス、御殿場市民会館）",
+        "url": "https://www.city.gotemba.lg.jp/appeal/appeal-1/53.html"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「ヒロインズ」MV",
+        "url": "https://www.youtube.com/watch?v=B2teLF9l4aI"
+      }
+    ],
+    "sceneTitle": "撮影に使われた会館"
+  },
+  {
+    "appearanceId": "kato-gakuen-gotemba-campus--heroines",
+    "spotId": "kato-gakuen-gotemba-campus",
+    "kind": "mv",
+    "title": "＝LOVE「ヒロインズ」MV",
+    "date": "2023-07-08",
+    "songIds": [
+      "heroines"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=B2teLF9l4aI",
+    "timeSeconds": null,
+    "scene": "撮影に使われた学校（市の撮影実績による。学校の敷地のため場所の細部は出さない）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "御殿場市フィルムコミッションのロケ支援実績（2023年度）に MV と学校の名前（市の公式ページの本文で確認）",
+    "sources": [
+      {
+        "label": "御殿場市フィルムコミッション ロケ支援実績（2023年度：MV「ヒロインズ」(=LOVE) 撮影地：加藤学園御殿場キャンパス、御殿場市民会館）",
+        "url": "https://www.city.gotemba.lg.jp/appeal/appeal-1/53.html"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「ヒロインズ」MV",
+        "url": "https://www.youtube.com/watch?v=B2teLF9l4aI"
+      }
+    ],
+    "sceneTitle": "学校での場面"
   }
 ];
