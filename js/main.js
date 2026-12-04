@@ -12,7 +12,7 @@ import { initFloatingBack } from "./floatingBack.js";
 import { createServiceWorkerUpdateChecker, watchForegroundForServiceWorkerUpdate, sendSkipWaitingIfReady, watchInstallingWorker, reloadWhenWorkerActivated } from "./serviceWorkerUpdateCheck.js";
 import { initHomeScreen, renderHomePlayerStats, setLiveCallEntryHandler, formatIntroBest, runHomeAction } from "./homeScreen.js";
 // 【2026-10-30新設・リニューアル第3〜5段階】新しいライブコールと、データ管理の「完成版コールデータを読み込む」
-import { initLiveCallScreen, openLiveCallScreen, goBackInLiveCall, refreshLiveCallAfterDataChange, openLiveCallSongMode } from "./liveCallScreen.js";
+import { initLiveCallScreen, openLiveCallScreen, goBackInLiveCall, refreshLiveCallAfterDataChange, openLiveCallSongMode, openLiveCallSongFromOutside } from "./liveCallScreen.js";
 import { initCallReleaseImportUi, onReleasedCallsChanged, notifyReleasedCallsChanged, refreshCallReleaseStatus } from "./callReleaseImportUi.js";
 // 【2026-10-30新設】データ管理の「最新版データを読み込む」（歌詞・完成版コールを1つの ZIP から）
 import { initUnifiedPackImportUi } from "./unifiedPackImportUi.js";
@@ -376,8 +376,10 @@ import {
 } from "./newSingleAnnouncement.js";
 // 【2026-12-03新設】聖地巡礼モード（地図・一覧・メンバー別・マイ巡礼・スポットの詳細・巡礼ルート・共有リンク・写真）。
 // 起動時に読むのは小さな入口だけ。データ（約 440KB）と画面のプログラムは、［聖地巡礼］を押したとき・共有リンクで開いたときに読み込む
-import { initSeichiEntry, openSeichiSpotFromOutside } from "./seichiEntry.js";
+import { initSeichiEntry, openSeichiSpotFromOutside, openSeichiMvFromOutside, openSeichiSearchFromOutside } from "./seichiEntry.js";
 import { initPhotoStudioEntry } from "./photoStudioEntry.js";
+// 【質問AI R24】フォトスタジオを「入力済み」で開けるかの印（PHOTO_STUDIO_CREATE_READY）を、無くても壊れない形で見るため、名前空間で読む
+import * as photoStudioEntryModule from "./photoStudioEntry.js";
 import { initAppUpdatesPanel } from "./appUpdatesPanel.js";
 // 【2026-12-04 v437】自動取得の索引（data/auto-feed.json）：人の判断で隠すもの・質問AI・最近追加された情報・推しフォトスタジオの公演の選択が使う
 import { loadAutoFeedData } from "./autoFeedData.js";
@@ -6119,6 +6121,22 @@ async function openSearchTarget(target) {
     } else if (target.kind === "calendar") {
       // 【2026-11-24追加】＝LOVEカレンダーのその日（質問AIの「カレンダーで見る」）
       openCalendar({ date: target.date ?? null, memberId: target.memberId ?? null, category: target.category ?? null, returnScreen: searchScreen });
+    } else if (target.kind === "call") {
+      // 【質問AI R24】ライブコールのその曲（コール表。この端末で使えなければ曲のページ）。［戻る］で元の画面へ
+      openLiveCallFrom(searchScreen);
+      await openLiveCallSongFromOutside(target.songId, "sheet");
+    } else if (target.kind === "mvBook") {
+      // 【質問AI R24】聖地巡礼の MV 図鑑のその曲
+      await openSeichiMvFromOutside({ songId: target.songId ?? null, workId: target.workId ?? null }, { returnScreen: searchScreen });
+    } else if (target.kind === "seichiSearch") {
+      // 【質問AI R24】聖地巡礼のさがす（言葉・地域で絞る）
+      await openSeichiSearchFromOutside({ query: target.query ?? "", area: target.area ?? "", memberId: target.memberId ?? "" }, { returnScreen: searchScreen });
+    } else if (target.kind === "photoStudio") {
+      // 【質問AI R24】推しフォトスタジオ（CONTRACTS A）。「入力済み」で開けない版では、今までどおりトップを開く
+      const args = target.args ?? {};
+      const canCreate = photoStudioEntryModule.PHOTO_STUDIO_CREATE_READY === true;
+      const opened = canCreate ? await photoStudioEntryModule.openPhotoStudio("create", args).catch(() => false) : false;
+      if (!opened) await photoStudioEntryModule.openPhotoStudio("top");
     }
   }
   const landingScreen = document.body.dataset.screen;

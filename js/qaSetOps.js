@@ -105,9 +105,24 @@ export function readMembershipSetOp(rawText, tools) {
     const between = raw.slice(Math.min(...order), Math.max(...order) + 2);
     const after = raw.slice(Math.max(...order));
     let op = null;
-    if (/(にも|も)[^、,]{0,24}(にも|も)/.test(raw) && NOT_IN.test(after)) op = "neither";
+    // 【R24】「AとBのうち、Aにだけ参加している人」：片方の曲の名前のすぐ後ろが「だけ・のみ」なら、その曲から、もう1つの曲を引く（差）
+    const onlyIndex = [first, second].findIndex((id) => {
+      const surface = tools.songSurfaceOf(raw, id);
+      const at = raw.lastIndexOf(surface);
+      return at >= 0 && /^[」』"]?(に|で)?(だけ|のみ)/.test(raw.slice(at + surface.length));
+    });
+    // 【R24】「AかBに参加した」：2つの曲の名前の間が「か・または」だけなら、どちらか（和）
+    const firstEnd = Math.min(...order) + surfaces[order[0] <= order[1] ? 0 : 1].length;
+    const gap = raw.slice(firstEnd, Math.max(...order));
+    if (onlyIndex >= 0 && !NOT_IN.test(raw)) {
+      const [a, b] = onlyIndex === 0 ? [first, second] : [second, first];
+      const onlyTitles = [a, b].map((id) => tools.songTitle(id));
+      return { op: "diff", texts: [a, b].map((id) => `「${tools.songTitle(id)}」を歌っているメンバーは？`), label: `「${onlyTitles[0]}」に入っていて「${onlyTitles[1]}」に入っていない`, values: onlyTitles, universe: "members", membership: true };
+    }
+    if (/^[」』"\s]*(か|または|もしくは)[「『"\s]*$/.test(gap)) op = "or";
+    else if (/(にも|も)[^、,]{0,24}(にも|も)/.test(raw) && NOT_IN.test(after)) op = "neither";
     else if (/どちらにも|どっちにも|両方(に|と|とも)?/.test(raw) && NOT_IN.test(after)) op = "neither";
-    else if (/(なのに|けど|だけど|のに|が|で)[、,\s]*/.test(raw.slice(order[0] <= order[1] ? order[0] : order[1])) && NOT_IN.test(after) && !NOT_IN.test(between.slice(0, -2))) op = "diff";
+    else if (/(なのに|けど|だけど|のに|が|で|のうち|の中で|の中から|から)[、,\s]*/.test(raw.slice(order[0] <= order[1] ? order[0] : order[1])) && NOT_IN.test(after) && !NOT_IN.test(between.slice(0, -2))) op = "diff";
     else if (/どちらか|どっちか|少なくとも|いずれか|片方/.test(raw)) op = "or";
     else if (/両方|どちらにも|どっちにも|(どっち|どちら)の.{0,8}にも|にも.{0,24}にも|2曲とも|ふたつとも|共通/.test(raw)) op = "and";
     if (!op) return null;

@@ -20,7 +20,8 @@ const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
 const WORK_BY_ID = new Map(CD_BONUS_WORKS.map((work) => [work.workId, work]));
 const SALES_BY_WORK = new Map([...CD_SALES_SINGLES, ...CD_SALES_ALBUMS].map((entry) => [entry.workId, entry]));
 // 【R22】オリコン週間の最高順位の言い方（「最高順位がいい」「順位が高い」）。値は小さいほど上
-const PEAK_WORDS = /(最高(順)?位|順位|ランキング).{0,8}(いい|良い|良かった|よかった|高い|高かった|上)/;
+// 【R24】「上の順位まで行けた」「1位になった（のはどっち）」も最高順位の比べ
+const PEAK_WORDS = /(最高(順)?位|順位|ランキング).{0,8}(いい|良い|良かった|よかった|高い|高かった|上)|上の順位|(オリコン|ランキング|週間).{0,16}(1位|一位|首位)(に|を)?(なった|取った|獲得|になれた)/;
 function titleTrackPeak(songId) {
   const song = SONG_BY_ID.get(songId);
   const work = song ? WORK_BY_ID.get(song.workId) : null;
@@ -59,25 +60,29 @@ const COMPARE_ATTRIBUTES = [
   { key: "younger", word: "年下", kind: "member", words: /年下|若い|遅く生まれ|あとに生まれ|後に生まれ|生まれ(たの)?が遅い|年齢が下/, value: (id) => MEMBER_BY_ID.get(id)?.birthday ?? null, pick: "max", label: "生年月日", show: (v) => `${dateText(v)}生まれ` },
   { key: "taller", word: "背が高い", kind: "member", words: /背が高|背の高|身長が高|背高/, value: (id) => MEMBER_BY_ID.get(id)?.heightCm ?? null, pick: "max", label: "身長", show: (v) => `${v}cm` },
   { key: "shorter", word: "背が低い", kind: "member", words: /背が低|背の低|身長が低|背低/, value: (id) => MEMBER_BY_ID.get(id)?.heightCm ?? null, pick: "min", label: "身長", show: (v) => `${v}cm` },
+  // 【R24】「誕生日が早いのはどっち」：1年の中で誕生日（月日）が早いほう（生まれた年は比べない。「次の誕生日」は別の性質）
+  { key: "birthdayEarlierInYear", word: "1年の中で誕生日が早い", kind: "member", words: /(^|[^の])誕生日(が|の方が|のほうが)(早い|先)(?!に来)|(生まれた)?月日(が|の方が|のほうが)早い/, value: (id) => (MEMBER_BY_ID.get(id)?.birthday ? MEMBER_BY_ID.get(id).birthday.slice(5) : null), pick: "min", label: "誕生日（月日）", show: (v) => `${Number(v.slice(0, 2))}月${Number(v.slice(3, 5))}日` },
+  // 【R24】ソロ曲（歌唱メンバーが1人の曲）の数
+  { key: "moreSolo", word: "ソロ曲が多い", kind: "member", words: /ソロ(曲)?.{0,10}(たくさん|多く|多い|いっぱい)/, value: (id) => SONGS.filter((song) => (song.members ?? []).length === 1 && song.members[0] === MEMBER_BY_ID.get(id)?.name).length, pick: "max", label: "ソロ曲の数（歌唱メンバーの登録）", show: (v) => `${v}曲` },
   { key: "joinedFirst", word: "先に加入", kind: "member", words: /先に(加入|入っ|入り)|加入(したの)?が早/, value: (id) => MEMBER_BY_ID.get(id)?.joinDate ?? null, pick: "min", label: "加入日", show: (v) => `${dateText(v)}加入` },
   // 【R21】卒業の前後（卒業していない人は値なし＝比べない）
   { key: "graduatedFirst", word: "先の卒業", kind: "member", words: /先に卒業|早く卒業|最初に卒業|前に卒業/, value: (id) => MEMBER_BY_ID.get(id)?.graduationDate ?? null, pick: "min", label: "卒業日", show: (v) => `${dateText(v)}卒業` },
   { key: "graduatedLater", word: "あとの卒業", kind: "member", words: /(あと|後)に卒業|遅く卒業|最近卒業/, value: (id) => MEMBER_BY_ID.get(id)?.graduationDate ?? null, pick: "max", label: "卒業日", show: (v) => `${dateText(v)}卒業` },
-  { key: "birthdaySoon", word: "次の誕生日が先", kind: "member", words: /(次の)?誕生日が(先|早く|近)|誕生日(が)?先に来/, value: (id, today) => nextBirthday(MEMBER_BY_ID.get(id)?.birthday, today), pick: "min", label: "次の誕生日", show: (v) => dateText(v) },
+  { key: "birthdaySoon", word: "次の誕生日が先", kind: "member", words: /(次の)?誕生日が(先|早く|近)|次の誕生日が早い|誕生日(が)?先に来/, value: (id, today) => nextBirthday(MEMBER_BY_ID.get(id)?.birthday, today), pick: "min", label: "次の誕生日", show: (v) => dateText(v) },
   // 【R22】曲の MV の公開日（公式 YouTube。js/qaMv.js）：発売の前後より先に読む（「MV が先に出たのは」を発売日で答えない）
   { key: "mvFirst", word: "MV の公開が先", kind: "song", words: /(MV|PV|ミュージックビデオ).{0,16}(先|早|古|前に)|(先|早く)に?(公開|解禁|アップ)/i, value: (id) => mvPublishedAt(id), pick: "min", label: "MV の公開日", show: (v) => `${dateText(v)}に MV 公開` },
   { key: "mvLater", word: "MV の公開があと", kind: "song", words: /(MV|PV|ミュージックビデオ).{0,16}(新しい|あと|後|最近|遅)|(あと|後)に?(公開|解禁|アップ)/i, value: (id) => mvPublishedAt(id), pick: "max", label: "MV の公開日", show: (v) => `${dateText(v)}に MV 公開` },
   // 【R22】「よりヒットしたのは」「売れたのは」（表題曲だけ）：その曲が表題曲の CD のオリコン初週売上で比べる
   { key: "hitMore", word: "オリコン初週売上（表題曲の CD）が多い", kind: "song", words: /^(?!.*(ビルボード|Billboard)).*(ヒット|売れ(た|て|る)|売上|売り上げ|セールス)/i, value: (id) => titleTrackSales(id), pick: "max", label: "表題曲の CD のオリコン初週売上", show: (v) => `${v}万枚` },
   // 曲：テレビ・ライブで歌った回数（「いっぱい」「多く」）は、発売の前後より先に読む
-  { key: "tvMore", word: "音楽番組で歌った回数が多い", kind: "song", words: /(テレビ|TV|音楽番組|歌番組|地上波).{0,12}(いっぱい|たくさん|多く|多い|よく)|(テレビ|TV|音楽番組|歌番組|地上波).{0,8}(回数|披露).{0,40}(多|少)/i, value: (id) => tvCount(id), pick: "max", label: "音楽番組で歌った回数（登録上）", show: (v) => `${v}回` },
+  { key: "tvMore", word: "音楽番組で歌った回数が多い", kind: "song", words: /(テレビ|TV|音楽番組|歌番組|地上波).{0,12}(いっぱい|たくさん|多く|多い|よく)|(テレビ|TV|音楽番組|歌番組|地上波).{0,8}(回数|披露).{0,40}(多|少|上)/i, value: (id) => tvCount(id), pick: "max", label: "音楽番組で歌った回数（登録上）", show: (v) => `${v}回` },
   { key: "liveMore", word: "ライブで歌った回数が多い", kind: "song", words: /(ライブ|公演|コンサート|セトリ).{0,40}(いっぱい|たくさん|多く|多い|よく)/, value: (id) => liveCount(id), pick: "max", label: "曲順の記録がある公演で歌った数", show: (v) => `${v}公演` },
   { key: "peakBetter", word: "オリコン週間の最高順位（表題曲の CD）が上", kind: "song", words: PEAK_WORDS, value: (id) => titleTrackPeak(id), pick: "min", label: "表題曲の CD のオリコン週間の最高順位", show: (v) => `${v}位` },
   { key: "releasedFirst", word: "先", kind: "song", words: /(発売|リリース|配信)(日)?(が|の方が|のほうが)(早|先)|早い(ほう|方)|^早い$|先に(出|発売|リリース|配信)|早く(出|発売)|前に(出|発売)|古い|出たのが早/, value: (id) => SONG_BY_ID.get(id)?.releaseDate ?? null, pick: "min", label: "発売日", show: (v) => `${dateText(v)}発売` },
   { key: "releasedLater", word: "新しい", kind: "song", words: /(発売|リリース|配信)(日)?(が|の方が|のほうが)(遅|あと|後)|あとに(出|発売)|後に(出|発売)|新しい|最近/, value: (id) => SONG_BY_ID.get(id)?.releaseDate ?? null, pick: "max", label: "発売日", show: (v) => `${dateText(v)}発売` },
   // CD：初週の売上（オリコン・ビルボード）・発売日
   { key: "oriconFirstWeekMore", word: "オリコン初週売上が多い", kind: "work", words: /^(?!.*(ビルボード|Billboard)).*((オリコン).{0,10}(初週|売上|売り上げ|枚数).{0,8}(多|上)|初週.{0,8}(多|上))/i, value: (id) => SALES_BY_WORK.get(id)?.oriconFirstWeek?.manCopies ?? null, pick: "max", label: "オリコン初週売上", show: (v) => `${v}万枚` },
-  { key: "billboardFirstWeekMore", word: "ビルボード初週売上が多い", kind: "work", words: /(ビルボード|Billboard).{0,10}(初週|売上|売り上げ|枚数).{0,8}(多|上)/i, value: (id) => SALES_BY_WORK.get(id)?.billboardFirstWeek?.copies ?? null, pick: "max", label: "ビルボード初週売上", show: (v) => `${v.toLocaleString("en-US")}枚` },
+  { key: "billboardFirstWeekMore", word: "ビルボード初週売上が多い", kind: "work", words: /(ビルボード|Billboard).{0,10}(初週|売上|売り上げ|枚数|セールス).{0,60}(多|上)/i, value: (id) => SALES_BY_WORK.get(id)?.billboardFirstWeek?.copies ?? null, pick: "max", label: "ビルボード初週売上", show: (v) => `${v.toLocaleString("en-US")}枚` },
   { key: "workPeakBetter", word: "オリコン週間の最高順位が上", kind: "work", words: PEAK_WORDS, value: (id) => SALES_BY_WORK.get(id)?.oriconPeak?.rank ?? null, pick: "min", label: "オリコン週間の最高順位", show: (v) => `${v}位` },
   { key: "workReleasedFirst", word: "先", kind: "work", words: /(発売|リリース)(日)?(が|の方が|のほうが)(早|先)|先に(出|発売|リリース)|古い|前に(出|発売)/, value: (id) => WORK_BY_ID.get(id)?.releaseDate ?? null, pick: "min", label: "発売日", show: (v) => `${dateText(v)}発売` },
   // 【R21】CD の新しい方（「後から出た方」）
@@ -100,6 +105,16 @@ export function compareTwo(kind, ids, rawText, today, note = null) {
   if (!attribute || ids.length !== 2 || ids[0] === ids[1]) return null;
   const values = ids.map((id) => attribute.value(id, today));
   const names = ids.map((id) => nameOfItem(kind, id));
+  // 【R24】「誕生日が早いのはどっち」：生まれた年が違い、「年上」と「1年の中で月日が早い」で答えが変わるときは、1人を選ばない（2人の誕生日を並べる今までの答え方）
+  if (attribute.key === "birthdayEarlierInYear" && !/月日|生まれ(年|た年)が同じ|同い年|同じ年/.test(String(rawText ?? "").normalize("NFKC"))) {
+    const births = ids.map((id) => MEMBER_BY_ID.get(id)?.birthday ?? null);
+    if (births.every(Boolean) && births[0].slice(0, 4) !== births[1].slice(0, 4)) {
+      const older = births[0] < births[1] ? 0 : 1;
+      const earlierInYear = values[0] < values[1] ? 0 : 1;
+      // どちらの意味でも答えられるよう、今までの答え方（2人の誕生日を並べる）に任せる（1人を選ばない）
+      if (older !== earlierInYear) return null;
+    }
+  }
   // 比べた値（両方）は、答えの注（contextNote）に書く。答えの本文・詳細は選んだ1つだけ（もう一方の名前を答えのように見せない）
   const reference = `比べた${attribute.label}：${ids.map((id, index) => `${names[index]} ${values[index] === null ? "記録なし" : attribute.show(values[index])}`).join("／")}。`;
   const base = { evidence: [{ label: kind === "member" ? "メンバーのデータ" : kind === "work" ? "CD の売上・発売のデータ" : "曲のデータ・出演の記録", checkedAt: null, urls: [] }], contextNote: `${note ?? ""}${reference}`, handled: ["compare"] };
@@ -130,7 +145,7 @@ function singlesByNumberIn(raw) {
 }
 // 【R23】名前を挙げた3人以上の中で一番（「諸橋沙夏・山本杏奈・大谷映美里の3人の中で一番若いのは？」）：性質の表で選ぶ（値がそろうときだけ）
 function answerSuperlativeNamed(memberIds, raw, today) {
-  if (memberIds.length < 3 || !/(の中で|のうち|の中から|で)[、,\s]*(一番|いちばん|最も)/.test(raw)) return null;
+  if (memberIds.length < 3 || !/(の中で|のうち|の中から|で|だと|では|なら)[、,\s]*(一番|いちばん|最も)/.test(raw)) return null;
   const attribute = readCompareAttribute(raw, "member");
   if (!attribute) return null;
   const values = memberIds.map((id) => ({ id, value: attribute.value(id, today) }));

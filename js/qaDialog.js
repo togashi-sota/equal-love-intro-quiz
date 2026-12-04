@@ -278,6 +278,9 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
   }
   // 6. 新しい方・古い方
   if (RECENT.test(core) || OLD.test(core)) {
+    // 【R24】曲の候補は、曲の発売日で比べる（候補に日付が無いとき）
+    const dateOf = (entry) => entry.candidate.attrs.date ?? (entry.candidate.songId && options.songOf ? options.songOf(entry.candidate.songId)?.releaseDate ?? null : null);
+    pool.forEach((entry) => { if (!entry.candidate.attrs.date && dateOf(entry)) entry.candidate = { ...entry.candidate, attrs: { ...entry.candidate.attrs, date: dateOf(entry) } }; });
     const dated = pool.filter((entry) => entry.candidate.attrs.date);
     if (dated.length === pool.length && dated.length >= 2) {
       const sorted = dated.slice().sort((a, b) => a.candidate.attrs.date.localeCompare(b.candidate.attrs.date));
@@ -286,7 +289,7 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
   }
   // 6b. 【R21】曲の候補の性質（「ソロで歌ってる方」「ユニット曲のほう」「表題曲のほう」）：候補の曲の登録（歌唱メンバーの数・曲の種類）で選ぶ
   if (options.songOf && pool.every((entry) => entry.candidate.songId)) {
-    const songTest = /ソロ|1人で|一人で|ひとりで/.test(core) ? (song) => (song.members ?? []).length === 1 : /ユニット/.test(core) ? (song) => song.category === "ユニット曲" : /表題曲|タイトル曲/.test(core) ? (song) => song.category === "表題曲" : /全員/.test(core) ? (song) => song.category === "全員曲" : null;
+    const songTest = /ソロ|1人で|一人で|ひとりで/.test(core) ? (song) => (song.members ?? []).length === 1 : /ユニット/.test(core) ? (song) => song.category === "ユニット曲" : /表題曲|タイトル曲/.test(core) ? (song) => song.category === "表題曲" : /全員|みんな(で|が)/.test(core) ? (song) => song.category === "全員曲" : null;
     if (songTest) {
       const hit = pool.filter((entry) => {
         const song = options.songOf(entry.candidate.songId);

@@ -157,6 +157,29 @@ export async function openSeichiSpotFromOutside(spotId, { returnScreen = "start"
   }
 }
 
+// 【質問AI R24】質問AI の案内から、MV 図鑑のその曲・聖地のさがす（言葉・地域）を開く（［戻る］で元の画面へ）
+export async function openSeichiMvFromOutside(target = {}, { returnScreen = "start" } = {}) {
+  return openSeichiWith((screen) => screen.openMvFromOutside(target, { returnScreen }), () => openSeichiMvFromOutside(target, { returnScreen }));
+}
+export async function openSeichiSearchFromOutside(target = {}, { returnScreen = "start" } = {}) {
+  return openSeichiWith((screen) => screen.openSearchFromOutside(target, { returnScreen }), () => openSeichiSearchFromOutside(target, { returnScreen }));
+}
+async function openSeichiWith(open, retry) {
+  if (!deps) return false;
+  if (!modules) {
+    deps.navigate("seichi");
+    showLoading();
+  }
+  try {
+    const { screen } = await loadSeichiModules();
+    return Boolean(open(screen));
+  } catch (error) {
+    console.warn("[聖地巡礼] 読み込めませんでした", error);
+    showLoadError(retry);
+    return false;
+  }
+}
+
 // ---- 共有リンク（?seichi=spot:… ／ route:… ／ list:…）----
 // 起動時は引数があるかだけを見て、URL から消す（再読み込みで何度も開かないように）。
 // 中身（どの場所か）は、モジュールを読み込んでから js/seichiShare.js で確かめる（知らない id・壊れた値は無視される）

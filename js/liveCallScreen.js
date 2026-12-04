@@ -142,6 +142,7 @@ let karaokeCleanup = null; // カラオケの音源イベントの購読を外�
 // 選んであれば、一覧で曲を押したとき、その遊び方が使える曲はそのモードを直接開く（使えない曲は今までどおり曲のページで理由を出す）。
 let preferredMode = null;
 let openedModeFromList = false; // 一覧から直接モードを開いた（［戻る］で一覧へ戻す）
+let enteredAtSong = false; // 【R24】ほかの画面（質問AI の案内）からその曲を直接開いた（［戻る］で元の画面へ。一覧は通らない）
 const reducedMotion = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false, addEventListener() {} };
 
 const titleOf = (songId) => getSongById(songId)?.title ?? songId;
@@ -272,6 +273,7 @@ export function openLiveCallScreen(options = {}) {
   songData = null;
   preferredMode = LIVE_CALL_MODE_LABELS[options?.mode] ? options.mode : null;
   openedModeFromList = false;
+  enteredAtSong = false;
   if (shouldShowLiveCallNotice(readNoticeVersion())) {
     noticeReturn = null;
     show("notice");
@@ -281,6 +283,11 @@ export function openLiveCallScreen(options = {}) {
 
 // ［戻る］（端末の「戻る」も同じ）：中の1つ前の表示へ。曲一覧（または最初のはじめに）なら false（画面を出る）
 export function goBackInLiveCall() {
+  // 【R24】ほかの画面からその曲を直接開いたときは、曲のページ・モードから［戻る］で元の画面へ（false＝画面を出る）
+  if (enteredAtSong && ["song", "sheet", "live", "karaoke"].includes(view)) {
+    enteredAtSong = false;
+    return false;
+  }
   if ((view === "sheet" || view === "live" || view === "karaoke") && openedModeFromList) {
     // 一覧から直接開いたモード：一覧の同じ位置へ戻す
     openedModeFromList = false;
@@ -751,6 +758,12 @@ export async function openLiveCallSongMode(songId, mode) {
   show(mode);
   window.scrollTo(0, 0);
   return true;
+}
+// 【R24】ほかの画面（質問AI の案内）から、その曲のコール表（使えなければ曲のページ）を開く。［戻る］で元の画面へ
+export async function openLiveCallSongFromOutside(songId, mode = "sheet") {
+  const opened = await openLiveCallSongMode(songId, mode);
+  enteredAtSong = Boolean(getSongById(songId));
+  return opened;
 }
 export { LIVE_CALL_MODE_TABS };
 export function getLiveCallCurrentSongAvailability() {

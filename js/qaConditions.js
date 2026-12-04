@@ -107,6 +107,20 @@ function extractPeriod(raw, today) {
 
 export const BIRTHPLACE_NOTE = "「生まれ」は、公式プロフィールの「出身地」で調べました（生まれた場所として登録されているわけではありません）。";
 
+// 【R24】出演・活動の記録（始球式・大使・CM など）で人を集める関数（qaEngine.js がつなぐ。記録の文字を探す）
+let recordMemberLookup = null;
+export function setMemberRecordLookup(fn) {
+  recordMemberLookup = typeof fn === "function" ? fn : null;
+}
+// 【R24】条件の言葉のすぐ後ろが否定（以外・じゃない・ではない・を除く・を抜く）か。「O型の人を除くと」「いて座じゃなくて」
+const NEGATION_AFTER = /^(の人|の子|のメンバー|の方|生まれ|出身|の)?(さん)?(は|を|も)?[、,\s]*(以外|じゃな|ではな|でな|じゃ無|では無|除|抜|外し|外す|外した)/;
+function negatedAfter(raw, pattern) {
+  const m = new RegExp(pattern.source, pattern.flags.replace("g", "")).exec(raw);
+  return m ? NEGATION_AFTER.test(raw.slice(m.index + m[0].length)) : false;
+}
+// 記録の言葉（「始球式をしたことがある」「観光大使を務めている」「CM に出た」）。記録の文字にその言葉がある人
+const RECORD_ASK = /([一-龠ァ-ヶーA-Za-z0-9]{2,12}?)(を|が|に|の)?(したことが?ある|やったことが?ある|務めたことが?ある|経験が?ある|経験した|したことのある|やったことのある|務めた|務めている|務めてる|をした|をやった|に選ばれた|に選ばれている|経験者)(の)?(メンバー|人|子)/;
+
 // ---- メンバーの属性の条件 ----
 function extractMemberFilters(raw, today = null) {
   const filters = [];
@@ -118,8 +132,11 @@ function extractMemberFilters(raw, today = null) {
   else if (penlight) filters.push({ key: "penlight", label: `ペンライトの色に${penlight}`, test: (m) => (m.penlightColors ?? []).some((color) => color.name === penlight), value: (m) => `ペンライト ${(m.penlightColors ?? []).map((color) => color.name).join("×")}` });
   const color = /ペンライト|ペンラ/.test(raw) ? null : COLOR_NAMES.find((name) => raw.includes(name)) ?? null;
   if (color && /カラー|メンカラ|色|担当/.test(raw)) filters.push({ key: "color", label: `メンバーカラーが${color}`, test: (m) => m.memberColor?.name === color, value: (m) => m.memberColor?.name, extra: COLOR_NAMES.filter((name) => name !== color && name.includes(color)) });
-  const zodiac = ZODIAC_WORDS.find(([, pattern]) => pattern.test(raw))?.[0];
-  if (zodiac) filters.push({ key: "zodiac", label: zodiac, test: (m) => m.zodiacSign === zodiac, value: (m) => m.zodiacSign });
+  const zodiacEntry = ZODIAC_WORDS.find(([, pattern]) => pattern.test(raw));
+  const zodiac = zodiacEntry?.[0];
+  // 【R24】「いて座以外」「いて座じゃなくて」：星座の否定
+  if (zodiac && negatedAfter(raw, zodiacEntry[1])) filters.push({ key: "zodiacNot", op: "ne", label: `${zodiac}以外`, test: (m) => Boolean(m.zodiacSign) && m.zodiacSign !== zodiac, value: (m) => m.zodiacSign });
+  else if (zodiac) filters.push({ key: "zodiac", label: zodiac, test: (m) => m.zodiacSign === zodiac, value: (m) => m.zodiacSign });
   const blood = /(AB|[ABO])型/.exec(raw.replace(/Ａ/g, "A").replace(/Ｂ/g, "B").replace(/Ｏ/g, "O"))?.[1];
   if (blood) filters.push({ key: "bloodType", label: `${blood}型`, test: (m) => m.bloodType === `${blood}型`, value: (m) => m.bloodType });
   // 出身（「東京生まれ」「地元が広島」「名古屋の方の出身」）
@@ -128,7 +145,8 @@ function extractMemberFilters(raw, today = null) {
     const mapped = PLACE_WORDS.find(([pattern]) => pattern.test(raw))?.[1];
     const direct = PREFECTURES.filter((pref) => raw.includes(pref) || raw.includes(pref.replace(/[都府県]$/, "")));
     const places = mapped ?? (direct.length ? direct : null);
-    const placeNot = places && new RegExp(`(${places.map((place) => place.replace(/[都府県]$/, "")).join("|")})[都府県]?(出身)?(以外|じゃない|ではない)`).test(raw);
+    const placePattern = places ? new RegExp(`(${places.map((place) => place.replace(/[都府県]$/, "")).join("|")})[都府県]?(出身)?`) : null;
+    const placeNot = places && (new RegExp(`${placePattern.source}(以外|じゃない|ではない)`).test(raw) || negatedAfter(raw, placePattern));
     if (places && placeNot) filters.push({ key: "birthplaceNot", op: "ne", label: `${places.join("・")}出身以外`, test: (m) => Boolean(m.birthplace) && !places.includes(m.birthplace), value: (m) => m.birthplace });
     else if (places) filters.push({ key: "birthplace", label: `${places.length > 3 ? /北関東/.test(raw) ? "北関東" : places.join("・") : places.join("・")}出身`, test: (m) => places.includes(m.birthplace), value: (m) => m.birthplace });
   }
@@ -148,7 +166,8 @@ function extractMemberFilters(raw, today = null) {
   if (birthYear) filters.push({ key: "birthYear", label: `${birthYear}年生まれ`, test: (m) => String(m.birthday ?? "").startsWith(birthYear), value: (m) => (m.birthday ? fmt(m.birthday) : null) });
   // 【R17】生まれた月（「3月生まれ」）
   // 【R18】「誕生日が1月から6月の人」：月の範囲
-  const monthRange = !birthCompare && !birthYear ? /(誕生日|生まれ)(が|は|の月が)?(\d{1,2})月(から|〜|~|－|-)(\d{1,2})月/.exec(raw) : null;
+  // 【R24】「1月から3月生まれ」「1〜3月生まれ」（月の範囲が前に来る形）も
+  const monthRange = !birthCompare && !birthYear ? /(誕生日|生まれ)(が|は|の月が)?(\d{1,2})月(から|〜|~|－|-)(\d{1,2})月/.exec(raw) ?? /()()(\d{1,2})月?(から|〜|~|－|-)(\d{1,2})月(に)?(生まれ|が誕生日|誕生日)/.exec(raw) : null;
   if (monthRange) {
     const from = Number(monthRange[3]);
     const to = Number(monthRange[5]);
@@ -160,7 +179,7 @@ function extractMemberFilters(raw, today = null) {
     const months = [Number(birthMonths[1]), Number(birthMonths[2])].filter((n) => n >= 1 && n <= 12);
     if (months.length === 2) filters.push({ key: "birthMonth", label: `${months[0]}月か${months[1]}月生まれ`, test: (m) => months.includes(Number(String(m.birthday ?? "").slice(5, 7))), value: (m) => (m.birthday ? fmt(m.birthday) : null) });
   }
-  const birthMonth = !birthCompare && !birthYear && !birthMonths ? /(?:^|[^\d年])(\d{1,2})月生まれ/.exec(raw)?.[1] : null;
+  const birthMonth = !birthCompare && !birthYear && !birthMonths && !monthRange ? /(?:^|[^\d年])(\d{1,2})月生まれ/.exec(raw)?.[1] : null;
   // 【R18】ソロ曲を持っている人（歌唱メンバーが1人の曲の登録）
   if (/ソロ曲(を|が)?(持って|もって|ある|出して|歌って)/.test(raw)) filters.push({ key: "hasSolo", label: "ソロ曲を持っている", test: (m) => SONGS.some((song) => (song.members ?? []).length === 1 && song.members[0] === m.name), value: (m) => SONGS.filter((song) => (song.members ?? []).length === 1 && song.members[0] === m.name).map((song) => `「${song.title}」`).join("・") || null });
   if (birthMonth && Number(birthMonth) >= 1 && Number(birthMonth) <= 12) filters.push({ key: "birthMonth", label: `${Number(birthMonth)}月生まれ`, test: (m) => Number(String(m.birthday ?? "").slice(5, 7)) === Number(birthMonth), value: (m) => (m.birthday ? fmt(m.birthday) : null) });
@@ -172,8 +191,26 @@ function extractMemberFilters(raw, today = null) {
     const test = { ge: (a) => a >= limit, le: (a) => a <= limit, lt: (a) => a < limit, gt: (a) => a > limit }[op];
     filters.push({ key: "ageCompare", op, label: `今${limit}歳${ageCompare[2]}`, test: (m) => Number.isInteger(computeAge(m.birthday, today)) && test(computeAge(m.birthday, today)), value: (m) => (Number.isInteger(computeAge(m.birthday, today)) ? `${computeAge(m.birthday, today)}歳` : null) });
   }
+  // 【R24】年代（「20代」「十代」）：今日の年齢で比べる
+  const decadeMatch = /(?:^|[^\d])([1-4])0代|(十|二十|三十|四十)代/.exec(raw);
+  if (decadeMatch && today) {
+    const decade = decadeMatch[1] ? Number(decadeMatch[1]) * 10 : { 十: 10, 二十: 20, 三十: 30, 四十: 40 }[decadeMatch[2]];
+    const ageOf = (m) => computeAge(m.birthday, today);
+    filters.push({ key: "ageRange", label: `今${decade}代`, test: (m) => Number.isInteger(ageOf(m)) && ageOf(m) >= decade && ageOf(m) < decade + 10, value: (m) => (Number.isInteger(ageOf(m)) ? `${ageOf(m)}歳` : null) });
+  }
+  // 【R24】出演・活動の記録（「始球式をしたことがある」）：記録の文字にその言葉がある人
+  const recordAsk = recordMemberLookup ? RECORD_ASK.exec(raw) : null;
+  if (recordAsk) {
+    const term = recordAsk[1].replace(/^(今まで|これまで|過去に|一度でも|今|現在)/, "");
+    // 曲の役割（センター・ソロ）・グループの出来事（卒業・加入）は記録の言葉ではない
+    const notRecord = /^(センター|Wセンター|ダブルセンター|リーダー|副リーダー|ソロ|ソロ曲|MV|作詞|振付|振り付け|歌唱|卒業|加入|メンバー)$/.test(term);
+    const ids = term.length >= 2 && !notRecord ? recordMemberLookup(term) : null;
+    if (ids?.length) filters.push({ key: "record", label: `${term}の記録がある`, test: (m) => ids.includes(m.id), value: () => `${term}の記録あり` });
+  }
   // 【R17】血液型・出身の「以外」「じゃない」（否定）
-  const notBlood = /(AB|[ABO])型(以外|じゃない|ではない)/.exec(raw.replace(/Ａ/g, "A").replace(/Ｂ/g, "B").replace(/Ｏ/g, "O"));
+  // 【R24】「O型の人を除く」も否定として読む
+  const bloodNormalized = raw.replace(/Ａ/g, "A").replace(/Ｂ/g, "B").replace(/Ｏ/g, "O");
+  const notBlood = /(AB|[ABO])型(以外|じゃない|ではない)/.exec(bloodNormalized) ?? (negatedAfter(bloodNormalized, /(AB|[ABO])型/) ? /(AB|[ABO])型/.exec(bloodNormalized) : null);
   if (notBlood) {
     const index = filters.findIndex((filter) => filter.key === "bloodType");
     if (index >= 0) filters.splice(index, 1);
@@ -194,6 +231,9 @@ function extractMemberFilters(raw, today = null) {
     const test = op === "以上" ? (v) => v >= limit : op === "以下" ? (v) => v <= limit : op === "未満" || op === "より低い" ? (v) => v < limit : (v) => v > limit;
     filters.push({ key: "height", op, label: `身長${limit}cm${op}`, test: (m) => Number.isFinite(m.heightCm) && test(m.heightCm), value: (m) => (Number.isFinite(m.heightCm) ? `${m.heightCm}cm` : null) });
   }
+  // 【R24】年代だけ・記録だけの質問（「20代のメンバーは何人？」「MC を務めているメンバー」）は、今までの答え方（ageRange・番組・記録）に任せる。
+  // ほかの条件（血液型・身長・出身など）と組み合わせたときだけ使う
+  if (filters.length && filters.every((filter) => ["ageRange", "record"].includes(filter.key))) return [];
   return filters;
 }
 
@@ -259,7 +299,7 @@ function answerMemberFilter(raw, filters, today) {
     resultSet: makeResultSet("member", `「${condition}」のメンバー`, memberItems(list), "given"),
     checks: filters.map((filter) => `条件：${filter.label}`),
     // 【R17】否定（以外）を条件として使ったときは、点検に「扱った」と伝える
-    handled: [filters.some((filter) => filter.key === "penlight") ? "penlight" : null, filters.some((filter) => filter.op === "ne") ? "negation" : null].filter(Boolean),
+    handled: [filters.some((filter) => filter.key === "penlight") ? "penlight" : null, filters.some((filter) => filter.op === "ne") ? "negation" : null, filters.some((filter) => filter.key === "ageRange") ? "ageRange" : null].filter(Boolean),
   });
 }
 
@@ -280,7 +320,8 @@ function answerMemberRank(rank, filters) {
 // 【R17】前の答えのメンバーの一覧を、構造の条件（血液型・出身・身長・生まれ・年齢・以外）と並べ方（一番年上など）で絞る（文字の検索ではない）
 // 戻り値：null（条件が無い）／{ list, filters, rank, label }
 export function filterMembersByQuestion(ids, raw, today) {
-  const text = String(raw ?? "").normalize("NFKC");
+  // 【R24】一覧の中の「最年少」「最年長」は、一番年下・一番年上（一覧の外の質問「最年長と最年少の差」は今までの答え方）
+  const text = String(raw ?? "").normalize("NFKC").replace(/最年少/g, "一番年下").replace(/最年長/g, "一番年上");
   const filters = extractMemberFilters(text, today);
   const rank = extractMemberRank(text.replace(/その中で|そのうち|この中で/g, ""));
   const rankOnly = !rank && /一番|いちばん|最も/.test(text) ? null : rank;

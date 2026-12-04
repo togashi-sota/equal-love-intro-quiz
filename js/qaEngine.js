@@ -58,7 +58,7 @@ import { answerTvSongStats } from "./qaTvSongs.js";
 import { resolveSongPhrase } from "./qaSongPaths.js";
 import { liveShowByKey, liveShowOfPerformance, matchLiveShows, selectShowPerformances, describeMissingSetlist, asksShowVideo, answerShowVideos, describeShow, dayAsked, liveShowItems } from "./qaLiveShows.js";
 // 【2026-12-02 R15】条件を独立して取り出して組み合わせる・メンバーの登録の文を言葉で探す
-import { answerByConditions, extractQaPeriod, BIRTHPLACE_NOTE, filterMembersByQuestion } from "./qaConditions.js";
+import { answerByConditions, extractQaPeriod, BIRTHPLACE_NOTE, filterMembersByQuestion, setMemberRecordLookup } from "./qaConditions.js";
 import { answerMembersByText, answerMemberText } from "./qaMemberText.js";
 import { findRelatedInfo } from "./qaRelated.js";
 // 【2026-12-02 R16】前の答えの一覧を引き継ぐ会話
@@ -90,6 +90,11 @@ import { APPEARANCE_STATUS } from "./youtubeAppearanceClassifier.js";
 import { HISTORY_EVENTS } from "./data/historyEvents.js";
 import { normalizeSearchText, findApproximateSubstring } from "./searchNormalize.js";
 import { computeAge } from "./memberAge.js";
+import { buildQaActions, answerNavigationRequest } from "./qaActions.js";
+import { deriveAnswerSources } from "./qaSources.js";
+import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList } from "./qaSetlistRel.js";
+import { hasSongRelationPhrase } from "./qaSongFilter.js";
+import { answerListOperation } from "./qaListOps.js";
 
 export const QA_STATUS = Object.freeze({ ANSWER: "answer", CANDIDATES: "candidates", NOT_FOUND: "notFound", REFUSE: "refuse", UNKNOWN: "unknown" });
 export const QA_NOT_FOUND_TEXT = "現在登録されている情報では確認できません。";
@@ -2260,6 +2265,27 @@ function answerGraduation(memberId) {
 }
 
 // 【R18】その人の出演・活動の記録の名前（個人活動・テレビの出演・CM・舞台・声優・予定）。言葉は normalizeTerm でそろえる
+// 【R24】メンバーの条件（js/qaConditions.js）から、出演・活動の記録の言葉で人を集める（「始球式をしたことがある・O型のメンバー」）
+// 記録の文字は作るのに時間がかかる（予定・出演の記録が多い）ので、人ごとに1回だけ作って覚える（予定のデータが変わったら作り直す）
+const recordTextCache = { snapshot: undefined, byMember: new Map(), byTerm: new Map() };
+setMemberRecordLookup((term) => {
+  const word = normalizeTerm(term);
+  if (word.length < 2) return [];
+  const snapshot = getCalendarSnapshot();
+  if (recordTextCache.snapshot !== snapshot) {
+    recordTextCache.snapshot = snapshot;
+    recordTextCache.byMember.clear();
+    recordTextCache.byTerm.clear();
+  }
+  if (recordTextCache.byTerm.has(word)) return recordTextCache.byTerm.get(word);
+  const textsOf = (memberId) => {
+    if (!recordTextCache.byMember.has(memberId)) recordTextCache.byMember.set(memberId, memberRecordTexts(memberId));
+    return recordTextCache.byMember.get(memberId);
+  };
+  const ids = MEMBERS.filter((member) => textsOf(member.id).some((text) => text.includes(word))).map((member) => member.id);
+  recordTextCache.byTerm.set(word, ids);
+  return ids;
+});
 function memberRecordTexts(memberId) {
   const involves = (record) => record.memberId === memberId || (record.relatedMemberIds ?? []).includes(memberId) || (record.memberIds ?? []).includes(memberId) || (record.casts ?? []).some((cast) => cast.memberId === memberId);
   const snapshot = getCalendarSnapshot();
@@ -4017,8 +4043,9 @@ function answerEventDetail(subject, today, question = "") {
     let days = [...new Set([subject.date, ...snapshotDays])].sort();
     const weekday = (date) => "日月火水木金土"[new Date(`${date}T00:00:00Z`).getUTCDay()];
     // 【R17】初日・最終日・N日目を聞かれたら、その日だけ（曜日は「水曜日」と書く）
-    const which = /初日|1日目|一日目|DAY\s*1/i.test(question) ? 0 : /最終日|最後の日/.test(question) ? days.length - 1 : /2日目|二日目|DAY\s*2/i.test(question) ? 1 : null;
-    if (which !== null && days[which]) return result(QA_STATUS.ANSWER, "eventWeekday", { text: `${subject.name}の${/初日|1日目|一日目|DAY\s*1/i.test(question) ? "初日" : /最終日|最後の日/.test(question) ? "最終日" : "2日目"}は、${formatQaDate(days[which])}（${weekday(days[which])}曜日）です。`, refs: [{ type: "date", id: days[which] }] });
+    // 【R24】「2DAYSの後半の日」「前半の日」も
+    const which = /初日|1日目|一日目|DAY\s*1|前半の日/i.test(question) ? 0 : /最終日|最後の日|後半の日/.test(question) ? days.length - 1 : /2日目|二日目|DAY\s*2/i.test(question) ? 1 : null;
+    if (which !== null && days[which]) return result(QA_STATUS.ANSWER, "eventWeekday", { text: `${subject.name}の${/初日|1日目|一日目|DAY\s*1|前半の日/i.test(question) ? "初日" : /最終日|最後の日|後半の日/.test(question) ? "最終日" : "2日目"}は、${formatQaDate(days[which])}（${weekday(days[which])}曜日）です。`, refs: [{ type: "date", id: days[which] }] });
     return result(QA_STATUS.ANSWER, "eventWeekday", { text: `${subject.name}は、${days.map((date) => `${formatQaDate(date)}（${weekday(date)}）`).join("・")}です。`, links: [{ label: "カレンダーで見る", target: { kind: "calendar", date: subject.date } }] });
   }
   const live = LIVE_EVENTS.find((event) => event.startDate <= subject.date && subject.date <= (event.endDate ?? event.startDate));
@@ -4283,8 +4310,9 @@ const SONG_ATTRIBUTE_WORDS = /センター|シングル|アルバム|収録|発�
 function pickEventDay(rawText, refs) {
   const raw = String(rawText ?? "").normalize("NFKC");
   const nth = /([1-4])日目|DAY\s*([1-4])/i.exec(raw);
-  const wantFirst = /初日|一日目/.test(raw);
-  const wantLast = /最終日|千秋楽/.test(raw);
+  // 【R24】「2DAYSの後半の日」「前半の日」：2日間の予定の後の日・前の日
+  const wantFirst = /初日|一日目|前半の日|前の日のほう|先の日/.test(raw);
+  const wantLast = /最終日|千秋楽|後半の日|後の日|あとの日|2日目の方/.test(raw);
   if (!nth && !wantFirst && !wantLast) return null;
   const events = refs.filter((ref) => ref.type === "event" && /^\d{4}-\d{2}-\d{2}$/.test(ref.data?.date ?? ""));
   const dates = [...new Set(events.map((ref) => ref.data.date))].sort();
@@ -4350,10 +4378,12 @@ function answerMemberChoice(memberIds, rawText, today) {
   const note = `前の答えの${members.map((member) => member.name).join("・")}から選んでいます。`;
   let picked = null;
   let reason = "";
-  if (/卒業/.test(raw)) {
+  // 【R24】「まだ卒業してない」「卒業していない」は今のメンバー（卒業の否定）
+  const graduationNegated = /卒業(して|し)?(い)?(ない|なかった|ません)|卒業(前|まだ)|まだ卒業/.test(raw);
+  if (/卒業/.test(raw) && !graduationNegated) {
     picked = members.filter((member) => member.status === MEMBER_STATUS.GRADUATED);
     reason = "卒業している";
-  } else if (/現役|今も|残って/.test(raw)) {
+  } else if (/現役|今も|残って/.test(raw) || graduationNegated) {
     picked = members.filter((member) => member.status === MEMBER_STATUS.ACTIVE);
     reason = "今のメンバー";
   } else if (/年上|お姉さん|早く生まれ/.test(raw) || /年下|若い|遅く生まれ/.test(raw)) {
@@ -4625,7 +4655,24 @@ export function answerQuestion(text, options = {}) {
   // 【R22】「その曲と恋人以上、好き未満は、どっちが先？」「それと劇薬中毒だと、どっちが多い？」：指す言葉と名前を挙げた曲の2つ。
   // 指す言葉を前の答えの曲名に置きかえて、名前を挙げた2曲の質問として読む（名前を挙げた曲が1つで、前の答えの曲と違うときだけ）
   let namedPairRewritten = false;
-  const pairPointer = conversation ? /(その|この|さっきの)曲(?=と|や)|^(じゃあ|では)?[、,\s]*それ(?=と|や)/.exec(String(text ?? "").normalize("NFKC")) : null;
+  // 【R24】「その表題曲とさっきの曲、MVが先に出たのは？」：指す言葉が2つ。「その〜」は前の答えの曲、「さっきの〜」はそれより前に話した別の曲
+  const twoPointers = conversation ? /(その|この)(表題曲|曲|カップリング曲?)(と|や)[、,\s]*(さっきの|前の|最初の|1つ前の)(曲)/.exec(String(text ?? "").normalize("NFKC")) : null;
+  if (twoPointers) {
+    const recentSong = conversation.lastAnswerSongId ?? (conversation.subject?.kind === QA_SUBJECT_KIND.SONG ? conversation.subject.ids?.[0] : null);
+    const songOfTurn = (turn) => {
+      const ids = [...new Set(turn?.frame?.byKind?.songs ?? [])];
+      if (ids.length) return ids.length === 1 ? ids[0] : null;
+      const asked = parseQuestion(turn?.effectiveQuestion ?? turn?.question ?? "").songIds;
+      return asked.length === 1 ? asked[0] : null;
+    };
+    const earlierSong = (conversation.dialog?.turns ?? []).map(songOfTurn).find((id) => id && id !== recentSong) ?? null;
+    if (recentSong && earlierSong && SONG_BY_ID.has(recentSong) && SONG_BY_ID.has(earlierSong)) {
+      const normalized = String(text).normalize("NFKC");
+      text = `${normalized.slice(0, twoPointers.index)}「${SONG_BY_ID.get(recentSong).title}」と「${SONG_BY_ID.get(earlierSong).title}」${normalized.slice(twoPointers.index + twoPointers[0].length)}`;
+      namedPairRewritten = true;
+    }
+  }
+  const pairPointer = conversation && !namedPairRewritten ? /(その|この|さっきの)曲(?=と|や)|^(じゃあ|では)?[、,\s]*それ(?=と|や)/.exec(String(text ?? "").normalize("NFKC")) : null;
   if (pairPointer) {
     const pointedSongId = conversation.lastAnswerSongId ?? (conversation.subject?.kind === QA_SUBJECT_KIND.SONG ? conversation.subject.ids?.[0] : null);
     const named = parseQuestion(text).songIds;
@@ -4663,6 +4710,8 @@ export function answerQuestion(text, options = {}) {
   }
   todayForActivities = today;
   setSetlistFilterToday(today);
+  // 【R24】答える前の会話の状態（「この曲のコールを覚えたい」の「この曲」を、答えたあとの状態ではなく前の答えで決めるため）
+  const navBefore = conversation ? { songId: conversation.lastAnswerSongId ?? (conversation.subject?.kind === QA_SUBJECT_KIND.SONG ? conversation.subject.ids?.[0] ?? null : null), memberId: conversation.lastAnswerMemberId ?? (conversation.subject?.kind === QA_SUBJECT_KIND.MEMBER ? conversation.subject.ids?.[0] ?? null : null), liveId: conversation.selectedLiveId ?? null } : null;
   // 【R20→R21】「（一覧を指す言葉＋聞くこと）を、（性質）の順に並べて」：一覧の質問として答えてから、比べる性質の表で並べる（js/qaCompare.js）
   const sortRequest = options.noSortSplit ? null : splitSortClause(text);
   if (sortRequest) text = sortRequest.question;
@@ -4726,6 +4775,40 @@ export function answerQuestion(text, options = {}) {
           contextNote = framed.note;
           framedRoute = framed === picked ? "frame:pick" : framed.picked ? "frame:ordinal" : "frame:retry";
         }
+      }
+    }
+    // 【R24】公演の曲順の関係（「アンコール前の本編の最後」「アンコールの頭」「ダンストラック明け」「メドレーのあと」「ユニットのブロックの曲数」
+    //  「1部ではやったのに2部から外れた曲」「両方のセトリ」「曲数が多かった日」）：公演と関係を全部読めたときだけ、関係の表で答える（js/qaSetlistRel.js）
+    // 確かめている途中（候補が残っている）のときは使わない（返事の読み方に任せる）。会話の前の公演は「その日・その公演」と指したときだけ
+    if (!answer && !options.noSetlistRel && !(conversation?.pendingCandidates ?? []).length) {
+      const pointsPerf = /(その|この|同じ|さっきの)(日|公演|ライブ|コンサート|ステージ)/.test(original.raw.normalize("NFKC"));
+      const conversationPerfId = conversation && pointsPerf ? conversation.lastPerfId ?? conversation.recentPerfId ?? null : null;
+      const rel = answerSetlistRelation(original.raw, { memberIds: original.memberIds, conversationPerfId }) ?? answerPerformanceSetOp(original.raw, { memberIds: original.memberIds }) ?? (/^(その|この|それ|じゃあ)/.test(original.raw) ? null : answerPerformanceList(original.raw));
+      if (rel) {
+        answer = result(rel.status, rel.intent, { ...rel, guarded: true });
+        framedRoute = "setlistRel";
+      }
+    }
+    // 【R24】会話の中の一覧の操作（MV の公開日で選ぶ・ある曲の歌唱メンバーで人の一覧を絞る・曲の一覧の歌唱メンバーを合わせる）。js/qaListOps.js
+    if (!answer && (conversation?.lastResultSet || (conversation?.lastAnswerMemberIds ?? []).length >= 2) && !(conversation?.pendingCandidates ?? []).length) {
+      const listed = answerListOperation(original.raw, conversation, { songIdsIn: () => original.songIds });
+      if (listed) {
+        answer = result(listed.status, listed.intent, { ...listed, guarded: true });
+        contextNote = listed.contextNote ?? null;
+        framedRoute = "listOp";
+      }
+    }
+    // 【R24】曲の条件に、ほかの記録との関係（テレビで歌った回数・セトリに入った公演の数・MV の公開日と発売日・ある公演で歌われた）が入っている質問：
+    // 曲の条件の答え方で、全部の条件を組み合わせて答える（条件を全部読めたときだけ。読めなければ今までの流れ）
+    // 前の答えの一覧を指す質問（「さっきの3曲のうち」）・年が記録の時期を指す質問（「2025年以降のセトリ」）は、今までの流れに任せる
+    const relationRaw = original.raw.normalize("NFKC");
+    const pointsList = /(さっき|その|この|前の|それ)(の)?(\d+|[一二三四五六七八九])?(曲|中|うち|一覧|リスト)|^(その|この|それ|じゃあ|では)/.test(relationRaw);
+    const yearOfRecord = /\d{4}年(以降|以前|から|まで|より前|より後)?の(セトリ|セットリスト|ライブ|公演|テレビ|番組|音楽番組)/.test(relationRaw);
+    if (!answer && !pointsList && !yearOfRecord && hasSongRelationPhrase(original.raw)) {
+      const conditioned = answerSongConditions(original, today);
+      if (conditioned && conditioned.status === QA_STATUS.ANSWER) {
+        answer = result(conditioned.status, conditioned.intent, { ...conditioned, guarded: true, handled: [...(conditioned.handled ?? []), "songRelation"] });
+        framedRoute = "songRelation";
       }
     }
     // 【R22】指す言葉を曲名に置きかえて2曲の質問にしたときは、前の話題（人）を足さない
@@ -5368,6 +5451,16 @@ export function answerQuestion(text, options = {}) {
     const picked = pickEventDay(parsed.raw, answer.refs ?? []);
     if (picked) answer = result(QA_STATUS.ANSWER, "eventDay", { ...answer, intent: "eventDay", text: picked.text, details: [String(answer.text ?? ""), ...(answer.details ?? [])], subjectDate: picked.date, answerDate: picked.date, refs: [picked.ref] });
   }
+  // 【R24】画面の案内だけを求める質問（「Be Selfishのコールを覚えたい」「幕張周辺の聖地」「9周年の思い出を残したい」）：
+  // ふつうの答えがその画面の中身に答えていないときだけ、どの画面で見られるかを答えて、その画面を開くボタンを付ける（js/qaActions.js）
+  // 画面から聞いた質問（会話あり）だけ。中で分けて聞き直す質問（会話なし）には使わない（速さのため）
+  if (!options.noNavigation && (conversation || options.withSources)) {
+    const navigation = answerNavigationRequest(original.raw, answer, { parsed, before: navBefore });
+    if (navigation) {
+      answer = result(QA_STATUS.ANSWER, navigation.intent, { text: navigation.text, actions: navigation.actions, answerSongId: navigation.actions[0].params.songId ?? answer.answerSongId ?? null, selectedLiveId: navigation.actions[0].params.liveId ?? undefined, evidence: [evidence("アプリの画面の案内（アプリに登録されているデータ）")], guarded: true });
+      route = `nav:${navigation.screen}`;
+    }
+  }
   const keepContext = answer.status === QA_STATUS.NOT_FOUND && answer.intent === "droppedCondition";
   if (conversation && !keepContext && [QA_STATUS.ANSWER, QA_STATUS.NOT_FOUND].includes(answer.status)) rememberRefTurn(conversation, refsFromAnswer(answer, parsed, { whoAsked: /誰|だれ|メンバー|どの子|人は|人って/.test(parsed.raw) }), { intent: answer.intent, question: parsed.raw });
   // 【R17】候補を出して確かめたときは、その候補を覚える（次の返事で選べるように）。それ以外の答えのあとは消す
@@ -5409,9 +5502,15 @@ export function answerQuestion(text, options = {}) {
   activeBind = previousBind;
   applyBind(activeBind);
   const ended = typeof performance !== "undefined" ? performance.now() : Date.now();
+  // 【R24】アプリ内の案内（CONTRACTS C）と、答えの出典（データのファイルと記録の id）
+  // 中で分けて聞き直す質問（会話なし）には、案内と出典を作らない（外の答えで作る。速さのため）
+  const topLevel = Boolean(conversation || options.withSources);
+  const actions = answer.actions?.length ? answer.actions : topLevel ? buildQaActions(answer, { question: original.raw, parsed, before: navBefore }) : [];
   return {
     ...answer,
     frame,
+    actions,
+    sources: topLevel ? deriveAnswerSources(answer, frame) : [],
     trace: {
       entities: original.entities.map((entity) => `${entity.kind}:${entity.term}${(entity.ids ?? []).length > 1 ? `(${entity.ids.length})` : ""}`),
       followUp: route?.startsWith("followUp") ? route.slice(9) : null,
