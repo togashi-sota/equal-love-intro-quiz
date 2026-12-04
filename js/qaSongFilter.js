@@ -220,8 +220,22 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
     add({ key: "oriconTop", label: "オリコン週間シングルランキングで1位", test: (song) => song.category === CATEGORY.TITLE_TRACK && topWorks.has(song.workId) });
   }
   // 発売の時期（年・比べ方）
-  const yearCompare = /((?:19|20)\d{2})年(?:\s*(\d{1,2})月)?(以前|以降|より前|より後|まで|から)(に)?(出た|発売|リリース|の)?/.exec(raw);
-  if (yearCompare) {
+  // 【R25】「2022年から2024年の間」「2021年〜2023年」「2022年から2024年まで」：両方の年を含む期間（「から」だけを読んで後ろの年を落とさない）
+  // 発売の言い方（出た・発売・リリース・配信）が続くときだけ（「2024年1月のライブ」「2023年から2024年のセトリ」は発売の期間ではない）
+  const yearRange = /((?:19|20)\d{2})年(?:\s*(\d{1,2})月)?\s*(?:から|〜|~|－)\s*((?:19|20)\d{2})年(?:\s*(\d{1,2})月)?(?:の間|までの間|まで|にかけて)?(?:に)?(?:出た|出て|発売|リリース|配信)/.exec(raw);
+  // 【R25】「2017年12月に出た」：その年のその月
+  const yearMonth = yearRange ? null : /((?:19|20)\d{2})年\s*(\d{1,2})月(?:に)?(?:出た|出て|発売|リリース|配信)/.exec(raw);
+  const yearCompare = yearRange || yearMonth ? null : /((?:19|20)\d{2})年(?:\s*(\d{1,2})月)?(以前|以降|より前|より後|まで|から)(に)?(出た|発売|リリース|の)?/.exec(raw);
+  if (yearRange) {
+    const [, y1, m1, y2, m2] = yearRange;
+    const start = `${y1}-${m1 ? String(m1).padStart(2, "0") : "01"}-01`;
+    const end = `${y2}-${m2 ? String(m2).padStart(2, "0") : "12"}-31`;
+    add({ key: "release", op: "range", label: `${y1}年${m1 ? `${Number(m1)}月` : ""}〜${y2}年${m2 ? `${Number(m2)}月` : ""}に発売`, test: (song) => Boolean(song.releaseDate) && song.releaseDate >= start && song.releaseDate <= end }, true);
+  } else if (yearMonth) {
+    const [, y, m] = yearMonth;
+    const prefix = `${y}-${String(m).padStart(2, "0")}`;
+    add({ key: "release", label: `${y}年${Number(m)}月に発売`, test: (song) => String(song.releaseDate ?? "").startsWith(prefix) });
+  } else if (yearCompare) {
     const [, y, m, opWord] = yearCompare;
     const start = `${y}-${m ? String(m).padStart(2, "0") : "01"}-01`;
     const end = m ? `${y}-${String(m).padStart(2, "0")}-31` : `${y}-12-31`;

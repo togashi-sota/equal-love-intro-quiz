@@ -94,6 +94,12 @@ import { buildQaActions, answerNavigationRequest } from "./qaActions.js";
 // 【v437 海外の聖地】海外の聖地・海外で撮影した MV・海外のライブ（js/qaSeichiOverseas.js）
 import { answerSeichiOverseas } from "./qaSeichiOverseas.js";
 import { deriveAnswerSources } from "./qaSources.js";
+import { answerStatusQuestion, readStatusAsk, statusLeadForRefs } from "./qaStatus.js";
+import { answerSeichiQuestion } from "./qaSeichiAsk.js";
+import { answerMemberCommon } from "./qaMemberCommon.js";
+import { answerMemberSetQuestion } from "./qaMemberSets.js";
+import { findClausePivots, resolveClauseChain, askedKindOfPivots, providesKind } from "./qaClauseChain.js";
+import { answerLiveFact } from "./qaRecords.js";
 import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList } from "./qaSetlistRel.js";
 import { hasSongRelationPhrase } from "./qaSongFilter.js";
 import { answerListOperation } from "./qaListOps.js";
@@ -4599,6 +4605,18 @@ function combineMappedAnswers(parts) {
   return result(QA_STATUS.NOT_FOUND, parts[0].answer.intent, { ...fields, reason: "noData" });
 }
 
+// 【R25】状態の質問の指す言葉（「その曲」「それ」）を、前の答えの曲名に置きかえる。指す言葉が無ければそのまま。置きかえられなければ null
+function statusQuestionText(rawText, conversation) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  const pointer = /(その|この|さっきの)(曲|MV|ミュージックビデオ)|^(じゃあ)?[、,\s]*(それ|これ)(って|は|の)/.exec(raw);
+  if (!pointer) return /(その|この)(ライブ|公演|コンサート|番組|放送|CM|仕事|活動|人|子)/.test(raw) ? null : raw;
+  const songId = conversation?.lastAnswerSongId ?? (conversation?.subject?.kind === QA_SUBJECT_KIND.SONG ? conversation.subject.ids?.[0] : null);
+  const song = songId ? SONG_BY_ID.get(songId) : null;
+  if (!song) return null;
+  const replaced = pointer[1] ? (pointer[2] === "曲" ? `「${song.title}」` : `「${song.title}」の${pointer[2]}`) : `「${song.title}」${pointer[5]}`;
+  return `${raw.slice(0, pointer.index)}${pointer[3] ?? ""}${replaced}${raw.slice(pointer.index + pointer[0].length)}`;
+}
+
 export function answerQuestion(text, options = {}) {
   const started = typeof performance !== "undefined" ? performance.now() : Date.now();
   const today = options.today ?? getTodayInJapan();
@@ -4780,6 +4798,50 @@ export function answerQuestion(text, options = {}) {
           contextNote = framed.note;
           framedRoute = framed === picked ? "frame:pick" : framed.picked ? "frame:ordinal" : "frame:retry";
         }
+      }
+    }
+    // 【R25】状態を聞く質問（「もう終わった？」「今も続いてる？」「もう発売されてる？」「確定してる情報？」）：
+    // どの記録の話か1つに決まれば、状態の言葉（開催予定・発売済み・継続中・終了・推定 など）を答えの頭に置いて答える（js/qaStatus.js）。
+    // 指す言葉（その曲・それ）は前の答えの曲に置きかえる（置きかえられなければ使わない）。確かめている途中のときは使わない
+    if (!answer && !options.noStatus && !(conversation?.pendingCandidates ?? []).length && readStatusAsk(original.raw)) {
+      const statusText = statusQuestionText(original.raw, conversation);
+      const statusParsed = statusText ? parseQuestion(statusText) : null;
+      const state = statusParsed ? answerStatusQuestion(statusText, { today, memberIds: statusParsed.memberIds, songIds: statusParsed.songIds }) : null;
+      if (state) {
+        answer = result(state.status, state.intent, { ...state, guarded: true });
+        if (statusText !== original.raw.normalize("NFKC")) contextNote = "前の答えの曲について答えています。";
+        framedRoute = "status";
+      }
+    }
+    // 【R25】聖地を場所から引く質問（場所→MV の曲・その場所は聖地か）・曲の撮影地の数・同じ県で撮った曲・訪問をおすすめしない場所の行き方・
+    // データに無い場所（js/qaSeichiAsk.js）。指す言葉で始まる続きの質問には使わない（続きの読み方に任せる）
+    // 【v437 海外の聖地】海外の場所・海外の撮影・海外のライブの質問は js/qaSeichiOverseas.js（decide の中）が答える（ここは国内の場所）
+    if (!answer && !options.noSeichiAsk && !/^(じゃあ|では)?[、,\s]*(その|この|それ|そこ|あれ)/.test(original.raw.normalize("NFKC")) && !answerSeichiOverseas(original)) {
+      const seichi = answerSeichiQuestion(original.raw, { songIds: original.songIds, memberIds: original.memberIds });
+      if (seichi) {
+        answer = result(seichi.status, seichi.intent, { ...seichi, guarded: true });
+        framedRoute = "seichiAsk";
+      }
+    }
+    // 【R25】メンバー同士の共通点・違い（「X と出身がかぶってるメンバー」「A と B、血液型と星座はそれぞれ同じ？」）（js/qaMemberCommon.js）。
+    // 「その2人」は前の答えの2人。名前・性質・「同じ／違う」を全部読めたときだけ
+    if (!answer && !options.noMemberCommon) {
+      const pointsPair = conversation && /(その|この|さっきの)(2人|二人|ふたり|人たち)/.test(original.raw.normalize("NFKC")) && (conversation.lastAnswerMemberIds ?? []).length === 2;
+      const commonIds = original.memberIds.length ? original.memberIds : pointsPair ? conversation.lastAnswerMemberIds : [];
+      const common = commonIds.length ? answerMemberCommon(original.raw, { memberIds: commonIds, names: [...(original.entities ?? []).map((entity) => entity.term), ...(pointsPair ? ["その2人", "この2人", "さっきの2人", "その二人", "そのふたり", "このふたり"] : [])] }) : null;
+      if (common) {
+        answer = result(common.status, common.intent, { ...common, guarded: true });
+        if (!original.memberIds.length) contextNote = "前の答えの2人について答えています。";
+        framedRoute = "memberCommon";
+      }
+    }
+    // 【R25】記録（CM・企業コラボ・個人活動・舞台・声優）で人を集める集合：和（AかBのどちらか）・積（AにもBにも）・差（Aのうち、Bには入っていない）・
+    // 絞る（Aのうち、卒業した人）。1つずつの記録の言い方が記録に決まるときだけ（js/qaMemberSets.js）
+    if (!answer && !options.noMemberSet && !/^(じゃあ|では)?[、,\s]*(その|この|それ|さっき)/.test(original.raw.normalize("NFKC"))) {
+      const memberSet = answerMemberSetQuestion(original.raw);
+      if (memberSet) {
+        answer = result(memberSet.status, memberSet.intent, { ...memberSet, guarded: true });
+        framedRoute = "memberSet";
       }
     }
     // 【R24】公演の曲順の関係（「アンコール前の本編の最後」「アンコールの頭」「ダンストラック明け」「メドレーのあと」「ユニットのブロックの曲数」
@@ -5425,6 +5487,39 @@ export function answerQuestion(text, options = {}) {
         }
       }
     }
+    // 【R25】ライブの会場・日にちを聞いたのに答えが決まらなかったとき：ライブの特徴（年・周年・ツアーの種類・追加公演）で1つに決まれば答える
+    // （ふつうの答え方の後ろにだけ置く。会話の続き・「あと何日」「発表されたのは」などの質問には使わない）
+    if (answer.status !== QA_STATUS.ANSWER && !options.noLiveFact && !contextNote && !/^(じゃあ|では)?[、,\s]*(その|この|それ|そこ|あれ)/.test(original.raw.normalize("NFKC"))) {
+      const liveFact = answerLiveFact(original.raw);
+      if (liveFact) {
+        answer = result(liveFact.status, liveFact.intent, { ...liveFact, guarded: true });
+        route = "liveFact";
+        guard = null;
+      }
+    }
+    // 【R25】名詞を飾る節（「〜が出た年」「〜の最後の曲」「〜でセンターだった人」「〜が入ってるシングル」）を、節を1問として先に答えて置きかえ、
+    // 残りを1問として答える（js/qaClauseChain.js）。ふつうの答えが「答え」でない・最後に聞いていること（出身・会場・曲・いつ・何回）を持たない・
+    // 節が指すもの（1つ目の段の答え）に触れていないときだけ使う。どの段も1つに決まり、最後が「答え」のときだけ
+    const chainDepth = options.chainDepth ?? 0;
+    if (!options.noClauseChain && chainDepth < 3 && !(conversation?.pendingCandidates ?? []).length && !/^(じゃあ|では)?[、,\s]*(その|この|それ|さっき|そこ)/.test(original.raw.normalize("NFKC"))) {
+      const pivots = findClausePivots(original.raw);
+      if (pivots.length) {
+        const tail = pivots[pivots.length - 1].rest;
+        const tailKind = askedKindOfPivots(pivots);
+        const missesKind = tailKind && !providesKind(answer, tailKind, original.raw, tail);
+        // ふつうの答えが「答え」でない、または最後に聞いていること（出身・会場・曲・いつ・何回）を新しい値として持っていないときだけ
+        if (answer.status !== QA_STATUS.ANSWER || missesKind) {
+          // 置きかえた質問がライブの会場・日にちを聞くときは、ライブの特徴で1つに決まる答え（answerLiveFact）を先に使う
+          const chained = resolveClauseChain(original.raw, (question, depth) => answerLiveFact(question) ?? answerQuestion(question, { today, chainDepth: chainDepth + depth, noNavigation: true }));
+          if (chained) {
+            answer = { ...chained.answer, guarded: true };
+            contextNote = chained.note;
+            route = `clauseChain:${chained.steps.length}`;
+            guard = null;
+          }
+        }
+      }
+    }
     // 【R15】答えを確定できなかったときだけ、関連する登録情報（答えとは別の欄。弱い候補は出さない）
     if ([QA_STATUS.UNKNOWN, QA_STATUS.NOT_FOUND].includes(answer.status) && !["privacy", "speculation", "empty", "fanClub", "liveCapacity"].includes(answer.intent)) {
       // 全体検索の候補と同じものは重ねて出さない
@@ -5456,11 +5551,26 @@ export function answerQuestion(text, options = {}) {
     const picked = pickEventDay(parsed.raw, answer.refs ?? []);
     if (picked) answer = result(QA_STATUS.ANSWER, "eventDay", { ...answer, intent: "eventDay", text: picked.text, details: [String(answer.text ?? ""), ...(answer.details ?? [])], subjectDate: picked.date, answerDate: picked.date, refs: [picked.ref] });
   }
+  // 【R25】「始球式をやったことがあるメンバー」「地元の大使をしているメンバー」：ふつうの答えが登録の文から探しただけ（弱い答え）・見つからないときは、
+  // 個人活動の記録の種類（始球式・大使）で人を集める（js/qaMemberSets.js）
+  if ((answer.intent === "memberTextSearch" || [QA_STATUS.UNKNOWN, QA_STATUS.NOT_FOUND].includes(answer.status)) && !options.noMemberSet && !/^(じゃあ|では)?[、,\s]*(その|この|それ|さっき)/.test(original.raw.normalize("NFKC")) && !contextNote) {
+    const single = answerMemberSetQuestion(original.raw, { allowSingle: true });
+    if (single) {
+      answer = result(single.status, single.intent, { ...single, guarded: true });
+      route = "memberSet:single";
+    }
+  }
+  // 【R25】状態を聞く質問（「もう終わった？」「今も続いてる？」）で、ふつうの答えが記録（個人活動・CM・声優・舞台）を使って答えたとき：
+  // その記録の状態（継続中・終了・放送予定 など）の文を答えの頭に足す（答えの中身は変えない）
+  if (answer.status === QA_STATUS.ANSWER && answer.intent !== "recordStatus" && readStatusAsk(original.raw)) {
+    const lead = statusLeadForRefs(answer.refs, today, original.raw);
+    if (lead) answer = { ...answer, text: `${lead.text} ${answer.text}`, statusLabel: lead.label };
+  }
   // 【R24】画面の案内だけを求める質問（「Be Selfishのコールを覚えたい」「幕張周辺の聖地」「9周年の思い出を残したい」）：
   // ふつうの答えがその画面の中身に答えていないときだけ、どの画面で見られるかを答えて、その画面を開くボタンを付ける（js/qaActions.js）
   // 画面から聞いた質問（会話あり）だけ。中で分けて聞き直す質問（会話なし）には使わない（速さのため）
   if (!options.noNavigation && (conversation || options.withSources)) {
-    const navigation = answerNavigationRequest(original.raw, answer, { parsed, before: navBefore });
+    const navigation = answerNavigationRequest(original.raw, answer, { parsed, before: navBefore, today });
     if (navigation) {
       answer = result(QA_STATUS.ANSWER, navigation.intent, { text: navigation.text, actions: navigation.actions, answerSongId: navigation.actions[0].params.songId ?? answer.answerSongId ?? null, selectedLiveId: navigation.actions[0].params.liveId ?? undefined, evidence: [evidence("アプリの画面の案内（アプリに登録されているデータ）")], guarded: true });
       route = `nav:${navigation.screen}`;
@@ -5510,7 +5620,7 @@ export function answerQuestion(text, options = {}) {
   // 【R24】アプリ内の案内（CONTRACTS C）と、答えの出典（データのファイルと記録の id）
   // 中で分けて聞き直す質問（会話なし）には、案内と出典を作らない（外の答えで作る。速さのため）
   const topLevel = Boolean(conversation || options.withSources);
-  const actions = answer.actions?.length ? answer.actions : topLevel ? buildQaActions(answer, { question: original.raw, parsed, before: navBefore }) : [];
+  const actions = answer.actions?.length ? answer.actions : topLevel ? buildQaActions(answer, { question: original.raw, parsed, before: navBefore, today }) : [];
   return {
     ...answer,
     frame,
