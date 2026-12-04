@@ -184,6 +184,8 @@ export function buildReviewCandidates({ newsData, registeredNumbers = new Set(),
 }
 
 // 毎日の Issue（＝LOVE 最新情報の知らせ）に足す文。新しい候補が無ければ空文字
+// 【2026-12-04 v437】毎日の手順（find-candidates.mjs）は、索引の台帳で「新しく見つけたもの」を決める js/autoFeedCore.js の describeAutoFeedForIssue に移った。
+// これは前の形（項目の fetchedAt で新しいかを決める）のまま残す（テストと、手元で候補だけを見るとき用）
 export function describeCandidatesForIssue(result) {
   const fresh = (result?.candidates ?? []).filter((candidate) => candidate.isNew);
   if (fresh.length === 0) return "";

@@ -26,6 +26,12 @@ export async function runAutoLiveMvTests() {
     isAutoLiveTitle("TOKYO IDOL FESTIVAL 2027 出演"),
     isAutoLiveTitle("ライブビューイング"),
   ], [true, true, true, false, false, false, false], "ライブ自動：単独・ツアー・周年・卒業コンサートだけ（お渡し会・サイン会・イベント出演・中継は入れない）");
+  // 【2026-12-04 v437】実際の公式 SCHEDULE にあった、メンバー個人のほかの作品への出演（＝LOVE のライブではない）は入れない。＝LOVE のメンバーのソロ公演は入れる
+  assertEqual([
+    isAutoLiveTitle("「シャインポスト ひまわりシンフォニー feat. ゆらゆらシスターズ Virtual LIVE 2027 “Another Journey”」※齋藤樹愛羅"),
+    isAutoLiveTitle("＝LOVE 諸橋沙夏 2nd Solo concert ～ Serenade For You ～埼玉県・さいたま市文化センター"),
+    isAutoLiveTitle("＝LOVE 10周年記念コンサート ※＝LOVE"),
+  ], [false, true, true], "ライブ自動：題に ＝LOVE が無く「※メンバー名」だけの出演（ほかの作品のライブ）は入れない");
   assertEqual(liveGroupKey("＝LOVE 全国ツアー2027「テストツアー」大阪公演") === liveGroupKey("＝LOVE 全国ツアー2027「テストツアー」名古屋公演（DAY2）"), true, "ライブ自動：同じツアーの会場違いは同じかぎ");
 
   const today = "2027-03-10";

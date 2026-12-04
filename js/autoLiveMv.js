@@ -25,7 +25,15 @@ export const AUTO_LIVE_RECENT_DAYS = 60;
 
 export function isAutoLiveTitle(title) {
   const text = String(title ?? "").normalize("NFKC");
-  return LIVE_INCLUDE.test(text) && !LIVE_EXCLUDE.test(text);
+  return LIVE_INCLUDE.test(text) && !LIVE_EXCLUDE.test(text) && !isMemberOutsideAppearance(text);
+}
+
+// 【2026-12-04 v437】メンバー個人のほかの作品への出演（題の後ろに「※メンバー名」があり、題に ＝LOVE が無い）。
+// 実例：「シャインポスト … Virtual LIVE 2027 …」※齋藤樹愛羅（公式 SCHEDULE のライブ/イベント）。＝LOVE のライブではないので、
+// 自動の「公式で発表されたライブ」・推しフォトスタジオの公演には入れない（カレンダーには今までどおり出る）
+export function isMemberOutsideAppearance(title) {
+  const text = String(title ?? "").normalize("NFKC");
+  return /※/.test(text) && !/=LOVE|イコラブ/i.test(text);
 }
 
 // 1つのツアーを会場ごとに分けすぎないための、まとめのかぎ（「」の中があればそれ、無ければ括弧・日目・公演名の後ろを除いた題）
