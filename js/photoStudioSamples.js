@@ -4,8 +4,8 @@
 // canvas に入れるのは、アプリの中（assets/samples/）に置いた画像だけ（外のサイトの画像は入れない）。
 // 一覧が空・画像が読めない（オフラインで、まだ一度も読んでいない など）ときは、アプリの中で描いたイラストの見本に戻る。
 import { PHOTO_STUDIO_SAMPLES } from "./data/photoStudioSamples.js";
-import { FRAMES, defaultFrameSettings } from "./photoFrameModel.js";
-import { renderFramePreview } from "./photoFrameRender.js";
+import { FRAMES, CLASSIC_FRAME_IDS, defaultFrameSettings, defaultCollageSettings, frameById } from "./photoFrameModel.js";
+import { renderFramePreview, renderCollagePreview, loadFrameFonts } from "./photoFrameRender.js";
 import { h } from "./photoDom.js";
 
 export function listSamples() {
@@ -98,8 +98,13 @@ export async function loadSamplePhoto(index = 0, { samples = PHOTO_STUDIO_SAMPLE
 }
 
 // 出典の表示（作者・ライセンス・元のページ）。CC BY は作者名とライセンスが必須
-export function creditLine(sample) {
+export function creditLine(sample, { short = false } = {}) {
   if (!sample) return null;
+  if (short) {
+    // 完成例の下の短い出典（作者・ライセンス・元のページ・改変）。題名は「このモードについて」の出典に出す
+    const link = (href, text) => h("a", { href, target: "_blank", rel: "noopener noreferrer", text });
+    return h("span", { class: "ps-credit-item" }, `${sample.author}／`, sample.licenseUrl ? link(sample.licenseUrl, sample.license) : sample.license, "／", link(sample.sourceUrl, "元のページ"), "（縮小・デザインを付けて表示）");
+  }
   const link = (href, text) => h("a", { href, target: "_blank", rel: "noopener noreferrer", text });
   return h(
     "span",
@@ -109,7 +114,7 @@ export function creditLine(sample) {
     "／",
     link(sample.sourceUrl, "元のページ（Wikimedia Commons）"),
     // フレームを付けて見せるのは「改変」にあたるため、そう書き添える（CC BY の決まり。CC0・PD も同じ形で載せる）
-    "（フレームを付けて表示）",
+    "（縮小・フレームを付けて表示）",
   );
 }
 
@@ -124,7 +129,7 @@ export function frameSampleStrip({ id = "ps-sample-strip", sampleIndex = 0, onPi
   const credit = h("div", { class: "ps-sample-credit" });
   const wrap = h("div", { class: "ps-sample" }, strip, credit);
   loadSamplePhoto(sampleIndex).then((photo) => {
-    FRAMES.forEach((frame) => {
+    FRAMES.filter((frame) => CLASSIC_FRAME_IDS.includes(frame.id)).forEach((frame) => {
       const canvas = h("canvas", { class: "ps-sample-canvas", "aria-hidden": "true" });
       const settings = defaultFrameSettings(frame.id, { date: "2026-12-03" });
       if (frame.text) settings.text = { ...settings.text, show: true, title: "思い出の日", sub: "" };
@@ -135,4 +140,110 @@ export function frameSampleStrip({ id = "ps-sample-strip", sampleIndex = 0, onPi
     credit.replaceChildren(photo.sample ? h("p", { class: "ps-credit" }, "見本の写真：", creditLine(photo.sample)) : h("p", { class: "ps-credit", text: "見本はイラストです。あなたの写真を選ぶと、その写真で見本が出ます。" }));
   });
   return wrap;
+}
+
+// ---- 【v437】トップの「完成例」：大きく・横にスワイプで切りかえる ----
+// どれもアプリの中の自由な写真（出典は各スライドの下）に、アプリのオリジナルのデザインを付けたもの。
+// 推しメンを登録していれば、その人の名前と推しの色で見せる（自分の推しで「こうなる」が分かる）
+export const SHOWCASE = Object.freeze([
+  { frameId: "live", label: "ライブ参戦記念カード", photos: ["stage_warm_crowd.jpg"], text: { title: "ツアーファイナル", place: "アリーナ公演", note: "一生の思い出！" }, oshi: true },
+  { frameId: "oshicard", label: "推しメンカード", photos: ["stage_pink_purple_waiting.jpg"], text: { note: "ずっと応援してるよ" }, oshi: true },
+  { frameId: "seichi", label: "聖地巡礼の記念カード", photos: ["seichi_haraoka_pier.jpg"], text: { title: "海辺の聖地めぐり", sub: "好きな曲の景色", note: "同じ景色を見られた！" } },
+  { frameId: "matome", label: "推し活まとめ（2〜4枚）", photos: ["stage_warm_crowd.jpg", "stage_blue_smoke.jpg", "venue_k_arena_yokohama_night.jpg"], text: { title: "今日の推し活", sub: "ライブ → 夜の会場" } },
+  { frameId: "stage", label: "ステージライト", photos: ["stage_blue_smoke.jpg"], text: { show: true, title: "LIVE NIGHT" } },
+]);
+
+function sampleByFile(name) {
+  return PHOTO_STUDIO_SAMPLES.find((item) => item.file.endsWith(`/${name}`)) ?? null;
+}
+
+const photoCache = new Map();
+function loadSampleByFile(name) {
+  if (!photoCache.has(name)) {
+    const index = PHOTO_STUDIO_SAMPLES.findIndex((item) => item.file.endsWith(`/${name}`));
+    photoCache.set(name, index >= 0 ? loadSamplePhoto(index) : loadSamplePhoto(-1, { samples: [] }));
+  }
+  return photoCache.get(name);
+}
+
+// 完成例の設定（日付は今日。推しメンがいればその名前と色）
+export function showcaseSettings(item, { oshi = null, date = "" } = {}) {
+  const base = item.photos.length >= 2 ? defaultCollageSettings(item.photos.length, item.frameId, { date }) : defaultFrameSettings(item.frameId, { date });
+  const text = { ...base.text, ...item.text };
+  const settings = { ...base, text };
+  if (item.oshi) {
+    if (oshi) {
+      settings.color = oshi.color;
+      settings.memberId = oshi.id;
+      text.member = oshi.name;
+    } else text.member = item.frameId === "oshicard" ? "わたしの推し" : "";
+  }
+  return settings;
+}
+
+// onUse(frameId)：［このデザインで作る］（写真を選ぶ）。makeUseButton(item, label) で呼んだ側がボタン（写真を選ぶ input）を作る
+export function designShowcase({ id = "ps-showcase", oshi = null, date = "", makeUseButton = null } = {}) {
+  const track = h("div", { class: "ps-showcase-track", role: "list", id: `${id}-track` });
+  const dots = h("div", { class: "ps-showcase-dots", role: "tablist", "aria-label": "完成例を切りかえる" });
+  const credit = h("p", { class: "ps-credit ps-showcase-credit", id: `${id}-credit` });
+  const prev = h("button", { type: "button", class: "ps-showcase-arrow ps-showcase-arrow--prev", "aria-label": "前の完成例", text: "‹" });
+  const next = h("button", { type: "button", class: "ps-showcase-arrow ps-showcase-arrow--next", "aria-label": "次の完成例", text: "›" });
+  const wrap = h("div", { class: "ps-showcase", id }, h("div", { class: "ps-showcase-viewport" }, track, prev, next), dots, credit);
+  const slides = SHOWCASE.map((item, index) => {
+    const frame = frameById(item.frameId);
+    const canvas = h("canvas", { class: "ps-showcase-canvas", role: "img", "aria-label": `完成例：${frame.label}` });
+    const slide = h(
+      "figure",
+      { class: "ps-showcase-slide", role: "listitem", dataset: { frame: item.frameId, index: String(index) } },
+      h("div", { class: "ps-showcase-art" }, canvas),
+      h("figcaption", { class: "ps-showcase-caption" }, h("span", { class: "ps-showcase-texts" }, h("b", { text: item.label }), h("small", { text: frame.hint })), makeUseButton ? makeUseButton(item, frame) : null),
+    );
+    track.append(slide);
+    dots.append(h("button", { type: "button", class: "ps-showcase-dot", role: "tab", "aria-label": `${index + 1}枚目：${frame.label}`, "aria-selected": index === 0 ? "true" : "false", onclick: () => scrollToSlide(index) }));
+    return { item, slide, canvas, drawn: false };
+  });
+  let current = 0;
+  // oshi は Promise でもよい（推しメンの設定を読み終えてから描く。読めなければ「わたしの推し」）
+  const oshiReady = Promise.resolve(oshi).catch(() => null);
+  const showCredit = () => {
+    const names = slides[current].item.photos;
+    const samples = [...new Set(names)].map(sampleByFile).filter(Boolean);
+    credit.replaceChildren(...(samples.length > 0 ? ["見本の写真：", ...samples.flatMap((sample, index) => [index > 0 ? "　" : null, creditLine(sample, { short: true })]).filter(Boolean)] : ["見本はイラストです。"]));
+  };
+  function scrollToSlide(index) {
+    const target = slides[Math.max(0, Math.min(slides.length - 1, index))].slide;
+    track.scrollTo?.({ left: target.offsetLeft - track.offsetLeft, behavior: "smooth" });
+  }
+  prev.addEventListener("click", () => scrollToSlide(current - 1));
+  next.addEventListener("click", () => scrollToSlide(current + 1));
+  const setCurrent = (index) => {
+    if (index === current || index < 0 || index >= slides.length) return;
+    current = index;
+    [...dots.children].forEach((dot, dotIndex) => dot.setAttribute("aria-selected", dotIndex === current ? "true" : "false"));
+    prev.disabled = current === 0;
+    next.disabled = current === slides.length - 1;
+    showCredit();
+    drawSlide(current + 1);
+  };
+  track.addEventListener("scroll", () => {
+    const width = track.clientWidth || 1;
+    setCurrent(Math.round(track.scrollLeft / width));
+  }, { passive: true });
+  prev.disabled = true;
+  // 見えている完成例と、その次だけを先に描く（画面を開いただけで全部を読まない）
+  async function drawSlide(index) {
+    const entry = slides[index];
+    if (!entry || entry.drawn) return;
+    entry.drawn = true;
+    const [photos, oshiValue] = await Promise.all([Promise.all(entry.item.photos.map(loadSampleByFile)), oshiReady]);
+    await loadFrameFonts();
+    const settings = showcaseSettings(entry.item, { oshi: oshiValue, date });
+    if (photos.length >= 2) renderCollagePreview(entry.canvas, settings, photos, { maxLong: 1000 });
+    else renderFramePreview(entry.canvas, settings, photos[0], { maxLong: 1000 });
+    entry.slide.dataset.ready = "1";
+    entry.slide.dataset.kind = photos.every((photo) => photo.sample) ? "photo" : "illustration";
+  }
+  showCredit();
+  drawSlide(0).then(() => drawSlide(1));
+  return { element: wrap, drawSlide, scrollToSlide, getCurrent: () => current };
 }

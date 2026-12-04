@@ -12,12 +12,22 @@ export const FRAME_SETTINGS_VERSION = 1;
 export const EXPORT_MAX_EDGE = 2048;
 export const EXPORT_MAX_PIXELS = 4_200_000;
 export const EXPORT_MIN_EDGE = 1080; // 小さな写真でも、文字と飾りがぼやけない大きさ
-export const TITLE_MAX_LENGTH = 24;
+export const TITLE_MAX_LENGTH = 40; // 【v437】24 → 40（公演名が長いため。描くときは字を小さくして収める）
 export const SUB_MAX_LENGTH = 40;
+export const PLACE_MAX_LENGTH = 40;
+export const MEMBER_TEXT_MAX_LENGTH = 30;
+export const NOTE_MAX_LENGTH = 60;
 export const ZOOM_MAX = 4;
 
-// フレームの種類（最初の6種類。どれもアプリのオリジナルの絵。公式のロゴ・デザインは使わない）
+// フレームの種類。どれもアプリのオリジナルの絵（公式のロゴ・グッズの意匠・メンバーの画像は使わない）。
+// 【v437】用途のデザイン（purpose）を5つ足した：ライブ参戦記念・推しメンカード・聖地巡礼の記念・グッズの記録・推し活まとめ。
+//   album：保存するときの初めのアルバム（利用者があとで変えられる）。textPos：文字の欄の位置が決まっているデザイン
 export const FRAMES = Object.freeze([
+  { id: "live", label: "ライブ参戦記念", hint: "公演名・会場・参戦日", color: "#ff5fa2", bg: "#2a0f33", border: 2, space: 2, text: true, purpose: "live", album: "live", textPos: "bottom" },
+  { id: "oshicard", label: "推しメンカード", hint: "推しカラー・名前", color: "#ff6fa3", bg: "", border: 2, space: 2, text: true, purpose: "oshi", album: "other", textPos: "bottom" },
+  { id: "seichi", label: "聖地巡礼の記念", hint: "場所・訪問日・曲", color: "#3a9fb5", bg: "#fbf6ec", border: 2, space: 2, text: true, purpose: "seichi", album: "seichi", textPos: "bottom" },
+  { id: "goods", label: "グッズの記録", hint: "グッズ名・購入日", color: "#ff7fb0", bg: "#fffafc", border: 2, space: 2, text: true, purpose: "goods", album: "goods", textPos: "bottom" },
+  { id: "matome", label: "推し活まとめ", hint: "1日の写真2〜4枚", color: "#ff6fa3", bg: "#fff0f6", border: 2, space: 2, text: true, purpose: "matome", album: "event", textPos: "top" },
   { id: "simple", label: "シンプル", hint: "白・黒・余白なし", color: "#f2c6d9", bg: "#ffffff", border: 0, space: 2, text: false },
   { id: "pink", label: "ピンク", hint: "パール・ハート・リボン", color: "#ff6fa3", bg: "#ffe1ee", border: 2, space: 2, text: false },
   { id: "stage", label: "ステージライト", hint: "紫とピンクの光・きらめき", color: "#c56bff", bg: "#170b2e", border: 1, space: 2, text: false },
@@ -26,13 +36,21 @@ export const FRAMES = Object.freeze([
   { id: "card", label: "フォトカード", hint: "タイトル・名前・記念日", color: "#c9a063", bg: "#fffaf4", border: 1, space: 2, text: true },
 ]);
 export const FRAME_IDS = FRAMES.map((frame) => frame.id);
+export const PURPOSE_FRAME_IDS = FRAMES.filter((frame) => frame.purpose).map((frame) => frame.id);
+// v436 までの6種類（並べる順・テストで使う）
+export const CLASSIC_FRAME_IDS = FRAMES.filter((frame) => !frame.purpose).map((frame) => frame.id);
 
+export function isPurposeFrame(frameId) {
+  return PURPOSE_FRAME_IDS.includes(frameId);
+}
+
+// 比率は「何に使うか」で選ぶ（数字は小さく添える）。id は v436 までと同じ（保存してある作品の設定がそのまま読める）
 export const RATIOS = Object.freeze([
-  { id: "original", label: "元の写真" },
-  { id: "1:1", label: "1:1" },
-  { id: "4:5", label: "4:5" },
-  { id: "9:16", label: "9:16" },
-  { id: "16:9", label: "16:9" },
+  { id: "original", label: "元の比率", use: "そのまま" },
+  { id: "9:16", label: "ストーリー", use: "9:16" },
+  { id: "4:5", label: "投稿", use: "4:5" },
+  { id: "1:1", label: "正方形", use: "1:1" },
+  { id: "16:9", label: "横長", use: "16:9" },
 ]);
 export const RATIO_IDS = RATIOS.map((ratio) => ratio.id);
 export const TEXT_POSITIONS = Object.freeze([
@@ -49,7 +67,7 @@ const COLOR_PATTERN = /^#[0-9a-f]{6}$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export function frameById(frameId) {
-  return FRAMES.find((frame) => frame.id === frameId) ?? FRAMES[0];
+  return FRAMES.find((frame) => frame.id === frameId) ?? FRAMES.find((frame) => frame.id === "simple");
 }
 
 function cleanText(value, max) {
@@ -84,24 +102,41 @@ export function defaultFrameSettings(frameId = "simple", { date = "" } = {}) {
     border: frame.border,
     space: frame.space,
     memberId: "",
-    text: { show: frame.text, title: "", sub: "", date: DATE_PATTERN.test(date) ? date : "", pos: "bottom" },
+    // 【v437】複数のメンバー（推しメンカード・箱推し）。1人のときは memberId と同じ
+    memberIds: [],
+    palette: [],
+    ref: { liveId: "", spotId: "" },
+    // 【v437】place：会場・場所／member：メンバーの名前（表示する文字）／note：感想・メモ（どれも空なら出さない）
+    text: { show: frame.text, title: "", sub: "", date: DATE_PATTERN.test(date) ? date : "", pos: frame.textPos ?? "bottom", place: "", member: "", note: "" },
     crop: { zoom: 1, cx: 0.5, cy: 0.5 },
   };
 }
+
+// 推しの色を引き継ぐデザイン（推しの色を選んだあと、デザインを変えても推しの色のまま）
+const OSHI_COLOR_FRAMES = ["oshi", "oshicard", "live"];
 
 // フレームを変える：色・背景・フチ・余白はそのフレームの既定へ。文字・比率・写真の位置・推しの選択は引き継ぐ
 export function switchFrame(settings, frameId) {
   const base = sanitizeFrameSettings(settings);
   const next = defaultFrameSettings(frameId);
   const frame = frameById(frameId);
-  const keepOshiColor = frame.id === "oshi" && base.memberId;
+  const keepOshiColor = OSHI_COLOR_FRAMES.includes(frame.id) && base.memberId;
+  const hasText = base.text.title || base.text.sub || base.text.place || base.text.member || base.text.note;
   return {
     ...next,
     ratio: base.ratio,
     landscape: base.landscape,
     memberId: base.memberId,
+    memberIds: [...base.memberIds],
+    palette: OSHI_COLOR_FRAMES.includes(frame.id) ? [...base.palette] : [],
+    ref: { ...base.ref },
     color: keepOshiColor ? base.color : next.color,
-    text: { ...base.text, show: base.text.title || base.text.sub ? base.text.show : frame.text || base.text.show },
+    text: {
+      ...base.text,
+      show: frame.purpose ? true : hasText ? base.text.show : frame.text || base.text.show,
+      // 用途のデザインは文字の位置が決まっている。ふつうのフレームへ戻すときは「下」
+      pos: frame.textPos ?? (isPurposeFrame(base.frameId) ? "bottom" : base.text.pos),
+    },
     crop: { ...base.crop },
     collage: base.collage,
   };
@@ -124,12 +159,23 @@ export function sanitizeFrameSettings(raw) {
     border: clampStep(source.border, base.border),
     space: clampStep(source.space, base.space),
     memberId: typeof source.memberId === "string" && /^[a-z0-9-]{1,40}$/.test(source.memberId) ? source.memberId : "",
+    // 【v437】選んだ公演・聖地の id（保存するとき作品の情報にも写す。絵には出ない）
+    ref: {
+      liveId: typeof source.ref?.liveId === "string" && /^[a-z0-9-]{1,80}$/.test(source.ref.liveId) ? source.ref.liveId : "",
+      spotId: typeof source.ref?.spotId === "string" && /^[a-z0-9-]{1,80}$/.test(source.ref.spotId) ? source.ref.spotId : "",
+    },
+    // 【v437】推しメンカードの色の並び（複数のメンバー・箱推し）。1つ以下なら color だけを使う
+    palette: Array.isArray(source.palette) ? source.palette.map((color) => cleanColor(color, "")).filter(Boolean).slice(0, 16) : [],
+    memberIds: Array.isArray(source.memberIds) ? [...new Set(source.memberIds.filter((id) => typeof id === "string" && /^[a-z0-9-]{1,40}$/.test(id)))].slice(0, 16) : [],
     text: {
       show: typeof text.show === "boolean" ? text.show : base.text.show,
       title: cleanText(text.title, TITLE_MAX_LENGTH),
       sub: cleanText(text.sub, SUB_MAX_LENGTH),
       date: typeof text.date === "string" && DATE_PATTERN.test(text.date) ? text.date : "",
-      pos: TEXT_POSITIONS.some((item) => item.id === text.pos) ? text.pos : "bottom",
+      pos: frameById(frameId).textPos ?? (TEXT_POSITIONS.some((item) => item.id === text.pos) ? text.pos : "bottom"),
+      place: cleanText(text.place, PLACE_MAX_LENGTH),
+      member: cleanText(text.member, MEMBER_TEXT_MAX_LENGTH),
+      note: cleanText(text.note, NOTE_MAX_LENGTH),
     },
     crop: {
       zoom: clampNumber(crop.zoom, 1, ZOOM_MAX, 1),
@@ -212,6 +258,22 @@ export function frameMargins(settings) {
     case "card":
       m = { l: 5.5, t: 5.5, r: 5.5, b: 6 };
       break;
+    // 【v437】用途のデザイン（文字の欄は下の cardLines で決める）
+    case "live":
+      m = { l: 5, t: 5, r: 5, b: 3 };
+      break;
+    case "oshicard":
+      m = { l: 7, t: 10, r: 7, b: 4 };
+      break;
+    case "seichi":
+      m = { l: 6, t: 6, r: 6, b: 3 };
+      break;
+    case "goods":
+      m = { l: 7, t: 9, r: 7, b: 3 };
+      break;
+    case "matome":
+      m = { l: 6, t: 3, r: 6, b: 6 };
+      break;
     default:
       m = { l: 4, t: 4, r: 4, b: 4 };
   }
@@ -221,13 +283,71 @@ export function frameMargins(settings) {
   if (s.frameId === "simple" && line > 0) ["l", "t", "r", "b"].forEach((side) => (margins[side] = Math.max(margins[side], line * 1.6)));
   let textBand = 0;
   const hasText = s.text.show && (s.text.title || s.text.sub || s.text.date);
-  if (s.frameId === "card") textBand = hasText ? 17 : 6;
+  if (isPurposeFrame(s.frameId)) textBand = cardBandHeight(cardLines(s));
+  else if (s.frameId === "card") textBand = hasText ? 17 : 6;
   else if (hasText && s.text.pos !== "over") textBand = s.text.title && (s.text.sub || s.text.date) ? 13 : 9;
+  const top = s.text.pos === "top" && s.frameId !== "card";
   if (textBand > 0) {
-    if (s.text.pos === "top" && s.frameId !== "card") margins.t += textBand;
+    if (top) margins.t += textBand;
     else margins.b += textBand;
   }
-  return { margins, textBand, textSide: textBand > 0 ? (s.text.pos === "top" && s.frameId !== "card" ? "top" : "bottom") : null };
+  return { margins, textBand, textSide: textBand > 0 ? (top ? "top" : "bottom") : null };
+}
+
+// 【v437】用途のデザインの文字の行。空の欄は出さない（行を作らない）。label は飾りの見出し（利用者の文字ではない）
+// role：label（小さな見出し）・title（大きな文字）・meta（会場・日付など）・member（推しメンの札）・note（感想・メモ）
+export function cardLines(settings) {
+  const s = settings;
+  const t = s.text;
+  const date = t.date ? formatFrameDate(t.date, "dot") : "";
+  const joined = (...parts) => parts.filter(Boolean).join("　");
+  const lines = [];
+  const push = (role, text) => {
+    if (text) lines.push({ role, text });
+  };
+  switch (s.frameId) {
+    case "live":
+      push("label", "LIVE MEMORIES");
+      push("title", t.title);
+      push("meta", joined(t.place, date));
+      push("member", t.member ? `推し ${t.member}` : "");
+      push("note", t.note);
+      break;
+    case "oshicard":
+      push("member", t.member || t.title);
+      push("meta", joined(t.member ? t.title : "", date, t.sub));
+      push("note", t.note);
+      break;
+    case "seichi":
+      push("label", "聖地巡礼");
+      push("title", t.title || t.place);
+      push("meta", joined(t.sub, date));
+      push("note", t.note);
+      break;
+    case "goods":
+      push("label", "MY COLLECTION");
+      push("title", t.title);
+      push("meta", joined(t.sub, date));
+      push("note", t.note);
+      break;
+    case "matome":
+      push("label", "OSHI-KATSU DIARY");
+      push("title", t.title);
+      push("meta", joined(date, t.sub));
+      push("note", t.note);
+      break;
+    default:
+      break;
+  }
+  return lines;
+}
+
+// 行の高さ（u）。文字の欄の高さ＝上下の余白＋行の高さ＋行の間
+export const CARD_LINE_HEIGHTS = Object.freeze({ label: 3.4, title: 6.4, meta: 3.9, member: 5.2, note: 3.7 });
+export function cardBandHeight(lines) {
+  if (lines.length === 0) return 4;
+  const body = lines.reduce((sum, line) => sum + CARD_LINE_HEIGHTS[line.role], 0) + (lines.length - 1) * 1.3;
+  return Math.round((body + 6.4) * 10) / 10;
 }
 
 export function ratioValue(settings) {

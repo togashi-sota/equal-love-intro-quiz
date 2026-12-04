@@ -26,8 +26,10 @@ import {
 } from "./photoFrameModel.js";
 import { removeJpegMetadataFromBlob } from "./seichiPhotoImage.js";
 
-export const FRAME_FONT = '"M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", "Noto Sans JP", sans-serif';
-const STAMP_FONT = '"Courier New", "Menlo", "Consolas", monospace';
+import { FRAME_FONT, STAMP_FONT, roundRectPath, heartPath, sparklePath, rgba, marginPoints, fitFont } from "./photoFrameShapes.js";
+import { isCardFrame, drawCardBackground, drawCardForeground } from "./photoFrameCards.js";
+
+export { FRAME_FONT };
 
 export class PhotoFrameError extends Error {
   constructor(code, message) {
@@ -44,77 +46,24 @@ export function frameErrorText(error) {
   return "画像を作れませんでした。もう一度試してください。";
 }
 
-// ---- 図形 ----
-
-function roundRectPath(ctx, x, y, w, h, r) {
-  const radius = Math.max(0, Math.min(r, w / 2, h / 2));
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.lineTo(x + w - radius, y);
-  ctx.arcTo(x + w, y, x + w, y + radius, radius);
-  ctx.lineTo(x + w, y + h - radius);
-  ctx.arcTo(x + w, y + h, x + w - radius, y + h, radius);
-  ctx.lineTo(x + radius, y + h);
-  ctx.arcTo(x, y + h, x, y + h - radius, radius);
-  ctx.lineTo(x, y + radius);
-  ctx.arcTo(x, y, x + radius, y, radius);
-  ctx.closePath();
-}
-
-function heartPath(ctx, x, y, size) {
-  const t = size / 2;
-  ctx.beginPath();
-  ctx.moveTo(x, y + t * 0.85);
-  ctx.bezierCurveTo(x - t * 1.25, y + t * 0.05, x - t * 0.85, y - t * 1.05, x, y - t * 0.38);
-  ctx.bezierCurveTo(x + t * 0.85, y - t * 1.05, x + t * 1.25, y + t * 0.05, x, y + t * 0.85);
-  ctx.closePath();
-}
-
-function sparklePath(ctx, x, y, r) {
-  ctx.beginPath();
-  ctx.moveTo(x, y - r);
-  ctx.quadraticCurveTo(x + r * 0.12, y - r * 0.12, x + r, y);
-  ctx.quadraticCurveTo(x + r * 0.12, y + r * 0.12, x, y + r);
-  ctx.quadraticCurveTo(x - r * 0.12, y + r * 0.12, x - r, y);
-  ctx.quadraticCurveTo(x - r * 0.12, y - r * 0.12, x, y - r);
-  ctx.closePath();
-}
-
-function rgba(hex, alpha) {
-  const { r, g, b } = hexToRgb(hex);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-// 写真の窓の外（余白）に、乱数で飾りの点を置く。窓の近く・文字の欄の上には置かない（文字が読めなくならないように）
-function marginPoints(layout, count, seed, keepOut = 1.5) {
-  const random = seededRandom(seed);
-  const { width, height, slot, u } = layout;
-  const text = layout.textBox && !layout.textBox.over ? layout.textBox : null;
-  const points = [];
-  for (let i = 0; i < count * 6 && points.length < count; i += 1) {
-    const x = random() * width;
-    const y = random() * height;
-    const r = random();
-    const inside = x > slot.x - keepOut * u && x < slot.x + slot.w + keepOut * u && y > slot.y - keepOut * u && y < slot.y + slot.h + keepOut * u;
-    const onText = text && x > text.x - 2 * u && x < text.x + text.w + 2 * u && y > text.y - 2 * u && y < text.y + text.h + 2 * u;
-    if (!inside && !onText) points.push({ x, y, r });
-  }
-  return points;
-}
-
 export function slotRadius(frameId, u) {
-  return { simple: 0, pink: 3 * u, stage: 1 * u, oshi: 2.5 * u, film: 0.5 * u, card: 2 * u }[frameId] ?? 0;
+  return { simple: 0, pink: 3 * u, stage: 1 * u, oshi: 2.5 * u, film: 0.5 * u, card: 2 * u, live: 2.2 * u, oshicard: 3.4 * u, seichi: 0, goods: 0, matome: 2.4 * u }[frameId] ?? 0;
 }
 
 function matColor(settings) {
   const bg = resolvedBackground(settings);
-  return { simple: bg, pink: "#ffffff", stage: "#0d0618", oshi: "#ffffff", film: "#0e0d10", card: mixColor(bg, "#000000", 0.04) }[settings.frameId] ?? bg;
+  return { simple: bg, pink: "#ffffff", stage: "#0d0618", oshi: "#ffffff", film: "#0e0d10", card: mixColor(bg, "#000000", 0.04), live: "#14081c", oshicard: "#ffffff", seichi: "#ffffff", goods: "#ffffff", matome: "#ffffff" }[settings.frameId] ?? bg;
 }
 
 // ---- 背景（写真の下） ----
 
 export function drawFrameBackground(ctx, layout) {
   const s = layout.settings;
+  // 【v437】用途のデザインは js/photoFrameCards.js
+  if (isCardFrame(s.frameId)) {
+    drawCardBackground(ctx, layout);
+    return;
+  }
   const { width: W, height: H, u, slot } = layout;
   const bg = resolvedBackground(s);
   ctx.save();
@@ -323,19 +272,6 @@ function drawPearls(ctx, rect, radius, offset, pearl, spacing) {
   }
 }
 
-function fitFont(ctx, text, weight, size, family, maxWidth, minScale = 0.62) {
-  let current = size;
-  ctx.font = `${weight} ${current}px ${family}`;
-  while (ctx.measureText(text).width > maxWidth && current > size * minScale) {
-    current *= 0.92;
-    ctx.font = `${weight} ${current}px ${family}`;
-  }
-  if (ctx.measureText(text).width <= maxWidth) return { text, size: current };
-  let cut = text;
-  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > maxWidth) cut = cut.slice(0, -1);
-  return { text: `${cut}…`, size: current };
-}
-
 // 文字の欄に、タイトル（大）と日付・場所（小）を描く
 function drawTextLines(ctx, layout, lines, { color, subColor, align = "center", glow = "" }) {
   const box = layout.textBox;
@@ -368,6 +304,10 @@ function drawTextLines(ctx, layout, lines, { color, subColor, align = "center", 
 
 export function drawFrameForeground(ctx, layout) {
   const s = layout.settings;
+  if (isCardFrame(s.frameId)) {
+    drawCardForeground(ctx, layout);
+    return;
+  }
   const { width: W, height: H, u, slot } = layout;
   const radius = slotRadius(s.frameId, u);
   const bg = resolvedBackground(s);
