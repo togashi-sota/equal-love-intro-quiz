@@ -1,9 +1,9 @@
 // 聖地巡礼：場所そのものの写真（Wikimedia Commons の自由ライセンスの写真を縮小したもの）
-// 【このファイルは写真の調査担当の下書き】C:\EqualLove-seichi-research\photos\tools\finalize.py が作る。
-//   台帳（候補・採らなかった理由・権利の全情報）：C:\EqualLove-seichi-research\photos\LEDGER.json / LEDGER.md
+// 【このファイルは独立の検証役が確かめた版】C:\EqualLove-seichi-research\photos-verify\tools\build_verify.py が作る。
+//   元：写真の調査担当の下書き（C:\EqualLove-seichi-research\photos\out）。1枚ずつの判定と理由：C:\EqualLove-seichi-research\photos-verify\VERIFY.json / VERIFY.md
 // 【決まり】CC0・パブリックドメイン・CC BY・CC BY-SA だけを可とする（NC・ND・GFDL のみ・不明・フェアユースは不可）。表示には作者・ライセンス・元のページ・改変の内容を出す。
-//   verifiedBy は、独立の検証役が1枚ずつ確かめたら "verifier" に変える。
-export const SEICHI_SPOT_PHOTOS_CHECKED_ON = "2026-12-04";
+//   検証役が ok・fix とした 182 件だけを入れた（remove 1 件は入れていない）。verifiedBy は "verifier"。
+export const SEICHI_SPOT_PHOTOS_CHECKED_ON = "2026-12-05";
 
 export const SEICHI_SPOT_PHOTOS = [
   {
@@ -19,7 +19,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Nakajima_Park_Sapporo01n3200.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "hokkai-kitayell",
@@ -34,7 +34,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:KITAYELL(1).jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "old-temiya-line",
@@ -49,7 +49,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E6%89%8B%E5%AE%AE%E7%B7%9A%E8%B7%A1_-_panoramio.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "otaru-canal",
@@ -64,7 +64,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Otaru_Hokkaido_Japan.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "chitose-outlet-mall-rera",
@@ -79,7 +79,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Chitose_outlet_mall_Rera_entrance01.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tomakomai-civic-hall",
@@ -94,7 +94,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Tomakomai_Citizen_Hall.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "es-con-field-hokkaido",
@@ -109,7 +109,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:ES_CON_FIELD_HOKKAIDO_exterior_from_south_202607a.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "sendai-sunplaza-hall",
@@ -124,7 +124,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Sendai-sunplaza.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "rensa-sendai",
@@ -139,7 +139,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:TIC_Building.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "xebio-arena-sendai",
@@ -154,7 +154,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Xebio_Arena_Sendai_viewed_from_above.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "spa-resort-hawaiians",
@@ -169,7 +169,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Spa_Resort_Hawaiians_appearance.Jan.2014.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "latov-iwaki",
@@ -184,7 +184,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Latov_ac.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "michi-no-eki-namie",
@@ -199,7 +199,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Roadside_station_Namie_Fukushima_Japan.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "fukushima-prefectural-cultural-center",
@@ -214,7 +214,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Fukushima_Prefectural_Culture_Center_20090809.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "hitachi-seaside-park",
@@ -229,7 +229,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Nemophila_and_Ferris_Wheel_in_Hitachi_Seaside_Park.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "yuki-across",
@@ -244,7 +244,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Yuki_Civic_Culture_Center_Across.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "otajiri-coast",
@@ -259,7 +259,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Ohtajiri.JPG",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "utsunomiya-zoo",
@@ -274,7 +274,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Gate_of_Utsunomiya_Zoo.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "oya-history-museum",
@@ -289,7 +289,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Oya-saikutsujo-ato-2.jpg",
     changes: "縮小・WebP に変換",
     subject: "interior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tochigi-prefectural-cultural-center",
@@ -304,7 +304,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Tochigi_prefectural_General_Culture_Center_ac_(2).JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tempyo-no-oka-park",
@@ -319,7 +319,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Prunus_subhirtella,_Prunus_itosakura,_Shimotsuke-usuzumi-zakura,_%E3%82%A8%E3%83%89%E3%83%92%E3%82%AC%E3%83%B3,_%E4%B8%8B%E9%87%8E%E8%96%84%E5%A2%A8%E6%A1%9C.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "nasu-animal-kingdom",
@@ -334,7 +334,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Nasu_Animal_Kingdom_20091101_1300.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "nasu-highland-park",
@@ -349,7 +349,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E9%82%A3%E9%A0%88%E3%83%8F%E3%82%A4%E3%83%A9%E3%83%B3%E3%83%89%E3%83%91%E3%83%BC%E3%82%AF%E5%85%A8%E6%99%AF.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "ichikai-shibazakura-park",
@@ -364,7 +364,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Shibazakura-ichikai.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "lockhart-castle",
@@ -379,7 +379,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Marble_Village_Lockheart_Castle,_Lockheart_Castle_front_exterior.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "gunma-safari-park",
@@ -394,7 +394,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Gunma_Safari_Park.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "saitama-city-hall",
@@ -409,7 +409,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Saitama-City-Hall.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "saitama-city-museum",
@@ -424,7 +424,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Saitama_Municipal_Museum.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "omiya-sonic-city",
@@ -439,7 +439,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Japanese_Omiya_Sonic_City.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "saitama-super-arena",
@@ -454,7 +454,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Saitama_Super_Arena_02.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "saitama-city-cultural-center",
@@ -469,7 +469,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E3%81%95%E3%81%84%E3%81%9F%E3%81%BE%E5%B8%82%E6%96%87%E5%8C%96%E3%82%BB%E3%83%B3%E3%82%BF%E3%83%BC.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "omiya-bonsai-art-museum",
@@ -484,7 +484,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Saitama_Omiya_Bonsai_Art_Museum%E3%83%BBgarden.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "aeon-laketown",
@@ -499,7 +499,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:AEON_laketown_mori.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "boat-race-toda",
@@ -514,7 +514,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Toda_kyoutei_1.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tokorozawa-shinmeisha",
@@ -529,7 +529,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Tokorosawa_Shinmei-sha_100117.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "taito-beach",
@@ -544,7 +544,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E5%A4%AA%E6%9D%B1%E6%B5%B7%E6%B0%B4%E6%B5%B4%E5%A0%B4_-_panoramio.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tokyo-disney-resort",
@@ -559,7 +559,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:A8_Tokyo_Disneyland.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "mori-no-hall-21",
@@ -574,7 +574,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Mori_no_Hall_21,_Matsudo_-_Sep_13,_2026_(1).jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "festival-walk-soga",
@@ -589,7 +589,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Harbor_City_Soga-FestivalWalk1.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "soga-sports-park",
@@ -604,7 +604,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Fukuda_Denshi_Arena_2011-12-10c.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "zozo-marine-stadium",
@@ -619,7 +619,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Chiba_Marine_Stadium_2024.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "makuhari-event-hall",
@@ -634,7 +634,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Makuhari_Messe_20111122b.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "lala-arena-tokyo-bay",
@@ -649,7 +649,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:LaLa_arena_2024.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "haraoka-pier",
@@ -664,7 +664,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Tomiura_Haraoka_Pier_201808c.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "mitsui-outlet-park-kisarazu",
@@ -679,7 +679,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Mitsui_Outlet_Park_Kisarazu_01.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "boat-race-edogawa",
@@ -694,7 +694,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Edogawa-boat-race-course1.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "toyota-arena-tokyo",
@@ -709,7 +709,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:TOYOTA_ARENA_TOKYO_%E3%83%95%E3%82%A1%E3%82%B5%E3%83%BC%E3%83%89.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "zepp-divercity-tokyo",
@@ -717,14 +717,14 @@ export const SEICHI_SPOT_PHOTOS = [
     width: 640,
     height: 426,
     alt: "Zepp DiverCity が入るダイバーシティ東京 プラザの入口",
-    author: "Own work",
+    author: "Kirakirameister",
     license: "CC BY-SA 3.0",
     licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
     sourceTitle: "File:Zepp DiverCity.JPG",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Zepp_DiverCity.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "zepp-tokyo",
@@ -739,7 +739,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Zepp_Tokyo.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tokyo-teleport-station",
@@ -754,7 +754,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:TWR_Tokyo_Teleport_Station_exit_A.jpg",
     changes: "縮小・WebP に変換",
     subject: "station",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "ariake-arena",
@@ -769,7 +769,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E6%9C%89%E6%98%8E%E3%82%A2%E3%83%AA%E3%83%BC%E3%83%8A_2024%E5%B9%B412%E6%9C%8816%E6%97%A5%E3%81%AE%E6%9D%B1%E4%BA%AC_202412161406_IMG_4936.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "fcg-building-odaiba",
@@ -784,7 +784,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:2018_FCG_Headquarters_Building_2.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tokyo-tower",
@@ -799,7 +799,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Tokyo_Tower_2023.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "shinagawa-stellar-ball",
@@ -814,7 +814,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Shinagawa_Prince_Hotel_01.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "roppongi-hills",
@@ -829,7 +829,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Roppongi_Hills_2013-12-01.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tokyo-idol-festival-odaiba-aomi-area",
@@ -844,7 +844,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Tokyo-Odaiba.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "line-cube-shibuya",
@@ -859,7 +859,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Shibuya_Public_Hall_191229a.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "miyashita-park",
@@ -874,7 +874,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:MIYASHITA_PARK_2025%E5%B9%B41%E6%9C%8822%E6%97%A5%E3%81%AE%E6%B8%8B%E8%B0%B7_202501221307_IMG_2538.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "shibuya-109",
@@ -889,7 +889,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Shibuya_109_-_3.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "laforet-harajuku",
@@ -904,7 +904,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Laforet-Harajuku-Tokyo-02.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "yoyogi-national-gymnasium",
@@ -919,22 +919,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Yoyogi-National-First-Gymnasium-01.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
-  },
-  {
-    spotId: "harajuku-takeshita-dori",
-    file: "assets/seichi-photos/harajuku-takeshita-dori.webp",
-    width: 482,
-    height: 640,
-    alt: "竹下通りの入口のアーチ",
-    author: "Syced",
-    license: "CC0",
-    licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
-    sourceTitle: "File:Takeshita Street.jpg",
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:Takeshita_Street.jpg",
-    changes: "縮小・WebP に変換",
-    subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "japan-national-stadium",
@@ -949,7 +934,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Exterior_of_Japan_National_Stadium.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "palace-side-building",
@@ -964,7 +949,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Palaceside_Building_2016_%E2%85%A2.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "hibiya-open-air-concert-hall",
@@ -977,9 +962,9 @@ export const SEICHI_SPOT_PHOTOS = [
     licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
     sourceTitle: "File:Hibiya Park - various - April 13 2019 sunny day.jpeg",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Hibiya_Park_-_various_-_April_13_2019_sunny_day.jpeg",
-    changes: "縮小・切り抜き・WebP に変換（周りを切り抜き）",
+    changes: "縮小・下側（客席の手前）を切り抜き・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "nippon-budokan",
@@ -994,7 +979,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Nippon_Budokan_2018.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "sanrio-puroland",
@@ -1009,7 +994,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:2024_Sanrio_Puroland_(1).jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "asakusa-hoppy-dori",
@@ -1024,7 +1009,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Koenhondori_shopping_street_asakusa_2014.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tenkubashi-station",
@@ -1039,14 +1024,14 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Keikyu_tenkubashi_sta.JPG",
     changes: "縮小・WebP に変換",
     subject: "station",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "nakano-sunplaza",
     file: "assets/seichi-photos/nakano-sunplaza.webp",
     width: 457,
     height: 640,
-    alt: "閉館前の中野サンプラザの外観",
+    alt: "閉館後まもない中野サンプラザの外観（2023年10月）",
     author: "Akonnchiroll",
     license: "CC BY-SA 4.0",
     licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
@@ -1054,7 +1039,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Nakano_Sunplaza_23.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "musashino-forest-sport-plaza",
@@ -1069,7 +1054,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Musashino-no-mori_Sports_Plaza.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tennozu-ginga-theater",
@@ -1084,7 +1069,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E9%8A%80%E6%B2%B3%E5%8A%87%E5%A0%B4%E5%A4%96%E8%A6%B3S.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "boat-race-tamagawa",
@@ -1099,7 +1084,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Tamagawa-kyotei-01.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "fuchu-keiba-seimon-mae-station",
@@ -1114,7 +1099,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Fuchu-Keiba-Seimommae-Sta.JPG",
     changes: "縮小・WebP に変換",
     subject: "station",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tokyo-dome-city-hall",
@@ -1129,7 +1114,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:TOKYO_DOME_CITY_HALL.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tokyo-dome",
@@ -1144,7 +1129,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Tokyo_Dome_2007-12.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "laqua-tokyo-dome-city",
@@ -1159,7 +1144,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:LaQua(Tokyo_Dome_City_).jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "ikebukuro-p-parco",
@@ -1174,7 +1159,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:P%27PARCO_2012-10-22.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "sunshine-aquarium",
@@ -1189,7 +1174,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Sunshine_Aquarium_01.jpg",
     changes: "縮小・WebP に変換",
     subject: "interior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "seibu-ikebukuro",
@@ -1204,7 +1189,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Ikebukuro_Station_east_exit_2023_Jan_13_02-52PM.jpeg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "sumida-aquarium",
@@ -1219,7 +1204,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:5F%E3%81%AE%E4%B8%BB%E8%A6%81%E5%8C%BA%E7%94%BB.jpg",
     changes: "縮小・WebP に変換",
     subject: "interior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "yokohama-arena",
@@ -1234,7 +1219,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Yokohama_Arena,_2026.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "k-arena-yokohama",
@@ -1249,7 +1234,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:K_Arena.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "pacifico-yokohama-national-convention-hall",
@@ -1264,7 +1249,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Pacifico_Yokohama_2024_-_2.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "pia-arena-mm",
@@ -1279,7 +1264,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:PIA_ARENA_MM_01.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "yokohama-stadium",
@@ -1294,7 +1279,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:YokohamaStadium_view.jpg",
     changes: "縮小・WebP に変換",
     subject: "interior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "yokohama-chinatown",
@@ -1309,7 +1294,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Yokohama_Chinatown_signage_2015.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "culttz-kawasaki",
@@ -1324,7 +1309,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Kawasaki_City_Sports_and_Culture_center.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "niigata-terrsa",
@@ -1339,7 +1324,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Niigata_TERRSA.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "kawaguchiko-music-forest",
@@ -1354,7 +1339,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Fountain_show_on_the_hour_every_hour,_Kawaguchi-ko_Music_Forest_Museum_(%E6%B2%B3%E5%8F%A3%E6%B9%96%E3%82%AA%E3%83%AB%E3%82%B4%E3%83%BC%E3%83%AB%E3%81%AE%E6%A3%AE%E3%81%A7%E6%AF%8E%E6%AD%A3%E6%99%82%E3%81%AB%E8%A1%8C%E3%82%8F%E3%82%8C%E3%82%8B%E5%99%B4%E6%B0%B4%E3%82%B7%E3%83%A7%E3%83%BC).jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "fuji-q-highland",
@@ -1369,7 +1354,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:170505_Views_of_Fujikyu_Highland_from_Tenjoyama_Park_Fujikawaguchiko_Yamanashi_pref_Japan01s3.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "izukogen-station",
@@ -1377,14 +1362,14 @@ export const SEICHI_SPOT_PHOTOS = [
     width: 640,
     height: 427,
     alt: "伊豆高原駅の駅舎",
-    author: "くろふね (Kurofune) This photo was taken with Canon EOS 70D",
+    author: "くろふね (Kurofune)",
     license: "CC BY 3.0",
     licenseUrl: "https://creativecommons.org/licenses/by/3.0/",
     sourceTitle: "File:伊豆高原駅 - panoramio (1).jpg",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E4%BC%8A%E8%B1%86%E9%AB%98%E5%8E%9F%E9%A7%85_-_panoramio_(1).jpg",
     changes: "縮小・WebP に変換",
     subject: "station",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "boat-race-hamanako",
@@ -1399,7 +1384,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Hamanako-kyotei-01.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "gotemba-premium-outlets",
@@ -1407,14 +1392,14 @@ export const SEICHI_SPOT_PHOTOS = [
     width: 640,
     height: 480,
     alt: "富士山が見える御殿場プレミアム・アウトレットの通り",
-    author: "myself",
+    author: "Jungle",
     license: "CC BY-SA 3.0",
     licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
     sourceTitle: "File:Gotemba premium outlets1.jpg",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Gotemba_premium_outlets1.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "fujisan-messe",
@@ -1429,7 +1414,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Fujisanmesse_Exhibition_Halls.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "aichi-sky-expo",
@@ -1444,7 +1429,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Aichi_sky_expo1.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "kanko-noen-hana-hiroba",
@@ -1459,14 +1444,14 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Kankonouen.JPG",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "aichi-prefectural-gymnasium",
     file: "assets/seichi-photos/aichi-prefectural-gymnasium.webp",
     width: 640,
     height: 427,
-    alt: "ドルフィンズアリーナ（愛知県体育館）の外観（2018年）",
+    alt: "閉館前のドルフィンズアリーナ（愛知県体育館）の外観（2018年）",
     author: "円周率３パーセント",
     license: "CC BY-SA 4.0",
     licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
@@ -1474,7 +1459,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Dolphins_Arena_20180923-01.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "nagoya-civic-assembly-hall",
@@ -1489,7 +1474,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:NTK_Hall_140911.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "zepp-nagoya",
@@ -1504,7 +1489,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Zepp_Nagoya,_Hiraike-cho_Nakamura_Ward_Nagoya_2021.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "vantelin-dome-nagoya",
@@ -1519,7 +1504,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Nagoya_Dome_-_3.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "nagoya-congress-center",
@@ -1534,7 +1519,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Nagoya_Congress_Center_in_Shirotori_Park_(1),_Atsuta-nishimachi_Atsuta_Ward_Nagoya_2022.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "ig-arena",
@@ -1549,7 +1534,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:NGO_Kita_20250429_1201.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "boat-race-biwako",
@@ -1564,7 +1549,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Biwako-kyotei-01.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "orix-theater",
@@ -1579,7 +1564,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:ORIX_Theater.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "bigcat-osaka",
@@ -1594,7 +1579,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:American-Village_BIG_STEP.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "osaka-jo-hall",
@@ -1609,7 +1594,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Osaka-jo_Hall_in_201408.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "zepp-namba",
@@ -1617,14 +1602,14 @@ export const SEICHI_SPOT_PHOTOS = [
     width: 640,
     height: 426,
     alt: "Zepp Nambaの外観",
-    author: "Own work",
+    author: "Kirakirameister",
     license: "CC BY-SA 3.0",
     licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
     sourceTitle: "File:Zepp Namba.JPG",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Zepp_Namba.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "kobe-world-memorial-hall",
@@ -1639,7 +1624,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:World_Memorial_Hall.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "kure-renga-dori",
@@ -1654,7 +1639,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Renga_Street_Kure_2014.JPG",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "kure-museum-tetsunokujira",
@@ -1669,7 +1654,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:JMSDF-KureMuseum.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "hiroshima-sunplaza-hall",
@@ -1684,7 +1669,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:HRS_sunplaza_main1_021214.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "alice-garden-hiroshima",
@@ -1699,7 +1684,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E3%82%A2%E3%83%AA%E3%82%B9%E3%82%AC%E3%83%BC%E3%83%87%E3%83%B3%E5%85%A8%E6%99%AF.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "orizuru-tower",
@@ -1714,7 +1699,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Hiroshima_MAZDA_Otemachi_BLD_20160717-1.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "hiroshima-prefectural-cultural-arts-hall",
@@ -1729,7 +1714,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:UENO_COLLEGE_Hall_20120707.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "hiroshima-hondori",
@@ -1744,7 +1729,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E5%BA%83%E5%B3%B6%E6%9C%AC%E9%80%9A%E5%95%86%E5%BA%97%E8%A1%9701.JPG",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "mazda-stadium",
@@ -1759,7 +1744,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:MAZDA_Zoom-Zoom_Stadium_Hiroshima_facade.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "hiroshima-ujina-port",
@@ -1774,7 +1759,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Hiroshima_port.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "hiroshima-station-minamoa",
@@ -1789,7 +1774,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Hiroshima_Station_South_04.jpg",
     changes: "縮小・WebP に変換",
     subject: "station",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "miyajima-itsukushima",
@@ -1804,7 +1789,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Itsukushima_Gate.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "mirai-shin-no-oka",
@@ -1819,7 +1804,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:K%C5%8Dsan-ji_Miraishin_no_oka.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tsunoshima-ohashi",
@@ -1834,7 +1819,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Tsunoshima_Ohashi_Bridge.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "shunan-cultural-hall",
@@ -1849,7 +1834,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Shunan_city_Cultural_hall_01.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "fukuoka-tower",
@@ -1864,7 +1849,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Fukuoka_Tower_2010-01-18.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "boss-e-zo-fukuoka",
@@ -1879,7 +1864,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:E-zo_fukuoka.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "boat-race-fukuoka",
@@ -1894,7 +1879,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Boat_Race_Fukuoka_01.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "fukuoka-civic-hall",
@@ -1909,7 +1894,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Fukuoka_Civic_Hall_20161006.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "marine-messe-fukuoka",
@@ -1924,7 +1909,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E3%83%9E%E3%83%AA%E3%83%B3%E3%83%A1%E3%83%83%E3%82%BB%E7%A6%8F%E5%B2%A1B%E9%A4%A8.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "kitakyushu-soleil-hall",
@@ -1939,7 +1924,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Kyushu_Koseinenkin_Kaikan.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "amu-plaza-oita",
@@ -1954,7 +1939,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Oita_sta_funai_2015.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "okinawa-convention-center",
@@ -1969,7 +1954,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Okinawa_Convention_Center.JPG",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "daisekirinzan",
@@ -1984,7 +1969,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:AshimuiView.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "naha-cultural-arts-theater-nahart",
@@ -1999,7 +1984,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Naha_Cultural_Arts_Theater_NAHArt_202202.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "konan-ryokusui-park",
@@ -2014,7 +1999,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Kounan-ryokusui-park1.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "otaru-sakaimachi-dori",
@@ -2029,7 +2014,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Sakaimachi_street_Otaru_Hokkaido14n.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "koriyama-culture-park",
@@ -2044,7 +2029,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E3%82%AB%E3%83%AB%E3%83%81%E3%83%A3%E3%83%BC%E3%83%91%E3%83%BC%E3%82%AF_-_panoramio.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "shibuya-station-east-exit-footbridge",
@@ -2059,7 +2044,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Elevated_pedestrian_walkway_next_to_Route_3_Shibuya_Line_in_Shibuya,_Tokyo,_Japan,_2024_May.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "keisei-arakawa-bridge-riverside",
@@ -2074,7 +2059,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Katsushika_Tokyo_Keisei-honsen_Arakawakyouryou_2.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "ikebukuro-ohashi",
@@ -2089,7 +2074,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Ikebukuro_Ohashi_2026-08-09.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tsunoshima-lighthouse-park",
@@ -2104,7 +2089,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Lighthouse_and_Narcissuses_%E8%A7%92%E5%B3%B6%E7%81%AF%E5%8F%B0%E3%81%A8%E3%82%B9%E3%82%A4%E3%82%BB%E3%83%B3%E3%81%AE%E8%8A%B1_-_panoramio.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "makizaki-kaze-no-koen",
@@ -2119,7 +2104,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E7%89%A7%E5%B4%8E%E9%A2%A8%E3%81%AE%E5%85%AC%E5%9C%92_-_panoramio.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "harumibashi-park-toyosu-park",
@@ -2134,7 +2119,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Toyosu_Park.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "asakusa-kaminarimon-nakamise",
@@ -2149,7 +2134,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:(20130309)%E6%B8%85%E6%99%A8%E7%9A%84%E9%9B%B7%E9%96%80%E3%80%82_-_panoramio.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "yomiuriland",
@@ -2164,7 +2149,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Water_Park,_Tokyo_(48338766337).jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "hankyu-umeda-main-store",
@@ -2179,7 +2164,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Umeda_-_panoramio_-_DVMG_(4).jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "showa-kinen-park",
@@ -2194,7 +2179,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Plants_in_Showa_Commemorative_National_Government_Park,_Japan;_November_2018_(13).jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "omicho-market",
@@ -2209,7 +2194,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Omicho_Fish_Market_(50154368656).jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "umihotaru-pa",
@@ -2224,7 +2209,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Umihotaru_-_panoramio_-_Nagono_(3).jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "karuizawa-prince-shopping-plaza",
@@ -2239,7 +2224,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:KPSP01s3200.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "kiyomizu-dera",
@@ -2254,7 +2239,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Kiyomizu-dera_panorama.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "yasaka-koshindo",
@@ -2269,14 +2254,14 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E5%85%AB%E5%9D%82%E5%BA%9A%E7%94%B3%E5%A0%82_-_panoramio.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "nishiki-market",
     file: "assets/seichi-photos/nishiki-market.webp",
     width: 480,
     height: 640,
-    alt: "朝の錦市場のアーケード（店が開く前）",
+    alt: "夜の錦市場のアーケード（店が閉まった後）",
     author: "Photograph by Mike Peel (www.mikepeel.net).",
     license: "CC BY-SA 4.0",
     licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
@@ -2284,7 +2269,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:At_Kyoto_2024_222.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "universal-studios-japan",
@@ -2299,7 +2284,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:2_Chome_Sakurajima,_Konohana-ku,_%C5%8Csaka-shi,_%C5%8Csaka-fu_554-0031,_Japan_-_panoramio_-_jetsun_(11).jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tokyo-skytree-town",
@@ -2314,7 +2299,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Tokyo_Skytree_%26_Soramachi.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "hamarikyu-gardens",
@@ -2329,7 +2314,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Hama-rikyu_Gardens,_Tokyo_(53142611913).jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tsukiji-uogashi",
@@ -2344,7 +2329,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E7%AF%89%E5%9C%B0%E9%AD%9A%E6%B2%B3%E5%B2%B8%E6%B5%B7%E5%B9%B8%E6%A9%8B%E6%A3%9F%E5%A4%96%E8%A6%B3.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "ginowan-stadium",
@@ -2359,7 +2344,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Ginowan_stadium.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "shibuya-modi",
@@ -2374,7 +2359,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:OIOI_MODI_Shibuya_2021,3.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "enoshima-aquarium",
@@ -2389,7 +2374,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E6%96%B0%E6%B1%9F%E3%83%8E%E5%B3%B6%E6%B0%B4%E6%97%8F%E9%A4%A820190626-P1030512.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "konno-hachimangu",
@@ -2404,7 +2389,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:KonnoHachiman-Shrine-00.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tokyo-budokan-ayase",
@@ -2419,7 +2404,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:South_guest_entrance(Tokyo_Budokan).jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "fujun-kissa-dope-ueno-okachimachi",
@@ -2434,7 +2419,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Fujunkissa_dope,_ueno_okachimachi_store.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "toyosu-gururi-park",
@@ -2449,7 +2434,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Toyosu_Gururi_Park%E3%83%BB%E6%AD%A9%E9%81%93.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tamagawa-sengen-jinja",
@@ -2464,7 +2449,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Tamagawa_Sengenjinja_shrine_001.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "makuhari-messe-mall",
@@ -2479,7 +2464,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Chiba-KaihinMakuhari_-_panoramio.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "motoyasu-bridge",
@@ -2494,7 +2479,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:View_of_Motoyasubashi_Bridge_on_Motoyasugawa_River.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "shimanami-beach-innoshima",
@@ -2509,7 +2494,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Mukaishima_Island_from_Ohama_Beach_on_Innoshima_Island_2.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "shinko-chuo-hiroba",
@@ -2524,7 +2509,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Shinko_Central_Plaza_01.JPG",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tomigaya-hodokyo",
@@ -2539,7 +2524,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E6%B8%8B%E8%B0%B7%E5%8C%BA%E5%AF%8C%E3%82%B1%E8%B0%B7_%E5%AF%8C%E3%82%B1%E8%B0%B7%E4%BF%A1%E5%8F%B7_20251122.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "nakagawa-station-plaza",
@@ -2554,7 +2539,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Nakagawa-sta.jpg",
     changes: "縮小・WebP に変換",
     subject: "station",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tokyo-disneysea",
@@ -2569,7 +2554,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Tokyo_Disney_Sea_Mountain.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "ichikawa-zoo",
@@ -2584,7 +2569,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E3%83%AC%E3%82%B9%E3%83%88%E3%83%8F%E3%82%A6%E3%82%B9%E3%81%A8%E8%87%AA%E7%84%B6%E5%8D%9A%E7%89%A9%E9%A4%A8%E3%81%B8%E3%81%AE%E9%80%9A%E8%B7%AF.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "meiji-jingu-stadium",
@@ -2599,7 +2584,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E7%A5%9E%E5%AE%AE%E7%90%83%E5%A0%B4_-_panoramio_(1).jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "shuzenji-onsen",
@@ -2614,7 +2599,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Shuzenji_-River_View.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "hitachinaka-kaihin-railway-minato-line",
@@ -2629,7 +2614,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Hitachinaka_Seaside_Railway_Minato_Line_(48080527012).jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "maxell-aqua-park-shinagawa",
@@ -2644,7 +2629,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Aqua_park_shinagawa_Wonder_Tube.jpg",
     changes: "縮小・WebP に変換",
     subject: "interior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "tokyo-garden-theater",
@@ -2659,7 +2644,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Tokyo_Garden_Theater_1.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "nhk-hall",
@@ -2674,7 +2659,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:NHK%E3%83%9B%E3%83%BC%E3%83%AB.jpeg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "hiroshima-international-conference-center",
@@ -2689,7 +2674,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:View_of_International_Conference_Center_Hiroshima.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "hiroshima-gokoku-jinja",
@@ -2704,7 +2689,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:21_Motomachi,_Naka-ku,_Hiroshima-shi,_Hiroshima-ken_730-0011,_Japan_-_panoramio.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "bihoku-kyuryo-park",
@@ -2719,7 +2704,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Bihoku-kyuryo_Park.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "sumiyoshi-jinja-hakata",
@@ -2734,7 +2719,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Karamon_Gate_of_Sumiyoshi_Shrine.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
   {
     spotId: "edion-peace-wing-hiroshima",
@@ -2749,6 +2734,6 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Edion-PeaceWing-Hiroshima-from-Sorazaya-Bridge.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
-    verifiedBy: "researcher",
+    verifiedBy: "verifier",
   },
 ];
