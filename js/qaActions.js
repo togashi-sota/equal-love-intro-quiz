@@ -52,6 +52,7 @@ const NAV_WORDS = [
   { screen: "call", test: (text) => /コール(表)?|掛け声|かけ声|ＭＩＸ|MIX|ミックス|口上/.test(callText(text)) && !/コール(の|を)?(名前|数|件数|何件)|コール(を)?(考え|作)/.test(callText(text)) },
   { screen: "photoStudio", strong: true, test: (text) => /フォトスタジオ|推しフォト|思い出(を|に|として)?(残|形|記録|写真|飾|まとめ)|写真(を|に)?(飾|残|デコ|加工|フレーム)|記念(の|に)?写真|フレーム(を|で|に)/.test(text) },
   { screen: "mvBook", strong: true, test: (text) => /MV図鑑|ＭＶ図鑑|MVの図鑑|(MV|ＭＶ|ミュージックビデオ).{0,12}(どこで撮|撮影(地|場所|した場所|された場所)|ロケ(地)?|場面|シーン|聖地)/.test(text) },
+  { screen: "mvBook", test: (text) => /(MV|ＭＶ|ミュージックビデオ)(を|が|って)?(見|観|チェック)/.test(text) },
   { screen: "seichiSearch", strong: true, test: (text) => /聖地|ロケ地|巡礼|撮影(地|場所)|ゆかりの(地|場所)/.test(text) },
   { screen: "memberActivities", strong: true, test: (text) => /個人(の)?活動|ソロ(の)?活動|個人(の)?仕事|個人(で|の)?お仕事|出演作(品)?(の)?(一覧|ページ)/.test(text) },
   { screen: "member", test: (text) => /プロフィール|個人ページ|メンバー(の)?ページ/.test(text) },
@@ -68,7 +69,7 @@ export function readNavigationIntent(rawText) {
   const want = WANT_PATTERN.test(text);
   const screens = NAV_WORDS.filter((entry) => (entry.strong || want) && entry.test(text)).map((entry) => entry.screen);
   // MV 図鑑を求めているときは、「撮影場所」を聖地のさがすとは読まない（同じものを2つ出さない）
-  const unique = screens.includes("mvBook") ? screens.filter((screen) => screen !== "seichiSearch") : screens;
+  const unique = [...new Set(screens.includes("mvBook") ? screens.filter((screen) => screen !== "seichiSearch") : screens)];
   return { screens: unique, want };
 }
 
@@ -336,23 +337,23 @@ function navigationText(action, rawText) {
   const p = action.params;
   switch (action.screen) {
     case "call":
-      return `「${songTitle(p.songId)}」のコールは、［ライブコール］の画面で見られます（下の［コール表を開く］から、その曲のページを開けます）。この端末にコール表のデータが無い曲は、曲のページだけが開きます。`;
+      return `「${songTitle(p.songId)}」のコールは、［ライブコール］のコール表で見られます（コール表のデータが無い端末では、曲のページが開きます）。`;
     case "mvBook":
-      return `「${songTitle(p.songId)}」の MV のどの場面がどこで撮られたかは、聖地巡礼の［MV図鑑］で見られます。`;
+      return `「${songTitle(p.songId)}」の MV は、聖地巡礼の［MV図鑑］で、場面と撮影地・公式の動画を見られます。`;
     case "seichiSpot": {
       const spot = SPOT_BY_ID.get(p.spotId);
-      return `「${spot.name}」（${spot.prefecture}${spot.city}）は、聖地巡礼に登録されています。下のボタンから場所のページを開けます。`;
+      return `「${spot.name}」（${spot.prefecture}${spot.city}）は、聖地巡礼に登録されています。`;
     }
     case "seichiSearch": {
       const count = countSpots({ query: p.query ?? "", area: p.area ?? "", memberId: p.memberId ?? "" });
       const where = p.area ? (REGIONS.includes(p.area) ? `${p.area}地方` : p.area) : p.query ? `「${p.query}」` : `${memberName(p.memberId)}ゆかり`;
       const names = [...SPOT_BY_ID.values()].filter((spot) => (!p.memberId || spot.memberIds.includes(p.memberId)) && (!p.area || spot.prefecture === p.area || regionOf(spot.prefecture) === p.area) && (!p.query || normalize(`${spot.name}${spot.prefecture}${spot.city}`).includes(normalize(p.query)))).slice(0, 3).map((spot) => spot.name.replace(/（.*?）/g, ""));
-      return `${where}の聖地は、聖地巡礼に${count}か所登録されています（${names.join("・")}${count > 3 ? " など" : ""}）。下のボタンから、聖地巡礼のさがすで一覧と地図を見られます。`;
+      return `${where}の聖地は、聖地巡礼に${count}か所あります（${names.join("・")}${count > 3 ? " など" : ""}）。`;
     }
     case "photoStudio":
       return p.liveId
-        ? `「${liveTitle(p.liveId)}」の思い出は、［推しフォトスタジオ］で、自分の写真にライブの名前・日付を入れて飾って残せます（写真はこの端末の中だけに保存されます）。`
-        : "写真を飾って思い出を残すときは、［推しフォトスタジオ］を使えます（写真はこの端末の中だけに保存されます）。";
+        ? `「${liveTitle(p.liveId)}」の思い出は、［推しフォトスタジオ］で、写真にライブの名前と日付を入れて残せます（写真はこの端末の中だけに保存）。`
+        : "写真を飾って思い出を残すときは、［推しフォトスタジオ］を使えます（写真はこの端末の中だけに保存）。";
     case "memberActivities":
       return `${memberName(p.memberId)}の個人活動は、メンバーの個人ページの「活動」で見られます。`;
     case "member":
