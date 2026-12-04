@@ -12,6 +12,7 @@ import { isValidQaAction } from "../js/qaActions.js";
 import { SEICHI_SEARCH_SPOTS } from "../js/data/seichiSearchSummary.js";
 import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
 import { MEMBERS } from "../js/data/members.js";
+import { SONGS } from "../js/data/songs.js";
 import { LIVE_EVENTS } from "../js/data/liveHistory.js";
 import { loadSeedCalendarForQaTests } from "./qaNatural.test.js";
 import { QA_FAKE_YOUTUBE, QA_FAKE_NEWS } from "./fixtures/qa/qaFakeSources.js";
@@ -117,6 +118,12 @@ function runClauseChainTests() {
   const born = askOne("国立競技場ライブ1日目の一番最後の曲でセンターだった人って、どこの出身？");
   assertEqual([/^clauseChain/.test(born.trace?.route ?? ""), /出身/.test(born.text)], [true, true], "R25 節：曲の節 → 人の節 → 出身");
   assertEqual(resolveLiveEvents("2023年の全国ツアーの追加公演")?.events.map((event) => event.id), ["live-nationwide-tour-2023-budokan"], "R25 節：ライブの特徴（年・ツアーの種類・追加公演）で1つに決める");
+  // 発売の期間（「A年からB年の間」は両方の年を含む・「Y年M月に出た」はその月）
+  const range = askOne("2022年から2024年の間に出た表題曲は？");
+  const expected = SONGS.filter((song) => song.category === "表題曲" && song.releaseDate >= "2022-01-01" && song.releaseDate <= "2024-12-31").map((song) => song.id).sort();
+  assertEqual(songIdsOf(range), expected, "R25 条件：「A年からB年の間」の発売");
+  const month = askOne("2017年12月に出たシングルの表題曲は？");
+  assertEqual(songIdsOf(month), SONGS.filter((song) => song.category === "表題曲" && String(song.releaseDate).startsWith("2017-12")).map((song) => song.id).sort(), "R25 条件：「Y年M月に出た」の発売");
 }
 
 // ---- アプリ内の案内 ----
