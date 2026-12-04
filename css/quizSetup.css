@@ -167,7 +167,7 @@ body.has-mini-player .quiz-setup-start-sticky {
   gap: 8px;
   padding: 8px;
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.97);
   border: 1px solid #f3c6dc;
   box-shadow: 0 8px 22px -10px rgba(255, 79, 150, 0.45);
 }
@@ -196,6 +196,12 @@ body.has-mini-player .quiz-setup-start-sticky {
    （タイムアタックのルール・パーティー対戦の出題タイプなど）。同じ強さで打ち消す */
 fieldset label.rule-option-card:has(input:checked)::before {
   content: none;
+}
+
+/* 4曲に足りないときは［保存］も押せないことが見て分かるように（［始める］と同じく薄くする） */
+.custom-quiz-action-bar .secondary-button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* 幅の狭いスマホ（320〜374px）では、帯を低くする（2行に折り返して画面の2割を覆っていた） */
