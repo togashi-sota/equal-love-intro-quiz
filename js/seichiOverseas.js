@@ -165,13 +165,16 @@ export function unionBounds(items) {
 }
 
 // 地図を動かす範囲（海外を選んだとき・国を選んだときだけ使う）。
-// country があればその国の表の範囲、無ければ entries（今の絞り込みの結果）にある海外の国の範囲をまとめたもの。
-// どちらも、ピンのある海外の場所（表の範囲の外の島など）が入るように広げる。何も無ければ null（呼び出し側が世界の広い範囲に）
+// ・国を選んだ：その国の表の範囲（ピンが無くても動く）。ピンのある場所（表の範囲の外の島など）が入るように広げる
+// ・「海外」（国を選ばない）：海外のピンがあれば、そのピンが全部入る範囲（国の表の範囲をまとめると、スマホの幅では
+//   アメリカからアジアまで入らず、ピンが画面の外に出てしまうため）。ピンが無ければ（広い範囲の情報だけ）、その国々の表の範囲
+// 何も無ければ null（呼び出し側が世界の広い範囲に）
 export function overseasViewBounds(entries, country = "") {
   const overseas = (entries ?? []).filter((entry) => isOverseasSpot(entry.spot) && (!country || entry.spot.country === country));
+  const points = overseas.filter((entry) => entry.located).map((entry) => [entry.spot.lat, entry.spot.lng]);
+  if (!country && points.length > 0) return unionBounds(points);
   const codes = country ? [country] : [...new Set(overseas.map((entry) => entry.spot.country))];
   const boxes = codes.map((code) => countryOf(code)?.bounds).filter(Boolean);
-  const points = overseas.filter((entry) => entry.located).map((entry) => [entry.spot.lat, entry.spot.lng]);
   return unionBounds([...boxes, ...points]);
 }
 

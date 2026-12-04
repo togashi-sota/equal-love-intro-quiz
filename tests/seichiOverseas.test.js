@@ -192,10 +192,12 @@ function runModelTests() {
     "言い方：所在地（国内は今までどおり）・広い範囲の情報（島・都市・国）",
   );
   // 地図の範囲：国の表の範囲（ピンが無い国でも範囲へ）
+  const wideOnly = FX_INDEX.entries.filter((item) => item.wideArea);
+  assertEqual(overseasViewBounds(wideOnly, ""), [[4.6, 116.9], [38.7, 131]], "地図の範囲：「海外」でピンが無い（広い範囲の情報だけ）ときは、その国々の表の範囲");
   assertEqual(
     [overseasViewBounds(FX_INDEX.entries, "FR"), overseasViewBounds(FX_INDEX.entries, "GB"), overseasViewBounds(REAL_INDEX.entries, ""), overseasViewBounds(FX_INDEX.entries, "")],
-    [countryOf("FR").bounds, countryOf("GB").bounds, null, [[4.6, -125], [51.1, 131]]],
-    "地図の範囲：国を選ぶとその国の表の範囲（ピンが無い国でも）・海外の場所が無ければ null（呼び出し側が広い範囲）",
+    [countryOf("FR").bounds, countryOf("GB").bounds, null, [[34.04, -118.27], [48.97, 2.52]]],
+    "地図の範囲：国を選ぶとその国の表の範囲（ピンが無い国でも）・「海外」は海外のピンの範囲・海外の場所が無ければ null（呼び出し側が広い範囲）",
   );
   assertEqual(SEICHI_COUNTRIES.every((country) => isPointInCountry(country.code, (country.bounds[0][0] + country.bounds[1][0]) / 2, (country.bounds[0][1] + country.bounds[1][1]) / 2)), true, "国の表：どの国も範囲の形が正しい（南＜北・西＜東）");
   // 国の名前の読み取り（言葉の一部を国と読まない）
@@ -338,12 +340,12 @@ async function runScreenTests() {
       [
         spotBox.querySelector("#seichi-spot-wide")?.textContent,
         spotBox.querySelector("#seichi-spot-local-name")?.textContent,
-        spotBox.querySelector("#seichi-spot-country")?.textContent,
+        spotBox.querySelector(".seichi-spot-place span")?.textContent,
         spotBox.querySelector(".seichi-spot-precision")?.textContent,
         [...spotBox.querySelectorAll("button")].some((button) => button.textContent.includes("アプリの地図で見る")),
         spotBox.querySelector("#seichi-spot-directions")?.disabled,
       ],
-      ["撮影地：セブ島（フィリピン）※島の中のどこかは分かっていません", "現地の名前：Cebu Island (test)", "国・地域：フィリピン／セブ島", "位置：広い範囲の情報（島まで分かっています。地図にピンは出していません）", false, true],
+      ["撮影地：セブ島（フィリピン）※島の中のどこかは分かっていません", "現地の名前：Cebu Island (test)", "フィリピン・セブ島", "位置：広い範囲の情報（島まで分かっています。地図にピンは出していません）", false, true],
       "詳細（島まで）：「撮影地：セブ島（フィリピン）※島の中のどこかは分かっていません」・現地の名前・国・地図と行き方は出さない",
     );
     assertEqual([spotBox.querySelector(".seichi-chip--song")?.textContent, spotBox.querySelector(".seichi-appearance-title")?.textContent, spotBox.querySelector(".seichi-appearance-kind > span:not(.seichi-badge)")?.textContent], ["♪ ナツマトペ", "テスト用の MV（セブ島）", "2023年6月19日"], "詳細（海外）：関係する曲・作品・日付は国内と同じ形で出る");
@@ -351,8 +353,8 @@ async function runScreenTests() {
     // 詳細：施設まで分かる海外の場所
     openSpot("test-overseas-paris-expo");
     assertEqual(
-      [Boolean(spotBox.querySelector("#seichi-spot-wide")), spotBox.querySelector("#seichi-spot-country")?.textContent, spotBox.querySelector(".seichi-spot-place span")?.textContent, [...spotBox.querySelectorAll("button")].some((button) => button.textContent.includes("アプリの地図で見る")), duplicateIds(spotBox)],
-      [false, "国・地域：フランス／ヴィルパント（パリ近郊）", "フランス・ヴィルパント（パリ近郊）", true, []],
+      [Boolean(spotBox.querySelector("#seichi-spot-wide")), spotBox.querySelector("#seichi-spot-local-name")?.textContent, spotBox.querySelector(".seichi-spot-place span")?.textContent, [...spotBox.querySelectorAll("button")].some((button) => button.textContent.includes("アプリの地図で見る")), duplicateIds(spotBox)],
+      [false, "現地の名前：Parc des Expositions de Paris-Nord Villepinte (test)", "フランス・ヴィルパント（パリ近郊）", true, []],
       "詳細（施設まで）：国と都市・［アプリの地図で見る］がある",
     );
     // ［アプリの地図で見る］：地図のタブでその場所を選ぶ（海外のスポットの位置へ）
@@ -435,7 +437,7 @@ async function runMapTests() {
     main.querySelector('#seichi-scope-map [data-scope="overseas"]').click();
     map = fakeMap();
     view = await runMapViewForTest(map);
-    assertEqual([view.fitted.mode, map.calls[0]], ["overseas", ["fitToBounds", [[4.6, -125], [51.1, 131]]]], "地図：［海外］を押すと、海外の国の範囲へ");
+    assertEqual([view.fitted.mode, map.calls[0]], ["overseas", ["fitToBounds", [[34.04, -118.27], [48.97, 2.52]]]], "地図：［海外］を押すと、海外のピンの範囲へ");
     main.querySelector('#seichi-country-map [data-country="FR"]').click();
     map = fakeMap();
     await runMapViewForTest(map);

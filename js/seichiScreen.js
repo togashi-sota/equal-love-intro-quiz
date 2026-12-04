@@ -1659,7 +1659,8 @@ function fitMapToResults(results) {
   const overseasMode = ui.filters.scope === "overseas" || Boolean(ui.filters.country);
   if (overseasMode) {
     const bounds = overseasViewBounds(results, ui.filters.country) ?? overseasViewBounds(ui.index.entries, ui.filters.country) ?? (ui.filters.country ? countryOf(ui.filters.country)?.bounds ?? null : null);
-    if (bounds) ui.map.fitToBounds(bounds);
+    // 国を選んだときは国の範囲、「海外」はピンの範囲（1か所だけでも寄りすぎないよう、引いた所まで）
+    if (bounds) ui.map.fitToBounds(bounds, { maxZoom: ui.filters.country ? 12 : 5 });
     else ui.map.setWideView(SEICHI_WORLD_VIEW.center, SEICHI_WORLD_VIEW.zoom);
     return { mode: "overseas", bounds };
   }
@@ -3225,7 +3226,8 @@ function appearanceMore(item, { live, post, platform }) {
   return h("details", { class: "seichi-appearance-more" }, h("summary", { text: "詳しく見る（メンバー・根拠など）" }), lines);
 }
 
-// 【v437 海外】詳細の見出しの下：現地の正式名称・国と都市・広い範囲の情報。国内の場所では何も出さない（今までと同じ見た目）
+// 【v437 海外】詳細の見出しの下：現地の正式名称・広い範囲の情報。国内の場所では何も出さない（今までと同じ見た目）。
+// 国と都市は、見出しのすぐ下の所在地（「フランス・ヴィルパント（パリ近郊）」）に出ている（同じことを2回書かない）
 function overseasPlaceBlock(entry) {
   const spot = entry.spot;
   const wide = wideAreaText(spot, [...entry.kinds]);
@@ -3234,7 +3236,6 @@ function overseasPlaceBlock(entry) {
     "div",
     { class: "seichi-spot-overseas", id: "seichi-spot-overseas" },
     isOverseasSpot(spot) && spot.localName ? h("p", { class: "seichi-spot-local-name", id: "seichi-spot-local-name" }, h("b", { text: "現地の名前：" }), h("span", { lang: "", text: spot.localName })) : null,
-    isOverseasSpot(spot) ? h("p", { class: "seichi-spot-country", id: "seichi-spot-country" }, h("b", { text: "国・地域：" }), entry.countryName, spot.city ? `／${spot.city}` : "") : null,
     wide ? h("p", { class: "seichi-spot-wide", id: "seichi-spot-wide", role: "note" }, wide) : null,
   );
 }
@@ -3319,7 +3320,7 @@ export function renderSpotDetail(spotId) {
       // 【2026-12-03 公開前の直し】確認済みが「何を」確かめたものか（ライブの会場／撮影した施設／訪れた場所 など）
       spot.status === "confirmed" && SEICHI_CONFIRM_SCOPE_LABELS[spot.confirmScope] ? badge(SEICHI_CONFIRM_SCOPE_LABELS[spot.confirmScope], "scope") : null,
     ),
-    // 【v437 海外】海外の場所：現地の正式名称（日本語の名前の下）・国と都市。島・都市・国までしか分からない場所は「広い範囲の情報」と書く
+    // 【v437 海外】海外の場所：現地の正式名称（日本語の名前の下）。島・都市・国までしか分からない場所は「広い範囲の情報」と書く
     overseasPlaceBlock(entry),
     // 【UX v2】確かめた範囲（撮影した施設など）は上の札、訪問できる範囲はこの1行（撮影の場面と訪問できる範囲を分ける。詳しくは下の「根拠・確認の範囲・注意」）
     h("p", { class: "seichi-spot-scope", id: "seichi-spot-scope" }, h("span", {}, h("b", { text: "訪問：" }), SEICHI_VISIT_LABELS[spot.visit] ?? "")),

@@ -234,7 +234,12 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelec
     L.circle([position.lat, position.lng], { radius: Math.min(position.accuracy ?? 0, 2000), color: "#3d8fe0", weight: 1, fillOpacity: 0.12 }).addTo(userLayer);
     L.circleMarker([position.lat, position.lng], { radius: 7, color: "#ffffff", weight: 2, fillColor: "#3d8fe0", fillOpacity: 1 }).addTo(userLayer);
     userLayer.addTo(map);
-    if (center) map.setView([position.lat, position.lng], Math.max(map.getZoom(), zoom));
+    if (!center) return;
+    // 【v437】地図を開いた直後は、日本へ合わせる拡大縮小の動き（fitBounds）の途中のことがある。
+    // Leaflet は動きの途中の setView を黙って無視するので、動きが終わってから現在地へ動かす（本人の指示「開いたときは現在地から」）
+    const go = () => map.setView([position.lat, position.lng], Math.max(map.getZoom(), zoom), { animate: false });
+    if (map._animatingZoom) map.once("zoomend", go);
+    else go();
   }
 
   // 【v437】利用者が地図を指で動かした・拡大縮小した（プログラムの動きは数えない）。1回だけ呼ぶ。戻り値：やめる関数
