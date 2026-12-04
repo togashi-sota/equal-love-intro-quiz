@@ -54,7 +54,18 @@ export function buildAutoReleaseSection(snapshot) {
     if (work.workKind) card.append(el("p", "upcoming-release-label", work.workKind));
     card.append(el("p", "upcoming-release-title", work.title));
     card.append(el("p", "auto-release-date", work.releaseOn ? `発売日：${formatDate(work.releaseOn)}（公式サイトの表示）` : "発売日：詳細未発表"));
-    card.append(el("p", "auto-release-details", `収録曲・TYPE・特典：${work.details ?? "詳細未発表"}`));
+    // 【2026-12-04 第2段】公式の作品ページに収録曲がはっきり書かれていれば、公式の表記のまま出す（曲名から songId は作らない）
+    const discs = Array.isArray(work.contents?.discs) ? work.contents.discs.filter((disc) => Array.isArray(disc?.tracks) && disc.tracks.length > 0) : [];
+    if (discs.length > 0) {
+      if (work.contents.typeLabel) card.append(el("p", "auto-release-details", `TYPE：${work.contents.typeLabel}（公式の表記）`));
+      discs.forEach((disc) => {
+        const tracks = disc.tracks.map((track) => `${track.no}. ${track.title}`).join("／");
+        card.append(el("p", "auto-release-details", `収録曲${disc.disc ? `（${disc.disc}）` : ""}：${tracks}`));
+      });
+      card.append(el("p", "auto-release-details", "特典：詳細未発表（公式の作品ページで確かめてから図鑑に足します）"));
+    } else {
+      card.append(el("p", "auto-release-details", `収録曲・TYPE・特典：${work.details ?? "詳細未発表"}`));
+    }
     if (work.url) {
       const link = el("a", "auto-release-link", "公式ページを見る");
       link.href = work.url;

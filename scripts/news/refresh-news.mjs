@@ -163,6 +163,21 @@ try {
   });
   report = built.report;
   if (built.report.discographyGuard) warnings.push(built.report.discographyGuard);
+  // 【2026-12-04 第2段】公式の作品ページ（1日に最大3ページ・3秒ずつ空ける・20秒の時間切れ）から TYPE・収録曲を読む。
+  // 読めなくても、ほかは止めない（前の中身のまま）。保存した HTML から作るときは discography-detail-<番号>.html があるものだけ
+  for (const candidate of core.releaseCandidatesNeedingDetail(built.data.candidates, now)) {
+    try {
+      const file = `discography-detail-${candidate.sourceId}.html`;
+      if (fromHtml && !existsSync(path.join(fromHtml, file))) continue;
+      const html = fromHtml ? await readSaved(file) : await getHtml(candidate.url);
+      const parsed = core.parseDiscographyDetailHtml(html);
+      const index = built.data.candidates.indexOf(candidate);
+      if (parsed.ok && index >= 0) built.data.candidates[index] = core.attachReleaseContents(candidate, parsed, now);
+      else if (!parsed.ok) console.log(`作品ページ ${candidate.sourceId}：${parsed.error}`);
+    } catch (error) {
+      warnings.push(`作品ページ ${candidate.sourceId} が読めない（${String(error?.message ?? error).slice(0, 120)}）。前の中身のまま`);
+    }
+  }
   check = core.checkNewsPublication({ data: built.data, firstPageCount, problems, previous: previousIsValid ? previous : null, now, memberIds });
   warnings.push(...check.warnings);
   fresh = check.ok ? { ok: true, data: built.data } : { ok: false, error: `検査に通らない：${check.errors.join("／")}` };

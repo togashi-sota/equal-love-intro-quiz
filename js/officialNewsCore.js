@@ -302,7 +302,69 @@ export function buildReleaseCandidates({ discographyItems = [], knownIds = new S
       lastSeenAt: nowIso,
       review: "auto",
       details: "詳細未発表",
+      // 【2026-12-04 第2段】前に読んだ公式の作品ページの中身（TYPE・収録曲）があれば引き継ぐ
+      ...(previousById.get(item.sourceId)?.contents ? { contents: previousById.get(item.sourceId).contents } : {}),
     }));
+}
+
+// ---- 公式の作品ページ（DISCOGRAPHY の detail）：TYPE・収録曲（2026-12-04 第2段） ----
+// 1日に読む作品ページの数の上限と、読み直すまでの日数（公式サイトに負担をかけない）
+export const DISCOGRAPHY_DETAIL_MAX_PER_RUN = 3;
+export const DISCOGRAPHY_DETAIL_REFRESH_DAYS = 7;
+const DETAIL_MAX_TRACKS = 40;
+const DETAIL_MAX_TEXT = 120;
+
+// 作品ページから、はっきり書かれているものだけを読む：種類（cat）・作品名・TYPE（作品名の [ ] の中）・発売日・ディスクごとの収録曲。
+// 曲名は公式の表記そのまま（songId は作らない）。画像・品番・価格・説明文は持たない。
+// 収録曲の一覧（ol.trackList）が無い・1曲も読めないときは ok: false（「詳細未発表」のまま）
+export function parseDiscographyDetailHtml(html) {
+  const source = String(html ?? "");
+  const start = source.indexOf('class="txtBlock"');
+  if (start < 0) return { ok: false, error: "作品の詳細の場所（txtBlock）が見つからない" };
+  const block = source.slice(start);
+  const kind = textOf(/<p class="cat\d*">([\s\S]*?)<\/p>/i.exec(block)?.[1] ?? "") || null;
+  const title = textOf(/<p class="tit">([\s\S]*?)<\/p>/i.exec(block)?.[1] ?? "");
+  const ymd = /(\d{4})\.(\d{1,2})\.(\d{1,2})/.exec(textOf(/<p class="date">([\s\S]*?)<\/p>/i.exec(block)?.[1] ?? ""));
+  const typeLabel = /\[([^\]]+)\]\s*$/.exec(title)?.[1] ?? null;
+  const listHtml = /<ol class="trackList">([\s\S]*?)<\/ol>/i.exec(block)?.[1];
+  if (!title) return { ok: false, error: "作品名が読めない" };
+  if (listHtml === undefined) return { ok: false, error: "収録曲の一覧が無い（詳細未発表）" };
+  const discs = [];
+  const itemPattern = /<li([^>]*)>([\s\S]*?)<\/li>/gi;
+  let match;
+  while ((match = itemPattern.exec(listHtml))) {
+    const attrs = match[1];
+    const inner = match[2];
+    if (/class="[^"]*discType/i.test(attrs)) {
+      discs.push({ disc: textOf(inner).slice(0, DETAIL_MAX_TEXT) || null, tracks: [] });
+      continue;
+    }
+    const no = Number(textOf(/<span>([\s\S]*?)<\/span>/i.exec(inner)?.[1] ?? ""));
+    const trackTitle = textOf(/<a[^>]*>([\s\S]*?)<\/a>/i.exec(inner)?.[1] ?? inner.replace(/<span>[\s\S]*?<\/span>/i, "")).slice(0, DETAIL_MAX_TEXT);
+    if (!trackTitle) continue;
+    if (discs.length === 0) discs.push({ disc: null, tracks: [] });
+    const current = discs[discs.length - 1];
+    if (current.tracks.length < DETAIL_MAX_TRACKS) current.tracks.push({ no: Number.isInteger(no) && no > 0 ? no : current.tracks.length + 1, title: trackTitle });
+  }
+  const withTracks = discs.filter((disc) => disc.tracks.length > 0);
+  if (withTracks.length === 0) return { ok: false, error: "収録曲が1曲も読めない（詳細未発表）" };
+  return { ok: true, kind, title, typeLabel, releaseOn: ymd ? toIsoDate(ymd[1], ymd[2], ymd[3]) : null, discs: withTracks };
+}
+
+// 今回、作品ページを読む候補（ライブ映像は CD 図鑑に出さないので読まない。まだ読んでいない／7日より前に読んだもの。新しく見つけた順に上限まで）
+export function releaseCandidatesNeedingDetail(candidates = [], now = new Date()) {
+  const limit = now.getTime() - DISCOGRAPHY_DETAIL_REFRESH_DAYS * 24 * 60 * 60 * 1000;
+  return candidates
+    .filter((candidate) => !/DVD|BD|BLU-?RAY|映像/i.test(String(candidate.workKind ?? "")))
+    .filter((candidate) => !candidate.contents || !(Date.parse(candidate.contents.fetchedAt ?? "") >= limit))
+    .sort((a, b) => String(b.firstSeenAt ?? "").localeCompare(String(a.firstSeenAt ?? "")))
+    .slice(0, DISCOGRAPHY_DETAIL_MAX_PER_RUN);
+}
+
+// 読んだ作品ページの中身を候補に付ける（読めなかったときは前の中身のまま。固定データには何も書かない）
+export function attachReleaseContents(candidate, parsed, now = new Date()) {
+  if (!parsed?.ok) return candidate;
+  return { ...candidate, details: "公式の作品ページの表記", contents: { typeLabel: parsed.typeLabel, discs: parsed.discs, fetchedAt: now.toISOString() } };
 }
 
 // ---- 検査（公開してよいか） ----

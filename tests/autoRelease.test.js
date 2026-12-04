@@ -1,6 +1,6 @@
 // 楽曲・CD 図鑑の自動更新（第1段）のテスト（2026-12-04新設）
 // 本物の公式ページでは試さず、自分で作った最小の HTML の見本で確かめる
-import { parseDiscographyListHtml, buildReleaseCandidates, buildOfficialNewsData, knownDiscographyIdsFrom, knownReleaseTitlesFrom, releaseTitleKey } from "../js/officialNewsCore.js";
+import { parseDiscographyListHtml, buildReleaseCandidates, buildOfficialNewsData, knownDiscographyIdsFrom, knownReleaseTitlesFrom, releaseTitleKey, parseDiscographyDetailHtml, releaseCandidatesNeedingDetail, attachReleaseContents, DISCOGRAPHY_DETAIL_MAX_PER_RUN } from "../js/officialNewsCore.js";
 import { buildAutoReleaseSection, getAutoReleaseWorks, AUTO_RELEASE_BADGE } from "../js/autoReleaseSection.js";
 import { OFFICIAL_NEWS_STATE } from "../js/officialNewsData.js";
 import * as cdBonus from "../js/data/cdBonus.js";
@@ -71,4 +71,25 @@ export async function runAutoReleaseTests() {
   assertEqual(getAutoReleaseWorks({ ...snapshot(OFFICIAL_NEWS_STATE.READY), candidates: [{ ...candidates[0], workKind: "DVD/BD" }, { ...candidates[1], workKind: "SINGLE" }] }).map((work) => work.workKind), ["SINGLE"], "CD 自動：ライブ映像（DVD/BD）は CD 図鑑には出さない");
   const sw = await fetchText("./sw.js");
   assertEqual(sw.includes('"./js/autoReleaseSection.js"'), true, "CD 自動：Service Worker に入れる");
+
+  // ---- 第2段：公式の作品ページ（detail）の TYPE・収録曲（自分で作った最小の見本） ----
+  const detailHtml = `<div class="discoDetail"><div class="ph one"><img src="x.jpeg"></div><div class="textArea"><div class="txtBlock"><p class="cat1">SINGLE</p><p class="tit">まだ無い新曲[CD Only/Type-F]</p><p class="date">RELEASE 2027.02.11</p><div class="txt comment"><p>品番：XXXX-0000<br>価格：1,200円（税込）</p></div></div>
+    <div class="trackListOuter"><ol class="trackList"><li class="discType ">CD</li><li> <span>1</span> <a > まだ無い新曲 </a> </li><li> <span>2</span> <a > カップリング曲 </a> </li><li> <span>3</span> <a > まだ無い新曲(instrumental) </a> </li></ol></div></div></div>`;
+  const detail = parseDiscographyDetailHtml(detailHtml);
+  assertEqual([detail.ok, detail.kind, detail.typeLabel, detail.releaseOn, detail.discs], [true, "SINGLE", "CD Only/Type-F", "2027-02-11", [{ disc: "CD", tracks: [{ no: 1, title: "まだ無い新曲" }, { no: 2, title: "カップリング曲" }, { no: 3, title: "まだ無い新曲(instrumental)" }] }]], "CD 第2段：作品ページの TYPE・収録曲を公式の表記のまま読む");
+  assertEqual(["price", "image", "songId", "comment", "productCode"].some((key) => key in detail), false, "CD 第2段：画像・品番・価格・説明文・songId は持たない");
+  assertEqual([parseDiscographyDetailHtml('<div class="txtBlock"><p class="cat1">SINGLE</p><p class="tit">発表だけの作品</p><p class="date">RELEASE 2027.03.01</p></div>').ok, parseDiscographyDetailHtml("<html>形が変わったページ</html>").ok, parseDiscographyDetailHtml('<div class="txtBlock"><p class="tit">x</p><ol class="trackList"><li class="discType">CD</li></ol></div>').ok], [false, false, false], "CD 第2段：収録曲の一覧が無い・形が変わった・1曲も無いときは読まない（詳細未発表のまま）");
+  const attached = attachReleaseContents(candidates[0], detail, now);
+  assertEqual([attached.contents.typeLabel, attached.contents.discs[0].tracks.length, attached.details, attachReleaseContents(candidates[0], { ok: false }, now) === candidates[0]], ["CD Only/Type-F", 3, "公式の作品ページの表記", true], "CD 第2段：読めたら候補に付け、読めなければ前のまま");
+  const carried = buildReleaseCandidates({ discographyItems: parsed.items, knownIds, knownTitles, previousCandidates: [attached], now });
+  assertEqual(carried.find((candidate) => candidate.sourceId === 99901).contents?.typeLabel, "CD Only/Type-F", "CD 第2段：次の日に一覧から作り直しても、読んだ中身を引き継ぐ");
+  const many2 = Array.from({ length: 6 }, (_, index) => ({ sourceId: 99700 + index, workKind: index === 0 ? "DVD/BD" : "SINGLE", firstSeenAt: `2026-12-0${index + 1}T00:00:00.000Z` }));
+  many2.push({ sourceId: 99799, workKind: "SINGLE", firstSeenAt: "2026-12-09T00:00:00.000Z", contents: { fetchedAt: "2026-12-03T00:00:00.000Z" } });
+  const needing = releaseCandidatesNeedingDetail(many2, now);
+  assertEqual([needing.length, needing.some((candidate) => candidate.workKind === "DVD/BD"), needing.some((candidate) => candidate.sourceId === 99799), DISCOGRAPHY_DETAIL_MAX_PER_RUN], [3, false, false, 3], "CD 第2段：1日に読む作品ページは3つまで。ライブ映像・最近読んだものは読まない");
+  const shown = buildAutoReleaseSection({ state: OFFICIAL_NEWS_STATE.READY, fetchedAt: "2026-12-04T01:00:00.000Z", candidates: [attached], items: [] });
+  const shownText = shown?.textContent ?? "";
+  assertEqual([shownText.includes("TYPE：CD Only/Type-F（公式の表記）"), shownText.includes("収録曲（CD）：1. まだ無い新曲／2. カップリング曲"), shownText.includes("特典：詳細未発表")], [true, true, true], "CD 第2段：CD 図鑑に TYPE・収録曲を公式の表記で出し、特典は詳細未発表");
+  const script2 = await fetchText("./scripts/news/refresh-news.mjs");
+  assertEqual(script2.includes("core.releaseCandidatesNeedingDetail(built.data.candidates, now)") && script2.includes("await getHtml(candidate.url)") && /catch \(error\) \{\s*warnings\.push\(`作品ページ/.test(script2), true, "CD 第2段：作品ページは同じ読み方（間を空ける・時間切れ）で読み、失敗してもほかを止めない");
 }
