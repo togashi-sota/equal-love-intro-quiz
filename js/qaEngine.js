@@ -94,6 +94,8 @@ import { buildQaActions, answerNavigationRequest } from "./qaActions.js";
 import { deriveAnswerSources } from "./qaSources.js";
 import { answerStatusQuestion, readStatusAsk, statusLeadForRefs } from "./qaStatus.js";
 import { answerSeichiQuestion } from "./qaSeichiAsk.js";
+import { answerMemberCommon } from "./qaMemberCommon.js";
+import { answerMemberSetQuestion } from "./qaMemberSets.js";
 import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList } from "./qaSetlistRel.js";
 import { hasSongRelationPhrase } from "./qaSongFilter.js";
 import { answerListOperation } from "./qaListOps.js";
@@ -4813,6 +4815,27 @@ export function answerQuestion(text, options = {}) {
         framedRoute = "seichiAsk";
       }
     }
+    // 【R25】メンバー同士の共通点・違い（「X と出身がかぶってるメンバー」「A と B、血液型と星座はそれぞれ同じ？」）（js/qaMemberCommon.js）。
+    // 「その2人」は前の答えの2人。名前・性質・「同じ／違う」を全部読めたときだけ
+    if (!answer && !options.noMemberCommon) {
+      const pointsPair = conversation && /(その|この|さっきの)(2人|二人|ふたり|人たち)/.test(original.raw.normalize("NFKC")) && (conversation.lastAnswerMemberIds ?? []).length === 2;
+      const commonIds = original.memberIds.length ? original.memberIds : pointsPair ? conversation.lastAnswerMemberIds : [];
+      const common = commonIds.length ? answerMemberCommon(original.raw, { memberIds: commonIds, names: [...(original.entities ?? []).map((entity) => entity.term), ...(pointsPair ? ["その2人", "この2人", "さっきの2人", "その二人", "そのふたり", "このふたり"] : [])] }) : null;
+      if (common) {
+        answer = result(common.status, common.intent, { ...common, guarded: true });
+        if (!original.memberIds.length) contextNote = "前の答えの2人について答えています。";
+        framedRoute = "memberCommon";
+      }
+    }
+    // 【R25】記録（CM・企業コラボ・個人活動・舞台・声優）で人を集める集合：和（AかBのどちらか）・積（AにもBにも）・差（Aのうち、Bには入っていない）・
+    // 絞る（Aのうち、卒業した人）。1つずつの記録の言い方が記録に決まるときだけ（js/qaMemberSets.js）
+    if (!answer && !options.noMemberSet && !/^(じゃあ|では)?[、,\s]*(その|この|それ|さっき)/.test(original.raw.normalize("NFKC"))) {
+      const memberSet = answerMemberSetQuestion(original.raw);
+      if (memberSet) {
+        answer = result(memberSet.status, memberSet.intent, { ...memberSet, guarded: true });
+        framedRoute = "memberSet";
+      }
+    }
     // 【R24】公演の曲順の関係（「アンコール前の本編の最後」「アンコールの頭」「ダンストラック明け」「メドレーのあと」「ユニットのブロックの曲数」
     //  「1部ではやったのに2部から外れた曲」「両方のセトリ」「曲数が多かった日」）：公演と関係を全部読めたときだけ、関係の表で答える（js/qaSetlistRel.js）
     // 確かめている途中（候補が残っている）のときは使わない（返事の読み方に任せる）。会話の前の公演は「その日・その公演」と指したときだけ
@@ -5486,6 +5509,15 @@ export function answerQuestion(text, options = {}) {
   if (answer.status === QA_STATUS.ANSWER && answer.intent === "eventByName") {
     const picked = pickEventDay(parsed.raw, answer.refs ?? []);
     if (picked) answer = result(QA_STATUS.ANSWER, "eventDay", { ...answer, intent: "eventDay", text: picked.text, details: [String(answer.text ?? ""), ...(answer.details ?? [])], subjectDate: picked.date, answerDate: picked.date, refs: [picked.ref] });
+  }
+  // 【R25】「始球式をやったことがあるメンバー」「地元の大使をしているメンバー」：ふつうの答えが登録の文から探しただけ（弱い答え）・見つからないときは、
+  // 個人活動の記録の種類（始球式・大使）で人を集める（js/qaMemberSets.js）
+  if ((answer.intent === "memberTextSearch" || [QA_STATUS.UNKNOWN, QA_STATUS.NOT_FOUND].includes(answer.status)) && !options.noMemberSet && !/^(じゃあ|では)?[、,\s]*(その|この|それ|さっき)/.test(original.raw.normalize("NFKC")) && !contextNote) {
+    const single = answerMemberSetQuestion(original.raw, { allowSingle: true });
+    if (single) {
+      answer = result(single.status, single.intent, { ...single, guarded: true });
+      route = "memberSet:single";
+    }
   }
   // 【R25】状態を聞く質問（「もう終わった？」「今も続いてる？」）で、ふつうの答えが記録（個人活動・CM・声優・舞台）を使って答えたとき：
   // その記録の状態（継続中・終了・放送予定 など）の文を答えの頭に足す（答えの中身は変えない）

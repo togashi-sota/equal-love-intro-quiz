@@ -206,6 +206,8 @@ export function answerStatusQuestion(rawText, { today, memberIds = [], songIds =
   }
   if (ask.kind !== "time") return null;
   if (OTHER_OBJECT.test(text)) return null;
+  // CD（N枚目のシングル・アルバム）の発売の状態は、ここでは答えない（作品の番号の答え方に任せる）
+  if (/\d+\s*(枚目|作目|th|st|nd|rd)|[一二三四五六七八九十]+枚目|シングル|アルバム|CD/i.test(text) && !VIDEO_WORD.test(text)) return null;
   // ② ライブの映像商品
   const lives = resolveLiveEvents(text, { memberIds });
   // 状態を聞いている物（「〜の映像って」「〜のライブって」の最後の名詞）。「ライブで歌う曲ってもう出てる？」は曲のことで、ライブの状態ではない
