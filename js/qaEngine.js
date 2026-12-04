@@ -4967,11 +4967,36 @@ export function answerQuestion(text, options = {}) {
       const pointsPair = conversation && /(その|この|さっきの)(2人|二人|ふたり|人たち)/.test(original.raw.normalize("NFKC")) && (conversation.lastAnswerMemberIds ?? []).length === 2;
       // 【R26】「その子とおんなじ血液型のメンバー」：前の答えの1人
       const pointedOne = conversation && !pointsPair && /(その|この|さっきの)(子|人|メンバー)(と|に)|彼女(と|に)/.test(original.raw.normalize("NFKC")) ? conversation.lastAnswerMemberId ?? (conversation.subject?.kind === QA_SUBJECT_KIND.MEMBER && (conversation.subject.ids ?? []).length === 1 ? conversation.subject.ids[0] : null) : null;
-      const commonIds = original.memberIds.length ? original.memberIds : pointsPair ? conversation.lastAnswerMemberIds : pointedOne ? [pointedOne] : [];
+      // 【R26】「その色がメンバーカラーだったメンバー、ほかにもいる？」：前の答えの人の、その性質（色・血液型・星座・出身）と同じ人
+      const valuePointer = conversation && !original.memberIds.length && !pointsPair && !pointedOne ? /(その|この|同じ)(色|カラー|メンバーカラー|血液型|星座|出身地?|県)/.exec(original.raw.normalize("NFKC")) : null;
+      // 県・出身は、前の答えが人の出身を答えたときだけ（前の答えに県の名前があれば、その県として読む：「その県の出身のメンバーは誰？」）
+      const placeValue = valuePointer && /出身|県/.test(valuePointer[2]) && conversation.dialog?.turns?.[0]?.intent !== "memberBirthplace";
+      const valueOwner = valuePointer && !placeValue && /(メンバー|人|子)|誰|だれ|ほかに|他に/.test(original.raw) ? conversation.lastAnswerMemberId ?? (conversation.subject?.kind === QA_SUBJECT_KIND.MEMBER && (conversation.subject.ids ?? []).length === 1 ? conversation.subject.ids[0] : null) : null;
+      if (placeValue) {
+        const place = resolvePlacePointer(original.raw, { text: conversation.dialog?.turns?.[0]?.answerText ?? "" });
+        if (place) {
+          const inner = answerQuestion(place.text, { today, noMemberCommon: true });
+          if (inner.status === QA_STATUS.ANSWER || inner.status === QA_STATUS.NOT_FOUND) {
+            answer = { ...inner, guarded: true };
+            contextNote = `前の答えの「${place.place}」について答えています。`;
+            framedRoute = "placePointer";
+          }
+        }
+      }
+      if (!answer && valueOwner && MEMBER_BY_ID.has(valueOwner)) {
+        const attribute = /色|カラー/.test(valuePointer[2]) ? "メンバーカラー" : /血液型/.test(valuePointer[2]) ? "血液型" : /星座/.test(valuePointer[2]) ? "星座" : "出身";
+        const sameAnswer = answerMemberCommon(`${nameOf(valueOwner)}と${attribute}が同じメンバーは？`, { memberIds: [valueOwner], names: [nameOf(valueOwner)] });
+        if (sameAnswer) {
+          answer = result(sameAnswer.status, sameAnswer.intent, { ...sameAnswer, guarded: true });
+          contextNote = `前の答えの${nameOf(valueOwner)}の${attribute}と同じ人を答えています。`;
+          framedRoute = "memberCommon";
+        }
+      }
+      const commonIds = answer ? [] : original.memberIds.length ? original.memberIds : pointsPair ? conversation.lastAnswerMemberIds : pointedOne ? [pointedOne] : [];
       const common = commonIds.length ? answerMemberCommon(original.raw, { memberIds: commonIds, names: [...(original.entities ?? []).map((entity) => entity.term), ...(pointsPair ? ["その2人", "この2人", "さっきの2人", "その二人", "そのふたり", "このふたり"] : []), ...(pointedOne ? ["その子", "その人", "このメンバー", "そのメンバー", "この子", "この人", "さっきの子", "さっきの人", "彼女"] : [])] }) : null;
       if (common) {
         answer = result(common.status, common.intent, { ...common, guarded: true });
-        if (!original.memberIds.length) contextNote = "前の答えの2人について答えています。";
+        if (!original.memberIds.length) contextNote = pointsPair ? "前の答えの2人について答えています。" : "前の答えの人について答えています。";
         framedRoute = "memberCommon";
       }
     }
@@ -5123,7 +5148,7 @@ export function answerQuestion(text, options = {}) {
         const tried = decide(candidate, today);
         // 【R18】聞き直しの文への答えが、聞かれた種類（出身・誕生日など）に合わないときは使わない（下の、ふつうの流れの聞き直しに任せる）
         // 【R26】決まった答え方（センターだけ）で、質問の続き（センターの人の〜）を落としたときも使わない
-        const mismatched = tried.status === QA_STATUS.ANSWER && Boolean(findAnswerTypeMismatch(candidate.raw, tried) || (tried.intent === "centerOfSong" && findBroadIntentLeftover(candidate.raw, tried)));
+        const mismatched = tried.status === QA_STATUS.ANSWER && Boolean(findAnswerTypeMismatch(candidate.raw, tried) || (["centerOfSong", "songConditions"].includes(tried.intent) && findBroadIntentLeftover(candidate.raw, tried)));
         // 【R26】センターの人についてさらに聞いている（「その曲でもう1人センターだった人は、いまどこの事務所にいる？」）：
         // センターの答えが1人に決まったら、その人について続きを聞き直す（2段の質問）
         if (tried.status === QA_STATUS.ANSWER && tried.intent === "centerOfSong" && mismatched) {
@@ -5776,6 +5801,12 @@ export function answerQuestion(text, options = {}) {
   if (conversation) conversation.pendingCandidates = answer.status === QA_STATUS.CANDIDATES ? (answer.candidates ?? []).filter((candidate) => candidate.question) : null;
   // この答えが話題を使った（引き継いだ・新しく決めた）か。画面の「続けて聞く」は、そのときだけ出す
   let subjectInUse = Boolean(contextNote);
+  // 【R26】答えを確定しなかった質問（「絶アイのサビの歌詞を書いて」）でも、質問が曲・人を1つ名前で挙げていれば、その曲・人を話題にする
+  // （次の「じゃあセンターは誰？」が指せるように。一覧などの前の答えはそのまま残す）
+  if (conversation && keepContext && !/^(じゃあ|では)?[、,\s]*(その|この|それ|さっき|あの)/.test(parsed.raw.normalize("NFKC"))) {
+    const named = subjectFromAnswer(parsed, { status: QA_STATUS.NOT_FOUND });
+    if (named && [QA_SUBJECT_KIND.SONG, QA_SUBJECT_KIND.MEMBER].includes(named.kind)) conversation.subject = named;
+  }
   if (conversation && !keepContext) {
     const subject = subjectFromAnswer(parsed, answer);
     if (subject === null) {

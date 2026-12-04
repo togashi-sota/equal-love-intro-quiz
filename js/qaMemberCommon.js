@@ -69,7 +69,7 @@ export function answerMemberCommon(rawText, { memberIds = [], names = [] } = {})
     if (values.some((entry) => entry.value === null)) return null;
     const same = MEMBERS.filter((member) => member.id !== subject.id && (!activeOnly || member.status === MEMBER_STATUS.ACTIVE) && values.every(({ attribute, value }) => attribute.value(member) === value));
     const label = values.map(({ attribute, value }) => attribute.show(value)).join("・");
-    if (!same.length) return { ...base, intent: "memberCommonSame", text: `${subject.name}と同じ（${label}）${activeOnly ? "今の" : ""}メンバーは、ほかにいません（登録上）。`, answerCount: 0, answerMemberIds: [], details: ["値が登録されていないメンバー（卒業メンバーなど）は比べていません。"], sourceRecords: [{ file: "js/data/members.js", key: subject.id }] };
+    if (!same.length) return { ...base, intent: "memberCommonSame", text: `${subject.name}と同じ（${label}）${activeOnly ? "今の" : ""}メンバーは、ほかにいません（0人・登録上）。`, answerCount: 0, answerMemberIds: [], details: ["値が登録されていないメンバー（卒業メンバーなど）は比べていません。"], sourceRecords: [{ file: "js/data/members.js", key: subject.id }] };
     return { ...base, intent: "memberCommonSame", text: `${subject.name}と同じ（${label}）メンバーは、${same.map((member) => `${member.name}${member.status === MEMBER_STATUS.GRADUATED ? "（元メンバー）" : ""}`).join("・")}です（${subject.name}を除く）。`, answerMemberIds: same.map((member) => member.id), details: same.map((member) => `${member.name}：${values.map(({ attribute }) => attribute.show(attribute.value(member))).join("・")}`), sourceRecords: [subject, ...same].slice(0, 8).map((member) => ({ file: "js/data/members.js", key: member.id })) };
   }
   return null;

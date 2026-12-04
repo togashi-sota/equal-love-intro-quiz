@@ -7,6 +7,7 @@
 //   2. 言い直し（「やっぱり1日目にして」「あ、2021年の方だった」「さっきの色の話、樹愛羅のほうも」）
 //      → 前の質問（または話題の言葉が入った前の質問）の、同じ種類の値（日目・部・年・人）を入れかえる
 // どちらも、指す先がちょうど1つに決まるときだけ置きかえる（決まらなければ null＝今までの答え方）。推測で会話を続けない。
+import { normalizeTerm } from "./qaText.js";
 
 // ---- 1. 並びの位置 ----
 // 「並べて見せたもの」を指す動詞（「最初に出た曲」＝発売が一番早い、とは区別する）
@@ -329,7 +330,8 @@ export function resolveEachOfList(rawText, conversation, tools) {
 }
 
 // ---- 8. 前の答えの公演の一覧から、日（初日・最終日・2日目）で1つを選んで続けて聞く（「初日のほう、ラストに歌った曲は？」） ----
-const DAY_PICK = /^(じゃあ|では)?[、,\s]*(初日|最終日|千秋楽|(\d)日目|DAY\s*(\d))(のほう|の方|の公演)?(の|で|は|、)?[、,\s]*(.{2,})$/i;
+// 【R26】「横浜の2日目、オープニングの曲は？」：日の前に場所の言葉があれば、一覧の公演をその言葉で絞ってから日で選ぶ
+const DAY_PICK = /^(じゃあ|では)?[、,\s]*(?:([^\s、,のでは]{1,10})の)?(初日|最終日|千秋楽|(\d)日目|DAY\s*(\d))(のほう|の方|の公演)?(の|で|は|、)?[、,\s]*(.{2,})$/i;
 export function resolvePerformancePick(rawText, conversation, tools) {
   const set = conversation?.lastResultSet;
   const turn = conversation?.dialog?.turns?.[0];
@@ -337,11 +339,14 @@ export function resolvePerformancePick(rawText, conversation, tools) {
   const raw = String(rawText ?? "").normalize("NFKC").trim();
   const match = DAY_PICK.exec(raw);
   if (!match) return null;
-  const sorted = set.items.slice().sort((a, b) => String(a.date ?? "").localeCompare(String(b.date ?? "")));
-  const n = Number(match[3] ?? match[4] ?? 0);
-  const picked = /初日/.test(match[2]) ? sorted[0] : /最終日|千秋楽/.test(match[2]) ? sorted.at(-1) : n >= 1 ? sorted[n - 1] : null;
+  const place = match[2] ? normalizeTerm(match[2]) : null;
+  const inPlace = place ? set.items.filter((item) => String(item.search ?? "").includes(place)) : set.items;
+  if (place && (!inPlace.length || inPlace.length === set.items.length && set.items.length > 2)) return null;
+  const sorted = inPlace.slice().sort((a, b) => String(a.date ?? "").localeCompare(String(b.date ?? "")));
+  const n = Number(match[4] ?? match[5] ?? 0);
+  const picked = /初日/.test(match[3]) ? sorted[0] : /最終日|千秋楽/.test(match[3]) ? sorted.at(-1) : n >= 1 ? sorted[n - 1] : null;
   if (!picked) return null;
   const label = tools.performanceTitle(picked.id);
   if (!label) return null;
-  return { text: `${label}の${match[7]}`, note: `前の答えの公演（${sorted.length}件）のうち、${match[2]}の「${label}」について答えています。`, picked: { id: picked.id, kind: "performances" } };
+  return { text: `${label}の${match[8]}`, note: `前の答えの公演（${sorted.length}件）のうち、${match[2] ? `${match[2]}の` : ""}${match[3]}の「${label}」について答えています。`, picked: { id: picked.id, kind: "performances" } };
 }
