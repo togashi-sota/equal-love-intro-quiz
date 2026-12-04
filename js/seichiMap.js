@@ -89,9 +89,10 @@ function pinIcon(L, { state = "", number = null, status = "confirmed" } = {}) {
 // container：地図を描く要素。options：{ onSelectSpot(spotId), onSelectCluster(spotIds)（【UX v2】数字のまとまりを押したとき）, onTileProblem(kind) }
 // kind：tile-error（タイルが1枚も読めない）／tile-ok（読めた）
 export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelectCluster = null, onTileProblem = () => {} } = {}) {
-  // 【v437 海外・本人の指示 2026-12-05】地図は世界まで動かせる（いちばん引いて zoom 2。海外のピンまで指で動かして行ける）。
+  // 【v437 海外・本人の指示 2026-12-05】地図は世界まで動かせる（いちばん引いて zoom 1。海外のピンまで指で動かして行ける。
+  // zoom 2 だと、スマホの幅ではアメリカとヨーロッパのピンが一度に入らなかった）。
   // 日付変更線をまたいで動かしたときは、ピンのある元の世界へ戻す（worldCopyJump。太平洋を越えてアメリカへ行ってもピンが出る）
-  const map = L.map(container, { zoomControl: true, attributionControl: true, worldCopyJump: true, minZoom: 2, maxZoom: 18 });
+  const map = L.map(container, { zoomControl: true, attributionControl: true, worldCopyJump: true, minZoom: 1, maxZoom: 18 });
   map.setView(JAPAN_CENTER, JAPAN_ZOOM);
   const tiles = L.tileLayer(OSM_TILE_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION });
   let loadedTiles = 0;
@@ -184,12 +185,13 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelec
     map.setView(center, zoom);
   }
 
-  // 表示しているピンが全部見えるように
-  function fitToSpots(entries) {
+  // 表示しているピンが全部見えるように。animate: false は動きなしですぐ（【v437】開いたときの日本の表示。
+  // WebKit では動きの始まりが次の描画まで遅れ、そのあいだに現在地へ動かしても、遅れて始まった動きで日本へ戻されたため）
+  function fitToSpots(entries, { animate = true } = {}) {
     const points = entries.filter((entry) => entry.located).map((entry) => [entry.spot.lat, entry.spot.lng]);
-    if (points.length === 0) map.setView(JAPAN_CENTER, JAPAN_ZOOM);
-    else if (points.length === 1) map.setView(points[0], 14);
-    else map.fitBounds(points, { padding: [32, 32], maxZoom: 14 });
+    if (points.length === 0) map.setView(JAPAN_CENTER, JAPAN_ZOOM, { animate });
+    else if (points.length === 1) map.setView(points[0], 14, { animate });
+    else map.fitBounds(points, { padding: [32, 32], maxZoom: 14, animate });
   }
 
   // そのピンへ移る。zoom 16 ではまとまりを解く（disableClusteringAtZoom）ので、ピンが必ず見える。

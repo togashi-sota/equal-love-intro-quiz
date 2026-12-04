@@ -1670,7 +1670,8 @@ function fitMapToResults(results) {
     ui.map.fitToSpots(overseasLocated);
     return { mode: "overseas-results" };
   }
-  ui.map.fitToSpots(domestic);
+  // 条件なし（開いたとき）は、このあと現在地へ動かすので、日本の表示は動きなしですぐ出す
+  ui.map.fitToSpots(domestic, { animate: filtersAreActive() });
   return { mode: "domestic" };
 }
 
