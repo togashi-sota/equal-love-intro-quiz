@@ -18,6 +18,16 @@ const memberLink = (label, memberId) => ({ label, target: { kind: "member", memb
 
 export const APP_UPDATES = [
   {
+    id: "v437-seichi-overseas",
+    version: "v437",
+    date: "2026-12-05",
+    title: "聖地巡礼に海外の場所（21か所）",
+    change: "added",
+    songIds: ["natsumatope", "be-selfish"],
+    description: "台湾・フランス・中国・アメリカ・韓国・フィリピンの21か所を、聖地巡礼に足しました（ライブ・イベントの会場、「ナツマトペ」「Be Selfish」の MV の撮影地など。全部で283か所）。［さがす］の一覧や地図で［海外］を選ぶと、国ごとに見られます。島・都市・国までしか分からない場所は、地図にピンを出さず「広い範囲の情報」として載せています。",
+    links: [{ label: "聖地巡礼を開く", target: { kind: "feature", action: { type: "click", selector: "#seichi-home-link" } } }],
+  },
+  {
     id: "v437-seichi-262",
     version: "v437",
     date: "2026-12-05",
