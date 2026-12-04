@@ -337,7 +337,7 @@ async function runScreenFlowTests() {
     // カード：左に絵、右に文（名前・作品・場面・確認状態）
     main.querySelector("#seichi-show-all").click();
     const card = main.querySelector("#seichi-results .seichi-card");
-    assertEqual([Boolean(card.querySelector(".seichi-card-visual .seichi-thumb, .seichi-card-visual .seichi-art")), Boolean(card.querySelector(".seichi-card-name")), Boolean(card.querySelector(".seichi-card-badges .seichi-badge--confirmed, .seichi-card-badges .seichi-badge--probable"))], [true, true, true], "カード：左に絵、右に名前・確認状態");
+    assertEqual([Boolean(card.querySelector(".seichi-card-visual .seichi-thumb, .seichi-card-visual .seichi-art, .seichi-card-visual .seichi-spot-photo")), Boolean(card.querySelector(".seichi-card-name")), Boolean(card.querySelector(".seichi-card-badges .seichi-badge--confirmed, .seichi-card-badges .seichi-badge--probable"))], [true, true, true], "カード：左に絵、右に名前・確認状態");
     assertEqual(main.querySelectorAll("#seichi-results .seichi-card-visual img").length > 0 && [...main.querySelectorAll("#seichi-results .seichi-card-visual img")].every((image) => image.loading === "lazy"), true, "一覧のサムネイルは遅延読み込み");
     // 全体検索から詳細を開き、［戻る］で検索の画面へ
     callbacks.navigate("appSearch");

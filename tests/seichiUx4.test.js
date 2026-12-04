@@ -359,6 +359,8 @@ async function runSpotPhotoTests() {
   const usjCard = () => main.querySelector('#seichi-results .seichi-card[data-spot-id="universal-studios-japan"]');
   try {
     // 本人のスクリーンショット 7abfefd3：Instagram の投稿（初めてのユニハロ）を選ぶと、USJ のカードに別の動画のサムネイルが出ていた
+    // （場所の写真が無いときの②③の決まりを確かめるため、ここでは場所の写真を空にする。本物の写真があるときは下で確かめる）
+    setSpotPhotosForTest([]);
     const insta = SEICHI_APPEARANCES.find((item) => item.appearanceId === "universal-studios-japan--saito-insta-2026");
     openSeichi({ returnScreen: "start" });
     assertEqual(openWorkFromShelves(main, workKeyOf(insta)), true, "MV・作品から探す → SNS の投稿（齋藤樹愛羅 Instagram）を選ぶ");
@@ -378,6 +380,13 @@ async function runSpotPhotoTests() {
     const videoVisual = showAllUntil(main, "universal-studios-japan")?.querySelector('[data-visual="video-thumb"]');
     assertEqual([Boolean(videoVisual), videoVisual?.title.includes("この場所が写っている写真ではありません"), main.querySelector(".seichi-visual-note")?.textContent.includes("「動画」＝関係する公式の動画のサムネイル")], [true, true, true], "作品を選んでいない一覧：動画のサムネイル（「動画」の札・説明）");
 
+    // 本物のデータ（調査の下書き）：USJ には場所の写真がある → SNS の投稿を選んでも、出るのは場所の写真（別の動画のサムネイルではない）
+    setSpotPhotosForTest(null);
+    if (spotPhotoOf("universal-studios-japan")) {
+      openSeichi({ returnScreen: "start" });
+      openWorkFromShelves(main, workKeyOf(insta));
+      assertEqual([Boolean(usjCard()?.querySelector('[data-visual="spot-photo"]')), Boolean(usjCard()?.querySelector(".seichi-thumb"))], [true, false], "本物のデータ：SNS の投稿を選んだ USJ のカードは場所の写真（動画のサムネイルを出さない）");
+    }
     // 仮の写真データ：カード・詳細・地図のプレビューに場所の写真（①が②より先）
     setSpotPhotosForTest([testSpotPhoto("universal-studios-japan"), testSpotPhoto("makuhari-event-hall", { license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", changes: "" })]);
     assertEqual([Boolean(spotPhotoOf("universal-studios-japan")), spotPhotoOf("tokyo-dome")], [true, null], "仮のデータに差し替え");
