@@ -179,6 +179,7 @@ const QA_SONG_SHORT_NAMES = {
   "todoite-love-you": ["届いてラブユー"],
   "bpm170-no-kimi-e": ["BPM170のきみへ"],
   "24-7": ["トゥエンティフォーセブン", "トゥエンティーフォーセブン"],
+  "oneesan-ja-dame-desuka": ["おねダメ"],
 };
 function songTerms(song) {
   const aliases = (song.searchAliases ?? []).flatMap((alias) => (typeof alias === "string" ? [alias] : [alias.text, alias.reading]));
@@ -3760,7 +3761,7 @@ function resolveFollowUp(parsed, conversation) {
     if (replaced !== conversation.lastQuestion) return { kind: "rewrite", texts: [replaced], note: `前の質問（${conversation.lastQuestion}）の年を「${newYear}」にして答えています。` };
   }
   // 【R18】「それを歌ってる人たちの出身地は？」：前の答えの曲（一覧）を歌っている人に置きかえて、1人ずつ答える
-  const singersAsk = /^(じゃあ)?[、,\s]*(それ|それら|その曲|その曲たち|それぞれ)(を|の)?(歌って(い)?る|歌った|歌唱(している|した)?)(人|メンバー|子|\d人|[二三四五]人)(たち)?(の中で|のうち|の|は|って)/.exec(parsed.raw.normalize("NFKC").trim());
+  const singersAsk = /^(じゃあ)?[、,\s]*(それ|それら|その曲|その曲たち|それぞれ)(を|の)?(歌って(い)?る|歌った|歌唱(している|した)?)(人|メンバー|子|\d人|[二三四五]人)(たち)?(の中で|のうち|の|は|って|が)/.exec(parsed.raw.normalize("NFKC").trim());
   // 【R18】直前の答えが一覧から1曲を選んだ答えなら、その1曲（「それ」は選んだ曲）
   const lastPicked = (conversation.dialog?.turns ?? []).find((turn) => turn.status === QA_STATUS.ANSWER)?.intent === "resultPick" && conversation.lastAnswerSongId;
   const listSongIds = lastPicked ? [conversation.lastAnswerSongId] : conversation.lastResultSet?.type === "song" ? conversation.lastResultSet.items.map((item) => item.songId ?? item.id) : conversation.lastAnswerSongId ? [conversation.lastAnswerSongId] : [];
@@ -3780,8 +3781,10 @@ function resolveFollowUp(parsed, conversation) {
       }
       if (/の中で|のうち/.test(singersAsk[9] ?? "") && singerIds.length >= 2) return { kind: "memberChoice", memberIds: singerIds };
       const note = `前の答えの曲を歌っている${singerIds.map(nameOf).join("・")}について答えています。`;
-      if (singerIds.length === 1) return { kind: "rewrite", texts: [`${nameOf(singerIds[0])}の${rest}`], note };
-      return { kind: "map", items: singerIds.map((id) => ({ id, name: nameOf(id), text: `${nameOf(id)}の${rest}` })), note };
+      // 【R23】「その曲を歌っているメンバーが卒業した日は？」：「が」のときは、その人が〜した、として聞く
+      const joint = singersAsk[9] === "が" ? "が" : "の";
+      if (singerIds.length === 1) return { kind: "rewrite", texts: [`${nameOf(singerIds[0])}${joint}${rest}`], note };
+      return { kind: "map", items: singerIds.map((id) => ({ id, name: nameOf(id), text: `${nameOf(id)}${joint}${rest}` })), note };
     }
   }
   // 【R18】前の答えの人たち（一覧）から比べて選ぶ（「その2人で背が高いのはどっち？」「その中で一番年上は？」）
@@ -4618,6 +4621,18 @@ export function answerQuestion(text, options = {}) {
     if (pointedSongId && SONG_BY_ID.has(pointedSongId) && named.length === 1 && named[0] !== pointedSongId) {
       const normalized = String(text).normalize("NFKC");
       text = `${normalized.slice(0, pairPointer.index)}${pairPointer[0].replace(/(その|この|さっきの)曲|それ/, `「${SONG_BY_ID.get(pointedSongId).title}」`)}${normalized.slice(pairPointer.index + pairPointer[0].length)}`;
+      namedPairRewritten = true;
+    }
+  }
+  // 【R23】「その人と諸橋沙夏、背が高いのはどっち？」：人を指す言葉を前の答えの人（1人）に置きかえて、名前を挙げた2人の質問として読む
+  const memberPairPointer = conversation && !namedPairRewritten ? /(その|この|さっきの)(人|子|メンバー)(?=と|や)/.exec(String(text ?? "").normalize("NFKC")) : null;
+  if (memberPairPointer) {
+    // 前の答えが「答えの人」として1人を挙げたときだけ（話題の人で推測しない。前の答えがメンバーでない人のこともある）
+    const pointedMemberId = conversation.lastAnswerMemberId ?? null;
+    const namedMembers = parseQuestion(text).memberIds;
+    if (pointedMemberId && MEMBER_BY_ID.has(pointedMemberId) && namedMembers.length === 1 && namedMembers[0] !== pointedMemberId) {
+      const normalized = String(text).normalize("NFKC");
+      text = `${normalized.slice(0, memberPairPointer.index)}${nameOf(pointedMemberId)}${normalized.slice(memberPairPointer.index + memberPairPointer[0].length)}`;
       namedPairRewritten = true;
     }
   }
