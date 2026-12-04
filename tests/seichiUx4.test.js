@@ -3,7 +3,9 @@
 //   どのカードも中身の高さより低くない・横にはみ出さない・♡ が文字と重ならない、を確かめる
 // 本物の位置情報・地図（Leaflet・地図の画像）・YouTube の画像は使わない（画像の読み込みは、テストのページの外へは出さない）。
 import { initSeichiScreen, openSeichi, selectMapClusterForTest, getSeichiUiStateForTest } from "../js/seichiScreen.js";
-import { buildSeichiIndex, distanceMeters, countNotOnMap, filterSeichiEntries, DEFAULT_SEICHI_FILTERS } from "../js/seichiModel.js";
+import { buildSeichiIndex, distanceMeters, countNotOnMap, filterSeichiEntries, DEFAULT_SEICHI_FILTERS, workKeyOf } from "../js/seichiModel.js";
+import { SEICHI_SPOT_PHOTOS, SEICHI_SPOT_PHOTOS_CHECKED_ON } from "../js/data/seichiSpotPhotos.js";
+import { normalizeSpotPhotos, spotPhotoProblems, setSpotPhotosForTest, spotPhotoOf } from "../js/seichiPlacePhoto.js";
 import { createSeichiStore, createMemoryStorage } from "../js/seichiStore.js";
 import { resetSeichiPhotoFeatureForTest } from "../js/seichiPhotoHooks.js";
 import { SEICHI_SPOTS } from "../js/data/seichiSpots.js";
@@ -271,7 +273,148 @@ async function runNotOnMapCountTests() {
   }
 }
 
+// ---- 3. 場所の写真（CONTRACTS B）・作品を選んだときに別の動画のサムネイルを出さない ----
+const fetchText = async (file) => (await fetch(file, { cache: "no-store" })).text();
+
+// テスト用の仮の写真（本物の写真ではない。ファイルは無いので、読み込めないときの絵への切り替えも確かめられる）
+export function testSpotPhoto(spotId, extra = {}) {
+  return {
+    spotId,
+    file: `assets/seichi-photos/test-${spotId}.webp`,
+    width: 640,
+    height: 427,
+    alt: "テスト用の外観の写真",
+    author: "テストの作者",
+    license: "CC BY-SA 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    sourceTitle: "File:Test.jpg",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Test.jpg",
+    changes: "縮小・切り抜き",
+    subject: "exterior",
+    verifiedBy: "verifier",
+    ...extra,
+  };
+}
+
+// MV・作品から探す → 作品の種類のたなを順に見て、その作品を開く
+function openWorkFromShelves(main, workKey) {
+  main.querySelector("#seichi-mv-hero").click();
+  const shelfIds = [...main.querySelectorAll("#seichi-work-shelves [data-shelf]")].map((chip) => chip.dataset.shelf);
+  for (const shelfId of shelfIds) {
+    main.querySelector(`#seichi-work-shelves [data-shelf="${shelfId}"]`).click();
+    const row = [...main.querySelectorAll(".seichi-work-row")].find((element) => element.dataset.workKey === workKey);
+    if (row) {
+      row.click();
+      return true;
+    }
+  }
+  return false;
+}
+
+function showAllUntil(main, spotId) {
+  main.querySelector("#seichi-show-all").click();
+  const card = () => main.querySelector(`#seichi-results .seichi-card[data-spot-id="${spotId}"]`);
+  while (!card() && main.querySelector("#seichi-results-more")) main.querySelector("#seichi-results-more").click();
+  return card();
+}
+
+async function runSpotPhotoTests() {
+  console.log("--- v437 聖地巡礼：場所の写真（CONTRACTS B）・作品の画像の出し方 ---");
+  // データの形
+  const knownSpotIds = new Set(SEICHI_SPOTS.map((spot) => spot.spotId));
+  const real = normalizeSpotPhotos(SEICHI_SPOT_PHOTOS, { knownSpotIds });
+  assertEqual([Array.isArray(SEICHI_SPOT_PHOTOS), /^\d{4}-\d{2}-\d{2}$/.test(SEICHI_SPOT_PHOTOS_CHECKED_ON), real.rejected], [true, true, []], "場所の写真のデータ：配列・確認日・形に合わない行が無い（知らない場所の写真も無い）");
+  assertEqual(SEICHI_SPOT_PHOTOS.every((photo) => String(photo.file).startsWith("assets/seichi-photos/")), true, "写真のファイルはリポジトリの assets/seichi-photos/ の中だけ（外の URL を読まない）");
+  const bad = [
+    testSpotPhoto("tokyo-dome", { file: "https://upload.wikimedia.org/x.jpg" }),
+    testSpotPhoto("tokyo-dome", { license: "CC BY-NC 4.0" }),
+    testSpotPhoto("tokyo-dome", { author: "" }),
+    testSpotPhoto("tokyo-dome", { sourceUrl: "https://example.com/x" }),
+    testSpotPhoto("tokyo-dome", { changes: undefined }),
+    testSpotPhoto("no-such-spot"),
+  ];
+  const checked = normalizeSpotPhotos(bad, { knownSpotIds });
+  assertEqual([checked.bySpot.size, checked.rejected.length], [0, 6], "形に合わない写真は出さない（外の URL・NC ライセンス・作者なし・出典が Commons でない・改変の欄なし・知らない場所）");
+  assertEqual(
+    [spotPhotoProblems(testSpotPhoto("tokyo-dome")), spotPhotoProblems(testSpotPhoto("tokyo-dome", { license: "Public domain", licenseUrl: "" })), spotPhotoProblems(testSpotPhoto("tokyo-dome", { license: "CC BY-SA 2.1 jp" }))],
+    [[], [], []],
+    "受け付けるライセンス：CC BY-SA 4.0・Public domain（ライセンスの URL なし）・国別の版"
+  );
+  const sw = await fetchText("sw.js");
+  const shell = sw.slice(sw.indexOf("const APP_SHELL_FILES = ["), sw.indexOf("];", sw.indexOf("const APP_SHELL_FILES = [")));
+  assertEqual([shell.includes('"./js/seichiPlacePhoto.js"'), shell.includes('"./js/data/seichiSpotPhotos.js"'), /"\.\/assets\/seichi-photos\//.test(shell)], [true, true, false], "Service Worker：部品とデータは事前キャッシュに入れる・写真の画像は入れない");
+
+  const screen = setupSeichiScreenForTest();
+  const { main, spotBox } = screen;
+  const usjCard = () => main.querySelector('#seichi-results .seichi-card[data-spot-id="universal-studios-japan"]');
+  try {
+    // 本人のスクリーンショット 7abfefd3：Instagram の投稿（初めてのユニハロ）を選ぶと、USJ のカードに別の動画のサムネイルが出ていた
+    const insta = SEICHI_APPEARANCES.find((item) => item.appearanceId === "universal-studios-japan--saito-insta-2026");
+    openSeichi({ returnScreen: "start" });
+    assertEqual(openWorkFromShelves(main, workKeyOf(insta)), true, "MV・作品から探す → SNS の投稿（齋藤樹愛羅 Instagram）を選ぶ");
+    assertEqual(
+      [getSeichiUiStateForTest().view, Boolean(usjCard()), Boolean(usjCard()?.querySelector(".seichi-card-visual .seichi-thumb")), Boolean(usjCard()?.querySelector(".seichi-card-visual .seichi-art"))],
+      ["work", true, false, true],
+      "SNS の投稿を選んだとき：USJ のカードに別の動画（ユニ春ライブ2024）のサムネイルを出さない（場所の種類の絵）"
+    );
+    assertEqual(usjCard()?.querySelector(".seichi-card-works")?.textContent.includes("初めてのユニハロ"), true, "カードの作品の行は、選んだ作品");
+    // 動画の作品（ユニ春ライブ2024）を選んだときは、その作品の動画のサムネイル
+    const unihaaru = SEICHI_APPEARANCES.find((item) => item.appearanceId === "universal-studios-japan--unihaaru-live-2024");
+    openSeichi({ returnScreen: "start" });
+    openWorkFromShelves(main, workKeyOf(unihaaru));
+    assertEqual(usjCard()?.querySelector('.seichi-card-visual [data-visual="video-thumb"] img')?.getAttribute("src"), "https://img.youtube.com/vi/L8mZa1izUWI/mqdefault.jpg", "動画の作品を選んだとき：その作品の動画のサムネイル");
+    // 作品を選んでいない一覧：関係する動画のサムネイル（「動画」の札・この場所の写真ではない説明）
+    openSeichi({ returnScreen: "start" });
+    const videoVisual = showAllUntil(main, "universal-studios-japan")?.querySelector('[data-visual="video-thumb"]');
+    assertEqual([Boolean(videoVisual), videoVisual?.title.includes("この場所が写っている写真ではありません"), main.querySelector(".seichi-visual-note")?.textContent.includes("「動画」＝関係する公式の動画のサムネイル")], [true, true, true], "作品を選んでいない一覧：動画のサムネイル（「動画」の札・説明）");
+
+    // 仮の写真データ：カード・詳細・地図のプレビューに場所の写真（①が②より先）
+    setSpotPhotosForTest([testSpotPhoto("universal-studios-japan"), testSpotPhoto("makuhari-event-hall", { license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", changes: "" })]);
+    assertEqual([Boolean(spotPhotoOf("universal-studios-japan")), spotPhotoOf("tokyo-dome")], [true, null], "仮のデータに差し替え");
+    openSeichi({ returnScreen: "start" });
+    const photoImg = showAllUntil(main, "universal-studios-japan")?.querySelector('.seichi-card-visual [data-visual="spot-photo"] img');
+    assertEqual(
+      [photoImg?.getAttribute("src"), photoImg?.loading, photoImg?.alt, usjCard()?.querySelector(".seichi-spot-photo-badge")?.textContent, Boolean(usjCard()?.querySelector(".seichi-thumb")), main.querySelector(".seichi-visual-note")?.textContent.includes("「写真」＝この場所の写真")],
+      ["assets/seichi-photos/test-universal-studios-japan.webp", "lazy", "", "写真", false, true],
+      "カード：場所の写真（遅延読み込み・「写真」の札・動画のサムネイルより先）"
+    );
+    assertEqual([...main.querySelectorAll("#seichi-results img")].filter((image) => image.loading !== "lazy").length, 0, "一覧の画像はすべて遅延読み込み（開いただけで全部を読まない）");
+    // 作品（SNS の投稿）を選んでいても、場所の写真は出す（場所そのものの写真なので、作品の画像には見えない）
+    openSeichi({ returnScreen: "start" });
+    openWorkFromShelves(main, workKeyOf(insta));
+    assertEqual(Boolean(usjCard()?.querySelector('[data-visual="spot-photo"]')), true, "SNS の投稿を選んでいても、場所の写真は出す");
+    // 詳細：大きな写真と出典（作者・ライセンス・元のページ・改変）
+    usjCard().querySelector(".seichi-card-open").click();
+    const credit = spotBox.querySelector("#seichi-spot-photo-credit");
+    assertEqual(
+      [
+        Boolean(spotBox.querySelector('.seichi-spot-hero-visual [data-visual="spot-photo"] img[alt="テスト用の外観の写真"]')),
+        credit?.textContent.includes("テストの作者"),
+        [...(credit?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href")),
+        credit?.textContent.includes("改変：縮小・切り抜き"),
+        Boolean(spotBox.querySelector("#seichi-spot-hero-caption")),
+      ],
+      [true, true, ["https://creativecommons.org/licenses/by-sa/4.0/", "https://commons.wikimedia.org/wiki/File:Test.jpg"], true, false],
+      "詳細：場所の写真（何が写っているかの alt）と出典（作者・ライセンス・元のページ・改変）。動画のサムネイルの説明は出さない"
+    );
+    assertEqual([...(credit?.querySelectorAll("a") ?? [])].every((a) => a.target === "_blank" && a.rel.includes("noopener")), true, "出典のリンクは新しいタブ（元のページへ情報を渡さない）");
+    // 読み込めないとき：種類の絵に戻し、出典の文も外す
+    spotBox.querySelector('.seichi-spot-hero-visual [data-visual="spot-photo"] img').dispatchEvent(new Event("error"));
+    assertEqual([Boolean(spotBox.querySelector(".seichi-spot-hero-visual .seichi-art")), Boolean(spotBox.querySelector("#seichi-spot-photo-credit"))], [true, false], "写真を読み込めないとき：種類の絵に戻す（出典の文も外す）");
+    // 地図のプレビュー（地図のライブラリは読まない。詳細の［アプリの地図で見る］から）
+    openSeichi({ returnScreen: "start" });
+    showAllUntil(main, "makuhari-event-hall").querySelector(".seichi-card-open").click();
+    [...spotBox.querySelectorAll("button")].find((button) => button.textContent.includes("アプリの地図で見る")).click();
+    const preview = main.querySelector('.seichi-map-preview[data-spot-id="makuhari-event-hall"]');
+    assertEqual([Boolean(preview?.querySelector('[data-visual="spot-photo"] img')), preview?.querySelector(".seichi-map-preview-credit")?.textContent], [true, "写真：テストの作者（CC0）／Wikimedia Commons"], "地図のプレビュー：場所の写真と短い出典");
+  } finally {
+    setSpotPhotosForTest(null);
+    screen.cleanup();
+  }
+}
+
 export async function runSeichiUx4Tests() {
   await runMapClusterTests();
   await runNotOnMapCountTests();
+  await runSpotPhotoTests();
 }

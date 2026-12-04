@@ -500,6 +500,8 @@ const APP_SHELL_FILES = [
   "./js/seichiCandidate.js",
   // 【2026-12-03 UX v2】絵（サムネイル・種類の絵）・使い方の図・MV 図鑑（どれも聖地巡礼を開いたときに読み込む）
   "./js/seichiArt.js",
+  "./js/seichiPlacePhoto.js", // 【v437】場所そのものの写真を出す部品（画像の assets/seichi-photos/ は事前キャッシュに入れない）
+  "./js/data/seichiSpotPhotos.js", // 【v437】場所の写真のデータ（出典つき）
   "./js/seichiGuide.js",
   "./js/seichiOverlayCamera.js",
   "./js/seichiRecreateHelp.js", // 【v3】撮り方（確かめた情報／一般的な助言）・撮る前の短い図 // 【第3段階】参考の場面を重ねて撮るカメラ（写真の画面を開いたときだけ読み込む）

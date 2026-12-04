@@ -2692,6 +2692,58 @@
   color: #ff5c5c;
 }
 
+/* ---- 【v437】場所そのものの写真（js/seichiPlacePhoto.js。CONTRACTS B の①）。「写真」の札で、動画のサムネイル（「動画」の札）と見分ける ---- */
+.seichi-spot-photo {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #efe6ee;
+}
+.seichi-spot-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.seichi-spot-photo-badge {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #2b8a3e;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.5;
+  pointer-events: none;
+}
+.seichi-card-visual > .seichi-spot-photo {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.seichi-spot-hero-visual > .seichi-spot-photo {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 260px;
+  border-radius: 18px;
+}
+.seichi-spot-photo-credit,
+.seichi-map-preview-credit {
+  margin: -2px 0 0;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--seichi-sub);
+  overflow-wrap: anywhere;
+}
+.seichi-spot-photo-credit {
+  text-align: center;
+}
+.seichi-visual-note {
+  margin: 2px 0 0;
+}
+
 /* ---- 一覧のカード：左に絵、右に文 ---- */
 .seichi-card-open {
   flex-direction: row;

@@ -81,6 +81,7 @@ import { SEICHI_RECREATE_TIPS } from "./seichiOverlayCamera.js";
 import { recreateGuideBox, recreateTipsBox } from "./seichiRecreateHelp.js";
 import { buildMvCatalog, filterMvCatalog, workLocationSpotIds, locationStateText, MV_STATUS_FILTERS, MV_WORK_TYPE_FILTERS } from "./seichiMvCatalog.js";
 import { iconSvg, artElement, artOfCategory, artOfKind, categoryArt, videoThumbElement } from "./seichiArt.js";
+import { spotPhotoOf, spotPhotoElement, spotPhotoCreditElement, spotPhotoCreditText } from "./seichiPlacePhoto.js";
 import { maybeShowSeichiGuide, showSeichiGuide } from "./seichiGuide.js";
 import { getSharedSeichiStore, todayInJapan, ROUTE_MAX_SPOTS, ROUTE_NAME_MAX_LENGTH, MEMO_MAX_LENGTH } from "./seichiStore.js";
 import { buildSeichiShareUrl, buildSpotShareText, buildRouteShareText, buildRecordShareText, shareOrCopy, SHARE_LIST_MAX_SPOTS } from "./seichiShare.js";
@@ -875,7 +876,7 @@ function aboutDetails() {
       return h("p", { id: "seichi-about-map-count", text: `地図にピンがあるのは ${total - counts.total}か所です。位置の詳細が分からない ${counts.unknownAll}か所${counts.noVisitUnknown > 0 ? `（うち ${counts.noVisitUnknown}か所は、一般の人が自由に入れるとは限らない場所）` : ""}と、一般の人が自由に入れるとは限らない場所（計 ${counts.noVisit}か所）は、地図に出さず、一覧だけに載せています。` });
     })(),
     h("p", { text: `${total}か所（確認済み ${confirmed}・ファン調査による推定 ${total - confirmed}）。「確認済み」は公式の発表・本人の投稿・施設の公式の情報など、直接の根拠がある場所です。「ファン調査による推定」は、公開の映像や写真から一致が強いものの、公式の確認がない場所です（根拠と注意書きを添えています）。確かめられない場所は載せていません。` }),
-    h("p", { text: "絵について：動画のサムネイルは YouTube から表示します（表示するときに YouTube へ接続します。アプリには保存しません）。サムネイルに、その場所が写っているとは限りません。動画が無い場所は、場所の種類を表すオリジナルの絵です（本物の写真ではありません）。X などの投稿は、押したときに元の投稿を開くだけです。" }),
+    h("p", { text: "絵について：場所の写真（「写真」の札）は、自由に使えるライセンスの写真です（作者・ライセンス・元のページは、それぞれの場所の詳細に書いています）。写真が無い場所は、関係する公式の動画のサムネイル（「動画」の札。YouTube から表示し、アプリには保存しません。その場所が写っているとは限りません）か、場所の種類を表すオリジナルの絵です。作品を選んでいるときは、その作品の動画だけを使い、別の動画の画像は出しません。X などの投稿は、押したときに元の投稿を開くだけです。" }),
     h("p", { text: "SNS に出た場所の決まり：公開の投稿で、本人が場所の名前を出したものだけを載せます。自宅や生活圏につながる場所は載せません。投稿から自動で増えることはなく、「候補 → 確認 → 掲載」の順に人が確かめてから載せます。" }),
     h("p", { text: "地図は OpenStreetMap、行き方は Google マップ（リンクを開くだけ）を使います。移動時間はアプリでは出しません。" }),
     h("p", { text: "位置情報は［現在地を表示］［近い順］［GPS で確かめる］を押したときだけ1回使い、保存も共有もしません。行きたい場所・行った記録・写真・ルートはこの端末だけに保存します（サーバーには送りません）。" }),
@@ -954,6 +955,7 @@ function renderResultsView(body) {
       put(list, h("h3", { class: "seichi-group-title", text: ui.groupBy === "work" ? `${group.label}（${group.entries.length}）` : group.label }));
       group.entries.forEach((entry) => put(list, spotCard(entry)));
     });
+    put(list, visualNote(list));
     return;
   }
   results.slice(0, ui.resultsShown).forEach((entry) => put(list, spotCard(entry)));
@@ -972,6 +974,7 @@ function renderResultsView(body) {
       }),
     );
   }
+  put(list, visualNote(list));
 }
 
 function selectField(id, label, options, value, onChange) {
@@ -1212,7 +1215,7 @@ function renderWorkView(body) {
   put(body, h("button", { class: "seichi-button seichi-button--small seichi-button--ghost seichi-to-map", type: "button", disabled: located === 0, onclick: () => switchTab("map") }, iconSvg("map", "seichi-button-icon"), `地図で見る（${located}か所）`));
   const list = h("div", { class: "seichi-results", id: "seichi-results" });
   results.forEach((entry) => put(list, spotCard(entry, { appearances: entry.appearances.filter((item) => workKeyOf(item) === work.key) })));
-  put(body, list);
+  put(body, list, visualNote(list));
 }
 
 // ======================================================================
@@ -1323,10 +1326,38 @@ function renderScenesView(body) {
 // ======================================================================
 // 絵（その場所が出てくる公式の YouTube 動画のサムネイル、無ければ場所の種類の絵）・名前・地域・関係する作品（2つまで＋ほか N）・
 // メンバー（メンバーカラーの小さな印）・確認済み／推定の札・♡（行きたい）。押すと詳細。
-function spotVisual(entry, size = "card") {
-  const video = pickSpotVideo(entry);
+// 【v437】絵の優先（CONTRACTS B）：① この場所の写真 ② 関係する公式の動画のサムネイル ③ 場所の種類の絵。
+// appearances（作品・メンバーを選んでいるときの、その登場だけ）を渡すと、②はその登場の動画からだけ選ぶ。
+// 選んだ作品が SNS の投稿などで動画が無いときは、別の作品の動画のサムネイルを出さない（その作品の画像のように見えてしまうため。
+// 本人のスクリーンショット 7abfefd3：Instagram の投稿を選ぶと、USJ のカードに別の動画「ユニ春ライブ2024」のサムネイルが出ていた）
+function spotVisual(entry, size = "card", { appearances = null } = {}) {
   const fallback = artOfCategory(entry.spot.category);
-  return video ? videoThumbElement(video.videoId, { fallback, size, badge: "動画" }) : artElement(fallback, size);
+  const photo = spotPhotoOf(entry.spot.spotId);
+  if (photo) return spotPhotoElement(photo, { size, fallback });
+  const video = pickSpotVideo(appearances ? { ...entry, appearances } : entry);
+  if (!video) return artElement(fallback, size);
+  const thumb = videoThumbElement(video.videoId, { fallback, size, badge: "動画" });
+  thumb.dataset.visual = "video-thumb";
+  thumb.title = "公式の動画のサムネイル（この場所が写っている写真ではありません）";
+  return thumb;
+}
+
+// 作品で絞り込んでいるとき（ui.filters.workKey）は、その作品の登場だけ（カードの作品の行・絵に使う）。絞り込んでいなければ null
+function contextAppearances(entry) {
+  if (!ui.filters?.workKey) return null;
+  const matched = entry.appearances.filter((item) => workKeyOf(item) === ui.filters.workKey);
+  return matched.length > 0 ? matched : null;
+}
+
+// 一覧の下の短い説明：札の意味（「写真」＝場所の写真／「動画」＝公式の動画のサムネイル）。その一覧に出ているものだけ書く
+function visualNote(container) {
+  const hasPhoto = Boolean(container.querySelector('[data-visual="spot-photo"]'));
+  const hasVideo = Boolean(container.querySelector('[data-visual="video-thumb"]'));
+  if (!hasPhoto && !hasVideo) return null;
+  const parts = [];
+  if (hasPhoto) parts.push("「写真」＝この場所の写真（作者・ライセンスは場所の詳細に）");
+  if (hasVideo) parts.push("「動画」＝関係する公式の動画のサムネイル（この場所が写っている写真ではありません）");
+  return h("p", { class: "seichi-note seichi-visual-note", text: `絵の札：${parts.join("／")}` });
 }
 
 function worksLine(appearances) {
@@ -1350,7 +1381,8 @@ function memberDots(memberIds) {
 
 function spotCard(entry, { appearances = null, compact = false } = {}) {
   const spot = entry.spot;
-  const shown = appearances ?? entry.appearances;
+  const context = appearances ?? contextAppearances(entry);
+  const shown = context ?? entry.appearances;
   const visited = ui.store.isVisited(spot.spotId);
   const wished = ui.store.isWished(spot.spotId);
   const distance = ui.origin && entry.located ? formatDistance(distanceMeters(ui.origin, spot)) : "";
@@ -1358,7 +1390,7 @@ function spotCard(entry, { appearances = null, compact = false } = {}) {
   const open = h(
     "button",
     { class: "seichi-card-open", type: "button", onclick: () => openSpot(spot.spotId, { from: document.body.dataset.screen === "seichiRoute" ? "seichiRoute" : "seichi" }) },
-    h("span", { class: "seichi-card-visual" }, spotVisual(entry)),
+    h("span", { class: "seichi-card-visual" }, spotVisual(entry, "card", { appearances: context })),
     h(
       "span",
       { class: "seichi-card-body" },
@@ -1618,6 +1650,7 @@ function mapClusterBox() {
           `もっと見る（残り ${rest}か所）`,
         )
       : null,
+    visualNote(list),
   );
 }
 
@@ -1667,12 +1700,14 @@ function mapPreview(entry) {
   return h(
     "div",
     { class: "seichi-map-preview", dataset: { spotId: spot.spotId } },
-    h("span", { class: "seichi-map-preview-visual" }, spotVisual(entry, "preview")),
+    h("span", { class: "seichi-map-preview-visual" }, spotVisual(entry, "preview", { appearances: contextAppearances(entry) })),
     h(
       "div",
       { class: "seichi-map-preview-body" },
       h("div", { class: "seichi-map-preview-head" }, h("p", { class: "seichi-map-preview-name", text: spot.name }), closePreviewButton()),
       h("p", { class: "seichi-map-preview-place", text: `${placeText(spot)}・${SEICHI_CATEGORY_LABELS[spot.category]}` }),
+      // 【v437】場所の写真の出典（短く。全部は詳細に）
+      spotPhotoOf(spot.spotId) ? h("p", { class: "seichi-map-preview-credit", text: spotPhotoCreditText(spotPhotoOf(spot.spotId)) }) : null,
       first ? h("p", { class: "seichi-map-preview-work", text: `${SEICHI_KIND_LABELS[first.kind] ?? ""}｜${first.title}${entry.appearances.length > 1 ? ` ほか${entry.appearances.length - 1}` : ""}` }) : null,
       h("p", { class: "seichi-card-badges" }, spot.status === "fan-probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"), ui.store.isVisited(spot.spotId) ? badge("✓ 行った", "visited") : null),
       h(
@@ -2694,7 +2729,15 @@ export function renderSpotDetail(spotId) {
 
   // ① 名前と絵
   const shareSlot = h("div", { class: "seichi-share-slot" });
-  const heroVisual = videos[0]
+  // 【v437】① この場所の写真があれば、それを大きく（出典はすぐ下に）。無ければ ② 動画のサムネイル ③ 種類の絵（CONTRACTS B）
+  const placePhoto = spotPhotoOf(spot.spotId);
+  const heroVisual = placePhoto
+    ? h(
+        "span",
+        { class: "seichi-spot-hero-visual is-photo" },
+        spotPhotoElement(placePhoto, { size: "hero", fallback: artOfCategory(spot.category), onFallback: () => document.getElementById("seichi-spot-photo-credit")?.remove() }),
+      )
+    : videos[0]
     ? h(
         "a",
         { class: "seichi-spot-hero-visual is-video", href: videos[0].url, target: "_blank", rel: "noopener noreferrer", "aria-label": `この場所が出てくる動画「${videos[0].appearance.title}」を YouTube で見る` },
@@ -2711,7 +2754,8 @@ export function renderSpotDetail(spotId) {
     "header",
     { class: "seichi-spot-head" },
     heroVisual,
-    videos[0] ? h("p", { class: "seichi-spot-hero-caption", id: "seichi-spot-hero-caption", text: "公式の動画のサムネイルです（この場所が写っている写真ではありません）。押すと YouTube で開きます。" }) : null,
+    placePhoto ? spotPhotoCreditElement(placePhoto, { id: "seichi-spot-photo-credit" }) : null,
+    !placePhoto && videos[0] ? h("p", { class: "seichi-spot-hero-caption", id: "seichi-spot-hero-caption", text: "公式の動画のサムネイルです（この場所が写っている写真ではありません）。押すと YouTube で開きます。" }) : null,
     h(
       "div",
       { class: "seichi-spot-title-row" },

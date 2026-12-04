@@ -1,0 +1,143 @@
+// 聖地の「場所そのものの写真」を出す部品（2026-12-04 v437 新設。約束は C:\EqualLove-ai-lab\v437\CONTRACTS.md の B）。
+//
+// 【絵の出し方の優先】（カード・地図のプレビュー・場所の詳細で同じ）
+//   ① この場所の写真（js/data/seichiSpotPhotos.js。自由なライセンスの写真。詳細で出典を出す）
+//   ② 関係する公式の動画のサムネイル（条件つき：作品を選んでいるときは、その作品の動画だけ。
+//      選んだ作品が SNS の投稿などで動画が無いときは、別の動画のサムネイルを出さない＝その作品の画像のように見せない）。
+//      「この場所が写っている写真ではありません」と分かるように（カードは「動画」の札、詳細は説明の文）
+//   ③ 場所の種類ごとのオリジナルの絵（js/seichiArt.js）
+// 場所の写真・動画のサムネイル・SNS の投稿の出典は、別々の役割として扱う（混ぜない）。
+//
+// 【守ること】
+// ・画像は遅延読み込み（loading="lazy"）。画面を開いただけで 260 か所の画像を一度に読まない。
+// ・読み込めないとき（電波が無い・ファイルが無い）は③の絵に戻す（壊れた画像の印を出さない）。
+// ・Service Worker の事前キャッシュには入れない（sw.js の APP_SHELL_FILES に assets/seichi-photos/ を入れない）。
+// ・データの文字（作者など）は textContent で入れる（innerHTML にデータを入れない）。
+import { SEICHI_SPOT_PHOTOS } from "./data/seichiSpotPhotos.js";
+import { artElement } from "./seichiArt.js";
+
+export const SPOT_PHOTO_SUBJECTS = ["exterior", "interior", "landmark", "station", "area"];
+export const SPOT_PHOTO_VERIFIERS = ["researcher", "verifier"];
+// CC0 ／ Public domain ／ CC BY x.x ／ CC BY-SA x.x（約束 B のとおり。ほかのライセンス〈NC・ND など〉は出さない）
+// （国別の版「CC BY-SA 2.1 jp」なども CC BY-SA x.x として受け付ける）
+const LICENSE_PATTERN = /^(CC0( 1\.0)?|Public domain|CC BY(-SA)? [1-4]\.\d( [a-z]{2})?)$/;
+const FILE_PATTERN = /^assets\/seichi-photos\/[a-z0-9][a-z0-9-]*\.(webp|jpe?g|png)$/;
+
+const SUBJECT_LABELS = { exterior: "外観", interior: "中の様子", landmark: "目印", station: "最寄りの駅", area: "あたりの様子" };
+
+function isText(value, max = 300) {
+  return typeof value === "string" && value.trim().length > 0 && value.length <= max;
+}
+
+// 1件を確かめる。問題があれば理由の文字の一覧（無ければ空）
+export function spotPhotoProblems(photo) {
+  const problems = [];
+  if (!photo || typeof photo !== "object") return ["形がオブジェクトではない"];
+  if (!isText(photo.spotId, 120)) problems.push("spotId が無い");
+  if (!FILE_PATTERN.test(String(photo.file ?? ""))) problems.push("file は assets/seichi-photos/〜.webp などの相対パスだけ");
+  if (!Number.isInteger(photo.width) || !Number.isInteger(photo.height) || photo.width <= 0 || photo.height <= 0 || photo.width > 4000 || photo.height > 4000) problems.push("width・height は正の整数");
+  if (!isText(photo.alt, 80)) problems.push("alt（何が写っているか）が無い・長すぎる");
+  if (!isText(photo.author, 200)) problems.push("author（作者）が無い");
+  if (!LICENSE_PATTERN.test(String(photo.license ?? ""))) problems.push("license は CC0 / Public domain / CC BY x.x / CC BY-SA x.x");
+  const needsLicenseUrl = /^CC /.test(String(photo.license ?? "")) || /^CC0/.test(String(photo.license ?? ""));
+  if (needsLicenseUrl && !/^https:\/\/creativecommons\.org\//.test(String(photo.licenseUrl ?? ""))) problems.push("licenseUrl は https://creativecommons.org/〜");
+  if (!isText(photo.sourceTitle, 300)) problems.push("sourceTitle が無い");
+  if (!/^https:\/\/commons\.wikimedia\.org\/wiki\//.test(String(photo.sourceUrl ?? ""))) problems.push("sourceUrl は https://commons.wikimedia.org/wiki/〜");
+  if (typeof photo.changes !== "string") problems.push("changes（改変した内容）が無い");
+  if (!SPOT_PHOTO_SUBJECTS.includes(photo.subject)) problems.push("subject が決まった値ではない");
+  if (!SPOT_PHOTO_VERIFIERS.includes(photo.verifiedBy)) problems.push("verifiedBy が決まった値ではない");
+  return problems;
+}
+
+// 形に合う写真だけを、場所ごとに1枚（最初の1枚）にまとめる。knownSpotIds を渡すと、知らない場所の写真も外す
+export function normalizeSpotPhotos(list, { knownSpotIds = null } = {}) {
+  const bySpot = new Map();
+  const rejected = [];
+  (Array.isArray(list) ? list : []).forEach((photo, index) => {
+    const problems = spotPhotoProblems(photo);
+    if (knownSpotIds && photo?.spotId && !knownSpotIds.has(photo.spotId)) problems.push("知らない spotId");
+    if (problems.length > 0) {
+      rejected.push({ index, spotId: photo?.spotId ?? null, problems });
+      return;
+    }
+    if (!bySpot.has(photo.spotId)) bySpot.set(photo.spotId, Object.freeze({ ...photo }));
+  });
+  return { bySpot, rejected };
+}
+
+let photoMap = normalizeSpotPhotos(SEICHI_SPOT_PHOTOS).bySpot;
+
+// その場所の写真（無ければ null）
+export function spotPhotoOf(spotId) {
+  return photoMap.get(spotId) ?? null;
+}
+
+export function spotPhotoCount() {
+  return photoMap.size;
+}
+
+// テスト用：仮のデータに差し替える（null で本物のデータに戻す）
+export function setSpotPhotosForTest(list) {
+  photoMap = normalizeSpotPhotos(list ?? SEICHI_SPOT_PHOTOS).bySpot;
+}
+
+// 出典の短い文（カードの title・地図のプレビューの1行）
+export function spotPhotoCreditText(photo) {
+  return `写真：${photo.author}（${photo.license}）／Wikimedia Commons`;
+}
+
+// 場所の写真の要素。size：card ／ preview ／ hero。読み込めないときは fallback（種類の絵）に差し替える
+export function spotPhotoElement(photo, { size = "card", fallback = { tone: "other", icon: "pin" }, onFallback = null, alt = null } = {}) {
+  const box = document.createElement("span");
+  box.className = `seichi-spot-photo seichi-spot-photo--${size}`;
+  box.dataset.visual = "spot-photo";
+  box.title = spotPhotoCreditText(photo);
+  const img = document.createElement("img");
+  // カードの写真は、すぐ横に場所の名前があるので alt を空に（読み上げで名前を2回読まない）。大きく出す所は何が写っているか
+  img.alt = alt ?? (size === "card" ? "" : photo.alt);
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.width = photo.width;
+  img.height = photo.height;
+  img.addEventListener("error", () => {
+    box.replaceWith(artElement(fallback, size === "preview" ? "card" : size));
+    onFallback?.();
+  });
+  img.src = photo.file;
+  box.append(img);
+  const mark = document.createElement("span");
+  mark.className = "seichi-spot-photo-badge";
+  mark.textContent = "写真";
+  box.append(mark);
+  return box;
+}
+
+function link(url, text) {
+  const a = document.createElement("a");
+  a.className = "seichi-ext-link";
+  a.href = url;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  a.textContent = text;
+  const mark = document.createElement("span");
+  mark.className = "seichi-ext-mark";
+  mark.setAttribute("aria-hidden", "true");
+  mark.textContent = "↗";
+  a.append(mark);
+  return a;
+}
+
+// 詳細の出典（作者・ライセンス・元のページ・改変）。CC BY・BY-SA の表示に必要なものを全部出す
+export function spotPhotoCreditElement(photo, { id = null } = {}) {
+  const p = document.createElement("p");
+  p.className = "seichi-spot-photo-credit";
+  if (id) p.id = id;
+  const parts = [];
+  parts.push(document.createTextNode(`${SUBJECT_LABELS[photo.subject] ?? "写真"}の写真（${photo.alt}）。写真：${photo.author}／`));
+  parts.push(photo.licenseUrl ? link(photo.licenseUrl, photo.license) : document.createTextNode(photo.license));
+  parts.push(document.createTextNode("／"));
+  parts.push(link(photo.sourceUrl, "元のページ（Wikimedia Commons）"));
+  parts.push(document.createTextNode(`／改変：${photo.changes.trim() || "なし"}`));
+  p.append(...parts);
+  return p;
+}
