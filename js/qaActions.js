@@ -163,32 +163,36 @@ export function photoStudioArgs(params = {}) {
 
 // ---- 3. 聖地の言葉・地域を読む ----
 const normalize = (text) => String(text ?? "").normalize("NFKC").replace(/[\s　]/g, "").toLowerCase();
+const REGION_OF = new Map(QA_PREFECTURE_REGIONS);
+const regionOf = (prefecture) => REGION_OF.get(prefecture) ?? null;
+// 聖地の検索用の文字（名前・都道府県・市区町村）と、地域ごとの数は、最初に1回だけ作る（質問のたびに 260か所を作り直さない）
+const SPOT_SEARCH_TEXT = new Map([...SPOT_BY_ID.values()].map((spot) => [spot.spotId, normalize(`${spot.name}${spot.prefecture}${spot.city}`)]));
+const AREA_COUNTS = new Map();
+SPOT_BY_ID.forEach((spot) => [spot.prefecture, regionOf(spot.prefecture)].filter(Boolean).forEach((area) => AREA_COUNTS.set(area, (AREA_COUNTS.get(area) ?? 0) + 1)));
 function countSpots({ query = "", area = "", memberId = "" }) {
+  if (area && !query && !memberId) return AREA_COUNTS.get(area) ?? 0;
   let count = 0;
   const q = normalize(query);
   for (const spot of SPOT_BY_ID.values()) {
     if (memberId && !spot.memberIds.includes(memberId)) continue;
     if (area && spot.prefecture !== area && regionOf(spot.prefecture) !== area) continue;
-    if (q && !normalize(`${spot.name}${spot.prefecture}${spot.city}`).includes(q)) continue;
+    if (q && !SPOT_SEARCH_TEXT.get(spot.spotId).includes(q)) continue;
     count += 1;
   }
   return count;
 }
-const REGION_OF = new Map(QA_PREFECTURE_REGIONS);
-const regionOf = (prefecture) => REGION_OF.get(prefecture) ?? null;
 
 // 「幕張周辺の聖地」「横浜のロケ地」「千葉県の聖地」「関東の聖地」：場所の言葉を取り出す（聖地のデータに当てはまるものだけ）
+// 都道府県・地方の言い方（最初に1回だけ作る）
+const PREFECTURE_PATTERNS = PREFECTURES.map((pref) => [pref, new RegExp(`${pref === "北海道" ? pref : pref.replace(/[都府県]$/, "")}(県|府|都)?(の|に|で|周辺|付近|近く|あたり|辺り|内|エリア)`)]);
+const REGION_PATTERNS = REGIONS.map((region) => [region, new RegExp(`${region.replace(/・沖縄$/, "")}(地方)?(の|に|で|周辺|あたり|エリア)`)]);
 export function readSeichiPlace(rawText) {
   const text = String(rawText ?? "").normalize("NFKC");
-  for (const pref of PREFECTURES) {
-    const short = pref === "北海道" ? pref : pref.replace(/[都府県]$/, "");
-    if (text.includes(pref) || new RegExp(`${short}(県|府|都)?(の|に|で|周辺|付近|近く|あたり|辺り|内|エリア)`).test(text)) {
-      if (countSpots({ area: pref })) return { area: pref, label: pref };
-    }
+  for (const [pref, pattern] of PREFECTURE_PATTERNS) {
+    if ((text.includes(pref) || pattern.test(text)) && countSpots({ area: pref })) return { area: pref, label: pref };
   }
-  for (const region of REGIONS) {
-    const short = region.replace(/・沖縄$/, "");
-    if (new RegExp(`${short}(地方)?(の|に|で|周辺|あたり|エリア)`).test(text) && countSpots({ area: region })) return { area: region, label: `${region}地方` };
+  for (const [region, pattern] of REGION_PATTERNS) {
+    if (pattern.test(text) && countSpots({ area: region })) return { area: region, label: `${region}地方` };
   }
   // 「〇〇周辺・付近・近く・あたり・の」＋聖地・ロケ地：その前の言葉（2〜10文字）で聖地の名前・市区町村を探す
   const near = /([^\s、。,!?！？「」『』]{2,10}?)(周辺|付近|近く|あたり|辺り|エリア)?(の|にある|で)?(聖地|ロケ地|撮影(地|場所)|巡礼)/.exec(text);
@@ -200,12 +204,10 @@ export function readSeichiPlace(rawText) {
 }
 
 // 聖地の名前が書かれていれば、その場所（1か所に決まるときだけ）
+const SPOT_MAIN_NAMES = [...SPOT_BY_ID.values()].map((spot) => ({ spot, main: normalize(spot.name.replace(/（.*?）/g, "")) })).filter((entry) => entry.main.length >= 3);
 export function readSeichiSpot(rawText) {
   const text = normalize(rawText);
-  const hits = [...SPOT_BY_ID.values()].filter((spot) => {
-    const main = normalize(spot.name.replace(/（.*?）/g, ""));
-    return main.length >= 3 && text.includes(main);
-  });
+  const hits = SPOT_MAIN_NAMES.filter((entry) => text.includes(entry.main)).map((entry) => entry.spot);
   // 長い名前を優先（「横浜アリーナ」と「横浜」）
   hits.sort((a, b) => b.name.length - a.name.length);
   if (!hits.length) return null;

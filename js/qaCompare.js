@@ -61,7 +61,7 @@ const COMPARE_ATTRIBUTES = [
   { key: "taller", word: "背が高い", kind: "member", words: /背が高|背の高|身長が高|背高/, value: (id) => MEMBER_BY_ID.get(id)?.heightCm ?? null, pick: "max", label: "身長", show: (v) => `${v}cm` },
   { key: "shorter", word: "背が低い", kind: "member", words: /背が低|背の低|身長が低|背低/, value: (id) => MEMBER_BY_ID.get(id)?.heightCm ?? null, pick: "min", label: "身長", show: (v) => `${v}cm` },
   // 【R24】「誕生日が早いのはどっち」：1年の中で誕生日（月日）が早いほう（生まれた年は比べない。「次の誕生日」は別の性質）
-  { key: "birthdayEarlierInYear", word: "1年の中で誕生日が早い", kind: "member", words: /(^|[^の])誕生日(が|の方が|のほうが)(早い|先)(?!に来)/, value: (id) => (MEMBER_BY_ID.get(id)?.birthday ? MEMBER_BY_ID.get(id).birthday.slice(5) : null), pick: "min", label: "誕生日（月日）", show: (v) => `${Number(v.slice(0, 2))}月${Number(v.slice(3, 5))}日` },
+  { key: "birthdayEarlierInYear", word: "1年の中で誕生日が早い", kind: "member", words: /(^|[^の])誕生日(が|の方が|のほうが)(早い|先)(?!に来)|(生まれた)?月日(が|の方が|のほうが)早い/, value: (id) => (MEMBER_BY_ID.get(id)?.birthday ? MEMBER_BY_ID.get(id).birthday.slice(5) : null), pick: "min", label: "誕生日（月日）", show: (v) => `${Number(v.slice(0, 2))}月${Number(v.slice(3, 5))}日` },
   // 【R24】ソロ曲（歌唱メンバーが1人の曲）の数
   { key: "moreSolo", word: "ソロ曲が多い", kind: "member", words: /ソロ(曲)?.{0,10}(たくさん|多く|多い|いっぱい)/, value: (id) => SONGS.filter((song) => (song.members ?? []).length === 1 && song.members[0] === MEMBER_BY_ID.get(id)?.name).length, pick: "max", label: "ソロ曲の数（歌唱メンバーの登録）", show: (v) => `${v}曲` },
   { key: "joinedFirst", word: "先に加入", kind: "member", words: /先に(加入|入っ|入り)|加入(したの)?が早/, value: (id) => MEMBER_BY_ID.get(id)?.joinDate ?? null, pick: "min", label: "加入日", show: (v) => `${dateText(v)}加入` },
@@ -105,6 +105,18 @@ export function compareTwo(kind, ids, rawText, today, note = null) {
   if (!attribute || ids.length !== 2 || ids[0] === ids[1]) return null;
   const values = ids.map((id) => attribute.value(id, today));
   const names = ids.map((id) => nameOfItem(kind, id));
+  // 【R24】「誕生日が早いのはどっち」：生まれた年が違い、「年上」と「1年の中で月日が早い」で答えが変わるときは、どちらの意味か確かめる
+  if (attribute.key === "birthdayEarlierInYear" && !/月日|生まれ(年|た年)が同じ|同い年|同じ年/.test(String(rawText ?? "").normalize("NFKC"))) {
+    const births = ids.map((id) => MEMBER_BY_ID.get(id)?.birthday ?? null);
+    if (births.every(Boolean) && births[0].slice(0, 4) !== births[1].slice(0, 4)) {
+      const older = births[0] < births[1] ? 0 : 1;
+      const earlierInYear = values[0] < values[1] ? 0 : 1;
+      if (older !== earlierInYear) {
+        const pair = `${names[0]}と${names[1]}`;
+        return make("candidates", "compareClarify", { text: `「誕生日が早い」は、年上（早く生まれた）のことですか？ それとも1年の中で誕生日（月日）が早いほうのことですか？（${pair}は、どちらの意味かで答えが変わります）`, candidates: [{ label: "年上のほう（早く生まれた）", question: `${pair}、年上なのはどっち？` }, { label: "1年の中で誕生日（月日）が早いほう", question: `${pair}、生まれた月日が早いのはどっち？` }], details: [], evidence: [{ label: "メンバーのデータ", checkedAt: null, urls: [] }], handled: ["compare"] });
+      }
+    }
+  }
   // 比べた値（両方）は、答えの注（contextNote）に書く。答えの本文・詳細は選んだ1つだけ（もう一方の名前を答えのように見せない）
   const reference = `比べた${attribute.label}：${ids.map((id, index) => `${names[index]} ${values[index] === null ? "記録なし" : attribute.show(values[index])}`).join("／")}。`;
   const base = { evidence: [{ label: kind === "member" ? "メンバーのデータ" : kind === "work" ? "CD の売上・発売のデータ" : "曲のデータ・出演の記録", checkedAt: null, urls: [] }], contextNote: `${note ?? ""}${reference}`, handled: ["compare"] };
