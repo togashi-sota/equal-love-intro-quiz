@@ -36,6 +36,7 @@ export function resetQaConversation(conversation) {
   conversation.lastIntent = null;
   conversation.lastRange = null;
   conversation.lastPerfId = null;
+  conversation.recentPerfId = null;
   conversation.lastAnswerMemberId = null;
   conversation.lastAnswerMemberIds = [];
   conversation.lastResultSet = null;
@@ -85,6 +86,8 @@ export function rememberQaTurn(conversation, effectiveQuestion, subject, answerI
     conversation.lastIntent = answerInfo.intent ?? null;
     conversation.lastRange = answerInfo.range ?? null;
     conversation.lastPerfId = answerInfo.perfId ?? null;
+    // 【R23】最後に選んだ公演（曲・人の答えが続いても残す。「同じ公演で」「その公演の」で戻るため）
+    if (answerInfo.perfId) conversation.recentPerfId = answerInfo.perfId;
     conversation.lastAnswerMemberId = answerInfo.answerMemberId ?? null;
     conversation.lastAnswerMemberIds = answerInfo.answerMemberIds ?? (answerInfo.answerMemberId ? [answerInfo.answerMemberId] : []);
     conversation.lastAnswerSongId = answerInfo.answerSongId ?? null;

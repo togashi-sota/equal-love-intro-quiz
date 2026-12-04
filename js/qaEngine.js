@@ -79,6 +79,7 @@ import { answerCompareNamed, readCompareAttribute, compareTwo, splitSortClause, 
 import { readSetOp, answerSetOp, readRelativeRelease, answerRelativeRelease } from "./qaSetOps.js";
 import { findAnswerKindMismatch } from "./qaAnswerKind.js";
 import { splitMultiAsk } from "./qaMultiAsk.js";
+import { splitChainQuestion, chainAnchorOf } from "./qaChain.js";
 import { ensureDialog, buildAnswerFrame, recordDialogTurn, clarifyCandidatesOf, resolveClarifyReply, markClarifyChosen, rewriteCandidateSet, findBackReference, splitClarifyReplyTail } from "./qaDialog.js";
 import { answerMoreFacts } from "./qaMoreFacts.js";
 import { resolveMemberPhrase, findRecordsByName } from "./qaPeoplePaths.js";
@@ -331,6 +332,8 @@ export function parseQuestion(rawText) {
     // 【R18】名字だけの「斎藤さん」「斉藤さん」（どちらの人の字でもない書き方）：齋藤樹愛羅と齊藤なぎさのどちらか分からないので、かな書きと同じく確かめる
     // 「齋藤」「齊藤」とその人の字で書いたときは、今まで通りその人（R14 からの決まり）
     .replace(/(斎藤|斉藤)(?!樹愛羅|なぎさ|きあら|キアラ|ナギサ)/g, "さいとう")
+    // 【R23】名字に「さん」だけを付けた呼び方（「齋藤さん」「齊藤さん」）は、字の違いを気にせず呼ぶことが多いので、どちらの人かを確かめる
+    .replace(/(齋藤|齊藤)さん/g, "さいとうさん")
     .replace(/なんにん/g, "何人").replace(/なんさい/g, "何歳").replace(/なんきょく/g, "何曲").replace(/なんまいめ/g, "何枚目").replace(/なんようび/g, "何曜日");
   // 【R15】数字のあとの「cm」は長さ（「160cm」を CM＝コマーシャルと読まない）
   // 【R16】「Wアンコ」「アンコ」はアンコールの略。頭の呼びかけ（「ねえ」「てか」）は取る
@@ -4310,7 +4313,9 @@ function answerShowFollowUp(followUp, conversation, today, rawText) {
     const video = answerShowVideos(show, raw, today);
     return result(video.status, video.intent, { ...video, contextNote: note, selectedLiveId: show.key });
   }
-  const selection = selectShowPerformances(show, raw, { venueTerms: followUp.venueTerms ?? [], lastPerfId: conversation.lastPerfId });
+  // 【R23】前の答えが曲・人でも、「その公演」「同じ公演」と言えば、少し前に選んだ公演（そのライブの公演なら）に決める
+  const recentPerf = !conversation.lastPerfId && conversation.recentPerfId && /その(公演|ライブ|ステージ|日)|同じ(公演|ライブ|ステージ)/.test(raw) ? conversation.recentPerfId : null;
+  const selection = selectShowPerformances(show, raw, { venueTerms: followUp.venueTerms ?? [], lastPerfId: conversation.lastPerfId ?? recentPerf });
   if (!selection.perfs.length) {
     const missing = describeMissingSetlist(show, selection, today);
     return notFound("setlist", missing.text, { reason: missing.reason, details: missing.details, contextNote: note, selectedLiveId: show.key });
@@ -4567,6 +4572,12 @@ export function answerQuestion(text, options = {}) {
       const note = `「${shift.phrase}」とあったので、前の話の人・曲を引き継がずに答えています。`;
       return { ...inner, question: String(text ?? ""), topicShift: true, contextNote: [inner.contextNote, note].filter(Boolean).join(" "), trace: { ...(inner.trace ?? {}), route: `topicShift+${inner.trace?.route ?? "-"}` } };
     }
+  }
+  // 【R23】1つの文で続けて聞く質問（「9周年1日目の最後の曲、そのMVの公開日は？」「絶アイのセンターだれ？あとその人どこ出身」）：
+  // 1段目を会話の1ターンとして答え、答えが1つに決まれば2段目をその続きとして答える（js/qaChain.js）。画面から聞いたときだけ
+  if (conversation && !options.noChain && !options.bind) {
+    const chained = answerChainQuestion(text, options, today, conversation);
+    if (chained) return chained;
   }
   // 【R22】話題を切り替えたあとで「さっきの人・さっきの曲」と前の話題に戻る：今の話題に同じ種類が無ければ、切り替える前の話題を使う
   if (conversation?.subjectBeforeShift && /さっき|前に聞いた|最初に聞いた|話(を|は|が)?戻|元の話|戻るけど|戻って/.test(String(text ?? ""))) {
@@ -5033,6 +5044,14 @@ export function answerQuestion(text, options = {}) {
       answer = { ...answer, intent: "memberSortByAttribute", text: sorted.text, details: [], answerMemberIds: sorted.ids, answerMemberId: null, guarded: true, resultSet: makeResultSet("member", "並べた人", sorted.ids.map((id) => ({ id, type: "member", label: nameOf(id), search: normalizeTerm(nameOf(id) ?? "") })), "given") };
       route = `${route ?? "decide"}+sort`;
     }
+    // 【R23】確かめる候補（ライブ・公演）が2〜4つでも、どれを選んでも同じ答え（同じ曲・同じ人）になるなら、確かめずに答える
+    if (answer.status === QA_STATUS.CANDIDATES && !options.bind && !options.noCollapse && !activeBind) {
+      const collapsed = collapseSameAnswerCandidates(answer, today);
+      if (collapsed) {
+        answer = collapsed;
+        route = `${route ?? "decide"}+sameCandidates`;
+      }
+    }
     routedIntent = answer.intent;
     const beforeGuards = answer;
     if (!answer.guarded) answer = guardDroppedConditions(parsed, answer, today);
@@ -5293,6 +5312,53 @@ export function answerQuestion(text, options = {}) {
     subjectKind: subjectInUse ? conversation?.subject?.kind ?? null : null,
     tookMs: Math.round((ended - started) * 10) / 10,
   };
+}
+
+// 【R23】確かめる候補のどれを選んでも、答えの曲・人が同じなら、その答えにする（違えば null。候補は選び直しの文を持つものだけ）
+function collapseSameAnswerCandidates(answer, today) {
+  const candidates = (answer.candidates ?? []).filter((candidate) => candidate.rerun && candidate.bind);
+  if (candidates.length < 2 || candidates.length > 4 || candidates.length !== (answer.candidates ?? []).length || !/^setlist/.test(answer.intent ?? "")) return null;
+  const tries = candidates.map((candidate) => answerQuestion(candidate.rerun, { today, bind: candidate.bind, noCollapse: true }));
+  // 曲順の答え（何曲目・最後の曲・歌った人）のときだけ（ほかの種類の答えは、候補ごとに意味が違うことがある）
+  if (!tries.every((tried) => tried.status === QA_STATUS.ANSWER && /^setlist/.test(tried.intent ?? ""))) return null;
+  // 答えの核：答えの曲・本文に出た人・「N曲目」（公演の名前・日付は候補ごとに違ってよい）
+  const keyOf = (tried) => {
+    const members = [...new Set([...(tried.answerMemberIds ?? []), tried.answerMemberId].filter(Boolean).map(nameOf).concat(MEMBERS.filter((member) => String(tried.text ?? "").includes(member.name)).map((member) => member.name)))].sort();
+    const orders = (String(tried.text ?? "").match(/\d+曲目/g) ?? []).join(",");
+    return tried.answerSongId || members.length ? `${tried.answerSongId ?? "-"}|${members.join(",")}|${orders}` : null;
+  };
+  const keys = new Set(tries.map(keyOf));
+  if (keys.size !== 1 || keys.has(null)) return null;
+  const labels = candidates.map((candidate) => candidate.label);
+  return { ...tries[0], text: `${tries[0].text}（${labels.join("・")}のどれでも同じです）`, details: [...tries.slice(1).map((tried) => String(tried.text ?? "")), ...(tries[0].details ?? [])].slice(0, 6), candidates: [], guarded: true, handled: [...(tries[0].handled ?? []), "sameCandidates"] };
+}
+
+// 【R23】1つの文で続けて聞く質問：ふつうの答えと、2ターンに分けた答えを比べて選ぶ。
+// ふつうの答えが答えになっていない、または1段目だけに答えている（2段目を落としている）ときだけ、分けた答えを使う
+function answerChainQuestion(text, options, today, conversation) {
+  const split = splitChainQuestion(text);
+  if (!split) return null;
+  const snapshot = cloneConversation(conversation);
+  if (!snapshot) return null;
+  const plain = answerQuestion(text, { ...options, noChain: true });
+  const scratch = cloneConversation(snapshot);
+  if (!scratch) return plain;
+  const first = answerQuestion(split.head, { today, conversation: scratch, noChain: true });
+  const anchor = chainAnchorOf(first);
+  if (first.status !== QA_STATUS.ANSWER || (split.kind === "chain" && !anchor)) return plain;
+  const second = answerQuestion(split.tail, { today, conversation: scratch, noChain: true });
+  const plainAnchor = chainAnchorOf(plain);
+  const plainOnlyHead = plain.status === QA_STATUS.ANSWER && (plain.text === first.text || (plain.intent === first.intent && plainAnchor && anchor && plainAnchor.kind === anchor.kind && plainAnchor.id === anchor.id) || (split.kind === "pair" && plain.text === second.text));
+  const secondOk = second.status === QA_STATUS.ANSWER || (split.kind === "chain" && second.status === QA_STATUS.NOT_FOUND && second.reason === "noData" && plain.status !== QA_STATUS.ANSWER);
+  if (!secondOk || !(plain.status !== QA_STATUS.ANSWER || plainOnlyHead)) return plain;
+  // 分けた答えを使う：会話の状態は、分けて聞いた2ターンのあとの状態にする
+  for (const key of Object.keys(conversation)) delete conversation[key];
+  Object.assign(conversation, scratch);
+  const firstLine = String(first.text ?? "").slice(0, 80);
+  if (split.kind === "pair") {
+    return { ...second, intent: second.intent, text: `${first.text} ${second.text}`, details: [...(first.details ?? []).slice(0, 2), ...(second.details ?? [])], question: String(text ?? ""), chain: { kind: split.kind, head: split.head, tail: split.tail }, contextNote: [`2つのこと（${split.head.replace(/[？?]$/, "")}・${split.tail.replace(/[？?]$/, "")}）を順に答えています。`, second.contextNote].filter(Boolean).join(" "), trace: { ...(second.trace ?? {}), route: `chain:pair+${second.trace?.route ?? "-"}` } };
+  }
+  return { ...second, question: String(text ?? ""), details: [...(second.details ?? []), `（1段目）${firstLine}`], chain: { kind: split.kind, head: split.head, tail: split.tail }, contextNote: [`「${split.head.replace(/[？?]$/, "")}」を先に答えて（${firstLine}）、その続きとして「${split.tail.replace(/[？?]$/, "")}」に答えています。`, second.contextNote].filter(Boolean).join(" "), trace: { ...(second.trace ?? {}), route: `chain+${second.trace?.route ?? "-"}` } };
 }
 
 // 【2026-11-24追加】予定の質問なら、カレンダーのデータを読み終えるまで待つ（ほかの質問はすぐ答える）
