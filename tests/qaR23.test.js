@@ -85,6 +85,10 @@ function runListOpsTests() {
   assertEqual(singers[2].status === "answer" && singers[2].intent === "songSingers", true, "R23 一覧：前の答えの曲を歌っている人をそのまま答える");
   const notList = askFlow(["東京で生まれたメンバーって誰？", "そのふたり、血液型はそれぞれ何型？", "誕生日が1月にあるメンバーって誰？"]);
   assertEqual(notList[1].status === "answer" && notList[1].text.includes("O型") && notList[2].status === "answer" && notList[2].intent !== "memberChoice", true, "R23 一覧：「そのふたり」は1人ずつ答え、指す言葉の無い次の質問は前の2人から選ばない");
+  const negated = askFlow(["2017年にリリースされた曲はいくつある？", "その中で髙松瞳がセンターじゃない曲は？", "そのうち現役メンバーがセンターなのは？"]);
+  assertEqual(negated[1].status === "answer" && negated[1].text.includes("2件") && negated[2].status === "answer" && negated[2].text.includes("記憶のどこかで"), true, "R23 一覧：「その中で〇〇がセンターじゃない」「そのうち現役メンバーがセンター」");
+  const bothActive = askOne("ダブルセンターの表題曲で、センターの2人とも今も在籍しているのは？");
+  assertEqual(bothActive.status === "answer" && bothActive.text.includes("劇薬中毒") && !bothActive.text.includes("CAMEO"), true, "R23 一覧：センターの2人とも今のメンバー");
   const tv = askFlow(["2024年に出たシングルの表題曲を教えて", "最初に言ったほうのセンターは？", "2曲のうち、テレビで多く歌ってるのはどっち？"]);
   assertEqual(tv[2].status === "answer" && tv[2].intent === "compareTwo", true, "R23 一覧：少し前の2曲をテレビで歌った回数で比べる");
   const ordinal = askFlow(["佐々木舞香が入ってるWセンターの表題曲は？", "上のほうのMVの公開日は？"]);

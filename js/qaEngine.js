@@ -3241,7 +3241,7 @@ function songListConstraints(parsed, resultSet, op) {
 function filterResidual(text, memberNames) {
   let rest = text;
   memberNames.forEach((name) => (rest = rest.split(name).join(" ")));
-  return normalizeTerm(rest.replace(/その中で|その中の|その中|そのうち|この中|中から|中で|の中|は[？?]?$|って[？?]?$|[？?。、,]|教えて|どれ|何|ある|ない|ですか|だけにして|だけ|にして|今いる|いまいる|現役|今の|卒業した|卒業|元|メンバー|のは|の|は|が|を|で|に/g, " ")).split(/\s+/).filter((word) => word.length >= 2);
+  return normalizeTerm(rest.replace(/その中で|その中の|その中|そのうち|この中|中から|中で|の中|は[？?]?$|って[？?]?$|[？?。、,]|教えて|どれ|何|ある|じゃない|ではない|でない|ない|ですか|だけにして|だけ|にして|今いる|いまいる|現役|今の|今も|在籍して(いる|る)?|在籍|卒業した|卒業|元|メンバー|とも|なの|のは|の|は|が|を|で|に/g, " ")).split(/\s+/).filter((word) => word.length >= 2);
 }
 
 // 【R20→R21】役の記録を、質問と答えに出た人・作品の名前で引き直す。人が1人に決まり、作品の名前（答えの「」『』の中・質問の中）で
