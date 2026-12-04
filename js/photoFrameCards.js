@@ -159,15 +159,15 @@ function drawCardText(ctx, layout, box, lines, theme) {
   ctx.textBaseline = "middle";
   lines.forEach((line, index) => {
     const height = heights[index];
-    const size = { label: 2.5, title: 5.2, meta: 3.1, member: 3.4, note: 3 }[line.role] * u;
-    const weight = { label: 800, title: 800, meta: 700, member: 800, note: 600 }[line.role];
+    const size = { label: 2.5, title: 5.2, meta: 3.1, member: 3.4, name: 4.6, note: 3 }[line.role] * u;
+    const weight = { label: 800, title: 800, meta: 700, member: 800, name: 900, note: 600 }[line.role];
     const center = y + height / 2;
-    if ((line.role === "member" && theme.pill) || (line.role === "label" && theme.labelPill)) {
+    if (((line.role === "member" || line.role === "name") && theme.pill) || (line.role === "label" && theme.labelPill)) {
       // 札：文字の幅に合わせた丸い帯（推しの色）。文字は読みやすい色
-      const fill = line.role === "member" ? theme.pill : theme.labelPill;
+      const fill = line.role === "label" ? theme.labelPill : theme.pill;
       const fitted = fitFont(ctx, line.text, weight, size, FRAME_FONT, box.w - 4 * u);
       const textWidth = ctx.measureText(fitted.text).width;
-      const pillW = Math.min(box.w, textWidth + 4.4 * u);
+      const pillW = Math.min(box.w, textWidth + (line.role === "name" ? 7 : 4.4) * u);
       const pillH = Math.min(height, fitted.size * 1.75);
       const left = align === "left" ? box.x : x - pillW / 2;
       if (Array.isArray(fill)) {

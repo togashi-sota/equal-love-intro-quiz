@@ -166,7 +166,8 @@ export async function renderAlbumView(content, api, args = {}) {
       // 動画：再生マークと長さ（一覧では再生しない。押したときだけ）
       work.kind === "video" ? h("span", { class: "ps-video-badge", "aria-label": work.duration > 0 ? `動画 ${formatClock(work.duration)}` : "動画" }, "▶ ", work.duration > 0 ? formatClock(work.duration) : "動画") : null,
       work.kind === "collage" ? h("span", { class: "ps-kind-badge", text: `${work.photoIds.length}枚` }) : null,
-      caption || day ? h("span", { class: "ps-work-caption" }, caption ? h("b", { text: caption }) : null, day ? h("small", { text: formatFrameDate(day) }) : null) : null,
+      // 写真の上の文字は、名前（タイトル・公演名・場所）があるときだけ（日付だけを飾りの上に重ねない。日付は「月ごと」で見られる）
+      caption ? h("span", { class: "ps-work-caption" }, h("b", { text: caption }), day ? h("small", { text: formatFrameDate(day) }) : null) : null,
       selecting ? h("span", { class: "ps-select-mark", "aria-hidden": "true" }) : null,
     );
     return button;
@@ -342,13 +343,19 @@ export async function renderAlbumView(content, api, args = {}) {
       if (!api.videoEnabled) works = works.filter((item) => item.kind !== "video");
       drawGrid();
       // 終わったら、保存のボタンを片づけて結果だけを残す（もう一度押せないように）
-      go.hidden = true;
-      progress.hidden = true;
+      go.remove(); // .ps-button は display を持つので hidden では消えない
+      progress.remove();
       panel.querySelector("#ps-import-details")?.remove();
       status.className = `ps-status ${result.failed.length > 0 ? "is-error" : "is-ok"}`;
       status.textContent = importResultText(result);
       if (result.failed.length > 0) {
         status.after(h("ul", { class: "ps-import-failed", id: "ps-import-failed" }, result.failed.slice(0, 10).map((item) => h("li", { text: `${item.name}：${item.reason}` }))));
+      } else {
+        // 全部うまくいったら欄を閉じて、1行で知らせる（写真がすぐ見えるように）
+        importSlot.replaceChildren();
+        showMessage(importResultText(result), "ok");
+        message.querySelector(".ps-status").id = "ps-import-status";
+        return;
       }
       cancel.textContent = "閉じる";
       cancel.onclick = () => importSlot.replaceChildren();

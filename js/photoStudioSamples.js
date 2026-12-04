@@ -146,11 +146,11 @@ export function frameSampleStrip({ id = "ps-sample-strip", sampleIndex = 0, onPi
 // どれもアプリの中の自由な写真（出典は各スライドの下）に、アプリのオリジナルのデザインを付けたもの。
 // 推しメンを登録していれば、その人の名前と推しの色で見せる（自分の推しで「こうなる」が分かる）
 export const SHOWCASE = Object.freeze([
-  { frameId: "live", label: "ライブ参戦記念カード", photos: ["stage_warm_crowd.jpg"], text: { title: "ツアーファイナル", place: "アリーナ公演", note: "一生の思い出！" }, oshi: true },
-  { frameId: "oshicard", label: "推しメンカード", photos: ["stage_pink_purple_waiting.jpg"], text: { note: "ずっと応援してるよ" }, oshi: true },
-  { frameId: "seichi", label: "聖地巡礼の記念カード", photos: ["seichi_haraoka_pier.jpg"], text: { title: "海辺の聖地めぐり", sub: "好きな曲の景色", note: "同じ景色を見られた！" } },
-  { frameId: "matome", label: "推し活まとめ（2〜4枚）", photos: ["stage_warm_crowd.jpg", "stage_blue_smoke.jpg", "venue_k_arena_yokohama_night.jpg"], text: { title: "今日の推し活", sub: "ライブ → 夜の会場" } },
-  { frameId: "stage", label: "ステージライト", photos: ["stage_blue_smoke.jpg"], text: { show: true, title: "LIVE NIGHT" } },
+  { frameId: "live", label: "ライブ参戦記念カード", tab: "ライブ", photos: ["stage_warm_crowd.jpg"], text: { title: "ツアーファイナル", place: "アリーナ公演", note: "一生の思い出！" }, oshi: true },
+  { frameId: "oshicard", label: "推しメンカード", tab: "推しメン", photos: ["stage_pink_purple_waiting.jpg"], text: { note: "ずっと応援してるよ" }, oshi: true },
+  { frameId: "seichi", label: "聖地巡礼の記念カード", tab: "聖地巡礼", photos: ["seichi_haraoka_pier.jpg"], text: { title: "海辺の聖地めぐり", sub: "好きな曲の景色", note: "同じ景色を見られた！" } },
+  { frameId: "matome", label: "推し活まとめ（2〜4枚）", tab: "まとめ", photos: ["stage_warm_crowd.jpg", "stage_blue_smoke.jpg", "venue_k_arena_yokohama_night.jpg"], text: { title: "今日の推し活", sub: "ライブ → 夜の会場" } },
+  { frameId: "stage", label: "ステージライト", tab: "ステージ", photos: ["stage_blue_smoke.jpg"], text: { show: true, title: "LIVE NIGHT" } },
 ]);
 
 function sampleByFile(name) {
@@ -199,7 +199,8 @@ export function designShowcase({ id = "ps-showcase", oshi = null, date = "", mak
       h("figcaption", { class: "ps-showcase-caption" }, h("span", { class: "ps-showcase-texts" }, h("b", { text: item.label }), h("small", { text: frame.hint })), makeUseButton ? makeUseButton(item, frame) : null),
     );
     track.append(slide);
-    dots.append(h("button", { type: "button", class: "ps-showcase-dot", role: "tab", "aria-label": `${index + 1}枚目：${frame.label}`, "aria-selected": index === 0 ? "true" : "false", onclick: () => scrollToSlide(index) }));
+    // 点ではなく短い名前の札にする（スワイプしなくても「何を作れるか」が一目で分かる）
+    dots.append(h("button", { type: "button", class: "ps-showcase-dot", role: "tab", "aria-label": `${index + 1}枚目：${item.label}`, "aria-selected": index === 0 ? "true" : "false", text: item.tab, onclick: () => scrollToSlide(index) }));
     return { item, slide, canvas, drawn: false };
   });
   let current = 0;

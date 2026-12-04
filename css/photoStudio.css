@@ -1447,30 +1447,40 @@ body[data-screen="photoStudio"] .game-frame {
 .ps-showcase-dots {
   display: flex;
   justify-content: center;
-  gap: 2px;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 0 6px 2px;
+  scrollbar-width: none;
 }
+.ps-showcase-dots::-webkit-scrollbar {
+  display: none;
+}
+/* 完成例の札（ライブ・推しメン・聖地巡礼・まとめ・ステージ）。押すとその完成例へ */
 .ps-showcase-dot {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  background: none;
+  flex: none;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1.5px solid #f3c3d8;
+  border-radius: 999px;
+  background: #fff;
+  color: #9a4a74;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
   cursor: pointer;
 }
-.ps-showcase-dot::before {
-  content: "";
-  display: block;
-  width: 8px;
-  height: 8px;
-  margin: auto;
-  border-radius: 50%;
-  background: #f3c3d8;
-  transition: width 0.2s;
-}
-.ps-showcase-dot[aria-selected="true"]::before {
-  width: 20px;
-  border-radius: 4px;
+.ps-showcase-dot[aria-selected="true"] {
+  border-color: #ff4f96;
   background: #ff4f96;
+  color: #fff;
+}
+@media (max-width: 359px) {
+  .ps-showcase-dots {
+    justify-content: flex-start;
+  }
+  .ps-showcase-dot {
+    padding: 4px 8px;
+  }
 }
 .ps-showcase-arrow {
   position: absolute;
@@ -2234,4 +2244,17 @@ body.has-mini-player .ps-select-bar {
 .ps-content .ps-save-panel,
 .ps-content .px-panel {
   scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+/* 320px 前後：［写真を撮る］［思い出アルバム］の絵を外して、名前を1行で見せる */
+@media (max-width: 359px) {
+  .ps-main-row .ps-main-icon {
+    display: none;
+  }
+  .ps-main-row .ps-main {
+    justify-content: center;
+    text-align: center;
+  }
+  .ps-main-row .ps-main-texts {
+    align-items: center;
+  }
 }

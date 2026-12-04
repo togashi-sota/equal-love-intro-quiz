@@ -295,7 +295,7 @@ export function frameMargins(settings) {
 }
 
 // 【v437】用途のデザインの文字の行。空の欄は出さない（行を作らない）。label は飾りの見出し（利用者の文字ではない）
-// role：label（小さな見出し）・title（大きな文字）・meta（会場・日付など）・member（推しメンの札）・note（感想・メモ）
+// role：label（小さな見出し）・title（大きな文字）・meta（会場・日付など）・member（推しメンの札）・name（推しメンカードの大きな名前の札）・note（感想・メモ）
 export function cardLines(settings) {
   const s = settings;
   const t = s.text;
@@ -314,7 +314,8 @@ export function cardLines(settings) {
       push("note", t.note);
       break;
     case "oshicard":
-      push("member", t.member || t.title);
+      // 推しメンカードは名前が主役（大きな札）
+      push("name", t.member || t.title);
       push("meta", joined(t.member ? t.title : "", date, t.sub));
       push("note", t.note);
       break;
@@ -343,7 +344,7 @@ export function cardLines(settings) {
 }
 
 // 行の高さ（u）。文字の欄の高さ＝上下の余白＋行の高さ＋行の間
-export const CARD_LINE_HEIGHTS = Object.freeze({ label: 3.4, title: 6.4, meta: 3.9, member: 5.2, note: 3.7 });
+export const CARD_LINE_HEIGHTS = Object.freeze({ label: 3.4, title: 6.4, meta: 3.9, member: 5.2, name: 7.4, note: 3.7 });
 export function cardBandHeight(lines) {
   if (lines.length === 0) return 4;
   const body = lines.reduce((sum, line) => sum + CARD_LINE_HEIGHTS[line.role], 0) + (lines.length - 1) * 1.3;
