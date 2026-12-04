@@ -86,6 +86,91 @@ export function readSetOp(rawText, tools) {
   return null;
 }
 
+// ---- 【R23】歌っている関係（曲 ⇔ 人）の集合：2曲の「両方に入っている人・片方だけの人・どちらにも入っていない人」、
+// 2人の「Aは入っていてBは入っていない曲・どちらかが歌っている曲」。1つずつの質問は決まった言い方で作る（元の文を切り貼りしない）
+// 戻り値：null／{ op: "or"|"and"|"diff"|"neither", texts, label, values, universe?: "members"|"activeMembers", membership: true }
+const NOT_IN = /(入って|参加して|歌って)(い)?(ない|なくて|ません)|参加してない|入ってない|歌ってない/;
+export function readMembershipSetOp(rawText, tools) {
+  const raw = String(rawText ?? "").normalize("NFKC").trim();
+  const memberIds = tools.memberIdsIn();
+  const songIds = memberIds.length ? [] : (tools.songIdsIn?.() ?? []);
+  // 2曲 → 人
+  if (songIds.length === 2 && /メンバー|人|誰|だれ|子|(入って|参加して)(い)?る(の)?(は|って)/.test(raw)) {
+    const surfaces = songIds.map((id) => tools.songSurfaceOf(raw, id));
+    if (surfaces.some((surface) => !surface)) return null;
+    const order = surfaces.map((surface) => raw.indexOf(surface));
+    const [first, second] = order[0] <= order[1] ? songIds : [songIds[1], songIds[0]];
+    const titles = [first, second].map((id) => tools.songTitle(id));
+    const texts = [first, second].map((id) => `「${tools.songTitle(id)}」を歌っているメンバーは？`);
+    const between = raw.slice(Math.min(...order), Math.max(...order) + 2);
+    const after = raw.slice(Math.max(...order));
+    let op = null;
+    if (/(にも|も)[^、,]{0,24}(にも|も)/.test(raw) && NOT_IN.test(after)) op = "neither";
+    else if (/どちらにも|どっちにも|両方(に|と|とも)?/.test(raw) && NOT_IN.test(after)) op = "neither";
+    else if (/(なのに|けど|だけど|のに|が|で)[、,\s]*/.test(raw.slice(order[0] <= order[1] ? order[0] : order[1])) && NOT_IN.test(after) && !NOT_IN.test(between.slice(0, -2))) op = "diff";
+    else if (/どちらか|どっちか|少なくとも|いずれか|片方/.test(raw)) op = "or";
+    else if (/両方|どちらにも|どっちにも|(どっち|どちら)の.{0,8}にも|にも.{0,24}にも|2曲とも|ふたつとも|共通/.test(raw)) op = "and";
+    if (!op) return null;
+    const label = op === "neither" ? `「${titles[0]}」にも「${titles[1]}」にも入っていない` : op === "diff" ? `「${titles[0]}」に入っていて「${titles[1]}」に入っていない` : op === "or" ? `「${titles[0]}」か「${titles[1]}」` : `「${titles[0]}」と「${titles[1]}」の両方`;
+    return { op, texts, label, values: titles, universe: /卒業(生|メンバー)?も|元メンバーも|全員/.test(raw) || op !== "neither" ? "members" : "activeMembers", membership: true };
+  }
+  // 2人 → 曲
+  if (memberIds.length === 2 && /曲/.test(raw) && !/センター/.test(raw)) {
+    const surfaces = memberIds.map((id) => tools.surfaceOf(raw, id));
+    if (surfaces.some((surface) => !surface)) return null;
+    const order = surfaces.map((surface) => raw.indexOf(surface));
+    const [first, second] = order[0] <= order[1] ? memberIds : [memberIds[1], memberIds[0]];
+    const noun = /ユニット曲/.test(raw) ? "ユニット曲" : "曲";
+    const names = [first, second].map((id) => tools.nameOf(id));
+    const texts = names.map((name) => `${name}が歌っている${noun}は？`);
+    const afterSecond = raw.slice(Math.max(...order));
+    const between = raw.slice(Math.min(...order), Math.max(...order));
+    let op = null;
+    if (/(どちらも|どっちも|2人とも|二人とも|ふたりとも)/.test(raw) && NOT_IN.test(raw)) op = "neither";
+    else if (/(入って|参加して|歌って)(い)?(る|て)/.test(between) && NOT_IN.test(afterSecond) && !NOT_IN.test(between)) op = "diff";
+    else if (/少なくとも|どちらか|どっちか|いずれか|片方/.test(raw) && !/(どちらか|どっちか)だけ/.test(raw)) op = "or";
+    if (!op || op === "neither") return null;
+    const label = op === "diff" ? `${names[0]}は歌っていて${names[1]}は歌っていない${noun}` : `${names[0]}か${names[1]}（少なくともどちらか）が歌っている${noun}`;
+    return { op, texts, label, values: names, membership: true };
+  }
+  return null;
+}
+
+// ---- 【R23】公演（ライブ・フェス）の曲の集合：「AでもBでも歌った曲」「Aのセトリにあって、Bには無い曲」「AかB、どちらかで歌われた曲」
+// 「AとB、歌った曲の数が多かったのは」「2日間のうち片方の日にしか歌われなかった曲」
+// 1つずつは「（公演の言い方）のセトリ」として答える（呼ぶ側が、答えが曲順の答えかを確かめる）。rest：後ろに残った曲の条件（「ユニット曲は？」）
+// 戻り値：null／{ op, texts, label, values, live: true, rest }
+const LIVE_HINT = /セトリ|セットリスト|曲順|ライブ|公演|コンサート|フェス|周年|ステージ|TIF|LuckyFes|ロッキン|ROCK IN JAPAN|STARフェス|DAY\s*\d|[12]部/i;
+export function readLiveSetOp(rawText) {
+  const raw = String(rawText ?? "").normalize("NFKC").trim().replace(/[？?。]+$/, "");
+  if (!LIVE_HINT.test(raw)) return null;
+  const clean = (text) => String(text ?? "").replace(/^(じゃあ|では|ねえ)?[、,\s]*/, "").replace(/(の(セトリ|セットリスト|曲順)|のほう|の方)$/, "").replace(/[、,\s]+$/, "").trim();
+  const pair = (op, a, b, rest, extra = {}) => {
+    const [left, right] = [clean(a), clean(b)];
+    if (left.length < 2 || right.length < 2 || left === right || !LIVE_HINT.test(`${left} ${right}`)) return null;
+    const label = op === "and" ? `${left}と${right}の両方で歌った曲` : op === "diff" ? `${left}にあって${right}に無い曲` : op === "count" ? `${left}と${right}の曲数` : `${left}か${right}のどちらかで歌った曲`;
+    return { op, texts: [`${left}のセトリ`, `${right}のセトリ`], label, values: [left, right], live: true, rest: String(rest ?? "").replace(/^[、,\s]*(の|で|は|って)?[、,\s]*/, ""), ...extra };
+  };
+  let m = /^(.{2,30}?)(で|の)[、,\s]*(2日間|両日|2日)(のうち|の中で)?[、,\s]*(片方|どちらか一方|どっちか一方|一方)(の日)?(に|で)?(しか|だけ)(歌われ|歌っ|披露され|やっ)[^、,曲]*(曲)?(.*)$/.exec(raw);
+  if (m) {
+    const show = clean(m[1]);
+    return { op: "or", texts: [`${show} DAY1だけで歌われた曲`, `${show} DAY2だけで歌われた曲`], label: `${show}の2日間のうち片方の日だけで歌われた曲`, values: [], live: true, rest: m[11] ?? "" };
+  }
+  m = /^(.{2,30}?)と(.{2,30}?)[、,][、,\s]*.{0,16}(曲の数|曲数|何曲).{0,12}(多|少)(かった|い)(の|ほう|方)?/.exec(raw);
+  if (m) return pair("count", m[1], m[2], "", { fewer: m[4] === "少" });
+  m = /^(.{2,30}?)でも[、,\s]*(.{2,30}?)でも(歌った|歌われた|披露した|披露された|やった)(曲)?(.*)$/.exec(raw);
+  if (m) return pair("and", m[1], m[2], m[5]);
+  m = /^(.{2,30}?)と(.{2,30}?)(の(セトリ|セットリスト|曲順))?(を並べた(とき|ら)|で|の)?[、,\s]*(両方|どちらにも|どっちにも|共通|2つとも)(に|で)?(入って(い)?る|歌った|歌われた|ある|出てくる)(曲)?(.*)$/.exec(raw);
+  if (m) return pair("and", m[1], m[2], m[13]);
+  m = /^(.{2,30}?)(の(セトリ|セットリスト|曲順))?(に|では)(は)?(あって|入ってて|入っていて|歌って|歌われて)[、,\s]*(.{2,30}?)(の(セトリ|セットリスト|曲順))?(に|では)(は)?(無い|ない|入ってない|入っていない|歌ってない|歌われてない)(曲)?(.*)$/.exec(raw);
+  if (m) return pair("diff", m[1], m[7], m[14]);
+  m = /^(.{2,30}?)(の(セトリ|セットリスト|曲順))?(に|で)(は)?(入って(い)?なくて|無くて|なくて|歌われてなくて)[、,\s]*(.{2,30}?)(のほう|の方)?で(だけ|しか)(披露された|歌われた|歌った|やった)(曲)?(.*)$/.exec(raw);
+  if (m) return pair("diff", m[8], m[1], m[14]);
+  m = /^(.{2,20}?)か(.{2,20}?)[、,\s]*(どちらか|どっちか|いずれか)(の)?([^、,で]{0,10}?)(で)(歌われた|歌った|披露された|やった)(.*)$/.exec(raw);
+  if (m) return pair("or", m[1] + (m[5] ? `の${m[5]}` : ""), m[2] + (m[5] ? `の${m[5]}` : ""), m[8]);
+  return null;
+}
+
 function escape(text) {
   return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -104,8 +189,36 @@ function elementsOf(answer, tools) {
 // 集合の演算をして、答えの形（本文・詳細・一覧）にする。まとめられなければ null
 export function answerSetOp(setOp, tools) {
   const answers = setOp.texts.map((text) => tools.ask(text));
+  // 【R23】公演の曲の集合：1つずつの答えが曲順の答え（曲の一覧）で、2つが別の公演のときだけ
+  if (setOp.live) {
+    const ok = answers.every((answer) => answer?.status === "answer" && /^setlist/.test(answer.intent ?? "") && answer.resultSet?.type === "song");
+    const places = answers.map((answer) => answer?.subjectPerfId ?? answer?.selectedLiveId ?? null);
+    if (!ok || (setOp.op !== "or" && places[0] && places[0] === places[1])) return null;
+  }
   const sets = answers.map((answer) => elementsOf(answer, tools));
-  const details = answers.map((answer, index) => `「${setOp.texts[index]}」：${String(answer?.text ?? "").slice(0, 100)}`);
+  // 【R23】2つの公演の曲数を比べる
+  if (setOp.op === "count") {
+    if (sets.some((entry) => !entry)) return null;
+    const counts = sets.map((entry) => new Set(entry.items.map((item) => String(item.id))).size);
+    const names = setOp.values;
+    const details = answers.map((answer) => `参考（分けて聞いた答え）：${String(answer?.text ?? "").slice(0, 100)}`);
+    if (counts[0] === counts[1]) return { type: null, items: [], text: `${names[0]}と${names[1]}は、どちらも${counts[0]}曲で同じです（曲順の記録）。`, details };
+    const pick = (counts[0] > counts[1]) !== Boolean(setOp.fewer) ? 0 : 1;
+    return { type: null, items: [], text: `${names[pick]}のほうが${setOp.fewer ? "少ない" : "多い"}です（${names[0]} ${counts[0]}曲・${names[1]} ${counts[1]}曲。曲順の記録）。`, details };
+  }
+  // 分けて聞いた1つずつの答えは「参考」として詳しくに出す（答えそのものではない）
+  const details = answers.map((answer, index) => `参考（分けて聞いた答え）「${setOp.texts[index]}」：${String(answer?.text ?? "").slice(0, 100)}`);
+  // 【R23】差（Aにあって、Bに無い）・どちらにも無い（全体からAとBの和を除く）
+  if (setOp.op === "diff" || setOp.op === "neither") {
+    if (sets.some((entry) => !entry) || sets[0].type !== sets[1].type) return null;
+    const right = new Set(sets[1].items.map((item) => String(item.id)));
+    const left = new Set(sets[0].items.map((item) => String(item.id)));
+    const universe = setOp.op === "neither" ? tools.universe?.(setOp.universe, sets[0].type) : null;
+    if (setOp.op === "neither" && !universe?.length) return null;
+    const kept = setOp.op === "diff" ? sets[0].items.filter((item) => !right.has(String(item.id))) : universe.filter((item) => !left.has(String(item.id)) && !right.has(String(item.id)));
+    const show = (item) => (sets[0].type === "song" ? `「${item.label}」` : item.label);
+    return { type: sets[0].type, items: kept, text: kept.length ? `${setOp.label}${/曲$/.test(setOp.label) ? "" : "の"}は、${kept.length}件：${kept.map(show).join("・")}です。` : `${setOp.label}${/曲$/.test(setOp.label) ? "" : "もの"}は、ありません（登録上）。`, details };
+  }
   if (setOp.op === "except") {
     if (!sets[0]) return null;
     const kept = sets[0].items.filter((item) => item.id !== setOp.exceptId);
@@ -126,6 +239,8 @@ export function answerSetOp(setOp, tools) {
     const right = new Set(sets[1].items.map(key));
     items = sets[0].items.filter((item) => right.has(key(item)));
   }
+  // 【R23】後ろに残った曲の条件（「ユニット曲は？」）で絞る（呼ぶ側が条件を読めたときだけ keep がある）
+  if (setOp.keep) items = items.filter((item) => setOp.keep(item.id));
   const text = items.length ? `${setOp.label}${setOp.op === "or" ? "に当てはまるのは" : "に当てはまるのは"}、${items.length}件：${items.map((item) => (sets[0].type === "song" ? `「${item.label}」` : item.label)).join("・")}です。` : `${setOp.label}に当てはまるものは、登録されていません。`;
   return { type: sets[0].type, items, text, details };
 }

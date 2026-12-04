@@ -10,7 +10,7 @@
 
 // ---- 1. 並びの位置 ----
 // 「並べて見せたもの」を指す動詞（「最初に出た曲」＝発売が一番早い、とは区別する）
-const LISTED = "(挙げた|あげた|挙げてくれた|書いた|書いてくれた|書いてある|書いてた|名前が出た|名前の出た|名前が出てきた|出てきた|表示された|並んだ|並んでる|言った|言ってた|教えてくれた)";
+const LISTED = "(挙げた|あげた|挙げてくれた|挙がった|あがった|書いた|書いてくれた|書いてある|書いてあった|書いてた|名前が出た|名前の出た|名前が出てきた|出てきた|出てた|出してくれた|表示された|並んだ|並んでる|言った|言ってた|教えてくれた)";
 const POSITION_WORDS = [
   [/^(最初|1番目|一番目|1つ目|ひとつ目|一つ目|1個目|先|上)$/, 0],
   [/^(2番目|二番目|2つ目|ふたつ目|二つ目|2個目)$/, 1],
@@ -18,7 +18,7 @@ const POSITION_WORDS = [
   [/^(4番目|四番目|4つ目|よっつ目|四つ目)$/, 3],
   [/^(最後|後|あと|下)$/, -1],
 ];
-const ORDINAL_REF = new RegExp(`(その中で|そのうち|その中の|さっきの)?[、,\\s]*(最初|1番目|一番目|1つ目|ひとつ目|一つ目|1個目|2番目|二番目|2つ目|ふたつ目|二つ目|2個目|3番目|三番目|3つ目|三つ目|3個目|4番目|四番目|4つ目|四つ目|最後|先|後|あと|上|下)に?${LISTED}(方|ほう|人|子|メンバー|曲|作品|シングル|CD|公演|ライブ|もの|やつ)?(の|で|は|が|って)?[、,\\s]*`);
+const ORDINAL_REF = new RegExp(`(その中で|そのうち|その中の|さっきの)?[、,\\s]*(最初|1番目|一番目|1つ目|ひとつ目|一つ目|1個目|2番目|二番目|2つ目|ふたつ目|二つ目|2個目|3番目|三番目|3つ目|三つ目|3個目|4番目|四番目|4つ目|四つ目|最後|先|後|あと|上|下)(?:に?${LISTED}|の(?=ほう|方))(方|ほう|人|子|メンバー|曲|作品|シングル|CD|公演|ライブ|もの|やつ)?(の|で|は|が|って)?[、,\\s]*`);
 
 // 前の答えの本文で名前が出た順（names：{ id, name } の一覧）
 function orderedByText(text, names) {
@@ -35,6 +35,11 @@ export function resolveOrdinalReference(rawText, conversation, tools) {
   if (!match) return null;
   const position = POSITION_WORDS.find(([pattern]) => pattern.test(match[2]))?.[1];
   if (position === undefined) return null;
+  // 【R23】動詞の無い形（「上のほう」「2つ目のほう」）は、位置の言葉が文の頭か区切りのあとにあるときだけ（「年下の方」の「下の方」は位置ではない）
+  if (!match[3]) {
+    const posIndex = match.index + match[0].indexOf(match[2]);
+    if (!/(^|その|この|、|,|\s|うち|中で)$/.test(raw.slice(0, posIndex))) return null;
+  }
   // 指す種類：言葉（「人」「曲」）→ 前の答えの種類
   const noun = match[4] ?? "";
   // 「下に書いてある日のほう」のように、知らない名詞が続くときは指す種類が決まらないので使わない
@@ -143,7 +148,8 @@ export function resolvePickByProperty(rawText, conversation, tools) {
   if (/順番|順に|順で|並べ/.test(raw)) return null;
   const lead = CHOSEN_LEAD.exec(raw);
   // テレビ・ライブで歌った回数の比べは、一覧の中で数える今までの決まりに任せる
-  if (!lead || !tools.readCompareAttribute(lead[7]) || ["tvMore", "liveMore"].includes(tools.readCompareAttribute(lead[7])?.key)) return null;
+  // （【R23】今までの決まりで答えられなかったとき（tools.allowCounts）だけ、回数も性質の表で比べる）
+  if (!lead || !tools.readCompareAttribute(lead[7]) || (!tools.allowCounts && ["tvMore", "liveMore"].includes(tools.readCompareAttribute(lead[7])?.key))) return null;
   const parsedRaw = tools.parseQuestion(raw);
   if (parsedRaw.memberIds.length || parsedRaw.songIds.length) return null;
   // 「そのうち年上の方」の「そのうち」は、選ぶ言葉ではない
@@ -177,14 +183,46 @@ export function resolvePickByProperty(rawText, conversation, tools) {
     if (ids.length !== 2 || !tools.readCompareAttribute(word, compareKind)) continue;
     // 名前の引けない id（データに無いもの）は比べない
     if (ids.some((id) => !tools.validId(compareKind, id))) continue;
-    const chosen = tools.compareTwo(compareKind, ids, word, tools.today, `前の答えの${ids.map((id) => tools.label(compareKind, id)).join("と")}を比べています。`);
+    let chosen = tools.compareTwo(compareKind, ids, word, tools.today, `前の答えの${ids.map((id) => tools.label(compareKind, id)).join("と")}を比べています。`);
     if (!chosen) return null;
+    // 【R23】曲の一覧を CD の性質で比べたときは、選んだ CD に入っている前の答えの曲を、答えの曲にする（次の「それの MV」が指せるように）
+    if (compareKind === "work" && kind === "song" && chosen.subjectWorkId && !chosen.answerSongId) {
+      const songIds = [...new Set(byKind.songs ?? [])].filter((id) => tools.workOfSong(id) === chosen.subjectWorkId);
+      if (songIds.length === 1) chosen = { ...chosen, answerSongId: songIds[0] };
+    }
     if (chosen.status !== "answer" || !rest || /^(誰|だれ|どれ|どっち|どちら|何)$/.test(rest)) return { answer: chosen };
     const id = chosen.answerMemberId ?? chosen.answerSongId ?? chosen.subjectWorkId;
     if (!id) return null;
     const name = tools.label(compareKind, id);
     const particle = lead[12] === "が" ? "が" : lead[12] === "で" ? "で" : lead[12] === "は" ? "は、" : "の";
     return { text: `${name}${particle}${rest}`, note: `前の答えの${ids.map((entry) => tools.label(compareKind, entry)).join("・")}のうち、${word}${lead[8]}は${name}なので、${name}について答えています。` };
+  }
+  return null;
+}
+
+// ---- 4b.【R23】前の答えの一覧（曲・CD・人）を、性質の順に並べ替える（「その3曲をリリースが新しいほうから並べて」） ----
+// 比べる性質は js/qaCompare.js の表。一覧の全部の値がそろうときだけ。戻り値：null／{ kind, ids（並べた順）, attribute }
+const SORT_LIST = /^(じゃあ|では|で)?[、,\s]*(その|この|それら|それぞれ|さっきの)?(\d|[二三四五六七八九]|ふた|みっ)?(人|り|曲|つ|枚|作)?(の曲|たち)?(を|は)?[、,\s]*(.{1,18}?)(?:(の|な)?(順番|順)(に|で)?|から)[、,\s]*(並べ(て|替えて|かえて|直して|ると|たら)?|教えて|ソートして|して)?(ください)?$/;
+export function resolveSortList(rawText, conversation, tools) {
+  const turn = conversation?.dialog?.turns?.[0];
+  if (!turn || turn.status !== "answer") return null;
+  const raw = String(rawText ?? "").normalize("NFKC").trim().replace(/[？?。！!]+$/, "");
+  const match = SORT_LIST.exec(raw);
+  if (!match || !(match[2] || match[3])) return null;
+  const parsedRaw = tools.parseQuestion(raw);
+  if (parsedRaw.memberIds.length || parsedRaw.songIds.length) return null;
+  const word = match[7].replace(/(のほう|の方|ほう|方)(から|が)?$/, "").replace(/から$/, "");
+  const order = /人|り/.test(match[4] ?? "") ? ["members"] : /曲/.test(match[4] ?? "") ? ["songs"] : /枚|作/.test(match[4] ?? "") ? ["works"] : ["songs", "works", "members"];
+  for (const frameKind of order) {
+    const kind = KIND_OF_FRAME[frameKind];
+    const ids = [...new Set(turn.frame?.list?.kind === frameKind ? turn.frame.list.ids : turn.frame?.byKind?.[frameKind] ?? [])];
+    const attribute = tools.readCompareAttribute(word, kind);
+    if (ids.length < 2 || !attribute) continue;
+    const values = ids.map((id) => ({ id, value: attribute.value(id, tools.today) }));
+    if (values.some((entry) => entry.value === null)) return null;
+    const sorted = values.slice().sort((a, b) => (a.value < b.value ? -1 : a.value > b.value ? 1 : 0));
+    if (attribute.pick === "max") sorted.reverse();
+    return { kind, ids: sorted.map((entry) => entry.id), attribute, shown: sorted.map((entry) => `${tools.label(kind, entry.id)}（${attribute.show(entry.value)}）`) };
   }
   return null;
 }

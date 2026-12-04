@@ -99,6 +99,10 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
   else if (/(Wセンター|ダブルセンター)(・全員センター|と全員センター|や全員センター)?(の曲)?(は|を)?(除|以外|抜)|(全員センター)(・|と|や)(Wセンター|ダブルセンター)(は|を)?(除|以外|抜)/.test(raw)) add({ key: "centerCount", op: "ne", label: "Wセンターを除く（センターが1人）", test: (song) => (song.center ?? []).length === 1 && song.center[0] !== "全員" }, /以外/.test(raw));
   else if (/Wセンター|ダブルセンター|センターが(2人|二人|ふたり)/.test(raw)) add({ key: "centerCount", label: "Wセンター", test: (song) => (song.center ?? []).length === 2 && !song.center.includes("全員") });
   else if (/単独(で)?(の)?センター|1人で(の)?センター|ひとりで(の)?センター|単独センター|センターが(1人|一人|ひとり)/.test(raw)) add({ key: "centerCount", label: "単独センター", test: (song) => (song.center ?? []).length === 1 && song.center[0] !== "全員" });
+  // 【R23】センターの人の今（「現役メンバーがセンター」「センターが卒業メンバー」「センターの2人とも今も在籍」）
+  const centerNamesActive = (song) => (song.center ?? []).length > 0 && !song.center.includes("全員") && song.center.every((name) => MEMBERS.find((member) => member.name === name)?.status === MEMBER_STATUS.ACTIVE);
+  if (/(現役|今の|今いる)(の)?(メンバー)?がセンター|センター(が|は)(現役|今の)(メンバー)?|センターの(2人|二人|ふたり)?(とも|が)?(今も|現役で)(在籍|いる|グループにいる)/.test(raw)) add({ key: "centerActive", label: "センターが今のメンバー", test: centerNamesActive });
+  else if (/(卒業(した)?|元)(メンバー)?がセンター|センター(が|は)(卒業(した)?|元)(メンバー)/.test(raw)) add({ key: "centerGraduated", label: "センターに卒業したメンバーがいる", test: (song) => (song.center ?? []).some((name) => MEMBERS.find((member) => member.name === name)?.status === MEMBER_STATUS.GRADUATED) });
   if (/センターが(決まって|ある|いる)/.test(raw)) add({ key: "centerKnown", label: "センターが決まっている", test: (song) => (song.center ?? []).length > 0 && !song.center.includes("全員") });
   // 歌唱メンバーの人数（「ちょうど6人で歌う」「3人組」）
   const singersCompare = /(\d+)人(以上|以下|未満)(で歌|の曲|が歌)/.exec(raw);

@@ -12,8 +12,9 @@
 //   4. 話題の更新 … 答えたあと、その質問の話題（メンバー1人・曲1つ・作品・予定）を覚える
 // 引き継いだときは、答えに「前の質問の続きとして答えた」ことを必ず書く（取り違えに気づけるように）。
 
-const LEAD_WORDS = /^(じゃあ|じゃ|では|なら|それなら|それじゃ|それじゃあ|あと|あとは|ちなみに|ほかに|他に|それで|で、|ねえ|ねぇ)[、,\s]*/;
-const DEMONSTRATIVE_LEAD = /^(それって|それは|それの|その曲の|その曲って|その曲は|その人の|その人って|その人は|この人の|この人って|その子の|その子って|彼女の|その|それ|この曲の|この曲って)/;
+const LEAD_WORDS = /^(じゃあ|じゃ|では|なら|それなら|それじゃ|それじゃあ|あと|あとは|ちなみに|ほかに|他に|それで|で、|ねえ|ねぇ|そういえば|そう言えば)[、,\s]*/;
+// 【R23】「さっきの子は」「さっきの人の」も話題の人を指す（話題を切り替えたあとは、切り替える前の人に戻る）
+const DEMONSTRATIVE_LEAD = /^(それって|それは|それの|その曲の|その曲って|その曲は|その人の|その人って|その人は|この人の|この人って|その子の|その子って|彼女の|さっきの子の|さっきの子って|さっきの子は|さっきの人の|さっきの人って|さっきの人は|その|それ|この曲の|この曲って)/;
 const TRAILING_WORDS = /(について|の場合は|の場合|のほうは|の方は|はどう|はどうなの|はどうですか|だと|なら|は|って|も|はね)$/;
 const ANCHOR_BEFORE = /その前|それより前|それまで|それの前|前に何|手前/;
 const ANCHOR_AFTER = /その後|そのあと|それ以降|それより後|それより先|終わった後|終わったあと|そのつぎ|その次/;
@@ -36,6 +37,7 @@ export function resetQaConversation(conversation) {
   conversation.lastIntent = null;
   conversation.lastRange = null;
   conversation.lastPerfId = null;
+  conversation.recentPerfId = null;
   conversation.lastAnswerMemberId = null;
   conversation.lastAnswerMemberIds = [];
   conversation.lastResultSet = null;
@@ -85,6 +87,8 @@ export function rememberQaTurn(conversation, effectiveQuestion, subject, answerI
     conversation.lastIntent = answerInfo.intent ?? null;
     conversation.lastRange = answerInfo.range ?? null;
     conversation.lastPerfId = answerInfo.perfId ?? null;
+    // 【R23】最後に選んだ公演（曲・人の答えが続いても残す。「同じ公演で」「その公演の」で戻るため）
+    if (answerInfo.perfId) conversation.recentPerfId = answerInfo.perfId;
     conversation.lastAnswerMemberId = answerInfo.answerMemberId ?? null;
     conversation.lastAnswerMemberIds = answerInfo.answerMemberIds ?? (answerInfo.answerMemberId ? [answerInfo.answerMemberId] : []);
     conversation.lastAnswerSongId = answerInfo.answerSongId ?? null;
