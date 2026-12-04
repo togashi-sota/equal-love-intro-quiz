@@ -197,3 +197,21 @@ body.has-mini-player .quiz-setup-start-sticky {
 fieldset label.rule-option-card:has(input:checked)::before {
   content: none;
 }
+
+/* 幅の狭いスマホ（320〜374px）では、帯を低くする（2行に折り返して画面の2割を覆っていた） */
+@media (max-width: 374px) {
+  .custom-quiz-action-bar {
+    gap: 6px;
+    padding: 6px;
+    border-radius: 16px;
+  }
+  .custom-quiz-action-bar-count {
+    font-size: 0.72rem;
+  }
+  .custom-quiz-action-bar .secondary-button,
+  .custom-quiz-action-bar .primary-button {
+    min-height: 44px;
+    padding: 8px 4px;
+    font-size: 0.8rem;
+  }
+}
