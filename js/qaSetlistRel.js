@@ -135,7 +135,23 @@ export function readDay(rawText) {
 // 読み残し：公演の特徴・日・関係・集合の言葉と、つなぎの言葉を外して、意味のある言葉が残れば「全部は読めていない」（答えない）
 const FILLER = /(セットリスト|セトリ|曲目|曲順|曲名|曲数|オリジナル曲|曲|歌われた|歌った|歌って|うたった|やった|やって|披露された|披露した|披露|演奏|公演|ライブ|コンサート|ステージ|ツアー|周年|記念|追加|初日|最終日|ファイナル|DAY\s*\d|\d日目|[一二]日目|\d部|[一二]部|第\d部|昼|夜|の部|全部|全曲|リストアップ|挙げて|教えて|知りたい|ください|どれ|どっち|どちら|何|なに|なん|だった|でした|ですか|ある|あった|あって|あの|その|この|日|時|とき|本当|ほんと|だって|って|けど|のに|から|まで|には|では|でも|にも|とも|だけ|限定|のみ|残る|残り|抜き|抜いて|除く|除いて|除くと|外れた|無くて|なくて|無い|ない|なかった|両方|両日|片方|共通|入って|入っていた|いた|いる|もの|やつ|の|は|が|を|に|で|と|も|へ|や|か|ね|よ|な|して|て|・|方|ほう|？|\?|、|。|,|!|！|「|」|『|』|（|）|\(|\)|\s)/g;
 // 公演の名前・会場に出てくる言葉（「TOKYO」「横浜」「第一体育館」「ヨコハマ」）と地名は、公演を指す言葉として外す
-const PERF_WORDS = [...new Set(SETLIST_PERFORMANCES.flatMap((perf) => n(`${perf.title} ${perf.venue ?? ""}`).split(/[\s「」『』""（）()・〜～!！?？、。,.:：\-♡]+/)).flatMap((word) => [word, ...word.split(/(?<=[ァ-ヶー])(?=[一-龠])|(?<=[一-龠])(?=[ァ-ヶー])/)]).filter((word) => word.length >= 2 && !/^(センター|ホール|大ホール|ライブ|コンサート|ツアー|公演|LOVE|＝LOVE|=LOVE|曲|最終|初日|DAY\d|夜|昼)$/i.test(word)))].sort((a, b) => b.length - a.length);
+// カタカナと漢字の境目で分ける（「ヨコハマ夏祭り」→「ヨコハマ」「夏祭り」）。古い iPhone の Safari のため、後ろを見る正規表現は使わない
+function splitScriptBoundary(word) {
+  const kind = (ch) => (/[ァ-ヶー]/.test(ch) ? "k" : /[一-龠]/.test(ch) ? "h" : "o");
+  const parts = [];
+  let current = "";
+  for (const ch of word) {
+    const last = current ? current[current.length - 1] : "";
+    if (current && ((kind(last) === "k" && kind(ch) === "h") || (kind(last) === "h" && kind(ch) === "k"))) {
+      parts.push(current);
+      current = "";
+    }
+    current += ch;
+  }
+  if (current) parts.push(current);
+  return parts;
+}
+const PERF_WORDS = [...new Set(SETLIST_PERFORMANCES.flatMap((perf) => n(`${perf.title} ${perf.venue ?? ""}`).split(/[\s「」『』""（）()・〜～!！?？、。,.:：\-♡]+/)).flatMap((word) => [word, ...splitScriptBoundary(word)]).filter((word) => word.length >= 2 && !/^(センター|ホール|大ホール|ライブ|コンサート|ツアー|公演|LOVE|＝LOVE|=LOVE|曲|最終|初日|DAY\d|夜|昼)$/i.test(word)))].sort((a, b) => b.length - a.length);
 const PLACE_WORDS = /北海道|青森|岩手|宮城|秋田|山形|福島|茨城|栃木|群馬|埼玉|千葉|東京|神奈川|新潟|富山|石川|福井|山梨|長野|岐阜|静岡|愛知|三重|滋賀|京都|大阪|兵庫|奈良|和歌山|鳥取|島根|岡山|広島|山口|徳島|香川|愛媛|高知|福岡|佐賀|長崎|熊本|大分|宮崎|鹿児島|沖縄|横浜|ヨコハマ|名古屋|札幌|仙台|神戸|さいたま|渋谷|お台場|第一体育館|体育館|アリーナ|ホール|会場/g;
 function leftoverOf(rawText, consumed = []) {
   let text = n(rawText);
