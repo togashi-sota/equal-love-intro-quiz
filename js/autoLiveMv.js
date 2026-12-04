@@ -9,6 +9,8 @@
 import { CALENDAR_STATE } from "./calendarData.js";
 import { EVENT_STATUS } from "./calendarCore.js";
 import { YOUTUBE_DATA_STATE } from "./youtubeAppearanceData.js";
+// 【2026-12-04 v437】人の判断（data/review/decisions.json）で「図鑑に登録した」「却下（誤検出）」にしたものは、自動の欄に出さない
+import { autoLiveKey, autoMvKey, isAutoFeedKeyHidden } from "./autoFeedKeys.js";
 
 // ======================= ライブ（公式で発表されたライブ） =======================
 
@@ -105,7 +107,7 @@ function fetchedLine(fetchedAt) {
 // ライブ履歴の画面の欄（出すものが無い・データが古い／無いときは null）
 export function buildAutoLiveSection(snapshot, liveEvents, today) {
   if (!snapshot || snapshot.state !== CALENDAR_STATE.READY) return null;
-  const groups = buildAutoLiveGroups({ events: snapshot.events ?? [], liveEvents, today });
+  const groups = buildAutoLiveGroups({ events: snapshot.events ?? [], liveEvents, today }).filter((group) => !isAutoFeedKeyHidden(autoLiveKey(group.key)));
   if (groups.length === 0) return null;
   const section = el("section", "auto-feed-section auto-live-section");
   section.dataset.autoLive = "true";
@@ -174,7 +176,7 @@ export function findNewMvVideos({ videos = [], knownIds = new Set() }) {
 // MV 図鑑の欄（出すものが無い・データが期限切れ／無いときは null）
 export function buildAutoMvSection(snapshot, songs, ledger) {
   if (!snapshot || snapshot.state !== YOUTUBE_DATA_STATE.READY) return null;
-  const videos = findNewMvVideos({ videos: snapshot.videos ?? [], knownIds: knownMvVideoIds(songs, ledger) });
+  const videos = findNewMvVideos({ videos: snapshot.videos ?? [], knownIds: knownMvVideoIds(songs, ledger) }).filter((video) => !isAutoFeedKeyHidden(autoMvKey(video.id)));
   if (videos.length === 0) return null;
   const section = el("section", "auto-feed-section auto-mv-section");
   section.dataset.autoMv = "true";

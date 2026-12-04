@@ -43,6 +43,7 @@ const RELEASE_WORDS = ["シングル", "アルバム", "新曲", "SINGLE", "ALBU
 const VIDEO_WORDS = ["映像商品", "映像作品", "BLU-RAY", "DVD"];
 const EVENT_WORDS = ["サイン会", "特典会", "抽選会", "お話し会", "チケット"];
 const GOODS_WORDS = ["グッズ", "生写真", "ファンライト", "FANLIGHT", "ペンライト", "物販"];
+const MEMBER_STATUS_WORDS = ["卒業", "活動休止", "活動再開", "休養", "復帰", "加入", "新メンバー"];
 
 // 種類ごとの判定。ctx = { has（題全体に言葉があるか）, bodyHas（見出しを除いた本文にあるか）, heading（【】の見出し）, memberIds, category }
 export const CANDIDATE_RULES = Object.freeze([
@@ -70,6 +71,8 @@ export const CANDIDATE_RULES = Object.freeze([
   { kind: "video", label: "映像商品", test: ({ has }) => has(VIDEO_WORDS) && !has(EVENT_WORDS) && has(["発売", "決定", "収録内容", "アートワーク", "ジャケット"]) },
   { kind: "goods", label: "グッズ", test: ({ has, category }) => category === "goods" || (has(GOODS_WORDS) && has(["発売", "販売", "通販", "ラインナップ"])) },
   { kind: "setlist", label: "セットリスト確認待ち", test: ({ has }) => has(["セットリスト", "セトリ", "SETLIST", "SET LIST", "ライブレポート", "ライブレポ", "LIVE REPORT", "公演レポート"]) },
+  // 【2026-12-04 v437】メンバーの在籍の変化（卒業・活動休止・復帰・加入）。在籍の情報（members.js）と年表の確認待ち。自動では在籍を変えない
+  { kind: "member", label: "メンバーの在籍（卒業・休止など）", test: ({ has, heading }) => heading !== "掲載情報" && has(MEMBER_STATUS_WORDS) && !has(["卒業ソング", "卒業式", "卒業アルバム"]) },
 ]);
 
 // 全角・半角をそろえ、空白・中黒を除き、英字は大文字に（「CM 出演」「ＣＭ出演」も同じに扱う）
@@ -123,6 +126,27 @@ export function collectRegisteredNewsNumbers(dataLists) {
   return numbers;
 }
 
+// どの図鑑のデータに足すかの目安（最初に当てはまった種類で決める。人が確かめて決める）
+export function suggestDataFile(title, kinds = [], memberIds = []) {
+  const text = normalizeTitle(title);
+  const first = kinds[0];
+  if (first === "role") {
+    if (/CM|広告|キャンペーン|アンバサダー|イメージキャラクター|ブランドモデル|大使/.test(text)) return "js/data/commercials.js（CM・広告・企業コラボ）";
+    if (/声優|役|舞台|ミュージカル|朗読|キャスト|主演/.test(text)) return "js/data/memberStageVoice.js（舞台・声の出演）";
+    return memberIds.length > 0 ? "js/data/memberActivities.js（個人の活動）" : "js/data/groupActivities.js（グループの活動）";
+  }
+  const byKind = {
+    milestone: "js/data/historyEvents.js（年表）",
+    member: "js/data/members.js（在籍）と js/data/historyEvents.js（年表）",
+    live: "js/data/liveHistory.js（ライブ履歴）",
+    release: "js/data/discography.js・js/data/cdBonus.js（作品・CD 図鑑）",
+    video: "js/data/setlists.js の LIVE_VIDEO_PRODUCTS（映像商品。収録順は披露順と分ける）",
+    goods: "js/data/goods.js（グッズ図鑑。公式ショップは読まない）",
+    setlist: "js/data/setlists.js（公式の記事で全曲・曲順を確かめてから）",
+  };
+  return byKind[first] ?? null;
+}
+
 function daysBefore(dateText, days) {
   const date = new Date(`${dateText}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() - days);
@@ -150,6 +174,9 @@ export function buildReviewCandidates({ newsData, registeredNumbers = new Set(),
       kinds,
       isNew: Boolean(newsData?.fetchedAt) && item.fetchedAt === newsData.fetchedAt,
       review: "pending",
+      // 【2026-12-04 v437】初めて取得した日時と、どの図鑑のデータに足すかの目安（人が分類を決めるときの手がかり。自動では書かない）
+      fetchedAt: item.fetchedAt ?? null,
+      suggestedFile: suggestDataFile(item.title, kinds, item.memberIds ?? []),
     });
   }
   candidates.sort((a, b) => b.publishedOn.localeCompare(a.publishedOn) || a.id.localeCompare(b.id));

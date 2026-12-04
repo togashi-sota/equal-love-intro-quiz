@@ -92,3 +92,6 @@ data/official-news.json
 # 【2026-11-24新設】＝LOVEカレンダーの毎日のデータ（公開のたびに GitHub Actions が作り、Pages にだけ載せる）。
 # 過去の分の土台 data/calendar/official-schedule-seed.json は git に入れる（事実だけ：日付・種類・タイトル・時間・出演・公式URL）
 data/official-schedule.json
+# 【2026-12-04 v437】自動取得の索引（公開のたびに scripts/candidates/find-candidates.mjs が作る。git に入れない）。
+# 人の判断のファイル data/review/decisions.json は git に入れる（人が書く）
+data/auto-feed.json

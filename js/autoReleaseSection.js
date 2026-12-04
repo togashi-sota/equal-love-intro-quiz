@@ -8,6 +8,8 @@
 // ・見た目は発売予定のカード（css/style.css の upcoming-release-*）を使い回す。
 
 import { OFFICIAL_NEWS_STATE, japanDateOf } from "./officialNewsData.js";
+// 【2026-12-04 v437】人の判断（data/review/decisions.json）で「図鑑に登録した」「却下（誤検出）」にした作品は出さない
+import { autoReleaseKey, isAutoFeedKeyHidden } from "./autoFeedKeys.js";
 
 export const AUTO_RELEASE_BADGE = "公式サイトで発表（詳細未発表）";
 export const AUTO_RELEASE_NOTE = "公式サイトの DISCOGRAPHY から自動で見つけた、図鑑にまだ無い作品です。収録曲・TYPE・特典は、公式で確かめてから図鑑に足します。図鑑に載ることと、アプリで音源が使えることは別です。";
@@ -22,6 +24,7 @@ export function getAutoReleaseWorks(snapshot) {
   if (!snapshot || snapshot.state !== OFFICIAL_NEWS_STATE.READY) return [];
   return (snapshot.candidates ?? [])
     .filter((candidate) => candidate && typeof candidate.title === "string" && (candidate.review ?? "auto") === "auto" && !isVideoWorkKind(candidate.workKind))
+    .filter((candidate) => !isAutoFeedKeyHidden(autoReleaseKey(candidate.sourceId)))
     .sort((a, b) => (b.releaseOn ?? "").localeCompare(a.releaseOn ?? ""));
 }
 
