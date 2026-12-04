@@ -92,7 +92,7 @@ import { normalizeSearchText, findApproximateSubstring } from "./searchNormalize
 import { computeAge } from "./memberAge.js";
 import { buildQaActions, answerNavigationRequest } from "./qaActions.js";
 import { deriveAnswerSources } from "./qaSources.js";
-import { answerSetlistRelation, answerPerformanceSetOp } from "./qaSetlistRel.js";
+import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList } from "./qaSetlistRel.js";
 import { hasSongRelationPhrase } from "./qaSongFilter.js";
 import { answerListOperation } from "./qaListOps.js";
 
@@ -4768,7 +4768,7 @@ export function answerQuestion(text, options = {}) {
     if (!answer && !options.noSetlistRel && !(conversation?.pendingCandidates ?? []).length) {
       const pointsPerf = /(その|この|同じ|さっきの)(日|公演|ライブ|コンサート|ステージ)/.test(original.raw.normalize("NFKC"));
       const conversationPerfId = conversation && pointsPerf ? conversation.lastPerfId ?? conversation.recentPerfId ?? null : null;
-      const rel = answerSetlistRelation(original.raw, { memberIds: original.memberIds, conversationPerfId }) ?? answerPerformanceSetOp(original.raw, { memberIds: original.memberIds });
+      const rel = answerSetlistRelation(original.raw, { memberIds: original.memberIds, conversationPerfId }) ?? answerPerformanceSetOp(original.raw, { memberIds: original.memberIds }) ?? (/^(その|この|それ|じゃあ)/.test(original.raw) ? null : answerPerformanceList(original.raw));
       if (rel) {
         answer = result(rel.status, rel.intent, { ...rel, guarded: true });
         framedRoute = "setlistRel";

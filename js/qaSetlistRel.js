@@ -9,7 +9,7 @@
 import { SETLIST_PERFORMANCES, SETLIST_SECTION_LABELS } from "./data/setlists.js";
 import { SONGS } from "./data/songs.js";
 import { MEMBERS } from "./data/members.js";
-import { makeResultSet, songItems } from "./qaResultSet.js";
+import { makeResultSet, songItems, performanceItems } from "./qaResultSet.js";
 
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
@@ -133,7 +133,7 @@ export function readDay(rawText) {
   return null;
 }
 // 読み残し：公演の特徴・日・関係・集合の言葉と、つなぎの言葉を外して、意味のある言葉が残れば「全部は読めていない」（答えない）
-const FILLER = /(セットリスト|セトリ|曲目|曲順|曲名|曲数|オリジナル曲|曲|歌われた|歌った|歌って|うたった|やった|やって|披露された|披露した|披露|演奏|公演|ライブ|コンサート|ステージ|ツアー|周年|記念|追加|初日|最終日|ファイナル|DAY\s*\d|\d日目|[一二]日目|\d部|[一二]部|第\d部|昼|夜|の部|全部|全曲|リストアップ|挙げて|教えて|知りたい|ください|どれ|どっち|どちら|何|なに|なん|だった|でした|ですか|ある|あった|あって|あの|その|この|日|時|とき|本当|ほんと|だって|って|けど|のに|から|まで|には|では|でも|にも|とも|だけ|限定|のみ|残る|残り|抜き|抜いて|除く|除いて|除くと|外れた|無くて|なくて|無い|ない|なかった|両方|両日|片方|共通|入って|入っていた|いた|いる|もの|やつ|の|は|が|を|に|で|と|も|へ|や|か|ね|よ|な|して|て|・|？|\?|、|。|,|!|！|「|」|『|』|（|）|\(|\)|\s)/g;
+const FILLER = /(セットリスト|セトリ|曲目|曲順|曲名|曲数|オリジナル曲|曲|歌われた|歌った|歌って|うたった|やった|やって|披露された|披露した|披露|演奏|公演|ライブ|コンサート|ステージ|ツアー|周年|記念|追加|初日|最終日|ファイナル|DAY\s*\d|\d日目|[一二]日目|\d部|[一二]部|第\d部|昼|夜|の部|全部|全曲|リストアップ|挙げて|教えて|知りたい|ください|どれ|どっち|どちら|何|なに|なん|だった|でした|ですか|ある|あった|あって|あの|その|この|日|時|とき|本当|ほんと|だって|って|けど|のに|から|まで|には|では|でも|にも|とも|だけ|限定|のみ|残る|残り|抜き|抜いて|除く|除いて|除くと|外れた|無くて|なくて|無い|ない|なかった|両方|両日|片方|共通|入って|入っていた|いた|いる|もの|やつ|の|は|が|を|に|で|と|も|へ|や|か|ね|よ|な|して|て|・|方|ほう|？|\?|、|。|,|!|！|「|」|『|』|（|）|\(|\)|\s)/g;
 // 公演の名前・会場に出てくる言葉（「TOKYO」「横浜」「第一体育館」「ヨコハマ」）と地名は、公演を指す言葉として外す
 const PERF_WORDS = [...new Set(SETLIST_PERFORMANCES.flatMap((perf) => n(`${perf.title} ${perf.venue ?? ""}`).split(/[\s「」『』""（）()・〜～!！?？、。,.:：\-♡]+/)).flatMap((word) => [word, ...word.split(/(?<=[ァ-ヶー])(?=[一-龠])|(?<=[一-龠])(?=[ァ-ヶー])/)]).filter((word) => word.length >= 2 && !/^(センター|ホール|大ホール|ライブ|コンサート|ツアー|公演|LOVE|＝LOVE|=LOVE|曲|最終|初日|DAY\d|夜|昼)$/i.test(word)))].sort((a, b) => b.length - a.length);
 const PLACE_WORDS = /北海道|青森|岩手|宮城|秋田|山形|福島|茨城|栃木|群馬|埼玉|千葉|東京|神奈川|新潟|富山|石川|福井|山梨|長野|岐阜|静岡|愛知|三重|滋賀|京都|大阪|兵庫|奈良|和歌山|鳥取|島根|岡山|広島|山口|徳島|香川|愛媛|高知|福岡|佐賀|長崎|熊本|大分|宮崎|鹿児島|沖縄|横浜|ヨコハマ|名古屋|札幌|仙台|神戸|さいたま|渋谷|お台場|第一体育館|体育館|アリーナ|ホール|会場/g;
@@ -408,4 +408,30 @@ export function answerPerformanceSetOp(rawText, { memberIds = [] } = {}) {
   // only：A にあって B に無い
   const rows = uniq(rowsA.filter((row) => !keysB.has(songKey(row))));
   return { ...base, intent: "setlistDayOnly", subjectPerfId: a.id, text: rows.length ? `${labelA}で歌って、${labelB}では歌わなかった曲は、${rows.length}曲です：${listText(rows)}。` : `${labelA}で歌った曲は、${labelB}でも全部歌われています（${labelA}だけの曲はありません）。`, resultSet: rows.length ? makeSongSet(rows, `${perfLabel(a)}だけの曲`) : null, details: [] };
+}
+
+// ---- 4. 曲順が記録されている公演の一覧（「2024年に行われた公演で、曲順まで記録されているもの」）----
+// 公演（1日・1部ごと）の一覧として答える（会話の中で「その中からKアリーナのだけ」「9月8日の方は」と続けられるように）
+export function answerPerformanceList(rawText) {
+  const text = n(rawText);
+  if (!/(曲順|セトリ|セットリスト)(まで|が|の)?(記録|登録|分かって|わかって|残って)/.test(text) || !/(公演|ライブ|ステージ)/.test(text)) return null;
+  // 曲を聞いている質問（「〜の曲はどれ」「セトリの記録が10公演以上ある曲」）は公演の一覧ではない
+  if (/何曲目|最後|最初|アンコール|センター|誰|歌った曲|披露した曲/.test(text) || /曲/.test(text.replace(/曲順/g, ""))) return null;
+  const year = /(20[12]\d)年/.exec(text)?.[1] ?? null;
+  // フェスの出演も公演に入れる（「フェス」とあればフェスだけ、「単独・ワンマン」とあればフェスを除く）
+  const single = /フェス/.test(text) ? (perf) => perf.kind === "festival" : () => true;
+  const oneMan = /単独|ワンマン/.test(text) ? (perf) => perf.kind !== "festival" : () => true;
+  const perfs = SETLIST_PERFORMANCES.filter((perf) => perf.completeness === "full" && (!year || perf.date.startsWith(year)) && single(perf) && oneMan(perf)).sort((a, b) => a.date.localeCompare(b.date));
+  if (!year && perfs.length > 12) return null;
+  const scope = `${year ? `${year}年の` : ""}${/単独|ワンマン/.test(text) ? "単独の" : ""}公演`;
+  if (!perfs.length) return { status: "notFound", intent: "setlistPerformanceList", reason: "noData", text: `${scope}で、曲順が記録されているものはありません（アプリに登録されている曲順の記録）。`, details: [], evidence: [EVIDENCE] };
+  return {
+    status: "answer",
+    intent: "setlistPerformanceList",
+    text: `${scope}で曲順が記録されているのは${perfs.length}公演です：${perfs.map((perf) => `${formatDate(perf.date)}「${perfLabel(perf)}」（${perf.venue}）`).join("・")}。`,
+    details: [],
+    resultSet: makeResultSet("performance", `${scope}（曲順の記録あり）`, performanceItems(perfs), "asc"),
+    evidence: [EVIDENCE],
+    handled: ["setlistRelation"],
+  };
 }

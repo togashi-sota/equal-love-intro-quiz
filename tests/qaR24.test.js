@@ -153,6 +153,32 @@ function runClarifyTests() {
   assertEqual(/お姫様の作り方/.test(princess[1].text), true, "R24 返事：曲の候補の「新しいほう」は発売日で選ぶ");
 }
 
+// ---- 会話の中の一覧の操作・言い換え・確かめる ----
+function runListAndPhraseTests() {
+  const mv = askFlow(["テレビで8回以上歌われてる曲を挙げて", "その中でまいかがセンターのものは？", "2025年以降に出た曲だけ残して", "残った曲でMVの公開がいちばん早いのは？"]);
+  assertEqual(mv[3].intent === "listMvPick" && mv[3].answerSongId === "tokubechu-shite", true, "R24 一覧：残った曲で MV の公開がいちばん早い曲");
+  const notIn = askFlow(["推しのいる世界を歌ってる6人は？", "そのうちBPM170の君へには入っていない人は？"]);
+  assertEqual(memberIdsOf(notIn[1]).join(), ["sasaki-maika", "satake-nonno"].sort().join(), "R24 一覧：人の一覧を、ある曲に入っていないかで絞る");
+  assertEqual(/大場花菜/.test([notIn[1].text, ...(notIn[1].details ?? [])].join("")), false, "R24 一覧：答えの本文・詳しくに、答えではない人を並べない（絞るのに使った人は注へ）");
+  const union = askFlow(["国立競技場のBeyond KYUN、ユニット枠で歌われた曲は？", "その2曲のメンバーを合わせると何人になる？", "3人の中で最年少なのは誰？"]);
+  assertEqual(/3人/.test(union[1].text) && memberIdsOf(union[2]).join() === "saito-kiara", true, "R24 一覧：2曲の歌唱メンバーを合わせる・その中の最年少");
+  const wrongCount = askFlow(["2026年に出た曲を全部", "その3曲でMVの公開が一番早かったのは？"]);
+  assertEqual(wrongCount[1].intent !== "listMvPick", true, "R24 一覧：「その3曲」と前の一覧の数が違えば、その一覧からは選ばない");
+  const perfList = askFlow(["2024年に行われた公演の中で、曲順まで記録されているものを日付で", "その中からKアリーナ横浜のだけにして", "9月8日の方は、アンコールの頭に何をやった？", "そのナンバーでセンターポジションに立っているのは誰と誰？"]);
+  assertEqual(perfList[0].resultSet?.type, "performance", "R24 公演：曲順が記録されている公演の一覧");
+  assertEqual(perfList[2].answerSongId, "natsumatope", "R24 公演：日付で選んだ公演のアンコールの頭");
+  assertEqual(/佐々木舞香/.test(perfList[3].text) && /野口衣織/.test(perfList[3].text), true, "R24 言い換え：そのナンバー・センターポジション");
+  assertEqual(askOne("髙松瞳と諸橋沙夏、誕生日が早いのはどっち？").status, "candidates", "R24 確かめる：年上と月日で答えが変わる「誕生日が早い」は確かめる");
+  assertEqual(/1月21日/.test(askOne("佐々木舞香と大場花菜は生まれ年が同じだけど、誕生日が早いのはどっち？").text), true, "R24 比べる：生まれ年が同じなら月日で答える");
+  assertEqual(/諸橋沙夏/.test(askOne("宝物はグリーンを1人で歌ってるのはどのメンバー？").text), true, "R24 言い換え：「〜を1人で歌ってるのは」");
+  assertEqual(askFlow(["CAMEOのセンターを教えて", "2人のうち、まだ卒業してないメンバーは？"])[1].text.includes("大谷映美里"), true, "R24 会話：「まだ卒業してない」は今のメンバー");
+  assertEqual(askOne("らぶそんぐにおそわれるのえむぶいっていつこうかい").intent, "mvPublished", "R24 言い換え：音声入力のひらがな（えむぶい・こうかい）");
+  assertEqual(askOne("ひとみんの靴のサイズって何センチ？").intent !== "memberHeight", true, "R24 言い換え：靴のサイズを身長と読まない");
+  assertEqual(/センター/.test(askOne("BPM170の君へのセンターとMV公開日").text) && /2021年12月17日/.test(askOne("BPM170の君へのセンターとMV公開日").text), true, "R24 2つを聞く：センターと MV の公開日");
+  const two = askFlow(["タイトルにお姫様が付いてる曲、リリース日を教えて", "古いほうの曲", "その曲が収録されているシングルって、表題曲は何だった？", "その表題曲とさっきの曲、MVが先に出たのはどっち？"]);
+  assertEqual(two[3].intent === "compareTwo" && two[3].answerSongId === "the-5th", true, "R24 会話：「その表題曲とさっきの曲」の2つの指す言葉");
+}
+
 // 速さ：新しい部品を通る質問が、1問 300ms を超えない（ふだんは数ms）
 function runSpeedTests() {
   const questions = ["TOYOTA ARENA TOKYOの9周年コンサート初日、アンコール前の最後の曲は？", "2024年以降に出た曲の中で、テレビの歌唱が5回以上あって、しかもセトリの記録が10公演以上ある曲はどれ？", "幕張周辺の聖地を知りたい", "現役で身長160cm以上の人から、血液型がO型の人を除くと誰が残る？"];
@@ -170,5 +196,6 @@ export async function runQaR24Tests() {
   runSetlistRelationTests();
   runConditionTests();
   runClarifyTests();
+  runListAndPhraseTests();
   runSpeedTests();
 }
