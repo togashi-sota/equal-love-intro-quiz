@@ -15,6 +15,7 @@ import { computeAge } from "./memberAge.js";
 import { getCalendarSnapshot } from "./calendarData.js";
 import { normalizeTerm } from "./qaText.js";
 import { makeResultSet, songItems, memberItems, tvItems } from "./qaResultSet.js";
+import { matchLiveShows } from "./qaLiveShows.js";
 
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
 const nameOf = (id) => MEMBER_BY_ID.get(id)?.name ?? id;
@@ -539,7 +540,8 @@ export function answerByConditions(parsed, today) {
     return answerTvFilter(memberIds, period, raw, today);
   }
   // 4. セトリの部分 × 期間（「2023年のセットリストでアンコールに歌った曲」）
-  if (period && !memberIds.length && /セトリ|セットリスト|歌った|やった曲|披露|曲目|最後の曲|一発目|1発目/.test(raw) && /アンコール|オープニング|\d+曲目|一曲目|最初の曲|最後の曲|ラストの曲|一発目|1発目/.test(raw) && !/DAY|日目|最終日|初日|周年|ツアー|ドーム|アリーナ|スタジアム|ホール|武道館|国立|フェス/.test(raw)) {
+  if (period && !memberIds.length && /セトリ|セットリスト|歌った|やった曲|披露|曲目|最後の曲|一発目|1発目/.test(raw) && /アンコール|オープニング|\d+曲目|一曲目|最初の曲|最後の曲|ラストの曲|一発目|1発目/.test(raw) && !/DAY|日目|最終日|初日|周年|ツアー|ドーム|アリーナ|スタジアム|ホール|武道館|国立|フェス/.test(raw) && !matchLiveShows(raw).terms.length) {
+    // 【R26】ライブの名前・会場で1つのライブに決まる質問（「夏祭り（パシフィコ横浜・2023年）の5番目」）は、期間の質問にしない
     return answerSetlistSectionInPeriod(period, raw);
   }
   return null;

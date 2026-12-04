@@ -211,3 +211,47 @@ export function readRebuildRequest(rawText, chain, tools) {
 export function exprChainKey(chain) {
   return (chain ?? []).map((step) => normalizeTerm(step.text)).join(" / ");
 }
+
+// ---- 【R26】前の答えが曲の一覧のときの「あの曲って何曲目？」「それ、センターは誰？」（1曲を指す言葉）：どの曲か確かめる ----
+// 前の一覧が2〜10曲で、1曲について聞く言い方のときだけ。一覧全体を指す言葉（その中で・それぞれ・全部・どれ・一番）があれば使わない。
+// 戻り値：null ／ { candidates: [{ label, question, songId }] , pointer }
+const SINGLE_POINTER = /^((じゃあ|では|で|ちなみに|ねえ|ほら)[、,\s]*)?(あの曲|その曲|この曲|あの歌|その歌(?!詞)|それ|あれ)(って|は|の|、|が|を|も|,)?[、,\s]*/;
+// 一覧全体を指す・まとめて扱う言い方（「それを歌ってる人たち」「それを古い順に並べて」）は、1曲を指していない
+const WHOLE_LIST = /その中|そのうち|この中|それぞれ|それら|全部|全曲|どれ|どっち|どちら|一番|いちばん|最も|何曲(?!目)|何件|両方|みんな|全員|ほかに|他に|以外|([0-9]+|[二三四五六七八九十])曲|たち|並べ|順に|順番|まとめ|共通|合計/;
+const ASKS_ONE_SONG = /何曲目|何番目|センター|誰|だれ|MV|PV|発売|何枚目|収録|作詞|作曲|振付|振り付け|歌って|歌った|披露|テレビ|何回|いつ|どこ|タイトル/i;
+export function readSingularPointerOnList(rawText, songIds, titleOf) {
+  const raw = String(rawText ?? "").normalize("NFKC").trim();
+  const ids = [...new Set(songIds ?? [])];
+  if (ids.length < 2 || ids.length > 10) return null;
+  const pointer = SINGLE_POINTER.exec(raw);
+  if (!pointer || WHOLE_LIST.test(raw) || !ASKS_ONE_SONG.test(raw.slice(pointer[0].length))) return null;
+  const rest = raw.slice(pointer[0].length);
+  if (!rest) return null;
+  const joint = /^(が|は|の|を|って|で|に|も)/.test(rest) ? "" : "の";
+  return { pointer: pointer[3], candidates: ids.map((id) => ({ label: `「${titleOf(id)}」`, question: `${titleOf(id)}${joint}${rest}`, songId: id })) };
+}
+
+// ---- 【R26】前の質問が「どのライブか」決まらずに答えられなかったあとの、名前だけの返事（「国立競技場のやつ」「IGアリーナのとき」「5周年の方」） ----
+// 前の質問の「あの・その（ライブ・公演）」をその名前に置きかえる（無ければ頭に足す）。返事が短く、名前（ライブ・会場・人・曲）を含むときだけ。
+// previous：{ question, status, intent } ／ tools：{ parseQuestion, matchLiveShows } ／ 戻り値：null ／ { text, note }
+const FRAGMENT_TAIL = /(でやった|でやってた|でやってる|であった)?(やつ|ほう|方|とき|時|こと|とこ|ところ|公演|ライブ|の)?(で|だよ|です|だった|かな|ね|のほうで|の方で)?[。！!？?]*$/;
+const ASKS_IN_REPLY = /何|なに|誰|だれ|いつ|どこ|どれ|どっち|どちら|教えて|知りたい|ある[？?]?$|[？?]$/;
+const LIVE_POINTER = /(ほらあれ|あれ|ほら)?[、,\s]*(あの|その|この)(ライブ|公演|コンサート|ステージ|ツアー|イベント|フェス)/;
+export function readFragmentCompletion(rawText, previous, tools) {
+  if (!previous || !["unknown", "notFound"].includes(previous.status)) return null;
+  const raw = String(rawText ?? "").normalize("NFKC").trim();
+  if (raw.length > 24 || ASKS_IN_REPLY.test(raw.replace(/[？?]$/, "")) || /^(その|この|あの|それ|そこ|じゃあ|では)/.test(raw)) return null;
+  const core = raw.replace(FRAGMENT_TAIL, "").replace(/(の|で)$/, "").trim();
+  if (core.length < 2) return null;
+  const parsed = tools.parseQuestion(core);
+  const liveHit = tools.matchLiveShows(core).shows.length > 0;
+  if (!liveHit && !(parsed.entities ?? []).length && !/\d{1,2}周年/.test(core)) return null;
+  const before = String(previous.question ?? "").normalize("NFKC").trim();
+  // 前の質問が「それだけでは決まらない」言い方（あの・その・ほら・日だけ・位置だけ）のときだけ
+  if (before.length < 6 || !(/あの|その|ほら|あれ/.test(before) || previous.status === "unknown" || /[0-9]日目|初日|最終日|最後|1曲目|アンコール/.test(before))) return null;
+  const pointer = LIVE_POINTER.exec(before);
+  const text = pointer
+    ? `${before.slice(0, pointer.index)}${core}の${pointer[3]}${before.slice(pointer.index + pointer[0].length)}`
+    : `${core}の${before.replace(/^(ほらあれ|あれ|ほら|えっと|あのさ)[、,\s]*/, "")}`;
+  return { text, note: `前の質問（${before}）を「${core}」のこととして答えています。` };
+}

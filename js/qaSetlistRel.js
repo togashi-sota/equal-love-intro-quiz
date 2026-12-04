@@ -298,6 +298,8 @@ export function answerSetlistRelation(rawText, { memberIds = [], conversationPer
     if (perf) resolved = { perfs: [perf], all: [perf], day: null, missingDay: false };
   }
   if (!resolved || resolved.missingDay || !resolved.perfs.length) return null;
+  // 【R26】言葉で2つ以上の公演に当たっても、会話の前の公演（「そのツアーの代々木で」）がその中にあれば、その公演に決める
+  if (resolved.perfs.length > 1 && conversationPerfId && resolved.perfs.some((perf) => perf.id === conversationPerfId)) resolved = { ...resolved, perfs: resolved.perfs.filter((perf) => perf.id === conversationPerfId) };
   const outcomes = resolved.perfs.map((perf) => ({ perf, outcome: relationOn(perf, relation) }));
   if (outcomes.some((entry) => !entry.outcome)) return null;
   if (outcomes.length === 1) return answerOne(outcomes[0].perf, relation, outcomes[0].outcome);
@@ -449,5 +451,51 @@ export function answerPerformanceList(rawText) {
     resultSet: makeResultSet("performance", `${scope}（曲順の記録あり）`, performanceItems(perfs), "asc"),
     evidence: [EVIDENCE],
     handled: ["setlistRelation"],
+  };
+}
+
+// ---- 【R26】曲 → その曲が決まった位置（1曲目・最後・アンコールの1曲目・N曲目）だった公演（関係の表を逆に引く） ----
+// 「青春サブリミナルがオープニングだった公演ってどれ？」「スタート！が最後の曲だった公演は？」。曲が1つ・位置の言い方・公演を聞く言い方がそろったときだけ
+const ASKS_PERFS = /(公演|ライブ|コンサート|ステージ|日)(って|は|を)?(どれ|どこ|いつ|何|なに|教えて|全部|[？?]|$)|だった(公演|ライブ|コンサート|ステージ)|(公演|ライブ)(が|って)(ある|あった)/;
+function readPositionOfSong(text) {
+  if (/(アンコール|Wアンコール|ダブルアンコール)(の)?(1曲目|一曲目|最初|頭|幕開け)/.test(text)) return { section: /W|ダブル/.test(text) ? "double-encore" : "encore", which: "first", label: /W|ダブル/.test(text) ? "Wアンコールの1曲目" : "アンコールの1曲目" };
+  if (/(アンコール)(の)?(最後|ラスト|締め)/.test(text)) return { section: "encore", which: "last", label: "アンコールの最後" };
+  if (/本編(の)?(最後|ラスト|締め)/.test(text)) return { section: "main", which: "last", label: "本編の最後" };
+  if (/(^|[^0-9])1曲目|一曲目|オープニング|幕開け|トップバッター/.test(text)) return { order: 1, label: "1曲目" };
+  const nth = /([0-9]{1,2})曲目/.exec(text);
+  if (nth) return { order: Number(nth[1]), label: `${nth[1]}曲目` };
+  if (/最後の曲|ラストの曲|ラスト(だった|を飾った|に)|締め(の曲|くくった|だった)|最後(だった|に歌った|を飾った)/.test(text)) return { which: "lastAll", label: "最後の曲" };
+  return null;
+}
+export function answerSongPositionPerformances(rawText, { songIds = [] } = {}) {
+  const text = n(rawText);
+  if (songIds.length !== 1 || !ASKS_PERFS.test(text) || /何曲目|何番目/.test(text)) return null;
+  const position = readPositionOfSong(text);
+  if (!position) return null;
+  const song = SONG_BY_ID.get(songIds[0]);
+  if (!song) return null;
+  const hits = [];
+  SETLIST_PERFORMANCES.forEach((perf) => {
+    const rows = setlistRows(perf);
+    if (!rows.length) return;
+    let row = null;
+    if (position.order) row = rows.find((entry) => entry.order === position.order) ?? null;
+    else if (position.which === "lastAll") row = rows[rows.length - 1];
+    else {
+      const inSection = rows.filter((entry) => entry.section === position.section);
+      row = position.which === "first" ? inSection[0] : inSection[inSection.length - 1];
+    }
+    if (row && row.songId === song.id) hits.push({ perf, row });
+  });
+  const base = { evidence: [EVIDENCE], handled: ["setlistRelation"], answerSongId: song.id, links: [] };
+  if (!hits.length) return { ...base, status: "notFound", intent: "setlistSongPosition", reason: "noData", text: `曲順が登録されている${SETLIST_PERFORMANCES.length}公演の中に、「${song.title}」が${position.label}だった公演はありません。`, details: [] };
+  return {
+    ...base,
+    status: "answer",
+    intent: "setlistSongPosition",
+    text: `「${song.title}」が${position.label}だった公演は、${hits.length}公演です：${hits.map(({ perf }) => `${formatDate(perf.date)}「${perfLabel(perf)}」`).join("・")}。`,
+    details: hits.map(({ perf, row }) => `${formatDate(perf.date)}：${perfLabel(perf)}（${perf.venue ?? ""}・全体の${row.order}曲目）`),
+    resultSet: makeResultSet("performance", `「${song.title}」が${position.label}だった公演`, performanceItems(hits.map(({ perf }) => perf)), "asc"),
+    subjectPerfId: hits.length === 1 ? hits[0].perf.id : null,
   };
 }

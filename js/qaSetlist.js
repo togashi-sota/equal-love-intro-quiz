@@ -186,8 +186,12 @@ function answerSetlistOf(raw, normalized, year, today, memberNames = []) {
     return answerSetlistForPerformances(selection.perfs, raw, today);
   }
   // 【R16】ライブが2〜6つに当たる（「卒コンのセトリ」）：曲順のあるライブを候補にする（ほかの手がかりで1つに決めない）
-  if (shows.length >= 2 && shows.length <= 6 && !year) {
-    const withPerfs = shows.filter((show) => show.perfs.length);
+  // 【R26】曲順の無いライブ（ツアーのほかの会場）がまざって7つ以上になっても、曲順のあるライブが2〜6つなら候補にする（「8周年記念ツアーの1曲目」）
+  const withPerfsAll = shows.filter((show) => show.perfs.length);
+  // 日の言葉（初日・最終日・N日目）があるときは、曲順の無いライブ（ツアーの初日の会場など）を指しているかもしれないので広げない
+  const dayWord = /初日|最終日|千秋楽|ファイナル|[0-9]日目|DAY\s*[0-9]/i.test(raw);
+  if (shows.length >= 2 && (shows.length <= 6 || (withPerfsAll.length <= 6 && shows.length <= 12 && !dayWord)) && !year) {
+    const withPerfs = withPerfsAll;
     if (withPerfs.length >= 2) {
       return {
         status: "candidates",
@@ -195,7 +199,13 @@ function answerSetlistOf(raw, normalized, year, today, memberNames = []) {
         text: `当てはまるライブが${withPerfs.length}つあります。どれのことですか？`,
         details: [],
         // 【R18】選んだら、元の質問（raw）をそのライブに決めてもう一度答える（bind）
-        candidates: withPerfs.map((show) => ({ label: `${show.title}（${formatDate(show.startDate)}）`, question: `${show.title.replace(/[「」『』]/g, " ")}のセトリ`.replace(/\s+/g, " "), rerun: raw, bind: { type: "live", id: show.key }, date: show.startDate, dates: [...new Set([show.startDate, show.endDate, ...show.perfs.map((perf) => perf.date)].filter(Boolean))] })),
+        // 【R26】会場の名前が題名に無いときは、候補に会場も書く（「IGアリーナのほう」「2番目に出てきた会場」で選べるように）
+        // 会場の言葉でライブを選んだときは、その会場の公演の日を書く（ツアーの初日ではなく）
+        candidates: withPerfs.map((show) => {
+          const atVenue = terms.length ? selectShowPerformances(show, raw, { venueTerms: terms }).perfs : [];
+          const shown = atVenue.length && atVenue.length < show.perfs.length ? atVenue : show.perfs;
+          return { show, shown, venues: [...new Set(shown.map((perf) => perf.venue).filter((venue) => venue && !show.title.includes(venue)))].slice(0, 2), date: shown === show.perfs ? show.startDate : shown[0].date };
+        }).map(({ show, venues, date }) => ({ label: `${show.title}（${venues.map((venue) => `${venue}・`).join("")}${formatDate(date)}）`, question: `${show.title.replace(/[「」『』]/g, " ")}のセトリ`.replace(/\s+/g, " "), rerun: raw, bind: { type: "live", id: show.key }, date: show.startDate, dates: [...new Set([show.startDate, show.endDate, ...show.perfs.map((perf) => perf.date)].filter(Boolean))] })),
         evidence: [evidence()],
         links: [],
       };

@@ -93,15 +93,15 @@ import { computeAge } from "./memberAge.js";
 import { buildQaActions, answerNavigationRequest } from "./qaActions.js";
 import { deriveAnswerSources } from "./qaSources.js";
 import { answerStatusQuestion, readStatusAsk, statusLeadForRefs } from "./qaStatus.js";
-import { answerSeichiQuestion } from "./qaSeichiAsk.js";
+import { answerSeichiQuestion, resolvePlacePointer } from "./qaSeichiAsk.js";
 import { answerMemberCommon } from "./qaMemberCommon.js";
 import { answerMemberSetQuestion } from "./qaMemberSets.js";
 import { findClausePivots, resolveClauseChain, askedKindOfPivots, providesKind } from "./qaClauseChain.js";
 import { answerLiveFact } from "./qaRecords.js";
-import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList } from "./qaSetlistRel.js";
+import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList, answerSongPositionPerformances } from "./qaSetlistRel.js";
 import { hasSongRelationPhrase } from "./qaSongFilter.js";
 import { answerListOperation } from "./qaListOps.js";
-import { nextExprChain, readRebuildRequest } from "./qaExprChain.js";
+import { nextExprChain, readRebuildRequest, readSingularPointerOnList, readFragmentCompletion } from "./qaExprChain.js";
 
 export const QA_STATUS = Object.freeze({ ANSWER: "answer", CANDIDATES: "candidates", NOT_FOUND: "notFound", REFUSE: "refuse", UNKNOWN: "unknown" });
 export const QA_NOT_FOUND_TEXT = "現在登録されている情報では確認できません。";
@@ -3269,7 +3269,8 @@ function songListConstraints(parsed, resultSet, op) {
   const memberNames = [...parsed.memberIds.map(nameOf), ...(parsed.entities ?? []).filter((entity) => entity.kind === "member").map((entity) => entity.term)].filter(Boolean);
   // 条件で説明できなかった言葉（残りの言葉）だけを、今までどおり文字で探す
   const residual = filterResidual(parsed.raw.normalize("NFKC").replace(explained, " "), memberNames);
-  const terms = (op.terms ?? []).filter((term) => residual.some((word) => word.includes(term) || term.includes(word)));
+  // 【R26】言葉のかたまりが、条件で説明できた言葉の切れ端を含む（「しんぐるの表題」）ときは使わない（残りの言葉にそのまま入っている言葉だけ）
+  const terms = (op.terms ?? []).filter((term) => residual.some((word) => word.includes(term)));
   return { songConstraints: constraints, memberIds: [], terms };
 }
 function filterResidual(text, memberNames) {
@@ -4653,6 +4654,18 @@ export function answerQuestion(text, options = {}) {
     const chained = answerChainQuestion(text, options, today, conversation);
     if (chained) return chained;
   }
+  // 【R26】前の質問が「どのライブか」決まらずに答えられなかったあとの名前だけの返事（「国立競技場のやつ」「IGアリーナのとき」）：
+  // 前の質問をその名前のこととして答え直す（答えか候補が出たときだけ。出なければ今までどおり）
+  if (conversation && !options.noFragment && !options.bind && !(conversation.pendingCandidates ?? []).length) {
+    const fragment = readFragmentCompletion(text, conversation.dialog?.turns?.[0], { parseQuestion, matchLiveShows });
+    if (fragment) {
+      const probe = answerQuestion(fragment.text, { today, noFragment: true, noNavigation: true });
+      if (probe.status === QA_STATUS.ANSWER || probe.status === QA_STATUS.CANDIDATES) {
+        const inner = answerQuestion(fragment.text, { ...options, noFragment: true });
+        return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, fragment.note].filter(Boolean).join(" "), trace: { ...(inner.trace ?? {}), route: `fragment+${inner.trace?.route ?? "-"}` } };
+      }
+    }
+  }
   // 【R23】話題を切り替えたあとで「さっきのフェス・ライブ・公演」：切り替える前に選んでいたライブに戻して、「その〜」として読む
   if (conversation?.liveBeforeShift && /さっきの(フェス|ライブ|公演|ステージ|コンサート)/.test(String(text ?? ""))) {
     conversation.selectedLiveId = conversation.liveBeforeShift;
@@ -4825,6 +4838,18 @@ export function answerQuestion(text, options = {}) {
         }
       }
     }
+    // 【R26】前の答えが曲の一覧（2〜10曲）のときの「あの曲って何曲目？」「それ、センターは誰？」：どの曲のことか確かめる（候補を選ぶと元の質問に答える）。
+    // 曲順を聞くときは、前の答えの公演に決めて答え直す
+    if (!answer && conversation && !options.noDialogFrame && !(conversation.pendingCandidates ?? []).length && !original.songIds.length && !conversation.lastAnswerSongId && conversation.subject?.kind !== QA_SUBJECT_KIND.SONG) {
+      const listIds = conversation.lastResultSet?.type === "song" ? conversation.lastResultSet.items.map((entry) => entry.songId ?? entry.id).filter((id) => SONG_BY_ID.has(id)) : [];
+      const pointed = readSingularPointerOnList(original.raw, listIds, (id) => SONG_BY_ID.get(id)?.title ?? id);
+      if (pointed) {
+        const perfId = conversation.lastPerfId ?? conversation.recentPerfId ?? null;
+        const bind = /何曲目|何番目|セトリ|曲順/.test(original.raw) ? (perfId ? { type: "perf", id: perfId } : conversation.selectedLiveId ? { type: "live", id: conversation.selectedLiveId } : null) : null;
+        answer = result(QA_STATUS.CANDIDATES, "ambiguousReference", { guarded: true, text: `前の答えに曲が${pointed.candidates.length}曲あります。「${pointed.pointer}」はどの曲のことですか？`, candidates: pointed.candidates.map((candidate) => ({ ...candidate, bind })), evidence: [evidence("前の答えに出た曲")] });
+        framedRoute = "frame:pointerClarify";
+      }
+    }
     // 【R25】状態を聞く質問（「もう終わった？」「今も続いてる？」「もう発売されてる？」「確定してる情報？」）：
     // どの記録の話か1つに決まれば、状態の言葉（開催予定・発売済み・継続中・終了・推定 など）を答えの頭に置いて答える（js/qaStatus.js）。
     // 指す言葉（その曲・それ）は前の答えの曲に置きかえる（置きかえられなければ使わない）。確かめている途中のときは使わない
@@ -4840,11 +4865,16 @@ export function answerQuestion(text, options = {}) {
     }
     // 【R25】聖地を場所から引く質問（場所→MV の曲・その場所は聖地か）・曲の撮影地の数・同じ県で撮った曲・訪問をおすすめしない場所の行き方・
     // データに無い場所（js/qaSeichiAsk.js）。指す言葉で始まる続きの質問には使わない（続きの読み方に任せる）
-    if (!answer && !options.noSeichiAsk && !/^(じゃあ|では)?[、,\s]*(その|この|それ|そこ|あれ)/.test(original.raw.normalize("NFKC"))) {
-      const seichi = answerSeichiQuestion(original.raw, { songIds: original.songIds, memberIds: original.memberIds });
+    // 【R26】「その県で撮影されたMV」「そこで撮られたMV、ほかにもある？」：場所を指す言葉を前の答えの県・聖地に置きかえる。「ほか」は前の答えの曲を除く
+    const placePointer = conversation && !options.noSeichiAsk ? resolvePlacePointer(original.raw, { text: conversation.dialog?.turns?.[0]?.answerText ?? "" }) : null;
+    const seichiRaw = placePointer?.text ?? original.raw;
+    if (!answer && !options.noSeichiAsk && !/^(じゃあ|では)?[、,\s]*(その|この|それ|そこ|あれ)/.test(seichiRaw.normalize("NFKC"))) {
+      const seichiParsed = placePointer ? parseQuestion(seichiRaw) : original;
+      const seichi = answerSeichiQuestion(seichiRaw, { songIds: seichiParsed.songIds, memberIds: seichiParsed.memberIds, excludeSongIds: placePointer ? [conversation.lastAnswerSongId, ...(conversation.dialog?.turns?.[0]?.frame?.byKind?.songs ?? [])].filter(Boolean) : [] });
       if (seichi) {
         answer = result(seichi.status, seichi.intent, { ...seichi, guarded: true });
         framedRoute = "seichiAsk";
+        if (placePointer) contextNote = `前の答えの「${placePointer.place}」について答えています。`;
       }
     }
     // 【R25】メンバー同士の共通点・違い（「X と出身がかぶってるメンバー」「A と B、血液型と星座はそれぞれ同じ？」）（js/qaMemberCommon.js）。
@@ -4872,9 +4902,11 @@ export function answerQuestion(text, options = {}) {
     //  「1部ではやったのに2部から外れた曲」「両方のセトリ」「曲数が多かった日」）：公演と関係を全部読めたときだけ、関係の表で答える（js/qaSetlistRel.js）
     // 確かめている途中（候補が残っている）のときは使わない（返事の読み方に任せる）。会話の前の公演は「その日・その公演」と指したときだけ
     if (!answer && !options.noSetlistRel && !(conversation?.pendingCandidates ?? []).length) {
-      const pointsPerf = /(その|この|同じ|さっきの)(日|公演|ライブ|コンサート|ステージ)/.test(original.raw.normalize("NFKC"));
+      const pointsPerf = /(その|この|同じ|さっきの)(日|公演|ライブ|コンサート|ステージ|ツアー)/.test(original.raw.normalize("NFKC"));
       const conversationPerfId = conversation && pointsPerf ? conversation.lastPerfId ?? conversation.recentPerfId ?? null : null;
-      const rel = answerSetlistRelation(original.raw, { memberIds: original.memberIds, conversationPerfId }) ?? answerPerformanceSetOp(original.raw, { memberIds: original.memberIds }) ?? (/^(その|この|それ|じゃあ)/.test(original.raw) ? null : answerPerformanceList(original.raw));
+      // 【R26】曲 → その曲が1曲目・最後などだった公演（「その曲」は前の答えの曲）
+      const pointedSong = !original.songIds.length && conversation?.lastAnswerSongId && /^(じゃあ|では)?[、,\s]*(その曲|この曲|それ|その歌)/.test(original.raw.normalize("NFKC")) ? [conversation.lastAnswerSongId] : [];
+      const rel = answerSongPositionPerformances(original.raw, { songIds: original.songIds.length ? original.songIds : pointedSong }) ?? answerSetlistRelation(original.raw, { memberIds: original.memberIds, conversationPerfId }) ?? answerPerformanceSetOp(original.raw, { memberIds: original.memberIds }) ?? (/^(その|この|それ|じゃあ)/.test(original.raw) ? null : answerPerformanceList(original.raw));
       if (rel) {
         answer = result(rel.status, rel.intent, { ...rel, guarded: true });
         framedRoute = "setlistRel";
@@ -5004,7 +5036,8 @@ export function answerQuestion(text, options = {}) {
         const candidate = parseQuestion(rewritten);
         const tried = decide(candidate, today);
         // 【R18】聞き直しの文への答えが、聞かれた種類（出身・誕生日など）に合わないときは使わない（下の、ふつうの流れの聞き直しに任せる）
-        const mismatched = tried.status === QA_STATUS.ANSWER && Boolean(findAnswerTypeMismatch(candidate.raw, tried));
+        // 【R26】決まった答え方（センターだけ）で、質問の続き（センターの人の〜）を落としたときも使わない
+        const mismatched = tried.status === QA_STATUS.ANSWER && Boolean(findAnswerTypeMismatch(candidate.raw, tried) || (tried.intent === "centerOfSong" && findBroadIntentLeftover(candidate.raw, tried)));
         if ((tried.status === QA_STATUS.ANSWER || tried.status === QA_STATUS.NOT_FOUND) && !mismatched) {
           parsed = candidate;
           answer = tried;
