@@ -16,6 +16,14 @@ import { MEMBER_ACTIVITIES } from "../../js/data/memberActivities.js";
 import { GROUP_ACTIVITIES } from "../../js/data/groupActivities.js";
 // 【2026-12-04】グッズ図鑑に登録済みのお知らせも候補から外す（公式ショップは読まない：利用規約 第13条のため。DESIGN.md）
 import { GOODS_ITEMS } from "../../js/data/goods.js";
+// 【2026-12-04 第2版】ほかの図鑑・年表に登録済みのお知らせも候補から外す（ライブ履歴・映像商品・舞台と声の出演・テレビ出演・年表・CD 図鑑）
+import { LIVE_EVENTS } from "../../js/data/liveHistory.js";
+import { SETLIST_PERFORMANCES, LIVE_VIDEO_PRODUCTS } from "../../js/data/setlists.js";
+import { STAGE_PRODUCTIONS, VOICE_APPEARANCES } from "../../js/data/memberStageVoice.js";
+import { TV_APPEARANCE_RECORDS } from "../../js/data/tvAppearances.js";
+import { HISTORY_EVENTS } from "../../js/data/historyEvents.js";
+import { ANNIVERSARY_EVENTS } from "../../js/data/anniversaryHistory.js";
+import { DISCOGRAPHY } from "../../js/data/discography.js";
 
 function argValue(name) {
   const index = process.argv.indexOf(name);
@@ -39,7 +47,11 @@ try {
   } else {
     const newsData = JSON.parse(await readFile(newsFile, "utf8"));
     const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
-    const registeredNumbers = collectRegisteredNewsNumbers([COMMERCIALS, MEMBER_ACTIVITIES, GROUP_ACTIVITIES, GOODS_ITEMS]);
+    const registeredNumbers = collectRegisteredNewsNumbers([
+      COMMERCIALS, MEMBER_ACTIVITIES, GROUP_ACTIVITIES, GOODS_ITEMS,
+      LIVE_EVENTS, SETLIST_PERFORMANCES, LIVE_VIDEO_PRODUCTS, STAGE_PRODUCTIONS, VOICE_APPEARANCES,
+      TV_APPEARANCE_RECORDS, HISTORY_EVENTS, ANNIVERSARY_EVENTS, DISCOGRAPHY,
+    ]);
     const result = buildReviewCandidates({ newsData, registeredNumbers, today });
     if (outFile) await writeFile(outFile, `${JSON.stringify(result, null, 2)}\n`, "utf8");
     const newCount = result.candidates.filter((candidate) => candidate.isNew).length;

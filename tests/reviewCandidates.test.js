@@ -60,6 +60,46 @@ export async function runReviewCandidatesTests() {
   const finder = await fetchText("./scripts/candidates/find-candidates.mjs");
   assertEqual(finder.includes("GOODS_ITEMS") && !/plusmember/.test(finder), true, "候補：グッズ図鑑を登録済みに入れ、公式ショップは読まない");
 
+  // 【2026-12-04 第2版】初めての毎日の実行のあと、過去90日の実際の公式の題で直した決まり（拾いすぎ・拾い漏れ）
+  const kindsOf = (title, memberIds = [], category = null) => matchCandidateKinds(title, memberIds, category);
+  assertEqual([
+    kindsOf("＝LOVE 諸橋沙夏 2nd Solo concert ～ Serenade For You ～ 配信チケット発売のお知らせ", [], "live-event"),
+    kindsOf("＝LOVE映像商品 『＝LOVE STADIUM LIVE「Beyond \"KYUN\"♡」』 発売記念オンライン個別サイン会 開催決定！", [], "meet"),
+    kindsOf("10月14日(水)発売 『＝LOVE 8周年ツアー「＝LOVE 8th ANNIVERSARY PREMIUM TOUR」FINAL in 横浜スタジアム』 店舗購入者特典決定！", [], "notice"),
+    kindsOf("＝LOVE 9周年コンサート「＝LOVE 9th ANNIVERSARY PREMIUM CONCERT」ライブ会場にて、＝LOVE CD＆映像商品購入抽選会開催決定！", [], "notice"),
+    kindsOf("【出演情報】TBS系「CDTVライブ！ライブ！クリスマス LOVE SONG Fes.」出演決定", [], "media"),
+    kindsOf("【掲載情報】宝島社「sweet 12月号」※大谷映美里", ["otani-emiri"], "media"),
+  ], [[], [], [], [], [], []], "候補 第2版：配信チケット・サイン会・映像の特典・会場の抽選会・テレビの音楽番組・雑誌の掲載は拾わない");
+  assertEqual([
+    kindsOf("＝LOVE STADIUM LIVE「Beyond \"KYUN\"♡」 映像商品発売決定！", [], "release"),
+    kindsOf("＝LOVE STADIUM LIVE「Beyond \"KYUN\"♡」 映像商品アートワーク・収録内容公開！", [], "release"),
+    kindsOf("＝LOVE 22nd Single「〇〇」発売決定！", [], "release"),
+    kindsOf("＝LOVE DOME LIVE in NAGOYA「全ては＝LOVE」開催決定！！", [], "live-event"),
+    kindsOf("＝LOVE 9周年コンサート「＝LOVE 9th ANNIVERSARY PREMIUM CONCERT」開催決定！", [], "live-event"),
+    kindsOf("【出演情報】「TOKYO IDOL FESTIVAL 2027」出演決定！", [], "media"),
+  ], [["video"], ["video"], ["release"], ["live"], ["live"], ["live"]], "候補 第2版：映像商品はライブ・CD と分けて「映像商品」。コンサート・フェスの出演決定はライブ");
+  assertEqual([
+    kindsOf("【出演情報】日本マクドナルド『ザクザクジューシーマック』のWebCMに佐々木舞香の出演が決定しました！", ["sasaki-maika"], "media"),
+    kindsOf("【出演情報】TVアニメ『勇者パーティーにかわいい⼦がいたので、告⽩してみた。』第2期制作決定！ハピネス役として野口衣織が出演いたします！", ["noguchi-iori"], "media"),
+    kindsOf("【出演情報】NHK「第77回NHK紅白歌合戦」に＝LOVEが初出場決定！！", [], "media"),
+    kindsOf("生写真セット(21stcw「夏名残サマーチューン」)発売！", [], "goods"),
+    kindsOf("＝LOVE Official Fan Light 発売決定‼", [], "goods"),
+    kindsOf("生写真セット 発売", [], null),
+  ], [["role"], ["role"], ["milestone"], ["goods"], ["goods"], ["goods"]], "候補 第2版：「CMに〇〇の出演が決定」「〇〇役として出演」・紅白の初出場・生写真・ファンライトを拾う");
+  assertEqual(kindsOf("【出演情報】TBS系「ラヴィット！」※齋藤樹愛羅", ["saito-kiara"], "media"), [], "候補 第2版：ふだんのテレビ出演（役目の言葉なし）は拾わない（カレンダー・出演履歴だけ）");
+  // 登録済み：項目の中のどこにある公式 NEWS の URL でも拾う（舞台と声の出演の links、ライブ履歴など）
+  const deepRegistered = collectRegisteredNewsNumbers([[{ id: "a", links: [{ url: "https://equal-love.jp/news/detail/10845" }] }], [{ id: "b", sources: [{ label: "公式", href: "https://equal-love.jp/news/detail/777" }] }], { nested: { note: "出典 https://equal-love.jp/news/detail/888 ほか" } }]);
+  assertEqual(["10845", "777", "888"].map((number) => deepRegistered.has(number)), [true, true, true], "候補 第2版：出典の持ち方が違うデータでも、公式 NEWS の番号を登録済みとして集める");
+  const finderV2 = await fetchText("./scripts/candidates/find-candidates.mjs");
+  assertEqual(["LIVE_EVENTS", "LIVE_VIDEO_PRODUCTS", "STAGE_PRODUCTIONS", "VOICE_APPEARANCES", "TV_APPEARANCE_RECORDS", "HISTORY_EVENTS", "DISCOGRAPHY"].every((name) => finderV2.includes(name)), true, "候補 第2版：ライブ履歴・映像商品・舞台と声・テレビ出演・年表・CD 図鑑に登録済みのお知らせも外す");
+  const categoryResult = buildReviewCandidates({
+    newsData: { fetchedAt: "2026-12-04T00:00:00Z", items: [{ id: "news-90030", title: "生写真セット(21stcw)発売！", category: "goods", publishedOn: "2026-12-02", url: "https://equal-love.jp/news/detail/90030", memberIds: [], fetchedAt: "2026-12-04T00:00:00Z" }] },
+    today: "2026-12-04",
+  });
+  assertEqual(categoryResult.candidates.map((candidate) => [candidate.newsId, candidate.kinds, candidate.isNew]), [["news-90030", ["goods"], true]], "候補 第2版：公式サイトの分類（category）も使って候補にする");
+  const videoIssue = describeCandidatesForIssue({ candidates: [{ isNew: true, publishedOn: "2026-12-04", kinds: ["video"], title: "映像商品発売決定", url: "https://equal-love.jp/news/detail/90031" }, { isNew: true, publishedOn: "2026-12-04", kinds: ["milestone"], title: "初出場決定", url: "https://equal-love.jp/news/detail/90032" }] });
+  assertEqual(videoIssue.includes("［映像商品］映像商品発売決定") && videoIssue.includes("［大きな出来事（年表）］初出場決定"), true, "候補 第2版：Issue に新しい種類の名前（映像商品・大きな出来事）を出す");
+
   // 手順：外へアクセスしない・独立・失敗してもほかを止めない・図鑑のデータに書かない
   const script = await fetchText("./scripts/candidates/find-candidates.mjs");
   const core = await fetchText("./scripts/candidates/candidatesCore.mjs");
