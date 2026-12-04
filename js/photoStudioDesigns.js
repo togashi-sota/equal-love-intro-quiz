@@ -96,14 +96,13 @@ export function recommendDesigns({ template = "", source = "", collage = false, 
     order.push(id);
     if (badge) badges.set(id, badge);
   };
-  const fixed = frameIdForTemplate(template);
+  // ①呼んだ所が決めたデザイン ②写真が来た場面（聖地巡礼の写真 → 聖地巡礼の記念 など）は、前回のデザインより先
+  const fixed = frameIdForTemplate(template) || (source === "seichi" ? "seichi" : source === "live" ? "live" : "");
   add(fixed, "おすすめ");
-  // 前回のデザイン（呼んだ所がデザインを決めたときは2番目）
+  // 前回のデザイン（毎日使う人が、同じデザインをすぐ使える）
   if (last?.frameId && last.frameId !== fixed) add(last.frameId, "前回");
-  // 場面から
+  // 写真の枚数・明るさから
   const context = [];
-  if (source === "seichi") context.push("seichi");
-  if (source === "live") context.push("live");
   if (collage) context.push("matome");
   // 写真の明るさから：暗い（ライブ会場）→ ライブ参戦記念・ステージライト。明るい → 推しメンカード・ピンク
   if (tone?.dark) context.push("live", "stage");

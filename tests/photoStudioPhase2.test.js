@@ -272,7 +272,8 @@ async function runVideoTests() {
 
   // 本物の短い動画（canvas を録ったもの）：読み込み・見本の1コマ・1コマを写真に
   const blob = await makeVideo();
-  if (!blob) {
+  // 録画できても中身が空のことがある（headless の画面の大きさの指定によって。2026-12-04 に見つけた）：そのときも飛ばす
+  if (!blob || blob.size === 0) {
     assertEqual(true, true, "動画：この環境では見本の動画を作れない（確かめを飛ばす）");
     return;
   }
@@ -312,7 +313,8 @@ async function runVideoTests() {
   let listener = null;
   initPhotoStudioScreen({ elements, store, navigate: (name) => listener?.(name), onScreenChange: (fn) => (listener = fn) });
   openPhotoStudioScreen("top", {}, { from: "start" });
-  assertEqual(Boolean(elements.content.querySelector("#ps-pick-video")) === PHOTO_STUDIO_FEATURES.video, true, "動画の画面：［動画を飾る］は設定（js/photoStudioFeatures.js）で出す・隠す");
+  // 【v437】動画は［写真・動画を選んで作る］から選ぶ（動画を選べるかは設定で決まる）
+  assertEqual(elements.content.querySelector("#ps-pick-photo").getAttribute("accept").includes("video/") === PHOTO_STUDIO_FEATURES.video, true, "動画の画面：動画を選べるかは設定（js/photoStudioFeatures.js）で出す・隠す");
   const file = new File([blob], "live.webm", { type: blob.type });
   openPhotoStudioScreen("video", { file }, { from: "photoStudio" });
   await waitFor(() => elements.content.querySelector("#ps-video-editor-canvas"));
@@ -335,7 +337,11 @@ async function runVideoTests() {
   openPhotoStudioScreen("album", {}, { from: "photoStudio" });
   await waitFor(() => elements.content.querySelector(".ps-work-tile"));
   assertEqual([Boolean(elements.content.querySelector(".ps-work-tile .ps-video-badge")), elements.content.querySelectorAll(".ps-work-tile video").length], [true, 0], "混合アルバム：動画は再生マークと長さ。一覧では再生しない（video 要素を置かない）");
+  // 【v437】押すと全画面：動画はその場で再生できる（自動再生しない）→［くわしく・飾る］で動くフォトカード
   elements.content.querySelector(".ps-work-tile").click();
+  await waitFor(() => document.querySelector("#ps-viewer video"));
+  assertEqual([Boolean(document.querySelector("#ps-viewer video")), document.querySelector("#ps-viewer video").autoplay, document.querySelector("#ps-viewer video").paused], [true, false, true], "混合アルバム：全画面で動画を再生できる（自動再生しない）");
+  document.getElementById("ps-viewer-open").click();
   await waitFor(() => elements.content.querySelector("#ps-video-export-original"));
   assertEqual([getPhotoStudioUiStateForTest().stack.at(-1), Boolean(elements.content.querySelector("#ps-video-editor-video-box video"))], ["video", true], "混合アルバム：押すと動くフォトカード（再生は押したときだけ）");
   assertEqual(elements.content.querySelector("#ps-video-editor-video-box video").autoplay, false, "混合アルバム：自動再生しない");

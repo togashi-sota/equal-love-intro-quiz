@@ -11,8 +11,8 @@ import { studioStoreErrorText, WORK_EVENT_MAX } from "./photoStudioStore.js";
 export const ALBUM_GROUPS = Object.freeze([
   { id: "recent", label: "新しい順" },
   { id: "month", label: "月ごと" },
-  { id: "event", label: "公演・イベント" },
-  { id: "place", label: "聖地・場所" },
+  { id: "event", label: "公演ごと" },
+  { id: "place", label: "場所ごと" },
 ]);
 
 // 作品の「日付」（振り返りに使う）：利用者の日付 → 撮影日 → 保存した日
@@ -341,6 +341,10 @@ export async function renderAlbumView(content, api, args = {}) {
       works = await api.store.listWorks();
       if (!api.videoEnabled) works = works.filter((item) => item.kind !== "video");
       drawGrid();
+      // 終わったら、保存のボタンを片づけて結果だけを残す（もう一度押せないように）
+      go.hidden = true;
+      progress.hidden = true;
+      panel.querySelector("#ps-import-details")?.remove();
       status.className = `ps-status ${result.failed.length > 0 ? "is-error" : "is-ok"}`;
       status.textContent = importResultText(result);
       if (result.failed.length > 0) {
@@ -400,9 +404,36 @@ export function openWorkViewer(list, start, api) {
     next,
     h("div", { class: "ps-viewer-bottom" }, info, open),
   );
+  // 動画：全画面の中で再生できる（自動再生しない。音が出るとほかの音楽を止め、閉じても音楽は再開しない＝js/photoStudioVideo.js の仕組み）
+  let releaseVideo = () => {};
+  const showVideo = async (work, current) => {
+    const record = await api.store.getVideo?.(work.videoId);
+    if (current !== token || !record?.blob) return;
+    const module = await import("./photoStudioVideo.js");
+    if (current !== token) return;
+    const url = URL.createObjectURL(record.blob);
+    const video = module.createVideoElement(url, { controls: true });
+    video.autoplay = false;
+    video.classList.add("ps-viewer-image", "ps-viewer-video");
+    video.poster = media.querySelector("img")?.src ?? "";
+    releaseVideo = () => {
+      try {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+      } catch {
+        // そのまま
+      }
+      URL.revokeObjectURL(url);
+    };
+    media.replaceChildren(video);
+    media.dataset.ready = "1";
+  };
   const show = async () => {
     token += 1;
     const current = token;
+    releaseVideo();
+    releaseVideo = () => {};
     const work = list[index];
     counter.textContent = `${index + 1} / ${list.length}`;
     prev.disabled = index === 0;
@@ -415,13 +446,18 @@ export function openWorkViewer(list, start, api) {
       h("b", { text: work.title || work.eventName || work.placeName || (work.kind === "video" ? "動画" : work.kind === "plain" ? "写真" : "作品") }),
       h("small", { text: [day ? formatFrameDate(day) : "", work.eventName && work.title ? work.eventName : "", ...(work.tags ?? []).map((tag) => `#${tag}`)].filter(Boolean).join("　") }),
     );
-    open.textContent = work.kind === "video" ? "▶ 動画を再生する" : "くわしく・編集";
+    open.textContent = work.kind === "video" ? "くわしく・飾る" : "くわしく・編集";
     // まずは一覧の縮小画像（すぐ出る）→ 大きな画像に差しかえる
     const thumbUrl = URL.createObjectURL(work.thumb);
     media.replaceChildren(h("img", { src: thumbUrl, alt: "", class: "ps-viewer-image is-thumb" }));
     media.dataset.workId = work.workId;
+    if (work.kind === "video") {
+      showVideo(work, current).catch(() => {});
+      setTimeout(() => URL.revokeObjectURL(thumbUrl), 3000);
+      return;
+    }
     try {
-      const big = work.kind === "video" ? null : await api.renderWorkImage?.(work);
+      const big = await api.renderWorkImage?.(work);
       if (current !== token || !big) return;
       big.classList.add("ps-viewer-image");
       media.replaceChildren(big);
@@ -477,7 +513,10 @@ export function openWorkViewer(list, start, api) {
     else if (event.key === "Escape") closeWorkViewer();
   };
   document.addEventListener("keydown", onKey);
-  overlay.cleanup = () => document.removeEventListener("keydown", onKey);
+  overlay.cleanup = () => {
+    document.removeEventListener("keydown", onKey);
+    releaseVideo();
+  };
   document.body.append(overlay);
   document.body.classList.add("ps-viewer-open");
   overlay.querySelector("#ps-viewer-close").focus();
