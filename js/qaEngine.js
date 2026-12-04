@@ -4579,6 +4579,7 @@ export function answerQuestion(text, options = {}) {
       const savedCount = conversation.dialog?.turnCount ?? 0;
       const savedRefs = conversation.refTurns ?? [];
       const savedSubject = conversation.subject ?? null;
+      const savedLive = conversation.selectedLiveId ?? null;
       resetQaConversation(conversation);
       conversation.refTurns = [];
       conversation.pendingCandidates = null;
@@ -4588,6 +4589,8 @@ export function answerQuestion(text, options = {}) {
       conversation.refTurns = [...(conversation.refTurns ?? []), ...savedRefs].slice(0, 6);
       // 切り替える前の話題（人・曲）は、「さっきの人」「さっきの曲」で戻るときのために別に残す
       conversation.subjectBeforeShift = savedSubject ?? conversation.subjectBeforeShift ?? null;
+      // 【R23】切り替える前に選んでいたライブも残す（「さっきのフェスで2曲目にやった曲は？」で戻るため）
+      conversation.liveBeforeShift = savedLive ?? conversation.liveBeforeShift ?? null;
       const note = `「${shift.phrase}」とあったので、前の話の人・曲を引き継がずに答えています。`;
       return { ...inner, question: String(text ?? ""), topicShift: true, contextNote: [inner.contextNote, note].filter(Boolean).join(" "), trace: { ...(inner.trace ?? {}), route: `topicShift+${inner.trace?.route ?? "-"}` } };
     }
@@ -4597,6 +4600,12 @@ export function answerQuestion(text, options = {}) {
   if (conversation && !options.noChain && !options.bind) {
     const chained = answerChainQuestion(text, options, today, conversation);
     if (chained) return chained;
+  }
+  // 【R23】話題を切り替えたあとで「さっきのフェス・ライブ・公演」：切り替える前に選んでいたライブに戻して、「その〜」として読む
+  if (conversation?.liveBeforeShift && /さっきの(フェス|ライブ|公演|ステージ|コンサート)/.test(String(text ?? ""))) {
+    conversation.selectedLiveId = conversation.liveBeforeShift;
+    conversation.liveBeforeShift = null;
+    text = String(text).replace(/さっきの(フェス|ライブ|公演|ステージ|コンサート)/, "その$1");
   }
   // 【R22】話題を切り替えたあとで「さっきの人・さっきの曲」と前の話題に戻る：今の話題に同じ種類が無ければ、切り替える前の話題を使う
   if (conversation?.subjectBeforeShift && /さっき|前に聞いた|最初に聞いた|話(を|は|が)?戻|元の話|戻るけど|戻って/.test(String(text ?? ""))) {
@@ -5101,7 +5110,7 @@ export function answerQuestion(text, options = {}) {
       const pairTurn = (conversation.dialog?.turns ?? []).slice(0, 3).find((turn) => turn.status === QA_STATUS.ANSWER && new Set(turn.frame?.list?.kind === "songs" ? turn.frame.list.ids : turn.frame?.byKind?.songs ?? []).size === 2);
       const pairIds = pairTurn ? [...new Set(pairTurn.frame?.list?.kind === "songs" ? pairTurn.frame.list.ids : pairTurn.frame.byKind.songs)] : [];
       const attribute = pairIds.length === 2 && !original.songIds.length ? readCompareAttribute(original.raw, "song") : null;
-      const counted = attribute && ["tvMore", "liveMore"].includes(attribute.key) ? compareTwo("song", pairIds, original.raw, today, `前の答えの${pairIds.map((id) => `「${SONG_BY_ID.get(id)?.title}」`).join("と")}を比べています。`) : null;
+      const counted = attribute ? compareTwo("song", pairIds, original.raw, today, `前の答えの${pairIds.map((id) => `「${SONG_BY_ID.get(id)?.title}」`).join("と")}を比べています。`) : null;
       if (counted?.status === QA_STATUS.ANSWER) {
         answer = { ...counted, guarded: true };
         contextNote = counted.contextNote ?? null;
