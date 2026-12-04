@@ -1843,6 +1843,16 @@ body.has-mini-player .ps-save-bar {
   padding-inline: 10px;
   font-size: 0.78rem;
 }
+/* 【v437 総点検】狭い画面（iPhone SE など）で「新しい順・月ごと・公演ごと・場所ごと・選ぶ」が3行に折れ、写真が画面の下に押し出されていた
+   （WebKit の 320px で 126px → 82px、360〜375px は1行に）。押す所の高さ（38px）は変えない */
+@media (max-width: 389px) {
+  .ps-album-groups {
+    gap: 4px;
+  }
+  .ps-album-groups .pfe-seg-button {
+    padding-inline: 8px;
+  }
+}
 .ps-album-sections {
   display: flex;
   flex-direction: column;
