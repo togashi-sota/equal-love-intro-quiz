@@ -228,6 +228,13 @@ import {
 // ここに一度だけstopAudio()を足せば、全ての離脱経路（自分から退出／ルーム消滅／再戦）を
 // 個別に直さなくても一括でカバーできる（本人指示：クリーンアップ処理を複数箇所に散らばらせない）。
 import { stopAudio, attemptSilentUnlock } from "./audio.js";
+// 【2026-12-04 v437 操作の見直し】［ルームを作る］画面の「表示名」「プレイヤー最大人数」を、この端末に覚えておく
+// （ルームの対戦設定には触らない。ルームを作る前の入力欄の初期値だけ）
+import {
+  resolveOnlineBattleCreateDefaults,
+  loadOnlineBattleCreateMemory,
+  saveOnlineBattleCreateMemory,
+} from "./quizSetupMemory.js";
 // 【2026-10-31追加】フレンド一覧の「同じルームにいます」の判定（今いるルームと一致するときだけ）
 import { selectCurrentRoomPlayerUids } from "./presencePayloads.js";
 
@@ -3354,13 +3361,27 @@ export function initOnlineBattleScreens(newElements) {
   // 箇所のうち特に優先度が高いものとして、他の画面遷移ボタンと同じUI_CLICK/UI_CONFIRMで揃える。
   elements.entryCreateButton.addEventListener("click", () => {
     playSfx(SFX_EVENTS.UI_CLICK);
-    elements.createNameInput.value = getActivePlayer().playerName || "";
+    // 【2026-12-04 v437】表示名はプレイヤー設定の名前（無ければ前回この端末で使った表示名）、
+    // 最大人数は前回選んだ人数（無ければ今までどおり2人）を最初から入れておく。どちらもその場で変えられる
+    const createDefaults = resolveOnlineBattleCreateDefaults({
+      profileName: getActivePlayer().playerName,
+      saved: loadOnlineBattleCreateMemory(),
+      minPlayers: MIN_PLAYERS,
+      maxPlayers: MAX_PLAYERS,
+    });
+    elements.createNameInput.value = createDefaults.displayName;
+    maxPlayersSelect.value = String(createDefaults.maxPlayers);
     elements.createError.hidden = true;
     elements.navigateTo("onlineBattleCreate");
   });
   elements.entryJoinButton.addEventListener("click", () => {
     playSfx(SFX_EVENTS.UI_CLICK);
-    elements.joinNameInput.value = getActivePlayer().playerName || "";
+    elements.joinNameInput.value = resolveOnlineBattleCreateDefaults({
+      profileName: getActivePlayer().playerName,
+      saved: loadOnlineBattleCreateMemory(),
+      minPlayers: MIN_PLAYERS,
+      maxPlayers: MAX_PLAYERS,
+    }).displayName;
     elements.joinRoomCodeInput.value = "";
     elements.joinError.hidden = true;
     elements.navigateTo("onlineBattleJoin");
@@ -3420,6 +3441,8 @@ export function initOnlineBattleScreens(newElements) {
       return;
     }
     elements.createError.hidden = true;
+    // 【2026-12-04 v437】ルームを作れたときだけ、次回の初期値として覚える
+    saveOnlineBattleCreateMemory({ displayName: playerName, maxPlayers });
     playSfx(SFX_EVENTS.UI_CONFIRM);
     goToLobby(result.roomId);
   });
@@ -3446,6 +3469,8 @@ export function initOnlineBattleScreens(newElements) {
 
     elements.joinSubmitButton.disabled = true;
     const result = await joinRoom({ roomId, playerName });
+    // 【2026-12-04 v437】参加できた（または観戦に切り替わった）ときは、表示名を次回の初期値として覚える
+    if (result.ok || result.reason === "not-waiting") saveOnlineBattleCreateMemory({ displayName: playerName });
 
     // 【2026-08-30新設、本人指示：観戦機能】試合中（waiting以外）で参加できなかった場合は、
     // エラーで終わらせず、観戦として自動的に加わる（本人指示：「途中から現在の試合へ

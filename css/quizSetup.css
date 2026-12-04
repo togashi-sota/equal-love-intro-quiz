@@ -1,0 +1,191 @@
+/* ===== 各モードの設定画面の「基本と詳細」・前回の設定・貼り付く［開始する］（2026-12-04 v437 新設・操作の見直し） =====
+   対象：ランダム再生・アウトロ・歌詞クイズ・一瞬チャレンジ・タイムアタックの設定画面、
+         パーティー対戦の設定画面、オリジナル問題作成モードの選曲画面。
+   ・説明文は1行。残りは［くわしいルール］（最初は閉じる）。
+   ・毎回は変えない設定は［詳細設定］（最初は閉じる。見出しに今の設定を出す。中身は js/quizSetupMemory.js が書く）。
+   ・［開始する］は、画面が長くても下に貼り付いて、スクロールせずに押せる（position: sticky）。
+     画面の外枠（.game-frame）は overflow: hidden のままだと sticky が効かないので、対象の画面のときだけ overflow: clip にする
+     （clip は「はみ出しを切る」見た目は hidden と同じで、スクロールの箱を作らない。clip を知らない古いブラウザは hidden のまま＝今までどおり一番下に出る）。 */
+
+body[data-screen="randomPlaybackSetup"] .game-frame,
+body[data-screen="outroQuizSetup"] .game-frame,
+body[data-screen="lyricsQuizSetup"] .game-frame,
+body[data-screen="instantChallengeSetup"] .game-frame,
+body[data-screen="timeAttackSetup"] .game-frame,
+body[data-screen="partyBattleSetup"] .game-frame,
+body[data-screen="customQuiz"] .game-frame {
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* 下に貼り付く［開始する］の入れ物。ボタン自体の見た目（.primary-button）は変えない */
+.quiz-setup-start-sticky {
+  position: sticky;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 6;
+  margin-top: 12px;
+}
+
+.quiz-setup-start-sticky > .primary-button {
+  margin-top: 0;
+}
+
+/* 開始できないときの案内：貼り付いたボタンの上に、読める背景つきで出す */
+.quiz-setup-start-sticky > .error-message {
+  margin: 0 0 8px;
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.25);
+}
+
+.quiz-setup-start-sticky > .error-message[hidden] {
+  display: none;
+}
+
+/* ミニプレイヤー（曲の再生中に下に出る）があるときは、その上に貼り付く */
+body.has-mini-player .quiz-setup-start-sticky {
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ［くわしいルール］：小さな文字のリンクのような見出し。開くと説明が出る */
+.quiz-setup-rules {
+  margin: -8px auto 14px;
+  max-width: 34em;
+  text-align: center;
+}
+
+.quiz-setup-rules > summary {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  cursor: pointer;
+  list-style: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.quiz-setup-rules > summary::-webkit-details-marker {
+  display: none;
+}
+
+.quiz-setup-rules > p {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-card-border);
+  font-size: 0.8rem;
+  line-height: 1.6;
+  text-align: left;
+  color: var(--color-text);
+}
+
+/* ［詳細設定］：fieldset と同じピンクの枠。閉じているときは1行（見出し＋今の設定） */
+.quiz-setup-details {
+  margin-bottom: 16px;
+  border: 2px dashed var(--color-primary);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.quiz-setup-details > summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-height: 48px;
+  padding: 10px 16px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--color-primary-dark);
+  font-weight: 700;
+}
+
+.quiz-setup-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.quiz-setup-details > summary::before {
+  content: "▸";
+  display: inline-block;
+  width: 1em;
+  transition: transform 0.15s ease;
+}
+
+.quiz-setup-details[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.quiz-setup-details-title {
+  flex: none;
+}
+
+/* 今の設定（例：「4択・正解発表で曲を再生」）。長いときは折り返す */
+.quiz-setup-details-now {
+  flex: 1 1 10em;
+  min-width: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-text);
+  opacity: 0.75;
+  overflow-wrap: anywhere;
+}
+
+.quiz-setup-details > fieldset {
+  margin: 0 12px 12px;
+}
+
+/* ［おすすめの設定に戻す］：前回の設定がおすすめと違うときだけ出る、小さな文字のボタン */
+.quiz-setup-reset-row {
+  margin: 0;
+  text-align: center;
+}
+
+.quiz-setup-reset {
+  padding: 6px 12px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.quiz-setup-reset[hidden] {
+  display: none;
+}
+
+/* ===== オリジナル問題作成モード：下に貼り付く［保存］［この曲で始める］の帯 ===== */
+.custom-quiz-action-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #f3c6dc;
+  box-shadow: 0 8px 22px -10px rgba(255, 79, 150, 0.45);
+}
+
+.custom-quiz-action-bar-count {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--color-text);
+}
+
+.custom-quiz-action-bar .secondary-button,
+.custom-quiz-action-bar .primary-button {
+  margin: 0;
+  min-height: 48px;
+  padding: 10px 8px;
+  font-size: 0.9rem;
+  line-height: 1.3;
+}

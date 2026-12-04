@@ -81,6 +81,8 @@
   <link rel="stylesheet" href="css/oshiBadgeTiers.css">
   <!-- 【2026-11-01 r8-music】曲を選んで再生（#song-pick-screen・下の帯・プレイリストの選択） -->
   <link rel="stylesheet" href="css/songPick.css">
+  <!-- 【2026-12-04 v437 操作の見直し】各モードの設定画面の「詳細設定」・貼り付く［開始する］（js/quizSetupMemory.js） -->
+  <link rel="stylesheet" href="css/quizSetup.css">
 </head>
 <body data-screen="start">
 
@@ -3230,38 +3232,13 @@
         </div>
       </div>
 
-      <p class="special-modes-intro">全問終了までの合計タイムを競います。正解するまで（タイムアタック）、または1回間違えるまで（正解数バトル・ノーミスチャレンジ）はテンポよく次々に進みます。ノーミスチャレンジは1回でも間違えたらその場で終了、全問クリアしたタイムだけが記録になります。</p>
-
-      <!-- 出題タイプ：イントロ形式／ランダム再生形式の切り替え（2026-08-07新設）。
-           自己ベスト・称号（ノーミスマスター・電光石火）はイントロ形式だけを対象にしたまま、
-           ランダム再生は別記録として扱う。 -->
-      <fieldset>
-        <legend>出題タイプ</legend>
-        <label class="game-mode-option">
-          <input type="radio" name="time-attack-variant" value="intro" checked>
-          <span class="game-mode-option-content">
-            <span class="game-mode-option-name">🎧 イントロ</span>
-            <span class="game-mode-option-description">曲の冒頭を聴いて当てます</span>
-          </span>
-        </label>
-        <label class="game-mode-option">
-          <input type="radio" name="time-attack-variant" value="randomPlayback">
-          <span class="game-mode-option-content">
-            <span class="game-mode-option-name">🔀 ランダム再生</span>
-            <span class="game-mode-option-description">曲の途中から5秒間流れる音を聴いて当てます</span>
-          </span>
-        </label>
-        <!-- 【2026-09-15追加、本人指示】アウトロ：通常の「アウトロクイズ」と同じ「曲の最後5秒」を
-             聴いて当てる出題タイプ。再生ロジックはjs/main.jsの既存のアウトロ再生分岐をそのまま共用し、
-             自己ベスト・履歴・苦手曲・称号はイントロ／ランダム再生と同じ仕組みでアウトロ用に独立して記録する。 -->
-        <label class="game-mode-option">
-          <input type="radio" name="time-attack-variant" value="outro">
-          <span class="game-mode-option-content">
-            <span class="game-mode-option-name">🎬 アウトロ</span>
-            <span class="game-mode-option-description">曲の最後5秒を聴いて当てます</span>
-          </span>
-        </label>
-      </fieldset>
+      <!-- 【2026-12-04 v437 操作の見直し】説明は1行にし、残りは［くわしいルール］へ。出題タイプ（イントロ／ランダム再生／アウトロ）は
+           ［詳細設定］（最初は閉じる。見出しに今の出題タイプを出す）。並びは 出題数・カテゴリ・ルール → 詳細設定 -->
+      <p class="special-modes-intro">全問終わるまでの合計タイムを競います。</p>
+      <details class="quiz-setup-rules">
+        <summary>くわしいルール</summary>
+        <p>正解するまで（タイムアタック）、または1回間違えるまで（正解数バトル・ノーミスチャレンジ）はテンポよく次々に進みます。ノーミスチャレンジは1回でも間違えたらその場で終了、全問クリアしたタイムだけが記録になります。</p>
+      </details>
 
       <fieldset>
         <legend>出題数</legend>
@@ -3306,11 +3283,50 @@
         </div>
       </fieldset>
 
+      <details class="quiz-setup-details" data-setup-details>
+        <summary><span class="quiz-setup-details-title">詳細設定</span><small class="quiz-setup-details-now" data-setup-summary></small></summary>
+        <!-- 出題タイプ：イントロ形式／ランダム再生形式の切り替え（2026-08-07新設）。
+             自己ベスト・称号（ノーミスマスター・電光石火）はイントロ形式だけを対象にしたまま、
+             ランダム再生は別記録として扱う。 -->
+        <fieldset>
+          <legend>出題タイプ</legend>
+          <label class="game-mode-option">
+            <input type="radio" name="time-attack-variant" value="intro" data-summary="出題タイプ：イントロ" checked>
+            <span class="game-mode-option-content">
+              <span class="game-mode-option-name">🎧 イントロ</span>
+              <span class="game-mode-option-description">曲の冒頭を聴いて当てます</span>
+            </span>
+          </label>
+          <label class="game-mode-option">
+            <input type="radio" name="time-attack-variant" value="randomPlayback" data-summary="出題タイプ：ランダム再生">
+            <span class="game-mode-option-content">
+              <span class="game-mode-option-name">🔀 ランダム再生</span>
+              <span class="game-mode-option-description">曲の途中から5秒間流れる音を聴いて当てます</span>
+            </span>
+          </label>
+          <!-- 【2026-09-15追加、本人指示】アウトロ：通常の「アウトロクイズ」と同じ「曲の最後5秒」を
+               聴いて当てる出題タイプ。再生ロジックはjs/main.jsの既存のアウトロ再生分岐をそのまま共用し、
+               自己ベスト・履歴・苦手曲・称号はイントロ／ランダム再生と同じ仕組みでアウトロ用に独立して記録する。 -->
+          <label class="game-mode-option">
+            <input type="radio" name="time-attack-variant" value="outro" data-summary="出題タイプ：アウトロ">
+            <span class="game-mode-option-content">
+              <span class="game-mode-option-name">🎬 アウトロ</span>
+              <span class="game-mode-option-description">曲の最後5秒を聴いて当てます</span>
+            </span>
+          </label>
+        </fieldset>
+      </details>
+
       <!-- 選択中の出題数・カテゴリに対応する自己ベスト。ラジオボタンを切り替えるたびにJSで更新する。 -->
       <p id="time-attack-best-chip" class="mode-best-chip is-empty">自己ベスト：記録なし</p>
 
-      <button id="time-attack-start-button" class="primary-button" type="button">開始する</button>
-      <p id="time-attack-start-error" class="error-message" hidden></p>
+      <!-- 【2026-12-04 v437 操作の見直し】設定は前回の値を覚える（js/quizSetupMemory.js）。［開始する］は長い画面でも下に貼り付く（css/quizSetup.css）。
+           開始できないときの案内（error-message）は、ボタンのすぐ上に出す（貼り付いたボタンと一緒に見えるように） -->
+      <p class="quiz-setup-reset-row"><button class="quiz-setup-reset" type="button" data-quiz-setup-reset="timeAttack" hidden>おすすめの設定に戻す</button></p>
+      <div class="quiz-setup-start-sticky">
+        <p id="time-attack-start-error" class="error-message" hidden></p>
+        <button id="time-attack-start-button" class="primary-button" type="button">開始する</button>
+      </div>
 
       <!-- タイムアタック専用の履歴一覧への入口（2026-08-06追加）。通常プレイ履歴とは
            完全に別画面・別データなので、ここからしか辿り着けない導線にしている。 -->
@@ -3527,7 +3543,13 @@
         </div>
       </div>
 
-      <p class="special-modes-intro">曲の途中のランダムな位置から数秒間だけ再生されます。イントロだけでなく、曲全体を覚えているか試したいときに。イントロ／アウトロクイズと同じ4択で、「スキップ」「答えを見る」も使えます（使った問題はミス扱いになり、その回は自己ベスト・ランキングの対象外です）。記録は全問正解までの合計タイムです。タイムアタック／正解数バトル／ノーミスチャレンジで遊ぶには、タイムアタックの出題タイプで「ランダム再生」を選んでください。</p>
+      <!-- 【2026-12-04 v437 操作の見直し】説明は1行にし、残りは［くわしいルール］（最初は閉じる）へ。
+           設定は前回の値を覚える（js/quizSetupMemory.js）。［開始する］は長い画面でも下に貼り付いて、スクロールせずに押せる（css/quizSetup.css） -->
+      <p class="special-modes-intro">曲の途中のどこかが数秒だけ流れます。4択で曲名を当てます。</p>
+      <details class="quiz-setup-rules">
+        <summary>くわしいルール</summary>
+        <p>イントロだけでなく、曲全体を覚えているか試したいときに。イントロ／アウトロクイズと同じ4択で、「スキップ」「答えを見る」も使えます（使った問題はミス扱いになり、その回は自己ベスト・ランキングの対象外です）。記録は全問正解までの合計タイムです。タイムアタック／正解数バトル／ノーミスチャレンジで遊ぶには、タイムアタックの出題タイプで「ランダム再生」を選んでください。</p>
+      </details>
 
       <fieldset>
         <legend>出題数</legend>
@@ -3559,8 +3581,11 @@
       <!-- 選択中の出題数・カテゴリに対応する自己ベスト。ラジオボタンを切り替えるたびにJSで更新する。 -->
       <p id="random-playback-best-chip" class="mode-best-chip is-empty">自己ベスト：記録なし</p>
 
-      <button id="random-playback-start-button" class="primary-button" type="button">開始する</button>
-      <p id="random-playback-start-error" class="error-message" hidden></p>
+      <p class="quiz-setup-reset-row"><button class="quiz-setup-reset" type="button" data-quiz-setup-reset="randomPlayback" hidden>おすすめの設定に戻す</button></p>
+      <div class="quiz-setup-start-sticky">
+        <p id="random-playback-start-error" class="error-message" hidden></p>
+        <button id="random-playback-start-button" class="primary-button" type="button">開始する</button>
+      </div>
     </section>
 
     <!-- ランダム再生クイズ：結果画面。タイムアタックの結果画面と全く同じ構成
@@ -3645,7 +3670,12 @@
         </div>
       </div>
 
-      <p class="special-modes-intro">歌詞の一部分だけがヒントとして表示されます。分からなければ「次のヒント」で範囲が広がります。何個目のヒントで曲名を当てられたかが成績になります。</p>
+      <!-- 【2026-12-04 v437 操作の見直し】説明は1行にし、残りは［くわしいルール］へ。回答方式・正解発表の音は［詳細設定］（最初は閉じる。見出しに今の設定を出す） -->
+      <p class="special-modes-intro">歌詞の一部をヒントに、曲名を当てます。</p>
+      <details class="quiz-setup-rules">
+        <summary>くわしいルール</summary>
+        <p>歌詞の一部分だけがヒントとして表示されます。分からなければ「次のヒント」で範囲が広がります。何個目のヒントで曲名を当てられたかが成績になります。</p>
+      </details>
 
       <fieldset>
         <legend>出題数</legend>
@@ -3669,35 +3699,43 @@
         </div>
       </fieldset>
 
-      <fieldset>
-        <legend>回答方式（回答候補の数）</legend>
-        <div class="option-row">
-          <label><input type="radio" name="lyrics-quiz-answer-pool-size" value="4" checked> 4択</label>
-          <label><input type="radio" name="lyrics-quiz-answer-pool-size" value="10"> 10択</label>
-          <label><input type="radio" name="lyrics-quiz-answer-pool-size" value="30"> 30択</label>
-        </div>
-        <div class="option-row">
-          <label><input type="radio" name="lyrics-quiz-answer-pool-size" value="50"> 50択</label>
-          <label><input type="radio" name="lyrics-quiz-answer-pool-size" value="all"> 全曲検索</label>
-        </div>
-      </fieldset>
+      <details class="quiz-setup-details" data-setup-details>
+        <summary><span class="quiz-setup-details-title">詳細設定</span><small class="quiz-setup-details-now" data-setup-summary></small></summary>
+        <fieldset>
+          <legend>回答方式（回答候補の数）</legend>
+          <div class="option-row">
+            <label><input type="radio" name="lyrics-quiz-answer-pool-size" value="4" checked> 4択</label>
+            <label><input type="radio" name="lyrics-quiz-answer-pool-size" value="10"> 10択</label>
+            <label><input type="radio" name="lyrics-quiz-answer-pool-size" value="30"> 30択</label>
+          </div>
+          <div class="option-row">
+            <label><input type="radio" name="lyrics-quiz-answer-pool-size" value="50"> 50択</label>
+            <label><input type="radio" name="lyrics-quiz-answer-pool-size" value="all"> 全曲検索</label>
+          </div>
+        </fieldset>
 
-      <!-- 【2026-11-XX新設・本人指示：最優先1】正解発表で答え合わせ楽曲を再生するかどうか。
-           称号・実績の判定には一切使わない（js/lyricsQuizScreen.jsのrenderAnswerReveal()参照）。
-           オリジナル問題作成モードの歌詞クイズ（#custom-quiz-answer-pool-size-fieldsetの下）と
-           同じ設定値を共有する（js/revealAudioPreference.js参照）。 -->
-      <fieldset>
-        <legend>正解発表の音源</legend>
-        <div class="option-row">
-          <label><input type="radio" name="lyrics-quiz-reveal-audio" value="on" checked> 正解発表で曲を再生する</label>
-          <label><input type="radio" name="lyrics-quiz-reveal-audio" value="off"> 曲を再生せず次へ進む</label>
-        </div>
-      </fieldset>
+        <!-- 【2026-11-XX新設・本人指示：最優先1】正解発表で答え合わせ楽曲を再生するかどうか。
+             称号・実績の判定には一切使わない（js/lyricsQuizScreen.jsのrenderAnswerReveal()参照）。
+             オリジナル問題作成モードの歌詞クイズ（#custom-quiz-answer-pool-size-fieldsetの下）と
+             同じ設定値を共有する（js/revealAudioPreference.js参照）。 -->
+        <fieldset>
+          <legend>正解発表の音源</legend>
+          <div class="option-row">
+            <label><input type="radio" name="lyrics-quiz-reveal-audio" value="on" data-summary="正解発表で曲を再生" checked> 正解発表で曲を再生する</label>
+            <label><input type="radio" name="lyrics-quiz-reveal-audio" value="off" data-summary="曲を再生せず次へ"> 曲を再生せず次へ進む</label>
+          </div>
+        </fieldset>
+      </details>
 
       <p id="lyrics-quiz-best-chip" class="mode-best-chip is-empty">自己ベスト：記録なし</p>
 
-      <button id="lyrics-quiz-start-button" class="primary-button" type="button">開始する</button>
-      <p id="lyrics-quiz-start-error" class="error-message" hidden></p>
+      <!-- 【2026-12-04 v437 操作の見直し】設定は前回の値を覚える（js/quizSetupMemory.js）。［開始する］は長い画面でも下に貼り付く（css/quizSetup.css）。
+           開始できないときの案内（error-message）は、ボタンのすぐ上に出す（貼り付いたボタンと一緒に見えるように） -->
+      <p class="quiz-setup-reset-row"><button class="quiz-setup-reset" type="button" data-quiz-setup-reset="lyricsQuiz" hidden>おすすめの設定に戻す</button></p>
+      <div class="quiz-setup-start-sticky">
+        <p id="lyrics-quiz-start-error" class="error-message" hidden></p>
+        <button id="lyrics-quiz-start-button" class="primary-button" type="button">開始する</button>
+      </div>
     </section>
 
     <!-- 歌詞クイズ：問題画面。歌詞ヒント・「次のヒント」ボタン・回答候補（一覧 or 検索付き一覧）。 -->
@@ -3885,8 +3923,13 @@
         </div>
       </fieldset>
 
-      <button id="outro-quiz-start-button" class="primary-button" type="button">開始する</button>
-      <p id="outro-quiz-start-error" class="error-message" hidden></p>
+      <!-- 【2026-12-04 v437 操作の見直し】設定は前回の値を覚える（js/quizSetupMemory.js）。［開始する］は長い画面でも下に貼り付く（css/quizSetup.css）。
+           開始できないときの案内（error-message）は、ボタンのすぐ上に出す（貼り付いたボタンと一緒に見えるように） -->
+      <p class="quiz-setup-reset-row"><button class="quiz-setup-reset" type="button" data-quiz-setup-reset="outroQuiz" hidden>おすすめの設定に戻す</button></p>
+      <div class="quiz-setup-start-sticky">
+        <p id="outro-quiz-start-error" class="error-message" hidden></p>
+        <button id="outro-quiz-start-button" class="primary-button" type="button">開始する</button>
+      </div>
     </section>
 
     <!-- ===== 一瞬チャレンジ（2026-08-30新設） =====
@@ -3911,7 +3954,12 @@
         </div>
       </div>
 
-      <p class="special-modes-intro">曲のランダムな位置から、本当に一瞬だけ音が流れます。回答候補が多いほど高難度です。全問正解でその条件をクリアしたことになります（タイムは記録されません）。</p>
+      <!-- 【2026-12-04 v437 操作の見直し】説明は1行にし、残りは［くわしいルール］へ。回答方式・正解発表の音は［詳細設定］（最初は閉じる。見出しに今の設定を出す） -->
+      <p class="special-modes-intro">曲のどこかが、本当に一瞬だけ流れます。</p>
+      <details class="quiz-setup-rules">
+        <summary>くわしいルール</summary>
+        <p>回答候補が多いほど高難度です。全問正解でその条件をクリアしたことになります（タイムは記録されません）。</p>
+      </details>
 
       <fieldset>
         <legend>出題数</legend>
@@ -3940,27 +3988,35 @@
         </div>
       </fieldset>
 
-      <fieldset>
-        <legend>回答方式（回答候補の数）</legend>
-        <div class="option-row">
-          <label><input type="radio" name="instant-challenge-answer-pool-size" value="4" checked> 4択</label>
-          <label><input type="radio" name="instant-challenge-answer-pool-size" value="10"> 10択</label>
-          <label><input type="radio" name="instant-challenge-answer-pool-size" value="all"> 全曲検索</label>
-        </div>
-      </fieldset>
+      <details class="quiz-setup-details" data-setup-details>
+        <summary><span class="quiz-setup-details-title">詳細設定</span><small class="quiz-setup-details-now" data-setup-summary></small></summary>
+        <fieldset>
+          <legend>回答方式（回答候補の数）</legend>
+          <div class="option-row">
+            <label><input type="radio" name="instant-challenge-answer-pool-size" value="4" checked> 4択</label>
+            <label><input type="radio" name="instant-challenge-answer-pool-size" value="10"> 10択</label>
+            <label><input type="radio" name="instant-challenge-answer-pool-size" value="all"> 全曲検索</label>
+          </div>
+        </fieldset>
 
-      <!-- 【2026-11-XX新設・本人指示：最優先1】lyrics-quiz-setup-screenの同じ設定と同じ理由。
-           オリジナル問題作成モードの一瞬チャレンジと同じ設定値を共有する。 -->
-      <fieldset>
-        <legend>正解発表の音源</legend>
-        <div class="option-row">
-          <label><input type="radio" name="instant-challenge-reveal-audio" value="on" checked> 正解発表で曲を再生する</label>
-          <label><input type="radio" name="instant-challenge-reveal-audio" value="off"> 曲を再生せず次へ進む</label>
-        </div>
-      </fieldset>
+        <!-- 【2026-11-XX新設・本人指示：最優先1】lyrics-quiz-setup-screenの同じ設定と同じ理由。
+             オリジナル問題作成モードの一瞬チャレンジと同じ設定値を共有する。 -->
+        <fieldset>
+          <legend>正解発表の音源</legend>
+          <div class="option-row">
+            <label><input type="radio" name="instant-challenge-reveal-audio" value="on" data-summary="正解発表で曲を再生" checked> 正解発表で曲を再生する</label>
+            <label><input type="radio" name="instant-challenge-reveal-audio" value="off" data-summary="曲を再生せず次へ"> 曲を再生せず次へ進む</label>
+          </div>
+        </fieldset>
+      </details>
 
-      <button id="instant-challenge-start-button" class="primary-button" type="button">開始する</button>
-      <p id="instant-challenge-start-error" class="error-message" hidden></p>
+      <!-- 【2026-12-04 v437 操作の見直し】設定は前回の値を覚える（js/quizSetupMemory.js）。［開始する］は長い画面でも下に貼り付く（css/quizSetup.css）。
+           開始できないときの案内（error-message）は、ボタンのすぐ上に出す（貼り付いたボタンと一緒に見えるように） -->
+      <p class="quiz-setup-reset-row"><button class="quiz-setup-reset" type="button" data-quiz-setup-reset="instantChallenge" hidden>おすすめの設定に戻す</button></p>
+      <div class="quiz-setup-start-sticky">
+        <p id="instant-challenge-start-error" class="error-message" hidden></p>
+        <button id="instant-challenge-start-button" class="primary-button" type="button">開始する</button>
+      </div>
     </section>
 
     <!-- 一瞬チャレンジ：問題画面。歌詞クイズの回答候補UI（一覧 or 検索付き一覧）をそのまま再利用する。 -->
@@ -4453,8 +4509,12 @@
         </fieldset>
         </div>
       </div>
-      <p id="party-battle-setup-error" class="error-message" hidden></p>
-      <button id="party-battle-setup-next-button" class="primary-button" type="button">開始前チェックへ</button>
+      <!-- 【2026-12-04 v437 操作の見直し】設定が長い画面なので、［開始前チェックへ］は下に貼り付いて、スクロールせずに押せる（css/quizSetup.css）。
+           設定は今までどおり前回の値を覚えている（js/partyBattleStorage.js） -->
+      <div class="quiz-setup-start-sticky">
+        <p id="party-battle-setup-error" class="error-message" hidden></p>
+        <button id="party-battle-setup-next-button" class="primary-button" type="button">開始前チェックへ</button>
+      </div>
     </section>
 
     <!-- パーティー対戦：「曲を選んで出題」の選曲画面。オリジナル問題作成モードの曲リスト（.song-select-row）と
@@ -6057,100 +6117,112 @@
       <!-- 4曲未満のときだけ表示する案内。既存の出題数案内と同じ見た目にする -->
       <p id="custom-quiz-min-notice" class="question-count-notice">クイズを作るには4曲以上選んでください</p>
 
-      <!-- 【2026-10-01改訂・本人指示：正解も不正解候補も同じ選択曲プールから生成されるため、
-           4曲だけ選ぶとほぼ毎回同じ4曲しか出ないバグを修正】以前は「選択した曲だけ／
-           全収録曲」の2択で、不正解候補（ダミー選択肢）の母集団を選んでいたが、「選択した曲
-           だけ」だと選択曲数が少ないほど毎回同じ顔ぶれになってしまっていた。正解の出題対象
-           （＝選んだ曲）と、不正解候補を含めた選択肢全体の母集団（＝カテゴリー）を分離し、
-           他のオンライン対戦と同じ3択のカテゴリーへ統一する（js/main.jsのbeginCustomQuiz()
-           等参照。fieldset自体のidは既存のプリセット保存機能との互換のため変更していない）。
-           歌詞クイズタイプでは使わない項目のため、そのときだけ非表示にする
-           （js/customQuizScreen.js参照、2026-08-29追加）。 -->
-      <fieldset id="custom-quiz-distractor-mode-fieldset">
-        <legend>カテゴリー（不正解候補を含む選択肢全体の母集団）</legend>
-        <div class="option-row">
-          <label><input type="radio" name="custom-quiz-distractor-mode" value="title-track" checked> 表題曲のみ</label>
-          <label><input type="radio" name="custom-quiz-distractor-mode" value="title-and-group"> 表題曲＋全員曲</label>
-          <label><input type="radio" name="custom-quiz-distractor-mode" value="all"> 全曲</label>
-        </div>
-      </fieldset>
+      <!-- 【2026-12-04 v437 操作の見直し】出題の細かい設定（選択肢の範囲・回答方式・再生時間・正解発表の音）は［詳細設定］へ入れて最初は閉じる。
+           見出しに今の設定を出す（js/quizSetupMemory.js の refreshSetupDetailsSummary。js/customQuizScreen.js が種類の切り替え・セットを開いたときに呼ぶ）。
+           中の fieldset の id・name は今までどおり（保存済みのセットとの互換のため） -->
+      <details id="custom-quiz-settings-details" class="quiz-setup-details" data-setup-details>
+        <summary><span class="quiz-setup-details-title">詳細設定</span><small class="quiz-setup-details-now" data-setup-summary></small></summary>
+        <!-- 【2026-10-01改訂・本人指示：正解も不正解候補も同じ選択曲プールから生成されるため、
+             4曲だけ選ぶとほぼ毎回同じ4曲しか出ないバグを修正】以前は「選択した曲だけ／
+             全収録曲」の2択で、不正解候補（ダミー選択肢）の母集団を選んでいたが、「選択した曲
+             だけ」だと選択曲数が少ないほど毎回同じ顔ぶれになってしまっていた。正解の出題対象
+             （＝選んだ曲）と、不正解候補を含めた選択肢全体の母集団（＝カテゴリー）を分離し、
+             他のオンライン対戦と同じ3択のカテゴリーへ統一する（js/main.jsのbeginCustomQuiz()
+             等参照。fieldset自体のidは既存のプリセット保存機能との互換のため変更していない）。
+             歌詞クイズタイプでは使わない項目のため、そのときだけ非表示にする
+             （js/customQuizScreen.js参照、2026-08-29追加）。 -->
+        <fieldset id="custom-quiz-distractor-mode-fieldset">
+          <legend>選択肢に出す曲の範囲（まちがいの選択肢もここから）</legend>
+          <div class="option-row">
+            <label><input type="radio" name="custom-quiz-distractor-mode" value="title-track" data-summary="選択肢：表題曲のみ" checked> 表題曲のみ</label>
+            <label><input type="radio" name="custom-quiz-distractor-mode" value="title-and-group" data-summary="選択肢：表題曲＋全員曲"> 表題曲＋全員曲</label>
+            <label><input type="radio" name="custom-quiz-distractor-mode" value="all" data-summary="選択肢：全曲"> 全曲</label>
+          </div>
+        </fieldset>
 
-      <!-- 【2026-08-29追加、本人指示（⑭）】歌詞クイズタイプのときだけ表示する回答方式
-           （回答候補の数）。既存の歌詞クイズ設定画面（#lyrics-quiz-setup-screen）と
-           全く同じ選択肢をそのまま流用する。 -->
-      <fieldset id="custom-quiz-answer-pool-size-fieldset" hidden>
-        <legend>回答方式（回答候補の数）</legend>
-        <div class="option-row">
-          <label><input type="radio" name="custom-quiz-answer-pool-size" value="4" checked> 4択</label>
-          <label><input type="radio" name="custom-quiz-answer-pool-size" value="10"> 10択</label>
-          <label><input type="radio" name="custom-quiz-answer-pool-size" value="30"> 30択</label>
-        </div>
-        <div class="option-row">
-          <label><input type="radio" name="custom-quiz-answer-pool-size" value="50"> 50択</label>
-          <label><input type="radio" name="custom-quiz-answer-pool-size" value="all"> 全曲検索</label>
-        </div>
-      </fieldset>
+        <!-- 【2026-08-29追加、本人指示（⑭）】歌詞クイズタイプのときだけ表示する回答方式
+             （回答候補の数）。既存の歌詞クイズ設定画面（#lyrics-quiz-setup-screen）と
+             全く同じ選択肢をそのまま流用する。 -->
+        <fieldset id="custom-quiz-answer-pool-size-fieldset" hidden>
+          <legend>回答方式（回答候補の数）</legend>
+          <div class="option-row">
+            <label><input type="radio" name="custom-quiz-answer-pool-size" value="4" checked> 4択</label>
+            <label><input type="radio" name="custom-quiz-answer-pool-size" value="10"> 10択</label>
+            <label><input type="radio" name="custom-quiz-answer-pool-size" value="30"> 30択</label>
+          </div>
+          <div class="option-row">
+            <label><input type="radio" name="custom-quiz-answer-pool-size" value="50"> 50択</label>
+            <label><input type="radio" name="custom-quiz-answer-pool-size" value="all"> 全曲検索</label>
+          </div>
+        </fieldset>
 
-      <!-- 【2026-11-XX新設・本人指示：最優先1】歌詞クイズタイプのときだけ表示する、
-           正解発表の音源ON/OFF。通常の#lyrics-quiz-setup-screenと同じ設定値を共有する
-           （js/revealAudioPreference.js参照）。オリジナル問題作成モードはこの設定に
-           関わらず、これまでどおり称号・実績の対象外のまま（js/main.js参照）。 -->
-      <fieldset id="custom-quiz-lyrics-reveal-audio-fieldset" hidden>
-        <legend>正解発表の音源</legend>
-        <div class="option-row">
-          <label><input type="radio" name="custom-quiz-lyrics-reveal-audio" value="on" checked> 正解発表で曲を再生する</label>
-          <label><input type="radio" name="custom-quiz-lyrics-reveal-audio" value="off"> 曲を再生せず次へ進む</label>
-        </div>
-      </fieldset>
+        <!-- 【2026-11-XX新設・本人指示：最優先1】歌詞クイズタイプのときだけ表示する、
+             正解発表の音源ON/OFF。通常の#lyrics-quiz-setup-screenと同じ設定値を共有する
+             （js/revealAudioPreference.js参照）。オリジナル問題作成モードはこの設定に
+             関わらず、これまでどおり称号・実績の対象外のまま（js/main.js参照）。 -->
+        <fieldset id="custom-quiz-lyrics-reveal-audio-fieldset" hidden>
+          <legend>正解発表の音源</legend>
+          <div class="option-row">
+            <label><input type="radio" name="custom-quiz-lyrics-reveal-audio" value="on" data-summary="正解発表で曲を再生" checked> 正解発表で曲を再生する</label>
+            <label><input type="radio" name="custom-quiz-lyrics-reveal-audio" value="off" data-summary="曲を再生せず次へ"> 曲を再生せず次へ進む</label>
+          </div>
+        </fieldset>
 
-      <!-- 【2026-08-30追加、本人指示（後半②）】一瞬チャレンジタイプのときだけ表示する
-           再生時間・回答方式。既存の一瞬チャレンジ設定画面（#instant-challenge-setup-screen）と
-           全く同じ選択肢をそのまま流用する（回答方式は歌詞クイズより少ない4/10/全曲の3段階）。 -->
-      <fieldset id="custom-quiz-instant-duration-fieldset" hidden>
-        <legend>再生時間</legend>
-        <div class="option-row">
-          <label><input type="radio" name="custom-quiz-instant-play-duration" value="1.5" checked> 1.5秒</label>
-          <label><input type="radio" name="custom-quiz-instant-play-duration" value="1"> 1秒</label>
-          <label><input type="radio" name="custom-quiz-instant-play-duration" value="0.5"> 0.5秒</label>
-        </div>
-      </fieldset>
-      <fieldset id="custom-quiz-instant-answer-pool-size-fieldset" hidden>
-        <legend>回答方式（回答候補の数）</legend>
-        <div class="option-row">
-          <label><input type="radio" name="custom-quiz-instant-answer-pool-size" value="4" checked> 4択</label>
-          <label><input type="radio" name="custom-quiz-instant-answer-pool-size" value="10"> 10択</label>
-          <label><input type="radio" name="custom-quiz-instant-answer-pool-size" value="all"> 全曲検索</label>
-        </div>
-      </fieldset>
+        <!-- 【2026-08-30追加、本人指示（後半②）】一瞬チャレンジタイプのときだけ表示する
+             再生時間・回答方式。既存の一瞬チャレンジ設定画面（#instant-challenge-setup-screen）と
+             全く同じ選択肢をそのまま流用する（回答方式は歌詞クイズより少ない4/10/全曲の3段階）。 -->
+        <fieldset id="custom-quiz-instant-duration-fieldset" hidden>
+          <legend>再生時間</legend>
+          <div class="option-row">
+            <label><input type="radio" name="custom-quiz-instant-play-duration" value="1.5" checked> 1.5秒</label>
+            <label><input type="radio" name="custom-quiz-instant-play-duration" value="1"> 1秒</label>
+            <label><input type="radio" name="custom-quiz-instant-play-duration" value="0.5"> 0.5秒</label>
+          </div>
+        </fieldset>
+        <fieldset id="custom-quiz-instant-answer-pool-size-fieldset" hidden>
+          <legend>回答方式（回答候補の数）</legend>
+          <div class="option-row">
+            <label><input type="radio" name="custom-quiz-instant-answer-pool-size" value="4" checked> 4択</label>
+            <label><input type="radio" name="custom-quiz-instant-answer-pool-size" value="10"> 10択</label>
+            <label><input type="radio" name="custom-quiz-instant-answer-pool-size" value="all"> 全曲検索</label>
+          </div>
+        </fieldset>
 
-      <!-- 【2026-11-XX新設・本人指示：最優先1】一瞬チャレンジタイプのときだけ表示する、
-           正解発表の音源ON/OFF。通常の#instant-challenge-setup-screenと同じ設定値を共有する。 -->
-      <fieldset id="custom-quiz-instant-reveal-audio-fieldset" hidden>
-        <legend>正解発表の音源</legend>
-        <div class="option-row">
-          <label><input type="radio" name="custom-quiz-instant-reveal-audio" value="on" checked> 正解発表で曲を再生する</label>
-          <label><input type="radio" name="custom-quiz-instant-reveal-audio" value="off"> 曲を再生せず次へ進む</label>
-        </div>
-      </fieldset>
+        <!-- 【2026-11-XX新設・本人指示：最優先1】一瞬チャレンジタイプのときだけ表示する、
+             正解発表の音源ON/OFF。通常の#instant-challenge-setup-screenと同じ設定値を共有する。 -->
+        <fieldset id="custom-quiz-instant-reveal-audio-fieldset" hidden>
+          <legend>正解発表の音源</legend>
+          <div class="option-row">
+            <label><input type="radio" name="custom-quiz-instant-reveal-audio" value="on" data-summary="正解発表で曲を再生" checked> 正解発表で曲を再生する</label>
+            <label><input type="radio" name="custom-quiz-instant-reveal-audio" value="off" data-summary="曲を再生せず次へ"> 曲を再生せず次へ進む</label>
+          </div>
+        </fieldset>
+      </details>
 
       <!-- セット名・メモ・保存ボタン。新規作成・既存プリセットを開いた場合の両方で表示する。
            既存プリセットを開いた場合はその内容で欄を埋め、ボタン文言を「上書き保存する」に
            切り替える（js/customQuizScreen.jsが行う）。 -->
       <div id="custom-quiz-save-section">
         <label class="custom-quiz-field">
-          <span>セット名</span>
+          <span>セット名（空欄なら自動で付きます）</span>
           <input type="text" id="custom-quiz-name-input" placeholder="例：8周年ライブ セトリ">
         </label>
         <label class="custom-quiz-field">
           <span>メモ（任意）</span>
           <textarea id="custom-quiz-memo-input" rows="3" placeholder="例：ライブ予習"></textarea>
         </label>
-        <!-- セット名が未入力のまま保存しようとしたときだけ表示する案内。普段は空・非表示 -->
+        <!-- 【2026-12-04 v437】セット名は空欄のまま保存できる（自動で「イントロのセット（4曲・12/4）」のような名前が付く）ので、
+             この案内はもう出さない。古い呼び出しとの互換のため、要素だけ残す -->
         <p id="custom-quiz-name-error" class="error-message" hidden>セット名を入力してください</p>
-        <button id="custom-quiz-save-button" class="secondary-button" type="button">セットを保存する</button>
       </div>
 
-      <button id="custom-quiz-start-button" class="primary-button" type="button">この曲でクイズを始める</button>
+      <!-- 【2026-12-04 v437 操作の見直し】［セットを保存する］［この曲でクイズを始める］は、曲の一覧が長くても下に貼り付く帯に置く
+           （曲を選んだら、そのまま押せる。以前は一覧のいちばん下まで3回ほどスクロールしていた）。選んだ曲の数も帯に出す -->
+      <div class="quiz-setup-start-sticky custom-quiz-action-bar">
+        <p class="custom-quiz-action-bar-count" id="custom-quiz-action-bar-count" aria-live="polite">曲を4曲以上選んでください</p>
+        <button id="custom-quiz-save-button" class="secondary-button" type="button">セットを保存する</button>
+        <button id="custom-quiz-start-button" class="primary-button" type="button">この曲でクイズを始める</button>
+      </div>
 
       <!-- 既存プリセットを開いているときだけ表示する複製の入口。普段はhidden -->
       <button id="custom-quiz-duplicate-button" class="rules-link" type="button" hidden>複製する</button>
@@ -7399,13 +7471,13 @@
 
       <h3>🎧イントロクイズ／🔀ランダム再生クイズ／🎬アウトロクイズ／⚡一瞬チャレンジ</h3>
       <p>一覧から好きな曲にチェックを入れます。4択クイズを作るには、最低4曲選ぶ必要があります。イントロクイズは曲の頭から、ランダム再生クイズは曲の中のランダムな位置から、アウトロクイズは曲の最後5秒から、一瞬チャレンジはごく一瞬だけ再生される点が違います。</p>
-      <p><strong>カテゴリー（選択肢の母集団）について：</strong>不正解の選択肢を含む4択全体の母集団を、表題曲のみ／表題曲＋全員曲／全曲から選べます。似た曲同士を聞き分けたいときは範囲を狭く、難しくしたいときは広くするのがおすすめです。</p>
+      <p><strong>選択肢に出す曲の範囲（［詳細設定］の中）について：</strong>まちがいの選択肢も含めた4択の曲を、表題曲のみ／表題曲＋全員曲／全曲のどの範囲から出すかを選べます。似た曲同士を聞き分けたいときは範囲を狭く、難しくしたいときは広くするのがおすすめです。</p>
 
       <h3>📝歌詞クイズ</h3>
       <p>一覧から好きな曲にチェックを入れます（最低4曲）。既存の歌詞クイズと同じヒント・回答方式で出題されます。<strong>回答方式（回答候補の数）について：</strong>4択・10択・30択・50択・全曲検索から選べます。数が多いほど、検索して探す形式になります。</p>
 
       <h3>セットの保存について</h3>
-      <p>作成したセットは名前を付けて保存でき、この一覧からいつでも呼び出して繰り返し遊べます。5つの出題形式は、それぞれ別々の一覧として保存・管理されます（イントロで作ったセットが、歌詞クイズの一覧に混ざることはありません）。</p>
+      <p>作成したセットは保存でき、この一覧からいつでも呼び出して繰り返し遊べます（名前は空欄でもよく、そのときは「イントロのセット（4曲・12/4）」のように自動で付きます）。5つの出題形式は、それぞれ別々の一覧として保存・管理されます（イントロで作ったセットが、歌詞クイズの一覧に混ざることはありません）。</p>
 
       <h3>このモードの結果について</h3>
       <p>この結果は、どの出題形式でもプレイ履歴には「オリジナル問題」として残りますが、自己ベスト・称号・苦手曲の判定には反映されません。</p>
@@ -7424,8 +7496,8 @@
       <h3>曲を選ぶ</h3>
       <p>一覧から好きな曲にチェックを入れます。4択クイズを作るには、最低4曲選ぶ必要があります。</p>
 
-      <h3>カテゴリーについて（イントロ／ランダム再生／アウトロ／一瞬タイプ）</h3>
-      <p>不正解の選択肢を含む4択全体の母集団を、表題曲のみ／表題曲＋全員曲／全曲から選べます。似た曲同士を聞き分けたいときは範囲を狭く、難しくしたいときは広くするのがおすすめです。</p>
+      <h3>選択肢に出す曲の範囲について（［詳細設定］の中。イントロ／ランダム再生／アウトロ／一瞬タイプ）</h3>
+      <p>まちがいの選択肢も含めた4択の曲を、表題曲のみ／表題曲＋全員曲／全曲のどの範囲から出すかを選べます。似た曲同士を聞き分けたいときは範囲を狭く、難しくしたいときは広くするのがおすすめです。</p>
 
       <h3>回答方式について（歌詞クイズタイプ）</h3>
       <p>回答候補の数（4択／10択／30択／50択／全曲検索）を選べます。既存の歌詞クイズと同じ仕組みで出題されます。</p>

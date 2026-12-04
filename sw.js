@@ -58,6 +58,7 @@ const APP_SHELL_FILES = [
   "./css/karaokeStage.css",
   "./css/callSpectacle.css",
   "./css/songPick.css", // 【2026-11-01 r8-music】曲を選んで再生
+  "./css/quizSetup.css", // 【2026-12-04 v437 操作の見直し】設定画面の詳細設定・貼り付く［開始する］
   "./css/guides.css", // 【2026-10-31追加】遊び方・機能ガイド／ゲームの遊び方・記録
   "./css/oshiBadgeTiers.css", // 【2026-11-01追加】特別な称号の勲章（4段階）
   "./js/homeScreen.js",
@@ -198,6 +199,7 @@ const APP_SHELL_FILES = [
   "./js/lyricsQuizScore.js",
   "./js/lyricsQuizScreen.js",
   "./js/revealAudioPreference.js",
+  "./js/quizSetupMemory.js", // 【2026-12-04 v437 操作の見直し】設定画面の前回の設定
   "./js/quizModeLabel.js",
   "./js/seededRandom.js",
   "./js/bitCode.js",

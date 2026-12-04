@@ -87,6 +87,29 @@ export const CUSTOM_QUIZ_TYPE = {
   INSTANT_CHALLENGE: "instantChallenge",
 };
 
+// 【2026-12-04 v437 操作の見直し】セット名を空欄のまま保存したときに付ける名前（純粋関数）。
+// 例：「イントロのセット（4曲・12/4）」。同じ名前のセットがすでにあれば、後ろに「 2」「 3」…を付けて区別する。
+// quizType：CUSTOM_QUIZ_TYPE の値／songCount：選んだ曲の数／date：保存した日（Date）／existingNames：今あるセットの名前の並び
+const DEFAULT_PRESET_TYPE_LABELS = {
+  intro: "イントロ",
+  randomPlayback: "ランダム再生",
+  lyricsQuiz: "歌詞クイズ",
+  outroQuiz: "アウトロ",
+  instantChallenge: "一瞬チャレンジ",
+};
+export function buildDefaultPresetName(quizType, songCount, date = new Date(), existingNames = []) {
+  const typeLabel = DEFAULT_PRESET_TYPE_LABELS[quizType] ?? DEFAULT_PRESET_TYPE_LABELS.intro;
+  const day = date instanceof Date && !Number.isNaN(date.getTime()) ? `・${date.getMonth() + 1}/${date.getDate()}` : "";
+  const base = `${typeLabel}のセット（${Number(songCount) || 0}曲${day}）`;
+  const used = new Set(existingNames);
+  if (!used.has(base)) return base;
+  for (let n = 2; n < 1000; n++) {
+    const candidate = `${base} ${n}`;
+    if (!used.has(candidate)) return candidate;
+  }
+  return base;
+}
+
 // 保存済みデータ（古い形式を含む）を、常に完全な形へ正規化する。
 // ・quizTypeが無ければ"intro"（既存プリセットの後方互換）
 // ・answerPoolSizeValueが無ければ"4"（歌詞クイズ以外では使わない値だが、
