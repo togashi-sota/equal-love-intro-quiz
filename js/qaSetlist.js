@@ -181,13 +181,20 @@ function answerSetlistOf(raw, normalized, year, today, memberNames = []) {
       return { status: "notFound", intent: "setlist", reason: missing.reason, text: missing.text, details: missing.details, evidence: [evidence()], links: show.liveId ? [{ label: "ライブページで見る", target: { kind: "liveHub", view: "history", liveId: show.liveId } }] : [], selectedLiveId: show.key };
     }
     // 【R16】そのライブで歌った曲を、曲の条件（初披露・センター・何枚目のシングル・種類・≠ME のカバー）で絞る
-    const filtered = answerShowSongFilter(show, selection.perfs, raw, memberNames);
+    // 【R26】「アンコールで歌われた曲のうち」「本編で歌った曲の中で」：絞る前に、その区分の曲だけにする
+    const sectionWanted = /(Wアンコール|ダブルアンコール)(で|の中|中|に|では)(歌|披露|やっ)/.test(raw) ? "double-encore" : /アンコール(で|の中|中|に|では)(歌|披露|やっ)/.test(raw) ? "encore" : /本編(で|の中|中|に|では)(歌|披露|やっ)/.test(raw) ? "main" : null;
+    const sectionPerfs = sectionWanted ? selection.perfs.map((perf) => ({ ...perf, items: perf.items.filter((item) => item.order <= 0 || item.section === sectionWanted) })) : null;
+    const filtered = (sectionPerfs && sectionPerfs.every((perf) => perf.items.some((item) => item.order > 0)) ? answerShowSongFilter(show, sectionPerfs, raw, memberNames) : null) ?? answerShowSongFilter(show, selection.perfs, raw, memberNames);
     if (filtered) return filtered;
     return answerSetlistForPerformances(selection.perfs, raw, today);
   }
   // 【R16】ライブが2〜6つに当たる（「卒コンのセトリ」）：曲順のあるライブを候補にする（ほかの手がかりで1つに決めない）
-  if (shows.length >= 2 && shows.length <= 6 && !year) {
-    const withPerfs = shows.filter((show) => show.perfs.length);
+  // 【R26】曲順の無いライブ（ツアーのほかの会場）がまざって7つ以上になっても、曲順のあるライブが2〜6つなら候補にする（「8周年記念ツアーの1曲目」）
+  const withPerfsAll = shows.filter((show) => show.perfs.length);
+  // 日の言葉（初日・最終日・N日目）があるときは、曲順の無いライブ（ツアーの初日の会場など）を指しているかもしれないので広げない
+  const dayWord = /初日|最終日|千秋楽|ファイナル|[0-9]日目|DAY\s*[0-9]/i.test(raw);
+  if (shows.length >= 2 && (shows.length <= 6 || (withPerfsAll.length <= 6 && shows.length <= 12 && !dayWord)) && !year) {
+    const withPerfs = withPerfsAll;
     if (withPerfs.length >= 2) {
       return {
         status: "candidates",
@@ -195,7 +202,13 @@ function answerSetlistOf(raw, normalized, year, today, memberNames = []) {
         text: `当てはまるライブが${withPerfs.length}つあります。どれのことですか？`,
         details: [],
         // 【R18】選んだら、元の質問（raw）をそのライブに決めてもう一度答える（bind）
-        candidates: withPerfs.map((show) => ({ label: `${show.title}（${formatDate(show.startDate)}）`, question: `${show.title.replace(/[「」『』]/g, " ")}のセトリ`.replace(/\s+/g, " "), rerun: raw, bind: { type: "live", id: show.key }, date: show.startDate, dates: [...new Set([show.startDate, show.endDate, ...show.perfs.map((perf) => perf.date)].filter(Boolean))] })),
+        // 【R26】会場の名前が題名に無いときは、候補に会場も書く（「IGアリーナのほう」「2番目に出てきた会場」で選べるように）
+        // 会場の言葉でライブを選んだときは、その会場の公演の日を書く（ツアーの初日ではなく）
+        candidates: withPerfs.map((show) => {
+          const atVenue = terms.length ? selectShowPerformances(show, raw, { venueTerms: terms }).perfs : [];
+          const shown = atVenue.length && atVenue.length < show.perfs.length ? atVenue : show.perfs;
+          return { show, shown, venues: [...new Set(shown.map((perf) => perf.venue).filter((venue) => venue && !show.title.includes(venue)))].slice(0, 2), date: shown === show.perfs ? show.startDate : shown[0].date };
+        }).map(({ show, venues, date }) => ({ label: `${show.title}（${venues.map((venue) => `${venue}・`).join("")}${formatDate(date)}）`, question: `${show.title.replace(/[「」『』]/g, " ")}のセトリ`.replace(/\s+/g, " "), rerun: raw, bind: { type: "live", id: show.key }, date: show.startDate, dates: [...new Set([show.startDate, show.endDate, ...show.perfs.map((perf) => perf.date)].filter(Boolean))] })),
         evidence: [evidence()],
         links: [],
       };
@@ -582,9 +595,10 @@ export function answerSetlistForPerformances(list, raw, today) {
     }
   }
   if (position) {
-    const item = position.kind === "last" ? perf.items.filter((entry) => entry.order > 0).at(-1) : perf.items.find((entry) => entry.order === position.order);
-    // 【R16】最後の曲がファンの資料にしか無い行なら、公式・報道で確かめられた最後の曲も分けて書く
-    const confirmedLast = position.kind === "last" && item?.referenceOnly ? perf.items.filter((entry) => entry.order > 0 && !entry.referenceOnly).at(-1) : null;
+    // 【R26】最後の曲は、公式・報道で確かめられた曲順の最後（ファンの資料にしか無い行は答えにせず、詳しくに書く）
+    const lastAny = position.kind === "last" ? perf.items.filter((entry) => entry.order > 0).at(-1) : null;
+    const item = position.kind === "last" ? (perf.items.filter((entry) => entry.order > 0 && !entry.referenceOnly).at(-1) ?? lastAny) : perf.items.find((entry) => entry.order === position.order);
+    const referenceAfter = position.kind === "last" && lastAny?.referenceOnly && item && item !== lastAny ? lastAny : null;
     if (item) {
       const note = songNote(item);
       return {
@@ -596,7 +610,7 @@ export function answerSetlistForPerformances(list, raw, today) {
         setlistItem: { perfId: perf.id, order: item.order },
         text: `${perfLabel(perf)}（${formatDate(perf.date)}）の${position.kind === "last" ? "最後の曲" : `${position.order}曲目`}は「${item.title}」です${item.referenceOnly ? "（ファンの資料のみ）" : ""}${/センター|誰が|だれが/.test(raw) && note ? `（${note}）` : ""}。`,
         // 【R24】1曲を聞いた答えには、曲順の全体（本編の全部の曲）を並べない（答えの曲が埋もれる）。全体は［セットリストを見る］で開ける
-        details: [confirmedLast ? `公式・報道で確かめられた曲順では、最後は「${confirmedLast.title}」（${confirmedLast.order}曲目）です。「${item.title}」はファンの資料にだけある行です。` : null, note || null].filter(Boolean),
+        details: [referenceAfter ? `※ファンの資料では、このあとに「${referenceAfter.title}」（${referenceAfter.order}曲目）があります（公式・報道では確かめられていない行です）。` : null, note || null].filter(Boolean),
         coverage: setlistLines(perf).slice(0, 1),
         candidates: others.map((other) => ({ label: `${perfLabel(other)}のセトリ`, question: `${other.title} ${other.dayLabel ?? ""}のセトリ`.replace(/\s+/g, " ") })),
         evidence: [{ ...evidence(), urls: (perf.sources ?? []).map((source) => source.url).slice(0, 2) }],

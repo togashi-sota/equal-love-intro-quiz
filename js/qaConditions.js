@@ -15,6 +15,7 @@ import { computeAge } from "./memberAge.js";
 import { getCalendarSnapshot } from "./calendarData.js";
 import { normalizeTerm } from "./qaText.js";
 import { makeResultSet, songItems, memberItems, tvItems } from "./qaResultSet.js";
+import { matchLiveShows } from "./qaLiveShows.js";
 
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
 const nameOf = (id) => MEMBER_BY_ID.get(id)?.name ?? id;
@@ -344,7 +345,12 @@ function answerSongFilter(memberIds, period, raw) {
   const digitalOnly = /配信限定|配信シングル|デジタルシングル/.test(raw);
   const titleOnly = !digitalOnly && (/表題曲|シングル曲|シングルの表題|タイトル曲/.test(raw) || (/シングル/.test(raw) && !/カップリング/.test(raw)));
   // 【R16】「髙松瞳以外がセンター」：その人がセンターに入っていない曲（センターの登録がある曲だけ）
-  const excluded = /以外|じゃない|ではない|を除/.test(raw) && names.length === 1;
+  // 【R26】否定の言葉が、その人の名前・センターのすぐあとにあるときだけ（「ラストノート以外」のように、ほかの言葉の否定は人の否定にしない）
+  const negationAt = /以外|じゃない|ではない|を除/.exec(raw);
+  const beforeNegation = negationAt ? normalizeTerm(raw.slice(Math.max(0, negationAt.index - 10), negationAt.index)) : "";
+  // 否定の言葉のすぐ前が、その人の名前（の終わり）か「センター」のときだけ（「センターの表題曲以外」は人の否定ではない）
+  const nameKey = normalizeTerm(names[0] ?? "");
+  const excluded = Boolean(negationAt) && names.length === 1 && (/せんたー(が|は)?$/.test(beforeNegation) || beforeNegation.endsWith(nameKey) || (nameKey.length >= 2 && beforeNegation.endsWith(nameKey.slice(-2))) || (/[一-龯]/.test(nameKey.slice(-1)) && beforeNegation.endsWith(nameKey.slice(-1))) || /(さん|ちゃん)$/.test(beforeNegation));
   let list = excluded
     ? SONGS.filter((song) => (song.center ?? []).length && !song.center.includes(names[0]) && song.category !== CATEGORY.SPECIAL)
     : SONGS.filter((song) => names.every((name) => (song.center ?? []).includes(name)));
@@ -539,7 +545,8 @@ export function answerByConditions(parsed, today) {
     return answerTvFilter(memberIds, period, raw, today);
   }
   // 4. セトリの部分 × 期間（「2023年のセットリストでアンコールに歌った曲」）
-  if (period && !memberIds.length && /セトリ|セットリスト|歌った|やった曲|披露|曲目|最後の曲|一発目|1発目/.test(raw) && /アンコール|オープニング|\d+曲目|一曲目|最初の曲|最後の曲|ラストの曲|一発目|1発目/.test(raw) && !/DAY|日目|最終日|初日|周年|ツアー|ドーム|アリーナ|スタジアム|ホール|武道館|国立|フェス/.test(raw)) {
+  if (period && !memberIds.length && /セトリ|セットリスト|歌った|やった曲|披露|曲目|最後の曲|一発目|1発目/.test(raw) && /アンコール|オープニング|\d+曲目|一曲目|最初の曲|最後の曲|ラストの曲|一発目|1発目/.test(raw) && !/DAY|日目|最終日|初日|周年|ツアー|ドーム|アリーナ|スタジアム|ホール|武道館|国立|フェス/.test(raw) && !matchLiveShows(raw).terms.length) {
+    // 【R26】ライブの名前・会場で1つのライブに決まる質問（「夏祭り（パシフィコ横浜・2023年）の5番目」）は、期間の質問にしない
     return answerSetlistSectionInPeriod(period, raw);
   }
   return null;

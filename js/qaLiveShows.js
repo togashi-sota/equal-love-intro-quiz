@@ -158,6 +158,19 @@ export function setBoundShow(key, perfId = null) {
   boundPerfId = perfId ?? null;
 }
 
+// 【R26】言葉が、相手の文の中の言葉（2文字以上・1つは3文字以上・2〜3個）に左から切り分けられるか（「代々木第一体育館」と「国立代々木競技場 第一体育館」）
+function coveredByPieces(chunk, search) {
+  const used = [];
+  for (let at = 0; at < chunk.length;) {
+    let length = Math.min(chunk.length - at, 16);
+    while (length >= 2 && !search.includes(chunk.slice(at, at + length))) length -= 1;
+    if (length < 2) return false;
+    used.push(chunk.slice(at, at + length));
+    at += length;
+  }
+  return used.length >= 2 && used.length <= 3 && used.some((piece) => piece.length >= 3);
+}
+
 export function matchLiveShows(rawText, options = {}) {
   // 【R18】頭のつなぎの言葉（「じゃあ、」「ちなみに」「話変わるけど」）は、ライブの名前を探す言葉にしない
   const cleaned = String(rawText ?? "").normalize("NFKC").replace(/^(じゃあ|じゃ|では|それじゃあ|ちなみに|ところで|話は変わるけど|話変わるけど|話変わって|あと)[、,\s]*/, "");
@@ -218,6 +231,19 @@ function matchLiveShowsFree(rawText, { year = null, memberNames = [] } = {}) {
         // 手がかりになるかたまりだけ（漢字2文字以上・カタカナや英数字3文字以上）。「好き」「娘」のような普通の言葉で題名に当てない
         const strongEnough = (chunk) => (chunk.match(/[一-龯々]/g) ?? []).length >= 2 || /[ァ-ヶーa-z0-9ぁ-ん]{3,}/.test(chunk) && /[a-z0-9]|[ァ-ヶ]{2,}|ー/.test(chunk);
         hit = toChunks(rest).filter(strongEnough).sort((a, b) => b.length - a.length).find((chunk) => list.some((show) => show.search.includes(chunk)));
+        // 【R26】3回目：言い方の順・間の言葉が違う会場の名前（「代々木第一体育館」→「国立代々木競技場 第一体育館」）：
+        // かたまりを、ライブの名前・会場の中にある言葉（2文字以上・1つは3文字以上）に左から切り分けて、全部が同じライブに入っていれば当たり
+        if (!hit) {
+          for (const chunk of toChunks(rest).filter((entry) => entry.length >= 5 && (entry.match(/[一-龯々ァ-ヶ]/g) ?? []).length >= 4).sort((a, b) => b.length - a.length)) {
+            const covered = list.filter((show) => coveredByPieces(chunk, show.search));
+            if (covered.length) {
+              list = covered;
+              terms.push(chunk);
+              matched = true;
+              break;
+            }
+          }
+        }
       }
       if (hit) {
         list = list.filter((show) => show.search.includes(hit));
@@ -308,7 +334,9 @@ export function selectShowPerformances(show, rawText, { venueTerms = [], lastPer
   let perfs = show.perfs.slice();
   let unverified = show.unverified.slice();
   if (venueTerms.length) {
-    const textOf = (perf) => normalizeTerm(`${perf.venue ?? ""} ${perf.title}`);
+    const venueText = (perf) => normalizeTerm(`${perf.venue ?? ""} ${perf.title}`);
+    // 【R26】言い方の順・間の言葉が違う会場の名前も、同じ会場とみなす（「代々木第一体育館」）
+    const textOf = (perf) => `${venueText(perf)} ${venueTerms.filter((term) => term.length >= 5 && coveredByPieces(term, venueText(perf))).join(" ")}`;
     // 【R18】ライブの名前の言葉（全部の公演に当たる）は絞り込みに使わず、会場の言葉（一部の公演に当たる）で絞る（「Timeless Talesの代々木2日目」）
     const narrowing = venueTerms.filter((term) => { const n = perfs.filter((perf) => textOf(perf).includes(term)).length; return n > 0 && n < perfs.length; });
     const byVenue = narrowing.length ? perfs.filter((perf) => narrowing.every((term) => textOf(perf).includes(term))) : perfs.filter((perf) => venueTerms.some((term) => textOf(perf).includes(term)));

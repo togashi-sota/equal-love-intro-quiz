@@ -75,14 +75,46 @@ const spotsContaining = (word) => {
   const key = normalizeTerm(word);
   return key.length >= 2 ? SPOTS.filter((spot) => normalizeTerm(`${spot.name}${spot.city}`).includes(key)) : [];
 };
-const LOC_WORD = /ロケ地|ロケ(し|を|で)|撮影(地|場所|され|した|して|の場所)|で撮(っ|影|ら)|撮った(場所|所)|撮られ|聖地|巡礼/;
+// 【R26】「（場所）でMVを撮った曲」「撮影したMV」も撮影した場所の言い方
+const LOC_WORD = /ロケ地|ロケ(し|を|で)|撮影(地|場所|され|した|して|の場所)|で撮(っ|影|ら)|撮った(場所|所)|撮られ|聖地|巡礼|で(MV|PV|ミュージックビデオ)(を|が)?(撮|撮影)/i;
 const ASKS_SONG = /(MV|曲)(は|って)?[？?]?$|何の曲|なんの曲|何て曲|なんて曲|どの曲|どれ|どのMV|どんなMV|何のMV|なんのMV|曲(は|って|を|が)|MV(って|は|が|も)?(ある|あります|ありますか)|あるの|ある[？?]|教えて|知りたい/i;
 const ASKS_IS_SEICHI = /聖地(なの|なん|です|って|か|に(なって|登録))/;
 const ASKS_COUNT = /何か所|何箇所|何カ所|何ヶ所|何ケ所|いくつ|何個/;
-const ASKS_ACCESS = /行き方|アクセス|どうやって行|行きたい|行ける|行っていい|訪問|見学/;
+// 【R26】聖地の場所の種類の言い方（索引の kind）
+const SPOT_KIND_WORDS = [
+  { re: /ライブ会場|ライブ(を)?(した|やった|やってる)|ライブの会場|コンサート会場|公演会場/, kinds: ["ライブ会場"], label: "ライブ会場" },
+  { re: /お店|飲食店|ご飯|ごはん|食べ|レストラン|グルメ/, kinds: ["お店", "飲食店", "カフェ", "コラボ店舗"], label: "お店" },
+  { re: /カフェ/, kinds: ["カフェ"], label: "カフェ" },
+  { re: /温泉/, kinds: ["温泉"], label: "温泉" },
+  { re: /観光地|観光スポット/, kinds: ["観光地"], label: "観光地" },
+  { re: /イベント会場/, kinds: ["イベント会場"], label: "イベント会場" },
+];
+const ASKS_ACCESS = /行き方|アクセス|どうやって行|行きたい|行ける|行っていい|行ってみたい|訪ねたい|訪問|見学|巡礼したい|めぐりたい|巡りたい/;
+
+// 【R26】場所を指す言葉（「その県」「そこ」「その場所」）を、前の答えの場所に置きかえる（前の答えに県・聖地の名前がちょうど1つあるときだけ）
+// previous：{ text（前の答えの文）} ／ 戻り値：null ／ { text（置きかえた質問）, place }
+const PREF_POINTER = /(その|この|同じ)(県|都道府県)/;
+const SPOT_POINTER = /そこ|その場所|そのロケ地|その撮影地|その聖地|そのスポット/;
+export function resolvePlacePointer(rawText, previous) {
+  const text = String(rawText ?? "").normalize("NFKC");
+  const before = String(previous?.text ?? "").normalize("NFKC");
+  if (!before) return null;
+  const prefPointer = PREF_POINTER.exec(text);
+  if (prefPointer) {
+    const prefs = ALL_PREFECTURES.filter((pref) => before.includes(pref));
+    return prefs.length === 1 ? { text: text.replace(prefPointer[0], prefs[0]), place: prefs[0] } : null;
+  }
+  const spotPointer = SPOT_POINTER.exec(text);
+  if (!spotPointer) return null;
+  // 名前がそのまま書かれている聖地（ほかの聖地の名前の一部でないもの）
+  const named = SPOTS.filter((spot) => before.includes(spot.name.normalize("NFKC")));
+  const spots = named.filter((spot) => !named.some((other) => other !== spot && other.name.includes(spot.name)));
+  return spots.length === 1 ? { text: text.replace(spotPointer[0], spots[0].name), place: spots[0].name } : null;
+}
 
 // 戻り値：答えの形 ／ null（聖地の質問ではない・場所が決まらない）
-export function answerSeichiQuestion(rawText, { songIds = [], memberIds = [] } = {}) {
+// 【R26】excludeSongIds：「ほかにも」「ほかの曲」のとき、前の答えの曲を除く
+export function answerSeichiQuestion(rawText, { songIds = [], memberIds = [], excludeSongIds = [] } = {}) {
   const text = String(rawText ?? "").normalize("NFKC");
   // 撮影した場所・聖地の言葉がある質問だけ（「MVが出ていた曲」「MVを監督した」のような、場所でない MV の質問には使わない）
   if (!LOC_WORD.test(text)) return null;
@@ -124,6 +156,16 @@ export function answerSeichiQuestion(rawText, { songIds = [], memberIds = [] } =
   }
   // 1)・2) 場所から
   if (songIds.length) return null;
+  // 【R26】県・市で絞った聖地を、場所の種類（ライブ会場・お店・温泉・観光地…）でさらに絞る（「千葉県の聖地でライブ会場のところは？」）
+  const kindAsk = SPOT_KIND_WORDS.find((entry) => entry.re.test(text));
+  const areaForKind = kindAsk && /聖地|巡礼|スポット/.test(text) ? readArea(text) : null;
+  if (kindAsk && areaForKind) {
+    const inArea = areaForKind.prefecture ? SPOTS.filter((spot) => spot.prefecture === areaForKind.prefecture) : areaForKind.spots ?? [];
+    const label = areaForKind.prefecture ?? areaForKind.city;
+    const hits = inArea.filter((spot) => kindAsk.kinds.includes(spot.kind));
+    if (!hits.length) return { status: "notFound", intent: "seichiAreaKind", reason: "noData", text: `${label}の聖地に、${kindAsk.label}として登録されている場所はありません（聖地巡礼の記録）。`, ...base };
+    return { status: "answer", intent: "seichiAreaKind", text: `${label}の聖地で${kindAsk.label}は、${hits.length}か所です：${hits.slice(0, 10).map((spot) => spot.name).join("・")}${hits.length > 10 ? " など" : ""}。`, details: hits.slice(0, 12).map((spot) => `${spot.name}（${spot.kind}・${spot.prefecture}${spot.city}）`), refs: hits.slice(0, 6).map((spot) => ({ type: "spot", id: spot.spotId })), spotIds: hits.map((spot) => spot.spotId), sourceRecords: hits.slice(0, 6).map((spot) => ({ file: "js/data/seichiSpots.js", key: spot.spotId })), ...base };
+  }
   // 場所の数を聞く質問（「北海道の聖地って何か所ある？」）は、曲を聞く質問として読まない
   const asksCount = ASKS_COUNT.test(text);
   const asksSong = !asksCount && ASKS_SONG.test(text);
@@ -162,7 +204,8 @@ export function answerSeichiQuestion(rawText, { songIds = [], memberIds = [] } =
   }
   // 曲を聞いているときは、MV の曲がある場所だけ（同じ名前のライブ会場などは外す）
   if (spots.some((spot) => spot.songIds.length)) spots = spots.filter((spot) => spot.songIds.length);
-  const songs = [...new Set(spots.flatMap((spot) => spot.songIds))].map((id) => SONG_BY_ID.get(id)).filter(Boolean);
+  const excluded = /ほか|他/.test(text) ? new Set(excludeSongIds) : new Set();
+  const songs = [...new Set(spots.flatMap((spot) => spot.songIds))].filter((id) => !excluded.has(id)).map((id) => SONG_BY_ID.get(id)).filter(Boolean);
   const where = area?.prefecture && !findSpotsInText(text).length ? area.prefecture : spots.length === 1 ? `「${spots[0].name}」（${spots[0].prefecture}${spots[0].city}）` : `${spots.slice(0, 3).map((spot) => spot.name).join("・")}${spots.length > 3 ? " など" : ""}`;
   const sourceRecords = spots.flatMap((spot) => spot.songIds.map((songId) => ({ file: "js/data/seichiAppearances.js", key: `${spot.spotId}--${songId}` })));
   if (!songs.length) {
@@ -170,7 +213,8 @@ export function answerSeichiQuestion(rawText, { songIds = [], memberIds = [] } =
     return { status: "notFound", intent: "seichiReverse", reason: "noData", text: `${where}が撮影地の MV は、聖地巡礼のデータに登録されていません。`, ...base };
   }
   const songText = songs.map((song) => `「${song.title}」`).join("・");
-  const lead = asksIs && spots.length === 1 ? `${where}は、${songText}の MV の撮影地として聖地巡礼に登録されています。` : `${where}が撮影地の MV は、${songText}です（聖地巡礼の記録）。`;
+  const exceptText = excluded.size ? [...excluded].map((id) => SONG_BY_ID.get(id)?.title).filter(Boolean).map((title) => `「${title}」`).join("・") : "";
+  const lead = asksIs && spots.length === 1 ? `${where}は、${songText}の MV の撮影地として聖地巡礼に登録されています。` : `${where}が撮影地の MV は、${exceptText ? `${exceptText}のほかに` : ""}${songText}です（聖地巡礼の記録）。`;
   return {
     status: "answer",
     intent: "seichiReverse",
