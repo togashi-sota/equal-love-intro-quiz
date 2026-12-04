@@ -96,6 +96,8 @@ import { answerStatusQuestion, readStatusAsk, statusLeadForRefs } from "./qaStat
 import { answerSeichiQuestion } from "./qaSeichiAsk.js";
 import { answerMemberCommon } from "./qaMemberCommon.js";
 import { answerMemberSetQuestion } from "./qaMemberSets.js";
+import { findClausePivots, resolveClauseChain, askedKindOfPivots, providesKind } from "./qaClauseChain.js";
+import { answerLiveFact } from "./qaRecords.js";
 import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList } from "./qaSetlistRel.js";
 import { hasSongRelationPhrase } from "./qaSongFilter.js";
 import { answerListOperation } from "./qaListOps.js";
@@ -5476,6 +5478,39 @@ export function answerQuestion(text, options = {}) {
           route = "frame:carry";
           guard = null;
           break;
+        }
+      }
+    }
+    // 【R25】ライブの会場・日にちを聞いたのに答えが決まらなかったとき：ライブの特徴（年・周年・ツアーの種類・追加公演）で1つに決まれば答える
+    // （ふつうの答え方の後ろにだけ置く。会話の続き・「あと何日」「発表されたのは」などの質問には使わない）
+    if (answer.status !== QA_STATUS.ANSWER && !options.noLiveFact && !contextNote && !/^(じゃあ|では)?[、,\s]*(その|この|それ|そこ|あれ)/.test(original.raw.normalize("NFKC"))) {
+      const liveFact = answerLiveFact(original.raw);
+      if (liveFact) {
+        answer = result(liveFact.status, liveFact.intent, { ...liveFact, guarded: true });
+        route = "liveFact";
+        guard = null;
+      }
+    }
+    // 【R25】名詞を飾る節（「〜が出た年」「〜の最後の曲」「〜でセンターだった人」「〜が入ってるシングル」）を、節を1問として先に答えて置きかえ、
+    // 残りを1問として答える（js/qaClauseChain.js）。ふつうの答えが「答え」でない・最後に聞いていること（出身・会場・曲・いつ・何回）を持たない・
+    // 節が指すもの（1つ目の段の答え）に触れていないときだけ使う。どの段も1つに決まり、最後が「答え」のときだけ
+    const chainDepth = options.chainDepth ?? 0;
+    if (!options.noClauseChain && chainDepth < 3 && !(conversation?.pendingCandidates ?? []).length && !/^(じゃあ|では)?[、,\s]*(その|この|それ|さっき|そこ)/.test(original.raw.normalize("NFKC"))) {
+      const pivots = findClausePivots(original.raw);
+      if (pivots.length) {
+        const tail = pivots[pivots.length - 1].rest;
+        const tailKind = askedKindOfPivots(pivots);
+        const missesKind = tailKind && !providesKind(answer, tailKind, original.raw, tail);
+        if (answer.status !== QA_STATUS.ANSWER || missesKind || !answer.guarded) {
+          // 置きかえた質問がライブの会場・日にちを聞くときは、ライブの特徴で1つに決まる答え（answerLiveFact）を先に使う
+          const chained = resolveClauseChain(original.raw, (question, depth) => answerLiveFact(question) ?? answerQuestion(question, { today, chainDepth: chainDepth + depth, noNavigation: true }));
+          const covered = chained && [answer.text, ...(answer.details ?? []), answer.contextNote ?? "", contextNote ?? ""].join(" ").includes(chained.entityKey);
+          if (chained && (answer.status !== QA_STATUS.ANSWER || missesKind || !covered)) {
+            answer = { ...chained.answer, guarded: true };
+            contextNote = chained.note;
+            route = `clauseChain:${chained.steps.length}`;
+            guard = null;
+          }
         }
       }
     }

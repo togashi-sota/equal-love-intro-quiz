@@ -174,10 +174,16 @@ export function resolveLiveEvents(rawText, { memberIds = [] } = {}) {
     features.push({ kind: "graduation", test: (event) => event.isGraduation === true && (!names.length || names.some((name) => event.title.includes(name))) });
   }
   if (/ツアーファイナル|TOUR FINAL|ファイナル/i.test(text) && features.length) features.push({ kind: "final", test: (event) => /FINAL|ファイナル/i.test(liveText(event)) });
+  // 番号の無い「周年（記念）コンサート」「アニバーサリー」・「全国ツアー」「アリーナツアー」・「追加公演」（年など、ほかの特徴と組み合わせたときだけ）
+  if (!anniv && /周年(記念)?(の)?(コンサート|ライブ|公演)|アニバーサリー|ANNIVERSARY/i.test(text)) features.push({ kind: "anniversaryAny", weak: true, test: (event) => event.isAnniversary === true || anniversaryOf(event) !== null });
+  if (/全国ツアー/.test(text)) features.push({ kind: "tourName", weak: true, test: (event) => /全国ツアー/.test(event.title) });
+  if (/アリーナツアー|ARENA TOUR/i.test(text)) features.push({ kind: "tourName", weak: true, test: (event) => /アリーナツアー|ARENA TOUR/i.test(event.title) });
+  if (/追加公演/.test(text)) features.push({ kind: "extra", weak: true, test: (event) => /追加公演/.test(liveText(event)) });
   if (/横浜|ヨコハマ/.test(text) && !features.some((feature) => feature.kind === "venue")) features.push({ kind: "venue", test: (event) => /横浜|ヨコハマ/.test(liveText(event)) });
   const year = /(20[12]\d)年/.exec(text)?.[1];
   if (year && features.length) features.push({ kind: "year", test: (event) => String(event.startDate ?? "").startsWith(year) || String(event.endDate ?? "").startsWith(year) });
-  if (!features.length) return null;
+  // 弱い特徴（番号の無い周年・ツアーの種類・追加公演）だけでは選ばない（年などと一緒のときだけ）
+  if (!features.length || features.every((feature) => feature.weak)) return null;
   const events = LIVE_EVENTS.filter((event) => features.every((feature) => feature.test(event)));
   return events.length ? { events, features } : null;
 }
@@ -188,4 +194,28 @@ export function videoOfLive(event) {
   if (!event) return null;
   const key = videoKey(event.title);
   return LIVE_VIDEO_PRODUCTS.find((video) => videoKey(video.title) === key) ?? LIVE_VIDEO_PRODUCTS.find((video) => key.length >= 8 && (videoKey(video.title).includes(key) || key.includes(videoKey(video.title)))) ?? null;
+}
+
+// 【R25】ライブの会場・日にちを聞く質問（「2022年の周年記念コンサートの会場はどこ？」「2023年の全国ツアーで、追加公演をやった会場は？」）：
+// ライブの特徴（年・周年・ツアーの種類・追加公演・会場の言い方）で、ライブの記録が1つに決まるときだけ答える
+const WEEKDAY = ["日", "月", "火", "水", "木", "金", "土"];
+const dayText = (iso) => {
+  const [y, m, d] = String(iso).split("-").map(Number);
+  return `${y}年${m}月${d}日（${WEEKDAY[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}）`;
+};
+export function answerLiveFact(rawText) {
+  const text = String(rawText ?? "").normalize("NFKC");
+  const asksVenue = /会場|どこで(やった|やる|開催|した)|どこ(だった|でやった)/.test(text);
+  const asksDate = /いつ(やった|やる|開催|だった|でした)?[？?]?$|日にち|何月何日/.test(text);
+  if (!asksVenue && !asksDate) return null;
+  // ライブのほかのこと（曲・セトリ・センター・メンバー・チケット・映像・数える日・発表・前後のライブ）を聞いていれば使わない
+  if (/曲|セトリ|セットリスト|センター|メンバー|誰|チケット|映像|Blu-?ray|DVD|グッズ|ゲスト|何人|動員|開演|開場|何時|あと|まで|何日間|何日目|経っ|たった|発表|前に|次|曜日|迎え|その前|そのあと/i.test(text)) return null;
+  const found = resolveLiveEvents(text);
+  if (!found || found.events.length !== 1 || !found.features.some((feature) => feature.kind === "year" || feature.kind === "anniversary" || feature.kind === "name" || feature.kind === "venue")) return null;
+  const event = found.events[0];
+  const venues = (event.venues ?? []).map((venue) => venue.name).filter(Boolean);
+  if (asksVenue && !venues.length) return null;
+  const when = event.endDate && event.endDate !== event.startDate ? `${dayText(event.startDate)}〜${dayText(event.endDate)}` : dayText(event.startDate);
+  const body = asksVenue ? `「${event.title}」の会場は、${venues.join("・")}です（${when}）。` : `「${event.title}」は、${when}です（${venues.join("・")}）。`;
+  return { status: "answer", intent: "liveFact", text: body, liveEventId: event.id, liveEventTitle: event.title, evidence: [{ label: "ライブの記録", checkedAt: null, urls: [] }], sourceRecords: [{ file: "js/data/liveHistory.js", key: event.id }], handled: ["liveFact"] };
 }

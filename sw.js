@@ -484,6 +484,7 @@ const APP_SHELL_FILES = [
   "./js/qaSeichiAsk.js",
   "./js/qaMemberCommon.js",
   "./js/qaMemberSets.js",
+  "./js/qaClauseChain.js",
   "./js/qaAnswerKind.js",
   "./js/qaMultiAsk.js",
   "./js/qaRelease.js",

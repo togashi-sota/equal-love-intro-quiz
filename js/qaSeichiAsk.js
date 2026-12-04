@@ -103,6 +103,14 @@ export function answerSeichiQuestion(rawText, { songIds = [], memberIds = [] } =
     if (!spots.length) return null;
     return { status: "answer", intent: "seichiSpotCount", text: `「${song.title}」の MV の撮影地は、聖地巡礼のデータに${spots.length}か所あります（${spots.map((spot) => spot.name).join("・")}）。`, details: spots.map((spot) => `${spot.name}（${spot.prefecture}${spot.city}）`), answerSongId: song.id, refs: spots.map((spot) => ({ type: "spot", id: spot.spotId })), sourceRecords: spots.map((spot) => ({ file: "js/data/seichiAppearances.js", key: `${spot.spotId}--${song.id}` })), ...base };
   }
+  // 3b) 曲 → 撮影地の都道府県（「MVを何県で撮影したの？」「ロケ地は何県？」）
+  if (songIds.length === 1 && /何県|どこの県|何都道府県|どの県|都道府県は/.test(text) && !/ほか|他|同じ/.test(text)) {
+    const song = SONG_BY_ID.get(songIds[0]);
+    const spots = SPOTS_OF_SONG.get(song.id) ?? [];
+    if (!spots.length) return null;
+    const prefs = [...new Set(spots.map((spot) => spot.prefecture))];
+    return { status: "answer", intent: "seichiSongPrefecture", text: `「${song.title}」の MV の撮影地は、${prefs.join("・")}です（${spots.map((spot) => spot.name).join("・")}）。`, details: spots.map((spot) => `${spot.name}（${spot.prefecture}${spot.city}）`), answerSongId: song.id, refs: spots.map((spot) => ({ type: "spot", id: spot.spotId })), sourceRecords: spots.map((spot) => ({ file: "js/data/seichiAppearances.js", key: `${spot.spotId}--${song.id}` })), ...base };
+  }
   // 4) 同じ県（「〜のロケ地がある県で、ほかに」）
   if (songIds.length === 1 && /(ロケ地|撮影地|撮影場所)(が|の)?(ある|と同じ)(県|都道府県|府|都)|同じ(県|都道府県)/.test(text)) {
     const song = SONG_BY_ID.get(songIds[0]);
