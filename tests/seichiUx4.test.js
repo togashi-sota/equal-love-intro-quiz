@@ -262,17 +262,18 @@ async function runNotOnMapCountTests() {
     [unknownPrecision, noVisit, counts.total, index.entries.length - located, index.entries.length],
     "数え方：位置の詳細が分からない（全部）＝データの集計の位置不明・内訳の足し算＝合計・ピンのある数＋ピンの無い数＝全部"
   );
-  // 今のデータ（2026-12-04・260か所）：位置不明 20（うち訪問をおすすめしない 6）・訪問をおすすめしない 11 → 地図に出さない 25 ＝ 14 ＋ 11
-  assertEqual(counts, { total: 25, unknownOnly: 14, noVisit: 11, noVisitUnknown: 6, unknownAll: 20 }, "今のデータ：地図に出さない 25か所＝位置が分からない 14＋自由に入れるとは限らない 11（うち 6 は位置も不明。位置不明は全部で 20）");
+  // 今のデータ（2026-12-05・262か所）：位置不明 21（うち訪問をおすすめしない 7）・訪問をおすすめしない 12 → 地図に出さない 26 ＝ 14 ＋ 12
+  //   （v5 で足した2か所：御殿場市民会館＝ピンあり／加藤学園 御殿場キャンパス＝訪問をおすすめしない・位置も不明 → 訪問をおすすめしない・位置不明が1つずつ増える）
+  assertEqual(counts, { total: 26, unknownOnly: 14, noVisit: 12, noVisitUnknown: 7, unknownAll: 21 }, "今のデータ：地図に出さない 26か所＝位置が分からない 14＋自由に入れるとは限らない 12（うち 7 は位置も不明。位置不明は全部で 21）");
   const screen = setupSeichiScreenForTest();
   try {
     openSeichi({ returnScreen: "start" });
     screen.main.querySelector('[data-seichi-tab="map"]').click();
     const note = screen.main.querySelector("#seichi-map-unknown");
     assertEqual(
-      [note?.hidden, note?.querySelector(".seichi-map-unknown-title")?.textContent.startsWith("地図にピンを出していない場所：25か所"), [...note.querySelectorAll("li")].map((item) => item.textContent)],
-      [false, true, ["位置の詳細が分からない 14か所", "一般の人が自由に入れるとは限らない 11か所（うち 6か所は位置も分からない）"]],
-      "地図の下：合計（25か所）を先に、内訳は足し算で合うように"
+      [note?.hidden, note?.querySelector(".seichi-map-unknown-title")?.textContent.startsWith("地図にピンを出していない場所：26か所"), [...note.querySelectorAll("li")].map((item) => item.textContent)],
+      [false, true, ["位置の詳細が分からない 14か所", "一般の人が自由に入れるとは限らない 12か所（うち 7か所は位置も分からない）"]],
+      "地図の下：合計（26か所）を先に、内訳は足し算で合うように"
     );
     // 絞り込み（関東）でも、合計と内訳が合う
     const kanto = filterSeichiEntries(index, { ...DEFAULT_SEICHI_FILTERS, region: "関東" });

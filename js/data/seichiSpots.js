@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 260 件（確認済み 207・ファン調査による推定 53）／
-//   位置の詳細が不明（地図にピンを出さない・一覧には出す）20 件
+// 【件数】スポット 262 件（確認済み 209・ファン調査による推定 53）／
+//   位置の詳細が不明（地図にピンを出さない・一覧には出す）21 件
+// 【v5 の追加（2026-12-05）】MV の撮影地の第5回の調査の下書きを検証役が確かめ直し（ok・fix のものだけ）、取り込んだ（C:\EqualLove-ai-lab\v437\mvdata\merge5.mjs・判断と理由は C:\EqualLove-seichi-research\v5-verify\VERIFY.md）。既存の spotId は変えていない。
 // 【v4 の追加（2026-12-04）】調査担当 S4 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した（C:\EqualLove-seichi-research\v4\verify\merge4.mjs・判断と理由は v4\VERIFY_LOG_V4.md）。既存の spotId は変えていない。
 // 【v2 の追加（2026-12-03）】調査担当 S1・S2・S3 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した
 //   （C:\EqualLove-seichi-research\v2\verify\merge.mjs ・判断と理由は v2\VERIFY_LOG.md）。既存の spotId は変えていない。
@@ -10088,5 +10089,85 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-04",
     "confirmScope": "filmed-in-area"
+  },
+  {
+    "spotId": "gotemba-shimin-kaikan",
+    "name": "御殿場市民会館",
+    "prefecture": "静岡県",
+    "city": "御殿場市",
+    "address": "静岡県御殿場市萩原183-1",
+    "lat": 35.3105,
+    "lng": 138.931,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "御殿場市フィルムコミッションのロケ支援実績（2023年度）に「MV『ヒロインズ』(=LOVE) 撮影地：加藤学園御殿場キャンパス、御殿場市民会館」とある（市の公式ページの本文で確認）。会館の中のどこで撮ったかは書かれていない",
+    "visit": "ok",
+    "cautions": [
+      "市の公共ホールです。ホールの中（客席・舞台）に入れるのは、公演・催しのある日にその催しの利用者としてだけ。撮影目的で立ち入らない",
+      "ホール棟は毎週月曜が休館（祝日の場合は翌日）。大ホールは 2027年7月21日〜10月31日に工事で休館の予定（会館の公式のお知らせ）。行く前に会館の公式で確かめる",
+      "ロビー・建物の外で撮るときは、ほかの利用者が写らないようにし、催しの妨げにならないように"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "御殿場市フィルムコミッション ロケ支援実績（2023年度：MV「ヒロインズ」(=LOVE) 撮影地：加藤学園御殿場キャンパス、御殿場市民会館）",
+        "url": "https://www.city.gotemba.lg.jp/appeal/appeal-1/53.html"
+      },
+      {
+        "label": "御殿場市民会館 公式サイト（アクセス：〒412-0042 御殿場市萩原183-1・休館日）",
+        "url": "https://www.gotemba-shiminkaikan.jp/%E3%82%A2%E3%82%AF%E3%82%BB%E3%82%B9"
+      },
+      {
+        "label": "御殿場市民会館 公式「大ホール休館のお知らせ」（2027-07-21〜10-31 音響設備工事。小ホール・会議棟は通常どおり）",
+        "url": "https://www.gotemba-shiminkaikan.jp/p-info/12863.html"
+      },
+      {
+        "label": "国土地理院 住所検索（静岡県御殿場市萩原183番地の代表地点）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E9%9D%99%E5%B2%A1%E7%9C%8C%E5%BE%A1%E6%AE%BF%E5%A0%B4%E5%B8%82%E8%90%A9%E5%8E%9F183-1"
+      },
+      {
+        "label": "御殿場市民会館 公式「施設のご案内」（開館時間・休館日：ホール棟は毎週月曜日〈祝日の場合は翌日〉）",
+        "url": "https://www.gotemba-shiminkaikan.jp/%e3%81%94%e6%a1%88%e5%86%85"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "kato-gakuen-gotemba-campus",
+    "name": "加藤学園 御殿場キャンパス",
+    "prefecture": "静岡県",
+    "city": "御殿場市",
+    "address": "静岡県御殿場市",
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "御殿場市フィルムコミッションのロケ支援実績（2023年度）に「MV『ヒロインズ』(=LOVE) 撮影地：加藤学園御殿場キャンパス、御殿場市民会館」とある（市の公式ページの本文で確認）。学校の敷地のため訪問は勧めず、地図のピン・番地は出さない",
+    "visit": "no-visit",
+    "cautions": [
+      "学校法人の敷地（2007年に閉校した短期大学の校舎）です。撮影や見学を目的に立ち入らないでください（地図のピン・行き方は出していません）。"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "御殿場市フィルムコミッション ロケ支援実績（2023年度：MV「ヒロインズ」(=LOVE) 撮影地：加藤学園御殿場キャンパス、御殿場市民会館）",
+        "url": "https://www.city.gotemba.lg.jp/appeal/appeal-1/53.html"
+      },
+      {
+        "label": "Wikipedia「富士フェニックス短期大学」（御殿場市水土野81-1。2007年廃止、加藤学園御殿場キャンパスとして利用）",
+        "url": "https://ja.wikipedia.org/wiki/%E5%AF%8C%E5%A3%AB%E3%83%95%E3%82%A7%E3%83%8B%E3%83%83%E3%82%AF%E3%82%B9%E7%9F%AD%E6%9C%9F%E5%A4%A7%E5%AD%A6"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "filmed-at-facility"
   }
 ];

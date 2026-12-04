@@ -90,11 +90,13 @@ function runAppDataTests() {
     "（former-tsunoshima-schools）：「学校」",
     // v4（2026-12-04 検証役）：MV の撮影を学校の公式ブログが告知した中学校・高校。no-visit・座標なし・市までで、校内の場所は書かない
     "（koei-veritas-school）：「学校」",
+    // v5（2026-12-05 検証役）：MV の撮影地を市のフィルムコミッションが公表した学校法人の敷地（閉校した短期大学の校舎）。no-visit・座標なし・市までで、作品との関係だけを書く
+    "（kato-gakuen-gotemba-campus）：「学校」",
     "（mori-no-hall-21）：sources[1] の url が http",
     "（balconiwa-sendagaya）：sources[1] の url が http",
     "（drum-logos-fukuoka）：sources[0] の url が http",
   ];
-  assertEqual(result.warnings.filter((message) => !reviewedWarnings.some((known) => message.includes(known))), [], "アプリの聖地データ：警告は、人が確かめたものだけ（学校の言葉3件・http の情報源3件）");
+  assertEqual(result.warnings.filter((message) => !reviewedWarnings.some((known) => message.includes(known))), [], "アプリの聖地データ：警告は、人が確かめたものだけ（学校の言葉4件・http の情報源3件）");
   assertEqual(SEICHI_SPOTS.length > 0 && SEICHI_APPEARANCES.length >= SEICHI_SPOTS.length, true, "スポットと登場が1件以上ある（どのスポットにも登場がある）");
   assertEqual(isValidDateText(SEICHI_DATA_CHECKED_AT), true, "データの確認日は YYYY-MM-DD");
   assertEqual(SEICHI_DATA_IS_SAMPLE, false, "見本のデータではない（調査担当のデータに差し替えた）");
@@ -228,7 +230,8 @@ function runConfirmScopeTests() {
   // 本人の方針（2026-12-03 夕方）：結婚式場・会員制の施設・学校の構内など、一般の人が自由に入れるとは限らない施設は no-visit（ピン・行き方を出さない）
   const noVisitIds = SEICHI_SPOTS.filter((spot) => spot.visit === "no-visit").map((spot) => spot.spotId).sort();
   // v2（2026-12-03 検証役）：MV の撮影地の大学のキャンパス・閉校した学校・宿泊施設（ホテル）を足した。v4（2026-12-04）：大学 2（日大理工・KAIT広場）と中学校・高校 1 を足した（作品との関係だけを書き、ピン・番地を出さない）
-  assertEqual(noVisitIds, ["anniversaire-omiya", "asaka-history-museum", "former-tsunoshima-schools", "hotel-nishinagato-resort", "kait-hiroba", "koei-veritas-school", "koshigaya-golf-club", "nihon-univ-cst-funabashi-campus", "royal-chester-maebashi", "showa-womens-university-hitomi-memorial-hall", "yamanashi-eiwa-university"], "訪問をおすすめしない場所（no-visit）：結婚式場2・ゴルフ場・休館中で高校の敷地の博物館・大学の構内のホール・大学のキャンパス3・閉校した学校・中学校高校・ホテル");
+  // v5（2026-12-05）：学校法人の敷地 1（加藤学園 御殿場キャンパス。閉校した短期大学の校舎）を足した（同じく作品との関係だけ）
+  assertEqual(noVisitIds, ["anniversaire-omiya", "asaka-history-museum", "former-tsunoshima-schools", "hotel-nishinagato-resort", "kait-hiroba", "kato-gakuen-gotemba-campus", "koei-veritas-school", "koshigaya-golf-club", "nihon-univ-cst-funabashi-campus", "royal-chester-maebashi", "showa-womens-university-hitomi-memorial-hall", "yamanashi-eiwa-university"], "訪問をおすすめしない場所（no-visit）：結婚式場2・ゴルフ場・休館中で高校の敷地の博物館・大学の構内のホール・大学のキャンパス3・閉校した学校・中学校高校・学校法人の敷地（閉校した短大の校舎）・ホテル");
   const indexForVisit = buildSeichiIndex({ spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES, songs: SONGS, members: MEMBERS, lives: LIVE_EVENTS });
   assertEqual(noVisitIds.map((id) => indexForVisit.byId.get(id)?.located), noVisitIds.map(() => false), "no-visit の場所は地図にピンを出さない（座標があっても）");
   // MV の再生位置：公式の動画を見て確かめたものだけ（2026-12-03）。MV・YouTube 以外には付けない・動画の URL がある
