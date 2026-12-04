@@ -1877,8 +1877,12 @@ body.has-mini-player .ps-save-bar {
     column-count: 4;
   }
 }
+/* 【v437 総点検】段組みの中の1枚は inline-block にする。block のままだと、WebKit（iPhone の Safari と同じ仕組み）で
+   下の余白（margin-bottom）が段の切れ目にかかり、4枚が「3枚と1枚」に片寄って右の列が 8px 下がった（Chromium では起きない）。
+   inline-block なら1枚が途中で分かれず、Chromium と同じ並びになる（2026-12-05 Playwright の WebKit 26.5 で確かめた） */
 .ps-masonry .ps-work-tile {
-  display: block;
+  display: inline-block;
+  vertical-align: top;
   width: 100%;
   margin: 0 0 8px;
   padding: 0;

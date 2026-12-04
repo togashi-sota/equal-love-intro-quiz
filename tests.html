@@ -212,6 +212,8 @@
     import { runSeichiEntryTests } from "./tests/seichiEntry.test.js";
     import { runSeichiUxV2Tests } from "./tests/seichiUxV2.test.js";
     import { runSeichiUx4Tests } from "./tests/seichiUx4.test.js";
+    // 【2026-12-05 v437 総点検】担当をまたぐ所（質問AI の案内から聖地巡礼へ・戻る1回・アルバムの石垣）
+    import { runIntegrationAuditTests } from "./tests/integrationAudit.test.js";
     // 【2026-12-03新設】推しフォトスタジオ・写真フレーム（共通の部品・保存・画面・聖地巡礼からの入口）
     import { runPhotoStudioTests } from "./tests/photoStudio.test.js";
     // 【第2段階】コラージュ・アルバムの整理・バックアップ・動画（動くフォトカード）・推し活ストーリー・見本の写真
@@ -714,6 +716,8 @@
     await runSeichiUxV2Tests();
     // 【2026-12-04 v437】地図のまとまりの一覧（潰れない）・場所の写真・参考写真と比べる・好きな深さで使う
     await runSeichiUx4Tests();
+    // 【2026-12-05 v437 総点検】担当をまたぐ所の直し
+    await runIntegrationAuditTests();
     const { passCount, failCount, failedDetails } = printSummary();
 
     const summaryElement = document.getElementById("test-summary");
