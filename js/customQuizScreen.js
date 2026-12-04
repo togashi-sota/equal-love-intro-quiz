@@ -27,7 +27,9 @@ import {
 } from "./audioPreview.js";
 import { loadLyricsForSong, destroyLyricsSync } from "./lyricsSync.js";
 import { openFullscreenLyrics } from "./lyricsFullscreen.js";
-import { CUSTOM_QUIZ_TYPE } from "./customQuizPresets.js";
+import { CUSTOM_QUIZ_TYPE, buildDefaultPresetName, getPresets } from "./customQuizPresets.js";
+// 【2026-12-04 v437 操作の見直し】［詳細設定］の見出しに今の設定を出す（設定画面と同じ部品）
+import { refreshSetupDetailsSummary } from "./quizSetupMemory.js";
 // 【2026-12-03 夜】試聴と連続再生などが同時に鳴らないよう、ほかの音声との調整役に入れる
 import { registerPlaybackStopper, notifyPlaybackStarting } from "./playbackCoordinator.js";
 // この画面内で完結する操作（曲選択・アコーディオン開閉・削除確認モーダル等）に効果音を鳴らすため追加。
@@ -99,6 +101,18 @@ function updateSelectionSummary() {
   elements.minNotice.hidden = hasEnoughSongs;
   elements.startButton.disabled = !hasEnoughSongs;
   elements.saveButton.disabled = !hasEnoughSongs;
+  // 【2026-12-04 v437】下に貼り付く帯にも、選んだ曲の数（足りないときは、あと何曲か）を出す
+  const barCount = document.getElementById("custom-quiz-action-bar-count");
+  if (barCount) {
+    barCount.textContent = hasEnoughSongs
+      ? `選択中：${count}曲`
+      : `選択中：${count}曲（あと${MIN_SONGS_REQUIRED - count}曲選ぶと作れます）`;
+  }
+}
+
+// 【2026-12-04 v437】［詳細設定］の見出しの「今の設定」を、種類の切り替え・セットを開いたあとに合わせ直す
+function refreshSettingsDetailsSummary() {
+  refreshSetupDetailsSummary(document.getElementById("custom-quiz-settings-details"));
 }
 
 // シングルごとの見出しに添える「選択数/曲数」表示を、今のチェック状況に合わせて更新する。
@@ -476,6 +490,7 @@ function updateQuizTypeFieldsetVisibility() {
     elements.instantRevealAudioFieldset.hidden = !isInstant;
     syncRevealAudioToggle('input[name="custom-quiz-instant-reveal-audio"]', getInstantChallengeRevealAudioEnabled);
   }
+  refreshSettingsDetailsSummary();
 }
 
 // 「この曲でクイズを始める」が押されたときの処理。今の選択内容を記憶したうえで、
@@ -519,10 +534,14 @@ function handleStart() {
 // onUpdateを呼び、呼び出し先（main.js）でcustomQuizPresets.jsへの実際の保存を行う。
 // 保存後は一覧画面へ戻るため、ここでも試聴を止めておく。
 function handleSave() {
-  const name = elements.nameInput.value.trim();
+  // 【2026-12-04 v437 操作の見直し】セット名は空欄のまま保存できる。空欄なら「イントロのセット（4曲・12/4）」のような名前を付ける
+  // （以前は「セット名を入力してください」で止まり、名前を考えて打つまで保存できなかった）。名前は後から一覧で開いて変えられる
+  let name = elements.nameInput.value.trim();
   if (name === "") {
-    elements.nameError.hidden = false;
-    return;
+    const otherNames = getPresets()
+      .filter((preset) => preset.id !== currentEditingPresetId)
+      .map((preset) => preset.name);
+    name = buildDefaultPresetName(currentQuizType, selectedSongIds.size, new Date(), otherNames);
   }
   elements.nameError.hidden = true;
   stopPreviewAndResetUI();
@@ -642,6 +661,7 @@ export function openCustomQuizScreenForNewPreset(quizType) {
   elements.duplicateButton.hidden = true;
 
   refreshSelectionUI();
+  refreshSettingsDetailsSummary();
 }
 
 // 保存済みのプリセットを開いたときの状態にする。その内容（曲・名前・メモ・
@@ -691,6 +711,7 @@ export function openCustomQuizScreenForPreset(preset) {
   elements.duplicateButton.hidden = false;
 
   refreshSelectionUI();
+  refreshSettingsDetailsSummary();
 }
 
 // オリジナル問題作成モードの選曲画面を使えるようにする。main.jsの初期化処理から1回だけ呼ぶ想定。
@@ -851,6 +872,8 @@ export function initCustomQuizScreen(newElements) {
   // の定義を確認済み）。
   elements.startButton.addEventListener("click", handleStart);
   elements.saveButton.addEventListener("click", handleSave);
+  // 【2026-12-04 v437】［詳細設定］の中のラジオを変えたら、見出しの「今の設定」も変える
+  document.getElementById("custom-quiz-settings-details")?.addEventListener("change", refreshSettingsDetailsSummary);
   elements.duplicateButton.addEventListener("click", handleDuplicateButtonClick);
   elements.deleteButton.addEventListener("click", handleDeleteButtonClick);
   elements.deleteCancelButton.addEventListener("click", () => {

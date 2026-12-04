@@ -21,6 +21,8 @@ import {
   getInstantChallengeRevealAudioEnabled,
   syncRevealAudioToggle,
 } from "./revealAudioPreference.js";
+// 【2026-12-04 v437 操作の見直し】各モードの設定画面の「前回の設定」を覚える・［詳細設定］の見出しの今の設定・［おすすめの設定に戻す］
+import { initQuizSetupMemory, refreshQuizSetupScreen } from "./quizSetupMemory.js";
 import {
   initCenterCelebration,
   showCenterCelebrationIfEligible,
@@ -2471,8 +2473,11 @@ onScreenChange((screenName) => {
 onScreenChange((screenName) => {
   if (screenName === "lyricsQuizSetup") {
     syncRevealAudioToggle('input[name="lyrics-quiz-reveal-audio"]', getLyricsQuizRevealAudioEnabled);
+    // 【2026-12-04 v437】合わせ直した値を［詳細設定］の見出し・［おすすめの設定に戻す］の表示にも反映する
+    refreshQuizSetupScreen("lyricsQuiz");
   } else if (screenName === "instantChallengeSetup") {
     syncRevealAudioToggle('input[name="instant-challenge-reveal-audio"]', getInstantChallengeRevealAudioEnabled);
+    refreshQuizSetupScreen("instantChallenge");
   }
 });
 window.addEventListener("resize", () => {
@@ -7331,6 +7336,18 @@ initLyricsQuizSetupScreen({
     updateLyricsQuizBackButtonLabel();
     showScreen("lyricsQuizResult");
     renderLyricsQuizResult();
+  },
+});
+
+// 【2026-12-04 v437 操作の見直し】ランダム再生・アウトロ・歌詞クイズ・一瞬チャレンジ・タイムアタックの設定画面は、
+// 前回選んだ設定を覚えておき、次に開いたときも同じ設定にしておく（毎回同じボタンを押し直さなくてよい）。
+// ［おすすめの設定に戻す］で初期値へ戻せる。値を入れ直したあとは、自己ベストの表示を今の設定に合わせる。
+// （各画面の初期化〈上の initTimeAttackScreen・initRandomPlaybackScreen・initLyricsQuizSetupScreen など〉のあとで呼ぶ）
+initQuizSetupMemory({
+  onRestored: (modeId) => {
+    if (modeId === "timeAttack") updateTimeAttackBestChip();
+    else if (modeId === "randomPlayback") updateRandomPlaybackBestChip();
+    else if (modeId === "lyricsQuiz") updateLyricsQuizBestChip();
   },
 });
 

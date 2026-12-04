@@ -314,6 +314,8 @@
     import { runNormalQuizTimeScoreTests } from "./tests/normalQuizTimeScore.test.js";
     import { runLyricsQuizIntegritySweepTests } from "./tests/lyricsQuizIntegritySweep.test.js";
     import { runCustomQuizPresetsTests } from "./tests/customQuizPresets.test.js";
+    // 【2026-12-04 v437 操作の見直し】設定画面の前回の設定・詳細設定・貼り付く［開始する］・オリジナル問題の名前なし保存
+    import { runQuizSetupMemoryTests } from "./tests/quizSetupMemory.test.js";
     import { runPlayerProfileTests } from "./tests/playerProfile.test.js";
     import { runBackupSyncTests } from "./tests/backupSync.test.js";
     import { runDataPackImportTests } from "./tests/dataPackImport.test.js";
@@ -585,6 +587,7 @@
     runNormalQuizTimeScoreTests();
     runLyricsQuizIntegritySweepTests();
     runCustomQuizPresetsTests();
+    await runQuizSetupMemoryTests();
     runPlayerProfileTests();
     runBackupSyncTests();
     await runDataPackImportTests();
