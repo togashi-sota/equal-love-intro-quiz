@@ -16,6 +16,7 @@
 // 【下の2つ（2026-12-04 v437 で main.js から移した・直した）】
 // - sendSkipWaitingIfReady：待機中の新しい版があるときだけ合図を送る（無いときは「送った」にしない＝あとで送り直せる）
 // - watchInstallingWorker：入れている途中の新しい版が「待機中」になったら知らせる（登録の完了より先に入れ始めていた場合にも使う）
+// - reloadWhenWorkerActivated：切り替わったあと、新しい版が有効（activated）になってから読み込み直す（最長5秒）
 //
 // 【回数を抑える】前に確かめてから SW_UPDATE_CHECK_MIN_INTERVAL_MS（1分）たつまでは確かめない
 // （ページを開いたときはブラウザ自身が確かめるので、そのときも「確かめた」に数える）。
@@ -111,4 +112,28 @@ export function watchInstallingWorker(worker, { isControlled, onInstalled } = {}
     if (worker.state === "installed" && isControlled?.()) onInstalled();
   });
   return true;
+}
+
+// 【2026-12-04 v437】新しい版に切り替わった（controllerchange）あと、新しい Service Worker が「有効（activated）」になってから読み込み直す。
+// WebKit のエミュレーションで、有効にしている途中（activating）に読み込み直すと、ページの読み込みが Service Worker を通らず、
+// 新しい index.html と、ブラウザの普通のキャッシュ（GitHub Pages は10分）に残っていた古い JS が混ざって開き、
+// 古い表示（聖地の数など）が残ることがあった。有効になるのを待つ（ふつうは数十〜数百ミリ秒）。
+// 待ちすぎないよう、maxWaitMs（5秒）たったら有効を待たずに読み込み直す（今までと同じ動き）。
+export const SW_RELOAD_MAX_WAIT_MS = 5000;
+
+export function reloadWhenWorkerActivated(worker, reload, { maxWaitMs = SW_RELOAD_MAX_WAIT_MS, setTimer = (fn, ms) => setTimeout(fn, ms) } = {}) {
+  let done = false;
+  const reloadOnce = () => {
+    if (done) return;
+    done = true;
+    reload();
+  };
+  if (!worker || typeof worker.addEventListener !== "function" || worker.state === "activated" || worker.state === "redundant") {
+    reloadOnce();
+    return;
+  }
+  worker.addEventListener("statechange", () => {
+    if (worker.state === "activated" || worker.state === "redundant") reloadOnce();
+  });
+  setTimer(reloadOnce, maxWaitMs);
 }

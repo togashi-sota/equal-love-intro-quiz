@@ -9,7 +9,7 @@ import { getScreenElement, findScreenNameOfElement } from "./screens.js";
 import { initAppHistory, resolveBackTarget, forcePushNextScreen, findBackControl } from "./appHistory.js";
 import { initFloatingBack } from "./floatingBack.js";
 // 【2026-12-04 v437】アプリを裏から戻したときにも、新しい版が公開されていないかを確かめる（initServiceWorker 参照）
-import { createServiceWorkerUpdateChecker, watchForegroundForServiceWorkerUpdate, sendSkipWaitingIfReady, watchInstallingWorker } from "./serviceWorkerUpdateCheck.js";
+import { createServiceWorkerUpdateChecker, watchForegroundForServiceWorkerUpdate, sendSkipWaitingIfReady, watchInstallingWorker, reloadWhenWorkerActivated } from "./serviceWorkerUpdateCheck.js";
 import { initHomeScreen, renderHomePlayerStats, setLiveCallEntryHandler, formatIntroBest, runHomeAction } from "./homeScreen.js";
 // 【2026-10-30新設・リニューアル第3〜5段階】新しいライブコールと、データ管理の「完成版コールデータを読み込む」
 import { initLiveCallScreen, openLiveCallScreen, goBackInLiveCall, refreshLiveCallAfterDataChange, openLiveCallSongMode } from "./liveCallScreen.js";
@@ -9220,11 +9220,13 @@ function initServiceWorker() {
   // 新しいService Workerが有効化されたら、最新のコードを反映するために1回だけ再読み込みする。
   // sw.js側でclients.claim()を呼んでいるため、tryApplyPendingUpdate()がskipWaitingを
   // 送った直後にこのイベントが発火する（本人指示に基づく2026-08-24の変更で追加）。
+  // 【2026-12-04 v437】新しい Service Worker が「有効（activated）」になってから読み込み直す（最長5秒待つ）。
+  // 有効にしている途中に読み込み直すと、WebKit のエミュレーションでは新しい index.html と古い JS が混ざって開いた（js/serviceWorkerUpdateCheck.js）。
   let hasReloadedForUpdate = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (hasReloadedForUpdate) return;
     hasReloadedForUpdate = true;
-    window.location.reload();
+    reloadWhenWorkerActivated(navigator.serviceWorker.controller, () => window.location.reload());
   });
 }
 

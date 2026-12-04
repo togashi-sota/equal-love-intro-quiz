@@ -2,7 +2,7 @@
 // 本物の Service Worker は使わず、にせものの登録（update() を数える）・にせものの document／window で確かめる。
 // 実際の更新の流れ（v435 → v436・聖地の数 240 → 260・端末のデータが残る）は、C:\EqualLove-ai-lab\v437\sw\ の
 // sw_fresh_test.py（Playwright）で確かめた。
-import { createServiceWorkerUpdateChecker, watchForegroundForServiceWorkerUpdate, sendSkipWaitingIfReady, watchInstallingWorker, SW_UPDATE_CHECK_MIN_INTERVAL_MS } from "../js/serviceWorkerUpdateCheck.js";
+import { createServiceWorkerUpdateChecker, watchForegroundForServiceWorkerUpdate, sendSkipWaitingIfReady, watchInstallingWorker, reloadWhenWorkerActivated, SW_RELOAD_MAX_WAIT_MS, SW_UPDATE_CHECK_MIN_INTERVAL_MS } from "../js/serviceWorkerUpdateCheck.js";
 import { assertEqual } from "./test-utils.js";
 
 function fakeRegistration({ fail = false } = {}) {
@@ -123,9 +123,9 @@ export async function runServiceWorkerUpdateCheckTests() {
     assertEqual(shell.includes('"./js/serviceWorkerUpdateCheck.js"'), true, "SWU-5: sw.js の事前保存の一覧に js/serviceWorkerUpdateCheck.js がある（電波が無くても起動できる）");
     const code = source.replace(/\/\/[^\n]*/g, "");
     assertEqual(
-      [(code.match(/skipWaiting/g) || []).length, code.includes("reload("), code.includes("localStorage"), code.includes("indexedDB"), code.includes("sessionStorage")],
+      [(code.match(/skipWaiting/g) || []).length, code.includes("location"), code.includes("localStorage"), code.includes("indexedDB"), code.includes("sessionStorage")],
       [1, false, false, false, false],
-      "SWU-5: このファイルは、合図（skipWaiting）を sendSkipWaitingIfReady の1か所で送るだけ（読み込み直し・端末のデータには触れない）"
+      "SWU-5: このファイルは、合図（skipWaiting）を sendSkipWaitingIfReady の1か所で送るだけ（読み込み直しは main.js から渡された関数で行う・端末のデータには触れない）"
     );
     assertEqual(
       [
@@ -135,9 +135,10 @@ export async function runServiceWorkerUpdateCheckTests() {
         initBody.includes("watchInstallingWorker(registration.installing, workerWatch);"),
         /addEventListener\("updatefound", \(\) => \{\s*watchInstallingWorker\(registration\.installing, workerWatch\);/.test(initBody),
         /onForeground: \(\) => \{\s*if \(serviceWorkerRegistration\?\.waiting\) handleUpdateReady\(serviceWorkerRegistration\);/.test(initBody),
+        initBody.includes("reloadWhenWorkerActivated(navigator.serviceWorker.controller, () => window.location.reload());"),
       ],
-      [false, false, true, true, true, true],
-      "SWU-5: main.js：1回で「適用済み」にしない・合図は安全な画面の判断つきで送る・登録の完了の時点で入れている途中の版も見張る・アプリを戻したとき待機中の版を切り替える"
+      [false, false, true, true, true, true, true],
+      "SWU-5: main.js：1回で「適用済み」にしない・合図は安全な画面の判断つきで送る・登録の完了の時点で入れている途中の版も見張る・アプリを戻したとき待機中の版を切り替える・切り替わったら有効になってから読み込み直す"
     );
   }
 
@@ -196,5 +197,33 @@ export async function runServiceWorkerUpdateCheckTests() {
     docTarget.fire("visibilitychange");
     assertEqual(order.slice(-1), ["check"], "SWU-8: 切り替えの試みが失敗しても、確かめることは続ける");
     failing();
+  }
+
+  // 9. 切り替わったら、新しい Service Worker が有効（activated）になってから読み込み直す（最長5秒）
+  {
+    const target = fakeTarget();
+    const worker = { state: "activating", addEventListener: target.addEventListener };
+    const timers = [];
+    let reloads = 0;
+    reloadWhenWorkerActivated(worker, () => (reloads += 1), { setTimer: (fn, ms) => timers.push([fn, ms]) });
+    assertEqual([reloads, timers.map(([, ms]) => ms)], [0, [SW_RELOAD_MAX_WAIT_MS]], "SWU-9: 有効にしている途中（activating）は、すぐには読み込み直さない（最長5秒待つ）");
+    worker.state = "activated";
+    target.fire("statechange");
+    assertEqual(reloads, 1, "SWU-9: 有効（activated）になったら読み込み直す");
+    timers.forEach(([fn]) => fn());
+    target.fire("statechange");
+    assertEqual(reloads, 1, "SWU-9: 5秒の見張りが後から来ても、読み込み直しは1回だけ");
+
+    const stuck = { state: "activating", addEventListener: fakeTarget().addEventListener };
+    const stuckTimers = [];
+    let stuckReloads = 0;
+    reloadWhenWorkerActivated(stuck, () => (stuckReloads += 1), { setTimer: (fn, ms) => stuckTimers.push(fn) });
+    stuckTimers.forEach((fn) => fn());
+    assertEqual(stuckReloads, 1, "SWU-9: 5秒たっても有効にならないときは、待たずに読み込み直す（今までと同じ動き）");
+
+    let immediate = 0;
+    reloadWhenWorkerActivated({ state: "activated", addEventListener() {} }, () => (immediate += 1));
+    reloadWhenWorkerActivated(null, () => (immediate += 1));
+    assertEqual([immediate, SW_RELOAD_MAX_WAIT_MS], [2, 5000], "SWU-9: すでに有効・Service Worker が分からないときは、すぐ読み込み直す");
   }
 }
