@@ -6,7 +6,7 @@
 import { SONGS } from "./data/songs.js";
 import { MEMBERS } from "./data/members.js";
 import { mvPublishedAt } from "./qaMv.js";
-import { makeResultSet, songItems, memberItems } from "./qaResultSet.js";
+import { makeResultSet, memberItems } from "./qaResultSet.js";
 
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
@@ -100,4 +100,3 @@ export function answerListOperation(rawText, conversation, { songIdsIn = () => [
   return null;
 }
 
-export { songItems };
