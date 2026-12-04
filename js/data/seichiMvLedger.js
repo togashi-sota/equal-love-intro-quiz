@@ -31,7 +31,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": null,
     "publishedAt": null,
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "MV は DVD の特典だけに入っています（公式 YouTube にはありません）。撮影地は確かめていません"
   },
   {
@@ -58,7 +58,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=RxcNhst20uw",
     "publishedAt": "2017-11-20",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地はまだ確認できていません"
   },
   {
@@ -94,7 +94,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=9SX3F0LDdQc",
     "publishedAt": "2021-05-03",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
   },
   {
@@ -103,7 +103,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=evMRqRppb5w",
     "publishedAt": "2021-04-21",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
   },
   {
@@ -112,7 +112,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=j0m03h8KD2U",
     "publishedAt": "2021-05-05",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
   },
   {
@@ -121,7 +121,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=PFBhWKdjBTQ",
     "publishedAt": "2021-05-08",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
   },
   {
@@ -130,7 +130,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=aEZJGY4_aQo",
     "publishedAt": "2021-07-05",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
   },
   {
@@ -139,7 +139,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=NbEMIGOK3pA",
     "publishedAt": "2021-05-26",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
   },
   {
@@ -157,7 +157,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=hTu7a1kRXYQ",
     "publishedAt": "2020-11-24",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
   },
   {
@@ -175,7 +175,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=w0N0TiOlAY0",
     "publishedAt": "2018-04-09",
     "locationResearch": "partial",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "一部の場面の撮影地だけを載せています。ファンの調査による推定の撮影地です（公式の発表はありません）"
   },
   {
@@ -184,7 +184,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=vJIPN_iZnIU",
     "publishedAt": "2018-05-07",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地はまだ確認できていません"
   },
   {
@@ -193,7 +193,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=Qg9344QHJDU",
     "publishedAt": "2018-05-16",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地はまだ確認できていません"
   },
   {
@@ -202,7 +202,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=Bot92Nn-ozk",
     "publishedAt": "2018-09-06",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
   },
   {
@@ -211,7 +211,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=canxm5HHHQc",
     "publishedAt": "2018-10-13",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地はまだ確認できていません"
   },
   {
@@ -238,7 +238,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=hRdSH41gjx0",
     "publishedAt": "2019-05-01",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地はまだ確認できていません"
   },
   {
@@ -256,7 +256,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=TA0oDNGCFHQ",
     "publishedAt": "2019-11-08",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
   },
   {
@@ -265,7 +265,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=E8OqOUTLesg",
     "publishedAt": "2019-11-16",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
   },
   {
@@ -274,7 +274,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=iEYwHScdJFQ",
     "publishedAt": "2020-03-28",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
   },
   {
@@ -283,7 +283,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=juImxVpogRY",
     "publishedAt": "2020-04-16",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
   },
   {
@@ -310,7 +310,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=oCb89c0MDVk",
     "publishedAt": "2021-12-15",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
   },
   {
@@ -319,7 +319,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=2l7yxbJ2Eqc",
     "publishedAt": "2021-12-13",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
   },
   {
@@ -328,7 +328,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=TCTylb6qGdw",
     "publishedAt": "2021-12-17",
     "locationResearch": "partial",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "一部の場面の撮影地だけを載せています。ファンの調査による推定の撮影地です（公式の発表はありません）"
   },
   {
@@ -355,7 +355,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=IplzPaWoFXo",
     "publishedAt": "2022-05-25",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地の店舗は営業形態が変わったため掲載していません"
   },
   {
@@ -364,7 +364,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=AJ1GQ-iLyEM",
     "publishedAt": "2022-05-24",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影用の建物（ハウススタジオ）の周りとされるため、載せていません"
   },
   {
@@ -418,7 +418,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=L7QUReMgJBY",
     "publishedAt": "2021-08-22",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地とされる施設は営業を終えているため、載せていません"
   },
   {
@@ -454,7 +454,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=POBlJq_P8os",
     "publishedAt": "2023-02-25",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
   },
   {
@@ -463,7 +463,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=11SXnMJKljk",
     "publishedAt": "2023-02-27",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
   },
   {
@@ -472,7 +472,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=WB30LnBxwfk",
     "publishedAt": "2023-02-21",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
   },
   {
@@ -499,7 +499,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=B2teLF9l4aI",
     "publishedAt": "2023-07-08",
     "locationResearch": "found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-05",
     "note": "公式の情報（御殿場市フィルムコミッション）で確かめた撮影地です（学校の場面は訪問をおすすめしません）"
   },
   {
@@ -508,7 +508,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=u_Y91a-uILM",
     "publishedAt": "2023-07-12",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
   },
   {
@@ -535,7 +535,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=RG_B3gfOzLo",
     "publishedAt": "2023-11-25",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
   },
   {
@@ -544,7 +544,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=Mdsq8dUNvrI",
     "publishedAt": "2023-11-27",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
   },
   {
@@ -562,7 +562,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=E4PVynHrfp8",
     "publishedAt": "2024-03-04",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地はまだ確認できていません"
   },
   {
@@ -580,7 +580,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=17NBPoc78oM",
     "publishedAt": "2024-06-22",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "MV はスタジオでの撮影とされます。ジャケット写真の撮影地を載せています"
   },
   {
@@ -607,7 +607,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=F3P8vcZkIh4",
     "publishedAt": "2025-02-02",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
   },
   {
@@ -634,7 +634,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=_cf4UTe1qrY",
     "publishedAt": "2025-09-06",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
   },
   {
@@ -643,7 +643,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=4xBmuiQNGdc",
     "publishedAt": "2025-09-27",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
   },
   {
@@ -679,7 +679,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=2udLA8-QuD8",
     "publishedAt": "2026-03-31",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
   },
   {
@@ -688,7 +688,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=ikFaEAlO5N0",
     "publishedAt": "2026-08-14",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
   },
   {
@@ -715,7 +715,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": null,
     "publishedAt": null,
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "MV は映像商品・配信だけとされます（公式 YouTube にはありません）。撮影地は確かめていません"
   },
   {
@@ -742,7 +742,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=Jsz-Hzb4fyY",
     "publishedAt": "2022-09-17",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
   },
   {
@@ -751,7 +751,7 @@ export const SEICHI_MV_LEDGER = [
     "videoUrl": "https://www.youtube.com/watch?v=nqgFDf46MZI",
     "publishedAt": "2022-09-23",
     "locationResearch": "not-found",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-04",
     "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
   },
   {
