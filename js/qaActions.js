@@ -290,7 +290,8 @@ function actionFor(screen, entities, rawText) {
 // 答えに足す案内（最大2つ）。質問が画面での操作を求めていないとき・答えが決まらなかったときは空
 export function buildQaActions(answer, { question = "", parsed = null, before = null } = {}) {
   if (!answer || answer.status !== ANSWERED || NO_ACTION_INTENTS.has(answer.intent)) return [];
-  const text = String(parsed?.raw ?? question ?? "").normalize("NFKC");
+  // 案内の言葉と指す言葉（この曲・このライブ）は、聞かれたそのままの質問で読む（言い換え・続きの読み直しのあとの文では指す言葉が消える）
+  const text = String(question || parsed?.raw || "").normalize("NFKC");
   const intent = readNavigationIntent(text);
   if (!intent.screens.length) return [];
   const entities = entitiesOfAnswer(answer, { parsed, before, question: text });
@@ -317,7 +318,7 @@ const ANSWER_COVERS = {
   song: /^song|center|release|work|unitSongs|tracks/,
 };
 export function answerNavigationRequest(question, base, { parsed = null, before = null } = {}) {
-  const text = String(parsed?.raw ?? question ?? "").normalize("NFKC");
+  const text = String(question || parsed?.raw || "").normalize("NFKC");
   const intent = readNavigationIntent(text);
   if (!intent.screens.length) return null;
   if (base && NO_ACTION_INTENTS.has(base.intent) && base.intent !== "unknown" && base.intent !== "typo") return null;

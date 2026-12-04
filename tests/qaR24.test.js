@@ -65,6 +65,8 @@ function runActionTests() {
   assertEqual(call.actions?.[0]?.screen === "call" && call.actions[0].params.songId === "be-selfish", true, "R24 案内：コールを覚えたい → コールの画面");
   const flow = askFlow(["ズルいよ ズルいねのセンターは？", "この曲のコールを練習したい"]);
   assertEqual(flow[1].actions?.[0]?.params?.songId, "zurui-yo-zurui-ne", "R24 案内：「この曲」は前の答えの曲");
+  const livePhoto = askFlow(["9周年コンサートの会場は？", "このライブの思い出を残したい"]);
+  assertEqual(livePhoto[1].actions?.[0]?.params?.liveId, "live-9th-anniversary-premium-concert", "R24 案内：「このライブ」は前の答えのライブ（続きの読み直しのあとでも）");
   const mv = askOne("ナツマトペのMVどこで撮った？");
   assertEqual(mv.actions?.some((action) => action.screen === "mvBook" && action.params.songId === "natsumatope"), true, "R24 案内：MV の撮影地 → MV 図鑑");
   const activities = askOne("大場花菜の個人活動を見たい");
