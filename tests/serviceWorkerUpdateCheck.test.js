@@ -2,7 +2,7 @@
 // 本物の Service Worker は使わず、にせものの登録（update() を数える）・にせものの document／window で確かめる。
 // 実際の更新の流れ（v435 → v436・聖地の数 240 → 260・端末のデータが残る）は、C:\EqualLove-ai-lab\v437\sw\ の
 // sw_fresh_test.py（Playwright）で確かめた。
-import { createServiceWorkerUpdateChecker, watchForegroundForServiceWorkerUpdate, SW_UPDATE_CHECK_MIN_INTERVAL_MS } from "../js/serviceWorkerUpdateCheck.js";
+import { createServiceWorkerUpdateChecker, watchForegroundForServiceWorkerUpdate, sendSkipWaitingIfReady, watchInstallingWorker, SW_UPDATE_CHECK_MIN_INTERVAL_MS } from "../js/serviceWorkerUpdateCheck.js";
 import { assertEqual } from "./test-utils.js";
 
 function fakeRegistration({ fail = false } = {}) {
@@ -112,7 +112,7 @@ export async function runServiceWorkerUpdateCheckTests() {
     assertEqual(
       [
         main.includes('from "./serviceWorkerUpdateCheck.js"'),
-        initBody.includes("watchForegroundForServiceWorkerUpdate({ checker: serviceWorkerUpdateChecker })"),
+        /watchForegroundForServiceWorkerUpdate\(\{\s*checker: serviceWorkerUpdateChecker,/.test(initBody),
         initBody.includes("serviceWorkerRegistration = registration;"),
         initBody.includes("serviceWorkerUpdateChecker.markChecked();"),
       ],
@@ -122,6 +122,79 @@ export async function runServiceWorkerUpdateCheckTests() {
     const shell = sw.slice(sw.indexOf("const APP_SHELL_FILES = ["), sw.indexOf("];", sw.indexOf("const APP_SHELL_FILES = [")));
     assertEqual(shell.includes('"./js/serviceWorkerUpdateCheck.js"'), true, "SWU-5: sw.js の事前保存の一覧に js/serviceWorkerUpdateCheck.js がある（電波が無くても起動できる）");
     const code = source.replace(/\/\/[^\n]*/g, "");
-    assertEqual([code.includes("skipWaiting"), code.includes("reload("), code.includes("localStorage"), code.includes("indexedDB")], [false, false, false, false], "SWU-5: このファイルは確かめるだけ（切り替え・読み込み直し・端末のデータには触れない）");
+    assertEqual(
+      [(code.match(/skipWaiting/g) || []).length, code.includes("reload("), code.includes("localStorage"), code.includes("indexedDB"), code.includes("sessionStorage")],
+      [1, false, false, false, false],
+      "SWU-5: このファイルは、合図（skipWaiting）を sendSkipWaitingIfReady の1か所で送るだけ（読み込み直し・端末のデータには触れない）"
+    );
+    assertEqual(
+      [
+        main.includes("let hasAppliedPendingUpdate"),
+        main.includes('waiting?.postMessage("skipWaiting")'),
+        /function tryApplyPendingUpdate\(\) \{[\s\S]*?sendSkipWaitingIfReady\(\{[\s\S]*?SAFE_SCREENS_FOR_UPDATE\.has\(document\.body\.dataset\.screen\)/.test(main),
+        initBody.includes("watchInstallingWorker(registration.installing, workerWatch);"),
+        /addEventListener\("updatefound", \(\) => \{\s*watchInstallingWorker\(registration\.installing, workerWatch\);/.test(initBody),
+        /onForeground: \(\) => \{\s*if \(serviceWorkerRegistration\?\.waiting\) handleUpdateReady\(serviceWorkerRegistration\);/.test(initBody),
+      ],
+      [false, false, true, true, true, true],
+      "SWU-5: main.js：1回で「適用済み」にしない・合図は安全な画面の判断つきで送る・登録の完了の時点で入れている途中の版も見張る・アプリを戻したとき待機中の版を切り替える"
+    );
+  }
+
+  // 6. 合図（skipWaiting）を送るのは、待機中の新しい版があって、安全な画面のときだけ。送れなかったときは「送った」にしない
+  {
+    const sent = [];
+    const waiting = { postMessage: (message) => sent.push(message) };
+    let safe = false;
+    let flags = 0;
+    const registration = { waiting: null };
+    const args = { registration, isSafeNow: () => safe, onBeforeSend: () => (flags += 1) };
+    assertEqual([sendSkipWaitingIfReady(args), sent.length, flags], [false, 0, 0], "SWU-6: 待機中の版が無い（入れている途中・切り替え済み）ときは送らない・お知らせの印も立てない");
+    registration.waiting = waiting;
+    assertEqual([sendSkipWaitingIfReady(args), sent.length, flags], [false, 0, 0], "SWU-6: 安全な画面でない（クイズ中など）ときは送らない");
+    safe = true;
+    assertEqual([sendSkipWaitingIfReady(args), sent, flags], [true, ["skipWaiting"], 1], "SWU-6: 待機中の版があり、安全な画面なら skipWaiting を送り、その前にお知らせの印を立てる");
+    assertEqual([sendSkipWaitingIfReady(args), sent.length], [true, 2], "SWU-6: まだ待機中なら（前の合図が届かなかった）、次の機会にもう一度送れる");
+    assertEqual([sendSkipWaitingIfReady({ registration, isSafeNow: null }), sendSkipWaitingIfReady({}), sent.length], [false, false, 2], "SWU-6: 安全かどうか分からない・登録が無いときは送らない");
+  }
+
+  // 7. 入れている途中の版の見張り：待機中（installed）になって、ページが受け持たれているときだけ知らせる
+  {
+    const make = () => {
+      const target = fakeTarget();
+      return { state: "installing", addEventListener: target.addEventListener, fire: (state) => { worker.state = state; target.fire("statechange"); } };
+    };
+    let worker = make();
+    let controlled = true;
+    const calls = [];
+    const watch = { isControlled: () => controlled, onInstalled: () => calls.push(worker.state) };
+    assertEqual(watchInstallingWorker(worker, watch), true, "SWU-7: 入れている途中の版を見張れる");
+    worker.fire("installing");
+    worker.fire("installed");
+    assertEqual(calls, ["installed"], "SWU-7: 待機中（installed）になったら知らせる");
+    worker = make();
+    controlled = false;
+    watchInstallingWorker(worker, watch);
+    worker.fire("installed");
+    assertEqual(calls.length, 1, "SWU-7: 初めて入れたとき（ページがまだ受け持たれていない）は知らせない");
+    assertEqual([watchInstallingWorker(null, watch), watchInstallingWorker(make(), {})], [false, false], "SWU-7: 版が無い・知らせ先が無いときは何もしない");
+  }
+
+  // 8. アプリを戻したとき：間隔で確かめないときも、待機中の版の切り替えの機会（onForeground）は毎回ある
+  {
+    const order = [];
+    const checker = { check: () => order.push("check") };
+    const docTarget = fakeTarget();
+    const doc = { visibilityState: "visible", addEventListener: docTarget.addEventListener, removeEventListener: docTarget.removeEventListener };
+    const win = fakeTarget();
+    const stop = watchForegroundForServiceWorkerUpdate({ checker, onForeground: () => order.push("foreground"), doc, win });
+    docTarget.fire("visibilitychange");
+    win.fire("online");
+    assertEqual(order, ["foreground", "check", "foreground", "check"], "SWU-8: 戻したとき、まず待機中の版の切り替えを試し、それから新しい版を確かめる");
+    stop();
+    const failing = watchForegroundForServiceWorkerUpdate({ checker, onForeground: () => { throw new Error("x"); }, doc, win });
+    docTarget.fire("visibilitychange");
+    assertEqual(order.slice(-1), ["check"], "SWU-8: 切り替えの試みが失敗しても、確かめることは続ける");
+    failing();
   }
 }

@@ -9,8 +9,13 @@
 // 電波が戻ったとき（online）に、registration.update() で sw.js を確かめに行く。
 //
 // 【安全性】update() は sw.js を確かめて、変わっていれば新しい版を「入れる（install）」だけ。
-// 切り替えて読み込み直すのは今までどおり js/main.js の決まり（ホームなど安全な画面にいるときだけ）に任せる。
-// localStorage・IndexedDB（写真・音源・履歴など）には触れない。電波が無いときの失敗は黙って無視する。
+// 切り替えの合図（skipWaiting）を送るのは、js/main.js が「安全な画面にいる」と判断したときだけ（下の sendSkipWaitingIfReady。
+// 安全かどうかの判断は main.js の SAFE_SCREENS_FOR_UPDATE のまま）。ページの読み込み直しは main.js の controllerchange が行う。
+// このファイルは localStorage・IndexedDB（写真・音源・履歴など）には触れない。電波が無いときの失敗は黙って無視する。
+//
+// 【下の2つ（2026-12-04 v437 で main.js から移した・直した）】
+// - sendSkipWaitingIfReady：待機中の新しい版があるときだけ合図を送る（無いときは「送った」にしない＝あとで送り直せる）
+// - watchInstallingWorker：入れている途中の新しい版が「待機中」になったら知らせる（登録の完了より先に入れ始めていた場合にも使う）
 //
 // 【回数を抑える】前に確かめてから SW_UPDATE_CHECK_MIN_INTERVAL_MS（1分）たつまでは確かめない
 // （ページを開いたときはブラウザ自身が確かめるので、そのときも「確かめた」に数える）。
@@ -51,17 +56,26 @@ export function createServiceWorkerUpdateChecker({ getRegistration, now = () => 
 }
 
 // 画面が見える状態に戻ったとき・復元されたとき・電波が戻ったときに checker.check() を呼ぶ。
+// onForeground：そのたびに（間隔に関係なく）呼ぶ関数。main.js は「すでに待機中の新しい版があれば、安全な画面なら切り替える」に使う
 // 戻り値：見張りをやめる関数（テスト用）
-export function watchForegroundForServiceWorkerUpdate({ checker, doc = globalThis.document, win = globalThis.window } = {}) {
+export function watchForegroundForServiceWorkerUpdate({ checker, onForeground = null, doc = globalThis.document, win = globalThis.window } = {}) {
   if (!checker || !doc || !win) return () => {};
+  const foreground = () => {
+    try {
+      onForeground?.();
+    } catch {
+      // 切り替えの試みが失敗しても、確かめることは続ける
+    }
+    checker.check();
+  };
   const onVisibilityChange = () => {
-    if (doc.visibilityState === "visible") checker.check();
+    if (doc.visibilityState === "visible") foreground();
   };
   const onPageShow = (event) => {
-    if (event?.persisted) checker.check();
+    if (event?.persisted) foreground();
   };
   const onOnline = () => {
-    checker.check();
+    foreground();
   };
   doc.addEventListener("visibilitychange", onVisibilityChange);
   win.addEventListener("pageshow", onPageShow);
@@ -71,4 +85,30 @@ export function watchForegroundForServiceWorkerUpdate({ checker, doc = globalThi
     win.removeEventListener("pageshow", onPageShow);
     win.removeEventListener("online", onOnline);
   };
+}
+
+// 【2026-12-04 v437】待機中の新しい版へ「切り替えて」の合図（skipWaiting）を送る。安全な画面のとき（isSafeNow）だけ。
+// 前は、合図を1回送ったら（待機中の版がまだ無くて実際には何も送れなかったときも）「送った」扱いにして、そのページでは二度と送らなかった。
+// WebKit のエミュレーションで「お知らせの印は立ったのに、新しい版が待機中のまま切り替わらない」ことがあったため、
+// 待機中の版があるときだけ送り、まだ待機中なら次の安全な機会（ホームに戻った・アプリを戻した）にもう一度送る（同じ合図は何度送っても害がない）。
+// 戻り値：送ったら true
+export function sendSkipWaitingIfReady({ registration, isSafeNow, onBeforeSend = null } = {}) {
+  const waitingWorker = registration?.waiting;
+  if (!waitingWorker || typeof waitingWorker.postMessage !== "function") return false;
+  if (typeof isSafeNow !== "function" || !isSafeNow()) return false;
+  onBeforeSend?.();
+  waitingWorker.postMessage("skipWaiting");
+  return true;
+}
+
+// 入れている途中（installing）の新しい版を見張り、待機中（installed）になったら onInstalled を呼ぶ。
+// isControlled：今このページを Service Worker が受け持っているか（受け持っていない＝初めて入れたときは、切り替えの必要がないので呼ばない）。
+// main.js は、updatefound のときと、登録の完了のとき（ページの準備より先にブラウザが新しい版を入れ始めていて、
+// updatefound がもう終わっている場合）の両方で使う。
+export function watchInstallingWorker(worker, { isControlled, onInstalled } = {}) {
+  if (!worker || typeof worker.addEventListener !== "function" || typeof onInstalled !== "function") return false;
+  worker.addEventListener("statechange", () => {
+    if (worker.state === "installed" && isControlled?.()) onInstalled();
+  });
+  return true;
 }

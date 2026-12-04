@@ -9,7 +9,7 @@ import { getScreenElement, findScreenNameOfElement } from "./screens.js";
 import { initAppHistory, resolveBackTarget, forcePushNextScreen, findBackControl } from "./appHistory.js";
 import { initFloatingBack } from "./floatingBack.js";
 // 【2026-12-04 v437】アプリを裏から戻したときにも、新しい版が公開されていないかを確かめる（initServiceWorker 参照）
-import { createServiceWorkerUpdateChecker, watchForegroundForServiceWorkerUpdate } from "./serviceWorkerUpdateCheck.js";
+import { createServiceWorkerUpdateChecker, watchForegroundForServiceWorkerUpdate, sendSkipWaitingIfReady, watchInstallingWorker } from "./serviceWorkerUpdateCheck.js";
 import { initHomeScreen, renderHomePlayerStats, setLiveCallEntryHandler, formatIntroBest, runHomeAction } from "./homeScreen.js";
 // 【2026-10-30新設・リニューアル第3〜5段階】新しいライブコールと、データ管理の「完成版コールデータを読み込む」
 import { initLiveCallScreen, openLiveCallScreen, goBackInLiveCall, refreshLiveCallAfterDataChange, openLiveCallSongMode } from "./liveCallScreen.js";
@@ -9102,7 +9102,6 @@ callGuideExportButtonElement?.addEventListener("click", async () => {
 // IndexedDB（音源データ）・Firebase上のデータには一切触れない。唯一のリスクは「画面上だけの
 // 未保存の途中経過」が失われることなので、そのリスクがある画面では待たせることで対応する。
 let pendingUpdateRegistration = null;
-let hasAppliedPendingUpdate = false;
 
 // 【2026-08-29追加、本人指示】自動更新が実際に適用された直後だけ、画面上部に
 // 「最新版に更新しました」と一度だけ知らせるための一時フラグ用のキー。
@@ -9138,20 +9137,25 @@ const SAFE_SCREENS_FOR_UPDATE = new Set([
 
 // 更新の反映を試みる。安全な画面にいるときだけ実際に反映し、それ以外の画面では何もしない
 // （呼び出し側は「今安全かどうか」を気にせず、何度でも安全にこの関数を呼べる）。
+// 【2026-12-04 v437】前は1回試したら「適用済み」にして二度と送らなかった（待機中の版がまだ無く、実際には何も送れなかったときも）。
+// 今は、待機中の新しい版があるときだけ送り、まだ待機中なら次の安全な機会にもう一度送る（js/serviceWorkerUpdateCheck.js の sendSkipWaitingIfReady）。
+// 安全な画面の決まり（SAFE_SCREENS_FOR_UPDATE・検索から戻る途中は除く）は変えていない。
 function tryApplyPendingUpdate() {
-  if (!pendingUpdateRegistration || hasAppliedPendingUpdate) return;
-  // 検索から開いたページの「戻る」で検索画面へ戻る途中（一瞬ホームを通る）は適用しない（2026-10-23）
-  if (backClickScreenBefore !== null) return;
-  if (!SAFE_SCREENS_FOR_UPDATE.has(document.body.dataset.screen)) return;
-  hasAppliedPendingUpdate = true;
-  // 実際にskipWaitingを送る＝本当にバージョンが切り替わる瞬間なので、ここでだけ
-  // 「次の読み込みで更新完了バナーを出す」フラグを立てる。
-  try {
-    sessionStorage.setItem(UPDATE_APPLIED_FLAG_KEY, "1");
-  } catch {
-    // プライベートブラウジング等でsessionStorageが使えなくても、更新の適用自体は続行する
-  }
-  pendingUpdateRegistration.waiting?.postMessage("skipWaiting");
+  if (!pendingUpdateRegistration) return;
+  sendSkipWaitingIfReady({
+    registration: pendingUpdateRegistration,
+    // 検索から開いたページの「戻る」で検索画面へ戻る途中（一瞬ホームを通る）は適用しない（2026-10-23）
+    isSafeNow: () => backClickScreenBefore === null && SAFE_SCREENS_FOR_UPDATE.has(document.body.dataset.screen),
+    // 実際にskipWaitingを送る＝本当にバージョンが切り替わる瞬間なので、ここでだけ
+    // 「次の読み込みで更新完了バナーを出す」フラグを立てる。
+    onBeforeSend: () => {
+      try {
+        sessionStorage.setItem(UPDATE_APPLIED_FLAG_KEY, "1");
+      } catch {
+        // プライベートブラウジング等でsessionStorageが使えなくても、更新の適用自体は続行する
+      }
+    },
+  });
 }
 
 // ①すでに待機中のバージョンがある場合（アプリを閉じている間に更新の準備が整っていた等）と、
@@ -9169,7 +9173,13 @@ function initServiceWorker() {
   // （js/serviceWorkerUpdateCheck.js。見つかったあとの切り替えは、下の①②と tryApplyPendingUpdate() の今までの決まりのまま）。
   let serviceWorkerRegistration = null;
   const serviceWorkerUpdateChecker = createServiceWorkerUpdateChecker({ getRegistration: () => serviceWorkerRegistration });
-  watchForegroundForServiceWorkerUpdate({ checker: serviceWorkerUpdateChecker });
+  // アプリを戻したとき：すでに待機中の新しい版があれば、安全な画面なら切り替える（前に合図が届かなかった場合の取り直し）
+  watchForegroundForServiceWorkerUpdate({
+    checker: serviceWorkerUpdateChecker,
+    onForeground: () => {
+      if (serviceWorkerRegistration?.waiting) handleUpdateReady(serviceWorkerRegistration);
+    },
+  });
 
   navigator.serviceWorker
     .register("./sw.js")
@@ -9186,18 +9196,21 @@ function initServiceWorker() {
         handleUpdateReady(registration);
       }
 
+      // controllerがある（＝すでに動いているService Workerがいる）状態での
+      // installedは「新しいバージョンが準備できた」を意味する。
+      // controllerがまだない初回登録時のinstalledはただの初回セットアップなので無視する。
+      const workerWatch = {
+        isControlled: () => Boolean(navigator.serviceWorker.controller),
+        onInstalled: () => handleUpdateReady(registration),
+      };
+      // ①'【2026-12-04 v437】ページの準備（この登録の完了）より先に、ブラウザが新しい版を入れ始めていた場合。
+      // updatefound はもう終わっているので②では気づけない（WebKit のエミュレーションでは、ページを開いて約2秒で
+      // updatefound が起き、この登録の完了はその後だった）。入れている途中の版をここで見張る。
+      watchInstallingWorker(registration.installing, workerWatch);
+
       // ②今まさにこのセッション中に新しいバージョンが見つかった場合。
       registration.addEventListener("updatefound", () => {
-        const newWorker = registration.installing;
-        if (!newWorker) return;
-        newWorker.addEventListener("statechange", () => {
-          // controllerがある（＝すでに動いているService Workerがいる）状態での
-          // installedは「新しいバージョンが準備できた」を意味する。
-          // controllerがまだない初回登録時のinstalledはただの初回セットアップなので無視する。
-          if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-            handleUpdateReady(registration);
-          }
-        });
+        watchInstallingWorker(registration.installing, workerWatch);
       });
     })
     .catch(() => {
