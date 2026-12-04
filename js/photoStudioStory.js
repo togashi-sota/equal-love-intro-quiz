@@ -53,7 +53,9 @@ export async function renderStoryEdit(content, api, args = {}) {
   if (!api.isCurrent()) return;
   const usable = works.filter((work) => api.videoEnabled || work.kind !== "video");
   const byId = new Map(usable.map((work) => [work.workId, work]));
-  const state = { items: (story?.items ?? []).filter((item) => byId.has(item.workId)).map((item) => ({ ...item })) };
+  // 【v437】アルバムで選んだ作品から作るとき（args.workIds）は、その順で並べておく
+  const preset = !story && Array.isArray(args.workIds) ? args.workIds.filter((workId) => byId.has(workId)).map((workId) => ({ workId, seconds: STORY_DEFAULT_SECONDS })) : null;
+  const state = { items: preset ?? (story?.items ?? []).filter((item) => byId.has(item.workId)).map((item) => ({ ...item })) };
   const title = h("input", { type: "text", id: "ps-story-title", maxlength: STORY_TITLE_MAX, value: story?.title ?? "", placeholder: "例：＝LOVE のライブに行った日" });
   const date = h("input", { type: "date", id: "ps-story-date", value: story?.date ?? today() });
   const chosen = h("ol", { class: "ps-story-chosen", id: "ps-story-chosen" });

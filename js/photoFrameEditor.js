@@ -1,7 +1,10 @@
 // 写真フレームの「編集の画面」（2026-12-03新設・推しフォトスタジオ／聖地巡礼の共通部品）。
 //
-// 最初に見えるのは「写真（大きなプレビュー）・フレーム（下に横に並んだ見本）・保存（呼んだ側のボタン）」だけ。
-// 細かい設定（比率・色・フチ・余白・文字・写真の位置と大きさ）は［もっと調整］を開いたときだけ出す。
+// 最初に見えるのは「写真（大きなプレビュー）・デザイン（下に横に並んだ見本）・保存（呼んだ側のボタン）」だけ。
+// 【v437】・デザインの並び・印（おすすめ・前回）は呼んだ側が designs で渡せる（無ければ全部を決まった順で）
+//        ・文字（公演名・場所・日付・メモ）は［公演・日付を入れる］などのボタン（文字の欄）を押したときだけ出す（空のままでも完成）
+//        ・比率（用途で選ぶ）・色・フチ・余白・文字の位置・写真の位置と大きさは［もっと調整］の中。［最初に戻す］もここ
+//        ・プレビューを押すと、押した所に合わせて文字の欄か「写真の位置・大きさ」を開く
 // 元の写真は変えない（設定だけを変える）。取り消し・やり直しは設定の写しで行う。
 // 写真の位置を指で動かすのは［指で動かす］を押したときだけ（ふだんは画面のスクロールを邪魔しない。touch-action）。
 // companion（参考の場面）を渡したときは「並べて見る」ができる。並べた絵は画面で見るだけで、書き出し・保存には使わない。
@@ -11,6 +14,9 @@ import {
   TEXT_POSITIONS,
   TITLE_MAX_LENGTH,
   SUB_MAX_LENGTH,
+  PLACE_MAX_LENGTH,
+  MEMBER_TEXT_MAX_LENGTH,
+  NOTE_MAX_LENGTH,
   ZOOM_MAX,
   defaultFrameSettings,
   switchFrame,
@@ -21,10 +27,10 @@ import {
   placePhoto,
   coverZoom,
   frameById,
+  isPurposeFrame,
   defaultCollageSettings,
   computeCollageLayout,
   templatesFor,
-  collageTemplate,
   placeInCell,
   containZoomInCell,
   cellAt,
@@ -83,10 +89,111 @@ function swatches(label, colors, current, onPick, { autoLabel = "自動", id = "
   return group;
 }
 
+
+// 【v437】文字の欄に出す入力（デザインごと）。key は settings.text の名前（livePick・memberPick・show・pos は特別な欄）
+// 入れなくても完成できる（空の欄は絵に出ない）。押したときだけ開く
+const TEXT_FIELD_SPECS = {
+  live: {
+    toggle: "公演・日付を入れる",
+    fields: [["livePick"], ["title", "公演名", "例：ツアーファイナル", TITLE_MAX_LENGTH], ["place", "会場", "例：〇〇アリーナ", PLACE_MAX_LENGTH], ["date", "参戦日"], ["memberPick", "推しメン"], ["note", "ひとこと・感想", "例：最高の一日！", NOTE_MAX_LENGTH]],
+  },
+  oshicard: {
+    toggle: "推しメン・ひとことを入れる",
+    fields: [["memberPick", "推しメン（複数・箱推しも）"], ["title", "タイトル", "例：生誕祭", TITLE_MAX_LENGTH], ["date", "日付"], ["note", "ひとこと", "例：ずっと大好き", NOTE_MAX_LENGTH]],
+  },
+  seichi: {
+    toggle: "場所・日付を入れる",
+    fields: [["title", "場所", "例：〇〇海岸", TITLE_MAX_LENGTH], ["sub", "関係する曲・MV・番組", "例：曲名・MV の名前", SUB_MAX_LENGTH], ["date", "訪問日"], ["note", "メモ", "例：同じ景色を見られた！", NOTE_MAX_LENGTH]],
+  },
+  goods: {
+    toggle: "グッズ名・日付を入れる",
+    fields: [["title", "グッズの名前", "例：アクリルスタンド", TITLE_MAX_LENGTH], ["sub", "公演・イベント", "例：ツアーの会場で", SUB_MAX_LENGTH], ["date", "買った日"], ["note", "メモ", "", NOTE_MAX_LENGTH]],
+  },
+  matome: {
+    toggle: "タイトル・日付を入れる",
+    fields: [["title", "タイトル", "例：今日の推し活", TITLE_MAX_LENGTH], ["date", "日付"], ["sub", "ひとこと", "例：ライブ → カフェ", SUB_MAX_LENGTH]],
+  },
+  classic: {
+    toggle: "文字を入れる",
+    fields: [["show"], ["title", "タイトル", "例：ライブに行った日", TITLE_MAX_LENGTH], ["date", "日付"], ["sub", "場所・ひとこと", "例：会場の名前・推しの名前", SUB_MAX_LENGTH], ["pos"]],
+  },
+};
+
+export function textFieldSpec(frameId) {
+  return TEXT_FIELD_SPECS[frameId] ?? TEXT_FIELD_SPECS.classic;
+}
+
+// 公演の一覧（js/data/liveHistory.js）。開いたときだけ読む。開催済みだけ・新しい順
+let liveEventsPromise = null;
+export function loadLiveEventsForPicker() {
+  if (!liveEventsPromise) {
+    liveEventsPromise = import("./data/liveHistory.js")
+      .then((module) => module.LIVE_EVENTS.filter((event) => event.status === module.LIVE_STATUS.HELD).sort((a, b) => (a.startDate < b.startDate ? 1 : -1)))
+      .catch(() => {
+        liveEventsPromise = null;
+        return [];
+      });
+  }
+  return liveEventsPromise;
+}
+
+// その日にあった公演（会場の日付・開催の期間に入る）。参加したかどうかは記録しない（入れるかは利用者が決める）
+export function liveEventsOnDate(events, date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? "")) return [];
+  return events.filter((event) => (event.venues ?? []).some((venue) => venue.date === date) || (event.startDate <= date && date <= event.endDate));
+}
+
+// 現役メンバー（色のある人）。開いたときだけ読む
+let membersPromise = null;
+export function loadMembersForPicker() {
+  if (!membersPromise) {
+    membersPromise = import("./data/members.js")
+      .then((module) =>
+        module.MEMBERS.filter((member) => member.status === module.MEMBER_STATUS.ACTIVE && member.memberColor?.hex).map((member) => ({
+          id: member.id,
+          name: member.name,
+          color: member.memberColor.hex.toLowerCase(),
+          colorName: member.memberColor.name,
+        })),
+      )
+      .catch(() => {
+        membersPromise = null;
+        return [];
+      });
+  }
+  return membersPromise;
+}
+
+// メンバーを選んだときの設定（1人：その人の色・名前。2人以上：色の並び・名前をつなぐ。全員：箱推し）
+export function applyMembersToSettings(settings, members, all = []) {
+  const next = JSON.parse(JSON.stringify(settings));
+  const picked = members.filter(Boolean);
+  next.memberIds = picked.map((member) => member.id);
+  next.memberId = picked[0]?.id ?? "";
+  next.palette = picked.length >= 2 ? picked.map((member) => member.color) : [];
+  if (picked[0]) next.color = picked[0].color;
+  const everyone = all.length > 0 && picked.length === all.length;
+  next.text.member = everyone ? "箱推し" : picked.map((member) => member.name).join("・").slice(0, MEMBER_TEXT_MAX_LENGTH);
+  return next;
+}
+
+// 複数の写真を選ぶボタン（コラージュ）。同じ写真をもう一度選んでも動くよう、選んだらすぐ空にする
+export function multiPhotoPickButton(text, id, onFiles, { className = "pfe-add-photos", accept = "image/*" } = {}) {
+  const input = h("input", { type: "file", accept, multiple: true, class: "ps-file-input", id, "aria-label": text });
+  input.addEventListener("change", () => {
+    const files = [...(input.files ?? [])];
+    input.value = "";
+    if (files.length > 0) onFiles(files);
+  });
+  return h("label", { class: `${className} ps-file-button` }, lineIcon(ICONS.collage), h("span", { text }), input);
+}
+
 // photo：{ source, width, height }（長い辺 2048px までの、撮影データを消した写真を読み込んだもの）。
 // options：settings（前の設定。編集し直すとき）・companion（参考の場面。画面で見るだけ）・onChangePhoto(file)（［写真を変える］）・
-//   actions（下に並べるボタンの要素。呼んだ側が作る）・date（文字の日付の初めの値）・idPrefix
+//   actions（下に並べるボタンの要素。呼んだ側が作る）・date（文字の日付の初めの値。"" なら日付なし）・idPrefix
 //   【第2段階】photos（2〜4枚の写真の配列：コラージュ）・video（<video> 要素：動くフォトカード。photo には動画の1コマ〈ポスター〉を渡す）
+//   【v437】designs（[{ frameId, badge }]：並べるデザインと印。無ければ全部）・onAddPhotos(files)（写真を足してコラージュにする）・
+//          onReset()（［最初の設定に戻す］の設定を返す）・moreExtras（［最初に戻す］の横に足す要素）
 export function createFrameEditor(photo, options = {}) {
   const collageMode = Array.isArray(options.photos) && options.photos.length >= 2;
   const videoMode = Boolean(options.video) && !collageMode;
@@ -95,18 +202,19 @@ export function createFrameEditor(photo, options = {}) {
     : collageMode
       ? defaultCollageSettings(options.photos.length, "simple", { date: options.date ?? todayText() })
       : defaultFrameSettings("simple", { date: options.date ?? todayText() });
-  if (!initial.text.date && !options.settings) initial.text.date = options.date ?? todayText();
+  if (!initial.text.date && !options.settings && options.date !== "") initial.text.date = options.date ?? todayText();
   const history = createEditHistory(initial);
   const state = {
     photo,
     preview: collageMode ? null : scaledImage(photo, 1400),
-    small: collageMode ? null : scaledImage(photo, 320),
+    small: collageMode ? null : scaledImage(photo, 360),
     photos: collageMode ? options.photos : null,
     previews: collageMode ? options.photos.map((item) => scaledImage(item, 900)) : null,
-    smalls: collageMode ? options.photos.map((item) => scaledImage(item, 200)) : null,
+    smalls: collageMode ? options.photos.map((item) => scaledImage(item, 220)) : null,
     selectedCell: 0,
     savedSettings: initial,
     showMore: false,
+    showText: false,
     panMode: false,
     pairView: Boolean(options.companion),
     companionSmall: options.companion ? scaledImage(options.companion, 1000) : null,
@@ -114,10 +222,12 @@ export function createFrameEditor(photo, options = {}) {
     thumbsQueued: false,
     destroyed: false,
     members: null,
+    liveEvents: null,
+    designs: null,
   };
   const prefix = options.idPrefix ?? "pfe";
 
-  const canvas = h("canvas", { class: "pfe-canvas", id: `${prefix}-canvas`, role: "img", "aria-label": "フレームを付けた写真のプレビュー" });
+  const canvas = h("canvas", { class: "pfe-canvas", id: `${prefix}-canvas`, role: "img", "aria-label": "できあがりのプレビュー（押すと、文字や写真の位置を直せます）" });
   // data-floating-back-avoid：浮く［戻る］（js/floatingBack.js）が写真にかかる間は出さない（写真を隠さない・指の操作の邪魔をしない）
   // 動くフォトカード：背景の canvas（写真の下）→ 動画 → 前景の canvas（飾り・文字）の3枚を重ねる。動画そのものは加工しない
   const fgCanvas = videoMode ? h("canvas", { class: "pfe-canvas-front", id: `${prefix}-front`, "aria-hidden": "true" }) : null;
@@ -137,8 +247,13 @@ export function createFrameEditor(photo, options = {}) {
     lineIcon(ICONS.sliders),
     h("span", { text: "もっと調整" }),
   );
+  // ［写真を変える］：狭い画面（320px 前後）では「写真」だけを見せて、道具の列を1行にする（CSS の .pfe-label-long ／ short）
   const changePhoto = options.onChangePhoto
-    ? photoPickButton("写真を変える", { className: "pfe-tool", id: `${prefix}-change-photo`, icon: lineIcon(ICONS.photo), onFile: (file) => options.onChangePhoto(file) })
+    ? (() => {
+        const button = photoPickButton("写真を変える", { className: "pfe-tool pfe-tool--change", id: `${prefix}-change-photo`, icon: lineIcon(ICONS.photo), onFile: (file) => options.onChangePhoto(file) });
+        [...button.childNodes].filter((node) => node.nodeType === 3).forEach((node) => node.replaceWith(h("span", { class: "pfe-label-long", text: "写真を変える" }), h("span", { class: "pfe-label-short", text: "写真" })));
+        return button;
+      })()
     : null;
   const pairToggle = options.companion
     ? h("button", {
@@ -168,22 +283,55 @@ export function createFrameEditor(photo, options = {}) {
       )
     : null;
   const collageBlock = collageMode ? h("div", { class: "pfe-collage" }, h("p", { class: "pfe-step-label", text: "並べ方" }), templateList, cellNote, cellControls) : null;
-  const frameList = h("div", { class: "pfe-frames", role: "radiogroup", "aria-label": "フレームを選ぶ", id: `${prefix}-frames` });
-  const frameButtons = FRAMES.map((frame) => {
-    const thumb = h("canvas", { class: "pfe-frame-thumb", "aria-hidden": "true" });
-    const button = h(
-      "button",
-      { type: "button", class: "pfe-frame", role: "radio", "aria-checked": "false", dataset: { frame: frame.id }, onclick: () => pickFrame(frame.id) },
-      h("span", { class: "pfe-frame-box" }, thumb),
-      h("span", { class: "pfe-frame-label", text: frame.label }),
-    );
-    frameList.append(button);
-    return { frame, button, thumb };
-  });
+  // デザインの一覧（見本は利用者の写真で描く）
+  const frameList = h("div", { class: "pfe-frames", role: "radiogroup", "aria-label": "デザインを選ぶ", id: `${prefix}-frames` });
+  let frameButtons = [];
+  function defaultDesigns() {
+    return FRAMES.filter((frame) => collageMode || frame.id !== "matome").map((frame) => ({ frameId: frame.id, badge: "" }));
+  }
+  function buildFrameList(designs) {
+    state.designs = (designs && designs.length > 0 ? designs : defaultDesigns()).filter((item) => FRAMES.some((frame) => frame.id === item.frameId));
+    frameButtons = state.designs.map(({ frameId, badge }) => {
+      const frame = frameById(frameId);
+      const thumb = h("canvas", { class: "pfe-frame-thumb", "aria-hidden": "true" });
+      const button = h(
+        "button",
+        { type: "button", class: "pfe-frame", role: "radio", "aria-checked": "false", dataset: { frame: frame.id }, onclick: () => pickFrame(frame.id) },
+        h("span", { class: "pfe-frame-box" }, thumb, badge ? h("span", { class: `pfe-frame-badge${badge === "前回" ? " is-last" : ""}`, text: badge }) : null),
+        h("span", { class: "pfe-frame-label", text: frame.label }),
+      );
+      return { frame, button, thumb };
+    });
+    frameList.replaceChildren(...frameButtons.map((item) => item.button));
+    queueThumbs();
+  }
+  // 写真を足してコラージュにする（写真を選んだあとの場所から）
+  const addPhotos = options.onAddPhotos && !collageMode && !videoMode ? multiPhotoPickButton("写真を足して並べる（2〜4枚）", `${prefix}-add-photos`, (files) => options.onAddPhotos(files)) : null;
+  // 文字の欄（押したときだけ開く）
+  const textToggle = h(
+    "button",
+    { type: "button", class: "pfe-text-toggle", id: `${prefix}-text-toggle`, "aria-expanded": "false", "aria-controls": `${prefix}-text`, onclick: () => toggleText() },
+    lineIcon(ICONS.edit),
+    h("span", { class: "pfe-text-toggle-label" }),
+  );
+  const textPanel = h("div", { class: "pfe-text-panel", id: `${prefix}-text`, hidden: true });
   const more = h("div", { class: "pfe-more", id: `${prefix}-more`, hidden: true });
   const actions = h("div", { class: "pfe-actions", id: `${prefix}-actions` });
   if (options.actions) put(actions, options.actions);
-  const root = h("div", { class: `pfe${collageMode ? " pfe--collage" : ""}${videoMode ? " pfe--video" : ""}`, id: prefix }, stage, options.companion ? pairNote : null, toolbar, collageBlock, h("p", { class: "pfe-step-label", text: "フレームを選ぶ" }), frameList, more, actions);
+  const root = h(
+    "div",
+    { class: `pfe${collageMode ? " pfe--collage" : ""}${videoMode ? " pfe--video" : ""}`, id: prefix },
+    stage,
+    options.companion ? pairNote : null,
+    toolbar,
+    collageBlock,
+    h("p", { class: "pfe-step-label", text: "デザイン" }),
+    frameList,
+    h("div", { class: "pfe-under-frames" }, textToggle, addPhotos),
+    textPanel,
+    more,
+    actions,
+  );
 
   // ---- 変更 ----
   function current() {
@@ -201,6 +349,8 @@ export function createFrameEditor(photo, options = {}) {
     queueThumbs();
     updateToolbar();
     if (rebuildMore || state.showMore) refreshMore(rebuildMore);
+    if (rebuildMore) refreshText(true);
+    else syncTextToggle();
     options.onChange?.(current());
   }
   function undo() {
@@ -211,8 +361,11 @@ export function createFrameEditor(photo, options = {}) {
   }
   function pickFrame(frameId) {
     if (current().frameId === frameId) return;
+    const purposeChanged = isPurposeFrame(frameId) || isPurposeFrame(current().frameId);
     apply(switchFrame(current(), frameId));
     if (state.showMore) refreshMore(true);
+    // デザインを変えたら、文字の欄の中身（入れる項目）も変わる
+    if (purposeChanged || state.showText) refreshText(true);
   }
   function update(mutator, merge = "") {
     const next = JSON.parse(JSON.stringify(current()));
@@ -272,8 +425,8 @@ export function createFrameEditor(photo, options = {}) {
       const selected = frame.id === s.frameId;
       button.setAttribute("aria-checked", selected ? "true" : "false");
       const settings = selected ? s : switchFrame(s, frame.id);
-      if (collageMode) renderCollagePreview(thumb, settings, state.smalls, { maxLong: 168 });
-      else renderFramePreview(thumb, settings, state.small, { maxLong: 168 });
+      if (collageMode) renderCollagePreview(thumb, settings, state.smalls, { maxLong: 220 });
+      else renderFramePreview(thumb, settings, state.small, { maxLong: 220 });
     });
   }
 
@@ -296,7 +449,7 @@ export function createFrameEditor(photo, options = {}) {
       ),
     );
     const used = layout.cells.length;
-    cellNote.textContent = `プレビューのマスを押して選ぶと、写真の入れかえ・位置の調整ができます（いま ${state.selectedCell + 1} 番目のマス）。${used < state.photos.length ? `この並べ方で使うのは ${used} 枚です。` : ""}`;
+    cellNote.textContent = `マスを押して選ぶと、入れかえ・位置の調整ができます（いま ${state.selectedCell + 1} 番目）。${used < state.photos.length ? `この並べ方で使うのは ${used} 枚です。` : ""}`;
     cellControls.querySelector(`#${prefix}-swap-prev`).disabled = state.selectedCell <= 0;
     cellControls.querySelector(`#${prefix}-swap-next`).disabled = state.selectedCell >= state.photos.length - 1;
   }
@@ -333,6 +486,216 @@ export function createFrameEditor(photo, options = {}) {
     root.dataset.dirty = isDirty() ? "1" : "0";
   }
 
+  // ---- 文字の欄（公演名・場所・日付・メモ。押したときだけ） ----
+  function hasAnyText(s = current()) {
+    const t = s.text;
+    return Boolean(t.title || t.sub || t.place || t.note || t.member);
+  }
+  function syncTextToggle() {
+    const spec = textFieldSpec(current().frameId);
+    const label = textToggle.querySelector(".pfe-text-toggle-label");
+    label.textContent = state.showText ? "文字の欄を閉じる" : hasAnyText() ? spec.toggle.replace("入れる", "直す") : spec.toggle;
+    textToggle.setAttribute("aria-expanded", state.showText ? "true" : "false");
+    textToggle.classList.toggle("is-filled", hasAnyText());
+  }
+  function toggleText(force) {
+    state.showText = typeof force === "boolean" ? force : !state.showText;
+    textPanel.hidden = !state.showText;
+    if (state.showText) refreshText(true);
+    syncTextToggle();
+  }
+  function field(label, input) {
+    return h("label", { class: "pfe-field" }, h("span", { text: label }), input);
+  }
+  function textInput(key, label, placeholder, max) {
+    const s = current();
+    const multi = key === "note";
+    const input = h(multi ? "textarea" : "input", {
+      type: multi ? null : "text",
+      rows: multi ? "2" : null,
+      id: `${prefix}-text-${key}`,
+      maxlength: String(max),
+      value: s.text[key],
+      placeholder,
+      oninput: (event) =>
+        update((next) => {
+          next.text[key] = event.target.value;
+          // ふつうのフレーム：文字を打ったら「文字を入れる」をオンにする（チェックを探さなくてよい）
+          if (!isPurposeFrame(next.frameId) && event.target.value) next.text.show = true;
+        }, key),
+    });
+    if (multi) input.value = s.text[key];
+    return field(label, input);
+  }
+  function dateInput(label) {
+    const s = current();
+    const input = h("input", { type: "date", id: `${prefix}-text-date`, value: s.text.date, onchange: (event) => update((next) => (next.text.date = event.target.value), "date") });
+    const clear = h("button", {
+      type: "button",
+      class: "pfe-chip pfe-chip--small",
+      id: `${prefix}-text-date-clear`,
+      text: "日付を出さない",
+      onclick: () => {
+        update((next) => (next.text.date = ""));
+        input.value = "";
+      },
+    });
+    return h("div", { class: "pfe-field-row" }, field(label, input), clear);
+  }
+  function refreshText(rebuild = true) {
+    syncTextToggle();
+    if (!state.showText || !rebuild) return;
+    const s = current();
+    const spec = textFieldSpec(s.frameId);
+    const rows = spec.fields.map(([key, label, placeholder, max]) => {
+      if (key === "show") {
+        return h(
+          "label",
+          { class: "pfe-check" },
+          h("input", { type: "checkbox", id: `${prefix}-text-show`, checked: s.text.show, onchange: (event) => update((next) => (next.text.show = event.target.checked)) }),
+          h("span", { text: s.frameId === "film" ? "文字と日付を入れる" : "文字を入れる" }),
+        );
+      }
+      if (key === "pos") {
+        return h(
+          "div",
+          { class: "pfe-field" },
+          h("span", { text: "文字の位置" }),
+          segment("文字の位置", TEXT_POSITIONS, s.text.pos, (pos) => update((next) => (next.text.pos = pos)), { id: `${prefix}-text-pos`, disabled: (pos) => s.frameId === "card" && pos !== "bottom" }),
+        );
+      }
+      if (key === "date") return dateInput(label);
+      if (key === "livePick") return livePicker();
+      if (key === "memberPick") return memberPicker(label);
+      return textInput(key, label, placeholder ?? "", max ?? SUB_MAX_LENGTH);
+    });
+    textPanel.replaceChildren(
+      h("p", { class: "pfe-note", text: "入れなくても完成します。空の欄は絵に出ません。" }),
+      ...rows,
+      h("button", { type: "button", class: "ps-text-button", id: `${prefix}-text-close`, text: "閉じる", onclick: () => toggleText(false) }),
+    );
+  }
+  // 入力中の欄を作り直さずに、値だけを今の設定にそろえる
+  function refreshTextValues() {
+    const t = current().text;
+    ["title", "place", "sub", "note", "date"].forEach((key) => {
+      const input = textPanel.querySelector(`#${prefix}-text-${key}`);
+      if (input && document.activeElement !== input) input.value = t[key] ?? "";
+    });
+  }
+  // 公演から選ぶ（ライブ参戦記念）：選んだら公演名・会場を入れる。日付は「その日にする」を押して決める（勝手に書きかえない）
+  function livePicker() {
+    const select = h("select", { class: "pfe-select", id: `${prefix}-live-pick`, "aria-label": "公演から選ぶ" }, h("option", { value: "", text: "公演の一覧から選ぶ（入れなくてもOK）" }));
+    const venueSlot = h("div", { class: "pfe-live-venue", id: `${prefix}-live-venue` });
+    const suggest = h("div", { class: "pfe-live-suggest", id: `${prefix}-live-suggest` });
+    const wrap = h("div", { class: "pfe-field" }, h("span", { text: "公演から選ぶ" }), select, venueSlot, suggest);
+    const showDateChip = (date) => {
+      venueSlot.querySelector(".pfe-date-chip")?.remove();
+      if (!date || date === current().text.date) return;
+      venueSlot.append(
+        h("button", {
+          type: "button",
+          class: "pfe-chip pfe-date-chip",
+          id: `${prefix}-live-date`,
+          text: `日付を ${date.replaceAll("-", ".")} にする`,
+          onclick: (event) => {
+            update((next) => (next.text.date = date));
+            event.target.remove();
+            refreshTextValues();
+          },
+        }),
+      );
+    };
+    const setVenue = (venue) => {
+      if (venue?.name) update((next) => (next.text.place = String(venue.name).slice(0, PLACE_MAX_LENGTH)));
+      showDateChip(venue?.date);
+      refreshTextValues();
+    };
+    function pickLive(liveId) {
+      select.value = liveId;
+      suggest.replaceChildren();
+      venueSlot.replaceChildren();
+      const event = (state.liveEvents ?? []).find((item) => item.id === liveId);
+      if (!event) {
+        update((next) => (next.ref = { ...(next.ref ?? {}), liveId: "" }));
+        return;
+      }
+      update((next) => {
+        next.ref = { ...(next.ref ?? {}), liveId: event.id };
+        next.text.title = String(event.title).slice(0, TITLE_MAX_LENGTH);
+      });
+      const venues = (event.venues ?? []).filter((venue) => venue.name || venue.date);
+      if (venues.length > 1) {
+        const venueSelect = h(
+          "select",
+          { class: "pfe-select", id: `${prefix}-live-venue-pick`, "aria-label": "会場を選ぶ" },
+          h("option", { value: "", text: "会場を選ぶ（入れなくてもOK）" }),
+          venues.map((venue, index) => h("option", { value: String(index), text: `${venue.name ?? "会場"}${venue.date ? `（${venue.date.replaceAll("-", ".")}）` : ""}` })),
+        );
+        venueSelect.addEventListener("change", () => venueSelect.value !== "" && setVenue(venues[Number(venueSelect.value)]));
+        venueSlot.append(venueSelect);
+      } else setVenue(venues[0]);
+      refreshTextValues();
+    }
+    select.addEventListener("change", () => pickLive(select.value));
+    loadLiveEventsForPicker().then((events) => {
+      if (state.destroyed) return;
+      state.liveEvents = events;
+      events.forEach((event) => select.append(h("option", { value: event.id, text: `${event.title}（${event.startDate.slice(0, 4)}）`, selected: event.id === current().ref?.liveId })));
+      // 写真の日付にあった公演を「押すと入る」形で出す（参加したと勝手に記録しない）
+      const onDate = liveEventsOnDate(events, current().text.date).filter((event) => event.id !== current().ref?.liveId);
+      if (onDate.length > 0 && !current().text.title) {
+        suggest.replaceChildren(
+          h("p", { class: "pfe-mini-label", text: "この日の公演（押すと入ります）" }),
+          ...onDate.slice(0, 2).map((event) => h("button", { type: "button", class: "pfe-chip pfe-live-suggest-chip", dataset: { liveId: event.id }, text: event.title, onclick: () => pickLive(event.id) })),
+        );
+      }
+    });
+    return wrap;
+  }
+  // 推しメンを選ぶ（色の付いた札。複数選べる・全員で箱推し）
+  function memberPicker(label) {
+    const list = h("div", { class: "pfe-members", role: "group", "aria-label": label, id: `${prefix}-member-pick` });
+    const wrap = h("div", { class: "pfe-field" }, h("span", { text: label }), list);
+    const draw = (members) => {
+      const s = current();
+      const selected = new Set(s.memberIds.length > 0 ? s.memberIds : s.memberId ? [s.memberId] : []);
+      const toggle = (memberId) => {
+        const nextIds = selected.has(memberId) ? [...selected].filter((id) => id !== memberId) : [...selected, memberId];
+        apply(applyMembersToSettings(current(), nextIds.map((id) => members.find((member) => member.id === id)), members));
+        draw(members);
+      };
+      list.replaceChildren(
+        ...members.map((member) =>
+          h(
+            "button",
+            { type: "button", class: "pfe-member-chip", "aria-pressed": selected.has(member.id) ? "true" : "false", dataset: { memberId: member.id }, style: `--member:${member.color}`, onclick: () => toggle(member.id) },
+            h("i", { "aria-hidden": "true" }),
+            member.name,
+          ),
+        ),
+        h("button", {
+          type: "button",
+          class: "pfe-member-chip pfe-member-chip--all",
+          id: `${prefix}-member-all`,
+          "aria-pressed": selected.size === members.length && members.length > 0 ? "true" : "false",
+          text: "箱推し（全員）",
+          onclick: () => {
+            apply(applyMembersToSettings(current(), selected.size === members.length ? [] : members, members));
+            draw(members);
+          },
+        }),
+      );
+    };
+    if (state.members) draw(state.members);
+    else
+      loadMembersForPicker().then((members) => {
+        state.members = members;
+        if (!state.destroyed) draw(members);
+      });
+    return wrap;
+  }
+
   // ---- もっと調整 ----
   function toggleMore(force) {
     state.showMore = typeof force === "boolean" ? force : !state.showMore;
@@ -350,40 +713,47 @@ export function createFrameEditor(photo, options = {}) {
   function refreshMore(rebuild = true) {
     if (!state.showMore) return;
     if (!rebuild) {
-      // 入力中の欄（文字）は作り直さない：ボタンの選ばれた印だけを直す
+      // 入力中の欄は作り直さない：ボタンの選ばれた印だけを直す
       more.querySelectorAll("[role=radiogroup]").forEach((group) => syncRadioGroup(group));
       updateZoomInput();
       const orientation = more.querySelector(`#${prefix}-orientation`);
-      if (orientation) {
-        orientation.disabled = current().ratio === "original" || current().ratio === "1:1";
-        orientation.textContent = current().landscape ? "縦長にする" : "横長にする";
-      }
+      if (orientation) orientation.hidden = current().ratio === "original" || current().ratio === "1:1";
       return;
     }
     const s = current();
-    const frame = frameById(s.frameId);
     const decorated = s.frameId !== "simple";
+    // 比率は「何に使うか」で選ぶ（数字は小さく）
+    const ratioGroup = h("div", { class: "pfe-seg pfe-ratios", role: "radiogroup", "aria-label": "比率", id: `${prefix}-ratio` });
+    RATIOS.forEach((ratio) =>
+      ratioGroup.append(
+        h(
+          "button",
+          { type: "button", class: "pfe-seg-button pfe-ratio-button", role: "radio", "aria-checked": ratio.id === s.ratio ? "true" : "false", dataset: { value: ratio.id }, onclick: () => update((next) => (next.ratio = ratio.id)) },
+          h("b", { text: collageMode && ratio.id === "original" ? "おまかせ" : ratio.label }),
+          h("small", { text: collageMode && ratio.id === "original" ? "並べ方に合わせる" : ratio.use }),
+        ),
+      ),
+    );
     const ratioRow = h(
       "div",
-      { class: "pfe-row" },
-      segment("比率", collageMode ? RATIOS.map((ratio) => (ratio.id === "original" ? { ...ratio, label: "おまかせ" } : ratio)) : RATIOS, s.ratio, (ratio) => update((next) => (next.ratio = ratio)), { id: `${prefix}-ratio` }),
+      { class: "pfe-row pfe-row--ratio" },
+      ratioGroup,
       h("button", {
         type: "button",
         class: "pfe-chip",
         id: `${prefix}-orientation`,
-        disabled: s.ratio === "original" || s.ratio === "1:1",
-        hidden: collageMode && s.ratio === "original",
-        text: s.landscape ? "縦長にする" : "横長にする",
+        hidden: s.ratio === "original" || s.ratio === "1:1",
+        text: "縦と横を入れかえる",
         onclick: () => update((next) => (next.landscape = !next.landscape)),
       }),
     );
     const colorSection = section(
-      s.frameId === "oshi" ? "推しの色" : s.frameId === "simple" ? "フチの色" : "飾りの色",
-      swatches("色", COLOR_SWATCHES, s.color, (color) => update((next) => { next.color = color; next.memberId = ""; }), { id: `${prefix}-color` }),
+      s.frameId === "oshi" || s.frameId === "oshicard" ? "推しの色" : s.frameId === "simple" ? "フチの色" : "飾りの色",
+      swatches("色", COLOR_SWATCHES, s.color, (color) => update((next) => { next.color = color; next.memberId = ""; next.palette = []; }), { id: `${prefix}-color` }),
       h(
         "div",
         { class: "pfe-row" },
-        h("label", { class: "pfe-color-input" }, "好きな色", h("input", { type: "color", value: s.color, id: `${prefix}-color-custom`, oninput: (event) => update((next) => { next.color = event.target.value; next.memberId = ""; }, "color-custom") })),
+        h("label", { class: "pfe-color-input" }, "好きな色", h("input", { type: "color", value: s.color, id: `${prefix}-color-custom`, oninput: (event) => update((next) => { next.color = event.target.value; next.memberId = ""; next.palette = []; }, "color-custom") })),
         memberSelect(s),
       ),
     );
@@ -392,35 +762,8 @@ export function createFrameEditor(photo, options = {}) {
       "フチの太さ・余白",
       h("p", { class: "pfe-mini-label", text: "フチの太さ" }),
       segment("フチの太さ", BORDER_LABELS.map((label, index) => ({ id: index, label })), s.border, (value) => update((next) => (next.border = value)), { id: `${prefix}-border` }),
-      h("p", { class: "pfe-mini-label", text: decorated ? "余白（飾りのあるフレームは「なし」にできません）" : "余白" }),
+      h("p", { class: "pfe-mini-label", text: decorated ? "余白（飾りのあるデザインは「なし」にできません）" : "余白" }),
       segment("余白", SPACE_LABELS.map((label, index) => ({ id: index, label })), s.space, (value) => update((next) => (next.space = value)), { id: `${prefix}-space`, disabled: (value) => decorated && value === 0 }),
-    );
-    const textInputs = h(
-      "div",
-      { class: "pfe-text-fields", hidden: !s.text.show },
-      h("label", { class: "pfe-field" }, h("span", { text: "タイトル" }), h("input", { type: "text", id: `${prefix}-text-title`, maxlength: TITLE_MAX_LENGTH, value: s.text.title, placeholder: "例：ライブに行った日", oninput: (event) => update((next) => (next.text.title = event.target.value), "title") })),
-      h("label", { class: "pfe-field" }, h("span", { text: "日付" }), h("input", { type: "date", id: `${prefix}-text-date`, value: s.text.date, onchange: (event) => update((next) => (next.text.date = event.target.value), "date") })),
-      h("label", { class: "pfe-field" }, h("span", { text: "場所・ひとこと" }), h("input", { type: "text", id: `${prefix}-text-sub`, maxlength: SUB_MAX_LENGTH, value: s.text.sub, placeholder: "例：会場の名前・推しの名前", oninput: (event) => update((next) => (next.text.sub = event.target.value), "sub") })),
-      h("p", { class: "pfe-mini-label", text: "文字の位置" }),
-      segment("文字の位置", TEXT_POSITIONS, s.text.pos, (pos) => update((next) => (next.text.pos = pos)), { id: `${prefix}-text-pos`, disabled: (pos) => s.frameId === "card" && pos !== "bottom" }),
-    );
-    const textSection = section(
-      "文字",
-      h(
-        "label",
-        { class: "pfe-check" },
-        h("input", {
-          type: "checkbox",
-          id: `${prefix}-text-show`,
-          checked: s.text.show,
-          onchange: (event) => {
-            update((next) => (next.text.show = event.target.checked));
-            textInputs.hidden = !event.target.checked;
-          },
-        }),
-        h("span", { text: frame.id === "film" ? "文字と日付を入れる" : "文字を入れる" }),
-      ),
-      textInputs,
     );
     const zoomInput = h("input", {
       type: "range",
@@ -435,20 +778,22 @@ export function createFrameEditor(photo, options = {}) {
         if (!videoMode && Number(event.target.value) > 1.001) setPanMode(true);
       },
     });
-    const panButton = videoMode ? null : h("button", {
-      type: "button",
-      class: "pfe-chip",
-      id: `${prefix}-pan-toggle`,
-      "aria-pressed": state.panMode ? "true" : "false",
-      text: state.panMode ? "指で動かす：オン" : "指で動かす",
-      onclick: () => setPanMode(!state.panMode),
-    });
+    const panButton = videoMode
+      ? null
+      : h("button", {
+          type: "button",
+          class: "pfe-chip",
+          id: `${prefix}-pan-toggle`,
+          "aria-pressed": state.panMode ? "true" : "false",
+          text: state.panMode ? "指で動かす：オン" : "指で動かす",
+          onclick: () => setPanMode(!state.panMode),
+        });
     const cropSection = section(
       collageMode ? `選んだマス（${state.selectedCell + 1} 番目）の写真の位置・大きさ` : videoMode ? "動画の大きさ" : "写真の位置・大きさ",
       h("p", {
         class: "pfe-note",
         text: collageMode
-          ? "コラージュのマスは、すき間が出ないよう初めはマスいっぱいです（はみ出た所は切れて見えます。元の写真は変わりません）。［全体を入れる］で全部を入れられます。"
+          ? "マスは初めはすき間なくいっぱいです（はみ出た所は切れて見えます。元の写真は変わりません）。［全体を入れる］で全部を入れられます。"
           : videoMode
             ? "初めは動画の全部が入る大きさです。大きくすると、はみ出た所が見えなくなります（動画そのものは変わりません）。"
             : "初めは写真の全部が入る大きさです（勝手に切りません）。大きくすると、はみ出た所が切れます。",
@@ -488,7 +833,31 @@ export function createFrameEditor(photo, options = {}) {
       ),
       h("p", { class: "pfe-note pfe-pan-hint", hidden: !state.panMode, text: "プレビューの写真を指でなぞると動かせます（2本の指で大きさも変えられます）。" }),
     );
-    more.replaceChildren(section("比率・向き", ratioRow), colorSection, bgSection, borderSection, textSection, cropSection);
+    cropSection.id = `${prefix}-crop-section`;
+    const resetSection = section(
+      "最初に戻す",
+      h(
+        "div",
+        { class: "pfe-row" },
+        h("button", {
+          type: "button",
+          class: "pfe-chip",
+          id: `${prefix}-reset`,
+          text: "最初の設定に戻す",
+          onclick: () => {
+            const base =
+              options.onReset?.() ??
+              (collageMode ? defaultCollageSettings(state.photos.length, "simple", { date: current().text.date }) : defaultFrameSettings("simple", { date: current().text.date }));
+            apply(sanitizeFrameSettings(base));
+            refreshMore(true);
+            refreshText(true);
+          },
+        }),
+        options.moreExtras ?? null,
+      ),
+      h("p", { class: "pfe-note", text: "戻したあとも［戻す］で元に戻せます。" }),
+    );
+    more.replaceChildren(section("比率（何に使う？）", ratioRow), colorSection, bgSection, borderSection, cropSection, resetSection);
     updateZoomInput();
   }
 
@@ -507,28 +876,30 @@ export function createFrameEditor(photo, options = {}) {
   function memberSelect(s) {
     const select = h("select", { class: "pfe-select", id: `${prefix}-member`, "aria-label": "メンバーの色を使う" }, h("option", { value: "", text: "メンバーの色を使う" }));
     const fill = (members) => {
-      members.forEach((member) => select.append(h("option", { value: member.id, text: `${member.name}（${member.memberColor.name}）`, selected: member.id === s.memberId })));
+      members.forEach((member) => select.append(h("option", { value: member.id, text: `${member.name}（${member.colorName}）`, selected: member.id === s.memberId })));
       select.value = s.memberId || "";
     };
     if (state.members) fill(state.members);
     else
-      import("./data/members.js")
-        .then((module) => {
-          state.members = module.MEMBERS.filter((member) => member.status === module.MEMBER_STATUS.ACTIVE && member.memberColor?.hex);
-          fill(state.members);
-        })
-        .catch(() => (select.disabled = true));
+      loadMembersForPicker().then((members) => {
+        state.members = members;
+        if (members.length === 0) select.disabled = true;
+        fill(members);
+      });
     select.addEventListener("change", () => {
       const member = state.members?.find((item) => item.id === select.value);
       if (!member) return;
       update((next) => {
-        next.color = member.memberColor.hex.toLowerCase();
+        next.color = member.color;
         next.memberId = member.id;
+        next.memberIds = [member.id];
+        next.palette = [];
         // 推しカラーのフレームで、文字がまだ空なら、名前を入れる（あとで消せる・戻せる）
         if (next.frameId === "oshi" && !next.text.title) {
           next.text.title = member.name;
           next.text.show = true;
         }
+        if ((next.frameId === "oshicard" || next.frameId === "live") && !next.text.member) next.text.member = member.name;
       });
       refreshMore(true);
     });
@@ -539,6 +910,7 @@ export function createFrameEditor(photo, options = {}) {
   const pointers = new Map();
   let gesture = null;
   let gestureCount = 0;
+  let moved = false;
   function setPanMode(on) {
     state.panMode = Boolean(on);
     stage.classList.toggle("is-panning", state.panMode);
@@ -563,14 +935,46 @@ export function createFrameEditor(photo, options = {}) {
     const scale = canvas.getBoundingClientRect().width / layout.width;
     return { w: place.w * scale, h: place.h * scale };
   }
+  function currentLayout() {
+    return collageMode ? computeCollageLayout(current()) : computeFrameLayout(current(), state.photo);
+  }
+  function layoutPoint(event) {
+    const layout = currentLayout();
+    const rect = canvas.getBoundingClientRect();
+    return { layout, x: ((event.clientX - rect.left) / Math.max(1, rect.width)) * layout.width, y: ((event.clientY - rect.top) / Math.max(1, rect.height)) * layout.height };
+  }
+  // 押した所が文字の欄か（用途のデザインは、写真の窓より下〈まとめは上〉の帯全体）
+  function hitsText(point) {
+    const { layout, x, y } = point;
+    const box = layout.textBox;
+    if (box && x >= box.x - 2 * layout.u && x <= box.x + box.w + 2 * layout.u && y >= box.y - layout.u && y <= box.y + box.h + layout.u) return true;
+    if (isPurposeFrame(current().frameId)) return current().text.pos === "top" ? y < layout.slot.y : y > layout.slot.y + layout.slot.h;
+    return false;
+  }
   // コラージュ：プレビューのマスを押すと、そのマスを選ぶ
   function cellFromEvent(event) {
-    const layout = computeCollageLayout(current());
-    const rect = canvas.getBoundingClientRect();
-    return cellAt(layout, ((event.clientX - rect.left) / rect.width) * layout.width, ((event.clientY - rect.top) / rect.height) * layout.height);
+    const { layout, x, y } = layoutPoint(event);
+    return cellAt(layout, x, y);
   }
-  if (collageMode) canvas.addEventListener("click", (event) => selectCell(cellFromEvent(event)));
+  // プレビューを押す：文字の欄 → 文字を開く。写真 → ［もっと調整］の「写真の位置・大きさ」へ（指で動かしている間・並べて見ている間は何もしない）
+  canvas.addEventListener("click", (event) => {
+    if (moved || state.panMode || (state.pairView && options.companion)) return;
+    const point = layoutPoint(event);
+    if (hitsText(point)) {
+      toggleText(true);
+      textPanel.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+      return;
+    }
+    if (collageMode) {
+      selectCell(cellFromEvent(event));
+      return;
+    }
+    if (videoMode) return;
+    toggleMore(true);
+    more.querySelector(`#${prefix}-crop-section`)?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  });
   canvas.addEventListener("pointerdown", (event) => {
+    moved = false;
     if (collageMode) {
       const index = cellFromEvent(event);
       if (index >= 0 && index !== state.selectedCell) selectCell(index);
@@ -584,6 +988,7 @@ export function createFrameEditor(photo, options = {}) {
   });
   canvas.addEventListener("pointermove", (event) => {
     if (!gesture || !pointers.has(event.pointerId)) return;
+    moved = true;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const ids = [...pointers.keys()];
     const size = photoScreenSize();
@@ -628,6 +1033,7 @@ export function createFrameEditor(photo, options = {}) {
   function isDirty() {
     return !sameSettings(current(), state.savedSettings);
   }
+  buildFrameList(options.designs);
   const api = {
     element: root,
     actions,
@@ -644,7 +1050,7 @@ export function createFrameEditor(photo, options = {}) {
       state.small.release?.();
       state.photo = nextPhoto;
       state.preview = scaledImage(nextPhoto, 1400);
-      state.small = scaledImage(nextPhoto, 320);
+      state.small = scaledImage(nextPhoto, 360);
       history.push({ ...current(), crop: { zoom: 1, cx: 0.5, cy: 0.5 } });
       afterChange({ rebuildMore: true });
       renderPreviewNow();
@@ -653,11 +1059,18 @@ export function createFrameEditor(photo, options = {}) {
     setSettings(settings) {
       apply(settings);
       refreshMore(true);
+      refreshText(true);
     },
+    // デザインの並び・印を変える（推しメンの設定などを読み終えたあと）
+    setDesigns(designs) {
+      buildFrameList(designs);
+    },
+    getDesigns: () => (state.designs ?? []).map((item) => ({ ...item })),
     canUndo: () => history.canUndo(),
     undo,
     redo,
     toggleMore,
+    toggleText,
     setPanMode,
     // 書き出す（自分の写真だけ。参考の場面は入れない）
     exportImage(format = "jpeg") {
@@ -689,6 +1102,7 @@ export function createFrameEditor(photo, options = {}) {
   renderPreviewNow();
   renderThumbs();
   updateToolbar();
+  syncTextToggle();
   loadFrameFonts().then(() => {
     if (!state.destroyed) {
       renderPreviewNow();

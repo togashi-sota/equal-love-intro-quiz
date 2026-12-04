@@ -84,11 +84,13 @@ async function blobToCanvas(blob) {
 
 // ---- 決まりと計算 ----
 function runModelTests() {
-  assertEqual(FRAMES.length, 6, "フォト：フレームは6種類");
-  assertEqual(FRAME_IDS, ["simple", "pink", "stage", "oshi", "film", "card"], "フォト：フレームの並び（シンプル・ピンク・ステージライト・推しカラー・フィルム・フォトカード）");
-  assertEqual(RATIOS.map((ratio) => ratio.id), ["original", "1:1", "4:5", "9:16", "16:9"], "フォト：比率の選び方");
+  // 【v437】用途のデザイン5種（ライブ参戦記念・推しメンカード・聖地巡礼の記念・グッズの記録・推し活まとめ）＋今までの6種類
+  assertEqual(FRAMES.length, 11, "フォト：デザインは11種類（用途5＋フレーム6）");
+  assertEqual(FRAME_IDS, ["live", "oshicard", "seichi", "goods", "matome", "simple", "pink", "stage", "oshi", "film", "card"], "フォト：デザインの並び（用途のデザイン → 今までの6種類）");
+  assertEqual(RATIOS.map((ratio) => ratio.id), ["original", "9:16", "4:5", "1:1", "16:9"], "フォト：比率は用途で選ぶ（元の比率・ストーリー・投稿・正方形・横長。id は今までと同じ）");
+  assertEqual(RATIOS.map((ratio) => ratio.label), ["元の比率", "ストーリー", "投稿", "正方形", "横長"], "フォト：比率の名前は用途");
   const broken = sanitizeFrameSettings({ frameId: "nope", ratio: "3:2", color: "red", border: 99, crop: { zoom: 50, cx: -3 }, text: { title: "a".repeat(100), date: "2026/1/1" } });
-  assertEqual([broken.frameId, broken.ratio, broken.color, broken.border, broken.crop.zoom, broken.crop.cx, broken.text.title.length, broken.text.date], ["simple", "original", "#f2c6d9", 4, 4, 0, 24, ""], "フォト：おかしな設定は正しい形に直す");
+  assertEqual([broken.frameId, broken.ratio, broken.color, broken.border, broken.crop.zoom, broken.crop.cx, broken.text.title.length, broken.text.date], ["simple", "original", "#f2c6d9", 4, 4, 0, 40, ""], "フォト：おかしな設定は正しい形に直す（タイトルは40文字まで）");
 
   // 元の写真の比率：写真の窓は写真と同じ比率（勝手に切らない）
   FRAME_IDS.forEach((frameId) => {
@@ -229,7 +231,7 @@ async function runEditorTests() {
   host.append(editor.element);
   editor.renderNowForTest();
   const frames = [...editor.element.querySelectorAll(".pfe-frame")];
-  assertEqual(frames.length, 6, "フォト編集：フレームの見本が6つ並ぶ");
+  assertEqual(frames.length, 10, "フォト編集：デザインの見本が並ぶ（1枚の写真では「推し活まとめ」以外の10種類）");
   assertEqual(editor.element.querySelector("#t-pfe-more").hidden, true, "フォト編集：最初は細かい設定を隠す（写真・フレーム・保存だけ）");
   assertEqual([editor.isDirty(), editor.canUndo()], [false, false], "フォト編集：最初は変更なし");
   frames.find((button) => button.dataset.frame === "stage").click();
@@ -240,6 +242,9 @@ async function runEditorTests() {
   assertEqual(editor.element.querySelector("#t-pfe-more").hidden, false, "フォト編集：［もっと調整］で開く");
   editor.element.querySelector('#t-pfe-ratio [data-value="1:1"]').click();
   assertEqual(editor.getSettings().ratio, "1:1", "フォト編集：比率を変える");
+  // 【v437】文字は［もっと調整］ではなく、デザインの下の［文字を入れる］の欄（押したときだけ開く）
+  assertEqual([editor.element.querySelector("#t-pfe-text").hidden, editor.element.querySelector("#t-pfe-more #t-pfe-text-title")], [true, null], "フォト編集：文字の欄は最初は閉じている");
+  editor.element.querySelector("#t-pfe-text-toggle").click();
   editor.element.querySelector("#t-pfe-text-show").click();
   const title = editor.element.querySelector("#t-pfe-text-title");
   title.value = "推しの日";
@@ -408,9 +413,19 @@ async function runScreenTests() {
     onScreenChange: (fn) => (listener = fn),
   };
   initPhotoStudioScreen(ctx);
+  // 【v437】前回のデザイン・初めての案内の記録は、この端末の本当の記録を汚さないよう、外して始めて最後に戻す
+  const savedKeys = {};
+  ["equalLovePhotoStudio.lastDesign.v1", "equalLovePhotoStudio.firstTipSeen.v1", "equalLovePhotoStudio.lastAlbum.v1"].forEach((key) => {
+    try {
+      savedKeys[key] = localStorage.getItem(key);
+      localStorage.removeItem(key);
+    } catch {
+      savedKeys[key] = null;
+    }
+  });
   openPhotoStudioScreen("top", {}, { from: "start" });
-  assertEqual([screenNames.at(-1), Boolean(elements.content.querySelector("#ps-pick-photo")), elements.title.textContent], ["photoStudio", true, "推しフォトスタジオ"], "フォト画面：いちばん上に［写真を飾る］");
-  assertEqual(elements.content.querySelector("#ps-pick-photo").getAttribute("type"), "file", "フォト画面：［写真を飾る］を押すとすぐ写真を選ぶ");
+  assertEqual([screenNames.at(-1), Boolean(elements.content.querySelector("#ps-pick-photo")), elements.title.textContent], ["photoStudio", true, "推しフォトスタジオ"], "フォト画面：いちばん上に［写真・動画を選んで作る］");
+  assertEqual(elements.content.querySelector("#ps-pick-photo").getAttribute("type"), "file", "フォト画面：［写真・動画を選んで作る］を押すとすぐ写真を選ぶ");
   const file = new File([await imageBlob(800, 600)], "live.jpg", { type: "image/jpeg" });
   openPhotoStudioScreen("decorate", { file }, { from: "photoStudio" });
   await waitFor(() => elements.content.querySelector("#ps-editor-canvas"));
@@ -422,13 +437,17 @@ async function runScreenTests() {
   elements.content.querySelector("#ps-leave-stay").click();
   assertEqual(getPhotoStudioUiStateForTest().stack.at(-1), "decorate", "フォト画面：［編集を続ける］でそのまま");
   elements.content.querySelector('.pfe-frame[data-frame="film"]').click();
+  // 【v437】［保存］は押したらすぐ保存（入力は要らない）。保存してから、公演名などを任意で入れる
   elements.content.querySelector("#ps-save-album").click();
+  await waitFor(() => elements.content.querySelector("#ps-saved"));
+  assertEqual((await store.listWorks()).length, 1, "フォト画面：［保存］1回で保存できる（入力なし）");
+  elements.content.querySelector("#ps-saved-details").click();
   await waitFor(() => elements.content.querySelector("#ps-save-confirm"));
   elements.content.querySelector("#ps-save-event").value = "ドームツアー";
   elements.content.querySelector("#ps-save-confirm").click();
-  await waitFor(() => elements.content.querySelector("#ps-saved"));
+  await waitFor(() => elements.content.querySelector("#ps-details-saved"));
   const works = await store.listWorks();
-  assertEqual([works.length, works[0].eventName, works[0].settings.frameId, works[0].albumId], [1, "ドームツアー", "film", "live"], "フォト画面：アルバムに保存（フレームの設定・イベント名）");
+  assertEqual([works.length, works[0].eventName, works[0].settings.frameId, works[0].albumId], [1, "ドームツアー", "film", "live"], "フォト画面：アルバムに保存（デザインの設定・あとから入れたイベント名）");
   assertEqual(getPhotoStudioUiStateForTest().workId, works[0].workId, "フォト画面：保存したら、この作品の編集になる（二重に作らない）");
   goBackInPhotoStudio();
   assertEqual([Boolean(elements.content.querySelector("#ps-leave-confirm")), getPhotoStudioUiStateForTest().stack.at(-1)], [false, "top"], "フォト画面：保存したあとは、確かめずに戻る");
@@ -447,8 +466,13 @@ async function runScreenTests() {
   elements.content.querySelector('#ps-album-chips [data-album="goods"]').click();
   assertEqual(elements.content.querySelectorAll(".ps-work-tile").length, 0, "フォト画面：アルバムで分ける");
   elements.content.querySelector('#ps-album-chips [data-album="all"]').click();
+  // 【v437】押すと全画面で見る → ［くわしく・編集］で作品の画面
   elements.content.querySelector(".ps-work-tile").click();
+  await waitFor(() => document.getElementById("ps-viewer"));
+  assertEqual(Boolean(document.getElementById("ps-viewer")), true, "フォト画面：アルバムの写真を押すと全画面で見る");
+  document.getElementById("ps-viewer-open").click();
   await waitFor(() => elements.content.querySelector("#ps-work-delete"));
+  assertEqual(document.getElementById("ps-viewer"), null, "フォト画面：全画面は閉じて作品の画面へ");
   elements.content.querySelector("#ps-work-fav").click();
   await waitFor(() => elements.content.querySelector("#ps-work-fav").getAttribute("aria-pressed") === "true");
   assertEqual((await store.listWorks())[0].favorite, true, "フォト画面：お気に入り");
@@ -488,10 +512,8 @@ async function runScreenTests() {
     await waitFor(() => elements.content.querySelector("#ps-seichi-grid .ps-work-tile"));
     elements.content.querySelector("#ps-seichi-grid .ps-work-tile").click();
     await waitFor(() => elements.content.querySelector("#ps-editor-canvas"));
+    assertEqual(elements.content.querySelector('.pfe-frame[aria-checked="true"]')?.dataset.frame, "seichi", "フォト画面：聖地巡礼の写真は「聖地巡礼の記念」のデザインから");
     elements.content.querySelector("#ps-save-album").click();
-    await waitFor(() => elements.content.querySelector("#ps-save-confirm"));
-    assertEqual(elements.content.querySelector("#ps-save-album-select").value, "seichi", "フォト画面：聖地巡礼の写真は「聖地巡礼」アルバムへ（初めの値）");
-    elements.content.querySelector("#ps-save-confirm").click();
     await waitFor(() => elements.content.querySelector("#ps-saved"));
     const seichiWork = (await store.listWorks())[0];
     const seichiPhoto = await store.getPhoto(seichiWork.photoIds[0]);
@@ -508,6 +530,14 @@ async function runScreenTests() {
   // いちばん上から［戻る］：開いた画面（ホーム）へ
   while (getPhotoStudioUiStateForTest().stack.length > 0) goBackInPhotoStudio({ force: true });
   assertEqual(screenNames.at(-1), "start", "フォト画面：最後の［戻る］でホームへ");
+  Object.entries(savedKeys).forEach(([key, value]) => {
+    try {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    } catch {
+      // そのまま
+    }
+  });
   elements.screen.remove();
 }
 
@@ -517,7 +547,7 @@ async function runWiringTests() {
   const [main, sw, html, seichiScreen, entry] = await Promise.all([fetchText("./js/main.js"), fetchText("./sw.js"), fetchText("./index.html"), fetchText("./js/seichiPhotoScreen.js"), fetchText("./js/photoStudioEntry.js")]);
   assertEqual(/import \{ initPhotoStudioEntry \} from "\.\/photoStudioEntry\.js";/.test(main) && !/from "\.\/photoStudioScreen\.js"/.test(main), true, "フォト配線：起動時は入口だけを読み込む（画面は開いたときに import()）");
   assertEqual(/import\("\.\/photoStudioScreen\.js"\)/.test(entry), true, "フォト配線：画面は import() で読む");
-  ["photoStudioEntry", "photoStudioScreen", "photoStudioStore", "photoFrameModel", "photoFrameRender", "photoFrameEditor", "photoExport", "photoDom", "photoStudioFeatures", "photoStudioVideo", "photoStudioStory", "photoStudioBackup", "photoStudioSamples", "data/photoStudioSamples"].forEach((name) => assertEqual(sw.includes(`"./js/${name}.js"`), true, `フォト配線：sw.js に ${name}.js`));
+  ["photoStudioEntry", "photoStudioScreen", "photoStudioStore", "photoFrameModel", "photoFrameRender", "photoFrameEditor", "photoExport", "photoDom", "photoStudioFeatures", "photoStudioVideo", "photoStudioStory", "photoStudioBackup", "photoStudioSamples", "data/photoStudioSamples", "photoFrameShapes", "photoFrameCards", "photoStudioDesigns", "photoExif", "photoStudioImport", "photoStudioAlbum"].forEach((name) => assertEqual(sw.includes(`"./js/${name}.js"`), true, `フォト配線：sw.js に ${name}.js`));
   assertEqual(sw.includes('"./css/photoStudio.css"'), true, "フォト配線：sw.js に photoStudio.css");
   const doc = new DOMParser().parseFromString(html, "text/html");
   assertEqual([Boolean(doc.querySelector("#home-card-photo #photo-studio-home-link")), Boolean(doc.querySelector('#home-category-nav [data-home-jump="home-card-photo"]')), Boolean(doc.querySelector("#photo-studio-screen .back-link"))], [true, true, true], "フォト配線：ホームの入口・目次・画面の［戻る］");

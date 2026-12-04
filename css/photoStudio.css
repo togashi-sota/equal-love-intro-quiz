@@ -230,99 +230,11 @@
   text-align: center;
 }
 
-/* ---- いちばん上 ---- */
-.ps-hero {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 120px;
-  padding: 14px 12px 14px 18px;
-  border: 1px solid #f3cde0;
-  border-radius: 22px;
-  background: linear-gradient(120deg, #ffd9ea 0%, #fff0f7 55%, #efe2ff 100%);
-  box-shadow: 0 14px 26px -18px rgba(200, 60, 130, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  color: var(--color-text);
-  -webkit-tap-highlight-color: transparent;
-}
-.ps-hero:active {
-  transform: scale(0.985);
-}
-.ps-hero .ps-button-texts {
-  order: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-.ps-hero .ps-button-texts b {
-  font-size: 1.45rem;
-  font-weight: 900;
-  color: #c2255c;
-}
-.ps-hero .ps-button-texts small {
-  font-size: 0.82rem;
-  font-weight: 700;
-  line-height: 1.5;
-  color: #6b3d57;
-}
-.ps-hero-art {
-  order: 2;
-  flex: none;
-  width: clamp(96px, 32%, 150px);
-}
-.ps-hero-art svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.ps-top-links {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.ps-tile {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 64px;
-  padding: 10px 12px;
-  border: 1.5px solid var(--ps-line, #f2c6d9);
-  border-radius: 16px;
-  background: #fff;
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.ps-tile .ps-icon {
-  width: 24px;
-  height: 24px;
-  color: #ff4f96;
-}
-.ps-tile-texts {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.ps-tile-texts b {
-  font-size: 0.95rem;
-  font-weight: 800;
-}
-.ps-tile-texts small,
+/* ---- いちばん上（v437 で作り直し。下の【v437】を見る） ---- */
 .ps-top-count {
   font-size: 0.74rem;
   font-weight: 700;
   color: var(--ps-sub, #7a5a6e);
-}
-@media (max-width: 359px) {
-  .ps-top-links {
-    grid-template-columns: 1fr;
-  }
-  .ps-hero .ps-button-texts b {
-    font-size: 1.25rem;
-  }
 }
 
 /* ---- 保存・書き出しのボタン ---- */
@@ -952,28 +864,12 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-photo-hero,
-  .ps-hero {
+  .home-photo-hero {
     transition: none;
   }
 }
 
 /* ===== 第2段階：コラージュ・アルバムの整理・動画・ストーリー（2026-12-03） ===== */
-.ps-tile .ps-button-texts {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.ps-tile .ps-button-texts b {
-  font-size: 0.95rem;
-  font-weight: 800;
-}
-.ps-tile .ps-button-texts small {
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--ps-sub, #7a5a6e);
-}
 .ps-top-more {
   display: flex;
   flex-wrap: wrap;
@@ -1328,4 +1224,969 @@
 .ps-empty .ps-sample {
   margin-top: 10px;
   text-align: left;
+}
+
+/* =====================================================================
+   【v437】作り直し：今日の推し活を、かわいく残そう。
+   ===================================================================== */
+
+/* 画面の枠（.game-frame）の backdrop-filter と overflow:hidden を外す（フォトスタジオを開いている間だけ）。
+   付いたままだと、position: sticky（下の［保存］の帯・調整中のプレビュー）と fixed（確認の欄）が、画面ではなく枠に対して効いてしまう。
+   ガラスの見た目の代わりに、少し濃い白の地にする */
+body[data-screen="photoStudio"] .game-frame {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(255, 255, 255, 0.9);
+}
+@supports (overflow: clip) {
+  body[data-screen="photoStudio"] .game-frame {
+    overflow: clip;
+  }
+}
+
+/* ---- トップ ---- */
+.ps-concept {
+  margin: -4px 0 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #b0346d;
+  letter-spacing: 0.02em;
+}
+.ps-showcase {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 -6px;
+}
+.ps-showcase-viewport {
+  position: relative;
+}
+.ps-showcase-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.ps-showcase-track::-webkit-scrollbar {
+  display: none;
+}
+.ps-showcase-slide {
+  flex: 0 0 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0 6px;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.ps-showcase-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 主な3つのボタンが iPhone の1画面に入る大きさ（画面の高さの 4割まで） */
+  height: clamp(200px, 70vw, 380px);
+  max-height: 40vh;
+  min-height: 190px;
+  padding: 12px;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255, 214, 236, 0.95), transparent 55%),
+    radial-gradient(circle at 88% 90%, rgba(226, 210, 255, 0.9), transparent 55%),
+    linear-gradient(160deg, #fff3f8, #f4ecff);
+}
+.ps-showcase-canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 18px 30px -18px rgba(90, 20, 70, 0.75);
+}
+.ps-showcase-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px;
+}
+.ps-showcase-texts {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ps-showcase-texts b {
+  font-size: 0.98rem;
+  font-weight: 900;
+  color: #3a2533;
+}
+.ps-showcase-texts small {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ps-sub, #7a5a6e);
+}
+.ps-showcase-use {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1.5px solid #ff9cc5;
+  border-radius: 999px;
+  background: #fff;
+  color: #c2255c;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+.ps-showcase-dots {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 0 6px 2px;
+  scrollbar-width: none;
+}
+.ps-showcase-dots::-webkit-scrollbar {
+  display: none;
+}
+/* 完成例の札（ライブ・推しメン・聖地巡礼・まとめ・ステージ）。押すとその完成例へ */
+.ps-showcase-dot {
+  flex: none;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1.5px solid #f3c3d8;
+  border-radius: 999px;
+  background: #fff;
+  color: #9a4a74;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ps-showcase-dot[aria-selected="true"] {
+  border-color: #ff4f96;
+  background: #ff4f96;
+  color: #fff;
+}
+@media (max-width: 359px) {
+  .ps-showcase-dots {
+    justify-content: flex-start;
+  }
+  .ps-showcase-dot {
+    padding: 4px 8px;
+  }
+}
+.ps-showcase-arrow {
+  position: absolute;
+  top: 50%;
+  display: none;
+  width: 40px;
+  height: 40px;
+  margin-top: -20px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: #c2255c;
+  font-size: 1.6rem;
+  line-height: 1;
+  box-shadow: 0 6px 14px -8px rgba(80, 20, 60, 0.6);
+  cursor: pointer;
+}
+.ps-showcase-arrow:disabled {
+  opacity: 0.3;
+}
+.ps-showcase-arrow--prev {
+  left: 12px;
+}
+.ps-showcase-arrow--next {
+  right: 12px;
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 600px) {
+  .ps-showcase-arrow {
+    display: block;
+  }
+}
+.ps-showcase-credit {
+  margin: 0;
+  padding: 0 8px;
+  font-size: 0.66rem;
+  line-height: 1.5;
+  text-align: center;
+}
+.ps-first-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 8px 8px 12px;
+  border-radius: 12px;
+  background: #fff4f8;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #6b3d57;
+}
+.ps-first-tip-close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #a05080;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.ps-main-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ps-main-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ps-main-row .ps-main {
+  gap: 8px;
+  padding: 10px;
+}
+.ps-main-row .ps-main-icon {
+  width: 36px;
+  height: 36px;
+}
+.ps-main-row .ps-main-texts b,
+.ps-main-row .ps-main > span:not(.ps-main-icon) {
+  font-size: 0.94rem;
+  white-space: nowrap;
+}
+.ps-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  border-radius: 18px;
+  background: #fff;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ps-main:active {
+  transform: scale(0.985);
+}
+.ps-main--primary {
+  min-height: 72px;
+  border: none;
+  background: linear-gradient(120deg, #ff7fb0, #ff4f96 60%, #e2489e);
+  color: #fff;
+  box-shadow: 0 14px 24px -14px rgba(255, 79, 150, 0.95);
+}
+.ps-main-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff0f6;
+  color: #ff4f96;
+}
+.ps-main--primary .ps-main-icon {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.ps-main-icon .ps-icon {
+  width: 24px;
+  height: 24px;
+}
+.ps-main-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ps-main-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ps-main-texts b,
+.ps-main > span:not(.ps-main-icon) {
+  font-size: 0.98rem;
+  font-weight: 900;
+}
+.ps-main--primary .ps-main-texts b {
+  font-size: 1.12rem;
+}
+.ps-main-texts small {
+  font-size: 0.74rem;
+  font-weight: 700;
+  opacity: 0.85;
+}
+@media (max-width: 359px) {
+  .ps-main {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .ps-main-icon {
+    width: 36px;
+    height: 36px;
+  }
+  .ps-main-texts b,
+  .ps-main > span:not(.ps-main-icon) {
+    font-size: 0.9rem;
+  }
+}
+.ps-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ps-recent[hidden] {
+  display: none;
+}
+.ps-recent-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.ps-recent-item {
+  position: relative;
+  flex: none;
+  width: 92px;
+  height: 92px;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 14px;
+  background: #faf3f7;
+  cursor: pointer;
+}
+.ps-recent-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ps-recent-item .ps-video-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+}
+.ps-top-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 10px;
+}
+
+/* ---- 呼んだ所が決めたデザインで「写真を選ぶ」 ---- */
+.ps-create-stage {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, #fff3f8, #f4ecff);
+}
+.ps-create-canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 44vh;
+  border-radius: 6px;
+  box-shadow: 0 16px 28px -18px rgba(90, 20, 70, 0.75);
+}
+
+/* ---- 飾る：デザインの一覧（大きめ）・印・文字の欄・下の［保存］の帯 ---- */
+.pfe-frame {
+  width: 98px;
+}
+.pfe-frame-box {
+  position: relative;
+  width: 88px;
+  height: 88px;
+}
+.pfe-frame-thumb {
+  max-width: 88px;
+  max-height: 88px;
+}
+.pfe-frame-badge {
+  position: absolute;
+  top: -4px;
+  left: -2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #ff4f96;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.5;
+  box-shadow: 0 2px 6px -2px rgba(255, 79, 150, 0.8);
+}
+.pfe-frame-badge.is-last {
+  background: #8a5cd6;
+}
+.pfe-under-frames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pfe-under-frames:empty {
+  display: none;
+}
+.pfe-text-toggle,
+.pfe-add-photos {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1.5px dashed #ff9cc5;
+  border-radius: 999px;
+  background: #fff;
+  color: #c2255c;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pfe-text-toggle.is-filled {
+  border-style: solid;
+  background: #fff0f6;
+}
+.pfe-text-toggle .ps-icon,
+.pfe-add-photos .ps-icon {
+  width: 18px;
+  height: 18px;
+}
+.pfe-text-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  border-radius: 16px;
+  background: #fff;
+}
+.pfe-text-panel[hidden] {
+  display: none;
+}
+.pfe-field-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.pfe-field-row > .pfe-field {
+  flex: 1 1 auto;
+}
+.pfe-chip--small {
+  min-height: 36px;
+  font-size: 0.74rem;
+}
+.pfe-live-venue,
+.pfe-live-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pfe-live-venue:empty,
+.pfe-live-suggest:empty {
+  display: none;
+}
+.pfe-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pfe-member-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1.5px solid #eed5e2;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pfe-member-chip i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--member, #ff6fa3);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.pfe-member-chip[aria-pressed="true"] {
+  border-color: #ff4f96;
+  background: #fff0f6;
+  color: #c2255c;
+}
+.pfe-member-chip--all {
+  font-weight: 800;
+}
+.pfe-ratios {
+  flex-wrap: wrap;
+}
+.pfe-ratio-button {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  min-width: 64px;
+  line-height: 1.2;
+}
+.pfe-ratio-button small {
+  font-size: 0.66rem;
+  font-weight: 700;
+  opacity: 0.75;
+}
+/* 下に固定の［保存］の帯（安全領域の分を下に空ける。ミニプレイヤーが出ているときはその上） */
+.ps-save-bar {
+  position: -webkit-sticky;
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px -12px 0;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.96) 26%);
+}
+body.has-mini-player .ps-save-bar {
+  bottom: 72px;
+}
+.ps-save-bar > .ps-button {
+  min-width: 0;
+  padding-inline: 12px;
+}
+.ps-save-bar > .ps-save-main {
+  flex: 1 1 auto;
+  min-height: 50px;
+  font-size: 1.05rem;
+}
+.ps-save-bar > .ps-button--ghost {
+  flex: none;
+}
+@media (max-width: 359px) {
+  .ps-save-bar > .ps-button--ghost {
+    padding-inline: 10px;
+    font-size: 0.84rem;
+  }
+  .ps-save-bar > .ps-button--ghost .ps-icon {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  .pfe > .ps-save-bar {
+    grid-column: 2;
+    margin-inline: 0;
+    border-radius: 16px 16px 0 0;
+  }
+}
+.ps-work-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ps-work-heading {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  min-width: 0;
+}
+.ps-work-heading b {
+  overflow: hidden;
+  font-size: 1.02rem;
+  font-weight: 900;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ps-work-heading small {
+  font-size: 0.78rem;
+  color: var(--ps-sub, #7a5a6e);
+}
+
+/* ---- 思い出アルバム：写真を大きく（元の縦横の比率のまま、石垣のように） ---- */
+.ps-album-searchrow {
+  display: flex;
+  gap: 8px;
+}
+.ps-album-searchrow > .ps-search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ps-album-add {
+  flex: none;
+}
+.ps-album-viewrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ps-album-groups .pfe-seg-button {
+  padding-inline: 10px;
+  font-size: 0.78rem;
+}
+.ps-album-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ps-album-section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 0.98rem;
+  font-weight: 900;
+  color: #3a2533;
+}
+.ps-album-section-title small {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ps-sub, #7a5a6e);
+}
+.ps-grid.ps-masonry {
+  display: block;
+  column-count: 2;
+  column-gap: 8px;
+}
+@media (min-width: 600px) {
+  .ps-grid.ps-masonry {
+    column-count: 3;
+  }
+}
+@media (min-width: 1024px) {
+  .ps-grid.ps-masonry {
+    column-count: 4;
+  }
+}
+.ps-masonry .ps-work-tile {
+  display: block;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 14px;
+  background: #faf3f7;
+  box-shadow: 0 8px 18px -14px rgba(80, 20, 60, 0.7);
+  break-inside: avoid;
+}
+.ps-masonry .ps-work-tile img {
+  aspect-ratio: auto;
+  object-fit: cover;
+  border-radius: 0;
+  background: none;
+}
+.ps-masonry .ps-work-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 18px 8px 6px;
+  background: linear-gradient(180deg, rgba(30, 8, 24, 0), rgba(30, 8, 24, 0.62));
+  color: #fff;
+  pointer-events: none;
+}
+.ps-masonry .ps-work-caption small {
+  color: rgba(255, 255, 255, 0.88);
+}
+.ps-masonry .ps-video-badge,
+.ps-masonry .ps-kind-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+}
+.ps-masonry .ps-work-fav {
+  top: 6px;
+  right: 6px;
+}
+.is-selecting .ps-masonry .ps-work-tile[aria-pressed="true"] {
+  outline: 3px solid #ff4f96;
+  outline-offset: -3px;
+}
+.ps-select-mark {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 26px;
+  height: 26px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.25);
+}
+.ps-work-tile[aria-pressed="true"] .ps-select-mark {
+  background: #ff4f96;
+}
+.ps-work-tile[aria-pressed="true"] .ps-select-mark::after {
+  content: "\2713";
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 900;
+}
+.ps-select-bar {
+  position: -webkit-sticky;
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 -12px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #f3dbe6;
+  background: rgba(255, 255, 255, 0.97);
+}
+.ps-select-bar[hidden] {
+  display: none;
+}
+body.has-mini-player .ps-select-bar {
+  bottom: 72px;
+}
+.ps-select-count {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+.ps-select-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ps-select-move {
+  display: inline-flex;
+  gap: 4px;
+}
+.ps-select-move .pfe-select {
+  max-width: 7.5em;
+}
+.ps-album-empty {
+  padding: 24px 16px;
+  border: 1.5px dashed #f3c3d8;
+  border-radius: 18px;
+  text-align: center;
+}
+.ps-empty-title {
+  font-size: 1rem;
+  font-weight: 900;
+  color: #c2255c;
+}
+.ps-import-details summary {
+  min-height: 36px;
+  font-weight: 800;
+  color: #c2255c;
+  cursor: pointer;
+}
+.ps-import-details[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ps-progress {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #fbe3ee;
+}
+.ps-progress[hidden] {
+  display: none;
+}
+.ps-progress > i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff9cc5, #ff4f96);
+  transition: width 0.25s;
+}
+.ps-import-failed {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 0.8rem;
+  color: #a02a4a;
+}
+
+/* ---- 全画面で見る（左右にスワイプ）。body の直下に置く ---- */
+.modal-overlay.ps-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  /* 半透明にすると、後ろの画面の飾り（重ね方の効果）が透けて写真が白っぽく見えたので、透けない色にする */
+  background: #140610;
+  color: #fff;
+}
+.ps-viewer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+}
+.ps-viewer-close,
+.ps-viewer-fav {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.ps-viewer-fav[aria-pressed="true"] {
+  color: #ff6fa3;
+}
+.ps-viewer-count {
+  font-size: 0.86rem;
+  font-weight: 700;
+  opacity: 0.85;
+}
+.ps-viewer-media {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 0 8px;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ps-viewer-image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  border-radius: 4px;
+  object-fit: contain;
+}
+.ps-viewer-nav {
+  position: absolute;
+  top: 50%;
+  width: 44px;
+  height: 64px;
+  margin-top: -32px;
+  border: none;
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  font-size: 2rem;
+  cursor: pointer;
+}
+.ps-viewer-nav:disabled {
+  opacity: 0.15;
+}
+.ps-viewer-nav--prev {
+  left: 0;
+  border-radius: 0 12px 12px 0;
+}
+.ps-viewer-nav--next {
+  right: 0;
+  border-radius: 12px 0 0 12px;
+}
+.ps-viewer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px 12px;
+}
+.ps-viewer-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ps-viewer-info b {
+  overflow: hidden;
+  font-size: 1rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ps-viewer-info small {
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+.ps-viewer-bottom .ps-button {
+  flex: none;
+}
+/* 下の帯に隠れないよう、スクロールで出すときに下を空ける */
+.ps-content .ps-message-slot,
+.ps-content .ps-panel-slot,
+.ps-content .pfe-text-panel,
+.ps-content .pfe-more,
+.ps-content .ps-save-panel,
+.ps-content .px-panel {
+  scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+/* 320px 前後：［写真を撮る］［思い出アルバム］の絵を外して、名前を1行で見せる */
+@media (max-width: 359px) {
+  .ps-main-row .ps-main-icon {
+    display: none;
+  }
+  .ps-main-row .ps-main {
+    justify-content: center;
+    text-align: center;
+  }
+  .ps-main-row .ps-main-texts {
+    align-items: center;
+  }
+}
+/* 背の低い画面（iPhone SE など）：プレビューを少し低くして、デザインの一覧が［保存］の帯に隠れにくくする */
+@media (max-height: 700px) and (max-width: 899px) {
+  .pfe-canvas {
+    max-height: 36vh;
+  }
+  .ps-showcase-art {
+    max-height: 34vh;
+    min-height: 170px;
+  }
+}
+/* 道具の列（戻す・やり直す・写真を変える・もっと調整）：320px 前後でも1行に */
+.pfe-label-short {
+  display: none;
+}
+@media (max-width: 359px) {
+  .pfe-toolbar,
+  .pfe-toolbar-group {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .pfe-tool--icon {
+    min-width: 40px;
+  }
+  .pfe-tool {
+    padding-inline: 8px;
+  }
+  .pfe-label-long {
+    display: none;
+  }
+  .pfe-label-short {
+    display: inline;
+  }
 }

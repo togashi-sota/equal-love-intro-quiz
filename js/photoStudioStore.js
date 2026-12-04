@@ -24,6 +24,11 @@ export const WORK_EVENT_MAX = 60;
 export const WORK_MEMO_MAX = 400;
 export const ALBUM_NAME_MAX = 20;
 export const WORKS_MAX = 3000;
+// 【v437】そのまま保存・まとめて追加・振り返りのための情報（どれも任意。古い作品には無い＝空として読む）
+export const WORK_PLACE_MAX = 60;
+export const WORK_TAG_MAX = 20;
+export const WORK_TAGS_MAX = 10;
+const TAKEN_PATTERN = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
 
 export const DEFAULT_ALBUMS = Object.freeze([
   { albumId: "live", name: "ライブ" },
@@ -67,6 +72,22 @@ function cleanText(value, max) {
   return typeof value === "string" ? value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, max) : "";
 }
 
+// 撮影日（YYYY-MM-DD か YYYY-MM-DDTHH:MM）。月・日・時刻がおかしいものは空にする
+function validTakenAt(value) {
+  if (typeof value !== "string" || !TAKEN_PATTERN.test(value)) return "";
+  const [y, m, d] = value.slice(0, 10).split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return "";
+  if (value.length > 10 && (Number(value.slice(11, 13)) > 23 || Number(value.slice(14, 16)) > 59)) return "";
+  return value;
+}
+
+// タグ：「#」を外し、空・同じものを除いて10個まで（1つ20文字まで）。文字列（空白・読点区切り）でも配列でも受け取る
+export function cleanTags(value) {
+  const list = Array.isArray(value) ? value : typeof value === "string" ? value.split(/[\s　,、，#＃]+/) : [];
+  return [...new Set(list.map((tag) => cleanText(String(tag ?? "").replace(/^[#＃]+/, ""), WORK_TAG_MAX)).filter(Boolean))].slice(0, WORK_TAGS_MAX);
+}
+
 const isBlob = (value) => typeof Blob === "function" && value instanceof Blob;
 const isTime = (value) => Number.isFinite(value) && value > 0;
 const toSize = (value) => (Number.isFinite(value) && value > 0 ? Math.round(value) : 0);
@@ -96,7 +117,8 @@ export async function hashBlob(blob) {
 export function sanitizeWorkMeta(raw) {
   if (!raw || typeof raw !== "object" || !ID_PATTERN.test(raw.workId ?? "")) return null;
   const photoIds = Array.isArray(raw.photoIds) ? raw.photoIds.filter((id) => typeof id === "string" && ID_PATTERN.test(id)).slice(0, 4) : [];
-  const kind = raw.kind === "collage" ? "collage" : raw.kind === "video" ? "video" : "frame";
+  // 【v437】plain：写真をそのまま保存した作品（フレームなし）。古い版のアプリでは「フレーム（シンプル）」として読まれる（消えない）
+  const kind = ["collage", "video", "plain"].includes(raw.kind) ? raw.kind : "frame";
   const videoId = typeof raw.videoId === "string" && ID_PATTERN.test(raw.videoId) ? raw.videoId : "";
   // 写真の作品は写真が1枚以上（コラージュは2枚以上）。動画の作品は動画の id が要る
   if (kind === "video" ? !videoId : photoIds.length < (kind === "collage" ? 2 : 1)) return null;
@@ -117,6 +139,13 @@ export function sanitizeWorkMeta(raw) {
     favorite: raw.favorite === true,
     albumId: typeof raw.albumId === "string" && ID_PATTERN.test(raw.albumId) ? raw.albumId : "other",
     seichiSpotId: typeof raw.seichiSpotId === "string" && /^[a-z0-9-]{1,80}$/.test(raw.seichiSpotId) ? raw.seichiSpotId : "",
+    // 【v437】場所の名前（会場・聖地）・公演の id・タグ・メンバー・撮影日（端末の写真の情報から。保存日 createdAt とは別）
+    placeName: cleanText(raw.placeName, WORK_PLACE_MAX),
+    liveId: typeof raw.liveId === "string" && /^[a-z0-9-]{1,80}$/.test(raw.liveId) ? raw.liveId : "",
+    tags: cleanTags(raw.tags),
+    memberIds: Array.isArray(raw.memberIds) ? [...new Set(raw.memberIds.filter((id) => typeof id === "string" && /^[a-z0-9-]{1,40}$/.test(id)))].slice(0, 16) : [],
+    takenAt: validTakenAt(raw.takenAt),
+    plain: kind === "plain" || (kind === "video" && raw.plain === true),
     createdAt: isTime(raw.createdAt) ? raw.createdAt : 1,
     updatedAt: isTime(raw.updatedAt) ? raw.updatedAt : isTime(raw.createdAt) ? raw.createdAt : 1,
     thumbWidth: toSize(raw.thumbWidth),
@@ -332,7 +361,7 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       const current = await backend.get("works", workId);
       if (!current) throw new PhotoStudioStoreError("not-found", "見つからない");
       const allowed = {};
-      ["title", "eventName", "date", "memo", "favorite", "albumId", "settings", "seichiSpotId"].forEach((key) => {
+      ["title", "eventName", "date", "memo", "favorite", "albumId", "settings", "seichiSpotId", "placeName", "liveId", "tags", "memberIds", "takenAt"].forEach((key) => {
         if (key in fields) allowed[key] = fields[key];
       });
       const time = Math.max(now(), (current.updatedAt ?? 0) + 1);
@@ -340,6 +369,50 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       const record = { ...meta, thumb: isBlob(render?.thumb) ? render.thumb : current.thumb };
       await write([{ store: "works", put: record }]);
       return record;
+    },
+
+    // 【v437】選んだ作品をまとめて変える（アルバムへ移す・お気に入り・公演名・タグを足す）。1つのまとまりで書く（途中まで変わらない）。
+    // fields：{ albumId?, favorite?, eventName?, addTags? }。戻り値：変えた数
+    async updateWorks(workIds, fields = {}) {
+      const time = now();
+      const ops = [];
+      for (const workId of new Set(workIds)) {
+        const current = await backend.get("works", workId);
+        if (!current) continue;
+        const next = {};
+        if (typeof fields.albumId === "string" && ID_PATTERN.test(fields.albumId)) next.albumId = fields.albumId;
+        if (typeof fields.favorite === "boolean") next.favorite = fields.favorite;
+        if (typeof fields.eventName === "string" && fields.eventName.trim()) next.eventName = fields.eventName;
+        if (fields.addTags) next.tags = cleanTags([...(current.tags ?? []), ...cleanTags(fields.addTags)]);
+        const meta = buildWork(current, next, Math.max(time, (current.updatedAt ?? 0) + 1));
+        ops.push({ store: "works", put: { ...meta, thumb: current.thumb } });
+      }
+      if (ops.length > 0) await write(ops);
+      return ops.length;
+    },
+
+    // 【v437】選んだ作品をまとめて消す（1つのまとまり）。どの作品にも使われなくなった写真・動画も消す。ストーリーからも外す
+    async removeWorks(workIds) {
+      const ids = new Set(workIds);
+      const all = await backend.getAll("works");
+      const removing = all.filter((work) => ids.has(work.workId));
+      if (removing.length === 0) return { removed: 0, photosRemoved: 0 };
+      const others = all.filter((work) => !ids.has(work.workId));
+      const stillUsed = new Set(others.flatMap((work) => work.photoIds ?? []));
+      const orphanPhotos = [...new Set(removing.flatMap((work) => work.photoIds ?? []))].filter((id) => !stillUsed.has(id));
+      const orphanVideos = [...new Set(removing.map((work) => work.videoId).filter(Boolean))].filter((videoId) => !others.some((work) => work.videoId === videoId));
+      const ops = [...removing.map((work) => ({ store: "works", delete: work.workId })), ...orphanPhotos.map((id) => ({ store: "photos", delete: id })), ...orphanVideos.map((id) => ({ store: "videos", delete: id }))];
+      const stories = await backend.getAll("stories");
+      stories.filter((story) => story.items?.some((item) => ids.has(item.workId))).forEach((story) => ops.push({ store: "stories", put: { ...story, items: story.items.filter((item) => !ids.has(item.workId)) } }));
+      await write(ops);
+      return { removed: removing.length, photosRemoved: orphanPhotos.length };
+    },
+
+    // 【v437】写真を「そのまま」保存する（フレームなし。まとめて追加でも1枚ずつ呼ぶ）。images：processPhotoFile の結果＋hash。
+    // 一覧の縮小画像は写真の縮小（images.thumb）をそのまま使う
+    async addPlainPhoto(fields, images) {
+      if (!isBlob(images?.thumb)) throw new PhotoStudioStoreError("invalid", "縮小画像が無い");
+      return store.addWork({ ...fields, kind: "plain" }, [images], { thumb: images.thumb, thumbWidth: images.thumbWidth, thumbHeight: images.thumbHeight });
     },
 
     // 作品を消す。どの作品にも使われなくなった写真・動画も消す（ほかの作品が使っている写真は残す）。ストーリーからも外す

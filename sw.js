@@ -543,6 +543,14 @@ const APP_SHELL_FILES = [
   "./js/photoStudioSamples.js",
   "./js/data/photoStudioSamples.js",
   "./assets/samples/stage_pink_purple_waiting.jpg", // フレームの見本の写真（Wikimedia Commons・CC0・38KB）。もう1枚は開いたときだけ読む
+  // 【v437】フォトスタジオの作り直し：用途のデザイン・おすすめ・撮影日・そのまま保存・アルバム（開いたときだけ読み込む）
+  "./js/photoFrameShapes.js",
+  "./js/photoFrameCards.js",
+  "./js/photoStudioDesigns.js",
+  "./js/photoExif.js",
+  "./js/photoStudioImport.js",
+  "./js/photoStudioAlbum.js",
+  "./assets/samples/stage_warm_crowd.jpg", // トップの完成例の1枚目（CC0・36KB）。ほかの2枚（24KB・60KB）は開いたときだけ読む（読めなければイラスト）
   "./js/data/seichiSpots.js",
   "./js/data/seichiAppearances.js",
   "./vendor/leaflet-1.9.4/leaflet.js",
