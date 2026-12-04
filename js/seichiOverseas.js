@@ -34,7 +34,7 @@ const WIDE_UNKNOWN_TEXTS = {
 // 表に無い国のスポットも使える（地図は、その国のピンの範囲へ動く。検証では警告を出す）
 export const SEICHI_COUNTRIES = Object.freeze([
   { code: "KR", name: "韓国", aliases: ["大韓民国", "KOREA", "SOUTH KOREA"], cities: ["ソウル", "釜山", "仁川", "済州", "SEOUL", "BUSAN"], bounds: [[33.0, 124.5], [38.7, 131.0]] },
-  { code: "TW", name: "台湾", aliases: ["TAIWAN"], cities: ["台北", "高雄", "台中", "台南", "TAIPEI"], bounds: [[21.8, 119.3], [25.4, 122.1]] },
+  { code: "TW", name: "台湾", aliases: ["TAIWAN"], cities: ["台北", "高雄", "TAIPEI"], bounds: [[21.8, 119.3], [25.4, 122.1]] },
   { code: "CN", name: "中国", aliases: ["中華人民共和国", "CHINA"], cities: ["上海", "北京", "広州", "深圳", "成都", "SHANGHAI", "BEIJING"], bounds: [[18.1, 73.5], [53.6, 134.8]] },
   { code: "HK", name: "香港", aliases: ["HONG KONG", "HONGKONG"], cities: [], bounds: [[22.15, 113.83], [22.57, 114.45]] },
   { code: "MO", name: "マカオ", aliases: ["澳門", "MACAU", "MACAO"], cities: [], bounds: [[22.1, 113.52], [22.22, 113.6]] },
@@ -182,8 +182,9 @@ export const SEICHI_WORLD_VIEW = Object.freeze({ center: [25, 135], zoom: 2 });
 
 const KATAKANA = /[ァ-ヺー゙-゜]/; // カタカナと長音（中黒「・」は入れない＝区切り）
 const LATIN = /[A-Za-z]/;
-// 国内の言葉の一部として出てくるもの（「中国地方」「中国・四国」「スパリゾートハワイアンズ」など）は、国としては読まない
-const NOT_COUNTRY_AFTER = /^(地方|地区|・四国|四国|語|料理|茶|風)/;
+const KANJI = /[一-龯々]/;
+// 国内の言葉の一部として出てくるもの（「中国地方」「中国・四国」「中国新聞」「中国語」など）は、国としては読まない
+const NOT_COUNTRY_AFTER = /^(地方|地区|・四国|四国|語|料理|茶|風|新聞|放送|電力|銀行|自動車道|山地|山脈)/;
 
 // term が text の index の位置で「1つの言葉」として出ているか（カタカナ・英字の言葉の途中を拾わない：「タイトル」の「タイ」など）
 function isWholeWordAt(text, term, index) {
@@ -195,6 +196,8 @@ function isWholeWordAt(text, term, index) {
   if (KATAKANA.test(last) && KATAKANA.test(after)) return false;
   if (LATIN.test(first) && LATIN.test(before)) return false;
   if (LATIN.test(last) && LATIN.test(after)) return false;
+  // 漢字2文字の言葉は、前が漢字なら別の言葉の一部（「舞台北海道」の「台北」・「舞台湾岸」の「台湾」）
+  if (term.length <= 2 && KANJI.test(first) && KANJI.test(before)) return false;
   if (NOT_COUNTRY_AFTER.test(text.slice(index + term.length))) return false;
   return true;
 }
