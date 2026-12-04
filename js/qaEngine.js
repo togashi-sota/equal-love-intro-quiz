@@ -5564,7 +5564,7 @@ export function answerQuestion(text, options = {}) {
   // ふつうの答えがその画面の中身に答えていないときだけ、どの画面で見られるかを答えて、その画面を開くボタンを付ける（js/qaActions.js）
   // 画面から聞いた質問（会話あり）だけ。中で分けて聞き直す質問（会話なし）には使わない（速さのため）
   if (!options.noNavigation && (conversation || options.withSources)) {
-    const navigation = answerNavigationRequest(original.raw, answer, { parsed, before: navBefore });
+    const navigation = answerNavigationRequest(original.raw, answer, { parsed, before: navBefore, today });
     if (navigation) {
       answer = result(QA_STATUS.ANSWER, navigation.intent, { text: navigation.text, actions: navigation.actions, answerSongId: navigation.actions[0].params.songId ?? answer.answerSongId ?? null, selectedLiveId: navigation.actions[0].params.liveId ?? undefined, evidence: [evidence("アプリの画面の案内（アプリに登録されているデータ）")], guarded: true });
       route = `nav:${navigation.screen}`;
@@ -5614,7 +5614,7 @@ export function answerQuestion(text, options = {}) {
   // 【R24】アプリ内の案内（CONTRACTS C）と、答えの出典（データのファイルと記録の id）
   // 中で分けて聞き直す質問（会話なし）には、案内と出典を作らない（外の答えで作る。速さのため）
   const topLevel = Boolean(conversation || options.withSources);
-  const actions = answer.actions?.length ? answer.actions : topLevel ? buildQaActions(answer, { question: original.raw, parsed, before: navBefore }) : [];
+  const actions = answer.actions?.length ? answer.actions : topLevel ? buildQaActions(answer, { question: original.raw, parsed, before: navBefore, today }) : [];
   return {
     ...answer,
     frame,
