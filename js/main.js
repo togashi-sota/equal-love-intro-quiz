@@ -9142,10 +9142,11 @@ const SAFE_SCREENS_FOR_UPDATE = new Set([
 // 安全な画面の決まり（SAFE_SCREENS_FOR_UPDATE・検索から戻る途中は除く）は変えていない。
 function tryApplyPendingUpdate() {
   if (!pendingUpdateRegistration) return;
+  // 検索から開いたページの「戻る」で検索画面へ戻る途中（一瞬ホームを通る）は適用しない（2026-10-23）
+  if (backClickScreenBefore !== null) return;
   sendSkipWaitingIfReady({
     registration: pendingUpdateRegistration,
-    // 検索から開いたページの「戻る」で検索画面へ戻る途中（一瞬ホームを通る）は適用しない（2026-10-23）
-    isSafeNow: () => backClickScreenBefore === null && SAFE_SCREENS_FOR_UPDATE.has(document.body.dataset.screen),
+    isSafeNow: () => SAFE_SCREENS_FOR_UPDATE.has(document.body.dataset.screen),
     // 実際にskipWaitingを送る＝本当にバージョンが切り替わる瞬間なので、ここでだけ
     // 「次の読み込みで更新完了バナーを出す」フラグを立てる。
     onBeforeSend: () => {
