@@ -373,17 +373,20 @@ async function runScreenTests() {
     assertEqual([navigations.at(-1), title.textContent, getSeichiPhotoUiStateForTest().mode], ["seichiPhoto", "参考写真と比べる", "compare"], "参考写真と比べる（前の写真再現）を開く");
     assertEqual(content.querySelectorAll("img").length, 0, "写真を選ぶまで、画像は1枚も出さない（公式の写真・MV の画面を出さない）");
     const links = [...content.querySelectorAll(".seichi-photo-ref-list a")];
-    assertEqual([links.length, links[0].textContent.includes("再生位置は確かめていません"), links[0].href.includes("t="), links[1].textContent.includes("（1:23 付近から）")], [2, true, false, true], "場面の確かめ方：公式の動画へのリンクだけ（再生位置は確かめたときだけ）");
+    assertEqual([links.length, links[0].textContent.includes("場面の時刻は確かめていません"), links[0].href.includes("t="), links[1].textContent.includes("（1:23 付近から）")], [2, true, false, true], "場面の確かめ方：公式の動画へのリンクだけ（再生位置は確かめたときだけ）");
 
     // 自分の写真（撮影データ入り）を選ぶ
     setFileInput(content.querySelector("#seichi-cmp-mine-file"), new File([await withFakeExif(await makeDummyImage(1600, 1200, { label: "MINE" }))], "IMG_0002.JPG", { type: "image/jpeg" }));
     await waitFor(() => getSeichiPhotoUiStateForTest().compare?.hasMine);
-    assertEqual([getSeichiPhotoUiStateForTest().compare.hasMine, Boolean(content.querySelector('[data-layer="mine"] img')), Boolean(content.querySelector("#seichi-photo-save-button"))], [true, true, true], "自分の写真を選ぶと、比べる所に出て、保存のボタンが出る");
+    // 【v437】自分の写真を選ぶと、右の大きな枠に出て、［マイ巡礼に保存］（1回で）と［フォトスタジオで飾る］が出る
+    assertEqual([getSeichiPhotoUiStateForTest().compare.hasMine, Boolean(content.querySelector('[data-frame="mine"] img')), Boolean(content.querySelector('[data-layer="mine"] img')), Boolean(content.querySelector("#seichi-cmp-save-quick")), Boolean(content.querySelector("#seichi-cmp-frame"))], [true, true, true, true, true], "自分の写真を選ぶと、右の枠・詳しく比べるに出て、保存・飾るのボタンが出る");
     // 比べる写真（端末から）
     setFileInput(content.querySelector("#seichi-cmp-ref-file"), new File([await makeDummyImage(1200, 1600, { label: "REF", hue: 200 })], "ref.png", { type: "image/jpeg" }));
     await waitFor(() => getSeichiPhotoUiStateForTest().compare?.hasRef);
     assertEqual([getSeichiPhotoUiStateForTest().compare.refSource, content.querySelector("#seichi-cmp-ref-status").textContent.includes("保存しません")], ["device", true], "比べる写真を端末から選ぶ（この画面の中だけ・保存しない）");
-    // 左右 → スライダー → 重ねる
+    // 【v437】［詳しく比べる］の中：左右 → スライダー → 重ねる（最初はスライダー。左右は上の大きな枠で見られるため）
+    assertEqual([getSeichiPhotoUiStateForTest().compare.layout, content.querySelector("#seichi-cmp-more")?.open], ["slider", false], "詳しく比べるは最初は閉じていて、比べ方はスライダーから");
+    content.querySelector('[data-layout="side"]').click();
     assertEqual(content.querySelectorAll("#seichi-cmp-stage .seichi-cmp-pane").length, 2, "左右：2枚を並べる");
     assertEqual(content.querySelector("#seichi-cmp-stage")?.hasAttribute("data-floating-back-avoid"), true, "比べる場所には、浮く［戻る］を重ねない印（指の操作・写真を隠さない）");
     content.querySelector('[data-layout="slider"]').click();
@@ -420,7 +423,8 @@ async function runScreenTests() {
     content.querySelector("#seichi-cmp-grid-toggle").click();
     assertEqual(content.querySelector("#seichi-cmp-stage").classList.contains("has-grid"), true, "グリッド線を出せる（構図を合わせる助け）");
 
-    // 自分の写真だけを保存（比べる写真は保存しない）。「この日の訪問として新しく記録する」
+    // 自分の写真だけを保存（比べる写真は保存しない）。細かく残したい人：［日付・メモを書いて保存］で、「この日の訪問として新しく記録する」
+    content.querySelector("#seichi-cmp-save-detail").click();
     content.querySelector("#seichi-photo-save-date").value = "2026-05-05";
     content.querySelector("#seichi-photo-save-visit").value = "new";
     content.querySelector("#seichi-photo-save-memo").value = "同じ場所で撮った";
@@ -453,7 +457,7 @@ async function runScreenTests() {
     // アルバム
     openSeichiPhoto("album", { spotId: null }, { from: "seichi" });
     await waitFor(() => content.querySelector("#seichi-album-count"));
-    assertEqual([title.textContent, content.querySelector("#seichi-album-count").textContent, content.querySelectorAll(".seichi-album-thumb").length, content.textContent.includes("約5.0MB")], ["思い出アルバム", "写真 1枚（1か所）", 1, true], "巡礼アルバム：場所ごとの写真（一覧用の小さな画像）・容量の目安");
+    assertEqual([title.textContent, content.querySelector("#seichi-album-count").textContent, content.querySelectorAll(".seichi-album-thumb").length, content.textContent.includes("約5.0MB")], ["巡礼アルバム", "写真 1枚（1か所）", 1, true], "巡礼アルバム：場所ごとの写真（一覧用の小さな画像）・容量の目安");
     content.querySelector(".seichi-album-thumb").click();
     await waitFor(() => content.querySelector("#seichi-viewer-image"));
     assertEqual([getSeichiPhotoUiStateForTest().mode, content.textContent.includes("同じ場所で撮った"), content.textContent.includes("巡礼の記録（2026年5月5日")], ["viewer", true, true], "写真を押すと大きく見る（メモ・つないだ訪問の記録）");

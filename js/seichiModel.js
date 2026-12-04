@@ -732,3 +732,91 @@ export function sceneTitleOf(appearance) {
   if (Number.isInteger(appearance?.timeSeconds)) return `場面（${formatVideoTime(appearance.timeSeconds)} 付近）`;
   return "場面";
 }
+
+// 【v437】地図にピンを出さない場所の数（位置の詳細が分からない・訪問をおすすめしない）。重なり（両方）は「訪問をおすすめしない」に数える。
+// unknownOnly ＋ noVisit ＝ total。位置の詳細が分からない場所の全部（データの集計の「位置不明」）は unknownOnly ＋ noVisitUnknown
+export function countNotOnMap(entries) {
+  const noVisit = entries.filter((entry) => entry.spot.visit === "no-visit");
+  const unknownOnly = entries.filter((entry) => !entry.located && entry.spot.visit !== "no-visit");
+  const noVisitUnknown = noVisit.filter((entry) => entry.spot.precision === "unknown" || !Number.isFinite(entry.spot.lat) || !Number.isFinite(entry.spot.lng));
+  return { total: noVisit.length + unknownOnly.length, unknownOnly: unknownOnly.length, noVisit: noVisit.length, noVisitUnknown: noVisitUnknown.length, unknownAll: unknownOnly.length + noVisitUnknown.length };
+}
+
+// ======================================================================
+// 【v437】マイ巡礼の「ふり返り」（好きな深さで使う）：地域・都道府県ごと／作品（MV）ごとの、行った数と全体。行った日の並び。
+// 訪問をおすすめしない場所（visit: no-visit）は数に入れない（行くことを目標にしない）。
+// ======================================================================
+
+function isVisitable(entry) {
+  return entry.spot.visit !== "no-visit";
+}
+
+// 地域ごと（北から）→ その中の都道府県ごと。visited は「行った記録がある場所の数」（同じ場所に何回行っても1）
+export function buildRegionProgress(index, store) {
+  const regions = REGIONS.map((region) => ({ region, total: 0, visited: 0, prefectures: new Map() }));
+  const byRegion = new Map(regions.map((item) => [item.region, item]));
+  index.entries.filter(isVisitable).forEach((entry) => {
+    const region = byRegion.get(entry.region);
+    if (!region) return;
+    const visited = store.isVisited(entry.id);
+    region.total += 1;
+    if (visited) region.visited += 1;
+    const prefecture = region.prefectures.get(entry.spot.prefecture) ?? { prefecture: entry.spot.prefecture, total: 0, visited: 0 };
+    prefecture.total += 1;
+    if (visited) prefecture.visited += 1;
+    region.prefectures.set(entry.spot.prefecture, prefecture);
+  });
+  return regions
+    .filter((item) => item.total > 0)
+    .map((item) => ({
+      region: item.region,
+      total: item.total,
+      visited: item.visited,
+      prefectures: PREFECTURES.filter((name) => item.prefectures.has(name)).map((name) => item.prefectures.get(name)),
+    }));
+}
+
+// 作品ごと（既定は MV）。行った数の多い順 → 場所の多い順 → 新しい順
+export function buildWorkProgress(index, store, { kinds = ["mv"] } = {}) {
+  const works = new Map();
+  index.entries.filter(isVisitable).forEach((entry) => {
+    const seen = new Set();
+    entry.appearances.forEach((item) => {
+      if (!kinds.includes(item.kind)) return;
+      const key = workKeyOf(item);
+      if (seen.has(key)) return;
+      seen.add(key);
+      const work = works.get(key) ?? { key, title: item.title, kind: item.kind, date: item.date ?? null, spotIds: [], visited: 0 };
+      work.spotIds.push(entry.id);
+      if (store.isVisited(entry.id)) work.visited += 1;
+      if (item.date && (!work.date || item.date > work.date)) work.date = item.date;
+      works.set(key, work);
+    });
+  });
+  return [...works.values()]
+    .map((work) => ({ ...work, total: work.spotIds.length }))
+    .sort((a, b) => b.visited - a.visited || b.total - a.total || String(b.date ?? "").localeCompare(String(a.date ?? "")) || a.title.localeCompare(b.title, "ja"));
+}
+
+// 行った日の並び（新しい順）を月ごとに。データに無い場所の記録は出さない
+export function buildVisitTimeline(index, store) {
+  const months = new Map();
+  store.allVisits().forEach((visit) => {
+    const entry = index.byId.get(visit.spotId);
+    if (!entry || !/^\d{4}-\d{2}-\d{2}$/.test(String(visit.date))) return;
+    const month = visit.date.slice(0, 7);
+    if (!months.has(month)) months.set(month, { month, label: `${Number(month.slice(0, 4))}年${Number(month.slice(5, 7))}月`, items: [] });
+    months.get(month).items.push({ visit, entry });
+  });
+  return [...months.values()].sort((a, b) => b.month.localeCompare(a.month));
+}
+
+// 近くの場所（現在地から近い順）。地図にピンを出す場所（位置が分かる・訪問をおすすめしない場所ではない）だけ
+export function nearestVisitableEntries(index, origin, limit = 10) {
+  if (!origin || !Number.isFinite(origin.lat) || !Number.isFinite(origin.lng)) return [];
+  return index.entries
+    .filter((entry) => entry.located && isVisitable(entry))
+    .map((entry) => ({ entry, distance: distanceMeters(origin, entry.spot) }))
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, limit);
+}

@@ -117,10 +117,13 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelec
   map.addLayer(cluster);
   // 【2026-12-03 UX v2】まとまりを押したとき：地図は広がる（markercluster の初期の動き）。呼び出し側は、その中の場所を一覧で出す
   // （同じ位置に重なっていて、広げても押し分けられない場所も選べるように）
+  // 【v437】押したまとまりの位置（center）も渡す：一覧を「押した所から近い順」に並べるため（現在地が無くても並べられる）
   if (typeof onSelectCluster === "function") {
     cluster.on("clusterclick", (event) => {
       const ids = event.layer.getAllChildMarkers().map((marker) => marker.seichiId).filter(Boolean);
-      if (ids.length > 0) onSelectCluster(ids);
+      const point = event.layer.getLatLng?.();
+      const center = point && Number.isFinite(point.lat) && Number.isFinite(point.lng) ? { lat: point.lat, lng: point.lng } : null;
+      if (ids.length > 0) onSelectCluster(ids, center);
     });
   }
   const markers = new Map();

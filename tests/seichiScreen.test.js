@@ -162,7 +162,7 @@ async function runScreenTests() {
     assertEqual([albumButton?.disabled, albumButton?.textContent.includes("準備中")], [true, true], "思い出アルバムは、つなぎ口に登録されるまで「準備中」で押せない");
     assertEqual(
       [...main.querySelectorAll(".seichi-my-head .seichi-my-title")].map((title) => title.firstChild.textContent),
-      ["行きたい場所", "行った場所", "思い出アルバム", "巡礼ルート", "バックアップ"],
+      ["行きたい場所", "近くの聖地", "行った場所", "巡礼のふり返り", "巡礼アルバム", "巡礼ルート", "バックアップ"],
       "マイ巡礼：行きたい場所・行った場所・思い出アルバム・巡礼ルート・バックアップ（それぞれ一言の説明）"
     );
     assertEqual(Boolean(main.querySelector("#seichi-my-visited .seichi-my-empty")), true, "行った場所が0件：次にすることの案内");
@@ -218,10 +218,16 @@ async function runScreenTests() {
     openSpot("nippon-budokan", { from: "seichi" });
     assertEqual(spotBox.textContent.includes("移動時間") && !/\d+\s*分/.test(spotBox.querySelector(".seichi-gmaps")?.textContent ?? ""), true, "移動時間はアプリで出さない（Google マップに任せる）");
 
-    // ［✓ 行った］で記録の欄が開く（GPS で確かめる・日付を選んで記録）
+    // 【v437】［✓ 行った］を押すだけで「今日行った」と記録（写真・メモは要らない）。すぐ下に取り消す・日付とメモを変える・GPS・別の日
     assertEqual(spotBox.querySelector("#seichi-visit-panel")?.hidden, true, "記録の欄は、はじめは閉じている");
     spotBox.querySelector("#seichi-spot-visit-toggle").click();
-    assertEqual([spotBox.querySelector("#seichi-visit-panel")?.hidden, Boolean(spotBox.querySelector("#seichi-checkin-gps")), Boolean(spotBox.querySelector("#seichi-visit-add"))], [false, true, true], "［✓ 行った］：すぐ下に記録の欄（GPS・日付を選んで記録）");
+    assertEqual(
+      [store.visitsOf("nippon-budokan").length, store.visitsOf("nippon-budokan")[0]?.method, spotBox.querySelector("#seichi-checkin-message")?.textContent.includes("行ったことを記録しました"), Boolean(spotBox.querySelector("#seichi-visit-undo")), spotBox.querySelector("#seichi-visit-more")?.open, Boolean(spotBox.querySelector("#seichi-checkin-gps"))],
+      [1, "manual", true, true, false, true],
+      "［✓ 行った］1回で今日の記録。取り消せる。GPS・別の日は閉じた欄の中（したい人だけ）"
+    );
+    spotBox.querySelector("#seichi-visit-undo").click();
+    assertEqual([store.visitsOf("nippon-budokan").length, spotBox.querySelector("#seichi-visit-panel")?.hidden, spotBox.querySelector("#seichi-visit-more")?.open, Boolean(spotBox.querySelector("#seichi-visit-add"))], [0, false, true, true], "取り消す：記録が消え、日付を選んで記録する欄・GPS が開く");
     // GPS チェックイン：近い（武道館の代表地点）
     spotBox.querySelector("#seichi-checkin-gps").click();
     await wait(30);

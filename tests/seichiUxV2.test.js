@@ -337,7 +337,7 @@ async function runScreenFlowTests() {
     // カード：左に絵、右に文（名前・作品・場面・確認状態）
     main.querySelector("#seichi-show-all").click();
     const card = main.querySelector("#seichi-results .seichi-card");
-    assertEqual([Boolean(card.querySelector(".seichi-card-visual .seichi-thumb, .seichi-card-visual .seichi-art")), Boolean(card.querySelector(".seichi-card-name")), Boolean(card.querySelector(".seichi-card-badges .seichi-badge--confirmed, .seichi-card-badges .seichi-badge--probable"))], [true, true, true], "カード：左に絵、右に名前・確認状態");
+    assertEqual([Boolean(card.querySelector(".seichi-card-visual .seichi-thumb, .seichi-card-visual .seichi-art, .seichi-card-visual .seichi-spot-photo")), Boolean(card.querySelector(".seichi-card-name")), Boolean(card.querySelector(".seichi-card-badges .seichi-badge--confirmed, .seichi-card-badges .seichi-badge--probable"))], [true, true, true], "カード：左に絵、右に名前・確認状態");
     assertEqual(main.querySelectorAll("#seichi-results .seichi-card-visual img").length > 0 && [...main.querySelectorAll("#seichi-results .seichi-card-visual img")].every((image) => image.loading === "lazy"), true, "一覧のサムネイルは遅延読み込み");
     // 全体検索から詳細を開き、［戻る］で検索の画面へ
     callbacks.navigate("appSearch");
@@ -750,8 +750,9 @@ async function runRecreateFlowTests() {
     assertEqual(Boolean(document.querySelector("#seichi-camera .seichi-camera-ref")), true, "選んだ参考の場面を、カメラに重ねる");
     await waitFor(() => document.querySelector(".seichi-camera-video")?.videoWidth > 0, 6000); // テストの映像が流れ始めるまで
     document.getElementById("seichi-camera-shoot").click();
-    await waitFor(() => content.querySelector("#seichi-photo-save-button"), 8000);
-    content.querySelector("#seichi-photo-save-button").click();
+    // 【v437】撮ったら［マイ巡礼に保存］を1回押すだけ
+    await waitFor(() => content.querySelector("#seichi-cmp-save-quick"), 8000);
+    content.querySelector("#seichi-cmp-save-quick").click();
     await waitFor(() => content.querySelector("#seichi-cmp-save-message"), 8000);
     const saved = await realStore.list();
     const color = saved[0] ? await centerColor(saved[0].blob) : { r: 0, g: 0, b: 255 };
@@ -873,7 +874,7 @@ async function runV3Tests() {
     );
     const targets = [...content.querySelectorAll(".seichi-cmp-target .seichi-chip")].map((chip) => chip.textContent);
     const actions = [...content.querySelectorAll("#seichi-cmp-controls [data-action]")].map((button) => button.dataset.action);
-    assertEqual([targets, ["rotate", "rotate-left", "rotate-right", "nudge", "reset"].every((action) => actions.includes(action))], [["参考を動かす", "自分の写真を動かす"], true], "比べる：「参考を動かす／自分の写真を動かす」の切りかえ・90度と2度の回転・矢印で位置合わせ・元に戻す");
+    assertEqual([targets, ["rotate", "rotate-left", "rotate-right", "nudge", "reset"].every((action) => actions.includes(action))], [["参考を動かす", "自分を動かす"], true], "比べる：「参考を動かす／自分の写真を動かす」の切りかえ・90度と2度の回転・矢印で位置合わせ・元に戻す");
   } finally {
     root.remove();
     if (previousScreen === undefined) delete document.body.dataset.screen;
