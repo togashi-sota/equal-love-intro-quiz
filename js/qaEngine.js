@@ -5274,10 +5274,27 @@ export function answerQuestion(text, options = {}) {
         guard = null;
       }
     }
+    // 【R23】前の答えの日（ライブ・放送・MV の公開）と、話の曲の発売日の差（「その日って発売日の何日前？」「その放送って発売から何日後？」）
+    if (conversation && !options.noArith && !original.songIds.length) {
+      const relRelease = /(発売|リリース|配信)(日)?(の|まで|から)(は)?[^、,。？?]{0,4}?(何日|なんにち)/.exec(original.raw);
+      const pointsDate = /その日|それ|その放送|その時点|そのとき|その時|その公演|そのライブ|その回|その(MV|ミュージックビデオ)/.test(original.raw) || original.raw.length <= 14;
+      const turns = conversation.dialog?.turns ?? [];
+      const lastDate = turns[0]?.status === QA_STATUS.ANSWER ? turns[0].answerDate ?? null : null;
+      const songId = relRelease && pointsDate && lastDate ? turns.slice(0, 4).map((turn) => [...new Set(turn.frame?.byKind?.songs ?? [])]).find((ids) => ids.length === 1)?.[0] ?? null : null;
+      const song = songId ? SONG_BY_ID.get(songId) : null;
+      if (song?.releaseDate && !/発売.{0,24}\d+日(前|後)/.test(String(answer.text ?? ""))) {
+        const gap = Math.round((Date.parse(`${song.releaseDate}T00:00:00Z`) - Date.parse(`${lastDate}T00:00:00Z`)) / 86400000);
+        const text = gap === 0 ? `${formatQaDate(lastDate)}は、「${song.title}」の発売日と同じ日です。` : gap > 0 ? `${formatQaDate(lastDate)}は、「${song.title}」の発売（${formatQaDate(song.releaseDate)}）の${gap}日前です。` : `${formatQaDate(lastDate)}は、「${song.title}」の発売（${formatQaDate(song.releaseDate)}）の${-gap}日後です。`;
+        answer = result(QA_STATUS.ANSWER, "arith:daysBetween", { text, details: [`前の答えの日：${formatQaDate(lastDate)}`, `「${song.title}」の発売日：${formatQaDate(song.releaseDate)}`], answerSongId: song.id, subjectDate: lastDate, guarded: true, arith: { op: "daysBetween", value: Math.abs(gap) }, evidence: [evidence("前の答えの日付と、曲のデータの発売日から計算")] });
+        contextNote = `前の答えの日（${formatQaDate(lastDate)}）と、話の曲「${song.title}」の発売日を比べています。`;
+        route = "arith:releaseGap";
+        guard = null;
+      }
+    }
     // 【R21】演算の型（曜日・経った日数・あと何日・2つの日の間・そのときの年齢・2つの値の差）：
     // ふつうの答えが、聞かれた値（曜日・日数・年齢・差）を出せていないときだけ、値を取り直して計算する（値が1つに決まらなければ計算しない）
     if (!options.noArith) {
-      const arithFrame = readArithFrame(original.raw);
+      const arithFrame = route === "arith:releaseGap" ? null : readArithFrame(original.raw);
       if (arithFrame && !arithAlreadyAnswered(arithFrame, answer)) {
         const computed = answerArithFrame(arithFrame, arithTools(conversation, today));
         if (computed) {
