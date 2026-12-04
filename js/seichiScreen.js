@@ -193,6 +193,9 @@ const ui = {
   moreFiltersOpen: false,
   nearMessage: "",
   mapCluster: null, // 地図の数字のまとまりを押したときの、その中の場所
+  mapClusterCenter: null, // 【v437】押したまとまりの位置（一覧を、そこから近い順に並べる）
+  mapClusterTotal: 0, // 【v437】押したときの地図の数字（あとで絞り込みが変わって減っても、押した数字と一覧の数の違いを伝える）
+  mapClusterShown: 12, // 【v437】まとまりの一覧に出しているカードの数（［もっと見る］で増える。詳細から戻っても保つ）
   mapFittedKey: null,
   visitPanelOpen: false,
   myMoreOpen: false,
@@ -370,6 +373,8 @@ export function openSeichi({ returnScreen = "start", tab = null, view = null, re
     ui.showAll = false;
     ui.viewScroll = {};
     ui.mapCluster = null;
+    ui.mapClusterCenter = null;
+    ui.mapClusterShown = MAP_CLUSTER_PAGE_SIZE;
     ui.mapSelectedId = null;
     ui.mapFittedKey = null;
     ui.nearMessage = "";
@@ -501,6 +506,8 @@ const SEARCH_VIEWS = new Set(["hub", "results", "members", "member", "works", "w
 const SCENES_PAGE_SIZE = 40;
 // 一覧に1回で出すカードの数（スポットが数百か所になっても、1回に作る部品を抑える。［もっと見る］で次へ）
 const RESULTS_PAGE_SIZE = 60;
+// 【v437】地図の数字のまとまりの一覧：最初に出すカードの数（多いときは［もっと見る］。ページのふつうのスクロールで見る）
+const MAP_CLUSTER_PAGE_SIZE = 12;
 
 function buildMainSkeleton() {
   const container = ui.elements.mainContainer;
@@ -1349,7 +1356,8 @@ function spotCard(entry, { appearances = null, compact = false } = {}) {
     h(
       "span",
       { class: "seichi-card-body" },
-      h("span", { class: "seichi-card-name", text: spot.name }),
+      // 小さいカード（地図のまとまり・マイ巡礼）は名前を2行まで（長い名前は「…」。全部は title と詳細で見られる）
+      h("span", { class: "seichi-card-name", text: spot.name, title: compact ? spot.name : null }),
       h(
         "span",
         { class: "seichi-card-meta" },
@@ -1502,11 +1510,9 @@ async function ensureMainMap() {
           renderMapSelected({ reveal: true });
         },
         // 数字のまとまりを押したとき：地図は広がり（markercluster）、下にその近くの場所の一覧を出す（重なって押せないピンも選べる）
-        onSelectCluster: (spotIds) => {
-          ui.mapCluster = spotIds;
-          ui.mapSelectedId = null;
+        onSelectCluster: (spotIds, center) => {
+          selectMapCluster(spotIds, center);
           ui.map.setSelected(null);
-          renderMapSelected({ reveal: true });
         },
         onTileProblem: (kind) => {
           if (kind === "tile-error") setMapOverlay("地図の画像を読み込めませんでした（通信を確かめてください）。ピン・一覧はそのまま使えます。", { retry: false });
@@ -1524,23 +1530,87 @@ async function ensureMainMap() {
   }
 }
 
+// 【v437】数字のまとまりを押したとき（地図から・テストから）。押した数字（total）と位置（center）を覚え、一覧は最初の12か所から
+function selectMapCluster(spotIds, center = null) {
+  ui.mapCluster = [...spotIds];
+  ui.mapClusterCenter = center;
+  ui.mapClusterTotal = spotIds.length;
+  ui.mapClusterShown = MAP_CLUSTER_PAGE_SIZE;
+  ui.mapSelectedId = null;
+  renderMapSelected({ reveal: true });
+}
+
+// まとまりの中の場所を、近い順に（現在地を押していれば現在地から、無ければ押したまとまりの位置から）。同じ距離は名前の順
+function sortedClusterEntries() {
+  const entries = ui.mapCluster.map((id) => ui.index.byId.get(id)).filter(Boolean);
+  const base = ui.origin ?? ui.mapClusterCenter;
+  if (!base) return entries;
+  const distanceOf = (entry) => (entry.located ? distanceMeters(base, entry.spot) : Infinity);
+  return entries
+    .map((entry) => ({ entry, distance: distanceOf(entry) }))
+    .sort((a, b) => a.distance - b.distance || a.entry.spot.name.localeCompare(b.entry.spot.name, "ja"))
+    .map((item) => item.entry);
+}
+
+// まとまりの一覧（2026-12-04 v437 で作り直し）。
+// 前の作り：上限の高さ（60vh）のある flex の箱の中に最大30枚を入れ、カードが縮んで潰れていた（原因は NOTES の 1-2）。
+// 今の作り：入れ子のスクロールをやめ、ページのふつうの縦スクロールで見る。最初は12か所＋［もっと見る（残り N か所）］。
+// 地図の数字（押した丸）と、一覧の数の意味をそろえて見せる（押すと地図は広がって丸が分かれるため、一覧は「押した丸の中の場所」だと書く）
+function mapClusterBox() {
+  const entries = sortedClusterEntries();
+  const shown = Math.min(entries.length, ui.mapClusterShown);
+  const rest = entries.length - shown;
+  const total = ui.mapClusterTotal || entries.length;
+  const sortedBy = ui.origin ? "現在地から近い順" : ui.mapClusterCenter ? "押した丸の位置から近い順" : "";
+  const list = h("div", { class: "seichi-map-cluster-list", id: "seichi-map-cluster-list" }, entries.slice(0, shown).map((entry) => spotCard(entry, { compact: true })));
+  return h(
+    "div",
+    { class: "seichi-map-cluster", id: "seichi-map-cluster" },
+    h(
+      "div",
+      // 見出しの上には浮く［戻る］を重ねない（js/floatingBack.js。見出しが札の位置から外れればまた出る）
+      { class: "seichi-map-preview-head", "data-floating-back-avoid": "" },
+      h(
+        "div",
+        { class: "seichi-map-cluster-head-text" },
+        h("p", { class: "seichi-map-cluster-title", id: "seichi-map-cluster-title", text: `押した丸の中の ${entries.length}か所` }),
+        h(
+          "p",
+          { class: "seichi-map-cluster-sub", id: "seichi-map-cluster-sub" },
+          // 押した数字と今の数が違う（あとで絞り込みを変えた）ときは、そのことも書く
+          total !== entries.length ? `押した丸は ${total}か所。今の条件に合う ${entries.length}か所を出しています。` : `地図は広がって丸が分かれます。ここには押した丸（${total}）の場所を並べています。`,
+          sortedBy ? `（${sortedBy}）` : "",
+        ),
+      ),
+      closePreviewButton(),
+    ),
+    entries.length === 0 ? h("p", { class: "seichi-empty", text: "今の条件に合う場所はありません。" }) : list,
+    rest > 0
+      ? h(
+          "button",
+          {
+            class: "seichi-button seichi-button--ghost seichi-map-cluster-more",
+            type: "button",
+            id: "seichi-map-cluster-more",
+            onclick: () => {
+              ui.callbacks.playClickSound?.();
+              ui.mapClusterShown += MAP_CLUSTER_PAGE_SIZE;
+              renderMapSelected();
+            },
+          },
+          `もっと見る（残り ${rest}か所）`,
+        )
+      : null,
+  );
+}
+
 // ピンのプレビュー（絵・名前・地域・作品1つ・札・［詳しく］［♡］）／まとまりの一覧
 function renderMapSelected({ reveal = false } = {}) {
   const box = document.getElementById("seichi-map-selected");
   if (!box) return;
   box.replaceChildren();
   if (ui.mapCluster && ui.mapCluster.length > 0) {
-    const entries = ui.mapCluster.map((id) => ui.index.byId.get(id)).filter(Boolean);
-    put(
-      box,
-      h(
-        "div",
-        { class: "seichi-map-cluster" },
-        h("div", { class: "seichi-map-preview-head" }, h("p", { class: "seichi-map-cluster-title", text: `この近くの ${entries.length}か所` }), closePreviewButton()),
-        h("div", { class: "seichi-map-cluster-list" }, entries.slice(0, 30).map((entry) => spotCard(entry, { compact: true }))),
-        entries.length > 30 ? h("p", { class: "seichi-note", text: "地図を広げると、ほかの場所も選べます。" }) : null,
-      ),
-    );
+    put(box, mapClusterBox());
   } else {
     const entry = ui.mapSelectedId ? ui.index.byId.get(ui.mapSelectedId) : null;
     if (!entry) {
@@ -1549,7 +1619,8 @@ function renderMapSelected({ reveal = false } = {}) {
     }
     put(box, mapPreview(entry));
   }
-  if (reveal) box.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  // まとまりの一覧は長いので、見出しと1枚目のカードが見える所まで（地図は上に少し残る）。ピンのプレビューは箱ごと
+  if (reveal) (box.querySelector("#seichi-map-cluster-list .seichi-card") ?? box).scrollIntoView?.({ block: "nearest", behavior: "smooth" });
 }
 
 function closePreviewButton() {
@@ -1562,6 +1633,8 @@ function closePreviewButton() {
       onclick: () => {
         ui.mapSelectedId = null;
         ui.mapCluster = null;
+        ui.mapClusterCenter = null;
+        ui.mapClusterShown = MAP_CLUSTER_PAGE_SIZE;
         ui.map?.setSelected(null);
         renderMapSelected();
       },
@@ -3300,6 +3373,11 @@ async function renderRouteMap(entries) {
 }
 
 // ---- テスト用 ----
+// 【v437】地図（Leaflet）を読み込まないテストで、数字のまとまりを押したときと同じ一覧を出す
+export function selectMapClusterForTest(spotIds, center = null) {
+  selectMapCluster(spotIds, center);
+}
+
 export function getSeichiUiStateForTest() {
-  return { tab: ui.tab, view: ui.view, filters: { ...ui.filters }, origin: ui.origin, spotId: ui.spotId, route: ui.route ? { ...ui.route } : null, dataProblem: ui.dataProblem };
+  return { tab: ui.tab, view: ui.view, filters: { ...ui.filters }, origin: ui.origin, mapCluster: ui.mapCluster ? [...ui.mapCluster] : null, mapClusterShown: ui.mapClusterShown, spotId: ui.spotId, route: ui.route ? { ...ui.route } : null, dataProblem: ui.dataProblem };
 }

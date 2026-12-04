@@ -2688,11 +2688,21 @@
   flex-direction: row;
   align-items: flex-start;
   gap: 10px;
-  padding: 10px;
+  padding: var(--seichi-card-pad);
+  /* 左の列（絵＋その下の ♡）が収まる高さは必ず取る */
+  min-height: calc(var(--seichi-card-pad) * 2 + var(--seichi-card-visual-w) * 9 / 16 + 8px + 42px);
+}
+/* カードの絵の幅・余白は変数にまとめる（♡ を絵のすぐ下に置く位置の計算にも使う） */
+.seichi-card {
+  --seichi-card-visual-w: clamp(88px, 27vw, 112px);
+  --seichi-card-pad: 10px;
+}
+.seichi-card.is-compact {
+  --seichi-card-visual-w: clamp(72px, 22vw, 92px);
 }
 .seichi-card-visual {
   flex: none;
-  width: clamp(88px, 27vw, 112px);
+  width: var(--seichi-card-visual-w);
 }
 .seichi-card-visual > .seichi-thumb,
 .seichi-card-visual > .seichi-art {
@@ -2751,22 +2761,30 @@
 .seichi-card-member-more {
   color: var(--seichi-sub);
 }
-.seichi-card.is-compact .seichi-card-visual {
-  width: clamp(72px, 22vw, 92px);
+/* 小さいカードは名前を2行まで（長い名前は「…」）。カードの高さをそろえ、一覧を見渡しやすくする */
+.seichi-card.is-compact .seichi-card-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 /* ♡（行きたい）はカードの右下の丸いボタン（右の文字の幅を狭くしない）。札の行の右を空けておく */
 .seichi-card {
   position: relative;
+  /* 【v437】どこに置いても縮まない：flex の縦並び＋上限の高さの箱の中では、overflow: hidden のカードの最小の高さが 0 になり、
+     中身ごと潰れていた（地図の「この近くの N か所」。NOTES 1-2）。カードは中身の高さを必ず保つ */
+  flex-shrink: 0;
 }
+/* 【v437】♡ は左の列の絵のすぐ下（右の文字の列は空いたまま・どの行にも重ならない）。
+   前は右下に重ねて置き、札の行の上にはみ出して作品の行・縮んだカードでは名前に重なった（NOTES 1-2） */
 .seichi-card-badges {
-  min-height: 30px;
+  min-height: 24px;
   align-items: center;
-  margin-right: 46px;
 }
 .seichi-wish-toggle {
   position: absolute;
-  right: 6px;
-  bottom: 6px;
+  left: calc(var(--seichi-card-pad) + (var(--seichi-card-visual-w) - 42px) / 2);
+  top: calc(var(--seichi-card-pad) + var(--seichi-card-visual-w) * 9 / 16 + 8px);
   display: grid;
   place-items: center;
   width: 42px;
@@ -2794,9 +2812,11 @@
   white-space: nowrap;
 }
 @media (max-width: 359px) {
+  .seichi-card {
+    --seichi-card-pad: 8px;
+  }
   .seichi-card-open {
     gap: 8px;
-    padding: 8px;
   }
 }
 
@@ -3186,12 +3206,29 @@
   width: 16px;
   height: 16px;
 }
+/* 【v437】前は max-height: 60vh・overflow-y: auto の入れ子のスクロールだった。その中でカードが縮んで潰れた（NOTES 1-2）。
+   今はページのふつうの縦スクロールで見る（最初は12か所＋［もっと見る］なので、長くなりすぎない） */
 .seichi-map-cluster-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 60vh;
-  overflow-y: auto;
+  gap: 8px;
+}
+.seichi-map-cluster-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.seichi-map-cluster-sub {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: var(--seichi-sub);
+  overflow-wrap: anywhere;
+}
+.seichi-map-cluster-more {
+  align-self: stretch;
+  min-height: 44px;
 }
 .seichi-wish-button.is-on {
   background: var(--color-primary-light);
