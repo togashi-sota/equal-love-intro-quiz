@@ -547,6 +547,8 @@ async function runWiringTests() {
   const [main, sw, html, seichiScreen, entry] = await Promise.all([fetchText("./js/main.js"), fetchText("./sw.js"), fetchText("./index.html"), fetchText("./js/seichiPhotoScreen.js"), fetchText("./js/photoStudioEntry.js")]);
   assertEqual(/import \{ initPhotoStudioEntry \} from "\.\/photoStudioEntry\.js";/.test(main) && !/from "\.\/photoStudioScreen\.js"/.test(main), true, "フォト配線：起動時は入口だけを読み込む（画面は開いたときに import()）");
   assertEqual(/import\("\.\/photoStudioScreen\.js"\)/.test(entry), true, "フォト配線：画面は import() で読む");
+  // 【v437 統合】聖地巡礼の［フォトスタジオで飾る］は、この印があるときだけ "create"（入力済み）で開く
+  assertEqual(/export const PHOTO_STUDIO_CREATE_READY = true;/.test(entry) && /PHOTO_STUDIO_CREATE_READY === true/.test(seichiScreen), true, "フォト配線：入力済みで開く印（PHOTO_STUDIO_CREATE_READY）を入口が出し、聖地巡礼が見ている");
   ["photoStudioEntry", "photoStudioScreen", "photoStudioStore", "photoFrameModel", "photoFrameRender", "photoFrameEditor", "photoExport", "photoDom", "photoStudioFeatures", "photoStudioVideo", "photoStudioStory", "photoStudioBackup", "photoStudioSamples", "data/photoStudioSamples", "photoFrameShapes", "photoFrameCards", "photoStudioDesigns", "photoExif", "photoStudioImport", "photoStudioAlbum"].forEach((name) => assertEqual(sw.includes(`"./js/${name}.js"`), true, `フォト配線：sw.js に ${name}.js`));
   assertEqual(sw.includes('"./css/photoStudio.css"'), true, "フォト配線：sw.js に photoStudio.css");
   const doc = new DOMParser().parseFromString(html, "text/html");

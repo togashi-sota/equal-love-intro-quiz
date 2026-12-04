@@ -49,6 +49,10 @@ function loadScreenModule() {
 //                               fields: { title, placeName, spotId, workTitle, songTitle, date, liveId, liveTitle, venue, memberIds } })
 //   写真が渡されていなければ「写真を選ぶ」画面（そのデザインの見本つき）→ 選ぶとすぐ完成イメージ。［戻る］で呼んだ画面へ帰る。
 //   戻り値：開けたら true、読み込めなかったら false（呼ぶ側は今までの動きに戻す）
+// 【v437 統合】"create" に対応している印。聖地巡礼の画面（seichiPhotoScreen.js の decorateMine）は、
+//   この印があるときだけ "create" で開く（印が無い古い版のフォトスタジオではトップが出てしまうため）。
+export const PHOTO_STUDIO_CREATE_READY = true;
+
 export async function openPhotoStudio(mode = "top", args = {}) {
   if (!context) return false;
   const from = document.body.dataset.screen || "start";
