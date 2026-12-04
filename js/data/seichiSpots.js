@@ -4281,6 +4281,7 @@ export const SEICHI_SPOTS = [
     "evidence": "公式サイトのツアー日程・イベント告知に会場として記載。ホールは東京ドームシティ内の複合施設「ミーツポート」にある",
     "visit": "ok",
     "cautions": [
+      "2025年4月1日から、ホールの名前は「Kanadevia Hall（カナデビアホール）」です（命名権による名前。現地の表示もこの名前）。",
       "公演日・イベント開催日は周辺が大変混雑します。",
       "施設の決まり・係員の案内に従い、関係者以外立入禁止の場所には入らないでください。",
       "公演がない日は、外観の見学にとどめてください（館内は催しの来場者のみ）。"
@@ -4298,9 +4299,13 @@ export const SEICHI_SPOTS = [
       {
         "label": "＝LOVE 公式 NEWS（イコノイジョイ大感謝祭 2024 FC先行）",
         "url": "https://equal-love.jp/news/detail/8911"
+      },
+      {
+        "label": "PR TIMES（カナデビア・東京ドーム：TOKYO DOME CITY HALL のネーミングライツ契約。新名称「Kanadevia Hall」2025年4月1日から）",
+        "url": "https://prtimes.jp/main/html/rd/p/000000304.000077656.html"
       }
     ],
-    "lastChecked": "2026-12-03",
+    "lastChecked": "2026-12-05",
     "confirmScope": "held-at"
   },
   {
