@@ -8,6 +8,8 @@ import { showScreen, onScreenChange, scrollToTop } from "./screens.js";
 import { getScreenElement, findScreenNameOfElement } from "./screens.js";
 import { initAppHistory, resolveBackTarget, forcePushNextScreen, findBackControl } from "./appHistory.js";
 import { initFloatingBack } from "./floatingBack.js";
+// 【2026-12-04 v437】アプリを裏から戻したときにも、新しい版が公開されていないかを確かめる（initServiceWorker 参照）
+import { createServiceWorkerUpdateChecker, watchForegroundForServiceWorkerUpdate } from "./serviceWorkerUpdateCheck.js";
 import { initHomeScreen, renderHomePlayerStats, setLiveCallEntryHandler, formatIntroBest, runHomeAction } from "./homeScreen.js";
 // 【2026-10-30新設・リニューアル第3〜5段階】新しいライブコールと、データ管理の「完成版コールデータを読み込む」
 import { initLiveCallScreen, openLiveCallScreen, goBackInLiveCall, refreshLiveCallAfterDataChange, openLiveCallSongMode } from "./liveCallScreen.js";
@@ -9162,9 +9164,20 @@ function handleUpdateReady(registration) {
 function initServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
 
+  // 【2026-12-04 v437】ブラウザが新しい版を確かめるのは、ふつうページを開いたときだけ。iPhone のホーム画面のアプリは
+  // 切り替えて戻るだけでは読み込み直さないことが多く、古い版が見え続けた。画面が見える状態に戻ったときなどにも確かめる
+  // （js/serviceWorkerUpdateCheck.js。見つかったあとの切り替えは、下の①②と tryApplyPendingUpdate() の今までの決まりのまま）。
+  let serviceWorkerRegistration = null;
+  const serviceWorkerUpdateChecker = createServiceWorkerUpdateChecker({ getRegistration: () => serviceWorkerRegistration });
+  watchForegroundForServiceWorkerUpdate({ checker: serviceWorkerUpdateChecker });
+
   navigator.serviceWorker
     .register("./sw.js")
     .then((registration) => {
+      serviceWorkerRegistration = registration;
+      // ページを開いたときはブラウザ自身が確かめたので、すぐには確かめ直さない
+      serviceWorkerUpdateChecker.markChecked();
+
       // ①登録が完了した時点で、すでに待機中の新しいバージョンがないかを確認する。
       // 前回のセッション中にインストールだけ終わっていた（スマホでアプリを閉じた等）場合、
       // updatefoundは発生し直さないため、このチェックがないと更新可能な状態のまま
