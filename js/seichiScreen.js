@@ -76,6 +76,10 @@ import {
   pickGuideSample,
   sceneTitleOf,
   countNotOnMap,
+  buildRegionProgress,
+  buildWorkProgress,
+  buildVisitTimeline,
+  nearestVisitableEntries,
 } from "./seichiModel.js";
 import { SEICHI_RECREATE_TIPS } from "./seichiOverlayCamera.js";
 import { recreateGuideBox, recreateTipsBox } from "./seichiRecreateHelp.js";
@@ -202,6 +206,11 @@ const ui = {
   visitPanelOpen: false,
   visitEditId: null, // 【v437】押すだけで記録した行った記録の、日付・メモを直している記録
   myMoreOpen: false,
+  myReturnScroll: null, // 【v437】マイ巡礼から一覧を開いたとき、［戻る］で戻る位置（null ならマイ巡礼から来ていない）
+  reviewView: "region", // 【v437】ふり返りの見方（region ／ work ／ date）
+  reviewWorksShown: 8,
+  nearList: null, // 【v437】マイ巡礼の「近くの聖地」（現在地を押したときだけ。モードを出たら忘れる）
+  nearMyMessage: "",
   guideOpen: false,
   filters: { ...DEFAULT_SEICHI_FILTERS },
   groupBy: "none", // none ／ prefecture ／ work
@@ -358,6 +367,8 @@ function openGuide({ firstTime = false } = {}) {
 function forgetPosition() {
   ui.origin = null;
   ui.originMessage = "";
+  ui.nearList = null; // 【v437】マイ巡礼の「近くの聖地」も忘れる
+  ui.nearMyMessage = "";
   if (ui.filters.sort === "near") ui.filters.sort = "north";
   ui.map?.clearUserPosition();
 }
@@ -492,7 +503,7 @@ export function positionErrorText(error) {
 //   さがす … いちばん上に大きな検索欄と例のチップ。その下に4つの入口（地図から・メンバーから・作品から・マイ巡礼）と自分の記録の帯。
 //            何かを入れる・選ぶと結果（件数と「絞り込み中：N / 177か所［条件を解除］」）に変わる。
 //   地図   … さがすの絞り込みをそのまま使う（使っているときは、上に目立つ帯で出す）
-//   マイ巡礼 … 行きたい場所・行った場所・思い出アルバム・巡礼ルート・バックアップ（0件のときは次にすることの案内とボタン）
+//   マイ巡礼 … 行きたい場所・近くの聖地・行った場所・巡礼のふり返り・巡礼アルバム・巡礼ルート・バックアップ（0件のときは次にすることの案内とボタン）
 // 画面の［戻る］（端末の戻る・浮く［戻る］も同じボタン）は「1つ上へ」：地図・マイ巡礼 → さがす、結果・メンバー・作品 → さがすのトップ、トップ → ホーム。
 
 // さがすのタブの中の見え方
@@ -532,7 +543,10 @@ function buildMainSkeleton() {
           id: `seichi-tab-${tab.id}`,
           "aria-controls": `seichi-panel-${tab.id}`,
           dataset: { seichiTab: tab.id },
-          onclick: () => switchTab(tab.id),
+          onclick: () => {
+            ui.myReturnScroll = null; // タブで移ったら「マイ巡礼へ戻る」は忘れる
+            switchTab(tab.id);
+          },
         },
         iconSvg(tab.icon, "seichi-tab-icon"),
         h("span", { class: "seichi-tab-label", text: tab.label }),
@@ -605,6 +619,17 @@ function filtersAreActive() {
 // 画面の［戻る］：モードの中で「1つ上へ」。上が無ければ false（呼び出し側がホームなどへ戻す）
 function goUpInMain() {
   if (ui.guideOpen) return false;
+  // 【v437】マイ巡礼（ふり返りの都道府県・作品・まだ行っていない場所）から開いた一覧は、［戻る］でマイ巡礼の同じ位置へ
+  if (ui.tab === "search" && ui.myReturnScroll !== null && (ui.view === "results" || ui.view === "work")) {
+    const y = ui.myReturnScroll;
+    ui.myReturnScroll = null;
+    resetFilters({ render: false });
+    ui.view = "hub";
+    ui.showAll = false;
+    switchTab("my", { sound: false });
+    window.scrollTo(0, y);
+    return true;
+  }
   if (ui.tab !== "search") {
     switchTab("search", { sound: false });
     return true;
@@ -1792,12 +1817,262 @@ function releaseMyThumbUrls() {
   ui.myThumbUrls = [];
 }
 
+// 【v437】マイ巡礼から一覧・作品を開く（［戻る］でマイ巡礼の同じ位置へ帰れるように覚える）
+function openFromMy(filters, view, workMeta = null) {
+  ui.callbacks.playClickSound?.();
+  const y = window.scrollY;
+  ui.filters = filters;
+  if (workMeta) ui.workMeta = workMeta;
+  ui.showAll = view === "results";
+  setSearchView(view);
+  ui.myReturnScroll = y;
+}
+
+// 行った数／全体の棒（数は文字でも出す。色だけに頼らない）
+function progressBar(visited, total) {
+  const percent = total > 0 ? Math.round((visited / total) * 100) : 0;
+  return h("span", { class: "seichi-progress", "aria-hidden": "true" }, h("span", { class: "seichi-progress-fill", style: `width:${percent}%` }));
+}
+
+function reviewCount(visited, total) {
+  return h("span", { class: "seichi-review-count" }, h("b", { text: String(visited) }), ` / ${total}`);
+}
+
+// ふり返り：地域・作品（MV）・日付と写真。見方を切り替えても、この中だけ描き直す（ページの位置を動かさない）
+function reviewSection() {
+  const box = mySection({ id: "review", icon: "flag", title: "巡礼のふり返り", role: "地域・作品ごとの行った数と、行った日・写真", count: null });
+  const tabs = h("div", { class: "seichi-chips seichi-review-tabs", role: "group", "aria-label": "ふり返りの見方", id: "seichi-review-tabs" });
+  const body = h("div", { class: "seichi-review-body", id: "seichi-review-body" });
+  const draw = () => {
+    tabs.replaceChildren(
+      ...[
+        ["region", "地域"],
+        ["work", "作品（MV）"],
+        ["date", "日付・写真"],
+      ].map(([id, label]) =>
+        h("button", {
+          class: "seichi-chip",
+          type: "button",
+          dataset: { review: id },
+          "aria-pressed": String(ui.reviewView === id),
+          text: label,
+          onclick: () => {
+            ui.callbacks.playClickSound?.();
+            ui.reviewView = id;
+            draw();
+          },
+        }),
+      ),
+    );
+    body.replaceChildren();
+    if (ui.reviewView === "work") drawReviewWorks(body, draw);
+    else if (ui.reviewView === "date") drawReviewTimeline(body);
+    else drawReviewRegions(body);
+  };
+  draw();
+  put(box, tabs, body);
+  return box;
+}
+
+function drawReviewRegions(body) {
+  const regions = buildRegionProgress(ui.index, ui.store);
+  const total = regions.reduce((sum, item) => sum + item.total, 0);
+  const visited = regions.reduce((sum, item) => sum + item.visited, 0);
+  put(
+    body,
+    h("p", { class: "seichi-review-summary", id: "seichi-review-summary" }, h("span", { text: "行った場所" }), progressBar(visited, total), reviewCount(visited, total)),
+    h(
+      "div",
+      { class: "seichi-review-list", id: "seichi-review-regions" },
+      regions.map((region) =>
+        h(
+          "details",
+          { class: "seichi-review-region", dataset: { region: region.region } },
+          h("summary", { class: "seichi-review-row" }, h("span", { class: "seichi-review-name", text: region.region }), progressBar(region.visited, region.total), reviewCount(region.visited, region.total)),
+          h(
+            "div",
+            { class: "seichi-review-prefs" },
+            region.prefectures.map((pref) =>
+              h(
+                "button",
+                {
+                  class: "seichi-review-row seichi-review-pref",
+                  type: "button",
+                  dataset: { prefecture: pref.prefecture },
+                  "aria-label": `${pref.prefecture}の聖地を見る（${pref.total}か所のうち ${pref.visited}か所に行った）`,
+                  onclick: () => openFromMy({ ...DEFAULT_SEICHI_FILTERS, prefecture: pref.prefecture }, "results"),
+                },
+                h("span", { class: "seichi-review-name", text: pref.prefecture }),
+                progressBar(pref.visited, pref.total),
+                reviewCount(pref.visited, pref.total),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+    h("p", { class: "seichi-note", text: "一般の人が自由に入れるとは限らない場所は数えていません。地域を押すと都道府県、都道府県を押すとその聖地の一覧です。" }),
+  );
+}
+
+function drawReviewWorks(body, redraw) {
+  const works = buildWorkProgress(ui.index, ui.store, { kinds: ["mv"] });
+  if (works.length === 0) {
+    put(body, h("p", { class: "seichi-my-empty-line", text: "撮影地の分かっている MV は、まだありません。" }));
+    return;
+  }
+  const shown = works.slice(0, ui.reviewWorksShown);
+  const shelves = buildWorkShelves(ui.index);
+  const metaOf = (key) => shelves.flatMap((shelf) => shelf.works).find((work) => work.key === key) ?? null;
+  put(
+    body,
+    h(
+      "div",
+      { class: "seichi-review-list", id: "seichi-review-works" },
+      shown.map((work) =>
+        h(
+          "button",
+          {
+            class: "seichi-review-row seichi-review-work",
+            type: "button",
+            dataset: { workKey: work.key },
+            "aria-label": `${work.title}の撮影地を見る（${work.total}か所のうち ${work.visited}か所に行った）`,
+            onclick: () => openFromMy({ ...DEFAULT_SEICHI_FILTERS, workKey: work.key }, "work", metaOf(work.key)),
+          },
+          h("span", { class: "seichi-review-name", text: work.title }),
+          progressBar(work.visited, work.total),
+          reviewCount(work.visited, work.total),
+        ),
+      ),
+    ),
+    works.length > shown.length
+      ? h("button", {
+          class: "seichi-text-button",
+          type: "button",
+          id: "seichi-review-works-more",
+          text: `もっと見る（あと ${works.length - shown.length}作品）`,
+          onclick: () => {
+            ui.reviewWorksShown += 8;
+            redraw();
+          },
+        })
+      : null,
+  );
+}
+
+// 日付・写真：行った日の新しい順（月ごと）。その日にその場所で撮った自分の写真があれば小さく並べる（押すとその場所のアルバム）
+function drawReviewTimeline(body) {
+  const months = buildVisitTimeline(ui.index, ui.store);
+  if (months.length === 0) {
+    put(body, h("p", { class: "seichi-my-empty-line", id: "seichi-review-timeline-empty", text: "まだ行った記録がありません。場所のページの［✓ 行った］を押すと、ここに日付の順に並びます。" }));
+    return;
+  }
+  const list = h("div", { class: "seichi-review-timeline", id: "seichi-review-timeline" });
+  months.forEach((month) => {
+    put(
+      list,
+      h("p", { class: "seichi-review-month", text: month.label }),
+      month.items.map(({ visit, entry }) =>
+        h(
+          "div",
+          { class: "seichi-review-visit", dataset: { spotId: entry.id, date: visit.date } },
+          h(
+            "button",
+            { class: "seichi-review-visit-open", type: "button", onclick: () => openSpot(entry.id, { from: "seichi" }) },
+            h("span", { class: "seichi-review-visit-date", text: `${Number(visit.date.slice(5, 7))}月${Number(visit.date.slice(8, 10))}日` }),
+            h("span", { class: "seichi-review-visit-name", text: entry.spot.name }),
+            visit.memo ? h("span", { class: "seichi-review-visit-memo", text: visit.memo }) : null,
+          ),
+          h("span", { class: "seichi-review-visit-photos", hidden: true }),
+        ),
+      ),
+    );
+  });
+  put(body, list);
+  // 写真（あれば）。画像の URL はマイ巡礼を描き直すとき・モードを出るときに手放す
+  const photo = getSeichiPhotoFeature();
+  if (typeof photo?.listRecentPhotos !== "function") return;
+  const token = ui.myRenderToken;
+  Promise.resolve(photo.listRecentPhotos(200))
+    .then((photos) => {
+      if (token !== ui.myRenderToken || !Array.isArray(photos) || !list.isConnected) return;
+      photos.forEach((item) => {
+        if (!(item.thumb instanceof Blob)) return;
+        const row = [...list.querySelectorAll(".seichi-review-visit")].find((element) => element.dataset.spotId === item.spotId && element.dataset.date === item.date)?.querySelector(".seichi-review-visit-photos");
+        if (!row || row.childElementCount >= 3) return;
+        const url = URL.createObjectURL(item.thumb);
+        ui.myThumbUrls = ui.myThumbUrls ?? [];
+        ui.myThumbUrls.push(url);
+        put(row, h("button", { class: "seichi-my-recent-thumb seichi-review-thumb", type: "button", "aria-label": `${formatDate(item.date)}の写真を見る`, onclick: () => photo.openAlbum?.({ spotId: item.spotId }) }, h("img", { src: url, alt: "" })));
+        row.hidden = false;
+      });
+    })
+    .catch(() => {});
+}
+
+// 近くの聖地：［現在地の近くを見る］を押したときだけ現在地を1回使う（保存しない。モードを出たら忘れる）
+function nearSection() {
+  const box = mySection({ id: "near", icon: "locate", title: "近くの聖地", role: "今いる所から近い順に10か所（自由に入れるとは限らない場所は出さない）", count: null });
+  const message = h("p", { class: "seichi-inline-message", id: "seichi-my-near-message", role: "status", hidden: !ui.nearMyMessage, text: ui.nearMyMessage });
+  const list = h("div", { class: "seichi-results", id: "seichi-my-near-list" });
+  const drawList = () => {
+    list.replaceChildren();
+    (ui.nearList ?? []).forEach(({ entry }) => put(list, spotCard(entry, { compact: true })));
+  };
+  drawList();
+  put(
+    box,
+    h(
+      "div",
+      { class: "seichi-inline-actions" },
+      h(
+        "button",
+        {
+          class: "seichi-button seichi-button--small seichi-button--ghost",
+          type: "button",
+          id: "seichi-my-near-button",
+          onclick: async () => {
+            ui.callbacks.playClickSound?.();
+            message.hidden = false;
+            message.className = "seichi-inline-message";
+            message.textContent = "現在地を確かめています…（1回だけ使い、保存しません）";
+            const position = await requestPositionOnce({ highAccuracy: false });
+            if (position.error) {
+              ui.nearMyMessage = position.error;
+              message.className = "seichi-inline-message is-warn";
+              message.textContent = position.error;
+              return;
+            }
+            ui.origin = position;
+            ui.nearList = nearestVisitableEntries(ui.index, position, 10);
+            ui.nearMyMessage = ui.nearList.length > 0 ? `現在地から近い順です（誤差 ${formatDistance(position.accuracy)}）。位置は保存していません。` : "近くに聖地が見つかりませんでした。";
+            renderMyPanel();
+          },
+        },
+        iconSvg("locate", "seichi-button-icon"),
+        ui.nearList ? "もう一度、現在地から探す" : "現在地の近くを見る",
+      ),
+      ui.nearList?.length
+        ? h("button", { class: "seichi-text-button", type: "button", id: "seichi-my-near-map", text: "地図で見る", onclick: () => { ui.myReturnScroll = null; switchTab("map"); } })
+        : null,
+    ),
+    message,
+    list,
+  );
+  return box;
+}
+
 function renderMyPanel() {
   const panel = panelOf("my");
   if (!panel) return;
   panel.replaceChildren();
+  // 写真の小さな画像の URL を手放し、描き直しの番号を進める（前の描画の読み込みが、あとから混ざらないように）
+  releaseMyThumbUrls();
+  ui.myRenderToken = (ui.myRenderToken ?? 0) + 1;
   const wished = ui.store.wishedSpotIds().map((id) => ui.index.byId.get(id)).filter(Boolean);
-  const visited = ui.store.visitedSpotIds().map((id) => ui.index.byId.get(id)).filter(Boolean);
+  // 行った場所は、最後に行った日の新しい順
+  const lastVisit = (entry) => ui.store.visitsOf(entry.id)[0]?.date ?? "";
+  const visited = ui.store.visitedSpotIds().map((id) => ui.index.byId.get(id)).filter(Boolean).sort((a, b) => lastVisit(b).localeCompare(lastVisit(a)));
   const unvisitedCount = ui.index.entries.filter((entry) => !ui.store.isVisited(entry.id)).length;
   const photo = getSeichiPhotoFeature();
 
@@ -1826,6 +2101,9 @@ function renderMyPanel() {
   }
   put(panel, wishBox);
 
+  // 【v437】近くの聖地（現在地は押したときだけ1回使う・保存しない。訪問をおすすめしない場所は出さない）
+  put(panel, nearSection());
+
   // 行った場所
   const visitedBox = mySection({ id: "visited", icon: "checkCircle", title: "行った場所", role: "［✓ 行った］で記録した場所と訪問日", count: visited.length });
   if (visited.length === 0) put(visitedBox, emptyGuide("聖地に行ったら、その場所の［✓ 行った］を押すと、訪問日といっしょにここに並びます。", null));
@@ -1839,16 +2117,17 @@ function renderMyPanel() {
       class: "seichi-text-button",
       type: "button",
       text: `まだ行っていない場所を見る（${unvisitedCount}か所）`,
-      onclick: () => {
-        ui.filters = { ...DEFAULT_SEICHI_FILTERS, state: "unvisited" };
-        setSearchView("results");
-      },
+      onclick: () => openFromMy({ ...DEFAULT_SEICHI_FILTERS, state: "unvisited" }, "results"),
     }),
   );
   put(panel, visitedBox);
 
-  // 思い出アルバム（自分の写真）
-  const albumBox = mySection({ id: "album", icon: "photo", title: "思い出アルバム", role: "自分で撮った写真（この端末の中だけ）", count: null });
+  // 巡礼アルバム（自分の写真）
+  // 【v437】ふり返り（地域・作品・日付と写真）
+  put(panel, reviewSection());
+
+  // 【v437】名前を「巡礼アルバム」に（推しフォトスタジオの「思い出アルバム」と同じ名前で、別の物なのに同じに見えていた）
+  const albumBox = mySection({ id: "album", icon: "photo", title: "巡礼アルバム", role: "聖地で撮った自分の写真（この端末の中だけ）", count: null });
   const albumAvailable = hasSeichiPhotoFeature("openAlbum");
   const albumCount = h("span", { class: "seichi-my-album-count", id: "seichi-my-album-count" });
   put(
@@ -1876,9 +2155,8 @@ function renderMyPanel() {
   // 新しい写真を小さく4枚まで（押すと、その場所のアルバム）。画像の URL は描き直すたびに手放す
   const recentRow = h("div", { class: "seichi-my-recent", id: "seichi-my-recent", hidden: true });
   albumBox.insertBefore(recentRow, albumBox.querySelector(".seichi-note"));
-  releaseMyThumbUrls();
   if (typeof photo?.listRecentPhotos === "function") {
-    const token = (ui.myRenderToken = (ui.myRenderToken ?? 0) + 1);
+    const token = ui.myRenderToken;
     Promise.resolve(photo.listRecentPhotos(4))
       .then((photos) => {
         if (token !== ui.myRenderToken || !Array.isArray(photos) || photos.length === 0) return;

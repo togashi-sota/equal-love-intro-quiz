@@ -457,7 +457,7 @@ async function runScreenTests() {
     // アルバム
     openSeichiPhoto("album", { spotId: null }, { from: "seichi" });
     await waitFor(() => content.querySelector("#seichi-album-count"));
-    assertEqual([title.textContent, content.querySelector("#seichi-album-count").textContent, content.querySelectorAll(".seichi-album-thumb").length, content.textContent.includes("約5.0MB")], ["思い出アルバム", "写真 1枚（1か所）", 1, true], "巡礼アルバム：場所ごとの写真（一覧用の小さな画像）・容量の目安");
+    assertEqual([title.textContent, content.querySelector("#seichi-album-count").textContent, content.querySelectorAll(".seichi-album-thumb").length, content.textContent.includes("約5.0MB")], ["巡礼アルバム", "写真 1枚（1か所）", 1, true], "巡礼アルバム：場所ごとの写真（一覧用の小さな画像）・容量の目安");
     content.querySelector(".seichi-album-thumb").click();
     await waitFor(() => content.querySelector("#seichi-viewer-image"));
     assertEqual([getSeichiPhotoUiStateForTest().mode, content.textContent.includes("同じ場所で撮った"), content.textContent.includes("巡礼の記録（2026年5月5日")], ["viewer", true, true], "写真を押すと大きく見る（メモ・つないだ訪問の記録）");

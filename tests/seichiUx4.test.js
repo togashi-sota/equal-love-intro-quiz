@@ -3,7 +3,7 @@
 //   どのカードも中身の高さより低くない・横にはみ出さない・♡ が文字と重ならない、を確かめる
 // 本物の位置情報・地図（Leaflet・地図の画像）・YouTube の画像は使わない（画像の読み込みは、テストのページの外へは出さない）。
 import { initSeichiScreen, openSeichi, selectMapClusterForTest, getSeichiUiStateForTest } from "../js/seichiScreen.js";
-import { buildSeichiIndex, distanceMeters, countNotOnMap, filterSeichiEntries, DEFAULT_SEICHI_FILTERS, workKeyOf } from "../js/seichiModel.js";
+import { buildSeichiIndex, distanceMeters, countNotOnMap, filterSeichiEntries, DEFAULT_SEICHI_FILTERS, workKeyOf, buildRegionProgress, buildWorkProgress, buildVisitTimeline, nearestVisitableEntries } from "../js/seichiModel.js";
 import { SEICHI_SPOT_PHOTOS, SEICHI_SPOT_PHOTOS_CHECKED_ON } from "../js/data/seichiSpotPhotos.js";
 import { normalizeSpotPhotos, spotPhotoProblems, setSpotPhotosForTest, spotPhotoOf } from "../js/seichiPlacePhoto.js";
 import { createSeichiStore, createMemoryStorage, todayInJapan } from "../js/seichiStore.js";
@@ -153,6 +153,13 @@ export function inspectCards(doc, selector) {
       badgeShown: (parts[3]?.height ?? 0) > 8,
     };
   });
+}
+
+// 同じ id が2つ以上ある要素（label の for・querySelector が違う要素を指してしまう）
+export function duplicateIds(root) {
+  const counts = new Map();
+  root.querySelectorAll("[id]").forEach((element) => counts.set(element.id, (counts.get(element.id) ?? 0) + 1));
+  return [...counts].filter(([, count]) => count > 1).map(([id]) => id);
 }
 
 const WIDTHS = [320, 375, 390, 430];
@@ -514,6 +521,7 @@ async function runCompareTests() {
       [true, true, "side", "端末の写真（保存しません）", 2],
       "選んだらすぐ左右の枠に出る（縦の写真は左右）・参考写真は保存しないと分かる・［写真を変える］"
     );
+    assertEqual(duplicateIds(content), [], "比べる画面の中に同じ id が2つ無い（［写真を変える］の入力と枠の入力が重ならない）");
     // 写真を押すと拡大（アプリ共通のモーダル：端末の戻るで閉じる）。2枚を並べて全画面でも
     content.querySelector('[data-frame="mine"] .seichi-cmp-frame-face').click();
     const zoom = document.getElementById("seichi-cmp-zoom");
@@ -569,9 +577,90 @@ async function runCompareTests() {
   }
 }
 
+// ---- 5. 好きな深さで使う（押すだけで行った・行きたいと行ったの見分け・ふり返り・近くの聖地） ----
+async function runDepthTests() {
+  console.log("--- v437 聖地巡礼：好きな深さで使う（行った・ふり返り・近くの聖地） ---");
+  // 計算
+  const memoryStore = createSeichiStore(createMemoryStorage());
+  const visitable = index.entries.filter((entry) => entry.spot.visit !== "no-visit");
+  let regions = buildRegionProgress(index, memoryStore);
+  assertEqual(
+    [regions.reduce((sum, item) => sum + item.total, 0), visitable.length, regions.every((item) => item.prefectures.reduce((sum, pref) => sum + pref.total, 0) === item.total), regions.map((item) => item.region)[0]],
+    [visitable.length, index.entries.length - countNotOnMap(index.entries).noVisit, true, "北海道"],
+    "地域ごとの数：訪問をおすすめしない場所は数えない・都道府県の足し算＝地域・北から"
+  );
+  memoryStore.addVisit("makuhari-event-hall", { date: "2026-11-03" });
+  memoryStore.addVisit("makuhari-event-hall", { date: "2026-12-01" });
+  memoryStore.addVisit("zozo-marine-stadium", { date: "2026-12-01", memo: "試合の日" });
+  const noVisitSpot = index.entries.find((entry) => entry.spot.visit === "no-visit");
+  memoryStore.addVisit(noVisitSpot.id, { date: "2026-10-10" });
+  regions = buildRegionProgress(index, memoryStore);
+  const kanto = regions.find((item) => item.region === "関東");
+  assertEqual([kanto.visited, kanto.prefectures.find((pref) => pref.prefecture === "千葉県").visited], [2, 2], "行った数：同じ場所に2回行っても1・訪問をおすすめしない場所の記録は数えない");
+  const works = buildWorkProgress(index, memoryStore, { kinds: ["mv"] });
+  assertEqual([works.length > 0, works.every((work) => work.kind === "mv"), works.every((work) => work.total === work.spotIds.length && work.visited <= work.total), works.every((work, i) => i === 0 || works[i - 1].visited >= work.visited)], [true, true, true, true], "作品（MV）ごとの数：行った数の多い順");
+  const timeline = buildVisitTimeline(index, memoryStore);
+  assertEqual([timeline.map((month) => month.label), timeline[0].items.length], [["2026年12月", "2026年11月", "2026年10月"], 2], "日付のふり返り：月ごと・新しい順（行った記録はどれも残す）");
+  const near = nearestVisitableEntries(index, MAKUHARI, 10);
+  assertEqual([near.length, near.every((item) => item.entry.located && item.entry.spot.visit !== "no-visit"), near.every((item, i) => i === 0 || near[i - 1].distance <= item.distance), nearestVisitableEntries(index, null)], [10, true, true, []], "近くの聖地：位置が分かる・訪問できる場所だけを近い順に（現在地が無ければ空）");
+
+  // 画面
+  const screen = setupSeichiScreenForTest();
+  const { main, spotBox, spotBack, back, callbacks } = screen;
+  callbacks.geolocation = { getCurrentPosition: (success) => setTimeout(() => success({ coords: { latitude: MAKUHARI.lat, longitude: MAKUHARI.lng, accuracy: 30 } }), 0) };
+  try {
+    // 地図：ピンの意味の凡例（行きたい＝♥・行った＝✓。色だけに頼らない）
+    openSeichi({ returnScreen: "start" });
+    main.querySelector('[data-seichi-tab="map"]').click();
+    assertEqual([...main.querySelectorAll("#seichi-map-legend li")].map((item) => item.textContent), ["確認済み", "推定", "行きたい", "行った"], "地図の下にピンの凡例");
+    const pinMarks = await measureInFrame(main, 390, (doc, win) => ["is-wish", "is-visited", ""].map((state) => win.getComputedStyle(doc.querySelector(`#seichi-map-legend .seichi-pin-wrap${state ? `.${state}` : ""} .seichi-pin`), "::after").content));
+    assertEqual(pinMarks, ['"♥"', '"✓"', '""'], "ピンの形：行きたいは ♥・行ったは ✓（ふつうのピンは白い点）");
+
+    // 詳細の［✓ 行った］1回で今日の記録 → マイ巡礼のふり返りに出る
+    main.querySelector('[data-seichi-tab="search"]').click();
+    main.querySelector("#seichi-show-all").click();
+    while (!main.querySelector('#seichi-results .seichi-card[data-spot-id="makuhari-event-hall"]') && main.querySelector("#seichi-results-more")) main.querySelector("#seichi-results-more").click();
+    main.querySelector('#seichi-results .seichi-card[data-spot-id="makuhari-event-hall"] .seichi-card-open').click();
+    spotBox.querySelector("#seichi-spot-visit-toggle").click();
+    assertEqual([callbacks.store.visitsOf("makuhari-event-hall").length, callbacks.store.visitsOf("makuhari-event-hall")[0]?.date], [1, todayInJapan()], "［✓ 行った］1回で今日の記録");
+    spotBox.querySelector("#seichi-visit-edit-new").click();
+    spotBox.querySelector("#seichi-visit-edit-date").value = "2026-11-03";
+    spotBox.querySelector("#seichi-visit-edit-memo").value = "初めて";
+    spotBox.querySelector("#seichi-visit-edit-save").click();
+    assertEqual([callbacks.store.visitsOf("makuhari-event-hall").length, callbacks.store.visitsOf("makuhari-event-hall")[0]?.date, callbacks.store.visitsOf("makuhari-event-hall")[0]?.memo], [1, "2026-11-03", "初めて"], "［日付・メモを変える］で、その記録を直す（記録は増えない）");
+    spotBack.click();
+    main.querySelector('[data-seichi-tab="my"]').click();
+    const chiba = () => main.querySelector('#seichi-review-regions .seichi-review-pref[data-prefecture="千葉県"]');
+    assertEqual([main.querySelector("#seichi-review-summary")?.textContent.includes(`1 / ${visitable.length}`), chiba()?.querySelector(".seichi-review-count")?.textContent.startsWith("1 / ")], [true, true], "マイ巡礼のふり返り（地域）：行った 1 / 全体。都道府県ごとにも");
+    // 都道府県を押す → その一覧 → ［戻る］でマイ巡礼へ
+    chiba().click();
+    assertEqual([getSeichiUiStateForTest().tab, getSeichiUiStateForTest().view, getSeichiUiStateForTest().filters.prefecture], ["search", "results", "千葉県"], "都道府県を押すと、その聖地の一覧");
+    back.click();
+    assertEqual([getSeichiUiStateForTest().tab, getSeichiUiStateForTest().filters.prefecture], ["my", ""], "［戻る］でマイ巡礼へ（さがすのトップではなく）");
+    // 作品（MV）・日付と写真
+    main.querySelector('#seichi-review-tabs [data-review="work"]').click();
+    assertEqual(main.querySelectorAll("#seichi-review-works .seichi-review-work").length > 0, true, "作品（MV）ごとの行った数");
+    main.querySelector('#seichi-review-tabs [data-review="date"]').click();
+    const visitRow = main.querySelector('#seichi-review-timeline .seichi-review-visit[data-spot-id="makuhari-event-hall"]');
+    assertEqual([main.querySelector(".seichi-review-month")?.textContent, visitRow?.textContent.includes("11月3日"), visitRow?.textContent.includes("初めて")], ["2026年11月", true, true], "日付のふり返り：月ごとに、日付・場所・メモ");
+    // 近くの聖地（押したときだけ現在地）
+    assertEqual([main.querySelectorAll("#seichi-my-near-list .seichi-card").length, getSeichiUiStateForTest().origin], [0, null], "近くの聖地：押すまで現在地を使わない");
+    main.querySelector("#seichi-my-near-button").click();
+    await waitFor(() => main.querySelectorAll("#seichi-my-near-list .seichi-card").length > 0);
+    const nearCards = [...main.querySelectorAll("#seichi-my-near-list .seichi-card")];
+    assertEqual([nearCards.length, nearCards.every((card) => card.querySelector(".seichi-card-distance")), main.querySelector("#seichi-my-near-message")?.textContent.includes("保存していません")], [10, true, true], "押すと近い順に10か所（距離つき）。位置は保存しない");
+    assertEqual([duplicateIds(main), duplicateIds(spotBox)], [[], []], "マイ巡礼・詳細の中に同じ id が2つ無い");
+    callbacks.navigate("start");
+    assertEqual(getSeichiUiStateForTest().origin, null, "モードを出たら現在地を忘れる");
+  } finally {
+    screen.cleanup();
+  }
+}
+
 export async function runSeichiUx4Tests() {
   await runMapClusterTests();
   await runNotOnMapCountTests();
   await runSpotPhotoTests();
   await runCompareTests();
+  await runDepthTests();
 }

@@ -26,7 +26,7 @@ import { recreateGuideBox, recreateTipsBox, recreateHowtoFigure } from "./seichi
 
 // 【2026-12-03 UX v2】「比べる」と「保存する」を名前で分ける（前の「写真再現」は「参考写真と比べる」）
 // 【2026-12-03 フォトスタジオ】frame：自分の写真をフレームで飾る（共通の部品 js/photoFrameEditor.js。開いたときだけ読み込む）
-const MODE_TITLES = { compare: "参考写真と比べる", album: "思い出アルバム", viewer: "写真", backup: "バックアップ・復元", save: "写真を撮る・保存する", frame: "フレームで飾る" };
+const MODE_TITLES = { compare: "参考写真と比べる", album: "巡礼アルバム", viewer: "写真", backup: "バックアップ・復元", save: "写真を撮る・保存する", frame: "フレームで飾る" };
 const LAYOUTS = [
   { id: "side", label: "左右" },
   { id: "slider", label: "スライダー" },
@@ -301,7 +301,7 @@ function renderSave(args) {
       h("ul", { class: "seichi-save-where-list" },
         h("li", { text: "サーバーには送りません。位置情報などの撮影データは消してから保存します。" }),
         h("li", { text: "［カメラで撮る］で撮った写真は、端末の「写真」アプリには自動では入りません。端末にも残したいときは、保存のあとの［端末の写真にも保存］で。" }),
-        h("li", { text: "保存した写真は「マイ巡礼」の思い出アルバムで、いつでも見返せます。" }),
+        h("li", { text: "保存した写真は「マイ巡礼」の巡礼アルバムで、いつでも見返せます。" }),
       ),
     ),
     h("div", { class: "seichi-save-steps", id: "seichi-save-steps" }),
