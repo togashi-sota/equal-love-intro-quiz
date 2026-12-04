@@ -6,27 +6,70 @@
 //   ・図鑑のデータ（js/data/*.js）には自動で入れない。人が公式で確かめてから書く
 //   ・すでに登録済みのお知らせ（図鑑のデータの出典 URL に同じ news/detail の番号があるもの）は候補から外す
 //
-// 拾う決まり（題の言葉で判断。題は全角・半角・空白をそろえてから比べる）：
-//   role    … メンバー名が題にあり、役目・出演の言葉（就任・アンバサダー・キャンペーンキャラクター・CM出演 等）がある
-//   live    … ライブ・ツアー・公演 と 決定・開催 の両方がある
-//   release … シングル・アルバム・配信 と 発売・リリース の両方がある
-//   goods   … グッズ と 発売・販売 の両方がある
-//   setlist … セットリスト・ライブレポート の言葉がある（2026-12-04追加）。曲順は間違えやすいので、自動では確定しない。
-//             その公演の「セットリスト確認待ち」として Issue に出すだけ（人が公式の記事で確かめて setlists.js に書く）
+// 拾う決まり（題の言葉と、公式サイトの分類 category で判断。題は全角・半角・空白をそろえてから比べる）：
+//   role      … メンバー名が題にあり、役目・出演の言葉（就任・アンバサダー・キャンペーンキャラクター・CM出演 等）がある。
+//               または「CM・広告」と「出演・起用」、「〇〇役」と「出演・声優・キャスト」の組み合わせがある（【掲載情報】の雑誌は除く）
+//   milestone … 初出場・受賞・ノミネート（グループ全体の大きな出来事。年表の確認待ち）
+//   live      … ライブ・ツアー・公演・コンサート と 決定・開催 の両方がある。
+//               ただしチケット・映像・発売・サイン会・抽選会・上映会・配信・グッズなど「ライブそのものの発表」でないものは除く。
+//               フェス（FES）の出演決定も拾う。【出演情報】はテレビの音楽番組が多いので、放送の言葉が無いフェスだけを拾う
+//   release   … シングル・アルバム・新曲 と 発売・リリース・決定 の両方がある（チケット・映像商品は除く）。
+//               または公式サイトの分類が release で、映像商品ではないもの
+//   video     … 映像商品・Blu-ray・DVD の発売・収録内容（サイン会・抽選会などの催しは除く）。setlists.js の LIVE_VIDEO_PRODUCTS の確認待ち
+//   goods     … 公式サイトの分類が goods、または グッズ・生写真・ファンライト・物販 と 発売・販売・通販・ラインナップ の両方がある
+//   setlist   … セットリスト・ライブレポート の言葉がある（2026-12-04追加）。曲順は間違えやすいので、自動では確定しない。
+//               その公演の「セットリスト確認待ち」として Issue に出すだけ（人が公式の記事で確かめて setlists.js に書く）
+// 【2026-12-04 第2版】初めての毎日の実行のあと、過去90日の公式の最新情報（98件）に当てはめて直した。
+//   拾いすぎ：「配信チケット発売」を CD、「映像商品発売決定」「〇〇ツアーの映像の発売」「サイン会 開催決定」をライブとしていた
+//   拾い漏れ：「WebCMに〇〇の出演が決定」「〇〇役として出演」「9周年コンサート…開催決定」「生写真セット発売」「Fan Light 発売決定」「紅白 初出場決定」
 
 export const CANDIDATES_SCHEMA = 1;
 export const CANDIDATES_NOTE = "確認待ちの候補（公式の最新情報の題から自動で見つけたもの。未確認・図鑑には入れていない）";
 // 古いお知らせまで毎日並べないよう、候補にするのはこの日数以内に掲載されたものだけ
 export const CANDIDATE_WINDOW_DAYS = 90;
 
-const ROLE_WORDS = ["就任", "アンバサダー", "キャンペーンキャラクター", "イメージキャラクター", "CM出演", "ブランドモデル", "声優", "主演", "出演決定", "レギュラー", "番組開始", "放送開始", "ブランド始動", "プロデュース", "連載開始", "連載スタート"];
+const ROLE_WORDS = ["就任", "アンバサダー", "キャンペーンキャラクター", "イメージキャラクター", "CM出演", "ブランドモデル", "声優", "主演", "出演決定", "レギュラー", "番組開始", "放送開始", "ブランド始動", "プロデュース", "連載開始", "連載スタート", "パーソナリティ", "新番組", "冠番組", "プレゼンター", "ナビゲーター", "サポーター"];
+// 2つの言葉の組み合わせで役目・出演とみなすもの（題の頭の【出演情報】などを除いた本文で比べる）
+const ROLE_PAIRS = [
+  [["CM", "広告"], ["出演", "起用"]],
+  [["役"], ["出演", "声優", "キャスト"]],
+];
+const MILESTONE_WORDS = ["初出場", "受賞", "ノミネート"];
+const LIVE_WORDS = ["ライブ", "ツアー", "公演", "コンサート", "LIVE", "TOUR", "CONCERT"];
+const LIVE_EXCLUDE = ["チケット", "映像", "発売", "サイン会", "特典会", "抽選会", "上映会", "配信", "キッチンカー", "グッズ", "物販", "会場にて", "購入"];
+const FES_WORDS = ["フェス", "FES"];
+const BROADCAST_WORDS = ["テレビ", "TV", "系", "放送", "番組", "ラジオ", "NHK"];
+const RELEASE_WORDS = ["シングル", "アルバム", "新曲", "SINGLE", "ALBUM"];
+const VIDEO_WORDS = ["映像商品", "映像作品", "BLU-RAY", "DVD"];
+const EVENT_WORDS = ["サイン会", "特典会", "抽選会", "お話し会", "チケット"];
+const GOODS_WORDS = ["グッズ", "生写真", "ファンライト", "FANLIGHT", "ペンライト", "物販"];
 
+// 種類ごとの判定。ctx = { has（題全体に言葉があるか）, bodyHas（見出しを除いた本文にあるか）, heading（【】の見出し）, memberIds, category }
 export const CANDIDATE_RULES = Object.freeze([
-  { kind: "role", label: "役目・出演", needsMember: true, any: ROLE_WORDS, also: null },
-  { kind: "live", label: "ライブ・公演", needsMember: false, any: ["ライブ", "ツアー", "公演", "LIVE", "TOUR"], also: ["決定", "開催"] },
-  { kind: "release", label: "CD・配信", needsMember: false, any: ["シングル", "アルバム", "配信", "SINGLE", "ALBUM"], also: ["発売", "リリース"] },
-  { kind: "goods", label: "グッズ", needsMember: false, any: ["グッズ"], also: ["発売", "販売"] },
-  { kind: "setlist", label: "セットリスト確認待ち", needsMember: false, any: ["セットリスト", "セトリ", "SETLIST", "SET LIST", "ライブレポート", "ライブレポ", "LIVE REPORT", "公演レポート"], also: null },
+  {
+    kind: "role",
+    label: "役目・出演",
+    test: ({ has, bodyHas, heading, memberIds }) =>
+      memberIds.length > 0 && (has(ROLE_WORDS) || (heading !== "掲載情報" && ROLE_PAIRS.some(([first, second]) => bodyHas(first) && bodyHas(second)))),
+  },
+  { kind: "milestone", label: "大きな出来事（年表）", test: ({ has, heading }) => heading !== "掲載情報" && has(MILESTONE_WORDS) },
+  {
+    kind: "live",
+    label: "ライブ・公演",
+    test: ({ has, heading }) =>
+      has(["決定", "開催"]) && !has(LIVE_EXCLUDE) && heading !== "掲載情報" &&
+      (heading === "出演情報" ? has(FES_WORDS) && !has(BROADCAST_WORDS) : has([...LIVE_WORDS, ...FES_WORDS])),
+  },
+  {
+    kind: "release",
+    label: "CD・配信",
+    test: ({ has, category }) =>
+      !has(VIDEO_WORDS) && !has(["チケット", "映像"]) &&
+      ((has(RELEASE_WORDS) && has(["発売", "リリース", "決定"])) || category === "release"),
+  },
+  { kind: "video", label: "映像商品", test: ({ has }) => has(VIDEO_WORDS) && !has(EVENT_WORDS) && has(["発売", "決定", "収録内容", "アートワーク", "ジャケット"]) },
+  { kind: "goods", label: "グッズ", test: ({ has, category }) => category === "goods" || (has(GOODS_WORDS) && has(["発売", "販売", "通販", "ラインナップ"])) },
+  { kind: "setlist", label: "セットリスト確認待ち", test: ({ has }) => has(["セットリスト", "セトリ", "SETLIST", "SET LIST", "ライブレポート", "ライブレポ", "LIVE REPORT", "公演レポート"]) },
 ]);
 
 // 全角・半角をそろえ、空白・中黒を除き、英字は大文字に（「CM 出演」「ＣＭ出演」も同じに扱う）
@@ -37,11 +80,21 @@ export function normalizeTitle(text) {
     .toUpperCase();
 }
 
-// 題に当てはまる決まりの種類（kind）の一覧
-export function matchCandidateKinds(title, memberIds = []) {
+// 題に当てはまる決まりの種類（kind）の一覧。category は公式サイトの分類（data/official-news.json の項目の category。無くてもよい）
+export function matchCandidateKinds(title, memberIds = [], category = null) {
   const text = normalizeTitle(title);
-  const has = (words) => words.some((word) => text.includes(normalizeTitle(word)));
-  return CANDIDATE_RULES.filter((rule) => (!rule.needsMember || memberIds.length > 0) && has(rule.any) && (!rule.also || has(rule.also))).map((rule) => rule.kind);
+  const headingMatch = text.match(/^【([^】]*)】/);
+  const heading = headingMatch ? headingMatch[1] : null;
+  const body = headingMatch ? text.slice(headingMatch[0].length) : text;
+  const includesAny = (source, words) => words.some((word) => source.includes(normalizeTitle(word)));
+  const ctx = {
+    has: (words) => includesAny(text, words),
+    bodyHas: (words) => includesAny(body, words),
+    heading,
+    memberIds: memberIds ?? [],
+    category: category ?? null,
+  };
+  return CANDIDATE_RULES.filter((rule) => rule.test(ctx)).map((rule) => rule.kind);
 }
 
 // 公式 NEWS の URL から番号を取り出す（無ければ null）
@@ -50,21 +103,23 @@ export function newsDetailNumber(url) {
   return match ? match[1] : null;
 }
 
-// 図鑑のデータ（配列の配列）から、出典として使っている公式 NEWS の番号の集合を作る
+// 図鑑のデータ（配列やオブジェクト）から、出典として使っている公式 NEWS の番号の集合を作る。
+// 【2026-12-04 第2版】url・newsUrl・sourceUrls・links だけでなく、項目の中のどこにある公式 NEWS の URL でも拾う
+// （ライブ履歴・舞台と声の出演・テレビ出演・年表などは、出典の持ち方がそれぞれ違うため）
 export function collectRegisteredNewsNumbers(dataLists) {
   const numbers = new Set();
-  const addUrl = (url) => {
-    const number = newsDetailNumber(url);
-    if (number) numbers.add(number);
-  };
-  for (const list of dataLists) {
-    for (const entry of list ?? []) {
-      addUrl(entry?.url);
-      addUrl(entry?.newsUrl); // 【2026-12-04】グッズ図鑑（goods.js）の公式サイトのお知らせ
-      (entry?.sourceUrls ?? []).forEach(addUrl);
-      (entry?.links ?? []).forEach((link) => addUrl(link?.url));
+  const seen = new Set();
+  const visit = (value, depth) => {
+    if (value == null || depth > 10) return;
+    if (typeof value === "string") {
+      for (const match of value.matchAll(/equal-love\.jp\/news\/detail\/(\d+)/g)) numbers.add(match[1]);
+      return;
     }
-  }
+    if (typeof value !== "object" || seen.has(value)) return;
+    seen.add(value);
+    for (const child of Array.isArray(value) ? value : Object.values(value)) visit(child, depth + 1);
+  };
+  for (const list of dataLists) visit(list, 0);
   return numbers;
 }
 
@@ -83,7 +138,7 @@ export function buildReviewCandidates({ newsData, registeredNumbers = new Set(),
     if (typeof item?.publishedOn !== "string" || item.publishedOn < since) continue;
     const number = newsDetailNumber(item.url);
     if (number && registeredNumbers.has(number)) continue;
-    const kinds = matchCandidateKinds(item.title, item.memberIds ?? []);
+    const kinds = matchCandidateKinds(item.title, item.memberIds ?? [], item.category ?? null);
     if (kinds.length === 0) continue;
     candidates.push({
       id: `candidate-${item.id}`,
