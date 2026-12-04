@@ -2564,6 +2564,8 @@ function decide(parsed, today) {
   if (bornGroup) return bornGroup;
   // 【R22】曲の MV の公開日（公式 YouTube。js/qaMv.js）：発売日と取り違えない。2曲なら MV の公開日で比べる
   const mvAnswer = answerMvQuestion(parsed, today, compareTwo);
+  // 【R23】曲の一覧の答え（海外で撮影された MV の曲）は、一覧にする（次の「ほかに」「その中で」が使えるように）
+  if (mvAnswer?.mvSongIds) return result(mvAnswer.status, mvAnswer.intent, { ...mvAnswer, handled: ["mv"], resultSet: makeResultSet("song", "海外で撮影された MV の曲", songItems(mvAnswer.mvSongIds.map((id) => SONG_BY_ID.get(id)).filter(Boolean)), "given") });
   if (mvAnswer) return result(mvAnswer.status, mvAnswer.intent, { ...mvAnswer, handled: ["mv"] });
   const comparedTwo = answerCompareNamed(parsed, today);
   if (comparedTwo) return comparedTwo;
@@ -4603,7 +4605,7 @@ export function answerQuestion(text, options = {}) {
     if ((!wantKind || before.kind === wantKind) && conversation.subject?.kind !== before.kind) conversation.subject = before;
     // 【R23】「さっきの子は何県の出身？」：切り替える前の人の名前に置きかえて、1問として読む（話題の人を指す言葉の形によらず）
     if (before.kind === QA_SUBJECT_KIND.MEMBER && before.name && wantKind === QA_SUBJECT_KIND.MEMBER) {
-      text = String(text).normalize("NFKC").replace(/^(そういえば|そう言えば|ところで)?[、,\s]*/, "").replace(/(さっきの|前に聞いた|最初に聞いた)(子|人|メンバー)(さん|ちゃん)?(は|って|の|が)?/, (whole, lead, noun, honor, particle) => `${before.name}${particle ?? "の"}`);
+      text = String(text).normalize("NFKC").replace(/^(そういえば|そう言えば|ところで)?[、,\s]*/, "").replace(/(さっきの|前に聞いた|最初に聞いた)([^、,？?\d２-９二三]{0,15}?)(子|人|メンバー)(さん|ちゃん)?(は|って|の|が)?/, (whole, lead, middle, noun, honor, particle) => `${before.name}${particle ?? "の"}`);
     }
     conversation.subjectBeforeShift = null;
   }

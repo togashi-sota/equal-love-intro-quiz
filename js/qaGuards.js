@@ -41,7 +41,7 @@ const SIGNALS = [
   { key: "joinAge", label: "加入したときの年齢", pattern: /加入(した)?(とき|時)|入った(とき|時)/, handledBy: ["ageAtDate", "memberJoinDate", "memberJoinReason", "memberPreDebut"] },
   { key: "sameAge", label: "同い年", pattern: /同い年|同じ年(齢)?の(メンバー|人|子)|同学年|タメ(の|は)/, handledBy: ["sameAge"] },
   { key: "reason", label: "理由（なぜ）", pattern: /なんで(?!す|しょ)|なぜ|どうして|理由は|理由って|わけは/, handledBy: ["memberJoinReason", "groupNameOrigin", "memberPreDebut", "speculation"] },
-  { key: "mvShooting", label: "MVの撮影・監督", pattern: /撮影(場所|地)|どこで撮|ロケ地|MV(の)?監督|監督(は|って)誰/, handledBy: [] },
+  { key: "mvShooting", label: "MVの撮影・監督", pattern: /撮影(場所|地)|どこで撮|ロケ地|MV(の)?監督|監督(は|って)誰/, handledBy: ["mvPlace"] },
   { key: "meaning", label: "意味・由来", pattern: /(なんの|何の)(数字|意味)|どういう意味|意味は|意味って|由来/, handledBy: ["groupNameOrigin", "memberNickname", "member_nicknames", "nickname"] },
   { key: "lyrics", label: "歌詞の本文", pattern: /歌詞(を|の)?(全部|ぜんぶ|書いて|教えて|見せて|載せて)|歌詞全文/, handledBy: [] },
   { key: "pairCenter", label: "2人のダブルセンター", pattern: /(ダブルセンター|Wセンター|2人(が|で)センター|二人(が|で)センター)(?!(の(曲)?)?(も|を)?(含|入れ|込み))/, handledBy: ["pairCenter", "centerOfSong", "songFilter", "centersOfSongs", "resultFilter", "resultPick", "resultCount", "songsCenteredBy", "setlist", "setlistPosition", "worksInYear"] },

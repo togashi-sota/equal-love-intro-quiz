@@ -115,6 +115,13 @@ function runMvRelationTests() {
     assertEqual(askOne(`${noneSong.title}のミュージックビデオの公開日`).status, "notFound", "R23 MV：MV が無い曲の公開日は「無い」（答えにしない）");
     assertEqual(askOne(`${noneSong.title}のMVはある？`).status, "answer", "R23 MV：MV があるかだけを聞かれたら「ありません」と答える");
   }
+  // MV の撮影地（台帳の注・聖地の索引）
+  const overseas = askOne("Be SelfishのMVはどこで撮影された？");
+  assertEqual(overseas.status === "answer" && overseas.intent === "mvPlace" && overseas.text.includes("海外"), true, "R23 MV：撮影地（海外で撮影された MV は台帳の注で）");
+  const domestic = askOne("流星群のMVのロケ地は？");
+  assertEqual(domestic.status === "answer" && domestic.text.includes("北海道"), true, "R23 MV：撮影地（聖地の索引の場所）");
+  const others = askFlow(["Be SelfishのMVって海外で撮った？", "ほかに海外で撮影されたMVの曲は？"]);
+  assertEqual(others[0].text.startsWith("はい") && others[1].status === "answer" && !others[1].text.split("のほかは")[1]?.includes("Be Selfish"), true, "R23 MV：海外で撮った？・ほかに海外で撮影された曲");
   // 発売日で答えてしまった答えを、MV の公開日で答え直す
   const flow = askFlow(["現メンバーで身長がいちばん小さいのは誰？", "その人が最初にセンターポジションに立った曲はどれ？", "それが入っているCDは、通算何作目のシングル？", "そのシングルの表題曲のMV公開日は？"]);
   assertEqual(flow[3].intent, "mvPublished", "R23 MV：「表題曲のMV公開日」を発売日で答えない");

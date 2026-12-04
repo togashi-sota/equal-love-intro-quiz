@@ -7,6 +7,8 @@
 //   発売日（曲のデータ）と取り違えないように、答えの本文に「MV の公開日」とはっきり書く。
 // 【古い iPhone】後ろを見る正規表現は使わない。
 import { SEICHI_MV_LEDGER, SEICHI_MV_LEDGER_CHECKED_AT } from "./data/seichiMvLedger.js";
+// 【R23】MV の撮影地：全体検索の小さな聖地の索引（起動時にもう読んでいるファイル。聖地のデータ本体は読まない）
+import { SEICHI_SEARCH_SPOTS } from "./data/seichiSearchSummary.js";
 import { SONGS } from "./data/songs.js";
 
 const LEDGER_BY_SONG = new Map(SEICHI_MV_LEDGER.map((entry) => [entry.songId, entry]));
@@ -42,8 +44,14 @@ const ORDER_WORDS = /どっち|どちら|先|前|後|あと|何日|早|遅|離�
 // compareTwo：js/qaCompare.js の compareTwo（2曲の比べ）
 export function answerMvQuestion(parsed, today, compareTwo) {
   const raw = String(parsed?.raw ?? "").normalize("NFKC");
-  if (!MV_WORD.test(raw) || ASKS_PLACE.test(raw) || ASKS_COUNT.test(raw)) return null;
+  if (!MV_WORD.test(raw) || ASKS_COUNT.test(raw)) return null;
   const songIds = [...new Set(parsed.songIds ?? [])];
+  // 【R23】MV の撮影地（「〇〇のMVってどこで撮った？」「海外で撮った？」「ほかに海外で撮影されたMVの曲は？」）
+  if (ASKS_PLACE.test(raw) || /海外|外国/.test(raw)) {
+    if (songIds.length === 1 && !(parsed.memberIds ?? []).length) return answerMvPlace(songIds[0], raw);
+    if (!songIds.length && /海外|外国/.test(raw)) return answerOverseasMvs();
+    return null;
+  }
   if (songIds.length === 2 && ORDER_WORDS.test(raw)) return compareTwo("song", songIds, raw, today);
   if (songIds.length !== 1 || (parsed.memberIds ?? []).length) return null;
   const songId = songIds[0];
@@ -139,3 +147,33 @@ export function mvRelationLine(row) {
 }
 export const MV_RELATION_LABELS = { same: "発売日と MV の公開日が同じ", after: "MV の公開が発売日よりあと", before: "MV の公開が発売日より前", maxGap: "MV の公開から発売までが一番長い", minGap: "MV の公開から発売までが一番短い" };
 export const MV_LEDGER_EVIDENCE = ledgerEvidence;
+
+// ---- 【R23】MV の撮影地（聖地巡礼の記録と MV の台帳の注）。場所の名前・都道府県だけを答え、推定かどうかは台帳の注のとおりに書く ----
+const OVERSEAS = /海外|外国/;
+export function answerMvPlace(songId, rawText = "") {
+  const song = SONG_BY_ID.get(songId);
+  const entry = LEDGER_BY_SONG.get(songId);
+  if (!song) return null;
+  const title = `「${song.title}」`;
+  if (!entry || entry.mv === "unknown") return make("notFound", "mvPlace", { reason: "noData", text: `${title}の MV の撮影地は、アプリに登録されていません（公式 YouTube で MV を確かめられていない曲です）。`, answerSongId: songId, evidence: [ledgerEvidence()] });
+  if (entry.mv === "none") return make("notFound", "mvPlace", { reason: "noData", text: `${title}には公式の MV が無いため、撮影地はありません（アプリの MV の台帳による）。`, answerSongId: songId, evidence: [ledgerEvidence()] });
+  const note = String(entry.note ?? "");
+  const spots = SEICHI_SEARCH_SPOTS.filter((row) => (row[5] ?? []).includes(songId) && row[4] !== "ライブ会場");
+  const asksOverseas = OVERSEAS.test(rawText);
+  if (OVERSEAS.test(note)) {
+    const where = /（([^）]+)）/.exec(note.slice(note.indexOf("海外")))?.[1] ?? null;
+    return make("answer", "mvPlace", { text: `${asksOverseas ? "はい、" : ""}${title}の MV は、海外${where ? `（${where}）` : ""}で撮影された MV です（アプリの MV の台帳による）。`, answerSongId: songId, evidence: [ledgerEvidence([entry.videoUrl])], details: [note] });
+  }
+  if (spots.length) {
+    const names = spots.slice(0, 6).map((row) => `${row[1]}（${row[2]}${row[3] ? ` ${row[3]}` : ""}）`);
+    return make("answer", "mvPlace", { text: `${asksOverseas ? "いいえ、国内です。" : ""}${title}の MV の撮影地（聖地巡礼の記録）は、${names.join("・")}${spots.length > 6 ? `ほか（全${spots.length}か所）` : ""}です。`, answerSongId: songId, evidence: [ledgerEvidence([entry.videoUrl])], details: [note, "くわしくは聖地巡礼モードで見られます。"].filter(Boolean) });
+  }
+  return make("notFound", "mvPlace", { reason: "noData", text: `${title}の MV の撮影地は、アプリに登録されていません${note ? `（${note}）` : ""}。`, answerSongId: songId, evidence: [ledgerEvidence()] });
+}
+
+// 海外で撮影された MV の曲（台帳の注に「海外」とある曲）
+export function answerOverseasMvs() {
+  const rows = SEICHI_MV_LEDGER.filter((entry) => entry.mv === "official" && OVERSEAS.test(String(entry.note ?? ""))).map((entry) => ({ entry, song: SONG_BY_ID.get(entry.songId) })).filter((row) => row.song);
+  if (!rows.length) return make("notFound", "mvPlace", { reason: "noData", text: "海外で撮影された MV は、アプリの MV の台帳に登録されていません。", evidence: [ledgerEvidence()] });
+  return make("answer", "mvPlace", { text: `海外で撮影された MV の曲は、${rows.map((row) => `「${row.song.title}」`).join("・")}です（アプリの MV の台帳による）。`, details: rows.map((row) => `「${row.song.title}」：${row.entry.note}`), mvSongIds: rows.map((row) => row.song.id), evidence: [ledgerEvidence()] });
+}
