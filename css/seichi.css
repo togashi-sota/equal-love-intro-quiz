@@ -4779,3 +4779,280 @@
 .seichi-nudge {
   width: 40px;
 }
+
+/* ======================================================================
+   【v437】参考写真と比べる：左＝参考写真・右＝自分の写真の大きな枠（js/seichiPhotoScreen.js の compareFrame）
+   ====================================================================== */
+.seichi-cmp-slots:empty,
+.seichi-cmp-save:empty,
+.seichi-cmp-camera-slot:empty {
+  display: none;
+}
+.seichi-cmp-board-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.seichi-cmp-board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+.seichi-cmp-board.is-stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.seichi-cmp-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+}
+.seichi-cmp-frame-face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  max-height: 72vh;
+  padding: 0;
+  border: 2px solid #f2c6d9;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #241a2c;
+  color: inherit;
+  font-family: inherit;
+  cursor: zoom-in;
+}
+.seichi-cmp-board.is-stack .seichi-cmp-frame-face {
+  max-height: 62vh;
+}
+.seichi-cmp-frame-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* 空の枠：完成の形が分かる点線の枠。押すと写真を選ぶ */
+.seichi-cmp-frame-face.is-empty {
+  padding: 10px 8px;
+  border: 2px dashed #f29dc0;
+  background: linear-gradient(160deg, #fff6fa, #ffe9f2);
+  color: #c2255c;
+  text-align: center;
+  cursor: pointer;
+}
+.seichi-cmp-frame--ref .seichi-cmp-frame-face.is-empty {
+  border-color: #b8a3ea;
+  background: linear-gradient(160deg, #f8f5ff, #ede6ff);
+  color: #5f43b2;
+}
+.seichi-cmp-frame-face.is-empty:focus-within {
+  outline: 3px solid #ffb3d1;
+  outline-offset: 2px;
+}
+.seichi-cmp-frame-face.is-loading {
+  cursor: progress;
+}
+.seichi-cmp-frame-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 12px -8px rgba(80, 30, 60, 0.6);
+}
+.seichi-cmp-frame-icon svg {
+  width: 28px;
+  height: 28px;
+}
+.seichi-cmp-frame-empty-text {
+  font-size: 0.95rem;
+  font-weight: 900;
+  line-height: 1.35;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.seichi-cmp-frame-empty-hint {
+  font-size: 0.72rem;
+  font-weight: 700;
+  opacity: 0.8;
+}
+.seichi-cmp-frame-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.seichi-cmp-frame-label {
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: var(--seichi-ink, #4a2e42);
+}
+.seichi-cmp-frame-caption .seichi-cmp-slot-status {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--seichi-sub);
+  overflow-wrap: anywhere;
+}
+.seichi-cmp-frame-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+.seichi-cmp-frame-actions .seichi-button--small {
+  min-height: 38px;
+}
+.seichi-cmp-board-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seichi-cmp-board-tools .seichi-chip[aria-pressed="true"] {
+  background: var(--color-primary-light);
+  border-color: #e64980;
+  color: #a61e4d;
+}
+.seichi-cmp-full {
+  margin-left: auto;
+}
+/* 比べたあと：［マイ巡礼に保存］［フォトスタジオで飾る］（どちらも大きく、1回で） */
+.seichi-cmp-save {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* 狭い画面（iPhone の縦）では1列（ボタンの文字を途中で折らない）。広い画面では横に2つ */
+.seichi-cmp-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 8px;
+}
+.seichi-cmp-actions .seichi-button {
+  min-height: 48px;
+  justify-content: center;
+}
+.seichi-cmp-saved {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.seichi-cmp-sub-actions {
+  gap: 2px 12px;
+}
+.seichi-cmp-more {
+  border-radius: 12px;
+  background: var(--color-surface-glass);
+  padding: 0 12px 10px;
+}
+.seichi-cmp-more > summary {
+  min-height: 44px;
+  padding: 11px 0;
+  color: var(--color-primary-dark);
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.seichi-cmp-more[open] > summary {
+  margin-bottom: 4px;
+}
+.seichi-cmp-more > .seichi-cmp-stage-box,
+.seichi-cmp-more > .seichi-cmp-controls,
+.seichi-cmp-more > .seichi-cmp-camera-slot {
+  margin-top: 8px;
+}
+.seichi-cmp-rule {
+  margin: 0;
+}
+
+/* 写真を大きく見る・全画面で比べる（document.body の直下に出す。画面の色の変数が届かないので色はここで決める） */
+.seichi-cmp-zoom {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) calc(env(safe-area-inset-right, 0px) + 8px) calc(env(safe-area-inset-bottom, 0px) + 8px) calc(env(safe-area-inset-left, 0px) + 8px);
+  background: rgba(16, 10, 20, 0.94);
+}
+.seichi-cmp-zoom-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.seichi-cmp-zoom-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.seichi-cmp-zoom-tab,
+.seichi-cmp-zoom-close {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.seichi-cmp-zoom-tab[aria-pressed="true"] {
+  background: #fff;
+  color: #a61e4d;
+}
+.seichi-cmp-zoom-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.seichi-cmp-zoom-close .seichi-icon {
+  width: 18px;
+  height: 18px;
+}
+.seichi-cmp-zoom-body {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 8px;
+  min-height: 0;
+}
+.seichi-cmp-zoom-body.is-both {
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+@media (orientation: landscape) {
+  .seichi-cmp-zoom-body.is-both {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.seichi-cmp-zoom-figure {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  margin: 0;
+}
+.seichi-cmp-zoom-figure img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.seichi-cmp-zoom-figure figcaption {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+}

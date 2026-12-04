@@ -750,8 +750,9 @@ async function runRecreateFlowTests() {
     assertEqual(Boolean(document.querySelector("#seichi-camera .seichi-camera-ref")), true, "選んだ参考の場面を、カメラに重ねる");
     await waitFor(() => document.querySelector(".seichi-camera-video")?.videoWidth > 0, 6000); // テストの映像が流れ始めるまで
     document.getElementById("seichi-camera-shoot").click();
-    await waitFor(() => content.querySelector("#seichi-photo-save-button"), 8000);
-    content.querySelector("#seichi-photo-save-button").click();
+    // 【v437】撮ったら［マイ巡礼に保存］を1回押すだけ
+    await waitFor(() => content.querySelector("#seichi-cmp-save-quick"), 8000);
+    content.querySelector("#seichi-cmp-save-quick").click();
     await waitFor(() => content.querySelector("#seichi-cmp-save-message"), 8000);
     const saved = await realStore.list();
     const color = saved[0] ? await centerColor(saved[0].blob) : { r: 0, g: 0, b: 255 };

@@ -6,7 +6,10 @@ import { initSeichiScreen, openSeichi, selectMapClusterForTest, getSeichiUiState
 import { buildSeichiIndex, distanceMeters, countNotOnMap, filterSeichiEntries, DEFAULT_SEICHI_FILTERS, workKeyOf } from "../js/seichiModel.js";
 import { SEICHI_SPOT_PHOTOS, SEICHI_SPOT_PHOTOS_CHECKED_ON } from "../js/data/seichiSpotPhotos.js";
 import { normalizeSpotPhotos, spotPhotoProblems, setSpotPhotosForTest, spotPhotoOf } from "../js/seichiPlacePhoto.js";
-import { createSeichiStore, createMemoryStorage } from "../js/seichiStore.js";
+import { createSeichiStore, createMemoryStorage, todayInJapan } from "../js/seichiStore.js";
+import { initSeichiPhotoScreen, openSeichiPhoto, goBackInSeichiPhoto, getSeichiPhotoUiStateForTest } from "../js/seichiPhotoScreen.js";
+import { createSeichiPhotoStore, createMemoryPhotoBackend } from "../js/seichiPhotoStore.js";
+import { closeOverlayCamera } from "../js/seichiOverlayCamera.js";
 import { resetSeichiPhotoFeatureForTest } from "../js/seichiPhotoHooks.js";
 import { SEICHI_SPOTS } from "../js/data/seichiSpots.js";
 import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
@@ -413,8 +416,162 @@ async function runSpotPhotoTests() {
   }
 }
 
+// ---- 4. 参考写真と比べる（左右の大きな枠・1回で保存・フォトスタジオ〈CONTRACTS A〉） ----
+async function makeImage(width, height, hue = 330) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  context.fillStyle = `hsl(${hue}, 70%, 70%)`;
+  context.fillRect(0, 0, width, height);
+  context.fillStyle = "#fff";
+  context.fillRect(width * 0.3, height * 0.3, width * 0.4, height * 0.3);
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+  canvas.width = 0;
+  return new File([blob], `photo-${width}x${height}.jpg`, { type: "image/jpeg" });
+}
+
+function setFile(input, file) {
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+  input.files = transfer.files;
+  input.dispatchEvent(new Event("change"));
+}
+
+function photoScreenForTest({ studioEntry = null } = {}) {
+  const root = document.createElement("div");
+  root.hidden = true;
+  const content = document.createElement("div");
+  const title = document.createElement("h2");
+  root.append(title, content);
+  document.body.append(root);
+  const previousScreen = document.body.dataset.screen;
+  const listeners = [];
+  const seichiStore = createSeichiStore(createMemoryStorage());
+  const photoStore = createSeichiPhotoStore(createMemoryPhotoBackend(), { presenceStorage: createMemoryStorage() });
+  const ctx = {
+    elements: { content, title, backButton: document.createElement("button") },
+    navigate: (name) => {
+      document.body.dataset.screen = name;
+      listeners.forEach((listener) => listener(name));
+    },
+    onScreenChange: (listener) => listeners.push(listener),
+    playClickSound: () => {},
+    playBackSound: () => {},
+    getSpot: (spotId) => ({ spotId, name: "幕張メッセ", place: "千葉県千葉市美浜区", status: "confirmed", memberNames: [], works: [{ appearanceId: "a1", kind: "mv", kindLabel: "MV", title: "テストの MV", date: null, videoUrl: "https://www.youtube.com/watch?v=abc", timeLabel: "", postUrl: null, scene: "", recreate: null }] }),
+    openSpot: () => {},
+    appBaseUrl: () => "https://example.github.io/app/index.html",
+    seichiStore,
+    photoStore,
+    navigatorRef: { canShare: () => false, storage: { estimate: async () => ({ usage: 1, quota: 2 }) } },
+    mediaDevices: null,
+    loadPhotoStudioEntry: studioEntry ? async () => studioEntry : async () => ({}),
+  };
+  initSeichiPhotoScreen(ctx);
+  return {
+    content,
+    title,
+    seichiStore,
+    photoStore,
+    ctx,
+    cleanup: () => {
+      closeOverlayCamera("test");
+      document.getElementById("seichi-cmp-zoom")?.remove();
+      root.remove();
+      if (previousScreen === undefined) delete document.body.dataset.screen;
+      else document.body.dataset.screen = previousScreen;
+    },
+  };
+}
+
+async function runCompareTests() {
+  console.log("--- v437 聖地巡礼：参考写真と比べる（左右の大きな枠・1回で保存・フォトスタジオで飾る） ---");
+  const opened = [];
+  const studio = { PHOTO_STUDIO_CREATE_READY: true, openPhotoStudio: async (mode, args) => { opened.push({ mode, args }); return true; } };
+  const screen = photoScreenForTest({ studioEntry: studio });
+  const { content, photoStore, seichiStore } = screen;
+  try {
+    openSeichiPhoto("compare", { spotId: "makuhari-event-hall", spotName: "幕張メッセ" }, { from: "seichiSpot" });
+    // 開いた直後：左＝参考写真・右＝自分の写真の空の枠（押すと写真を選ぶ）。説明・細かい機能は閉じている
+    const frames = [...content.querySelectorAll("#seichi-cmp-board .seichi-cmp-frame")].map((frame) => frame.dataset.frame);
+    assertEqual(
+      [frames, Boolean(content.querySelector('[data-frame="ref"] label.seichi-cmp-frame-face #seichi-cmp-ref-file')), Boolean(content.querySelector('[data-frame="mine"] label.seichi-cmp-frame-face #seichi-cmp-mine-file')), content.querySelector("#seichi-cmp-mine-file")?.hasAttribute("capture"), content.querySelectorAll("img").length],
+      [["ref", "mine"], true, true, false, 0],
+      "開いた直後：左＝参考写真・右＝自分の写真の空の枠。枠を押すと選ぶ（右は撮る・選ぶを端末が聞く）。画像はまだ無い"
+    );
+    assertEqual(
+      [content.querySelector("#seichi-cmp-more")?.open, content.querySelector("#seichi-cmp-refs")?.open, content.querySelector("#seichi-cmp-refs summary")?.textContent, Boolean(content.querySelector("#seichi-cmp-save-quick")), content.querySelector("#seichi-cmp-board")?.compareDocumentPosition(content.querySelector("#seichi-cmp-refs")) & Node.DOCUMENT_POSITION_FOLLOWING],
+      [false, false, "参考になる動画・投稿（1件）", false, Node.DOCUMENT_POSITION_FOLLOWING],
+      "［詳しく比べる］と［参考になる動画・投稿］は最初は閉じて、枠より下。写真が無いうちは保存のボタンを出さない"
+    );
+    // 2枚を選ぶ → すぐ左右に出る
+    setFile(content.querySelector("#seichi-cmp-ref-file"), await makeImage(600, 800, 200));
+    await waitFor(() => content.querySelector('[data-frame="ref"] img'));
+    setFile(content.querySelector("#seichi-cmp-mine-file"), await makeImage(600, 800, 330));
+    await waitFor(() => content.querySelector('[data-frame="mine"] img') && content.querySelector("#seichi-cmp-save-quick"));
+    assertEqual(
+      [Boolean(content.querySelector('[data-frame="ref"] img')), Boolean(content.querySelector('[data-frame="mine"] img')), getSeichiPhotoUiStateForTest().compare.board, content.querySelector("#seichi-cmp-ref-status")?.textContent, [...content.querySelectorAll(".seichi-cmp-change")].length],
+      [true, true, "side", "端末の写真（保存しません）", 2],
+      "選んだらすぐ左右の枠に出る（縦の写真は左右）・参考写真は保存しないと分かる・［写真を変える］"
+    );
+    // 写真を押すと拡大（アプリ共通のモーダル：端末の戻るで閉じる）。2枚を並べて全画面でも
+    content.querySelector('[data-frame="mine"] .seichi-cmp-frame-face').click();
+    const zoom = document.getElementById("seichi-cmp-zoom");
+    assertEqual([zoom?.classList.contains("modal-overlay"), zoom?.querySelector(".seichi-cmp-zoom-body img")?.alt, Boolean(document.getElementById("seichi-cmp-zoom-close"))], [true, "自分の写真", true], "写真を押すと大きく見る（閉じるボタンの id は -close で終わる）");
+    zoom.querySelector('[data-zoom="both"]').click();
+    assertEqual(zoom.querySelectorAll(".seichi-cmp-zoom-body.is-both img").length, 2, "全画面で2枚を並べて比べる");
+    document.getElementById("seichi-cmp-zoom-close").click();
+    assertEqual(document.getElementById("seichi-cmp-zoom"), null, "閉じる");
+    // 並べ方を変える（上下）
+    content.querySelector('[data-board="stack"]').click();
+    assertEqual(content.querySelector("#seichi-cmp-board")?.classList.contains("is-stack"), true, "上下に並べる");
+    // ［マイ巡礼に保存］1回で保存（今日・同じ日の行った記録があればつなぐ）。参考写真は保存しない
+    const today = todayInJapan();
+    const visit = seichiStore.addVisit("makuhari-event-hall", { date: today, method: "manual" });
+    content.querySelector("#seichi-cmp-save-quick").click();
+    await waitFor(() => content.querySelector("#seichi-cmp-save-message"));
+    let photos = await photoStore.list();
+    assertEqual([photos.length, photos[0]?.date, photos[0]?.visitId === visit.visitId, photos[0]?.memo, Boolean(content.querySelector("#seichi-cmp-save-quick")), content.querySelector("#seichi-cmp-save-message")?.textContent.startsWith("マイ巡礼に保存しました")], [1, today, true, "", false, true], "［マイ巡礼に保存］1回で保存（今日・同じ日の行った記録につなぐ・メモなし）。もう一度押すボタンは出さない");
+    // ［フォトスタジオで飾る］：保存した写真の id で、入力済みで開く（もう一度保存しない＝複製しない）
+    content.querySelector("#seichi-cmp-frame").click();
+    await waitFor(() => opened.length > 0);
+    photos = await photoStore.list();
+    assertEqual(
+      [opened[0]?.mode, opened[0]?.args.source, opened[0]?.args.template, opened[0]?.args.photo, opened[0]?.args.fields.placeName, opened[0]?.args.fields.spotId, opened[0]?.args.fields.workTitle, opened[0]?.args.fields.date, photos.length, "ref" in (opened[0]?.args ?? {})],
+      ["create", "seichi", "seichi-card", { kind: "seichi-photo", id: photos[0].photoId }, "幕張メッセ", "makuhari-event-hall", "テストの MV", today, 1, false],
+      "フォトスタジオで飾る（CONTRACTS A）：source seichi・template seichi-card・保存した写真の id・聖地名・spotId・作品・訪問日。写真は1枚のまま・参考写真は渡さない"
+    );
+    // 写真1枚（日付・メモを直す）へ進んで［戻る］：比べていた2枚はそのまま（選び直さなくてよい）
+    content.querySelector("#seichi-cmp-edit-saved").click();
+    await waitFor(() => getSeichiPhotoUiStateForTest().mode === "viewer");
+    goBackInSeichiPhoto();
+    await waitFor(() => content.querySelector('[data-frame="ref"] img'));
+    assertEqual([getSeichiPhotoUiStateForTest().mode, Boolean(content.querySelector('[data-frame="ref"] img')), Boolean(content.querySelector('[data-frame="mine"] img')), Boolean(content.querySelector("#seichi-cmp-save-message"))], ["compare", true, true, true], "写真1枚から［戻る］：比べていた2枚と「保存しました」がそのまま");
+    // 比べる画面を出たら、参考写真を忘れる（保存もしない）
+    goBackInSeichiPhoto();
+    assertEqual([getSeichiPhotoUiStateForTest().compare, (await photoStore.list()).length], [null, 1], "比べる画面を出たら参考写真を忘れる。保存したのは自分の写真1枚だけ");
+  } finally {
+    screen.cleanup();
+  }
+
+  // フォトスタジオがまだ "create" に対応していないとき：今までの動き（この画面のフレーム）。保存もしない
+  const fallback = photoScreenForTest({ studioEntry: { openPhotoStudio: async () => true } });
+  try {
+    openSeichiPhoto("compare", { spotId: "makuhari-event-hall", spotName: "幕張メッセ" }, { from: "seichiSpot" });
+    setFile(fallback.content.querySelector("#seichi-cmp-mine-file"), await makeImage(800, 600, 120));
+    await waitFor(() => fallback.content.querySelector("#seichi-cmp-frame"));
+    assertEqual(getSeichiPhotoUiStateForTest().compare.board, "stack", "横長の写真は、上下に並べる（大きく見えるように）");
+    fallback.content.querySelector("#seichi-cmp-frame").click();
+    await waitFor(() => getSeichiPhotoUiStateForTest().mode === "frame");
+    assertEqual([getSeichiPhotoUiStateForTest().mode, (await fallback.photoStore.list()).length], ["frame", 0], "フォトスタジオの入力済みで開く仕組みが無いとき：今までのフレームで飾る（保存はしない）");
+  } finally {
+    fallback.cleanup();
+  }
+}
+
 export async function runSeichiUx4Tests() {
   await runMapClusterTests();
   await runNotOnMapCountTests();
   await runSpotPhotoTests();
+  await runCompareTests();
 }
