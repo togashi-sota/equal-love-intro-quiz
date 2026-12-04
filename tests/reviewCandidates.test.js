@@ -3,6 +3,7 @@ import { buildReviewCandidates, collectRegisteredNewsNumbers, describeCandidates
 import { COMMERCIALS } from "../js/data/commercials.js";
 import { MEMBER_ACTIVITIES } from "../js/data/memberActivities.js";
 import { GROUP_ACTIVITIES } from "../js/data/groupActivities.js";
+import { GOODS_ITEMS } from "../js/data/goods.js";
 import { assertEqual } from "./test-utils.js";
 
 async function fetchText(path) {
@@ -39,6 +40,21 @@ export async function runReviewCandidatesTests() {
   const issue = describeCandidatesForIssue(result);
   assertEqual(issue.includes("新しい候補 1件") && issue.includes("野口衣織 ブランドモデル就任") && !issue.includes("ツアー"), true, "候補：Issue には新しい候補だけを「新しい候補 N件」として載せる");
   assertEqual(describeCandidatesForIssue({ candidates: [] }), "", "候補：新しい候補が無ければ Issue に何も足さない");
+
+  // 【2026-12-04】グッズ：公式ショップは読まず（利用規約 第13条）、公式の最新情報のグッズ発売の告知だけを候補にする。グッズ図鑑に登録済みのお知らせは外す
+  const goodsRegistered = collectRegisteredNewsNumbers([GOODS_ITEMS]);
+  assertEqual(goodsRegistered.has("357"), true, "候補：グッズ図鑑のお知らせ（newsUrl）も登録済みとして集める");
+  const goodsResult = buildReviewCandidates({
+    newsData: { fetchedAt: "2026-12-04T00:00:00Z", items: [
+      { id: "news-357", title: "生写真セット 発売のお知らせ（グッズ）", publishedOn: "2026-12-01", url: "https://equal-love.jp/news/detail/357", memberIds: [], fetchedAt: "2026-12-04T00:00:00Z" },
+      { id: "news-90010", title: "新グッズ発売のお知らせ", publishedOn: "2026-12-02", url: "https://equal-love.jp/news/detail/90010", memberIds: [], fetchedAt: "2026-12-04T00:00:00Z" },
+    ] },
+    registeredNumbers: goodsRegistered,
+    today: "2026-12-04",
+  });
+  assertEqual(goodsResult.candidates.map((candidate) => [candidate.newsId, candidate.kinds]), [["news-90010", ["goods"]]], "候補：グッズ発売の告知を候補にし、図鑑に登録済みのお知らせは外す");
+  const finder = await fetchText("./scripts/candidates/find-candidates.mjs");
+  assertEqual(finder.includes("GOODS_ITEMS") && !/plusmember/.test(finder), true, "候補：グッズ図鑑を登録済みに入れ、公式ショップは読まない");
 
   // 手順：外へアクセスしない・独立・失敗してもほかを止めない・図鑑のデータに書かない
   const script = await fetchText("./scripts/candidates/find-candidates.mjs");

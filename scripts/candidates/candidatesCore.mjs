@@ -57,6 +57,7 @@ export function collectRegisteredNewsNumbers(dataLists) {
   for (const list of dataLists) {
     for (const entry of list ?? []) {
       addUrl(entry?.url);
+      addUrl(entry?.newsUrl); // 【2026-12-04】グッズ図鑑（goods.js）の公式サイトのお知らせ
       (entry?.sourceUrls ?? []).forEach(addUrl);
       (entry?.links ?? []).forEach((link) => addUrl(link?.url));
     }

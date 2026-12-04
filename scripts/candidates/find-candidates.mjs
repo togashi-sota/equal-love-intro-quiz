@@ -14,6 +14,8 @@ import { buildReviewCandidates, collectRegisteredNewsNumbers, describeCandidates
 import { COMMERCIALS } from "../../js/data/commercials.js";
 import { MEMBER_ACTIVITIES } from "../../js/data/memberActivities.js";
 import { GROUP_ACTIVITIES } from "../../js/data/groupActivities.js";
+// 【2026-12-04】グッズ図鑑に登録済みのお知らせも候補から外す（公式ショップは読まない：利用規約 第13条のため。DESIGN.md）
+import { GOODS_ITEMS } from "../../js/data/goods.js";
 
 function argValue(name) {
   const index = process.argv.indexOf(name);
@@ -37,7 +39,7 @@ try {
   } else {
     const newsData = JSON.parse(await readFile(newsFile, "utf8"));
     const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
-    const registeredNumbers = collectRegisteredNewsNumbers([COMMERCIALS, MEMBER_ACTIVITIES, GROUP_ACTIVITIES]);
+    const registeredNumbers = collectRegisteredNewsNumbers([COMMERCIALS, MEMBER_ACTIVITIES, GROUP_ACTIVITIES, GOODS_ITEMS]);
     const result = buildReviewCandidates({ newsData, registeredNumbers, today });
     if (outFile) await writeFile(outFile, `${JSON.stringify(result, null, 2)}\n`, "utf8");
     const newCount = result.candidates.filter((candidate) => candidate.isNew).length;
