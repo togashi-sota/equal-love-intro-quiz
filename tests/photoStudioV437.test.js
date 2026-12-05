@@ -163,7 +163,7 @@ function runDesignChoiceTests() {
   assertEqual(all.filter((item) => item.badge === "おすすめ").length, 3, "v437 おすすめ：おすすめの印は3つ");
   assertEqual(recommendDesigns({ template: "seichi-card" })[0], { frameId: "seichi", badge: "おすすめ" }, "v437 おすすめ：呼んだ所が決めたデザインが最初");
   assertEqual(recommendDesigns({ source: "seichi", last: { frameId: "film" } }).slice(0, 2).map((item) => item.frameId), ["seichi", "film"], "v437 おすすめ：聖地巡礼の写真は「聖地巡礼の記念」→ 前回のデザイン");
-  assertEqual(recommendDesigns({ last: { frameId: "card" } })[0], { frameId: "card", badge: "前回" }, "v437 おすすめ：毎日使う人は前回のデザインから（印つき）");
+  assertEqual(recommendDesigns({ last: { frameId: "card", use: "free" } })[0], { frameId: "card", badge: "前回" }, "v437 おすすめ：毎日使う人は前回のデザインから（印つき。【v437 仕上げ】同じ用途〈ここでは決まった形の無い飾り方〉のとき）");
   assertEqual(recommendDesigns({ tone: { dark: true } })[0].frameId, "live", "v437 おすすめ：暗い写真（ライブ会場）はライブ参戦記念");
   assertEqual(recommendDesigns({ tone: { bright: true } })[0].frameId, "oshicard", "v437 おすすめ：明るい写真は推しメンカード");
   assertEqual(recommendDesigns({ collage: true })[0].frameId, "matome", "v437 おすすめ：2〜4枚は推し活まとめ");
@@ -172,7 +172,7 @@ function runDesignChoiceTests() {
   // 前回のデザイン（この端末だけ。写真・文字は覚えない）
   const storage = fakeStorage();
   saveLastDesign({ ...defaultFrameSettings("stage"), ratio: "9:16", color: "#123456", text: { ...defaultFrameSettings("stage").text, title: "覚えない" } }, storage);
-  assertEqual(loadLastDesign(storage), { frameId: "stage", ratio: "9:16", color: "#123456" }, "v437 前回：デザイン・比率・変えた色だけを覚える（文字は覚えない）");
+  assertEqual(loadLastDesign(storage), { frameId: "stage", ratio: "9:16", color: "#123456", use: "" }, "v437 前回：デザイン・比率・変えた色だけを覚える（文字は覚えない。用途を渡さなければ用途なし）");
   assertEqual(storage.getItem("equalLovePhotoStudio.lastDesign.v1").includes("覚えない"), false, "v437 前回：文字は保存しない");
   clearLastDesign(storage);
   assertEqual(loadLastDesign(storage), null, "v437 前回：［前回のデザインを使わない］で忘れる");

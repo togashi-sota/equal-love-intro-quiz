@@ -73,6 +73,8 @@ import {
   filterScenes,
   SEICHI_SCENE_KIND_GROUPS,
   DEFAULT_SCENE_FILTERS,
+  isNoVisitSpot,
+  canRecreateAtSpot,
   pickGuideSample,
   sceneTitleOf,
   countNotOnMap,
@@ -215,7 +217,7 @@ const ui = {
   visitEditId: null, // 【v437】押すだけで記録した行った記録の、日付・メモを直している記録
   myMoreOpen: false,
   myReturnScroll: null, // 【v437】マイ巡礼から一覧を開いたとき、［戻る］で戻る位置（null ならマイ巡礼から来ていない）
-  reviewView: "region", // 【v437】ふり返りの見方（region ／ work ／ date）
+  reviewView: null, // 【v437】ふり返りの見方（region ／ work ／ date）。【v437 仕上げ】最初は閉じる（null＝行った数の帯だけ）
   reviewWorksShown: 8,
   nearList: null, // 【v437】マイ巡礼の「近くの聖地」（現在地を押したときだけ。モードを出たら忘れる）
   nearMyMessage: "",
@@ -416,6 +418,7 @@ export function openSeichi({ returnScreen = "start", tab = null, view = null, re
     ui.nearMessage = "";
     ui.myReturnScroll = null;
     ui.outsideView = null;
+    ui.reviewView = null; // 【v437 仕上げ】開き直したら、ふり返りはまた帯だけ（モードの中では開いた見方を覚える）
   }
   if (tab && TABS.some((item) => item.id === tab)) ui.tab = tab;
   if (view === "works") {
@@ -467,6 +470,8 @@ export function getSeichiSpotSummary(spotId) {
     name: spot.name,
     place: placeText(spot),
     status: spot.status,
+    visit: spot.visit, // 【v437 仕上げ】写真の画面で、訪問をおすすめしない場所の比べる・再現を出さないため
+    recreatable: canRecreateAtSpot(spot), // 【v437 仕上げ】場面の再現を案内できるか（広い範囲しか分からない場所は案内しない）
     works: entry.appearances.map((item) => {
       const isVideo = (item.kind === "mv" || item.kind === "youtube") && Boolean(item.url);
       return {
@@ -1539,7 +1544,8 @@ function spotCard(entry, { appearances = null, compact = false } = {}) {
       ),
     ),
   );
-  const wishButton = h(
+  // 【v437 仕上げ】訪問をおすすめしない場所には「行きたい」を出さない（前に入れていた場所は、外せるように出す）
+  const wishButton = isNoVisitSpot(spot) && !wished ? null : h(
     "button",
     {
       class: `seichi-wish-toggle${wished ? " is-on" : ""}`,
@@ -2043,14 +2049,20 @@ function reviewCount(visited, total) {
 }
 
 // ふり返り：地域・作品（MV）・日付と写真。見方を切り替えても、この中だけ描き直す（ページの位置を動かさない）
+// 【v437 仕上げ】最初は「行った場所 N / 全体」の帯だけ（マイ巡礼が長くならないように）。地域・作品・日付ごとは、押したときだけ開く。
+// もう一度押すと閉じる。開いた見方は、モードの中で覚えておく（一覧から［戻る］で帰ったときも同じ見方）
 function reviewSection() {
-  const box = mySection({ id: "review", icon: "flag", title: "巡礼のふり返り", role: "地域・作品ごとの行った数と、行った日・写真", count: null });
+  const box = mySection({ id: "review", icon: "flag", title: "巡礼のふり返り", role: "行った場所の数。地域・作品・日付ごとは、押すと開きます", count: null });
+  const regions = buildRegionProgress(ui.index, ui.store);
+  const total = regions.reduce((sum, item) => sum + item.total, 0);
+  const visited = regions.reduce((sum, item) => sum + item.visited, 0);
+  const summary = h("p", { class: "seichi-review-summary", id: "seichi-review-summary" }, h("span", { text: "行った場所" }), progressBar(visited, total), reviewCount(visited, total));
   const tabs = h("div", { class: "seichi-chips seichi-review-tabs", role: "group", "aria-label": "ふり返りの見方", id: "seichi-review-tabs" });
   const body = h("div", { class: "seichi-review-body", id: "seichi-review-body" });
   const draw = () => {
     tabs.replaceChildren(
       ...[
-        ["region", "地域"],
+        ["region", "地域ごと"],
         ["work", "作品（MV）"],
         ["date", "日付・写真"],
       ].map(([id, label]) =>
@@ -2059,32 +2071,31 @@ function reviewSection() {
           type: "button",
           dataset: { review: id },
           "aria-pressed": String(ui.reviewView === id),
+          "aria-expanded": String(ui.reviewView === id),
+          "aria-controls": "seichi-review-body",
           text: label,
           onclick: () => {
             ui.callbacks.playClickSound?.();
-            ui.reviewView = id;
+            ui.reviewView = ui.reviewView === id ? null : id;
             draw();
           },
         }),
       ),
     );
     body.replaceChildren();
+    body.hidden = !ui.reviewView;
     if (ui.reviewView === "work") drawReviewWorks(body, draw);
     else if (ui.reviewView === "date") drawReviewTimeline(body);
-    else drawReviewRegions(body);
+    else if (ui.reviewView === "region") drawReviewRegions(body, regions);
   };
   draw();
-  put(box, tabs, body);
+  put(box, summary, tabs, body);
   return box;
 }
 
-function drawReviewRegions(body) {
-  const regions = buildRegionProgress(ui.index, ui.store);
-  const total = regions.reduce((sum, item) => sum + item.total, 0);
-  const visited = regions.reduce((sum, item) => sum + item.visited, 0);
+function drawReviewRegions(body, regions = buildRegionProgress(ui.index, ui.store)) {
   put(
     body,
-    h("p", { class: "seichi-review-summary", id: "seichi-review-summary" }, h("span", { text: "行った場所" }), progressBar(visited, total), reviewCount(visited, total)),
     h(
       "div",
       { class: "seichi-review-list", id: "seichi-review-regions" },
@@ -2348,7 +2359,7 @@ function renderMyPanel() {
         albumAvailable ? "アルバムを開く" : "アルバム（準備中）",
       ),
     ),
-    h("p", { class: "seichi-note", text: "写真は、場所のページの［写真を撮る・保存する］から保存します。保存した写真はここに並びます。" }),
+    h("p", { class: "seichi-note", text: "写真は、場所のページの［写真を撮る・保存］から保存します。保存した写真はここに並びます。" }),
   );
   if (typeof photo?.countAllPhotos === "function") {
     Promise.resolve(photo.countAllPhotos())
@@ -2556,6 +2567,10 @@ function sceneCard(row, location) {
   const { entry, appearance } = location;
   const photo = getSeichiPhotoFeature();
   const canRecreate = typeof photo?.openCompare === "function";
+  // 【v437 仕上げ】訪問をおすすめしない場所：［再現する］・撮り方の案内を出さず、札で分かるように（場所・動画はそのまま）。
+  // 広い範囲しか分からない場所（国・地域・都市・島まで）も、撮る位置を案内できないので［再現する］・撮り方の案内を出さない
+  const noVisit = isNoVisitSpot(entry.spot);
+  const recreatable = canRecreateAtSpot(entry.spot);
   return h(
     "article",
     { class: "seichi-scene-card", dataset: { appearanceId: appearance.appearanceId } },
@@ -2570,10 +2585,10 @@ function sceneCard(row, location) {
         h("span", { class: "seichi-scene-place" }, iconSvg("pin", "seichi-strip-icon"), entry.spot.name),
         h("span", { class: "seichi-card-meta" }, h("span", { text: placeText(entry.spot) }), location.timeLabel ? h("span", { class: "seichi-card-distance", text: `${location.timeLabel} 付近` }) : null),
         entry.wideArea ? h("span", { class: "seichi-scene-wide", text: wideAreaText(entry.spot, [...entry.kinds]) }) : null,
-        h("span", { class: "seichi-card-badges" }, location.status === "probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"), entry.wideArea ? badge("広い範囲", "muted") : null),
+        h("span", { class: "seichi-card-badges" }, location.status === "probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"), entry.wideArea ? badge("広い範囲", "muted") : null, noVisit ? badge("訪問しない場所", "muted") : null),
       ),
     ),
-    recreateGuideBox(appearance.recreate),
+    recreatable ? recreateGuideBox(appearance.recreate) : null,
     h(
       "div",
       { class: "seichi-scene-actions" },
@@ -2596,12 +2611,14 @@ function sceneCard(row, location) {
         iconSvg("map", "seichi-button-icon"),
         "地図",
       ),
-      h(
-        "button",
-        { class: "seichi-button seichi-button--small", type: "button", disabled: !canRecreate, dataset: { recreateAppearance: appearance.appearanceId }, onclick: canRecreate ? () => photo.openCompare({ spotId: entry.id, spotName: entry.spot.name, appearanceId: appearance.appearanceId }) : null },
-        iconSvg("camera", "seichi-button-icon"),
-        "再現する",
-      ),
+      !recreatable
+        ? null
+        : h(
+            "button",
+            { class: "seichi-button seichi-button--small", type: "button", disabled: !canRecreate, dataset: { recreateAppearance: appearance.appearanceId }, onclick: canRecreate ? () => photo.openCompare({ spotId: entry.id, spotName: entry.spot.name, appearanceId: appearance.appearanceId }) : null },
+            iconSvg("camera", "seichi-button-icon"),
+            "再現する",
+          ),
       location.videoUrl ? externalLink(location.videoUrl, location.timeLabel ? `動画 ${location.timeLabel}〜` : "動画", "seichi-button seichi-button--small seichi-button--link") : null,
     ),
   );
@@ -3207,7 +3224,8 @@ function appearanceCard(item) {
     ),
     item.sceneTitle ? h("p", { class: "seichi-appearance-scene-title", text: `場面：${item.sceneTitle}` }) : null,
     recreateButton(item),
-    recreateGuideBox(item.recreate),
+    // 【v437 仕上げ】訪問をおすすめしない場所・広い範囲しか分からない場所には、撮り方の案内も出さない
+    canRecreateAtSpot(ui.index.byId.get(item.spotId)?.spot) ? recreateGuideBox(item.recreate) : null,
     appearanceMore(item, { live, post, platform }),
   );
 }
@@ -3215,6 +3233,9 @@ function appearanceCard(item) {
 // 【第3段階】この場面を再現する（公式の動画・元の投稿がある場面だけ）。押すと写真の画面の「再現の流れ」
 function recreateButton(item) {
   if (!youtubeVideoIdOf(item.url) && !item.post?.url) return null;
+  // 【v437 仕上げ】訪問をおすすめしない場所（学校など）では、その場所での撮影を促さない（公式の動画のリンクは上に残る）。
+  // 国・地域・都市・島までしか分からない場所も、同じ場面を撮る位置を案内できないので出さない
+  if (!canRecreateAtSpot(ui.index.byId.get(item.spotId)?.spot)) return null;
   const ready = hasSeichiPhotoFeature("openCompare");
   const spotName = ui.index.byId.get(item.spotId)?.spot.name ?? "";
   return h(
@@ -3285,6 +3306,8 @@ export function renderSpotDetail(spotId) {
   const photo = getSeichiPhotoFeature();
   const videos = spotVideosOf(entry);
   const canGo = Boolean(buildGoogleMapsSearchUrl(spot));
+  // 【v437 仕上げ】訪問をおすすめしない場所：行きたい・写真を撮る・比べる・再現する を出さない（行った記録・作品の情報・動画はそのまま）
+  const noVisit = isNoVisitSpot(spot);
 
   // ① 名前と絵
   const shareSlot = h("div", { class: "seichi-share-slot" });
@@ -3362,8 +3385,9 @@ export function renderSpotDetail(spotId) {
   const actions = h(
     "div",
     // 浮く［戻る］を操作の列に重ねない（押したいボタンを隠さない）
-    { class: "seichi-spot-actions", id: "seichi-spot-actions", role: "group", "aria-label": "この場所でできること", "data-floating-back-avoid": "" },
-    actionButton({ id: "seichi-spot-wish", icon: "heart", label: "行きたい", onClick: () => { ui.callbacks.playClickSound?.(); ui.store.setWished(spot.spotId, !ui.store.isWished(spot.spotId)); } }),
+    { class: `seichi-spot-actions${noVisit ? " is-no-visit" : ""}`, id: "seichi-spot-actions", role: "group", "aria-label": "この場所でできること", "data-floating-back-avoid": "" },
+    // 訪問をおすすめしない場所は［行きたい］を出さない（前に入れていたら、外せるように出す）
+    noVisit && !ui.store.isWished(spot.spotId) ? null : actionButton({ id: "seichi-spot-wish", icon: "heart", label: "行きたい", onClick: () => { ui.callbacks.playClickSound?.(); ui.store.setWished(spot.spotId, !ui.store.isWished(spot.spotId)); } }),
     actionButton({
       id: "seichi-spot-visit-toggle",
       icon: "checkCircle",
@@ -3388,13 +3412,15 @@ export function renderSpotDetail(spotId) {
         if (ui.visitPanelOpen) document.getElementById("seichi-visit-panel")?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
       },
     }),
-    actionButton({
-      id: "seichi-spot-save-photo",
-      icon: "camera",
-      label: "写真を撮る・保存",
-      disabled: !hasSeichiPhotoFeature("openSave"),
-      onClick: () => photo?.openSave?.({ spotId: spot.spotId, spotName: spot.name }),
-    }),
+    noVisit
+      ? null
+      : actionButton({
+          id: "seichi-spot-save-photo",
+          icon: "camera",
+          label: "写真を撮る・保存",
+          disabled: !hasSeichiPhotoFeature("openSave"),
+          onClick: () => photo?.openSave?.({ spotId: spot.spotId, spotName: spot.name }),
+        }),
     actionButton({
       id: "seichi-spot-directions",
       icon: "route",
@@ -3406,9 +3432,10 @@ export function renderSpotDetail(spotId) {
       },
     }),
   );
-  // 「比べる」の小さな入口（保存とは別の操作。下の「参考写真と比べる」と同じ）
+  // 「比べる」の入口（保存とは別の操作）。【v437 仕上げ】詳細の中ではここだけ（下に同じボタンを2回置かない）。
+  // 訪問をおすすめしない場所では出さない
   const compareReady = hasSeichiPhotoFeature("openCompare");
-  const compareQuick = h(
+  const compareQuick = noVisit ? null : h(
     "button",
     { class: "seichi-compare-quick", type: "button", id: "seichi-spot-compare-quick", disabled: !compareReady, onclick: compareReady ? () => photo.openCompare({ spotId: spot.spotId, spotName: spot.name }) : null },
     iconSvg("compare", "seichi-button-icon"),
@@ -3501,21 +3528,7 @@ export function renderSpotDetail(spotId) {
       : null,
   );
 
-  // ⑦ 参考写真と比べる（保存とは別の操作）
-  const compareAvailable = hasSeichiPhotoFeature("openCompare");
-  const compareSection = h(
-    "section",
-    { class: "seichi-spot-section", "aria-labelledby": "seichi-spot-photo-title" },
-    h("h3", { class: "seichi-section-title", id: "seichi-spot-photo-title", text: "参考写真と比べる" }),
-    // 【v437】比べる画面を「左右の大きな枠」にしたので、説明も短く
-    h("p", { class: "seichi-note", text: "参考にしたい写真と自分の写真を、左右に並べて比べます。参考の写真は保存も送信もしません。" }),
-    h(
-      "button",
-      { class: `seichi-button seichi-button--ghost${compareAvailable ? "" : " is-pending"}`, type: "button", id: "seichi-spot-compare", disabled: !compareAvailable, onclick: compareAvailable ? () => photo.openCompare({ spotId: spot.spotId, spotName: spot.name }) : null },
-      iconSvg("compare", "seichi-button-icon"),
-      compareAvailable ? "参考写真と比べる" : "参考写真と比べる（準備中）",
-    ),
-  );
+  // ⑦ 参考写真と比べる：【v437 仕上げ】上の［参考の写真と並べて比べる］と同じだったので、下の欄はやめた（入口は上の1つ）
 
   // ⑧ 自分の記録（行った日・写真）
   const records = h("section", { class: "seichi-spot-section", id: "seichi-spot-records", "aria-labelledby": "seichi-spot-records-title" });
@@ -3540,7 +3553,7 @@ export function renderSpotDetail(spotId) {
     h("p", { class: "seichi-note", text: `最終確認日：${formatDate(spot.lastChecked)}` }),
   );
 
-  put(container, header, actions, compareQuick, visitPanel, shareSlot, ...banners, related, scenes, mapSection, compareSection, records, info);
+  put(container, header, actions, compareQuick, visitPanel, shareSlot, ...banners, related, scenes, mapSection, records, info);
   renderSpotRecords();
   refreshSpotPhotoCount(spot.spotId);
 }
@@ -3707,7 +3720,8 @@ function renderSpotRecords() {
     visits.forEach((visit) => put(list, visitItem(visit)));
     put(section, list);
   } else {
-    put(section, h("p", { class: "seichi-my-empty-line", text: "まだありません。行ったら、上の［✓ 行った］で記録できます。" }));
+    // 訪問をおすすめしない場所では「行ったら」と促さない
+    put(section, h("p", { class: "seichi-my-empty-line", text: isNoVisitSpot(spot) ? "まだありません。" : "まだありません。行ったら、上の［✓ 行った］で記録できます。" }));
   }
   put(
     section,
@@ -3716,7 +3730,7 @@ function renderSpotRecords() {
     h(
       "div",
       { class: "seichi-inline-actions" },
-      hasSeichiPhotoFeature("openSave") ? h("button", { class: "seichi-button seichi-button--small", type: "button", id: "seichi-records-save-photo", onclick: () => photo.openSave({ spotId: spot.spotId, spotName: spot.name }) }, iconSvg("camera", "seichi-button-icon"), "写真を撮る・保存する") : null,
+      // 【v437 仕上げ】［写真を撮る・保存する］は上の操作の列（［写真を撮る・保存］）と同じなので、ここには置かない
       hasSeichiPhotoFeature("openAlbum") ? h("button", { class: "seichi-button seichi-button--small seichi-button--ghost", type: "button", id: "seichi-spot-album", onclick: () => photo.openAlbum({ spotId: spot.spotId }) }, iconSvg("photo", "seichi-button-icon"), "この場所のアルバム") : null,
     ),
     h("p", { class: "seichi-note", text: "写真はこの端末のアプリの中だけに保存します（サーバーには送りません）。" }),
@@ -3933,10 +3947,13 @@ export function renderRoute() {
           type: "button",
           text: "全部を行きたい場所に入れる",
           onclick: () => {
-            entries.forEach((entry) => {
+            // 【v437 仕上げ】訪問をおすすめしない場所は「行きたい」に入れない
+            const visitable = entries.filter((entry) => !isNoVisitSpot(entry.spot));
+            visitable.forEach((entry) => {
               if (!ui.store.isWished(entry.id)) ui.store.setWished(entry.id, true);
             });
-            ui.routeMessage = `${entries.length}か所を行きたい場所に入れました。`;
+            const skipped = entries.length - visitable.length;
+            ui.routeMessage = `${visitable.length}か所を行きたい場所に入れました。${skipped > 0 ? `（訪問をおすすめしない ${skipped}か所は入れていません）` : ""}`;
             renderRoute();
           },
         }),
@@ -4000,7 +4017,8 @@ export function renderRoute() {
     );
 
     // 行きたい場所から足す
-    const candidates = ui.store.wishedSpotIds().filter((id) => ui.index.byId.has(id) && !route.spotIds.includes(id));
+    // 【v437 仕上げ】訪問をおすすめしない場所は、巡るルートに足さない
+    const candidates = ui.store.wishedSpotIds().filter((id) => ui.index.byId.has(id) && !route.spotIds.includes(id) && !isNoVisitSpot(ui.index.byId.get(id).spot));
     const addBox = h("section", { class: "seichi-spot-section", "aria-label": "行きたい場所から足す" }, h("h3", { class: "seichi-section-title", text: "行きたい場所から足す" }));
     if (route.spotIds.length >= ROUTE_MAX_SPOTS) put(addBox, h("p", { class: "seichi-note", text: `1つのルートは${ROUTE_MAX_SPOTS}か所までです。` }));
     else if (candidates.length === 0) put(addBox, h("p", { class: "seichi-empty", text: "足せる「行きたい場所」がありません。一覧の［♡］で入れてください。" }));

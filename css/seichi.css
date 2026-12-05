@@ -3550,6 +3550,12 @@
 .seichi-spot-actions {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+/* 【v437 仕上げ】訪問をおすすめしない場所：［行きたい］［写真を撮る・保存］を出さないので、残ったボタン（2〜3つ）で1行を埋める */
+.seichi-spot-actions.is-no-visit {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
 .seichi-action {
   display: flex;
   flex-direction: column;
@@ -4720,6 +4726,18 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* 【v437 仕上げ】360px 以上：ボタンを中身の幅で分け合う（前は4等分で、390px の［再現する］が「再現す／る」と2行に折れた）。
+   入りきらないとき（文字を大きくしたときなど）は次の行へ回す */
+@media (min-width: 360px) {
+  .seichi-scene-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .seichi-scene-actions > * {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+}
 .seichi-appearance-scene-title,
 .seichi-recreate-scene-title {
   margin: 0;
@@ -5152,6 +5170,10 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+/* 【v437 仕上げ】最初は閉じる（地域・作品・日付のどれかを押したときだけ開く） */
+.seichi-review-body[hidden] {
+  display: none;
 }
 .seichi-review-summary {
   display: grid;

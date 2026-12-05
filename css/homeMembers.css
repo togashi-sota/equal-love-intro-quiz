@@ -394,6 +394,26 @@
     font-size: 1.125rem;
   }
 }
+/* 【v437 仕上げ】5列になる幅のうち狭いほう（iPad の縦 768〜834px など。カードの中が 53rem 未満）：
+   1枚が 127〜158px しかなく、10人中9人の名前が「大谷…」と切れていた（総点検の 768px の指摘）。
+   名前・丸・「›」・余白を少しだけ小さくして、5文字の名前も全部出す（広い画面・スマホの2列は今のまま） */
+@container (min-width: 36rem) and (max-width: 52.99rem) {
+  .home-member.home-member {
+    gap: 4px;
+    padding: 12px 6px 16px 8px;
+  }
+  .home-member .home-member-dot {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+  .home-member .home-member-name {
+    font-size: 0.9375rem;
+    letter-spacing: 0;
+  }
+  .home-member .home-member-go {
+    font-size: 1.0625rem;
+  }
+}
 
 /* =====================================================================
    【2026-11-03 R12-5・本人の依頼】ホームの「楽曲・歌詞を楽しむ」の下の入口を、見やすく押したくなる形に。

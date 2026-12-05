@@ -386,9 +386,25 @@ function renderSuggestions() {
   parts.suggestNote.hidden = !parts.suggestNote.textContent;
 }
 
+// 【v437 仕上げ】トップの説明は1行だけ見せ、全文（データの扱い・話題の覚え方・マイク）は押したときに開く。
+// 下の「できること・できないこと」と重なる説明を、最初の画面に5行並べない（入力欄を上に）
+export const QA_DISCLAIMER_SHORT = "生成AIではありません。質問は外に送りません";
+
+function buildDisclaimer() {
+  const about = el("details", "qa-about");
+  about.id = "qa-about";
+  const summary = el("summary", "qa-about-summary");
+  // 狭い画面で2行になるときは、文の切れ目（。の後）で折り返す
+  const short = el("span", "qa-about-short");
+  QA_DISCLAIMER_SHORT.split("。").filter(Boolean).forEach((part, index, parts) => short.append(el("span", "qa-about-part", index < parts.length - 1 ? `${part}。` : part)));
+  summary.append(short, el("span", "qa-about-more", "くわしく"));
+  about.append(summary, el("p", "qa-disclaimer", QA_DISCLAIMER));
+  return about;
+}
+
 function build() {
   container.replaceChildren();
-  container.appendChild(el("p", "qa-disclaimer", QA_DISCLAIMER));
+  container.appendChild(buildDisclaimer());
   const form = el("form", "qa-form");
   form.setAttribute("role", "search");
   form.noValidate = true;

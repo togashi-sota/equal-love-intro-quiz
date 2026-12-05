@@ -33,6 +33,7 @@ import {
   loadOshiProfile,
   analyzePhotoTone,
   frameIdForTemplate,
+  designUseOf,
   albumForSettings,
   workFieldsFromSettings,
 } from "./photoStudioDesigns.js";
@@ -489,6 +490,9 @@ async function renderDecorate(args) {
     }
     session.token = args;
     session.source = args.source ?? session.images?.source ?? "device";
+    // 【v437 仕上げ】前回のデザインは同じ用途のときだけ引き継ぐ（用途＝呼んだ画面・テンプレート。js/photoStudioDesigns.js）
+    // 保存してある作品を直すときは、その作品のデザインを用途にする（直しただけで、ほかの用途の始まりを変えない）
+    session.designUse = designUseOf(args.template ?? (args.workId ? session.settings?.frameId ?? "" : ""), session.source);
     const design = await prepareDesign(session, args);
     if (!stillCurrent(token)) {
       releaseSession(session);
@@ -691,7 +695,7 @@ function addPhotosToCollage(session, files) {
 
 function openExport(session, slot, intent) {
   ui.ctx.playClickSound?.();
-  saveLastDesign(session.editor.getSettings());
+  saveLastDesign(session.editor.getSettings(), undefined, session.designUse);
   const panel = createExportPanel({
     intent,
     idPrefix: "ps-export",
@@ -724,7 +728,7 @@ async function quickSave(session, message, panelSlot) {
       thumb,
     );
     if (ui.session !== session) return;
-    saveLastDesign(current);
+    saveLastDesign(current, undefined, session.designUse);
     session.workId = result.work.workId;
     session.meta = result.work;
     session.saved = true;
@@ -826,7 +830,7 @@ async function saveChanges(session, message) {
     });
     const record = await studio.updateWork(session.workId, { settings: current, ...fill }, thumb);
     if (ui.session !== session) return;
-    saveLastDesign(current);
+    saveLastDesign(current, undefined, session.designUse);
     session.meta = record;
     session.saved = true;
     session.editor.markSaved();

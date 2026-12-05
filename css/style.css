@@ -3811,6 +3811,16 @@ fieldset label.rule-option-card:has(input:checked) .rule-option-card-title::befo
   transform: scale(0.92);
 }
 
+/* 【v437 仕上げ】「？」は見た目の丸（28px）のまま、押せる範囲だけ上下に広げて 44px に（横は隣のボタンに重ならないよう少しだけ） */
+.info-link-button {
+  position: relative;
+}
+.info-link-button::before {
+  content: "";
+  position: absolute;
+  inset: -8px -3px;
+}
+
 /* 【2026-11-XX追加・本人指示：[hidden]系CSSの全面監査で発見】.breakdown-chip-rowと
    同じ原因のため、同じ対策を追加（#live-call-mode-fullscreen-button等が対象）。 */
 .info-link-button[hidden] {
@@ -7698,6 +7708,14 @@ body[data-screen="liveCallModePlayer"] .game-frame {
   justify-content: center;
   gap: 8px;
   margin: 4px 0 10px;
+}
+
+/* 【v437 仕上げ】画面全体の［全曲選択］［全曲解除］（オリジナル問題・パーティーの曲選び）：押せる所が 25px と小さかったので約 40px に。
+   外の余白を負にして、見た目の位置・画面の長さは変えない（シングルごとの小さな［全選択］は見出しの行の中なので、そのまま） */
+.custom-quiz-bulk-actions .single-group-bulk-button {
+  min-height: 40px;
+  margin: -8px 0;
+  padding: 11px 12px;
 }
 
 /* 試聴の共通ミニプレイヤー。何か試聴中（一時停止中も含む）のときだけ表示する。
@@ -18627,6 +18645,17 @@ body[data-screen="onlineInstantCoopBattleResult"] {
 .party-help-row {
   margin: -6px 0 12px;
   text-align: center;
+}
+
+/* 【v437 仕上げ】［遊び方・ルール］の押せる所が 25px と小さかったので、上下の余白を広げて約 40px に。
+   外の余白を同じだけ負にして、文字の位置・画面の長さは変えない（行は flow-root にして、負の余白が外へ抜けないように） */
+.party-help-row {
+  display: flow-root;
+}
+.party-help-row .rules-link {
+  min-height: 40px;
+  margin: -8px 0;
+  padding: 11px 4px;
 }
 
 .party-field-sublabel {

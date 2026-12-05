@@ -173,7 +173,7 @@ async function runScreenTests() {
     openSpot("nippon-budokan", { from: "seichi" });
     assertEqual([navigations.at(-1), spotBox.querySelector("#seichi-spot-title")?.textContent], ["seichiSpot", "日本武道館"], "詳細：名前が最初に見える");
     const headings = [...spotBox.querySelectorAll(".seichi-section-title")].map((element) => element.textContent.replace(/（.*）/, ""));
-    assertEqual(headings, ["関係する作品・メンバー", "この場所で何があったか", "地図と行き方", "参考写真と比べる", "自分の記録", "根拠・確認の範囲・注意"], "詳細の順番（UX v2）：作品・メンバー → 何があったか → 地図と行き方 → 参考写真と比べる → 自分の記録 → 根拠（折りたたみ）");
+    assertEqual(headings, ["関係する作品・メンバー", "この場所で何があったか", "地図と行き方", "自分の記録", "根拠・確認の範囲・注意"], "詳細の順番（UX v2）：作品・メンバー → 何があったか → 地図と行き方 → 自分の記録 → 根拠（折りたたみ）。【v437 仕上げ】参考写真と比べるは上の入口の1つだけ");
     assertEqual(
       [...spotBox.querySelectorAll("#seichi-spot-actions .seichi-action-label")].map((label) => label.textContent),
       ["行きたい", "行った", "写真を撮る・保存", "行き方"],
@@ -185,7 +185,7 @@ async function runScreenTests() {
     const gmaps = [...spotBox.querySelectorAll('a[href^="https://www.google.com/maps/"]')].map((element) => element.href);
     assertEqual([gmaps.length, gmaps.every((url) => !url.includes("key=")), gmaps.filter((url) => url.includes("travelmode=")).length], [4, true, 3], "Google マップ：場所を見る＋行き方（徒歩・電車・車）。API キーは使わない");
     assertEqual([...spotBox.querySelectorAll('a[target="_blank"]')].every((element) => element.rel.includes("noopener")), true, "外のリンクは新しいタブ・元のページを渡さない");
-    assertEqual(spotBox.querySelector("#seichi-spot-compare")?.disabled, true, "写真再現は「準備中」で押せない");
+    assertEqual(spotBox.querySelector("#seichi-spot-compare-quick")?.disabled, true, "写真再現は「準備中」で押せない（【v437 仕上げ】入口は上の［参考の写真と並べて比べる］の1つ）");
     // 【2026-12-03 公開前の直し】何を確かめたか：ライブの会場（武道館）は「会場」、撮影の場所は「位置までは確かめていない」と出す
     assertEqual([spotBox.querySelector(".seichi-badge--scope")?.textContent, spotBox.querySelector(".seichi-scope-known")?.textContent.includes("ライブ・イベントが行われた")], ["ライブ・イベントの会場", true], "詳細：確認済みが何を確かめたものか（ライブの会場）を札と文で出す");
     const filmed = SEICHI_SPOTS.find((spot) => spot.confirmScope === "filmed-at-facility" && !spot.secondaryScopes);
@@ -286,8 +286,8 @@ async function runScreenTests() {
     // つなぎ口に写真再現を登録すると押せる
     let comparedSpot = null;
     registerSeichiPhotoFeature({ openCompare: ({ spotId }) => (comparedSpot = spotId) });
-    spotBox.querySelector("#seichi-spot-compare").click();
-    assertEqual([spotBox.querySelector("#seichi-spot-compare")?.disabled, comparedSpot], [false, "nippon-budokan"], "参考写真と比べる：登録されたら押せる（スポットの id を渡す）");
+    spotBox.querySelector("#seichi-spot-compare-quick").click();
+    assertEqual([spotBox.querySelector("#seichi-spot-compare-quick")?.disabled, comparedSpot], [false, "nippon-budokan"], "参考写真と比べる：登録されたら押せる（スポットの id を渡す）");
     // 【UX v2】写真を撮る・保存する（比べるとは別の操作）
     let savedSpot = null;
     registerSeichiPhotoFeature({ openCompare: () => {}, openSave: ({ spotId }) => (savedSpot = spotId) });

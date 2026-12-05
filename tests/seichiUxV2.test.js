@@ -593,7 +593,7 @@ function runRecreateDataTests() {
   const scenes = buildSceneList(index);
   assertEqual([scenes.length > 50, scenes.every((scene) => scene.videoId || scene.postUrl), scenes.every((scene) => !scene.videoId || scene.videoUrl.startsWith("https://www.youtube.com/watch?v="))], [true, true, true], "場面から探す：公式の動画・元の投稿がある場面だけ");
   const timed = filterScenes(scenes, { timeOnly: true });
-  assertEqual([timed.length, timed.every((scene) => Number.isInteger(scene.appearance.timeSeconds)), scenes[0].hasTime], [SEICHI_APPEARANCES.filter((item) => Number.isInteger(item.timeSeconds) && index.byId.has(item.spotId)).length, true, true], "場面の時刻が分かる（timeSeconds あり）で絞れる・時刻の分かる場面を先に");
+  assertEqual([timed.length, timed.every((scene) => Number.isInteger(scene.appearance.timeSeconds)), scenes[0].hasTime], [SEICHI_APPEARANCES.filter((item) => Number.isInteger(item.timeSeconds) && index.byId.has(item.spotId) && index.byId.get(item.spotId).spot.visit !== "no-visit").length, true, true], "場面の時刻が分かる（timeSeconds あり）で絞れる・時刻の分かる場面を先に（【v437 仕上げ】訪問をおすすめしない場所の場面は並べない）");
   assertEqual(filterScenes(scenes, { visitOk: true }).every((scene) => scene.entry.spot.visit === "ok" && scene.entry.located), true, "一般に訪問できる（visit: ok）で絞れる");
   assertEqual([filterScenes(scenes, { kind: "mv" }).every((scene) => scene.appearance.kind === "mv"), filterScenes(scenes, { status: "fan-probable" }).every((scene) => scene.probable), filterScenes(scenes, { region: "関東" }).every((scene) => scene.entry.region === "関東")], [true, true, true], "種類・確認状態・地域で絞れる");
   assertEqual(scenes.filter((scene) => scene.difficulty).length, scenes.filter((scene) => [1, 2, 3].includes(scene.appearance.recreate?.difficulty)).length, "難しさ（行きやすさ）は、データに書いてある場面だけ");

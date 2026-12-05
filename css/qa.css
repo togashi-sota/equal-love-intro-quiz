@@ -74,6 +74,49 @@
   line-height: 1.55;
 }
 
+/* 【v437 仕上げ】トップの説明：1行（生成AIではない・質問は外に送らない）＋［くわしく］で全文を開く */
+.qa-about {
+  border-radius: 10px;
+  background: #f6f3ff;
+  color: #3b2a8f;
+}
+.qa-about-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.4;
+  list-style: none;
+  cursor: pointer;
+}
+.qa-about-summary::-webkit-details-marker {
+  display: none;
+}
+.qa-about-short {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.qa-about-part {
+  display: inline-block;
+}
+.qa-about-more {
+  flex: none;
+  color: #6a55c9;
+  font-size: 0.72rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.qa-about[open] .qa-about-more {
+  visibility: hidden;
+}
+.qa-about .qa-disclaimer {
+  padding-top: 0;
+  background: none;
+}
+
 .qa-form {
   display: flex;
   gap: 6px;
