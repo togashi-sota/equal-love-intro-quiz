@@ -42,6 +42,34 @@ export async function deliverImage(blob, { preferShare = isAppleTouchDevice(), n
   return downloadBlob(blob, name, doc) ? { method: "downloaded", fileName: name } : { method: "failed" };
 }
 
+// 端末へ渡した結果の文（成功と断定しない：共有シートで「画像を保存」を選んだかは Web から分からない）
+export function phoneResultText(result) {
+  if (result.method === "shared") return "共有シートでの操作が終わりました。「画像を保存」を選んだときは、写真アプリに入っています（写真アプリで確かめてください）。";
+  if (result.method === "cancelled") return "共有シートを閉じました（スマホには保存していません）。";
+  if (result.method === "downloaded") return `ダウンロードを始めました（${result.fileName}）。ファイル・ダウンロードの中を確かめてください。`;
+  return "スマホに保存できませんでした。もう一度試してください。";
+}
+
+// 【v438 I-22】アプリの中に保存できない画面（プライベートブラウズなど）で、写真をスマホへ渡すボタン（共通の部品）。
+// anchor の直後に1つだけ置く（もう一度呼んでも増やさない）。blob は撮影データを消した画像（そのまま渡す）。
+// 聖地巡礼の写真の画面などから「1行で」呼べるように、ボタンと結果の文をまとめて作る
+export function attachPhoneSaveFallback(anchor, blob, id = "phone-save-fallback") {
+  if (!anchor?.after || !blob) return null;
+  anchor.ownerDocument?.getElementById?.(id)?.remove();
+  const status = h("p", { class: "px-status", id: `${id}-status`, role: "status", "aria-live": "polite" });
+  const button = h("button", { type: "button", class: "ps-button ps-button--small", id: `${id}-button` }, lineIcon(ICONS.download), "スマホに保存する（写真・ファイルへ）");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    const result = await deliverImage(blob);
+    button.disabled = false;
+    status.className = `px-status${result.method === "failed" ? " is-error" : ""}`;
+    status.textContent = phoneResultText(result);
+  });
+  const box = h("div", { class: "px-phone-fallback", id }, button, status);
+  anchor.after(box);
+  return box;
+}
+
 // 欄を作る。getImage(format) → Promise<{ blob, width, height, type }>。intent："export"（書き出す）／ "share"（共有する）
 export function createExportPanel({ getImage, intent = "export", idPrefix = "px", nav = globalThis.navigator, onClose = null }) {
   const state = { format: "jpeg", image: null, token: 0, busy: false };

@@ -427,16 +427,26 @@ export async function renderAlbumView(content, api, args = {}) {
     go.addEventListener("click", async () => {
       go.disabled = true;
       progress.hidden = false;
-      const { importFilesToAlbum, importResultText } = await import("./photoStudioImport.js");
-      const result = await importFilesToAlbum(files, api.store, { albumId: albumSelect.value, eventName: eventName.value, tags: tags.value, favorite: fav.checked }, {
-        shouldStop: () => stop,
-        onProgress: ({ done, total }) => {
-          progress.firstChild.style.width = `${Math.round((done / Math.max(1, total)) * 100)}%`;
-          status.textContent = done < total ? `${done + 1}／${total}件目を保存しています…（1件ずつ順に保存します）` : "";
-        },
-      });
+      let importResultText = null;
+      let result;
+      try {
+        const module = await import("./photoStudioImport.js");
+        importResultText = module.importResultText;
+        result = await module.importFilesToAlbum(files, api.store, { albumId: albumSelect.value, eventName: eventName.value, tags: tags.value, favorite: fav.checked }, {
+          shouldStop: () => stop,
+          onProgress: ({ done, total }) => {
+            progress.firstChild.style.width = `${Math.round((done / Math.max(1, total)) * 100)}%`;
+            status.textContent = done < total ? `${done + 1}／${total}件目を保存しています…（1件ずつ順に保存します）` : "";
+          },
+        });
+      } catch (error) {
+        // 【v438 I-22】思いがけない失敗でも「保存しています…」のまま止めない：全部を失敗として結果を出す（もう一度試せる）
+        console.warn("[フォトスタジオ] まとめて保存できませんでした", error);
+        result = { total: files.length, saved: [], skipped: [], over: 0, stopped: false, unavailable: false, failed: files.map((file, index) => ({ index, name: String(file?.name || `${index + 1}件目`), reason: "保存できませんでした。もう一度試してください。", file })) };
+        importResultText ??= (value) => `保存できた写真・動画はありません。${value.failed.length}件は保存できませんでした。`;
+      }
       if (!api.isCurrent()) return;
-      works = await api.store.listWorks();
+      works = await api.store.listWorks().catch(() => works);
       if (!api.videoEnabled) works = works.filter((item) => item.kind !== "video");
       // 【v438】今回保存できた分だけをすぐ見られるように「今回追加」を選ぶ（前の追加分に足す＝続けて追加しても分かる）
       if (result.saved.length > 0) {
@@ -453,7 +463,9 @@ export async function renderAlbumView(content, api, args = {}) {
       panel.querySelector("#ps-import-details")?.remove();
       status.className = `ps-status ${result.failed.length > 0 ? "is-error" : "is-ok"}`;
       status.textContent = importResultText(result);
-      if (result.failed.length > 0) {
+      if (result.unavailable) {
+        // 【v438 I-22】この画面では保存できない：同じ失敗を並べない・もう一度のボタンを出さない（押しても同じため）
+      } else if (result.failed.length > 0) {
         // 保存できなかったファイルの名前と理由。もう一度試すボタン（失敗した分だけ。保存できた分は二重に足さない）
         const retryFiles = result.failed.map((item) => item.file).filter(Boolean);
         status.after(

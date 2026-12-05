@@ -97,6 +97,8 @@ export function isValidQaAction(action) {
     case "seichiSpot":
       return Boolean(p.spotId);
     case "seichiSearch":
+      // 【v438 I-07】近くの聖地の一覧（near: true だけ。現在地は質問AI では使わない＝一覧の画面で利用者が許可したときだけ）
+      if (p.near != null) return p.near === true && !p.query && !p.area && !p.memberId;
       return Boolean((p.area && (PREFECTURES.includes(p.area) || REGIONS.includes(p.area)) && countSpots({ area: p.area }) > 0) || isOverseasArea(p.area) || (p.query && countSpots({ query: p.query }) > 0) || (p.memberId && countSpots({ memberId: p.memberId }) > 0));
     case "member":
       return Boolean(p.memberId);
@@ -130,6 +132,7 @@ export function qaActionToTarget(action) {
     case "seichiSpot":
       return { kind: "seichi", spotId: p.spotId };
     case "seichiSearch":
+      if (p.near === true) return { kind: "seichiSearch", near: true };
       return { kind: "seichiSearch", query: p.query ?? "", area: p.area ?? "", memberId: p.memberId ?? "" };
     case "member":
       return { kind: MEMBER_BY_ID.get(p.memberId)?.status === MEMBER_STATUS.GRADUATED ? "membersList" : "member", memberId: p.memberId };
@@ -196,6 +199,8 @@ function countSpots({ query = "", area = "", memberId = "" }) {
 
 // 「幕張周辺の聖地」「横浜のロケ地」「千葉県の聖地」「関東の聖地」：場所の言葉を取り出す（聖地のデータに当てはまるものだけ）
 // 都道府県・地方の言い方（最初に1回だけ作る）
+// 【v438 I-07】今いる所の近く（場所の名前が無いときだけ使う）
+const NEAR_HERE = /近く|近所|近場|この(辺|へん|あたり|辺り|周辺|付近)|周辺|付近|現在地|今いる(所|ところ|場所)|ここから/;
 const PREFECTURE_PATTERNS = PREFECTURES.map((pref) => [pref, new RegExp(`${pref === "北海道" ? pref : pref.replace(/[都府県]$/, "")}(県|府|都)?(の|に|で|周辺|付近|近く|あたり|辺り|内|エリア)`)]);
 const REGION_PATTERNS = REGIONS.map((region) => [region, new RegExp(`${region.replace(/・沖縄$/, "")}(地方)?(の|に|で|周辺|あたり|エリア)`)]);
 export function readSeichiPlace(rawText) {
@@ -257,7 +262,7 @@ export function entitiesOfAnswer(answer, { parsed = null, before = null, questio
   const workFromText = workIdOfText(question) ?? workId;
   const spotIds = Array.isArray(answer?.spotIds) ? answer.spotIds : [];
   const spotId = spotIds.length === 1 ? spotIds[0] : null;
-  return { songId: SONG_BY_ID.has(songId) ? songId : null, memberId: MEMBER_BY_ID.has(memberId) ? memberId : null, liveId: LIVE_BY_ID.has(liveFromText) ? liveFromText : null, workId: WORK_IDS.has(workFromText) ? workFromText : null, date: typeof date === "string" && DATE_TEXT.test(date) ? date : null, spotId: SPOT_BY_ID.has(spotId) ? spotId : null, seichiQuery: answer?.seichiQuery ?? null };
+  return { songId: SONG_BY_ID.has(songId) ? songId : null, memberId: MEMBER_BY_ID.has(memberId) ? memberId : null, liveId: LIVE_BY_ID.has(liveFromText) ? liveFromText : null, workId: WORK_IDS.has(workFromText) ? workFromText : null, date: typeof date === "string" && DATE_TEXT.test(date) ? date : null, spotId: SPOT_BY_ID.has(spotId) ? spotId : null, seichiQuery: answer?.seichiQuery ?? null, seichiArea: PREFECTURES.includes(answer?.seichiArea) ? answer.seichiArea : null };
 }
 // 「21枚目のシングル」「1stアルバム」「19枚目のCD」→ single-21 / album-01 / single-19（データにある作品だけ）
 function workIdOfText(text) {
@@ -286,7 +291,7 @@ const liveTitle = (liveId) => LIVE_BY_ID.get(liveId)?.title ?? "";
 
 // 画面ごとの案内を1つ作る（作れなければ null）
 function actionFor(screen, entities, rawText, today = null) {
-  const { songId, memberId, liveId, workId, date, spotId, seichiQuery } = entities;
+  const { songId, memberId, liveId, workId, date, spotId, seichiQuery, seichiArea } = entities;
   switch (screen) {
     case "call":
       return songId ? makeAction("call", { songId }, `「${songTitle(songId)}」のコール表を開く`) : null;
@@ -295,11 +300,15 @@ function actionFor(screen, entities, rawText, today = null) {
     case "seichiSearch": {
       // 答えが聖地を1か所に決めていれば、その場所。「〇〇の近く」の答えなら、その言葉でさがす
       if (spotId && !/近く|周辺|付近|あたり|一覧|探|さが/.test(rawText)) return makeAction("seichiSpot", { spotId }, `聖地「${SPOT_BY_ID.get(spotId).name.replace(/（.*?）/g, "")}」を開く`);
+      // 【v438 I-07】「東京の近く」：答えが都道府県で探したときは、その都道府県で絞る（名前に「東京」が入る千葉県の場所を出さない）
+      if (seichiArea && countSpots({ area: seichiArea })) return makeAction("seichiSearch", { area: seichiArea }, `${seichiArea}の聖地をさがす`);
       if (seichiQuery && countSpots({ query: seichiQuery })) return makeAction("seichiSearch", { query: seichiQuery }, `「${seichiQuery}」の聖地をさがす`);
       const spot = readSeichiSpot(rawText);
       if (spot) return makeAction("seichiSpot", { spotId: spot.spotId }, `聖地「${spot.name.replace(/（.*?）/g, "")}」を開く`);
       const place = readSeichiPlace(rawText);
       if (place) return makeAction("seichiSearch", place.area ? { area: place.area } : { query: place.query }, `${place.label}の聖地をさがす`);
+      // 【v438 I-07】場所の名前が無い「近くの聖地」「この辺のロケ地」：近くの聖地の一覧を開く案内（質問AI は現在地を使わない・送らない）
+      if (NEAR_HERE.test(rawText)) return makeAction("seichiSearch", { near: true }, "近くの聖地の一覧を開く");
       // 曲の MV の撮影地を聞いているときは、MV 図鑑（その曲の場面と場所）
       if (songId && MV_SONG_IDS.has(songId)) return makeAction("mvBook", { songId, workId: SONG_BY_ID.get(songId)?.workId ?? null }, `MV図鑑で「${songTitle(songId)}」の撮影地を見る`);
       // メンバーのゆかりの聖地（「大場花菜の聖地」）：そのメンバーで絞ったさがす
@@ -418,6 +427,7 @@ function navigationText(action, rawText) {
       return `「${spot.name}」（${spot.prefecture}${spot.city}）は、聖地巡礼に登録されています。`;
     }
     case "seichiSearch": {
+      if (p.near === true) return "今いる場所から近い聖地は、［近くの聖地］の一覧で、写真つき・近い順（直線の距離）に見られます。現在地は、一覧の画面で許可したときだけ使います（質問AI は現在地を使いません・送りません）。";
       const count = countSpots({ query: p.query ?? "", area: p.area ?? "", memberId: p.memberId ?? "" });
       const where = p.area ? (REGIONS.includes(p.area) ? `${p.area}地方` : p.area) : p.query ? `「${p.query}」` : `${memberName(p.memberId)}ゆかり`;
       const names = [...SPOT_BY_ID.values()].filter((spot) => (!p.memberId || spot.memberIds.includes(p.memberId)) && (!p.area || spot.prefecture === p.area || regionOf(spot.prefecture) === p.area) && (!p.query || normalize(`${spot.name}${spot.prefecture}${spot.city}`).includes(normalize(p.query)))).slice(0, 3).map((spot) => spot.name.replace(/（.*?）/g, ""));

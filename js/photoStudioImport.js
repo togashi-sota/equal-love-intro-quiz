@@ -10,6 +10,8 @@ import { hashBlob, studioStoreErrorText, cleanTags } from "./photoStudioStore.js
 import { readPhotoTakenDate } from "./photoExif.js";
 
 export const IMPORT_MAX_FILES = 60;
+// 【v438 I-22】1件にかける時間の上限。これを過ぎたら、その1件は「時間がかかりすぎた」として次へ進む（「n件目を保存しています…」のまま止まらない）
+export const IMPORT_FILE_TIMEOUT_MS = 90000;
 const VIDEO_NAME = /\.(mp4|m4v|mov|webm|3gp|3g2|qt)$/i;
 
 export function isVideoFile(file) {
@@ -24,7 +26,9 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
   const processPhoto = options.processPhoto ?? processPhotoFile;
   const readDate = options.readDate ?? readPhotoTakenDate;
   const hash = options.hash ?? hashBlob;
-  const result = { total: list.length, saved: [], failed: [], skipped: [], over: Math.max(0, files.length - list.length), stopped: false };
+  const timeoutMs = options.fileTimeoutMs ?? IMPORT_FILE_TIMEOUT_MS;
+  // unavailable：この画面では写真を入れられない（プライベートブラウズなど）と分かって止めた
+  const result = { total: list.length, saved: [], failed: [], skipped: [], over: Math.max(0, files.length - list.length), stopped: false, unavailable: false };
   const base = {
     albumId: fields.albumId || "other",
     eventName: fields.eventName ?? "",
@@ -36,6 +40,31 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
   };
   // 【v438】「すでにそのまま保存してある写真」の一覧は最初に1回だけ作る（1枚ごとに全作品を読まない）
   const plainPhotoIds = await plainPhotoIdsOf(store);
+  // 1件分の処理（保存できた → "saved"、すでにある → "skipped"）
+  const importOne = async (file, index, name) => {
+    if (isVideoFile(file)) {
+      const saveVideo = options.saveVideo ?? saveVideoAsIs;
+      const work = await saveVideo(file, store, base);
+      if (!(await isStored(store, work.workId))) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
+      result.saved.push(work.workId);
+      return;
+    }
+    // 撮影日は元のファイルから（撮影データを消す前に）読む。読めなければ空
+    const [taken, contentHash] = await Promise.all([readDate(file).catch(() => null), hash(file).catch(() => "")]);
+    if (contentHash && (await alreadySavedAsIs(store, contentHash, plainPhotoIds))) {
+      result.skipped.push({ index, name, reason: "すでにアルバムにあります" });
+      return;
+    }
+    const images = await processPhoto(file);
+    const { work } = await store.addPlainPhoto(
+      { ...base, date: fields.date || taken?.date || "", takenAt: taken?.takenAt ?? "" },
+      { ...images, hash: contentHash || undefined, source: "device" },
+    );
+    // 【v438】読み直して確かめてから「保存した」に数える（確かめられなければ失敗として知らせ、もう一度試せる）
+    if (!(await isStored(store, work.workId))) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
+    work.photoIds?.forEach((id) => plainPhotoIds.add(id));
+    result.saved.push(work.workId);
+  };
   for (let index = 0; index < list.length; index += 1) {
     if (options.shouldStop?.()) {
       result.stopped = true;
@@ -44,29 +73,15 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
     const file = list[index];
     const name = String(file?.name || `${index + 1}枚目`);
     options.onProgress?.({ done: index, total: list.length, saved: result.saved.length, failed: result.failed.length, skipped: result.skipped.length, name });
+    let timer = null;
     try {
-      if (isVideoFile(file)) {
-        const saveVideo = options.saveVideo ?? saveVideoAsIs;
-        const work = await saveVideo(file, store, base);
-        if (!(await isStored(store, work.workId))) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
-        result.saved.push(work.workId);
-        continue;
-      }
-      // 撮影日は元のファイルから（撮影データを消す前に）読む。読めなければ空
-      const [taken, contentHash] = await Promise.all([readDate(file).catch(() => null), hash(file).catch(() => "")]);
-      if (contentHash && (await alreadySavedAsIs(store, contentHash, plainPhotoIds))) {
-        result.skipped.push({ index, name, reason: "すでにアルバムにあります" });
-        continue;
-      }
-      const images = await processPhoto(file);
-      const { work } = await store.addPlainPhoto(
-        { ...base, date: fields.date || taken?.date || "", takenAt: taken?.takenAt ?? "" },
-        { ...images, hash: contentHash || undefined, source: "device" },
-      );
-      // 【v438】読み直して確かめてから「保存した」に数える（確かめられなければ失敗として知らせ、もう一度試せる）
-      if (!(await isStored(store, work.workId))) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
-      work.photoIds?.forEach((id) => plainPhotoIds.add(id));
-      result.saved.push(work.workId);
+      // 【v438 I-22】時間切れでも次へ進む（読み込みが返ってこない写真があっても、最後の結果まで必ず進む）
+      await Promise.race([
+        importOne(file, index, name),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(Object.assign(new Error("timeout"), { code: "timeout" })), timeoutMs);
+        }),
+      ]);
     } catch (error) {
       result.failed.push({ index, name, reason: failureText(error), file });
       // 容量が足りないときは、続けても入らないので止める（保存できた分は残る）
@@ -74,9 +89,16 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
         result.stopped = true;
         break;
       }
+      // 【v438 I-22】この画面では写真を入れられない（プライベートブラウズなど）：残りも同じなので止める（何件も同じ失敗を並べない）
+      if (error?.code === "unavailable") {
+        result.unavailable = true;
+        break;
+      }
+    } finally {
+      clearTimeout(timer);
     }
   }
-  options.onProgress?.({ done: result.stopped ? result.saved.length + result.failed.length + result.skipped.length : list.length, total: list.length, saved: result.saved.length, failed: result.failed.length, skipped: result.skipped.length, name: "" });
+  options.onProgress?.({ done: result.stopped || result.unavailable ? result.saved.length + result.failed.length + result.skipped.length : list.length, total: list.length, saved: result.saved.length, failed: result.failed.length, skipped: result.skipped.length, name: "" });
   return result;
 }
 
@@ -104,6 +126,7 @@ async function alreadySavedAsIs(store, contentHash, plainPhotoIds) {
 }
 
 function failureText(error) {
+  if (error?.code === "timeout") return "時間がかかりすぎたため、この1件は飛ばしました（もう一度で入ることがあります）";
   if (error?.name === "PhotoStudioStoreError") return studioStoreErrorText(error);
   if (error?.name === "StudioVideoError") return "この端末では開けない動画です";
   return photoErrorText(error);
@@ -151,5 +174,10 @@ export function importResultText(result) {
   if (result.failed.length > 0) parts.push(`${result.failed.length}件は保存できませんでした`);
   if (result.over > 0) parts.push(`一度に選べるのは ${IMPORT_MAX_FILES}件までです（残りの ${result.over}件はもう一度選んでください）`);
   if (result.stopped) parts.push("途中で止めました（保存できた分は残っています）");
+  // 【v438 I-22】この画面では保存できない：理由と、写真は元の場所に残っていることを言う（「もう一度」を勧めない）
+  if (result.unavailable) {
+    const rest = result.total - result.saved.length - result.skipped.length;
+    return `${result.saved.length > 0 ? `${result.saved.length}件を思い出アルバムに保存しました（このアプリの中）。` : ""}この画面（プライベートブラウズなど）では、アプリの中に写真を保存できません（${rest}件は保存していません）。選んだ写真は、スマホの写真アプリにそのまま残っています。プライベートブラウズではない画面やホーム画面のアプリで開くと、保存できることがあります。`;
+  }
   return `${parts.join("。")}。`;
 }

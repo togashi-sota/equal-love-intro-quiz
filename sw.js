@@ -585,6 +585,7 @@ const APP_SHELL_FILES = [
   "./js/photoStudioDesigns.js",
   "./js/photoExif.js",
   "./js/photoStudioImport.js",
+  "./js/storageProbe.js", // 【v438 I-22】写真をこの端末に保存できる画面かを、保存に失敗したときだけ確かめる
   "./js/storageUsage.js", // 【v438】設定・データ管理の［この端末の保存容量］（開いたときだけ読む）
   "./js/storageUsagePanel.js",
   "./js/photoStudioZipBackup.js", // 【v438】動画も入るバックアップ（.zip。使うときだけ読む）

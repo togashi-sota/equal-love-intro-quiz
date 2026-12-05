@@ -1615,6 +1615,7 @@ function buildSaveForm({ spotId, images, title, onSaved }) {
         button.disabled = false;
         status.className = "seichi-inline-message is-warn";
         status.textContent = photoStoreErrorText(error);
+        if (error?.code === "unavailable") import("./photoExport.js").then((m) => m.attachPhoneSaveFallback(status, images.blob, "seichi-photo-save-fallback")); // 【v438 I-22・uxfix-other】この画面では保存できないとき、スマホへ渡すボタン（共通の部品）
       }
     },
   });

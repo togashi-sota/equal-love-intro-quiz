@@ -69,6 +69,29 @@ function segment(label, options, current, onPick, { id = "", disabled = () => fa
   return group;
 }
 
+// 【v438 I-20】色のボタンの読み上げ名（画面には色だけが見える。読み上げでは「#ff6fa3」ではなく色の名前を言う）
+export const SWATCH_COLOR_NAMES = {
+  "#ff6fa3": "ピンク",
+  "#ffb3d1": "うすいピンク",
+  "#c56bff": "むらさき",
+  "#9d6fe0": "すみれ色",
+  "#7dd3f0": "水色",
+  "#c9a063": "金色",
+  "#ff9b3d": "オレンジ",
+  "#ff5c5c": "赤",
+  "#ffffff": "白",
+  "#222222": "黒",
+  "#fff4f8": "ほんのりピンク",
+  "#ffe1ee": "うすいピンク",
+  "#f3ecff": "うすいむらさき",
+  "#e8f6ff": "うすい水色",
+  "#fffaf4": "クリーム色",
+  "#1c1a1f": "こい灰色",
+  "#170b2e": "こいむらさき",
+  "#000000": "黒",
+};
+export const swatchColorName = (color) => SWATCH_COLOR_NAMES[String(color ?? "").toLowerCase()] ?? "そのほかの色";
+
 function swatches(label, colors, current, onPick, { autoLabel = "自動", id = "" } = {}) {
   const group = h("div", { class: "pfe-swatches", role: "radiogroup", "aria-label": label, id: id || null });
   colors.forEach((color) => {
@@ -78,7 +101,7 @@ function swatches(label, colors, current, onPick, { autoLabel = "自動", id = "
         class: `pfe-swatch${color === "" ? " pfe-swatch--auto" : ""}`,
         role: "radio",
         "aria-checked": color === current ? "true" : "false",
-        "aria-label": color === "" ? autoLabel : color,
+        "aria-label": color === "" ? autoLabel : swatchColorName(color),
         style: color ? `--swatch:${color}` : null,
         dataset: { value: color },
         text: color === "" ? autoLabel : "",
@@ -710,6 +733,26 @@ export function createFrameEditor(photo, options = {}) {
     return h("section", { class: "pfe-section" }, h("h3", { class: "pfe-section-title", text: title }), ...children);
   }
 
+  // 写真で窓をすき間なく埋める（はみ出た所は切れて見える。元の写真は変わらない）
+  function fillSlot() {
+    if (collageMode) update((next) => setCrop(next, { zoom: 1 }));
+    else {
+      const layout = computeFrameLayout(current(), state.photo);
+      update((next) => (next.crop = { zoom: Math.round(coverZoom(layout.slot, state.photo) * 1000) / 1000, cx: next.crop.cx, cy: next.crop.cy }));
+    }
+    if (!videoMode) setPanMode(true);
+  }
+  // 【v438 I-14】写真が窓より小さく、まわりにすき間があるか（1枚の写真のときだけ。3％までは気にしない）
+  function photoHasGap() {
+    if (collageMode || videoMode || !state.photo) return false;
+    try {
+      const layout = computeFrameLayout(current(), state.photo);
+      const place = placePhoto(layout.slot, state.photo, current().crop);
+      return place.w < layout.slot.w * 0.97 || place.h < layout.slot.h * 0.97;
+    } catch {
+      return false;
+    }
+  }
   function refreshMore(rebuild = true) {
     if (!state.showMore) return;
     if (!rebuild) {
@@ -718,6 +761,8 @@ export function createFrameEditor(photo, options = {}) {
       updateZoomInput();
       const orientation = more.querySelector(`#${prefix}-orientation`);
       if (orientation) orientation.hidden = current().ratio === "original" || current().ratio === "1:1";
+      const gapHint = more.querySelector(`#${prefix}-gap-hint`);
+      if (gapHint) gapHint.hidden = !photoHasGap();
       return;
     }
     const s = current();
@@ -747,6 +792,15 @@ export function createFrameEditor(photo, options = {}) {
         onclick: () => update((next) => (next.landscape = !next.landscape)),
       }),
     );
+    // 【v438 I-14】比率を変えて写真のまわりにすき間（デザインによっては暗い帯）ができたとき、その場で埋められるように
+    // （初めは写真の全部を入れる＝勝手に切らない、は変えない。押した人だけ埋める）
+    const gapHint = h(
+      "p",
+      { class: "pfe-note pfe-gap-hint", id: `${prefix}-gap-hint`, hidden: !photoHasGap() },
+      "写真のまわりにすき間があります（写真の全部を入れているため）。",
+      h("button", { type: "button", class: "pfe-chip", id: `${prefix}-gap-fill`, text: "すき間なく埋める", onclick: () => fillSlot() }),
+    );
+    ratioRow.append(gapHint);
     const colorSection = section(
       s.frameId === "oshi" || s.frameId === "oshicard" ? "推しの色" : s.frameId === "simple" ? "フチの色" : "飾りの色",
       swatches("色", COLOR_SWATCHES, s.color, (color) => update((next) => { next.color = color; next.memberId = ""; next.palette = []; }), { id: `${prefix}-color` }),
@@ -819,14 +873,7 @@ export function createFrameEditor(photo, options = {}) {
           class: "pfe-chip",
           id: `${prefix}-fill`,
           text: "すき間なく埋める",
-          onclick: () => {
-            if (collageMode) update((next) => setCrop(next, { zoom: 1 }));
-            else {
-              const layout = computeFrameLayout(current(), state.photo);
-              update((next) => (next.crop = { zoom: Math.round(coverZoom(layout.slot, state.photo) * 1000) / 1000, cx: next.crop.cx, cy: next.crop.cy }));
-            }
-            if (!videoMode) setPanMode(true);
-          },
+          onclick: () => fillSlot(),
         }),
         h("button", { type: "button", class: "pfe-chip", text: "真ん中へ", onclick: () => update((next) => setCrop(next, { cx: 0.5, cy: 0.5 })) }),
         panButton,

@@ -24,6 +24,8 @@ const NON_MV = new Set(SEICHI_NON_MV_LINKS);
 const SPOTS = SEICHI_SEARCH_SPOTS.map((row) => ({ spotId: row[0], name: row[1], prefecture: row[2], city: row[3] ?? "", kind: row[4] ?? "", songIds: (row[5] ?? []).filter((id) => SONG_BY_ID.has(id) && !NON_MV.has(`${row[0]}--${id}`)) }));
 const PREFECTURES = [...new Set(SPOTS.map((spot) => spot.prefecture))];
 const ALL_PREFECTURES = ["北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県", "茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県", "新潟県", "富山県", "石川県", "福井県", "山梨県", "長野県", "岐阜県", "静岡県", "愛知県", "三重県", "滋賀県", "京都府", "大阪府", "兵庫県", "奈良県", "和歌山県", "鳥取県", "島根県", "岡山県", "広島県", "山口県", "徳島県", "香川県", "愛媛県", "高知県", "福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"];
+// 曲名を「」で囲む（曲名そのものが「」で始まり「」で終わるときは、そのまま。二重にしない）
+export const quoteTitle = (title) => (/^「.*」$/.test(String(title ?? "")) ? String(title) : `「${title ?? ""}」`);
 const prefShort = (pref) => (pref === "北海道" ? pref : pref.replace(/[都府県]$/, ""));
 export const SPOTS_OF_SONG = new Map();
 SPOTS.forEach((spot) => spot.songIds.forEach((songId) => SPOTS_OF_SONG.set(songId, [...(SPOTS_OF_SONG.get(songId) ?? []), spot])));
@@ -178,8 +180,12 @@ export function answerSeichiQuestion(rawText, { songIds = [], memberIds = [], ex
   const nearWord = near ? near[1].replace(/^.*(の|、)/, "").replace(/駅$/, "") : null;
   const placeWord = PLACE_BEFORE.exec(text);
   const word = placeWord && !NOT_PLACE.test(placeWord[1]) ? placeWord[1].replace(/^.*(の|、)/, "") : null;
+  // 【v438 I-07】「東京の近く」「大阪のあたり」：都道府県の名前は、名前の一致ではなく、その都道府県の場所で探す
+  // （名前に「東京」が入る千葉県の場所を、東京の近くと言わない）
+  const nearPref = nearWord ? ALL_PREFECTURES.find((pref) => pref === nearWord || prefShort(pref) === nearWord) ?? null : null;
   let spots = findSpotsInText(text, { minScore: 4 });
-  if (!spots.length && nearWord && nearWord.length >= 2) spots = spotsContaining(nearWord);
+  if (!spots.length && nearPref) spots = SPOTS.filter((spot) => spot.prefecture === nearPref);
+  if (!spots.length && nearWord && nearWord.length >= 2 && !nearPref) spots = spotsContaining(nearWord);
   if (!spots.length && word && word.length >= 2 && !ALL_PREFECTURES.some((pref) => pref === word || prefShort(pref) === word)) spots = spotsContaining(word);
   if (!spots.length) spots = findSpotsInText(text);
   const area = readArea(text);
@@ -200,8 +206,10 @@ export function answerSeichiQuestion(rawText, { songIds = [], memberIds = [], ex
   // MV を聞いていない「聖地」の質問（「幕張の近くにイコラブの聖地ってある？」）：場所の一覧で答える（MV の曲は場所の説明に入れる）
   if (!/MV|ミュージックビデオ|PV|ロケ|撮影|撮った|撮られ/i.test(text) && !(asksIs && spots.length === 1)) {
     const label = nearWord ?? area?.prefecture ?? area?.city ?? spots[0].name;
-    const lines = spots.slice(0, 8).map((spot) => `${spot.name}（${spot.kind}${spot.songIds.length ? `・MV：${spot.songIds.map((id) => `「${SONG_BY_ID.get(id)?.title}」`).join("")}` : ""}）`);
-    return { status: "answer", intent: "seichiNear", text: `${label}の近くの聖地は、聖地巡礼に${spots.length}か所あります：${lines.join("・")}${spots.length > 8 ? " など" : ""}。`, details: spots.slice(0, 12).map((spot) => `${spot.name}（${spot.prefecture}${spot.city}）`), refs: spots.slice(0, 6).map((spot) => ({ type: "spot", id: spot.spotId })), spotIds: spots.map((spot) => spot.spotId), seichiQuery: nearWord ?? null, sourceRecords: spots.slice(0, 6).map((spot) => ({ file: "js/data/seichiSpots.js", key: spot.spotId })), ...base };
+    // 【v438 I-19】曲名にかぎかっこが付いている曲（「ドライブ デート 都内」）は、かぎかっこを重ねない
+    const lines = spots.slice(0, 8).map((spot) => `${spot.name}（${spot.kind}${spot.songIds.length ? `・MV：${spot.songIds.map((id) => quoteTitle(SONG_BY_ID.get(id)?.title)).join("")}` : ""}）`);
+    const lead = nearPref ? `${nearPref}の聖地は、聖地巡礼に${spots.length}か所あります（「${nearWord}の近く」は${nearPref}の中で探しています）` : `${label}の近くの聖地は、聖地巡礼に${spots.length}か所あります`;
+    return { status: "answer", intent: "seichiNear", text: `${lead}：${lines.join("・")}${spots.length > 8 ? " など" : ""}。`, details: spots.slice(0, 12).map((spot) => `${spot.name}（${spot.prefecture}${spot.city}）`), refs: spots.slice(0, 6).map((spot) => ({ type: "spot", id: spot.spotId })), spotIds: spots.map((spot) => spot.spotId), seichiQuery: nearPref ? null : nearWord ?? null, seichiArea: nearPref, sourceRecords: spots.slice(0, 6).map((spot) => ({ file: "js/data/seichiSpots.js", key: spot.spotId })), ...base };
   }
   // 曲を聞いているときは、MV の曲がある場所だけ（同じ名前のライブ会場などは外す）
   if (spots.some((spot) => spot.songIds.length)) spots = spots.filter((spot) => spot.songIds.length);

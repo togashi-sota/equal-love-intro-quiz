@@ -550,7 +550,9 @@ export function markCurrentHomeSection() {
   if (!root || document.body.dataset.screen !== "start") return;
   const nav = $("#home-category-nav");
   if (!nav || navButtons.length === 0) return;
-  const line = stickyTopOf(nav) + nav.offsetHeight + 24;
+  // 【v438 I-17】カードの見出しが目次のすぐ下に来たら、その分類にする（画面の上から3割の線。前は目次の下 24px で、
+  // 見出しが見えているのに1つ前の分類のままになることがあった）
+  const line = Math.max(stickyTopOf(nav) + nav.offsetHeight + 24, Math.round((window.innerHeight || 0) * 0.3));
   const tops = HOME_NAV_SECTIONS.map((section) => document.getElementById(section.card)?.getBoundingClientRect().top ?? null);
   const atBottom = Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight - 2;
   const index = navPinnedIndex ?? pickCurrentNavIndex(tops, line, atBottom && window.scrollY > 0);
