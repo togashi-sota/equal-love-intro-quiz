@@ -5,6 +5,7 @@
 // ・I-05：ホームの入口から目的の画面へ直接来たときは、初めての使い方をかぶせない（前は入口の見張りが行き先なしでもう1回開き、使い方が出ていた）
 // ・I-06：ホームから直接来た近くの聖地・MV から探す・マイ巡礼は、［戻る］1回でホームへ
 // ・I-04：近くの一覧 → 地図 → 一覧：地図も一覧と同じ場所・同じ数（前は「284か所 すべての聖地」）。一覧の下にも［地図で見る］
+// ・I-18：近くの一覧（位置が分かり訪問できる場所）・ふり返り（訪問できる場所）の数の横に、全体の数との違いを書く
 import { buildMemoryEntryCard } from "../js/seichiPersonalSection.js";
 import { initSeichiEntry, resetSeichiEntryForTest } from "../js/seichiEntry.js";
 import { openSeichi, getSeichiUiStateForTest } from "../js/seichiScreen.js";
@@ -238,6 +239,39 @@ async function runNearMapTests() {
   }
 }
 
+async function runCountWordingTests() {
+  console.log("--- v438 UX 直し（I-18）：一覧・トップ・ふり返りの数が何の数か ---");
+  const screen = setupSeichiScreenForTest();
+  const { main, callbacks } = screen;
+  callbacks.geolocation = TOKYO_STATION;
+  const num = (text, re) => Number((text?.match(re) ?? [])[1]);
+  try {
+    openSeichi({ returnScreen: "start", view: "near" });
+    await waitFor(() => main.querySelector("#seichi-near-list .seichi-card"));
+    const distance = main.querySelector("#seichi-near-distance");
+    distance.value = "0"; // 距離の範囲は「指定なし」（前のテストの 5km を戻す）
+    distance.dispatchEvent(new Event("change", { bubbles: true }));
+    const nearCount = num(main.querySelector("#seichi-near-count b")?.textContent, /(\d+)/);
+    const scopeText = main.querySelector("#seichi-near-count .seichi-near-count-scope")?.textContent ?? "";
+    const all = num(scopeText, /全 (\d+)か所/);
+    const note = main.querySelector("#seichi-near-note")?.textContent ?? "";
+    const notLocated = num(note, /分からない場所 (\d+)か所/) || 0;
+    const noVisit = num(note, /訪問をおすすめしない場所 (\d+)か所/) || 0;
+    assertEqual([all > nearCount, nearCount + notLocated + noVisit, scopeText.includes("位置が分かり訪問できる場所")], [true, all, true], `近くの一覧の ${nearCount}か所：数の横に「全 ${all}か所のうち、位置が分かり訪問できる場所」。下の注意書きの除いた数と足すと全体になる`);
+    openSeichi({ returnScreen: "start", tab: "my" });
+    await waitFor(() => main.querySelector("#seichi-review-scope"));
+    const reviewText = main.querySelector("#seichi-review-scope")?.textContent ?? "";
+    const reviewTotal = num(main.querySelector("#seichi-review-summary .seichi-review-count")?.textContent, /\/ (\d+)/);
+    assertEqual(
+      [num(reviewText, /訪問できる (\d+)か所/), num(reviewText, /全 (\d+)か所/), num(reviewText, /おすすめしない (\d+)か所/)],
+      [reviewTotal, all, noVisit],
+      `ふり返りの「/ ${reviewTotal}」：訪問できる場所の数（全 ${all}か所から訪問をおすすめしない ${noVisit}か所を除く）と書く。全体の数は近くの一覧と同じ`,
+    );
+  } finally {
+    screen.cleanup();
+  }
+}
+
 function runAppSearchNearTests() {
   console.log("--- v438 UX 直し（I-08）：アプリ内検索で「近くの聖地」「近く」「現在地」 ---");
   const entries = buildAppSearchEntries();
@@ -425,4 +459,5 @@ export async function runSeichiUxFix438Tests() {
   await runHomeQuickNearTests();
   await runDirectEntryTests();
   await runNearMapTests();
+  await runCountWordingTests();
 }

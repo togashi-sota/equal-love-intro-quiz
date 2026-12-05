@@ -1776,7 +1776,8 @@ function renderNearView(body) {
       { class: "seichi-mv-count", id: "seichi-near-count", role: "status" },
       active ? h("span", { class: "seichi-filter-banner-label", text: "絞り込み中" }) : null,
       h("b", { text: `${list.items.length}か所` }),
-      near.maxKm > 0 ? `（直線 ${near.maxKm}km 以内）` : "",
+      // 【v438 UX 直し I-18】全体の数（トップの数）と違う理由を、数の横に短く。くわしくは一覧の下の注意書き
+      near.maxKm > 0 ? `（直線 ${near.maxKm}km 以内）` : active ? "" : h("span", { class: "seichi-near-count-scope", text: `（全 ${list.matched}か所のうち、位置が分かり訪問できる場所）` }),
       active
         ? h("button", {
             class: "seichi-text-button",
@@ -2578,7 +2579,10 @@ function reviewSection() {
     else if (ui.reviewView === "region") drawReviewRegions(body, regions);
   };
   draw();
-  put(box, summary, tabs, body);
+  // 【v438 UX 直し I-18】何の数か：訪問をおすすめしない場所は「行く」対象ではないので数えない（全体の数との違いを言葉で）
+  const allCount = ui.index.entries.length;
+  const scope = h("p", { class: "seichi-note seichi-review-scope", id: "seichi-review-scope", text: allCount > total ? `訪問できる ${total}か所のうち（全 ${allCount}か所から、訪問をおすすめしない ${allCount - total}か所を除く）` : `全 ${total}か所のうち` });
+  put(box, summary, scope, tabs, body);
   return box;
 }
 

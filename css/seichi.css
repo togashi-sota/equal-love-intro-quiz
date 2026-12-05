@@ -6179,3 +6179,14 @@
 .seichi-save-visit:empty {
   display: none;
 }
+
+/* 【v438 UX 直し I-18】数の横の「何の数か」は小さく */
+.seichi-near-count-scope {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted, #6b6b7b);
+}
+.seichi-review-scope {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+}
