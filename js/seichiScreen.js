@@ -3592,7 +3592,7 @@ function appearanceCard(item) {
         "div",
         { class: "seichi-appearance-head-text" },
         // 【v438 E1・E2】根拠の種類の札（撮影協力に名前あり〈撮影場所かは未確認〉・取材記事で訪問 など）と、精度どおりの日付（2018年7月・ごろ〈推定〉）
-        h("p", { class: "seichi-appearance-kind" }, badge(SEICHI_KIND_LABELS[item.kind], "kind"), item.date ? h("span", { class: "seichi-appearance-date", text: appearanceDateText(item) }) : null, item.status === "fan-probable" ? badge("推定", "probable") : null, evidenceLabel(item) ? badge(evidenceLabel(item), isUncertainFilming(item) ? "muted" : "scope") : null),
+        h("p", { class: "seichi-appearance-kind" }, badge(SEICHI_KIND_LABELS[item.kind], "kind"), item.date ? h("span", { class: "seichi-appearance-date", text: appearanceDateText(item) }) : null, item.status === "fan-probable" ? badge("推定", "probable") : null, evidenceLabel(item) && item.evidenceKind !== "fan-research" ? badge(evidenceLabel(item), isUncertainFilming(item) ? "muted" : "scope") : null),
         h("h4", { class: "seichi-appearance-title", text: item.title }),
       ),
     ),
