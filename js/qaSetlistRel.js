@@ -328,8 +328,17 @@ function dayMentions(text) {
   }
   return out;
 }
+// 【R27】集合の言い方の言いかえ（「〜にしか歌わなかった」＝だけ、「どっちの日も」＝両日、「どちらか片方の日にしか」＝片方の日だけ）
+function setOpWords(text) {
+  return n(text)
+    .replace(/(どちらか|どっちか)?(一方|片方)の日(に|で)?しか(歌わ|やら|やって|披露され|披露し|歌われ|演奏され|演奏し)な(かった|い)/g, "片方の日だけ歌った")
+    .replace(/(に|で)?しか(歌わ|やら|やって|披露され|披露し|歌われ|演奏され|演奏し)な(かった|い)/g, "だけ歌った")
+    .replace(/(どっち|どちら)の日(にも|でも|も)|両方の日(に|で)?(も)?/g, "両日とも")
+    // 「2日間で、片方の日だけ」「2日間、両日とも」：日数の言葉は公演を選ぶ言葉ではない
+    .replace(/(の)?([2二]日間)(で|の中で|のうち|の)?(?=[、,\s]*.*(片方の日だけ|両日とも))/g, " ");
+}
 export function readPerformanceSetOp(rawText) {
-  const text = n(rawText);
+  const text = setOpWords(rawText);
   // 区分（アンコール・Wアンコール・本編・ユニットコーナー）を指した集合は、ここでは読まない（区分の中だけか、公演全体かが決まらない）
   // 「本編・アンコールのどちらにも無い」（公演全体）は読む
   const wholeShow = /本編(・|と|や|も)アンコール|アンコール(・|と|や|も)本編/.test(text);
@@ -362,9 +371,9 @@ function listText(rows) {
   return rows.map(quote).join("・");
 }
 
-const SET_WORDS = [/本編(・|と|や|も)アンコール|アンコール(・|と|や|も)本編/g, /ユニット曲|ユニットの曲|表題曲|全員曲|どちらの日(にも|でも)?|2日間とも|二日間とも|どちらにも|どっちにも|どちらでも|両方の(日|公演|セトリ)|多かった|多い|少なかった|少ない|差|違い|違う|同じ/g];
+const SET_WORDS = [/本編(・|と|や|も)アンコール|アンコール(・|と|や|も)本編/g, /ユニット曲|ユニットの曲|表題曲|全員曲|どちらの日(にも|でも)?|両日とも|片方の日だけ|2日間とも|二日間とも|どちらにも|どっちにも|どちらでも|両方の(日|公演|セトリ)|多かった|多い|少なかった|少ない|差|違い|違う|同じ/g];
 export function answerPerformanceSetOp(rawText, { memberIds = [] } = {}) {
-  const text = n(rawText);
+  const text = setOpWords(rawText);
   const setOp = readPerformanceSetOp(text);
   if (!setOp) return null;
   if (leftoverOf(text, SET_WORDS).length) return null;

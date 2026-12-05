@@ -64,10 +64,76 @@ const MEMBER_TAIL = /^(に|で|を|の|が|も)?[、,\s]*(参加|入って|入�
 // 1つの記録の言い方に、ほかの条件（年・日付・場所・一番・前の話）が入っていないか
 const EXTRA_CONDITION = /\d|年|月|日|球場|場所|一番|最も|何|いつ|どこ|出身|中で|うち|その|この|さっき|前の|同じ|以外|じゃない|ない|背|年上|年下|色|曲/;
 
+// 【R27】言い方の順番・助詞・読点が違っても読める集合の読み方（今までの決まった形で読めなかったときに使う）。
+//  文の最後の「（〜した）メンバーは？・人は？・誰？」を外し、のこりを「集合の言葉（両方・どちらか・けど〜ない・のうち〜も）」と
+//  読点・「と」「か」で2つの記録の言い方に分ける。どちらの言い方も記録に決まるときだけ答える（決まらなければ null）。
+const WHO_TAIL = /(メンバー|人|子)(たち)?(って|は|を|が)?[、,\s]*(誰|だれ)?(ですか|なの|かな|だっけ|教えて|を教えて)?[？?！!]*$|(?:のは|って)[、,\s]*(誰|だれ)[？?！!]*$/;
+const PREDICATE = /(には|に|では|で|にも|でも|も)?[、,\s]*(声で|声を|MCを|MCで|キャラクターに|役で)?(参加し|出演し|出|入|選ばれ|起用され|担当し|務め|やっ|声を担当し|演じ)(て(い)?る|てた|ていた|た|たことがある|たことのある|てる)?$/;
+const trimOperand = (text) => String(text ?? "").replace(/^[、,\s]+|[、,\s]+$/g, "").replace(PREDICATE, "").replace(/(には|に|では|で|にも|でも|も|の|は|が|を)$/, "").replace(/(\d+|[二三四五六七八九])人$/, "").trim();
+// 2つの言い方に分ける：読点（「Aと、B」「Aか、B」）を先に。読点が無いときだけ「と」「か」で（「とくべチューハイ」の「と」で切らないように、ちょうど2つになるときだけ）
+function splitTwo(text, joint) {
+  const clean = (parts) => parts.map((part) => part.trim().replace(new RegExp(`${joint}$`), "").trim()).filter((part) => part.length >= 2);
+  const byComma = clean(text.split(/[、,]\s*/));
+  if (byComma.length === 2) return byComma;
+  if (byComma.length > 2) return null;
+  const byJoint = clean(text.split(joint));
+  return byJoint.length === 2 ? byJoint : null;
+}
+function readLooseMemberSet(raw) {
+  const tail = WHO_TAIL.exec(raw);
+  if (!tail) return null;
+  const body = raw.slice(0, tail.index).trim();
+  if (body.length < 6) return null;
+  // 差：「A には入ってるけど、B には出てない」「A に出てて B に出てない」
+  const diff = /^(.+?)(?:けど|けれど|けれども|のに|が)[、,\s]*(.+?)(?:には|に|では|で)?[、,\s]*(?:入って|出て|参加して|選ばれて|出演して|起用されて|声を担当して)(?:い)?(?:ない|なかった|ません)(?:けど)?$/.exec(body);
+  if (diff) return { op: "diff", parts: [diff[1], diff[2]] };
+  // 積（のうち〜も）：「A 5人のうち、B にも出た」
+  const within = /^(.+?)(?:の)?(?:メンバー|人たち)?(?:のうち|の中で|の中から|のなかで)[、,\s]*(.+?)(?:にも|でも|も)[、,\s]*(?:出|入|参加|選ばれ|起用|出演|声)/.exec(body);
+  if (within) return { op: "and", parts: [within[1], within[2]] };
+  // 積：「A と（、）B（、）両方に」「A と B、どっちにも」
+  const both = /^(.+?)(?:の|、|,)?[、,\s]*(?:両方|両方とも|どちらにも|どっちにも|どちらも|どっちも|2つとも|二つとも)/.exec(body);
+  if (both) {
+    const parts = splitTwo(both[1], "と");
+    if (parts) return { op: "and", parts };
+  }
+  // 和：「A か（、）B（、）どっちかで」「A か B のどちらか」
+  const either = /^(.+?)(?:の|、|,)?[、,\s]*(?:どっちか|どちらか|いずれか|片方)/.exec(body);
+  if (either) {
+    const parts = splitTwo(either[1], "か");
+    if (parts) return { op: "or", parts };
+  }
+  return null;
+}
+function answerLooseMemberSet(raw) {
+  const read = readLooseMemberSet(raw);
+  if (!read) return null;
+  const groups = read.parts.map((part) => membersOfPhrase(trimOperand(part)));
+  if (groups.some((group) => !group)) return null;
+  // 同じ記録を2回指していたら、集合の質問ではない
+  if (groups[0].records.some((record) => groups[1].records.includes(record))) return null;
+  const [a, b] = groups;
+  if (read.op === "diff") {
+    const ids = a.ids.filter((id) => !b.ids.includes(id));
+    return answerOf("memberSetDiff", ids, ids.length ? `「${a.label}」に入っていて、「${b.label}」には入っていないのは${listText(ids)}です。` : `「${a.label}」のメンバーは、全員「${b.label}」にも入っています。`, groups);
+  }
+  if (read.op === "and") {
+    const ids = a.ids.filter((id) => b.ids.includes(id));
+    return answerOf("memberSetIntersection", ids, ids.length ? `「${a.label}」と「${b.label}」の両方に入っているのは、${listText(ids)}です。` : `「${a.label}」と「${b.label}」の両方に入っている人は、登録上いません。`, groups);
+  }
+  const ids = [...new Set([...a.ids, ...b.ids])];
+  return answerOf("memberSetUnion", ids, `「${a.label}」か「${b.label}」のどちらかに入っているのは、${listText(ids)}です（${ids.length}人）。`, groups);
+}
+
 // 戻り値：答えの形 ／ null
-export function answerMemberSetQuestion(rawText, { allowSingle = false } = {}) {
+export function answerMemberSetQuestion(rawText, options = {}) {
   const raw = String(rawText ?? "").normalize("NFKC").trim();
   if (!ASKS_MEMBERS.test(raw)) return null;
+  const strict = answerMemberSetStrict(raw, options);
+  if (strict || options.allowSingle) return strict;
+  return answerLooseMemberSet(raw);
+}
+
+function answerMemberSetStrict(raw, { allowSingle = false } = {}) {
   // 差・絞る：「A のメンバーのうち、B」
   const within = /^(.{3,40}?)(の)?(メンバー|人|人たち|子)?(のうち|の中で|の中から|のなかで|のなか)[、,\s]*(.{2,40})$/.exec(raw);
   if (within) {
