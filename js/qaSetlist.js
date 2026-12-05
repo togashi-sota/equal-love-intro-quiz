@@ -303,6 +303,37 @@ function songItemOf(songId, title, date = null) {
   return { type: "song", id: songId ?? title, songId: songId ?? null, label: title, date, search: normalizeTerm(title), memberIds: [], center: [] };
 }
 
+// 【R27】そのライブでの、ある1曲の歌われ方（「その曲、1日目は何回歌ってた？」「それは9周年の何日目？」「9周年でアイカツハッピーエンドは歌った？」）
+// 選んだ公演ごとに、曲順の記録でその曲が何回・何曲目に出るかを数える。テレビの回数ではない。
+export const SONG_IN_SHOW_ASK = {
+  test(rawText) {
+    const raw = String(rawText ?? "").normalize("NFKC").trim();
+    // 人・曲順・曲数・ほかの曲を聞く質問は、それぞれの答え方に任せる
+    if (/誰|だれ|センター|曲目|番目|何曲|曲数|どの曲|何を|何の曲|なんの曲|最後|最初|ラスト|オープニング|アンコール|本編|締め|一発目|トップ|セトリ|セットリスト|曲順/.test(raw)) return false;
+    if (/何回|何度/.test(raw) && !/何回目|何度目/.test(raw)) return true;
+    if (/何日目|どの日|どっちの日|どちらの日|何日(に|に歌|にやっ|に披露)|(歌|やっ|披露し)(った|た)(の|日)(は|って)?(何日|いつ)/.test(raw)) return true;
+    return /(歌|披露|やっ|演奏)(った|た|われた|されて(い)?た|てた|ってた|って(い)?る|われて(い)?る)(の)?(か|っけ)?[？?]*$|入って(る|た|いる|いた)(の)?(か|っけ)?[？?]*$/.test(raw);
+  },
+};
+export function answerSongInShow(show, perfs, raw) {
+  const target = songInText(raw);
+  if (!target || !perfs.length) return null;
+  const rows = perfs.map((perf) => ({ perf, orders: counted(perf).filter((item) => item.order > 0 && item.songId === target.id).map((item) => item.order) }));
+  const sung = rows.filter((row) => row.orders.length);
+  const dayNumber = (perf) => (show.perfs.length >= 2 ? show.perfs.indexOf(perf) + 1 : 0);
+  const dayName = (perf) => `${dayNumber(perf) ? `${dayNumber(perf)}日目・` : ""}${perf.dayLabel ? `${perf.dayLabel}・` : ""}${formatDate(perf.date)}`;
+  const scope = `${show.title}（曲順が登録されている${perfs.length}公演${perfs.length < show.perfs.length ? "・聞かれた日" : ""}）`;
+  const base = { selectedLiveId: show.key, answerSongId: target.id, evidence: [evidence()] };
+  if (!sung.length) return { ...base, status: "answer", intent: "songInShow", text: `${scope}の曲順の記録では、「${target.title}」は歌われていません（0回）。`, details: rows.map((row) => `${dayName(row.perf)}：歌われていない`) };
+  const lines = rows.map((row) => `${dayName(row.perf)}：${row.orders.length ? `${row.orders.length}回（${row.orders.map((order) => `${order}曲目`).join("・")}）` : "歌われていない"}`);
+  const asksDay = /何日目|どの日|どっちの日|どちらの日|いつの公演|どの公演|何日|いつ/.test(raw) && !/何回|何度/.test(raw);
+  const text = asksDay
+    ? `${show.title}で「${target.title}」が歌われたのは、${sung.map((row) => dayName(row.perf)).join("・")}です（${sung.map((row) => `${row.orders.map((order) => `${order}曲目`).join("・")}`).join("／")}）。`
+    : `${scope}で、「${target.title}」は${rows.length === 1 ? "" : "合わせて"}${sung.reduce((sum, row) => sum + row.orders.length, 0)}回歌われています（${lines.join("、")}）。`;
+  // 日を聞かれたときは、歌われた日だけを詳しくに書く（歌われていない日の日付を答えの中に並べない）
+  return { ...base, status: "answer", intent: "songInShow", subjectPerfId: sung.length === 1 ? sung[0].perf.id : undefined, answerDate: sung.length === 1 ? sung[0].perf.date : undefined, text, details: asksDay ? [] : lines };
+}
+
 export function answerShowSongFilter(show, perfs, raw, memberNames = []) {
   // 【R18】「5周年コンサートだと、ヒロインズは何曲目だった？」：そのライブの公演での、その曲の曲順
   if (/何曲目|何番目/.test(raw)) {

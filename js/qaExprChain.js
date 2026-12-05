@@ -23,7 +23,8 @@ const POINTER_LEAD = /^(じゃあ|では|で|あと|ちなみに)?[、,\s]*(そ�
 const OP_ROUTES = /^(followUp:(resultOp|map|memberChoice|show|showDetail|answerText|eventDetail|anchor|nextAfter|rangeKind|nextRange|setlistSinger)|listOp|frame:(pick|each|sort|ordinal|sameDay)|listThenFilter)/;
 
 // 言い直しの言葉
-const RETRY_LEAD = /^((あー|あ|ああ|えっと|うーん|ん|んー)?[、,\s]*(やっぱり|やっぱ|じゃなくて|そうじゃなくて|そっちじゃなくて|ごめん|ごめんなさい|いや|違う|ちがう|違った|訂正(して)?)[、,\s]*)+/;
+// 【R27】「条件を変えて、〜だと？」も言い直しの頭
+const RETRY_LEAD = /^((あー|あ|ああ|えっと|うーん|ん|んー)?[、,\s]*(やっぱり|やっぱ|じゃなくて|そうじゃなくて|そっちじゃなくて|ごめん|ごめんなさい|いや|違う|ちがう|違った|訂正(して)?|条件を?(変えて|かえて|変更して|入れ替えて|入れかえて)|今度は)[、,\s]*)+/;
 const CHANGE_VERB = /(に|へ)(変え|かえ|替え|変更し|入れ替え|入れかえ|差し替え|差しかえ|置き換え|置きかえ)(て|たら|ると|た場合|てみて|てみたら|れば)?/;
 // 「じゃあ2023年だとどうなる？」：値だけを言って、前の流れで答え直してほしい言い方
 const VALUE_ONLY_TAIL = /^(じゃあ|では|なら|それなら)?[、,\s]*(.{2,12}?)(だと|だったら|なら|の場合)(どうなる|どう|は)?[？?]?$/;
@@ -35,7 +36,8 @@ const SLOT_OF_WORD = { 発売年: "year", 年: "year", メンバー: "member", �
 const KANJI_NUM = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, ひと: 1, ふた: 2 };
 // 値の種類（読み方）。year は「年の言い方」（2024年以降・2020年代）ごと
 const VALUE_TYPES = [
-  { type: "year", re: /(20\d{2})年(代|以降|以前|から|まで|より前|より後|より後ろ)?|今年|去年|昨年|おととし|来年/ },
+  // 【R27】生まれ年（1990年代）も年の値
+  { type: "year", re: /((?:19|20)\d{2})年(代|以降|以前|から|まで|より前|より後|より後ろ)?|今年|去年|昨年|おととし|来年/ },
   { type: "count", re: /([0-9]+|[一二三四五六七八九十]|ふた|ひと)(人|り)(?!目|め|組)/ },
   { type: "blood", re: /(AB|A|B|O)型/ },
   { type: "day", re: /DAY\s*[0-9]|[0-9]日目|初日|最終日|千秋楽/i },
@@ -67,7 +69,7 @@ function yearParts(token, today) {
   if (/去年|昨年/.test(token)) return { year: thisYear ? thisYear - 1 : null, tail: "" };
   if (/おととし/.test(token)) return { year: thisYear ? thisYear - 2 : null, tail: "" };
   if (/来年/.test(token)) return { year: thisYear ? thisYear + 1 : null, tail: "" };
-  const match = /(20\d{2})年(.*)$/.exec(token);
+  const match = /((?:19|20)\d{2})年(.*)$/.exec(token);
   return match ? { year: Number(match[1]), tail: match[2] ?? "" } : { year: null, tail: "" };
 }
 
@@ -207,6 +209,10 @@ export function readRebuildRequest(rawText, chain, tools) {
     later.text = later.text
       .replace(/その([0-9]+|[二三四五六七八九十])(曲|人|件|作|つ|本|公演|枚|回)(の中|のうち|で|から|の)?/, (whole, n, unit, particle) => (particle === "で" || particle === "から" || particle === "の" ? `その中${particle}` : "その中"))
       .replace(/^(じゃあ|では)?[、,\s]*([0-9]+)(曲|人|件|つ|公演)の(中|うち)/, "その中");
+  }
+  // 【R27】「表題曲を出し直して」「一覧で出して」：一覧を求めているときは、最後の「1つ選ぶ」段（一番早い・どっち）は答え直さない（入れかえた段より後ろだけ）
+  if (/出し直|並べ直|一覧|リスト|全部|ぜんぶ|全て|すべて/.test(raw)) {
+    while (steps.length - 1 > target.index && steps[steps.length - 1].op && /一番|いちばん|最も|もっとも|どっち|どちら|早い|遅い|早かった|遅かった|最初に|最後に|先に|多い|少ない/.test(steps[steps.length - 1].text)) steps.pop();
   }
   const changed = `「${target.old.token}」を「${replacement}」`;
   const flow = steps.map((entry) => entry.text.replace(/[？?]$/, "")).join("」→「");

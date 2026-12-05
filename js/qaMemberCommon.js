@@ -74,3 +74,48 @@ export function answerMemberCommon(rawText, { memberIds = [], names = [] } = {})
   }
   return null;
 }
+
+// 【R27】名前を挙げずに「同じ（性質）のメンバー同士は？」：今のメンバーを性質の値で分け、2人以上（「3人そろって」なら3人以上）いる組を全部答える
+//  「身長がぴったり同じメンバー同士の組み合わせ」「誕生日が同じ月のメンバー同士」「2000年生まれでそろってる同い年組」「出身の都道府県がかぶってるメンバー」
+const GROUP_WORD = /同士|どうし|組み合わせ|組(み)?|ペア|かぶって|被って|そろって|揃って|同じ|一緒|同い年/;
+export function answerMemberGroups(rawText, { inDialog = false } = {}) {
+  const text = String(rawText ?? "").normalize("NFKC");
+  // 「同士・組み合わせ・ペア・かぶってる・そろってる」のように、組を聞く言い方のときだけ（「同じ月に生まれたメンバーっている？」は会話の前の人と比べる質問のことがある）
+  if (!/同士|どうし|組み合わせ|ペア|[^仕]組|かぶって|被って|そろって|揃って/.test(text) || !/メンバー|人|子|組|誰|だれ|同士|何年/.test(text)) return null;
+  if (inDialog && !/同士|どうし|組み合わせ|ペア|組/.test(text)) return null;
+  // 1人の人・ほかのグループの人・記録と比べる質問（「リーダーと血液型が同じ」「誰かの誕生日とかぶってる」「〜と一緒にラジオ」）は使わない
+  if (/と(血液型|誕生日|出身|身長|星座|メンバーカラー|生まれ|同い年|同じ)|誰か|他に|ほかに|リーダー|≠ME|≒JOY|ノイミー|ニアジョイ|公演|ドーム|ラジオ|日と/.test(text)) return null;
+  // 比べる・数える・ほかの記録の言葉があれば使わない（今までの答え方に任せる）
+  if (/一番|いちばん|最も|より|どっち|どちら|曲|センター|ライブ|CM|番組|ユニット|シングル|卒業|加入|年上|年下|差/.test(text)) return null;
+  const attributes = attributesIn(text.replace(/同い年/, "同い年 生まれ年")).filter((attribute) => attribute.key !== "birthMonthDay" || !/月/.test(text));
+  // 「誕生日が同じ月」は誕生月
+  const attribute = /誕生日[^、。？?]{0,4}同じ月|同じ月/.test(text) ? ATTRIBUTES.find((entry) => entry.key === "birthMonth") : attributes.length === 1 ? attributes[0] : null;
+  if (!attribute) return null;
+  const minSize = /([3３三])人(そろって|揃って|以上|も)/.test(text) ? 3 : 2;
+  const year = /((?:19|20)\d{2})年(生まれ)?/.exec(text)?.[1];
+  const pool = MEMBERS.filter((member) => member.status !== MEMBER_STATUS.GRADUATED && attribute.value(member) !== null && attribute.value(member) !== undefined);
+  const groups = new Map();
+  pool.forEach((member) => {
+    const value = attribute.value(member);
+    groups.set(value, [...(groups.get(value) ?? []), member]);
+  });
+  let hits = [...groups.entries()].filter(([, members]) => members.length >= minSize);
+  if (year && attribute.key === "birthYear") hits = hits.filter(([value]) => String(value) === year);
+  // 値を言ったとき（「O型同士」「1月生まれ同士」）は、その値の組だけ
+  const valueSaid = hits.filter(([value]) => { const shown = attribute.show(value).replace(/出身$|生まれ$|^誕生日|^メンバーカラー/g, ""); return shown && text.includes(shown); });
+  if (valueSaid.length) hits = valueSaid;
+  if (!hits.length) return { status: "answer", intent: "memberGroups", text: `今のメンバーで、${attribute.label}が同じ人${minSize >= 3 ? "が3人以上いる組" : "の組"}はありません（登録上）。`, details: [], evidence: [{ label: "メンバーのプロフィール", checkedAt: null, urls: [] }], answerMemberIds: [], candidates: [], links: [], related: [] };
+  hits.sort((a, b) => String(a[0]).localeCompare(String(b[0]), "ja", { numeric: true }));
+  const ids = hits.flatMap(([, members]) => members.map((member) => member.id));
+  return {
+    status: "answer",
+    intent: "memberGroups",
+    text: `今のメンバーで${attribute.label}が同じなのは、${hits.map(([value, members]) => `${attribute.show(value)}の${members.map((member) => member.name).join("・")}`).join("、")}です。`,
+    details: [`${attribute.label}が登録されている今のメンバー${pool.length}人で比べました。`],
+    answerMemberIds: ids,
+    refs: ids.map((id) => ({ type: "member", id })),
+    evidence: [{ label: "メンバーのプロフィール", checkedAt: null, urls: [] }],
+    candidates: [], links: [], related: [],
+  };
+}
+

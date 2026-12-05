@@ -45,11 +45,11 @@ import { detectEventQuery, answerEventQuery, findEventAlias, containsWord, isOth
 // 【2026-12-02 R14】条件を組み合わせた質問（一番・どっち・一覧・年で絞る）と、会話の続き
 import { answerStructuredQuestion } from "./qaStructured.js";
 import { answerSetlistQuestion, answerSetlistForPerformances, answerShowSongFilter, setlistPerformanceLabel, setlistPerformanceTitle } from "./qaSetlist.js";
-import { findUnhandledCondition, findUncoveredCondition, findAnswerTypeMismatch, findBroadIntentLeftover } from "./qaGuards.js";
+import { findUnhandledCondition, findUncoveredCondition, findAnswerTypeMismatch, findBroadIntentLeftover, MEMBER_ATTRIBUTE_WORDS } from "./qaGuards.js";
 import { LIVE_SHOWS } from "./qaLiveShows.js";
 const LIVE_SHOWS_FOR_QA = () => LIVE_SHOWS;
 import { setBoundShow } from "./qaLiveShows.js";
-import { setSetlistFilterToday, singersInNote, answerSoloCovers, expandLiveShortNames } from "./qaSetlist.js";
+import { setSetlistFilterToday, singersInNote, answerSoloCovers, expandLiveShortNames, answerSongInShow, SONG_IN_SHOW_ASK } from "./qaSetlist.js";
 import { answerReleaseQuestion } from "./qaRelease.js";
 import { answerBeginnerQuestion } from "./qaBeginner.js";
 import { answerRoleQuestion } from "./qaRoles.js";
@@ -72,7 +72,7 @@ import { GROUP_INFO } from "./data/groupInfo.js";
 import { answerSongConditions, answerSalesConditions, extractSongConstraints } from "./qaSongFilter.js";
 import { canonicalizeQuestion, readTitleContains } from "./qaFrame.js";
 import { readTopicShift, readUnresolvedPointer } from "./qaTopicShift.js";
-import { answerMvQuestion, MV_WORD, readMvRelation, filterSongsByMvRelation, mvRelationLine, MV_RELATION_LABELS, MV_LEDGER_EVIDENCE } from "./qaMv.js";
+import { answerMvQuestion, MV_WORD, readMvRelation, filterSongsByMvRelation, mvRelationLine, MV_RELATION_LABELS, MV_LEDGER_EVIDENCE, mvPublishedAt, answerMvPlace } from "./qaMv.js";
 import { readArithFrame, answerArithFrame, rewriteYearHop, readAggregate, answerAggregate } from "./qaArith.js";
 import { resolveSortList, resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty, resolveSuperlativeThenAsk, rewriteWithPreviousSubject, resolveEachOfList, resolvePerformancePick } from "./qaDialogFrame.js";
 import { answerCompareNamed, readCompareAttribute, compareTwo, splitSortClause, sortMembersByAttribute } from "./qaCompare.js";
@@ -96,8 +96,8 @@ import { answerSeichiOverseas } from "./qaSeichiOverseas.js";
 import { deriveAnswerSources } from "./qaSources.js";
 import { answerStatusQuestion, readStatusAsk, statusLeadForRefs } from "./qaStatus.js";
 import { answerSeichiQuestion, resolvePlacePointer } from "./qaSeichiAsk.js";
-import { answerMemberCommon } from "./qaMemberCommon.js";
-import { answerMemberSetQuestion } from "./qaMemberSets.js";
+import { answerMemberCommon, answerMemberGroups } from "./qaMemberCommon.js";
+import { answerMemberSetQuestion, answerJointRecords } from "./qaMemberSets.js";
 import { findClausePivots, resolveClauseChain, askedKindOfPivots, providesKind } from "./qaClauseChain.js";
 import { answerLiveFact } from "./qaRecords.js";
 import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList, answerSongPositionPerformances } from "./qaSetlistRel.js";
@@ -424,6 +424,24 @@ export function parseQuestion(rawText) {
         entities.push(found);
         memberGroups.push(found);
       }
+    });
+  }
+  // 【R27】名前だけの呼び方（1文字の名「瞳」・ふつうの言葉と同じ読みの名をカタカナで書いた「アンナ」「サナ」）：
+  // 名前の前後が区切り（文の頭・と・、・が・は など／と・が・の・は・って・だと・じゃ・ちゃん など）のときだけ、その人
+  {
+    const text = raw.normalize("NFKC");
+    const toKatakana = (value) => value.replace(/[ぁ-ゖ]/g, (char) => String.fromCharCode(char.charCodeAt(0) + 0x60));
+    MEMBERS.forEach((member) => {
+      const parts = QA_MEMBER_NAME_PARTS[member.id] ?? {};
+      if (entities.some((entity) => entity.kind === "member" && entity.ids.includes(member.id))) return;
+      const forms = [];
+      if (parts.given && [...parts.given].length === 1) forms.push(parts.given);
+      if (parts.givenReading && !parts.givenReadingSafe) forms.push(toKatakana(parts.givenReading));
+      const form = forms.find((candidate) => new RegExp(`(^|[と、,はがでもの\s「『（(])${candidate}(?=と|が|の|は|って|も|だと|じゃ|で|、|,|に|を|ちゃん|さん|[？?]|$)`).test(text));
+      if (!form) return;
+      const found = { kind: "member", ids: [member.id], start: 0, end: 0, term: normalizeTerm(form) };
+      entities.push(found);
+      memberGroups.push(found);
     });
   }
   // 【R14】別名（「お姫様」）が、ほかの曲の名前の頭にもなっているとき：どちらか決めない（候補を出す）
@@ -2745,6 +2763,15 @@ function decide(parsed, today) {
       if (live && live.status !== QA_STATUS.UNKNOWN) return result(live.status, live.intent, live);
     }
   }
+  // 【R27】ライブが決まる質問で、1曲がそのライブで何回・どの日に歌われたか・歌われたか（テレビの回数で答えない）
+  if (song && parsed.songIds.length === 1 && SONG_IN_SHOW_ASK.test(parsed.raw.normalize("NFKC")) && !/テレビ|TV|番組|地上波|Mステ|紅白|MV|ミュージックビデオ|CD|シングル|アルバム|収録/i.test(parsed.raw) && /ライブ|公演|コンサート|周年|ツアー|DAY|日目|初日|最終日|武道館|アリーナ|スタジアム|ドーム|卒コン/i.test(parsed.raw)) {
+    const { shows, terms } = matchLiveShows(parsed.raw.normalize("NFKC").split(song.title).join(" "), { year: parsed.year ?? null });
+    if (shows.length === 1) {
+      const selection = selectShowPerformances(shows[0], parsed.raw, { venueTerms: terms });
+      const live = selection.perfs.length ? answerSongInShow(shows[0], selection.perfs, parsed.raw.normalize("NFKC")) : null;
+      if (live) return result(live.status, live.intent, live);
+    }
+  }
   // 【R18】ライブで歌った曲の条件（「〜と共演した曲」「2回歌った曲」「〜日目だけの曲」）：ライブが1つに決まれば、予定の検索より先に
   if (!song && /曲/.test(parsed.raw) && /共演|一緒に|コラボ|2回|二回|だけ|しか|歌わなかった|歌ってない|やらなかった|両方|どちらも|両日/.test(parsed.raw) && /ライブ|公演|コンサート|周年|ツアー|フェス|DAY|日目|武道館|アリーナ|スタジアム|ドーム|国立/i.test(parsed.raw)) {
     const { shows, terms } = matchLiveShows(parsed.raw, { year: parsed.year ?? null, memberNames: parsed.memberIds.map(nameOf) });
@@ -2874,7 +2901,8 @@ function decide(parsed, today) {
   if (bonusKeyword && !has("musicTv")) return answerBonus(parsed);
   // 【R16】曲を歌っている人（「Sweetest girlって誰が歌ってるの？」）：ユニット曲の歌唱メンバー・全員曲
   if (song && /誰のソロ|誰の(ユニット|曲)(なの|\?|？|$)|歌って(い)?るのは[？?]?$|歌って(い)?る(人|メンバー)は[？?]?$|誰が歌|歌ってる(の)?(は|って)?誰|歌って(い)?る(の)?(は|って)?誰|歌唱(メンバー)?(は|って)?誰|誰が歌唱|メンバーは誰|歌って(い)?る(メンバー|人)|歌唱メンバー|何人で歌/.test(parsed.raw) && !matchLiveShows(parsed.raw.replace(song.title, " ")).shows.length) {
-    if ((song.members ?? []).length) return result(QA_STATUS.ANSWER, "songSingers", { answerMemberIds: song.members.map((name) => MEMBERS.find((member) => member.name === name)?.id).filter(Boolean), answerSongId: song.id, text: /何人/.test(parsed.raw) ? `「${song.title}」は${song.members.length}人で歌う曲です（歌唱メンバーの登録：${song.members.join("・")}）。` : `「${song.title}」の歌唱メンバー（登録）は、${song.members.join("・")}です。`, details: [`${song.category}・${song.single}`, song.center?.length ? `センター：${song.center.join("・")}` : null].filter(Boolean), evidence: [songEvidence()], links: [songLink(song.id)], answerSongId: song.id });
+    // 【R27】歌っている人を一覧にもする（次の「今もいるメンバーだけにすると？」「その中で一番年上は？」で絞れるように）
+    if ((song.members ?? []).length) return result(QA_STATUS.ANSWER, "songSingers", { answerMemberIds: song.members.map((name) => MEMBERS.find((member) => member.name === name)?.id).filter(Boolean), answerSongId: song.id, resultSet: song.members.length >= 2 ? makeResultSet("member", `「${song.title}」を歌っているメンバー`, memberItems(song.members.map((name) => MEMBERS.find((member) => member.name === name)).filter(Boolean)), "given") : null, text: /何人/.test(parsed.raw) ? `「${song.title}」は${song.members.length}人で歌う曲です（歌唱メンバーの登録：${song.members.join("・")}）。` : `「${song.title}」の歌唱メンバー（登録）は、${song.members.join("・")}です。`, details: [`${song.category}・${song.single}`, song.center?.length ? `センター：${song.center.join("・")}` : null].filter(Boolean), evidence: [songEvidence()], links: [songLink(song.id)], answerSongId: song.id });
     const atRelease = song.releaseDate ? MEMBERS.filter((member) => member.joinDate && member.joinDate <= song.releaseDate && (!member.graduationDate || member.graduationDate > song.releaseDate)) : [];
     if (song.category === CATEGORY.GROUP_SONG || song.category === CATEGORY.TITLE_TRACK) return result(QA_STATUS.ANSWER, "songSingers", { text: `「${song.title}」は${song.category}で、発売当時のメンバー全員${atRelease.length ? `（${atRelease.length}人）` : ""}で歌う曲です（歌唱メンバーの一覧は登録していません。人数は、発売の日に＝LOVE にいたメンバーを加入日・卒業日から数えたもの）。`, details: [song.center?.length ? `センター：${song.center.join("・")}` : null].filter(Boolean), evidence: [songEvidence()], links: [songLink(song.id)], answerSongId: song.id });
   }
@@ -3461,6 +3489,7 @@ function arithTools(conversation, today) {
   return {
     today,
     ask: (text) => answerQuestion(text, { today, conversation: scratch(), noArith: true, noReplyTail: true }),
+    songTitle: (songId) => SONG_BY_ID.get(songId)?.title ?? null,
     // 「その日」：すぐ前の答えの日付だけ（すぐ前の答えに日付が無ければ、もっと前の日付は使わない）
     lastDate: () => (turns[0]?.status === QA_STATUS.ANSWER ? turns[0].answerDate ?? null : null),
     lastMembers: () => {
@@ -3598,12 +3627,30 @@ function resolveFollowUp(parsed, conversation) {
       if (perf) return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "performanceWhen", { text: `${formatQaDate(perf.date)}の${perf.title}${perf.dayLabel ? `（${perf.dayLabel}）` : ""}${perf.venue ? `（${perf.venue}）` : ""}です。`, subjectPerfId: perf.id, subjectDate: perf.date, refs: [{ type: "date", id: perf.date }], contextNote: "前の答えの公演について答えています。" }) };
     }
   }
+  // 【R27】「その1998年生まれの2人は、それぞれ出身どこ？」：前の人の一覧を、「それぞれ」の前の条件で絞ってから、1人ずつ同じことを聞く
+  const eachAfter = /^(.{2,30}?)[、,\s]*(それぞれ|1人ずつ|一人ずつ|各自)(の|は|って)?[、,\s]*(.{2,})$/.exec(parsed.raw.normalize("NFKC").trim());
+  if (eachAfter && conversation.lastResultSet?.type === "member" && MEMBER_ATTRIBUTE_WORDS.test(eachAfter[4]) && !parsed.memberIds.length) {
+    const set = conversation.lastResultSet;
+    const op = detectResultOp(`その中で${eachAfter[1].replace(/^(じゃあ|では|あと)?[、,\s]*(その|この)/, "")}は？`, set, { memberIds: [], year: null, hasOtherEntity: false });
+    const narrowed = op && (op.terms?.length || op.dateCompare || op.year) ? applyResultOp(set, op).items : set.items;
+    // 生まれ年（「1998年生まれの」）：その年に生まれた人
+    const bornYear = /((?:19|20)\d{2})年生まれ/.exec(eachAfter[1])?.[1];
+    const picked = (bornYear ? set.items.filter((entry) => String(entry.date ?? "").startsWith(bornYear)) : narrowed).map((entry) => entry.id).filter((id) => nameOf(id));
+    if (picked.length >= 1 && picked.length <= 6) return { kind: "map", items: picked.map((id) => ({ id, name: nameOf(id), text: `${nameOf(id)}の${eachAfter[4]}` })), note: `前の答えの一覧（${set.label}）の${picked.map(nameOf).join("・")}について、1人ずつ答えています。` };
+  }
   // 【R18】「それぞれの配信日は？」：前の答えの一覧（曲・人、6件まで）の1件ずつに同じことを聞いてまとめる
   const eachAsk = /^(じゃあ|では)?[、,\s]*(それぞれ|各曲|1曲ずつ|一曲ずつ|1人ずつ|一人ずつ)(の|は|って)[、,\s]*(.{2,})$/.exec(parsed.raw.normalize("NFKC").trim());
   if (eachAsk && ["song", "member"].includes(conversation.lastResultSet?.type) && conversation.lastResultSet.items.length >= 2 && conversation.lastResultSet.items.length <= 6) {
     const set = conversation.lastResultSet;
     const items = set.items.map((entry) => (set.type === "song" ? { id: entry.songId ?? entry.id, type: "song", name: `「${SONG_BY_ID.get(entry.songId ?? entry.id)?.title ?? entry.label}」` } : { id: entry.id, type: "member", name: nameOf(entry.id) ?? entry.label })).filter((entry) => entry.name);
     return { kind: "map", items: items.map((entry) => ({ ...entry, text: `${entry.name}の${eachAsk[4]}` })), resultSet: set, note: `前の答えの一覧（${set.label}）の${items.length}件について、1件ずつ答えています。` };
+  }
+  // 【R27】ライブ・公演の一覧（2〜8件）の「それぞれの会場は？」「それぞれいつ？」：一覧の項目の会場・日付を並べる
+  if (["live", "performance"].includes(conversation.lastResultSet?.type) && conversation.lastResultSet.items.length >= 2 && conversation.lastResultSet.items.length <= 8 && /それぞれ|各|全部の|1つずつ|ひとつずつ/.test(parsed.raw) && /会場|どこ|場所|いつ|日程|日付|何日/.test(parsed.raw) && !parsed.entities.length) {
+    const set = conversation.lastResultSet;
+    const asksPlace = /会場|どこ|場所/.test(parsed.raw);
+    const lines = set.items.map((entry) => `${entry.label}：${asksPlace ? (entry.venue || (LIVE_EVENTS.find((event) => event.id === entry.id)?.venues ?? []).map((venue) => venue.name).join("・") || "登録されていません") : formatResultDate(entry.date) || "登録されていません"}`);
+    return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "resultEach", { text: lines.join("。") + "。", details: [], contextNote: `前の答えの一覧（${set.label}）の${set.items.length}件の${asksPlace ? "会場" : "日付"}を並べています。` }) };
   }
   // 【R18】「その映像の1曲目は？」：前の答えの曲の並び（映像・収録曲の順）の N 番目
   const nthOfList = /(その|この)(映像|一覧|リスト|中|収録曲|ディスク|Blu-ray|DVD)の?((\d{1,2})曲目|最初の曲|最後の曲)/i.exec(parsed.raw.normalize("NFKC"));
@@ -3612,6 +3659,83 @@ function resolveFollowUp(parsed, conversation) {
     const rest = parsed.raw.normalize("NFKC").slice(nthOfList.index + nthOfList[0].length).replace(/^(は|って)?[？?]?$/, "");
     const op = detectResultOp(`${pickText}は？`, conversation.lastResultSet, { memberIds: [], year: null, hasOtherEntity: false });
     if (op?.pick) return { kind: "resultOp", op: { ...op, raw: `${pickText}${rest ? `の${rest}` : "は？"}` } };
+  }
+  // 【R27】前の答えの曲（2〜8曲）を MV の公開日で比べて選ぶ（「挙がった2曲のMV、公開日が早かったのはどっち？」「残った2曲、YouTubeにMVが出たのはどっちが先？」）
+  // 「早いほうのセンターは？」のように選んだ曲について続けて聞いていれば、その曲の質問として聞き直す
+  const mvCompare = readMvCompareAsk(parsed.raw);
+  const mvPoolAll = mvCompare && !parsed.songIds.length ? recentSongPool(conversation) : [];
+  // 「その3曲で」と数を言ったのに、前の一覧の数が違えば、指す一覧が違う（使わない）
+  const statedSongs = /([0-9]+|[二三四五六七八九])曲/.exec(parsed.raw.normalize("NFKC"))?.[1];
+  const mvPool = statedSongs && Number(statedSongs.replace(/[二三四五六七八九]/, (c) => "二三四五六七八九".indexOf(c) + 2)) !== mvPoolAll.length ? [] : mvPoolAll;
+  if (mvCompare && mvPool.length >= 2 && mvPool.length <= 8) {
+    const rows = mvPool.map((id) => ({ id, date: mvPublishedAt(id) })).filter((row) => row.date);
+    if (rows.length >= 1) {
+      const sorted = rows.slice().sort((a, b) => a.date.localeCompare(b.date) * (mvCompare.dir === "early" ? 1 : -1));
+      const best = sorted[0];
+      const tie = sorted.filter((row) => row.date === best.date);
+      const song = SONG_BY_ID.get(best.id);
+      const note = `前の答えの曲（${mvPool.map((id) => `「${SONG_BY_ID.get(id)?.title ?? id}」`).join("・")}）を、MV の公開日（公式 YouTube）で比べました。`;
+      const missing = mvPool.filter((id) => !rows.some((row) => row.id === id));
+      if (tie.length === 1 && song) {
+        if (mvCompare.tail) return { kind: "rewrite", texts: [`${song.title}の${mvCompare.tail}`], note: `${note}${mvCompare.dir === "early" ? "早い" : "遅い"}ほうは「${song.title}」（${formatQaDate(best.date)}公開）です。` };
+        return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "mvPublishedCompare", { text: `MV の公開が${mvCompare.dir === "early" ? "早い" : "遅い"}のは「${song.title}」です（${formatQaDate(best.date)}公開）。`, details: [`比べた曲：${mvPool.length}曲（MV の公開日が登録されている${rows.length}曲の中で${mvCompare.dir === "early" ? "一番早い" : "一番遅い"}）`], answerSongId: song.id, answerDate: best.date, refs: [{ type: "song", id: song.id }], contextNote: note, evidence: [MV_LEDGER_EVIDENCE()] }) };
+      }
+    }
+  }
+  // 【R27】前の答えの CD（シングル）の一覧を、売上・順位で比べて選ぶ（「その中で売上が一番多かったのは？」「オリコンの順位が一番高いのは？」）
+  if (conversation.lastResultSet?.type === "work" && conversation.lastResultSet.items.length >= 2 && /売上|売り上げ|売れ|初週|セールス|ビルボード|Billboard|オリコン|順位|最高位/i.test(parsed.raw) && /一番|いちばん|最も|どっち|どちら|多|少|高|低|上|下/.test(parsed.raw) && !parsed.workIds.length) {
+    const set = conversation.lastResultSet;
+    const byRank = /順位|最高位|何位/.test(parsed.raw) && !/売上|売り上げ|売れ|セールス|枚/.test(parsed.raw);
+    const fewest = byRank ? /低|下/.test(parsed.raw) : /少/.test(parsed.raw);
+    const rows = set.items.map((entry) => ({ entry, row: CD_SALES_SINGLES.find((sales) => sales.workId === entry.id) })).map(({ entry, row }) => ({ entry, value: byRank ? row?.oriconPeak?.rank ?? null : row?.billboardFirstWeek?.copies ?? null })).filter((item) => Number.isFinite(item.value));
+    if (rows.length >= 2) {
+      const better = (a, b) => (byRank ? (fewest ? b.value - a.value : a.value - b.value) : fewest ? a.value - b.value : b.value - a.value);
+      const sorted = rows.slice().sort(better);
+      if (sorted[0].value !== sorted[1].value) {
+        const work = WORK_BY_ID.get(sorted[0].entry.id);
+        const label = byRank ? `オリコン週間の最高順位が${fewest ? "一番低い" : "一番高い"}` : `Billboard JAPAN の初週売上が${fewest ? "一番少ない" : "一番多い"}`;
+        return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "resultPick", { text: `${label}のは、${sorted[0].entry.label}です（${byRank ? `${sorted[0].value}位` : `${sorted[0].value.toLocaleString("ja-JP")}枚`}）。`, details: [`比べた作品：${rows.length}作（${set.label}）`], subjectWorkId: work?.workId ?? null, refs: work ? [{ type: "work", id: work.workId }] : [], contextNote: `前の答えの一覧（${set.label}）を、${byRank ? "オリコン週間の最高順位" : "Billboard JAPAN の初週売上"}で比べました。`, evidence: [{ label: "CD の売上・順位の記録", checkedAt: CD_SALES_CHECKED_AT ?? null, urls: [] }] }) };
+      }
+    }
+  }
+  // 【R27】前の答えの曲（2〜6曲）の「それぞれのセンター」「センターはそれぞれ誰」：1曲ずつ答える（文の頭の「それぞれ」でなくても）
+  const eachCenter = /それぞれ|各曲|1曲ずつ|一曲ずつ/.test(parsed.raw) && /センター/.test(parsed.raw) && /誰|だれ|教えて|[？?]$/.test(parsed.raw) && !parsed.songIds.length && !parsed.memberIds.length && !MEMBER_ATTRIBUTE_WORDS.test(parsed.raw.replace(/センター/g, "")) ? recentSongPool(conversation) : [];
+  const statedEach = /([0-9]+|[二三四五六])曲/.exec(parsed.raw.normalize("NFKC"))?.[1];
+  if (eachCenter.length >= 2 && eachCenter.length <= 6 && (!statedEach || Number(statedEach.replace(/[二三四五六]/, (c) => "二三四五六".indexOf(c) + 2)) === eachCenter.length)) {
+    const songs = eachCenter.map((id) => SONG_BY_ID.get(id)).filter(Boolean);
+    return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "centerOfSongs", { text: songs.map((song) => `「${song.title}」のセンターは${(song.center ?? []).join("・") || "登録されていません"}です。`).join(" "), answerMemberIds: [...new Set(songs.flatMap((song) => (song.center ?? []).map((name) => MEMBERS.find((member) => member.name === name)?.id)).filter(Boolean))], refs: songs.map((song) => ({ type: "song", id: song.id })), resultSet: makeResultSet("song", `前の答えの曲（${songs.length}曲）`, songItems(songs), "given"), contextNote: `前の答えの曲（${songs.map((song) => `「${song.title}」`).join("・")}）のセンターを1曲ずつ答えています。`, evidence: [songEvidence()] }) };
+  }
+  // 【R27】前の曲の一覧のうち、MV の撮影場所がアプリで分かる曲（「いま挙がった曲のうち、MVの撮影場所まで分かるのはどれ？」）
+  if (conversation.lastResultSet?.type === "song" && conversation.lastResultSet.items.length >= 2 && /撮影場所|撮影地|ロケ地|撮った場所/.test(parsed.raw) && /分かる|わかる|登録|載って|ある/.test(parsed.raw) && /うち|中|どれ|挙が|並ん/.test(parsed.raw) && !parsed.songIds.length) {
+    const set = conversation.lastResultSet;
+    const ids = set.items.map((entry) => entry.songId ?? entry.id).filter((id) => SONG_BY_ID.has(id));
+    const known = ids.filter((id) => answerMvPlace(id)?.status === QA_STATUS.ANSWER);
+    const songs = known.map((id) => SONG_BY_ID.get(id));
+    return { kind: "answerText", answer: songs.length
+      ? result(QA_STATUS.ANSWER, "resultFilter", { guarded: true, text: `前の答えの一覧（${set.label}）のうち、MV の撮影地がアプリ（聖地巡礼の記録）で分かるのは、${songs.map((song) => `「${song.title}」`).join("・")}です。`, resultSet: songs.length >= 2 ? makeResultSet("song", `${set.label}のうち MV の撮影地が分かる曲`, songItems(songs), "given") : null, answerSongId: songs.length === 1 ? songs[0].id : null, contextNote: `前の答えの一覧（${set.label}）の曲を、MV の撮影地の記録で絞りました。` })
+      : notFound("resultFilter", `前の答えの一覧（${set.label}）には、MV の撮影地がアプリで分かる曲はありません。`, { reason: "noData", guarded: true }) };
+  }
+  // 【R27】前の曲の一覧を人ごとに数える（「そのうち2曲もソロを持ってるのは誰？」「その中で一番多くセンターをやってるのは誰？」）
+  const perMemberRaw = parsed.raw.normalize("NFKC");
+  const perMemberN = /([0-9]+|[二三四五])曲(も|以上)/.exec(perMemberRaw);
+  const perMemberMost = /(一番|いちばん|最も|もっとも)(多く|たくさん)|最多/.test(perMemberRaw);
+  if (conversation.lastResultSet?.type === "song" && conversation.lastResultSet.items.length >= 2 && !parsed.memberIds.length && (perMemberN || perMemberMost) && /誰|だれ|どの(人|子|メンバー)|メンバー(は|って)|人(は|って)/.test(perMemberRaw) && /その|この|うち|中|挙が|並ん/.test(perMemberRaw)) {
+    const role = /センター/.test(perMemberRaw) ? "center" : "singer";
+    const counts = new Map();
+    conversation.lastResultSet.items.forEach((entry) => {
+      const song = SONG_BY_ID.get(entry.songId ?? entry.id);
+      const names = role === "center" ? (song?.center ?? []).filter((name) => name !== "全員") : (song?.members ?? []);
+      names.forEach((name) => counts.set(name, (counts.get(name) ?? 0) + 1));
+    });
+    const need = perMemberN ? Number(String(perMemberN[1]).replace(/[二三四五]/, (c) => "二三四五".indexOf(c) + 2)) : Math.max(0, ...counts.values());
+    const hits = [...counts.entries()].filter(([, n]) => n >= need && n > 0);
+    if (counts.size && need > 0) {
+      const set = conversation.lastResultSet;
+      const roleLabel = role === "center" ? "センター" : "歌唱メンバー";
+      return { kind: "answerText", answer: hits.length
+        ? result(QA_STATUS.ANSWER, "resultMemberCount", { text: `前の答えの一覧（${set.label}）で、${roleLabel}として${perMemberN ? `${need}曲以上` : "一番多く"}入っているのは、${hits.map(([name, n]) => `${name}（${n}曲）`).join("・")}です。`, answerMemberIds: hits.map(([name]) => MEMBERS.find((member) => member.name === name)?.id).filter(Boolean), contextNote: `前の答えの一覧（${set.label}）の曲を、${roleLabel}の人ごとに数えました。` })
+        : notFound("resultMemberCount", `前の答えの一覧（${set.label}）に、${roleLabel}として${need}曲以上入っている人はいません。`, { reason: "noData" }) };
+    }
   }
   // 【R18】前の答えの曲の一覧の中で、テレビで歌った回数で選ぶ（「その中で、テレビでいちばん多く歌われたのは？」）
   if (conversation.lastResultSet?.type === "song" && conversation.lastResultSet.items.length >= 2 && !parsed.songIds.length && (/その中|そのうち|この中|それらの|中で|うち/.test(parsed.raw) || (conversation.lastResultSet.items.length === 2 && /どっち|どちら/.test(parsed.raw)))) {
@@ -3625,7 +3749,8 @@ function resolveFollowUp(parsed, conversation) {
   const lastTurn = (conversation.dialog?.turns ?? []).find((turn) => turn.status === QA_STATUS.ANSWER) ?? null;
   const dayRaw = parsed.raw.normalize("NFKC");
   // 【R18】前の答えの日にライブがあり、「会場はどこ？」とだけ聞かれた：その日のライブの会場
-  if (lastTurn?.answerDate && !parsed.entities.length && normalizeTerm(dayRaw).length <= 12 && /会場|どこで(やっ|開催)|場所は/.test(dayRaw)) {
+  // 【R27】「その曲のMVの撮影場所は？」は MV の撮影地（ライブの会場ではない）
+  if (lastTurn?.answerDate && !parsed.entities.length && normalizeTerm(dayRaw).length <= 12 && /会場|どこで(やっ|開催)|場所は/.test(dayRaw) && !/MV|ミュージックビデオ|撮影|ロケ|聖地/i.test(dayRaw)) {
     const date = lastTurn.answerDate;
     const lives = LIVE_EVENTS.filter((event) => event.startDate <= date && date <= (event.endDate ?? event.startDate));
     const venues = [...new Set(lives.flatMap((event) => (event.venues ?? []).filter((venue) => !venue.date || venue.date === date).map((venue) => venue.name)).filter(Boolean))];
@@ -3842,6 +3967,18 @@ function resolveFollowUp(parsed, conversation) {
     const replaced = base.replace(/(\d{1,2})番目に/, `${rank}番目に`).replace(/一番|いちばん|最も|もっとも/, `${rank}番目に`).replace(/最年長/, `${rank}番目に年上`).replace(/最年少/, `${rank}番目に若い`).replace(/に(に)+/g, "に");
     if (replaced !== base && rank >= 2) return { kind: "rewrite", texts: [replaced], note: `前の質問（${rankTurn.question}）の${rank}番目を答えています。` };
   }
+  // 【R27】「逆に一番少ないのは？」「逆は？」：前の質問の「一番〜」を反対の言葉にして聞き直す
+  const reverseAsk = /^(じゃあ|では|なら)?[、,\s]*(逆に|反対に|逆は|反対は)/.exec(parsed.raw.normalize("NFKC").trim());
+  if (reverseAsk && conversation.lastQuestion && !parsed.entities.length) {
+    const previous = conversation.lastQuestion.normalize("NFKC");
+    const PAIRS = [["最年長", "最年少"], ["多い", "少ない"], ["多く", "少なく"], ["高い", "低い"], ["新しい", "古い"], ["早い", "遅い"], ["早く", "遅く"], ["年上", "年下"], ["長い", "短い"], ["大きい", "小さい"]];
+    const pair = PAIRS.find(([a, b]) => previous.includes(a) || previous.includes(b));
+    if (pair && /一番|いちばん|最も|もっとも|最年|多い|少ない|方|ほう|どっち|どちら/.test(previous)) {
+      const [a, b] = pair;
+      const swapped = previous.includes(a) ? previous.split(a).join("\u0000").split(b).join(a).split("\u0000").join(b) : previous.split(b).join(a);
+      if (swapped !== previous) return { kind: "rewrite", texts: [swapped], note: `前の質問（${conversation.lastQuestion}）の反対（${previous.includes(a) ? b : a}）を答えています。` };
+    }
+  }
   // 【R16】年の入れ替え（「2024年のライブ」→「2025年は？」「じゃあ去年は？」）：前の質問の年だけを入れ替える
   const bareYear = /^(じゃあ|じゃ|では|なら|あと)?[、,\s]*((20\d{2})年|今年|去年|昨年|一昨年|来年)(の|は|って|も|なら)*(どう|は)?[？?]?$/.exec(parsed.raw.normalize("NFKC").trim());
   if (bareYear && conversation.lastQuestion && /(20\d{2})年|今年|去年|昨年|一昨年|来年/.test(conversation.lastQuestion)) {
@@ -3899,6 +4036,13 @@ function resolveFollowUp(parsed, conversation) {
     const op = detectResultOp(parsed.raw, conversation.lastResultSet, { memberIds: parsed.memberIds, year: parsed.year ?? null, hasOtherEntity: false });
     if (op?.terms?.length && applyResultOp(conversation.lastResultSet, op).items.length) return { kind: "resultOp", op: { ...op, raw: parsed.raw } };
   }
+  // 【R27】直前の答えが曲を1つ選んだ（人ではない）ときの「そっちのMVのロケ地は？」「そっちのセンターは？」：その曲
+  const lastAnsweredTurn = (conversation.dialog?.turns ?? []).find((turn) => turn.status === QA_STATUS.ANSWER);
+  const lastPickedSong = lastAnsweredTurn && (lastAnsweredTurn.frame?.byKind?.songs ?? []).length === 1 && !(lastAnsweredTurn.frame?.byKind?.members ?? []).length ? lastAnsweredTurn.frame.byKind.songs[0] : null;
+  if (lastPickedSong && SONG_BY_ID.has(lastPickedSong) && !parsed.memberIds.length && !parsed.songIds.length && /^(じゃあ|では)?[、,\s]*(そっち|そちら)(の|は|って)/.test(parsed.raw.normalize("NFKC").trim())) {
+    const song = SONG_BY_ID.get(lastPickedSong);
+    return { kind: "rewrite", texts: [`${song.title}の${parsed.raw.replace(/^.*?(そっち|そちら)(の|は|って)?/, "")}`], note: `前の答えの曲「${song.title}」について答えています。` };
+  }
   const referred = resolveRefFollowUp(parsed, conversation, todayForActivities);
   if (referred) return referred;
   // 【R17】週・月・日の言葉だけ（「先週は？」）：前の質問の週・月・日の言葉を入れ替える
@@ -3927,13 +4071,16 @@ function resolveFollowUp(parsed, conversation) {
   }
   // 【R16】「そのシングルにほかに入ってる曲は？」「そのアルバムの表題曲は？」「そのシングルの表題曲のセンター誰？」：前の答えの作品
   // 前の話題が曲なら、その曲の入っている作品
-  const workOfTopic = conversation.subject?.kind === QA_SUBJECT_KIND.WORK ? WORK_BY_ID.get(conversation.subject.ids?.[0]) : conversation.subject?.kind === QA_SUBJECT_KIND.SONG ? workOfSong(SONG_BY_ID.get(conversation.subject.ids?.[0]) ?? {}) : null;
+  // 【R27】話題が曲・作品でなくても、直前の答えが1曲を選んだ（「テレビでいちばん多く歌った曲」）ときは、その曲の作品
+  const workOfTopic = conversation.subject?.kind === QA_SUBJECT_KIND.WORK ? WORK_BY_ID.get(conversation.subject.ids?.[0]) : conversation.subject?.kind === QA_SUBJECT_KIND.SONG ? workOfSong(SONG_BY_ID.get(conversation.subject.ids?.[0]) ?? {}) : conversation.lastAnswerSongId && (!conversation.subject || conversation.subject.kind === QA_SUBJECT_KIND.MEMBER) ? workOfSong(SONG_BY_ID.get(conversation.lastAnswerSongId) ?? {}) : !conversation.subject && conversation.lastResultSet?.type === "song" && conversation.lastResultSet.items.length === 1 ? workOfSong(SONG_BY_ID.get(conversation.lastResultSet.items[0].songId ?? conversation.lastResultSet.items[0].id) ?? {}) : null;
   if (workOfTopic && /その(シングル|作品|CD|アルバム)|このシングル|このアルバム|同じ(シングル|CD|アルバム|作品)/.test(parsed.raw) && !parsed.songIds.length && !parsed.workIds.length) {
     const work = workOfTopic;
     const titleSong = work ? SONGS.find((song) => song.workId === work.workId && song.category === CATEGORY.TITLE_TRACK) : null;
     const note = work ? `前の答えの${cdBonusWorkLabel(work)}「${work.title}」について答えています。` : "";
     if (work && /表題曲/.test(parsed.raw) && titleSong) return { kind: "rewrite", texts: [/センター/.test(parsed.raw) ? `${titleSong.title}のセンター` : `${titleSong.title}の発売日`], note };
     if (work && /入って|収録|曲は|曲って|曲ある|カップリング/.test(parsed.raw)) return { kind: "rewrite", texts: [`${work.title}の収録曲`], note };
+    // 【R27】「そのシングルのBillboard初週セールス、枚数でいくつ？」：CD の売上・順位は、その作品の質問として聞き直す
+    if (work && /初週|売上|売り上げ|売れ|セールス|枚数|オリコン|ビルボード|Billboard|何位|最高位/i.test(parsed.raw)) return { kind: "rewrite", texts: [`${cdBonusWorkLabel(work)}「${work.title}」の${parsed.raw.normalize("NFKC").replace(/^.*?(その|この|同じ)(シングル|作品|CD|アルバム)(の|って|は|で)?/, "")}`], note };
     if (work && /発売|いつ|何枚目/.test(parsed.raw)) return { kind: "rewrite", texts: [`${work.title}の発売日`], note };
   }
   // 【R16】前の答えの曲順の行の「それ誰が歌ったの？」：その日の歌唱の記録（曲の元の歌唱メンバーではない）
@@ -3953,10 +4100,16 @@ function resolveFollowUp(parsed, conversation) {
     const otherYear = Boolean(yearInRaw && show && !String(show.startDate ?? "").startsWith(yearInRaw) && !String(show.endDate ?? "").startsWith(yearInRaw));
     const namesOther = otherYear || (named.length > 0 && !named.some((entry) => entry.key === show?.key));
     if (show && !namesOther) {
-      const bareDay = dayAsked(raw) && raw.replace(/DAY\s*[12]|[12一二]日目|最終日|初日|昼公演|夜公演|のほう|の方|は|って|[？?\s]/gi, "").length <= 1;
+      // 【R27】「じゃあ2日目は？」「なら初日のほうは？」：頭のつなぎの言葉も外して、日の言葉だけかを見る
+      const bareDay = dayAsked(raw) && raw.replace(/^(じゃあ|じゃ|では|なら|それなら|あと|で|ちなみに)[、,\s]*/, "").replace(/DAY\s*[12]|[12一二]日目|最終日|初日|昼公演|夜公演|のほう|の方|は|って|[？?、,\s]/gi, "").length <= 1;
       const videoFollow = asksShowVideo(raw) || (["showVideo", "liveVideos", "countdown"].includes(conversation.lastIntent) && /いつ|発売日|何日|どの曲|収録|入って/.test(raw));
       // 曲順の一部（何曲目・アンコールなど）を答えたあとの「2日目は？」は、前の質問の日だけを入れ替える（下の 0e）
       const swapDay = bareDay && conversation.lastPerfId && /曲目|最後|ラスト|アンコール|本編|ユニット|メドレー|何曲|オープニング|初披露|一発目/.test(conversation.lastQuestion ?? "");
+      // 【R27】「そのライブまで、今日からあと何日？」「その公演から何日たった？」：日数を聞く続きは、指す言葉をライブの名前にして聞き直す（曲順で答えない）
+      if (/あと何日|まで(あと)?何日|何日後|何日前|何日(たった|経った|経過)|から(今日|今)(で|まで)?何日/.test(raw) && /その(ライブ|公演|コンサート|ツアー)|そこ(まで|から)|それ(まで|から)/.test(raw)) {
+        const replaced = raw.replace(/その(ライブ|公演|コンサート|ツアー)|そこ(?=まで|から)|それ(?=まで|から)/, show.title).replace(/(まで)[、,\s]*今日から/, "$1");
+        return { kind: "rewrite", texts: [replaced], note: `前に選んだライブ「${show.title}」について答えています。` };
+      }
       // ライブの名前・会場・日（「卒コンのタイトルは？」「そのライブの会場は？」「その会場で他にやったライブある？」）
       if (/タイトル|名前|ツアー名|ライブ名|公演名|会場|どこで|どこだ|いつ(だ|やっ|あっ|\?|？|$)|日程|何日/.test(raw) && /その(ライブ|公演|会場|とき|時)|そこ|卒コン|タイトル|会場/.test(raw) && !SHOW_FOLLOW_WORDS.test(raw)) return { kind: "showDetail", key: show.key, venueTerms: conversation.selectedVenueTerms ?? [] };
       if (!(swapDay && !videoFollow) && (videoFollow || dayAsked(raw) || SHOW_FOLLOW_WORDS.test(raw))) return { kind: "show", key: show.key, venueTerms: conversation.selectedVenueTerms ?? [] };
@@ -3987,7 +4140,9 @@ function resolveFollowUp(parsed, conversation) {
     const previous = conversation.lastQuestion.normalize("NFKC");
     const replaced = /(DAY\s*[12]|[12一二]日目|最終日|初日)/i.test(previous) ? previous.replace(/(DAY\s*[12]|[12一二]日目|最終日|初日)/i, dayWord) : `${previous} ${dayWord}`;
     const own = stripFollowUpLead(parsed.raw).replace(/(DAY\s*[12]|[12一二]日目|最終日|初日)/i, "").replace(/のほう|の方|ほう/g, "").replace(/^[のはって]+/, "").replace(/[？?]$/, "").trim();
-    const texts = own.length >= 2 ? [`${setlistPerformanceTitle(conversation.lastPerfId)}の${dayWord}の${own}`] : [replaced];
+    // 【R27】前の質問にライブの名前が無い（「2日目の最後の曲は？」→「じゃあ1日目は？」）ときは、前の公演のライブの名前を頭に足す
+    const replacedWithShow = /ライブ|公演|コンサート|周年|ツアー|ANNIVERSARY|LIVE|TOUR|フェス|武道館|アリーナ|スタジアム|ドーム/i.test(replaced) ? replaced : `${setlistPerformanceTitle(conversation.lastPerfId)}の${replaced}`;
+    const texts = own.length >= 2 ? [`${setlistPerformanceTitle(conversation.lastPerfId)}の${dayWord}の${own}`] : [replacedWithShow];
     return { kind: "rewrite", texts, note: `前の質問の公演の${dayWord}について答えています。` };
   }
   // 0c. セトリの続き（「アンコールは？」「1曲目は？」）
@@ -4602,6 +4757,78 @@ function understoodConditions(parsed, today) {
 }
 
 // 質問に答える。options.today（日付のテスト用）・options.conversation（会話の続き。createQaConversation で作る。無ければ1問ずつ）
+// 【R27】人を言い表す言葉（「最年少メンバー」「リーダー」「一番背が高いメンバー」）が、質問の途中の条件に入っているとき：
+// その言葉だけを先に1問として答え、1人に決まれば名前に置きかえて全体を答える（「最年少メンバーが表題曲でセンターを務めたシングル」）
+const MEMBER_DESCRIPTOR = /(最年少|最年長|一番年下|一番年上|いちばん年下|いちばん年上|一番若い|いちばん若い|一番背が高い|一番背の高い|いちばん背が高い|一番背が低い|一番背の低い|いちばん背が低い|リーダー|キャプテン)(の)?(メンバー|子|人)?(?=が|の|で|は|って|を|に|と|、)/;
+function resolveMemberDescriptor(text, today) {
+  const raw = String(text ?? "").normalize("NFKC");
+  const found = MEMBER_DESCRIPTOR.exec(raw);
+  if (!found) return null;
+  const rest = raw.slice(found.index + found[0].length);
+  // その言葉そのものを聞いている質問（「最年少メンバーは誰？」「最年長メンバーを教えてください」）は今までどおり
+  if (rest.replace(/^(が|の|で|は|って|を|に|と|、)/, "").replace(/(を|は|って|が)?(教えて(ください|ほしい|欲しい)?|知りたい|誰|だれ|ですか|なの|かな|だっけ|になって(い)?る|になった|です)/g, "").replace(/[？?。！!\s]/g, "").length < 5) return null;
+  if (/卒業(した)?メンバー(も|を)?含|元メンバー(も|を)?含|歴代|全員の中で|卒業生/.test(raw) || /一番|いちばん|最年|最も/.test(rest)) return null;
+  // ほかのグループのリーダーなど（「≠MEのリーダー」）は使わない
+  if (/(≠ME|≒JOY|ノイミー|ニアジョイ|ノットイコールミー|ニアリーイコールジョイ)[^、。？?]{0,4}$/i.test(raw.slice(0, found.index))) return null;
+  const inner = answerQuestion(`${found[0]}は誰？`, { today, noDescriptor: true });
+  const ids = [...new Set([inner.answerMemberId, ...(inner.answerMemberIds ?? [])].filter(Boolean))];
+  const named = ids.length ? ids : MEMBERS.filter((member) => String(inner.text ?? "").includes(member.name)).map((member) => member.id);
+  if (inner.status !== QA_STATUS.ANSWER || named.length !== 1) return null;
+  const name = nameOf(named[0]);
+  return { text: `${raw.slice(0, found.index)}${name}${raw.slice(found.index + found[0].length)}`, note: `「${found[0]}」は${name}なので、${name}として答えています。` };
+}
+
+// 【R27】「その締めの曲」「その幕開けの曲」「そのラストの曲」：曲順の位置の言葉で、前の答えの1曲を指す（ほかの公演の曲順を探さない）。
+// 1つの文で続けて聞く読み方（「その幕開けの曲、センターは？」を2段に分ける）より先に、曲名に置きかえる
+function resolvePositionPointer(text, conversation) {
+  const raw = String(text ?? "").normalize("NFKC");
+  const pointer = /(その|この|今の)[、\s]*(締め|締めくくり|しめ|ラスト|最後|トリ|幕開け|オープニング|1曲目|一曲目|頭|1発目|一発目|アンコール(の)?(1曲目|一曲目|最初|最後|ラスト)?)(の|に(歌|やっ|披露し)(った|た))?(曲|ナンバー|歌)/.exec(raw);
+  if (!pointer) return null;
+  // 指した曲についてさらに聞いているときだけ（「その締めの曲は？」だけなら曲順の質問として今までどおり）
+  const after = raw.slice(pointer.index + pointer[0].length);
+  if (!/^(、|,|\s|で|の|は|って|を|が)/.test(after) || !/センター|誰|だれ|発売|MV|ミュージックビデオ|歌って|歌う|何枚目|収録|作詞|作曲|ポジション|カップリング|シングル|いつ|何回|ロケ/.test(after)) return null;
+  const turn = (conversation.dialog?.turns ?? []).find((entry) => entry.status === QA_STATUS.ANSWER);
+  if (!turn) return null;
+  const frameSongs = turn.frame?.byKind?.songs ?? [];
+  const songId = frameSongs.length === 1 ? frameSongs[0] : conversation.lastAnswerSongId ?? null;
+  const song = songId ? SONG_BY_ID.get(songId) : null;
+  if (!song) return null;
+  return { text: `${raw.slice(0, pointer.index)}「${song.title}」${raw.slice(pointer.index + pointer[0].length)}`.replace(/^[、,\s]+/, ""), note: `「${pointer[0]}」は、前の答えの曲「${song.title}」として答えています。` };
+}
+
+// 【R27】都道府県の名前（前の答えの文から県を拾う）
+const PREFECTURE_NAMES = ["北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県", "茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県", "新潟県", "富山県", "石川県", "福井県", "山梨県", "長野県", "岐阜県", "静岡県", "愛知県", "三重県", "滋賀県", "京都府", "大阪府", "兵庫県", "奈良県", "和歌山県", "鳥取県", "島根県", "岡山県", "広島県", "山口県", "徳島県", "香川県", "愛媛県", "高知県", "福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"];
+
+// 【R27】MV の公開日で比べる言い方（「MVの公開が早いのは」「YouTubeにMVが上がったのが早い」「MVが出たのはどっちが先」）。tail：選んだ曲について続けて聞いていること
+function readMvCompareAsk(rawText) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  if (!/MV|ミュージックビデオ|PV/i.test(raw) || !/公開|上が|出た|アップ|解禁|投稿/.test(raw)) return null;
+  const early = /(早|先|古|最初)/.test(raw);
+  const late = /(遅|後|あと|新し|最近)/.test(raw);
+  if (early === late) return null;
+  if (!/どっち|どちら|どれ|ほう|方|一番|いちばん|のは/.test(raw)) return null;
+  const tail = /(ほう|方)(の|は)[、,\s]*([^？?]{2,})/.exec(raw)?.[3]?.replace(/[？?]$/, "").trim() ?? null;
+  return { dir: early ? "early" : "late", tail: tail && /センター|歌|誰|発売|何枚目|収録|ロケ|撮影|メンバー/.test(tail) ? tail : null };
+}
+
+// 【R27】直前の答えの曲（一覧・答えに出た曲）。一覧があれば一覧、無ければ直前のターンの曲
+function recentSongPool(conversation) {
+  if (conversation.lastResultSet?.type === "song" && conversation.lastResultSet.items.length >= 2) return conversation.lastResultSet.items.map((entry) => entry.songId ?? entry.id).filter((id) => SONG_BY_ID.has(id));
+  const turn = (conversation.dialog?.turns ?? []).find((entry) => entry.status === QA_STATUS.ANSWER);
+  const ids = [...new Set(turn?.frame?.list?.kind === "songs" ? turn.frame.list.ids ?? [] : turn?.frame?.byKind?.songs ?? [])].filter((id) => SONG_BY_ID.has(id));
+  return ids;
+}
+
+// 【R27】「（曲）のセンターの誕生日」「Wセンター2人、それぞれどこの県出身」：センターのあとの、メンバーの性質を聞く部分（無ければ null）
+function readCenterAttributeTail(rawText) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  const at = raw.search(/センター/);
+  if (at < 0) return null;
+  const rest = raw.slice(at).replace(/^(W|ダブル)?センター(を務めた|だった|に立った)?(の)?(子|人|メンバー|方|[0-9二三四]人|ふたり|たち)?(たち)?(が|の|は|って)?[、,\s]*(それぞれ|2人とも|二人とも|ふたりとも|全員)?(の|は|って)?[、,\s]*/, "").replace(/[？?！!。]+$/, "").trim();
+  if (rest.length < 2 || /^と/.test(rest) || !MEMBER_ATTRIBUTE_WORDS.test(rest) || /曲|シングル|ライブ|公演|MV/.test(rest)) return null;
+  return `${rest}は？`.replace(/(は|って)は？$/, "は？");
+}
+
 // 【R17】質問を分けて答える（2段の質問の一般の形）。
 // 「（前半）＋人・曲・シングル（が／の／は）＋（後半）」の形で、前半を「〜は誰？」「〜は何？」の質問として答える。
 // 前半の答えが1人・1曲・1作に決まったときだけ、その名前に置きかえて後半を答える（決まらなければ答えない）。
@@ -4706,6 +4933,100 @@ export function answerQuestion(text, options = {}) {
     if (inline) {
       const inner = answerQuestion(inline.text, { ...options, noInlineCorrection: true });
       return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, inline.note].filter(Boolean).join(" ") };
+    }
+  }
+  // 【R27】名詞の無い番号（「19thと20th、ビルボードの初週売上が多かったのは？」）：CD の言葉（売上・オリコン・発売・収録など）があり、ライブの言葉が無ければシングルの番号
+  if (!options.noBareOrdinal) {
+    const plainText = String(text ?? "").normalize("NFKC");
+    // 番号のすぐ後ろが区切り（と・、・の・は・って など）のときだけ（「2nd season」「8th ANNIVERSARY」は違う）
+    const bare = /(\d{1,2})(st|nd|rd|th)(?=\s*(と|、|,|の(?!\s*(ANNIV|周年|アニバ))|は|って|が|で|も|[？?]|$))/i;
+    if (bare.test(plainText) && /売上|売り上げ|売れ|オリコン|ビルボード|Billboard|最高位|何位|発売|リリース|収録|表題曲|カップリング|初週|シングル/i.test(plainText) && !/ライブ|公演|コンサート|ツアー|周年|ANNIVERSARY|LIVE|TOUR/i.test(plainText)) {
+      const rewritten = plainText.replace(new RegExp(bare.source, "gi"), "$1$2シングル");
+      const inner = answerQuestion(rewritten, { ...options, noBareOrdinal: true });
+      return { ...inner, question: String(text ?? "") };
+    }
+  }
+  // 【R27】「諸橋沙夏の出身県で撮影されたMVは？」：人の出身の県を条件に使う質問で、ふつうの答えが出身だけを答えたら、県の名前に置きかえて答え直す
+  if (!options.noHomePref) {
+    const plainText = String(text ?? "").normalize("NFKC");
+    const home = new RegExp(`(${MEMBERS.map((member) => member.name).join("|")})(さん|ちゃん)?の(出身県|出身地|出身の県|地元|生まれた県|出身)(?=で|に|の|にある|と)`).exec(plainText);
+    const member = home ? MEMBERS.find((entry) => entry.name === home[1]) : null;
+    const restText = home ? plainText.slice(home.index + home[0].length) : "";
+    if (member?.birthplace && /MV|聖地|ロケ|撮影|ライブ|公演|会場|コンサート|メンバー|出身の人/.test(restText)) {
+      const snapshot = conversation ? cloneConversation(conversation) : null;
+      const plain = answerQuestion(text, { ...options, noHomePref: true });
+      if (!(plain.status !== QA_STATUS.ANSWER || plain.intent === "memberBirthplace") || (conversation && !snapshot)) return plain;
+      if (conversation) {
+        for (const key of Object.keys(conversation)) delete conversation[key];
+        Object.assign(conversation, snapshot);
+      }
+      const inner = answerQuestion(`${plainText.slice(0, home.index)}${member.birthplace}${restText}`, { ...options, noHomePref: true });
+      if (inner.status === QA_STATUS.ANSWER) return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, `${member.name}の出身は${member.birthplace}なので、${member.birthplace}として答えています。`].filter(Boolean).join(" ") };
+      if (conversation) {
+        for (const key of Object.keys(conversation)) delete conversation[key];
+        Object.assign(conversation, snapshot);
+      }
+      return answerQuestion(text, { ...options, noHomePref: true });
+    }
+  }
+  // ふつうの答えが「その言葉の人」だけを答えた・答えられなかったときだけ、名前に置きかえた答えを使う（ふつうの答えが全体に答えていれば、そちらを使う）
+  if (!options.noDescriptor) {
+    const described = resolveMemberDescriptor(text, today);
+    if (described) {
+      const snapshot = conversation ? cloneConversation(conversation) : null;
+      const plain = answerQuestion(text, { ...options, noDescriptor: true });
+      const plainOk = plain.status === QA_STATUS.ANSWER && !/^(ageRank|memberReference|heightRank|memberProfile|memberRank)$/.test(plain.intent ?? "");
+      if (plainOk || (conversation && !snapshot)) return plain;
+      if (conversation) {
+        for (const key of Object.keys(conversation)) delete conversation[key];
+        Object.assign(conversation, snapshot);
+      }
+      const inner = answerQuestion(described.text, { ...options, noDescriptor: true });
+      if (inner.status === QA_STATUS.ANSWER) return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, described.note].filter(Boolean).join(" ") };
+      if (conversation) {
+        for (const key of Object.keys(conversation)) delete conversation[key];
+        Object.assign(conversation, snapshot);
+      }
+      return answerQuestion(text, { ...options, noDescriptor: true });
+    }
+  }
+  // 【R27】「場所はいいや、じゃあMVの公開日だけ教えて」「それはいいから〜」：話を打ち切る前置きを外して答える（会話の続きの読み方はそのまま）
+  if (!options.noDiscourseLead) {
+    const lead = /^[^、。？?]{1,10}(は|って)(いいや|いいよ|いいから|もういい|いらない|大丈夫)[、,\s]*/.exec(String(text ?? "").normalize("NFKC"));
+    if (lead && String(text ?? "").normalize("NFKC").length - lead[0].length >= 4) {
+      const inner = answerQuestion(String(text ?? "").normalize("NFKC").slice(lead[0].length), { ...options, noDiscourseLead: true });
+      return { ...inner, question: String(text ?? "") };
+    }
+  }
+  // 【R27】「その先に出たほうでセンターは？」「多いほうの人が〜」：直前の答えが1曲・1人を選んだときの「（〜）ほう」は、その曲・その人
+  if (conversation && !options.noSidePointer) {
+    const side = /^(じゃあ|では)?[、,\s]*(その|この)?[、\s]*([^、。？?\s]{1,8}?)(ほう|方)(の(人|子|メンバー|曲)|で|は|の|って)/.exec(String(text ?? "").normalize("NFKC"));
+    const turn = side ? (conversation.dialog?.turns ?? []).find((entry) => entry.status === QA_STATUS.ANSWER) : null;
+    // 比べた言葉（多い・早い・先に出た…）の「ほう」だけ。直前の質問が比べて1つを選ぶ質問（どっち・一番）だったときだけ
+    const comparative = side && /^(多い|少ない|高い|低い|若い|年上の|年下の|先に出た|後に出た|あとに出た|早い|遅い|新しい|古い|大きい|小さい|長い|短い|先|後|多かった|少なかった|早かった|遅かった|上の|下の|勝った)$/.test(side[3]);
+    // 向き（早い⇔遅い・多い⇔少ない…）が直前の質問と同じときだけ（「どっちが先に出た？」のあとの「あとに出たほう」は、選ばなかったほう。2つの比べの答え方に任せる）
+    const DIRECTIONS = [/早|先|古|前/, /遅|後|あと|新し|最近/, /多/, /少/, /高|上/, /低|下/, /若|年下/, /年上/];
+    const directionOf = (word) => DIRECTIONS.findIndex((pattern) => pattern.test(word));
+    const sameDirection = side && turn && directionOf(side[3]) >= 0 && DIRECTIONS[directionOf(side[3])].test(String(turn.question ?? "").replace(/どっち|どちら/g, ""));
+    if (side && turn && comparative && sameDirection && turn.intent !== "compareTwo" && /どっち|どちら|一番|いちばん|多い|少ない|早い|遅い|先|後/.test(String(turn.question ?? "")) && (turn.frame?.byKind?.members ?? []).length <= 1) {
+      const songs = turn.frame?.byKind?.songs ?? [];
+      const people = [...new Set([turn.answerMemberId, ...(turn.answerMemberIds ?? [])].filter(Boolean))];
+      const asksPerson = /人|子|メンバー/.test(side[6] ?? "");
+      const name = asksPerson && people.length === 1 ? nameOf(people[0]) : !asksPerson && songs.length === 1 && !people.length ? `「${SONG_BY_ID.get(songs[0])?.title}」` : null;
+      if (name && !/undefined/.test(name)) {
+        const raw = String(text ?? "").normalize("NFKC");
+        const rest = raw.slice(side.index + side[0].length);
+        const joint = asksPerson ? (/^(が|は|の|で|って)/.test(rest) ? "" : "は") : side[5] === "で" ? "で" : side[5] === "は" || side[5] === "って" ? "は" : "の";
+        const inner = answerQuestion(`${name}${joint}${rest}`, { ...options, noSidePointer: true });
+        if (inner.status === QA_STATUS.ANSWER) return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, `「${side[0].replace(/(で|は|の|って)$/, "")}」は、前の答えの${name}として答えています。`].filter(Boolean).join(" ") };
+      }
+    }
+  }
+  if (conversation && !options.noPositionPointer) {
+    const pointed = resolvePositionPointer(text, conversation);
+    if (pointed) {
+      const inner = answerQuestion(pointed.text, { ...options, noPositionPointer: true });
+      return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, pointed.note].filter(Boolean).join(" ") };
     }
   }
   // 【R23】1つの文で続けて聞く質問（「9周年1日目の最後の曲、そのMVの公開日は？」「絶アイのセンターだれ？あとその人どこ出身」）：
@@ -4956,6 +5277,19 @@ export function answerQuestion(text, options = {}) {
     // データに無い場所（js/qaSeichiAsk.js）。指す言葉で始まる続きの質問には使わない（続きの読み方に任せる）
     // 【v437 海外の聖地】海外の場所・海外の撮影・海外のライブの質問は js/qaSeichiOverseas.js（decide の中）が答える（ここは国内の場所）
     // 【R26】「その県で撮影されたMV」「そこで撮られたMV、ほかにもある？」：場所を指す言葉を前の答えの県・聖地に置きかえる。「ほか」は前の答えの曲を除く
+    // 【R27】「そこって何県？」「その会場って何市？」：前の答えの文に、場所の県（市）がちょうど1つ書かれていれば、それを答える
+    const whereAsk = conversation && !answer ? /^(じゃあ|では|ちなみに)?[、,\s]*(そこ|その場所|その会場|そのロケ地|その撮影地|その聖地|そのスポット|その会場の場所)(って|は|の場所は|が)?[、,\s]*(何県|どこの県|何都道府県|どこの都道府県|都道府県|何市|どこの市|どこの町|何区)/.exec(original.raw.normalize("NFKC").trim()) : null;
+    if (whereAsk) {
+      // 直前の答えに場所が無ければ（「何県？」に答えたあとの「何市？」）、もう少し前の答え（3つ前まで）
+      const before = (conversation.dialog?.turns ?? []).slice(0, 3).map((turn) => String(turn.answerText ?? "").normalize("NFKC")).find((text) => PREFECTURE_NAMES.filter((pref) => text.includes(pref)).length === 1 && !/^前の答えの場所は/.test(text)) ?? "";
+      const prefs = PREFECTURE_NAMES.filter((pref) => before.includes(pref));
+      const asksCity = /市|町|区/.test(whereAsk[4]);
+      const city = asksCity && prefs.length === 1 ? new RegExp(`${prefs[0]}[\s　]*([^\s　、。）)・]{1,8}?(市|町|村|区))`).exec(before)?.[1] ?? null : null;
+      if (prefs.length === 1 && (!asksCity || city)) {
+        answer = result(QA_STATUS.ANSWER, "placePrefecture", { text: `前の答えの場所は、${asksCity ? `${prefs[0]}${String(city).trim()}` : prefs[0]}です（前の答えの記録より）。`, guarded: true, contextNote: "前の答えに書いた場所の住所（都道府県・市）で答えています。" });
+        framedRoute = "placePrefecture";
+      }
+    }
     const placePointer = conversation && !options.noSeichiAsk ? resolvePlacePointer(original.raw, { text: conversation.dialog?.turns?.[0]?.answerText ?? "" }) : null;
     const seichiRaw = placePointer?.text ?? original.raw;
     if (!answer && !options.noSeichiAsk && !/^(じゃあ|では)?[、,\s]*(その|この|それ|そこ|あれ)/.test(seichiRaw.normalize("NFKC")) && !answerSeichiOverseas(original)) {
@@ -5004,6 +5338,22 @@ export function answerQuestion(text, options = {}) {
         answer = result(common.status, common.intent, { ...common, guarded: true });
         if (!original.memberIds.length) contextNote = pointsPair ? "前の答えの2人について答えています。" : "前の答えの人について答えています。";
         framedRoute = "memberCommon";
+      }
+    }
+    // 【R27】名前を挙げた人たちが一緒に出た記録（「莉沙と衣織が2人でWebモデルやったブランド」）
+    if (!answer && original.memberIds.length >= 2 && !original.songIds.length) {
+      const joint = answerJointRecords(original.raw, original.memberIds);
+      if (joint) {
+        answer = result(joint.status, joint.intent, { ...joint, guarded: true });
+        framedRoute = "jointRecords";
+      }
+    }
+    // 【R27】名前を挙げずに「同じ（性質）のメンバー同士」：今のメンバーを性質の値で分けた組（js/qaMemberCommon.js）
+    if (!answer && !original.memberIds.length && !original.songIds.length && !/^(じゃあ|では)?[、,\s]*(その|この|それ|さっき)/.test(original.raw.normalize("NFKC"))) {
+      const grouped = answerMemberGroups(original.raw, { inDialog: Boolean(conversation?.dialog?.turns?.length) });
+      if (grouped) {
+        answer = result(grouped.status, grouped.intent, { ...grouped, guarded: true });
+        framedRoute = "memberGroups";
       }
     }
     // 【R25】記録（CM・企業コラボ・個人活動・舞台・声優）で人を集める集合：和（AかBのどちらか）・積（AにもBにも）・差（Aのうち、Bには入っていない）・
@@ -5148,13 +5498,19 @@ export function answerQuestion(text, options = {}) {
       answer = answerAnchor(followUp, original, today);
       contextNote = `前の質問の「${followUp.subject.name}」（${monthDayText(followUp.subject.date)}）を基準にしています。`;
     } else if (followUp?.kind === "rewrite") {
-      // 聞き直しの文を順に試し、答えられたものを使う。どれも読み取れなければ、元の質問として答える
-      for (const rewritten of followUp.texts) {
+      // 【R27】聞き直しの文の答えが、文の中の人の条件を落としていたか（そのときは、ふつうの流れの答えも、その人の名前を含むときだけ使う）
+      let uncoveredRewrite = false;
+      // 【R27】「その曲、1日目は何回歌ってた？」「それは9周年の何日目？」：前の公演のライブの中で数える聞き直しを先に試す（テレビの回数にしない）
+      const showTitle = conversation?.lastPerfId ? setlistPerformanceTitle(conversation.lastPerfId) : null;
+      const showAsk = showTitle && SONG_IN_SHOW_ASK.test(original.raw.normalize("NFKC")) && /DAY\s*\d|[1-9一二三]日目|初日|最終日|何日目|どの日|どっちの日|どちらの日/i.test(original.raw.normalize("NFKC")) && !/テレビ|番組|MV|CD|シングル/.test(original.raw);
+      const showTexts = showAsk ? followUp.texts.filter((text) => !/ライブ|公演|コンサート|周年|ツアー|ANNIVERSARY|LIVE|TOUR/i.test(text)).map((text) => `${showTitle}の${text}`) : [];
+      for (const rewritten of [...showTexts, ...followUp.texts]) {
         const candidate = parseQuestion(rewritten);
         const tried = decide(candidate, today);
         // 【R18】聞き直しの文への答えが、聞かれた種類（出身・誕生日など）に合わないときは使わない（下の、ふつうの流れの聞き直しに任せる）
         // 【R26】決まった答え方（センターだけ）で、質問の続き（センターの人の〜）を落としたときも使わない
-        const mismatched = tried.status === QA_STATUS.ANSWER && Boolean(findAnswerTypeMismatch(candidate.raw, tried) || (["centerOfSong", "songConditions"].includes(tried.intent) && findBroadIntentLeftover(candidate.raw, tried)));
+        // 【R27】聞き直しの文の答えが、文の中の条件（人など）を落としている（あとの点検で止まる）ときも使わない（ふつうの流れで答え直す）
+        const mismatched = tried.status === QA_STATUS.ANSWER && Boolean(findAnswerTypeMismatch(candidate.raw, tried) || (["centerOfSong", "songConditions"].includes(tried.intent) && findBroadIntentLeftover(candidate.raw, tried)) || (!tried.guarded && (guardDroppedConditions(candidate, tried, today) !== tried || Boolean(findUncoveredCondition(questionConditions(candidate), tried, normalizeTerm))) && (uncoveredRewrite = uncoveredRewrite || { candidate, tried })));
         // 【R26】センターの人についてさらに聞いている（「その曲でもう1人センターだった人は、いまどこの事務所にいる？」）：
         // センターの答えが1人に決まったら、その人について続きを聞き直す（2段の質問）
         if (tried.status === QA_STATUS.ANSWER && tried.intent === "centerOfSong" && mismatched) {
@@ -5164,6 +5520,22 @@ export function answerQuestion(text, options = {}) {
           const other = namedInText.length === 2 ? pickOtherOne(candidate.raw, namedInText, mentioned) : null;
           const pivotId = tried.answerMemberId ?? ((tried.answerMemberIds ?? []).length === 1 ? tried.answerMemberIds[0] : namedInText.length === 1 ? namedInText[0] : other?.id ?? null);
           const tail = /センター(を務めた|だった|に立った|の)?(子|人|メンバー|方)(が|の|は|って)[、,\s]*([^？?]{3,})/.exec(candidate.raw.normalize("NFKC"));
+          // 【R27】センターが2人以上で、それぞれの性質を聞いている（「その曲のWセンター2人、それぞれどこの県出身？」「そのセンターの誕生日は？」）：1人ずつ聞いて並べる
+          const attrTail = !tail ? readCenterAttributeTail(candidate.raw) : null;
+          const pivots = attrTail ? (pivotId && !(namedInText.length >= 2 && !other) ? [pivotId] : namedInText.slice(0, 4)) : [];
+          // 「そのセンター2人の〜」：言った人数とセンターの人数が違えば、指す曲が違う（使わない）
+          const statedCount = /センター[^？?]{0,4}?(2人|二人|ふたり|両方|2人とも)/.test(candidate.raw.normalize("NFKC")) ? 2 : /センター[^？?]{0,4}?(3人|三人)/.test(candidate.raw.normalize("NFKC")) ? 3 : null;
+          if (attrTail && pivots.length && (!statedCount || statedCount === pivots.length)) {
+            const inners = pivots.map((id) => ({ id, inner: answerQuestion(`${nameOf(id)}の${attrTail}`, { today, noFullRewrite: true }) }));
+            if (inners.every(({ inner }) => inner.status === QA_STATUS.ANSWER)) {
+              parsed = parseQuestion(`${nameOf(pivots[0])}の${attrTail}`);
+              answer = inners.length === 1
+                ? { ...inners[0].inner, guarded: true, answerMemberId: inners[0].inner.answerMemberId ?? pivots[0] }
+                : result(QA_STATUS.ANSWER, "centerMembersAttribute", { text: inners.map(({ inner }) => inner.text).join(" "), details: inners.flatMap(({ inner }) => (inner.details ?? []).slice(0, 1)), answerMemberIds: pivots, refs: pivots.map((id) => ({ type: "member", id })), evidence: inners.flatMap(({ inner }) => inner.evidence ?? []).slice(0, 2), guarded: true });
+              contextNote = `${followUp.note} ${String(tried.text ?? "").slice(0, 40)}なので、${pivots.map(nameOf).join("・")}について答えています。`;
+              break;
+            }
+          }
           if (pivotId && tail) {
             const asked = `${nameOf(pivotId)}${tail[3] === "が" ? "が" : tail[3] === "の" ? "の" : "は"}${tail[4]}`;
             const inner = answerQuestion(asked, { today, noFullRewrite: true });
@@ -5183,10 +5555,19 @@ export function answerQuestion(text, options = {}) {
           break;
         }
       }
+      // 【R27】人の条件を落とした答えしか無く、ふつうの流れでもその人を含む答えにならなかったときは、今までどおりその答え（このあとの点検で確定しない）を使う
+      const keepUncovered = () => {
+        if (!answer && uncoveredRewrite) {
+          parsed = uncoveredRewrite.candidate;
+          answer = uncoveredRewrite.tried;
+          contextNote = followUp.note;
+        }
+      };
       // 【R18】聞き直しの文が、答え方の1つでは答えられないとき：ふつうの質問と同じ流れ（人をたどる2段の質問・分けて答える・点検）で答える
       if (!answer && followUp.texts.length && !options.noFullRewrite) {
         const full = answerQuestion(followUp.texts[0], { today, noFullRewrite: true });
-        if (full.status === QA_STATUS.ANSWER) {
+        const fullNames = parseQuestion(followUp.texts[0]).memberIds.map(nameOf);
+        if (full.status === QA_STATUS.ANSWER && (!uncoveredRewrite || (fullNames.length > 0 && fullNames.every((name) => `${full.text ?? ""} ${(full.details ?? []).join(" ")}`.includes(name))))) {
           parsed = parseQuestion(followUp.texts[0]);
           answer = { ...full, guarded: true };
           contextNote = followUp.note;
@@ -5200,6 +5581,7 @@ export function answerQuestion(text, options = {}) {
           }
         }
       }
+      keepUncovered();
     }
     if (answer) route = framedRoute ?? `followUp:${followUp.kind}${followUp.reply ? `:${followUp.reply.kind}` : ""}`;
     // 【R22】前のターンが「答えが決まらず、指すものも決められない」だったのに、名前の無い続き（「出身は？」）を前の話題の人で答え直していたら止める
@@ -5487,7 +5869,7 @@ export function answerQuestion(text, options = {}) {
       route = `${route ?? "decide"}+likeGuard`;
     }
     // 【R23】MV の公開日を聞いたのに、発売日・曲の紹介で答えた（MV の言葉を落とした）：答えの曲（1曲）の MV の公開日を聞き直す
-    if (answer.status === QA_STATUS.ANSWER && MV_WORD.test(original.raw) && /公開|いつ|日付|何日|アップ|解禁|出た/.test(original.raw) && !/MV|ミュージックビデオ/i.test(String(answer.text ?? "")) && !readMvRelation(original.raw) && !/^(mvPublished|mvRelation|compareTwo|setOp)$/.test(answer.intent ?? "")) {
+    if (answer.status === QA_STATUS.ANSWER && MV_WORD.test(original.raw) && /公開|いつ|日付|何日|アップ|解禁|出た/.test(original.raw) && !/MV|ミュージックビデオ/i.test(String(answer.text ?? "")) && !readMvRelation(original.raw) && !readMvCompareAsk(original.raw)?.tail && !/^(mvPublished|mvRelation|compareTwo|setOp)$/.test(answer.intent ?? "")) {
       const quoted = [...new Set([...String(answer.text ?? "").matchAll(/「([^」]+)」/g)].map((match) => SONGS.find((entry) => entry.title === match[1])?.id).filter(Boolean))];
       const songId = answer.answerSongId ?? (answer.resultSet?.type === "song" && answer.resultSet.items.length === 1 ? answer.resultSet.items[0].songId ?? answer.resultSet.items[0].id : null) ?? (quoted.length === 1 ? quoted[0] : null);
       const song = songId ? SONG_BY_ID.get(songId) : null;
@@ -5496,6 +5878,39 @@ export function answerQuestion(text, options = {}) {
         answer = { ...inner, guarded: true };
         contextNote = [contextNote, `MV の公開日を聞かれたので、答えの曲「${song.title}」の MV の公開日（発売日とは別）で答えています。`].filter(Boolean).join(" ");
         route = `${route ?? "decide"}+mvDate`;
+      }
+    }
+    // 【R27】「佐々木舞香が最後にセンターをした表題曲は？」「最初に〜した曲」：曲の一覧で答えたら、発売日で一番新しい（古い）1曲を選ぶ（ライブの曲順の質問は除く）
+    const firstLastAsk = answer.status === QA_STATUS.ANSWER && answer.resultSet?.type === "song" && answer.resultSet.items.length >= 2 && !/ライブ|公演|コンサート|セトリ|周年|ツアー|日目|DAY|フェス/i.test(original.raw) ? /(一番最後|いちばん最後|最後|一番最近|いちばん最近|直近)に[^、。？?]{0,10}(センター|歌|務め|立っ|担当|出した|やっ)|(初めて|はじめて|最初に|一番最初に|いちばん最初に)[^、。？?]{0,10}(センター|歌|務め|立っ|担当|出した|やっ)/.exec(original.raw.normalize("NFKC")) : null;
+    // 曲そのものを聞いているときだけ（「〜が初めて歌われた番組は？」は番組を聞いている）
+    if (firstLastAsk && !/(番組|会場|公演|ライブ|場所|メンバー|人|誰|だれ|どこ)(は|って|を|が)?(どこ|誰|だれ|何|なに)?[？?]*$/.test(original.raw.normalize("NFKC").trim()) && !/曲は[^？?]{2,}|の(MV|発売日|センター|カップリング|収録)/.test(original.raw.normalize("NFKC").slice(firstLastAsk.index + firstLastAsk[0].length))) {
+      const dated = answer.resultSet.items.filter((entry) => entry.date).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      const latest = Boolean(firstLastAsk[1]);
+      const picked = latest ? dated[dated.length - 1] : dated[0];
+      const tie = dated.filter((entry) => entry.date === picked?.date);
+      if (picked && tie.length === 1) {
+        const song = SONG_BY_ID.get(picked.songId ?? picked.id);
+        if (song) {
+          answer = { ...answer, guarded: true, intent: "resultPick", text: `${latest ? "一番最近" : "最初"}は「${song.title}」です（${song.single ?? ""}・${formatQaDate(song.releaseDate)}発売）。`, details: [`（一覧）${String(answer.text ?? "").slice(0, 80)}`], answerSongId: song.id, resultSet: null };
+          contextNote = [contextNote, `当てはまる曲（${dated.length}曲）のうち、発売日が${latest ? "一番新しい" : "一番古い"}曲を選びました。`].filter(Boolean).join(" ");
+          route = `${route ?? "decide"}+firstLast`;
+        }
+      }
+    }
+    // 【R27】曲の一覧（2〜5曲）で答えたのに、1曲ずつのこと（MV の公開日・センター）を聞いている：1曲ずつ聞き直して並べる
+    //  「Billboard Hot 100で1位になった曲のうち、2026年に出た曲のMV公開日は？」「Mステで披露した曲って、誰がセンターの曲？」
+    const listedSongs = answer.status === QA_STATUS.ANSWER && answer.resultSet?.type === "song" ? answer.resultSet.items.map((entry) => entry.songId ?? entry.id).filter((id) => SONG_BY_ID.has(id)) : [];
+    if (listedSongs.length >= 2 && listedSongs.length <= 5 && !options.noEachSong) {
+      const askRaw = original.raw.normalize("NFKC");
+      const eachAttr = MV_WORD.test(askRaw) && /公開|いつ|日付|アップ|解禁/.test(askRaw) && !/MV|ミュージックビデオ/i.test(String(answer.text ?? "")) && !readMvRelation(askRaw) && !readMvCompareAsk(askRaw) ? "MVの公開日"
+        : /(センター|真ん中)(は|って|を務めた(の)?(は)?|だった(の)?(は)?|の人(は)?)?[、,\s]*(誰|だれ)|誰がセンター|だれがセンター/.test(askRaw) && !/センター/.test(String(answer.text ?? "")) ? "センター" : null;
+      if (eachAttr) {
+        const inners = listedSongs.map((id) => answerQuestion(`「${SONG_BY_ID.get(id).title}」の${eachAttr}は？`, { today, noEachSong: true }));
+        if (inners.every((inner) => inner.status === QA_STATUS.ANSWER || inner.status === QA_STATUS.NOT_FOUND) && inners.some((inner) => inner.status === QA_STATUS.ANSWER)) {
+          answer = { ...answer, guarded: true, intent: eachAttr === "センター" ? "centerOfSongs" : "mvPublishedEach", text: inners.map((inner) => inner.text).join(" "), details: [`（一覧）${String(answer.text ?? "").slice(0, 80)}`], answerSongId: null };
+          contextNote = [contextNote, `答えの曲（${listedSongs.length}曲）の${eachAttr}を1曲ずつ答えています。`].filter(Boolean).join(" ");
+          route = `${route ?? "decide"}+eachSong`;
+        }
       }
     }
     routedIntent = answer.intent;
@@ -5970,7 +6385,8 @@ function answerChainQuestion(text, options, today, conversation) {
   if (first.status !== QA_STATUS.ANSWER || (split.kind === "chain" && !anchor)) return plain;
   const second = answerQuestion(split.tail, { today, conversation: scratch, noChain: true });
   const plainAnchor = chainAnchorOf(plain);
-  const plainOnlyHead = plain.status === QA_STATUS.ANSWER && (plain.text === first.text || (plain.intent === first.intent && plainAnchor && anchor && plainAnchor.kind === anchor.kind && plainAnchor.id === anchor.id) || (split.kind === "pair" && plain.text === second.text));
+  // 【R27】ふつうの答えが、1段目と同じ1曲・1人を一覧・紹介の形で答えただけ（2段目を落とした）ときも、1段目だけの答えとみなす
+  const plainOnlyHead = plain.status === QA_STATUS.ANSWER && (plain.text === first.text || (plain.intent === first.intent && plainAnchor && anchor && plainAnchor.kind === anchor.kind && plainAnchor.id === anchor.id) || (plainAnchor && anchor && plainAnchor.kind === anchor.kind && plainAnchor.id === anchor.id && /^(songFilter|songConditions|songsCenteredBy|tracksFiltered|resultFilter|memberFilter|centerOfSong|songSummary|ageRank|memberReference)$/.test(plain.intent ?? "")) || (split.kind === "pair" && plain.text === second.text));
   const secondOk = second.status === QA_STATUS.ANSWER || (split.kind === "chain" && second.status === QA_STATUS.NOT_FOUND && second.reason === "noData" && plain.status !== QA_STATUS.ANSWER);
   if (!secondOk || !(plain.status !== QA_STATUS.ANSWER || plainOnlyHead)) return plain;
   // 分けた答えを使う：会話の状態は、分けて聞いた2ターンのあとの状態にする

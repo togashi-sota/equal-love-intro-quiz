@@ -262,6 +262,9 @@ export function resolveRefFollowUp(parsed, conversation, today) {
     if (!found) return null;
     const ids = found.refs.map((ref) => ref.id).filter((id) => MEMBER_BY_ID.has(id));
     if (!ids.length) return null;
+    // 【R27】「その2人」と人数を言ったのに、指せる人の数が違う（前のターンの外れで一覧が残った）：別の人たちを指しているので、置きかえない
+    // 少ないとき・2倍以上多いときだけ止める（少し多いときは、答えの人と話題の人がまざっているだけのことが多いので今までどおり）
+    if (anaphor.number === "plural" && wantedCount >= 2 && (ids.length < wantedCount || ids.length >= wantedCount * 2)) return null;
     const names = ids.map(nameOf);
     const note = `前の答えの${names.length <= 4 ? names.join("・") : `${names.length}人`}について答えています。`;
     const rest = raw.slice(anaphor.index + anaphor.phrase.length);
@@ -335,7 +338,8 @@ export function resolveRefFollowUp(parsed, conversation, today) {
   }
 
   // (A4) 名前の無い CD・曲の質問（「オリコンの初週売上は？」「何枚目？」「発売日は？」）：直前の答えの CD（1作）か曲（1曲）
-  if (!anaphor && !ownMember && !ownSong && parsed.loose.length <= 16 && /初週|売上|売れ|オリコン|ビルボード|Billboard|何位|発売日|いつ出た|何枚目|収録曲|カップリング/i.test(raw)) {
+  // 【R27】「じゃあMVが公開された日付だけ教えて」：名前の無い MV の公開日も、直前の答えの曲
+  if (!anaphor && !ownMember && !ownSong && !/ほう|方/.test(raw) && (parsed.loose.length <= 16 || /^(じゃあ|では)?[、,\s]*(MV|ミュージックビデオ)(が|の)?(公開|出た|アップ)/i.test(raw)) && /初週|売上|売れ|オリコン|ビルボード|Billboard|何位|発売日|いつ出た|何枚目|収録曲|カップリング|(MV|ミュージックビデオ)(が|の)?(公開|出た|アップ)/i.test(raw)) {
     const workRef = latestRefs(turns.slice(0, 1), [REF_TYPE.WORK], { primaryOnly: true });
     const songRef = workRef ? null : latestRefs(turns.slice(0, 1), [REF_TYPE.SONG], { primaryOnly: true });
     if (workRef?.refs?.length === 1 && WORK_BY_ID.has(workRef.refs[0].id)) {
@@ -424,6 +428,16 @@ export function resolveRefFollowUp(parsed, conversation, today) {
     if (keys.length !== 1) return null;
     // 曲・メンバーの名前もある（「そこでQueens歌ったのは誰？」）：ライブの名前に置きかえて、ふつうの質問として答える
     if (/^その([12一二]日目|初日|最終日|DAY)/i.test(anaphor.phrase)) return { kind: "show", key: keys[0], venueTerms: conversation.selectedVenueTerms ?? [] };
+    // 【R27】「そのライブまで、今日からあと何日？」「その公演から何日たった？」：ライブの名前に置きかえて日数を聞き直す（曲順で答えない）
+    if (/あと何日|まで(あと)?何日|何日後|何日前|何日(たった|経った|経過)|から(今日|今)(で|まで)?何日/.test(raw) && /^(まで|から)/.test(raw.slice(anaphor.index + anaphor.phrase.length).replace(/^(の日|の初日|の最終日)/, ""))) {
+      const show = liveShowByKey(keys[0]);
+      const rest = raw.slice(anaphor.index + anaphor.phrase.length).replace(/^(まで)[、,\s]*(今日から|今から)/, "$1").replace(/^から(今日|今)?(で|まで)?何日(たった|経った|経過した|経った|になる|たつ)?.*$/, "から今日まで何日？");
+      // 前の答えがそのライブの1つの公演（「9周年の1曲目」）なら、その公演の日から数える
+      const perf = conversation.lastPerfId && liveShowOfPerformance(conversation.lastPerfId)?.key === keys[0] ? PERF_BY_ID.get(conversation.lastPerfId) : null;
+      const [y, m, d] = String(perf?.date ?? "").split("-").map(Number);
+      const head = perf && /^から/.test(rest) && d ? `${y}年${m}月${d}日` : show.title;
+      return { kind: "rewrite", texts: [`${head}${rest}`], note: `前の答えのライブ「${show.title}」${head !== show.title ? `（${head}の公演）` : ""}について答えています。` };
+    }
     if (/発表|何人(くらい|ぐらい)?(来|入|集|動員)|動員|来場/.test(raw)) {
       const show = liveShowByKey(keys[0]);
       return { kind: "rewrite", texts: [`${show.title}で${raw.slice(anaphor.index + anaphor.phrase.length).replace(/^(で|では|の|に|には)/, "")}`], note: `前の答えのライブ「${show.title}」について答えています。` };

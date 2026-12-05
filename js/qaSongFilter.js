@@ -16,7 +16,7 @@ import { normalizeTerm } from "./qaText.js";
 import { makeResultSet, songItems, memberItems } from "./qaResultSet.js";
 import { TV_APPEARANCES } from "./data/tvAppearances.js";
 import { SETLIST_PERFORMANCES } from "./data/setlists.js";
-import { mvPublishedAt } from "./qaMv.js";
+import { mvPublishedAt, mvStatusOf } from "./qaMv.js";
 import { resolvePerformances } from "./qaSetlistRel.js";
 
 const WORK_BY_ID = new Map(CD_BONUS_WORKS.map((work) => [work.workId, work]));
@@ -61,6 +61,8 @@ const RELATION_PHRASES = [
   // 【R26】「音楽番組でも歌われた曲」「テレビでも披露した曲」・「TIF2024のセトリの中で」
   /(テレビ|TV|音楽番組|歌番組)(で|に)(も)(歌われ|歌っ|披露され|披露し|歌唱され)(た|て(い)?る)/gi,
   /([^、,。]{2,30}?)の(セトリ|セットリスト)(の中で|の中から|のうち|で|に入って(い)?る)/g,
+  // 【R27】「MVがない曲」「MVがある曲」：MV の台帳で公式の MV があるか
+  /(MV|ミュージックビデオ)(が|は|も)?(ない|無い|なし|作られて(い)?ない|出て(い)?ない|存在しない|ある|あって|作られて(い)?る)(?=[^、。？?]{0,6}曲|もの|やつ|の(は|って|を))/gi,
 ];
 export function stripSongRelationPhrases(raw) {
   let text = String(raw ?? "").normalize("NFKC");
@@ -99,6 +101,10 @@ function extractRelationConstraints(raw, add) {
   } else if (/(CD(の)?)?発売日?より(も)?(前|先)に(MV|ミュージックビデオ)が?(公開|出|上が)/.test(raw)) {
     add({ key: "mvBefore", label: "MV が発売日より前に公開", test: (song) => { const mv = mvPublishedAt(song.id); return Boolean(mv && song.releaseDate && mv < song.releaseDate); } }, true);
   }
+  // 【R27】MV があるか・無いか（台帳に無い曲は、どちらとも決めない＝入れない）
+  // 曲を飾る言い方（「MVがない曲」「MVがあるのは」）のときだけ（「〜のソロ曲ってMVある？」は1曲の質問）
+  if (/(MV|ミュージックビデオ)(が|は)?(ない|無い|なし|作られて(い)?ない|出て(い)?ない|存在しない)(?=[^、。？?]{0,6}曲|もの|やつ|の(は|って|を))/i.test(raw)) add({ key: "mvNone", label: "公式の MV が無い（MV の台帳）", test: (song) => mvStatusOf(song.id) === "none" });
+  else if (/(MV|ミュージックビデオ)(が|も)?(ある|あって|作られて(い)?る)(?=[^、。？?]{0,6}曲|もの|やつ|の(は|って|を))/i.test(raw)) add({ key: "mvOfficial", label: "公式の MV がある（MV の台帳）", test: (song) => mvStatusOf(song.id) === "official" });
   // 【R26】「TIF2024のセトリの中で」：その公演の曲順の記録にある曲
   const setlistScope = /([^、,。]{2,30}?)の(セトリ|セットリスト)(の中で|の中から|のうち|で|に入って(い)?る)/.exec(raw);
   if (setlistScope) {
@@ -196,8 +202,14 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
   const singers = singersCompare ? null : /(ちょうど)?(\d+)人(だけ)?(で歌う|で歌って|組|で歌唱|の曲)/.exec(raw.replace(/センター(が|は)?(\d+|一|二|ひと|ふた)人/g, " "));
   if (singers) add({ key: "singerCount", op: "eq", label: `${singers[2]}人で歌う`, test: (song) => (song.members ?? []).length === Number(singers[2]) }, Boolean(singers[1]));
   // メンバー：センターに入る／入らない、歌う（参加する）／歌わない
+  // 【R27】「センターが佐々木舞香でも野口衣織でもない」「佐々木舞香も野口衣織もセンターじゃない」：名前を並べた否定は、どの人もセンターに入っていない
+  const multiCenterNot = /センター/.test(raw) && /(でも|も)[、,\s]*(ない|なく|センター(じゃ|では|に入って(い)?|に入ってい)ない|センターじゃな)/.test(raw) && membersIn(raw, entities).length >= 2;
   for (const member of membersIn(raw, entities)) {
     const after = raw.slice(member.index + member.length, member.index + member.length + 24).replace(/^(さん|ちゃん|くん)/, "");
+    if (multiCenterNot && /^(でも|も)/.test(after)) {
+      add({ key: "centerNot", op: "ne", label: `${member.name}がセンターに入っていない`, test: (song) => (song.center ?? []).length > 0 && !song.center.includes(member.name) }, true);
+      continue;
+    }
     const before = raw.slice(Math.max(0, member.index - 2), member.index);
     const centerBefore = /センター(に|は|の中に)$/.test(raw.slice(Math.max(0, member.index - 6), member.index));
     if (centerBefore && /^(の名前)?(が|は)?(入って|入ってい)(い)?ない/.test(after)) {
@@ -450,6 +462,13 @@ export function answerSalesConditions(parsed, today) {
   }
   // オリコン1位（「2024年以前に出たシングルで、オリコン週間1位になったもの」「オリコン週間1位を取ったシングルは？」）
   if (oricon && /1位|一位|頂点|首位/.test(raw) && !/初めて|最初|何作|何枚|何回|いくつ/.test(raw) && /シングル|作品|曲|もの|どれ/.test(raw)) {
+    // 【R27】「1位を逃した」「1位になれなかった」「1位を取れなかった」：1位ではなかったもの（順位が登録されているものだけ）
+    const missed = /(1位|一位|頂点|首位)(を|に|は|には)?(逃|取れ(なかった|て(い)?ない)|なれ(なかった|て(い)?ない)|なら(なかった|ない)|届かなかった|じゃない|ではない|以外|取って(い)?ない|獲得して(い)?ない|獲れなかった)/.test(raw);
+    if (missed) {
+      const misses = pool.filter((entry) => Number.isFinite(peak(entry)) && peak(entry) !== 1);
+      if (!misses.length) return make("notFound", "salesConditions", { reason: "noData", text: `${periodLabel}シングルで、オリコン週間1位を逃したものは登録されていません。`, evidence });
+      return make("answer", "salesConditions", { handled: ["negation"], text: `${periodLabel}シングルで、オリコン週間1位にならなかった（最高位が2位以下）のは${misses.length}作です：${misses.map((entry) => `「${entry.work.title}」`).join("・")}。`, details: misses.map((entry) => `${label(entry.work)}（${fmt(entry.work.releaseDate)}発売・最高${peak(entry)}位）`), resultSet: makeResultSet("work", `${periodLabel}オリコン週間1位を逃したシングル`, misses.map((entry) => ({ type: "work", id: entry.work.workId, label: `${label(entry.work)}`, date: entry.work.releaseDate, search: normalizeTerm(entry.work.title) })), "asc"), evidence });
+    }
     const hits = pool.filter((entry) => peak(entry) === 1);
     if (!hits.length) return make("notFound", "salesConditions", { reason: "noData", text: `${periodLabel}シングルで、オリコン週間1位になったものは登録されていません。`, evidence });
     return make("answer", "salesConditions", { text: `${periodLabel}シングルで、オリコン週間1位になったのは${hits.length}作です：${hits.map((entry) => `「${entry.work.title}」`).join("・")}。`, details: hits.map((entry) => `${label(entry.work)}（${fmt(entry.work.releaseDate)}発売）`), resultSet: makeResultSet("work", `${periodLabel}オリコン週間1位のシングル`, hits.map((entry) => ({ type: "work", id: entry.work.workId, label: `${label(entry.work)}`, date: entry.work.releaseDate, search: `${entry.work.title}` })), "asc"), evidence });

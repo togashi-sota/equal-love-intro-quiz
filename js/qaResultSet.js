@@ -130,8 +130,9 @@ const COUNT_WORDS = /何件|何個|いくつ|何曲|何回|何人|何本|何公�
 const PICKS = [
   [/一番上|いちばん上|一つ目|1つ目|1番目|一番目|先頭/, "first"],
   [/一番下|いちばん下|最後の(?!曲)|末尾/, "last"],
-  [/一番新しい|いちばん新しい|一番新しく|いちばん新しく|最新の|最近の(?!順)|一番最近|いちばん最近|直近|新しい方|新しいほう|後に出た方|あとに出た方/, "newest"],
-  [/一番古い|いちばん古い|一番古く|いちばん古く|最初に出た|一番昔|一番早い|いちばん早い|一番最初|古い方|古いほう|一番前に出た|いちばん前に出た|先に出た方|初めての|はじめての|最初の(?!曲)/, "oldest"],
+  // 【R27】過去の形（「一番早かった」「いちばん新しかった」）・「一番遅い」も同じ
+  [/一番新しい|いちばん新しい|一番新しく|いちばん新しく|(一番|いちばん)新しかった|(一番|いちばん)遅(い|かった)|最新の|最近の(?!順)|一番最近|いちばん最近|直近|新しい方|新しいほう|後に出た方|あとに出た方/, "newest"],
+  [/一番古い|いちばん古い|一番古く|いちばん古く|(一番|いちばん)(古|早)かった|最初に出た|一番昔|一番早い|いちばん早い|一番早く|いちばん早く|一番最初|古い方|古いほう|一番前に出た|いちばん前に出た|先に出た方|初めての|はじめての|最初の(?!曲)/, "oldest"],
 ];
 const NTH = /(\d+)番目|上から(\d+)つ目|(\d+)つ目/;
 // 一覧の種類と、質問の中の種類の言葉が合わないときは、一覧を指していない（「一番新しいシングルは？」を、ライブの一覧から選ばない）
@@ -210,6 +211,8 @@ export function detectResultOp(rawText, resultSet, { memberIds: memberIdsInput =
     negTerms.push(word);
     return ` ${head.slice(0, head.lastIndexOf(word))} `;
   });
+  // 【R27】人の一覧の日付は誕生日：年・日付の比べ方は「生まれ」と言ったときだけ（「そのうち2025年にやったのは？」は記録の年で、誕生日ではない）
+  if (resultSet.type === "member" && (dateCompare || yearInput || /(19|20)\d{2}年/.test(raw)) && !/生まれ|誕生|年生|年上|年下/.test(raw)) return null;
   const yearMonth = /(20\d{2})年\s*(\d{1,2})月/.exec(raw);
   const month = yearMonth ? `${yearMonth[1]}-${String(Number(yearMonth[2])).padStart(2, "0")}` : null;
   const year = month || dateCompare ? null : yearInput;
@@ -224,7 +227,9 @@ export function detectResultOp(rawText, resultSet, { memberIds: memberIdsInput =
   const ref = REF_WORDS.test(raw);
   const sort = SORT_DESC.test(raw) ? "desc" : SORT_ASC.test(raw) ? "asc" : null;
   // 【R18】「その中で最初に歌った曲」：一覧を指す言葉があるときだけ、並びの最初・最後を選ぶ（一覧を指さない「最後に歌った曲は？」は曲順の質問）
-  const pickEntry = PICKS.find(([pattern]) => pattern.test(raw)) ?? (ref && /最初に(歌|やっ|披露)/.test(raw) ? [null, "first"] : ref && /最後に(歌|やっ|披露)/.test(raw) ? [null, "last"] : undefined);
+  let pickEntry = PICKS.find(([pattern]) => pattern.test(raw)) ?? (ref && /最初に(歌|やっ|披露)/.test(raw) ? [null, "first"] : ref && /最後に(歌|やっ|披露)/.test(raw) ? [null, "last"] : undefined);
+  // 【R27】人の一覧の日付は誕生日：「一番最初にしたのは誰」「一番最近の人」は誕生日の順ではない（生まれ・年上・年下と言ったときだけ誕生日で選ぶ）
+  if (resultSet.type === "member" && pickEntry && ["newest", "oldest"].includes(pickEntry[1]) && !/生まれ|誕生|年上|年下|若い|年長|年少/.test(raw)) return null;
   const nth = NTH.exec(raw);
   // 数える言葉は、一覧の種類に合うときだけ（公演の一覧に「何人入った？」は数えない）
   const unitOk = { member: /何人|何件|いくつ|全部で/, song: /何曲|何件|いくつ|全部で/, performance: /何回|何公演|何件|いくつ|全部で/, live: /何回|何件|何公演|いくつ|全部で/, video: /何本|何件|いくつ|全部で/ }[resultSet.type];
@@ -256,8 +261,11 @@ export function detectResultOp(rawText, resultSet, { memberIds: memberIdsInput =
   // 【R21】「Wセンターじゃないのは？」も、センターが1人の曲（否定）
   const centerCount = /センターが?(1人|一人|ひとり|単独)|(1人|一人|ひとり)(だけ)?(が|で)センター|ソロセンター|(Wセンター|ダブルセンター)(の曲)?(は|を)?(除|以外|抜)|(Wセンター|ダブルセンター)(じゃない|ではない|でない)/.test(raw) ? 1 : /センターが?(2人|二人|ふたり)|Wセンター|ダブルセンター/.test(raw) && resultSet.type === "song" ? 2 : null;
   // 【R18】1つ選んで、その項目のこと（センター・発売日など）を聞くときは、聞いていることの言葉を絞り込みに使わない
-  const pickRaw = pickEntry || nth ? raw.replace(/最初に(歌|やっ|披露し)(った|た)?|最後に(歌|やっ|披露し)(った|た)?/g, " ").replace(/(の)?(センター|発売日|何枚目|歌唱メンバー|カップリング|収録曲)(は|って|を|が)?(誰|だれ|いつ|何)?[？?]?$/, " ") : raw;
+  // 【R27】選んだ項目について聞いていること（「は何の番組？」「は何年の作品？」「はいつ？」）も、絞り込みの言葉にしない
+  const pickRaw = pickEntry || nth ? raw.replace(/最初に(歌|やっ|披露し)(った|た)?|最後に(歌|やっ|披露し)(った|た)?/g, " ").replace(/(の)?(センター|発売日|何枚目|歌唱メンバー|カップリング|収録曲)(は|って|を|が)?(誰|だれ|いつ|何)?[？?]?$/, " ").replace(/(は|って)(何の|なんの|何て|どの|どこの|何年の|何月の)[^、。？?]{0,8}[？?]?$|(は|って)(何年|何月何日|何日|いつ|どこ|何)(の)?(作品|番組|こと)?(だっけ|なの|ですか)?[？?]?$/, " ") : raw;
   const terms = (ref ? filterTerms(pickRaw.replace(/(Wセンター|ダブルセンター|表題曲|全員曲|ユニット曲|ソロ曲|ソロ|アルバム|配信限定)(の曲)?(は|を)?(除くと|除いて|除いた|除く|除外|以外|抜くと|抜いて|抜き)/g, " ").replace(/(ちょうど)?([0-9]+|[一二三四五]|ふた|ひと)人(だけ)?(で|の)?(歌う|歌って(い)?る|歌唱|組)?/g, " ").replace(/センターが?(1人|一人|ひとり|2人|二人|ふたり|単独)/g, " ")).filter((term) => !/^\d{4}年\d{1,2}月$/.test(term)) : []).filter((term) => !memberTermWords.some((word) => word.includes(term) || term.includes(word)));
+  // 【R27】人の一覧で、どの人にも当たらない言葉（「時期」「球場」）は、人の性質ではない（一覧の操作にしない。記録の続きなどほかの読み方に任せる）
+  if (resultSet.type === "member" && terms.length && !pickEntry && !nth && !sort && !count && terms.some((term) => !resultSet.items.some((entry) => entry.search.includes(term)))) return null;
   // 答えに書くときは、質問に書かれた形（カタカナ）で（探すときはひらがなにそろえている）
   const shown = Object.fromEntries(terms.map((term) => {
     const katakana = term.replace(/[ぁ-ゖ]/g, (char) => String.fromCharCode(char.charCodeAt(0) + 0x60));

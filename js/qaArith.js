@@ -74,6 +74,12 @@ export function readArithFrame(rawText) {
   // 経った日数（「Xから今日まで何日たった」「Xから今日で何日」）
   const since = /^(.+?)(から|より)[、,\s]*(今日|いま|今|現在)(まで|で)?(で)?(、)?(何日|何日間)/.exec(raw);
   if (since) return { op: "daysSince", target: since[1], raw };
+  // 【R27】「Xから何日たった？」（今日の言葉が無い言い方）
+  const sinceBare = /^(.+?)(から|より)[、,\s]*何日(たった|経った|経過した|経過|たつ|経つ)/.exec(raw);
+  if (sinceBare && !/まで/.test(sinceBare[1])) return { op: "daysSince", target: sinceBare[1], raw };
+  // 【R27】「Xの誕生日が次に来るのは、あと何日先？」「Xが来るまであと何日？」：「X まであと何日」と同じ
+  const comes = /^(.+?)(が|は)(次に|今度)?(来る|くる|やってくる)(のは|まで)?[、,\s]*(今日から)?(あと)?何日(先|後)?/.exec(raw);
+  if (comes) return { op: "daysUntil", target: comes[1].replace(/お誕生日/g, "誕生日"), raw };
   // あと何日（「Xまで今日からあと何日」「今日からXまで何日」）
   const until = /^(?:今日から)?(.+?)まで[、,\s]*(今日から)?(あと)?(何日|何日間)/.exec(raw);
   if (until && !/から/.test(until[1].replace(/^今日から/, ""))) return { op: "daysUntil", target: until[1].replace(/^今日から/, ""), raw };
@@ -95,6 +101,9 @@ function stripTail(text) {
 function dateOfTarget(targetText, tools) {
   const target = stripTail(targetText);
   if (!target) return null;
+  // 【R27】日付そのもの（「2026年10月15日から何日たった？」）
+  const literal = /^(20\d{2}|19\d{2})年(\d{1,2})月(\d{1,2})日(の公演|のライブ|の放送)?$/.exec(target);
+  if (literal) return { date: isoOf(Number(literal[1]), Number(literal[2]), Number(literal[3])), from: "質問の日付" };
   if (DATE_REF.test(target) || /^(その|この)(日|放送日|日付|発売日)/.test(target)) {
     const date = tools.lastDate?.();
     return date ? { date, from: "前の答えの日付" } : null;
@@ -107,7 +116,7 @@ function dateOfTarget(targetText, tools) {
     // 【R22】一覧から一番古いものを選んだ答え（「〜が初めて出たのはいつ？」）は、「初めて」を答えたことにする
     const pickedOldest = answer.intent === "resultPick" && answer.resultSet?.order === "asc" ? " 一番古い" : "";
     if (date && !eventWordsOk(target, `${answer.text ?? ""} ${answer.contextNote ?? ""}${pickedOldest}`)) continue;
-    if (date) return { date, from: `「${question}」の答え（${String(answer.text ?? "").slice(0, 80)}）` };
+    if (date) return { date, from: `「${question}」の答え（${String(answer.text ?? "").slice(0, 80)}）`, songId: answer.answerSongId ?? null };
   }
   return null;
 }
@@ -255,6 +264,9 @@ export function rewriteYearHop(rawText, tools) {
   const found = dateOfTarget(event.replace(/た$/, "て"), tools) ?? dateOfTarget(event, tools);
   if (!found) return null;
   const year = found.date.slice(0, 4);
+  // 【R27】「その年に、ほかに出た表題曲」：1段目の答えの曲を除く
+  const otherTitle = /ほかに|他に|ほかの|他の/.test(match[6]) && found.songId ? tools.songTitle?.(found.songId) : null;
+  if (otherTitle) return { text: `${year}年${match[5] === "に" ? "に" : "の"}${match[6].replace(/ほかに|他に|ほかの|他の/, "").replace(/(は|って)?[？?！!]*$/, "")}で、「${otherTitle}」以外は？`, note: `「${event}」のは${year}年（${found.from}）なので、${year}年で、「${otherTitle}」を除いて答えています。` };
   return { text: `${year}年${match[5] === "に" ? "に" : "の"}${match[6]}`, note: `「${event}」のは${year}年（${found.from}）なので、${year}年で答えています。` };
 }
 
