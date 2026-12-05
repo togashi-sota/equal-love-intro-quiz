@@ -212,7 +212,7 @@ export function readRebuildRequest(rawText, chain, tools) {
   }
   // 【R27】「表題曲を出し直して」「一覧で出して」：一覧を求めているときは、最後の「1つ選ぶ」段（一番早い・どっち）は答え直さない（入れかえた段より後ろだけ）
   if (/出し直|並べ直|一覧|リスト|全部|ぜんぶ|全て|すべて/.test(raw)) {
-    while (steps.length - 1 > target.index && steps.at(-1).op && /一番|いちばん|最も|もっとも|どっち|どちら|早い|遅い|早かった|遅かった|最初に|最後に|先に|多い|少ない/.test(steps.at(-1).text)) steps.pop();
+    while (steps.length - 1 > target.index && steps[steps.length - 1].op && /一番|いちばん|最も|もっとも|どっち|どちら|早い|遅い|早かった|遅かった|最初に|最後に|先に|多い|少ない/.test(steps[steps.length - 1].text)) steps.pop();
   }
   const changed = `「${target.old.token}」を「${replacement}」`;
   const flow = steps.map((entry) => entry.text.replace(/[？?]$/, "")).join("」→「");

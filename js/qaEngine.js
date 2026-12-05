@@ -5880,7 +5880,7 @@ export function answerQuestion(text, options = {}) {
     if (firstLastAsk && !/(番組|会場|公演|ライブ|場所|メンバー|人|誰|だれ|どこ)(は|って|を|が)?(どこ|誰|だれ|何|なに)?[？?]*$/.test(original.raw.normalize("NFKC").trim()) && !/曲は[^？?]{2,}|の(MV|発売日|センター|カップリング|収録)/.test(original.raw.normalize("NFKC").slice(firstLastAsk.index + firstLastAsk[0].length))) {
       const dated = answer.resultSet.items.filter((entry) => entry.date).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
       const latest = Boolean(firstLastAsk[1]);
-      const picked = latest ? dated.at(-1) : dated[0];
+      const picked = latest ? dated[dated.length - 1] : dated[0];
       const tie = dated.filter((entry) => entry.date === picked?.date);
       if (picked && tie.length === 1) {
         const song = SONG_BY_ID.get(picked.songId ?? picked.id);
