@@ -1759,6 +1759,7 @@ body[data-screen="photoStudio"] .game-frame {
   bottom: 0;
   z-index: 6;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin: 4px -12px 0;
@@ -1780,13 +1781,141 @@ body.has-mini-player .ps-save-bar {
 .ps-save-bar > .ps-button--ghost {
   flex: none;
 }
+/* 【v438】ボタンの名前の下に、保存先を小さく（アプリの中／写真・ファイルへ） */
+.ps-bar-texts {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  line-height: 1.15;
+  text-align: left;
+}
+.ps-bar-texts > b {
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ps-bar-texts > small {
+  font-size: 0.68rem;
+  font-weight: 700;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+.ps-save-bar > .ps-save-phone {
+  min-height: 50px;
+  font-size: 0.9rem;
+}
+.ps-save-main.is-saved {
+  background: linear-gradient(135deg, #ff9cc3, #ff77ad);
+}
+.ps-save-main[aria-busy="true"] {
+  opacity: 0.75;
+}
+/* 保存の途中・失敗・完了（いつも見えている帯の中） */
+.ps-save-bar-status {
+  flex: 1 0 100%;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #fff4f8;
+  color: var(--ps-sub, #7a5a6e);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.ps-save-bar-status[hidden] {
+  display: none;
+}
+.ps-save-bar-status.is-ok {
+  background: #eaf8ee;
+  color: #2b8a3e;
+}
+.ps-save-bar-status.is-error {
+  background: #fdecec;
+  color: #c92a2a;
+}
 @media (max-width: 359px) {
   .ps-save-bar > .ps-button--ghost {
     padding-inline: 10px;
     font-size: 0.84rem;
   }
-  .ps-save-bar > .ps-button--ghost .ps-icon {
+  .ps-save-bar > .ps-button--ghost .ps-icon,
+  .ps-save-bar > .ps-save-main .ps-icon {
     display: none;
+  }
+}
+/* 【v438】保存の完了の欄（下から出る。中身が長いときは欄の中だけ動く） */
+.ps-saved-layer .ps-saved-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ps-saved-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #2b8a3e;
+}
+.ps-saved-check {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #2b8a3e;
+  color: #fff;
+  font-size: 0.95rem;
+}
+.ps-saved-where {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.ps-saved-thumb {
+  display: block;
+  align-self: center;
+  max-width: 100%;
+  max-height: min(30vh, 260px);
+  border-radius: 12px;
+  box-shadow: 0 8px 20px -14px rgba(60, 20, 50, 0.6);
+  object-fit: contain;
+}
+.ps-saved-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ps-saved-main > .ps-button {
+  width: 100%;
+}
+.ps-saved-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ps-saved-row > .ps-button {
+  flex: 1 1 140px;
+}
+.ps-saved-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.ps-saved-explain {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f7f3fa;
+}
+@media (max-height: 600px) {
+  .ps-saved-thumb {
+    max-height: 22vh;
   }
 }
 @media (min-width: 900px) {
@@ -1809,11 +1938,15 @@ body.has-mini-player .ps-save-bar {
   min-width: 0;
 }
 .ps-work-heading b {
+  /* 【v438】長いタイトルは2行まで（1行で7文字ほどしか見えなかった） */
+  display: -webkit-box;
   overflow: hidden;
   font-size: 1.02rem;
   font-weight: 900;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.4;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
 }
 .ps-work-heading small {
   font-size: 0.78rem;
@@ -2203,4 +2336,80 @@ body.has-mini-player .ps-select-bar {
   .pfe-label-short {
     display: inline;
   }
+}
+
+/* 【v438】保存した作品の印（アルバムに戻ったとき）・今回追加した分 */
+.ps-work-tile.is-new {
+  outline: 3px solid #2b8a3e;
+  outline-offset: 2px;
+}
+.ps-new-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #2b8a3e;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+#ps-import-retry {
+  align-self: flex-start;
+}
+
+/* 【v438】バックアップ：分けたファイルごとの行 */
+.ps-backup-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ps-backup-part {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff7fb;
+}
+.ps-backup-part-title {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+/* 【v438】アルバムの上の「ふり返り」の帯（自分で残した記録の数） */
+.ps-recap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ps-recap-item {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 999px;
+  background: #f4ecff;
+  color: #6b3fa0;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+/* 見方は6つ：折り返さず横にすべらせる（上のアルバムの札と同じ） */
+.ps-album-viewrow {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.ps-album-groups {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ps-album-groups > .pfe-seg-button {
+  flex: none;
+  white-space: nowrap;
 }

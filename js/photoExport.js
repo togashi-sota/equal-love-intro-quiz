@@ -75,7 +75,7 @@ export function createExportPanel({ getImage, intent = "export", idPrefix = "px"
   const panel = h(
     "div",
     { class: "px-panel", id: `${idPrefix}-panel`, role: "group", "aria-label": intent === "share" ? "共有する" : "画像を書き出す" },
-    h("p", { class: "px-title", text: intent === "share" ? "共有する画像" : "端末に書き出す画像" }),
+    h("p", { class: "px-title", text: intent === "share" ? "共有する画像" : "スマホに保存する画像（写真アプリ・ファイルへ）" }),
     formatGroup,
     status,
     h("div", { class: "px-buttons" }, intent === "share" && shareButton ? [shareButton, saveButton] : [saveButton, shareButton]),
@@ -115,7 +115,7 @@ export function createExportPanel({ getImage, intent = "export", idPrefix = "px"
     status.className = `px-status${result.method === "failed" ? " is-error" : " is-ok"}`;
     status.textContent =
       result.method === "shared"
-        ? "共有シートを開きました。「画像を保存」を選ぶと写真アプリに入ります。"
+        ? "共有シートでの操作が終わりました。「画像を保存」を選んだときは写真アプリに入っています（アプリからは確かめられないので、写真アプリで確かめてください）。"
         : result.method === "cancelled"
           ? "共有シートを閉じました（保存していません）。"
           : result.method === "downloaded"
@@ -130,7 +130,7 @@ export function createExportPanel({ getImage, intent = "export", idPrefix = "px"
     state.busy = false;
     status.className = `px-status${result.method === "failed" || result.method === "unsupported" ? " is-error" : " is-ok"}`;
     status.textContent =
-      result.method === "shared" ? "共有しました。" : result.method === "cancelled" ? "共有をやめました。" : "この端末では共有できませんでした。［端末に保存］を使ってください。";
+      result.method === "shared" ? "共有シートでの操作が終わりました。" : result.method === "cancelled" ? "共有をやめました。" : "この端末では共有できませんでした。［端末に保存］を使ってください。";
   });
 
   prepare();

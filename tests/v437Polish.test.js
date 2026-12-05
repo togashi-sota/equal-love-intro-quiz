@@ -396,19 +396,20 @@ function memoryStorage() {
 
 function runDesignUseTests() {
   console.log("--- v437 仕上げ：前回のデザインは同じ用途のときだけ ---");
-  assertEqual([designUseOf("live-card", "live"), designUseOf("live", "device"), designUseOf("", "seichi"), designUseOf("", "device"), designUseOf("", ""), designUseOf("matome", "device")], ["live", "live", "seichi", "free", "free", "matome"], "用途：テンプレートのデザイン → 写真の場面 → 決まった形の無い飾り方（free）");
+  assertEqual([designUseOf("live-card", "live"), designUseOf("live", "device"), designUseOf("", "seichi"), designUseOf("", "device"), designUseOf("", ""), designUseOf("matome", "device", { collage: true })], ["live", "live", "seichi", "free", "free", "matome"], "用途：テンプレートのデザイン → 写真の場面 → 決まった形の無い飾り方（free）");
   const mid = { brightness: 0.5, dark: false, bright: false };
   // ライブ参戦記念で保存 → トップの［写真を選ぶ］で景色の写真：チケットで始めない。前回は2番目に印つき
   const afterLive = recommendDesigns({ template: "", source: "device", tone: mid, last: { frameId: "live", use: "live" } });
-  assertEqual([afterLive[0].frameId, afterLive[1]], ["oshicard", { frameId: "live", badge: "前回" }], "前回（ライブ参戦記念）と用途が違う：写真に合うおすすめで始め、前回は2番目に「前回」の印");
+  // 【v438 ⑧】用途が違う記録は使わない（ふつうの写真は汎用の「ピンク」から。ライブの記録はライブのときだけ）
+  assertEqual([afterLive[0].frameId, afterLive.slice(0, 3).some((item) => item.badge === "前回")], ["pink", false], "前回（ライブ参戦記念）と用途が違う：ふつうの写真は汎用のピンクで始め、ライブの記録は出さない（v438 ⑧）");
   // 同じ用途（トップの［写真を選ぶ］どうし）なら前回で始める
   assertEqual(recommendDesigns({ source: "device", tone: mid, last: { frameId: "film", use: "free" } })[0], { frameId: "film", badge: "前回" }, "同じ用途なら前回のデザインで始める（毎日使う人）");
   // 前の形の記録（用途なし）は、始まりにしない（2番目）
-  assertEqual(recommendDesigns({ source: "device", tone: { brightness: 0.7, dark: false, bright: true }, last: { frameId: "stage", use: "" } }).slice(0, 2).map((item) => item.frameId), ["oshicard", "stage"], "用途の無い前の記録は、始まりにしない（2番目）");
+  assertEqual(recommendDesigns({ source: "device", tone: { brightness: 0.7, dark: false, bright: true }, last: { frameId: "stage", use: "" } }).slice(0, 2).map((item) => item.frameId), ["pink", "card"], "用途の無い前の記録は使わない（v438 ⑧）");
   // 呼んだ所が決めたデザインは今までどおり先頭
-  assertEqual(recommendDesigns({ template: "seichi-card", source: "seichi", last: { frameId: "live", use: "live" } }).slice(0, 2).map((item) => item.frameId), ["seichi", "live"], "聖地巡礼から：聖地巡礼の記念 → 前回");
+  assertEqual(recommendDesigns({ template: "seichi-card", source: "seichi", last: { frameId: "live", use: "live" } }).slice(0, 2).map((item) => item.frameId), ["seichi", "card"], "聖地巡礼から：聖地巡礼の記念 → 汎用のおすすめ（ライブの記録は出さない。v438 ⑧）");
   // 中くらいの明るさ（昼の景色に多い）はチケットで始めない・暗い写真はライブ参戦記念・測れなければ今までどおり
-  assertEqual([recommendDesigns({ tone: mid })[0].frameId, recommendDesigns({ tone: { brightness: 0.2, dark: true, bright: false } })[0].frameId, recommendDesigns({})[0].frameId], ["oshicard", "live", "live"], "おすすめ：中くらいの明るさは推しメンカード・暗い写真はライブ参戦記念・明るさが分からなければライブ参戦記念");
+  assertEqual([recommendDesigns({ tone: mid })[0].frameId, recommendDesigns({ tone: { brightness: 0.2, dark: true, bright: false } })[0].frameId, recommendDesigns({})[0].frameId], ["pink", "pink", "pink"], "おすすめ：写真の明るさでは始まりを変えない（ふつうの写真はピンク。v438 ⑧）");
   assertEqual(recommendDesigns({ tone: mid }).slice(0, 3).map((item) => item.badge), ["おすすめ", "おすすめ", "おすすめ"], "おすすめの印は3つのまま");
   // 暗いの境（0.36）：手元のライブ会場の写真（0.33 前後）は暗い
   const canvas = document.createElement("canvas");

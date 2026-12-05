@@ -56,6 +56,8 @@ export function studioStoreErrorText(error) {
   if (code === "not-found") return "この作品は見つかりませんでした（ほかの画面で消した可能性があります）。";
   if (code === "unavailable") return "この端末のブラウザでは、アルバムに保存できません（プライベートブラウズなど）。";
   if (code === "built-in") return "初めからあるアルバムは消せません（名前は変えられます）。";
+  // 【v438】書いたあとに読み直して確かめられなかった（作っていた作品は画面にそのまま残っている）
+  if (code === "verify") return "保存できたかを確かめられませんでした。作っていた作品はそのまま残っています。もう一度［アルバムに保存］を押してください。";
   return "保存できませんでした。もう一度試してください。";
 }
 
@@ -187,6 +189,9 @@ export function createMemoryStudioBackend() {
     async getByIndex(store, index, value) {
       return [...stores[store].values()].filter((record) => record[index] === value);
     },
+    async count(store) {
+      return stores[store].size;
+    },
     // ops：[{ store, put: record } ／ { store, delete: key }]。全部か、何もしないか
     async write(ops) {
       if (this.failWrites > 0) {
@@ -248,6 +253,8 @@ export async function openIndexedDbStudioBackend({ indexedDB = globalThis.indexe
     get: (store, key) => read(store, async (objectStore) => (await requestToPromise(objectStore.get(key))) ?? null),
     getAll: (store) => read(store, (objectStore) => requestToPromise(objectStore.getAll())),
     getByIndex: (store, index, value) => read(store, (objectStore) => requestToPromise(objectStore.index(index).getAll(IDBKeyRange.only(value)))),
+    // 【v438】数だけ（全部を読まない。作品が多いと1件の保存が遅くなっていた）
+    count: (store) => read(store, (objectStore) => requestToPromise(objectStore.count())),
     write: (ops) =>
       new Promise((resolve, reject) => {
         let transaction;
@@ -315,6 +322,9 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     return meta;
   }
 
+  // 作品の数（数える機能が無い保存先では全部を読んで数える）
+  const countWorks = async () => (typeof backend.count === "function" ? backend.count("works") : (await backend.getAll("works")).length);
+
   const store = {
     persistent: Boolean(backend.persistent),
 
@@ -339,8 +349,7 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     // 新しい作品を保存する。photos：[{ blob, thumb, width, height, thumbWidth, thumbHeight, hash?, source? }]（使う順）。
     // render：{ thumb（できあがりの縮小画像 Blob）, thumbWidth, thumbHeight }。戻り値：{ work, reusedPhotos（同じ写真を使い回した数） }
     async addWork(fields, photos, render) {
-      const works = await backend.getAll("works");
-      if (works.length >= WORKS_MAX) throw new PhotoStudioStoreError("full", "多すぎる");
+      if ((await countWorks()) >= WORKS_MAX) throw new PhotoStudioStoreError("full", "多すぎる");
       if (!isBlob(render?.thumb)) throw new PhotoStudioStoreError("invalid", "縮小画像が無い");
       const prepared = [];
       for (const images of photos) prepared.push(await preparePhoto(images));
@@ -433,8 +442,7 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     // ---- 動画（第2段階）。保存は利用者が［アルバムに保存］を押したときだけ。動画は変換・圧縮しない ----
     // video：{ blob, type, width, height, duration }。poster：動画の1コマ（作品の写真の代わりに見本に使う JPEG）
     async addVideoWork(fields, video, render) {
-      const works = await backend.getAll("works");
-      if (works.length >= WORKS_MAX) throw new PhotoStudioStoreError("full", "多すぎる");
+      if ((await countWorks()) >= WORKS_MAX) throw new PhotoStudioStoreError("full", "多すぎる");
       if (!isBlob(video?.blob) || video.blob.size === 0 || !isBlob(render?.thumb)) throw new PhotoStudioStoreError("invalid", "動画の形が正しくない");
       const time = now();
       const videoRecord = {
@@ -502,12 +510,36 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       return { photoId, added: true };
     },
     // photoIdMap：バックアップの中の写真の id → この端末の id
+    // 【v438】動画の作品も戻せる（動画が先に戻っているときだけ。動画の入っていない v1 の .json では今までどおり戻さない）
     async restoreWork(meta, thumb, photoIdMap = new Map()) {
       const clean = sanitizeWorkMeta({ ...meta, photoIds: (meta?.photoIds ?? []).map((id) => photoIdMap.get(id) ?? "") });
-      if (!clean || clean.kind === "video" || !isBlob(thumb)) return "skipped";
+      if (!clean || !isBlob(thumb)) return "skipped";
       if (await backend.get("works", clean.workId)) return "exists";
+      if (clean.kind === "video" && !(await backend.get("videos", clean.videoId))) return "skipped";
       for (const photoId of clean.photoIds) if (!(await backend.get("photos", photoId))) return "skipped";
       await write([{ store: "works", put: { ...clean, thumb } }]);
+      return "added";
+    },
+    // 【v438】動画を戻す（足すだけ。同じ id の動画があれば足さない）。戻り値："added" ／ "exists" ／ "skipped"
+    async restoreVideo(meta, blob, poster = null) {
+      if (!meta || !ID_PATTERN.test(meta.videoId ?? "") || !isBlob(blob) || blob.size === 0) return "skipped";
+      if (await backend.get("videos", meta.videoId)) return "exists";
+      await write([
+        {
+          store: "videos",
+          put: {
+            videoId: meta.videoId,
+            blob,
+            type: String(meta.type || blob.type || "video/mp4").slice(0, 60),
+            size: blob.size,
+            width: toSize(meta.width),
+            height: toSize(meta.height),
+            duration: Number.isFinite(meta.duration) ? meta.duration : 0,
+            poster: isBlob(poster) ? poster : null,
+            createdAt: isTime(meta.createdAt) ? meta.createdAt : now(),
+          },
+        },
+      ]);
       return "added";
     },
     async restoreAlbum(album) {

@@ -573,6 +573,9 @@ const APP_SHELL_FILES = [
   "./js/photoStudioDesigns.js",
   "./js/photoExif.js",
   "./js/photoStudioImport.js",
+  "./js/storageUsage.js", // 【v438】設定・データ管理の［この端末の保存容量］（開いたときだけ読む）
+  "./js/storageUsagePanel.js",
+  "./js/photoStudioZipBackup.js", // 【v438】動画も入るバックアップ（.zip。使うときだけ読む）
   "./js/photoStudioAlbum.js",
   "./assets/samples/stage_warm_crowd.jpg", // トップの完成例の1枚目（CC0・36KB）。ほかの2枚（24KB・60KB）は開いたときだけ読む（読めなければイラスト）
   "./js/data/seichiSpots.js",

@@ -6667,6 +6667,29 @@ initAppUpdatesPanel({
   playClickSound,
 });
 
+// 【2026-12-05 v438】設定・データ管理の［この端末の保存容量］（開いたときだけ部品を読む）
+{
+  const storageSection = document.getElementById("storage-usage-section");
+  storageSection?.addEventListener(
+    "toggle",
+    () => {
+      if (!storageSection.open) return;
+      import("./storageUsagePanel.js")
+        .then((module) => {
+          const panel = module.initStorageUsagePanel({
+            section: storageSection,
+            body: document.getElementById("storage-usage-body"),
+            requestPersist: () => requestPersistentStorage(),
+            openPhotoBackup: () => photoStudioEntryModule.openPhotoStudio("backup"),
+          });
+          panel?.render();
+        })
+        .catch(() => {});
+    },
+    { once: true },
+  );
+}
+
 initPhotoStudioEntry({
   elements: {
     screen: document.getElementById("photo-studio-screen"),

@@ -228,6 +228,8 @@
     import { runPhotoStudioPhase2Tests } from "./tests/photoStudioPhase2.test.js";
     // 【2026-12-04・v437】フォトスタジオの作り直し（用途のデザイン・おすすめ・撮影日・そのまま保存・アルバム・CONTRACTS A）
     import { runPhotoStudioV437Tests } from "./tests/photoStudioV437.test.js";
+    // 【2026-12-05・v438】フォトスタジオ：用途で決める始まりのデザイン・保存後の動線・まとめて追加の確かめ・保存容量
+    import { runPhotoStudioV438Tests } from "./tests/photoStudioV438.test.js";
     // 【2026-11-25新設】記念ポップアップ（起動時に出さない・一覧から見返す）
     import { runCelebrationArchiveTests } from "./tests/celebrationArchive.test.js";
     // 【2026-12-02新設】メンバーの年齢・質問AIの自然な日本語
@@ -727,6 +729,7 @@
     await runPhotoStudioTests();
     await runPhotoStudioPhase2Tests();
     await runPhotoStudioV437Tests();
+    await runPhotoStudioV438Tests();
     await runSeichiEntryTests();
     await runQaEntryTests();
     await runV438PerfTests();

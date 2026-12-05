@@ -447,7 +447,7 @@ async function runScreenTests() {
   elements.content.querySelector("#ps-save-confirm").click();
   await waitFor(() => elements.content.querySelector("#ps-details-saved"));
   const works = await store.listWorks();
-  assertEqual([works.length, works[0].eventName, works[0].settings.frameId, works[0].albumId], [1, "ドームツアー", "film", "live"], "フォト画面：アルバムに保存（デザインの設定・あとから入れたイベント名）");
+  assertEqual([works.length, works[0].eventName, works[0].settings.frameId, works[0].albumId], [1, "ドームツアー", "film", "other"], "フォト画面：アルバムに保存（デザインの設定・あとから入れたイベント名。v438：ふつうの写真は「その他」）");
   assertEqual(getPhotoStudioUiStateForTest().workId, works[0].workId, "フォト画面：保存したら、この作品の編集になる（二重に作らない）");
   goBackInPhotoStudio();
   assertEqual([Boolean(elements.content.querySelector("#ps-leave-confirm")), getPhotoStudioUiStateForTest().stack.at(-1)], [false, "top"], "フォト画面：保存したあとは、確かめずに戻る");
