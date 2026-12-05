@@ -385,6 +385,16 @@ import * as photoStudioEntryModule from "./photoStudioEntry.js";
 import { initAppUpdatesPanel } from "./appUpdatesPanel.js";
 // 【2026-12-04 v437】自動取得の索引（data/auto-feed.json）：人の判断で隠すもの・質問AI・最近追加された情報・推しフォトスタジオの公演の選択が使う
 import { loadAutoFeedData } from "./autoFeedData.js";
+// 【2026-12-05 v438】試験版（PC の試験用の配信）の印。本番では null（js/previewBuild.js）
+import { PREVIEW_BUILD } from "./previewBuild.js";
+
+// 【2026-12-05 v438】試験版のときだけ、「試験版」の札と、使えない機能（オンライン対戦など）の説明を出す。
+// 本番では印が無いので、js/previewBuildUi.js は読み込みもしない。
+if (PREVIEW_BUILD) {
+  import("./previewBuildUi.js")
+    .then(({ initPreviewBuildUi }) => initPreviewBuildUi(PREVIEW_BUILD))
+    .catch((error) => console.warn("試験版の札を出せませんでした", error));
+}
 
 // センターお祝いポップアップのDOM要素参照と、「見た！」ボタンのイベント登録。
 // 下の「センターお祝いポップアップの表示判定」より前に用意しておく必要があるため、
