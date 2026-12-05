@@ -162,7 +162,7 @@ async function runScreenTests() {
     assertEqual([albumButton?.disabled, albumButton?.textContent.includes("準備中")], [true, true], "思い出アルバムは、つなぎ口に登録されるまで「準備中」で押せない");
     assertEqual(
       [...main.querySelectorAll(".seichi-my-head .seichi-my-title")].map((title) => title.firstChild.textContent),
-      ["行きたい場所", "近くの聖地", "行った場所", "巡礼のふり返り", "巡礼アルバム", "巡礼ルート", "バックアップ"],
+      ["行きたい場所", "近くの聖地", "行った場所", "思い出の記録", "巡礼のふり返り", "巡礼アルバム", "巡礼ルート", "バックアップ"],
       "マイ巡礼：行きたい場所・行った場所・思い出アルバム・巡礼ルート・バックアップ（それぞれ一言の説明）"
     );
     assertEqual(Boolean(main.querySelector("#seichi-my-visited .seichi-my-empty")), true, "行った場所が0件：次にすることの案内");

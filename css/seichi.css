@@ -5548,6 +5548,7 @@
 }
 .seichi-memory-entry.is-compact .seichi-pick-text b {
   font-size: 0.78rem;
+  overflow-wrap: normal;
 }
 @container seichi (max-width: 21rem) {
   .seichi-memory-entry.is-compact .seichi-memory-entry-rows {
@@ -5651,11 +5652,20 @@
 }
 .seichi-memory-next > .seichi-button,
 .seichi-memory-next > label.seichi-button {
-  flex: 1 1 10rem;
+  flex: 1 1 12rem;
   min-width: 0;
+}
+.seichi-memory-next .seichi-button {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .seichi-memory-sub {
   flex-wrap: wrap;
+  align-items: center;
+}
+.seichi-memory-sub .seichi-file-button {
+  display: inline-flex;
+  align-items: center;
 }
 
 /* 自分だけの記録の札（公開の聖地の札と色を分ける） */
@@ -5824,6 +5834,7 @@
 .seichi-memory-info .seichi-text-button {
   min-height: 32px;
   padding: 0 4px;
+  text-align: left;
 }
 @container seichi (max-width: 21rem) {
   .seichi-memory-info-row {

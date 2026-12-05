@@ -374,7 +374,8 @@ function renderForm(args, api, { isNew }) {
     local.draft = { args, items: [], location: null, values: null, loading: 0 };
   }
   const draft = isNew ? local.draft : null;
-  const values = draft?.values ?? {
+  // 入力の途中の値：［地図で決める］などから戻っても消えないように、登録は draft、直すときはこの段（args）に覚える
+  const values = (isNew ? draft?.values : args.values) ?? {
     kind: memory?.kind ?? "place",
     name: memory?.name ?? "",
     visitDate: memory?.visitDate ?? "",
@@ -385,6 +386,7 @@ function renderForm(args, api, { isNew }) {
     favorite: memory?.favorite ?? false,
   };
   if (draft) draft.values = values;
+  else args.values = values;
 
   const form = h("div", { class: "seichi-memory-form", id: "seichi-memory-form" });
   if (isNew) put(form, h("p", { class: "seichi-memory-lead", text: "アプリに載っていない場所を、自分の記録として残します。入力はどれも任意です。" }));

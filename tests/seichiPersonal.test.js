@@ -128,7 +128,7 @@ function runStoreTests() {
     "形を確かめて残す：名前は40字まで・同じ曲は1つ・おかしな id は捨てる・位置は小数5桁"
   );
   assertEqual([sanitizeLocation({ lat: 0, lng: 0 }), sanitizeLocation({ lat: 91, lng: 0 }), sanitizeLocation({ lat: "x", lng: 1 }), sanitizeMemory({ memoryId: "p-123" }), sanitizeMemory({ memoryId: "m-ab" })], [null, null, null, null, null], "おかしな位置・id は使わない（0,0 は位置として扱わない）");
-  assertEqual([store.list().map((item) => item.memoryId)[0], store.list({ kind: "place" }).length, store.list({ favorite: true }).length], [place.memoryId, 1, 1], "一覧：新しい日の順（訪問日 → 無ければ登録した日）・種類・お気に入りで絞れる");
+  assertEqual([store.list().map((item) => item.memoryId), store.list({ kind: "place" }).length, store.list({ favorite: true }).length], [[empty.memoryId, place.memoryId], 1, 1], "一覧：新しい日の順（訪問日 → 無ければ登録した日）・種類・お気に入りで絞れる");
   const updated = store.update(empty.memoryId, { name: "駅前のカフェ", kind: "place", memoryId: "m-hijack-0000", createdAt: 5 });
   assertEqual([updated.name, updated.kind, updated.memoryId, updated.createdAt === empty.createdAt, updated.updatedAt > empty.updatedAt], ["駅前のカフェ", "place", empty.memoryId, true, true], "直す：名前・種類だけ変わる（id・登録した時刻は変えられない）");
   assertEqual([store.setFavorite(empty.memoryId, true).favorite, store.setLocation(empty.memoryId, { lat: 35.6, lng: 139.7, how: "current" }).location.how, store.setLocation(empty.memoryId, null).location], [true, "current", null], "お気に入り・位置（本人が決めたときだけ・消せる）");
@@ -316,9 +316,9 @@ async function runPhotoOnlyTests() {
   try {
     // 3つの入口の画面 → 写真だけ残す（選んだらすぐ保存）
     openSeichiPhoto("memory-start", {}, { from: "seichi" });
-    assertEqual([content.querySelectorAll(".seichi-memory-choice").length, Boolean(content.querySelector("#seichi-memory-start-photo input[type=file][multiple]")), content.querySelector("#seichi-memory-start-photo input")?.hasAttribute("capture"), screen.title.textContent], [3, true, false, "思い出を残す"], "3つの入口（写真だけ残す・参考写真と比べる・自分だけの聖地を登録）。写真は撮る・選ぶを端末が聞く（capture なし）・複数選べる");
+    assertEqual([content.querySelectorAll(".seichi-memory-choice").length, Boolean(content.querySelector("input#seichi-memory-start-photo[type=file][multiple]")), content.querySelector("#seichi-memory-start-photo")?.hasAttribute("capture"), screen.title.textContent], [3, true, false, "思い出を残す"], "3つの入口（写真だけ残す・参考写真と比べる・自分だけの聖地を登録）。写真は撮る・選ぶを端末が聞く（capture なし）・複数選べる");
     const today = todayInJapan();
-    setFiles(content.querySelector("#seichi-memory-start-photo input"), [await makeImage(600, 800, 10, { exifDate: "2026:11:03 10:20:30" }), await makeImage(800, 600, 50)]);
+    setFiles(content.querySelector("#seichi-memory-start-photo"), [await makeImage(600, 800, 10, { exifDate: "2026:11:03 10:20:30" }), await makeImage(800, 600, 50)]);
     await waitFor(() => content.querySelector("#seichi-memory-done"));
     const memories = personalStore.list();
     const photos = await photoStore.list();
@@ -341,11 +341,11 @@ async function runPhotoOnlyTests() {
     await waitFor(() => opened.length === 1);
     assertEqual([opened[0]?.mode, opened[0]?.args.photo.kind, photos.some((photo) => photo.photoId === opened[0]?.args.photo.id), opened[0]?.args.source, (await photoStore.list()).length], ["create", "seichi-photo", true, "seichi", 2], "フォトスタジオを入力済みで開く（写真は id で渡す・複製しない）");
     // 写真を足す（同じ記録に）
-    setFiles(content.querySelector("#seichi-memory-add-more input"), [await makeImage(300, 300, 90)]);
+    setFiles(content.querySelector("#seichi-memory-add-more"), [await makeImage(300, 300, 90)]);
     await waitFor(() => content.querySelector("#seichi-memory-done-text")?.textContent.includes("1枚を保存しました"));
     assertEqual([personalStore.count(), (await photoStore.list({ memoryId: memories[0].memoryId })).length], [1, 3], "［写真を足す］：同じ記録に足す（新しい記録を作らない）");
     // 一部が読めない
-    setFiles(content.querySelector("#seichi-memory-add-more input"), [new File(["これは写真ではない"], "note.txt", { type: "text/plain" }), await makeImage(200, 200, 120)]);
+    setFiles(content.querySelector("#seichi-memory-add-more"), [new File(["これは写真ではない"], "note.txt", { type: "text/plain" }), await makeImage(200, 200, 120)]);
     await waitFor(() => content.querySelector("#seichi-memory-done-text")?.textContent.includes("1枚を保存しました"));
     assertEqual([content.querySelector("#seichi-memory-done-text")?.textContent.includes("2枚のうち 1枚"), content.querySelector("#seichi-memory-done-text")?.textContent.includes("保存できなかった写真：1枚")], [true, true], "一部が読めないとき：成功した枚数と失敗した枚数を出す");
     assertEqual(duplicateIds(content), [], "同じ id が2つ無い（写真だけ残す）");
@@ -357,7 +357,7 @@ async function runPhotoOnlyTests() {
   try {
     openSeichiPhoto("memory-photo", { files: [new File(["x"], "a.txt", { type: "text/plain" })] }, { from: "seichi" });
     await waitFor(() => failing.content.querySelector("#seichi-memory-photo-error"));
-    assertEqual([failing.personalStore.count(), Boolean(failing.content.querySelector("#seichi-memory-done")), Boolean(failing.content.querySelector("#seichi-memory-photo-retry input"))], [0, false, true], "1枚も保存できない：空の記録を残さず、成功と出さない。［写真を選び直す］");
+    assertEqual([failing.personalStore.count(), Boolean(failing.content.querySelector("#seichi-memory-done")), Boolean(failing.content.querySelector("#seichi-memory-photo-retry"))], [0, false, true], "1枚も保存できない：空の記録を残さず、成功と出さない。［写真を選び直す］");
   } finally {
     failing.cleanup();
   }
@@ -421,14 +421,14 @@ async function runPlaceTests() {
   try {
     // 何も入れずに［登録する］
     openSeichiPhoto("memory-new", {}, { from: "seichi" });
-    assertEqual([content.querySelector("#seichi-memory-more")?.open, Boolean(content.querySelector("#seichi-memory-name")), content.querySelector("#seichi-memory-form-pick input")?.hasAttribute("capture"), geoCalls], [false, true, false, 0], "登録の画面：最初は写真と名前だけ（詳しくは閉じる）。位置は押すまで使わない");
+    assertEqual([content.querySelector("#seichi-memory-more")?.open, Boolean(content.querySelector("#seichi-memory-name")), content.querySelector("#seichi-memory-form-pick")?.hasAttribute("capture"), geoCalls], [false, true, false, 0], "登録の画面：最初は写真と名前だけ（詳しくは閉じる）。位置は押すまで使わない");
     content.querySelector("#seichi-memory-submit").click();
     await waitFor(() => content.querySelector("#seichi-memory-head"));
     const first = personalStore.list()[0];
     assertEqual([personalStore.count(), first.kind, content.querySelector("#seichi-memory-name-title")?.textContent, content.querySelector("#seichi-memory-kind-badge")?.textContent, content.querySelector("#seichi-memory-private")?.textContent.includes("質問AI には出ません"), getSeichiPhotoUiStateForTest().stackDepth], [1, "place", UNNAMED_MEMORY_NAME, "自分だけの聖地", true, 1], "何も入れなくても登録できる：「名前未設定の思い出」・自分だけの記録と明示。登録の画面は詳細に置き換える");
     // 写真・名前・詳しく（曲・メンバー・作品・メモ・お気に入り・位置）
     openSeichiPhoto("memory-new", {}, { from: "seichi" });
-    setFiles(content.querySelector("#seichi-memory-form-pick input"), [await makeImage(500, 500, 30, { exifDate: "2026:09:20 12:00:00" })]);
+    setFiles(content.querySelector("#seichi-memory-form-pick"), [await makeImage(500, 500, 30, { exifDate: "2026:09:20 12:00:00" })]);
     await waitFor(() => content.querySelectorAll("#seichi-memory-form-photos .seichi-memory-thumb").length === 1);
     content.querySelector("#seichi-memory-name").value = "MV に出てきたカフェ";
     content.querySelector("#seichi-memory-name").dispatchEvent(new Event("input"));
@@ -464,6 +464,7 @@ async function runPlaceTests() {
     content.querySelector("#seichi-memory-fav").click();
     assertEqual(personalStore.get(cafe.memoryId).favorite, false, "★ を押すとお気に入りを外す");
     // 直す：名前を変える・位置を消す・種類
+    await waitFor(() => content.querySelector("#seichi-memory-edit"));
     content.querySelector("#seichi-memory-edit").click();
     assertEqual([content.querySelector("#seichi-memory-more")?.open, content.querySelector("#seichi-memory-name")?.value, Boolean(content.querySelector("#seichi-memory-kind-place:checked"))], [true, "MV に出てきたカフェ", true], "直す画面：入っている値・詳しくは開いている・種類を選べる");
     content.querySelector("#seichi-memory-name").value = "駅前のカフェ";
@@ -698,7 +699,7 @@ async function runMyPilgrimageTests() {
     const only = personalStore.add({ kind: "photo" });
     photoList.push({ photoId: "p-1", spotId: null, memoryId: only.memoryId, date: today, dateFrom: "photo", thumb }, { photoId: "p-2", spotId: null, memoryId: cafe.memoryId, date: today, dateFrom: "photo", thumb });
     // 描き直し（記録が変わったら描き直す）
-    callbacks.store.addVisit("makuhari-messe", { date: today });
+    callbacks.store.addVisit("makuhari-event-hall", { date: today });
     await waitFor(() => main.querySelectorAll("#seichi-my-memory-list .seichi-memory-row").length === 3 && !main.querySelector("#seichi-my-today")?.hidden);
     assertEqual(
       [main.querySelectorAll("#seichi-my-memory-list .seichi-memory-row").length, [...main.querySelectorAll("#seichi-my-memory-filter .seichi-chip")].map((chip) => chip.textContent), main.querySelector("#seichi-my-today")?.textContent.includes("撮った写真 2枚")],
@@ -718,8 +719,8 @@ async function runMyPilgrimageTests() {
     await waitFor(() => main.querySelector(`#seichi-review-timeline .seichi-review-day[data-date="${today}"] .seichi-review-visit.is-personal`));
     const dayBlock = main.querySelector(`#seichi-review-timeline .seichi-review-day[data-date="${today}"]`);
     assertEqual(
-      [Boolean(dayBlock?.querySelector('.seichi-review-visit[data-spot-id="makuhari-messe"]')), dayBlock?.querySelectorAll(".seichi-review-visit.is-personal").length, dayBlock?.querySelector(".seichi-review-visit-date")?.textContent.endsWith("・今日")],
-      [true, 2, true],
+      [Boolean(dayBlock?.querySelector('.seichi-review-visit[data-spot-id="makuhari-event-hall"]')), dayBlock?.querySelectorAll(".seichi-review-visit.is-personal").length, dayBlock?.querySelector(".seichi-review-visit-date")?.textContent.endsWith("・今日")],
+      [true, 3, true],
       "日ごとのふり返り：同じ日の公開の聖地の訪問と、自分だけの記録をまとめて"
     );
     main.querySelector('#seichi-day-filter [data-day-filter="public"]').click();
@@ -751,7 +752,8 @@ async function runPrivacyTests() {
   }));
   assertEqual([qaFiles.length > 10, sources.map((text, i) => (text && /seichiPersonal|seichiMemoryScreen|equalLoveSeichi\.personal|seichiPhotoStore|equalLoveSeichiPhotos/.test(text) ? qaFiles[i] : null)).filter(Boolean)], [true, []], "質問AI は自分だけの記録・自分の写真を読まない（確認済みの聖地として答えない）");
   const personalFiles = ["js/seichiPersonalStore.js", "js/seichiPersonalSection.js", "js/seichiMemoryScreen.js"];
-  const personalSources = await Promise.all(personalFiles.map(async (file) => (await fetch(file)).text()));
+  // コメント（// の行）は除いて、実際のコードだけを見る
+  const personalSources = await Promise.all(personalFiles.map(async (file) => (await fetch(file)).text().then((text) => text.split(String.fromCharCode(10)).filter((line) => !line.trim().startsWith("//")).join(String.fromCharCode(10)))));
   assertEqual(personalSources.map((text, i) => (/\bfetch\(|XMLHttpRequest|sendBeacon|firebase|WebSocket/i.test(text) ? personalFiles[i] : null)).filter(Boolean), [], "自分だけの記録のファイルは通信しない（Firebase にも送らない）");
   assertEqual([isBackupWorthyLogicalKey(PERSONAL_STORAGE_KEY), PERSONAL_STORAGE_KEY.startsWith("equalLoveIntroQuiz.")], [false, false], "アプリのバックアップ（Firebase）の対象のキーではない");
   const sw = await (await fetch("sw.js")).text();

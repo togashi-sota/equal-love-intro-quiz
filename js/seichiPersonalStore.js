@@ -73,11 +73,11 @@ export function sanitizeMemory(raw) {
   return {
     memoryId: raw.memoryId,
     kind: raw.kind === "place" ? "place" : "photo",
-    name: cleanText(raw.name, MEMORY_NAME_MAX).trim(),
+    name: cleanText(typeof raw.name === "string" ? raw.name.trim() : "", MEMORY_NAME_MAX).trim(),
     visitDate: isMemoryDate(raw.visitDate) ? raw.visitDate : null,
     songIds: cleanIds(raw.songIds, MEMORY_SONGS_MAX),
     memberIds: cleanIds(raw.memberIds, MEMORY_MEMBERS_MAX),
-    workTitle: cleanText(raw.workTitle, MEMORY_WORK_MAX).trim(),
+    workTitle: cleanText(typeof raw.workTitle === "string" ? raw.workTitle.trim() : "", MEMORY_WORK_MAX).trim(),
     memo: cleanText(raw.memo, MEMORY_MEMO_MAX),
     favorite: raw.favorite === true,
     location: sanitizeLocation(raw.location),

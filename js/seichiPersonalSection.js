@@ -76,8 +76,10 @@ export function buildMemoryEntryCard({ feature, playClickSound = () => {}, varia
     photoInput.value = "";
     if (files.length > 0) open("memory-photo", { files });
   });
+  // compact（マイ巡礼の中で3つを横に並べる）は、折り返す所を決めておく（「比べ／る」のように言葉の途中で折れないように。​ は見えない区切り）
   const row = (id, icon, title, sub, extra = {}) => {
-    const inner = [h("span", { class: "seichi-memory-entry-icon" }, iconSvg(icon, "seichi-button-icon")), h("span", { class: "seichi-pick-text" }, h("b", { text: title }), compact ? null : h("small", { text: sub }))];
+    const shown = compact ? extra.compactTitle ?? title : title;
+    const inner = [h("span", { class: "seichi-memory-entry-icon" }, iconSvg(icon, "seichi-button-icon")), h("span", { class: "seichi-pick-text" }, h("b", { text: shown }), compact ? null : h("small", { text: sub }))];
     if (extra.input) return h("label", { class: `seichi-memory-entry-row${ready ? "" : " is-disabled"}`, id: `${idPrefix}-${id}` }, ...inner, extra.input);
     return h("button", { class: "seichi-memory-entry-row", type: "button", id: `${idPrefix}-${id}`, disabled: !ready, onclick: extra.onclick }, ...inner);
   };
@@ -90,8 +92,8 @@ export function buildMemoryEntryCard({ feature, playClickSound = () => {}, varia
       "div",
       { class: "seichi-memory-entry-rows" },
       row("photo", "camera", "写真だけ残す", "撮った写真をそのままマイ巡礼へ", { input: photoInput }),
-      row("compare", "compare", "参考写真と比べる", "好きな2枚を左右に並べて比較", { onclick: () => open("compare", {}) }),
-      row("place", "pinPlus", "自分だけの聖地を登録", "未登録の場所を自分の記録に追加", { onclick: () => open("memory-new", {}) }),
+      row("compare", "compare", "参考写真と比べる", "好きな2枚を左右に並べて比較", { onclick: () => open("compare", {}), compactTitle: "参考写真と​比べる" }),
+      row("place", "pinPlus", "自分だけの聖地を登録", "未登録の場所を自分の記録に追加", { onclick: () => open("memory-new", {}), compactTitle: "自分だけの聖地​を登録" }),
     ),
   );
 }
@@ -353,7 +355,7 @@ export function buildPersonalSection(deps) {
         });
         const todayCount = photos.filter((photo) => photo.date === today).length;
         if (todayCount > 0) {
-          todayStrip.replaceChildren(iconSvg("photo", "seichi-button-icon"), h("span", { text: `今日（${dayLabel(today)}）撮った写真 ${todayCount}枚` }), h("b", { text: "まとめて見る" }), iconSvg("chevron", "seichi-chevron-icon"));
+          todayStrip.replaceChildren(iconSvg("photo", "seichi-button-icon"), h("span", { text: `今日（${Number(today.slice(5, 7))}月${Number(today.slice(8, 10))}日）撮った写真 ${todayCount}枚` }), h("b", { text: "まとめて見る" }), iconSvg("chevron", "seichi-chevron-icon"));
           todayStrip.hidden = false;
         }
         if (all.length > 0) drawList();
