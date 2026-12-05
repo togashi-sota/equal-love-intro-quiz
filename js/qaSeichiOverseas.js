@@ -46,7 +46,7 @@ function rowToPlace(row) {
     country: extra.country,
     localName: extra.localName ?? null,
     placeLevel: extra.placeLevel ?? null,
-    works: (extra.works ?? []).map(([kind, title, date]) => ({ kind, title, date: date ?? null })),
+    works: (extra.works ?? []).map(([kind, title, date, evidenceKind]) => ({ kind, title, date: date ?? null, evidenceKind: evidenceKind ?? null })),
   };
 }
 
@@ -130,7 +130,9 @@ function placeLine(place) {
     const area = place.placeLevel === "country" ? place.countryName : String(place.name).replace(/（[^）]*）/g, "").trim() || place.city;
     return `${area}（${area === place.countryName ? "" : `${place.countryName}。`}${WIDE_UNKNOWN[place.placeLevel]}）`;
   }
-  return `${place.name}（${where}）`;
+  // 【v438 E1】撮影協力の欄に名前があるだけの場所は、撮影地と断定しない
+  const creditOnly = place.works.length > 0 && place.works.every((work) => work.evidenceKind === "credit-only");
+  return `${place.name}（${where}${creditOnly ? "。撮影協力の欄に名前があるだけで、そこで撮影したかは確かめられていません" : ""}）`;
 }
 // いくつかの場所を1つの文に：同じ国・同じ広さ（島など）の広い範囲の場所はまとめる
 //   「セブ島・マクタン島・ナルスアン島・カオハガン島（フィリピン。どれも島の中のどこかは分かっていません）・マクタン・セブ国際空港（フィリピン・ラプラプ市（マクタン島））」

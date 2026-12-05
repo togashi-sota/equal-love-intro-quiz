@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 283 件（確認済み 230・ファン調査による推定 53。うち海外 21）／
-//   位置の詳細が不明（地図にピンを出さない・一覧には出す）30 件
+// 【件数】スポット 284 件（確認済み 231・ファン調査による推定 53。うち海外 22）／
+//   位置の詳細が不明（地図にピンを出さない・一覧には出す）31 件
+// 【データの直し（2026-12-05）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v438 データの正確さ：根拠の種類・日付の精度・施設の今の状態・撮影協力だけの場所の分類（判断の表 C:EqualLove-ai-lab438dataedits_v438.json））。既存の spotId・appearanceId は変えていない。
 // 【海外の追加（2026-12-05）】海外の聖地の下書きを独立の検証役が確かめたものだけを足した（tools/seichi/merge-overseas.mjs・判断と理由は C:\EqualLove-seichi-research\overseas-verify\VERIFY.md）。既存の spotId は変えていない。
 // 【v5 の追加（2026-12-05）】MV の撮影地の第5回の調査の下書きを検証役が確かめ直し（ok・fix のものだけ）、取り込んだ（C:\EqualLove-ai-lab\v437\mvdata\merge5.mjs・判断と理由は C:\EqualLove-seichi-research\v5-verify\VERIFY.md）。既存の spotId は変えていない。
 // 【v4 の追加（2026-12-04）】調査担当 S4 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した（C:\EqualLove-seichi-research\v4\verify\merge4.mjs・判断と理由は v4\VERIFY_LOG_V4.md）。既存の spotId は変えていない。
@@ -239,7 +240,22 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "facilityState": {
+      "status": "closed",
+      "since": "2026-03-31",
+      "note": "2026年3月末で閉館（苫小牧市の公式）。新しい市民文化ホール ART CUBES は2026年3月1日から別の場所",
+      "sources": [
+        {
+          "label": "苫小牧市 公式（市民の声への回答：市民会館は令和8年3月末で閉館、令和8年1月30日公開）",
+          "url": "https://www.city.tomakomai.hokkaido.jp/shisei/koho/kocho/ikembako/reiwa7/r70222.html"
+        },
+        {
+          "label": "苫小牧市 公式（苫小牧市民文化ホールの供用開始のお知らせ）",
+          "url": "https://www.city.tomakomai.hokkaido.jp/shisei/sonota/shiminhoru/open.html"
+        }
+      ]
+    }
   },
   {
     "spotId": "es-con-field-hokkaido",
@@ -541,7 +557,18 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "facilityState": {
+      "status": "temporarily-closed",
+      "since": "2023-10-02",
+      "note": "地震の被害の修復・耐震の工事で長期休館中。工事の完了は2027年3月末の予定（博物館の公式）。再開館の日は公式では未発表",
+      "sources": [
+        {
+          "label": "安積歴史博物館 公式（長期休館のお知らせ）",
+          "url": "https://anrekihaku.or.jp/news/1693.html"
+        }
+      ]
+    }
   },
   {
     "spotId": "fun-eat-makers-okuma",
@@ -2768,7 +2795,23 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "facilityState": {
+      "status": "closed",
+      "since": "2022-01-01",
+      "sameViewPossible": false,
+      "note": "2021年12月31日の公演を最後に、2022年1月1日で営業を終えた（パレットタウンの一部）。建物・跡地には入れない",
+      "sources": [
+        {
+          "label": "Zepp ホールネットワーク 公式（Zepp Tokyo 2022年1月1日で営業終了へ）",
+          "url": "https://www.zepp.co.jp/news/zepp-tokyo/4586/"
+        },
+        {
+          "label": "Zepp ホールネットワーク 公式（Thanks＆So Long 12/31 をもって営業終了）",
+          "url": "https://www.zepp.co.jp/news/zepp-tokyo/4901/"
+        }
+      ]
+    }
   },
   {
     "spotId": "tokyo-teleport-station",
@@ -3690,7 +3733,18 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "facilityState": {
+      "status": "closed",
+      "since": "2026-09-30",
+      "note": "公式サイトの告知で2026年9月30日に閉店",
+      "sources": [
+        {
+          "label": "新宿コパボウル 公式サイト",
+          "url": "https://copa-shinjuku.com/"
+        }
+      ]
+    }
   },
   {
     "spotId": "showa-womens-university-hitomi-memorial-hall",
@@ -3880,7 +3934,23 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "facilityState": {
+      "status": "temporarily-closed",
+      "since": "2025-10",
+      "sameViewPossible": false,
+      "note": "建て替えの工事のため、2025年9月30日までで使用を休止した（東京都の発表）。再開の日は都の公式では未発表",
+      "sources": [
+        {
+          "label": "東京都 公式（日比谷公園大音楽堂の指定管理者候補者の決定：使用期間は令和7年9月30日まで）",
+          "url": "https://www.metro.tokyo.lg.jp/tosei/hodohappyo/press/2024/09/11/08.html"
+        },
+        {
+          "label": "東京都建設局 公式（日比谷公園の再生整備について：大音楽堂の工事のお知らせ）",
+          "url": "https://www.kensetsu.metro.tokyo.lg.jp/park/tokyo_kouen/hibiyakouensaiseiseibi"
+        }
+      ]
+    }
   },
   {
     "spotId": "nippon-budokan",
@@ -4064,7 +4134,22 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "facilityState": {
+      "status": "closed",
+      "sameViewPossible": false,
+      "note": "営業を終えた建物。2025年9月に土地・建物が中野区のものになり、解体を前提に暫定活用（南側広場の開放など）。建物の中には入れない",
+      "sources": [
+        {
+          "label": "中野区 公式（中野サンプラザ取得・運営等事業について）",
+          "url": "https://www.city.tokyo-nakano.lg.jp/kusei/kousou/seido/toshikeikaku/nakanosunplaza.html"
+        },
+        {
+          "label": "中野区 公式（中野駅新北口駅前エリア再整備について。2026-11-09 更新）",
+          "url": "https://www.city.tokyo-nakano.lg.jp/kusei/kousou/bunyabetsu/machizukuri/nakanoeki/nakano4/nakano4/nakanoshinkitaguchi.html"
+        }
+      ]
+    }
   },
   {
     "spotId": "musashino-forest-sport-plaza",
@@ -4307,7 +4392,19 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "facilityState": {
+      "status": "renamed",
+      "currentName": "Kanadevia Hall（カナデビアホール）",
+      "since": "2025-04-01",
+      "note": "命名権による名前。＝LOVE が出たころは TOKYO DOME CITY HALL",
+      "sources": [
+        {
+          "label": "PR TIMES（カナデビア・東京ドーム：TOKYO DOME CITY HALL のネーミングライツ契約。新名称「Kanadevia Hall」2025年4月1日から）",
+          "url": "https://prtimes.jp/main/html/rd/p/000000304.000077656.html"
+        }
+      ]
+    }
   },
   {
     "spotId": "tokyo-dome",
@@ -5328,7 +5425,7 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "featured"
   },
   {
     "spotId": "aichi-prefectural-gymnasium",
@@ -5366,7 +5463,18 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "facilityState": {
+      "status": "closed",
+      "since": "2025-06",
+      "note": "一般の利用は2025年6月で終わり、2026年12月に閉館（12月19日に閉館セレモニーの予定。愛知県の発表）",
+      "sources": [
+        {
+          "label": "愛知県 公式（愛知県体育館閉館セレモニーの開催について、2026-11-19）",
+          "url": "https://www.pref.aichi.jp/press-release/taikukan-heikan.html"
+        }
+      ]
+    }
   },
   {
     "spotId": "nagoya-civic-assembly-hall",
@@ -6479,7 +6587,7 @@ export const SEICHI_SPOTS = [
       "施設の決まり・係員の案内に従い、関係者以外立入禁止の場所には入らないでください。",
       "公演がない日は、外観の見学にとどめてください（館内は催しの来場者のみ）。"
     ],
-    "closed": null,
+    "closed": "closed",
     "sources": [
       {
         "label": "Wikipedia「福岡市民会館」（座標・施設情報）",
@@ -6495,7 +6603,19 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "facilityState": {
+      "status": "closed",
+      "since": "2025-03-23",
+      "sameViewPossible": false,
+      "note": "老朽化で2025年3月23日に閉館（福岡市の発表）。跡地は公園にする予定。新しい福岡市民ホールは2025年3月28日に別の場所で開館",
+      "sources": [
+        {
+          "label": "福岡市 公式（市長会見 2024年9月2日：市民ホールの開館日と市民会館の閉館日）",
+          "url": "https://www.city.fukuoka.lg.jp/shisei/mayor/interviews/20240902sichoteireikaiken.html"
+        }
+      ]
+    }
   },
   {
     "spotId": "marine-messe-fukuoka",
@@ -11034,12 +11154,12 @@ export const SEICHI_SPOTS = [
     "lat": 10.3103,
     "lng": 123.9793,
     "precision": "facility",
-    "category": "mv-location",
+    "category": "facility",
     "groups": [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "公式 MV のエンドロールの「撮影協力」に Mactan International Airport（4:56 ごろ）。MV の 0:35 ごろに、スーツケースを引いて空港の屋根の下を走る場面がある。空港の中のどこかは分からない",
+    "evidence": "公式 MV のエンドロールの「撮影協力」に Mactan International Airport（4:56 ごろ）。MV の 0:35 ごろに空港のような屋根の下を走る場面があるが、看板・空港の名前・この空港だけの建物などは映っておらず、この空港で撮影したかは確かめられていない（撮影協力の欄に名前があることだけが確か）",
     "visit": "ok",
     "cautions": [
       "出発・到着の手続きの先は利用者だけが入れる。空港の撮影の決まりに従う",
@@ -11065,6 +11185,57 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "sugbo-mercado",
+    "name": "スグボ・メルカド（ナイトマーケット）",
+    "localName": "Sugbo Mercado",
+    "country": "PH",
+    "countryName": "フィリピン",
+    "prefecture": null,
+    "city": "セブ市（Cebu IT Park）",
+    "address": null,
+    "placeLevel": "facility",
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 MV「ナツマトぺ」のエンドロールの「撮影協力」に Sugbo Mercado の名前がある。インタビューではナイトマーケットの場面が語られているが、その場面がここだと公式には書かれていない（撮影協力の欄に名前があることだけが確か）",
+    "visit": "ok",
+    "cautions": [
+      "2026年に Cebu IT Park の中で移転した。撮影のころの区画とは別の場所なので、当時と同じ景色ではない",
+      "営業日・時間は公式の案内で確認する（夕方から夜の営業）",
+      "混雑する。持ち物に気をつけ、ほかの来場者が写らないようにする"
+    ],
+    "closed": "moved",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「ナツマトぺ」MV（エンドロールの撮影協力）",
+        "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4"
+      },
+      {
+        "label": "Sugbo Mercado 公式 TikTok（移転のお知らせ・営業時間）",
+        "url": "https://www.tiktok.com/@sugbomercado/video/7658667225582325000"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "featured",
+    "facilityState": {
+      "status": "moved",
+      "since": "2026",
+      "sameViewPossible": false,
+      "note": "Cebu IT Park の中の別の区画へ移転（2026年）。撮影のころの区画では今は開かれていない。今の区画の正確な位置は確かめていないので、地図にピンは出していない",
+      "sources": [
+        {
+          "label": "Sugbo Mercado 公式 TikTok（移転のお知らせ）",
+          "url": "https://www.tiktok.com/@sugbomercado/video/7658667225582325000"
+        }
+      ]
+    }
   }
 ];

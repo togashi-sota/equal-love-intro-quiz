@@ -27,7 +27,8 @@ export function buildSeichiSearchRows(index) {
         country: entry.spot.country,
         localName: entry.spot.localName ?? null,
         placeLevel: entry.spot.placeLevel ?? null,
-        works: entry.appearances.slice(0, OVERSEAS_WORKS_MAX).map((item) => [item.kind, item.title, item.date ?? null]),
+        // 【v438 E1】4つ目は根拠の種類（撮影協力だけ・取材の訪問だけを、質問AI が撮影地と断定しないため。無ければ省く）
+        works: entry.appearances.slice(0, OVERSEAS_WORKS_MAX).map((item) => (item.evidenceKind ? [item.kind, item.title, item.date ?? null, item.evidenceKind] : [item.kind, item.title, item.date ?? null])),
       });
     }
     return row;

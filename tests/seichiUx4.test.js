@@ -267,16 +267,16 @@ async function runNotOnMapCountTests() {
   // 【v437 海外】島・都市・国までの「広い範囲の情報」（wideArea）を分けて数える。
   //   2026-12-05 に海外の 21か所（検証済み）を足した：島4・都市3・地域1・国の1＝広い範囲 9（どれも海外）。施設まで分かる 12か所はピンあり
   //   → 地図に出さない 35 ＝ 位置が分からない 14 ＋ 広い範囲 9 ＋ 自由に入れるとは限らない 12（位置不明は全部で 30 ＝ 21 ＋ 9）
-  assertEqual(counts, { total: 35, unknownOnly: 14, wideArea: 9, wideAreaOverseas: 9, noVisit: 12, noVisitUnknown: 7, unknownAll: 30 }, "今のデータ：地図に出さない 35か所＝位置が分からない 14＋広い範囲の情報 9（海外）＋自由に入れるとは限らない 12（うち 7 は位置も不明。位置不明は全部で 30）");
+  assertEqual(counts, { total: 36, unknownOnly: 15, wideArea: 9, wideAreaOverseas: 9, noVisit: 12, noVisitUnknown: 7, unknownAll: 31 }, "今のデータ：地図に出さない 36か所（v438 で Sugbo Mercado の位置不明 1 を足した）＝位置が分からない 15＋広い範囲の情報 9（海外）＋自由に入れるとは限らない 12（うち 7 は位置も不明。位置不明は全部で 31）");
   const screen = setupSeichiScreenForTest();
   try {
     openSeichi({ returnScreen: "start" });
     screen.main.querySelector('[data-seichi-tab="map"]').click();
     const note = screen.main.querySelector("#seichi-map-unknown");
     assertEqual(
-      [note?.hidden, note?.querySelector(".seichi-map-unknown-title")?.textContent.startsWith("地図にピンを出していない場所：35か所"), [...note.querySelectorAll("li")].map((item) => item.textContent)],
-      [false, true, ["位置の詳細が分からない 14か所", "島・都市・国までしか分からない（広い範囲の情報）9か所（海外）", "一般の人が自由に入れるとは限らない 12か所（うち 7か所は位置も分からない）"]],
-      "地図の下：合計（35か所）を先に、内訳は足し算で合うように"
+      [note?.hidden, note?.querySelector(".seichi-map-unknown-title")?.textContent.startsWith("地図にピンを出していない場所：36か所"), [...note.querySelectorAll("li")].map((item) => item.textContent)],
+      [false, true, ["位置の詳細が分からない 15か所", "島・都市・国までしか分からない（広い範囲の情報）9か所（海外）", "一般の人が自由に入れるとは限らない 12か所（うち 7か所は位置も分からない）"]],
+      "地図の下：合計（36か所）を先に、内訳は足し算で合うように"
     );
     // 絞り込み（関東）でも、合計と内訳が合う
     const kanto = filterSeichiEntries(index, { ...DEFAULT_SEICHI_FILTERS, region: "関東" });
