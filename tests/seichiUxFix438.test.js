@@ -9,9 +9,12 @@ import { buildMemoryEntryCard } from "../js/seichiPersonalSection.js";
 import { initSeichiEntry, resetSeichiEntryForTest } from "../js/seichiEntry.js";
 import { openSeichi, getSeichiUiStateForTest } from "../js/seichiScreen.js";
 import { closeSeichiGuide } from "../js/seichiGuide.js";
-import { createMemoryStorage } from "../js/seichiStore.js";
 import { setupSeichiScreenForTest } from "./seichiUx4.test.js";
 import { buildAppSearchEntries, searchAppEntries } from "../js/appSearchIndex.js";
+import { initSeichiPhotoScreen, openSeichiPhoto, getSeichiPhotoUiStateForTest } from "../js/seichiPhotoScreen.js";
+import { createSeichiStore, createMemoryStorage } from "../js/seichiStore.js";
+import { createSeichiPhotoStore, createMemoryPhotoBackend } from "../js/seichiPhotoStore.js";
+import { spotPhotoOf } from "../js/seichiPlacePhoto.js";
 import { assertEqual } from "./test-utils.js";
 
 const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -245,8 +248,178 @@ function runAppSearchNearTests() {
   }
 }
 
+// ---- 写真の画面（I-09・I-10・I-12・I-13）----
+async function dummyJpeg(width = 640, height = 480) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const g = canvas.getContext("2d");
+  g.fillStyle = "#9ad0ff";
+  g.fillRect(0, 0, width, height);
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+  return new File([blob], "dummy.jpg", { type: "image/jpeg" });
+}
+
+function setFileInput(input, file) {
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+  input.files = transfer.files;
+  input.dispatchEvent(new Event("change"));
+}
+
+function photoScreenForUxTest({ studioEntry = null } = {}) {
+  const root = document.createElement("div");
+  root.hidden = true;
+  const content = document.createElement("div");
+  const title = document.createElement("h2");
+  const backButton = document.createElement("button");
+  root.append(title, content, backButton);
+  document.body.append(root);
+  const previousScreen = document.body.dataset.screen;
+  const seichiStore = createSeichiStore(createMemoryStorage());
+  const photoStore = createSeichiPhotoStore(createMemoryPhotoBackend(), { presenceStorage: createMemoryStorage() });
+  const studioCalls = [];
+  const spots = {
+    "nippon-budokan": { spotId: "nippon-budokan", name: "日本武道館", place: "東京都千代田区", status: "confirmed", visit: "ok", recreatable: true, works: [{ title: "テストの公演", appearanceId: "a1" }], memberNames: [] },
+    "no-photo-spot": { spotId: "no-photo-spot", name: "写真の無い場所", place: "", status: "confirmed", visit: "ok", recreatable: true, works: [], memberNames: [] },
+  };
+  const ctx = {
+    elements: { content, title, backButton },
+    navigate: (name) => {
+      document.body.dataset.screen = name;
+    },
+    onScreenChange: () => {},
+    playClickSound: () => {},
+    playBackSound: () => {},
+    getSpot: (spotId) => spots[spotId] ?? null,
+    openSpot: () => {},
+    appBaseUrl: () => "https://example.github.io/app/index.html",
+    seichiStore,
+    photoStore,
+    navigatorRef: { canShare: () => false },
+    mediaDevices: undefined,
+    loadPhotoStudioEntry: async () =>
+      studioEntry ?? {
+        PHOTO_STUDIO_CREATE_READY: true,
+        openPhotoStudio: async (mode, args) => {
+          studioCalls.push({ mode, args });
+          return true;
+        },
+      },
+  };
+  initSeichiPhotoScreen(ctx);
+  return {
+    content,
+    title,
+    seichiStore,
+    photoStore,
+    studioCalls,
+    cleanup: () => {
+      root.remove();
+      if (previousScreen === undefined) delete document.body.dataset.screen;
+      else document.body.dataset.screen = previousScreen;
+    },
+  };
+}
+
+async function runSaveFlowUxTests() {
+  console.log("--- v438 UX 直し（I-09・I-10・I-12）：写真を撮る・保存する ---");
+  const screen = photoScreenForUxTest();
+  const { content, seichiStore, photoStore, studioCalls } = screen;
+  try {
+    openSeichiPhoto("save", { spotId: "nippon-budokan", spotName: "日本武道館" }, { from: "seichiSpot" });
+    const steps = content.querySelector("#seichi-save-steps");
+    const where = content.querySelector("#seichi-save-where");
+    assertEqual(
+      [Boolean(steps.compareDocumentPosition(where) & Node.DOCUMENT_POSITION_FOLLOWING), where.tagName, where.open, where.textContent.includes("サーバーには送りません"), where.textContent.includes("［スマホの写真にも保存］")],
+      [true, "DETAILS", false, true, true],
+      "I-10：［カメラで撮る］［写真を選ぶ］が先、保存先の説明は後ろの1行＋［くわしく］（閉じている。中身は前と同じ）",
+    );
+    setFileInput(content.querySelector("#seichi-save-file"), await dummyJpeg());
+    await waitFor(() => content.querySelector("#seichi-photo-save-button"));
+    const visitSelect = content.querySelector("#seichi-photo-save-visit");
+    assertEqual([visitSelect.value, visitSelect.options[0].textContent, visitSelect.closest("label").textContent.startsWith("行った記録（任意）")], ["", "付けない（あとでも付けられます）", true], "I-12：保存のフォームの行った記録の言葉（自動では付けない）");
+    content.querySelector("#seichi-photo-save-button").click();
+    await waitFor(() => content.querySelector("#seichi-save-done"));
+    const nextTexts = [...content.querySelectorAll(".seichi-save-next button")].map((button) => button.textContent);
+    assertEqual(
+      [nextTexts.includes("フォトスタジオで飾る"), nextTexts.includes("スマホの写真にも保存"), nextTexts.some((text) => /端末の写真|画像を書き出す|フレームで飾る/.test(text))],
+      [true, true, false],
+      "I-09：保存のあとのボタンの言葉はフォトスタジオの保存後の画面と同じ（［スマホの写真にも保存］・［フォトスタジオで飾る］）",
+    );
+    // I-12：行った記録に1回で
+    const add = content.querySelector("#seichi-save-visit-add");
+    assertEqual([Boolean(add), seichiStore.isVisited("nippon-budokan")], [true, false], "I-12：保存のあと、行った記録が無ければ［行った］にも記録する（日付つき）を1つ出す");
+    add.click();
+    await waitFor(() => content.querySelector("#seichi-save-visit-linked"));
+    const saved = (await photoStore.list({ spotId: "nippon-budokan" }))[0];
+    assertEqual([seichiStore.isVisited("nippon-budokan"), Boolean(saved.visitId), saved.visitId === seichiStore.visitsOf("nippon-budokan")[0]?.visitId], [true, true, true], "I-12：押すと［行った］の記録ができ、保存した写真もその記録につながる");
+    // I-09：［フォトスタジオで飾る］は入力済みで開く（CONTRACTS A：聖地巡礼の記念・場所の名前・日付）
+    content.querySelector("#seichi-save-frame").click();
+    await waitFor(() => studioCalls.length > 0);
+    const call = studioCalls[0];
+    assertEqual(
+      [call?.mode, call?.args.source, call?.args.template, call?.args.photo, call?.args.fields.placeName, call?.args.fields.date],
+      ["create", "seichi", "seichi-card", { kind: "seichi-photo", id: saved.photoId }, "日本武道館", saved.date],
+      "I-09：保存のあとの［フォトスタジオで飾る］は、フォトスタジオを入力済みで開く（保存の完了・スマホへの書き出しはフォトスタジオの保存後の画面）",
+    );
+  } finally {
+    screen.cleanup();
+  }
+  // フォトスタジオが開けないときは、今までのフレームへ
+  const fallback = photoScreenForUxTest({ studioEntry: {} });
+  try {
+    openSeichiPhoto("save", { spotId: "nippon-budokan" }, { from: "seichiSpot" });
+    setFileInput(fallback.content.querySelector("#seichi-save-file"), await dummyJpeg());
+    await waitFor(() => fallback.content.querySelector("#seichi-photo-save-button"));
+    fallback.content.querySelector("#seichi-photo-save-button").click();
+    await waitFor(() => fallback.content.querySelector("#seichi-save-done"));
+    fallback.content.querySelector("#seichi-save-frame").click();
+    await waitFor(() => getSeichiPhotoUiStateForTest().mode === "frame");
+    assertEqual(getSeichiPhotoUiStateForTest().mode, "frame", "I-09：フォトスタジオを開けないときだけ、この画面のフレームで飾る（今までの動き）");
+    await waitFor(() => fallback.content.querySelector("#seichi-frame-export"));
+    assertEqual(fallback.content.querySelector("#seichi-frame-export")?.textContent, "スマホに保存", "I-09：フレームの書き出しの言葉はフォトスタジオの編集の画面と同じ［スマホに保存］（前は［画像を書き出す］）");
+  } finally {
+    fallback.cleanup();
+  }
+}
+
+async function runCompareRefUxTests() {
+  console.log("--- v438 UX 直し（I-13）：参考写真と比べる の左の初め ---");
+  const screen = photoScreenForUxTest();
+  const { content } = screen;
+  try {
+    assertEqual(Boolean(spotPhotoOf("nippon-budokan")?.file), true, "（前提）日本武道館には場所の写真がある");
+    openSeichiPhoto("compare", { spotId: "nippon-budokan", spotName: "日本武道館" }, { from: "seichiSpot" });
+    await waitFor(() => getSeichiPhotoUiStateForTest().compare?.hasRef, 8000);
+    assertEqual(
+      [getSeichiPhotoUiStateForTest().compare.refSource, content.querySelector("#seichi-cmp-ref-status")?.textContent, content.querySelector("#seichi-cmp-place-credit")?.textContent.includes("Wikimedia Commons"), getSeichiPhotoUiStateForTest().compare.hasMine],
+      ["place", "この場所の写真（出典は下）", true, false],
+      "I-13：場所から来たら、左にその場所の写真（自由なライセンス）を最初から入れ、出典を枠のすぐ下に出す（前は空で始まった）",
+    );
+    // 自分で別の写真に変えたら、［この場所の写真を使う］で1回で戻せる
+    setFileInput(content.querySelector("#seichi-cmp-ref-file"), await dummyJpeg(400, 300));
+    await waitFor(() => getSeichiPhotoUiStateForTest().compare.refSource === "device");
+    assertEqual(Boolean(content.querySelector("#seichi-cmp-use-place")), true, "I-13：別の写真に変えたあとも［この場所の写真を使う］で戻せる");
+    content.querySelector("#seichi-cmp-use-place").click();
+    await waitFor(() => getSeichiPhotoUiStateForTest().compare.refSource === "place");
+    assertEqual(getSeichiPhotoUiStateForTest().compare.refSource, "place", "I-13：［この場所の写真を使う］で戻る");
+    // 自由に比べる・写真の無い場所：空のまま（分かりやすい空の枠）
+    openSeichiPhoto("compare", { spotId: "no-photo-spot" }, { from: "seichiSpot" });
+    await wait(300);
+    assertEqual([getSeichiPhotoUiStateForTest().compare.hasRef, content.querySelector("#seichi-cmp-ref-status")?.textContent], [false, "選ばなくても大丈夫"], "I-13：場所の写真が無い所は、今までどおり空の枠（選ばなくても大丈夫）");
+    openSeichiPhoto("compare", { free: true }, { from: "seichi" });
+    await wait(300);
+    assertEqual([getSeichiPhotoUiStateForTest().compare.free, getSeichiPhotoUiStateForTest().compare.hasRef, Boolean(content.querySelector("#seichi-cmp-free-lead"))], [true, false, true], "I-13：自由に比べるは空の枠と「左に参考写真、右に自分の写真」の一言");
+  } finally {
+    screen.cleanup();
+  }
+}
+
 export async function runSeichiUxFix438Tests() {
   runAppSearchNearTests();
+  await runSaveFlowUxTests();
+  await runCompareRefUxTests();
   await runCssShapeTests();
   await runMemoryEntryTests();
   await runHomeQuickNearTests();

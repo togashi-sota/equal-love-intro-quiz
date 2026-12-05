@@ -3627,17 +3627,25 @@
 }
 
 /* ---- 写真を撮る・保存する ---- */
+/* 【v438 UX 直し I-10】保存先の説明は1行＋［くわしく］（閉じた状態）。撮る・選ぶの後ろ */
 .seichi-save-where {
-  padding: 10px 12px;
+  padding: 8px 12px;
   border: 1px solid #c5e3f6;
-  border-radius: 16px;
+  border-radius: 14px;
   background: #f1f8fe;
 }
 .seichi-save-where-title {
-  margin: 0 0 4px;
-  font-size: 0.88rem;
-  font-weight: 900;
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 800;
   color: #1864ab;
+  cursor: pointer;
+}
+.seichi-save-where[open] .seichi-save-where-title {
+  margin-bottom: 4px;
 }
 .seichi-save-where-list {
   margin: 0;
@@ -3697,7 +3705,8 @@
 .seichi-save-preview-image {
   display: block;
   max-width: 100%;
-  max-height: 46vh;
+  /* 【v438 UX 直し I-10】小さい画面でも、選んだ写真と保存の欄が近くに見えるように（前は 46vh） */
+  max-height: min(46vh, 34vh + 60px);
   border-radius: 14px;
   object-fit: contain;
   background: #f3eef1;
@@ -6159,4 +6168,14 @@
 .seichi-memory-kind-filter {
   flex-wrap: wrap;
   overflow: visible;
+}
+
+/* 【v438 UX 直し I-12】保存のあと：［行った］にも記録する（1回で） */
+.seichi-save-visit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seichi-save-visit:empty {
+  display: none;
 }
