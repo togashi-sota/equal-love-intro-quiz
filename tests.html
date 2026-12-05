@@ -213,6 +213,8 @@
     import { runSeichiConvertTests } from "./tests/seichiConvert.test.js";
     import { runSeichiPhotoTests } from "./tests/seichiPhoto.test.js";
     import { runSeichiEntryTests } from "./tests/seichiEntry.test.js";
+    import { runQaEntryTests } from "./tests/qaEntry.test.js"; // 【2026-12-05 v438 軽さ】質問AI の入口
+    import { runV438PerfTests } from "./tests/v438Perf.test.js"; // 【2026-12-05 v438 軽さと端末】
     import { runSeichiUxV2Tests } from "./tests/seichiUxV2.test.js";
     import { runSeichiUx4Tests } from "./tests/seichiUx4.test.js";
     import { runSeichiOverseasTests } from "./tests/seichiOverseas.test.js"; // 【v437 海外】海外の聖地
@@ -726,6 +728,8 @@
     await runPhotoStudioPhase2Tests();
     await runPhotoStudioV437Tests();
     await runSeichiEntryTests();
+    await runQaEntryTests();
+    await runV438PerfTests();
     // 【2026-12-03 UX v2】聖地巡礼モードの作り直し（MV 図鑑・使い方・サムネイル・保存の流れ）
     await runSeichiUxV2Tests();
     // 【2026-12-04 v437】地図のまとまりの一覧（潰れない）・場所の写真・参考写真と比べる・好きな深さで使う

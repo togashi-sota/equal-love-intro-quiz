@@ -38,8 +38,8 @@ const APP_SHELL_FILES = [
   "./assets/images/guide/datapack-iphone-step2-save-to-files.png",
   "./assets/images/guide/datapack-iphone-step3-recent-files.png",
   "./assets/images/guide/datapack-iphone-step4-open.png",
-  "./assets/images/guide/datapack-android-step-zip-preview.png",
-  "./assets/images/guide/datapack-android-step-recent-files.png",
+  "./assets/images/guide/datapack-android-step-zip-preview.webp",
+  "./assets/images/guide/datapack-android-step-recent-files.webp",
   // 【2026-10-30追加】新しいライブコールの曲のページ：3つのモードのカードの見本（本物の画面をダミーの文字で撮ったもの）
   "./assets/images/live-call-previews/sheet.webp",
   "./assets/images/live-call-previews/live.webp",
@@ -265,6 +265,7 @@ const APP_SHELL_FILES = [
   // 【R11-qa】質問AI（オフラインでも答えられるように）
   "./css/qa.css",
   "./js/qaScreen.js",
+  "./js/qaEntry.js", // 【2026-12-05 v438 軽さ】質問AI の入口（画面の部品は押したときに読む。オフラインでも開けるよう、ここに入れる）
   // 【2026-12-03】質問AI の答えの見せ方（まず答え・見える注意・詳しく見る）
   "./js/qaAnswerView.js",
   // 【2026-12-03】質問AI のマイク入力（声を文字にして入力欄に入れるだけ）
@@ -588,8 +589,14 @@ self.addEventListener("install", (event) => {
     // 【2026-10-23追加】GitHub Pages は各ファイルを max-age=600（10分）でブラウザにキャッシュさせるため、
     // 更新直前に開いていた端末では、新しい版のキャッシュに「10分以内に取得した古いJS」が混ざることがあった
     // （実際に公開直後の確認で古い presencePayloads.js が使われた）。cache:"reload" で必ずサーバーから取り直す。
+    // 【2026-12-05 v438 軽さ（4G・5G）】"reload"（いつも全部を取り直す）から "no-cache"（いつもサーバーに確かめる）に変えた。
+    // 古い版が混ざらない点は同じ（どちらも毎回サーバーに確かめ、10分の max-age で古いものを使うことはない）。
+    // 違いは、ブラウザがすでに持っていて中身が変わっていないファイルは「変わっていない（304）」の短い返事だけで済むこと。
+    // 初めて開いたとき：ページがいま読んだ約 400 ファイルを、もう一度まるごと取り直していた → 確かめるだけになる。
+    // 新しい版に更新するとき：変わっていないファイルは取り直さない（ブラウザの HTTP キャッシュに残っていれば）。
+    // 測った数は v438 の性能の記録（perf/NOTES.md）
     caches.open(CACHE_NAME).then((cache) =>
-      cache.addAll(APP_SHELL_FILES.map((url) => new Request(url, { cache: "reload" })))
+      cache.addAll(APP_SHELL_FILES.map((url) => new Request(url, { cache: "no-cache" })))
     )
   );
 });
@@ -617,7 +624,7 @@ self.addEventListener("install", (event) => {
 const ACTIVATE_WAIT_LIMIT_MS = 3000;
 
 function isOldAppCacheName(key) {
-  return key !== CACHE_NAME && key !== YOUTUBE_DATA_CACHE_NAME && key !== OFFICIAL_NEWS_DATA_CACHE_NAME;
+  return key !== CACHE_NAME && key !== YOUTUBE_DATA_CACHE_NAME && key !== OFFICIAL_NEWS_DATA_CACHE_NAME && key !== SEICHI_PHOTO_CACHE_NAME && key !== FONT_CACHE_NAME;
 }
 
 function deleteOldAppCaches() {
@@ -719,6 +726,78 @@ function withNoCacheHeaders(response) {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
+// 【2026-12-05 v438 軽さ（4G・5G）】文字の形（Google Fonts の M PLUS Rounded 1c）。日本語の文字の形は小さく分けて配られ、
+// ホームを開くだけで約 70 回・約 1MB、聖地巡礼まで開くと約 1.3MB を読んでいた（Chromium のエミュレーション）。今までは毎回ネットから
+// 取り直し（ブラウザのキャッシュが消えると、もう一度 1MB）、電波が無いときは端末の文字になっていた。
+// 一度読んだ文字の形（fonts.gstatic.com のファイル。中身が変わらない名前）はこの箱から出す。文字の形の一覧（fonts.googleapis.com の CSS）は、
+// 箱にあればそれを出して裏で新しくする。読むのは今までと同じ Google Fonts のファイルだけ（送る情報は増えない）。版の更新では消さない。
+const FONT_CACHE_NAME = "equal-love-fonts";
+const FONT_CACHE_MAX = 300;
+function isFontRequest(url) {
+  try {
+    const host = new URL(url).hostname;
+    return host === "fonts.gstatic.com" || host === "fonts.googleapis.com";
+  } catch (error) {
+    return false;
+  }
+}
+async function fontCacheFirst(event, request) {
+  const cache = await caches.open(FONT_CACHE_NAME);
+  const cached = await cache.match(request);
+  const isStylesheet = new URL(request.url).hostname === "fonts.googleapis.com";
+  if (cached && !isStylesheet) return cached; // 文字の形のファイルは名前ごとに中身が決まっている
+  const refresh = fetch(request).then(async (response) => {
+    if (response.ok && (response.type === "cors" || response.type === "basic")) {
+      await cache.put(request, response.clone());
+      const keys = await cache.keys();
+      if (keys.length > FONT_CACHE_MAX) await Promise.all(keys.slice(0, keys.length - FONT_CACHE_MAX).map((key) => cache.delete(key)));
+    }
+    return response;
+  });
+  if (cached) {
+    event.waitUntil(refresh.catch(() => {}));
+    return cached;
+  }
+  return refresh;
+}
+
+// 【2026-12-05 v438 軽さ（現地の 4G・5G）】聖地巡礼の「場所の写真」（assets/seichi-photos/*.webp・1枚 平均 40KB・203枚・合計 8MB）は、
+// 事前保存には入れない（全部を最初に取ると 8MB になる）。そのかわり、一度画面に出た写真はこの箱に残し、次からは箱からすぐ出す
+// （電波の弱い現地でも、前に見た場所の写真は出る・同じ写真を何度も取り直さない）。出したあと、裏でサーバーに確かめて新しければ入れ替える
+// （写真の差し替えにも追いつく。中身が同じなら「変わっていない」の短い返事だけ）。版の更新では消さない（下の activate）。
+// 写真は公開のファイル（Wikimedia Commons の自由ライセンスの写真を縮小したもの）だけ。利用者の写真・外のサイトの画像は入れない。
+const SEICHI_PHOTO_CACHE_NAME = "equal-love-seichi-photos";
+const SEICHI_PHOTO_URL_PATTERN = /\/assets\/seichi-photos\/[^/]+\.(?:webp|jpe?g|png)$/;
+const SEICHI_PHOTO_CACHE_MAX = 400; // 写真の数（203）より多め。超えたら古いものから消す
+function isSeichiPhotoRequest(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.origin === self.location.origin && SEICHI_PHOTO_URL_PATTERN.test(parsed.pathname);
+  } catch (error) {
+    return false;
+  }
+}
+async function seichiPhotoStaleWhileRevalidate(event, request) {
+  const cache = await caches.open(SEICHI_PHOTO_CACHE_NAME);
+  const cached = await cache.match(request);
+  const refresh = fetch(request)
+    .then(async (response) => {
+      if (response.ok && response.type === "basic") {
+        await cache.put(request, response.clone());
+        const keys = await cache.keys();
+        if (keys.length > SEICHI_PHOTO_CACHE_MAX) await Promise.all(keys.slice(0, keys.length - SEICHI_PHOTO_CACHE_MAX).map((key) => cache.delete(key)));
+      } else if (response.status === 404) {
+        await cache.delete(request); // 写真を外した（差し替え・削除の依頼）ときは、箱からも消す
+      }
+      return response;
+    });
+  if (cached) {
+    event.waitUntil(refresh.catch(() => {}));
+    return cached;
+  }
+  return refresh;
+}
+
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   if (shouldPassThroughRequest(event.request.url)) return;
@@ -728,6 +807,14 @@ self.addEventListener("fetch", (event) => {
   }
   if (isOfficialNewsDataRequest(event.request.url)) {
     event.respondWith(officialNewsDataNetworkFirst(event.request));
+    return;
+  }
+  if (isSeichiPhotoRequest(event.request.url)) {
+    event.respondWith(seichiPhotoStaleWhileRevalidate(event, event.request));
+    return;
+  }
+  if (isFontRequest(event.request.url)) {
+    event.respondWith(fontCacheFirst(event, event.request));
     return;
   }
 

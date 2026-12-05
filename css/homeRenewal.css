@@ -2324,6 +2324,72 @@
   }
 }
 
+/* 【2026-12-05 v438】画面の中の場所へ動かすとき（scrollIntoView・各画面の scroll-margin-top: 64〜80px）は、上の安全領域の分も下げる。
+   見出しの帯（安全領域＋60px）の下に、動かした先の頭が来るように（ノッチ・Dynamic Island の iPhone でも） */
+html {
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* 【2026-12-05 v438】札の後ろの「見出しの帯」（js/floatingBack.js）。本人の iPhone で、札が完成見本・検索欄に重なった件の直し。
+   札だけが中身の上に浮くのをやめ、上の安全領域（時計・電池の所）から札の下までを、すりガラスの帯で覆う。中身は帯の下を通る。
+   高さ＝安全領域＋8px＋札 44px＋8px。札（14）より奥・ミニプレイヤー（12）より手前。帯は押しても何も起きない（下の中身にも届かない）。
+   横は画面いっぱい（iPhone の時計の所も覆う）。真ん中に画面の名前（長いときは「…」。左右は札の幅だけあける） */
+.floating-back-bar {
+  position: fixed;
+  top: var(--fb-offset, 0px);
+  left: 0;
+  right: 0;
+  z-index: 13;
+  box-sizing: border-box;
+  height: calc(env(safe-area-inset-top, 0px) + 60px);
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 120px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 247, 251, 0.9);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid rgba(255, 79, 150, 0.16);
+  box-shadow: 0 6px 14px -12px rgba(120, 20, 70, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.floating-back-bar.is-shown {
+  opacity: 1;
+  visibility: visible;
+  /* 帯に当たった指は、下の中身に届かせない（押しても何も起きない） */
+  pointer-events: auto;
+}
+.floating-back-bar-title {
+  overflow: hidden;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-text, #3d2a3f);
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+/* 帯があるので、札の影・枠は控えめに（帯の上のボタンに見えるように） */
+.floating-back.is-shown {
+  box-shadow: 0 2px 8px -4px rgba(120, 20, 70, 0.35);
+}
+@media (max-width: 340px) {
+  /* 折りたたみの狭い画面（280px 前後）：名前は出さない（札と重ならないように） */
+  .floating-back-bar-title {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .floating-back-bar {
+    transition: opacity 0.18s ease, visibility 0s linear 0.18s;
+  }
+  .floating-back-bar.is-shown {
+    transition: opacity 0.18s ease, visibility 0s;
+  }
+}
+
 /* ---------- 【2026-12-03 UX v2】聖地巡礼：「曲を聴く」と同じくらい目立つ主役のボタン ----------
    本人の依頼：「曲を聴くみたいに作っていい。ちょんって置くのでなく、背景もしっかり」。
    色：アプリのピンク・白・淡い紫になじむ、淡いピンク〜ラベンダー〜空色（「曲を聴く」の濃いピンク〜紫とは見分けられる明るい色。文字は濃い色）。
@@ -2500,4 +2566,11 @@
   .home-seichi-hero {
     transition: none;
   }
+}
+
+/* 【2026-12-05 v438 端末】見出し・ボタン・太字の題で、最後の行に1〜2文字だけが残る折り返し（例：「MV・作品から探」＋「す」）を減らす。
+   text-wrap: pretty は、折り返しの位置を少し前に寄せて、最後の行が短くなりすぎないようにする（Chrome・Edge 117〜・Safari 26〜）。
+   対応していないブラウザは今までどおり（何も変わらない）。文字の大きさ・幅・改行の場所の指定は変えない */
+h1, h2, h3, h4, button, summary, b, strong, .seichi-card-name {
+  text-wrap: pretty;
 }

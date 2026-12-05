@@ -69,7 +69,7 @@ Android実機（21st.zip）で実際に確認した手順です。full.zip・21s
 
 LINEなどで受け取ったZIPファイルを、Android端末にダウンロードしてください（LINE側の画面は機種・アプリのバージョンによって見た目が変わるため、ここでは省略しています）。
 
-![ダウンロードした21st.zipをタップした画面。ZIPのアイコンだけが表示されている](../assets/images/guide/datapack-android-step-zip-preview.png)
+![ダウンロードした21st.zipをタップした画面。ZIPのアイコンだけが表示されている](../assets/images/guide/datapack-android-step-zip-preview.webp)
 
 > 💡 ダウンロード後にZIPをタップすると、このような画面が表示されることがあります。**解凍（展開）や中身を開く必要はありません。** ZIPファイルのまま、次のSTEPでゲームに読み込ませます。
 
@@ -79,7 +79,7 @@ LINEなどで受け取ったZIPファイルを、Android端末にダウンロー
 
 **STEP 4：ZIPをタップして選ぶ**
 
-![ファイル選択画面の「最近使用したファイル」。21st.zipが一覧に出ている](../assets/images/guide/datapack-android-step-recent-files.png)
+![ファイル選択画面の「最近使用したファイル」。21st.zipが一覧に出ている](../assets/images/guide/datapack-android-step-recent-files.webp)
 
 「最近使用したファイル」に、ダウンロードしたZIP（例：`21st.zip`）が表示されていることが多いです。それを**1回タップするだけ**で選択が完了します。**見つからない場合は**、ファイル選択画面から自分がZIPを保存した場所（「ダウンロード」等）を開いて選んでください。
 

@@ -354,8 +354,8 @@ import { OFFICIAL_NEWS_STATE, getOfficialNewsSnapshot, loadOfficialNewsData, onO
 import { initCalendarScreen, openCalendar } from "./calendarScreen.js";
 // 【2026-11-02新設】CD・特典映像図鑑
 // 【R11-qa】質問AI
-import { initQaScreen, openQaScreen, focusQaInput } from "./qaScreen.js";
-import { setQaNewsProvider } from "./qaNewsBridge.js";
+// 【2026-12-05 v438 軽さ】質問AI の画面と答えの仕組み（約 550KB）は、押したときに読み込む（js/qaEntry.js）
+import { initQaEntry, openQaFromEntry } from "./qaEntry.js";
 import { initCdBonusScreen, openCdBonusList, renderCdBonusDetail, goBackInCdBonusDetail, setCdBonusNavigator } from "./cdBonusScreen.js";
 import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { initFanProfilesScreen, renderFanProfilesScreen } from "./fanProfilesScreen.js";
@@ -6225,19 +6225,24 @@ document.getElementById("app-search-link").addEventListener("click", () => {
 // 開いた先の［戻る］で質問AI（最後の質問と答えのまま）へ戻る（searchReturn の仕組みは画面の名前によらない）。
 // 最新情報（r11-news）との連携：統合のときに次の1行を足す（ここではつながっていない＝「最新情報を読み込めていません」と答える）
 // 【2026-11-03 統合】つないだ。取得から日が経った（stale）データも、根拠に取得日を付けて答える（items は ready・stale のときだけ入る）
-setQaNewsProvider(() => {
-  const snapshot = getOfficialNewsSnapshot();
-  return snapshot.state === OFFICIAL_NEWS_STATE.STALE ? { ...snapshot, state: OFFICIAL_NEWS_STATE.READY } : snapshot;
-});
+// 【2026-12-05 v438 軽さ】画面の部品は押したときに読み込む（js/qaEntry.js）。読み込むまでは「準備しています」、失敗したら［もう一度読み込む］
 let qaReturnScreen = "start";
-initQaScreen({ container: document.getElementById("qa-content") }, { onOpenTarget: (target) => openSearchTarget(target) });
+initQaEntry({
+  container: document.getElementById("qa-content"),
+  onOpenTarget: (target) => openSearchTarget(target),
+  newsProvider: () => {
+    const snapshot = getOfficialNewsSnapshot();
+    return snapshot.state === OFFICIAL_NEWS_STATE.STALE ? { ...snapshot, state: OFFICIAL_NEWS_STATE.READY } : snapshot;
+  },
+  onScreenChange,
+  playClickSound,
+});
 document.getElementById("qa-home-link").addEventListener("click", () => {
   playClickSound();
   qaReturnScreen = "start";
   searchReturn = null;
-  openQaScreen();
   navigateWithScrollMemory("qa");
-  focusQaInput();
+  openQaFromEntry();
 });
 document.getElementById("qa-back-button").addEventListener("click", () => {
   playSfx(SFX_EVENTS.UI_BACK);

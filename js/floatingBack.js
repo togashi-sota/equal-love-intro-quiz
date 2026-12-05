@@ -16,6 +16,12 @@
 // - モーダル・全画面の表示が開いている間は出さない。
 //
 // 【出さない画面】FLOATING_BACK_EXCLUDED_SCREENS（理由つき）。それ以外で［戻る］（.back-link）がある画面はすべて対象。
+//
+// 【2026-12-05 v438 共通の見出しの帯】本人の iPhone のスクショ：フォトスタジオのトップで札が大きな完成見本に、聖地巡礼のホームで検索欄に重なった。
+// 原因：札だけが中身の上に浮いていて、札の後ろ（左右・上の安全領域〈時計・電池の所〉）は中身がそのまま見えていた。どの画面でも、
+// 少し下へ動かすと、そのとき一番上にある物（見出し・検索欄・写真）に必ず札がかかる作り（位置をずらしても別の物にかかる）。
+// 直し：札を出すときは、画面の上に「見出しの帯」（安全領域＋札の高さ。画面の名前つき・すりガラスの背景）を一緒に出す。
+// 中身は帯の下を通る（アプリの見出しのふつうの形）ので、札が中身の一部に重なって見えることは無くなる。帯は押しても何も起きない。
 
 // 出さない画面と、その理由（本人への報告とテストで使う）
 export const FLOATING_BACK_EXCLUDED_SCREENS = Object.freeze({
@@ -115,6 +121,13 @@ export function buildFloatingBackLabel(control) {
   return text;
 }
 
+// 見出しの帯に出す画面の名前（見出しの h2、無ければ小さな見出し）。長いときは CSS で「…」
+export function readScreenTitle(screenElement) {
+  const header = screenElement?.querySelector(".list-header .title-block");
+  const heading = header?.querySelector("h2") ?? header?.querySelector("p:not(.eyebrow-chip)");
+  return (heading?.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 40);
+}
+
 // ---- 画面への組み込み ----
 
 let state = null;
@@ -137,11 +150,24 @@ function createPill() {
   return button;
 }
 
+// 【v438】札の後ろの見出しの帯（押しても何も起きない。読み上げは札だけ）
+function createBar() {
+  const bar = document.createElement("div");
+  bar.id = "floating-back-bar";
+  bar.className = "floating-back-bar";
+  bar.setAttribute("aria-hidden", "true");
+  const title = document.createElement("span");
+  title.className = "floating-back-bar-title";
+  bar.appendChild(title);
+  return bar;
+}
+
 function setShown(shown) {
   const { button } = state;
   if (state.shown === shown) return;
   state.shown = shown;
   button.classList.toggle("is-shown", shown);
+  state.bar?.classList.toggle("is-shown", shown);
   // 見えていない間は読み上げ・キーボードの移動の対象にしない
   button.setAttribute("aria-hidden", shown ? "false" : "true");
   button.tabIndex = shown ? 0 : -1;
@@ -184,6 +210,8 @@ function placePill(screenElement) {
   });
   state.offset = computeStickyOffset(baseTop, pill, obstacles);
   button.style.setProperty("--fb-offset", `${state.offset}px`);
+  // 帯も同じだけ下へ（貼り付いている帯の下に出す）
+  state.bar?.style.setProperty("--fb-offset", `${state.offset}px`);
 }
 
 // 今の状態から、札を出すか・どこに出すかを決め直す（スクロール・画面の切り替え・モーダルの開閉のたび）
@@ -204,9 +232,11 @@ export function updateFloatingBack() {
     state.button.setAttribute("aria-label", label === "戻る" ? "戻る" : `戻る（${label}）`);
     const screenElement = state.getScreenElement(screenName);
     placePill(screenElement);
-    // 重ねてはいけない場所（写真の比べる場所など）にかかるなら出さない
+    if (state.bar) state.barTitle.textContent = readScreenTitle(screenElement);
+    // 重ねてはいけない場所（写真の比べる場所など）にかかるなら出さない（帯があるときは帯の範囲で確かめる）
     const zones = [...(screenElement?.querySelectorAll(FLOATING_BACK_AVOID_SELECTOR) ?? [])].filter(isVisible).map((element) => element.getBoundingClientRect());
-    if (zones.length > 0 && overlapsAvoidZone(state.button.getBoundingClientRect(), zones)) shown = false;
+    const cover = state.bar && state.bar.getClientRects().length > 0 ? state.bar.getBoundingClientRect() : state.button.getBoundingClientRect();
+    if (zones.length > 0 && overlapsAvoidZone(cover, zones)) shown = false;
   }
   setShown(shown);
   return shown;
@@ -235,9 +265,13 @@ function defaultIsOverlayOpen() {
 export function initFloatingBack({ onScreenChange, getScreenElement, findBackControl, isOverlayOpen = defaultIsOverlayOpen }) {
   if (state) return state.button;
   const button = createPill();
+  const bar = createBar();
+  document.body.appendChild(bar);
   document.body.appendChild(button);
   state = {
     button,
+    bar,
+    barTitle: bar.firstChild,
     labelElement: button.querySelector(".floating-back-label"),
     getScreenElement,
     findBackControl,
