@@ -16,6 +16,7 @@ import { importFilesToAlbum, importResultText } from "../js/photoStudioImport.js
 import { createPhotoStudioStore, createMemoryStudioBackend, studioStoreErrorText } from "../js/photoStudioStore.js";
 import { crc32Update, crc32OfBlob, buildStoredZip, readStoredZip, planZipBackup, buildZipPart, inspectZipBackups, restoreZipBackups } from "../js/photoStudioZipBackup.js";
 import { summarizeMemories, groupWorks } from "../js/photoStudioAlbum.js";
+import { initPhotoStudioScreen, openPhotoStudioScreen, goBackInPhotoStudio, getPhotoStudioUiStateForTest } from "../js/photoStudioScreen.js";
 import { describeStorageUsage, persistenceText, formatSize, collectStorageUsage } from "../js/storageUsage.js";
 
 function memoryStorage() {
@@ -151,10 +152,120 @@ function runAlbumRecapTests() {
   assertEqual(byMember.map((g) => g.title), ["A", "B", "推しメンの指定なし"], "推しメンごと（2人の作品は両方に・指定なしは最後）");
 }
 
+async function imageBlob(width, height, color) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, width, height);
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+}
+async function waitFor(check, timeout = 15000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    if (check()) return true;
+    await new Promise((r) => setTimeout(r, 30));
+  }
+  return false;
+}
+function pickFiles(input, files) {
+  const transfer = new DataTransfer();
+  files.forEach((file) => transfer.items.add(file));
+  input.files = transfer.files;
+  input.dispatchEvent(new Event("change"));
+}
+
+async function runSaveFlowTests() {
+  console.log("--- v438 保存後の動線（画面） ---");
+  const saved = {};
+  ["equalLovePhotoStudio.designMemory.v2", "equalLovePhotoStudio.lastDesign.v1", "equalLovePhotoStudio.firstTipSeen.v1"].forEach((key) => {
+    saved[key] = localStorage.getItem(key);
+    localStorage.removeItem(key);
+  });
+  const elements = { screen: document.createElement("section"), title: document.createElement("h2"), content: document.createElement("div") };
+  elements.screen.append(elements.title, elements.content);
+  elements.screen.style.cssText = "position:fixed;left:-9999px;top:0;width:390px";
+  document.body.append(elements.screen);
+  const backend = createMemoryStudioBackend();
+  const store = createPhotoStudioStore(backend);
+  const screens = [];
+  let listener = null;
+  const seichiBlob = await imageBlob(300, 400, "#3366cc");
+  const ctx = {
+    elements,
+    store,
+    navigate: (name) => {
+      screens.push(name);
+      listener?.(name);
+    },
+    onScreenChange: (fn) => (listener = fn),
+    loadSeichiPhotoStore: async () => ({ getSharedSeichiPhotoStore: async () => ({ get: async (id) => ({ photoId: id, spotId: "spot-test", date: "2025-08-01", blob: seichiBlob, thumb: seichiBlob, thumbWidth: 300, thumbHeight: 400 }) }) }),
+  };
+  initPhotoStudioScreen(ctx);
+  const q = (selector) => elements.content.querySelector(selector);
+  try {
+    // 質問AI から：入力済みで開く → 写真 → 保存 → 完了の欄 →［質問AIに戻る］
+    openPhotoStudioScreen("create", { source: "qa", template: "live-card", fields: { liveTitle: "テスト公演" } }, { from: "qa" });
+    assertEqual(elements.title.textContent, "ライブの思い出を残す", "呼んだ所から：見出しは用途の言葉");
+    pickFiles(q("#ps-create-pick"), [new File([await imageBlob(800, 600, "#ff00aa")], "a.jpg", { type: "image/jpeg" })]);
+    await waitFor(() => q("#ps-editor-canvas"));
+    assertEqual([q("#ps-save-album")?.textContent.includes("アルバムに保存"), q("#ps-save-album")?.textContent.includes("アプリの中"), q("#ps-export")?.textContent.includes("スマホに保存")], [true, true, true], "帯：保存先が分かる（アルバム＝アプリの中／スマホに保存）");
+    // 連続で押しても1件だけ
+    q("#ps-save-album").click();
+    q("#ps-save-album").click();
+    q("#ps-save-album").click();
+    await waitFor(() => q("#ps-saved"));
+    assertEqual([(await store.listWorks()).length, Boolean(q("#ps-saved-thumb")), q("#ps-saved-where")?.textContent.includes("このアプリの中")], [1, true, true], "連続で押しても1件・完了の欄に作品の絵と保存先");
+    assertEqual(q("#ps-saved-home")?.textContent, "質問AIに戻る", "質問AI から来たときは「質問AIに戻る」");
+    q("#ps-saved-home").click();
+    assertEqual([screens.at(-1), getPhotoStudioUiStateForTest().stack.length], ["qa", 0], "［質問AIに戻る］で呼んだ画面へ");
+    // 聖地巡礼の写真から（読むだけ）
+    openPhotoStudioScreen("create", { source: "seichi", template: "seichi-card", photo: { kind: "seichi-photo", id: "p-1" } }, { from: "seichiPhoto" });
+    await waitFor(() => q("#ps-editor-canvas"));
+    assertEqual(getPhotoStudioUiStateForTest().editor.getSettings().frameId, "seichi", "聖地巡礼の写真は聖地巡礼の記念から");
+    q("#ps-save-album").click();
+    await waitFor(() => q("#ps-saved"));
+    assertEqual(q("#ps-saved-home")?.textContent, "聖地巡礼の写真に戻る", "聖地の写真から来たときは「聖地巡礼の写真に戻る」");
+    // 保存した作品を開く →［戻る］でアルバム（「いま保存」の印）
+    const workId = getPhotoStudioUiStateForTest().workId;
+    q("#ps-saved-open-work").click();
+    await waitFor(() => q("#ps-work-delete"));
+    assertEqual([getPhotoStudioUiStateForTest().stack.slice(-2), getPhotoStudioUiStateForTest().args.workId], [["album", "work"], workId], "［保存した作品を見る］でその作品を直接開く");
+    goBackInPhotoStudio();
+    await waitFor(() => q(".ps-work-tile.is-new"));
+    assertEqual(q(".ps-work-tile.is-new")?.dataset.workId, workId, "戻るとアルバム（保存した作品に印）");
+    while (getPhotoStudioUiStateForTest().stack.length > 0) goBackInPhotoStudio({ force: true });
+    // 失敗したら「保存しました」と出さない → もう一度で保存できる（作っていた作品はそのまま）
+    openPhotoStudioScreen("top", {}, { from: "start" });
+    pickFiles(q("#ps-pick-photo"), [new File([await imageBlob(640, 480, "#00aa66")], "b.jpg", { type: "image/jpeg" })]);
+    await waitFor(() => q("#ps-editor-canvas"));
+    const before = (await store.listWorks()).length;
+    backend.failWrites = 1;
+    q("#ps-save-album").click();
+    await waitFor(() => q("#ps-save-bar-status.is-error"));
+    assertEqual([Boolean(q("#ps-saved")), (await store.listWorks()).length, Boolean(q("#ps-editor-canvas")), q("#ps-save-album").disabled], [false, before, true, false], "失敗：「保存しました」を出さない・作品はそのまま・もう一度押せる");
+    q("#ps-save-album").click();
+    await waitFor(() => q("#ps-saved"));
+    assertEqual([(await store.listWorks()).length, q("#ps-saved-home")?.textContent], [before + 1, "フォトスタジオのホームへ"], "もう一度で保存できる・トップから来たときは「フォトスタジオのホームへ」");
+    // ［編集に戻る］→ 帯は「保存済み ✓」→ 押すと完了の欄をもう一度（新しい作品は作らない）
+    q("#ps-saved-close").click();
+    assertEqual(q("#ps-save-album").textContent.includes("保存済み"), true, "保存済みの印");
+    q("#ps-save-album").click();
+    await waitFor(() => q("#ps-saved"));
+    assertEqual((await store.listWorks()).length, before + 1, "保存済みで押しても作品は増えない（完了の欄をもう一度）");
+  } finally {
+    while (getPhotoStudioUiStateForTest().stack.length > 0) goBackInPhotoStudio({ force: true });
+    elements.screen.remove();
+    Object.entries(saved).forEach(([key, value]) => (value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value)));
+  }
+}
+
 export async function runPhotoStudioV438Tests() {
   runDesignTests();
   runAlbumRecapTests();
   await runImportVerifyTests();
   await runStorageTests();
   await runZipBackupTests();
+  await runSaveFlowTests();
 }
