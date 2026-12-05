@@ -11,6 +11,7 @@ import { openSeichi, getSeichiUiStateForTest } from "../js/seichiScreen.js";
 import { closeSeichiGuide } from "../js/seichiGuide.js";
 import { createMemoryStorage } from "../js/seichiStore.js";
 import { setupSeichiScreenForTest } from "./seichiUx4.test.js";
+import { buildAppSearchEntries, searchAppEntries } from "../js/appSearchIndex.js";
 import { assertEqual } from "./test-utils.js";
 
 const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -234,7 +235,18 @@ async function runNearMapTests() {
   }
 }
 
+function runAppSearchNearTests() {
+  console.log("--- v438 UX 直し（I-08）：アプリ内検索で「近くの聖地」「近く」「現在地」 ---");
+  const entries = buildAppSearchEntries();
+  for (const query of ["近くの聖地", "近く", "現在地", "近所の聖地"]) {
+    const { results } = searchAppEntries(entries, query);
+    const index = results.findIndex(({ entry }) => entry.key === "feature:feature-seichi-near");
+    assertEqual([index >= 0 && index < 3, results.find(({ entry }) => entry.key === "feature:feature-seichi-near")?.entry.action.target.action.selector], [true, "#seichi-quick-near-link"], `「${query}」：機能の［近くの聖地］が上から3件以内（前は0件）。開くとホームの［近くの聖地］と同じ一覧`);
+  }
+}
+
 export async function runSeichiUxFix438Tests() {
+  runAppSearchNearTests();
   await runCssShapeTests();
   await runMemoryEntryTests();
   await runHomeQuickNearTests();
