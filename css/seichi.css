@@ -5603,3 +5603,25 @@
 .seichi-area-pref {
   min-height: 40px;
 }
+
+/* 【v438 CONTRACTS E】写真の時期（当時の姿・今の姿）・場所の今の状態 */
+.seichi-spot-photo-badge.is-now {
+  background: rgba(230, 245, 255, 0.95);
+  color: #1c5d99;
+}
+.seichi-era-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seichi-era-switch .seichi-chip[aria-pressed="true"] {
+  background: var(--color-primary-light);
+  border-color: #e64980;
+  color: #a61e4d;
+}
+.seichi-map-preview-facility {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #8a5300;
+}

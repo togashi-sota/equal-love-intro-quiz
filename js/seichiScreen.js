@@ -95,7 +95,9 @@ import { SEICHI_RECREATE_TIPS } from "./seichiOverlayCamera.js";
 import { recreateGuideBox, recreateTipsBox } from "./seichiRecreateHelp.js";
 import { buildMvCatalog, filterMvCatalog, workLocationSpotIds, locationStateText, MV_STATUS_FILTERS, MV_WORK_TYPE_FILTERS } from "./seichiMvCatalog.js";
 import { iconSvg, artElement, artOfCategory, artOfKind, categoryArt, videoThumbElement } from "./seichiArt.js";
-import { spotPhotoOf, spotPhotoElement, spotPhotoCreditElement, spotPhotoCreditText } from "./seichiPlacePhoto.js";
+import { spotPhotoOf, spotPhotoAltOf, spotPhotoElement, spotPhotoCreditElement, spotPhotoCreditText } from "./seichiPlacePhoto.js";
+// 【v438 CONTRACTS E】確かさ（撮影協力・取材記事など）・日付の精度・場所の今の状態・写真の時期の札の文字
+import { evidenceLabel, isUncertainFilming, appearanceDateText, facilityBadgeText, facilityStateInfo, photoEraBadge } from "./seichiEvidenceView.js";
 import { maybeShowSeichiGuide, showSeichiGuide } from "./seichiGuide.js";
 import { getSharedSeichiStore, todayInJapan, ROUTE_MAX_SPOTS, ROUTE_NAME_MAX_LENGTH, MEMO_MAX_LENGTH } from "./seichiStore.js";
 import { buildSeichiShareUrl, buildSpotShareText, buildRouteShareText, buildRecordShareText, shareOrCopy, SHARE_LIST_MAX_SPOTS } from "./seichiShare.js";
@@ -1854,7 +1856,9 @@ function visualNote(container) {
 
 function worksLine(appearances) {
   if (appearances.length === 0) return "";
-  const titles = [...new Set(appearances.map((item) => `${SEICHI_KIND_LABELS[item.kind] ?? ""}｜${item.title}${Number.isInteger(item.timeSeconds) ? `（${formatVideoTime(item.timeSeconds)} 付近）` : ""}`))];
+  // 【v438 E1】撮影協力の欄に名前があるだけ・取材記事で訪れただけの登場は、「MV」と書いても撮影地と断定しない（「MV（撮影協力）」）
+  const kindText = (item) => `${SEICHI_KIND_LABELS[item.kind] ?? ""}${item.evidenceKind === "credit-only" ? "（撮影協力）" : item.evidenceKind === "interview" ? "（取材記事）" : ""}`;
+  const titles = [...new Set(appearances.map((item) => `${kindText(item)}｜${item.title}${Number.isInteger(item.timeSeconds) ? `（${formatVideoTime(item.timeSeconds)} 付近）` : ""}`))];
   const shown = titles.slice(0, 2).join(" ／ ");
   return titles.length > 2 ? `${shown} ほか${titles.length - 2}` : shown;
 }
@@ -1904,7 +1908,10 @@ function spotCard(entry, { appearances = null, compact = false, distanceText = n
         "span",
         { class: "seichi-card-badges" },
         spot.status === "fan-probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"),
-        spot.closed ? badge(spot.closed === "closed" ? "閉店・閉館" : "移転", "closed") : null,
+        // 【v438 E3】今の状態（facilityState）があればそれを、無ければ今までの closed
+        facilityBadgeText(spot) ? badge(facilityBadgeText(spot), "closed") : spot.closed ? badge(spot.closed === "closed" ? "閉店・閉館" : "移転", "closed") : null,
+        // 【v438 E1】出ている登場がみな撮影協力だけ・取材記事だけのとき
+        shown.length > 0 && shown.every(isUncertainFilming) ? badge(evidenceLabel(shown[0], { short: true }), "muted") : null,
         visited ? badge("✓ 行った", "visited") : null,
         spot.visit === "no-visit" ? badge("地図に出さない場所", "muted") : entry.wideArea ? badge("広い範囲", "muted") : !entry.located ? badge("位置不明", "muted") : null,
         // 【v438 §4 安全に訪問】外から見るだけの場所（敷地・店内に入らない）は一覧でも分かるように
@@ -2338,7 +2345,9 @@ function mapPreview(entry) {
       h("p", { class: "seichi-map-preview-place", text: `${placeText(spot)}・${SEICHI_CATEGORY_LABELS[spot.category]}` }),
       // 【v437】場所の写真の出典（短く。全部は詳細に）
       spotPhotoOf(spot.spotId) ? h("p", { class: "seichi-map-preview-credit", text: spotPhotoCreditText(spotPhotoOf(spot.spotId)) }) : null,
-      first ? h("p", { class: "seichi-map-preview-work", text: `${SEICHI_KIND_LABELS[first.kind] ?? ""}｜${first.title}${entry.appearances.length > 1 ? ` ほか${entry.appearances.length - 1}` : ""}` }) : null,
+      first ? h("p", { class: "seichi-map-preview-work", text: worksLine([first]) + (entry.appearances.length > 1 ? ` ほか${entry.appearances.length - 1}` : "") }) : null,
+      // 【v438 E3】今の状態（閉館・建て替え済みなど）を短く
+      facilityBadgeText(spot) ? h("p", { class: "seichi-map-preview-facility", text: `今は：${facilityBadgeText(spot)}` }) : null,
       h("p", { class: "seichi-card-badges" }, spot.status === "fan-probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"), ui.store.isVisited(spot.spotId) ? badge("✓ 行った", "visited") : null),
       h(
         "div",
@@ -2863,6 +2872,8 @@ function mvLocationLink(row, location) {
     location.entry.wideArea ? h("small", { class: "seichi-mv-loc-level", text: `（${SEICHI_PLACE_LEVEL_LABELS[location.entry.spot.placeLevel] ?? "場所"}まで）` }) : null,
     location.timeLabel ? h("small", { class: "seichi-mv-loc-time", text: `（${row.video?.kind === "mv" ? "MV " : ""}${location.timeLabel} 付近）` }) : null,
     location.status === "probable" ? badge("推定", "probable") : null,
+    // 【v438 E1】撮影協力の欄に名前があるだけの場所は、撮影地と断定しない
+    location.appearance?.evidenceKind === "credit-only" ? badge("撮影協力", "muted") : null,
   );
 }
 
@@ -2945,7 +2956,7 @@ function sceneCard(row, location) {
         h("span", { class: "seichi-scene-place" }, iconSvg("pin", "seichi-strip-icon"), entry.spot.name),
         h("span", { class: "seichi-card-meta" }, h("span", { text: placeText(entry.spot) }), location.timeLabel ? h("span", { class: "seichi-card-distance", text: `${location.timeLabel} 付近` }) : null),
         entry.wideArea ? h("span", { class: "seichi-scene-wide", text: wideAreaText(entry.spot, [...entry.kinds]) }) : null,
-        h("span", { class: "seichi-card-badges" }, location.status === "probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"), entry.wideArea ? badge("広い範囲", "muted") : null, noVisit ? badge("訪問しない場所", "muted") : null),
+        h("span", { class: "seichi-card-badges" }, location.status === "probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"), isUncertainFilming(appearance) ? badge(evidenceLabel(appearance), "muted") : null, facilityBadgeText(entry.spot) ? badge(facilityBadgeText(entry.spot), "closed") : null, entry.wideArea ? badge("広い範囲", "muted") : null, noVisit ? badge("訪問しない場所", "muted") : null),
       ),
     ),
     recreatable ? recreateGuideBox(appearance.recreate) : null,
@@ -3569,7 +3580,8 @@ function appearanceCard(item) {
       h(
         "div",
         { class: "seichi-appearance-head-text" },
-        h("p", { class: "seichi-appearance-kind" }, badge(SEICHI_KIND_LABELS[item.kind], "kind"), item.date ? h("span", { text: formatDate(item.date) }) : null, item.status === "fan-probable" ? badge("推定", "probable") : null),
+        // 【v438 E1・E2】根拠の種類の札（撮影協力に名前あり〈撮影場所かは未確認〉・取材記事で訪問 など）と、精度どおりの日付（2018年7月・ごろ〈推定〉）
+        h("p", { class: "seichi-appearance-kind" }, badge(SEICHI_KIND_LABELS[item.kind], "kind"), item.date ? h("span", { class: "seichi-appearance-date", text: appearanceDateText(item) }) : null, item.status === "fan-probable" ? badge("推定", "probable") : null, evidenceLabel(item) ? badge(evidenceLabel(item), isUncertainFilming(item) ? "muted" : "scope") : null),
         h("h4", { class: "seichi-appearance-title", text: item.title }),
       ),
     ),
@@ -3649,6 +3661,20 @@ function overseasPlaceBlock(entry) {
   );
 }
 
+// 【v438 E4】詳細の写真の［当時の姿］［今の姿］の切り替え（写真と出典を入れ替えるだけ。画面は描き直さない）
+function eraSwitch(primary, alt, fallback, entry) {
+  const photos = [primary, alt].sort((a, b) => (a.era === "then" ? -1 : b.era === "then" ? 1 : 0));
+  const row = h("div", { class: "seichi-era-switch", id: "seichi-era-switch", role: "group", "aria-label": "写真の時期" });
+  const show = (photo) => {
+    const head = row.parentElement;
+    head?.querySelector(".seichi-spot-hero-visual.is-photo")?.replaceChildren(spotPhotoElement(photo, { size: "hero", fallback, badgeText: widePhotoBadge(entry) }));
+    head?.querySelector("#seichi-spot-photo-credit")?.replaceWith(spotPhotoCreditElement(photo, { id: "seichi-spot-photo-credit" }));
+    row.querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.era === photo.era)));
+  };
+  photos.forEach((photo) => put(row, h("button", { class: "seichi-chip", type: "button", dataset: { era: photo.era }, "aria-pressed": String(photo === primary), text: photo.era === "then" ? "当時の姿" : "今の姿", title: photoEraBadge(photo), onclick: () => { ui.callbacks.playClickSound?.(); show(photo); } })));
+  return row;
+}
+
 function actionButton({ id, icon, label, onClick, disabled = false, extraClass = "" }) {
   return h("button", { class: `seichi-action${extraClass ? ` ${extraClass}` : ""}`, type: "button", id, disabled, "aria-disabled": disabled ? "true" : null, onclick: disabled ? null : onClick }, iconSvg(icon, "seichi-action-icon"), h("span", { class: "seichi-action-label", text: label }));
 }
@@ -3673,6 +3699,8 @@ export function renderSpotDetail(spotId) {
   const shareSlot = h("div", { class: "seichi-share-slot" });
   // 【v437】① この場所の写真があれば、それを大きく（出典はすぐ下に）。無ければ ② 動画のサムネイル ③ 種類の絵（CONTRACTS B）
   const placePhoto = spotPhotoOf(spot.spotId);
+  // 【v438 E4】当時の姿と今の姿の2枚があれば、写真の下に［当時の姿］［今の姿］（最初は ＝LOVE の場面に近い方）
+  const altPhoto = spotPhotoAltOf(spot.spotId);
   const heroVisual = placePhoto
     ? h(
         "span",
@@ -3696,6 +3724,7 @@ export function renderSpotDetail(spotId) {
     "header",
     { class: "seichi-spot-head" },
     heroVisual,
+    placePhoto && altPhoto ? eraSwitch(placePhoto, altPhoto, artOfCategory(spot.category), entry) : null,
     placePhoto ? spotPhotoCreditElement(placePhoto, { id: "seichi-spot-photo-credit" }) : null,
     // 【v437 海外】広い範囲の場所の写真は、その島・地域そのものの写真で、撮影の場面ではないことを書く
     placePhoto && entry.wideArea
@@ -3817,7 +3846,19 @@ export function renderSpotDetail(spotId) {
       ),
     );
   }
-  if (spot.closed) banners.push(h("div", { class: "seichi-banner seichi-banner--closed", role: "note" }, h("b", { text: SEICHI_CLOSED_LABELS[spot.closed] }), h("p", { text: "今は当時の様子を見られないことがあります。" })));
+  // 【v438 E3】今の状態（閉館・今の名前・建て替え済み・今は同じ構図で撮れない）。最新の公式情報の出典つき。無ければ今までの closed
+  const facility = facilityStateInfo(spot);
+  if (facility) {
+    banners.push(
+      h(
+        "div",
+        { class: "seichi-banner seichi-banner--closed", role: "note", id: "seichi-spot-facility" },
+        h("b", { text: facility.title }),
+        facility.lines.map((line) => h("p", { text: line })),
+        facility.sources.length ? h("p", { class: "seichi-note" }, "確かめた情報：", facility.sources.map((source) => externalLink(source.url, source.label))) : null,
+      ),
+    );
+  } else if (spot.closed) banners.push(h("div", { class: "seichi-banner seichi-banner--closed", role: "note" }, h("b", { text: SEICHI_CLOSED_LABELS[spot.closed] }), h("p", { text: "今は当時の様子を見られないことがあります。" })));
   if (spot.visit !== "ok") banners.push(h("div", { class: "seichi-banner seichi-banner--warn", role: "note" }, h("b", { text: SEICHI_VISIT_LABELS[spot.visit] }), spot.visit === "no-visit" ? h("p", { text: "一般の人が自由に入れるとは限らない場所です。作品との関係だけを載せていて、地図のピン・行き方・GPS の記録は出していません。訪問・撮影はしないでください。" }) : h("p", { text: "敷地や店内には入らず、周りの人の迷惑にならないようにしてください。" })));
 
   // ③ この場所が出てくる動画・メンバー

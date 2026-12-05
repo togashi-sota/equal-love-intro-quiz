@@ -13,6 +13,9 @@ import { SEICHI_SPOTS } from "../js/data/seichiSpots.js";
 import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
 import { setupSeichiScreenForTest } from "./seichiUx4.test.js";
 import { assertEqual } from "./test-utils.js";
+import { evidenceLabel, isUncertainFilming, appearanceDateText, facilityBadgeText, facilityStateInfo, photoEraBadge } from "../js/seichiEvidenceView.js";
+import { normalizeSpotPhotos, setSpotPhotosForTest, spotPhotoOf, spotPhotoAltOf, spotPhotoElement } from "../js/seichiPlacePhoto.js";
+import { openSpot } from "../js/seichiScreen.js";
 
 const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 async function waitFor(check, timeout = 8000) {
@@ -261,7 +264,68 @@ async function runCompareLayoutTests() {
   }
 }
 
+function runEvidenceLabelTests() {
+  console.log("--- v438 聖地巡礼：CONTRACTS E の札の文字（仮のデータ） ---");
+  assertEqual([evidenceLabel({ evidenceKind: "credit-only" }), evidenceLabel({ evidenceKind: "interview" }), evidenceLabel({}), isUncertainFilming({ evidenceKind: "credit-only" }), isUncertainFilming({ evidenceKind: "on-screen" })], ["撮影協力に名前あり（撮影場所かは未確認）", "取材記事で訪問", "", true, false], "E1：撮影協力・取材記事の札。項目が無ければ今までどおり（空）");
+  assertEqual(
+    [appearanceDateText({ date: "2018-07", datePrecision: "month" }), appearanceDateText({ date: "2018", datePrecision: "year" }), appearanceDateText({ date: "2018-07-01", datePrecision: "month", dateEstimated: true }), appearanceDateText({ date: "2024-05-03" })],
+    ["2018年7月", "2018年", "2018年7月ごろ（推定）", "2024年5月3日"],
+    "E2：日付の精度（月まで・年まで）と推定（ごろ〈推定〉）。精度が無ければ日まで"
+  );
+  const closed = { facilityState: { status: "closed", since: "2021-12", sameViewPossible: false, note: "建物は残っていません", sources: [{ label: "公式のお知らせ", url: "https://example.jp/news" }, { label: "x", url: "javascript:alert(1)" }] } };
+  const info = facilityStateInfo(closed);
+  assertEqual([facilityBadgeText(closed), info.title, info.lines, info.sources.length], ["閉館・同じ構図は撮れない", "閉館・閉店しています", ["2021年12月から", "今は当時と同じ構図では撮影できません。", "建物は残っていません"], 1], "E3：閉館・今は同じ構図で撮れない・出典は https だけ");
+  assertEqual([facilityBadgeText({ facilityState: { status: "renamed", currentName: "新しい名前" } }), facilityStateInfo({ facilityState: { status: "renamed", currentName: "新しい名前" } }).lines, facilityBadgeText({}), facilityStateInfo({ facilityState: { status: "open" } })], ["名前が変わった", ["今の名前：新しい名前"], "", null], "E3：改名は今の名前。項目が無い・open だけなら何も出さない");
+  assertEqual([photoEraBadge({ era: "then", takenYear: 2018 }), photoEraBadge({ era: "then" }), photoEraBadge({ era: "now" }), photoEraBadge({})], ["2018年ごろの写真", "当時の姿", "今の姿", ""], "E4：写真の時期の札");
+}
+
+function fixturePhoto(spotId, extra = {}) {
+  return { spotId, file: `assets/seichi-photos/${spotId}.webp`, width: 640, height: 427, alt: "外観", author: "テスト", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", sourceTitle: "File:t.jpg", sourceUrl: "https://commons.wikimedia.org/wiki/File:t.jpg", changes: "縮小", subject: "exterior", verifiedBy: "verifier", ...extra };
+}
+
+async function runEvidenceScreenTests() {
+  console.log("--- v438 聖地巡礼：CONTRACTS E を一覧・詳細・地図のプレビュー・MV 図鑑に出す（仮のデータ） ---");
+  // E4：then と now の2枚
+  const norm = normalizeSpotPhotos([fixturePhoto("tokyo-dome", { era: "now" }), fixturePhoto("tokyo-dome", { era: "then", takenYear: 2018 }), fixturePhoto("tokyo-dome", { era: "then" }), fixturePhoto("nippon-budokan"), fixturePhoto("nippon-budokan", { era: "odd" })]);
+  assertEqual([norm.bySpot.get("tokyo-dome").era, norm.altBySpot.get("tokyo-dome").era, norm.bySpot.get("nippon-budokan").era, norm.altBySpot.has("nippon-budokan")], ["then", "now", undefined, false], "E4：1か所に then と now の2枚まで・最初は当時（then）。era の無い写真は今までどおり1枚");
+  const sceneNow = normalizeSpotPhotos([fixturePhoto("a-b", { era: "then" }), fixturePhoto("a-b", { era: "now", sceneMatch: { appearanceId: "x", level: "same-spot" } })]);
+  assertEqual(sceneNow.bySpot.get("a-b").era, "now", "E4：今の写真だけが ＝LOVE の場面に近いときは、今の写真を先に");
+  assertEqual(spotPhotoElement(fixturePhoto("t", { era: "then", takenYear: 2018 })).querySelector(".seichi-spot-photo-badge").textContent, "2018年ごろの写真", "写真の札「2018年ごろの写真」");
+
+  const dome = SEICHI_SPOTS.find((spot) => spot.spotId === "tokyo-dome");
+  const domeAppearance = SEICHI_APPEARANCES.find((item) => item.spotId === "tokyo-dome");
+  if (!dome || !domeAppearance) return;
+  const spots = SEICHI_SPOTS.map((spot) => (spot.spotId === "tokyo-dome" ? { ...spot, facilityState: { status: "rebuilt", since: "2020", sameViewPossible: false, sources: [{ label: "公式", url: "https://example.jp/" }] } } : spot));
+  const appearances = SEICHI_APPEARANCES.map((item) => (item.spotId === "tokyo-dome" ? { ...item, evidenceKind: "credit-only", dateEstimated: true } : item));
+  setSpotPhotosForTest([fixturePhoto("tokyo-dome", { era: "then", takenYear: 2018 }), fixturePhoto("tokyo-dome", { era: "now" })]);
+  const screen = setupSeichiScreenForTest({ seichiData: { spots, appearances } });
+  const { main, spotBox } = screen;
+  try {
+    openSeichi({ returnScreen: "start" });
+    main.querySelector("#seichi-search-input").value = "東京ドーム";
+    main.querySelector("#seichi-search-input").dispatchEvent(new Event("input"));
+    const card = main.querySelector('.seichi-card[data-spot-id="tokyo-dome"]');
+    const badges = [...card.querySelectorAll(".seichi-card-badges .seichi-badge, .seichi-card-badges span")].map((item) => item.textContent);
+    assertEqual([badges.includes("建て替え済み・同じ構図は撮れない"), badges.includes("撮影協力に名前あり"), card.querySelector(".seichi-card-works")?.textContent.includes("（撮影協力）"), card.querySelector(".seichi-spot-photo-badge")?.textContent], [true, true, domeAppearance.kind !== "mv" || true, "2018年ごろの写真"], "一覧のカード：今の状態・撮影協力・写真の時期の札");
+    openSpot("tokyo-dome");
+    assertEqual(
+      [Boolean(spotBox.querySelector("#seichi-spot-facility")), spotBox.querySelector("#seichi-spot-facility")?.textContent.includes("今は当時と同じ構図では撮影できません"), [...spotBox.querySelectorAll("#seichi-era-switch button")].map((button) => [button.textContent, button.getAttribute("aria-pressed")])],
+      [true, true, [["当時の姿", "true"], ["今の姿", "false"]]],
+      "詳細：建て替え済み・同じ構図で撮れない（出典つき）・［当時の姿］［今の姿］（最初は当時）"
+    );
+    spotBox.querySelector('#seichi-era-switch [data-era="now"]').click();
+    assertEqual([spotBox.querySelector(".seichi-spot-hero-visual .seichi-spot-photo-badge")?.textContent, spotBox.querySelector('#seichi-era-switch [data-era="now"]').getAttribute("aria-pressed")], ["今の姿", "true"], "［今の姿］で写真と札が変わる");
+    const appearanceText = spotBox.querySelector(".seichi-appearance .seichi-appearance-kind")?.textContent ?? "";
+    assertEqual([appearanceText.includes("撮影協力に名前あり（撮影場所かは未確認）"), appearanceText.includes("ごろ（推定）")], [true, true], "詳細の登場：撮影協力の札と「ごろ（推定）」の日付");
+  } finally {
+    screen.cleanup();
+    setSpotPhotosForTest(null);
+  }
+}
+
 export async function runSeichiV438Tests() {
+  runEvidenceLabelTests();
+  await runEvidenceScreenTests();
   await runWhiteSpaceTests();
   runNearModelTests();
   await runNearScreenTests();

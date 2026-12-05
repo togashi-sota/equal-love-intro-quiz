@@ -55,7 +55,7 @@ export function nearbySpotIds(center, count) {
 }
 
 // 聖地巡礼の画面を、テスト用の入れ物で作る（地図・使い方は出さない。記録はメモリーだけ）
-export function setupSeichiScreenForTest() {
+export function setupSeichiScreenForTest({ seichiData = null } = {}) {
   const root = document.createElement("div");
   root.hidden = true;
   const main = document.createElement("div");
@@ -82,6 +82,7 @@ export function setupSeichiScreenForTest() {
     storage: createMemoryStorage(),
     mapsEnabled: false,
     guideEnabled: false,
+    ...(seichiData ? { seichiData } : {}), // 【v438】仮のデータ（CONTRACTS E の項目を足したもの）で画面を作る
   };
   resetSeichiPhotoFeatureForTest();
   initSeichiScreen({ mainContainer: main, spotContainer: spotBox, routeContainer: routeBox, mainBackButton: back, spotBackButton: spotBack }, callbacks);
