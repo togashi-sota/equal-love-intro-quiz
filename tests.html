@@ -213,6 +213,8 @@
     import { runSeichiUxV2Tests } from "./tests/seichiUxV2.test.js";
     import { runSeichiUx4Tests } from "./tests/seichiUx4.test.js";
     import { runSeichiOverseasTests } from "./tests/seichiOverseas.test.js"; // 【v437 海外】海外の聖地
+    // 【2026-12-05 v437 総点検】担当をまたぐ所（質問AI の案内から聖地巡礼へ・戻る1回・アルバムの石垣）
+    import { runIntegrationAuditTests } from "./tests/integrationAudit.test.js";
     // 【2026-12-03新設】推しフォトスタジオ・写真フレーム（共通の部品・保存・画面・聖地巡礼からの入口）
     import { runPhotoStudioTests } from "./tests/photoStudio.test.js";
     // 【第2段階】コラージュ・アルバムの整理・バックアップ・動画（動くフォトカード）・推し活ストーリー・見本の写真
@@ -243,6 +245,8 @@
     import { runQaR24Tests } from "./tests/qaR24.test.js";
     // 【2026-12-05新設・R25】質問AI：状態の質問・聖地を場所から引く・メンバーの共通点・記録の集合・名詞を飾る節・案内の行き先
     import { runQaR25Tests } from "./tests/qaR25.test.js";
+    // 【2026-12-05新設・R26】質問AI：会話の式（条件を変えて作り直す）・一覧の除く言葉・場所を指す言葉・名前だけの返事・1曲を指す言葉・曲の人から選ぶ
+    import { runQaR26Tests } from "./tests/qaR26.test.js";
     // 【2026-12-03新設】質問AI：音声入力の「漢字とかなが混ざった曲名」
     import { runQaVoiceVariantsTests } from "./tests/qaVoiceVariants.test.js";
     // 【2026-12-03新設】質問AI：答えの画面（まず答え・詳しく見る・根拠を見る・注意を残す）
@@ -569,6 +573,7 @@
     await runQaR23Tests();
     await runQaR24Tests();
     await runQaR25Tests();
+    await runQaR26Tests();
     runQaVoiceVariantsTests();
     await runQaAnswerViewTests();
     await runQaVoiceInputTests();
@@ -716,6 +721,8 @@
     // 【2026-12-04 v437】地図のまとまりの一覧（潰れない）・場所の写真・参考写真と比べる・好きな深さで使う
     await runSeichiUx4Tests();
     await runSeichiOverseasTests();
+    // 【2026-12-05 v437 総点検】担当をまたぐ所の直し
+    await runIntegrationAuditTests();
     const { passCount, failCount, failedDetails } = printSummary();
 
     const summaryElement = document.getElementById("test-summary");

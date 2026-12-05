@@ -120,13 +120,14 @@ export function answerMemberSetQuestion(rawText, { allowSingle = false } = {}) {
   }
   // 1つ：記録の名前（「AOKIのキャンペーンキャラクターに選ばれたメンバー」）・種類の言葉（始球式・大使）で集める
   if (allowSingle) {
-    const ofRecord = /^(.{3,40}?)(に|で|の)(選ばれた|選ばれてる|出てる|出てた|出た|出演した|出演してる|参加した|参加してる|入ってる|入った|起用された|就任した|やってる|やった|担当した|担当してる)?(メンバー|人|子)(は|って|を|が)?(誰|だれ|全員|教えて|いる)?/.exec(raw);
+    // 【R26】「とちぎ未来大使を務めてるメンバー」「〜に任命されたメンバー」も記録の名前の言い方
+    const ofRecord = /^(.{3,40}?)(に|で|の|を)(選ばれた|選ばれてる|出てる|出てた|出た|出演した|出演してる|参加した|参加してる|入ってる|入った|起用された|就任した|やってる|やった|担当した|担当してる|務めてる|務めている|務めた|任命された|しているの|してる)?(メンバー|人|子)(は|って|を|が)?(誰|だれ|全員|教えて|いる)?/.exec(raw);
     // 質問の全体が「（記録）に入っているメンバーは？」の形で、記録の言い方にほかの条件が無いときだけ
     const whole = ofRecord && MEMBER_TAIL.test(raw.slice(ofRecord.index + ofRecord[1].length)) && !EXTRA_CONDITION.test(ofRecord[1]);
     const named = whole ? membersOfPhrase(ofRecord[1]) : null;
     if (named && named.records.length === 1) return answerOf("memberSetRecord", named.ids, `「${named.label}」に入っているのは、${listText(named.ids)}です（${named.ids.length}人・登録上）。`, [named]);
     const kindMatch = /^(.{0,30}?)(始球式|ファーストピッチ|セレモニアルピッチ|大使|アンバサダー)(を|に|の|で)?/.exec(raw);
-    const kindWhole = kindMatch && !EXTRA_CONDITION.test(kindMatch[1].replace(/地元の|プロ野球の|観光とか|PRの|ＰＲの/g, "")) && MEMBER_TAIL.test(raw.slice(kindMatch.index + kindMatch[0].length).replace(/^(を|に|の)?(やった|やってる|した|している|してる|務めた|務めてる|担当した|任命された|就任した)?(こと(が|の)?ある)?/, ""));
+    const kindWhole = kindMatch && !EXTRA_CONDITION.test(kindMatch[1].replace(/地元の|プロ野球の|観光とか|PRの|ＰＲの|(野球場|球場|スタジアム)の(マウンド)?(で|に)?|マウンド(で|に|から)?/g, "")) && MEMBER_TAIL.test(raw.slice(kindMatch.index + kindMatch[0].length).replace(/^(を|に|の)?(やった|やってる|した|している|してる|務めた|務めてる|担当した|任命された|就任した)?(こと(が|の)?ある)?/, ""));
     const single = kindWhole ? membersOfActivityKind(raw) : null;
     if (single) return answerOf("memberSetActivity", single.ids, `${single.records.map((record) => `「${record.title}」`).slice(0, 6).join("・")}の記録があるのは、${listText(single.ids)}です（個人活動の記録・${single.ids.length}人）。`, [single]);
   }

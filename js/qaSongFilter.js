@@ -12,6 +12,7 @@ import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
 import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { CD_SALES_SINGLES } from "./data/cdSales.js";
 import { cdBonusWorkLabel } from "./cdBonusModel.js";
+import { normalizeTerm } from "./qaText.js";
 import { makeResultSet, songItems, memberItems } from "./qaResultSet.js";
 import { TV_APPEARANCES } from "./data/tvAppearances.js";
 import { SETLIST_PERFORMANCES } from "./data/setlists.js";
@@ -57,6 +58,9 @@ const RELATION_PHRASES = [
   /(セトリ|セットリスト|ライブ)(の記録)?(が|で|に)?(\d+)公演以上(ある|あって)?/g,
   /(ライブの)?(ライブ|セトリ|セットリスト)(で|に)(も)?(披露され|歌われ|披露し|歌っ|入っ|やっ)(た|て(い)?る)?(こと|記録)(が|の)?(ある|あって)|(ライブの)?(ライブ|セトリ)(の記録)?にも入った/g,
   /([^、,。]{2,30}?)(公演|ライブ|コンサート)(でも|で|に)(も)?(歌われ|披露され|歌っ|披露し|やっ)(た|て(い)?る)?/g,
+  // 【R26】「音楽番組でも歌われた曲」「テレビでも披露した曲」・「TIF2024のセトリの中で」
+  /(テレビ|TV|音楽番組|歌番組)(で|に)(も)(歌われ|歌っ|披露され|披露し|歌唱され)(た|て(い)?る)/gi,
+  /([^、,。]{2,30}?)の(セトリ|セットリスト)(の中で|の中から|のうち|で|に入って(い)?る)/g,
 ];
 export function stripSongRelationPhrases(raw) {
   let text = String(raw ?? "").normalize("NFKC");
@@ -73,7 +77,7 @@ function extractRelationConstraints(raw, add) {
   if (tvTimes) {
     const n = Number(tvTimes[7]);
     add({ key: "tvCount", op: "以上", label: `テレビで${n}回以上歌った`, test: (song) => (TV_COUNTS.get(song.id) ?? 0) >= n }, true);
-  } else if (/(テレビ|TV|音楽番組)(で|に)(も)?(歌われ|歌っ|披露され|披露し|歌唱され)(た|て(い)?る)?(こと|記録)(が|の)?(ある|あって)|(テレビ|TV|音楽番組)で(の)?(披露|歌唱)(した|された)?(の)?記録(（確認済み）|\(確認済み\))?(が|の)?ある/i.test(raw)) {
+  } else if (/(テレビ|TV|音楽番組)(で|に)(も)?(歌われ|歌っ|披露され|披露し|歌唱され)(た|て(い)?る)?(こと|記録)(が|の)?(ある|あって)|(テレビ|TV|音楽番組)で(の)?(披露|歌唱)(した|された)?(の)?記録(（確認済み）|\(確認済み\))?(が|の)?ある|(テレビ|TV|音楽番組|歌番組)(で|に)も(歌われ|歌っ|披露され|披露し|歌唱され)(た|て(い)?る)/i.test(raw)) {
     add({ key: "tvAny", label: "テレビで歌った記録がある", test: (song) => (TV_COUNTS.get(song.id) ?? 0) > 0 });
   }
   // セトリ：「ライブでも披露されたことがある」「セトリにも入ったことがある」「セトリの記録が10公演以上」
@@ -94,6 +98,15 @@ function extractRelationConstraints(raw, add) {
     add({ key: "mvAfter", label: "MV が発売日よりあとに公開", test: (song) => { const mv = mvPublishedAt(song.id); return Boolean(mv && song.releaseDate && mv > song.releaseDate); } }, true);
   } else if (/(CD(の)?)?発売日?より(も)?(前|先)に(MV|ミュージックビデオ)が?(公開|出|上が)/.test(raw)) {
     add({ key: "mvBefore", label: "MV が発売日より前に公開", test: (song) => { const mv = mvPublishedAt(song.id); return Boolean(mv && song.releaseDate && mv < song.releaseDate); } }, true);
+  }
+  // 【R26】「TIF2024のセトリの中で」：その公演の曲順の記録にある曲
+  const setlistScope = /([^、,。]{2,30}?)の(セトリ|セットリスト)(の中で|の中から|のうち|で|に入って(い)?る)/.exec(raw);
+  if (setlistScope) {
+    const resolved = resolvePerformances(setlistScope[1]);
+    if (resolved?.perfs?.length) {
+      const ids = new Set(resolved.perfs.flatMap((perf) => perf.items.filter((item) => !item.referenceOnly && item.songId && item.order > 0).map((item) => item.songId)));
+      add({ key: "inPerformance", label: `${resolved.perfs[0].title}のセトリにある`, test: (song) => ids.has(song.id) });
+    }
   }
   // 特定の公演で歌われた：「2026年の横浜スタジアム公演でも歌われた」
   const perfPhrase = /([^、,。]{2,30}?)(公演|ライブ|コンサート)(でも|で|に)(も)?(歌われ|披露され|歌っ|披露し|やっ)/.exec(raw);
@@ -119,13 +132,15 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
   // 【R18】「表題曲とユニット曲は除いて全員曲だけ」：除く種類と、残す種類を分ける
   const CATEGORY_WORDS = [["表題曲", CATEGORY.TITLE_TRACK], ["全員曲", CATEGORY.GROUP_SONG], ["ユニット曲", CATEGORY.UNIT_SONG]];
   const excludeMark = /(は|を)?(除いて|除く|除き|以外|抜きで|抜いて)/;
-  const negatedCategories = CATEGORY_WORDS.filter(([word]) => new RegExp(`${word}((と|や|・|、)(表題曲|全員曲|ユニット曲))*(は|を)?(除いて|除く|除き|除いた|除外|以外|抜きで|抜いて|抜いた|じゃない|ではない)`).test(raw));
+  // 【R26】「表題曲でもユニット曲でもなくて」「表題曲じゃなくて」も除く言い方
+  const negatedCategories = CATEGORY_WORDS.filter(([word]) => new RegExp(`${word}((と|や|・|、)(表題曲|全員曲|ユニット曲))*(は|を)?(除いて|除く|除き|除いた|除外|以外|抜きで|抜いて|抜いた|じゃない|ではない|じゃなく|ではなく|でもな(く|い))|${word}でも(表題曲|全員曲|ユニット曲)でもな(く|い)`).test(raw));
   if (negatedCategories.length) {
     negatedCategories.forEach(([word, category]) => add({ key: "categoryNot", op: "ne", label: `${word}を除く`, test: (song) => song.category !== category }, true));
     const kept = CATEGORY_WORDS.filter(([word]) => raw.includes(word) && !negatedCategories.some(([neg]) => neg === word));
     if (kept.length === 1) add({ key: "category", label: kept[0][0], test: (song) => song.category === kept[0][1] });
   } else if (/表題曲/.test(raw)) add({ key: "category", label: "表題曲", test: (song) => song.category === CATEGORY.TITLE_TRACK });
-  else if (/全員曲/.test(raw)) add({ key: "category", label: "全員曲", test: (song) => song.category === CATEGORY.GROUP_SONG });
+  // 【R26】「全員で歌う曲」「みんなで歌う曲」も全員曲（曲の種類の言いかえ）
+  else if (/全員曲|(全員|みんな)で歌(う|って|った)/.test(raw)) add({ key: "category", label: "全員曲", test: (song) => song.category === CATEGORY.GROUP_SONG });
   else if (/ユニット曲/.test(raw)) add({ key: "category", label: "ユニット曲", test: (song) => song.category === CATEGORY.UNIT_SONG });
   else if (/カップリング/.test(raw)) add({ key: "category", label: "カップリング曲", test: (song) => song.category !== CATEGORY.TITLE_TRACK && song.category !== CATEGORY.SPECIAL });
   // 【R18】「配信限定シングル」：配信だけで出た作品の曲
@@ -157,7 +172,7 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
     }
   }
   // 【R18】「ソロ曲は除いて」：ソロ曲を除く（ソロ曲だけにしない）
-  if (/ソロ(曲)?(は|を)?(除いて|除く|除き|除いた|以外|抜きで|抜いて|抜いた)/.test(raw)) add({ key: "soloNot", op: "ne", label: "ソロ曲を除く", test: (song) => (song.members ?? []).length !== 1 }, true);
+  if (/ソロ(曲)?(は|を)?(除いて|除く|除き|除いた|以外|抜きで|抜いて|抜いた|じゃない|ではない|でない)/.test(raw)) add({ key: "soloNot", op: "ne", label: "ソロ曲を除く", test: (song) => (song.members ?? []).length !== 1 }, true);
   else if (/ソロ曲|ソロの曲|ソロの(配信|シングル|ユニット)|ソロで歌う/.test(raw)) add({ key: "solo", label: "ソロ曲（歌唱メンバー1人）", test: (song) => (song.members ?? []).length === 1 });
   // センターの人数
   // 「Wセンターも含めて」は条件ではない
@@ -167,7 +182,7 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
   else if (/単独(で)?(の)?センター|1人で(の)?センター|ひとりで(の)?センター|単独センター|センターが(1人|一人|ひとり)/.test(raw)) add({ key: "centerCount", label: "単独センター", test: (song) => (song.center ?? []).length === 1 && song.center[0] !== "全員" });
   // 【R23】センターの人の今（「現役メンバーがセンター」「センターが卒業メンバー」「センターの2人とも今も在籍」）
   const centerNamesActive = (song) => (song.center ?? []).length > 0 && !song.center.includes("全員") && song.center.every((name) => MEMBERS.find((member) => member.name === name)?.status === MEMBER_STATUS.ACTIVE);
-  if (/(現役|今の|今いる)(の)?(メンバー)?がセンター|センター(が|は)(現役|今の)(メンバー)?|センターの(2人|二人|ふたり)?(とも|が)?(今も|現役で)(在籍|いる|グループにいる)|センターの(2人|二人|ふたり)(が|は)?(どちらも|どっちも|とも|2人とも)?(今も|まだ)?(現役|在籍|グループにいる)/.test(raw)) add({ key: "centerActive", label: "センターが今のメンバー", test: centerNamesActive });
+  if (/(現役|今の|今いる)(の)?(メンバー)?がセンター|センター(が|は)(現役|今の)(メンバー)?|センターの(2人|二人|ふたり)?(とも|が)?(今も|現役で)(在籍|いる|グループにいる)|センターの?(2人|二人|ふたり)(が|は)?(どちらも|どっちも|とも|2人とも)?(今も|まだ)?(現役|在籍|グループにいる)/.test(raw)) add({ key: "centerActive", label: "センターが今のメンバー", test: centerNamesActive });
   else if (/(卒業(した)?|元)(メンバー)?がセンター|センター(が|は)(卒業(した)?|元)(メンバー)/.test(raw)) add({ key: "centerGraduated", label: "センターに卒業したメンバーがいる", test: (song) => (song.center ?? []).some((name) => MEMBERS.find((member) => member.name === name)?.status === MEMBER_STATUS.GRADUATED) });
   if (/センターが(決まって|ある|いる)/.test(raw)) add({ key: "centerKnown", label: "センターが決まっている", test: (song) => (song.center ?? []).length > 0 && !song.center.includes("全員") });
   // 歌唱メンバーの人数（「ちょうど6人で歌う」「3人組」）
@@ -208,11 +223,21 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
     } else if (/^の(配信限定|配信シングル|デジタルシングル)/.test(after)) {
       // 【R18】「諸橋沙夏の配信限定シングル」：歌唱メンバーかセンターにその人がいる曲
       add({ key: "singerHas", label: `${member.name}が歌う（センターも含む）`, test: (song) => (song.members ?? []).includes(member.name) || (song.center ?? []).includes(member.name) });
-    } else if (/^(が|も)?(参加|歌って|歌唱|入って|歌う)/.test(after) || /^と$/.test(before) || /^(の)?ソロ(曲|の曲)/.test(after)) {
+    } else if (/^(が|も|と)?(一緒に|いっしょに|一緒で|そろって)?(参加|歌って|歌唱|入って|歌う)/.test(after) || /^と$/.test(before) || /^(の)?ソロ(曲|の曲)/.test(after)) {
       add({ key: "singerHas", label: `${member.name}が歌唱メンバー`, test: (song) => (song.members ?? []).includes(member.name) });
     } else if (/^(以外)/.test(after)) {
       add({ key: "singerNot", op: "ne", label: `${member.name}以外`, test: (song) => !(song.members ?? []).includes(member.name) }, true);
     } else unclassified += 1;
+  }
+  // 【R26】「ラストノート以外」「木漏れ日は除いて」：名前の一部が曲の名前に当たる曲を除く（人・曲の種類の否定はほかで読む）
+  const titleNegation = /([^\s、,。「」『』]{2,20}?)(?:は|を)?(以外|除いて|除く|除き|抜きで|抜いて)/.exec(raw);
+  if (titleNegation && !/センター|表題曲|全員曲|ユニット曲|ソロ|カップリング|アルバム|配信|メンバー|卒業|全員/.test(titleNegation[1]) && !membersIn(raw, entities).some((member) => raw.slice(member.index, member.index + member.length + 4).includes(titleNegation[1].slice(-2)))) {
+    const fragment = normalizeTerm(titleNegation[1].replace(/^.*(で|の|、|は|を|が)(?=.{3,}$)/, ""));
+    const hits = fragment.length >= 3 ? SONGS.filter((song) => normalizeTerm(song.title).includes(fragment)) : [];
+    if (hits.length >= 1 && hits.length <= 2) {
+      const ids = new Set(hits.map((song) => song.id));
+      add({ key: "songNot", op: "ne", label: `${hits.map((song) => `「${song.title}」`).join("・")}を除く`, test: (song) => !ids.has(song.id) }, true);
+    }
   }
   extractRelationConstraints(raw, add);
   if (/オリコン/.test(raw) && /1位|一位|首位/.test(raw)) {
@@ -236,12 +261,15 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
     const prefix = `${y}-${String(m).padStart(2, "0")}`;
     add({ key: "release", label: `${y}年${Number(m)}月に発売`, test: (song) => String(song.releaseDate ?? "").startsWith(prefix) });
   } else if (yearCompare) {
-    const [, y, m, opWord] = yearCompare;
+    const [, y, m, opWordRaw] = yearCompare;
     const start = `${y}-${m ? String(m).padStart(2, "0") : "01"}-01`;
     const end = m ? `${y}-${String(m).padStart(2, "0")}-31` : `${y}-12-31`;
+    // 【R26】「2019年までに出た曲以外」：比べ方そのものを除く（逆の比べ方にする）
+    const negated = /^\s*(に)?(出た|発売された|発売した|リリースされた|発売の|リリースの)?(曲|もの|やつ|の)?(は|を)?(以外|除いて|除く|除き|抜いて|外して)/.test(raw.slice(yearCompare.index + yearCompare[0].length - (yearCompare[4] ?? "").length - (yearCompare[5] ?? "").length));
+    const opWord = negated ? { 以降: "より前", から: "より前", 以前: "より後", まで: "より後", より前: "以降", より後: "以前" }[opWordRaw] : opWordRaw;
     const op = /より前/.test(opWord) ? "lt" : /以前|まで/.test(opWord) ? "le" : /以降|から/.test(opWord) ? "ge" : "gt";
     const test = { lt: (d) => d < start, le: (d) => d <= end, ge: (d) => d >= start, gt: (d) => d > end }[op];
-    add({ key: "release", op, label: `${y}年${m ? `${Number(m)}月` : ""}${opWord}に発売`, test: (song) => Boolean(song.releaseDate) && test(song.releaseDate) }, /以前|以降|より前|より後/.test(opWord));
+    add({ key: "release", op, label: `${y}年${m ? `${Number(m)}月` : ""}${opWord}に発売`, test: (song) => Boolean(song.releaseDate) && test(song.releaseDate) }, /以前|以降|より前|より後/.test(opWord) || negated);
   } else {
     const year = /((?:19|20)\d{2})年(に)?(出た|発売|リリース|の)/.exec(raw)?.[1] ?? (/今年(出た|発売|の)/.test(raw) ? today.slice(0, 4) : /去年(出た|発売|の)/.test(raw) ? String(Number(today.slice(0, 4)) - 1) : null);
     if (year) add({ key: "release", label: `${year}年に発売`, test: (song) => String(song.releaseDate ?? "").startsWith(year) });

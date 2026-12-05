@@ -46,15 +46,17 @@ body.has-mini-player .quiz-setup-start-sticky {
 }
 
 /* ［くわしいルール］：小さな文字のリンクのような見出し。開くと説明が出る */
+/* 【v437 総点検】押せる所の高さが 24px と小さかった（指で押しにくい）ので、上下の余白を広げて約 36px に。
+   その分だけ外の余白を減らし、文字の位置・画面の長さは変えない */
 .quiz-setup-rules {
-  margin: -8px auto 14px;
+  margin: -14px auto 8px;
   max-width: 34em;
   text-align: center;
 }
 
 .quiz-setup-rules > summary {
   display: inline-block;
-  padding: 4px 10px;
+  padding: 10px 14px;
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 700;

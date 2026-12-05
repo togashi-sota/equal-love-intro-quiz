@@ -17,7 +17,7 @@ const ATTRIBUTES = [
   { key: "birthYear", label: "生まれ年", pattern: /同い年|同じ年(に)?生まれ|生まれ(た)?年|同学年/, value: (m) => (m.birthday ? Number(m.birthday.slice(0, 4)) : null), show: (v) => `${v}年生まれ` },
 ];
 // 「同じ」の言い方・「違う」の言い方
-const SAME_WORD = /同じ|おなじ|一緒|いっしょ|かぶ(って|る|り)|被(って|る|り)|共通|そろって|揃って|一致|同い年/;
+const SAME_WORD = /同じ|おなじ|おんなじ|一緒|いっしょ|かぶ(って|る|り)|被(って|る|り)|共通|そろって|揃って|一致|同い年/;
 const DIFF_WORD = /違う|ちがう|別々|異なる|違い/;
 const ASK_WHO = /誰|だれ|どの(子|人|メンバー)|メンバー(は|って|を|いる|を教えて)?|子(は|って)?[？?]?$|人(は|って)?[？?]?$|いる[？?]?|いますか/;
 
@@ -30,7 +30,7 @@ function attributesIn(text) {
 // parsed：parseQuestion の結果（memberIds を使う）
 // 読み残し：名前・性質・「同じ／違う」・人を聞く言葉・つなぎの言葉を外して、意味のある言葉が残れば答えない（ほかの条件を落とさない）
 // 長い言い方を先に外してから、1文字のつなぎの言葉を外す（「かぶってる」の「か」を先に外さない）
-const FILLER_PHRASES = /(それぞれ|今の|今いる|現役|現メンバー|メンバー|ほかに|他に|だけど|だよね|かな|なの|なん|ですか|です|ますか|まったく|全く|ぴったり|ちょうど|本当に|ほんとに|同じ|おなじ|一緒|いっしょ|かぶ(って|る|り)|被(って|る|り)|共通|そろって|揃って|一致|違う|ちがう|別々|異なる|違い|教えて|知りたい|って|とも|けど|いる|いた|ある|誰|だれ|どの|どう)/g;
+const FILLER_PHRASES = /(それぞれ|今の|今いる|現役|現メンバー|メンバー|ほかに|他に|だけど|だよね|かな|なの|なん|ですか|です|ますか|まったく|全く|ぴったり|ちょうど|本当に|ほんとに|同じ|おなじ|おんなじ|一緒|いっしょ|かぶ(って|る|り)|被(って|る|り)|共通|そろって|揃って|一致|違う|ちがう|別々|異なる|違い|教えて|知りたい|って|とも|けど|いる|いた|ある|誰|だれ|どの|どう)/g;
 const FILLER = /(の|は|が|と|も|で|か|に|を|子|人|る|？|\?|、|,|。|！|!|\s)/g;
 function leftover(text, names, attributes) {
   let rest = text;
@@ -69,7 +69,7 @@ export function answerMemberCommon(rawText, { memberIds = [], names = [] } = {})
     if (values.some((entry) => entry.value === null)) return null;
     const same = MEMBERS.filter((member) => member.id !== subject.id && (!activeOnly || member.status === MEMBER_STATUS.ACTIVE) && values.every(({ attribute, value }) => attribute.value(member) === value));
     const label = values.map(({ attribute, value }) => attribute.show(value)).join("・");
-    if (!same.length) return { ...base, intent: "memberCommonSame", text: `${subject.name}と同じ（${label}）${activeOnly ? "今の" : ""}メンバーは、ほかにいません（登録上）。`, answerCount: 0, answerMemberIds: [], details: ["値が登録されていないメンバー（卒業メンバーなど）は比べていません。"], sourceRecords: [{ file: "js/data/members.js", key: subject.id }] };
+    if (!same.length) return { ...base, intent: "memberCommonSame", text: `${subject.name}と同じ（${label}）${activeOnly ? "今の" : ""}メンバーは、ほかにいません（0人・登録上）。`, answerCount: 0, answerMemberIds: [], details: ["値が登録されていないメンバー（卒業メンバーなど）は比べていません。"], sourceRecords: [{ file: "js/data/members.js", key: subject.id }] };
     return { ...base, intent: "memberCommonSame", text: `${subject.name}と同じ（${label}）メンバーは、${same.map((member) => `${member.name}${member.status === MEMBER_STATUS.GRADUATED ? "（元メンバー）" : ""}`).join("・")}です（${subject.name}を除く）。`, answerMemberIds: same.map((member) => member.id), details: same.map((member) => `${member.name}：${values.map(({ attribute }) => attribute.show(attribute.value(member))).join("・")}`), sourceRecords: [subject, ...same].slice(0, 8).map((member) => ({ file: "js/data/members.js", key: member.id })) };
   }
   return null;

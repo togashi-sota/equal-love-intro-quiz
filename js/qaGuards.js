@@ -28,7 +28,7 @@ const SIGNALS = [
   { key: "otherGroup", label: "≠ME・≒JOY", pattern: /≠ME|≒JOY|ノイミー|ニアジョイ|ノットイコールミー/i, handledBy: ["calendar", "eventByName", "commercialCoStars", "setlist", "setlistSection", "setlistPosition", "groupIntroduction", "groupProducer", "youtube"] },
   { key: "endTime", label: "終わる時間", pattern: /何時に終わ|終演|終わる時間|何時まで(やる|ある)/, handledBy: [] },
   // 【R18】「2人だけで歌う曲」「ソロで歌う曲」は、歌う人数の言い方（これからの予定ではない）
-  { key: "futureSongs", label: "これから歌う曲", pattern: /何(を)?歌う(の|か|[？?]|$)|(^|[^で人]|[^人ロけり]で)歌う曲|何やる(の|[？?])|セトリ予想/, handledBy: [] },
+  { key: "futureSongs", label: "これから歌う曲", pattern: /何(を)?歌う(の|か|[？?]|$)|(^|[^で人]|[^人ロけり員な]で)歌う曲|何やる(の|[？?])|セトリ予想/, handledBy: [] },
   { key: "commercial", label: "CM", pattern: /CM|コマーシャル/, handledBy: ["memberCommercials", "recentCommercials", "commercialCoStars", "commercialList", "memberTextSearch", "memberRecordSearch", "resultFilter", "resultPick", "resultCount"] },
   { key: "penlight", label: "ペンライトの色", pattern: /ペンライト|ペンラ/, handledBy: ["penlightFilter", "memberColor", "memberPenlight"] },
   { key: "ageAtDate", label: "その日の年齢", pattern: /(日|とき|時|当日|初日|までに|公演)(に|には|で)?.{0,8}何歳(になる|になって|だ)|次の誕生日で何歳|今度の誕生日で何歳/, handledBy: ["ageAtDate"] },
@@ -71,8 +71,9 @@ const ANSWER_TYPES = [
   { key: "bloodType", label: "血液型", ask: /何型|血液型/, has: /(AB|A|B|O)型/ },
   { key: "copies", label: "枚数", ask: /何万枚|何枚売れ|売上枚数|売り上げ枚数|何枚(くらい|ぐらい)?売/, has: /[\d,]+枚|万枚/ },
   { key: "heightGap", label: "身長の差", ask: /(何センチ|何cm|身長).*(違う|差|離れ)|差.{0,6}(何センチ|何cm)/, has: /差|違|ちがい|離れ|(cm|センチ)(高|低)/ },
-  { key: "age", label: "年齢", ask: /何歳|^(?!.*(身長|背|何センチ|cm)).*いくつ(になる|だった|なの|\?|？|$)/, has: /\d+歳/ },
-  { key: "count", label: "人数", ask: /何人(?!組)/, has: /\d+人|\d万(\d千)?人/ },
+  // 【R26】「本数で言うといくつ」「件数はいくつ」は年齢ではない。「何人かいた」は人数を聞いていない
+  { key: "age", label: "年齢", ask: /何歳|^(?!.*(身長|背|何センチ|cm|本数|件数|回数|枚数|曲数|個数|人数|数で|数は|数って)).*いくつ(になる|だった|なの|\?|？|$)/, has: /\d+歳/ },
+  { key: "count", label: "人数", ask: /何人(?!組|か)/, has: /\d+人|\d万(\d千)?人/ },
   { key: "songCount", label: "曲数", ask: /何曲/, has: /\d+曲/ },
   { key: "anniversary", label: "何周年", ask: /何周年/, has: /\d+周年/ },
   { key: "weekday", label: "曜日", ask: /何曜/, has: /[月火水木金土日]曜|[（(][月火水木金土日][）)]/ },
@@ -83,9 +84,12 @@ const ANSWER_TYPES = [
   { key: "height", label: "身長", ask: /身長(は|って|が)?(何|いくつ|どれ|[？?]|$)|何センチ|何cm/, has: /\d+(\.\d)?\s*cm|センチ/ },
   { key: "birthplace", label: "出身", ask: /出身(地)?(は|って|どこ)|どこ出身|何県|どこの生まれ|どこ生まれ|生まれた(所|ところ|場所)/, has: /[都道府県]|出身/ },
   // 【R21】「曲はいくつ？」「何回」の数（年齢の「いくつ」とは分ける）
-  { key: "countIkutsu", label: "数", ask: /(曲|回|件|作品|公演|枚|本|個|人)(は|が|って|の数は)?いくつ/, has: /\d+(曲|回|件|作|公演|枚|本|個|人|つ)/ },
-  { key: "place", label: "球場", ask: /球場/, has: /球場|スタジアム|ドーム|フィールド|パーク/ },
+  { key: "countIkutsu", label: "数", ask: /(曲|回|件|作品|公演|枚|本|個|人)(は|が|って|の数は)?いくつ|数(で言うと|でいうと|は|って)いくつ/, has: /\d+(曲|回|件|作|公演|枚|本|個|人|つ)/ },
+  // 【R26】「野球場のマウンドで始球式を投げたメンバーは誰」は球場を聞いていない（球場を聞く言い方だけ）
+  { key: "place", label: "球場", ask: /(どこの|どの|何という|なんて|何の)球場|球場(は|って|を|名|の名前)|球場(どこ|[？?]|$)/, has: /球場|スタジアム|ドーム|フィールド|パーク/ },
   { key: "since", label: "始まった日", ask: /いつ始まった|いつから(始ま|やって|務め)|開始日/, has: /\d{4}年|\d+月\d+日|〜/ },
+  // 【R26】「〜になったのはいつから？」「いつ？」：日付・年の無い答え（人・曲の名前だけ）は、聞かれた「いつ」に答えていない
+  { key: "when", label: "いつ", ask: /(のは|って|は)?いつ(から|まで|頃|ごろ)?(\?|？|$|なの|だっけ|だった|ですか|でしょう)/, has: /\d{4}年|\d{1,2}月\d{1,2}日|\d{1,2}月|\d{4}-\d{2}|毎年|毎週|毎月|曜日|〜|まだ|予定|未定|ありません|いません/ },
   { key: "days", label: "日数", ask: /何日(たった|経った|経過|目)|あと何日|まで(あと)?何日|から(今日で|今日まで)?何日|何日後|何日前/, has: /(あと|で|から|まで)\s*[\d,]+日|[\d,]+日(たち|経ち|経過|後|前|間|目|です)(?!（)/ },
   { key: "workCount", label: "作品の数", ask: /何作/, has: /\d+作|\d+件/ },
   { key: "singer", label: "歌った人", ask: /誰が歌|歌ってる(の)?(は|って)?誰|歌唱(メンバー)?(は|って)?誰|誰が歌唱/, has: /歌唱|歌って|ソロ|センター/ },
@@ -115,6 +119,10 @@ const BROAD_INTENT_RULES = {
   memberProfile: { forbidden: /何型|何歳|何センチ|いつ|どこ|何色|いくつ|何年|何月/ },
   // 曲の紹介：「誰が歌ってる」「オリコン」「歌詞」「監督」など、紹介に無いことを聞いている
   songSummary: { forbidden: /誰が|だれが|オリコン|ビルボード|Billboard|売上|枚数|歌詞|監督|作詞|作曲|振付|振り付け|何万|ランキング|順位|再生回数/ },
+  // 【R26】曲の条件の一覧：「（人）のソロ曲は誰が作曲したの？」のように、曲の作り手を聞いているときは、曲の一覧だけで答えない
+  songConditions: { forbidden: /作詞|作曲|編曲|振付|振り付け|歌詞|作った人|書いた人/ },
+  // 【R26】曲のセンター：「センターの子が〜したのはいつ」「センターの人の出身」のように、センターの人についてさらに聞いているときは、センターだけで答えない
+  centerOfSong: { forbidden: /センター(を務めた|だった|に立った|の)?(子|人|メンバー|方)(が|の|は|って)[^？?]{3,}/ },
   // プロデューサー：「ほかのグループ」は答えに無い
   groupProducer: { forbidden: /他のグループ|ほかのグループ|他にプロデュース|ほかにプロデュース/ },
 };

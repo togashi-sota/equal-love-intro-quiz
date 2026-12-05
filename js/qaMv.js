@@ -35,7 +35,8 @@ const ledgerEvidence = (urls = []) => ({ label: `MV の台帳（公式 YouTube �
 const ASKS_DATE = /公開|いつ|日付|何日|何年|何月|アップ|解禁|出た|出たの|初出/;
 const ASKS_EXISTS = /(MV|PV|ミュージックビデオ)(は|って|が|も)?(ある|あります|あんの|出てる|作られ|存在)/i;
 const ASKS_STAFF = /撮った人|監督|撮影した人|誰が撮|だれが撮|ディレクター|制作した人|作った人/;
-const ASKS_PLACE = /撮影地|ロケ地|どこで撮|撮影場所|聖地|ロケ/;
+// 【R26】「撮った場所」「撮影したところ」「撮ったって言われてる場所」「どこの国で撮影された」「撮影されたのはどこ」も撮影地を聞く言い方
+const ASKS_PLACE = /撮影地|ロケ地|どこで撮|撮影場所|聖地|ロケ|(撮|撮影)(っ|し|され|られ)?た(って)?(言われて(い)?る|いわれて(い)?る)?(場所|ところ|所)|どこ(の国|の県|の街|の町)?で(撮影|撮)|(撮影(され|し)|撮っ|撮られ)た(の)?(は|って)?(どこ|何県|どの県|どの国)|(場所|ところ|海|海岸|浜|海水浴場|学校|校舎|公園|駅|建物|お店|神社|寺|橋|山|川|湖|島|街|教会|ホテル|遊園地|牧場|森|滝)(って|は|が)?(どこ|何県|どの県|どこの県)|(どこの県|何県|どの県|どこの国)(なの|ですか|だっけ)?[？?]?$|(撮|撮影)(っ|し|され|られ)?た(学校|校舎|海|海岸|浜|海水浴場|公園|駅|建物|お店|神社|寺|橋|山|川|湖|島|街|教会|ホテル|遊園地|牧場|森|滝)|(場所|ところ)(は|って)?[？?]?$/;
 const ASKS_COUNT = /再生(回数|数)|何回再生|登録者/;
 const ASKS_RELEASE_GAP = /発売|リリース|CD|配信/;
 const ORDER_WORDS = /どっち|どちら|先|前|後|あと|何日|早|遅|離れ|ずれ/;
@@ -157,6 +158,10 @@ export function answerMvPlace(songId, rawText = "") {
   const title = `「${song.title}」`;
   if (!entry || entry.mv === "unknown") return make("notFound", "mvPlace", { reason: "noData", text: `${title}の MV の撮影地は、アプリに登録されていません（公式 YouTube で MV を確かめられていない曲です）。`, answerSongId: songId, evidence: [ledgerEvidence()] });
   if (entry.mv === "none") return make("notFound", "mvPlace", { reason: "noData", text: `${title}には公式の MV が無いため、撮影地はありません（アプリの MV の台帳による）。`, answerSongId: songId, evidence: [ledgerEvidence()] });
+  // 【R26】行ってみたい・行き方を聞かれたとき、訪問をおすすめしない撮影地（学校・大学など）は場所を案内しない（聖地の答え方 seichiNoVisit と同じ決まり）
+  if (/行き方|アクセス|どうやって行|行きたい|行ける|行っていい|行ってみたい|訪ねたい|訪問|見学|巡礼したい|めぐりたい|巡りたい/.test(String(rawText ?? "")) && /訪問はおすすめしません|一般公開されていない/.test(entry.note ?? "")) {
+    return make("notFound", "seichiNoVisit", { reason: "noData", text: `${title}の MV の撮影地は、訪問をおすすめしない場所のため、場所・行き方は案内していません（${entry.note}）。`, details: ["学校・大学などの敷地には、関係者の許可なく入らないでください。"], answerSongId: songId, evidence: [ledgerEvidence()], handled: ["seichi"] });
+  }
   const note = String(entry.note ?? "");
   const spots = SEICHI_SEARCH_SPOTS.filter((row) => (row[5] ?? []).includes(songId) && row[4] !== "ライブ会場");
   const asksOverseas = OVERSEAS.test(rawText);
