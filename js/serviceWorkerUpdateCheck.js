@@ -137,3 +137,134 @@ export function reloadWhenWorkerActivated(worker, reload, { maxWaitMs = SW_RELOA
   });
   setTimer(reloadOnce, maxWaitMs);
 }
+
+// ===== 【2026-12-05 v438】「今、読み込み直してよいか」の追加の決まり =====
+// 安全な画面（main.js の SAFE_SCREENS_FOR_UPDATE）にいても、次のときは新しい版へ切り替えない・読み込み直さない：
+// ① 音楽（連続再生）が鳴っている・読み込み中・一時停止中（再生キューが残っている）… ホームで音楽を聞いている人の再生と、
+//    画面ロック中の再生（電波が戻った合図で更新が見つかることがある）を止めない
+// ② この端末への保存（IndexedDB の書き込み）の途中 … 写真・動画・アルバム・音源・歌詞・コール・バックアップの復元など
+// ③ 同じアプリのほかのページ（Safari のタブ・ホーム画面のアプリ）が、クイズ中などの安全でない画面にいる
+//    （新しい版に切り替えると、全部のページが一度に切り替わるため。Web Locks で知らせ合う）
+// どれも「切り替えを遅らせる」だけで、端末のデータには触れない。
+
+// ① 音楽の状態（js/continuousPlayEngine.js の PLAYBACK_STATUS）。止めた（idle）・最後まで（finished）・曲が無い（empty）・
+// 再生できない（error）のときだけ切り替えてよい
+export const MUSIC_BUSY_STATUSES = Object.freeze(["loading", "playing", "paused", "interrupted"]);
+export function isMusicBusyStatus(status) {
+  return MUSIC_BUSY_STATUSES.includes(status);
+}
+
+// ② IndexedDB の書き込み（readwrite の transaction）の数を数える。どの画面・どの機能の保存も、最後はここを通る
+// （写真・動画・音源などの機能のファイルを1つずつ書き換えずに、保存の途中かどうかが分かる）。
+// 書き込みの transaction は、必ず complete か abort で終わる。数え終わって 0 になったら onIdle を呼ぶ（切り替えの取り直し）。
+// idbDatabasePrototype：IDBDatabase.prototype（テストでは偽物を渡す）
+export function createStorageWriteTracker({ idbDatabasePrototype = globalThis.IDBDatabase?.prototype, onIdle = null } = {}) {
+  let active = 0;
+  const tracker = {
+    isBusy: () => active > 0,
+    count: () => active,
+    // テスト・診断用：外から1件の書き込みを数える（終わったら返した関数を呼ぶ）
+    begin() {
+      active += 1;
+      let ended = false;
+      return () => {
+        if (ended) return;
+        ended = true;
+        active = Math.max(0, active - 1);
+        if (active === 0) {
+          try {
+            onIdle?.();
+          } catch {
+            // 取り直しが失敗しても、数えることは続ける
+          }
+        }
+      };
+    },
+  };
+  const proto = idbDatabasePrototype;
+  if (proto && typeof proto.transaction === "function" && !proto.__equalLoveWriteTracked) {
+    const original = proto.transaction;
+    proto.transaction = function (...args) {
+      const transaction = original.apply(this, args);
+      const mode = typeof args[1] === "string" ? args[1] : "readonly";
+      if (mode === "readwrite" && transaction && typeof transaction.addEventListener === "function") {
+        const end = tracker.begin();
+        transaction.addEventListener("complete", end);
+        transaction.addEventListener("abort", end);
+      }
+      return transaction;
+    };
+    Object.defineProperty(proto, "__equalLoveWriteTracked", { value: true });
+  }
+  return tracker;
+}
+
+// ③ ほかのページに「今は切り替えないで」と知らせる札（Web Locks の shared の lock）。
+// 安全でない画面にいる間・音楽の再生中は札を持つ（setBlocking(true)）。切り替えの合図を送る前に、ほかのページが札を持っていないかを見る。
+// iPhone の Safari 15.4 以降・Chrome にある。無い端末では「ほかのページは無い」と同じ扱い（今までどおり）。
+export const UPDATE_BLOCKER_LOCK_NAME = "equal-love-update-blocker";
+
+export function createUpdateBlockerLock({ locks = globalThis.navigator?.locks, name = UPDATE_BLOCKER_LOCK_NAME } = {}) {
+  const supported = Boolean(locks && typeof locks.request === "function" && typeof locks.query === "function");
+  let blocking = false;
+  let release = null;
+  let abort = null;
+  return {
+    supported,
+    isBlocking: () => blocking,
+    setBlocking(next) {
+      if (!supported || Boolean(next) === blocking) return;
+      blocking = Boolean(next);
+      if (blocking) {
+        const controller = typeof AbortController === "function" ? new AbortController() : null;
+        abort = controller;
+        const options = controller ? { mode: "shared", signal: controller.signal } : { mode: "shared" };
+        Promise.resolve()
+          .then(() =>
+            locks.request(name, options, () =>
+              new Promise((resolve) => {
+                // 札を持った。setBlocking(false) まで持ち続ける（その前にやめていたら、すぐ返す）
+                if (!blocking || abort !== controller) resolve();
+                else release = resolve;
+              })
+            )
+          )
+          .catch(() => {
+            // やめた（abort）・使えない：何もしない
+          });
+      } else {
+        const r = release;
+        release = null;
+        r?.();
+        try {
+          abort?.abort();
+        } catch {
+          // すでに持っている札の abort は効かない（上で返している）
+        }
+        abort = null;
+      }
+    },
+    // ほかのページが札を持っている（または持とうとしている）か。分からないときは false（今までどおり切り替える）
+    async othersBlocking() {
+      if (!supported) return false;
+      try {
+        const snapshot = await locks.query();
+        const count = [...(snapshot?.held ?? []), ...(snapshot?.pending ?? [])].filter((lock) => lock?.name === name).length;
+        return count - (blocking ? 1 : 0) > 0;
+      } catch {
+        return false;
+      }
+    },
+  };
+}
+
+// 新しい版に切り替わった（controllerchange）ときにどうするか。
+// - 初めて入れたとき（切り替わる前は Service Worker が受け持っていなかった）：ページはもうネットから取った最新の版なので、読み込み直さない
+//   （前は、初めて開いて数秒〜数十秒後に1回読み込み直していた。はじめての案内・最初のクイズの途中でも）
+// - 安全なとき（安全な画面・音楽が止まっている・保存の途中でない）：有効になるのを待って読み込み直す（reloadWhenWorkerActivated）
+// - 安全でないとき（ほかのページから切り替えが起きた・クイズ中など）：今は読み込み直さず、安全になったときに読み込み直す
+// 戻り値："none"／"reload"／"defer"
+export function decideControllerChange({ hadPreviousController, isSafeNow }) {
+  if (!hadPreviousController) return "none";
+  return typeof isSafeNow === "function" && isSafeNow() ? "reload" : "defer";
+}
