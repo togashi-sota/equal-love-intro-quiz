@@ -2785,6 +2785,11 @@
   background: rgba(255, 244, 214, 0.95);
   color: #8a5300;
 }
+/* 【2026-12-05 v437・CONTRACTS B2】＝LOVE の場面・公演があった場所（の近く）の写真 */
+.seichi-spot-photo-badge.is-scene {
+  background: rgba(255, 236, 244, 0.95);
+  color: #b0285f;
+}
 .seichi-card-visual > .seichi-spot-photo {
   width: 100%;
   aspect-ratio: 16 / 9;

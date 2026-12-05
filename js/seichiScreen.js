@@ -1477,12 +1477,15 @@ function contextAppearances(entry) {
 
 // 一覧の下の短い説明：札の意味（「写真」＝場所の写真／「動画」＝公式の動画のサムネイル）。その一覧に出ているものだけ書く
 function visualNote(container) {
-  const hasPhoto = Boolean(container.querySelector('[data-visual="spot-photo"]:not([data-wide])'));
+  const hasPhoto = Boolean(container.querySelector('[data-visual="spot-photo"]:not([data-wide]):not([data-scene])'));
   const hasWidePhoto = Boolean(container.querySelector('[data-visual="spot-photo"][data-wide]'));
+  // 【v437・CONTRACTS B2】＝LOVE がいた場所（場面・公演）に近い写真
+  const hasScenePhoto = Boolean(container.querySelector('[data-visual="spot-photo"][data-scene]'));
   const hasVideo = Boolean(container.querySelector('[data-visual="video-thumb"]'));
-  if (!hasPhoto && !hasWidePhoto && !hasVideo) return null;
+  if (!hasPhoto && !hasWidePhoto && !hasScenePhoto && !hasVideo) return null;
   const parts = [];
   if (hasPhoto) parts.push("「写真」＝この場所の写真（作者・ライセンスは場所の詳細に）");
+  if (hasScenePhoto) parts.push("「場面の場所の写真」など＝＝LOVE の場面・公演があった場所（の近く）の写真（同じ時の写真ではありません）");
   if (hasWidePhoto) parts.push("「島の写真」など＝島・地域そのものの写真（撮影の場面ではありません）");
   if (hasVideo) parts.push("「動画」＝関係する公式の動画のサムネイル（この場所が写っている写真ではありません）");
   return h("p", { class: "seichi-note seichi-visual-note", text: `絵の札：${parts.join("／")}` });

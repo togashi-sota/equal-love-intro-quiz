@@ -25,6 +25,16 @@ const FILE_PATTERN = /^assets\/seichi-photos\/[a-z0-9][a-z0-9-]*\.(webp|jpe?g|pn
 
 const SUBJECT_LABELS = { exterior: "外観", interior: "中の様子", landmark: "目印", station: "最寄りの駅", area: "あたりの様子" };
 
+// 【2026-12-05 v437・本人の追加（CONTRACTS B2）】＝LOVE がいた場所（MV の場面・公演）に近い写真の印（sceneMatch。省略可）
+//   same-viewpoint：場面とほぼ同じ所・同じ向き／same-spot：場面・公演の場所そのもの／same-facility-part：施設の中の、その場面があった部分
+export const SCENE_MATCH_LEVELS = ["same-viewpoint", "same-spot", "same-facility-part"];
+const SCENE_MATCH_BADGES = { "same-viewpoint": "場面の場所の写真", "same-spot": "場面の場所の写真", "same-facility-part": "場面の近くの写真" };
+const SCENE_MATCH_NOTES = {
+  "same-viewpoint": "＝LOVE の場面とほぼ同じ所から撮られた写真です（同じ時に撮った写真ではありません）。",
+  "same-spot": "＝LOVE の場面・公演があった場所の写真です（同じ時に撮った写真ではありません）。",
+  "same-facility-part": "＝LOVE の場面・公演があった所の近くの写真です（同じ時に撮った写真ではありません）。",
+};
+
 function isText(value, max = 300) {
   return typeof value === "string" && value.trim().length > 0 && value.length <= max;
 }
@@ -46,7 +56,18 @@ export function spotPhotoProblems(photo) {
   if (typeof photo.changes !== "string") problems.push("changes（改変した内容）が無い");
   if (!SPOT_PHOTO_SUBJECTS.includes(photo.subject)) problems.push("subject が決まった値ではない");
   if (!SPOT_PHOTO_VERIFIERS.includes(photo.verifiedBy)) problems.push("verifiedBy が決まった値ではない");
+  if (photo.sceneMatch !== undefined && photo.sceneMatch !== null) {
+    const match = photo.sceneMatch;
+    if (typeof match !== "object" || !isText(match.appearanceId, 160)) problems.push("sceneMatch.appearanceId が無い");
+    else if (!SCENE_MATCH_LEVELS.includes(match.level)) problems.push("sceneMatch.level が決まった値ではない");
+    else if (match.note !== undefined && typeof match.note !== "string") problems.push("sceneMatch.note は文字");
+  }
   return problems;
+}
+
+// ＝LOVE がいた場所に近い写真の札（無ければ空）
+export function spotPhotoSceneBadge(photo) {
+  return SCENE_MATCH_BADGES[photo?.sceneMatch?.level] ?? "";
 }
 
 // 形に合う写真だけを、場所ごとに1枚（最初の1枚）にまとめる。knownSpotIds を渡すと、知らない場所の写真も外す
@@ -115,9 +136,12 @@ export function spotPhotoElement(photo, { size = "card", fallback = { tone: "oth
   box.append(img);
   const mark = document.createElement("span");
   const period = spotPhotoPeriodNote(photo);
-  mark.className = `seichi-spot-photo-badge${period ? " is-period" : ""}${badgeText ? " is-wide" : ""}`;
-  mark.textContent = period || badgeText || "写真";
+  // 札の優先：今と時期が違う（閉館前など）＞広い範囲（島・地域そのもの）＞＝LOVE がいた場所に近い＞ふつうの「写真」
+  const scene = !period && !badgeText ? spotPhotoSceneBadge(photo) : "";
+  mark.className = `seichi-spot-photo-badge${period ? " is-period" : ""}${badgeText ? " is-wide" : ""}${scene ? " is-scene" : ""}`;
+  mark.textContent = period || badgeText || scene || "写真";
   if (badgeText) box.dataset.wide = "true";
+  if (scene) box.dataset.scene = photo.sceneMatch.level;
   box.append(mark);
   return box;
 }
@@ -148,6 +172,8 @@ export function spotPhotoCreditElement(photo, { id = null } = {}) {
   parts.push(document.createTextNode("／"));
   parts.push(link(photo.sourceUrl, "元のページ（Wikimedia Commons）"));
   parts.push(document.createTextNode(`／改変：${photo.changes.trim() || "なし"}`));
+  const sceneNote = SCENE_MATCH_NOTES[photo.sceneMatch?.level];
+  if (sceneNote) parts.push(document.createTextNode(` ${sceneNote}`));
   p.append(...parts);
   return p;
 }

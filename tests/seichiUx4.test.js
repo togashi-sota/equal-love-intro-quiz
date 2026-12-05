@@ -5,7 +5,7 @@
 import { initSeichiScreen, openSeichi, selectMapClusterForTest, getSeichiUiStateForTest } from "../js/seichiScreen.js";
 import { buildSeichiIndex, distanceMeters, countNotOnMap, filterSeichiEntries, DEFAULT_SEICHI_FILTERS, workKeyOf, buildRegionProgress, buildWorkProgress, buildVisitTimeline, nearestVisitableEntries } from "../js/seichiModel.js";
 import { SEICHI_SPOT_PHOTOS, SEICHI_SPOT_PHOTOS_CHECKED_ON } from "../js/data/seichiSpotPhotos.js";
-import { normalizeSpotPhotos, spotPhotoProblems, setSpotPhotosForTest, spotPhotoOf, spotPhotoPeriodNote, spotPhotoElement } from "../js/seichiPlacePhoto.js";
+import { normalizeSpotPhotos, spotPhotoProblems, setSpotPhotosForTest, spotPhotoOf, spotPhotoPeriodNote, spotPhotoElement, spotPhotoCreditElement } from "../js/seichiPlacePhoto.js";
 import { createSeichiStore, createMemoryStorage, todayInJapan } from "../js/seichiStore.js";
 import { initSeichiPhotoScreen, openSeichiPhoto, goBackInSeichiPhoto, getSeichiPhotoUiStateForTest } from "../js/seichiPhotoScreen.js";
 import { createSeichiPhotoStore, createMemoryPhotoBackend } from "../js/seichiPhotoStore.js";
@@ -359,6 +359,25 @@ async function runSpotPhotoTests() {
     [spotPhotoPeriodNote({ alt: "閉館前の Zepp Tokyo の入口（夜）" }), spotPhotoPeriodNote({ alt: "建て替え前の日比谷野外大音楽堂の舞台（2019年）" }), spotPhotoPeriodNote({ alt: "北海きたえーるの外観" }), spotPhotoElement(testSpotPhoto("tokyo-dome", { alt: "閉館前の会場" })).querySelector(".seichi-spot-photo-badge")?.textContent],
     ["閉館前の写真", "建て替え前の写真", "", "閉館前の写真"],
     "閉館前・建て替え前の写真は、札に「閉館前の写真」など（ふつうは「写真」）"
+  );
+  // 【2026-12-05 v437・CONTRACTS B2】＝LOVE がいた場所（場面・公演）に近い写真の印 sceneMatch（省略可）
+  const sceneSpot = testSpotPhoto("tokyo-dome", { sceneMatch: { appearanceId: "x--y", level: "same-spot", note: "テスト" } });
+  const scenePart = testSpotPhoto("tokyo-dome", { sceneMatch: { appearanceId: "x--y", level: "same-facility-part" } });
+  assertEqual(
+    [
+      spotPhotoProblems(sceneSpot),
+      spotPhotoProblems(testSpotPhoto("tokyo-dome", { sceneMatch: { appearanceId: "x--y", level: "somewhere" } })).length,
+      spotPhotoProblems(testSpotPhoto("tokyo-dome", { sceneMatch: { level: "same-spot" } })).length,
+      spotPhotoElement(sceneSpot).querySelector(".seichi-spot-photo-badge")?.textContent,
+      spotPhotoElement(scenePart).querySelector(".seichi-spot-photo-badge")?.textContent,
+      spotPhotoElement(sceneSpot).dataset.scene,
+      spotPhotoElement(testSpotPhoto("tokyo-dome", { alt: "閉館前の会場", sceneMatch: { appearanceId: "x--y", level: "same-spot" } })).querySelector(".seichi-spot-photo-badge")?.textContent,
+      spotPhotoElement(sceneSpot, { badgeText: "島の写真" }).querySelector(".seichi-spot-photo-badge")?.textContent,
+      spotPhotoCreditElement(sceneSpot).textContent.includes("＝LOVE の場面・公演があった場所の写真です（同じ時に撮った写真ではありません）"),
+      spotPhotoCreditElement(testSpotPhoto("tokyo-dome")).textContent.includes("＝LOVE の場面"),
+    ],
+    [[], 1, 1, "場面の場所の写真", "場面の近くの写真", "same-spot", "閉館前の写真", "島の写真", true, false],
+    "場面に近い写真：形の確かめ・札（場面の場所の写真／場面の近くの写真。閉館前・島の写真の札が先）・出典に「同じ時に撮った写真ではありません」"
   );
   const sw = await fetchText("sw.js");
   const shell = sw.slice(sw.indexOf("const APP_SHELL_FILES = ["), sw.indexOf("];", sw.indexOf("const APP_SHELL_FILES = [")));
