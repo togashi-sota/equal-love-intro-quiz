@@ -351,6 +351,12 @@ export async function runServiceWorkerUpdateCheckTests() {
     lock.setBlocking(true);
     await settle();
     assertEqual(await lock.othersBlocking(), false, "SWU-13: 自分が持っている札は「ほかのページ」に数えない");
+    other.setBlocking(true);
+    await settle();
+    other.setBlocking(false);
+    assertEqual(await other.othersBlocking(), true, "SWU-13: 札を返した直後に確かめても、自分の返す途中の札は数えない（数えるのはまだ持っているほかのページの札だけ）");
+    lock.setBlocking(false);
+    assertEqual(await other.othersBlocking(), false, "SWU-13: 返し終わるのを待ってから確かめる（返した直後の確かめで「ほかのページが止めている」と間違えない）");
     lock.setBlocking(false);
     await settle();
     const none = createUpdateBlockerLock({ locks: null });
@@ -381,9 +387,10 @@ export async function runServiceWorkerUpdateCheckTests() {
         /function refreshUpdateBlocker\(\) \{\s*updateBlockerLock\.setBlocking\(!SAFE_SCREENS_FOR_UPDATE\.has\(document\.body\.dataset\.screen\) \|\| isMusicPlaybackBusy\(\)\);/.test(main),
         /const action = decideControllerChange\(\{\s*hadPreviousController: Boolean\(previousController\),\s*isSafeNow: \(\) => isUpdateSafeNow\(\) && backClickScreenBefore === null,/.test(main),
         /if \(action === "reload"\) reloadForActivatedUpdate\(\);\s*else if \(action === "defer"\) reloadPendingAfterControllerChange = true;/.test(main),
+        /const UPDATE_RETRY_WHEN_OTHERS_BUSY_MS = 15 \* 1000;/.test(main) && /if \(othersBusy\) \{\s*if \(!updateRetryTimer\) \{\s*updateRetryTimer = setTimeout\(\(\) => \{\s*updateRetryTimer = null;\s*tryApplyPendingUpdate\(\);/.test(main),
       ],
-      [true, true, true, true, true, true, true],
-      "SWU-15: main.js：画面が変わった・音楽の状態が変わった・保存が終わったら取り直す／ほかのページへ札を見せる／切り替えが届いたら「初めて＝何もしない・安全＝読み込み直す・安全でない＝あとで」"
+      [true, true, true, true, true, true, true, true],
+      "SWU-15: main.js：画面が変わった・音楽の状態が変わった・保存が終わったら取り直す／ほかのページへ札を見せる／切り替えが届いたら「初めて＝何もしない・安全＝読み込み直す・安全でない＝あとで」／ほかのページが止めている間は15秒ごとに確かめ直す（閉じられた場合も）"
     );
     const sectionStart = main.indexOf("const SAFE_SCREENS_FOR_UPDATE = new Set([");
     const safe = main.slice(sectionStart, main.indexOf("]);", sectionStart));

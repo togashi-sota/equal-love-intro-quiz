@@ -209,6 +209,9 @@ export function createUpdateBlockerLock({ locks = globalThis.navigator?.locks, n
   let blocking = false;
   let release = null;
   let abort = null;
+  // 札を返し終わるまでの約束（返した直後に「ほかのページが持っているか」を見ると、自分の返す途中の札を数えてしまうため、これを待ってから見る）
+  let request = Promise.resolve();
+  let releasing = Promise.resolve();
   return {
     supported,
     isBlocking: () => blocking,
@@ -219,7 +222,7 @@ export function createUpdateBlockerLock({ locks = globalThis.navigator?.locks, n
         const controller = typeof AbortController === "function" ? new AbortController() : null;
         abort = controller;
         const options = controller ? { mode: "shared", signal: controller.signal } : { mode: "shared" };
-        Promise.resolve()
+        request = Promise.resolve()
           .then(() =>
             locks.request(name, options, () =>
               new Promise((resolve) => {
@@ -235,6 +238,7 @@ export function createUpdateBlockerLock({ locks = globalThis.navigator?.locks, n
       } else {
         const r = release;
         release = null;
+        releasing = request;
         r?.();
         try {
           abort?.abort();
@@ -248,6 +252,7 @@ export function createUpdateBlockerLock({ locks = globalThis.navigator?.locks, n
     async othersBlocking() {
       if (!supported) return false;
       try {
+        await Promise.race([releasing, new Promise((resolve) => setTimeout(resolve, 1000))]);
         const snapshot = await locks.query();
         const count = [...(snapshot?.held ?? []), ...(snapshot?.pending ?? [])].filter((lock) => lock?.name === name).length;
         return count - (blocking ? 1 : 0) > 0;

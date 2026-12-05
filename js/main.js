@@ -9198,6 +9198,9 @@ const storageWriteTracker = createStorageWriteTracker({ onIdle: () => setTimeout
 const updateBlockerLock = createUpdateBlockerLock();
 // ほかのページから切り替えが起きたが、このページは安全でなかった（クイズ中など）：安全になったときに読み込み直す
 let reloadPendingAfterControllerChange = false;
+// ほかのページが安全でない間は、UPDATE_RETRY_WHEN_OTHERS_BUSY_MS（15秒）ごとに確かめ直す（そのページがホームに戻らず閉じられた場合も切り替わるように）
+const UPDATE_RETRY_WHEN_OTHERS_BUSY_MS = 15 * 1000;
+let updateRetryTimer = null;
 let hasReloadedForUpdate = false;
 
 function isMusicPlaybackBusy() {
@@ -9245,7 +9248,16 @@ function tryApplyPendingUpdate() {
   const registration = pendingUpdateRegistration;
   // 【2026-12-05 v438】ほかのページが安全でない画面にいるなら送らない（そのページが安全になったとき、そのページが送る）
   updateBlockerLock.othersBlocking().then((othersBusy) => {
-    if (othersBusy || backClickScreenBefore !== null) return;
+    if (othersBusy) {
+      if (!updateRetryTimer) {
+        updateRetryTimer = setTimeout(() => {
+          updateRetryTimer = null;
+          tryApplyPendingUpdate();
+        }, UPDATE_RETRY_WHEN_OTHERS_BUSY_MS);
+      }
+      return;
+    }
+    if (backClickScreenBefore !== null) return;
     sendSkipWaitingIfReady({
       registration,
       isSafeNow: () => isUpdateSafeNow(),
