@@ -4399,7 +4399,7 @@ export const SEICHI_SPOTS = [
       "currentName": "Kanadevia Hall（カナデビアホール）",
       "since": "2025-04-01",
       "sameViewPossible": true,
-      "note": "命名権による名前。＝LOVE が出たころは TOKYO DOME CITY HALL。入口の建物は同じで、表示が変わっただけ（同じ向きから撮れる）",
+      "note": "命名権による名前。＝LOVE が出たころは TOKYO DOME CITY HALL。入口の建物は同じで、表示が変わっただけ（同じ向きから撮れる。2012年と2026年5月の場所の写真で確認）",
       "sources": [
         {
           "label": "PR TIMES（カナデビア・東京ドーム：TOKYO DOME CITY HALL のネーミングライツ契約。新名称「Kanadevia Hall」2025年4月1日から）",
@@ -4408,10 +4408,6 @@ export const SEICHI_SPOTS = [
         {
           "label": "東京ドームシティ 公式（Kanadevia Hall の案内）",
           "url": "https://www.tokyo-dome.co.jp/tdc-hall/"
-        },
-        {
-          "label": "Wikimedia Commons（2026年5月の Kanadevia Hall の入口の写真）",
-          "url": "https://commons.wikimedia.org/wiki/File:Kanadevia_Hall_2026%E5%B9%B45%E6%9C%8819%E6%97%A5%E3%81%AE%E6%9D%B1%E4%BA%AC_202605191711_IMG_3834.jpg"
         }
       ]
     }
