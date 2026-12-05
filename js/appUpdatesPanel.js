@@ -19,6 +19,8 @@ export const APP_UPDATES_NOTE = "このアプリの図鑑・機能に増えた�
 export const APP_UPDATES_ADDED_HEADING = "アプリに追加したもの";
 export const AUTO_UPDATES_HEADING = "公式サイトで見つかった新しい情報";
 export const AUTO_UPDATES_NOTE = "公式サイト・公式 YouTube から自動で見つけた、図鑑にまだ無いものです。人が確かめる前の情報です（曲は音源の準備とは別です）。";
+// 【v437 仕上げ】ダイアログを開いたときに見せる「アプリに追加したもの」の数（新しい順。残りは［前の追加も見る］で出す）
+export const APP_UPDATES_INITIAL_COUNT = 3;
 const CHANGE_LABELS = { added: "追加", changed: "変更" };
 
 // 新しい順（同じ日はデータの順）
@@ -110,12 +112,44 @@ export function targetForFeedLink(link) {
   }
 }
 
+// 【v437 仕上げ】一覧のうち、新しい count 件だけを見せ、残りは［前の追加も見る（N件）］で出す（ダイアログを長くしない）。
+// 残りが無ければ何もしない（null）。戻り値：{ button, collapse }（collapse で、また最初の形に戻す）
+export function collapseOlderUpdates(list, count = APP_UPDATES_INITIAL_COUNT) {
+  const items = [...list.querySelectorAll(":scope > .app-update")];
+  const older = items.slice(count);
+  if (older.length === 0) return null;
+  const button = el("button", "app-update-link app-updates-more", `前の追加も見る（${older.length}件）`);
+  button.type = "button";
+  button.id = "app-updates-more";
+  button.setAttribute("aria-expanded", "false");
+  const collapse = () => {
+    older.forEach((item) => {
+      item.hidden = true;
+    });
+    button.hidden = false;
+    button.setAttribute("aria-expanded", "false");
+  };
+  button.addEventListener("click", () => {
+    older.forEach((item) => {
+      item.hidden = false;
+    });
+    button.hidden = true;
+    button.setAttribute("aria-expanded", "true");
+    older[0]?.querySelector("button")?.focus({ preventScroll: true });
+  });
+  collapse();
+  return { button, collapse };
+}
+
 // 自動の欄（出すものが無ければ null）。items は getRecentAutoItems の結果
+// 【v437 仕上げ】欄は閉じた形（見出しと件数だけ）。押すと中身（確認前の説明・一覧）が開く
 export function buildAutoUpdatesSection(items, onOpenTarget, now = new Date()) {
   if (!items?.length) return null;
-  const section = el("section", "app-updates-auto");
+  const section = el("details", "app-updates-auto");
   section.dataset.autoUpdates = "true";
-  section.append(el("h3", "app-updates-section-heading", AUTO_UPDATES_HEADING), el("p", "app-updates-note", AUTO_UPDATES_NOTE));
+  const summary = el("summary", "app-updates-auto-summary");
+  summary.append(el("h3", "app-updates-section-heading", AUTO_UPDATES_HEADING), el("span", "app-updates-auto-count", `確認前・${items.length}件`));
+  section.append(summary, el("p", "app-updates-note", AUTO_UPDATES_NOTE));
   const list = el("ol", "app-updates-list");
   items.forEach((item) => {
     const row = el("li", "app-update app-update--auto");
@@ -203,6 +237,8 @@ export function initAppUpdatesPanel({
   };
   const addedHeading = el("h3", "app-updates-section-heading", APP_UPDATES_ADDED_HEADING);
   const list = buildAppUpdatesList(updates, go);
+  // 【v437 仕上げ】最初は新しい3件だけ（残りは［前の追加も見る］）
+  const older = collapseOlderUpdates(list);
   const autoBox = el("div", "app-updates-auto-box");
   const footer = el("div", "app-updates-footer");
   const newsButton = el("button", "app-update-link app-updates-news-link", "＝LOVE 公式の最新情報（NEWS）を見る ›");
@@ -210,7 +246,7 @@ export function initAppUpdatesPanel({
   newsButton.addEventListener("click", () => go({ kind: "feature", action: { type: "click", selector: "#official-news-home-link" } }));
   const freshnessBox = el("div", "app-updates-freshness-box");
   footer.append(newsButton, freshnessBox);
-  dialog.replaceChildren(head, note, addedHeading, list, autoBox, footer);
+  dialog.replaceChildren(head, note, addedHeading, list, ...(older ? [older.button] : []), autoBox, footer);
 
   const renderAuto = () => {
     const current = now();
@@ -222,6 +258,7 @@ export function initAppUpdatesPanel({
   renderAuto();
   entryButton.addEventListener("click", () => {
     playClickSound?.();
+    older?.collapse(); // 開くたびに、新しい3件だけの短い形から
     renderAuto();
     openDialog(dialog);
     // まだ読んでいなければ読み、読めたら欄を作り直す（読めなくても、ほかの欄はそのまま）

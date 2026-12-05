@@ -5,9 +5,13 @@
   text-align: right;
 }
 
+/* 【v437 仕上げ】押せる所の高さが 25px と小さかったので、上下の余白を広げて約 40px に。
+   その分だけ外の余白を減らし（margin を負に）、文字の位置・ホームの長さは変えない */
 .home-app-updates-link {
   max-width: 100%;
-  padding: 4px 6px;
+  min-height: 40px;
+  margin: -8px 0;
+  padding: 11px 6px;
   border: none;
   background: none;
   color: #8a5cc7;
@@ -106,6 +110,7 @@
 
 .app-update-link {
   max-width: 100%;
+  min-height: 40px; /* 【v437 仕上げ】押しやすく（前は WebKit で 27px・Chromium で 34px） */
   padding: 6px 10px;
   border: 1px solid #d9c6f2;
   border-radius: 999px;
@@ -174,4 +179,52 @@
 
 .app-updates-freshness-warn {
   color: #b3246b;
+}
+
+/* 【v437 仕上げ】ダイアログを短く：アプリに追加したものは新しい3件だけ（［前の追加も見る］で残り）。
+   公式サイトで見つかった新しい情報（確認前）は、見出しと件数だけの閉じた欄（押すと開く） */
+.app-updates-more {
+  margin-top: 8px;
+}
+
+.app-updates-auto-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 40px;
+  padding: 4px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.app-updates-auto-summary::-webkit-details-marker {
+  display: none;
+}
+
+/* 開く・閉じるの印（閉じているときは ›、開いているときは下向き） */
+.app-updates-auto-summary::after {
+  content: "›";
+  margin-left: auto;
+  color: #8a5cc7;
+  font-size: 1.1rem;
+  font-weight: 700;
+  transition: transform 0.15s ease;
+}
+
+.app-updates-auto[open] > .app-updates-auto-summary::after {
+  transform: rotate(90deg);
+}
+
+.app-updates-auto-summary .app-updates-section-heading {
+  margin: 0;
+}
+
+.app-updates-auto-count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #ffe3f0;
+  color: #b3246b;
+  font-size: 0.72rem;
+  font-weight: 700;
 }
