@@ -317,6 +317,9 @@ const APP_SHELL_FILES = [
   "./js/callFollow.js",
   "./js/data/callEffects.js",
   "./js/firebaseClient.js",
+  // 【2026-12-05 v438】試験版（PC の試験用の配信）の印と、試験版のときだけ読む札・説明（本番では印が無いので札は読まれない）
+  "./js/previewBuild.js",
+  "./js/previewBuildUi.js",
   "./js/onlineBattle.js",
   "./js/onlineBattlePresence.js",
   "./js/onlineBattleMatchProgress.js",

@@ -269,6 +269,7 @@
     import { runQaVoiceInputTests } from "./tests/qaVoiceInput.test.js";
     import { runQaCompatTests } from "./tests/qaCompat.test.js";
     import { runSwShellTests } from "./tests/swShell.test.js";
+    import { runPreviewBuildTests } from "./tests/previewBuild.test.js";
     // 【2026-12-04 v437】アプリを裏から戻したときにも新しい版を確かめる
     import { runServiceWorkerUpdateCheckTests } from "./tests/serviceWorkerUpdateCheck.test.js";
     // 【2026-11-01 r7-home】作品の枠を songs.js から自動で（21st・22nd）・ホームの楽曲エリア
@@ -596,6 +597,7 @@
     await runQaVoiceInputTests();
     await runQaCompatTests();
     await runSwShellTests();
+    await runPreviewBuildTests();
     await runServiceWorkerUpdateCheckTests();
     await runDiscographyAutoAndHomeMusicTests();
     runCallTextModeTests();
