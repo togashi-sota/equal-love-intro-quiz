@@ -72,7 +72,8 @@ function fakeLeaflet() {
   const created = { markers: [] };
   const layer = () => ({ on() {}, addTo() { return this; } });
   const L = {
-    map: () => ({ setView() {}, addLayer() {}, fitBounds() {}, getZoom: () => 5, removeLayer() {}, invalidateSize() {}, remove() {} }),
+    // 【v437】地図の動きの終わり（moveend）を見るので on も持つ
+    map: () => ({ setView() {}, addLayer() {}, fitBounds() {}, getZoom: () => 5, removeLayer() {}, invalidateSize() {}, remove() {}, on() {} }),
     tileLayer: () => layer(),
     markerClusterGroup: () => ({ layers: [], clearLayers() { this.layers = []; }, addLayer(marker) { this.layers.push(marker); } }),
     divIcon: (options) => options,
