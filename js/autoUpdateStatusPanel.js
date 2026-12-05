@@ -117,10 +117,11 @@ function buildItemRow(item, { getChoice, onCopied, now }) {
   row.dataset.feedKey = item.key;
   const date = item.dates?.length > 1 ? `${item.dates[0]}〜${item.dates[item.dates.length - 1]}` : item.date ?? "日付なし";
   row.append(el("p", "auto-status-item-meta", `${KIND_SHORT[item.kind] ?? AUTO_FEED_KINDS[item.kind] ?? item.kind}・${stateLabelOf(item) || "—"}・${date}`));
-  row.append(el("p", "auto-status-item-title", issueTitleOf(item)));
+  // アプリの中では題をそのまま出す（MV の題も、索引の期限〈YouTube の30日〉の間だけアプリが持つ。Issue・記録には書かない）
+  row.append(el("p", "auto-status-item-title", item.title || issueTitleOf(item)));
   const notes = [];
   if (item.changedAt) notes.push(`公式の内容が変わった（${formatJapanTime(item.changedAt)} に気づいた）`);
-  if (item.retained?.reason === "out-of-window") notes.push("公式の最新情報の一覧からは古くなった（判断まで残す）");
+  if (item.retained?.reason === "aged-out") notes.push("公式の一覧からは外れた（古くなった）。判断まで残す");
   if (item.retained?.reason === "missing-from-source") notes.push("公式サイトで見当たらなくなった（判断まで残す）");
   if (item.detail?.suggestedFile) notes.push(`入れる先の目安：${item.detail.suggestedFile}`);
   if (notes.length) row.append(el("p", "auto-status-item-note", notes.join("／")));
@@ -202,9 +203,19 @@ export function buildAutoUpdateStatusContent(summary, { now = () => new Date() }
     section.dataset.queue = state;
     if (state === QUEUE_STATE.NEEDS_FIX || state === QUEUE_STATE.UNREVIEWED) section.open = true;
     section.append(el("summary", "auto-status-group-summary", `${QUEUE_LABELS[state]}（${items.length}件）`));
-    const list = el("ol", "auto-status-items");
-    items.forEach((item) => list.append(buildItemRow(item, { getChoice: () => select.value, onCopied, now })));
-    section.append(list);
+    // 種類（グッズのお知らせ・ライブ・点検など）でまとめる（グッズが多い日も見つけやすく）
+    const byGroup = new Map();
+    items.forEach((item) => {
+      const label = item.kind === "news" ? `お知らせ（${item.detail?.topicLabels?.[0] ?? "その他"}）` : AUTO_FEED_KINDS[item.kind] ?? item.kind;
+      if (!byGroup.has(label)) byGroup.set(label, []);
+      byGroup.get(label).push(item);
+    });
+    for (const [label, entries] of byGroup) {
+      section.append(el("p", "auto-status-subgroup", `${label}（${entries.length}件）`));
+      const list = el("ol", "auto-status-items");
+      entries.forEach((item) => list.append(buildItemRow(item, { getChoice: () => select.value, onCopied, now })));
+      section.append(list);
+    }
     box.append(section);
   });
   // 【v438】自動で片づいたもの（図鑑に登録された・図鑑が直った など。毎日の手順が書いたときだけ）

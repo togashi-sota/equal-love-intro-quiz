@@ -93,7 +93,8 @@ export async function runAutoUpdateStatusTests() {
   assertEqual(formatJapanTime("2027-03-09T18:31:00.000Z"), "3月10日 03:31", "画面：時刻は日本時間");
   const groups = [...content.querySelectorAll(".auto-status-group")].map((group) => [group.dataset.queue, group.open]);
   assertEqual(groups, [["unreviewed", true], ["on-hold", false], ["verified", false]], "画面：未確認（と訂正が必要）は開いて並べ、保留・確認済みは閉じた欄");
-  assertEqual([content.textContent.includes("ひみつの題"), content.textContent.includes("abcdefghijk")], [false, true], "画面：MV は YouTube の題を出さず、動画の ID だけ（Issue と同じ決まり）");
+  assertEqual([content.textContent.includes("ひみつの題"), content.textContent.includes("abcdefghijk")], [true, true], "画面：アプリの中では MV の題も出す（索引の期限の間だけ。Issue・記録には書かない）・印も出す");
+  assertEqual([...content.querySelectorAll('[data-queue="unreviewed"] .auto-status-subgroup')].map((node) => node.textContent), ["お知らせ（その他）（1件）", "MV（1件）", "図鑑の更新漏れの点検（1件）"], "画面：同じ状態の中を種類でまとめる");
   const select = content.querySelector(".auto-status-choice-select");
   assertEqual([...select.options].map((option) => option.value), [...DECISION_CHOICES], "画面：コピーする判断は 登録済み・確認済み・保留・却下・訂正が必要 から選ぶ");
   assertEqual(decisionLineFor("news:90001", "verified", NOW), '{ "key": "news:90001", "state": "verified", "decidedOn": "2027-03-10" },', "判断の1行：decisions.json にそのまま貼れる形（日付は日本時間の今日）");

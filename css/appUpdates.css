@@ -352,6 +352,13 @@
   cursor: pointer;
 }
 
+.auto-status-subgroup {
+  margin: 8px 0 2px;
+  color: #5b3a8c;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
 .auto-status-items {
   margin: 0;
   padding-left: 1.2em;
