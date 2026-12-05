@@ -955,7 +955,7 @@ function showSavedSheet(session) {
     phoneStatus.className = `ps-status${result.method === "failed" ? " is-error" : ""}`;
     phoneStatus.textContent = phoneResultText(result);
   });
-  const nextInput = pickInput("続けて別の写真で作る", {
+  const nextInput = pickInput("別の写真で作る", {
     id: "ps-saved-next",
     className: "ps-button ps-button--ghost ps-button--small",
     multiple: true,
