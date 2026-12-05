@@ -5954,6 +5954,8 @@
   font-weight: 800;
   color: var(--seichi-sub);
 }
-.seichi-day-filter {
+.seichi-day-filter,
+.seichi-memory-kind-filter {
   flex-wrap: wrap;
+  overflow: visible;
 }

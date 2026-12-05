@@ -1375,13 +1375,22 @@ async function quickSaveMine(state) {
       // 【v438】自由に比べる：自分の写真を「写真だけの記録」（または開いていた自分だけの記録）に入れる。撮影日は写真の撮影日時から（無ければ今日）
       if (state.free) {
         let memoryId = state.memoryId && ui.personalStore.get(state.memoryId) ? state.memoryId : null;
+        let created = false;
         if (!memoryId) {
           const memory = ui.personalStore.add({ kind: "photo" });
           if (!memory) throw Object.assign(new Error("personal"), { code: "failed" });
           memoryId = memory.memoryId;
+          created = true;
         }
         const takenOk = mine.takenDate && mine.takenDate <= today;
-        const record = await store.add({ spotId: null, memoryId, visitId: null, date: takenOk ? mine.takenDate : today, dateFrom: takenOk ? "photo" : "saved", memo: "" }, mine);
+        let record;
+        try {
+          record = await store.add({ spotId: null, memoryId, visitId: null, date: takenOk ? mine.takenDate : today, dateFrom: takenOk ? "photo" : "saved", memo: "" }, mine);
+        } catch (error) {
+          // 写真を保存できなかった：今作った空の記録は残さない（成功に見せない）
+          if (created) ui.personalStore.remove(memoryId);
+          throw error;
+        }
         state.memoryId = memoryId;
         const top = [...ui.stack].reverse().find((item) => item.mode === "compare") ?? null;
         if (top?.args) top.args.memoryId = memoryId; // ［戻る］で戻っても同じ記録のまま

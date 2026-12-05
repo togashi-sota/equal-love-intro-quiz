@@ -406,6 +406,25 @@ async function runFreeCompareTests() {
   }
 }
 
+// 写真を保存できない（容量がいっぱい）とき：自由に比べる の保存は成功と出さず、空の記録も残さない
+async function runFreeCompareFailureTests() {
+  const screen = photoScreenForTest();
+  const { content, personalStore, photoStore } = screen;
+  photoStore.add = async () => {
+    throw Object.assign(new Error("full"), { name: "SeichiPhotoStoreError", code: "quota" });
+  };
+  try {
+    openSeichiPhoto("compare", { free: true }, { from: "seichi" });
+    setFiles(content.querySelector("#seichi-cmp-mine-file"), [await makeImage(600, 800, 330)]);
+    await waitFor(() => content.querySelector("#seichi-cmp-save-quick"));
+    content.querySelector("#seichi-cmp-save-quick").click();
+    await waitFor(() => content.querySelector("#seichi-cmp-save-error"));
+    assertEqual([Boolean(content.querySelector("#seichi-cmp-save-message")), content.querySelector("#seichi-cmp-save-error")?.textContent.includes("容量"), personalStore.count(), Boolean(content.querySelector("#seichi-cmp-save-quick"))], [false, true, 0, true], "自由に比べる：保存できないときは理由を出し、成功と出さない・空の記録を残さない・もう一度押せる");
+  } finally {
+    screen.cleanup();
+  }
+}
+
 async function runPlaceTests() {
   console.log("--- v438 C 自分だけの聖地を登録・詳細・直す・位置 ---");
   let geoCalls = 0;
@@ -767,6 +786,7 @@ export async function runSeichiPersonalTests() {
   await runBackupTests();
   await runPhotoOnlyTests();
   await runFreeCompareTests();
+  await runFreeCompareFailureTests();
   await runPlaceTests();
   await runLinkDeleteTests();
   await runAlbumBackupScreenTests();

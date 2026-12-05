@@ -355,7 +355,7 @@ export function buildPersonalSection(deps) {
         });
         const todayCount = photos.filter((photo) => photo.date === today).length;
         if (todayCount > 0) {
-          todayStrip.replaceChildren(iconSvg("photo", "seichi-button-icon"), h("span", { text: `今日（${Number(today.slice(5, 7))}月${Number(today.slice(8, 10))}日）撮った写真 ${todayCount}枚` }), h("b", { text: "まとめて見る" }), iconSvg("chevron", "seichi-chevron-icon"));
+          todayStrip.replaceChildren(iconSvg("photo", "seichi-button-icon"), h("span", { text: `今日撮った写真 ${todayCount}枚` }), h("b", { text: "まとめて見る" }), iconSvg("chevron", "seichi-chevron-icon"));
           todayStrip.hidden = false;
         }
         if (all.length > 0) drawList();
