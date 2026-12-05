@@ -2840,7 +2840,18 @@
 }
 .seichi-card-visual {
   flex: none;
-  width: var(--seichi-card-visual-w);
+  /* 【v438】.seichi-card の外（「場面を再現する」の行・MV 図鑑のシーンのカード）でも幅が決まるように、変数が無いときの値も書く。
+     v437 で幅を .seichi-card の変数にしたとき、ほかの所では幅が auto になり、本物のサムネイル（幅 320px）が読めると絵が横いっぱいに広がって
+     文字の列が幅 0 に押しつぶされ、1行が 470〜670px の白い空白になっていた（本人の iPhone 4_reenact_list_white_space.png。読めない間は逆に幅 0） */
+  width: var(--seichi-card-visual-w, clamp(88px, 27vw, 112px));
+  min-width: 0;
+}
+.seichi-scene-row,
+.seichi-scene-card {
+  --seichi-card-visual-w: clamp(88px, 27vw, 112px);
+}
+.seichi-card-visual img {
+  max-width: 100%;
 }
 .seichi-card-visual > .seichi-thumb,
 .seichi-card-visual > .seichi-art {
