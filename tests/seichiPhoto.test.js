@@ -379,13 +379,18 @@ async function runScreenTests() {
     setFileInput(content.querySelector("#seichi-cmp-mine-file"), new File([await withFakeExif(await makeDummyImage(1600, 1200, { label: "MINE" }))], "IMG_0002.JPG", { type: "image/jpeg" }));
     await waitFor(() => getSeichiPhotoUiStateForTest().compare?.hasMine);
     // 【v437】自分の写真を選ぶと、右の大きな枠に出て、［マイ巡礼に保存］（1回で）と［フォトスタジオで飾る］が出る
-    assertEqual([getSeichiPhotoUiStateForTest().compare.hasMine, Boolean(content.querySelector('[data-frame="mine"] img')), Boolean(content.querySelector('[data-layer="mine"] img')), Boolean(content.querySelector("#seichi-cmp-save-quick")), Boolean(content.querySelector("#seichi-cmp-frame"))], [true, true, true, true, true], "自分の写真を選ぶと、右の枠・詳しく比べるに出て、保存・飾るのボタンが出る");
+    // 【v438 軽く】［詳しく比べる］が閉じている間は、その中の写真（img）を作らない（同じ写真を見えない所でデコードしない）
+    assertEqual([getSeichiPhotoUiStateForTest().compare.hasMine, Boolean(content.querySelector('[data-frame="mine"] img')), Boolean(content.querySelector('[data-layer="mine"] img')), Boolean(content.querySelector("#seichi-cmp-save-quick")), Boolean(content.querySelector("#seichi-cmp-frame"))], [true, true, false, true, true], "自分の写真を選ぶと、右の枠に出て、保存・飾るのボタンが出る（閉じた［詳しく比べる］の中には写真を作らない）");
     // 比べる写真（端末から）
     setFileInput(content.querySelector("#seichi-cmp-ref-file"), new File([await makeDummyImage(1200, 1600, { label: "REF", hue: 200 })], "ref.png", { type: "image/jpeg" }));
     await waitFor(() => getSeichiPhotoUiStateForTest().compare?.hasRef);
     assertEqual([getSeichiPhotoUiStateForTest().compare.refSource, content.querySelector("#seichi-cmp-ref-status").textContent.includes("保存しません")], ["device", true], "比べる写真を端末から選ぶ（この画面の中だけ・保存しない）");
     // 【v437】［詳しく比べる］の中：左右 → スライダー → 重ねる（最初はスライダー。左右は上の大きな枠で見られるため）
     assertEqual([getSeichiPhotoUiStateForTest().compare.layout, content.querySelector("#seichi-cmp-more")?.open], ["slider", false], "詳しく比べるは最初は閉じていて、比べ方はスライダーから");
+    // 【v438】［詳しく比べる］を開くと、中に2枚の写真が出る
+    content.querySelector("#seichi-cmp-more").open = true;
+    await waitFor(() => getSeichiPhotoUiStateForTest().compare?.moreOpen && content.querySelector('[data-layer="mine"] img'));
+    assertEqual([Boolean(content.querySelector('[data-layer="mine"] img')), Boolean(content.querySelector('[data-layer="ref"] img'))], [true, true], "［詳しく比べる］を開くと、中に2枚の写真を作る");
     content.querySelector('[data-layout="side"]').click();
     assertEqual(content.querySelectorAll("#seichi-cmp-stage .seichi-cmp-pane").length, 2, "左右：2枚を並べる");
     assertEqual(content.querySelector("#seichi-cmp-stage")?.hasAttribute("data-floating-back-avoid"), true, "比べる場所には、浮く［戻る］を重ねない印（指の操作・写真を隠さない）");

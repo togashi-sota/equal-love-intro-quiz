@@ -687,8 +687,10 @@
               <g class="home-seichi-pin home-seichi-pin--c"><path d="M128 118s-10-9-10-17a10 10 0 0 1 20 0c0 8-10 17-10 17Z"/><circle cx="128" cy="101" r="3.6"/></g>
             </svg>
           </button>
-          <!-- 【UX v2】小さな入口2つ（よく使う所へ直接）。中身は js/seichiEntry.js -->
+          <!-- 【UX v2】小さな入口2つ（よく使う所へ直接）。中身は js/seichiEntry.js。
+               【v438】いちばん使う「近くの聖地」（現在地から近い順の一覧）へ直接行く入口を上に（横いっぱい）。押したときだけ現在地を1回使う -->
           <div class="home-seichi-subs">
+            <button id="seichi-home-near" class="home-seichi-sub home-seichi-sub--near" type="button"><svg class="hi" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="6.5" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>近くの聖地を探す</span></button>
             <button id="seichi-home-mv" class="home-seichi-sub" type="button"><svg class="hi" aria-hidden="true" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M10 9.2v5.6l4.8-2.8Z" fill="currentColor"/></svg><span>MV から探す</span></button>
             <button id="seichi-home-my" class="home-seichi-sub" type="button"><svg class="hi" aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 6.5c-2-1.6-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6-.1-8 1.5ZM12 6.5v13" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>マイ巡礼</span></button>
           </div>

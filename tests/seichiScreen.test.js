@@ -112,9 +112,10 @@ async function runScreenTests() {
     );
     assertEqual(
       [Boolean(main.querySelector("#seichi-search-input")), main.querySelectorAll(".seichi-example-chip").length, Boolean(main.querySelector("#seichi-mv-hero")), [...main.querySelectorAll(".seichi-tile")].map((tile) => tile.dataset.tile), Boolean(main.querySelector("#seichi-record-strip"))],
-      [true, 5, true, ["map", "members", "scenes", "my"], true],
-      "トップ：検索欄（場所の名前で）・例のチップ・いちばん目立つ［MV・作品から探す］・4つの入口（地図・メンバー・場面を再現する〈第3段階〉・マイ巡礼）・自分の記録の帯"
+      [true, 5, true, ["mvbook", "members", "areas", "all"], true],
+      "トップ：検索欄・例のチップ・【v438】4つの探し方（MV・作品から／メンバーから／地域から／すべての聖地。地図・マイ巡礼はタブと記録の帯にあるのでタイルにしない）・自分の記録の帯"
     );
+    assertEqual([Boolean(main.querySelector("#seichi-hub-near")), Boolean(main.querySelector('[data-tile="scenes"]'))], [true, true], "【v438】トップ：［近くの聖地を探す］（いちばん目立つ）と、小さな［動画の場面を再現する］");
     main.querySelector("#seichi-show-all").click();
     // 【第2段階】一覧は60か所ずつ（スポットが増えても重くしない）。［もっと見る］で全部
     assertEqual([main.querySelectorAll("#seichi-results .seichi-card").length, Boolean(main.querySelector("#seichi-results-more"))], [Math.min(60, SEICHI_SPOTS.length), SEICHI_SPOTS.length > 60], "［すべての聖地を一覧で見る］：はじめは60か所・［もっと見る］");

@@ -933,3 +933,83 @@ export function nearestVisitableEntries(index, origin, limit = 10) {
     .sort((a, b) => a.distance - b.distance)
     .slice(0, limit);
 }
+
+// ======================================================================
+// 【v438】近くの聖地の一覧（本人の iPhone の意見＋ChatGPT の追加指示 3：現在地から近い順・写真つき・地図を出さなくても使える）
+// ・距離は2点の直線距離（distanceMeters＝ハバーサインの式。道のりではない）。端末の中で計算し、どこにも送らない
+// ・位置の分からない場所・島や国までしか分からない場所（located が false）には距離を付けない（架空の距離を作らない）＝一覧に入れない
+// ・訪問をおすすめしない場所（visit: no-visit）は、近くの聖地として出さない（訪問を促さない）
+// ・ほかの条件（区分・メンバー・地域・確認状態・自分の記録・国内／海外）は、一覧・地図と同じ ui.filters をそのまま使う
+// ======================================================================
+export const NEAR_DISTANCE_CHOICES_KM = [0, 1, 5, 10, 30, 100]; // 0 ＝ 指定なし（全部を近い順）
+
+// base：{ lat, lng }（現在地、または選んだ登録済みの場所）。戻り値：{ items: [{ entry, distance }], matched, notLocated, noVisit }
+//   matched：条件に合った場所の数（距離の範囲の前）／notLocated：位置が分からない・広い範囲だけで一覧に入れなかった数／noVisit：訪問をおすすめしないので入れなかった数
+export function buildNearList(index, base, { filters = DEFAULT_SEICHI_FILTERS, state = null, maxKm = 0, visitOkOnly = false } = {}) {
+  const empty = { items: [], matched: 0, notLocated: 0, noVisit: 0 };
+  if (!index || !base || !Number.isFinite(base.lat) || !Number.isFinite(base.lng)) return empty;
+  const matched = filterSeichiEntries(index, { ...filters, sort: "north" }, state, null);
+  const result = { items: [], matched: matched.length, notLocated: 0, noVisit: 0 };
+  const limit = Number(maxKm) > 0 ? Number(maxKm) * 1000 : Infinity;
+  matched.forEach((entry) => {
+    if (entry.spot.visit === "no-visit") {
+      result.noVisit += 1;
+      return;
+    }
+    if (!entry.located) {
+      result.notLocated += 1;
+      return;
+    }
+    if (visitOkOnly && entry.spot.visit !== "ok") return;
+    const distance = distanceMeters(base, entry.spot);
+    if (distance > limit) return;
+    result.items.push({ entry, distance });
+  });
+  result.items.sort((a, b) => a.distance - b.distance || a.entry.spot.name.localeCompare(b.entry.spot.name, "ja"));
+  return result;
+}
+
+// 近くの聖地の「基準の場所」を、登録済みの場所の名前・住所・都道府県から探す（位置情報を使えないときの代わり）。
+// 地図にピンを出す場所（位置が分かる・訪問をおすすめしない場所ではない）だけ。名前の先頭に当たるものを先に。
+// 駅名・住所の検索は外部の地名検索サービスが要るため使わない（費用・送信・規約）。駅の名前が入った登録済みの場所（「〜駅」など）は当たる
+export function findNearBaseSpots(index, query, limit = 6) {
+  const tokens = splitSearchTokens(query);
+  if (!index || tokens.length === 0) return [];
+  return index.entries
+    .filter((entry) => entry.located && entry.spot.visit !== "no-visit")
+    .map((entry) => {
+      const name = norm(entry.spot.name);
+      const text = [name, norm(entry.spot.address), norm(entry.spot.city), norm(entry.spot.prefecture), norm(entry.spot.localName), norm(entry.countryName)].join(" ");
+      if (!tokens.every((token) => text.includes(token))) return null;
+      return { entry, rank: name.startsWith(tokens[0]) ? 0 : name.includes(tokens[0]) ? 1 : 2 };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.rank - b.rank || a.entry.spot.name.length - b.entry.spot.name.length || a.entry.spot.name.localeCompare(b.entry.spot.name, "ja"))
+    .slice(0, limit)
+    .map((item) => item.entry);
+}
+
+// 【v438】地域から探す：地域（北から）→ 都道府県ごとの場所の数、海外は国ごと。一覧の絞り込み（都道府県・地域・国）と同じ数になるよう、全部の場所を数える
+export function buildAreaCounts(index) {
+  const regions = REGIONS.map((region) => ({ region, total: 0, prefectures: new Map() }));
+  const byRegion = new Map(regions.map((item) => [item.region, item]));
+  const countries = new Map();
+  (index?.entries ?? []).forEach((entry) => {
+    if (entry.overseas) {
+      const country = countries.get(entry.country) ?? { code: entry.country, name: entry.countryName ?? entry.country, total: 0 };
+      country.total += 1;
+      countries.set(entry.country, country);
+      return;
+    }
+    const region = byRegion.get(entry.region);
+    if (!region) return;
+    region.total += 1;
+    region.prefectures.set(entry.spot.prefecture, (region.prefectures.get(entry.spot.prefecture) ?? 0) + 1);
+  });
+  return {
+    regions: regions
+      .filter((item) => item.total > 0)
+      .map((item) => ({ region: item.region, total: item.total, prefectures: PREFECTURES.filter((name) => item.prefectures.has(name)).map((name) => ({ name, total: item.prefectures.get(name) })) })),
+    countries: [...countries.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, "ja")),
+  };
+}

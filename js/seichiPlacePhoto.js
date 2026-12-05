@@ -15,6 +15,7 @@
 // ・データの文字（作者など）は textContent で入れる（innerHTML にデータを入れない）。
 import { SEICHI_SPOT_PHOTOS } from "./data/seichiSpotPhotos.js";
 import { artElement } from "./seichiArt.js";
+import { photoEraBadge } from "./seichiEvidenceView.js";
 
 export const SPOT_PHOTO_SUBJECTS = ["exterior", "interior", "landmark", "station", "area"];
 export const SPOT_PHOTO_VERIFIERS = ["researcher", "verifier"];
@@ -71,8 +72,13 @@ export function spotPhotoSceneBadge(photo) {
 }
 
 // 形に合う写真だけを、場所ごとに1枚（最初の1枚）にまとめる。knownSpotIds を渡すと、知らない場所の写真も外す
+// 【v438 CONTRACTS E4】era（then＝当時の姿・now＝今の姿）のある写真は、1か所に2枚まで：最初に出すのは ＝LOVE の場面に近い方（ふつうは then。
+// now だけが sceneMatch を持つときは now）。もう1枚は altBySpot（詳細の［当時の姿］［今の姿］で切り替える）。
+// era の無い写真（今までの形）は今までどおり1枚。era のある写真があれば、そちらを使う。then・now 以外の era は「時期の区別なし」として扱う
 export function normalizeSpotPhotos(list, { knownSpotIds = null } = {}) {
   const bySpot = new Map();
+  const altBySpot = new Map();
+  const groups = new Map();
   const rejected = [];
   (Array.isArray(list) ? list : []).forEach((photo, index) => {
     const problems = spotPhotoProblems(photo);
@@ -81,12 +87,30 @@ export function normalizeSpotPhotos(list, { knownSpotIds = null } = {}) {
       rejected.push({ index, spotId: photo?.spotId ?? null, problems });
       return;
     }
-    if (!bySpot.has(photo.spotId)) bySpot.set(photo.spotId, Object.freeze({ ...photo }));
+    const group = groups.get(photo.spotId) ?? {};
+    const slot = photo.era === "then" || photo.era === "now" ? photo.era : "plain";
+    if (!group[slot]) group[slot] = Object.freeze({ ...photo });
+    groups.set(photo.spotId, group);
   });
-  return { bySpot, rejected };
+  groups.forEach((group, spotId) => {
+    if (group.then || group.now) {
+      const nowFirst = group.now && group.then && group.now.sceneMatch && !group.then.sceneMatch;
+      const primary = nowFirst ? group.now : group.then ?? group.now;
+      const alt = primary === group.then ? group.now : group.then;
+      bySpot.set(spotId, primary);
+      if (alt) altBySpot.set(spotId, alt);
+    } else bySpot.set(spotId, group.plain);
+  });
+  return { bySpot, altBySpot, rejected };
 }
 
-let photoMap = normalizeSpotPhotos(SEICHI_SPOT_PHOTOS).bySpot;
+let normalized = normalizeSpotPhotos(SEICHI_SPOT_PHOTOS);
+let photoMap = normalized.bySpot;
+
+// 【v438 E4】同じ場所のもう1枚（当時の姿／今の姿）。無ければ null
+export function spotPhotoAltOf(spotId) {
+  return normalized.altBySpot.get(spotId) ?? null;
+}
 
 // その場所の写真（無ければ null）
 export function spotPhotoOf(spotId) {
@@ -99,7 +123,8 @@ export function spotPhotoCount() {
 
 // テスト用：仮のデータに差し替える（null で本物のデータに戻す）
 export function setSpotPhotosForTest(list) {
-  photoMap = normalizeSpotPhotos(list ?? SEICHI_SPOT_PHOTOS).bySpot;
+  normalized = normalizeSpotPhotos(list ?? SEICHI_SPOT_PHOTOS);
+  photoMap = normalized.bySpot;
 }
 
 // 【v437】今とは様子の違う時期の写真（閉館前・建て替え前など。調査担当が alt に書いている）は、札で分かるようにする
@@ -135,11 +160,14 @@ export function spotPhotoElement(photo, { size = "card", fallback = { tone: "oth
   img.src = photo.file;
   box.append(img);
   const mark = document.createElement("span");
-  const period = spotPhotoPeriodNote(photo);
-  // 札の優先：今と時期が違う（閉館前など）＞広い範囲（島・地域そのもの）＞＝LOVE がいた場所に近い＞ふつうの「写真」
+  // 【v438 E4】写真の時期（「2018年ごろの写真」「今の姿」）がいちばん先
+  const era = photoEraBadge(photo);
+  const period = era || spotPhotoPeriodNote(photo);
+  // 札の優先：時期（当時・今）＞今と時期が違う（閉館前など）＞広い範囲（島・地域そのもの）＞＝LOVE がいた場所に近い＞ふつうの「写真」
   const scene = !period && !badgeText ? spotPhotoSceneBadge(photo) : "";
-  mark.className = `seichi-spot-photo-badge${period ? " is-period" : ""}${badgeText ? " is-wide" : ""}${scene ? " is-scene" : ""}`;
+  mark.className = `seichi-spot-photo-badge${period ? " is-period" : ""}${era === "今の姿" ? " is-now" : ""}${badgeText && !period ? " is-wide" : ""}${scene ? " is-scene" : ""}`;
   mark.textContent = period || badgeText || scene || "写真";
+  if (photo.era) box.dataset.era = photo.era;
   if (badgeText) box.dataset.wide = "true";
   if (scene) box.dataset.scene = photo.sceneMatch.level;
   box.append(mark);

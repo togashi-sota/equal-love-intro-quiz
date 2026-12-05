@@ -89,6 +89,10 @@ import {
   nearestVisitableEntries,
   countByScope,
   placeLevelText,
+  buildNearList,
+  findNearBaseSpots,
+  buildAreaCounts,
+  NEAR_DISTANCE_CHOICES_KM,
 } from "./seichiModel.js";
 // 【v437 海外】海外の場所（国内と同じ画面に入る。CONTRACTS D）：所在地の言い方・広い範囲の情報・地図の範囲
 import { isOverseasSpot, spotPlaceText, spotAreaName, wideAreaText, overseasViewBounds, countryOf, SEICHI_WORLD_VIEW, SEICHI_COUNTRIES, SEICHI_PLACE_LEVEL_LABELS } from "./seichiOverseas.js";
@@ -96,7 +100,9 @@ import { SEICHI_RECREATE_TIPS } from "./seichiOverlayCamera.js";
 import { recreateGuideBox, recreateTipsBox } from "./seichiRecreateHelp.js";
 import { buildMvCatalog, filterMvCatalog, workLocationSpotIds, locationStateText, MV_STATUS_FILTERS, MV_WORK_TYPE_FILTERS } from "./seichiMvCatalog.js";
 import { iconSvg, artElement, artOfCategory, artOfKind, categoryArt, videoThumbElement } from "./seichiArt.js";
-import { spotPhotoOf, spotPhotoElement, spotPhotoCreditElement, spotPhotoCreditText } from "./seichiPlacePhoto.js";
+import { spotPhotoOf, spotPhotoAltOf, spotPhotoElement, spotPhotoCreditElement, spotPhotoCreditText } from "./seichiPlacePhoto.js";
+// 【v438 CONTRACTS E】確かさ（撮影協力・取材記事など）・日付の精度・場所の今の状態・写真の時期の札の文字
+import { evidenceLabel, isUncertainFilming, appearanceDateText, facilityBadgeText, facilityStateInfo, photoEraBadge } from "./seichiEvidenceView.js";
 import { maybeShowSeichiGuide, showSeichiGuide } from "./seichiGuide.js";
 import { getSharedSeichiStore, todayInJapan, ROUTE_MAX_SPOTS, ROUTE_NAME_MAX_LENGTH, MEMO_MAX_LENGTH } from "./seichiStore.js";
 import { buildSeichiShareUrl, buildSpotShareText, buildRouteShareText, buildRecordShareText, shareOrCopy, SHARE_LIST_MAX_SPOTS } from "./seichiShare.js";
@@ -207,7 +213,7 @@ const ui = {
   // 【v437 総点検】ほかの画面（質問AI の案内・最近追加された情報など）から開いた見え方（mvSong ／ mvWork ／ works ／ results）。
   // その見え方のまま［戻る］を押したら、モードの中を1つずつ上がらずに1回で元の画面へ（openSpotFromOutside と同じ）。見え方が変わったら忘れる
   outsideView: null,
-  scenes: { ...DEFAULT_SCENE_FILTERS, shown: 40 }, // 【第3段階】場面から探すの絞り込み（戻っても保つ）
+  scenes: { ...DEFAULT_SCENE_FILTERS, shown: 20 }, // 【第3段階】場面から探すの絞り込み（戻っても保つ）。【v438】最初は20場面（4G でサムネイルを一度に読みすぎない）
   resultsShown: 60, // 一覧に出しているカードの数（RESULTS_PAGE_SIZE ずつ増える。条件が変わったら戻す）
   workMeta: null,
   moreFiltersOpen: false,
@@ -224,6 +230,12 @@ const ui = {
   reviewView: null, // 【v437】ふり返りの見方（region ／ work ／ date）。【v437 仕上げ】最初は閉じる（null＝行った数の帯だけ）
   reviewWorksShown: 8,
   nearList: null, // 【v437】マイ巡礼の「近くの聖地」（現在地を押したときだけ。モードを出たら忘れる）
+  // 【v438】近くの聖地の一覧（さがすの見え方 near）。base：距離をはかる基準（現在地 here、または選んだ登録済みの場所 spot）。
+  // メモリーの中だけ（localStorage・IndexedDB に書かない・外へ送らない）。モードを出たら忘れる（forgetPosition）
+  near: { base: null, status: "idle", message: "", shown: 20, maxKm: 0, visitOkOnly: false, pickQuery: "", chooserOpen: false, filtersOpen: false },
+  resultsFrom: null, // 【v438】一覧（results）をどこから開いたか（"areas"：地域から探す → ［戻る］で地域の一覧へ）
+  mapFromNear: false, // 【v438】近くの聖地の一覧から地図へ来た（地図の上に［近い順の一覧へ］を出す）
+  pendingNearFit: null, // 【v438】近くの聖地の一覧から地図へ：基準の場所と近い場所が入るように動かす
   nearMyMessage: "",
   guideOpen: false,
   filters: { ...DEFAULT_SEICHI_FILTERS },
@@ -396,6 +408,9 @@ function forgetPosition() {
   ui.originMessage = "";
   ui.nearList = null; // 【v437】マイ巡礼の「近くの聖地」も忘れる
   ui.nearMyMessage = "";
+  // 【v438】近くの聖地の一覧の基準（現在地・選んだ場所）も忘れる（距離の範囲など、位置ではない設定は残す）
+  ui.near = { ...ui.near, base: null, status: "idle", message: "", chooserOpen: false, pickQuery: "" };
+  ui.pendingNearFit = null;
   if (ui.filters.sort === "near") ui.filters.sort = "north";
   ui.map?.clearUserPosition();
 }
@@ -430,9 +445,16 @@ export function openSeichi({ returnScreen = "start", tab = null, view = null, re
     ui.view = "works";
     ui.worksShelf = "mvbook";
   }
+  // 【v438】ホームの［近くの聖地］から：近くの聖地の一覧を直接開く（現在地を1回だけ使う。断られたら代わりの探し方）
+  const openNear = view === "near";
+  if (openNear) {
+    ui.tab = "search";
+    ui.view = "near";
+  }
   ui.callbacks.navigate("seichi");
   window.scrollTo(0, 0);
   renderMain();
+  if (openNear && !ui.near.base) startNearLocate();
   // 初めて開いたときだけ、使い方の図を出す（テストでは callbacks.guideEnabled: false で出さない）
   if (ui.callbacks.guideEnabled !== false) openGuide({ firstTime: true });
 }
@@ -549,8 +571,12 @@ export function positionErrorText(error) {
 //   mvWork  … MV 図鑑で選んだシングル・アルバム（曲ごとの MV・公式の動画と撮影地）
 //   scenes  … 【第3段階】場面から探す（再現）：公式の動画・投稿がある場面の一覧
 //   mvSong  … 【v3】MV（曲）のシーン一覧（どの場面がどの場所か → 地図・再現・公式の動画）
-const SEARCH_VIEWS = new Set(["hub", "results", "members", "member", "works", "work", "mvWork", "mvSong", "scenes"]);
-const SCENES_PAGE_SIZE = 40;
+//   near    … 【v438】近くの聖地（現在地・選んだ場所から近い順。直線距離。地図を読み込まない）
+//   areas   … 【v438】地域から探す（地域 → 都道府県・海外の国 → 一覧）
+const SEARCH_VIEWS = new Set(["hub", "results", "members", "member", "works", "work", "mvWork", "mvSong", "scenes", "near", "areas"]);
+const NEAR_PAGE_SIZE = 20; // 【v438】近くの聖地：最初の20か所＋［もっと見る］（画像は遅延読み込み）
+// 【v438 軽く】1回に出す場面の数 40 → 20（1場面に YouTube のサムネイル1枚。開いた直後に読む画像を半分に。［もっと見る］で次の20）
+const SCENES_PAGE_SIZE = 20;
 // 一覧に1回で出すカードの数（スポットが数百か所になっても、1回に作る部品を抑える。［もっと見る］で次へ）
 const RESULTS_PAGE_SIZE = 60;
 // 【v437】地図の数字のまとまりの一覧：最初に出すカードの数（多いときは［もっと見る］。ページのふつうのスクロールで見る）
@@ -609,11 +635,16 @@ export function showMainNotice(text) {
   notice.hidden = !text;
 }
 
+// 【v438】一覧（近くの聖地・検索の結果）↔ 地図：さがすへ戻ったら、同じ一覧の同じ位置へ（条件・並びは ui.filters・ui.near のまま）
+const KEEP_SCROLL_VIEWS = new Set(["near", "results"]);
 function switchTab(tabId, { sound = true } = {}) {
   if (ui.tab !== tabId && sound) ui.callbacks.playClickSound?.();
+  if (ui.tab === "search" && tabId !== "search") ui.viewScroll[ui.view] = window.scrollY;
+  const back = ui.tab !== "search" && tabId === "search" && KEEP_SCROLL_VIEWS.has(ui.view) ? ui.viewScroll[ui.view] ?? 0 : 0;
+  if (tabId !== "map") ui.mapFromNear = false;
   ui.tab = tabId;
   renderMain();
-  window.scrollTo(0, 0);
+  window.scrollTo(0, back);
 }
 
 export function renderMain() {
@@ -684,6 +715,12 @@ function goUpInMain() {
     setSearchView("works", { restore: true });
     return true;
   }
+  // 【v438】地域から探す → 一覧：［戻る］で地域の一覧へ
+  if (ui.view === "results" && ui.resultsFrom === "areas") {
+    resetFilters({ render: false });
+    setSearchView("areas", { restore: true });
+    return true;
+  }
   if (ui.view !== "hub") {
     resetFilters({ render: false });
     setSearchView("hub", { restore: true });
@@ -702,6 +739,7 @@ function setSearchView(view, { restore = false } = {}) {
   if (ui.view === "hub") ui.showAll = false;
   // 【v437】一覧・作品以外へ移ったら「［戻る］でマイ巡礼へ」は忘れる（あとで別の一覧を開いたとき、古い戻り先を使わない）
   if (ui.view !== "results" && ui.view !== "work") ui.myReturnScroll = null;
+  if (ui.view !== "results") ui.resultsFrom = null;
   if (ui.view === "members" || ui.view === "works") {
     // 選び直す画面では、前に選んだメンバー・作品の絞り込みを外す（知らないうちに絞られたままにしない）
     ui.filters.memberId = "";
@@ -823,7 +861,9 @@ function buildSearchPanel(panel) {
       }),
     );
   });
-  put(panel, h("div", { class: "seichi-search-box" }, field, examples), h("div", { class: "seichi-search-body", id: "seichi-search-body" }));
+  // 【v438】浮く［戻る］（js/floatingBack.js）を検索欄の上に重ねない（本人の iPhone：少し下げると［戻る］が検索欄に重なった）。
+  // 印の付いた所に札がかかる間は札を出さない今の仕組みを使う（共通の［戻る］の作りの直しは別の担当）
+  put(panel, h("div", { class: "seichi-search-box", "data-floating-back-avoid": "" }, field, examples), h("div", { class: "seichi-search-body", id: "seichi-search-body" }));
 }
 
 function renderSearchBody() {
@@ -840,7 +880,8 @@ function renderSearchBody() {
   if (examples) examples.hidden = ui.view !== "hub";
   // MV・作品から探すの中では、MV 図鑑の中の検索欄を使う（上の場所の検索欄は隠す。2つの検索欄を同時に見せない）
   const searchBox = panel.querySelector(".seichi-search-box");
-  if (searchBox) searchBox.hidden = ["works", "mvWork", "mvSong", "work", "scenes"].includes(ui.view);
+  // 【v438】近くの聖地・地域から探すも、上の検索欄を隠す（近くの聖地には基準の場所を選ぶ欄がある。2つの入力欄を同時に見せない）
+  if (searchBox) searchBox.hidden = ["works", "mvWork", "mvSong", "work", "scenes", "near", "areas"].includes(ui.view);
   panel.dataset.view = ui.view;
   body.replaceChildren();
   if (ui.view === "members") renderMembersView(body);
@@ -850,6 +891,8 @@ function renderSearchBody() {
   else if (ui.view === "mvWork") renderMvWorkView(body);
   else if (ui.view === "mvSong") renderMvSongView(body);
   else if (ui.view === "scenes") renderScenesView(body);
+  else if (ui.view === "near") renderNearView(body);
+  else if (ui.view === "areas") renderAreasView(body);
   else if (ui.view === "results") renderResultsView(body);
   else renderHubView(body);
 }
@@ -859,48 +902,58 @@ function upLink(text, onClick) {
   return h("button", { class: "seichi-up-link", type: "button", onclick: () => { ui.callbacks.playBackSound?.(); onClick(); } }, iconSvg("back", "seichi-up-icon"), h("span", { text }));
 }
 
-// ---- トップ（入口の4つのタイル・記録の帯） ----
+// ---- トップ ----
+// 【v438 本人の iPhone の意見・ChatGPT の追加指示 2】いちばん使うのは「現在地から近い聖地を、写真つきの一覧で見る」。
+//   ［近くの聖地を探す］を検索欄のすぐ下に、いちばん目立つ形で（スクロールしなくても見える）。
+//   探し方は4つの同じ大きさのタイル（MV・作品から／メンバーから／地域から／すべての聖地）。
+//   同じ所へ行く入口を重ねない：前の［地図から探す］は上のタブ［地図］と、［マイ巡礼］はタブと「自分の記録」の帯と同じだったのでタイルをやめた。
+//   ［場面を再現する］は大きな入口から小さな1行に（場面の一覧と絞り込みは残す。場所の詳細・MV 図鑑の場面からも再現できる）。
+//   前のいちばん目立つ［MV・作品から探す］（YouTube のサムネイル3枚）は、ほかと同じタイルに（開いた直後に読む画像を減らす）。
 function renderHubView(body) {
+  const total = ui.index.entries.length;
+  const near = h(
+    "button",
+    { class: "seichi-near-hero", type: "button", id: "seichi-hub-near", dataset: { tile: "near" }, onclick: () => { ui.callbacks.playClickSound?.(); openNearView(); } },
+    h("span", { class: "seichi-near-hero-icon", "aria-hidden": "true" }, iconSvg("locate", "seichi-near-hero-svg")),
+    h("span", { class: "seichi-near-hero-text" }, h("b", { text: "近くの聖地を探す" }), h("small", { text: "現在地から近い順に、写真つきで" })),
+    iconSvg("chevron", "seichi-chevron-icon seichi-near-hero-chevron"),
+  );
   const tiles = h("div", { class: "seichi-tiles", role: "group", "aria-label": "探し方を選ぶ" });
-  const tile = (id, icon, title, sub, onClick) =>
+  const tile = (id, icon, title, sub, onClick, extra = {}) =>
     h(
       "button",
-      { class: `seichi-tile seichi-tile--${id}`, type: "button", dataset: { tile: id }, onclick: () => { ui.callbacks.playClickSound?.(); onClick(); } },
+      { class: `seichi-tile seichi-tile--${id}`, type: "button", dataset: { tile: id }, ...extra, onclick: () => { ui.callbacks.playClickSound?.(); onClick(); } },
       h("span", { class: "seichi-tile-art" }, iconSvg(icon, "seichi-tile-icon")),
       h("span", { class: "seichi-tile-text" }, h("b", { text: title }), h("small", { text: sub })),
     );
+  const overseas = ui.hasOverseas ? `・うち海外 ${countByScope(ui.index.entries).overseas}` : "";
   put(
     tiles,
-    tile("map", "map", "地図から探す", "近くの聖地をピンで", () => switchTab("map", { sound: false })),
-    tile("members", "people", "メンバーから探す", "推しのゆかりの場所", () => setSearchView("members")),
-    tile("scenes", "camera", "場面を再現する", "動画の場面を同じ構図で", () => setSearchView("scenes")),
-    tile("my", "journal", "マイ巡礼", "行きたい・行った・写真", () => switchTab("my", { sound: false })),
-  );
-  put(body, mvHeroTile(), tiles, recordStrip());
-  const total = ui.index.entries.length;
-  const confirmed = ui.index.entries.filter((entry) => entry.spot.status === "confirmed").length;
-  put(
-    body,
-    h(
-      "button",
-      {
-        class: "seichi-all-button",
-        type: "button",
-        id: "seichi-show-all",
-        onclick: () => {
-          ui.callbacks.playClickSound?.();
-          ui.showAll = true;
-          ui.view = "results";
-          renderSearchBody();
-          window.scrollTo(0, 0);
-        },
+    tile("mvbook", "play", "MV・作品から", `撮影地のある曲 ${mvCatalog().locatedSongCount}`, openMvBook, { id: "seichi-mv-hero" }),
+    tile("members", "people", "メンバーから", "推しのゆかりの場所", () => setSearchView("members")),
+    tile("areas", "map", "地域から", ui.hasOverseas ? "都道府県・海外" : "都道府県から", () => setSearchView("areas")),
+    tile(
+      "all",
+      "list",
+      "すべての聖地",
+      `${total}か所${overseas}`,
+      () => {
+        ui.showAll = true;
+        ui.view = "results";
+        renderSearchBody();
+        window.scrollTo(0, 0);
       },
-      iconSvg("list", "seichi-all-icon"),
-      h("span", { class: "seichi-all-text" }, h("b", { text: `すべての聖地を一覧で見る（${total}か所）` }), h("small", { text: `確認済み ${confirmed}・ファン調査による推定 ${total - confirmed}${ui.hasOverseas ? `・うち海外 ${countByScope(ui.index.entries).overseas}` : ""}` })),
-      iconSvg("chevron", "seichi-chevron-icon"),
+      { id: "seichi-show-all" },
     ),
-    aboutDetails(),
   );
+  const scenes = h(
+    "button",
+    { class: "seichi-hub-link", type: "button", id: "seichi-hub-scenes", dataset: { tile: "scenes" }, onclick: () => { ui.callbacks.playClickSound?.(); setSearchView("scenes"); } },
+    iconSvg("camera", "seichi-hub-link-icon"),
+    h("span", { class: "seichi-hub-link-text" }, h("b", { text: "動画の場面を再現する" }), h("small", { text: `同じ場所・同じ構図で撮る（${sceneList().length}場面）` })),
+    iconSvg("chevron", "seichi-chevron-icon"),
+  );
+  put(body, near, tiles, scenes, recordStrip(), aboutDetails());
 }
 
 // 自分の記録の小さな帯（行きたい N・行った N・写真 N。押すとマイ巡礼へ）
@@ -962,7 +1015,15 @@ function aboutDetails() {
 // ---- 検索・絞り込みの結果 ----
 function renderResultsView(body) {
   const results = currentResults();
-  put(body, upLink("さがすのトップへ", () => { resetFilters({ render: false }); setSearchView("hub", { restore: true }); }), filterBanner({ where: "list" }));
+  const fromAreas = ui.resultsFrom === "areas";
+  put(
+    body,
+    upLink(fromAreas ? "地域の一覧へ" : "さがすのトップへ", () => {
+      resetFilters({ render: false });
+      setSearchView(fromAreas ? "areas" : "hub", { restore: true });
+    }),
+    filterBanner({ where: "list" }),
+  );
 
   // 区分のチップ（横に流れる）
   const chips = h("div", { class: "seichi-chips seichi-chips--scroll", role: "group", "aria-label": "区分で絞り込む", id: "seichi-section-chips" });
@@ -1181,7 +1242,7 @@ async function onNearSort() {
 // ---- メンバーから探す ----
 function renderMembersView(body) {
   const members = listSeichiMembers(ui.index);
-  put(body, upLink("さがすのトップへ", () => setSearchView("hub", { restore: true })), h("h3", { class: "seichi-view-title" }, iconSvg("people", "seichi-view-icon"), "メンバーから探す"), h("p", { class: "seichi-panel-lead", text: "メンバーを選ぶと、そのメンバーに関係する場所を、MV・番組・ライブなどに分けて見られます。" }));
+  put(body, upLink("さがすのトップへ", () => setSearchView("hub", { restore: true })), h("h3", { class: "seichi-view-title", "data-floating-back-avoid": "" }, iconSvg("people", "seichi-view-icon"), "メンバーから探す"), h("p", { class: "seichi-panel-lead", text: "メンバーを選ぶと、そのメンバーに関係する場所を、MV・番組・ライブなどに分けて見られます。" }));
   const grid = h("div", { class: "seichi-member-grid", role: "group", "aria-label": "メンバーを選ぶ" });
   members.forEach((member) => {
     put(
@@ -1266,7 +1327,7 @@ function renderWorksView(body) {
   // MV 図鑑（シングル・アルバムの順）＋ 登場の種類ごとのたな（ライブ・番組…）。MV の登場は MV 図鑑にあるので、たなから外す
   const shelves = buildWorkShelves(ui.index).filter((shelf) => shelf.id !== "mv");
   if (ui.worksShelf !== "mvbook" && !shelves.some((shelf) => shelf.id === ui.worksShelf)) ui.worksShelf = "mvbook";
-  put(body, upLink("さがすのトップへ", () => setSearchView("hub", { restore: true })), h("h3", { class: "seichi-view-title" }, iconSvg("film", "seichi-view-icon"), "MV・作品から探す"));
+  put(body, upLink("さがすのトップへ", () => setSearchView("hub", { restore: true })), h("h3", { class: "seichi-view-title", "data-floating-back-avoid": "" }, iconSvg("film", "seichi-view-icon"), "MV・作品から探す"));
   const tabs = h("div", { class: "seichi-chips seichi-chips--scroll seichi-shelf-tabs", role: "group", "aria-label": "作品の種類", id: "seichi-work-shelves" });
   put(tabs, h("button", { class: "seichi-chip", type: "button", dataset: { shelf: "mvbook" }, "aria-pressed": String(ui.worksShelf === "mvbook"), text: "MV（シングル・アルバム）", onclick: () => { ui.worksShelf = "mvbook"; renderSearchBody(); } }));
   shelves.forEach((shelf) => {
@@ -1410,7 +1471,7 @@ function renderScenesView(body) {
   put(
     body,
     upLink("さがすのトップへ", () => setSearchView("hub", { restore: true })),
-    h("h3", { class: "seichi-view-title" }, iconSvg("camera", "seichi-view-icon"), "場面を再現する"),
+    h("h3", { class: "seichi-view-title", "data-floating-back-avoid": "" }, iconSvg("camera", "seichi-view-icon"), "場面を再現する"),
     h("p", { class: "seichi-panel-lead seichi-mv-lead", text: "公式の動画・投稿の場面を、同じ場所・同じ構図で撮ってみよう。場面を押すと、再現の流れ（参考の場面 → 撮る → 比べる → 保存）へ。" }),
     h(
       "div",
@@ -1444,6 +1505,308 @@ function renderScenesView(body) {
     recreateTipsBox({ id: "seichi-scene-tips" }),
     h("p", { class: "seichi-note", text: "サムネイルは YouTube の公式の動画の画像です（この場所が写っているとは限りません）。参考の場面の画像は、アプリに保存しません。" }),
   );
+}
+
+// ======================================================================
+// 【v438】近くの聖地（現在地・選んだ場所から近い順の、写真つきの一覧。地図を出さなくても使える）
+// ・開いたら現在地を1回だけ取る（［近くの聖地を探す］を押した＝現在地を使う意図。端末の確認が出る）。常に追いかけない・保存しない・送らない
+// ・取れない・断られた・時間切れ：代わりに「登録済みの場所の名前から選ぶ」「地域・都道府県から探す（距離なし）」
+// ・距離は直線（「直線 約1.2km」）。位置が分からない・島や国までしか分からない場所には距離を付けない（一覧に入れない）。訪問をおすすめしない場所は出さない
+// ・絞り込み（距離の範囲・区分・地域・メンバー・確認状態・自分の記録・訪問できるか）は閉じた中。区分などは一覧・地図と同じ条件（ui.filters）
+// ・最初は20か所＋［もっと見る］。画像は遅延読み込み。地図のライブラリ・地図の画像は読み込まない（［地図で見る］を押したときだけ）
+// ======================================================================
+
+function openNearView() {
+  setSearchView("near");
+  if (!ui.near.base) startNearLocate();
+}
+
+// 現在地を1回だけ取って、近い順の基準にする（ui.origin にも入れる＝ほかの一覧の距離・地図の現在地の印と同じ位置）
+async function startNearLocate() {
+  const token = (ui.nearLocateToken = (ui.nearLocateToken ?? 0) + 1);
+  ui.near = { ...ui.near, status: "locating", message: "現在地を確かめています…（並べ替えに1回だけ使い、保存・送信しません）", chooserOpen: false };
+  if (ui.view === "near") renderSearchBody();
+  const position = await requestPositionOnce({ highAccuracy: false, timeout: 12000, maximumAge: 60000 });
+  if (token !== ui.nearLocateToken) return;
+  if (position.error) {
+    // 断られた・取れないとき：代わりの探し方（下の欄）へ案内する
+    const message = position.code === 1 ? "位置情報が許可されていないため、現在地を使えませんでした。下で場所を選ぶと、その近くを近い順に出します（端末の設定で許可すると、現在地からも探せます）。" : `${position.error.replace(/手動で(記録・)?検索してください。?|手動でも記録・検索できます。?/, "")}下で場所を選んでも探せます。`;
+    ui.near = { ...ui.near, status: "error", message, chooserOpen: true };
+  } else {
+    ui.origin = { lat: position.lat, lng: position.lng, accuracy: position.accuracy };
+    ui.near = { ...ui.near, base: { kind: "here", lat: position.lat, lng: position.lng, accuracy: position.accuracy, label: "現在地" }, status: "idle", message: "", shown: NEAR_PAGE_SIZE, chooserOpen: false };
+  }
+  if (document.body.dataset.screen === "seichi" && ui.tab === "search" && ui.view === "near") {
+    renderSearchBody();
+    window.scrollTo(0, 0);
+  }
+}
+
+// 登録済みの場所を基準にする（位置情報を使えないとき・行く予定の場所の近くを見たいとき）
+function setNearBaseSpot(entry) {
+  ui.callbacks.playClickSound?.();
+  ui.nearLocateToken = (ui.nearLocateToken ?? 0) + 1; // 取りに行っている途中の現在地は使わない
+  ui.near = { ...ui.near, base: { kind: "spot", lat: entry.spot.lat, lng: entry.spot.lng, label: entry.spot.name, spotId: entry.id }, status: "idle", message: "", shown: NEAR_PAGE_SIZE, chooserOpen: false, pickQuery: "" };
+  renderSearchBody();
+  window.scrollTo(0, 0);
+}
+
+function nearActiveFilterCount() {
+  const f = ui.filters;
+  return [f.section !== "all", f.memberId, f.region, f.prefecture, f.state !== "all", f.status !== "all", f.scope !== "all" || f.country, ui.near.maxKm > 0, ui.near.visitOkOnly].filter(Boolean).length;
+}
+
+// 基準の場所を選ぶ（現在地／登録済みの場所の名前から／地域から）
+function nearChooser() {
+  const input = h("input", {
+    id: "seichi-near-pick",
+    class: "seichi-search-input seichi-near-pick-input",
+    type: "search",
+    placeholder: "例：東京ドーム・幕張・海浜幕張",
+    "aria-label": "基準にする場所（登録済みの聖地の名前・地名）",
+    autocomplete: "off",
+    enterkeyhint: "search",
+    value: ui.near.pickQuery,
+  });
+  const results = h("div", { class: "seichi-near-pick-results", id: "seichi-near-pick-results", role: "list" });
+  const drawPicks = () => {
+    results.replaceChildren();
+    const query = ui.near.pickQuery.trim();
+    if (!query) return;
+    const found = findNearBaseSpots(ui.index, query, 6);
+    if (found.length === 0) {
+      put(results, h("p", { class: "seichi-note", text: "登録済みの場所に見つかりませんでした。近くにある会場・観光地の名前でも探せます（駅名・住所の検索は外部のサービスが必要なため、使っていません）。" }));
+      return;
+    }
+    found.forEach((entry) =>
+      put(
+        results,
+        h(
+          "button",
+          { class: "seichi-near-pick-item", type: "button", role: "listitem", dataset: { spotId: entry.id }, onclick: () => setNearBaseSpot(entry) },
+          iconSvg("pin", "seichi-strip-icon"),
+          h("span", { class: "seichi-near-pick-name", text: entry.spot.name }),
+          h("small", { text: placeText(entry.spot) }),
+        ),
+      ),
+    );
+  };
+  input.addEventListener("input", () => {
+    ui.near.pickQuery = input.value;
+    drawPicks();
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      input.blur();
+    }
+  });
+  drawPicks();
+  return h(
+    "div",
+    { class: "seichi-near-chooser", id: "seichi-near-chooser" },
+    h("button", { class: "seichi-button seichi-near-here", type: "button", id: "seichi-near-here", onclick: () => { ui.callbacks.playClickSound?.(); startNearLocate(); } }, iconSvg("locate", "seichi-button-icon"), "現在地から探す"),
+    h("p", { class: "seichi-near-or", text: "または、場所を選んでその近くを見る" }),
+    h("div", { class: "seichi-search-field seichi-near-pick-field" }, iconSvg("search", "seichi-search-icon"), input),
+    results,
+    h("button", { class: "seichi-text-button seichi-near-areas", type: "button", id: "seichi-near-areas", onclick: () => { ui.callbacks.playClickSound?.(); setSearchView("areas"); } }, "地域・都道府県から探す（距離は出しません）"),
+  );
+}
+
+// 閉じた「絞り込み」の中身（必要な人だけ）
+function nearFilterFields() {
+  const f = ui.filters;
+  const rerender = () => {
+    ui.near.shown = NEAR_PAGE_SIZE;
+    renderSearchBody();
+  };
+  const setFilter = (key) => (value) => {
+    ui.filters[key] = value;
+    if (key === "region" && value) ui.filters.prefecture = "";
+    if (key === "prefecture" && value) ui.filters.region = "";
+    if ((key === "region" || key === "prefecture") && value && (ui.filters.scope === "overseas" || ui.filters.country)) setScope("all");
+    rerender();
+  };
+  const usedPrefectures = PREFECTURES.filter((name) => ui.index.entries.some((entry) => entry.spot.prefecture === name));
+  const members = listSeichiMembers(ui.index);
+  return h(
+    "div",
+    { class: "seichi-field-grid", id: "seichi-near-fields" },
+    selectField("seichi-near-distance", "距離（直線）", NEAR_DISTANCE_CHOICES_KM.map((km) => [String(km), km === 0 ? "指定なし" : `${km}km 以内`]), String(ui.near.maxKm), (value) => { ui.near.maxKm = Number(value) || 0; rerender(); }),
+    selectField("seichi-near-section", "種類", [["all", "すべて"], ...SEICHI_SECTIONS.map((section) => [section.id, section.label])], f.section, setFilter("section")),
+    ui.hasOverseas ? selectField("seichi-near-scope", "国内・海外", [["all", "すべて"], ["domestic", "国内"], ["overseas", "海外"]], f.country ? "overseas" : f.scope, (value) => { setScope(value); rerender(); }) : null,
+    selectField("seichi-near-region", "地域", [["", "全国"], ...REGIONS.map((name) => [name, name])], f.region, setFilter("region")),
+    selectField("seichi-near-prefecture", "都道府県", [["", "すべて"], ...usedPrefectures.map((name) => [name, name])], f.prefecture, setFilter("prefecture")),
+    selectField("seichi-near-member", "メンバー", [["", "全員"], ...members.map((member) => [member.id, `${member.name}${member.graduated ? "（卒業）" : ""}`])], f.memberId, setFilter("memberId")),
+    selectField("seichi-near-confirm", "確認状態", [["all", "すべて"], ["confirmed", "確認済みだけ"], ["fan-probable", "ファン調査による推定だけ"]], f.status, setFilter("status")),
+    selectField("seichi-near-state", "自分の記録", [["all", "すべて"], ["wish", "行きたい場所"], ["unvisited", "まだ行っていない場所"], ["visited", "行った場所"]], f.state, setFilter("state")),
+    selectField("seichi-near-visit", "訪問", [["all", "すべて（外から見るだけの場所も）"], ["ok", "一般に訪問できる場所だけ"]], ui.near.visitOkOnly ? "ok" : "all", (value) => { ui.near.visitOkOnly = value === "ok"; rerender(); }),
+  );
+}
+
+function renderNearView(body) {
+  const near = ui.near;
+  const base = near.base;
+  put(
+    body,
+    upLink("さがすのトップへ", () => {
+      resetFilters({ render: false });
+      setSearchView("hub", { restore: true });
+    }),
+    h("h3", { class: "seichi-view-title", "data-floating-back-avoid": "" }, iconSvg("locate", "seichi-view-icon"), "近くの聖地"),
+  );
+  // 基準の行：「現在地から近い順（直線距離）」［現在地を取り直す］［場所を変える］／「〇〇から近い順」［現在地から探す］［場所を変える］
+  const baseLine = h("div", { class: "seichi-near-base", id: "seichi-near-base", role: "status" });
+  if (base) {
+    put(
+      baseLine,
+      h("p", { class: "seichi-near-base-text" }, iconSvg(base.kind === "here" ? "locate" : "pin", "seichi-strip-icon"), h("b", { text: base.kind === "here" ? "現在地" : base.label }), h("span", { text: "から近い順（直線距離）" })),
+      h(
+        "div",
+        { class: "seichi-near-base-actions" },
+        h("button", { class: "seichi-text-button", type: "button", id: "seichi-near-refresh", text: base.kind === "here" ? "更新" : "現在地から探す", "aria-label": base.kind === "here" ? "現在地を取り直す" : null, onclick: () => { ui.callbacks.playClickSound?.(); startNearLocate(); } }),
+        h("button", { class: "seichi-text-button", type: "button", id: "seichi-near-change", text: near.chooserOpen ? "場所を選ぶのをやめる" : "場所を変える", onclick: () => { ui.callbacks.playClickSound?.(); ui.near.chooserOpen = !ui.near.chooserOpen; renderSearchBody(); } }),
+      ),
+    );
+    if (base.kind === "here") put(baseLine, h("p", { class: "seichi-note seichi-near-accuracy", text: `${Number.isFinite(base.accuracy) ? `誤差 ${formatDistance(base.accuracy)}・` : ""}現在地は保存・送信しません` }));
+  }
+  put(body, baseLine);
+  if (near.status === "locating") {
+    put(body, h("p", { class: "seichi-inline-message seichi-near-message", id: "seichi-near-status", role: "status", text: near.message }));
+    return;
+  }
+  if (near.message) put(body, h("p", { class: "seichi-inline-message seichi-near-message is-warn", id: "seichi-near-status", role: "status", text: near.message }));
+  if (!base || near.chooserOpen) {
+    put(body, nearChooser());
+    if (!base) {
+      put(body, h("p", { class: "seichi-note", text: "現在地は、近い順に並べるのに1回だけ使います。端末に保存せず、どこにも送りません。" }));
+      return;
+    }
+  }
+
+  const list = buildNearList(ui.index, base, { filters: ui.filters, state: ui.store, maxKm: near.maxKm, visitOkOnly: near.visitOkOnly });
+  const active = nearActiveFilterCount();
+  const more = h("details", { class: "seichi-more-filters seichi-near-filters", id: "seichi-near-filters" }, h("summary", { text: active ? `絞り込み（${active}）` : "絞り込み", title: "距離・種類・地域・メンバーなど" }), nearFilterFields());
+  if (near.filtersOpen) more.open = true;
+  more.addEventListener("toggle", () => {
+    ui.near.filtersOpen = more.open;
+  });
+  const toMap = h(
+    "button",
+    {
+      class: "seichi-button seichi-button--small seichi-button--ghost seichi-to-map",
+      type: "button",
+      id: "seichi-near-to-map",
+      disabled: list.items.length === 0,
+      onclick: () => {
+        // 地図：同じ条件（ui.filters）のまま、基準の場所と近い場所が入るように動かす。［さがす］へ戻ると同じ一覧の同じ位置
+        ui.pendingNearFit = { base, spotIds: list.items.slice(0, Math.min(Math.max(ui.near.shown, 5), 30)).map((item) => item.entry.id) };
+        ui.mapCluster = null;
+        ui.mapSelectedId = null;
+        ui.mapFromNear = true;
+        switchTab("map");
+      },
+    },
+    iconSvg("map", "seichi-button-icon"),
+    "地図で見る",
+  );
+  put(
+    body,
+    h("div", { class: "seichi-result-tools seichi-near-tools" }, more, toMap),
+    h(
+      "p",
+      { class: "seichi-mv-count", id: "seichi-near-count", role: "status" },
+      active ? h("span", { class: "seichi-filter-banner-label", text: "絞り込み中" }) : null,
+      h("b", { text: `${list.items.length}か所` }),
+      near.maxKm > 0 ? `（直線 ${near.maxKm}km 以内）` : "",
+      active
+        ? h("button", {
+            class: "seichi-text-button",
+            type: "button",
+            id: "seichi-near-clear",
+            text: "条件を解除",
+            onclick: () => {
+              resetFilters({ render: false });
+              ui.near = { ...ui.near, maxKm: 0, visitOkOnly: false, shown: NEAR_PAGE_SIZE };
+              renderSearchBody();
+            },
+          })
+        : null,
+    ),
+  );
+  const listBox = h("div", { class: "seichi-results seichi-near-list", id: "seichi-near-list" });
+  put(body, listBox);
+  if (list.items.length === 0) {
+    put(listBox, h("div", { class: "seichi-empty-box" }, h("p", { class: "seichi-empty", text: near.maxKm > 0 ? `直線 ${near.maxKm}km 以内に、条件に合う場所はありません。` : "条件に合う場所はありません。" }), h("p", { class: "seichi-note", text: "距離の範囲を広げるか、条件を解除してください。" })));
+  } else {
+    list.items.slice(0, near.shown).forEach((item) => put(listBox, spotCard(item.entry, { distanceText: base.kind === "spot" && item.entry.id === base.spotId ? "基準にした場所" : `直線 ${formatDistance(item.distance)}`, lean: true })));
+    if (list.items.length > near.shown) {
+      put(listBox, h("button", { class: "seichi-button seichi-button--ghost seichi-results-more", type: "button", id: "seichi-near-more", text: `もっと見る（あと ${list.items.length - near.shown}か所）`, onclick: () => { ui.near.shown += NEAR_PAGE_SIZE; renderSearchBody(); } }));
+    }
+    put(listBox, visualNote(listBox));
+  }
+  const skipped = [list.notLocated > 0 ? `位置の詳細が分からない・国や島までしか分からない場所 ${list.notLocated}か所` : "", list.noVisit > 0 ? `訪問をおすすめしない場所 ${list.noVisit}か所` : ""].filter(Boolean);
+  put(
+    body,
+    h("p", { class: "seichi-note seichi-near-note", id: "seichi-near-note", text: `距離は2点を結んだ直線の距離です（道のりではありません。行き方は場所の詳細から Google マップで）。${skipped.length ? `${skipped.join("と、")}は、この一覧に出していません（［すべての聖地］で見られます）。` : ""}` }),
+  );
+}
+
+// ---- 【v438】地域から探す（地域 → 都道府県・海外の国 → その場所の一覧〈北から〉） ----
+function openAreaResults({ region = "", prefecture = "", country = "", overseas = false } = {}) {
+  ui.callbacks.playClickSound?.();
+  resetFilters({ render: false });
+  if (overseas || country) setScope("overseas", country);
+  ui.filters.region = region;
+  ui.filters.prefecture = prefecture;
+  ui.viewScroll.areas = window.scrollY;
+  ui.view = "results";
+  ui.resultsFrom = "areas";
+  ui.resultsShown = RESULTS_PAGE_SIZE;
+  renderSearchBody();
+  window.scrollTo(0, 0);
+}
+
+function renderAreasView(body) {
+  const counts = buildAreaCounts(ui.index);
+  put(
+    body,
+    upLink("さがすのトップへ", () => setSearchView("hub", { restore: true })),
+    h("h3", { class: "seichi-view-title", "data-floating-back-avoid": "" }, iconSvg("map", "seichi-view-icon"), "地域から探す"),
+    h("p", { class: "seichi-panel-lead", text: "都道府県を押すと、その場所の聖地の一覧（北から）。今いる所から近い順は［近くの聖地を探す］で。" }),
+  );
+  const box = h("div", { class: "seichi-areas", id: "seichi-areas" });
+  const section = (name, total, onHead, chips) =>
+    h(
+      "section",
+      { class: "seichi-area", dataset: { region: name } },
+      h("button", { class: "seichi-area-head", type: "button", dataset: { areaRegion: name }, onclick: onHead }, h("b", { text: name }), h("span", { class: "seichi-area-count", text: `${total}か所` }), iconSvg("chevron", "seichi-chevron-icon")),
+      h("div", { class: "seichi-area-prefs" }, chips),
+    );
+  counts.regions.forEach((region) => {
+    put(
+      box,
+      section(
+        region.region,
+        region.total,
+        () => openAreaResults({ region: region.region }),
+        region.prefectures.map((item) => h("button", { class: "seichi-chip seichi-area-pref", type: "button", dataset: { areaPrefecture: item.name }, onclick: () => openAreaResults({ prefecture: item.name }) }, item.name, h("span", { class: "seichi-scope-count", text: String(item.total) }))),
+      ),
+    );
+  });
+  if (counts.countries.length > 0) {
+    const overseasTotal = counts.countries.reduce((sum, item) => sum + item.total, 0);
+    put(
+      box,
+      section(
+        "海外",
+        overseasTotal,
+        () => openAreaResults({ overseas: true }),
+        counts.countries.map((item) => h("button", { class: "seichi-chip seichi-area-pref", type: "button", dataset: { areaCountry: item.code }, onclick: () => openAreaResults({ country: item.code }) }, item.name, h("span", { class: "seichi-scope-count", text: String(item.total) }))),
+      ),
+    );
+  }
+  put(body, box);
 }
 
 // ======================================================================
@@ -1497,7 +1860,9 @@ function visualNote(container) {
 
 function worksLine(appearances) {
   if (appearances.length === 0) return "";
-  const titles = [...new Set(appearances.map((item) => `${SEICHI_KIND_LABELS[item.kind] ?? ""}｜${item.title}${Number.isInteger(item.timeSeconds) ? `（${formatVideoTime(item.timeSeconds)} 付近）` : ""}`))];
+  // 【v438 E1】撮影協力の欄に名前があるだけ・取材記事で訪れただけの登場は、「MV」と書いても撮影地と断定しない（「MV（撮影協力）」）
+  const kindText = (item) => `${SEICHI_KIND_LABELS[item.kind] ?? ""}${item.evidenceKind === "credit-only" ? "（撮影協力）" : item.evidenceKind === "interview" ? "（取材記事）" : ""}`;
+  const titles = [...new Set(appearances.map((item) => `${kindText(item)}｜${item.title}${Number.isInteger(item.timeSeconds) ? `（${formatVideoTime(item.timeSeconds)} 付近）` : ""}`))];
   const shown = titles.slice(0, 2).join(" ／ ");
   return titles.length > 2 ? `${shown} ほか${titles.length - 2}` : shown;
 }
@@ -1514,13 +1879,15 @@ function memberDots(memberIds) {
   );
 }
 
-function spotCard(entry, { appearances = null, compact = false } = {}) {
+// lean：【v438】近くの聖地の一覧用（写真・名前・所在地・距離・作品の行・札だけ。場面の説明・メンバーの行は出さない＝詰め込みすぎない）
+function spotCard(entry, { appearances = null, compact = false, distanceText = null, lean = false } = {}) {
   const spot = entry.spot;
   const context = appearances ?? contextAppearances(entry);
   const shown = context ?? entry.appearances;
   const visited = ui.store.isVisited(spot.spotId);
   const wished = ui.store.isWished(spot.spotId);
-  const distance = ui.origin && entry.located ? formatDistance(distanceMeters(ui.origin, spot)) : "";
+  // 【v438】近くの聖地の一覧は、基準（現在地・選んだ場所）からの直線距離を渡す（「直線 約1.2km」）
+  const distance = distanceText ?? (ui.origin && entry.located ? formatDistance(distanceMeters(ui.origin, spot)) : "");
   const shownMembers = new Set(shown.flatMap((item) => item.memberIds ?? []));
   const open = h(
     "button",
@@ -1539,8 +1906,8 @@ function spotCard(entry, { appearances = null, compact = false } = {}) {
         distance ? h("span", { class: "seichi-card-distance", text: distance }) : null,
       ),
       shown.length ? h("span", { class: "seichi-card-works", text: worksLine(shown) }) : null,
-      !compact && shown.find((item) => item.scene) ? h("span", { class: "seichi-card-scene", text: shown.find((item) => item.scene).scene }) : null,
-      !compact ? memberDots(shownMembers.size ? shownMembers : entry.memberIds) : null,
+      !compact && !lean && shown.find((item) => item.scene) ? h("span", { class: "seichi-card-scene", text: shown.find((item) => item.scene).scene }) : null,
+      !compact && !lean ? memberDots(shownMembers.size ? shownMembers : entry.memberIds) : null,
       h(
         "span",
         { class: "seichi-card-badges" },
@@ -1551,6 +1918,8 @@ function spotCard(entry, { appearances = null, compact = false } = {}) {
         shown.length && shown.every((item) => item.evidenceKind === "credit-only") ? badge("撮影協力に名前あり", "probable") : shown.length && shown.every((item) => item.evidenceKind === "interview") ? badge("取材記事で訪問", "probable") : null,
         visited ? badge("✓ 行った", "visited") : null,
         spot.visit === "no-visit" ? badge("地図に出さない場所", "muted") : entry.wideArea ? badge("広い範囲", "muted") : !entry.located ? badge("位置不明", "muted") : null,
+        // 【v438 §4 安全に訪問】外から見るだけの場所（敷地・店内に入らない）は一覧でも分かるように
+        spot.visit === "outside-only" ? badge("外から見るだけ", "muted") : null,
       ),
     ),
   );
@@ -1571,7 +1940,7 @@ function spotCard(entry, { appearances = null, compact = false } = {}) {
     iconSvg(wished ? "heartFill" : "heart", "seichi-wish-icon"),
     h("span", { class: "seichi-wish-label", text: wished ? "行きたい" : "行きたい" }),
   );
-  return h("div", { class: `seichi-card${visited ? " is-visited" : ""}${compact ? " is-compact" : ""}`, dataset: { spotId: spot.spotId } }, open, wishButton);
+  return h("div", { class: `seichi-card${visited ? " is-visited" : ""}${compact ? " is-compact" : ""}${lean ? " is-lean" : ""}`, dataset: { spotId: spot.spotId } }, open, wishButton);
 }
 
 // ======================================================================
@@ -1618,7 +1987,15 @@ function buildMapPanel(panel) {
 async function renderMapPanel() {
   const results = currentResults();
   const bannerSlot = document.getElementById("seichi-map-banner");
-  if (bannerSlot) bannerSlot.replaceChildren(filterBanner({ where: "map" }));
+  if (bannerSlot) {
+    bannerSlot.replaceChildren(filterBanner({ where: "map" }));
+    // 【v438】近くの聖地の一覧から来たとき：同じ条件・同じ位置の一覧へ戻る（1回で）
+    if (ui.mapFromNear && ui.near.base) {
+      bannerSlot.prepend(
+        h("button", { class: "seichi-button seichi-button--small seichi-button--ghost seichi-map-back-near", type: "button", id: "seichi-map-back-near", onclick: () => switchTab("search") }, iconSvg("list", "seichi-button-icon"), `近くの聖地の一覧へ（${ui.near.base.kind === "here" ? "現在地" : ui.near.base.label}から近い順）`),
+      );
+    }
+  }
   const scopeSlot = document.getElementById("seichi-map-scope-slot");
   if (scopeSlot) {
     const scopeCounts = countByScope(results);
@@ -1662,7 +2039,14 @@ async function renderMapPanel() {
     ui.map.refreshSize();
     ui.map.setSpots(results, { stateOf: (spotId) => (ui.store.isVisited(spotId) ? "visited" : ui.store.isWished(spotId) ? "wish" : "") });
     const key = JSON.stringify({ ...ui.filters, sort: "" });
-    if (ui.pendingFocusSpotId) {
+    if (ui.pendingNearFit) {
+      // 【v438】近くの聖地の一覧から：基準の場所と、近い順の上から8か所が入るように（同じ条件のピンは全部出ている）
+      const { base, spotIds } = ui.pendingNearFit;
+      ui.pendingNearFit = null;
+      const nearest = spotIds.slice(0, 8).map((id) => ui.index.byId.get(id)).filter(Boolean);
+      ui.map.fitToSpots([{ located: true, spot: { lat: base.lat, lng: base.lng } }, ...nearest], { animate: false });
+      ui.mapFittedKey = key;
+    } else if (ui.pendingFocusSpotId) {
       const spotId = ui.pendingFocusSpotId;
       ui.pendingFocusSpotId = null;
       ui.mapSelectedId = spotId;
@@ -1965,7 +2349,9 @@ function mapPreview(entry) {
       h("p", { class: "seichi-map-preview-place", text: `${placeText(spot)}・${SEICHI_CATEGORY_LABELS[spot.category]}` }),
       // 【v437】場所の写真の出典（短く。全部は詳細に）
       spotPhotoOf(spot.spotId) ? h("p", { class: "seichi-map-preview-credit", text: spotPhotoCreditText(spotPhotoOf(spot.spotId)) }) : null,
-      first ? h("p", { class: "seichi-map-preview-work", text: `${SEICHI_KIND_LABELS[first.kind] ?? ""}｜${first.title}${entry.appearances.length > 1 ? ` ほか${entry.appearances.length - 1}` : ""}` }) : null,
+      first ? h("p", { class: "seichi-map-preview-work", text: worksLine([first]) + (entry.appearances.length > 1 ? ` ほか${entry.appearances.length - 1}` : "") }) : null,
+      // 【v438 E3】今の状態（閉館・建て替え済みなど）を短く
+      facilityBadgeText(spot) ? h("p", { class: "seichi-map-preview-facility", text: `今は：${facilityBadgeText(spot)}` }) : null,
       h("p", { class: "seichi-card-badges" }, spot.status === "fan-probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"), ui.store.isVisited(spot.spotId) ? badge("✓ 行った", "visited") : null),
       h(
         "div",
@@ -2473,29 +2859,6 @@ function openMvBook() {
   setSearchView("works");
 }
 
-// トップのいちばん目立つ入口：MV・作品から探す（撮影地が分かっている MV のサムネイルを3つ重ねる）
-function mvHeroTile() {
-  const catalog = mvCatalog();
-  const samples = catalog.works
-    .flatMap((work) => work.songs)
-    .filter((row) => row.video?.kind === "mv" && row.locations.length > 0)
-    .sort((a, b) => String(b.releaseDate ?? "").localeCompare(String(a.releaseDate ?? "")))
-    .slice(0, 3);
-  return h(
-    "button",
-    { class: "seichi-mv-hero", type: "button", id: "seichi-mv-hero", dataset: { tile: "mvbook" }, onclick: () => { ui.callbacks.playClickSound?.(); openMvBook(); } },
-    h(
-      "span",
-      { class: "seichi-mv-hero-text" },
-      h("small", { class: "seichi-mv-hero-eyebrow", text: "はじめはここから" }),
-      h("b", { text: "MV・作品から探す" }),
-      h("span", { class: "seichi-mv-hero-sub", text: `MV を選ぶ → 撮影地 → 地図で見る（撮影地のある曲 ${catalog.locatedSongCount}）` }),
-    ),
-    h("span", { class: "seichi-mv-hero-stack", "aria-hidden": "true" }, samples.map((row, index) => h("span", { class: `seichi-mv-hero-card seichi-mv-hero-card--${index + 1}` }, videoThumbElement(row.video.videoId, { fallback: artOfKind("mv"), size: "stack", badge: "" })))),
-    iconSvg("chevron", "seichi-chevron-icon seichi-mv-hero-chevron"),
-  );
-}
-
 function videoKindBadge(row) {
   if (row.video?.kind === "mv") return badge("MV", "mv");
   if (row.video?.kind === "video") return badge("公式の動画", "video");
@@ -2513,6 +2876,8 @@ function mvLocationLink(row, location) {
     location.entry.wideArea ? h("small", { class: "seichi-mv-loc-level", text: `（${SEICHI_PLACE_LEVEL_LABELS[location.entry.spot.placeLevel] ?? "場所"}まで）` }) : null,
     location.timeLabel ? h("small", { class: "seichi-mv-loc-time", text: `（${row.video?.kind === "mv" ? "MV " : ""}${location.timeLabel} 付近）` }) : null,
     location.status === "probable" ? badge("推定", "probable") : null,
+    // 【v438 E1】撮影協力の欄に名前があるだけの場所は、撮影地と断定しない
+    location.appearance?.evidenceKind === "credit-only" ? badge("撮影協力", "muted") : null,
   );
 }
 
@@ -2595,7 +2960,7 @@ function sceneCard(row, location) {
         h("span", { class: "seichi-scene-place" }, iconSvg("pin", "seichi-strip-icon"), entry.spot.name),
         h("span", { class: "seichi-card-meta" }, h("span", { text: placeText(entry.spot) }), location.timeLabel ? h("span", { class: "seichi-card-distance", text: `${location.timeLabel} 付近` }) : null),
         entry.wideArea ? h("span", { class: "seichi-scene-wide", text: wideAreaText(entry.spot, [...entry.kinds]) }) : null,
-        h("span", { class: "seichi-card-badges" }, location.status === "probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"), entry.wideArea ? badge("広い範囲", "muted") : null, noVisit ? badge("訪問しない場所", "muted") : null),
+        h("span", { class: "seichi-card-badges" }, location.status === "probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"), isUncertainFilming(appearance) ? badge(evidenceLabel(appearance), "muted") : null, facilityBadgeText(entry.spot) ? badge(facilityBadgeText(entry.spot), "closed") : null, entry.wideArea ? badge("広い範囲", "muted") : null, noVisit ? badge("訪問しない場所", "muted") : null),
       ),
     ),
     recreatable ? recreateGuideBox(appearance.recreate) : null,
@@ -3301,6 +3666,20 @@ function overseasPlaceBlock(entry) {
   );
 }
 
+// 【v438 E4】詳細の写真の［当時の姿］［今の姿］の切り替え（写真と出典を入れ替えるだけ。画面は描き直さない）
+function eraSwitch(primary, alt, fallback, entry) {
+  const photos = [primary, alt].sort((a, b) => (a.era === "then" ? -1 : b.era === "then" ? 1 : 0));
+  const row = h("div", { class: "seichi-era-switch", id: "seichi-era-switch", role: "group", "aria-label": "写真の時期" });
+  const show = (photo) => {
+    const head = row.parentElement;
+    head?.querySelector(".seichi-spot-hero-visual.is-photo")?.replaceChildren(spotPhotoElement(photo, { size: "hero", fallback, badgeText: widePhotoBadge(entry) }));
+    head?.querySelector("#seichi-spot-photo-credit")?.replaceWith(spotPhotoCreditElement(photo, { id: "seichi-spot-photo-credit" }));
+    row.querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.era === photo.era)));
+  };
+  photos.forEach((photo) => put(row, h("button", { class: "seichi-chip", type: "button", dataset: { era: photo.era }, "aria-pressed": String(photo === primary), text: photo.era === "then" ? "当時の姿" : "今の姿", title: photoEraBadge(photo), onclick: () => { ui.callbacks.playClickSound?.(); show(photo); } })));
+  return row;
+}
+
 function actionButton({ id, icon, label, onClick, disabled = false, extraClass = "" }) {
   return h("button", { class: `seichi-action${extraClass ? ` ${extraClass}` : ""}`, type: "button", id, disabled, "aria-disabled": disabled ? "true" : null, onclick: disabled ? null : onClick }, iconSvg(icon, "seichi-action-icon"), h("span", { class: "seichi-action-label", text: label }));
 }
@@ -3325,6 +3704,8 @@ export function renderSpotDetail(spotId) {
   const shareSlot = h("div", { class: "seichi-share-slot" });
   // 【v437】① この場所の写真があれば、それを大きく（出典はすぐ下に）。無ければ ② 動画のサムネイル ③ 種類の絵（CONTRACTS B）
   const placePhoto = spotPhotoOf(spot.spotId);
+  // 【v438 E4】当時の姿と今の姿の2枚があれば、写真の下に［当時の姿］［今の姿］（最初は ＝LOVE の場面に近い方）
+  const altPhoto = spotPhotoAltOf(spot.spotId);
   const heroVisual = placePhoto
     ? h(
         "span",
@@ -3348,6 +3729,7 @@ export function renderSpotDetail(spotId) {
     "header",
     { class: "seichi-spot-head" },
     heroVisual,
+    placePhoto && altPhoto ? eraSwitch(placePhoto, altPhoto, artOfCategory(spot.category), entry) : null,
     placePhoto ? spotPhotoCreditElement(placePhoto, { id: "seichi-spot-photo-credit" }) : null,
     // 【v437 海外】広い範囲の場所の写真は、その島・地域そのものの写真で、撮影の場面ではないことを書く
     placePhoto && entry.wideArea
