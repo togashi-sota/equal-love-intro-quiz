@@ -606,13 +606,32 @@ self.addEventListener("install", (event) => {
 // 既存のlocalStorage・IndexedDB（音源データ）・Firebase上のデータには一切影響しない。
 // 実際にページを再読み込みするタイミングは、引き続きjs/main.js側が「安全な画面にいるか」を
 // 見てから判断する（このファイルはその判断に関与しない）。
+//
+// 【2026-12-05 v438】有効にする（activate）ときに、古い版の箱の片付けと clients.claim() を「最長 ACTIVATE_WAIT_LIMIT_MS（3秒）」しか待たない。
+// 前は両方が終わるまで有効にならなかった。WebKit（Windows 版）のエミュレーションで、新しい版が「有効にしている途中（activating）」のまま
+// 3分止まる回があり（v436→v437 の試し）、その間ページは新しい版の受け持ちに切り替わったのに、新しい版が働けない形になった。
+// 片付けは、有効になったあとも続く（途中で止まったら、古い版の箱は次の版が有効になるときに片付く。そのとき 18MB ほど余分に場所を使うだけ）。
+// 古い版の箱が残っていても、ファイルはこの版の箱からだけ返す（respondFromAppShell）ので、新しい版と古い版のファイルは混ざらない。
+// 「ページの読み込みのたびに片付けを取り直す」案は採らない：その時に次の版を入れている途中だと、次の版の箱まで消してしまうため。
+// 片付けの対象は今までと同じ（この版の箱・YouTube のデータ・最新情報のデータの箱は残す）。localStorage・IndexedDB には触れない。
+const ACTIVATE_WAIT_LIMIT_MS = 3000;
+
+function isOldAppCacheName(key) {
+  return key !== CACHE_NAME && key !== YOUTUBE_DATA_CACHE_NAME && key !== OFFICIAL_NEWS_DATA_CACHE_NAME;
+}
+
+function deleteOldAppCaches() {
+  return caches.keys().then((keys) => Promise.all(keys.filter(isOldAppCacheName).map((key) => caches.delete(key))));
+}
+
+function waitAtMost(promise, ms) {
+  return Promise.race([promise, new Promise((resolve) => setTimeout(resolve, ms))]);
+}
+
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME && key !== YOUTUBE_DATA_CACHE_NAME && key !== OFFICIAL_NEWS_DATA_CACHE_NAME).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim())
-  );
+  const cleaning = deleteOldAppCaches().catch(() => {});
+  const claiming = self.clients.claim().catch(() => {});
+  event.waitUntil(waitAtMost(Promise.all([cleaning, claiming]), ACTIVATE_WAIT_LIMIT_MS));
 });
 
 // 【2026-11-01追加・歴代グッズ図鑑】公式 X の埋め込み（platform.twitter.com の widgets.js・iframe・
@@ -712,10 +731,21 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => (cachedResponse ? withNoCacheHeaders(cachedResponse) : fetch(event.request)))
-  );
+  event.respondWith(respondFromAppShell(event.request));
 });
+
+// 【2026-12-05 v438】この版の箱（CACHE_NAME）だけから返す。前は caches.match() で全部の箱を探していた。caches.match() は箱を作った順
+// （古い版の箱が先）に探すので、古い版の箱がまだ残っている間（片付けの前・途中）は、新しい版の Service Worker が古い版のファイルを返しうる
+// （新しい index.html と古い JS・CSS が混ざる）。この版の箱だけを見れば、HTML・JS・CSS・manifest.json はいつも同じ版になる。
+// ページを開く（navigate）とき、共有リンクなどで「?seichi=…」「?calltext=on」が付いていても、この版の index.html を返す
+// （前は ? 付きの URL は箱に無いのでネットから取り、公開の直後は「ネットの新しい index.html」と「箱の古い JS」が混ざることがあった。
+// 電波が無いときは開けなかった）。箱に無いもの（事前保存しない画像など）は今までどおりネットから取る。
+async function respondFromAppShell(request) {
+  const cache = await caches.open(CACHE_NAME);
+  let cachedResponse = await cache.match(request);
+  if (!cachedResponse && request.mode === "navigate") cachedResponse = await cache.match(request, { ignoreSearch: true });
+  return cachedResponse ? withNoCacheHeaders(cachedResponse) : fetch(request);
+}
 
 // ページ側から「skipWaiting」のメッセージを受け取ったら、待機中の新しいService Workerを
 // すぐに有効化する。
@@ -723,8 +753,13 @@ self.addEventListener("fetch", (event) => {
 // 送られていたが、本人指示によりボタンを撤廃し、js/main.js側が「クイズ中・対戦中などの
 // 危険な画面ではない」と判断できた瞬間に自動的に送るようになった（送信タイミングの判断は
 // このファイルの外、js/main.js側の責務。詳細はjs/main.jsのコメント参照）。
+// 【2026-12-05 v438】「版は？」と聞かれたら、この Service Worker の版（CACHE_VERSION）を答える（データ管理の「今の状態を確かめる」に出す。読むだけ）
 self.addEventListener("message", (event) => {
   if (event.data === "skipWaiting") {
     self.skipWaiting();
+    return;
+  }
+  if (event.data && event.data.type === "getAppVersion" && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({ version: CACHE_VERSION });
   }
 });

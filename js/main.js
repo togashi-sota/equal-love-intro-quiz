@@ -9,7 +9,19 @@ import { getScreenElement, findScreenNameOfElement } from "./screens.js";
 import { initAppHistory, resolveBackTarget, forcePushNextScreen, findBackControl } from "./appHistory.js";
 import { initFloatingBack } from "./floatingBack.js";
 // 【2026-12-04 v437】アプリを裏から戻したときにも、新しい版が公開されていないかを確かめる（initServiceWorker 参照）
-import { createServiceWorkerUpdateChecker, watchForegroundForServiceWorkerUpdate, sendSkipWaitingIfReady, watchInstallingWorker, reloadWhenWorkerActivated } from "./serviceWorkerUpdateCheck.js";
+import {
+  createServiceWorkerUpdateChecker,
+  watchForegroundForServiceWorkerUpdate,
+  sendSkipWaitingIfReady,
+  watchInstallingWorker,
+  reloadWhenWorkerActivated,
+  createStorageWriteTracker,
+  createUpdateBlockerLock,
+  decideControllerChange,
+  isMusicBusyStatus,
+  askServiceWorkerVersion,
+  describeAppVersionLine,
+} from "./serviceWorkerUpdateCheck.js";
 import { initHomeScreen, renderHomePlayerStats, setLiveCallEntryHandler, formatIntroBest, runHomeAction } from "./homeScreen.js";
 // 【2026-10-30新設・リニューアル第3〜5段階】新しいライブコールと、データ管理の「完成版コールデータを読み込む」
 import { initLiveCallScreen, openLiveCallScreen, goBackInLiveCall, refreshLiveCallAfterDataChange, openLiveCallSongMode, openLiveCallSongFromOutside } from "./liveCallScreen.js";
@@ -367,7 +379,7 @@ import { initPlaylistAddSongsScreen, renderPlaylistAddSongsScreen } from "./play
 import { initContinuousPlayScreen, refreshContinuousPlayScreen, showPickedSourceSettings } from "./continuousPlayScreen.js";
 import { initContinuousPlayQueueScreen, renderQueueScreen } from "./continuousPlayQueueScreen.js";
 import { initMiniPlayer } from "./miniPlayer.js";
-import { handlePlayerChanged as handleContinuousPlayerChanged } from "./continuousPlay.js";
+import { handlePlayerChanged as handleContinuousPlayerChanged, getPlaybackState as getContinuousPlaybackState, onPlaybackStateChange as onContinuousPlaybackStateChange } from "./continuousPlay.js";
 // 【2026-11-01 r8-music・本人の依頼 R8-2】曲を選んで再生
 import { initSongPickScreen, openSongPickScreen, setSongPickBarVisible } from "./songPickScreen.js";
 import {
@@ -9194,22 +9206,86 @@ const SAFE_SCREENS_FOR_UPDATE = new Set([
 // 【2026-12-04 v437】前は1回試したら「適用済み」にして二度と送らなかった（待機中の版がまだ無く、実際には何も送れなかったときも）。
 // 今は、待機中の新しい版があるときだけ送り、まだ待機中なら次の安全な機会にもう一度送る（js/serviceWorkerUpdateCheck.js の sendSkipWaitingIfReady）。
 // 安全な画面の決まり（SAFE_SCREENS_FOR_UPDATE・検索から戻る途中は除く）は変えていない。
+// 【2026-12-05 v438】安全な画面にいても、次のときは切り替えない（js/serviceWorkerUpdateCheck.js の説明）：
+// 音楽（連続再生）が鳴っている・一時停止中（ホームで音楽を聞いている・画面ロック中の再生）／この端末への保存の途中
+// （写真・動画・音源・歌詞・コール・バックアップの復元など）／ほかのページ（Safari のタブ・ホーム画面のアプリ）がクイズ中など。
+const storageWriteTracker = createStorageWriteTracker({ onIdle: () => setTimeout(onUpdateSafetyMayHaveChanged, 0) });
+const updateBlockerLock = createUpdateBlockerLock();
+// ほかのページから切り替えが起きたが、このページは安全でなかった（クイズ中など）：安全になったときに読み込み直す
+let reloadPendingAfterControllerChange = false;
+// ほかのページが安全でない間は、UPDATE_RETRY_WHEN_OTHERS_BUSY_MS（15秒）ごとに確かめ直す（そのページがホームに戻らず閉じられた場合も切り替わるように）
+const UPDATE_RETRY_WHEN_OTHERS_BUSY_MS = 15 * 1000;
+let updateRetryTimer = null;
+let hasReloadedForUpdate = false;
+
+function isMusicPlaybackBusy() {
+  try {
+    return isMusicBusyStatus(getContinuousPlaybackState().status);
+  } catch {
+    return false;
+  }
+}
+
+// 今このページで、新しい版に切り替えて（読み込み直して）よいか
+function isUpdateSafeNow() {
+  return SAFE_SCREENS_FOR_UPDATE.has(document.body.dataset.screen) && !isMusicPlaybackBusy() && !storageWriteTracker.isBusy();
+}
+
+// このページが安全でない間（安全な画面でない・音楽の再生中）は、ほかのページに「今は切り替えないで」の札を見せる
+function refreshUpdateBlocker() {
+  updateBlockerLock.setBlocking(!SAFE_SCREENS_FOR_UPDATE.has(document.body.dataset.screen) || isMusicPlaybackBusy());
+}
+
+// 新しい版に切り替わったあと、有効（activated）になってから1回だけ読み込み直す
+function reloadForActivatedUpdate() {
+  if (hasReloadedForUpdate) return;
+  hasReloadedForUpdate = true;
+  reloadWhenWorkerActivated(navigator.serviceWorker.controller, () => window.location.reload());
+}
+
+// 画面が変わった・音楽が止まった・保存が終わったときに呼ぶ：安全になったら、待っていた読み込み直し・切り替えを行う
+function onUpdateSafetyMayHaveChanged() {
+  refreshUpdateBlocker();
+  if (backClickScreenBefore !== null || !isUpdateSafeNow()) return;
+  if (reloadPendingAfterControllerChange) {
+    reloadPendingAfterControllerChange = false;
+    reloadForActivatedUpdate();
+    return;
+  }
+  tryApplyPendingUpdate();
+}
+
 function tryApplyPendingUpdate() {
   if (!pendingUpdateRegistration) return;
   // 検索から開いたページの「戻る」で検索画面へ戻る途中（一瞬ホームを通る）は適用しない（2026-10-23）
   if (backClickScreenBefore !== null) return;
-  sendSkipWaitingIfReady({
-    registration: pendingUpdateRegistration,
-    isSafeNow: () => SAFE_SCREENS_FOR_UPDATE.has(document.body.dataset.screen),
-    // 実際にskipWaitingを送る＝本当にバージョンが切り替わる瞬間なので、ここでだけ
-    // 「次の読み込みで更新完了バナーを出す」フラグを立てる。
-    onBeforeSend: () => {
-      try {
-        sessionStorage.setItem(UPDATE_APPLIED_FLAG_KEY, "1");
-      } catch {
-        // プライベートブラウジング等でsessionStorageが使えなくても、更新の適用自体は続行する
+  if (!isUpdateSafeNow()) return;
+  const registration = pendingUpdateRegistration;
+  // 【2026-12-05 v438】ほかのページが安全でない画面にいるなら送らない（そのページが安全になったとき、そのページが送る）
+  updateBlockerLock.othersBlocking().then((othersBusy) => {
+    if (othersBusy) {
+      if (!updateRetryTimer) {
+        updateRetryTimer = setTimeout(() => {
+          updateRetryTimer = null;
+          tryApplyPendingUpdate();
+        }, UPDATE_RETRY_WHEN_OTHERS_BUSY_MS);
       }
-    },
+      return;
+    }
+    if (backClickScreenBefore !== null) return;
+    sendSkipWaitingIfReady({
+      registration,
+      isSafeNow: () => isUpdateSafeNow(),
+      // 実際にskipWaitingを送る＝本当にバージョンが切り替わる瞬間なので、ここでだけ
+      // 「次の読み込みで更新完了バナーを出す」フラグを立てる。
+      onBeforeSend: () => {
+        try {
+          sessionStorage.setItem(UPDATE_APPLIED_FLAG_KEY, "1");
+        } catch {
+          // プライベートブラウジング等でsessionStorageが使えなくても、更新の適用自体は続行する
+        }
+      },
+    });
   });
 }
 
@@ -9277,21 +9353,35 @@ function initServiceWorker() {
   // 送った直後にこのイベントが発火する（本人指示に基づく2026-08-24の変更で追加）。
   // 【2026-12-04 v437】新しい Service Worker が「有効（activated）」になってから読み込み直す（最長5秒待つ）。
   // 有効にしている途中に読み込み直すと、WebKit のエミュレーションでは新しい index.html と古い JS が混ざって開いた（js/serviceWorkerUpdateCheck.js）。
-  let hasReloadedForUpdate = false;
+  // 【2026-12-05 v438】切り替えは、同じアプリの全部のページ（ほかの Safari のタブ・ホーム画面のアプリ）に一度に届く。
+  // 前は、どのページも届いたらすぐ読み込み直していた（ほかのページでクイズ中・写真の保存中でも）。今は：
+  // ・初めて入れたとき（このページを開いたときは Service Worker が受け持っていなかった）：ページはもう最新なので読み込み直さない
+  // ・安全なとき：今までどおり、有効になってから読み込み直す
+  // ・安全でないとき：今は読み込み直さず、安全になったとき（ホームに戻った・音楽を止めた・保存が終わった）に読み込み直す
+  let knownController = navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
+    const previousController = knownController;
+    knownController = navigator.serviceWorker.controller;
     if (hasReloadedForUpdate) return;
-    hasReloadedForUpdate = true;
-    reloadWhenWorkerActivated(navigator.serviceWorker.controller, () => window.location.reload());
+    const action = decideControllerChange({
+      hadPreviousController: Boolean(previousController),
+      isSafeNow: () => isUpdateSafeNow() && backClickScreenBefore === null,
+    });
+    if (action === "reload") reloadForActivatedUpdate();
+    else if (action === "defer") reloadPendingAfterControllerChange = true;
   });
 }
 
 // 安全な画面（SAFE_SCREENS_FOR_UPDATE）に来るたびに、待機中の更新が無いか確認する。
 // 危険な画面から安全な画面へ戻ってきた瞬間に、待機中の更新があればここで初めて反映される。
-onScreenChange((screenName) => {
-  if (SAFE_SCREENS_FOR_UPDATE.has(screenName)) {
-    tryApplyPendingUpdate();
-  }
+// 【2026-12-05 v438】音楽が止まった・保存が終わったときも同じ（onUpdateSafetyMayHaveChanged）。
+onScreenChange(() => {
+  onUpdateSafetyMayHaveChanged();
 });
+onContinuousPlaybackStateChange(() => {
+  onUpdateSafetyMayHaveChanged();
+});
+refreshUpdateBlocker();
 
 initServiceWorker();
 
@@ -9751,6 +9841,18 @@ function refreshSharedDataStatusAndSync() {
   refreshSharedDataStatus().then(() => syncPublicProfileIfEnabled(getPlayerKeyPrefix())).catch(() => {});
 }
 
+// 【2026-12-05 v438】今動いているアプリの版と、届いて待っている新しい版（js/serviceWorkerUpdateCheck.js）
+async function describeRunningAppVersion() {
+  try {
+    if (!("serviceWorker" in navigator)) return describeAppVersionLine({});
+    const registration = await navigator.serviceWorker.getRegistration();
+    const [running, waiting] = await Promise.all([askServiceWorkerVersion(navigator.serviceWorker.controller), askServiceWorkerVersion(registration?.waiting)]);
+    return describeAppVersionLine({ running, waiting: registration?.waiting ? waiting || true : null });
+  } catch {
+    return describeAppVersionLine({});
+  }
+}
+
 // 【2026-10-29新設】この端末のデータの状態（音源・歌詞・コール表が入ったか）を確かめる。読むだけ
 let dataStatusRunning = false;
 async function runDataStatusCheck() {
@@ -9762,6 +9864,8 @@ async function runDataStatusCheck() {
   try {
     const summary = summarizeDeviceDataStatus(await collectDeviceDataStatus());
     const lines = describeDeviceDataStatus(summary);
+    // 【2026-12-05 v438】今動いているアプリの版（新しい版が届いて待っていれば、そのことも）。読むだけ
+    lines.unshift(await describeRunningAppVersion());
     // 数えた結果を公開プロフィールの曲数にもそのまま使う（同じ読み取りを2回しない）
     setSharedDataStatusFromSummary(summary);
     syncPublicProfileIfEnabled(getPlayerKeyPrefix());
