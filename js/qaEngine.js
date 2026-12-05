@@ -4924,6 +4924,29 @@ export function answerQuestion(text, options = {}) {
       return { ...inner, question: String(text ?? "") };
     }
   }
+  // 【R27】「諸橋沙夏の出身県で撮影されたMVは？」：人の出身の県を条件に使う質問で、ふつうの答えが出身だけを答えたら、県の名前に置きかえて答え直す
+  if (!options.noHomePref) {
+    const plainText = String(text ?? "").normalize("NFKC");
+    const home = new RegExp(`(${MEMBERS.map((member) => member.name).join("|")})(さん|ちゃん)?の(出身県|出身地|出身の県|地元|生まれた県|出身)(?=で|に|の|にある|と)`).exec(plainText);
+    const member = home ? MEMBERS.find((entry) => entry.name === home[1]) : null;
+    const restText = home ? plainText.slice(home.index + home[0].length) : "";
+    if (member?.birthplace && /MV|聖地|ロケ|撮影|ライブ|公演|会場|コンサート|メンバー|出身の人/.test(restText)) {
+      const snapshot = conversation ? cloneConversation(conversation) : null;
+      const plain = answerQuestion(text, { ...options, noHomePref: true });
+      if (!(plain.status !== QA_STATUS.ANSWER || plain.intent === "memberBirthplace") || (conversation && !snapshot)) return plain;
+      if (conversation) {
+        for (const key of Object.keys(conversation)) delete conversation[key];
+        Object.assign(conversation, snapshot);
+      }
+      const inner = answerQuestion(`${plainText.slice(0, home.index)}${member.birthplace}${restText}`, { ...options, noHomePref: true });
+      if (inner.status === QA_STATUS.ANSWER) return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, `${member.name}の出身は${member.birthplace}なので、${member.birthplace}として答えています。`].filter(Boolean).join(" ") };
+      if (conversation) {
+        for (const key of Object.keys(conversation)) delete conversation[key];
+        Object.assign(conversation, snapshot);
+      }
+      return answerQuestion(text, { ...options, noHomePref: true });
+    }
+  }
   // ふつうの答えが「その言葉の人」だけを答えた・答えられなかったときだけ、名前に置きかえた答えを使う（ふつうの答えが全体に答えていれば、そちらを使う）
   if (!options.noDescriptor) {
     const described = resolveMemberDescriptor(text, today);
@@ -5832,6 +5855,23 @@ export function answerQuestion(text, options = {}) {
         answer = { ...inner, guarded: true };
         contextNote = [contextNote, `MV の公開日を聞かれたので、答えの曲「${song.title}」の MV の公開日（発売日とは別）で答えています。`].filter(Boolean).join(" ");
         route = `${route ?? "decide"}+mvDate`;
+      }
+    }
+    // 【R27】「佐々木舞香が最後にセンターをした表題曲は？」「最初に〜した曲」：曲の一覧で答えたら、発売日で一番新しい（古い）1曲を選ぶ（ライブの曲順の質問は除く）
+    const firstLastAsk = answer.status === QA_STATUS.ANSWER && answer.resultSet?.type === "song" && answer.resultSet.items.length >= 2 && !/ライブ|公演|コンサート|セトリ|周年|ツアー|日目|DAY|フェス/i.test(original.raw) ? /(一番最後|いちばん最後|最後|一番最近|いちばん最近|直近)に[^、。？?]{0,10}(センター|歌|務め|立っ|担当|出した|やっ)|(初めて|はじめて|最初に|一番最初に|いちばん最初に)[^、。？?]{0,10}(センター|歌|務め|立っ|担当|出した|やっ)/.exec(original.raw.normalize("NFKC")) : null;
+    // 曲そのものを聞いているときだけ（「〜が初めて歌われた番組は？」は番組を聞いている）
+    if (firstLastAsk && !/(番組|会場|公演|ライブ|場所|メンバー|人|誰|だれ|どこ)(は|って|を|が)?(どこ|誰|だれ|何|なに)?[？?]*$/.test(original.raw.normalize("NFKC").trim()) && !/曲は[^？?]{2,}|の(MV|発売日|センター|カップリング|収録)/.test(original.raw.normalize("NFKC").slice(firstLastAsk.index + firstLastAsk[0].length))) {
+      const dated = answer.resultSet.items.filter((entry) => entry.date).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      const latest = Boolean(firstLastAsk[1]);
+      const picked = latest ? dated.at(-1) : dated[0];
+      const tie = dated.filter((entry) => entry.date === picked?.date);
+      if (picked && tie.length === 1) {
+        const song = SONG_BY_ID.get(picked.songId ?? picked.id);
+        if (song) {
+          answer = { ...answer, guarded: true, intent: "resultPick", text: `${latest ? "一番最近" : "最初"}は「${song.title}」です（${song.single ?? ""}・${formatQaDate(song.releaseDate)}発売）。`, details: [`（一覧）${String(answer.text ?? "").slice(0, 80)}`], answerSongId: song.id, resultSet: null };
+          contextNote = [contextNote, `当てはまる曲（${dated.length}曲）のうち、発売日が${latest ? "一番新しい" : "一番古い"}曲を選びました。`].filter(Boolean).join(" ");
+          route = `${route ?? "decide"}+firstLast`;
+        }
       }
     }
     // 【R27】曲の一覧（2〜5曲）で答えたのに、1曲ずつのこと（MV の公開日・センター）を聞いている：1曲ずつ聞き直して並べる
