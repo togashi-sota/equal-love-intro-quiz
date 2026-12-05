@@ -3968,7 +3968,7 @@ function resolveFollowUp(parsed, conversation) {
   // 【R16】「そのシングルにほかに入ってる曲は？」「そのアルバムの表題曲は？」「そのシングルの表題曲のセンター誰？」：前の答えの作品
   // 前の話題が曲なら、その曲の入っている作品
   // 【R27】話題が曲・作品でなくても、直前の答えが1曲を選んだ（「テレビでいちばん多く歌った曲」）ときは、その曲の作品
-  const workOfTopic = conversation.subject?.kind === QA_SUBJECT_KIND.WORK ? WORK_BY_ID.get(conversation.subject.ids?.[0]) : conversation.subject?.kind === QA_SUBJECT_KIND.SONG ? workOfSong(SONG_BY_ID.get(conversation.subject.ids?.[0]) ?? {}) : conversation.lastAnswerSongId && !conversation.subject ? workOfSong(SONG_BY_ID.get(conversation.lastAnswerSongId) ?? {}) : null;
+  const workOfTopic = conversation.subject?.kind === QA_SUBJECT_KIND.WORK ? WORK_BY_ID.get(conversation.subject.ids?.[0]) : conversation.subject?.kind === QA_SUBJECT_KIND.SONG ? workOfSong(SONG_BY_ID.get(conversation.subject.ids?.[0]) ?? {}) : conversation.lastAnswerSongId && (!conversation.subject || conversation.subject.kind === QA_SUBJECT_KIND.MEMBER) ? workOfSong(SONG_BY_ID.get(conversation.lastAnswerSongId) ?? {}) : !conversation.subject && conversation.lastResultSet?.type === "song" && conversation.lastResultSet.items.length === 1 ? workOfSong(SONG_BY_ID.get(conversation.lastResultSet.items[0].songId ?? conversation.lastResultSet.items[0].id) ?? {}) : null;
   if (workOfTopic && /その(シングル|作品|CD|アルバム)|このシングル|このアルバム|同じ(シングル|CD|アルバム|作品)/.test(parsed.raw) && !parsed.songIds.length && !parsed.workIds.length) {
     const work = workOfTopic;
     const titleSong = work ? SONGS.find((song) => song.workId === work.workId && song.category === CATEGORY.TITLE_TRACK) : null;
@@ -4650,6 +4650,27 @@ function understoodConditions(parsed, today) {
 }
 
 // 質問に答える。options.today（日付のテスト用）・options.conversation（会話の続き。createQaConversation で作る。無ければ1問ずつ）
+// 【R27】人を言い表す言葉（「最年少メンバー」「リーダー」「一番背が高いメンバー」）が、質問の途中の条件に入っているとき：
+// その言葉だけを先に1問として答え、1人に決まれば名前に置きかえて全体を答える（「最年少メンバーが表題曲でセンターを務めたシングル」）
+const MEMBER_DESCRIPTOR = /(最年少|最年長|一番年下|一番年上|いちばん年下|いちばん年上|一番若い|いちばん若い|一番背が高い|一番背の高い|いちばん背が高い|一番背が低い|一番背の低い|いちばん背が低い|リーダー|キャプテン)(の)?(メンバー|子|人)?(?=が|の|で|は|って|を|に|と|、)/;
+function resolveMemberDescriptor(text, today) {
+  const raw = String(text ?? "").normalize("NFKC");
+  const found = MEMBER_DESCRIPTOR.exec(raw);
+  if (!found) return null;
+  const rest = raw.slice(found.index + found[0].length);
+  // その言葉そのものを聞いている質問（「最年少メンバーは誰？」「最年長メンバーを教えてください」）は今までどおり
+  if (rest.replace(/^(が|の|で|は|って|を|に|と|、)/, "").replace(/(を|は|って|が)?(教えて(ください|ほしい|欲しい)?|知りたい|誰|だれ|ですか|なの|かな|だっけ|になって(い)?る|になった|です)/g, "").replace(/[？?。！!\s]/g, "").length < 5) return null;
+  if (/卒業(した)?メンバー(も|を)?含|元メンバー(も|を)?含|歴代|全員の中で|卒業生/.test(raw) || /一番|いちばん|最年|最も/.test(rest)) return null;
+  // ほかのグループのリーダーなど（「≠MEのリーダー」）は使わない
+  if (/(≠ME|≒JOY|ノイミー|ニアジョイ|ノットイコールミー|ニアリーイコールジョイ)[^、。？?]{0,4}$/i.test(raw.slice(0, found.index))) return null;
+  const inner = answerQuestion(`${found[0]}は誰？`, { today, noDescriptor: true });
+  const ids = [...new Set([inner.answerMemberId, ...(inner.answerMemberIds ?? [])].filter(Boolean))];
+  const named = ids.length ? ids : MEMBERS.filter((member) => String(inner.text ?? "").includes(member.name)).map((member) => member.id);
+  if (inner.status !== QA_STATUS.ANSWER || named.length !== 1) return null;
+  const name = nameOf(named[0]);
+  return { text: `${raw.slice(0, found.index)}${name}${raw.slice(found.index + found[0].length)}`, note: `「${found[0]}」は${name}なので、${name}として答えています。` };
+}
+
 // 【R27】「その締めの曲」「その幕開けの曲」「そのラストの曲」：曲順の位置の言葉で、前の答えの1曲を指す（ほかの公演の曲順を探さない）。
 // 1つの文で続けて聞く読み方（「その幕開けの曲、センターは？」を2段に分ける）より先に、曲名に置きかえる
 function resolvePositionPointer(text, conversation) {
@@ -4802,6 +4823,27 @@ export function answerQuestion(text, options = {}) {
     if (inline) {
       const inner = answerQuestion(inline.text, { ...options, noInlineCorrection: true });
       return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, inline.note].filter(Boolean).join(" ") };
+    }
+  }
+  // ふつうの答えが「その言葉の人」だけを答えた・答えられなかったときだけ、名前に置きかえた答えを使う（ふつうの答えが全体に答えていれば、そちらを使う）
+  if (!options.noDescriptor) {
+    const described = resolveMemberDescriptor(text, today);
+    if (described) {
+      const snapshot = conversation ? cloneConversation(conversation) : null;
+      const plain = answerQuestion(text, { ...options, noDescriptor: true });
+      const plainOk = plain.status === QA_STATUS.ANSWER && !/^(ageRank|memberReference|heightRank|memberProfile|memberRank)$/.test(plain.intent ?? "");
+      if (plainOk || (conversation && !snapshot)) return plain;
+      if (conversation) {
+        for (const key of Object.keys(conversation)) delete conversation[key];
+        Object.assign(conversation, snapshot);
+      }
+      const inner = answerQuestion(described.text, { ...options, noDescriptor: true });
+      if (inner.status === QA_STATUS.ANSWER) return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, described.note].filter(Boolean).join(" ") };
+      if (conversation) {
+        for (const key of Object.keys(conversation)) delete conversation[key];
+        Object.assign(conversation, snapshot);
+      }
+      return answerQuestion(text, { ...options, noDescriptor: true });
     }
   }
   if (conversation && !options.noPositionPointer) {
@@ -6091,7 +6133,8 @@ function answerChainQuestion(text, options, today, conversation) {
   if (first.status !== QA_STATUS.ANSWER || (split.kind === "chain" && !anchor)) return plain;
   const second = answerQuestion(split.tail, { today, conversation: scratch, noChain: true });
   const plainAnchor = chainAnchorOf(plain);
-  const plainOnlyHead = plain.status === QA_STATUS.ANSWER && (plain.text === first.text || (plain.intent === first.intent && plainAnchor && anchor && plainAnchor.kind === anchor.kind && plainAnchor.id === anchor.id) || (split.kind === "pair" && plain.text === second.text));
+  // 【R27】ふつうの答えが、1段目と同じ1曲・1人を一覧・紹介の形で答えただけ（2段目を落とした）ときも、1段目だけの答えとみなす
+  const plainOnlyHead = plain.status === QA_STATUS.ANSWER && (plain.text === first.text || (plain.intent === first.intent && plainAnchor && anchor && plainAnchor.kind === anchor.kind && plainAnchor.id === anchor.id) || (plainAnchor && anchor && plainAnchor.kind === anchor.kind && plainAnchor.id === anchor.id && /^(songFilter|songConditions|songsCenteredBy|tracksFiltered|resultFilter|memberFilter|centerOfSong|songSummary|ageRank|memberReference)$/.test(plain.intent ?? "")) || (split.kind === "pair" && plain.text === second.text));
   const secondOk = second.status === QA_STATUS.ANSWER || (split.kind === "chain" && second.status === QA_STATUS.NOT_FOUND && second.reason === "noData" && plain.status !== QA_STATUS.ANSWER);
   if (!secondOk || !(plain.status !== QA_STATUS.ANSWER || plainOnlyHead)) return plain;
   // 分けた答えを使う：会話の状態は、分けて聞いた2ターンのあとの状態にする
