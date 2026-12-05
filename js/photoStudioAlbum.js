@@ -481,7 +481,7 @@ export async function renderAlbumView(content, api, args = {}) {
   drawChips();
   drawGrid();
   const manageSlot = h("div", { class: "ps-panel-slot", id: "ps-album-manage" });
-  const manageButton = h("button", { type: "button", class: "ps-text-button", id: "ps-album-manage-toggle", text: "アルバムを整理する（足す・名前を変える・消す）", onclick: () => (manageSlot.childElementCount ? manageSlot.replaceChildren() : api.renderAlbumManager(manageSlot)) });
+  const manageButton = h("button", { type: "button", class: "ps-text-button", id: "ps-album-manage-toggle", text: "アルバムを整理する", onclick: () => (manageSlot.childElementCount ? manageSlot.replaceChildren() : api.renderAlbumManager(manageSlot)) });
   put(
     content,
     h("div", { class: "ps-album-tools" }, h("div", { class: "ps-album-searchrow" }, search, addButton), recap, chips, h("div", { class: "ps-album-viewrow" }, groupSeg, selectToggle)),
