@@ -62,7 +62,7 @@ const RELATION_PHRASES = [
   /(テレビ|TV|音楽番組|歌番組)(で|に)(も)(歌われ|歌っ|披露され|披露し|歌唱され)(た|て(い)?る)/gi,
   /([^、,。]{2,30}?)の(セトリ|セットリスト)(の中で|の中から|のうち|で|に入って(い)?る)/g,
   // 【R27】「MVがない曲」「MVがある曲」：MV の台帳で公式の MV があるか
-  /(MV|ミュージックビデオ)(が|は|も)?(ない|無い|なし|作られて(い)?ない|出て(い)?ない|存在しない|ある|あって|作られて(い)?る)(曲|もの|やつ|の(は|って|を))/gi,
+  /(MV|ミュージックビデオ)(が|は|も)?(ない|無い|なし|作られて(い)?ない|出て(い)?ない|存在しない|ある|あって|作られて(い)?る)(?=[^、。？?]{0,6}曲|もの|やつ|の(は|って|を))/gi,
 ];
 export function stripSongRelationPhrases(raw) {
   let text = String(raw ?? "").normalize("NFKC");
@@ -103,8 +103,8 @@ function extractRelationConstraints(raw, add) {
   }
   // 【R27】MV があるか・無いか（台帳に無い曲は、どちらとも決めない＝入れない）
   // 曲を飾る言い方（「MVがない曲」「MVがあるのは」）のときだけ（「〜のソロ曲ってMVある？」は1曲の質問）
-  if (/(MV|ミュージックビデオ)(が|は)?(ない|無い|なし|作られて(い)?ない|出て(い)?ない|存在しない)(曲|もの|やつ|の(は|って|を))/i.test(raw)) add({ key: "mvNone", label: "公式の MV が無い（MV の台帳）", test: (song) => mvStatusOf(song.id) === "none" });
-  else if (/(MV|ミュージックビデオ)(が|も)?(ある|あって|作られて(い)?る)(曲|もの|やつ|の(は|って|を))/i.test(raw)) add({ key: "mvOfficial", label: "公式の MV がある（MV の台帳）", test: (song) => mvStatusOf(song.id) === "official" });
+  if (/(MV|ミュージックビデオ)(が|は)?(ない|無い|なし|作られて(い)?ない|出て(い)?ない|存在しない)(?=[^、。？?]{0,6}曲|もの|やつ|の(は|って|を))/i.test(raw)) add({ key: "mvNone", label: "公式の MV が無い（MV の台帳）", test: (song) => mvStatusOf(song.id) === "none" });
+  else if (/(MV|ミュージックビデオ)(が|も)?(ある|あって|作られて(い)?る)(?=[^、。？?]{0,6}曲|もの|やつ|の(は|って|を))/i.test(raw)) add({ key: "mvOfficial", label: "公式の MV がある（MV の台帳）", test: (song) => mvStatusOf(song.id) === "official" });
   // 【R26】「TIF2024のセトリの中で」：その公演の曲順の記録にある曲
   const setlistScope = /([^、,。]{2,30}?)の(セトリ|セットリスト)(の中で|の中から|のうち|で|に入って(い)?る)/.exec(raw);
   if (setlistScope) {
