@@ -8,6 +8,7 @@
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
 // 【件数】スポット 284 件（確認済み 231・ファン調査による推定 53。うち海外 22）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）31 件
+// 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・MV の撮影地 第6回（v438・mv6）：検証役が公式 MV と独立した参照で確かめた再生位置 3件・撮影ガイド 3件・撮影協力だけの場所の場面の書き方・荒川橋梁の架け替え工事（判断と理由 C:/EqualLove-ai-lab/v438/mv6verify/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-05）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v438 データの正確さ：根拠の種類・日付の精度・施設の今の状態・撮影協力だけの場所の分類（判断の表 C:EqualLove-ai-lab438dataedits_v438.json））。既存の spotId・appearanceId は変えていない。
 // 【海外の追加（2026-12-05）】海外の聖地の下書きを独立の検証役が確かめたものだけを足した（tools/seichi/merge-overseas.mjs・判断と理由は C:\EqualLove-seichi-research\overseas-verify\VERIFY.md）。既存の spotId は変えていない。
 // 【v5 の追加（2026-12-05）】MV の撮影地の第5回の調査の下書きを検証役が確かめ直し（ok・fix のものだけ）、取り込んだ（C:\EqualLove-ai-lab\v437\mvdata\merge5.mjs・判断と理由は C:\EqualLove-seichi-research\v5-verify\VERIFY.md）。既存の spotId は変えていない。
@@ -7261,7 +7262,8 @@ export const SEICHI_SPOTS = [
     "cautions": [
       "河川敷です。大雨・台風の後の増水時は近づかない",
       "線路・鉄橋の敷地や柵の中には入らない",
-      "ジョギング・自転車の通行の妨げにならないようにする"
+      "ジョギング・自転車の通行の妨げにならないようにする",
+      "京成本線の荒川橋梁は架け替えの工事中（国土交通省と京成電鉄の事業）。河川敷に工事の囲いがある場所があるので、工事の区域に入らない"
     ],
     "closed": null,
     "sources": [
@@ -7279,7 +7281,21 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "facilityState": {
+      "status": "open",
+      "note": "鉄橋の架け替え工事中（国土交通省と京成電鉄の事業）。新しい橋ができると今の鉄橋は使われなくなる計画で、MV と同じ景色が見られなくなる可能性がある（撤去の時期は公式ページに書かれていない）",
+      "sources": [
+        {
+          "label": "国土交通省 荒川下流河川事務所「京成本線荒川橋梁架替」（工事だより 10号・2026年秋まで）",
+          "url": "https://www.ktr.mlit.go.jp/arage/arage01103.html"
+        },
+        {
+          "label": "京成電鉄 お知らせ（2022-09-28）荒川橋梁及び綾瀬川橋梁架替工事",
+          "url": "https://www.keisei.co.jp/cms/files/keisei/MASTER/0110/lf2Q7lX2.pdf"
+        }
+      ]
+    }
   },
   {
     "spotId": "ikebukuro-ohashi",

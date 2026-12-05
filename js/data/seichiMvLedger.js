@@ -2,6 +2,7 @@
 // 【作り方】調査担当 S1・S2 の下書きの ledger を検証役が確かめて書いた（C:\EqualLove-seichi-research\v2\verify\merge.mjs・ledger.json）。
 // 【海外の直し（2026-12-05）】海外の撮影地を聖地のデータに足した曲（natsumatope・be-selfish）の locationResearch・checkedAt・note を、検証役の版のとおりに直した（tools/seichi/merge-overseas.mjs）。
 // 【v5 の直し（2026-12-05）】ヒロインズを not-found → found（御殿場市フィルムコミッションのロケ支援実績。C:\EqualLove-seichi-research\v5-verify\VERIFY.md）。確認日（checkedAt）は v4 と同じく変えていない。
+// 【v438 mv6 の直し（2026-12-06）】撮影協力の欄に名前があるだけの場所（weekend-citron の農園・natsumatope の空港）を撮影地と断定しない note に直した（C:/EqualLove-ai-lab/v438/mv6verify/NOTES.md）。確認日（checkedAt）は変えていない。
 // mv            : "official"＝公式 YouTube に MV がある／"none"＝MV が無い（根拠のあるときだけ）／"unknown"＝分からない・公式 YouTube に無い
 // locationResearch : "found"＝データに入れた撮影地がある／"partial"＝一部の場面だけ／"not-found"＝調べたが分からない／"not-applicable"＝実写の撮影地が無い（アニメなど）・MV が無い
 // note          : 利用者に見せてよい短い文（推測を事実のように書かない）
@@ -411,7 +412,7 @@ export const SEICHI_MV_LEDGER = [
     "publishedAt": "2021-07-07",
     "locationResearch": "found",
     "checkedAt": "2026-12-03",
-    "note": "公式の情報で確かめた撮影地です"
+    "note": "撮影協力（説明欄の Special Thanks）に名前のある農園です。どの場面をここで撮ったかは公式には書かれていません"
   },
   {
     "songId": "zuttomo-anken",
@@ -483,7 +484,7 @@ export const SEICHI_MV_LEDGER = [
     "publishedAt": "2023-06-19",
     "locationResearch": "found",
     "checkedAt": "2026-12-05",
-    "note": "フィリピンのセブ島・マクタン島・ナルスアン島・カオハガン島で撮影された MV です（公式の説明欄）。空港の場面はマクタン・セブ国際空港（エンドロールの撮影協力）。ほかの場面が島の中のどこかは公式には書かれていません"
+    "note": "フィリピンのセブ島・マクタン島・ナルスアン島・カオハガン島で撮影された MV です（公式の説明欄）。エンドロールの撮影協力にマクタン・セブ国際空港などの名前があります（空港の場面がこの空港かは映像では確かめられていません）。島の中のどこかは公式には書かれていません"
   },
   {
     "songId": "dakaratote",
