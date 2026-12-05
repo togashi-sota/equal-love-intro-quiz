@@ -1910,7 +1910,7 @@ export const SEICHI_APPEARANCES = [
     "spotId": "soga-sports-park",
     "kind": "live",
     "title": "ROCK IN JAPAN FESTIVAL 2026（出演）",
-    "date": "2026-09-20",
+    "date": "2026-09-19",
     "songIds": [],
     "memberIds": [],
     "liveId": null,
@@ -1919,8 +1919,12 @@ export const SEICHI_APPEARANCES = [
     "scene": "大型ロックフェスに出演",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "Mikiki のオフィシャルレポート（出演日は9月20日と記載）",
+    "evidence": "＝LOVE 公式 SCHEDULE で出演日は 2026年9月19日（土）。Mikiki のオフィシャルレポートには「9月20日」とあるが、公式の日付を採った（2026-12-05 直した）",
     "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（ROCK IN JAPAN FESTIVAL 2026・09.19 SAT）",
+        "url": "https://equal-love.jp/schedule/detail/11495"
+      },
       {
         "label": "Mikiki（ROCK IN JAPAN FESTIVAL 2026 ＝LOVE レポート）",
         "url": "https://mikiki.tokyo.jp/articles/-/46165"
@@ -7857,11 +7861,11 @@ export const SEICHI_APPEARANCES = [
     "memberIds": [],
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=cyRZGtNx_a4",
-    "timeSeconds": null,
+    "timeSeconds": 22,
     "scene": "神社の神楽殿の前の場面がある、とされる",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのロケ地調査2件が一致（ちょうちんの文字から特定したとされる）。場面の時刻は自分では見つけられていない",
+    "evidence": "ファンのロケ地調査2件が一致（ちょうちんの文字から特定したとされる）。公式 MV の 0:22・0:33 に神楽殿の舞台の場面（2026-12-05 写真の検証役が見て確かめた）",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（呪って呪って）",
@@ -8233,11 +8237,11 @@ export const SEICHI_APPEARANCES = [
     "memberIds": [],
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=C8WMX7dEH7Y",
-    "timeSeconds": null,
+    "timeSeconds": 38,
     "scene": "歩道橋の場面がある、とされる",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのロケ地調査2件が一致（ブログの画面番号は 0:36・0:38 ごろ。自分では未確認）",
+    "evidence": "ファンのロケ地調査2件が一致（公式 MV の 0:37〜0:38 に歩道橋を横から見た場面。2026-12-05 写真の検証役が見て確かめた）",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（ラストノートしか知らない）",

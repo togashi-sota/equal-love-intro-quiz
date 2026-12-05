@@ -1289,7 +1289,8 @@ export const SETLIST_PERFORMANCES = [
     kind: "festival",
     liveId: null,
     title: "ROCK IN JAPAN FESTIVAL 2026",
-    date: "2026-09-20",
+    // 【2026-12-05 直した】＝LOVE 公式 SCHEDULE（https://equal-love.jp/schedule/detail/11495）は 09.19 SAT。前は記事の書き方から 9/20 にしていた
+    date: "2026-09-19",
     dayLabel: null,
     dayNote: "記事は「オフィシャルライブレポート」として掲載",
     venue: "千葉市蘇我スポーツ公園",
