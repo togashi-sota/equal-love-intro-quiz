@@ -308,6 +308,7 @@ const APP_SHELL_FILES = [
   "./js/dataStatusShare.js",
   "./js/liveCallData.js",
   "./js/liveCallScreen.js",
+  "./js/dataImportPrompt.js", // 【v438 I-11】データが無い人に「データを入れる画面へ」のボタン
   "./js/liveCallNames.js",
   "./js/liveCallModeTabs.js",
   "./js/liveCallPreviewMotion.js", // 【2026-11-01 nx-live】曲のページのカードの動く見本（見えている間だけ再生）
@@ -585,6 +586,7 @@ const APP_SHELL_FILES = [
   "./js/photoStudioDesigns.js",
   "./js/photoExif.js",
   "./js/photoStudioImport.js",
+  "./js/storageProbe.js", // 【v438 I-22】写真をこの端末に保存できる画面かを、保存に失敗したときだけ確かめる
   "./js/storageUsage.js", // 【v438】設定・データ管理の［この端末の保存容量］（開いたときだけ読む）
   "./js/storageUsagePanel.js",
   "./js/photoStudioZipBackup.js", // 【v438】動画も入るバックアップ（.zip。使うときだけ読む）

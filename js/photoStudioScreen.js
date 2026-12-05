@@ -15,7 +15,7 @@
 import { getSharedPhotoStudioStore, studioStoreErrorText, hashBlob, cleanTags, WORK_TITLE_MAX, WORK_EVENT_MAX, WORK_MEMO_MAX, WORK_PLACE_MAX } from "./photoStudioStore.js";
 import { processPhotoFile, decodeImage, photoErrorText } from "./seichiPhotoImage.js";
 import { renderFrameThumb, renderFramePreview, exportFramedImage, loadFrameFonts, renderCollageThumb, renderCollagePreview, exportCollageImage } from "./photoFrameRender.js";
-import { createExportPanel, canShareImages, SNS_RULE_NOTE, deliverImage } from "./photoExport.js";
+import { createExportPanel, canShareImages, SNS_RULE_NOTE, deliverImage, phoneResultText } from "./photoExport.js";
 import { PHOTO_STUDIO_FEATURES } from "./photoStudioFeatures.js";
 import { creditsBlock, designShowcase } from "./photoStudioSamples.js";
 import { h, put, photoPickButton, lineIcon, ICONS } from "./photoDom.js";
@@ -859,19 +859,32 @@ async function quickSave(session, message, panelSlot) {
     session.albumName = albums.find((album) => album.albumId === albumId)?.name ?? "アルバム";
     session.saving = false;
     refreshSaveBar(session);
-    setBarStatus(session, `思い出アルバム「${session.albumName}」に保存しました（このアプリの中）`, "ok");
+    session.albumId = albumId;
+    setBarStatus(session, `思い出アルバム${albumPhrase(albumId, session.albumName)}に保存しました（このアプリの中）`, "ok");
     showSavedSheet(session);
   } catch (error) {
     console.warn("[フォトスタジオ] 保存できませんでした", error);
     session.saving = false;
     refreshSaveBar(session);
     const text = `${studioStoreErrorText(error)}`;
-    setBarStatus(session, text, "error");
-    message.replaceChildren(h("p", { class: "ps-status is-error", id: "ps-save-error", text }));
+    // 【v438 I-22】この画面では保存できない（プライベートブラウズなど）：何度押しても同じなので、帯には短く・すぐ下に［スマホに保存］を出す
+    const unavailable = error?.code === "unavailable";
+    setBarStatus(session, unavailable ? "この画面ではアプリの中に保存できません。右の［スマホに保存］なら残せます。" : text, "error");
+    message.replaceChildren(
+      h("p", { class: "ps-status is-error", id: "ps-save-error", text }),
+      unavailable ? h("button", { type: "button", class: "ps-button ps-button--small", id: "ps-save-error-export", onclick: () => openExport(session, panelSlot, "export") }, lineIcon(ICONS.download), "スマホに保存する（写真・ファイルへ）") : null,
+    );
   } finally {
     session.saving = false;
     refreshSaveBar(session);
   }
+}
+
+// 【v438 I-15】アルバムの名前の言い方。初めからある「その他」は、何の分け方か分かるように言い足す
+// （名前を変えてあるときは、その名前だけ）
+function albumPhrase(albumId, name) {
+  if (albumId === "other" && name === "その他") return "の「その他」（ライブ・イベント・グッズ・聖地巡礼のどれにも分けていない写真）";
+  return `「${name}」`;
 }
 
 function rememberSavedWork(session) {
@@ -974,7 +987,7 @@ function showSavedSheet(session) {
       "div",
       { class: "ps-confirm ps-saved-sheet" },
       h("p", { class: "ps-saved-title", id: "ps-saved-title" }, h("span", { class: "ps-saved-check", "aria-hidden": "true", text: "✓" }), "保存しました"),
-      h("p", { class: "ps-saved-where", id: "ps-saved-where", text: `思い出アルバム「${session.albumName ?? "アルバム"}」に入りました（このアプリの中）。${session.reusedPhotos > 0 ? "同じ写真はすでにあったので、写真は1枚分だけ持っています。" : ""}` }),
+      h("p", { class: "ps-saved-where", id: "ps-saved-where", text: `思い出アルバム${albumPhrase(session.albumId, session.albumName ?? "アルバム")}に入りました（このアプリの中）。${session.albumId === "other" ? "ライブ・グッズなどの分け方は、あとで［タイトル・メモを入れる］から変えられます。" : ""}${session.reusedPhotos > 0 ? "同じ写真はすでにあったので、写真は1枚分だけ持っています。" : ""}` }),
       thumbUrl ? h("img", { class: "ps-saved-thumb", id: "ps-saved-thumb", src: thumbUrl, alt: "保存した作品", decoding: "async" }) : null,
       h(
         "div",
@@ -1020,12 +1033,8 @@ function openSavedWork(session) {
 }
 
 // 端末へ渡した結果の文。iPhone の共有シートは、写真アプリに入ったかをアプリから確かめられないので「保存しました」と言い切らない
-export function phoneResultText(result) {
-  if (result.method === "shared") return "共有シートでの操作が終わりました。「画像を保存」を選んだときは、写真アプリに入っています（写真アプリで確かめてください）。";
-  if (result.method === "cancelled") return "共有シートを閉じました（スマホには保存していません）。";
-  if (result.method === "downloaded") return `ダウンロードを始めました（${result.fileName}）。ファイル・ダウンロードの中を確かめてください。`;
-  return "スマホに保存できませんでした。もう一度試してください。";
-}
+// 【v438】結果の文は js/photoExport.js へ移した（聖地巡礼の写真の画面と同じ言い方にするため）。前の名前でも使えるようにする
+export { phoneResultText };
 
 // 保存したあとに、タイトル・公演・日付・メモ・タグ・アルバム・お気に入りを入れる（全部任意）
 async function openDetailsPanel(session, slot, message) {

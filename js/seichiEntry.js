@@ -171,6 +171,13 @@ export async function openSeichiMvFromOutside(target = {}, { returnScreen = "sta
 export async function openSeichiSearchFromOutside(target = {}, { returnScreen = "start" } = {}) {
   return openSeichiWith((screen) => screen.openSearchFromOutside(target, { returnScreen }), () => openSeichiSearchFromOutside(target, { returnScreen }));
 }
+// 【v438 I-07】質問AI の案内から、近くの聖地の一覧を開く（［戻る］で元の画面へ。現在地は一覧の画面で1回だけ・利用者が許可したときだけ）
+export async function openSeichiNearFromOutside({ returnScreen = "start" } = {}) {
+  return openSeichiWith((screen) => {
+    screen.openSeichi({ returnScreen, view: "near" });
+    return true;
+  }, () => openSeichiNearFromOutside({ returnScreen }));
+}
 async function openSeichiWith(open, retry) {
   if (!deps) return false;
   if (!modules) {

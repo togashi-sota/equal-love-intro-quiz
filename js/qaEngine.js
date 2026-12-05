@@ -4901,6 +4901,11 @@ function statusQuestionText(rawText, conversation) {
 
 // 【R28】答える前に、答えが質問の条件を使ったかを確かめる（js/qaVerify.js）。中で呼び直す答え（言い直し・話題の切り替え など）では確かめず、いちばん外の答えだけを確かめる
 let answerDepth = 0;
+// 【v438 I-19】「「曲名」」→「曲名」（中にかぎかっこが無いときだけ。文字列でなければそのまま）
+export function tidyDoubleQuotes(value) {
+  return typeof value === "string" ? value.replace(/「「([^「」]+)」」/g, "「$1」") : value;
+}
+
 export function answerQuestion(text, options = {}) {
   answerDepth += 1;
   let answer;
@@ -6313,6 +6318,9 @@ function answerQuestionCore(text, options = {}) {
   const actions = answer.actions?.length ? answer.actions : topLevel ? buildQaActions(answer, { question: original.raw, parsed, before: navBefore, today }) : [];
   return {
     ...answer,
+    // 【v438 I-19】かぎかっこ付きの曲名（「ドライブ デート 都内」）を「」で囲んだときに二重にしない（画面に出す文と詳しい行）
+    text: tidyDoubleQuotes(answer.text),
+    details: Array.isArray(answer.details) ? answer.details.map(tidyDoubleQuotes) : answer.details,
     frame,
     actions,
     sources: topLevel ? deriveAnswerSources(answer, frame) : [],

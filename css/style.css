@@ -22700,3 +22700,32 @@ button.search-mode-tab:active {
   margin-top: 6px;
   font-size: 0.85rem;
 }
+
+/* 【v438 I-11】データが無い人に出す「データを入れる画面へ」（js/dataImportPrompt.js）。案内の文のすぐ下・押しやすい大きさ */
+.data-import-prompt {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 8px 0 10px;
+  text-align: center;
+}
+.data-import-prompt-text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: #6b4a5e;
+}
+.data-import-prompt-button {
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 2px solid #ff6fa3;
+  border-radius: 999px;
+  background: #fff;
+  color: #c2185b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.data-import-prompt-button:active {
+  transform: translateY(1px);
+}

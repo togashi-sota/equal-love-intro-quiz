@@ -289,6 +289,8 @@ import {
 import { importAudioFiles, getImportedSongIds, filterSongsWithImportedAudio } from "./audioStorage.js";
 import { requestPersistentStorage } from "./storagePersistence.js";
 import { analyzeLyricsFiles, saveLyricsData, getImportedLyricsSongIds } from "./lyricsStorage.js";
+// 【v438 I-11】データが無い人に「データを入れる画面へ」のボタン（共通の部品）
+import { DATA_IMPORT_EVENT, watchDataImportMessages, showDataImportPrompt, hideDataImportPrompt } from "./dataImportPrompt.js";
 import {
   analyzeCallDataBackupFile,
   importCallDataSongs,
@@ -390,7 +392,7 @@ import {
 } from "./newSingleAnnouncement.js";
 // 【2026-12-03新設】聖地巡礼モード（地図・一覧・メンバー別・マイ巡礼・スポットの詳細・巡礼ルート・共有リンク・写真）。
 // 起動時に読むのは小さな入口だけ。データ（約 440KB）と画面のプログラムは、［聖地巡礼］を押したとき・共有リンクで開いたときに読み込む
-import { initSeichiEntry, openSeichiSpotFromOutside, openSeichiMvFromOutside, openSeichiSearchFromOutside } from "./seichiEntry.js";
+import { initSeichiEntry, openSeichiSpotFromOutside, openSeichiMvFromOutside, openSeichiSearchFromOutside, openSeichiNearFromOutside } from "./seichiEntry.js";
 import { initPhotoStudioEntry } from "./photoStudioEntry.js";
 // 【質問AI R24】フォトスタジオを「入力済み」で開けるかの印（PHOTO_STUDIO_CREATE_READY）を、無くても壊れない形で見るため、名前空間で読む
 import * as photoStudioEntryModule from "./photoStudioEntry.js";
@@ -6172,7 +6174,9 @@ async function openSearchTarget(target) {
       await openSeichiMvFromOutside({ songId: target.songId ?? null, workId: target.workId ?? null }, { returnScreen: searchScreen });
     } else if (target.kind === "seichiSearch") {
       // 【質問AI R24】聖地巡礼のさがす（言葉・地域で絞る）
-      await openSeichiSearchFromOutside({ query: target.query ?? "", area: target.area ?? "", memberId: target.memberId ?? "" }, { returnScreen: searchScreen });
+      // 【v438 I-07】near：近くの聖地の一覧（現在地は一覧の画面で利用者が許可したときだけ。質問AI は使わない）
+      if (target.near === true) await openSeichiNearFromOutside({ returnScreen: searchScreen });
+      else await openSeichiSearchFromOutside({ query: target.query ?? "", area: target.area ?? "", memberId: target.memberId ?? "" }, { returnScreen: searchScreen });
     } else if (target.kind === "photoStudio") {
       // 【質問AI R24】推しフォトスタジオ（CONTRACTS A）。「入力済み」で開けない版では、今までどおりトップを開く
       const args = target.args ?? {};
@@ -9721,8 +9725,7 @@ initHomeScreen(document.getElementById("start-screen"), {
   openGroupCommercials: () =>
     window.dispatchEvent(new CustomEvent("app-navigate", { detail: { screen: "discography", scrollToId: "group-cm-section" } })),
   // データを追加・更新：データ管理の「最新版データを読み込む」の欄
-  openDataManagement: () =>
-    openSettingsSection([document.getElementById("data-management-section")], document.getElementById("unified-pack-import-section")),
+  openDataManagement: () => openDataImportSection(),
   // データの状態を確かめる：データ管理の「この端末のデータの状態」を開いて、すぐ確かめる
   openDataStatus: () => {
     openSettingsSection([document.getElementById("data-management-section")], document.getElementById("data-status-section"));
@@ -9921,4 +9924,28 @@ async function runDataStatusCheck() {
 document.getElementById("data-status-check-button")?.addEventListener("click", () => {
   playClickSound();
   runDataStatusCheck();
+});
+
+// 【v438 I-11】データを入れる画面（設定・データ管理の「最新版データを読み込む」の欄）。ホームの［データを追加・更新］と同じ行き先。
+// クイズ・連続再生・コールなどの「データが入っていません」の案内のボタン（js/dataImportPrompt.js）からも開く
+function openDataImportSection() {
+  openSettingsSection([document.getElementById("data-management-section")], document.getElementById("unified-pack-import-section"));
+}
+window.addEventListener(DATA_IMPORT_EVENT, () => {
+  playClickSound();
+  openDataImportSection();
+});
+// 開始できない理由・空の案内が「データを追加・更新」へ行くように言っているときだけ、その下にボタンを出す
+watchDataImportMessages([...document.querySelectorAll(".error-message"), continuousPlayEmptyMessageElement, weakSongsCountNoticeElement, document.getElementById("live-call-mode-no-lyrics-notice")]);
+// 歌詞クイズ：開始の前に分かるように、この端末に歌詞が1曲も無いときは［開始する］の上に案内とボタンを出す
+onScreenChange((screenName) => {
+  if (screenName !== "lyricsQuizSetup") return;
+  // 開いてすぐ見える所（出題数の欄の上）。貼り付く［開始する］の帯の中には入れない（設定の上に重なるため）
+  const anchor = document.querySelector("#lyrics-quiz-setup-screen fieldset");
+  getImportedLyricsSongIds()
+    .then((ids) => {
+      if (ids.length === 0 && anchor) showDataImportPrompt(anchor, { id: "lyrics-quiz-data-prompt", where: "before", text: "この端末には、まだ歌詞が入っていません（歌詞クイズには歌詞のデータが要ります）。" });
+      else hideDataImportPrompt("lyrics-quiz-data-prompt");
+    })
+    .catch(() => {});
 });

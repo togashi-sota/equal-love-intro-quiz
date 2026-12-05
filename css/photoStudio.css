@@ -697,6 +697,24 @@
   align-items: center;
   gap: 8px;
 }
+/* 【v438 I-14】比率を変えて写真のまわりにすき間ができたときの1行（横幅いっぱい・ボタンは文の後ろ） */
+.pfe-gap-hint {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.pfe-gap-hint[hidden] {
+  display: none;
+}
+/* 【v438 I-22】アプリの中に保存できない画面で、写真をスマホへ渡すボタン（共通の部品） */
+.px-phone-fallback {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  justify-items: start;
+}
 .pfe-row--zoom input[type="range"] {
   flex: 1 1 160px;
   min-width: 0;

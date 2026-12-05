@@ -13,6 +13,7 @@
 // 容量が足りないとき：書き込みは1つのまとまり（トランザクション）なので途中までは残らない。今あるものは消さない。
 // navigator.storage.persist() は呼ばない（聖地巡礼の写真と同じ扱い）。
 import { sanitizeFrameSettings } from "./photoFrameModel.js";
+import { probeBlobStorage, isStorageUnavailable, STORAGE_UNAVAILABLE_TEXT } from "./storageProbe.js";
 
 export const STUDIO_DB_NAME = "equalLovePhotoStudio";
 export const STUDIO_DB_VERSION = 2;
@@ -54,7 +55,8 @@ export function studioStoreErrorText(error) {
   if (code === "quota") return "端末の空き容量が足りないため、保存できませんでした。今までの作品はそのまま残っています。いらない作品を消すか、バックアップを書き出してから試してください。";
   if (code === "full") return `作品が多すぎるため保存できませんでした（${WORKS_MAX}件まで）。`;
   if (code === "not-found") return "この作品は見つかりませんでした（ほかの画面で消した可能性があります）。";
-  if (code === "unavailable") return "この端末のブラウザでは、アルバムに保存できません（プライベートブラウズなど）。";
+  // 【v438 I-22】環境のために写真を入れられない（プライベートブラウズなど）。何度押しても同じなので、スマホへの保存へ案内する
+  if (code === "unavailable") return `${STORAGE_UNAVAILABLE_TEXT}作っていた作品は消えていません。［スマホに保存］なら、写真アプリやファイルに残せます。`;
   if (code === "built-in") return "初めからあるアルバムは消せません（名前は変えられます）。";
   // 【v438】書いたあとに読み直して確かめられなかった（作っていた作品は画面にそのまま残っている）
   if (code === "verify") return "保存できたかを確かめられませんでした。作っていた作品はそのまま残っています。もう一度［アルバムに保存］を押してください。";
@@ -283,12 +285,17 @@ export async function openIndexedDbStudioBackend({ indexedDB = globalThis.indexe
 }
 
 // ---- 保存の決まり ----
-export function createPhotoStudioStore(backend, { now = () => Date.now(), random = Math.random } = {}) {
+// probeStorage：書き込みに失敗したときに「この環境では写真を入れられないか」を調べる（js/storageProbe.js）。
+// 端末に残る保存先（IndexedDB）のときだけ調べる。テストでは差し替えられる
+export function createPhotoStudioStore(backend, { now = () => Date.now(), random = Math.random, probeStorage = backend?.persistent ? () => probeBlobStorage() : null } = {}) {
   const write = async (ops) => {
     try {
       await backend.write(ops);
     } catch (error) {
       if (isQuotaError(error)) throw new PhotoStudioStoreError("quota", "容量が足りない");
+      // 【v438 I-22】たまたまの失敗か、環境のために入らないのか（プライベートブラウズなど）を分ける
+      const probe = probeStorage ? await probeStorage().catch(() => "unknown") : "unknown";
+      if (isStorageUnavailable(probe)) throw new PhotoStudioStoreError("unavailable", `この環境では保存できない（${probe}）`);
       throw new PhotoStudioStoreError("write", String(error?.message ?? error));
     }
   };

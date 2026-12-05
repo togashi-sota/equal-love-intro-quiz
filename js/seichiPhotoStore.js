@@ -17,6 +17,7 @@
 // どこへも送らない（Firebase のバックアップとは混ぜない）。訪問の記録（日付・メモ）は js/seichiStore.js が持つ（visitId でつなぐ）。
 // IndexedDB が使えない端末（プライベートブラウズの一部など）では、アプリを開いている間だけ覚える（persistent: false。画面で知らせる）。
 import { notifySeichiPhotosChanged } from "./seichiPhotoHooks.js";
+import { probeBlobStorage, isStorageUnavailable, STORAGE_UNAVAILABLE_TEXT } from "./storageProbe.js";
 
 export const PHOTO_DB_NAME = "equalLoveSeichiPhotos";
 export const PHOTO_DB_VERSION = 1;
@@ -47,6 +48,8 @@ export function photoStoreErrorText(error) {
   if (code === "limit") return `写真は ${PHOTOS_MAX} 枚まで保存できます。いらない写真を消してから、もう一度お試しください。`;
   if (code === "not-found") return "この写真は見つかりませんでした（ほかの画面で消した可能性があります）。";
   if (code === "invalid") return "写真の情報が正しくないため、保存できませんでした。";
+  // 【v438 I-22】環境のために写真を入れられない（プライベートブラウズなど）。もう一度を勧めない
+  if (code === "unavailable") return `${STORAGE_UNAVAILABLE_TEXT}撮った写真・選んだ写真は、スマホの写真アプリに残っています（カメラで撮った写真は、撮った画面から保存してください）。`;
   return "写真を保存できませんでした。もう一度お試しください。";
 }
 
@@ -203,7 +206,8 @@ export async function openIndexedDbPhotoBackend({ indexedDB = globalThis.indexed
 // ---- 写真の記録（保存先の上の決まり） ----
 
 // backend：上の保存先。presenceStorage：「写真がある」の印を書く所（localStorage と同じ形。無くてもよい）
-export function createSeichiPhotoStore(backend, { now = () => Date.now(), random = Math.random, presenceStorage = null, notify = notifySeichiPhotosChanged } = {}) {
+// probeStorage：書き込みに失敗したときに「この環境では写真を入れられないか」を調べる（js/storageProbe.js。端末に残る保存先のときだけ）
+export function createSeichiPhotoStore(backend, { now = () => Date.now(), random = Math.random, presenceStorage = null, notify = notifySeichiPhotosChanged, probeStorage = backend?.persistent ? () => probeBlobStorage() : null } = {}) {
   const markPresence = (hasAny) => {
     try {
       if (hasAny) presenceStorage?.setItem(PHOTO_PRESENCE_KEY, "1");
@@ -219,6 +223,8 @@ export function createSeichiPhotoStore(backend, { now = () => Date.now(), random
     } catch (error) {
       if (error instanceof SeichiPhotoStoreError) throw error;
       if (isQuotaError(error)) throw new SeichiPhotoStoreError("quota", "容量が足りない");
+      const probe = probeStorage ? await probeStorage().catch(() => "unknown") : "unknown";
+      if (isStorageUnavailable(probe)) throw new SeichiPhotoStoreError("unavailable", `この環境では保存できない（${probe}）`);
       throw new SeichiPhotoStoreError("failed", String(error?.message ?? error));
     }
   };
