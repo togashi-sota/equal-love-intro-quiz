@@ -3677,6 +3677,22 @@ function resolveFollowUp(parsed, conversation) {
       }
     }
   }
+  // 【R27】前の答えの CD（シングル）の一覧を、売上・順位で比べて選ぶ（「その中で売上が一番多かったのは？」「オリコンの順位が一番高いのは？」）
+  if (conversation.lastResultSet?.type === "work" && conversation.lastResultSet.items.length >= 2 && /売上|売り上げ|売れ|初週|セールス|ビルボード|Billboard|オリコン|順位|最高位/i.test(parsed.raw) && /一番|いちばん|最も|どっち|どちら|多|少|高|低|上|下/.test(parsed.raw) && !parsed.workIds.length) {
+    const set = conversation.lastResultSet;
+    const byRank = /順位|最高位|何位/.test(parsed.raw) && !/売上|売り上げ|売れ|セールス|枚/.test(parsed.raw);
+    const fewest = byRank ? /低|下/.test(parsed.raw) : /少/.test(parsed.raw);
+    const rows = set.items.map((entry) => ({ entry, row: CD_SALES_SINGLES.find((sales) => sales.workId === entry.id) })).map(({ entry, row }) => ({ entry, value: byRank ? row?.oriconPeak?.rank ?? null : row?.billboardFirstWeek?.copies ?? null })).filter((item) => Number.isFinite(item.value));
+    if (rows.length >= 2) {
+      const better = (a, b) => (byRank ? (fewest ? b.value - a.value : a.value - b.value) : fewest ? a.value - b.value : b.value - a.value);
+      const sorted = rows.slice().sort(better);
+      if (sorted[0].value !== sorted[1].value) {
+        const work = WORK_BY_ID.get(sorted[0].entry.id);
+        const label = byRank ? `オリコン週間の最高順位が${fewest ? "一番低い" : "一番高い"}` : `Billboard JAPAN の初週売上が${fewest ? "一番少ない" : "一番多い"}`;
+        return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "resultPick", { text: `${label}のは、${sorted[0].entry.label}です（${byRank ? `${sorted[0].value}位` : `${sorted[0].value.toLocaleString("ja-JP")}枚`}）。`, details: [`比べた作品：${rows.length}作（${set.label}）`], subjectWorkId: work?.workId ?? null, refs: work ? [{ type: "work", id: work.workId }] : [], contextNote: `前の答えの一覧（${set.label}）を、${byRank ? "オリコン週間の最高順位" : "Billboard JAPAN の初週売上"}で比べました。`, evidence: [{ label: "CD の売上・順位の記録", checkedAt: CD_SALES_CHECKED_AT ?? null, urls: [] }] }) };
+      }
+    }
+  }
   // 【R27】前の答えの曲（2〜6曲）の「それぞれのセンター」「センターはそれぞれ誰」：1曲ずつ答える（文の頭の「それぞれ」でなくても）
   const eachCenter = /それぞれ|各曲|1曲ずつ|一曲ずつ/.test(parsed.raw) && /センター/.test(parsed.raw) && /誰|だれ|教えて|[？?]$/.test(parsed.raw) && !parsed.songIds.length && !parsed.memberIds.length && !MEMBER_ATTRIBUTE_WORDS.test(parsed.raw.replace(/センター/g, "")) ? recentSongPool(conversation) : [];
   const statedEach = /([0-9]+|[二三四五六])曲/.exec(parsed.raw.normalize("NFKC"))?.[1];
@@ -3728,7 +3744,8 @@ function resolveFollowUp(parsed, conversation) {
   const lastTurn = (conversation.dialog?.turns ?? []).find((turn) => turn.status === QA_STATUS.ANSWER) ?? null;
   const dayRaw = parsed.raw.normalize("NFKC");
   // 【R18】前の答えの日にライブがあり、「会場はどこ？」とだけ聞かれた：その日のライブの会場
-  if (lastTurn?.answerDate && !parsed.entities.length && normalizeTerm(dayRaw).length <= 12 && /会場|どこで(やっ|開催)|場所は/.test(dayRaw)) {
+  // 【R27】「その曲のMVの撮影場所は？」は MV の撮影地（ライブの会場ではない）
+  if (lastTurn?.answerDate && !parsed.entities.length && normalizeTerm(dayRaw).length <= 12 && /会場|どこで(やっ|開催)|場所は/.test(dayRaw) && !/MV|ミュージックビデオ|撮影|ロケ|聖地/i.test(dayRaw)) {
     const date = lastTurn.answerDate;
     const lives = LIVE_EVENTS.filter((event) => event.startDate <= date && date <= (event.endDate ?? event.startDate));
     const venues = [...new Set(lives.flatMap((event) => (event.venues ?? []).filter((venue) => !venue.date || venue.date === date).map((venue) => venue.name)).filter(Boolean))];

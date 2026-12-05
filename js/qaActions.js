@@ -375,10 +375,12 @@ const NAV_PHRASES = [
   /どこで(見|確認|チェック|でき|わかる|分かる)[^、。？?]*/g,
 ];
 const FACT_ASK = /何|なに|なん(て|の|で|曲|県|か所|人|回)|どこ|どれ|どっち|どちら|いつ|誰|だれ|いくつ|ある[？?]|あるの|あった[？?]|なの[？?]|なんだ|ですか|[るたい]の[？?]|って[？?]|か[？?]$|教えて|知りたい|(て(い)?る|た|る|い|だ|かな|っけ)[？?]\s*$/;
+// 【R27】「その曲のMVの撮影場所は？」「公開日は？」：事実の名詞＋「は？」で終わる質問も、事実を聞いている
+const FACT_NOUN_ASK = /(撮影場所|撮影地|ロケ地|場所|会場|日付|日にち|公開日|発売日|センター|出身|誕生日|血液型|身長)(は|って)[？?]*$/;
 export function asksFactBeyondNavigation(rawText) {
   let text = String(rawText ?? "").normalize("NFKC");
   NAV_PHRASES.forEach((pattern) => (text = text.replace(new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`), " ")));
-  return FACT_ASK.test(text);
+  return FACT_ASK.test(text) || FACT_NOUN_ASK.test(text.trim());
 }
 export function answerNavigationRequest(question, base, { parsed = null, before = null, today = null } = {}) {
   const text = String(question || parsed?.raw || "").normalize("NFKC");

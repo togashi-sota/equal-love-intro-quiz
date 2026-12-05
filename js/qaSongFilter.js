@@ -462,6 +462,13 @@ export function answerSalesConditions(parsed, today) {
   }
   // オリコン1位（「2024年以前に出たシングルで、オリコン週間1位になったもの」「オリコン週間1位を取ったシングルは？」）
   if (oricon && /1位|一位|頂点|首位/.test(raw) && !/初めて|最初|何作|何枚|何回|いくつ/.test(raw) && /シングル|作品|曲|もの|どれ/.test(raw)) {
+    // 【R27】「1位を逃した」「1位になれなかった」「1位を取れなかった」：1位ではなかったもの（順位が登録されているものだけ）
+    const missed = /(1位|一位|頂点|首位)(を|に|は|には)?(逃|取れ(なかった|て(い)?ない)|なれ(なかった|て(い)?ない)|なら(なかった|ない)|届かなかった|じゃない|ではない|以外|取って(い)?ない|獲得して(い)?ない|獲れなかった)/.test(raw);
+    if (missed) {
+      const misses = pool.filter((entry) => Number.isFinite(peak(entry)) && peak(entry) !== 1);
+      if (!misses.length) return make("notFound", "salesConditions", { reason: "noData", text: `${periodLabel}シングルで、オリコン週間1位を逃したものは登録されていません。`, evidence });
+      return make("answer", "salesConditions", { handled: ["negation"], text: `${periodLabel}シングルで、オリコン週間1位にならなかった（最高位が2位以下）のは${misses.length}作です：${misses.map((entry) => `「${entry.work.title}」`).join("・")}。`, details: misses.map((entry) => `${label(entry.work)}（${fmt(entry.work.releaseDate)}発売・最高${peak(entry)}位）`), resultSet: makeResultSet("work", `${periodLabel}オリコン週間1位を逃したシングル`, misses.map((entry) => ({ type: "work", id: entry.work.workId, label: `${label(entry.work)}`, date: entry.work.releaseDate, search: normalizeTerm(entry.work.title) })), "asc"), evidence });
+    }
     const hits = pool.filter((entry) => peak(entry) === 1);
     if (!hits.length) return make("notFound", "salesConditions", { reason: "noData", text: `${periodLabel}シングルで、オリコン週間1位になったものは登録されていません。`, evidence });
     return make("answer", "salesConditions", { text: `${periodLabel}シングルで、オリコン週間1位になったのは${hits.length}作です：${hits.map((entry) => `「${entry.work.title}」`).join("・")}。`, details: hits.map((entry) => `${label(entry.work)}（${fmt(entry.work.releaseDate)}発売）`), resultSet: makeResultSet("work", `${periodLabel}オリコン週間1位のシングル`, hits.map((entry) => ({ type: "work", id: entry.work.workId, label: `${label(entry.work)}`, date: entry.work.releaseDate, search: `${entry.work.title}` })), "asc"), evidence });
