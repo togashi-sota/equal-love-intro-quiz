@@ -92,8 +92,15 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelec
   // 【v437 海外・本人の指示 2026-12-05】地図は世界まで動かせる（いちばん引いて zoom 1。海外のピンまで指で動かして行ける。
   // zoom 2 だと、スマホの幅ではアメリカとヨーロッパのピンが一度に入らなかった）。
   // 日付変更線をまたいで動かしたときは、ピンのある元の世界へ戻す（worldCopyJump。太平洋を越えてアメリカへ行ってもピンが出る）
-  const map = L.map(container, { zoomControl: true, attributionControl: true, worldCopyJump: true, minZoom: 1, maxZoom: 18 });
+  const map = L.map(container, { zoomControl: true, attributionControl: true, worldCopyJump: true, minZoom: 1, maxZoom: 18, inertiaMaxSpeed: 1500 });
   map.setView(JAPAN_CENTER, JAPAN_ZOOM);
+  // 【v437 海外】強くなぞったときの惰性（指を離したあとの滑り）で、日付変更線を何周もこえて「ピンの無い別の世界」まで行くことがある
+  // （worldCopyJump はなぞっている間だけ戻す。WebKit で経度 -927 まで行き、地図が空に見えた）。動き終わったら、同じ場所の元の世界へ戻す。
+  // 惰性の速さにも上限（inertiaMaxSpeed：Leaflet の初期値は上限なし）を付けて、ひとなぞりで何周も滑らないようにする
+  map.on("moveend", () => {
+    const center = map.getCenter();
+    if (Math.abs(center.lng) > 180) map.setView(map.wrapLatLng(center), map.getZoom(), { animate: false });
+  });
   const tiles = L.tileLayer(OSM_TILE_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION });
   let loadedTiles = 0;
   let failedTiles = 0;

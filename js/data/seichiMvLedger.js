@@ -1,5 +1,6 @@
 // 聖地巡礼モードの「MV の台帳」：＝LOVE の曲ごとに、公式 MV の有無と、撮影地の調べの状態を持つ（≠ME・≒JOY の曲は入れない）。
 // 【作り方】調査担当 S1・S2 の下書きの ledger を検証役が確かめて書いた（C:\EqualLove-seichi-research\v2\verify\merge.mjs・ledger.json）。
+// 【海外の直し（2026-12-05）】海外の撮影地を聖地のデータに足した曲（natsumatope・be-selfish）の locationResearch・checkedAt・note を、検証役の版のとおりに直した（tools/seichi/merge-overseas.mjs）。
 // 【v5 の直し（2026-12-05）】ヒロインズを not-found → found（御殿場市フィルムコミッションのロケ支援実績。C:\EqualLove-seichi-research\v5-verify\VERIFY.md）。確認日（checkedAt）は v4 と同じく変えていない。
 // mv            : "official"＝公式 YouTube に MV がある／"none"＝MV が無い（根拠のあるときだけ）／"unknown"＝分からない・公式 YouTube に無い
 // locationResearch : "found"＝データに入れた撮影地がある／"partial"＝一部の場面だけ／"not-found"＝調べたが分からない／"not-applicable"＝実写の撮影地が無い（アニメなど）・MV が無い
@@ -480,9 +481,9 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=Y1Bboo5KXL4",
     "publishedAt": "2023-06-19",
-    "locationResearch": "not-applicable",
-    "checkedAt": "2026-12-03",
-    "note": "海外（フィリピン・セブ島など）で撮影された MV です（国内の聖地の対象外）"
+    "locationResearch": "found",
+    "checkedAt": "2026-12-05",
+    "note": "フィリピンのセブ島・マクタン島・ナルスアン島・カオハガン島で撮影された MV です（公式の説明欄）。空港の場面はマクタン・セブ国際空港（エンドロールの撮影協力）。ほかの場面が島の中のどこかは公式には書かれていません"
   },
   {
     "songId": "dakaratote",
@@ -732,9 +733,9 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=suf7S4AKdmY",
     "publishedAt": "2022-08-25",
-    "locationResearch": "not-applicable",
-    "checkedAt": "2026-12-03",
-    "note": "海外（韓国）で撮影された MV です（国内の聖地の対象外）"
+    "locationResearch": "found",
+    "checkedAt": "2026-12-05",
+    "note": "韓国で2日間撮影された MV です（公式の説明欄）。撮影した都市・スタジオは公表されていません"
   },
   {
     "songId": "sukitte-ienakatta",

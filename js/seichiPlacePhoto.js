@@ -94,7 +94,8 @@ export function spotPhotoCreditText(photo) {
 }
 
 // 場所の写真の要素。size：card ／ preview ／ hero。読み込めないときは fallback（種類の絵）に差し替える
-export function spotPhotoElement(photo, { size = "card", fallback = { tone: "other", icon: "pin" }, onFallback = null, alt = null } = {}) {
+// badgeText：札の文字（【v437 海外】島・都市・国までしか分からない場所は「島の写真」など。撮影の場面の写真と誤解されないように）
+export function spotPhotoElement(photo, { size = "card", fallback = { tone: "other", icon: "pin" }, onFallback = null, alt = null, badgeText = null } = {}) {
   const box = document.createElement("span");
   box.className = `seichi-spot-photo seichi-spot-photo--${size}`;
   box.dataset.visual = "spot-photo";
@@ -114,8 +115,9 @@ export function spotPhotoElement(photo, { size = "card", fallback = { tone: "oth
   box.append(img);
   const mark = document.createElement("span");
   const period = spotPhotoPeriodNote(photo);
-  mark.className = `seichi-spot-photo-badge${period ? " is-period" : ""}`;
-  mark.textContent = period || "写真";
+  mark.className = `seichi-spot-photo-badge${period ? " is-period" : ""}${badgeText ? " is-wide" : ""}`;
+  mark.textContent = period || badgeText || "写真";
+  if (badgeText) box.dataset.wide = "true";
   box.append(mark);
   return box;
 }

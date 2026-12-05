@@ -103,7 +103,7 @@ export function spotPlaceText(spot) {
 
 // 広い範囲の情報の言い方の頭（撮影地・会場・場所）。kinds：その場所の登場の種類（mv・live など）
 const SHOOTING_CATEGORIES = new Set(["mv-location", "shooting-location", "tv-location", "youtube-location"]);
-const SHOOTING_KINDS = new Set(["mv", "youtube", "tv", "drama", "ad", "magazine"]);
+const SHOOTING_KINDS = new Set(["mv", "youtube", "tv", "drama", "ad"]); // 雑誌（取材・訪問の記事）は撮影ではない
 const VENUE_CATEGORIES = new Set(["live-venue", "event-venue", "exhibition"]);
 export function wideAreaPrefix(spot, kinds = []) {
   const list = [...kinds];
@@ -116,7 +116,9 @@ export function wideAreaPrefix(spot, kinds = []) {
 export function wideAreaText(spot, kinds = []) {
   if (!isWideAreaSpot(spot)) return "";
   const area = spotAreaName(spot);
-  const place = spot.placeLevel === "country" ? area : spot.city || spot.name || area;
+  // 島・地域・都市は、その場所そのものの名前（「セブ島」「明洞」「パリ」。「（市内）」などの添え書きは外す）。city は州・市などの住所の欄なので使わない
+  const ownName = String(spot.name ?? "").replace(/（[^）]*）/g, "").trim();
+  const place = spot.placeLevel === "country" ? area : ownName || spot.city || area;
   const where = place && area && place !== area ? `${place}（${area}）` : place || area;
   return `${wideAreaPrefix(spot, kinds)}：${where}※${WIDE_UNKNOWN_TEXTS[spot.placeLevel]}`;
 }
