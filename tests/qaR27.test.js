@@ -141,6 +141,19 @@ function runSetAndNameTests() {
   assertEqual(youngest.intent, "salesRecord", "R27 人を言い表す言葉：最年少メンバーを名前にして答える");
   assertEqual(askOne("最年長メンバーを教えてください").intent, "ageRank", "R27 人を言い表す言葉：その言葉そのものを聞く質問は置きかえない");
   assertEqual(askOne("19thと20th、ビルボードの初週売上が多かったのはどっち？").intent, "compareTwo", "R27 番号：名詞の無い番号は CD の言葉があればシングル");
+  // 「最後に〜した表題曲」・「（人）の出身県で撮影されたMV」・CD の一覧を売上で比べる・「1位を逃した」
+  const maikaTitles = SONGS.filter((song) => song.category === CATEGORY.TITLE_TRACK && song.center.includes("佐々木舞香")).sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
+  const last = askOne("佐々木舞香が最後にセンターをした表題曲は？");
+  assertEqual([last.intent, last.text.includes(maikaTitles.at(-1).title)], ["resultPick", true], "R27 最後に：曲の一覧から発売日が一番新しい曲");
+  assertEqual(askOne("とくべチュ、してを初めてテレビで歌った番組は？").intent, "musicTvOfSong", "R27 最後に・初めて：番組を聞く質問は曲を選ばない");
+  const home = askOne("諸橋沙夏の出身県で撮影されたMVは？");
+  assertEqual([home.intent, home.text.includes(memberByName("諸橋沙夏").birthplace)], ["seichiReverse", true], "R27 出身県：人の出身の県に置きかえて答え直す");
+  const sales = askFlow(["2024年に出たシングルは？", "その中で売上が一番多かったのは？"]);
+  assertEqual(sales[1].intent, "resultPick", "R27 一覧：CD の一覧を初週売上で比べて選ぶ");
+  const missed = askOne("2020年以降のシングルで、オリコン週間1位を逃したものは？");
+  assertEqual([missed.intent, /ならなかった/.test(missed.text)], ["salesConditions", true], "R27 否定：「1位を逃した」は1位ではなかったもの");
+  const mvPlace = askFlow(["8周年のツアーのIGアリーナ公演の2日目の1曲目は？", "その曲のMVの撮影場所は？"]);
+  assertEqual(mvPlace[1].intent, "mvPlace", "R27 続き：「その曲のMVの撮影場所は？」はライブの会場にしない");
   // 曲の条件：MV があるか・並べた人の否定
   const none = SONGS.filter((song) => mvStatusOf(song.id) === "none" && song.category === CATEGORY.TITLE_TRACK);
   const noMv = askOne("MVがない表題曲は？");
