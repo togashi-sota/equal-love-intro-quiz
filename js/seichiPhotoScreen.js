@@ -1615,7 +1615,7 @@ async function renderAlbum(args) {
   }
 
   if (photos.length === 0) {
-    put(content, h("p", { class: "seichi-empty", text: spotId ? "この場所の写真はまだありません。上の［カメラで撮る］［写真を追加］で保存できます。" : "写真はまだありません。場所のページの［写真を撮る・保存する］で保存すると、ここに並びます。" }));
+    put(content, h("p", { class: "seichi-empty", text: spotId ? "この場所の写真はまだありません。上の［カメラで撮る］［写真を追加］で保存できます。" : "写真はまだありません。場所のページの［写真を撮る・保存］で保存すると、ここに並びます。" }));
     if (!spotId) put(content, h("p", { class: "seichi-note", text: "公式の写真や、比べるために選んだ写真は、アルバムに自動では入りません。" }));
     return;
   }

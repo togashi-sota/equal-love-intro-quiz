@@ -2350,7 +2350,7 @@ function renderMyPanel() {
         albumAvailable ? "アルバムを開く" : "アルバム（準備中）",
       ),
     ),
-    h("p", { class: "seichi-note", text: "写真は、場所のページの［写真を撮る・保存する］から保存します。保存した写真はここに並びます。" }),
+    h("p", { class: "seichi-note", text: "写真は、場所のページの［写真を撮る・保存］から保存します。保存した写真はここに並びます。" }),
   );
   if (typeof photo?.countAllPhotos === "function") {
     Promise.resolve(photo.countAllPhotos())

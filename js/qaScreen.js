@@ -394,7 +394,10 @@ function buildDisclaimer() {
   const about = el("details", "qa-about");
   about.id = "qa-about";
   const summary = el("summary", "qa-about-summary");
-  summary.append(el("span", "qa-about-short", QA_DISCLAIMER_SHORT), el("span", "qa-about-more", "くわしく"));
+  // 狭い画面で2行になるときは、文の切れ目（。の後）で折り返す
+  const short = el("span", "qa-about-short");
+  QA_DISCLAIMER_SHORT.split("。").filter(Boolean).forEach((part, index, parts) => short.append(el("span", "qa-about-part", index < parts.length - 1 ? `${part}。` : part)));
+  summary.append(short, el("span", "qa-about-more", "くわしく"));
   about.append(summary, el("p", "qa-disclaimer", QA_DISCLAIMER));
   return about;
 }

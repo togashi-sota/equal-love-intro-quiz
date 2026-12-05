@@ -99,6 +99,9 @@
   flex: 1 1 auto;
   min-width: 0;
 }
+.qa-about-part {
+  display: inline-block;
+}
 .qa-about-more {
   flex: none;
   color: #6a55c9;
