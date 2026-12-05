@@ -504,12 +504,36 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       return { photoId, added: true };
     },
     // photoIdMap：バックアップの中の写真の id → この端末の id
+    // 【v438】動画の作品も戻せる（動画が先に戻っているときだけ。動画の入っていない v1 の .json では今までどおり戻さない）
     async restoreWork(meta, thumb, photoIdMap = new Map()) {
       const clean = sanitizeWorkMeta({ ...meta, photoIds: (meta?.photoIds ?? []).map((id) => photoIdMap.get(id) ?? "") });
-      if (!clean || clean.kind === "video" || !isBlob(thumb)) return "skipped";
+      if (!clean || !isBlob(thumb)) return "skipped";
       if (await backend.get("works", clean.workId)) return "exists";
+      if (clean.kind === "video" && !(await backend.get("videos", clean.videoId))) return "skipped";
       for (const photoId of clean.photoIds) if (!(await backend.get("photos", photoId))) return "skipped";
       await write([{ store: "works", put: { ...clean, thumb } }]);
+      return "added";
+    },
+    // 【v438】動画を戻す（足すだけ。同じ id の動画があれば足さない）。戻り値："added" ／ "exists" ／ "skipped"
+    async restoreVideo(meta, blob, poster = null) {
+      if (!meta || !ID_PATTERN.test(meta.videoId ?? "") || !isBlob(blob) || blob.size === 0) return "skipped";
+      if (await backend.get("videos", meta.videoId)) return "exists";
+      await write([
+        {
+          store: "videos",
+          put: {
+            videoId: meta.videoId,
+            blob,
+            type: String(meta.type || blob.type || "video/mp4").slice(0, 60),
+            size: blob.size,
+            width: toSize(meta.width),
+            height: toSize(meta.height),
+            duration: Number.isFinite(meta.duration) ? meta.duration : 0,
+            poster: isBlob(poster) ? poster : null,
+            createdAt: isTime(meta.createdAt) ? meta.createdAt : now(),
+          },
+        },
+      ]);
       return "added";
     },
     async restoreAlbum(album) {

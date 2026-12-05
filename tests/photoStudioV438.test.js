@@ -14,6 +14,7 @@ import {
 import { defaultFrameSettings } from "../js/photoFrameModel.js";
 import { importFilesToAlbum, importResultText } from "../js/photoStudioImport.js";
 import { createPhotoStudioStore, createMemoryStudioBackend, studioStoreErrorText } from "../js/photoStudioStore.js";
+import { crc32Update, crc32OfBlob, buildStoredZip, readStoredZip, planZipBackup, buildZipPart, inspectZipBackups, restoreZipBackups } from "../js/photoStudioZipBackup.js";
 import { describeStorageUsage, persistenceText, formatSize, collectStorageUsage } from "../js/storageUsage.js";
 
 function memoryStorage() {
@@ -95,8 +96,47 @@ async function runStorageTests() {
   }
 }
 
+async function runZipBackupTests() {
+  console.log("--- v438 動画も入るバックアップ（.zip） ---");
+  const digits = new TextEncoder().encode("123456789");
+  assertEqual([crc32Update(0, digits).toString(16), (await crc32OfBlob(new Blob([digits]))).toString(16)], ["cbf43926", "cbf43926"], "CRC-32（決まりの値）・少しずつ読んでも同じ");
+  const zipBlob = await buildStoredZip([{ name: "a.txt", blob: new Blob(["あいう"]) }, { name: "dir/b.bin", blob: new Blob([new Uint8Array([1, 2, 3, 4])]) }]);
+  const read = await readStoredZip(zipBlob);
+  assertEqual([read.size, await read.get("a.txt").text(), (await read.get("dir/b.bin").arrayBuffer()).byteLength], [2, "あいう", 4], "ZIP を作って、目次から中身を切り出せる");
+  assertEqual(await readStoredZip(new Blob(["not a zip"])), null, "ZIP でなければ読まない");
+  // 写真の作品2つ＋動画の作品1つ
+  const src = createPhotoStudioStore(createMemoryStudioBackend());
+  const jpeg = (n) => new Blob([new Uint8Array(1000 + n).fill(n)], { type: "image/jpeg" });
+  const add = (n) => src.addWork({ title: `作品${n}`, albumId: "live" }, [{ blob: jpeg(n), thumb: jpeg(n + 50), width: 10, height: 10, hash: `s-zip-${String(n).padStart(4, "0")}` }], { thumb: jpeg(n + 90), thumbWidth: 10, thumbHeight: 10 });
+  await add(1);
+  await add(2);
+  await src.addVideoWork({ title: "動画", albumId: "live", duration: 3 }, { blob: new Blob([new Uint8Array(5000).fill(7)], { type: "video/mp4" }), type: "video/mp4", width: 320, height: 180, duration: 3, poster: jpeg(9) }, { thumb: jpeg(8), thumbWidth: 10, thumbHeight: 10 });
+  const plan = await planZipBackup(src);
+  assertEqual([plan.works, plan.photos, plan.videos, plan.parts.length], [3, 2, 1, 1], "中身の一覧（作品・写真・動画）");
+  const small = await planZipBackup(src, { partLimit: 3000 });
+  assertEqual([small.parts.length >= 2, small.parts.every((part) => part.works.length >= 1)], [true, true], "大きいときは分ける（どのファイルも作品を持つ）");
+  const files = [];
+  for (let i = 0; i < small.parts.length; i += 1) files.push(new File([await buildZipPart(small, i)], `part${i + 1}.zip`, { type: "application/zip" }));
+  const dest = createPhotoStudioStore(createMemoryStudioBackend());
+  const inspected = await inspectZipBackups(files, dest);
+  assertEqual([inspected.ok, inspected.newWorks, inspected.existingWorks, inspected.newBytes > 5000], [true, 3, 0, true], "戻す前の確認：新しく足す数・必要な空き");
+  const result = await restoreZipBackups(inspected, dest);
+  const works = await dest.listWorks();
+  const video = works.find((work) => work.kind === "video");
+  assertEqual([result.worksAdded, result.photosAdded, result.videosAdded, result.failed.length, (await dest.getVideo(video?.videoId))?.size], [3, 2, 1, 0, 5000], "写真・動画・作品が戻る（動画の大きさも同じ）");
+  const again = await restoreZipBackups(await inspectZipBackups(files, dest), dest);
+  assertEqual([again.worksAdded, again.photosAdded, again.videosAdded, (await dest.listWorks()).length], [0, 0, 0, 3], "もう一度戻しても増えない（やり直せる）");
+  // 1つ目のファイルだけ：その中の作品だけ戻る（それだけで戻せる）
+  const partial = createPhotoStudioStore(createMemoryStudioBackend());
+  const one = await restoreZipBackups(await inspectZipBackups([files[0]], partial), partial);
+  assertEqual([one.failed.length, one.worksAdded === small.parts[0].works.length], [0, true], "分けたファイルは1つだけでも戻せる");
+  const wrong = await inspectZipBackups([new File([zipBlob], "x.zip")], dest);
+  assertEqual([wrong.ok, wrong.errors.length], [false, 1], "ほかの ZIP は戻さない（理由を出す）");
+}
+
 export async function runPhotoStudioV438Tests() {
   runDesignTests();
   await runImportVerifyTests();
   await runStorageTests();
+  await runZipBackupTests();
 }

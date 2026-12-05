@@ -2353,3 +2353,24 @@ body.has-mini-player .ps-select-bar {
 #ps-import-retry {
   align-self: flex-start;
 }
+
+/* 【v438】バックアップ：分けたファイルごとの行 */
+.ps-backup-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ps-backup-part {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff7fb;
+}
+.ps-backup-part-title {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+}

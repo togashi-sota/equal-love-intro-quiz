@@ -1267,77 +1267,159 @@ async function renderAlbumManager(slot) {
   );
 }
 
-// ---- バックアップ・復元（写真・作品・アルバム・ストーリー。動画は入らない） ----
+// ---- バックアップ・復元（【v438】写真・動画・作品・アルバム・ストーリー。大きいときは分けて、ファイルごとに保存） ----
 async function renderBackup() {
   const content = ui.ctx.elements.content;
   const token = ui.renderToken;
   const studio = await store();
-  const works = await studio.listWorks();
+  const zip = await import("./photoStudioZipBackup.js");
+  const { formatSize } = await import("./storageUsage.js");
+  let plan;
+  try {
+    plan = await zip.planZipBackup(studio);
+  } catch (error) {
+    if (stillCurrent(token)) put(content, h("p", { class: "ps-status is-error", text: studioStoreErrorText(error) }));
+    return;
+  }
   if (!stillCurrent(token)) return;
-  const videoCount = works.filter((work) => work.kind === "video").length;
+  const totalBytes = plan.parts.reduce((sum, part) => sum + part.bytes, 0);
+  const partList = h("div", { class: "ps-backup-parts", id: "ps-backup-parts" });
   const exportStatus = h("p", { class: "ps-status", role: "status", id: "ps-backup-export-status" });
-  const restoreStatus = h("div", { class: "ps-message-slot", role: "status", "aria-live": "polite", id: "ps-backup-restore-status" });
-  const exportButton = h("button", {
-    type: "button",
-    class: "ps-button",
-    id: "ps-backup-export",
-    text: "バックアップを書き出す",
-    onclick: async () => {
-      exportButton.disabled = true;
-      exportStatus.textContent = "ファイルを作っています…";
+  // 1つのファイル：［作る］（中身を確かめながらつなぐ）→［保存する］（iPhone は共有シート。押してすぐ開くように、作ってから押す）
+  const partRow = (part, index) => {
+    const status = h("p", { class: "ps-status", id: `ps-backup-part-status-${index + 1}` });
+    let built = null;
+    const button = h("button", { type: "button", class: "ps-button ps-button--small", id: `ps-backup-part-${index + 1}`, text: plan.parts.length > 1 ? `${index + 1}つ目を作る` : "バックアップを作る" });
+    button.addEventListener("click", async () => {
+      button.disabled = true;
       try {
-        const backup = await import("./photoStudioBackup.js");
-        const built = await backup.buildStudioBackupBlob(studio, { onProgress: ({ done, total }) => (exportStatus.textContent = `写真を入れています（${done}／${total}）…`) });
-        const result = await deliverImage(built.blob, { fileName: backup.studioBackupFileName() });
-        exportStatus.className = `ps-status${result.method === "failed" ? " is-error" : " is-ok"}`;
-        exportStatus.textContent =
-          result.method === "failed"
-            ? "書き出せませんでした。"
-            : `${result.method === "shared" ? "共有シートを開きました" : result.method === "cancelled" ? "共有シートを閉じました（保存していません）" : "ダウンロードを始めました"}：写真 ${built.photoCount}枚・作品 ${built.workCount}件${built.videoWorks > 0 ? `（動画の作品 ${built.videoWorks}件は入っていません）` : ""}。`;
+        if (!built) {
+          status.className = "ps-status";
+          status.textContent = "作っています（写真・動画を確かめています）…";
+          const blob = await zip.buildZipPart(plan, index, { onProgress: ({ done, total }) => (status.textContent = `作っています… ${Math.round((done / Math.max(1, total)) * 100)}%`) });
+          built = { blob, name: zip.zipPartFileName(index, plan.parts.length) };
+          status.textContent = `できました（${formatSize(blob.size)}）。［保存する］で端末のファイルへ。`;
+          button.textContent = "保存する";
+          button.disabled = false;
+          return;
+        }
+        const result = await deliverImage(built.blob, { fileName: built.name });
+        status.className = `ps-status${result.method === "failed" ? " is-error" : " is-ok"}`;
+        status.textContent =
+          result.method === "shared"
+            ? `共有シートでの操作が終わりました（${built.name}）。「ファイルに保存」を選んだときは、ファイルアプリで確かめてください。`
+            : result.method === "cancelled"
+              ? "共有シートを閉じました（保存していません）。もう一度［保存する］を押せます。"
+              : result.method === "downloaded"
+                ? `ダウンロードを始めました（${built.name}）。ファイル・ダウンロードの中を確かめてください。`
+                : "保存できませんでした。もう一度［保存する］を押してください。";
       } catch (error) {
-        exportStatus.className = "ps-status is-error";
-        exportStatus.textContent = "バックアップを作れませんでした（端末のメモリーが足りない可能性があります）。";
+        status.className = "ps-status is-error";
+        status.textContent = "作れませんでした（端末の空きやメモリーが足りない可能性があります）。もう一度押すと、やり直します。";
+        built = null;
+        button.textContent = plan.parts.length > 1 ? `${index + 1}つ目を作る` : "バックアップを作る";
       }
-      exportButton.disabled = false;
-    },
-  });
-  const restoreInput = h("input", { type: "file", accept: "application/json,.json", class: "ps-file-input", id: "ps-backup-file", "aria-label": "バックアップのファイルを選ぶ" });
+      button.disabled = false;
+    });
+    return h(
+      "div",
+      { class: "ps-backup-part", dataset: { part: String(index + 1) } },
+      h("p", { class: "ps-backup-part-title", text: `${plan.parts.length > 1 ? `${index + 1}／${plan.parts.length}：` : ""}作品 ${part.works.length}件・写真 ${part.photos.length}枚・動画 ${part.videos.length}本・約 ${formatSize(part.bytes)}` }),
+      button,
+      status,
+    );
+  };
+  partList.replaceChildren(...plan.parts.map(partRow));
+  const restoreStatus = h("div", { class: "ps-message-slot", role: "status", "aria-live": "polite", id: "ps-backup-restore-status" });
+  const restoreInput = h("input", { type: "file", accept: ".zip,application/zip,application/json,.json", multiple: true, class: "ps-file-input", id: "ps-backup-file", "aria-label": "バックアップのファイルを選ぶ" });
   restoreInput.addEventListener("change", async () => {
-    const file = restoreInput.files?.[0];
+    const files = [...(restoreInput.files ?? [])];
     restoreInput.value = "";
-    if (!file) return;
-    restoreStatus.replaceChildren(h("p", { class: "ps-status", text: "読み込んでいます（今の作品は消しません）…" }));
-    const backup = await import("./photoStudioBackup.js");
-    try {
-      const result = await backup.restoreStudioBackup(file, studio);
-      restoreStatus.replaceChildren(
-        h("p", {
-          class: "ps-status is-ok",
-          id: "ps-backup-restored",
-          text: `戻しました：作品 ${result.worksAdded}件・写真 ${result.photosAdded}枚${result.albumsAdded ? `・アルバム ${result.albumsAdded}` : ""}${result.storiesAdded ? `・ストーリー ${result.storiesAdded}` : ""}。すでにあった ${result.worksSkipped}件・${result.photosSkipped}枚は足していません（重ねて作らない）。`,
-        }),
-        result.videoWorksNotIncluded > 0 ? h("p", { class: "ps-note", text: `このファイルには動画が入っていません（動画の作品 ${result.videoWorksNotIncluded}件は戻りません）。` }) : null,
-      );
-    } catch (error) {
-      restoreStatus.replaceChildren(h("p", { class: "ps-status is-error", text: backup.studioBackupErrorText(error) }));
+    if (files.length === 0) return;
+    restoreStatus.replaceChildren(h("p", { class: "ps-status", text: "中身を確かめています（まだ何も変えていません）…" }));
+    const jsonFiles = files.filter((file) => /\.json$/i.test(file.name) || file.type === "application/json");
+    const zipFiles = files.filter((file) => !jsonFiles.includes(file));
+    const results = [];
+    // v437 までの .json：今までどおり（足すだけ）
+    if (jsonFiles.length > 0) {
+      const backup = await import("./photoStudioBackup.js");
+      for (const file of jsonFiles) {
+        try {
+          const result = await backup.restoreStudioBackup(file, studio);
+          results.push(h("p", { class: "ps-status is-ok", id: "ps-backup-restored", text: `${file.name}：作品 ${result.worksAdded}件・写真 ${result.photosAdded}枚を戻しました（すでにあった ${result.worksSkipped}件は足していません）。${result.videoWorksNotIncluded > 0 ? `このファイルには動画が入っていません（動画の作品 ${result.videoWorksNotIncluded}件）。` : ""}` }));
+        } catch (error) {
+          results.push(h("p", { class: "ps-status is-error", text: `${file.name}：${backup.studioBackupErrorText(error)}` }));
+        }
+      }
     }
+    if (zipFiles.length === 0) {
+      restoreStatus.replaceChildren(...results);
+      return;
+    }
+    const inspected = await zip.inspectZipBackups(zipFiles, studio);
+    let free = null;
+    try {
+      const estimate = await navigator.storage?.estimate?.();
+      if (Number.isFinite(estimate?.quota)) free = Math.max(0, estimate.quota - estimate.usage);
+    } catch {
+      free = null;
+    }
+    const expected = Math.max(0, ...inspected.parts.map((part) => Number(part.manifest.parts) || 1));
+    const got = new Set(inspected.parts.map((part) => part.manifest.part));
+    const tooBig = free !== null && inspected.newBytes > free;
+    const go = h("button", { type: "button", class: "ps-button", id: "ps-backup-restore-go", text: tooBig ? "それでも戻す" : "この内容で戻す", disabled: !inspected.ok || inspected.newWorks === 0 });
+    const summary = h(
+      "div",
+      { class: "ps-save-panel", id: "ps-backup-restore-summary" },
+      h("p", { class: "px-title", text: "戻す前の確認（まだ何も変えていません）" }),
+      inspected.ok ? h("p", { class: "ps-note", text: `選んだファイル：${inspected.partNumbers.join("・")}。新しく足す作品 ${inspected.newWorks}件・すでにある ${inspected.existingWorks}件（足しません）。` }) : null,
+      inspected.ok ? h("p", { class: `ps-note${tooBig ? " ps-notice ps-notice--warn" : ""}`, id: "ps-backup-restore-space", text: `必要な空き：約 ${formatSize(inspected.newBytes)}${free !== null ? `（このアプリがまだ使える量の目安：約 ${formatSize(free)}）` : "（空きの目安はこの端末では分かりません）"}${tooBig ? "。空きが足りない可能性があります。足りなくなったら途中で止まり、戻せた分は残ります。" : ""}` }) : null,
+      inspected.ok && got.size < expected ? h("p", { class: "ps-notice", id: "ps-backup-restore-missing", text: `このバックアップは ${expected}個に分かれています。いま選んだのは ${got.size}個です（選んだ分だけでも戻せます。残りはあとで選べます）。` }) : null,
+      inspected.errors.length > 0 ? h("ul", { class: "ps-import-failed" }, inspected.errors.map((item) => h("li", { text: `${item.name}：${item.reason}` }))) : null,
+      inspected.ok && inspected.newWorks === 0 ? h("p", { class: "ps-status is-ok", text: "このファイルの作品は、もう全部この端末にあります（足すものはありません）。" }) : null,
+      h("div", { class: "px-buttons" }, go, h("button", { type: "button", class: "ps-text-button", text: "やめる", onclick: () => restoreStatus.replaceChildren(...results) })),
+    );
+    const runRestore = async () => {
+      go.disabled = true;
+      const progress = h("p", { class: "ps-status", id: "ps-backup-restore-progress", text: "戻しています…（今の作品は消しません）" });
+      summary.append(progress);
+      let result;
+      try {
+        result = await zip.restoreZipBackups(inspected, studio, { onProgress: ({ done, total }) => (progress.textContent = `戻しています… ${done}／${total}`) });
+      } catch (error) {
+        result = error?.result ?? { worksAdded: 0, photosAdded: 0, videosAdded: 0, failed: [] };
+        result.stopped = true;
+      }
+      const retry = h("button", { type: "button", class: "ps-button ps-button--small", id: "ps-backup-restore-retry", text: "もう一度戻す（まだ入っていない分だけ）", onclick: () => restoreInput.click() });
+      restoreStatus.replaceChildren(
+        ...results,
+        h("p", { class: `ps-status ${result.failed.length > 0 || result.stopped ? "is-error" : "is-ok"}`, id: "ps-backup-restored", text: `戻しました：作品 ${result.worksAdded}件・写真 ${result.photosAdded}枚・動画 ${result.videosAdded}本${result.albumsAdded ? `・アルバム ${result.albumsAdded}` : ""}${result.storiesAdded ? `・ストーリー ${result.storiesAdded}` : ""}。${result.stopped ? "端末の空きが足りないため途中で止めました（戻せた分は残っています）。" : ""}` }),
+        result.failed.length > 0 ? h("ul", { class: "ps-import-failed", id: "ps-backup-restore-failed" }, result.failed.slice(0, 20).map((item) => h("li", { text: `${item.name}：${item.reason}` }))) : null,
+        result.failed.length > 0 || result.stopped ? h("p", { class: "ps-note", text: "空きを作ってから、同じファイルをもう一度選ぶと、まだ入っていない分だけが入ります。" }) : null,
+        result.failed.length > 0 || result.stopped ? retry : null,
+      );
+    };
+    go.addEventListener("click", runRestore);
+    restoreStatus.replaceChildren(...results, summary);
   });
   put(
     content,
     h(
       "section",
       { class: "ps-save-panel" },
-      h("p", { class: "px-title", text: "バックアップを書き出す" }),
-      h("p", { class: "ps-note", text: "フォトスタジオの写真・作品（フレームの設定・コラージュ）・アルバム・ストーリー・メモを、1つのファイル（.json）にします。機種変更やブラウザのデータ削除に備えて、ときどき書き出して、端末のファイル・クラウドに残してください。" }),
-      h("p", { class: "ps-notice ps-notice--warn", id: "ps-backup-video-note", text: `動画はこのファイルに入りません${videoCount > 0 ? `（いま動画の作品が ${videoCount}件あります）` : ""}。動画は、動画の画面の［元の動画を書き出す］で1本ずつ端末に戻せます。アプリに戻すときは、思い出アルバムの［＋ 追加］で動画を選ぶと、そのまま保存できます（飾りは付け直し）。元の動画は端末の写真アプリに残してください。` }),
-      exportButton,
+      h("p", { class: "px-title", text: "バックアップを作る（写真・動画・作品）" }),
+      h("p", { class: "ps-note", id: "ps-backup-summary", text: plan.works === 0 ? "まだ作品がありません。" : `中身：作品 ${plan.works}件・写真 ${plan.photos}枚（約 ${formatSize(plan.photoBytes)}）・動画 ${plan.videos}本${plan.videos > 0 ? `（約 ${formatSize(plan.videoBytes)}）` : ""}。合計 約 ${formatSize(totalBytes)}。` }),
+      plan.parts.length > 1 ? h("p", { class: "ps-notice", id: "ps-backup-split-note", text: `大きいので ${plan.parts.length}個のファイルに分けます（1つ ${formatSize(zip.PART_LIMIT_BYTES)} まで。どのファイルもそれだけで戻せます）。1つずつ作って保存してください。` }) : null,
+      plan.missing.length > 0 ? h("p", { class: "ps-notice ps-notice--warn", id: "ps-backup-missing", text: `写真・動画が見つからないため入らない作品：${plan.missing.slice(0, 5).join("、")}${plan.missing.length > 5 ? ` ほか${plan.missing.length - 5}件` : ""}` }) : null,
+      h("p", { class: "ps-note", text: "ファイル（.zip）は、端末のファイル・クラウドに残してください。写真・動画は、ファイルの中の photos・videos からも取り出せます。このアプリはどこにも送りません。" }),
+      plan.works > 0 ? partList : null,
       exportStatus,
     ),
     h(
       "section",
       { class: "ps-save-panel" },
       h("p", { class: "px-title", text: "バックアップから戻す" }),
-      h("p", { class: "ps-note", text: "足すだけです。今の作品は消さず、同じ写真・同じ作品は重ねて作りません。聖地巡礼のバックアップは、聖地巡礼の「バックアップ・復元」から戻してください。" }),
+      h("p", { class: "ps-note", text: "足すだけです。今の作品は消さず、同じ写真・動画・作品は重ねて作りません。分けたファイルは、まとめて選べます。前の版の .json のバックアップも戻せます。聖地巡礼のバックアップは、聖地巡礼の「バックアップ・復元」から。" }),
       h("label", { class: "ps-button ps-button--ghost ps-file-button" }, "ファイルを選んで戻す", restoreInput),
       restoreStatus,
     ),
