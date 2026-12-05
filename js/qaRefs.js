@@ -262,6 +262,9 @@ export function resolveRefFollowUp(parsed, conversation, today) {
     if (!found) return null;
     const ids = found.refs.map((ref) => ref.id).filter((id) => MEMBER_BY_ID.has(id));
     if (!ids.length) return null;
+    // 【R27】「その2人」と人数を言ったのに、指せる人の数が違う（前のターンの外れで一覧が残った）：別の人たちを指しているので、置きかえない
+    // 少ないとき・2倍以上多いときだけ止める（少し多いときは、答えの人と話題の人がまざっているだけのことが多いので今までどおり）
+    if (anaphor.number === "plural" && wantedCount >= 2 && (ids.length < wantedCount || ids.length >= wantedCount * 2)) return null;
     const names = ids.map(nameOf);
     const note = `前の答えの${names.length <= 4 ? names.join("・") : `${names.length}人`}について答えています。`;
     const rest = raw.slice(anaphor.index + anaphor.phrase.length);

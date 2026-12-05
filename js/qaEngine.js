@@ -3621,6 +3621,17 @@ function resolveFollowUp(parsed, conversation) {
       if (perf) return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "performanceWhen", { text: `${formatQaDate(perf.date)}の${perf.title}${perf.dayLabel ? `（${perf.dayLabel}）` : ""}${perf.venue ? `（${perf.venue}）` : ""}です。`, subjectPerfId: perf.id, subjectDate: perf.date, refs: [{ type: "date", id: perf.date }], contextNote: "前の答えの公演について答えています。" }) };
     }
   }
+  // 【R27】「その1998年生まれの2人は、それぞれ出身どこ？」：前の人の一覧を、「それぞれ」の前の条件で絞ってから、1人ずつ同じことを聞く
+  const eachAfter = /^(.{2,30}?)[、,\s]*(それぞれ|1人ずつ|一人ずつ|各自)(の|は|って)?[、,\s]*(.{2,})$/.exec(parsed.raw.normalize("NFKC").trim());
+  if (eachAfter && conversation.lastResultSet?.type === "member" && MEMBER_ATTRIBUTE_WORDS.test(eachAfter[4]) && !parsed.memberIds.length) {
+    const set = conversation.lastResultSet;
+    const op = detectResultOp(`その中で${eachAfter[1].replace(/^(じゃあ|では|あと)?[、,\s]*(その|この)/, "")}は？`, set, { memberIds: [], year: null, hasOtherEntity: false });
+    const narrowed = op && (op.terms?.length || op.dateCompare || op.year) ? applyResultOp(set, op).items : set.items;
+    // 生まれ年（「1998年生まれの」）：その年に生まれた人
+    const bornYear = /((?:19|20)\d{2})年生まれ/.exec(eachAfter[1])?.[1];
+    const picked = (bornYear ? set.items.filter((entry) => String(entry.date ?? "").startsWith(bornYear)) : narrowed).map((entry) => entry.id).filter((id) => nameOf(id));
+    if (picked.length >= 1 && picked.length <= 6) return { kind: "map", items: picked.map((id) => ({ id, name: nameOf(id), text: `${nameOf(id)}の${eachAfter[4]}` })), note: `前の答えの一覧（${set.label}）の${picked.map(nameOf).join("・")}について、1人ずつ答えています。` };
+  }
   // 【R18】「それぞれの配信日は？」：前の答えの一覧（曲・人、6件まで）の1件ずつに同じことを聞いてまとめる
   const eachAsk = /^(じゃあ|では)?[、,\s]*(それぞれ|各曲|1曲ずつ|一曲ずつ|1人ずつ|一人ずつ)(の|は|って)[、,\s]*(.{2,})$/.exec(parsed.raw.normalize("NFKC").trim());
   if (eachAsk && ["song", "member"].includes(conversation.lastResultSet?.type) && conversation.lastResultSet.items.length >= 2 && conversation.lastResultSet.items.length <= 6) {
@@ -3901,6 +3912,18 @@ function resolveFollowUp(parsed, conversation) {
     const replaced = base.replace(/(\d{1,2})番目に/, `${rank}番目に`).replace(/一番|いちばん|最も|もっとも/, `${rank}番目に`).replace(/最年長/, `${rank}番目に年上`).replace(/最年少/, `${rank}番目に若い`).replace(/に(に)+/g, "に");
     if (replaced !== base && rank >= 2) return { kind: "rewrite", texts: [replaced], note: `前の質問（${rankTurn.question}）の${rank}番目を答えています。` };
   }
+  // 【R27】「逆に一番少ないのは？」「逆は？」：前の質問の「一番〜」を反対の言葉にして聞き直す
+  const reverseAsk = /^(じゃあ|では|なら)?[、,\s]*(逆に|反対に|逆は|反対は)/.exec(parsed.raw.normalize("NFKC").trim());
+  if (reverseAsk && conversation.lastQuestion && !parsed.entities.length) {
+    const previous = conversation.lastQuestion.normalize("NFKC");
+    const PAIRS = [["最年長", "最年少"], ["多い", "少ない"], ["多く", "少なく"], ["高い", "低い"], ["新しい", "古い"], ["早い", "遅い"], ["早く", "遅く"], ["年上", "年下"], ["長い", "短い"], ["大きい", "小さい"]];
+    const pair = PAIRS.find(([a, b]) => previous.includes(a) || previous.includes(b));
+    if (pair && /一番|いちばん|最も|もっとも|最年|多い|少ない|方|ほう|どっち|どちら/.test(previous)) {
+      const [a, b] = pair;
+      const swapped = previous.includes(a) ? previous.split(a).join(" ").split(b).join(a).split(" ").join(b) : previous.split(b).join(a);
+      if (swapped !== previous) return { kind: "rewrite", texts: [swapped], note: `前の質問（${conversation.lastQuestion}）の反対（${previous.includes(a) ? b : a}）を答えています。` };
+    }
+  }
   // 【R16】年の入れ替え（「2024年のライブ」→「2025年は？」「じゃあ去年は？」）：前の質問の年だけを入れ替える
   const bareYear = /^(じゃあ|じゃ|では|なら|あと)?[、,\s]*((20\d{2})年|今年|去年|昨年|一昨年|来年)(の|は|って|も|なら)*(どう|は)?[？?]?$/.exec(parsed.raw.normalize("NFKC").trim());
   if (bareYear && conversation.lastQuestion && /(20\d{2})年|今年|去年|昨年|一昨年|来年/.test(conversation.lastQuestion)) {
@@ -4022,7 +4045,8 @@ function resolveFollowUp(parsed, conversation) {
     const otherYear = Boolean(yearInRaw && show && !String(show.startDate ?? "").startsWith(yearInRaw) && !String(show.endDate ?? "").startsWith(yearInRaw));
     const namesOther = otherYear || (named.length > 0 && !named.some((entry) => entry.key === show?.key));
     if (show && !namesOther) {
-      const bareDay = dayAsked(raw) && raw.replace(/DAY\s*[12]|[12一二]日目|最終日|初日|昼公演|夜公演|のほう|の方|は|って|[？?\s]/gi, "").length <= 1;
+      // 【R27】「じゃあ2日目は？」「なら初日のほうは？」：頭のつなぎの言葉も外して、日の言葉だけかを見る
+      const bareDay = dayAsked(raw) && raw.replace(/^(じゃあ|じゃ|では|なら|それなら|あと|で|ちなみに)[、,\s]*/, "").replace(/DAY\s*[12]|[12一二]日目|最終日|初日|昼公演|夜公演|のほう|の方|は|って|[？?、,\s]/gi, "").length <= 1;
       const videoFollow = asksShowVideo(raw) || (["showVideo", "liveVideos", "countdown"].includes(conversation.lastIntent) && /いつ|発売日|何日|どの曲|収録|入って/.test(raw));
       // 曲順の一部（何曲目・アンコールなど）を答えたあとの「2日目は？」は、前の質問の日だけを入れ替える（下の 0e）
       const swapDay = bareDay && conversation.lastPerfId && /曲目|最後|ラスト|アンコール|本編|ユニット|メドレー|何曲|オープニング|初披露|一発目/.test(conversation.lastQuestion ?? "");
@@ -4061,7 +4085,9 @@ function resolveFollowUp(parsed, conversation) {
     const previous = conversation.lastQuestion.normalize("NFKC");
     const replaced = /(DAY\s*[12]|[12一二]日目|最終日|初日)/i.test(previous) ? previous.replace(/(DAY\s*[12]|[12一二]日目|最終日|初日)/i, dayWord) : `${previous} ${dayWord}`;
     const own = stripFollowUpLead(parsed.raw).replace(/(DAY\s*[12]|[12一二]日目|最終日|初日)/i, "").replace(/のほう|の方|ほう/g, "").replace(/^[のはって]+/, "").replace(/[？?]$/, "").trim();
-    const texts = own.length >= 2 ? [`${setlistPerformanceTitle(conversation.lastPerfId)}の${dayWord}の${own}`] : [replaced];
+    // 【R27】前の質問にライブの名前が無い（「2日目の最後の曲は？」→「じゃあ1日目は？」）ときは、前の公演のライブの名前を頭に足す
+    const replacedWithShow = /ライブ|公演|コンサート|周年|ツアー|ANNIVERSARY|LIVE|TOUR|フェス|武道館|アリーナ|スタジアム|ドーム/i.test(replaced) ? replaced : `${setlistPerformanceTitle(conversation.lastPerfId)}の${replaced}`;
+    const texts = own.length >= 2 ? [`${setlistPerformanceTitle(conversation.lastPerfId)}の${dayWord}の${own}`] : [replacedWithShow];
     return { kind: "rewrite", texts, note: `前の質問の公演の${dayWord}について答えています。` };
   }
   // 0c. セトリの続き（「アンコールは？」「1曲目は？」）

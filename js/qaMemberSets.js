@@ -7,6 +7,7 @@
 // 1つずつの「記録の言い方」は、記録の索引（js/qaRecords.js）で記録に決める。どれか1つでも決まらなければ答えない（条件の一部だけで答えない）。
 import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
 import { findRecordsInText, qaRecords } from "./qaRecords.js";
+import { makeResultSet, memberItems } from "./qaResultSet.js";
 
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
 const nameOf = (id) => MEMBER_BY_ID.get(id)?.name ?? id;
@@ -58,7 +59,8 @@ const listText = (ids) => ids.map((id) => `${nameOf(id)}${MEMBER_BY_ID.get(id)?.
 // 詳しくには、答えでない人の名前を並べない（記録の名前だけ）
 // 使った記録は refs にも残す（次の「どこの球場？」「それはいつ？」が、その記録を指せるように）
 const REF_TYPE = { activity: "activity", groupActivity: "activity", commercial: "commercial", voice: "voice", stage: "stage" };
-const answerOf = (intent, ids, text, groups) => ({ ...base, intent, text, answerMemberIds: ids, answerCount: ids.length, details: groups.flatMap((group) => group.records).slice(0, 6).map((record) => `使った記録：${record.title}`), refs: [...ids.map((id) => ({ type: "member", id })), ...groups.flatMap((group) => group.records).slice(0, 8).map((record) => ({ type: REF_TYPE[record.type] ?? record.type, id: record.id }))], sourceRecords: sourcesOf(...groups) });
+// 【R27】答えの人たちを一覧（resultSet）にもする（次の「その中で2001年以降に生まれた人は？」で絞れるように）
+const answerOf = (intent, ids, text, groups) => ({ ...base, intent, text, answerMemberIds: ids, answerCount: ids.length, resultSet: ids.length >= 2 ? makeResultSet("member", `${groups.map((group) => group.label).join("・")}のメンバー`, memberItems(ids.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean)), "given") : null, details: groups.flatMap((group) => group.records).slice(0, 6).map((record) => `使った記録：${record.title}`), refs: [...ids.map((id) => ({ type: "member", id })), ...groups.flatMap((group) => group.records).slice(0, 8).map((record) => ({ type: REF_TYPE[record.type] ?? record.type, id: record.id }))], sourceRecords: sourcesOf(...groups) });
 // 最後の「〜しているメンバーは？」の部分が、人を聞く言い方だけか（「〜メンバーで一番背が高いのは」「〜をした球場は」は、ほかのことを聞いている）
 const MEMBER_TAIL = /^(に|で|を|の|が|も)?[、,\s]*(参加|入って|入った|出て|出た|選ばれ|出演|声で出て|起用|就任|担当|務め|やって|やった|した|して)?[^、。？?]{0,10}?(メンバー|人|子|方)(たち)?(を|は|って|が)?(全員|全部|みんな)?(誰|だれ)?(と誰)?(か)?(教えて|知りたい|いる|いますか|挙げて)?(\?|？|。)?$/;
 // 1つの記録の言い方に、ほかの条件（年・日付・場所・一番・前の話）が入っていないか
