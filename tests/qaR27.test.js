@@ -1,6 +1,7 @@
 // 【2026-12-05新設・R27】質問AI：会話の中の1つの外れ（答えの種類が違う続き・指す言葉・一覧の中を記録で比べる）と、
 //   作成者が違う言い回し（集合の言い方の順番・名前だけの呼び方・人を言い表す言葉・名詞の無い番号）を、仕組みとして読むためのテスト。
-//   質問は開発担当が自分で作った言い方（評価の集の問題文ではない）。答えの値は、テストの中でデータから計算する。
+//   質問の多くは開発担当が作った言い方。開発用の集（第16・22・24・25・26集A／第24・25集B）の問題文をそのまま・少し変えて使ったものもある
+//   （id は C:/EqualLove-ai-lab/r27/R27_NOTES.md の 8 章。確かめ用の第26集B・封をした第27集の問題は入れていない）。答えの値は、テストの中でデータから計算する。
 import { answerQuestion, createQaConversation } from "../js/qaEngine.js";
 import { setQaNewsProvider } from "../js/qaNewsBridge.js";
 import { setYoutubeAppearanceSnapshotForTest } from "../js/youtubeAppearanceData.js";
