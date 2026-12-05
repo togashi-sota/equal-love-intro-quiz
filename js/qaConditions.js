@@ -527,7 +527,9 @@ export function answerByConditions(parsed, today) {
   }
   // 2a. ユニット曲・ソロ曲（「佐々木舞香と野口衣織の2人のユニット曲ってある？」「いおりのソロ曲」「野口衣織が歌ってる2人組のユニット曲」）：歌唱メンバーの登録で
   const unitAsked = /ソロ曲|ソロの曲|ソロで歌|ユニット曲|ユニットの曲|2人組|二人組|ふたり組|3人組|三人組/.test(raw) || (memberIds.length >= 2 && /ユニット|2人で歌|ふたりで歌|二人で歌|で歌ってる曲|が歌ってる曲/.test(raw));
-  if (memberIds.length >= 1 && !hasSong && unitAsked && !/センター|ライブ|公演|コンサート|セトリ/.test(raw)) return answerUnitSongs(memberIds, raw, period);
+  // 【R27】「AかBが歌ってる」「どちらか」は和（集合の読み方に任せる。両方が歌う曲にしない）
+  const orMembers = memberIds.length >= 2 && (/どちらか|どっちか|いずれか/.test(raw) || MEMBERS.some((member) => memberIds.includes(member.id) && new RegExp(`${member.name}(さん|ちゃん)?か[、,\s]`).test(raw)) || /[^\s、,]か[、,\s]*[^\s、,]+(が|の)(歌|参加|入って)/.test(raw) && !/と/.test(raw.split(/が|の/)[0] ?? ""));
+  if (memberIds.length >= 1 && !hasSong && unitAsked && !orMembers && !/センター|ライブ|公演|コンサート|セトリ/.test(raw)) return answerUnitSongs(memberIds, raw, period);
   // 2c. 期間 × Wセンター（「今年出た曲でWセンターなのはどれ？」）
   if (!memberIds.length && !hasSong && period && /Wセンター|ダブルセンター|センターが(2人|二人|ふたり)/.test(raw)) {
     const list = SONGS.filter((song) => (song.center ?? []).length === 2 && song.releaseDate >= period.from && song.releaseDate <= period.to).sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
