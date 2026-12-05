@@ -215,6 +215,8 @@
     import { runSeichiOverseasTests } from "./tests/seichiOverseas.test.js"; // 【v437 海外】海外の聖地
     // 【2026-12-05 v437 総点検】担当をまたぐ所（質問AI の案内から聖地巡礼へ・戻る1回・アルバムの石垣）
     import { runIntegrationAuditTests } from "./tests/integrationAudit.test.js";
+    // 【2026-12-05 v437 仕上げ】総点検の提案 1〜9（訪問をおすすめしない場所・最近追加された情報・ふり返り・前回のデザイン・押す所など）
+    import { runV437PolishTests } from "./tests/v437Polish.test.js";
     // 【2026-12-03新設】推しフォトスタジオ・写真フレーム（共通の部品・保存・画面・聖地巡礼からの入口）
     import { runPhotoStudioTests } from "./tests/photoStudio.test.js";
     // 【第2段階】コラージュ・アルバムの整理・バックアップ・動画（動くフォトカード）・推し活ストーリー・見本の写真
@@ -723,6 +725,7 @@
     await runSeichiOverseasTests();
     // 【2026-12-05 v437 総点検】担当をまたぐ所の直し
     await runIntegrationAuditTests();
+    await runV437PolishTests();
     const { passCount, failCount, failedDetails } = printSummary();
 
     const summaryElement = document.getElementById("test-summary");

@@ -89,7 +89,9 @@ export function analyzePhotoTone(image, { size = 24 } = {}) {
     canvas.width = 0;
     canvas.height = 0;
     const brightness = light / count;
-    return { brightness, saturation: saturation / count, dark: brightness < 0.32, bright: brightness > 0.62 };
+    // 【v437 仕上げ】暗いの境を 0.32 → 0.36 に。手元の写真（images\commons の10枚）で、ライブ会場の写真は 0.15〜0.33、
+    // 昼の景色・会場の外観は 0.43〜0.67 だった（0.33 の客席の写真が「暗い」に入らず、景色と同じ扱いになっていた）
+    return { brightness, saturation: saturation / count, dark: brightness < 0.36, bright: brightness > 0.62 };
   } catch {
     return null;
   }
@@ -119,8 +121,11 @@ export function recommendDesigns({ template = "", source = "", collage = false, 
   const context = [];
   if (collage) context.push("matome");
   // 写真の明るさから：暗い（ライブ会場）→ ライブ参戦記念・ステージライト。明るい → 推しメンカード・ピンク
+  // 【v437 仕上げ】中くらい（昼の景色・会場の外観に多い）は、チケットの形（ライブ参戦記念）で始めず、推しメンカードを先に（ライブ参戦記念は2番目のおすすめ）。
+  // 明るさを測れなかったときだけ、今までどおりライブ参戦記念から
   if (tone?.dark) context.push("live", "stage");
   else if (tone?.bright) context.push("oshicard", "pink");
+  else if (tone) context.push("oshicard", "live");
   else context.push("live", "oshicard");
   if (hasOshi) context.push("oshicard");
   context.push("pink", "film");
