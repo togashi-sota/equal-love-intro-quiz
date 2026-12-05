@@ -101,8 +101,8 @@ export function decisionLineFor(key, state, now = new Date()) {
 async function copyText(text) {
   try {
     if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
+      // 許可の確認などで返事が来ない端末でも、1秒で「コピーできなかった（文字で見せる）」に切り替える
+      return await Promise.race([navigator.clipboard.writeText(text).then(() => true), new Promise((resolve) => setTimeout(() => resolve(false), 1000))]);
     }
   } catch (error) {
     // コピーできない端末・設定（下で文字を見せる）

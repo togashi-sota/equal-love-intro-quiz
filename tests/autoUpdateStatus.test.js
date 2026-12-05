@@ -100,8 +100,8 @@ export async function runAutoUpdateStatusTests() {
   assertEqual(decisionLineFor("news:90001", "verified", NOW), '{ "key": "news:90001", "state": "verified", "decidedOn": "2027-03-10" },', "判断の1行：decisions.json にそのまま貼れる形（日付は日本時間の今日）");
   select.value = "on-hold";
   content.querySelector('[data-feed-key="news:90001"] .auto-status-copy').click();
-  await new Promise((resolve) => setTimeout(resolve, 50));
   const copied = content.querySelector(".auto-status-copied");
+  for (let wait = 0; wait < 30 && copied.hidden; wait += 1) await new Promise((resolve) => setTimeout(resolve, 50));
   assertEqual([copied.hidden, copied.textContent.includes('"key": "news:90001", "state": "on-hold"')], [false, true], "画面：［判断の行をコピー］で選んだ判断の1行を出す（コピーできない端末でも文字で見せる）");
   const links = [...content.querySelectorAll("a")].map((link) => [link.className, link.target, link.rel]);
   assertEqual(links.every(([, target, rel]) => target === "_blank" && rel.includes("noopener")), true, "画面：出典・GitHub へのリンクは新しいタブ（noopener）");
