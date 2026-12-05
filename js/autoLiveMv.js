@@ -201,10 +201,24 @@ export function findNewMvVideos({ videos = [], knownIds = new Set() }) {
     .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
 }
 
+// 【2026-12-05 v438】＝LOVE 公式チャンネル（@equallove_。曲の MV はここにある）の新しい動画。
+// data/youtube-appearances.json の officialChannel（毎日の手順が最新の50本の ID・題・公開日だけを入れる。同じ30日の期限）。
+// 出演図鑑（videos）とは混ぜない。無い・形が違うときは空
+const VIDEO_ID = /^[\w-]{11}$/;
+export function officialChannelVideosOf(data) {
+  const list = data?.officialChannel?.videos;
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((video) => video && VIDEO_ID.test(String(video.id)) && typeof video.title === "string" && video.title && /^\d{4}-\d{2}-\d{2}$/.test(String(video.publishedAt ?? "")))
+    .slice(0, 60)
+    .map((video) => ({ id: video.id, title: video.title.slice(0, 200), publishedAt: video.publishedAt, kind: "video" }));
+}
+
 // MV 図鑑の欄（出すものが無い・データが期限切れ／無いときは null）
 export function buildAutoMvSection(snapshot, songs, ledger) {
   if (!snapshot || snapshot.state !== YOUTUBE_DATA_STATE.READY) return null;
-  const videos = findNewMvVideos({ videos: snapshot.videos ?? [], knownIds: knownMvVideoIds(songs, ledger) }).filter((video) => !isAutoFeedKeyHidden(autoMvKey(video.id)));
+  const pool = [...(snapshot.videos ?? []), ...officialChannelVideosOf(snapshot.data).filter((video) => !(snapshot.videos ?? []).some((other) => other.id === video.id))];
+  const videos = findNewMvVideos({ videos: pool, knownIds: knownMvVideoIds(songs, ledger) }).filter((video) => !isAutoFeedKeyHidden(autoMvKey(video.id)));
   if (videos.length === 0) return null;
   const section = el("section", "auto-feed-section auto-mv-section");
   section.dataset.autoMv = "true";
