@@ -54,6 +54,11 @@ export function initSeichiEntry(d) {
     d.playClickSound?.();
     openSeichiFromHome({ view: "works" });
   });
+  // 【v438】近くの聖地（現在地から近い順の写真つきの一覧）へ直接（押したときだけ現在地を1回使う。保存・送信しない）
+  d.elements.homeNearLink?.addEventListener("click", () => {
+    d.playClickSound?.();
+    openSeichiFromHome({ view: "near" });
+  });
   d.elements.homeMyLink?.addEventListener("click", () => {
     d.playClickSound?.();
     openSeichiFromHome({ tab: "my" });

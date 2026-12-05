@@ -6609,6 +6609,7 @@ initSeichiEntry({
     homeLink: document.getElementById("seichi-home-link"),
     homeBadge: document.getElementById("home-seichi-count"),
     homeMvLink: document.getElementById("seichi-home-mv"),
+    homeNearLink: document.getElementById("seichi-home-near"), // 【v438】近くの聖地（現在地から近い順の一覧）へ直接
     homeMyLink: document.getElementById("seichi-home-my"),
   },
   photoElements: {

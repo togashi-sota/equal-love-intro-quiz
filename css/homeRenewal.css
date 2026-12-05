@@ -2477,6 +2477,13 @@
   width: 20px;
   height: 20px;
 }
+/* 【v438】近くの聖地（いちばん使う入口）：横いっぱい・少し強い色 */
+.home-seichi-sub--near {
+  grid-column: 1 / -1;
+  border-color: #f3b3cf;
+  background: #fff0f6;
+  color: #c2255c;
+}
 @media (max-width: 359px) {
   .home-seichi-hero {
     padding-left: 12px;

@@ -508,7 +508,10 @@ function renderCompare(args) {
   );
   if (ui.compare.moreOpen) more.open = true;
   more.addEventListener("toggle", () => {
-    if (ui.compare) ui.compare.moreOpen = more.open;
+    if (!ui.compare || ui.compare.moreOpen === more.open) return;
+    ui.compare.moreOpen = more.open;
+    // 【v438 軽く】開いたら中の写真を作る・閉じたら外す（閉じている間は写真をデコードしない）
+    renderCompareStage();
   });
   // この場面を再現する：手順（①〜⑤）が上、比べる枠はその下。参考写真と比べる：比べる枠がいちばん上
   if (ui.compare.recreate) put(content, slots, board, saveBox, more);
@@ -1004,6 +1007,9 @@ function paneStyle(state, maxHeightVh) {
 
 function layerElement(role, slot) {
   const layer = h("div", { class: `seichi-cmp-layer seichi-cmp-layer--${role}`, dataset: { layer: role } });
+  // 【v438 軽く】［詳しく比べる］が閉じている間は、中の写真（img）を作らない。上の大きな枠と同じ写真（長い辺 2048px）を
+  // 見えない所でもう2枚デコードしていた（12MP の写真2枚で 4枚・約 12.6MP 分 → 2枚・約 6.3MP 分）。開いたときに作り、閉じたら外す
+  if (slot?.url && !ui.compare?.moreOpen) return layer;
   if (slot?.url) put(layer, h("img", { src: slot.url, alt: role === "mine" ? "自分の写真" : "比べる写真", draggable: "false" }));
   else put(layer, h("span", { class: "seichi-cmp-placeholder", text: role === "mine" ? (slot?.loading ? "読み込んでいます…" : "自分の写真") : slot?.loading ? "読み込んでいます…" : "比べる写真" }));
   return layer;
