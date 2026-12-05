@@ -162,10 +162,10 @@ function runDesignChoiceTests() {
   assertEqual([all.length, new Set(all.map((item) => item.frameId)).size, all.some((item) => item.frameId === "matome")], [10, 10, false], "v437 おすすめ：1枚の写真では「推し活まとめ」以外を1回ずつ並べる");
   assertEqual(all.filter((item) => item.badge === "おすすめ").length, 3, "v437 おすすめ：おすすめの印は3つ");
   assertEqual(recommendDesigns({ template: "seichi-card" })[0], { frameId: "seichi", badge: "おすすめ" }, "v437 おすすめ：呼んだ所が決めたデザインが最初");
-  assertEqual(recommendDesigns({ source: "seichi", last: { frameId: "film" } }).slice(0, 2).map((item) => item.frameId), ["seichi", "film"], "v437 おすすめ：聖地巡礼の写真は「聖地巡礼の記念」→ 前回のデザイン");
+  assertEqual(recommendDesigns({ source: "seichi", last: { frameId: "film" } }).slice(0, 2).map((item) => item.frameId), ["seichi", "card"], "v438 おすすめ：聖地巡礼の写真は「聖地巡礼の記念」→ 汎用のおすすめ（用途の無い記録は使わない）");
   assertEqual(recommendDesigns({ last: { frameId: "card", use: "free" } })[0], { frameId: "card", badge: "前回" }, "v437 おすすめ：毎日使う人は前回のデザインから（印つき。【v437 仕上げ】同じ用途〈ここでは決まった形の無い飾り方〉のとき）");
-  assertEqual(recommendDesigns({ tone: { dark: true } })[0].frameId, "live", "v437 おすすめ：暗い写真（ライブ会場）はライブ参戦記念");
-  assertEqual(recommendDesigns({ tone: { bright: true } })[0].frameId, "oshicard", "v437 おすすめ：明るい写真は推しメンカード");
+  assertEqual(recommendDesigns({ tone: { dark: true } }).slice(0, 2).map((item) => item.frameId), ["pink", "stage"], "v438 おすすめ：暗い写真でもチケットにしない（汎用のピンク → ステージライト）");
+  assertEqual(recommendDesigns({ tone: { bright: true } })[0].frameId, "pink", "v438 おすすめ：明るい写真も推しメンカードにしない（汎用のピンク）");
   assertEqual(recommendDesigns({ collage: true })[0].frameId, "matome", "v437 おすすめ：2〜4枚は推し活まとめ");
   const tone = analyzePhotoTone(solidImage(40, 40, "#101010"));
   assertEqual([tone.dark, analyzePhotoTone(solidImage(40, 40, "#f8f8f8")).bright], [true, true], "v437 おすすめ：写真の明るさを測る");
@@ -397,7 +397,7 @@ async function runScreenTests() {
     // CONTRACTS A：ライブの情報から「ライブ参戦記念」を入力済みで開く → 写真を選ぶ → すぐ完成 → ［保存］1回 → ［戻る］で呼んだ画面へ
     assertEqual(normalizeOpen("create", { source: "evil", template: "nope", photo: { kind: "x" }, fields: null }), { mode: "create", args: { source: "home", template: null, fields: {}, photo: null } }, "v437 CONTRACTS A：おかしな値は使わない");
     openPhotoStudioScreen("create", { source: "live", template: "live-card", fields: { liveTitle: "テスト公演", venue: "テスト会場", date: "2024-09-07", liveId: "live-test" } }, { from: "liveHistory" });
-    assertEqual([getPhotoStudioUiStateForTest().stack, elements.title.textContent], [["create"], "ライブ参戦記念を作る"], "v437 CONTRACTS A：写真を選ぶ画面（スタジオのトップを下に置かない）");
+    assertEqual([getPhotoStudioUiStateForTest().stack, elements.title.textContent], [["create"], "ライブの思い出を残す"], "v437 CONTRACTS A：写真を選ぶ画面（スタジオのトップを下に置かない）");
     const createInput = elements.content.querySelector("#ps-create-pick");
     const transfer = new DataTransfer();
     transfer.items.add(new File([await imageBlob(900, 600, "#202020")], "live.jpg", { type: "image/jpeg" }));

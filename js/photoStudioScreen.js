@@ -14,22 +14,23 @@
 // 元の写真は変えない（作品はフレームの設定を別に持つ）。書き出しは canvas で描き直す（撮影データなし）。共有は押したときだけ。
 import { getSharedPhotoStudioStore, studioStoreErrorText, hashBlob, cleanTags, WORK_TITLE_MAX, WORK_EVENT_MAX, WORK_MEMO_MAX, WORK_PLACE_MAX } from "./photoStudioStore.js";
 import { processPhotoFile, decodeImage, photoErrorText } from "./seichiPhotoImage.js";
-import { createFrameEditor, loadMembersForPicker } from "./photoFrameEditor.js";
 import { renderFrameThumb, renderFramePreview, exportFramedImage, loadFrameFonts, renderCollageThumb, renderCollagePreview, exportCollageImage } from "./photoFrameRender.js";
 import { createExportPanel, canShareImages, SNS_RULE_NOTE, deliverImage } from "./photoExport.js";
 import { PHOTO_STUDIO_FEATURES } from "./photoStudioFeatures.js";
 import { creditsBlock, designShowcase } from "./photoStudioSamples.js";
 import { h, put, photoPickButton, lineIcon, ICONS } from "./photoDom.js";
 import { formatFrameDate, frameById, defaultFrameSettings } from "./photoFrameModel.js";
-import { readPhotoTakenDate } from "./photoExif.js";
 // 【v437 総点検】聖地巡礼の写真から飾るとき、場所の名前を入れておくための小さな索引（起動のときに全体検索で読み込み済みのファイル）
 import { SEICHI_SEARCH_SPOTS } from "./data/seichiSearchSummary.js";
 import {
   recommendDesigns,
   initialDesignSettings,
-  loadLastDesign,
-  saveLastDesign,
-  clearLastDesign,
+  loadDesignMemory,
+  rememberDesign,
+  forgetDesign,
+  useOfFrame,
+  USE_LABELS,
+  USE_START_FRAME,
   loadOshiProfile,
   analyzePhotoTone,
   frameIdForTemplate,
@@ -37,7 +38,40 @@ import {
   albumForSettings,
   workFieldsFromSettings,
 } from "./photoStudioDesigns.js";
-import { renderAlbumView, closeWorkViewer } from "./photoStudioAlbum.js";
+// 【v438】トップを出すのに要らない部品（編集 55KB・アルバム 32KB・撮影日の読み取り 5KB）は、使うときに読む。
+// トップを出したあと、手の空いたときに先に読んでおく（写真を選んだときに待たない。4G・5G でもトップが早く出る）
+let editorModulePromise = null;
+let albumModule = null;
+let albumModulePromise = null;
+function loadEditorModule() {
+  if (!editorModulePromise) editorModulePromise = import("./photoFrameEditor.js").catch((error) => {
+    editorModulePromise = null;
+    throw error;
+  });
+  return editorModulePromise;
+}
+function loadAlbumModule() {
+  if (!albumModulePromise) albumModulePromise = import("./photoStudioAlbum.js").then((module) => (albumModule = module)).catch((error) => {
+    albumModulePromise = null;
+    throw error;
+  });
+  return albumModulePromise;
+}
+const loadMembersForPicker = () => loadEditorModule().then((module) => module.loadMembersForPicker());
+const readPhotoTakenDate = (file) => import("./photoExif.js").then((module) => module.readPhotoTakenDate(file)).catch(() => null);
+// 全画面の写真（アルバムの部品が作る）を閉じる。アルバムをまだ読んでいなければ、開いている全画面は無い
+function closeWorkViewer() {
+  return albumModule ? albumModule.closeWorkViewer() : false;
+}
+// 手の空いたときに先読み（失敗しても、使うときにもう一度読む）
+function prefetchLater() {
+  const run = () => {
+    loadEditorModule().catch(() => {});
+    loadAlbumModule().catch(() => {});
+  };
+  if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 2500 });
+  else setTimeout(run, 1200);
+}
 
 export const STUDIO_NAME = "推しフォトスタジオ";
 export const STUDIO_CONCEPT = "今日の推し活を、かわいく残そう。";
@@ -58,9 +92,9 @@ export const COLLAGE_MAX_PHOTOS = 4;
 const SEICHI_PRESENCE_KEY = "equalLoveSeichi.photos.present.v1";
 // 初めての案内を見たかどうか（1回だけ出す）・前回保存したアルバム（デザインで決まらないときの初めの値）
 export const FIRST_TIP_KEY = "equalLovePhotoStudio.firstTipSeen.v1";
-const LAST_ALBUM_KEY = "equalLovePhotoStudio.lastAlbum.v1";
 // CONTRACTS A：呼んだ所の名前（戻り先・初めのおすすめに使う）
-const SOURCES = ["seichi", "live", "qa", "album", "home"];
+// 【v438 ⑧】goods（グッズ図鑑）・member（メンバーのページ）を足した（用途で始まりのデザインが決まる）
+const SOURCES = ["seichi", "live", "goods", "member", "qa", "album", "home"];
 
 function storageGet(key) {
   try {
@@ -274,14 +308,13 @@ function render() {
 
 function titleFor(top) {
   if (top.mode === "decorate" && (top.args?.files || top.args?.collage)) return "写真を並べる";
-  if (top.mode === "create") {
-    const frameId = frameIdForTemplate(top.args?.template ?? "");
-    return frameId ? `${frameById(frameId).label}を作る` : "写真を選ぶ";
-  }
+  if (top.mode === "create") return CREATE_TITLES[designUseOf(top.args?.template ?? "", top.args?.source ?? "")] ?? "写真を選ぶ";
   return MODE_TITLES[top.mode] ?? STUDIO_NAME;
 }
 
 const stillCurrent = (token) => token === ui.renderToken;
+// 【v438 ⑧】呼んだ所から開いたときの見出し（用途で決める。前回のデザインが用途のデザインと違っても合うように）
+const CREATE_TITLES = { live: "ライブの思い出を残す", seichi: "聖地巡礼の思い出を残す", goods: "グッズの記録を残す", oshi: "推しメンの写真を残す", matome: "1日の写真をまとめる", free: "写真を選ぶ" };
 
 // ---- いちばん上 ----
 // 完成例を大きく（横にスワイプ）→ 主な操作は3つだけ → 最近の作品 → そのほか（ストーリー・聖地巡礼の写真・バックアップ）は小さく下に
@@ -296,8 +329,8 @@ function renderTop() {
     oshi: loadOshiProfile(),
     makeUseButton: (item, frame) =>
       item.photos.length >= 2
-        ? pickInput("この形で作る", { id: `ps-use-${item.frameId}`, className: "ps-showcase-use", multiple: true, onFiles: (files) => startFromFiles(files, { template: item.frameId }) })
-        : pickInput("この形で作る", { id: `ps-use-${item.frameId}`, className: "ps-showcase-use", onFiles: (files) => startFromFiles(files, { template: item.frameId }) }),
+        ? pickInput("この形で作る", { id: `ps-use-${item.frameId}`, className: "ps-showcase-use", multiple: true, onFiles: (files) => startFromFiles(files, { template: item.frameId, explicit: true }) })
+        : pickInput("この形で作る", { id: `ps-use-${item.frameId}`, className: "ps-showcase-use", onFiles: (files) => startFromFiles(files, { template: item.frameId, explicit: true }) }),
   });
   const firstTip =
     storageGet(FIRST_TIP_KEY) === "1"
@@ -355,6 +388,8 @@ function renderTop() {
     ),
     aboutStudio(),
   );
+  // 【v438】トップを出したあと、写真を選んだとき・アルバムを開いたときに使う部品を先に読んでおく
+  prefetchLater();
   // 自分の作品があれば「最近の作品」・アルバムの表紙
   store()
     .then((studio) => studio.listWorks())
@@ -399,14 +434,14 @@ function pickInput(text, { id, className, accept = "image/*", multiple = false, 
 }
 
 // 選んだファイルで始める：動画1本 → 動くフォトカード。写真1枚 → 飾る。写真2枚以上 → 並べる（4枚まで）
-function startFromFiles(files, { template = null, fields = null, source = "device", replace = false } = {}) {
+function startFromFiles(files, { template = null, fields = null, source = "device", replace = false, explicit = false } = {}) {
   storageSet(FIRST_TIP_KEY, "1");
   const images = files.filter((file) => !String(file.type).startsWith("video/"));
   const video = files.find((file) => String(file.type).startsWith("video/"));
   let next;
   if (images.length === 0 && video && PHOTO_STUDIO_FEATURES.video) next = { mode: "video", args: { file: video } };
-  else if (images.length >= 2) next = { mode: "decorate", args: { files: images, template: template ?? "matome", fields, source, mixedVideo: Boolean(video) } };
-  else next = { mode: "decorate", args: { file: images[0] ?? files[0], template, fields, source, mixedVideo: Boolean(video) && images.length > 0 } };
+  else if (images.length >= 2) next = { mode: "decorate", args: { files: images, template: template ?? "matome", fields, source, explicit, mixedVideo: Boolean(video) } };
+  else next = { mode: "decorate", args: { file: images[0] ?? files[0], template, fields, source, explicit, mixedVideo: Boolean(video) && images.length > 0 } };
   if (replace) replaceTop(next.mode, next.args);
   else push(next.mode, next.args);
 }
@@ -445,8 +480,12 @@ async function renderCreate(args) {
     if (!stillCurrent(token)) return;
     content.replaceChildren(h("p", { class: "ps-status is-error", text: "聖地巡礼の写真を読み込めませんでした。端末の写真から選んでください。" }));
   }
-  const frameId = frameIdForTemplate(args.template ?? "") || (args.source === "seichi" ? "seichi" : args.source === "live" ? "live" : "");
-  const frame = frameById(frameId || "live");
+  // 【v438 ⑧】見本は「写真を選んだら始まるデザイン」で描く（用途の記録があればそのデザイン）
+  const use = designUseOf(args.template ?? "", args.source ?? "");
+  const frameId = frameIdForTemplate(args.template ?? "") || (USE_START_FRAME[use] !== "pink" ? USE_START_FRAME[use] : "");
+  const remembered = loadDesignMemory()[use];
+  const previewFrame = remembered?.frameId && remembered.frameId !== "matome" ? remembered.frameId : frameId || "pink";
+  const frame = frameById(previewFrame);
   const multiple = frameId === "matome";
   const preview = h("canvas", { class: "ps-create-canvas", id: "ps-create-canvas", role: "img", "aria-label": `${frame.label}の見本` });
   put(
@@ -467,7 +506,7 @@ async function renderCreate(args) {
   const [photo, oshi, members] = await Promise.all([loadSamplePhoto(index), loadOshiProfile(), loadMembersForPicker()]);
   if (!stillCurrent(token)) return;
   await loadFrameFonts();
-  renderFramePreview(preview, initialDesignSettings(frameId || "live", { date: args.fields?.date || today(), oshi, fields: args.fields, members }), photo, { maxLong: 1000 });
+  renderFramePreview(preview, initialDesignSettings(previewFrame, { date: args.fields?.date || today(), oshi, fields: args.fields, members, last: remembered ?? null }), photo, { maxLong: 1000 });
   preview.dataset.ready = "1";
 }
 
@@ -499,7 +538,7 @@ async function renderDecorate(args) {
     session.fields = args.fields ?? {};
     // 【v437 仕上げ】前回のデザインは同じ用途のときだけ引き継ぐ（用途＝呼んだ画面・テンプレート。js/photoStudioDesigns.js）
     // 保存してある作品を直すときは、その作品のデザインを用途にする（直しただけで、ほかの用途の始まりを変えない）
-    session.designUse = designUseOf(args.template ?? (args.workId ? session.settings?.frameId ?? "" : ""), session.source);
+    session.designUse = designUseOf(args.template ?? (args.workId ? session.settings?.frameId ?? "" : ""), session.source, { collage: Boolean(session.collage) });
     const design = await prepareDesign(session, args);
     if (!stillCurrent(token)) {
       releaseSession(session);
@@ -592,20 +631,26 @@ async function loadStoredPhotoSession(photoId) {
 
 // デザインの準備：おすすめの並び・最初の設定・［最初に戻す］の設定
 async function prepareDesign(session, args) {
-  const [oshi, members] = await Promise.all([loadOshiProfile(), loadMembersForPicker()]);
-  const last = loadLastDesign();
+  const [oshi, members, editorModule] = await Promise.all([loadOshiProfile(), loadMembersForPicker(), loadEditorModule()]);
+  // 【v438 ⑧】用途で始まりを決める。前回の記録は用途ごと（ほかの用途の記録は使わない）
+  const memory = loadDesignMemory();
+  const use = session.designUse;
   const first = session.collage ? session.collage.decoded[0] : session.decoded;
   const collageCount = session.collage ? Math.min(COLLAGE_MAX_PHOTOS, session.collage.images.length) : 0;
-  const designs = recommendDesigns({ template: args.template ?? "", source: session.source, collage: collageCount >= 2, tone: analyzePhotoTone(first), last, hasOshi: Boolean(oshi) });
+  const designs = recommendDesigns({ template: args.template ?? "", source: session.source, collage: collageCount >= 2, tone: analyzePhotoTone(first), memory, explicit: Boolean(args.explicit) });
   const date = args.fields?.date || session.taken?.date || today();
-  const make = (frameId, useLast) => initialDesignSettings(frameId, { date, oshi, fields: args.fields ?? {}, last: useLast ? last : null, collageCount, members });
-  const recommended = designs.find((item) => item.badge === "おすすめ")?.frameId ?? designs[0].frameId;
+  // 始まりのデザインと同じデザインの記録があれば、比率・色もその記録から
+  const memoryFor = (frameId) => [memory[use], memory[useOfFrame(frameId)]].find((entry) => entry?.frameId === frameId) ?? null;
+  const make = (frameId, useMemory) => initialDesignSettings(frameId, { date, oshi, fields: args.fields ?? {}, last: useMemory ? memoryFor(frameId) : null, collageCount, members });
+  const resetFrame = designs.find((item) => item.badge === "おすすめ")?.frameId ?? designs[0].frameId;
   return {
     designs,
     settings: session.settings ?? make(designs[0].frameId, true),
-    reset: () => make(recommended, false),
-    last,
+    reset: () => make(resetFrame, false),
+    last: memory[use] ?? null,
+    use,
     date,
+    editorModule,
   };
 }
 
@@ -639,20 +684,21 @@ function mountDecorate(session, design, args = {}) {
     collage && session.skipped > 0 ? h("p", { class: "ps-notice", text: "並べられるのは4枚までです。選んだ写真のうち、先頭の4枚を使っています（たくさんの写真をそのまま残すときは、アルバムの［＋ 追加］）。" }) : null,
     args.mixedVideo ? h("p", { class: "ps-notice", text: "動画は写真と一緒に並べられないので、写真だけを使っています（動画は1本ずつ選ぶと、動くフォトカードにできます）。" }) : null,
   ].filter(Boolean);
+  // 【v438 ⑧】この用途の記録だけを忘れる（ほかの用途の記録はそのまま）
   const forgetLast = design.last
     ? h("button", {
         type: "button",
         class: "pfe-chip",
         id: "ps-forget-last",
-        text: "前回のデザインを使わない",
+        text: `「${USE_LABELS[design.use] ?? "この用途"}」の前回のデザインを忘れる`,
         onclick: (event) => {
-          clearLastDesign();
+          forgetDesign(design.use);
           event.target.disabled = true;
-          event.target.textContent = "次からはおすすめで始めます";
+          event.target.textContent = `次から「${USE_LABELS[design.use] ?? "この用途"}」はおすすめで始めます`;
         },
       })
     : null;
-  const editor = createFrameEditor(
+  const editor = design.editorModule.createFrameEditor(
     { source: first.source, width: first.width, height: first.height },
     {
       settings: design.settings,
@@ -759,7 +805,7 @@ function addPhotosToCollage(session, files) {
 
 function openExport(session, slot, intent) {
   ui.ctx.playClickSound?.();
-  saveLastDesign(session.editor.getSettings(), undefined, session.designUse);
+  rememberDesign(session.editor.getSettings(), session.designUse);
   const panel = createExportPanel({
     intent,
     idPrefix: "ps-export",
@@ -790,7 +836,8 @@ async function quickSave(session, message, panelSlot) {
     const studio = await store();
     const current = session.editor.getSettings();
     const thumb = await sessionThumb(session, current);
-    const albumId = albumForSettings(current, { source: session.source, fallback: storageGet(LAST_ALBUM_KEY) || "live" });
+    // 【v438 ⑧】アルバムはデザイン → 用途で決める（前にほかの用途で選んだアルバムを使わない）
+    const albumId = albumForSettings(current, { source: session.source, use: session.designUse, fallback: "other" });
     const result = await studio.addWork(
       { kind: session.collage ? "collage" : "frame", settings: current, albumId, takenAt: session.taken?.takenAt ?? "", ...workFieldsFromSettings(current) },
       session.collage ? session.collage.images : [session.images],
@@ -799,7 +846,7 @@ async function quickSave(session, message, panelSlot) {
     const verified = await verifySavedWork(studio, result.work.workId);
     if (!verified) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
     if (ui.session !== session) return;
-    saveLastDesign(current, undefined, session.designUse);
+    rememberDesign(current, session.designUse);
     session.workId = verified.workId;
     session.meta = verified;
     session.saved = true;
@@ -1012,7 +1059,6 @@ async function openDetailsPanel(session, slot, message) {
     try {
       const studio = await store();
       const record = await studio.updateWork(work.workId, { albumId: select.value, title: title.value, eventName: eventName.value, placeName: place.value, date: date.value, memo: memo.value, tags: cleanTags(tags.value), favorite: fav.checked });
-      if (select.value !== work.albumId) storageSet(LAST_ALBUM_KEY, select.value);
       session.meta = record;
       slot.replaceChildren();
       message.replaceChildren(h("p", { class: "ps-status is-ok", id: "ps-details-saved", text: "作品の情報を保存しました。" }));
@@ -1052,7 +1098,7 @@ async function saveChanges(session, message) {
     const verified = await verifySavedWork(studio, session.workId);
     if (!verified || verified.thumb?.size !== thumb.thumb?.size) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
     if (ui.session !== session) return;
-    saveLastDesign(current, undefined, session.designUse);
+    rememberDesign(current, session.designUse);
     session.meta = verified;
     session.saved = true;
     session.editor.markSaved();
@@ -1094,6 +1140,7 @@ async function renderAlbum(args = {}) {
     if (stillCurrent(token)) put(ui.ctx.elements.content, h("p", { class: "ps-status is-error", text: studioStoreErrorText(error) }));
     return;
   }
+  const { renderAlbumView } = await loadAlbumModule();
   if (stillCurrent(token)) await renderAlbumView(ui.ctx.elements.content, api, args);
 }
 
@@ -1361,6 +1408,11 @@ async function renderVideo(args = {}) {
     h("div", { class: "ps-actions-sub" }, grabButton, exportOriginal),
     h("p", { class: "ps-note", id: "ps-video-export-note", text: videoModule.VIDEO_EXPORT_NOTE }),
   );
+  const { createFrameEditor } = await loadEditorModule();
+  if (!stillCurrent(token)) {
+    session.loaded.release();
+    return;
+  }
   const editor = createFrameEditor(
     { source: session.poster.source, width: session.loaded.width, height: session.loaded.height },
     { video: session.loaded.video, settings: session.work?.settings ?? null, date: session.work?.date || today(), idPrefix: "ps-video-editor", actions: [actions, message, panelSlot, remove] },

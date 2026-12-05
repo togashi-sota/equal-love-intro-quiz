@@ -56,9 +56,11 @@ export const PHOTO_STUDIO_CREATE_READY = true;
 export async function openPhotoStudio(mode = "top", args = {}) {
   if (!context) return false;
   const from = document.body.dataset.screen || "start";
+  // 【v438】先に画面の部品を読み始めてから効果音（初めての効果音は準備に時間がかかる端末があるので、待ち時間を重ねる）
+  const loading = loadScreenModule();
   context.playClickSound?.();
   try {
-    const module = await loadScreenModule();
+    const module = await loading;
     module.openPhotoStudioScreen(mode, args, { from });
     return true;
   } catch (error) {
