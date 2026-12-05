@@ -3,6 +3,8 @@
 // ・おすすめの決め方：①呼んだ所が決めたデザイン（聖地巡礼から → 聖地巡礼の記念 など）②前回使ったデザイン ③写真の明るさ・枚数
 // ・推しメンの設定（最推し・推しメン）を推しカラー・名前の初めの値にする（利用者が変えられる・消せる）
 // ・前回のデザイン：この端末の localStorage に「デザイン・比率・色」だけを覚える（写真・文字は覚えない）。［前回を使わない］で忘れる
+// ・【v437 仕上げ】前回のデザインで「始める」のは、同じ用途（呼んだ画面・テンプレート）のときだけ。用途が違うときは写真に合う
+//   おすすめで始め、前回のデザインは一覧の2番目に「前回」の印で出す（ライブ参戦記念で保存したあと、景色の写真までチケットで始めない）
 // DOM は使わない（写真の明るさを測る所だけ canvas を使う）。テストで決まりだけを確かめられる。
 import { FRAMES, PURPOSE_FRAME_IDS, CLASSIC_FRAME_IDS, frameById, defaultFrameSettings, defaultCollageSettings, sanitizeFrameSettings, switchFrame, RATIO_IDS } from "./photoFrameModel.js";
 
@@ -21,7 +23,14 @@ export function frameIdForTemplate(template) {
   return TEMPLATE_TO_FRAME[template] ?? (FRAMES.some((frame) => frame.id === template) ? template : "");
 }
 
+// 【v437 仕上げ】用途（どこから・どの形で作り始めたか）：テンプレートのデザイン（ライブ参戦記念・聖地巡礼の記念・推し活まとめ など）、
+// 無ければ写真が来た場面（聖地巡礼・ライブ）、それも無ければ "free"（トップの［写真を選ぶ］など、決まった形の無い飾り方）
+export function designUseOf(template = "", source = "") {
+  return frameIdForTemplate(template) || (source === "seichi" ? "seichi" : source === "live" ? "live" : "free");
+}
+
 // ---- 前回のデザイン（この端末だけ） ----
+// use：そのデザインで保存したときの用途（designUseOf）。【v437 仕上げ】で足した。前の形（use の無い記録）も読める（use は ""）
 export function loadLastDesign(storage = globalThis.localStorage) {
   try {
     const raw = JSON.parse(storage?.getItem(LAST_DESIGN_KEY) ?? "null");
@@ -30,18 +39,21 @@ export function loadLastDesign(storage = globalThis.localStorage) {
       frameId: raw.frameId,
       ratio: RATIO_IDS.includes(raw.ratio) ? raw.ratio : "original",
       color: /^#[0-9a-f]{6}$/.test(raw.color ?? "") ? raw.color : "",
+      use: typeof raw.use === "string" && /^[a-z0-9-]{1,40}$/.test(raw.use) ? raw.use : "",
     };
   } catch {
     return null;
   }
 }
 
-export function saveLastDesign(settings, storage = globalThis.localStorage) {
+export function saveLastDesign(settings, storage = globalThis.localStorage, use = "") {
   try {
     const s = sanitizeFrameSettings(settings);
     // 色は「デザインの決まりの色から変えたとき」だけ覚える（推しの色は推しメンの設定から毎回入れる）
     const color = s.color !== frameById(s.frameId).color && !s.memberId ? s.color : "";
-    storage?.setItem(LAST_DESIGN_KEY, JSON.stringify({ frameId: s.frameId, ratio: s.ratio, color }));
+    const record = { frameId: s.frameId, ratio: s.ratio, color };
+    if (typeof use === "string" && /^[a-z0-9-]{1,40}$/.test(use)) record.use = use;
+    storage?.setItem(LAST_DESIGN_KEY, JSON.stringify(record));
   } catch {
     // 覚えられなくても困らない（プライベートブラウズなど）
   }
@@ -99,8 +111,10 @@ export function recommendDesigns({ template = "", source = "", collage = false, 
   // ①呼んだ所が決めたデザイン ②写真が来た場面（聖地巡礼の写真 → 聖地巡礼の記念 など）は、前回のデザインより先
   const fixed = frameIdForTemplate(template) || (source === "seichi" ? "seichi" : source === "live" ? "live" : "");
   add(fixed, "おすすめ");
-  // 前回のデザイン（毎日使う人が、同じデザインをすぐ使える）
-  if (last?.frameId && last.frameId !== fixed) add(last.frameId, "前回");
+  // 前回のデザイン（毎日使う人が、同じデザインをすぐ使える）。【v437 仕上げ】同じ用途のときだけ先頭（そのデザインで始める）。
+  // 用途が違うとき（前の記録に用途が無いときも）は、写真に合うおすすめを先にして、前回は2番目（下で入れる）
+  const sameUse = Boolean(last?.frameId) && last.use === designUseOf(template, source);
+  if (sameUse && last.frameId !== fixed) add(last.frameId, "前回");
   // 写真の枚数・明るさから
   const context = [];
   if (collage) context.push("matome");
@@ -116,6 +130,13 @@ export function recommendDesigns({ template = "", source = "", collage = false, 
     add(id, recommended < RECOMMEND_COUNT ? "おすすめ" : "");
     recommended += 1;
   });
+  // 用途が違う前回のデザイン：最初のおすすめのすぐ後ろ（1回押せば使える。おすすめの印を「前回」に変える）
+  if (!sameUse && last?.frameId && last.frameId !== fixed && available.includes(last.frameId) && order[0] !== last.frameId) {
+    const at = order.indexOf(last.frameId);
+    if (at >= 0) order.splice(at, 1);
+    order.splice(Math.min(1, order.length), 0, last.frameId);
+    badges.set(last.frameId, "前回");
+  }
   // のこり：用途のデザイン → ふつうのフレーム（決まった順）
   [...PURPOSE_FRAME_IDS, ...CLASSIC_FRAME_IDS].forEach((id) => add(id));
   return order.map((frameId) => ({ frameId, badge: badges.get(frameId) ?? "" }));
