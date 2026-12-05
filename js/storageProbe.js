@@ -61,11 +61,31 @@ async function tryBlobWrite(indexedDB) {
   } finally {
     try {
       db.close();
-      indexedDB.deleteDatabase?.(PROBE_DB_NAME);
     } catch {
-      // 消せなくても困らない（中身は空）
+      // 閉じられなくても困らない
     }
+    await deleteProbeDatabase(indexedDB);
   }
+}
+
+// 調べたデータベースを消し終わるまで待つ（最大1秒。消せなくても困らない：中身は空）
+function deleteProbeDatabase(indexedDB) {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, 1000);
+    const done = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    try {
+      const request = indexedDB.deleteDatabase?.(PROBE_DB_NAME);
+      if (!request) return done();
+      request.onsuccess = done;
+      request.onerror = done;
+      request.onblocked = done;
+    } catch {
+      done();
+    }
+  });
 }
 
 function putAndDelete(db, value) {
