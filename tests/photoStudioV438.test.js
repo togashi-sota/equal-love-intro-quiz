@@ -15,6 +15,7 @@ import { defaultFrameSettings } from "../js/photoFrameModel.js";
 import { importFilesToAlbum, importResultText } from "../js/photoStudioImport.js";
 import { createPhotoStudioStore, createMemoryStudioBackend, studioStoreErrorText } from "../js/photoStudioStore.js";
 import { crc32Update, crc32OfBlob, buildStoredZip, readStoredZip, planZipBackup, buildZipPart, inspectZipBackups, restoreZipBackups } from "../js/photoStudioZipBackup.js";
+import { summarizeMemories, groupWorks } from "../js/photoStudioAlbum.js";
 import { describeStorageUsage, persistenceText, formatSize, collectStorageUsage } from "../js/storageUsage.js";
 
 function memoryStorage() {
@@ -134,8 +135,25 @@ async function runZipBackupTests() {
   assertEqual([wrong.ok, wrong.errors.length], [false, 1], "ほかの ZIP は戻さない（理由を出す）");
 }
 
+function runAlbumRecapTests() {
+  console.log("--- v438 アルバムの中のふり返り ---");
+  const w = (id, extra) => ({ workId: id, kind: "frame", createdAt: 1, updatedAt: 1, photoIds: ["p"], ...extra });
+  const works = [
+    w("w1", { liveId: "live-a", date: "2025-03-01" }),
+    w("w2", { liveId: "live-a", date: "2025-03-01" }),
+    w("w3", { eventName: "ツアー", date: "2026-01-02", memberIds: ["m1", "m2"] }),
+    w("w4", { date: "2026-02-02", albumId: "goods" }), // 公演の情報なし：写真の日付があっても公演に数えない
+  ];
+  const sum = summarizeMemories(works, { seichiVisits: [{ spotId: "a" }, { spotId: "a" }, { spotId: "b" }] });
+  assertEqual([sum.lives, sum.seichiSpots, sum.oshiWorks, sum.goods, sum.years], [2, 2, 1, 1, 2], "数：公演は選んだ・名前を入れた作品だけ（日付からは決めない）・聖地は［行った］の場所・推しメン・グッズ・年");
+  assertEqual(groupWorks(works, "year").map((g) => [g.title, g.works.length]), [["2026年", 2], ["2025年", 2]], "年ごと");
+  const byMember = groupWorks(works, "member", { memberName: (id) => ({ m1: "A", m2: "B" })[id] });
+  assertEqual(byMember.map((g) => g.title), ["A", "B", "推しメンの指定なし"], "推しメンごと（2人の作品は両方に・指定なしは最後）");
+}
+
 export async function runPhotoStudioV438Tests() {
   runDesignTests();
+  runAlbumRecapTests();
   await runImportVerifyTests();
   await runStorageTests();
   await runZipBackupTests();

@@ -2374,3 +2374,38 @@ body.has-mini-player .ps-select-bar {
   font-size: 0.86rem;
   font-weight: 700;
 }
+
+/* 【v438】アルバムの上の「ふり返り」の帯（自分で残した記録の数） */
+.ps-recap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ps-recap-item {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 999px;
+  background: #f4ecff;
+  color: #6b3fa0;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+/* 見方は6つ：折り返さず横にすべらせる（上のアルバムの札と同じ） */
+.ps-album-viewrow {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.ps-album-groups {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ps-album-groups > .pfe-seg-button {
+  flex: none;
+  white-space: nowrap;
+}

@@ -8,12 +8,45 @@ import { h, put, lineIcon, ICONS } from "./photoDom.js";
 import { formatFrameDate } from "./photoFrameModel.js";
 import { studioStoreErrorText, WORK_EVENT_MAX } from "./photoStudioStore.js";
 
+// 【v438】年ごと・推しメンごとを足した（既存のアルバムの中で振り返る。新しい画面は作らない）
 export const ALBUM_GROUPS = Object.freeze([
   { id: "recent", label: "新しい順" },
   { id: "month", label: "月ごと" },
+  { id: "year", label: "年ごと" },
   { id: "event", label: "公演ごと" },
   { id: "place", label: "場所ごと" },
+  { id: "member", label: "推しメンごと" },
 ]);
+// 聖地巡礼の「行った」の記録（js/seichiStore.js の SEICHI_STORAGE_KEY。読むだけ）
+const SEICHI_STATE_KEY = "equalLoveSeichi.v1";
+
+// 【v438】自分で残した記録の数（アルバムの上の「ふり返り」）。公演は、利用者が公演を選んだ・名前を入れた作品だけを数える
+// （写真の日付から参戦を決めない＝確認していない公演を参戦済みにしない）。聖地は聖地巡礼で［行った］にした場所の数
+export function summarizeMemories(works, { seichiVisits = [] } = {}) {
+  const lives = new Set();
+  works.forEach((work) => {
+    const key = work.liveId ? `id:${work.liveId}` : (work.eventName || "").trim() ? `name:${work.eventName.trim()}` : "";
+    if (key) lives.add(key);
+  });
+  const spots = new Set(seichiVisits.map((visit) => visit?.spotId).filter(Boolean));
+  return {
+    lives: lives.size,
+    seichiSpots: spots.size,
+    seichiWorks: works.filter((work) => work.albumId === "seichi" || work.seichiSpotId).length,
+    oshiWorks: works.filter((work) => (work.memberIds ?? []).length > 0).length,
+    goods: works.filter((work) => work.albumId === "goods" || work.settings?.frameId === "goods").length,
+    years: new Set(works.map((work) => workDay(work).slice(0, 4))).size,
+  };
+}
+
+function readSeichiVisits() {
+  try {
+    const raw = JSON.parse(globalThis.localStorage?.getItem(SEICHI_STATE_KEY) ?? "null");
+    return Array.isArray(raw?.visits) ? raw.visits.filter((visit) => typeof visit?.spotId === "string") : [];
+  } catch {
+    return [];
+  }
+}
 
 // 作品の「日付」（振り返りに使う）：利用者の日付 → 撮影日 → 保存した日
 export function workDay(work) {
@@ -36,7 +69,7 @@ export function matchesQuery(work, query, albumName = "") {
 }
 
 // 振り返りの分け方。戻り値：[{ key, title, works }]（新しいものが上）
-export function groupWorks(works, groupId) {
+export function groupWorks(works, groupId, { memberName = (id) => id } = {}) {
   if (groupId === "recent") return [{ key: "all", title: "", works }];
   const groups = new Map();
   const add = (key, title, work) => {
@@ -50,6 +83,14 @@ export function groupWorks(works, groupId) {
     if (groupId === "month") {
       const day = workDay(work);
       add(day.slice(0, 7), `${Number(day.slice(0, 4))}年${Number(day.slice(5, 7))}月`, work);
+    } else if (groupId === "year") {
+      const day = workDay(work);
+      add(day.slice(0, 4), `${Number(day.slice(0, 4))}年`, work);
+    } else if (groupId === "member") {
+      // 1つの作品に複数の推しメン：それぞれの所に出す（同じ作品が2か所に出てもよい）
+      const ids = work.memberIds ?? [];
+      if (ids.length === 0) add("none", "推しメンの指定なし", work);
+      else ids.forEach((id) => add(`m:${id}`, memberName(id), work));
     } else if (groupId === "event") {
       const name = (work.eventName || "").trim();
       add(name ? `e:${name}` : "none", name || "公演・イベントの名前なし", work);
@@ -75,8 +116,11 @@ export async function renderAlbumView(content, api, args = {}) {
   const ui = api.state;
   let works = [];
   let albums = [];
+  let memberNames = new Map();
   try {
-    [works, albums] = await Promise.all([api.store.listWorks(), api.store.listAlbums()]);
+    let members;
+    [works, albums, members] = await Promise.all([api.store.listWorks(), api.store.listAlbums(), import("./data/members.js").then((m) => m.MEMBERS).catch(() => [])]);
+    memberNames = new Map(members.map((member) => [member.id, member.name]));
   } catch (error) {
     if (api.isCurrent()) put(content, h("p", { class: "ps-status is-error", text: studioStoreErrorText(error) }));
     return;
@@ -207,7 +251,7 @@ export async function renderAlbumView(content, api, args = {}) {
       grid.replaceChildren(h("p", { class: "ps-empty", text: "見つかりませんでした。言葉を変えるか、「すべて」を選んでください。" }));
       return;
     }
-    const groups = groupWorks(shown, ui.albumGroup ?? "recent");
+    const groups = groupWorks(shown, ui.albumGroup ?? "recent", { memberName: (id) => memberNames.get(id) ?? "メンバー" });
     const flat = groups.flatMap((group) => group.works);
     let index = 0;
     grid.replaceChildren(
@@ -247,11 +291,28 @@ export async function renderAlbumView(content, api, args = {}) {
         h("span", { class: "ps-select-move" }, moveSelect, h("button", { type: "button", class: "pfe-chip", id: "ps-select-move", text: "へ移す", disabled: count === 0, onclick: () => runBatch(() => api.store.updateWorks([...selection], { albumId: moveSelect.value }), `${count}件を「${albumName.get(moveSelect.value)}」へ移しました。`) })),
         h("button", { type: "button", class: "pfe-chip", id: "ps-select-fav", text: "♡ お気に入り", disabled: count === 0, onclick: () => runBatch(() => api.store.updateWorks([...selection], { favorite: true }), `${count}件をお気に入りにしました。`) }),
         api.storyEnabled ? h("button", { type: "button", class: "pfe-chip", id: "ps-select-story", text: "ストーリーにする", disabled: count === 0, onclick: () => api.push("storyEdit", { workIds: flatOrder().filter((id) => selection.has(id)) }) }) : null,
+        // 【v438】選んだ 2〜4件の写真で「推し活まとめ」のカード（元の作品はそのまま。写真は二重に持たない）
+        h("button", { type: "button", class: "pfe-chip", id: "ps-select-matome", text: "まとめカード（2〜4件）", disabled: count < 2 || count > 4, onclick: () => makeMatome() }),
         h("button", { type: "button", class: "pfe-chip ps-chip-danger", id: "ps-select-delete", text: "消す", disabled: count === 0, onclick: () => confirmDelete() }),
       ),
     );
   };
-  const flatOrder = () => groupWorks(visibleWorks(), ui.albumGroup ?? "recent").flatMap((group) => group.works.map((work) => work.workId));
+  const flatOrder = () => [...new Set(groupWorks(visibleWorks(), ui.albumGroup ?? "recent").flatMap((group) => group.works.map((work) => work.workId)))];
+  const makeMatome = async () => {
+    const chosen = flatOrder().filter((id) => selection.has(id)).map((id) => works.find((work) => work.workId === id)).filter((work) => work && work.kind !== "video");
+    const files = [];
+    for (const work of chosen.slice(0, 4)) {
+      const photo = await api.store.getPhoto(work.photoIds?.[0]);
+      if (photo?.blob) files.push(new File([photo.blob], `${work.workId}.jpg`, { type: "image/jpeg" }));
+    }
+    if (files.length < 2) {
+      showMessage("まとめカードには、写真の作品を2〜4件選んでください（動画は使えません）。", "error");
+      return;
+    }
+    const day = chosen.map((work) => workDay(work)).sort().at(-1);
+    setSelecting(false);
+    api.push("decorate", { files, template: "matome", source: "album", fields: { date: day } });
+  };
   const runBatch = async (work, okText) => {
     try {
       await work();
@@ -295,6 +356,27 @@ export async function renderAlbumView(content, api, args = {}) {
     layer.querySelector("#ps-select-delete-no")?.focus();
   };
   const message = h("div", { class: "ps-message-slot", id: "ps-album-message", role: "status", "aria-live": "polite" });
+  // 【v438】ふり返りの帯（自分で残した記録の数。押すとその見方へ）。作品が無いときは出さない
+  const memories = summarizeMemories(works, { seichiVisits: readSeichiVisits() });
+  const recapItem = (id, text, onclick) => h("button", { type: "button", class: "ps-recap-item", dataset: { recap: id }, onclick }, text);
+  const recap =
+    works.length === 0
+      ? null
+      : h(
+          "div",
+          { class: "ps-recap", id: "ps-album-recap", role: "group", "aria-label": "ふり返り" },
+          memories.lives > 0 ? recapItem("lives", `ライブ ${memories.lives}公演`, () => setView("all", "event")) : null,
+          memories.seichiSpots > 0 || memories.seichiWorks > 0 ? recapItem("seichi", memories.seichiSpots > 0 ? `聖地 ${memories.seichiSpots}か所（行った）` : `聖地の写真 ${memories.seichiWorks}件`, () => setView("seichi", "place")) : null,
+          memories.oshiWorks > 0 ? recapItem("oshi", `推しメン ${memories.oshiWorks}件`, () => setView("all", "member")) : null,
+          memories.goods > 0 ? recapItem("goods", `グッズ ${memories.goods}件`, () => setView("goods", "recent")) : null,
+          recapItem("years", memories.years > 1 ? `${memories.years}年分を年ごとに` : "月ごとに見る", () => setView("all", memories.years > 1 ? "year" : "month")),
+        );
+  const setView = (filter, group) => {
+    ui.albumFilter = albums.some((album) => album.albumId === filter) || filter === "all" ? filter : "all";
+    ui.albumGroup = group;
+    drawChips();
+    drawGrid();
+  };
   const showMessage = (text, kind) => message.replaceChildren(h("p", { class: `ps-status ${kind === "ok" ? "is-ok" : "is-error"}`, text }));
 
   // ---- 全部を見る（全画面。左右にスワイプ） ----
@@ -402,7 +484,7 @@ export async function renderAlbumView(content, api, args = {}) {
   const manageButton = h("button", { type: "button", class: "ps-text-button", id: "ps-album-manage-toggle", text: "アルバムを整理する（足す・名前を変える・消す）", onclick: () => (manageSlot.childElementCount ? manageSlot.replaceChildren() : api.renderAlbumManager(manageSlot)) });
   put(
     content,
-    h("div", { class: "ps-album-tools" }, h("div", { class: "ps-album-searchrow" }, search, addButton), chips, h("div", { class: "ps-album-viewrow" }, groupSeg, selectToggle)),
+    h("div", { class: "ps-album-tools" }, h("div", { class: "ps-album-searchrow" }, search, addButton), recap, chips, h("div", { class: "ps-album-viewrow" }, groupSeg, selectToggle)),
     importSlot,
     message,
     summary,
@@ -412,6 +494,7 @@ export async function renderAlbumView(content, api, args = {}) {
     manageSlot,
     api.store.persistent ? null : h("p", { class: "ps-notice ps-notice--warn", text: "この端末のブラウザでは、アプリを閉じると作品が消えます（プライベートブラウズなど）。" }),
     h("p", { class: "ps-note", text: "作品はこの端末の中だけにあります。機種変更・ブラウザのデータ削除で消えるので、残したい作品は書き出すか、トップの「バックアップ」でファイルにしてください。" }),
+    recap ? h("p", { class: "ps-note", id: "ps-album-recap-note", text: "ふり返りの「ライブ」は、自分で公演を選んだ・公演名を入れた作品から数えています（写真の日付から参戦を決めることはしません）。「聖地」は聖地巡礼で［行った］にした場所の数です。" }) : null,
   );
   if (args.focusSearch) search.focus();
   // 【v438】保存した作品の画面から戻ってきたとき：その作品に印（「いま保存」）を付けて見える所へ
