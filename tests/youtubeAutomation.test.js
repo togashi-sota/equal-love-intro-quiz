@@ -225,7 +225,7 @@ async function runPipelineFilesTests() {
   assertEqual(/"[^"]*youtube-appearances\.json"/.test(shell), false, "Service Worker：データは APP_SHELL に入れない（CACHE_VERSION なしで新しいデータが届く）");
   assertEqual(shell.includes('"./js/youtubeAppearanceData.js"'), true, "Service Worker：読み込みの部品は APP_SHELL に入れる");
   const fetchHandler = sw.slice(sw.indexOf('self.addEventListener("fetch"'));
-  assertEqual(fetchHandler.indexOf("isYoutubeDataRequest") !== -1 && fetchHandler.indexOf("isYoutubeDataRequest") < fetchHandler.indexOf("caches.match(event.request)"), true, "Service Worker：データは network-first（キャッシュ優先より前に分ける）");
+  assertEqual(fetchHandler.indexOf("isYoutubeDataRequest") !== -1 && fetchHandler.indexOf("isYoutubeDataRequest") < fetchHandler.indexOf("respondFromAppShell(event.request)"), true, "Service Worker：データは network-first（キャッシュ優先より前に分ける）");
   assertEqual(sw.includes("response.status === 404) await cache.delete(request)") && sw.includes("key !== YOUTUBE_DATA_CACHE_NAME"), true, "Service Worker：データが外されたら箱からも消す／版の更新で消さない");
   assertEqual(Number(/const CACHE_VERSION = "v(\d+)";/.exec(sw)?.[1]) >= 412, true, "CACHE_VERSION は v412 以上（自動更新の仕組みを入れるとき1回だけ上げた）");
   assertEqual(main.includes("loadYoutubeAppearanceData("), true, "アプリ：起動のあとでデータを読む");

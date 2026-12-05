@@ -403,7 +403,7 @@ async function runPipelineTests() {
   assertEqual(/"[^"]*official-news\.json"/.test(shell), false, "Service Worker：ニュースのデータは APP_SHELL に入れない");
   assertEqual(["./css/officialNews.css", "./js/officialNewsData.js", "./js/officialNewsScreen.js"].every((file) => shell.includes(`"${file}"`)), true, "Service Worker：画面の部品は APP_SHELL に入れる");
   const fetchHandler = sw.slice(sw.indexOf('self.addEventListener("fetch"'));
-  assertEqual(fetchHandler.includes("isOfficialNewsDataRequest") && fetchHandler.indexOf("isOfficialNewsDataRequest") < fetchHandler.indexOf("caches.match(event.request)"), true, "Service Worker：ニュースのデータは network-first");
+  assertEqual(fetchHandler.includes("isOfficialNewsDataRequest") && fetchHandler.indexOf("isOfficialNewsDataRequest") < fetchHandler.indexOf("respondFromAppShell(event.request)"), true, "Service Worker：ニュースのデータは network-first");
   assertEqual(sw.includes("key !== YOUTUBE_DATA_CACHE_NAME && key !== OFFICIAL_NEWS_DATA_CACHE_NAME"), true, "Service Worker：版の更新でデータの箱を消さない");
   assertEqual(gitignore.includes("\ndata/official-news.json"), true, "git：ニュースのデータは入れない");
   assertEqual(main.includes("loadOfficialNewsData(") && main.includes('navigateWithScrollMemory("officialNews")') && main.includes("navigateWithScrollMemory(officialNewsReturnScreen)"), true, "アプリ：起動のあとでデータを読む・画面の切り替え・［戻る］");
