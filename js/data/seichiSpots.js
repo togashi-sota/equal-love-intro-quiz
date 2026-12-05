@@ -9,6 +9,7 @@
 // 【件数】スポット 284 件（確認済み 231・ファン調査による推定 53。うち海外 22）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）31 件
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・MV の撮影地 第6回（v438・mv6）：検証役が公式 MV と独立した参照で確かめた再生位置 3件・撮影ガイド 3件・撮影協力だけの場所の場面の書き方・荒川橋梁の架け替え工事（判断と理由 C:/EqualLove-ai-lab/v438/mv6verify/NOTES.md））。既存の spotId・appearanceId は変えていない。
+// 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・聖地の場所の写真 第4回の検証：TOKYO DOME CITY HALL は今も同じ向きで撮れる（sameViewPossible: true））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-05）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v438 データの正確さ：根拠の種類・日付の精度・施設の今の状態・撮影協力だけの場所の分類（判断の表 C:EqualLove-ai-lab438dataedits_v438.json））。既存の spotId・appearanceId は変えていない。
 // 【海外の追加（2026-12-05）】海外の聖地の下書きを独立の検証役が確かめたものだけを足した（tools/seichi/merge-overseas.mjs・判断と理由は C:\EqualLove-seichi-research\overseas-verify\VERIFY.md）。既存の spotId は変えていない。
 // 【v5 の追加（2026-12-05）】MV の撮影地の第5回の調査の下書きを検証役が確かめ直し（ok・fix のものだけ）、取り込んだ（C:\EqualLove-ai-lab\v437\mvdata\merge5.mjs・判断と理由は C:\EqualLove-seichi-research\v5-verify\VERIFY.md）。既存の spotId は変えていない。
@@ -4398,11 +4399,16 @@ export const SEICHI_SPOTS = [
       "status": "renamed",
       "currentName": "Kanadevia Hall（カナデビアホール）",
       "since": "2025-04-01",
-      "note": "命名権による名前。＝LOVE が出たころは TOKYO DOME CITY HALL",
+      "sameViewPossible": true,
+      "note": "命名権による名前。＝LOVE が出たころは TOKYO DOME CITY HALL。入口の建物は同じで、表示が変わっただけ（同じ向きから撮れる。2012年と2026年5月の場所の写真で確認）",
       "sources": [
         {
           "label": "PR TIMES（カナデビア・東京ドーム：TOKYO DOME CITY HALL のネーミングライツ契約。新名称「Kanadevia Hall」2025年4月1日から）",
           "url": "https://prtimes.jp/main/html/rd/p/000000304.000077656.html"
+        },
+        {
+          "label": "東京ドームシティ 公式（Kanadevia Hall の案内）",
+          "url": "https://www.tokyo-dome.co.jp/tdc-hall/"
         }
       ]
     }

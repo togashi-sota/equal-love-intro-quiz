@@ -629,7 +629,7 @@ async function runRealDataTests() {
   );
   assertEqual([overseasApps.length, overseasApps.filter((item) => item.status === "fan-probable").map((item) => item.appearanceId)], [26, ["nalusuan-island--natsumatope-pier-rooftop"]], "本物のデータ：海外の登場 26件（v438 で Sugbo Mercado の1件）（推定は ナルスアン島の桟橋と屋上の1件だけ）");
   const photos = SEICHI_SPOT_PHOTOS.filter((photo) => overseasIds.has(photo.spotId));
-  assertEqual([SEICHI_SPOT_PHOTOS.length, photos.length, photos.every((photo) => photo.verifiedBy === "verifier"), photos.some((photo) => photo.spotId === "mactan-cebu-international-airport")], [203, 11, true, false], "本物のデータ：海外の場所の写真 11枚（検証役の版。空港の写真は入れない）・全部で 203件");
+  assertEqual([new Set(SEICHI_SPOT_PHOTOS.map((photo) => photo.spotId)).size >= 203, photos.length, photos.every((photo) => photo.verifiedBy === "verifier"), photos.some((photo) => photo.spotId === "mactan-cebu-international-airport")], [true, 11, true, false], "本物のデータ：海外の場所の写真 11枚（検証役の版。空港の写真は入れない）・写真のある場所は全部で 203か所以上（当時と今の2枚組があるので、行の数ではなく場所の数で数える）");
   const ledger = (songId) => SEICHI_MV_LEDGER.find((row) => row.songId === songId);
   assertEqual([ledger("natsumatope").locationResearch, ledger("natsumatope").checkedAt, ledger("be-selfish").locationResearch, ledger("be-selfish").note], ["found", "2026-12-05", "found", "韓国で2日間撮影された MV です（公式の説明欄）。撮影した都市・スタジオは公表されていません"], "本物のデータ：MV の台帳（ナツマトペ・Be Selfish）は検証役の版のとおり found");
   // 区分：雑誌（取材・訪問の記事）は「MV撮影地」ではなく「本人SNS・訪問地」

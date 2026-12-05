@@ -1,11 +1,13 @@
 // 聖地巡礼：場所そのものの写真（Wikimedia Commons の自由ライセンスの写真を縮小したもの）
-// 【このファイルは独立の検証役が確かめた版（第3回まで）】C:\EqualLove-seichi-research\photos3-verify\tools\build_verify3.py が作る。
-//   元：rc6 の js/data/seichiSpotPhotos.js（203 件。第1回・第2回・海外の追加を独立の検証役が確かめた版）。
-//   第3回：調査役が ＝LOVE がいた場所（MV の場面・公演の場所）に近い写真に替えた 13 件（photos3）を検証役が確かめた（photos3-verify\VERIFY3.json / VERIFY3.md）。
-//   ok 8・fix 5・revert 0。ok・fix の行だけ反映（verifiedBy "verifier"・sceneMatch つき）。revert の行とほかの行は rc6 のまま。
+// 【このファイルは独立の検証役が確かめた版（第4回まで）】C:\EqualLove-seichi-research\photos4-verify	oolsuild_verify4.py が作る。
+//   元：調査役の第4回の Commons だけの版（photos4\out\js\data\seichiSpotPhotos.js・205 行）。第3回までの行はそのまま。
+//   第4回：当時と今（E4）の2枚組 2 か所（中野サンプラザ・TOKYO DOME CITY HALL）・era を付けた 6 か所・六本木ヒルズの差し替え・
+//   金王八幡宮の差し替え（調査役の保留の候補を検証役が採用）を検証役が確かめた（photos4-verify\VERIFY4.md / VERIFY4.json）。ok 11・fix 1・drop 0。
+//   Flickr の写真（有明北緑道公園）は、今の画面と検査が Commons の出典だけを受け付けるので入れていない（本人の判断の候補）。
 // 【決まり】CC0・パブリックドメイン・CC BY・CC BY-SA だけを可とする（NC・ND・GFDL のみ・不明・フェアユースは不可）。表示には作者・ライセンス・元のページ・改変の内容を出す。
 // 【sceneMatch】CONTRACTS B2。appearanceId は seichiAppearances.js の登場、level は same-viewpoint | same-spot | same-facility-part。
-export const SEICHI_SPOT_PHOTOS_CHECKED_ON = "2026-12-05";
+// 【E4】era: "then"（＝LOVE がいたころの姿）| "now"（今の姿）、takenYear：撮影の年（Commons の撮影日で確認）。1か所に then と now の2枚まで。
+export const SEICHI_SPOT_PHOTOS_CHECKED_ON = "2026-12-06";
 
 export const SEICHI_SPOT_PHOTOS = [
   {
@@ -102,6 +104,8 @@ export const SEICHI_SPOT_PHOTOS = [
     changes: "縮小・WebP に変換",
     subject: "exterior",
     verifiedBy: "verifier",
+    era: "then",
+    takenYear: 2017,
   },
   {
     spotId: "es-con-field-hokkaido",
@@ -762,6 +766,8 @@ export const SEICHI_SPOT_PHOTOS = [
     changes: "縮小・WebP に変換",
     subject: "exterior",
     verifiedBy: "verifier",
+    era: "then",
+    takenYear: 2009,
   },
   {
     spotId: "tokyo-teleport-station",
@@ -840,18 +846,23 @@ export const SEICHI_SPOT_PHOTOS = [
   },
   {
     spotId: "roppongi-hills",
-    file: "assets/seichi-photos/roppongi-hills.webp",
+    file: "assets/seichi-photos/roppongi-hills-r4.webp",
     width: 640,
     height: 480,
-    alt: "六本木ヒルズ森タワーと富士山",
-    author: "Shampoorobot at Japanese Wikipedia aka ja:User:A16504601",
-    license: "CC BY-SA 3.0",
-    licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
-    sourceTitle: "File:Roppongi Hills 2013-12-01.jpg",
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:Roppongi_Hills_2013-12-01.jpg",
+    alt: "六本木ヒルズアリーナの SUMMER STATION の舞台（2022年8月）",
+    author: "Syced",
+    license: "CC0",
+    licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+    sourceTitle: "File:Summer Station stage in Roppongi Hills Arena.jpg",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Summer_Station_stage_in_Roppongi_Hills_Arena.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
     verifiedBy: "verifier",
+    sceneMatch: {
+      appearanceId: "roppongi-hills--summer-station-2019",
+      level: "same-spot",
+      note: "2019年の SUMMER STATION LIVE アリーナの公演は六本木ヒルズアリーナの舞台（登場データの公式の記録）。写真は同じアリーナの同じ催しの舞台（2022年。舞台の組み方は年ごとに違う）",
+    },
   },
   {
     spotId: "tokyo-idol-festival-odaiba-aomi-area",
@@ -987,6 +998,8 @@ export const SEICHI_SPOT_PHOTOS = [
     changes: "縮小・WebP に変換",
     subject: "exterior",
     verifiedBy: "verifier",
+    era: "then",
+    takenYear: 2014,
   },
   {
     spotId: "palace-side-building",
@@ -1017,6 +1030,8 @@ export const SEICHI_SPOT_PHOTOS = [
     changes: "縮小・下側（客席の手前）を切り抜き・WebP に変換",
     subject: "exterior",
     verifiedBy: "verifier",
+    era: "then",
+    takenYear: 2019,
   },
   {
     spotId: "nippon-budokan",
@@ -1080,18 +1095,37 @@ export const SEICHI_SPOT_PHOTOS = [
   },
   {
     spotId: "nakano-sunplaza",
-    file: "assets/seichi-photos/nakano-sunplaza.webp",
-    width: 457,
-    height: 640,
-    alt: "閉館後まもない中野サンプラザの外観（2023年10月）",
-    author: "Akonnchiroll",
+    file: "assets/seichi-photos/nakano-sunplaza-then.webp",
+    width: 640,
+    height: 427,
+    alt: "営業していたころの中野サンプラザ（2020年3月）",
+    author: "江戸村のとくぞう",
     license: "CC BY-SA 4.0",
     licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
-    sourceTitle: "File:Nakano Sunplaza 23.jpg",
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:Nakano_Sunplaza_23.jpg",
+    sourceTitle: "File:Nakano Sunplaza 200303d.jpg",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Nakano_Sunplaza_200303d.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
     verifiedBy: "verifier",
+    era: "then",
+    takenYear: 2020,
+  },
+  {
+    spotId: "nakano-sunplaza",
+    file: "assets/seichi-photos/nakano-sunplaza-now.webp",
+    width: 640,
+    height: 480,
+    alt: "閉館後、囲いのある中野サンプラザのホールの入口（2025年5月）",
+    author: "Ryohei Noda",
+    license: "CC BY 2.0",
+    licenseUrl: "https://creativecommons.org/licenses/by/2.0/",
+    sourceTitle: "File:Former Nakano Sun Plaza (54536040687).jpg",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Former_Nakano_Sun_Plaza_(54536040687).jpg",
+    changes: "縮小・WebP に変換",
+    subject: "exterior",
+    verifiedBy: "verifier",
+    era: "now",
+    takenYear: 2025,
   },
   {
     spotId: "musashino-forest-sport-plaza",
@@ -1175,6 +1209,23 @@ export const SEICHI_SPOT_PHOTOS = [
   },
   {
     spotId: "tokyo-dome-city-hall",
+    file: "assets/seichi-photos/tokyo-dome-city-hall-then.webp",
+    width: 640,
+    height: 480,
+    alt: "TOKYO DOME CITY HALL の表示があったころの入口（2012年1月）",
+    author: "ITA-ATU",
+    license: "CC BY-SA 3.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+    sourceTitle: "File:TOKYO DOME CITY HALL.JPG",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:TOKYO_DOME_CITY_HALL.JPG",
+    changes: "縮小・WebP に変換",
+    subject: "exterior",
+    verifiedBy: "verifier",
+    era: "then",
+    takenYear: 2012,
+  },
+  {
+    spotId: "tokyo-dome-city-hall",
     file: "assets/seichi-photos/tokyo-dome-city-hall.webp",
     width: 640,
     height: 480,
@@ -1187,6 +1238,8 @@ export const SEICHI_SPOT_PHOTOS = [
     changes: "縮小・WebP に変換",
     subject: "exterior",
     verifiedBy: "verifier",
+    era: "now",
+    takenYear: 2026,
   },
   {
     spotId: "tokyo-dome",
@@ -1562,6 +1615,8 @@ export const SEICHI_SPOT_PHOTOS = [
     changes: "縮小・WebP に変換",
     subject: "exterior",
     verifiedBy: "verifier",
+    era: "then",
+    takenYear: 2018,
   },
   {
     spotId: "nagoya-civic-assembly-hall",
@@ -1997,6 +2052,8 @@ export const SEICHI_SPOT_PHOTOS = [
     changes: "縮小・WebP に変換",
     subject: "exterior",
     verifiedBy: "verifier",
+    era: "then",
+    takenYear: 2016,
   },
   {
     spotId: "marine-messe-fukuoka",
@@ -2550,22 +2607,22 @@ export const SEICHI_SPOT_PHOTOS = [
   },
   {
     spotId: "konno-hachimangu",
-    file: "assets/seichi-photos/konno-hachimangu.webp",
+    file: "assets/seichi-photos/konno-hachimangu-r4.webp",
     width: 640,
     height: 427,
-    alt: "金王八幡宮の神楽殿（2017年）",
-    author: "Daderot",
-    license: "CC0",
-    licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
-    sourceTitle: "File:Stage - Konno-hachimangu - Shibuya, Tokyo, Japan - DSC05445.jpg",
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:Stage_-_Konno-hachimangu_-_Shibuya,_Tokyo,_Japan_-_DSC05445.jpg",
+    alt: "扉を開けた金王八幡宮の神楽殿（松の絵の鏡板・2010年9月）",
+    author: "Rs1421",
+    license: "CC BY-SA 3.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+    sourceTitle: "File:Konno-Hachiman-Shrine-06.jpg",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Konno-Hachiman-Shrine-06.jpg",
     changes: "縮小・WebP に変換",
     subject: "exterior",
     verifiedBy: "verifier",
     sceneMatch: {
       appearanceId: "konno-hachimangu--norotte-norotte",
       level: "same-spot",
-      note: "MV の 0:22・0:33 は神楽殿の舞台の上（奥の板に松の絵）。Commons の扉を開けた神楽殿の写真（File:Konno-Hachiman-Shrine-06.jpg）と見比べて検証役が確認。写真はその神楽殿（扉は閉まっている）",
+      note: "MV の 0:22・0:33 は神楽殿の舞台の上（奥の板に松の絵）。写真は扉を開けた同じ神楽殿で、その松の絵が見える（第3回の検証役が MV と見比べた写真。2010年の祭りの時期で、提灯・小さな貼り紙が写る）",
     },
   },
   {
