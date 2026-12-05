@@ -46,6 +46,7 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
       if (isVideoFile(file)) {
         const saveVideo = options.saveVideo ?? saveVideoAsIs;
         const work = await saveVideo(file, store, base);
+        if (!(await isStored(store, work.workId))) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
         result.saved.push(work.workId);
         continue;
       }
@@ -60,9 +61,11 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
         { ...base, date: fields.date || taken?.date || "", takenAt: taken?.takenAt ?? "" },
         { ...images, hash: contentHash || undefined, source: "device" },
       );
+      // 【v438】読み直して確かめてから「保存した」に数える（確かめられなければ失敗として知らせ、もう一度試せる）
+      if (!(await isStored(store, work.workId))) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
       result.saved.push(work.workId);
     } catch (error) {
-      result.failed.push({ index, name, reason: failureText(error) });
+      result.failed.push({ index, name, reason: failureText(error), file });
       // 容量が足りないときは、続けても入らないので止める（保存できた分は残る）
       if (error?.code === "quota") {
         result.stopped = true;
@@ -72,6 +75,16 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
   }
   options.onProgress?.({ done: result.stopped ? result.saved.length + result.failed.length + result.skipped.length : list.length, total: list.length, saved: result.saved.length, failed: result.failed.length, skipped: result.skipped.length, name: "" });
   return result;
+}
+
+// 作品が本当に入ったか（store.getWork が無い古い形の保存先では確かめない）
+async function isStored(store, workId) {
+  if (typeof store.getWork !== "function") return true;
+  try {
+    return Boolean(await store.getWork(workId));
+  } catch {
+    return false;
+  }
 }
 
 async function alreadySavedAsIs(store, contentHash) {
@@ -123,7 +136,8 @@ async function posterThumb(source, width, height) {
 
 // 結果の文（画面に出す）
 export function importResultText(result) {
-  const parts = [`${result.saved.length}件をアルバムに保存しました`];
+  // 【v438】実際に保存できた数だけを言う（0件のときに「保存しました」と言わない）
+  const parts = [result.saved.length > 0 ? `${result.saved.length}件を思い出アルバムに保存しました（このアプリの中）` : "保存できた写真・動画はありません"];
   if (result.skipped.length > 0) parts.push(`${result.skipped.length}件はすでにアルバムにあるので足していません`);
   if (result.failed.length > 0) parts.push(`${result.failed.length}件は保存できませんでした`);
   if (result.over > 0) parts.push(`一度に選べるのは ${IMPORT_MAX_FILES}件までです（残りの ${result.over}件はもう一度選んでください）`);

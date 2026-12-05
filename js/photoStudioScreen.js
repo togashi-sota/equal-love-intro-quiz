@@ -139,6 +139,7 @@ export function initPhotoStudioScreen(ctx) {
     }
     ui.away = true;
     closeWorkViewer();
+    closeSavedSheet();
     endSession();
     endVideoSession();
     releaseUrls();
@@ -181,6 +182,9 @@ function push(mode, args = {}) {
 // ［戻る］：全画面の写真を開いていれば閉じる。保存していない変更があれば、先に確かめる
 export function goBackInPhotoStudio({ force = false } = {}) {
   if (closeWorkViewer()) return;
+  // 【v438】保存の完了の欄が出ていれば、まず閉じる（編集の画面に戻る）
+  if (!force && closeSavedSheet()) return;
+  if (force) closeSavedSheet();
   const top = ui.stack.at(-1);
   if (!force && top?.mode === "decorate" && hasUnsavedWork()) {
     showLeaveConfirm();
@@ -246,6 +250,7 @@ function showLeaveConfirm({ video = false } = {}) {
 function render() {
   const top = ui.stack.at(-1);
   if (!top) return;
+  closeSavedSheet();
   if (top.mode !== "decorate") endSession();
   if (top.mode !== "video") endVideoSession();
   releaseUrls();
@@ -490,6 +495,8 @@ async function renderDecorate(args) {
     }
     session.token = args;
     session.source = args.source ?? session.images?.source ?? "device";
+    session.templateArg = args.template ?? null;
+    session.fields = args.fields ?? {};
     // 【v437 仕上げ】前回のデザインは同じ用途のときだけ引き継ぐ（用途＝呼んだ画面・テンプレート。js/photoStudioDesigns.js）
     // 保存してある作品を直すときは、その作品のデザインを用途にする（直しただけで、ほかの用途の始まりを変えない）
     session.designUse = designUseOf(args.template ?? (args.workId ? session.settings?.frameId ?? "" : ""), session.source);
@@ -606,12 +613,26 @@ function mountDecorate(session, design, args = {}) {
   const content = ui.ctx.elements.content;
   const message = h("div", { class: "ps-message-slot", id: "ps-decorate-message", role: "status", "aria-live": "polite" });
   const panelSlot = h("div", { class: "ps-panel-slot", id: "ps-decorate-panel" });
-  // 下に固定の帯：［保存］（アプリの中のアルバムへ）・［書き出す］（端末の写真へ）・［共有］（押したときだけ）
-  const saveLabel = h("span", { text: session.workId ? "変更を保存" : "保存" });
+  // 下に固定の帯：［アルバムに保存］（このアプリの中）・［スマホに保存］（端末の写真・ファイルへ。共有もこの中）。
+  // 【v438】保存先の違いが初めてでも分かるように、ボタンに小さく「アプリの中」「写真・ファイルへ」と書く（v437 は［保存］［書き出す］［共有］）。
+  // iPhone では［書き出す］も［共有］も同じ共有シートを開いていたので、［共有］は［スマホに保存］の欄の中にまとめた
+  const saveTitle = h("b", {});
+  const saveSub = h("small", {});
+  const saveLabel = h("span", { class: "ps-bar-texts" }, saveTitle, saveSub);
   const saveButton = h("button", { type: "button", class: "ps-button ps-save-main", id: "ps-save-album" }, lineIcon(ICONS.heart), saveLabel);
-  const exportButton = h("button", { type: "button", class: "ps-button ps-button--ghost", id: "ps-export", "aria-label": "画像を書き出す（端末の写真へ）" }, lineIcon(ICONS.download), h("span", { text: "書き出す" }));
-  const shareButton = canShareImages() ? h("button", { type: "button", class: "ps-button ps-button--ghost", id: "ps-share" }, lineIcon(ICONS.share), h("span", { text: "共有" })) : null;
-  const bar = h("div", { class: "ps-save-bar", id: "ps-save-bar" }, saveButton, exportButton, shareButton);
+  const exportButton = h(
+    "button",
+    { type: "button", class: "ps-button ps-button--ghost ps-save-phone", id: "ps-export", "aria-label": "スマホに保存（写真アプリ・ファイルへ書き出す・共有）" },
+    lineIcon(ICONS.download),
+    h("span", { class: "ps-bar-texts" }, h("b", { text: "スマホに保存" }), h("small", { text: "写真・ファイルへ" })),
+  );
+  // 保存の途中・失敗・完了を、いつも見えている帯の中に出す（v437 は編集の画面の途中に出していたので、画面によっては見えなかった）
+  const barStatus = h("p", { class: "ps-save-bar-status", id: "ps-save-bar-status", role: "status", "aria-live": "polite", hidden: true });
+  const bar = h("div", { class: "ps-save-bar", id: "ps-save-bar" }, barStatus, saveButton, exportButton);
+  session.bar = { saveButton, exportButton, status: barStatus, setLabel: (title, sub) => {
+    saveTitle.textContent = title;
+    saveSub.textContent = sub;
+  } };
   const collage = session.collage;
   const first = collage ? collage.decoded[0] : session.decoded;
   const notices = [
@@ -647,17 +668,59 @@ function mountDecorate(session, design, args = {}) {
       onChange: () => {
         if (session.saved) message.replaceChildren();
         session.saved = false;
+        refreshSaveBar(session);
       },
     },
   );
   // 保存の帯は編集の画面の最後の子（画面の下に貼り付く。position: sticky は親の中でだけ動くので、高い親に入れる）
   editor.element.append(bar);
   session.editor = editor;
-  session.saveLabel = saveLabel;
-  saveButton.addEventListener("click", () => (session.workId ? saveChanges(session, message) : quickSave(session, message, panelSlot)));
+  session.message = message;
+  session.panelSlot = panelSlot;
+  refreshSaveBar(session);
+  saveButton.addEventListener("click", () => {
+    // 【v438】二重に保存しない：保存の途中は何もしない。保存済みで変更が無いときは、保存完了の欄をもう一度出すだけ
+    if (session.saving) return;
+    if (session.workId && !session.editor.isDirty()) {
+      showSavedSheet(session);
+      return;
+    }
+    if (session.workId) saveChanges(session, message);
+    else quickSave(session, message, panelSlot);
+  });
   exportButton.addEventListener("click", () => openExport(session, panelSlot, "export"));
-  shareButton?.addEventListener("click", () => openExport(session, panelSlot, "share"));
   put(content, editor.element);
+}
+
+// 【v438】［アルバムに保存］の文字：まだ保存していない／保存の途中／保存済み（変更なし）／保存済みで変更あり
+function refreshSaveBar(session) {
+  const bar = session?.bar;
+  if (!bar) return;
+  if (session.saving) bar.setLabel("保存しています…", "閉じずにお待ちください");
+  else if (!session.workId) bar.setLabel("アルバムに保存", "アプリの中");
+  else if (session.editor?.isDirty?.()) bar.setLabel("変更を保存", "アルバムの作品を直す");
+  else bar.setLabel("保存済み ✓", "アルバムの中");
+  bar.saveButton.classList.toggle("is-saved", Boolean(session.workId) && !session.saving && !session.editor?.isDirty?.());
+  bar.saveButton.setAttribute("aria-busy", session.saving ? "true" : "false");
+  bar.saveButton.disabled = Boolean(session.saving);
+  bar.exportButton.disabled = Boolean(session.saving);
+}
+
+function setBarStatus(session, text, kind = "") {
+  const status = session?.bar?.status;
+  if (!status) return;
+  status.hidden = !text;
+  status.className = `ps-save-bar-status${kind ? ` is-${kind}` : ""}`;
+  status.textContent = text;
+}
+
+// 【v438】本当に入ったかを読み直して確かめる（作品と、使う写真の全部）。IndexedDB の書き込みが終わったと言われても、読めなければ成功としない
+async function verifySavedWork(studio, workId) {
+  const record = await studio.getWork(workId);
+  if (!record?.thumb) return null;
+  const photos = await Promise.all((record.photoIds ?? []).map((id) => studio.getPhoto(id)));
+  if (photos.length === 0 || photos.some((photo) => !photo?.blob || photo.blob.size === 0)) return null;
+  return record;
 }
 
 async function changePhoto(file) {
@@ -679,7 +742,8 @@ async function changePhoto(file) {
     session.workId = null;
     session.meta = null;
     session.editor.setPhoto({ source: next.decoded.source, width: next.decoded.width, height: next.decoded.height });
-    if (session.saveLabel) session.saveLabel.textContent = "保存";
+    refreshSaveBar(session);
+    setBarStatus(session, "");
     message?.replaceChildren();
   } catch (error) {
     message?.replaceChildren(h("p", { class: "ps-status is-error", text: photoErrorText(error) }));
@@ -714,9 +778,14 @@ async function albumOptions(selected, id = "ps-save-album-select") {
 
 // ［保存］：押したらすぐアルバムに保存する（入力は要らない）。アルバムはデザインで決まる（あとで変えられる）。
 // 公演名・場所・日付は、デザインに入れた文字から作品の情報に写す（あとで探せる）
+// 【v438】保存の流れ：押す → 「保存しています…」（ボタンは押せない＝二重に保存しない）→ 書く → 読み直して確かめる →
+// 確かめられたときだけ「保存しました」の欄（保存した作品の絵・保存した作品を見る・スマホにも保存・続けて作る・編集に戻る）。
+// 失敗したら「保存しました」とは出さず、作っていた作品はそのまま（もう一度［アルバムに保存］を押せる）
 async function quickSave(session, message, panelSlot) {
-  const button = document.getElementById("ps-save-album");
-  if (button) button.disabled = true;
+  if (session.saving) return;
+  session.saving = true;
+  refreshSaveBar(session);
+  setBarStatus(session, "アルバムに保存しています…");
   try {
     const studio = await store();
     const current = session.editor.getSettings();
@@ -727,23 +796,187 @@ async function quickSave(session, message, panelSlot) {
       session.collage ? session.collage.images : [session.images],
       thumb,
     );
+    const verified = await verifySavedWork(studio, result.work.workId);
+    if (!verified) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
     if (ui.session !== session) return;
     saveLastDesign(current, undefined, session.designUse);
-    session.workId = result.work.workId;
-    session.meta = result.work;
+    session.workId = verified.workId;
+    session.meta = verified;
     session.saved = true;
+    session.reusedPhotos = result.reusedPhotos;
     session.editor.markSaved();
+    // 画面の記録を「保存した作品の編集」に替える（ほかの画面へ行って戻ってきても、新しい作品として二重に保存しない）
+    rememberSavedWork(session);
     panelSlot.replaceChildren();
-    if (session.saveLabel) session.saveLabel.textContent = "変更を保存";
     const albums = await studio.listAlbums();
-    const name = albums.find((album) => album.albumId === albumId)?.name ?? "アルバム";
-    showSaved(session, message, panelSlot, result.reusedPhotos > 0 ? `「${name}」に保存しました（同じ写真がすでにあったので、写真は1枚分だけ持っています）。` : `「${name}」に保存しました（この端末の中）。`);
+    session.albumName = albums.find((album) => album.albumId === albumId)?.name ?? "アルバム";
+    session.saving = false;
+    refreshSaveBar(session);
+    setBarStatus(session, `思い出アルバム「${session.albumName}」に保存しました（このアプリの中）`, "ok");
+    showSavedSheet(session);
   } catch (error) {
     console.warn("[フォトスタジオ] 保存できませんでした", error);
-    message.replaceChildren(h("p", { class: "ps-status is-error", id: "ps-save-error", text: studioStoreErrorText(error) }));
+    session.saving = false;
+    refreshSaveBar(session);
+    const text = `${studioStoreErrorText(error)}`;
+    setBarStatus(session, text, "error");
+    message.replaceChildren(h("p", { class: "ps-status is-error", id: "ps-save-error", text }));
   } finally {
-    if (button) button.disabled = false;
+    session.saving = false;
+    refreshSaveBar(session);
   }
+}
+
+function rememberSavedWork(session) {
+  const top = ui.stack.at(-1);
+  if (top?.mode !== "decorate" || !session.workId) return;
+  const args = { workId: session.workId, source: session.source, template: top.args?.template ?? null };
+  ui.stack[ui.stack.length - 1] = { mode: "decorate", args };
+  session.token = args;
+}
+
+// 呼んだ画面の名前（保存したあとに「〇〇に戻る」と出す）
+const FROM_LABELS = {
+  seichi: "聖地巡礼",
+  seichiSpot: "聖地の詳細",
+  seichiPhoto: "聖地巡礼の写真",
+  qa: "質問AI",
+  appSearch: "検索",
+  liveHub: "ライブ",
+  goods: "グッズ図鑑",
+  goodsDetail: "グッズ",
+  members: "メンバー",
+  memberDetail: "メンバー",
+  calendar: "カレンダー",
+};
+function returnLabel() {
+  if (ui.stack[0]?.mode === "top") return "フォトスタジオのホームへ";
+  const name = FROM_LABELS[ui.from];
+  return name ? `${name}に戻る` : "元の画面に戻る";
+}
+// スタジオのトップへ戻る（トップから来たとき）／呼んだ画面へ帰る（聖地巡礼・質問AI などから来たとき）
+function leaveToHomeOrCaller() {
+  closeSavedSheet();
+  if (ui.stack[0]?.mode === "top") {
+    ui.ctx.playBackSound?.();
+    ui.stack = [ui.stack[0]];
+    window.scrollTo?.(0, 0);
+    render();
+    return;
+  }
+  ui.ctx.playBackSound?.();
+  endSession();
+  ui.stack = [];
+  releaseUrls();
+  ui.ctx.navigate(ui.from || "start");
+}
+
+function closeSavedSheet() {
+  const layer = document.getElementById("ps-saved");
+  if (!layer) return false;
+  layer.cleanup?.();
+  layer.remove();
+  return true;
+}
+
+// 【v438】保存の完了の欄（下から出る）。毎回アルバムへ移らない（編集の画面のまま。必要な人だけ次へ）
+function showSavedSheet(session) {
+  closeSavedSheet();
+  const work = session.meta;
+  if (!work) return;
+  const thumbUrl = work.thumb ? URL.createObjectURL(work.thumb) : "";
+  const phoneStatus = h("p", { class: "ps-status", id: "ps-saved-phone-status", role: "status", "aria-live": "polite" });
+  // iPhone の共有シートは「押してすぐ」でないと開かないので、スマホへ保存する画像は欄を出したときに先に作っておく
+  let phoneImage = null;
+  const toPhone = h("button", { type: "button", class: "ps-button ps-button--ghost", id: "ps-saved-to-phone", disabled: true }, lineIcon(ICONS.download), h("span", { text: "スマホの写真にも保存" }));
+  const preparing = session.editor
+    .exportImage("jpeg")
+    .then((image) => {
+      phoneImage = image;
+      toPhone.disabled = false;
+    })
+    .catch(() => {
+      phoneStatus.className = "ps-status is-error";
+      phoneStatus.textContent = "スマホに保存する画像を作れませんでした。編集の画面の［スマホに保存］から試してください。";
+    });
+  toPhone.addEventListener("click", async () => {
+    if (!phoneImage) return;
+    toPhone.disabled = true;
+    const result = await deliverImage(phoneImage.blob);
+    toPhone.disabled = false;
+    phoneStatus.className = `ps-status${result.method === "failed" ? " is-error" : ""}`;
+    phoneStatus.textContent = phoneResultText(result);
+  });
+  const nextInput = pickInput("続けて別の写真で作る", {
+    id: "ps-saved-next",
+    className: "ps-button ps-button--ghost ps-button--small",
+    multiple: true,
+    onFiles: (files) => {
+      closeSavedSheet();
+      const top = ui.stack.at(-1);
+      const fields = { ...(top?.args?.fields ?? session.fields ?? {}) };
+      delete fields.date; // 日付は次の写真の撮影日から（前の写真の日付を勝手に使わない）
+      startFromFiles(files, { replace: true, template: session.templateArg ?? null, source: session.source === "seichi" ? "device" : session.source, fields });
+    },
+  });
+  const layer = h(
+    "div",
+    { class: "ps-confirm-layer ps-saved-layer", id: "ps-saved", role: "dialog", "aria-modal": "true", "aria-labelledby": "ps-saved-title" },
+    h(
+      "div",
+      { class: "ps-confirm ps-saved-sheet" },
+      h("p", { class: "ps-saved-title", id: "ps-saved-title" }, h("span", { class: "ps-saved-check", "aria-hidden": "true", text: "✓" }), "保存しました"),
+      h("p", { class: "ps-saved-where", id: "ps-saved-where", text: `思い出アルバム「${session.albumName ?? "アルバム"}」に入りました（このアプリの中）。${session.reusedPhotos > 0 ? "同じ写真はすでにあったので、写真は1枚分だけ持っています。" : ""}` }),
+      thumbUrl ? h("img", { class: "ps-saved-thumb", id: "ps-saved-thumb", src: thumbUrl, alt: "保存した作品", decoding: "async" }) : null,
+      h(
+        "div",
+        { class: "ps-saved-main" },
+        h("button", { type: "button", class: "ps-button", id: "ps-saved-open-work", onclick: () => openSavedWork(session) }, lineIcon(ICONS.images), "保存した作品を見る"),
+        toPhone,
+        phoneStatus,
+      ),
+      h("div", { class: "ps-saved-row" }, nextInput, h("button", { type: "button", class: "ps-button ps-button--ghost ps-button--small", id: "ps-saved-close", text: "編集に戻る", onclick: () => closeSavedSheet() })),
+      h(
+        "div",
+        { class: "ps-saved-links" },
+        h("button", { type: "button", class: "ps-text-button", id: "ps-saved-details", text: "タイトル・メモを入れる", onclick: () => {
+          closeSavedSheet();
+          openDetailsPanel(session, session.panelSlot, session.message);
+        } }),
+        h("button", { type: "button", class: "ps-text-button", id: "ps-saved-home", text: returnLabel(), onclick: () => leaveToHomeOrCaller() }),
+      ),
+      h("p", { class: "ps-note ps-saved-explain", id: "ps-saved-explain", text: "アルバムの中の作品は、この端末のこのアプリだけで見られます。スマホの写真アプリにはまだ入っていません（入れたいときは［スマホの写真にも保存］）。機種変更に備えるときは、トップの「バックアップ」でファイルにします。" }),
+    ),
+  );
+  layer.cleanup = () => {
+    if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+    preparing.catch(() => {});
+  };
+  // 外側（暗い所）を押したら閉じる（編集に戻る）
+  layer.addEventListener("click", (event) => {
+    if (event.target === layer) closeSavedSheet();
+  });
+  ui.ctx.elements.content.append(layer);
+  layer.querySelector("#ps-saved-open-work")?.focus();
+}
+
+// 保存した作品をそのまま開く（アルバムの一覧から探さない）。［戻る］ではアルバムの一覧へ（保存先が分かるように）
+function openSavedWork(session) {
+  if (!session.workId) return;
+  closeSavedSheet();
+  ui.ctx.playClickSound?.();
+  const workId = session.workId;
+  ui.stack.splice(ui.stack.length - 1, 1, { mode: "album", args: { highlight: workId } }, { mode: "work", args: { workId } });
+  window.scrollTo?.(0, 0);
+  render();
+}
+
+// 端末へ渡した結果の文。iPhone の共有シートは、写真アプリに入ったかをアプリから確かめられないので「保存しました」と言い切らない
+export function phoneResultText(result) {
+  if (result.method === "shared") return "共有シートでの操作が終わりました。「画像を保存」を選んだときは、写真アプリに入っています（写真アプリで確かめてください）。";
+  if (result.method === "cancelled") return "共有シートを閉じました（スマホには保存していません）。";
+  if (result.method === "downloaded") return `ダウンロードを始めました（${result.fileName}）。ファイル・ダウンロードの中を確かめてください。`;
+  return "スマホに保存できませんでした。もう一度試してください。";
 }
 
 // 保存したあとに、タイトル・公演・日付・メモ・タグ・アルバム・お気に入りを入れる（全部任意）
@@ -798,25 +1031,12 @@ function sessionThumb(session, settings) {
   return renderFrameThumb({ source: session.decoded.source, width: session.decoded.width, height: session.decoded.height }, settings);
 }
 
-function showSaved(session, message, panelSlot, text) {
-  message.replaceChildren(
-    h(
-      "div",
-      { class: "ps-saved", id: "ps-saved" },
-      h("p", { class: "ps-status is-ok", text }),
-      h(
-        "div",
-        { class: "px-buttons" },
-        h("button", { type: "button", class: "ps-button ps-button--ghost ps-button--small", id: "ps-saved-details", text: "タイトル・メモを入れる", onclick: () => openDetailsPanel(session, panelSlot, message) }),
-        h("button", { type: "button", class: "ps-button ps-button--ghost ps-button--small", id: "ps-saved-open-album", text: "アルバムを見る", onclick: () => push("album", {}) }),
-        pickInput("続けてほかの写真", { id: "ps-saved-next", className: "ps-text-button", multiple: true, onFiles: (files) => startFromFiles(files, { replace: true }) }),
-      ),
-    ),
-  );
-  message.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
-}
-
+// 保存した作品を直したとき（2回目からの保存）：帯に知らせるだけ（完了の欄は［保存済み ✓］を押すと、もう一度出る）
 async function saveChanges(session, message) {
+  if (session.saving) return;
+  session.saving = true;
+  refreshSaveBar(session);
+  setBarStatus(session, "変更を保存しています…");
   try {
     const studio = await store();
     const current = session.editor.getSettings();
@@ -828,15 +1048,24 @@ async function saveChanges(session, message) {
       const now = session.meta?.[key];
       if (value && (now === undefined || now === "" || (Array.isArray(now) && now.length === 0))) fill[key] = value;
     });
-    const record = await studio.updateWork(session.workId, { settings: current, ...fill }, thumb);
+    await studio.updateWork(session.workId, { settings: current, ...fill }, thumb);
+    const verified = await verifySavedWork(studio, session.workId);
+    if (!verified || verified.thumb?.size !== thumb.thumb?.size) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
     if (ui.session !== session) return;
     saveLastDesign(current, undefined, session.designUse);
-    session.meta = record;
+    session.meta = verified;
     session.saved = true;
     session.editor.markSaved();
-    message.replaceChildren(h("div", { class: "ps-saved", id: "ps-saved" }, h("p", { class: "ps-status is-ok", text: "変更を保存しました。" })));
+    session.saving = false;
+    setBarStatus(session, "変更を保存しました（アルバムの作品を直しました）", "ok");
+    message.replaceChildren(h("div", { class: "ps-saved-inline", id: "ps-changes-saved" }, h("p", { class: "ps-status is-ok", text: "変更を保存しました。" })));
   } catch (error) {
+    session.saving = false;
+    setBarStatus(session, studioStoreErrorText(error), "error");
     message.replaceChildren(h("p", { class: "ps-status is-error", text: studioStoreErrorText(error) }));
+  } finally {
+    session.saving = false;
+    refreshSaveBar(session);
   }
 }
 
@@ -1430,7 +1659,7 @@ async function renderWork(args) {
       h(
         "div",
         { class: "ps-actions-sub" },
-        h("button", { type: "button", class: "ps-button ps-button--ghost", id: "ps-work-export", onclick: () => openPanel("export") }, lineIcon(ICONS.download), "書き出す"),
+        h("button", { type: "button", class: "ps-button ps-button--ghost", id: "ps-work-export", "aria-label": "スマホに保存（写真アプリ・ファイルへ）", onclick: () => openPanel("export") }, lineIcon(ICONS.download), "スマホに保存"),
         canShareImages() ? h("button", { type: "button", class: "ps-button ps-button--ghost", id: "ps-work-share", onclick: () => openPanel("share") }, lineIcon(ICONS.share), "共有") : null,
       ),
     ),
@@ -1449,7 +1678,8 @@ async function renderWork(args) {
       h("label", { class: "pfe-field" }, h("span", { text: "アルバム" }), album),
       saveInfo,
     ),
-    h("p", { class: "ps-note", id: "ps-work-dates", text: `${work.takenAt ? `撮影日：${formatFrameDate(work.takenAt.slice(0, 10))}・` : ""}保存した日：${new Date(work.createdAt).toLocaleDateString("ja-JP")}・この端末だけに保存` }),
+    // 【v438】どこに保存してあるかを1行で（アプリの中のアルバム。スマホの写真アプリとは別）
+    h("p", { class: "ps-note", id: "ps-work-dates", text: `保存先：思い出アルバム「${albums.find((item) => item.albumId === work.albumId)?.name ?? "その他"}」（このアプリの中・この端末だけ）・${work.takenAt ? `撮影日：${formatFrameDate(work.takenAt.slice(0, 10))}・` : ""}保存した日：${new Date(work.createdAt).toLocaleDateString("ja-JP")}` }),
     remove,
   );
 }

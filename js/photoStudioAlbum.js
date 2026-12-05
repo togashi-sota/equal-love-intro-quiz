@@ -83,6 +83,11 @@ export async function renderAlbumView(content, api, args = {}) {
   }
   if (!api.isCurrent()) return;
   if (!api.videoEnabled) works = works.filter((work) => work.kind !== "video");
+  // 保存した作品から来たときは、その作品が必ず見えるように「すべて」から
+  if (args.highlight && works.some((work) => work.workId === args.highlight)) {
+    ui.albumFilter = "all";
+    ui.albumQuery = "";
+  }
   const albumName = new Map(albums.map((album) => [album.albumId, album.name]));
   const selection = new Set();
   let selecting = false;
@@ -96,16 +101,24 @@ export async function renderAlbumView(content, api, args = {}) {
   const summary = h("p", { class: "ps-note", id: "ps-album-summary" });
   const importSlot = h("div", { class: "ps-panel-slot", id: "ps-album-import" });
   const selectBar = h("div", { class: "ps-select-bar", id: "ps-select-bar", hidden: true });
-  const filters = [{ id: "all", name: "すべて" }, { id: "fav", name: "♡ お気に入り" }, ...albums.map((album) => ({ id: album.albumId, name: album.name }))];
+  // 【v438】今回まとめて追加した分だけを見る（追加が終わったらすぐ選ぶ。アプリを開き直すと消える＝この画面の中だけ）
+  const justAdded = () => new Set(Array.isArray(ui.albumJustAdded) ? ui.albumJustAdded : []);
+  const filterList = () => [
+    ...(justAdded().size > 0 ? [{ id: "just-added", name: `今回追加（${works.filter((work) => justAdded().has(work.workId)).length}）` }] : []),
+    { id: "all", name: "すべて" },
+    { id: "fav", name: "♡ お気に入り" },
+    ...albums.map((album) => ({ id: album.albumId, name: album.name })),
+  ];
+  if (ui.albumFilter === "just-added" && justAdded().size === 0) ui.albumFilter = "all";
 
   const visibleWorks = () =>
     works
-      .filter((work) => (ui.albumFilter === "all" ? true : ui.albumFilter === "fav" ? work.favorite : work.albumId === ui.albumFilter))
+      .filter((work) => (ui.albumFilter === "all" ? true : ui.albumFilter === "fav" ? work.favorite : ui.albumFilter === "just-added" ? justAdded().has(work.workId) : work.albumId === ui.albumFilter))
       .filter((work) => matchesQuery(work, ui.albumQuery.trim(), albumName.get(work.albumId)));
 
   const drawChips = () => {
     chips.replaceChildren(
-      ...filters.map((filter) =>
+      ...filterList().map((filter) =>
         h("button", {
           type: "button",
           class: "ps-chip",
@@ -147,7 +160,7 @@ export async function renderAlbumView(content, api, args = {}) {
       "button",
       {
         type: "button",
-        class: `ps-work-tile${work.kind === "plain" ? " is-plain" : ""}`,
+        class: `ps-work-tile${work.kind === "plain" ? " is-plain" : ""}${args.highlight === work.workId ? " is-new" : ""}`,
         dataset: { workId: work.workId, kind: work.kind },
         "aria-pressed": selecting ? (selection.has(work.workId) ? "true" : "false") : null,
         "aria-label": `${caption || (work.kind === "video" ? "動画" : "写真")}${day ? `・${formatFrameDate(day)}` : ""}`,
@@ -170,6 +183,7 @@ export async function renderAlbumView(content, api, args = {}) {
       // 写真の上の文字は、名前（タイトル・公演名・場所）があるときだけ（日付だけを飾りの上に重ねない。日付は「月ごと」で見られる）
       caption ? h("span", { class: "ps-work-caption" }, h("b", { text: caption }), day ? h("small", { text: formatFrameDate(day) }) : null) : null,
       selecting ? h("span", { class: "ps-select-mark", "aria-hidden": "true" }) : null,
+      args.highlight === work.workId ? h("span", { class: "ps-new-badge", text: "いま保存" }) : null,
     );
     return button;
   };
@@ -298,7 +312,7 @@ export async function renderAlbumView(content, api, args = {}) {
     addInput.value = "";
     if (files.length > 0) openImportPanel(files);
   });
-  const openImportPanel = (files) => {
+  const openImportPanel = (files, { retry: retrying = false } = {}) => {
     const photos = files.filter((file) => !String(file.type).startsWith("video/")).length;
     const videos = files.length - photos;
     const albumSelect = h("select", { class: "pfe-select", id: "ps-import-album", "aria-label": "アルバム" }, albums.map((album) => h("option", { value: album.albumId, text: album.name, selected: album.albumId === (ui.albumFilter !== "all" && ui.albumFilter !== "fav" ? ui.albumFilter : "other") })));
@@ -342,6 +356,14 @@ export async function renderAlbumView(content, api, args = {}) {
       if (!api.isCurrent()) return;
       works = await api.store.listWorks();
       if (!api.videoEnabled) works = works.filter((item) => item.kind !== "video");
+      // 【v438】今回保存できた分だけをすぐ見られるように「今回追加」を選ぶ（前の追加分に足す＝続けて追加しても分かる）
+      if (result.saved.length > 0) {
+        ui.albumJustAdded = [...new Set([...(retrying && Array.isArray(ui.albumJustAdded) ? ui.albumJustAdded : []), ...result.saved])];
+        ui.albumFilter = "just-added";
+        ui.albumQuery = "";
+        search.value = "";
+      }
+      drawChips();
       drawGrid();
       // 終わったら、保存のボタンを片づけて結果だけを残す（もう一度押せないように）
       go.remove(); // .ps-button は display を持つので hidden では消えない
@@ -350,11 +372,16 @@ export async function renderAlbumView(content, api, args = {}) {
       status.className = `ps-status ${result.failed.length > 0 ? "is-error" : "is-ok"}`;
       status.textContent = importResultText(result);
       if (result.failed.length > 0) {
-        status.after(h("ul", { class: "ps-import-failed", id: "ps-import-failed" }, result.failed.slice(0, 10).map((item) => h("li", { text: `${item.name}：${item.reason}` }))));
+        // 保存できなかったファイルの名前と理由。もう一度試すボタン（失敗した分だけ。保存できた分は二重に足さない）
+        const retryFiles = result.failed.map((item) => item.file).filter(Boolean);
+        status.after(
+          h("ul", { class: "ps-import-failed", id: "ps-import-failed" }, result.failed.slice(0, 10).map((item) => h("li", { text: `${item.name}：${item.reason}` })), result.failed.length > 10 ? h("li", { text: `ほか ${result.failed.length - 10}件` }) : null),
+          retryFiles.length > 0 ? h("button", { type: "button", class: "ps-button ps-button--small", id: "ps-import-retry", text: `保存できなかった ${retryFiles.length}件をもう一度`, onclick: () => openImportPanel(retryFiles, { retry: true }) }) : null,
+        );
       } else {
         // 全部うまくいったら欄を閉じて、1行で知らせる（写真がすぐ見えるように）
         importSlot.replaceChildren();
-        showMessage(importResultText(result), "ok");
+        showMessage(`${importResultText(result)}${result.saved.length > 0 ? "今回追加した分を表示しています。" : ""}`, "ok");
         message.querySelector(".ps-status").id = "ps-import-status";
         return;
       }
@@ -387,6 +414,8 @@ export async function renderAlbumView(content, api, args = {}) {
     h("p", { class: "ps-note", text: "作品はこの端末の中だけにあります。機種変更・ブラウザのデータ削除で消えるので、残したい作品は書き出すか、トップの「バックアップ」でファイルにしてください。" }),
   );
   if (args.focusSearch) search.focus();
+  // 【v438】保存した作品の画面から戻ってきたとき：その作品に印（「いま保存」）を付けて見える所へ
+  if (args.highlight) grid.querySelector(`[data-work-id="${CSS.escape(args.highlight)}"]`)?.scrollIntoView?.({ block: "center" });
   if (args.openAdd && Array.isArray(args.files)) openImportPanel(args.files);
 }
 

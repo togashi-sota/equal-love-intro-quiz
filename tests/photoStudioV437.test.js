@@ -411,6 +411,9 @@ async function runScreenTests() {
     await waitFor(() => elements.content.querySelector("#ps-saved"));
     const saved = (await store.listWorks())[0];
     assertEqual([saved.eventName, saved.placeName, saved.date, saved.albumId, saved.liveId], ["テスト公演", "テスト会場", "2024-09-07", "live", "live-test"], "v437 CONTRACTS A：［保存］1回で、公演名・会場・日付も作品の情報に（あとで探せる）");
+    // 【v438】［戻る］は、まず保存の完了の欄を閉じる（編集の画面に戻る）→ もう一度で呼んだ画面へ
+    goBackInPhotoStudio();
+    assertEqual([elements.content.querySelector("#ps-saved"), getPhotoStudioUiStateForTest().stack.at(-1)], [null, "decorate"], "v438 保存：［戻る］はまず完了の欄を閉じる");
     goBackInPhotoStudio();
     assertEqual([screens.at(-1), getPhotoStudioUiStateForTest().stack.length], ["liveHistory", 0], "v437 CONTRACTS A：［戻る］で呼んだ画面へ帰る");
 
