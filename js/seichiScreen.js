@@ -1924,10 +1924,10 @@ function spotCard(entry, { appearances = null, compact = false, distanceText = n
         "span",
         { class: "seichi-card-badges" },
         spot.status === "fan-probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"),
-        // 【v438 E3】施設の今の状態（閉館・休館中・今の名前など）があれば、その札を先に出す
-        facilityStateLabel(spot) ? badge(facilityStateLabel(spot), "closed") : spot.closed ? badge(spot.closed === "closed" ? "閉店・閉館" : "移転", "closed") : null,
-        // 【v438 E1】撮影協力の欄に名前があるだけ（credit-only）・取材記事で訪れただけ（interview）の場所は、一覧でも分かるように
-        shown.length && shown.every((item) => item.evidenceKind === "credit-only") ? badge("撮影協力に名前あり", "probable") : shown.length && shown.every((item) => item.evidenceKind === "interview") ? badge("取材記事で訪問", "probable") : null,
+        // 【v438 E3】今の状態（facilityState）があればそれを、無ければ今までの closed
+        facilityBadgeText(spot) ? badge(facilityBadgeText(spot), "closed") : spot.closed ? badge(spot.closed === "closed" ? "閉店・閉館" : "移転", "closed") : null,
+        // 【v438 E1】出ている登場がみな撮影協力だけ・取材記事だけのとき
+        shown.length > 0 && shown.every(isUncertainFilming) ? badge(evidenceLabel(shown[0], { short: true }), "muted") : null,
         visited ? badge("✓ 行った", "visited") : null,
         spot.visit === "no-visit" ? badge("地図に出さない場所", "muted") : entry.wideArea ? badge("広い範囲", "muted") : !entry.located ? badge("位置不明", "muted") : null,
         // 【v438 §4 安全に訪問】外から見るだけの場所（敷地・店内に入らない）は一覧でも分かるように
@@ -3591,9 +3591,8 @@ function appearanceCard(item) {
       h(
         "div",
         { class: "seichi-appearance-head-text" },
-        h("p", { class: "seichi-appearance-kind" }, badge(SEICHI_KIND_LABELS[item.kind], "kind"), item.date ? h("span", { text: formatSeichiDate(item, { today: todayInJapan() }) }) : null, item.status === "fan-probable" ? badge("推定", "probable") : null),
-        // 【v438 E1】根拠の種類（撮影協力だけ・取材記事で訪問 など。推定はすぐ上の「推定」と重ねない）
-        appearanceEvidenceLabel(item) && item.evidenceKind !== "fan-research" ? h("p", { class: "seichi-appearance-evidence-kind" }, badge(appearanceEvidenceLabel(item).label, appearanceEvidenceLabel(item).tone === "caution" ? "probable" : "scope")) : null,
+        // 【v438 E1・E2】根拠の種類の札（撮影協力に名前あり〈撮影場所かは未確認〉・取材記事で訪問 など）と、精度どおりの日付（2018年7月・ごろ〈推定〉）
+        h("p", { class: "seichi-appearance-kind" }, badge(SEICHI_KIND_LABELS[item.kind], "kind"), item.date ? h("span", { class: "seichi-appearance-date", text: appearanceDateText(item) }) : null, item.status === "fan-probable" ? badge("推定", "probable") : null, evidenceLabel(item) ? badge(evidenceLabel(item), isUncertainFilming(item) ? "muted" : "scope") : null),
         h("h4", { class: "seichi-appearance-title", text: item.title }),
       ),
     ),
@@ -3858,10 +3857,19 @@ export function renderSpotDetail(spotId) {
       ),
     );
   }
-  // 【v438 E3】施設の今の状態（最新の公式情報で確かめたもの）。無ければ今までどおり closed の帯
-  const stateLabels = facilityStateLabels(spot);
-  if (stateLabels.length) banners.push(h("div", { class: "seichi-banner seichi-banner--closed", role: "note" }, h("b", { text: stateLabels.join("・") }), spot.facilityState.note ? h("p", { text: spot.facilityState.note }) : null, h("p", { text: "＝LOVE がいたころとは様子が違うことがあります。" }), (spot.facilityState.sources ?? []).length ? h("p", { class: "seichi-note" }, "出典：", ...spot.facilityState.sources.flatMap((source, index) => [index ? "・" : "", externalLink(source.url, source.label)])) : null));
-  else if (spot.closed) banners.push(h("div", { class: "seichi-banner seichi-banner--closed", role: "note" }, h("b", { text: SEICHI_CLOSED_LABELS[spot.closed] }), h("p", { text: "今は当時の様子を見られないことがあります。" })));
+  // 【v438 E3】今の状態（閉館・今の名前・建て替え済み・今は同じ構図で撮れない）。最新の公式情報の出典つき。無ければ今までの closed
+  const facility = facilityStateInfo(spot);
+  if (facility) {
+    banners.push(
+      h(
+        "div",
+        { class: "seichi-banner seichi-banner--closed", role: "note", id: "seichi-spot-facility" },
+        h("b", { text: facility.title }),
+        facility.lines.map((line) => h("p", { text: line })),
+        facility.sources.length ? h("p", { class: "seichi-note" }, "確かめた情報：", facility.sources.map((source) => externalLink(source.url, source.label))) : null,
+      ),
+    );
+  } else if (spot.closed) banners.push(h("div", { class: "seichi-banner seichi-banner--closed", role: "note" }, h("b", { text: SEICHI_CLOSED_LABELS[spot.closed] }), h("p", { text: "今は当時の様子を見られないことがあります。" })));
   if (spot.visit !== "ok") banners.push(h("div", { class: "seichi-banner seichi-banner--warn", role: "note" }, h("b", { text: SEICHI_VISIT_LABELS[spot.visit] }), spot.visit === "no-visit" ? h("p", { text: "一般の人が自由に入れるとは限らない場所です。作品との関係だけを載せていて、地図のピン・行き方・GPS の記録は出していません。訪問・撮影はしないでください。" }) : h("p", { text: "敷地や店内には入らず、周りの人の迷惑にならないようにしてください。" })));
 
   // ③ この場所が出てくる動画・メンバー

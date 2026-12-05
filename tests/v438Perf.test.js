@@ -17,7 +17,7 @@ export async function runV438PerfTests() {
 
   // 2. 新しい箱：聖地の場所の写真・文字の形。版の更新で消さない
   assertEqual(sw.includes('const SEICHI_PHOTO_CACHE_NAME = "equal-love-seichi-photos"') && sw.includes('const FONT_CACHE_NAME = "equal-love-fonts"'), true, "SW：聖地の写真・文字の形の箱");
-  assertEqual(sw.includes("key !== SEICHI_PHOTO_CACHE_NAME && key !== FONT_CACHE_NAME)"), true, "SW：版の更新で、写真・文字の形の箱は消さない");
+  assertEqual(/key !== SEICHI_PHOTO_CACHE_NAME && key !== FONT_CACHE_NAME[;)]/.test(sw), true, "SW：版の更新で、写真・文字の形の箱は消さない");
   assertEqual(/SEICHI_PHOTO_URL_PATTERN = \/\\\/assets\\\/seichi-photos\\\//.test(sw), true, "SW：写真の箱に入れるのは assets/seichi-photos/ だけ（利用者の写真は入れない）");
   assertEqual(/twitter|ytimg|openstreetmap/.test(sw.slice(sw.indexOf("function isFontRequest"), sw.indexOf("async function fontCacheFirst"))), false, "SW：文字の形の箱は Google Fonts だけ（YouTube・地図・X はためない約束のまま）");
   assertEqual(html.includes('id="google-font-stylesheet"') && /id="google-font-stylesheet"[^>]*crossorigin="anonymous"/.test(html), true, "Google Fonts の CSS を crossorigin で読む（箱に残せる）");

@@ -47,8 +47,9 @@ const FACILITY_LABELS = {
   rebuilt: "建て替えられています",
   demolished: "取り壊されています",
   moved: "移転しています",
+  "temporarily-closed": "休館中です",
 };
-const FACILITY_SHORT = { renamed: "名前が変わった", closed: "閉館", rebuilt: "建て替え済み", demolished: "取り壊し済み", moved: "移転" };
+const FACILITY_SHORT = { renamed: "名前が変わった", closed: "閉館", rebuilt: "建て替え済み", demolished: "取り壊し済み", moved: "移転", "temporarily-closed": "休館中" };
 
 function yearText(since) {
   const match = /^(\d{4})(?:-(\d{2}))?/.exec(String(since ?? ""));
