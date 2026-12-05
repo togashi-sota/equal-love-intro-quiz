@@ -1,7 +1,7 @@
 // 自動更新の状況・確認待ちの一覧（管理者向け。js/autoUpdateStatusPanel.js）と、索引の確認待ちの状態（queue）の読み方のテスト（2026-12-05 v438 新設）。
 // 見本の索引は自分で作ったもの（形は本番の v437・v438 と同じ。本物の公式サイト・YouTube のデータは使わない）
 import { QUEUE_LABELS, QUEUE_STATE, deriveQueueState, interpretAutoFeed, validateAutoFeed } from "../js/autoFeedCore.js";
-import { AUTO_FEED_STATE, snapshotFromAutoFeed } from "../js/autoFeedData.js";
+import { AUTO_FEED_STATE, getAutoFeedItems, getRecentAutoItems, listLiveChoices, snapshotFromAutoFeed } from "../js/autoFeedData.js";
 import { AUTO_STATUS_TITLE, DECISION_CHOICES, buildAutoUpdateStatusContent, decisionLineFor, formatJapanTime, initAutoUpdateStatusPanel, summarizeAutoUpdateStatus } from "../js/autoUpdateStatusPanel.js";
 import { assertEqual } from "./test-utils.js";
 
@@ -79,6 +79,8 @@ export async function runAutoUpdateStatusTests() {
   const v438Summary = summarizeAutoUpdateStatus(snapshotFromAutoFeed(withQueue, { now: NOW }), { now: NOW });
   assertEqual([v438Summary.alerts, v438Summary.counts["needs-fix"], v438Summary.counts.unreviewed, v438Summary.resolved.length], [["公式サイトの NEWS：3 回続けて取得できていない"], 1, 2, 1], "要約（v438 の形）：毎日の手順の知らせ・訂正が必要・自動で片づいたもの");
   assertEqual(summarizeAutoUpdateStatus({ state: AUTO_FEED_STATE.MISSING, items: [] }, { now: NOW }).available, false, "要約：索引が無いときは「未取得」（画面は壊さない）");
+  const resolvedBox = buildAutoUpdateStatusContent(v438Summary, { now: () => NOW }).querySelector('[data-queue="resolved"]');
+  assertEqual([Boolean(resolvedBox), resolvedBox?.open, resolvedBox?.textContent.includes("news:80000 図鑑に登録された")], [true, false, true], "画面：自動で片づいたもの（閉じた欄・理由つき）");
 
   // ---- 画面（DOM） ----
   const content = buildAutoUpdateStatusContent(summary, { now: () => NOW });
@@ -118,6 +120,21 @@ export async function runAutoUpdateStatusTests() {
   current = staleSnap;
   panel.render();
   assertEqual([container.querySelector(".auto-status-badge").textContent.startsWith("注意"), container.querySelector(".auto-status-badge").classList.contains("is-alert")], [true, true], "欄：止まっている情報源があれば札は「注意」");
+
+  // ---- 判断まで残している項目（v438 の索引の retained）は、利用者向けの欄に出さない ----
+  const retainedFeed = JSON.parse(JSON.stringify(feed));
+  retainedFeed.items.push(
+    item("live:2b3c4d5e", "live", "＝LOVE 消えたワンマンライブ", { date: "2027-03-20", dates: ["2027-03-20"], endDate: "2027-03-20", state: "upcoming", review: "auto", firstSeenAt: "2027-03-09T18:30:00.000Z", detail: { venues: [] }, source: { label: "＝LOVE 公式サイト SCHEDULE", url: "https://equal-love.jp/schedule/detail/1" }, retained: { reason: "missing-from-source", since: "2027-03-09T18:31:00.000Z" } }),
+    item("live:3c4d5e6f", "live", "＝LOVE 昔のワンマンライブ", { date: "2026-12-01", dates: ["2026-12-01"], endDate: "2026-12-01", state: "past-unconfirmed", review: "auto", detail: { venues: [] }, source: { label: "＝LOVE 公式サイト SCHEDULE", url: "https://equal-love.jp/schedule/detail/2" }, retained: { reason: "aged-out", since: "2027-03-09T18:31:00.000Z" } })
+  );
+  const retainedSnap = snapshotFromAutoFeed(retainedFeed, { now: NOW });
+  const recentKeys = getRecentAutoItems({ now: NOW }, retainedSnap).map((entry) => entry.key);
+  const choices = listLiveChoices({ now: NOW, liveEvents: [], feedSnapshot: retainedSnap }).map((choice) => choice.title);
+  assertEqual(
+    [recentKeys.includes("live:2b3c4d5e"), choices.includes("＝LOVE 消えたワンマンライブ"), choices.includes("＝LOVE 昔のワンマンライブ"), getAutoFeedItems({ kind: "live" }, retainedSnap).map((entry) => entry.key), getAutoFeedItems({ kind: "live", includeVanished: true }, retainedSnap).length, summarizeAutoUpdateStatus(retainedSnap, { now: NOW }).counts.unreviewed],
+    [false, false, true, ["live:3c4d5e6f"], 2, 5],
+    "判断まで残している項目：公式で見当たらなくなった公演は最近追加・公演の選択・質問AI には出さない（古くなっただけの公演は選べる）。管理者の一覧には全部出す"
+  );
 
   // ---- 置き場所：バックアップ管理（管理者用）の画面の中だけ・起動のときに用意 ----
   const [html, main, sw, css] = await Promise.all(["./index.html", "./js/main.js", "./sw.js", "./css/appUpdates.css"].map(fetchText));

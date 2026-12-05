@@ -115,10 +115,17 @@ function usable(current = snapshot) {
   return current.state === AUTO_FEED_STATE.READY || current.state === AUTO_FEED_STATE.STALE;
 }
 
+// 【v438】確認待ちとして残しているが、公式サイトで見当たらなくなったもの（retained.reason＝missing-from-source）。
+// 管理者の一覧には出すが、利用者向けの欄（最近追加・公演の選択・質問AI）には「公式で発表」として出さない
+export function isVanishedFromSource(item) {
+  return item?.retained?.reason === "missing-from-source";
+}
+
 // 絞り込み。reviews を省くと「人の確認前（auto・pending・inferred）と確認済み（verified）・保留」を返す（図鑑に登録済みは返さない）
-export function getAutoFeedItems({ kind = null, memberId = null, songId = null, reviews = [REVIEW.AUTO, REVIEW.PENDING, REVIEW.INFERRED, REVIEW.VERIFIED, REVIEW.ON_HOLD] } = {}, current = snapshot) {
+// 【v438】公式サイトで見当たらなくなった項目は、includeVanished: true のときだけ返す
+export function getAutoFeedItems({ kind = null, memberId = null, songId = null, reviews = [REVIEW.AUTO, REVIEW.PENDING, REVIEW.INFERRED, REVIEW.VERIFIED, REVIEW.ON_HOLD], includeVanished = false } = {}, current = snapshot) {
   if (!usable(current)) return [];
-  return current.items.filter((item) => (!kind || item.kind === kind) && (!memberId || item.memberIds.includes(memberId)) && (!songId || item.songIds.includes(songId)) && reviews.includes(item.review));
+  return current.items.filter((item) => (!kind || item.kind === kind) && (!memberId || item.memberIds.includes(memberId)) && (!songId || item.songIds.includes(songId)) && reviews.includes(item.review) && (includeVanished || !isVanishedFromSource(item)));
 }
 
 // 「アプリに最近追加された情報」の自動の欄：最近初めて見つけた作品・曲・ライブ・MV（人の判断が要るお知らせ・点検は出さない）
@@ -126,7 +133,8 @@ export const RECENT_AUTO_KINDS = Object.freeze(["release", "song", "live", "mv"]
 export function getRecentAutoItems({ now = new Date(), days = 30, limit = 6 } = {}, current = snapshot) {
   const since = now.getTime() - days * 24 * 60 * 60 * 1000;
   return getAutoFeedItems({ reviews: [REVIEW.AUTO, REVIEW.VERIFIED] }, current)
-    .filter((item) => RECENT_AUTO_KINDS.includes(item.kind) && Date.parse(item.firstSeenAt ?? "") >= since && !isAutoFeedKeyHidden(item.key))
+    // 【v438】判断まで残している項目（retained：公式の一覧から外れた・見当たらなくなった）は「最近見つけた」に入れない
+    .filter((item) => RECENT_AUTO_KINDS.includes(item.kind) && Date.parse(item.firstSeenAt ?? "") >= since && !isAutoFeedKeyHidden(item.key) && !item.retained)
     .sort((a, b) => String(b.firstSeenAt).localeCompare(String(a.firstSeenAt)) || String(b.date ?? "").localeCompare(String(a.date ?? "")))
     .slice(0, limit);
 }
@@ -167,7 +175,8 @@ export function listLiveChoices({ now = new Date(), liveEvents = LIVE_EVENTS, ca
   // 自動取得：索引があればそれを、無ければカレンダーのデータから同じ決まりで作る（手元・索引がまだ無い日でも選べるように）
   let autoLives;
   if (usable(feedSnapshot)) {
-    autoLives = feedSnapshot.items.filter((item) => item.kind === "live" && item.review !== REVIEW.REGISTERED && !isAutoFeedKeyHidden(item.key)).map((item) => ({ key: item.key, title: item.title, dates: item.dates ?? [item.date], venues: item.detail?.venues ?? [], state: item.state, url: item.source?.url ?? null }));
+    // 【v438】公式の予定表から消えた公演（確認待ちには残る）は選べるようにしない
+    autoLives = feedSnapshot.items.filter((item) => item.kind === "live" && item.review !== REVIEW.REGISTERED && !isAutoFeedKeyHidden(item.key) && !isVanishedFromSource(item)).map((item) => ({ key: item.key, title: item.title, dates: item.dates ?? [item.date], venues: item.detail?.venues ?? [], state: item.state, url: item.source?.url ?? null }));
   } else if (calendarSnapshot?.state === CALENDAR_STATE.READY || calendarSnapshot?.state === CALENDAR_STATE.STALE) {
     autoLives = buildAutoLiveGroups({ events: calendarSnapshot.events ?? [], liveEvents, today })
       .map((group) => ({ key: autoLiveKey(group.key), title: group.title, dates: group.dates, venues: group.venues, state: liveStateOf({ notice: group.notice, lastDate: group.dates[group.dates.length - 1] }, today), url: group.url }))

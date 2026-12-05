@@ -19,6 +19,8 @@ const QUEUE_ORDER = [QUEUE_STATE.NEEDS_FIX, QUEUE_STATE.UNREVIEWED, QUEUE_STATE.
 // コピーする判断の行で選べる state（未確認は「行を書かない」ことなので入れない）
 export const DECISION_CHOICES = Object.freeze([QUEUE_STATE.REGISTERED, QUEUE_STATE.VERIFIED, QUEUE_STATE.ON_HOLD, QUEUE_STATE.REJECTED, QUEUE_STATE.NEEDS_FIX]);
 const HOUR_MS = 60 * 60 * 1000;
+// 自動で片づいた理由（scripts/candidates/reviewQueueCore.mjs の resolved.how）
+const RESOLVED_TEXT = { "registered-auto": "図鑑に登録された", fixed: "図鑑が直った", gone: "自動の一覧から消えた", decided: "判断が書かれた", expired: "判断の無いまま365日たった" };
 
 function el(tag, className, text) {
   const element = document.createElement(tag);
@@ -205,6 +207,20 @@ export function buildAutoUpdateStatusContent(summary, { now = () => new Date() }
     section.append(list);
     box.append(section);
   });
+  // 【v438】自動で片づいたもの（図鑑に登録された・図鑑が直った など。毎日の手順が書いたときだけ）
+  if (summary.resolved?.length) {
+    const resolved = el("details", "auto-status-group");
+    resolved.dataset.queue = "resolved";
+    resolved.append(el("summary", "auto-status-group-summary", `自動で片づいたもの（最近30日・${summary.resolved.length}件）`));
+    const list = el("ol", "auto-status-items");
+    summary.resolved.slice(0, 60).forEach((entry) => {
+      const row = el("li", "auto-status-item");
+      row.append(el("code", "auto-status-item-key", entry.key), ` ${RESOLVED_TEXT[entry.how] ?? entry.how}（${formatJapanTime(entry.at)}）`);
+      list.append(row);
+    });
+    resolved.append(list);
+    box.append(resolved);
+  }
   box.append(copied);
   const help = el("p", "auto-status-help", "判断は GitHub の data/review/decisions.json の decisions に1行ずつ足します（コピーした行をそのまま貼れます）。確かめ直したら decidedOn を今日の日付に書き換えます。");
   const link = el("a", "auto-status-decisions-link", "GitHub で判断のファイルを開く ›");
