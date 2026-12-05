@@ -72,7 +72,7 @@ import { GROUP_INFO } from "./data/groupInfo.js";
 import { answerSongConditions, answerSalesConditions, extractSongConstraints } from "./qaSongFilter.js";
 import { canonicalizeQuestion, readTitleContains } from "./qaFrame.js";
 import { readTopicShift, readUnresolvedPointer } from "./qaTopicShift.js";
-import { answerMvQuestion, MV_WORD, readMvRelation, filterSongsByMvRelation, mvRelationLine, MV_RELATION_LABELS, MV_LEDGER_EVIDENCE, mvPublishedAt } from "./qaMv.js";
+import { answerMvQuestion, MV_WORD, readMvRelation, filterSongsByMvRelation, mvRelationLine, MV_RELATION_LABELS, MV_LEDGER_EVIDENCE, mvPublishedAt, answerMvPlace } from "./qaMv.js";
 import { readArithFrame, answerArithFrame, rewriteYearHop, readAggregate, answerAggregate } from "./qaArith.js";
 import { resolveSortList, resolveOrdinalReference, resolveSlotRetry, pickOtherOne, resolvePickByProperty, resolveSuperlativeThenAsk, rewriteWithPreviousSubject, resolveEachOfList, resolvePerformancePick } from "./qaDialogFrame.js";
 import { answerCompareNamed, readCompareAttribute, compareTwo, splitSortClause, sortMembersByAttribute } from "./qaCompare.js";
@@ -3684,6 +3684,38 @@ function resolveFollowUp(parsed, conversation) {
     const songs = eachCenter.map((id) => SONG_BY_ID.get(id)).filter(Boolean);
     return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "centerOfSongs", { text: songs.map((song) => `「${song.title}」のセンターは${(song.center ?? []).join("・") || "登録されていません"}です。`).join(" "), answerMemberIds: [...new Set(songs.flatMap((song) => (song.center ?? []).map((name) => MEMBERS.find((member) => member.name === name)?.id)).filter(Boolean))], refs: songs.map((song) => ({ type: "song", id: song.id })), resultSet: makeResultSet("song", `前の答えの曲（${songs.length}曲）`, songItems(songs), "given"), contextNote: `前の答えの曲（${songs.map((song) => `「${song.title}」`).join("・")}）のセンターを1曲ずつ答えています。`, evidence: [songEvidence()] }) };
   }
+  // 【R27】前の曲の一覧のうち、MV の撮影場所がアプリで分かる曲（「いま挙がった曲のうち、MVの撮影場所まで分かるのはどれ？」）
+  if (conversation.lastResultSet?.type === "song" && conversation.lastResultSet.items.length >= 2 && /撮影場所|撮影地|ロケ地|撮った場所/.test(parsed.raw) && /分かる|わかる|登録|載って|ある/.test(parsed.raw) && /うち|中|どれ|挙が|並ん/.test(parsed.raw) && !parsed.songIds.length) {
+    const set = conversation.lastResultSet;
+    const ids = set.items.map((entry) => entry.songId ?? entry.id).filter((id) => SONG_BY_ID.has(id));
+    const known = ids.filter((id) => answerMvPlace(id)?.status === QA_STATUS.ANSWER);
+    const songs = known.map((id) => SONG_BY_ID.get(id));
+    return { kind: "answerText", answer: songs.length
+      ? result(QA_STATUS.ANSWER, "resultFilter", { guarded: true, text: `前の答えの一覧（${set.label}）のうち、MV の撮影地がアプリ（聖地巡礼の記録）で分かるのは、${songs.map((song) => `「${song.title}」`).join("・")}です。`, resultSet: songs.length >= 2 ? makeResultSet("song", `${set.label}のうち MV の撮影地が分かる曲`, songItems(songs), "given") : null, answerSongId: songs.length === 1 ? songs[0].id : null, contextNote: `前の答えの一覧（${set.label}）の曲を、MV の撮影地の記録で絞りました。` })
+      : notFound("resultFilter", `前の答えの一覧（${set.label}）には、MV の撮影地がアプリで分かる曲はありません。`, { reason: "noData", guarded: true }) };
+  }
+  // 【R27】前の曲の一覧を人ごとに数える（「そのうち2曲もソロを持ってるのは誰？」「その中で一番多くセンターをやってるのは誰？」）
+  const perMemberRaw = parsed.raw.normalize("NFKC");
+  const perMemberN = /([0-9]+|[二三四五])曲(も|以上)/.exec(perMemberRaw);
+  const perMemberMost = /(一番|いちばん|最も|もっとも)(多く|たくさん)|最多/.test(perMemberRaw);
+  if (conversation.lastResultSet?.type === "song" && conversation.lastResultSet.items.length >= 2 && !parsed.memberIds.length && (perMemberN || perMemberMost) && /誰|だれ|どの(人|子|メンバー)|メンバー(は|って)|人(は|って)/.test(perMemberRaw) && /その|この|うち|中|挙が|並ん/.test(perMemberRaw)) {
+    const role = /センター/.test(perMemberRaw) ? "center" : "singer";
+    const counts = new Map();
+    conversation.lastResultSet.items.forEach((entry) => {
+      const song = SONG_BY_ID.get(entry.songId ?? entry.id);
+      const names = role === "center" ? (song?.center ?? []).filter((name) => name !== "全員") : (song?.members ?? []);
+      names.forEach((name) => counts.set(name, (counts.get(name) ?? 0) + 1));
+    });
+    const need = perMemberN ? Number(String(perMemberN[1]).replace(/[二三四五]/, (c) => "二三四五".indexOf(c) + 2)) : Math.max(0, ...counts.values());
+    const hits = [...counts.entries()].filter(([, n]) => n >= need && n > 0);
+    if (counts.size && need > 0) {
+      const set = conversation.lastResultSet;
+      const roleLabel = role === "center" ? "センター" : "歌唱メンバー";
+      return { kind: "answerText", answer: hits.length
+        ? result(QA_STATUS.ANSWER, "resultMemberCount", { text: `前の答えの一覧（${set.label}）で、${roleLabel}として${perMemberN ? `${need}曲以上` : "一番多く"}入っているのは、${hits.map(([name, n]) => `${name}（${n}曲）`).join("・")}です。`, answerMemberIds: hits.map(([name]) => MEMBERS.find((member) => member.name === name)?.id).filter(Boolean), contextNote: `前の答えの一覧（${set.label}）の曲を、${roleLabel}の人ごとに数えました。` })
+        : notFound("resultMemberCount", `前の答えの一覧（${set.label}）に、${roleLabel}として${need}曲以上入っている人はいません。`, { reason: "noData" }) };
+    }
+  }
   // 【R18】前の答えの曲の一覧の中で、テレビで歌った回数で選ぶ（「その中で、テレビでいちばん多く歌われたのは？」）
   if (conversation.lastResultSet?.type === "song" && conversation.lastResultSet.items.length >= 2 && !parsed.songIds.length && (/その中|そのうち|この中|それらの|中で|うち/.test(parsed.raw) || (conversation.lastResultSet.items.length === 2 && /どっち|どちら/.test(parsed.raw)))) {
     const poolIds = conversation.lastResultSet.items.map((entry) => entry.songId ?? entry.id).filter((id) => SONG_BY_ID.has(id));
@@ -5420,6 +5452,8 @@ export function answerQuestion(text, options = {}) {
       answer = answerAnchor(followUp, original, today);
       contextNote = `前の質問の「${followUp.subject.name}」（${monthDayText(followUp.subject.date)}）を基準にしています。`;
     } else if (followUp?.kind === "rewrite") {
+      // 【R27】聞き直しの文の答えが、文の中の人の条件を落としていたか（そのときは、ふつうの流れの答えも、その人の名前を含むときだけ使う）
+      let uncoveredRewrite = false;
       // 【R27】「その曲、1日目は何回歌ってた？」「それは9周年の何日目？」：前の公演のライブの中で数える聞き直しを先に試す（テレビの回数にしない）
       const showTitle = conversation?.lastPerfId ? setlistPerformanceTitle(conversation.lastPerfId) : null;
       const showAsk = showTitle && SONG_IN_SHOW_ASK.test(original.raw.normalize("NFKC")) && /DAY\s*\d|[1-9一二三]日目|初日|最終日|何日目|どの日|どっちの日|どちらの日/i.test(original.raw.normalize("NFKC")) && !/テレビ|番組|MV|CD|シングル/.test(original.raw);
@@ -5429,7 +5463,8 @@ export function answerQuestion(text, options = {}) {
         const tried = decide(candidate, today);
         // 【R18】聞き直しの文への答えが、聞かれた種類（出身・誕生日など）に合わないときは使わない（下の、ふつうの流れの聞き直しに任せる）
         // 【R26】決まった答え方（センターだけ）で、質問の続き（センターの人の〜）を落としたときも使わない
-        const mismatched = tried.status === QA_STATUS.ANSWER && Boolean(findAnswerTypeMismatch(candidate.raw, tried) || (["centerOfSong", "songConditions"].includes(tried.intent) && findBroadIntentLeftover(candidate.raw, tried)));
+        // 【R27】聞き直しの文の答えが、文の中の条件（人など）を落としている（あとの点検で止まる）ときも使わない（ふつうの流れで答え直す）
+        const mismatched = tried.status === QA_STATUS.ANSWER && Boolean(findAnswerTypeMismatch(candidate.raw, tried) || (["centerOfSong", "songConditions"].includes(tried.intent) && findBroadIntentLeftover(candidate.raw, tried)) || (!tried.guarded && (guardDroppedConditions(candidate, tried, today) !== tried || Boolean(findUncoveredCondition(questionConditions(candidate), tried, normalizeTerm))) && (uncoveredRewrite = uncoveredRewrite || { candidate, tried })));
         // 【R26】センターの人についてさらに聞いている（「その曲でもう1人センターだった人は、いまどこの事務所にいる？」）：
         // センターの答えが1人に決まったら、その人について続きを聞き直す（2段の質問）
         if (tried.status === QA_STATUS.ANSWER && tried.intent === "centerOfSong" && mismatched) {
@@ -5474,10 +5509,19 @@ export function answerQuestion(text, options = {}) {
           break;
         }
       }
+      // 【R27】人の条件を落とした答えしか無く、ふつうの流れでもその人を含む答えにならなかったときは、今までどおりその答え（このあとの点検で確定しない）を使う
+      const keepUncovered = () => {
+        if (!answer && uncoveredRewrite) {
+          parsed = uncoveredRewrite.candidate;
+          answer = uncoveredRewrite.tried;
+          contextNote = followUp.note;
+        }
+      };
       // 【R18】聞き直しの文が、答え方の1つでは答えられないとき：ふつうの質問と同じ流れ（人をたどる2段の質問・分けて答える・点検）で答える
       if (!answer && followUp.texts.length && !options.noFullRewrite) {
         const full = answerQuestion(followUp.texts[0], { today, noFullRewrite: true });
-        if (full.status === QA_STATUS.ANSWER) {
+        const fullNames = parseQuestion(followUp.texts[0]).memberIds.map(nameOf);
+        if (full.status === QA_STATUS.ANSWER && (!uncoveredRewrite || (fullNames.length > 0 && fullNames.every((name) => `${full.text ?? ""} ${(full.details ?? []).join(" ")}`.includes(name))))) {
           parsed = parseQuestion(followUp.texts[0]);
           answer = { ...full, guarded: true };
           contextNote = followUp.note;
@@ -5491,6 +5535,7 @@ export function answerQuestion(text, options = {}) {
           }
         }
       }
+      keepUncovered();
     }
     if (answer) route = framedRoute ?? `followUp:${followUp.kind}${followUp.reply ? `:${followUp.reply.kind}` : ""}`;
     // 【R22】前のターンが「答えが決まらず、指すものも決められない」だったのに、名前の無い続き（「出身は？」）を前の話題の人で答え直していたら止める
