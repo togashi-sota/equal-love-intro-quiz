@@ -2695,6 +2695,10 @@
       </div>
       <p id="admin-backup-status" class="lyrics-import-status"></p>
 
+      <!-- 【2026-12-05 v438 自動更新】自動更新の状況（最後に成功した時刻・止まっている情報源）と確認待ちの一覧（未確認・訂正が必要・保留・確認済み・登録済み・却下）。
+           公開中の data/auto-feed.json を読むだけ（Firebase には触れない）。判断は GitHub の data/review/decisions.json に書く（js/autoUpdateStatusPanel.js） -->
+      <details id="admin-auto-update-section" class="admin-auto-update-section"></details>
+
       <!-- 【2026-09-22新設・本人指示 第8回】UID移行・重複修復：匿名UIDが差し替わった人の
            バックアップの持ち主付け替え／旧ID名義のランキング・公開プロフィールの整理を、
            本人の端末を触らずに「dry-run → 証拠確認 → 確認語入力 → 実行 → 読み戻し」で行う。

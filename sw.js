@@ -548,6 +548,7 @@ const APP_SHELL_FILES = [
   "./js/autoFeedKeys.js",
   "./js/autoFeedCore.js",
   "./js/autoFeedData.js",
+  "./js/autoUpdateStatusPanel.js",
   "./js/photoStudioScreen.js",
   "./js/photoStudioStore.js",
   "./js/photoFrameModel.js",

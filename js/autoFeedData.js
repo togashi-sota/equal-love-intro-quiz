@@ -30,7 +30,7 @@ export const AUTO_FEED_STATE = Object.freeze({
   ERROR: "error",
 });
 
-const EMPTY = Object.freeze({ items: [], sources: null, generatedAt: null, ageDays: null, error: null });
+const EMPTY = Object.freeze({ items: [], sources: null, generatedAt: null, ageDays: null, error: null, rejectedKeys: [], health: null, run: null, resolved: [] });
 let snapshot = { ...EMPTY, state: AUTO_FEED_STATE.IDLE };
 let loading = null;
 const listeners = new Set();
@@ -67,6 +67,11 @@ export function snapshotFromAutoFeed(json, { now = new Date() } = {}) {
     generatedAt: interpreted.generatedAt,
     ageDays: interpreted.ageDays,
     error: null,
+    // 【v438】管理者向けの表示（js/autoUpdateStatusPanel.js）が使う
+    rejectedKeys: interpreted.rejectedKeys,
+    health: interpreted.health,
+    run: interpreted.run,
+    resolved: interpreted.resolved,
   };
 }
 

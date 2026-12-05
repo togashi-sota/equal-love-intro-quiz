@@ -1,0 +1,131 @@
+// 自動更新の状況・確認待ちの一覧（管理者向け。js/autoUpdateStatusPanel.js）と、索引の確認待ちの状態（queue）の読み方のテスト（2026-12-05 v438 新設）。
+// 見本の索引は自分で作ったもの（形は本番の v437・v438 と同じ。本物の公式サイト・YouTube のデータは使わない）
+import { QUEUE_LABELS, QUEUE_STATE, deriveQueueState, interpretAutoFeed, validateAutoFeed } from "../js/autoFeedCore.js";
+import { AUTO_FEED_STATE, snapshotFromAutoFeed } from "../js/autoFeedData.js";
+import { AUTO_STATUS_TITLE, DECISION_CHOICES, buildAutoUpdateStatusContent, decisionLineFor, formatJapanTime, initAutoUpdateStatusPanel, summarizeAutoUpdateStatus } from "../js/autoUpdateStatusPanel.js";
+import { assertEqual } from "./test-utils.js";
+
+async function fetchText(path) {
+  const response = await fetch(path, { cache: "no-store" });
+  return response.text();
+}
+
+const NOW = new Date("2027-03-10T03:00:00.000Z"); // 日本時間 12:00
+const source = (label, lastSuccessAt, extra = {}) => ({ label, ok: true, lastSuccessAt, lastAttemptAt: lastSuccessAt, consecutiveFailures: 0, error: null, ...extra });
+const item = (key, kind, title, extra = {}) => ({ key, kind, title, date: "2027-03-08", state: "announced", review: kind === "news" || kind === "check" ? "pending" : "auto", memberIds: [], songIds: [], detail: {}, source: { label: "＝LOVE 公式サイト NEWS", url: `https://equal-love.jp/news/detail/${key.replace(/\D/g, "") || 1}` }, fetchedAt: "2027-03-09T18:30:00.000Z", todo: "確かめる", links: [], firstSeenAt: "2027-03-09T18:30:00.000Z", lastSeenAt: "2027-03-09T18:30:00.000Z", ...extra });
+
+// v437 の形（queue・health が無い。判断は decision と review にだけある）
+function v437Feed({ generatedAt = "2027-03-09T18:31:00.000Z", sources } = {}) {
+  return {
+    schema: 1,
+    note: "見本",
+    generatedAt,
+    generatedOn: "2027-03-10",
+    sources: sources ?? {
+      news: source("公式サイトの NEWS", "2027-03-09T18:30:00.000Z"),
+      discography: source("公式サイトの DISCOGRAPHY", "2027-03-09T18:30:00.000Z"),
+      calendar: source("公式サイトの SCHEDULE", "2027-03-09T18:30:00.000Z"),
+      youtube: source("公式 YouTube", "2027-03-09T18:29:00.000Z"),
+    },
+    items: [
+      item("news:90001", "news", "生写真セット 発売"),
+      item("news:90002", "news", "アンバサダー就任", { review: "on-hold", decision: { state: "on-hold", decidedOn: "2027-03-09" } }),
+      item("release:7001", "release", "22nd Single", { review: "verified", decision: { state: "verified", decidedOn: "2027-03-09" } }),
+      item("mv:abcdefghijk", "mv", "ひみつの題（YouTube）", { date: "2027-03-05", state: "published", detail: { videoId: "abcdefghijk" }, source: { label: "＝LOVE 公式 YouTube", url: "https://www.youtube.com/watch?v=abcdefghijk" }, expiresAt: "2027-04-01T00:00:00.000Z" }),
+      item("check:activity-started:act-a", "check", "「番組」の開始日を過ぎた", { date: "2027-03-01", state: "needs-update", source: { label: "アプリの個人活動", url: null } }),
+    ],
+    hiddenKeys: ["live:1a2b3c4d"],
+    rejectedKeys: ["live:1a2b3c4d"],
+    ledger: [{ key: "news:90001", firstSeenAt: "2027-03-09T18:30:00.000Z", lastSeenAt: "2027-03-09T18:30:00.000Z" }],
+  };
+}
+
+export async function runAutoUpdateStatusTests() {
+  // ---- 確認待ちの状態（queue）：v437 の形からも言い直せる ----
+  assertEqual(
+    [deriveQueueState({ review: "pending" }), deriveQueueState({ review: "auto" }), deriveQueueState({ decision: { state: "on-hold" } }), deriveQueueState({ review: "registered" }), deriveQueueState({ queue: "needs-fix", review: "verified" }), deriveQueueState({ queue: "rejected" })],
+    ["unreviewed", "unreviewed", "on-hold", "registered", "needs-fix", "unreviewed"],
+    "確認待ちの状態：queue があればそれ。無ければ判断から（判断なし＝未確認）。却下は items に入らない値なので使わない"
+  );
+  assertEqual(Object.keys(QUEUE_LABELS), ["unreviewed", "needs-fix", "on-hold", "verified", "registered", "rejected"], "確認待ちの状態：未確認・訂正が必要・保留・確認済み・登録済み・却下の6つ");
+  const feed = v437Feed();
+  assertEqual(validateAutoFeed(feed, { now: NOW }).ok, true, "形の検査：v437 の形（queue・health なし）はそのまま通る");
+  const withQueue = JSON.parse(JSON.stringify(feed));
+  withQueue.items[0].queue = "needs-fix";
+  withQueue.health = { ok: false, alerts: ["公式サイトの NEWS：3 回続けて取得できていない"] };
+  withQueue.resolved = [{ key: "news:80000", how: "registered-auto", at: "2027-03-09T18:31:00.000Z" }];
+  assertEqual(validateAutoFeed(withQueue, { now: NOW }).ok, true, "形の検査：v438 の形（queue・health・resolved）も通る");
+  const badQueue = JSON.parse(JSON.stringify(feed));
+  badQueue.items[0].queue = "rejected";
+  assertEqual(validateAutoFeed(badQueue, { now: NOW }).ok, false, "形の検査：却下（rejected）・知らない queue の項目は items に入れない");
+  const interpreted = interpretAutoFeed(withQueue, { now: NOW });
+  assertEqual([interpreted.health.alerts.length, interpreted.rejectedKeys, interpreted.resolved[0].how], [1, ["live:1a2b3c4d"], "registered-auto"], "アプリの読み込み：状況（health）・却下の印・自動で片づいたもの（resolved）を渡す");
+  assertEqual([interpretAutoFeed(feed, { now: NOW }).health, interpretAutoFeed({ schema: 9 }, { now: NOW }).rejectedKeys], [null, []], "アプリの読み込み：v437 の形・壊れた索引でも空で返す（画面を壊さない）");
+
+  // ---- 要約：v437 の形 ----
+  const snap = snapshotFromAutoFeed(feed, { now: NOW });
+  const summary = summarizeAutoUpdateStatus(snap, { now: NOW });
+  assertEqual(
+    [summary.available, summary.counts.unreviewed, summary.counts["on-hold"], summary.counts.verified, summary.counts.registered, summary.counts.rejected, summary.alerts],
+    [true, 3, 1, 1, 0, 1, []],
+    "要約（v437 の形）：未確認3（お知らせ・MV・点検）・保留1・確認済み1・却下1。止まっている情報源なし"
+  );
+  assertEqual(summary.groups.unreviewed.map((entry) => entry.key)[0], "news:90001", "要約：同じ状態の中は新しい日付から");
+  // 情報源が止まっている・索引が古い（v437 の形でも、この画面で気づける）
+  const staleSnap = snapshotFromAutoFeed(v437Feed({ generatedAt: "2027-03-07T18:31:00.000Z", sources: { news: source("公式サイトの NEWS", "2027-03-05T00:00:00.000Z", { ok: false, consecutiveFailures: 4, error: "HTTP 503" }), youtube: source("公式 YouTube", "2027-03-09T18:29:00.000Z") } }), { now: NOW });
+  const staleSummary = summarizeAutoUpdateStatus(staleSnap, { now: NOW });
+  assertEqual([staleSummary.alerts.some((alert) => alert.includes("時間止まっています")), staleSummary.alerts.some((alert) => alert.includes("公式サイトの NEWS：4回続けて失敗（HTTP 503）")), staleSummary.sources.find((entry) => entry.name === "news").stopped, staleSummary.sources.find((entry) => entry.name === "youtube").stopped], [true, true, true, false], "要約：2日以上更新が無い・情報源が続けて失敗 → 知らせる（ほかの情報源は止まっていない）");
+  // v438 の形：毎日の手順が書いた知らせを使い、queue のとおりに分ける
+  const v438Summary = summarizeAutoUpdateStatus(snapshotFromAutoFeed(withQueue, { now: NOW }), { now: NOW });
+  assertEqual([v438Summary.alerts, v438Summary.counts["needs-fix"], v438Summary.counts.unreviewed, v438Summary.resolved.length], [["公式サイトの NEWS：3 回続けて取得できていない"], 1, 2, 1], "要約（v438 の形）：毎日の手順の知らせ・訂正が必要・自動で片づいたもの");
+  assertEqual(summarizeAutoUpdateStatus({ state: AUTO_FEED_STATE.MISSING, items: [] }, { now: NOW }).available, false, "要約：索引が無いときは「未取得」（画面は壊さない）");
+
+  // ---- 画面（DOM） ----
+  const content = buildAutoUpdateStatusContent(summary, { now: () => NOW });
+  assertEqual(
+    [content.querySelector(".auto-status-last").textContent.includes(formatJapanTime(feed.generatedAt)), content.querySelectorAll(".auto-status-source-row").length, content.querySelector(".auto-status-ok")?.textContent, content.querySelector(".auto-status-counts").textContent.startsWith("未確認 3・訂正が必要 0・保留 1・確認済み 1・登録済み 0・却下 1")],
+    [true, 4, "止まっている情報源はありません", true],
+    "画面：最後の自動更新の時刻・情報源ごと・問題なしの一言・6つの状態の数"
+  );
+  assertEqual(formatJapanTime("2027-03-09T18:31:00.000Z"), "3月10日 03:31", "画面：時刻は日本時間");
+  const groups = [...content.querySelectorAll(".auto-status-group")].map((group) => [group.dataset.queue, group.open]);
+  assertEqual(groups, [["unreviewed", true], ["on-hold", false], ["verified", false]], "画面：未確認（と訂正が必要）は開いて並べ、保留・確認済みは閉じた欄");
+  assertEqual([content.textContent.includes("ひみつの題"), content.textContent.includes("abcdefghijk")], [false, true], "画面：MV は YouTube の題を出さず、動画の ID だけ（Issue と同じ決まり）");
+  const select = content.querySelector(".auto-status-choice-select");
+  assertEqual([...select.options].map((option) => option.value), [...DECISION_CHOICES], "画面：コピーする判断は 登録済み・確認済み・保留・却下・訂正が必要 から選ぶ");
+  assertEqual(decisionLineFor("news:90001", "verified", NOW), '{ "key": "news:90001", "state": "verified", "decidedOn": "2027-03-10" },', "判断の1行：decisions.json にそのまま貼れる形（日付は日本時間の今日）");
+  select.value = "on-hold";
+  content.querySelector('[data-feed-key="news:90001"] .auto-status-copy').click();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const copied = content.querySelector(".auto-status-copied");
+  assertEqual([copied.hidden, copied.textContent.includes('"key": "news:90001", "state": "on-hold"')], [false, true], "画面：［判断の行をコピー］で選んだ判断の1行を出す（コピーできない端末でも文字で見せる）");
+  const links = [...content.querySelectorAll("a")].map((link) => [link.className, link.target, link.rel]);
+  assertEqual(links.every(([, target, rel]) => target === "_blank" && rel.includes("noopener")), true, "画面：出典・GitHub へのリンクは新しいタブ（noopener）");
+  assertEqual(content.querySelector('[data-feed-key="check:activity-started:act-a"] .auto-status-source'), null, "画面：出典の無い点検にはリンクを出さない");
+  const empty = buildAutoUpdateStatusContent(summarizeAutoUpdateStatus({ state: AUTO_FEED_STATE.MISSING }, { now: NOW }));
+  assertEqual(empty.textContent.includes("まだありません"), true, "画面：索引が無いときはそう書く");
+
+  // 欄の初期化：入口を押すたびに作り直す・読み込み前は読みに行く
+  const container = document.createElement("details");
+  const openButton = document.createElement("button");
+  let current = { state: AUTO_FEED_STATE.IDLE, items: [] };
+  let loads = 0;
+  const panel = initAutoUpdateStatusPanel({ container, openButton, feed: { getSnapshot: () => current, load: async () => { loads += 1; current = snap; return snap; } }, now: () => NOW });
+  assertEqual([container.querySelector(".auto-status-heading").textContent, container.querySelector(".auto-status-badge").textContent], [AUTO_STATUS_TITLE, "未取得"], "欄：最初は見出しと「未取得」");
+  openButton.click();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assertEqual([loads, container.querySelector(".auto-status-badge").textContent, Boolean(container.querySelector(".auto-status-counts"))], [1, "未確認 3件", true], "欄：管理画面を開くと索引を読み、件数の札を出す");
+  current = staleSnap;
+  panel.render();
+  assertEqual([container.querySelector(".auto-status-badge").textContent.startsWith("注意"), container.querySelector(".auto-status-badge").classList.contains("is-alert")], [true, true], "欄：止まっている情報源があれば札は「注意」");
+
+  // ---- 置き場所：バックアップ管理（管理者用）の画面の中だけ・起動のときに用意 ----
+  const [html, main, sw, css] = await Promise.all(["./index.html", "./js/main.js", "./sw.js", "./css/appUpdates.css"].map(fetchText));
+  const adminStart = html.indexOf('<section id="admin-backup-screen"');
+  const adminEnd = html.indexOf("</section>", adminStart);
+  const at = html.indexOf('id="admin-auto-update-section"');
+  assertEqual([adminStart > 0 && at > adminStart && at < adminEnd, (html.match(/id="admin-auto-update-section"/g) ?? []).length], [true, 1], "置き場所：管理者用のバックアップ管理の画面の中に1つだけ（一般の利用者には出ない）");
+  assertEqual([main.includes('initAutoUpdateStatusPanel({ container: document.getElementById("admin-auto-update-section"), openButton: adminBackupLinkButtonElement })'), sw.includes('"./js/autoUpdateStatusPanel.js"'), css.includes(".admin-auto-update-section")], [true, true, true], "起動のときに用意・Service Worker の一覧・見た目");
+  const panelSource = await fetchText("./js/autoUpdateStatusPanel.js");
+  assertEqual([/firebase|backupAdmin|fetch\(/i.test(panelSource.replace(/\/\/.*$/gm, "")), panelSource.includes("innerHTML")], [false, false], "安全：この欄は Firebase・ネットに触れない（索引は autoFeedData が読む）。外の文字は textContent で入れる");
+}

@@ -385,6 +385,8 @@ import * as photoStudioEntryModule from "./photoStudioEntry.js";
 import { initAppUpdatesPanel } from "./appUpdatesPanel.js";
 // 【2026-12-04 v437】自動取得の索引（data/auto-feed.json）：人の判断で隠すもの・質問AI・最近追加された情報・推しフォトスタジオの公演の選択が使う
 import { loadAutoFeedData } from "./autoFeedData.js";
+// 【2026-12-05 v438 自動更新】管理者向け：自動更新の状況・確認待ちの一覧（バックアップ管理の画面の中の閉じた欄）
+import { initAutoUpdateStatusPanel } from "./autoUpdateStatusPanel.js";
 
 // センターお祝いポップアップのDOM要素参照と、「見た！」ボタンのイベント登録。
 // 下の「センターお祝いポップアップの表示判定」より前に用意しておく必要があるため、
@@ -6545,6 +6547,8 @@ onOfficialNewsDataChange((snapshot) => {
 loadOfficialNewsData({ memberIds: new Set(MEMBERS.map((member) => member.id)) });
 // 【2026-12-04 v437】自動取得の索引（小さなファイル。読めなくてもほかは今までどおり動く）
 loadAutoFeedData();
+// 【2026-12-05 v438】管理者の画面を開くたびに、自動更新の状況を作り直す（索引は上で読み始めている。Firebase には触れない）
+initAutoUpdateStatusPanel({ container: document.getElementById("admin-auto-update-section"), openButton: adminBackupLinkButtonElement });
 
 // 【2026-11-24新設】「＝LOVEカレンダー」。入口はホームの小さな行（#home-quick-row）の3つ目。
 // データ（data/official-schedule.json：公式サイトの SCHEDULE の日付・種類・タイトル・時間・出演）は、開いたときに読む（js/calendarData.js）。
