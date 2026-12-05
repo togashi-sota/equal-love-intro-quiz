@@ -5440,6 +5440,11 @@
   text-align: left;
   cursor: pointer;
 }
+/* 【v438 統合】ホームの［思い出を残す］も同じ1行。写真の仕組みを読み込むまでは押せない */
+.seichi-hub-link:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
 .seichi-hub-link-icon {
   flex: none;
   width: 22px;

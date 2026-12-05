@@ -601,7 +601,7 @@ function buildMainSkeleton() {
   const notice = h("p", { class: "seichi-notice", id: "seichi-main-notice", role: "status", hidden: true });
   const problem = ui.dataProblem ? h("p", { class: "seichi-notice seichi-notice--warn", text: "聖地のデータに問題が見つかったため、いまは表示していません。アプリを新しくしてから、もう一度開いてください。" }) : null;
 
-  const tablist = h("div", { class: "seichi-tabs", role: "tablist", "aria-label": "聖地巡礼の表示", "data-floating-back-avoid": "" });
+  const tablist = h("div", { class: "seichi-tabs", role: "tablist", "aria-label": "聖地巡礼の表示" });
   TABS.forEach((tab) => {
     put(
       tablist,
@@ -875,7 +875,7 @@ function buildSearchPanel(panel) {
   });
   // 【v438】浮く［戻る］（js/floatingBack.js）を検索欄の上に重ねない（本人の iPhone：少し下げると［戻る］が検索欄に重なった）。
   // 印の付いた所に札がかかる間は札を出さない今の仕組みを使う（共通の［戻る］の作りの直しは別の担当）
-  put(panel, h("div", { class: "seichi-search-box", "data-floating-back-avoid": "" }, field, examples), h("div", { class: "seichi-search-body", id: "seichi-search-body" }));
+  put(panel, h("div", { class: "seichi-search-box" }, field, examples), h("div", { class: "seichi-search-body", id: "seichi-search-body" }));
 }
 
 function renderSearchBody() {
@@ -965,7 +965,19 @@ function renderHubView(body) {
     h("span", { class: "seichi-hub-link-text" }, h("b", { text: "動画の場面を再現する" }), h("small", { text: `同じ場所・同じ構図で撮る（${sceneList().length}場面）` })),
     iconSvg("chevron", "seichi-chevron-icon"),
   );
-  put(body, near, tiles, scenes, recordStrip(), aboutDetails());
+  // 【v438 統合】アプリに載っていない場所でも写真を残せる入口（写真だけ残す・自由に比べる・自分だけの聖地）。
+  //   ホームは［近くの聖地を探す］をいちばん目立たせたいので、場所を取らない1行（押すと3つを選ぶ画面）。マイ巡礼の中には3つの入口がそのままある
+  //   見た目は［動画の場面を再現する］と同じ1行。写真の仕組みが読めるまでは押せない（読めたら onSeichiPhotoFeatureChange で描き直す）
+  const photoFeature = getSeichiPhotoFeature();
+  const memoryReady = typeof photoFeature?.openMemory === "function";
+  const memory = h(
+    "button",
+    { class: "seichi-hub-link", type: "button", id: "seichi-hub-memory", dataset: { tile: "memory" }, disabled: !memoryReady, onclick: () => { ui.callbacks.playClickSound?.(); photoFeature.openMemory("memory-start"); } },
+    iconSvg("photo", "seichi-hub-link-icon"),
+    h("span", { class: "seichi-hub-link-text" }, h("b", { text: "思い出を残す" }), h("small", { text: memoryReady ? "載っていない場所でも、写真だけ・自分だけの聖地" : "準備中" })),
+    iconSvg("chevron", "seichi-chevron-icon"),
+  );
+  put(body, near, tiles, scenes, memory, recordStrip(), aboutDetails());
 }
 
 // 自分の記録の小さな帯（行きたい N・行った N・写真 N。押すとマイ巡礼へ）
@@ -1254,7 +1266,7 @@ async function onNearSort() {
 // ---- メンバーから探す ----
 function renderMembersView(body) {
   const members = listSeichiMembers(ui.index);
-  put(body, upLink("さがすのトップへ", () => setSearchView("hub", { restore: true })), h("h3", { class: "seichi-view-title", "data-floating-back-avoid": "" }, iconSvg("people", "seichi-view-icon"), "メンバーから探す"), h("p", { class: "seichi-panel-lead", text: "メンバーを選ぶと、そのメンバーに関係する場所を、MV・番組・ライブなどに分けて見られます。" }));
+  put(body, upLink("さがすのトップへ", () => setSearchView("hub", { restore: true })), h("h3", { class: "seichi-view-title" }, iconSvg("people", "seichi-view-icon"), "メンバーから探す"), h("p", { class: "seichi-panel-lead", text: "メンバーを選ぶと、そのメンバーに関係する場所を、MV・番組・ライブなどに分けて見られます。" }));
   const grid = h("div", { class: "seichi-member-grid", role: "group", "aria-label": "メンバーを選ぶ" });
   members.forEach((member) => {
     put(
@@ -1339,7 +1351,7 @@ function renderWorksView(body) {
   // MV 図鑑（シングル・アルバムの順）＋ 登場の種類ごとのたな（ライブ・番組…）。MV の登場は MV 図鑑にあるので、たなから外す
   const shelves = buildWorkShelves(ui.index).filter((shelf) => shelf.id !== "mv");
   if (ui.worksShelf !== "mvbook" && !shelves.some((shelf) => shelf.id === ui.worksShelf)) ui.worksShelf = "mvbook";
-  put(body, upLink("さがすのトップへ", () => setSearchView("hub", { restore: true })), h("h3", { class: "seichi-view-title", "data-floating-back-avoid": "" }, iconSvg("film", "seichi-view-icon"), "MV・作品から探す"));
+  put(body, upLink("さがすのトップへ", () => setSearchView("hub", { restore: true })), h("h3", { class: "seichi-view-title" }, iconSvg("film", "seichi-view-icon"), "MV・作品から探す"));
   const tabs = h("div", { class: "seichi-chips seichi-chips--scroll seichi-shelf-tabs", role: "group", "aria-label": "作品の種類", id: "seichi-work-shelves" });
   put(tabs, h("button", { class: "seichi-chip", type: "button", dataset: { shelf: "mvbook" }, "aria-pressed": String(ui.worksShelf === "mvbook"), text: "MV（シングル・アルバム）", onclick: () => { ui.worksShelf = "mvbook"; renderSearchBody(); } }));
   shelves.forEach((shelf) => {
@@ -1483,7 +1495,7 @@ function renderScenesView(body) {
   put(
     body,
     upLink("さがすのトップへ", () => setSearchView("hub", { restore: true })),
-    h("h3", { class: "seichi-view-title", "data-floating-back-avoid": "" }, iconSvg("camera", "seichi-view-icon"), "場面を再現する"),
+    h("h3", { class: "seichi-view-title" }, iconSvg("camera", "seichi-view-icon"), "場面を再現する"),
     h("p", { class: "seichi-panel-lead seichi-mv-lead", text: "公式の動画・投稿の場面を、同じ場所・同じ構図で撮ってみよう。場面を押すと、再現の流れ（参考の場面 → 撮る → 比べる → 保存）へ。" }),
     h(
       "div",
@@ -1665,7 +1677,7 @@ function renderNearView(body) {
       resetFilters({ render: false });
       setSearchView("hub", { restore: true });
     }),
-    h("h3", { class: "seichi-view-title", "data-floating-back-avoid": "" }, iconSvg("locate", "seichi-view-icon"), "近くの聖地"),
+    h("h3", { class: "seichi-view-title" }, iconSvg("locate", "seichi-view-icon"), "近くの聖地"),
   );
   // 基準の行：「現在地から近い順（直線距離）」［現在地を取り直す］［場所を変える］／「〇〇から近い順」［現在地から探す］［場所を変える］
   const baseLine = h("div", { class: "seichi-near-base", id: "seichi-near-base", role: "status" });
@@ -1784,7 +1796,7 @@ function renderAreasView(body) {
   put(
     body,
     upLink("さがすのトップへ", () => setSearchView("hub", { restore: true })),
-    h("h3", { class: "seichi-view-title", "data-floating-back-avoid": "" }, iconSvg("map", "seichi-view-icon"), "地域から探す"),
+    h("h3", { class: "seichi-view-title" }, iconSvg("map", "seichi-view-icon"), "地域から探す"),
     h("p", { class: "seichi-panel-lead", text: "都道府県を押すと、その場所の聖地の一覧（北から）。今いる所から近い順は［近くの聖地を探す］で。" }),
   );
   const box = h("div", { class: "seichi-areas", id: "seichi-areas" });
