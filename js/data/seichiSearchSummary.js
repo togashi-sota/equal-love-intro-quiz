@@ -269,8 +269,8 @@ export const SEICHI_SEARCH_SPOTS = [
   ["syntrend-creative-park","三創生活園區（CLAPPER STUDIO）","台湾","台北市","ライブ会場",[],[],{"country":"TW","localName":"三創生活園區 Syntrend Creative Park（5F CLAPPER STUDIO）","placeLevel":"facility","works":[["live","＝LOVE×#きっと君だ！presents =LOVEスペシャルライブ in 台湾","2018-03-25"]]}],
   ["taipei-101","台北101","台湾","台北市（信義區）","観光地",[],[],{"country":"TW","localName":"台北101 Taipei 101","placeLevel":"facility","works":[["sns","＝LOVE 公式X「3月24日台湾レポート」（台北101 の86階で夕食）","2018-03-24"]]}],
   ["paris-nord-villepinte","パリ・ノール・ヴィルパント見本市会場","フランス","ヴィルパント（パリ近郊）","イベント会場",[],[],{"country":"FR","localName":"Parc des Expositions de Paris-Nord Villepinte","placeLevel":"facility","works":[["event","JAPAN EXPO 2018（サイン会・ライブ）","2018-07-06"]]}],
-  ["eiffel-tower","エッフェル塔","フランス","パリ","観光地",[],[],{"country":"FR","localName":"Tour Eiffel","placeLevel":"facility","works":[["sns","大場花菜 公式ブログ「フランスに現る！！」（フランス遠征でエッフェル塔へ）","2018-07-05"]]}],
-  ["paris-city","パリ（市内）","フランス","パリ","観光地",[],[],{"country":"FR","localName":"Paris","placeLevel":"city","works":[["sns","大場花菜 公式ブログ（セーヌ川沿いの撮影・ディナークルーズ）","2018-07-05"]]}],
+  ["eiffel-tower","エッフェル塔","フランス","パリ","観光地",[],[],{"country":"FR","localName":"Tour Eiffel","placeLevel":"facility","works":[["sns","大場花菜 公式ブログ「フランスに現る！！」（フランス遠征でエッフェル塔へ）","2018-07"]]}],
+  ["paris-city","パリ（市内）","フランス","パリ","観光地",[],[],{"country":"FR","localName":"Paris","placeLevel":"city","works":[["sns","大場花菜 公式ブログ（セーヌ川沿いの撮影・ディナークルーズ）","2018-07"]]}],
   ["shanghai-cross-border-procurement-center","上海跨国采购会展中心（SHCEC）","中国","上海市（普陀区）","イベント会場",[],[],{"country":"CN","localName":"上海跨国采购会展中心","placeLevel":"facility","works":[["event","C3 in Shanghai 2019「=LOVE」スペシャルステージ","2019-04-05"]]}],
   ["shanghai-disney-resort","上海ディズニーリゾート","中国","上海市（浦東新区）","観光地",[],["morohashi-sana"],{"country":"CN","localName":"上海迪士尼度假区 Shanghai Disney Resort","placeLevel":"facility","works":[["magazine","上海 C3 での取材（179動漫／贯通日本、2019-04-24）",null]]}],
   ["george-r-brown-convention-center","ジョージ・R・ブラウン・コンベンションセンター","アメリカ","ヒューストン（テキサス州）","イベント会場",[],[],{"country":"US","localName":"George R. Brown Convention Center","placeLevel":"facility","works":[["youtube","18th Single 特典映像『イコラブ社員旅行 in ヒューストン』ダイジェスト","2025-02-26"],["live","Anime Matsuri 2024（北米で初めての公演）","2024-08-10"]]}],
@@ -285,5 +285,6 @@ export const SEICHI_SEARCH_SPOTS = [
   ["mactan-island","マクタン島","フィリピン","マクタン島（ラプラプ市・コルドバ町）","MV撮影地",["natsumatope"],[],{"country":"PH","localName":"Mactan Island","placeLevel":"island","works":[["mv","＝LOVE 14th Single『ナツマトぺ』MV",null]]}],
   ["nalusuan-island","ナルスアン島","フィリピン","コルドバ町（セブ州）","MV撮影地",["natsumatope"],[],{"country":"PH","localName":"Nalusuan Island","placeLevel":"island","works":[["mv","＝LOVE 14th Single『ナツマトぺ』MV",null],["mv","＝LOVE 14th Single『ナツマトぺ』MV",null]]}],
   ["caohagan-island","カオハガン島","フィリピン","ラプラプ市（セブ州）","MV撮影地",["natsumatope"],[],{"country":"PH","localName":"Caohagan Island","placeLevel":"island","works":[["mv","＝LOVE 14th Single『ナツマトぺ』MV",null]]}],
-  ["mactan-cebu-international-airport","マクタン・セブ国際空港","フィリピン","ラプラプ市（マクタン島）","MV撮影地",["natsumatope"],[],{"country":"PH","localName":"Mactan–Cebu International Airport","placeLevel":"facility","works":[["mv","＝LOVE 14th Single『ナツマトぺ』MV",null]]}],
+  ["mactan-cebu-international-airport","マクタン・セブ国際空港","フィリピン","ラプラプ市（マクタン島）","施設",["natsumatope"],[],{"country":"PH","localName":"Mactan–Cebu International Airport","placeLevel":"facility","works":[["mv","＝LOVE 14th Single『ナツマトぺ』MV",null]]}],
+  ["sugbo-mercado","スグボ・メルカド（ナイトマーケット）","フィリピン","セブ市（Cebu IT Park）","観光地",["natsumatope"],[],{"country":"PH","localName":"Sugbo Mercado","placeLevel":"facility","works":[["mv","＝LOVE「ナツマトぺ」MV",null]]}],
 ];

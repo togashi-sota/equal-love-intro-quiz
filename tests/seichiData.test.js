@@ -20,6 +20,15 @@ import {
   SEICHI_KINDS,
   SEICHI_CATEGORIES,
   PREFECTURES,
+  SEICHI_EVIDENCE_KINDS,
+  appearanceEvidenceLabel,
+  appearanceInSection,
+  isFilmingAppearance,
+  formatSeichiDate,
+  isValidSeichiDate,
+  isUpcomingAppearance,
+  facilityStateLabel,
+  facilityStateLabels,
 } from "../js/seichiSchema.js";
 import { buildSeichiIndex } from "../js/seichiModel.js";
 import { assertEqual } from "./test-utils.js";
@@ -260,4 +269,62 @@ export async function runSeichiDataTests() {
   runSchemaHelperTests();
   runValidationTests();
   runConfirmScopeTests();
+  runV438AccuracyTests();
+}
+
+// 【v438 CONTRACTS E1〜E3】根拠の種類・日付の精度・施設の今の状態
+function runV438AccuracyTests() {
+  console.log("--- 聖地巡礼：v438 データの正確さ（E1〜E3） ---");
+  const src = [{ label: "公式", url: "https://example.jp/" }];
+  // 古いデータ（新しい項目なし）もそのまま通る
+  assertEqual(errorsOf([sampleSpot()], [sampleAppearance()]), [], "E1〜E3 の項目が無い古い形のデータもエラー0件");
+  // E1
+  assertEqual(errorsOf([sampleSpot()], [sampleAppearance({ evidenceKind: "official-statement" })]), [], "evidenceKind（決まった値）を付けてもエラー0件");
+  assertEqual(hasError([sampleSpot()], [sampleAppearance({ evidenceKind: "rumor" })], "evidenceKind"), true, "決まっていない evidenceKind はエラー");
+  assertEqual(hasError([sampleSpot()], [sampleAppearance({ evidenceKind: "fan-research" })], "fan-research"), true, "確認済み（A）の根拠をファンの調査にしない");
+  assertEqual(hasError([sampleSpot()], [sampleAppearance({ status: "fan-probable", evidenceKind: "official-statement" })], "fan-research"), true, "推定（B）の根拠は fan-research");
+  assertEqual(hasError([sampleSpot()], [sampleAppearance({ kind: "mv", evidenceKind: "interview" })], "interview"), true, "取材記事で訪れただけの登場を MV の種類にしない");
+  assertEqual(hasError([sampleSpot({ category: "mv-location", confirmScope: "filmed-at-facility" })], [sampleAppearance({ evidenceKind: "credit-only" })], "MV撮影地"), true, "撮影協力だけの場所を「MV撮影地」の分類にしない");
+  assertEqual(hasError([sampleSpot({ category: "facility", confirmScope: "filmed-at-facility" })], [sampleAppearance({ evidenceKind: "credit-only" })], "撮影協力の欄だけ"), true, "撮影協力だけの場所の confirmScope を「撮影した施設」にしない");
+  assertEqual(errorsOf([sampleSpot({ category: "facility", confirmScope: "featured" })], [sampleAppearance({ evidenceKind: "credit-only" })]), [], "撮影協力だけの場所は施設・featured ならエラー0件");
+  assertEqual(appearanceEvidenceLabel({ evidenceKind: "credit-only" })?.label, "撮影協力に名前あり（撮影場所かは未確認）", "credit-only の札");
+  assertEqual(appearanceEvidenceLabel({ evidenceKind: "interview" })?.label, "取材記事で訪問", "interview の札");
+  assertEqual(appearanceEvidenceLabel({}), null, "evidenceKind が無い古いデータは札なし");
+  const mvSection = SEICHI_SECTIONS.find((section) => section.id === "mv");
+  assertEqual([appearanceInSection(mvSection, { kind: "mv", evidenceKind: "credit-only" }), appearanceInSection(mvSection, { kind: "mv", evidenceKind: "on-screen" }), appearanceInSection(mvSection, { kind: "mv" })], [false, true, true], "撮影協力だけの MV の登場は「MV撮影地」の区分に入れない（古いデータは今までどおり）");
+  assertEqual([isFilmingAppearance({ kind: "mv", evidenceKind: "credit-only" }), isFilmingAppearance({ kind: "mv", evidenceKind: "official-statement" }), isFilmingAppearance({ kind: "magazine", evidenceKind: "interview" })], [false, true, false], "撮影地と言ってよいかの判定");
+  // E2
+  assertEqual([isValidSeichiDate("2018-07", "month"), isValidSeichiDate("2018-13", "month"), isValidSeichiDate("2018", "year"), isValidSeichiDate("2018-07", "day")], [true, false, true, false], "日付の精度ごとの形");
+  assertEqual(errorsOf([sampleSpot()], [sampleAppearance({ date: "2018-07", datePrecision: "month" })]), [], "月までの日付（2018-07・month）はエラー0件");
+  assertEqual(hasError([sampleSpot()], [sampleAppearance({ date: "2018-07" })], "date"), true, "精度が day のまま 2018-07 はエラー");
+  assertEqual(hasError([sampleSpot()], [sampleAppearance({ date: "2018-07-05", datePrecision: "month" })], "date"), true, "month なのに日まで書いた日付はエラー");
+  assertEqual(hasError([sampleSpot()], [sampleAppearance({ dateEstimated: "yes" })], "dateEstimated"), true, "dateEstimated は true・false");
+  assertEqual(
+    [formatSeichiDate("2018-07-05"), formatSeichiDate({ date: "2018-07", datePrecision: "month" }), formatSeichiDate({ date: "2018", datePrecision: "year" }), formatSeichiDate({ date: "2018-07-05", dateEstimated: true }), formatSeichiDate("2018-07"), formatSeichiDate("bad"), formatSeichiDate(null)],
+    ["2018年7月5日", "2018年7月", "2018年", "2018年7月5日ごろ（推定）", "2018年7月", "", ""],
+    "日付の表示（月まで・年まで・推定・形が違えば空）",
+  );
+  assertEqual([formatSeichiDate("2027-01-19", { today: "2026-12-05" }), formatSeichiDate("2025-01-19", { today: "2026-12-05" })], ["2027年1月19日（予定）", "2025年1月19日"], "これからの公演の日付に（予定）を付ける");
+  assertEqual([isUpcomingAppearance({ date: "2027-01-19" }, "2026-12-05"), isUpcomingAppearance({ date: "2018-07" }, "2026-12-05"), isUpcomingAppearance({ date: null }, "2026-12-05")], [true, false, false], "まだ開催前の登場か");
+  // E3
+  const closed = sampleSpot({ closed: "closed", facilityState: { status: "closed", since: "2023-07", sameViewPossible: false, sources: src } });
+  assertEqual(errorsOf([closed], [sampleAppearance()]), [], "facilityState（閉館・出典あり）はエラー0件");
+  assertEqual(facilityStateLabels(closed), ["閉館（2023年7月）", "今は同じ構図で撮れません"], "閉館の札");
+  assertEqual(facilityStateLabel(sampleSpot({ facilityState: { status: "renamed", currentName: "Kanadevia Hall", since: "2025-04-01", sources: src } })), "今の名前：Kanadevia Hall", "改名の札");
+  assertEqual(facilityStateLabel(sampleSpot({ facilityState: { status: "temporarily-closed", since: "2025-10", sources: src } })), "休館中（2025年10月から）", "休館中の札");
+  assertEqual([facilityStateLabel(sampleSpot()), facilityStateLabel(sampleSpot({ facilityState: { status: "open" } }))], ["", ""], "状態が無い・営業中は札なし");
+  assertEqual(hasError([sampleSpot({ facilityState: { status: "closed" } })], [sampleAppearance()], "情報源"), true, "閉館などには最新の公式の出典（sources）が要る");
+  assertEqual(hasError([sampleSpot({ facilityState: { status: "renamed", sources: src } })], [sampleAppearance()], "currentName"), true, "改名には今の名前が要る");
+  assertEqual(hasError([sampleSpot({ facilityState: { status: "gone", sources: [] } })], [sampleAppearance()], "facilityState.status"), true, "決まっていない状態はエラー");
+  assertEqual(hasWarning([sampleSpot({ facilityState: { status: "closed", sources: src } })], [sampleAppearance()], "closed"), true, "古い項目 closed と食い違えば警告");
+  // アプリのデータ
+  const spotOf = (id) => SEICHI_SPOTS.find((spot) => spot.spotId === id);
+  assertEqual(SEICHI_APPEARANCES.filter((item) => !SEICHI_EVIDENCE_KINDS.includes(item.evidenceKind)).map((item) => item.appearanceId), [], "アプリのデータ：全部の登場に evidenceKind");
+  assertEqual(["mactan-cebu-international-airport", "sugbo-mercado"].map((id) => [spotOf(id)?.category, spotOf(id)?.confirmScope]), [["facility", "featured"], ["sightseeing", "featured"]], "撮影協力だけの場所（空港・Sugbo Mercado）は「MV撮影地」でも「撮影した施設」でもない");
+  assertEqual(SEICHI_APPEARANCES.filter((item) => item.evidenceKind === "credit-only").every((item) => item.timeSeconds === null), true, "撮影協力だけの登場に再生位置を付けない（場面がそこと確かめていない）");
+  assertEqual([spotOf("sugbo-mercado")?.lat, spotOf("sugbo-mercado")?.facilityState?.status], [null, "moved"], "Sugbo Mercado：今の区画の座標は確かめていないので座標なし・移転");
+  assertEqual(SEICHI_APPEARANCES.filter((item) => item.spotId === "nalusuan-island").length === 2 && spotOf("nalusuan-island").lat === null, true, "ナルスアン島：ピンを出さない（島全体の登場と、推定の地点の登場を分ける）");
+  assertEqual(SEICHI_APPEARANCES.filter((item) => ["eiffel-tower--france-trip-2018", "paris-city--seine-2018"].includes(item.appearanceId)).map((item) => [item.date, item.datePrecision]), [["2018-07", "month"], ["2018-07", "month"]], "エッフェル塔・セーヌ川の日付は月まで（2018年7月）");
+  assertEqual(SEICHI_APPEARANCES.filter((item) => item.kind === "magazine" && item.evidenceKind !== "interview").map((item) => item.appearanceId), [], "雑誌・取材記事の登場は interview（撮影地にしない）");
+  assertEqual(["zepp-tokyo", "nakano-sunplaza", "hibiya-open-air-concert-hall", "aichi-prefectural-gymnasium", "tokyo-dome-city-hall"].map((id) => spotOf(id)?.facilityState?.status), ["closed", "closed", "temporarily-closed", "closed", "renamed"], "主な閉館・休館・改名の会場に facilityState");
 }

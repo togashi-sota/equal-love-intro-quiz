@@ -12,6 +12,7 @@ import { normalizeSearchText } from "./searchNormalize.js";
 import {
   SEICHI_PUBLIC_STATUSES,
   SEICHI_SECTIONS,
+  appearanceInSection,
   SEICHI_CATEGORY_LABELS,
   SEICHI_KIND_LABELS,
   SEICHI_GROUP_LABELS,
@@ -165,7 +166,8 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
 
 // その区分に入るか（appearances を絞ってから呼ぶと「そのメンバーの」区分になる）
 function sectionMatches(section, spot, appearances) {
-  if (section.kinds.length > 0 && appearances.some((item) => section.kinds.includes(item.kind))) return true;
+  // 【v438 E1】撮影協力だけ・取材の訪問だけの登場は「MV撮影地」に入れない（appearanceInSection）
+  if (section.kinds.length > 0 && appearances.some((item) => appearanceInSection(section, item))) return true;
   return section.categories.includes(spot.category);
 }
 
@@ -354,7 +356,7 @@ export function buildMemberSections(index, memberId, { includeGroupWide = false,
       if (relevant.length === 0) return;
       if (!sectionMatches(section, entry.spot, relevant)) return;
       // 区分に合う登場だけを添える（分類で入った「飲食店・観光地」は、関係する登場を全部）
-      const shown = section.kinds.length > 0 && relevant.some((item) => section.kinds.includes(item.kind)) ? relevant.filter((item) => section.kinds.includes(item.kind)) : relevant;
+      const shown = section.kinds.length > 0 && relevant.some((item) => appearanceInSection(section, item)) ? relevant.filter((item) => appearanceInSection(section, item)) : relevant;
       items.push({ entry, appearances: shown });
     });
     return { id: section.id, label: section.label, items: sortSeichiEntries(items.map((item) => item.entry)).map((entry) => items.find((item) => item.entry === entry)) };

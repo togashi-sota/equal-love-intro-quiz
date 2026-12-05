@@ -153,13 +153,180 @@ export const SEICHI_SECTIONS = [
 // 【v437】雑誌（kind: magazine）は「MV撮影地」から「本人SNS・訪問地」へ移した。今のデータの雑誌の登場（国内 7件・海外 1件）は、
 //   どれも取材・訪問の記事（SUUMOタウン・つなぐ旅・ゴルフの連載・上海ディズニーの取材）で、撮影地ではないため（海外の検証役の指摘 VERIFY.md 8-7）。
 //   本人の指示（REQUEST_ADDENDUM_1）は6つの区分の名前だけで、種類の振り分けは取りまとめ役が決めたもの
-  { id: "mv", label: "MV撮影地", kinds: ["mv", "ad", "drama"], categories: [] },
+// 【v438 CONTRACTS E1】excludeEvidence：この根拠の種類の登場は、その区分に入れない（撮影協力の欄に名前があるだけ・取材記事で訪れただけの場所を「MV撮影地」と断定しない）
+  { id: "mv", label: "MV撮影地", kinds: ["mv", "ad", "drama"], categories: [], excludeEvidence: ["credit-only", "interview"] },
   { id: "media", label: "番組・YouTubeロケ地", kinds: ["tv", "youtube", "radio"], categories: [] },
   { id: "sns", label: "本人SNS・訪問地", kinds: ["sns", "magazine"], categories: [] },
   { id: "food", label: "飲食店・観光地", kinds: [], categories: ["restaurant", "cafe", "shop", "sightseeing", "onsen"] },
   { id: "live", label: "ライブ・イベント", kinds: ["live", "event"], categories: [] },
   { id: "collab", label: "コラボ・展示", kinds: ["collab", "exhibition"], categories: [] },
 ];
+
+// 登場が区分に入るか（種類が合い、除く根拠の種類でない）。js/seichiModel.js の区分の計算から使う
+export function appearanceInSection(section, item) {
+  if (!section || !item || !section.kinds.includes(item.kind)) return false;
+  return !(section.excludeEvidence ?? []).includes(item.evidenceKind);
+}
+
+// ---- 【v438 CONTRACTS E1〜E3】根拠の種類・日付の精度・施設の今の状態（すべて省略可。無ければ今までどおり） ----
+
+// E1. 登場の根拠の種類（evidenceKind）。1件に1つ＝いちばん直接の根拠
+//   on-screen          … 公式の映像・写真で、その場所だと確かめた（看板・字幕・ほかに無い建物など）
+//   official-statement … 公式の発表・説明欄・公式の撮影実績の一覧・施設や自治体の公式に場所の名前がある
+//   credit-only        … MV などの「撮影協力」の欄に名前があるだけ（そこで撮影したかは断定しない）
+//   interview          … 取材記事・インタビューで訪れたと分かった（撮影地ではない）
+//   member-post        … メンバー本人の公式 SNS・ブログ
+//   fan-research       … ファンの調査（推定）
+export const SEICHI_EVIDENCE_KINDS = ["on-screen", "official-statement", "credit-only", "interview", "member-post", "fan-research"];
+// 画面の札（短く）
+export const SEICHI_EVIDENCE_KIND_LABELS = {
+  "on-screen": "公式の映像で確認",
+  "official-statement": "公式の発表",
+  "credit-only": "撮影協力に名前あり（撮影場所かは未確認）",
+  interview: "取材記事で訪問",
+  "member-post": "本人の SNS・ブログ",
+  "fan-research": "ファンの調査（推定）",
+};
+// 札の色の目安（画面の担当が使う。強い根拠＝ok、注意して読むもの＝caution）
+export const SEICHI_EVIDENCE_KIND_TONES = {
+  "on-screen": "ok",
+  "official-statement": "ok",
+  "credit-only": "caution",
+  interview: "caution",
+  "member-post": "ok",
+  "fan-research": "caution",
+};
+// 「MV撮影地」と断定してはいけない根拠の種類
+export const SEICHI_NOT_FILMING_EVIDENCE = ["credit-only", "interview"];
+
+// 登場の根拠の札。{ kind, label, tone } か、evidenceKind が無い（古いデータ）なら null
+export function appearanceEvidenceLabel(appearance) {
+  const kind = appearance?.evidenceKind;
+  if (!SEICHI_EVIDENCE_KINDS.includes(kind)) return null;
+  return { kind, label: SEICHI_EVIDENCE_KIND_LABELS[kind], tone: SEICHI_EVIDENCE_KIND_TONES[kind] };
+}
+
+// その登場を「撮影地」と言ってよいか（MV・番組などの種類で、撮影協力だけ・取材の訪問だけでない）
+export function isFilmingAppearance(appearance) {
+  if (!appearance || !["mv", "ad", "drama", "youtube", "tv"].includes(appearance.kind)) return false;
+  return !SEICHI_NOT_FILMING_EVIDENCE.includes(appearance.evidenceKind);
+}
+
+// E2. 日付の精度（datePrecision）：day（既定。YYYY-MM-DD）／month（YYYY-MM）／year（YYYY）。推定の日付は dateEstimated: true
+export const SEICHI_DATE_PRECISIONS = ["day", "month", "year"];
+const MONTH_PATTERN = /^(\d{4})-(\d{2})$/;
+const YEAR_PATTERN = /^\d{4}$/;
+
+// 精度に合った日付の文字か（precision を省略すると day）
+export function isValidSeichiDate(text, precision = "day") {
+  if (precision === "day" || precision === undefined || precision === null) return isValidDateText(text);
+  if (precision === "month") {
+    const match = typeof text === "string" ? MONTH_PATTERN.exec(text) : null;
+    return Boolean(match) && Number(match[2]) >= 1 && Number(match[2]) <= 12;
+  }
+  if (precision === "year") return typeof text === "string" && YEAR_PATTERN.test(text);
+  return false;
+}
+
+// 日付の表示：「2018年7月5日」「2018年7月」「2018年」。推定なら「2018年7月ごろ（推定）」。
+// 引数は登場のオブジェクト（{ date, datePrecision, dateEstimated }）か、日付の文字。
+// options.today（YYYY-MM-DD）を渡すと、それより後の日付に「（予定）」を付ける（まだ開催前の公演を開催済みのように見せない）。
+// 形が合わない日付は ""（画面に「NaN」を出さない）
+export function formatSeichiDate(itemOrDate, options = {}) {
+  const item = typeof itemOrDate === "string" ? { date: itemOrDate } : itemOrDate ?? {};
+  const date = item.date;
+  if (!date || typeof date !== "string") return "";
+  const precision = item.datePrecision ?? (MONTH_PATTERN.test(date) ? "month" : YEAR_PATTERN.test(date) ? "year" : "day");
+  if (!isValidSeichiDate(date, precision)) return "";
+  const [y, m, d] = date.split("-").map(Number);
+  let text = precision === "year" ? `${y}年` : precision === "month" ? `${y}年${m}月` : `${y}年${m}月${d}日`;
+  if (item.dateEstimated === true) text += "ごろ（推定）";
+  if (typeof options.today === "string" && isValidDateText(options.today) && precision === "day" && date > options.today) text += "（予定）";
+  return text;
+}
+
+// まだ開催前（today より後の日付）の登場か
+export function isUpcomingAppearance(appearance, today) {
+  const date = appearance?.date;
+  if (typeof date !== "string" || typeof today !== "string") return false;
+  return date.slice(0, today.length) > today.slice(0, date.length);
+}
+
+// E3. 施設の今の状態（facilityState）。＝LOVE がいたときと比べて、今どうなっているか
+//   open（変わらず営業中）／renamed（名前が変わった）／closed（閉館・閉店）／temporarily-closed（改修などで休館中。v438 で足した値）／
+//   rebuilt（建て替え済み）／demolished（取り壊し）／moved（移転）
+export const SEICHI_FACILITY_STATUSES = ["open", "renamed", "closed", "temporarily-closed", "rebuilt", "demolished", "moved"];
+export const SEICHI_FACILITY_STATUS_LABELS = {
+  open: "営業中",
+  renamed: "名前が変わりました",
+  closed: "閉館",
+  "temporarily-closed": "休館中",
+  rebuilt: "建て替え済み",
+  demolished: "取り壊し済み",
+  moved: "移転",
+};
+const FACILITY_STATE_KEYS = ["status", "currentName", "since", "reopen", "sameViewPossible", "note", "sources"];
+const PARTIAL_DATE_PATTERN = /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/;
+const precisionOfPartial = (text) => (YEAR_PATTERN.test(text) ? "year" : MONTH_PATTERN.test(text) ? "month" : "day");
+
+// 「2025年4月1日から」のような日付の文字（YYYY・YYYY-MM・YYYY-MM-DD）
+function partialDateText(text) {
+  return formatSeichiDate({ date: text, datePrecision: precisionOfPartial(text) });
+}
+
+// 施設の今の状態の札（短い言葉の配列）。例：["閉館（2023年7月2日）", "今は同じ構図で撮れません"]・["今の名前：Kanadevia Hall"]。
+// open で注意が無いとき・facilityState が無いときは []
+export function facilityStateLabels(spot) {
+  const state = spot?.facilityState;
+  if (!state || typeof state !== "object" || !SEICHI_FACILITY_STATUSES.includes(state.status)) return [];
+  const labels = [];
+  const since = typeof state.since === "string" && PARTIAL_DATE_PATTERN.test(state.since) ? partialDateText(state.since) : "";
+  if (state.status === "renamed") labels.push(state.currentName ? `今の名前：${state.currentName}` : "名前が変わりました");
+  else if (state.status === "temporarily-closed") {
+    const reopen = typeof state.reopen === "string" && PARTIAL_DATE_PATTERN.test(state.reopen) ? partialDateText(state.reopen) : "";
+    labels.push(`休館中${since ? `（${since}から` : ""}${since && reopen ? `・再開は${reopen}の予定）` : since ? "）" : reopen ? `（再開は${reopen}の予定）` : ""}`);
+  } else if (state.status !== "open") labels.push(`${SEICHI_FACILITY_STATUS_LABELS[state.status]}${since ? `（${since}）` : ""}`);
+  if (state.status !== "renamed" && state.currentName) labels.push(`今の名前：${state.currentName}`);
+  if (state.sameViewPossible === false) labels.push("今は同じ構図で撮れません");
+  return labels;
+}
+
+// 一覧のカードに出す1つの札（いちばん大事なもの）。無ければ ""
+export function facilityStateLabel(spot) {
+  return facilityStateLabels(spot)[0] ?? "";
+}
+
+// facilityState の形の確認（validateSeichiData から使う）。戻り値：{ errors, warnings }
+function facilityStateProblems(spot, where) {
+  const errors = [];
+  const warnings = [];
+  const state = spot.facilityState;
+  if (state === undefined || state === null) return { errors, warnings };
+  if (typeof state !== "object" || Array.isArray(state)) return { errors: [`${where}：facilityState は { status, currentName, since, sameViewPossible, note, sources } の形にしてください`], warnings };
+  Object.keys(state).filter((key) => !FACILITY_STATE_KEYS.includes(key)).forEach((key) => errors.push(`${where}：facilityState に知らない項目「${key}」があります`));
+  if (!SEICHI_FACILITY_STATUSES.includes(state.status)) errors.push(`${where}：facilityState.status「${state.status}」は決まった値（${SEICHI_FACILITY_STATUSES.join("／")}）ではありません`);
+  ["since", "reopen"].forEach((key) => {
+    const value = state[key];
+    if (value !== undefined && value !== null && (typeof value !== "string" || !PARTIAL_DATE_PATTERN.test(value) || !isValidSeichiDate(value, precisionOfPartial(value)))) errors.push(`${where}：facilityState.${key} は YYYY・YYYY-MM・YYYY-MM-DD のどれかにしてください`);
+  });
+  ["currentName", "note"].forEach((key) => {
+    const value = state[key];
+    if (value !== undefined && value !== null && (typeof value !== "string" || value.trim() === "")) errors.push(`${where}：facilityState.${key} は空でない文字か null にしてください`);
+  });
+  if (state.status === "renamed" && !(typeof state.currentName === "string" && state.currentName.trim())) errors.push(`${where}：名前が変わった（renamed）ときは facilityState.currentName（今の名前）が要ります`);
+  if (state.sameViewPossible !== undefined && state.sameViewPossible !== null && typeof state.sameViewPossible !== "boolean") errors.push(`${where}：facilityState.sameViewPossible は true・false か省略にしてください`);
+  // 最新の公式情報で確かめた出典（open 以外は必須）
+  if (state.status !== "open" || state.sources !== undefined) {
+    const problems = sourcesProblems(state.sources ?? [], `${where} の facilityState`, { required: state.status !== "open" });
+    errors.push(...problems.errors);
+    warnings.push(...problems.warnings);
+  }
+  // 古い項目 closed（閉店・閉館／移転）と食い違わないか
+  if (["closed", "demolished"].includes(state.status) && spot.closed !== "closed") warnings.push(`${where}：facilityState が ${state.status} なのに closed が "closed" ではありません`);
+  if (state.status === "moved" && spot.closed !== "moved") warnings.push(`${where}：facilityState が moved なのに closed が "moved" ではありません`);
+  if (["open", "renamed", "temporarily-closed"].includes(state.status) && spot.closed) warnings.push(`${where}：facilityState が ${state.status} なのに closed が「${spot.closed}」です`);
+  return { errors, warnings };
+}
 
 // 都道府県（北から順。地域の名前もここで決める）
 export const PREFECTURE_REGIONS = [
@@ -400,6 +567,8 @@ export function validateSeichiData(spots, appearances, known = {}) {
     if (!SEICHI_STATUSES.includes(spot.status)) errors.push(`${where}：status「${spot.status}」は決まった値（${SEICHI_STATUSES.join("／")}）ではありません`);
     if (!SEICHI_VISITS.includes(spot.visit)) errors.push(`${where}：visit「${spot.visit}」は決まった値（${SEICHI_VISITS.join("／")}）ではありません`);
     if (!SEICHI_CLOSED_STATES.includes(spot.closed ?? null)) errors.push(`${where}：closed は null・"closed"・"moved" のどれかにしてください`);
+    // 【v438 E3】施設の今の状態（省略可）
+    pushProblems({ errors, warnings }, facilityStateProblems(spot, where));
     // 何を確かめたか（画面に出す場所には必須。推定は fan-estimate、確認済みは fan-estimate 以外）
     if (SEICHI_PUBLIC_STATUSES.includes(spot.status)) {
       if (!SEICHI_CONFIRM_SCOPES.includes(spot.confirmScope)) errors.push(`${where}：confirmScope（何を確かめたか）「${spot.confirmScope}」は決まった値（${SEICHI_CONFIRM_SCOPES.join("／")}）ではありません`);
@@ -481,7 +650,22 @@ export function validateSeichiData(spots, appearances, known = {}) {
     else appearanceCountBySpot.set(item.spotId, (appearanceCountBySpot.get(item.spotId) ?? 0) + 1);
     if (!SEICHI_KINDS.includes(item.kind)) errors.push(`${where}：kind「${item.kind}」は決まった値（${SEICHI_KINDS.join("／")}）ではありません`);
     if (typeof item.title !== "string" || item.title.trim() === "") errors.push(`${where}：title が空です`);
-    if (item.date !== null && item.date !== undefined && !isValidDateText(item.date)) errors.push(`${where}：date は YYYY-MM-DD か null にしてください`);
+    // 【v438 E2】日付の精度（省略＝day）。month は YYYY-MM、year は YYYY。推定の日付は dateEstimated: true
+    if (item.datePrecision !== undefined && item.datePrecision !== null && !SEICHI_DATE_PRECISIONS.includes(item.datePrecision)) errors.push(`${where}：datePrecision は ${SEICHI_DATE_PRECISIONS.join("／")} のどれかにしてください`);
+    else if (item.date !== null && item.date !== undefined && !isValidSeichiDate(item.date, item.datePrecision ?? "day")) errors.push(`${where}：date は ${item.datePrecision === "month" ? "YYYY-MM" : item.datePrecision === "year" ? "YYYY" : "YYYY-MM-DD"} か null にしてください（datePrecision: ${item.datePrecision ?? "day"}）`);
+    if (item.dateEstimated !== undefined && item.dateEstimated !== null && typeof item.dateEstimated !== "boolean") errors.push(`${where}：dateEstimated は true・false か省略にしてください`);
+    if ((item.dateEstimated === true || (item.datePrecision && item.datePrecision !== "day")) && (item.date === null || item.date === undefined)) errors.push(`${where}：日付が無いのに datePrecision・dateEstimated があります`);
+    // 【v438 E1】根拠の種類（省略可）。ファン調査の推定（B）は fan-research、確認済み（A）は fan-research 以外。
+    // 撮影協力だけ・取材の訪問だけの根拠で、MV・広告・ドラマの「撮影地」として載せない
+    if (item.evidenceKind !== undefined && item.evidenceKind !== null) {
+      if (!SEICHI_EVIDENCE_KINDS.includes(item.evidenceKind)) errors.push(`${where}：evidenceKind「${item.evidenceKind}」は決まった値（${SEICHI_EVIDENCE_KINDS.join("／")}）ではありません`);
+      else {
+        if (item.status === "confirmed" && item.evidenceKind === "fan-research") errors.push(`${where}：確認済み（A）の登場の根拠が fan-research（ファンの調査）です`);
+        if (item.status === "fan-probable" && !["fan-research", "credit-only"].includes(item.evidenceKind)) errors.push(`${where}：ファン調査の推定（B）の登場の evidenceKind は fan-research（撮影協力だけなら credit-only）にしてください`);
+        if (item.evidenceKind === "interview" && ["mv", "ad", "drama"].includes(item.kind)) errors.push(`${where}：取材記事で訪れただけ（interview）の登場を、MV・広告・ドラマの種類にしないでください`);
+        if (item.evidenceKind === "member-post" && !item.post && !(item.sources ?? []).length) warnings.push(`${where}：本人の SNS・ブログ（member-post）の根拠なのに post・sources がありません`);
+      }
+    }
     if (!Array.isArray(item.songIds)) errors.push(`${where}：songIds は配列にしてください（無ければ []）`);
     else if (songIds) item.songIds.filter((id) => !songIds.has(id)).forEach((id) => errors.push(`${where}：songIds の「${id}」は songs.js にありません`));
     if (!Array.isArray(item.memberIds)) errors.push(`${where}：memberIds は配列にしてください（無ければ []）`);
@@ -525,6 +709,14 @@ export function validateSeichiData(spots, appearances, known = {}) {
     if (spot?.spotId && SEICHI_PUBLIC_STATUSES.includes(spot.status) && !appearanceCountBySpot.has(spot.spotId)) {
       warnings.push(`スポット「${spot.spotId}」につながる登場（appearances）が1件もありません`);
     }
+    // 【v438 E1】場所の分類・確かめた範囲が、登場の根拠と食い違わないか（根拠の種類が付いた登場だけで判断する）
+    const linked = appearances.filter((item) => item && item.spotId === spot?.spotId);
+    if (spot?.spotId && linked.length > 0 && linked.every((item) => SEICHI_NOT_FILMING_EVIDENCE.includes(item.evidenceKind))) {
+      if (spot.category === "mv-location") errors.push(`スポット「${spot.spotId}」：登場が撮影協力だけ・取材の訪問だけなのに、分類が「MV撮影地」（mv-location）です`);
+      if (linked.every((item) => item.evidenceKind === "credit-only") && ["filmed-at-facility", "filmed-in-area", "shot-position"].includes(spot.confirmScope)) {
+        errors.push(`スポット「${spot.spotId}」：根拠が撮影協力の欄だけなのに、confirmScope が「${spot.confirmScope}」（撮影したことを確認）です`);
+      }
+    }
   });
 
   return { errors, warnings, stats: buildSeichiStats(spots, appearances) };
@@ -548,5 +740,9 @@ export function buildSeichiStats(spots, appearances) {
     spotsByCountry: toObject(count(safeSpots.filter((spot) => isOverseasSpot(spot)), (spot) => spot.country)),
     appearancesByKind: toObject(count(safeAppearances, (item) => item.kind)),
     appearancesByStatus: toObject(count(safeAppearances, (item) => item.status)),
+    // 【v438】根拠の種類・日付の精度・施設の今の状態
+    appearancesByEvidenceKind: toObject(count(safeAppearances, (item) => item.evidenceKind ?? "(なし)")),
+    appearancesByDatePrecision: toObject(count(safeAppearances.filter((item) => item.date), (item) => `${item.datePrecision ?? "day"}${item.dateEstimated ? "・推定" : ""}`)),
+    spotsByFacilityState: toObject(count(safeSpots.filter((spot) => spot.facilityState), (spot) => spot.facilityState.status)),
   };
 }
