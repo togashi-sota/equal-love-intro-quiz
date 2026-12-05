@@ -45,11 +45,11 @@ import { detectEventQuery, answerEventQuery, findEventAlias, containsWord, isOth
 // 【2026-12-02 R14】条件を組み合わせた質問（一番・どっち・一覧・年で絞る）と、会話の続き
 import { answerStructuredQuestion } from "./qaStructured.js";
 import { answerSetlistQuestion, answerSetlistForPerformances, answerShowSongFilter, setlistPerformanceLabel, setlistPerformanceTitle } from "./qaSetlist.js";
-import { findUnhandledCondition, findUncoveredCondition, findAnswerTypeMismatch, findBroadIntentLeftover } from "./qaGuards.js";
+import { findUnhandledCondition, findUncoveredCondition, findAnswerTypeMismatch, findBroadIntentLeftover, MEMBER_ATTRIBUTE_WORDS } from "./qaGuards.js";
 import { LIVE_SHOWS } from "./qaLiveShows.js";
 const LIVE_SHOWS_FOR_QA = () => LIVE_SHOWS;
 import { setBoundShow } from "./qaLiveShows.js";
-import { setSetlistFilterToday, singersInNote, answerSoloCovers, expandLiveShortNames } from "./qaSetlist.js";
+import { setSetlistFilterToday, singersInNote, answerSoloCovers, expandLiveShortNames, answerSongInShow, SONG_IN_SHOW_ASK } from "./qaSetlist.js";
 import { answerReleaseQuestion } from "./qaRelease.js";
 import { answerBeginnerQuestion } from "./qaBeginner.js";
 import { answerRoleQuestion } from "./qaRoles.js";
@@ -2740,6 +2740,15 @@ function decide(parsed, today) {
       if (live && live.status !== QA_STATUS.UNKNOWN) return result(live.status, live.intent, live);
     }
   }
+  // 【R27】ライブが決まる質問で、1曲がそのライブで何回・どの日に歌われたか・歌われたか（テレビの回数で答えない）
+  if (song && parsed.songIds.length === 1 && SONG_IN_SHOW_ASK.test(parsed.raw.normalize("NFKC")) && !/テレビ|TV|番組|地上波|Mステ|紅白|MV|ミュージックビデオ|CD|シングル|アルバム|収録/i.test(parsed.raw) && /ライブ|公演|コンサート|周年|ツアー|DAY|日目|初日|最終日|武道館|アリーナ|スタジアム|ドーム|卒コン/i.test(parsed.raw)) {
+    const { shows, terms } = matchLiveShows(parsed.raw.normalize("NFKC").split(song.title).join(" "), { year: parsed.year ?? null });
+    if (shows.length === 1) {
+      const selection = selectShowPerformances(shows[0], parsed.raw, { venueTerms: terms });
+      const live = selection.perfs.length ? answerSongInShow(shows[0], selection.perfs, parsed.raw.normalize("NFKC")) : null;
+      if (live) return result(live.status, live.intent, live);
+    }
+  }
   // 【R18】ライブで歌った曲の条件（「〜と共演した曲」「2回歌った曲」「〜日目だけの曲」）：ライブが1つに決まれば、予定の検索より先に
   if (!song && /曲/.test(parsed.raw) && /共演|一緒に|コラボ|2回|二回|だけ|しか|歌わなかった|歌ってない|やらなかった|両方|どちらも|両日/.test(parsed.raw) && /ライブ|公演|コンサート|周年|ツアー|フェス|DAY|日目|武道館|アリーナ|スタジアム|ドーム|国立/i.test(parsed.raw)) {
     const { shows, terms } = matchLiveShows(parsed.raw, { year: parsed.year ?? null, memberNames: parsed.memberIds.map(nameOf) });
@@ -3952,6 +3961,11 @@ function resolveFollowUp(parsed, conversation) {
       const videoFollow = asksShowVideo(raw) || (["showVideo", "liveVideos", "countdown"].includes(conversation.lastIntent) && /いつ|発売日|何日|どの曲|収録|入って/.test(raw));
       // 曲順の一部（何曲目・アンコールなど）を答えたあとの「2日目は？」は、前の質問の日だけを入れ替える（下の 0e）
       const swapDay = bareDay && conversation.lastPerfId && /曲目|最後|ラスト|アンコール|本編|ユニット|メドレー|何曲|オープニング|初披露|一発目/.test(conversation.lastQuestion ?? "");
+      // 【R27】「そのライブまで、今日からあと何日？」「その公演から何日たった？」：日数を聞く続きは、指す言葉をライブの名前にして聞き直す（曲順で答えない）
+      if (/あと何日|まで(あと)?何日|何日後|何日前|何日(たった|経った|経過)|から(今日|今)(で|まで)?何日/.test(raw) && /その(ライブ|公演|コンサート|ツアー)|そこ(まで|から)|それ(まで|から)/.test(raw)) {
+        const replaced = raw.replace(/その(ライブ|公演|コンサート|ツアー)|そこ(?=まで|から)|それ(?=まで|から)/, show.title).replace(/(まで)[、,\s]*今日から/, "$1");
+        return { kind: "rewrite", texts: [replaced], note: `前に選んだライブ「${show.title}」について答えています。` };
+      }
       // ライブの名前・会場・日（「卒コンのタイトルは？」「そのライブの会場は？」「その会場で他にやったライブある？」）
       if (/タイトル|名前|ツアー名|ライブ名|公演名|会場|どこで|どこだ|いつ(だ|やっ|あっ|\?|？|$)|日程|何日/.test(raw) && /その(ライブ|公演|会場|とき|時)|そこ|卒コン|タイトル|会場/.test(raw) && !SHOW_FOLLOW_WORDS.test(raw)) return { kind: "showDetail", key: show.key, venueTerms: conversation.selectedVenueTerms ?? [] };
       if (!(swapDay && !videoFollow) && (videoFollow || dayAsked(raw) || SHOW_FOLLOW_WORDS.test(raw))) return { kind: "show", key: show.key, venueTerms: conversation.selectedVenueTerms ?? [] };
@@ -4597,6 +4611,16 @@ function understoodConditions(parsed, today) {
 }
 
 // 質問に答える。options.today（日付のテスト用）・options.conversation（会話の続き。createQaConversation で作る。無ければ1問ずつ）
+// 【R27】「（曲）のセンターの誕生日」「Wセンター2人、それぞれどこの県出身」：センターのあとの、メンバーの性質を聞く部分（無ければ null）
+function readCenterAttributeTail(rawText) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  const at = raw.search(/センター/);
+  if (at < 0) return null;
+  const rest = raw.slice(at).replace(/^(W|ダブル)?センター(を務めた|だった|に立った)?(の)?(子|人|メンバー|方|[0-9二三四]人|ふたり|たち)?(たち)?(が|の|は|って)?[、,\s]*(それぞれ|2人とも|二人とも|ふたりとも|全員)?(の|は|って)?[、,\s]*/, "").replace(/[？?！!。]+$/, "").trim();
+  if (rest.length < 2 || /^と/.test(rest) || !MEMBER_ATTRIBUTE_WORDS.test(rest) || /曲|シングル|ライブ|公演|MV/.test(rest)) return null;
+  return `${rest}は？`.replace(/(は|って)は？$/, "は？");
+}
+
 // 【R17】質問を分けて答える（2段の質問の一般の形）。
 // 「（前半）＋人・曲・シングル（が／の／は）＋（後半）」の形で、前半を「〜は誰？」「〜は何？」の質問として答える。
 // 前半の答えが1人・1曲・1作に決まったときだけ、その名前に置きかえて後半を答える（決まらなければ答えない）。
@@ -5142,8 +5166,11 @@ export function answerQuestion(text, options = {}) {
       answer = answerAnchor(followUp, original, today);
       contextNote = `前の質問の「${followUp.subject.name}」（${monthDayText(followUp.subject.date)}）を基準にしています。`;
     } else if (followUp?.kind === "rewrite") {
-      // 聞き直しの文を順に試し、答えられたものを使う。どれも読み取れなければ、元の質問として答える
-      for (const rewritten of followUp.texts) {
+      // 【R27】「その曲、1日目は何回歌ってた？」「それは9周年の何日目？」：前の公演のライブの中で数える聞き直しを先に試す（テレビの回数にしない）
+      const showTitle = conversation?.lastPerfId ? setlistPerformanceTitle(conversation.lastPerfId) : null;
+      const showAsk = showTitle && SONG_IN_SHOW_ASK.test(original.raw.normalize("NFKC")) && /DAY\s*\d|[1-9一二三]日目|初日|最終日|何日目|どの日|どっちの日|どちらの日/i.test(original.raw.normalize("NFKC")) && !/テレビ|番組|MV|CD|シングル/.test(original.raw);
+      const showTexts = showAsk ? followUp.texts.filter((text) => !/ライブ|公演|コンサート|周年|ツアー|ANNIVERSARY|LIVE|TOUR/i.test(text)).map((text) => `${showTitle}の${text}`) : [];
+      for (const rewritten of [...showTexts, ...followUp.texts]) {
         const candidate = parseQuestion(rewritten);
         const tried = decide(candidate, today);
         // 【R18】聞き直しの文への答えが、聞かれた種類（出身・誕生日など）に合わないときは使わない（下の、ふつうの流れの聞き直しに任せる）
@@ -5158,6 +5185,22 @@ export function answerQuestion(text, options = {}) {
           const other = namedInText.length === 2 ? pickOtherOne(candidate.raw, namedInText, mentioned) : null;
           const pivotId = tried.answerMemberId ?? ((tried.answerMemberIds ?? []).length === 1 ? tried.answerMemberIds[0] : namedInText.length === 1 ? namedInText[0] : other?.id ?? null);
           const tail = /センター(を務めた|だった|に立った|の)?(子|人|メンバー|方)(が|の|は|って)[、,\s]*([^？?]{3,})/.exec(candidate.raw.normalize("NFKC"));
+          // 【R27】センターが2人以上で、それぞれの性質を聞いている（「その曲のWセンター2人、それぞれどこの県出身？」「そのセンターの誕生日は？」）：1人ずつ聞いて並べる
+          const attrTail = !tail ? readCenterAttributeTail(candidate.raw) : null;
+          const pivots = attrTail ? (pivotId && !(namedInText.length >= 2 && !other) ? [pivotId] : namedInText.slice(0, 4)) : [];
+          // 「そのセンター2人の〜」：言った人数とセンターの人数が違えば、指す曲が違う（使わない）
+          const statedCount = /センター[^？?]{0,4}?(2人|二人|ふたり|両方|2人とも)/.test(candidate.raw.normalize("NFKC")) ? 2 : /センター[^？?]{0,4}?(3人|三人)/.test(candidate.raw.normalize("NFKC")) ? 3 : null;
+          if (attrTail && pivots.length && (!statedCount || statedCount === pivots.length)) {
+            const inners = pivots.map((id) => ({ id, inner: answerQuestion(`${nameOf(id)}の${attrTail}`, { today, noFullRewrite: true }) }));
+            if (inners.every(({ inner }) => inner.status === QA_STATUS.ANSWER)) {
+              parsed = parseQuestion(`${nameOf(pivots[0])}の${attrTail}`);
+              answer = inners.length === 1
+                ? { ...inners[0].inner, guarded: true, answerMemberId: inners[0].inner.answerMemberId ?? pivots[0] }
+                : result(QA_STATUS.ANSWER, "centerMembersAttribute", { text: inners.map(({ inner }) => inner.text).join(" "), details: inners.flatMap(({ inner }) => (inner.details ?? []).slice(0, 1)), answerMemberIds: pivots, refs: pivots.map((id) => ({ type: "member", id })), evidence: inners.flatMap(({ inner }) => inner.evidence ?? []).slice(0, 2), guarded: true });
+              contextNote = `${followUp.note} ${String(tried.text ?? "").slice(0, 40)}なので、${pivots.map(nameOf).join("・")}について答えています。`;
+              break;
+            }
+          }
           if (pivotId && tail) {
             const asked = `${nameOf(pivotId)}${tail[3] === "が" ? "が" : tail[3] === "の" ? "の" : "は"}${tail[4]}`;
             const inner = answerQuestion(asked, { today, noFullRewrite: true });

@@ -424,6 +424,16 @@ export function resolveRefFollowUp(parsed, conversation, today) {
     if (keys.length !== 1) return null;
     // 曲・メンバーの名前もある（「そこでQueens歌ったのは誰？」）：ライブの名前に置きかえて、ふつうの質問として答える
     if (/^その([12一二]日目|初日|最終日|DAY)/i.test(anaphor.phrase)) return { kind: "show", key: keys[0], venueTerms: conversation.selectedVenueTerms ?? [] };
+    // 【R27】「そのライブまで、今日からあと何日？」「その公演から何日たった？」：ライブの名前に置きかえて日数を聞き直す（曲順で答えない）
+    if (/あと何日|まで(あと)?何日|何日後|何日前|何日(たった|経った|経過)|から(今日|今)(で|まで)?何日/.test(raw) && /^(まで|から)/.test(raw.slice(anaphor.index + anaphor.phrase.length).replace(/^(の日|の初日|の最終日)/, ""))) {
+      const show = liveShowByKey(keys[0]);
+      const rest = raw.slice(anaphor.index + anaphor.phrase.length).replace(/^(まで)[、,\s]*(今日から|今から)/, "$1").replace(/^から(今日|今)?(で|まで)?何日(たった|経った|経過した|経った|になる|たつ)?.*$/, "から今日まで何日？");
+      // 前の答えがそのライブの1つの公演（「9周年の1曲目」）なら、その公演の日から数える
+      const perf = conversation.lastPerfId && liveShowOfPerformance(conversation.lastPerfId)?.key === keys[0] ? PERF_BY_ID.get(conversation.lastPerfId) : null;
+      const [y, m, d] = String(perf?.date ?? "").split("-").map(Number);
+      const head = perf && /^から/.test(rest) && d ? `${y}年${m}月${d}日` : show.title;
+      return { kind: "rewrite", texts: [`${head}${rest}`], note: `前の答えのライブ「${show.title}」${head !== show.title ? `（${head}の公演）` : ""}について答えています。` };
+    }
     if (/発表|何人(くらい|ぐらい)?(来|入|集|動員)|動員|来場/.test(raw)) {
       const show = liveShowByKey(keys[0]);
       return { kind: "rewrite", texts: [`${show.title}で${raw.slice(anaphor.index + anaphor.phrase.length).replace(/^(で|では|の|に|には)/, "")}`], note: `前の答えのライブ「${show.title}」について答えています。` };

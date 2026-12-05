@@ -74,6 +74,12 @@ export function readArithFrame(rawText) {
   // 経った日数（「Xから今日まで何日たった」「Xから今日で何日」）
   const since = /^(.+?)(から|より)[、,\s]*(今日|いま|今|現在)(まで|で)?(で)?(、)?(何日|何日間)/.exec(raw);
   if (since) return { op: "daysSince", target: since[1], raw };
+  // 【R27】「Xから何日たった？」（今日の言葉が無い言い方）
+  const sinceBare = /^(.+?)(から|より)[、,\s]*何日(たった|経った|経過した|経過|たつ|経つ)/.exec(raw);
+  if (sinceBare && !/まで/.test(sinceBare[1])) return { op: "daysSince", target: sinceBare[1], raw };
+  // 【R27】「Xの誕生日が次に来るのは、あと何日先？」「Xが来るまであと何日？」：「X まであと何日」と同じ
+  const comes = /^(.+?)(が|は)(次に|今度)?(来る|くる|やってくる)(のは|まで)?[、,\s]*(今日から)?(あと)?何日(先|後)?/.exec(raw);
+  if (comes) return { op: "daysUntil", target: comes[1].replace(/お誕生日/g, "誕生日"), raw };
   // あと何日（「Xまで今日からあと何日」「今日からXまで何日」）
   const until = /^(?:今日から)?(.+?)まで[、,\s]*(今日から)?(あと)?(何日|何日間)/.exec(raw);
   if (until && !/から/.test(until[1].replace(/^今日から/, ""))) return { op: "daysUntil", target: until[1].replace(/^今日から/, ""), raw };
@@ -95,6 +101,9 @@ function stripTail(text) {
 function dateOfTarget(targetText, tools) {
   const target = stripTail(targetText);
   if (!target) return null;
+  // 【R27】日付そのもの（「2026年10月15日から何日たった？」）
+  const literal = /^(20\d{2}|19\d{2})年(\d{1,2})月(\d{1,2})日(の公演|のライブ|の放送)?$/.exec(target);
+  if (literal) return { date: isoOf(Number(literal[1]), Number(literal[2]), Number(literal[3])), from: "質問の日付" };
   if (DATE_REF.test(target) || /^(その|この)(日|放送日|日付|発売日)/.test(target)) {
     const date = tools.lastDate?.();
     return date ? { date, from: "前の答えの日付" } : null;
