@@ -4627,6 +4627,114 @@ fieldset label.rule-option-card:has(input:checked) .rule-option-card-title::befo
   opacity: 0.75;
 }
 
+/* 【2026-12-05 v438・CONTRACTS F】曲の準備の状態の札（js/songReadiness.js）。
+   小さな札（公式発表済み・発売前・MV公開済み）と「音源・歌詞・コールの準備はまだ（クイズには出ません）」の文を、
+   曲名の下に折り返して並べる。曲の一覧・作品の詳細・自動で見つけた新曲のカード・オリジナル問題の選曲で同じ見た目 */
+.song-readiness-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 5px;
+}
+
+.track-meta-line.song-readiness-line {
+  opacity: 1;
+}
+
+.song-readiness-chip {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--color-primary-dark);
+  white-space: nowrap;
+}
+
+.song-readiness-chip.is-auto {
+  white-space: normal;
+  border-style: dashed;
+  color: #5b3a8c;
+}
+
+.song-readiness-chip.is-preRelease {
+  color: var(--color-danger);
+}
+
+.song-readiness-pending {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
+
+/* 曲の一覧の上の「公式で発表された新曲（自動取得）」の欄（js/announcedSongsSection.js）。
+   確かめ済みの曲（シングルの区分）と見分けるため、ライブ履歴の自動の欄と同じ点線の枠にする */
+.announced-songs-section {
+  margin: 0 0 14px;
+}
+
+.announced-songs-heading {
+  margin: 0 0 4px;
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+.announced-songs-note {
+  margin: 0 0 8px;
+  color: #777;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.announced-song-card {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px dashed #c9b3e6;
+  border-radius: 12px;
+  background: #fcfaff;
+}
+
+.announced-song-title {
+  margin: 0 0 2px;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  overflow-wrap: anywhere;
+}
+
+.announced-song-meta {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.announced-song-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 0.8rem;
+}
+
+/* オリジナル問題の選曲：音源の準備がない曲は選べない（チェックを薄く・理由を曲名の下に） */
+.song-select-row.is-awaiting-audio .song-select-label {
+  cursor: default;
+}
+
+.song-select-row.is-awaiting-audio input[type="checkbox"] {
+  opacity: 0.35;
+}
+
+.song-select-awaiting-note {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
 /* 「この曲を再生できませんでした」の案内文（.track-playback-error-note、2026-09-05追加）。
    「音源・歌詞 Coming Soon」（＝未読み込み）とは意味が異なる（読み込み済みだが再生失敗）ため、
    混同されないよう赤系（--color-danger、不正解と同じ色）にして、はっきり区別できるようにする。
@@ -11480,6 +11588,34 @@ body[data-screen="liveCallModePlayer"] .game-frame {
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--color-text);
+}
+
+/* 【2026-12-05 v438】年表の「予定」の札（まだ行われていない出来事。実績と見分ける） */
+.timeline-status {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px dashed currentColor;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.5;
+  vertical-align: 1px;
+  white-space: normal;
+}
+
+.timeline-status.is-scheduled {
+  color: var(--color-primary-dark);
+}
+
+.timeline-status.is-overdue {
+  color: var(--color-danger);
+}
+
+/* 予定の出来事は丸を中抜きにして、実績（塗りつぶし）と見分ける */
+.timeline-item.is-scheduled::before {
+  background: var(--color-surface);
+  border: 2px dashed var(--color-secondary);
 }
 
 /* ===== ディスコグラフィー画面：作品一覧タブ／作品詳細画面 ===== */

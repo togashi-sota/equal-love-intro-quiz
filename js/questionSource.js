@@ -16,6 +16,8 @@
 // 既存モードがこのファイルを使うかどうかは、呼び出し側が任意に選べる（後方互換）。
 
 import { SONGS } from "./data/songs.js";
+// 【2026-12-05 v438・CONTRACTS F】音源の準備がない曲は、どの出題元（全曲・カテゴリ・選んだ曲・お気に入り・プレイリスト・共同選曲）からも出さない
+import { isQuizReadySong } from "./songReadiness.js";
 import { filterSongsByCategory, resolveQuestionCount, buildQuizQuestions } from "./quiz.js";
 import { getFavoriteSongIds } from "./favoriteSongs.js";
 import { getPlaylistById } from "./playlists.js";
@@ -40,7 +42,7 @@ export const QUESTION_SOURCE_TYPE = {
 //   入っていた場合等）は1件にまとめる。
 // 出題順そのものはここでは決めない（並び順・抽選はbuildQuizQuestions等、呼び出し側の責務）。
 export function sanitizeSongIds(songIds) {
-  const validIds = new Set(SONGS.map((song) => song.id));
+  const validIds = new Set(SONGS.filter(isQuizReadySong).map((song) => song.id));
   const seen = new Set();
   const result = [];
   for (const songId of songIds) {

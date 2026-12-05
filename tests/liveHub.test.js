@@ -56,7 +56,10 @@ function runLiveHubHelperTests() {
   const first = LIVE_VIDEO_PRODUCTS.find((video) => video.id === "video-1st-concert-2019");
   assertEqual(describeSongPositionInVideo(first, "start").positions[0].includes("曲目で確認"), true, "A: 収録順が確かでないときは曲目を断定しない");
   const stadium = LIVE_VIDEO_PRODUCTS.find((video) => video.id === "video-stadium-beyond-kyun");
-  assertEqual([describeSongPositionInVideo(stadium, "love").included, describeSongPositionInVideo(stadium, "love").undisclosed], [false, true], "A: 収録曲未発表は「収録」と言わない");
+  // 【2026-12-05 v438】STADIUM LIVE の映像は公式の収録内容（NEWS 12483）が出たので「収録」と言える。未発表の言い方は見本の映像で確かめる
+  assertEqual([describeSongPositionInVideo(stadium, "love").included, describeSongPositionInVideo(stadium, "love").undisclosed], [true, false], "A: 公式の収録内容が出た映像は「収録」と言える");
+  const undisclosedSample = { ...stadium, coverage: stadium.coverage.map((cover) => ({ ...cover, songIds: null })) };
+  assertEqual([describeSongPositionInVideo(undisclosedSample, "love").included, describeSongPositionInVideo(undisclosedSample, "love").undisclosed], [false, true], "A: 収録曲未発表は「収録」と言わない（見本）");
   const timeless = LIVE_VIDEO_PRODUCTS.find((video) => video.id === "video-timeless-tales-2025");
   assertEqual(describeSongPositionInVideo(timeless, "want-you-want-you").positions.every((text) => text.includes("の公演：")), true, "A: 2公演を収録した映像では、どの公演の何曲目かを付ける");
 
@@ -109,8 +112,12 @@ function runVideoCardTests() {
   assertEqual(card.querySelectorAll(".live-video-detail").length, 1, "B: 開き直しても中身を二重に作らない");
   const plain = buildVideoCard(sixth, { today: "2026-10-28" });
   assertEqual(plain.textContent.includes("映像収録確認済み") || plain.textContent.includes("収録位置"), false, "B: 曲を指定しない一覧では収録の表示を出さない");
-  const stadium = buildVideoCard(LIVE_VIDEO_PRODUCTS.find((video) => video.id === "video-stadium-beyond-kyun"), { songId: "love", today: "2026-10-28" });
-  assertEqual([stadium.textContent.includes("収録曲未発表"), stadium.textContent.includes("映像収録確認済み"), stadium.textContent.includes("発売予定")], [true, false, true], "B: 発売前・曲目未発表の映像は「収録曲未発表」「発売予定」");
+  // 【2026-12-05 v438】STADIUM LIVE の映像は収録内容が公開されたので、未発表の表示は見本（曲目を外した写し）で確かめる
+  const stadiumVideo = LIVE_VIDEO_PRODUCTS.find((video) => video.id === "video-stadium-beyond-kyun");
+  const stadium = buildVideoCard({ ...stadiumVideo, coverage: stadiumVideo.coverage.map((cover) => ({ ...cover, songIds: null })) }, { songId: "love", today: "2026-10-28" });
+  assertEqual([stadium.textContent.includes("収録曲未発表"), stadium.textContent.includes("映像収録確認済み"), stadium.textContent.includes("発売予定")], [true, false, true], "B: 発売前・曲目未発表の映像は「収録曲未発表」「発売予定」（見本）");
+  const stadiumNow = buildVideoCard(stadiumVideo, { songId: "love", today: "2026-12-05" });
+  assertEqual([stadiumNow.textContent.includes("収録曲未発表"), stadiumNow.textContent.includes("発売予定")], [false, true], "B: 公式の収録内容が出た発売前の映像は「収録曲未発表」と出さない（発売予定のまま）");
 }
 
 function runLiveHubScreenTests() {

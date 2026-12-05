@@ -11,7 +11,10 @@
 import { CATEGORY } from "./data/songs.js";
 import { MEMBER_STATUS, MEMBERS } from "./data/members.js";
 import { getActiveMemberCount } from "./memberUtils.js";
-import { buildActivityCard, sortActivitiesByDateDesc } from "./membersScreen.js";
+import { buildActivityCard, sortActivitiesByDateDesc, getTodayInJapan } from "./membersScreen.js";
+import { HISTORY_EVENT_STATUS } from "./data/historyEvents.js";
+// 【2026-12-05 v438・CONTRACTS F】作品の詳細の曲の行にも、準備の状態の札（音源の準備がない新曲など）
+import { getSongReadiness, buildSongReadinessLine, todayInJapanForSongs } from "./songReadiness.js";
 import { LIVE_STATUS } from "./data/liveHistory.js";
 import { buildMvThumbnailElement } from "./youtubeThumbnail.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
@@ -1035,7 +1038,22 @@ function renderAboutTab(members, groupInfo, groupActivities, sisterGroups) {
 
 // ---- 年表タブ ----
 
-function buildTimelineItem(date, title, typeClass) {
+// 【2026-12-05 v438】年表の出来事の「予定」の札（js/data/historyEvents.js の status: "scheduled"）。
+// 題の終わりの「（開催予定）」「（出演予定）」は札に移して、題からは外して見せる（データの題はそのまま。質問AI などが読む）。
+// 日付を過ぎても実績には変えず、「予定日を過ぎました（記録の確認待ち）」と出す（公式の記録で確かめてからデータを直す）。
+const SCHEDULED_TITLE_SUFFIX = /（([^（）]*予定)）$/;
+
+export function describeTimelineStatus(event, today) {
+  if (event?.status !== HISTORY_EVENT_STATUS.SCHEDULED) return { title: event?.title ?? "", badge: null };
+  const title = String(event.title ?? "");
+  const suffix = SCHEDULED_TITLE_SUFFIX.exec(title);
+  const displayTitle = suffix ? title.slice(0, suffix.index) : title;
+  const passed = typeof event.date === "string" && typeof today === "string" && event.date < today;
+  if (passed) return { title: displayTitle, badge: { text: "予定日を過ぎました（記録の確認待ち）", className: "is-overdue" } };
+  return { title: displayTitle, badge: { text: suffix ? suffix[1] : "予定", className: "is-scheduled" } };
+}
+
+function buildTimelineItem(date, title, typeClass, badge = null) {
   const item = document.createElement("div");
   item.className = `timeline-item ${typeClass}`;
 
@@ -1047,6 +1065,13 @@ function buildTimelineItem(date, title, typeClass) {
   const titleElement = document.createElement("p");
   titleElement.className = "timeline-title";
   titleElement.textContent = title;
+  if (badge) {
+    item.classList.add("is-scheduled");
+    const badgeElement = document.createElement("span");
+    badgeElement.className = `timeline-status ${badge.className}`;
+    badgeElement.textContent = badge.text;
+    titleElement.append(" ", badgeElement);
+  }
   item.appendChild(titleElement);
 
   return item;
@@ -1054,7 +1079,10 @@ function buildTimelineItem(date, title, typeClass) {
 
 // リリース・卒業・その他の手作業イベントを1本の年表データにマージする。
 // dateが無いイベント（発売日未確認の作品等）は年表には出さない（並び替えができないため）。
-function buildTimelineEntries(members, workSummaries, historyEvents) {
+// 【2026-12-05 v438】出来事の種類（type）を凡例どおりの色に（以前は全部「結成・グループの節目」の色だった）
+const HISTORY_TYPE_CLASSES = { milestone: "type-milestone", live: "type-live", anniversary: "type-anniversary" };
+
+export function buildTimelineEntries(members, workSummaries, historyEvents, today = getTodayInJapan()) {
   const releaseEntries = workSummaries
     .filter((work) => work.releaseDate)
     .map((work) => ({
@@ -1071,11 +1099,10 @@ function buildTimelineEntries(members, workSummaries, historyEvents) {
       typeClass: "type-graduation",
     }));
 
-  const milestoneEntries = historyEvents.map((event) => ({
-    date: event.date,
-    title: event.title,
-    typeClass: "type-milestone",
-  }));
+  const milestoneEntries = historyEvents.map((event) => {
+    const { title, badge } = describeTimelineStatus(event, today);
+    return { date: event.date, title, typeClass: HISTORY_TYPE_CLASSES[event.type] ?? "type-milestone", badge };
+  });
 
   return [...releaseEntries, ...graduationEntries, ...milestoneEntries];
 }
@@ -1122,7 +1149,7 @@ function renderHistoryTab(members, workSummaries, historyEvents) {
       yearHeading.textContent = year;
       elements.timeline.appendChild(yearHeading);
     }
-    elements.timeline.appendChild(buildTimelineItem(entry.date, entry.title, entry.typeClass));
+    elements.timeline.appendChild(buildTimelineItem(entry.date, entry.title, entry.typeClass, entry.badge ?? null));
   });
 }
 
@@ -1376,6 +1403,9 @@ function buildTrackRow(song, track = null) {
     center.textContent = `センター：${song.center.join("・")}`;
     row.appendChild(center);
   }
+
+  const readinessLine = buildSongReadinessLine(getSongReadiness(song, { today: todayInJapanForSongs() }), { className: "track-note song-readiness-line" });
+  if (readinessLine) row.appendChild(readinessLine);
 
   return row;
 }

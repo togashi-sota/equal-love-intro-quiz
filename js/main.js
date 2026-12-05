@@ -3103,6 +3103,11 @@ async function beginCustomQuiz(songIds, distractorMode) {
   const distractorCategoryPool = filterSongsByCategory(SONGS, distractorMode);
   const distractorPool = await filterSongsWithImportedAudio(distractorCategoryPool);
   const questions = buildQuestionsFromSongIds(questionSongIds, distractorPool);
+  if (questions.length === 0) {
+    // 【2026-12-05 v438】選んだ曲がどれも出題できない（音源の準備がない曲だけ）ときは始めない（念のための守り）
+    console.warn("[オリジナル問題作成モード] 出題できる曲がありません（音源の準備がない曲だけ）", songIds);
+    return;
+  }
   startSpecialQuiz(questions, String(questions.length), "customQuiz");
   showScreen("quiz");
   renderQuestion();
@@ -3128,6 +3133,11 @@ async function beginCustomOutroQuiz(songIds, distractorMode) {
   const distractorCategoryPool = filterSongsByCategory(SONGS, distractorMode);
   const distractorPool = await filterSongsWithImportedAudio(distractorCategoryPool);
   const questions = buildQuestionsFromSongIds(questionSongIds, distractorPool);
+  if (questions.length === 0) {
+    // 【2026-12-05 v438】選んだ曲がどれも出題できない（音源の準備がない曲だけ）ときは始めない（念のための守り）
+    console.warn("[オリジナル問題作成モード] 出題できる曲がありません（音源の準備がない曲だけ）", songIds);
+    return;
+  }
   // 【重要】specialModeIdは専用の"outroQuiz"（カテゴリー絞り込みの設定画面から始まった回、
   // 通常クイズに近い扱いで苦手曲モードへ合流する）とは別の"customQuizOutro"にする
   // （既存のcustomQuiz/customQuizRandomPlaybackと同じく、厳選した曲だけのプレイを
@@ -3160,6 +3170,11 @@ async function beginCustomRandomPlaybackQuiz(songIds, distractorMode) {
   const distractorCategoryPool = filterSongsByCategory(SONGS, distractorMode);
   const distractorPool = await filterSongsWithImportedAudio(distractorCategoryPool);
   const questions = buildQuestionsFromSongIds(questionSongIds, distractorPool);
+  if (questions.length === 0) {
+    // 【2026-12-05 v438】選んだ曲がどれも出題できない（音源の準備がない曲だけ）ときは始めない（念のための守り）
+    console.warn("[オリジナル問題作成モード] 出題できる曲がありません（音源の準備がない曲だけ）", songIds);
+    return;
+  }
   generateNewRandomPlaybackSeed();
   startSpecialQuiz(questions, String(questions.length), "customQuizRandomPlayback");
   showScreen("quiz");

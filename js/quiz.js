@@ -1,6 +1,8 @@
 // 出題プールの絞り込み・シャッフル・4択生成を担当するファイル。
 
 import { CATEGORY, SONGS } from "./data/songs.js";
+// 【2026-12-05 v438・CONTRACTS F】音源の準備がない曲（songs.js にあって音源がまだ無い曲）は、どのクイズにも出題しない
+import { isQuizReadySong } from "./songReadiness.js";
 
 // 1問を作るのに最低限必要な曲数（正解1つ＋ダミー3つ＝4曲）。
 // オリジナル問題作成モード（customQuizScreen.js）でも、選択曲だけをダミー選択肢の
@@ -11,16 +13,20 @@ export const MIN_SONGS_REQUIRED = 4;
 // title-track      : 表題曲のみ
 // title-and-group  : 表題曲＋全員曲（ユニット曲を除く）
 // all              : 絞り込みなし（ユニット曲も含む全曲）
+// 【2026-12-05 v438】どのカテゴリでも、音源の準備がない曲（発表済み・発売前に songs.js へ先に登録した曲など）は外す。
+// ほとんどのモード（イントロ・アウトロ・一瞬・タイムアタック・ローカル対戦・オンライン対戦のカテゴリ・4択の不正解の候補）は
+// ここを通って曲を決めるため、ここで外せば出題にも選択肢にも出ない（js/songReadiness.js）。
 export function filterSongsByCategory(songs, categoryFilterValue) {
+  const readySongs = songs.filter(isQuizReadySong);
   if (categoryFilterValue === "title-track") {
-    return songs.filter((song) => song.category === CATEGORY.TITLE_TRACK);
+    return readySongs.filter((song) => song.category === CATEGORY.TITLE_TRACK);
   }
   if (categoryFilterValue === "title-and-group") {
-    return songs.filter(
+    return readySongs.filter(
       (song) => song.category === CATEGORY.TITLE_TRACK || song.category === CATEGORY.GROUP_SONG
     );
   }
-  return songs;
+  return readySongs;
 }
 
 // 曲プールに対して、出題数の選択値（"5" | "10" | "all"）を実際の問題数に変換する。
@@ -112,7 +118,9 @@ export function buildQuizQuestions(pool, count, random = Math.random, distractor
 // （4曲未満でも4択が成立するよう、ダミーは常により大きいdistractorPoolから選ぶため）。
 // generateChoices自体は通常のクイズと完全に共用し、変更しない。
 export function buildReviewQuizQuestions(questionSongs, distractorPool) {
-  const shuffledQuestionSongs = shuffleArray(questionSongs);
+  // 【2026-12-05 v438】音源の準備がない曲は、復習・苦手曲・オリジナル問題でも出題しない（選択肢にも出さない）
+  const shuffledQuestionSongs = shuffleArray(questionSongs.filter(isQuizReadySong));
+  distractorPool = distractorPool.filter(isQuizReadySong);
   return shuffledQuestionSongs.map((song) => ({
     song,
     choices: generateChoices(song, distractorPool),
@@ -127,6 +135,7 @@ export function buildReviewQuizQuestions(questionSongs, distractorPool) {
 export function buildQuestionsFromSongIds(songIds, distractorPool) {
   const questionSongs = songIds
     .map((songId) => SONGS.find((song) => song.id === songId))
-    .filter((song) => song !== undefined); // データ不整合で曲が見つからない場合は除外する
+    .filter((song) => song !== undefined) // データ不整合で曲が見つからない場合は除外する
+    .filter(isQuizReadySong); // 【2026-12-05 v438】音源の準備がない曲は出題しない（オリジナル問題で選んでいても）
   return buildReviewQuizQuestions(questionSongs, distractorPool);
 }

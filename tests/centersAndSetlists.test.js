@@ -250,14 +250,16 @@ function runSetlistDataTests() {
   const videoPerformanceIds = LIVE_VIDEO_PRODUCTS.flatMap((video) => video.coverage.map((cover) => cover.performanceId));
   assertEqual(videoPerformanceIds.every((id) => ids.includes(id)), true, "E: 映像商品の収録公演は実在する公演");
   assertEqual(LIVE_VIDEO_PRODUCTS.every((video) => ["released", "upcoming"].includes(video.status)), true, "E: 映像商品は発売済み／発売予定のどちらか");
-  assertEqual(LIVE_VIDEO_PRODUCTS.filter((video) => video.status === "upcoming").every((video) => video.coverage.every((cover) => cover.songIds === null)), true, "E: 発売予定で曲目未発表の映像に、推測で収録曲を入れない");
+  // 【2026-12-05 v438】発売前でも、公式が収録内容を公開した映像（STADIUM LIVE：公式 NEWS 12483）は収録曲を持つ。推測では入れない＝収録曲があるなら出典（note）と収録順の印がある
+  assertEqual(LIVE_VIDEO_PRODUCTS.filter((video) => video.status === "upcoming").every((video) => video.coverage.every((cover) => cover.songIds === null || (Array.isArray(cover.songIds) && /公式/.test(cover.note ?? "") && cover.ordered === true))), true, "E: 発売予定の映像は、曲目未発表なら収録曲を入れない・公式の収録内容があるときだけ入れる");
 
   // 【2026-10-28追加調査】公式ディスコグラフィー・PR TIMES・報道との照合後の件数と、個別の修正
   const allItems = SETLIST_PERFORMANCES.flatMap((performance) => performance.items);
   assertEqual(
     [SETLIST_PERFORMANCES.length, allItems.length, SETLIST_PERFORMANCES.filter((performance) => performance.completeness === "full").length, SETLIST_PERFORMANCES.filter((performance) => performance.verification === "official").length, SETLIST_PERFORMANCES.filter((performance) => performance.verification === "press").length],
-    [33, 794, 33, 27, 6],
-    "E: 公演33件・曲の行794件（全曲判明33・公式27・報道6）",
+    // 【2026-12-05 v438】GIFT（2026-11-27、報道で8曲）を足した
+    [34, 802, 34, 27, 7],
+    "E: 公演34件・曲の行802件（全曲判明34・公式27・報道7）",
   );
   assertEqual([LIVE_VIDEO_PRODUCTS.length, UNVERIFIED_SETLIST_PERFORMANCES.length], [17, 32], "E: 映像商品17件・未確定の公演32件");
   assertEqual(SETLIST_PERFORMANCES.every((performance) => {
@@ -330,7 +332,8 @@ function runLiveStatsTests() {
 
   // 映像商品
   const stadiumSong = SETLIST_PERFORMANCES.find((performance) => performance.id === "perf-stadium-beyond-kyun-day1").items.find((item) => item.songId && item.songId !== "overture").songId;
-  assertEqual(findVideosForSong(stadiumSong).undisclosed.some((entry) => entry.video.id === "video-stadium-beyond-kyun"), true, "F: 曲目未発表の映像は「収録曲未発表」として分ける");
+  // 【2026-12-05 v438】STADIUM LIVE の映像は収録内容が公式に公開されたので「収録曲未発表」ではなく、収録された映像として出る
+  assertEqual(findVideosForSong(stadiumSong).undisclosed.some((entry) => entry.video.id === "video-stadium-beyond-kyun"), false, "F: 収録内容が公開された映像は「収録曲未発表」に入れない");
   const upcoming = LIVE_VIDEO_PRODUCTS.find((video) => video.id === "video-stadium-beyond-kyun");
   assertEqual([describeVideoRelease(upcoming, "2026-10-27"), describeVideoRelease({ status: "released", releaseDate: "2021-03" })], ["2026年12月23日発売予定", "2021年3月発売"], "F: 発売予定・年月だけの発売日の言い方");
 }

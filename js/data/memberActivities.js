@@ -241,6 +241,9 @@ export const MEMBER_ACTIVITIES = [
     // status は UPCOMING。初回放送日を迎えると表示上は自動で「継続中」になる。
     // 【2026-10-28更新】番組公式X（@hanamaru795）は、＝LOVE公式NEWS 12291の本文に「番組X：@hanamaru795」と
     // 明記されていることを確認したため、sourceType を "official" に格上げした（以前は本人提供のリンク扱い）。
+    // 【2026-12-05 v438 更新漏れの修正】開始予定（UPCOMING）のまま開始日を過ぎていた（自動更新の点検で見つかった）。
+    // ＝LOVE公式 SCHEDULE に 11月1日・8日・15日・22日・29日の放送が載り（schedule/detail/12292〜12309）、番組公式ページも
+    // 「FM NACK5で放送中」と書いているので、継続中（ONGOING）に直した。
     id: "oba-nack5-hanamaru",
     memberId: "oba-hana",
     relatedMemberIds: [],
@@ -253,7 +256,7 @@ export const MEMBER_ACTIVITIES = [
       { label: "番組公式ページ", url: "https://www.nack5.co.jp/program/love_oba_hanamaru/", sourceType: "official" },
       { label: "番組公式X", url: "https://x.com/hanamaru795", sourceType: "official" },
     ],
-    status: ACTIVITY_STATUS.UPCOMING,
+    status: ACTIVITY_STATUS.ONGOING,
     startDate: "2026-11-01",
     endDate: null,
     sourceType: "official",
@@ -261,9 +264,11 @@ export const MEMBER_ACTIVITIES = [
       "https://www.nack5.co.jp/program/love_oba_hanamaru/",
       "https://www.nack5.co.jp/information/589/",
       "https://equal-love.jp/news/detail/12291",
+      "https://equal-love.jp/schedule/detail/12292",
+      "https://equal-love.jp/schedule/detail/12309",
       "https://prtimes.jp/main/html/rd/p/000000097.000123797.html",
     ],
-    lastVerifiedDate: "2026-10-28",
+    lastVerifiedDate: "2026-12-05",
   },
   {
     id: "oba-artistspoken",
@@ -1056,6 +1061,9 @@ export const MEMBER_ACTIVITIES = [
     // 公式の表現は「アーティストとして参加」「劇中歌の歌唱」で、声優として役を演じるとは書かれていないため VOICE には入れない。
     // 公開日（2026-11-06）前なので UPCOMING。映画は一度きりなので、公開後は status を PAST・endDate を公開日に直すとよい
     // （UPCOMING のままだと開始日以降は自動で「継続中」表示になるため）。
+    // 【2026-12-05 v438 更新漏れの修正】開始予定のまま公開日を過ぎていた（自動更新の点検で見つかった）。＝LOVE公式 SCHEDULE
+    // （schedule/detail/11691）の公開日 2026年11月6日と、作品公式サイトの「2026.11.6 ROADSHOW」・公開後のお知らせ（入場者特典・
+    // 追加上映劇場）で公開済みを確かめた。上のとおり PAST・endDate＝公開日に直した（上映が続いていても、参加そのものは公開で一区切り）。
     id: "noguchi-movie-grotesqque",
     memberId: "noguchi-iori",
     relatedMemberIds: [],
@@ -1068,16 +1076,17 @@ export const MEMBER_ACTIVITIES = [
       { label: "作品公式サイト", url: "https://movie-gtq123.com/", sourceType: "official" },
       { label: "＝LOVE公式情報", url: "https://equal-love.jp/news/detail/11601", sourceType: "official" },
     ],
-    status: ACTIVITY_STATUS.UPCOMING,
+    status: ACTIVITY_STATUS.PAST,
     startDate: "2026-11-06",
-    endDate: null,
+    endDate: "2026-11-06",
     sourceType: "official",
     sourceUrls: [
       "https://equal-love.jp/news/detail/11601",
       "https://equal-love.jp/news/detail/11910",
+      "https://equal-love.jp/schedule/detail/11691",
       "https://movie-gtq123.com/",
     ],
-    lastVerifiedDate: "2026-10-28",
+    lastVerifiedDate: "2026-12-05",
   },
   {
     // ＝LOVE公式ニュース6585（2023-04-20）でレギュラーメンバー4人を確認。放送開始日はPR TIMES（番組側の発表、2023-04-20）で確認。
@@ -1636,19 +1645,29 @@ export const MEMBER_ACTIVITIES = [
     lastVerifiedDate: "2026-11-25",
   },
   {
+    // 【2026-12-05 v438 確かめ直し】開催の事実を足した。開場・開演は ＝LOVE公式 SCHEDULE（schedule/detail/12245）、
+    // 開催・動員・曲数はソニー・ミュージックレーベルズの発表（PR TIMES、2026-11-15）、配信は ＝LOVE公式 NEWS 12364 で確認。
+    // メンバーのソロ公演はここ（個人の活動・単発）に置く。ライブ履歴（liveHistory.js）は本人が決めた範囲
+    // 「＝LOVEの代表的な単独ライブ・ツアー・周年・卒業公演」のままにし、二重に登録しない（1stソロコンサートも同じ扱い）。
     id: "morohashi-2nd-solo-concert-2026",
     memberId: "morohashi-sana",
     relatedMemberIds: [],
     title: "2nd Solo concert ～ Serenade For You ～",
     type: ACTIVITY_TYPE.OTHER,
-    description: "2回目のソロコンサート。2026年11月14日（土）、さいたま市文化センター 大ホールで開催。",
+    description:
+      "2回目のソロコンサート。2026年11月14日（土）、さいたま市文化センター 大ホールで開催（開場16:00／開演17:00）。約1,900人を動員し、＝LOVEの楽曲やカバー曲を含む計26曲を披露した。Huluでライブ配信・見逃し配信も行われた。",
     url: "https://equal-love.jp/news/detail/12171",
     status: ACTIVITY_STATUS.SINGLE,
     startDate: "2026-11-14",
     endDate: "2026-11-14",
     sourceType: "official",
-    sourceUrls: ["https://equal-love.jp/news/detail/12171"],
-    lastVerifiedDate: "2026-11-03",
+    sourceUrls: [
+      "https://equal-love.jp/news/detail/12171",
+      "https://equal-love.jp/schedule/detail/12245",
+      "https://equal-love.jp/news/detail/12364",
+      "https://prtimes.jp/main/html/rd/p/000005068.000013546.html",
+    ],
+    lastVerifiedDate: "2026-12-05",
   },
   {
     id: "morohashi-1st-solo-concert-2023",

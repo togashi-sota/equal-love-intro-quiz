@@ -14,6 +14,16 @@ export const HISTORY_EVENT_TYPE = {
   ANNIVERSARY: "anniversary",
 };
 
+// 【2026-12-05 v438追加】出来事の状態（任意項目 status。省略＝実際にあった出来事）。
+// 「発表された」ことと「その日が来て実際に行われた」ことを分ける（例：紅白の初出場決定と、放送日の出演）。
+// SCHEDULED の出来事は、開催済み・出演済みの実績として扱わない（年表の画面は「予定」の札を出し、日付を過ぎても
+// 「予定日を過ぎました（記録の確認待ち）」と出すだけで、実績には自動で変えない）。
+// 実際に行われたことを公式の記録で確かめたら、status を外し（または DONE にし）、題の「（〜予定）」も直す。
+export const HISTORY_EVENT_STATUS = {
+  DONE: "done",
+  SCHEDULED: "scheduled",
+};
+
 export const HISTORY_EVENTS = [
   {
     date: "2017-01-28",
@@ -139,13 +149,43 @@ export const HISTORY_EVENTS = [
     sourceUrls: ["https://prtimes.jp/main/html/rd/p/000004904.000013546.html"],
     lastVerifiedDate: "2026-08-23",
   },
+  // 【2026-12-05 v438追加】紅白歌合戦の初出場（公式 NEWS 12408・SCHEDULE 12409 で確認）。
+  // 「初出場決定」（2026-11-13 に発表された＝実際にあった出来事）と、「出演」（2026-12-31 の放送＝まだ予定）を分けて持つ。
+  // 放送のあと、出演を公式の記録で確かめてから、12-31 の方の status を外し、題の「（出演予定）」を直す
+  // （音楽番組のアーカイブ js/data/tvAppearances.js にも放送の記録を足す）。
   {
+    date: "2026-11-13",
+    type: HISTORY_EVENT_TYPE.MILESTONE,
+    title: "NHK紅白歌合戦 初出場決定",
+    description: "「第77回NHK紅白歌合戦」（2026年12月31日放送）への＝LOVEの初出場が発表された。",
+    sourceType: "official",
+    sourceUrls: ["https://equal-love.jp/news/detail/12408"],
+    lastVerifiedDate: "2026-12-05",
+  },
+  {
+    date: "2026-12-31",
+    type: HISTORY_EVENT_TYPE.MILESTONE,
+    status: HISTORY_EVENT_STATUS.SCHEDULED,
+    title: "NHK紅白歌合戦に初出場（出演予定）",
+    description: "NHK「第77回NHK紅白歌合戦」（2026年12月31日 19:20〜23:45・生放送）に出演予定。2026年11月13日に初出場が決定した。",
+    sourceType: "official",
+    sourceUrls: ["https://equal-love.jp/news/detail/12408", "https://equal-love.jp/schedule/detail/12409"],
+    lastVerifiedDate: "2026-12-05",
+  },
+  {
+    // 【2026-12-05 v438】状態の欄（予定）を足し、公式の公演名「＝LOVE in TOKYO DOME「全ては＝LOVE」」を説明に入れた
+    // （公式 NEWS 12299・SCHEDULE 11617）。開催のあと、公式の記録で確かめてから status を外し、題の「（開催予定）」を直す。
     date: "2027-01-19",
     type: HISTORY_EVENT_TYPE.MILESTONE,
+    status: HISTORY_EVENT_STATUS.SCHEDULED,
     title: "初の東京ドーム公演（開催予定）",
-    description: "＝LOVEにとって初となる東京ドーム公演の開催が発表された（2027年1月19日・20日）。",
+    description: "＝LOVEにとって初となる東京ドーム公演「＝LOVE in TOKYO DOME「全ては＝LOVE」」の開催が発表された（2027年1月19日・20日）。",
     sourceType: "official",
-    sourceUrls: ["https://equal-love.jp/news/detail/11613", "https://mdpr.jp/news/detail/4802393"],
-    lastVerifiedDate: "2026-08-23",
+    sourceUrls: [
+      "https://equal-love.jp/news/detail/11613",
+      "https://equal-love.jp/news/detail/12299",
+      "https://mdpr.jp/news/detail/4802393",
+    ],
+    lastVerifiedDate: "2026-12-05",
   },
 ];

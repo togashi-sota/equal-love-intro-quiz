@@ -29,6 +29,8 @@ import { filterSongsByCategory } from "./quiz.js";
 import { playCorrectSound, playWrongSound } from "./sfx.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
 import { filterSongsWithImportedAudio } from "./audioStorage.js";
+// 【2026-12-05 v438・CONTRACTS F】音源の準備がない曲は、選んだ曲から始めるときも出題しない
+import { isQuizReadySong } from "./songReadiness.js";
 import { SONGS } from "./data/songs.js";
 import { LARGE_ANSWER_POOL_THRESHOLD } from "./lyricsQuizEngine.js";
 import { buildInstantChallengeQuestion, resolveInstantChallengeMinSongsRequired } from "./instantChallengeQuestionBuilder.js";
@@ -225,7 +227,7 @@ export function isInstantChallengeFromCustomPreset() {
 // （苦手曲モード「一瞬」タブ用）。
 async function resolvePlayableSongPool(categoryFilterValue, explicitSongIds) {
   const categoryPool = explicitSongIds
-    ? explicitSongIds.map((songId) => SONGS.find((song) => song.id === songId)).filter((song) => song !== undefined)
+    ? explicitSongIds.map((songId) => SONGS.find((song) => song.id === songId)).filter((song) => song !== undefined && isQuizReadySong(song))
     : resolveSongPool({ type: QUESTION_SOURCE_TYPE.CATEGORY, categoryFilterValue })
         .map((songId) => SONGS.find((song) => song.id === songId))
         .filter((song) => song !== undefined);
