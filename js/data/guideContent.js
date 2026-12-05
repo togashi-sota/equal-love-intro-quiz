@@ -226,7 +226,7 @@ export const GUIDE_CATEGORIES = [
     label: "困ったとき",
     icon: "🆘",
     lead: "",
-    sectionIds: ["faqNoSound", "troubleNoLyrics", "troubleNoCalls", "faqDisconnect", "troubleDataGone", "troubleBack"],
+    sectionIds: ["faqNoSound", "troubleNoLyrics", "troubleNoCalls", "faqDisconnect", "troubleAppUpdate", "troubleDataGone", "troubleBack"],
   },
 ];
 
@@ -677,7 +677,7 @@ export const GUIDE_SECTIONS = [
     title: "データの状態を確かめる",
     tagline: "音源・歌詞・コール表が何曲入っているか、足りない曲はどれかが分かります。",
     where: "ホームの「マイページ・データ」→［データの状態を確かめる］",
-    steps: ["押すとすぐ確かめて結果が出る（何も変えない）", "足りない曲の名前も出る"],
+    steps: ["押すとすぐ確かめて結果が出る（何も変えない）", "足りない曲の名前も出る", "1行目に、今のアプリの版（新しい版が届いて待っていれば、そのことも）が出る"],
     point: "",
     actions: [{ label: "データの状態を確かめる", open: { home: "data-status" } }],
   },
@@ -980,6 +980,19 @@ export const GUIDE_SECTIONS = [
       "通信が戻れば、多くの場合そのまま続けられます。切れている人には「切断中」の印が出ます。",
       "ホストの通信が8秒ほど切れると、残った人の誰かがホストになります。",
       "終わっていない人がいるときは、ホストが［結果を確定する］で結果を決められます（終わっていない人は途中までの扱い）。",
+    ],
+  },
+  // 【2026-12-05 v438】新しい版の反映を待つ・確かめる方法。ブラウザのデータの消去・入れ直しを「直し方」にしない
+  {
+    id: "troubleAppUpdate",
+    icon: "🔄",
+    kind: "faq",
+    title: "アプリが新しくならない・表示が前のまま",
+    steps: [
+      "新しい版は自動で入り、ホームに戻ったときに切り替わります（クイズ中・音楽の再生中・写真の保存中は、終わるまで待ちます）。",
+      "切り替わらないときは、アプリを完全に閉じてから開き直します（iPhone は画面の下から上へスワイプし、アプリを上へはらう）。",
+      "今の版は、ホームの「マイページ・データ」→［データの状態を確かめる］の結果の1行目で分かります。",
+      "ブラウザの「履歴とWebサイトデータを消去」やアプリの入れ直しはしないでください。記録・写真・音源などが消えることがあります。",
     ],
   },
   {

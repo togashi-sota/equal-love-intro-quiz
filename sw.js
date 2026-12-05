@@ -750,8 +750,13 @@ async function respondFromAppShell(request) {
 // 送られていたが、本人指示によりボタンを撤廃し、js/main.js側が「クイズ中・対戦中などの
 // 危険な画面ではない」と判断できた瞬間に自動的に送るようになった（送信タイミングの判断は
 // このファイルの外、js/main.js側の責務。詳細はjs/main.jsのコメント参照）。
+// 【2026-12-05 v438】「版は？」と聞かれたら、この Service Worker の版（CACHE_VERSION）を答える（データ管理の「今の状態を確かめる」に出す。読むだけ）
 self.addEventListener("message", (event) => {
   if (event.data === "skipWaiting") {
     self.skipWaiting();
+    return;
+  }
+  if (event.data && event.data.type === "getAppVersion" && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({ version: CACHE_VERSION });
   }
 });

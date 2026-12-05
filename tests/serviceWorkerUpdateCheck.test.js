@@ -16,6 +16,8 @@ import {
   createUpdateBlockerLock,
   UPDATE_BLOCKER_LOCK_NAME,
   decideControllerChange,
+  askServiceWorkerVersion,
+  describeAppVersionLine,
 } from "../js/serviceWorkerUpdateCheck.js";
 import { assertEqual } from "./test-utils.js";
 
@@ -469,6 +471,44 @@ export async function runServiceWorkerUpdateCheckTests() {
       ],
       [true, true, true, true, true],
       "SWU-17: 片付け（この版・YouTube・最新情報の箱は残す。今までと同じ）と claim は続けるが、有効にするのは最長3秒しか待たない"
+    );
+  }
+
+  // 18. 今動いているアプリの版を確かめる（データの状態を確かめるの1行目）。ブラウザのデータを消さずに「新しい版になったか」が分かる
+  {
+    const replying = {
+      postMessage(message, ports) {
+        if (message?.type === "getAppVersion") ports[0].postMessage({ version: "v438" });
+      },
+    };
+    assertEqual(await askServiceWorkerVersion(replying), "v438", "SWU-18: Service Worker に聞くと、その版（CACHE_VERSION）が返る");
+    const silent = { postMessage() {} };
+    assertEqual(await askServiceWorkerVersion(silent, { timeoutMs: 20 }), null, "SWU-18: 答えない Service Worker（v437 まで）は、少し待って「分からない」");
+    assertEqual([await askServiceWorkerVersion(null), await askServiceWorkerVersion({ postMessage() { throw new Error("x"); } })], [null, null], "SWU-18: Service Worker が無い・送れないときも落ちない");
+    assertEqual(
+      [
+        describeAppVersionLine({ running: "v438" }),
+        describeAppVersionLine({ running: "v438", waiting: "v439" }),
+        describeAppVersionLine({ running: "v438", waiting: true }),
+        describeAppVersionLine({}),
+      ],
+      [
+        "アプリの版：v438",
+        "アプリの版：v438（新しい版 v439 が届いています。ホームに戻ると切り替わります）",
+        "アプリの版：v438（新しい版が届いています。ホームに戻ると切り替わります）",
+        "アプリの版：確かめられませんでした",
+      ],
+      "SWU-18: 画面の1行（新しい版が届いて待っていれば、ホームに戻ると切り替わることも）"
+    );
+    const [sw, main, guide] = await Promise.all(["sw.js", "js/main.js", "js/data/guideContent.js"].map((path) => fetch(path).then((response) => response.text())));
+    assertEqual(
+      [
+        /if \(event\.data && event\.data\.type === "getAppVersion" && event\.ports && event\.ports\[0\]\) \{\s*event\.ports\[0\]\.postMessage\(\{ version: CACHE_VERSION \}\);/.test(sw),
+        main.includes("lines.unshift(await describeRunningAppVersion());"),
+        guide.includes('id: "troubleAppUpdate"') && guide.includes("アプリの入れ直しはしないでください"),
+      ],
+      [true, true, true],
+      "SWU-18: sw.js が版を答える・データの状態の1行目に出す・ガイド「困ったとき」に、消去や入れ直しをしない待ち方・確かめ方がある"
     );
   }
 }

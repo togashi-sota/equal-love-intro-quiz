@@ -19,6 +19,8 @@ import {
   createUpdateBlockerLock,
   decideControllerChange,
   isMusicBusyStatus,
+  askServiceWorkerVersion,
+  describeAppVersionLine,
 } from "./serviceWorkerUpdateCheck.js";
 import { initHomeScreen, renderHomePlayerStats, setLiveCallEntryHandler, formatIntroBest, runHomeAction } from "./homeScreen.js";
 // 【2026-10-30新設・リニューアル第3〜5段階】新しいライブコールと、データ管理の「完成版コールデータを読み込む」
@@ -9812,6 +9814,18 @@ function refreshSharedDataStatusAndSync() {
   refreshSharedDataStatus().then(() => syncPublicProfileIfEnabled(getPlayerKeyPrefix())).catch(() => {});
 }
 
+// 【2026-12-05 v438】今動いているアプリの版と、届いて待っている新しい版（js/serviceWorkerUpdateCheck.js）
+async function describeRunningAppVersion() {
+  try {
+    if (!("serviceWorker" in navigator)) return describeAppVersionLine({});
+    const registration = await navigator.serviceWorker.getRegistration();
+    const [running, waiting] = await Promise.all([askServiceWorkerVersion(navigator.serviceWorker.controller), askServiceWorkerVersion(registration?.waiting)]);
+    return describeAppVersionLine({ running, waiting: registration?.waiting ? waiting || true : null });
+  } catch {
+    return describeAppVersionLine({});
+  }
+}
+
 // 【2026-10-29新設】この端末のデータの状態（音源・歌詞・コール表が入ったか）を確かめる。読むだけ
 let dataStatusRunning = false;
 async function runDataStatusCheck() {
@@ -9823,6 +9837,8 @@ async function runDataStatusCheck() {
   try {
     const summary = summarizeDeviceDataStatus(await collectDeviceDataStatus());
     const lines = describeDeviceDataStatus(summary);
+    // 【2026-12-05 v438】今動いているアプリの版（新しい版が届いて待っていれば、そのことも）。読むだけ
+    lines.unshift(await describeRunningAppVersion());
     // 数えた結果を公開プロフィールの曲数にもそのまま使う（同じ読み取りを2回しない）
     setSharedDataStatusFromSummary(summary);
     syncPublicProfileIfEnabled(getPlayerKeyPrefix());

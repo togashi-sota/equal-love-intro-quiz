@@ -268,3 +268,35 @@ export function decideControllerChange({ hadPreviousController, isSafeNow }) {
   if (!hadPreviousController) return "none";
   return typeof isSafeNow === "function" && isSafeNow() ? "reload" : "defer";
 }
+
+// ===== 【2026-12-05 v438】今動いているアプリの版を確かめる（データ管理の「今の状態を確かめる」に1行出す） =====
+// 本人が iPhone で「新しい版になったか」を、ブラウザのデータを消したり入れ直したりせずに確かめられるように。
+// Service Worker に「版は？」と聞き、sw.js の CACHE_VERSION を返してもらう（v437 までの Service Worker は答えない → null）。
+export function askServiceWorkerVersion(worker, { timeoutMs = 1500, MessageChannelClass = globalThis.MessageChannel, setTimer = (fn, ms) => setTimeout(fn, ms) } = {}) {
+  if (!worker || typeof worker.postMessage !== "function" || typeof MessageChannelClass !== "function") return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (value) => {
+      if (done) return;
+      done = true;
+      resolve(value);
+    };
+    try {
+      const channel = new MessageChannelClass();
+      channel.port1.onmessage = (event) => finish(typeof event?.data?.version === "string" ? event.data.version : null);
+      worker.postMessage({ type: "getAppVersion" }, [channel.port2]);
+    } catch {
+      finish(null);
+      return;
+    }
+    setTimer(() => finish(null), timeoutMs);
+  });
+}
+
+// 画面に出す1行（running：今動いている版、waiting：届いて待っている新しい版の番号。番号が分からないが待っている版があるときは true）
+export function describeAppVersionLine({ running, waiting } = {}) {
+  const now = running ? `アプリの版：${running}` : "アプリの版：確かめられませんでした";
+  if (typeof waiting === "string" && waiting !== running) return `${now}（新しい版 ${waiting} が届いています。ホームに戻ると切り替わります）`;
+  if (waiting) return `${now}（新しい版が届いています。ホームに戻ると切り替わります）`;
+  return now;
+}
