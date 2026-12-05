@@ -16,7 +16,7 @@
 //   getRecentAutoItems({ today, days, limit })：「アプリに最近追加された情報」の自動の欄
 import { AUTO_FEED_DATA_PATH, AUTO_FEED_STALE_DAYS, REVIEW, interpretAutoFeed, japanDate, liveStateOf, ITEM_STATE } from "./autoFeedCore.js";
 import { autoLiveKey, isAutoFeedKeyHidden, setAutoFeedHiddenKeys } from "./autoFeedKeys.js";
-import { buildAutoLiveGroups } from "./autoLiveMv.js";
+import { buildAutoLiveGroups, matchesSoloRecord } from "./autoLiveMv.js";
 import { CALENDAR_STATE, getCalendarSnapshot } from "./calendarData.js";
 import { LIVE_EVENTS, LIVE_STATUS } from "./data/liveHistory.js";
 
@@ -134,7 +134,9 @@ export function getRecentAutoItems({ now = new Date(), days = 30, limit = 6 } = 
   const since = now.getTime() - days * 24 * 60 * 60 * 1000;
   return getAutoFeedItems({ reviews: [REVIEW.AUTO, REVIEW.VERIFIED] }, current)
     // 【v438】判断まで残している項目（retained：公式の一覧から外れた・見当たらなくなった）は「最近見つけた」に入れない
+    // 【v438】個人の活動に登録済みのソロ公演・開催日を過ぎた公演（記録の確認待ち）は「最近見つけた新しい情報」に入れない
     .filter((item) => RECENT_AUTO_KINDS.includes(item.kind) && Date.parse(item.firstSeenAt ?? "") >= since && !isAutoFeedKeyHidden(item.key) && !item.retained)
+    .filter((item) => item.kind !== "live" || (item.state !== ITEM_STATE.PAST_UNCONFIRMED && !matchesSoloRecord(item.title, item.dates ?? [item.date])))
     .sort((a, b) => String(b.firstSeenAt).localeCompare(String(a.firstSeenAt)) || String(b.date ?? "").localeCompare(String(a.date ?? "")))
     .slice(0, limit);
 }
@@ -176,11 +178,11 @@ export function listLiveChoices({ now = new Date(), liveEvents = LIVE_EVENTS, ca
   let autoLives;
   if (usable(feedSnapshot)) {
     // 【v438】公式の予定表から消えた公演（確認待ちには残る）は選べるようにしない
-    autoLives = feedSnapshot.items.filter((item) => item.kind === "live" && item.review !== REVIEW.REGISTERED && !isAutoFeedKeyHidden(item.key) && !isVanishedFromSource(item)).map((item) => ({ key: item.key, title: item.title, dates: item.dates ?? [item.date], venues: item.detail?.venues ?? [], state: item.state, url: item.source?.url ?? null }));
+    autoLives = feedSnapshot.items.filter((item) => item.kind === "live" && item.review !== REVIEW.REGISTERED && !isAutoFeedKeyHidden(item.key) && !isVanishedFromSource(item) && !matchesSoloRecord(item.title, item.dates ?? [item.date])).map((item) => ({ key: item.key, title: item.title, dates: item.dates ?? [item.date], venues: item.detail?.venues ?? [], state: item.state, url: item.source?.url ?? null }));
   } else if (calendarSnapshot?.state === CALENDAR_STATE.READY || calendarSnapshot?.state === CALENDAR_STATE.STALE) {
     autoLives = buildAutoLiveGroups({ events: calendarSnapshot.events ?? [], liveEvents, today })
       .map((group) => ({ key: autoLiveKey(group.key), title: group.title, dates: group.dates, venues: group.venues, state: liveStateOf({ notice: group.notice, lastDate: group.dates[group.dates.length - 1] }, today), url: group.url }))
-      .filter((live) => !isAutoFeedKeyHidden(live.key));
+      .filter((live) => !isAutoFeedKeyHidden(live.key) && !matchesSoloRecord(live.title, live.dates));
   } else autoLives = [];
   const auto = autoLives
     .filter((live) => live.state !== ITEM_STATE.CANCELLED)

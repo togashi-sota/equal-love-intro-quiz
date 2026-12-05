@@ -3,6 +3,7 @@
 import { QUEUE_LABELS, QUEUE_STATE, deriveQueueState, interpretAutoFeed, validateAutoFeed } from "../js/autoFeedCore.js";
 import { AUTO_FEED_STATE, getAutoFeedItems, getRecentAutoItems, listLiveChoices, snapshotFromAutoFeed } from "../js/autoFeedData.js";
 import { AUTO_STATUS_TITLE, DECISION_CHOICES, buildAutoUpdateStatusContent, decisionLineFor, formatJapanTime, initAutoUpdateStatusPanel, summarizeAutoUpdateStatus } from "../js/autoUpdateStatusPanel.js";
+import { buildAutoLiveSection, matchesSoloRecord, soloLiveRecordsFrom } from "../js/autoLiveMv.js";
 import { assertEqual } from "./test-utils.js";
 
 async function fetchText(path) {
@@ -135,6 +136,17 @@ export async function runAutoUpdateStatusTests() {
     [false, false, true, ["live:3c4d5e6f"], 2, 5],
     "判断まで残している項目：公式で見当たらなくなった公演は最近追加・公演の選択・質問AI には出さない（古くなっただけの公演は選べる）。管理者の一覧には全部出す"
   );
+
+  // ---- 個人の活動に登録済みのソロ公演（例：諸橋沙夏 2nd Solo concert）は「ライブ履歴に無い公演」として出し続けない ----
+  const solo = soloLiveRecordsFrom([{ id: "x-solo", status: "single", title: "2nd Solo concert ～ Serenade For You ～", startDate: "2027-03-05", endDate: "2027-03-05" }, { id: "x-reg", status: "ongoing", title: "レギュラー番組の題", startDate: "2027-03-05" }]);
+  const soloTitle = "＝LOVE 見本 2nd Solo concert ～ Serenade For You ～埼玉県・見本ホール";
+  assertEqual([solo.length, matchesSoloRecord(soloTitle, ["2027-03-05"], solo), matchesSoloRecord(soloTitle, ["2027-03-06"], solo), matchesSoloRecord("＝LOVE ワンマンライブ", ["2027-03-05"], solo)], [1, true, false, false], "ソロ公演：個人の活動（1回きり）と同じ日・同じ公演名なら登録済みとみなす（日付・題が違えばみなさない）");
+  const soloSection = buildAutoLiveSection({ state: "ready", fetchedAt: "2027-03-09T18:31:00.000Z", events: [{ id: "e1", sourceId: 1, dates: ["2027-03-05"], title: soloTitle, category: "live", status: "scheduled", url: "https://equal-love.jp/schedule/detail/1" }, { id: "e2", sourceId: 2, dates: ["2027-03-06"], title: "＝LOVE 春のワンマンライブ", category: "live", status: "scheduled", url: "https://equal-love.jp/schedule/detail/2" }] }, [], "2027-03-10", solo);
+  assertEqual([...(soloSection?.querySelectorAll(".auto-feed-title") ?? [])].map((node) => node.textContent), ["＝LOVE 春のワンマンライブ"], "ライブ履歴の自動の欄：個人の活動に登録済みのソロ公演は出さない");
+  const pastFeed = JSON.parse(JSON.stringify(feed));
+  pastFeed.items.push(item("live:4d5e6f70", "live", "＝LOVE 過ぎたワンマンライブ", { date: "2027-03-01", dates: ["2027-03-01"], endDate: "2027-03-01", state: "past-unconfirmed", review: "auto", detail: { venues: [] }, source: { label: "＝LOVE 公式サイト SCHEDULE", url: "https://equal-love.jp/schedule/detail/3" } }));
+  const pastSnap = snapshotFromAutoFeed(pastFeed, { now: NOW });
+  assertEqual([getRecentAutoItems({ now: NOW }, pastSnap).some((entry) => entry.key === "live:4d5e6f70"), listLiveChoices({ now: NOW, liveEvents: [], feedSnapshot: pastSnap }).some((choice) => choice.title === "＝LOVE 過ぎたワンマンライブ")], [false, true], "最近追加：開催日を過ぎた公演（記録の確認待ち）は「新しい情報」に出さない（フォトスタジオの公演には選べる）");
 
   // ---- 置き場所：バックアップ管理（管理者用）の画面の中だけ・起動のときに用意 ----
   const [html, main, sw, css] = await Promise.all(["./index.html", "./js/main.js", "./sw.js", "./css/appUpdates.css"].map(fetchText));
