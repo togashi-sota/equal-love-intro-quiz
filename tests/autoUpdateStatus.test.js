@@ -149,11 +149,12 @@ export async function runAutoUpdateStatusTests() {
   assertEqual([getRecentAutoItems({ now: NOW }, pastSnap).some((entry) => entry.key === "live:4d5e6f70"), listLiveChoices({ now: NOW, liveEvents: [], feedSnapshot: pastSnap }).some((choice) => choice.title === "＝LOVE 過ぎたワンマンライブ")], [false, true], "最近追加：開催日を過ぎた公演（記録の確認待ち）は「新しい情報」に出さない（フォトスタジオの公演には選べる）");
 
   // ---- ＝LOVE 公式チャンネル（@equallove_）の新しい動画からも MV を見つける（v438 の YouTube のデータの officialChannel。無ければ今までどおり） ----
-  const officialData = { officialChannel: { channelId: "UCv7VutirxDn3RWIJXI68n_A", videos: [{ id: "newOfficia1", title: "＝LOVE『見本の新曲』MV", publishedAt: "2027-03-08" }, { id: "teaserOffic", title: "＝LOVE『見本の新曲』MV Teaser", publishedAt: "2027-03-07" }, { id: "bad", title: "壊れた", publishedAt: "x" }] } };
+  const officialData = { officialChannel: { channelId: "UCv7VutirxDn3RWIJXI68n_A", fetchedAt: new Date(Date.now() - 864e5).toISOString(), videos: [{ id: "newOfficia1", title: "＝LOVE『見本の新曲』MV", publishedAt: "2027-03-08" }, { id: "teaserOffic", title: "＝LOVE『見本の新曲』MV Teaser", publishedAt: "2027-03-07" }, { id: "bad", title: "壊れた", publishedAt: "x" }] } };
   assertEqual(officialChannelVideosOf(officialData).map((video) => video.id), ["newOfficia1", "teaserOffic"], "公式チャンネルの動画：ID・題・公開日の形が正しいものだけ読む");
   const mvSection = buildAutoMvSection({ state: "ready", videos: [], data: officialData }, [], []);
   assertEqual([...(mvSection?.querySelectorAll("[data-video-id], .auto-feed-title") ?? [])].map((node) => node.textContent).filter(Boolean).some((text) => text.includes("見本の新曲")) && !mvSection.textContent.includes("Teaser"), true, "MV 図鑑の自動の欄：＝LOVE 公式チャンネルの新しい MV も出す（ティザーは出さない）");
   assertEqual([buildAutoMvSection({ state: "ready", videos: [], data: {} }, [], []), officialChannelVideosOf(null)], [null, []], "公式チャンネルのデータが無い（v437 の形）ときは今までどおり");
+  assertEqual(officialChannelVideosOf({ officialChannel: { ...officialData.officialChannel, fetchedAt: new Date(Date.now() - 31 * 864e5).toISOString() } }).length, 0, "公式チャンネルの動画：取得から30日を過ぎたものは使わない（YouTube の決まり）");
 
   // ---- 置き場所：バックアップ管理（管理者用）の画面の中だけ・起動のときに用意 ----
   const [html, main, sw, css] = await Promise.all(["./index.html", "./js/main.js", "./sw.js", "./css/appUpdates.css"].map(fetchText));

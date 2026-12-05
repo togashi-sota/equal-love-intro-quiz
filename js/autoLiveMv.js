@@ -205,9 +205,12 @@ export function findNewMvVideos({ videos = [], knownIds = new Set() }) {
 // data/youtube-appearances.json の officialChannel（毎日の手順が最新の50本の ID・題・公開日だけを入れる。同じ30日の期限）。
 // 出演図鑑（videos）とは混ぜない。無い・形が違うときは空
 const VIDEO_ID = /^[\w-]{11}$/;
-export function officialChannelVideosOf(data) {
+export function officialChannelVideosOf(data, now = new Date()) {
   const list = data?.officialChannel?.videos;
   if (!Array.isArray(list)) return [];
+  // YouTube のデータは取得から30日を超えて使わない（この部分の取得日時で数える）
+  const fetched = Date.parse(data.officialChannel.fetchedAt ?? "");
+  if (!Number.isFinite(fetched) || now.getTime() - fetched > 30 * 24 * 60 * 60 * 1000) return [];
   return list
     .filter((video) => video && VIDEO_ID.test(String(video.id)) && typeof video.title === "string" && video.title && /^\d{4}-\d{2}-\d{2}$/.test(String(video.publishedAt ?? "")))
     .slice(0, 60)
