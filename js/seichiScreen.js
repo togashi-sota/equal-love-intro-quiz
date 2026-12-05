@@ -417,6 +417,7 @@ export function openSeichi({ returnScreen = "start", tab = null, view = null, re
     ui.nearMessage = "";
     ui.myReturnScroll = null;
     ui.outsideView = null;
+    ui.reviewView = null; // 【v437 仕上げ】開き直したら、ふり返りはまた帯だけ（モードの中では開いた見方を覚える）
   }
   if (tab && TABS.some((item) => item.id === tab)) ui.tab = tab;
   if (view === "works") {
