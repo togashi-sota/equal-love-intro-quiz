@@ -4,6 +4,7 @@
 // 決まった値の意味は js/seichiSchema.js。
 //
 // 【件数】登場 379 件（youtube 97・live 90・mv 85・tv 29・event 24・sns 22・magazine 11・collab 8・radio 7・ad 3・exhibition 3）
+// 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・MV の撮影地 第6回（v438・mv6）：検証役が公式 MV と独立した参照で確かめた再生位置 3件・撮影ガイド 3件・撮影協力だけの場所の場面の書き方・荒川橋梁の架け替え工事（判断と理由 C:/EqualLove-ai-lab/v438/mv6verify/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-05）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v438 データの正確さ：根拠の種類・日付の精度・施設の今の状態・撮影協力だけの場所の分類（判断の表 C:EqualLove-ai-lab438dataedits_v438.json））。既存の spotId・appearanceId は変えていない。
 // 【海外の追加（2026-12-05）】海外の聖地の下書きを独立の検証役が確かめたものだけを足した（tools/seichi/merge-overseas.mjs・判断と理由は C:\EqualLove-seichi-research\overseas-verify\VERIFY.md）。既存の spotId は変えていない。
 // 【v5 の追加（2026-12-05）】MV の撮影地の第5回の調査の下書きを検証役が確かめ直し（ok・fix のものだけ）、取り込んだ（C:\EqualLove-ai-lab\v437\mvdata\merge5.mjs・判断と理由は C:\EqualLove-seichi-research\v5-verify\VERIFY.md）。既存の spotId は変えていない。
@@ -809,11 +810,11 @@ export const SEICHI_APPEARANCES = [
     "memberIds": [],
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=ShbfYtAPXuI",
-    "timeSeconds": null,
+    "timeSeconds": 41,
     "scene": "石の採掘場跡とみられる空間で、メンバーが歌う場面がある、とされる",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "施設の撮影実績に作品名が載っている（場面の位置はファンの情報）",
+    "evidence": "施設の撮影実績に作品名が載っている。0:41 の階段状に削られた石の壁・横筋の入った壁は、Commons の資料館の中の写真（2025年）と形が合う（v438 で確認）",
     "sources": [
       {
         "label": "大谷資料館 撮影実績",
@@ -821,7 +822,13 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "採掘場跡で歌う場面",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "recreate": {
+      "timeOfDay": null,
+      "standHint": "公開されている見学の通路から、階段状に削られた高い石の壁が入るよう少し引いて撮る（MV の場所は普段は非公開のエリアの可能性。ロープの内側に入らない）",
+      "frameHint": "階段状に削られた石の壁、横筋の入った壁、青い照明",
+      "difficulty": 2
+    }
   },
   {
     "appearanceId": "tochigi-prefectural-cultural-center--zenbu-naisho-tour",
@@ -1121,11 +1128,11 @@ export const SEICHI_APPEARANCES = [
     "memberIds": [],
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=m8WtzVPXxwU",
-    "timeSeconds": null,
+    "timeSeconds": 41,
     "scene": "中世のお城を舞台に、演技とダンスが続く",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "メンバー本人の公式ブログ",
+    "evidence": "メンバー本人の公式ブログ。0:41 の夜の城館（切妻屋根・縦長の出窓）と左の石段は、Commons の城の写真（2009年）と配置が合う（v438 で確認）",
     "sources": [
       {
         "label": "大場花菜 公式ブログ「はなまるきぶん」",
@@ -1133,7 +1140,13 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "お城での演技とダンス",
-    "evidenceKind": "member-post"
+    "evidenceKind": "member-post",
+    "recreate": {
+      "timeOfDay": null,
+      "standHint": "営業時間内に、城の前の芝生の側の園路から、左の石段と石垣ごしに城館を見上げて撮る",
+      "frameHint": "切妻屋根と縦長の出窓の城館、石段、飾りのある石垣（MV は夜の照明の場面）",
+      "difficulty": 2
+    }
   },
   {
     "appearanceId": "royal-chester-maebashi--queens",
@@ -5204,7 +5217,7 @@ export const SEICHI_APPEARANCES = [
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=skgh3juWdFU",
     "timeSeconds": null,
-    "scene": "一面のひまわり畑の場面がある",
+    "scene": "MV に一面のひまわり畑の場面がある。説明欄の Special Thanks に農園の名前があるが、この場面をここで撮ったかは公式に書かれていない",
     "shotHint": null,
     "status": "confirmed",
     "evidence": "公式 MV の説明欄の Special Thanks",
@@ -5214,7 +5227,6 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.youtube.com/watch?v=skgh3juWdFU"
       }
     ],
-    "sceneTitle": "ひまわり畑の場面",
     "evidenceKind": "credit-only"
   },
   {
@@ -6861,11 +6873,11 @@ export const SEICHI_APPEARANCES = [
     ],
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=8id6i_QeNJM",
-    "timeSeconds": null,
+    "timeSeconds": 54,
     "scene": "灯台公園の東屋風の建物での場面（場面の特定はファンの調査による）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "豊北町観光協会の公式 Instagram に撮影地として名前（ハッシュタグ）。場面の特定はファンの調査",
+    "evidence": "豊北町観光協会の公式 Instagram に撮影地として名前（ハッシュタグ）。場面の特定はファンの調査。0:54 の東屋（釣り鐘形の屋根の八角形）は、山口県観光サイトの「角島灯台／角島灯台公園」の写真と＝LOVE と関係のない旅行ブログの写真で同じ形と確かめた（v438）",
     "sources": [
       {
         "label": "豊北町観光協会 公式 Instagram（2020-10-28）",
@@ -6880,8 +6892,14 @@ export const SEICHI_APPEARANCES = [
         "url": "https://note.com/bellcy23/n/n312b5c8d8b22"
       }
     ],
-    "sceneTitle": "東屋風の建物の場面",
-    "evidenceKind": "official-statement"
+    "sceneTitle": "海辺の東屋の場面",
+    "evidenceKind": "official-statement",
+    "recreate": {
+      "timeOfDay": "day",
+      "standHint": "東屋の正面の園路から少し離れて、海を背にした東屋をまっすぐ撮る（植え込み・柵の中に入らない）",
+      "frameHint": "釣り鐘形の屋根の八角形の東屋、柱の上の格子の飾り、アーチ形の手すり、奥の海",
+      "difficulty": 1
+    }
   },
   {
     "appearanceId": "makizaki-kaze-no-koen--seishun-subliminal",
