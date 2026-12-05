@@ -4424,6 +4424,13 @@
   font-size: 0.7rem;
   font-weight: 800;
 }
+/* 【v438 UX 直し I-05】使い方の1枚目の［近くの聖地を探す］（本物のボタンと同じピンク） */
+.seichi-guide-fake-button.is-near {
+  background: linear-gradient(135deg, #ff6fa3, #e64980);
+  border-color: #e64980;
+  color: #fff;
+  white-space: nowrap;
+}
 .seichi-guide-fake-button.is-wish {
   background: #fff0f6;
   border-color: #f783ac;

@@ -796,12 +796,20 @@ async function runGuideRealImageTests() {
     showSeichiGuide(options(false));
     const art = document.querySelector("#seichi-guide .seichi-guide-art");
     const imgs = [...art.querySelectorAll("img")];
+    // 【v438 UX 直し I-05】1枚目は本文と同じ「近くの聖地を探す → 場所を選ぶ ＋ ほかの探し方」。地図の画像は2枚目（行く）だけ（1枚目を軽く）
     assertEqual(
-      [art.dataset.realImages, imgs.length >= 3, imgs.filter((img) => img.classList.contains("seichi-guide-real-img")).every((img) => img.referrerPolicy === "no-referrer"), art.querySelector(".seichi-guide-osm-credit")?.textContent, art.querySelector(".seichi-guide-osm-credit")?.href, made.includes(`thumb:${sample.videoId}`), made.some((item) => item.startsWith("tile:"))],
-      ["true", true, true, "© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright", true, true],
-      "1枚目：本物の MV のサムネイル（referrer を送らない）→ 場所のカード → OpenStreetMap の地図とピン・出典を出す"
+      [art.dataset.realImages, imgs.length >= 1, imgs.filter((img) => img.classList.contains("seichi-guide-real-img")).every((img) => img.referrerPolicy === "no-referrer"), art.textContent.includes("近くの聖地を探す"), art.textContent.includes("MV を選ぶ"), made.includes(`thumb:${sample.videoId}`), made.some((item) => item.startsWith("tile:"))],
+      ["true", true, true, true, false, true, false],
+      "1枚目：［近くの聖地を探す］→ 場所のカード（本物の MV のサムネイル・referrer を送らない）。本文と合う（「MV を選ぶ」の図ではない）・地図の画像はまだ読まない"
     );
     assertEqual([art.textContent.includes("那須ハイランドパーク"), art.textContent.includes("0:18")], [true, true], "場所のカードに名前と時刻");
+    document.getElementById("seichi-guide-next").click();
+    const art2 = document.querySelector("#seichi-guide .seichi-guide-art");
+    assertEqual(
+      [art2.querySelector(".seichi-guide-osm-credit")?.textContent, art2.querySelector(".seichi-guide-osm-credit")?.href, made.some((item) => item.startsWith("tile:"))],
+      ["© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright", true],
+      "2枚目（行く）：OpenStreetMap の地図とピン・出典を出す（開いたときに初めて地図の画像を読む）"
+    );
     closeSeichiGuide("replace");
     showSeichiGuide(options(true));
     await waitFor(() => document.querySelector("#seichi-guide .seichi-guide-art")?.dataset.realImages === "fallback", 3000);

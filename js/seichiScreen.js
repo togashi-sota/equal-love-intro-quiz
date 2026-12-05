@@ -215,6 +215,7 @@ const ui = {
   // 【v437 総点検】ほかの画面（質問AI の案内・最近追加された情報など）から開いた見え方（mvSong ／ mvWork ／ works ／ results）。
   // その見え方のまま［戻る］を押したら、モードの中を1つずつ上がらずに1回で元の画面へ（openSpotFromOutside と同じ）。見え方が変わったら忘れる
   outsideView: null,
+  outsideTab: null, // 【v438 UX 直し I-06】ホームの［マイ巡礼］から直接来た（［戻る］1回でホームへ）
   scenes: { ...DEFAULT_SCENE_FILTERS, shown: 20 }, // 【第3段階】場面から探すの絞り込み（戻っても保つ）。【v438】最初は20場面（4G でサムネイルを一度に読みすぎない）
   resultsShown: 60, // 一覧に出しているカードの数（RESULTS_PAGE_SIZE ずつ増える。条件が変わったら戻す）
   workMeta: null,
@@ -240,6 +241,7 @@ const ui = {
   near: { base: null, status: "idle", message: "", shown: 20, maxKm: 0, visitOkOnly: false, pickQuery: "", chooserOpen: false, filtersOpen: false },
   resultsFrom: null, // 【v438】一覧（results）をどこから開いたか（"areas"：地域から探す → ［戻る］で地域の一覧へ）
   mapFromNear: false, // 【v438】近くの聖地の一覧から地図へ来た（地図の上に［近い順の一覧へ］を出す）
+  mapNearShowAll: false, // 【v438 UX 直し I-04】近くの一覧から来た地図で［すべての聖地を地図に出す］を押した
   pendingNearFit: null, // 【v438】近くの聖地の一覧から地図へ：基準の場所と近い場所が入るように動かす
   nearMyMessage: "",
   guideOpen: false,
@@ -395,7 +397,12 @@ function openGuide({ firstTime = false } = {}) {
       if (action === "my") switchTab("my", { sound: false });
       else if (action === "map") switchTab("map", { sound: false });
       else if (action === "scenes") setSearchView("scenes");
-      else if (action === "start") {
+      // 【v438 UX 直し I-05】1枚目の［近くの聖地を探す］：近くの聖地の一覧へ（現在地は押したこの時に1回だけ使う）
+      else if (action === "near") {
+        ui.tab = "search";
+        renderMain();
+        openNearView();
+      } else if (action === "start") {
         if (ui.tab !== "search" || ui.view !== "hub") {
           ui.tab = "search";
           ui.view = "hub";
@@ -447,6 +454,7 @@ export function openSeichi({ returnScreen = "start", tab = null, view = null, re
     ui.nearMessage = "";
     ui.myReturnScroll = null;
     ui.outsideView = null;
+    ui.outsideTab = null;
     ui.reviewView = null; // 【v437 仕上げ】開き直したら、ふり返りはまた帯だけ（モードの中では開いた見方を覚える）
     ui.dayView = { filter: "all" };
     ui.memoryView = { kind: "all", shown: 5 };
@@ -463,12 +471,21 @@ export function openSeichi({ returnScreen = "start", tab = null, view = null, re
     ui.tab = "search";
     ui.view = "near";
   }
+  // 【v438 UX 直し I-06】ホームの小さな入口（近くの聖地・MV から探す・マイ巡礼）から直接来たときは、［戻る］1回でホームへ
+  //   （前は見たことのない「さがす」のトップへ行き、ホームへはもう1回［戻る］が要った）。中で別の見え方へ進んだら、今までどおり1つ上へ
+  const direct = Boolean(view === "near" || view === "works" || tab === "my");
+  if (direct) {
+    if (ui.tab === "search") ui.outsideView = ui.view;
+    else ui.outsideTab = ui.tab;
+  }
   ui.callbacks.navigate("seichi");
   window.scrollTo(0, 0);
   renderMain();
   if (openNear && !ui.near.base) startNearLocate();
   // 初めて開いたときだけ、使い方の図を出す（テストでは callbacks.guideEnabled: false で出さない）
-  if (ui.callbacks.guideEnabled !== false) openGuide({ firstTime: true });
+  // 【v438 UX 直し I-05】目的の画面へ直接来たとき（近くの聖地・MV から探す・マイ巡礼）は出さない（一覧が出た直後にかぶっていた）。
+  //   使い方は上の［使い方］でいつでも開ける。聖地巡礼のトップ（［聖地巡礼する］）から初めて入ったときに出す
+  if (ui.callbacks.guideEnabled !== false && !direct) openGuide({ firstTime: true });
 }
 
 // 共有リンク（js/seichiShare.js の readSeichiShareFromUrl の結果）を開く
@@ -653,6 +670,8 @@ function switchTab(tabId, { sound = true } = {}) {
   if (ui.tab !== tabId && sound) ui.callbacks.playClickSound?.();
   if (ui.tab === "search" && tabId !== "search") ui.viewScroll[ui.view] = window.scrollY;
   const back = ui.tab !== "search" && tabId === "search" && KEEP_SCROLL_VIEWS.has(ui.view) ? ui.viewScroll[ui.view] ?? 0 : 0;
+  // 【v438 UX 直し I-04】近くの聖地の一覧から地図へ（［地図で見る］でも上のタブ［地図］でも）：地図も一覧と同じ場所だけ（条件・距離の範囲を保つ）
+  if (tabId === "map" && ui.tab === "search" && ui.view === "near" && ui.near.base) prepareMapFromNear();
   if (tabId !== "map") ui.mapFromNear = false;
   ui.tab = tabId;
   renderMain();
@@ -698,6 +717,11 @@ function goUpInMain() {
   // 【v437 総点検】ほかの画面から開いた見え方のままなら、1回で元の画面へ（false を返すと returnScreen へ移る）
   if (ui.outsideView && ui.tab === "search" && ui.view === ui.outsideView) {
     ui.outsideView = null;
+    return false;
+  }
+  // 【v438 UX 直し I-06】ホームの［マイ巡礼］から来て、マイ巡礼のままなら、1回でホームへ
+  if (ui.outsideTab && ui.tab === ui.outsideTab) {
+    ui.outsideTab = null;
     return false;
   }
   // 【v437】マイ巡礼（ふり返りの都道府県・作品・まだ行っていない場所）から開いた一覧は、［戻る］でマイ巡礼の同じ位置へ
@@ -1668,13 +1692,29 @@ function nearFilterFields() {
   );
 }
 
+// 【v438 UX 直し I-04】近くの聖地の一覧に出ている場所（地図にも同じ場所だけを出す）
+function nearListNow() {
+  return buildNearList(ui.index, ui.near.base, { filters: ui.filters, state: ui.store, maxKm: ui.near.maxKm, visitOkOnly: ui.near.visitOkOnly });
+}
+
+function prepareMapFromNear() {
+  const list = nearListNow();
+  ui.pendingNearFit = { base: ui.near.base, spotIds: list.items.slice(0, Math.min(Math.max(ui.near.shown, 5), 30)).map((item) => item.entry.id) };
+  ui.mapCluster = null;
+  ui.mapSelectedId = null;
+  ui.mapFromNear = true;
+  ui.mapNearShowAll = false;
+}
+
 function renderNearView(body) {
   const near = ui.near;
   const base = near.base;
   put(
     body,
-    upLink("さがすのトップへ", () => {
+    // 【v438 UX 直し I-06】画面の［戻る］と並んで「戻る」が2つに見えたので、行き先（ほかの探し方＝さがすのトップ）が分かる言葉に
+    upLink("ほかの探し方（MV・メンバー・地域）", () => {
       resetFilters({ render: false });
+      ui.outsideView = null;
       setSearchView("hub", { restore: true });
     }),
     h("h3", { class: "seichi-view-title" }, iconSvg("locate", "seichi-view-icon"), "近くの聖地"),
@@ -1722,14 +1762,8 @@ function renderNearView(body) {
       type: "button",
       id: "seichi-near-to-map",
       disabled: list.items.length === 0,
-      onclick: () => {
-        // 地図：同じ条件（ui.filters）のまま、基準の場所と近い場所が入るように動かす。［さがす］へ戻ると同じ一覧の同じ位置
-        ui.pendingNearFit = { base, spotIds: list.items.slice(0, Math.min(Math.max(ui.near.shown, 5), 30)).map((item) => item.entry.id) };
-        ui.mapCluster = null;
-        ui.mapSelectedId = null;
-        ui.mapFromNear = true;
-        switchTab("map");
-      },
+      // 地図：同じ条件（ui.filters・距離の範囲）のまま、基準の場所と近い場所が入るように動かす。［さがす］へ戻ると同じ一覧の同じ位置
+      onclick: () => switchTab("map"),
     },
     iconSvg("map", "seichi-button-icon"),
     "地図で見る",
@@ -1767,6 +1801,8 @@ function renderNearView(body) {
     if (list.items.length > near.shown) {
       put(listBox, h("button", { class: "seichi-button seichi-button--ghost seichi-results-more", type: "button", id: "seichi-near-more", text: `もっと見る（あと ${list.items.length - near.shown}か所）`, onclick: () => { ui.near.shown += NEAR_PAGE_SIZE; renderSearchBody(); } }));
     }
+    // 【v438 UX 直し I-04】一覧の下にも［地図で見る］：上まで戻らずに地図へ（戻ったら、今見ていた位置）
+    put(listBox, h("button", { class: "seichi-button seichi-button--small seichi-button--ghost seichi-to-map seichi-near-to-map-bottom", type: "button", id: "seichi-near-to-map-bottom", onclick: () => switchTab("map") }, iconSvg("map", "seichi-button-icon"), "この一覧を地図で見る"));
     put(listBox, visualNote(listBox));
   }
   const skipped = [list.notLocated > 0 ? `位置の詳細が分からない・国や島までしか分からない場所 ${list.notLocated}か所` : "", list.noVisit > 0 ? `訪問をおすすめしない場所 ${list.noVisit}か所` : ""].filter(Boolean);
@@ -2009,10 +2045,13 @@ function buildMapPanel(panel) {
 }
 
 async function renderMapPanel() {
-  const results = currentResults();
+  const fromNear = Boolean(ui.mapFromNear && ui.near.base && !ui.mapNearShowAll);
+  // 【v438 UX 直し I-04】近くの聖地の一覧から来たときは、一覧と同じ場所だけ（前は「284か所 すべての聖地を表示しています」になった）
+  const nearList = fromNear ? nearListNow() : null;
+  const results = fromNear ? nearList.items.map((item) => item.entry) : currentResults();
   const bannerSlot = document.getElementById("seichi-map-banner");
   if (bannerSlot) {
-    bannerSlot.replaceChildren(filterBanner({ where: "map" }));
+    bannerSlot.replaceChildren(fromNear ? nearMapBanner(nearList) : filterBanner({ where: "map" }));
     // 【v438】近くの聖地の一覧から来たとき：同じ条件・同じ位置の一覧へ戻る（1回で）
     if (ui.mapFromNear && ui.near.base) {
       bannerSlot.prepend(
@@ -2021,7 +2060,10 @@ async function renderMapPanel() {
     }
   }
   const scopeSlot = document.getElementById("seichi-map-scope-slot");
-  if (scopeSlot) {
+  if (scopeSlot && fromNear) {
+    // 【v438 UX 直し I-04】近くの一覧から来た地図：［すべて・国内・海外］（全部の場所の数）は出さない。国内・海外は一覧の絞り込みと上の帯の条件
+    scopeSlot.replaceChildren();
+  } else if (scopeSlot) {
     const scopeCounts = countByScope(results);
     scopeSlot.replaceChildren();
     put(
@@ -2031,7 +2073,11 @@ async function renderMapPanel() {
     );
   }
   const unknownNote = document.getElementById("seichi-map-unknown");
-  if (unknownNote) {
+  if (unknownNote && fromNear) {
+    // 近くの一覧は、位置の分からない場所・訪問をおすすめしない場所を初めから入れない（一覧の下の説明と同じ）
+    unknownNote.hidden = true;
+    unknownNote.replaceChildren();
+  } else if (unknownNote) {
     // 【v437】前は「位置の詳細が分からない 14か所」「自由に入れるとは限らない 11か所」を別々の文で書き、
     // データの集計の「位置不明 20」（訪問をおすすめしない場所 6か所を含む）と数が合わないように見えた。
     // 今は合計（地図にピンが無い場所）を先に書き、内訳が足し算で合うようにする（NOTES の 2）
@@ -2089,6 +2135,29 @@ async function renderMapPanel() {
     if (ui.origin) ui.map.showUserPosition(ui.origin);
     else if (ui.mapStartPosition) ui.map.showUserPosition(ui.mapStartPosition, { center: false });
   }
+}
+
+// 【v438 UX 直し I-04】近くの聖地の一覧から来た地図の帯：何を出しているか（一覧と同じ数・同じ条件）と、全部を出すボタン
+function nearMapBanner(list) {
+  const base = ui.near.base;
+  const labels = [...describeSeichiFilters(ui.filters, ui.index), ui.near.maxKm > 0 ? `直線 ${ui.near.maxKm}km 以内` : "", ui.near.visitOkOnly ? "一般に訪問できる場所だけ" : ""].filter(Boolean);
+  return h(
+    "div",
+    { class: "seichi-filter-banner is-near", role: "status", dataset: { filterBanner: "map-near" }, id: "seichi-map-near-banner" },
+    h("p", { class: "seichi-filter-banner-count" }, h("b", { text: `${list.items.length}か所` }), `　近くの聖地の一覧と同じ場所（${base.kind === "here" ? "現在地" : base.label}から近い順）`),
+    labels.length ? h("p", { class: "seichi-filter-banner-conditions" }, labels.map((label) => h("span", { class: "seichi-filter-chip", text: label }))) : null,
+    h("button", {
+      class: "seichi-text-button seichi-map-show-all",
+      type: "button",
+      id: "seichi-map-show-all",
+      text: "すべての聖地を地図に出す",
+      onclick: () => {
+        ui.callbacks.playClickSound?.();
+        ui.mapNearShowAll = true; // ［近くの聖地の一覧へ］は残す
+        renderMapPanel();
+      },
+    }),
+  );
 }
 
 // 【v437 海外】地図をどこへ動かすか：

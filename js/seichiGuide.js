@@ -110,22 +110,25 @@ function realVisual(stepId, sample) {
   const box = document.createElement("div");
   box.className = `seichi-guide-real seichi-guide-real--${stepId}`;
   if (stepId === "search") {
+    // 【v438 UX 直し I-05】本文（［近くの聖地を探す］で近い順に）と同じ流れ：近くの聖地 → 場所を選ぶ ＋ ほかの探し方。
+    // 前は「MV を選ぶ → 撮影地を選ぶ → 地図を見る」で本文と合わなかった。地図の画像は2枚目（行く）だけにして、1枚目は軽く
     const row = document.createElement("div");
     row.className = "seichi-guide-real-row";
     const first = document.createElement("span");
     first.className = "seichi-guide-real-cell";
-    first.append(guideThumb(sample, "MV"), caption("MV を選ぶ"));
+    const near = fakeButton("◎ 近くの聖地を探す", "is-near");
+    first.append(near, caption("今いる所から近い順"));
     const arrow = document.createElement("span");
     arrow.className = "seichi-guide-arrow";
     arrow.textContent = "→";
     const second = document.createElement("span");
     second.className = "seichi-guide-real-cell seichi-guide-real-cell--wide";
-    second.append(miniCard(sample, `MV ${sample.timeLabel} 付近`), caption("撮影地を選ぶ"));
+    second.append(miniCard(sample, `MV ${sample.timeLabel} 付近`), caption("場所を選ぶ"));
     row.append(first, arrow, second);
-    const third = document.createElement("span");
-    third.className = "seichi-guide-real-cell";
-    third.append(guideMap(sample, { height: 96 }), caption("地図を見る"));
-    box.append(row, third);
+    const others = document.createElement("div");
+    others.className = "seichi-guide-fake-actions";
+    others.append(fakeButton("MV・作品"), fakeButton("メンバー"), fakeButton("地域"), fakeButton("名前で検索"));
+    box.append(row, others, caption("ほかの探し方"));
   } else if (stepId === "go") {
     box.append(guideMap(sample, { zoom: 13, height: 110 }));
     const actions = document.createElement("div");
@@ -180,8 +183,8 @@ const STEP_ART = {
   search: `
     <rect x="4" y="8" width="232" height="124" rx="16" fill="#f4efff"/>
     <rect x="12" y="22" width="62" height="64" rx="10" fill="#fff" stroke="#e3d4f7" stroke-width="2"/>
-    <rect x="18" y="28" width="50" height="30" rx="6" fill="#d6336c"/>
-    <path d="M38 37v12l10-6Z" fill="#fff"/>
+    <circle cx="43" cy="43" r="13" fill="#d6336c"/>
+    <circle cx="43" cy="43" r="7" stroke="#fff" stroke-width="2.2" fill="none"/><circle cx="43" cy="43" r="2.4" fill="#fff"/>
     <rect x="18" y="64" width="40" height="6" rx="3" fill="#4a2e42" opacity=".7"/>
     <rect x="18" y="74" width="28" height="5" rx="2.5" fill="#d9c3d0"/>
     <path d="M78 54h10M84 49l5 5-5 5" stroke="#ff4f96" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
@@ -195,9 +198,9 @@ const STEP_ART = {
     <path d="M172 70c20-6 30 6 60-6" stroke="#fff" stroke-width="5" fill="none"/>
     <path d="M196 22c4 22-6 40 4 64" stroke="#fff" stroke-width="4" fill="none"/>
     <path d="M214 58s-8-7-8-13a8 8 0 0 1 16 0c0 6-8 13-8 13Z" fill="#ff4f96"/><circle cx="214" cy="45" r="3" fill="#fff"/>
-    <text x="43" y="106" text-anchor="middle" font-size="11" font-weight="800" fill="#6a2f86">MV を選ぶ</text>
-    <text x="123" y="106" text-anchor="middle" font-size="11" font-weight="800" fill="#6a2f86">撮影地を選ぶ</text>
-    <text x="202" y="106" text-anchor="middle" font-size="11" font-weight="800" fill="#6a2f86">地図を見る</text>
+    <text x="43" y="106" text-anchor="middle" font-size="11" font-weight="800" fill="#6a2f86">近くの聖地</text>
+    <text x="123" y="106" text-anchor="middle" font-size="11" font-weight="800" fill="#6a2f86">場所を選ぶ</text>
+    <text x="202" y="106" text-anchor="middle" font-size="11" font-weight="800" fill="#6a2f86">地図でも</text>
     <rect x="40" y="114" width="160" height="12" rx="6" fill="#fff"/>
     <circle cx="50" cy="120" r="3.5" stroke="#ff4f96" stroke-width="1.6" fill="none"/><path d="m52.5 122.5 2.5 2.5" stroke="#ff4f96" stroke-width="1.6" stroke-linecap="round"/>
     <rect x="60" y="117" width="96" height="5" rx="2.5" fill="#ead9e4"/>`,
@@ -253,7 +256,7 @@ export const SEICHI_GUIDE_STEPS = [
       ["この場面を再現する", "場所のページ・［動画の場面を再現する］"],
       ["アルバム・バックアップ", "［マイ巡礼］のタブ"],
     ],
-    go: { action: "start", label: "検索してみる" },
+    go: { action: "near", label: "近くの聖地を探す" },
   },
   {
     id: "go",

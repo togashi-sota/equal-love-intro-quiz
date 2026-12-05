@@ -55,10 +55,13 @@ export function initSeichiEntry(d) {
     openSeichiFromHome({ view: "works" });
   });
   // 【v438】近くの聖地（現在地から近い順の写真つきの一覧）へ直接（押したときだけ現在地を1回使う。保存・送信しない）
-  d.elements.homeNearLink?.addEventListener("click", () => {
-    d.playClickSound?.();
-    openSeichiFromHome({ view: "near" });
-  });
+  // 【v438 UX 直し I-03】ホームの上の小さな行の［近くの聖地］（homeQuickNearLink）も同じ行き先
+  [d.elements.homeNearLink, d.elements.homeQuickNearLink].forEach((link) =>
+    link?.addEventListener("click", () => {
+      d.playClickSound?.();
+      openSeichiFromHome({ view: "near" });
+    }),
+  );
   d.elements.homeMyLink?.addEventListener("click", () => {
     d.playClickSound?.();
     openSeichiFromHome({ tab: "my" });
@@ -72,8 +75,10 @@ export function initSeichiEntry(d) {
   });
 
   // 端末の「戻る・進む」などで、読み込む前に聖地巡礼の画面が出たとき：読み込んでトップを開く
+  // 【v438 UX 直し I-05】ホームの入口・ほかの画面からの入口が読み込みを始めたあとは何もしない（前は、入口が画面を移した瞬間に
+  //   ここからも行き先なしで開き直し、近くの聖地などへ直接来たのに「初めての使い方」がかぶっていた）
   d.onScreenChange?.((screenName) => {
-    if (!modules && SEICHI_SCREEN_NAMES.has(screenName)) openSeichiFromHome();
+    if (!modules && !loadPromise && SEICHI_SCREEN_NAMES.has(screenName)) openSeichiFromHome();
   });
 
   handleShareLinkAtStartup();
@@ -121,6 +126,11 @@ export function loadSeichiModules() {
   return loadPromise;
 }
 
+// 読み込みを始めるだけ（失敗は、このあと await する側が受け取る。ここでは未処理の失敗にしない）
+function startLoading() {
+  loadSeichiModules().catch(() => {});
+}
+
 export function isSeichiLoaded() {
   return modules !== null;
 }
@@ -130,6 +140,7 @@ export function isSeichiLoaded() {
 export async function openSeichiFromHome(target = {}) {
   if (!deps) return false;
   if (!modules) {
+    startLoading(); // 画面を移す前に読み込みを始める（見張りが二重に開かないように）
     const current = deps.currentScreen ? deps.currentScreen() : document.body.dataset.screen;
     if (current !== "seichi") deps.navigate("seichi");
     showLoading();
@@ -149,6 +160,7 @@ export async function openSeichiFromHome(target = {}) {
 export async function openSeichiSpotFromOutside(spotId, { returnScreen = "start" } = {}) {
   if (!deps) return false;
   if (!modules) {
+    startLoading();
     deps.navigate("seichi");
     showLoading();
   }
@@ -174,6 +186,7 @@ export async function openSeichiSearchFromOutside(target = {}, { returnScreen = 
 async function openSeichiWith(open, retry) {
   if (!deps) return false;
   if (!modules) {
+    startLoading();
     deps.navigate("seichi");
     showLoading();
   }
