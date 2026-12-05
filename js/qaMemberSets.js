@@ -199,3 +199,33 @@ function answerMemberSetStrict(raw, { allowSingle = false } = {}) {
   }
   return null;
 }
+
+// 【R27】名前を挙げた2〜4人が「一緒に・2人で・そろって」出た記録（「莉沙と衣織が2人でWebモデルやったブランド」「大谷・佐々木・野口の3人そろって出てるCM」）：
+// 全員が入っている記録を探し、種類の言葉（CM・モデル・番組・舞台・アニメ）で絞る。「N人で」と人数を言ったら、ちょうどその人数の記録を先に使う
+const JOINT_WORD = /一緒|いっしょ|[2-4２-４二三四]人(で|そろって|揃って|とも)|ふたりで|そろって|揃って|共演|ともに|2人とも|二人とも/;
+const JOINT_KINDS = [
+  [/CM|コマーシャル|広告|キャンペーン/i, (record) => record.type === "commercial"],
+  [/モデル/, (record) => /モデル/.test(`${record.title} ${record.raw?.kind ?? ""} ${record.raw?.description ?? ""} ${record.raw?.role ?? ""}`)],
+  [/舞台|ミュージカル|朗読劇/, (record) => record.type === "stage"],
+  [/アニメ|声優|声で|声の/, (record) => record.type === "voice"],
+  [/番組|ラジオ|テレビ|レギュラー/, (record) => record.type === "activity" && /番組|ラジオ|テレビ|TV|レギュラー|MC/i.test(`${record.title} ${record.raw?.kind ?? ""} ${record.raw?.category ?? ""}`)],
+];
+export function answerJointRecords(rawText, memberIds) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  if (memberIds.length < 2 || memberIds.length > 4 || !JOINT_WORD.test(raw)) return null;
+  if (!/何|どこ|どれ|ある|教えて|って[？?]?$|は[？?]?$/.test(raw)) return null;
+  const kind = JOINT_KINDS.find(([pattern]) => pattern.test(raw));
+  if (!kind && !/仕事|活動|記録|ブランド|企業|会社/.test(raw)) return null;
+  // 2人の CM・舞台・アニメは、今までの読み方（2つの質問に分けて両方に共通するもの）に任せる（種類の絞り方がくわしい）
+  if (memberIds.length === 2 && kind && !/モデル|番組|ラジオ|テレビ|レギュラー/.test(kind[0].source.split("|")[0])) return null;
+  let records = qaRecords().filter((record) => record.memberIds && memberIds.every((id) => record.memberIds.includes(id)));
+  if (kind) records = records.filter((record) => kind[1](record));
+  if (!records.length) return null;
+  const stated = /([2-4２-４二三四])人(で|そろって|揃って|とも)/.exec(raw)?.[1];
+  const count = stated ? Number(String(stated).normalize("NFKC").replace(/[二三四]/, (c) => "二三四".indexOf(c) + 2)) : null;
+  if (count === memberIds.length && records.some((record) => record.memberIds.length === count)) records = records.filter((record) => record.memberIds.length === count);
+  const names = memberIds.map(nameOf).join("・");
+  const titles = [...new Set(records.map((record) => record.title))].slice(0, 6);
+  return { ...base, intent: "memberJointRecords", text: `${names}が一緒に出ている記録は、${titles.map((title) => `「${title}」`).join("・")}です。`, details: records.slice(0, 6).map((record) => `${record.title}（${record.memberIds.map(nameOf).join("・")}）`), refs: records.slice(0, 6).map((record) => ({ type: REF_TYPE[record.type] ?? "activity", id: record.id })), sourceRecords: sourcesOf({ records }) };
+}
+

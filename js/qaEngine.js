@@ -94,8 +94,8 @@ import { buildQaActions, answerNavigationRequest } from "./qaActions.js";
 import { deriveAnswerSources } from "./qaSources.js";
 import { answerStatusQuestion, readStatusAsk, statusLeadForRefs } from "./qaStatus.js";
 import { answerSeichiQuestion, resolvePlacePointer } from "./qaSeichiAsk.js";
-import { answerMemberCommon } from "./qaMemberCommon.js";
-import { answerMemberSetQuestion } from "./qaMemberSets.js";
+import { answerMemberCommon, answerMemberGroups } from "./qaMemberCommon.js";
+import { answerMemberSetQuestion, answerJointRecords } from "./qaMemberSets.js";
 import { findClausePivots, resolveClauseChain, askedKindOfPivots, providesKind } from "./qaClauseChain.js";
 import { answerLiveFact } from "./qaRecords.js";
 import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList, answerSongPositionPerformances } from "./qaSetlistRel.js";
@@ -5177,6 +5177,22 @@ export function answerQuestion(text, options = {}) {
         answer = result(common.status, common.intent, { ...common, guarded: true });
         if (!original.memberIds.length) contextNote = pointsPair ? "前の答えの2人について答えています。" : "前の答えの人について答えています。";
         framedRoute = "memberCommon";
+      }
+    }
+    // 【R27】名前を挙げた人たちが一緒に出た記録（「莉沙と衣織が2人でWebモデルやったブランド」）
+    if (!answer && original.memberIds.length >= 2 && !original.songIds.length) {
+      const joint = answerJointRecords(original.raw, original.memberIds);
+      if (joint) {
+        answer = result(joint.status, joint.intent, { ...joint, guarded: true });
+        framedRoute = "jointRecords";
+      }
+    }
+    // 【R27】名前を挙げずに「同じ（性質）のメンバー同士」：今のメンバーを性質の値で分けた組（js/qaMemberCommon.js）
+    if (!answer && !original.memberIds.length && !original.songIds.length && !/^(じゃあ|では)?[、,\s]*(その|この|それ|さっき)/.test(original.raw.normalize("NFKC"))) {
+      const grouped = answerMemberGroups(original.raw, { inDialog: Boolean(conversation?.dialog?.turns?.length) });
+      if (grouped) {
+        answer = result(grouped.status, grouped.intent, { ...grouped, guarded: true });
+        framedRoute = "memberGroups";
       }
     }
     // 【R25】記録（CM・企業コラボ・個人活動・舞台・声優）で人を集める集合：和（AかBのどちらか）・積（AにもBにも）・差（Aのうち、Bには入っていない）・
