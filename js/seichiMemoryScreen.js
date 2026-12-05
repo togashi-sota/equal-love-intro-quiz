@@ -209,7 +209,9 @@ async function saveFilesToMemory(api, { memoryId, files, onProgress = () => {} }
 function failedText(result) {
   const generic = photoStoreErrorText(null);
   const reasons = [...new Set(result.failed)].filter((reason) => reason !== generic).join(" ");
-  return `写真 ${result.total}枚を保存できませんでした。${reasons}マイ巡礼には何も追加していません。もう一度お試しください。`;
+  // 【v438 再テスト N-2】この画面では保存できない（プライベートブラウズなど。理由に「何度押しても同じ」）ときは「もう一度お試しください」と言わない
+  const retry = reasons.includes("何度押しても同じ") ? "選んだ写真は、スマホの写真アプリにそのまま残っています。" : "もう一度お試しください。";
+  return `写真 ${result.total}枚を保存できませんでした。${reasons}マイ巡礼には何も追加していません。${retry}`;
 }
 
 function resultText(result, total) {

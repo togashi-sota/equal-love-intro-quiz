@@ -209,7 +209,9 @@ export function answerSeichiQuestion(rawText, { songIds = [], memberIds = [], ex
     // 【v438 I-19】曲名にかぎかっこが付いている曲（「ドライブ デート 都内」）は、かぎかっこを重ねない
     const lines = spots.slice(0, 8).map((spot) => `${spot.name}（${spot.kind}${spot.songIds.length ? `・MV：${spot.songIds.map((id) => quoteTitle(SONG_BY_ID.get(id)?.title)).join("")}` : ""}）`);
     const lead = nearPref ? `${nearPref}の聖地は、聖地巡礼に${spots.length}か所あります（「${nearWord}の近く」は${nearPref}の中で探しています）` : `${label}の近くの聖地は、聖地巡礼に${spots.length}か所あります`;
-    return { status: "answer", intent: "seichiNear", text: `${lead}：${lines.join("・")}${spots.length > 8 ? " など" : ""}。`, details: spots.slice(0, 12).map((spot) => `${spot.name}（${spot.prefecture}${spot.city}）`), refs: spots.slice(0, 6).map((spot) => ({ type: "spot", id: spot.spotId })), spotIds: spots.map((spot) => spot.spotId), seichiQuery: nearPref ? null : nearWord ?? null, seichiArea: nearPref, sourceRecords: spots.slice(0, 6).map((spot) => ({ file: "js/data/seichiSpots.js", key: spot.spotId })), ...base };
+    // 【v438 再テスト N-3】下の一覧は最大12か所だけ。全部の数と合わないように見えないよう、一部だけ出していることを書く
+    const partNote = spots.length > 12 ? `下には12か所だけ出しています。全部は${nearPref ? `［${nearPref}の聖地をさがす］` : "聖地巡礼の画面"}から見られます。` : "";
+    return { status: "answer", intent: "seichiNear", text: `${lead}：${lines.join("・")}${spots.length > 8 ? " など" : ""}。${partNote}`, details: spots.slice(0, 12).map((spot) => `${spot.name}（${spot.prefecture}${spot.city}）`), refs: spots.slice(0, 6).map((spot) => ({ type: "spot", id: spot.spotId })), spotIds: spots.map((spot) => spot.spotId), seichiQuery: nearPref ? null : nearWord ?? null, seichiArea: nearPref, sourceRecords: spots.slice(0, 6).map((spot) => ({ file: "js/data/seichiSpots.js", key: spot.spotId })), ...base };
   }
   // 曲を聞いているときは、MV の曲がある場所だけ（同じ名前のライブ会場などは外す）
   if (spots.some((spot) => spot.songIds.length)) spots = spots.filter((spot) => spot.songIds.length);

@@ -1686,7 +1686,7 @@ function buildSaveForm({ spotId, images, title, onSaved }) {
   const visitSelect = h("select", { class: "seichi-select", id: "seichi-photo-save-visit" });
   // 【v438 UX 直し I-12】前は最初の値が「訪問の記録につなげない」で、撮れば行った記録になると思う人が迷った。
   //   自動で行った記録は付けない（あとで家で保存する人もいるため）。言葉を「付けない（保存のあとでも付けられる）」に
-  put(visitSelect, h("option", { value: "", text: "付けない（あとでも付けられます）" }));
+  put(visitSelect, h("option", { value: "", text: "付けない（あとでも可）" }));
   visits.forEach((visit) => put(visitSelect, h("option", { value: visit.visitId, text: `${formatDate(visit.date)}の訪問${visit.method === "gps" ? "（GPS）" : ""}` })));
   put(visitSelect, h("option", { value: "new", text: "この日の訪問として新しく記録する" }));
   const matchDate = () => {
@@ -1723,7 +1723,13 @@ function buildSaveForm({ spotId, images, title, onSaved }) {
         button.disabled = false;
         status.className = "seichi-inline-message is-warn";
         status.textContent = photoStoreErrorText(error);
-        if (error?.code === "unavailable") import("./photoExport.js").then((m) => m.attachPhoneSaveFallback(status, images.blob, "seichi-photo-save-fallback")); // 【v438 I-22・uxfix-other】この画面では保存できないとき、スマホへ渡すボタン（共通の部品）
+        // 【v438 再テスト N-1】失敗の文と［スマホに保存］は保存のボタンの下（小さい画面では画面の外）に出るので、見える所まで動かす
+        const reveal = (element) => element?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+        if (error?.code === "unavailable") {
+          import("./photoExport.js").then((m) => reveal(m.attachPhoneSaveFallback(status, images.blob, "seichi-photo-save-fallback") ?? status)); // 【v438 I-22・uxfix-other】この画面では保存できないとき、スマホへ渡すボタン（共通の部品）
+        } else {
+          reveal(status);
+        }
       }
     },
   });

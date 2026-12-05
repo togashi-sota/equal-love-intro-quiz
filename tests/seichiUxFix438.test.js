@@ -372,7 +372,7 @@ async function runSaveFlowUxTests() {
     setFileInput(content.querySelector("#seichi-save-file"), await dummyJpeg());
     await waitFor(() => content.querySelector("#seichi-photo-save-button"));
     const visitSelect = content.querySelector("#seichi-photo-save-visit");
-    assertEqual([visitSelect.value, visitSelect.options[0].textContent, visitSelect.closest("label").textContent.startsWith("行った記録（任意）")], ["", "付けない（あとでも付けられます）", true], "I-12：保存のフォームの行った記録の言葉（自動では付けない）");
+    assertEqual([visitSelect.value, visitSelect.options[0].textContent, visitSelect.closest("label").textContent.startsWith("行った記録（任意）")], ["", "付けない（あとでも可）", true], "I-12：保存のフォームの行った記録の言葉（自動では付けない）");
     content.querySelector("#seichi-photo-save-button").click();
     await waitFor(() => content.querySelector("#seichi-save-done"));
     const nextTexts = [...content.querySelectorAll(".seichi-save-next button")].map((button) => button.textContent);
