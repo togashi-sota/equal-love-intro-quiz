@@ -412,10 +412,11 @@ export const TV_VARIETY_RECORDS = [
   {"id":"tv-2017-09-16-93","date":"2017-09-16","program":"この指と～まれ！","station":"フジテレビ","stationFilter":"cx","form":"group","memberIds":[],"officialUrls":["https://equal-love.jp/schedule/detail/93"],"programUrls":["http://www.fujitv.co.jp/konoyubi/"],"checkedDate":"2026-10-31"},
 ];
 // レギュラー番組・冠番組（別枠。一覧の本体には入れない）。firstDate〜lastDate は公式サイトに告知があった期間（番組の正式な放送期間ではない）
+// 【2026-12-05 v438】確認日を 2026-12-05 にしたのに合わせ、公式 SCHEDULE で 12/5 までの告知を数え直した：キミはもっと（11/10・11/24 の2回）、げーみんぐ（10/10〜11/28 の6回）。プロ野球ニュースは 10/22 が最後のまま
 export const TV_VARIETY_REGULARS = [
-  {"program":"キミはもっと＝LOVEを愛せるか!!!","kind":"冠番組","memberIds":[],"firstDate":"2026-07-06","lastDate":"2026-10-27","officialScheduleCount":8},
+  {"program":"キミはもっと＝LOVEを愛せるか!!!","kind":"冠番組","memberIds":[],"firstDate":"2026-07-06","lastDate":"2026-11-24","officialScheduleCount":10},
   {"program":"プロ野球ニュース","kind":"MC","memberIds":["takiwaki-shoko","yamamoto-anna"],"firstDate":"2026-04-02","lastDate":"2026-10-22","officialScheduleCount":26},
-  {"program":"アイ＝ラブ！げーみんぐ","kind":"レギュラー","memberIds":["otani-emiri","oba-hana","saito-kiara","sasaki-maika","morohashi-sana"],"firstDate":"2022-10-08","lastDate":"2026-09-26","officialScheduleCount":176},
+  {"program":"アイ＝ラブ！げーみんぐ","kind":"レギュラー","memberIds":["otani-emiri","oba-hana","saito-kiara","sasaki-maika","morohashi-sana"],"firstDate":"2022-10-08","lastDate":"2026-11-28","officialScheduleCount":182},
   {"program":"Trailblazers～次なる日本の革新者たち～","kind":"ナビゲーター","memberIds":["sasaki-maika"],"firstDate":"2025-04-25","lastDate":"2026-06-07","officialScheduleCount":15},
   {"program":"魅せます！とちブラ ～とちぎブランド・ぶらり～","kind":"レギュラー","memberIds":["saito-kiara"],"firstDate":"2024-02-10","lastDate":"2026-04-18","officialScheduleCount":12},
   {"program":"丸ごと！好奇心♥知っとる!?","kind":"繰り返しの出演","memberIds":["yamamoto-anna"],"firstDate":"2025-07-04","lastDate":"2026-03-27","officialScheduleCount":3},

@@ -159,7 +159,10 @@ function runHopAndDateTests() {
   assertEqual(venue.status === "answer" && venue.text.includes("代々木"), true, "R23 2段：〜した年の周年記念コンサート");
   const releaseGap = askFlow(["5周年コンサートのオープニング曲は？", "その時点で、その曲の発売まで何日あった？"]);
   assertEqual(releaseGap[1].status === "answer" && releaseGap[1].text.includes("3日前"), true, "R23 日の差：前の答えの日と、話の曲の発売日");
-  const notYet = askOne("ベストアーティスト2026で＝LOVEが披露した曲名は？");
+  // 【2026-12-05 v438】ベストアーティスト 2026（11/28）の記録を公式の出演告知で足したので、2026 は答えられる。記録の無い年（2020）で「ほかの年の曲で答えない」を確かめる
+  const has2026 = askOne("ベストアーティスト2026で＝LOVEが披露した曲名は？");
+  assertEqual(has2026.status === "answer" && has2026.text.includes("恋、はじめました。"), true, "R23 番組の年：記録のある年はその年の曲で答える");
+  const notYet = askOne("ベストアーティスト2020で＝LOVEが披露した曲名は？");
   assertEqual(notYet.status, "notFound", "R23 番組の年：聞かれた年の記録が無ければ、ほかの年の曲で答えない");
   assertEqual(askOne("東京ドームで新曲やるかな").status, "refuse", "R23 予想：これからの披露の予想は答えない");
   assertEqual(askOne("髙松瞳の好きな映画は？").status, "notFound", "R23 近い別の情報：好きな映画を、出演した映画で答えない");
