@@ -105,6 +105,7 @@ const ui = {
   save: null, // 写真を撮る・保存するの途中の状態（{ spotId, images, saved, message, loading }）
   refreshBackupSummary: null, // バックアップの画面の「入るもの」を数え直す（復元のあと）
   frame: null, // 【フォトスタジオ】フレームで飾っている途中（{ editor, decoded, refDecoded }）
+  keepCompareForStudio: false, // 【v437 仕上げ】［フォトスタジオで飾る］で出ている間、比べている2枚をメモリーに残す
 };
 
 function emptyCompare(spotId) {
@@ -175,10 +176,20 @@ export function initSeichiPhotoScreen(ctx) {
         ui.away = false;
         renderTop();
       }
+      ui.keepCompareForStudio = false;
       return;
     }
     ui.away = true;
-    clearCompareMemory();
+    // 【v437 仕上げ】［フォトスタジオで飾る］でフォトスタジオへ行っている間だけ、比べている2枚をメモリーの中に残す
+    // （端末には保存しない。参考写真は今までどおり保存も送信もしない）。［戻る］で帰ると同じ2枚のまま。
+    // フォトスタジオからほかの画面へ移ったら、今までどおり忘れる
+    if (screenName === "photoStudio" && ui.keepCompareForStudio && ui.compare) {
+      closeOverlayCamera("leave");
+      closeCompareZoom();
+    } else {
+      ui.keepCompareForStudio = false;
+      clearCompareMemory();
+    }
     clearFrameSession();
     ui.save = null; // 保存の途中の写真も手放す（メモリーを早めに空ける）
     releaseUrls();
@@ -289,6 +300,10 @@ function renderSave(args) {
   const spotId = args?.spotId ?? null;
   const content = ui.ctx.elements.content;
   const spot = spotOf(spotId);
+  if (isNoVisitPlace(spot)) {
+    renderNoVisitNotice(content, spot, spotId);
+    return;
+  }
   // アルバム・比べるから［戻る］で戻ったときは、保存できた状態のまま（同じ場所なら）
   if (!(ui.save && ui.save.spotId === spotId)) ui.save = { spotId, images: null, saved: null, message: "", loading: false };
   put(
@@ -427,8 +442,32 @@ function renderSaveStep() {
 // 写真再現
 // ======================================================================
 
+// 【v437 仕上げ】訪問をおすすめしない場所（学校など。詳細の注意は「訪問・撮影はしないでください」）では、
+// 比べる・場面の再現・撮る の案内を出さない（ほかの画面・古いリンクから来ても）。場所の詳細とアルバムへは行ける
+function isNoVisitPlace(spot) {
+  return spot?.visit === "no-visit";
+}
+
+function renderNoVisitNotice(content, spot, spotId) {
+  put(
+    content,
+    spotHeader(spot, spotId),
+    h(
+      "div",
+      { class: "seichi-banner seichi-banner--warn", role: "note", id: "seichi-photo-no-visit" },
+      h("b", { text: "訪問はおすすめしません" }),
+      h("p", { text: "一般の人が自由に入れるとは限らない場所のため、この場所での撮影・場面の再現の案内は出していません。作品の情報と公式の動画は、場所の詳細で見られます。" }),
+    ),
+  );
+}
+
 function renderCompare(args) {
   const spotId = args?.spotId ?? null;
+  if (isNoVisitPlace(spotOf(spotId))) {
+    clearCompareMemory();
+    renderNoVisitNotice(ui.ctx.elements.content, spotOf(spotId), spotId);
+    return;
+  }
   if (!ui.compare || ui.compare.spotId !== spotId) {
     clearCompareMemory();
     ui.compare = emptyCompare(spotId);
@@ -1271,12 +1310,15 @@ async function decorateMine(state) {
   if (entry && typeof entry.openPhotoStudio === "function" && entry.PHOTO_STUDIO_CREATE_READY === true) {
     const photoId = await quickSaveMine(state);
     if (photoId && ui.compare === state) {
+      // 【v437 仕上げ】フォトスタジオから戻ったとき、比べる画面が空にならないように（メモリーの中だけ。initSeichiPhotoScreen を参照）
+      ui.keepCompareForStudio = true;
       try {
         const opened = await entry.openPhotoStudio("create", { source: "seichi", template: "seichi-card", photo: { kind: "seichi-photo", id: photoId }, fields: studioFieldsFor(state) });
         if (opened !== false) return;
       } catch {
         // 開けなかったときは、今までの動きへ
       }
+      ui.keepCompareForStudio = false;
     }
     if (ui.compare !== state) return;
   }

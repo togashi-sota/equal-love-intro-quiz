@@ -674,9 +674,18 @@ export const SEICHI_SCENE_KIND_GROUPS = [
 ];
 export const DEFAULT_SCENE_FILTERS = Object.freeze({ timeOnly: false, visitOk: false, kind: "all", status: "all", region: "", difficulty: "all" });
 
+// 【v437 仕上げ】訪問をおすすめしない場所（visit: no-visit。学校の構内・結婚式場など）。
+// 詳細の注意は「訪問・撮影はしないでください」なので、その場所へ行って撮ることを促すもの（場面の再現・参考写真と比べる・
+// 写真を撮る・行きたい・撮り方の案内）は出さない。作品の情報・公式の動画を見ることはよい
+export function isNoVisitSpot(spot) {
+  return spot?.visit === "no-visit";
+}
+
 export function buildSceneList(index) {
   const scenes = [];
   index.entries.forEach((entry) => {
+    // 訪問をおすすめしない場所の場面は「場面を再現する」に並べない（場所のページ・MV 図鑑では作品の情報として見られる）
+    if (isNoVisitSpot(entry.spot)) return;
     entry.appearances.forEach((appearance) => {
       const videoId = youtubeVideoIdOf(appearance.url);
       const postUrl = appearance.post?.url ?? null;

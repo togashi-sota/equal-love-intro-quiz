@@ -3550,6 +3550,12 @@
 .seichi-spot-actions {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+/* 【v437 仕上げ】訪問をおすすめしない場所：［行きたい］［写真を撮る・保存］を出さないので、残ったボタン（2〜3つ）で1行を埋める */
+.seichi-spot-actions.is-no-visit {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
 .seichi-action {
   display: flex;
   flex-direction: column;
@@ -5152,6 +5158,10 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+/* 【v437 仕上げ】最初は閉じる（地域・作品・日付のどれかを押したときだけ開く） */
+.seichi-review-body[hidden] {
+  display: none;
 }
 .seichi-review-summary {
   display: grid;

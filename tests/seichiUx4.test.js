@@ -648,7 +648,10 @@ async function runDepthTests() {
     spotBack.click();
     main.querySelector('[data-seichi-tab="my"]').click();
     const chiba = () => main.querySelector('#seichi-review-regions .seichi-review-pref[data-prefecture="千葉県"]');
-    assertEqual([main.querySelector("#seichi-review-summary")?.textContent.includes(`1 / ${visitable.length}`), chiba()?.querySelector(".seichi-review-count")?.textContent.startsWith("1 / ")], [true, true], "マイ巡礼のふり返り（地域）：行った 1 / 全体。都道府県ごとにも");
+    // 【v437 仕上げ】最初は「行った 1 / 全体」の帯だけ。［地域ごと］を押すと開く
+    assertEqual([main.querySelector("#seichi-review-summary")?.textContent.includes(`1 / ${visitable.length}`), Boolean(chiba()), main.querySelector("#seichi-review-body")?.hidden], [true, false, true], "マイ巡礼のふり返り：最初は行った 1 / 全体の帯だけ（地域・作品・日付は閉じている）");
+    main.querySelector('#seichi-review-tabs [data-review="region"]').click();
+    assertEqual([chiba()?.querySelector(".seichi-review-count")?.textContent.startsWith("1 / "), main.querySelector("#seichi-review-body")?.hidden], [true, false], "マイ巡礼のふり返り（地域）：押すと開く。都道府県ごとにも");
     // 都道府県を押す → その一覧 → ［戻る］でマイ巡礼へ
     chiba().click();
     assertEqual([getSeichiUiStateForTest().tab, getSeichiUiStateForTest().view, getSeichiUiStateForTest().filters.prefecture], ["search", "results", "千葉県"], "都道府県を押すと、その聖地の一覧");
