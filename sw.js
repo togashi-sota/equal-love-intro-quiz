@@ -38,8 +38,8 @@ const APP_SHELL_FILES = [
   "./assets/images/guide/datapack-iphone-step2-save-to-files.png",
   "./assets/images/guide/datapack-iphone-step3-recent-files.png",
   "./assets/images/guide/datapack-iphone-step4-open.png",
-  "./assets/images/guide/datapack-android-step-zip-preview.png",
-  "./assets/images/guide/datapack-android-step-recent-files.png",
+  "./assets/images/guide/datapack-android-step-zip-preview.webp",
+  "./assets/images/guide/datapack-android-step-recent-files.webp",
   // 【2026-10-30追加】新しいライブコールの曲のページ：3つのモードのカードの見本（本物の画面をダミーの文字で撮ったもの）
   "./assets/images/live-call-previews/sheet.webp",
   "./assets/images/live-call-previews/live.webp",
@@ -265,6 +265,7 @@ const APP_SHELL_FILES = [
   // 【R11-qa】質問AI（オフラインでも答えられるように）
   "./css/qa.css",
   "./js/qaScreen.js",
+  "./js/qaEntry.js", // 【2026-12-05 v438 軽さ】質問AI の入口（画面の部品は押したときに読む。オフラインでも開けるよう、ここに入れる）
   // 【2026-12-03】質問AI の答えの見せ方（まず答え・見える注意・詳しく見る）
   "./js/qaAnswerView.js",
   // 【2026-12-03】質問AI のマイク入力（声を文字にして入力欄に入れるだけ）
@@ -585,8 +586,14 @@ self.addEventListener("install", (event) => {
     // 【2026-10-23追加】GitHub Pages は各ファイルを max-age=600（10分）でブラウザにキャッシュさせるため、
     // 更新直前に開いていた端末では、新しい版のキャッシュに「10分以内に取得した古いJS」が混ざることがあった
     // （実際に公開直後の確認で古い presencePayloads.js が使われた）。cache:"reload" で必ずサーバーから取り直す。
+    // 【2026-12-05 v438 軽さ（4G・5G）】"reload"（いつも全部を取り直す）から "no-cache"（いつもサーバーに確かめる）に変えた。
+    // 古い版が混ざらない点は同じ（どちらも毎回サーバーに確かめ、10分の max-age で古いものを使うことはない）。
+    // 違いは、ブラウザがすでに持っていて中身が変わっていないファイルは「変わっていない（304）」の短い返事だけで済むこと。
+    // 初めて開いたとき：ページがいま読んだ約 400 ファイルを、もう一度まるごと取り直していた → 確かめるだけになる。
+    // 新しい版に更新するとき：変わっていないファイルは取り直さない（ブラウザの HTTP キャッシュに残っていれば）。
+    // 測った数は v438 の性能の記録（perf/NOTES.md）
     caches.open(CACHE_NAME).then((cache) =>
-      cache.addAll(APP_SHELL_FILES.map((url) => new Request(url, { cache: "reload" })))
+      cache.addAll(APP_SHELL_FILES.map((url) => new Request(url, { cache: "no-cache" })))
     )
   );
 });

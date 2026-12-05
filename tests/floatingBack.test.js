@@ -130,7 +130,7 @@ export async function runFloatingBackTests() {
   const savedScreen = document.body.dataset.screen;
   const fixture = document.createElement("section");
   fixture.style.cssText = "position:fixed;left:0;top:-300px;width:300px;height:200px;opacity:0;pointer-events:none;";
-  fixture.innerHTML = '<div class="list-header"><button class="back-link" type="button">ホーム</button></div>';
+  fixture.innerHTML = '<div class="list-header"><button class="back-link" type="button">ホーム</button><div class="title-block"><p class="eyebrow-chip">X</p><h2>聖地巡礼する</h2></div></div>';
   document.body.appendChild(fixture);
   const backLink = fixture.querySelector(".back-link");
   let backClicks = 0;
@@ -151,7 +151,15 @@ export async function runFloatingBackTests() {
       [true, "false", 0, "ホーム"],
       "C: 出ている札は押せて読み上げの対象・文字は元の［戻る］と同じ"
     );
+    // 【v438】札の後ろの見出しの帯：札と一緒に出る・画面の名前・読み上げは札だけ
+    const bar = document.getElementById("floating-back-bar");
+    assertEqual(
+      [Boolean(bar), bar?.classList.contains("is-shown"), bar?.getAttribute("aria-hidden"), bar?.textContent],
+      [true, true, "true", "聖地巡礼する"],
+      "C: 札と一緒に見出しの帯が出る（画面の名前つき・帯は読み上げない）"
+    );
     button.click();
+    assertEqual(bar?.classList.contains("is-shown"), false, "C: 札を押して消えたら帯も消える");
     assertEqual(backClicks, 1, "C: 札を押すと元の［戻る］が1回だけ押される（戻る処理は今までのまま）");
     assertEqual(button.classList.contains("is-shown"), false, "C: 押したら札は消える");
     updateFloatingBack();
@@ -173,6 +181,7 @@ export async function runFloatingBackTests() {
     fixture.remove();
     updateFloatingBack();
     button.remove(); // テストのページ（css/homeRenewal.css を読まない）に札を残さない
+    document.getElementById("floating-back-bar")?.remove();
   }
 
   // ===== D. 配線 =====
@@ -187,6 +196,14 @@ export async function runFloatingBackTests() {
     [],
     "D: 安全領域の下・左・押しやすい高さ・モーダル（20）より奥・隠れている間は押せない"
   );
+  // 【v438】見出しの帯：安全領域から札の下まで・札より奥・隠れている間は押せない・画面の中へ動かすときは安全領域の分も下げる
+  const barBlock = homeCss.slice(homeCss.indexOf(".floating-back-bar {"), homeCss.indexOf(".floating-back-bar.is-shown {"));
+  assertEqual(
+    ["safe-area-inset-top", "z-index: 13", "visibility: hidden", "pointer-events: none", "backdrop-filter"].filter((text) => !barBlock.includes(text)),
+    [],
+    "D: 見出しの帯（安全領域を覆う・札の奥・隠れている間は押せない・すりガラス）"
+  );
+  assertEqual(/html \{\s*scroll-padding-top: env\(safe-area-inset-top, 0px\);/.test(homeCss), true, "D: 画面の中へ動かすとき、安全領域の分も下げる（帯の下に頭が来る）");
   assertEqual(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.floating-back \{/.test(homeCss), true, "D: 動き（ふわっと出る）は「視差効果を減らす」がオフのときだけ");
 
   // ===== E. Overture =====

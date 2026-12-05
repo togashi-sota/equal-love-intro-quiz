@@ -1043,3 +1043,29 @@
     padding: 6px 10px;
   }
 }
+
+/* 【2026-12-05 v438 軽さ】質問AI を押したときに読み込む間の表示と、読み込めなかったときの［もう一度読み込む］（js/qaEntry.js） */
+.qa-loading,
+.qa-load-error {
+  margin: 24px 4px 12px;
+  color: var(--color-text-sub, #6b5a73);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  text-align: center;
+}
+.qa-load-error {
+  color: #9a2b52;
+}
+.qa-load-retry {
+  display: block;
+  min-height: 44px;
+  margin: 0 auto;
+  padding: 0 20px;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-primary, #ff4f96);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
