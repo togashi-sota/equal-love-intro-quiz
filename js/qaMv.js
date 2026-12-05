@@ -23,6 +23,13 @@ export function mvPublishedAt(songId) {
   return entry && entry.mv === "official" && entry.publishedAt ? entry.publishedAt : null;
 }
 
+// 【R27】MV があるか（台帳で公式の MV がある："official"／公式の MV が無いと確かめた："none"／台帳に無い：null）
+export function mvStatusOf(songId) {
+  const entry = LEDGER_BY_SONG.get(songId);
+  if (!entry) return null;
+  return entry.mv === "official" ? "official" : entry.mv === "none" ? "none" : null;
+}
+
 const dateText = (iso) => {
   const [year, month, day] = String(iso).split("-").map(Number);
   return `${year}年${month}月${day}日`;
