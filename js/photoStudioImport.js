@@ -34,6 +34,8 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
     tags: cleanTags(fields.tags),
     favorite: fields.favorite === true,
   };
+  // 【v438】「すでにそのまま保存してある写真」の一覧は最初に1回だけ作る（1枚ごとに全作品を読まない）
+  const plainPhotoIds = await plainPhotoIdsOf(store);
   for (let index = 0; index < list.length; index += 1) {
     if (options.shouldStop?.()) {
       result.stopped = true;
@@ -52,7 +54,7 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
       }
       // 撮影日は元のファイルから（撮影データを消す前に）読む。読めなければ空
       const [taken, contentHash] = await Promise.all([readDate(file).catch(() => null), hash(file).catch(() => "")]);
-      if (contentHash && (await alreadySavedAsIs(store, contentHash))) {
+      if (contentHash && (await alreadySavedAsIs(store, contentHash, plainPhotoIds))) {
         result.skipped.push({ index, name, reason: "すでにアルバムにあります" });
         continue;
       }
@@ -63,6 +65,7 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
       );
       // 【v438】読み直して確かめてから「保存した」に数える（確かめられなければ失敗として知らせ、もう一度試せる）
       if (!(await isStored(store, work.workId))) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
+      work.photoIds?.forEach((id) => plainPhotoIds.add(id));
       result.saved.push(work.workId);
     } catch (error) {
       result.failed.push({ index, name, reason: failureText(error), file });
@@ -87,11 +90,17 @@ async function isStored(store, workId) {
   }
 }
 
-async function alreadySavedAsIs(store, contentHash) {
+async function plainPhotoIdsOf(store) {
+  try {
+    return new Set((await store.listWorks()).filter((work) => work.kind === "plain").flatMap((work) => work.photoIds ?? []));
+  } catch {
+    return new Set();
+  }
+}
+
+async function alreadySavedAsIs(store, contentHash, plainPhotoIds) {
   const photo = await store.findPhotoByHash?.(contentHash);
-  if (!photo) return false;
-  const works = await store.listWorks();
-  return works.some((work) => work.kind === "plain" && work.photoIds?.includes(photo.photoId));
+  return Boolean(photo && plainPhotoIds.has(photo.photoId));
 }
 
 function failureText(error) {

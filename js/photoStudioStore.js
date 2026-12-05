@@ -189,6 +189,9 @@ export function createMemoryStudioBackend() {
     async getByIndex(store, index, value) {
       return [...stores[store].values()].filter((record) => record[index] === value);
     },
+    async count(store) {
+      return stores[store].size;
+    },
     // ops：[{ store, put: record } ／ { store, delete: key }]。全部か、何もしないか
     async write(ops) {
       if (this.failWrites > 0) {
@@ -250,6 +253,8 @@ export async function openIndexedDbStudioBackend({ indexedDB = globalThis.indexe
     get: (store, key) => read(store, async (objectStore) => (await requestToPromise(objectStore.get(key))) ?? null),
     getAll: (store) => read(store, (objectStore) => requestToPromise(objectStore.getAll())),
     getByIndex: (store, index, value) => read(store, (objectStore) => requestToPromise(objectStore.index(index).getAll(IDBKeyRange.only(value)))),
+    // 【v438】数だけ（全部を読まない。作品が多いと1件の保存が遅くなっていた）
+    count: (store) => read(store, (objectStore) => requestToPromise(objectStore.count())),
     write: (ops) =>
       new Promise((resolve, reject) => {
         let transaction;
@@ -317,6 +322,9 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     return meta;
   }
 
+  // 作品の数（数える機能が無い保存先では全部を読んで数える）
+  const countWorks = async () => (typeof backend.count === "function" ? backend.count("works") : (await backend.getAll("works")).length);
+
   const store = {
     persistent: Boolean(backend.persistent),
 
@@ -341,8 +349,7 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     // 新しい作品を保存する。photos：[{ blob, thumb, width, height, thumbWidth, thumbHeight, hash?, source? }]（使う順）。
     // render：{ thumb（できあがりの縮小画像 Blob）, thumbWidth, thumbHeight }。戻り値：{ work, reusedPhotos（同じ写真を使い回した数） }
     async addWork(fields, photos, render) {
-      const works = await backend.getAll("works");
-      if (works.length >= WORKS_MAX) throw new PhotoStudioStoreError("full", "多すぎる");
+      if ((await countWorks()) >= WORKS_MAX) throw new PhotoStudioStoreError("full", "多すぎる");
       if (!isBlob(render?.thumb)) throw new PhotoStudioStoreError("invalid", "縮小画像が無い");
       const prepared = [];
       for (const images of photos) prepared.push(await preparePhoto(images));
@@ -435,8 +442,7 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     // ---- 動画（第2段階）。保存は利用者が［アルバムに保存］を押したときだけ。動画は変換・圧縮しない ----
     // video：{ blob, type, width, height, duration }。poster：動画の1コマ（作品の写真の代わりに見本に使う JPEG）
     async addVideoWork(fields, video, render) {
-      const works = await backend.getAll("works");
-      if (works.length >= WORKS_MAX) throw new PhotoStudioStoreError("full", "多すぎる");
+      if ((await countWorks()) >= WORKS_MAX) throw new PhotoStudioStoreError("full", "多すぎる");
       if (!isBlob(video?.blob) || video.blob.size === 0 || !isBlob(render?.thumb)) throw new PhotoStudioStoreError("invalid", "動画の形が正しくない");
       const time = now();
       const videoRecord = {
