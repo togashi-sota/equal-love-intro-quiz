@@ -104,6 +104,8 @@ import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList, a
 import { hasSongRelationPhrase } from "./qaSongFilter.js";
 import { answerListOperation } from "./qaListOps.js";
 import { nextExprChain, readRebuildRequest, readSingularPointerOnList, readFragmentCompletion, resolveInlineCorrection } from "./qaExprChain.js";
+// 【R28】答える前に、答えが質問の条件を使ったかを確かめる
+import { holdUnusedCondition } from "./qaVerify.js";
 
 export const QA_STATUS = Object.freeze({ ANSWER: "answer", CANDIDATES: "candidates", NOT_FOUND: "notFound", REFUSE: "refuse", UNKNOWN: "unknown" });
 export const QA_NOT_FOUND_TEXT = "現在登録されている情報では確認できません。";
@@ -4896,7 +4898,21 @@ function statusQuestionText(rawText, conversation) {
   return `${raw.slice(0, pointer.index)}${pointer[3] ?? ""}${replaced}${raw.slice(pointer.index + pointer[0].length)}`;
 }
 
+// 【R28】答える前に、答えが質問の条件を使ったかを確かめる（js/qaVerify.js）。中で呼び直す答え（言い直し・話題の切り替え など）では確かめず、いちばん外の答えだけを確かめる
+let answerDepth = 0;
 export function answerQuestion(text, options = {}) {
+  answerDepth += 1;
+  let answer;
+  try {
+    answer = answerQuestionCore(text, options);
+  } finally {
+    answerDepth -= 1;
+  }
+  if (answerDepth > 0 || options.skipConditionCheck) return answer;
+  return holdUnusedCondition(text, answer) ?? answer;
+}
+
+function answerQuestionCore(text, options = {}) {
   const started = typeof performance !== "undefined" ? performance.now() : Date.now();
   const today = options.today ?? getTodayInJapan();
   const conversation = options.conversation ?? null;
