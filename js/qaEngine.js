@@ -3483,6 +3483,7 @@ function arithTools(conversation, today) {
   return {
     today,
     ask: (text) => answerQuestion(text, { today, conversation: scratch(), noArith: true, noReplyTail: true }),
+    songTitle: (songId) => SONG_BY_ID.get(songId)?.title ?? null,
     // 「その日」：すぐ前の答えの日付だけ（すぐ前の答えに日付が無ければ、もっと前の日付は使わない）
     lastDate: () => (turns[0]?.status === QA_STATUS.ANSWER ? turns[0].answerDate ?? null : null),
     lastMembers: () => {
@@ -5704,6 +5705,22 @@ export function answerQuestion(text, options = {}) {
         answer = { ...inner, guarded: true };
         contextNote = [contextNote, `MV の公開日を聞かれたので、答えの曲「${song.title}」の MV の公開日（発売日とは別）で答えています。`].filter(Boolean).join(" ");
         route = `${route ?? "decide"}+mvDate`;
+      }
+    }
+    // 【R27】曲の一覧（2〜5曲）で答えたのに、1曲ずつのこと（MV の公開日・センター）を聞いている：1曲ずつ聞き直して並べる
+    //  「Billboard Hot 100で1位になった曲のうち、2026年に出た曲のMV公開日は？」「Mステで披露した曲って、誰がセンターの曲？」
+    const listedSongs = answer.status === QA_STATUS.ANSWER && answer.resultSet?.type === "song" ? answer.resultSet.items.map((entry) => entry.songId ?? entry.id).filter((id) => SONG_BY_ID.has(id)) : [];
+    if (listedSongs.length >= 2 && listedSongs.length <= 5 && !options.noEachSong) {
+      const askRaw = original.raw.normalize("NFKC");
+      const eachAttr = MV_WORD.test(askRaw) && /公開|いつ|日付|アップ|解禁/.test(askRaw) && !/MV|ミュージックビデオ/i.test(String(answer.text ?? "")) && !readMvRelation(askRaw) && !readMvCompareAsk(askRaw) ? "MVの公開日"
+        : /(センター|真ん中)(は|って|を務めた(の)?(は)?|だった(の)?(は)?|の人(は)?)?[、,\s]*(誰|だれ)|誰がセンター|だれがセンター/.test(askRaw) && !/センター/.test(String(answer.text ?? "")) ? "センター" : null;
+      if (eachAttr) {
+        const inners = listedSongs.map((id) => answerQuestion(`「${SONG_BY_ID.get(id).title}」の${eachAttr}は？`, { today, noEachSong: true }));
+        if (inners.every((inner) => inner.status === QA_STATUS.ANSWER || inner.status === QA_STATUS.NOT_FOUND) && inners.some((inner) => inner.status === QA_STATUS.ANSWER)) {
+          answer = { ...answer, guarded: true, intent: eachAttr === "センター" ? "centerOfSongs" : "mvPublishedEach", text: inners.map((inner) => inner.text).join(" "), details: [`（一覧）${String(answer.text ?? "").slice(0, 80)}`], answerSongId: null };
+          contextNote = [contextNote, `答えの曲（${listedSongs.length}曲）の${eachAttr}を1曲ずつ答えています。`].filter(Boolean).join(" ");
+          route = `${route ?? "decide"}+eachSong`;
+        }
       }
     }
     routedIntent = answer.intent;

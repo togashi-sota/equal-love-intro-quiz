@@ -116,7 +116,7 @@ function dateOfTarget(targetText, tools) {
     // 【R22】一覧から一番古いものを選んだ答え（「〜が初めて出たのはいつ？」）は、「初めて」を答えたことにする
     const pickedOldest = answer.intent === "resultPick" && answer.resultSet?.order === "asc" ? " 一番古い" : "";
     if (date && !eventWordsOk(target, `${answer.text ?? ""} ${answer.contextNote ?? ""}${pickedOldest}`)) continue;
-    if (date) return { date, from: `「${question}」の答え（${String(answer.text ?? "").slice(0, 80)}）` };
+    if (date) return { date, from: `「${question}」の答え（${String(answer.text ?? "").slice(0, 80)}）`, songId: answer.answerSongId ?? null };
   }
   return null;
 }
@@ -264,6 +264,9 @@ export function rewriteYearHop(rawText, tools) {
   const found = dateOfTarget(event.replace(/た$/, "て"), tools) ?? dateOfTarget(event, tools);
   if (!found) return null;
   const year = found.date.slice(0, 4);
+  // 【R27】「その年に、ほかに出た表題曲」：1段目の答えの曲を除く
+  const otherTitle = /ほかに|他に|ほかの|他の/.test(match[6]) && found.songId ? tools.songTitle?.(found.songId) : null;
+  if (otherTitle) return { text: `${year}年${match[5] === "に" ? "に" : "の"}${match[6].replace(/ほかに|他に|ほかの|他の/, "").replace(/(は|って)?[？?！!]*$/, "")}で、「${otherTitle}」以外は？`, note: `「${event}」のは${year}年（${found.from}）なので、${year}年で、「${otherTitle}」を除いて答えています。` };
   return { text: `${year}年${match[5] === "に" ? "に" : "の"}${match[6]}`, note: `「${event}」のは${year}年（${found.from}）なので、${year}年で答えています。` };
 }
 
