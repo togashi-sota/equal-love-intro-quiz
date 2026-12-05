@@ -1320,7 +1320,8 @@ export const SETLIST_PERFORMANCES = [
     title: "フジテレビ「STARフェス」",
     date: "2026-10-10",
     dayLabel: null,
-    dayNote: "フジテレビ「STAR」のイベント。2026-10-31 に放送予定",
+    // 【2026-12-05 v438】放送日を過ぎたので「放送予定」を直した（公式 SCHEDULE 12264：2026-10-31 13:30〜14:30 フジテレビ）
+    dayNote: "フジテレビ「STAR」のイベント。2026-10-31 にフジテレビで放送された",
     venue: "ぴあアリーナMM",
     completeness: "full",
     verification: "press",
@@ -1430,6 +1431,35 @@ export const SETLIST_PERFORMANCES = [
       { order: 24, title: "ナツマトペ", songId: "natsumatope", section: "encore", form: "normal" },
       { order: 25, title: "樹愛羅、助けに来たぞ", songId: "kiara-tasuke-ni-kita-zo", section: "encore", form: "normal" },
       { order: 26, title: "探せ ダイヤモンドリリー", songId: "sagase-diamond-lily", section: "encore", form: "normal" },
+    ],
+  },
+  {
+    // 【2026-12-05 v438追加】GIFT（11/27 DAY-1・SGCホール有明）。曲順は WEBザテレビジョンのレポート（全8曲）、出演は ＝LOVE 公式 SCHEDULE 11852。
+    // 同じ日の夜、この会場から「ミュージックステーション」に生中継で出演した（その曲は音楽番組のアーカイブ tvAppearances.js）
+    id: "fest-gift-2026",
+    kind: "festival",
+    liveId: null,
+    title: "GIFT ～Girls Idol Festival Tokyo～ supported by ABEMA",
+    date: "2026-11-27",
+    dayLabel: "DAY-1",
+    dayNote: null,
+    venue: "SGCホール有明",
+    completeness: "full",
+    verification: "press",
+    membersNote: null,
+    sources: [
+      { kind: "press", title: "＝LOVE、フェス鉄板のセトリ全8曲を熱唱 満員の観客に“愛のギフト”をプレゼント＜GIFT＞（WEBザテレビジョン）", url: "https://news.yahoo.co.jp/articles/6795a0ad8d17699ea6511ac514adbfe20864b21b" },
+      { kind: "official", title: "＝LOVE 公式 SCHEDULE「GIFT 〜Girls Idol Festival Tokyo〜」※＝LOVE", url: "https://equal-love.jp/schedule/detail/11852" },
+    ],
+    items: [
+      { order: 1, title: "とくべチュ、して", songId: "tokubechu-shite", section: "main", form: "normal" },
+      { order: 2, title: "超特急逃走中", songId: "chotokkyu-tousouchu", section: "main", form: "normal" },
+      { order: 3, title: "僕らの制服クリスマス", songId: "bokura-no-seifuku-christmas", section: "main", form: "normal" },
+      { order: 4, title: "内緒バナシ", songId: "naisho-banashi", section: "main", form: "normal" },
+      { order: 5, title: "「君と私の歌」", songId: "kimi-to-watashi-no-uta", section: "main", form: "normal" },
+      { order: 6, title: "青春\"サブリミナル\"", songId: "seishun-subliminal", section: "main", form: "normal" },
+      { order: 7, title: "探せ ダイヤモンドリリー", songId: "sagase-diamond-lily", section: "main", form: "normal" },
+      { order: 8, title: "恋、はじめました。", songId: "koi-hajimemashita", section: "main", form: "normal" },
     ],
   },
 ];

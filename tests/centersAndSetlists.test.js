@@ -257,8 +257,9 @@ function runSetlistDataTests() {
   const allItems = SETLIST_PERFORMANCES.flatMap((performance) => performance.items);
   assertEqual(
     [SETLIST_PERFORMANCES.length, allItems.length, SETLIST_PERFORMANCES.filter((performance) => performance.completeness === "full").length, SETLIST_PERFORMANCES.filter((performance) => performance.verification === "official").length, SETLIST_PERFORMANCES.filter((performance) => performance.verification === "press").length],
-    [33, 794, 33, 27, 6],
-    "E: 公演33件・曲の行794件（全曲判明33・公式27・報道6）",
+    // 【2026-12-05 v438】GIFT（2026-11-27、報道で8曲）を足した
+    [34, 802, 34, 27, 7],
+    "E: 公演34件・曲の行802件（全曲判明34・公式27・報道7）",
   );
   assertEqual([LIVE_VIDEO_PRODUCTS.length, UNVERIFIED_SETLIST_PERFORMANCES.length], [17, 32], "E: 映像商品17件・未確定の公演32件");
   assertEqual(SETLIST_PERFORMANCES.every((performance) => {

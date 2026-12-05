@@ -5,8 +5,8 @@
 //   concertOfPeriod＝その出来事が N周年の記念公演そのものなら N。周年ごとの記念公演の日付・会場は ANNIVERSARY_PERIODS の concert。
 //   firstEvidence＝「初」と書いた根拠（再調査で確かめた出典）。
 // 確度：確認済み（公式・放送局・複数の報道）／準確認（報道1件・公式の告知だけ等）。要確認の出来事は載せていない。
-// 【2026-12-05 v438】生成の後に手で直した：東京ドーム公演の公演名「全ては＝LOVE」・紅白の初出場決定（anv-2026-kouhaku-first-decided）を足した。
-//   生成の道具（本体の tools/feature-research/2026-10-29/history-pages/）で作り直すときは、この2つを道具の入力にも足すこと。
+// 【2026-12-05 v438】生成の後に手で直した：東京ドーム公演の公演名「全ては＝LOVE」・紅白の初出場決定（anv-2026-kouhaku-first-decided）・MTV VMAJ 2026 の MV2冠（anv-2026-vmaj-mv-two-awards）を足した。
+//   生成の道具（本体の tools/feature-research/2026-10-29/history-pages/）で作り直すときは、これらを道具の入力にも足すこと。
 export const ANNIVERSARY_PERIODS = [
   {
     "period": 0,
@@ -2195,6 +2195,37 @@ export const ANNIVERSARY_EVENTS = [
         "evidence": "オリコン配信（10/21）見出し「自身初の累積再生数2億回突破」、累積2億63.7万回（検索結果で確認、記事ページは現在404）。"
       }
     ]
+  },
+  {
+    "id": "anv-2026-vmaj-mv-two-awards",
+    "date": "2026-10-29",
+    "endDate": null,
+    "period": 10,
+    "periodByConcert": 10,
+    "periodByDebut": 10,
+    "concertOfPeriod": null,
+    "title": "MTV VMAJ 2026 で MV が2冠（Best Idol Video「とくべチュ、して」・Best Direction「劇薬中毒」）",
+    "description": "2026年9月8日に受賞が発表され、10月29日に東京ドームで開かれた授賞式「MTV VMAJ 2026」に出演した。",
+    "category": "award",
+    "highlight": true,
+    "status": "held",
+    "related": {
+      "songId": "tokubechu-shite"
+    },
+    "confidence": "確認済み",
+    "sources": [
+      {
+        "url": "https://prtimes.jp/main/html/rd/p/000004997.000013546.html",
+        "type": "official",
+        "label": "ソニー・ミュージックレーベルズの発表（PR TIMES・2026-09-08）"
+      },
+      {
+        "url": "https://equal-love.jp/schedule/detail/11829",
+        "type": "official",
+        "label": "公式SCHEDULE（MTV VMAJ 2026 出演）"
+      }
+    ],
+    "firstEvidence": []
   },
   {
     "id": "anv-2026-kouhaku-first-decided",
