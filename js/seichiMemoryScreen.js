@@ -205,12 +205,22 @@ async function saveFilesToMemory(api, { memoryId, files, onProgress = () => {} }
   return result;
 }
 
+// 1枚も保存できなかったとき：何枚を・なぜ（同じ理由は1回だけ）。写真は保存していない・記録も作っていない
+function failedText(result) {
+  const generic = photoStoreErrorText(null);
+  const reasons = [...new Set(result.failed)].filter((reason) => reason !== generic).join(" ");
+  return `写真 ${result.total}枚を保存できませんでした。${reasons}マイ巡礼には何も追加していません。もう一度お試しください。`;
+}
+
 function resultText(result, total) {
   const saved = result.photoIds.length;
   const parts = [];
   if (saved === total) parts.push(`${saved}枚を保存しました。`);
   else parts.push(`${total}枚のうち ${saved}枚を保存しました。`);
-  if (result.failed.length > 0) parts.push(`保存できなかった写真：${result.failed.length}枚（${[...new Set(result.failed)].join(" ")}）`);
+  if (result.failed.length > 0) {
+    const reasons = [...new Set(result.failed)].filter((reason) => reason !== photoStoreErrorText(null));
+    parts.push(`保存できなかった写真：${result.failed.length}枚${reasons.length > 0 ? `（${reasons.join(" ")}）` : ""}`);
+  }
   if (result.skipped > 0) parts.push(`一度に保存できるのは ${MEMORY_PICK_MAX}枚までです。残りの ${result.skipped}枚は、もう一度選んでください。`);
   if (result.stopped) parts.push("容量（または枚数）が足りなくなったため、途中で止めました。保存できた写真は残っています。");
   return parts.join("");
@@ -274,7 +284,7 @@ function drawPhotoResult(box, args, api) {
   if (result.error || result.photoIds.length === 0) {
     put(
       box,
-      h("p", { class: "seichi-inline-message is-warn", role: "alert", id: "seichi-memory-photo-error", text: result.error ?? `保存できませんでした。${resultText(result, result.total)}` }),
+      h("p", { class: "seichi-inline-message is-warn", role: "alert", id: "seichi-memory-photo-error", text: result.error ?? failedText(result) }),
       pickButton("写真を選び直す", { id: "seichi-memory-photo-retry", icon: "camera", onFiles: (files) => api.replaceTop("memory-photo", { files, memoryId: args.memoryId ?? null }) }),
     );
     return;
@@ -556,12 +566,18 @@ function renderForm(args, api, { isNew }) {
         return;
       }
       let photoNote = "";
+      let photoProblem = false;
       if (draft.items.length > 0) {
         const saved = await addPreparedPhotos(api, created.memoryId, draft.items);
-        photoNote = saved.photoIds.length === draft.items.length ? `写真 ${saved.photoIds.length}枚も保存しました。` : `写真は ${draft.items.length}枚のうち ${saved.photoIds.length}枚を保存しました（${[...new Set(saved.failed)].join(" ")}）。`;
+        photoProblem = saved.photoIds.length < draft.items.length;
+        const reasons = [...new Set(saved.failed)].join(" ").replace(/。$/, "");
+        if (!photoProblem) photoNote = `写真 ${saved.photoIds.length}枚も保存しました。`;
+        else if (saved.photoIds.length === 0) photoNote = `ただし、写真は保存できませんでした（${reasons}）。下の［写真を撮る・選ぶ］から、もう一度足せます。`;
+        else photoNote = `写真は ${draft.items.length}枚のうち ${saved.photoIds.length}枚を保存しました（${reasons}）。`;
       }
       clearMemoryDraft();
-      api.replaceTop("memory", { memoryId: created.memoryId, flash: `自分だけの聖地を登録しました。${photoNote}` });
+      // 写真を保存できなかったときは、成功の色にしない（注意の色で出す）
+      api.replaceTop("memory", { memoryId: created.memoryId, flash: `自分だけの聖地を登録しました。${photoNote}`, flashWarn: photoProblem });
       return;
     }
     const updated = api.personalStore.update(memory.memoryId, fields);
@@ -780,9 +796,10 @@ async function renderDetail(args, api) {
       favorite,
     ),
     h("p", { class: "seichi-memory-private", id: "seichi-memory-private", text: PRIVATE_NOTE }),
-    args.flash ? h("p", { class: "seichi-inline-message is-ok", role: "status", id: "seichi-memory-flash" }, iconSvg("check", "seichi-button-icon"), args.flash) : null,
+    args.flash ? h("p", { class: `seichi-inline-message ${args.flashWarn ? "is-warn" : "is-ok"}`, role: "status", id: "seichi-memory-flash" }, args.flashWarn ? null : iconSvg("check", "seichi-button-icon"), args.flash) : null,
   );
   args.flash = null; // 1回だけ出す
+  args.flashWarn = false;
 
   // ---- 写真 ----
   const grid = h("div", { class: "seichi-album-grid seichi-memory-grid", id: "seichi-memory-grid" });
