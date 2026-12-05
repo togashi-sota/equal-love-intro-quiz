@@ -3628,6 +3628,13 @@ function resolveFollowUp(parsed, conversation) {
     const items = set.items.map((entry) => (set.type === "song" ? { id: entry.songId ?? entry.id, type: "song", name: `「${SONG_BY_ID.get(entry.songId ?? entry.id)?.title ?? entry.label}」` } : { id: entry.id, type: "member", name: nameOf(entry.id) ?? entry.label })).filter((entry) => entry.name);
     return { kind: "map", items: items.map((entry) => ({ ...entry, text: `${entry.name}の${eachAsk[4]}` })), resultSet: set, note: `前の答えの一覧（${set.label}）の${items.length}件について、1件ずつ答えています。` };
   }
+  // 【R27】ライブ・公演の一覧（2〜8件）の「それぞれの会場は？」「それぞれいつ？」：一覧の項目の会場・日付を並べる
+  if (["live", "performance"].includes(conversation.lastResultSet?.type) && conversation.lastResultSet.items.length >= 2 && conversation.lastResultSet.items.length <= 8 && /それぞれ|各|全部の|1つずつ|ひとつずつ/.test(parsed.raw) && /会場|どこ|場所|いつ|日程|日付|何日/.test(parsed.raw) && !parsed.entities.length) {
+    const set = conversation.lastResultSet;
+    const asksPlace = /会場|どこ|場所/.test(parsed.raw);
+    const lines = set.items.map((entry) => `${entry.label}：${asksPlace ? (entry.venue || (LIVE_EVENTS.find((event) => event.id === entry.id)?.venues ?? []).map((venue) => venue.name).join("・") || "登録されていません") : formatResultDate(entry.date) || "登録されていません"}`);
+    return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "resultEach", { text: lines.join("。") + "。", details: [], contextNote: `前の答えの一覧（${set.label}）の${set.items.length}件の${asksPlace ? "会場" : "日付"}を並べています。` }) };
+  }
   // 【R18】「その映像の1曲目は？」：前の答えの曲の並び（映像・収録曲の順）の N 番目
   const nthOfList = /(その|この)(映像|一覧|リスト|中|収録曲|ディスク|Blu-ray|DVD)の?((\d{1,2})曲目|最初の曲|最後の曲)/i.exec(parsed.raw.normalize("NFKC"));
   if (nthOfList && conversation.lastResultSet?.type === "song" && conversation.lastResultSet.order === "given" && conversation.lastResultSet.items.length >= 2) {
@@ -4708,6 +4715,9 @@ function resolvePositionPointer(text, conversation) {
   return { text: `${raw.slice(0, pointer.index)}「${song.title}」${raw.slice(pointer.index + pointer[0].length)}`.replace(/^[、,\s]+/, ""), note: `「${pointer[0]}」は、前の答えの曲「${song.title}」として答えています。` };
 }
 
+// 【R27】都道府県の名前（前の答えの文から県を拾う）
+const PREFECTURE_NAMES = ["北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県", "茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県", "新潟県", "富山県", "石川県", "福井県", "山梨県", "長野県", "岐阜県", "静岡県", "愛知県", "三重県", "滋賀県", "京都府", "大阪府", "兵庫県", "奈良県", "和歌山県", "鳥取県", "島根県", "岡山県", "広島県", "山口県", "徳島県", "香川県", "愛媛県", "高知県", "福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"];
+
 // 【R27】MV の公開日で比べる言い方（「MVの公開が早いのは」「YouTubeにMVが上がったのが早い」「MVが出たのはどっちが先」）。tail：選んだ曲について続けて聞いていること
 function readMvCompareAsk(rawText) {
   const raw = String(rawText ?? "").normalize("NFKC");
@@ -5130,6 +5140,19 @@ export function answerQuestion(text, options = {}) {
     // 【R25】聖地を場所から引く質問（場所→MV の曲・その場所は聖地か）・曲の撮影地の数・同じ県で撮った曲・訪問をおすすめしない場所の行き方・
     // データに無い場所（js/qaSeichiAsk.js）。指す言葉で始まる続きの質問には使わない（続きの読み方に任せる）
     // 【R26】「その県で撮影されたMV」「そこで撮られたMV、ほかにもある？」：場所を指す言葉を前の答えの県・聖地に置きかえる。「ほか」は前の答えの曲を除く
+    // 【R27】「そこって何県？」「その会場って何市？」：前の答えの文に、場所の県（市）がちょうど1つ書かれていれば、それを答える
+    const whereAsk = conversation && !answer ? /^(じゃあ|では|ちなみに)?[、,\s]*(そこ|その場所|その会場|そのロケ地|その撮影地|その聖地|そのスポット|その会場の場所)(って|は|の場所は|が)?[、,\s]*(何県|どこの県|何都道府県|どこの都道府県|都道府県|何市|どこの市|どこの町|何区)/.exec(original.raw.normalize("NFKC").trim()) : null;
+    if (whereAsk) {
+      // 直前の答えに場所が無ければ（「何県？」に答えたあとの「何市？」）、もう少し前の答え（3つ前まで）
+      const before = (conversation.dialog?.turns ?? []).slice(0, 3).map((turn) => String(turn.answerText ?? "").normalize("NFKC")).find((text) => PREFECTURE_NAMES.filter((pref) => text.includes(pref)).length === 1 && !/^前の答えの場所は/.test(text)) ?? "";
+      const prefs = PREFECTURE_NAMES.filter((pref) => before.includes(pref));
+      const asksCity = /市|町|区/.test(whereAsk[4]);
+      const city = asksCity && prefs.length === 1 ? new RegExp(`${prefs[0]}[\s　]*([^\s　、。）)・]{1,8}?(市|町|村|区))`).exec(before)?.[1] ?? null : null;
+      if (prefs.length === 1 && (!asksCity || city)) {
+        answer = result(QA_STATUS.ANSWER, "placePrefecture", { text: `前の答えの場所は、${asksCity ? `${prefs[0]}${String(city).trim()}` : prefs[0]}です（前の答えの記録より）。`, guarded: true, contextNote: "前の答えに書いた場所の住所（都道府県・市）で答えています。" });
+        framedRoute = "placePrefecture";
+      }
+    }
     const placePointer = conversation && !options.noSeichiAsk ? resolvePlacePointer(original.raw, { text: conversation.dialog?.turns?.[0]?.answerText ?? "" }) : null;
     const seichiRaw = placePointer?.text ?? original.raw;
     if (!answer && !options.noSeichiAsk && !/^(じゃあ|では)?[、,\s]*(その|この|それ|そこ|あれ)/.test(seichiRaw.normalize("NFKC"))) {
