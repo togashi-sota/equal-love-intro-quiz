@@ -308,6 +308,7 @@ const APP_SHELL_FILES = [
   "./js/dataStatusShare.js",
   "./js/liveCallData.js",
   "./js/liveCallScreen.js",
+  "./js/dataImportPrompt.js", // 【v438 I-11】データが無い人に「データを入れる画面へ」のボタン
   "./js/liveCallNames.js",
   "./js/liveCallModeTabs.js",
   "./js/liveCallPreviewMotion.js", // 【2026-11-01 nx-live】曲のページのカードの動く見本（見えている間だけ再生）

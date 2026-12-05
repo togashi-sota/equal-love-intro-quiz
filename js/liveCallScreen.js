@@ -7,6 +7,7 @@
 // データの組み立ては js/liveCallData.js（純粋関数）。この画面は「読む・描く・音を鳴らす」だけで、保存データを書き換えない
 // （書くのは文字の大きさ・演出の強さなどの表示の好みだけ。localStorage）。
 import { SONGS, getSongById } from "./data/songs.js";
+import { showDataImportPrompt, hideDataImportPrompt } from "./dataImportPrompt.js"; // 【v438 I-11】
 import { MEMBERS } from "./data/members.js";
 import { MEMBER_PROFILES } from "./data/memberProfiles.js";
 import { CALL_EFFECTS } from "./data/callEffects.js";
@@ -444,6 +445,9 @@ async function renderList() {
   }
   if (view !== "list") return;
   const sheetIds = new Set([...records.values()].filter((record) => record?.current).map((record) => record.songId));
+  // 【v438 I-11】音源・歌詞・コール表が1つも無い端末：一覧の上に、データを入れる画面への行き先ボタン
+  if (sheetIds.size === 0 && audioIds.size === 0 && lyricsIds.size === 0) showDataImportPrompt(count, { id: "lc-data-prompt", where: "before", text: "この端末には、まだ音源・歌詞・コール表が入っていません。コール表を見るには、先にデータを入れます。" });
+  else hideDataImportPrompt("lc-data-prompt");
 
   const draw = () => {
     filterGroup.textContent = "";

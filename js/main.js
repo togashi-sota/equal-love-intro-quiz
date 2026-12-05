@@ -289,6 +289,8 @@ import {
 import { importAudioFiles, getImportedSongIds, filterSongsWithImportedAudio } from "./audioStorage.js";
 import { requestPersistentStorage } from "./storagePersistence.js";
 import { analyzeLyricsFiles, saveLyricsData, getImportedLyricsSongIds } from "./lyricsStorage.js";
+// 【v438 I-11】データが無い人に「データを入れる画面へ」のボタン（共通の部品）
+import { DATA_IMPORT_EVENT, watchDataImportMessages, showDataImportPrompt, hideDataImportPrompt } from "./dataImportPrompt.js";
 import {
   analyzeCallDataBackupFile,
   importCallDataSongs,
@@ -9723,8 +9725,7 @@ initHomeScreen(document.getElementById("start-screen"), {
   openGroupCommercials: () =>
     window.dispatchEvent(new CustomEvent("app-navigate", { detail: { screen: "discography", scrollToId: "group-cm-section" } })),
   // データを追加・更新：データ管理の「最新版データを読み込む」の欄
-  openDataManagement: () =>
-    openSettingsSection([document.getElementById("data-management-section")], document.getElementById("unified-pack-import-section")),
+  openDataManagement: () => openDataImportSection(),
   // データの状態を確かめる：データ管理の「この端末のデータの状態」を開いて、すぐ確かめる
   openDataStatus: () => {
     openSettingsSection([document.getElementById("data-management-section")], document.getElementById("data-status-section"));
@@ -9923,4 +9924,28 @@ async function runDataStatusCheck() {
 document.getElementById("data-status-check-button")?.addEventListener("click", () => {
   playClickSound();
   runDataStatusCheck();
+});
+
+// 【v438 I-11】データを入れる画面（設定・データ管理の「最新版データを読み込む」の欄）。ホームの［データを追加・更新］と同じ行き先。
+// クイズ・連続再生・コールなどの「データが入っていません」の案内のボタン（js/dataImportPrompt.js）からも開く
+function openDataImportSection() {
+  openSettingsSection([document.getElementById("data-management-section")], document.getElementById("unified-pack-import-section"));
+}
+window.addEventListener(DATA_IMPORT_EVENT, () => {
+  playClickSound();
+  openDataImportSection();
+});
+// 開始できない理由・空の案内が「データを追加・更新」へ行くように言っているときだけ、その下にボタンを出す
+watchDataImportMessages([...document.querySelectorAll(".error-message"), continuousPlayEmptyMessageElement, weakSongsCountNoticeElement, document.getElementById("live-call-mode-no-lyrics-notice")]);
+// 歌詞クイズ：開始の前に分かるように、この端末に歌詞が1曲も無いときは［開始する］の上に案内とボタンを出す
+onScreenChange((screenName) => {
+  if (screenName !== "lyricsQuizSetup") return;
+  // 開いてすぐ見える所（出題数の欄の上）。貼り付く［開始する］の帯の中には入れない（設定の上に重なるため）
+  const anchor = document.querySelector("#lyrics-quiz-setup-screen fieldset");
+  getImportedLyricsSongIds()
+    .then((ids) => {
+      if (ids.length === 0 && anchor) showDataImportPrompt(anchor, { id: "lyrics-quiz-data-prompt", where: "before", text: "この端末には、まだ歌詞が入っていません（歌詞クイズには歌詞のデータが要ります）。" });
+      else hideDataImportPrompt("lyrics-quiz-data-prompt");
+    })
+    .catch(() => {});
 });
