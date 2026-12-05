@@ -405,6 +405,8 @@ import { initPreviewBuildUi } from "./previewBuildUi.js";
 // 本番では印が無いので、何もしない（画面を変えない）。import() で後から読む形は、WebKit（Windows 版）のエミュレーションで
 // 読み込みが終わらないことがあったため、最初から読む形にした（小さなファイル。印が無ければ関数を呼んでも何もしない）。
 initPreviewBuildUi(PREVIEW_BUILD);
+// 【2026-12-05 v438 自動更新】管理者向け：自動更新の状況・確認待ちの一覧（バックアップ管理の画面の中の閉じた欄）
+import { initAutoUpdateStatusPanel } from "./autoUpdateStatusPanel.js";
 
 // センターお祝いポップアップのDOM要素参照と、「見た！」ボタンのイベント登録。
 // 下の「センターお祝いポップアップの表示判定」より前に用意しておく必要があるため、
@@ -6585,6 +6587,8 @@ onOfficialNewsDataChange((snapshot) => {
 loadOfficialNewsData({ memberIds: new Set(MEMBERS.map((member) => member.id)) });
 // 【2026-12-04 v437】自動取得の索引（小さなファイル。読めなくてもほかは今までどおり動く）
 loadAutoFeedData();
+// 【2026-12-05 v438】管理者の画面を開くたびに、自動更新の状況を作り直す（索引は上で読み始めている。Firebase には触れない）
+initAutoUpdateStatusPanel({ container: document.getElementById("admin-auto-update-section"), openButton: adminBackupLinkButtonElement });
 
 // 【2026-11-24新設】「＝LOVEカレンダー」。入口はホームの小さな行（#home-quick-row）の3つ目。
 // データ（data/official-schedule.json：公式サイトの SCHEDULE の日付・種類・タイトル・時間・出演）は、開いたときに読む（js/calendarData.js）。

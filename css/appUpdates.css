@@ -228,3 +228,193 @@
   font-size: 0.72rem;
   font-weight: 700;
 }
+
+/* 【2026-12-05 v438 自動更新】管理者向け：自動更新の状況・確認待ちの一覧（バックアップ管理の画面の中の閉じた欄。js/autoUpdateStatusPanel.js） */
+.admin-auto-update-section {
+  margin: 14px 0 6px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--color-surface, #fff);
+  border: 1px solid color-mix(in srgb, var(--color-primary, #b3246b) 16%, transparent);
+}
+
+.auto-status-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 40px;
+  list-style: none;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.auto-status-summary::-webkit-details-marker {
+  display: none;
+}
+
+.auto-status-summary::after {
+  content: "›";
+  margin-left: auto;
+  color: #8a5cc7;
+  font-size: 1.1rem;
+  transition: transform 0.15s ease;
+}
+
+.admin-auto-update-section[open] > .auto-status-summary::after {
+  transform: rotate(90deg);
+}
+
+.auto-status-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #ece3fb;
+  color: #5b3a8c;
+  font-size: 0.72rem;
+}
+
+.auto-status-badge.is-alert {
+  background: #ffe3f0;
+  color: #b3246b;
+}
+
+.auto-status-body {
+  font-size: 0.82rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.auto-status-body p {
+  margin: 6px 0;
+}
+
+.auto-status-alerts {
+  margin: 6px 0;
+  padding-left: 1.2em;
+  color: #b3246b;
+}
+
+.auto-status-ok {
+  color: #2f7a4b;
+}
+
+.auto-status-sources {
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auto-status-source-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid #f1e8f7;
+}
+
+.auto-status-source-row.is-stopped .auto-status-source-state {
+  color: #b3246b;
+  font-weight: 700;
+}
+
+.auto-status-source-state {
+  color: #666;
+}
+
+.auto-status-counts {
+  font-weight: 700;
+}
+
+.auto-status-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 8px 0;
+}
+
+.auto-status-choice-select {
+  min-height: 40px;
+  font-size: 0.85rem;
+}
+
+.auto-status-group {
+  margin: 6px 0;
+}
+
+.auto-status-group-summary {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auto-status-subgroup {
+  margin: 8px 0 2px;
+  color: #5b3a8c;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.auto-status-items {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.auto-status-item {
+  padding: 6px 0;
+  border-bottom: 1px dashed #ead9f7;
+}
+
+.auto-status-item-meta {
+  color: #b3246b;
+  font-size: 0.75rem;
+}
+
+.auto-status-item-title {
+  font-weight: 700;
+}
+
+.auto-status-item-note {
+  color: #666;
+  font-size: 0.75rem;
+}
+
+.auto-status-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.auto-status-item-key {
+  font-size: 0.72rem;
+  color: #5b3a8c;
+  word-break: break-all;
+}
+
+.auto-status-copy {
+  min-height: 40px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid #d9c3ef;
+  background: #fff;
+  color: #5b3a8c;
+  font-size: 0.78rem;
+}
+
+.auto-status-source,
+.auto-status-decisions-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: #8a5cc7;
+}
+
+.auto-status-copied {
+  color: #2f7a4b;
+  font-size: 0.75rem;
+}

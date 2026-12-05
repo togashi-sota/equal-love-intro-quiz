@@ -560,6 +560,7 @@ const APP_SHELL_FILES = [
   // 【2026-12-05 v438】曲の準備の状態（音源の準備がない曲はクイズに出さない）・自動で見つけた新曲の欄
   "./js/songReadiness.js",
   "./js/announcedSongsSection.js",
+  "./js/autoUpdateStatusPanel.js",
   "./js/photoStudioScreen.js",
   "./js/photoStudioStore.js",
   "./js/photoFrameModel.js",

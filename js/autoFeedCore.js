@@ -80,6 +80,38 @@ export const ITEM_STATE = Object.freeze({
 });
 const STATE_VALUES = new Set(Object.values(ITEM_STATE));
 
+// 【2026-12-05 v438】確認待ちの管理の6つの状態（人の判断の進み具合。review〈確かさ〉とは別の項目 queue に持つ）。
+// 未確認（判断なし）／訂正が必要（公式の内容が変わった・図鑑を直す）／保留／確認済み／登録済み／却下。
+// 却下は索引の items に入らない（rejectedKeys にだけ残る）。
+// queue は v438 の毎日の手順（scripts/candidates/reviewQueueCore.mjs）が書く。無い索引（v437 の形）は、判断（decision）から言い直す（deriveQueueState）
+export const QUEUE_STATE = Object.freeze({
+  UNREVIEWED: "unreviewed",
+  NEEDS_FIX: "needs-fix",
+  ON_HOLD: "on-hold",
+  VERIFIED: "verified",
+  REGISTERED: "registered",
+  REJECTED: "rejected",
+});
+export const QUEUE_LABELS = Object.freeze({
+  unreviewed: "未確認",
+  "needs-fix": "訂正が必要",
+  "on-hold": "保留",
+  verified: "確認済み",
+  registered: "登録済み",
+  rejected: "却下",
+});
+const QUEUE_VALUES_IN_ITEMS = new Set([QUEUE_STATE.UNREVIEWED, QUEUE_STATE.NEEDS_FIX, QUEUE_STATE.ON_HOLD, QUEUE_STATE.VERIFIED, QUEUE_STATE.REGISTERED]);
+
+// 1件の確認待ちの状態（queue があればそれ。無ければ人の判断〈decision〉・確かさ〈review〉から）
+export function deriveQueueState(item) {
+  if (QUEUE_VALUES_IN_ITEMS.has(item?.queue)) return item.queue;
+  const decided = item?.decision?.state ?? item?.review;
+  if (decided === REVIEW.REGISTERED) return QUEUE_STATE.REGISTERED;
+  if (decided === REVIEW.VERIFIED) return QUEUE_STATE.VERIFIED;
+  if (decided === REVIEW.ON_HOLD) return QUEUE_STATE.ON_HOLD;
+  return QUEUE_STATE.UNREVIEWED;
+}
+
 export const AUTO_FEED_KINDS = Object.freeze({
   release: "CD・配信（公式の作品）",
   song: "新しい曲",
@@ -576,6 +608,8 @@ export function validateAutoFeed(data, { now = new Date() } = {}) {
     if (!Array.isArray(item.links) || item.links.length > 3 || item.links.some((entry) => entry?.type !== "open" || !SCREENS.has(entry.screen))) errors.push(`${where}.links`);
     if ((item.kind === "song" || item.kind === "release") && item.playable === true) errors.push(`${where} 自動の曲・作品を遊べるようにしない`);
     if ("description" in item || "image" in item) errors.push(`${where} に本文・画像がある（持たない約束）`);
+    // 【v438】確認待ちの状態（省略可）。却下は items に入れない
+    if (item.queue !== undefined && !QUEUE_VALUES_IN_ITEMS.has(item.queue)) errors.push(`${where}.queue`);
   });
   if (data.ledger !== undefined && (!Array.isArray(data.ledger) || data.ledger.some((entry) => !isAutoFeedKey(entry?.key) || "title" in entry))) errors.push("ledger の形（印と日時だけ）");
   if (data.hiddenKeys !== undefined && (!Array.isArray(data.hiddenKeys) || !data.hiddenKeys.every(isAutoFeedKey))) errors.push("hiddenKeys の形");
@@ -585,7 +619,7 @@ export function validateAutoFeed(data, { now = new Date() } = {}) {
 // アプリが読むとき：形を確かめ、期限の切れた MV（YouTube の30日）を外し、今日の日付で状態を言い直す
 export function interpretAutoFeed(data, { now = new Date() } = {}) {
   const check = validateAutoFeed(data, { now });
-  if (!check.ok) return { ok: false, error: check.errors.slice(0, 3).join("／"), items: [], hiddenKeys: [], sources: null, generatedAt: null, ageDays: null };
+  if (!check.ok) return { ok: false, error: check.errors.slice(0, 3).join("／"), items: [], hiddenKeys: [], sources: null, generatedAt: null, ageDays: null, rejectedKeys: [], health: null, run: null, resolved: [] };
   const today = japanDate(now);
   const items = data.items
     .filter((item) => !item.expiresAt || Date.parse(item.expiresAt) > now.getTime())
@@ -603,7 +637,19 @@ export function interpretAutoFeed(data, { now = new Date() } = {}) {
     sources: data.sources && typeof data.sources === "object" ? data.sources : null,
     generatedAt: data.generatedAt,
     ageDays: Math.max(0, Math.floor((now.getTime() - generated) / DAY_MS)),
+    // 【v438】管理者向けの表示（自動更新の状況・確認待ちの一覧）に使うもの。v437 の索引には無い項目もある（無ければ空・null）
+    rejectedKeys: Array.isArray(data.rejectedKeys) ? data.rejectedKeys.filter(isAutoFeedKey) : [],
+    health: plainHealth(data.health),
+    run: data.run && typeof data.run === "object" && !Array.isArray(data.run) ? { trigger: typeof data.run.trigger === "string" ? data.run.trigger.slice(0, 20) : null } : null,
+    resolved: Array.isArray(data.resolved) ? data.resolved.filter((entry) => isAutoFeedKey(entry?.key)).slice(0, 200).map((entry) => ({ key: entry.key, how: String(entry.how ?? "").slice(0, 40), at: typeof entry.at === "string" ? entry.at : null })) : [],
   };
+}
+
+// 状況（毎日の手順が知らせたこと）。文字だけ・数を制限して受け取る
+function plainHealth(health) {
+  if (!health || typeof health !== "object" || Array.isArray(health)) return null;
+  const alerts = Array.isArray(health.alerts) ? health.alerts.filter((alert) => typeof alert === "string").slice(0, 20).map((alert) => alert.slice(0, 300)) : [];
+  return { ok: health.ok === true && alerts.length === 0, alerts };
 }
 
 // 状態の短い言葉（画面・質問AIの答えに使う）

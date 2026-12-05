@@ -11,6 +11,8 @@ import { EVENT_STATUS } from "./calendarCore.js";
 import { YOUTUBE_DATA_STATE } from "./youtubeAppearanceData.js";
 // 【2026-12-04 v437】人の判断（data/review/decisions.json）で「図鑑に登録した」「却下（誤検出）」にしたものは、自動の欄に出さない
 import { autoLiveKey, autoMvKey, isAutoFeedKeyHidden } from "./autoFeedKeys.js";
+// 【2026-12-05 v438】メンバーのソロ公演など、個人の活動（memberActivities.js の status: "single"）に登録済みの1回きりの公演
+import { MEMBER_ACTIVITIES } from "./data/memberActivities.js";
 
 // ======================= ライブ（公式で発表されたライブ） =======================
 
@@ -48,6 +50,23 @@ function addDays(dateText, days) {
   const date = new Date(`${dateText}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
+}
+
+// 【2026-12-05 v438】個人の活動に登録済みの1回きりの公演（例：諸橋沙夏 2nd Solo concert）。
+// ライブ履歴は本人が決めた範囲（＝LOVE の代表的な単独ライブ・ツアー・周年・卒業公演）なので、ソロ公演はそこには入らない。
+// 同じ公演を「ライブ履歴に無い公演（記録の確認待ち）」として出し続けないよう、同じ日・同じ公演名なら「登録済み」とみなす
+const soloKeyOf = (text) => String(text ?? "").normalize("NFKC").replace(/[\s　・･~～〜]/g, "").toUpperCase();
+export function soloLiveRecordsFrom(activities = MEMBER_ACTIVITIES) {
+  return (activities ?? [])
+    .filter((activity) => activity?.status === "single" && /^\d{4}-\d{2}-\d{2}$/.test(String(activity.startDate ?? "")) && soloKeyOf(activity.title).length >= 6)
+    .map((activity) => ({ id: activity.id, date: activity.startDate, endDate: activity.endDate ?? activity.startDate, key: soloKeyOf(activity.title) }));
+}
+const DEFAULT_SOLO_RECORDS = soloLiveRecordsFrom();
+
+// 公演の題と日付が、個人の活動に登録済みの1回きりの公演と同じか
+export function matchesSoloRecord(title, dates = [], records = DEFAULT_SOLO_RECORDS) {
+  const key = soloKeyOf(title);
+  return records.some((record) => dates.some((date) => date >= record.date && date <= record.endDate) && key.includes(record.key));
 }
 
 // ライブ履歴（確かめ済み）にもう入っている日か（開始〜終了の間、または会場の日付）
@@ -113,9 +132,10 @@ function fetchedLine(fetchedAt) {
 }
 
 // ライブ履歴の画面の欄（出すものが無い・データが古い／無いときは null）
-export function buildAutoLiveSection(snapshot, liveEvents, today) {
+// 【v438】個人の活動に登録済みのソロ公演は出さない（soloRecords）
+export function buildAutoLiveSection(snapshot, liveEvents, today, soloRecords = DEFAULT_SOLO_RECORDS) {
   if (!snapshot || snapshot.state !== CALENDAR_STATE.READY) return null;
-  const groups = buildAutoLiveGroups({ events: snapshot.events ?? [], liveEvents, today }).filter((group) => !isAutoFeedKeyHidden(autoLiveKey(group.key)));
+  const groups = buildAutoLiveGroups({ events: snapshot.events ?? [], liveEvents, today }).filter((group) => !isAutoFeedKeyHidden(autoLiveKey(group.key)) && !matchesSoloRecord(group.title, group.dates, soloRecords));
   if (groups.length === 0) return null;
   const section = el("section", "auto-feed-section auto-live-section");
   section.dataset.autoLive = "true";
@@ -181,10 +201,27 @@ export function findNewMvVideos({ videos = [], knownIds = new Set() }) {
     .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
 }
 
+// 【2026-12-05 v438】＝LOVE 公式チャンネル（@equallove_。曲の MV はここにある）の新しい動画。
+// data/youtube-appearances.json の officialChannel（毎日の手順が最新の50本の ID・題・公開日だけを入れる。同じ30日の期限）。
+// 出演図鑑（videos）とは混ぜない。無い・形が違うときは空
+const VIDEO_ID = /^[\w-]{11}$/;
+export function officialChannelVideosOf(data, now = new Date()) {
+  const list = data?.officialChannel?.videos;
+  if (!Array.isArray(list)) return [];
+  // YouTube のデータは取得から30日を超えて使わない（この部分の取得日時で数える）
+  const fetched = Date.parse(data.officialChannel.fetchedAt ?? "");
+  if (!Number.isFinite(fetched) || now.getTime() - fetched > 30 * 24 * 60 * 60 * 1000) return [];
+  return list
+    .filter((video) => video && VIDEO_ID.test(String(video.id)) && typeof video.title === "string" && video.title && /^\d{4}-\d{2}-\d{2}$/.test(String(video.publishedAt ?? "")))
+    .slice(0, 60)
+    .map((video) => ({ id: video.id, title: video.title.slice(0, 200), publishedAt: video.publishedAt, kind: "video" }));
+}
+
 // MV 図鑑の欄（出すものが無い・データが期限切れ／無いときは null）
 export function buildAutoMvSection(snapshot, songs, ledger) {
   if (!snapshot || snapshot.state !== YOUTUBE_DATA_STATE.READY) return null;
-  const videos = findNewMvVideos({ videos: snapshot.videos ?? [], knownIds: knownMvVideoIds(songs, ledger) }).filter((video) => !isAutoFeedKeyHidden(autoMvKey(video.id)));
+  const pool = [...(snapshot.videos ?? []), ...officialChannelVideosOf(snapshot.data).filter((video) => !(snapshot.videos ?? []).some((other) => other.id === video.id))];
+  const videos = findNewMvVideos({ videos: pool, knownIds: knownMvVideoIds(songs, ledger) }).filter((video) => !isAutoFeedKeyHidden(autoMvKey(video.id)));
   if (videos.length === 0) return null;
   const section = el("section", "auto-feed-section auto-mv-section");
   section.dataset.autoMv = "true";
