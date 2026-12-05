@@ -100,7 +100,7 @@ async function runWhiteSpaceTests() {
     assertEqual(main.querySelectorAll("#seichi-mv-scenes .seichi-scene-card").length > 0, true, "MV 図鑑：撮影地のある曲のシーンのカード");
     for (const width of [320, 390]) {
       const rows = await measureWithImages(main, width, (doc) => rowReport(doc, "#seichi-mv-scenes .seichi-scene-card"));
-      const bad = rows.filter((row) => row.visualW > 120 || row.visualW < 60 || row.bodyW < 120 || row.h > 360);
+      const bad = rows.filter((row) => row.visualW > 120 || row.visualW < 60 || row.bodyW < 120 || row.h > 560); // 撮り方の案内・ボタンがあるカードは高い（前の不具合は文字の列 0px・677px）
       assertEqual(bad, [], `MV 図鑑のシーンのカード・幅 ${width}px：絵が広がらず文字の列が潰れない`);
     }
   } finally {
