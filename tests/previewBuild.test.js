@@ -2,7 +2,7 @@
 // いちばん大事なのは「本番では印が無く、今までと何も変わらない」こと：
 //   ・リポジトリの index.html に印が無い（印は PC の試験用の配信が配るときにだけ書き足す）
 //   ・印が無ければ、Firebase の設定は本番のものをそのまま使い、匿名ログインも今までどおり始める
-//   ・試験版の札（js/previewBuildUi.js）は、試験版のときだけ import() で読む（本番では読まれない）
+//   ・試験版の札（js/previewBuildUi.js）は、印が無ければ画面を何も変えない
 // 試験版のときは、本番の Firebase の値を1つも使わず・ログインせず・データベースにもつながないこと、札と説明が出ることを確かめる。
 import { assertEqual } from "./test-utils.js";
 import {
@@ -99,15 +99,10 @@ async function runProductionUnchangedTests() {
   );
 
   const mainSource = await fetchText("js/main.js");
-  const uiMentions = mainSource.match(/["']\.\/previewBuildUi\.js["']/g) ?? []; // 読み込みの指定（コメントの中の名前は数えない）
   assertEqual(
-    [
-      uiMentions.length,
-      /if \(PREVIEW_BUILD\) \{\s*import\("\.\/previewBuildUi\.js"\)/.test(mainSource),
-      /^\s*import\s[^;]*from\s*"\.\/previewBuildUi\.js"/m.test(mainSource),
-    ],
-    [1, true, false],
-    "本番と同じ：試験版の札（previewBuildUi.js）は、印があるときだけ import() で読む（本番では読み込まない）"
+    [/import \{ initPreviewBuildUi \} from "\.\/previewBuildUi\.js";/.test(mainSource), (mainSource.match(/initPreviewBuildUi\(PREVIEW_BUILD\)/g) ?? []).length],
+    [true, 1],
+    "main.js：起動のときに1回だけ initPreviewBuildUi(PREVIEW_BUILD) を呼ぶ（本番では PREVIEW_BUILD が null なので何もしない）"
   );
 
   const clientSource = await fetchText("js/firebaseClient.js");

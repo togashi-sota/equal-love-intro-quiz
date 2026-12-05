@@ -387,14 +387,12 @@ import { initAppUpdatesPanel } from "./appUpdatesPanel.js";
 import { loadAutoFeedData } from "./autoFeedData.js";
 // 【2026-12-05 v438】試験版（PC の試験用の配信）の印。本番では null（js/previewBuild.js）
 import { PREVIEW_BUILD } from "./previewBuild.js";
+import { initPreviewBuildUi } from "./previewBuildUi.js";
 
 // 【2026-12-05 v438】試験版のときだけ、「試験版」の札と、使えない機能（オンライン対戦など）の説明を出す。
-// 本番では印が無いので、js/previewBuildUi.js は読み込みもしない。
-if (PREVIEW_BUILD) {
-  import("./previewBuildUi.js")
-    .then(({ initPreviewBuildUi }) => initPreviewBuildUi(PREVIEW_BUILD))
-    .catch((error) => console.warn("試験版の札を出せませんでした", error));
-}
+// 本番では印が無いので、何もしない（画面を変えない）。import() で後から読む形は、WebKit（Windows 版）のエミュレーションで
+// 読み込みが終わらないことがあったため、最初から読む形にした（小さなファイル。印が無ければ関数を呼んでも何もしない）。
+initPreviewBuildUi(PREVIEW_BUILD);
 
 // センターお祝いポップアップのDOM要素参照と、「見た！」ボタンのイベント登録。
 // 下の「センターお祝いポップアップの表示判定」より前に用意しておく必要があるため、

@@ -1,5 +1,5 @@
 // 【2026-12-05 v438 新設】試験版（js/previewBuild.js の印があるとき）だけ読み込む、画面の札と説明。
-// main.js が「試験版のときだけ」import() で読む。本番では読み込まれない（tests/previewBuild.test.js で確かめている）。
+// main.js が起動のときに initPreviewBuildUi(PREVIEW_BUILD) を呼ぶ。本番では印が無い（null）ので何もしない（tests/previewBuild.test.js で確かめている）。
 //
 // 出すもの（どれも、押す・読むの邪魔をしない大きさ）
 //   ・画面の一番上の細い帯（しま模様。指は通す）と、右上の小さな「試験版」の札 … どの画面でも試験版と分かる
