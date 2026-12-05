@@ -41,7 +41,8 @@ function runChainTests() {
 
   const mv = askOne("9周年コンサート1日目の最後の曲、そのMVが公開された日は？");
   const lastSong = SONGS.find((song) => mv.text.includes(`「${song.title}」`));
-  assertEqual(mv.status === "answer" && mv.intent === "mvPublished" && Boolean(lastSong) && mv.text.includes(dateText(mvPublishedAt(lastSong.id))), true, "R23 続けて聞く：最後の曲の MV の公開日（発売日ではない）");
+  // R29 から、この2段の質問は式（js/qaFormula.js）でも答える（そのときの答えの種類は mvDateFormula）
+  assertEqual(mv.status === "answer" && ["mvPublished", "mvDateFormula"].includes(mv.intent) && Boolean(lastSong) && mv.text.includes(dateText(mvPublishedAt(lastSong.id))), true, "R23 続けて聞く：最後の曲の MV の公開日（発売日ではない）");
   const pair = askOne("ひとみんっていくつ？身長も");
   assertEqual(pair.status === "answer" && /\d+歳/.test(pair.text) && pair.text.includes("163"), true, "R23 続けて聞く：「〜いくつ？身長も」を2つとも答える");
   // 分けて答えたあとも会話は続く（次の「その人」は2段目の答えの人）
