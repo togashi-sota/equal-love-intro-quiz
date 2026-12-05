@@ -49,13 +49,18 @@ async function runSeichiOutsideBackTests() {
     back.click();
     assertEqual(last(), "qa", "さがすのトップからの［戻る］で元の画面へ");
 
-    // 5. ホームから開いた聖地巡礼は、今までどおり1つずつ上へ
+    // 5. 【2026-12-06 v438 UX 直し I-06】ホームの小さな入口（MV から探す・近くの聖地・マイ巡礼）から直接開いたときも、その見え方のままなら［戻る］1回でホームへ
+    //   （前は「今までどおり1つずつ上へ」＝見たことのない「さがす」のトップへ行っていた。第三者 UX レビューの I-06）。中で別の見え方へ進んだら1つずつ上へ
     callbacks.navigate("start");
     openSeichi({ returnScreen: "start", view: "works" });
     back.click();
-    assertEqual([last(), getSeichiUiStateForTest().view], ["seichi", "hub"], "ホームから開いた MV・作品から探すは、［戻る］でさがすのトップへ（今までどおり）");
+    assertEqual(last(), "start", "ホームから開いた MV・作品から探すは、［戻る］1回でホームへ（v438 UX 直し I-06）");
+    // 中で別の見え方（作品）へ進んだら、今までどおり1つずつ上へ（作品 → MV 図鑑 → さがすのトップ → ホーム）
+    openSeichi({ returnScreen: "start", view: "works" });
+    main.querySelector(".seichi-mv-work-head")?.click();
+    assertEqual(getSeichiUiStateForTest().view, "mvWork", "MV 図鑑の作品を開く");
     back.click();
-    assertEqual(last(), "start", "さがすのトップからの［戻る］でホームへ");
+    assertEqual([last(), getSeichiUiStateForTest().view], ["seichi", "works"], "中で進んだあとは、［戻る］でモードの中を1つ上へ（作品 → MV 図鑑）");
   } finally {
     screen.cleanup();
   }

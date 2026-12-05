@@ -29,6 +29,16 @@ export const APP_SEARCH_FEATURES = [
     action: { type: "click", selector: "#seichi-home-link" },
   },
   {
+    // 【2026-12-06 v438 UX 直し I-08】近くの聖地（現在地から近い順の写真つきの一覧）。前は「近くの聖地」「近く」「現在地」で0件だった。
+    // 行き先はホームの上の小さな行の［近くの聖地］と同じ（現在地は一覧の画面で1回だけ使う。保存・送信しない）
+    id: "feature-seichi-near",
+    category: FEATURE,
+    title: "近くの聖地",
+    aliases: ["近くの聖地", "近く", "近所", "この辺", "周辺", "現在地", "近い順", "近くのロケ地", "近くの撮影地", "近くの聖地を探す", "近所の聖地", "この辺の聖地", "周辺の聖地", "現在地の近く", "現在地から近い", "ちかく", "ちかくのせいち"],
+    description: "今いる所（または選んだ場所）から近い順に、聖地を写真つきの一覧で見られます。距離は直線です。現在地は並べ替えに1回だけ使い、保存・送信しません。",
+    action: { type: "click", selector: "#seichi-quick-near-link" },
+  },
+  {
     id: "feature-intro-quiz",
     category: FEATURE,
     title: "イントロクイズ（通常プレイ）",

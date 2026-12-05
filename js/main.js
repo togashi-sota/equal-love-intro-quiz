@@ -6658,6 +6658,7 @@ initSeichiEntry({
     homeBadge: document.getElementById("home-seichi-count"),
     homeMvLink: document.getElementById("seichi-home-mv"),
     homeNearLink: document.getElementById("seichi-home-near"), // 【v438】近くの聖地（現在地から近い順の一覧）へ直接
+    homeQuickNearLink: document.getElementById("seichi-quick-near-link"), // 【v438 UX 直し I-03】ホームの上の小さな行の［近くの聖地］（行き先は同じ）
     homeMyLink: document.getElementById("seichi-home-my"),
   },
   photoElements: {

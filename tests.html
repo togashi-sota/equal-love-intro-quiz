@@ -229,6 +229,7 @@
     import { runV437PolishTests } from "./tests/v437Polish.test.js";
     // 【2026-12-05 v438】聖地巡礼：場面の一覧の白い空白・近くの聖地・地域から探す・参考写真と比べるの並べ方
     import { runSeichiV438Tests } from "./tests/seichiV438.test.js";
+    import { runSeichiUxFix438Tests } from "./tests/seichiUxFix438.test.js"; // 【v438】聖地巡礼の UX の直し（第三者 UX レビューの I-01 など）
     import { runSeichiPhotoSourcesTests } from "./tests/seichiPhotoSources.test.js"; // 【v438】場所の写真 第4回の検証：当時と今の2枚組・元のページの点検の判定
     // 【2026-12-03新設】推しフォトスタジオ・写真フレーム（共通の部品・保存・画面・聖地巡礼からの入口）
     import { runPhotoStudioTests } from "./tests/photoStudio.test.js";
@@ -764,6 +765,7 @@
     await runV437PolishTests();
     await runSeichiV438Tests();
     await runSeichiPhotoSourcesTests();
+    await runSeichiUxFix438Tests();
     const { passCount, failCount, failedDetails } = printSummary();
 
     const summaryElement = document.getElementById("test-summary");

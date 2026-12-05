@@ -3627,17 +3627,25 @@
 }
 
 /* ---- 写真を撮る・保存する ---- */
+/* 【v438 UX 直し I-10】保存先の説明は1行＋［くわしく］（閉じた状態）。撮る・選ぶの後ろ */
 .seichi-save-where {
-  padding: 10px 12px;
+  padding: 8px 12px;
   border: 1px solid #c5e3f6;
-  border-radius: 16px;
+  border-radius: 14px;
   background: #f1f8fe;
 }
 .seichi-save-where-title {
-  margin: 0 0 4px;
-  font-size: 0.88rem;
-  font-weight: 900;
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 800;
   color: #1864ab;
+  cursor: pointer;
+}
+.seichi-save-where[open] .seichi-save-where-title {
+  margin-bottom: 4px;
 }
 .seichi-save-where-list {
   margin: 0;
@@ -3697,7 +3705,8 @@
 .seichi-save-preview-image {
   display: block;
   max-width: 100%;
-  max-height: 46vh;
+  /* 【v438 UX 直し I-10】小さい画面でも、選んだ写真と保存の欄が近くに見えるように（前は 46vh） */
+  max-height: min(46vh, 34vh + 60px);
   border-radius: 14px;
   object-fit: contain;
   background: #f3eef1;
@@ -4423,6 +4432,13 @@
   color: #ff4f96;
   font-size: 0.7rem;
   font-weight: 800;
+}
+/* 【v438 UX 直し I-05】使い方の1枚目の［近くの聖地を探す］（本物のボタンと同じピンク） */
+.seichi-guide-fake-button.is-near {
+  background: linear-gradient(135deg, #ff6fa3, #e64980);
+  border-color: #e64980;
+  color: #fff;
+  white-space: nowrap;
 }
 .seichi-guide-fake-button.is-wish {
   background: #fff0f6;
@@ -5346,7 +5362,8 @@
   line-height: 1.45;
 }
 
-/* ===============================================================   【v438】聖地巡礼のホーム：［近くの聖地を探す］をいちばん目立つ形で・4つの探し方・場面を再現する（小さな1行）
+/* ======================================================================
+   【v438】聖地巡礼のホーム：［近くの聖地を探す］をいちばん目立つ形で・4つの探し方・場面を再現する（小さな1行）
    ====================================================================== */
 .seichi-near-hero {
   display: flex;
@@ -5507,14 +5524,6 @@
   color: #a35200;
 }
 .seichi-near-chooser {
-=======
-/* ===== 【2026-12-05 v438】自分だけの記録（写真だけの記録・自分だけの聖地）・思い出を残す =====
-   中身は js/seichiMemoryScreen.js（写真の画面の中）・js/seichiPersonalSection.js（マイ巡礼・入口の部品）。
-   公開の聖地と見分けられるように、自分だけの記録は紫の札（.seichi-memory-kind）と「この端末の中だけ」の一言を出す。320px でも横にはみ出さない */
-.seichi-my-badge--memories { background: linear-gradient(135deg, #f783ac, #ae3ec9); }
-
-/* 入口の部品（画面の案：「思い出を残す」の箱の中に3つの行） */
-.seichi-memory-entry {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -5574,6 +5583,80 @@
 
 /* ---- 【v438】地域から探す ---- */
 .seichi-areas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.seichi-area {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--seichi-card-line);
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+.seichi-area-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  color: var(--seichi-ink);
+  font-family: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+.seichi-area-count {
+  margin-left: auto;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--seichi-sub);
+}
+.seichi-area-prefs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seichi-area-pref {
+  min-height: 40px;
+}
+
+/* 【v438 CONTRACTS E】写真の時期（当時の姿・今の姿）・場所の今の状態 */
+.seichi-spot-photo-badge.is-now {
+  background: rgba(230, 245, 255, 0.95);
+  color: #1c5d99;
+}
+.seichi-era-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seichi-era-switch .seichi-chip[aria-pressed="true"] {
+  background: var(--color-primary-light);
+  border-color: #e64980;
+  color: #a61e4d;
+}
+.seichi-map-preview-facility {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #8a5300;
+}
+/* ===== 【2026-12-05 v438】自分だけの記録（写真だけの記録・自分だけの聖地）・思い出を残す =====
+   中身は js/seichiMemoryScreen.js（写真の画面の中）・js/seichiPersonalSection.js（マイ巡礼・入口の部品）。
+   公開の聖地と見分けられるように、自分だけの記録は紫の札（.seichi-memory-kind）と「この端末の中だけ」の一言を出す。320px でも横にはみ出さない */
+.seichi-my-badge--memories { background: linear-gradient(135deg, #f783ac, #ae3ec9); }
+
+/* 入口の部品（画面の案：「思い出を残す」の箱の中に3つの行） */
+.seichi-memory-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
   border: 1.5px solid #f6c6dc;
   border-radius: 18px;
   background: linear-gradient(180deg, #fff4f9, #fffafc);
@@ -5701,64 +5784,6 @@
   flex-direction: column;
   gap: 10px;
 }
-.seichi-area {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px 10px;
-  border: 1px solid var(--seichi-card-line);
-  border-radius: 16px;
-  background: var(--color-surface);
-}
-.seichi-area-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 2px;
-  border: none;
-  background: transparent;
-  color: var(--seichi-ink);
-  font-family: inherit;
-  font-size: 0.95rem;
-  text-align: left;
-  cursor: pointer;
-}
-.seichi-area-count {
-  margin-left: auto;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--seichi-sub);
-}
-.seichi-area-prefs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.seichi-area-pref {
-  min-height: 40px;
-}
-
-/* 【v438 CONTRACTS E】写真の時期（当時の姿・今の姿）・場所の今の状態 */
-.seichi-spot-photo-badge.is-now {
-  background: rgba(230, 245, 255, 0.95);
-  color: #1c5d99;
-}
-.seichi-era-switch {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.seichi-era-switch .seichi-chip[aria-pressed="true"] {
-  background: var(--color-primary-light);
-  border-color: #e64980;
-  color: #a61e4d;
-}
-.seichi-map-preview-facility {
-  margin: 0;
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: #8a5300;
 .seichi-memory-choice {
   min-height: 72px;
 }
@@ -6143,4 +6168,25 @@
 .seichi-memory-kind-filter {
   flex-wrap: wrap;
   overflow: visible;
+}
+
+/* 【v438 UX 直し I-12】保存のあと：［行った］にも記録する（1回で） */
+.seichi-save-visit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seichi-save-visit:empty {
+  display: none;
+}
+
+/* 【v438 UX 直し I-18】数の横の「何の数か」は小さく */
+.seichi-near-count-scope {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted, #6b6b7b);
+}
+.seichi-review-scope {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
 }

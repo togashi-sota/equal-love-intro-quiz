@@ -411,6 +411,14 @@
           <span class="home-quick-text"><b>＝LOVEカレンダー</b><small id="calendar-home-sub">今日の予定・過去の活動</small></span>
           <span class="home-chevron" aria-hidden="true">›</span>
         </button>
+        <!-- 【2026-12-06 v438 UX 直し I-03】近くの聖地（現在地から近い順の写真つきの一覧）へ直接。聖地巡礼のカードはホームの4〜5画面分下にあるので、
+             よく使う一覧だけ、この小さな行に1行で置く（大きなカードは増やさない。行き先は聖地巡礼のカードの［近くの聖地を探す］と同じ。js/seichiEntry.js）。
+             現在地は押したあと、一覧の画面で本人が許可したときだけ1回使う（保存・送信しない） -->
+        <button id="seichi-quick-near-link" class="home-quick home-quick--seichi-near" type="button">
+          <span class="home-quick-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="6.5" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+          <span class="home-quick-text"><b>近くの聖地</b><small>今いる所から近い順の一覧</small></span>
+          <span class="home-chevron" aria-hidden="true">›</span>
+        </button>
       </div>
       <!-- 【2026-12-04新設】アプリに最近追加された情報（js/appUpdatesPanel.js・データは js/data/appUpdates.js）。
            ＝LOVE 公式の NEWS とは別物。ホームを長くしないよう、1行の小さな文字のボタンだけ -->

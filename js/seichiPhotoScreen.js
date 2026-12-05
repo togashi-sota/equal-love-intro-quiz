@@ -29,6 +29,7 @@ import { recreateGuideBox, recreateTipsBox, recreateHowtoFigure } from "./seichi
 import { getSharedPersonalStore, memoryDisplayName } from "./seichiPersonalStore.js";
 import { renderMemoryMode, MEMORY_MODE_TITLES, MEMORY_MODES, clearMemoryDraft, studioFieldsOf, KIND_LABELS } from "./seichiMemoryScreen.js";
 import { readPhotoTakenDate } from "./photoExif.js";
+import { spotPhotoOf, spotPhotoCreditElement } from "./seichiPlacePhoto.js";
 
 // 【2026-12-03 UX v2】「比べる」と「保存する」を名前で分ける（前の「写真再現」は「参考写真と比べる」）
 // 【2026-12-03 フォトスタジオ】frame：自分の写真をフレームで飾る（共通の部品 js/photoFrameEditor.js。開いたときだけ読み込む）
@@ -355,6 +356,49 @@ async function openStudioForPhoto(photoId, fields = {}) {
   }
 }
 
+// 【v438 UX 直し I-09】公開の聖地の写真をフォトスタジオで飾るときの入力済みの欄（比べる画面の studioFieldsFor と同じ形）
+function spotStudioFields(spotId, date) {
+  const spot = spotOf(spotId);
+  return { title: spot?.name ?? "", placeName: spot?.name ?? "", spotId: spotId ?? "", workTitle: spot?.works?.[0]?.title ?? "", date: date ?? todayInJapan() };
+}
+
+// 【v438 UX 直し I-12】保存のあと：行った記録につながっていなければ［✓ 行ったにも記録する（日付）］を1つ
+function renderSaveVisitOffer(box, state) {
+  box.replaceChildren();
+  const saved = state.saved;
+  if (!saved || !state.spotId || !spotOf(state.spotId)) return;
+  if (saved.visitId) {
+    put(box, h("p", { class: "seichi-note", id: "seichi-save-visit-linked", text: `✓ ${formatDate(saved.date)}の［行った］の記録にもつないでいます。` }));
+    return;
+  }
+  put(
+    box,
+    h(
+      "button",
+      {
+        class: "seichi-button seichi-button--small seichi-button--ghost",
+        type: "button",
+        id: "seichi-save-visit-add",
+        onclick: async () => {
+          ui.ctx.playClickSound?.();
+          const visitId = sameDayVisitId(state.spotId, saved.date) ?? ui.seichiStore.addVisit(state.spotId, { date: saved.date, method: "manual" })?.visitId ?? null;
+          if (!visitId) return;
+          try {
+            await (await photoStore()).update(saved.photoId, { visitId });
+          } catch {
+            // 写真と記録のつながりを書けなくても、行った記録は残っている（写真は消えない）
+          }
+          if (ui.save !== state) return;
+          saved.visitId = visitId;
+          renderSaveVisitOffer(box, state);
+        },
+      },
+      iconSvg("check", "seichi-button-icon"),
+      `［行った］にも記録する（${formatDate(saved.date)}）`,
+    ),
+  );
+}
+
 // 自分だけの記録の見出し（写真1枚・比べる画面で、どの記録の写真かを出す）
 function memoryHeader(memoryId, { lead = null } = {}) {
   const memory = memoryId ? ui.personalStore.get(memoryId) : null;
@@ -406,20 +450,22 @@ function renderSave(args) {
   }
   // アルバム・比べるから［戻る］で戻ったときは、保存できた状態のまま（同じ場所なら）
   if (!(ui.save && ui.save.spotId === spotId)) ui.save = { spotId, images: null, saved: null, message: "", loading: false };
+  // 【v438 UX 直し I-10】前は3行の説明の枠が小さい画面（iPhone SE）の上半分を占め、［カメラで撮る］［写真を選ぶ］が画面の下の端だった。
+  //   主な操作（撮る・選ぶ）を先に、説明は1行＋［くわしく］（閉じた状態。中身は前と同じ）にして後ろへ
   put(
     content,
     spotHeader(spot, spotId),
+    h("div", { class: "seichi-save-steps", id: "seichi-save-steps" }),
     h(
-      "div",
-      { class: "seichi-save-where", role: "note", id: "seichi-save-where" },
-      h("p", { class: "seichi-save-where-title", text: "写真はこの端末のアプリの中だけに保存します" }),
+      "details",
+      { class: "seichi-save-where", id: "seichi-save-where" },
+      h("summary", { class: "seichi-save-where-title", text: "保存先：この端末のアプリの中だけ（くわしく）" }),
       h("ul", { class: "seichi-save-where-list" },
-        h("li", { text: "サーバーには送りません。位置情報などの撮影データは消してから保存します。" }),
-        h("li", { text: "［カメラで撮る］で撮った写真は、端末の「写真」アプリには自動では入りません。端末にも残したいときは、保存のあとの［端末の写真にも保存］で。" }),
+        h("li", { text: "写真はこの端末のアプリの中だけに保存します。サーバーには送りません。位置情報などの撮影データは消してから保存します。" }),
+        h("li", { text: "［カメラで撮る］で撮った写真は、スマホの「写真」アプリには自動では入りません。スマホにも残したいときは、保存のあとの［スマホの写真にも保存］で。" }),
         h("li", { text: "保存した写真は「マイ巡礼」の巡礼アルバムで、いつでも見返せます。" }),
       ),
     ),
-    h("div", { class: "seichi-save-steps", id: "seichi-save-steps" }),
   );
   renderSaveStep();
 }
@@ -448,6 +494,12 @@ function renderSaveStep() {
       state.loading = false;
       renderSaveStep();
     }
+    // 【v438 UX 直し I-10】選んだら、保存のボタンまで自動で見せる（前は小さい画面で下へ払う必要があった）
+    //   選んだ写真を描き終えてから動かす（先に動かすと、写真が出た分だけボタンが下へずれる）
+    if (ui.save === state && state.images) {
+      await document.getElementById("seichi-save-preview")?.decode?.().catch(() => {});
+      if (ui.save === state) document.getElementById("seichi-photo-save-button")?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    }
   };
 
   // ③ 保存できた
@@ -466,13 +518,15 @@ function renderSaveStep() {
         { class: "seichi-save-next" },
         h("button", { class: "seichi-button", type: "button", id: "seichi-save-open-album", text: "アルバムを見る", onclick: () => pushMode("album", { spotId: state.spotId }) }),
         h("button", { class: "seichi-button seichi-button--ghost", type: "button", id: "seichi-save-compare", text: "参考写真と比べる", onclick: () => pushMode("compare", { spotId: state.spotId, minePhotoId: state.saved.photoId }) }),
-        // 【フォトスタジオ】保存した自分の写真をフレームで飾る
-        h("button", { class: "seichi-button seichi-button--ghost", type: "button", id: "seichi-save-frame", text: "フレームで飾る", onclick: () => pushMode("frame", { blob: state.images.blob, thumb: state.images.thumb, width: state.images.width, height: state.images.height, spotId: state.spotId }) }),
+        // 【v438 UX 直し I-09】保存した写真を、比べる画面と同じくフォトスタジオで「入力済み」で開く（聖地巡礼の記念のデザイン・場所の名前・日付。
+        //   保存の完了・スマホへの書き出しはフォトスタジオの保存後の画面）。前はこの画面の中の別の「フレームで飾る」で、完了の表示が画面の外だった。
+        //   フォトスタジオが開けないときだけ、今までのフレーム（openStudioForPhoto の中）
+        h("button", { class: "seichi-button seichi-button--ghost", type: "button", id: "seichi-save-frame", text: "フォトスタジオで飾る", onclick: () => openStudioForPhoto(state.saved.photoId, spotStudioFields(state.spotId, state.saved.date)) }),
         h("button", {
           class: "seichi-button seichi-button--ghost",
           type: "button",
           id: "seichi-save-to-device",
-          text: "端末の写真にも保存",
+          text: "スマホの写真にも保存",
           onclick: () => showPhotoShareConfirm(shareSlot, { blob: state.images.blob, spotId: state.spotId, memo: state.saved.memo ?? "" }),
         }),
         h("button", {
@@ -487,9 +541,13 @@ function renderSaveStep() {
           },
         }),
       ),
-      h("p", { class: "seichi-note", text: "［端末の写真にも保存］：共有の画面で「画像を保存」を選ぶと、端末の写真アプリにも入ります（撮影データは消した画像です）。" }),
+      h("p", { class: "seichi-note", text: "［スマホの写真にも保存］：共有の画面で「画像を保存」を選ぶと、スマホの写真アプリにも入ります（撮影データは消した画像です）。アプリの中のアルバムに保存しただけでは、写真アプリには入りません。" }),
       shareSlot,
     );
+    // 【v438 UX 直し I-12】保存のとき行った記録につながなかったら、1回で［✓ 行った］にも記録できる（自動では付けない：あとで家で保存する人もいるため）
+    const visitBox = h("div", { class: "seichi-save-visit", id: "seichi-save-visit" });
+    box.querySelector("#seichi-save-done")?.after(visitBox);
+    renderSaveVisitOffer(visitBox, state);
     return;
   }
 
@@ -579,6 +637,9 @@ function renderCompare(args) {
   if (args?.minePhotoId && !ui.compare.mine) {
     loadAlbumPhotoInto("mine", args.minePhotoId);
   }
+  // 【v438 UX 直し I-13】場所から来たとき：左（参考写真）が空で始まっていたので、その場所の写真（Wikimedia Commons の自由なライセンス・出典つき）を最初から入れる。
+  //   場面を再現する（参考は MV の場面）・自由に比べる（場所が無い）では入れない。外したら、また自動では入れない（［この場所の写真を使う］で戻せる）
+  if (!free && !args?.appearanceId && !ui.compare.ref && !ui.compare.placeRefDeclined && spotPhotoOf(spotId)) loadPlacePhotoAsRef(spotPhotoOf(spotId));
   const content = ui.ctx.elements.content;
   const spot = spotOf(spotId);
   if (free) {
@@ -760,6 +821,9 @@ function compareFrame(role) {
     put(caption, h("span", { class: "seichi-cmp-slot-status", id: `seichi-cmp-${role}-status`, text: frameStatusText(slot, role) }));
     const actions = h("span", { class: "seichi-cmp-frame-actions" });
     if (slot?.url) put(actions, fileButton("写真を変える", { id: `seichi-cmp-${role}-file`, className: "seichi-button seichi-button--ghost seichi-button--small seichi-cmp-change", onFile: (file) => selectDeviceImage(role, file) }));
+    // 【v438 UX 直し I-13】この場所の写真があるのに、参考写真が別の写真・空のとき：1回で戻せる
+    const placePhoto = role === "ref" && !state.free && !state.recreate ? spotPhotoOf(state.spotId) : null;
+    if (placePhoto && slot?.source !== "place" && !slot?.loading) put(actions, h("button", { class: "seichi-text-button seichi-cmp-place-ref", type: "button", id: "seichi-cmp-use-place", text: "この場所の写真を使う", onclick: () => { ui.ctx.playClickSound?.(); loadPlacePhotoAsRef(placePhoto); } }));
     // 前に撮った写真（この場所のアルバム）があるときだけ
     if (state.albumCount > 0) put(actions, h("button", { class: "seichi-text-button seichi-cmp-album-pick", type: "button", dataset: { picker: role }, text: texts.album, "aria-expanded": String(state.picker === role), onclick: () => togglePicker(role) }));
     if (actions.childElementCount > 0) put(caption, actions);
@@ -771,6 +835,7 @@ function compareFrame(role) {
 function frameStatusText(slot, role) {
   if (!slot) return role === "ref" ? "選ばなくても大丈夫" : "まだありません";
   if (slot.loading) return "読み込んでいます…";
+  if (slot.source === "place") return "この場所の写真（出典は下）";
   if (slot.source === "album") return `アルバムの写真（${formatDate(slot.date)}）`;
   if (slot.source === "device") return "端末の写真（保存しません）";
   return slot.savedPhotoId ? "保存しました" : "まだ保存していません";
@@ -825,6 +890,8 @@ function renderCompareBoard() {
     );
     put(box, tools);
   }
+  // 【v438 UX 直し I-13】この場所の写真を参考にしているとき：出典（作者・ライセンス・元のページ）を枠のすぐ下に
+  if (state.ref?.source === "place" && state.ref.placePhoto) put(box, spotPhotoCreditElement(state.ref.placePhoto, { id: "seichi-cmp-place-credit" }));
 }
 
 // ---- 写真を大きく見る・全画面で比べる（アプリ共通のモーダルの形：端末の「戻る」で閉じる＝閉じるボタンの id が -close で終わる） ----
@@ -1080,8 +1147,47 @@ function setSlot(role, value) {
 
 function clearSlot(role) {
   ui.ctx.playClickSound?.();
+  if (role === "ref" && ui.compare?.ref?.source === "place") ui.compare.placeRefDeclined = true;
   setSlot(role, null);
   renderCompareParts();
+}
+
+// 【v438 UX 直し I-13】この場所の写真（同じオリジンの assets/seichi-photos/。保存・送信しない）を参考写真に
+async function loadPlacePhotoAsRef(photo) {
+  const state = ui.compare;
+  if (!state || !photo?.file) return;
+  // 読み終わるまで枠は空のまま（その間も自分で選べる）。その間に利用者が選んだら、そちらを優先する
+  const before = state.ref;
+  try {
+    const blob = await placePhotoBlob(photo.file);
+    if (ui.compare !== state || state.ref !== before) return;
+    setSlot("ref", { blob, url: URL.createObjectURL(blob), width: photo.width, height: photo.height, source: "place", placePhoto: photo });
+    state.message = "";
+  } catch {
+    return; // 電波が無いなど：今までどおり（壊れた画像を出さない）
+  }
+  if (stillCurrentCompare(state)) renderCompareParts();
+}
+
+// 場所の写真（アプリの中の画像ファイル）を、画像の要素で読んで、比べる大きさ（COMPARE_MAX_EDGE）の画像にする（通信の関数は使わない）
+async function placePhotoBlob(src) {
+  const image = new Image();
+  image.decoding = "async";
+  image.src = src;
+  await image.decode();
+  const scale = Math.min(1, COMPARE_MAX_EDGE / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.88));
+  canvas.width = 0;
+  if (!blob) throw new Error("place-photo");
+  return blob;
+}
+
+function stillCurrentCompare(state) {
+  return ui.compare === state && Boolean(document.getElementById("seichi-cmp-board-box"));
 }
 
 async function loadAlbumPhotoInto(role, photoId) {
@@ -1578,7 +1684,9 @@ function buildSaveForm({ spotId, images, title, onSaved }) {
   const form = h("div", { class: "seichi-photo-save", role: "group", "aria-label": title });
   const date = h("input", { type: "date", class: "seichi-input seichi-input--date", id: "seichi-photo-save-date", value: visits[0]?.date ?? today, max: today });
   const visitSelect = h("select", { class: "seichi-select", id: "seichi-photo-save-visit" });
-  put(visitSelect, h("option", { value: "", text: "訪問の記録につなげない" }));
+  // 【v438 UX 直し I-12】前は最初の値が「訪問の記録につなげない」で、撮れば行った記録になると思う人が迷った。
+  //   自動で行った記録は付けない（あとで家で保存する人もいるため）。言葉を「付けない（保存のあとでも付けられる）」に
+  put(visitSelect, h("option", { value: "", text: "付けない（あとでも付けられます）" }));
   visits.forEach((visit) => put(visitSelect, h("option", { value: visit.visitId, text: `${formatDate(visit.date)}の訪問${visit.method === "gps" ? "（GPS）" : ""}` })));
   put(visitSelect, h("option", { value: "new", text: "この日の訪問として新しく記録する" }));
   const matchDate = () => {
@@ -1624,7 +1732,7 @@ function buildSaveForm({ spotId, images, title, onSaved }) {
     h("p", { class: "seichi-manual-title", text: title }),
     h("p", { class: "seichi-note", text: "保存するのは自分の写真だけです（比べる写真は保存しません）。写真の位置情報などの撮影データは消してから保存します。" }),
     h("label", { class: "seichi-field", for: date.id }, h("span", { class: "seichi-field-label", text: "訪問日" }), date),
-    h("label", { class: "seichi-field", for: visitSelect.id }, h("span", { class: "seichi-field-label", text: "巡礼の記録" }), visitSelect),
+    h("label", { class: "seichi-field", for: visitSelect.id }, h("span", { class: "seichi-field-label", text: "行った記録（任意）" }), visitSelect),
     h("label", { class: "seichi-field", for: memo.id }, h("span", { class: "seichi-field-label", text: "メモ" }), memo),
     button,
     status,
@@ -1941,7 +2049,7 @@ async function renderViewer(args) {
       // 【v438】自分だけの記録の写真は、フォトスタジオを入力済みで開く（CONTRACTS A。開けないときはこの画面のフレーム）
       personal
         ? h("button", { class: "seichi-button seichi-button--ghost seichi-button--small", type: "button", text: "フォトスタジオで飾る", id: "seichi-viewer-studio", onclick: () => openStudioForPhoto(photo.photoId, studioFieldsOf(ui.personalStore.get(photo.memoryId), photo)) })
-        : h("button", { class: "seichi-button seichi-button--ghost seichi-button--small", type: "button", text: "フレームで飾る", id: "seichi-viewer-frame", onclick: () => pushMode("frame", { blob: photo.blob, thumb: photo.thumb, width: photo.width, height: photo.height, spotId: photo.spotId }) }),
+        : h("button", { class: "seichi-button seichi-button--ghost seichi-button--small", type: "button", text: "フォトスタジオで飾る", id: "seichi-viewer-frame", onclick: () => openStudioForPhoto(photo.photoId, spotStudioFields(photo.spotId, photo.date)) }),
     ),
     shareSlot,
     h(
@@ -2376,7 +2484,7 @@ async function renderFrameMode(args = {}) {
     h(
       "div",
       { class: "ps-actions-sub" },
-      h("button", { type: "button", class: "ps-button ps-button--ghost", id: "seichi-frame-export", text: "画像を書き出す", onclick: () => openPanel("export") }),
+      h("button", { type: "button", class: "ps-button ps-button--ghost", id: "seichi-frame-export", text: "スマホに保存", "aria-label": "スマホに保存（写真アプリ・ファイルへ）", onclick: () => openPanel("export") }),
       canShareImages() ? h("button", { type: "button", class: "ps-button ps-button--ghost", id: "seichi-frame-share", text: "共有する", onclick: () => openPanel("share") }) : null,
     ),
   );
@@ -2397,6 +2505,7 @@ async function renderFrameMode(args = {}) {
   ui.frame = { editor, decoded, refDecoded };
   saveStudio.addEventListener("click", async () => {
     saveStudio.disabled = true;
+    message.replaceChildren(h("p", { class: "ps-status", text: "保存しています…" }));
     let storeModule = null;
     try {
       storeModule = await import("./photoStudioStore.js");
@@ -2410,11 +2519,13 @@ async function renderFrameMode(args = {}) {
         thumb,
       );
       editor.markSaved();
-      message.replaceChildren(h("p", { class: "ps-status is-ok", id: "seichi-frame-saved", text: "フォトスタジオの「聖地巡礼」アルバムに保存しました（この端末の中）。聖地巡礼の写真はそのままです。" }));
+      message.replaceChildren(h("p", { class: "ps-status is-ok", id: "seichi-frame-saved", text: "✓ フォトスタジオの「聖地巡礼」アルバムに保存しました（この端末のアプリの中）。スマホの写真アプリにはまだ入っていません（入れたいときは［スマホに保存］）。聖地巡礼の写真はそのままです。" }));
     } catch (error) {
       message.replaceChildren(h("p", { class: "ps-status is-error", text: storeModule ? storeModule.studioStoreErrorText(error) : "フォトスタジオを読み込めませんでした。" }));
     }
     saveStudio.disabled = false;
+    // 【v438 UX 直し I-09】結果（成功・失敗）を、押した直後に見える所へ（前はボタンの下に小さく出るだけで、画面の外のことがあった）
+    message.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
   });
   content.replaceChildren(...[spot ? spotHeader(spot, args.spotId) : null, editor.element].filter(Boolean));
 }
