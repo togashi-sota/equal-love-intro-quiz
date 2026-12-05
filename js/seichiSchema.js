@@ -150,9 +150,12 @@ export const SEICHI_POST_PLATFORM_LABELS = { x: "X", instagram: "Instagram", you
 //   categories … スポットの分類がこれなら、この区分に入る
 // 1つのスポットが2つ以上の区分に入ることがある（例：SNS に出たカフェ → 本人SNS・訪問地／飲食店・観光地の両方）
 export const SEICHI_SECTIONS = [
-  { id: "mv", label: "MV撮影地", kinds: ["mv", "ad", "magazine", "drama"], categories: [] },
+// 【v437】雑誌（kind: magazine）は「MV撮影地」から「本人SNS・訪問地」へ移した。今のデータの雑誌の登場（国内 7件・海外 1件）は、
+//   どれも取材・訪問の記事（SUUMOタウン・つなぐ旅・ゴルフの連載・上海ディズニーの取材）で、撮影地ではないため（海外の検証役の指摘 VERIFY.md 8-7）。
+//   本人の指示（REQUEST_ADDENDUM_1）は6つの区分の名前だけで、種類の振り分けは取りまとめ役が決めたもの
+  { id: "mv", label: "MV撮影地", kinds: ["mv", "ad", "drama"], categories: [] },
   { id: "media", label: "番組・YouTubeロケ地", kinds: ["tv", "youtube", "radio"], categories: [] },
-  { id: "sns", label: "本人SNS・訪問地", kinds: ["sns"], categories: [] },
+  { id: "sns", label: "本人SNS・訪問地", kinds: ["sns", "magazine"], categories: [] },
   { id: "food", label: "飲食店・観光地", kinds: [], categories: ["restaurant", "cafe", "shop", "sightseeing", "onsen"] },
   { id: "live", label: "ライブ・イベント", kinds: ["live", "event"], categories: [] },
   { id: "collab", label: "コラボ・展示", kinds: ["collab", "exhibition"], categories: [] },

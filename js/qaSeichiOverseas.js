@@ -126,21 +126,45 @@ const WIDE_UNKNOWN = { country: "国の中のどこかは分かっていませ�
 function placeLine(place) {
   const where = [place.countryName, place.city].filter(Boolean).join("・");
   if (WIDE_UNKNOWN[place.placeLevel]) {
-    const area = place.placeLevel === "country" ? place.countryName : place.city || place.name;
+    // 島・地域・都市はその場所そのものの名前（「セブ島」。city は「セブ州」などの住所の欄なので使わない）
+    const area = place.placeLevel === "country" ? place.countryName : String(place.name).replace(/（[^）]*）/g, "").trim() || place.city;
     return `${area}（${area === place.countryName ? "" : `${place.countryName}。`}${WIDE_UNKNOWN[place.placeLevel]}）`;
   }
   return `${place.name}（${where}）`;
 }
+// いくつかの場所を1つの文に：同じ国・同じ広さ（島など）の広い範囲の場所はまとめる
+//   「セブ島・マクタン島・ナルスアン島・カオハガン島（フィリピン。どれも島の中のどこかは分かっていません）・マクタン・セブ国際空港（フィリピン・ラプラプ市（マクタン島））」
+function placesLine(places) {
+  const groups = new Map();
+  const parts = [];
+  places.forEach((place) => {
+    if (!WIDE_UNKNOWN[place.placeLevel] || place.placeLevel === "country") return parts.push({ place });
+    const key = `${place.country}|${place.placeLevel}`;
+    if (!groups.has(key)) parts.push({ key, list: groups.set(key, []).get(key) });
+    groups.get(key).push(place);
+  });
+  return parts
+    .map((part) => {
+      if (part.place) return placeLine(part.place);
+      if (part.list.length === 1) return placeLine(part.list[0]);
+      const first = part.list[0];
+      const names = part.list.map((place) => String(place.name).replace(/（[^）]*）/g, "").trim());
+      return `${names.join("・")}（${first.countryName}。どれも${WIDE_UNKNOWN[first.placeLevel]}）`;
+    })
+    .join("・");
+}
 const countryLabel = (codes) => codes.map((code) => data().places.find((place) => place.country === code)?.countryName ?? countryOf(code)?.name ?? code).join("・");
 const isLiveVenue = (place) => /ライブ会場|イベント会場|展示会場/.test(place.categoryLabel) || place.works.some((work) => work.kind === "live" || work.kind === "event");
-const isShootPlace = (place, mvOnly) => (mvOnly ? place.works.some((work) => work.kind === "mv") : /MV撮影地|撮影地|ロケ地/.test(place.categoryLabel) || place.works.some((work) => ["mv", "youtube", "tv", "drama", "ad", "magazine"].includes(work.kind)));
+const isShootPlace = (place, mvOnly) => (mvOnly ? place.works.some((work) => work.kind === "mv") : /MV撮影地|撮影地|ロケ地/.test(place.categoryLabel) || place.works.some((work) => ["mv", "youtube", "tv", "drama", "ad"].includes(work.kind))); // 雑誌（取材・訪問の記事）は撮影に数えない
 
 // 案内：場所が1つならその場所、2つ以上なら聖地のさがす（海外・国）。MV の曲が1曲なら MV 図鑑
 function placeActions(places, codes) {
   const actions = [];
   if (places.length === 1) actions.push({ type: "open", screen: "seichiSpot", params: { spotId: places[0].spotId }, label: `聖地「${places[0].name}」を開く` });
   else if (places.length > 1) {
-    const area = codes.length === 1 ? countryLabel(codes) : "海外";
+    // 聞かれた国が1つ、または答えの場所がみな同じ国（ナツマトペ＝フィリピン）なら、その国の一覧へ
+    const countries = [...new Set(places.map((place) => place.country))];
+    const area = codes.length === 1 ? countryLabel(codes) : countries.length === 1 ? countryLabel(countries) : "海外";
     actions.push({ type: "open", screen: "seichiSearch", params: { area }, label: `${area}の聖地をさがす` });
   }
   return actions;
@@ -206,7 +230,7 @@ export function answerSeichiOverseas(parsed) {
     const asked = q.codes.length ? abroad.filter((place) => q.codes.includes(place.country)) : abroad;
     const yes = q.ever || /撮った[？?]?$|撮影した[？?]?$/.test(raw) ? (q.codes.length && !asked.length ? "いいえ、" : q.overseas || q.codes.length ? "はい、" : "") : "";
     const shown = asked.length ? asked : abroad;
-    const text = `${yes}「${song.title}」の${q.mv || songIsMv(songId) ? " MV の" : ""}撮影地（聖地巡礼のデータ）は、海外の${shown.map(placeLine).join("・")}です${home.length ? `（国内：${home.slice(0, 4).join("・")}${home.length > 4 ? " ほか" : ""}）` : ""}。`;
+    const text = `${yes}「${song.title}」の${q.mv || songIsMv(songId) ? " MV の" : ""}撮影地（聖地巡礼のデータ）は、海外の${placesLine(shown)}です${home.length ? `（国内：${home.slice(0, 4).join("・")}${home.length > 4 ? " ほか" : ""}）` : ""}。`;
     const actions = [...placeActions(shown, []), mvAction(songId)].filter(Boolean).slice(0, 2);
     return make("answer", "mvPlace", { text, answerSongId: songId, handled: ["mvShooting"], evidence: [SEICHI_EVIDENCE], details: shown.map((place) => `${placeLine(place)}${place.localName ? `：${place.localName}` : ""}`), actions });
   }
@@ -261,7 +285,7 @@ export function answerSeichiOverseas(parsed) {
     const titles = songs.map((id) => `「${SONG_BY_ID.get(id).title}」`);
     const text = titles.length
       ? `${where}で撮影された${q.mv ? " MV の曲" : "曲"}は、${titles.join("・")}です（${fromData.length ? "聖地巡礼のデータ" : ""}${fromData.length && fromLedger.length ? "・" : ""}${fromLedger.length ? "MV の台帳" : ""}による）。`
-      : `${where}の撮影地は、${shot.map(placeLine).join("・")}です（聖地巡礼のデータ）。`;
+      : `${where}の撮影地は、${placesLine(shot)}です（聖地巡礼のデータ）。`;
     const actions = [...placeActions(shot, q.codes), songs.length === 1 ? mvAction(songs[0]) : null].filter(Boolean).slice(0, 2);
     return make("answer", "mvPlace", { text, details, mvSongIds: songs, listLabel: `${where}で撮影された MV の曲`, handled: ["mvShooting"], evidence: [fromData.length ? SEICHI_EVIDENCE : null, fromLedger.length ? LEDGER_EVIDENCE : null].filter(Boolean), actions });
   }
@@ -285,8 +309,9 @@ export function answerSeichiOverseas(parsed) {
     // 国が1つ（「フランスの聖地は？」など）なら国名をくり返さない
     const parts = byCountry.size === 1 ? [namesOf(...[...byCountry.entries()][0])] : [...byCountry.entries()].map(([name, list]) => `${name}（${namesOf(name, list)}）`);
     return make("answer", "seichiOverseas", {
-      text: `${lead}${aboutText}${where}の聖地は${pool.length}か所です：${parts.join("・")}。`,
-      details: pool.map((place) => `${placeLine(place)}${place.localName ? `：${place.localName}` : ""}${place.placeLevel && SEICHI_PLACE_LEVEL_LABELS[place.placeLevel] && WIDE_UNKNOWN[place.placeLevel] ? `（${SEICHI_PLACE_LEVEL_LABELS[place.placeLevel]}まで分かっている場所）` : ""}`),
+      // 多いとき（9か所以上）は、文には国ごとの数だけ（スマホで長くなりすぎないように）。名前は「詳しく」に国ごとに
+      text: pool.length > 8 ? `${lead}${aboutText}${where}の聖地は${pool.length}か所です（${[...byCountry.entries()].sort((a, b) => b[1].length - a[1].length).map(([name, list]) => `${name} ${list.length}`).join("・")}）。` : `${lead}${aboutText}${where}の聖地は${pool.length}か所です：${parts.join("・")}。`,
+      details: pool.length > 8 ? [...byCountry.entries()].map(([name, list]) => `${name}：${namesOf(name, list)}`) : pool.map((place) => `${placeLine(place)}${place.localName ? `：${place.localName}` : ""}${place.placeLevel && SEICHI_PLACE_LEVEL_LABELS[place.placeLevel] && WIDE_UNKNOWN[place.placeLevel] ? `（${SEICHI_PLACE_LEVEL_LABELS[place.placeLevel]}まで分かっている場所）` : ""}`),
       evidence: [SEICHI_EVIDENCE],
       actions: placeActions(pool, q.codes),
     });

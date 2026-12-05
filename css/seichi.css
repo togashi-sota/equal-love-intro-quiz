@@ -5398,3 +5398,23 @@
   color: var(--color-primary-dark);
   font-weight: 700;
 }
+/* 【v437 海外】島・地域そのものの写真（撮影の場面の写真ではない）：札の色を変え、詳細に一言 */
+.seichi-spot-photo-badge.is-wide {
+  background: rgba(243, 232, 250, 0.95);
+  color: #6a2f86;
+}
+.seichi-spot-photo-wide-note {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--seichi-sub);
+}
+.seichi-mv-loc-level,
+.seichi-scene-wide {
+  color: var(--seichi-sub);
+  font-size: 0.74rem;
+}
+.seichi-scene-wide {
+  display: block;
+  line-height: 1.45;
+}

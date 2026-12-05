@@ -122,9 +122,9 @@ function runSchemaHelperTests() {
   assertEqual(["cafe", "sightseeing", "onsen", "collab-shop", "exhibition"].every((category) => SEICHI_CATEGORIES.includes(category)), true, "スポットの分類：カフェ・観光地・温泉・コラボ店舗・展示会場（追加の指示）");
   assertEqual(SEICHI_SECTIONS.map((section) => section.label), ["MV撮影地", "番組・YouTubeロケ地", "本人SNS・訪問地", "飲食店・観光地", "ライブ・イベント", "コラボ・展示"], "メンバー別の6つの区分（画面の言葉）");
   assertEqual(SEICHI_SECTIONS.map((section) => [section.id, section.kinds, section.categories]), [
-    ["mv", ["mv", "ad", "magazine", "drama"], []],
+    ["mv", ["mv", "ad", "drama"], []],
     ["media", ["tv", "youtube", "radio"], []],
-    ["sns", ["sns"], []],
+    ["sns", ["sns", "magazine"], []], // 【v437】雑誌（取材・訪問の記事）は訪問地へ
     ["food", [], ["restaurant", "cafe", "shop", "sightseeing", "onsen"]],
     ["live", ["live", "event"], []],
     ["collab", ["collab", "exhibition"], []],
@@ -250,7 +250,8 @@ function runMvLedgerTests() {
   assertEqual(SEICHI_MV_LEDGER.filter((item) => item.mv === "official" ? !(/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(item.videoUrl ?? "") && isValidDateText(item.publishedAt ?? "")) : (item.videoUrl !== null || item.publishedAt !== null)).map((item) => item.songId), [], "公式 MV があれば YouTube の URL と公開日、無ければどちらも null");
   const songsWithMvPlace = new Set(SEICHI_APPEARANCES.filter((item) => item.kind === "mv").flatMap((item) => item.songIds ?? []));
   assertEqual(SEICHI_MV_LEDGER.filter((item) => ["found", "partial"].includes(item.locationResearch) !== songsWithMvPlace.has(item.songId)).map((item) => item.songId), [], "撮影地が found／partial の曲 ＝ アプリのデータに MV の登場がある曲（台帳とデータが食い違わない）");
-  assertEqual(SEICHI_MV_LEDGER.filter((item) => item.note !== null && (typeof item.note !== "string" || item.note.length > 80 || /https?:/.test(item.note))).map((item) => item.songId), [], "note は利用者に見せる短い文（80字まで・URL を入れない）");
+  // 【v437 海外】ナツマトペの注（検証役の版・107字：4つの島と空港の撮影協力）を入れたので、上限を 80 → 120字に（一覧では40字で切り、全部は MV の画面で出す）
+  assertEqual(SEICHI_MV_LEDGER.filter((item) => item.note !== null && (typeof item.note !== "string" || item.note.length > 120 || /https?:/.test(item.note))).map((item) => item.songId), [], "note は利用者に見せる短い文（120字まで・URL を入れない）");
 }
 
 export async function runSeichiDataTests() {

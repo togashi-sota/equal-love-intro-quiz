@@ -258,23 +258,25 @@ async function runNotOnMapCountTests() {
   const noVisit = SEICHI_SPOTS.filter((spot) => spot.visit === "no-visit").length;
   const located = index.entries.filter((entry) => entry.located).length;
   assertEqual(
-    [counts.unknownAll, counts.noVisit, counts.unknownOnly + counts.noVisit, counts.total, located + counts.total],
+    [counts.unknownAll, counts.noVisit, counts.unknownOnly + counts.wideArea + counts.noVisit, counts.total, located + counts.total],
     [unknownPrecision, noVisit, counts.total, index.entries.length - located, index.entries.length],
     "数え方：位置の詳細が分からない（全部）＝データの集計の位置不明・内訳の足し算＝合計・ピンのある数＋ピンの無い数＝全部"
   );
   // 今のデータ（2026-12-05・262か所）：位置不明 21（うち訪問をおすすめしない 7）・訪問をおすすめしない 12 → 地図に出さない 26 ＝ 14 ＋ 12
   //   （v5 で足した2か所：御殿場市民会館＝ピンあり／加藤学園 御殿場キャンパス＝訪問をおすすめしない・位置も不明 → 訪問をおすすめしない・位置不明が1つずつ増える）
-  // 【v437 海外】島・都市・国までの「広い範囲の情報」（wideArea）を分けて数える。今のデータ（国内だけ）では 0
-  assertEqual(counts, { total: 26, unknownOnly: 14, wideArea: 0, wideAreaOverseas: 0, noVisit: 12, noVisitUnknown: 7, unknownAll: 21 }, "今のデータ：地図に出さない 26か所＝位置が分からない 14＋自由に入れるとは限らない 12（うち 7 は位置も不明。位置不明は全部で 21）");
+  // 【v437 海外】島・都市・国までの「広い範囲の情報」（wideArea）を分けて数える。
+  //   2026-12-05 に海外の 21か所（検証済み）を足した：島4・都市3・地域1・国の1＝広い範囲 9（どれも海外）。施設まで分かる 12か所はピンあり
+  //   → 地図に出さない 35 ＝ 位置が分からない 14 ＋ 広い範囲 9 ＋ 自由に入れるとは限らない 12（位置不明は全部で 30 ＝ 21 ＋ 9）
+  assertEqual(counts, { total: 35, unknownOnly: 14, wideArea: 9, wideAreaOverseas: 9, noVisit: 12, noVisitUnknown: 7, unknownAll: 30 }, "今のデータ：地図に出さない 35か所＝位置が分からない 14＋広い範囲の情報 9（海外）＋自由に入れるとは限らない 12（うち 7 は位置も不明。位置不明は全部で 30）");
   const screen = setupSeichiScreenForTest();
   try {
     openSeichi({ returnScreen: "start" });
     screen.main.querySelector('[data-seichi-tab="map"]').click();
     const note = screen.main.querySelector("#seichi-map-unknown");
     assertEqual(
-      [note?.hidden, note?.querySelector(".seichi-map-unknown-title")?.textContent.startsWith("地図にピンを出していない場所：26か所"), [...note.querySelectorAll("li")].map((item) => item.textContent)],
-      [false, true, ["位置の詳細が分からない 14か所", "一般の人が自由に入れるとは限らない 12か所（うち 7か所は位置も分からない）"]],
-      "地図の下：合計（26か所）を先に、内訳は足し算で合うように"
+      [note?.hidden, note?.querySelector(".seichi-map-unknown-title")?.textContent.startsWith("地図にピンを出していない場所：35か所"), [...note.querySelectorAll("li")].map((item) => item.textContent)],
+      [false, true, ["位置の詳細が分からない 14か所", "島・都市・国までしか分からない（広い範囲の情報）9か所（海外）", "一般の人が自由に入れるとは限らない 12か所（うち 7か所は位置も分からない）"]],
+      "地図の下：合計（35か所）を先に、内訳は足し算で合うように"
     );
     // 絞り込み（関東）でも、合計と内訳が合う
     const kanto = filterSeichiEntries(index, { ...DEFAULT_SEICHI_FILTERS, region: "関東" });

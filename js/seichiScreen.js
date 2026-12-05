@@ -85,7 +85,7 @@ import {
   placeLevelText,
 } from "./seichiModel.js";
 // 【v437 海外】海外の場所（国内と同じ画面に入る。CONTRACTS D）：所在地の言い方・広い範囲の情報・地図の範囲
-import { isOverseasSpot, spotPlaceText, spotAreaName, wideAreaText, overseasViewBounds, countryOf, SEICHI_WORLD_VIEW, SEICHI_COUNTRIES } from "./seichiOverseas.js";
+import { isOverseasSpot, spotPlaceText, spotAreaName, wideAreaText, overseasViewBounds, countryOf, SEICHI_WORLD_VIEW, SEICHI_COUNTRIES, SEICHI_PLACE_LEVEL_LABELS } from "./seichiOverseas.js";
 import { SEICHI_RECREATE_TIPS } from "./seichiOverlayCamera.js";
 import { recreateGuideBox, recreateTipsBox } from "./seichiRecreateHelp.js";
 import { buildMvCatalog, filterMvCatalog, workLocationSpotIds, locationStateText, MV_STATUS_FILTERS, MV_WORK_TYPE_FILTERS } from "./seichiMvCatalog.js";
@@ -1452,13 +1452,18 @@ function renderScenesView(body) {
 function spotVisual(entry, size = "card", { appearances = null } = {}) {
   const fallback = artOfCategory(entry.spot.category);
   const photo = spotPhotoOf(entry.spot.spotId);
-  if (photo) return spotPhotoElement(photo, { size, fallback });
+  if (photo) return spotPhotoElement(photo, { size, fallback, badgeText: widePhotoBadge(entry) });
   const video = pickSpotVideo(appearances ? { ...entry, appearances } : entry);
   if (!video) return artElement(fallback, size);
   const thumb = videoThumbElement(video.videoId, { fallback, size, badge: "動画" });
   thumb.dataset.visual = "video-thumb";
   thumb.title = "公式の動画のサムネイル（この場所が写っている写真ではありません）";
   return thumb;
+}
+
+// 【v437 海外】島・都市・国・地域までしか分からない場所の写真：札を「島の写真」などに（撮影の場面の写真と誤解されないように）。ほかは null（ふつうの「写真」）
+function widePhotoBadge(entry) {
+  return entry?.wideArea ? `${SEICHI_PLACE_LEVEL_LABELS[entry.spot.placeLevel] ?? "場所"}の写真` : null;
 }
 
 // 作品で絞り込んでいるとき（ui.filters.workKey）は、その作品の登場だけ（カードの作品の行・絵に使う）。絞り込んでいなければ null
@@ -1470,11 +1475,13 @@ function contextAppearances(entry) {
 
 // 一覧の下の短い説明：札の意味（「写真」＝場所の写真／「動画」＝公式の動画のサムネイル）。その一覧に出ているものだけ書く
 function visualNote(container) {
-  const hasPhoto = Boolean(container.querySelector('[data-visual="spot-photo"]'));
+  const hasPhoto = Boolean(container.querySelector('[data-visual="spot-photo"]:not([data-wide])'));
+  const hasWidePhoto = Boolean(container.querySelector('[data-visual="spot-photo"][data-wide]'));
   const hasVideo = Boolean(container.querySelector('[data-visual="video-thumb"]'));
-  if (!hasPhoto && !hasVideo) return null;
+  if (!hasPhoto && !hasWidePhoto && !hasVideo) return null;
   const parts = [];
   if (hasPhoto) parts.push("「写真」＝この場所の写真（作者・ライセンスは場所の詳細に）");
+  if (hasWidePhoto) parts.push("「島の写真」など＝島・地域そのものの写真（撮影の場面ではありません）");
   if (hasVideo) parts.push("「動画」＝関係する公式の動画のサムネイル（この場所が写っている写真ではありません）");
   return h("p", { class: "seichi-note seichi-visual-note", text: `絵の札：${parts.join("／")}` });
 }
@@ -2490,6 +2497,8 @@ function mvLocationLink(row, location) {
     { class: "seichi-mv-loc", type: "button", dataset: { spotId: location.spotId }, onclick: () => openSpot(location.spotId, { from: "seichi" }) },
     h("span", { class: "seichi-mv-loc-arrow", "aria-hidden": "true", text: "→" }),
     h("span", { class: "seichi-mv-loc-name", text: location.entry.spot.name }),
+    // 【v437 海外】島・都市・国までしか分からない撮影地は「（国まで）」などと添える（施設まで分かっているように見せない）
+    location.entry.wideArea ? h("small", { class: "seichi-mv-loc-level", text: `（${SEICHI_PLACE_LEVEL_LABELS[location.entry.spot.placeLevel] ?? "場所"}まで）` }) : null,
     location.timeLabel ? h("small", { class: "seichi-mv-loc-time", text: `（${row.video?.kind === "mv" ? "MV " : ""}${location.timeLabel} 付近）` }) : null,
     location.status === "probable" ? badge("推定", "probable") : null,
   );
@@ -2528,6 +2537,8 @@ function mvSongLine(row, workId) {
     row.locations.length > 0
       ? h("div", { class: "seichi-mv-locs" }, row.locations.map((location) => mvLocationLink(row, location)))
       : h("p", { class: "seichi-mv-none", text: researchStatus(row) }),
+    // 【v437 海外】撮影地がどれも国・島などの広い範囲だけ（Be Selfish：韓国＝国まで）のときは、台帳の注（「都市・スタジオは公表されていません」）も出す
+    row.locations.length > 0 && row.locations.every((location) => location.entry.wideArea) && row.ledger?.note ? h("p", { class: "seichi-mv-none seichi-mv-wide-note", text: row.ledger.note }) : null,
   );
 }
 
@@ -2569,7 +2580,8 @@ function sceneCard(row, location) {
         h("b", { class: "seichi-scene-title", text: sceneTitleOf(appearance) }),
         h("span", { class: "seichi-scene-place" }, iconSvg("pin", "seichi-strip-icon"), entry.spot.name),
         h("span", { class: "seichi-card-meta" }, h("span", { text: placeText(entry.spot) }), location.timeLabel ? h("span", { class: "seichi-card-distance", text: `${location.timeLabel} 付近` }) : null),
-        h("span", { class: "seichi-card-badges" }, location.status === "probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"), noVisit ? badge("訪問しない場所", "muted") : null),
+        entry.wideArea ? h("span", { class: "seichi-scene-wide", text: wideAreaText(entry.spot, [...entry.kinds]) }) : null,
+        h("span", { class: "seichi-card-badges" }, location.status === "probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"), entry.wideArea ? badge("広い範囲", "muted") : null, noVisit ? badge("訪問しない場所", "muted") : null),
       ),
     ),
     noVisit ? null : recreateGuideBox(appearance.recreate),
@@ -3300,7 +3312,7 @@ export function renderSpotDetail(spotId) {
     ? h(
         "span",
         { class: "seichi-spot-hero-visual is-photo" },
-        spotPhotoElement(placePhoto, { size: "hero", fallback: artOfCategory(spot.category), onFallback: () => document.getElementById("seichi-spot-photo-credit")?.remove() }),
+        spotPhotoElement(placePhoto, { size: "hero", fallback: artOfCategory(spot.category), badgeText: widePhotoBadge(entry), onFallback: () => { document.getElementById("seichi-spot-photo-credit")?.remove(); document.getElementById("seichi-spot-photo-wide-note")?.remove(); } }),
       )
     : videos[0]
     ? h(
@@ -3320,6 +3332,10 @@ export function renderSpotDetail(spotId) {
     { class: "seichi-spot-head" },
     heroVisual,
     placePhoto ? spotPhotoCreditElement(placePhoto, { id: "seichi-spot-photo-credit" }) : null,
+    // 【v437 海外】広い範囲の場所の写真は、その島・地域そのものの写真で、撮影の場面ではないことを書く
+    placePhoto && entry.wideArea
+      ? h("p", { class: "seichi-spot-photo-wide-note", id: "seichi-spot-photo-wide-note", text: `${SEICHI_PLACE_LEVEL_LABELS[spot.placeLevel] ?? "場所"}そのものの写真です。撮影の場面の写真ではありません（${SEICHI_PLACE_LEVEL_LABELS[spot.placeLevel] ?? "場所"}の中のどこで撮影したかは分かっていません）。` })
+      : null,
     !placePhoto && videos[0] ? h("p", { class: "seichi-spot-hero-caption", id: "seichi-spot-hero-caption", text: "公式の動画のサムネイルです（この場所が写っている写真ではありません）。押すと YouTube で開きます。" }) : null,
     h(
       "div",

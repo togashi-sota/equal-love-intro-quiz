@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 262 件（確認済み 209・ファン調査による推定 53）／
-//   位置の詳細が不明（地図にピンを出さない・一覧には出す）21 件
+// 【件数】スポット 283 件（確認済み 230・ファン調査による推定 53。うち海外 21）／
+//   位置の詳細が不明（地図にピンを出さない・一覧には出す）30 件
+// 【海外の追加（2026-12-05）】海外の聖地の下書きを独立の検証役が確かめたものだけを足した（tools/seichi/merge-overseas.mjs・判断と理由は C:\EqualLove-seichi-research\overseas-verify\VERIFY.md）。既存の spotId は変えていない。
 // 【v5 の追加（2026-12-05）】MV の撮影地の第5回の調査の下書きを検証役が確かめ直し（ok・fix のものだけ）、取り込んだ（C:\EqualLove-ai-lab\v437\mvdata\merge5.mjs・判断と理由は C:\EqualLove-seichi-research\v5-verify\VERIFY.md）。既存の spotId は変えていない。
 // 【v4 の追加（2026-12-04）】調査担当 S4 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した（C:\EqualLove-seichi-research\v4\verify\merge4.mjs・判断と理由は v4\VERIFY_LOG_V4.md）。既存の spotId は変えていない。
 // 【v2 の追加（2026-12-03）】調査担当 S1・S2・S3 の下書きを検証役が1件ずつ確かめ直し、通ったものだけを足した
@@ -10170,6 +10171,897 @@ export const SEICHI_SPOTS = [
       {
         "label": "Wikipedia「富士フェニックス短期大学」（御殿場市水土野81-1。2007年廃止、加藤学園御殿場キャンパスとして利用）",
         "url": "https://ja.wikipedia.org/wiki/%E5%AF%8C%E5%A3%AB%E3%83%95%E3%82%A7%E3%83%8B%E3%83%83%E3%82%AF%E3%82%B9%E7%9F%AD%E6%9C%9F%E5%A4%A7%E5%AD%A6"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "pier2-art-center",
+    "name": "駁二藝術特區（ピア2アートセンター）",
+    "localName": "駁二藝術特區 The Pier-2 Art Center",
+    "country": "TW",
+    "countryName": "台湾",
+    "prefecture": null,
+    "city": "高雄市",
+    "address": "高雄市大勇路1號",
+    "placeLevel": "facility",
+    "lat": 22.6199,
+    "lng": 120.282,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 SCHEDULE に 2018-03-24「メガポートフェス」（会場「海龍王」）。高雄市政府文化局の 2018 大港開唱の案内で、会場は駁二藝術特區・舞台に海龍王・出演者に =LOVE(JP)",
+    "visit": "ok",
+    "cautions": [
+      "2018年の「海龍王」ステージが区域の中のどこにあったかは分かっていません（今の大港開唱は会場の配置が違います）",
+      "倉庫を使った展示・店は、それぞれ開いている日・時間が違う。公式で確認する",
+      "ほかの来場者・観光客が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE「メガポートフェス」（2018-03-24 11:40〜12:20・海龍王）",
+        "url": "https://equal-love.jp/schedule/detail/446"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS（台湾スペシャルライブ開催・メガポートフェス出演）",
+        "url": "https://equal-love.jp/news/detail/431"
+      },
+      {
+        "label": "高雄市政府文化局「2018大港開唱」（会場・舞台・出演者）",
+        "url": "https://khcc.kcg.gov.tw/rwd_home03.aspx?ID=%246102&IDK=2&EXEC=D&DATA=743"
+      },
+      {
+        "label": "Wikidata「駁二藝術特區」（座標）",
+        "url": "https://www.wikidata.org/wiki/Q10566573"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "syntrend-creative-park",
+    "name": "三創生活園區（CLAPPER STUDIO）",
+    "localName": "三創生活園區 Syntrend Creative Park（5F CLAPPER STUDIO）",
+    "country": "TW",
+    "countryName": "台湾",
+    "prefecture": null,
+    "city": "台北市",
+    "address": "台北市中正區市民大道三段2號",
+    "placeLevel": "facility",
+    "lat": 25.0453,
+    "lng": 121.531,
+    "precision": "facility",
+    "category": "live-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 NEWS・SCHEDULE に 2018-03-25「=LOVEスペシャルライブ in 台湾」、会場は三創生活園區 5階 clapper studio。施設の公式の会場案内で CLAPPER STUDIO は 5F",
+    "visit": "ok",
+    "cautions": [
+      "5階の CLAPPER STUDIO は催しのある日だけ入れるホール",
+      "建物は商業施設。営業時間は公式で確認する",
+      "ほかの来場者・観光客が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE「=LOVEスペシャルライブ in 台湾」",
+        "url": "https://equal-love.jp/schedule/detail/443"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS（台湾スペシャルライブ開催決定）",
+        "url": "https://equal-love.jp/news/detail/431"
+      },
+      {
+        "label": "三創生活園區 公式（場地介紹：CLAPPER STUDIO 5F）",
+        "url": "https://www.syntrend.com.tw/space/venues.html"
+      },
+      {
+        "label": "Wikidata「三創生活園區」（座標）",
+        "url": "https://www.wikidata.org/wiki/Q19851588"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "taipei-101",
+    "name": "台北101",
+    "localName": "台北101 Taipei 101",
+    "country": "TW",
+    "countryName": "台湾",
+    "prefecture": null,
+    "city": "台北市（信義區）",
+    "address": "台北市信義區信義路五段7號",
+    "placeLevel": "facility",
+    "lat": 25.0336,
+    "lng": 121.5647,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式 X の「3月24日台湾レポート」と大場花菜の公式ブログ（台湾2日目の夕食）で、メンバー全員が台北101 の86階の「頂鮮101」で夕食",
+    "visit": "ok",
+    "cautions": [
+      "メンバーが夕食をとった86階の「頂鮮101」は2021年12月31日に閉店し、今は別の店です",
+      "展望台・店は有料・予約制のものがある。公式で確認する",
+      "ほかの来場者・観光客が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式X「3月24日台湾レポート」（2018-03-24）",
+        "url": "https://x.com/Equal_LOVE_12/status/977548342841393152"
+      },
+      {
+        "label": "大場花菜 公式ブログ「高級なイコラブ」（2018-03-28）",
+        "url": "https://ameblo.jp/equal-oba/entry-12363843491.html"
+      },
+      {
+        "label": "ETtoday（2021-12-16：頂鮮101 は年末で閉店）",
+        "url": "https://www.ettoday.net/news/20211216/2147866.htm"
+      },
+      {
+        "label": "Wikidata「台北101」（座標）",
+        "url": "https://www.wikidata.org/wiki/Q83101"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "paris-nord-villepinte",
+    "name": "パリ・ノール・ヴィルパント見本市会場",
+    "localName": "Parc des Expositions de Paris-Nord Villepinte",
+    "country": "FR",
+    "countryName": "フランス",
+    "prefecture": null,
+    "city": "ヴィルパント（パリ近郊）",
+    "address": null,
+    "placeLevel": "facility",
+    "lat": 48.9703,
+    "lng": 2.5211,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 NEWS（2018-06-18）に JAPAN EXPO 2018 の出演（7/6 サイン会・ライブ、7/7 ライブ）と会場名。主催者の出演者ページ（保存版）も同じ日時",
+    "visit": "ok",
+    "cautions": [
+      "JAPAN EXPO の各ステージが会場のどのホールにあったかは分かっていません",
+      "催しがない日は外観の見学にとどめる（中は催しの来場者だけ）",
+      "ほかの来場者・観光客が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「【フランス】JAPAN EXPO 2018 出演情報決定」",
+        "url": "https://equal-love.jp/news/detail/758"
+      },
+      {
+        "label": "Japan Expo 公式 出演者ページ =LOVE（Wayback Machine の保存版）",
+        "url": "https://web.archive.org/web/20191206233448/https://www.japan-expo-paris.com/en/invites/love_915.htm"
+      },
+      {
+        "label": "OpenStreetMap「Trade Fair Paris Nord Villepinte」（座標）",
+        "url": "https://www.openstreetmap.org/way/208037004"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "eiffel-tower",
+    "name": "エッフェル塔",
+    "localName": "Tour Eiffel",
+    "country": "FR",
+    "countryName": "フランス",
+    "prefecture": null,
+    "city": "パリ",
+    "address": null,
+    "placeLevel": "facility",
+    "lat": 48.8583,
+    "lng": 2.2945,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "大場花菜の公式ブログ（2018-07-10）で、フランス遠征の2日目に最初に向かったのがエッフェル塔",
+    "visit": "ok",
+    "cautions": [
+      "塔に登るのは有料（予約がおすすめ）。公式で確認する",
+      "とても混雑する。持ち物に気をつける",
+      "ほかの来場者・観光客が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "大場花菜 公式ブログ「フランスに現る！！」（2018-07-10）",
+        "url": "https://ameblo.jp/equal-oba/entry-12389864756.html"
+      },
+      {
+        "label": "Wikidata「エッフェル塔」（座標）",
+        "url": "https://www.wikidata.org/wiki/Q243"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "paris-city",
+    "name": "パリ（市内）",
+    "localName": "Paris",
+    "country": "FR",
+    "countryName": "フランス",
+    "prefecture": null,
+    "city": "パリ",
+    "address": null,
+    "placeLevel": "city",
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "大場花菜の公式ブログ（2018-07-10・07-11）で、フランス遠征の2日目にエッフェル塔へ行ったあと、セーヌ川沿いで撮影し、セーヌ川を船で一周するディナークルーズ。記事に「パリ」の言葉や河岸・船の名前は無い（エッフェル塔からの同じ日の流れとセーヌ川から、パリ市内と判断）",
+    "visit": "ok",
+    "cautions": [
+      "市内のどこで撮影・観光したかは、公式・本人の文には書かれていません",
+      "ほかの来場者・観光客が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "大場花菜 公式ブログ「フランスに現る！！」（2018-07-10）",
+        "url": "https://ameblo.jp/equal-oba/entry-12389864756.html"
+      },
+      {
+        "label": "大場花菜 公式ブログ「セーヌ川専属カメラマン」（2018-07-11）",
+        "url": "https://ameblo.jp/equal-oba/entry-12390133395.html"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "shanghai-cross-border-procurement-center",
+    "name": "上海跨国采购会展中心（SHCEC）",
+    "localName": "上海跨国采购会展中心",
+    "country": "CN",
+    "countryName": "中国",
+    "prefecture": null,
+    "city": "上海市（普陀区）",
+    "address": "上海市普陀区光复西路2739号",
+    "placeLevel": "facility",
+    "lat": 31.224,
+    "lng": 121.3873,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 NEWS（2019-03-22）に C3 in Shanghai 2019 の「=LOVE」スペシャルステージ（4/5 13:00〜）、会場は上海跨国採購会展中心（SHCEC）",
+    "visit": "ok",
+    "cautions": [
+      "会場の中のどのホール・ステージだったかは分かっていません",
+      "催しがない日は外観の見学にとどめる（中は催しの来場者だけ）",
+      "ほかの来場者・観光客が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「【出演情報】C3 in Shanghai 2019「=LOVE」スペシャルステージ」",
+        "url": "https://equal-love.jp/news/detail/1506"
+      },
+      {
+        "label": "上海本地宝（2019-04-04：C3 in Shanghai 2019 の会場・日程）",
+        "url": "https://m.sh.bendibao.com/tour/203494.html"
+      },
+      {
+        "label": "去展网「上海跨国采购会展中心」（住所）",
+        "url": "https://www.qufair.com/pavilion/503.shtml"
+      },
+      {
+        "label": "OpenStreetMap「上海跨国采购会展中心B座」（座標）",
+        "url": "https://www.openstreetmap.org/way/489493498"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "shanghai-disney-resort",
+    "name": "上海ディズニーリゾート",
+    "localName": "上海迪士尼度假区 Shanghai Disney Resort",
+    "country": "CN",
+    "countryName": "中国",
+    "prefecture": null,
+    "city": "上海市（浦東新区）",
+    "address": null,
+    "placeLevel": "facility",
+    "lat": 31.144,
+    "lng": 121.657,
+    "precision": "area",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "中国の取材記事（2019-04-24、上海の C3 での取材）で、諸橋沙夏が「昨日みんなでディズニーへ行った」と話した。どのパークかまでは話していない",
+    "visit": "ok",
+    "cautions": [
+      "入園にはチケットが必要",
+      "パークの中の撮影の決まりに従う",
+      "ほかの来場者・観光客が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "贯通日本（178.com の転載、2019-04-24：上海 C3 での ＝LOVE の取材）",
+        "url": "https://dm.kantsuu.com/201904/20190424161330_746299.shtml"
+      },
+      {
+        "label": "Wikidata「上海ディズニーランド」（座標）",
+        "url": "https://www.wikidata.org/wiki/Q865312"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "george-r-brown-convention-center",
+    "name": "ジョージ・R・ブラウン・コンベンションセンター",
+    "localName": "George R. Brown Convention Center",
+    "country": "US",
+    "countryName": "アメリカ",
+    "prefecture": null,
+    "city": "ヒューストン（テキサス州）",
+    "address": "1001 Avenida de las Americas, Houston, TX 77010",
+    "placeLevel": "facility",
+    "lat": 29.7522,
+    "lng": -95.3578,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 NEWS（2024-03-23）に Anime Matsuri 2024 の出演（8/10 米国時間 21:00〜）と会場名、特典会は 8/9。現地の報道（FOX 26 Houston）も同じ会場",
+    "visit": "ok",
+    "cautions": [
+      "催しがない日は外観の見学にとどめる（中は催しの来場者だけ）",
+      "ほかの来場者・観光客が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「Anime Matsuri 2024 に ＝LOVE出演決定！」",
+        "url": "https://equal-love.jp/news/detail/8341"
+      },
+      {
+        "label": "FOX 26 Houston（2024-07-20：Anime Matsuri の会場と EQUAL LOVE の出演）",
+        "url": "https://www.fox26houston.com/news/anime-matsuri-convention-houston-august-2024"
+      },
+      {
+        "label": "Wikidata「George R. Brown Convention Center」（座標）",
+        "url": "https://www.wikidata.org/wiki/Q5543614"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "space-center-houston",
+    "name": "スペース・センター・ヒューストン（NASA ジョンソン宇宙センターの見学施設）",
+    "localName": "Space Center Houston",
+    "country": "US",
+    "countryName": "アメリカ",
+    "prefecture": null,
+    "city": "ヒューストン（テキサス州）",
+    "address": "1601 E NASA Pkwy, Houston, TX 77058",
+    "placeLevel": "facility",
+    "lat": 29.5519,
+    "lng": -95.0983,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式の特典映像のダイジェストに「NASAジョンソン宇宙センターへ行ったり」の字幕と、入口（NASA の印・「Back to the Moon」の看板）の前に並ぶメンバー（0:40ごろ）。大場花菜・瀧脇笙古・諸橋沙夏も「NASA」と投稿",
+    "visit": "ok",
+    "cautions": [
+      "入館は有料。営業日・時間は公式で確認する",
+      "メンバーの写真にあるサターンV の展示は NASA の敷地の中にあり、見学施設のツアーなどで行く（内容は公式で確認する）",
+      "ほかの来場者・観光客が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube『イコラブ社員旅行 in ヒューストン』ダイジェスト",
+        "url": "https://www.youtube.com/watch?v=eSUqX-h2gCU"
+      },
+      {
+        "label": "大場花菜 公式X「NASAでラブロケしたよ」（2024-08-15）",
+        "url": "https://x.com/hana_oba/status/1824065716905271417"
+      },
+      {
+        "label": "Wikidata「Space Center Houston」（座標）",
+        "url": "https://www.wikidata.org/wiki/Q2749172"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "filmed-at-facility",
+    "secondaryScopes": [
+      "visited"
+    ]
+  },
+  {
+    "spotId": "rakkan-ramen-houston-heights",
+    "name": "RAKKAN Ramen Houston Heights（ラーメン店）",
+    "localName": "RAKKAN Ramen - Houston Heights",
+    "country": "US",
+    "countryName": "アメリカ",
+    "prefecture": null,
+    "city": "ヒューストン（テキサス州）",
+    "address": "600 N. Shepherd Dr., Suite 515, Houston, TX 77007",
+    "placeLevel": "facility",
+    "lat": 29.7829,
+    "lng": -95.4078,
+    "precision": "facility",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "大谷映美里の公式 Instagram（2024-08-13、Anime Matsuri の遠征中）に店名「RAKKAN Ramen - Houston Heights」。住所は店の公式、位置は OpenStreetMap で確認",
+    "visit": "ok",
+    "cautions": [
+      "ヒューストンには同じ名前の店が4つある（本人が書いたのは Houston Heights の店）",
+      "営業時間・定休日は店の公式で確認する",
+      "店の中の撮影は店の人に確かめ、ほかのお客さんが写らないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "大谷映美里 公式Instagram（2024-08-13、店名つき）",
+        "url": "https://www.instagram.com/p/C-nFzs-yg1p/"
+      },
+      {
+        "label": "RAKKAN Ramen Texas 公式（Houston Heights の住所）",
+        "url": "https://rakkanramentexas.com/"
+      },
+      {
+        "label": "OpenStreetMap「Rakkan Ramen」（座標）",
+        "url": "https://www.openstreetmap.org/node/9371082329"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "houston-city",
+    "name": "ヒューストン（市内）",
+    "localName": "Houston, Texas",
+    "country": "US",
+    "countryName": "アメリカ",
+    "prefecture": null,
+    "city": "ヒューストン（テキサス州）",
+    "address": null,
+    "placeLevel": "city",
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式の特典映像『イコラブ社員旅行 in ヒューストン』の説明欄に「ヒューストン観光の様子を収録」。どこを回ったかの一覧は公式に無い（宇宙センターだけ字幕に名前がある）",
+    "visit": "ok",
+    "cautions": [
+      "特典映像の観光の場所は、宇宙センターのほかは公式に書かれていません",
+      "ほかの来場者・観光客が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube『イコラブ社員旅行 in ヒューストン』ダイジェスト",
+        "url": "https://www.youtube.com/watch?v=eSUqX-h2gCU"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS（18th シングル収録内容：特典映像『イコラブ社員旅行 in ヒューストン』）",
+        "url": "https://equal-love.jp/news/detail/9668"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "filmed-in-area"
+  },
+  {
+    "spotId": "misari-boat-racing-park",
+    "name": "渼沙里競艇公園（ミサ競艇公園）",
+    "localName": "미사경정공원 Misari K-Motorboat Racing Park",
+    "country": "KR",
+    "countryName": "韓国",
+    "prefecture": null,
+    "city": "河南市（京畿道）",
+    "address": "경기도 하남시 미사대로 505",
+    "placeLevel": "facility",
+    "lat": 37.561,
+    "lng": 127.2056,
+    "precision": "facility",
+    "category": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式の動画（イコノイジョイ チャンネル）の説明欄に「韓国のボートレース場」「撮影協力：KBOAT」。動画の中に KSPO・KBOAT の案内所の看板と水面のコース。KBOAT の競走はミサリで開かれる（運営の KSPO の公式）",
+    "visit": "ok",
+    "cautions": [
+      "競走は主に水曜・木曜。開催日は公式で確認する",
+      "投票券の購入には年齢などの決まりがある。現地の決まりに従う",
+      "公園は一般に開放されている。ほかの来場者・観光客が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコラブ ノイミー ニアジョイ チャンネル「【韓国ボート初挑戦】イコラブボートレース部海外進出！」",
+        "url": "https://www.youtube.com/watch?v=lC15DDe3jug"
+      },
+      {
+        "label": "K-Motorboat（KSPO）公式「Basic information for new betters」（競走の会場）",
+        "url": "https://eng.krace.or.kr/kboat/guide/about/basic"
+      },
+      {
+        "label": "K-Motorboat（KSPO）公式「Misari K-Motorboat Racing Park」（住所・公園）",
+        "url": "https://eng.krace.or.kr/company/park"
+      },
+      {
+        "label": "Wikidata「渼沙里漕艇競技場」（座標）",
+        "url": "https://www.wikidata.org/wiki/Q492166"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "myeongdong",
+    "name": "明洞（ソウル）",
+    "localName": "명동 Myeong-dong",
+    "country": "KR",
+    "countryName": "韓国",
+    "prefecture": null,
+    "city": "ソウル（中区）",
+    "address": null,
+    "placeLevel": "region",
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love",
+      "not-equal-me",
+      "nearly-equal-joy"
+    ],
+    "status": "confirmed",
+    "evidence": "合同の公式 YouTube の題名・説明欄に「明洞でイチオシ秋コーデショッピング」「秋コーデ対決 in 明洞」。どの店かは書かれていない",
+    "visit": "ok",
+    "cautions": [
+      "どの店で撮影したかは分かっていません",
+      "人が多い繁華街。通行のじゃまにならないようにする",
+      "ほかの来場者・観光客が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "イコラブ ノイミー ニアジョイ チャンネル「【コーデ対決】明洞でイチオシ秋コーデショッピング♡」",
+        "url": "https://www.youtube.com/watch?v=Se6_2-wsCUU"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "filmed-in-area"
+  },
+  {
+    "spotId": "seoul-city",
+    "name": "ソウル（市内）",
+    "localName": "서울 Seoul",
+    "country": "KR",
+    "countryName": "韓国",
+    "prefecture": null,
+    "city": "ソウル",
+    "address": null,
+    "placeLevel": "city",
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 SCHEDULE・公式 X に SBS「人気歌謡」出演（2026-08-23）。番組はソウル（江西区登村洞）の SBS 公開ホールから放送されている（韓国語版 Wikipedia）。＝LOVE の出演の回の収録の建物は公式に書かれていない",
+    "visit": "ok",
+    "cautions": [
+      "番組の収録の建物は公表されていません。テレビ局の中は一般の人は入れません（観覧は番組の募集による）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE SBS「인기가요(人気歌謡)」",
+        "url": "https://equal-love.jp/schedule/detail/11871"
+      },
+      {
+        "label": "＝LOVE 公式X（人気歌謡 出演決定、2026-08-21）",
+        "url": "https://x.com/Equal_LOVE_12/status/2090685222967021671"
+      },
+      {
+        "label": "Wikipedia（韓国語）「SBS 인기가요」（放送はソウル・登村洞の SBS 公開ホール）",
+        "url": "https://ko.wikipedia.org/wiki/SBS_%EC%9D%B8%EA%B8%B0%EA%B0%80%EC%9A%94"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "filmed-in-area"
+  },
+  {
+    "spotId": "south-korea",
+    "name": "韓国（撮影場所は非公表）",
+    "localName": "대한민국 South Korea",
+    "country": "KR",
+    "countryName": "韓国",
+    "prefecture": null,
+    "city": null,
+    "address": null,
+    "placeLevel": "country",
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 MV の説明欄に「初めてとなる韓国で2日間の撮影」。都市・スタジオの名前は公式・報道に無い",
+    "visit": "ok",
+    "cautions": [
+      "撮影した都市・スタジオは公表されていません（スタジオでの撮影と見られる場面が多い）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「Be Selfish」MV（説明欄：韓国で2日間の撮影）",
+        "url": "https://www.youtube.com/watch?v=suf7S4AKdmY"
+      },
+      {
+        "label": "VOIS（2022-08-26：韓国で2日間の撮影）",
+        "url": "https://voisjp.me/news/234942/"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "filmed-in-area"
+  },
+  {
+    "spotId": "cebu-island",
+    "name": "セブ島",
+    "localName": "Cebu Island",
+    "country": "PH",
+    "countryName": "フィリピン",
+    "prefecture": null,
+    "city": "セブ島（セブ州）",
+    "address": null,
+    "placeLevel": "island",
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 MV の説明欄・ソニー・ミュージックレーベルズの発表に、撮影地として「セブ島・マクタン島・ナルスアン島・カオハガン島」。島の中のどこかは公式に書かれていない",
+    "visit": "ok",
+    "cautions": [
+      "島の中のどこで撮影したかは公式には書かれていません",
+      "ほかの来場者・観光客が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「ナツマトぺ」MV（説明欄に撮影地の4島）",
+        "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4"
+      },
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ、2023-06-19：フィリピンの4島で撮影）",
+        "url": "https://prtimes.jp/main/html/rd/p/000003766.000013546.html"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "filmed-in-area"
+  },
+  {
+    "spotId": "mactan-island",
+    "name": "マクタン島",
+    "localName": "Mactan Island",
+    "country": "PH",
+    "countryName": "フィリピン",
+    "prefecture": null,
+    "city": "マクタン島（ラプラプ市・コルドバ町）",
+    "address": null,
+    "placeLevel": "island",
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 MV の説明欄・ソニー・ミュージックレーベルズの発表に、撮影地として「セブ島・マクタン島・ナルスアン島・カオハガン島」。島の中のどこかは公式に書かれていない",
+    "visit": "ok",
+    "cautions": [
+      "島の中のどこで撮影したかは公式には書かれていません",
+      "ホテル・リゾートの敷地は宿泊者だけの場所がある",
+      "ほかの来場者・観光客が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「ナツマトぺ」MV（説明欄に撮影地の4島）",
+        "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4"
+      },
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ、2023-06-19：フィリピンの4島で撮影）",
+        "url": "https://prtimes.jp/main/html/rd/p/000003766.000013546.html"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "filmed-in-area"
+  },
+  {
+    "spotId": "nalusuan-island",
+    "name": "ナルスアン島",
+    "localName": "Nalusuan Island",
+    "country": "PH",
+    "countryName": "フィリピン",
+    "prefecture": null,
+    "city": "コルドバ町（セブ州）",
+    "address": null,
+    "placeLevel": "island",
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 MV の説明欄・ソニー・ミュージックレーベルズの発表に、撮影地として「セブ島・マクタン島・ナルスアン島・カオハガン島」。MV のエンドロールの「撮影協力」に Nalusuan Island Resort and Marine Sanctuary（島全体のリゾート）。島の中のどの場面かは公式に書かれていない",
+    "visit": "ok",
+    "cautions": [
+      "島全体がリゾート（ナルスアン島リゾート・海洋保護区）。船でしか行けない。日帰りの受け入れ・料金は施設の公式・現地で確認する",
+      "海洋保護区の決まり（サンゴ・魚に触れないなど）に従う",
+      "ほかの来場者・観光客が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「ナツマトぺ」MV（説明欄に撮影地の4島。エンドロールの撮影協力にナルスアン島のリゾート）",
+        "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4"
+      },
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ、2023-06-19：フィリピンの4島で撮影）",
+        "url": "https://prtimes.jp/main/html/rd/p/000003766.000013546.html"
+      },
+      {
+        "label": "Wikipedia「Nalusuan」（島全体がリゾート・コルドバ町）",
+        "url": "https://en.wikipedia.org/wiki/Nalusuan"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "filmed-in-area"
+  },
+  {
+    "spotId": "caohagan-island",
+    "name": "カオハガン島",
+    "localName": "Caohagan Island",
+    "country": "PH",
+    "countryName": "フィリピン",
+    "prefecture": null,
+    "city": "ラプラプ市（セブ州）",
+    "address": null,
+    "placeLevel": "island",
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 MV の説明欄・ソニー・ミュージックレーベルズの発表に、撮影地として「セブ島・マクタン島・ナルスアン島・カオハガン島」。MV のエンドロールの「撮影協力」に Caohagan Island Resort。島の中のどこかは公式に書かれていない",
+    "visit": "ok",
+    "cautions": [
+      "人が暮らしている島。日帰りツアーは公式サイトの予約制（受け入れの連絡で確定）",
+      "島の人の家・生活を撮らない。写真は声をかけてから",
+      "サンゴにやさしい日焼け止めを使う（公式の案内）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「ナツマトぺ」MV（説明欄に撮影地の4島。エンドロールの撮影協力に Caohagan Island Resort）",
+        "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4"
+      },
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ、2023-06-19：フィリピンの4島で撮影）",
+        "url": "https://prtimes.jp/main/html/rd/p/000003766.000013546.html"
+      },
+      {
+        "label": "カオハガン島 公式サイト（日帰り／1泊4食ツアー）",
+        "url": "https://caohagan.com/page-806/"
+      },
+      {
+        "label": "Wikipedia「カオハガン島」（ラプ＝ラプ市のオランゴ環礁）",
+        "url": "https://ja.wikipedia.org/wiki/%E3%82%AB%E3%82%AA%E3%83%8F%E3%82%AC%E3%83%B3%E5%B3%B6"
+      }
+    ],
+    "lastChecked": "2026-12-05",
+    "confirmScope": "filmed-in-area"
+  },
+  {
+    "spotId": "mactan-cebu-international-airport",
+    "name": "マクタン・セブ国際空港",
+    "localName": "Mactan–Cebu International Airport",
+    "country": "PH",
+    "countryName": "フィリピン",
+    "prefecture": null,
+    "city": "ラプラプ市（マクタン島）",
+    "address": null,
+    "placeLevel": "facility",
+    "lat": 10.3103,
+    "lng": 123.9793,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 MV のエンドロールの「撮影協力」に Mactan International Airport（4:56 ごろ）。MV の 0:35 ごろに、スーツケースを引いて空港の屋根の下を走る場面がある。空港の中のどこかは分からない",
+    "visit": "ok",
+    "cautions": [
+      "出発・到着の手続きの先は利用者だけが入れる。空港の撮影の決まりに従う",
+      "ほかの来場者・観光客が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 YouTube「ナツマトぺ」MV（エンドロールの撮影協力に Mactan International Airport）",
+        "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（ナツマトぺ MV ロケ地・ファンの調査）",
+        "url": "https://miruwz7.blog.jp/archives/20794718.html"
+      },
+      {
+        "label": "=LOVE 聖地巡礼 その31（ファンのブログ・ナツマトぺ）",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12811504166.html"
+      },
+      {
+        "label": "OpenStreetMap「Mactan–Cebu International Airport」（座標）",
+        "url": "https://www.openstreetmap.org/relation/4040104"
       }
     ],
     "lastChecked": "2026-12-05",

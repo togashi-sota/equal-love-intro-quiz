@@ -1,6 +1,7 @@
 // 【2026-12-05 v437】海外の聖地（CONTRACTS D）のテスト。
-// 本物の海外のデータはまだ入っていないので、仕組みは tests/fixtures/seichiOverseasFixture.js の仮のデータ（テストの中だけ）で確かめる。
-// 本物のデータ（国内だけ）では、画面・地図・数が今までと同じであることも確かめる。
+// 仕組みは、本物のデータから海外の場所を除いた「国内だけ」のデータ ＋ tests/fixtures/seichiOverseasFixture.js の仮のデータ（テストの中だけ）で確かめる
+// （本物の海外のデータが増えても、数が変わらないように）。国内だけのデータでは、画面・地図・数が今までと同じであることも確かめる。
+// 本物の海外のデータ（検証済み・2026-12-05 に 21か所）は、最後の runRealDataTests で確かめる。
 // 地図のライブラリ・本物の位置情報は使わない（にせものの地図・位置で、地図をどこへ動かすかを確かめる）。
 import { validateSeichiData } from "../js/seichiSchema.js";
 import {
@@ -21,15 +22,17 @@ import { spotPlaceText, wideAreaText, overseasViewBounds, findCountryMentions, c
 import { buildSeichiSearchRows } from "../js/seichiSearchSummaryModel.js";
 import { buildSpotShareText, buildRouteShareText } from "../js/seichiShare.js";
 import { buildAppSearchEntries, searchAppEntries } from "../js/appSearchIndex.js";
-import { initSeichiScreen, openSeichi, openSpot, openSearchFromOutside, selectMapClusterForTest, getSeichiUiStateForTest, runMapViewForTest, requestMapStartPosition } from "../js/seichiScreen.js";
+import { initSeichiScreen, openSeichi, openSpot, openSearchFromOutside, openMvFromOutside, selectMapClusterForTest, getSeichiUiStateForTest, runMapViewForTest, requestMapStartPosition } from "../js/seichiScreen.js";
 import { createSeichiStore, createMemoryStorage } from "../js/seichiStore.js";
 import { resetSeichiPhotoFeatureForTest } from "../js/seichiPhotoHooks.js";
 import { answerQuestion } from "../js/qaEngine.js";
 import { setOverseasSeichiRowsForTest, answerSeichiOverseas } from "../js/qaSeichiOverseas.js";
 import { isValidQaAction } from "../js/qaActions.js";
 import { matchCandidateKinds, suggestDataFile, CANDIDATE_RULES } from "../scripts/candidates/candidatesCore.mjs";
-import { SEICHI_SPOTS } from "../js/data/seichiSpots.js";
-import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
+import { SEICHI_SPOTS as ALL_SPOTS } from "../js/data/seichiSpots.js";
+import { SEICHI_APPEARANCES as ALL_APPEARANCES } from "../js/data/seichiAppearances.js";
+import { SEICHI_SPOT_PHOTOS } from "../js/data/seichiSpotPhotos.js";
+import { SEICHI_MV_LEDGER } from "../js/data/seichiMvLedger.js";
 import { SEICHI_SEARCH_SPOTS } from "../js/data/seichiSearchSummary.js";
 import { SONGS } from "../js/data/songs.js";
 import { MEMBERS } from "../js/data/members.js";
@@ -39,10 +42,16 @@ import { OVERSEAS_TEST_SPOTS, OVERSEAS_TEST_APPEARANCES, withOverseasFixture } f
 import { measureInFrame, inspectCards, duplicateIds, SCREENSHOT_NINE_SPOT_IDS, nearbySpotIds } from "./seichiUx4.test.js";
 import { assertEqual } from "./test-utils.js";
 
+// 国内だけのデータ（本物のデータから海外の場所とその登場を除いたもの）
+const SEICHI_SPOTS = ALL_SPOTS.filter((spot) => !spot.country || spot.country === "JP");
+const DOMESTIC_IDS = new Set(SEICHI_SPOTS.map((spot) => spot.spotId));
+const SEICHI_APPEARANCES = ALL_APPEARANCES.filter((item) => DOMESTIC_IDS.has(item.spotId));
+const DOMESTIC = { spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES };
 const KNOWN = { songIds: SONGS.map((song) => song.id), memberIds: MEMBERS.map((member) => member.id), liveIds: LIVE_EVENTS.map((live) => live.id) };
 const FIXTURE = withOverseasFixture(SEICHI_SPOTS, SEICHI_APPEARANCES);
 const buildIndex = (data) => buildSeichiIndex({ ...data, songs: SONGS, members: MEMBERS, profiles: MEMBER_PROFILES, lives: LIVE_EVENTS });
-const REAL_INDEX = buildIndex({ spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES });
+const REAL_INDEX = buildIndex(DOMESTIC); // 国内だけ（名前は前のまま）
+const ALL_INDEX = buildIndex({ spots: ALL_SPOTS, appearances: ALL_APPEARANCES }); // 本物のデータ（海外も）
 const FX_INDEX = buildIndex(FIXTURE);
 const OVERSEAS_IDS = OVERSEAS_TEST_SPOTS.map((spot) => spot.spotId);
 const LOCATED_OVERSEAS_IDS = OVERSEAS_TEST_SPOTS.filter((spot) => spot.lat !== null).map((spot) => spot.spotId);
@@ -57,13 +66,14 @@ export async function runSeichiOverseasTests() {
   runQaTests();
   runCandidateTests();
   await runFileListTests();
+  await runRealDataTests();
 }
 
 // ---- 1. データの決まり（js/seichiSchema.js） ----
 function runSchemaTests() {
   console.log("--- v437 海外の聖地：データの決まり ---");
   const real = validateSeichiData(SEICHI_SPOTS, SEICHI_APPEARANCES, KNOWN);
-  assertEqual([real.errors.length, real.stats.spotsByScope, Object.keys(real.stats.spotsByCountry).length, "海外" in real.stats.spotsByRegion], [0, { domestic: SEICHI_SPOTS.length, overseas: 0 }, 0, false], "決まり：今のデータ（国内だけ・海外の項目の無い古い形）はそのまま通る・国内と海外を分けて数える");
+  assertEqual([real.errors.length, real.stats.spotsByScope, Object.keys(real.stats.spotsByCountry).length, "海外" in real.stats.spotsByRegion], [0, { domestic: SEICHI_SPOTS.length, overseas: 0 }, 0, false], "決まり：国内だけのデータ（海外の項目の無い古い形）はそのまま通る・国内と海外を分けて数える");
   const fx = validateSeichiData(FIXTURE.spots, FIXTURE.appearances, KNOWN);
   assertEqual(
     [fx.errors, fx.warnings.filter((text) => text.includes("test-overseas")), fx.stats.spotsByScope, fx.stats.spotsByCountry, fx.stats.spotsByRegion["海外"], fx.stats.spotsByPrefecture["null"] ?? 0],
@@ -127,7 +137,7 @@ function runModelTests() {
     [[true, "FR", true, false], [true, "FR", true, false], [true, "PH", false, true], [true, "KR", false, true], [true, "US", true, false]],
     "索引：海外の場所・国・地図にピンを出すか（島・都市までの場所は出さない）",
   );
-  assertEqual(REAL_INDEX.entries.every((item) => !item.overseas && item.country === null), true, "索引：今のデータはすべて国内");
+  assertEqual(REAL_INDEX.entries.every((item) => !item.overseas && item.country === null), true, "索引：国内だけのデータはすべて国内");
   const ids = (filters) => filterSeichiEntries(FX_INDEX, { ...DEFAULT_SEICHI_FILTERS, ...filters }).map((item) => item.id);
   assertEqual(
     [ids({ query: "海外" }).sort(), ids({ query: "フランス" }).sort(), ids({ query: "villepinte" }), ids({ query: "横浜" }).length === filterSeichiEntries(REAL_INDEX, { ...DEFAULT_SEICHI_FILTERS, query: "横浜" }).length],
@@ -153,7 +163,7 @@ function runModelTests() {
   // 地図にピンを出さない場所の数（足し算が合う）
   const real = countNotOnMap(REAL_INDEX.entries);
   const oldUnknownOnly = REAL_INDEX.entries.filter((item) => !item.located && item.spot.visit !== "no-visit").length;
-  assertEqual([real.wideArea, real.unknownOnly, real.total], [0, oldUnknownOnly, oldUnknownOnly + real.noVisit], "数：今のデータでは、地図にピンを出さない場所の数は今までと同じ（広い範囲の情報 0）");
+  assertEqual([real.wideArea, real.unknownOnly, real.total], [0, oldUnknownOnly, oldUnknownOnly + real.noVisit], "数：国内だけのデータでは、地図にピンを出さない場所の数は今までと同じ（広い範囲の情報 0）");
   const fx = countNotOnMap(FX_INDEX.entries);
   assertEqual([fx.wideArea, fx.wideAreaOverseas, fx.unknownOnly + fx.wideArea + fx.noVisit === fx.total, fx.total - real.total], [2, 2, true, 2], "数：島・都市までの海外の場所は「広い範囲の情報」として数え、足し算が合う");
   const scope = countByScope(FX_INDEX.entries);
@@ -188,7 +198,7 @@ function runModelTests() {
       wideAreaText({ ...spot("test-overseas-cebu"), placeLevel: "country", category: "live-venue" }, ["live"]),
       wideAreaText(spot("test-overseas-paris-expo"), ["event"]),
     ],
-    ["フランス・ヴィルパント（パリ近郊）", "フィリピン・セブ島", true, "撮影地：セブ島（フィリピン）※島の中のどこかは分かっていません", "撮影地：ソウル（韓国）※都市の中のどこかは分かっていません", "会場：フィリピン※国の中のどこかは分かっていません", ""],
+    ["フランス・ヴィルパント（パリ近郊）", "フィリピン・セブ島", true, "撮影地：テスト用：セブ島（フィリピン）※島の中のどこかは分かっていません", "撮影地：テスト用：ソウル（韓国）※都市の中のどこかは分かっていません", "会場：フィリピン※国の中のどこかは分かっていません", ""],
     "言い方：所在地（国内は今までどおり）・広い範囲の情報（島・都市・国）",
   );
   // 地図の範囲：国の表の範囲（ピンが無い国でも範囲へ）
@@ -219,7 +229,11 @@ function runModelTests() {
 function runSummaryAndShareTests() {
   console.log("--- v437 海外の聖地：全体検索・共有の文 ---");
   const realRows = buildSeichiSearchRows(REAL_INDEX);
-  assertEqual([realRows.every((row) => row.length === 7), JSON.stringify(realRows) === JSON.stringify(SEICHI_SEARCH_SPOTS)], [true, true], "全体検索の索引：国内の行は今までどおり7つ（ファイルの中身もデータと同じ）");
+  assertEqual(
+    [realRows.every((row) => row.length === 7), JSON.stringify(realRows) === JSON.stringify(SEICHI_SEARCH_SPOTS.filter((row) => row.length === 7)), JSON.stringify(buildSeichiSearchRows(ALL_INDEX)) === JSON.stringify(SEICHI_SEARCH_SPOTS)],
+    [true, true, true],
+    "全体検索の索引：国内の行は今までどおり7つ（ファイルの中身もデータと同じ）",
+  );
   const rows = buildSeichiSearchRows(FX_INDEX);
   const cebu = rows.find((row) => row[0] === "test-overseas-cebu");
   assertEqual(cebu, ["test-overseas-cebu", "テスト用：セブ島", "フィリピン", "セブ島", "MV撮影地", ["natsumatope"], [], { country: "PH", localName: "Cebu Island (test)", placeLevel: "island", works: [["mv", "テスト用の MV（セブ島）", "2023-06-19"]] }], "全体検索の索引：海外の行は国名と { country, localName, placeLevel, works }");
@@ -288,8 +302,8 @@ function setupScreen({ data = null, geolocation = null, permissions = null } = {
 
 async function runScreenTests() {
   console.log("--- v437 海外の聖地：画面（一覧・詳細） ---");
-  // 本物のデータ（国内だけ）：［すべて・国内・海外］は出ない（画面は今までと同じ）
-  const plain = setupScreen();
+  // 国内だけのデータ：［すべて・国内・海外］は出ない（画面は今までと同じ）
+  const plain = setupScreen({ data: DOMESTIC });
   try {
     openSeichi({ returnScreen: "start" });
     plain.main.querySelector("#seichi-show-all").click();
@@ -345,7 +359,7 @@ async function runScreenTests() {
         [...spotBox.querySelectorAll("button")].some((button) => button.textContent.includes("アプリの地図で見る")),
         spotBox.querySelector("#seichi-spot-directions")?.disabled,
       ],
-      ["撮影地：セブ島（フィリピン）※島の中のどこかは分かっていません", "現地の名前：Cebu Island (test)", "フィリピン・セブ島", "位置：広い範囲の情報（島まで分かっています。地図にピンは出していません）", false, true],
+      ["撮影地：テスト用：セブ島（フィリピン）※島の中のどこかは分かっていません", "現地の名前：Cebu Island (test)", "フィリピン・セブ島", "位置：広い範囲の情報（島まで分かっています。地図にピンは出していません）", false, true],
       "詳細（島まで）：「撮影地：セブ島（フィリピン）※島の中のどこかは分かっていません」・現地の名前・国・地図と行き方は出さない",
     );
     assertEqual([spotBox.querySelector(".seichi-chip--song")?.textContent, spotBox.querySelector(".seichi-appearance-title")?.textContent, spotBox.querySelector(".seichi-appearance-kind > span:not(.seichi-badge)")?.textContent], ["♪ ナツマトペ", "テスト用の MV（セブ島）", "2023年6月19日"], "詳細（海外）：関係する曲・作品・日付は国内と同じ形で出る");
@@ -535,17 +549,14 @@ async function runMapTests() {
 function runQaTests() {
   console.log("--- v437 海外の聖地：質問AI ---");
   const ask = (question) => answerQuestion(question, { today: "2026-12-05", withSources: true });
-  setOverseasSeichiRowsForTest(null);
-  // 本物のデータ（海外の場所はまだ無い）：分かっていないことは「分かっていません」
+  // 海外の場所が無いとき（国内だけの索引）：分かっていないことは「分かっていません」
+  setOverseasSeichiRowsForTest(buildSeichiSearchRows(REAL_INDEX));
   const noData = ask("イコラブの海外の聖地は？");
-  assertEqual([noData.status, noData.intent, noData.text.includes("まだ登録されていません"), (noData.details ?? []).join("").includes("ナツマトペ")], ["notFound", "seichiOverseas", true, true], "質問AI（今のデータ）：海外の聖地 → まだ登録されていない（MV の台帳の海外の曲を参考に）");
+  assertEqual([noData.status, noData.intent, noData.text.includes("まだ登録されていません")], ["notFound", "seichiOverseas", true], "質問AI（海外の場所が無いとき）：海外の聖地 → まだ登録されていない");
   const liveNo = ask("イコラブは海外ライブをしたことがある？");
-  assertEqual([liveNo.status, liveNo.text.includes("分かっていません"), /していません|したことはありません|はい/.test(liveNo.text)], ["notFound", true, false], "質問AI（今のデータ）：海外ライブ → 記録が無い・したかどうかは分かっていない（「していない」と言い切らない）");
-  const korea = ask("韓国で撮影したMVは？");
-  assertEqual([korea.status, korea.intent, korea.text.includes("「Be Selfish」"), korea.text.includes("MV の台帳")], ["answer", "mvPlace", true, true], "質問AI（今のデータ）：韓国で撮影した MV → 台帳の注で「Be Selfish」");
-  const natsu = ask("ナツマトペはどこで撮影した？");
-  assertEqual([natsu.status, natsu.text.includes("フィリピン・セブ島"), natsu.actions.map((action) => [action.screen, isValidQaAction(action)])], ["answer", true, [["mvBook", true]]], "質問AI（今のデータ）：曲の撮影地（MV の言葉なし）→ 台帳の注・MV 図鑑へ案内");
+  assertEqual([liveNo.status, liveNo.text.includes("分かっていません"), /していません|したことはありません|はい/.test(liveNo.text)], ["notFound", true, false], "質問AI（海外の場所が無いとき）：海外ライブ → 記録が無い・したかどうかは分かっていない（「していない」と言い切らない）");
   const notOverseas = ["タイトルが一番長い曲は？", "中国地方の聖地は？", "スパリゾートハワイアンズはどこ？", "横浜の聖地は？", "ソウルフードは？", "海外のホテルを予約したい"].map((question) => answerSeichiOverseas({ raw: question, songIds: [], memberIds: [] }));
+  setOverseasSeichiRowsForTest(null);
   assertEqual(notOverseas, [null, null, null, null, null, null], "質問AI：海外の話ではない質問（タイトル・中国地方・ハワイアンズ・横浜・ソウルフード）と、旅行の予約には答えない");
 
   // 仮の海外のデータ（テストの中だけ）
@@ -556,9 +567,9 @@ function runQaTests() {
   setOverseasSeichiRowsForTest(rows);
   try {
     const list = ask("イコラブの海外の聖地は？");
-    assertEqual([list.status, list.text.startsWith("海外の聖地は5か所です"), list.text.includes("セブ島（島の中のどこかは分かっていません）"), list.actions.map((action) => [action.screen, action.params.area, actionOk(action)])], ["answer", true, true, [["seichiSearch", "海外", true]]], "質問AI：海外の聖地 → 国ごとに5か所（広い範囲の情報はそう書く）・聖地のさがす（海外）へ");
+    assertEqual([list.status, list.text.startsWith("海外の聖地は5か所です"), list.text.includes("テスト用：セブ島（島の中のどこかは分かっていません）"), list.actions.map((action) => [action.screen, action.params.area, actionOk(action)])], ["answer", true, true, [["seichiSearch", "海外", true]]], "質問AI：海外の聖地 → 国ごとに5か所（広い範囲の情報はそう書く）・聖地のさがす（海外）へ");
     const natsuFx = ask("ナツマトペはどこで撮影した？");
-    assertEqual([natsuFx.status, natsuFx.text, natsuFx.actions.map((action) => [action.screen, actionOk(action)])], ["answer", "「ナツマトペ」の MV の撮影地（聖地巡礼のデータ）は、海外のセブ島（フィリピン。島の中のどこかは分かっていません）です。", [["seichiSpot", true], ["mvBook", true]]], "質問AI：曲の撮影地 → 聖地のデータの海外の場所・聖地と MV 図鑑へ");
+    assertEqual([natsuFx.status, natsuFx.text, natsuFx.actions.map((action) => [action.screen, actionOk(action)])], ["answer", "「ナツマトペ」の MV の撮影地（聖地巡礼のデータ）は、海外のテスト用：セブ島（フィリピン。島の中のどこかは分かっていません）です。", [["seichiSpot", true], ["mvBook", true]]], "質問AI：曲の撮影地 → 聖地のデータの海外の場所・聖地と MV 図鑑へ");
     const koreaFx = ask("韓国で撮影したMVは？");
     assertEqual([koreaFx.text.includes("「Be Selfish」"), koreaFx.text.includes("聖地巡礼のデータ"), koreaFx.resultSet?.items?.length, koreaFx.actions.every(actionOk)], [true, true, 1, true], "質問AI：国で撮影した MV → 聖地のデータで（一覧にして続けて聞ける）");
     const live = ask("イコラブは海外ライブをしたことがある？");
@@ -601,4 +612,89 @@ async function runFileListTests() {
   const sw = await (await fetch("./sw.js", { cache: "no-store" })).text();
   const tests = await (await fetch("./tests.html", { cache: "no-store" })).text();
   assertEqual([sw.includes('"./js/seichiOverseas.js"'), sw.includes('"./js/qaSeichiOverseas.js"'), tests.includes("./tests/seichiOverseas.test.js")], [true, true, true], "ファイル：新しい部品を sw.js の事前キャッシュと tests.html に入れた");
+}
+
+// ---- 9. 本物の海外のデータ（独立の検証役が確かめた版・2026-12-05） ----
+async function runRealDataTests() {
+  console.log("--- v437 海外の聖地：本物のデータ（検証済み） ---");
+  const overseasSpots = ALL_SPOTS.filter((spot) => spot.country && spot.country !== "JP");
+  const overseasIds = new Set(overseasSpots.map((spot) => spot.spotId));
+  const overseasApps = ALL_APPEARANCES.filter((item) => overseasIds.has(item.spotId));
+  const check = validateSeichiData(ALL_SPOTS, ALL_APPEARANCES, KNOWN);
+  const levels = overseasSpots.reduce((map, spot) => ({ ...map, [spot.placeLevel]: (map[spot.placeLevel] ?? 0) + 1 }), {});
+  assertEqual(
+    [check.errors.length, ALL_SPOTS.length, check.stats.spotsByScope, check.stats.spotsByCountry, overseasSpots.every((spot) => spot.status === "confirmed"), overseasSpots.filter((spot) => spot.lat !== null).length, levels],
+    [0, 283, { domestic: 262, overseas: 21 }, { PH: 5, US: 4, KR: 4, TW: 3, FR: 3, CN: 2 }, true, 12, { facility: 12, city: 3, region: 1, country: 1, island: 4 }],
+    "本物のデータ：海外 21か所（台湾3・フランス3・中国2・アメリカ4・韓国4・フィリピン5）・すべて確認済み・ピンあり 12・広い範囲 9（島4・都市3・地域1・国1）・国内と合わせて 283か所",
+  );
+  assertEqual([overseasApps.length, overseasApps.filter((item) => item.status === "fan-probable").map((item) => item.appearanceId)], [25, ["nalusuan-island--natsumatope-pier-rooftop"]], "本物のデータ：海外の登場 25件（推定は ナルスアン島の桟橋と屋上の1件だけ）");
+  const photos = SEICHI_SPOT_PHOTOS.filter((photo) => overseasIds.has(photo.spotId));
+  assertEqual([SEICHI_SPOT_PHOTOS.length, photos.length, photos.every((photo) => photo.verifiedBy === "verifier"), photos.some((photo) => photo.spotId === "mactan-cebu-international-airport")], [203, 11, true, false], "本物のデータ：海外の場所の写真 11枚（検証役の版。空港の写真は入れない）・全部で 203件");
+  const ledger = (songId) => SEICHI_MV_LEDGER.find((row) => row.songId === songId);
+  assertEqual([ledger("natsumatope").locationResearch, ledger("natsumatope").checkedAt, ledger("be-selfish").locationResearch, ledger("be-selfish").note], ["found", "2026-12-05", "found", "韓国で2日間撮影された MV です（公式の説明欄）。撮影した都市・スタジオは公表されていません"], "本物のデータ：MV の台帳（ナツマトペ・Be Selfish）は検証役の版のとおり found");
+  // 区分：雑誌（取材・訪問の記事）は「MV撮影地」ではなく「本人SNS・訪問地」
+  const sectionIds = (section) => filterSeichiEntries(ALL_INDEX, { ...DEFAULT_SEICHI_FILTERS, section }).map((entry) => entry.id);
+  // 雑誌（取材・訪問の記事）の登場だけの場所（国内：SUUMOタウン・つなぐ旅・ゴルフの連載）
+  const magazineOnly = ALL_INDEX.entries.filter((entry) => entry.appearances.length > 0 && entry.appearances.every((item) => item.kind === "magazine")).map((entry) => entry.id);
+  assertEqual([sectionIds("mv").includes("shanghai-disney-resort"), sectionIds("sns").includes("shanghai-disney-resort"), magazineOnly.length >= 5 && magazineOnly.every((id) => !sectionIds("mv").includes(id) && sectionIds("sns").includes(id)), sectionIds("mv").includes("cebu-island")], [false, true, true, true], "区分：取材・訪問の記事（上海ディズニー・SUUMOタウンなど）は「本人SNS・訪問地」に入り、「MV撮影地」には入らない");
+
+  // 画面：広い範囲の場所の写真は「島の写真」など（撮影の場面の写真ではないと分かるように）
+  const screen = setupScreen();
+  const { main, spotBox, spotBack } = screen;
+  try {
+    openSeichi({ returnScreen: "start" });
+    openSearchFromOutside({ area: "海外" });
+    const card = (id) => main.querySelector(`.seichi-card[data-spot-id="${id}"]`);
+    const badgeOf = (id) => card(id)?.querySelector(".seichi-spot-photo-badge")?.textContent;
+    assertEqual([main.querySelectorAll("#seichi-results .seichi-card").length, badgeOf("caohagan-island"), badgeOf("myeongdong"), badgeOf("eiffel-tower"), card("caohagan-island")?.querySelector("[data-wide]") !== null], [21, "島の写真", "地域の写真", "写真", true], "一覧（本物のデータ）：海外 21か所。島・地域の写真の札は「島の写真」「地域の写真」（施設はふつうの「写真」）");
+    assertEqual(main.querySelector(".seichi-visual-note")?.textContent.includes("「島の写真」など＝島・地域そのものの写真（撮影の場面ではありません）"), true, "一覧：札の説明に「島の写真」の意味");
+    openSpot("caohagan-island");
+    assertEqual(
+      [spotBox.querySelector("#seichi-spot-wide")?.textContent, spotBox.querySelector("#seichi-spot-photo-wide-note")?.textContent, spotBox.querySelector(".seichi-spot-photo-badge")?.textContent],
+      ["撮影地：カオハガン島（フィリピン）※島の中のどこかは分かっていません", "島そのものの写真です。撮影の場面の写真ではありません（島の中のどこで撮影したかは分かっていません）。", "島の写真"],
+      "詳細（カオハガン島）：広い範囲の情報・島そのものの写真で撮影の場面ではない、と書く",
+    );
+    spotBack.click();
+    openSpot("south-korea");
+    assertEqual(spotBox.querySelector("#seichi-spot-wide")?.textContent, "撮影地：韓国※国の中のどこかは分かっていません", "詳細（Be Selfish の韓国）：国までしか分からないと書く");
+    spotBack.click();
+    // MV 図鑑：Be Selfish は「国まで」・台帳の注（都市・スタジオは非公表）
+    openMvFromOutside({ songId: "be-selfish" });
+    assertEqual(
+      [main.querySelector("#seichi-mv-scenes .seichi-scene-wide")?.textContent, [...main.querySelectorAll("#seichi-mv-scenes .seichi-badge")].map((item) => item.textContent).includes("広い範囲"), main.querySelector("#seichi-research-status")?.textContent.includes("撮影した都市・スタジオは公表されていません")],
+      ["撮影地：韓国※国の中のどこかは分かっていません", true, true],
+      "MV 図鑑（Be Selfish）：撮影地は国まで（都市・スタジオは非公表）と分かる",
+    );
+    openMvFromOutside({ songId: "natsumatope" });
+    const scenes = [...main.querySelectorAll("#seichi-mv-scenes .seichi-scene-card")];
+    assertEqual([scenes.length, scenes.filter((item) => item.querySelector(".seichi-scene-wide")).length], [5, 4], "MV 図鑑（ナツマトペ）：5か所の場面（空港は施設まで・4つの島は広い範囲と書く）");
+    // 地図：海外を選ぶと海外のピン（12か所）の範囲へ・国を選ぶとその国の範囲へ
+    openSeichi({ returnScreen: "start" });
+    main.querySelector('[data-seichi-tab="map"]').click();
+    main.querySelector('#seichi-scope-map [data-scope="overseas"]').click();
+    let map = fakeMap();
+    let view = await runMapViewForTest(map);
+    assertEqual([view.fitted.mode, map.calls[0][0], JSON.stringify(map.calls[0][1]) === JSON.stringify(overseasViewBounds(ALL_INDEX.entries, ""))], ["overseas", "fitToBounds", true], "地図（本物のデータ）：［海外］で海外のピンの範囲へ");
+    main.querySelector('#seichi-country-map [data-country="PH"]').click();
+    map = fakeMap();
+    await runMapViewForTest(map);
+    assertEqual(map.calls[0], ["fitToBounds", overseasViewBounds(ALL_INDEX.entries, "PH")], "地図（本物のデータ）：フィリピンを選ぶとフィリピンの範囲へ");
+  } finally {
+    screen.cleanup();
+  }
+
+  // 質問AI：本物のデータ（全体検索の索引の海外の行）で、5つの質問
+  setOverseasSeichiRowsForTest(null);
+  const ask = (question) => answerQuestion(question, { today: "2026-12-05", withSources: true });
+  const valid = (answer) => answer.actions.map((action) => [action.screen, action.params.area ?? action.params.spotId ?? action.params.songId, isValidQaAction(action)]);
+  const list = ask("イコラブの海外の聖地は？");
+  assertEqual([list.status, list.text.startsWith("海外の聖地は21か所です"), valid(list)], ["answer", true, [["seichiSearch", "海外", true]]], "質問AI（本物）：海外の聖地 → 21か所・聖地のさがす（海外）へ");
+  const natsu = ask("ナツマトペはどこで撮影した？");
+  assertEqual([natsu.status, ["セブ島", "マクタン島", "ナルスアン島", "カオハガン島", "マクタン・セブ国際空港"].every((name) => natsu.text.includes(name)), valid(natsu)], ["answer", true, [["seichiSearch", "フィリピン", true], ["mvBook", "natsumatope", true]]], "質問AI（本物）：ナツマトペの撮影地 → 4つの島と空港・フィリピンの聖地と MV 図鑑へ");
+  const korea = ask("韓国で撮影したMVは？");
+  assertEqual([korea.status, korea.text.includes("「Be Selfish」"), korea.text.includes("聖地巡礼のデータ"), valid(korea)], ["answer", true, true, [["seichiSpot", "south-korea", true], ["mvBook", "be-selfish", true]]], "質問AI（本物）：韓国で撮影した MV → Be Selfish（聖地のデータ）");
+  const live = ask("イコラブは海外ライブをしたことがある？");
+  assertEqual([live.status, live.text.startsWith("はい。"), ["大港開唱", "台北", "JAPAN EXPO", "C3 in Shanghai", "Anime Matsuri"].every((word) => live.text.includes(word)), valid(live)], ["answer", true, true, [["seichiSearch", "海外", true]]], "質問AI（本物）：海外ライブ → はい・台湾・フランス・中国・アメリカの公演とイベント");
+  const usa = ask("アメリカではどこでライブをした？");
+  assertEqual([usa.status, usa.text.includes("ジョージ・R・ブラウン・コンベンションセンター"), usa.text.includes("2024年8月10日"), usa.text.includes("台北"), valid(usa)], ["answer", true, true, false, [["seichiSpot", "george-r-brown-convention-center", true]]], "質問AI（本物）：アメリカのライブ → ヒューストンの会場だけ・その場所へ");
 }
