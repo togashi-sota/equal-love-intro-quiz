@@ -424,6 +424,24 @@ export function parseQuestion(rawText) {
       }
     });
   }
+  // 【R27】名前だけの呼び方（1文字の名「瞳」・ふつうの言葉と同じ読みの名をカタカナで書いた「アンナ」「サナ」）：
+  // 名前の前後が区切り（文の頭・と・、・が・は など／と・が・の・は・って・だと・じゃ・ちゃん など）のときだけ、その人
+  {
+    const text = raw.normalize("NFKC");
+    const toKatakana = (value) => value.replace(/[ぁ-ゖ]/g, (char) => String.fromCharCode(char.charCodeAt(0) + 0x60));
+    MEMBERS.forEach((member) => {
+      const parts = QA_MEMBER_NAME_PARTS[member.id] ?? {};
+      if (entities.some((entity) => entity.kind === "member" && entity.ids.includes(member.id))) return;
+      const forms = [];
+      if (parts.given && [...parts.given].length === 1) forms.push(parts.given);
+      if (parts.givenReading && !parts.givenReadingSafe) forms.push(toKatakana(parts.givenReading));
+      const form = forms.find((candidate) => new RegExp(`(^|[と、,はがでもの\s「『（(])${candidate}(?=と|が|の|は|って|も|だと|じゃ|で|、|,|に|を|ちゃん|さん|[？?]|$)`).test(text));
+      if (!form) return;
+      const found = { kind: "member", ids: [member.id], start: 0, end: 0, term: normalizeTerm(form) };
+      entities.push(found);
+      memberGroups.push(found);
+    });
+  }
   // 【R14】別名（「お姫様」）が、ほかの曲の名前の頭にもなっているとき：どちらか決めない（候補を出す）
   const ambiguousSongs = [];
   songGroups.forEach((group) => {
@@ -4823,6 +4841,17 @@ export function answerQuestion(text, options = {}) {
     if (inline) {
       const inner = answerQuestion(inline.text, { ...options, noInlineCorrection: true });
       return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, inline.note].filter(Boolean).join(" ") };
+    }
+  }
+  // 【R27】名詞の無い番号（「19thと20th、ビルボードの初週売上が多かったのは？」）：CD の言葉（売上・オリコン・発売・収録など）があり、ライブの言葉が無ければシングルの番号
+  if (!options.noBareOrdinal) {
+    const plainText = String(text ?? "").normalize("NFKC");
+    // 番号のすぐ後ろが区切り（と・、・の・は・って など）のときだけ（「2nd season」「8th ANNIVERSARY」は違う）
+    const bare = /(\d{1,2})(st|nd|rd|th)(?=\s*(と|、|,|の(?!\s*(ANNIV|周年|アニバ))|は|って|が|で|も|[？?]|$))/i;
+    if (bare.test(plainText) && /売上|売り上げ|売れ|オリコン|ビルボード|Billboard|最高位|何位|発売|リリース|収録|表題曲|カップリング|初週|シングル/i.test(plainText) && !/ライブ|公演|コンサート|ツアー|周年|ANNIVERSARY|LIVE|TOUR/i.test(plainText)) {
+      const rewritten = plainText.replace(new RegExp(bare.source, "gi"), "$1$2シングル");
+      const inner = answerQuestion(rewritten, { ...options, noBareOrdinal: true });
+      return { ...inner, question: String(text ?? "") };
     }
   }
   // ふつうの答えが「その言葉の人」だけを答えた・答えられなかったときだけ、名前に置きかえた答えを使う（ふつうの答えが全体に答えていれば、そちらを使う）
