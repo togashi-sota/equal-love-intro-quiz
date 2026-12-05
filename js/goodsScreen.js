@@ -396,6 +396,16 @@ export function renderGoodsDetail(itemId) {
     links.appendChild(el("p", "gds-hint", "この品は公式ショップに商品のページが残っていないため、ショップのトップを開きます。"));
   }
   detailContainer.appendChild(links);
+  // 【v438 フォトスタジオ ⑧】自分で持っているグッズの写真を「グッズの記録」で残す（グッズ名を入れて開く。図鑑の画像は使わない＝写真は自分で選ぶ）
+  const photoButton = el("button", "gds-news-link gds-photo-link", "自分のグッズの写真を残す（フォトスタジオ）");
+  photoButton.type = "button";
+  photoButton.id = "goods-photo-studio";
+  photoButton.addEventListener("click", () => {
+    import("./photoStudioEntry.js")
+      .then((entry) => (entry.PHOTO_STUDIO_CREATE_READY === true ? entry.openPhotoStudio("create", { source: "goods", template: "goods-card", fields: { title: item.name } }) : null))
+      .catch(() => {});
+  });
+  detailContainer.appendChild(photoButton);
 
   const note = el("div", "gds-footnote");
   note.appendChild(el("p", "gds-rights", `${GOODS_RIGHTS_NOTE}。`));

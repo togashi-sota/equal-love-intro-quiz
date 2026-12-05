@@ -884,6 +884,7 @@ function rememberSavedWork(session) {
 
 // 呼んだ画面の名前（保存したあとに「〇〇に戻る」と出す）
 const FROM_LABELS = {
+  start: "ホーム",
   seichi: "聖地巡礼",
   seichiSpot: "聖地の詳細",
   seichiPhoto: "聖地巡礼の写真",

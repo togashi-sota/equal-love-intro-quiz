@@ -428,6 +428,19 @@ function renderSetlistDetail(node, performanceId) {
     actions.appendChild(button("live-hub-chip is-video", "この公演のライブ映像", () => pushView("videos", { focusVideoId: video.id, clearQuery: true })));
   });
   if (performance.liveId) actions.appendChild(button("live-hub-chip", "ライブ履歴でこの公演を見る", () => pushView("history", { focusLiveId: performance.liveId })));
+  // 【v438 フォトスタジオ ⑧】この公演の写真を、公演名・会場・日付を入れた「ライブ参戦記念」で残す（CONTRACTS A）。
+  // 参加を記録するものではない（写真を選んで保存したときだけ、アルバムに作品が入る）。フォトスタジオが開けなければ何もしない
+  actions.appendChild(
+    button("live-hub-chip", "この公演の写真を残す", () => {
+      import("./photoStudioEntry.js")
+        .then((entry) =>
+          entry.PHOTO_STUDIO_CREATE_READY === true
+            ? entry.openPhotoStudio("create", { source: "live", template: "live-card", fields: { liveId: performance.liveId ?? "", liveTitle: performance.title, venue: performance.venue ?? "", date: performance.date ?? "" } })
+            : null,
+        )
+        .catch(() => {});
+    }),
+  );
   if (actions.childNodes.length > 0) node.appendChild(actions);
 
   if (performance.sources.length > 0) {
