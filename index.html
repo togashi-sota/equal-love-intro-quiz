@@ -30,7 +30,8 @@
        display=swap なので、あとから届いたときに文字が消えることもない。 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link id="google-font-stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <!-- 【2026-12-05 v438】crossorigin：Service Worker が一覧（CSS）を端末に残せるように（中身の見える形で受け取る。Google Fonts は誰からでも読める設定） -->
+  <link id="google-font-stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" crossorigin="anonymous">
   <noscript><link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet"></noscript>
 
   <link rel="stylesheet" href="css/style.css">

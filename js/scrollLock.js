@@ -50,6 +50,12 @@ export function releaseScrollLock(scrollY) {
   window.scrollTo(0, scrollY);
 }
 
+// 【2026-12-05 v438】body の直下に、モーダル（.modal-overlay など）が足された・取り除かれたか（DOM を読むだけ。テストしやすくするため）
+export function mutationsAddOrRemoveOverlay(mutations) {
+  const isOverlay = (node) => node?.nodeType === 1 && Boolean(node.matches?.(OVERLAY_SELECTOR));
+  return [...(mutations ?? [])].some((mutation) => [...(mutation.addedNodes ?? [])].some(isOverlay) || [...(mutation.removedNodes ?? [])].some(isOverlay));
+}
+
 let isLocked = false;
 let lockedScrollY = 0;
 
@@ -81,6 +87,15 @@ export function initScrollLock() {
     if (relevant) syncScrollLockState();
   });
   observer.observe(document.body, { attributes: true, attributeFilter: ["hidden"], subtree: true });
+
+  // 【2026-12-05 v438】あとから作って body に足し、閉じるときに取り除くモーダル（聖地巡礼の使い方・写真を大きく見る・
+  // フォトスタジオの写真を見るなど）にも追いつく。前は hidden の変化しか見ていなかったので、使い方を閉じても
+  // body が固定されたまま（画面が動かない）で、ほかの画面へ移るまで直らなかった（Chromium のエミュレーションで再現）。
+  // body の直下の足し引きだけを見る（画面の中の描き直しまでは見ない＝軽い）
+  const childObserver = new MutationObserver((mutations) => {
+    if (mutationsAddOrRemoveOverlay(mutations)) syncScrollLockState();
+  });
+  childObserver.observe(document.body, { childList: true });
 
   return observer;
 }

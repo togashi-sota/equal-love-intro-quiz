@@ -4,6 +4,7 @@
 // ここでの再生開始・停止はgameStateや採点には一切影響しない。
 
 import { CATEGORY } from "./data/songs.js";
+import { onScreenChange } from "./screens.js"; // 【v438】一覧の画面を開いたときに、まだなら組み立てる
 // 【2026-10-31追加】表題曲の行の「CD売上・チャート記録へ」（数値がある作品だけ）
 import { CD_SALES_SINGLES, CD_SALES_ALBUMS } from "./data/cdSales.js";
 const CD_SALES_WORK_IDS = new Set([...CD_SALES_SINGLES, ...CD_SALES_ALBUMS].map((entry) => entry.workId));
@@ -892,6 +893,7 @@ function syncFavoriteButtons(songId) {
 // 残ってしまう。main.js側のonPlayerChangedから呼び、画面上の全ハートボタンを今の
 // プレイヤーの状態に合わせて一括で描き直す（2026-08-04追加）。
 export function refreshAllFavoriteButtons() {
+  ensureSongListRendered();
   document.querySelectorAll(".track-favorite-button[data-song-id]").forEach((button) => {
     const isFavorite = isFavoriteSong(button.dataset.songId);
     button.classList.toggle("is-favorite", isFavorite);
@@ -1107,9 +1109,35 @@ function renderCategoryBreakdown(songs) {
 }
 
 // 収録曲一覧画面の中身を組み立てる。アプリ起動時に一度だけ呼べばよい。
+// 【2026-12-05 v438 軽さ】約 7,600 個の部品（84曲の行）を、起動の途中では作らない。ホームが使えるようになってから
+// 手が空いたとき（requestIdleCallback・最長 4 秒後）か、一覧の画面を開いたとき・一覧を使う関数が呼ばれたときの、早い方で作る。
+// 一覧の画面は、組み立てが終わるまで表示されない（画面の切り替えの通知の中で、同じ処理の中で作るので、空の画面は描かれない）。
+let pendingSongListSongs = null;
 export function renderSongList(songs) {
   allSongsRef = songs;
   totalCountElement.textContent = songs.length;
+  pendingSongListSongs = songs;
+  const idle = typeof window !== "undefined" && typeof window.requestIdleCallback === "function"
+    ? (fn) => window.requestIdleCallback(fn, { timeout: 4000 })
+    : (fn) => setTimeout(fn, 1500);
+  idle(() => ensureSongListRendered());
+}
+
+// まだ組み立てていなければ、いま組み立てる（何度呼んでもよい）
+export function ensureSongListRendered() {
+  if (!pendingSongListSongs) return false;
+  const songs = pendingSongListSongs;
+  pendingSongListSongs = null;
+  renderSongListNow(songs);
+  return true;
+}
+
+// 一覧の画面に来たとき（ホーム・検索・端末の「戻る」など、どの入口からでも）
+onScreenChange((screenName) => {
+  if (screenName === "songlist") ensureSongListRendered();
+});
+
+function renderSongListNow(songs) {
   renderCategoryBreakdown(songs);
 
   const groups = buildSongGroups(songs);
@@ -1264,6 +1292,7 @@ searchClearButtonElement.addEventListener("click", () => {
 // 【2026-10-23追加】全体検索・歌詞検索の「収録曲一覧で見る」「曲を聴く」用。一覧を初期表示に戻したうえで、
 // 指定した曲を含む作品の折りたたみを開き、その曲の行（要素）を返す。自動再生はしない（本人資料の仕様）。
 export function revealSongInList(songId) {
+  ensureSongListRendered();
   resetSongListToDefaultView();
   const row = [...groupsContainerElement.querySelectorAll(".track-row")].find((element) => element.dataset.songId === songId) ?? null;
   if (!row) return null;
@@ -1272,6 +1301,7 @@ export function revealSongInList(songId) {
 }
 
 export function resetSongListToDefaultView(initialTab = "all") {
+  ensureSongListRendered();
   const groupElements = groupsContainerElement.querySelectorAll(".single-group");
   groupElements.forEach((element, index) => {
     element.classList.toggle("is-open", index === 0);

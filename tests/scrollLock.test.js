@@ -4,7 +4,7 @@
 // 行っている）。ここでは、DOMの状態から「今ロックすべきか」を判断するhasVisibleOverlay()と、
 // 実際にbodyへスタイルを適用/解除するapplyScrollLock()・releaseScrollLock()という、
 // 同期的に検証できる純粋寄りの部分だけを対象にする。
-import { hasVisibleOverlay, applyScrollLock, releaseScrollLock } from "../js/scrollLock.js";
+import { hasVisibleOverlay, applyScrollLock, releaseScrollLock, mutationsAddOrRemoveOverlay } from "../js/scrollLock.js";
 import { assertEqual } from "./test-utils.js";
 
 // テスト用に、本物の.modal-overlay・.lyrics-fullscreen-overlayを一時的にDOMへ追加する
@@ -74,4 +74,14 @@ export function runScrollLockTests() {
     scrollSpacer.remove();
     window.scrollTo(0, originalScrollY);
   }
+
+  // 【2026-12-05 v438】あとから足して閉じるときに取り除くモーダル（聖地巡礼の使い方など）も、ロックの見直しのきっかけにする
+  // （前は hidden の変化しか見ず、使い方を閉じても画面が固定されたままだった）
+  const overlay = document.createElement("div");
+  overlay.className = "modal-overlay";
+  const plain = document.createElement("div");
+  assertEqual(mutationsAddOrRemoveOverlay([{ addedNodes: [overlay], removedNodes: [] }]), true, "v438：モーダルが足されたら、ロックを見直す");
+  assertEqual(mutationsAddOrRemoveOverlay([{ addedNodes: [], removedNodes: [overlay] }]), true, "v438：モーダルが取り除かれたら、ロックを見直す（固定されたままにしない）");
+  assertEqual(mutationsAddOrRemoveOverlay([{ addedNodes: [plain, document.createTextNode("x")], removedNodes: [plain] }]), false, "v438：ふつうの要素・文字の足し引きでは何もしない（軽い）");
+  assertEqual(mutationsAddOrRemoveOverlay(null), false, "v438：記録が無いときは何もしない");
 }

@@ -415,7 +415,8 @@ async function runPipelineTests() {
   assertEqual(row?.closest(".home-card"), null, "ホーム：カードの枚数・中身は変えない");
   // 【2026-11-03 統合】質問AIの入口も同じ行に並べ、質問AIは最新情報のデータで答える
   assertEqual(Boolean(row?.querySelector("#qa-home-link.home-quick")), true, "ホーム：質問AIの入口も同じ小さな行に並べる");
-  assertEqual(main.includes("setQaNewsProvider(() => {") && main.includes("const snapshot = getOfficialNewsSnapshot();"), true, "統合：質問AIは最新情報（getOfficialNewsSnapshot）から答える");
+  // 【v438】質問AI は押したときに読み込む（js/qaEntry.js）。最新情報の読み口は initQaEntry の newsProvider で渡し、読み込んだときに setQaNewsProvider へつなぐ
+  assertEqual((main.includes("setQaNewsProvider(() => {") || main.includes("newsProvider: () => {")) && main.includes("const snapshot = getOfficialNewsSnapshot();"), true, "統合：質問AIは最新情報（getOfficialNewsSnapshot）から答える");
   assertEqual(Boolean(doc.querySelector('link[href="css/officialNews.css"]')) && Boolean(doc.getElementById("official-news-screen")) && Boolean(doc.getElementById("official-news-back-button")), true, "画面：CSS・画面・［戻る］");
   assertEqual(readme.includes("困ったとき") && readme.includes("robots.txt") && readme.includes("X"), true, "手順書：困ったとき・規約・X の扱い");
 }
