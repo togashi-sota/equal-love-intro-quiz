@@ -495,6 +495,7 @@ function photoScreenForTest({ studioEntry = null } = {}) {
   const seichiStore = createSeichiStore(createMemoryStorage());
   const photoStore = createSeichiPhotoStore(createMemoryPhotoBackend(), { presenceStorage: createMemoryStorage() });
   const ctx = {
+    storage: createMemoryStorage(), // 【v438】並べ方の記憶（テストのページの localStorage を使わない）
     elements: { content, title, backButton: document.createElement("button") },
     navigate: (name) => {
       document.body.dataset.screen = name;
@@ -606,7 +607,7 @@ async function runCompareTests() {
     openSeichiPhoto("compare", { spotId: "makuhari-event-hall", spotName: "幕張メッセ" }, { from: "seichiSpot" });
     setFile(fallback.content.querySelector("#seichi-cmp-mine-file"), await makeImage(800, 600, 120));
     await waitFor(() => fallback.content.querySelector("#seichi-cmp-frame"));
-    assertEqual(getSeichiPhotoUiStateForTest().compare.board, "stack", "横長の写真は、上下に並べる（大きく見えるように）");
+    assertEqual(getSeichiPhotoUiStateForTest().compare.board, "side", "【v438 ⑦】横長の写真でも、初めは左右に並べる（自動で上下にしない）");
     fallback.content.querySelector("#seichi-cmp-frame").click();
     await waitFor(() => getSeichiPhotoUiStateForTest().mode === "frame");
     assertEqual([getSeichiPhotoUiStateForTest().mode, (await fallback.photoStore.list()).length], ["frame", 0], "フォトスタジオの入力済みで開く仕組みが無いとき：今までのフレームで飾る（保存はしない）");

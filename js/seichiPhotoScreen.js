@@ -575,11 +575,35 @@ function boardRatio(state) {
   return { width: Math.round(ratio * 1000), height: 1000 };
 }
 
-// 並べ方：選んだもの（左右／上下）。選んでいなければ、横長の写真は上下（大きく見えるように）、縦長は左右
+// 並べ方：【v438 ⑦】基本は左右（2枚が1画面に並んで見比べやすい）。上下を選んだ人だけ、その選択を端末に覚える（左右に戻すと消える＝元に戻る）。
+// v437 は横長の写真で自動で上下にしていたが、320〜430px で測ると、上下では 2枚がページの上から1画面に収まる組み合わせが無く
+// （保存のボタンも 1.6〜1.7画面ぶん下）、左右はどの幅・どの縦横比でも2枚が最初の画面に入った（NOTES ⑦）。狭い画面でも初めは左右
+export const COMPARE_BOARD_KEY = "equalLoveSeichi.compareBoard.v1";
+function storageRef() {
+  try {
+    return ui.ctx?.storage ?? globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+function rememberedBoard() {
+  try {
+    return storageRef()?.getItem(COMPARE_BOARD_KEY) === "stack" ? "stack" : "side";
+  } catch {
+    return "side";
+  }
+}
+function rememberBoard(layout) {
+  try {
+    if (layout === "stack") storageRef()?.setItem(COMPARE_BOARD_KEY, "stack");
+    else storageRef()?.removeItem(COMPARE_BOARD_KEY);
+  } catch {
+    // 保存できない端末（プライベートブラウズなど）：この画面の中だけで切り替える
+  }
+}
 function boardLayout(state) {
   if (state.board === "side" || state.board === "stack") return state.board;
-  const ratio = boardRatio(state);
-  return ratio.width > ratio.height * 1.05 ? "stack" : "side";
+  return rememberedBoard();
 }
 
 function frameFileInput(role) {
@@ -669,28 +693,27 @@ function renderCompareBoard() {
     h("div", { class: `seichi-cmp-board is-${layout}`, id: "seichi-cmp-board", role: "group", "aria-label": "参考写真と自分の写真", "data-floating-back-avoid": "" }, compareFrame("ref"), compareFrame("mine")),
   );
   if (hasAny) {
+    // 【v438 ⑦】切り替えは小さなボタン1つ（押すたびに 左右 ⇄ 上下。文字は「押すとどうなるか」）＋［全画面］。設定の画面は増やさない
+    const next = layout === "side" ? "stack" : "side";
     const tools = h("div", { class: "seichi-cmp-board-tools", role: "group", "aria-label": "並べ方" });
-    [
-      { id: "side", label: "左右に並べる" },
-      { id: "stack", label: "上下に並べる" },
-    ].forEach((item) =>
-      put(
-        tools,
-        h("button", {
-          class: "seichi-chip",
-          type: "button",
-          dataset: { board: item.id },
-          "aria-pressed": String(layout === item.id),
-          text: item.label,
-          onclick: () => {
-            ui.ctx.playClickSound?.();
-            state.board = item.id;
-            renderCompareBoard();
-          },
-        }),
-      ),
+    put(
+      tools,
+      h("button", {
+        class: "seichi-chip seichi-cmp-toggle",
+        type: "button",
+        id: "seichi-cmp-layout-toggle",
+        dataset: { board: next, current: layout },
+        "aria-label": next === "stack" ? "上下に並べる（今は左右）" : "左右に並べる（今は上下）",
+        text: next === "stack" ? "⇅ 上下にする" : "⇆ 左右にする",
+        onclick: () => {
+          ui.ctx.playClickSound?.();
+          state.board = next;
+          rememberBoard(next);
+          renderCompareBoard();
+        },
+      }),
+      h("button", { class: "seichi-chip seichi-cmp-full", type: "button", id: "seichi-cmp-fullscreen", text: "⛶ 全画面", "aria-label": "全画面で比べる", onclick: () => openCompareZoom("both") }),
     );
-    put(tools, h("button", { class: "seichi-chip seichi-cmp-full", type: "button", id: "seichi-cmp-fullscreen", text: "全画面で比べる", onclick: () => openCompareZoom("both") }));
     put(box, tools);
   }
 }
