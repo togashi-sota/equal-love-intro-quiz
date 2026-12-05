@@ -8,6 +8,10 @@ import { CATEGORY } from "./data/songs.js";
 import { CD_SALES_SINGLES, CD_SALES_ALBUMS } from "./data/cdSales.js";
 const CD_SALES_WORK_IDS = new Set([...CD_SALES_SINGLES, ...CD_SALES_ALBUMS].map((entry) => entry.workId));
 import { hasAudioSource } from "./data/audioMetadata.js";
+// 【2026-12-05 v438・CONTRACTS F】曲の準備の状態（公式発表済み・発売前・MV公開済み・音源/歌詞/コールの準備・クイズに出るか）
+import { getSongReadiness, buildSongReadinessLine, todayInJapanForSongs } from "./songReadiness.js";
+import { buildAutoAnnouncedSongsSection } from "./announcedSongsSection.js";
+import { getAutoFeedSnapshot, onAutoFeedDataChange } from "./autoFeedData.js";
 import { getAudioBlob } from "./audioStorage.js";
 import { loadLyricsForSong, destroyLyricsSync } from "./lyricsSync.js";
 import { openFullscreenLyrics } from "./lyricsFullscreen.js";
@@ -539,12 +543,12 @@ export function createTrackRow(song, options = {}) {
   // 音源が無い曲は、試聴・同期歌詞のどちらも（歌詞パネルは試聴中にしか出せない構造のため）
   // 実質的に利用できないので、1つの案内文にまとめて表示する
   // （本人指示：「音源・歌詞Coming Soon」のようにまとめてもよい）。
-  if (!audioAvailable) {
-    const audioStatusElement = document.createElement("span");
-    audioStatusElement.className = "track-meta-line track-audio-status-note";
-    audioStatusElement.textContent = "音源・歌詞 Coming Soon";
-    infoBlock.appendChild(audioStatusElement);
-  }
+  // 【2026-12-05 v438】「音源・歌詞 Coming Soon」の1行を、準備の状態の札に置き換えた（公式発表済み・発売前・MV公開済みと、
+  // 音源・歌詞・コールのどれがまだか・クイズには出ないこと）。音源のある普通の曲は、発売前のときだけ札を出す。
+  const readinessLine = buildSongReadinessLine(getSongReadiness(song, { today: todayInJapanForSongs() }), {
+    className: "track-meta-line track-audio-status-note song-readiness-line",
+  });
+  if (readinessLine) infoBlock.appendChild(readinessLine);
 
   // 【2026-09-05追加・本人指示：試聴の無音失敗が分かりにくい問題への対応】
   // 「音源・歌詞 Coming Soon」（=この端末に音源が未読み込み。上のaudioStatusElement）とは別に、
@@ -1119,7 +1123,25 @@ export function renderSongList(songs) {
   groups.forEach((group) => {
     groupsContainerElement.appendChild(createSingleGroupElement(group, group === newestGroup));
   });
+  renderAutoAnnouncedSongs();
 }
+
+// 【2026-12-05 v438】公式で発表された新曲（自動取得・まだこの一覧に無い曲）の欄。曲の一覧（シングルの区分）の上に置く。
+// 自動更新の索引が読めたとき・変わったときに描き直す。出す曲が無ければ欄ごと出さない。
+let autoAnnouncedSectionElement = null;
+function renderAutoAnnouncedSongs() {
+  autoAnnouncedSectionElement?.remove();
+  autoAnnouncedSectionElement = buildAutoAnnouncedSongsSection(getAutoFeedSnapshot().items ?? [], {
+    today: todayInJapanForSongs(),
+    songs: allSongsRef,
+  });
+  if (!autoAnnouncedSectionElement) return;
+  autoAnnouncedSectionElement.hidden = activeTab !== "all" || normalizeForSearch(searchQuery) !== "";
+  groupsContainerElement.before(autoAnnouncedSectionElement);
+}
+onAutoFeedDataChange(() => {
+  if (allSongsRef.length > 0) renderAutoAnnouncedSongs();
+});
 
 // 「お気に入り」タブの中身を組み立てる（シングル区分なし、曲データの並び順そのままの
 // フラットな一覧）。お気に入りの登録/解除のたびに呼び直して最新の状態に保つ（2026-08-04）。
@@ -1151,6 +1173,7 @@ function switchSonglistTab(tab) {
   searchFieldRowElement.hidden = isFavoritesTab;
   noResultsElement.hidden = true; // タブを切り替えたら、前のタブの検索結果なし表示は必ず消す
   favoritesContainerElement.hidden = !isFavoritesTab;
+  if (autoAnnouncedSectionElement) autoAnnouncedSectionElement.hidden = isFavoritesTab || normalizeForSearch(searchQuery) !== "";
 
   if (isFavoritesTab) {
     renderFavoritesList();
@@ -1202,6 +1225,8 @@ function updateRowVisibility() {
   });
 
   noResultsElement.hidden = hasAnyVisibleRow;
+  // 【2026-12-05 v438】検索中は、自動で見つけた新曲の欄を隠す（検索の結果だけを見せる）
+  if (autoAnnouncedSectionElement) autoAnnouncedSectionElement.hidden = activeTab !== "all" || normalizedQuery !== "";
 
   if (currentlyPlayingRowElement && currentlyPlayingRowElement.hidden) {
     stopSongListPreview();

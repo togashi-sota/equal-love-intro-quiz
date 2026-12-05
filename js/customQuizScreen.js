@@ -13,6 +13,8 @@ import { SONGS } from "./data/songs.js";
 import { buildSongGroups, CATEGORY_PILL_INFO, normalizeForSearch, songMatchesSearch } from "./songlist.js";
 import { bindSearchInputKeyboardAvoidance } from "./answerPoolBrowseUi.js";
 import { hasAudioSource } from "./data/audioMetadata.js";
+// 【2026-12-05 v438・CONTRACTS F】音源の準備がない曲（発表済み・音源がまだの新曲）は選べない（どのクイズにも出題しない）
+import { isAwaitingAudioSource } from "./songReadiness.js";
 import { MIN_SONGS_REQUIRED } from "./quiz.js";
 import { attemptSilentUnlock } from "./audio.js";
 import {
@@ -296,6 +298,16 @@ function createSongSelectRow(song) {
   title.className = "song-select-title";
   title.textContent = song.title;
 
+  // 【2026-12-05 v438】音源の準備がない曲は、チェックできないようにして理由を添える（全選択でも選ばれない）
+  if (isAwaitingAudioSource(song)) {
+    checkbox.disabled = true;
+    row.classList.add("is-awaiting-audio");
+    const awaitingNote = document.createElement("span");
+    awaitingNote.className = "song-select-awaiting-note";
+    awaitingNote.textContent = "音源の準備はまだ（クイズには出ません）";
+    title.appendChild(awaitingNote);
+  }
+
   const categoryInfo = CATEGORY_PILL_INFO[song.category];
   const categoryPill = document.createElement("span");
   categoryPill.className = `category-pill ${categoryInfo.className}`;
@@ -381,7 +393,7 @@ function createSingleGroupElement(group, isInitiallyOpen) {
   selectAllButton.textContent = "全選択";
   selectAllButton.addEventListener("click", () => {
     playSfx(SFX_EVENTS.UI_CLICK);
-    rowsContainer.querySelectorAll('input[type="checkbox"]').forEach((checkbox) => {
+    rowsContainer.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach((checkbox) => {
       checkbox.checked = true;
       selectedSongIds.add(checkbox.value);
     });
@@ -431,7 +443,9 @@ function applyCheckedState(songIds) {
   songIds.forEach((songId) => selectedSongIds.add(songId));
 
   elements.groupsContainer.querySelectorAll('input[type="checkbox"]').forEach((checkbox) => {
-    checkbox.checked = selectedSongIds.has(checkbox.value);
+    // 【2026-12-05 v438】保存したセットに、選べない曲（音源の準備がない曲）が入っていても、チェックしない
+    if (checkbox.disabled) selectedSongIds.delete(checkbox.value);
+    checkbox.checked = !checkbox.disabled && selectedSongIds.has(checkbox.value);
   });
   elements.groupsContainer.querySelectorAll(".single-group").forEach((groupElement) => {
     const hasSelectedSong = [...groupElement.querySelectorAll('input[type="checkbox"]')].some(
@@ -446,7 +460,7 @@ function applyCheckedState(songIds) {
 // （絞り込み中だけ選択できる曲が変わるのは分かりにくいため）。
 function handleSelectAllSongs() {
   playSfx(SFX_EVENTS.UI_CLICK);
-  elements.groupsContainer.querySelectorAll('input[type="checkbox"]').forEach((checkbox) => {
+  elements.groupsContainer.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach((checkbox) => {
     checkbox.checked = true;
     selectedSongIds.add(checkbox.value);
   });

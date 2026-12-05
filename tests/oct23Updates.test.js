@@ -88,7 +88,8 @@ export function runOct23UpdatesTests() {
   assertEqual(hanamaru.memberId, "oba-hana", "D: 大場花菜");
   assertEqual(hanamaru.title, "＝LOVE 大場花菜の「はなまる！」", "D: 正式名称");
   assertEqual(hanamaru.type, "radio", "D: ラジオ");
-  assertEqual([hanamaru.status, hanamaru.startDate], ["upcoming", "2026-11-01"], "D: 2026-11-01開始の開始予定");
+  // 【2026-12-05 v438】初回放送（2026-11-01）を過ぎ、公式 SCHEDULE に毎週の放送が載ったので「継続中」に直した（更新漏れの修正）
+  assertEqual([hanamaru.status, hanamaru.startDate], ["ongoing", "2026-11-01"], "D: 2026-11-01に始まった継続中の番組");
   assertEqual(["FM NACK5", "2026年11月1日", "毎週日曜25:00〜25:30", "録音番組"].every((text) => hanamaru.description.includes(text)), true, "D: 局・初回・放送時間・録音番組");
   assertEqual(hanamaru.links[0].url, "https://www.nack5.co.jp/program/love_oba_hanamaru/", "D: 番組公式ページ");
   assertEqual(find("oba-artistspoken").status, ACTIVITY_STATUS.ONGOING, "D: 既存のイマフレランチ（金曜）は残っている");

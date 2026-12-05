@@ -176,6 +176,9 @@
     // 【2026-11-01 R8】歴代センターの1枚表
     import { runCenterSheetTests } from "./tests/centerSheet.test.js";
     import { runHistoryPagesTests } from "./tests/historyPages.test.js";
+    // 【2026-12-05 v438】公式情報の更新漏れの直し（年表の予定・紅白・東京ドーム・個人の活動）と、曲の準備の状態（音源の準備がない曲はクイズに出さない）
+    import { runInfoGapsV438Tests } from "./tests/infoGapsV438.test.js";
+    import { runSongReadinessTests } from "./tests/songReadiness.test.js";
     // 【2026-10-31新設】CD売上・チャート記録
     import { runCdSalesTests } from "./tests/cdSales.test.js";
     // 【2026-11-01新設】テレビ出演（バラエティ・情報番組）
@@ -550,6 +553,8 @@
     runCentersAndSetlistsTests();
     await runCenterSheetTests();
     runHistoryPagesTests();
+    runInfoGapsV438Tests();
+    await runSongReadinessTests();
     await runCdSalesTests();
     await runTvVarietyTests();
     await runGoodsTests();

@@ -74,7 +74,8 @@ export async function runSearchFeaturesTests() {
 
   const dome = findLive("live-tokyo-dome-announced");
   assertEqual(dome.status, LIVE_STATUS.ANNOUNCED, "A: 東京ドーム公演は開催予定のまま");
-  assertEqual(dome.title, "＝LOVE in TOKYO DOME", "A: 東京ドーム公演は公式の公演名");
+  // 【2026-12-05 v438】9周年公演で発表された公演名「全ては＝LOVE」を含む公式の公演名に直した（公式 NEWS 12299・SCHEDULE 11617）
+  assertEqual(dome.title, "＝LOVE in TOKYO DOME「全ては＝LOVE」", "A: 東京ドーム公演は公式の公演名");
   assertEqual([dome.startDate, dome.endDate], ["2027-01-19", "2027-01-20"], "A: 東京ドームの日程（2027-01-19・20）");
   assertEqual(dome.sourceUrls.includes("https://equal-love.jp/news/detail/11613"), true, "A: 東京ドームの出典に公式ニュース");
   assertEqual(describeLiveStatus(dome, TODAY), "開催予定", "A: 東京ドームは「開催予定」");
@@ -133,7 +134,7 @@ export async function runSearchFeaturesTests() {
   assertEqual(searchAppEntries(entries, "ささき", "cm").results.length >= 7, true, "C: 読み仮名で、その人のCM・広告も見つかる");
   assertEqual(top("みりにゃ")[0], "大谷映美里", "C: 愛称でメンバーが見つかる");
   assertEqual(top("マック", "cm").length >= 3, true, "C: 企業・商品名でCMが見つかる");
-  assertEqual(top("東京ドーム")[0], "＝LOVE in TOKYO DOME", "C: 会場名でライブが見つかる");
+  assertEqual(top("東京ドーム")[0], "＝LOVE in TOKYO DOME「全ては＝LOVE」", "C: 会場名でライブが見つかる");
   // 【2026-10-27】瀧脇笙古の『BAY☆スタ』コラム（説明文に「横浜DeNA」「2026年6月」を含む）が加わり、両方の語に一致する
   // 正しい結果が1件増えたため、「ライブが先頭」かつ「結果が2件以内に絞られる」ことを確かめる形にした
   const yokohama2026 = top("横浜 2026");

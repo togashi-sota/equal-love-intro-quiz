@@ -77,7 +77,10 @@ export function runMemberActivitiesOrderTests() {
   // 今回追加した2件が、それぞれのメンバーの先頭（＝一番新しい）に来る
   const noguchiSorted = sortActivitiesByDateDesc(getMemberActivities(MEMBER_ACTIVITIES, "noguchi-iori"));
   // 【2026-10-28】公開予定の映画『GROTESQQQUE』（2026-11-06、開始予定）が加わったため、tocco closet は継続中で2番目
-  assertEqual(noguchiSorted.slice(0, 2).map((activity) => activity.id), ["noguchi-movie-grotesqque", "noguchi-tocco-closet"], "E: 野口衣織は 2026-11-06 公開予定の映画 → 2026-09-30 の tocco closet の順で一番上");
+  // 【2026-12-05 v438】映画は 2026-11-06 に公開された（公式 SCHEDULE 11691・作品公式）ので「過去の活動」（PAST・終了日＝公開日）に直した。
+  // 継続中の先頭は tocco closet に戻り、映画は継続中より下（過去の活動の並び）に出る
+  assertEqual(noguchiSorted[0].id, "noguchi-tocco-closet", "E: 野口衣織は 2026-09-30 の tocco closet が一番上（公開済みの映画は過去の活動へ）");
+  assertEqual(noguchiSorted.findIndex((activity) => activity.id === "noguchi-movie-grotesqque") > 0, true, "E: 公開済みの映画『GROTESQQQUE』は消さずに、先頭より下に残る");
   const obaSorted = sortActivitiesByDateDesc(getMemberActivities(MEMBER_ACTIVITIES, "oba-hana"));
   // 2026-10-02：さいたま観光大使（2026-10-01）が加わったため、REDYAZEL（2026-09-30）は2番目になる
   // 2026-10-23：放送開始予定の「はなまる！」（2026-11-01）が先頭に加わったため、REDYAZELは3番目
@@ -221,9 +224,10 @@ export function runMemberActivityCardLayoutTests() {
     assertEqual(cards.every((card) => card.scrollWidth <= card.clientWidth + 1), true, "J: 各カードも横にはみ出さない");
 
     // 【2026-10-28】公開予定の映画『GROTESQQQUE』（2026-11-06、開始予定）が継続中グループの先頭に加わったため、tocco closet は2番目
-    assertEqual(cards[0].textContent.includes("GROTESQQQUE"), true, "I: 野口衣織の先頭カードは公開予定の映画『GROTESQQQUE』");
-    const toccoCard = cards[1];
-    assertEqual(toccoCard.textContent.includes("tocco closet"), true, "I: 野口衣織の2番目のカードが tocco closet");
+    // 【2026-12-05 v438】映画は公開済み（過去の活動）になったので、tocco closet が先頭に戻った
+    const toccoCard = cards[0];
+    assertEqual(toccoCard.textContent.includes("tocco closet"), true, "I: 野口衣織の先頭のカードが tocco closet");
+    assertEqual(cards.slice(1, noguchi.length).some((card) => card.textContent.includes("GROTESQQQUE")), true, "I: 公開済みの映画『GROTESQQQUE』のカードも残っている");
     const links = [...container.querySelectorAll("a")];
     const toccoLink = links.find((link) => link.href.includes("tocco-closet.co.jp"));
     const redyazelLink = links.find((link) => link.href.includes("burnedestrose.com"));

@@ -452,7 +452,9 @@ export const LIVE_EVENTS = [
   {
     id: "live-tokyo-dome-announced",
     // 【2026-10-23更新】公式の公演名「＝LOVE in TOKYO DOME」に合わせた（公式ニュース 11613・12269）。
-    title: "＝LOVE in TOKYO DOME",
+    // 【2026-12-05 v438 更新漏れの修正】9周年公演（2026-10-16）で公演名「全ては＝LOVE」が発表され、公式の告知・予定は
+    // 「＝LOVE in TOKYO DOME「全ては＝LOVE」」になっている（公式 NEWS 12299・12474、SCHEDULE 11617・11618）ので合わせた。
+    title: "＝LOVE in TOKYO DOME「全ては＝LOVE」",
     type: LIVE_TYPE.SOLO,
     isAnniversary: false,
     isGraduation: false,
@@ -468,9 +470,11 @@ export const LIVE_EVENTS = [
     sourceUrls: [
       "https://equal-love.jp/news/detail/11613",
       "https://equal-love.jp/news/detail/12269",
+      "https://equal-love.jp/news/detail/12299",
+      "https://equal-love.jp/schedule/detail/11617",
       "https://news.yahoo.co.jp/articles/b12009da8bcb7ac318d921770128010c8f26cd4e",
     ],
-    lastVerifiedDate: "2026-10-23",
+    lastVerifiedDate: "2026-12-05",
   },
   {
     // 【2026-10-23追加】9周年公演（2026-10-16）で発表。公式ニュース 12275 で公演名・日程・会場を確認。
