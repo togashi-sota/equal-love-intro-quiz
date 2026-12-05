@@ -338,7 +338,8 @@ export function resolveRefFollowUp(parsed, conversation, today) {
   }
 
   // (A4) 名前の無い CD・曲の質問（「オリコンの初週売上は？」「何枚目？」「発売日は？」）：直前の答えの CD（1作）か曲（1曲）
-  if (!anaphor && !ownMember && !ownSong && parsed.loose.length <= 16 && /初週|売上|売れ|オリコン|ビルボード|Billboard|何位|発売日|いつ出た|何枚目|収録曲|カップリング/i.test(raw)) {
+  // 【R27】「じゃあMVが公開された日付だけ教えて」：名前の無い MV の公開日も、直前の答えの曲
+  if (!anaphor && !ownMember && !ownSong && !/ほう|方/.test(raw) && (parsed.loose.length <= 16 || /^(じゃあ|では)?[、,\s]*(MV|ミュージックビデオ)(が|の)?(公開|出た|アップ)/i.test(raw)) && /初週|売上|売れ|オリコン|ビルボード|Billboard|何位|発売日|いつ出た|何枚目|収録曲|カップリング|(MV|ミュージックビデオ)(が|の)?(公開|出た|アップ)/i.test(raw)) {
     const workRef = latestRefs(turns.slice(0, 1), [REF_TYPE.WORK], { primaryOnly: true });
     const songRef = workRef ? null : latestRefs(turns.slice(0, 1), [REF_TYPE.SONG], { primaryOnly: true });
     if (workRef?.refs?.length === 1 && WORK_BY_ID.has(workRef.refs[0].id)) {
