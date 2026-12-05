@@ -43,4 +43,7 @@ export async function runV438PerfTests() {
 
   // 7. 浮く［戻る］の見出しの帯
   assertEqual(homeCss.includes(".floating-back-bar {") && homeCss.includes(".floating-back-bar.is-shown {"), true, "浮く［戻る］：後ろに見出しの帯");
+
+  // 8. 日本語の折り返し：見出し・ボタン・太字の題で、最後の行に1文字だけ残さない（text-wrap: pretty）
+  assertEqual(/h1, h2, h3, h4, button, summary, b, strong, \.seichi-card-name \{\s*text-wrap: pretty;/.test(homeCss), true, "端末：見出し・ボタンは text-wrap: pretty");
 }

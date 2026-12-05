@@ -2567,3 +2567,10 @@ html {
     transition: none;
   }
 }
+
+/* 【2026-12-05 v438 端末】見出し・ボタン・太字の題で、最後の行に1〜2文字だけが残る折り返し（例：「MV・作品から探」＋「す」）を減らす。
+   text-wrap: pretty は、折り返しの位置を少し前に寄せて、最後の行が短くなりすぎないようにする（Chrome・Edge 117〜・Safari 26〜）。
+   対応していないブラウザは今までどおり（何も変わらない）。文字の大きさ・幅・改行の場所の指定は変えない */
+h1, h2, h3, h4, button, summary, b, strong, .seichi-card-name {
+  text-wrap: pretty;
+}
