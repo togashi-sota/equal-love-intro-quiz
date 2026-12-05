@@ -12,8 +12,15 @@
 //
 // 復元は「足すだけ」：訪問の記録は store.mergeFrom（同じ visitId は今の端末の方を残す）、写真は同じ photoId があれば足さない。
 // 途中で失敗しても、今ある記録・写真は消さない（書き換えない）。
+//
+// 【2026-12-05 v438 自分だけの記録】先頭に "personal"（写真だけの記録・自分だけの聖地。js/seichiPersonalStore.js の形）を足し、
+//   写真の行に memoryId・dateFrom（自分だけの記録の写真だけ）を足した。項目を足しただけなので version は 1 のまま：
+//   ・古い版のアプリ（v437）でも、このファイルの公開の聖地の記録と写真は今までどおり戻せる（personal は読まずに飛ばす。
+//     spotId の無い写真は「形が正しくない写真」として数えて足さない）
+//   ・この版で、古いファイル（personal が無い）も今までどおり読める
 import { sanitizeSeichiState } from "./seichiStore.js";
 import { sanitizePhotoMeta } from "./seichiPhotoStore.js";
+import { sanitizePersonalState } from "./seichiPersonalStore.js";
 
 export const BACKUP_FORMAT = "equal-love-seichi-backup";
 export const BACKUP_VERSION = 1;
@@ -61,6 +68,8 @@ function photoLine(meta, base64) {
   return JSON.stringify({
     photoId: meta.photoId,
     spotId: meta.spotId,
+    // 【v438】自分だけの記録の写真だけ（古い形の写真の行は今までと同じ）
+    ...(meta.memoryId ? { memoryId: meta.memoryId, dateFrom: meta.dateFrom } : {}),
     visitId: meta.visitId,
     date: meta.date,
     memo: meta.memo,
@@ -73,15 +82,18 @@ function photoLine(meta, base64) {
 }
 
 // バックアップのファイル（Blob）を作る。records：store.snapshot()、photos：写真の記録（blob 付き）の配列。
+// 【v438】personal：自分だけの記録（js/seichiPersonalStore.js の snapshot()）。省略したら入れない（古い呼び方と同じファイル）
 // 写真の文字は1枚ずつ作り、すぐ Blob にまとめる（全部の写真の文字を同時にメモリーに持たない）。onProgress(済んだ枚数, 全部)
-export async function buildBackupBlob({ records, photos = [], now = new Date(), onProgress = () => {} }) {
+export async function buildBackupBlob({ records, photos = [], personal = null, now = new Date(), onProgress = () => {} }) {
   const cleanRecords = sanitizeSeichiState(records);
+  const cleanPersonal = personal ? sanitizePersonalState(personal) : null;
   const header = JSON.stringify({
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     exportedAt: now.toISOString(),
     note: "＝LOVE 聖地巡礼モードのバックアップ（この端末の記録と写真）。写真・メモ・訪問日が入っています。ほかの人に送らないでください。",
     records: cleanRecords,
+    ...(cleanPersonal ? { personal: cleanPersonal } : {}),
     photoCount: photos.length,
   });
   // 先頭は header の最後の } の前に "photos":[ を続ける
@@ -96,7 +108,7 @@ export async function buildBackupBlob({ records, photos = [], now = new Date(), 
     onProgress(written, photos.length);
   }
   blob = new Blob([blob, "\n]}\n"], { type: "application/json" });
-  return { blob, photoCount: written, records: cleanRecords };
+  return { blob, photoCount: written, records: cleanRecords, personal: cleanPersonal };
 }
 
 // ---- 読む ----
@@ -140,6 +152,7 @@ export async function forEachLine(file, onLine, chunkBytes = READ_CHUNK_BYTES) {
 async function readLineFormat(file, onPhoto, chunkBytes) {
   let header = null;
   let records = null;
+  let personal = null;
   let state = "header"; // header → photos → end
   let photoCount = 0;
   let invalidPhotos = 0;
@@ -163,6 +176,7 @@ async function readLineFormat(file, onPhoto, chunkBytes) {
           }
           checkHeader(header);
           records = sanitizeSeichiState(header.records);
+          personal = sanitizePersonalState(header.personal ?? null);
           state = "photos";
           return true;
         }
@@ -207,7 +221,7 @@ async function readLineFormat(file, onPhoto, chunkBytes) {
   }
   if (!lineFormat || state === "header") return null;
   if (!stopped && state !== "end") throw new SeichiBackupError("broken", "途中で終わっている");
-  return { header, records, photoCount, invalidPhotos };
+  return { header, records, personal, photoCount, invalidPhotos };
 }
 
 // 丸ごと JSON として読む（1行ずつの形でないファイル）
@@ -221,6 +235,7 @@ async function readWholeJson(file, onPhoto) {
   }
   checkHeader(data);
   const records = sanitizeSeichiState(data.records);
+  const personal = sanitizePersonalState(data.personal ?? null);
   let photoCount = 0;
   let invalidPhotos = 0;
   for (const item of Array.isArray(data.photos) ? data.photos : []) {
@@ -232,11 +247,11 @@ async function readWholeJson(file, onPhoto) {
     photoCount += 1;
     if ((await onPhoto(photo)) === null) break;
   }
-  return { header: data, records, photoCount, invalidPhotos };
+  return { header: data, records, personal, photoCount, invalidPhotos };
 }
 
 // バックアップのファイルを読む。onPhoto({ meta, data }) を写真ごとに呼ぶ（null を返すと止める）。
-// 戻り値：{ exportedAt, records, photoCount, invalidPhotos }。壊れていれば SeichiBackupError
+// 戻り値：{ exportedAt, records, personal（【v438】無いファイルは空）, photoCount, invalidPhotos }。壊れていれば SeichiBackupError
 export async function readBackupFile(file, { onPhoto = () => true, chunkBytes = READ_CHUNK_BYTES } = {}) {
   if (!file || typeof file.size !== "number" || file.size === 0) throw new SeichiBackupError("not-backup", "空");
   let result;
@@ -247,11 +262,11 @@ export async function readBackupFile(file, { onPhoto = () => true, chunkBytes = 
     if (error instanceof SeichiBackupError) throw error;
     throw new SeichiBackupError("broken", String(error?.message ?? error));
   }
-  return { exportedAt: typeof result.header?.exportedAt === "string" ? result.header.exportedAt : null, records: result.records, photoCount: result.photoCount, invalidPhotos: result.invalidPhotos };
+  return { exportedAt: typeof result.header?.exportedAt === "string" ? result.header.exportedAt : null, records: result.records, personal: result.personal ?? sanitizePersonalState(null), photoCount: result.photoCount, invalidPhotos: result.invalidPhotos };
 }
 
 // 復元の前の確認：ファイルの中身と、この端末の記録・写真との重なりを数える（まだ何も書かない）
-export async function previewBackupFile(file, { seichiStore, existingPhotoIds = new Set(), chunkBytes } = {}) {
+export async function previewBackupFile(file, { seichiStore, personalStore = null, existingPhotoIds = new Set(), chunkBytes } = {}) {
   let duplicatePhotos = 0;
   const spotIds = new Set();
   const read = await readBackupFile(file, {
@@ -265,6 +280,7 @@ export async function previewBackupFile(file, { seichiStore, existingPhotoIds = 
   const current = seichiStore?.snapshot?.() ?? { visits: [], routes: [], wish: {} };
   const currentVisitIds = new Set(current.visits.map((visit) => visit.visitId));
   const currentRouteIds = new Set(current.routes.map((route) => route.routeId));
+  const currentMemoryIds = new Set((personalStore?.snapshot?.().memories ?? []).map((memory) => memory.memoryId));
   return {
     exportedAt: read.exportedAt,
     visits: read.records.visits.length,
@@ -272,6 +288,9 @@ export async function previewBackupFile(file, { seichiStore, existingPhotoIds = 
     wish: Object.keys(read.records.wish).length,
     routes: read.records.routes.length,
     duplicateRoutes: read.records.routes.filter((route) => currentRouteIds.has(route.routeId)).length,
+    // 【v438】自分だけの記録（写真だけの記録・自分だけの聖地）
+    memories: read.personal.memories.length,
+    duplicateMemories: read.personal.memories.filter((memory) => currentMemoryIds.has(memory.memoryId)).length,
     photos: read.photoCount,
     duplicatePhotos,
     invalidPhotos: read.invalidPhotos,
@@ -281,14 +300,17 @@ export async function previewBackupFile(file, { seichiStore, existingPhotoIds = 
 
 // 復元する（足すだけ）。seichiStore：js/seichiStore.js の記録、photoStore：js/seichiPhotoStore.js、
 // makeImages(blob)：写真を描き直して保存用・一覧用を作る（js/seichiPhotoImage.js の processPhotoFile）。
-// 戻り値：{ records: { added, skipped, saved }, photos: { added, skipped, failed, stopped（容量など）}, error }
-export async function restoreBackupFile(file, { seichiStore, photoStore, makeImages, chunkBytes, onProgress = () => {} }) {
+// 【v438】personalStore（js/seichiPersonalStore.js）を渡すと、自分だけの記録も足す（上書きしない）。戻り値の personal：{ added, skipped, saved }
+// 戻り値：{ records: { added, skipped, saved }, personal, photos: { added, skipped, failed, stopped（容量など）}, error }
+export async function restoreBackupFile(file, { seichiStore, personalStore = null, photoStore, makeImages, chunkBytes, onProgress = () => {} }) {
   const photos = { added: 0, skipped: 0, failed: 0, stopped: null };
   let records = null;
   // 1. 先に全部を読んで形を確かめる（壊れたファイルなら、何も書かない）
   const preview = await readBackupFile(file, { chunkBytes, onPhoto: () => true });
   // 2. 訪問の記録・行きたい・ルート（上書きしない）
   records = seichiStore.mergeFrom(preview.records);
+  // 【v438】自分だけの記録（写真より先に。写真がつながる先の記録を先に作る）
+  const personal = personalStore ? personalStore.mergeFrom(preview.personal) : { added: 0, skipped: 0, saved: true };
   // 3. 写真を1枚ずつ
   let done = 0;
   await readBackupFile(file, {
@@ -317,7 +339,7 @@ export async function restoreBackupFile(file, { seichiStore, photoStore, makeIma
       }
     },
   });
-  return { records, photos, invalidPhotos: preview.invalidPhotos };
+  return { records, personal, photos, invalidPhotos: preview.invalidPhotos };
 }
 
 function base64ToJpegBlob(base64) {

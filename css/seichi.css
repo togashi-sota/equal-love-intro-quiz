@@ -5346,8 +5346,7 @@
   line-height: 1.45;
 }
 
-/* ======================================================================
-   【v438】聖地巡礼のホーム：［近くの聖地を探す］をいちばん目立つ形で・4つの探し方・場面を再現する（小さな1行）
+/* ===============================================================   【v438】聖地巡礼のホーム：［近くの聖地を探す］をいちばん目立つ形で・4つの探し方・場面を再現する（小さな1行）
    ====================================================================== */
 .seichi-near-hero {
   display: flex;
@@ -5503,6 +5502,14 @@
   color: #a35200;
 }
 .seichi-near-chooser {
+=======
+/* ===== 【2026-12-05 v438】自分だけの記録（写真だけの記録・自分だけの聖地）・思い出を残す =====
+   中身は js/seichiMemoryScreen.js（写真の画面の中）・js/seichiPersonalSection.js（マイ巡礼・入口の部品）。
+   公開の聖地と見分けられるように、自分だけの記録は紫の札（.seichi-memory-kind）と「この端末の中だけ」の一言を出す。320px でも横にはみ出さない */
+.seichi-my-badge--memories { background: linear-gradient(135deg, #f783ac, #ae3ec9); }
+
+/* 入口の部品（画面の案：「思い出を残す」の箱の中に3つの行） */
+.seichi-memory-entry {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -5562,6 +5569,129 @@
 
 /* ---- 【v438】地域から探す ---- */
 .seichi-areas {
+  border: 1.5px solid #f6c6dc;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fff4f9, #fffafc);
+}
+.seichi-memory-entry-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 900;
+  color: var(--color-primary-dark);
+  text-align: center;
+}
+.seichi-memory-entry-sub {
+  margin: -4px 0 2px;
+  font-size: 0.78rem;
+  color: var(--seichi-sub);
+  text-align: center;
+}
+.seichi-memory-entry-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.seichi-memory-entry-row,
+.seichi-memory-choice,
+.seichi-memory-entry-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 1.5px solid #efc6da;
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.seichi-memory-entry-row:disabled,
+.seichi-memory-entry-row.is-disabled,
+.seichi-memory-entry-tile:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.seichi-memory-entry-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+}
+.seichi-pick-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.seichi-pick-text b {
+  font-size: 0.92rem;
+  line-height: 1.35;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.seichi-pick-text small {
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--seichi-sub);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+/* マイ巡礼の中は小さく（3つを横に並べる。狭い画面では縦） */
+.seichi-memory-entry.is-compact {
+  padding: 10px;
+}
+.seichi-memory-entry.is-compact .seichi-memory-entry-title {
+  font-size: 0.9rem;
+  text-align: left;
+}
+.seichi-memory-entry.is-compact .seichi-memory-entry-rows {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.seichi-memory-entry.is-compact .seichi-memory-entry-row {
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 76px;
+  padding: 8px 4px;
+  text-align: center;
+}
+.seichi-memory-entry.is-compact .seichi-pick-text b {
+  font-size: 0.78rem;
+  overflow-wrap: normal;
+}
+@container seichi (max-width: 21rem) {
+  .seichi-memory-entry.is-compact .seichi-memory-entry-rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .seichi-memory-entry.is-compact .seichi-memory-entry-row {
+    flex-direction: row;
+    min-height: 48px;
+    padding: 6px 10px;
+    text-align: left;
+  }
+}
+
+/* 3つの入口の画面（memory-start） */
+.seichi-memory-lead {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  font-weight: 700;
+}
+.seichi-memory-choices {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -5624,4 +5754,388 @@
   font-size: 0.74rem;
   font-weight: 700;
   color: #8a5300;
+.seichi-memory-choice {
+  min-height: 72px;
+}
+.seichi-memory-choice .seichi-button-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  color: var(--color-primary-dark);
+}
+
+/* 保存した写真（小さく並べる）・保存のあと */
+.seichi-memory-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 6px;
+}
+.seichi-memory-thumbs:empty {
+  display: none;
+}
+.seichi-memory-thumb {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f3eef1;
+  aspect-ratio: 1;
+  cursor: pointer;
+}
+.seichi-memory-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.seichi-memory-thumb-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(40, 20, 35, 0.66);
+  color: #fff;
+  cursor: pointer;
+}
+.seichi-memory-done-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--seichi-visited);
+  color: #fff;
+}
+.seichi-memory-where,
+.seichi-memory-private {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f8f0fc;
+  color: #5f3d74;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+.seichi-memory-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.seichi-memory-next > .seichi-button,
+.seichi-memory-next > label.seichi-button {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.seichi-memory-next .seichi-button {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.seichi-memory-sub {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.seichi-memory-sub .seichi-file-button {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 自分だけの記録の札（公開の聖地の札と色を分ける） */
+.seichi-memory-kind {
+  padding: 1px 8px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.seichi-memory-kind--photo { background: #f3e8fa; color: #6a2f86; }
+.seichi-memory-kind--place { background: #fde2ef; color: #a61e61; }
+.seichi-day-public {
+  padding: 1px 8px;
+  background: var(--seichi-visited-soft);
+  color: var(--seichi-visited);
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* 登録・直すフォーム */
+.seichi-memory-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.seichi-memory-form-photos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.seichi-memory-form-photos > .seichi-button {
+  align-self: flex-start;
+}
+.seichi-memory-thumb.is-draft {
+  cursor: default;
+}
+.seichi-memory-more {
+  border-radius: 14px;
+  background: var(--color-surface-glass);
+}
+.seichi-memory-more > summary {
+  min-height: 44px;
+  padding: 11px 12px;
+  color: var(--color-primary-dark);
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.seichi-memory-more[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+.seichi-memory-more > :not(summary) {
+  margin: 0 12px;
+}
+.seichi-memory-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seichi-memory-chips:empty {
+  display: none;
+}
+.seichi-memory-chips .seichi-chip {
+  white-space: normal;
+  text-align: left;
+}
+.seichi-chip.is-selected {
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+}
+.seichi-memory-submit-row {
+  display: flex;
+}
+.seichi-memory-submit {
+  flex: 1 1 auto;
+  min-height: 50px;
+  font-size: 1rem;
+}
+.seichi-memory-location .seichi-note {
+  margin: 0;
+}
+.seichi-memory-map {
+  width: 100%;
+  height: min(60vh, 460px);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #eef2f4;
+  touch-action: none;
+}
+
+/* 1件の詳細 */
+.seichi-memory-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.seichi-memory-head-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.seichi-memory-name {
+  margin: 0;
+  font-size: 1.12rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.seichi-memory-name.is-unnamed,
+.seichi-memory-row b.is-unnamed {
+  color: var(--seichi-sub);
+}
+.seichi-memory-fav {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--seichi-line);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: #c9a227;
+  font-family: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.seichi-memory-fav.is-on {
+  border-color: #f2c94c;
+  background: #fff8db;
+}
+.seichi-memory-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  border-radius: 14px;
+  background: var(--color-surface-glass);
+}
+.seichi-memory-info-row {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #f3e3ec;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+.seichi-memory-info-row:last-child {
+  border-bottom: none;
+}
+.seichi-memory-info dt {
+  font-weight: 800;
+  color: var(--seichi-sub);
+}
+.seichi-memory-info dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.seichi-memory-info .seichi-text-button {
+  min-height: 32px;
+  padding: 0 4px;
+  text-align: left;
+}
+@container seichi (max-width: 21rem) {
+  .seichi-memory-info-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+.seichi-memory-delete-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.seichi-memory-delete-buttons .seichi-button {
+  white-space: normal;
+}
+.seichi-memory-confirm-slot:empty {
+  display: none;
+}
+.seichi-memory-link-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.seichi-photo-memory {
+  align-items: flex-start;
+}
+
+/* マイ巡礼：今日の写真・自分だけの記録の一覧 */
+.seichi-my-today {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1.5px solid #8ce99a;
+  border-radius: 14px;
+  background: #ebfbee;
+  color: #1f6f33;
+  font-family: inherit;
+  font-size: 0.84rem;
+  text-align: left;
+  cursor: pointer;
+}
+.seichi-my-today[hidden] {
+  display: none;
+}
+.seichi-my-today > span:not(.seichi-button-icon):not(.seichi-chevron-icon) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.seichi-my-today b {
+  flex: none;
+  white-space: nowrap;
+}
+.seichi-memory-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.seichi-memory-row-art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f3e8fa;
+  color: #6a2f86;
+}
+.seichi-memory-row-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.seichi-memory-row small .seichi-memory-kind {
+  display: inline-flex;
+  margin-right: 2px;
+}
+
+/* ふり返り → 日付・写真（日ごと） */
+.seichi-review-day {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 0 4px;
+}
+.seichi-review-day-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+.seichi-review-day-photos {
+  min-height: 36px;
+}
+.seichi-review-day .seichi-review-visit-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+}
+.seichi-review-day .seichi-review-visit-memo {
+  flex-basis: 100%;
+}
+.seichi-review-visit.is-personal {
+  border-color: #e5cdf2;
+  background: #fcf8fe;
+}
+.seichi-review-more {
+  align-self: center;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--seichi-sub);
+}
+.seichi-day-filter,
+.seichi-memory-kind-filter {
+  flex-wrap: wrap;
+  overflow: visible;
 }

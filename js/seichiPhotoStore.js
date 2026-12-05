@@ -7,6 +7,13 @@
 //     blob（長い辺 2048px までの JPEG。撮影データ〈EXIF・位置情報〉なし）, thumb（長い辺 320px までの JPEG）, thumbWidth, thumbHeight }
 // 保存しないもの：位置情報（緯度・経度）、元のファイル名、写真再現で比べた「参考の写真」（本人が選んだ元写真・第三者の写真は自動で保存しない）
 //
+// 【2026-12-05 v438 自分だけの記録】公開の聖地に無い場所の写真（写真だけの記録・自分だけの聖地）も、同じ保存先に入れる（写真を2つ持たない）。
+//   memoryId（js/seichiPersonalStore.js の記録の id）を付け、spotId は null（あとで公開の聖地に関連付けたら、その spotId）。
+//   dateFrom：date（撮影日）をどこから決めたか（"photo"＝写真の撮影日時・"saved"＝保存した日・"user"＝本人が直した）。自分だけの記録の写真だけに付く。
+//   古い形（spotId がある写真）はそのまま読める。memoryId・dateFrom が無い写真は今までと同じ形のまま（項目を足さない）。
+//   ※ v437 までの版は spotId の無い写真を「形が正しくない」として一覧に出さない（消しはしない）。DB の版（PHOTO_DB_VERSION）は上げない
+//     （上げると古い版のアプリが DB を開けなくなり、写真が全部見えなくなるため）。
+//
 // どこへも送らない（Firebase のバックアップとは混ぜない）。訪問の記録（日付・メモ）は js/seichiStore.js が持つ（visitId でつなぐ）。
 // IndexedDB が使えない端末（プライベートブラウズの一部など）では、アプリを開いている間だけ覚える（persistent: false。画面で知らせる）。
 import { notifySeichiPhotosChanged } from "./seichiPhotoHooks.js";
@@ -21,6 +28,9 @@ export const PHOTOS_MAX = 3000;
 
 const SPOT_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RECORD_ID_PATTERN = /^[a-z0-9-]{4,64}$/;
+// js/seichiPersonalStore.js の memoryId と同じ決まり（そのファイルを読まずに確かめるため、ここにも書く。テストで同じことを確かめる）
+const MEMORY_ID_PATTERN = /^m-[a-z0-9-]{4,60}$/;
+export const PHOTO_DATE_FROM = ["photo", "saved", "user"];
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export class SeichiPhotoStoreError extends Error {
@@ -42,6 +52,7 @@ export function photoStoreErrorText(error) {
 
 const isSpotId = (value) => typeof value === "string" && SPOT_ID_PATTERN.test(value);
 const isRecordId = (value) => typeof value === "string" && RECORD_ID_PATTERN.test(value);
+export const isPhotoMemoryId = (value) => typeof value === "string" && MEMORY_ID_PATTERN.test(value);
 export const isPhotoDate = (value) => {
   if (typeof value !== "string" || !DATE_PATTERN.test(value)) return false;
   const [y, m, d] = value.split("-").map(Number);
@@ -60,13 +71,18 @@ export function makePhotoId(now = Date.now(), random = Math.random) {
 }
 
 // 写真の情報（画像以外）の形を確かめる。正しくなければ null
+// 【v438】公開の聖地の写真（spotId あり）か、自分だけの記録の写真（memoryId あり。spotId は null か関連付けた聖地）のどちらか
 export function sanitizePhotoMeta(raw) {
   if (!raw || typeof raw !== "object") return null;
-  if (!isRecordId(raw.photoId) || !isSpotId(raw.spotId) || !isPhotoDate(raw.date)) return null;
+  const memoryId = isPhotoMemoryId(raw.memoryId) ? raw.memoryId : null;
+  const spotOk = isSpotId(raw.spotId);
+  if (!isRecordId(raw.photoId) || (!spotOk && !memoryId) || !isPhotoDate(raw.date)) return null;
   const toSize = (value) => (Number.isFinite(value) && value > 0 ? Math.round(value) : 0);
   return {
     photoId: raw.photoId,
-    spotId: raw.spotId,
+    spotId: spotOk ? raw.spotId : null,
+    // 自分だけの記録の写真だけに付ける（古い形の写真は、今までと同じ項目のまま）
+    ...(memoryId ? { memoryId, dateFrom: PHOTO_DATE_FROM.includes(raw.dateFrom) ? raw.dateFrom : "saved" } : {}),
     visitId: isRecordId(raw.visitId) ? raw.visitId : null,
     date: raw.date,
     memo: cleanPhotoMemo(raw.memo),
@@ -224,10 +240,11 @@ export function createSeichiPhotoStore(backend, { now = () => Date.now(), random
   }
 
   // 保存した写真の一覧（画像の Blob も付く。Blob は必要になるまで中身を読まない）。新しい訪問日の順
-  async function list({ spotId = null } = {}) {
+  // 【v438】memoryId：その自分だけの記録の写真だけ
+  async function list({ spotId = null, memoryId = null } = {}) {
     const all = await backend.getAll();
     return all
-      .filter((record) => sanitizePhotoMeta(record) && isBlob(record.blob) && (!spotId || record.spotId === spotId))
+      .filter((record) => sanitizePhotoMeta(record) && isBlob(record.blob) && (!spotId || record.spotId === spotId) && (!memoryId || record.memoryId === memoryId))
       .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
   }
 
@@ -262,18 +279,54 @@ export function createSeichiPhotoStore(backend, { now = () => Date.now(), random
         return "added";
       });
     },
-    // 日付・メモ・訪問の記録へのつなぎを直す
+    // 日付・メモ・訪問の記録へのつなぎを直す（【v438】自分だけの記録の写真は、日付を直したら dateFrom を "user" に）
     async update(photoId, { date, memo, visitId } = {}) {
       return wrapWrite(async () => {
         const record = await backend.get(photoId);
         if (!record) throw new SeichiPhotoStoreError("not-found", "写真が無い");
         const next = { ...record, updatedAt: now() };
-        if (isPhotoDate(date)) next.date = date;
+        if (isPhotoDate(date)) {
+          if (record.memoryId && date !== record.date) next.dateFrom = "user";
+          next.date = date;
+        }
         if (typeof memo === "string") next.memo = cleanPhotoMemo(memo);
         if (visitId === null || isRecordId(visitId)) next.visitId = visitId;
         await backend.put(next);
         notify();
         return next;
+      });
+    },
+    // 【v438】自分だけの記録を公開の聖地に関連付けた（外した）とき：その記録の写真の spotId をそろえる（写真は複製しない）。
+    // spotId が null のときは外す（その記録の写真だけ。もともと公開の聖地で撮った写真〈memoryId なし〉は変えない）。戻り値：変えた枚数
+    async relinkMemory(memoryId, spotId) {
+      return wrapWrite(async () => {
+        if (!isPhotoMemoryId(memoryId) || (spotId !== null && !isSpotId(spotId))) throw new SeichiPhotoStoreError("invalid", "つなぎ先が正しくない");
+        const all = await backend.getAll();
+        let changed = 0;
+        for (const record of all) {
+          if (record.memoryId !== memoryId || record.spotId === spotId) continue;
+          await backend.put({ ...record, spotId, visitId: spotId === null ? null : record.visitId, updatedAt: now() });
+          changed += 1;
+        }
+        if (changed > 0) notify();
+        return changed;
+      });
+    },
+    // 【v438】自分だけの記録を消して、写真は公開の聖地の写真として残すとき：memoryId を外す（spotId がある写真だけ）。戻り値：変えた枚数
+    async detachMemory(memoryId) {
+      return wrapWrite(async () => {
+        const all = await backend.getAll();
+        let changed = 0;
+        for (const record of all) {
+          if (record.memoryId !== memoryId || !isSpotId(record.spotId)) continue;
+          const next = { ...record, updatedAt: now() };
+          delete next.memoryId;
+          delete next.dateFrom;
+          await backend.put(next);
+          changed += 1;
+        }
+        if (changed > 0) notify();
+        return changed;
       });
     },
     // 写真を入れ替える（日付・メモ・つなぎはそのまま）

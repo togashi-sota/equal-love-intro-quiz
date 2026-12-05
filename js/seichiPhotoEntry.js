@@ -39,7 +39,20 @@ export function initSeichiPhotoEntry(ctx) {
     openSave: (args) => openPhotoMode("save", args),
     countAllPhotos: () => countSeichiPhotos(null),
     listRecentPhotos: (limit) => listRecentSeichiPhotos(limit),
+    // 【2026-12-05 v438】自分だけの記録（写真だけ残す・自由に比べる・自分だけの聖地・1件の詳細・その日の写真）
+    openMemory: (mode, args) => openMemoryMode(mode, args),
   });
+}
+
+// 【v438】ほかの画面（マイ巡礼・聖地巡礼のホームの「思い出を残す」）から開ける写真の画面の段
+export const MEMORY_ENTRY_MODES = new Set(["memory-start", "memory-photo", "memory-new", "memory", "compare", "album"]);
+
+// 自分だけの記録の画面を開く。compare は「自由に比べる」（登録済みの聖地を選ばない）、album は「その日の写真」だけ
+export function openMemoryMode(mode, args = {}) {
+  if (!MEMORY_ENTRY_MODES.has(mode)) return Promise.resolve(false);
+  if (mode === "compare") return openPhotoMode("compare", { free: true, memoryId: args?.memoryId ?? null });
+  if (mode === "album") return openPhotoMode("album", { spotId: null, date: args?.date ?? null });
+  return openPhotoMode(mode, args ?? {});
 }
 
 function loadScreenModule() {
@@ -105,7 +118,8 @@ export async function listRecentSeichiPhotos(limit = 4) {
   try {
     const store = context?.photoStore ?? (await (await import("./seichiPhotoStore.js")).getSharedSeichiPhotoStore());
     const list = await store.list();
-    return list.slice(0, Math.max(0, limit)).map((photo) => ({ photoId: photo.photoId, spotId: photo.spotId, date: photo.date, thumb: photo.thumb ?? null }));
+    // 【v438】memoryId：自分だけの記録の写真（spotId は null か、関連付けた公開の聖地）
+    return list.slice(0, Math.max(0, limit)).map((photo) => ({ photoId: photo.photoId, spotId: photo.spotId, memoryId: photo.memoryId ?? null, date: photo.date, thumb: photo.thumb ?? null }));
   } catch {
     return [];
   }

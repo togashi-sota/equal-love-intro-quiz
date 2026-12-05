@@ -691,7 +691,8 @@ async function runDepthTests() {
     assertEqual(main.querySelectorAll("#seichi-review-works .seichi-review-work").length > 0, true, "作品（MV）ごとの行った数");
     main.querySelector('#seichi-review-tabs [data-review="date"]').click();
     const visitRow = main.querySelector('#seichi-review-timeline .seichi-review-visit[data-spot-id="makuhari-event-hall"]');
-    assertEqual([main.querySelector(".seichi-review-month")?.textContent, visitRow?.textContent.includes("11月3日"), visitRow?.textContent.includes("初めて")], ["2026年11月", true, true], "日付のふり返り：月ごとに、日付・場所・メモ");
+    // 【v438】日ごとにまとめる（日付は、その日のまとまりの見出し）
+    assertEqual([main.querySelector(".seichi-review-month")?.textContent, visitRow?.closest(".seichi-review-day")?.querySelector(".seichi-review-visit-date")?.textContent.startsWith("11月3日"), visitRow?.textContent.includes("初めて")], ["2026年11月", true, true], "日付のふり返り：月ごと・日ごとに、日付・場所・メモ");
     // 近くの聖地（押したときだけ現在地）
     assertEqual([main.querySelectorAll("#seichi-my-near-list .seichi-card").length, getSeichiUiStateForTest().origin], [0, null], "近くの聖地：押すまで現在地を使わない");
     main.querySelector("#seichi-my-near-button").click();
