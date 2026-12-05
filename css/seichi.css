@@ -5346,7 +5346,8 @@
   line-height: 1.45;
 }
 
-/* ===============================================================   【v438】聖地巡礼のホーム：［近くの聖地を探す］をいちばん目立つ形で・4つの探し方・場面を再現する（小さな1行）
+/* ======================================================================
+   【v438】聖地巡礼のホーム：［近くの聖地を探す］をいちばん目立つ形で・4つの探し方・場面を再現する（小さな1行）
    ====================================================================== */
 .seichi-near-hero {
   display: flex;
@@ -5507,14 +5508,6 @@
   color: #a35200;
 }
 .seichi-near-chooser {
-=======
-/* ===== 【2026-12-05 v438】自分だけの記録（写真だけの記録・自分だけの聖地）・思い出を残す =====
-   中身は js/seichiMemoryScreen.js（写真の画面の中）・js/seichiPersonalSection.js（マイ巡礼・入口の部品）。
-   公開の聖地と見分けられるように、自分だけの記録は紫の札（.seichi-memory-kind）と「この端末の中だけ」の一言を出す。320px でも横にはみ出さない */
-.seichi-my-badge--memories { background: linear-gradient(135deg, #f783ac, #ae3ec9); }
-
-/* 入口の部品（画面の案：「思い出を残す」の箱の中に3つの行） */
-.seichi-memory-entry {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -5574,6 +5567,80 @@
 
 /* ---- 【v438】地域から探す ---- */
 .seichi-areas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.seichi-area {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--seichi-card-line);
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+.seichi-area-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  color: var(--seichi-ink);
+  font-family: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+.seichi-area-count {
+  margin-left: auto;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--seichi-sub);
+}
+.seichi-area-prefs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seichi-area-pref {
+  min-height: 40px;
+}
+
+/* 【v438 CONTRACTS E】写真の時期（当時の姿・今の姿）・場所の今の状態 */
+.seichi-spot-photo-badge.is-now {
+  background: rgba(230, 245, 255, 0.95);
+  color: #1c5d99;
+}
+.seichi-era-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seichi-era-switch .seichi-chip[aria-pressed="true"] {
+  background: var(--color-primary-light);
+  border-color: #e64980;
+  color: #a61e4d;
+}
+.seichi-map-preview-facility {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #8a5300;
+}
+/* ===== 【2026-12-05 v438】自分だけの記録（写真だけの記録・自分だけの聖地）・思い出を残す =====
+   中身は js/seichiMemoryScreen.js（写真の画面の中）・js/seichiPersonalSection.js（マイ巡礼・入口の部品）。
+   公開の聖地と見分けられるように、自分だけの記録は紫の札（.seichi-memory-kind）と「この端末の中だけ」の一言を出す。320px でも横にはみ出さない */
+.seichi-my-badge--memories { background: linear-gradient(135deg, #f783ac, #ae3ec9); }
+
+/* 入口の部品（画面の案：「思い出を残す」の箱の中に3つの行） */
+.seichi-memory-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
   border: 1.5px solid #f6c6dc;
   border-radius: 18px;
   background: linear-gradient(180deg, #fff4f9, #fffafc);
@@ -5701,64 +5768,6 @@
   flex-direction: column;
   gap: 10px;
 }
-.seichi-area {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px 10px;
-  border: 1px solid var(--seichi-card-line);
-  border-radius: 16px;
-  background: var(--color-surface);
-}
-.seichi-area-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 2px;
-  border: none;
-  background: transparent;
-  color: var(--seichi-ink);
-  font-family: inherit;
-  font-size: 0.95rem;
-  text-align: left;
-  cursor: pointer;
-}
-.seichi-area-count {
-  margin-left: auto;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--seichi-sub);
-}
-.seichi-area-prefs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.seichi-area-pref {
-  min-height: 40px;
-}
-
-/* 【v438 CONTRACTS E】写真の時期（当時の姿・今の姿）・場所の今の状態 */
-.seichi-spot-photo-badge.is-now {
-  background: rgba(230, 245, 255, 0.95);
-  color: #1c5d99;
-}
-.seichi-era-switch {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.seichi-era-switch .seichi-chip[aria-pressed="true"] {
-  background: var(--color-primary-light);
-  border-color: #e64980;
-  color: #a61e4d;
-}
-.seichi-map-preview-facility {
-  margin: 0;
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: #8a5300;
 .seichi-memory-choice {
   min-height: 72px;
 }
