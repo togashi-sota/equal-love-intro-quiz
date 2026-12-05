@@ -3921,7 +3921,7 @@ function resolveFollowUp(parsed, conversation) {
     const pair = PAIRS.find(([a, b]) => previous.includes(a) || previous.includes(b));
     if (pair && /一番|いちばん|最も|もっとも|最年|多い|少ない|方|ほう|どっち|どちら/.test(previous)) {
       const [a, b] = pair;
-      const swapped = previous.includes(a) ? previous.split(a).join(" ").split(b).join(a).split(" ").join(b) : previous.split(b).join(a);
+      const swapped = previous.includes(a) ? previous.split(a).join("\u0000").split(b).join(a).split("\u0000").join(b) : previous.split(b).join(a);
       if (swapped !== previous) return { kind: "rewrite", texts: [swapped], note: `前の質問（${conversation.lastQuestion}）の反対（${previous.includes(a) ? b : a}）を答えています。` };
     }
   }
