@@ -1,0 +1,102 @@
+// 推しフォトスタジオ v438 のテスト（2026-12-05）：⑧ 用途で決める始まりのデザイン・用途ごとの記録／保存後の動線／まとめて追加の確かめ／保存容量
+import { assertEqual } from "./test-utils.js";
+import {
+  recommendDesigns,
+  designUseOf,
+  loadDesignMemory,
+  rememberDesign,
+  forgetDesign,
+  saveLastDesign,
+  albumForSettings,
+  DESIGN_MEMORY_KEY,
+  LAST_DESIGN_KEY,
+} from "../js/photoStudioDesigns.js";
+import { defaultFrameSettings } from "../js/photoFrameModel.js";
+import { importFilesToAlbum, importResultText } from "../js/photoStudioImport.js";
+import { createPhotoStudioStore, createMemoryStudioBackend, studioStoreErrorText } from "../js/photoStudioStore.js";
+import { describeStorageUsage, persistenceText, formatSize, collectStorageUsage } from "../js/storageUsage.js";
+
+function memoryStorage() {
+  const map = new Map();
+  return { getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k), map };
+}
+
+function runDesignTests() {
+  console.log("--- v438 ⑧ 用途で決める始まりのデザイン ---");
+  const first = (context) => recommendDesigns(context)[0].frameId;
+  assertEqual(
+    [first({}), first({ tone: { dark: true } }), first({ tone: { bright: true } }), first({ template: "seichi-card", source: "seichi" }), first({ source: "live" }), first({ source: "goods" }), first({ source: "member" }), first({ collage: true })],
+    ["pink", "pink", "pink", "seichi", "live", "goods", "oshicard", "matome"],
+    "始まり：ふつうの写真は汎用のピンク（明るさで変えない）・聖地巡礼・ライブ・グッズ・推しメン・まとめは用途のデザイン",
+  );
+  assertEqual(recommendDesigns({ tone: { dark: true } })[1].frameId, "stage", "暗い写真は2番目に汎用のステージライト（チケットにしない）");
+  assertEqual([designUseOf("", "device"), designUseOf("live-card", "qa"), designUseOf("matome", "device"), designUseOf("matome", "device", { collage: true })], ["free", "live", "free", "matome"], "用途の決め方");
+  // 用途ごとの記録：ふつうの写真で選んだフィルムは、ライブ・聖地巡礼に効かない
+  const storage = memoryStorage();
+  rememberDesign({ ...defaultFrameSettings("film"), ratio: "4:5" }, "free", storage);
+  const memory = loadDesignMemory(storage);
+  assertEqual([recommendDesigns({ memory })[0], first({ memory, template: "live-card" }), first({ memory, template: "seichi-card", source: "seichi" })], [{ frameId: "film", badge: "前回" }, "live", "seichi"], "記録はその用途だけ（ふつうの写真＝前回のフィルム、ライブ・聖地巡礼は用途のデザイン）");
+  // ふつうの写真でライブ参戦記念を選んだ → ライブの用途に入る（ふつうの写真の始まりは変えない）
+  rememberDesign(defaultFrameSettings("live"), "free", storage);
+  const after = loadDesignMemory(storage);
+  assertEqual([after.free.frameId, after.live.frameId], ["film", "live"], "用途のデザインはその用途の記録へ（ふつうの写真の記録は変えない）");
+  forgetDesign("free", storage);
+  assertEqual([loadDesignMemory(storage).free, loadDesignMemory(storage).live?.frameId, first({ memory: loadDesignMemory(storage) })], [undefined, "live", "pink"], "用途ごとに忘れる（ほかの用途は残る）");
+  forgetDesign("", storage);
+  assertEqual(JSON.parse(storage.getItem(DESIGN_MEMORY_KEY)), {}, "全部忘れる");
+  // v437 の記録は読むだけ・消さない（用途の無い汎用の記録は使わない）
+  const old = memoryStorage();
+  saveLastDesign({ ...defaultFrameSettings("stage"), ratio: "1:1" }, old, "live");
+  assertEqual([loadDesignMemory(old).live?.frameId, loadDesignMemory(old).live?.ratio, old.getItem(LAST_DESIGN_KEY) !== null], ["stage", "1:1", true], "v437 の記録（ライブの用途でステージライト）を移す・元の記録は消さない");
+  const oldNoUse = memoryStorage();
+  saveLastDesign(defaultFrameSettings("film"), oldNoUse);
+  assertEqual(Object.keys(loadDesignMemory(oldNoUse)), [], "用途の無い前の記録（汎用のデザイン）は使わない");
+  const broken = memoryStorage();
+  broken.setItem(DESIGN_MEMORY_KEY, "{oops");
+  assertEqual(loadDesignMemory(broken), {}, "壊れた記録は使わない");
+  // アルバム：ふつうの写真で汎用のデザイン → その他（v437 はライブ）
+  assertEqual([albumForSettings(defaultFrameSettings("pink"), { use: "free" }), albumForSettings(defaultFrameSettings("film"), { use: "live" }), albumForSettings(defaultFrameSettings("goods"), { use: "free" })], ["other", "live", "goods"], "アルバムはデザイン → 用途で決める");
+}
+
+async function runImportVerifyTests() {
+  console.log("--- v438 まとめて追加：確かめてから数える ---");
+  const blob = new Blob([new Uint8Array([1, 2, 3])], { type: "image/jpeg" });
+  const images = { blob, thumb: blob, width: 10, height: 10, thumbWidth: 10, thumbHeight: 10 };
+  const store = createPhotoStudioStore(createMemoryStudioBackend());
+  // 書いたのに読めない保存先（壊れた端末のまね）：成功に数えない
+  const lying = { ...store, getWork: async () => null };
+  let n = 0;
+  const files = [new File([new Uint8Array([9, n])], "a.jpg", { type: "image/jpeg" }), new File([new Uint8Array([8])], "b.jpg", { type: "image/jpeg" })];
+  const opts = { processPhoto: async () => images, readDate: async () => null, hash: async () => `s-${(n += 1).toString().padStart(6, "0")}` };
+  const bad = await importFilesToAlbum(files, lying, {}, opts);
+  assertEqual([bad.saved.length, bad.failed.length, bad.failed[0].reason === studioStoreErrorText({ code: "verify" }), bad.failed[0].file === files[0]], [0, 2, true, true], "読み直して確かめられなければ失敗に数える（ファイルを持っていて、もう一度試せる）");
+  assertEqual(importResultText(bad).startsWith("保存できた写真・動画はありません"), true, "0件のときに「保存しました」と言わない");
+  const good = await importFilesToAlbum(files, store, {}, opts);
+  assertEqual([good.saved.length, importResultText(good).startsWith("2件を思い出アルバムに保存しました")], [2, true], "保存できた数だけ言う");
+}
+
+async function runStorageTests() {
+  console.log("--- v438 保存容量 ---");
+  assertEqual([formatSize(512), formatSize(2048), formatSize(5 * 1024 * 1024), formatSize(3 * 1024 ** 3)], ["512B", "2KB", "5.0MB", "3.0GB"], "容量の書き方");
+  const usage = await collectStorageUsage({ nav: { storage: { estimate: async () => ({ usage: 30 * 1024 ** 2, quota: 1024 ** 3 }), persisted: async () => false, persist: async () => true } }, idb: null });
+  assertEqual([usage.supported, usage.free, usage.persisted, usage.persistSupported], [true, 1024 ** 3 - 30 * 1024 ** 2, false, true], "estimate・persisted を読む（データベースが無ければ内訳は数えない）");
+  const lines = describeStorageUsage({ ...usage, parts: { studioPhotos: { bytes: 10 * 1024 ** 2, count: 4 }, studioVideos: { bytes: 0, count: 0 } } });
+  assertEqual([lines.find((l) => l.key === "studioPhotos").text.includes("10.0MB（4枚）"), lines.find((l) => l.key === "studioVideos").text.endsWith("なし"), lines.some((l) => l.key === "other")], [true, true, true], "内訳の行（写真・動画・そのほか）");
+  assertEqual([persistenceText({ persistSupported: true, persisted: true }).includes("端末の設定でサイトのデータを消したとき"), persistenceText({ persistSupported: false, persisted: null }).includes("バックアップ")], [true, true], "保護が有効でも消える場合を書く・対応していなければバックアップへ");
+  const none = await collectStorageUsage({ nav: {}, idb: null });
+  assertEqual([none.supported, describeStorageUsage(none)[0].text.includes("見積もれません")], [false, true], "estimate が無いブラウザ");
+  // 無いデータベースを作らない
+  if (globalThis.indexedDB?.databases) {
+    const before = (await indexedDB.databases()).map((d) => d.name);
+    const fakeIdb = { open: (name) => indexedDB.open(`${name}-v438-test-never`) };
+    await collectStorageUsage({ nav: {}, idb: fakeIdb });
+    const after = (await indexedDB.databases()).map((d) => d.name);
+    assertEqual(after.filter((name) => !before.includes(name) && name.endsWith("-v438-test-never")), [], "無いデータベースは作らない（開いたら取り消す）");
+  }
+}
+
+export async function runPhotoStudioV438Tests() {
+  runDesignTests();
+  await runImportVerifyTests();
+  await runStorageTests();
+}
