@@ -681,11 +681,18 @@ export function isNoVisitSpot(spot) {
   return spot?.visit === "no-visit";
 }
 
+// 【v437 仕上げ】その場所で「同じ場面を撮る（再現する）」を案内できるか。訪問をおすすめしない場所と、
+// 国・地域・都市・島までしか分からない場所（広い範囲の情報。地図のピンなし＝撮る位置が決まらない）は案内しない
+// （［再現する］・撮り方の案内・「場面を再現する」の一覧に出さない。作品の情報・参考の動画・比べる・写真の保存はよい）
+export function canRecreateAtSpot(spot) {
+  return Boolean(spot) && !isNoVisitSpot(spot) && !isWideAreaSpot(spot);
+}
+
 export function buildSceneList(index) {
   const scenes = [];
   index.entries.forEach((entry) => {
-    // 訪問をおすすめしない場所の場面は「場面を再現する」に並べない（場所のページ・MV 図鑑では作品の情報として見られる）
-    if (isNoVisitSpot(entry.spot)) return;
+    // 訪問をおすすめしない場所・広い範囲しか分からない場所の場面は「場面を再現する」に並べない（場所のページ・MV 図鑑では作品の情報として見られる）
+    if (!canRecreateAtSpot(entry.spot)) return;
     entry.appearances.forEach((appearance) => {
       const videoId = youtubeVideoIdOf(appearance.url);
       const postUrl = appearance.post?.url ?? null;

@@ -4726,6 +4726,18 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* 【v437 仕上げ】360px 以上：ボタンを中身の幅で分け合う（前は4等分で、390px の［再現する］が「再現す／る」と2行に折れた）。
+   入りきらないとき（文字を大きくしたときなど）は次の行へ回す */
+@media (min-width: 360px) {
+  .seichi-scene-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .seichi-scene-actions > * {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+}
 .seichi-appearance-scene-title,
 .seichi-recreate-scene-title {
   margin: 0;

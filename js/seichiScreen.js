@@ -74,6 +74,7 @@ import {
   SEICHI_SCENE_KIND_GROUPS,
   DEFAULT_SCENE_FILTERS,
   isNoVisitSpot,
+  canRecreateAtSpot,
   pickGuideSample,
   sceneTitleOf,
   countNotOnMap,
@@ -470,6 +471,7 @@ export function getSeichiSpotSummary(spotId) {
     place: placeText(spot),
     status: spot.status,
     visit: spot.visit, // 【v437 仕上げ】写真の画面で、訪問をおすすめしない場所の比べる・再現を出さないため
+    recreatable: canRecreateAtSpot(spot), // 【v437 仕上げ】場面の再現を案内できるか（広い範囲しか分からない場所は案内しない）
     works: entry.appearances.map((item) => {
       const isVideo = (item.kind === "mv" || item.kind === "youtube") && Boolean(item.url);
       return {
@@ -2565,8 +2567,10 @@ function sceneCard(row, location) {
   const { entry, appearance } = location;
   const photo = getSeichiPhotoFeature();
   const canRecreate = typeof photo?.openCompare === "function";
-  // 【v437 仕上げ】訪問をおすすめしない場所：［再現する］・撮り方の案内を出さず、札で分かるように（場所・動画はそのまま）
+  // 【v437 仕上げ】訪問をおすすめしない場所：［再現する］・撮り方の案内を出さず、札で分かるように（場所・動画はそのまま）。
+  // 広い範囲しか分からない場所（国・地域・都市・島まで）も、撮る位置を案内できないので［再現する］・撮り方の案内を出さない
   const noVisit = isNoVisitSpot(entry.spot);
+  const recreatable = canRecreateAtSpot(entry.spot);
   return h(
     "article",
     { class: "seichi-scene-card", dataset: { appearanceId: appearance.appearanceId } },
@@ -2584,7 +2588,7 @@ function sceneCard(row, location) {
         h("span", { class: "seichi-card-badges" }, location.status === "probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"), entry.wideArea ? badge("広い範囲", "muted") : null, noVisit ? badge("訪問しない場所", "muted") : null),
       ),
     ),
-    noVisit ? null : recreateGuideBox(appearance.recreate),
+    recreatable ? recreateGuideBox(appearance.recreate) : null,
     h(
       "div",
       { class: "seichi-scene-actions" },
@@ -2607,7 +2611,7 @@ function sceneCard(row, location) {
         iconSvg("map", "seichi-button-icon"),
         "地図",
       ),
-      noVisit
+      !recreatable
         ? null
         : h(
             "button",
@@ -3220,8 +3224,8 @@ function appearanceCard(item) {
     ),
     item.sceneTitle ? h("p", { class: "seichi-appearance-scene-title", text: `場面：${item.sceneTitle}` }) : null,
     recreateButton(item),
-    // 【v437 仕上げ】訪問をおすすめしない場所には、撮り方の案内も出さない
-    isNoVisitSpot(ui.index.byId.get(item.spotId)?.spot) ? null : recreateGuideBox(item.recreate),
+    // 【v437 仕上げ】訪問をおすすめしない場所・広い範囲しか分からない場所には、撮り方の案内も出さない
+    canRecreateAtSpot(ui.index.byId.get(item.spotId)?.spot) ? recreateGuideBox(item.recreate) : null,
     appearanceMore(item, { live, post, platform }),
   );
 }
@@ -3229,8 +3233,9 @@ function appearanceCard(item) {
 // 【第3段階】この場面を再現する（公式の動画・元の投稿がある場面だけ）。押すと写真の画面の「再現の流れ」
 function recreateButton(item) {
   if (!youtubeVideoIdOf(item.url) && !item.post?.url) return null;
-  // 【v437 仕上げ】訪問をおすすめしない場所（学校など）では、その場所での撮影を促さない（公式の動画のリンクは上に残る）
-  if (isNoVisitSpot(ui.index.byId.get(item.spotId)?.spot)) return null;
+  // 【v437 仕上げ】訪問をおすすめしない場所（学校など）では、その場所での撮影を促さない（公式の動画のリンクは上に残る）。
+  // 国・地域・都市・島までしか分からない場所も、同じ場面を撮る位置を案内できないので出さない
+  if (!canRecreateAtSpot(ui.index.byId.get(item.spotId)?.spot)) return null;
   const ready = hasSeichiPhotoFeature("openCompare");
   const spotName = ui.index.byId.get(item.spotId)?.spot.name ?? "";
   return h(

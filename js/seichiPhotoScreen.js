@@ -481,7 +481,8 @@ function renderCompare(args) {
   put(content, spotHeader(spot, spotId));
 
   // 【第3段階】この場面を再現する（場面〈出演記録〉を選んで来たとき）：①〜⑤の流れを上に出す
-  const work = args?.appearanceId ? (spot?.works ?? []).find((item) => item.appearanceId === args.appearanceId) ?? null : null;
+  // 【v437 仕上げ】広い範囲しか分からない場所（spot.recreatable が false）は、再現の流れを出さず、ふつうの「参考写真と比べる」にする
+  const work = args?.appearanceId && spot?.recreatable !== false ? (spot?.works ?? []).find((item) => item.appearanceId === args.appearanceId) ?? null : null;
   ui.compare.recreate = work ? { appearanceId: work.appearanceId, work } : null;
   const title = ui.ctx.elements.title;
   if (title && ui.compare.recreate) title.textContent = "この場面を再現する";

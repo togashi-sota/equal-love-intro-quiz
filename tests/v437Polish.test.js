@@ -1,5 +1,6 @@
 // 【2026-12-05 v437 仕上げ】総点検の提案 1〜9 の直しのテスト。
-// 1 訪問をおすすめしない場所（visit: no-visit）で、その場所へ行って撮ることを促すもの（再現・比べる・撮る・行きたい・撮り方）を出さない
+// 1 訪問をおすすめしない場所（visit: no-visit）で、その場所へ行って撮ることを促すもの（再現・比べる・撮る・行きたい・撮り方）を出さない。
+//   国・地域・都市・島までしか分からない場所（広い範囲の情報）も、［再現する］・撮り方は出さない（取りまとめ役の補足）
 // 2 「アプリに最近追加された情報」：最初は新しい3件＋［前の追加も見る］、公式サイトで見つかった情報は件数つきの閉じた欄
 // 3 マイ巡礼の「巡礼のふり返り」：最初は「行った N / 全体」の帯だけ。地域・作品・日付は押したときだけ
 // 4 聖地の詳細：［比べる］［写真を撮る・保存］は1回ずつ（上の操作の列）
@@ -10,7 +11,8 @@
 // 9 押す所の大きさ・768px でホームのメンバーの名前が切れない（CSS の決まり）
 import { openSpot, openSeichi, openMvFromOutside, openSearchFromOutside, getSeichiUiStateForTest } from "../js/seichiScreen.js";
 import { registerSeichiPhotoFeature } from "../js/seichiPhotoHooks.js";
-import { buildSeichiIndex, buildSceneList, isNoVisitSpot } from "../js/seichiModel.js";
+import { buildSeichiIndex, buildSceneList, isNoVisitSpot, canRecreateAtSpot } from "../js/seichiModel.js";
+import { isWideAreaSpot } from "../js/seichiOverseas.js";
 import { initSeichiPhotoScreen, openSeichiPhoto, getSeichiPhotoUiStateForTest } from "../js/seichiPhotoScreen.js";
 import { createSeichiPhotoStore, createMemoryPhotoBackend } from "../js/seichiPhotoStore.js";
 import { createSeichiStore, createMemoryStorage } from "../js/seichiStore.js";
@@ -129,6 +131,37 @@ async function runNoVisitScreenTests() {
     const noVisitScenes = SEICHI_APPEARANCES.filter((item) => NO_VISIT_IDS.includes(item.spotId) && (/youtube\.com|youtu\.be/.test(item.url ?? "") || item.post?.url)).length;
     assertEqual([scenes.some((scene) => isNoVisitSpot(scene.entry.spot)), noVisitScenes > 0, scenes.length > 150], [false, true, true], "「場面を再現する」の一覧に、訪問をおすすめしない場所の場面（公式の動画がある 11場面）を並べない");
     assertEqual([isNoVisitSpot({ visit: "no-visit" }), isNoVisitSpot({ visit: "outside-only" }), isNoVisitSpot(null)], [true, false, false], "isNoVisitSpot：no-visit だけ");
+    assertEqual(
+      [canRecreateAtSpot({ visit: "ok", placeLevel: "facility" }), canRecreateAtSpot({ visit: "ok" }), canRecreateAtSpot({ visit: "outside-only" }), canRecreateAtSpot({ visit: "no-visit" }), ["country", "region", "city", "island"].map((placeLevel) => canRecreateAtSpot({ visit: "ok", placeLevel })), canRecreateAtSpot(null)],
+      [true, true, true, false, [false, false, false, false], false],
+      "canRecreateAtSpot：訪問をおすすめしない場所と、国・地域・都市・島までしか分からない場所では、場面の再現を案内しない"
+    );
+
+    // 1（取りまとめ役の補足）：国・地域・都市・島までしか分からない場所（海外のセブ島など）でも［再現する］・撮り方を出さない
+    const wideIds = SEICHI_SPOTS.filter((spot) => isWideAreaSpot(spot)).map((spot) => spot.spotId);
+    assertEqual([wideIds.length > 0, scenes.some((scene) => isWideAreaSpot(scene.entry.spot))], [true, false], "「場面を再現する」の一覧に、広い範囲しか分からない場所の場面を並べない");
+    const wideLeaks = wideIds.filter((id) => {
+      openSpot(id, { from: "seichi" });
+      return spotBox.querySelector("[data-recreate-appearance], .seichi-recreate-guide") || buttonsWith(spotBox, /再現/).length > 0;
+    });
+    assertEqual(wideLeaks, [], "広い範囲しか分からない場所の詳細：［この場面を再現する］・撮り方の案内を出さない");
+    const cebu = wideIds.find((id) => id === "cebu-island") ?? wideIds[0];
+    openSpot(cebu, { from: "seichi" });
+    assertEqual(
+      [Boolean(spotBox.querySelector("#seichi-spot-compare-quick")), Boolean(spotBox.querySelector("#seichi-spot-save-photo")), Boolean(spotBox.querySelector("#seichi-spot-wish")), spotBox.querySelectorAll(".seichi-appearance").length > 0],
+      [true, true, true, true],
+      "広い範囲しか分からない場所：比べる・写真を撮る・行きたい・作品の情報はそのまま（行くことはできる。撮る位置が決まらないだけ）"
+    );
+    const wideAppearance = SEICHI_APPEARANCES.find((item) => wideIds.includes(item.spotId) && item.kind === "mv" && item.songIds?.length);
+    if (wideAppearance) {
+      openMvFromOutside({ songId: wideAppearance.songIds[0] }, { returnScreen: "start" });
+      const wideCards = [...main.querySelectorAll(".seichi-scene-card")].filter((element) => wideIds.includes(SEICHI_APPEARANCES.find((item) => item.appearanceId === element.dataset.appearanceId)?.spotId));
+      assertEqual(
+        [wideCards.length > 0, wideCards.some((element) => element.querySelector("[data-recreate-appearance], .seichi-recreate-guide")), wideCards.every((element) => element.querySelector(".seichi-button"))],
+        [true, false, true],
+        "MV 図鑑：広い範囲しか分からない場所のシーン（ナツマトペのセブ島など）にも［再現する］・撮り方を出さない（場所・動画のボタンはそのまま）"
+      );
+    }
 
     // 1. 一覧のカード：訪問をおすすめしない場所に♡（行きたい）を出さない
     openSearchFromOutside({ query: "加藤学園" }, { returnScreen: "start" });
@@ -195,7 +228,7 @@ function setFile(input, file) {
   input.dispatchEvent(new Event("change"));
 }
 
-function photoScreen({ visit = "ok", studioEntry = null } = {}) {
+function photoScreen({ visit = "ok", recreatable = true, studioEntry = null } = {}) {
   const root = document.createElement("div");
   root.hidden = true;
   const content = document.createElement("div");
@@ -214,7 +247,7 @@ function photoScreen({ visit = "ok", studioEntry = null } = {}) {
     onScreenChange: (listener) => listeners.push(listener),
     playClickSound: () => {},
     playBackSound: () => {},
-    getSpot: (spotId) => ({ spotId, name: "テストの場所", place: "静岡県御殿場市", status: "confirmed", visit, memberNames: [], works: [{ appearanceId: "a1", kind: "mv", kindLabel: "MV", title: "テストの MV", date: null, videoUrl: "https://www.youtube.com/watch?v=abc&t=10s", timeLabel: "0:10", postUrl: null, scene: "学校での場面", sceneTitle: "学校での場面", recreate: { timeOfDay: "day", standHint: null, frameHint: null, difficulty: 2 } }] }),
+    getSpot: (spotId) => ({ spotId, name: "テストの場所", place: "静岡県御殿場市", status: "confirmed", visit, recreatable, memberNames: [], works: [{ appearanceId: "a1", kind: "mv", kindLabel: "MV", title: "テストの MV", date: null, videoUrl: "https://www.youtube.com/watch?v=abc&t=10s", timeLabel: "0:10", postUrl: null, scene: "学校での場面", sceneTitle: "学校での場面", recreate: { timeOfDay: "day", standHint: null, frameHint: null, difficulty: 2 } }] }),
     openSpot: () => {},
     appBaseUrl: () => "https://example.github.io/app/index.html",
     seichiStore: createSeichiStore(createMemoryStorage()),
@@ -249,6 +282,15 @@ async function runPhotoScreenTests() {
     assertEqual([compareParts, saveParts], [[true, 0, null], [true, 0]], "写真の画面：訪問をおすすめしない場所では、比べる・場面の再現・撮って保存を出さず注意だけ");
   } finally {
     blocked.cleanup();
+  }
+
+  // 1（補足）：広い範囲しか分からない場所（recreatable: false）に「再現」で来ても、再現の流れは出さず、ふつうの比べるにする
+  const wide = photoScreen({ recreatable: false });
+  try {
+    openSeichiPhoto("compare", { spotId: "cebu-island", spotName: "セブ島", appearanceId: "a1" }, { from: "seichiSpot" });
+    assertEqual([Boolean(wide.content.querySelector("#seichi-recreate-steps")), wide.content.querySelectorAll(".seichi-cmp-frame").length, Boolean(wide.content.querySelector("#seichi-photo-no-visit"))], [false, 2, false], "写真の画面：広い範囲しか分からない場所では再現の流れ（撮る位置の案内）を出さず、参考写真と比べるだけ");
+  } finally {
+    wide.cleanup();
   }
 
   // 6. 比べる →［フォトスタジオで飾る］→［戻る］：2枚のまま（メモリーの中だけ）。ほかの画面へ移ったら忘れる
@@ -424,6 +466,8 @@ async function runTapTargetCssTests() {
     [true, true, true, true, true],
     "押す所：ホームの［最近追加された情報］・ダイアログのボタン・［遊び方・ルール］・［全曲選択］［全曲解除］は約40px（外の余白で相殺）。「？」は押せる範囲を44px"
   );
+  const seichiCss = await text("./css/seichi.css");
+  assertEqual(/@media \(min-width: 360px\)\s*\{\s*\.seichi-scene-actions\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;[^}]*\}\s*\.seichi-scene-actions > \*\s*\{[^}]*white-space:\s*nowrap;/.test(seichiCss), true, "MV 図鑑のシーンのボタン：360px 以上は中身の幅で分け合い、［再現する］を2行に折らない（入りきらなければ次の行）");
   assertEqual(/@container \(min-width: 36rem\) and \(max-width: 52\.99rem\)\s*\{[\s\S]*?\.home-member \.home-member-name\s*\{[^}]*font-size:\s*0\.9375rem/.test(members), true, "ホームのメンバー：5列の狭い幅（768〜959px）は名前を少し小さくして、5文字の名前も切れない");
 }
 
