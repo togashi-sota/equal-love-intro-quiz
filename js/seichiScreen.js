@@ -1547,6 +1547,8 @@ function spotCard(entry, { appearances = null, compact = false } = {}) {
         spot.status === "fan-probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"),
         // 【v438 E3】施設の今の状態（閉館・休館中・今の名前など）があれば、その札を先に出す
         facilityStateLabel(spot) ? badge(facilityStateLabel(spot), "closed") : spot.closed ? badge(spot.closed === "closed" ? "閉店・閉館" : "移転", "closed") : null,
+        // 【v438 E1】撮影協力の欄に名前があるだけ（credit-only）・取材記事で訪れただけ（interview）の場所は、一覧でも分かるように
+        shown.length && shown.every((item) => item.evidenceKind === "credit-only") ? badge("撮影協力に名前あり", "probable") : shown.length && shown.every((item) => item.evidenceKind === "interview") ? badge("取材記事で訪問", "probable") : null,
         visited ? badge("✓ 行った", "visited") : null,
         spot.visit === "no-visit" ? badge("地図に出さない場所", "muted") : entry.wideArea ? badge("広い範囲", "muted") : !entry.located ? badge("位置不明", "muted") : null,
       ),

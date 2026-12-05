@@ -624,10 +624,10 @@ async function runRealDataTests() {
   const levels = overseasSpots.reduce((map, spot) => ({ ...map, [spot.placeLevel]: (map[spot.placeLevel] ?? 0) + 1 }), {});
   assertEqual(
     [check.errors.length, ALL_SPOTS.length, check.stats.spotsByScope, check.stats.spotsByCountry, overseasSpots.every((spot) => spot.status === "confirmed"), overseasSpots.filter((spot) => spot.lat !== null).length, levels],
-    [0, 283, { domestic: 262, overseas: 21 }, { PH: 5, US: 4, KR: 4, TW: 3, FR: 3, CN: 2 }, true, 12, { facility: 12, city: 3, region: 1, country: 1, island: 4 }],
-    "本物のデータ：海外 21か所（台湾3・フランス3・中国2・アメリカ4・韓国4・フィリピン5）・すべて確認済み・ピンあり 12・広い範囲 9（島4・都市3・地域1・国1）・国内と合わせて 283か所",
+    [0, 284, { domestic: 262, overseas: 22 }, { PH: 6, US: 4, KR: 4, TW: 3, FR: 3, CN: 2 }, true, 12, { facility: 13, city: 3, region: 1, country: 1, island: 4 }],
+    "本物のデータ：海外 22か所（台湾3・フランス3・中国2・アメリカ4・韓国4・フィリピン6。v438 で Sugbo Mercado〈撮影協力だけ・移転・座標なし〉を足した）・すべて確認済み・ピンあり 12・広い範囲 9（島4・都市3・地域1・国1）・国内と合わせて 284か所",
   );
-  assertEqual([overseasApps.length, overseasApps.filter((item) => item.status === "fan-probable").map((item) => item.appearanceId)], [25, ["nalusuan-island--natsumatope-pier-rooftop"]], "本物のデータ：海外の登場 25件（推定は ナルスアン島の桟橋と屋上の1件だけ）");
+  assertEqual([overseasApps.length, overseasApps.filter((item) => item.status === "fan-probable").map((item) => item.appearanceId)], [26, ["nalusuan-island--natsumatope-pier-rooftop"]], "本物のデータ：海外の登場 26件（v438 で Sugbo Mercado の1件）（推定は ナルスアン島の桟橋と屋上の1件だけ）");
   const photos = SEICHI_SPOT_PHOTOS.filter((photo) => overseasIds.has(photo.spotId));
   assertEqual([SEICHI_SPOT_PHOTOS.length, photos.length, photos.every((photo) => photo.verifiedBy === "verifier"), photos.some((photo) => photo.spotId === "mactan-cebu-international-airport")], [203, 11, true, false], "本物のデータ：海外の場所の写真 11枚（検証役の版。空港の写真は入れない）・全部で 203件");
   const ledger = (songId) => SEICHI_MV_LEDGER.find((row) => row.songId === songId);
@@ -646,7 +646,7 @@ async function runRealDataTests() {
     openSearchFromOutside({ area: "海外" });
     const card = (id) => main.querySelector(`.seichi-card[data-spot-id="${id}"]`);
     const badgeOf = (id) => card(id)?.querySelector(".seichi-spot-photo-badge")?.textContent;
-    assertEqual([main.querySelectorAll("#seichi-results .seichi-card").length, badgeOf("caohagan-island"), badgeOf("myeongdong"), badgeOf("eiffel-tower"), card("caohagan-island")?.querySelector("[data-wide]") !== null], [21, "島の写真", "地域の写真", "写真", true], "一覧（本物のデータ）：海外 21か所。島・地域の写真の札は「島の写真」「地域の写真」（施設はふつうの「写真」）");
+    assertEqual([main.querySelectorAll("#seichi-results .seichi-card").length, badgeOf("caohagan-island"), badgeOf("myeongdong"), badgeOf("eiffel-tower"), card("caohagan-island")?.querySelector("[data-wide]") !== null], [22, "島の写真", "地域の写真", "写真", true], "一覧（本物のデータ）：海外 22か所。島・地域の写真の札は「島の写真」「地域の写真」（施設はふつうの「写真」）");
     assertEqual(main.querySelector(".seichi-visual-note")?.textContent.includes("「島の写真」など＝島・地域そのものの写真（撮影の場面ではありません）"), true, "一覧：札の説明に「島の写真」の意味");
     openSpot("caohagan-island");
     assertEqual(
@@ -667,7 +667,7 @@ async function runRealDataTests() {
     );
     openMvFromOutside({ songId: "natsumatope" });
     const scenes = [...main.querySelectorAll("#seichi-mv-scenes .seichi-scene-card")];
-    assertEqual([scenes.length, scenes.filter((item) => item.querySelector(".seichi-scene-wide")).length], [5, 4], "MV 図鑑（ナツマトペ）：5か所の場面（空港は施設まで・4つの島は広い範囲と書く）");
+    assertEqual([scenes.length, scenes.filter((item) => item.querySelector(".seichi-scene-wide")).length], [6, 4], "MV 図鑑（ナツマトペ）：6か所の場面（v438 で Sugbo Mercado）（空港は施設まで・4つの島は広い範囲と書く）");
     // 地図：海外を選ぶと海外のピン（12か所）の範囲へ・国を選ぶとその国の範囲へ
     openSeichi({ returnScreen: "start" });
     main.querySelector('[data-seichi-tab="map"]').click();
@@ -688,7 +688,7 @@ async function runRealDataTests() {
   const ask = (question) => answerQuestion(question, { today: "2026-12-05", withSources: true });
   const valid = (answer) => answer.actions.map((action) => [action.screen, action.params.area ?? action.params.spotId ?? action.params.songId, isValidQaAction(action)]);
   const list = ask("イコラブの海外の聖地は？");
-  assertEqual([list.status, list.text.startsWith("海外の聖地は21か所です"), valid(list)], ["answer", true, [["seichiSearch", "海外", true]]], "質問AI（本物）：海外の聖地 → 21か所・聖地のさがす（海外）へ");
+  assertEqual([list.status, list.text.startsWith("海外の聖地は22か所です"), valid(list)], ["answer", true, [["seichiSearch", "海外", true]]], "質問AI（本物）：海外の聖地 → 21か所・聖地のさがす（海外）へ");
   const natsu = ask("ナツマトペはどこで撮影した？");
   assertEqual([natsu.status, ["セブ島", "マクタン島", "ナルスアン島", "カオハガン島", "マクタン・セブ国際空港"].every((name) => natsu.text.includes(name)), valid(natsu)], ["answer", true, [["seichiSearch", "フィリピン", true], ["mvBook", "natsumatope", true]]], "質問AI（本物）：ナツマトペの撮影地 → 4つの島と空港・フィリピンの聖地と MV 図鑑へ");
   const korea = ask("韓国で撮影したMVは？");
