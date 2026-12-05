@@ -44,17 +44,28 @@ export async function runDataConsistencyTests() {
   assertEqual(KNOWN_SETLIST_DATE_EXCEPTIONS.filter((id) => !outOfRange.includes(id)), [], "一元管理の点検：直った例外は、例外の一覧から消す");
 
   // 3. 年表・周年・ライブ履歴：同じ公式 NEWS を出典にしている出来事の日付が違わない
-  const dateByNews = (list, dateOf) => {
+  //    【v438 統合】1つのお知らせが2つの出来事の出典になることがある（例：紅白の「初出場決定」11-13 と「出演」12-31 は同じ NEWS 12408）。
+  //    そのため、お知らせごとに日付の集まりで比べ、1つも共通の日付が無いときだけ食い違いとする
+  const datesByNews = (list, dateOf) => {
     const map = new Map();
-    list.forEach((entry) => newsNumbers(entry).forEach((number) => map.set(number, { id: entry.id, date: dateOf(entry) })));
+    list.forEach((entry) =>
+      newsNumbers(entry).forEach((number) => {
+        if (!map.has(number)) map.set(number, []);
+        map.get(number).push({ id: entry.id ?? entry.title, date: dateOf(entry) });
+      }),
+    );
     return map;
   };
-  const anniversary = dateByNews(ANNIVERSARY_EVENTS, (entry) => entry.date);
+  const anniversary = datesByNews(ANNIVERSARY_EVENTS, (entry) => entry.date);
   const conflicts = [];
-  for (const [label, map] of [["年表", dateByNews(HISTORY_EVENTS, (entry) => entry.date)], ["ライブ履歴", dateByNews(LIVE_EVENTS, (entry) => entry.startDate)]]) {
-    for (const [number, entry] of map) {
-      const other = anniversary.get(number);
-      if (other && other.date !== entry.date) conflicts.push(`${label} ${entry.id}（${entry.date}）と周年 ${other.id}（${other.date}）：news ${number}`);
+  for (const [label, map] of [["年表", datesByNews(HISTORY_EVENTS, (entry) => entry.date)], ["ライブ履歴", datesByNews(LIVE_EVENTS, (entry) => entry.startDate)]]) {
+    for (const [number, entries] of map) {
+      const others = anniversary.get(number);
+      if (!others) continue;
+      const otherDates = new Set(others.map((other) => other.date));
+      if (!entries.some((entry) => otherDates.has(entry.date))) {
+        conflicts.push(`${label} ${entries.map((entry) => `${entry.id}（${entry.date}）`).join("・")}と周年 ${others.map((other) => `${other.id}（${other.date}）`).join("・")}：news ${number}`);
+      }
     }
   }
   assertEqual(conflicts, [], "一元管理の点検：年表・ライブ履歴と周年で、同じ公式のお知らせの出来事の日付が違わない");
