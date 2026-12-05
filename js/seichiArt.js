@@ -57,6 +57,8 @@ const ICON_PATHS = {
   back: '<path d="M15 5 8 12l7 7"/>',
   compare: '<rect x="3" y="5" width="11" height="14" rx="1.5"/><rect x="10" y="5" width="11" height="14" rx="1.5" stroke-dasharray="2.4 2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  // 【v438】自分だけの聖地を登録（ピン＋）
+  pinPlus: '<path d="M11 20.5s-6-5.6-6-10.4a6 6 0 0 1 11.6-2.2"/><circle cx="11" cy="10" r="2.2"/><path d="M18 13v7M14.5 16.5h7"/>',
   flag: '<path d="M5 21V4M5 4.5h11l-2.2 3.5L16 11.5H5"/>',
 };
 

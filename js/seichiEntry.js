@@ -100,6 +100,8 @@ export function loadSeichiModules() {
           playBackSound: deps.playBackSound,
           onScreenChange: deps.onScreenChange,
           getSpot: screen.getSeichiSpotSummary,
+          // 【v438】自分だけの記録を公開の聖地に関連付けるとき、名前で探すための一覧（画面に出してよい場所の id）
+          listSpotIds: screen.listSeichiSpotIds,
           openSpot: (spotId) => screen.openSpot(spotId, { from: "seichiPhoto" }),
           appBaseUrl: deps.appBaseUrl,
         });

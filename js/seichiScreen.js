@@ -80,7 +80,6 @@ import {
   countNotOnMap,
   buildRegionProgress,
   buildWorkProgress,
-  buildVisitTimeline,
   nearestVisitableEntries,
   countByScope,
   placeLevelText,
@@ -98,6 +97,9 @@ import { buildSeichiShareUrl, buildSpotShareText, buildRouteShareText, buildReco
 import { loadLeaflet, createSeichiMap } from "./seichiMap.js";
 import { getSeichiPhotoFeature, hasSeichiPhotoFeature, onSeichiPhotoFeatureChange, onSeichiPhotosChanged } from "./seichiPhotoHooks.js";
 import { buildSeichiCandidate, buildCandidateFile, candidateFileName, loadCandidates, saveCandidates, CANDIDATES_MAX } from "./seichiCandidate.js";
+// 【2026-12-05 v438】自分だけの記録（写真だけの記録・自分だけの聖地）：マイ巡礼の「思い出の記録」と、ふり返りの「日付・写真」
+import { getSharedPersonalStore } from "./seichiPersonalStore.js";
+import { buildPersonalSection, drawDayTimeline } from "./seichiPersonalSection.js";
 
 // seichiPhoto（写真再現・巡礼アルバム・バックアップ。js/seichiPhotoScreen.js）もモードの中（出入りで現在地を忘れない）
 const SEICHI_SCREENS = new Set(["seichi", "seichiSpot", "seichiRoute", "seichiPhoto"]);
@@ -218,6 +220,9 @@ const ui = {
   myMoreOpen: false,
   myReturnScroll: null, // 【v437】マイ巡礼から一覧を開いたとき、［戻る］で戻る位置（null ならマイ巡礼から来ていない）
   reviewView: null, // 【v437】ふり返りの見方（region ／ work ／ date）。【v437 仕上げ】最初は閉じる（null＝行った数の帯だけ）
+  personal: null, // 【v438】自分だけの記録（js/seichiPersonalStore.js）
+  dayView: { filter: "all" }, // 【v438】ふり返り → 日付・写真 の切り替え（すべて／公開の聖地／自分だけの記録）
+  memoryView: { kind: "all", shown: 5 }, // 【v438】思い出の記録の一覧の切り替え
   reviewWorksShown: 8,
   nearList: null, // 【v437】マイ巡礼の「近くの聖地」（現在地を押したときだけ。モードを出たら忘れる）
   nearMyMessage: "",
@@ -258,6 +263,7 @@ export function initSeichiScreen(elements, callbacks) {
   ui.elements = elements;
   ui.callbacks = callbacks;
   ui.store = callbacks.store ?? getSharedSeichiStore();
+  ui.personal = callbacks.personalStore ?? getSharedPersonalStore();
 
   // データを確かめてから使う（エラーがあれば何も出さず、そのことを伝える。壊れたデータを訪問先として見せない）
   // 【v437 海外】テストだけ：callbacks.seichiData（{ spots, appearances }）で、仮のデータ（海外の場所を足したもの）を使える
@@ -315,6 +321,10 @@ export function initSeichiScreen(elements, callbacks) {
     const screen = document.body.dataset.screen;
     if (screen === "seichi") renderActivePanel();
     if (screen === "seichiSpot") renderSpotRecords();
+  });
+  // 【v438】自分だけの記録が変わった：マイ巡礼を開いているときだけ描き直す（写真の画面から戻ったときは、戻ったときに描き直す）
+  ui.personal.onChange(() => {
+    if (ui.ready && document.body.dataset.screen === "seichi" && ui.tab === "my") renderActivePanel();
   });
   onSeichiPhotoFeatureChange(() => {
     if (!ui.ready) return;
@@ -419,6 +429,8 @@ export function openSeichi({ returnScreen = "start", tab = null, view = null, re
     ui.myReturnScroll = null;
     ui.outsideView = null;
     ui.reviewView = null; // 【v437 仕上げ】開き直したら、ふり返りはまた帯だけ（モードの中では開いた見方を覚える）
+    ui.dayView = { filter: "all" };
+    ui.memoryView = { kind: "all", shown: 5 };
   }
   if (tab && TABS.some((item) => item.id === tab)) ui.tab = tab;
   if (view === "works") {
@@ -2179,54 +2191,25 @@ function drawReviewWorks(body, redraw) {
   );
 }
 
-// 日付・写真：行った日の新しい順（月ごと）。その日にその場所で撮った自分の写真があれば小さく並べる（押すとその場所のアルバム）
+// 日付・写真：【v438】公開の聖地の訪問・写真と、自分だけの記録（写真だけの記録・自分だけの聖地）を、日ごとにまとめる
+// （月 → 日。［すべて］［公開の聖地］［自分だけの記録］で切り替え。中身は js/seichiPersonalSection.js の drawDayTimeline）。
+// 「行った場所 N / 全体」の数は公開の聖地だけ（自分だけの記録は足さない）
 function drawReviewTimeline(body) {
-  const months = buildVisitTimeline(ui.index, ui.store);
-  if (months.length === 0) {
-    put(body, h("p", { class: "seichi-my-empty-line", id: "seichi-review-timeline-empty", text: "まだ行った記録がありません。場所のページの［✓ 行った］を押すと、ここに日付の順に並びます。" }));
-    return;
-  }
-  const list = h("div", { class: "seichi-review-timeline", id: "seichi-review-timeline" });
-  months.forEach((month) => {
-    put(
-      list,
-      h("p", { class: "seichi-review-month", text: month.label }),
-      month.items.map(({ visit, entry }) =>
-        h(
-          "div",
-          { class: "seichi-review-visit", dataset: { spotId: entry.id, date: visit.date } },
-          h(
-            "button",
-            { class: "seichi-review-visit-open", type: "button", onclick: () => openSpot(entry.id, { from: "seichi" }) },
-            h("span", { class: "seichi-review-visit-date", text: `${Number(visit.date.slice(5, 7))}月${Number(visit.date.slice(8, 10))}日` }),
-            h("span", { class: "seichi-review-visit-name", text: entry.spot.name }),
-            visit.memo ? h("span", { class: "seichi-review-visit-memo", text: visit.memo }) : null,
-          ),
-          h("span", { class: "seichi-review-visit-photos", hidden: true }),
-        ),
-      ),
-    );
-  });
-  put(body, list);
-  // 写真（あれば）。画像の URL はマイ巡礼を描き直すとき・モードを出るときに手放す
-  const photo = getSeichiPhotoFeature();
-  if (typeof photo?.listRecentPhotos !== "function") return;
   const token = ui.myRenderToken;
-  Promise.resolve(photo.listRecentPhotos(200))
-    .then((photos) => {
-      if (token !== ui.myRenderToken || !Array.isArray(photos) || !list.isConnected) return;
-      photos.forEach((item) => {
-        if (!(item.thumb instanceof Blob)) return;
-        const row = [...list.querySelectorAll(".seichi-review-visit")].find((element) => element.dataset.spotId === item.spotId && element.dataset.date === item.date)?.querySelector(".seichi-review-visit-photos");
-        if (!row || row.childElementCount >= 3) return;
-        const url = URL.createObjectURL(item.thumb);
-        ui.myThumbUrls = ui.myThumbUrls ?? [];
-        ui.myThumbUrls.push(url);
-        put(row, h("button", { class: "seichi-my-recent-thumb seichi-review-thumb", type: "button", "aria-label": `${formatDate(item.date)}の写真を見る`, onclick: () => photo.openAlbum?.({ spotId: item.spotId }) }, h("img", { src: url, alt: "" })));
-        row.hidden = false;
-      });
-    })
-    .catch(() => {});
+  drawDayTimeline(body, {
+    index: ui.index,
+    store: ui.store,
+    personalStore: ui.personal,
+    feature: getSeichiPhotoFeature(),
+    openSpot: (spotId) => openSpot(spotId, { from: "seichi" }),
+    trackUrl: (url) => {
+      ui.myThumbUrls = ui.myThumbUrls ?? [];
+      ui.myThumbUrls.push(url);
+    },
+    isCurrent: () => token === ui.myRenderToken,
+    view: ui.dayView,
+    playClickSound: ui.callbacks.playClickSound,
+  });
 }
 
 // 近くの聖地：［現在地の近くを見る］を押したときだけ現在地を1回使う（保存しない。モードを出たら忘れる）
@@ -2341,6 +2324,28 @@ function renderMyPanel() {
   );
   put(panel, visitedBox);
 
+  // 【v438】思い出の記録：「思い出を残す」（写真だけ残す・参考写真と比べる・自分だけの聖地を登録）と、自分だけの記録の一覧
+  put(
+    panel,
+    buildPersonalSection({
+      personalStore: ui.personal,
+      feature: photo,
+      trackUrl: (url) => {
+        ui.myThumbUrls = ui.myThumbUrls ?? [];
+        ui.myThumbUrls.push(url);
+      },
+      isCurrent: ((token) => () => token === ui.myRenderToken)(ui.myRenderToken),
+      playClickSound: ui.callbacks.playClickSound,
+      view: ui.memoryView,
+      // ［日ごとにふり返る］：ふり返りの「日付・写真」を開いて、そこまで動かす
+      openDayReview: () => {
+        ui.reviewView = "date";
+        renderMyPanel();
+        document.getElementById("seichi-my-review")?.scrollIntoView({ block: "start", behavior: "smooth" });
+      },
+    }),
+  );
+
   // 巡礼アルバム（自分の写真）
   // 【v437】ふり返り（地域・作品・日付と写真）
   put(panel, reviewSection());
@@ -2362,7 +2367,7 @@ function renderMyPanel() {
         albumAvailable ? "アルバムを開く" : "アルバム（準備中）",
       ),
     ),
-    h("p", { class: "seichi-note", text: "写真は、場所のページの［写真を撮る・保存］から保存します。保存した写真はここに並びます。" }),
+    h("p", { class: "seichi-note", text: "写真は、場所のページの［写真を撮る・保存］か、上の「思い出を残す」から保存します。保存した写真はここに並びます。" }),
   );
   if (typeof photo?.countAllPhotos === "function") {
     Promise.resolve(photo.countAllPhotos())
@@ -2384,7 +2389,9 @@ function renderMyPanel() {
           const url = URL.createObjectURL(item.thumb);
           ui.myThumbUrls.push(url);
           const spotName = ui.index.byId.get(item.spotId)?.spot.name ?? "";
-          put(recentRow, h("button", { class: "seichi-my-recent-thumb", type: "button", "aria-label": `${spotName}の写真（${formatDate(item.date)}）を見る`, onclick: () => photo.openAlbum?.({ spotId: item.spotId }) }, h("img", { src: url, alt: "" })));
+          // 【v438】自分だけの記録の写真は、その記録を開く
+          const openThis = item.memoryId && !item.spotId && typeof photo.openMemory === "function" ? () => photo.openMemory("memory", { memoryId: item.memoryId }) : () => photo.openAlbum?.({ spotId: item.spotId });
+          put(recentRow, h("button", { class: "seichi-my-recent-thumb", type: "button", "aria-label": `${spotName || "自分だけの記録"}の写真（${formatDate(item.date)}）を見る`, onclick: openThis }, h("img", { src: url, alt: "" })));
         });
         recentRow.hidden = recentRow.childElementCount === 0;
       })
@@ -2435,7 +2442,7 @@ function renderMyPanel() {
   put(more, buildRecordShareSection(visited), buildCandidateSection());
   put(panel, more);
 
-  put(panel, h("p", { class: "seichi-note", text: "行きたい場所・行った記録・写真・ルート・候補は、この端末だけに保存しています（サーバーには送りません）。ブラウザのサイトデータを消すと消えます。" }));
+  put(panel, h("p", { class: "seichi-note", text: "行きたい場所・行った記録・写真・自分だけの記録・ルート・候補は、この端末だけに保存しています（サーバーには送りません）。ブラウザのサイトデータを消すと消えます。" }));
 }
 
 
