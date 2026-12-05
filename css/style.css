@@ -18648,7 +18648,10 @@ body[data-screen="onlineInstantCoopBattleResult"] {
 }
 
 /* 【v437 仕上げ】［遊び方・ルール］の押せる所が 25px と小さかったので、上下の余白を広げて約 40px に。
-   外の余白を同じだけ負にして、文字の位置・画面の長さは変えない */
+   外の余白を同じだけ負にして、文字の位置・画面の長さは変えない（行は flow-root にして、負の余白が外へ抜けないように） */
+.party-help-row {
+  display: flow-root;
+}
 .party-help-row .rules-link {
   min-height: 40px;
   margin: -8px 0;
