@@ -32,7 +32,8 @@ const count = (filter) => filterTvVariety(TV_VARIETY_RECORDS, filter).length;
 
 function runDataTests() {
   const records = TV_VARIETY_RECORDS;
-  assertEqual(records.length, 380, "データ：単発・少数回の出演は380件（調査の381件から、同じ日・同じ番組の告知2件を1件にまとめた）");
+  // 【2026-12-05 v438】2026-11-01〜12-05 に放送された単発の出演17件を、公式 SCHEDULE の出演告知で確かめて足した（380→397）
+  assertEqual(records.length, 397, "データ：単発・少数回の出演は397件（調査の381件から、同じ日・同じ番組の告知2件を1件にまとめた380件＋v438の17件）");
   assertEqual(new Set(records.map((r) => r.id)).size, records.length, "データ：id が重ならない");
   const urls = records.flatMap((r) => r.officialUrls);
   assertEqual(new Set(urls).size, urls.length, "データ：同じ公式の告知が2件に入っていない");
@@ -41,7 +42,8 @@ function runDataTests() {
   assertEqual(sameBroadcast.size, records.length, "データ：同じ日・同じ番組・同じ局の回が2件ない（二重に数えない）");
   assertEqual(records.every((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.date <= TV_VARIETY_CHECKED_DATE && (!r.dateEnd || r.dateEnd > r.date)), true, "データ：日付の形・確かめた日より前・まとめた回の終わりの日");
   assertEqual(records.every((r, i) => i === 0 || records[i - 1].date >= r.date), true, "データ：新しい順");
-  assertEqual(records.every((r) => r.checkedDate === TV_VARIETY_CHECKED_DATE && /^\d{4}-\d{2}-\d{2}$/.test(r.checkedDate)), true, "データ：全部に確かめた日");
+  // 【2026-12-05 v438】確かめた日は記録ごと（2026-10-31 の調査の分と、2026-12-05 に足した分）。どれも全体の確認日より後ではない
+  assertEqual(records.every((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.checkedDate) && r.checkedDate <= TV_VARIETY_CHECKED_DATE), true, "データ：全部に確かめた日（全体の確認日まで）");
   assertEqual(records.every((r) => r.memberIds.every((id) => memberIds.includes(id)) && new Set(r.memberIds).size === r.memberIds.length), true, "データ：メンバーは members.js の id（重なりなし）");
   assertEqual(
     records.every((r) => r.form === (r.memberIds.length === 0 ? "group" : r.memberIds.length === 1 ? "solo" : "multiple")),
@@ -50,8 +52,8 @@ function runDataTests() {
   );
   assertEqual(
     [records.filter((r) => r.form === "group").length, records.filter((r) => r.form === "solo").length, records.filter((r) => r.form === "multiple").length],
-    [45, 254, 81],
-    "データ：＝LOVE 名義45・個人254・複数人81"
+    [46, 261, 90],
+    "データ：＝LOVE 名義46・個人261・複数人90（v438 で 1・7・9 件増えた）"
   );
   const filterIds = TV_VARIETY_STATION_FILTERS.map((s) => s.id);
   assertEqual(records.every((r) => filterIds.includes(r.stationFilter)), true, "データ：放送局の区分は決まった中のどれか");
@@ -92,17 +94,17 @@ function runModelTests() {
   const all = TV_VARIETY_RECORDS.length;
   assertEqual(count({}), all, "絞り込み：初めは全部");
   assertEqual(TV_VARIETY_FORMS.map((f) => f.label), ["全部", "＝LOVE 名義", "個人", "複数人"], "絞り込み：出演の形の4つ");
-  assertEqual([count({ form: "group" }), count({ form: "solo" }), count({ form: "multiple" })], [45, 254, 81], "絞り込み：出演の形");
-  assertEqual(count({ memberId: "otani-emiri" }), 105, "絞り込み：メンバー（大谷映美里105件）");
+  assertEqual([count({ form: "group" }), count({ form: "solo" }), count({ form: "multiple" })], [46, 261, 90], "絞り込み：出演の形");
+  assertEqual(count({ memberId: "otani-emiri" }), 108, "絞り込み：メンバー（大谷映美里108件。v438 でサクサクヒムヒム・千鳥かまいたち・グッとフレーズの3件）");
   assertEqual(count({ memberId: "otani-emiri", form: "group" }), 0, "絞り込み：メンバーで絞ると＝LOVE 名義は出ない");
   assertEqual(countTvVarietyByMember(TV_VARIETY_RECORDS, "yamamoto-anna"), count({ memberId: "yamamoto-anna" }), "絞り込み：メンバーの件数とメンバーのページの数が同じ");
-  assertEqual(count({ year: "2026" }), 72, "絞り込み：年（2026年72件）");
+  assertEqual(count({ year: "2026" }), 89, "絞り込み：年（2026年89件。v438 で17件）");
   assertEqual(count({ station: "nhk" }) + count({ station: "ntv" }) + count({ station: "ex" }) + count({ station: "tbs" }) + count({ station: "tx" }) + count({ station: "cx" }) + count({ station: "bscs" }) + count({ station: "streaming" }) + count({ station: "local" }), all, "絞り込み：放送局の区分を足すと全部（どこにも入らない回が無い）");
   assertEqual(count({ memberId: "otani-emiri", year: "2025", station: "tbs" }), 13, "絞り込み：メンバー・年・放送局を重ねられる");
   assertEqual([count({ includeComment: false }), count({ includeStreaming: false }), count({ includeComment: false, includeStreaming: false })], [all - 44, all - 14, all - 44 - 14 + TV_VARIETY_RECORDS.filter((r) => r.commentOnly && r.streaming).length], "切り替え：コメント出演・配信番組を除ける");
   // 番組名の検索：ひらがな・カタカナ・全角・半角を揃える
   const hiru = count({ query: "ヒルナンデス" });
-  assertEqual(hiru, 9, "検索：番組名（ヒルナンデス 9件）");
+  assertEqual(hiru, 10, "検索：番組名（ヒルナンデス 10件。v438 で 2026-11-25 の1件）");
   assertEqual([count({ query: "ひるなんです" }), count({ query: "ﾋﾙﾅﾝﾃﾞｽ" }), count({ query: "ヒルナンデス！" })], [hiru, hiru, hiru], "検索：ひらがな・半角カナ・記号つきでも同じ");
   assertEqual(count({ query: "ＡＢＥＭＡ" }), count({ query: "abema" }), "検索：全角・半角の英字も同じ");
   assertEqual([count({ query: "らびっと" }), count({ query: "ラビット" })], [count({ query: "ラヴィット" }), count({ query: "ラヴィット" })], "検索：「ヴ」の書き方の揺れ（らびっと・ラビット）も同じ");
@@ -125,7 +127,7 @@ function runModelTests() {
   const programs = groupTvVarietyByProgram(TV_VARIETY_RECORDS);
   assertEqual(programs.reduce((sum, g) => sum + g.count, 0), TV_VARIETY_RECORDS.length, "番組ごと：回数の合計が全部");
   assertEqual(new Set(programs.map((g) => g.key)).size, programs.length, "番組ごと：同じ番組は1つ");
-  assertEqual(programs.find((g) => g.program === "ヒルナンデス！")?.count, 9, "番組ごと：ヒルナンデス！は9回");
+  assertEqual(programs.find((g) => g.program === "ヒルナンデス！")?.count, 10, "番組ごと：ヒルナンデス！は10回");
 }
 
 function runScreenTests() {
@@ -141,7 +143,7 @@ function runScreenTests() {
     assertEqual([years.length, years[0].dataset.year, years[0].open, years.slice(1).some((d) => d.open)], [10, "2026", true, false], "画面：年の見出しで区切り、いちばん新しい年だけ開く");
     assertEqual(years[0].querySelectorAll(".tvv-item").length, TV_VARIETY_YEAR_PAGE_SIZE, "画面：1つの年は初め20件");
     const more = years[0].querySelector(".tvv-more");
-    assertEqual(more?.textContent, `2026年のあと${72 - TV_VARIETY_YEAR_PAGE_SIZE}件を見る`, "画面：年の続きのボタン");
+    assertEqual(more?.textContent, `2026年のあと${89 - TV_VARIETY_YEAR_PAGE_SIZE}件を見る`, "画面：年の続きのボタン");
     more.click();
     const year2026 = container.querySelector('.tvv-year[data-year="2026"]');
     assertEqual([year2026.open, year2026.querySelectorAll(".tvv-item").length], [true, 40], "画面：続きを押すと20件足す（開いたまま）");
@@ -166,7 +168,7 @@ function runScreenTests() {
     assertEqual([container.querySelector(".tvv-music-link").textContent.includes("歌の披露は［音楽番組］へ"), opened], [true, ["music"]], "画面：上に「歌の披露は［音楽番組］へ」");
     // 形の札・切り替え・戻す
     container.querySelector('.tvv-chips--forms .tvv-chip[data-value="group"]').click();
-    assertEqual([container.querySelector(".tvv-count").textContent, container.querySelectorAll(".tvv-badge.is-group").length > 0, container.querySelector(".tvv-reset").hidden], [`45件（全${TV_VARIETY_RECORDS.length}件中）`, true, false], "画面：＝LOVE 名義で絞る・［条件を戻す］が出る");
+    assertEqual([container.querySelector(".tvv-count").textContent, container.querySelectorAll(".tvv-badge.is-group").length > 0, container.querySelector(".tvv-reset").hidden], [`46件（全${TV_VARIETY_RECORDS.length}件中）`, true, false], "画面：＝LOVE 名義で絞る・［条件を戻す］が出る");
     container.querySelector(".tvv-reset").click();
     assertEqual([container.querySelector(".tvv-count").textContent, container.querySelector(".tvv-reset").hidden], [`全${TV_VARIETY_RECORDS.length}件`, true], "画面：［条件を戻す］で初めに戻る");
     const comment = container.querySelector(".tvv-toggle input");
@@ -194,7 +196,7 @@ function runScreenTests() {
     assertEqual([...regulars.querySelectorAll(".tvv-regular-program")].every((p) => TV_VARIETY_REGULARS.some((g) => g.program === p.textContent && g.memberIds.includes("yamamoto-anna"))), true, "画面：レギュラーもメンバーで絞る");
     assertEqual(regulars.querySelector(".tvv-regular-meta")?.textContent.includes("年"), true, "画面：レギュラーは番組名と期間");
     openTvVarietyScreen({ query: "ヒルナンデス！" });
-    assertEqual(container.querySelector(".tvv-count").textContent, `9件（全${TV_VARIETY_RECORDS.length}件中）`, "画面：番組名で開く（全体検索から）");
+    assertEqual(container.querySelector(".tvv-count").textContent, `10件（全${TV_VARIETY_RECORDS.length}件中）`, "画面：番組名で開く（全体検索から）");
     openTvVarietyScreen();
     assertEqual(container.querySelector(".tvv-count").textContent, `全${TV_VARIETY_RECORDS.length}件`, "画面：入口から開き直すと条件は初めに戻る");
   } finally {

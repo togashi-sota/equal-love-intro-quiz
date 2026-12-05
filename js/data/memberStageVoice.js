@@ -687,12 +687,15 @@ export const VOICE_APPEARANCES = [
     title: "勇者パーティーにかわいい子がいたので、告白してみた。",
     yearLabel: "2026年",
     sortKey: "2026-01-06",
+    // 【2026-12-05 v438】第2期の制作決定（ハピネス役で続投）を公式 NEWS 12391（2026-11-07）で確認して足した。放送時期は未発表
+    description: "第2期の制作が決定し、ハピネス役で引き続き出演する（2026年11月7日発表。第2期の放送時期は未発表）。",
     casts: [cast(ID.noguchi, "ハピネス")],
     links: [
       { label: OFFICIAL, url: "https://yuukawa-anime.com/" },
       { label: EL_INFO, url: "https://equal-love.jp/news/detail/10845" },
+      { label: "第2期 制作決定のお知らせ", url: "https://equal-love.jp/news/detail/12391" },
     ],
-    lastVerifiedDate: LAST_VERIFIED,
+    lastVerifiedDate: "2026-12-05",
   },
   {
     id: "voice-tsukimi-pie-mochiko-2026",
@@ -710,14 +713,17 @@ export const VOICE_APPEARANCES = [
     id: "voice-gacha-2027",
     category: VOICE_CATEGORY.TV_ANIME,
     title: "ガチャを回して仲間を増やす 最強の美少女軍団を作り上げろ",
-    yearLabel: "2027年1月放送予定",
-    sortKey: "2027-01-01",
+    // 【2026-12-05 v438】放送開始日（2027年1月7日〈木〉21:25〜 TOKYO MX ほか順次）を公式 NEWS 12389 で確認した
+    yearLabel: "2027年1月7日から放送予定",
+    sortKey: "2027-01-07",
+    description: "2027年1月7日（木）21:25から TOKYO MX ほかで順次放送予定。2027年1月10日にキャスト舞台挨拶付きの先行上映会がある（野口衣織が出演）。",
     casts: [cast(ID.noguchi, "エステル")],
     links: [
       { label: OFFICIAL, url: "https://gachanime.jp/" },
       { label: EL_INFO, url: "https://equal-love.jp/news/detail/11627" },
+      { label: "先行上映会・放送日のお知らせ", url: "https://equal-love.jp/news/detail/12389" },
     ],
-    lastVerifiedDate: LAST_VERIFIED,
+    lastVerifiedDate: "2026-12-05",
   },
   {
     id: "voice-houkago-idol-2027",

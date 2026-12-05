@@ -6,6 +6,8 @@
 //   songs：確認できた持ち歌だけ。unverifiedSongs：ファンの記録・会場のセットリストだけの曲（「要確認の記録も表示」のときだけ出す）。
 //   broadcastType：original（初回放送）／rebroadcast（再放送）／digest（再編集・総集編・完全版・ハイライト）。
 //   collabs：カバー・コラボ（kind：cover／collab／medley／joint。アプリの曲IDは付けない）。
+// 【2026-12-05 v438】2026-10-19 より後（〜2026-12-02）に放送された5回を、＝LOVE 公式の出演告知で確かめて足した（曲は告知の「披露します」の曲だけ。
+//   放送予定の回＝CDTV クリスマス 12/14・Mステ SUPER LIVE 12/25・紅白 12/31 は、放送前なので入れていない）。生成の道具で作り直すときは入力にも足すこと。
 // 全部の記録（要確認を含む）
 export const TV_APPEARANCE_RECORDS = [
   {
@@ -6868,6 +6870,249 @@ export const TV_APPEARANCE_RECORDS = [
         "url": "https://equal-love.jp/news/detail/12261",
         "type": "official",
         "title": "【出演情報】TBS系「CDTVライブ！ライブ！」※＝LOVE"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-11",
+    "program": "ベストヒット歌謡祭2026",
+    "station": "読売テレビ・日本テレビ系",
+    "broadcastType": "original",
+    "confidence": "確認済み",
+    "publish": true,
+    "songsConfidence": "確認済み",
+    "songs": [
+      {
+        "title": "恋、はじめました。",
+        "songId": "koi-hajimemashita",
+        "note": null,
+        "confidence": "確認済み"
+      }
+    ],
+    "unverifiedSongs": [],
+    "collabs": [
+      {
+        "title": "LOVE涙色（松浦亜弥）",
+        "with": "ベストヒットSPユニット",
+        "note": "佐々木舞香が“ベストヒットSPユニット”のメンバーとして歌唱",
+        "kind": "collab",
+        "confidence": "確認済み"
+      },
+      {
+        "title": "最初はキュン！（中島健人）",
+        "with": "≠ME",
+        "note": "「みんなで踊ろう！ヒットダンスメドレー2026」で＝LOVEと≠MEがダンス",
+        "kind": "medley",
+        "confidence": "確認済み"
+      }
+    ],
+    "unverifiedCollabs": [],
+    "notes": null,
+    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。",
+    "milestone": null,
+    "milestoneConfidence": null,
+    "milestoneSources": [],
+    "milestoneCandidate": null,
+    "tvPremiere": false,
+    "rebroadcastNote": false,
+    "sameContentAs": null,
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/12367",
+        "type": "official",
+        "title": "【出演情報】読売テレビ・日本テレビ系全国ネット「ベストヒット歌謡祭2026」※＝LOVE"
+      },
+      {
+        "url": "https://equal-love.jp/schedule/detail/12368",
+        "type": "official",
+        "title": "＝LOVE公式 SCHEDULE：ベストヒット歌謡祭2026"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-15",
+    "program": "MTV VMAJ 2026",
+    "station": "MTV・TELASA",
+    "broadcastType": "original",
+    "confidence": "確認済み",
+    "publish": true,
+    "songsConfidence": "未確認",
+    "songs": [],
+    "unverifiedSongs": [],
+    "collabs": [],
+    "unverifiedCollabs": [],
+    "notes": "10月29日に東京ドームで開催された「MTV VMAJ 2026」の模様を MTV で放送・TELASA で配信（＝LOVE は LIVE ACT として出演。21:00以降）。",
+    "verificationNote": "放送の出演は公式で確認。披露した曲は公式の告知に無いので未確認。",
+    "milestone": null,
+    "milestoneConfidence": null,
+    "milestoneSources": [],
+    "milestoneCandidate": null,
+    "tvPremiere": false,
+    "rebroadcastNote": false,
+    "sameContentAs": null,
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/12370",
+        "type": "official",
+        "title": "【出演情報】「MTV VMAJ 2026」の放送・配信が決定！"
+      },
+      {
+        "url": "https://equal-love.jp/schedule/detail/12371",
+        "type": "official",
+        "title": "＝LOVE公式 SCHEDULE：MTV・TELASA「MTV VMAJ 2026」※＝LOVE"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-27",
+    "program": "ミュージックステーション",
+    "station": "テレビ朝日系",
+    "broadcastType": "original",
+    "confidence": "確認済み",
+    "publish": true,
+    "songsConfidence": "確認済み",
+    "songs": [
+      {
+        "title": "絶対アイドル辞めないで",
+        "songId": "zettai-idol-yamenaide",
+        "note": null,
+        "confidence": "確認済み"
+      }
+    ],
+    "unverifiedSongs": [],
+    "collabs": [
+      {
+        "title": "ヘビーローテーション（AKB48）",
+        "with": "AKB48",
+        "note": "SPコラボ",
+        "kind": "collab",
+        "confidence": "確認済み"
+      }
+    ],
+    "unverifiedCollabs": [],
+    "notes": "SGCホール有明の「GIFT 〜Girls Idol Festival Tokyo〜」から生中継で出演。",
+    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。",
+    "milestone": null,
+    "milestoneConfidence": null,
+    "milestoneSources": [],
+    "milestoneCandidate": null,
+    "tvPremiere": false,
+    "rebroadcastNote": false,
+    "sameContentAs": null,
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/12476",
+        "type": "official",
+        "title": "【出演情報】テレビ朝日系「ミュージックステーション」※＝LOVE"
+      },
+      {
+        "url": "https://equal-love.jp/schedule/detail/12477",
+        "type": "official",
+        "title": "＝LOVE公式 SCHEDULE：テレビ朝日系「ミュージックステーション」"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-28",
+    "program": "ベストアーティスト 2026",
+    "station": "日本テレビ系",
+    "broadcastType": "original",
+    "confidence": "確認済み",
+    "publish": true,
+    "songsConfidence": "確認済み",
+    "songs": [
+      {
+        "title": "恋、はじめました。",
+        "songId": "koi-hajimemashita",
+        "note": "19:00台",
+        "confidence": "確認済み"
+      }
+    ],
+    "unverifiedSongs": [],
+    "collabs": [
+      {
+        "title": "雪だるまつくろう",
+        "with": "『アナと雪の女王』（原曲）",
+        "note": "20:00台。ベストアーティスト・東京ディズニーシー25周年特別企画",
+        "kind": "cover",
+        "confidence": "確認済み"
+      }
+    ],
+    "unverifiedCollabs": [],
+    "notes": "生放送（第1部 16:00～17:00・第2部 19:00～22:54）。",
+    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。",
+    "milestone": null,
+    "milestoneConfidence": null,
+    "milestoneSources": [],
+    "milestoneCandidate": null,
+    "tvPremiere": false,
+    "rebroadcastNote": false,
+    "sameContentAs": null,
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/12486",
+        "type": "official",
+        "title": "【出演情報】日本テレビ系「ベストアーティスト 2026」※＝LOVE"
+      },
+      {
+        "url": "https://equal-love.jp/schedule/detail/12487",
+        "type": "official",
+        "title": "＝LOVE公式 SCHEDULE：日本テレビ系「ベストアーティスト 2026」"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-02",
+    "program": "2026 FNS歌謡祭 第1夜",
+    "station": "フジテレビ系列",
+    "broadcastType": "original",
+    "confidence": "確認済み",
+    "publish": true,
+    "songsConfidence": "確認済み",
+    "songs": [
+      {
+        "title": "お姫様の作り方",
+        "songId": "ohimesama-no-tsukurikata",
+        "note": "スペシャルメドレー（22:00頃）",
+        "confidence": "確認済み"
+      },
+      {
+        "title": "恋、はじめました。",
+        "songId": "koi-hajimemashita",
+        "note": "スペシャルメドレー（22:00頃）",
+        "confidence": "確認済み"
+      }
+    ],
+    "unverifiedSongs": [],
+    "collabs": [
+      {
+        "title": "夢見る少女じゃいられない（相川七瀬）",
+        "with": "相川七瀬",
+        "note": "スペシャルコラボ（18:30頃）",
+        "kind": "collab",
+        "confidence": "確認済み"
+      }
+    ],
+    "unverifiedCollabs": [],
+    "notes": null,
+    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。",
+    "milestone": null,
+    "milestoneConfidence": null,
+    "milestoneSources": [],
+    "milestoneCandidate": null,
+    "tvPremiere": false,
+    "rebroadcastNote": false,
+    "sameContentAs": null,
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/12385",
+        "type": "official",
+        "title": "【出演情報】フジテレビ系列「2026 FNS歌謡祭 第1夜」※＝LOVE"
+      },
+      {
+        "url": "https://equal-love.jp/schedule/detail/12386",
+        "type": "official",
+        "title": "＝LOVE公式 SCHEDULE：フジテレビ系列「2026 FNS歌謡祭 第1夜」"
       }
     ]
   }

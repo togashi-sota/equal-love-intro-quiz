@@ -1655,7 +1655,7 @@ export const MEMBER_ACTIVITIES = [
     title: "2nd Solo concert ～ Serenade For You ～",
     type: ACTIVITY_TYPE.OTHER,
     description:
-      "2回目のソロコンサート。2026年11月14日（土）、さいたま市文化センター 大ホールで開催（開場16:00／開演17:00）。約1,900人を動員し、＝LOVEの楽曲・カバー曲・ソロ曲など計26曲を披露した。Huluでライブ配信・見逃し配信も行われた。",
+      "2回目のソロコンサート。2026年11月14日（土）、さいたま市文化センター 大ホールで開催（開場16:00／開演17:00）。約1,900人を動員し、＝LOVEの楽曲やカバー曲を含む計26曲を披露した。Huluでライブ配信・見逃し配信も行われた。",
     url: "https://equal-love.jp/news/detail/12171",
     status: ACTIVITY_STATUS.SINGLE,
     startDate: "2026-11-14",

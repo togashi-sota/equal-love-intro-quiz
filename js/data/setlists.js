@@ -1771,19 +1771,21 @@ export const LIVE_VIDEO_PRODUCTS = [
     productCodes: "完全生産限定盤 VVXL-317～320／DAY1・DAY2 別売 Blu-ray VVXL-321・322／DVD VVBL-235・236",
     releaseDate: "2026-12-23",
     status: "upcoming",
-    note: "DAY1・DAY2 とも収録。収録曲は未発表です。",
-    sourceUrl: "https://equal-love.jp/news/detail/12281",
+    // 【2026-12-05 v438 更新漏れの修正】公式 NEWS 12483（2026-11-23「映像商品アートワーク・収録内容公開！」）で収録内容が公開された。
+    // DAY1・DAY2 とも公演の全曲を、披露の順に収録（公演のセットリストと1曲ずつ照合して一致）。DISC3（TYPE-A）はメイキング映像。
+    note: "DAY1・DAY2 とも公演の全曲を収録（TYPE-A の DISC3 はメイキング映像）。",
+    sourceUrl: "https://equal-love.jp/news/detail/12483",
     editions: [
-      { label: "完全生産限定盤", format: "Blu-ray（3枚組）", productCode: "VVXL-317～320", url: null },
-      { label: "初回仕様限定盤 DAY1", format: "Blu-ray", productCode: "VVXL-321", url: null },
-      { label: "初回仕様限定盤 DAY2", format: "Blu-ray", productCode: "VVXL-322", url: null },
-      { label: "初回仕様限定盤 DAY1", format: "DVD", productCode: "VVBL-235", url: null },
-      { label: "初回仕様限定盤 DAY2", format: "DVD", productCode: "VVBL-236", url: null },
+      { label: "TYPE-A 完全生産限定盤", format: "Blu-ray（3枚組）", productCode: "VVXL-317～320", url: null },
+      { label: "TYPE-B 初回仕様限定盤 DAY1", format: "Blu-ray", productCode: "VVXL-321", url: null },
+      { label: "TYPE-C 初回仕様限定盤 DAY2", format: "Blu-ray", productCode: "VVXL-322", url: null },
+      { label: "TYPE-D 初回仕様限定盤 DAY1", format: "DVD", productCode: "VVBL-235", url: null },
+      { label: "TYPE-E 初回仕様限定盤 DAY2", format: "DVD", productCode: "VVBL-236", url: null },
     ],
     streaming: { status: "unknown", note: "発売前", sourceUrl: null },
     coverage: [
-      { performanceId: "perf-stadium-beyond-kyun-day1", note: null, songIds: null },
-      { performanceId: "perf-stadium-beyond-kyun-day2", note: null, songIds: null },
+      { performanceId: "perf-stadium-beyond-kyun-day1", note: "公式の収録内容（公式 NEWS 12483）", ordered: true, songIds: ["overture", "tokubechu-shite", "oh-darling", "natsumatope", "heroines", "ohimesama-ni-shiteyo", "be-selfish", "bokura-no-seifuku-christmas", "love-song-ni-osowareru", "want-you-want-you", "queens", "mayonaka-mermaid", "gekiyaku-chudoku", "drive-date-tonai", "shukipi", "komorebi-mezzoforte", "nakanaori-shu-cream", "ohimesama-no-tsukurikata", "chotokkyu-tousouchu", "naisho-banashi", "junkies", "moratorium", "seishun-subliminal", "natsumatsuri-koishitau", "zettai-idol-yamenaide", "love-song-ni-osowareru", "umi-to-lemon-tea", "dakaratote", "kono-sora-ga-trigger", "sagase-diamond-lily", "love"] },
+      { performanceId: "perf-stadium-beyond-kyun-day2", note: "公式の収録内容（公式 NEWS 12483）", ordered: true, songIds: ["overture", "tokubechu-shite", "oh-darling", "natsumatope", "heroines", "ohimesama-ni-shiteyo", "be-selfish", "bokura-no-seifuku-christmas", "love-song-ni-osowareru", "want-you-want-you", "queens", "mayonaka-mermaid", "gekiyaku-chudoku", "drive-date-tonai", "shukipi", "komorebi-mezzoforte", "nakanaori-shu-cream", "ohimesama-no-tsukurikata", "chotokkyu-tousouchu", "naisho-banashi", "junkies", "moratorium", "seishun-subliminal", "natsumatsuri-koishitau", "zettai-idol-yamenaide", "dakaratote", "kono-sora-ga-trigger", "sagase-diamond-lily", "egao-no-recipe", "love", "start"] },
     ],
   },
 ];
