@@ -2991,26 +2991,29 @@
   gap: 0 6px;
   line-height: 1.4;
 }
+/* 作品名（2行まで）と「ほかN件」を横に。「ほかN件」を右に浮かせ（float）、作品名の箱は残りの幅いっぱい。
+   grid・flex の中に2行で切る箱（-webkit-box）を置くと、WebKit が箱を字の幅より狭く折った（5字ずつの2行・右に大きな空き）のでやめた */
 .seichi-card-works {
-  display: flex;
-  align-items: baseline;
-  gap: 0 6px;
-  overflow: visible;
+  display: block;
+  overflow: hidden;
   font-size: 0.74rem;
   line-height: 1.4;
   -webkit-line-clamp: unset;
 }
 .seichi-card-works-title {
   display: -webkit-box;
-  flex: 0 1 auto;
-  min-width: 0;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  /* WebKit はカタカナの長い語（「ハムファイターズ×…」）をひとまとまりと見てその前で折る。ここは2行で切る「先頭の見本」で、
+     全文は詳細と title にあるので、どの字の間でも折って2行を使い切る（英語の語も途中で折れる） */
+  word-break: break-all;
+  line-break: auto;
   overflow-wrap: anywhere;
 }
 .seichi-card-works-more {
-  flex: none;
+  float: right;
+  margin-left: 6px;
   color: var(--seichi-sub);
   white-space: nowrap;
 }

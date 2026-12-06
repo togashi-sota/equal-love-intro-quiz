@@ -2277,8 +2277,11 @@ function representativeWork(appearances) {
   return h(
     "span",
     { class: "seichi-card-works", title: worksLine(appearances) },
+    // 「ほかN件」は右に寄せる浮き（float）なので先に置く。作品名の箱を grid・flex の中に置くと、WebKit が2行で切る箱（-webkit-box）を
+    // 字の幅より狭く折った（1行目が半分空く）ため。読み上げは題名を先にしたいので、aria-hidden にして題名の後ろに隠し文字で同じことを読む
+    others > 0 ? h("span", { class: "seichi-card-works-more", "aria-hidden": "true", text: `ほか${others}件` }) : null,
     h("span", { class: "seichi-card-works-title", text }),
-    others > 0 ? h("span", { class: "seichi-card-works-more", text: `ほか${others}件` }) : null,
+    others > 0 ? h("span", { class: "visually-hidden", text: `（ほか${others}件）` }) : null,
   );
 }
 
