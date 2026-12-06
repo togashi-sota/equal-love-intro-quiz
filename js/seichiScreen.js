@@ -161,7 +161,7 @@ const PHRASE_NO_BREAK_BEFORE = /^[）」』】〕\)\]、。，．・ーァィゥ
 const PHRASE_NO_BREAK_AFTER = /[（「『【〔\(\[]$/;
 const PHRASE_MAX_CHARS = 12;
 let phraseSegmenter;
-export function phraseParts(text) {
+export function phraseParts(text, { maxChars = PHRASE_MAX_CHARS } = {}) {
   const value = String(text ?? "");
   if (phraseSegmenter === undefined) {
     try {
@@ -202,7 +202,7 @@ export function phraseParts(text) {
     if (/^[（「『【〔\(]/.test(part) && !/[）」』】〕\)]$/.test(part)) {
       const end = parts.findIndex((item, at) => at > index && /[）」』】〕\)]$/.test(item));
       const group = end > index ? parts.slice(index, end + 1).join("") : "";
-      if (group && [...group].length <= PHRASE_MAX_CHARS) {
+      if (group && [...group].length <= maxChars) {
         merged.push(group);
         index = end;
         continue;
@@ -212,13 +212,14 @@ export function phraseParts(text) {
   }
   return merged;
 }
-function phrased(tag, className, text) {
-  const parts = phraseParts(text);
+// maxChars：折らない箱に入れるまとまりの長さの上限（一覧のカードは文字の列が狭いので短め。長いまとまりは箱に入れず、中で折れる）
+function phrased(tag, className, text, { maxChars = PHRASE_MAX_CHARS } = {}) {
+  const parts = phraseParts(text, { maxChars });
   if (!parts) return h(tag, { class: className, text });
   const element = h(tag, { class: `${className} is-phrased` });
   parts.forEach((part, index) => {
     if (index > 0) element.append(document.createElement("wbr"));
-    element.append([...part].length <= PHRASE_MAX_CHARS ? h("span", { class: "seichi-nobreak", text: part }) : document.createTextNode(part));
+    element.append([...part].length <= maxChars ? h("span", { class: "seichi-nobreak", text: part }) : document.createTextNode(part));
   });
   return element;
 }
@@ -2235,10 +2236,48 @@ function keptVisualNote(container) {
 function worksLine(appearances) {
   if (appearances.length === 0) return "";
   // 【v438 E1】撮影協力の欄に名前があるだけ・取材記事で訪れただけの登場は、「MV」と書いても撮影地と断定しない（「MV（撮影協力）」）
-  const kindText = (item) => `${SEICHI_KIND_LABELS[item.kind] ?? ""}${item.evidenceKind === "credit-only" ? "（撮影協力）" : item.evidenceKind === "interview" ? "（取材記事）" : ""}`;
-  const titles = [...new Set(appearances.map((item) => `${kindText(item)}｜${item.title}${Number.isInteger(item.timeSeconds) ? `（${formatVideoTime(item.timeSeconds)} 付近）` : ""}`))];
+  const titles = [...new Set(appearances.map((item) => `${appearanceKindText(item)}｜${item.title}${Number.isInteger(item.timeSeconds) ? `（${formatVideoTime(item.timeSeconds)} 付近）` : ""}`))];
   const shown = titles.slice(0, 2).join(" ／ ");
   return titles.length > 2 ? `${shown} ほか${titles.length - 2}` : shown;
+}
+
+function appearanceKindText(item) {
+  return `${SEICHI_KIND_LABELS[item.kind] ?? ""}${item.evidenceKind === "credit-only" ? "（撮影協力）" : item.evidenceKind === "interview" ? "（取材記事）" : ""}`;
+}
+
+// 【v441 本人の iPhone】一覧のカードの作品の行は「代表の1つ」＋「ほか N件」。
+// 前は2つの題名と動画の時刻（「MV｜＝LOVE「モラトリアム」MV ／ MV｜＝…」）を2行で切っていて、どちらも途中で「…」になった。
+// 代表（いちばん上の登場）だけを書き、残りは数だけ（全部・時刻は場所の詳細に）。題名が長いときだけ2行で切る（全文は title）
+function representativeWork(appearances) {
+  if (appearances.length === 0) return null;
+  const first = appearances[0];
+  // 種類（MV・ライブ…）は場所の種類の札と重なるので書かない。撮影協力だけ・取材記事だけの登場は、撮影地と誤解されないように書く
+  const text = isUncertainFilming(first) || first.evidenceKind === "credit-only" || first.evidenceKind === "interview" ? `${appearanceKindText(first)}｜${first.title}` : first.title;
+  const others = new Set(appearances.map((item) => `${item.kind}|${item.title}`)).size - 1;
+  return h(
+    "span",
+    { class: "seichi-card-works", title: worksLine(appearances) },
+    h("span", { class: "seichi-card-works-title", text }),
+    others > 0 ? h("span", { class: "seichi-card-works-more", text: `ほか${others}件` }) : null,
+  );
+}
+
+// 【v441】名前の後ろのかっこ（別名・場所の補足：「（日比谷野音）」「（海浜幕張駅〜幕張メッセの遊歩道・歩道橋）」）は、
+// 一覧では小さな字の2つ目の行に。文字は1字も変えない（textContent は正式名称のまま・詳細にも同じ名前）。
+// データに一覧用の短い名前の欄は無いので、名前を機械的に縮めることはしない（表示の工夫だけ）
+export function cardNameParts(name) {
+  const value = String(name ?? "");
+  const match = /^(.*[^\s（(])(\s*[（(][^（()）]+[）)])$/u.exec(value);
+  if (!match || [...match[1]].length < 2) return { main: value, sub: "" };
+  return { main: match[1], sub: match[2] };
+}
+
+function cardNameElement(name, { compact = false } = {}) {
+  const { main, sub } = cardNameParts(name);
+  const element = h("span", { class: "seichi-card-name", title: compact ? name : null });
+  // 文字の列は SE で 約170px（1行 11字ほど）。8字までのまとまりだけを折らない箱に入れる（はみ出さない）
+  put(element, phrased("span", "seichi-card-name-main", main, { maxChars: 8 }), sub ? phrased("small", "seichi-card-name-sub", sub, { maxChars: 8 }) : null);
+  return element;
 }
 
 function memberDots(memberIds) {
@@ -2262,7 +2301,8 @@ function spotCard(entry, { appearances = null, compact = false, distanceText = n
   const wished = ui.store.isWished(spot.spotId);
   // 【v438】近くの聖地の一覧は、基準（現在地・選んだ場所）からの直線距離を渡す（「直線 約1.2km」）
   const distance = distanceText ?? (ui.origin && entry.located ? formatDistance(distanceMeters(ui.origin, spot)) : "");
-  const shownMembers = new Set(shown.flatMap((item) => item.memberIds ?? []));
+  // 【v437 仕上げ】訪問をおすすめしない場所には「行きたい」を出さない（前に入れていた場所は、外せるように出す）
+  const showWish = !(isNoVisitSpot(spot) && !wished);
   const open = h(
     "button",
     { class: "seichi-card-open", type: "button", onclick: () => openSpot(spot.spotId, { from: document.body.dataset.screen === "seichiRoute" ? "seichiRoute" : "seichi" }) },
@@ -2271,20 +2311,20 @@ function spotCard(entry, { appearances = null, compact = false, distanceText = n
       "span",
       { class: "seichi-card-body" },
       // 小さいカード（地図のまとまり・マイ巡礼）は名前を2行まで（長い名前は「…」。全部は title と詳細で見られる）
-      h("span", { class: "seichi-card-name", text: spot.name, title: compact ? spot.name : null }),
+      cardNameElement(spot.name, { compact }),
       h(
         "span",
         { class: "seichi-card-meta" },
-        h("span", { text: placeText(spot) }),
-        h("span", { class: "seichi-card-category", text: SEICHI_CATEGORY_LABELS[spot.category] }),
+        // 【v441】近くの聖地では距離がいちばん大事なので先頭に
         distance ? h("span", { class: "seichi-card-distance", text: distance }) : null,
+        h("span", { class: "seichi-card-place", text: placeText(spot) }),
       ),
-      shown.length ? h("span", { class: "seichi-card-works", text: worksLine(shown) }) : null,
-      !compact && !lean && shown.find((item) => item.scene) ? h("span", { class: "seichi-card-scene", text: shown.find((item) => item.scene).scene }) : null,
-      !compact && !lean ? memberDots(shownMembers.size ? shownMembers : entry.memberIds) : null,
+      representativeWork(shown),
       h(
         "span",
         { class: "seichi-card-badges" },
+        // 【v441】場所の種類は札の行の先頭に（所在地の行を1行にする）
+        h("span", { class: "seichi-card-category", text: SEICHI_CATEGORY_LABELS[spot.category] }),
         spot.status === "fan-probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"),
         // 【v438 E3】今の状態（facilityState）があればそれを、無ければ今までの closed
         facilityBadgeText(spot) ? badge(facilityBadgeText(spot), "closed") : spot.closed ? badge(spot.closed === "closed" ? "閉店・閉館" : "移転", "closed") : null,
@@ -2297,8 +2337,7 @@ function spotCard(entry, { appearances = null, compact = false, distanceText = n
       ),
     ),
   );
-  // 【v437 仕上げ】訪問をおすすめしない場所には「行きたい」を出さない（前に入れていた場所は、外せるように出す）
-  const wishButton = isNoVisitSpot(spot) && !wished ? null : h(
+  const wishButton = !showWish ? null : h(
     "button",
     {
       class: `seichi-wish-toggle${wished ? " is-on" : ""}`,
@@ -4140,6 +4179,33 @@ function actionButton({ id, icon, label, onClick, disabled = false, extraClass =
   return h("button", { class: `seichi-action${extraClass ? ` ${extraClass}` : ""}`, type: "button", id, disabled, "aria-disabled": disabled ? "true" : null, onclick: disabled ? null : onClick }, iconSvg(icon, "seichi-action-icon"), h("span", { class: "seichi-action-label", text: label }));
 }
 
+// 【v441 ファン調査の聖地】情報源の種類（公式／施設／ファンの調査…）と最後に確かめた日を、詳細の上の方に短く1行で。
+// 公式の聖地もファンの調査の聖地も同じ一覧に出すので、どちらの根拠かをすぐ見分けられるように（全文は下の「根拠・確認の範囲・注意」）。
+// 情報源の種類はデータの sources[].kind（無ければ type）を読む。欄が無い・知らない値のときは、確認状態だけから書く（崩れない）
+export const SEICHI_SOURCE_KIND_LABELS = { official: "公式", member: "本人の投稿", facility: "施設", media: "報道・雑誌", fan: "ファンの調査" };
+export function spotBasisText(spot) {
+  const kinds = [...new Set((Array.isArray(spot?.sources) ? spot.sources : []).map((source) => source?.kind ?? source?.type).filter((kind) => SEICHI_SOURCE_KIND_LABELS[kind]))];
+  const order = Object.keys(SEICHI_SOURCE_KIND_LABELS);
+  kinds.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const labels = kinds.map((kind) => SEICHI_SOURCE_KIND_LABELS[kind]);
+  if (spot?.status === "fan-probable") {
+    if (!labels.includes("ファンの調査")) labels.push("ファンの調査");
+    return `${labels.join("・")}（公式の確認はありません）`;
+  }
+  return labels.join("・");
+}
+function spotBasisLine(spot) {
+  const text = spotBasisText(spot);
+  const date = spot.lastChecked ? formatDate(spot.lastChecked) : "";
+  if (!text && !date) return null;
+  return h(
+    "p",
+    { class: "seichi-spot-basis", id: "seichi-spot-basis" },
+    text ? h("span", {}, h("b", { text: "根拠：" }), text) : null,
+    date ? h("span", { class: "seichi-spot-basis-date", text: `最終確認 ${date}` }) : null,
+  );
+}
+
 export function renderSpotDetail(spotId) {
   const container = ui.elements.spotContainer;
   const entry = ui.index.byId.get(spotId);
@@ -4229,6 +4295,7 @@ export function renderSpotDetail(spotId) {
     overseasPlaceBlock(entry),
     // 【UX v2】確かめた範囲（撮影した施設など）は上の札、訪問できる範囲はこの1行（撮影の場面と訪問できる範囲を分ける。詳しくは下の「根拠・確認の範囲・注意」）
     h("p", { class: "seichi-spot-scope", id: "seichi-spot-scope" }, h("span", {}, h("b", { text: "訪問：" }), SEICHI_VISIT_LABELS[spot.visit] ?? "")),
+    spotBasisLine(spot),
   );
 
   // ② すぐ押せる操作

@@ -92,10 +92,26 @@ export function keepScrollAnchor(root, redraw, options) {
 // これは「setTimeout で後から位置を戻す」直しではない：何も起きなければ何もしない（ちらつかない）。起きたときだけ、スクロールの
 // 知らせ（scroll）を受けたその場で直す
 let currentHold = null;
-const HOLD_INPUT_EVENTS = ["pointerdown", "touchstart", "wheel", "keydown"];
+const HOLD_INPUT_EVENTS = ["pointerdown", "touchstart", "wheel", "keydown", "mousedown"];
+// 【v441】合わせ直すのは「1回の知らせで大きく飛んだ」ときだけ。少しずつ動いたら（利用者・ブラウザのスクロール）見張りをやめる。
+//   v440 は、触っていないのに 2px 以上動いたら必ず戻していた。でも、指・ホイール・キーの知らせが来ないスクロールもある：
+//   iPhone の画面上端（時刻の所）をタップして一番上へ戻る・VoiceOver のスクロール・パソコンのスクロールバーのつまみ・
+//   上の画像が読めたときにブラウザが内容を保つために動かす分（scroll anchoring）。これらを 1.5 秒の間戻すと、利用者の操作を邪魔する。
+//   これらはどれも「少しずつ」動く（数十 px ずつの知らせが何回も来る）。R-04 で見た失敗は「1回で一番上（scrollY 0）へ」。
+//   そこで、1回の知らせで「画面の高さ以上」動いた・または「一番上へ一気に（100px 以上）」動いたときだけ戻し、それ以外の動きが来たら見張りをやめる。
+const HOLD_TOP_PX = 2;
+const HOLD_MIN_TOP_JUMP_PX = 100;
+const HOLD_MAX_RESTORES = 3;
 
 export function releaseScrollHold() {
   if (currentHold) currentHold();
+}
+
+// 1回の知らせでの動き（from → to）が「飛んだ」と言えるか（純粋な関数。テスト用に出す）
+export function isScrollJump(from, to, viewHeight) {
+  const delta = Math.abs(to - from);
+  if (delta >= viewHeight) return true;
+  return to <= HOLD_TOP_PX && delta >= HOLD_MIN_TOP_JUMP_PX;
 }
 
 export function holdScrollPosition(targetY, { win = window, durationMs = 1500, shouldHold = () => true, onRestore = null } = {}) {
@@ -103,6 +119,8 @@ export function holdScrollPosition(targetY, { win = window, durationMs = 1500, s
   if (!(targetY > 0)) return () => {};
   const doc = win.document;
   let timer = null;
+  let lastY = targetY;
+  let restores = 0;
   const stop = () => {
     if (currentHold !== stop) return;
     currentHold = null;
@@ -116,12 +134,22 @@ export function holdScrollPosition(targetY, { win = window, durationMs = 1500, s
       return;
     }
     const y = win.scrollY;
+    const from = lastY;
+    lastY = y;
     if (Math.abs(y - targetY) < 2) return;
+    if (!isScrollJump(from, y, win.innerHeight)) {
+      // 少しずつ動いた：利用者（またはブラウザ）が動かしている。戻さず、見張りもやめる
+      stop();
+      return;
+    }
     const scroller = doc.scrollingElement ?? doc.documentElement;
     const maxY = scroller.scrollHeight - win.innerHeight;
     if (targetY > maxY + 1) return; // 中身が本当に短くなった（合わせると下の端に張り付くだけ）
+    restores += 1;
     win.scrollTo(0, targetY);
+    lastY = targetY;
     onRestore?.({ from: y, to: targetY });
+    if (restores >= HOLD_MAX_RESTORES) stop(); // 何度も飛ばされるなら、戦い続けない
   }
   currentHold = stop;
   win.addEventListener("scroll", onScroll, { passive: true, capture: true });

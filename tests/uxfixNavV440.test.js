@@ -9,6 +9,7 @@
 import { openSeichi, openSpot, phraseParts, resetMvBookForTest } from "../js/seichiScreen.js";
 import { moreLabel } from "../js/moreLabel.js";
 import { holdScrollPosition, releaseScrollHold } from "../js/scrollKeep.js";
+export { fakeWindow };
 import { SEICHI_SPOTS } from "../js/data/seichiSpots.js";
 import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
 import { SEICHI_SEARCH_SPOTS } from "../js/data/seichiSearchSummary.js";
@@ -61,8 +62,9 @@ function runScrollHoldTests() {
   holdScrollPosition(6783, { win });
   win.jump(0);
   assertEqual(win.scrollY, 6783, "触っていないのに一番上へ飛んだら、戻した位置へ合わせ直す");
+  // 【v441】小さなずれ（少しずつの動き）は、利用者・ブラウザの動きかもしれないので戻さず、見張りもやめる（scrollKeepV441 のテスト）
   win.jump(6790);
-  assertEqual(win.scrollY, 6783, "小さなずれも戻した位置へ");
+  assertEqual([win.scrollY, win.count("scroll")], [6790, 0], "少しずつの動きは戻さない（見張りをやめる）");
   win.timeUp();
   win.jump(100);
   assertEqual([win.scrollY, win.count("scroll")], [100, 0], "時間が過ぎたら見張らない（知らせの受け取りも外す）");

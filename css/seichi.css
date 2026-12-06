@@ -2403,6 +2403,18 @@
 .seichi-record-strip .seichi-chevron-icon {
   margin-left: auto;
 }
+/* 【v441】390px などで「＞」だけが2行目に落ちて、帯が2倍の高さになっていた → 「＞」は右の端に固定（文字は右を空けて折り返す） */
+.seichi-record-strip {
+  position: relative;
+  padding-right: 34px;
+}
+.seichi-record-strip > .seichi-chevron-icon {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  margin: 0;
+  transform: translateY(-50%);
+}
 
 .seichi-all-button {
   display: flex;
@@ -2562,6 +2574,19 @@
 .seichi-chips--scroll .seichi-chip {
   flex: none;
   white-space: nowrap;
+}
+/* 【v441 本人の指示「本人SNSの帯が切れて見える」】横に流れる帯は、画面の端でチップの字の途中が切れて見えた
+   （区分「すべて・MV撮影地・番組・YouTubeロケ地・本人S…」。SE〜Android の 320〜412px のどれでも）。続きがあることも分かりにくい。
+   → 折り返して全部見せる（v440 R-07 の MV の絞り込みと同じ考え）。チップの高さ・字の大きさは変えない（押しやすさはそのまま）。
+   行は増える（区分は SE で3行・iPhone 13 で3行）が、字が欠けない・隠れた選択肢が無い方を選んだ */
+.seichi-chips--scroll {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  margin-inline: 0;
+  padding: 0;
+}
+.seichi-chips--scroll .seichi-chip {
+  max-width: 100%;
 }
 .seichi-result-tools {
   display: flex;
@@ -2904,6 +2929,156 @@
   .seichi-card-open {
     gap: 8px;
   }
+}
+
+/* ==== 【v441 本人の iPhone】一覧のカードをコンパクトに ====
+   前：カードが縦長（iPhone 13 で 1枚 約160〜180px・1画面に3〜4枚）。名前の下に所在地・種類・距離・作品2つ（2行で「…」）・場面の説明・
+   メンバー・札を積み、左の列は「絵＋その下の大きな ♡（42px の丸）」。
+   後：作品は代表の1つ＋「ほか N件」、場面の説明・メンバーの行は詳細へ。種類は札の行の先頭へ（所在地の行を短く）。
+   ♡ は今までどおり絵のすぐ下（押せる範囲 44px は保ち、見た目の丸は 32px）。絵は少し小さく（88〜104px）。
+   右上に ♡ を置く案（C）も試した：SE（320px）で名前の最初の行が ♡ をよけきれず、名前が1行下から始まる・iPhone 13 では差が小さい → 採用しなかった。 */
+.seichi-card {
+  --seichi-card-visual-w: clamp(84px, 25vw, 104px);
+  --seichi-card-pad: 8px;
+}
+.seichi-card.is-compact {
+  --seichi-card-visual-w: clamp(72px, 21vw, 88px);
+}
+.seichi-card-open {
+  gap: 10px;
+  padding: var(--seichi-card-pad) 10px;
+  /* 左の列（絵＋すき間 4px＋♡ 44px）が収まる高さ */
+  min-height: calc(var(--seichi-card-pad) * 2 + var(--seichi-card-visual-w) * 9 / 16 + 4px + 44px);
+}
+/* 写真が無い場所：大きな色の絵ではなく、淡い色の小さな記号（写真がある場所と同じ幅で、名前の位置はそろえる） */
+.seichi-card-visual > .seichi-art {
+  background: color-mix(in srgb, var(--art-a) 12%, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--art-a) 22%, #fff);
+  color: color-mix(in srgb, var(--art-a) 78%, #3b2140);
+}
+.seichi-card-visual > .seichi-art::after {
+  display: none;
+}
+.seichi-card-visual > .seichi-art .seichi-art-icon {
+  width: 30%;
+  max-width: 28px;
+  filter: none;
+}
+/* 写真の札（「写真」「2019年ごろの写真」）：短い札は左下の小さな札に（横いっぱいの帯で写真を隠さない）。長い札だけ折り返す */
+.seichi-card-visual > .seichi-spot-photo > .seichi-spot-photo-badge {
+  right: auto;
+  max-width: calc(100% - 8px);
+  padding: 0 4px;
+  font-size: 0.58rem;
+  text-align: left;
+}
+.seichi-card-body {
+  gap: 2px;
+}
+.seichi-card-name {
+  line-height: 1.32;
+}
+.seichi-card-name .seichi-nobreak {
+  white-space: nowrap;
+}
+.seichi-card-name-sub {
+  color: var(--seichi-sub);
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.seichi-card-meta {
+  gap: 0 6px;
+  line-height: 1.4;
+}
+.seichi-card-works {
+  display: flex;
+  align-items: baseline;
+  gap: 0 6px;
+  overflow: visible;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  -webkit-line-clamp: unset;
+}
+.seichi-card-works-title {
+  display: -webkit-box;
+  flex: 0 1 auto;
+  min-width: 0;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.seichi-card-works-more {
+  flex: none;
+  color: var(--seichi-sub);
+  white-space: nowrap;
+}
+.seichi-card-badges {
+  min-height: 0;
+  margin-top: 2px;
+  align-items: center;
+}
+.seichi-card-badges .seichi-card-category {
+  margin-right: 2px;
+  color: var(--seichi-sub);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.seichi-card-badges .seichi-badge {
+  padding: 1px 7px;
+  font-size: 0.66rem;
+}
+/* ♡：押せる範囲は 44×44px（絵のすぐ下・真ん中）。見た目の丸は 32px */
+.seichi-wish-toggle {
+  left: calc(10px + (var(--seichi-card-visual-w) - 44px) / 2);
+  top: calc(var(--seichi-card-pad) + var(--seichi-card-visual-w) * 9 / 16 + 4px);
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+}
+.seichi-wish-toggle::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1.5px solid #f6cadd;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px -3px rgba(200, 30, 100, 0.45);
+}
+.seichi-wish-toggle.is-on {
+  background: transparent;
+}
+.seichi-wish-toggle.is-on::before {
+  border-color: #f783ac;
+  background: #fff0f6;
+}
+.seichi-wish-icon {
+  position: relative;
+  width: 18px;
+  height: 18px;
+}
+.seichi-wish-toggle:focus-visible {
+  outline: 3px solid var(--color-primary, #ff5c9a);
+  outline-offset: -3px;
+}
+
+/* 【v441】詳細の上の「根拠：公式・施設／最終確認 …」の1行 */
+.seichi-spot-basis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin: 2px 0 0;
+  color: var(--seichi-sub);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+.seichi-spot-basis b {
+  color: var(--seichi-ink);
 }
 
 /* ---- メンバーから探す ---- */
