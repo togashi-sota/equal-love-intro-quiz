@@ -2463,3 +2463,6 @@ body.has-mini-player .ps-select-bar {
   border-radius: 12px;
   background: #1a0b24;
 }
+.ps-movie-panel [hidden] {
+  display: none !important;
+}
