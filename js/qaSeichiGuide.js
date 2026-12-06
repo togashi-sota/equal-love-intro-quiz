@@ -127,6 +127,8 @@ export function readSeichiAreaFollowUp(rawText, lastAsk) {
   const shape = /^(その中(で|だと|では)?|そのうち|じゃあ|では|それなら)?(.{1,8}?)(は|なら|だと|では)$/.exec(text);
   if (!shape) return null;
   const word = shape[3];
+  // 「海外の聖地は？」のように、それだけで聖地の質問になっている文は聞き直しではない（新しい質問として読む）
+  if (SEICHI_WORD.test(word) || RECOMMEND.test(word) || LIVE_VENUE.test(word)) return null;
   const overseas = /海外|外国|国外/.test(word);
   // 場所の言葉だけを取り出して、「〇〇の聖地」として場所を読む（「大阪」だけでは場所の読み取りが働かないため）
   const place = overseas ? null : readSeichiPlace(`${word}の聖地`);

@@ -246,6 +246,7 @@ function runRecommendTests() {
   answerQuestion("＝LOVEが出演したライブ会場で聖地になっている所は？", { today: TODAY, conversation: venueTalk, random: seeded(3) });
   const kyushu = answerQuestion("じゃあ九州は？", { today: TODAY, conversation: venueTalk, random: seeded(3) });
   assertEqual([kyushu.intent, kyushu.spotIds.length > 0 && kyushu.spotIds.every((id) => ["福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"].includes(SEICHI_SEARCH_SPOTS.find((row) => row[0] === id)?.[2]))], ["seichiLiveVenues", true], "聞き直し：「じゃあ九州は？」→ 九州のライブ会場だけ");
+  assertEqual(answerQuestion("海外の聖地は？", { today: TODAY, conversation: venueTalk, random: seeded(3) }).intent, "seichiOverseas", "聞き直し：「海外の聖地は？」は聖地の答えのあとでも新しい質問として読む");
   assertEqual(answerQuestion("じゃあ九州は？", { today: TODAY, conversation: createQaConversation(), random: seeded(3) }).intent !== "seichiLiveVenues", true, "聞き直し：前に聖地の答えが無ければ使わない");
   // 場所の名前の無い「近く」→ 近くの聖地の一覧へ。海外 → 国ごとの数
   const nearHere = ask("今いるところから近い撮影地ある？");
