@@ -4,6 +4,7 @@
 // 決まった値の意味は js/seichiSchema.js。
 //
 // 【件数】登場 471 件（youtube 99・live 90・mv 85・event 61・sns 34・tv 32・collab 30・magazine 21・exhibition 9・radio 7・ad 3）
+// 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 SNS：取材記事・取材レポートの登場の根拠の種類を interview に（撮影地にしない決まり））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 SNS・公式企画由来の場所（調査5担当＋検証役。判断と理由 C:/EqualLove-ai-lab/v440/sns/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・MV の撮影地 第6回（v438・mv6）：検証役が公式 MV と独立した参照で確かめた再生位置 3件・撮影ガイド 3件・撮影協力だけの場所の場面の書き方・荒川橋梁の架け替え工事（判断と理由 C:/EqualLove-ai-lab/v438/mv6verify/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-05）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v438 データの正確さ：根拠の種類・日付の精度・施設の今の状態・撮影協力だけの場所の分類（判断の表 C:EqualLove-ai-lab438dataedits_v438.json））。既存の spotId・appearanceId は変えていない。
@@ -12256,7 +12257,7 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-67/"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "interview"
   },
   {
     "appearanceId": "saiharu-shoten--hand-in-hand",
@@ -12281,7 +12282,7 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-69/"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "interview"
   },
   {
     "appearanceId": "hamadori-sakura-mall-tomioka--hand-in-hand",
@@ -12310,7 +12311,7 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-74/"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "interview"
   },
   {
     "appearanceId": "glory-surf--hand-in-hand",
@@ -12339,7 +12340,7 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-60/"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "interview"
   },
   {
     "appearanceId": "platto-at-hirono--hand-in-hand",
@@ -12364,7 +12365,7 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-92/"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "interview"
   },
   {
     "appearanceId": "yonomori-station--hand-in-hand",
@@ -12389,7 +12390,7 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-113/"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "interview"
   },
   {
     "appearanceId": "kusano-jinja-namie--hand-in-hand",
@@ -12418,7 +12419,7 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-72/"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "interview"
   },
   {
     "appearanceId": "aquamarine-fukushima--fukko-video-2024",

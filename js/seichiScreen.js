@@ -3854,7 +3854,7 @@ function postLinks(posts) {
   return withUrl.map((post) => {
     const n = (seen.get(post.platform) ?? 0) + 1;
     seen.set(post.platform, n);
-    const label = post.platform === "blog" ? "ブログを見る" : `${SEICHI_POST_PLATFORM_LABELS[post.platform] ?? "元"}の投稿を見る`;
+    const label = post.platform === "blog" ? "ブログを見る" : (SEICHI_POST_PLATFORM_LABELS[post.platform] ? `${SEICHI_POST_PLATFORM_LABELS[post.platform]} の投稿を見る` : "元の投稿を見る");
     return h(
       "a",
       { class: "seichi-ext-link seichi-post-link", href: post.url, target: "_blank", rel: "noopener noreferrer", dataset: { postPlatform: post.platform } },
