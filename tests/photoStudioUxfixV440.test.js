@@ -6,7 +6,7 @@
 // 画像はテストの中で canvas に描いた色だけ。保存はメモリーの保存先（本物の作品・聖地巡礼の写真には触れない）。localStorage の記録は外して始めて最後に戻す。
 import { createPhotoStudioStore, createMemoryStudioBackend, workInAlbum } from "../js/photoStudioStore.js";
 import { importFilesToAlbum, importResultText, importRetryFiles, IMPORT_SESSION_KEY, IMPORT_QUALITY_KEY } from "../js/photoStudioImport.js";
-import { groupWorks, withMonths, defaultMoveTarget, viewerDateParts, closeWorkViewer, ALBUM_COLS_KEY } from "../js/photoStudioAlbum.js";
+import { groupWorks, dayBlocks, defaultMoveTarget, viewerDateParts, closeWorkViewer, ALBUM_COLS_KEY } from "../js/photoStudioAlbum.js";
 import { initPhotoStudioScreen, openPhotoStudioScreen, goBackInPhotoStudio, getPhotoStudioUiStateForTest, listSeichiAlbumWorks, seichiPhotoWork } from "../js/photoStudioScreen.js";
 import { planZipBackup, buildZipPart } from "../js/photoStudioZipBackup.js";
 import { presentChildren, setChildren, putAfter, h } from "../js/photoDom.js";
@@ -162,14 +162,14 @@ async function runPartsTests() {
     "R-06：入れ先は 今見ているアルバム（まだ全部は入っていないとき）→ 最後に作ったアルバム → ライブ",
   );
 
-  // R-11：日ごと → 月の見出しの中に日のまとまり（撮影日の月と保存した日の月は分ける）
+  // R-11：日ごと → 年の見出しの中に日のまとまり（撮影日の年と保存した日の年は分ける）
   const works = [1, 2, 3, 4, 5].map((day) => ({ workId: `w${day}`, takenAt: `2026-10-0${day}T10:00`, createdAt: day, updatedAt: day }));
   works.push({ workId: "w-s", createdAt: new Date(2026, 9, 3, 12).getTime(), updatedAt: 1 });
-  const rows = withMonths(groupWorks(works, "day"));
+  const rows = dayBlocks(groupWorks(works, "day"));
   assertEqual(
-    [rows.length, [...new Set(rows.map((row) => row.month.key))], rows[0].dayLabel, rows.find((row) => row.key.startsWith("s:"))?.month.note.includes("保存した日"), rows.find((row) => row.month.key === "md:2026-10").month.count],
-    [6, ["md:2026-10", "ms:2026-10"], "5日（月）", true, 5],
-    "R-11：日ごとは月でまとめる（日のまとまりは小さな日付）",
+    [rows.length, [...new Set(rows.map((row) => row.month.key))], rows[0].dayLabel, rows.find((row) => row.key.startsWith("s:"))?.month.note.includes("保存した日"), rows.find((row) => row.month.key === "yd:2026").month.count],
+    [6, ["yd:2026", "ys:2026"], "10月5日（月）", true, 5],
+    "R-11：日ごとは年の見出しの中に、日のまとまり（小さな日付）を横に並べる",
   );
 }
 
@@ -246,8 +246,8 @@ async function runAlbumScreenTests() {
     await waitFor(() => q("#ps-album-slideshow"), 3000);
     q('#ps-album-kinds [data-kind="photo"]').click();
     assertEqual([nullWords(elements.content), q("#ps-album-play")?.textContent.includes("null")], [0, false], "R-01：写真だけのアルバム（再生の行）に null の文字が出ない");
-    // R-11：日ごとは月の見出し1つに、日のまとまり4つ（1日1枚でも縦に4段にならない）
-    assertEqual([qa("#ps-album-grid section.ps-album-section").length, qa("#ps-album-grid .ps-album-day").length, qa("#ps-album-grid .ps-album-day")[0]?.dataset.span], [1, 4, "1"], "R-11：1日1枚の日は、月の中に横に並ぶ");
+    // R-11：日ごとは年の見出し1つに、日のまとまり4つ（1日1枚でも縦に4段にならない）
+    assertEqual([qa("#ps-album-grid section.ps-album-section").length, qa("#ps-album-grid .ps-album-day").length, qa("#ps-album-grid .ps-album-day")[0]?.dataset.span], [1, 4, "1"], "R-11：1日1枚の日は、年の見出しの中に横に並ぶ");
     // R-03・R-01：容量不足で止める（3件目から保存できない）
     failFrom = photoCalls + 3;
     const add = q("#ps-album-add-files");

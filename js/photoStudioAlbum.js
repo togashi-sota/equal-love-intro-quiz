@@ -166,21 +166,22 @@ export function defaultMoveTarget(albums, currentId, chosenWorks = []) {
   return albums[0]?.albumId ?? "";
 }
 
-// 【v440 uxfix R-11】日ごとのまとまりに、月の見出し（撮影日の月・保存した日の月は分ける）を付ける。
-// 戻り値は描くための並び：[{ key, title, dayLabel, total, works（写し）, month: { key, title, note, count } }]
-export function withMonths(dayGroups) {
-  const months = new Map();
-  const list = dayGroups.map((group) => {
+// 【v440 uxfix R-11】日ごとのまとまりを、年の見出し（撮影日の年・保存した日の年は分ける）の中に「10月10日（土）」の小さな日付つきで横に並べる。
+// 案A（月の見出し）は、撮影日が月ごとにばらばらだと見出しが写真と同じ数だけ並び、縦に長いまま（Android 412 幅・12枚・10か月：前 1,940px／案A 1,795px／年の見出し 621px）。
+// 戻り値は描くための並び：[{ key, title, dayLabel, total, works（写し）, month: { key, title, note, count } }]（month＝見出しのまとまり）
+export function dayBlocks(dayGroups) {
+  const heads = new Map();
+  return dayGroups.map((group) => {
     const saved = group.key.startsWith("s:");
     const day = group.key.slice(2);
-    const monthKey = `m${saved ? "s" : "d"}:${day.slice(0, 7)}`;
-    if (!months.has(monthKey)) months.set(monthKey, { key: monthKey, title: `${Number(day.slice(0, 4))}年${Number(day.slice(5, 7))}月`, note: saved ? "保存した日（撮影日が分からない写真・動画）" : "", count: 0 });
-    const month = months.get(monthKey);
-    month.count += group.works.length;
-    const weekday = WEEKDAYS[new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10))).getDay()] ?? "";
-    return { ...group, works: [...group.works], total: group.works.length, dayLabel: `${Number(day.slice(8, 10))}日（${weekday}）`, month };
+    const [y, m, d] = day.split("-").map(Number);
+    const headKey = `y${saved ? "s" : "d"}:${y}`;
+    if (!heads.has(headKey)) heads.set(headKey, { key: headKey, title: `${y}年`, note: saved ? "保存した日（撮影日が分からない写真・動画）" : "", count: 0 });
+    const head = heads.get(headKey);
+    head.count += group.works.length;
+    const weekday = WEEKDAYS[new Date(y, m - 1, d).getDay()] ?? "";
+    return { ...group, works: [...group.works], total: group.works.length, dayLabel: `${m}月${d}日（${weekday}）`, month: head };
   });
-  return list;
 }
 
 // 【v440 uxfix R-12】全画面の日付の行：["撮影日 2026年8月3日", "保存日 2026年12月6日"] のように、同じ日付は1回だけ
@@ -473,7 +474,7 @@ export async function renderAlbumView(content, api, args = {}) {
     let budget = ALBUM_PAGE;
     while (budget > 0 && pending.length > 0) {
       const group = pending[0];
-      // 【v440 uxfix R-11】日ごと：月の見出しの中に、日のまとまりを小さな日付つきで横に並べる（1枚だけの日が続いても縦に長くならない）
+      // 【v440 uxfix R-11】日ごと：年の見出しの中に、日のまとまりを小さな日付つきで横に並べる（1枚だけの日が続いても縦に長くならない）
       const sectionKey = group.month ? group.month.key : group.key;
       let section = grid.querySelector(`section[data-group="${CSS.escape(sectionKey)}"]`);
       if (!section) {
@@ -546,7 +547,7 @@ export async function renderAlbumView(content, api, args = {}) {
     const groups = groupWorks(shown, ui.albumGroup, { memberName: (id) => memberNames.get(id) ?? "メンバー" });
     flat = groups.flatMap((group) => group.works);
     flatIndex = 0;
-    pending = ui.albumGroup === "day" ? withMonths(groups) : groups.map((group) => ({ ...group, works: [...group.works] }));
+    pending = ui.albumGroup === "day" ? dayBlocks(groups) : groups.map((group) => ({ ...group, works: [...group.works] }));
     grid.replaceChildren(sentinel);
     appendMore();
     if (moreObserver) moreObserver.observe(sentinel);
