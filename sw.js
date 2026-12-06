@@ -577,6 +577,10 @@ const APP_SHELL_FILES = [
   "./js/photoStudioMovieExport.js",
   "./vendor/mp4-muxer-5.2.2/mp4-muxer.mjs",
   "./js/photoStudioStory.js",
+  // 【v440】思い出の再生（スライドショー・動画の連続再生・写真と動画を混ぜる）と、試験中の思い出動画（開いたときだけ読む）
+  "./js/memoryPlayer.js",
+  "./css/memoryPlayer.css",
+  "./js/memoryMovie.js",
   "./js/photoStudioBackup.js",
   "./js/photoStudioSamples.js",
   "./js/data/photoStudioSamples.js",
