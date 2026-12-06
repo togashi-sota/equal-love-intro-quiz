@@ -68,6 +68,10 @@ export function normalizeSeichiWords(rawText) {
 // ---- 質問の読み取り ----
 const SEICHI_WORD = /聖地|巡礼|ロケ地|撮影地|撮影場所|ゆかり(の|が|のある)?(場所|地|スポット)|スポット/;
 const RECOMMEND = /おすすめ|オススメ|お勧め|お薦め|おススメ|行くなら|行けば(いい|良い)|行ったらいい|どこ(に|へ)行こう|どこがいい|行ってみたい(所|場所|ところ)|次(に|は)どこ|今度(は)?どこ|行ける|行きやすい|行けそう|行きたい/;
+// 条件を重ねた事実の質問（「〇〇の出身県にある聖地で、MVのロケ地になった曲は？」「公式に確認されたロケ地？」）は、
+// おすすめではなく今までの答え方に任せる。「おすすめ」とはっきり聞いたときだけおすすめにする
+const COMPLEX_FACT = /曲は|曲[？?]|表題曲|センター|以降|以前|出身|大使|しかも|公式に確認|確認されて|確かめられ|載って(る|いる|ます)[？?か]|決まって|ANNIVERSARY|周年|ツアー/i;
+const EXPLICIT_RECOMMEND = /おすすめ|オススメ|お勧め|お薦め|おススメ/;
 const UNVISITED = /(まだ)?(行って(い)?ない|行ったことが?ない|行けてない|未訪問|訪問してない)/;
 const LIVE_VENUE = /ライブ会場|コンサート会場|公演会場|ライブ(を)?(した|やった|やってる|してる)(場所|会場|ところ)|出演した(ライブ)?(会場|場所)/;
 const MV_ASK = /MV|ミュージックビデオ|PV|撮影地|ロケ地/i;
@@ -94,6 +98,7 @@ export function readSeichiGuideAsk(rawText, { memberIds = [], songIds = [] } = {
   // 「いま居る場所から近いロケ地」：場所の名前の無い「近く」は、近くの聖地の一覧へ（質問AI は現在地を使わない）
   const place = readSeichiPlace(text);
   const nearHere = seichi && !place && !overseas && NEAR_HERE.test(text) && !memberIds.length && !songIds.length;
+  if (COMPLEX_FACT.test(text) && !EXPLICIT_RECOMMEND.test(text)) return null;
   if (nearHere) return { text, kind: "near" };
   if (overseasList) return { text, kind: "overseas" };
   if (!(liveVenue || oshi || memberAsk || unvisited || (recommend && (seichi || goingAsk)))) return null;

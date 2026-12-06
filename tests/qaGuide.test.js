@@ -131,6 +131,14 @@ function runUsageTests() {
   [["称号は何個ある？", "appGuide"], ["モードは全部でいくつあるの？", "appGuide"], ["流星群のロケ地は？", "appGuide"], ["Be Selfishのコールを覚えたい", "appGuide"]].forEach(([question, not]) => {
     assertEqual(ask(question).intent !== not, true, `使い方：「${question}」は使い方の案内で答えない`);
   });
+  // 特定のライブ・日付・作品を名指しした質問は、その事実の答えを残す（機能の一般の案内で上書きしない）
+  ["さいたまスーパーアリーナ公演の日をカレンダーで見たい", "3rdアルバムの曲の一覧を見たい", "12月31日の予定をカレンダーで見たい"].forEach((question) => {
+    assertEqual(ask(question).intent !== "appGuide", true, `使い方：「${question}」は機能の一般の案内で上書きしない`);
+  });
+  // 条件を重ねた事実の質問・MV の場所の質問は、おすすめにしない
+  ["野口衣織の出身県にある聖地のうち、MVのロケ地になった曲は？", "流星群のMVの場所に行きたいんだけど、どこ？"].forEach((question) => {
+    assertEqual(/^seichi(Recommend|GuideNone)$/.test(ask(question).intent), false, `聖地：「${question}」はおすすめで上書きしない`);
+  });
   // 誤変換・言い方の揺れ
   assertEqual(matchAppGuide("動画をまとめてみたい")?.entry.id ?? null, "video-watch", "言い方：ひらがなの「みたい」（音声入力）でも当てる");
 }

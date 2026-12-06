@@ -20,6 +20,9 @@ const norm = (text) => String(text ?? "").normalize("NFKC").replace(/[\s　]/g, 
 // 使い方を聞く言い方（〜したい・〜するには・やり方・どうやって・どこで・できる？）
 const USAGE = /たい|たくて|には$|には[、,]|(って|は|も)?ある[？?]?$|ありますか|方法|やり方|仕方|どうやって|どうやったら|どうすれば|どうしたら|使い方|使える|できる|できます|どこで|どこから|どこにある|残し方|作り方|撮り方|見方|入れ方|方を教えて|ってどうやる|ってどこ|って何|ってなに|とは$|って[?？]?$|教えて|したいんだけど|(は|って)?どこ[？?]?$|やれる|遊べる|[でれせ]る[？?]$/;
 // 数・量を聞く質問（「称号は何個ある？」）は、使い方ではなく事実の質問
+// 特定のライブ・会場・日付・作品を名指しした質問（「東京ドーム公演の日をカレンダーで見たい」「2ndアルバムの曲一覧が見たい」）は、
+// その事実・その画面に答える今までの答え方に任せる（機能の一般の案内で上書きしない）
+const SPECIFIC_TARGET = /[^\s、。]{2,}(ドーム|アリーナ|スタジアム|競技場|ホール|劇場|会館|資料館|公園|ハマスタ)|\d+(月|\/)\d+|\d+日|周年|ANNIVERSARY|紅白|\d+(st|nd|rd|th)|(1|2|3|4|5|一|二|三|四|五)(枚目|作目)|初日|千秋楽|何曜日|何日/i;
 const COUNT_ASK = /何(個|曲|人|回|種類|件|本|枚|つ)|いくつ|どれくらい|どのくらい|全部で/;
 // 強い言い方（ほかの答え方が答えを出していても、使い方の案内を優先してよい）：主語が自分の操作で、曲・人の名前が無い短い質問
 const STRONG_USAGE = /たい|たくて|には$|方法|やり方|仕方|どうやって|どうやったら|どうすれば|どうしたら|使い方|残し方|作り方|撮り方|入れ方/;
@@ -80,7 +83,7 @@ const formatDate = (iso) => {
 
 // 使い方の質問の答え。使い方の質問でなければ null
 //   options.strongOnly：ほかの答え方がもう答えを出しているとき（強い言い方の質問だけ答える）
-export function answerAppGuide(rawText, { strongOnly = false, hasNamedEntity = false } = {}) {
+export function answerAppGuide(rawText, { strongOnly = false, hasNamedEntity = false, genericBase = false } = {}) {
   const text = norm(rawText);
   if (!text) return null;
   if (OVERVIEW.test(text) && !hasNamedEntity) {
@@ -105,8 +108,12 @@ export function answerAppGuide(rawText, { strongOnly = false, hasNamedEntity = f
   // 曲・人の名前や「この曲」「その人」がある質問（「Be Selfishのコールを覚えたい」「この曲のコールを練習したい」）は、
   // その曲・人の画面へ案内する答え方（js/qaActions.js）に任せる
   if (hasNamedEntity || POINTER.test(text)) return null;
+  if (entry.status !== "lab" && SPECIFIC_TARGET.test(text)) return null;
   // 試験中の機能（動画の書き出し）は、ほかの答え方が答えを出していても「まだ使えない」と答える（使えると誤解させない）
-  if (strongOnly && entry.status !== "lab" && (!STRONG_USAGE.test(text) || text.length > 30)) return null;
+  // ほかの答え方が答えを出した質問は、上書きしない（試験中の機能だけは例外）。
+  // ただし、ほかの答えが一覧の数だけの答え（YouTube 出演図鑑の本数など）で、使い方をはっきり聞く短い質問
+  // （「動画をまとめて見たい」）なら、使い方で答える
+  if (strongOnly && entry.status !== "lab" && !(genericBase && STRONG_USAGE.test(text) && text.length <= 30)) return null;
   const guide = entry.guide ? GUIDE_BY_ID.get(entry.guide) : null;
   const where = guide?.where ? `場所：${guide.where}` : null;
   const notes = [where, ...(entry.notes ?? [])].filter(Boolean);

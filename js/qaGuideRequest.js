@@ -11,7 +11,11 @@ import { answerSeichiGuide, readSeichiGuideAsk, asksOtherSeichiCandidates, readS
 
 const WEAK_INTENTS = new Set(["unknown", "appNavigation", "memberUnknownAttribute", "droppedCondition"]);
 // おすすめの質問で置きかえてよい答え（場所の一覧・MV の場所・曲や人のまとめ）。事実を答えた答え（ライブの詳細・数など）は置きかえない
-const SEICHI_OVERRIDABLE = /^(seichiNear|seichiReverse|mvPlace|mvPlaces|mvLocation|songSummary|memberTextSearch|memberSummary)$/;
+// MV の場所（mvPlace など）・条件で探した答え（seichiReverse）は、聞かれたことに答えているので置きかえない
+const SEICHI_OVERRIDABLE = /^(seichiNear|songSummary|memberTextSearch|memberSummary)$/;
+
+// 数・一覧だけを返す答え（その質問の「〜したい」には答えていない）。使い方をはっきり聞く短い質問なら、使い方の案内で置きかえてよい
+const GENERIC_BASE = /^(youtube)$/;
 
 export function answerQaGuideRequest(rawText, base, { memberIds = [], songIds = [], hasNamedEntity = false, device = null, random = Math.random, conversation = null } = {}) {
   const text = normalizeSeichiWords(rawText);
@@ -33,8 +37,10 @@ export function answerQaGuideRequest(rawText, base, { memberIds = [], songIds = 
   const ask = readSeichiGuideAsk(text, { memberIds, songIds });
   if (ask && (weak || (["recommend", "unvisited"].includes(ask.kind) && SEICHI_OVERRIDABLE.test(base?.intent ?? "")))) {
     const seichi = answerSeichiGuide(text, { ask, device, random });
-    if (seichi) return seichi;
+    // 「見つからない」は、今までの答えが答えを出していればそちらを残す
+    // （「訪問をおすすめしない場所です」などの控えた答えも残す。置きかえるのは「うまく見つけられません」だけ）
+    if (seichi && (seichi.status === "answer" || !base || base.intent === "unknown")) return seichi;
   }
   // 3) アプリの使い方
-  return answerAppGuide(text, { strongOnly: !weak, hasNamedEntity: hasNamedEntity || memberIds.length > 0 || songIds.length > 0 });
+  return answerAppGuide(text, { strongOnly: !weak, genericBase: GENERIC_BASE.test(base?.intent ?? ""), hasNamedEntity: hasNamedEntity || memberIds.length > 0 || songIds.length > 0 });
 }
