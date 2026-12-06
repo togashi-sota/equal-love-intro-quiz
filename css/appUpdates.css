@@ -648,6 +648,16 @@
     gap: 8px;
   }
 
+  /* 見出し（11字くらい）と NEW の札が1行に収まるように少しだけ小さく */
+  .app-news-title {
+    font-size: 0.88rem;
+  }
+
+  .app-news-new {
+    margin-left: 4px;
+    padding: 0 5px;
+  }
+
   .app-news-body,
   .app-news-item--welcome .app-news-body {
     padding-left: 0;
