@@ -102,7 +102,11 @@ const HOLD_INPUT_EVENTS = ["pointerdown", "touchstart", "wheel", "keydown", "mou
 //   ① 1回の知らせで大きく飛んだ（画面の高さ以上・または一番上へ 100px 以上）ときだけ候補にし、
 //   ② 2フレーム待って、その間に次のスクロールが来なければ（＝止まったまま）戻す。続けて動いていたら（アニメーション・利用者）見張りをやめる。
 //   ③ 少しずつの動きは戻さず、見張りをやめる。④ 何度も飛ばされても、戻すのは3回まで。
+//   ⑤ 画面が重いと、画面上端のタップの数フレームのアニメーションが1回の知らせにまとまり、②でも見分けられない
+//      （WebKit のエミュレーションで画像を遅くしたとき、22 回中 2 回戻した）。一番上への飛びを戻すのは、戻ってから 0.8 秒の間だけにする
+//      （画面の切り替えの動き 480ms と、その直後の作り直しの間。人が戻ってすぐ画面上端を押すことは少ない）。画面の高さ以上の飛びは 1.5 秒まで
 const HOLD_TOP_PX = 2;
+const HOLD_TOP_WINDOW_MS = 800;
 const HOLD_MIN_TOP_JUMP_PX = 100;
 const HOLD_MAX_RESTORES = 3;
 
@@ -117,10 +121,11 @@ export function isScrollJump(from, to, viewHeight) {
   return to <= HOLD_TOP_PX && delta >= HOLD_MIN_TOP_JUMP_PX;
 }
 
-export function holdScrollPosition(targetY, { win = window, durationMs = 1500, shouldHold = () => true, onRestore = null } = {}) {
+export function holdScrollPosition(targetY, { win = window, durationMs = 1500, topWindowMs = HOLD_TOP_WINDOW_MS, shouldHold = () => true, onRestore = null, now = () => Date.now() } = {}) {
   releaseScrollHold();
   if (!(targetY > 0)) return () => {};
   const doc = win.document;
+  const startedAt = now();
   const nextFrame = (fn) => (typeof win.requestAnimationFrame === "function" ? win.requestAnimationFrame(fn) : win.setTimeout(fn, 16));
   let timer = null;
   let lastY = targetY;
@@ -146,6 +151,11 @@ export function holdScrollPosition(targetY, { win = window, durationMs = 1500, s
         }
         const y = win.scrollY;
         if (Math.abs(y - targetY) < 2) return;
+        // ⑤ 一番上への飛び（画面の高さ未満のものも含む）は、戻ってから topWindowMs の間だけ戻す。過ぎていたら利用者の操作とみて、見張りもやめる
+        if (y <= HOLD_TOP_PX && now() - startedAt > topWindowMs) {
+          stop();
+          return;
+        }
         const scroller = doc.scrollingElement ?? doc.documentElement;
         const maxY = scroller.scrollHeight - win.innerHeight;
         if (targetY > maxY + 1) return; // 中身が本当に短くなった（合わせると下の端に張り付くだけ）

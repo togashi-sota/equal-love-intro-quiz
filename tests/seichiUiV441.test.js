@@ -114,6 +114,33 @@ function runHoldUserScrollTests() {
   win.jump(5000);
   assertEqual(win.scrollY, 5000, "戻したあとに利用者が動かしたら、そのまま");
 
+  // 画面が重く、画面上端のタップのアニメーションが1回の知らせにまとまったとき：戻ってから 0.8 秒を過ぎた一番上への飛びは戻さない
+  win = fakeWindow();
+  win.scrollY = 6000;
+  let clock = 0;
+  restored = 0;
+  holdScrollPosition(6000, { win, now: () => clock, onRestore: () => { restored += 1; } });
+  clock = 900;
+  win.jump(0);
+  win.frame();
+  win.frame();
+  assertEqual([win.scrollY, restored], [0, 0], "戻って 0.8 秒を過ぎてから一番上へ動いたのは、利用者（画面上端のタップ）とみて戻さない");
+  win.jump(3000);
+  win.frame();
+  win.frame();
+  assertEqual(win.scrollY, 3000, "そのあとは見張りをやめている");
+  win = fakeWindow();
+  win.scrollY = 6000;
+  clock = 0;
+  restored = 0;
+  holdScrollPosition(6000, { win, now: () => clock, onRestore: () => { restored += 1; } });
+  clock = 1200;
+  win.jump(400);
+  win.frame();
+  win.frame();
+  assertEqual([win.scrollY, restored], [6000, 1], "一番上でない大きな飛び（画面の高さ以上）は 1.5 秒まで戻す");
+  releaseScrollHold();
+
   // 何度も飛ばされるときは 3回で戦うのをやめる
   win = fakeWindow();
   win.scrollY = 6000;

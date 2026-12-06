@@ -758,7 +758,8 @@ const MAP_CLUSTER_PAGE_SIZE = 12;
 function buildMainSkeleton() {
   const container = ui.elements.mainContainer;
   container.replaceChildren();
-  const lead = h("p", { class: "seichi-lead" }, "＝LOVE の思い出の場所を探して、記録しよう");
+  // 【v441】SE（320px）で「探し／て、記録しよう」と語の途中で折れたので、文節のまとまりで折る
+  const lead = phrased("p", "seichi-lead", "＝LOVE の思い出の場所を探して、記録しよう");
   const notice = h("p", { class: "seichi-notice", id: "seichi-main-notice", role: "status", hidden: true });
   const problem = ui.dataProblem ? h("p", { class: "seichi-notice seichi-notice--warn", text: "聖地のデータに問題が見つかったため、いまは表示していません。アプリを新しくしてから、もう一度開いてください。" }) : null;
 
@@ -990,7 +991,8 @@ function buildSearchPanel(panel) {
     id: "seichi-search-input",
     class: "seichi-search-input",
     type: "search",
-    placeholder: "場所・曲名・メンバーで探す",
+    // 【v441】SE では「…メンバーで探」で切れていた。「探す」は横の虫めがねで分かるので、欄には何で探せるかだけ
+    placeholder: "場所・曲名・メンバー",
     "aria-label": "聖地を検索（場所の名前・曲名・メンバー名・ライブ名など）",
     autocomplete: "off",
     enterkeyhint: "search",
