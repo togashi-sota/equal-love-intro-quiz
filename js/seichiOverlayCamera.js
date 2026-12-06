@@ -8,6 +8,8 @@
 // ・使えない環境（getUserMedia が無い）・許可されなかったときは onFallback で知らせる（呼び出し側は今の［カメラで撮る（標準のカメラ）］を使う）
 // ・アプリ共通のモーダルの形（.modal-overlay・閉じるボタンの id は -close で終わる）：端末の「戻る」で閉じる・浮く［戻る］を出さない
 
+import { permissionSettingsHint } from "./permissionMemory.js"; // 【v441】断られたときの、許可し直す方法（端末ごと）
+
 // 撮り方のコツ（どの場面にも共通。場面ごとのヒントは出演記録の recreate に確かめたことだけを書く）
 export const SEICHI_RECREATE_TIPS = [
   "目印（建物・山・手すり・看板など）の位置を、参考の場面と同じ所に合わせる",
@@ -24,7 +26,8 @@ export function canUseOverlayCamera(mediaDevices) {
 
 export function cameraErrorText(error) {
   const name = error?.name ?? "";
-  if (name === "NotAllowedError" || name === "SecurityError") return "カメラの使用が許可されていません。端末の設定で許可するか、［カメラで撮る（標準のカメラ）］で撮ってください。";
+  // 【v441】許可し直す方法を端末ごとに。標準のカメラ（<input capture>）は Web の許可が要らないので、いつでも代わりに使える
+  if (name === "NotAllowedError" || name === "SecurityError") return `カメラの使用が許可されていません。［カメラで撮る（標準のカメラ）］で撮ってください（端末のカメラの画面で撮ります）。${permissionSettingsHint("camera")}`;
   if (name === "NotFoundError" || name === "OverconstrainedError" || name === "NotReadableError") return "使えるカメラが見つかりませんでした（ほかのアプリが使っている場合もあります）。［カメラで撮る（標準のカメラ）］で撮ってください。";
   return "カメラを開けませんでした。［カメラで撮る（標準のカメラ）］で撮ってください。";
 }

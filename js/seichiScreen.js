@@ -118,6 +118,7 @@ import { buildSeichiCandidate, buildCandidateFile, candidateFileName, loadCandid
 import { getSharedPersonalStore } from "./seichiPersonalStore.js";
 import { buildPersonalSection, drawDayTimeline } from "./seichiPersonalSection.js";
 import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
+import { queryPermissionState, permissionSettingsHint, PERMISSION_STATE } from "./permissionMemory.js"; // 【v441】位置の許可の状態（裏で確かめるだけ）
 
 // seichiPhoto（写真再現・巡礼アルバム・バックアップ。js/seichiPhotoScreen.js）もモードの中（出入りで現在地を忘れない）
 const SEICHI_SCREENS = new Set(["seichi", "seichiSpot", "seichiRoute", "seichiPhoto"]);
@@ -1732,7 +1733,8 @@ async function startNearLocate() {
   if (token !== ui.nearLocateToken) return;
   if (position.error) {
     // 断られた・取れないとき：代わりの探し方（下の欄）へ案内する
-    const message = position.code === 1 ? "位置情報が許可されていないため、現在地を使えませんでした。下で場所を選ぶと、その近くを近い順に出します（端末の設定で許可すると、現在地からも探せます）。" : `${position.error.replace(/手動で(記録・)?検索してください。?|手動でも記録・検索できます。?/, "")}下で場所を選んでも探せます。`;
+    // 【v441】断られたときは、端末ごとに許可し直す方法を短く（iPhone・Android・その他）
+    const message = position.code === 1 ? `位置情報が許可されていないため、現在地を使えませんでした。下で場所を選ぶと、その近くを近い順に出します。${permissionSettingsHint("geolocation")}` : `${position.error.replace(/手動で(記録・)?検索してください。?|手動でも記録・検索できます。?/, "")}下で場所を選んでも探せます。`;
     ui.near = { ...ui.near, status: "error", message, chooserOpen: true };
   } else {
     ui.origin = { lat: position.lat, lng: position.lng, accuracy: position.accuracy };
@@ -1772,6 +1774,15 @@ export async function recheckNearQuietly() {
   if (!shouldRecheckNear()) return { checked: false };
   const token = ui.nearLocateToken ?? 0;
   ui.near.rechecking = true;
+  // 【v441】押していないときに OS の許可画面を出さない：位置の許可が「許可済み」と分かるとき（または確かめられない古い環境）だけ確かめる。
+  //   iPhone のホーム画面のアプリ・Safari の許可の期限が切れたあとなど、「未定（prompt）」に戻っているときに位置を求めると、
+  //   アプリに戻っただけで許可の画面が出てしまう（前の v439 の動き）。そのときは何もしない（［更新］でいつでも取り直せる）
+  const permission = await geolocationPermissionState();
+  if (permission === PERMISSION_STATE.PROMPT || permission === PERMISSION_STATE.DENIED) {
+    ui.near.rechecking = false;
+    ui.near.checkedAt = Date.now();
+    return { checked: false, skipped: permission };
+  }
   const position = await requestPositionOnce({ highAccuracy: false, timeout: 10000, maximumAge: 60000 });
   ui.near.rechecking = false;
   ui.near.checkedAt = Date.now();
@@ -1787,6 +1798,14 @@ export async function recheckNearQuietly() {
   const holder = document.getElementById("seichi-near-moved-slot");
   if (holder) holder.replaceChildren(nearMovedBanner());
   return { checked: true, moved: true, distance };
+}
+
+// 【v441】位置の許可の状態（画面は出さない）。テストで偽の位置（callbacks.geolocation）を渡したときは、callbacks.permissions が無ければ
+//   確かめない（"unknown"＝今までどおり）。本物の位置のときは navigator.permissions で確かめる
+function geolocationPermissionState() {
+  const nav = ui.callbacks.permissions ? { permissions: ui.callbacks.permissions } : ui.callbacks.geolocation ? null : typeof navigator !== "undefined" ? navigator : null;
+  if (!nav) return Promise.resolve(PERMISSION_STATE.UNKNOWN);
+  return queryPermissionState("geolocation", { nav });
 }
 
 function nearMovedBanner() {

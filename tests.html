@@ -289,6 +289,8 @@
     import { runQaAnswerViewTests } from "./tests/qaAnswerView.test.js";
     // 【2026-12-03新設】質問AI：マイク入力（偽の音声認識で確かめる）
     import { runQaVoiceInputTests } from "./tests/qaVoiceInput.test.js";
+    // 【2026-12-07 v441】マイク・位置情報・カメラの確認の回数を減らす（許可の状態を裏で確かめる）
+    import { runPermissionMemoryTests } from "./tests/permissionMemory.test.js";
     import { runQaCompatTests } from "./tests/qaCompat.test.js";
     import { runSwShellTests } from "./tests/swShell.test.js";
     import { runPreviewBuildTests } from "./tests/previewBuild.test.js";
@@ -620,6 +622,7 @@
     runQaVoiceVariantsTests();
     await runQaAnswerViewTests();
     await runQaVoiceInputTests();
+    await runPermissionMemoryTests();
     await runQaCompatTests();
     await runSwShellTests();
     await runPreviewBuildTests();

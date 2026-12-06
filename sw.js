@@ -278,6 +278,8 @@ const APP_SHELL_FILES = [
   "./js/qaAnswerView.js",
   // 【2026-12-03】質問AI のマイク入力（声を文字にして入力欄に入れるだけ）
   "./js/qaVoiceInput.js",
+  // 【2026-12-07 v441】許可（マイク・位置情報・カメラ）の状態を裏で確かめる小さな部品
+  "./js/permissionMemory.js",
   "./js/qaEngine.js",
   "./js/qaText.js",
   "./js/qaNewsBridge.js",
