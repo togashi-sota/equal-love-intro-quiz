@@ -128,7 +128,7 @@ function runPureTests() {
   assertEqual(moveInOrder([0, 1, 2, 3], 3, 1), [0, 3, 1, 2], "順番の入れかえ");
   assertEqual(moveInOrder([0, 1], 0, 5), [0, 1], "順番の入れかえ：範囲の外は変えない");
   assertEqual([formatClock(0), formatClock(65.9), formatClock(NaN)], ["0:00", "1:05", "0:00"], "時間の表示");
-  assertEqual(itemLabel({ kind: "video", date: "2026-11-14T10:00" }, 2), "3. 動画（2026/11/14）", "順番の一覧の名前（日付つき）");
+  assertEqual(itemLabel({ kind: "video", date: "2026-11-14T10:00" }, 2), "3. 動画（2026年11月14日）", "順番の一覧の名前（日付つき）");
 }
 
 async function runSlideshowTests() {

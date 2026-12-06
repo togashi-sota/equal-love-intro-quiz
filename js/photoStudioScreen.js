@@ -4,7 +4,7 @@
 // 簡単に使いたい人は簡単に（写真を選ぶ → おすすめのデザインですぐ完成 → 下の［保存］）、こだわりたい人は［もっと調整］で細かく。
 //
 // 1つの画面（#photo-studio-screen）の中で、中身を切り替える：
-//   top      … いちばん上（完成例を大きく。主な操作は ①写真・動画を選んで作る ②写真を撮る ③思い出アルバム の3つだけ）
+//   top      … いちばん上（思い出アルバムの帯 → 完成例を大きく → ①写真・動画を選んで作る ②写真を撮る。【v440 uxfix】アルバムの入口は帯の1つだけ）
 //   create   … 呼んだ所（聖地巡礼・ライブの情報・質問AI）が決めたデザインで「写真を選ぶ」（CONTRACTS A。写真が渡されていれば飛ばす）
 //   decorate … 写真を飾る（js/photoFrameEditor.js）。下に固定の［保存］。保存してから、タイトル・公演名などを任意で入れる
 //   album    … 思い出アルバム（js/photoStudioAlbum.js：大きな写真・全画面・振り返り・まとめて整理・そのまま保存）
@@ -12,14 +12,14 @@
 //   video・stories・storyEdit・backup・seichiPick … 動画・ストーリー・バックアップ・聖地巡礼の写真から選ぶ（ふさわしい場所から開く）
 // 決まり：写真は端末の中だけ（IndexedDB：js/photoStudioStore.js）。選んだだけでは保存しない（［保存］を押したときだけ）。
 // 元の写真は変えない（作品はフレームの設定を別に持つ）。書き出しは canvas で描き直す（撮影データなし）。共有は押したときだけ。
-import { getSharedPhotoStudioStore, studioStoreErrorText, hashBlob, cleanTags, WORK_TITLE_MAX, WORK_EVENT_MAX, WORK_MEMO_MAX, WORK_PLACE_MAX } from "./photoStudioStore.js";
+import { getSharedPhotoStudioStore, studioStoreErrorText, hashBlob, cleanTags, ALBUM_NAME_MAX, WORK_TITLE_MAX, WORK_EVENT_MAX, WORK_MEMO_MAX, WORK_PLACE_MAX } from "./photoStudioStore.js";
 import { processPhotoFile, decodeImage, photoErrorText } from "./seichiPhotoImage.js";
 import { renderFrameThumb, renderFramePreview, exportFramedImage, loadFrameFonts, renderCollageThumb, renderCollagePreview, exportCollageImage } from "./photoFrameRender.js";
 import { createExportPanel, canShareImages, SNS_RULE_NOTE, deliverImage, phoneResultText } from "./photoExport.js";
 import { PHOTO_STUDIO_FEATURES } from "./photoStudioFeatures.js";
 import { isMovieLabEnabled } from "./photoStudioLab.js";
 import { creditsBlock, designShowcase } from "./photoStudioSamples.js";
-import { h, put, photoPickButton, lineIcon, ICONS } from "./photoDom.js";
+import { h, put, setChildren, photoPickButton, lineIcon, ICONS } from "./photoDom.js";
 import { formatFrameDate, frameById, defaultFrameSettings } from "./photoFrameModel.js";
 // 【v437 総点検】聖地巡礼の写真から飾るとき、場所の名前を入れておくための小さな索引（起動のときに全体検索で読み込み済みのファイル）
 import { SEICHI_SEARCH_SPOTS } from "./data/seichiSearchSummary.js";
@@ -337,12 +337,11 @@ const CREATE_TITLES = { live: "ライブの思い出を残す", seichi: "聖地�
 function renderTop() {
   const content = ui.ctx.elements.content;
   const token = ui.renderToken;
-  const count = h("small", { class: "ps-top-count", id: "ps-top-count" });
-  const albumIcon = h("span", { class: "ps-main-icon", id: "ps-album-cover" }, lineIcon(ICONS.book));
   const recent = h("div", { class: "ps-recent", id: "ps-recent", hidden: true });
   // 【v440 5章】アルバムが目的の人のための帯（見本の上。見本・加工の説明をスクロールしなくても、アルバム・まとめて追加へ進める）
   const homeCovers = h("span", { class: "ps-home-album-covers", id: "ps-home-album-covers", "aria-hidden": "true" }, h("span", { class: "ps-main-icon" }, lineIcon(ICONS.book)));
-  const homeCount = h("small", { id: "ps-home-album-count", text: "イコラブとの思い出を、ひとつの場所に" });
+  // 【v440 uxfix R-13】説明は切れない短い文（小さい画面では2行まで折り返す。「…」で隠さない）
+  const homeCount = h("small", { id: "ps-home-album-count", text: "写真・動画を、ひとつの場所に" });
   const homeAlbum = h(
     "div",
     { class: "ps-home-album", id: "ps-home-album" },
@@ -393,13 +392,12 @@ function renderTop() {
         sub: "1枚でも、2〜4枚を並べても",
         onFiles: (files) => startFromFiles(files),
       }),
+      // 【v440 uxfix R-13】思い出アルバムの入口は上の帯の1つだけにした（前は同じ画面にもう1つ［思い出アルバム］があり、同じ所へ行っていた）
       h(
         "div",
-        { class: "ps-main-row" },
+        { class: "ps-main-row ps-main-row--single" },
         // ② 写真を撮る（端末のカメラ。撮った写真はアプリの外へ送らない）
         pickInput("写真を撮る", { id: "ps-take-photo", className: "ps-main ps-main--sub", capture: "environment", icon: h("span", { class: "ps-main-icon" }, lineIcon(ICONS.photo)), onFiles: (files) => startFromFiles(files) }),
-        // ③ 思い出アルバム
-        h("button", { type: "button", class: "ps-main ps-main--sub", id: "ps-open-album", onclick: () => push("album", {}) }, albumIcon, h("span", { class: "ps-main-texts" }, h("b", { text: "思い出アルバム" }), count)),
       ),
     ),
     // 初めての案内は主な3つのボタンの下（ボタンが iPhone の1画面に入るように）
@@ -419,11 +417,12 @@ function renderTop() {
   // 自分の作品があれば「最近の作品」・アルバムの表紙
   store()
     .then((studio) => studio.listWorks())
-    .then((works) => {
+    .then(async (works) => {
       if (!stillCurrent(token)) return;
-      const shown = PHOTO_STUDIO_FEATURES.video ? works : works.filter((work) => work.kind !== "video");
-      count.textContent = shown.length > 0 ? `${shown.length}件の思い出` : "そのまま保存も";
-      if (shown[0]?.thumb) albumIcon.replaceChildren(h("img", { src: objectUrl(shown[0].thumb), alt: "" }));
+      const studioShown = PHOTO_STUDIO_FEATURES.video ? works : works.filter((work) => work.kind !== "video");
+      const seichiShown = hasSeichiPhotos() ? await listSeichiAlbumWorks(await store()).catch(() => []) : [];
+      if (!stillCurrent(token)) return;
+      const shown = [...studioShown, ...seichiShown].sort((a, b) => b.createdAt - a.createdAt);
       // 【v440】帯：新しい写真・動画を3枚まで小さく・件数
       if (shown.length > 0) {
         const videos = shown.filter((work) => work.kind === "video").length;
@@ -431,14 +430,14 @@ function renderTop() {
         homeCovers.replaceChildren(...shown.slice(0, 3).map((work) => h("img", { src: objectUrl(work.thumb), alt: "" })));
         homeCovers.dataset.count = String(Math.min(3, shown.length));
       }
-      if (shown.length > 0) {
+      if (studioShown.length > 0) {
         recent.hidden = false;
         recent.replaceChildren(
           h("p", { class: "pfe-step-label", text: "最近の作品" }),
           h(
             "div",
             { class: "ps-recent-strip", id: "ps-recent-strip" },
-            shown.slice(0, 8).map((work) =>
+            studioShown.slice(0, 8).map((work) =>
               h(
                 "button",
                 { type: "button", class: "ps-recent-item", dataset: { workId: work.workId }, "aria-label": work.title || work.eventName || "作品", onclick: () => push("work", { workId: work.workId }) },
@@ -450,9 +449,7 @@ function renderTop() {
         );
       }
     })
-    .catch(() => {
-      if (stillCurrent(token)) count.textContent = "";
-    });
+    .catch(() => {});
 }
 
 // 写真・動画を選ぶボタン（<label> の中に見えない <input type="file">）。id は input に付ける（テスト・押した数の数え方で使う）
@@ -903,7 +900,7 @@ async function quickSave(session, message, panelSlot) {
     // 【v438 I-22】この画面では保存できない（プライベートブラウズなど）：何度押しても同じなので、帯には短く・すぐ下に［スマホに保存］を出す
     const unavailable = error?.code === "unavailable";
     setBarStatus(session, unavailable ? "この画面ではアプリの中に保存できません。右の［スマホに保存］なら残せます。" : text, "error");
-    message.replaceChildren(
+    setChildren(message,
       h("p", { class: "ps-status is-error", id: "ps-save-error", text }),
       unavailable ? h("button", { type: "button", class: "ps-button ps-button--small", id: "ps-save-error-export", onclick: () => openExport(session, panelSlot, "export") }, lineIcon(ICONS.download), "スマホに保存する（写真・ファイルへ）") : null,
     );
@@ -1179,7 +1176,71 @@ function albumApi(token) {
     movieLab: isMovieLabEnabled(),
     renderAlbumManager,
     renderWorkImage: (work) => renderWorkImage(studio, work),
+    // 【v440 uxfix R-02】聖地巡礼の「この場所のアルバム」に保存した写真も、思い出アルバムに出す（写さない＝複製しない・聖地巡礼の DB は読むだけ）
+    listSeichiWorks: () => listSeichiAlbumWorks(studio),
+    seichiDecorate: (work) => push("decorate", { file: { seichiRecord: work.seichiPhoto }, source: "seichi", fields: seichiPhotoFields(work.seichiPhoto) }),
   }));
+}
+
+// ---- 【v440 uxfix R-02】聖地巡礼で保存した写真を、思い出アルバムの一覧に「見るだけ」で並べる ----
+// ・聖地巡礼の写真の DB（js/seichiPhotoStore.js）を読むだけ。思い出アルバムの DB へは写さない（容量を2倍にしない・移し替えない・消さない）
+// ・公開の聖地の写真（spotId あり）だけ。自分だけの記録の写真は聖地巡礼の中だけ
+// ・前に［この場所の写真をアルバムへ］で写した写真（思い出アルバムに同じ中身がある）は、二重に並べない（中身のハッシュで見分ける）
+const seichiHashCache = new Map(); // `${photoId}:${size}` → ハッシュ（開いている間だけ）
+export function seichiPhotoWork(photo) {
+  const fields = seichiPhotoFields(photo);
+  return {
+    workId: `seichi-photo:${photo.photoId}`,
+    virtual: "seichi",
+    seichiPhoto: photo,
+    kind: "plain",
+    photoIds: [],
+    albumId: "seichi",
+    alsoAlbumIds: [],
+    seichiSpotId: photo.spotId,
+    placeName: fields.placeName ?? "",
+    title: "",
+    eventName: "",
+    memo: photo.memo ?? "",
+    date: photo.date ?? "",
+    takenAt: "",
+    tags: [],
+    memberIds: [],
+    favorite: false,
+    thumb: photo.thumb ?? photo.blob,
+    thumbWidth: photo.thumbWidth || photo.width || 300,
+    thumbHeight: photo.thumbHeight || photo.height || 300,
+    createdAt: photo.createdAt || 1,
+    updatedAt: photo.updatedAt || photo.createdAt || 1,
+  };
+}
+export async function listSeichiAlbumWorks(studio, { loadStore = null } = {}) {
+  if (!loadStore && !hasSeichiPhotos()) return [];
+  let photos = [];
+  try {
+    const module = loadStore ? await loadStore() : ui.ctx?.loadSeichiPhotoStore ? await ui.ctx.loadSeichiPhotoStore() : await import("./seichiPhotoStore.js");
+    photos = (await (await module.getSharedSeichiPhotoStore()).list()).filter((photo) => photo.spotId && photo.blob);
+  } catch {
+    return [];
+  }
+  if (photos.length === 0) return [];
+  // 思い出アルバムに写した聖地の写真のハッシュ（写したことが無ければ、ハッシュは数えない）
+  let copied = new Set();
+  try {
+    copied = new Set((await studio.listPhotos()).filter((photo) => photo.source === "seichi" && photo.hash).map((photo) => photo.hash));
+  } catch {
+    copied = new Set();
+  }
+  const shown = [];
+  for (const photo of photos) {
+    if (copied.size > 0) {
+      const key = `${photo.photoId}:${photo.blob.size}`;
+      if (!seichiHashCache.has(key)) seichiHashCache.set(key, await hashBlob(photo.blob).catch(() => ""));
+      if (copied.has(seichiHashCache.get(key))) continue;
+    }
+    shown.push(seichiPhotoWork(photo));
+  }
+  return shown;
 }
 
 async function renderAlbum(args = {}) {
@@ -1198,6 +1259,12 @@ async function renderAlbum(args = {}) {
 // 全画面で見るときの大きな画像（そのまま保存した写真は写真そのもの。飾った作品はフレームを付けて描く）
 async function renderWorkImage(studio, work) {
   if (work.kind === "video") return null;
+  if (work.virtual === "seichi") {
+    if (!work.seichiPhoto?.blob) return null;
+    const image = h("img", { src: objectUrl(work.seichiPhoto.blob), alt: work.placeName || "聖地巡礼の写真", decoding: "async" });
+    await image.decode?.().catch(() => {});
+    return image;
+  }
   if (work.kind === "plain") {
     const photo = await studio.getPhoto(work.photoIds[0]);
     if (!photo?.blob) return null;
@@ -1220,6 +1287,19 @@ async function renderWorkImage(studio, work) {
   }
 }
 
+// 【v440 uxfix R-10】アルバムの名前の字数（保存のときと同じ数え方：前後の空白を除いた長さ）
+function albumNameLength(value) {
+  return String(value ?? "").trim().length;
+}
+function updateNameCount(input, counter, button) {
+  const length = albumNameLength(input.value);
+  const over = length > ALBUM_NAME_MAX;
+  counter.textContent = over ? `${length - ALBUM_NAME_MAX}字多すぎます（${ALBUM_NAME_MAX}字まで）` : `あと${ALBUM_NAME_MAX - length}字（${ALBUM_NAME_MAX}字まで）`;
+  counter.classList.toggle("is-over", over);
+  input.setAttribute("aria-invalid", over ? "true" : "false");
+  button.disabled = over;
+}
+
 // アルバムの整理：作る・名前を変える・並べ替える・消す（【v440】並べ替え・作ったらそのアルバムを開く。
 // 消せるのは自分で作ったアルバムだけ。中の作品は消さない：ほかのアルバムにも入っていればそのまま、どこにも無ければ「その他」へ）
 // options.onChange({ added?, deleted? })：アルバムの一覧を描き直す（無ければ画面ごと描き直す）
@@ -1230,8 +1310,31 @@ async function renderAlbumManager(slot, { onChange = null } = {}) {
     else render();
   };
   const message = h("p", { class: "ps-status", role: "status", id: "ps-album-manage-message" });
-  const nameInput = h("input", { type: "text", id: "ps-album-new-name", maxlength: "20", placeholder: "新しいアルバムの名前（例：ツアーファイナル）" });
+  // 【v440 uxfix R-10】名前は ALBUM_NAME_MAX 字まで。黙って切らない：残りの字数を出し、多すぎるときは［作る］［保存］を押せなくする
+  const nameInput = h("input", { type: "text", id: "ps-album-new-name", placeholder: "新しいアルバムの名前（例：ツアーファイナル）", "aria-describedby": "ps-album-new-name-count" });
+  const nameCount = h("small", { class: "ps-name-count", id: "ps-album-new-name-count", "aria-live": "polite" });
   const list = h("div", { class: "ps-album-manage-list", id: "ps-album-manage-list" });
+  const addButton = h("button", {
+    type: "button",
+    class: "pfe-chip",
+    id: "ps-album-new-add",
+    text: "作る",
+    onclick: async () => {
+      if (albumNameLength(nameInput.value) > ALBUM_NAME_MAX) return;
+      try {
+        const album = await studio.addAlbum(nameInput.value);
+        nameInput.value = "";
+        updateNameCount(nameInput, nameCount, addButton);
+        message.textContent = `アルバム「${album.name}」を作りました。［選ぶ］→［アルバムへ］で写真・動画を入れられます。`;
+        await draw();
+        await changed({ added: album.albumId });
+      } catch (error) {
+        message.textContent = studioStoreErrorText(error);
+      }
+    },
+  });
+  nameInput.addEventListener("input", () => updateNameCount(nameInput, nameCount, addButton));
+  updateNameCount(nameInput, nameCount, addButton);
   const draw = async () => {
     const albums = await studio.listAlbums();
     const counts = new Map(await Promise.all(albums.map(async (album) => [album.albumId, await studio.countWorksInAlbum(album.albumId)])));
@@ -1250,72 +1353,119 @@ async function renderAlbumManager(slot, { onChange = null } = {}) {
         message.textContent = studioStoreErrorText(error);
       }
     };
+    // 【v440 uxfix R-17】1つのアルバムは1行（↑↓・名前と件数・✎ 名前を変える・消す）。名前の欄と［保存］は ✎ を押したときだけ出す
+    const renameBox = (album, row, opener) => {
+      const input = h("input", { type: "text", value: album.name, "aria-label": `${album.name}の新しい名前`, dataset: { albumId: album.albumId }, "aria-describedby": `ps-album-rename-count-${album.albumId}` });
+      const count = h("small", { class: "ps-name-count", id: `ps-album-rename-count-${album.albumId}`, "aria-live": "polite" });
+      const close = () => {
+        box.remove();
+        opener.setAttribute("aria-expanded", "false");
+        opener.focus();
+      };
+      const save = h("button", {
+        type: "button",
+        class: "pfe-chip",
+        text: "保存",
+        dataset: { renameAlbum: album.albumId },
+        onclick: async () => {
+          if (albumNameLength(input.value) > ALBUM_NAME_MAX) return;
+          try {
+            await studio.renameAlbum(album.albumId, input.value);
+            message.textContent = "名前を変えました。";
+            await draw();
+            await changed({});
+          } catch (error) {
+            message.textContent = studioStoreErrorText(error);
+          }
+        },
+      });
+      input.addEventListener("input", () => updateNameCount(input, count, save));
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") save.click();
+        if (event.key === "Escape") close();
+      });
+      const box = h("div", { class: "ps-album-row ps-album-rename", dataset: { renameFor: album.albumId } }, input, save, h("button", { type: "button", class: "ps-text-button", text: "やめる", onclick: close }), count);
+      updateNameCount(input, count, save);
+      return box;
+    };
     list.replaceChildren(
       ...albums.map((album, index) => {
-        const input = h("input", { type: "text", maxlength: "20", value: album.name, "aria-label": `${album.name}の名前`, dataset: { albumId: album.albumId } });
-        return h(
-          "div",
-          { class: "ps-album-row", dataset: { albumId: album.albumId } },
-          h("span", { class: "ps-album-row-order" }, h("button", { type: "button", class: "ps-icon-chip", "aria-label": `${album.name}を上へ`, dataset: { move: "up" }, disabled: index === 0, text: "↑", onclick: () => move(index, -1) }), h("button", { type: "button", class: "ps-icon-chip", "aria-label": `${album.name}を下へ`, dataset: { move: "down" }, disabled: index === albums.length - 1, text: "↓", onclick: () => move(index, 1) })),
-          input,
-          h("small", { class: "ps-album-row-count", text: `${counts.get(album.albumId) ?? 0}件` }),
-          h("button", {
+        const row = h("div", { class: "ps-album-row ps-album-row--line", dataset: { albumId: album.albumId } });
+        const edit = h(
+          "button",
+          {
             type: "button",
-            class: "pfe-chip",
-            text: "名前を保存",
-            dataset: { renameAlbum: album.albumId },
-            onclick: async () => {
-              try {
-                await studio.renameAlbum(album.albumId, input.value);
-                message.textContent = "名前を変えました。";
-                await changed({});
-              } catch (error) {
-                message.textContent = studioStoreErrorText(error);
+            class: "ps-icon-chip ps-album-row-edit",
+            "aria-label": `${album.name}の名前を変える`,
+            "aria-expanded": "false",
+            dataset: { renameOpen: album.albumId },
+            onclick: () => {
+              const open = list.querySelector(`[data-rename-for="${CSS.escape(album.albumId)}"]`);
+              if (open) {
+                open.remove();
+                edit.setAttribute("aria-expanded", "false");
+                return;
               }
+              const box = renameBox(album, row, edit);
+              row.after(box);
+              edit.setAttribute("aria-expanded", "true");
+              box.querySelector("input")?.focus();
             },
-          }),
+          },
+          lineIcon(ICONS.edit),
+        );
+        put(
+          row,
+          h("span", { class: "ps-album-row-order" }, h("button", { type: "button", class: "ps-icon-chip", "aria-label": `${album.name}を上へ`, dataset: { move: "up" }, disabled: index === 0, text: "↑", onclick: () => move(index, -1) }), h("button", { type: "button", class: "ps-icon-chip", "aria-label": `${album.name}を下へ`, dataset: { move: "down" }, disabled: index === albums.length - 1, text: "↓", onclick: () => move(index, 1) })),
+          h("span", { class: "ps-album-row-name" }, h("b", { text: album.name }), h("small", { class: "ps-album-row-count", text: `${counts.get(album.albumId) ?? 0}件` })),
+          edit,
           album.builtIn
             ? null
-            : h("button", {
-                type: "button",
-                class: "pfe-chip ps-chip-danger",
-                text: "消す",
-                dataset: { deleteAlbum: album.albumId },
-                onclick: async (event) => {
-                  document.getElementById("ps-album-delete-confirm")?.remove();
-                  const count = counts.get(album.albumId) ?? 0;
-                  const confirmBox = h(
-                    "div",
-                    { class: "ps-confirm ps-confirm--inline", id: "ps-album-delete-confirm" },
-                    h("p", { class: "ps-confirm-title", text: `アルバム「${album.name}」を消しますか？` }),
-                    h("p", { class: "ps-confirm-text", text: count > 0 ? `中の写真・動画 ${count}件は消しません（ほかのアルバムにも入っているものはそのまま、どこにも入っていないものは「その他」へ移します）。` : "中に写真・動画はありません。" }),
-                    h(
+            : h(
+                "button",
+                {
+                  type: "button",
+                  class: "ps-icon-chip ps-chip-danger ps-album-row-delete",
+                  "aria-label": `アルバム「${album.name}」を消す`,
+                  dataset: { deleteAlbum: album.albumId },
+                  onclick: () => {
+                    document.getElementById("ps-album-delete-confirm")?.remove();
+                    const count = counts.get(album.albumId) ?? 0;
+                    const confirmBox = h(
                       "div",
-                      { class: "ps-confirm-buttons" },
-                      h("button", {
-                        type: "button",
-                        class: "ps-button ps-button--danger",
-                        id: "ps-album-delete-yes",
-                        text: "アルバムを消す",
-                        onclick: async () => {
-                          try {
-                            const moved = await studio.deleteAlbum(album.albumId);
-                            if (ui.albumFilter === album.albumId) ui.albumFilter = "all";
-                            message.textContent = `アルバムを消しました（「その他」へ移したもの ${moved}件）。写真・動画は消していません。`;
-                            await draw();
-                            await changed({ deleted: album.albumId });
-                          } catch (error) {
-                            message.textContent = studioStoreErrorText(error);
-                          }
-                        },
-                      }),
-                      h("button", { type: "button", class: "ps-button ps-button--ghost", text: "やめる", onclick: () => confirmBox.remove() }),
-                    ),
-                  );
-                  event.target.closest(".ps-album-row").after(confirmBox);
+                      { class: "ps-confirm ps-confirm--inline", id: "ps-album-delete-confirm" },
+                      h("p", { class: "ps-confirm-title", text: `アルバム「${album.name}」を消しますか？` }),
+                      h("p", { class: "ps-confirm-text", text: count > 0 ? `中の写真・動画 ${count}件は消しません（ほかのアルバムにも入っているものはそのまま、どこにも入っていないものは「その他」へ移します）。` : "中に写真・動画はありません。" }),
+                      h(
+                        "div",
+                        { class: "ps-confirm-buttons" },
+                        h("button", {
+                          type: "button",
+                          class: "ps-button ps-button--danger",
+                          id: "ps-album-delete-yes",
+                          text: "アルバムを消す",
+                          onclick: async () => {
+                            try {
+                              const moved = await studio.deleteAlbum(album.albumId);
+                              if (ui.albumFilter === album.albumId) ui.albumFilter = "all";
+                              message.textContent = `アルバムを消しました（「その他」へ移したもの ${moved}件）。写真・動画は消していません。`;
+                              await draw();
+                              await changed({ deleted: album.albumId });
+                            } catch (error) {
+                              message.textContent = studioStoreErrorText(error);
+                            }
+                          },
+                        }),
+                        h("button", { type: "button", class: "ps-button ps-button--ghost", text: "やめる", onclick: () => confirmBox.remove() }),
+                      ),
+                    );
+                    row.after(confirmBox);
+                  },
                 },
-              }),
+                lineIcon(ICONS.trash),
+              ),
         );
+        return row;
       }),
     );
   };
@@ -1325,31 +1475,10 @@ async function renderAlbumManager(slot, { onChange = null } = {}) {
       "div",
       { class: "ps-save-panel ps-album-manager", id: "ps-album-manager" },
       h("div", { class: "ps-album-manager-head" }, h("p", { class: "px-title", text: "アルバムを作る・整理する" }), h("button", { type: "button", class: "ps-text-button", id: "ps-album-manage-close", text: "閉じる", onclick: () => slot.replaceChildren() })),
-      h(
-        "div",
-        { class: "ps-album-row ps-album-row--new" },
-        nameInput,
-        h("button", {
-          type: "button",
-          class: "pfe-chip",
-          id: "ps-album-new-add",
-          text: "作る",
-          onclick: async () => {
-            try {
-              const album = await studio.addAlbum(nameInput.value);
-              nameInput.value = "";
-              message.textContent = `アルバム「${album.name}」を作りました。［選ぶ］→［アルバムへ］で写真・動画を入れられます。`;
-              await draw();
-              await changed({ added: album.albumId });
-            } catch (error) {
-              message.textContent = studioStoreErrorText(error);
-            }
-          },
-        }),
-      ),
+      h("div", { class: "ps-album-row ps-album-row--new" }, nameInput, addButton, nameCount),
       message,
       list,
-      h("p", { class: "ps-note", text: "初めからあるアルバム（ライブ・イベント・グッズ・聖地巡礼・その他）は、名前と並びだけ変えられます。1枚の写真を複数のアルバムに入れても、写真はコピーしません。" }),
+      h("p", { class: "ps-note", text: "↑↓で並べ替え、✎で名前を変えられます。初めからあるアルバム（ライブ・イベント・グッズ・聖地巡礼・その他）は消せません。1枚の写真を複数のアルバムに入れても、写真はコピーしません。" }),
     ),
   );
 }
@@ -1369,7 +1498,7 @@ async function renderBackup() {
     return;
   }
   if (!stillCurrent(token)) return;
-  const totalBytes = plan.parts.reduce((sum, part) => sum + part.bytes, 0);
+  let totalBytes = plan.parts.reduce((sum, part) => sum + part.bytes, 0);
   const partList = h("div", { class: "ps-backup-parts", id: "ps-backup-parts" });
   const exportStatus = h("p", { class: "ps-status", role: "status", id: "ps-backup-export-status" });
   // 1つのファイル：［作る］（中身を確かめながらつなぐ）→［保存する］（iPhone は共有シート。押してすぐ開くように、作ってから押す）
@@ -1441,6 +1570,7 @@ async function renderBackup() {
     }
     if (zipFiles.length === 0) {
       restoreStatus.replaceChildren(...results);
+      await refreshExport();
       return;
     }
     const inspected = await zip.inspectZipBackups(zipFiles, studio);
@@ -1478,22 +1608,22 @@ async function renderBackup() {
         result.stopped = true;
       }
       const retry = h("button", { type: "button", class: "ps-button ps-button--small", id: "ps-backup-restore-retry", text: "もう一度戻す（まだ入っていない分だけ）", onclick: () => restoreInput.click() });
-      restoreStatus.replaceChildren(
+      setChildren(restoreStatus,
         ...results,
         h("p", { class: `ps-status ${result.failed.length > 0 || result.stopped ? "is-error" : "is-ok"}`, id: "ps-backup-restored", text: `戻しました：作品 ${result.worksAdded}件・写真 ${result.photosAdded}枚・動画 ${result.videosAdded}本${result.albumsAdded ? `・アルバム ${result.albumsAdded}` : ""}${result.storiesAdded ? `・ストーリー ${result.storiesAdded}` : ""}。${result.stopped ? "端末の空きが足りないため途中で止めました（戻せた分は残っています）。" : ""}` }),
         result.failed.length > 0 ? h("ul", { class: "ps-import-failed", id: "ps-backup-restore-failed" }, result.failed.slice(0, 20).map((item) => h("li", { text: `${item.name}：${item.reason}` }))) : null,
         result.failed.length > 0 || result.stopped ? h("p", { class: "ps-note", text: "空きを作ってから、同じファイルをもう一度選ぶと、まだ入っていない分だけが入ります。" }) : null,
         result.failed.length > 0 || result.stopped ? retry : null,
       );
+      if ((result.worksAdded ?? 0) > 0) await refreshExport();
     };
     go.addEventListener("click", runRestore);
     restoreStatus.replaceChildren(...results, summary);
   });
-  put(
-    content,
+  const exportSection = () =>
     h(
       "section",
-      { class: "ps-save-panel" },
+      { class: "ps-save-panel", id: "ps-backup-export" },
       h("p", { class: "px-title", text: "バックアップを作る（写真・動画・作品）" }),
       h("p", { class: "ps-note", id: "ps-backup-summary", text: plan.works === 0 ? "まだ作品がありません。" : `中身：作品 ${plan.works}件・写真 ${plan.photos}枚（約 ${formatSize(plan.photoBytes)}）・動画 ${plan.videos}本${plan.videos > 0 ? `（約 ${formatSize(plan.videoBytes)}）` : ""}。合計 約 ${formatSize(totalBytes)}。` }),
       plan.parts.length > 1 ? h("p", { class: "ps-notice", id: "ps-backup-split-note", text: `大きいので ${plan.parts.length}個のファイルに分けます（1つ ${formatSize(zip.PART_LIMIT_BYTES)} まで。どのファイルもそれだけで戻せます）。1つずつ作って保存してください。` }) : null,
@@ -1501,7 +1631,22 @@ async function renderBackup() {
       h("p", { class: "ps-note", text: "ファイル（.zip）は、端末のファイル・クラウドに残してください。写真・動画は、ファイルの中の photos・videos からも取り出せます。このアプリはどこにも送りません。" }),
       plan.works > 0 ? partList : null,
       exportStatus,
-    ),
+    );
+  // 【v440 uxfix R-14】戻したあと、上の「バックアップを作る」の中身（件数・ファイルの分け方）を数え直す（前は開き直すまで「まだ作品がありません。」のままだった）
+  const refreshExport = async () => {
+    try {
+      plan = await zip.planZipBackup(studio);
+    } catch {
+      return;
+    }
+    if (!stillCurrent(token)) return;
+    totalBytes = plan.parts.reduce((sum, part) => sum + part.bytes, 0);
+    partList.replaceChildren(...plan.parts.map(partRow));
+    content.querySelector("#ps-backup-export")?.replaceWith(exportSection());
+  };
+  put(
+    content,
+    exportSection(),
     h(
       "section",
       { class: "ps-save-panel" },
@@ -1978,7 +2123,7 @@ async function renderSeichiPick(args = {}) {
         },
       });
       if (!stillCurrent(token)) return;
-      message.replaceChildren(
+      setChildren(message,
         h("p", { class: `ps-status ${result.failed.length > 0 || result.unavailable ? "is-error" : "is-ok"}`, id: "ps-seichi-added", text: importer.importResultText(result) }),
         result.saved.length > 0 ? h("button", { type: "button", class: "ps-text-button", id: "ps-seichi-open-album", text: "思い出アルバムで見る", onclick: () => { ui.albumJustAdded = result.saved; ui.albumFilter = "just-added"; push("album", {}); } }) : null,
       );
@@ -1993,7 +2138,7 @@ async function renderSeichiPick(args = {}) {
   };
   put(
     content,
-    h("p", { class: "ps-note", text: "聖地巡礼で保存した写真です。押すと飾れます。［この場所の写真をアルバムへ］で、思い出アルバムにもそのまま入ります（聖地巡礼の写真はそのまま残ります。同じ写真は二重に入りません）。" }),
+    h("p", { class: "ps-note", text: "聖地巡礼で保存した写真です。押すと飾れます。思い出アルバムの「聖地巡礼」にも、そのまま並んでいます（見るだけ）。［この場所の写真をアルバムへ］で写すと、お気に入りやほかのアルバムにも入れて整理できます（聖地巡礼の写真はそのまま残ります。同じ写真は二重に並びません）。" }),
     message,
     photos.length === 0
       ? h("p", { class: "ps-empty", text: "聖地巡礼で保存した写真はまだありません。" })

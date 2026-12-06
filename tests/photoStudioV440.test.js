@@ -250,7 +250,7 @@ async function runScreenTests() {
     openPhotoStudioScreen("top", {}, { from: "start" });
     const homeAlbum = q("#ps-home-album");
     const showcase = q("#ps-showcase");
-    assertEqual([Boolean(homeAlbum), Boolean(homeAlbum && showcase && homeAlbum.compareDocumentPosition(showcase) & Node.DOCUMENT_POSITION_FOLLOWING), q("#ps-home-add-files")?.multiple, qa(".ps-main").length], [true, true, true, 3], "ホーム：アルバムの帯（まとめて追加つき）は大きな見本より上。見本・主な3つの操作はそのまま");
+    assertEqual([Boolean(homeAlbum), Boolean(homeAlbum && showcase && homeAlbum.compareDocumentPosition(showcase) & Node.DOCUMENT_POSITION_FOLLOWING), q("#ps-home-add-files")?.multiple, qa(".ps-main").length], [true, true, true, 2], "ホーム：アルバムの帯（まとめて追加つき）は大きな見本より上。見本・作る・撮るはそのまま（アルバムの入口は帯の1つだけ）");
     // ホームの［まとめて追加］→ 選ぶだけで追加 → すぐ「今回追加」の一覧
     const addHome = q("#ps-home-add-files");
     const transfer = new DataTransfer();
@@ -281,8 +281,9 @@ async function runScreenTests() {
     q('#ps-album-chips [data-album="all"]').click();
     assertEqual([tiles().some((tile) => tile.querySelector(".ps-work-caption")), elements.content.querySelectorAll("#ps-album-grid video").length], [false, 0], "一覧：カードに長い文字を付けない・一覧では動画を読まない");
     // 日ごと：撮影日と保存日を分ける
-    const sections = qa("#ps-album-grid .ps-album-section");
-    assertEqual([sections.some((section) => section.dataset.group.startsWith("s:") && section.textContent.includes("保存した日")), sections.some((section) => section.dataset.group === "d:2025-09-07")], [true, true], "一覧：日ごと（撮影日と保存した日を分ける）");
+    // 【v440 uxfix R-11】日ごと：年の見出しの中に日のまとまり（data-group は日のまとまりに付く。保存した日の年は分ける）
+    const sections = qa("#ps-album-grid [data-group]");
+    assertEqual([sections.some((section) => section.dataset.group.startsWith("ys:") && section.textContent.includes("保存した日")), sections.some((section) => section.dataset.group === "d:2025-09-07")], [true, true], "一覧：日ごと（撮影日と保存した日を分ける）");
     assertEqual([workDaySource({ takenAt: "2025-01-01T10:00" }), workDaySource({ date: "2025-01-02" }), workDaySource({ createdAt: 1 })], ["taken", "user", "saved"], "日付の出どころ");
     assertEqual([matchesKind({ kind: "video" }, "photo"), matchesKind({ kind: "frame" }, "photo"), matchesKind({ favorite: true }, "fav")], [false, true, true], "種類の見分け");
     // 3列 → 2列（覚える）

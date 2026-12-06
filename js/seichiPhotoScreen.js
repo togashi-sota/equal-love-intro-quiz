@@ -87,15 +87,20 @@ function externalLink(url, text) {
 }
 
 // 写真を選ぶボタン（<label> の中に <input type="file">。iPhone で確実にファイル選択・カメラが開くように、label を押す形にする）
-function fileButton(text, { capture = false, accept = "image/*", className = "seichi-button seichi-button--ghost seichi-button--small", onFile, id = null, icon = null }) {
-  const input = h("input", { type: "file", accept, class: "seichi-file-input", capture: capture ? "environment" : null, id, "aria-label": text });
+// 【v440 uxfix R-02】onFiles を渡すと複数を選べる（この場所のアルバムの［写真を追加］）
+function fileButton(text, { capture = false, accept = "image/*", className = "seichi-button seichi-button--ghost seichi-button--small", onFile, onFiles = null, id = null, icon = null }) {
+  const input = h("input", { type: "file", accept, class: "seichi-file-input", capture: capture ? "environment" : null, multiple: Boolean(onFiles), id, "aria-label": text });
   input.addEventListener("change", () => {
-    const file = input.files?.[0] ?? null;
+    const files = [...(input.files ?? [])];
     input.value = ""; // 同じファイルをもう一度選んでも change が来るように
-    if (file) onFile(file);
+    if (onFiles && files.length > 0) onFiles(files);
+    else if (files[0]) onFile(files[0]);
   });
   return h("label", { class: `${className} seichi-file-button` }, icon ? iconSvg(icon, "seichi-button-icon") : null, text, input);
 }
+
+// 【v440 uxfix R-02】この場所のアルバムの［写真を追加］で一度に選べる枚数（1枚ずつ読み込むが、確認の絵を出すので多すぎないように）
+const SPOT_ALBUM_ADD_MAX = 20;
 
 // ---- 状態（この画面の中だけ） ----
 const ui = {
@@ -1684,6 +1689,7 @@ function renderCompareSave() {
 
 // ---- 保存のフォーム（写真再現・アルバムの［写真を追加］で同じものを使う） ----
 function buildSaveForm({ spotId, images, title, onSaved }) {
+  const list = Array.isArray(images) ? images : [images];
   const visits = ui.seichiStore.visitsOf(spotId);
   const today = todayInJapan();
   const form = h("div", { class: "seichi-photo-save", role: "group", "aria-label": title });
@@ -1720,9 +1726,24 @@ function buildSaveForm({ spotId, images, title, onSaved }) {
           const visit = ui.seichiStore.addVisit(spotId, { date: date.value, method: "manual" });
           visitId = visit?.visitId ?? null;
         }
-        const record = await store.add({ spotId, visitId, date: date.value || today, memo: memo.value }, images);
+        // 1枚ずつ保存（途中で失敗したら、保存できた枚数を言って止める）
+        let record = null;
+        let saved = 0;
+        try {
+          for (const item of list) {
+            record = await store.add({ spotId, visitId, date: date.value || today, memo: memo.value }, item);
+            saved += 1;
+          }
+        } catch (error) {
+          if (saved === 0) throw error;
+          status.className = "seichi-inline-message is-warn";
+          status.textContent = `${saved}枚を保存しました。残りの ${list.length - saved}枚は保存できませんでした（${photoStoreErrorText(error)}）`;
+          onSaved?.(record);
+          return;
+        }
         status.className = "seichi-inline-message is-ok";
-        status.textContent = "アルバムに保存しました（この端末だけ）。";
+        // 【v440 uxfix R-02】推しフォトスタジオの思い出アルバム（「聖地巡礼」）にも、そのまま出る（写さない）
+        status.textContent = `${list.length > 1 ? `${list.length}枚を` : ""}アルバムに保存しました（この端末だけ）。推しフォトスタジオの思い出アルバムにも出ます。`;
         onSaved?.(record);
       } catch (error) {
         button.disabled = false;
@@ -1731,7 +1752,7 @@ function buildSaveForm({ spotId, images, title, onSaved }) {
         // 【v438 再テスト N-1】失敗の文と［スマホに保存］は保存のボタンの下（小さい画面では画面の外）に出るので、見える所まで動かす
         const reveal = (element) => element?.scrollIntoView?.({ block: "center", behavior: "smooth" });
         if (error?.code === "unavailable") {
-          import("./photoExport.js").then((m) => reveal(m.attachPhoneSaveFallback(status, images.blob, "seichi-photo-save-fallback") ?? status)); // 【v438 I-22・uxfix-other】この画面では保存できないとき、スマホへ渡すボタン（共通の部品）
+          import("./photoExport.js").then((m) => reveal(m.attachPhoneSaveFallback(status, list[0].blob, "seichi-photo-save-fallback") ?? status)); // 【v438 I-22・uxfix-other】この画面では保存できないとき、スマホへ渡すボタン（共通の部品）
         } else {
           reveal(status);
         }
@@ -1887,19 +1908,41 @@ async function renderAlbum(args) {
   // この場所に写真を足す
   if (spotId) {
     const addBox = h("div", { class: "seichi-album-add", id: "seichi-album-add" });
-    const showForm = async (file) => {
+    const showForm = async (file) => showFormMany([file]);
+    // 【v440 uxfix R-02】複数を選んだとき：1枚ずつ読み込んで（大きな画像は1枚ずつ）、まとめて1つのフォームで保存。一度に SPOT_ALBUM_ADD_MAX 枚まで
+    const showFormMany = async (files) => {
       ui.ctx.playClickSound?.();
-      addBox.replaceChildren(h("p", { class: "seichi-inline-message", role: "status", text: "写真を読み込んでいます…" }));
-      try {
-        const images = await processPhotoFile(file);
+      const chosen = files.slice(0, SPOT_ALBUM_ADD_MAX);
+      const progress = h("p", { class: "seichi-inline-message", role: "status", text: "写真を読み込んでいます…" });
+      addBox.replaceChildren(progress);
+      const list = [];
+      const failed = [];
+      for (const [index, file] of chosen.entries()) {
+        if (chosen.length > 1) progress.textContent = `写真を読み込んでいます…（${index + 1}／${chosen.length}）`;
+        try {
+          list.push(await processPhotoFile(file));
+        } catch (error) {
+          failed.push(`${file.name || `${index + 1}枚目`}：${photoErrorText(error)}`);
+        }
         if (!addBox.isConnected) return;
-        addBox.replaceChildren(
-          h("img", { class: "seichi-album-add-preview", src: objectUrl(images.blob), alt: "追加する写真" }),
-          buildSaveForm({ spotId, images, title: "この写真をアルバムに保存", onSaved: () => setTimeout(() => renderTop(), 600) }),
-        );
-      } catch (error) {
-        addBox.replaceChildren(h("p", { class: "seichi-inline-message is-warn", text: photoErrorText(error) }));
       }
+      if (list.length === 0) {
+        addBox.replaceChildren(h("p", { class: "seichi-inline-message is-warn", text: failed[0] ?? "写真を読み込めませんでした。" }));
+        return;
+      }
+      const notes = [
+        files.length > chosen.length ? `一度に追加できるのは ${SPOT_ALBUM_ADD_MAX}枚までです（残りの ${files.length - chosen.length}枚は、もう一度選んでください）。` : "",
+        failed.length > 0 ? `読み込めなかった写真：${failed.join("／")}` : "",
+      ].filter(Boolean);
+      addBox.replaceChildren();
+      put(
+        addBox,
+        list.length === 1
+          ? h("img", { class: "seichi-album-add-preview", src: objectUrl(list[0].blob), alt: "追加する写真" })
+          : h("div", { class: "seichi-album-add-strip", id: "seichi-album-add-strip" }, list.map((images, index) => h("img", { src: objectUrl(images.thumb ?? images.blob), alt: `追加する写真 ${index + 1}` }))),
+        notes.map((text) => h("p", { class: "seichi-note", text })),
+        buildSaveForm({ spotId, images: list.length === 1 ? list[0] : list, title: list.length === 1 ? "この写真をアルバムに保存" : `${list.length}枚をアルバムに保存`, onSaved: () => setTimeout(() => renderTop(), 600) }),
+      );
     };
     put(
       content,
@@ -1907,7 +1950,7 @@ async function renderAlbum(args) {
         "div",
         { class: "seichi-inline-actions" },
         fileButton("カメラで撮る", { capture: true, className: "seichi-button seichi-button--small", id: "seichi-album-camera", onFile: showForm }),
-        fileButton("写真を追加", { id: "seichi-album-file", onFile: showForm }),
+        fileButton("写真を追加", { id: "seichi-album-file", onFile: showForm, onFiles: showFormMany }),
         h("button", { class: "seichi-button seichi-button--ghost seichi-button--small", type: "button", text: "参考写真と比べる", onclick: () => pushMode("compare", { spotId }) }),
       ),
       addBox,

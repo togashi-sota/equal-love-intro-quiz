@@ -1986,6 +1986,18 @@
   object-fit: contain;
   align-self: flex-start;
 }
+/* 【v440 uxfix R-02】この場所のアルバムに複数を追加するときの確認（小さな絵を横に並べる） */
+.seichi-album-add-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.seichi-album-add-strip img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  object-fit: cover;
+}
 
 /* ---- 写真1枚 ---- */
 .seichi-viewer-frame {
