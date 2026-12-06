@@ -317,7 +317,9 @@ async function runPrivacyTests() {
   assertEqual(isBackupWorthyLogicalKey(QA_VOICE_CONSENT_KEY.replace(/^equalLoveIntroQuiz\./, "")), false, "マイク入力：同意の印は、バックアップ（Firebase）の対象にならない（端末の中だけ）");
   const source = await (await fetch("js/qaVoiceInput.js")).text();
   const code = source.split("\n").filter((line) => !line.trim().startsWith("//")).join("\n");
-  assertEqual(/^\s*import\s/m.test(code), false, "マイク入力：ほかのファイルを読まない（答えのエンジン・音楽・Firebase と別の仕組み）");
+  // 【v441】読んでよいのは、許可の状態を確かめるだけの js/permissionMemory.js だけ（答えのエンジン・音楽・Firebase とは別のまま）
+  const imports = code.split("\n").filter((line) => /^\s*import\s/.test(line));
+  assertEqual(imports.every((line) => line.includes('from "./permissionMemory.js"')), true, "マイク入力：ほかのファイルを読まない（読むのは許可の状態の部品 permissionMemory.js だけ。答えのエンジン・音楽・Firebase と別の仕組み）");
   assertEqual(["continuousPlay", "continuous-play-audio", "notifyPlaybackStarting", "registerPlaybackStopper", "audioSession", "playbackCoordinator", "MediaRecorder", "getUserMedia", "fetch(", "firebase", "XMLHttpRequest", "sendBeacon", "indexedDB"].filter((word) => code.includes(word)), [], "マイク入力：録音・送信・音楽のコード（playbackCoordinator・audioSession・#continuous-play-audio）を使わない");
   assertEqual(code.includes("requestSubmit") || /\.submit\(\)/.test(code), false, "マイク入力：自分で質問を送らない（自動送信しない）");
   assertEqual(QA_DISCLAIMER.includes("声の扱い") && QA_DISCLAIMER.includes("外に送らず"), true, "マイク入力：画面の説明に「声の扱いは使う前に説明する」");
