@@ -1344,7 +1344,7 @@ function renderMemberView(body) {
       "div",
       { class: "seichi-member-hero", style: member.color ? `--member-color:${member.color}` : null },
       h("i", { class: "seichi-member-dot seichi-member-dot--large", "aria-hidden": "true" }),
-      h("div", {}, h("h3", { class: "seichi-member-title", text: `${member.name}の聖地` }), h("p", { class: "seichi-note", text: `本人が出ている MV・番組・投稿などで、${member.count}か所${member.graduated ? "（卒業メンバー）" : ""}` })),
+      h("div", {}, h("h3", { class: "seichi-member-title", text: `${member.name}の聖地` }), h("p", { class: "seichi-note" }, "本人が出ている MV・番組・投稿などで、", h("span", { class: "seichi-keep-together", text: `${member.count}か所` }), member.graduated ? "（卒業メンバー）" : "")),
     ),
     filterBanner({ where: "list" }),
     h(
@@ -3120,6 +3120,14 @@ function openMvSong(workId, songId) {
   setSearchView("mvSong");
 }
 
+// 【v440】「確認日：2026年12月3日」の日付を途中で折らない（「…12月3／日」にしない）。日付の所だけ折り返さない span にする
+function keepDateTogether(text) {
+  return String(text)
+    .split(/(確認日：\d{4}年\d{1,2}月\d{1,2}日)/)
+    .filter(Boolean)
+    .map((part) => (/^確認日：/.test(part) ? h("span", { class: "seichi-keep-together", text: part }) : part));
+}
+
 // 調べた状況（MV の調査の状況。台帳の note・確かめた日）。撮影地がまだの曲で出す
 function researchStatus(row, { full = false } = {}) {
   const parts = [];
@@ -3261,7 +3269,7 @@ function renderMvSongView(body) {
   );
   // 調べた状況（台帳）。撮影地がまだの曲、または台帳にメモがある曲
   if (row.locations.length === 0 || row.ledger?.note) {
-    put(body, h("div", { class: "seichi-research-status", id: "seichi-research-status" }, h("p", { class: "seichi-research-status-title", text: "MV の調査の状況" }), h("p", { text: researchStatus(row, { full: true }) || "まだ調べていません" })));
+    put(body, h("div", { class: "seichi-research-status", id: "seichi-research-status" }, h("p", { class: "seichi-research-status-title", text: "MV の調査の状況" }), h("p", {}, ...keepDateTogether(researchStatus(row, { full: true }) || "まだ調べていません"))));
   }
   if (row.locations.length > 0) {
     put(body, h("h4", { class: "seichi-subhead", text: "シーン（場面と撮影地）" }));

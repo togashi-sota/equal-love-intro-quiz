@@ -6277,3 +6277,9 @@
   margin: 2px 0 0;
   font-size: 0.76rem;
 }
+
+/* 【v440】日付など、途中で折ると読みにくいまとまり（「確認日：2026年12月3日」） */
+.seichi-keep-together {
+  display: inline-block;
+  white-space: nowrap;
+}
