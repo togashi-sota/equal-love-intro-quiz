@@ -89,14 +89,16 @@ export function evenSize(width, height, longEdge = MOVIE_LONG_EDGE) {
 }
 
 // ---- 並べ方を決める（画面に触れない。テストで確かめる） ----
-// items：[{ kind: "photo", seconds } ／ { kind: "video", duration }]
+// items：[{ kind: "photo", seconds } ／ { kind: "video", duration, limit? }]
 // 戻り値：{ segments: [{ index, kind, start, duration, clipped }], total, cut（入らなかった数） }
 export function planMovie(items, { maxSeconds = MOVIE_MAX_SECONDS } = {}) {
   const segments = [];
   let start = 0;
   let cut = 0;
   items.forEach((item, index) => {
-    const want = item.kind === "video" ? Math.max(0, Number(item.duration) || 0) : Math.min(10, Math.max(1, Number(item.seconds) || 4));
+    // 【v440】動画は limit（秒）があれば、その長さまで（思い出動画の「おすすめの構成」で長い動画を短く使う）
+    const limit = Number(item.limit) > 0 ? Number(item.limit) : Infinity;
+    const want = item.kind === "video" ? Math.min(limit, Math.max(0, Number(item.duration) || 0)) : Math.min(10, Math.max(1, Number(item.seconds) || 4));
     if (want <= 0) {
       cut += 1;
       return;
@@ -171,7 +173,7 @@ export function framedVideoSize(settings, videoWidth, videoHeight) {
 }
 
 // ---- 作る ----
-// sources：[{ kind: "photo", seconds, render(canvas) → 描いた canvas（作品の絵） } ／ { kind: "video", blob, settings, label }]
+// sources：[{ kind: "photo", seconds, render(canvas) → 描いた canvas（作品の絵）, fadeIn? } ／ { kind: "video", blob, settings, label, limit?, createPainter?(videoWidth, videoHeight) }]
 // 戻り値：{ blob, duration, width, height, audio（音が入ったか）, frames, skipped: [label], clipped（短くしたか）, ms }
 export async function buildMovie(sources, { width, height, withAudio = true, signal = null, onProgress = () => {}, loadMuxer = () => import(MUXER_URL), loadVideo, env = globalThis, doc = globalThis.document } = {}) {
   const started = performance.now();
@@ -269,19 +271,27 @@ export async function buildMovie(sources, { width, height, withAudio = true, sig
       if (item.kind === "photo") {
         const picture = await item.render();
         try {
-          clear();
           const rect = containRect(picture.width, picture.height, width, height);
-          ctx.drawImage(picture, rect.x, rect.y, rect.w, rect.h);
+          // 【v440】fadeIn（秒）：前の場面の背景から、少しずつ浮かび上がらせる（思い出動画の「簡単な切り替え」）
+          const fadeFrames = Math.max(0, Math.round((Number(item.fadeIn) || 0) * MOVIE_FPS));
+          const drawPicture = (alpha) => {
+            clear();
+            ctx.globalAlpha = alpha;
+            ctx.drawImage(picture, rect.x, rect.y, rect.w, rect.h);
+            ctx.globalAlpha = 1;
+          };
+          drawPicture(fadeFrames > 0 ? 1 / (fadeFrames + 1) : 1);
+          const count = Math.max(1, Math.round(segment.duration * MOVIE_FPS));
+          for (let i = 0; i < count; i += 1) {
+            if (i > 0 && i <= fadeFrames) drawPicture(Math.min(1, (i + 1) / (fadeFrames + 1)));
+            emit(segment.start + i / MOVIE_FPS);
+            if (i % 15 === 14) {
+              await drain();
+              throwIfAborted();
+            }
+          }
         } finally {
           releaseFrameCanvas(picture);
-        }
-        const count = Math.max(1, Math.round(segment.duration * MOVIE_FPS));
-        for (let i = 0; i < count; i += 1) {
-          emit(segment.start + i / MOVIE_FPS);
-          if (i % 15 === 14) {
-            await drain();
-            throwIfAborted();
-          }
         }
       } else {
         await paintVideoSegment(item, segment, { ctx, width, height, emit, drain, clear, throwIfAborted, onProgress: (t) => onProgress({ done: segment.start + t, total: plan.total }) });
@@ -315,7 +325,11 @@ async function paintVideoSegment(item, segment, { ctx, width, height, emit, drai
   const video = item.loaded.video;
   video.muted = true;
   video.controls = false;
-  const painter = createFramedVideoPainter({ settings: item.settings, videoWidth: item.loaded.width, videoHeight: item.loaded.height });
+  // 【v440】createPainter があればそれで描く（思い出動画：フレームの作品ではない、アルバムの動画そのもの）
+  const painter =
+    typeof item.createPainter === "function"
+      ? item.createPainter(item.loaded.width, item.loaded.height)
+      : createFramedVideoPainter({ settings: item.settings, videoWidth: item.loaded.width, videoHeight: item.loaded.height });
   const rect = containRect(painter.width, painter.height, width, height);
   const drawAt = (mediaTime) => {
     clear();

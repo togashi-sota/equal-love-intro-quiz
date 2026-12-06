@@ -1,0 +1,566 @@
+/* 思い出の再生（js/memoryPlayer.js。2026-12-06 v440 新設）：写真のスライドショー・動画の連続再生・写真と動画を混ぜた再生。
+   開いたときだけ読み込む。写真・動画が主役なので、操作は画面の下に小さくまとめ、背景は透けない暗い色にする。 */
+.modal-overlay.mp-player {
+  position: fixed;
+  inset: 0;
+  z-index: 95; /* 写真を大きく見る（.ps-viewer：90）の上からも開ける */
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  background: #0e0410;
+  color: #fff;
+  overscroll-behavior: contain;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.mp-top {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 6px;
+}
+.mp-titles {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.mp-title {
+  overflow: hidden;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mp-count {
+  font-size: 0.78rem;
+  font-weight: 700;
+  opacity: 0.8;
+}
+.mp-icon-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mp-icon-button[aria-pressed="true"] {
+  background: #ff4f96;
+}
+.mp-icon-button svg {
+  width: 22px;
+  height: 22px;
+}
+.mp-bars {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  gap: 3px;
+  padding: 0 12px;
+}
+.mp-bar {
+  flex: 1 1 0;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.28);
+}
+.mp-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #fff;
+}
+.mp-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none; /* 左右のスワイプはこの画面で受け取る（後ろの画面を動かさない） */
+}
+.mp-slide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+.mp-photo,
+.mp-video,
+.mp-slide canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.mp-photo {
+  animation: mp-fade 0.35s ease-out;
+}
+.mp-video {
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+@keyframes mp-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-photo {
+    animation: none;
+  }
+}
+/* ストーリーの作品（フレーム付き）：今までのストーリーと同じ大きさ */
+.mp-slide .pfe-canvas-wrap,
+.mp-slide .ps-story-canvas {
+  max-width: 100%;
+  max-height: 100%;
+}
+.mp-message {
+  max-width: 22em;
+  margin: 0;
+  padding: 0 16px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.6;
+  text-align: center;
+}
+/* 左右の端を押すと前へ・次へ（真ん中は操作の出し入れ） */
+.mp-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 24%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mp-zone--prev {
+  left: 0;
+}
+.mp-zone--next {
+  right: 0;
+}
+.mp-center {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 12px 22px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 79, 150, 0.92);
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+.mp-sound {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 50%;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #c2255c;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+.mp-caption {
+  min-height: 1.4em;
+  margin: 0;
+  padding: 6px 14px 0;
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mp-controls {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 12px 12px;
+}
+.mp-seek-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.mp-seek-row[hidden] {
+  display: none;
+}
+.mp-seek {
+  flex: 1 1 auto;
+  min-width: 0;
+  accent-color: #ff4f96;
+}
+.mp-volume {
+  flex: 0 1 90px;
+  min-width: 60px;
+  accent-color: #ff4f96;
+}
+.mp-volume[hidden] {
+  display: none;
+}
+.mp-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.mp-buttons .mp-play {
+  width: 56px;
+  height: 56px;
+  background: #ff4f96;
+  font-size: 1.3rem;
+}
+/* 細かい設定（閉じておく。押したときだけ出す） */
+.mp-sheet {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: 72%;
+  overflow-y: auto;
+  padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-radius: 18px 18px 0 0;
+  background: #fff;
+  color: #3a2433;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.mp-sheet[hidden] {
+  display: none;
+}
+.mp-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.mp-sheet-head b {
+  font-size: 1rem;
+}
+.mp-sheet-close {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1.5px solid #f2c6d9;
+  border-radius: 999px;
+  background: #fff;
+  color: #c2255c;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mp-field {
+  margin: 12px 0 0;
+}
+.mp-field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+.mp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mp-chip {
+  min-width: 56px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1.5px solid #f2c6d9;
+  border-radius: 999px;
+  background: #fff;
+  color: #c2255c;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mp-chip[aria-pressed="true"] {
+  border-color: #ff4f96;
+  background: #ff4f96;
+  color: #fff;
+}
+.mp-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.mp-check input {
+  width: 22px;
+  height: 22px;
+  accent-color: #ff4f96;
+}
+.mp-order {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mp-order li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 2px 4px 2px 10px;
+  border-radius: 10px;
+  background: #fff4f8;
+}
+.mp-order li[aria-current="true"] {
+  outline: 2px solid #ff4f96;
+}
+.mp-order-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.mp-order-move {
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid #f2c6d9;
+  border-radius: 10px;
+  background: #fff;
+  color: #c2255c;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mp-order-move:disabled {
+  opacity: 0.35;
+}
+.mp-note {
+  margin: 10px 0 0;
+  color: #7a5a6e;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+.mp-lab-button {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 14px;
+  border: 1.5px dashed #ff4f96;
+  border-radius: 999px;
+  background: #fff;
+  color: #c2255c;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+/* 最後まで見たとき */
+.mp-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.mp-end-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.mp-end-buttons button {
+  min-width: 120px;
+  min-height: 46px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 999px;
+  background: #ff4f96;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mp-end-buttons button + button {
+  background: rgba(255, 255, 255, 0.18);
+}
+/* 操作を隠した（写真・動画だけを見る） */
+.mp-player.is-bare .mp-top,
+.mp-player.is-bare .mp-controls,
+.mp-player.is-bare .mp-caption {
+  visibility: hidden;
+}
+/* 横画面・背の低い画面：説明の行を減らす */
+@media (max-height: 480px) {
+  .mp-caption {
+    display: none;
+  }
+  .mp-top {
+    padding-top: 4px;
+  }
+  .mp-controls {
+    flex-direction: row;
+    align-items: center;
+    padding-bottom: 6px;
+  }
+  .mp-seek-row {
+    flex: 1 1 auto;
+  }
+  .mp-buttons .mp-play {
+    width: 48px;
+    height: 48px;
+  }
+}
+/* ---- 思い出動画（js/memoryMovie.js・試験中）：再生の画面の下に開き、プレビューはその上に開く ---- */
+.modal-overlay.mm-movie {
+  position: fixed;
+  inset: 0;
+  z-index: 94;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: env(safe-area-inset-top, 0px) 0 0;
+  background: rgba(14, 4, 16, 0.6);
+}
+.mm-card {
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 14px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-radius: 18px 18px 0 0;
+  background: #fff;
+  color: #3a2433;
+  overscroll-behavior: contain;
+}
+.mm-card .mp-field-label {
+  margin: 14px 0 6px;
+}
+.mm-pick {
+  max-height: 34vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: #fff4f8;
+  list-style: none;
+}
+.mm-pick .mp-check span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mm-summary {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.mm-details {
+  margin-top: 10px;
+}
+.mm-details summary {
+  min-height: 40px;
+  padding: 8px 0;
+  color: #c2255c;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mm-details input[type="text"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1.5px solid #f2c6d9;
+  border-radius: 12px;
+  font: inherit;
+}
+.mm-buttons {
+  display: flex;
+  gap: 8px;
+}
+.mp-chip.mm-main {
+  flex: 1 1 auto;
+  min-height: 48px;
+  border-color: #ff4f96;
+  background: #ff4f96;
+  color: #fff;
+}
+.mp-chip.mm-main:disabled {
+  opacity: 0.4;
+}
+.mm-export:empty {
+  display: none;
+}
+/* display を決めた要素でも、hidden のときは必ず隠す（［再生する］［音を出す］が出たままにならないように） */
+.mp-player [hidden],
+.mm-movie [hidden] {
+  display: none !important;
+}
+/* 縦に長い絵（1280px の canvas など）でも、上の見出し・下の説明と操作を押しつぶさない（写真の場所だけが縮む） */
+.mp-top,
+.mp-bars,
+.mp-caption,
+.mp-controls {
+  flex-shrink: 0;
+}
+.mp-stage {
+  flex: 1 1 0;
+}

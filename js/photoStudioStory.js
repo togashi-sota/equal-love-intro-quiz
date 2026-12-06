@@ -191,135 +191,74 @@ export async function renderStoryEdit(content, api, args = {}) {
 }
 
 // ---- 見る（タップで次へ。写真は数秒・動画は再生） ----
-export function openStoryPlayer(story, api) {
-  document.getElementById("ps-story-player")?.remove();
-  const bars = h("div", { class: "ps-story-bars" });
-  const slide = h("div", { class: "ps-story-slide", id: "ps-story-slide" });
-  const caption = h("p", { class: "ps-story-caption" });
-  const close = h("button", { type: "button", class: "ps-story-close", id: "ps-story-close", "aria-label": "閉じる", text: "×" });
-  const prevZone = h("button", { type: "button", class: "ps-story-zone ps-story-zone--prev", id: "ps-story-prev", "aria-label": "前へ" });
-  const nextZone = h("button", { type: "button", class: "ps-story-zone ps-story-zone--next", id: "ps-story-next", "aria-label": "次へ" });
-  const overlay = h(
-    "div",
-    { class: "ps-story-player", id: "ps-story-player", role: "dialog", "aria-modal": "true", "aria-label": story.title },
-    bars,
-    h("p", { class: "ps-story-title", text: story.title }),
-    slide,
-    caption,
-    prevZone,
-    nextZone,
-    close,
-  );
-  document.body.append(overlay);
-  const state = { index: -1, timer: 0, cleanup: [], closed: false, token: 0 };
-  story.items.forEach(() => bars.append(h("span", { class: "ps-story-bar" }, h("i"))));
-  const clear = () => {
-    clearTimeout(state.timer);
-    state.cleanup.splice(0).forEach((fn) => fn());
-  };
-  const finish = () => {
-    if (state.closed) return;
-    state.closed = true;
-    clear();
-    overlay.remove();
-    document.removeEventListener("keydown", onKey);
-  };
-  const onKey = (event) => {
-    if (event.key === "Escape") finish();
-    else if (event.key === "ArrowRight") show(state.index + 1);
-    else if (event.key === "ArrowLeft") show(state.index - 1);
-  };
-  document.addEventListener("keydown", onKey);
-  close.addEventListener("click", finish);
-  prevZone.addEventListener("click", () => show(Math.max(0, state.index - 1)));
-  nextZone.addEventListener("click", () => show(state.index + 1));
+// 【v440】再生は思い出の再生（js/memoryPlayer.js）と同じ部品を使う（一時停止・スワイプ・画面が消えたら止める・
+// 表示時間・くり返し・順番・閉じたらもとの位置へ、が同じになる）。作品はフレーム付きなので、ここで描く（render）。
+// 写真の作品＝ストーリーで決めた秒数、動画の作品＝動画の長さ。画面の id は今までどおり ps-story-…（テスト・端末の「戻る」）。
+export function storyPlayerItems(story, api) {
+  return story.items.map((item) => ({
+    id: item.workId,
+    kind: "photo", // 動画の作品かどうかは、読んだときに分かる（render が video を返す）
+    seconds: item.seconds || STORY_DEFAULT_SECONDS,
+    render: (holder) => renderStoryWork(item, holder, api),
+  }));
+}
 
-  const setBars = (index, running, seconds = 0) => {
-    [...bars.children].forEach((bar, i) => {
-      const fill = bar.firstChild;
-      fill.style.transition = "none";
-      fill.style.width = i < index ? "100%" : "0%";
-      if (i === index && running) {
-        void fill.offsetWidth;
-        fill.style.transition = `width ${seconds}s linear`;
-        fill.style.width = "100%";
+async function renderStoryWork(item, holder, api) {
+  const work = await api.store.getWork(item.workId);
+  if (!work || (work.kind === "video" && !api.videoEnabled)) throw new Error("no work");
+  const releases = [];
+  const release = () => releases.splice(0).forEach((fn) => fn());
+  const caption = [work.title, work.eventName, work.date ? formatFrameDate(work.date) : ""].filter(Boolean).join("・");
+  try {
+    if (work.kind === "video") {
+      const videoModule = await import("./photoStudioVideo.js");
+      const record = await api.store.getVideo(work.videoId);
+      if (!record) throw new Error("no video");
+      const loaded = await videoModule.loadVideoBlob(record.blob);
+      releases.push(() => loaded.release());
+      let poster = null;
+      if (record.poster) {
+        try {
+          poster = await decodeImage(new File([record.poster], "poster.jpg", { type: "image/jpeg" }));
+          releases.push(() => poster.release?.());
+        } catch {
+          poster = null;
+        }
       }
-    });
-  };
-
-  async function show(index) {
-    if (state.closed) return;
-    if (index >= story.items.length) {
-      finish();
-      return;
+      if (!poster) poster = { ...videoModule.placeholderPoster(loaded.width, loaded.height) };
+      const box = h("div", { class: "ps-story-video" });
+      holder.replaceChildren(box);
+      videoModule.mountMovingCard(box, { settings: work.settings, poster: { source: poster.source, width: loaded.width, height: loaded.height }, video: loaded.video, renderFrameLayer, placePhoto, slotRadius });
+      return { video: loaded.video, release, caption };
     }
-    clear();
-    state.index = index;
-    state.token += 1;
-    const token = state.token;
-    const item = story.items[index];
-    const work = await api.store.getWork(item.workId);
-    if (token !== state.token || state.closed) return;
-    if (!work || (work.kind === "video" && !api.videoEnabled)) {
-      show(index + 1);
-      return;
-    }
-    caption.textContent = [work.title, work.eventName, work.date ? formatFrameDate(work.date) : ""].filter(Boolean).join("・");
-    slide.replaceChildren(h("p", { class: "ps-story-loading", text: "読み込んでいます…" }));
-    try {
-      if (work.kind === "video") await showVideo(work, token);
-      else await showPhoto(work, token, item.seconds || STORY_DEFAULT_SECONDS);
-    } catch {
-      if (token === state.token) slide.replaceChildren(h("p", { class: "ps-story-loading", text: "この作品を表示できませんでした。右を押すと次へ進みます。" }));
-    }
-  }
-
-  async function showPhoto(work, token, seconds) {
     const photos = await Promise.all(work.photoIds.map((id) => api.store.getPhoto(id)));
     const decoded = await Promise.all(photos.map((photo) => decodeImage(new File([photo.blob], "photo.jpg", { type: "image/jpeg" }))));
-    state.cleanup.push(() => decoded.forEach((item) => item.release?.()));
-    if (token !== state.token) return;
+    releases.push(() => decoded.forEach((entry) => entry.release?.()));
     await loadFrameFonts();
     const canvas = h("canvas", { class: "ps-story-canvas" });
     if (work.kind === "collage") renderCollagePreview(canvas, work.settings, decoded, { maxLong: 1200 });
     else renderFramePreview(canvas, work.settings, decoded[0], { maxLong: 1200 });
-    slide.replaceChildren(canvas);
-    setBars(state.index, true, seconds);
-    state.timer = setTimeout(() => show(state.index + 1), seconds * 1000);
+    holder.replaceChildren(canvas);
+    return { release, caption };
+  } catch (error) {
+    release();
+    throw error;
   }
+}
 
-  async function showVideo(work, token) {
-    const videoModule = await import("./photoStudioVideo.js");
-    const record = await api.store.getVideo(work.videoId);
-    if (!record) throw new Error("no video");
-    const loaded = await videoModule.loadVideoBlob(record.blob);
-    state.cleanup.push(() => loaded.release());
-    if (token !== state.token) return;
-    let poster = null;
-    if (record.poster) {
-      try {
-        poster = await decodeImage(new File([record.poster], "poster.jpg", { type: "image/jpeg" }));
-        state.cleanup.push(() => poster.release?.());
-      } catch {
-        poster = null;
-      }
-    }
-    if (!poster) poster = { ...videoModule.placeholderPoster(loaded.width, loaded.height) };
-    const holder = h("div", { class: "ps-story-video" });
-    slide.replaceChildren(holder);
-    videoModule.mountMovingCard(holder, { settings: work.settings, poster: { source: poster.source, width: loaded.width, height: loaded.height }, video: loaded.video, renderFrameLayer, placePhoto, slotRadius });
-    setBars(state.index, false);
-    loaded.video.addEventListener("ended", () => {
-      if (token === state.token) show(state.index + 1);
-    });
-    try {
-      await loaded.video.play();
-    } catch {
-      // 自動で再生できない端末：押して再生（コントロールを出しているので、そのまま押せる）
-      holder.append(h("p", { class: "ps-story-loading", text: "▶ を押すと再生します" }));
-    }
-  }
-
-  show(0);
-  return { close: finish, element: overlay, next: () => show(state.index + 1) };
+export function openStoryPlayer(story, api) {
+  document.getElementById("ps-story-player")?.remove();
+  let player = null;
+  const ready = import("./memoryPlayer.js").then(({ openMemoryPlayer }) => {
+    player = openMemoryPlayer({ items: storyPlayerItems(story, api), mode: "mixed", title: story.title, idPrefix: "ps-story", labEnabled: false });
+    return player;
+  });
+  return {
+    close: () => (player ? player.close() : ready.then((opened) => opened.close())),
+    next: () => player?.next(),
+    ready,
+    get element() {
+      return player?.element ?? null;
+    },
+  };
 }
