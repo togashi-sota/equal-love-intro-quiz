@@ -108,9 +108,16 @@ export function formatClock(seconds) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
+// 【v440 uxfix R-12】日付の書き方を、思い出アルバムの全画面・見出しとそろえる（2026年12月6日）
+export function playerDateText(date) {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(date)) return "";
+  const [y, m, d] = date.slice(0, 10).split("-").map(Number);
+  return `${y}年${m}月${d}日`;
+}
+
 export function itemLabel(item, position) {
   const kind = item.kind === "video" ? "動画" : "写真";
-  const date = typeof item.date === "string" && /^\d{4}-\d{2}-\d{2}/.test(item.date) ? item.date.slice(0, 10).replace(/-/g, "/") : "";
+  const date = playerDateText(item.date);
   // 動画は「動画」と分かるように（題名に「動画」が入っていれば重ねない）
   const videoMark = item.title && item.kind === "video" && !item.title.includes("動画") ? "・動画" : "";
   return `${position + 1}. ${item.title || kind}${date ? `（${date}）` : ""}${videoMark}`;
@@ -290,7 +297,7 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
   const updateHeader = () => {
     const item = currentItem();
     counter.textContent = list.length ? `${state.pos + 1} / ${list.length}` : "";
-    const date = typeof item?.date === "string" && /^\d{4}-\d{2}-\d{2}/.test(item.date) ? item.date.slice(0, 10).replace(/-/g, "/") : "";
+    const date = playerDateText(item?.date);
     caption.textContent = [item?.title, date].filter(Boolean).join("・");
   };
   const updatePlayButton = () => {

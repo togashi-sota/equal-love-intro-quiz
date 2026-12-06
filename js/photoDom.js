@@ -31,6 +31,24 @@ export function put(parent, ...children) {
   return parent;
 }
 
+// 【v440 uxfix R-01】DOM の replaceChildren・after・before に null を直に渡すと、画面に「null」という文字が出る
+// （h() の子と違い、取り除かれない）。「条件 ? 部品 : null」をそのまま渡せるように、空の値を除いてから渡す
+export function presentChildren(children) {
+  return children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false && child !== "");
+}
+
+// 中身を入れ替える（null・undefined・false は入れない）
+export function setChildren(parent, ...children) {
+  parent.replaceChildren(...presentChildren(children));
+  return parent;
+}
+
+// 要素のすぐ後ろに足す（null・undefined・false は足さない）
+export function putAfter(node, ...children) {
+  node.after(...presentChildren(children));
+  return node;
+}
+
 // 写真を選ぶボタン（<label> の中に見えない <input type="file">）。同じ写真をもう一度選んでも動くよう、選んだらすぐ空にする
 export function photoPickButton(text, { className = "ps-button", id = null, onFile, accept = "image/*", icon = null, sub = "" }) {
   const input = h("input", { type: "file", accept, class: "ps-file-input", id, "aria-label": text });

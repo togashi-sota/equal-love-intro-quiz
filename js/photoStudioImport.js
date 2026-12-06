@@ -135,7 +135,11 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
   const yieldEvery = options.yieldEvery ?? IMPORT_CHUNK;
   const sessionStore = options.storage === undefined ? storage() : options.storage;
   // unavailable：この画面では写真を入れられない（プライベートブラウズなど）と分かって止めた
-  const result = { total: list.length, saved: [], failed: [], skipped: [], over: Math.max(0, files.length - list.length), stopped: false, unavailable: false, quotaStopped: false };
+  // 【v440 uxfix R-03】notTried：止めた（容量不足・途中で止める）ために、まだ試していないファイル。overFiles：一度に選べる数を超えた分
+  const result = { total: list.length, saved: [], failed: [], skipped: [], over: Math.max(0, files.length - list.length), overFiles: [...files].slice(IMPORT_MAX_FILES), notTried: [], stopped: false, unavailable: false, quotaStopped: false };
+  const keepRest = (from) => {
+    result.notTried = list.slice(from).map((file, offset) => ({ index: from + offset, name: String(file?.name || `${from + offset + 1}件目`), file }));
+  };
   const base = {
     albumId: fields.albumId || "other",
     eventName: fields.eventName ?? "",
@@ -197,6 +201,7 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
   for (let index = 0; index < list.length; index += 1) {
     if (options.shouldStop?.()) {
       result.stopped = true;
+      keepRest(index);
       break;
     }
     const file = list[index];
@@ -217,6 +222,7 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
       if (error?.code === "quota") {
         result.stopped = true;
         result.quotaStopped = true;
+        keepRest(index + 1);
         break;
       }
       // 【v438 I-22】この画面では写真を入れられない（プライベートブラウズなど）：残りも同じなので止める（何件も同じ失敗を並べない）
@@ -306,12 +312,27 @@ async function posterThumb(source, width, height) {
   return result;
 }
 
+// 【v440 uxfix R-03】［残りをもう一度］で選び直すファイル：保存できなかった分（もう一度でも同じ失敗になる動画は除く）＋まだ試していない分＋一度に選べる数を超えた分。
+// 保存できた分・すでにある分は入れない（入れても重複はしないが、時間がかかる）。元の順番のまま
+export function importRetryFiles(result) {
+  const failed = (result.failed ?? []).filter((item) => !/^(video-too-large|unsupported)$/.test(item.code ?? "")).map((item) => ({ index: item.index, file: item.file }));
+  const untried = (result.notTried ?? []).map((item) => ({ index: item.index, file: item.file }));
+  return [...failed, ...untried]
+    .sort((a, b) => a.index - b.index)
+    .map((item) => item.file)
+    .filter(Boolean)
+    .concat(result.overFiles ?? []);
+}
+
 // 結果の文（画面に出す）
 export function importResultText(result) {
   // 【v438】実際に保存できた数だけを言う（0件のときに「保存しました」と言わない）
-  const parts = [result.saved.length > 0 ? `${result.saved.length}件を思い出アルバムに保存しました（このアプリの中）` : "保存できた写真・動画はありません"];
+  const stoppedEarly = (result.notTried?.length ?? 0) > 0;
+  const parts = [result.saved.length > 0 ? `${stoppedEarly ? `${result.total}件のうち ` : ""}${result.saved.length}件を思い出アルバムに保存しました（このアプリの中）` : "保存できた写真・動画はありません"];
   if (result.skipped.length > 0) parts.push(`${result.skipped.length}件はすでにアルバムにあるので足していません`);
   if (result.failed.length > 0) parts.push(`${result.failed.length}件は保存できませんでした`);
+  // 【v440 uxfix R-03】止めたときは、まだ試していない数も言う（選んだ数のうち何件が入っていないか分かるように）
+  if ((result.notTried?.length ?? 0) > 0) parts.push(`${result.notTried.length}件はまだ試していません`);
   if (result.over > 0) parts.push(`一度に選べるのは ${IMPORT_MAX_FILES}件までです（残りの ${result.over}件はもう一度選んでください。同じ写真を選んでも二重には入りません）`);
   if (result.quotaStopped) parts.push("端末の空きが足りなくなったので止めました（保存できた分は残っています）");
   else if (result.stopped) parts.push("途中で止めました（保存できた分は残っています）");
