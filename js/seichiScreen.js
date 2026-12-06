@@ -40,6 +40,10 @@ import {
   SEICHI_CLOSED_LABELS,
   SEICHI_PRECISION_LABELS,
   SEICHI_POST_PLATFORM_LABELS,
+  // 【v440 SNS】Instagram・X の投稿（post ＋ posts）と絞り込み
+  postsOfAppearance,
+  SEICHI_SNS_PLATFORM_FILTERS,
+  SEICHI_SNS_PLATFORM_FILTER_LABELS,
   SEICHI_GROUP_LABELS,
   SEICHI_KINDS,
   PREFECTURES,
@@ -92,6 +96,7 @@ import {
   findNearBaseSpots,
   buildAreaCounts,
   NEAR_DISTANCE_CHOICES_KM,
+  snsPlatformCounts,
 } from "./seichiModel.js";
 // 【v437 海外】海外の場所（国内と同じ画面に入る。CONTRACTS D）：所在地の言い方・広い範囲の情報・地図の範囲
 import { isOverseasSpot, spotPlaceText, spotAreaName, wideAreaText, overseasViewBounds, countryOf, SEICHI_WORLD_VIEW, SEICHI_COUNTRIES, SEICHI_PLACE_LEVEL_LABELS } from "./seichiOverseas.js";
@@ -1064,7 +1069,7 @@ function aboutDetails() {
     })(),
     h("p", { text: `${total}か所（確認済み ${confirmed}・ファン調査による推定 ${total - confirmed}）。「確認済み」は公式の発表・本人の投稿・施設の公式の情報など、直接の根拠がある場所です。「ファン調査による推定」は、公開の映像や写真から一致が強いものの、公式の確認がない場所です（根拠と注意書きを添えています）。確かめられない場所は載せていません。` }),
     h("p", { text: "絵について：場所の写真（「写真」の札）は、自由に使えるライセンスの写真です（作者・ライセンス・元のページは、それぞれの場所の詳細に書いています）。写真が無い場所は、関係する公式の動画のサムネイル（「動画」の札。YouTube から表示し、アプリには保存しません。その場所が写っているとは限りません）か、場所の種類を表すオリジナルの絵です。作品を選んでいるときは、その作品の動画だけを使い、別の動画の画像は出しません。X などの投稿は、押したときに元の投稿を開くだけです。" }),
-    h("p", { text: "SNS に出た場所の決まり：公開の投稿で、本人が場所の名前を出したものだけを載せます。自宅や生活圏につながる場所は載せません。投稿から自動で増えることはなく、「候補 → 確認 → 掲載」の順に人が確かめてから載せます。" }),
+    h("p", { text: "SNS に出た場所の決まり：公開の投稿・公式の発表で、本人・公式・施設が場所の名前を出した、だれでも行ける場所だけを載せます（Instagram・X は［本人SNS・訪問地］で分けて見られます）。自宅・宿泊先・生活圏・最近の行動につながる場所は載せません。投稿から自動で増えることはなく、「候補 → 確認 → 掲載」の順に人が確かめてから載せます。" }),
     h("p", { text: "地図は OpenStreetMap、行き方は Google マップ（リンクを開くだけ）を使います。移動時間はアプリでは出しません。" }),
     h("p", { text: "位置情報は［現在地を表示］［近い順］［GPS で確かめる］を押したときだけ1回使い、保存も共有もしません。行きたい場所・行った記録・写真・ルートはこの端末だけに保存します（サーバーには送りません）。" }),
     h("p", { text: "訪問するときは、営業中のお店での長い撮影や、ほかの人が写る撮影は控え、私有地・立入禁止の場所には入らないでください。" }),
@@ -1098,6 +1103,7 @@ function renderResultsView(body) {
         text: label,
         onclick: () => {
           ui.filters.section = id;
+          ui.filters.snsPlatform = "all"; // 【v440 SNS】区分を変えたら投稿の場所の絞り込みは外す
           ui.resultsShown = RESULTS_PAGE_SIZE;
           renderSearchBody();
         },
@@ -1127,7 +1133,7 @@ function renderResultsView(body) {
     iconSvg("map", "seichi-button-icon"),
     `地図で見る（${located}か所）`,
   );
-  put(body, scopeChips({ where: "list" }), chips, h("div", { class: "seichi-result-tools" }, more, toMap));
+  put(body, scopeChips({ where: "list" }), chips, snsPlatformChips(), h("div", { class: "seichi-result-tools" }, more, toMap));
   renderFilterFields();
 
   const list = h("div", { class: "seichi-results", id: "seichi-results" });
@@ -3803,7 +3809,9 @@ function appearanceCard(item) {
   const isVideo = item.kind === "mv" || item.kind === "youtube" || Boolean(youtubeVideoIdOf(item.url));
   const linkText = isVideo ? (timeLabel ? `公式の動画を見る（${timeLabel} 付近から）` : "公式の動画を見る") : item.kind === "sns" ? null : "公式のページを見る";
   // 根拠の投稿（SNS の登場のほか、番組・コラボなどでも本人の投稿が根拠のときに付く）。埋め込みはしない（押したときだけ元の投稿を開く）
-  const post = item.post ?? null;
+  // 【v440 SNS】post ＋ posts（Instagram と X の両方など）。古い形（post だけ）も同じに読む
+  const posts = postsOfAppearance(item);
+  const post = posts[0] ?? null;
   const platform = post ? SEICHI_POST_PLATFORM_LABELS[post.platform] ?? "" : "";
   return h(
     "article",
@@ -3827,14 +3835,59 @@ function appearanceCard(item) {
       "div",
       { class: "seichi-appearance-links" },
       videoUrl && linkText ? externalLink(videoUrl, linkText) : null,
-      post?.url ? h("a", { class: "seichi-ext-link seichi-post-link", href: post.url, target: "_blank", rel: "noopener noreferrer" }, iconSvg("chat", "seichi-post-icon"), `元の投稿を見る${platform ? `（${platform}）` : ""}`, h("span", { class: "seichi-ext-mark", "aria-hidden": "true", text: "↗" })) : null,
+      ...postLinks(posts),
     ),
     item.sceneTitle ? h("p", { class: "seichi-appearance-scene-title", text: `場面：${item.sceneTitle}` }) : null,
     recreateButton(item),
     // 【v437 仕上げ】訪問をおすすめしない場所・広い範囲しか分からない場所には、撮り方の案内も出さない
     canRecreateAtSpot(ui.index.byId.get(item.spotId)?.spot) ? recreateGuideBox(item.recreate) : null,
-    appearanceMore(item, { live, post, platform }),
+    appearanceMore(item, { live, posts }),
   );
+}
+
+// 【v440 SNS】投稿のリンク：［Instagram の投稿を見る］［X の投稿を見る］（外のサイト・新しいタブ。埋め込みはしない）。
+// 同じ SNS の投稿が2件以上なら「（2）」のように番号を付ける。URL の無い投稿（開けなかった投稿）はリンクを出さない
+function postLinks(posts) {
+  const withUrl = posts.filter((post) => post.url);
+  const totals = withUrl.reduce((map, post) => map.set(post.platform, (map.get(post.platform) ?? 0) + 1), new Map());
+  const seen = new Map();
+  return withUrl.map((post) => {
+    const n = (seen.get(post.platform) ?? 0) + 1;
+    seen.set(post.platform, n);
+    const label = post.platform === "blog" ? "ブログを見る" : `${SEICHI_POST_PLATFORM_LABELS[post.platform] ?? "元"}の投稿を見る`;
+    return h(
+      "a",
+      { class: "seichi-ext-link seichi-post-link", href: post.url, target: "_blank", rel: "noopener noreferrer", dataset: { postPlatform: post.platform } },
+      iconSvg("chat", "seichi-post-icon"),
+      totals.get(post.platform) > 1 ? `${label}（${n}）` : label,
+      h("span", { class: "seichi-ext-mark", "aria-hidden": "true", text: "↗" }),
+    );
+  });
+}
+
+// 【v440 SNS】「本人SNS・訪問地」を選んでいるときだけ：［すべての SNS］［Instagram］［X］（件数つき）。押すと同じ一覧を絞り込む
+function snsPlatformChips() {
+  if (ui.filters.section !== "sns") return null;
+  const counts = snsPlatformCounts(ui.index, ui.filters, ui.store);
+  const box = h("div", { class: "seichi-chips seichi-chips--scroll seichi-sns-platform-chips", role: "group", "aria-label": "SNS の種類で絞り込む", id: "seichi-sns-platform-chips" });
+  SEICHI_SNS_PLATFORM_FILTERS.forEach((platform) => {
+    put(
+      box,
+      h("button", {
+        class: "seichi-chip",
+        type: "button",
+        dataset: { snsPlatform: platform },
+        "aria-pressed": String((ui.filters.snsPlatform ?? "all") === platform),
+        text: `${SEICHI_SNS_PLATFORM_FILTER_LABELS[platform]}（${counts[platform]}）`,
+        onclick: () => {
+          ui.filters.snsPlatform = platform;
+          ui.resultsShown = RESULTS_PAGE_SIZE;
+          renderSearchBody();
+        },
+      }),
+    );
+  });
+  return box;
 }
 
 // 【第3段階】この場面を再現する（公式の動画・元の投稿がある場面だけ）。押すと写真の画面の「再現の流れ」
@@ -3860,7 +3913,7 @@ function recreateButton(item) {
 }
 
 // 登場の「詳しく見る」（撮影位置のヒント・メンバー・曲・公演・投稿・推定の根拠）。何も無ければ出さない
-function appearanceMore(item, { live, post, platform }) {
+function appearanceMore(item, { live, posts = [] }) {
   const lines = [
     item.shotHint ? h("p", { class: "seichi-appearance-hint" }, h("b", { text: "撮影位置のヒント：" }), item.shotHint) : null,
     [...(item.memberIds ?? [])].length > 0
@@ -3868,14 +3921,15 @@ function appearanceMore(item, { live, post, platform }) {
       : null,
     (item.songIds ?? []).length > 0 ? h("p", { class: "seichi-appearance-members", text: `曲：${item.songIds.map((id) => ui.index.songsById.get(id)?.title).filter(Boolean).join("・")}` }) : null,
     live && live.title !== item.title ? h("p", { class: "seichi-appearance-members", text: `公演：${live.title}` }) : null,
-    post
-      ? h(
-          "p",
-          { class: "seichi-appearance-post" },
-          `投稿：${post.author}（${platform}${post.postedAt ? `・${formatDate(post.postedAt)}` : ""}）`,
-          post.accessible ? null : h("small", { text: "（今は見られない・ログインが要る場合があります）" }),
-        )
-      : null,
+    // 【v440 SNS】投稿が2件以上（Instagram と X など）なら、それぞれ1行
+    ...posts.map((post) =>
+      h(
+        "p",
+        { class: "seichi-appearance-post" },
+        `投稿：${post.author}（${SEICHI_POST_PLATFORM_LABELS[post.platform] ?? ""}${post.postedAt ? `・${formatDate(post.postedAt)}` : ""}）`,
+        post.accessible ? null : h("small", { text: "（今は見られない・ログインが要る場合があります）" }),
+      ),
+    ),
     item.status === "fan-probable" && item.evidence ? h("p", { class: "seichi-appearance-evidence", text: `推定の根拠：${item.evidence}` }) : null,
   ].filter(Boolean);
   if (lines.length === 0) return null;
