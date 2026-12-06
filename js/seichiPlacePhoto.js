@@ -26,6 +26,27 @@ const FILE_PATTERN = /^assets\/seichi-photos\/[a-z0-9][a-z0-9-]*\.(webp|jpe?g|pn
 
 const SUBJECT_LABELS = { exterior: "外観", interior: "中の様子", landmark: "目印", station: "最寄りの駅", area: "あたりの様子" };
 
+// 【2026-12-07 v441】写真の出典のサイト（sourceSite。省略は Commons＝今までの形）。
+//   flickr：Flickr の自由なライセンス（CC0・PDM・CC BY・CC BY-SA）の写真。Flickr のライセンスは後から変えられるので、
+//   ライセンスを確かめた日（licenseCheckedOn）を必ず書く（v438 の点検の道具 tools/seichi/check-photo-sources.mjs が Commons 以外も見る）
+export const SPOT_PHOTO_SOURCE_SITES = ["commons", "flickr"];
+const SOURCE_SITE_LABELS = { commons: "Wikimedia Commons", flickr: "Flickr" };
+const SOURCE_URL_PATTERNS = { commons: /^https:\/\/commons\.wikimedia\.org\/wiki\//, flickr: /^https:\/\/www\.flickr\.com\/photos\/[^/\s]+\/\d+\/?$/ };
+function sourceSiteOf(photo) {
+  return photo?.sourceSite ?? "commons";
+}
+
+// 【2026-12-07 v441】写真に写っている範囲（coverage。省略は "spot"＝その場所そのもの＝今までの形）。
+//   building：お店・ステージ・広場が入っている施設（建物・商業施設・駅ビルなど）の全体の写真。その場所そのものではない。
+//   カードの札は「施設の外観」「施設の中」「施設の写真」、詳細では「＝LOVE の場面・イベントがあった所そのものではありません」と分かるようにする
+export const SPOT_PHOTO_COVERAGES = ["spot", "building"];
+const BUILDING_BADGES = { exterior: "施設の外観", interior: "施設の中" };
+const BUILDING_NOTE = "イベント・お店があった場所そのものではなく、その場所がある施設の写真です（＝LOVE の場面の写真ではありません）。";
+export function spotPhotoCoverageBadge(photo) {
+  if (photo?.coverage !== "building") return "";
+  return BUILDING_BADGES[photo.subject] ?? "施設の写真";
+}
+
 // 【2026-12-05 v437・本人の追加（CONTRACTS B2）】＝LOVE がいた場所（MV の場面・公演）に近い写真の印（sceneMatch。省略可）
 //   same-viewpoint：場面とほぼ同じ所・同じ向き／same-spot：場面・公演の場所そのもの／same-facility-part：施設の中の、その場面があった部分
 export const SCENE_MATCH_LEVELS = ["same-viewpoint", "same-spot", "same-facility-part"];
@@ -53,7 +74,12 @@ export function spotPhotoProblems(photo) {
   const needsLicenseUrl = /^CC /.test(String(photo.license ?? "")) || /^CC0/.test(String(photo.license ?? ""));
   if (needsLicenseUrl && !/^https:\/\/creativecommons\.org\//.test(String(photo.licenseUrl ?? ""))) problems.push("licenseUrl は https://creativecommons.org/〜");
   if (!isText(photo.sourceTitle, 300)) problems.push("sourceTitle が無い");
-  if (!/^https:\/\/commons\.wikimedia\.org\/wiki\//.test(String(photo.sourceUrl ?? ""))) problems.push("sourceUrl は https://commons.wikimedia.org/wiki/〜");
+  const site = sourceSiteOf(photo);
+  if (!SPOT_PHOTO_SOURCE_SITES.includes(site)) problems.push("sourceSite は commons か flickr");
+  else if (!SOURCE_URL_PATTERNS[site].test(String(photo.sourceUrl ?? ""))) problems.push(site === "commons" ? "sourceUrl は https://commons.wikimedia.org/wiki/〜" : "sourceUrl は https://www.flickr.com/photos/〜/番号/");
+  if (site === "flickr" && !/^\d{4}-\d{2}-\d{2}$/.test(String(photo.licenseCheckedOn ?? ""))) problems.push("Flickr の写真は licenseCheckedOn（ライセンスを確かめた日）が要る");
+  if (photo.coverage !== undefined && !SPOT_PHOTO_COVERAGES.includes(photo.coverage)) problems.push("coverage は spot か building");
+  if (photo.coverage === "building" && photo.sceneMatch) problems.push("施設全体の写真（coverage building）に sceneMatch は付けない");
   if (typeof photo.changes !== "string") problems.push("changes（改変した内容）が無い");
   if (!SPOT_PHOTO_SUBJECTS.includes(photo.subject)) problems.push("subject が決まった値ではない");
   if (!SPOT_PHOTO_VERIFIERS.includes(photo.verifiedBy)) problems.push("verifiedBy が決まった値ではない");
@@ -136,7 +162,7 @@ export function spotPhotoPeriodNote(photo) {
 
 // 出典の短い文（カードの title・地図のプレビューの1行）
 export function spotPhotoCreditText(photo) {
-  return `写真：${photo.author}（${photo.license}）／Wikimedia Commons`;
+  return `写真：${photo.author}（${photo.license}）／${SOURCE_SITE_LABELS[sourceSiteOf(photo)] ?? "Wikimedia Commons"}`;
 }
 
 // 場所の写真の要素。size：card ／ preview ／ hero。読み込めないときは fallback（種類の絵）に差し替える
@@ -165,8 +191,10 @@ export function spotPhotoElement(photo, { size = "card", fallback = { tone: "oth
   const period = era || spotPhotoPeriodNote(photo);
   // 札の優先：時期（当時・今）＞今と時期が違う（閉館前など）＞広い範囲（島・地域そのもの）＞＝LOVE がいた場所に近い＞ふつうの「写真」
   const scene = !period && !badgeText ? spotPhotoSceneBadge(photo) : "";
+  // 【v441】施設全体の写真（coverage building）は「施設の外観」など（場面の写真・その場所そのものの写真と誤解されないように）
+  const building = !period && !badgeText && !scene ? spotPhotoCoverageBadge(photo) : "";
   mark.className = `seichi-spot-photo-badge${period ? " is-period" : ""}${era === "今の姿" ? " is-now" : ""}${badgeText && !period ? " is-wide" : ""}${scene ? " is-scene" : ""}`;
-  const label = period || badgeText || scene || "写真";
+  const label = period || badgeText || scene || building || "写真";
   // 【v440】小さな写真で札が2行になるときは「2017年ごろ／の写真」の所で折る（<wbr>。文字は変えない。CSS は word-break: keep-all）
   const cut = label.length > 3 && label.endsWith("の写真") ? label.length - 3 : -1;
   if (cut > 0) mark.append(label.slice(0, cut), document.createElement("wbr"), label.slice(cut));
@@ -174,6 +202,7 @@ export function spotPhotoElement(photo, { size = "card", fallback = { tone: "oth
   if (photo.era) box.dataset.era = photo.era;
   if (badgeText) box.dataset.wide = "true";
   if (scene) box.dataset.scene = photo.sceneMatch.level;
+  if (building) box.dataset.coverage = "building";
   box.append(mark);
   return box;
 }
@@ -202,10 +231,12 @@ export function spotPhotoCreditElement(photo, { id = null } = {}) {
   parts.push(document.createTextNode(`${SUBJECT_LABELS[photo.subject] ?? "写真"}の写真（${photo.alt}）。写真：${photo.author}／`));
   parts.push(photo.licenseUrl ? link(photo.licenseUrl, photo.license) : document.createTextNode(photo.license));
   parts.push(document.createTextNode("／"));
-  parts.push(link(photo.sourceUrl, "元のページ（Wikimedia Commons）"));
+  parts.push(link(photo.sourceUrl, `元のページ（${SOURCE_SITE_LABELS[sourceSiteOf(photo)] ?? "Wikimedia Commons"}）`));
   parts.push(document.createTextNode(`／改変：${photo.changes.trim() || "なし"}`));
   const sceneNote = SCENE_MATCH_NOTES[photo.sceneMatch?.level];
   if (sceneNote) parts.push(document.createTextNode(` ${sceneNote}`));
+  else if (photo.coverage === "building") parts.push(document.createTextNode(` ${BUILDING_NOTE}`));
+  if (sourceSiteOf(photo) === "flickr" && photo.licenseCheckedOn) parts.push(document.createTextNode(`（ライセンスは ${photo.licenseCheckedOn} に確認）`));
   p.append(...parts);
   return p;
 }

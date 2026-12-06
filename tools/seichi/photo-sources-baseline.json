@@ -69,13 +69,6 @@
   "licenseUrl": "",
   "artist": "ChampagneFight"
  },
- "spa-resort-hawaiians|File:Spa Resort Hawaiians appearance.Jan.2014.JPG": {
-  "sha1": "453961057060c93c40dc1ca9e9855346eca72011",
-  "timestamp": "2014-01-12T01:54:20Z",
-  "license": "CC BY 3.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-  "artist": "Sakaori ( talk )"
- },
  "latov-iwaki|File:Latov ac.jpg": {
   "sha1": "9bf42e55de106a16c2fa0247c8d9df6dd723aafd",
   "timestamp": "2022-07-27T15:51:45Z",
@@ -250,13 +243,6 @@
   "license": "CC BY 3.0",
   "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
   "artist": "くろふね"
- },
- "tokyo-disney-resort|File:MRCA Entrance.jpg": {
-  "sha1": "55dba403273eb540426b6be7253df6027e53aabf",
-  "timestamp": "2023-07-29T14:05:07Z",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "artist": "SubExpress"
  },
  "mori-no-hall-21|File:Mori no Hall 21, Matsudo - Sep 13, 2026 (1).jpg": {
   "sha1": "c5b36d0de55a737d223377551d7df273be63dced",
@@ -1266,20 +1252,6 @@
   "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
   "artist": "CasinoKat"
  },
- "ichikawa-zoo|File:レストハウスと自然博物館への通路.jpg": {
-  "sha1": "5597d4e8d0d4bd26acbfa971c1231a9d1e7efd94",
-  "timestamp": "2025-09-21T10:55:50Z",
-  "license": "CC BY 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-  "artist": "Souka Kinmei"
- },
- "meiji-jingu-stadium|File:神宮球場 - panoramio (1).jpg": {
-  "sha1": "421cb120012cba8c1cd9e20f81a04fac9dc523c5",
-  "timestamp": "2016-12-15T16:34:19Z",
-  "license": "CC BY 3.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-  "artist": "kanesue"
- },
  "kokyo-run-course|File:Tokyo-Imperial-Palace-1.jpg": {
   "sha1": "7771cc189dcb3a12fef0c9dd98adedcf896c828a",
   "timestamp": "2025-06-30T22:48:26Z",
@@ -1328,27 +1300,6 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "artist": "そらみみ"
- },
- "hiroshima-gokoku-jinja|File:21 Motomachi, Naka-ku, Hiroshima-shi, Hiroshima-ken 730-0011, Japan - panoramio.jpg": {
-  "sha1": "fcb650b4f00d1e6ff216720353e488f786a5a1b7",
-  "timestamp": "2017-01-03T16:42:00Z",
-  "license": "CC BY 3.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-  "artist": "Fumihiko Ueno"
- },
- "bihoku-kyuryo-park|File:Bihoku-kyuryo Park.jpg": {
-  "sha1": "128b139a82f479f51f66f1f4d1fea4176bfad61b",
-  "timestamp": "2010-03-17T20:34:02Z",
-  "license": "CC BY-SA 3.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "artist": "OS6"
- },
- "sumiyoshi-jinja-hakata|File:Karamon Gate of Sumiyoshi Shrine.JPG": {
-  "sha1": "49404651f3ca2fede6cb882e8d9072a1b567605f",
-  "timestamp": "2015-05-08T17:42:49Z",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "artist": "そらみみ (Soramimi)"
  },
  "edion-peace-wing-hiroshima|File:Edion-PeaceWing-Hiroshima-from-Sorazaya-Bridge.jpg": {
   "sha1": "f88c26e9f9146f102f2c0045b622a074722bffff",
@@ -1433,5 +1384,677 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "artist": "Jun2525"
+ },
+ "aeon-mall-makuhari-shintoshin|File:AEON-Mall-Makuhari-Shintoshin 22 2021-11.jpg": {
+  "sha1": "339f916511c46860b965fc36aae5040b8780ae0d",
+  "timestamp": "2023-04-17T10:00:42Z",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "artist": "RuinDig/Yuki Uchida"
+ },
+ "sweets-paradise-sendai-parco|File:仙台PARCO Sendai PARCO - panoramio.jpg": {
+  "sha1": "bb95ed39b869cc99d75e390802a6873994d0f244",
+  "timestamp": "2017-06-02T14:55:28Z",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "artist": "iloverjoa"
+ },
+ "702-cafe-diner-namba-parks|File:なんばパークス2F連絡口 2024.jpg": {
+  "sha1": "ba9694be1a21a74ad9bf3c1763aa281ceba1155d",
+  "timestamp": "2024-08-23T12:25:57Z",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "artist": "ほっきー"
+ },
+ "cinnamoroll-cafe-shinjuku|File:新宿マルイ、バルト9 20200218151332 IMG 7052.jpg": {
+  "sha1": "a184b141ebc228f0371dfc4ab0ff1e6df3bd521f",
+  "timestamp": "2020-02-22T14:36:54Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Bject"
+ },
+ "hep-five|File:HEP Five in 201411.JPG": {
+  "sha1": "97b404bc48bf9d6e0941fcb9b01fb0b4400b8252",
+  "timestamp": "2014-11-28T13:58:28Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Mc681"
+ },
+ "sweets-paradise-hiroshima-parco|File:Hiroshima PARCO PART1 201109.JPG": {
+  "sha1": "9af958a71b2036804db0f726c96b664f5aa5ebac",
+  "timestamp": "2011-09-25T06:13:55Z",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "artist": "Taisyo"
+ },
+ "season-and-co-links-umeda|File:LINKS Umeda on 18th November 2019.jpg": {
+  "sha1": "5561263e9fd31651f66bde2df6559b896bf41a61",
+  "timestamp": "2019-11-18T14:17:53Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Tokumeigakarinoaoshima"
+ },
+ "twin21-atrium|File:TWIN 21 - panoramio.jpg": {
+  "sha1": "b0805656db2efdd3c6e85162d528c42305069557",
+  "timestamp": "2016-10-29T10:21:03Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Nagono"
+ },
+ "aeon-mall-kisogawa|File:AEON MALL Kisogawa 2013-12-03.JPG": {
+  "sha1": "6e59db0cf379b39f8522a79f9684ac5c8433ab7c",
+  "timestamp": "2014-09-20T05:55:53Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "賀正"
+ },
+ "seven-park-ario-kashiwa|File:中央口.jpg": {
+  "sha1": "3c7075edc788f8931f7910e34ac311dd6cda6be8",
+  "timestamp": "2024-03-31T06:35:10Z",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "artist": "Souka Kinmei"
+ },
+ "airport-walk-nagoya|File:Airport Walk NAGOYA 01.JPG": {
+  "sha1": "3b135e22dad04638bdfe4fc40496e19258ced08d",
+  "timestamp": "2008-10-30T17:28:40Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "artist": "Gnsin"
+ },
+ "ueno-park-outdoor-stage|File:Ueno Onshi Park Outdoor Stage 20211126.jpg": {
+  "sha1": "b73720ea6acaecc1ae4eff2a47cb4ae3ef184a18",
+  "timestamp": "2021-12-19T12:25:46Z",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "artist": "先従隗始"
+ },
+ "abeno-qs-mall|File:ABENO Q's MALL.jpg": {
+  "sha1": "725a6bdbb8f530640325110ccc02484a54156c01",
+  "timestamp": "2022-12-19T14:31:52Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Tokumeigakarinoaoshima"
+ },
+ "matsushita-imp-hall|File:Matsushita IMP building.JPG": {
+  "sha1": "37c3e38cc9b8b6dbbb4b766b5942e72315911990",
+  "timestamp": "2015-03-29T02:21:37Z",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "artist": "Tokumeigakarinoaoshima"
+ },
+ "diver-city-tokyo-plaza|File:Diver City Tokyo -02.jpg": {
+  "sha1": "dc76cc5d0d539b7de576186d430b99ca7fac747d",
+  "timestamp": "2012-05-21T09:25:57Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Aimaimyi"
+ },
+ "jr-hakata-city-kyushu-hall|File:JR Hakata City 2011 Jan.jpg": {
+  "sha1": "a4414be06b78f72896875ffbd30cc87afc416fd8",
+  "timestamp": "2012-02-24T14:52:31Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "ぱちょぴ"
+ },
+ "ebeans-sendai|File:EBeanS 20250813.jpg": {
+  "sha1": "0da9328c15e636f4d3a74c983fa4c36a03c9c1eb",
+  "timestamp": "2025-08-19T08:43:18Z",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "artist": "広瀬川"
+ },
+ "kuzuha-mall|File:Kuzuha Mall - panoramio (20).jpg": {
+  "sha1": "804015c0b9159d9098b9a28951f583c866f2bd37",
+  "timestamp": "2017-02-21T10:33:14Z",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "artist": "DVMG"
+ },
+ "aeon-mall-hiroshima-gion|File:Aeonmall hiroshima gion.JPG": {
+  "sha1": "eaa27a8e354526d94f6e48c8247f6957a2361c13",
+  "timestamp": "2009-09-20T15:45:27Z",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "artist": "Taisyo This photo was taken with Ricoh Caplio R7"
+ },
+ "coach-and-four-munchen-ohashi|File:Coach and Four München Great Bridge.JPG": {
+  "sha1": "c98c2883c76f31c6c4b488c1f3893b5174a74c1e",
+  "timestamp": "2015-03-16T07:22:12Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "禁樹なずな"
+ },
+ "lalaport-nagoya-minato-aquls|File:Lalaport Nagoya Minato AQULS 20180917-17.jpg": {
+  "sha1": "8e69faaa17ec67829d98b395aea35a188c94da71",
+  "timestamp": "2018-09-17T13:52:29Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "円周率３パーセント"
+ },
+ "shinagawa-the-grand-hall|File:Shinagawa Grand Central Tower 2014.JPG": {
+  "sha1": "31385d4ccce92a931f76ea0524d810c19631bbd5",
+  "timestamp": "2014-11-09T08:43:23Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Kakidai"
+ },
+ "yodobashi-umeda-hall|File:Yodobashi Umeda 20150921.JPG": {
+  "sha1": "5038b602c71cb4e3c9599a3d9ed73918e032afa6",
+  "timestamp": "2016-02-20T06:11:41Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "そらみみ (Soramimi)"
+ },
+ "chunichi-hall-and-conference|File:Chunichi-Building-2023-09-23-1.jpg": {
+  "sha1": "dfc7d28f32a19b01d350856688a5496f92b3a208",
+  "timestamp": "2023-10-11T08:02:13Z",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "artist": "Evelyn-rose"
+ },
+ "aeon-mall-odaka|File:ÆON MALL Odaka.JPG": {
+  "sha1": "ddd4e514eddb8dbc286ffa9680899a8198983012",
+  "timestamp": "2014-09-01T14:50:23Z",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "artist": "Tokumeigakarinoaoshima"
+ },
+ "laguna-ten-bosch-lagunasia|File:20080804 LAGUNASIA.jpg": {
+  "sha1": "08c7160b6d9a95778baf6a62ec29d53244b7f34d",
+  "timestamp": "2019-10-03T03:03:52Z",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "artist": "A301m089"
+ },
+ "yokohama-red-brick-warehouse|File:Yokohama Red Brick Warehouse 2012.JPG": {
+  "sha1": "f2cc437cdd2f4ad0be93ee63baaac517f9e8ddc4",
+  "timestamp": "2012-04-17T15:42:43Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Kakidai"
+ },
+ "musashino-civic-cultural-hall|File:Musashino citizen Cultural Center.JPG": {
+  "sha1": "b00a80e79f5252bb27a54b6b827c7cd79a56e8a2",
+  "timestamp": "2015-01-26T08:35:31Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "ITA-ATU"
+ },
+ "zendentsu-hall|File:Zendentsu Workers Assembly Bldg Chiyoda Tokyo.jpg": {
+  "sha1": "0e97a265b932964e4141f979bf88bfcbcef13279",
+  "timestamp": "2022-05-23T08:51:28Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Mizushimasea"
+ },
+ "hamarikyu-asahi-hall|File:Asahi Shimbun HQ.jpg": {
+  "sha1": "4bcb47c835ec4912684fab093fd7403be2ab42a2",
+  "timestamp": "2023-09-24T05:12:48Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Akonnchiroll"
+ },
+ "tower-records-shibuya|File:渋谷区神南 タワーレコード渋谷店 20250831.jpg": {
+  "sha1": "99107ad4c2b626586f194711e7eb446d43a64852",
+  "timestamp": "2025-09-02T13:26:48Z",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "artist": "Mikagekawase"
+ },
+ "jr-shinanomachi-station|File:Shinanomachi Station 2024 April 23 various 16 33 49 057000.jpeg": {
+  "sha1": "14dd7c463154b17621ad54d561e04ff4a8ec1d6c",
+  "timestamp": "2024-04-24T07:34:15Z",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "artist": "Nesnad"
+ },
+ "shibuya-tsutaya|File:Q-Front 2018.jpg": {
+  "sha1": "9ae1ef90f1d7c0c94234de8938da57bad6a75462",
+  "timestamp": "2018-11-02T13:45:02Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Kakidai"
+ },
+ "jr-sendagaya-station|File:Sendagaya Station 200322a.jpg": {
+  "sha1": "5e76822f4d668407f9197f54457ad6d154e18a70",
+  "timestamp": "2020-03-22T03:47:56Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "江戸村のとくぞう"
+ },
+ "jr-ebisu-station|File:JR East Ebisu Station.jpg": {
+  "sha1": "88a68b3e7d393b304527bab78a60636e709a16b0",
+  "timestamp": "2024-03-28T00:20:57Z",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "artist": "Syced"
+ },
+ "yamato-museum|File:大和ミュージアム - panoramio (9).jpg": {
+  "sha1": "e881ea95568aa7d801d44b112109622e5f4795f0",
+  "timestamp": "2017-05-21T12:48:18Z",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "artist": "Yoshio Kohara"
+ },
+ "aquamarine-fukushima|File:Aquamarine Fukushima 20100124.JPG": {
+  "sha1": "11885ce250f99b8f34df0f57932c37f3c514a3fa",
+  "timestamp": "2014-02-28T13:45:15Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "DAJF"
+ },
+ "michinoeki-iwaki-lalamew|File:Iwaki Lalamew 3.JPG": {
+  "sha1": "40f6e8232c0c9aabc21493931058702da9eed21c",
+  "timestamp": "2012-01-02T17:09:09Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Altomarina"
+ },
+ "lucua-osaka|File:Lucua.JPG": {
+  "sha1": "6a460fe6e92c1e747dd6a26b2e53de24d406b5ab",
+  "timestamp": "2011-08-30T14:11:06Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Own work"
+ },
+ "nagoya-parco|File:View of Nagoya PARCO West Building, Sakae Naka Ward Nagoya 2021.jpg": {
+  "sha1": "d938ce06919f947e35868741a32d8bccdd25334c",
+  "timestamp": "2022-09-14T00:00:21Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Tomio344456"
+ },
+ "hamadori-sakura-mall-tomioka|File:Sakura mall tomioka.jpg": {
+  "sha1": "178f732937a25a518fd7d1157aca4b2e4e24572a",
+  "timestamp": "2018-03-18T13:52:28Z",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "artist": "Haruhiko Okumura"
+ },
+ "yonomori-station|File:JR Jōban Line Yonomori Station West Exit.jpg": {
+  "sha1": "935d0a79edd6fa3f03c06fdb31a77cb0ae37993d",
+  "timestamp": "2022-06-04T16:18:06Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Mister0124"
+ },
+ "rose-muse-lumine-est-shinjuku|File:Shinjuku-STA East-entrance 2023.jpg": {
+  "sha1": "9d053f6b599ede00a22531ba099120a2586b3030",
+  "timestamp": "2023-05-18T05:24:41Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "MaedaAkihiko"
+ },
+ "active-akiba-batting-center|File:20240114 Yodobashi Akiba 21.31.17.jpg": {
+  "sha1": "4bb074da23857a85ff880db3f93fc8d8921902b7",
+  "timestamp": "2024-01-28T10:53:38Z",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "artist": "Matthide127"
+ },
+ "brave-point-odaiba|File:DECKS Tokyo Beach, Odaiba - Dec 9, 2023.jpg": {
+  "sha1": "837eeb7c29922ba853e326981d7cf85f1ad2c968",
+  "timestamp": "2026-04-22T06:33:02Z",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "artist": "Jeremy Thompson"
+ },
+ "naminoue-gu|File:波上宮 (34118946346).jpg": {
+  "sha1": "ab080f9407b184faa46cc18febbbb971c3ea4c46",
+  "timestamp": "2024-08-29T00:50:39Z",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "artist": "othree"
+ },
+ "nosoko-dake|File:Mount Nosoko (12892).jpg": {
+  "sha1": "482ff1f858f189ac83dab318a598c54609e4a417",
+  "timestamp": "2025-07-08T00:41:16Z",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "artist": "Syced"
+ },
+ "chiba-monorail-chiba-station|File:2018-12-26 Chiba Urban Monorail Chiba Station.jpg": {
+  "sha1": "06e8eae16670c23ecc62be756601c70ea86836cf",
+  "timestamp": "2021-11-22T11:12:09Z",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "artist": "Cheng-en Cheng"
+ },
+ "lalaport-toyosu|File:Lalaport Toyosu (11752324345).jpg": {
+  "sha1": "f3f61169e9a8b1397f3d5ad2ff32e7c52583592b",
+  "timestamp": "2024-06-12T21:11:05Z",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "artist": "Guilhem Vellut from Annecy, France"
+ },
+ "hankyu-nishinomiya-gardens|File:HANKYU NISHINOMIYA GARDENS.JPG": {
+  "sha1": "f5dabd888e26810ba6889e3cdaf058a27138bae0",
+  "timestamp": "2009-07-23T07:58:21Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Own work"
+ },
+ "coach-and-four-wakabadai|File:Coachandfour Wakabadai.JPG": {
+  "sha1": "6a20fbdd75abcdb31eebada57ec6bcb0413703b8",
+  "timestamp": "2014-10-12T05:45:09Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "103momo"
+ },
+ "oita-shukusai-hiroba|File:祝祭の広場.jpg": {
+  "sha1": "09fc2baf00ec5ef449f4375ea116327dae993291",
+  "timestamp": "2021-12-13T05:44:01Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "TODOROKIBASHI"
+ },
+ "aruaru-city|File:Aruaru city.JPG": {
+  "sha1": "d93a4059b9a312ccabe711f539d20220c2677a7f",
+  "timestamp": "2015-08-12T23:20:11Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Nissy-KITAQ"
+ },
+ "sunshine-sakae|File:SUNSHINE SAKAE seen from Nishiki-dori Otsu intersection.jpg": {
+  "sha1": "8c093407240d6a1e270ba56eba4c8add71bebf34",
+  "timestamp": "2021-06-15T08:59:37Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Akahito Yamabe"
+ },
+ "lumine-the-yoshimoto|File:LUMINE the YOSHIMOTO welcome.jpg": {
+  "sha1": "c4ec2bfa7078ce30d6b9a3f8f735dbcc8b2efeeb",
+  "timestamp": "2011-11-12T10:14:06Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "正和"
+ },
+ "tokyo-heliport|File:Tokyo Heliport Terminal Building.jpg": {
+  "sha1": "b91806ae6b5c4cf3667b750472eb4736456bb39d",
+  "timestamp": "2026-07-06T11:36:32Z",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "artist": "ブルーノ・プラス"
+ },
+ "shiroi-koibito-park|File:Shiroi Koibito Park 20260703p.jpg": {
+  "sha1": "e89bc159801a78ff254a72a6e244fb36f1b15613",
+  "timestamp": "2026-07-30T12:13:22Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "掬茶"
+ },
+ "fushimi-inari-sapporo|File:Sapporo Fushimi Inari jinja.jpg": {
+  "sha1": "b09808ec3fbc0a5a6a5f215038f1fd1142ea6aeb",
+  "timestamp": "2007-10-14T08:01:19Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Route275"
+ },
+ "coach-and-four-asahikawa|File:Coach and Four Asahikawa.jpg": {
+  "sha1": "e364b3efb2dc54990e774bbb9a5c3c51010207e4",
+  "timestamp": "2016-07-01T11:17:27Z",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "artist": "Masal64"
+ },
+ "lalaport-tokyo-bay|File:LalaPort Tokyo-Bay 002.jpg": {
+  "sha1": "ed0954353d28adc0a53096331fbd1ebc42f599e6",
+  "timestamp": "2012-04-11T07:40:57Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "掬茶"
+ },
+ "senrigan-komaba|File:202404301340 IMG 4073.jpg": {
+  "sha1": "1e463032bee93dc156bf21ebdae9fc72c68cfb6b",
+  "timestamp": "2024-05-21T14:00:18Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "ウィ貴公子"
+ },
+ "sapporo-jogai-ichiba|File:札幌場外市場 - panoramio.jpg": {
+  "sha1": "338c5c936d08d91acd97212ef71b95953a4bc779",
+  "timestamp": "2017-03-27T18:23:57Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Toshihiro Matsui"
+ },
+ "sumida-sangyo-kaikan|File:Kinshicho Marui 20260511 150516.jpg": {
+  "sha1": "c6d0dde0b7094359447b4cb8f1c6baf011d54c13",
+  "timestamp": "2026-07-19T19:26:33Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "LERK"
+ },
+ "izu-panorama-park|File:Sanrokueki.jpg": {
+  "sha1": "44c1edc98c9a590b1fe33f4e5e599da827073db5",
+  "timestamp": "2019-04-18T06:24:26Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Saku-saku-dou-dou"
+ },
+ "hasedera-kamakura|File:Kamakura, Hasedera (2005) 09.jpg": {
+  "sha1": "9cfa863f570d38074a4dec4c6028dfde7edc6589",
+  "timestamp": "2023-03-30T10:42:48Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "LBM1948"
+ },
+ "kuzuharaoka-jinja|File:Kuzuharaoka Shrine.jpg": {
+  "sha1": "1729cc3991f7c5e8cfbb878981fe5c46eec5b702",
+  "timestamp": "2023-03-19T10:53:24Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Akonnchiroll"
+ },
+ "shirakobato-suijo-park|File:Shirakobato Water Park IMG 1023.jpg": {
+  "sha1": "84d02629ed2b7227d1c507b6ce545f3bfc882b33",
+  "timestamp": "2023-05-03T12:18:45Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Bject"
+ },
+ "arc-de-triomphe-paris|File:Arc Triomphe.jpg": {
+  "sha1": "7b5d2b215f0cc30838ffc8691666005bbbf5e3f5",
+  "timestamp": "2007-10-25T17:03:06Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Benh LIEU SONG"
+ },
+ "kamakura-komachi-dori|File:No crowd of Komachi Street for Coronavirus 02.jpg": {
+  "sha1": "5fffb18156d51d7d4eaba87ad7267988ef9f8370",
+  "timestamp": "2020-05-09T04:44:21Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "ジョジョの珍妙な冒険"
+ },
+ "tokyo-station-marunouchi-plaza|File:Tokyo-Station-Marunouchi-Square---2024-03-27 01.jpg": {
+  "sha1": "9c2e99c5482b42af132bddfecf3a90948b62a724",
+  "timestamp": "2024-06-21T15:03:09Z",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "artist": "RuinDig/Yuki Uchida"
+ },
+ "yumoto-station-iwaki|File:JR Jōban Line Yumoto Station building.jpg": {
+  "sha1": "41e2d006a53f0a20203ed25d07137af24a6ecc53",
+  "timestamp": "2022-05-06T14:25:30Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Mister0124"
+ },
+ "aioi-bashi-hiroshima|File:Aioi Bridge, Hiroshima (2016).jpg": {
+  "sha1": "c54810a9d9ecf3cc822bab53b43ebdaa5b2cc94d",
+  "timestamp": "2017-06-29T09:06:46Z",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "artist": "redlegsfan21 from Vandalia, OH, United States"
+ },
+ "irifuneyama-park|File:入船山紀念館 (48118220931).jpg": {
+  "sha1": "6cdac2c53d908686702ff3723d3b4d78531e98d5",
+  "timestamp": "2021-02-14T07:23:11Z",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "artist": "Wei-Te Wong from Taipei City, Taiwan, Republic of China"
+ },
+ "kawagoe-kashiya-yokocho|File:Kashiya yokocho -01.jpg": {
+  "sha1": "16e2e7866ea439e2559caac9176a77d8acb27b20",
+  "timestamp": "2011-10-26T12:31:46Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Aimaimyi"
+ },
+ "kawagoe-kanetsuki-dori|File:埼玉県 川越市 かねつき通り 時の鐘 - panoramio.jpg": {
+  "sha1": "46821cc17e0c7ec962fe7b8a3ec9bea569d95344",
+  "timestamp": "2016-10-29T06:06:41Z",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "artist": "Yoshio Kohara"
+ },
+ "entsuji-zaka|File:Entsūji-zaka (Shinjuku) 01.jpg": {
+  "sha1": "ba2099e9fbf38c99dc2309eb8e58a40dd23ea814",
+  "timestamp": "2023-07-28T00:26:20Z",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "artist": "Higa4"
+ },
+ "momozonogawa-ryokudo|File:Momozonogawa2.JPG": {
+  "sha1": "492b4dea143e682854f0fdccbfd62f35e25911ae",
+  "timestamp": "2009-09-06T10:45:41Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "User:TokyoMontana"
+ },
+ "ujina-bashi|File:Ujina-bashi 04.jpg": {
+  "sha1": "68afd4b70bfde4f64934520e853ed18d426db32e",
+  "timestamp": "2009-08-24T16:22:21Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Ujinaport"
+ },
+ "buttsuji-mihara|File:Butsuji Butsuden.jpg": {
+  "sha1": "7030d37be638b0facef4d78920b6d549ac9691b7",
+  "timestamp": "2009-07-16T12:46:25Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Carpkazu"
+ },
+ "rekishi-no-mieru-oka|File:Rekisino mieruoka.jpg": {
+  "sha1": "fe6a9dea8eeb3ac57622f1b6ecd839d634c1c699",
+  "timestamp": "2019-05-15T15:29:43Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Lumi iori"
+ },
+ "onomichi-hondori|File:Onomichi Hondori 2021-08 ac.jpg": {
+  "sha1": "549928bd8fc88be0f5ad92ee23c7573b6916d297",
+  "timestamp": "2021-08-28T12:37:15Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Asturio Cantabrio"
+ },
+ "murasaki-mura|File:Murasaki Mura 1.JPG": {
+  "sha1": "c4dde4f11f5c65b0f3e2e85614277befa9a02fb9",
+  "timestamp": "2011-10-01T08:56:19Z",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "artist": "Abasaa"
+ },
+ "mashiko-tsukamoto|File:「益子焼つかもと」南エリア全景。.jpg": {
+  "sha1": "c915020011f24ead1c10230fc7d0eabde9a87f18",
+  "timestamp": "2023-06-04T17:36:32Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "FukuroWaraw"
+ },
+ "michinoeki-takanezawa|File:Main Building, Takanezawa Cheer-Up Village 02.jpg": {
+  "sha1": "a4518d7a29b1f07f375232391400a88b6aa9263d",
+  "timestamp": "2023-10-30T13:53:51Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Miyuki Meinaka"
+ },
+ "hongakuji-ebisudo|File:Ebisudou noyane.jpg": {
+  "sha1": "888ea82eb27daf98919128fed8d70a2c36d33ccf",
+  "timestamp": "2011-06-28T10:51:20Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Urashimataro"
+ },
+ "ujina-hatoba-park|File:宇品波止場公園 - panoramio.jpg": {
+  "sha1": "3c06d73c787c3fb8332654bed15c5c29b2355a11",
+  "timestamp": "2017-05-21T12:41:55Z",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "artist": "Yoshio Kohara"
+ },
+ "motoujina-park|File:Ujina Park promenade.jpg": {
+  "sha1": "0a1034979688e18b6556f3bfc3da4fac0561ef14",
+  "timestamp": "2016-11-02T18:11:20Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "柳田亮"
+ },
+ "ozekiyama-park-miyoshi|File:尾関山 Mt.Ozekiyama - panoramio.jpg": {
+  "sha1": "efdf4c043c254fc8f94628488f2a2b8ff678b4c8",
+  "timestamp": "2016-10-09T05:56:43Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "OS6"
+ },
+ "sunami-kaihin-park|File:三原市すなみ海浜公園.jpg": {
+  "sha1": "a3fc01f45751b534a5ffc0a4a54397da438d37d6",
+  "timestamp": "2016-11-02T08:10:53Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "OS6"
+ },
+ "marine-dream-nou|File:R008 2-194.jpg": {
+  "sha1": "2fdbc80763588d2c3411f2ab63db9f0b5ecb8a28",
+  "timestamp": "2019-07-29T11:37:28Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Puchi-masashi"
+ },
+ "tamagawa-daishibashi-ryokuchi|File:Tamagawa cycling left daisi-rokugou 1.jpg": {
+  "sha1": "6d7226fca5644e06515712355d56dca9e4df4405",
+  "timestamp": "2007-05-12T14:23:50Z",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "artist": "MWE"
+ },
+ "nikko-yumoto-ski|File:日光湯元温泉スキー場.jpg": {
+  "sha1": "d6f061b8a1833311bfe546f462ede759e384916f",
+  "timestamp": "2022-07-12T06:46:54Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Amateur High-Jumper"
+ },
+ "hashimotocho-itsukushima-jinja|File:Hashimotocho Itsukushima Shrine in Hiroshima, 20240817 0758 4195.jpg": {
+  "sha1": "5746a5c0b6c35fabca13de5157215bdb8462e10c",
+  "timestamp": "2025-10-09T17:36:38Z",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "artist": "Jakub Hałun"
+ },
+ "jikoji-ishidan-onomichi|File:Jikouji Temple, Onomichi City; November 2018 (01).jpg": {
+  "sha1": "8a78754889eb32f66dce5bbecfd9f3f484e5d040",
+  "timestamp": "2020-09-27T12:40:02Z",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "artist": "wongwt"
+ },
+ "sapporo-hitsujigaoka|File:さっぽろ羊ヶ丘展望台 - panoramio.jpg": {
+  "sha1": "232cdf804e975a7a9254891f40ed5ae3e9f0c366",
+  "timestamp": "2017-03-03T13:45:08Z",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "artist": "kanesue"
+ },
+ "geo-pal-itoigawa|File:SL No2 Kurohime Itoigawa Geostation Geopal 20250920.jpg": {
+  "sha1": "7095dcb23a96d981745c478d5b35b167987b347c",
+  "timestamp": "2025-11-09T07:01:38Z",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "掬茶"
  }
 }
