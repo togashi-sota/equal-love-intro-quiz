@@ -631,7 +631,7 @@ async function runRealDataTests() {
   );
   assertEqual([overseasApps.length, overseasApps.filter((item) => item.status === "fan-probable").map((item) => item.appearanceId)], [28, ["nalusuan-island--natsumatope-pier-rooftop", "arc-de-triomphe-paris--fr2-0044", "paris-nord-villepinte--fr2-0046"]], "本物のデータ：海外の登場 28件（v438 で Sugbo Mercado の1件、v441 で 4th の特典映像「おフランス旅行記」の2件）（推定はナルスアン島の桟橋と屋上・おフランス旅行記の2件）");
   const photos = SEICHI_SPOT_PHOTOS.filter((photo) => overseasIds.has(photo.spotId));
-  assertEqual([new Set(SEICHI_SPOT_PHOTOS.map((photo) => photo.spotId)).size >= 196, photos.length, photos.every((photo) => photo.verifiedBy === "verifier"), photos.some((photo) => photo.spotId === "mactan-cebu-international-airport")], [true, 11, true, false], "本物のデータ：海外の場所の写真 11枚（検証役の版。空港の写真は入れない）・写真のある場所は全部で 196か所以上（v440 R-18 で私的な場所 5 か所、v441 でディズニー・市川市動植物園の写真の行を外した。当時と今の2枚組があるので、行の数ではなく場所の数で数える）");
+  assertEqual([new Set(SEICHI_SPOT_PHOTOS.map((photo) => photo.spotId)).size >= 196, photos.length, photos.every((photo) => photo.verifiedBy === "verifier"), photos.some((photo) => photo.spotId === "mactan-cebu-international-airport")], [true, 12, true, false], "本物のデータ：海外の場所の写真 12枚（検証役の版。空港の写真は入れない。v441 seichi-photos で凱旋門を足した）・写真のある場所は全部で 196か所以上（v440 R-18 で私的な場所 5 か所、v441 でディズニー・市川市動植物園の写真の行を外した。当時と今の2枚組があるので、行の数ではなく場所の数で数える）");
   const ledger = (songId) => SEICHI_MV_LEDGER.find((row) => row.songId === songId);
   assertEqual([ledger("natsumatope").locationResearch, ledger("natsumatope").checkedAt, ledger("be-selfish").locationResearch, ledger("be-selfish").note], ["found", "2026-12-05", "found", "韓国で2日間撮影された MV です（公式の説明欄）。撮影した都市・スタジオは公表されていません"], "本物のデータ：MV の台帳（ナツマトペ・Be Selfish）は検証役の版のとおり found");
   // 区分：雑誌（取材・訪問の記事）は「MV撮影地」ではなく「本人SNS・訪問地」
