@@ -2587,3 +2587,8 @@ h1, h2, h3, h4, button, summary, b, strong, .seichi-card-name {
 p, li, dd, dt, small, label, figcaption, a {
   text-wrap-style: pretty;
 }
+/* 【v440】日本語の禁則を「厳しく」に：長音「ー」・小さい「ゃ」「ッ」などで行を始めない
+   （例：グッズ図鑑「夏名残サマ」＋「ーチューン」）。折り返す位置が1文字前後ずれるだけで、文字の大きさ・幅は変えない */
+html {
+  line-break: strict;
+}
