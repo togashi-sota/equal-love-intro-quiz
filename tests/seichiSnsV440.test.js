@@ -132,10 +132,12 @@ function runFilterTests() {
   assertEqual(filterSeichiEntries(INDEX, { section: "live", snsPlatform: "x" }).length, filterSeichiEntries(INDEX, { section: "live" }).length, "ほかの区分では投稿の場所の絞り込みは効かない");
   assertEqual(describeSeichiFilters({ section: "sns", snsPlatform: "instagram" }), ["本人SNS・訪問地", "Instagram の投稿"], "絞り込みの帯の言葉");
   assertEqual(sanitizeSeichiFilters({ section: "sns", snsPlatform: "x" }).snsPlatform, "all", "投稿の場所の絞り込みは保存された値から戻さない（開き直したら、すべての SNS）");
-  const otani = filterSeichiEntries(INDEX, { section: "sns", snsPlatform: "instagram", memberId: "otani-emiri" }).map((entry) => entry.id);
-  assertEqual(otani.includes("showa-kinen-park"), true, "メンバー（大谷映美里）＋Instagram で国営昭和記念公園が出る");
-  const sections = buildMemberSections(INDEX, "otani-emiri");
-  assertEqual(sections.find((section) => section.id === "sns")?.items.some((item) => item.entry.id === "showa-kinen-park"), true, "メンバーから探す：大谷映美里の「本人SNS・訪問地」に国営昭和記念公園");
+  // 【v441 seichi-sns】大谷映美里の昭和記念公園の Instagram（連休の近況投稿）は私的な外出として外したので、
+  //   公式の遠征中の投稿（大場花菜 Instagram・ヒューストンの街並み）で確かめる
+  const oba = filterSeichiEntries(INDEX, { section: "sns", snsPlatform: "instagram", memberId: "oba-hana" }).map((entry) => entry.id);
+  assertEqual(oba.includes("houston-city"), true, "メンバー（大場花菜）＋Instagram でヒューストンが出る");
+  const sections = buildMemberSections(INDEX, "oba-hana");
+  assertEqual(sections.find((section) => section.id === "sns")?.items.some((item) => item.entry.id === "houston-city"), true, "メンバーから探す：大場花菜の「本人SNS・訪問地」にヒューストン");
   const near = buildNearList(INDEX, { lat: 33.5902, lng: 130.4207 });
   const nearIds = near.items.map((item) => item.entry.id);
   assertEqual(nearIds.slice(0, 15).includes("jr-hakata-city-kyushu-hall"), true, "近い順（博多駅から）：JR博多シティ（タワーレコードの来店）が近くに出る");
@@ -170,7 +172,7 @@ async function runScreenTests() {
     assertEqual(main.querySelector("#seichi-sns-platform-chips"), null, "ほかの区分に変えたら SNS の種類のチップは消える");
 
     // 詳細：Instagram と X のリンク（新しいタブ・noopener）
-    openSpot("showa-kinen-park");
+    openSpot("houston-city"); // 【v441】昭和記念公園の Instagram を外したので、ヒューストン（大場花菜 Instagram）で
     await waitFor(() => spotBox.querySelector(".seichi-post-link"));
     const instaLinks = [...spotBox.querySelectorAll('.seichi-post-link[data-post-platform="instagram"]')];
     assertEqual([instaLinks.length > 0, instaLinks.every((link) => link.textContent.includes("Instagram の投稿を見る")), instaLinks.every((link) => link.target === "_blank" && link.rel.includes("noopener"))], [true, true, true], "詳細に［Instagram の投稿を見る］（新しいタブ）");

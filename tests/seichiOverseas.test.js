@@ -626,7 +626,7 @@ async function runRealDataTests() {
     [check.errors.length, ALL_SPOTS.length, check.stats.spotsByScope, check.stats.spotsByCountry, overseasSpots.filter((spot) => spot.status !== "confirmed").map((spot) => spot.spotId), overseasSpots.filter((spot) => spot.lat !== null).length, levels],
     // 【v440 SNS】国内に 65か所足した（Instagram・X・公式の発表の場所。海外は変わらない）
     // 【v441 seichi-sns】国内に 123か所足し（足したあと式場2を外した数）、私的な外出の場所2（ディズニー・市川市動植物園）を外した。海外は凱旋門（4th の特典映像「おフランス旅行記」。ファンのロケ地ブログによる推定）を1か所足した
-    [0, 458, { domestic: 435, overseas: 23 }, { PH: 6, US: 4, KR: 4, TW: 3, FR: 4, CN: 2 }, ["arc-de-triomphe-paris"], 13, { facility: 14, city: 3, region: 1, country: 1, island: 4 }],
+    [0, 458, { domestic: 435, overseas: 23 }, { PH: 6, FR: 4, US: 4, KR: 4, TW: 3, CN: 2 }, ["arc-de-triomphe-paris"], 13, { facility: 14, city: 3, region: 1, country: 1, island: 4 }],
     "本物のデータ：海外 23か所（台湾3・フランス4・中国2・アメリカ4・韓国4・フィリピン6。v438 で Sugbo Mercado〈撮影協力だけ・移転・座標なし〉、v441 で凱旋門〈推定〉を足した）・凱旋門のほかは確認済み・ピンあり 13・広い範囲 9（島4・都市3・地域1・国1）・国内と合わせて 458か所",
   );
   assertEqual([overseasApps.length, overseasApps.filter((item) => item.status === "fan-probable").map((item) => item.appearanceId)], [28, ["nalusuan-island--natsumatope-pier-rooftop", "arc-de-triomphe-paris--fr2-0044", "paris-nord-villepinte--fr2-0046"]], "本物のデータ：海外の登場 28件（v438 で Sugbo Mercado の1件、v441 で 4th の特典映像「おフランス旅行記」の2件）（推定はナルスアン島の桟橋と屋上・おフランス旅行記の2件）");

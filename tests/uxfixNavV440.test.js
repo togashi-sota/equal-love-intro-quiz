@@ -248,7 +248,10 @@ async function runSnsLinkTests() {
   }
   const counts = snsPlatformCounts(INDEX, {});
   const withoutUrl = INDEX.entries.filter((entry) => entry.appearances.some((item) => postsOfAppearance(item).some((post) => !post.url)));
-  assertEqual(withoutUrl.length > 0 && filterSeichiEntries(INDEX, { section: "sns" }).some((entry) => withoutUrl.includes(entry)), true, `リンクの無い投稿の場所は［すべての SNS］（${counts.all}）に残る`);
+  // 【v441 seichi-sns】リンクの無い投稿だった私的な外出の近況投稿（ディズニーなど）を外したので、今は「本人SNS・訪問地」の場所にリンクの無い投稿は無い
+  //   （リンクの無い投稿はマクセル アクアパーク品川〈番組〉だけ）。SNS・雑誌の登場がある「リンクの無い投稿の場所」は、どれも［すべての SNS］に残ることを確かめる
+  const snsAll = filterSeichiEntries(INDEX, { section: "sns" });
+  assertEqual(withoutUrl.length > 0 && withoutUrl.filter((entry) => entry.appearances.some((item) => ["sns", "magazine"].includes(item.kind))).every((entry) => snsAll.includes(entry)), true, `リンクの無い投稿の場所は［すべての SNS］（${counts.all}）に残る`);
   const screen = setupSeichiScreenForTest();
   const { spotBox } = screen;
   try {
