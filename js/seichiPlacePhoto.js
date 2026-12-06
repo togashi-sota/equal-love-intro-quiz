@@ -166,7 +166,11 @@ export function spotPhotoElement(photo, { size = "card", fallback = { tone: "oth
   // 札の優先：時期（当時・今）＞今と時期が違う（閉館前など）＞広い範囲（島・地域そのもの）＞＝LOVE がいた場所に近い＞ふつうの「写真」
   const scene = !period && !badgeText ? spotPhotoSceneBadge(photo) : "";
   mark.className = `seichi-spot-photo-badge${period ? " is-period" : ""}${era === "今の姿" ? " is-now" : ""}${badgeText && !period ? " is-wide" : ""}${scene ? " is-scene" : ""}`;
-  mark.textContent = period || badgeText || scene || "写真";
+  const label = period || badgeText || scene || "写真";
+  // 【v440】小さな写真で札が2行になるときは「2017年ごろ／の写真」の所で折る（<wbr>。文字は変えない。CSS は word-break: keep-all）
+  const cut = label.length > 3 && label.endsWith("の写真") ? label.length - 3 : -1;
+  if (cut > 0) mark.append(label.slice(0, cut), document.createElement("wbr"), label.slice(cut));
+  else mark.textContent = label;
   if (photo.era) box.dataset.era = photo.era;
   if (badgeText) box.dataset.wide = "true";
   if (scene) box.dataset.scene = photo.sceneMatch.level;
