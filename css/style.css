@@ -5704,6 +5704,23 @@ body[data-screen="liveCallModePlayer"] .game-frame {
   min-width: 0;
 }
 
+/* 【2026-12-06 v440】iPhone SE（320px）では、上の「ボタン内の文字を折り返す」で
+   「MVを見る」「歌詞を見る」が1〜2文字ずつ縦に並び、ボタンが縦長の楕円になっていた。
+   ボタンの文字は1行のままにし、2つが横に入りきらない幅では2つ目を次の行へ送る。
+   ボタンは列の幅いっぱいに広げて、1行に並んでも2行になっても同じ幅・同じ形にそろえる。 */
+.track-action-buttons {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.track-action-buttons .mv-link-button,
+.track-action-buttons .lyrics-view-button {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: auto;
+  min-height: 36px;
+  white-space: nowrap;
+}
+
 /* 歌詞を見るボタン：MVを見るボタンと同じ形・大きさで、配色だけブランドのサブカラー
    （青系）にして役割の違いを表す。 */
 .lyrics-view-button {

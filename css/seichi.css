@@ -843,6 +843,8 @@
 .seichi-member-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* 【v440】12枚の高さをそろえる（どれかが2行になっても、同じ段の高さを全部の段に合わせる） */
+  grid-auto-rows: 1fr;
   gap: 6px;
 }
 
@@ -852,12 +854,19 @@
   }
 }
 
+/* 【v440】名前を1行目・件数をその下に置く形に、全12人・どの幅でもそろえる。
+   前は「丸｜名前｜件数」の3列で、件数（white-space: nowrap。「3か所・卒業」）が幅を取り、
+   名前の列（minmax(0, 1fr)・overflow-wrap: anywhere）が1文字ぶんまで縮んで、名前が1文字ずつ縦に並んだ */
 .seichi-member-chip {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "dot name"
+    "dot count";
   align-items: center;
-  gap: 2px 6px;
-  min-height: 48px;
+  align-content: center;
+  gap: 0 8px;
+  min-height: 52px;
   padding: 6px 10px;
   border: 1.5px solid #eedcf3;
   border-radius: 14px;
@@ -873,11 +882,10 @@
   background: var(--color-primary-light);
 }
 
-.seichi-member-chip.is-graduated {
-  background: #faf7f9;
-}
+/* 【v440】卒業メンバーのカードも同じ見た目（卒業はメンバーの画面・プロフィールで分かる） */
 
 .seichi-member-dot {
+  grid-area: dot;
   width: 12px;
   height: 12px;
   border-radius: 50%;
@@ -885,8 +893,12 @@
 }
 
 .seichi-member-name {
-  font-size: 0.84rem;
+  grid-area: name;
+  font-size: 0.86rem;
   font-weight: 800;
+  line-height: 1.35;
+  /* 名前の途中で折らない（入りきらない極端に狭い幅のときだけ、はみ出さないように折る） */
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
@@ -897,7 +909,8 @@
 }
 
 .seichi-member-count {
-  grid-column: 3;
+  grid-area: count;
+  line-height: 1.3;
 }
 
 .seichi-member-sections {
@@ -2693,6 +2706,19 @@
   width: 100%;
   aspect-ratio: 16 / 9;
 }
+/* 【v440】一覧のカードの小さな写真（幅 88〜112px）の札（「2017年ごろの写真」など）は、写真の下の端に横いっぱいの帯で置く。
+   前は左下から右へ伸びる形で、320〜375px では「2017／年ごろ／の写真」の3行になり、写真がほとんど隠れていた。
+   （写真の下に出す案は、♡ の位置が写真の高さで決まっていて重なるのでやめた） */
+.seichi-card-visual > .seichi-spot-photo > .seichi-spot-photo-badge {
+  right: 4px;
+  padding: 1px 4px;
+  line-height: 1.3;
+  text-align: center;
+  /* 折るのは「…ごろ」と「の写真」の間（js/seichiPlacePhoto.js の <wbr>）。入りきらないときだけほかの所で折る */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap-style: auto;
+}
 .seichi-spot-hero-visual > .seichi-spot-photo {
   width: 100%;
   aspect-ratio: 16 / 9;
@@ -3047,6 +3073,9 @@
   font-weight: 800;
   color: var(--seichi-lilac);
   letter-spacing: 0.02em;
+  /* 【v440】「【1st SINGLE】2017年12月6／日」のように日付の途中で折らない（折るなら「】」の後ろ・空白の所） */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .seichi-mv-work-title {
   font-size: 0.95rem;
@@ -3099,13 +3128,15 @@
   gap: 2px;
   margin: 2px 0 0 14px;
 }
+/* 【v440】中身を1つの文章として流す（前は flex-wrap の横並びで、長い施設名の箱がまるごと次の行へ回り、
+   矢印「→」だけが1行目に取り残された）。名前が長いときは自然に折り返し、2行目からは矢印の後ろにそろえる */
 .seichi-mv-loc {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 4px;
+  display: block;
+  max-width: 100%;
   min-height: 36px;
-  padding: 4px 6px;
+  padding: 6px 8px 6px calc(8px + 1.25em);
+  text-indent: -1.25em;
+  line-height: 1.55;
   border: none;
   border-radius: 10px;
   background: #fff6fa;
@@ -3115,9 +3146,21 @@
   text-align: left;
   cursor: pointer;
 }
+.seichi-mv-loc > * {
+  text-indent: 0;
+}
 .seichi-mv-loc-arrow {
+  /* inline のまま（inline-block にすると、矢印の後ろが改行の候補になる） */
+  margin-right: 0.25em;
   color: var(--color-primary-dark);
   font-weight: 900;
+}
+.seichi-mv-loc > small,
+.seichi-mv-loc > .seichi-badge {
+  margin-left: 4px;
+}
+.seichi-mv-loc > .seichi-badge {
+  vertical-align: 1px;
 }
 .seichi-mv-loc-name {
   font-weight: 800;
@@ -3129,6 +3172,7 @@
 .seichi-mv-loc-time {
   color: var(--seichi-sub);
   font-weight: 700;
+  white-space: nowrap;
 }
 .seichi-mv-none {
   margin: 2px 0 0 14px;
@@ -6248,4 +6292,15 @@
 .seichi-review-scope {
   margin: 2px 0 0;
   font-size: 0.76rem;
+}
+
+/* 【v440】日付など、途中で折ると読みにくいまとまり（「確認日：2026年12月3日」） */
+.seichi-keep-together {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* 【v440】ひとまとまりの文（入りきらないときは、まとまりごと次の行へ。それでも長いときだけ中で折る） */
+.seichi-phrase {
+  display: inline-block;
 }
