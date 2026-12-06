@@ -66,11 +66,15 @@ async function runSeichiOutsideBackTests() {
   }
 }
 
+// 【v440】思い出アルバムは石垣（段組み）から、写真アプリに近い正方形のグリッドに変えた。
+// 段組みの WebKit の片寄り（v437 で直した件）は起きない形：grid・正方形・はみ出しを切る
 async function runPhotoAlbumMasonryCssTests() {
   const css = await (await fetch("./css/photoStudio.css")).text();
-  const rule = css.match(/\.ps-masonry \.ps-work-tile \{([^}]*)\}/)?.[1] ?? "";
-  assertEqual([/display:\s*inline-block/.test(rule), /vertical-align:\s*top/.test(rule), /break-inside:\s*avoid/.test(rule)], [true, true, true],
-    "思い出アルバムの石垣：1枚は inline-block・上揃え・途中で分けない（WebKit で 3枚と1枚に片寄らない）");
+  const gridRule = css.match(/\.ps-grid\.ps-album-grid \{([^}]*)\}/)?.[1] ?? "";
+  const tileRule = css.match(/\.ps-album-grid \.ps-work-tile \{([^}]*)\}/)?.[1] ?? "";
+  const twoCols = css.match(/\.ps-album-sections\[data-cols="2"\] \.ps-grid\.ps-album-grid \{([^}]*)\}/)?.[1] ?? "";
+  assertEqual([/display:\s*grid/.test(gridRule), /repeat\(3,/.test(gridRule), /repeat\(2,/.test(twoCols), /aspect-ratio:\s*1 \/ 1/.test(tileRule), /overflow:\s*hidden/.test(tileRule)], [true, true, true, true, true],
+    "思い出アルバムの一覧：正方形のグリッド（3列が基本・2列にも）。1枚ははみ出さない");
 }
 
 // 推しフォトスタジオの「聖地巡礼で撮った写真を飾る」：訪問日と場所の名前を最初から入れる（聖地の画面から開いたとき〈CONTRACTS A〉と同じ）

@@ -8,6 +8,9 @@
 //   途中で止まっても、同じファイルをもう一度選べば、まだ入っていない分だけが入る（やり直せる）
 // v437 までの .json のバックアップ（js/photoStudioBackup.js）も、今までどおり戻せる（読む側は変えていない）。
 // どこへも送らない（Firebase を含む）。
+// 【v440】作品の「ほかに入れたアルバム」（alsoAlbumIds）・写真の元の大きさ・動画の目印も manifest に入る（作品・写真・動画の記録をそのまま書くため）。
+//   形の版（ZIP_BACKUP_VERSION）は上げない：前の版のアプリでも読める（知らない項目は使わないだけ）。
+import { DEFAULT_ALBUMS } from "./photoStudioStore.js";
 
 export const ZIP_BACKUP_FORMAT = "equal-love-photo-studio-backup";
 export const ZIP_BACKUP_VERSION = 2;
@@ -178,7 +181,11 @@ export async function planZipBackup(store, { partLimit = PART_LIMIT_BYTES } = {}
     needPhotos.forEach((photo) => current.photoIds.add(photo.photoId));
     if (needVideo) current.videoIds.add(needVideo.videoId);
   }
-  const customAlbums = albums.filter((album) => !album.builtIn).map((album) => ({ albumId: album.albumId, name: album.name, order: album.order, createdAt: album.createdAt }));
+  // 【v440】初めからあるアルバムも、名前・並びを変えていれば入れる（戻す先でまだ変えていないときだけ戻る）
+  const defaultIndex = new Map(DEFAULT_ALBUMS.map((album, index) => [album.albumId, { name: album.name, index }]));
+  const customAlbums = albums
+    .filter((album) => !album.builtIn || album.name !== defaultIndex.get(album.albumId)?.name || Number(album.order) !== defaultIndex.get(album.albumId)?.index)
+    .map((album) => ({ albumId: album.albumId, name: album.name, order: album.order, ...(album.builtIn ? { builtIn: true } : { createdAt: album.createdAt }) }));
   return {
     works: works.length - missing.length,
     photos: photos.filter((photo) => works.some((work) => work.photoIds?.includes(photo.photoId))).length,

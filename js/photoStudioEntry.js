@@ -52,6 +52,12 @@ function loadScreenModule() {
 // 【v437 統合】"create" に対応している印。聖地巡礼の画面（seichiPhotoScreen.js の decorateMine）は、
 //   この印があるときだけ "create" で開く（印が無い古い版のフォトスタジオではトップが出てしまうため）。
 export const PHOTO_STUDIO_CREATE_READY = true;
+// 【v440 11章】ほかの画面から「その公演・場所のアルバム」を開ける印（無い古い版では、呼ぶ側はボタンを出さない）。
+//   openPhotoStudio("album", { live: { liveId, title, date, venue } })   … その公演の写真・動画だけ。［＋ 追加］で入れると公演名が入る
+//   openPhotoStudio("album", { spot: { spotId, name } })                 … その聖地の写真・動画だけ。［＋ 追加］で入れると場所の名前が入る
+//   openPhotoStudio("seichiPick", { spotId })                            … 聖地巡礼で撮ったその場所の写真（飾る・アルバムへ）
+//   どれも［戻る］で呼んだ画面へ帰る。写真を選ぶまで何も保存しない
+export const PHOTO_STUDIO_ALBUM_LINK_READY = true;
 
 export async function openPhotoStudio(mode = "top", args = {}) {
   if (!context) return false;

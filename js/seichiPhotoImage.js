@@ -176,12 +176,13 @@ async function renderJpeg(decoded, maxEdge, quality) {
 
 // 端末から選んだ写真を、保存用（2048px まで）と一覧用（320px まで）の JPEG にする。
 // 戻り値：{ blob, width, height, thumb, thumbWidth, thumbHeight }（どちらも撮影データなし）
-export async function processPhotoFile(file, { maxEdge = STORE_MAX_EDGE, thumbEdge = THUMB_MAX_EDGE } = {}) {
+// 【v440】quality（JPEG の品質）を変えられる（フォトスタジオの「画質優先・容量節約」）。originalWidth・originalHeight：元の写真の大きさ（縮めたかを知らせる）
+export async function processPhotoFile(file, { maxEdge = STORE_MAX_EDGE, thumbEdge = THUMB_MAX_EDGE, quality = JPEG_QUALITY } = {}) {
   const decoded = await decodeImage(file);
   try {
-    const main = await renderJpeg(decoded, maxEdge, JPEG_QUALITY);
+    const main = await renderJpeg(decoded, maxEdge, quality);
     const thumb = await renderJpeg(decoded, thumbEdge, THUMB_QUALITY);
-    return { blob: main.blob, width: main.width, height: main.height, thumb: thumb.blob, thumbWidth: thumb.width, thumbHeight: thumb.height };
+    return { blob: main.blob, width: main.width, height: main.height, thumb: thumb.blob, thumbWidth: thumb.width, thumbHeight: thumb.height, originalWidth: decoded.width, originalHeight: decoded.height };
   } finally {
     decoded.release();
   }

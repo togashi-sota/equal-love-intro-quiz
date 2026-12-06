@@ -9,6 +9,9 @@
 //   works  … 作品（フレームの設定・使う写真の id・できあがりの縮小画像・タイトル・イベント名・日付・メモ・お気に入り・アルバム）
 //   albums … 利用者が作ったアルバム（初めからある5つ〈ライブ・イベント・グッズ・聖地巡礼・その他〉は、ここに無くても出す）
 //   【第2段階・版2】videos … 利用者が［アルバムに保存］を押した動画そのもの（変換・圧縮しない）。stories … 推し活ストーリー（作品の並び）
+// 【v440】1つの作品を複数のアルバムに入れる：作品の albumId（主なアルバム。古い版のアプリもこれを読む）＋ alsoAlbumIds（ほかに入れたアルバム）。
+//   写真・動画・作品は複製しない（作品の記録に「ほかのどのアルバムにも入っているか」を書くだけ）。データベースの版は上げない（古い記録は alsoAlbumIds が無い＝空として読む）。
+//   古い版のアプリで作品を直すと alsoAlbumIds は消えるが、主なアルバム・写真・動画は残る（データは消えない）。
 // 元の写真（端末の写真アプリ）は変えない・消さない。作品を消したとき、どの作品にも使われなくなった写真だけを消す。
 // 容量が足りないとき：書き込みは1つのまとまり（トランザクション）なので途中までは残らない。今あるものは消さない。
 // navigator.storage.persist() は呼ばない（聖地巡礼の写真と同じ扱い）。
@@ -30,6 +33,8 @@ export const WORK_PLACE_MAX = 60;
 export const WORK_TAG_MAX = 20;
 export const WORK_TAGS_MAX = 10;
 const TAKEN_PATTERN = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
+// 【v440】1つの作品が入れるアルバムの数（主なアルバムのほかに）
+export const WORK_ALSO_ALBUMS_MAX = 20;
 
 export const DEFAULT_ALBUMS = Object.freeze([
   { albumId: "live", name: "ライブ" },
@@ -142,6 +147,8 @@ export function sanitizeWorkMeta(raw) {
     memo: cleanText(raw.memo, WORK_MEMO_MAX),
     favorite: raw.favorite === true,
     albumId: typeof raw.albumId === "string" && ID_PATTERN.test(raw.albumId) ? raw.albumId : "other",
+    // 【v440】ほかに入れたアルバム（主なアルバムと同じものは除く）
+    alsoAlbumIds: cleanAlsoAlbums(raw.alsoAlbumIds, typeof raw.albumId === "string" && ID_PATTERN.test(raw.albumId) ? raw.albumId : "other"),
     seichiSpotId: typeof raw.seichiSpotId === "string" && /^[a-z0-9-]{1,80}$/.test(raw.seichiSpotId) ? raw.seichiSpotId : "",
     // 【v437】場所の名前（会場・聖地）・公演の id・タグ・メンバー・撮影日（端末の写真の情報から。保存日 createdAt とは別）
     placeName: cleanText(raw.placeName, WORK_PLACE_MAX),
@@ -157,6 +164,44 @@ export function sanitizeWorkMeta(raw) {
   };
 }
 
+// 【v440】ほかに入れたアルバムの一覧をそろえる（形の正しい id だけ・重ねない・主なアルバムは除く）
+function cleanAlsoAlbums(value, primary) {
+  return Array.isArray(value) ? [...new Set(value.filter((id) => typeof id === "string" && ID_PATTERN.test(id) && id !== primary))].slice(0, WORK_ALSO_ALBUMS_MAX) : [];
+}
+
+// 【v440】この作品がそのアルバムに入っているか（主なアルバム・ほかに入れたアルバムのどちらでも）
+export function workInAlbum(work, albumId) {
+  return Boolean(work) && (work.albumId === albumId || (Array.isArray(work.alsoAlbumIds) && work.alsoAlbumIds.includes(albumId)));
+}
+
+// 【v440】作品のアルバムの入れ方を変える（複製しない）。戻り値：{ albumId, alsoAlbumIds }
+//   add：このアルバムにも入れる／remove：このアルバムから外す（主なアルバムから外したら、ほかのアルバムの1つ目、無ければ「その他」）／
+//   move：{ from, to }（from から外して to に入れる。from が無ければ主なアルバムを to にする）
+export function changeWorkAlbums(work, { add = null, remove = null, move = null } = {}) {
+  let primary = work.albumId || "other";
+  let also = [...(work.alsoAlbumIds ?? [])];
+  const put = (id) => {
+    if (id && id !== primary && !also.includes(id)) also.push(id);
+  };
+  const take = (id) => {
+    if (!id) return;
+    also = also.filter((item) => item !== id);
+    if (primary === id) primary = also.shift() ?? "other";
+  };
+  if (add) put(add);
+  if (remove) take(remove);
+  if (move?.to) {
+    const inFrom = move.from && (primary === move.from || also.includes(move.from));
+    if (inFrom && move.from !== move.to) {
+      if (primary === move.from) primary = move.to;
+      else also = also.map((id) => (id === move.from ? move.to : id));
+    } else if (!move.from) {
+      primary = move.to;
+    } else put(move.to);
+  }
+  return { albumId: primary, alsoAlbumIds: cleanAlsoAlbums(also, primary) };
+}
+
 export function sanitizePhotoRecordMeta(raw) {
   if (!raw || typeof raw !== "object" || !ID_PATTERN.test(raw.photoId ?? "") || typeof raw.hash !== "string" || !/^[a-z]-[0-9a-z-]{4,80}$/.test(raw.hash)) return null;
   return {
@@ -170,8 +215,15 @@ export function sanitizePhotoRecordMeta(raw) {
     source: raw.source === "seichi" ? "seichi" : "device",
     createdAt: isTime(raw.createdAt) ? raw.createdAt : 1,
     type: "image/jpeg",
+    // 【v440】元の写真の大きさ（縮めて保存したかを画面で知らせる。古い記録には無い＝0）・保存の画質（normal ／ high ／ saver）
+    originalWidth: toSize(raw.originalWidth),
+    originalHeight: toSize(raw.originalHeight),
+    quality: PHOTO_QUALITY_IDS.includes(raw.quality) ? raw.quality : "",
   };
 }
+
+// 【v440】保存の画質（毎回は選ばせない。まとめて追加の［くわしく］で変えたときだけ覚える）
+export const PHOTO_QUALITY_IDS = Object.freeze(["normal", "high", "saver"]);
 
 // ---- 保存先（メモリー ／ IndexedDB）。同じ形：get・getAll・getByIndex・write（まとめて書く・消す） ----
 
@@ -319,6 +371,9 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       source: images.source === "seichi" ? "seichi" : "device",
       createdAt: now(),
       type: "image/jpeg",
+      originalWidth: toSize(images.originalWidth),
+      originalHeight: toSize(images.originalHeight),
+      quality: PHOTO_QUALITY_IDS.includes(images.quality) ? images.quality : "",
     };
     return { record, isNew: true };
   }
@@ -377,7 +432,7 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       const current = await backend.get("works", workId);
       if (!current) throw new PhotoStudioStoreError("not-found", "見つからない");
       const allowed = {};
-      ["title", "eventName", "date", "memo", "favorite", "albumId", "settings", "seichiSpotId", "placeName", "liveId", "tags", "memberIds", "takenAt"].forEach((key) => {
+      ["title", "eventName", "date", "memo", "favorite", "albumId", "alsoAlbumIds", "settings", "seichiSpotId", "placeName", "liveId", "tags", "memberIds", "takenAt"].forEach((key) => {
         if (key in fields) allowed[key] = fields[key];
       });
       const time = Math.max(now(), (current.updatedAt ?? 0) + 1);
@@ -388,7 +443,8 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     },
 
     // 【v437】選んだ作品をまとめて変える（アルバムへ移す・お気に入り・公演名・タグを足す）。1つのまとまりで書く（途中まで変わらない）。
-    // fields：{ albumId?, favorite?, eventName?, addTags? }。戻り値：変えた数
+    // fields：{ albumId?, favorite?, eventName?, addTags?, liveId?, placeName?, addMemberIds?,
+    //          【v440】addAlbum?（このアルバムにも入れる）, removeAlbum?（このアルバムから外す）, moveAlbum?: { from, to } }。戻り値：変えた数
     async updateWorks(workIds, fields = {}) {
       const time = now();
       const ops = [];
@@ -400,6 +456,14 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
         if (typeof fields.favorite === "boolean") next.favorite = fields.favorite;
         if (typeof fields.eventName === "string" && fields.eventName.trim()) next.eventName = fields.eventName;
         if (fields.addTags) next.tags = cleanTags([...(current.tags ?? []), ...cleanTags(fields.addTags)]);
+        if (typeof fields.liveId === "string" && fields.liveId) next.liveId = fields.liveId;
+        if (typeof fields.placeName === "string" && fields.placeName.trim()) next.placeName = fields.placeName;
+        if (Array.isArray(fields.addMemberIds)) next.memberIds = [...new Set([...(current.memberIds ?? []), ...fields.addMemberIds])];
+        if (next.albumId) next.alsoAlbumIds = (current.alsoAlbumIds ?? []).filter((id) => id !== next.albumId);
+        const valid = (id) => typeof id === "string" && ID_PATTERN.test(id);
+        if (valid(fields.addAlbum) || valid(fields.removeAlbum) || valid(fields.moveAlbum?.to)) {
+          Object.assign(next, changeWorkAlbums(current, { add: valid(fields.addAlbum) ? fields.addAlbum : null, remove: valid(fields.removeAlbum) ? fields.removeAlbum : null, move: valid(fields.moveAlbum?.to) ? { from: valid(fields.moveAlbum.from) ? fields.moveAlbum.from : null, to: fields.moveAlbum.to } : null }));
+        }
         const meta = buildWork(current, next, Math.max(time, (current.updatedAt ?? 0) + 1));
         ops.push({ store: "works", put: { ...meta, thumb: current.thumb } });
       }
@@ -462,6 +526,8 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
         duration: Number.isFinite(video.duration) ? video.duration : 0,
         poster: isBlob(video.poster) ? video.poster : null,
         createdAt: time,
+        // 【v440】同じ動画を二重に足さないための目印（大きさ＋先頭と最後の中身のハッシュ。js/photoStudioImport.js の videoFingerprint）
+        fingerprint: typeof video.fingerprint === "string" ? video.fingerprint.slice(0, 120) : "",
       };
       const work = buildWork({ workId: makeStudioId("w", time, random), createdAt: time, kind: "video", videoId: videoRecord.videoId, duration: videoRecord.duration, thumbWidth: render.thumbWidth, thumbHeight: render.thumbHeight }, { ...fields, kind: "video" }, time);
       await write([{ store: "videos", put: videoRecord }, { store: "works", put: { ...work, thumb: render.thumb } }]);
@@ -472,6 +538,11 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     },
     async listVideos() {
       return backend.getAll("videos");
+    },
+    // 【v440】同じ目印の動画（まとめて追加で二重に足さない）。目印の無い古い動画とは比べない
+    async findVideoByFingerprint(fingerprint) {
+      if (!fingerprint) return null;
+      return (await backend.getAll("videos")).find((video) => video.fingerprint === fingerprint) ?? null;
     },
 
     // ---- 推し活ストーリー（作品の並び。作品そのものは複製しない） ----
@@ -544,17 +615,26 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
             duration: Number.isFinite(meta.duration) ? meta.duration : 0,
             poster: isBlob(poster) ? poster : null,
             createdAt: isTime(meta.createdAt) ? meta.createdAt : now(),
+            fingerprint: typeof meta.fingerprint === "string" ? meta.fingerprint.slice(0, 120) : "",
           },
         },
       ]);
       return "added";
     },
     async restoreAlbum(album) {
-      if (!album || !ID_PATTERN.test(album.albumId ?? "") || DEFAULT_ALBUMS.some((item) => item.albumId === album.albumId)) return "skipped";
+      if (!album || !ID_PATTERN.test(album.albumId ?? "")) return "skipped";
+      // 【v440】初めからあるアルバムの名前・並び：この端末でまだ変えていないときだけ戻す（この端末で変えた名前を上書きしない）
+      if (DEFAULT_ALBUMS.some((item) => item.albumId === album.albumId)) {
+        if (await backend.get("albums", album.albumId)) return "exists";
+        const builtInName = cleanText(album.name, ALBUM_NAME_MAX);
+        if (!builtInName) return "skipped";
+        await write([{ store: "albums", put: { albumId: album.albumId, name: builtInName, ...(Number.isFinite(album.order) ? { order: album.order } : {}) } }]);
+        return "added";
+      }
       if (await backend.get("albums", album.albumId)) return "exists";
       const name = cleanText(album.name, ALBUM_NAME_MAX);
       if (!name) return "skipped";
-      await write([{ store: "albums", put: { albumId: album.albumId, name, order: Number(album.order) || now(), createdAt: Number(album.createdAt) || now() } }]);
+      await write([{ store: "albums", put: { albumId: album.albumId, name, order: Number.isFinite(Number(album.order)) && album.order !== null && album.order !== "" ? Number(album.order) : now(), createdAt: Number(album.createdAt) || now() } }]);
       return "added";
     },
     async restoreStory(story, existingWorkIds) {
@@ -571,13 +651,33 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     async listAlbums() {
       const stored = await backend.getAll("albums");
       const byId = new Map(stored.map((album) => [album.albumId, album]));
-      const defaults = DEFAULT_ALBUMS.map((album, index) => ({ ...album, order: index, builtIn: true, ...(byId.get(album.albumId) ?? {}) })).filter((album) => !album.hidden);
+      const defaults = DEFAULT_ALBUMS.map((album, index) => ({ ...album, order: index, ...(byId.get(album.albumId) ?? {}), builtIn: true })).filter((album) => !album.hidden);
       const custom = stored.filter((album) => !DEFAULT_ALBUMS.some((item) => item.albumId === album.albumId) && !album.hidden).map((album) => ({ ...album, builtIn: false }));
-      return [...defaults, ...custom.sort((a, b) => (a.order ?? 0) - (b.order ?? 0))];
+      // 【v440】並べ替えた順（order）。並べ替えていなければ、今までどおり初めからある5つ → 作った順
+      return [...defaults, ...custom].map((album, index) => ({ album, index })).sort((a, b) => (Number(a.album.order) || 0) - (Number(b.album.order) || 0) || a.index - b.index).map((item) => item.album);
+    },
+    // 【v440】アルバムの並びを変える（ids の順）。初めからあるアルバムも並べ替えられる（名前は今のまま）
+    async reorderAlbums(ids) {
+      const current = await store.listAlbums();
+      const byId = new Map(current.map((album) => [album.albumId, album]));
+      const ordered = [...new Set(ids)].filter((id) => byId.has(id));
+      current.forEach((album) => {
+        if (!ordered.includes(album.albumId)) ordered.push(album.albumId);
+      });
+      await write(
+        ordered.map((id, index) => {
+          const { builtIn, ...album } = byId.get(id);
+          return { store: "albums", put: { ...album, order: index } };
+        }),
+      );
+      return ordered;
     },
     async addAlbum(name) {
       const clean = cleanText(name, ALBUM_NAME_MAX);
       if (!clean) throw new PhotoStudioStoreError("invalid", "名前が空");
+      // 【v440】同じ名前のアルバムがあれば、それを使う（ライブ履歴から何度開いても、同じ公演のアルバムが増えない）
+      const same = (await store.listAlbums()).find((album) => album.name === clean);
+      if (same) return same;
       const album = { albumId: makeStudioId("a", now(), random), name: clean, order: now(), createdAt: now() };
       await write([{ store: "albums", put: album }]);
       return album;
@@ -585,13 +685,28 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     // アルバムを消す（自分で作ったアルバムだけ）。中の作品は「その他」へ移す（作品は消さない）。戻り値：移した作品の数
     async deleteAlbum(albumId) {
       if (DEFAULT_ALBUMS.some((album) => album.albumId === albumId)) throw new PhotoStudioStoreError("built-in", "初めからあるアルバム");
-      const works = (await backend.getAll("works")).filter((work) => work.albumId === albumId);
+      // 【v440】ほかのアルバムにも入っている作品は、そのアルバムに残す（主なアルバムだったときは、ほかのアルバムの1つ目へ）。どこにも無ければ「その他」へ
+      const works = (await backend.getAll("works")).filter((work) => workInAlbum(work, albumId));
       const time = now();
-      await write([{ store: "albums", delete: albumId }, ...works.map((work) => ({ store: "works", put: { ...work, albumId: "other", updatedAt: Math.max(time, work.updatedAt + 1) } }))]);
-      return works.length;
+      await write([{ store: "albums", delete: albumId }, ...works.map((work) => ({ store: "works", put: { ...work, ...changeWorkAlbums(work, { remove: albumId }), updatedAt: Math.max(time, work.updatedAt + 1) } }))]);
+      // 戻り値：「その他」へ移した数（ほかのどのアルバムにも入っていなかった作品）
+      return works.filter((work) => [work.albumId, ...(work.alsoAlbumIds ?? [])].every((id) => id === albumId)).length;
     },
     async countWorksInAlbum(albumId) {
-      return (await backend.getAll("works")).filter((work) => work.albumId === albumId).length;
+      return (await backend.getAll("works")).filter((work) => workInAlbum(work, albumId)).length;
+    },
+    // 【v440】保存している量（中身は読まない。Blob の大きさを足すだけ）。戻り値：{ photos, videos, works, photoBytes, videoBytes, thumbBytes }
+    async usageSummary() {
+      const [photos, videos, works] = await Promise.all([backend.getAll("photos"), backend.getAll("videos"), backend.getAll("works")]);
+      const size = (blob) => (isBlob(blob) ? blob.size : 0);
+      return {
+        photos: works.filter((work) => work.kind !== "video").length,
+        videos: works.filter((work) => work.kind === "video").length,
+        works: works.length,
+        photoBytes: photos.reduce((sum, photo) => sum + size(photo.blob) + size(photo.thumb), 0),
+        videoBytes: videos.reduce((sum, video) => sum + size(video.blob) + size(video.poster), 0),
+        thumbBytes: works.reduce((sum, work) => sum + size(work.thumb), 0),
+      };
     },
     async renameAlbum(albumId, name) {
       const clean = cleanText(name, ALBUM_NAME_MAX);
