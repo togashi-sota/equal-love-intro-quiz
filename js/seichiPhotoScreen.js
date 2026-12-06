@@ -29,7 +29,7 @@ import { recreateGuideBox, recreateTipsBox, recreateHowtoFigure } from "./seichi
 import { getSharedPersonalStore, memoryDisplayName } from "./seichiPersonalStore.js";
 import { renderMemoryMode, MEMORY_MODE_TITLES, MEMORY_MODES, clearMemoryDraft, studioFieldsOf, KIND_LABELS } from "./seichiMemoryScreen.js";
 import { readPhotoTakenDate } from "./photoExif.js";
-import { spotPhotoOf, spotPhotoCreditElement } from "./seichiPlacePhoto.js";
+import { spotPhotoOf, spotPhotoCreditElement, spotPhotoSceneBadge } from "./seichiPlacePhoto.js";
 
 // 【2026-12-03 UX v2】「比べる」と「保存する」を名前で分ける（前の「写真再現」は「参考写真と比べる」）
 // 【2026-12-03 フォトスタジオ】frame：自分の写真をフレームで飾る（共通の部品 js/photoFrameEditor.js。開いたときだけ読み込む）
@@ -835,9 +835,14 @@ function compareFrame(role) {
 function frameStatusText(slot, role) {
   if (!slot) return role === "ref" ? "選ばなくても大丈夫" : "まだありません";
   if (slot.loading) return "読み込んでいます…";
-  if (slot.source === "place") return "この場所の写真（出典は下）";
-  if (slot.source === "album") return `アルバムの写真（${formatDate(slot.date)}）`;
-  if (slot.source === "device") return "端末の写真（保存しません）";
+  // 【v438 本人の確認 3】左の写真が何の写真かを区別する（MV の場面そのものと誤解させない）：
+  //   場面の場所の写真／場面の近くの写真（sceneMatch）／場所・施設の写真（場面との対応なし）／自分で選んだ参考写真
+  if (slot.source === "place") {
+    const badge = spotPhotoSceneBadge(spotPhotoOf(ui.compare?.spotId));
+    return badge ? `${badge}（MV の画面ではありません・出典は下）` : "場所・施設の写真（MV の場面の写真ではありません・出典は下）";
+  }
+  if (slot.source === "album") return role === "ref" ? `自分で選んだ参考写真（アルバム・${formatDate(slot.date)}）` : `アルバムの写真（${formatDate(slot.date)}）`;
+  if (slot.source === "device") return role === "ref" ? "自分で選んだ参考写真（保存しません）" : "端末の写真（保存しません）";
   return slot.savedPhotoId ? "保存しました" : "まだ保存していません";
 }
 

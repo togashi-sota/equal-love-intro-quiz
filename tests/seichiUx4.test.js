@@ -558,7 +558,7 @@ async function runCompareTests() {
     await waitFor(() => content.querySelector('[data-frame="mine"] img') && content.querySelector("#seichi-cmp-save-quick"));
     assertEqual(
       [Boolean(content.querySelector('[data-frame="ref"] img')), Boolean(content.querySelector('[data-frame="mine"] img')), getSeichiPhotoUiStateForTest().compare.board, content.querySelector("#seichi-cmp-ref-status")?.textContent, [...content.querySelectorAll(".seichi-cmp-change")].length],
-      [true, true, "side", "端末の写真（保存しません）", 2],
+      [true, true, "side", "自分で選んだ参考写真（保存しません）", 2],
       "選んだらすぐ左右の枠に出る（縦の写真は左右）・参考写真は保存しないと分かる・［写真を変える］"
     );
     assertEqual(duplicateIds(content), [], "比べる画面の中に同じ id が2つ無い（［写真を変える］の入力と枠の入力が重ならない）");

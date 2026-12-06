@@ -428,7 +428,7 @@ async function runCompareRefUxTests() {
     await waitFor(() => getSeichiPhotoUiStateForTest().compare?.hasRef, 8000);
     assertEqual(
       [getSeichiPhotoUiStateForTest().compare.refSource, content.querySelector("#seichi-cmp-ref-status")?.textContent, content.querySelector("#seichi-cmp-place-credit")?.textContent.includes("Wikimedia Commons"), getSeichiPhotoUiStateForTest().compare.hasMine],
-      ["place", "この場所の写真（出典は下）", true, false],
+      ["place", "場所・施設の写真（MV の場面の写真ではありません・出典は下）", true, false],
       "I-13：場所から来たら、左にその場所の写真（自由なライセンス）を最初から入れ、出典を枠のすぐ下に出す（前は空で始まった）",
     );
     // 自分で別の写真に変えたら、［この場所の写真を使う］で1回で戻せる
