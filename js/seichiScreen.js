@@ -3124,6 +3124,8 @@ function openMvSong(workId, songId) {
 function researchStatus(row, { full = false } = {}) {
   const parts = [];
   if (row.locations.length === 0) parts.push(locationStateText(row));
+  // 【v440】台帳の注が状態の言葉で始まるとき（「MV はありません（…）」）は、状態の言葉を重ねない（「MV はありません　MV はありません（…）」にしない）
+  if (row.ledger?.note && parts[0] && row.ledger.note.startsWith(parts[0])) parts.shift();
   if (row.ledger?.note) parts.push(full ? row.ledger.note : row.ledger.note.length > 40 ? `${row.ledger.note.slice(0, 39)}…` : row.ledger.note);
   if (full && row.ledger?.checkedAt) parts.push(`確認日：${formatDate(row.ledger.checkedAt)}`);
   return parts.filter(Boolean).join("　");

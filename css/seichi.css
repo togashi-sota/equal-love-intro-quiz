@@ -3112,13 +3112,15 @@
   gap: 2px;
   margin: 2px 0 0 14px;
 }
+/* 【v440】中身を1つの文章として流す（前は flex-wrap の横並びで、長い施設名の箱がまるごと次の行へ回り、
+   矢印「→」だけが1行目に取り残された）。名前が長いときは自然に折り返し、2行目からは矢印の後ろにそろえる */
 .seichi-mv-loc {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 4px;
+  display: block;
+  max-width: 100%;
   min-height: 36px;
-  padding: 4px 6px;
+  padding: 6px 8px 6px calc(8px + 1.25em);
+  text-indent: -1.25em;
+  line-height: 1.55;
   border: none;
   border-radius: 10px;
   background: #fff6fa;
@@ -3128,9 +3130,21 @@
   text-align: left;
   cursor: pointer;
 }
+.seichi-mv-loc > * {
+  text-indent: 0;
+}
 .seichi-mv-loc-arrow {
+  /* inline のまま（inline-block にすると、矢印の後ろが改行の候補になる） */
+  margin-right: 0.25em;
   color: var(--color-primary-dark);
   font-weight: 900;
+}
+.seichi-mv-loc > small,
+.seichi-mv-loc > .seichi-badge {
+  margin-left: 4px;
+}
+.seichi-mv-loc > .seichi-badge {
+  vertical-align: 1px;
 }
 .seichi-mv-loc-name {
   font-weight: 800;
@@ -3142,6 +3156,7 @@
 .seichi-mv-loc-time {
   color: var(--seichi-sub);
   font-weight: 700;
+  white-space: nowrap;
 }
 .seichi-mv-none {
   margin: 2px 0 0 14px;
