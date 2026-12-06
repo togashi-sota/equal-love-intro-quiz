@@ -7,9 +7,11 @@
 //   ・「ほかのおすすめは？」：前の答えが聖地のおすすめだったとき（前に出した場所を除いて選び直す）
 // 【使わないとき】ふつうの答えが事実を答えた質問（「千葉県の聖地でライブ会場は？」「流星群のロケ地は？」）は、そのまま。
 import { answerAppGuide } from "./qaAppGuide.js";
-import { answerSeichiGuide, readSeichiGuideAsk, asksOtherSeichiCandidates, normalizeSeichiWords } from "./qaSeichiGuide.js";
+import { answerSeichiGuide, readSeichiGuideAsk, asksOtherSeichiCandidates, readSeichiAreaFollowUp, normalizeSeichiWords } from "./qaSeichiGuide.js";
 
 const WEAK_INTENTS = new Set(["unknown", "appNavigation", "memberUnknownAttribute", "droppedCondition"]);
+// おすすめの質問で置きかえてよい答え（場所の一覧・MV の場所・曲や人のまとめ）。事実を答えた答え（ライブの詳細・数など）は置きかえない
+const SEICHI_OVERRIDABLE = /^(seichiNear|seichiReverse|mvPlace|mvPlaces|mvLocation|songSummary|memberTextSearch|memberSummary)$/;
 
 export function answerQaGuideRequest(rawText, base, { memberIds = [], songIds = [], hasNamedEntity = false, device = null, random = Math.random, conversation = null } = {}) {
   const text = normalizeSeichiWords(rawText);
@@ -20,13 +22,18 @@ export function answerQaGuideRequest(rawText, base, { memberIds = [], songIds = 
     const again = answerSeichiGuide(text, { ask: last.ask, exclude: last.shown ?? [], device, random });
     if (again) return again;
   }
-  // 2) 聖地のおすすめ・推しメンの聖地・まだ行っていない聖地・ライブ会場
-  if (weak) {
-    const ask = readSeichiGuideAsk(text, { memberIds, songIds });
-    if (ask) {
-      const seichi = answerSeichiGuide(text, { ask, device, random });
-      if (seichi) return seichi;
-    }
+  // 1b) 前の答えが聖地の答えで、「その中で大阪は？」：場所だけ変えて答え直す
+  const areaAsk = readSeichiAreaFollowUp(text, last?.ask);
+  if (areaAsk) {
+    const again = answerSeichiGuide(text, { ask: areaAsk, device, random });
+    if (again) return again;
+  }
+  // 2) 聖地のおすすめ・推しメンの聖地・まだ行っていない聖地・ライブ会場・海外・近く
+  //    「おすすめ」「行ける・行きやすい」をはっきり聞いた質問は、場所の一覧・曲や人のまとめ（聖地を聞いたことに答えていない答え）より、おすすめを優先する
+  const ask = readSeichiGuideAsk(text, { memberIds, songIds });
+  if (ask && (weak || (["recommend", "unvisited"].includes(ask.kind) && SEICHI_OVERRIDABLE.test(base?.intent ?? "")))) {
+    const seichi = answerSeichiGuide(text, { ask, device, random });
+    if (seichi) return seichi;
   }
   // 3) アプリの使い方
   return answerAppGuide(text, { strongOnly: !weak, hasNamedEntity: hasNamedEntity || memberIds.length > 0 || songIds.length > 0 });

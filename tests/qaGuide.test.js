@@ -123,12 +123,12 @@ function runUsageTests() {
   const overview = ask("このアプリは何ができるの？");
   assertEqual([overview.status, overview.intent, overview.details.length, overview.actions?.[0]?.params?.featureId], ["answer", "appGuideOverview", QA_APP_OVERVIEW.length, "guide"], "使い方：「このアプリは何ができるの？」→ まとまりの一覧と、遊び方・機能ガイド");
   // 公開していない機能
-  ["動画を書き出したい", "思い出動画を作りたい"].forEach((question) => {
+  ["動画を書き出したい", "思い出動画を作りたい", "写真を1本の動画にできる？"].forEach((question) => {
     const answer = ask(question);
     assertEqual([answer.intent, /試験中/.test(answer.text), /使えます|できます/.test(answer.text.replace(/使えません/g, ""))], ["appGuideUnavailable", true, false], `使い方：「${question}」→ 試験中で一般には使えないと答える`);
   });
   // 事実を聞く質問は、使い方の案内にしない
-  [["称号は何個ある？", "appGuide"], ["流星群のロケ地は？", "appGuide"], ["Be Selfishのコールを覚えたい", "appGuide"]].forEach(([question, not]) => {
+  [["称号は何個ある？", "appGuide"], ["モードは全部でいくつあるの？", "appGuide"], ["流星群のロケ地は？", "appGuide"], ["Be Selfishのコールを覚えたい", "appGuide"]].forEach(([question, not]) => {
     assertEqual(ask(question).intent !== not, true, `使い方：「${question}」は使い方の案内で答えない`);
   });
   // 誤変換・言い方の揺れ
@@ -233,6 +233,17 @@ function runRecommendTests() {
   const first = answerQuestion("おすすめの聖地は？", { today: TODAY, conversation, random: seeded(9) });
   const second = answerQuestion("ほかのおすすめは？", { today: TODAY, conversation, random: seeded(9) });
   assertEqual([second.intent, second.spotIds.some((id) => first.spotIds.includes(id))], ["seichiRecommend", false], "おすすめ：「ほかのおすすめは？」→ 前に出した場所を除いて選び直す");
+  // 場所だけを変える聞き直し：前の答えの条件（ライブ会場）は残す。聖地の答えのあとでなければ使わない
+  const venueTalk = createQaConversation();
+  answerQuestion("＝LOVEが出演したライブ会場で聖地になっている所は？", { today: TODAY, conversation: venueTalk, random: seeded(3) });
+  const kyushu = answerQuestion("じゃあ九州は？", { today: TODAY, conversation: venueTalk, random: seeded(3) });
+  assertEqual([kyushu.intent, kyushu.spotIds.length > 0 && kyushu.spotIds.every((id) => ["福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"].includes(SEICHI_SEARCH_SPOTS.find((row) => row[0] === id)?.[2]))], ["seichiLiveVenues", true], "聞き直し：「じゃあ九州は？」→ 九州のライブ会場だけ");
+  assertEqual(answerQuestion("じゃあ九州は？", { today: TODAY, conversation: createQaConversation(), random: seeded(3) }).intent !== "seichiLiveVenues", true, "聞き直し：前に聖地の答えが無ければ使わない");
+  // 場所の名前の無い「近く」→ 近くの聖地の一覧へ。海外 → 国ごとの数
+  const nearHere = ask("今いるところから近い撮影地ある？");
+  assertEqual([nearHere.actions?.[0]?.params?.near, /現在地を使いません/.test(nearHere.text)], [true, true], "近く：場所の名前が無い「近い撮影地」→ 近くの聖地の一覧へ（質問AI は現在地を使わない）");
+  const abroad = ask("国外の聖地はいくつ？");
+  assertEqual([abroad.intent, abroad.spotIds.length > 0 && abroad.spotIds.every((id) => Boolean(SEICHI_SEARCH_SPOTS.find((row) => row[0] === id)?.[7]?.country))], ["seichiOverseas", true], "海外：国外の聖地の数 → 国ごとの数（海外の場所だけ）");
   // 読み取り
   assertEqual(readSeichiGuideAsk("北海道でおすすめのロケ地は？")?.area, "北海道", "読み取り：地域");
   assertEqual(readSeichiGuideAsk("流星群の撮影地は？"), null, "読み取り：おすすめ・一覧でない聖地の質問は、今までの答え方に任せる");

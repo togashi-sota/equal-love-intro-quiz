@@ -18,12 +18,14 @@ const WORDS = QA_APP_GUIDE.map((entry) => ({ entry, patterns: entry.words.map((w
 const norm = (text) => String(text ?? "").normalize("NFKC").replace(/[\s　]/g, "").replace(/[？?！!。．.]+$/, "");
 
 // 使い方を聞く言い方（〜したい・〜するには・やり方・どうやって・どこで・できる？）
-const USAGE = /たい|たくて|には$|には[、,]|方法|やり方|仕方|どうやって|どうやったら|どうすれば|どうしたら|使い方|使える|できる|できます|どこで|どこから|どこにある|残し方|作り方|撮り方|見方|入れ方|方を教えて|ってどうやる|ってどこ|って何|ってなに|とは$|って[?？]?$|教えて|したいんだけど/;
+const USAGE = /たい|たくて|には$|には[、,]|(って|は|も)?ある[？?]?$|ありますか|方法|やり方|仕方|どうやって|どうやったら|どうすれば|どうしたら|使い方|使える|できる|できます|どこで|どこから|どこにある|残し方|作り方|撮り方|見方|入れ方|方を教えて|ってどうやる|ってどこ|って何|ってなに|とは$|って[?？]?$|教えて|したいんだけど|(は|って)?どこ[？?]?$|やれる|遊べる|[でれせ]る[？?]$/;
+// 数・量を聞く質問（「称号は何個ある？」）は、使い方ではなく事実の質問
+const COUNT_ASK = /何(個|曲|人|回|種類|件|本|枚|つ)|いくつ|どれくらい|どのくらい|全部で/;
 // 強い言い方（ほかの答え方が答えを出していても、使い方の案内を優先してよい）：主語が自分の操作で、曲・人の名前が無い短い質問
 const STRONG_USAGE = /たい|たくて|には$|方法|やり方|仕方|どうやって|どうやったら|どうすれば|どうしたら|使い方|残し方|作り方|撮り方|入れ方/;
 const POINTER = /(この|その|あの|さっきの|前の)(曲|人|子|メンバー|ライブ|公演|CD|シングル|アルバム|MV|場所|聖地)/;
 // 「このアプリは何ができるの？」
-const OVERVIEW = /(この|本)?アプリ(って|は|で|の)?(何|なに|なん)(が|を)?(でき|する|やれ|使え)|(この|本)?アプリ(って|は)?(何|なに)(のアプリ|もの)|アプリの(機能|できること)(を)?(全部|一覧|教えて|は)|何ができるアプリ|できることは(何|なに)?|使い方を教えて$|^(使い方|このアプリの使い方)$/;
+const OVERVIEW = /(この|本)?アプリ(って|は|で|の)?(何|なに|なん)(が|を|に)?(でき|する|やれ|使え)|アプリ.{0,8}(できること|何に使え|何ができ)|(この|本)?アプリ(って|は)?(何|なに)(のアプリ|もの)|アプリの(機能|できること)(を)?(全部|一覧|教えて|は)|何ができるアプリ|できることは(何|なに)?|使い方を教えて$|^(使い方|このアプリの使い方)$/;
 
 // 質問に当たる機能（いちばん長く当たったもの）。当たらなければ null
 export function matchAppGuide(rawText) {
@@ -97,12 +99,14 @@ export function answerAppGuide(rawText, { strongOnly = false, hasNamedEntity = f
   const { entry } = hit;
   // 使い方を聞く言い方が無い質問（「称号は何個？」「音源って何？」）は、ほかの答え方に任せる。新しい機能の質問だけは「何？」でよい
   // 機能の名前だけの短い質問（「スライドショー」「機種変更」）も使い方の質問として読む
-  const usage = USAGE.test(text) || entry.id === "updates" || text.length <= hit.length + 2;
+  // 試験中の機能（動画の書き出し）は、名前が出たら使い方を聞いていなくても「まだ使えない」と答える
+  const usage = entry.status === "lab" || ((USAGE.test(text) && !COUNT_ASK.test(text)) || entry.id === "updates" || text.length <= hit.length + 2);
   if (!usage) return null;
   // 曲・人の名前や「この曲」「その人」がある質問（「Be Selfishのコールを覚えたい」「この曲のコールを練習したい」）は、
   // その曲・人の画面へ案内する答え方（js/qaActions.js）に任せる
   if (hasNamedEntity || POINTER.test(text)) return null;
-  if (strongOnly && (!STRONG_USAGE.test(text) || text.length > 30)) return null;
+  // 試験中の機能（動画の書き出し）は、ほかの答え方が答えを出していても「まだ使えない」と答える（使えると誤解させない）
+  if (strongOnly && entry.status !== "lab" && (!STRONG_USAGE.test(text) || text.length > 30)) return null;
   const guide = entry.guide ? GUIDE_BY_ID.get(entry.guide) : null;
   const where = guide?.where ? `場所：${guide.where}` : null;
   const notes = [where, ...(entry.notes ?? [])].filter(Boolean);

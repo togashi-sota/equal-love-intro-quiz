@@ -66,14 +66,15 @@ export function normalizeSeichiWords(rawText) {
 }
 
 // ---- 質問の読み取り ----
-const SEICHI_WORD = /聖地|巡礼|ロケ地|撮影地|撮影場所|ゆかりの(場所|地)/;
-const RECOMMEND = /おすすめ|オススメ|お勧め|お薦め|おススメ|行くなら|行けば(いい|良い)|行ったらいい|どこ(に|へ)行こう|どこがいい|行ってみたい(所|場所|ところ)|次(に|は)どこ|今度(は)?どこ/;
+const SEICHI_WORD = /聖地|巡礼|ロケ地|撮影地|撮影場所|ゆかり(の|が|のある)?(場所|地|スポット)|スポット/;
+const RECOMMEND = /おすすめ|オススメ|お勧め|お薦め|おススメ|行くなら|行けば(いい|良い)|行ったらいい|どこ(に|へ)行こう|どこがいい|行ってみたい(所|場所|ところ)|次(に|は)どこ|今度(は)?どこ|行ける|行きやすい|行けそう|行きたい/;
 const UNVISITED = /(まだ)?(行って(い)?ない|行ったことが?ない|行けてない|未訪問|訪問してない)/;
 const LIVE_VENUE = /ライブ会場|コンサート会場|公演会場|ライブ(を)?(した|やった|やってる|してる)(場所|会場|ところ)|出演した(ライブ)?(会場|場所)/;
 const MV_ASK = /MV|ミュージックビデオ|PV|撮影地|ロケ地/i;
-const OSHI = /推し(メン)?(の|ゆかり|に関係|に関連)|最推し(の)?/;
+const NEAR_HERE = /近く|近い|近所|近場|この(辺|へん|あたり|辺り|周辺|付近)|周辺|付近|現在地|今いる|いまいる|いま居る|今居る|ここから/;
+const OSHI = /推し(メン)?(に|の)?(ゆかり|関係|関連)|推し(メン)?の(聖地|場所|ロケ地|スポット)|最推し(の)?/;
 const MEMBER_RELATION = /関連|関係|ゆかり|聖地|行った(場所|所)|ロケ地/;
-const OTHER = /ほか(の|に)(おすすめ|候補|場所|聖地)?|他(の|に)(おすすめ|候補|場所)?|別の(おすすめ|候補|場所|聖地)|もう(一回|1回|ひとつ|1つ|一つ)|違う(場所|ところ|の)|入れ替え|選び直/;
+const OTHER = /ほか(の|に)(おすすめ|候補|場所|聖地|ところ)?|他(の|に)(おすすめ|候補|場所|ところ)?|別の(おすすめ|候補|場所|聖地|ところ|所|スポット)|もう(一回|1回|ひとつ|1つ|一つ)|違う(場所|ところ|の)|入れ替え|選び直/;
 
 // 質問から絞り込みの条件を読む。聖地のおすすめ・一覧の質問でなければ null
 //   context：{ memberIds（質問の中の人）, songIds（質問の中の曲）, device }
@@ -86,10 +87,16 @@ export function readSeichiGuideAsk(rawText, { memberIds = [], songIds = [] } = {
   const oshi = OSHI.test(text) && (seichi || /場所|スポット/.test(text));
   const memberAsk = memberIds.length === 1 && MEMBER_RELATION.test(text) && seichi;
   // 「今度行くならどこがおすすめ？」：聖地の言葉が無くても、行き先のおすすめを聞いていれば聖地のおすすめとして読む
-  const goingAsk = recommend && /行く|行け|行こ|行っ|出かけ|旅行|遠征/.test(text);
-  if (!(liveVenue || oshi || memberAsk || unvisited || (recommend && (seichi || goingAsk)))) return null;
-  const place = readSeichiPlace(text);
+  const goingAsk = recommend && /行く|行け|行こ|行っ|出かけ|旅行|遠征/.test(text) && /どこ|おすすめ|オススメ|お勧め/.test(text);
   const overseas = /海外|外国|国外/.test(text);
+  // 「海外の聖地はいくつ？」「海外のロケ地は？」（おすすめでない一覧・数）
+  const overseasList = overseas && seichi && !recommend && !liveVenue && !oshi && !memberAsk;
+  // 「いま居る場所から近いロケ地」：場所の名前の無い「近く」は、近くの聖地の一覧へ（質問AI は現在地を使わない）
+  const place = readSeichiPlace(text);
+  const nearHere = seichi && !place && !overseas && NEAR_HERE.test(text) && !memberIds.length && !songIds.length;
+  if (nearHere) return { text, kind: "near" };
+  if (overseasList) return { text, kind: "overseas" };
+  if (!(liveVenue || oshi || memberAsk || unvisited || (recommend && (seichi || goingAsk)))) return null;
   return {
     text,
     kind: liveVenue && !recommend ? "liveVenues" : unvisited && !recommend ? "unvisited" : "recommend",
@@ -105,6 +112,28 @@ export function readSeichiGuideAsk(rawText, { memberIds = [], songIds = [] } = {
   };
 }
 export const asksOtherSeichiCandidates = (rawText) => OTHER.test(normalizeSeichiWords(rawText));
+
+// 前の聖地の答えのあとの、場所だけを変える短い聞き直し（「その中で大阪は？」「じゃあ京都なら？」）。
+// 前の質問の条件はそのままにして、場所だけ置きかえる。場所の名前が無い・ほかの話題の言葉があるときは null
+export function readSeichiAreaFollowUp(rawText, lastAsk) {
+  if (!lastAsk || !["liveVenues", "recommend", "unvisited"].includes(lastAsk.kind)) return null;
+  const text = normalizeSeichiWords(rawText).replace(/[？?！!。\s]/g, "");
+  if (text.length > 14) return null;
+  const shape = /^(その中(で|だと|では)?|そのうち|じゃあ|では|それなら)?(.{1,8}?)(は|なら|だと|では)$/.exec(text);
+  if (!shape) return null;
+  const word = shape[3];
+  const overseas = /海外|外国|国外/.test(word);
+  // 場所の言葉だけを取り出して、「〇〇の聖地」として場所を読む（「大阪」だけでは場所の読み取りが働かないため）
+  const place = overseas ? null : readSeichiPlace(`${word}の聖地`);
+  if (!overseas && !place?.area && !place?.query) return null;
+  return {
+    ...lastAsk,
+    text,
+    area: overseas ? "海外" : place.area ?? null,
+    query: overseas ? null : place.query ?? null,
+    areaLabel: overseas ? "海外" : place.label ?? null,
+  };
+}
 
 // ---- 候補の絞り込みと点 ----
 function inArea(spot, ask) {
@@ -176,6 +205,32 @@ export function answerSeichiGuide(rawText, { memberIds = [], songIds = [], devic
   const visited = new Set(Array.isArray(device?.visitedSpotIds) ? device.visitedSpotIds : []);
   const oshiIds = [device?.mostOshiMemberId, ...(Array.isArray(device?.oshiMemberIds) ? device.oshiMemberIds : [])].filter((id, index, list) => id && MEMBER_BY_ID.has(id) && list.indexOf(id) === index);
   const usedDevice = [];
+  // 近くの聖地：一覧の画面へ（現在地は一覧の画面で許可したときだけ。質問AI は使わない）
+  if (ask.kind === "near") {
+    return make({
+      intent: "appNavigation",
+      text: "近くの聖地は、［近くの聖地］の一覧で近い順に見られます。一覧は写真つきで、距離は直線です。現在地は、一覧の画面で許可したときだけ使います（質問AI は現在地を使いません・送りません）。",
+      actions: [{ type: "open", screen: "seichiSearch", params: { near: true }, label: "近くの聖地の一覧を開く" }],
+      screen: "seichiSearch",
+      evidence: [{ label: "アプリの画面の案内（アプリに登録されているデータ）", checkedAt: null, urls: [] }],
+    });
+  }
+  // 海外の聖地の数（国ごと）
+  if (ask.kind === "overseas") {
+    const abroad = SPOTS.filter((spot) => spot.overseas);
+    if (!abroad.length) return null;
+    const byCountry = new Map();
+    abroad.forEach((spot) => byCountry.set(spot.prefecture, [...(byCountry.get(spot.prefecture) ?? []), spot]));
+    const countries = [...byCountry].sort((a, b) => b[1].length - a[1].length);
+    return make({
+      intent: "seichiOverseas",
+      text: `海外の聖地は${abroad.length}か所です（${countries.map(([country, spots]) => `${country} ${spots.length}`).join("・")}）。`,
+      details: countries.map(([country, spots]) => `${country}：${spots.slice(0, 3).map((spot) => shortName(spot.name)).join("・")}${spots.length > 3 ? " など" : ""}`),
+      compactDetails: true,
+      actions: [{ type: "open", screen: "seichiSearch", params: { area: "海外" }, label: "海外の聖地をさがす" }],
+      spotIds: abroad.map((spot) => spot.spotId),
+    });
+  }
   // 推しメンの聖地：この端末の推しメンの設定を使う（無ければ設定の案内）
   let memberFilter = ask.memberId ? [ask.memberId] : [];
   if (ask.oshi && !memberFilter.length) {
@@ -235,6 +290,7 @@ export function answerSeichiGuide(rawText, { memberIds = [], songIds = [], devic
       notes: ["聖地巡礼に載っているライブ会場だけを数えています（全部の公演の会場ではありません）。過去の公演・セットリストは［ライブ］で見られます。"],
       actions: [searchAction, { type: "open", screen: "appFeature", params: { featureId: "live-hub" }, label: "ライブの記録を開く" }],
       spotIds: pool.map((spot) => spot.spotId),
+      seichiGuide: { ask, shown: [] },
     });
   }
   // 3) まだ行っていない聖地
@@ -266,7 +322,7 @@ export function answerSeichiGuide(rawText, { memberIds = [], songIds = [], devic
   const { chosen, poolSize } = pickVaried(scored, Math.min(3, usable.length), random);
   const picks = chosen.map((entry) => entry.spot);
   const names = picks.map((spot) => `「${shortName(spot.name)}」`).join("・");
-  const lead = `${scopeLabel ? `${scopeLabel}の` : ""}おすすめは、${names}です。`;
+  const lead = `${excluded.size ? "ほかの" : ""}${scopeLabel ? `${scopeLabel}の` : ""}おすすめは、${names}です。`;
   return make({
     intent: "seichiRecommend",
     text: lead,
