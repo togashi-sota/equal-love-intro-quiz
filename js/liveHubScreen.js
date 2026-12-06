@@ -21,7 +21,7 @@ import { LIVE_EVENTS, LIVE_STATUS } from "./data/liveHistory.js";
 // 【2026-12-04追加】公式で発表されたライブ（自動取得・確かめ済みの記録とは別）
 import { buildAutoLiveSection } from "./autoLiveMv.js";
 import { CALENDAR_STATE, getCalendarSnapshot, loadCalendarData } from "./calendarData.js";
-import { SETLIST_PERFORMANCES, SETLIST_SECTION_LABELS, SETLIST_FORM_LABELS, UNVERIFIED_SETLIST_PERFORMANCES, LIVE_VIDEO_PRODUCTS } from "./data/setlists.js";
+import { SETLIST_PERFORMANCES, SETLIST_SECTION_LABELS, SETLIST_FORM_LABELS, UNVERIFIED_SETLIST_PERFORMANCES, LIVE_VIDEO_PRODUCTS, MEMBER_SOLO_SETLISTS } from "./data/setlists.js";
 import {
   formatJapaneseDate,
   summarizeSongLive,
@@ -376,7 +376,39 @@ function buildMemberSoloCard(concert) {
     row.appendChild(externalLink("live-video-link-button", "公式のお知らせ ↗", concert.url));
     card.appendChild(row);
   }
+  const setlist = MEMBER_SOLO_SETLISTS.find((entry) => entry.activityId === concert.activityId);
+  if (setlist) card.appendChild(buildMemberSoloSetlist(setlist));
   return card;
+}
+
+// 【2026-12-07 v441】ソロ公演のセットリスト（閉じた欄。押すと曲順）。＝LOVE の公演のセットリスト・披露の記録とは混ぜない
+export function buildMemberSoloSetlist(setlist) {
+  const box = el("details", "live-solo-setlist");
+  box.dataset.soloSetlist = setlist.activityId;
+  box.appendChild(el("summary", "live-solo-setlist-summary", `セットリスト（全${setlist.items.length}曲）`));
+  let section = null;
+  let list = null;
+  setlist.items.forEach((item) => {
+    if (item.section !== section) {
+      section = item.section;
+      if (section !== "main") box.appendChild(el("p", "live-solo-setlist-section", SETLIST_SECTION_LABELS[section] ?? section));
+      list = el("ol", "live-solo-setlist-list");
+      list.start = item.order;
+      box.appendChild(list);
+    }
+    const row = el("li", "live-solo-setlist-item", item.title);
+    if (item.note) row.appendChild(el("span", "live-solo-setlist-note", `（${item.note}）`));
+    list.appendChild(row);
+  });
+  const source = setlist.sources.find((entry) => entry.kind === "official");
+  const foot = el("p", "live-solo-setlist-source", "曲順：公式の発表（ソニー・ミュージックレーベルズ）で確認。＝LOVE の公演の披露の記録には数えていません。");
+  box.appendChild(foot);
+  if (source) {
+    const row = el("div", "live-video-detail-links");
+    row.appendChild(externalLink("live-video-link-button", "発表を見る ↗", source.url));
+    box.appendChild(row);
+  }
+  return box;
 }
 
 // ---- セットリスト一覧（公演を選ぶ） ----

@@ -186,10 +186,13 @@ export async function planZipBackup(store, { partLimit = PART_LIMIT_BYTES } = {}
   const customAlbums = albums
     .filter((album) => !album.builtIn || album.name !== defaultIndex.get(album.albumId)?.name || Number(album.order) !== defaultIndex.get(album.albumId)?.index)
     .map((album) => ({ albumId: album.albumId, name: album.name, order: album.order, ...(album.builtIn ? { builtIn: true } : { createdAt: album.createdAt }) }));
+  // 【v441】使われている写真・動画の数（作品×写真の総当たりをやめる。2,000件で数秒かかっていた）
+  const usedPhotoIds = new Set(works.flatMap((work) => work.photoIds ?? []));
+  const usedVideoIds = new Set(works.map((work) => work.videoId).filter(Boolean));
   return {
     works: works.length - missing.length,
-    photos: photos.filter((photo) => works.some((work) => work.photoIds?.includes(photo.photoId))).length,
-    videos: videos.filter((video) => works.some((work) => work.videoId === video.videoId)).length,
+    photos: photos.filter((photo) => usedPhotoIds.has(photo.photoId)).length,
+    videos: videos.filter((video) => usedVideoIds.has(video.videoId)).length,
     photoBytes: photos.reduce((sum, photo) => sum + sizeOfPhoto(photo), 0),
     videoBytes: videos.reduce((sum, video) => sum + sizeOfVideo(video), 0),
     missing: missing.map((work) => work.title || work.eventName || work.workId),
@@ -270,21 +273,38 @@ export async function inspectZipBackups(files, store) {
   let existingWorks = 0;
   let newBytes = 0;
   const counted = new Set();
+  // 【v441】今ある作品・写真・動画の目印を最初に1回だけ読む（1件ずつ IndexedDB に聞かない。2,000件で 20秒ほどかかっていた）。
+  // 読めない保存先（古い形・テスト用）では、今までどおり1件ずつ聞く
+  const known = await knownIds(store);
+  const hasWork = async (workId) => (known ? known.works.has(workId) : Boolean(await store.getWork(workId)));
+  const hasPhotoHash = async (hash) => (known ? Boolean(hash) && known.hashes.has(hash) : Boolean(await store.findPhotoByHash(hash)));
+  const hasVideo = async (videoId) => (known ? known.videos.has(videoId) : Boolean(await store.getVideo(videoId)));
   for (const part of parts) {
     for (const work of part.manifest.works ?? []) {
       if (counted.has(work.workId)) continue;
       counted.add(work.workId);
-      if (await store.getWork(work.workId)) existingWorks += 1;
+      if (await hasWork(work.workId)) existingWorks += 1;
       else newWorks += 1;
     }
     for (const photo of part.manifest.photos ?? []) {
-      if (!(await store.findPhotoByHash(photo.hash))) newBytes += (part.entries.get(`photos/${photo.photoId}.jpg`)?.size ?? 0) + (part.entries.get(`photos/${photo.photoId}-thumb.jpg`)?.size ?? 0);
+      if (!(await hasPhotoHash(photo.hash))) newBytes += (part.entries.get(`photos/${photo.photoId}.jpg`)?.size ?? 0) + (part.entries.get(`photos/${photo.photoId}-thumb.jpg`)?.size ?? 0);
     }
     for (const video of part.manifest.videos ?? []) {
-      if (!(await store.getVideo(video.videoId))) newBytes += part.entries.get(video.file)?.size ?? 0;
+      if (!(await hasVideo(video.videoId))) newBytes += part.entries.get(video.file)?.size ?? 0;
     }
   }
   return { ok: parts.length > 0, parts, newWorks, existingWorks, newBytes, errors, partNumbers: parts.map((part) => `${part.manifest.part}/${part.manifest.parts}`) };
+}
+
+// 【v441】今ある作品・写真（ハッシュ）・動画の目印。読めなければ null
+async function knownIds(store) {
+  if (typeof store.listWorks !== "function" || typeof store.listPhotos !== "function" || typeof store.listVideos !== "function") return null;
+  try {
+    const [works, photos, videos] = await Promise.all([store.listWorks(), store.listPhotos(), store.listVideos()]);
+    return { works: new Set(works.map((work) => work.workId)), hashes: new Set(photos.map((photo) => photo.hash).filter(Boolean)), videos: new Set(videos.map((video) => video.videoId)) };
+  } catch {
+    return null;
+  }
 }
 
 // 戻す（足すだけ）。戻り値：{ worksAdded, worksSkipped, photosAdded, videosAdded, albumsAdded, storiesAdded, failed: [{ name, reason }] }

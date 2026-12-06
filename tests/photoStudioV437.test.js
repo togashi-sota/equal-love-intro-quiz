@@ -381,18 +381,18 @@ async function runScreenTests() {
   };
   initPhotoStudioScreen(ctx);
   try {
-    // トップ：主な操作は3つ・完成例は大きく・初めての案内は1回だけ
+    // トップ（【v441】「残す・飾る・楽しむ」）：入口は アルバム・追加・飾る・再生。大きな完成例は「飾る」の画面へ（毎回画面の半分を取らない）
     openPhotoStudioScreen("top", {}, { from: "start" });
+    assertEqual([elements.content.querySelector("#ps-take-photo")?.getAttribute("capture"), Boolean(elements.content.querySelector("#ps-home-album-open")), elements.content.querySelectorAll("#ps-open-album").length, Boolean(elements.content.querySelector("#ps-showcase")), Boolean(elements.content.querySelector("#ps-concept")?.textContent.includes("残して・飾って・楽しむ"))], ["environment", true, 0, false, true], "v437→v441 トップ：写真を撮る・思い出アルバム（入口は1つ）・コンセプト。完成例はトップに出さない");
+    // 初めての人への案内：v441 は空のときの説明（保存のしかた・再生できるようになること）。案内の箱は出さない
+    await waitFor(() => elements.content.querySelector("#ps-hub-play-empty"), 3000);
+    assertEqual([Boolean(elements.content.querySelector("#ps-hub-keep-empty")), Boolean(elements.content.querySelector("#ps-first-tip"))], [true, false], "v437→v441 トップ：初めての人には、入口の中に短い説明（案内の箱は出さない）");
+    openPhotoStudioScreen("decorateHome", {}, { from: "start" });
     const pick = elements.content.querySelector("#ps-pick-photo");
-    assertEqual([pick.type, pick.multiple, /image\//.test(pick.accept), elements.content.querySelector("#ps-take-photo")?.getAttribute("capture"), Boolean(elements.content.querySelector("#ps-home-album-open"))], ["file", true, true, "environment", true], "v437 トップ：①写真・動画を選んで作る（複数可）②写真を撮る ③思い出アルバム（v440 uxfix から上の帯の1つだけ）");
-    assertEqual([elements.content.querySelectorAll(".ps-main").length, elements.content.querySelectorAll("#ps-open-album").length], [2, 0], "v437 トップ：大きなボタンは2つだけ（v440 uxfix R-13：思い出アルバムは上の帯の1つだけ）");
-    assertEqual([elements.content.querySelectorAll("#ps-showcase .ps-showcase-slide").length, Boolean(elements.content.querySelector("#ps-concept")?.textContent.includes("今日の推し活"))], [SHOWCASE.length, true], "v437 トップ：完成例を横に並べる・コンセプト");
-    assertEqual(Boolean(elements.content.querySelector("#ps-first-tip")), true, "v437 トップ：初めての人に短い案内");
-    elements.content.querySelector(".ps-first-tip-close").click();
-    openPhotoStudioScreen("top", {}, { from: "start" });
-    assertEqual(Boolean(elements.content.querySelector("#ps-first-tip")), false, "v437 トップ：案内は何度も出さない");
+    assertEqual([pick.type, pick.multiple, /image\//.test(pick.accept), Boolean(elements.content.querySelector("#ps-decorate-from-album")), Boolean(elements.content.querySelector("#ps-decorate-take-photo"))], ["file", true, true, true, true], "v437→v441 飾る：①写真・動画を選んで飾る（複数可）②アルバムから選ぶ ③写真を撮る");
+    assertEqual(elements.content.querySelectorAll("#ps-showcase .ps-showcase-slide").length, SHOWCASE.length, "v437→v441 飾る：完成例を横に並べる");
     await waitFor(() => elements.content.querySelector('#ps-showcase .ps-showcase-slide[data-ready="1"]'));
-    assertEqual(elements.content.querySelector('#ps-showcase .ps-showcase-slide[data-ready="1"] canvas').width > 300, true, "v437 トップ：完成例は大きく描く");
+    assertEqual(elements.content.querySelector('#ps-showcase .ps-showcase-slide[data-ready="1"] canvas').width > 300, true, "v437→v441 飾る：完成例は大きく描く");
 
     // CONTRACTS A：ライブの情報から「ライブ参戦記念」を入力済みで開く → 写真を選ぶ → すぐ完成 → ［保存］1回 → ［戻る］で呼んだ画面へ
     assertEqual(normalizeOpen("create", { source: "evil", template: "nope", photo: { kind: "x" }, fields: null }), { mode: "create", args: { source: "home", template: null, fields: {}, photo: null } }, "v437 CONTRACTS A：おかしな値は使わない");
@@ -452,6 +452,9 @@ async function runScreenTests() {
     tiles[0].click();
     tiles[1].click();
     assertEqual(elements.content.querySelector("#ps-select-count").textContent, "2件を選んでいます", "v437 整理：選んだ数");
+    // 【v441】移すは［その他］の中
+    elements.content.querySelector("#ps-select-more-open").click();
+    elements.content.querySelector("#ps-select-move-open").click();
     elements.content.querySelector("#ps-select-album").value = "goods";
     elements.content.querySelector("#ps-select-move").click();
     await waitFor(() => elements.content.querySelector("#ps-album-message .is-ok"));

@@ -245,12 +245,22 @@ async function runScreenTests() {
   const q = (selector) => elements.content.querySelector(selector);
   const qa = (selector) => [...elements.content.querySelectorAll(selector)];
   const tiles = () => qa("#ps-album-grid .ps-work-tile");
+  // 【v441】アルバムは［アルバム］→ カードで開く。「すべて」へは［すべてを見る］（または種類の「すべて」）
+  const openCard = (id) => {
+    q('#ps-album-kinds [data-kind="albums"]').click();
+    q(`#ps-album-cards [data-album="${id}"]`).click();
+  };
+  const toAll = () => {
+    if (q('#ps-album-kinds [data-kind="albums"]')?.getAttribute("aria-checked") === "true") q('#ps-album-kinds [data-kind="all"]').click();
+    const all = q("#ps-album-show-all");
+    if (all && !all.closest("[hidden]")) all.click();
+  };
   try {
     // ホーム：アルバムの帯が見本より上・まとめて追加
     openPhotoStudioScreen("top", {}, { from: "start" });
-    const homeAlbum = q("#ps-home-album");
-    const showcase = q("#ps-showcase");
-    assertEqual([Boolean(homeAlbum), Boolean(homeAlbum && showcase && homeAlbum.compareDocumentPosition(showcase) & Node.DOCUMENT_POSITION_FOLLOWING), q("#ps-home-add-files")?.multiple, qa(".ps-main").length], [true, true, true, 2], "ホーム：アルバムの帯（まとめて追加つき）は大きな見本より上。見本・作る・撮るはそのまま（アルバムの入口は帯の1つだけ）");
+    // 【v441】アルバム（まとめて追加つき）がいちばん上。大きな見本はホームに出さず「飾る」の画面へ。飾る・撮るの入口はそのまま
+    const homeAlbum = q("#ps-hub-keep");
+    assertEqual([Boolean(homeAlbum), Boolean(q("#ps-showcase")), q("#ps-home-add-files")?.multiple, Boolean(q("#ps-hub-decorate")), Boolean(q("#ps-take-photo")), qa("#ps-home-album-open").length], [true, false, true, true, true, 1], "ホーム：アルバム（まとめて追加つき）がいちばん上・大きな見本はホームに出さない（飾る・撮るの入口はある。アルバムの入口は1つ）");
     // ホームの［まとめて追加］→ 選ぶだけで追加 → すぐ「今回追加」の一覧
     const addHome = q("#ps-home-add-files");
     const transfer = new DataTransfer();
@@ -258,7 +268,7 @@ async function runScreenTests() {
     addHome.files = transfer.files;
     addHome.dispatchEvent(new Event("change"));
     await waitFor(() => q("#ps-album-message .is-ok"), 15000);
-    assertEqual([getPhotoStudioUiStateForTest().stack, (await store.listWorks()).length, q('#ps-album-chips [data-album="just-added"]')?.getAttribute("aria-checked"), tiles().length, Boolean(q("#ps-import-go"))], [["top", "album"], 3, "true", 3, false], "まとめて追加：選ぶ → そのまま追加（押すボタン・入力なし）→ すぐ「今回追加」の一覧");
+    assertEqual([getPhotoStudioUiStateForTest().stack, (await store.listWorks()).length, q("#ps-album-grid")?.dataset.filter, tiles().length, Boolean(q("#ps-import-go"))], [["top", "album"], 3, "just-added", 3, false], "まとめて追加：選ぶ → そのまま追加（押すボタン・入力なし）→ すぐ「今回追加」の一覧");
     assertEqual(Boolean(q("#ps-import-info")), true, "まとめて追加：あとから公演名・タグを入れられる（任意）");
     goBackInPhotoStudio();
     // 種類・アルバム・お気に入り・列
@@ -270,15 +280,16 @@ async function runScreenTests() {
     await waitFor(() => tiles().length === 6);
     assertEqual(q('#ps-album-kinds [data-kind="all"]')?.getAttribute("aria-checked"), "true", "一覧：はじめは「すべて」");
     q('#ps-album-kinds [data-kind="video"]').click();
-    assertEqual([tiles().length, tiles()[0]?.dataset.workId, tiles()[0]?.querySelector(".ps-video-badge")?.textContent], [1, video.workId, "▶ 1:15"], "一覧：動画だけ（再生の印と長さ）");
+    assertEqual([tiles().length, tiles()[0]?.dataset.workId, tiles()[0]?.querySelector(".ps-video-badge")?.textContent, Boolean(tiles()[0]?.querySelector(".ps-video-badge svg"))], [1, video.workId, "1:15", true], "一覧：動画だけ（再生の印と長さ）");
     q('#ps-album-kinds [data-kind="photo"]').click();
     assertEqual(tiles().length, 5, "一覧：写真だけ");
-    q('#ps-album-kinds [data-kind="fav"]').click();
-    assertEqual(tiles().map((tile) => tile.dataset.workId), [fav.workId], "一覧：お気に入りだけ");
     q('#ps-album-kinds [data-kind="all"]').click();
-    q('#ps-album-chips [data-album="live"]').click();
+    openCard("fav");
+    assertEqual(tiles().map((tile) => tile.dataset.workId), [fav.workId], "一覧：お気に入りだけ（v441：アルバムの一覧の「お気に入り」）");
+    toAll();
+    openCard("live");
     assertEqual(tiles().length, 2, "一覧：アルバム別");
-    q('#ps-album-chips [data-album="all"]').click();
+    toAll();
     assertEqual([tiles().some((tile) => tile.querySelector(".ps-work-caption")), elements.content.querySelectorAll("#ps-album-grid video").length], [false, 0], "一覧：カードに長い文字を付けない・一覧では動画を読まない");
     // 日ごと：撮影日と保存日を分ける
     // 【v440 uxfix R-11】日ごと：年の見出しの中に日のまとまり（data-group は日のまとまりに付く。保存した日の年は分ける）
@@ -299,22 +310,22 @@ async function runScreenTests() {
     tiles().slice(0, 2).forEach((tile) => tile.click());
     const chosen = tiles().slice(0, 2).map((tile) => tile.dataset.workId);
     const photosBefore = (await store.listPhotos()).length;
-    q("#ps-select-album-open").click();
-    q("#ps-select-album").value = custom.albumId;
     q("#ps-select-add-album").click();
+    q(`#ps-sheet-albums [data-album="${custom.albumId}"]`).click();
     await waitFor(() => q("#ps-album-message .is-ok"));
     const afterAdd = await Promise.all(chosen.map((id) => store.getWork(id)));
     assertEqual([afterAdd.every((work) => workInAlbum(work, custom.albumId)), (await store.listPhotos()).length, (await store.listWorks()).length], [true, photosBefore, 6], "まとめて分類：アルバムにも入れる（写真・作品は複製しない）");
-    q(`#ps-album-chips [data-album="${custom.albumId}"]`).click();
+    toAll();
+    openCard(custom.albumId);
     assertEqual(tiles().length, 2, "まとめて分類：入れたアルバムに出る");
     q("#ps-album-select-toggle").click();
     tiles()[0].click();
-    q("#ps-select-album-open").click();
+    q("#ps-select-more-open").click();
     q("#ps-select-remove").click();
     await waitFor(() => q("#ps-album-message .is-ok")?.textContent.includes("外しました"));
     assertEqual([tiles().length, (await store.listWorks()).length], [1, 6], "外す：アルバムから外すだけ（消さない）");
     // まとめて情報（あとから・任意）
-    q('#ps-album-chips [data-album="all"]').click();
+    toAll();
     q("#ps-album-select-toggle").click();
     q("#ps-select-all").click();
     q("#ps-select-more-open").click();
@@ -325,19 +336,32 @@ async function runScreenTests() {
     await waitFor(() => q("#ps-album-message .is-ok")?.textContent.includes("情報を入れました"));
     assertEqual((await store.listWorks()).every((work) => work.eventName === "ツアーファイナル" && work.tags.includes("国立")), true, "まとめて情報：公演名・タグを全部に（任意）");
     // アルバムの管理：作る・並べ替え
-    q("#ps-album-manage-toggle").click();
+    // 【v441】［アルバム］→［新しいアルバム］：欄はカードのすぐ下に開く。作ったら、すぐ入れる写真を選ぶ状態に
+    q('#ps-album-kinds [data-kind="albums"]').click();
+    q("#ps-album-new-open").click();
     await waitFor(() => q("#ps-album-manager"));
+    assertEqual([q("#ps-album-new-open").nextElementSibling?.id, q("#ps-album-manage").nextElementSibling?.id], ["ps-album-manage", "ps-album-cards"], "管理：作る欄は［＋ 新しいアルバム］のすぐ下（アルバムの一覧の上）に開く（画面の外に開かない）");
     q("#ps-album-new-name").value = "推しの誕生日";
     q("#ps-album-new-add").click();
-    await waitFor(() => q('#ps-album-chips [aria-checked="true"]')?.textContent.startsWith("推しの誕生日"));
-    assertEqual(q('#ps-album-chips [aria-checked="true"]')?.textContent, "推しの誕生日（0）", "管理：作ったらそのアルバムを開く");
+    await waitFor(() => q("#ps-select-fill"));
+    assertEqual([q("#ps-select-count")?.textContent, q("#ps-select-fill")?.disabled, q("#ps-album-grid")?.dataset.filter, tiles().length > 0], ["「推しの誕生日」に入れたい写真・動画を押してください", true, "all", true], "管理：作ったら「すべて」の一覧で、入れる写真を選ぶ状態から");
+    tiles()[0].click();
+    q("#ps-select-fill").click();
+    await waitFor(() => q("#ps-album-message .is-ok")?.textContent.includes("推しの誕生日"));
+    const birthday = (await store.listAlbums()).find((album) => album.name === "推しの誕生日");
+    assertEqual([(await store.listWorks()).filter((work) => workInAlbum(work, birthday?.albumId)).length, q("#ps-album-grid")?.dataset.filter], [1, birthday?.albumId], "管理：選んで［「推しの誕生日」に入れる］→ そのアルバムを開く");
+    toAll();
+    q('#ps-album-kinds [data-kind="albums"]').click();
+    q("#ps-album-new-open").click();
+    await waitFor(() => q("#ps-album-manage-list"));
     const rows = () => qa("#ps-album-manage-list .ps-album-row").map((row) => row.dataset.albumId);
     const lastId = rows().at(-1);
     qa("#ps-album-manage-list .ps-album-row").at(-1).querySelector('[data-move="up"]').click();
     await waitFor(() => rows().at(-2) === lastId);
     assertEqual([rows().at(-2), (await store.listAlbums()).map((album) => album.albumId).at(-2)], [lastId, lastId], "管理：並べ替え（↑）");
     // 全画面：日付の区別・拡大・飾る
-    q('#ps-album-chips [data-album="all"]').click();
+    toAll();
+    await waitFor(() => tiles().length > 0);
     const plainTile = tiles().find((tile) => tile.dataset.workId === plainSaved.workId);
     plainTile.click();
     await waitFor(() => document.getElementById("ps-viewer"));
@@ -355,7 +379,7 @@ async function runScreenTests() {
     const liveWork = await addPlain(store, { eventName: "テスト公演 2026", liveId: "live-test", albumId: "live" });
     openPhotoStudioScreen("album", { live: { liveId: "live-test", title: "テスト公演 2026", date: "2026-01-01", venue: "テスト会場" } }, { from: "liveHistory" });
     await waitFor(() => tiles().length === 1);
-    assertEqual([getPhotoStudioUiStateForTest().stack, tiles()[0].dataset.workId, q('#ps-album-chips [data-album="focus"]')?.getAttribute("aria-checked"), Boolean(q("#ps-album-focus"))], [["album"], liveWork.workId, "true", true], "ライブ履歴から：その公演の写真だけ・公演名を入れて追加できると案内");
+    assertEqual([getPhotoStudioUiStateForTest().stack, tiles()[0].dataset.workId, q("#ps-album-grid")?.dataset.filter, Boolean(q("#ps-album-focus"))], [["album"], liveWork.workId, "focus", true], "ライブ履歴から：その公演の写真だけ・公演名を入れて追加できると案内");
     const liveAdd = q("#ps-album-add-files");
     const liveTransfer = new DataTransfer();
     liveTransfer.items.add(new File([await imageBlob(50, 40, "#123456")], "live.jpg", { type: "image/jpeg" }));

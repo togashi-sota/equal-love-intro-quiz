@@ -9,6 +9,7 @@
 import { openSeichi, openSpot, phraseParts, resetMvBookForTest } from "../js/seichiScreen.js";
 import { moreLabel } from "../js/moreLabel.js";
 import { holdScrollPosition, releaseScrollHold } from "../js/scrollKeep.js";
+export { fakeWindow };
 import { SEICHI_SPOTS } from "../js/data/seichiSpots.js";
 import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
 import { SEICHI_SEARCH_SPOTS } from "../js/data/seichiSearchSummary.js";
@@ -49,6 +50,10 @@ function fakeWindow({ height = 10000 } = {}) {
     fire: (name) => (listeners.get(name) ?? []).slice().forEach((fn) => fn()),
     jump: (y) => { win.scrollY = y; win.fire("scroll"); },
     timeUp: () => timers.forEach((fn) => fn && fn()),
+    // 【v441】見張りは飛んだあと2フレーム待ってから戻す（frame() で1フレーム進める）
+    frames: [],
+    requestAnimationFrame: (fn) => win.frames.push(fn),
+    frame: () => win.frames.splice(0).forEach((fn) => fn()),
     count: (name) => (listeners.get(name) ?? []).length,
   };
   return win;
@@ -60,9 +65,12 @@ function runScrollHoldTests() {
   win.scrollY = 6783;
   holdScrollPosition(6783, { win });
   win.jump(0);
+  win.frame();
+  win.frame();
   assertEqual(win.scrollY, 6783, "触っていないのに一番上へ飛んだら、戻した位置へ合わせ直す");
+  // 【v441】小さなずれ（少しずつの動き）は、利用者・ブラウザの動きかもしれないので戻さず、見張りもやめる（scrollKeepV441 のテスト）
   win.jump(6790);
-  assertEqual(win.scrollY, 6783, "小さなずれも戻した位置へ");
+  assertEqual([win.scrollY, win.count("scroll")], [6790, 0], "少しずつの動きは戻さない（見張りをやめる）");
   win.timeUp();
   win.jump(100);
   assertEqual([win.scrollY, win.count("scroll")], [100, 0], "時間が過ぎたら見張らない（知らせの受け取りも外す）");
@@ -248,15 +256,20 @@ async function runSnsLinkTests() {
   }
   const counts = snsPlatformCounts(INDEX, {});
   const withoutUrl = INDEX.entries.filter((entry) => entry.appearances.some((item) => postsOfAppearance(item).some((post) => !post.url)));
-  assertEqual(withoutUrl.length > 0 && filterSeichiEntries(INDEX, { section: "sns" }).some((entry) => withoutUrl.includes(entry)), true, `リンクの無い投稿の場所は［すべての SNS］（${counts.all}）に残る`);
+  // 【v441 seichi-sns】リンクの無い投稿だった私的な外出の近況投稿（ディズニーなど）を外したので、今は「本人SNS・訪問地」の場所にリンクの無い投稿は無い
+  //   （リンクの無い投稿はマクセル アクアパーク品川〈番組〉だけ）。SNS・雑誌の登場がある「リンクの無い投稿の場所」は、どれも［すべての SNS］に残ることを確かめる
+  const snsAll = filterSeichiEntries(INDEX, { section: "sns" });
+  assertEqual(withoutUrl.length > 0 && withoutUrl.filter((entry) => entry.appearances.some((item) => ["sns", "magazine"].includes(item.kind))).every((entry) => snsAll.includes(entry)), true, `リンクの無い投稿の場所は［すべての SNS］（${counts.all}）に残る`);
   const screen = setupSeichiScreenForTest();
   const { spotBox } = screen;
   try {
     openSeichi({ returnScreen: "start" });
-    openSpot("tokyo-disney-resort");
+    // v441：ディズニーの私的な外出の投稿を外したので、URL の無い Instagram の投稿がある場所はマクセル アクアパーク品川（公式の Instagram の告知）で確かめる
+    openSpot("maxell-aqua-park-shinagawa");
     const note = spotBox.querySelector(".seichi-post-missing");
     assertEqual([Boolean(note), note?.textContent.includes("Instagram") && note?.textContent.includes("リンクはありません")], [true, true], "投稿の URL が無い場所の詳細に「Instagram の投稿のリンクはありません」と理由");
-    openSpot("showa-kinen-park");
+    // v441：昭和記念公園の Instagram の近況投稿を外したので、リンクのある Instagram の投稿はヒューストンの場所で確かめる
+    openSpot("houston-city");
     assertEqual([Boolean(spotBox.querySelector('.seichi-post-link[data-post-platform="instagram"]')), spotBox.querySelector(".seichi-post-missing")], [true, null], "リンクがある場所には、その1行を出さない");
   } finally {
     screen.cleanup();
@@ -292,7 +305,8 @@ function runPrivatePlaceTests() {
   const removedAppearances = ["miyajima-itsukushima--yamamoto-x-2023", "mazda-stadium--yamamoto-suumo-2019", "hiroshima-hondori--yamamoto-suumo-2019", "universal-studios-japan--saito-insta-2026", "universal-studios-japan--morohashi-x-2025", "tokyo-disney-resort--takiwaki-insta-2026"];
   assertEqual(removedAppearances.filter((id) => SEICHI_APPEARANCES.some((item) => item.appearanceId === id)), [], "外した登場（家族旅行・通った球場・学生時代の商店街・私的な旅行・本人が場所を書いていない投稿）が無い");
   // 場所そのものは、ほかの公式の登場があるので残る
-  assertEqual(["miyajima-itsukushima", "mazda-stadium", "hiroshima-hondori", "universal-studios-japan", "tokyo-disney-resort"].every((id) => SEICHI_SPOTS.some((spot) => spot.spotId === id)), true, "ほかの登場がある場所（宮島・マツダスタジアム・本通・USJ・ディズニー）は残る");
+  // v441：ディズニー（tokyo-disney-resort）は残りの登場も私的な外出の近況投稿だったので場所ごと外した（tests/seichiSnsV441.test.js）
+  assertEqual(["miyajima-itsukushima", "mazda-stadium", "hiroshima-hondori", "universal-studios-japan"].every((id) => SEICHI_SPOTS.some((spot) => spot.spotId === id)), true, "ほかの登場がある場所（宮島・マツダスタジアム・本通・USJ）は残る");
   const privateWords = /家族|帰省|実家|地元の|行きつけ|通っている|泊ま|宿泊|ひとり旅|一人旅/;
   const hits = SEICHI_APPEARANCES.filter((item) => (item.kind === "sns" || item.kind === "magazine") && privateWords.test(`${item.title ?? ""} ${item.scene ?? ""}`)).map((item) => item.appearanceId);
   assertEqual(hits, [], "SNS・取材の登場の説明に、家族・帰省・行きつけ・宿泊などの言葉が無い");

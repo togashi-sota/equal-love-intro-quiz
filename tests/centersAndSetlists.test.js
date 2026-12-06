@@ -261,7 +261,7 @@ function runSetlistDataTests() {
     [34, 802, 34, 27, 7],
     "E: 公演34件・曲の行802件（全曲判明34・公式27・報道7）",
   );
-  assertEqual([LIVE_VIDEO_PRODUCTS.length, UNVERIFIED_SETLIST_PERFORMANCES.length], [17, 32], "E: 映像商品17件・未確定の公演32件");
+  assertEqual([LIVE_VIDEO_PRODUCTS.length, UNVERIFIED_SETLIST_PERFORMANCES.length], [17, 35], "E: 映像商品17件・未確定の公演35件（v441：＝LOVE×LIVE の3公演を足した）");
   assertEqual(SETLIST_PERFORMANCES.every((performance) => {
     const orders = performance.items.map((item) => item.order);
     const start = orders[0] === 0 ? 0 : 1;

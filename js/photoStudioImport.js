@@ -28,9 +28,11 @@ export const IMPORT_QUALITY_KEY = "equalLovePhotoStudio.importQuality.v1";
 // 一覧の縮小画像（3列の正方形でも、iPhone の画面でぼやけない大きさ）
 export const IMPORT_THUMB_EDGE = 480;
 // 画質（長い辺・JPEG の品質）。estimate：保存後の1枚のおおよその大きさ（4032×3024 の写真で測った値。空きの見積もりに使う）
+// 【v441】どの画質でも JPEG に描き直して保存する（撮影データを消すため）。元の写真と完全に同じ品質になるとは限らない（画面にもそう書く：QUALITY_NOTE）
+export const QUALITY_NOTE = "どの画質でも、このアプリは写真を JPEG に描き直して保存します（位置情報などを消すため）。そのため、元の写真と完全に同じ品質で保存されるとは限りません（「画質優先」でも、色や細かさが少し変わることがあります）。元の写真は、スマホの写真アプリにそのまま残ります。";
 export const PHOTO_QUALITY = Object.freeze({
-  normal: { id: "normal", label: "ふつう", maxEdge: 2048, quality: 0.88, estimate: 0.75 * 1048576, note: "長い辺 2048px（スマホの画面で見るのに十分）" },
-  high: { id: "high", label: "画質優先", maxEdge: 4096, quality: 0.92, estimate: 5 * 1048576, note: "長い辺 4096px まで（拡大しても細かく見える・容量はふつうの5〜7倍。元の写真と同じくらい）" },
+  normal: { id: "normal", label: "ふつう（おすすめ）", maxEdge: 2048, quality: 0.88, estimate: 0.75 * 1048576, note: "長い辺 2048px（スマホの画面で見るのに十分）" },
+  high: { id: "high", label: "画質優先", maxEdge: 4096, quality: 0.92, estimate: 5 * 1048576, note: "長い辺 4096px まで（拡大しても細かく見える・容量はふつうの5〜7倍）" },
   saver: { id: "saver", label: "容量節約", maxEdge: 1440, quality: 0.85, estimate: 0.3 * 1048576, note: "長い辺 1440px（容量はふつうの約3分の1）" },
 });
 const VIDEO_NAME = /\.(mp4|m4v|mov|webm|3gp|3g2|qt)$/i;
@@ -155,6 +157,8 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
   };
   // 【v438】「すでにそのまま保存してある写真」の一覧は最初に1回だけ作る（1枚ごとに全作品を読まない）
   const plainPhotoIds = await plainPhotoIdsOf(store);
+  // 【v441】動画の目印の一覧も最初に1回だけ作る（動画を1本入れるたびに、保存してある動画を全部読まない。動画が多いほど遅くなっていた）
+  const videoMarks = list.some((file) => isVideoFile(file)) ? await videoMarksOf(store) : null;
   const startedAt = Date.now();
   const remember = (done) => writeSession({ startedAt, total: list.length, done, saved: result.saved.length }, sessionStore);
   remember(0);
@@ -170,13 +174,14 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
   const importOne = async (file, index, name) => {
     if (isVideoFile(file)) {
       const mark = await fingerprint(file).catch(() => "");
-      if (mark && (await store.findVideoByFingerprint?.(mark))) {
+      if (mark && (videoMarks ? videoMarks.has(mark) : await store.findVideoByFingerprint?.(mark))) {
         result.skipped.push({ index, name, reason: "すでにアルバムにあります" });
         return;
       }
       const saveVideo = options.saveVideo ?? saveVideoAsIs;
       const work = await saveVideo(file, store, base, { fingerprint: mark });
       if (!(await isStored(store, work.workId))) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
+      if (mark) videoMarks?.add(mark);
       result.saved.push(work.workId);
       return;
     }
@@ -260,6 +265,17 @@ async function plainPhotoIdsOf(store) {
     return new Set((await store.listWorks()).filter((work) => work.kind === "plain").flatMap((work) => work.photoIds ?? []));
   } catch {
     return new Set();
+  }
+}
+
+// 【v441】保存してある動画の目印（中身は読まない。目印の無い古い動画は入れない＝今までどおり比べない）。読めなければ null（1本ずつ調べる）
+async function videoMarksOf(store) {
+  try {
+    if (typeof store.listVideoFingerprints === "function") return new Set(await store.listVideoFingerprints());
+    if (typeof store.listVideos !== "function") return null;
+    return new Set((await store.listVideos()).map((video) => video.fingerprint).filter(Boolean));
+  } catch {
+    return null;
   }
 }
 

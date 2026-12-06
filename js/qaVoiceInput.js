@@ -22,6 +22,12 @@
 //      「一時停止中（外部で停止）」にして ▶ を待つので、マイクの側では何もしない）
 //   ・認識した文を勝手に書き換えない（曲名の表記揺れは、エンジンが別名で探す）
 //   ・後ろを見る正規表現を使わない（iOS 15.4〜）
+// 【v441 許可の確認を減らす】読むのは js/permissionMemory.js（許可の状態を裏で確かめるだけの小さな部品）だけ。
+//   ・マイクが「拒否」と分かっている（permissions.query が denied）ときは、認識を始めずに、許可し直す方法だけを案内する
+//   ・同意（外部の音声認識）は今までどおり1回だけ。2回目からは押せばすぐ聞き始める。OS の許可画面はアプリからは消せない
+//     （iPhone のホーム画面のアプリは起動ごとに聞き直す：WebKit bug 327237）。そのことを初めての説明の中で1回だけ伝える
+
+import { watchPermissionState, permissionSettingsHint, relaunchPromptNote, detectPlatform, PERMISSION_STATE } from "./permissionMemory.js";
 
 export const QA_VOICE_LANG = "ja-JP";
 export const QA_VOICE_CONSENT_KEY = "equalLoveIntroQuiz.qaVoiceConsent";
@@ -31,6 +37,9 @@ export const QA_VOICE_MODE = Object.freeze({ UNSUPPORTED: "unsupported", LOCAL: 
 // 押してから、この時間たっても聞き始めないときは止める（iPhone のホーム画面のアプリでは、start() のあと何のイベントも来ないことがある：
 // js/partyBattleVoice.js の実機の記録。初めての権限の確認を待つ分、パーティー対戦より長め）
 const START_TIMEOUT_MS = 6000;
+// 【v441】マイクがまだ許可済みと分からないとき（OS の許可の画面が出るかもしれないとき）は、待つ時間を長めに。
+//   6秒では、OS の画面の文を読んで［許可］を押す前に止まってしまい、もう一度マイクを押す必要があった（押す回数が1回増える）
+const PROMPT_START_TIMEOUT_MS = 15000;
 const LISTEN_LIMIT_MS = 15000; // 聞き続ける長さの上限（マイクを使い続けない）
 const LOCAL_CHECK_TIMEOUT_MS = 2500;
 
@@ -169,6 +178,7 @@ export const QA_VOICE_TEXTS = Object.freeze({
   listeningLocal: "聞いています（声は端末の中で文字にします）。話し終わると自動で止まります。",
   listeningRemote: "聞いています（声はブラウザの音声認識で文字にします）。話し終わると自動で止まります。",
   starting: "マイクの準備をしています…",
+  startingPrompt: "マイクの準備をしています…（マイクの許可を求められたら［許可］を選んでください）",
   stop: "止める",
   inserted: "認識した文を入力欄に入れました。確かめて（必要なら直して）、［質問する］を押してください。自動では質問しません。",
   undo: "元に戻す",
@@ -200,8 +210,14 @@ export function attachQaVoiceInput(options) {
   const isActiveScreen = options.isActiveScreen ?? (() => document.body.dataset.screen === "qa");
   // 待つ時間（テストでは短くする）
   const startTimeoutMs = options.startTimeoutMs ?? START_TIMEOUT_MS;
+  const promptStartTimeoutMs = options.promptStartTimeoutMs ?? options.startTimeoutMs ?? PROMPT_START_TIMEOUT_MS;
   const listenLimitMs = options.listenLimitMs ?? LISTEN_LIMIT_MS;
   const support = detectSpeechSupport(win);
+  // 【v441】端末の種類（説明の文を選ぶだけ）とマイクの許可の状態（裏で確かめる。画面は出さない）
+  const platform = options.platform ?? detectPlatform(options.win ?? (typeof window !== "undefined" ? window : null));
+  const micPermission = support.kind === "none" ? null : watchPermissionState("microphone", { nav: options.permissionsNav ?? win?.navigator ?? (typeof navigator !== "undefined" ? navigator : null) });
+  // 失敗の案内（権限が無いときは、許可し直す方法を端末ごとに足す）
+  const errorText = (code) => (code === "not-allowed" ? `マイクの使用が許可されていません。${permissionSettingsHint("microphone", platform)}${KEYBOARD_HINT}` : voiceErrorMessage(code));
   const state = { status: "idle", recognition: null, finalText: "", interimText: "", error: null, userStopped: false, timers: [], previousText: null, mode: null, destroyed: false, localStatus: null };
 
   const button = el("button", "qa-voice-button");
@@ -297,6 +313,9 @@ export function attachQaVoiceInput(options) {
     panel.setAttribute("aria-labelledby", heading.id);
     panel.appendChild(heading);
     body.forEach((line) => panel.appendChild(el("p", "qa-voice-panel-text", line)));
+    // 【v441】iPhone のホーム画面のアプリだけ：OS の許可は起動ごとに聞かれる（アプリの説明は今回だけ）
+    const relaunchNote = kind === "keyboard" ? "" : relaunchPromptNote("microphone", platform);
+    if (relaunchNote) panel.appendChild(el("p", "qa-voice-panel-text qa-voice-panel-relaunch", relaunchNote));
     const actions = el("div", "qa-voice-panel-actions");
     if (kind === "remote") {
       const use = el("button", "qa-voice-use", QA_VOICE_TEXTS.remoteUse);
@@ -394,10 +413,10 @@ export function attachQaVoiceInput(options) {
       return;
     }
     if (state.userStopped) {
-      setStatus(error && error !== "aborted" ? voiceErrorMessage(error) : "", [], true);
+      setStatus(error && error !== "aborted" ? errorText(error) : "", [], true);
       return;
     }
-    setStatus(voiceErrorMessage(error ?? "nomatch"), [], true);
+    setStatus(errorText(error ?? "nomatch"), [], true);
   }
 
   // 止める。reason：止めた理由（画面を離れた・取り消した＝"aborted"）。silent：案内を出さない
@@ -487,7 +506,8 @@ export function attachQaVoiceInput(options) {
       finish();
     };
     renderButton();
-    setStatus(QA_VOICE_TEXTS.starting);
+    // 【v441】許可済みと分からないときは、OS の許可の画面が出るかもしれないことを一言
+    setStatus(micPermission?.get() === PERMISSION_STATE.GRANTED ? QA_VOICE_TEXTS.starting : QA_VOICE_TEXTS.startingPrompt);
     // 押してもしばらく聞き始めないとき（権限の画面を閉じたまま・ホーム画面のアプリで動かない など）は止める
     state.timers.push(setTimeout(() => {
       if (state.recognition === recognition && state.status === "starting") {
@@ -500,7 +520,7 @@ export function attachQaVoiceInput(options) {
         state.userStopped = false;
         finish();
       }
-    }, startTimeoutMs));
+    }, micPermission?.get() === PERMISSION_STATE.GRANTED ? startTimeoutMs : promptStartTimeoutMs));
     try {
       recognition.start();
     } catch (error) {
@@ -525,6 +545,12 @@ export function attachQaVoiceInput(options) {
     setStatus("");
     if (support.kind === "none") {
       openPanel("keyboard");
+      return;
+    }
+    // 【v441】マイクが拒否されていると分かっているときは、始めない（拒否を尊重する）。許可し直す方法だけを出す
+    //   （"prompt"・"unknown" は分からないので、今までどおり進む。Safari は拒否でも "prompt" と答えることがある）
+    if (micPermission?.get() === PERMISSION_STATE.DENIED) {
+      setStatus(errorText("not-allowed"), [], true);
       return;
     }
     // iPhone（webkit）では、start() を押した操作の中で（待たずに）呼ばないと始まらないことがある（js/partyBattleVoice.js の実機の記録）。
@@ -573,14 +599,16 @@ export function attachQaVoiceInput(options) {
 
   return {
     button,
+    permissionReady: micPermission?.ready ?? Promise.resolve(null), // テスト用：マイクの許可の状態を確かめ終わったら
     stop: () => stop("aborted", true),
     destroy() {
       stop("aborted", true);
       state.destroyed = true;
+      micPermission?.dispose();
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", onPageHide);
       observer?.disconnect();
     },
-    getState: () => ({ status: state.status, mode: state.mode, listening: Boolean(state.recognition), panel: panel.hidden ? null : panel.dataset.kind ?? null, support: support.kind }),
+    getState: () => ({ micPermission: micPermission?.get() ?? null, status: state.status, mode: state.mode, listening: Boolean(state.recognition), panel: panel.hidden ? null : panel.dataset.kind ?? null, support: support.kind }),
   };
 }

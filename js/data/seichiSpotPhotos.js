@@ -3,12 +3,13 @@
 //   元：調査役の第4回の Commons だけの版（photos4\out\js\data\seichiSpotPhotos.js・205 行）。第3回までの行はそのまま。
 //   第4回：当時と今（E4）の2枚組 2 か所（中野サンプラザ・TOKYO DOME CITY HALL）・era を付けた 6 か所・六本木ヒルズの差し替え・
 //   金王八幡宮の差し替え（調査役の保留の候補を検証役が採用）を検証役が確かめた（photos4-verify\VERIFY4.md / VERIFY4.json）。ok 11・fix 1・drop 0。
-//   v441（2026-12-07）：写真の無かった場所に 47 行を足した（調査役 C:\EqualLove-ai-lab441\seichi-photos・独立の検証役が全行を確かめた版 verify\VERIFY1.json：ok 43・fix 4・drop 0）。
+//   v441（2026-12-07）：写真の無かった場所に 47 行を足した（調査役 C:\EqualLove-ai-lab\v441\seichi-photos・独立の検証役が全行を確かめた版 verify\VERIFY1.json：ok 43・fix 4・drop 0）。
 //   Flickr の写真も受け付けるようにした（sourceSite: "flickr"・licenseCheckedOn＝写真のページでライセンスを確かめた日。有明北緑道公園・カフェ ムルソーの2枚）。
 //   coverage: "building"＝店・イベントの場所そのものではなく、それが入る施設の写真（画面に「施設の外観」などと出し、sceneMatch は付けない）。
 // 【決まり】CC0・パブリックドメイン・CC BY・CC BY-SA だけを可とする（NC・ND・GFDL のみ・不明・フェアユースは不可）。表示には作者・ライセンス・元のページ・改変の内容を出す。
 // 【sceneMatch】CONTRACTS B2。appearanceId は seichiAppearances.js の登場、level は same-viewpoint | same-spot | same-facility-part。
 // 【E4】era: "then"（＝LOVE がいたころの姿）| "now"（今の姿）、takenYear：撮影の年（Commons の撮影日で確認）。1か所に then と now の2枚まで。
+// 【データの直し（2026-12-07）】外した場所（tokyo-disney-resort・ichikawa-zoo）の写真の行を外した（tools/seichi/apply-edits.mjs）。画像の2枚は v441 seichi-photos で外した。
 export const SEICHI_SPOT_PHOTOS_CHECKED_ON = "2026-12-07";
 
 export const SEICHI_SPOT_PHOTOS = [
@@ -542,21 +543,6 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E5%A4%AA%E6%9D%B1%E6%B5%B7%E6%B0%B4%E6%B5%B4%E5%A0%B4_-_panoramio.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
-    verifiedBy: "verifier",
-  },
-  {
-    spotId: "tokyo-disney-resort",
-    file: "assets/seichi-photos/tokyo-disney-resort.webp",
-    width: 640,
-    height: 480,
-    alt: "東京ディズニーリゾートの玄関のリゾートゲートウェイ・ステーション（舞浜駅のそば・2022年2月）",
-    author: "SubExpress",
-    license: "CC BY-SA 4.0",
-    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
-    sourceTitle: "File:MRCA Entrance.jpg",
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:MRCA_Entrance.jpg",
-    changes: "縮小・WebP に変換",
-    subject: "landmark",
     verifiedBy: "verifier",
   },
   {
@@ -2800,21 +2786,6 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Tokyo_Disney_Sea_Mountain.jpg",
     changes: "縮小・WebP に変換",
     subject: "landmark",
-    verifiedBy: "verifier",
-  },
-  {
-    spotId: "ichikawa-zoo",
-    file: "assets/seichi-photos/ichikawa-zoo.webp",
-    width: 640,
-    height: 360,
-    alt: "市川市動植物園のレストハウスと通路",
-    author: "Souka Kinmei",
-    license: "CC BY 4.0",
-    licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
-    sourceTitle: "File:レストハウスと自然博物館への通路.jpg",
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:%E3%83%AC%E3%82%B9%E3%83%88%E3%83%8F%E3%82%A6%E3%82%B9%E3%81%A8%E8%87%AA%E7%84%B6%E5%8D%9A%E7%89%A9%E9%A4%A8%E3%81%B8%E3%81%AE%E9%80%9A%E8%B7%AF.jpg",
-    changes: "縮小・WebP に変換",
-    subject: "exterior",
     verifiedBy: "verifier",
   },
   {

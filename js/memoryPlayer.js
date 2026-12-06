@@ -25,6 +25,12 @@ export const MEMORY_PLAYER_SETTINGS_KEY = "memoryPlayer.settings";
 export const PHOTO_SECONDS_CHOICES = Object.freeze([3, 5, 8, 12]);
 export const DEFAULT_PLAYER_SETTINGS = Object.freeze({ photoSeconds: 5, shuffle: false, loop: false, muted: false, volume: 1 });
 export const MEMORY_PLAYER_MODES = Object.freeze(["slideshow", "videos", "mixed"]);
+// 【v441】再生位置の記憶（どの並びの、どこまで見たか。写真・動画のデータには触れない。端末の中だけ）
+export const MEMORY_PLAYER_RESUME_KEY = "memoryPlayer.resume.v1";
+const RESUME_MAX_ENTRIES = 12;
+const RESUME_MAX_AGE_MS = 60 * 24 * 3600 * 1000;
+const RESUME_OFFER_MS = 9000; // ［前回の続きから］を出しておく時間
+const ORDER_LIST_MAX = 200; // 設定の「順番」に一度に並べる数（多いときは今の前後だけ）
 const BARS_MAX = 30; // これより多いときは、進み具合の線を「今の1件」だけにする
 const SWIPE_MIN_PX = 48;
 const ERROR_SKIP_MS = 2500; // 表示できなかったものは、少し見せてから次へ
@@ -101,6 +107,50 @@ export function moveInOrder(order, from, to) {
   const [moved] = next.splice(from, 1);
   next.splice(to, 0, moved);
   return next;
+}
+
+// ---- 【v441】再生位置の記憶 ----
+// 並びの目印：mode と、並んでいるものの id（順番どおり）から作る短い文字。id の無いものが入っていれば null（覚えない）
+export function playlistKey(items, mode = "mixed") {
+  if (!Array.isArray(items) || items.length === 0 || items.some((item) => typeof item?.id !== "string" || !item.id)) return null;
+  let hash = 0x811c9dc5;
+  const text = `${mode}|${items.length}|${items.map((item) => item.id).join(",")}`;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return `${mode}-${items.length}-${hash.toString(36)}`;
+}
+
+function readResumeEntries(storage) {
+  try {
+    const list = JSON.parse(storage?.getItem(MEMORY_PLAYER_RESUME_KEY) ?? "[]");
+    return Array.isArray(list) ? list.filter((entry) => entry && typeof entry.key === "string" && typeof entry.itemId === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+// 覚えている位置（無い・古い・その id が並びに無いときは null）。戻り値：{ key, itemId, time, at }
+export function loadResumePoint(key, storage = defaultStorage(), now = Date.now()) {
+  if (!key) return null;
+  const entry = readResumeEntries(storage).find((item) => item.key === key);
+  if (!entry || !(now - Number(entry.at) < RESUME_MAX_AGE_MS)) return null;
+  const time = Number(entry.time);
+  return { key, itemId: entry.itemId, time: Number.isFinite(time) && time > 0 ? time : 0, at: Number(entry.at) };
+}
+
+// 覚える（point が null なら忘れる）。新しいものから RESUME_MAX_ENTRIES 件だけ残す
+export function saveResumePoint(key, point, storage = defaultStorage(), now = Date.now()) {
+  if (!key) return;
+  const rest = readResumeEntries(storage).filter((entry) => entry.key !== key && now - Number(entry.at) < RESUME_MAX_AGE_MS);
+  const next = point ? [{ key, itemId: String(point.itemId), time: Math.max(0, Math.round((Number(point.time) || 0) * 10) / 10), at: now }, ...rest] : rest;
+  try {
+    if (next.length === 0) storage?.removeItem?.(MEMORY_PLAYER_RESUME_KEY);
+    else storage?.setItem(MEMORY_PLAYER_RESUME_KEY, JSON.stringify(next.slice(0, RESUME_MAX_ENTRIES)));
+  } catch {
+    // 保存できない環境：覚えないだけ
+  }
 }
 
 export function formatClock(seconds) {
@@ -183,7 +233,11 @@ function captureInnerScroll(origin) {
 
 // ---- 開く ----
 // options：{ items, mode, startIndex, title, idPrefix（画面の id の頭。既定 "mp"）, storage, labEnabled（試験中の思い出動画を出すか。既定は端末の切り替え）, onClose }
-export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title = "", idPrefix = "mp", storage = defaultStorage(), labEnabled, onClose } = {}) {
+// 【v441】追加の任意の引数（今までの呼び方はそのまま使える）：
+//   resume（既定 true）：前回この並びを途中で閉じたとき、［前回の続きから］を出す（startIndex を指定して開いたときは出さない）。
+//   resumeKey：並びの目印を呼ぶ側で決める（既定は mode と id の並びから作る）。
+//   items[].favorite：true のものがあれば、設定に「お気に入りだけ」を出す。
+export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title = "", idPrefix = "mp", storage = defaultStorage(), labEnabled, onClose, resume: resumeEnabled = true, resumeKey } = {}) {
   current?.close();
   const doc = document;
   ensureMemoryPlayerStyles(doc);
@@ -215,8 +269,29 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
     pausingByApp: false,
     closed: false,
     ended: false,
+    favoritesOnly: false, // 【v441】この再生の間だけ：お気に入りだけ
+    reverse: false, // 【v441】この再生の間だけ：逆の順
+    pendingSeek: 0, // 【v441】続きから：次に見せる動画をこの秒から
   };
   if (!settings.shuffle) state.pos = start;
+  // 【v441】再生位置の記憶：並びの目印と、前回の位置（指定の位置から開いたときは使わない）
+  const listKey = resumeEnabled ? (typeof resumeKey === "string" && resumeKey ? resumeKey : playlistKey(list, playMode)) : null;
+  const savedPoint = listKey && !(Number(startIndex) > 0) ? loadResumePoint(listKey, storage) : null;
+  const resumeIndex = savedPoint ? list.findIndex((item) => item.id === savedPoint.itemId) : -1;
+  const offerResume = resumeIndex > 0 || (resumeIndex === 0 && list[0]?.kind === "video" && savedPoint.time > 5);
+  const total = () => state.order.length;
+  // 並び（list の番号）を作り直す：お気に入りだけ・逆の順・ランダムを合わせる。keep（list の番号）が入っていればそれを今の位置に
+  const rebuildOrder = (keep) => {
+    let base = list.map((_, index) => index);
+    if (state.favoritesOnly) base = base.filter((index) => list[index].favorite === true);
+    if (state.reverse) base.reverse();
+    if (base.length === 0) return false;
+    const firstAt = Math.max(0, base.indexOf(keep));
+    state.order = settings.shuffle ? makeOrder(base.length, { shuffle: true, first: firstAt }).map((i) => base[i]) : base;
+    state.pos = Math.max(0, state.order.indexOf(keep));
+    state.prefetch = null;
+    return true;
+  };
 
   // ---- 画面 ----
   const titleText = el("p", { class: "mp-title", id: id("title"), text: title || (playMode === "slideshow" ? "スライドショー" : playMode === "videos" ? "動画を続けて再生" : "思い出を再生") });
@@ -230,7 +305,10 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
   const nextZone = el("button", { type: "button", class: "mp-zone mp-zone--next", tabindex: "-1", "aria-hidden": "true" });
   const centerButton = el("button", { type: "button", class: "mp-center", id: id("tap-play"), hidden: true, text: "▶ 再生する" });
   const soundButton = el("button", { type: "button", class: "mp-sound", id: id("unmute"), hidden: true, text: "音を出す" });
-  const stage = el("div", { class: "mp-stage", id: id("stage") }, slide, prevZone, nextZone, centerButton, soundButton);
+  // 【v441】［前回の続きから］（前回この並びを途中で閉じたときだけ・少しの間だけ出す。押さなければ最初から）
+  const resumeButton = el("button", { type: "button", class: "mp-resume", id: id("resume"), hidden: true });
+  let resumeTimer = 0;
+  const stage = el("div", { class: "mp-stage", id: id("stage") }, slide, prevZone, nextZone, centerButton, soundButton, resumeButton);
   const caption = el("p", { class: "mp-caption", id: id("caption") });
   const seek = el("input", { type: "range", class: "mp-seek", id: id("seek"), min: "0", max: "0", step: "0.1", value: "0", "aria-label": "再生位置" });
   const timeText = el("span", { class: "mp-time", id: id("time"), text: "0:00 / 0:00" });
@@ -277,8 +355,13 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
   };
 
   // ---- 進み具合の線 ----
-  const manyItems = list.length > BARS_MAX;
-  bars.replaceChildren(...Array.from({ length: manyItems ? 1 : list.length }, () => el("span", { class: `mp-bar ${idPrefix}-bar` }, el("i"))));
+  // 【v441】並びの数が変わる（お気に入りだけ）ので、作り直せるように
+  let manyItems = false;
+  const buildBars = () => {
+    manyItems = total() > BARS_MAX;
+    bars.replaceChildren(...Array.from({ length: manyItems ? 1 : total() }, () => el("span", { class: `mp-bar ${idPrefix}-bar` }, el("i"))));
+  };
+  buildBars();
   const setBars = ({ fraction = 0, animateSeconds = 0 } = {}) => {
     [...bars.children].forEach((bar, i) => {
       const fill = bar.firstChild;
@@ -296,7 +379,7 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
   const currentItem = () => list[state.order[state.pos]];
   const updateHeader = () => {
     const item = currentItem();
-    counter.textContent = list.length ? `${state.pos + 1} / ${list.length}` : "";
+    counter.textContent = total() ? `${state.pos + 1} / ${total()}` : "";
     const date = playerDateText(item?.date);
     caption.textContent = [item?.title, date].filter(Boolean).join("・");
   };
@@ -336,7 +419,7 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
   };
 
   // ---- 先読み（次の1件の Blob だけ。Object URL は見せるときに作る） ----
-  const nextPos = () => (state.pos + 1 < list.length ? state.pos + 1 : settings.loop && !settings.shuffle && list.length > 1 ? 0 : -1);
+  const nextPos = () => (state.pos + 1 < total() ? state.pos + 1 : settings.loop && !settings.shuffle && total() > 1 ? 0 : -1);
   const prefetchNext = () => {
     const pos = nextPos();
     const listIndex = pos >= 0 ? state.order[pos] : -1;
@@ -362,6 +445,17 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
     } catch {
       // そのまま
     }
+  };
+
+  // 【v441】今の位置を覚える（最初の1件の最初なら覚えない＝最初から見るのと同じ。最後まで見たら忘れる）
+  const rememberPosition = () => {
+    if (!listKey || state.closed || state.ended || total() === 0) return;
+    const item = currentItem();
+    if (!item?.id) return;
+    const time = state.view?.video && Number.isFinite(state.view.video.currentTime) ? state.view.video.currentTime : 0;
+    const listIndex = state.order[state.pos];
+    if (listIndex === 0 && time < 5 && !state.reverse && !settings.shuffle && !state.favoritesOnly) saveResumePoint(listKey, null, storage);
+    else saveResumePoint(listKey, { itemId: item.id, time }, storage);
   };
 
   const showMessage = (text) => slide.replaceChildren(el("p", { class: "mp-message", id: id("message"), text }));
@@ -456,9 +550,9 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
 
   // ---- 1件を見せる ----
   async function show(pos) {
-    if (state.closed || list.length === 0) return;
+    if (state.closed || total() === 0) return;
     state.ended = false;
-    state.pos = Math.max(0, Math.min(list.length - 1, pos));
+    state.pos = Math.max(0, Math.min(total() - 1, pos));
     state.token += 1;
     const token = state.token;
     clearTimer();
@@ -538,6 +632,19 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
         const url = createUrl(blob);
         video.src = url;
         video.load();
+        // 【v441】続きから：その動画の途中（覚えていた秒）から。長さが分かってから合わせる（最後の近くなら最初から）
+        const seekTo = state.pendingSeek;
+        state.pendingSeek = 0;
+        if (seekTo > 0) {
+          video.addEventListener(
+            "loadedmetadata",
+            () => {
+              if (state.view?.video !== video || video.getAttribute("src") !== url) return;
+              if (Number.isFinite(video.duration) && seekTo < video.duration - 2) video.currentTime = seekTo;
+            },
+            { once: true },
+          );
+        }
         view = {
           kind: "video",
           video,
@@ -566,6 +673,7 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
     }
     state.view = view;
     state.failures = 0;
+    rememberPosition();
     seekRow.hidden = view.kind !== "video";
     seek.value = "0";
     updateMuteButton();
@@ -587,7 +695,7 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
     state.failures += 1;
     showMessage(`${text}次へ進みます。元の写真・動画はそのままです。`);
     seekRow.hidden = true;
-    if (state.failures >= list.length) {
+    if (state.failures >= total()) {
       state.playing = false;
       updatePlayButton();
       showMessage(`${text}表示できるものがありませんでした。元の写真・動画はそのままです。`);
@@ -600,6 +708,7 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
 
   function showEnd() {
     clearTimer();
+    if (listKey) saveResumePoint(listKey, null, storage);
     pauseMedia();
     releaseView(state.view);
     state.view = null;
@@ -624,33 +733,33 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
   }
 
   function replay() {
-    if (settings.shuffle) state.order = makeOrder(list.length, { shuffle: true, first: state.order[Math.floor(Math.random() * list.length)] });
+    if (settings.shuffle) rebuildOrder(state.order[Math.floor(Math.random() * total())]);
     state.playing = true;
     updatePlayButton();
     show(0);
   }
 
   function goNext({ auto = false } = {}) {
-    if (state.closed || list.length === 0) return;
-    if (state.pos + 1 < list.length) {
+    if (state.closed || total() === 0) return;
+    if (state.pos + 1 < total()) {
       show(state.pos + 1);
       return;
     }
     if (settings.loop) {
       // くり返し：ランダムのときは混ぜ直す（直前のものがすぐ続かないように、先頭を変える）
-      if (settings.shuffle && list.length > 1) {
+      if (settings.shuffle && total() > 1) {
         const last = state.order[state.pos];
         const others = state.order.filter((index) => index !== last);
-        state.order = makeOrder(list.length, { shuffle: true, first: others[Math.floor(Math.random() * others.length)] });
+        rebuildOrder(others[Math.floor(Math.random() * others.length)]);
       }
       show(0);
       return;
     }
-    if (auto || state.pos === list.length - 1) showEnd();
+    if (auto || state.pos === total() - 1) showEnd();
   }
 
   function goPrev() {
-    if (state.closed || list.length === 0) return;
+    if (state.closed || total() === 0) return;
     // 動画の途中（3秒より後）なら、その動画の最初へ
     const target = state.view?.video;
     if (target && target.currentTime > 3) {
@@ -658,7 +767,7 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
       return;
     }
     if (state.pos > 0) show(state.pos - 1);
-    else if (settings.loop) show(list.length - 1);
+    else if (settings.loop) show(total() - 1);
     else show(0);
   }
 
@@ -668,6 +777,7 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
     updatePlayButton();
     freezePhotoTimer();
     pauseMedia();
+    rememberPosition();
   }
 
   function resume() {
@@ -687,10 +797,17 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
 
   // ---- 細かい設定（押したときだけ） ----
   const orderList = el("ol", { class: "mp-order", id: id("order") });
+  const orderNote = el("p", { class: "mp-note", id: id("order-note"), hidden: true });
   function updateOrderList() {
     if (sheet.hidden) return;
+    // 【v441】多いとき（ORDER_LIST_MAX 件より多い）は、今の前後だけを並べる（2,000件でも設定がすぐ開く）
+    const from = total() > ORDER_LIST_MAX ? Math.max(0, Math.min(state.pos - 50, total() - ORDER_LIST_MAX)) : 0;
+    const shown = state.order.slice(from, from + ORDER_LIST_MAX);
+    orderNote.hidden = total() <= ORDER_LIST_MAX;
+    orderList.start = from + 1;
+    orderNote.textContent = `全 ${total()}件のうち、今の前後の ${shown.length}件（${from + 1}〜${from + shown.length}番目）を出しています。`;
     orderList.replaceChildren(
-      ...state.order.map((listIndex, pos) =>
+      ...shown.map((listIndex, offset) => [listIndex, from + offset]).map(([listIndex, pos]) =>
         el(
           "li",
           { "aria-current": pos === state.pos ? "true" : "false" },
@@ -744,12 +861,41 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
     shuffle.addEventListener("change", () => {
       changeSetting({ shuffle: shuffle.checked });
       const playingIndex = state.order[state.pos];
-      state.order = shuffle.checked ? makeOrder(list.length, { shuffle: true, first: playingIndex }) : makeOrder(list.length);
-      state.pos = state.order.indexOf(playingIndex);
-      state.prefetch = null;
+      rebuildOrder(playingIndex);
       updateHeader();
       updateOrderList();
       prefetchNext();
+    });
+    // 【v441】この再生の間だけ：逆の順（新しい順・古い順を入れかえる）・お気に入りだけ（♡ を付けたものがあるとき）
+    const reverse = el("input", { type: "checkbox", id: id("reverse"), checked: state.reverse });
+    reverse.addEventListener("change", () => {
+      state.reverse = reverse.checked;
+      const playingIndex = state.order[state.pos];
+      rebuildOrder(playingIndex);
+      updateHeader();
+      updateOrderList();
+      setBars({ fraction: 0 });
+      prefetchNext();
+    });
+    const favoriteCount = list.filter((item) => item.favorite === true).length;
+    const favorites = favoriteCount > 0 && favoriteCount < list.length ? el("input", { type: "checkbox", id: id("favorites"), checked: state.favoritesOnly }) : null;
+    favorites?.addEventListener("change", () => {
+      const playingIndex = state.order[state.pos];
+      state.favoritesOnly = favorites.checked;
+      rebuildOrder(playingIndex);
+      buildBars();
+      updateOrderList();
+      // 今のものがお気に入りでなければ、お気に入りの最初へ
+      if (state.order[state.pos] !== playingIndex) {
+        state.playing = true;
+        updatePlayButton();
+        show(state.pos);
+      } else {
+        updateHeader();
+        setBars({ fraction: 0 });
+        if (state.view?.kind === "photo" && state.playing) startPhotoTimer();
+        prefetchNext();
+      }
     });
     const loop = el("input", { type: "checkbox", id: id("loop"), checked: settings.loop });
     loop.addEventListener("change", () => {
@@ -775,8 +921,15 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
     const parts = [
       el("div", { class: "mp-sheet-head" }, el("b", { text: "再生の設定" }), el("button", { type: "button", class: "mp-sheet-close", id: id("sheet-close"), text: "閉じる", onclick: () => toggleSheet(false) })),
       hasPhoto ? el("div", { class: "mp-field" }, el("span", { class: "mp-field-label", text: "写真を見せる時間" }), el("div", { class: "mp-chips" }, secondsChips)) : null,
-      el("div", { class: "mp-field" }, el("label", { class: "mp-check" }, shuffle, el("span", { text: "ランダムな順で見る" })), el("label", { class: "mp-check" }, loop, el("span", { text: "最後まで見たら、最初からくり返す" }))),
-      list.length > 1 ? el("div", { class: "mp-field" }, el("span", { class: "mp-field-label", text: "順番（押すとそこから。↑↓で入れかえ。この再生の間だけ）" }), orderList) : null,
+      el(
+        "div",
+        { class: "mp-field" },
+        el("label", { class: "mp-check" }, shuffle, el("span", { text: "ランダムな順で見る" })),
+        el("label", { class: "mp-check" }, loop, el("span", { text: "最後まで見たら、最初からくり返す" })),
+        list.length > 1 ? el("label", { class: "mp-check" }, reverse, el("span", { text: "逆の順で見る（この再生の間だけ）" })) : null,
+        favorites ? el("label", { class: "mp-check" }, favorites, el("span", { text: `お気に入り（♡）だけ見る（${favoriteCount}件・この再生の間だけ）` })) : null,
+      ),
+      list.length > 1 ? el("div", { class: "mp-field" }, el("span", { class: "mp-field-label", text: "順番（押すとそこから。↑↓で入れかえ。この再生の間だけ）" }), orderNote, orderList) : null,
       hasVideo ? el("p", { class: "mp-note", text: volumeSettable ? "音量は動画の下のつまみで変えられます。" : "音量は端末のボタンで変えてください（この端末では画面から音量を変えられません）。" }) : null,
       lab,
     ];
@@ -889,11 +1042,35 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
   document.addEventListener("visibilitychange", onHidden);
   window.addEventListener("pagehide", onPageHide);
 
+  // 【v441】［前回の続きから］：押すと覚えていた写真・動画へ（動画は覚えていた秒から）。何か操作したら・少したったら消える
+  function offerResumeButton() {
+    const pos = state.order.indexOf(resumeIndex);
+    if (pos < 0) return;
+    const at = savedPoint.time > 5 && list[resumeIndex].kind === "video" ? `・${formatClock(savedPoint.time)}から` : "";
+    resumeButton.textContent = `前回の続きから（${pos + 1}/${total()}${at}）`;
+    resumeButton.hidden = false;
+    const hide = () => {
+      resumeButton.hidden = true;
+      clearTimeout(resumeTimer);
+    };
+    resumeButton.onclick = () => {
+      hide();
+      state.pendingSeek = list[resumeIndex].kind === "video" ? savedPoint.time : 0;
+      state.playing = true;
+      updatePlayButton();
+      show(state.order.indexOf(resumeIndex));
+    };
+    resumeTimer = setTimeout(hide, RESUME_OFFER_MS);
+    [prevButton, nextButton, prevZone, nextZone, playButton].forEach((button) => button.addEventListener("click", hide, { once: true }));
+  }
+
   function close() {
     if (state.closed) return;
+    rememberPosition();
     state.closed = true;
     state.token += 1;
     clearTimer();
+    clearTimeout(resumeTimer);
     pauseMedia();
     releaseView(state.view);
     state.view = null;
@@ -934,7 +1111,7 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
       // ほかの音が始まった：この画面の共通の <video> だけ止める（ストーリーの動画はフォトスタジオの仕組みが止める）
       if (state.view?.video && state.view.video === video && !video.paused && !video.muted) pause();
     },
-    getState: () => ({ pos: state.pos, order: state.order.slice(), playing: state.playing, ended: state.ended, kind: state.view?.kind ?? null, urls: state.urls.size, settings: { ...settings }, itemId: currentItem()?.id ?? null }),
+    getState: () => ({ pos: state.pos, total: total(), favoritesOnly: state.favoritesOnly, reverse: state.reverse, listKey, order: state.order.slice(), playing: state.playing, ended: state.ended, kind: state.view?.kind ?? null, urls: state.urls.size, settings: { ...settings }, itemId: currentItem()?.id ?? null }),
   };
   current = handle;
 
@@ -955,6 +1132,7 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
       }
     }
     show(state.pos);
+    if (offerResume) offerResumeButton();
   }
   playButton.focus({ preventScroll: true });
   return handle;

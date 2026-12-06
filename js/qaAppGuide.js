@@ -1,0 +1,141 @@
+// 質問AI：アプリの使い方の案内（2026-12-07 v441 新設・本人の依頼「質問AIをアプリの使い方の案内係にする」）。DOM に触れない。
+//
+// 「写真をいっぱい保存したい」「友達と対戦したい」「機種変更したい」「このアプリは何ができるの？」のような質問に、
+// 実際にある機能を短く答えて、その画面を開くボタン（actions の appFeature）を付ける。
+// 機能の索引は js/data/qaAppGuide.js（行き先は全体検索の索引・特別モード・ホームの入口の名前で持つ）。
+// 「どこにあるか」は遊び方・機能ガイド（js/data/guideContent.js の where）から読む（ガイドを直せば、ここの案内も同じになる）。
+// 【決まり】索引に無い機能は答えない（ほかの答え方に任せる）。試験中の機能（status: "lab"）は「使える」と答えない。
+import { QA_APP_GUIDE, QA_APP_OVERVIEW } from "./data/qaAppGuide.js";
+import { GUIDE_SECTIONS } from "./data/guideContent.js";
+import { APP_SEARCH_FEATURES } from "./data/appSearchFeatures.js";
+import * as appUpdatesData from "./data/appUpdates.js";
+
+const GUIDE_BY_ID = new Map(GUIDE_SECTIONS.map((section) => [section.id, section]));
+const FEATURE_BY_ID = new Map(APP_SEARCH_FEATURES.map((feature) => [feature.id, feature]));
+export const QA_APP_GUIDE_BY_ID = new Map(QA_APP_GUIDE.map((entry) => [entry.id, entry]));
+const WORDS = QA_APP_GUIDE.map((entry) => ({ entry, patterns: entry.words.map((word) => new RegExp(word, "i")) }));
+
+const norm = (text) => String(text ?? "").normalize("NFKC").replace(/[\s　]/g, "").replace(/[？?！!。．.]+$/, "");
+
+// 使い方を聞く言い方（〜したい・〜するには・やり方・どうやって・どこで・できる？）
+const USAGE = /たい|たくて|には$|には[、,]|(って|は|も)?ある[？?]?$|ありますか|方法|やり方|仕方|どうやって|どうやったら|どうすれば|どうしたら|使い方|使える|できる|できます|どこで|どこから|どこにある|残し方|作り方|撮り方|見方|入れ方|方を教えて|ってどうやる|ってどこ|って何|ってなに|とは$|って[?？]?$|教えて|したいんだけど|(は|って)?どこ[？?]?$|やれる|遊べる|[でれせ]る[？?]$/;
+// 数・量を聞く質問（「称号は何個ある？」）は、使い方ではなく事実の質問
+// 特定のライブ・会場・日付・作品を名指しした質問（「東京ドーム公演の日をカレンダーで見たい」「2ndアルバムの曲一覧が見たい」）は、
+// その事実・その画面に答える今までの答え方に任せる（機能の一般の案内で上書きしない）
+const SPECIFIC_TARGET = /[^\s、。]{2,}(ドーム|アリーナ|スタジアム|競技場|ホール|劇場|会館|資料館|公園|ハマスタ)|\d+(月|\/)\d+|\d+日|周年|ANNIVERSARY|紅白|\d+(st|nd|rd|th)|(1|2|3|4|5|一|二|三|四|五)(枚目|作目)|初日|千秋楽|何曜日|何日/i;
+const COUNT_ASK = /何(個|曲|人|回|種類|件|本|枚|つ)|いくつ|どれくらい|どのくらい|全部で/;
+// 強い言い方（ほかの答え方が答えを出していても、使い方の案内を優先してよい）：主語が自分の操作で、曲・人の名前が無い短い質問
+const STRONG_USAGE = /たい|たくて|には$|方法|やり方|仕方|どうやって|どうやったら|どうすれば|どうしたら|使い方|残し方|作り方|撮り方|入れ方/;
+const POINTER = /(この|その|あの|さっきの|前の)(曲|人|子|メンバー|ライブ|公演|CD|シングル|アルバム|MV|場所|聖地)/;
+// 「このアプリは何ができるの？」
+const OVERVIEW = /(この|本)?アプリ(って|は|で|の)?(何|なに|なん)(が|を|に)?(でき|する|やれ|使え)|アプリ.{0,8}(できること|何に使え|何ができ)|(この|本)?アプリ(って|は)?(何|なに)(のアプリ|もの)|アプリの(機能|できること)(を)?(全部|一覧|教えて|は)|何ができるアプリ|できることは(何|なに)?|使い方を教えて$|^(使い方|このアプリの使い方)$/;
+
+// 質問に当たる機能（いちばん長く当たったもの）。当たらなければ null
+export function matchAppGuide(rawText) {
+  const text = norm(rawText);
+  if (!text) return null;
+  let best = null;
+  WORDS.forEach(({ entry, patterns }) => {
+    patterns.forEach((pattern) => {
+      const hit = pattern.exec(text);
+      if (hit && (!best || hit[0].length > best.length)) best = { entry, length: hit[0].length };
+    });
+  });
+  return best;
+}
+
+// 機能の行き先（main.js の openSearchTarget が受け取る形）。行き先が今の索引に無ければ null
+export function appGuideTarget(entryId) {
+  const entry = QA_APP_GUIDE_BY_ID.get(entryId);
+  const open = entry?.open;
+  if (!open) return null;
+  if (open.feature) {
+    const feature = FEATURE_BY_ID.get(open.feature);
+    return feature ? { kind: "feature", action: feature.action } : null;
+  }
+  if (open.mode) return { kind: "feature", action: { type: "specialMode", modeId: open.mode } };
+  if (open.click) return { kind: "feature", action: { type: "click", selector: open.click } };
+  return null;
+}
+export const isKnownAppGuideId = (entryId) => Boolean(appGuideTarget(entryId));
+
+const openLabel = (entry) => entry.openLabel ?? `${entry.name.replace(/（.*?）$/, "")}を開く`;
+function guideAction(entry, label = null) {
+  if (!entry || !isKnownAppGuideId(entry.id)) return null;
+  return { type: "open", screen: "appFeature", params: { featureId: entry.id }, label: label ?? openLabel(entry) };
+}
+const GUIDE_EVIDENCE = { label: "アプリの機能の索引（このアプリに今ある画面・機能だけ。遊び方・機能ガイドと同じ説明）", checkedAt: null, urls: [] };
+
+// 答えの形（js/qaEngine.js の result と同じ項目）。leadSentences：まず見せる文の数（残りは［詳しく見る］）
+function make(fields) {
+  return { status: "answer", details: [], evidence: [GUIDE_EVIDENCE], links: [], candidates: [], related: [], note: null, leadSentences: 1, ...fields };
+}
+
+// 新しい機能（js/data/appUpdates.js の新しい順の3件。データの形が変わっても落ちないように、あるものだけ使う）
+function latestUpdates() {
+  const list = Array.isArray(appUpdatesData.APP_UPDATES) ? appUpdatesData.APP_UPDATES : [];
+  return list.filter((item) => item && typeof item.title === "string" && typeof item.date === "string").slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, 3);
+}
+const formatDate = (iso) => {
+  const [y, m, d] = String(iso).split("-").map(Number);
+  return y && m && d ? `${m}月${d}日` : "";
+};
+
+// 使い方の質問の答え。使い方の質問でなければ null
+//   options.strongOnly：ほかの答え方がもう答えを出しているとき（強い言い方の質問だけ答える）
+export function answerAppGuide(rawText, { strongOnly = false, hasNamedEntity = false, genericBase = false } = {}) {
+  const text = norm(rawText);
+  if (!text) return null;
+  if (OVERVIEW.test(text) && !hasNamedEntity) {
+    const rows = QA_APP_OVERVIEW.map((group) => `${group.label}：${group.text}`);
+    return make({
+      intent: "appGuideOverview",
+      text: "＝LOVE の曲で遊ぶクイズ、曲・歌詞・コール、ライブとメンバーの情報、聖地巡礼、写真の思い出づくりができます。",
+      details: rows,
+      notes: ["くわしい使い方は［遊び方・機能ガイド］にまとめています。", "ここで「〜したい」と聞くと、その機能の画面を案内します（例：写真をいっぱい保存したい・友達と対戦したい）。"],
+      actions: [guideAction(QA_APP_GUIDE_BY_ID.get("guide"), "遊び方・機能ガイドを開く")].filter(Boolean),
+      nextQuestions: ["写真をいっぱい保存したい", "友達と対戦したい", "コールを覚えたい"],
+    });
+  }
+  const hit = matchAppGuide(text);
+  if (!hit) return null;
+  const { entry } = hit;
+  // 使い方を聞く言い方が無い質問（「称号は何個？」「音源って何？」）は、ほかの答え方に任せる。新しい機能の質問だけは「何？」でよい
+  // 機能の名前だけの短い質問（「スライドショー」「機種変更」）も使い方の質問として読む
+  // 試験中の機能（動画の書き出し）は、名前が出たら使い方を聞いていなくても「まだ使えない」と答える
+  const usage = entry.status === "lab" || ((USAGE.test(text) && !COUNT_ASK.test(text)) || entry.id === "updates" || text.length <= hit.length + 2);
+  if (!usage) return null;
+  // 曲・人の名前や「この曲」「その人」がある質問（「Be Selfishのコールを覚えたい」「この曲のコールを練習したい」）は、
+  // その曲・人の画面へ案内する答え方（js/qaActions.js）に任せる
+  if (hasNamedEntity || POINTER.test(text)) return null;
+  if (entry.status !== "lab" && SPECIFIC_TARGET.test(text)) return null;
+  // 試験中の機能（動画の書き出し）は、ほかの答え方が答えを出していても「まだ使えない」と答える（使えると誤解させない）
+  // ほかの答え方が答えを出した質問は、上書きしない（試験中の機能だけは例外）。
+  // ただし、ほかの答えが一覧の数だけの答え（YouTube 出演図鑑の本数など）で、使い方をはっきり聞く短い質問
+  // （「動画をまとめて見たい」）なら、使い方で答える
+  if (strongOnly && entry.status !== "lab" && !(genericBase && STRONG_USAGE.test(text) && text.length <= 30)) return null;
+  const guide = entry.guide ? GUIDE_BY_ID.get(entry.guide) : null;
+  const where = guide?.where ? `場所：${guide.where}` : null;
+  const notes = [where, ...(entry.notes ?? [])].filter(Boolean);
+  const also = entry.also ? QA_APP_GUIDE_BY_ID.get(entry.also) : null;
+  if (entry.status === "lab") {
+    return make({ intent: "appGuideUnavailable", text: entry.can, notes, actions: [guideAction(entry)].filter(Boolean), appGuideId: entry.id });
+  }
+  if (entry.id === "updates") {
+    const updates = latestUpdates();
+    return make({
+      intent: "appGuide",
+      text: updates.length ? `最近増えたのは、${updates.map((item) => `「${item.title}」`).join("・")}などです。` : entry.can,
+      details: updates.map((item) => `${formatDate(item.date)}：${item.title}`),
+      notes: [entry.can],
+      actions: [guideAction(entry, "新しい機能の一覧を開く")].filter(Boolean),
+      appGuideId: entry.id,
+    });
+  }
+  const actions = [guideAction(entry), also ? guideAction(also) : null].filter(Boolean);
+  if (guide && actions.length < 2) actions.push({ type: "open", screen: "appGuide", params: { sectionId: guide.id }, label: "使い方を読む" });
+  return make({ intent: "appGuide", text: entry.can, notes, actions: actions.slice(0, 2), appGuideId: entry.id });
+}
+
+// 遊び方・機能ガイドの項目があるか（ボタン appGuide の確かめ）
+export const isKnownGuideSection = (sectionId) => GUIDE_BY_ID.has(sectionId);

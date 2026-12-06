@@ -56,8 +56,9 @@
 
 .app-updates-close {
   flex: none;
-  width: 36px;
-  height: 36px;
+  /* 【v441】36px → 40px（押しやすく） */
+  width: 40px;
+  height: 40px;
   border: none;
   border-radius: 50%;
   background: #f3ecfb;
@@ -417,4 +418,248 @@
 .auto-status-copied {
   color: #2f7a4b;
   font-size: 0.75rem;
+}
+
+/* 【2026-12-07 v441】アプリのお知らせ（機能の単位）。
+   ホームの入口：まだ見ていない新しいお知らせがあるときだけ、小さな「新着 N」を文字の横に出す（押せる所の大きさは今までと同じ）。 */
+.home-app-updates-link .app-news-entry-label {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.home-app-updates-link {
+  text-decoration: none;
+}
+
+.app-news-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #e8417f;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-decoration: none;
+  vertical-align: 1px;
+}
+
+.app-news-badge[hidden] {
+  display: none;
+}
+
+.app-news-list {
+  margin: 0 0 4px;
+}
+
+/* 1件：アイコン・短い見出し・1行の説明。タップで開いて、詳しい説明と［その機能を開く］ */
+.app-news-item {
+  border-top: 1px solid #eee;
+}
+
+.app-news-item[hidden] {
+  display: none;
+}
+
+.app-news-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.app-news-summary::-webkit-details-marker {
+  display: none;
+}
+
+.app-news-row {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.app-news-summary::after {
+  content: "›";
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  color: #8a5cc7;
+  font-size: 1.1rem;
+  font-weight: 700;
+  transition: transform 0.15s ease;
+}
+
+.app-news-item[open] > .app-news-summary::after {
+  transform: rotate(90deg);
+}
+
+.app-news-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #f6eefc;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.app-news-text {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.app-news-title {
+  color: #333;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.app-news-new {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ffe3f0;
+  color: #b3246b;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.6;
+  vertical-align: 2px;
+}
+
+.app-news-lead {
+  color: #666;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.app-news-body {
+  padding: 0 0 12px 44px;
+}
+
+.app-news-date {
+  margin: 0 0 4px;
+  color: #8a5cc7;
+  font-size: 0.75rem;
+}
+
+.app-news-detail {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.app-news-action {
+  margin-top: 2px;
+}
+
+.app-news-more {
+  margin: 8px 0 4px;
+}
+
+/* はじめての方へ：いちばん上の1件（色を少し変えて、お知らせとは別のものと分かるように） */
+.app-news-item--welcome {
+  margin-bottom: 4px;
+  padding: 0 10px;
+  border: 1px solid #ead9f7;
+  border-radius: 12px;
+  background: #fcf8ff;
+}
+
+.app-news-item--welcome + .app-news-box .app-news-item:first-child {
+  border-top: none;
+}
+
+.app-news-item--welcome .app-news-body {
+  padding-left: 44px;
+}
+
+/* 詳しい更新の履歴（今までの「アプリに追加したもの」）：閉じた欄。開くと版・日付つきの細かい記録 */
+.app-updates-history {
+  margin-top: 8px;
+  border-top: 2px dashed #ead9f7;
+}
+
+.app-updates-history-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 44px;
+  padding: 4px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.app-updates-history-summary::-webkit-details-marker {
+  display: none;
+}
+
+.app-updates-history-summary::after {
+  content: "›";
+  margin-left: auto;
+  color: #8a5cc7;
+  font-size: 1.1rem;
+  font-weight: 700;
+  transition: transform 0.15s ease;
+}
+
+.app-updates-history[open] > .app-updates-history-summary::after {
+  transform: rotate(90deg);
+}
+
+.app-updates-history-summary .app-updates-section-heading {
+  margin: 0;
+}
+
+.app-updates-history-count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #ece3fb;
+  color: #5b3a8c;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* 320px：アイコンと字下げを小さく */
+@media (max-width: 340px) {
+  .app-news-icon {
+    width: 28px;
+    height: 28px;
+    font-size: 0.95rem;
+  }
+
+  .app-news-row {
+    gap: 8px;
+  }
+
+  /* 見出し（11字くらい）と NEW の札が1行に収まるように少しだけ小さく */
+  .app-news-title {
+    font-size: 0.88rem;
+  }
+
+  .app-news-new {
+    margin-left: 4px;
+    padding: 0 5px;
+  }
+
+  .app-news-body,
+  .app-news-item--welcome .app-news-body {
+    padding-left: 0;
+  }
 }

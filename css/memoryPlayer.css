@@ -564,3 +564,28 @@
 .mp-stage {
   flex: 1 1 0;
 }
+
+/* 【v441】［前回の続きから］：下の真ん中に小さく（少しの間だけ）。押しやすい高さは 44px */
+.mp-resume {
+  position: absolute;
+  z-index: 2;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  min-height: 44px;
+  padding: 8px 18px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #c2255c;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.3;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+.mp-resume[hidden] {
+  display: none;
+}

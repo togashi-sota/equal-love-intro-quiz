@@ -105,6 +105,9 @@ export const SEICHI_KIND_ART = {
   collab: { tone: "collab", icon: "sparkle" },
   ad: { tone: "event", icon: "megaphone" },
   exhibition: { tone: "collab", icon: "frame" },
+  // 【v441 seichi-sns】データに足した登場の種類（写真集・CD の特典映像）の絵。今ある線画を使う（絵の見直しは画面の担当）
+  photobook: { tone: "mv", icon: "camera" },
+  "bonus-video": { tone: "media", icon: "film" },
 };
 
 export function artOfCategory(category) {

@@ -3,6 +3,8 @@
 // 【海外の直し（2026-12-05）】海外の撮影地を聖地のデータに足した曲（natsumatope・be-selfish）の locationResearch・checkedAt・note を、検証役の版のとおりに直した（tools/seichi/merge-overseas.mjs）。
 // 【v5 の直し（2026-12-05）】ヒロインズを not-found → found（御殿場市フィルムコミッションのロケ支援実績。C:\EqualLove-seichi-research\v5-verify\VERIFY.md）。確認日（checkedAt）は v4 と同じく変えていない。
 // 【v438 mv6 の直し（2026-12-06）】撮影協力の欄に名前があるだけの場所（weekend-citron の農園・natsumatope の空港）を撮影地と断定しない note に直した（C:/EqualLove-ai-lab/v438/mv6verify/NOTES.md）。確認日（checkedAt）は変えていない。
+// 【v441 seichi-sns の直し（2026-12-07）】ファンのロケ地ブログの具体的な根拠で一般に訪問できる場面の場所を足した3曲（boku-no-heroine 本須賀海水浴場・
+//   doko-ga-suki-ka-itte 天空橋駅・darenimo-barezuni 四街道市文化センター）を not-found → partial に。式場とされる komorebi-mezzoforte・ohimesama-no-tsukurikata は今までどおり載せない
 // mv            : "official"＝公式 YouTube に MV がある／"none"＝MV が無い（根拠のあるときだけ）／"unknown"＝分からない・公式 YouTube に無い
 // locationResearch : "found"＝データに入れた撮影地がある／"partial"＝一部の場面だけ／"not-found"＝調べたが分からない／"not-applicable"＝実写の撮影地が無い（アニメなど）・MV が無い
 // note          : 利用者に見せてよい短い文（推測を事実のように書かない）
@@ -365,9 +367,9 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=AJ1GQ-iLyEM",
     "publishedAt": "2022-05-24",
-    "locationResearch": "not-found",
-    "checkedAt": "2026-12-04",
-    "note": "撮影用の建物（ハウススタジオ）の周りとされるため、載せていません"
+    "locationResearch": "partial",
+    "checkedAt": "2026-12-07",
+    "note": "一部の場面の撮影地だけを載せています。ファンの調査による推定の撮影地です（公式の発表はありません）"
   },
   {
     "songId": "takaramono-wa-green",
@@ -545,9 +547,9 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=Mdsq8dUNvrI",
     "publishedAt": "2023-11-27",
-    "locationResearch": "not-found",
-    "checkedAt": "2026-12-04",
-    "note": "スタジオ・セットでの撮影と見られます（撮影地は載せていません）"
+    "locationResearch": "partial",
+    "checkedAt": "2026-12-07",
+    "note": "一部の場面の撮影地だけを載せています。ファンの調査による推定の撮影地です（公式の発表はありません）"
   },
   {
     "songId": "norotte-norotte",
@@ -563,9 +565,9 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=E4PVynHrfp8",
     "publishedAt": "2024-03-04",
-    "locationResearch": "not-found",
-    "checkedAt": "2026-12-04",
-    "note": "撮影地はまだ確認できていません"
+    "locationResearch": "partial",
+    "checkedAt": "2026-12-07",
+    "note": "一部の場面の撮影地だけを載せています。ファンの調査による推定の撮影地です（公式の発表はありません）"
   },
   {
     "songId": "kimi-no-dai-3-button",

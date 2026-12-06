@@ -59,6 +59,16 @@ async function addPlain(store, fields = {}, color = "#ff6699") {
   const blob = await imageBlob(40, 30, color);
   return (await store.addPlainPhoto(fields, { blob, thumb: blob, width: 40, height: 30, thumbWidth: 40, thumbHeight: 30, hash: `s-uxf-${String(seq).padStart(6, "0")}` })).work;
 }
+// 【v441】アルバムは［アルバム］→ カードで開く。「すべて」へは［すべてを見る］（または種類の「すべて」）
+function openCard(q, id) {
+  q('#ps-album-kinds [data-kind="albums"]').click();
+  q(`#ps-album-cards [data-album="${id}"]`).click();
+}
+function toAll(q) {
+  if (q('#ps-album-kinds [data-kind="albums"]')?.getAttribute("aria-checked") === "true") q('#ps-album-kinds [data-kind="all"]').click();
+  const all = q("#ps-album-show-all");
+  if (all && !all.closest("[hidden]")) all.click();
+}
 // 画面に出ている文字の中の「null」「undefined」（英語の文は無い画面なので、そのまま数える）
 const nullWords = (element) => (element.textContent.match(/null|undefined/g) ?? []).length;
 
@@ -243,9 +253,11 @@ async function runAlbumScreenTests() {
     for (let i = 0; i < 4; i += 1) await addPlain(base, { takenAt: `2026-10-0${i + 1}T10:00` }, ["#aa0000", "#00aa00", "#0000aa", "#aaaa00"][i]);
     openPhotoStudioScreen("album", {}, { from: "photoStudio" });
     await waitFor(() => tiles().length === 4);
-    await waitFor(() => q("#ps-album-slideshow"), 3000);
+    await waitFor(() => q("#ps-album-play-open") && !q("#ps-album-play-open").hidden, 3000);
     q('#ps-album-kinds [data-kind="photo"]').click();
-    assertEqual([nullWords(elements.content), q("#ps-album-play")?.textContent.includes("null")], [0, false], "R-01：写真だけのアルバム（再生の行）に null の文字が出ない");
+    q("#ps-album-play-open").click(); // 【v441】再生の種類は［▶ 再生］を押したときだけ
+    assertEqual([nullWords(elements.content), q("#ps-album-play")?.textContent.includes("null"), Boolean(q("#ps-album-slideshow"))], [0, false, true], "R-01：写真だけのアルバム（再生の種類）に null の文字が出ない");
+    q("#ps-album-play-open").click();
     // R-11：日ごとは年の見出し1つに、日のまとまり4つ（1日1枚でも縦に4段にならない）
     assertEqual([qa("#ps-album-grid section.ps-album-section").length, qa("#ps-album-grid .ps-album-day").length, qa("#ps-album-grid .ps-album-day")[0]?.dataset.span], [1, 4, "1"], "R-11：1日1枚の日は、年の見出しの中に横に並ぶ");
     // R-03・R-01：容量不足で止める（3件目から保存できない）
@@ -271,10 +283,14 @@ async function runAlbumScreenTests() {
     await waitFor(() => q("#ps-album-message .ps-status")?.textContent.includes("すでに"), 15000);
     assertEqual(nullWords(elements.content), 0, "R-01：全部すでにあるときの結果に null の文字が出ない");
     // R-09：ほかのアルバムに替えたら、前の結果の文は消える
-    q('#ps-album-chips [data-album="all"]').click();
+    q('#ps-album-kinds [data-kind="albums"]').click();
+    const current = q("#ps-album-grid")?.dataset.filter;
+    qa("#ps-album-cards .ps-album-card[data-album]").find((card) => card.dataset.album !== current)?.click();
     assertEqual(q("#ps-album-message").textContent, "", "R-09：アルバムを替えたら前の結果の文を消す");
+    toAll(q);
     // R-17・R-10：アルバムの整理は1つ1行・名前の欄は押したときだけ・字数
-    q("#ps-album-manage-toggle").click();
+    q('#ps-album-kinds [data-kind="albums"]').click();
+    q("#ps-album-new-open").click(); // 【v441】［アルバム］→［新しいアルバム］（カードのすぐ下に開く）
     await waitFor(() => q("#ps-album-manager"));
     assertEqual([qa("#ps-album-manage-list .ps-album-row--line").length, qa("#ps-album-manage-list input").length, qa("#ps-album-manage-list [data-rename-album]").length], [5, 0, 0], "R-17：初めは名前の欄と［保存］を出さない（1つ1行）");
     const nameInput = q("#ps-album-new-name");
@@ -285,8 +301,13 @@ async function runAlbumScreenTests() {
     nameInput.dispatchEvent(new Event("input"));
     assertEqual([q("#ps-album-new-name-count")?.textContent, q("#ps-album-new-add").disabled], ["あと12字（20字まで）", false], "R-10：残りの字数を出す");
     q("#ps-album-new-add").click();
-    await waitFor(() => q('#ps-album-chips [aria-checked="true"]')?.textContent.startsWith("ツアーファイナル"));
+    // 【v441】作ったら、入れる写真を選ぶ状態から（ここでは入れずに［やめる］）→ もう一度［新しいアルバム］で名前を変える
+    await waitFor(() => q("#ps-select-fill"));
     const made = (await base.listAlbums()).find((album) => album.name === "ツアーファイナル");
+    q("#ps-select-cancel").click();
+    q('#ps-album-kinds [data-kind="albums"]').click();
+    q("#ps-album-new-open").click();
+    await waitFor(() => q('[data-rename-open="live"]'));
     q(`[data-rename-open="live"]`).click();
     const renameInput = q('[data-rename-for="live"] input');
     renameInput.value = "ライブ参戦";
@@ -294,24 +315,31 @@ async function runAlbumScreenTests() {
     await waitFor(async () => (await base.listAlbums()).find((album) => album.albumId === "live")?.name === "ライブ参戦");
     assertEqual((await base.listAlbums()).find((album) => album.albumId === "live")?.name, "ライブ参戦", "R-17：✎ を押すと名前の欄が出て、保存できる");
     // R-06：入れ先のはじめは、最後に作ったアルバム。ボタンの文字は入れ先の名前つき
-    q('#ps-album-chips [data-album="all"]').click();
+    // 【v441】［アルバムに追加］のシートは、はじめの入れ先を先頭に。［移す］は［その他］の中
+    toAll(q);
     q("#ps-album-select-toggle").click();
     tiles().slice(0, 2).forEach((tile) => tile.click());
-    q("#ps-select-album-open").click();
-    assertEqual([q("#ps-select-album").value, q("#ps-select-add-album").textContent, q("#ps-select-move").textContent], [made.albumId, "「ツアーファイナル」にも入れる", "「ツアーファイナル」へ移す"], "R-06：入れ先のはじめは作ったばかりのアルバム・ボタンは意味の分かる文");
+    q("#ps-select-add-album").click();
+    const firstSheetAlbum = q("#ps-sheet-albums .ps-sheet-album");
+    q("#ps-select-more-open").click();
+    q("#ps-select-move-open").click();
+    assertEqual([firstSheetAlbum?.dataset.album, firstSheetAlbum?.textContent.startsWith("ツアーファイナル"), q("#ps-select-album").value, q("#ps-select-move").textContent], [made.albumId, true, made.albumId, "「ツアーファイナル」へ移す"], "R-06：入れ先のはじめは作ったばかりのアルバム・ボタンは意味の分かる文");
     q("#ps-select-album").value = "goods";
     q("#ps-select-album").dispatchEvent(new Event("change"));
     tiles()[2].click();
-    assertEqual([q("#ps-select-album").value, q("#ps-select-move").textContent], ["goods", "「グッズ」へ移す"], "R-06：自分で選んだ入れ先は、選び足しても変わらない");
+    assertEqual([q("#ps-select-album")?.value, q("#ps-select-move")?.textContent], ["goods", "「グッズ」へ移す"], "R-06：自分で選んだ入れ先は、選び足しても変わらない");
     q("#ps-select-move").click();
     await waitFor(() => q("#ps-album-message .is-ok"));
-    q(`#ps-album-chips [data-album="${made.albumId}"]`).click();
+    toAll(q);
+    openCard(q, made.albumId);
     q("#ps-album-select-toggle").click();
-    q("#ps-select-album-open").click();
-    assertEqual(q("#ps-select-album").value, made.albumId, "R-06：見ているアルバムがあれば、それがはじめの入れ先");
-    q("#ps-album-select-toggle").click();
+    tiles()[0]?.click();
+    q("#ps-select-add-album").click();
+    assertEqual(qa("#ps-sheet-albums .ps-sheet-album").some((button) => button.dataset.album === made.albumId), false, "R-06（v441）：見ているアルバムは、入れ先に出さない（もう入っている）");
+    q("#ps-select-cancel").click();
     // R-12：全画面の日付（2回出さない・塊ごと）
-    q('#ps-album-chips [data-album="all"]').click();
+    toAll(q);
+    await waitFor(() => tiles().length > 0);
     tiles()[0].click();
     await waitFor(() => document.getElementById("ps-viewer-dates"));
     const dates = document.getElementById("ps-viewer-dates");
@@ -386,15 +414,18 @@ async function runSeichiLinkTests() {
       assertEqual(q("#ps-home-album-count")?.textContent.startsWith("写真 2"), true, "R-02：ホームの帯の数にも入る");
       openPhotoStudioScreen("album", {}, { from: "photoStudio" });
       await waitFor(() => qa("#ps-album-grid .ps-work-tile").length === 2);
-      assertEqual([q('#ps-album-chips [data-album="seichi"]')?.textContent, Boolean(q('[data-work-id="seichi-photo:sp-test-2"] .ps-kind-badge--seichi'))], ["聖地巡礼（2）", true], "R-02：思い出アルバムの「聖地巡礼」に出る（「聖地」の印）");
+      assertEqual([Boolean(q('[data-work-id="seichi-photo:sp-test-2"] .ps-kind-badge--seichi'))], [true], "R-02：思い出アルバムに「聖地」の印で出る");
+      openCard(q, "seichi");
+      assertEqual([q('#ps-album-grid')?.dataset.filter, q("#ps-album-head-name")?.textContent, qa("#ps-album-grid .ps-work-tile").length], ["seichi", "聖地巡礼", 2], "R-02：思い出アルバムの「聖地巡礼」に出る");
+      // 【v441】聖地の写真も選べる（再生・お気に入り・アルバムに入れる。写さない）。消すは聖地巡礼の画面で
       q("#ps-album-select-toggle").click();
       q('[data-work-id="seichi-photo:sp-test-2"]').click();
       q("#ps-select-all").click();
-      assertEqual([q("#ps-select-count")?.textContent, q('[data-work-id="seichi-photo:sp-test-2"]').getAttribute("aria-disabled")], ["1件を選んでいます", "true"], "R-02：聖地の写真は選べない（見るだけ）・全部を選ぶにも入らない");
-      q("#ps-album-select-toggle").click();
+      assertEqual([q("#ps-select-count")?.textContent, q('[data-work-id="seichi-photo:sp-test-2"]').getAttribute("aria-disabled")], ["2件を選んでいます", null], "R-02（v441）：聖地の写真も選べる・全部を選ぶにも入る");
+      q("#ps-select-cancel").click();
       q('[data-work-id="seichi-photo:sp-test-2"]').click();
       await waitFor(() => document.getElementById("ps-viewer"));
-      assertEqual([document.getElementById("ps-viewer-fav").hidden, document.getElementById("ps-viewer-open").hidden, document.getElementById("ps-viewer-seichi").hidden, document.getElementById("ps-viewer-decorate").hidden], [true, true, false, false], "R-02：全画面で見られる・飾れる（お気に入り・くわしくは出さない）");
+      assertEqual([document.getElementById("ps-viewer-fav").hidden, document.getElementById("ps-viewer-open").hidden, document.getElementById("ps-viewer-seichi").hidden, document.getElementById("ps-viewer-decorate").hidden], [false, true, false, false], "R-02（v441）：全画面で見られる・飾れる・お気に入りにできる（くわしく・編集は聖地巡礼の画面で）");
       closeWorkViewer();
       assertEqual(nullWords(elements.content), 0, "R-01：聖地の写真があるアルバムにも null の文字が無い");
     } finally {

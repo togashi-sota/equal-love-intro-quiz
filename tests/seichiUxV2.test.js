@@ -71,7 +71,10 @@ function runModelTests() {
   const ioriMv = search("野口衣織 MV");
   assertEqual([iori.length > ioriMv.length, ioriMv.every((entry) => iori.includes(entry)), ioriMv.length > 0], [true, true, true], "検索：言葉を足すと AND で絞られる（野口衣織 → 野口衣織 MV）");
   assertEqual(ids(search("いおり")), ids(iori), "検索：愛称（いおり）でも名前と同じ場所");
-  assertEqual([search("那須").length, search("横浜アリーナ").length > 0, search("絶対アイドル辞めないで").length > 0], [2, true, true], "検索：場所の名前・曲名（例のチップの言葉は、どれも1か所以上に当たる）");
+  // 【v441 seichi-sns】那須フィッシュランド（社員旅行の特典映像）などを足したので、数は固定せず「名前に那須がある場所は全部当たる」で確かめる
+  const nasuNamed = SEICHI_SPOTS.filter((spot) => spot.name.includes("那須")).map((spot) => spot.spotId);
+  const nasuFound = ids(search("那須"));
+  assertEqual([nasuNamed.length >= 3 && nasuNamed.every((id) => nasuFound.includes(id)), search("横浜アリーナ").length > 0, search("絶対アイドル辞めないで").length > 0], [true, true, true], "検索：場所の名前・曲名（例のチップの言葉は、どれも1か所以上に当たる）");
   assertEqual(SEICHI_SEARCH_EXAMPLES.every((word) => search(word).length > 0), true, "例のチップ：どれも結果が0件にならない");
   assertEqual(search("那須 横浜アリーナ").length, 0, "検索：別々の場所の言葉を2つ入れると、両方に当たる場所だけ（0件）");
 

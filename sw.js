@@ -278,6 +278,8 @@ const APP_SHELL_FILES = [
   "./js/qaAnswerView.js",
   // 【2026-12-03】質問AI のマイク入力（声を文字にして入力欄に入れるだけ）
   "./js/qaVoiceInput.js",
+  // 【2026-12-07 v441】許可（マイク・位置情報・カメラ）の状態を裏で確かめる小さな部品
+  "./js/permissionMemory.js",
   "./js/qaEngine.js",
   "./js/qaText.js",
   "./js/qaNewsBridge.js",
@@ -501,6 +503,13 @@ const APP_SHELL_FILES = [
   "./js/qaStatus.js",
   "./js/qaSeichiAsk.js",
   "./js/qaParaphrase.js",
+  "./js/qaContextCarry.js",
+  "./js/qaGuideRequest.js",
+  "./js/qaAppGuide.js",
+  "./js/qaSeichiGuide.js",
+  "./js/qaDeviceContext.js",
+  "./js/data/qaAppGuide.js",
+  "./js/data/qaSeichiTraits.js",
   "./js/qaMemberCommon.js",
   "./js/qaMemberSets.js",
   "./js/qaClauseChain.js",
@@ -565,6 +574,8 @@ const APP_SHELL_FILES = [
   "./css/appUpdates.css",
   "./js/appUpdatesPanel.js",
   "./js/data/appUpdates.js",
+  // 【2026-12-07 v441】アプリのお知らせ（機能の単位）
+  "./js/data/appNews.js",
   // 【2026-12-04 v437】自動取得の索引（データの本体 data/auto-feed.json は APP_SHELL に入れない。network-first）
   "./js/autoFeedKeys.js",
   "./js/autoFeedCore.js",
@@ -591,6 +602,8 @@ const APP_SHELL_FILES = [
   "./js/memoryPlayer.js",
   "./css/memoryPlayer.css",
   "./js/memoryMovie.js",
+  "./js/movieLab.js",
+  "./css/movieLab.css",
   "./js/photoStudioBackup.js",
   "./js/photoStudioSamples.js",
   "./js/data/photoStudioSamples.js",
@@ -606,6 +619,7 @@ const APP_SHELL_FILES = [
   "./js/storageUsagePanel.js",
   "./js/photoStudioZipBackup.js", // 【v438】動画も入るバックアップ（.zip。使うときだけ読む）
   "./js/photoStudioAlbum.js",
+  "./js/photoStudioHome.js", // 【v441】写真のホーム「残す・飾る・楽しむ」・飾る・再生の入口
   "./assets/samples/stage_warm_crowd.jpg", // トップの完成例の1枚目（CC0・36KB）。ほかの2枚（24KB・60KB）は開いたときだけ読む（読めなければイラスト）
   "./js/data/seichiSpots.js",
   "./js/data/seichiAppearances.js",

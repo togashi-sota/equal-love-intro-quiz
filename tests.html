@@ -160,6 +160,10 @@
     import { runReviewCandidatesTests } from "./tests/reviewCandidates.test.js";
     // 【2026-12-04新設】アプリに最近追加された情報
     import { runAppUpdatesTests } from "./tests/appUpdates.test.js";
+    // 【2026-12-07 v441】アプリのお知らせ（機能の単位・既読・詳しい更新の履歴）
+    import { runAppNewsTests } from "./tests/appNews.test.js";
+    // 【2026-12-07 v441】メンバーのソロ公演のセットリスト・＝LOVE×LIVE の扱い
+    import { runMemberSoloSetlistTests } from "./tests/memberSoloSetlist.test.js";
     // 【2026-12-04新設】楽曲・CD 図鑑の自動更新（第1段）
     import { runAutoReleaseTests } from "./tests/autoRelease.test.js";
     // 【2026-12-04新設】ライブ履歴と聖地（新しい MV）の自動の第1段
@@ -236,6 +240,8 @@
     import { runDesignV440Tests } from "./tests/designV440.test.js"; // 【v440】デザインの統一：メンバーのカード12枚・MV の撮影地の矢印
     import { runScrollKeepTests } from "./tests/scrollKeep.test.js"; // 【v440】スクロールの位置：［もっと見る］で上へ飛ばない・作り直しても見ていたカードの位置を保つ
     import { runUxfixNavV440Tests } from "./tests/uxfixNavV440.test.js"; // 【v440】第三者 UX の直し：曲から［戻る］・MV の絞り込み・施設名の折り方・SNS の投稿のリンク・［もっと見る］の文・私的な場所
+    import { runSeichiUiV441Tests } from "./tests/seichiUiV441.test.js"; // 【v441 seichi-ui】聖地の一覧のカード（コンパクト）・写真が無い場所の絵・詳細の根拠の1行・見張りが利用者のスクロールを戻さない
+    import { runSeichiSnsV441Tests } from "./tests/seichiSnsV441.test.js"; // 【v441】聖地の掲載基準（私的な外出の近況投稿を外す・利用者の記録を消さない・情報源の種類・ファン調査の推定）
     import { runSeichiSnsV440Tests } from "./tests/seichiSnsV440.test.js"; // 【v440】聖地：Instagram・X などから分かった場所（データの整合・絞り込み・投稿のリンク）
     import { runSeichiPhotoSourcesTests } from "./tests/seichiPhotoSources.test.js"; // 【v438】場所の写真 第4回の検証：当時と今の2枚組・元のページの点検の判定
     import { runSeichiPhotosV441Tests } from "./tests/seichiPhotosV441.test.js"; // 【v441】聖地の写真の追加：出典のサイト（Flickr）・施設全体の写真の札・画像のファイルの有無
@@ -251,8 +257,13 @@
     import { runPhotoStudioV439Tests } from "./tests/photoStudioV439.test.js";
     // 【2026-12-06・v440】思い出の再生（スライドショー・動画の連続再生・混ぜる・Object URL の解放）と試験中の思い出動画
     import { runMemoryPlayerTests } from "./tests/memoryPlayer.test.js";
+    // 【2026-12-07・v441 photo-perf-video】思い出の再生：前回の続きから・お気に入りだけ・逆の順・多い並び
+    import { runMemoryPlayerV441Tests } from "./tests/memoryPlayerV441.test.js";
+    import { runMovieLabV441Tests } from "./tests/movieLabV441.test.js"; // 【v441】思い出ムービーの試験画面（試験中）
+    import { runPhotoPerfV441Tests } from "./tests/photoPerfV441.test.js"; // 【v441】写真・動画の保存と読み込みの性能（一覧の控え・動画の目印・戻す前の確かめ）
     import { runPhotoStudioV440Tests } from "./tests/photoStudioV440.test.js"; // 【v440】イコラブ専用の写真・動画アルバム
     import { runPhotoStudioUxfixV440Tests } from "./tests/photoStudioUxfixV440.test.js"; // 【v440 uxfix】第三者 UX レビューの直し（アルバム・フォトスタジオ：null の文字・聖地の写真・残り・入れ先など）
+    import { runPhotoStudioV441Tests } from "./tests/photoStudioV441.test.js"; // 【v441 photo-ux】写真のホーム（残す・飾る・楽しむ）・アルバムのふだん／選ぶ・聖地の写真の印・表紙・画質の説明・前の版のデータ
     import { runUxOtherV438Tests } from "./tests/uxOtherV438.test.js";
     // 【2026-11-25新設】記念ポップアップ（起動時に出さない・一覧から見返す）
     import { runCelebrationArchiveTests } from "./tests/celebrationArchive.test.js";
@@ -284,12 +295,17 @@
     import { runQaR27Tests } from "./tests/qaR27.test.js";
     // 【2026-12-06新設・v439】質問AI：見つけられなかったときだけ、言い換えを標準の言い方に直して1回だけ聞き直す
     import { runQaParaphraseTests } from "./tests/qaParaphrase.test.js";
+    // 【2026-12-07新設・v441】質問AI：会話の続きの指す言葉・省略を、前の答えの名前に置きかえて1回だけ聞き直す
+    import { runQaContextCarryTests } from "./tests/qaContextCarry.test.js";
+    import { runQaGuideTests } from "./tests/qaGuide.test.js";
     // 【2026-12-03新設】質問AI：音声入力の「漢字とかなが混ざった曲名」
     import { runQaVoiceVariantsTests } from "./tests/qaVoiceVariants.test.js";
     // 【2026-12-03新設】質問AI：答えの画面（まず答え・詳しく見る・根拠を見る・注意を残す）
     import { runQaAnswerViewTests } from "./tests/qaAnswerView.test.js";
     // 【2026-12-03新設】質問AI：マイク入力（偽の音声認識で確かめる）
     import { runQaVoiceInputTests } from "./tests/qaVoiceInput.test.js";
+    // 【2026-12-07 v441】マイク・位置情報・カメラの確認の回数を減らす（許可の状態を裏で確かめる）
+    import { runPermissionMemoryTests } from "./tests/permissionMemory.test.js";
     import { runQaCompatTests } from "./tests/qaCompat.test.js";
     import { runSwShellTests } from "./tests/swShell.test.js";
     import { runPreviewBuildTests } from "./tests/previewBuild.test.js";
@@ -569,6 +585,8 @@
     await runCommercialsAndFriendsUiTests();
     await runReviewCandidatesTests();
     await runAppUpdatesTests();
+    await runAppNewsTests();
+    await runMemberSoloSetlistTests();
     await runAutoReleaseTests();
     await runAutoLiveMvTests();
     await runAutoFeedTests();
@@ -618,9 +636,12 @@
     await runQaR26Tests();
     await runQaR27Tests();
     await runQaParaphraseTests();
+    await runQaContextCarryTests();
+    await runQaGuideTests();
     runQaVoiceVariantsTests();
     await runQaAnswerViewTests();
     await runQaVoiceInputTests();
+    await runPermissionMemoryTests();
     await runQaCompatTests();
     await runSwShellTests();
     await runPreviewBuildTests();
@@ -763,8 +784,12 @@
     await runPhotoStudioV438Tests();
     await runPhotoStudioV439Tests();
     await runMemoryPlayerTests();
+    await runMemoryPlayerV441Tests();
+    await runMovieLabV441Tests();
+    await runPhotoPerfV441Tests();
     await runPhotoStudioV440Tests();
     await runPhotoStudioUxfixV440Tests();
+    await runPhotoStudioV441Tests();
     await runUxOtherV438Tests();
     await runSeichiEntryTests();
     await runQaEntryTests();
@@ -787,6 +812,8 @@
     await runDesignV440Tests();
     await runScrollKeepTests();
     await runUxfixNavV440Tests();
+    await runSeichiUiV441Tests();
+    await runSeichiSnsV441Tests();
     await runSeichiSnsV440Tests();
     await runMergeLeftoversTests();
     await runSeichiPhotosV441Tests();

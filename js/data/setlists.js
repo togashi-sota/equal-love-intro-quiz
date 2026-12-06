@@ -1469,6 +1469,12 @@ export const SETLIST_PERFORMANCES = [
 // 曲の披露記録・「〜ぶり」の計算には使わない。画面では「調査したが未確定」として件数だけ伝える。
 export const UNVERIFIED_SETLIST_PERFORMANCES = [
   { date: "2018-09-06", title: "＝LOVE デビュー1周年記念プレミアムイベント", reason: "曲順が公式・報道で確認できていない" },
+  // 【2026-12-07 v441】＝LOVE×LIVE（ぴあアリーナMM、3公演。ゲストのある単独公演。公式 SCHEDULE 8401・8402）。
+  // 公式の発表（ソニー・ミュージックレーベルズ、PR TIMES 2024-05-22）は 5/21 夜の部の一部の曲を順番の番号なしで挙げているだけ。
+  // 全曲の曲順はファンのまとめ（UtaTen・ブログ等）にしか無いので確定しない（ライブ履歴にも入れていない：本人の判断待ち）。
+  { date: "2024-05-21", title: "＝LOVE×LIVE", dayLabel: "夜公演", reason: "公式の発表は一部の曲だけ（曲順の番号なし）。全曲の曲順はファンの資料でしか確認できていない" },
+  { date: "2024-05-22", title: "＝LOVE×LIVE", dayLabel: "昼公演", reason: "曲順が公式・報道で確認できていない（ファンの資料のみ）" },
+  { date: "2024-05-22", title: "＝LOVE×LIVE", dayLabel: "夜公演", reason: "曲順が公式・報道で確認できていない（ファンの資料のみ）" },
   { date: "2025-09-06", title: "＝LOVE 8th ANNIVERSARY PREMIUM TOUR（広島公演）", dayLabel: "DAY1", reason: "曲順がファンの資料でしか確認できていない" },
   { date: "2025-09-07", title: "＝LOVE 8th ANNIVERSARY PREMIUM TOUR（広島公演）", dayLabel: "DAY2", reason: "曲順がファンの資料でしか確認できていない" },
   { date: "2025-09-27", title: "＝LOVE 8th ANNIVERSARY PREMIUM TOUR（山梨公演）", dayLabel: "DAY1", reason: "曲順がファンの資料でしか確認できていない" },
@@ -1817,6 +1823,92 @@ export const LIVE_VIDEO_PRODUCTS = [
     coverage: [
       { performanceId: "perf-stadium-beyond-kyun-day1", note: "公式の収録内容（公式 NEWS 12483）", ordered: true, songIds: ["overture", "tokubechu-shite", "oh-darling", "natsumatope", "heroines", "ohimesama-ni-shiteyo", "be-selfish", "bokura-no-seifuku-christmas", "love-song-ni-osowareru", "want-you-want-you", "queens", "mayonaka-mermaid", "gekiyaku-chudoku", "drive-date-tonai", "shukipi", "komorebi-mezzoforte", "nakanaori-shu-cream", "ohimesama-no-tsukurikata", "chotokkyu-tousouchu", "naisho-banashi", "junkies", "moratorium", "seishun-subliminal", "natsumatsuri-koishitau", "zettai-idol-yamenaide", "love-song-ni-osowareru", "umi-to-lemon-tea", "dakaratote", "kono-sora-ga-trigger", "sagase-diamond-lily", "love"] },
       { performanceId: "perf-stadium-beyond-kyun-day2", note: "公式の収録内容（公式 NEWS 12483）", ordered: true, songIds: ["overture", "tokubechu-shite", "oh-darling", "natsumatope", "heroines", "ohimesama-ni-shiteyo", "be-selfish", "bokura-no-seifuku-christmas", "love-song-ni-osowareru", "want-you-want-you", "queens", "mayonaka-mermaid", "gekiyaku-chudoku", "drive-date-tonai", "shukipi", "komorebi-mezzoforte", "nakanaori-shu-cream", "ohimesama-no-tsukurikata", "chotokkyu-tousouchu", "naisho-banashi", "junkies", "moratorium", "seishun-subliminal", "natsumatsuri-koishitau", "zettai-idol-yamenaide", "dakaratote", "kono-sora-ga-trigger", "sagase-diamond-lily", "egao-no-recipe", "love", "start"] },
+    ],
+  },
+];
+
+// 【2026-12-07 v441】メンバーのソロ公演のセットリスト（本人の依頼「諸橋沙夏のソロ公演も公式情報を確認」）。
+// ・＝LOVE の公演（SETLIST_PERFORMANCES）とは別の一覧にする：＝LOVE の「最後に披露」「披露回数」・質問AI のライブの数え方・
+//   セットリストの図鑑の公演の数には入れない（ソロ公演は個人の活動。js/data/memberActivities.js の soloConcert とつなぐ）。
+// ・載せるのは、公式（ソニー・ミュージックレーベルズの発表）で全曲の曲順を確かめられたものだけ。報道でも照合した。
+// ・項目：activityId（memberActivities.js の id）・memberId・date・venue・completeness・verification・sources・items（SETLIST_PERFORMANCES と同じ形）
+//   items の note はカバー曲・初披露など、発表に書かれていることだけ。
+export const MEMBER_SOLO_SETLISTS = [
+  {
+    activityId: "morohashi-2nd-solo-concert-2026",
+    memberId: "morohashi-sana",
+    title: "＝LOVE 諸橋沙夏 2nd Solo concert ～ Serenade For You ～",
+    date: "2026-11-14",
+    venue: "さいたま市文化センター 大ホール",
+    completeness: "full",
+    verification: "official",
+    // 発表（PR TIMES）は翌日 2026-11-15 14:35 の配信で、本文は「本日…開催した」。開催日は公式 SCHEDULE 12245 の 2026年11月14日(土)
+    sources: [
+      { kind: "official", title: "「＝LOVE 諸橋沙夏2nd Solo concert ～ Serenade For You ～」を開催！！（ソニー・ミュージックレーベルズ、PR TIMES）", url: "https://prtimes.jp/main/html/rd/p/000005068.000013546.html" },
+      { kind: "official", title: "＝LOVE 公式 SCHEDULE（2026年11月14日）", url: "https://equal-love.jp/schedule/detail/12245" },
+      { kind: "press", title: "＝LOVE諸橋沙夏、2ndソロコンサートで届けた多彩な表現（音楽ナタリー・Yahoo!ニュース）", url: "https://news.yahoo.co.jp/articles/3aaeefd9db58de55848877971ebbfe080526706c" },
+    ],
+    items: [
+      { order: 1, title: "絶対アイドル辞めないで", songId: "zettai-idol-yamenaide", section: "main", form: "normal" },
+      { order: 2, title: "とくべチュ、して", songId: "tokubechu-shite", section: "main", form: "normal" },
+      { order: 3, title: "この空がトリガー", songId: "kono-sora-ga-trigger", section: "main", form: "normal" },
+      { order: 4, title: "仲直りシュークリーム", songId: "nakanaori-shu-cream", section: "main", form: "normal" },
+      { order: 5, title: "呪って呪って", songId: "norotte-norotte", section: "main", form: "normal" },
+      { order: 6, title: "Queens", songId: "queens", section: "main", form: "normal" },
+      { order: 7, title: "愛くださいませ", songId: null, section: "main", form: "other", note: "≠ME のカバー" },
+      { order: 8, title: "知らんけど", songId: "shiran-kedo", section: "main", form: "normal" },
+      { order: 9, title: "拝啓 貴方様", songId: "haikei-anata-sama", section: "main", form: "normal" },
+      { order: 10, title: "24/7", songId: "24-7", section: "main", form: "normal" },
+      { order: 11, title: "ラストノートしか知らない", songId: "last-note-shika-shiranai", section: "main", form: "normal" },
+      { order: 12, title: "メリクリ", songId: null, section: "main", form: "other", note: "BoA のカバー" },
+      { order: 13, title: "ヒロイン", songId: null, section: "main", form: "other", note: "back number のカバー" },
+      { order: 14, title: "白い恋人達", songId: null, section: "main", form: "other", note: "桑田佳祐のカバー" },
+      { order: 15, title: "恋音と雨空", songId: null, section: "main", form: "other", note: "AAA のカバー" },
+      { order: 16, title: "劇薬中毒", songId: "gekiyaku-chudoku", section: "main", form: "normal" },
+      { order: 17, title: "樹愛羅、助けに来たぞ", songId: "kiara-tasuke-ni-kita-zo", section: "main", form: "normal" },
+      { order: 18, title: "「君と私の歌」", songId: "kimi-to-watashi-no-uta", section: "main", form: "normal" },
+      { order: 19, title: "誰にもバレずに", songId: "darenimo-barezuni", section: "main", form: "normal" },
+      { order: 20, title: "どこが好きか言って", songId: "doko-ga-suki-ka-itte", section: "main", form: "normal" },
+      { order: 21, title: "探せ ダイヤモンドリリー", songId: "sagase-diamond-lily", section: "main", form: "normal" },
+      { order: 22, title: "モラトリアム", songId: "moratorium", section: "main", form: "normal" },
+      { order: 23, title: "青春\"サブリミナル\"", songId: "seishun-subliminal", section: "encore", form: "normal" },
+      { order: 24, title: "宝物はグリーン", songId: "takaramono-wa-green", section: "encore", form: "normal" },
+      { order: 25, title: "夏名残サマーチューン", songId: "natsunagori-summer-tune", section: "encore", form: "normal" },
+      { order: 26, title: "My Voice Is For You", songId: "my-voice-is-for-you", section: "encore", form: "normal" },
+    ],
+  },
+  {
+    activityId: "morohashi-1st-solo-concert-2023",
+    memberId: "morohashi-sana",
+    title: "＝LOVE 諸橋沙夏 ソロコンサート（イコノイジョイ大感謝祭 3日目）",
+    date: "2023-09-14",
+    venue: "品川プリンスホテル ステラボール",
+    completeness: "full",
+    verification: "official",
+    sources: [
+      { kind: "official", title: "「イコノイジョイ大感謝祭」本日は「=LOVE 諸橋沙夏 ソロコンサート」を開催！！（ソニー・ミュージックレーベルズ、PR TIMES 2023-09-15）", url: "https://prtimes.jp/main/html/rd/p/000003883.000013546.html" },
+      { kind: "official", title: "＝LOVE 公式 NEWS「＝LOVE 諸橋沙夏 ソロコンサート」", url: "https://equal-love.jp/news/detail/7012" },
+      { kind: "press", title: "『イコノイジョイ大感謝祭』3日目は=LOVE諸橋沙夏ソロコンサート（THE FIRST TIMES）", url: "https://www.thefirsttimes.jp/report/0000326233/" },
+    ],
+    items: [
+      { order: 1, title: "My Voice Is For You", songId: "my-voice-is-for-you", section: "main", form: "normal" },
+      { order: 2, title: "しゅきぴ", songId: "shukipi", section: "main", form: "normal" },
+      { order: 3, title: "現役アイドルちゅ〜", songId: "genneki-idol-chu", section: "main", form: "normal" },
+      { order: 4, title: "僕らの制服クリスマス", songId: "bokura-no-seifuku-christmas", section: "main", form: "normal" },
+      { order: 5, title: "手遅れcaution", songId: "teokure-caution", section: "main", form: "normal" },
+      { order: 6, title: "チョコレートメランコリー", songId: null, section: "main", form: "other", note: "≠ME のカバー" },
+      { order: 7, title: "記憶のどこかで", songId: "kioku-no-dokoka-de", section: "main", form: "normal" },
+      { order: 8, title: "24/7", songId: "24-7", section: "main", form: "normal" },
+      { order: 9, title: "ズルいよ ズルいね", songId: "zurui-yo-zurui-ne", section: "main", form: "normal" },
+      { order: 10, title: "夏の花は向日葵だけじゃない", songId: null, section: "main", form: "other", note: "欅坂46 のカバー" },
+      { order: 11, title: "First Love", songId: null, section: "main", form: "other", note: "宇多田ヒカルのカバー" },
+      { order: 12, title: "だからとて", songId: "dakaratote", section: "main", form: "normal" },
+      { order: 13, title: "青春\"サブリミナル\"", songId: "seishun-subliminal", section: "main", form: "normal" },
+      { order: 14, title: "宝物はグリーン", songId: "takaramono-wa-green", section: "main", form: "normal", note: "この公演で初披露（発表時は未発表の新曲）" },
+      { order: 15, title: "探せ ダイヤモンドリリー", songId: "sagase-diamond-lily", section: "main", form: "normal" },
+      { order: 16, title: "Oh！Darling", songId: "oh-darling", section: "encore", form: "normal" },
+      { order: 17, title: "#好きなんだ", songId: null, section: "encore", form: "other", note: "AKB48 のカバー" },
+      { order: 18, title: "My Voice Is For You", songId: "my-voice-is-for-you", section: "encore", form: "normal", note: "1曲目と同じ曲をもう一度" },
     ],
   },
 ];
