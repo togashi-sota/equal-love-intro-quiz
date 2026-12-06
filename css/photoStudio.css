@@ -4021,16 +4021,19 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
   scroll-margin-top: 12px;
 }
 /* V-08：写真を大きく見る画面の下。説明の文字とボタンが入りきらないときは、ボタンを下の段に回す
-   （前：390px で説明が押しつぶされ、「保存日 2026年12月7日」の「7日」に［この写真を飾る］が重なり、「大き／さ」で折れた） */
-.ps-viewer-bottom {
-  flex-wrap: wrap;
-}
-.ps-viewer-bottom .ps-viewer-info {
-  flex: 1 1 14em;
-}
-.ps-viewer-bottom .ps-viewer-actions {
-  flex: 0 1 auto;
-  margin-left: auto;
+   （前：390px で説明が押しつぶされ、「保存日 2026年12月7日」の「7日」に［この写真を飾る］が重なり、「大き／さ」で折れた）
+   （389px までは前から縦に2段。ここは 390px から） */
+@media (min-width: 390px) {
+  .ps-viewer-bottom {
+    flex-wrap: wrap;
+  }
+  .ps-viewer-bottom .ps-viewer-info {
+    flex: 1 1 14em;
+  }
+  .ps-viewer-bottom .ps-viewer-actions {
+    flex: 0 1 auto;
+    margin-left: auto;
+  }
 }
 .ps-viewer-info small {
   overflow-wrap: anywhere;
@@ -4055,11 +4058,18 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
   white-space: nowrap;
 }
 .ps-home-tool .ps-main-texts small {
+  max-width: 100%;
   font-size: 0.68rem;
   font-weight: 500;
   color: #6b4a5a;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
+  white-space: normal;
+  word-break: normal;
+  line-break: strict;
+}
+@media (max-width: 359px) {
+  .ps-home-tool .ps-main-texts small {
+    font-size: 0.62rem;
+  }
 }
 /* V-12：横向きのスマホ（高さが低い）。見出しを1行に小さくし、「写真を飾る」は写真を左・デザインの選択を右に並べる
    （前：844×390 で画面の上半分が見出し、デザインの選択は保存のボタンの下に隠れて、スクロールしないと見えなかった） */

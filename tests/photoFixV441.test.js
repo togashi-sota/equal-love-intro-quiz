@@ -232,9 +232,9 @@ async function runPlayAndHomeTests() {
     openPhotoStudioScreen("top", {}, { from: "start" });
     await waitFor(() => q("#ps-open-backup"), 4000);
     assertEqual(
-      [q("#ps-take-photo")?.closest("label")?.querySelector("small")?.textContent, q("#ps-open-backup small")?.textContent, q("#ps-open-stories") ? q("#ps-open-stories small")?.textContent : "写真で1日をふり返る"],
-      ["撮ってすぐ飾る", "機種変更に備える", "写真で1日をふり返る"],
-      "V-13：ホームの小さい3つに、何をする所かの短い説明（ストーリー＝写真で1日をふり返る）",
+      [q("#ps-take-photo")?.closest("label")?.querySelector("small")?.textContent, q("#ps-open-backup small")?.textContent, q("#ps-open-stories") ? q("#ps-open-stories small")?.textContent : "1日をふり返る"],
+      ["撮ってすぐ飾る", "機種変更の備え", "1日をふり返る"],
+      "V-13：ホームの小さい3つに、何をする所かの短い説明（ストーリー＝1日をふり返る）",
     );
   } finally {
     closeScreen(elements);
@@ -246,7 +246,7 @@ async function runPlayAndHomeTests() {
 async function runCssRuleTests() {
   console.log("--- v441 fix-photo（CSS の決まり） ----");
   const [photoCss, seichiCss, homeCss] = await Promise.all(["css/photoStudio.css", "css/seichi.css", "css/homeRenewal.css"].map((path) => fetch(path).then((response) => response.text())));
-  assertEqual(/\.ps-viewer-bottom \{\s*flex-wrap: wrap;/.test(photoCss), true, "V-08：大きく見る画面の下は、入りきらないときボタンを下の段へ（flex-wrap）");
+  assertEqual(/@media \(min-width: 390px\) \{\s*\.ps-viewer-bottom \{\s*flex-wrap: wrap;/.test(photoCss), true, "V-08：大きく見る画面の下は、390px から入りきらないときボタンを下の段へ（flex-wrap。389px までは前から縦に2段）");
   assertEqual(/@media \(orientation: landscape\) and \(max-height: 500px\)[\s\S]*#ps-editor\.pfe \{\s*display: grid;/.test(photoCss), true, "V-12：横向き（高さ 500px まで）の「写真を飾る」は、写真を左・デザインを右に");
   assertEqual([/\.seichi-guide-art\.is-real::before \{\s*content: "画面の例";/.test(seichiCss), /\.seichi-guide-art \.seichi-guide-fake-button \{\s*border-style: dashed;/.test(seichiCss)], [true, true], "V-14：使い方の図には「画面の例」の札・図の中のボタンは点線（押せるボタンに見せない）");
   assertEqual(/\.floating-back-bar \{[\s\S]*?background: rgba\(255, 247, 251, 0\.96\);/.test(homeCss), true, "V-11：見出しの帯は 0.96（下を通る字が透けて重ならない）");
