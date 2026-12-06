@@ -424,8 +424,11 @@ async function runScreenTests() {
     }
   });
   openPhotoStudioScreen("top", {}, { from: "start" });
-  assertEqual([screenNames.at(-1), Boolean(elements.content.querySelector("#ps-pick-photo")), elements.title.textContent], ["photoStudio", true, "推しフォトスタジオ"], "フォト画面：いちばん上に［写真・動画を選んで作る］");
-  assertEqual(elements.content.querySelector("#ps-pick-photo").getAttribute("type"), "file", "フォト画面：［写真・動画を選んで作る］を押すとすぐ写真を選ぶ");
+  // 【v441】いちばん上は「残す（アルバム・追加）・飾る・再生」の入口。［写真・動画を選んで飾る］は「飾る」の画面
+  assertEqual([screenNames.at(-1), Boolean(elements.content.querySelector("#ps-home-add-files")), Boolean(elements.content.querySelector("#ps-hub-decorate")), elements.title.textContent], ["photoStudio", true, true, "推しフォトスタジオ"], "フォト画面：いちばん上に［写真・動画を追加］と［写真をかわいく飾る］");
+  elements.content.querySelector("#ps-hub-decorate").click();
+  assertEqual(elements.content.querySelector("#ps-pick-photo")?.getAttribute("type"), "file", "フォト画面：［写真をかわいく飾る］→［写真・動画を選んで飾る］を押すとすぐ写真を選ぶ");
+  goBackInPhotoStudio({ force: true });
   const file = new File([await imageBlob(800, 600)], "live.jpg", { type: "image/jpeg" });
   openPhotoStudioScreen("decorate", { file }, { from: "photoStudio" });
   await waitFor(() => elements.content.querySelector("#ps-editor-canvas"));
@@ -463,9 +466,14 @@ async function runScreenTests() {
   assertEqual(elements.content.querySelectorAll(".ps-work-tile").length, 0, "フォト画面：無い言葉では出ない");
   search.value = "";
   search.dispatchEvent(new Event("input"));
-  elements.content.querySelector('#ps-album-chips [data-album="goods"]').click();
-  assertEqual(elements.content.querySelectorAll(".ps-work-tile").length, 0, "フォト画面：アルバムで分ける");
-  elements.content.querySelector('#ps-album-chips [data-album="all"]').click();
+  // 【v441】アルバムで分ける：［アルバム］→ アルバムのカード（中身のあるアルバムだけカードになる）。空のアルバムは「グッズ」を直に開いて確かめる
+  elements.content.querySelector('#ps-album-kinds [data-kind="albums"]').click();
+  elements.content.querySelector('#ps-album-cards [data-album="other"]').click();
+  assertEqual(elements.content.querySelectorAll(".ps-work-tile").length, 1, "フォト画面：アルバムで分ける（「その他」に1件）");
+  openPhotoStudioScreen("album", { albumId: "goods" }, { from: "photoStudio" });
+  await waitFor(() => elements.content.querySelector("#ps-album-grid"));
+  assertEqual(elements.content.querySelectorAll(".ps-work-tile").length, 0, "フォト画面：アルバムで分ける（「グッズ」は0件）");
+  elements.content.querySelector("#ps-album-show-all").click();
   // 【v437】押すと全画面で見る → ［くわしく・編集］で作品の画面
   elements.content.querySelector(".ps-work-tile").click();
   await waitFor(() => document.getElementById("ps-viewer"));
@@ -517,7 +525,8 @@ async function runScreenTests() {
     await waitFor(() => elements.content.querySelector("#ps-saved"));
     const seichiWork = (await store.listWorks())[0];
     const seichiPhoto = await store.getPhoto(seichiWork.photoIds[0]);
-    assertEqual([seichiWork.albumId, seichiPhoto.source, seichiPhoto.blob === seichiBlob, opened], ["seichi", "seichi", true, 1], "フォト画面：聖地巡礼の写真を描き直さずに使い、フォトスタジオに保存（聖地巡礼の DB には書かない）");
+    // 【v441】ホームの数・小さな写真にも聖地の写真を並べる（読むだけ）ので、読む回数は1回より多いことがある。書かないことは add が投げることで確かめる
+    assertEqual([seichiWork.albumId, seichiPhoto.source, seichiPhoto.blob === seichiBlob, opened >= 1], ["seichi", "seichi", true, true], "フォト画面：聖地巡礼の写真を描き直さずに使い、フォトスタジオに保存（聖地巡礼の DB には書かない）");
     await store.removeWork(seichiWork.workId);
   } finally {
     try {

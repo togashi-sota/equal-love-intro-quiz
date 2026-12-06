@@ -619,6 +619,7 @@ const APP_SHELL_FILES = [
   "./js/storageUsagePanel.js",
   "./js/photoStudioZipBackup.js", // 【v438】動画も入るバックアップ（.zip。使うときだけ読む）
   "./js/photoStudioAlbum.js",
+  "./js/photoStudioHome.js", // 【v441】写真のホーム「残す・飾る・楽しむ」・飾る・再生の入口
   "./assets/samples/stage_warm_crowd.jpg", // トップの完成例の1枚目（CC0・36KB）。ほかの2枚（24KB・60KB）は開いたときだけ読む（読めなければイラスト）
   "./js/data/seichiSpots.js",
   "./js/data/seichiAppearances.js",

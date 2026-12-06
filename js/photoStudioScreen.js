@@ -12,7 +12,7 @@
 //   video・stories・storyEdit・backup・seichiPick … 動画・ストーリー・バックアップ・聖地巡礼の写真から選ぶ（ふさわしい場所から開く）
 // 決まり：写真は端末の中だけ（IndexedDB：js/photoStudioStore.js）。選んだだけでは保存しない（［保存］を押したときだけ）。
 // 元の写真は変えない（作品はフレームの設定を別に持つ）。書き出しは canvas で描き直す（撮影データなし）。共有は押したときだけ。
-import { getSharedPhotoStudioStore, studioStoreErrorText, hashBlob, cleanTags, ALBUM_NAME_MAX, WORK_TITLE_MAX, WORK_EVENT_MAX, WORK_MEMO_MAX, WORK_PLACE_MAX } from "./photoStudioStore.js";
+import { getSharedPhotoStudioStore, studioStoreErrorText, hashBlob, cleanTags, workInAlbum, ALBUM_NAME_MAX, WORK_TITLE_MAX, WORK_EVENT_MAX, WORK_MEMO_MAX, WORK_PLACE_MAX } from "./photoStudioStore.js";
 import { processPhotoFile, decodeImage, photoErrorText } from "./seichiPhotoImage.js";
 import { renderFrameThumb, renderFramePreview, exportFramedImage, loadFrameFonts, renderCollageThumb, renderCollagePreview, exportCollageImage } from "./photoFrameRender.js";
 import { createExportPanel, canShareImages, SNS_RULE_NOTE, deliverImage, phoneResultText } from "./photoExport.js";
@@ -23,6 +23,8 @@ import { h, put, setChildren, photoPickButton, lineIcon, ICONS } from "./photoDo
 import { formatFrameDate, frameById, defaultFrameSettings } from "./photoFrameModel.js";
 // 【v437 総点検】聖地巡礼の写真から飾るとき、場所の名前を入れておくための小さな索引（起動のときに全体検索で読み込み済みのファイル）
 import { SEICHI_SEARCH_SPOTS } from "./data/seichiSearchSummary.js";
+// 【v441】写真のホーム・飾る・楽しむ（小さいので一緒に読む。押した直後に白い画面を出さない）
+import { renderPhotoHome, renderDecorateHome, renderPlayHome } from "./photoStudioHome.js";
 import {
   recommendDesigns,
   initialDesignSettings,
@@ -84,6 +86,9 @@ const MODE_TITLES = {
   work: "作品",
   seichiPick: "聖地巡礼の写真から選ぶ",
   backup: "バックアップ・復元",
+  // 【v441】飾る・楽しむ（再生）の画面
+  decorateHome: "写真をかわいく飾る",
+  play: "思い出を再生する",
   video: "動画を飾る",
   stories: "推し活ストーリー",
   storyEdit: "ストーリーを作る",
@@ -316,6 +321,8 @@ function render() {
   else if (top.mode === "work") renderWork(top.args);
   else if (top.mode === "seichiPick") renderSeichiPick(top.args);
   else if (top.mode === "backup") renderBackup();
+  else if (top.mode === "decorateHome") renderDecorateHomeMode();
+  else if (top.mode === "play") renderPlayMode(top.args);
   else if (top.mode === "video" && PHOTO_STUDIO_FEATURES.video) renderVideo(top.args);
   else if (top.mode === "stories" && PHOTO_STUDIO_FEATURES.story) renderStories();
   else if (top.mode === "storyEdit" && PHOTO_STUDIO_FEATURES.story) renderStoryEditMode(top.args);
@@ -333,123 +340,63 @@ const stillCurrent = (token) => token === ui.renderToken;
 const CREATE_TITLES = { live: "ライブの思い出を残す", seichi: "聖地巡礼の思い出を残す", goods: "グッズの記録を残す", oshi: "推しメンの写真を残す", matome: "1日の写真をまとめる", free: "写真を選ぶ" };
 
 // ---- いちばん上 ----
-// 完成例を大きく（横にスワイプ）→ 主な操作は3つだけ → 最近の作品 → そのほか（ストーリー・聖地巡礼の写真・バックアップ）は小さく下に
-function renderTop() {
-  const content = ui.ctx.elements.content;
-  const token = ui.renderToken;
-  const recent = h("div", { class: "ps-recent", id: "ps-recent", hidden: true });
-  // 【v440 5章】アルバムが目的の人のための帯（見本の上。見本・加工の説明をスクロールしなくても、アルバム・まとめて追加へ進める）
-  const homeCovers = h("span", { class: "ps-home-album-covers", id: "ps-home-album-covers", "aria-hidden": "true" }, h("span", { class: "ps-main-icon" }, lineIcon(ICONS.book)));
-  // 【v440 uxfix R-13】説明は切れない短い文（小さい画面では2行まで折り返す。「…」で隠さない）
-  const homeCount = h("small", { id: "ps-home-album-count", text: "写真・動画を、ひとつの場所に" });
-  const homeAlbum = h(
-    "div",
-    { class: "ps-home-album", id: "ps-home-album" },
-    h("button", { type: "button", class: "ps-home-album-open", id: "ps-home-album-open", onclick: () => push("album", {}) }, homeCovers, h("span", { class: "ps-home-album-texts" }, h("b", { text: "思い出アルバム" }), homeCount), h("span", { class: "ps-home-album-arrow", "aria-hidden": "true", text: "›" })),
-    pickInput("まとめて追加", { id: "ps-home-add-files", className: "ps-home-album-add", accept: PHOTO_STUDIO_FEATURES.video ? "image/*,video/*" : "image/*", multiple: true, icon: h("span", { class: "ps-home-add-plus", "aria-hidden": "true", text: "＋" }), onFiles: (files) => push("album", { openAdd: true, files }) }),
-  );
-  const showcase = designShowcase({
-    date: today(),
-    oshi: loadOshiProfile(),
-    makeUseButton: (item, frame) =>
-      item.photos.length >= 2
-        ? pickInput("この形で作る", { id: `ps-use-${item.frameId}`, className: "ps-showcase-use", multiple: true, onFiles: (files) => startFromFiles(files, { template: item.frameId, explicit: true }) })
-        : pickInput("この形で作る", { id: `ps-use-${item.frameId}`, className: "ps-showcase-use", onFiles: (files) => startFromFiles(files, { template: item.frameId, explicit: true }) }),
-  });
-  const firstTip =
-    storageGet(FIRST_TIP_KEY) === "1"
-      ? null
-      : h(
-          "p",
-          { class: "ps-first-tip", id: "ps-first-tip" },
-          "写真を選ぶだけで、すぐにかわいく完成します。文字や色は、あとから自由に。",
-          h("button", {
-            type: "button",
-            class: "ps-first-tip-close",
-            "aria-label": "案内を閉じる",
-            text: "×",
-            onclick: (event) => {
-              storageSet(FIRST_TIP_KEY, "1");
-              event.target.closest(".ps-first-tip")?.remove();
-            },
-          }),
-        );
-  put(
-    content,
-    h("p", { class: "ps-lead ps-concept", id: "ps-concept", text: STUDIO_CONCEPT }),
-    homeAlbum,
-    showcase.element,
-    h(
-      "div",
-      { class: "ps-main-actions", id: "ps-main-actions" },
-      // ① 写真・動画を選んで作る（1枚：飾る／2〜4枚：並べる／動画：動くフォトカード）
-      pickInput("写真・動画を選んで作る", {
-        id: "ps-pick-photo",
-        className: "ps-main ps-main--primary",
-        accept: PHOTO_STUDIO_FEATURES.video ? "image/*,video/*" : "image/*",
-        multiple: true,
-        icon: h("span", { class: "ps-main-icon" }, lineIcon(ICONS.images)),
-        sub: "1枚でも、2〜4枚を並べても",
-        onFiles: (files) => startFromFiles(files),
+// 【v441】「残す・飾る・楽しむ」のホーム（js/photoStudioHome.js）。案 A・B・C を試作して比べ、A を採用した（比べた記録：C:\EqualLove-ai-lab\v441\photo-ux\NOTES.md）
+// 思い出アルバムの写真・動画（聖地巡礼の写真も。新しい順）
+async function loadAllWorks() {
+  const studio = await store();
+  const works = await studio.listWorks();
+  const studioShown = PHOTO_STUDIO_FEATURES.video ? works : works.filter((work) => work.kind !== "video");
+  const seichiShown = hasSeichiPhotos() ? await listSeichiAlbumWorks(studio).catch(() => []) : [];
+  return [...studioShown, ...seichiShown].sort((a, b) => b.createdAt - a.createdAt);
+}
+// 再生（js/memoryPlayer.js）。アルバムと同じ並びの作り方（photoStudioAlbum.js の playerItemsFromWorks）
+async function openPlayerFor(works, mode, title) {
+  if (works.length === 0) return false;
+  const [albumModuleLoaded, studio] = await Promise.all([loadAlbumModule(), store()]);
+  const player = await albumModuleLoaded.probeMemoryPlayer();
+  if (!player) return false;
+  player.openMemoryPlayer({ items: albumModuleLoaded.playerItemsFromWorks(works, { store: studio, renderWorkImage: (work) => renderWorkImage(studio, work) }), mode, startIndex: 0, title });
+  return true;
+}
+async function openViewerFor(list, index) {
+  const [albumModuleLoaded, api] = await Promise.all([loadAlbumModule(), albumApi(ui.renderToken)]);
+  albumModuleLoaded.openWorkViewer(list, index, { ...api, albumName: () => "" });
+}
+function homeApi(token) {
+  return {
+    push,
+    pickInput,
+    startFromFiles,
+    objectUrl,
+    isCurrent: () => stillCurrent(token),
+    loadAllWorks,
+    loadStudioWorks: () => store().then((studio) => studio.listWorks()),
+    listAlbums: () => store().then((studio) => studio.listAlbums()),
+    workInAlbum,
+    videoEnabled: PHOTO_STUDIO_FEATURES.video,
+    storyEnabled: PHOTO_STUDIO_FEATURES.story,
+    hasSeichiPhotos,
+    openPlayer: openPlayerFor,
+    openViewer: openViewerFor,
+    aboutStudio,
+    makeShowcase: () =>
+      designShowcase({
+        date: today(),
+        oshi: loadOshiProfile(),
+        makeUseButton: (item) => pickInput("この形で作る", { id: `ps-use-${item.frameId}`, className: "ps-showcase-use", multiple: item.photos.length >= 2, onFiles: (files) => startFromFiles(files, { template: item.frameId, explicit: true }) }),
       }),
-      // 【v440 uxfix R-13】思い出アルバムの入口は上の帯の1つだけにした（前は同じ画面にもう1つ［思い出アルバム］があり、同じ所へ行っていた）
-      h(
-        "div",
-        { class: "ps-main-row ps-main-row--single" },
-        // ② 写真を撮る（端末のカメラ。撮った写真はアプリの外へ送らない）
-        pickInput("写真を撮る", { id: "ps-take-photo", className: "ps-main ps-main--sub", capture: "environment", icon: h("span", { class: "ps-main-icon" }, lineIcon(ICONS.photo)), onFiles: (files) => startFromFiles(files) }),
-      ),
-    ),
-    // 初めての案内は主な3つのボタンの下（ボタンが iPhone の1画面に入るように）
-    firstTip,
-    recent,
-    h(
-      "div",
-      { class: "ps-top-more", id: "ps-top-more" },
-      PHOTO_STUDIO_FEATURES.story ? h("button", { type: "button", class: "ps-text-button", id: "ps-open-stories", onclick: () => push("stories", {}) }, lineIcon(ICONS.star), "推し活ストーリー") : null,
-      hasSeichiPhotos() ? h("button", { type: "button", class: "ps-text-button", id: "ps-open-seichi-pick", onclick: () => push("seichiPick", {}) }, lineIcon(ICONS.photo), "聖地巡礼で撮った写真") : null,
-      h("button", { type: "button", class: "ps-text-button", id: "ps-open-backup", onclick: () => push("backup", {}) }, lineIcon(ICONS.download), "バックアップ"),
-    ),
-    aboutStudio(),
-  );
-  // 【v438】トップを出したあと、写真を選んだとき・アルバムを開いたときに使う部品を先に読んでおく
+  };
+}
+function renderTop() {
   prefetchLater();
-  // 自分の作品があれば「最近の作品」・アルバムの表紙
-  store()
-    .then((studio) => studio.listWorks())
-    .then(async (works) => {
-      if (!stillCurrent(token)) return;
-      const studioShown = PHOTO_STUDIO_FEATURES.video ? works : works.filter((work) => work.kind !== "video");
-      const seichiShown = hasSeichiPhotos() ? await listSeichiAlbumWorks(await store()).catch(() => []) : [];
-      if (!stillCurrent(token)) return;
-      const shown = [...studioShown, ...seichiShown].sort((a, b) => b.createdAt - a.createdAt);
-      // 【v440】帯：新しい写真・動画を3枚まで小さく・件数
-      if (shown.length > 0) {
-        const videos = shown.filter((work) => work.kind === "video").length;
-        homeCount.textContent = `写真 ${shown.length - videos}${PHOTO_STUDIO_FEATURES.video ? `・動画 ${videos}` : ""}`;
-        homeCovers.replaceChildren(...shown.slice(0, 3).map((work) => h("img", { src: objectUrl(work.thumb), alt: "" })));
-        homeCovers.dataset.count = String(Math.min(3, shown.length));
-      }
-      if (studioShown.length > 0) {
-        recent.hidden = false;
-        recent.replaceChildren(
-          h("p", { class: "pfe-step-label", text: "最近の作品" }),
-          h(
-            "div",
-            { class: "ps-recent-strip", id: "ps-recent-strip" },
-            studioShown.slice(0, 8).map((work) =>
-              h(
-                "button",
-                { type: "button", class: "ps-recent-item", dataset: { workId: work.workId }, "aria-label": work.title || work.eventName || "作品", onclick: () => push("work", { workId: work.workId }) },
-                h("img", { src: objectUrl(work.thumb), alt: "", loading: "lazy" }),
-                work.kind === "video" ? h("span", { class: "ps-video-badge", text: "▶" }) : null,
-              ),
-            ),
-          ),
-        );
-      }
-    })
-    .catch(() => {});
+  renderPhotoHome(ui.ctx.elements.content, homeApi(ui.renderToken));
+}
+function renderDecorateHomeMode() {
+  prefetchLater();
+  renderDecorateHome(ui.ctx.elements.content, homeApi(ui.renderToken));
+}
+function renderPlayMode(args = {}) {
+  renderPlayHome(ui.ctx.elements.content, homeApi(ui.renderToken), args);
 }
 
 // 写真・動画を選ぶボタン（<label> の中に見えない <input type="file">）。id は input に付ける（テスト・押した数の数え方で使う）
@@ -1179,6 +1126,7 @@ function albumApi(token) {
     // 【v440 uxfix R-02】聖地巡礼の「この場所のアルバム」に保存した写真も、思い出アルバムに出す（写さない＝複製しない・聖地巡礼の DB は読むだけ）
     listSeichiWorks: () => listSeichiAlbumWorks(studio),
     seichiDecorate: (work) => push("decorate", { file: { seichiRecord: work.seichiPhoto }, source: "seichi", fields: seichiPhotoFields(work.seichiPhoto) }),
+    updateSeichiRefs: (photoIds, change) => updateSeichiRefs(photoIds, change),
   }));
 }
 
@@ -1187,8 +1135,43 @@ function albumApi(token) {
 // ・公開の聖地の写真（spotId あり）だけ。自分だけの記録の写真は聖地巡礼の中だけ
 // ・前に［この場所の写真をアルバムへ］で写した写真（思い出アルバムに同じ中身がある）は、二重に並べない（中身のハッシュで見分ける）
 const seichiHashCache = new Map(); // `${photoId}:${size}` → ハッシュ（開いている間だけ）
-export function seichiPhotoWork(photo) {
+// 【v441】聖地巡礼の写真の「お気に入り」「入れたアルバム」（写真は写さず、印だけを覚える）。
+// 形：{ [photoId]: { fav?: true, albums?: [albumId...] } }。古い版のアプリはこの印を読まない（聖地巡礼の写真そのものには触れない）
+export const SEICHI_REFS_KEY = "equalLovePhotoStudio.seichiRefs.v1";
+export function readSeichiRefs(storage = globalThis.localStorage) {
+  try {
+    const raw = JSON.parse(storage?.getItem(SEICHI_REFS_KEY) ?? "null");
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  } catch {
+    return {};
+  }
+}
+// change：{ favorite?: boolean, addAlbum?: albumId, removeAlbum?: albumId }
+export function updateSeichiRefs(photoIds, change = {}, storage = globalThis.localStorage) {
+  const refs = readSeichiRefs(storage);
+  const validId = (id) => typeof id === "string" && /^[a-z0-9-]{2,64}$/.test(id);
+  photoIds.filter((id) => typeof id === "string" && /^[A-Za-z0-9_-]{2,80}$/.test(id)).forEach((photoId) => {
+    const entry = { ...(refs[photoId] ?? {}) };
+    if (change.favorite === true) entry.fav = true;
+    if (change.favorite === false) delete entry.fav;
+    const list = new Set(Array.isArray(entry.albums) ? entry.albums.filter(validId) : []);
+    if (validId(change.addAlbum) && change.addAlbum !== "seichi") list.add(change.addAlbum);
+    if (validId(change.removeAlbum)) list.delete(change.removeAlbum);
+    if (list.size > 0) entry.albums = [...list].slice(0, 20);
+    else delete entry.albums;
+    if (Object.keys(entry).length > 0) refs[photoId] = entry;
+    else delete refs[photoId];
+  });
+  try {
+    storage?.setItem(SEICHI_REFS_KEY, JSON.stringify(refs));
+  } catch {
+    // 覚えられなくても、写真はそのまま
+  }
+  return refs;
+}
+export function seichiPhotoWork(photo, refs = {}) {
   const fields = seichiPhotoFields(photo);
+  const ref = refs[photo.photoId] ?? {};
   return {
     workId: `seichi-photo:${photo.photoId}`,
     virtual: "seichi",
@@ -1196,7 +1179,7 @@ export function seichiPhotoWork(photo) {
     kind: "plain",
     photoIds: [],
     albumId: "seichi",
-    alsoAlbumIds: [],
+    alsoAlbumIds: Array.isArray(ref.albums) ? ref.albums.filter((id) => typeof id === "string") : [],
     seichiSpotId: photo.spotId,
     placeName: fields.placeName ?? "",
     title: "",
@@ -1206,7 +1189,7 @@ export function seichiPhotoWork(photo) {
     takenAt: "",
     tags: [],
     memberIds: [],
-    favorite: false,
+    favorite: ref.fav === true,
     thumb: photo.thumb ?? photo.blob,
     thumbWidth: photo.thumbWidth || photo.width || 300,
     thumbHeight: photo.thumbHeight || photo.height || 300,
@@ -1232,13 +1215,14 @@ export async function listSeichiAlbumWorks(studio, { loadStore = null } = {}) {
     copied = new Set();
   }
   const shown = [];
+  const refs = readSeichiRefs();
   for (const photo of photos) {
     if (copied.size > 0) {
       const key = `${photo.photoId}:${photo.blob.size}`;
       if (!seichiHashCache.has(key)) seichiHashCache.set(key, await hashBlob(photo.blob).catch(() => ""));
       if (copied.has(seichiHashCache.get(key))) continue;
     }
-    shown.push(seichiPhotoWork(photo));
+    shown.push(seichiPhotoWork(photo, refs));
   }
   return shown;
 }

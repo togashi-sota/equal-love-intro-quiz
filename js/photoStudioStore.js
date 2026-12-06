@@ -708,6 +708,13 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
         thumbBytes: works.reduce((sum, work) => sum + size(work.thumb), 0),
       };
     },
+    // 【v441】アルバムの表紙（作品の id を覚えるだけ。写真は写さない）。古い版のアプリはこの項目を読まない（表紙が新しい写真に戻るだけ）
+    async setAlbumCover(albumId, workId) {
+      if (typeof workId !== "string" || !/^[a-z0-9:-]{2,90}$/.test(workId)) throw new PhotoStudioStoreError("invalid", "作品の id が正しくない");
+      const current = (await backend.get("albums", albumId)) ?? DEFAULT_ALBUMS.find((album) => album.albumId === albumId);
+      if (!current) throw new PhotoStudioStoreError("not-found", "見つからない");
+      await write([{ store: "albums", put: { ...current, albumId, coverWorkId: workId } }]);
+    },
     async renameAlbum(albumId, name) {
       const clean = cleanText(name, ALBUM_NAME_MAX);
       if (!clean) throw new PhotoStudioStoreError("invalid", "名前が空");

@@ -22796,3 +22796,20 @@ button.search-mode-tab:active {
 .data-import-prompt-button:active {
   transform: translateY(1px);
 }
+
+/* 【v441 photo-ux】引き継ぎ・復旧：写真・動画はコードでは移らない、の案内（2つのバックアップへのボタン） */
+.device-transfer-photo-note {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1.5px solid #ffc6dd;
+  border-radius: 14px;
+  background: #fff6fa;
+}
+.device-transfer-photo-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.device-transfer-photo-buttons .secondary-button {
+  flex: 1 1 200px;
+}
