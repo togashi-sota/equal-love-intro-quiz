@@ -467,10 +467,14 @@ export function openMovieLab({ storage = defaultStorage(), env = globalThis } = 
                 : "保存できませんでした。";
         renderLog();
       });
-      resultBox.replaceChildren(preview, out.note ? el("p", { class: "movie-lab-note", text: out.note }) : null, el("div", { class: "movie-lab-actions" }, save), saveStatus);
+      // replaceChildren は null を「null」という文字にしてしまうので、無いものは外してから入れる
+      resultBox.replaceChildren(...[preview, out.note ? el("p", { class: "movie-lab-note", text: out.note }) : null, el("div", { class: "movie-lab-actions" }, save), saveStatus].filter(Boolean));
     } catch (error) {
       const text = error?.code === "aborted" ? "やめました。" : error?.code === "no-recorder" ? "この端末では MediaRecorder（録る方式）が使えません。" : movieErrorText(error);
-      results.push({ test: test.label, ok: false, error: `${error?.code || error?.name || "error"}: ${String(error?.message ?? error).slice(0, 120)}` });
+      const code = error?.code || error?.name || "error";
+      const message = String(error?.message ?? error).slice(0, 120);
+      // 同じ言葉が2回並ばないように（例「no-webcodecs: no-webcodecs」）
+      results.push({ test: test.label, ok: false, error: message && message !== code ? `${code}: ${message}` : code });
       status.className = "movie-lab-status is-error";
       status.textContent = text;
     } finally {

@@ -111,6 +111,7 @@ async function runBuildTests() {
     [1, true, true, true, 1],
     "画面から作ると：結果の行・プレビュー・［端末に保存］が出る（保存は押したときだけ）",
   );
+  assertEqual(/null/.test(document.getElementById("movie-lab-preview").parentElement.textContent), false, "プレビューの下に「null」という文字が出ない");
   lab.close();
   // MediaRecorder（録る方式）：実時間で 1秒。ヘッドレスでは空になる環境があるので、落ちないことだけを見る
   try {
