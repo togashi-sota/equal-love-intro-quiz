@@ -113,7 +113,7 @@ import { getSharedSeichiStore, todayInJapan, ROUTE_MAX_SPOTS, ROUTE_NAME_MAX_LEN
 import { buildSeichiShareUrl, buildSpotShareText, buildRouteShareText, buildRecordShareText, shareOrCopy, SHARE_LIST_MAX_SPOTS } from "./seichiShare.js";
 import { loadLeaflet, createSeichiMap } from "./seichiMap.js";
 import { getSeichiPhotoFeature, hasSeichiPhotoFeature, onSeichiPhotoFeatureChange, onSeichiPhotosChanged } from "./seichiPhotoHooks.js";
-import { buildSeichiCandidate, buildCandidateFile, candidateFileName, loadCandidates, saveCandidates, CANDIDATES_MAX } from "./seichiCandidate.js";
+import { buildSeichiCandidate, buildCandidateFile, buildCandidateReportText, candidateFileName, loadCandidates, saveCandidates, CANDIDATES_MAX } from "./seichiCandidate.js";
 // 【2026-12-05 v438】自分だけの記録（写真だけの記録・自分だけの聖地）：マイ巡礼の「思い出の記録」と、ふり返りの「日付・写真」
 import { getSharedPersonalStore } from "./seichiPersonalStore.js";
 import { buildPersonalSection, drawDayTimeline } from "./seichiPersonalSection.js";
@@ -1216,6 +1216,26 @@ function aboutDetails() {
     h("p", { text: `${total}か所（確認済み ${confirmed}・ファン調査による推定 ${total - confirmed}）。「確認済み」は公式の発表・本人の投稿・施設の公式の情報など、直接の根拠がある場所です。「ファン調査による推定」は、公開の映像や写真から一致が強いものの、公式の確認がない場所です（根拠と注意書きを添えています）。確かめられない場所は載せていません。` }),
     h("p", { text: "絵について：場所の写真（「写真」の札）は、自由に使えるライセンスの写真です（作者・ライセンス・元のページは、それぞれの場所の詳細に書いています）。写真が無い場所は、関係する公式の動画のサムネイル（「動画」の札。YouTube から表示し、アプリには保存しません。その場所が写っているとは限りません）か、場所の種類を表すオリジナルの絵です。作品を選んでいるときは、その作品の動画だけを使い、別の動画の画像は出しません。X などの投稿は、押したときに元の投稿を開くだけです。" }),
     h("p", { text: "SNS に出た場所の決まり：公開の投稿・公式の発表で、本人・公式・施設が場所の名前を出した、だれでも行ける場所だけを載せます（Instagram・X は［本人SNS・訪問地］で分けて見られます）。自宅・宿泊先・生活圏・最近の行動につながる場所は載せません。投稿から自動で増えることはなく、「候補 → 確認 → 掲載」の順に人が確かめてから載せます。" }),
+    // 【v441 ファン参加】知っている聖地を伝える入口（控えめに、このモードの説明の中に）
+    h(
+      "p",
+      { class: "seichi-about-report" },
+      "載っていない聖地を知っていたら：",
+      h("button", {
+        class: "seichi-text-button",
+        type: "button",
+        id: "seichi-about-report",
+        text: "報告用の文を作る",
+        onclick: () => {
+          ui.callbacks.playClickSound?.();
+          ui.candidateOpen = true;
+          ui.myMoreOpen = true;
+          switchTab("my", { sound: false });
+          document.getElementById("seichi-candidate-details")?.scrollIntoView?.({ block: "start" });
+        },
+      }),
+      "（場所・メンバー・作品・記事や投稿の URL を書いた文をコピーして、自分で送ります。アプリから自動で送ったり、すぐに載ったりはしません）",
+    ),
     h("p", { text: "地図は OpenStreetMap、行き方は Google マップ（リンクを開くだけ）を使います。移動時間はアプリでは出しません。" }),
     h("p", { text: "位置情報は［現在地を表示］［近い順］［GPS で確かめる］を押したときだけ1回使い、保存も共有もしません。行きたい場所・行った記録・写真・ルートはこの端末だけに保存します（サーバーには送りません）。" }),
     h("p", { text: "訪問するときは、営業中のお店での長い撮影や、ほかの人が写る撮影は控え、私有地・立入禁止の場所には入らないでください。" }),
@@ -2263,7 +2283,7 @@ function representativeWork(appearances) {
 }
 
 // 【v441】名前の後ろのかっこ（別名・場所の補足：「（日比谷野音）」「（海浜幕張駅〜幕張メッセの遊歩道・歩道橋）」）は、
-// 一覧では小さな字の2つ目の行に。文字は1字も変えない（textContent は正式名称のまま・詳細にも同じ名前）。
+// 一覧では名前のすぐ後ろに小さな字で。文字は1字も変えない（textContent は正式名称のまま・詳細にも同じ名前）。
 // データに一覧用の短い名前の欄は無いので、名前を機械的に縮めることはしない（表示の工夫だけ）
 export function cardNameParts(name) {
   const value = String(name ?? "");
@@ -2278,18 +2298,6 @@ function cardNameElement(name, { compact = false } = {}) {
   // 文字の列は SE で 約170px（1行 11字ほど）。8字までのまとまりだけを折らない箱に入れる（はみ出さない）
   put(element, phrased("span", "seichi-card-name-main", main, { maxChars: 8 }), sub ? phrased("small", "seichi-card-name-sub", sub, { maxChars: 8 }) : null);
   return element;
-}
-
-function memberDots(memberIds) {
-  const members = [...memberIds].map((id) => ui.index.membersById.get(id)).filter(Boolean);
-  if (members.length === 0) return null;
-  const shown = members.slice(0, 3);
-  return h(
-    "span",
-    { class: "seichi-card-members" },
-    shown.map((member) => h("span", { class: "seichi-card-member", style: member.memberColor?.hex ? `--member-color:${member.memberColor.hex}` : null }, h("i", { "aria-hidden": "true" }), member.name)),
-    members.length > 3 ? h("span", { class: "seichi-card-member-more", text: `ほか${members.length - 3}人` }) : null,
-  );
 }
 
 // lean：【v438】近くの聖地の一覧用（写真・名前・所在地・距離・作品の行・札だけ。場面の説明・メンバーの行は出さない＝詰め込みすぎない）
@@ -3258,7 +3266,7 @@ function drawMyPanel(panel) {
   put(panel, backupBox);
 
   // そのほか（共有・候補）
-  const more = h("details", { class: "seichi-my-more", id: "seichi-my-more" }, h("summary", { text: "そのほか（巡った場所の共有・新しい聖地の候補）" }));
+  const more = h("details", { class: "seichi-my-more", id: "seichi-my-more" }, h("summary", { text: "そのほか（巡った場所の共有・聖地の情報を伝える）" }));
   if (ui.myMoreOpen) more.open = true;
   more.addEventListener("toggle", () => {
     ui.myMoreOpen = more.open;
@@ -3740,7 +3748,7 @@ function buildRecordShareSection(visited) {
 
 function buildCandidateSection() {
   const box = h("section", { class: "seichi-my-section", "aria-label": "新しい聖地の候補" });
-  const details = h("details", { class: "seichi-candidate", id: "seichi-candidate-details" }, h("summary", { text: "新しい聖地の候補を作る" }));
+  const details = h("details", { class: "seichi-candidate", id: "seichi-candidate-details" }, h("summary", { text: "載っていない聖地を伝える（報告用の文・候補）" }));
   if (ui.candidateOpen) details.open = true;
   details.addEventListener("toggle", () => {
     ui.candidateOpen = details.open;
@@ -3751,6 +3759,13 @@ function buildCandidateSection() {
   const kind = h("select", { id: "seichi-candidate-kind", class: "seichi-select" }, h("option", { value: "", text: "分からない" }), ...SEICHI_KINDS.map((item) => h("option", { value: item, text: SEICHI_KIND_LABELS[item] })));
   const member = h("select", { id: "seichi-candidate-member", class: "seichi-select" }, h("option", { value: "", text: "分からない・グループ" }), ...MEMBERS.map((item) => h("option", { value: item.id, text: item.name })));
   const memo = h("textarea", { id: "seichi-candidate-memo", class: "seichi-textarea", rows: "3", maxlength: "500", placeholder: "どの場面か・どうして分かったか（自宅や私的な場所は書かないでください）" });
+  // 【v441 ファン参加】作品・企画の名前（任意）
+  const work = h("input", { id: "seichi-candidate-work", class: "seichi-input", type: "text", maxlength: "120", placeholder: "例：「○○」MV・写真集・番組の名前", autocomplete: "off" });
+  const readInput = () =>
+    buildSeichiCandidate(
+      { sourceUrl: url.value, placeName: name.value, prefecture: prefecture.value, kind: kind.value, memberIds: member.value ? [member.value] : [], memo: memo.value, workTitle: work.value },
+      { memberIds: MEMBERS.map((item) => item.id) },
+    );
   const message = h("p", { class: "seichi-inline-message", role: "status", hidden: !ui.candidateMessage, text: ui.candidateMessage });
   put(details, 
     h("p", { class: "seichi-panel-lead", text: "見つけた場所を「候補」として、この端末に保存し、ファイルで管理者（本人）へ送れます。候補はアプリに自動では載りません（確かめてから追加します）。現在地・写真は入りません。" }),
@@ -3761,16 +3776,38 @@ function buildCandidateSection() {
       h("label", { class: "seichi-field", for: kind.id }, h("span", { class: "seichi-field-label", text: "元の種類" }), kind),
       h("label", { class: "seichi-field", for: member.id }, h("span", { class: "seichi-field-label", text: "メンバー" }), member),
     ),
-    h("label", { class: "seichi-field", for: memo.id }, h("span", { class: "seichi-field-label", text: "メモ" }), memo),
+    h("label", { class: "seichi-field", for: work.id }, h("span", { class: "seichi-field-label", text: "作品・企画（分かれば）" }), work),
+    h("label", { class: "seichi-field", for: memo.id }, h("span", { class: "seichi-field-label", text: "補足" }), memo),
+    // 【v441 ファン参加】いちばん手軽な伝え方：報告用の文をコピーして、自分で管理者へ送る（アプリはどこへも送らない）
+    h("button", {
+      class: "seichi-button seichi-button--ghost",
+      type: "button",
+      id: "seichi-candidate-copy",
+      text: "報告用の文をコピー",
+      onclick: async () => {
+        ui.callbacks.playClickSound?.();
+        const result = readInput();
+        if (result.errors) {
+          message.hidden = false;
+          message.textContent = result.errors.join("／");
+          return;
+        }
+        const text = buildCandidateReportText(result.candidate, { memberNames: Object.fromEntries(MEMBERS.map((item) => [item.id, item.name])), kindLabels: SEICHI_KIND_LABELS });
+        const copied = await copyText(text);
+        message.hidden = false;
+        message.textContent = copied ? "報告用の文をコピーしました。LINE・メールなどに貼って、管理者へ送ってください（アプリからは送っていません）。" : "コピーできませんでした。下の文を長押しして選んでください。";
+        if (!copied) {
+          details.querySelector("#seichi-candidate-copy-text")?.remove();
+          put(details, h("textarea", { id: "seichi-candidate-copy-text", class: "seichi-textarea", rows: "8", readonly: true, text }));
+        }
+      },
+    }),
     h("button", {
       class: "seichi-button",
       type: "button",
       text: "候補として保存",
       onclick: () => {
-        const result = buildSeichiCandidate(
-          { sourceUrl: url.value, placeName: name.value, prefecture: prefecture.value, kind: kind.value, memberIds: member.value ? [member.value] : [], memo: memo.value },
-          { memberIds: MEMBERS.map((item) => item.id) },
-        );
+        const result = readInput();
         if (result.errors) {
           ui.candidateMessage = result.errors.join("／");
         } else if (ui.candidates.length >= CANDIDATES_MAX) {
@@ -3817,6 +3854,20 @@ function buildCandidateSection() {
   }
   put(box, details);
   return box;
+}
+
+// 文をクリップボードへ（できなければ false）
+async function copyText(text) {
+  try {
+    const clipboard = (ui.callbacks.navigatorRef ?? navigator)?.clipboard;
+    if (clipboard?.writeText) {
+      await clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // 権限がない・非対応：下の textarea で手で選んでもらう
+  }
+  return false;
 }
 
 async function exportCandidates() {

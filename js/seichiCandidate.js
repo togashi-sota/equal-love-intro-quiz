@@ -16,6 +16,7 @@ export const CANDIDATES_MAX = 100;
 const NAME_MAX = 80;
 const ADDRESS_MAX = 120;
 const MEMO_MAX = 500;
+const WORK_MAX = 120;
 const MEMBER_ID_PATTERN = /^[a-z0-9-]{2,40}$/;
 const CANDIDATE_ID_PATTERN = /^c-[a-z0-9-]{4,60}$/;
 
@@ -47,10 +48,32 @@ export function buildSeichiCandidate(input, { now = Date.now(), random = Math.ra
       kind,
       memberIds,
       memo: cleanText(input?.memo, MEMO_MAX),
+      // 【v441】関連する作品・企画の名前（任意。空なら欄を作らない＝前の形のまま）
+      ...(cleanText(input?.workTitle, WORK_MAX) ? { workTitle: cleanText(input?.workTitle, WORK_MAX) } : {}),
       // 候補はいつも「未確認」。確かめるのは管理者（アプリに自動で載ることはない）
       status: "unverified",
     },
   };
+}
+
+// 【v441 ファン参加】報告用の文（コピーして、LINE・メールなどで管理者へ自分で送る）。どこへも自動では送らない・自動では公開しない。
+// memberNames：{ id: 名前 }。kindLabels：{ kind: ラベル }
+export function buildCandidateReportText(candidate, { memberNames = {}, kindLabels = {} } = {}) {
+  if (!candidate) return "";
+  const members = (candidate.memberIds ?? []).map((id) => memberNames[id] ?? id);
+  const lines = [
+    "【＝LOVE 聖地巡礼の情報】",
+    `場所：${candidate.placeName}`,
+    candidate.prefecture ? `都道府県：${candidate.prefecture}` : null,
+    `関連メンバー：${members.length ? members.join("・") : "分からない・グループ"}`,
+    candidate.workTitle ? `作品・企画：${candidate.workTitle}` : null,
+    candidate.kind ? `種類：${kindLabels[candidate.kind] ?? candidate.kind}` : null,
+    `記事・投稿の URL：${candidate.sourceUrl}`,
+    candidate.memo ? `補足：${candidate.memo}` : null,
+    "（＝LOVE 聖地巡礼アプリで作った報告用の文です。管理者が確かめてから載せます。自宅・宿泊先・私的な外出先の情報は書かないでください）",
+  ];
+  return lines.filter(Boolean).join("
+");
 }
 
 // 読み込んだ候補（端末の保存・受け取ったファイル）の形を確かめ、使えるものだけを返す
@@ -69,6 +92,7 @@ export function sanitizeCandidate(raw) {
     kind: SEICHI_KINDS.includes(raw.kind) ? raw.kind : null,
     memberIds: (Array.isArray(raw.memberIds) ? raw.memberIds : []).filter((id) => typeof id === "string" && MEMBER_ID_PATTERN.test(id)),
     memo: cleanText(raw.memo, MEMO_MAX),
+    ...(cleanText(raw.workTitle, WORK_MAX) ? { workTitle: cleanText(raw.workTitle, WORK_MAX) } : {}),
     status: "unverified",
   };
 }

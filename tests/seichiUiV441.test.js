@@ -7,6 +7,7 @@
 import { cardNameParts, spotBasisText, openSeichi, renderSpotDetail } from "../js/seichiScreen.js";
 import { holdScrollPosition, releaseScrollHold, isScrollJump } from "../js/scrollKeep.js";
 import { SEICHI_SPOTS } from "../js/data/seichiSpots.js";
+import { buildSeichiCandidate, buildCandidateReportText, sanitizeCandidate } from "../js/seichiCandidate.js";
 import { setupSeichiScreenForTest, measureInFrame, inspectCards } from "./seichiUx4.test.js";
 import { fakeWindow } from "./uxfixNavV440.test.js";
 import { assertEqual } from "./test-utils.js";
@@ -38,6 +39,7 @@ function runHoldUserScrollTests() {
   console.log("--- v441 R-04：見張り（1.5秒）は利用者のスクロールを戻さない ---");
   assertEqual([isScrollJump(5000, 0, 800), isScrollJump(5000, 4100, 800), isScrollJump(5000, 4950, 800), isScrollJump(300, 0, 800), isScrollJump(60, 0, 800)], [true, true, false, true, false], "飛んだ＝1回で画面の高さ以上／一番上へ一気に 100px 以上");
 
+  let restored = 0;
   const inputs = ["touchstart", "pointerdown", "wheel", "keydown", "mousedown"];
   for (const name of inputs) {
     const win = fakeWindow();
@@ -62,7 +64,24 @@ function runHoldUserScrollTests() {
   win.scrollY = 3000;
   holdScrollPosition(3000, { win });
   [2600, 2000, 1300, 700, 250, 40, 0].forEach((y) => win.jump(y));
+  win.frame();
+  win.frame();
   assertEqual([win.scrollY, win.count("scroll")], [0, 0], "画面上端のタップ（少しずつ一番上へ）は戻さず、見張りをやめる");
+
+  // 遠くからの画面上端のタップ：1フレームで画面の高さ以上動くが、次のフレームも動き続ける → 戻さない
+  win = fakeWindow({ height: 40000 });
+  win.scrollY = 20000;
+  restored = 0;
+  holdScrollPosition(20000, { win, onRestore: () => { restored += 1; } });
+  win.jump(13000);
+  win.jump(8000);
+  win.frame();
+  win.jump(3000);
+  win.frame();
+  win.jump(0);
+  win.frame();
+  win.frame();
+  assertEqual([win.scrollY, restored, win.count("scroll")], [0, 0, 0], "大きく動き続ける（アニメーション）ときは戻さず、見張りをやめる");
 
   // パソコンのスクロールバーのつまみ（知らせが来ない環境でも、少しずつ動く）
   win = fakeWindow();
@@ -81,10 +100,13 @@ function runHoldUserScrollTests() {
   // R-04 のまね：触っていないのに1回で一番上へ → 戻す。そのあと利用者が触れば自由
   win = fakeWindow();
   win.scrollY = 6000;
-  let restored = 0;
+  restored = 0;
   holdScrollPosition(6000, { win, onRestore: () => { restored += 1; } });
   win.jump(0);
-  assertEqual([win.scrollY, restored], [6000, 1], "触っていないのに一番上へ飛んだら戻す");
+  assertEqual(win.scrollY, 0, "飛んだ直後はまだ戻さない（2フレーム、続けて動くかを見る）");
+  win.frame();
+  win.frame();
+  assertEqual([win.scrollY, restored], [6000, 1], "触っていないのに一番上へ飛んで止まったら戻す");
   win.fire("wheel");
   win.jump(5000);
   assertEqual(win.scrollY, 5000, "戻したあとに利用者が動かしたら、そのまま");
@@ -93,7 +115,11 @@ function runHoldUserScrollTests() {
   win = fakeWindow();
   win.scrollY = 6000;
   holdScrollPosition(6000, { win });
-  for (let i = 0; i < 5; i += 1) win.jump(0);
+  for (let i = 0; i < 5; i += 1) {
+    win.jump(0);
+    win.frame();
+    win.frame();
+  }
   assertEqual([win.scrollY, win.count("scroll")], [0, 0], "4回目からは戻さない（見張りをやめる）");
   releaseScrollHold();
 }
@@ -165,7 +191,24 @@ async function runDetailBasisLineTests() {
   }
 }
 
+function runReportTextTests() {
+  console.log("--- v441 ファン参加：報告用の文（コピーするだけ・どこへも送らない） ---");
+  const { candidate } = buildSeichiCandidate({ sourceUrl: "https://example.com/post/1", placeName: "○○公園", prefecture: "東京都", kind: "mv", memberIds: ["noguchi-iori"], memo: "0:45 の場面", workTitle: "「サンプル」MV" }, { now: 0, random: () => 0.5 });
+  const text = buildCandidateReportText(candidate, { memberNames: { "noguchi-iori": "野口衣織" }, kindLabels: { mv: "MV" } });
+  assertEqual(
+    ["場所：○○公園", "都道府県：東京都", "関連メンバー：野口衣織", "作品・企画：「サンプル」MV", "種類：MV", "記事・投稿の URL：https://example.com/post/1", "補足：0:45 の場面"].every((line) => text.includes(line)),
+    true,
+    "場所・メンバー・作品・URL・補足が入る",
+  );
+  assertEqual(/自宅・宿泊先・私的な外出先/.test(text) && /管理者が確かめてから/.test(text), true, "私的な場所を書かない・確かめてから載せる、の注意が入る");
+  const plain = buildSeichiCandidate({ sourceUrl: "https://example.com/a", placeName: "△△" }, { now: 0, random: () => 0.5 }).candidate;
+  assertEqual(["workTitle" in plain, buildCandidateReportText(plain).includes("関連メンバー：分からない・グループ")], [false, true], "作品が空なら欄を作らない（前の形のまま）・メンバーが無ければ「分からない・グループ」");
+  assertEqual(sanitizeCandidate({ ...candidate }).workTitle, "「サンプル」MV", "保存した候補を読み直しても作品は残る");
+  assertEqual(buildSeichiCandidate({ sourceUrl: "http://x", placeName: "" }).errors?.length, 2, "URL（https）と場所の名前が無ければ文を作らない");
+}
+
 export async function runSeichiUiV441Tests() {
+  runReportTextTests();
   runNamePartsTests();
   runBasisTests();
   runHoldUserScrollTests();

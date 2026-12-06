@@ -50,6 +50,10 @@ function fakeWindow({ height = 10000 } = {}) {
     fire: (name) => (listeners.get(name) ?? []).slice().forEach((fn) => fn()),
     jump: (y) => { win.scrollY = y; win.fire("scroll"); },
     timeUp: () => timers.forEach((fn) => fn && fn()),
+    // 【v441】見張りは飛んだあと2フレーム待ってから戻す（frame() で1フレーム進める）
+    frames: [],
+    requestAnimationFrame: (fn) => win.frames.push(fn),
+    frame: () => win.frames.splice(0).forEach((fn) => fn()),
     count: (name) => (listeners.get(name) ?? []).length,
   };
   return win;
@@ -61,6 +65,8 @@ function runScrollHoldTests() {
   win.scrollY = 6783;
   holdScrollPosition(6783, { win });
   win.jump(0);
+  win.frame();
+  win.frame();
   assertEqual(win.scrollY, 6783, "触っていないのに一番上へ飛んだら、戻した位置へ合わせ直す");
   // 【v441】小さなずれ（少しずつの動き）は、利用者・ブラウザの動きかもしれないので戻さず、見張りもやめる（scrollKeepV441 のテスト）
   win.jump(6790);
