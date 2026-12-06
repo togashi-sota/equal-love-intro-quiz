@@ -9,6 +9,8 @@
 import { answerAppGuide } from "./qaAppGuide.js";
 import { answerSeichiGuide, readSeichiGuideAsk, asksOtherSeichiCandidates, readSeichiAreaFollowUp, normalizeSeichiWords } from "./qaSeichiGuide.js";
 
+// 今までの答え方が、聞かれたことに何も答えられなかった答え（「海外の聖地はいくつ？」を年齢と読み違えた、など）
+const NOTHING_INTENTS = new Set(["unknown", "memberUnknownAttribute", "droppedCondition"]);
 const WEAK_INTENTS = new Set(["unknown", "appNavigation", "memberUnknownAttribute", "droppedCondition"]);
 // おすすめの質問で置きかえてよい答え（場所の一覧・MV の場所・曲や人のまとめ）。事実を答えた答え（ライブの詳細・数など）は置きかえない
 // MV の場所（mvPlace など）・条件で探した答え（seichiReverse）は、聞かれたことに答えているので置きかえない
@@ -35,7 +37,11 @@ export function answerQaGuideRequest(rawText, base, { memberIds = [], songIds = 
   // 2) 聖地のおすすめ・推しメンの聖地・まだ行っていない聖地・ライブ会場・海外・近く
   //    「おすすめ」「行ける・行きやすい」をはっきり聞いた質問は、場所の一覧・曲や人のまとめ（聖地を聞いたことに答えていない答え）より、おすすめを優先する
   const ask = readSeichiGuideAsk(text, { memberIds, songIds });
-  if (ask && (weak || (["recommend", "unvisited"].includes(ask.kind) && SEICHI_OVERRIDABLE.test(base?.intent ?? "")))) {
+  // 近く・海外の数は、今までの答え方が何も答えられなかったとき（見つからない・条件の読み違い）だけ。今までの答え方が「海外の聖地はまだ登録されていません」などと
+  // 自分のデータで答えた答えは、そのまま残す
+  const narrowKind = ["near", "overseas"].includes(ask?.kind);
+  const useSeichi = ask && (narrowKind ? !base || NOTHING_INTENTS.has(base.intent) : weak || (["recommend", "unvisited"].includes(ask.kind) && SEICHI_OVERRIDABLE.test(base?.intent ?? "")));
+  if (useSeichi) {
     const seichi = answerSeichiGuide(text, { ask, device, random });
     // 「見つからない」は、今までの答えが答えを出していればそちらを残す
     // （「訪問をおすすめしない場所です」などの控えた答えも残す。置きかえるのは「うまく見つけられません」だけ）
