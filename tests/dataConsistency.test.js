@@ -96,4 +96,18 @@ export async function runDataConsistencyTests() {
   assertEqual([tourRange("live-nationwide-tour-2022"), tourRange("live-arena-tour-2025")], [["2022-04-03", "2022-05-21"], ["2025-02-02", "2025-07-13"]], "ライブ履歴：全国ツアー2022（公式 NEWS 4971）・ARENA TOUR 2025（公式の特設ページ）の初日〜最終日");
   const anniversaryRange = (id) => { const entry = ANNIVERSARY_EVENTS.find((event) => event.id === id); return [entry.date, entry.endDate]; };
   assertEqual([anniversaryRange("anv-2022-nationwide-tour"), anniversaryRange("anv-2025-timeless-tales")], [tourRange("live-nationwide-tour-2022"), tourRange("live-arena-tour-2025")], "周年ヒストリーとライブ履歴のツアーの期間が同じ");
+
+  // 7. 【2026-12-06 v439】周年ヒストリーの公演（category: concert）は、ライブ履歴の公演とつながる（つながる先がある）。
+  //    つながらないのは、ライブ履歴の範囲（代表的な単独ライブ・ツアー）の外のものだけ（理由つき）
+  const NOT_IN_LIVE_HISTORY = ["anv-2018-1st-anniv-event", "anv-2019-shanghai"]; // 1周年記念イベント（コンサートではない）・海外のイベント出演
+  const liveIds = new Set(LIVE_EVENTS.map((event) => event.id));
+  const unlinkedConcerts = ANNIVERSARY_EVENTS.filter((entry) => entry.category === "concert" && !NOT_IN_LIVE_HISTORY.includes(entry.id) && !liveIds.has(entry.related?.liveHistoryId)).map((entry) => entry.id);
+  assertEqual(unlinkedConcerts, [], "一元管理の点検：周年ヒストリーの公演はライブ履歴にある（初期の3公演を足した）");
+  // 8周年ツアーは、ライブ履歴は本人の指示で会場ごとのカード（IGアリーナ・横浜スタジアム）だけ。ツアーの開幕（9/6 広島）は IGアリーナのカードへつないでいる
+  const PART_OF_TOUR = ["anv-2025-8th-tour-start"];
+  const linkedDates = ANNIVERSARY_EVENTS.filter((entry) => !PART_OF_TOUR.includes(entry.id) && liveIds.has(entry.related?.liveHistoryId) && entry.category === "concert").filter((entry) => {
+    const live = LIVE_EVENTS.find((event) => event.id === entry.related.liveHistoryId);
+    return !(entry.date >= live.startDate && entry.date <= (live.endDate ?? live.startDate));
+  }).map((entry) => entry.id);
+  assertEqual(linkedDates, [], "一元管理の点検：周年ヒストリーの公演の日付が、つながるライブ履歴の期間に入る");
 }
