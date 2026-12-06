@@ -21102,6 +21102,24 @@ button.search-mode-tab:active {
   font-weight: 800;
 }
 
+/* 【2026-12-06 v439】iPhone SE（幅 320px）で「歌詞検索へ」が2行・1文字ずつに折れていた。狭い画面だけ、すき間と
+   アイコンを少し小さくして見出しを1行に収める（説明の小さい字は今までどおり折り返してよい） */
+@media (max-width: 360px) {
+  .search-mode-tab {
+    gap: 5px;
+    padding: 8px 7px;
+  }
+
+  .search-mode-tab-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .search-mode-tab-text strong {
+    white-space: nowrap;
+  }
+}
+
 /* 検索画面共通 */
 .search-screen-field {
   display: flex;
