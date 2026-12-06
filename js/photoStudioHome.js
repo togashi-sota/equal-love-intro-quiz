@@ -217,7 +217,8 @@ export async function renderPlayHome(content, api, args = {}) {
   const sources = () => [
     { id: "all", name: "すべて", works },
     ...(works.some((work) => work.favorite) ? [{ id: "fav", name: "お気に入り", works: works.filter((work) => work.favorite) }] : []),
-    ...albums.map((album) => ({ id: album.albumId, name: album.name, works: works.filter((work) => api.workInAlbum(work, album.albumId)) })).filter((item) => item.works.length > 0),
+    // 【v441 fix-photo V-03】「すべて」と同じ中身になるアルバム（全部が「その他」のときなど）は並べない（前：「すべて（54）」「その他（54）」が並んだ）
+    ...albums.map((album) => ({ id: album.albumId, name: album.name, works: works.filter((work) => api.workInAlbum(work, album.albumId)) })).filter((item) => item.works.length > 0 && item.works.length < works.length),
   ];
   const draw = () => {
     const all = sources();

@@ -3932,3 +3932,107 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+/* ---- 【v441 fix-photo】第三者 UX レビュー（review2）の直し ---- */
+/* V-02：まとめて追加の結果を、一覧を切り替えたら1行にたたむ */
+.ps-import-folded {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 12px;
+  background: #fff4f8;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.ps-import-folded-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ps-import-folded .ps-text-button {
+  flex: none;
+  white-space: nowrap;
+  min-height: 44px;
+}
+.ps-import-folded-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ps-strong, #c2255c);
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+/* V-15：「アルバムに追加」の新しいアルバムの欄。ボタンの字を折らない（狭い端末では欄の下に回る） */
+.ps-sheet-new-label {
+  margin: 10px 0 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #6b4a5a;
+}
+.ps-sheet-new {
+  flex-wrap: wrap;
+}
+.ps-sheet-new .ps-search {
+  flex: 1 1 10em;
+}
+.ps-sheet-new .ps-button {
+  flex: none;
+  white-space: nowrap;
+}
+/* V-10：年へ移動（日ごとの一覧の上・1行で横に流す） */
+.ps-year-jump {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.ps-year-jump::-webkit-scrollbar {
+  display: none;
+}
+.ps-year-jump[hidden] {
+  display: none;
+}
+.ps-year-jump-label {
+  flex: none;
+  font-size: 0.78rem;
+  color: #6b4a5a;
+}
+.ps-year-jump-item {
+  flex: none;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid #f3c6d8;
+  border-radius: 999px;
+  background: #fff;
+  color: #5a2a40;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ps-album-section {
+  scroll-margin-top: 12px;
+}
+/* V-08：写真を大きく見る画面の下。説明の文字とボタンが入りきらないときは、ボタンを下の段に回す
+   （前：390px で説明が押しつぶされ、「保存日 2026年12月7日」の「7日」に［この写真を飾る］が重なり、「大き／さ」で折れた） */
+.ps-viewer-bottom {
+  flex-wrap: wrap;
+}
+.ps-viewer-bottom .ps-viewer-info {
+  flex: 1 1 14em;
+}
+.ps-viewer-bottom .ps-viewer-actions {
+  flex: 0 1 auto;
+  margin-left: auto;
+}
+.ps-viewer-info small {
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
