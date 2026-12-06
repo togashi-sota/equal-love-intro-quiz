@@ -98,9 +98,10 @@ export function renderPhotoHome(content, api) {
     h(
       "div",
       { class: "ps-home-tools", id: "ps-top-more" },
-      api.pickInput("写真を撮る", { id: "ps-take-photo", className: "ps-home-tool", capture: "environment", icon: lineIcon(ICONS.photo), onFiles: (files) => api.startFromFiles(files) }),
-      api.storyEnabled ? h("button", { type: "button", class: "ps-home-tool", id: "ps-open-stories", onclick: () => api.push("stories", {}) }, lineIcon(ICONS.star), "ストーリー") : null,
-      h("button", { type: "button", class: "ps-home-tool", id: "ps-open-backup", onclick: () => api.push("backup", {}) }, lineIcon(ICONS.download), "バックアップ"),
+      // 【v441 fix-photo V-13】小さい3つにも、何をする所かの短い説明を付ける（前：［ストーリー］が何か分からなかった）
+      api.pickInput("写真を撮る", { id: "ps-take-photo", className: "ps-home-tool", capture: "environment", icon: lineIcon(ICONS.photo), sub: "撮ってすぐ飾る", onFiles: (files) => api.startFromFiles(files) }),
+      api.storyEnabled ? h("button", { type: "button", class: "ps-home-tool", id: "ps-open-stories", "aria-label": "推し活ストーリー（写真を並べて、1日の思い出をふり返る）", onclick: () => api.push("stories", {}) }, lineIcon(ICONS.star), h("span", { class: "ps-main-texts" }, h("b", { text: "ストーリー" }), h("small", { text: "写真で1日をふり返る" }))) : null,
+      h("button", { type: "button", class: "ps-home-tool", id: "ps-open-backup", onclick: () => api.push("backup", {}) }, lineIcon(ICONS.download), h("span", { class: "ps-main-texts" }, h("b", { text: "バックアップ" }), h("small", { text: "機種変更に備える" }))),
     ),
     api.aboutStudio(),
   );

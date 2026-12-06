@@ -4036,3 +4036,77 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
   overflow-wrap: anywhere;
   word-break: keep-all;
 }
+/* V-13：ホームの小さい3つ（写真を撮る・ストーリー・バックアップ）に短い説明。絵の下に名前と説明を縦に並べる */
+.ps-home-tools .ps-home-tool {
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 4px;
+  text-align: center;
+}
+.ps-home-tool .ps-main-texts {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  line-height: 1.3;
+}
+.ps-home-tool .ps-main-texts b {
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.ps-home-tool .ps-main-texts small {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: #6b4a5a;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+/* V-12：横向きのスマホ（高さが低い）。見出しを1行に小さくし、「写真を飾る」は写真を左・デザインの選択を右に並べる
+   （前：844×390 で画面の上半分が見出し、デザインの選択は保存のボタンの下に隠れて、スクロールしないと見えなかった） */
+@media (orientation: landscape) and (max-height: 500px) {
+  .photo-studio-screen > .list-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+    padding-top: 0;
+    min-height: 0;
+  }
+  .photo-studio-screen > .list-header .title-block {
+    margin: 0;
+    padding: 0;
+    text-align: left;
+  }
+  .photo-studio-screen > .list-header .eyebrow-chip {
+    display: none;
+  }
+  .photo-studio-screen > .list-header h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    line-height: 1.3;
+  }
+  #ps-editor.pfe {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    column-gap: 14px;
+    align-items: start;
+  }
+  #ps-editor.pfe > * {
+    grid-column: 2;
+  }
+  #ps-editor.pfe > .pfe-stage {
+    grid-column: 1;
+    grid-row: 1 / span 30;
+    position: -webkit-sticky;
+    position: sticky;
+    top: 8px;
+    min-height: 0;
+  }
+  #ps-editor .pfe-canvas {
+    max-height: 56vh;
+  }
+  .ps-save-bar {
+    padding-top: 6px;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+}
