@@ -1,22 +1,37 @@
-// 「アプリに最近追加された情報」の小さなページ（2026-12-04新設。v437 で、自動で見つけた公式の新しい情報・確認日の欄を追加）。
+// 「アプリのお知らせ」の小さなページ（2026-12-04新設「アプリに最近追加された情報」。2026-12-07 v441 で一般の利用者向けに作り直し）。
 //
-// ホームの小さな入口（#app-updates-home-link）から開くダイアログ。中身は3つに分ける（技術のログは並べない）：
-//   1. アプリに追加したもの（js/data/appUpdates.js。人が確かめて図鑑・機能に足したもの）
-//      何が増えた・変わったか（追加／変更）・どのメンバーや曲のことか・いつ公式で確かめたか・関係するページへのボタン
-//   2. 公式サイトで見つかった新しい情報（data/auto-feed.json。自動取得・人の確認前。最近見つけた作品・曲・ライブ・MV だけ）
-//   3. ＝LOVE 公式の最新情報（NEWS）へのボタンと、情報の確認日（情報源ごとに最後に取得できた日。止まっていればそう書く）
-// 各ボタンを押すと、ダイアログを閉じてから元の画面へ移る（画面の移動は main.js の openSearchTarget に任せる）。
+// ホームの小さな入口（#app-updates-home-link）から開くダイアログ。中身（上から）：
+//   0. はじめての方へ（js/data/appNews.js の APP_NEWS_WELCOME。このアプリでできることを短く）
+//   1. お知らせ（js/data/appNews.js の APP_NEWS）：「新しく何ができるようになったか」を機能の単位で。
+//      短い見出し・小さなアイコン・1行の説明。タップで詳しい説明と［その機能を開く］ボタン・登場した日。
+//      新しい4件だけを見せ、残りは［前のお知らせも見る］。まだ見ていない新しいお知らせには「NEW」の印。
+//   2. 詳しい更新の履歴（閉じた欄）：今までの「アプリに追加したもの」（js/data/appUpdates.js。版・日付・細かい追加や変更）。
+//      消さずにここに残す（聖地が数か所増えた・メンバーの活動を足した、などはこちら）
+//   3. 公式サイトで見つかった新しい情報（data/auto-feed.json。自動取得・人の確認前。閉じた欄）
+//   4. ＝LOVE 公式の最新情報（NEWS）へのボタンと、情報の確認日
+// 既読：ダイアログを開いたら、そのとき並んでいるお知らせを「見た」にする（localStorage に id だけ。写真・履歴などには触らない）。
+//   ホームの入口には、まだ見ていない新しいお知らせ（登場から30日以内）の数を小さく出す。ポップアップで勝手に開くことはしない。
+// 各ボタンを押すと、ダイアログを閉じてから元の画面へ移る（画面の移動は main.js の openSearchTarget に任せる。
+//   推しフォトスタジオ・思い出アルバムは入口の単位で js/photoStudioEntry.js の openPhotoStudio を使う）。
 // ＝LOVE 公式の NEWS とははっきり分ける（見出しの下に「公式の NEWS ではありません」と書く）。
 
 import { APP_UPDATES } from "./data/appUpdates.js";
+import { APP_NEWS, APP_NEWS_WELCOME } from "./data/appNews.js";
 import { MEMBERS } from "./data/members.js";
 import { SONGS } from "./data/songs.js";
 import { AUTO_FEED_KINDS, stateLabelOf } from "./autoFeedCore.js";
 import { AUTO_FEED_STATE, getAutoFeedSnapshot, getRecentAutoItems, getSourceFreshness, loadAutoFeedData } from "./autoFeedData.js";
 
-export const APP_UPDATES_TITLE = "アプリに最近追加された情報";
-export const APP_UPDATES_NOTE = "このアプリの図鑑・機能に増えたものです。＝LOVE 公式の NEWS ではありません。";
-export const APP_UPDATES_ADDED_HEADING = "アプリに追加したもの";
+export const APP_UPDATES_TITLE = "アプリのお知らせ";
+export const APP_UPDATES_NOTE = "このアプリの新しい機能のお知らせです。＝LOVE 公式の NEWS ではありません。";
+// 【v441】細かい更新（版ごとの追加・変更）は、お知らせの下の閉じた欄「詳しい更新の履歴」に残す
+export const APP_UPDATES_ADDED_HEADING = "詳しい更新の履歴";
+export const APP_UPDATES_HISTORY_NOTE = "図鑑の情報を足したり直したりした細かい記録です（新しい順）。";
+// 【v441】お知らせ：最初に見せる数・「NEW」の印を付ける期間・既読の記録
+export const APP_NEWS_INITIAL_COUNT = 4;
+export const APP_NEWS_NEW_DAYS = 30;
+export const APP_NEWS_SEEN_KEY = "equalLoveIntroQuiz.appNewsSeen.v1";
+const APP_NEWS_SEEN_MAX = 200;
 export const AUTO_UPDATES_HEADING = "公式サイトで見つかった新しい情報";
 export const AUTO_UPDATES_NOTE = "公式サイト・公式 YouTube から自動で見つけた、図鑑にまだ無いものです。人が確かめる前の情報です（曲は音源の準備とは別です）。";
 // 【v437 仕上げ】ダイアログを開いたときに見せる「アプリに追加したもの」の数（新しい順。残りは［前の追加も見る］で出す）
@@ -88,6 +103,155 @@ export function buildAppUpdatesList(updates, onOpenTarget) {
     list.appendChild(item);
   });
   return list;
+}
+
+// ---- 【v441】お知らせ（機能の単位） ----
+// 新しい順（同じ日はデータの順）
+export function sortAppNews(news = APP_NEWS) {
+  return news
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => b.item.date.localeCompare(a.item.date) || a.index - b.index)
+    .map(({ item }) => item);
+}
+
+// 「2026年12月7日」／月までのとき「2026年11月」
+export function formatNewsDate(item) {
+  const [year, month] = String(item.date).split("-").map(Number);
+  return item.datePrecision === "month" ? `${year}年${month}月` : formatUpdateDate(item.date);
+}
+
+// 日本時間の今日（YYYY-MM-DD）
+function jstDay(now) {
+  return new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+// 登場から APP_NEWS_NEW_DAYS 日以内か（「NEW」の印を付けてよい新しさ）
+export function isRecentNews(item, now = new Date(), days = APP_NEWS_NEW_DAYS) {
+  const today = Date.parse(`${jstDay(now)}T00:00:00Z`);
+  const date = Date.parse(`${item.date}T00:00:00Z`);
+  if (!Number.isFinite(today) || !Number.isFinite(date)) return false;
+  return date <= today && today - date <= days * 24 * 60 * 60 * 1000;
+}
+
+function defaultStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null; // 使えない設定のブラウザでも、お知らせは見られる（印が付かないだけ）
+  }
+}
+
+// 既読の記録（見たお知らせの id だけ）。壊れていたら「何も見ていない」として扱う（ほかのデータには触らない）
+export function readSeenNewsIds(storage = defaultStorage()) {
+  try {
+    const parsed = JSON.parse(storage?.getItem(APP_NEWS_SEEN_KEY) ?? "null");
+    const ids = Array.isArray(parsed?.seen) ? parsed.seen.filter((id) => typeof id === "string") : [];
+    return new Set(ids);
+  } catch {
+    return new Set();
+  }
+}
+
+export function markNewsSeen(ids, storage = defaultStorage()) {
+  if (!storage) return;
+  const seen = [...readSeenNewsIds(storage)];
+  ids.forEach((id) => {
+    if (!seen.includes(id)) seen.push(id);
+  });
+  try {
+    storage.setItem(APP_NEWS_SEEN_KEY, JSON.stringify({ v: 1, seen: seen.slice(-APP_NEWS_SEEN_MAX) }));
+  } catch {
+    // 保存できない（容量・設定）ときは何もしない。次に開いたときも「NEW」が出るだけ
+  }
+}
+
+// まだ見ていない新しいお知らせの id（新しい順）
+export function unseenNewsIds(news = APP_NEWS, { now = new Date(), storage = defaultStorage() } = {}) {
+  const seen = readSeenNewsIds(storage);
+  return sortAppNews(news)
+    .filter((item) => isRecentNews(item, now) && !seen.has(item.id))
+    .map((item) => item.id);
+}
+
+// お知らせ1件（タップで開く）。isNew：「NEW」の印。onAction(target)：［その機能を開く］
+export function buildNewsItem(item, { isNew = false, onAction, welcome = false } = {}) {
+  const details = el("details", `app-news-item${welcome ? " app-news-item--welcome" : ""}`);
+  details.dataset.newsId = item.id;
+  const summary = el("summary", "app-news-summary");
+  const icon = el("span", "app-news-icon", item.icon ?? "✨");
+  icon.setAttribute("aria-hidden", "true");
+  const text = el("span", "app-news-text");
+  const title = el("span", "app-news-title", item.title);
+  if (isNew) title.append(el("span", "app-news-new", "NEW"));
+  text.append(title, el("span", "app-news-lead", item.lead));
+  // WebKit（Safari）では summary 自体を flex にすると中の幅が縮むことがあるので、中の行を flex にする
+  const row = el("span", "app-news-row");
+  row.append(icon, text);
+  summary.append(row);
+  const body = el("div", "app-news-body");
+  if (item.date) body.append(el("p", "app-news-date", `${formatNewsDate(item)}に登場`));
+  (item.details ?? []).forEach((paragraph) => body.append(el("p", "app-news-detail", paragraph)));
+  if (item.action) {
+    const button = el("button", "app-update-link app-news-action", `${item.action.label} ›`);
+    button.type = "button";
+    button.addEventListener("click", () => onAction?.(item.action.target));
+    body.append(button);
+  }
+  details.append(summary, body);
+  return details;
+}
+
+// お知らせの一覧。新しい count 件を見せ、残りは［前のお知らせも見る（N件）］
+export function buildNewsList(news, { newIds = new Set(), onAction, count = APP_NEWS_INITIAL_COUNT } = {}) {
+  const list = el("div", "app-news-list");
+  const items = sortAppNews(news).map((item) => buildNewsItem(item, { isNew: newIds.has(item.id), onAction }));
+  list.append(...items);
+  const older = items.slice(count);
+  if (older.length === 0) return { list, collapse: () => {} };
+  const more = el("button", "app-update-link app-news-more", `前のお知らせも見る（${older.length}件）`);
+  more.type = "button";
+  more.setAttribute("aria-expanded", "false");
+  const collapse = () => {
+    older.forEach((item) => {
+      item.hidden = true;
+    });
+    more.hidden = false;
+    more.setAttribute("aria-expanded", "false");
+  };
+  more.addEventListener("click", () => {
+    older.forEach((item) => {
+      item.hidden = false;
+    });
+    more.hidden = true;
+    more.setAttribute("aria-expanded", "true");
+    older[0]?.querySelector("summary")?.focus({ preventScroll: true });
+  });
+  list.append(more);
+  collapse();
+  return { list, collapse };
+}
+
+// ホームの入口の「新着」の数（0 なら隠す）
+export function renderEntryBadge(entryButton, count) {
+  if (!entryButton) return;
+  let badge = entryButton.querySelector(".app-news-badge");
+  if (!badge) {
+    badge = el("span", "app-news-badge");
+    entryButton.append(badge);
+  }
+  badge.textContent = count > 0 ? `新着 ${count}` : "";
+  badge.hidden = count <= 0;
+  entryButton.setAttribute("aria-label", count > 0 ? `${APP_UPDATES_TITLE}（新着 ${count}件）` : APP_UPDATES_TITLE);
+}
+
+// 推しフォトスタジオ・思い出アルバムを入口の単位で開く（フォトスタジオの中の画面の作りには頼らない）
+export const PHOTO_STUDIO_NEWS_MODES = Object.freeze(["top", "album"]);
+function openPhotoStudioMode(mode) {
+  return import("./photoStudioEntry.js").then((module) => {
+    const albumReady = module.PHOTO_STUDIO_ALBUM_LINK_READY === true;
+    const safeMode = PHOTO_STUDIO_NEWS_MODES.includes(mode) && (mode !== "album" || albumReady) ? mode : "top";
+    return module.openPhotoStudio(safeMode);
+  });
 }
 
 // ---- 自動で見つけた公式の新しい情報 ----
@@ -211,13 +375,17 @@ function closeDialog(dialog) {
 }
 
 // entryButton：ホームの入口。dialog：<dialog id="app-updates-dialog">。openTarget：画面の移動（main.js の openSearchTarget）
-// 自動の欄は開くたびに作り直す（索引は起動のあとで読み終わるため）。feed はテストで差し替える
+// 自動の欄は開くたびに作り直す（索引は起動のあとで読み終わるため）。feed・news・storage・openPhotoMode はテストで差し替える
 export function initAppUpdatesPanel({
   entryButton,
   dialog,
   openTarget,
   playClickSound = null,
   updates = APP_UPDATES,
+  news = APP_NEWS,
+  welcome = APP_NEWS_WELCOME,
+  storage = defaultStorage(),
+  openPhotoMode = openPhotoStudioMode,
   feed = { getSnapshot: getAutoFeedSnapshot, load: loadAutoFeedData, recent: getRecentAutoItems, freshness: getSourceFreshness },
   now = () => new Date(),
 }) {
@@ -233,12 +401,23 @@ export function initAppUpdatesPanel({
   const note = el("p", "app-updates-note", APP_UPDATES_NOTE);
   const go = (target) => {
     closeDialog(dialog);
+    if (target?.kind === "photoStudioMode") {
+      Promise.resolve(openPhotoMode(target.mode)).catch(() => {});
+      return;
+    }
     openTarget(target);
   };
-  const addedHeading = el("h3", "app-updates-section-heading", APP_UPDATES_ADDED_HEADING);
+  // 【v441】お知らせ（開くたびに作り直す：「NEW」の印は開いたときの既読で決まる）
+  const newsBox = el("div", "app-news-box");
+  const welcomeItem = welcome ? buildNewsItem(welcome, { onAction: go, welcome: true }) : null;
+  // 【v441】詳しい更新の履歴（今までの「アプリに追加したもの」をそのまま閉じた欄に）
+  const history = el("details", "app-updates-history");
+  const historySummary = el("summary", "app-updates-history-summary");
+  historySummary.append(el("h3", "app-updates-section-heading", APP_UPDATES_ADDED_HEADING), el("span", "app-updates-history-count", `${updates.length}件`));
   const list = buildAppUpdatesList(updates, go);
   // 【v437 仕上げ】最初は新しい3件だけ（残りは［前の追加も見る］）
   const older = collapseOlderUpdates(list);
+  history.append(historySummary, el("p", "app-updates-note", APP_UPDATES_HISTORY_NOTE), list, ...(older ? [older.button] : []));
   const autoBox = el("div", "app-updates-auto-box");
   const footer = el("div", "app-updates-footer");
   const newsButton = el("button", "app-update-link app-updates-news-link", "＝LOVE 公式の最新情報（NEWS）を見る ›");
@@ -246,8 +425,14 @@ export function initAppUpdatesPanel({
   newsButton.addEventListener("click", () => go({ kind: "feature", action: { type: "click", selector: "#official-news-home-link" } }));
   const freshnessBox = el("div", "app-updates-freshness-box");
   footer.append(newsButton, freshnessBox);
-  dialog.replaceChildren(head, note, addedHeading, list, ...(older ? [older.button] : []), autoBox, footer);
+  dialog.replaceChildren(head, note, ...(welcomeItem ? [welcomeItem] : []), newsBox, history, autoBox, footer);
 
+  const renderNews = () => {
+    const newIds = new Set(unseenNewsIds(news, { now: now(), storage }));
+    const { list: newsList } = buildNewsList(news, { newIds, onAction: go });
+    newsBox.replaceChildren(newsList);
+    return newIds;
+  };
   const renderAuto = () => {
     const current = now();
     const section = buildAutoUpdatesSection(feed.recent({ now: current }), go, current);
@@ -255,12 +440,22 @@ export function initAppUpdatesPanel({
     const line = buildFreshnessLine(feed.freshness({ now: current }), current);
     freshnessBox.replaceChildren(...(line ? [line] : []));
   };
+  renderNews();
   renderAuto();
+  renderEntryBadge(entryButton, unseenNewsIds(news, { now: now(), storage }).length);
   entryButton.addEventListener("click", () => {
     playClickSound?.();
-    older?.collapse(); // 開くたびに、新しい3件だけの短い形から
+    // 開くたびに短い形から（お知らせは新しい4件・履歴は閉じて新しい3件・はじめての方へは閉じる）
+    const newIds = renderNews();
+    if (welcomeItem) welcomeItem.open = false;
+    history.open = false;
+    older?.collapse();
     renderAuto();
     openDialog(dialog);
+    dialog.scrollTop = 0;
+    // 開いたら、いま並んでいるお知らせを「見た」にする（「NEW」の印は、この1回の表示では残す）
+    if (newIds.size) markNewsSeen([...newIds], storage);
+    renderEntryBadge(entryButton, 0);
     // まだ読んでいなければ読み、読めたら欄を作り直す（読めなくても、ほかの欄はそのまま）
     if (feed.getSnapshot().state === AUTO_FEED_STATE.IDLE) Promise.resolve(feed.load()).then(renderAuto, () => {});
   });

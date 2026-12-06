@@ -743,3 +743,46 @@
   margin-top: 6px;
   font-size: 0.85rem;
 }
+
+/* 【2026-12-07 v441】メンバーのソロ公演のセットリスト（カードの中の閉じた欄） */
+.live-solo-setlist {
+  margin-top: 8px;
+  border-top: 1px dashed #ead9f7;
+}
+
+.live-solo-setlist-summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #5b3a8c;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.live-solo-setlist-section {
+  margin: 8px 0 2px;
+  color: #b3246b;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.live-solo-setlist-list {
+  margin: 0;
+  padding-left: 2.2em;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.live-solo-setlist-note {
+  color: #777;
+  font-size: 0.75rem;
+}
+
+.live-solo-setlist-source {
+  margin: 8px 0 4px;
+  color: #777;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}

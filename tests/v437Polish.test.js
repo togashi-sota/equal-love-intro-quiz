@@ -362,8 +362,14 @@ function runAppUpdatesCollapseTests() {
   const autoItems = [1, 2, 3, 4].map((n) => ({ key: `release:${n}`, kind: "release", title: `自動の作品 ${n}`, date: "2026-12-01", links: [] }));
   initAppUpdatesPanel({ entryButton: entry, dialog, openTarget: () => {}, updates, feed: { getSnapshot: () => ({ state: "ready" }), load: () => {}, recent: () => autoItems, freshness: () => [] }, now: () => new Date("2026-12-05T00:00:00Z") });
   document.body.appendChild(dialog);
+  // 【v441】今までの「アプリに追加したもの」は、閉じた欄「詳しい更新の履歴」の中へ移った。開いてから数える
+  const openHistory = () => {
+    dialog.querySelector("details.app-updates-history").open = true;
+  };
   try {
     entry.click();
+    assertEqual(dialog.querySelector("details.app-updates-history")?.open, false, "v441：詳しい更新の履歴は、最初は閉じている");
+    openHistory();
     const more = dialog.querySelector("#app-updates-more");
     const added = () => visibleItems(dialog).filter((item) => !item.closest(".app-updates-auto"));
     assertEqual(
@@ -377,6 +383,7 @@ function runAppUpdatesCollapseTests() {
     assertEqual([added().length, more.hidden, more.getAttribute("aria-expanded")], [6, true, "true"], "［前の追加も見る］で残りも出る");
     dialog.close?.();
     entry.click();
+    openHistory();
     assertEqual([added().length, dialog.querySelector("#app-updates-more")?.hidden], [3, false], "開き直すと、また新しい3件の短い形から");
   } finally {
     dialog.close?.();

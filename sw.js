@@ -565,6 +565,8 @@ const APP_SHELL_FILES = [
   "./css/appUpdates.css",
   "./js/appUpdatesPanel.js",
   "./js/data/appUpdates.js",
+  // 【2026-12-07 v441】アプリのお知らせ（機能の単位）
+  "./js/data/appNews.js",
   // 【2026-12-04 v437】自動取得の索引（データの本体 data/auto-feed.json は APP_SHELL に入れない。network-first）
   "./js/autoFeedKeys.js",
   "./js/autoFeedCore.js",

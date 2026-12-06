@@ -433,7 +433,9 @@
       </div>
       <!-- 【2026-12-04新設】アプリに最近追加された情報（js/appUpdatesPanel.js・データは js/data/appUpdates.js）。
            ＝LOVE 公式の NEWS とは別物。ホームを長くしないよう、1行の小さな文字のボタンだけ -->
-      <p class="home-app-updates-row"><button id="app-updates-home-link" class="home-app-updates-link" type="button">アプリに最近追加された情報</button></p>
+      <!-- 【2026-12-07 v441】「アプリのお知らせ」に作り直し（新しい機能を機能の単位で。細かい更新はダイアログの中の「詳しい更新の履歴」へ）。
+           まだ見ていない新しいお知らせがあるときだけ、ボタンの中に小さな「新着 N」を出す（js/appUpdatesPanel.js。ポップアップでは開かない） -->
+      <p class="home-app-updates-row"><button id="app-updates-home-link" class="home-app-updates-link" type="button"><span class="app-news-entry-label">アプリのお知らせ</span></button></p>
       <dialog id="app-updates-dialog" class="app-updates-dialog" aria-labelledby="app-updates-title"></dialog>
 
       <!-- 必要なときだけの案内（js/homeScreen.js の buildHomeDataAlert）：音源が1曲も無い／バックアップに書き込めていない。
