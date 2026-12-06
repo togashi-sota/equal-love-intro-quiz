@@ -6544,3 +6544,30 @@
 .seichi-phrase {
   display: inline-block;
 }
+
+/* 【v441 fix-photo V-14】使い方の図の中のボタンは「絵」。押せるボタンに見えないように：
+   左上に「画面の例」の札・ボタンの枠は点線・影なし・色を少し淡く（前：ピンクの［◎ 近くの聖地を探す］が本物のボタンに見えた）。
+   本物のボタンは図の下の［次へ］［近くの聖地を探す ›］だけ */
+.seichi-guide-art.is-real::before {
+  content: "画面の例";
+  display: inline-block;
+  margin: 0 0 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fff;
+  color: #6b4a7a;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.seichi-guide-art .seichi-guide-fake-button {
+  border-style: dashed;
+  box-shadow: none;
+  cursor: default;
+  pointer-events: none;
+}
+.seichi-guide-art .seichi-guide-fake-button.is-near {
+  background: #ffe3ee;
+  border-color: #e64980;
+  color: #c2255c;
+}

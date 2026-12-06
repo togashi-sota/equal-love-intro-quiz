@@ -435,7 +435,8 @@ async function runMapTests() {
     main.querySelector('[data-seichi-tab="map"]').click();
     const scope = countByScope(FX_INDEX.entries);
     assertEqual(
-      [main.querySelector("#seichi-map-scope-count")?.textContent, [...main.querySelectorAll("#seichi-scope-map .seichi-scope-chip")].map((button) => button.dataset.scope)],
+      // 【v441 fix-photo V-16】後ろにピンの無い場所の数の説明（#seichi-map-scope-nopin）が付く。ここでは前の部分だけを比べる
+      [main.querySelector("#seichi-map-scope-count")?.textContent.replace(main.querySelector("#seichi-map-scope-nopin")?.textContent ?? "", ""), [...main.querySelectorAll("#seichi-scope-map .seichi-scope-chip")].map((button) => button.dataset.scope)],
       [`地図のピン：国内 ${scope.domesticLocated}か所・海外 ${scope.overseasLocated}か所`, ["all", "domestic", "overseas"]],
       "地図：ピンの数を国内・海外に分けて出す・［すべて・国内・海外］",
     );
