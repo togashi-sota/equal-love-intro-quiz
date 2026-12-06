@@ -272,6 +272,8 @@
     import { runQaR26Tests } from "./tests/qaR26.test.js";
     // 【2026-12-05新設・R27】質問AI：答えの種類が違う続き・指す言葉（位置・そっち・〜ほう・そこ）・一覧を記録で比べる・言い方の順番が違う集合・名前だけの呼び方
     import { runQaR27Tests } from "./tests/qaR27.test.js";
+    // 【2026-12-06新設・v439】質問AI：見つけられなかったときだけ、言い換えを標準の言い方に直して1回だけ聞き直す
+    import { runQaParaphraseTests } from "./tests/qaParaphrase.test.js";
     // 【2026-12-03新設】質問AI：音声入力の「漢字とかなが混ざった曲名」
     import { runQaVoiceVariantsTests } from "./tests/qaVoiceVariants.test.js";
     // 【2026-12-03新設】質問AI：答えの画面（まず答え・詳しく見る・根拠を見る・注意を残す）
@@ -605,6 +607,7 @@
     await runQaR25Tests();
     await runQaR26Tests();
     await runQaR27Tests();
+    await runQaParaphraseTests();
     runQaVoiceVariantsTests();
     await runQaAnswerViewTests();
     await runQaVoiceInputTests();
