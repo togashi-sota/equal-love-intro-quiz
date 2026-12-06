@@ -602,6 +602,8 @@ const APP_SHELL_FILES = [
   "./js/memoryPlayer.js",
   "./css/memoryPlayer.css",
   "./js/memoryMovie.js",
+  "./js/movieLab.js",
+  "./css/movieLab.css",
   "./js/photoStudioBackup.js",
   "./js/photoStudioSamples.js",
   "./js/data/photoStudioSamples.js",

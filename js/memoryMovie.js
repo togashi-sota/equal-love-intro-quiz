@@ -393,7 +393,7 @@ export function openMemoryMovie({ items, title = "", onClose } = {}) {
     text: "▶ プレビュー",
     onclick: () => {
       const plan = currentPlan();
-      openMemoryPlayer({ items: previewItemsFromComposition(plan, options, titleInput.value.trim()), mode: "mixed", title: "思い出動画のプレビュー", idPrefix: "mm-preview", labEnabled: false });
+      openMemoryPlayer({ items: previewItemsFromComposition(plan, options, titleInput.value.trim()), mode: "mixed", title: "思い出動画のプレビュー", idPrefix: "mm-preview", labEnabled: false, resume: false });
     },
   });
   const make = el("button", {

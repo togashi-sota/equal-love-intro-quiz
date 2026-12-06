@@ -1,0 +1,167 @@
+/* 思い出ムービーの試験画面（2026-12-07 v441・試験中。js/movieLab.js が開いたときだけ読む） */
+.movie-lab {
+  align-items: stretch;
+  padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+}
+.movie-lab-panel {
+  width: 100%;
+  max-width: 640px;
+  max-height: 100%;
+  margin: 0 auto;
+  padding: 14px 14px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 16px;
+  background: #fff;
+  color: #3b2333;
+  -webkit-overflow-scrolling: touch;
+}
+.movie-lab-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.movie-lab-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.35;
+}
+.movie-lab-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 999px;
+  background: #f4e6ee;
+  color: #3b2333;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+.movie-lab-panel h3 {
+  margin: 18px 0 6px;
+  font-size: 0.95rem;
+}
+.movie-lab-lead,
+.movie-lab-note {
+  margin: 6px 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: #6b4a5e;
+}
+.movie-lab-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+.movie-lab-table th,
+.movie-lab-table td {
+  padding: 5px 4px;
+  border-bottom: 1px solid #f0dde7;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.movie-lab-mark {
+  width: 1.6em;
+  font-weight: 800;
+  text-align: center !important;
+}
+.movie-lab-mark.is-yes {
+  color: #1f8a4c;
+}
+.movie-lab-mark.is-no {
+  color: #c92a2a;
+}
+.movie-lab-mark.is-info {
+  color: #8a7a84;
+}
+.movie-lab-tests {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 8px;
+}
+.movie-lab-test {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid #f0c4d8;
+  border-radius: 12px;
+  background: #fff5fa;
+  color: #3b2333;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.movie-lab-test b {
+  font-size: 0.9rem;
+}
+.movie-lab-test small {
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: #7a5a6c;
+}
+.movie-lab-test:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.movie-lab-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.movie-lab-actions [hidden] {
+  display: none;
+}
+.movie-lab-status {
+  margin: 10px 0 4px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.movie-lab-status.is-ok {
+  color: #1f6f43;
+}
+.movie-lab-status.is-error {
+  color: #b02a37;
+}
+.movie-lab-preview {
+  display: block;
+  width: min(100%, 240px);
+  max-height: 46vh;
+  margin: 6px auto;
+  border-radius: 10px;
+  background: #1a0b24;
+}
+.movie-lab-log,
+.movie-lab-checklist {
+  margin: 0;
+  padding-left: 1.3em;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.movie-lab-log li,
+.movie-lab-checklist li {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.movie-lab-checklist label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  min-height: 32px;
+}
+.movie-lab-checklist input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+}
+.movie-lab-copied {
+  font-size: 0.78rem;
+  color: #1f6f43;
+}
