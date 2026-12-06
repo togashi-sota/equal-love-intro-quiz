@@ -5,6 +5,8 @@
 // 必ず「確認できた範囲で」「調査済み○公演では」を付けた文にする（文はこのファイルの関数で一か所にまとめる）。
 // ファンの資料にしか無い行（referenceOnly）と、曲順を確定できなかった公演は、計算に一切使わない。
 import { SETLIST_PERFORMANCES, LIVE_VIDEO_PRODUCTS } from "./data/setlists.js";
+import { MEMBER_ACTIVITIES } from "./data/memberActivities.js";
+import { MEMBERS } from "./data/members.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -277,4 +279,26 @@ export function findNextAnnouncedLive(liveEvents, today) {
 export function setlistButtonLabel(performance) {
   const day = performance.dayLabel ? ` ${performance.dayLabel}` : "";
   return performance.completeness === "full" ? `セットリスト${day}` : `披露を確認できた曲${day}`;
+}
+
+// 【2026-12-06 v439】メンバーのソロ公演（グループの公演とは別）。記録は個人の活動（memberActivities.js）の
+// soloConcert のある1件だけで、ここではそれを読んでライブのページ用の形にする（liveHistory.js には書かない＝二重にしない）。
+// 開催日の新しい順。今日より後の公演は upcoming: true（「開催予定」と出す）。
+export function listMemberSoloConcerts({ activities = MEMBER_ACTIVITIES, members = MEMBERS, today = null } = {}) {
+  const memberName = new Map(members.map((member) => [member.id, member.name]));
+  return activities
+    .filter((activity) => activity?.soloConcert && typeof activity.startDate === "string")
+    .map((activity) => ({
+      activityId: activity.id,
+      memberId: activity.memberId,
+      memberName: memberName.get(activity.memberId) ?? null,
+      title: activity.title,
+      date: activity.startDate,
+      endDate: activity.endDate ?? activity.startDate,
+      venue: activity.soloConcert.venue ?? null,
+      city: activity.soloConcert.city ?? null,
+      url: activity.url ?? null,
+      upcoming: typeof today === "string" && activity.startDate > today,
+    }))
+    .sort((a, b) => b.date.localeCompare(a.date));
 }

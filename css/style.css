@@ -11527,6 +11527,17 @@ body[data-screen="liveCallModePlayer"] .game-frame {
   background: #f3e3ef;
 }
 
+/* メンバーのソロ公演（グループの公演と区別する札。2026-12-06 v439） */
+.live-event-tag.is-member-solo {
+  color: #5b3f8f;
+  background: #ece5f8;
+}
+
+.live-event-tag.is-member-name {
+  color: #4a4a4a;
+  background: #eeeeee;
+}
+
 /* 映像商品化されている公演を一目で分かるようにするタグ（2026-08-23追加） */
 .live-event-tag.is-video-available {
   color: #1f7a4d;

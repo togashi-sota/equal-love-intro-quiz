@@ -399,6 +399,7 @@ export const ANNIVERSARY_EVENTS = [
     "highlight": true,
     "status": "held",
     "related": {
+      "liveHistoryId": "live-1st-concert",
       "setlistIds": [
         "perf-1st-concert-2019"
       ]
@@ -472,7 +473,9 @@ export const ANNIVERSARY_EVENTS = [
     "category": "concert",
     "highlight": false,
     "status": "held",
-    "related": {},
+    "related": {
+      "liveHistoryId": "live-first-tour-2019"
+    },
     "confidence": "確認済み",
     "sources": [
       {
@@ -608,7 +611,9 @@ export const ANNIVERSARY_EVENTS = [
     "category": "concert",
     "highlight": false,
     "status": "held",
-    "related": {},
+    "related": {
+      "liveHistoryId": "live-winter-tour-866"
+    },
     "confidence": "確認済み",
     "sources": [
       {
@@ -972,13 +977,13 @@ export const ANNIVERSARY_EVENTS = [
   {
     "id": "anv-2022-nationwide-tour",
     "date": "2022-04-03",
-    "endDate": null,
+    "endDate": "2022-05-21",
     "period": 5,
     "periodByConcert": 5,
     "periodByDebut": 5,
     "concertOfPeriod": null,
     "title": "全国ツアー2022「どう考えても、君ってイコラブのこと好きじゃん」",
-    "description": "苫小牧市民会館を初日に全国10都市を回ったツアー。",
+    "description": "4/3 苫小牧市民会館を初日に全国10都市を回り、5/21 那覇文化芸術劇場なはーとでファイナルを迎えたツアー。",
     "category": "concert",
     "highlight": false,
     "status": "held",
