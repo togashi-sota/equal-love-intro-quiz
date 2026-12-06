@@ -1899,7 +1899,7 @@ body.has-mini-player .ps-save-bar {
   display: block;
   align-self: center;
   max-width: 100%;
-  max-height: min(30vh, 260px);
+  max-height: min(40vh, 340px); /* 【v438 本人の確認 2】保存した作品を大きく */
   border-radius: 12px;
   box-shadow: 0 8px 20px -14px rgba(60, 20, 50, 0.6);
   object-fit: contain;
@@ -1933,7 +1933,7 @@ body.has-mini-player .ps-save-bar {
 }
 @media (max-height: 600px) {
   .ps-saved-thumb {
-    max-height: 22vh;
+    max-height: 30vh;
   }
 }
 @media (min-width: 900px) {
@@ -2430,4 +2430,15 @@ body.has-mini-player .ps-select-bar {
 .ps-album-groups > .pfe-seg-button {
   flex: none;
   white-space: nowrap;
+}
+
+/* 【v438 本人の確認 2】保存完了の細かい説明は［くわしく］の中（ふだんは閉じる） */
+.ps-saved-more summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-primary-dark, #c2185b);
+}
+.ps-saved-more .ps-saved-explain {
+  margin-top: 6px;
 }

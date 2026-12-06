@@ -986,8 +986,9 @@ function showSavedSheet(session) {
     h(
       "div",
       { class: "ps-confirm ps-saved-sheet" },
-      h("p", { class: "ps-saved-title", id: "ps-saved-title" }, h("span", { class: "ps-saved-check", "aria-hidden": "true", text: "✓" }), "保存しました"),
-      h("p", { class: "ps-saved-where", id: "ps-saved-where", text: `思い出アルバム${albumPhrase(session.albumId, session.albumName ?? "アルバム")}に入りました（このアプリの中）。${session.albumId === "other" ? "ライブ・グッズなどの分け方は、あとで［タイトル・メモを入れる］から変えられます。" : ""}${session.reusedPhotos > 0 ? "同じ写真はすでにあったので、写真は1枚分だけ持っています。" : ""}` }),
+      h("p", { class: "ps-saved-title", id: "ps-saved-title" }, h("span", { class: "ps-saved-check", "aria-hidden": "true", text: "✓" }), "保存しました！"),
+      // 【v438 本人の確認 2】完了の文は短く（「保存しました！」「思い出アルバムに追加されました」＋大きな作品の絵）。細かい説明は［くわしく］の中へ
+      h("p", { class: "ps-saved-where", id: "ps-saved-where", text: `思い出アルバム${albumPhrase(session.albumId, session.albumName ?? "アルバム")}に追加されました` }),
       thumbUrl ? h("img", { class: "ps-saved-thumb", id: "ps-saved-thumb", src: thumbUrl, alt: "保存した作品", decoding: "async" }) : null,
       h(
         "div",
@@ -1006,7 +1007,12 @@ function showSavedSheet(session) {
         } }),
         h("button", { type: "button", class: "ps-text-button", id: "ps-saved-home", text: returnLabel(), onclick: () => leaveToHomeOrCaller() }),
       ),
-      h("p", { class: "ps-note ps-saved-explain", id: "ps-saved-explain", text: "アルバムの中の作品は、この端末のこのアプリだけで見られます。スマホの写真アプリにはまだ入っていません（入れたいときは［スマホの写真にも保存］）。機種変更に備えるときは、トップの「バックアップ」でファイルにします。" }),
+      h(
+        "details",
+        { class: "ps-saved-more", id: "ps-saved-more" },
+        h("summary", { text: "くわしく（保存した場所）" }),
+        h("p", { class: "ps-note ps-saved-explain", id: "ps-saved-explain", text: `このアプリの中に保存しました。アルバムの作品は、この端末のこのアプリだけで見られます。スマホの写真アプリにはまだ入っていません（入れたいときは［スマホの写真にも保存］）。機種変更に備えるときは、トップの「バックアップ」でファイルにします。${session.albumId === "other" ? "「その他」は、ライブ・グッズなどに分けていない写真の置き場です。あとで［タイトル・メモを入れる］から変えられます。" : ""}${session.reusedPhotos > 0 ? "同じ写真はすでにあったので、写真は1枚分だけ持っています。" : ""}` }),
+      ),
     ),
   );
   layer.cleanup = () => {

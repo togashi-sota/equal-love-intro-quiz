@@ -216,7 +216,7 @@ async function runSaveFlowTests() {
     q("#ps-save-album").click();
     q("#ps-save-album").click();
     await waitFor(() => q("#ps-saved"));
-    assertEqual([(await store.listWorks()).length, Boolean(q("#ps-saved-thumb")), q("#ps-saved-where")?.textContent.includes("このアプリの中")], [1, true, true], "連続で押しても1件・完了の欄に作品の絵と保存先");
+    assertEqual([(await store.listWorks()).length, Boolean(q("#ps-saved-thumb")), q("#ps-saved-explain")?.textContent.includes("このアプリの中")], [1, true, true], "連続で押しても1件・完了の欄に作品の絵と保存先");
     assertEqual(q("#ps-saved-home")?.textContent, "質問AIに戻る", "質問AI から来たときは「質問AIに戻る」");
     q("#ps-saved-home").click();
     assertEqual([screens.at(-1), getPhotoStudioUiStateForTest().stack.length], ["qa", 0], "［質問AIに戻る］で呼んだ画面へ");
