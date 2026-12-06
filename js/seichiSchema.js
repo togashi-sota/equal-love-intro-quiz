@@ -125,7 +125,9 @@ export const SEICHI_CLOSED_STATES = [null, "closed", "moved"];
 export const SEICHI_CLOSED_LABELS = { closed: "閉店・閉館しています", moved: "移転しています" };
 
 // 登場の種類（作品・投稿の種類）
-export const SEICHI_KINDS = ["mv", "youtube", "tv", "drama", "radio", "sns", "live", "event", "magazine", "ad", "collab", "exhibition"];
+// 【v441】photobook（写真集・グラビアの撮影地）を足した（本人の追加指示 2026-12-07b：写真集の撮影地もファン調査の推定で載せる）。
+//   雑誌（magazine）は取材・訪問の記事（v437 の決まり）なので、写真集の撮影地は別の種類にした。区分は MV撮影地（mv）に入れる
+export const SEICHI_KINDS = ["mv", "youtube", "tv", "drama", "radio", "sns", "live", "event", "magazine", "ad", "collab", "exhibition", "photobook"];
 export const SEICHI_KIND_LABELS = {
   mv: "MV",
   youtube: "YouTube",
@@ -139,6 +141,7 @@ export const SEICHI_KIND_LABELS = {
   ad: "広告",
   collab: "コラボ",
   exhibition: "展示",
+  photobook: "写真集",
 };
 
 // SNS の投稿の場所（本文・写真は写さない。URL・投稿者・日付・見られたかだけ）
@@ -154,7 +157,7 @@ export const SEICHI_SECTIONS = [
 //   どれも取材・訪問の記事（SUUMOタウン・つなぐ旅・ゴルフの連載・上海ディズニーの取材）で、撮影地ではないため（海外の検証役の指摘 VERIFY.md 8-7）。
 //   本人の指示（REQUEST_ADDENDUM_1）は6つの区分の名前だけで、種類の振り分けは取りまとめ役が決めたもの
 // 【v438 CONTRACTS E1】excludeEvidence：この根拠の種類の登場は、その区分に入れない（撮影協力の欄に名前があるだけ・取材記事で訪れただけの場所を「MV撮影地」と断定しない）
-  { id: "mv", label: "MV撮影地", kinds: ["mv", "ad", "drama"], categories: [], excludeEvidence: ["credit-only", "interview"] },
+  { id: "mv", label: "MV撮影地", kinds: ["mv", "ad", "drama", "photobook"], categories: [], excludeEvidence: ["credit-only", "interview"] },
   { id: "media", label: "番組・YouTubeロケ地", kinds: ["tv", "youtube", "radio"], categories: [] },
   { id: "sns", label: "本人SNS・訪問地", kinds: ["sns", "magazine"], categories: [] },
   { id: "food", label: "飲食店・観光地", kinds: [], categories: ["restaurant", "cafe", "shop", "sightseeing", "onsen"] },
@@ -208,7 +211,7 @@ export function appearanceEvidenceLabel(appearance) {
 
 // その登場を「撮影地」と言ってよいか（MV・番組などの種類で、撮影協力だけ・取材の訪問だけでない）
 export function isFilmingAppearance(appearance) {
-  if (!appearance || !["mv", "ad", "drama", "youtube", "tv"].includes(appearance.kind)) return false;
+  if (!appearance || !["mv", "ad", "drama", "youtube", "tv", "photobook"].includes(appearance.kind)) return false;
   return !SEICHI_NOT_FILMING_EVIDENCE.includes(appearance.evidenceKind);
 }
 

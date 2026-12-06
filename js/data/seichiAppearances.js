@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 440 件（youtube 99・live 90・mv 85・event 61・tv 32・collab 30・magazine 17・exhibition 9・radio 7・sns 7・ad 3）
+// 【件数】登場 624 件（event 132・youtube 118・mv 97・live 93・tv 89・collab 36・magazine 17・photobook 16・exhibition 9・radio 7・sns 7・ad 3）
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 ファン調査・公式情報の聖地（調査 A〜D と fan-research-1/2。判断と理由 C:/EqualLove-ai-lab/v441/seichi-sns/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 掲載基準の見直し：私的な外出の近況投稿（移動履歴の収集に当たる）を外す。公開作品（本人の YouTube の回など）は残す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 R-18 私的な場所の見直し（家族・宿泊・日常の行きつけ・私的な旅行・地元の生活圏））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 SNS：取材記事・取材レポートの登場の根拠の種類を interview に（撮影地にしない決まり））。既存の spotId・appearanceId は変えていない。
@@ -12364,5 +12365,5933 @@ export const SEICHI_APPEARANCES = [
       "platform": "x",
       "accessible": true
     }
+  },
+  {
+    "appearanceId": "mamiana-park--fr1-0002",
+    "spotId": "mamiana-park",
+    "kind": "photobook",
+    "title": "大谷映美里 1st写真集『好きな人』（集英社）自宅デート編",
+    "date": "2021",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "自宅デート編のブランコ・ベンチ・遊具のカット（公式のオフショット 2021-02-05）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が同じ公園を挙げ、遊具の形が一致するとしている",
+    "sources": [
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その13」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12650723514.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（好きな人 撮影地）",
+        "url": "https://miruwz7.blog.jp/archives/21027344.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "港区 狸穴公園",
+        "url": "https://www.city.minato.tokyo.jp/shisetsu/koen/azabu/01.html",
+        "kind": "facility"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "nakayoshi-shokudo--fr1-0005",
+    "spotId": "nakayoshi-shokudo",
+    "kind": "photobook",
+    "title": "大谷映美里 1st写真集『好きな人』（集英社）南の島デート編",
+    "date": "2021",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ソーキそばを食べる場面（写真集の公式 SNS の動画）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "2つのファンのブログが一致（どちらも公式の動画が根拠）",
+    "sources": [
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その13」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12650723514.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（好きな人 撮影地）",
+        "url": "https://miruwz7.blog.jp/archives/21027344.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "bayside-geihinkan-veranda--fr1-0008",
+    "spotId": "bayside-geihinkan-veranda",
+    "kind": "mv",
+    "title": "＝LOVE「木漏れ日メゾフォルテ」MV（19th シングル c/w・音嶋莉沙と瀧脇笙古のWセンター）",
+    "date": "2025",
+    "datePrecision": "year",
+    "songIds": [
+      "komorebi-mezzoforte"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "カフェを舞台にしたドラマとダンスの場面（式場の建物）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が別々に同じ式場を挙げる。前回の調査では『結婚式場の説（C）』としていた",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「木漏れ日メゾフォルテ」MVロケ地",
+        "url": "https://miruwz7.blog.jp/archives/28557908.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その41」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12935851679.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "＝LOVE「木漏れ日メゾフォルテ」歌割（ロケ地の記載あり）",
+        "url": "https://ameblo.jp/tanmen2021/entry-12934064012.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "音楽ナタリー（MV 公開・Wセンター）",
+        "url": "https://natalie.mu/music/news/642048",
+        "kind": "press"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "artgrace-wedding-chateau-omiya--fr1-0009",
+    "spotId": "artgrace-wedding-chateau-omiya",
+    "kind": "mv",
+    "title": "＝LOVE「お姫様の作り方」MV（20th シングル c/w・齋藤樹愛羅センター）",
+    "date": "2026",
+    "datePrecision": "year",
+    "songIds": [
+      "ohimesama-no-tsukurikata"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "お姫様の部屋・邸宅の場面（MV 3:50 ごろの部屋をファンが会場写真と照合）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが会場写真と照合、別のファンの投稿も同じ会場を挙げる。前回は『結婚式場の説（C、未取得）』",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「お姫様の作り方」MVロケ地",
+        "url": "https://miruwz7.blog.jp/archives/29781339.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "イコラブ＠プレス「お姫様の作り方」MV ロケ地",
+        "url": "https://equallove-2017.blog.jp/archives/40246502.html",
+        "kind": "matome"
+      },
+      {
+        "label": "おしたび（スポットのデータベース）",
+        "url": "https://oshitabi.net/spots/f43iqntNs5cESkWf72am",
+        "kind": "fan-site"
+      },
+      {
+        "label": "音楽ナタリー（MV 公開・センター齋藤樹愛羅）",
+        "url": "https://natalie.mu/music/news/666422",
+        "kind": "press"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "yotsukaido-bunka-center--fr1-0010",
+    "spotId": "yotsukaido-bunka-center",
+    "kind": "mv",
+    "title": "＝LOVE「誰にもバレずに」MV（16th シングル c/w）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [
+      "darenimo-barezuni"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "劇場（ホール）の場面。佐々木舞香・瀧脇笙古の2人の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "はやぶさのブログと、ロケ地ブログ作者の X の投稿（mqa.jp が引用）の2系統が一致。森の場面は未特定。前回は『市の文化センターの説（C、未取得）』",
+    "sources": [
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その37」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "mqa.jp「誰にもバレずに」ロケ地",
+        "url": "https://mqa.jp/love-darenimobarezuni-filminglocation-where/",
+        "kind": "fan-site"
+      },
+      {
+        "label": "おしたび",
+        "url": "https://oshitabi.net/spots/q0HR1tgYlZgt8TbWuXky",
+        "kind": "fan-site"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "florist-fujimi--fr1-0011",
+    "spotId": "florist-fujimi",
+    "kind": "mv",
+    "title": "＝LOVE「呪って呪って」MV（16th シングル）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [
+      "norotte-norotte"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "花屋の店先の音嶋莉沙の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が一致。同じ MV の明神湯（既存）から近い",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「呪って呪って」MVロケ地",
+        "url": "https://miruwz7.blog.jp/archives/23388975.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その37」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "spbs-honten--fr1-0019",
+    "spotId": "spbs-honten",
+    "kind": "mv",
+    "title": "＝LOVE「この空がトリガー」MV（13th シングル）",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [
+      "kono-sora-ga-trigger"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "書店で働く音嶋莉沙の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が別々に一致（看板・店構え）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「この空がトリガー」MVロケ地",
+        "url": "https://miruwz7.blog.jp/archives/20794308.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その28」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12786543615.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "おしたび（SPBS本店）",
+        "url": "https://oshitabi.net/spots/vbW73nc3rtvJysKb4lE5",
+        "kind": "fan-site"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "ladybugs-flower-shop--fr1-0020",
+    "spotId": "ladybugs-flower-shop",
+    "kind": "mv",
+    "title": "＝LOVE「この空がトリガー」MV（13th シングル）",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [
+      "kono-sora-ga-trigger"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "花屋で働く大場花菜の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「この空がトリガー」MVロケ地",
+        "url": "https://miruwz7.blog.jp/archives/20794308.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その28」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12786543615.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "hachiman-bashi-yoyogi--fr1-0021",
+    "spotId": "hachiman-bashi-yoyogi",
+    "kind": "mv",
+    "title": "＝LOVE「この空がトリガー」MV（13th シングル）",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [
+      "kono-sora-ga-trigger"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "佐々木舞香が走り去る場面の橋",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「この空がトリガー」MVロケ地",
+        "url": "https://miruwz7.blog.jp/archives/20794308.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その28」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12786543615.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "miraikan-taimei--fr1-0023",
+    "spotId": "miraikan-taimei",
+    "kind": "mv",
+    "title": "＝LOVE「この空がトリガー」MV（13th シングル）",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [
+      "kono-sora-ga-trigger"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "学校の屋上・教室の場面、齋藤樹愛羅が髪を切る場面（グループの場面）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が一致（屋上の形）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「この空がトリガー」MVロケ地",
+        "url": "https://miruwz7.blog.jp/archives/20794308.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その28」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12786543615.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "おしたび（みらい館大明）",
+        "url": "https://oshitabi.net/spots/bi8WPpmP1eYhCLKjSOgQ",
+        "kind": "fan-site"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "asakusa-kaminarimon-nakamise--fr1-0025",
+    "spotId": "asakusa-kaminarimon-nakamise",
+    "kind": "photobook",
+    "title": "＝LOVE 5th Anniversary BOOK『STORYs』（メンバー別の撮影）",
+    "date": "2022",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "音嶋莉沙のページの写真（既存の場所に関連を足す）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が一致（音嶋莉沙のソロ企画『浅草デート日和』の撮影地）",
+    "sources": [
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その23」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12763337103.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？「＝LOVE 5th Anniversary BOOK｢STORYs｣」",
+        "url": "https://miruwz7.blog.jp/archives/27941389.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "kissa-kishido-yotsuya--fr1-0026",
+    "spotId": "kissa-kishido-yotsuya",
+    "kind": "photobook",
+    "title": "＝LOVE 5th Anniversary BOOK『STORYs』（メンバー別の撮影）",
+    "date": "2022",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "大場花菜のページの写真",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が一致（大場花菜のソロ企画『レトロな純喫茶にて』）。今の営業は要確認",
+    "sources": [
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その23」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12763337103.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？「＝LOVE 5th Anniversary BOOK｢STORYs｣」",
+        "url": "https://miruwz7.blog.jp/archives/27941389.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "bar-tambi-ebisu--fr1-0027",
+    "spotId": "bar-tambi-ebisu",
+    "kind": "photobook",
+    "title": "＝LOVE 5th Anniversary BOOK『STORYs』（メンバー別の撮影）",
+    "date": "2022",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "大谷映美里のページの写真",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が一致（大谷映美里のソロ企画『大人の嗜みはBARから』）。今の営業は要確認",
+    "sources": [
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その23」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12763337103.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？「＝LOVE 5th Anniversary BOOK｢STORYs｣」",
+        "url": "https://miruwz7.blog.jp/archives/27941389.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "shibuya-bowling--fr1-0029",
+    "spotId": "shibuya-bowling",
+    "kind": "event",
+    "title": "＝LOVE 21st シングル『恋、はじめました。』Type A・B 特典映像『齋藤樹愛羅presents 東京プレミアムツアー』",
+    "date": "2026",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=6TDaGcSbm9M",
+    "timeSeconds": null,
+    "scene": "ボウリングの場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが特典映像の画面と施設を照合（1件）。公式の YouTube EDIT あり",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「齋藤樹愛羅presents 東京プレミアムツアー」",
+        "url": "https://miruwz7.blog.jp/archives/30759427.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube（特典映像の YouTube EDIT）",
+        "url": "https://www.youtube.com/watch?v=6TDaGcSbm9M",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "tokyo-heliport--fr1-0030",
+    "spotId": "tokyo-heliport",
+    "kind": "event",
+    "title": "＝LOVE 21st シングル『恋、はじめました。』Type A・B 特典映像『齋藤樹愛羅presents 東京プレミアムツアー』",
+    "date": "2026",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=6TDaGcSbm9M",
+    "timeSeconds": null,
+    "scene": "ヘリコプター遊覧の出発地の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが特典映像の画面と施設を照合（1件）。公式の YouTube EDIT あり",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「齋藤樹愛羅presents 東京プレミアムツアー」",
+        "url": "https://miruwz7.blog.jp/archives/30759427.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube（特典映像の YouTube EDIT）",
+        "url": "https://www.youtube.com/watch?v=6TDaGcSbm9M",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "symphony-cruise-hinode--fr1-0031",
+    "spotId": "symphony-cruise-hinode",
+    "kind": "event",
+    "title": "＝LOVE 21st シングル『恋、はじめました。』Type A・B 特典映像『齋藤樹愛羅presents 東京プレミアムツアー』",
+    "date": "2026",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=6TDaGcSbm9M",
+    "timeSeconds": null,
+    "scene": "レストラン船のクルーズの場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが特典映像の画面と施設を照合（1件）。公式の YouTube EDIT あり",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「齋藤樹愛羅presents 東京プレミアムツアー」",
+        "url": "https://miruwz7.blog.jp/archives/30759427.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube（特典映像の YouTube EDIT）",
+        "url": "https://www.youtube.com/watch?v=6TDaGcSbm9M",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "tokyo-tower--fr1-0032",
+    "spotId": "tokyo-tower",
+    "kind": "event",
+    "title": "＝LOVE 21st シングル『恋、はじめました。』Type A・B 特典映像『齋藤樹愛羅presents 東京プレミアムツアー』",
+    "date": "2026",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=6TDaGcSbm9M",
+    "timeSeconds": null,
+    "scene": "ツアーの立ち寄り先（既存の場所に関連を足す）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「齋藤樹愛羅presents 東京プレミアムツアー」",
+        "url": "https://miruwz7.blog.jp/archives/30759427.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube（特典映像の YouTube EDIT）",
+        "url": "https://www.youtube.com/watch?v=6TDaGcSbm9M",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "sapporo-jogai-ichiba--fr1-0033",
+    "spotId": "sapporo-jogai-ichiba",
+    "kind": "event",
+    "title": "＝LOVE 13th シングル『この空がトリガー』特典映像『イコラブ社員旅行 in 北海道』",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "saito-kiara",
+      "sasaki-maika",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "市場を歩く場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と店・施設を照合",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「13th 特典 イコラブ社員旅行 in 北海道」",
+        "url": "https://miruwz7.blog.jp/archives/25196601.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "sapporo-jogai-ichiba--fr1-0034",
+    "spotId": "sapporo-jogai-ichiba",
+    "kind": "event",
+    "title": "＝LOVE 13th シングル『この空がトリガー』特典映像『イコラブ社員旅行 in 北海道』",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "saito-kiara",
+      "sasaki-maika",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "海鮮丼を食べる場面（メンバーごとの注文がブログに書かれている）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と店・施設を照合",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「13th 特典 イコラブ社員旅行 in 北海道」",
+        "url": "https://miruwz7.blog.jp/archives/25196601.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "sapporo-hitsujigaoka--fr1-0035",
+    "spotId": "sapporo-hitsujigaoka",
+    "kind": "event",
+    "title": "＝LOVE 13th シングル『この空がトリガー』特典映像『イコラブ社員旅行 in 北海道』",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "saito-kiara",
+      "sasaki-maika",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "展望台の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と店・施設を照合",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「13th 特典 イコラブ社員旅行 in 北海道」",
+        "url": "https://miruwz7.blog.jp/archives/25196601.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "fushimi-inari-sapporo--fr1-0036",
+    "spotId": "fushimi-inari-sapporo",
+    "kind": "event",
+    "title": "＝LOVE 13th シングル『この空がトリガー』特典映像『イコラブ社員旅行 in 北海道』",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "saito-kiara",
+      "sasaki-maika",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "神社の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と店・施設を照合",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「13th 特典 イコラブ社員旅行 in 北海道」",
+        "url": "https://miruwz7.blog.jp/archives/25196601.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "shiroi-koibito-park--fr1-0037",
+    "spotId": "shiroi-koibito-park",
+    "kind": "event",
+    "title": "＝LOVE 13th シングル『この空がトリガー』特典映像『イコラブ社員旅行 in 北海道』",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "saito-kiara",
+      "sasaki-maika",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "見学・体験の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と店・施設を照合",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「13th 特典 イコラブ社員旅行 in 北海道」",
+        "url": "https://miruwz7.blog.jp/archives/25196601.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "okami-soup-sapporo--fr1-0038",
+    "spotId": "okami-soup-sapporo",
+    "kind": "event",
+    "title": "＝LOVE 13th シングル『この空がトリガー』特典映像『イコラブ社員旅行 in 北海道』",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "saito-kiara",
+      "sasaki-maika",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "スープカレーを食べる場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と店・施設を照合",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「13th 特典 イコラブ社員旅行 in 北海道」",
+        "url": "https://miruwz7.blog.jp/archives/25196601.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "rojiura-cafe-sapporo--fr1-0039",
+    "spotId": "rojiura-cafe-sapporo",
+    "kind": "event",
+    "title": "＝LOVE 13th シングル『この空がトリガー』特典映像『イコラブ社員旅行 in 北海道』",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "saito-kiara",
+      "sasaki-maika",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "カフェの場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と店・施設を照合",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「13th 特典 イコラブ社員旅行 in 北海道」",
+        "url": "https://miruwz7.blog.jp/archives/25196601.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "kawagoe-kanetsuki-dori--fr1-0041",
+    "spotId": "kawagoe-kanetsuki-dori",
+    "kind": "event",
+    "title": "＝LOVE 17th シングル『絶対アイドル辞めないで』特典映像『イコラブ社員旅行 in 埼玉 〜川越・大正ロマン編、西武園・昭和レトロ編』",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "川越の街を歩く場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と照合",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「17th 特典 イコラブ社員旅行 in 埼玉」",
+        "url": "https://miruwz7.blog.jp/archives/25196885.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "kawagoe-kashiya-yokocho--fr1-0042",
+    "spotId": "kawagoe-kashiya-yokocho",
+    "kind": "event",
+    "title": "＝LOVE 17th シングル『絶対アイドル辞めないで』特典映像『イコラブ社員旅行 in 埼玉 〜川越・大正ロマン編、西武園・昭和レトロ編』",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "駄菓子・菓子店を回る場面（ブログは駄菓子江戸屋・菓匠右門などの店を挙げる）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と照合",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「17th 特典 イコラブ社員旅行 in 埼玉」",
+        "url": "https://miruwz7.blog.jp/archives/25196885.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "rika-wafuku-kawagoe--fr1-0043",
+    "spotId": "rika-wafuku-kawagoe",
+    "kind": "event",
+    "title": "＝LOVE 17th シングル『絶対アイドル辞めないで』特典映像『イコラブ社員旅行 in 埼玉 〜川越・大正ロマン編、西武園・昭和レトロ編』",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "着物に着替える場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と照合",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「17th 特典 イコラブ社員旅行 in 埼玉」",
+        "url": "https://miruwz7.blog.jp/archives/25196885.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "seibuen-yuenchi--fr1-0044",
+    "spotId": "seibuen-yuenchi",
+    "kind": "event",
+    "title": "＝LOVE 17th シングル『絶対アイドル辞めないで』特典映像『イコラブ社員旅行 in 埼玉 〜川越・大正ロマン編、西武園・昭和レトロ編』",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "昭和レトロの街並みのエリアの場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と照合",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「17th 特典 イコラブ社員旅行 in 埼玉」",
+        "url": "https://miruwz7.blog.jp/archives/25196885.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "seibuen-yuenchi--fr1-0045",
+    "spotId": "seibuen-yuenchi",
+    "kind": "mv",
+    "title": "＝LOVE「夏祭り恋慕う」MV（9th シングル c/w）",
+    "date": "2021",
+    "datePrecision": "year",
+    "songIds": [
+      "natsumatsuri-koishitau"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "花火の場面と、隣の西武園競輪場の駐車場のダンスの場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのブログ1件（＋それを元にしたデータベース）。所澤神明社（既存）と同じ MV",
+    "sources": [
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その19」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12693966708.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "おしたび（西武園ゆうえんち）",
+        "url": "https://oshitabi.net/spots/tyN3U8wGnpAxfAf0SWEX",
+        "kind": "fan-site"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "miyajima-itsukushima--fr1-0046",
+    "spotId": "miyajima-itsukushima",
+    "kind": "event",
+    "title": "＝LOVE 16th シングル『呪って呪って』特典映像『イコラブ社員旅行 広島満喫ツアー』",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "saito-kiara",
+      "sasaki-maika",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "宮島の表参道商店街・厳島神社・豊国神社の前などを回る場面（既存の場所に関連を足す）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件。宮島は店の名前が多数で一致（宮島伝統産業会館・やまだ屋などに再生位置つきの画面）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「16th 特典 イコラブ社員旅行 広島満喫ツアー」",
+        "url": "https://miruwz7.blog.jp/archives/25196612.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "funasei-kitashinagawa--fr1-0049",
+    "spotId": "funasei-kitashinagawa",
+    "kind": "event",
+    "title": "＝LOVE 14th シングル『ナツマトぺ』特典映像『イコラブ社員旅行 〜夏先取り！納涼・屋形船party編、流しそうめん編』",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "屋形船のパーティーの場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「14th 特典 納涼・屋形船party編、流しそうめん編」",
+        "url": "https://miruwz7.blog.jp/archives/25196608.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "watashi-no-inaka-yato-kobo--fr1-0050",
+    "spotId": "watashi-no-inaka-yato-kobo",
+    "kind": "event",
+    "title": "＝LOVE 14th シングル『ナツマトぺ』特典映像『イコラブ社員旅行 〜夏先取り！納涼・屋形船party編、流しそうめん編』",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "流しそうめんの場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「14th 特典 納涼・屋形船party編、流しそうめん編」",
+        "url": "https://miruwz7.blog.jp/archives/25196608.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "matayoshi-coffee-farm--fr1-0052",
+    "spotId": "matayoshi-coffee-farm",
+    "kind": "event",
+    "title": "＝LOVE 12th シングル『Be Selfish』特典映像『イコラブ社員旅行 in 沖縄』",
+    "date": "2022",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ジップライン・バギーで遊ぶ場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「12th 特典 イコラブ社員旅行 in 沖縄」",
+        "url": "https://miruwz7.blog.jp/archives/25196588.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その27」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12767256787.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "senrigan-komaba--fr1-0058",
+    "spotId": "senrigan-komaba",
+    "kind": "youtube",
+    "title": "大谷映美里 YouTube「みりにゃと申します。」【ラー活】大好きな二郎系ラーメンで優勝してきた【千里眼】ほか（千里眼の回 2本）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "動画の撮影場所（店内）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "動画の題名に店名（店舗は駒場の1か所）。ファンのブログが住所を添える",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「大好きな二郎系ラーメンで優勝してきた【千里眼】」",
+        "url": "https://miruwz7.blog.jp/archives/25164468.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？「千里眼で念願のニンニクザンマイ食べてきた」",
+        "url": "https://miruwz7.blog.jp/archives/25164645.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "poppoya-suidobashi--fr1-0059",
+    "spotId": "poppoya-suidobashi",
+    "kind": "youtube",
+    "title": "大谷映美里 YouTube「みりにゃと申します。」【二郎系ラーメン】愛してやまないみりにゃの推し麺【ぽっぽっ屋】",
+    "date": "2025",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "動画の撮影場所（店内）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "題名に店名。複数店舗のうち水道橋店とするのはファンのブログ1件",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「愛してやまないみりにゃの推し麺【ぽっぽっ屋】」",
+        "url": "https://miruwz7.blog.jp/archives/29017970.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "gigo-shinjuku-kabukicho--fr1-0061",
+    "spotId": "gigo-shinjuku-kabukicho",
+    "kind": "youtube",
+    "title": "大谷映美里 YouTube「みりにゃと申します。」念願の火鍋屋さんに来て緊急で動画を回しました",
+    "date": "2026",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "動画の撮影場所（店内）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのブログが店舗を特定。おしたびは同じ説（独立は1件）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「念願の火鍋屋さんに来て緊急で動画を回しました」",
+        "url": "https://miruwz7.blog.jp/archives/29761939.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "おしたび（スポットのデータベース）",
+        "url": "https://oshitabi.net/spots/h0YjQy0faSl9g3jIUy0v",
+        "kind": "fan-site"
+      },
+      {
+        "label": "みりにゃと申します。（動画）",
+        "url": "https://youtu.be/eMXdBOC3YE4",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "misokin-ikebukuro--fr1-0062",
+    "spotId": "misokin-ikebukuro",
+    "kind": "youtube",
+    "title": "大谷映美里 YouTube「みりにゃと申します。」みそきん店主と朝ラー活【ヒカキンさん】",
+    "date": "2026",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "動画の撮影場所（店内）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "題名に『みそきん』。店舗の特定はファン（独立は1件）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「みそきん店主と朝ラー活【ヒカキンさん】」",
+        "url": "https://miruwz7.blog.jp/archives/29641624.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "おしたび（スポットのデータベース）",
+        "url": "https://oshitabi.net/spots/Ubec3akSxQ6WMAJv60BS",
+        "kind": "fan-site"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "shiba-park--fr1-0067",
+    "spotId": "shiba-park",
+    "kind": "youtube",
+    "title": "大谷映美里 YouTube「みりにゃと申します。」みりにゃ流かわいいクリスマスマーケットの過ごし方",
+    "date": "2025",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "クリスマスマーケットを回る場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "題名にクリスマスマーケット。会場を芝公園とするのはファンのブログ1件（東京クリスマスマーケットの公式ページへのリンクつき）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「みりにゃ流かわいいクリスマスマーケットの過ごし方」",
+        "url": "https://miruwz7.blog.jp/archives/29130076.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "setapan-setagaya--fr1-0077",
+    "spotId": "setapan-setagaya",
+    "kind": "photobook",
+    "title": "＝LOVE 5th Anniversary BOOK『STORYs』",
+    "date": "2022",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "佐々木舞香のソロ企画『パン屋 de アルバイト体験!?』",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのブログ1件が店名を特定、もう1件も世田谷の店舗と推測（方向は一致）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「＝LOVE 5th Anniversary BOOK｢STORYs｣」",
+        "url": "https://miruwz7.blog.jp/archives/27941389.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その23」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12763337103.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "murasaki-mura--fr1-0078",
+    "spotId": "murasaki-mura",
+    "kind": "photobook",
+    "title": "＝LOVE 5th Anniversary BOOK『STORYs』",
+    "date": "2022",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana",
+      "noguchi-iori",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "沖縄のグループのカット（WHITE PHOTO）。投稿で大場花菜・野口衣織・諸橋沙夏がタグづけ",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのブログ2件が同じ住所の施設を挙げる",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「＝LOVE 5th Anniversary BOOK｢STORYs｣」",
+        "url": "https://miruwz7.blog.jp/archives/27941389.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その23」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12763337103.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "mission-beach-onna--fr1-0079",
+    "spotId": "mission-beach-onna",
+    "kind": "photobook",
+    "title": "＝LOVE 5th Anniversary BOOK『STORYs』",
+    "date": "2022",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "表紙・冒頭のビーチの写真",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのブログ2件が一致",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「＝LOVE 5th Anniversary BOOK｢STORYs｣」",
+        "url": "https://miruwz7.blog.jp/archives/27941389.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その23」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12763337103.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "sunshine-aquarium--fr1-0080",
+    "spotId": "sunshine-aquarium",
+    "kind": "photobook",
+    "title": "声優パラダイスR vol.31（齊藤なぎさ・齋藤樹愛羅の水族館デート企画）",
+    "date": "2020",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "水族館デートの撮影企画（既存の場所に関連を足す）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのブログ1件。企画の内容（水族館デート）と一致。年は要確認",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「声優パラダイスR vol.31」",
+        "url": "https://miruwz7.blog.jp/archives/27942178.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "sakuta-beach--fr1-0083",
+    "spotId": "sakuta-beach",
+    "kind": "photobook",
+    "title": "週刊プレイボーイ 2017年38号（大谷映美里・髙松瞳・野口衣織）",
+    "date": "2017",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "takamatsu-hitomi",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "海辺のグラビアの撮影地（隣のハウススタジオ SUNDOWNER は除いた）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "同じ海岸が週プレのグラビア（2017）・『僕のヒロイン』MV（2022）・『あの子コンプレックス』ジャケット写真で、別々のファンの調査に出る。近くのハウススタジオを使う撮影の定番の浜",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「週プレ2017年9月18日号No.38」",
+        "url": "https://miruwz7.blog.jp/archives/27942398.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その22」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12743709137.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その21」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12740769602.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "おしたび（作田海水浴場）",
+        "url": "https://oshitabi.net/spots/ZxmWBOmEU27CHwiUmj7m",
+        "kind": "fan-site"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "cafe-shozo-kuroiso--fr1-0086",
+    "spotId": "cafe-shozo-kuroiso",
+    "kind": "tv",
+    "title": "魅せます！とちブラ（とちぎテレビ・栃木県広報番組）2024 #1「とちぎdeカフェめぐり」",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "カフェめぐりの1軒目のあたり（黒磯の SHOZO の店々。近くの CHUS・SHOZO 04 STORE もブログに）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "県の公式 X が『SHOZO』を出し、ファンのブログが黒磯の店舗を挙げる。前回（v440）は『根拠がファンのまとめだけ』で見送り",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「【とちブラ 2024 #1】とちぎdeカフェめぐり」",
+        "url": "https://miruwz7.blog.jp/archives/26313494.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "栃木県 公式 X（放送の告知）",
+        "url": "https://x.com/pref_tochigi/status/1778697061380346332",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research",
+    "post": {
+      "url": "https://x.com/pref_tochigi/status/1778697061380346332",
+      "author": "栃木県 公式 X（放送の告知）",
+      "postedAt": null,
+      "platform": "x",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "good-news-neighbors--fr1-0087",
+    "spotId": "good-news-neighbors",
+    "kind": "tv",
+    "title": "魅せます！とちブラ（とちぎテレビ・栃木県広報番組）2024 #1「とちぎdeカフェめぐり」",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "カフェめぐり（同じ敷地の Norfolk Gallery・BROWN CHEESE BROTHER もブログに）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "県の公式 X が『バターのいとこ』を出し、ファンのブログが GOOD NEWS NEIGHBORS を挙げる。前回は見送り",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「【とちブラ 2024 #1】とちぎdeカフェめぐり」",
+        "url": "https://miruwz7.blog.jp/archives/26313494.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "栃木県 公式 X（放送の告知）",
+        "url": "https://x.com/pref_tochigi/status/1778697061380346332",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research",
+    "post": {
+      "url": "https://x.com/pref_tochigi/status/1778697061380346332",
+      "author": "栃木県 公式 X（放送の告知）",
+      "postedAt": null,
+      "platform": "x",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "mashiko-tsukamoto--fr1-0088",
+    "spotId": "mashiko-tsukamoto",
+    "kind": "tv",
+    "title": "魅せます！とちブラ 2025 #4「とちぎが誇る益子焼」",
+    "date": "2025",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=hDkMzCv9seg",
+    "timeSeconds": null,
+    "scene": "ロクロ体験の場面（とみられる）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "本人の X（ロクロ体験）と公式の放送回。体験の場所をつかもととするのはファンのブログ1件",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「【とちブラ 2025 #4】とちぎが誇る益子焼」",
+        "url": "https://miruwz7.blog.jp/archives/27855148.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "齋藤樹愛羅 公式 X（YouTube 公開の告知）",
+        "url": "https://x.com/saitou_kiara/status/1920099092870647998",
+        "kind": "official"
+      },
+      {
+        "label": "栃木県公式チャンネル【とちブラ 2025 #4】",
+        "url": "https://www.youtube.com/watch?v=hDkMzCv9seg",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research",
+    "post": {
+      "url": "https://x.com/saitou_kiara/status/1920099092870647998",
+      "author": "齋藤樹愛羅 公式 X（YouTube 公開の告知）",
+      "postedAt": null,
+      "platform": "x",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "michinoeki-takanezawa--fr1-0092",
+    "spotId": "michinoeki-takanezawa",
+    "kind": "tv",
+    "title": "魅せます！とちブラ 2024 #29「とちぎの星」（県産米）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "県産米・米粉パン・米粉ジェラートを食べる場面（県の公式 X の内容とブログの対応）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのブログが県の公式 X（白米・米粉パン・米粉ジェラート）を引き、道の駅の店を挙げる",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「【とちブラ 2024 #29】とちぎの星」",
+        "url": "https://miruwz7.blog.jp/archives/26313571.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "nasu-fishland--fr1-0093",
+    "spotId": "nasu-fishland",
+    "kind": "tv",
+    "title": "魅せます！とちブラ 2025 #30「とちぎの自然と暮らし～釣りとゲストハウス～」",
+    "date": "2025",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ニジマス釣り・渓流釣りと食事の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "v440 の調査で本人の X（公式の oEmbed）に施設名があることを確認済み（住所の確認待ちで見送っていた）。ファンのブログが住所を挙げる",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「【とちブラ 2025 #30】とちぎの自然と暮らし」",
+        "url": "https://miruwz7.blog.jp/archives/28871678.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "izu-panorama-park--fr1-0095",
+    "spotId": "izu-panorama-park",
+    "kind": "tv",
+    "title": "=LOVEの夏休み！伊豆の旅【前編】（CS TBSチャンネル1／TBS）",
+    "date": "2020",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ロープウェイで山頂へ。景色を見ながら写真撮影とトーク",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "番組の公式紹介（どの編に誰が出たか・何をしたか）と、放送の紹介情報（価格.com）の店・施設名が合う（前編）。価格.com のページが今は開けないので推定にした",
+    "sources": [
+      {
+        "label": "TBS・MBS 公式オンラインストア（番組紹介）",
+        "url": "https://animaru.jp/anmr/shop/prg/ikolove",
+        "kind": "official"
+      },
+      {
+        "label": "価格.com テレビ紹介情報「=LOVEの夏休み～伊豆の旅～」",
+        "url": "https://kakaku.com/tv/channel=6/programID=104547/",
+        "kind": "other"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "leisure-center-yanagawa-shuzenji--fr1-0098",
+    "spotId": "leisure-center-yanagawa-shuzenji",
+    "kind": "tv",
+    "title": "=LOVEの夏休み！伊豆の旅【中編】（CS TBSチャンネル1／TBS）",
+    "date": "2020",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana",
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "射的の罰ゲーム勝負（とみられる）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "番組の公式紹介（どの編に誰が出たか・何をしたか）と、放送の紹介情報（価格.com）の店・施設名が合う（中編）。価格.com のページが今は開けないので推定にした",
+    "sources": [
+      {
+        "label": "TBS・MBS 公式オンラインストア（番組紹介）",
+        "url": "https://animaru.jp/anmr/shop/prg/ikolove",
+        "kind": "official"
+      },
+      {
+        "label": "価格.com テレビ紹介情報「=LOVEの夏休み～伊豆の旅～」",
+        "url": "https://kakaku.com/tv/channel=6/programID=104547/",
+        "kind": "other"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "naminoue-gu--fr1-0106",
+    "spotId": "naminoue-gu",
+    "kind": "tv",
+    "title": "アナザースカイ（日本テレビ）2026年4月18日 ＝LOVE 沖縄",
+    "date": "2026",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "sasaki-maika",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "国立競技場のライブの成功を祈願し、メンバーへのお守りを買う",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に神社の名前。ファンのブログも同じ",
+    "sources": [
+      {
+        "label": "TVでた蔵（datazoo）アナザースカイ 2026/04/18 の放送内容",
+        "url": "https://datazoo.jp/tv/%E3%82%A2%E3%83%8A%E3%82%B6%E3%83%BC%E3%82%B9%E3%82%AB%E3%82%A4/1861470",
+        "kind": "other"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？「日テレ系『アナザースカイ』2026年4月18日放送」",
+        "url": "https://miruwz7.blog.jp/archives/29888149.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "＝LOVE 公式ニュース（アナザースカイ出演）",
+        "url": "https://equal-love.jp/news/detail/11355",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "okinawa-convention-center--fr1-0108",
+    "spotId": "okinawa-convention-center",
+    "kind": "tv",
+    "title": "アナザースカイ（日本テレビ）2026年4月18日 ＝LOVE 沖縄",
+    "date": "2026",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "sasaki-maika",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "前の年のライブ会場を2人で訪ねる（既存の場所に関連を足す）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録に会場名",
+    "sources": [
+      {
+        "label": "TVでた蔵（datazoo）アナザースカイ 2026/04/18 の放送内容",
+        "url": "https://datazoo.jp/tv/%E3%82%A2%E3%83%8A%E3%82%B6%E3%83%BC%E3%82%B9%E3%82%AB%E3%82%A4/1861470",
+        "kind": "other"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "nosoko-dake--fr1-0109",
+    "spotId": "nosoko-dake",
+    "kind": "tv",
+    "title": "アナザースカイ（日本テレビ）2026年4月18日 ＝LOVE 沖縄",
+    "date": "2026",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "saito-kiara",
+      "sasaki-maika",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "10人で登山（デビュー当初の登山企画の再挑戦）し、山頂の『願いが叶う岩』で国立競技場の成功を祈願",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に山の名前。ファンのブログ2件も同じ",
+    "sources": [
+      {
+        "label": "TVでた蔵（datazoo）アナザースカイ 2026/04/18 の放送内容",
+        "url": "https://datazoo.jp/tv/%E3%82%A2%E3%83%8A%E3%82%B6%E3%83%BC%E3%82%B9%E3%82%AB%E3%82%A4/1861470",
+        "kind": "other"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？「日テレ系『アナザースカイ』2026年4月18日放送」",
+        "url": "https://miruwz7.blog.jp/archives/29888149.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "イコラブが行く石垣島【願いが叶う山】アナザースカイ聖地巡礼",
+        "url": "https://wellbe-blog.net/anothersky-ishigaki-equallove-nosoko/",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "hamburg-to-hambagu-shibuya--fr1-0111",
+    "spotId": "hamburg-to-hambagu-shibuya",
+    "kind": "tv",
+    "title": "ラヴィット！（TBS）2024年5月22日「すゑひろがりずの最新東京見聞録」",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "すゑひろがりず・インディアンスと『渋谷の超バズり映えハンバーグ』を食べるロケ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名。ファンのブログも同じ",
+    "sources": [
+      {
+        "label": "TVでた蔵（datazoo）ラヴィット！2024/05/22",
+        "url": "https://datazoo.jp/n/%EF%BC%9DLOVE%E4%BD%90%E3%80%85%E6%9C%A8%E8%88%9E%E9%A6%99%E3%82%A4%E3%83%B3%E3%83%87%E3%82%A3%E3%82%A2%E3%83%B3%E3%82%B9%E5%8F%82%E6%88%A6%EF%BC%81%E3%81%99%E3%82%91%E3%81%B2%E3%82%8D%E3%81%8C%E3%82%8A%E3%81%9A%E3%81%AE%E6%9C%80%E6%96%B0%E6%9D%B1%E4%BA%AC%E8%A6%8B%E8%81%9E%E9%8C%B2/22534607",
+        "kind": "other"
+      },
+      {
+        "label": "推しカツハッピーライフ「佐々木舞香ちゃんが訪れたラヴィット！ロケ地を聖地巡礼したい！＠渋谷」",
+        "url": "https://aitanidollife.com/%E3%82%A4%E3%82%B3%E3%83%A9%E3%83%96%E4%BD%90%E3%80%85%E6%9C%A8%E8%88%9E%E9%A6%99%E3%81%A1%E3%82%83%E3%82%93%E3%81%8C%E8%A8%AA%E3%82%8C%E3%81%9F%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "5/22「ラヴィット！」に佐々木舞香がVTR出演（ロケ）",
+        "url": "https://ameblo.jp/tanmen2021/entry-12853055862.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "entsuji-zaka--fr2-0001",
+    "spotId": "entsuji-zaka",
+    "kind": "photobook",
+    "title": "野口衣織ファースト写真集『君にしか教えない』（白夜書房）",
+    "date": "2021",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "猫のTシャツ姿のカット・熊のぬいぐるみに目隠しするオフショット（坂のカーブ・T字のポールのあたり）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "独立したファン2人（ロケ地ブログ・note の訪問記）が同じ四谷三丁目〜赤坂の坂を挙げる。特徴のあるポールとカーブの形が一致すると書いている",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（野口衣織ファースト写真集『君にしか教えない』撮影地）",
+        "url": "https://miruwz7.blog.jp/archives/21027362.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "野口衣織1st写真集「君にしか教えない」ロケ地巡り@東京（note）",
+        "url": "https://note.com/ioriritrainfi/n/n553732974ea6",
+        "kind": "fan-note"
+      },
+      {
+        "label": "白夜書房 『野口衣織ファースト写真集 君にしか教えない』紹介",
+        "url": "https://www.byakuya-shobo.co.jp/book/b10024930.html",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "motosuka-beach--fr2-0007",
+    "spotId": "motosuka-beach",
+    "kind": "mv",
+    "title": "＝LOVE 髙松瞳「僕のヒロイン」MV（11th Single c/w）",
+    "date": "2022",
+    "datePrecision": "year",
+    "songIds": [
+      "boku-no-heroine"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=AJ1GQ-iLyEM",
+    "timeSeconds": null,
+    "scene": "海辺の場面（ブログは MV の 2:24・3:48 付近の画面を挙げる）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が画面と浜を照らし合わせる。検索結果ではほかのファンのブログも九十九里の海辺のハウススタジオ付近と書く（同じ地域。URL は未確認）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（僕のヒロイン）",
+        "url": "https://miruwz7.blog.jp/archives/20793793.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「僕のヒロイン」MV",
+        "url": "https://www.youtube.com/watch?v=AJ1GQ-iLyEM",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "miyajima-itsukushima--fr2-0009",
+    "spotId": "miyajima-itsukushima",
+    "kind": "event",
+    "title": "＝LOVE 16th Single『呪って呪って』特典映像「イコラブ社員旅行 広島満喫ツアー」",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "宮島の表参道商店街の食べ歩き（焼き牡蠣・あなごめし・揚げもみじ・カレーパンなど）・豊国神社・嚴島神社",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが特典映像の画面と商店街の店（やまだ屋・紅葉堂・宮島伝統産業会館・勝谷菓子パン舗など）を照らし合わせる",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（16th 特典映像 広島満喫ツアー）",
+        "url": "https://miruwz7.blog.jp/archives/25196612.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "sapporo-hitsujigaoka--fr2-0014",
+    "spotId": "sapporo-hitsujigaoka",
+    "kind": "event",
+    "title": "＝LOVE 13th Single『この空がトリガー』特典映像「イコラブ社員旅行 in 北海道」",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "展望台の場面（ブログは 0:45 の画面）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが特典映像の画面（クラーク像の展望台）と照らし合わせる",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（13th 特典映像 社員旅行 in 北海道）",
+        "url": "https://miruwz7.blog.jp/archives/25196601.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "shiroi-koibito-park--fr2-0015",
+    "spotId": "shiroi-koibito-park",
+    "kind": "event",
+    "title": "＝LOVE 13th Single『この空がトリガー』特典映像「イコラブ社員旅行 in 北海道」",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ブログは 0:56 の画面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが特典映像の画面と照らし合わせる",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（13th 特典映像 社員旅行 in 北海道）",
+        "url": "https://miruwz7.blog.jp/archives/25196601.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "sapporo-jogai-ichiba--fr2-0016",
+    "spotId": "sapporo-jogai-ichiba",
+    "kind": "event",
+    "title": "＝LOVE 13th Single『この空がトリガー』特典映像「イコラブ社員旅行 in 北海道」",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori",
+      "morohashi-sana",
+      "takiwaki-shoko",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "海鮮丼を食べる場面（ブログはメンバーごとの丼を書いている）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが特典映像の画面と店を照らし合わせる",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（13th 特典映像 社員旅行 in 北海道）",
+        "url": "https://miruwz7.blog.jp/archives/25196601.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "fushimi-inari-sapporo--fr2-0017",
+    "spotId": "fushimi-inari-sapporo",
+    "kind": "event",
+    "title": "＝LOVE 13th Single『この空がトリガー』特典映像「イコラブ社員旅行 in 北海道」",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "鳥居の参道の場面（ブログは 0:47・0:49 の画面）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが特典映像の画面と照らし合わせる",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（13th 特典映像 社員旅行 in 北海道）",
+        "url": "https://miruwz7.blog.jp/archives/25196601.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "funasei-kitashinagawa--fr2-0020",
+    "spotId": "funasei-kitashinagawa",
+    "kind": "event",
+    "title": "＝LOVE 14th Single『ナツマトぺ』特典映像「イコラブ社員旅行 〜夏先取り！納涼・屋形船party編・流しそうめん編」",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "屋形船のパーティーの場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが特典映像の画面と船宿を照らし合わせる（画面2枚）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（14th 特典映像 屋形船・流しそうめん）",
+        "url": "https://miruwz7.blog.jp/archives/25196608.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "watashi-no-inaka-yato-kobo--fr2-0021",
+    "spotId": "watashi-no-inaka-yato-kobo",
+    "kind": "event",
+    "title": "＝LOVE 14th Single『ナツマトぺ』特典映像「イコラブ社員旅行 〜夏先取り！納涼・屋形船party編・流しそうめん編」",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "流しそうめんの場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが特典映像の画面と里山体験の施設を照らし合わせる（画面2枚）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（14th 特典映像 屋形船・流しそうめん）",
+        "url": "https://miruwz7.blog.jp/archives/25196608.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "kawagoe-kashiya-yokocho--fr2-0022",
+    "spotId": "kawagoe-kashiya-yokocho",
+    "kind": "event",
+    "title": "＝LOVE 17th Single『絶対アイドル辞めないで』特典映像「イコラブ社員旅行 in 埼玉 〜川越・大正ロマン編／西武園・昭和レトロ編」",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "着物で食べ歩きの場面（着物レンタル 梨花和服・駄菓子江戸屋・抹茶あらた・小川藤・glass Art Blue Moon など）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが特典映像の画面と店を照らし合わせる（店ごとに画面）。川越市のロケーションライブラリーにも鐘つき通りの案内",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（17th 特典映像 埼玉 川越・西武園）",
+        "url": "https://miruwz7.blog.jp/archives/25196885.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "kawaguchiko-music-forest--fr2-0024",
+    "spotId": "kawaguchiko-music-forest",
+    "kind": "event",
+    "title": "＝LOVE 19th Single『ラブソングに襲われる』特典映像「イコラブ最強ペア決定戦 in 河口湖」",
+    "date": "2025",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "特典映像の場面（ブログは 52:41 の画面）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "前の調査で、施設の撮影実績に同シングル Type-B の特典映像が載っていると記録（RESEARCH_LOG のラブソングに襲われるの行）＋ファンのブログ",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（19th 特典映像 最強ペア決定戦 in 河口湖）",
+        "url": "https://miruwz7.blog.jp/archives/28648460.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "country-lake-systems--fr2-0025",
+    "spotId": "country-lake-systems",
+    "kind": "event",
+    "title": "＝LOVE 19th Single『ラブソングに襲われる』特典映像「イコラブ最強ペア決定戦 in 河口湖」",
+    "date": "2025",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "湖の体験の場面（ブログは 19:58 の画面）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（19th 特典映像 最強ペア決定戦 in 河口湖）",
+        "url": "https://miruwz7.blog.jp/archives/28648460.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "houtou-kenkyujo--fr2-0026",
+    "spotId": "houtou-kenkyujo",
+    "kind": "event",
+    "title": "＝LOVE 19th Single『ラブソングに襲われる』特典映像「イコラブ最強ペア決定戦 in 河口湖」",
+    "date": "2025",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ほうとう作りの場面（ブログは 52:50 の画面）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（19th 特典映像 最強ペア決定戦 in 河口湖）",
+        "url": "https://miruwz7.blog.jp/archives/28648460.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "tobu-world-square--fr2-0028",
+    "spotId": "tobu-world-square",
+    "kind": "event",
+    "title": "＝LOVE 7th Single『CAMEO』特典映像「イコラブ＆ノイミー社員旅行2020 in 雪山」",
+    "date": "2020",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ミニチュアの世界遺産の前の場面（予告編の画面）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが予告編（冒頭7分の公開分）の画面と照らし合わせる",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（7th 特典映像 社員旅行2020 in 雪山）",
+        "url": "https://miruwz7.blog.jp/archives/25196513.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "nikko-yumoto-ski--fr2-0029",
+    "spotId": "nikko-yumoto-ski",
+    "kind": "event",
+    "title": "＝LOVE 7th Single『CAMEO』特典映像「イコラブ＆ノイミー社員旅行2020 in 雪山」",
+    "date": "2020",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "雪山の場面（予告編の画面）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが予告編の画面と照らし合わせる",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（7th 特典映像 社員旅行2020 in 雪山）",
+        "url": "https://miruwz7.blog.jp/archives/25196513.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "hasedera-kamakura--fr2-0032",
+    "spotId": "hasedera-kamakura",
+    "kind": "event",
+    "title": "＝LOVE 5th Single『探せ ダイヤモンドリリー』特典映像「イコラブ社員旅行2019 〜三浦半島・鎌倉篇〜」",
+    "date": "2019",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "鎌倉の観光の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（5th 特典映像 社員旅行2019 三浦半島・鎌倉）",
+        "url": "https://miruwz7.blog.jp/archives/25196506.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "kuzuharaoka-jinja--fr2-0033",
+    "spotId": "kuzuharaoka-jinja",
+    "kind": "event",
+    "title": "＝LOVE 5th Single『探せ ダイヤモンドリリー』特典映像「イコラブ社員旅行2019 〜三浦半島・鎌倉篇〜」",
+    "date": "2019",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "縁結びの神社の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（5th 特典映像 社員旅行2019 三浦半島・鎌倉）",
+        "url": "https://miruwz7.blog.jp/archives/25196506.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "hongakuji-ebisudo--fr2-0034",
+    "spotId": "hongakuji-ebisudo",
+    "kind": "event",
+    "title": "＝LOVE 5th Single『探せ ダイヤモンドリリー』特典映像「イコラブ社員旅行2019 〜三浦半島・鎌倉篇〜」",
+    "date": "2019",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "鎌倉の観光の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（5th 特典映像 社員旅行2019 三浦半島・鎌倉）",
+        "url": "https://miruwz7.blog.jp/archives/25196506.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "shirakobato-suijo-park--fr2-0041",
+    "spotId": "shirakobato-suijo-park",
+    "kind": "event",
+    "title": "＝LOVE 10th Single『The 5th』特典映像「イコラブ社員研修〜鬼ごっこ激走編・対決編〜」",
+    "date": "2021",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "鬼ごっこの場面（ダイジェストの 0:03 の画面）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（ダイジェストの画面と公園を照らし合わせ）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（10th 特典映像 社員研修 鬼ごっこ）",
+        "url": "https://miruwz7.blog.jp/archives/25196534.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "arc-de-triomphe-paris--fr2-0044",
+    "spotId": "arc-de-triomphe-paris",
+    "kind": "event",
+    "title": "＝LOVE 4th Single『Want you！Want you！』特典映像「イコラブ おフランス旅行記」",
+    "date": "2018",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "パリ観光の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件。既存の「パリ（市内）」（大場花菜のブログ）と同じ旅",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（4th 特典映像 おフランス旅行記）",
+        "url": "https://miruwz7.blog.jp/archives/25196416.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "paris-nord-villepinte--fr2-0046",
+    "spotId": "paris-nord-villepinte",
+    "kind": "event",
+    "title": "＝LOVE 4th Single『Want you！Want you！』特典映像「イコラブ おフランス旅行記」",
+    "date": "2018",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "JAPAN EXPO の場面（特典映像）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "既存の場所（JAPAN EXPO 2018）に、同じ旅の特典映像の関連を足す",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（4th 特典映像 おフランス旅行記）",
+        "url": "https://miruwz7.blog.jp/archives/25196416.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "yotsukaido-bunka-center--fr2-0050",
+    "spotId": "yotsukaido-bunka-center",
+    "kind": "mv",
+    "title": "＝LOVE「誰にもバレずに」MV（16th Single c/w）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [
+      "darenimo-barezuni"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ホール・建物の場面（ブログは 1:04・1:30・4:21 付近の画面）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（建物の写真を並べて比較）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（誰にもバレずに）",
+        "url": "https://miruwz7.blog.jp/archives/23699184.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "tenkubashi-station--fr2-0060",
+    "spotId": "tenkubashi-station",
+    "kind": "mv",
+    "title": "＝LOVE「どこが好きか言って」MV（15th Single c/w）",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [
+      "doko-ga-suki-ka-itte"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "駅前のバス停の場面（ブログに画面複数）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件。既存の「天空橋駅」（ラストノートしか知らない）に関連を足す候補",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（どこが好きか言って）",
+        "url": "https://miruwz7.blog.jp/archives/22657005.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "himaneki-hiroba-ondo--fr2-0066",
+    "spotId": "himaneki-hiroba-ondo",
+    "kind": "tv",
+    "title": "旅ランTV #2 呉・江田島編（広島ホームテレビ）",
+    "date": "2022",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ランニング・立ち寄りの場面（ブログは場面を書いていない）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #2 呉・江田島編）",
+        "url": "https://miruwz7.blog.jp/archives/28117066.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "iruka-kaigan-etajima--fr2-0067",
+    "spotId": "iruka-kaigan-etajima",
+    "kind": "tv",
+    "title": "旅ランTV #2 呉・江田島編（広島ホームテレビ）",
+    "date": "2022",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ランニング・立ち寄りの場面（ブログは場面を書いていない）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #2 呉・江田島編）",
+        "url": "https://miruwz7.blog.jp/archives/28117066.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "minatomachi-coffee-kure--fr2-0069",
+    "spotId": "minatomachi-coffee-kure",
+    "kind": "tv",
+    "title": "旅ランTV #2 呉・江田島編（広島ホームテレビ）",
+    "date": "2022",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "カフェの場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #2 呉・江田島編）",
+        "url": "https://miruwz7.blog.jp/archives/28117066.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "ujina-hatoba-park--fr2-0070",
+    "spotId": "ujina-hatoba-park",
+    "kind": "tv",
+    "title": "旅ランTV 第3弾 宇品編（広島ホームテレビ）",
+    "date": "2022",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ランニング・立ち寄りの場面（ブログは場面を書いていない）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #3 宇品編）",
+        "url": "https://miruwz7.blog.jp/archives/28117069.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "広島ホームテレビ プレスリリース『旅ランTV』第3弾 宇品編",
+        "url": "https://newscast.jp/news/4510051",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "motoujina-park--fr2-0071",
+    "spotId": "motoujina-park",
+    "kind": "tv",
+    "title": "旅ランTV 第3弾 宇品編（広島ホームテレビ）",
+    "date": "2022",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ランニング・立ち寄りの場面（ブログは場面を書いていない）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #3 宇品編）",
+        "url": "https://miruwz7.blog.jp/archives/28117069.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "広島ホームテレビ プレスリリース『旅ランTV』第3弾 宇品編",
+        "url": "https://newscast.jp/news/4510051",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "miyuki-sabo-ujina--fr2-0072",
+    "spotId": "miyuki-sabo-ujina",
+    "kind": "tv",
+    "title": "旅ランTV 第3弾 宇品編（広島ホームテレビ）",
+    "date": "2022",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "喫茶の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #3 宇品編）",
+        "url": "https://miruwz7.blog.jp/archives/28117069.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "広島ホームテレビ プレスリリース『旅ランTV』第3弾 宇品編",
+        "url": "https://newscast.jp/news/4510051",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "ozekiyama-park-miyoshi--fr2-0073",
+    "spotId": "ozekiyama-park-miyoshi",
+    "kind": "tv",
+    "title": "旅ランTV 第4弾 三次編（広島ホームテレビ）",
+    "date": "2022",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "紅葉の名所の場面（ゴールの紅葉スポットの可能性）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #4 三次編）",
+        "url": "https://miruwz7.blog.jp/archives/28117078.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース 旅ランTV 三次編（紅葉のランニング旅）",
+        "url": "https://www.atpress.ne.jp/news/9809957",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "mochinoeki-miyoshi--fr2-0074",
+    "spotId": "mochinoeki-miyoshi",
+    "kind": "tv",
+    "title": "旅ランTV 第4弾 三次編（広島ホームテレビ）",
+    "date": "2022",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "餅の店の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #4 三次編）",
+        "url": "https://miruwz7.blog.jp/archives/28117078.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース 旅ランTV 三次編（紅葉のランニング旅）",
+        "url": "https://www.atpress.ne.jp/news/9809957",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "senkoji-peak-onomichi--fr2-0076",
+    "spotId": "senkoji-peak-onomichi",
+    "kind": "tv",
+    "title": "旅ランTV 第5弾 尾道編（広島ホームテレビ）",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "高台からの絶景の場面（プレスリリースの「新たな絶景スポット」と合う）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件。プレスリリースの「高台からの絶景」「新たな絶景スポット」とも合う（PEAK は 2022 年に新しくなった展望台）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #5 尾道編）",
+        "url": "https://miruwz7.blog.jp/archives/28117085.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第5弾 尾道編",
+        "url": "https://newscast.jp/news/2507669",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "onomichi-hondori--fr2-0077",
+    "spotId": "onomichi-hondori",
+    "kind": "tv",
+    "title": "旅ランTV 第5弾 尾道編（広島ホームテレビ）",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "レトロな商店街を走る場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件。プレスリリースの「名物商店街」と合う",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #5 尾道編）",
+        "url": "https://miruwz7.blog.jp/archives/28117085.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第5弾 尾道編",
+        "url": "https://newscast.jp/news/2507669",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "jikoji-ishidan-onomichi--fr2-0078",
+    "spotId": "jikoji-ishidan-onomichi",
+    "kind": "tv",
+    "title": "旅ランTV 第5弾 尾道編（広島ホームテレビ）",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "石段の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #5 尾道編）",
+        "url": "https://miruwz7.blog.jp/archives/28117085.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第5弾 尾道編",
+        "url": "https://newscast.jp/news/2507669",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "andu-onomichi--fr2-0079",
+    "spotId": "andu-onomichi",
+    "kind": "tv",
+    "title": "旅ランTV 第5弾 尾道編（広島ホームテレビ）",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "季節のスイーツの場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #5 尾道編）",
+        "url": "https://miruwz7.blog.jp/archives/28117085.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第5弾 尾道編",
+        "url": "https://newscast.jp/news/2507669",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "hattendo-village--fr2-0080",
+    "spotId": "hattendo-village",
+    "kind": "tv",
+    "title": "旅ランTV 第6弾 三原編（広島ホームテレビ）",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "広島空港近くの施設の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #6 三原編）",
+        "url": "https://miruwz7.blog.jp/archives/28117101.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第6弾 三原編",
+        "url": "https://newscast.jp/news/3249336",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "buttsuji-mihara--fr2-0081",
+    "spotId": "buttsuji-mihara",
+    "kind": "tv",
+    "title": "旅ランTV 第6弾 三原編（広島ホームテレビ）",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "紅葉の名刹の場面（プレスリリースの「名所旧跡」）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #6 三原編）",
+        "url": "https://miruwz7.blog.jp/archives/28117101.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第6弾 三原編",
+        "url": "https://newscast.jp/news/3249336",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "oshima-jinja-mihara--fr2-0082",
+    "spotId": "oshima-jinja-mihara",
+    "kind": "tv",
+    "title": "旅ランTV 第6弾 三原編（広島ホームテレビ）",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ランニング・立ち寄りの場面（ブログは場面を書いていない）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #6 三原編）",
+        "url": "https://miruwz7.blog.jp/archives/28117101.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第6弾 三原編",
+        "url": "https://newscast.jp/news/3249336",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "sunami-kaihin-park--fr2-0083",
+    "spotId": "sunami-kaihin-park",
+    "kind": "tv",
+    "title": "旅ランTV 第6弾 三原編（広島ホームテレビ）",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "海の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #6 三原編）",
+        "url": "https://miruwz7.blog.jp/archives/28117101.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第6弾 三原編",
+        "url": "https://newscast.jp/news/3249336",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "fudekageyama-observatory--fr2-0084",
+    "spotId": "fudekageyama-observatory",
+    "kind": "tv",
+    "title": "旅ランTV 第6弾 三原編（広島ホームテレビ）",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "急坂の先の絶景の場面（プレスリリースの表現と合う）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #6 三原編）",
+        "url": "https://miruwz7.blog.jp/archives/28117101.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第6弾 三原編",
+        "url": "https://newscast.jp/news/3249336",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "aioi-bashi-hiroshima--fr2-0085",
+    "spotId": "aioi-bashi-hiroshima",
+    "kind": "tv",
+    "title": "旅ランTV 第7弾 広島市編（広島ホームテレビ）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ランニング・立ち寄りの場面（ブログは場面を書いていない）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #7 広島市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117107.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "ujina-bashi--fr2-0086",
+    "spotId": "ujina-bashi",
+    "kind": "tv",
+    "title": "旅ランTV 第7弾 広島市編（広島ホームテレビ）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ランニング・立ち寄りの場面（ブログは場面を書いていない）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #7 広島市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117107.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "archive-coffee-roasters--fr2-0087",
+    "spotId": "archive-coffee-roasters",
+    "kind": "tv",
+    "title": "旅ランTV 第7弾 広島市編（広島ホームテレビ）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "カフェの場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #7 広島市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117107.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "irifuneyama-park--fr2-0088",
+    "spotId": "irifuneyama-park",
+    "kind": "tv",
+    "title": "旅ランTV 第8弾 呉編（広島ホームテレビ）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ランニング・立ち寄りの場面（ブログは場面を書いていない）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #8 呉市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117268.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "rekishi-no-mieru-oka--fr2-0089",
+    "spotId": "rekishi-no-mieru-oka",
+    "kind": "tv",
+    "title": "旅ランTV 第8弾 呉編（広島ホームテレビ）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ランニング・立ち寄りの場面（ブログは場面を書いていない）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #8 呉市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117268.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "rengatei-kure--fr2-0091",
+    "spotId": "rengatei-kure",
+    "kind": "tv",
+    "title": "旅ランTV 第8弾 呉編（広島ホームテレビ）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "お好み焼きの場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #8 呉市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117268.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "hiroshima-letter-monument--fr2-0092",
+    "spotId": "hiroshima-letter-monument",
+    "kind": "tv",
+    "title": "旅ランTV 第9弾 広島市編（広島ホームテレビ）",
+    "date": "2025",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ランニング・立ち寄りの場面（ブログは場面を書いていない）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #9 広島市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117354.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "hashimotocho-itsukushima-jinja--fr2-0093",
+    "spotId": "hashimotocho-itsukushima-jinja",
+    "kind": "tv",
+    "title": "旅ランTV 第9弾 広島市編（広島ホームテレビ）",
+    "date": "2025",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ランニング・立ち寄りの場面（ブログは場面を書いていない）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #9 広島市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117354.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "kyobashigawa-promenade--fr2-0094",
+    "spotId": "kyobashigawa-promenade",
+    "kind": "tv",
+    "title": "旅ランTV 第9弾 広島市編（広島ホームテレビ）",
+    "date": "2025",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ランニング・立ち寄りの場面（ブログは場面を書いていない）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #9 広島市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117354.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "tea-garden-pulpul--fr2-0095",
+    "spotId": "tea-garden-pulpul",
+    "kind": "tv",
+    "title": "旅ランTV 第9弾 広島市編（広島ホームテレビ）",
+    "date": "2025",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "カフェの場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #9 広島市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117354.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "neutralworks-hibiya--fr2-0096",
+    "spotId": "neutralworks-hibiya",
+    "kind": "tv",
+    "title": "広島ホームテレビ開局55周年特番「旅ランTV」#10 東京編（皇居ラン）",
+    "date": "2025",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "皇居ランの着替え・準備の場面（ランナーズステーションの可能性）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #10 宮島編・東京編）",
+        "url": "https://miruwz7.blog.jp/archives/29430798.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "asushoku-kanda--fr2-0098",
+    "spotId": "asushoku-kanda",
+    "kind": "tv",
+    "title": "広島ホームテレビ開局55周年特番「旅ランTV」#10 東京編（皇居ラン）",
+    "date": "2025",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ランの後の食事の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #10 宮島編・東京編）",
+        "url": "https://miruwz7.blog.jp/archives/29430798.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "nosoko-dake--fr2-0099",
+    "spotId": "nosoko-dake",
+    "kind": "tv",
+    "title": "日本テレビ系「Google Pixel presents ANOTHER SKY（アナザースカイ）」＝LOVE 沖縄編",
+    "date": "2026",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "10人で登頂して国立競技場ライブの成功を祈願する場面",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送の告知記事（ナタリー）が全員で野底岳に登ったと書く。ファンのブログ2件（独立）も同じ",
+    "sources": [
+      {
+        "label": "音楽ナタリー「＝LOVE『アナザースカイ』で沖縄へ」",
+        "url": "https://natalie.mu/music/news/668129",
+        "kind": "press"
+      },
+      {
+        "label": "イコラブが行く石垣島【願いが叶う山】アナザースカイ聖地巡礼（個人ブログ）",
+        "url": "https://wellbe-blog.net/anothersky-ishigaki-equallove-nosoko/",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（アナザースカイ 2026年4月18日放送）",
+        "url": "https://miruwz7.blog.jp/archives/29888149.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "naminoue-gu--fr2-0100",
+    "spotId": "naminoue-gu",
+    "kind": "tv",
+    "title": "日本テレビ系「Google Pixel presents ANOTHER SKY（アナザースカイ）」＝LOVE 沖縄編",
+    "date": "2026",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "佐々木舞香と2人で国立競技場ライブの成功を祈願する場面",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送の告知記事（ナタリー）が波上宮での祈願を書く。ファンのロケ地ブログも同じ",
+    "sources": [
+      {
+        "label": "音楽ナタリー「＝LOVE『アナザースカイ』で沖縄へ」",
+        "url": "https://natalie.mu/music/news/668129",
+        "kind": "press"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（アナザースカイ 2026年4月18日放送）",
+        "url": "https://miruwz7.blog.jp/archives/29888149.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "naha-cultural-arts-theater-nahart--fr2-0102",
+    "spotId": "naha-cultural-arts-theater-nahart",
+    "kind": "tv",
+    "title": "日本テレビ系「Google Pixel presents ANOTHER SKY（アナザースカイ）」＝LOVE 沖縄編",
+    "date": "2026",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "2022年の全国ツアー千秋楽の会場に立ち寄る場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ・検索結果の記事の要約",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（アナザースカイ 2026年4月18日放送）",
+        "url": "https://miruwz7.blog.jp/archives/29888149.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "futaba-super-zero-mill--fr2-0106",
+    "spotId": "futaba-super-zero-mill",
+    "kind": "youtube",
+    "title": "復興庁公式 YouTube「【MEETS！ふくしま】イコラブが福島の新たな魅力を発見する旅」",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=dioR0rwYuGQ",
+    "timeSeconds": null,
+    "scene": "タオルの撚糸工場・ショップ・カフェを訪ねる場面",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "復興庁のイベントレポートが動画の訪問先として名前を挙げる（公式）",
+    "sources": [
+      {
+        "label": "復興庁「MEETS！三陸・常磐 ふくしまフェア＠イオンレイクタウンmori」イベントレポート",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/tanoshimu/event/meets/aeon_er.html",
+        "kind": "official"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（【イコノイ】福島県聖地まとめ）",
+        "url": "https://miruwz7.blog.jp/archives/24245947.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "復興庁公式 YouTube【MEETS！ふくしま】イコラブが福島の新たな魅力を発見する旅",
+        "url": "https://www.youtube.com/watch?v=dioR0rwYuGQ",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "yumoto-station-iwaki--fr2-0110",
+    "spotId": "yumoto-station-iwaki",
+    "kind": "tv",
+    "title": "KFB 福島放送 特番「イコラブ諸橋＆ノイミー菅波 ふくしまジモト推し！」",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "番組のロケの場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（【イコノイ】福島県聖地まとめ）",
+        "url": "https://miruwz7.blog.jp/archives/24245947.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "SHOWROOM イベント（福島放送制作の地上波ご当地特番の PR）",
+        "url": "https://www.showroom-live.com/event/jimoto_oshi1",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "playful-fishing-haneda--fr2-0112",
+    "spotId": "playful-fishing-haneda",
+    "kind": "youtube",
+    "title": "イコノイジョイch「【釣り🎣】東京湾で超巨大タコ釣りに挑む！船上でとある事件も・・・🐙」",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京湾へ出る釣り船の乗り場",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "同じブログが別の2本の釣りの動画で同じ釣り船を挙げる（独立は1）",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（東京湾で超巨大タコ釣り）",
+        "url": "https://miruwz7.blog.jp/archives/25164238.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（みんなで釣りに行ってきたよ）",
+        "url": "https://miruwz7.blog.jp/archives/25164517.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "kamakura-komachi-dori--fr2-0113",
+    "spotId": "kamakura-komachi-dori",
+    "kind": "youtube",
+    "title": "イコノイジョイch「【プライベート】2人で鎌倉に食べ歩き行ってきたよ〜☺︎【#しょこりさの日常】【鎌倉旅#1】」",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "小町通りの食べ歩き（さくらの夢見屋・鎌倉壱番屋・ともや・からあげ まこちゃん・鎌倉茶々 など。ブログは 3:10〜9:59 の画面）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（鎌倉旅#1）",
+        "url": "https://miruwz7.blog.jp/archives/25160344.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "tokyo-station-marunouchi-plaza--fr2-0114",
+    "spotId": "tokyo-station-marunouchi-plaza",
+    "kind": "youtube",
+    "title": "イコノイジョイch「【密着】瀧脇笙古フルマラソン サブ4達成までの軌跡！【イコラブ】」",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京マラソンのゴール付近の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（瀧脇笙古フルマラソン）",
+        "url": "https://miruwz7.blog.jp/archives/25160152.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "tamagawa-daishibashi-ryokuchi--fr2-0115",
+    "spotId": "tamagawa-daishibashi-ryokuchi",
+    "kind": "youtube",
+    "title": "イコノイジョイch「【密着】瀧脇笙古フルマラソン サブ4達成までの軌跡！【イコラブ】」",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "練習で走る場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（瀧脇笙古フルマラソン）",
+        "url": "https://miruwz7.blog.jp/archives/25160152.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "jingu-gaien-nanshiki-fountain--fr2-0116",
+    "spotId": "jingu-gaien-nanshiki-fountain",
+    "kind": "youtube",
+    "title": "イコノイジョイch「【密着】瀧脇笙古フルマラソン サブ4達成までの軌跡！【イコラブ】」",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "練習の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（瀧脇笙古フルマラソン）",
+        "url": "https://miruwz7.blog.jp/archives/25160152.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "tokyo-torch-park--fr2-0117",
+    "spotId": "tokyo-torch-park",
+    "kind": "youtube",
+    "title": "イコノイジョイch「【前髪どこ】暴風雨の中、しょこりさんぽ🚶二人のこといっぱい話しました！！！【東京散歩】」",
+    "date": "2026",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "散歩の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（しょこりさんぽ 東京散歩）",
+        "url": "https://miruwz7.blog.jp/archives/29975984.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "shinminato-kittokito--fr2-0124",
+    "spotId": "shinminato-kittokito",
+    "kind": "youtube",
+    "title": "つんはしご「【蟹旅行】富山に初上陸！🦀地元グルメを食べ飲み歩きで大優勝！！！🍺【珍道中】」",
+    "date": "2026",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "蟹・海鮮の市場の場面（食処 海み屋もここ）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（富山 蟹旅行）",
+        "url": "https://miruwz7.blog.jp/archives/31172423.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "hanayoriuo-toyama--fr2-0125",
+    "spotId": "hanayoriuo-toyama",
+    "kind": "youtube",
+    "title": "つんはしご「【蟹旅行】富山に初上陸！🦀地元グルメを食べ飲み歩きで大優勝！！！🍺【珍道中】」",
+    "date": "2026",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "居酒屋の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（富山 蟹旅行）",
+        "url": "https://miruwz7.blog.jp/archives/31172423.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "katsuissen-norbesa--fr2-0127",
+    "spotId": "katsuissen-norbesa",
+    "kind": "youtube",
+    "title": "みりにゃと申します。「寝起きお寿司デート in北海道【いおみり】」",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "寿司を食べる場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（寝起きお寿司デート in北海道）",
+        "url": "https://miruwz7.blog.jp/archives/25164479.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "miyajima-itsukushima--fr2-0128",
+    "spotId": "miyajima-itsukushima",
+    "kind": "youtube",
+    "title": "YouTube「【ツアー翌日に】るんるん広島旅じゃけん！」（佐々木舞香・山本杏奈）",
+    "date": "2025",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "宮島の表参道商店街（ミヤトヨ本店・GEBURA・鳥居屋・紅葉堂 本店・天心閣 など）と大鳥居",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（るんるん広島旅じゃけん！）",
+        "url": "https://miruwz7.blog.jp/archives/28481055.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "fuchu-ichigogari--fr2-0129",
+    "spotId": "fuchu-ichigogari",
+    "kind": "youtube",
+    "title": "イコラブのあんまい「【完全プライベート】あんまいでいちごを狩る」",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "いちご狩りの場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（あんまいでいちごを狩る）",
+        "url": "https://miruwz7.blog.jp/archives/25164678.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "yakiniku-tetsu-ikebukuro--fr2-0132",
+    "spotId": "yakiniku-tetsu-ikebukuro",
+    "kind": "youtube",
+    "title": "イコノイジョイch「【Vlog】好きなだけお肉を食べて最高すぎました🥩♡【焼肉デート】」",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "焼肉の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（焼肉デート）",
+        "url": "https://miruwz7.blog.jp/archives/25161562.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "kurosawa-gakki-ikebukuro--fr2-0133",
+    "spotId": "kurosawa-gakki-ikebukuro",
+    "kind": "youtube",
+    "title": "イコノイジョイch「【イコラブ】野口衣織がベースを初披露するまでの舞台裏に密着📹購入シーンからステージ映像まで！」",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ベースを買う場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（野口衣織がベースを初披露するまで）",
+        "url": "https://miruwz7.blog.jp/archives/25803099.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "sakuta-beach--fr2-0137",
+    "spotId": "sakuta-beach",
+    "kind": "photobook",
+    "title": "週刊プレイボーイ 2017年9月18日号 No.38（大谷映美里・髙松瞳・野口衣織）",
+    "date": "2017",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "海辺のグラビア",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件。誌面のどのページかは書いていない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（週プレ2017年9月18日号）",
+        "url": "https://miruwz7.blog.jp/archives/27942398.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "minowa-hodokyo--fr2-0140",
+    "spotId": "minowa-hodokyo",
+    "kind": "photobook",
+    "title": "BUBKA 2023年3月号（野口衣織）",
+    "date": "2023",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "歩道橋のグラビア",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件。誌面のどのページかは書いていない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（BUBKA 2023年3月号）",
+        "url": "https://miruwz7.blog.jp/archives/27941536.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "shinsen-station-front--fr2-0141",
+    "spotId": "shinsen-station-front",
+    "kind": "photobook",
+    "title": "BUBKA 2022年1月号増刊（野口衣織）",
+    "date": "2021",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "駅前のグラビア",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件。誌面のどのページかは書いていない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（BUBKA 2022年1月号増刊）",
+        "url": "https://miruwz7.blog.jp/archives/27941270.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "higashigoken-park--fr2-0142",
+    "spotId": "higashigoken-park",
+    "kind": "photobook",
+    "title": "BUBKA 2021年1月号（佐々木舞香・野口衣織）",
+    "date": "2020",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "公園のグラビア",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件。どちらのメンバーのカットかは書いていない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（BUBKA 2021年1月号）",
+        "url": "https://miruwz7.blog.jp/archives/27940942.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "momozonogawa-ryokudo--fr2-0143",
+    "spotId": "momozonogawa-ryokudo",
+    "kind": "photobook",
+    "title": "BRODY 2024年10月号増刊（野口衣織）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "緑道のグラビア",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件。誌面のどのページかは書いていない",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（BRODY 2024年10月号増刊）",
+        "url": "https://miruwz7.blog.jp/archives/27942316.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "hisui-kaigan--fr2-0145",
+    "spotId": "hisui-kaigan",
+    "kind": "tv",
+    "title": "日本テレビ系「ヒルナンデス！」ローカル線ぶらり旅 in 新潟・日本海ひすいライン（7/30 放送）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "海岸でヒスイを探す場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "evidenceKind": "fan-research",
+    "post": {
+      "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+      "author": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+      "postedAt": "2024-07-30",
+      "platform": "x",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "author": "テレビ新潟 公式 X（放送の告知）",
+        "postedAt": "2024-07-30",
+        "platform": "x",
+        "accessible": true
+      }
+    ]
+  },
+  {
+    "appearanceId": "geo-pal-itoigawa--fr2-0146",
+    "spotId": "geo-pal-itoigawa",
+    "kind": "tv",
+    "title": "日本テレビ系「ヒルナンデス！」ローカル線ぶらり旅 in 新潟・日本海ひすいライン（7/30 放送）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "途中の駅で降りて立ち寄る場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "evidenceKind": "fan-research",
+    "post": {
+      "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+      "author": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+      "postedAt": "2024-07-30",
+      "platform": "x",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "author": "テレビ新潟 公式 X（放送の告知）",
+        "postedAt": "2024-07-30",
+        "platform": "x",
+        "accessible": true
+      }
+    ]
+  },
+  {
+    "appearanceId": "kurohime-food-store--fr2-0147",
+    "spotId": "kurohime-food-store",
+    "kind": "tv",
+    "title": "日本テレビ系「ヒルナンデス！」ローカル線ぶらり旅 in 新潟・日本海ひすいライン（7/30 放送）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "店に立ち寄る場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "evidenceKind": "fan-research",
+    "post": {
+      "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+      "author": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+      "postedAt": "2024-07-30",
+      "platform": "x",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "author": "テレビ新潟 公式 X（放送の告知）",
+        "postedAt": "2024-07-30",
+        "platform": "x",
+        "accessible": true
+      }
+    ]
+  },
+  {
+    "appearanceId": "oshokujidokoro-ose--fr2-0149",
+    "spotId": "oshokujidokoro-ose",
+    "kind": "tv",
+    "title": "日本テレビ系「ヒルナンデス！」ローカル線ぶらり旅 in 新潟・日本海ひすいライン（7/30 放送）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "食事の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "evidenceKind": "fan-research",
+    "post": {
+      "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+      "author": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+      "postedAt": "2024-07-30",
+      "platform": "x",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "author": "テレビ新潟 公式 X（放送の告知）",
+        "postedAt": "2024-07-30",
+        "platform": "x",
+        "accessible": true
+      }
+    ]
+  },
+  {
+    "appearanceId": "nou-beach--fr2-0151",
+    "spotId": "nou-beach",
+    "kind": "tv",
+    "title": "日本テレビ系「ヒルナンデス！」ローカル線ぶらり旅 in 新潟・日本海ひすいライン（7/30 放送）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "海の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "evidenceKind": "fan-research",
+    "post": {
+      "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+      "author": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+      "postedAt": "2024-07-30",
+      "platform": "x",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "author": "テレビ新潟 公式 X（放送の告知）",
+        "postedAt": "2024-07-30",
+        "platform": "x",
+        "accessible": true
+      }
+    ]
+  },
+  {
+    "appearanceId": "marine-dream-nou--fr2-0152",
+    "spotId": "marine-dream-nou",
+    "kind": "tv",
+    "title": "日本テレビ系「ヒルナンデス！」ローカル線ぶらり旅 in 新潟・日本海ひすいライン（7/30 放送）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "道の駅に立ち寄る場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "evidenceKind": "fan-research",
+    "post": {
+      "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+      "author": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+      "postedAt": "2024-07-30",
+      "platform": "x",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "author": "テレビ新潟 公式 X（放送の告知）",
+        "postedAt": "2024-07-30",
+        "platform": "x",
+        "accessible": true
+      }
+    ]
+  },
+  {
+    "appearanceId": "okakin-kashiten--fr2-0154",
+    "spotId": "okakin-kashiten",
+    "kind": "tv",
+    "title": "日本テレビ系「ヒルナンデス！」ローカル線ぶらり旅 in 新潟・日本海ひすいライン（8/6 放送）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "菓子店に立ち寄る場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "evidenceKind": "fan-research",
+    "post": {
+      "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+      "author": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+      "postedAt": "2024-07-30",
+      "platform": "x",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "author": "テレビ新潟 公式 X（放送の告知）",
+        "postedAt": "2024-07-30",
+        "platform": "x",
+        "accessible": true
+      }
+    ]
+  },
+  {
+    "appearanceId": "tanaka-shuzo-tanihama--fr2-0156",
+    "spotId": "tanaka-shuzo-tanihama",
+    "kind": "tv",
+    "title": "日本テレビ系「ヒルナンデス！」ローカル線ぶらり旅 in 新潟・日本海ひすいライン（8/6 放送）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "酒蔵に立ち寄る場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "evidenceKind": "fan-research",
+    "post": {
+      "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+      "author": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+      "postedAt": "2024-07-30",
+      "platform": "x",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "author": "テレビ新潟 公式 X（放送の告知）",
+        "postedAt": "2024-07-30",
+        "platform": "x",
+        "accessible": true
+      }
+    ]
+  },
+  {
+    "appearanceId": "gunchan-naoetsu--fr2-0157",
+    "spotId": "gunchan-naoetsu",
+    "kind": "tv",
+    "title": "日本テレビ系「ヒルナンデス！」ローカル線ぶらり旅 in 新潟・日本海ひすいライン（8/6 放送）",
+    "date": "2024",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "旅の最後の食事の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "evidenceKind": "fan-research",
+    "post": {
+      "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+      "author": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+      "postedAt": "2024-07-30",
+      "platform": "x",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "author": "テレビ新潟 公式 X（放送の告知）",
+        "postedAt": "2024-07-30",
+        "platform": "x",
+        "accessible": true
+      }
+    ]
+  },
+  {
+    "appearanceId": "yokohama-red-brick-warehouse--fr2-0161",
+    "spotId": "yokohama-red-brick-warehouse",
+    "kind": "event",
+    "title": "東京2020オリンピック聖火リレー 神奈川県 トーチキス（聖火ランナー）",
+    "date": "2021",
+    "datePrecision": "year",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "公道の走行の代わりのトーチキスで聖火をつなぐ場面（2021-06-30）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "地域のニュースサイトが名前を挙げて報道（公式の行事）",
+    "sources": [
+      {
+        "label": "新横浜新聞「川崎・横浜の『聖火ランナー』集結、“トーチキス”で火をつなぐセレモニー」",
+        "url": "https://shin-yoko.net/2021/07/01/olympic2021-11/",
+        "kind": "press"
+      },
+      {
+        "label": "Wikipedia「瀧脇笙古」",
+        "url": "https://ja.wikipedia.org/wiki/%E7%80%A7%E8%84%87%E7%AC%99%E5%8F%A4",
+        "kind": "other"
+      },
+      {
+        "label": "ヨコハマ経済新聞「赤レンガ倉庫の点火セレモニー トーチキスで聖火受け渡し」",
+        "url": "https://www.hamakei.com/headline/11421/",
+        "kind": "press"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "chiba-monorail-chiba-station--track-a-001",
+    "spotId": "chiba-monorail-chiba-station",
+    "kind": "event",
+    "title": "千葉モノレール×＝LOVE feat.駅メモ！スペシャルイベント",
+    "date": "2018-06-23",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori",
+      "oba-hana",
+      "takamatsu-hitomi",
+      "otoshima-risa",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "千葉駅改札階に集合し貸切列車でトーク・生アテレコ。音嶋は同社公認キャラの声",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS が集合場所として駅名を明示した公式イベント（貸切列車）。駅は誰でも使える。走行区間は特定しないので駅だけ",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/658 (2018-05-23)",
+        "url": "https://equal-love.jp/news/detail/658",
+        "kind": "official"
+      },
+      {
+        "label": "千葉都市モノレール 駅情報（千葉）",
+        "url": "https://chiba-monorail.co.jp/index.php/info-timetable/station-info/chiba-station/",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "lalaport-toyosu--track-a-002",
+    "spotId": "lalaport-toyosu",
+    "kind": "event",
+    "title": "『Want you！Want you！』発売記念 全国ハイタッチ会（ミニライブ）",
+    "date": "2018-10-16",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "saito-kiara",
+      "saito-nagisa",
+      "satake-nonno",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "4thシングル発売週のミニライブとハイタッチ会（11人）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS に会場名・住所・メンバーが明示された発売記念イベント。施設は営業中",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/1027 (2018-10-09)",
+        "url": "https://equal-love.jp/news/detail/1027",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/988 (2018-09-27)",
+        "url": "https://equal-love.jp/news/detail/988",
+        "kind": "official"
+      },
+      {
+        "label": "ららぽーと豊洲 アクセス（公式）",
+        "url": "https://mitsui-shopping-park.com/lalaport/toyosu/access/",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "hankyu-nishinomiya-gardens--track-a-003",
+    "spotId": "hankyu-nishinomiya-gardens",
+    "kind": "event",
+    "title": "4thシングル『Want you！Want you！』予約ミニ握手会",
+    "date": "2018-09-16",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa",
+      "saito-nagisa",
+      "satake-nonno",
+      "noguchi-iori",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "4thシングルの予約ミニ握手会（5人）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS に会場とメンバーが明示。施設は営業中（ステージの今の名前は未確認なので施設単位）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/929 (2018-08-31)",
+        "url": "https://equal-love.jp/news/detail/929",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/882 (2018-08-17)",
+        "url": "https://equal-love.jp/news/detail/882",
+        "kind": "official"
+      },
+      {
+        "label": "阪急西宮ガーデンズ アクセス（公式）",
+        "url": "https://nishinomiya-gardens.com/access/",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "coach-and-four-wakabadai--track-a-004",
+    "spotId": "coach-and-four-wakabadai",
+    "kind": "event",
+    "title": "発売記念ミニ握手会（4th・5th・6thシングル）",
+    "date": "2018-10-07",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara",
+      "saito-nagisa"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "4th（2018-10-07）・5th（2019-03-16）・6th（2019-09-15）のミニ握手会。3回とも齋藤樹愛羅・齊藤なぎさ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS 3件で会場とメンバーが明示された発売記念イベント（3回）。店は営業中",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/929 (2018-08-31)",
+        "url": "https://equal-love.jp/news/detail/929",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/1446 (2019-03-06)",
+        "url": "https://equal-love.jp/news/detail/1446",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/2044 (2019-08-20)",
+        "url": "https://equal-love.jp/news/detail/2044",
+        "kind": "official"
+      },
+      {
+        "label": "コーチャンフォー 店舗一覧（公式）",
+        "url": "https://www.coachandfour.ne.jp/shoplist/",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "coach-and-four-asahikawa--track-a-005",
+    "spotId": "coach-and-four-asahikawa",
+    "kind": "event",
+    "title": "3rdシングル『手遅れcaution』ミニ握手会（北海道）",
+    "date": "2018-05-13",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana",
+      "saito-nagisa",
+      "satake-nonno",
+      "takamatsu-hitomi",
+      "noguchi-iori",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "3rdシングルのミニ握手会（6人）。同日夜はミュンヘン大橋店（既存）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS に会場とメンバーが明示。店は営業中",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/556 (2018-04-16)",
+        "url": "https://equal-love.jp/news/detail/556",
+        "kind": "official"
+      },
+      {
+        "label": "コーチャンフォー 店舗一覧（公式）",
+        "url": "https://www.coachandfour.ne.jp/shoplist/",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "hmv-books-hakata--track-a-006",
+    "spotId": "hmv-books-hakata",
+    "kind": "event",
+    "title": "3rdシングル『手遅れcaution』ミニ握手会（福岡）",
+    "date": "2018-06-03",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "otoshima-risa",
+      "saito-kiara",
+      "sasaki-maika",
+      "takiwaki-shoko",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "3rdシングルのミニ握手会（6人）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS と公式X（oEmbed）で店名・メンバーを確認。店は博多マルイ内で営業中",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/557 (2018-04-16)",
+        "url": "https://equal-love.jp/news/detail/557",
+        "kind": "official"
+      },
+      {
+        "label": "エポトク HMV&BOOKS HAKATA",
+        "url": "https://epotoku.eposcard.co.jp/detail/index.html?ssfid=17652",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "oita-shukusai-hiroba--track-a-007",
+    "spotId": "oita-shukusai-hiroba",
+    "kind": "event",
+    "title": "Enjoy Oita!! Welcome Fair 出演",
+    "date": "2019-09-28",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "大分駅前の広場でのステージ出演（2回）。グループ出演、休演は髙松のみ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS に会場名が明示されたグループの出演。市の広場で一般公開。既存のアミュプラザおおいた（大分のキャンペーン）と近い",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/2086 (2019-09-05)",
+        "url": "https://equal-love.jp/news/detail/2086",
+        "kind": "official"
+      },
+      {
+        "label": "祝祭の広場（o-bje.net）",
+        "url": "https://www.o-bje.net/discover/79/",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "aruaru-city--track-a-008",
+    "spotId": "aruaru-city",
+    "kind": "live",
+    "title": "＝LOVE×ARUARUCITY ミニライブ（2018・2019）",
+    "date": "2018-09-02",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "7F ホログラムシアターでの単独ミニライブ（2018-09-02 の2回、2019-04-06『2nd MINI LIVE』）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS 2件で会場名・住所が明示された単独ミニライブ。建物は営業中。ホログラムシアターは2020年に『7F ホール』に改称（検索結果の要約）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/827 (2018-08-14)",
+        "url": "https://equal-love.jp/news/detail/827",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/1435 (2019-03-04)",
+        "url": "https://equal-love.jp/news/detail/1435",
+        "kind": "official"
+      },
+      {
+        "label": "あるあるCity 公式",
+        "url": "https://aruarucity.com/",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "sunshine-sakae--track-a-009",
+    "spotId": "sunshine-sakae",
+    "kind": "event",
+    "title": "スーパーサンシャイン ＝LOVEスペシャルイベント",
+    "date": "2019-01-19",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "sasaki-maika",
+      "takamatsu-hitomi",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "地下1階の広場で無料のトークショーとミニライブ（2部、6人）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS に会場・メンバーが明示された無料イベント。施設の公式サイトは続いている（広場の今の名前は未確認）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/1260 (2019-01-07)",
+        "url": "https://equal-love.jp/news/detail/1260",
+        "kind": "official"
+      },
+      {
+        "label": "サンシャインサカエ 公式",
+        "url": "https://www.sunshine-sakae.jp/",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tower-records-shibuya--track-a-011",
+    "spotId": "tower-records-shibuya",
+    "kind": "event",
+    "title": "発売記念ミニ握手会（4th・5th・6th）",
+    "date": "2018-10-17",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "saito-kiara",
+      "saito-nagisa",
+      "satake-nonno",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna",
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "B1F CUTUP STUDIO で 2018-10-17（4th）・2019-04-23（5th）・2019-10-27（6th、≠ME と）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の spot（2021年以降だけ）に2018〜2019年の発売記念イベントを足す",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/989 (2018-09-27)",
+        "url": "https://equal-love.jp/news/detail/989",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/1594 (2019-04-15)",
+        "url": "https://equal-love.jp/news/detail/1594",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/2239 (2019-10-16)",
+        "url": "https://equal-love.jp/news/detail/2239",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "shibuya-tsutaya--track-a-012",
+    "spotId": "shibuya-tsutaya",
+    "kind": "event",
+    "title": "発売記念ミニ握手会（4th・5th）",
+    "date": "2018-10-20",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara",
+      "saito-nagisa",
+      "morohashi-sana",
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "2018-10-20（4th）・2019-04-24（5th、地下2階特設会場）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の spot に発売記念イベントを足す",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/990 (2018-09-27)",
+        "url": "https://equal-love.jp/news/detail/990",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/1561 (2019-04-09)",
+        "url": "https://equal-love.jp/news/detail/1561",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "shibuya-modi--track-a-013",
+    "spotId": "shibuya-modi",
+    "kind": "event",
+    "title": "発売記念ミニ握手会（5th・6th）",
+    "date": "2019-05-01",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana",
+      "satake-nonno",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "otani-emiri",
+      "sasaki-maika",
+      "saito-nagisa"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "2019-05-01（5th、6F）・2019-10-20（6th、7F、≠ME と）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "HMV&BOOKS SHIBUYA は渋谷モディ内（検索結果：渋谷モディ 5F・6F で営業中）。既存の shibuya-modi に足す",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/1596 (2019-04-15)",
+        "url": "https://equal-love.jp/news/detail/1596",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/2225 (2019-10-11)",
+        "url": "https://equal-love.jp/news/detail/2225",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "nagoya-parco--track-a-014",
+    "spotId": "nagoya-parco",
+    "kind": "event",
+    "title": "発売記念ミニ握手会（4th・5th・6th）",
+    "date": "2018-10-20",
+    "songIds": [],
+    "memberIds": [
+      "satake-nonno",
+      "takamatsu-hitomi",
+      "noguchi-iori",
+      "yamamoto-anna",
+      "otani-emiri",
+      "sasaki-maika",
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "2018-10-20・2019-04-24・2019-10-30 のミニ握手会",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "名古屋PARCO 内の店（検索結果：東館6F。南館は2027年2月末で営業終了、東館は継続）。既存の nagoya-parco に足す",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/991 (2018-09-27)",
+        "url": "https://equal-love.jp/news/detail/991",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/1557 (2019-04-06)",
+        "url": "https://equal-love.jp/news/detail/1557",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/2238 (2019-10-16)",
+        "url": "https://equal-love.jp/news/detail/2238",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "shibuya-109--track-a-015",
+    "spotId": "shibuya-109",
+    "kind": "event",
+    "title": "大谷映美里 HoneyCinnamon サイン会（2018・2019）",
+    "date": "2018-07-29",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "2018-07-29 カタログサイン会、2019-09-01 コラボ商品のポストカードサイン会",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の SHIBUYA109 に、館内の店での本人のサイン会を足す（店が今もあるかは未確認なので建物単位）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/775 (2018-06-29)",
+        "url": "https://equal-love.jp/news/detail/775",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/1984 (2019-08-11)",
+        "url": "https://equal-love.jp/news/detail/1984",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "seibu-ikebukuro--track-a-016",
+    "spotId": "seibu-ikebukuro",
+    "kind": "collab",
+    "title": "＝LOVE×シナモロール 恋愛成就おまもり お渡し会",
+    "date": "2020-02-05",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "4階まつりの広場でのお渡し会（2/5 大谷・大場・諸橋。2/12 もあり、メンバーは西武の HP で後日案内）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存はポップアップの販売だけ。メンバー本人が来たお渡し会を足す",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/2595 (2020-01-29)",
+        "url": "https://equal-love.jp/news/detail/2595",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "fcg-building-odaiba--track-a-017",
+    "spotId": "fcg-building-odaiba",
+    "kind": "event",
+    "title": "スーパーファンタジー VOL.36 ＝LOVE スペシャルイベント",
+    "date": "2019-05-26",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "saito-kiara",
+      "saito-nagisa",
+      "satake-nonno",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna",
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ライブ（全員）とトーク（2部）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の spot に公式イベントを足す（7階の場所が今もあるかは未確認）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/1747 (2019-05-09)",
+        "url": "https://equal-love.jp/news/detail/1747",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "fuji-q-highland--track-a-018",
+    "spotId": "fuji-q-highland",
+    "kind": "collab",
+    "title": "＝LOVE×富士急ハイランド〜クリスマスはイコラブと一緒に〜（イコラジ公開収録・ミニライブ）",
+    "date": "2019-12-22",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "2019-12-07〜25 のコラボ（スタンプラリー・コラボフードなど）と 12/22 の『イコラジ』初の公開収録・ミニライブ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の spot に公式コラボと公開収録を足す",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/2428 (2019-11-27)",
+        "url": "https://equal-love.jp/news/detail/2428",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "makuhari-event-hall--track-a-019",
+    "spotId": "makuhari-event-hall",
+    "kind": "event",
+    "title": "『Want you！Want you！』発売記念 全国握手会（ミニライブ1時間）",
+    "date": "2018-12-09",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "saito-kiara",
+      "saito-nagisa",
+      "satake-nonno",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ミニライブと握手会",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の makuhari-event-hall は国際展示場のホールのリリースイベント（2026-02-11）も含めているので同じ扱いで足す",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/1193 (2018-12-01)",
+        "url": "https://equal-love.jp/news/detail/1193",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "hibiya-open-air-concert-hall--track-a-020",
+    "spotId": "hibiya-open-air-concert-hall",
+    "kind": "event",
+    "title": "『手遅れcaution』発売記念 スペシャル全国握手会（ミニライブ1時間）",
+    "date": "2018-07-01",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "saito-kiara",
+      "saito-nagisa",
+      "satake-nonno",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna",
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ミニライブと握手会（12人）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の spot（2019『24 girls』）に2018年の発売記念イベントを足す",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/612 (2018-05-07)",
+        "url": "https://equal-love.jp/news/detail/612",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "pacifico-yokohama-national-convention-hall--track-a-021",
+    "spotId": "pacifico-yokohama-national-convention-hall",
+    "kind": "event",
+    "title": "AJESTHE Beauty Festival in YOKOHAMA トークショー",
+    "date": "2019-10-31",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "メインステージのトークショー（女性限定・無料）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存は国立大ホール。同じパシフィコ横浜の別ホールなので、足すか別 spot にするかは取りまとめで判断",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/2231 (2019-10-14)",
+        "url": "https://equal-love.jp/news/detail/2231",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "abeno-qs-mall--track-a-022",
+    "spotId": "abeno-qs-mall",
+    "kind": "event",
+    "title": "発売記念イベント（追加の回）",
+    "date": "2018-05-02",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "sasaki-maika",
+      "satake-nonno",
+      "takamatsu-hitomi",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "3rd ミニ握手会（2018-05-02、大谷・佐々木・佐竹・髙松・山本）・4th 予約全国握手会（2018-09-23）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の spot に同じ会場の別の回の発売記念イベントを足す（既存の登場は1回分だけ）。題だけ確認の回は月までにした",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/595",
+        "url": "https://equal-love.jp/news/detail/595",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/882",
+        "url": "https://equal-love.jp/news/detail/882",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "aeon-mall-hiroshima-gion--track-a-023",
+    "spotId": "aeon-mall-hiroshima-gion",
+    "kind": "event",
+    "title": "発売記念イベント（追加の回）",
+    "date": "2018-09-30",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana",
+      "takamatsu-hitomi",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna",
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "4th 予約ミニ握手会（2018-09-30）・6th ミニ握手会（2019-10-14）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の spot に同じ会場の別の回の発売記念イベントを足す（既存の登場は1回分だけ）。題だけ確認の回は月までにした",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/929",
+        "url": "https://equal-love.jp/news/detail/929",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/2043",
+        "url": "https://equal-love.jp/news/detail/2043",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "coach-and-four-munchen-ohashi--track-a-024",
+    "spotId": "coach-and-four-munchen-ohashi",
+    "kind": "event",
+    "title": "発売記念イベント（追加の回）",
+    "date": "2018-05-13",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana",
+      "satake-nonno",
+      "takamatsu-hitomi",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "3rd ミニ握手会（2018-05-13 夜、大場・佐竹・髙松・野口）・6th ミニ握手会（2019-10）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の spot に同じ会場の別の回の発売記念イベントを足す（既存の登場は1回分だけ）。題だけ確認の回は月までにした",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/556",
+        "url": "https://equal-love.jp/news/detail/556",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/2237",
+        "url": "https://equal-love.jp/news/detail/2237",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "aeon-mall-makuhari-shintoshin--track-a-025",
+    "spotId": "aeon-mall-makuhari-shintoshin",
+    "kind": "event",
+    "title": "発売記念イベント（追加の回）",
+    "date": "2019-03-24",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "saito-kiara",
+      "takiwaki-shoko",
+      "oba-hana",
+      "satake-nonno",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "5th ミニ握手会（2019-03-24）・ヴィレッジヴァンガード コラボグッズ発売記念トーク会（2019-06-29）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の spot に同じ会場の別の回の発売記念イベントを足す（既存の登場は1回分だけ）。題だけ確認の回は月までにした",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/1446",
+        "url": "https://equal-love.jp/news/detail/1446",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/1884",
+        "url": "https://equal-love.jp/news/detail/1884",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "ebeans-sendai--track-a-029",
+    "spotId": "ebeans-sendai",
+    "kind": "event",
+    "title": "発売記念イベント（追加の回）",
+    "date": "2019-10-05",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "sasaki-maika",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "6th ミニ握手会（2019-10-05）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の spot に同じ会場の別の回の発売記念イベントを足す（既存の登場は1回分だけ）。題だけ確認の回は月までにした",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/2043",
+        "url": "https://equal-love.jp/news/detail/2043",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "kuzuha-mall--track-a-030",
+    "spotId": "kuzuha-mall",
+    "kind": "event",
+    "title": "発売記念イベント（追加の回）",
+    "date": "2019-09-21",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "saito-kiara",
+      "saito-nagisa",
+      "satake-nonno",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna",
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "6th ミニ握手会（2019-09-21・10-13、≠ME と）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の spot に同じ会場の別の回の発売記念イベントを足す（既存の登場は1回分だけ）。題だけ確認の回は月までにした",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/2043",
+        "url": "https://equal-love.jp/news/detail/2043",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "toyota-arena-tokyo--track-b-001",
+    "spotId": "toyota-arena-tokyo",
+    "kind": "collab",
+    "title": "9周年コンサート オリジナルラッピングキッチンカー",
+    "date": "2026-10-15",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "9周年公演の2日間、会場4Fでラッピングキッチンカーがコラボドリンクを販売（期間は終了）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式が会場名を明示した周年企画。既存の toyota-arena-tokyo に登場を足す（v440『一覧だけ』の9周年キッチンカー）。期間限定で終了",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-10-13）",
+        "url": "https://equal-love.jp/news/detail/12268",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "japan-national-stadium--track-b-002",
+    "spotId": "japan-national-stadium",
+    "kind": "event",
+    "title": "2024明治安田J1リーグ 第30節 FC東京 vs 名古屋グランパス ハーフタイムパフォーマンス",
+    "date": "2024-09-14",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "Jリーグの試合のハーフタイムに特別ゲストとしてピッチでパフォーマンス",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式が会場名を明示したスポーツの公式出演。既存の japan-national-stadium に足す",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2024-08-21）",
+        "url": "https://equal-love.jp/news/detail/8858",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tower-records-shibuya--track-b-003",
+    "spotId": "tower-records-shibuya",
+    "kind": "event",
+    "title": "『＝LOVE衣装本 ときめきを纏って』発売記念 メンバー個別お渡し会",
+    "date": "2023-12-16",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "saito-kiara",
+      "sasaki-maika",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "衣装本の発売記念で10人が3部に分かれて個別お渡し会",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "メンバー本人が来た公式イベント。既存の tower-records-shibuya に足す",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2023-11-09）",
+        "url": "https://equal-love.jp/news/detail/7558",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tower-records-shibuya--track-b-004",
+    "spotId": "tower-records-shibuya",
+    "kind": "event",
+    "title": "17thシングル「絶対アイドル辞めないで」スペシャルリリースイベント（お見送り会）",
+    "date": "2024-07-26",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "sasaki-maika",
+      "takiwaki-shoko",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "17thシングル発売記念のグループお見送り会（3部）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の tower-records-shibuya に足す",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（17th リリースイベント）",
+        "url": "https://equal-love.jp/schedule/detail/8638",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS（2024-07-06 告知）",
+        "url": "https://equal-love.jp/news/detail/8625",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "yodobashi-umeda-hall--track-b-005",
+    "spotId": "yodobashi-umeda-hall",
+    "kind": "event",
+    "title": "17thシングル「絶対アイドル辞めないで」スペシャルリリースイベント（お見送り会）",
+    "date": "2024-07-17",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana",
+      "otoshima-risa",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "17thシングル発売記念のグループお見送り会（3部）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の yodobashi-umeda-hall（今は 2025-01 以降だけ）に 2024 年の回を足す",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（17th リリースイベント）",
+        "url": "https://equal-love.jp/schedule/detail/8638",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tennozu-ginga-theater--track-b-006",
+    "spotId": "tennozu-ginga-theater",
+    "kind": "live",
+    "title": "12th・13thシングル スペシャルプレゼント（行こラブ会 vol.13／スペシャルライブ＠東京公演）",
+    "date": "2022-11-27",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "CD 封入の抽選で当たった人向けの行こラブ会（2022-11-27）とスペシャルライブ（2023-07-01）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の tennozu-ginga-theater（2021-02 の同じ種類のスペシャルライブが既にある）に 2回分を足す。劇場は営業中（公式サイトに今後の公演）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（12th スペシャルプレゼント）",
+        "url": "https://equal-love.jp/news/detail/5787",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS（13th スペシャルプレゼント）",
+        "url": "https://equal-love.jp/news/detail/6357",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "matsushita-imp-hall--track-b-007",
+    "spotId": "matsushita-imp-hall",
+    "kind": "live",
+    "title": "12th・13thシングル スペシャルプレゼント スペシャルライブ＠大阪公演",
+    "date": "2022-11-05",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "CD 封入の抽選で当たった人向けのスペシャルライブ（2022-11-05・2023-05-13）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の matsushita-imp-hall（2018 の発売記念イベントだけ）に足す",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（12th スペシャルプレゼント）",
+        "url": "https://equal-love.jp/news/detail/5787",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS（13th スペシャルプレゼント）",
+        "url": "https://equal-love.jp/news/detail/6357",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "fuji-q-highland--track-b-008",
+    "spotId": "fuji-q-highland",
+    "kind": "collab",
+    "title": "8周年ツアー開催記念 富士急ハイランドコラボ",
+    "date": "2025-09-24",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "園内の対象飲食店で限定コラボメニュー、メンバーのフォトスポット（9/24〜9/30、期間は終了）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画。既存の fuji-q-highland に足す。※同じ時期の 8周年ツアー山梨公演（コニファーフォレスト 9/27・28）の live の登場が既存に見当たらない（live の担当へ）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2025-09-22 詳細）",
+        "url": "https://equal-love.jp/news/detail/10385",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS（2025-09-20 決定）",
+        "url": "https://equal-love.jp/news/detail/10381",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "yomiuriland--track-b-009",
+    "spotId": "yomiuriland",
+    "kind": "collab",
+    "title": "「CINNAMOROLL ＝LOVE×よみうりランド」",
+    "date": "2021-12-28",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "アトラクションでメンバーの録り下ろしボイス、噴水ショーに楽曲、スタンプラリー（2021-12-28〜2022-01-10、期間は終了）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "施設側の公式発表のコラボ。既存の yomiuriland に足す",
+    "sources": [
+      {
+        "label": "株式会社よみうりランド プレスリリース（PR TIMES、2021-12-16）",
+        "url": "https://prtimes.jp/main/html/rd/p/000000141.000041300.html",
+        "kind": "company"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "roppongi-hills--track-b-010",
+    "spotId": "roppongi-hills",
+    "kind": "tv",
+    "title": "テレビ朝日「アイ＝ラブ！げーみんぐ」サマステ公開収録2024",
+    "date": "2024-08-06",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara",
+      "sasaki-maika",
+      "otani-emiri",
+      "oba-hana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "テレ朝の夏イベントの LIVEアリーナで番組の公開収録",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の roppongi-hills に足す。公式ページの会場名は『SUMMER STATION LIVEアリーナ』（テレビ朝日・六本木ヒルズ夏祭りの会場）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2024-07-22）",
+        "url": "https://equal-love.jp/news/detail/8605",
+        "kind": "official"
+      },
+      {
+        "label": "音楽ナタリー（2024-06）",
+        "url": "https://natalie.mu/music/news/580081",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "roppongi-hills--track-b-011",
+    "spotId": "roppongi-hills",
+    "kind": "tv",
+    "title": "テレビ朝日「アイ＝ラブ！げーみんぐ」サマフェス公開収録 2025",
+    "date": "2025-08-01",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara",
+      "sasaki-maika",
+      "otani-emiri",
+      "morohashi-sana",
+      "takiwaki-shoko",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "テレ朝の夏イベントの LIVEアリーナで番組の公開収録",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "既存の roppongi-hills に足す",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2025-06-29）",
+        "url": "https://equal-love.jp/news/detail/10036",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "yokohama-stadium--track-b-013",
+    "spotId": "yokohama-stadium",
+    "kind": "event",
+    "title": "横浜DeNAベイスターズ ファンフェスティバル2023 ゲストMC",
+    "date": "2023-11-25",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "球団のファン感謝イベントで瀧脇笙古がゲストMC",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "球団の公式発表。既存の yokohama-stadium に足す",
+    "sources": [
+      {
+        "label": "横浜DeNAベイスターズ 公式ニュース（2023-10-25）",
+        "url": "https://sp.baystars.co.jp/news/2023/10/1025_01.php",
+        "kind": "organizer"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS",
+        "url": "https://equal-love.jp/news/detail/7425",
+        "kind": "organizer"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "shibuya-modi--track-b-014",
+    "spotId": "shibuya-modi",
+    "kind": "event",
+    "title": "KADOKAWA「はなコミ！～となりにアイドル～」書籍化 発売記念お渡し会",
+    "date": "2026-08-15",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "大場花菜の漫画の書籍化を記念したサイン・名入れのお渡し会（5冊券は本人から手渡し）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人が来た公式イベント。既存の shibuya-modi に足す",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-04-27）",
+        "url": "https://equal-love.jp/news/detail/11408",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "lumine-the-yoshimoto--track-b-017",
+    "spotId": "lumine-the-yoshimoto",
+    "kind": "event",
+    "title": "「山添展」出演",
+    "date": "2024-04-28",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "お笑いのイベント『山添展』に大場花菜が出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式が会場名を明示した出演。劇場は一般に公開。座標は国土地理院の住所検索（新宿三丁目38番2号）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2024-03-14）",
+        "url": "https://equal-love.jp/news/detail/8321",
+        "kind": "official"
+      },
+      {
+        "label": "ルミネtheよしもと 公式サイト",
+        "url": "https://lumine.yoshimoto.co.jp/",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "lalaport-tokyo-bay--track-b-018",
+    "spotId": "lalaport-tokyo-bay",
+    "kind": "collab",
+    "title": "8周年ツアー 千葉公演記念 ららぽーとTOKYO-BAY コラボ企画",
+    "date": "2025-10-27",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "千葉公演（LaLa arena TOKYO-BAY）に合わせ、ららテラスのジャックとファンのメッセージボード（2025-10-27〜11-22、期間は終了）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画で施設名が明示（隣の LaLa arena TOKYO-BAY は既存）。メンバーの来場は書かれていない。座標は国土地理院（浜町二丁目1番の代表点）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2025-10-20）",
+        "url": "https://equal-love.jp/news/detail/10841",
+        "kind": "official"
+      },
+      {
+        "label": "三井ショッピングパーク ららぽーとTOKYO-BAY アクセス",
+        "url": "https://mitsui-shopping-park.com/lalaport/tokyo-bay/access/",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "nasu-fishland--track-c-001",
+    "spotId": "nasu-fishland",
+    "kind": "tv",
+    "title": "魅せます！とちブラ（とちぎテレビ・栃木県広報番組） 2025 #30「とちぎの自然と暮らし～釣りとゲストハウス～」",
+    "date": "2025-11-08",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "県の広報番組のロケで渓流釣りに初挑戦し、釣った魚をその場で焼いて食べた",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の公式Xが番組名と施設名を明示（県の広報番組のロケ＝公式活動）。一般に開いた管理釣り場。座標は国土地理院の住所検索で『板室』の代表点までしか出ず precision=area（施設の位置より数km ずれる可能性。取りまとめで要調整）",
+    "sources": [
+      {
+        "label": "那須フィッシュランド 公式サイト（施設案内）",
+        "url": "https://nasufish.com/shisetsu/",
+        "kind": "member"
+      },
+      {
+        "label": "15Tube〜栃木県公式〜【とちブラ 2025 #30】",
+        "url": "https://www.youtube.com/watch?v=U4muRxUbaBA",
+        "kind": "member"
+      }
+    ],
+    "evidenceKind": "member-post"
+  },
+  {
+    "appearanceId": "marmot-village-tokyo--track-d-001",
+    "spotId": "marmot-village-tokyo",
+    "kind": "tv",
+    "title": "TBS「ラヴィット！」生中継ロケ（マーモット村 東京店）",
+    "date": "2025-11-11",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "火曜シーズンレギュラーの回で、マーモットカフェから生中継のロケ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の公式Xが番組ロケの店名を明記。2025-11 時点で東京は中野店だけ（吉祥寺は 2026-08 開業）。座標は報道・じゃらん等の住所「中野区野方4-46-10」を国土地理院で引いた街区（公式ページに番地が無いので precision area・address は空）。予約制で動物がいる施設なので、予約が要る旨を表示するとよい",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS 10564（ラヴィット！火曜シーズンレギュラー）",
+        "url": "https://equal-love.jp/news/detail/10564",
+        "kind": "member"
+      },
+      {
+        "label": "マーモット村 公式サイト（2026-12-07）",
+        "url": "https://mamomura.com/",
+        "kind": "member"
+      },
+      {
+        "label": "マーモット村東京・吉祥寺 公式X（吉祥寺は 2026-08-08 開業）",
+        "url": "https://x.com/marmotmura/status/2077962950850302375",
+        "kind": "member"
+      }
+    ],
+    "evidenceKind": "member-post",
+    "post": {
+      "url": "https://x.com/marmotmura/status/2077962950850302375",
+      "author": "マーモット村東京・吉祥寺 公式X（吉祥寺は 2026-08-08 開業）",
+      "postedAt": null,
+      "platform": "x",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "sumida-sangyo-kaikan--track-d-002",
+    "spotId": "sumida-sangyo-kaikan",
+    "kind": "event",
+    "title": "19thシングル『ラブソングに襲われる』発売記念スペシャルリリースイベント vol.2（グループお見送り会）",
+    "date": "2025-09-14",
+    "songIds": [],
+    "memberIds": [
+      "sasaki-maika",
+      "takamatsu-hitomi",
+      "yamamoto-anna",
+      "oba-hana",
+      "otoshima-risa",
+      "noguchi-iori",
+      "morohashi-sana",
+      "otani-emiri",
+      "saito-kiara",
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "発売記念のお見送り会（3部制・全10人）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS と公式Xが会場名を明記した発売記念イベント。座標は公式 NEWS の住所を国土地理院で引いた地点。既存のサンライズビル大阪（リリースイベント）と同じ扱い。施設の今の営業は確かめていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS 10266（2025）",
+        "url": "https://equal-love.jp/news/detail/10266",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "roppongi-hills--track-d-004",
+    "spotId": "roppongi-hills",
+    "kind": "event",
+    "title": "テレビ朝日「アイ＝ラブ！げーみんぐ」サマフェス公開収録2026",
+    "date": "2026-07-28",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara",
+      "sasaki-maika",
+      "oba-hana",
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "冠番組の公開収録（テレビ朝日・六本木ヒルズ SUMMER FES の中）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 NEWS と番組公式Xが会場を明記。既存の roppongi-hills（2019 SUMMER STATION）に登場を足す",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS 11756（2026）",
+        "url": "https://equal-love.jp/news/detail/11756",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
   }
 ];

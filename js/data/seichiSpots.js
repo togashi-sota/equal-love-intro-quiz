@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 334 件（確認済み 282・ファン調査による推定 52。うち海外 22）／
+// 【件数】スポット 460 件（確認済み 300・ファン調査による推定 160。うち海外 23）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 ファン調査・公式情報の聖地（調査 A〜D と fan-research-1/2。判断と理由 C:/EqualLove-ai-lab/v441/seichi-sns/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 掲載基準の見直し：私的な外出の近況投稿（移動履歴の収集に当たる）を外す。公開作品（本人の YouTube の回など）は残す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 R-18 私的な場所の見直し（家族・宿泊・日常の行きつけ・私的な旅行・地元の生活圏））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 SNS・公式企画由来の場所（調査5担当＋検証役。判断と理由 C:/EqualLove-ai-lab/v440/sns/NOTES.md））。既存の spotId・appearanceId は変えていない。
@@ -13263,5 +13264,4677 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-06",
     "confirmScope": "featured"
+  },
+  {
+    "spotId": "mamiana-park",
+    "name": "狸穴公園",
+    "prefecture": "東京都",
+    "city": "港区",
+    "address": null,
+    "lat": 35.659,
+    "lng": 139.7396,
+    "precision": "facility",
+    "category": "shooting-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が同じ公園を挙げ、遊具の形が一致するとしている",
+    "visit": "ok",
+    "cautions": [
+      "区立の児童公園。子どもの利用が優先。撮影は周りの人が写らないように",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その13」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12650723514.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（好きな人 撮影地）",
+        "url": "https://miruwz7.blog.jp/archives/21027344.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "港区 狸穴公園",
+        "url": "https://www.city.minato.tokyo.jp/shisetsu/koen/azabu/01.html",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "nakayoshi-shokudo",
+    "name": "なかよし食堂",
+    "prefecture": "沖縄県",
+    "city": "石垣市",
+    "address": null,
+    "lat": 24.3451,
+    "lng": 124.1519,
+    "precision": "facility",
+    "category": "shooting-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "2つのファンのブログが一致（どちらも公式の動画が根拠）",
+    "visit": "ok",
+    "cautions": [
+      "飲食店。営業時間・今の営業は要確認",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その13」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12650723514.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（好きな人 撮影地）",
+        "url": "https://miruwz7.blog.jp/archives/21027344.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "bayside-geihinkan-veranda",
+    "name": "BAYSIDE GEIHINKAN VERANDA minatomirai（ベイサイド迎賓館 ヴェランダ みなとみらい）",
+    "prefecture": "神奈川県",
+    "city": "横浜市中区",
+    "address": "神奈川県横浜市中区新港1-3-1（MARINE & WALK YOKOHAMA 内）",
+    "lat": 35.4545,
+    "lng": 139.6422,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が別々に同じ式場を挙げる。前回の調査では『結婚式場の説（C）』としていた",
+    "visit": "ok",
+    "cautions": [
+      "結婚式場。建物の中は挙式・ブライダルフェアの予約者のみ。MARINE & WALK の通路から外観を見るのが基本",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「木漏れ日メゾフォルテ」MVロケ地",
+        "url": "https://miruwz7.blog.jp/archives/28557908.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その41」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12935851679.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "＝LOVE「木漏れ日メゾフォルテ」歌割（ロケ地の記載あり）",
+        "url": "https://ameblo.jp/tanmen2021/entry-12934064012.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "音楽ナタリー（MV 公開・Wセンター）",
+        "url": "https://natalie.mu/music/news/642048",
+        "kind": "press"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "artgrace-wedding-chateau-omiya",
+    "name": "アートグレイス ウエディングシャトー（大宮）シャトー・シャンパーニュ邸",
+    "prefecture": "埼玉県",
+    "city": "さいたま市北区",
+    "address": "埼玉県さいたま市北区植竹町1-816-7",
+    "lat": 35.9308,
+    "lng": 139.6218,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが会場写真と照合、別のファンの投稿も同じ会場を挙げる。前回は『結婚式場の説（C、未取得）』",
+    "visit": "ok",
+    "cautions": [
+      "結婚式場。邸宅の中はブライダルフェアの予約が要る。敷地内のカフェ（四季庭）は一般利用可と案内あり（要確認）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「お姫様の作り方」MVロケ地",
+        "url": "https://miruwz7.blog.jp/archives/29781339.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "イコラブ＠プレス「お姫様の作り方」MV ロケ地",
+        "url": "https://equallove-2017.blog.jp/archives/40246502.html",
+        "kind": "matome"
+      },
+      {
+        "label": "おしたび（スポットのデータベース）",
+        "url": "https://oshitabi.net/spots/f43iqntNs5cESkWf72am",
+        "kind": "fan-site"
+      },
+      {
+        "label": "音楽ナタリー（MV 公開・センター齋藤樹愛羅）",
+        "url": "https://natalie.mu/music/news/666422",
+        "kind": "press"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "yotsukaido-bunka-center",
+    "name": "四街道市文化センター（大ホール）",
+    "prefecture": "千葉県",
+    "city": "四街道市",
+    "address": "千葉県四街道市大日396",
+    "lat": 35.6703,
+    "lng": 140.166,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "はやぶさのブログと、ロケ地ブログ作者の X の投稿（mqa.jp が引用）の2系統が一致。森の場面は未特定。前回は『市の文化センターの説（C、未取得）』",
+    "visit": "ok",
+    "cautions": [
+      "市の公共ホール。ホールの中は催しの来場時のみ。ロビー・外観は開館時間内",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その37」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "mqa.jp「誰にもバレずに」ロケ地",
+        "url": "https://mqa.jp/love-darenimobarezuni-filminglocation-where/",
+        "kind": "fan-site"
+      },
+      {
+        "label": "おしたび",
+        "url": "https://oshitabi.net/spots/q0HR1tgYlZgt8TbWuXky",
+        "kind": "fan-site"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（誰にもバレずに）",
+        "url": "https://miruwz7.blog.jp/archives/23699184.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "florist-fujimi",
+    "name": "フローリスト富士美（花店）",
+    "prefecture": "東京都",
+    "city": "大田区",
+    "address": "東京都大田区久が原3-36-4",
+    "lat": 35.5802,
+    "lng": 139.6866,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が一致。同じ MV の明神湯（既存）から近い",
+    "visit": "ok",
+    "cautions": [
+      "営業中の個人商店。買い物の客として。店の前で長く撮影しない・道をふさがない",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「呪って呪って」MVロケ地",
+        "url": "https://miruwz7.blog.jp/archives/23388975.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その37」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12839747697.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "spbs-honten",
+    "name": "SHIBUYA PUBLISHING & BOOKSELLERS（SPBS 本店）",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区神山町17-3 テラス神山1F",
+    "lat": 35.6641,
+    "lng": 139.6933,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が別々に一致（看板・店構え）",
+    "visit": "ok",
+    "cautions": [
+      "営業中の書店。店内の撮影は店員に確認。営業日・時間は公式で確認",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「この空がトリガー」MVロケ地",
+        "url": "https://miruwz7.blog.jp/archives/20794308.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その28」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12786543615.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "おしたび（SPBS本店）",
+        "url": "https://oshitabi.net/spots/vbW73nc3rtvJysKb4lE5",
+        "kind": "fan-site"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "ladybugs-flower-shop",
+    "name": "LadyBugs（レディーバグス・花店）",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区神山町7-9",
+    "lat": 35.6642,
+    "lng": 139.6937,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が一致",
+    "visit": "ok",
+    "cautions": [
+      "営業中の花店。客として。今の営業は要確認",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「この空がトリガー」MVロケ地",
+        "url": "https://miruwz7.blog.jp/archives/20794308.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その28」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12786543615.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "hachiman-bashi-yoyogi",
+    "name": "八幡橋（代々木八幡駅そば・小田急線をまたぐ橋）",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区代々木5-6",
+    "lat": 35.6702,
+    "lng": 139.6895,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が一致",
+    "visit": "ok",
+    "cautions": [
+      "公道の橋。歩行者・車の通行の妨げにならないように",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「この空がトリガー」MVロケ地",
+        "url": "https://miruwz7.blog.jp/archives/20794308.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その28」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12786543615.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "miraikan-taimei",
+    "name": "みらい館大明（豊島区・旧大明小学校の施設）",
+    "prefecture": "東京都",
+    "city": "豊島区",
+    "address": "東京都豊島区池袋3-30-8",
+    "lat": 35.7355,
+    "lng": 139.7049,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が一致（屋上の形）",
+    "visit": "ok",
+    "cautions": [
+      "区の生涯学習・地域の施設（廃校の活用）。利用者以外の立ち入り・撮影は施設の決まりに従う。学校ではないが元校舎のため、外から見るのが基本",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「この空がトリガー」MVロケ地",
+        "url": "https://miruwz7.blog.jp/archives/20794308.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その28」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12786543615.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "おしたび（みらい館大明）",
+        "url": "https://oshitabi.net/spots/bi8WPpmP1eYhCLKjSOgQ",
+        "kind": "fan-site"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "kissa-kishido-yotsuya",
+    "name": "喫茶 騎士道（四谷）",
+    "prefecture": "東京都",
+    "city": "新宿区",
+    "address": "東京都新宿区四谷4-28-20",
+    "lat": 35.6879,
+    "lng": 139.7152,
+    "precision": "facility",
+    "category": "shooting-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が一致（大場花菜のソロ企画『レトロな純喫茶にて』）。今の営業は要確認",
+    "visit": "ok",
+    "cautions": [
+      "喫茶店。営業は要確認",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その23」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12763337103.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？「＝LOVE 5th Anniversary BOOK｢STORYs｣」",
+        "url": "https://miruwz7.blog.jp/archives/27941389.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "bar-tambi-ebisu",
+    "name": "BAR TAMBI（恵比寿）",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区東3-25-8",
+    "lat": 35.6487,
+    "lng": 139.71,
+    "precision": "facility",
+    "category": "shooting-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が一致（大谷映美里のソロ企画『大人の嗜みはBARから』）。今の営業は要確認",
+    "visit": "ok",
+    "cautions": [
+      "酒場。20歳未満は入れない。営業は要確認",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その23」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12763337103.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？「＝LOVE 5th Anniversary BOOK｢STORYs｣」",
+        "url": "https://miruwz7.blog.jp/archives/27941389.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "shibuya-bowling",
+    "name": "シブヤボウリング",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区渋谷1-14-14 B1",
+    "lat": 35.66,
+    "lng": 139.7027,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが特典映像の画面と施設を照合（1件）。公式の YouTube EDIT あり",
+    "visit": "ok",
+    "cautions": [
+      "営業中のボウリング場",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「齋藤樹愛羅presents 東京プレミアムツアー」",
+        "url": "https://miruwz7.blog.jp/archives/30759427.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube（特典映像の YouTube EDIT）",
+        "url": "https://www.youtube.com/watch?v=6TDaGcSbm9M",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "tokyo-heliport",
+    "name": "東京ヘリポート",
+    "prefecture": "東京都",
+    "city": "江東区",
+    "address": "東京都江東区新木場4-7-25",
+    "lat": 35.636,
+    "lng": 139.8384,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが特典映像の画面と施設を照合（1件）。公式の YouTube EDIT あり",
+    "visit": "ok",
+    "cautions": [
+      "遊覧飛行は運航会社の予約制。ヘリポートの敷地は利用者以外入れない所あり",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「齋藤樹愛羅presents 東京プレミアムツアー」",
+        "url": "https://miruwz7.blog.jp/archives/30759427.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube（特典映像の YouTube EDIT）",
+        "url": "https://www.youtube.com/watch?v=6TDaGcSbm9M",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "symphony-cruise-hinode",
+    "name": "シンフォニークルーズ（日の出桟橋）",
+    "prefecture": "東京都",
+    "city": "港区",
+    "address": "東京都港区海岸2-7-104",
+    "lat": 35.6489,
+    "lng": 139.7596,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが特典映像の画面と施設を照合（1件）。公式の YouTube EDIT あり",
+    "visit": "ok",
+    "cautions": [
+      "乗船は予約・有料",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「齋藤樹愛羅presents 東京プレミアムツアー」",
+        "url": "https://miruwz7.blog.jp/archives/30759427.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube（特典映像の YouTube EDIT）",
+        "url": "https://www.youtube.com/watch?v=6TDaGcSbm9M",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "sapporo-jogai-ichiba",
+    "name": "札幌場外市場",
+    "prefecture": "北海道",
+    "city": "札幌市中央区",
+    "address": "北海道札幌市中央区北11条西21丁目",
+    "lat": 43.0709,
+    "lng": 141.321,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と店・施設を照合",
+    "visit": "ok",
+    "cautions": [
+      "市場。店ごとに営業時間が違う",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「13th 特典 イコラブ社員旅行 in 北海道」",
+        "url": "https://miruwz7.blog.jp/archives/25196601.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "sapporo-hitsujigaoka",
+    "name": "さっぽろ羊ヶ丘展望台",
+    "prefecture": "北海道",
+    "city": "札幌市豊平区",
+    "address": "北海道札幌市豊平区羊ケ丘1",
+    "lat": 42.9964,
+    "lng": 141.395,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と店・施設を照合",
+    "visit": "ok",
+    "cautions": [
+      "有料の観光施設",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「13th 特典 イコラブ社員旅行 in 北海道」",
+        "url": "https://miruwz7.blog.jp/archives/25196601.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "fushimi-inari-sapporo",
+    "name": "伏見稲荷神社（札幌）",
+    "prefecture": "北海道",
+    "city": "札幌市中央区",
+    "address": "北海道札幌市中央区伏見2-2-17",
+    "lat": 43.0373,
+    "lng": 141.3249,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と店・施設を照合",
+    "visit": "ok",
+    "cautions": [
+      "神社。参拝のマナーを守る",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「13th 特典 イコラブ社員旅行 in 北海道」",
+        "url": "https://miruwz7.blog.jp/archives/25196601.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "shiroi-koibito-park",
+    "name": "白い恋人パーク",
+    "prefecture": "北海道",
+    "city": "札幌市西区",
+    "address": "北海道札幌市西区宮の沢2条2丁目11-36",
+    "lat": 43.0881,
+    "lng": 141.2713,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と店・施設を照合",
+    "visit": "ok",
+    "cautions": [
+      "一部有料。体験は予約制あり",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「13th 特典 イコラブ社員旅行 in 北海道」",
+        "url": "https://miruwz7.blog.jp/archives/25196601.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "okami-soup-sapporo",
+    "name": "狼スープ（スープカレー店）",
+    "prefecture": "北海道",
+    "city": "札幌市中央区",
+    "address": "北海道札幌市中央区南11条西1丁目5-1",
+    "lat": 43.0464,
+    "lng": 141.3569,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と店・施設を照合",
+    "visit": "ok",
+    "cautions": [
+      "飲食店。営業は要確認",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「13th 特典 イコラブ社員旅行 in 北海道」",
+        "url": "https://miruwz7.blog.jp/archives/25196601.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "rojiura-cafe-sapporo",
+    "name": "ROJIURA Café",
+    "prefecture": "北海道",
+    "city": "札幌市中央区",
+    "address": "北海道札幌市中央区南6条西3丁目",
+    "lat": 43.0535,
+    "lng": 141.3548,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と店・施設を照合",
+    "visit": "ok",
+    "cautions": [
+      "飲食店。営業は要確認",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「13th 特典 イコラブ社員旅行 in 北海道」",
+        "url": "https://miruwz7.blog.jp/archives/25196601.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "kawagoe-kanetsuki-dori",
+    "name": "鐘つき通り（時の鐘・川越）",
+    "prefecture": "埼玉県",
+    "city": "川越市",
+    "address": null,
+    "lat": 35.9231,
+    "lng": 139.4826,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と照合",
+    "visit": "ok",
+    "cautions": [
+      "観光地の通り。歩行者・車に注意",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「17th 特典 イコラブ社員旅行 in 埼玉」",
+        "url": "https://miruwz7.blog.jp/archives/25196885.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "kawagoe-kashiya-yokocho",
+    "name": "菓子屋横丁（川越）",
+    "prefecture": "埼玉県",
+    "city": "川越市",
+    "address": "埼玉県川越市元町2丁目",
+    "lat": 35.9241,
+    "lng": 139.4809,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と照合",
+    "visit": "ok",
+    "cautions": [
+      "観光地。店ごとに営業時間が違う",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「17th 特典 イコラブ社員旅行 in 埼玉」",
+        "url": "https://miruwz7.blog.jp/archives/25196885.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "rika-wafuku-kawagoe",
+    "name": "梨花和服 川越店（着物レンタル）",
+    "prefecture": "埼玉県",
+    "city": "川越市",
+    "address": "埼玉県川越市新富町1-3-5",
+    "lat": 35.916,
+    "lng": 139.4829,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と照合",
+    "visit": "ok",
+    "cautions": [
+      "着物レンタル店。予約制",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「17th 特典 イコラブ社員旅行 in 埼玉」",
+        "url": "https://miruwz7.blog.jp/archives/25196885.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "seibuen-yuenchi",
+    "name": "西武園ゆうえんち",
+    "prefecture": "埼玉県",
+    "city": "所沢市",
+    "address": "埼玉県所沢市山口2964",
+    "lat": 35.7688,
+    "lng": 139.4415,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が特典映像の画面と照合",
+    "visit": "ok",
+    "cautions": [
+      "入園は有料。営業日は公式で確認",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「17th 特典 イコラブ社員旅行 in 埼玉」",
+        "url": "https://miruwz7.blog.jp/archives/25196885.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その19」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12693966708.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "おしたび（西武園ゆうえんち）",
+        "url": "https://oshitabi.net/spots/tyN3U8wGnpAxfAf0SWEX",
+        "kind": "fan-site"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "funasei-kitashinagawa",
+    "name": "屋形船・クルーザー 船清（北品川）",
+    "prefecture": "東京都",
+    "city": "品川区",
+    "address": "東京都品川区北品川1-16-8",
+    "lat": 35.624,
+    "lng": 139.7437,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件",
+    "visit": "ok",
+    "cautions": [
+      "乗船は予約制・有料",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「14th 特典 納涼・屋形船party編、流しそうめん編」",
+        "url": "https://miruwz7.blog.jp/archives/25196608.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "watashi-no-inaka-yato-kobo",
+    "name": "わたしの田舎 谷当工房（里山あそび）",
+    "prefecture": "千葉県",
+    "city": "千葉市若葉区",
+    "address": "千葉県千葉市若葉区谷当町70",
+    "lat": 35.6418,
+    "lng": 140.2208,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件",
+    "visit": "ok",
+    "cautions": [
+      "体験施設。予約制（要確認）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「14th 特典 納涼・屋形船party編、流しそうめん編」",
+        "url": "https://miruwz7.blog.jp/archives/25196608.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "matayoshi-coffee-farm",
+    "name": "又吉コーヒー園（ヤンバルンチャー 東村店）",
+    "prefecture": "沖縄県",
+    "city": "国頭郡東村",
+    "address": "沖縄県国頭郡東村慶佐次718-28",
+    "lat": 26.6034,
+    "lng": 128.1446,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ2件が一致",
+    "visit": "ok",
+    "cautions": [
+      "体験は予約・有料",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「12th 特典 イコラブ社員旅行 in 沖縄」",
+        "url": "https://miruwz7.blog.jp/archives/25196588.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その27」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12767256787.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "senrigan-komaba",
+    "name": "千里眼（ラーメン・駒場）",
+    "prefecture": "東京都",
+    "city": "目黒区",
+    "address": "東京都目黒区駒場4-6-8",
+    "lat": 35.6631,
+    "lng": 139.6767,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "動画の題名に店名（店舗は駒場の1か所）。ファンのブログが住所を添える",
+    "visit": "ok",
+    "cautions": [
+      "行列のできる店。並び方は店の決まりに従う",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「大好きな二郎系ラーメンで優勝してきた【千里眼】」",
+        "url": "https://miruwz7.blog.jp/archives/25164468.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？「千里眼で念願のニンニクザンマイ食べてきた」",
+        "url": "https://miruwz7.blog.jp/archives/25164645.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "poppoya-suidobashi",
+    "name": "らーめん ぽっぽっ屋 水道橋店",
+    "prefecture": "東京都",
+    "city": "千代田区",
+    "address": "東京都千代田区神田三崎町2-21-11",
+    "lat": 35.7016,
+    "lng": 139.7536,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "題名に店名。複数店舗のうち水道橋店とするのはファンのブログ1件",
+    "visit": "ok",
+    "cautions": [
+      "飲食店",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「愛してやまないみりにゃの推し麺【ぽっぽっ屋】」",
+        "url": "https://miruwz7.blog.jp/archives/29017970.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "misokin-ikebukuro",
+    "name": "みそきん 池袋店",
+    "prefecture": "東京都",
+    "city": "豊島区",
+    "address": "東京都豊島区西池袋5-1-3",
+    "lat": 35.7317,
+    "lng": 139.7066,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "題名に『みそきん』。店舗の特定はファン（独立は1件）",
+    "visit": "ok",
+    "cautions": [
+      "予約制（公式で確認）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「みそきん店主と朝ラー活【ヒカキンさん】」",
+        "url": "https://miruwz7.blog.jp/archives/29641624.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "おしたび（スポットのデータベース）",
+        "url": "https://oshitabi.net/spots/Ubec3akSxQ6WMAJv60BS",
+        "kind": "fan-site"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "shiba-park",
+    "name": "芝公園（東京クリスマスマーケットの会場）",
+    "prefecture": "東京都",
+    "city": "港区",
+    "address": "東京都港区芝公園3-2",
+    "lat": 35.661,
+    "lng": 139.75,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "題名にクリスマスマーケット。会場を芝公園とするのはファンのブログ1件（東京クリスマスマーケットの公式ページへのリンクつき）",
+    "visit": "ok",
+    "cautions": [
+      "都立公園。マーケットは冬の期間だけ（年により会場が変わる）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「みりにゃ流かわいいクリスマスマーケットの過ごし方」",
+        "url": "https://miruwz7.blog.jp/archives/29130076.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "setapan-setagaya",
+    "name": "せたパン 世田谷製パン",
+    "prefecture": "東京都",
+    "city": "世田谷区",
+    "address": "東京都世田谷区太子堂1-4-32",
+    "lat": 35.6464,
+    "lng": 139.677,
+    "precision": "facility",
+    "category": "shooting-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのブログ1件が店名を特定、もう1件も世田谷の店舗と推測（方向は一致）",
+    "visit": "ok",
+    "cautions": [
+      "営業中のパン店（撮影用に貸す店舗でもあるとみられる）。営業は要確認",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「＝LOVE 5th Anniversary BOOK｢STORYs｣」",
+        "url": "https://miruwz7.blog.jp/archives/27941389.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その23」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12763337103.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "murasaki-mura",
+    "name": "体験王国むら咲むら（琉球武家屋敷 謝名亭）",
+    "prefecture": "沖縄県",
+    "city": "中頭郡読谷村",
+    "address": "沖縄県中頭郡読谷村高志保1020-1",
+    "lat": 26.407,
+    "lng": 127.7195,
+    "precision": "facility",
+    "category": "shooting-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのブログ2件が同じ住所の施設を挙げる",
+    "visit": "ok",
+    "cautions": [
+      "有料の体験型テーマパーク",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「＝LOVE 5th Anniversary BOOK｢STORYs｣」",
+        "url": "https://miruwz7.blog.jp/archives/27941389.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その23」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12763337103.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "mission-beach-onna",
+    "name": "ミッションビーチ（恩納村）",
+    "prefecture": "沖縄県",
+    "city": "国頭郡恩納村",
+    "address": "沖縄県国頭郡恩納村安富祖2005-1",
+    "lat": 26.4977,
+    "lng": 127.8908,
+    "precision": "facility",
+    "category": "shooting-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのブログ2件が一致",
+    "visit": "ok",
+    "cautions": [
+      "有料のビーチ（入場料・営業期間は要確認）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「＝LOVE 5th Anniversary BOOK｢STORYs｣」",
+        "url": "https://miruwz7.blog.jp/archives/27941389.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その23」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12763337103.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "sakuta-beach",
+    "name": "作田海水浴場（九十九里）",
+    "prefecture": "千葉県",
+    "city": "山武郡九十九里町",
+    "address": null,
+    "lat": 35.5533,
+    "lng": 140.4499,
+    "precision": "facility",
+    "category": "shooting-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "同じ海岸が週プレのグラビア（2017）・『僕のヒロイン』MV（2022）・『あの子コンプレックス』ジャケット写真で、別々のファンの調査に出る。近くのハウススタジオを使う撮影の定番の浜",
+    "visit": "ok",
+    "cautions": [
+      "海水浴場（期間外は監視員なし）。ハウススタジオ（私有地）には入らない",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「週プレ2017年9月18日号No.38」",
+        "url": "https://miruwz7.blog.jp/archives/27942398.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その22」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12743709137.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その21」",
+        "url": "https://ameblo.jp/hayabusa1043/entry-12740769602.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "おしたび（作田海水浴場）",
+        "url": "https://oshitabi.net/spots/ZxmWBOmEU27CHwiUmj7m",
+        "kind": "fan-site"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "cafe-shozo-kuroiso",
+    "name": "1988 CAFE SHOZO（黒磯本店）",
+    "prefecture": "栃木県",
+    "city": "那須塩原市",
+    "address": "栃木県那須塩原市高砂町6-6",
+    "lat": 36.9721,
+    "lng": 140.0508,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "県の公式 X が『SHOZO』を出し、ファンのブログが黒磯の店舗を挙げる。前回（v440）は『根拠がファンのまとめだけ』で見送り",
+    "visit": "ok",
+    "cautions": [
+      "カフェ。混雑時は待ち",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「【とちブラ 2024 #1】とちぎdeカフェめぐり」",
+        "url": "https://miruwz7.blog.jp/archives/26313494.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "栃木県 公式 X（放送の告知）",
+        "url": "https://x.com/pref_tochigi/status/1778697061380346332",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "good-news-neighbors",
+    "name": "GOOD NEWS NEIGHBORS（バターのいとこ）",
+    "prefecture": "栃木県",
+    "city": "那須郡那須町",
+    "address": "栃木県那須郡那須町高久乙24-1",
+    "lat": 37.0294,
+    "lng": 140.0273,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "県の公式 X が『バターのいとこ』を出し、ファンのブログが GOOD NEWS NEIGHBORS を挙げる。前回は見送り",
+    "visit": "ok",
+    "cautions": [
+      "店舗の集まった敷地。営業は要確認",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「【とちブラ 2024 #1】とちぎdeカフェめぐり」",
+        "url": "https://miruwz7.blog.jp/archives/26313494.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "栃木県 公式 X（放送の告知）",
+        "url": "https://x.com/pref_tochigi/status/1778697061380346332",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "mashiko-tsukamoto",
+    "name": "益子焼つかもと",
+    "prefecture": "栃木県",
+    "city": "芳賀郡益子町",
+    "address": "栃木県芳賀郡益子町益子4264-4",
+    "lat": 36.464,
+    "lng": 140.1188,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "本人の X（ロクロ体験）と公式の放送回。体験の場所をつかもととするのはファンのブログ1件",
+    "visit": "ok",
+    "cautions": [
+      "陶芸体験は予約・有料",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「【とちブラ 2025 #4】とちぎが誇る益子焼」",
+        "url": "https://miruwz7.blog.jp/archives/27855148.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "齋藤樹愛羅 公式 X（YouTube 公開の告知）",
+        "url": "https://x.com/saitou_kiara/status/1920099092870647998",
+        "kind": "official"
+      },
+      {
+        "label": "栃木県公式チャンネル【とちブラ 2025 #4】",
+        "url": "https://www.youtube.com/watch?v=hDkMzCv9seg",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "michinoeki-takanezawa",
+    "name": "道の駅 たかねざわ 元気あっぷむら（直売所・高根沢ジェラート）",
+    "prefecture": "栃木県",
+    "city": "塩谷郡高根沢町",
+    "address": "栃木県塩谷郡高根沢町上柏崎588-1",
+    "lat": 36.6325,
+    "lng": 140.0533,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのブログが県の公式 X（白米・米粉パン・米粉ジェラート）を引き、道の駅の店を挙げる",
+    "visit": "ok",
+    "cautions": [
+      "道の駅（公共）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「【とちブラ 2024 #29】とちぎの星」",
+        "url": "https://miruwz7.blog.jp/archives/26313571.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "nasu-fishland",
+    "name": "那須フィッシュランド",
+    "prefecture": "栃木県",
+    "city": "那須塩原市",
+    "address": "栃木県那須塩原市板室46",
+    "lat": 37.1012,
+    "lng": 139.9264,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "v440 の調査で本人の X（公式の oEmbed）に施設名があることを確認済み（住所の確認待ちで見送っていた）。ファンのブログが住所を挙げる",
+    "visit": "ok",
+    "cautions": [
+      "釣り堀・食事処。営業期間は要確認",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？「【とちブラ 2025 #30】とちぎの自然と暮らし」",
+        "url": "https://miruwz7.blog.jp/archives/28871678.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "那須フィッシュランド 公式サイト（施設案内）",
+        "url": "https://nasufish.com/shisetsu/",
+        "kind": "member"
+      },
+      {
+        "label": "15Tube〜栃木県公式〜【とちブラ 2025 #30】",
+        "url": "https://www.youtube.com/watch?v=U4muRxUbaBA",
+        "kind": "member"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "izu-panorama-park",
+    "name": "伊豆パノラマパーク（伊豆の国パノラマパーク）",
+    "prefecture": "静岡県",
+    "city": "伊豆の国市",
+    "address": "静岡県伊豆の国市長岡260-1",
+    "lat": 35.0267,
+    "lng": 138.9276,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "番組の公式紹介（どの編に誰が出たか・何をしたか）と、放送の紹介情報（価格.com）の店・施設名が合う（前編）。価格.com のページが今は開けないので推定にした",
+    "visit": "ok",
+    "cautions": [
+      "ロープウェイは有料",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TBS・MBS 公式オンラインストア（番組紹介）",
+        "url": "https://animaru.jp/anmr/shop/prg/ikolove",
+        "kind": "official"
+      },
+      {
+        "label": "価格.com テレビ紹介情報「=LOVEの夏休み～伊豆の旅～」",
+        "url": "https://kakaku.com/tv/channel=6/programID=104547/",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "leisure-center-yanagawa-shuzenji",
+    "name": "レジャーセンター柳川（修善寺）",
+    "prefecture": "静岡県",
+    "city": "伊豆市",
+    "address": "静岡県伊豆市修善寺3459-1",
+    "lat": 34.967,
+    "lng": 138.93,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "番組の公式紹介（どの編に誰が出たか・何をしたか）と、放送の紹介情報（価格.com）の店・施設名が合う（中編）。価格.com のページが今は開けないので推定にした",
+    "visit": "ok",
+    "cautions": [
+      "射的などの遊技場。営業は要確認",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TBS・MBS 公式オンラインストア（番組紹介）",
+        "url": "https://animaru.jp/anmr/shop/prg/ikolove",
+        "kind": "official"
+      },
+      {
+        "label": "価格.com テレビ紹介情報「=LOVEの夏休み～伊豆の旅～」",
+        "url": "https://kakaku.com/tv/channel=6/programID=104547/",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "naminoue-gu",
+    "name": "波上宮",
+    "prefecture": "沖縄県",
+    "city": "那覇市",
+    "address": "沖縄県那覇市若狭1-25-11",
+    "lat": 26.2201,
+    "lng": 127.6716,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に神社の名前。ファンのブログも同じ",
+    "visit": "ok",
+    "cautions": [
+      "神社。参拝のマナーを守る",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（datazoo）アナザースカイ 2026/04/18 の放送内容",
+        "url": "https://datazoo.jp/tv/%E3%82%A2%E3%83%8A%E3%82%B6%E3%83%BC%E3%82%B9%E3%82%AB%E3%82%A4/1861470",
+        "kind": "other"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？「日テレ系『アナザースカイ』2026年4月18日放送」",
+        "url": "https://miruwz7.blog.jp/archives/29888149.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "＝LOVE 公式ニュース（アナザースカイ出演）",
+        "url": "https://equal-love.jp/news/detail/11355",
+        "kind": "official"
+      },
+      {
+        "label": "音楽ナタリー「＝LOVE『アナザースカイ』で沖縄へ」",
+        "url": "https://natalie.mu/music/news/668129",
+        "kind": "press"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "nosoko-dake",
+    "name": "野底岳（野底マーペー）",
+    "prefecture": "沖縄県",
+    "city": "石垣市",
+    "address": null,
+    "lat": 24.4946,
+    "lng": 124.2396,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に山の名前。ファンのブログ2件も同じ",
+    "visit": "ok",
+    "cautions": [
+      "登山道（往復1時間ほど・足元が悪い）。天候・装備に注意",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（datazoo）アナザースカイ 2026/04/18 の放送内容",
+        "url": "https://datazoo.jp/tv/%E3%82%A2%E3%83%8A%E3%82%B6%E3%83%BC%E3%82%B9%E3%82%AB%E3%82%A4/1861470",
+        "kind": "other"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？「日テレ系『アナザースカイ』2026年4月18日放送」",
+        "url": "https://miruwz7.blog.jp/archives/29888149.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "イコラブが行く石垣島【願いが叶う山】アナザースカイ聖地巡礼",
+        "url": "https://wellbe-blog.net/anothersky-ishigaki-equallove-nosoko/",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "音楽ナタリー「＝LOVE『アナザースカイ』で沖縄へ」",
+        "url": "https://natalie.mu/music/news/668129",
+        "kind": "press"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "hamburg-to-hambagu-shibuya",
+    "name": "ハンバーグとはんばーぐ（渋谷）",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区渋谷1-24-7 渋谷宮下パークビル 1F",
+    "lat": 35.6603,
+    "lng": 139.702,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名。ファンのブログも同じ",
+    "visit": "ok",
+    "cautions": [
+      "人気店で行列あり。今の営業は要確認",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（datazoo）ラヴィット！2024/05/22",
+        "url": "https://datazoo.jp/n/%EF%BC%9DLOVE%E4%BD%90%E3%80%85%E6%9C%A8%E8%88%9E%E9%A6%99%E3%82%A4%E3%83%B3%E3%83%87%E3%82%A3%E3%82%A2%E3%83%B3%E3%82%B9%E5%8F%82%E6%88%A6%EF%BC%81%E3%81%99%E3%82%91%E3%81%B2%E3%82%8D%E3%81%8C%E3%82%8A%E3%81%9A%E3%81%AE%E6%9C%80%E6%96%B0%E6%9D%B1%E4%BA%AC%E8%A6%8B%E8%81%9E%E9%8C%B2/22534607",
+        "kind": "other"
+      },
+      {
+        "label": "推しカツハッピーライフ「佐々木舞香ちゃんが訪れたラヴィット！ロケ地を聖地巡礼したい！＠渋谷」",
+        "url": "https://aitanidollife.com/%E3%82%A4%E3%82%B3%E3%83%A9%E3%83%96%E4%BD%90%E3%80%85%E6%9C%A8%E8%88%9E%E9%A6%99%E3%81%A1%E3%82%83%E3%82%93%E3%81%8C%E8%A8%AA%E3%82%8C%E3%81%9F%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "5/22「ラヴィット！」に佐々木舞香がVTR出演（ロケ）",
+        "url": "https://ameblo.jp/tanmen2021/entry-12853055862.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "entsuji-zaka",
+    "name": "円通寺坂",
+    "prefecture": "東京都",
+    "city": "港区",
+    "address": null,
+    "lat": 35.6862,
+    "lng": 139.723,
+    "precision": "facility",
+    "category": "shooting-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "独立したファン2人（ロケ地ブログ・note の訪問記）が同じ四谷三丁目〜赤坂の坂を挙げる。特徴のあるポールとカーブの形が一致すると書いている",
+    "visit": "ok",
+    "cautions": [
+      "一般の公道（坂道）。住宅街なので静かに。車に注意",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（野口衣織ファースト写真集『君にしか教えない』撮影地）",
+        "url": "https://miruwz7.blog.jp/archives/21027362.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "野口衣織1st写真集「君にしか教えない」ロケ地巡り@東京（note）",
+        "url": "https://note.com/ioriritrainfi/n/n553732974ea6",
+        "kind": "fan-note"
+      },
+      {
+        "label": "白夜書房 『野口衣織ファースト写真集 君にしか教えない』紹介",
+        "url": "https://www.byakuya-shobo.co.jp/book/b10024930.html",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "motosuka-beach",
+    "name": "本須賀海水浴場",
+    "prefecture": "千葉県",
+    "city": "山武市",
+    "address": null,
+    "lat": 35.5534,
+    "lng": 140.467,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件が画面と浜を照らし合わせる。検索結果ではほかのファンのブログも九十九里の海辺のハウススタジオ付近と書く（同じ地域。URL は未確認）",
+    "visit": "ok",
+    "cautions": [
+      "夏は海水浴場。駐車場あり",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（僕のヒロイン）",
+        "url": "https://miruwz7.blog.jp/archives/20793793.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "＝LOVE 公式 YouTube「僕のヒロイン」MV",
+        "url": "https://www.youtube.com/watch?v=AJ1GQ-iLyEM",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "country-lake-systems",
+    "name": "カントリーレイクシステムズ（河口湖のカヌー・アウトドア体験）",
+    "prefecture": "山梨県",
+    "city": "南都留郡富士河口湖町",
+    "address": "山梨県南都留郡富士河口湖町大石2954-1",
+    "lat": 35.5231,
+    "lng": 138.7512,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件",
+    "visit": "ok",
+    "cautions": [
+      "体験は予約制",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（19th 特典映像 最強ペア決定戦 in 河口湖）",
+        "url": "https://miruwz7.blog.jp/archives/28648460.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "houtou-kenkyujo",
+    "name": "ほうとう研究所 ほうとう体験教室",
+    "prefecture": "山梨県",
+    "city": "南都留郡富士河口湖町",
+    "address": "山梨県南都留郡富士河口湖町船津3487-15",
+    "lat": 35.4992,
+    "lng": 138.7662,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件",
+    "visit": "ok",
+    "cautions": [
+      "体験は予約制の可能性",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（19th 特典映像 最強ペア決定戦 in 河口湖）",
+        "url": "https://miruwz7.blog.jp/archives/28648460.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "tobu-world-square",
+    "name": "東武ワールドスクウェア",
+    "prefecture": "栃木県",
+    "city": "日光市",
+    "address": "栃木県日光市鬼怒川温泉大原209-1",
+    "lat": 36.8089,
+    "lng": 139.7105,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが予告編（冒頭7分の公開分）の画面と照らし合わせる",
+    "visit": "ok",
+    "cautions": [
+      "有料のテーマパーク",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（7th 特典映像 社員旅行2020 in 雪山）",
+        "url": "https://miruwz7.blog.jp/archives/25196513.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "nikko-yumoto-ski",
+    "name": "日光湯元温泉スキー場",
+    "prefecture": "栃木県",
+    "city": "日光市",
+    "address": null,
+    "lat": 36.8126,
+    "lng": 139.4204,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが予告編の画面と照らし合わせる",
+    "visit": "ok",
+    "cautions": [
+      "冬季営業のスキー場（今の営業は要確認）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（7th 特典映像 社員旅行2020 in 雪山）",
+        "url": "https://miruwz7.blog.jp/archives/25196513.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "hasedera-kamakura",
+    "name": "長谷寺（鎌倉）",
+    "prefecture": "神奈川県",
+    "city": "鎌倉市",
+    "address": "神奈川県鎌倉市長谷3丁目11-2",
+    "lat": 35.3126,
+    "lng": 139.5339,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件",
+    "visit": "ok",
+    "cautions": [
+      "有料（拝観料）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（5th 特典映像 社員旅行2019 三浦半島・鎌倉）",
+        "url": "https://miruwz7.blog.jp/archives/25196506.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "kuzuharaoka-jinja",
+    "name": "葛原岡神社",
+    "prefecture": "神奈川県",
+    "city": "鎌倉市",
+    "address": "神奈川県鎌倉市梶原5丁目9-1",
+    "lat": 35.3269,
+    "lng": 139.5433,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件",
+    "visit": "ok",
+    "cautions": [
+      "神社（ハイキングコースの途中）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（5th 特典映像 社員旅行2019 三浦半島・鎌倉）",
+        "url": "https://miruwz7.blog.jp/archives/25196506.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "hongakuji-ebisudo",
+    "name": "本覚寺 夷堂",
+    "prefecture": "神奈川県",
+    "city": "鎌倉市",
+    "address": "神奈川県鎌倉市小町1丁目12-7",
+    "lat": 35.3176,
+    "lng": 139.553,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件",
+    "visit": "ok",
+    "cautions": [
+      "寺",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（5th 特典映像 社員旅行2019 三浦半島・鎌倉）",
+        "url": "https://miruwz7.blog.jp/archives/25196506.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "shirakobato-suijo-park",
+    "name": "しらこばと水上公園",
+    "prefecture": "埼玉県",
+    "city": "越谷市",
+    "address": "埼玉県越谷市小曽川985",
+    "lat": 35.9137,
+    "lng": 139.751,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（ダイジェストの画面と公園を照らし合わせ）",
+    "visit": "ok",
+    "cautions": [
+      "県営公園（プールは夏だけ有料。公園部分は通年）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（10th 特典映像 社員研修 鬼ごっこ）",
+        "url": "https://miruwz7.blog.jp/archives/25196534.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "arc-de-triomphe-paris",
+    "name": "エトワール凱旋門（パリ）",
+    "prefecture": null,
+    "city": "パリ",
+    "address": null,
+    "lat": 48.8737,
+    "lng": 2.2962,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件。既存の「パリ（市内）」（大場花菜のブログ）と同じ旅",
+    "visit": "ok",
+    "cautions": [
+      "海外。屋上は有料",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（4th 特典映像 おフランス旅行記）",
+        "url": "https://miruwz7.blog.jp/archives/25196416.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate",
+    "localName": "Arc de Triomphe de l'Étoile",
+    "country": "FR",
+    "countryName": "フランス",
+    "placeLevel": "facility"
+  },
+  {
+    "spotId": "himaneki-hiroba-ondo",
+    "name": "日招き広場（坪井コミュニティ広場・音戸）",
+    "prefecture": "広島県",
+    "city": "呉市",
+    "address": "広島県呉市音戸町坪井1丁目11",
+    "lat": 34.199,
+    "lng": 132.5363,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "音戸の瀬戸の公園",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #2 呉・江田島編）",
+        "url": "https://miruwz7.blog.jp/archives/28117066.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "iruka-kaigan-etajima",
+    "name": "入鹿海岸（江田島）",
+    "prefecture": "広島県",
+    "city": "江田島市",
+    "address": null,
+    "lat": 34.2321,
+    "lng": 132.3951,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "自然の海岸。座標は大字の代表点（要確認）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #2 呉・江田島編）",
+        "url": "https://miruwz7.blog.jp/archives/28117066.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "minatomachi-coffee-kure",
+    "name": "港町珈琲店（呉）",
+    "prefecture": "広島県",
+    "city": "呉市",
+    "address": "広島県呉市昭和町6-17",
+    "lat": 34.226,
+    "lng": 132.5499,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "飲食店",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #2 呉・江田島編）",
+        "url": "https://miruwz7.blog.jp/archives/28117066.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "ujina-hatoba-park",
+    "name": "宇品波止場公園",
+    "prefecture": "広島県",
+    "city": "広島市南区",
+    "address": "広島県広島市南区宇品海岸3丁目12",
+    "lat": 34.3537,
+    "lng": 132.4658,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "公園",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #3 宇品編）",
+        "url": "https://miruwz7.blog.jp/archives/28117069.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "広島ホームテレビ プレスリリース『旅ランTV』第3弾 宇品編",
+        "url": "https://newscast.jp/news/4510051",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "motoujina-park",
+    "name": "元宇品公園",
+    "prefecture": "広島県",
+    "city": "広島市南区",
+    "address": "広島県広島市南区元宇品町17",
+    "lat": 34.3451,
+    "lng": 132.4605,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "公園（瀬戸内海国立公園）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #3 宇品編）",
+        "url": "https://miruwz7.blog.jp/archives/28117069.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "広島ホームテレビ プレスリリース『旅ランTV』第3弾 宇品編",
+        "url": "https://newscast.jp/news/4510051",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "miyuki-sabo-ujina",
+    "name": "ミユキ茶房（宇品）",
+    "prefecture": "広島県",
+    "city": "広島市南区",
+    "address": "広島県広島市南区宇品御幸5丁目12-4",
+    "lat": 34.357,
+    "lng": 132.4619,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "飲食店",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #3 宇品編）",
+        "url": "https://miruwz7.blog.jp/archives/28117069.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "広島ホームテレビ プレスリリース『旅ランTV』第3弾 宇品編",
+        "url": "https://newscast.jp/news/4510051",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "ozekiyama-park-miyoshi",
+    "name": "尾関山公園（三次）",
+    "prefecture": "広島県",
+    "city": "三次市",
+    "address": null,
+    "lat": 34.8193,
+    "lng": 132.8504,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "公園。座標は町の代表点（要確認）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #4 三次編）",
+        "url": "https://miruwz7.blog.jp/archives/28117078.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース 旅ランTV 三次編（紅葉のランニング旅）",
+        "url": "https://www.atpress.ne.jp/news/9809957",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "mochinoeki-miyoshi",
+    "name": "もちのえき（三次）",
+    "prefecture": "広島県",
+    "city": "三次市",
+    "address": "広島県三次市三次町1582",
+    "lat": 34.8148,
+    "lng": 132.8464,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "店",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #4 三次編）",
+        "url": "https://miruwz7.blog.jp/archives/28117078.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース 旅ランTV 三次編（紅葉のランニング旅）",
+        "url": "https://www.atpress.ne.jp/news/9809957",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "senkoji-peak-onomichi",
+    "name": "千光寺頂上展望台 PEAK（尾道）",
+    "prefecture": "広島県",
+    "city": "尾道市",
+    "address": "広島県尾道市東土堂町20-2",
+    "lat": 34.4124,
+    "lng": 133.1962,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件。プレスリリースの「高台からの絶景」「新たな絶景スポット」とも合う（PEAK は 2022 年に新しくなった展望台）",
+    "visit": "ok",
+    "cautions": [
+      "無料の展望台",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #5 尾道編）",
+        "url": "https://miruwz7.blog.jp/archives/28117085.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第5弾 尾道編",
+        "url": "https://newscast.jp/news/2507669",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "onomichi-hondori",
+    "name": "尾道本通り商店街",
+    "prefecture": "広島県",
+    "city": "尾道市",
+    "address": "広島県尾道市土堂2丁目",
+    "lat": 34.4096,
+    "lng": 133.2021,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件。プレスリリースの「名物商店街」と合う",
+    "visit": "ok",
+    "cautions": [
+      "商店街",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #5 尾道編）",
+        "url": "https://miruwz7.blog.jp/archives/28117085.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第5弾 尾道編",
+        "url": "https://newscast.jp/news/2507669",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "jikoji-ishidan-onomichi",
+    "name": "持光寺への石段（尾道）",
+    "prefecture": "広島県",
+    "city": "尾道市",
+    "address": "広島県尾道市西土堂町10",
+    "lat": 34.4068,
+    "lng": 133.1967,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "寺の参道。住宅に近いので静かに",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #5 尾道編）",
+        "url": "https://miruwz7.blog.jp/archives/28117085.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第5弾 尾道編",
+        "url": "https://newscast.jp/news/2507669",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "andu-onomichi",
+    "name": "&U（尾道のカフェ）",
+    "prefecture": "広島県",
+    "city": "尾道市",
+    "address": "広島県尾道市土堂2丁目6-25",
+    "lat": 34.4079,
+    "lng": 133.201,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "飲食店",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #5 尾道編）",
+        "url": "https://miruwz7.blog.jp/archives/28117085.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第5弾 尾道編",
+        "url": "https://newscast.jp/news/2507669",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "hattendo-village",
+    "name": "八天堂ビレッジ（空の駅 オーチャード）",
+    "prefecture": "広島県",
+    "city": "三原市",
+    "address": "広島県三原市本郷町善入寺用倉山10064-190",
+    "lat": 34.4369,
+    "lng": 132.9091,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "観光施設（カフェ・売店）。座標は大字の代表点（要確認）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #6 三原編）",
+        "url": "https://miruwz7.blog.jp/archives/28117101.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第6弾 三原編",
+        "url": "https://newscast.jp/news/3249336",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "buttsuji-mihara",
+    "name": "佛通寺（三原）",
+    "prefecture": "広島県",
+    "city": "三原市",
+    "address": "広島県三原市高坂町許山22",
+    "lat": 34.4552,
+    "lng": 133.0306,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "寺（紅葉の名所）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #6 三原編）",
+        "url": "https://miruwz7.blog.jp/archives/28117101.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第6弾 三原編",
+        "url": "https://newscast.jp/news/3249336",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "oshima-jinja-mihara",
+    "name": "大島神社（三原）",
+    "prefecture": "広島県",
+    "city": "三原市",
+    "address": "広島県三原市本町3-6-12",
+    "lat": 34.4034,
+    "lng": 133.0796,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "神社",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #6 三原編）",
+        "url": "https://miruwz7.blog.jp/archives/28117101.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第6弾 三原編",
+        "url": "https://newscast.jp/news/3249336",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "sunami-kaihin-park",
+    "name": "三原市すなみ海浜公園",
+    "prefecture": "広島県",
+    "city": "三原市",
+    "address": "広島県三原市須波西1-7-1",
+    "lat": 34.3473,
+    "lng": 133.0797,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "海浜公園",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #6 三原編）",
+        "url": "https://miruwz7.blog.jp/archives/28117101.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第6弾 三原編",
+        "url": "https://newscast.jp/news/3249336",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "fudekageyama-observatory",
+    "name": "筆影山展望台（三原）",
+    "prefecture": "広島県",
+    "city": "三原市",
+    "address": null,
+    "lat": 34.3789,
+    "lng": 133.0818,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "展望台（山道）。座標は町の代表点（要確認）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #6 三原編）",
+        "url": "https://miruwz7.blog.jp/archives/28117101.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "プレスリリース『旅ランTV』第6弾 三原編",
+        "url": "https://newscast.jp/news/3249336",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "aioi-bashi-hiroshima",
+    "name": "相生橋（広島市）",
+    "prefecture": "広島県",
+    "city": "広島市中区",
+    "address": "広島県広島市中区基町22",
+    "lat": 34.4013,
+    "lng": 132.4522,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "原爆ドームの近くの橋",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #7 広島市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117107.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "ujina-bashi",
+    "name": "宇品橋（広島市）",
+    "prefecture": "広島県",
+    "city": "広島市南区",
+    "address": "広島県広島市南区宇品西2丁目",
+    "lat": 34.3653,
+    "lng": 132.4583,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "橋",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #7 広島市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117107.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "archive-coffee-roasters",
+    "name": "ARCHIVE COFFEE ROASTERS（段原）",
+    "prefecture": "広島県",
+    "city": "広島市南区",
+    "address": "広島県広島市南区段原南2丁目2-16",
+    "lat": 34.3862,
+    "lng": 132.478,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "飲食店",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #7 広島市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117107.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "irifuneyama-park",
+    "name": "入船山公園（呉）",
+    "prefecture": "広島県",
+    "city": "呉市",
+    "address": "広島県呉市幸町5",
+    "lat": 34.2392,
+    "lng": 132.5625,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "公園（入船山記念館の隣）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #8 呉市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117268.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "rekishi-no-mieru-oka",
+    "name": "歴史の見える丘（呉）",
+    "prefecture": "広島県",
+    "city": "呉市",
+    "address": "広島県呉市宮原5丁目1",
+    "lat": 34.2327,
+    "lng": 132.5615,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "展望の公園",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #8 呉市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117268.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "rengatei-kure",
+    "name": "広島流お好み焼 れんが亭 3丁目花見橋店（呉）",
+    "prefecture": "広島県",
+    "city": "呉市",
+    "address": "広島県呉市中通3丁目6-21",
+    "lat": 34.2456,
+    "lng": 132.5655,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "飲食店",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #8 呉市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117268.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "hiroshima-letter-monument",
+    "name": "「HIROSHIMA」文字モニュメント（広島駅南口）",
+    "prefecture": "広島県",
+    "city": "広島市南区",
+    "address": "広島県広島市南区猿猴橋町4-22",
+    "lat": 34.3949,
+    "lng": 132.4755,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "広場のモニュメント",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #9 広島市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117354.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "hashimotocho-itsukushima-jinja",
+    "name": "橋本町厳島神社（広島市）",
+    "prefecture": "広島県",
+    "city": "広島市中区",
+    "address": "広島県広島市中区橋本町8-4",
+    "lat": 34.3939,
+    "lng": 132.4693,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "神社",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #9 広島市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117354.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "kyobashigawa-promenade",
+    "name": "京橋川遊歩道（広島市）",
+    "prefecture": "広島県",
+    "city": "広島市中区",
+    "address": "広島県広島市中区銀山町17",
+    "lat": 34.3913,
+    "lng": 132.469,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "川沿いの遊歩道",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #9 広島市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117354.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "tea-garden-pulpul",
+    "name": "Tea Garden Pul-Pul（広島市）",
+    "prefecture": "広島県",
+    "city": "広島市中区",
+    "address": "広島県広島市中区橋本町11",
+    "lat": 34.3936,
+    "lng": 132.4693,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "飲食店",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #9 広島市編）",
+        "url": "https://miruwz7.blog.jp/archives/28117354.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "neutralworks-hibiya",
+    "name": "NEUTRALWORKS. HIBIYA（東京ミッドタウン日比谷 3F）",
+    "prefecture": "東京都",
+    "city": "千代田区",
+    "address": "東京都千代田区有楽町1丁目1-2",
+    "lat": 35.6741,
+    "lng": 139.7596,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "店（ランニング用の施設を併設）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #10 宮島編・東京編）",
+        "url": "https://miruwz7.blog.jp/archives/29430798.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "asushoku-kanda",
+    "name": "明日につなげる定食屋 アスショク（神田錦町）",
+    "prefecture": "東京都",
+    "city": "千代田区",
+    "address": "東京都千代田区神田錦町3丁目21",
+    "lat": 35.6915,
+    "lng": 139.7617,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（番組の画面と照らし合わせ）。番組の公式の告知は場所の名前を出していない",
+    "visit": "ok",
+    "cautions": [
+      "飲食店",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（旅ランTV #10 宮島編・東京編）",
+        "url": "https://miruwz7.blog.jp/archives/29430798.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "futaba-super-zero-mill",
+    "name": "フタバスーパーゼロミル（エアーかおる双葉丸）",
+    "prefecture": "福島県",
+    "city": "双葉郡双葉町",
+    "address": "福島県双葉郡双葉町中野舘ノ内1-1",
+    "lat": 37.4555,
+    "lng": 141.0209,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "復興庁のイベントレポートが動画の訪問先として名前を挙げる（公式）",
+    "visit": "ok",
+    "cautions": [
+      "工場見学・ショップ・カフェ（10:00〜18:00、月曜休みとの紹介あり。要確認）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "復興庁「MEETS！三陸・常磐 ふくしまフェア＠イオンレイクタウンmori」イベントレポート",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/tanoshimu/event/meets/aeon_er.html",
+        "kind": "official"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（【イコノイ】福島県聖地まとめ）",
+        "url": "https://miruwz7.blog.jp/archives/24245947.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "復興庁公式 YouTube【MEETS！ふくしま】イコラブが福島の新たな魅力を発見する旅",
+        "url": "https://www.youtube.com/watch?v=dioR0rwYuGQ",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "yumoto-station-iwaki",
+    "name": "湯本駅（JR常磐線）",
+    "prefecture": "福島県",
+    "city": "いわき市",
+    "address": null,
+    "lat": 37.0085,
+    "lng": 140.8475,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件",
+    "visit": "ok",
+    "cautions": [
+      "駅（いわき湯本温泉の玄関口）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（【イコノイ】福島県聖地まとめ）",
+        "url": "https://miruwz7.blog.jp/archives/24245947.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "SHOWROOM イベント（福島放送制作の地上波ご当地特番の PR）",
+        "url": "https://www.showroom-live.com/event/jimoto_oshi1",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "playful-fishing-haneda",
+    "name": "PLAYFUL FISHING（羽田の釣り船）",
+    "prefecture": "東京都",
+    "city": "大田区",
+    "address": "東京都大田区羽田旭町11-1",
+    "lat": 35.5518,
+    "lng": 139.7526,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "同じブログが別の2本の釣りの動画で同じ釣り船を挙げる（独立は1）",
+    "visit": "ok",
+    "cautions": [
+      "釣り船（予約制）。乗り場の周りは見られる",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（東京湾で超巨大タコ釣り）",
+        "url": "https://miruwz7.blog.jp/archives/25164238.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（みんなで釣りに行ってきたよ）",
+        "url": "https://miruwz7.blog.jp/archives/25164517.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "kamakura-komachi-dori",
+    "name": "鎌倉 小町通り（食べ歩き）",
+    "prefecture": "神奈川県",
+    "city": "鎌倉市",
+    "address": "神奈川県鎌倉市小町2丁目・雪ノ下1丁目",
+    "lat": 35.3213,
+    "lng": 139.5519,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "visit": "ok",
+    "cautions": [
+      "商店街。混雑に注意",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（鎌倉旅#1）",
+        "url": "https://miruwz7.blog.jp/archives/25160344.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "tokyo-station-marunouchi-plaza",
+    "name": "東京駅丸の内駅前広場",
+    "prefecture": "東京都",
+    "city": "千代田区",
+    "address": "東京都千代田区丸の内1丁目9",
+    "lat": 35.6813,
+    "lng": 139.7672,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "visit": "ok",
+    "cautions": [
+      "駅前広場",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（瀧脇笙古フルマラソン）",
+        "url": "https://miruwz7.blog.jp/archives/25160152.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "tamagawa-daishibashi-ryokuchi",
+    "name": "多摩川大師橋緑地（サイクリングロード）",
+    "prefecture": "東京都",
+    "city": "大田区",
+    "address": "東京都大田区本羽田1丁目31",
+    "lat": 35.5455,
+    "lng": 139.7275,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "visit": "ok",
+    "cautions": [
+      "河川敷の緑地",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（瀧脇笙古フルマラソン）",
+        "url": "https://miruwz7.blog.jp/archives/25160152.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "jingu-gaien-nanshiki-fountain",
+    "name": "明治神宮外苑 軟式球場の噴水前",
+    "prefecture": "東京都",
+    "city": "新宿区",
+    "address": "東京都新宿区霞ヶ丘町2",
+    "lat": 35.6767,
+    "lng": 139.7185,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "visit": "ok",
+    "cautions": [
+      "外苑の園地（再開発中のため様子が変わっている可能性）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（瀧脇笙古フルマラソン）",
+        "url": "https://miruwz7.blog.jp/archives/25160152.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "tokyo-torch-park",
+    "name": "TOKYO TORCH Park（錦鯉の池）",
+    "prefecture": "東京都",
+    "city": "千代田区",
+    "address": "東京都千代田区大手町2丁目6-4",
+    "lat": 35.6849,
+    "lng": 139.7695,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "visit": "ok",
+    "cautions": [
+      "公開空地の公園",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（しょこりさんぽ 東京散歩）",
+        "url": "https://miruwz7.blog.jp/archives/29975984.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "shinminato-kittokito",
+    "name": "新湊きっときと市場",
+    "prefecture": "富山県",
+    "city": "射水市",
+    "address": "富山県射水市海王町1",
+    "lat": 36.7808,
+    "lng": 137.1059,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "visit": "ok",
+    "cautions": [
+      "市場・飲食店",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（富山 蟹旅行）",
+        "url": "https://miruwz7.blog.jp/archives/31172423.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "hanayoriuo-toyama",
+    "name": "富山海鮮居酒屋 花より魚",
+    "prefecture": "富山県",
+    "city": "富山市",
+    "address": "富山県富山市新富町2丁目1-4",
+    "lat": 36.699,
+    "lng": 137.2106,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "visit": "ok",
+    "cautions": [
+      "居酒屋",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（富山 蟹旅行）",
+        "url": "https://miruwz7.blog.jp/archives/31172423.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "katsuissen-norbesa",
+    "name": "回転すし 活一鮮（札幌 ノルベサ）",
+    "prefecture": "北海道",
+    "city": "札幌市中央区",
+    "address": "北海道札幌市中央区南3条西5丁目1-1",
+    "lat": 43.0561,
+    "lng": 141.3508,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "visit": "ok",
+    "cautions": [
+      "回転寿司",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（寝起きお寿司デート in北海道）",
+        "url": "https://miruwz7.blog.jp/archives/25164479.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "fuchu-ichigogari",
+    "name": "府中いちご狩り園",
+    "prefecture": "東京都",
+    "city": "府中市",
+    "address": "東京都府中市美好町3丁目16-2",
+    "lat": 35.6708,
+    "lng": 139.4649,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "visit": "ok",
+    "cautions": [
+      "季節営業のいちご狩り（予約・時期を要確認）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（あんまいでいちごを狩る）",
+        "url": "https://miruwz7.blog.jp/archives/25164678.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "yakiniku-tetsu-ikebukuro",
+    "name": "焼肉 哲 TETSU 池袋店",
+    "prefecture": "東京都",
+    "city": "豊島区",
+    "address": "東京都豊島区南池袋2丁目12-5",
+    "lat": 35.726,
+    "lng": 139.7134,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "visit": "ok",
+    "cautions": [
+      "焼肉店",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（焼肉デート）",
+        "url": "https://miruwz7.blog.jp/archives/25161562.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "kurosawa-gakki-ikebukuro",
+    "name": "クロサワ楽器 池袋店 エレキ本館",
+    "prefecture": "東京都",
+    "city": "豊島区",
+    "address": "東京都豊島区南池袋1丁目25-11 B1",
+    "lat": 35.7285,
+    "lng": 139.7133,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。前の調査は公式の説明欄だけを見たため、説明欄に店名のない回は登録していなかった",
+    "visit": "ok",
+    "cautions": [
+      "楽器店",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（野口衣織がベースを初披露するまで）",
+        "url": "https://miruwz7.blog.jp/archives/25803099.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "minowa-hodokyo",
+    "name": "三ノ輪交差点の歩道橋",
+    "prefecture": "東京都",
+    "city": "台東区",
+    "address": "東京都台東区根岸5丁目18",
+    "lat": 35.7287,
+    "lng": 139.7904,
+    "precision": "facility",
+    "category": "shooting-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件。誌面のどのページかは書いていない",
+    "visit": "ok",
+    "cautions": [
+      "歩道橋（交通量が多い。立ち止まりに注意）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（BUBKA 2023年3月号）",
+        "url": "https://miruwz7.blog.jp/archives/27941536.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "shinsen-station-front",
+    "name": "神泉駅前",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区神泉町4",
+    "lat": 35.6575,
+    "lng": 139.6935,
+    "precision": "facility",
+    "category": "shooting-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件。誌面のどのページかは書いていない",
+    "visit": "ok",
+    "cautions": [
+      "駅前",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（BUBKA 2022年1月号増刊）",
+        "url": "https://miruwz7.blog.jp/archives/27941270.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "higashigoken-park",
+    "name": "東五軒公園",
+    "prefecture": "東京都",
+    "city": "新宿区",
+    "address": "東京都新宿区東五軒町3-8",
+    "lat": 35.7063,
+    "lng": 139.7388,
+    "precision": "facility",
+    "category": "shooting-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件。どちらのメンバーのカットかは書いていない",
+    "visit": "ok",
+    "cautions": [
+      "小さな区立公園",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（BUBKA 2021年1月号）",
+        "url": "https://miruwz7.blog.jp/archives/27940942.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "momozonogawa-ryokudo",
+    "name": "桃園川緑道（中野）",
+    "prefecture": "東京都",
+    "city": "中野区",
+    "address": "東京都中野区中央2丁目19",
+    "lat": 35.7008,
+    "lng": 139.6825,
+    "precision": "facility",
+    "category": "shooting-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件。誌面のどのページかは書いていない",
+    "visit": "ok",
+    "cautions": [
+      "住宅街の緑道。静かに",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（BRODY 2024年10月号増刊）",
+        "url": "https://miruwz7.blog.jp/archives/27942316.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "hisui-kaigan",
+    "name": "えちご押上ひすい海岸駅・ヒスイ海岸",
+    "prefecture": "新潟県",
+    "city": "糸魚川市",
+    "address": null,
+    "lat": 37.046,
+    "lng": 137.876,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "visit": "ok",
+    "cautions": [
+      "海岸（波に注意）。座標は駅の近くの代表点",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "geo-pal-itoigawa",
+    "name": "ジオステーション ジオパル（糸魚川駅）",
+    "prefecture": "新潟県",
+    "city": "糸魚川市",
+    "address": "新潟県糸魚川市大町1丁目7-47",
+    "lat": 37.0427,
+    "lng": 137.8614,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "visit": "ok",
+    "cautions": [
+      "駅の中の展示施設（無料）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "kurohime-food-store",
+    "name": "くろひめフードストア（糸魚川）",
+    "prefecture": "新潟県",
+    "city": "糸魚川市",
+    "address": "新潟県糸魚川市大町1丁目4-23",
+    "lat": 37.0445,
+    "lng": 137.8607,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "visit": "ok",
+    "cautions": [
+      "店",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "oshokujidokoro-ose",
+    "name": "お食事処 大瀬（糸魚川）",
+    "prefecture": "新潟県",
+    "city": "糸魚川市",
+    "address": "新潟県糸魚川市南押上1丁目4-10",
+    "lat": 37.0478,
+    "lng": 137.8785,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "visit": "ok",
+    "cautions": [
+      "飲食店",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "nou-beach",
+    "name": "能生海水浴場",
+    "prefecture": "新潟県",
+    "city": "糸魚川市",
+    "address": null,
+    "lat": 37.1018,
+    "lng": 137.9881,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "visit": "ok",
+    "cautions": [
+      "海水浴場（夏）。座標は大字の代表点",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "marine-dream-nou",
+    "name": "道の駅 マリンドリーム能生",
+    "prefecture": "新潟県",
+    "city": "糸魚川市",
+    "address": "新潟県糸魚川市能生小泊3596-2",
+    "lat": 37.1142,
+    "lng": 138.0043,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "visit": "ok",
+    "cautions": [
+      "道の駅（カニ屋横丁）",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "okakin-kashiten",
+    "name": "岡金菓子店（名立）",
+    "prefecture": "新潟県",
+    "city": "上越市名立区",
+    "address": "新潟県上越市名立区名立大町92",
+    "lat": 37.1448,
+    "lng": 138.0804,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "visit": "ok",
+    "cautions": [
+      "店。座標は地区の代表点",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "tanaka-shuzo-tanihama",
+    "name": "田中酒造（谷浜）",
+    "prefecture": "新潟県",
+    "city": "上越市",
+    "address": "新潟県上越市長浜129-1",
+    "lat": 37.1538,
+    "lng": 138.1683,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "visit": "ok",
+    "cautions": [
+      "酒蔵（見学・売店の時間は要確認）。座標は地区の代表点",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "gunchan-naoetsu",
+    "name": "軍ちゃん 直江津店",
+    "prefecture": "新潟県",
+    "city": "上越市",
+    "address": "新潟県上越市西本町1丁目14-2",
+    "lat": 37.1723,
+    "lng": 138.2418,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "番組公式 X が路線と出演者を示す。店・場所の名前は放送内容のまとめサイト1件",
+    "visit": "ok",
+    "cautions": [
+      "飲食店",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
+        "url": "https://x.com/hirunandes_4ntv/status/1818209140940161192",
+        "kind": "official"
+      },
+      {
+        "label": "テレビ新潟 公式 X（放送の告知）",
+        "url": "https://x.com/TeNY4ch/status/1818084024356950484",
+        "kind": "official"
+      },
+      {
+        "label": "放送内容のまとめサイト（ヒルナンデス【ローカル線ぶらり旅 in 新潟・日本海ひすいライン】）",
+        "url": "https://jksearch.info/%E3%83%92%E3%83%AB%E3%83%8A%E3%83%B3%E3%83%87%E3%82%B9%E3%80%90%E3%83%AD%E3%83%BC%E3%82%AB%E3%83%AB%E7%B7%9A%E3%81%B6%E3%82%89%E3%82%8A%E6%97%85-in-%E6%96%B0%E6%BD%9F%E3%83%BB%E6%97%A5%E6%9C%AC/",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "chiba-monorail-chiba-station",
+    "name": "千葉都市モノレール 千葉駅",
+    "prefecture": "千葉県",
+    "city": "千葉市中央区",
+    "address": "千葉県千葉市中央区新千葉1-1-1",
+    "lat": 35.613,
+    "lng": 140.1141,
+    "precision": "facility",
+    "category": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 NEWS が集合場所として駅名を明示した公式イベント（貸切列車）。駅は誰でも使える。走行区間は特定しないので駅だけ",
+    "visit": "ok",
+    "cautions": [
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/658 (2018-05-23)",
+        "url": "https://equal-love.jp/news/detail/658",
+        "kind": "official"
+      },
+      {
+        "label": "千葉都市モノレール 駅情報（千葉）",
+        "url": "https://chiba-monorail.co.jp/index.php/info-timetable/station-info/chiba-station/",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "lalaport-toyosu",
+    "name": "アーバンドック ららぽーと豊洲（シーサイドデッキ メインステージ）",
+    "prefecture": "東京都",
+    "city": "江東区",
+    "address": "東京都江東区豊洲2-4-9",
+    "lat": 35.6563,
+    "lng": 139.7929,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 NEWS に会場名・住所・メンバーが明示された発売記念イベント。施設は営業中",
+    "visit": "ok",
+    "cautions": [
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/1027 (2018-10-09)",
+        "url": "https://equal-love.jp/news/detail/1027",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/988 (2018-09-27)",
+        "url": "https://equal-love.jp/news/detail/988",
+        "kind": "official"
+      },
+      {
+        "label": "ららぽーと豊洲 アクセス（公式）",
+        "url": "https://mitsui-shopping-park.com/lalaport/toyosu/access/",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "hankyu-nishinomiya-gardens",
+    "name": "阪急西宮ガーデンズ（4F スカイガーデン 木の葉のステージ）",
+    "prefecture": "兵庫県",
+    "city": "西宮市",
+    "address": "兵庫県西宮市高松町14番2号",
+    "lat": 34.7439,
+    "lng": 135.3603,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 NEWS に会場とメンバーが明示。施設は営業中（ステージの今の名前は未確認なので施設単位）",
+    "visit": "ok",
+    "cautions": [
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/929 (2018-08-31)",
+        "url": "https://equal-love.jp/news/detail/929",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/882 (2018-08-17)",
+        "url": "https://equal-love.jp/news/detail/882",
+        "kind": "official"
+      },
+      {
+        "label": "阪急西宮ガーデンズ アクセス（公式）",
+        "url": "https://nishinomiya-gardens.com/access/",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "coach-and-four-wakabadai",
+    "name": "コーチャンフォー若葉台店",
+    "prefecture": "東京都",
+    "city": "稲城市",
+    "address": "東京都稲城市若葉台二丁目9-2",
+    "lat": 35.6234,
+    "lng": 139.4738,
+    "precision": "facility",
+    "category": "shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 NEWS 3件で会場とメンバーが明示された発売記念イベント（3回）。店は営業中",
+    "visit": "ok",
+    "cautions": [
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/929 (2018-08-31)",
+        "url": "https://equal-love.jp/news/detail/929",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/1446 (2019-03-06)",
+        "url": "https://equal-love.jp/news/detail/1446",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/2044 (2019-08-20)",
+        "url": "https://equal-love.jp/news/detail/2044",
+        "kind": "official"
+      },
+      {
+        "label": "コーチャンフォー 店舗一覧（公式）",
+        "url": "https://www.coachandfour.ne.jp/shoplist/",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "coach-and-four-asahikawa",
+    "name": "コーチャンフォー旭川店（北彩都あさひかわ）",
+    "prefecture": "北海道",
+    "city": "旭川市",
+    "address": "北海道旭川市宮前一条二丁目4-1",
+    "lat": 43.7595,
+    "lng": 142.3674,
+    "precision": "facility",
+    "category": "shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 NEWS に会場とメンバーが明示。店は営業中",
+    "visit": "ok",
+    "cautions": [
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/556 (2018-04-16)",
+        "url": "https://equal-love.jp/news/detail/556",
+        "kind": "official"
+      },
+      {
+        "label": "コーチャンフォー 店舗一覧（公式）",
+        "url": "https://www.coachandfour.ne.jp/shoplist/",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "hmv-books-hakata",
+    "name": "HMV&BOOKS HAKATA（博多マルイ 6F）",
+    "prefecture": "福岡県",
+    "city": "福岡市博多区",
+    "address": "福岡県福岡市博多区博多駅中央街9-1 博多マルイ6F",
+    "lat": 33.5888,
+    "lng": 130.4194,
+    "precision": "facility",
+    "category": "shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 NEWS と公式X（oEmbed）で店名・メンバーを確認。店は博多マルイ内で営業中",
+    "visit": "ok",
+    "cautions": [
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/557 (2018-04-16)",
+        "url": "https://equal-love.jp/news/detail/557",
+        "kind": "official"
+      },
+      {
+        "label": "エポトク HMV&BOOKS HAKATA",
+        "url": "https://epotoku.eposcard.co.jp/detail/index.html?ssfid=17652",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "oita-shukusai-hiroba",
+    "name": "祝祭の広場（トヨタカローラ大分 祝祭の広場）",
+    "prefecture": "大分県",
+    "city": "大分市",
+    "address": "大分県大分市府内町1丁目1-1",
+    "lat": 33.235,
+    "lng": 131.6075,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 NEWS に会場名が明示されたグループの出演。市の広場で一般公開。既存のアミュプラザおおいた（大分のキャンペーン）と近い",
+    "visit": "ok",
+    "cautions": [
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/2086 (2019-09-05)",
+        "url": "https://equal-love.jp/news/detail/2086",
+        "kind": "official"
+      },
+      {
+        "label": "祝祭の広場（o-bje.net）",
+        "url": "https://www.o-bje.net/discover/79/",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "aruaru-city",
+    "name": "あるあるCity（7F ホール、旧ホログラムシアター）",
+    "prefecture": "福岡県",
+    "city": "北九州市小倉北区",
+    "address": "福岡県北九州市小倉北区浅野2丁目14番5号",
+    "lat": 33.8887,
+    "lng": 130.8836,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 NEWS 2件で会場名・住所が明示された単独ミニライブ。建物は営業中。ホログラムシアターは2020年に『7F ホール』に改称（検索結果の要約）",
+    "visit": "ok",
+    "cautions": [
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/827 (2018-08-14)",
+        "url": "https://equal-love.jp/news/detail/827",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS detail/1435 (2019-03-04)",
+        "url": "https://equal-love.jp/news/detail/1435",
+        "kind": "official"
+      },
+      {
+        "label": "あるあるCity 公式",
+        "url": "https://aruarucity.com/",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "sunshine-sakae",
+    "name": "サンシャインサカエ（B1F グランドキャニオン広場）",
+    "prefecture": "愛知県",
+    "city": "名古屋市中区",
+    "address": "愛知県名古屋市中区錦3-24-4",
+    "lat": 35.1697,
+    "lng": 136.9061,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 NEWS に会場・メンバーが明示された無料イベント。施設の公式サイトは続いている（広場の今の名前は未確認）",
+    "visit": "ok",
+    "cautions": [
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS detail/1260 (2019-01-07)",
+        "url": "https://equal-love.jp/news/detail/1260",
+        "kind": "official"
+      },
+      {
+        "label": "サンシャインサカエ 公式",
+        "url": "https://www.sunshine-sakae.jp/",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "lumine-the-yoshimoto",
+    "name": "ルミネtheよしもと",
+    "prefecture": "東京都",
+    "city": "新宿区",
+    "address": "東京都新宿区新宿3-38-2 ルミネ新宿店2 7階",
+    "lat": 35.6918,
+    "lng": 139.7009,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式が会場名を明示した出演。劇場は一般に公開。座標は国土地理院の住所検索（新宿三丁目38番2号）",
+    "visit": "ok",
+    "cautions": [
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2024-03-14）",
+        "url": "https://equal-love.jp/news/detail/8321",
+        "kind": "official"
+      },
+      {
+        "label": "ルミネtheよしもと 公式サイト",
+        "url": "https://lumine.yoshimoto.co.jp/",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "lalaport-tokyo-bay",
+    "name": "ららぽーとTOKYO-BAY・ららテラスTOKYO-BAY",
+    "prefecture": "千葉県",
+    "city": "船橋市",
+    "address": "千葉県船橋市浜町2-1-1",
+    "lat": 35.6862,
+    "lng": 139.9902,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画で施設名が明示（隣の LaLa arena TOKYO-BAY は既存）。メンバーの来場は書かれていない。座標は国土地理院（浜町二丁目1番の代表点）",
+    "visit": "ok",
+    "cautions": [
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2025-10-20）",
+        "url": "https://equal-love.jp/news/detail/10841",
+        "kind": "official"
+      },
+      {
+        "label": "三井ショッピングパーク ららぽーとTOKYO-BAY アクセス",
+        "url": "https://mitsui-shopping-park.com/lalaport/tokyo-bay/access/",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "marmot-village-tokyo",
+    "name": "マーモット村 東京（中野・野方の1号店。番組・本人の表記は「マーモット村 東京店」）",
+    "prefecture": "東京都",
+    "city": "中野区",
+    "address": null,
+    "lat": 35.7226,
+    "lng": 139.6542,
+    "precision": "facility",
+    "category": "cafe",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "本人の公式Xが番組ロケの店名を明記。2025-11 時点で東京は中野店だけ（吉祥寺は 2026-08 開業）。座標は報道・じゃらん等の住所「中野区野方4-46-10」を国土地理院で引いた街区（公式ページに番地が無いので precision area・address は空）。予約制で動物がいる施設なので、予約が要る旨を表示するとよい",
+    "visit": "ok",
+    "cautions": [
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS 10564（ラヴィット！火曜シーズンレギュラー）",
+        "url": "https://equal-love.jp/news/detail/10564",
+        "kind": "member"
+      },
+      {
+        "label": "マーモット村 公式サイト（2026-12-07）",
+        "url": "https://mamomura.com/",
+        "kind": "member"
+      },
+      {
+        "label": "マーモット村東京・吉祥寺 公式X（吉祥寺は 2026-08-08 開業）",
+        "url": "https://x.com/marmotmura/status/2077962950850302375",
+        "kind": "member"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "sumida-sangyo-kaikan",
+    "name": "すみだ産業会館 サンライズホール",
+    "prefecture": "東京都",
+    "city": "墨田区",
+    "address": "東京都墨田区江東橋3丁目9番10号（丸井共同開発ビル8・9階）",
+    "lat": 35.6954,
+    "lng": 139.8137,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 NEWS と公式Xが会場名を明記した発売記念イベント。座標は公式 NEWS の住所を国土地理院で引いた地点。既存のサンライズビル大阪（リリースイベント）と同じ扱い。施設の今の営業は確かめていない",
+    "visit": "ok",
+    "cautions": [
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS 10266（2025）",
+        "url": "https://equal-love.jp/news/detail/10266",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at"
   }
 ];
