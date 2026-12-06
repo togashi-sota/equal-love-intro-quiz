@@ -2978,7 +2978,8 @@
 .seichi-card-name {
   line-height: 1.32;
 }
-.seichi-card-name .seichi-nobreak {
+.seichi-card-name .seichi-nobreak,
+.seichi-lead .seichi-nobreak {
   white-space: nowrap;
 }
 .seichi-card-name-sub {

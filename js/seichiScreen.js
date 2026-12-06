@@ -758,8 +758,12 @@ const MAP_CLUSTER_PAGE_SIZE = 12;
 function buildMainSkeleton() {
   const container = ui.elements.mainContainer;
   container.replaceChildren();
-  // 【v441】SE（320px）で「探し／て、記録しよう」と語の途中で折れたので、文節のまとまりで折る
-  const lead = phrased("p", "seichi-lead", "＝LOVE の思い出の場所を探して、記録しよう");
+  // 【v441】SE（320px）で「探し／て、記録しよう」「記録し／よう」と語の途中で折れたので、決めたまとまりの間だけで折る（文字は前と同じ）
+  const lead = h("p", { class: "seichi-lead" });
+  ["＝LOVE の", "思い出の場所を", "探して、", "記録しよう"].forEach((part, index) => {
+    if (index > 0) lead.append(document.createElement("wbr"));
+    lead.append(h("span", { class: "seichi-nobreak", text: part }));
+  });
   const notice = h("p", { class: "seichi-notice", id: "seichi-main-notice", role: "status", hidden: true });
   const problem = ui.dataProblem ? h("p", { class: "seichi-notice seichi-notice--warn", text: "聖地のデータに問題が見つかったため、いまは表示していません。アプリを新しくしてから、もう一度開いてください。" }) : null;
 
