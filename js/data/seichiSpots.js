@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 336 件（確認済み 285・ファン調査による推定 51。うち海外 22）／
+// 【件数】スポット 334 件（確認済み 282・ファン調査による推定 52。うち海外 22）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 掲載基準の見直し：私的な外出の近況投稿（移動履歴の収集に当たる）を外す。公開作品（本人の YouTube の回など）は残す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 R-18 私的な場所の見直し（家族・宿泊・日常の行きつけ・私的な旅行・地元の生活圏））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 SNS・公式企画由来の場所（調査5担当＋検証役。判断と理由 C:/EqualLove-ai-lab/v440/sns/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・MV の撮影地 第6回（v438・mv6）：検証役が公式 MV と独立した参照で確かめた再生位置 3件・撮影ガイド 3件・撮影協力だけの場所の場面の書き方・荒川橋梁の架け替え工事（判断と理由 C:/EqualLove-ai-lab/v438/mv6verify/NOTES.md））。既存の spotId・appearanceId は変えていない。
@@ -1485,7 +1486,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "大谷映美里が Instagram で施設名を書いて投稿し（WEBザテレビジョンが紹介）、個人 YouTube でも動画にした",
+    "evidence": "大谷映美里の YouTube「みりにゃと申します。」の回（2026-08-16 公開）で撮影された。施設名は本人の投稿をもとにした報道（WEBザテレビジョン）で確認",
     "visit": "ok",
     "cautions": [
       "開園時間・休園日・料金は公式で確認",
@@ -1507,11 +1508,8 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E7%BE%A4%E9%A6%AC%E3%82%B5%E3%83%95%E3%82%A1%E3%83%AA%E3%83%91%E3%83%BC%E3%82%AF"
       }
     ],
-    "lastChecked": "2026-12-03",
-    "confirmScope": "visited",
-    "secondaryScopes": [
-      "filmed-at-facility"
-    ]
+    "lastChecked": "2026-12-07",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "saitama-city-hall",
@@ -2146,52 +2144,6 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-03",
     "confirmScope": "fan-estimate"
-  },
-  {
-    "spotId": "tokyo-disney-resort",
-    "name": "東京ディズニーリゾート",
-    "prefecture": "千葉県",
-    "city": "浦安市",
-    "address": "千葉県浦安市舞浜",
-    "lat": 35.633,
-    "lng": 139.881,
-    "precision": "area",
-    "category": "sightseeing",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "confirmed",
-    "evidence": "複数のメンバーが自分の SNS でディズニーへ行ったと投稿（ニュース記事で確認）。どちらのパークかは投稿ごとに違い、分からないものもある",
-    "visit": "ok",
-    "cautions": [
-      "入園にはチケットが必要",
-      "ほかのゲストが写り込まないように撮影する",
-      "パーク内の撮影ルールに従う"
-    ],
-    "closed": null,
-    "sources": [
-      {
-        "label": "モデルプレス（佐々木舞香の Instagram 投稿を紹介、2026-06-06）",
-        "url": "https://mdpr.jp/news/detail/4793387"
-      },
-      {
-        "label": "モデルプレス（瀧脇笙古の Instagram 投稿を紹介、2026-05-16）",
-        "url": "https://mdpr.jp/news/detail/4782169"
-      },
-      {
-        "label": "モデルプレス（野口衣織の Instagram 投稿を紹介、2026-07-25）",
-        "url": "https://mdpr.jp/news/detail/4819498"
-      },
-      {
-        "label": "Wikipedia（座標）",
-        "url": "https://ja.wikipedia.org/wiki/%E6%9D%B1%E4%BA%AC%E3%83%87%E3%82%A3%E3%82%BA%E3%83%8B%E3%83%BC%E3%83%AA%E3%82%BE%E3%83%BC%E3%83%88"
-      }
-    ],
-    "lastChecked": "2026-12-03",
-    "confirmScope": "visited",
-    "secondaryScopes": [
-      "fan-estimate"
-    ]
   },
   {
     "spotId": "mori-no-hall-21",
@@ -8096,8 +8048,8 @@ export const SEICHI_SPOTS = [
     "groups": [
       "equal-love"
     ],
-    "status": "confirmed",
-    "evidence": "大谷映美里が本人の Instagram（2026-05-05）のハッシュタグで「国営昭和記念公園」と施設名を出した（投稿の公開情報で確認）。同じ時期の個人 YouTube のピクニックの回は、公園名の字幕は無い",
+    "status": "fan-probable",
+    "evidence": "大谷映美里の YouTube「みりにゃと申します。」のピクニックの回（2026-05-13 公開）。動画に公園名の字幕は無く、園内の様子と、本人が同じ時期に公園名を書いていたことから推定（公式の確認なし）",
     "visit": "ok",
     "cautions": [
       "入園は有料。開園時間・花の見ごろは公式で確認",
@@ -8106,16 +8058,16 @@ export const SEICHI_SPOTS = [
     "closed": null,
     "sources": [
       {
-        "label": "大谷映美里 公式 Instagram（2026-05-05。ハッシュタグに施設名）",
-        "url": "https://www.instagram.com/p/DX9QrjPiSai/"
+        "label": "大谷映美里 YouTube「みりにゃと申します。」（チャリで来た）",
+        "url": "https://www.youtube.com/watch?v=vy9tysVJFvQ"
       },
       {
         "label": "OpenStreetMap（国営昭和記念公園の位置）",
         "url": "https://www.openstreetmap.org/search?query=%E5%9B%BD%E5%96%B6%E6%98%AD%E5%92%8C%E8%A8%98%E5%BF%B5%E5%85%AC%E5%9C%92"
       }
     ],
-    "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "lastChecked": "2026-12-07",
+    "confirmScope": "fan-estimate"
   },
   {
     "spotId": "omicho-market",
@@ -8681,7 +8633,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "＝LOVE 公式のお知らせで、野口衣織が声優を務めた新江ノ島水族館とのコラボアニメ「クラゲの相談」が館内で上映（2019年3月から1か月）。本人の X（2019-06-18）で大谷映美里と訪れたと施設名を出している",
+    "evidence": "＝LOVE 公式のお知らせで、野口衣織が声優を務めた新江ノ島水族館とのコラボアニメ「クラゲの相談」が館内で上映（2019年3月から1か月）",
     "visit": "ok",
     "cautions": [
       "入館は有料。営業時間は公式で確認",
@@ -8694,16 +8646,12 @@ export const SEICHI_SPOTS = [
         "url": "https://equal-love.jp/news/detail/1437"
       },
       {
-        "label": "野口衣織 公式X（2019-06-18。検索結果に出た投稿の本文で施設名を確認）",
-        "url": "https://x.com/noguchi_iori/status/1140955784852803584"
-      },
-      {
         "label": "OpenStreetMap（新江ノ島水族館の位置）",
         "url": "https://www.openstreetmap.org/search?query=%E6%96%B0%E6%B1%9F%E3%83%8E%E5%B3%B6%E6%B0%B4%E6%97%8F%E9%A4%A8"
       }
     ],
-    "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "lastChecked": "2026-12-07",
+    "confirmScope": "featured"
   },
   {
     "spotId": "myojinyu-minamiyukigaya",
@@ -9578,40 +9526,6 @@ export const SEICHI_SPOTS = [
       {
         "label": "国土地理院 住所検索（船橋一丁目38番4号まで一致）",
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E4%B8%96%E7%94%B0%E8%B0%B7%E5%8C%BA%E8%88%B9%E6%A9%8B%E4%B8%80%E4%B8%81%E7%9B%AE38-4"
-      }
-    ],
-    "lastChecked": "2026-12-04",
-    "confirmScope": "visited"
-  },
-  {
-    "spotId": "ichikawa-zoo",
-    "name": "市川市動植物園",
-    "prefecture": "千葉県",
-    "city": "市川市",
-    "address": "千葉県市川市大町284-1",
-    "lat": 35.7643,
-    "lng": 139.9642,
-    "precision": "facility",
-    "category": "sightseeing",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "confirmed",
-    "evidence": "髙松瞳が本人の X（2026-04-06）で「市川市動植物園に行ってきました」と施設名を出して投稿している（X の埋め込み用の公開データで本文を確認。写真・本文は写していない）",
-    "visit": "ok",
-    "cautions": [
-      "入園は有料。開園日・時間は市の公式で確認",
-      "動物にストレスを与えない・ほかのお客さんが写り込まないように撮影する"
-    ],
-    "closed": null,
-    "sources": [
-      {
-        "label": "髙松瞳 公式 X（2026-04-06）",
-        "url": "https://x.com/takamatsuhitomi/status/2041108754016665958"
-      },
-      {
-        "label": "国土地理院 住所検索（市川市大町284番地まで一致）",
-        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%8D%83%E8%91%89%E7%9C%8C%E5%B8%82%E5%B7%9D%E5%B8%82%E5%A4%A7%E7%94%BA284-1"
       }
     ],
     "lastChecked": "2026-12-04",

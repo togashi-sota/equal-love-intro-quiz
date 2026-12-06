@@ -163,4 +163,25 @@ if (changed.appearances.size) {
   const kinds = Object.entries(count(appearances, (item) => item.kind)).sort((a, b) => b[1] - a[1]).map(([kind, n]) => `${kind} ${n}`).join("・");
   write("seichiAppearances.js", "SEICHI_APPEARANCES", appearances, (header) => insertNote(header.replace(/\/\/ 【件数】登場 \d+ 件（[^\n]*）\n/, `// 【件数】登場 ${appearances.length} 件（${kinds}）\n`)));
 }
+// 【v441】外した場所の「場所の写真」の行（js/data/seichiSpotPhotos.js）も外す。画像のファイル（assets/seichi-photos）は消さない
+//   （写真の担当が参照とバックアップを確かめて整理する）。知らない場所の写真の行が残ると、写真の検査（normalizeSpotPhotos）で落ちるため
+const removedSpotIds = (edits.removeSpots ?? []).map((item) => item.spotId);
+if (removedSpotIds.length) {
+  const photoFile = path.join(DATA, "seichiSpotPhotos.js");
+  let text = fs.readFileSync(photoFile, "utf8");
+  if (text.includes("\r")) fail("seichiSpotPhotos.js に CR があります（LF のはず）");
+  const dropped = [];
+  removedSpotIds.forEach((spotId) => {
+    // 1行の写真は「  {\n    spotId: "…",」で始まり、字下げ2つの「  },」で終わる（中の sceneMatch は字下げ4つ）
+    const pattern = new RegExp(`\\n  \\{\\n    spotId: "${spotId}",\\n[\\s\\S]*?\\n  \\},(?=\\n)`, "g");
+    const before = text;
+    text = text.replace(pattern, "");
+    if (text !== before) dropped.push(spotId);
+  });
+  if (dropped.length) {
+    text = text.replace(/(export const SEICHI_SPOT_PHOTOS_CHECKED_ON)/, `// 【データの直し（${today}）】外した場所（${dropped.join("・")}）の写真の行を外した（tools/seichi/apply-edits.mjs。画像のファイルは消していない）。\n$1`);
+    fs.writeFileSync(photoFile, text, "utf8");
+    console.log(`場所の写真の行を外しました：${dropped.join("・")}（画像のファイルは残す）`);
+  }
+}
 console.log("書き直しました。続けて：node tools/seichi/build-search-summary.mjs → node tools/seichi/validate.mjs → 全体テスト");

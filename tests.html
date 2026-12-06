@@ -236,6 +236,7 @@
     import { runDesignV440Tests } from "./tests/designV440.test.js"; // 【v440】デザインの統一：メンバーのカード12枚・MV の撮影地の矢印
     import { runScrollKeepTests } from "./tests/scrollKeep.test.js"; // 【v440】スクロールの位置：［もっと見る］で上へ飛ばない・作り直しても見ていたカードの位置を保つ
     import { runUxfixNavV440Tests } from "./tests/uxfixNavV440.test.js"; // 【v440】第三者 UX の直し：曲から［戻る］・MV の絞り込み・施設名の折り方・SNS の投稿のリンク・［もっと見る］の文・私的な場所
+    import { runSeichiSnsV441Tests } from "./tests/seichiSnsV441.test.js"; // 【v441】聖地の掲載基準（私的な外出の近況投稿を外す・利用者の記録を消さない・情報源の種類・ファン調査の推定）
     import { runSeichiSnsV440Tests } from "./tests/seichiSnsV440.test.js"; // 【v440】聖地：Instagram・X などから分かった場所（データの整合・絞り込み・投稿のリンク）
     import { runSeichiPhotoSourcesTests } from "./tests/seichiPhotoSources.test.js"; // 【v438】場所の写真 第4回の検証：当時と今の2枚組・元のページの点検の判定
     // 【2026-12-03新設】推しフォトスタジオ・写真フレーム（共通の部品・保存・画面・聖地巡礼からの入口）
@@ -786,6 +787,7 @@
     await runDesignV440Tests();
     await runScrollKeepTests();
     await runUxfixNavV440Tests();
+    await runSeichiSnsV441Tests();
     await runSeichiSnsV440Tests();
     await runMergeLeftoversTests();
     const { passCount, failCount, failedDetails } = printSummary();

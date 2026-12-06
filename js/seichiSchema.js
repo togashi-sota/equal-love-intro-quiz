@@ -352,6 +352,34 @@ export function regionOfPrefecture(prefecture) {
 // 確認済み（confirmed）の根拠には、ここ以外の情報源（公式・本人の投稿・施設の公式など）が少なくとも1つ要る
 export const SEICHI_FAN_SITE_HOSTS = ["tripledatemap.com"];
 
+// 【v441】情報源の種類（任意。sources[].kind）。古いデータには無い（無ければ今までどおり label と url だけ）。
+//   公式か・施設か・報道か・ファンの調査か を、詳細の「根拠」で区別するため（本人の追加指示 2026-12-07b：ファン調査の推定も載せる）
+//   ファンの調査（fan-…・matome）だけを根拠に「確認済み」にしない（validateSeichiData で確かめる）
+export const SEICHI_SOURCE_KINDS = ["official", "member", "facility", "organizer", "company", "municipality", "tourism", "tv", "magazine", "press", "fan-x", "fan-instagram", "fan-youtube", "fan-tiktok", "fan-blog", "fan-note", "fan-site", "matome", "map", "other"];
+export const SEICHI_SOURCE_KIND_LABELS = {
+  official: "公式",
+  member: "本人の発信",
+  facility: "施設の公式",
+  organizer: "主催者",
+  company: "企業の公式",
+  municipality: "自治体",
+  tourism: "観光協会",
+  tv: "番組の公式",
+  magazine: "雑誌・出版社",
+  press: "報道",
+  "fan-x": "ファンの X",
+  "fan-instagram": "ファンの Instagram",
+  "fan-youtube": "ファンの YouTube",
+  "fan-tiktok": "ファンの TikTok",
+  "fan-blog": "ファンのブログ",
+  "fan-note": "ファンの note",
+  "fan-site": "ファンのサイト",
+  matome: "まとめ記事",
+  map: "地図・位置",
+  other: "その他",
+};
+export const isFanSourceKind = (kind) => kind === "matome" || (typeof kind === "string" && kind.startsWith("fan-"));
+
 // 掲載してはいけない場所に近い言葉（見つかったら人の目で確かめるよう警告する。自動で落とすことはしない）
 export const SEICHI_REVIEW_WORDS = ["自宅", "実家", "宿泊先", "住居", "住宅街", "マンション", "学校", "社宅", "寮"];
 
@@ -480,8 +508,14 @@ function sourcesProblems(sources, where, { required }) {
     if (typeof source.label !== "string" || source.label.trim() === "") errors.push(`${where}：sources[${index}] の label が空です`);
     if (!isWebUrl(source.url)) errors.push(`${where}：sources[${index}] の url が https の URL ではありません（${source.url}）`);
     else if (!isHttpsUrl(source.url)) warnings.push(`${where}：sources[${index}] の url が http です（${source.url}）。https で開けるなら https にしてください`);
+    if (source.kind !== undefined && !SEICHI_SOURCE_KINDS.includes(source.kind)) errors.push(`${where}：sources[${index}] の kind「${source.kind}」は決まった値（${SEICHI_SOURCE_KINDS.join("／")}）ではありません`);
   });
   return { errors, warnings };
+}
+
+// 【v441】情報源が1つ以上あり、全部に kind が付いていて、全部ファンの調査か（kind の無い古い情報源が1つでもあれば false）
+function fanOnlySources(sources) {
+  return Array.isArray(sources) && sources.length > 0 && sources.every((source) => isFanSourceKind(source?.kind));
 }
 
 function pushProblems(target, problems) {
@@ -635,6 +669,7 @@ export function validateSeichiData(spots, appearances, known = {}) {
     if (spot.status === "confirmed" && Array.isArray(spot.sources) && spot.sources.length > 0 && spot.sources.every((source) => isFanSiteUrl(source?.url))) {
       errors.push(`${where}：確認済みの根拠が他サイト（まとめサイト）だけです。公式・本人の投稿・施設の公式などで確かめてください`);
     }
+    if (spot.status === "confirmed" && fanOnlySources(spot.sources)) errors.push(`${where}：確認済みの根拠が全部ファンの調査（sources の kind が fan-… か matome）です。ファン調査の推定（fan-probable）にしてください`);
     if (spot.status === "fan-probable") {
       if (spot.visit === "no-visit") errors.push(`${where}：ファン調査の推定（B）は、訪問が安全な一般公開の場所だけにしてください（visit が no-visit）`);
       if (!Array.isArray(spot.cautions) || spot.cautions.length === 0) warnings.push(`${where}：ファン調査の推定（B）には注意書き（cautions）を添えてください`);
@@ -709,6 +744,7 @@ export function validateSeichiData(spots, appearances, known = {}) {
     const isPublic = SEICHI_PUBLIC_STATUSES.includes(item.status);
     if (isPublic && (typeof item.evidence !== "string" || item.evidence.trim() === "")) errors.push(`${where}：確認済み・ファン調査の推定には evidence（根拠）が要ります`);
     pushProblems({ errors, warnings }, sourcesProblems(item.sources, where, { required: isPublic }));
+    if (item.status === "confirmed" && fanOnlySources(item.sources)) errors.push(`${where}：確認済みの登場の根拠が全部ファンの調査（sources の kind が fan-… か matome）です。ファン調査の推定（fan-probable）にしてください`);
     if (item.status === "confirmed" && spot && spot.status === "unverified") warnings.push(`${where}：登場は確認済みなのに、スポットが未確認（unverified）です`);
     // SNS の投稿：kind が sns なら post が要る（本文・写真は持たない）。
     // 【2026-12-03 調査データの取り込み】番組・コラボなどの登場でも、根拠が本人の投稿のときは post を付けてよい（同じ決まりで確かめる）。

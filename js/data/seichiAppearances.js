@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 448 件（youtube 99・live 90・mv 85・event 61・tv 32・collab 30・magazine 17・sns 15・exhibition 9・radio 7・ad 3）
+// 【件数】登場 440 件（youtube 99・live 90・mv 85・event 61・tv 32・collab 30・magazine 17・exhibition 9・radio 7・sns 7・ad 3）
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 掲載基準の見直し：私的な外出の近況投稿（移動履歴の収集に当たる）を外す。公開作品（本人の YouTube の回など）は残す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 R-18 私的な場所の見直し（家族・宿泊・日常の行きつけ・私的な旅行・地元の生活圏））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 SNS：取材記事・取材レポートの登場の根拠の種類を interview に（撮影地にしない決まり））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 SNS・公式企画由来の場所（調査5担当＋検証役。判断と理由 C:/EqualLove-ai-lab/v440/sns/NOTES.md））。既存の spotId・appearanceId は変えていない。
@@ -1115,39 +1116,6 @@ export const SEICHI_APPEARANCES = [
     "evidenceKind": "official-statement"
   },
   {
-    "appearanceId": "gunma-safari-park--otani-insta-2026",
-    "spotId": "gunma-safari-park",
-    "kind": "sns",
-    "title": "大谷映美里 Instagram（群馬サファリパーク）",
-    "date": "2026-08-16",
-    "songIds": [],
-    "memberIds": [
-      "otani-emiri"
-    ],
-    "liveId": null,
-    "url": null,
-    "timeSeconds": null,
-    "scene": "ライオンのぬいぐるみを頭に乗せた写真などを投稿",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人が投稿で施設名を公表（WEBザテレビジョンの記事で確認。投稿は開いていない）",
-    "post": {
-      "url": null,
-      "author": "大谷映美里 公式Instagram",
-      "postedAt": "2026-08-16",
-      "platform": "instagram",
-      "accessible": false
-    },
-    "sources": [
-      {
-        "label": "WEBザテレビジョン（Yahoo!ニュース。大谷映美里の Instagram 投稿を紹介、2026-08-17）",
-        "url": "https://news.yahoo.co.jp/articles/62129c3a09dcc8bf5bf3cea63d38c561a879b377"
-      }
-    ],
-    "sceneTitle": "サファリパークの写真",
-    "evidenceKind": "member-post"
-  },
-  {
     "appearanceId": "gunma-safari-park--mirinya-yt-2026",
     "spotId": "gunma-safari-park",
     "kind": "youtube",
@@ -1735,106 +1703,6 @@ export const SEICHI_APPEARANCES = [
       "difficulty": 1
     },
     "evidenceKind": "fan-research"
-  },
-  {
-    "appearanceId": "tokyo-disney-resort--takamatsu-birthday-2024",
-    "spotId": "tokyo-disney-resort",
-    "kind": "sns",
-    "title": "髙松瞳 公式X（誕生日にディズニー）",
-    "date": "2024-01-19",
-    "songIds": [],
-    "memberIds": [
-      "takamatsu-hitomi"
-    ],
-    "liveId": null,
-    "url": null,
-    "timeSeconds": null,
-    "scene": "誕生日にディズニーへ行ったと投稿。パーク名は書いておらず、ファンは写真から東京ディズニーシーと推定している",
-    "shotHint": null,
-    "status": "fan-probable",
-    "evidence": "ディズニーへ行ったことは本人の投稿（まとめブログに残る投稿の写しで確認。投稿 URL は見つからず開いていない）。東京ディズニーシーかどうかはファンの推定で確認していない。投稿そのものは開けず、投稿 URL も見つからない。まとめブログに残る写しで確かめただけなので B とする",
-    "post": {
-      "url": null,
-      "author": "髙松瞳 公式X",
-      "postedAt": "2024-01-19",
-      "platform": "x",
-      "accessible": false
-    },
-    "sources": [
-      {
-        "label": "イコラブ＠プレス（髙松瞳の誕生日の投稿のまとめ。候補の手がかり）",
-        "url": "https://equallove-2017.blog.jp/archives/34841895.html"
-      }
-    ],
-    "sceneTitle": "誕生日にディズニーへ",
-    "evidenceKind": "fan-research"
-  },
-  {
-    "appearanceId": "tokyo-disney-resort--anmai-insta-2026",
-    "spotId": "tokyo-disney-resort",
-    "kind": "sns",
-    "title": "佐々木舞香 Instagram（山本杏奈とディズニー）",
-    "date": "2026-06-04",
-    "songIds": [],
-    "memberIds": [
-      "sasaki-maika",
-      "yamamoto-anna"
-    ],
-    "liveId": null,
-    "url": null,
-    "timeSeconds": null,
-    "scene": "山本杏奈と2人でディズニーを楽しんだ写真を投稿（パーク名は記事に無い）",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿（モデルプレスの記事で確認。投稿は開いていない）",
-    "post": {
-      "url": null,
-      "author": "佐々木舞香 公式Instagram",
-      "postedAt": "2026-06-04",
-      "platform": "instagram",
-      "accessible": false
-    },
-    "sources": [
-      {
-        "label": "モデルプレス（佐々木舞香の Instagram 投稿を紹介、2026-06-06）",
-        "url": "https://mdpr.jp/news/detail/4793387"
-      }
-    ],
-    "sceneTitle": "2人でディズニー",
-    "evidenceKind": "member-post"
-  },
-  {
-    "appearanceId": "tokyo-disney-resort--noguchi-insta-2026",
-    "spotId": "tokyo-disney-resort",
-    "kind": "sns",
-    "title": "野口衣織 Instagram（1人ディズニー）",
-    "date": "2026-07-24",
-    "songIds": [],
-    "memberIds": [
-      "noguchi-iori"
-    ],
-    "liveId": null,
-    "url": null,
-    "timeSeconds": null,
-    "scene": "1人でディズニーを楽しんだ写真を投稿（パーク名は記事に無い）",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿（モデルプレスの記事で確認。投稿は開いていない）",
-    "post": {
-      "url": null,
-      "author": "野口衣織 公式Instagram",
-      "postedAt": "2026-07-24",
-      "platform": "instagram",
-      "accessible": false
-    },
-    "sources": [
-      {
-        "label": "モデルプレス（野口衣織の Instagram 投稿を紹介、2026-07-25）",
-        "url": "https://mdpr.jp/news/detail/4819498"
-      }
-    ],
-    "sceneTitle": "1人でディズニー",
-    "evidenceKind": "member-post"
   },
   {
     "appearanceId": "mori-no-hall-21--winter-tour-2020",
@@ -7249,39 +7117,6 @@ export const SEICHI_APPEARANCES = [
     "evidenceKind": "official-statement"
   },
   {
-    "appearanceId": "showa-kinen-park--otani-insta-2026",
-    "spotId": "showa-kinen-park",
-    "kind": "sns",
-    "title": "大谷映美里 Instagram（国営昭和記念公園でピクニック）",
-    "date": "2026-05-05",
-    "songIds": [],
-    "memberIds": [
-      "otani-emiri"
-    ],
-    "liveId": null,
-    "url": "https://www.instagram.com/p/DX9QrjPiSai/",
-    "timeSeconds": null,
-    "scene": "春の休日に公園を訪れた写真の投稿。ハッシュタグで公園の名前を出していた",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿のハッシュタグに「#国営昭和記念公園」（投稿の公開情報で確認。写真・本文は写していない）",
-    "sources": [
-      {
-        "label": "大谷映美里 公式 Instagram（2026-05-05）",
-        "url": "https://www.instagram.com/p/DX9QrjPiSai/"
-      }
-    ],
-    "post": {
-      "url": "https://www.instagram.com/p/DX9QrjPiSai/",
-      "author": "大谷映美里 公式Instagram",
-      "postedAt": "2026-05-05",
-      "platform": "instagram",
-      "accessible": true
-    },
-    "sceneTitle": "春の公園でピクニック",
-    "evidenceKind": "member-post"
-  },
-  {
     "appearanceId": "showa-kinen-park--mirinya-picnic-2026",
     "spotId": "showa-kinen-park",
     "kind": "youtube",
@@ -7944,44 +7779,6 @@ export const SEICHI_APPEARANCES = [
     ],
     "sceneTitle": "コラボアニメの上映",
     "evidenceKind": "official-statement"
-  },
-  {
-    "appearanceId": "enoshima-aquarium--noguchi-x-2019",
-    "spotId": "enoshima-aquarium",
-    "kind": "sns",
-    "title": "野口衣織 公式X（大谷映美里と新江ノ島水族館へ）",
-    "date": "2019-06-18",
-    "songIds": [],
-    "memberIds": [
-      "noguchi-iori",
-      "otani-emiri"
-    ],
-    "liveId": null,
-    "url": "https://x.com/noguchi_iori/status/1140955784852803584",
-    "timeSeconds": null,
-    "scene": "大谷映美里と訪れ、前に見られなかったクラゲのショーを見たと投稿。大谷映美里も同じ日に江ノ島の写真を Instagram に投稿",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿で施設名を公表（X の投稿ページは開けず、検索結果に表示された投稿の本文で確認）。大谷映美里の Instagram（#江ノ島）は開いて確認",
-    "sources": [
-      {
-        "label": "野口衣織 公式X（2019-06-18）",
-        "url": "https://x.com/noguchi_iori/status/1140955784852803584"
-      },
-      {
-        "label": "大谷映美里 公式 Instagram（2019-06-18。#江ノ島）",
-        "url": "https://www.instagram.com/p/By2sJ_GHu3n/"
-      }
-    ],
-    "post": {
-      "url": "https://x.com/noguchi_iori/status/1140955784852803584",
-      "author": "野口衣織 公式X",
-      "postedAt": "2019-06-18",
-      "platform": "x",
-      "accessible": false
-    },
-    "sceneTitle": "クラゲのショーを見る",
-    "evidenceKind": "member-post"
   },
   {
     "appearanceId": "myojinyu-minamiyukigaya--norotte-norotte",
@@ -8849,39 +8646,6 @@ export const SEICHI_APPEARANCES = [
     },
     "sceneTitle": "ランキングを頼りに食べ歩き",
     "evidenceKind": "fan-research"
-  },
-  {
-    "appearanceId": "ichikawa-zoo--takamatsu-x-2026",
-    "spotId": "ichikawa-zoo",
-    "kind": "sns",
-    "title": "髙松瞳 公式X（市川市動植物園）",
-    "date": "2026-04-06",
-    "songIds": [],
-    "memberIds": [
-      "takamatsu-hitomi"
-    ],
-    "liveId": null,
-    "url": "https://x.com/takamatsuhitomi/status/2041108754016665958",
-    "timeSeconds": null,
-    "scene": "雨の日に動物園を訪れたことを報告した投稿（訪れた日は「先日」とだけ書かれている）",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿の本文に施設名（X の埋め込み用の公開データで確認。写真・本文は写していない）",
-    "sources": [
-      {
-        "label": "髙松瞳 公式 X（2026-04-06）",
-        "url": "https://x.com/takamatsuhitomi/status/2041108754016665958"
-      }
-    ],
-    "post": {
-      "url": "https://x.com/takamatsuhitomi/status/2041108754016665958",
-      "author": "髙松瞳 公式X",
-      "postedAt": "2026-04-06",
-      "platform": "x",
-      "accessible": true
-    },
-    "sceneTitle": "雨の日の動物園",
-    "evidenceKind": "member-post"
   },
   {
     "appearanceId": "universal-studios-japan--unihalo-webcm-2026",
@@ -12323,38 +12087,6 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "evidenceKind": "official-statement"
-  },
-  {
-    "appearanceId": "tokyo-disney-resort--morohashi-insta-2025",
-    "spotId": "tokyo-disney-resort",
-    "kind": "sns",
-    "title": "諸橋沙夏 Instagram（クリスマスディズニー）",
-    "date": "2025-12-08",
-    "songIds": [],
-    "memberIds": [
-      "morohashi-sana"
-    ],
-    "liveId": null,
-    "url": null,
-    "timeSeconds": null,
-    "scene": "クリスマスの時期の東京ディズニーランドへ行ったと投稿",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿（モデルプレスの記事で確認。投稿は開いていない）",
-    "sources": [
-      {
-        "label": "モデルプレス（諸橋沙夏の Instagram の投稿を紹介、2025-12-09）",
-        "url": "https://mdpr.jp/news/detail/4693371"
-      }
-    ],
-    "evidenceKind": "member-post",
-    "post": {
-      "url": null,
-      "author": "諸橋沙夏 公式Instagram",
-      "postedAt": "2025-12-08",
-      "platform": "instagram",
-      "accessible": false
-    }
   },
   {
     "appearanceId": "hankyu-umeda-main-store--fila-popup-2026",
