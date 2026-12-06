@@ -250,7 +250,7 @@ export const LIVE_EVENTS = [
     // 最終日 5/21（那覇）を足した。セットリストの東京公演（4/30・公式 SCHEDULE 5077）が範囲に入る。
     endDate: "2022-05-21",
     venues: [
-      { name: "苫小牧市民会館（初日）ほか全国10都市", city: "苫小牧ほか", date: "2022-04-03" },
+      { name: "苫小牧市民会館（初日）", city: "苫小牧", date: "2022-04-03" },
       { name: "那覇文化芸術劇場なはーと 大劇場（ファイナル）", city: "那覇", date: "2022-05-21" },
     ],
     blurayReleased: true,
@@ -258,7 +258,7 @@ export const LIVE_EVENTS = [
       { label: "Blu-ray/DVDを見る", url: "https://www.sonymusic.co.jp/artist/equal-love/discography/VVBL-186", sourceType: "official" },
     ],
     setlist: null,
-    episodeNote: null,
+    episodeNote: "全国10会場をめぐったツアー（4/3 苫小牧〜5/21 那覇。日程は公式 NEWS 4971）。",
     sourceType: "official",
     sourceUrls: ["https://equal-love.jp/news/detail/4971"],
     lastVerifiedDate: "2026-12-06",
