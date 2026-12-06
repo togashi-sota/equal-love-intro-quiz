@@ -806,7 +806,7 @@ function filterBanner({ where = "list" } = {}) {
   const total = ui.index.entries.length;
   const results = currentResults();
   if (!filtersAreActive()) {
-    return h("div", { class: "seichi-filter-banner is-all", role: "status", dataset: { filterBanner: where } }, h("p", { class: "seichi-filter-banner-count" }, h("b", { text: `${total}か所` }), "　すべての聖地を表示しています"));
+    return h("div", { class: "seichi-filter-banner is-all", role: "status", dataset: { filterBanner: where } }, h("p", { class: "seichi-filter-banner-count" }, h("b", { text: `${total}か所` }), "　", h("span", { class: "seichi-phrase", text: "すべての聖地を表示しています" })));
   }
   const labels = describeSeichiFilters(ui.filters, ui.index);
   return h(

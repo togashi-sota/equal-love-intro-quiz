@@ -6283,3 +6283,8 @@
   display: inline-block;
   white-space: nowrap;
 }
+
+/* 【v440】ひとまとまりの文（入りきらないときは、まとまりごと次の行へ。それでも長いときだけ中で折る） */
+.seichi-phrase {
+  display: inline-block;
+}

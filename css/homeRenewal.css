@@ -2581,3 +2581,9 @@ html {
 h1, h2, h3, h4, button, summary, b, strong, .seichi-card-name {
   text-wrap: pretty;
 }
+/* 【2026-12-06 v440 デザインの統一】説明の文・一覧の行・小さな注にも広げる
+   （例：聖地の一覧「284か所 すべての聖地を表示していま」＋「す」、設定の「この端末の保存容量（写」＋「真・動画・音源）」）。
+   折り返しの「するかどうか」（white-space: nowrap など）には触れないよう、書き方の細目（text-wrap-style）だけを指定する */
+p, li, dd, dt, small, label, figcaption, a {
+  text-wrap-style: pretty;
+}
