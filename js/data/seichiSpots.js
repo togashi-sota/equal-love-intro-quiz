@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 349 件（確認済み 297・ファン調査による推定 52。うち海外 22）／
-//   位置の詳細が不明（地図にピンを出さない・一覧には出す）34 件
+// 【件数】スポット 336 件（確認済み 285・ファン調査による推定 51。うち海外 22）／
+//   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 R-18 私的な場所の見直し（家族・宿泊・日常の行きつけ・私的な旅行・地元の生活圏））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 SNS・公式企画由来の場所（調査5担当＋検証役。判断と理由 C:/EqualLove-ai-lab/v440/sns/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・MV の撮影地 第6回（v438・mv6）：検証役が公式 MV と独立した参照で確かめた再生位置 3件・撮影ガイド 3件・撮影協力だけの場所の場面の書き方・荒川橋梁の架け替え工事（判断と理由 C:/EqualLove-ai-lab/v438/mv6verify/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・聖地の場所の写真 第4回の検証：TOKYO DOME CITY HALL は今も同じ向きで撮れる（sameViewPossible: true））。既存の spotId・appearanceId は変えていない。
@@ -403,47 +404,6 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-03",
     "confirmScope": "held-at"
-  },
-  {
-    "spotId": "spa-resort-hawaiians",
-    "name": "スパリゾートハワイアンズ",
-    "prefecture": "福島県",
-    "city": "いわき市",
-    "address": null,
-    "lat": 36.994,
-    "lng": 140.8159,
-    "precision": "facility",
-    "category": "onsen",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "confirmed",
-    "evidence": "諸橋沙夏が公式Xで施設名を書いて元日に訪れたと投稿し、ダンスを習い始めたきっかけの場所と紹介した",
-    "visit": "ok",
-    "cautions": [
-      "日帰りで入れる施設（料金は公式で確認）",
-      "浴場・プールでは撮影しない。ほかの客を写さない",
-      "宿泊施設の部分は利用者以外立ち入らない",
-      "店内・館内での撮影は施設のルールに従い、撮影目的の長居はしない",
-      "浴室・脱衣所など撮影できない場所では撮影しない"
-    ],
-    "closed": null,
-    "sources": [
-      {
-        "label": "諸橋沙夏 公式X（2018-01-01）",
-        "url": "https://twitter.com/morohashi_sana/status/947820453212471296"
-      },
-      {
-        "label": "Wikipedia「諸橋沙夏」（上の投稿を出典にしている）",
-        "url": "https://ja.wikipedia.org/wiki/%E8%AB%B8%E6%A9%8B%E6%B2%99%E5%A4%8F"
-      },
-      {
-        "label": "Wikipedia（座標）",
-        "url": "https://ja.wikipedia.org/wiki/%E3%82%B9%E3%83%91%E3%83%AA%E3%82%BE%E3%83%BC%E3%83%88%E3%83%8F%E3%83%AF%E3%82%A4%E3%82%A2%E3%83%B3%E3%82%BA"
-      }
-    ],
-    "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
   },
   {
     "spotId": "latov-iwaki",
@@ -910,45 +870,6 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-03",
     "confirmScope": "held-at"
-  },
-  {
-    "spotId": "kinunoyu",
-    "name": "天然温泉 きぬの湯",
-    "prefecture": "茨城県",
-    "city": "常総市",
-    "address": "茨城県常総市内守谷町きぬの里1丁目5-6",
-    "lat": 35.983,
-    "lng": 139.962,
-    "precision": "area",
-    "category": "onsen",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "confirmed",
-    "evidence": "野口衣織が Instagram に施設名を書いて訪問を投稿した（モデルプレスが紹介）。日帰り入浴の施設。座標は公式サイトの地図の中心で、施設の正確な位置ではない",
-    "visit": "ok",
-    "cautions": [
-      "浴場・脱衣所・館内では撮影しない（施設のルールに従う。ほかの入浴客を絶対に写さない）",
-      "営業時間・休館日・料金は公式で確認",
-      "撮影目的の長居をしない"
-    ],
-    "closed": null,
-    "sources": [
-      {
-        "label": "モデルプレス（野口衣織の Instagram 投稿を紹介、2025-12-15）",
-        "url": "https://mdpr.jp/news/detail/4696490"
-      },
-      {
-        "label": "きぬの湯 公式サイト",
-        "url": "https://www.kinunoyu.com/"
-      },
-      {
-        "label": "きぬの湯 公式サイト（アクセス・地図）",
-        "url": "https://www.kinunoyu.com/access"
-      }
-    ],
-    "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
   },
   {
     "spotId": "otajiri-coast",
@@ -9697,44 +9618,6 @@ export const SEICHI_SPOTS = [
     "confirmScope": "visited"
   },
   {
-    "spotId": "meiji-jingu-stadium",
-    "name": "明治神宮野球場（神宮球場）",
-    "prefecture": "東京都",
-    "city": "新宿区",
-    "address": "東京都新宿区霞ヶ丘町3-1",
-    "lat": 35.6745,
-    "lng": 139.7172,
-    "precision": "facility",
-    "category": "event-venue",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "fan-probable",
-    "evidence": "瀧脇笙古が 2026-05-03 に神宮球場でヤクルト対 DeNA を観戦し、本人の X で報告したことを Full-Count などの報道が伝えている。本人の投稿そのものは見つけられず開けていないので、推定（B）として扱う",
-    "visit": "ok",
-    "cautions": [
-      "プロ野球の試合の日は入場券が要る。試合の無い日は外から見るだけ",
-      "観戦の席は人によって違う（メンバーと同じ席・同じ日に行けるわけではない）"
-    ],
-    "closed": null,
-    "sources": [
-      {
-        "label": "Full-Count（2026-05-04：瀧脇笙古が 5 月 3 日の神宮でのヤクルト対 DeNA を観戦、試合後に X に投稿）",
-        "url": "https://full-count.jp/2026/05/04/post1955126/"
-      },
-      {
-        "label": "中日スポーツ（相川七瀬と瀧脇笙古が神宮で観戦）",
-        "url": "https://www.chunichi.co.jp/article/1276852"
-      },
-      {
-        "label": "OpenStreetMap（明治神宮野球場の位置）",
-        "url": "https://www.openstreetmap.org/search?query=%E6%98%8E%E6%B2%BB%E7%A5%9E%E5%AE%AE%E9%87%8E%E7%90%83%E5%A0%B4"
-      }
-    ],
-    "lastChecked": "2026-12-04",
-    "confirmScope": "fan-estimate"
-  },
-  {
     "spotId": "kokyo-run-course",
     "name": "皇居のランニングコース（皇居外周）",
     "prefecture": "東京都",
@@ -10096,123 +9979,6 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-04",
     "confirmScope": "held-at"
-  },
-  {
-    "spotId": "hiroshima-gokoku-jinja",
-    "name": "広島護国神社",
-    "prefecture": "広島県",
-    "city": "広島市中区",
-    "address": "広島県広島市中区基町21-2（広島城の中）",
-    "lat": 34.4011,
-    "lng": 132.4589,
-    "precision": "facility",
-    "category": "sightseeing",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "confirmed",
-    "evidence": "山本杏奈が本人の X（2023-01-02）で「広島の護国神社に初詣」と施設名を出して投稿している（X の埋め込み用の公開データで確認。写真・本文は写していない）",
-    "visit": "ok",
-    "cautions": [
-      "神社の参拝のきまりに従う。初詣の時期はとても混む",
-      "広島城の敷地の中にある"
-    ],
-    "closed": null,
-    "sources": [
-      {
-        "label": "山本杏奈 公式 X（2023-01-02）",
-        "url": "https://x.com/yamamoto_anna_/status/1609838344942555136"
-      },
-      {
-        "label": "OpenStreetMap（広島護国神社の位置）",
-        "url": "https://www.openstreetmap.org/search?query=%E5%BA%83%E5%B3%B6%E8%AD%B7%E5%9B%BD%E7%A5%9E%E7%A4%BE"
-      }
-    ],
-    "lastChecked": "2026-12-04",
-    "confirmScope": "visited"
-  },
-  {
-    "spotId": "bihoku-kyuryo-park",
-    "name": "国営備北丘陵公園（備北イルミ）",
-    "prefecture": "広島県",
-    "city": "庄原市",
-    "address": "広島県庄原市三日市町4-10",
-    "lat": 34.848,
-    "lng": 133.006,
-    "precision": "area",
-    "category": "sightseeing",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "confirmed",
-    "evidence": "山本杏奈が本人の X（2022-12-19）で「広島いいところ」とハッシュタグ「#備北イルミ」を付けて投稿している（X の埋め込み用の公開データで確認）。「備北イルミ」は国営備北丘陵公園の冬のイルミネーションの名前（公園の公式 X・庄原市の観光サイトで確認）。座標は公園の管理センターのあたり（広い公園のためエリア）",
-    "visit": "ok",
-    "cautions": [
-      "入園は有料。イルミネーションは冬の期間だけ（毎年の日程は公園の公式で確認）",
-      "雪で中止になることがある"
-    ],
-    "closed": null,
-    "sources": [
-      {
-        "label": "山本杏奈 公式 X（2022-12-19：#備北イルミ）",
-        "url": "https://x.com/yamamoto_anna_/status/1604775668600143872"
-      },
-      {
-        "label": "庄原観光ナビ（庄原市の公式観光サイト：備北イルミ・国営備北丘陵公園）",
-        "url": "https://www.shobara-info.com/1307"
-      },
-      {
-        "label": "国営備北丘陵公園 公式 X（備北イルミの告知）",
-        "url": "https://x.com/bihokupark/status/1984512730746012003"
-      },
-      {
-        "label": "国土地理院 住所検索（庄原市三日市町4番地）",
-        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%BA%83%E5%B3%B6%E7%9C%8C%E5%BA%84%E5%8E%9F%E5%B8%82%E4%B8%89%E6%97%A5%E5%B8%82%E7%94%BA4-10"
-      }
-    ],
-    "lastChecked": "2026-12-04",
-    "confirmScope": "visited"
-  },
-  {
-    "spotId": "sumiyoshi-jinja-hakata",
-    "name": "住吉神社（福岡市博多区）",
-    "prefecture": "福岡県",
-    "city": "福岡市博多区",
-    "address": "福岡県福岡市博多区住吉3-1-51",
-    "lat": 33.5857,
-    "lng": 130.412,
-    "precision": "facility",
-    "category": "sightseeing",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "confirmed",
-    "evidence": "音嶋莉沙が本人の X（2018-01-02）で福岡の住吉神社と書き、Instagram（2020-01-03・2023-01-05）でも場所の名前に住吉神社を付けて投稿している",
-    "visit": "ok",
-    "cautions": [
-      "神社の参拝のきまりに従う"
-    ],
-    "closed": null,
-    "sources": [
-      {
-        "label": "音嶋莉沙 公式 X（2018-01-02）",
-        "url": "https://x.com/otoshima_risa/status/948187795733884928"
-      },
-      {
-        "label": "音嶋莉沙 公式Instagram（2020-01-03）",
-        "url": "https://www.instagram.com/p/B63AZMKpBzX/"
-      },
-      {
-        "label": "音嶋莉沙 公式Instagram（2023-01-05）",
-        "url": "https://www.instagram.com/p/CnCNL2Sv94q/"
-      },
-      {
-        "label": "国土地理院 住所検索（住吉三丁目1番51号まで一致）",
-        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A6%8F%E5%B2%A1%E7%9C%8C%E7%A6%8F%E5%B2%A1%E5%B8%82%E5%8D%9A%E5%A4%9A%E5%8C%BA%E4%BD%8F%E5%90%89%E4%B8%89%E4%B8%81%E7%9B%AE1-51"
-      }
-    ],
-    "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
   },
   {
     "spotId": "edion-peace-wing-hiroshima",
@@ -13072,36 +12838,6 @@ export const SEICHI_SPOTS = [
     "confirmScope": "visited"
   },
   {
-    "spotId": "pgm-golf-academy-ginza",
-    "name": "PGMゴルフアカデミー銀座",
-    "prefecture": "東京都",
-    "city": "中央区",
-    "address": null,
-    "lat": null,
-    "lng": null,
-    "precision": "unknown",
-    "category": "facility",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "confirmed",
-    "evidence": "Pop'n'Roll の連載（2020-10-07）で、音嶋莉沙がレッスンを受けた施設の名前を確認。住所・座標は確かめていない",
-    "visit": "outside-only",
-    "cautions": [
-      "ゴルフの練習をする人のための施設。利用者以外は中に入らない",
-      "住所・営業は確かめていない（公式で確認）"
-    ],
-    "closed": null,
-    "sources": [
-      {
-        "label": "Pop'n'Roll 連載「音嶋莉沙 ゴルフはじめました！」レッスン編（2020-10-07）",
-        "url": "https://popnroll.tv/articles/11463"
-      }
-    ],
-    "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
-  },
-  {
     "spotId": "first-airlines",
     "name": "FIRST AIRLINES（ファーストエアラインズ）",
     "prefecture": "東京都",
@@ -13183,44 +12919,6 @@ export const SEICHI_SPOTS = [
         }
       ]
     }
-  },
-  {
-    "spotId": "toba-aquarium",
-    "name": "鳥羽水族館",
-    "prefecture": "三重県",
-    "city": "鳥羽市",
-    "address": "三重県鳥羽市鳥羽3-3-6",
-    "lat": 34.4838,
-    "lng": 136.8438,
-    "precision": "facility",
-    "category": "sightseeing",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "confirmed",
-    "evidence": "モデルプレスのインタビュー（2025-06-06）で、野口衣織が大場花菜とラッコを見に行ったと話している",
-    "visit": "ok",
-    "cautions": [
-      "入館は有料。営業日・時間は公式で確認",
-      "生き物にストレスを与えない・ほかのお客さんが写らないように撮影する"
-    ],
-    "closed": null,
-    "sources": [
-      {
-        "label": "モデルプレス インタビュー（佐々木舞香・野口衣織、2025-06-06）",
-        "url": "https://mdpr.jp/interview/detail/4575749"
-      },
-      {
-        "label": "営業・施設の確認（aquarium.co.jp）",
-        "url": "https://aquarium.co.jp/"
-      },
-      {
-        "label": "国土地理院 住所検索（三重県鳥羽市鳥羽三丁目３番６号）",
-        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E4%B8%89%E9%87%8D%E7%9C%8C%E9%B3%A5%E7%BE%BD%E5%B8%82%E9%B3%A5%E7%BE%BD3-3-6"
-      }
-    ],
-    "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
   },
   {
     "spotId": "onozaki-yacchaba-taira",
@@ -13579,212 +13277,6 @@ export const SEICHI_SPOTS = [
       {
         "label": "国土地理院 住所検索（福島県いわき市小名浜辰巳町４３番地）",
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A6%8F%E5%B3%B6%E7%9C%8C%E3%81%84%E3%82%8F%E3%81%8D%E5%B8%82%E5%B0%8F%E5%90%8D%E6%B5%9C%E5%AD%97%E8%BE%B0%E5%B7%B3%E7%94%BA43-1"
-      }
-    ],
-    "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
-  },
-  {
-    "spotId": "takarazuka-grand-theater",
-    "name": "宝塚大劇場",
-    "prefecture": "兵庫県",
-    "city": "宝塚市",
-    "address": "兵庫県宝塚市栄町1-1-57",
-    "lat": 34.8077,
-    "lng": 135.3462,
-    "precision": "facility",
-    "category": "sightseeing",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "confirmed",
-    "evidence": "大場花菜の公式ブログ（2020-01-13・14）で、大劇場などの施設名を出して紹介している",
-    "visit": "ok",
-    "cautions": [
-      "営業日・時間は公式で確認",
-      "ほかのお客さんが写らないように撮影する"
-    ],
-    "closed": null,
-    "sources": [
-      {
-        "label": "大場花菜 公式ブログ（ameblo equal-oba）（2020-01-13）",
-        "url": "https://ameblo.jp/equal-oba/entry-12566859213.html"
-      },
-      {
-        "label": "大場花菜 公式ブログ（ameblo equal-oba）（2020-01-14）",
-        "url": "https://ameblo.jp/equal-oba/entry-12567101241.html"
-      },
-      {
-        "label": "営業・施設の確認（ja.wikipedia.org）",
-        "url": "https://ja.wikipedia.org/wiki/宝塚大劇場"
-      },
-      {
-        "label": "国土地理院 住所検索（兵庫県宝塚市栄町一丁目１番５７号）",
-        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%AE%9D%E5%A1%9A%E5%B8%82%E6%A0%84%E7%94%BA1-1-57"
-      }
-    ],
-    "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
-  },
-  {
-    "spotId": "canal-city-hakata",
-    "name": "キャナルシティ博多",
-    "prefecture": "福岡県",
-    "city": "福岡市博多区",
-    "address": "福岡県福岡市博多区住吉1-2",
-    "lat": 33.5911,
-    "lng": 130.4106,
-    "precision": "facility",
-    "category": "sightseeing",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "confirmed",
-    "evidence": "音嶋莉沙の Instagram（2018-12-25・12-31）で場所の名前を確認",
-    "visit": "ok",
-    "cautions": [
-      "ふだんは商業施設。店内の撮影はお店のルールに従う",
-      "ほかのお客さんが写らないように撮影する"
-    ],
-    "closed": null,
-    "sources": [
-      {
-        "label": "音嶋莉沙 公式Instagram（2018-12-25）",
-        "url": "https://www.instagram.com/p/Brz_RW1B97V/"
-      },
-      {
-        "label": "音嶋莉沙 公式Instagram（2018-12-31）",
-        "url": "https://www.instagram.com/p/BsDHf1ohQ1Z/"
-      },
-      {
-        "label": "営業・施設の確認（ja.wikipedia.org）",
-        "url": "https://ja.wikipedia.org/wiki/キャナルシティ博多"
-      },
-      {
-        "label": "国土地理院 住所検索（福岡県福岡市博多区住吉一丁目２番）",
-        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A6%8F%E5%B2%A1%E5%B8%82%E5%8D%9A%E5%A4%9A%E5%8C%BA%E4%BD%8F%E5%90%891-2"
-      }
-    ],
-    "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
-  },
-  {
-    "spotId": "dazaifu-tenmangu",
-    "name": "太宰府天満宮",
-    "prefecture": "福岡県",
-    "city": "太宰府市",
-    "address": "福岡県太宰府市宰府4-7",
-    "lat": 33.5215,
-    "lng": 130.5354,
-    "precision": "facility",
-    "category": "sightseeing",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "confirmed",
-    "evidence": "音嶋莉沙の Instagram（2018-11-13・2022-03-07・2025-01-06）で場所の名前を確認",
-    "visit": "ok",
-    "cautions": [
-      "参拝の作法を守る",
-      "ほかの参拝者が写らないように撮影する"
-    ],
-    "closed": null,
-    "sources": [
-      {
-        "label": "音嶋莉沙 公式Instagram（2018-11-13）",
-        "url": "https://www.instagram.com/p/BqH-udGBpxc/"
-      },
-      {
-        "label": "音嶋莉沙 公式Instagram（2022-03-07）",
-        "url": "https://www.instagram.com/p/CazSBG5vxXb/"
-      },
-      {
-        "label": "音嶋莉沙 公式Instagram（2025-01-06）",
-        "url": "https://www.instagram.com/p/DEfI0RAPOFN/"
-      },
-      {
-        "label": "営業・施設の確認（www.dazaifutenmangu.or.jp）",
-        "url": "https://www.dazaifutenmangu.or.jp/"
-      },
-      {
-        "label": "国土地理院 住所検索（福岡県太宰府市宰府四丁目７番）",
-        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%A4%AA%E5%AE%B0%E5%BA%9C%E5%B8%82%E5%AE%B0%E5%BA%9C4-7"
-      }
-    ],
-    "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
-  },
-  {
-    "spotId": "hakozakigu",
-    "name": "筥崎宮",
-    "prefecture": "福岡県",
-    "city": "福岡市東区",
-    "address": "福岡県福岡市東区箱崎1-22-1",
-    "lat": 33.6138,
-    "lng": 130.4243,
-    "precision": "facility",
-    "category": "sightseeing",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "confirmed",
-    "evidence": "音嶋莉沙の Instagram（2025-01-06）の場所の名前で確認",
-    "visit": "ok",
-    "cautions": [
-      "参拝の作法を守る",
-      "ほかの参拝者が写らないように撮影する"
-    ],
-    "closed": null,
-    "sources": [
-      {
-        "label": "音嶋莉沙 公式Instagram（2025-01-06）",
-        "url": "https://www.instagram.com/p/DEfI0RAPOFN/"
-      },
-      {
-        "label": "営業・施設の確認（www.hakozakigu.or.jp）",
-        "url": "https://www.hakozakigu.or.jp/"
-      },
-      {
-        "label": "国土地理院 住所検索（福岡県福岡市東区箱崎一丁目２２番１号）",
-        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A6%8F%E5%B2%A1%E5%B8%82%E6%9D%B1%E5%8C%BA%E7%AE%B1%E5%B4%8E1-22-1"
-      }
-    ],
-    "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
-  },
-  {
-    "spotId": "sera-kogen-farm",
-    "name": "世羅高原農場",
-    "prefecture": "広島県",
-    "city": "世羅郡世羅町",
-    "address": "広島県世羅郡世羅町別迫1124-11",
-    "lat": 34.6403,
-    "lng": 133.0581,
-    "precision": "area",
-    "category": "sightseeing",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "confirmed",
-    "evidence": "山本杏奈の Instagram（2022-08-16）で、ハッシュタグに場所の名前を付けて紹介している",
-    "visit": "ok",
-    "cautions": [
-      "季節営業の観光農園。冬は休園（開園の時期は公式で確認）",
-      "花畑に入らない・ほかのお客さんが写らないように撮影する"
-    ],
-    "closed": null,
-    "sources": [
-      {
-        "label": "山本杏奈 公式Instagram（2022-08-16）",
-        "url": "https://www.instagram.com/p/ChUfx0ZPtct/"
-      },
-      {
-        "label": "営業・施設の確認（www.sera.ne.jp）",
-        "url": "https://www.sera.ne.jp/"
-      },
-      {
-        "label": "国土地理院 住所検索（広島県世羅町別迫）",
-        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%BA%83%E5%B3%B6%E7%9C%8C%E4%B8%96%E7%BE%85%E9%83%A1%E4%B8%96%E7%BE%85%E7%94%BA%E5%88%A5%E8%BF%AB1124-11"
       }
     ],
     "lastChecked": "2026-12-06",

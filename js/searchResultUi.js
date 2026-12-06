@@ -39,7 +39,7 @@ export function appendHighlightedText(parent, text, ranges = []) {
   if (cursor < text.length) parent.appendChild(document.createTextNode(text.slice(cursor)));
 }
 
-// 「もっと見る（残りN件）」ボタン。全部見えているときは何も出さない。
+// 「もっと見る（あと N件）」ボタン（【v440 R-16】文は js/moreLabel.js でそろえる）。全部見えているときは何も出さない。
 export function buildMoreButton(visibleCount, totalCount, onClick) {
   const remaining = totalCount - visibleCount;
   if (remaining <= 0) return null;

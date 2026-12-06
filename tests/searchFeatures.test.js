@@ -286,7 +286,7 @@ export async function runSearchFeaturesTests() {
   assertEqual([...state.expandedKeys], ["b"], "E: もう一度押すと閉じる（他の結果は開いたまま）");
   assertEqual(SEARCH_PAGE_SIZE, 10, "E: 最初は10件");
   assertEqual(buildMoreButton(10, 10, () => {}), null, "E: 全件表示済みなら「もっと見る」は出さない");
-  assertEqual(buildMoreButton(10, 38, () => {}).textContent, "もっと見る（残り28件）", "E: 「もっと見る」に残り件数");
+  assertEqual(buildMoreButton(10, 38, () => {}).textContent, "もっと見る（あと 28件）", "E: 「もっと見る」に残り件数");
 
   // ===== F. 画面・導線（ソースとHTMLの確認） =====
   const startScreen = indexHtml.getElementById("start-screen");

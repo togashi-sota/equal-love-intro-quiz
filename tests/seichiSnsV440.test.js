@@ -36,7 +36,8 @@ const POST_URL = {
   blog: /^https:\/\/ameblo\.jp\/[a-z0-9-]+\/entry-\d+\.html$/,
 };
 // v440 で足した場所（調べの記録の代表。消されたり MV 撮影地にされたりしないことを確かめる）
-const V440_SPOTS = ["dazaifu-tenmangu", "canal-city-hakata", "hakozakigu", "takarazuka-grand-theater", "sera-kogen-farm", "lucua-osaka", "nagoya-parco", "hep-five", "jr-shinanomachi-station", "tower-records-shibuya"];
+// 【v440 R-18】太宰府天満宮・キャナルシティ博多・筥崎宮（出身地での年末年始の外出）・宝塚大劇場（私的な旅行）・世羅高原農場（出身地）は、私的な場所の見直しで外した
+const V440_SPOTS = ["cafe-cervin-omiya", "youme-town-minami-yukuhashi", "lucua-osaka", "nagoya-parco", "hep-five", "jr-shinanomachi-station", "tower-records-shibuya"];
 
 function runDataTests() {
   console.log("--- v440 SNS：データの整合 ---");
@@ -98,7 +99,7 @@ function runDataTests() {
 
   // 索引（全体検索・質問AI）がデータと同じ数
   assertEqual(SEICHI_SEARCH_SPOTS.length, INDEX.entries.length, "全体検索・質問AI の軽い索引の場所の数がデータと同じ");
-  assertEqual(["dazaifu-tenmangu", "lucua-osaka", "jr-ebisu-station"].every((id) => SEICHI_SEARCH_SPOTS.some((row) => row[0] === id)), true, "v440 の場所が軽い索引に入っている");
+  assertEqual(["cafe-cervin-omiya", "lucua-osaka", "jr-ebisu-station"].every((id) => SEICHI_SEARCH_SPOTS.some((row) => row[0] === id)), true, "v440 の場所が軽い索引に入っている");
 }
 
 function runCompatTests() {
@@ -108,7 +109,8 @@ function runCompatTests() {
   const both = { ...old, posts: [{ url: "https://www.instagram.com/p/AbC/", author: "A", postedAt: null, platform: "instagram", accessible: true }] };
   assertEqual(postsOfAppearance(both).map((post) => post.platform), ["x", "instagram"], "新しい形（post ＋ posts）を順に読める");
   assertEqual(postsOfAppearance({}).length + postsOfAppearance({ posts: "壊れた値" }).length + postsOfAppearance({ post: { platform: "?" } }).length, 0, "投稿が無い・壊れた値は空として読む");
-  const base = SEICHI_APPEARANCES.find((item) => item.kind === "sns" && item.post?.platform === "x");
+  // 【v440 R-18】私的な場所の見直しで、前に使っていた登場（住吉神社の X）を外したので、URL のある X の投稿を選ぶ
+  const base = SEICHI_APPEARANCES.find((item) => item.kind === "sns" && item.post?.platform === "x" && item.post.url);
   const spot = SEICHI_SPOTS.find((item) => item.spotId === base.spotId);
   const check = (extra) => validateSeichiData([spot], [{ ...base, ...extra }], KNOWN).errors;
   assertEqual(check({}).length, 0, "古い形の登場はそのまま通る");
@@ -130,16 +132,16 @@ function runFilterTests() {
   assertEqual(filterSeichiEntries(INDEX, { section: "live", snsPlatform: "x" }).length, filterSeichiEntries(INDEX, { section: "live" }).length, "ほかの区分では投稿の場所の絞り込みは効かない");
   assertEqual(describeSeichiFilters({ section: "sns", snsPlatform: "instagram" }), ["本人SNS・訪問地", "Instagram の投稿"], "絞り込みの帯の言葉");
   assertEqual(sanitizeSeichiFilters({ section: "sns", snsPlatform: "x" }).snsPlatform, "all", "投稿の場所の絞り込みは保存された値から戻さない（開き直したら、すべての SNS）");
-  const otoshima = filterSeichiEntries(INDEX, { section: "sns", snsPlatform: "instagram", memberId: "otoshima-risa" }).map((entry) => entry.id);
-  assertEqual(["dazaifu-tenmangu", "canal-city-hakata", "hakozakigu"].every((id) => otoshima.includes(id)), true, "メンバー（音嶋莉沙）＋Instagram で福岡の場所が出る");
-  const sections = buildMemberSections(INDEX, "otoshima-risa");
-  assertEqual(sections.find((section) => section.id === "sns")?.items.some((item) => item.entry.id === "dazaifu-tenmangu"), true, "メンバーから探す：音嶋莉沙の「本人SNS・訪問地」に太宰府天満宮");
+  const otani = filterSeichiEntries(INDEX, { section: "sns", snsPlatform: "instagram", memberId: "otani-emiri" }).map((entry) => entry.id);
+  assertEqual(otani.includes("showa-kinen-park"), true, "メンバー（大谷映美里）＋Instagram で国営昭和記念公園が出る");
+  const sections = buildMemberSections(INDEX, "otani-emiri");
+  assertEqual(sections.find((section) => section.id === "sns")?.items.some((item) => item.entry.id === "showa-kinen-park"), true, "メンバーから探す：大谷映美里の「本人SNS・訪問地」に国営昭和記念公園");
   const near = buildNearList(INDEX, { lat: 33.5902, lng: 130.4207 });
   const nearIds = near.items.map((item) => item.entry.id);
-  assertEqual(nearIds.slice(0, 15).includes("canal-city-hakata"), true, "近い順（博多駅から）：キャナルシティ博多が近くに出る");
+  assertEqual(nearIds.slice(0, 15).includes("jr-hakata-city-kyushu-hall"), true, "近い順（博多駅から）：JR博多シティ（タワーレコードの来店）が近くに出る");
   const entries = buildAppSearchEntries();
   const found = (query, id) => searchAppEntries(entries, query, "seichi").results.some(({ entry }) => JSON.stringify(entry).includes(id));
-  assertEqual([found("太宰府天満宮", "dazaifu-tenmangu"), found("世羅高原農場", "sera-kogen-farm")], [true, true], "全体検索で v440 の場所が見つかる");
+  assertEqual([found("盆栽美術館", "omiya-bonsai-art-museum"), found("ルクア", "lucua-osaka")], [true, true], "全体検索で v440 の場所が見つかる");
   assertEqual(filterSeichiEntries(INDEX, { query: "インスタ" }).every((entry) => entry.platforms.has("instagram")), true, "聖地の検索「インスタ」で Instagram の投稿の場所");
 }
 
@@ -168,7 +170,7 @@ async function runScreenTests() {
     assertEqual(main.querySelector("#seichi-sns-platform-chips"), null, "ほかの区分に変えたら SNS の種類のチップは消える");
 
     // 詳細：Instagram と X のリンク（新しいタブ・noopener）
-    openSpot("dazaifu-tenmangu");
+    openSpot("showa-kinen-park");
     await waitFor(() => spotBox.querySelector(".seichi-post-link"));
     const instaLinks = [...spotBox.querySelectorAll('.seichi-post-link[data-post-platform="instagram"]')];
     assertEqual([instaLinks.length > 0, instaLinks.every((link) => link.textContent.includes("Instagram の投稿を見る")), instaLinks.every((link) => link.target === "_blank" && link.rel.includes("noopener"))], [true, true, true], "詳細に［Instagram の投稿を見る］（新しいタブ）");
@@ -177,7 +179,7 @@ async function runScreenTests() {
     const xLinks = [...spotBox.querySelectorAll('.seichi-post-link[data-post-platform="x"]')];
     assertEqual([xLinks.length, xLinks[0]?.textContent.startsWith("X の投稿を見る（1）"), xLinks[1]?.textContent.startsWith("X の投稿を見る（2）")], [2, true, true], "同じ出来事の X の投稿が2件なら（1）（2）");
     assertEqual(spotBox.querySelectorAll("iframe, blockquote.twitter-tweet, blockquote.instagram-media").length, 0, "投稿は埋め込まない（押したときだけ開く）");
-    openSpot("takarazuka-grand-theater");
+    openSpot("eiffel-tower");
     await waitFor(() => spotBox.querySelector('.seichi-post-link[data-post-platform="blog"]'));
     assertEqual(spotBox.querySelector('.seichi-post-link[data-post-platform="blog"]')?.textContent.startsWith("ブログを見る"), true, "ブログは［ブログを見る］");
   } finally {

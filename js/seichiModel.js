@@ -201,9 +201,12 @@ export function sectionIdsOf(entry, memberId = null, includeGroupWide = false) {
 }
 
 // 【v440 SNS】その場所に、選んだ SNS（instagram・x）の投稿があるか（memberId があれば、そのメンバーの登場だけで見る）
+// 【v440 R-15】「投稿のリンクがある」場所だけにする。前は投稿の URL が無い（報道の記事でだけ確かめた）場所も入り、
+//   ［Instagram］で絞っても［Instagram の投稿を見る］が無い場所があった（Instagram 13 か所中 5・X 22 か所中 3）。
+//   URL の無い場所は［すべての SNS］に出る（詳細には「投稿のリンクはありません」と出す）
 export function entryHasSnsPlatform(entry, platform, memberId = null, includeGroupWide = false) {
   if (!platform || platform === "all") return true;
-  return appearancesForMember(entry, memberId, includeGroupWide).some((item) => postsOfAppearance(item).some((post) => post.platform === platform));
+  return appearancesForMember(entry, memberId, includeGroupWide).some((item) => postsOfAppearance(item).some((post) => post.platform === platform && Boolean(post.url)));
 }
 
 // 【v440 SNS】「本人SNS・訪問地」の中の［すべての SNS］［Instagram］［X］の件数（今のほかの条件のまま、投稿の場所だけを変えて数える）

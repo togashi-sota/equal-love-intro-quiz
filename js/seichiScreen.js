@@ -104,7 +104,7 @@ import { SEICHI_RECREATE_TIPS } from "./seichiOverlayCamera.js";
 import { recreateGuideBox, recreateTipsBox } from "./seichiRecreateHelp.js";
 import { buildMvCatalog, filterMvCatalog, workLocationSpotIds, locationStateText, MV_STATUS_FILTERS, MV_WORK_TYPE_FILTERS } from "./seichiMvCatalog.js";
 import { iconSvg, artElement, artOfCategory, artOfKind, categoryArt, videoThumbElement } from "./seichiArt.js";
-import { captureScrollAnchor, restoreScrollAnchor } from "./scrollKeep.js";
+import { captureScrollAnchor, restoreScrollAnchor, holdScrollPosition, releaseScrollHold } from "./scrollKeep.js";
 import { spotPhotoOf, spotPhotoAltOf, spotPhotoElement, spotPhotoCreditElement, spotPhotoCreditText } from "./seichiPlacePhoto.js";
 // 【v438 CONTRACTS E】確かさ（撮影協力・取材記事など）・日付の精度・場所の今の状態・写真の時期の札の文字
 import { evidenceLabel, isUncertainFilming, appearanceDateText, facilityBadgeText, facilityStateInfo, photoEraBadge } from "./seichiEvidenceView.js";
@@ -203,6 +203,13 @@ function phrased(tag, className, text) {
     element.append(document.createTextNode(part));
   });
   return element;
+}
+
+// いちばん上から見せる（新しい一覧・新しい基準の近くの聖地など、上から出すのが自然なとき）。
+// 【v440 R-04】詳細から戻った直後の位置の見張り（holdScrollPosition）は、ここで外す（わざと上へ移すのを戻さない）
+function scrollToTopNow() {
+  releaseScrollHold();
+  window.scrollTo(0, 0);
 }
 
 // 子どもを足す（null・false は飛ばす。条件つきの部品をそのまま渡せるように）
@@ -422,6 +429,17 @@ export function initSeichiScreen(elements, callbacks) {
   elements.spotBackButton?.addEventListener("click", () => {
     callbacks.playBackSound?.();
     callbacks.navigate(ui.spotReturnScreen);
+    // 【v440 R-04】一覧へ戻った直後の短い間、戻した位置を見張る（js/scrollKeep.js の holdScrollPosition の説明）
+    if (ui.spotReturnScreen === "seichi" && document.body.dataset.screen === "seichi") {
+      const { tab, view } = ui;
+      holdScrollPosition(window.scrollY, {
+        shouldHold: () => document.body.dataset.screen === "seichi" && ui.tab === tab && ui.view === view,
+        onRestore: ({ from, to }) => {
+          ui.scrollHoldRestores = (ui.scrollHoldRestores ?? 0) + 1;
+          console.info(`[聖地巡礼] 詳細から戻った直後に位置が変わったので戻しました（${Math.round(from)} → ${Math.round(to)}）`);
+        },
+      });
+    }
   });
   // 【v439】アプリに戻ってきたとき、近くの聖地の一覧を見ていたら、現在地が変わったかをそっと確かめる（recheckNearQuietly の説明）
   if (!nearVisibilityListening && typeof document !== "undefined") {
@@ -581,7 +599,7 @@ export function openSeichi({ returnScreen = "start", tab = null, view = null, re
     else ui.outsideTab = ui.tab;
   }
   ui.callbacks.navigate("seichi");
-  window.scrollTo(0, 0);
+  scrollToTopNow();
   renderMain();
   if (openNear && !ui.near.base) startNearLocate();
   // 初めて開いたときだけ、使い方の図を出す（テストでは callbacks.guideEnabled: false で出さない）
@@ -607,7 +625,7 @@ export function openSeichiShared(shared, { returnScreen = "start" } = {}) {
   ui.route = { mode: "shared", routeId: null, name: "", spotIds: shared.spotIds, sharedType: shared.type, unknownCount: shared.unknownCount };
   renderMain();
   ui.callbacks.navigate("seichiRoute");
-  window.scrollTo(0, 0);
+  scrollToTopNow();
   renderRoute();
   return true;
 }
@@ -1006,7 +1024,7 @@ function buildSearchPanel(panel) {
           input.value = word;
           ui.view = "results";
           renderSearchBody();
-          window.scrollTo(0, 0);
+          scrollToTopNow();
         },
       }),
     );
@@ -1103,7 +1121,7 @@ function renderHubView(body) {
         ui.showAll = true;
         ui.view = "results";
         renderSearchBody();
-        window.scrollTo(0, 0);
+        scrollToTopNow();
       },
       { id: "seichi-show-all" },
     ),
@@ -1704,7 +1722,7 @@ async function startNearLocate() {
   }
   if (document.body.dataset.screen === "seichi" && ui.tab === "search" && ui.view === "near") {
     renderSearchBody();
-    window.scrollTo(0, 0);
+    scrollToTopNow();
   }
 }
 
@@ -1771,7 +1789,7 @@ function nearMovedBanner() {
         ui.origin = { lat: moved.lat, lng: moved.lng, accuracy: moved.accuracy };
         ui.near = { ...ui.near, base: hereBase(moved), moved: null, shown: NEAR_PAGE_SIZE, checkedAt: Date.now() };
         renderSearchBody();
-        window.scrollTo(0, 0);
+        scrollToTopNow();
       },
     }),
   );
@@ -1794,7 +1812,7 @@ function setNearBaseSpot(entry) {
   ui.nearLocateToken = (ui.nearLocateToken ?? 0) + 1; // 取りに行っている途中の現在地は使わない
   ui.near = { ...ui.near, base: { kind: "spot", lat: entry.spot.lat, lng: entry.spot.lng, label: entry.spot.name, spotId: entry.id }, status: "idle", message: "", shown: NEAR_PAGE_SIZE, chooserOpen: false, pickQuery: "", moved: null };
   renderSearchBody();
-  window.scrollTo(0, 0);
+  scrollToTopNow();
 }
 
 function nearActiveFilterCount() {
@@ -2090,7 +2108,7 @@ function openAreaResults({ region = "", prefecture = "", country = "", overseas 
   ui.resultsFrom = "areas";
   ui.resultsShown = RESULTS_PAGE_SIZE;
   renderSearchBody();
-  window.scrollTo(0, 0);
+  scrollToTopNow();
 }
 
 function renderAreasView(body) {
@@ -2616,7 +2634,7 @@ function sortedClusterEntries() {
 
 // まとまりの一覧（2026-12-04 v437 で作り直し）。
 // 前の作り：上限の高さ（60vh）のある flex の箱の中に最大30枚を入れ、カードが縮んで潰れていた（原因は NOTES の 1-2）。
-// 今の作り：入れ子のスクロールをやめ、ページのふつうの縦スクロールで見る。最初は12か所＋［もっと見る（残り N か所）］。
+// 今の作り：入れ子のスクロールをやめ、ページのふつうの縦スクロールで見る。最初は12か所＋［もっと見る（あと N か所）］。
 // 地図の数字（押した丸）と、一覧の数の意味をそろえて見せる（押すと地図は広がって丸が分かれるため、一覧は「押した丸の中の場所」だと書く）
 function mapClusterBox() {
   const entries = sortedClusterEntries();
@@ -3848,7 +3866,7 @@ export function openSpot(spotId, { from = "seichi" } = {}) {
   ui.visitEditId = null;
   renderSpotDetail(spotId);
   ui.callbacks.navigate("seichiSpot");
-  window.scrollTo(0, 0);
+  scrollToTopNow();
   document.getElementById("seichi-spot-title")?.focus({ preventScroll: true });
   return true;
 }
@@ -3904,7 +3922,7 @@ export function openSearchFromOutside({ query = "", area = "", memberId = "" } =
   ui.view = "results";
   ui.outsideView = "results";
   renderMain();
-  window.scrollTo(0, 0);
+  scrollToTopNow();
   return Boolean(filters.query || filters.prefecture || filters.region || filters.memberId || filters.scope !== "all");
 }
 
@@ -3965,12 +3983,20 @@ function appearanceCard(item) {
       videoUrl && linkText ? externalLink(videoUrl, linkText) : null,
       ...postLinks(posts),
     ),
+    noPostLinkNote(posts),
     item.sceneTitle ? h("p", { class: "seichi-appearance-scene-title", text: `場面：${item.sceneTitle}` }) : null,
     recreateButton(item),
     // 【v437 仕上げ】訪問をおすすめしない場所・広い範囲しか分からない場所には、撮り方の案内も出さない
     canRecreateAtSpot(ui.index.byId.get(item.spotId)?.spot) ? recreateGuideBox(item.recreate) : null,
     appearanceMore(item, { live, posts }),
   );
+}
+
+// 【v440 R-15】投稿の URL が無い（報道・取材の記事でだけ確かめた）とき：ボタンが無い理由を1行で（「投稿を見る」を探させない）
+function noPostLinkNote(posts) {
+  const missing = [...new Set(posts.filter((post) => !post.url && post.platform !== "blog").map((post) => SEICHI_POST_PLATFORM_LABELS[post.platform]).filter(Boolean))];
+  if (missing.length === 0) return null;
+  return h("p", { class: "seichi-note seichi-post-missing", text: `${missing.join("・")} の投稿のリンクはありません（下の「詳しく見る」の根拠の記事で確かめた内容です）。` });
 }
 
 // 【v440 SNS】投稿のリンク：［Instagram の投稿を見る］［X の投稿を見る］（外のサイト・新しいタブ。埋め込みはしない）。
@@ -4336,7 +4362,7 @@ export function renderSpotDetail(spotId) {
               ui.mapCluster = null;
               if (!currentResults().some((item) => item.id === spot.spotId)) resetFilters({ render: false });
               ui.callbacks.navigate("seichi");
-              window.scrollTo(0, 0);
+              scrollToTopNow();
               renderMain();
             },
           },
@@ -4653,7 +4679,7 @@ function openRouteEditor(routeId, { initialSpotIds = [] } = {}) {
     : { mode: "edit", routeId: null, name: "", spotIds: initialSpotIds.filter((id) => ui.index.byId.has(id)), dirty: initialSpotIds.length > 0 };
   ui.routeMessage = "";
   ui.callbacks.navigate("seichiRoute");
-  window.scrollTo(0, 0);
+  scrollToTopNow();
   renderRoute();
 }
 

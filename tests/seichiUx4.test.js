@@ -206,8 +206,8 @@ async function runMapClusterTests() {
     selectMapClusterForTest(eightyTwo, MAKUHARI);
     assertEqual(
       [box().querySelectorAll(".seichi-map-cluster-list .seichi-card").length, main.querySelector("#seichi-map-cluster-more")?.textContent, main.querySelector("#seichi-map-cluster-title")?.textContent],
-      [12, "もっと見る（残り 70か所）", "押した丸の中の 82か所"],
-      "82か所：最初は12か所＋［もっと見る（残り 70か所）］"
+      [12, "もっと見る（あと 70か所）", "押した丸の中の 82か所"],
+      "82か所：最初は12か所＋［もっと見る（あと 70か所）］"
     );
     for (const width of WIDTHS) {
       const reports = await measureInFrame(main, width, (doc) => {
@@ -222,7 +222,7 @@ async function runMapClusterTests() {
       );
     }
     main.querySelector("#seichi-map-cluster-more").click();
-    assertEqual([box().querySelectorAll(".seichi-map-cluster-list .seichi-card").length, main.querySelector("#seichi-map-cluster-more")?.textContent], [24, "もっと見る（残り 58か所）"], "［もっと見る］で次の12か所");
+    assertEqual([box().querySelectorAll(".seichi-map-cluster-list .seichi-card").length, main.querySelector("#seichi-map-cluster-more")?.textContent], [24, "もっと見る（あと 58か所）"], "［もっと見る］で次の12か所");
 
     // ♡ を押しても（記録が変わって描き直しても）一覧・出している数はそのまま
     const firstCard = box().querySelector(".seichi-card");

@@ -143,7 +143,7 @@ function runScreenTests() {
     assertEqual([years.length, years[0].dataset.year, years[0].open, years.slice(1).some((d) => d.open)], [10, "2026", true, false], "画面：年の見出しで区切り、いちばん新しい年だけ開く");
     assertEqual(years[0].querySelectorAll(".tvv-item").length, TV_VARIETY_YEAR_PAGE_SIZE, "画面：1つの年は初め20件");
     const more = years[0].querySelector(".tvv-more");
-    assertEqual(more?.textContent, `2026年のあと${89 - TV_VARIETY_YEAR_PAGE_SIZE}件を見る`, "画面：年の続きのボタン");
+    assertEqual(more?.textContent, `もっと見る（2026年・あと ${89 - TV_VARIETY_YEAR_PAGE_SIZE}件）`, "画面：年の続きのボタン");
     more.click();
     const year2026 = container.querySelector('.tvv-year[data-year="2026"]');
     assertEqual([year2026.open, year2026.querySelectorAll(".tvv-item").length], [true, 40], "画面：続きを押すと20件足す（開いたまま）");
