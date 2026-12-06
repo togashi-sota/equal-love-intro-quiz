@@ -786,3 +786,23 @@
   font-size: 0.75rem;
   line-height: 1.5;
 }
+
+.live-solo-setlist-summary {
+  list-style: none;
+}
+
+.live-solo-setlist-summary::-webkit-details-marker {
+  display: none;
+}
+
+/* 開く・閉じるの印（閉じているときは ›、開いているときは下向き） */
+.live-solo-setlist-summary::after {
+  content: "›";
+  margin-left: auto;
+  font-size: 1.1rem;
+  transition: transform 0.15s ease;
+}
+
+.live-solo-setlist[open] > .live-solo-setlist-summary::after {
+  transform: rotate(90deg);
+}
