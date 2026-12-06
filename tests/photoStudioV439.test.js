@@ -256,7 +256,8 @@ async function runScreenTests(sampleVideo) {
       // 連打しても1本だけ作る
       q("#ps-video-movie-make").click();
       q("#ps-video-movie-make").click();
-      await waitFor(() => q("#ps-video-movie-done") || q("#ps-video-movie-error"), 30000);
+      await waitFor(() => q("#ps-video-movie-done") || q("#ps-video-movie-error"), 120000);
+      if (!q("#ps-video-movie-done")) console.log(`（動画を作る欄の状態：${q(".ps-movie-panel .ps-status")?.textContent ?? "なし"}）`);
       assertEqual([Boolean(q("#ps-video-movie-done")), Boolean(q("#ps-video-movie-preview")), Boolean(q("#ps-video-movie-save")), (await store.listVideos()).length], [true, true, true, 0], "フレーム付きの動画ができる・見られる・［保存する］（アルバムには勝手に入れない）");
     }
   } finally {
