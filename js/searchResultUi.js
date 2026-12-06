@@ -52,7 +52,8 @@ export function buildMoreButton(visibleCount, totalCount, onClick) {
 
 // 開閉できる結果カード。見出し（buildHeader）は常に表示し、中身（buildBody）は開いたときだけ作る。
 // 複数のカードを同時に開ける（本人資料の確定仕様）。開閉状態は呼び出し側の Set（expandedKeys）で持つ。
-export function buildExpandableResult({ key, expandedKeys, className = "", buildHeader, buildBody }) {
+// buildQuick（省略可）：見出しのすぐ下に、開かなくても見えるもの（【v439 N-5】機能の［この機能を開く］）を作って返す。無ければ null
+export function buildExpandableResult({ key, expandedKeys, className = "", buildHeader, buildBody, buildQuick = null }) {
   const item = document.createElement("li");
   item.className = `search-result-item ${className}`.trim();
   item.dataset.resultKey = key;
@@ -66,6 +67,8 @@ export function buildExpandableResult({ key, expandedKeys, className = "", build
   chevron.setAttribute("aria-hidden", "true");
   header.appendChild(chevron);
   item.appendChild(header);
+  const quick = buildQuick ? buildQuick() : null;
+  if (quick) item.appendChild(quick);
 
   const body = document.createElement("div");
   body.className = "search-result-body";

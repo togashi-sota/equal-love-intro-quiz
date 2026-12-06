@@ -123,6 +123,52 @@ export function wideAreaText(spot, kinds = []) {
   return `${wideAreaPrefix(spot, kinds)}：${where}※${WIDE_UNKNOWN_TEXTS[spot.placeLevel]}`;
 }
 
+// ---- 【v439】海外の場所の検索の言葉（英語・現地の読み） ----
+// 【なぜ】海外の場所は日本語の名前・現地の名前（localName）・国名で探せたが、英語の都市名・国名で探すと抜けがあった
+//   （v438 の点検：「Taipei」で台北の2か所のうち1か所、「Seoul」で明洞が出ない、「Cebu」でセブの6か所のうち3か所、
+//    「Kaohsiung」「Eiffel Tower」は0か所。全体検索〈ホームの検索〉では「Taiwan」「France」「USA」「Philippines」も0件）。
+// 住所の欄（city）・名前に入っている都市・島の日本語から、英語・現地の読みを足す（データの中身は変えない。検索のときだけ使う）。
+// [日本語（名前・city・localName のどこかに入っていれば）, 足す言葉]
+const OVERSEAS_PLACE_SEARCH_WORDS = Object.freeze([
+  ["台北", ["TAIPEI", "タイペイ"]],
+  ["信義", ["XINYI"]],
+  ["高雄", ["KAOHSIUNG", "カオシュン"]],
+  ["ソウル", ["SEOUL", "서울"]],
+  ["明洞", ["ミョンドン", "MYEONGDONG"]],
+  ["河南市", ["HANAM", "하남"]],
+  ["京畿道", ["GYEONGGI"]],
+  ["上海", ["SHANGHAI", "シャンハイ"]],
+  ["浦東", ["PUDONG"]],
+  ["普陀", ["PUTUO"]],
+  ["パリ", ["PARIS"]],
+  ["ヴィルパント", ["VILLEPINTE"]],
+  ["エッフェル", ["EIFFEL TOWER"]],
+  ["ヒューストン", ["HOUSTON"]],
+  ["テキサス", ["TEXAS"]],
+  ["セブ", ["CEBU"]],
+  ["マクタン", ["MACTAN", "CEBU"]], // マクタン島はセブ州（セブの都市圏）
+  ["ラプラプ", ["LAPU-LAPU", "LAPULAPU"]],
+  ["コルドバ", ["CORDOVA"]],
+]);
+// 国の、検索のときだけ足す言い方（国の表の aliases は質問AI の読み取りにも使うので、ここには検索だけの言葉）
+const COUNTRY_SEARCH_WORDS = Object.freeze({
+  US: ["AMERICA", "UNITED STATES OF AMERICA"],
+  KR: ["한국"],
+  TW: ["臺灣"],
+});
+
+// 海外の場所を探すときに足す言葉（国の名前・ほかの言い方・英語の都市名など）。国内の場所は空の配列
+export function overseasSearchTerms(spot) {
+  if (!isOverseasSpot(spot)) return [];
+  const country = countryOf(spot.country);
+  const text = [spot.name, spot.city, spot.localName].filter(Boolean).join(" ");
+  const words = [countryNameOf(spot), ...(country?.aliases ?? []), ...(COUNTRY_SEARCH_WORDS[spot.country] ?? [])];
+  OVERSEAS_PLACE_SEARCH_WORDS.forEach(([japanese, extra]) => {
+    if (text.includes(japanese)) words.push(...extra);
+  });
+  return [...new Set(words.filter(Boolean))];
+}
+
 export function wideAreaUnknownText(spot) {
   return WIDE_UNKNOWN_TEXTS[spot?.placeLevel] ?? "";
 }

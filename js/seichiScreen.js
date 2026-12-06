@@ -328,6 +328,13 @@ export function initSeichiScreen(elements, callbacks) {
     callbacks.playBackSound?.();
     callbacks.navigate(ui.spotReturnScreen);
   });
+  // 【v439】アプリに戻ってきたとき、近くの聖地の一覧を見ていたら、現在地が変わったかをそっと確かめる（recheckNearQuietly の説明）
+  if (!nearVisibilityListening && typeof document !== "undefined") {
+    nearVisibilityListening = true;
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && document.body.dataset.screen === "seichi" && ui.tab === "search" && ui.view === "near") recheckNearQuietly();
+    });
+  }
   elements.routeBackButton?.addEventListener("click", () => {
     callbacks.playBackSound?.();
     callbacks.navigate("seichi");
@@ -604,6 +611,11 @@ export function positionErrorText(error) {
 //   areas   … 【v438】地域から探す（地域 → 都道府県・海外の国 → 一覧）
 const SEARCH_VIEWS = new Set(["hub", "results", "members", "member", "works", "work", "mvWork", "mvSong", "scenes", "near", "areas"]);
 const NEAR_PAGE_SIZE = 20; // 【v438】近くの聖地：最初の20か所＋［もっと見る］（画像は遅延読み込み）
+// 【v439】近くの聖地の言葉の決まり
+const NEAR_FAR_METERS = 100 * 1000; // いちばん近い場所がこれより遠いと「近くに登録が無い」の一言
+const NEAR_ROUGH_ACCURACY_METERS = 1000; // 誤差がこれより大きいと「近い順は目安」
+const NEAR_WIDE_CLOSED_WITHIN_METERS = 30 * 1000; // 30km 以内に3か所以上あれば、広い範囲の情報は閉じておく
+export const NEAR_MAP_TILE_NOTE = "［地図で見る］を押すと、地図の画像（OpenStreetMap）を、表示する範囲の分だけ取り寄せます。現在地の数字そのものは送りませんが、現在地の周りを表示すると、その周りの画像を取り寄せることになります。一覧だけなら、地図の画像は取り寄せません。";
 // 【v438 軽く】1回に出す場面の数 40 → 20（1場面に YouTube のサムネイル1枚。開いた直後に読む画像を半分に。［もっと見る］で次の20）
 const SCENES_PAGE_SIZE = 20;
 // 一覧に1回で出すカードの数（スポットが数百か所になっても、1回に作る部品を抑える。［もっと見る］で次へ）
@@ -1572,7 +1584,8 @@ function openNearView() {
 // 現在地を1回だけ取って、近い順の基準にする（ui.origin にも入れる＝ほかの一覧の距離・地図の現在地の印と同じ位置）
 async function startNearLocate() {
   const token = (ui.nearLocateToken = (ui.nearLocateToken ?? 0) + 1);
-  ui.near = { ...ui.near, status: "locating", message: "現在地を確かめています…（並べ替えに1回だけ使い、保存・送信しません）", chooserOpen: false };
+  // 【v439】取り直しの間も今の一覧は消さない（前は一覧が消えて文だけになり、取れたら一覧が戻る＝画面がちらついた）
+  ui.near = { ...ui.near, status: "locating", message: "現在地を確かめています…（並べ替えに1回だけ使い、保存・送信しません）", chooserOpen: false, moved: null };
   if (ui.view === "near") renderSearchBody();
   const position = await requestPositionOnce({ highAccuracy: false, timeout: 12000, maximumAge: 60000 });
   if (token !== ui.nearLocateToken) return;
@@ -1582,7 +1595,7 @@ async function startNearLocate() {
     ui.near = { ...ui.near, status: "error", message, chooserOpen: true };
   } else {
     ui.origin = { lat: position.lat, lng: position.lng, accuracy: position.accuracy };
-    ui.near = { ...ui.near, base: { kind: "here", lat: position.lat, lng: position.lng, accuracy: position.accuracy, label: "現在地" }, status: "idle", message: "", shown: NEAR_PAGE_SIZE, chooserOpen: false };
+    ui.near = { ...ui.near, base: hereBase(position), status: "idle", message: "", shown: NEAR_PAGE_SIZE, chooserOpen: false, moved: null, checkedAt: Date.now() };
   }
   if (document.body.dataset.screen === "seichi" && ui.tab === "search" && ui.view === "near") {
     renderSearchBody();
@@ -1590,11 +1603,91 @@ async function startNearLocate() {
   }
 }
 
+// 現在地の基準（at：取れた時刻。メモリの中だけ。端末に保存しない）
+function hereBase(position) {
+  return { kind: "here", lat: position.lat, lng: position.lng, accuracy: position.accuracy, label: "現在地", at: Date.now() };
+}
+
+// ---- 【v439】移動したときの距離の更新 ----
+// 【決めたこと】位置を見続ける（watchPosition）はしない：電池を使い続け、歩くたびに一覧の順番が入れ替わって読みにくい（ちらつき）。
+//   代わりに、次のときだけ1回確かめる（精度は低め＝Wi-Fi・基地局でよい・60秒以内の位置なら取り直さない）：
+//   ・アプリに戻ってきたとき（ほかのアプリを使ってから戻る・画面を消してから戻る）
+//   ・場所の詳細などから一覧へ戻ったとき
+//   どちらも、前に確かめてから2分以上たったときだけ。
+//   位置が NEAR_MOVED_METERS（誤差のほうが大きければ誤差）より動いていたら、一覧は並べ替えず、上に
+//   「現在地が約 1.2km 変わりました［この位置で並べ直す］」を出す（読んでいる途中で順番が変わらない）。押したら並べ直す。
+//   取れなかったときは何も出さない（前の一覧のまま。［更新］でいつでも取り直せる）。
+let nearVisibilityListening = false;
+const NEAR_RECHECK_MS = 2 * 60 * 1000;
+const NEAR_MOVED_METERS = 150;
+
+function shouldRecheckNear() {
+  const near = ui.near;
+  return Boolean(near.base?.kind === "here" && near.status !== "locating" && !near.rechecking && Date.now() - (near.checkedAt ?? near.base.at ?? 0) >= NEAR_RECHECK_MS);
+}
+
+// テストからも呼ぶ（戻り値で、確かめたか・動いたかが分かる）
+export async function recheckNearQuietly() {
+  if (!shouldRecheckNear()) return { checked: false };
+  const token = ui.nearLocateToken ?? 0;
+  ui.near.rechecking = true;
+  const position = await requestPositionOnce({ highAccuracy: false, timeout: 10000, maximumAge: 60000 });
+  ui.near.rechecking = false;
+  ui.near.checkedAt = Date.now();
+  // 「〇分前の位置」の文だけ今の時刻に合わせる（一覧は描き直さない）
+  const accuracyLine = document.querySelector("#seichi-near-base .seichi-near-accuracy");
+  if (accuracyLine && ui.near.base?.kind === "here") accuracyLine.textContent = nearAccuracyText(ui.near.base);
+  // 途中で［更新］・場所を選び直した・基準が現在地でなくなったときは使わない
+  if (token !== (ui.nearLocateToken ?? 0) || ui.near.base?.kind !== "here" || position.error) return { checked: true, moved: false };
+  const distance = distanceMeters(ui.near.base, position);
+  if (distance < Math.max(NEAR_MOVED_METERS, Number(position.accuracy) || 0)) return { checked: true, moved: false, distance };
+  ui.near.moved = { lat: position.lat, lng: position.lng, accuracy: position.accuracy, distance };
+  // 一覧はそのまま。帯だけを今の画面に差し込む（全部を描き直さない）
+  const holder = document.getElementById("seichi-near-moved-slot");
+  if (holder) holder.replaceChildren(nearMovedBanner());
+  return { checked: true, moved: true, distance };
+}
+
+function nearMovedBanner() {
+  const moved = ui.near.moved;
+  if (!moved) return null;
+  return h(
+    "div",
+    { class: "seichi-near-moved", id: "seichi-near-moved", role: "status" },
+    h("span", { text: `現在地が約 ${formatDistance(moved.distance).replace(/^約\s*/, "")} 変わりました。` }),
+    h("button", {
+      class: "seichi-text-button",
+      type: "button",
+      id: "seichi-near-moved-apply",
+      text: "この位置で並べ直す",
+      onclick: () => {
+        ui.callbacks.playClickSound?.();
+        ui.nearLocateToken = (ui.nearLocateToken ?? 0) + 1;
+        ui.origin = { lat: moved.lat, lng: moved.lng, accuracy: moved.accuracy };
+        ui.near = { ...ui.near, base: hereBase(moved), moved: null, shown: NEAR_PAGE_SIZE, checkedAt: Date.now() };
+        renderSearchBody();
+        window.scrollTo(0, 0);
+      },
+    }),
+  );
+}
+
+function nearAccuracyText(base) {
+  return `${nearAgeText(base)}${Number.isFinite(base.accuracy) ? `誤差 ${formatDistance(base.accuracy)}・` : ""}現在地は保存・送信しません`;
+}
+
+// 何分前に取った現在地か（1分未満は出さない）
+function nearAgeText(base) {
+  if (base?.kind !== "here" || !Number.isFinite(base.at)) return "";
+  const minutes = Math.floor((Date.now() - base.at) / 60000);
+  return minutes >= 1 ? `${minutes}分前の位置・` : "";
+}
+
 // 登録済みの場所を基準にする（位置情報を使えないとき・行く予定の場所の近くを見たいとき）
 function setNearBaseSpot(entry) {
   ui.callbacks.playClickSound?.();
   ui.nearLocateToken = (ui.nearLocateToken ?? 0) + 1; // 取りに行っている途中の現在地は使わない
-  ui.near = { ...ui.near, base: { kind: "spot", lat: entry.spot.lat, lng: entry.spot.lng, label: entry.spot.name, spotId: entry.id }, status: "idle", message: "", shown: NEAR_PAGE_SIZE, chooserOpen: false, pickQuery: "" };
+  ui.near = { ...ui.near, base: { kind: "spot", lat: entry.spot.lat, lng: entry.spot.lng, label: entry.spot.name, spotId: entry.id }, status: "idle", message: "", shown: NEAR_PAGE_SIZE, chooserOpen: false, pickQuery: "", moved: null };
   renderSearchBody();
   window.scrollTo(0, 0);
 }
@@ -1732,12 +1825,20 @@ function renderNearView(body) {
         h("button", { class: "seichi-text-button", type: "button", id: "seichi-near-change", text: near.chooserOpen ? "場所を選ぶのをやめる" : "場所を変える", onclick: () => { ui.callbacks.playClickSound?.(); ui.near.chooserOpen = !ui.near.chooserOpen; renderSearchBody(); } }),
       ),
     );
-    if (base.kind === "here") put(baseLine, h("p", { class: "seichi-note seichi-near-accuracy", text: `${Number.isFinite(base.accuracy) ? `誤差 ${formatDistance(base.accuracy)}・` : ""}現在地は保存・送信しません` }));
+    if (base.kind === "here") put(baseLine, h("p", { class: "seichi-note seichi-near-accuracy", text: nearAccuracyText(base) }));
+    // 【v439】誤差が大きい（Wi-Fi・基地局だけの位置など）ときは、近い順が目安だと分かるように
+    if (base.kind === "here" && Number(base.accuracy) > NEAR_ROUGH_ACCURACY_METERS) put(baseLine, h("p", { class: "seichi-note seichi-near-rough", id: "seichi-near-rough", text: `位置の誤差が大きいため（${formatDistance(base.accuracy)}）、近い順は目安です。屋外で［更新］を押すと、より正確になることがあります。` }));
   }
   put(body, baseLine);
+  // 【v439】移動したときの帯（recheckNearQuietly が差し込む所）
+  put(body, h("div", { id: "seichi-near-moved-slot" }, nearMovedBanner()));
   if (near.status === "locating") {
     put(body, h("p", { class: "seichi-inline-message seichi-near-message", id: "seichi-near-status", role: "status", text: near.message }));
-    return;
+    // 取り直しのときは、今の一覧をそのまま見せる（初めて取るときは、まだ一覧が無い）
+    if (!base) return;
+  } else if (shouldRecheckNear()) {
+    // 場所の詳細などから戻ってきた：前に確かめてから時間がたっていれば、そっと確かめる（一覧は並べ替えない）
+    recheckNearQuietly();
   }
   if (near.message) put(body, h("p", { class: "seichi-inline-message seichi-near-message is-warn", id: "seichi-near-status", role: "status", text: near.message }));
   if (!base || near.chooserOpen) {
@@ -1793,12 +1894,25 @@ function renderNearView(body) {
         : null,
     ),
   );
+  // 【v439】いちばん近い場所が遠い（海外・離島など）ときは、一覧の前に一言（国内を優先しているのではなく、近くに登録が無いと分かるように）
+  if (list.nearestDistance !== null && list.nearestDistance > NEAR_FAR_METERS && near.maxKm === 0) {
+    put(body, h("p", { class: "seichi-note seichi-near-far", id: "seichi-near-far", text: `直線 ${NEAR_FAR_METERS / 1000}km 以内に、登録された場所はありません。いちばん近い場所は直線 ${formatDistance(list.nearestDistance)} です（国内・海外を分けずに、近い順に並べています）。` }));
+  }
   const listBox = h("div", { class: "seichi-results seichi-near-list", id: "seichi-near-list" });
   put(body, listBox);
+  // 【v439】この国の広い範囲の情報は、100km 以内の場所のすぐ後ろ（遠い国の場所より前）に入れる
+  //   （セブ：空港 10km → セブ島・マクタン島など → 台湾 1,421km の順。位置の分かる近い場所を押し下げない）
+  const wideBox = nearWideBox(list);
+  const wideAt = Math.min(near.shown, list.items.filter((item) => item.distance <= NEAR_FAR_METERS).length);
   if (list.items.length === 0) {
+    put(listBox, wideBox);
     put(listBox, h("div", { class: "seichi-empty-box" }, h("p", { class: "seichi-empty", text: near.maxKm > 0 ? `直線 ${near.maxKm}km 以内に、条件に合う場所はありません。` : "条件に合う場所はありません。" }), h("p", { class: "seichi-note", text: "距離の範囲を広げるか、条件を解除してください。" })));
   } else {
-    list.items.slice(0, near.shown).forEach((item) => put(listBox, spotCard(item.entry, { distanceText: base.kind === "spot" && item.entry.id === base.spotId ? "基準にした場所" : `直線 ${formatDistance(item.distance)}`, lean: true })));
+    list.items.slice(0, near.shown).forEach((item, i) => {
+      if (i === wideAt) put(listBox, wideBox);
+      put(listBox, spotCard(item.entry, { distanceText: base.kind === "spot" && item.entry.id === base.spotId ? "基準にした場所" : `直線 ${formatDistance(item.distance)}`, lean: true }));
+    });
+    if (wideAt >= Math.min(near.shown, list.items.length)) put(listBox, wideBox);
     if (list.items.length > near.shown) {
       put(listBox, h("button", { class: "seichi-button seichi-button--ghost seichi-results-more", type: "button", id: "seichi-near-more", text: `もっと見る（あと ${list.items.length - near.shown}か所）`, onclick: () => { ui.near.shown += NEAR_PAGE_SIZE; renderSearchBody(); } }));
     }
@@ -1806,11 +1920,35 @@ function renderNearView(body) {
     put(listBox, h("button", { class: "seichi-button seichi-button--small seichi-button--ghost seichi-to-map seichi-near-to-map-bottom", type: "button", id: "seichi-near-to-map-bottom", onclick: () => switchTab("map") }, iconSvg("map", "seichi-button-icon"), "この一覧を地図で見る"));
     put(listBox, visualNote(listBox));
   }
-  const skipped = [list.notLocated > 0 ? `位置の詳細が分からない・国や島までしか分からない場所 ${list.notLocated}か所` : "", list.noVisit > 0 ? `訪問をおすすめしない場所 ${list.noVisit}か所` : ""].filter(Boolean);
+  // 上の「この国の、位置が細かく分からない場所」に出した分は、出していない数から除く
+  const notLocatedOther = list.notLocated - list.wideNearby.length;
+  const skipped = [notLocatedOther > 0 ? `位置の詳細が分からない・国や島までしか分からない場所 ${notLocatedOther}か所` : "", list.noVisit > 0 ? `訪問をおすすめしない場所 ${list.noVisit}か所` : ""].filter(Boolean);
   put(
     body,
     h("p", { class: "seichi-note seichi-near-note", id: "seichi-near-note", text: `距離は2点を結んだ直線の距離です（道のりではありません。行き方は場所の詳細から Google マップで）。${skipped.length ? `${skipped.join("と、")}は、この一覧に出していません（［すべての聖地］で見られます）。` : ""}` }),
+    // 【v439】地図の画像の通信と「現在地を送らない」の違い（同じことに見えて分かりにくい、という指摘）
+    base.kind === "here" ? h("p", { class: "seichi-note seichi-near-map-note", id: "seichi-near-map-note", text: NEAR_MAP_TILE_NOTE }) : null,
   );
+}
+
+// 【v439】近くの聖地：基準の国の「広い範囲の情報」（島・都市・国までしか分からない海外の場所）。距離は付けない
+function nearWideBox(list) {
+  if (!list.wideNearby.length) return null;
+  const countryName = list.wideNearby[0].countryName ?? countryOf(list.baseCountry)?.name ?? list.baseCountry;
+  const box = h(
+    "details",
+    { class: "seichi-near-wide", id: "seichi-near-wide" },
+    h("summary", { text: `${countryName}の、位置が細かく分からない場所 ${list.wideNearby.length}か所（距離なし）` }),
+    h("p", { class: "seichi-note", text: "島・都市・国までしか分かっていない場所です。その中のどこかが分からないので、距離は出していません。" }),
+    h("div", { class: "seichi-results seichi-near-wide-list" }, ...list.wideNearby.map((entry) => spotCard(entry, { distanceText: SEICHI_PLACE_LEVEL_LABELS[entry.spot.placeLevel] ? `${SEICHI_PLACE_LEVEL_LABELS[entry.spot.placeLevel]}まで分かる` : "", lean: true }))),
+  );
+  // 近くに場所が少ない（30km 以内に3か所未満）ときは開いておく。近くに場所が多いときは閉じて、近い順の一覧を先に
+  const nearCount = list.items.filter((item) => item.distance <= NEAR_WIDE_CLOSED_WITHIN_METERS).length;
+  box.open = ui.near.wideOpen ?? nearCount < 3;
+  box.addEventListener("toggle", () => {
+    ui.near.wideOpen = box.open;
+  });
+  return box;
 }
 
 // ---- 【v438】地域から探す（地域 → 都道府県・海外の国 → その場所の一覧〈北から〉） ----
@@ -2041,7 +2179,8 @@ function buildMapPanel(panel) {
     ),
     h("div", { class: "seichi-map-selected", id: "seichi-map-selected", "aria-live": "polite" }),
     h("div", { class: "seichi-map-unknown", id: "seichi-map-unknown", hidden: true }),
-    h("p", { class: "seichi-map-credit-note", text: "地図：© OpenStreetMap contributors（地図の右下）。地図が表示できないときも、［さがす］から全部の場所を見られます。" }),
+    // 【v439】地図の画像の通信と、現在地を送らないことの違い
+    h("p", { class: "seichi-map-credit-note", text: "地図：© OpenStreetMap contributors（地図の右下）。地図の画像は、表示している範囲の分だけ OpenStreetMap から取り寄せます（現在地の数字は送りません。現在地の周りを表示すると、その周りの画像を取り寄せます）。地図が表示できないときも、［さがす］から全部の場所を見られます。" }),
   );
 }
 

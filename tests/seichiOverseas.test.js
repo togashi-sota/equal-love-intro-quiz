@@ -236,7 +236,7 @@ function runSummaryAndShareTests() {
   );
   const rows = buildSeichiSearchRows(FX_INDEX);
   const cebu = rows.find((row) => row[0] === "test-overseas-cebu");
-  assertEqual(cebu, ["test-overseas-cebu", "テスト用：セブ島", "フィリピン", "セブ島", "MV撮影地", ["natsumatope"], [], { country: "PH", localName: "Cebu Island (test)", placeLevel: "island", works: [["mv", "テスト用の MV（セブ島）", "2023-06-19"]] }], "全体検索の索引：海外の行は国名と { country, localName, placeLevel, works }");
+  assertEqual(cebu, ["test-overseas-cebu", "テスト用：セブ島", "フィリピン", "セブ島", "MV撮影地", ["natsumatope"], [], { country: "PH", localName: "Cebu Island (test)", placeLevel: "island", works: [["mv", "テスト用の MV（セブ島）", "2023-06-19"]], terms: ["フィリピン", "PHILIPPINES", "CEBU"] }], "全体検索の索引：海外の行は国名と { country, localName, placeLevel, works, terms }（【v439】terms＝英語の国名・都市名など）");
   const entries = buildAppSearchEntries({ seichiSpots: rows });
   const found = searchAppEntries(entries, "海外").results.filter((item) => (item.entry ?? item).category === "seichi");
   const paris = entries.find((item) => item.key === "seichi:test-overseas-paris-expo");
