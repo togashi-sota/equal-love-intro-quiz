@@ -28,9 +28,11 @@ export const IMPORT_QUALITY_KEY = "equalLovePhotoStudio.importQuality.v1";
 // 一覧の縮小画像（3列の正方形でも、iPhone の画面でぼやけない大きさ）
 export const IMPORT_THUMB_EDGE = 480;
 // 画質（長い辺・JPEG の品質）。estimate：保存後の1枚のおおよその大きさ（4032×3024 の写真で測った値。空きの見積もりに使う）
+// 【v441】どの画質でも JPEG に描き直して保存する（撮影データを消すため）。元の写真と完全に同じ品質になるとは限らない（画面にもそう書く：QUALITY_NOTE）
+export const QUALITY_NOTE = "どの画質でも、このアプリは写真を JPEG に描き直して保存します（位置情報などを消すため）。そのため、元の写真と完全に同じ品質で保存されるとは限りません（「画質優先」でも、色や細かさが少し変わることがあります）。元の写真は、スマホの写真アプリにそのまま残ります。";
 export const PHOTO_QUALITY = Object.freeze({
-  normal: { id: "normal", label: "ふつう", maxEdge: 2048, quality: 0.88, estimate: 0.75 * 1048576, note: "長い辺 2048px（スマホの画面で見るのに十分）" },
-  high: { id: "high", label: "画質優先", maxEdge: 4096, quality: 0.92, estimate: 5 * 1048576, note: "長い辺 4096px まで（拡大しても細かく見える・容量はふつうの5〜7倍。元の写真と同じくらい）" },
+  normal: { id: "normal", label: "ふつう（おすすめ）", maxEdge: 2048, quality: 0.88, estimate: 0.75 * 1048576, note: "長い辺 2048px（スマホの画面で見るのに十分）" },
+  high: { id: "high", label: "画質優先", maxEdge: 4096, quality: 0.92, estimate: 5 * 1048576, note: "長い辺 4096px まで（拡大しても細かく見える・容量はふつうの5〜7倍）" },
   saver: { id: "saver", label: "容量節約", maxEdge: 1440, quality: 0.85, estimate: 0.3 * 1048576, note: "長い辺 1440px（容量はふつうの約3分の1）" },
 });
 const VIDEO_NAME = /\.(mp4|m4v|mov|webm|3gp|3g2|qt)$/i;
