@@ -154,6 +154,11 @@ function runLiveHubScreenTests() {
   assertEqual([history.focusSelector, liveCard !== null], ['[data-live-id="live-2nd-anniversary"]', true], "C: 過去のライブの該当カードを開ける");
   assertEqual([...liveCard.querySelectorAll(".live-hub-chip")].map((chip) => chip.textContent), ["セットリスト", "ライブ映像"], "C: 公演カードから、セットリスト・ライブ映像へ");
   assertEqual(container.querySelectorAll('[data-view="history"] [data-live-id]').length, LIVE_EVENTS.length, "C: ライブ履歴の公演をすべて載せる");
+  // 【2026-12-06 v439】メンバーのソロ公演：＝LOVE の公演と別の見出しの下に、札で区別して出す（data-live-id は付けない＝公演の数に入れない）
+  const soloCards = [...container.querySelectorAll('[data-view="history"] .live-hub-live-card.is-member-solo')];
+  assertEqual(soloCards.map((card) => card.dataset.soloActivityId), ["morohashi-2nd-solo-concert-2026", "morohashi-1st-solo-concert-2023"], "C: メンバーのソロ公演を新しい順に出す（個人の活動の1件を読む）");
+  assertEqual(soloCards.every((card) => !card.dataset.liveId && card.querySelector(".live-event-tag.is-member-solo")?.textContent === "メンバーのソロ公演" && /諸橋沙夏/.test(card.textContent)), true, "C: ソロ公演は札とメンバー名で区別し、＝LOVE の公演の数に入れない");
+  assertEqual(/メンバーのソロ公演/.test(container.querySelector('[data-view="history"] .live-hub-group-heading.is-member-solo')?.textContent ?? ""), true, "C: ソロ公演は別の見出しの下");
 
   // 曲からライブを探す：曲名を入れると公演、映像は分けて件数とボタン
   openLiveHubScreen({ view: "songLive", songQuery: "ラブロケ" });

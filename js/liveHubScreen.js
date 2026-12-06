@@ -35,6 +35,7 @@ import {
   sortVideosByRelease,
   findNextAnnouncedLive,
   setlistButtonLabel,
+  listMemberSoloConcerts,
 } from "./liveSetlistStats.js";
 import { buildVideoCard } from "./setlistView.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
@@ -345,7 +346,37 @@ function renderHistory(node) {
     }
     list.appendChild(buildLiveCard(event, today));
   });
+  // 【2026-12-06 v439】メンバーのソロ公演（本人の判断：グループの公演と区別して、ライブ履歴にも出す）。
+  // 記録は個人の活動の1件だけ（memberActivities.js の soloConcert）。＝LOVE の公演の年の並びには混ぜず、別の見出しの下に置く
+  const soloConcerts = listMemberSoloConcerts({ today });
+  if (soloConcerts.length > 0) {
+    node.appendChild(el("p", "live-hub-group-heading is-member-solo", "メンバーのソロ公演"));
+    node.appendChild(el("p", "live-hub-note", "＝LOVE の公演とは別に、メンバーが1人で開いた公演です（メンバー紹介の「個人の活動」にも載っています）。"));
+    const soloList = el("div", "live-hub-card-list");
+    soloConcerts.forEach((concert) => soloList.appendChild(buildMemberSoloCard(concert)));
+    node.appendChild(soloList);
+  }
   node.appendChild(el("p", "live-hub-note", "フェス出演など、この一覧に無い公演のセットリストは「セットリストを見る」から探せます。"));
+}
+
+// メンバーのソロ公演のカード（＝LOVE の公演のカードと同じ見た目で、札で区別する）
+function buildMemberSoloCard(concert) {
+  const card = el("article", "live-hub-live-card is-member-solo");
+  card.dataset.soloActivityId = concert.activityId;
+  const tags = el("div", "live-event-tag-row");
+  tags.appendChild(el("span", "live-event-tag is-member-solo", "メンバーのソロ公演"));
+  if (concert.memberName) tags.appendChild(el("span", "live-event-tag is-member-name", concert.memberName));
+  if (concert.upcoming) tags.appendChild(el("span", "live-event-tag is-announced", "開催予定"));
+  card.appendChild(tags);
+  card.appendChild(el("p", "live-event-title", concert.title));
+  card.appendChild(el("p", "live-event-date", formatDateRange(concert.date, concert.endDate)));
+  if (concert.venue) card.appendChild(el("p", "live-event-venue", `${concert.venue}${concert.city ? `（${concert.city}）` : ""}`));
+  if (concert.url) {
+    const row = el("div", "live-video-detail-links");
+    row.appendChild(externalLink("live-video-link-button", "公式のお知らせ ↗", concert.url));
+    card.appendChild(row);
+  }
+  return card;
 }
 
 // ---- セットリスト一覧（公演を選ぶ） ----

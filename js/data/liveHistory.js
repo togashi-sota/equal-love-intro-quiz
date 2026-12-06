@@ -179,8 +179,13 @@ export const LIVE_EVENTS = [
     isGraduation: false,
     status: LIVE_STATUS.HELD,
     startDate: "2022-04-03",
-    endDate: null,
-    venues: [{ name: "苫小牧市民会館（初日）ほか全国10都市", city: "苫小牧ほか", date: "2022-04-03" }],
+    // 【2026-12-06 v439】終わりの日が無かった（初日だけ）ため、公式 NEWS 4971 の全10会場の日程で
+    // 最終日 5/21（那覇）を足した。セットリストの東京公演（4/30・公式 SCHEDULE 5077）が範囲に入る。
+    endDate: "2022-05-21",
+    venues: [
+      { name: "苫小牧市民会館（初日）ほか全国10都市", city: "苫小牧ほか", date: "2022-04-03" },
+      { name: "那覇文化芸術劇場なはーと 大劇場（ファイナル）", city: "那覇", date: "2022-05-21" },
+    ],
     blurayReleased: true,
     productLinks: [
       { label: "Blu-ray/DVDを見る", url: "https://www.sonymusic.co.jp/artist/equal-love/discography/VVBL-186", sourceType: "official" },
@@ -189,7 +194,7 @@ export const LIVE_EVENTS = [
     episodeNote: null,
     sourceType: "official",
     sourceUrls: ["https://equal-love.jp/news/detail/4971"],
-    lastVerifiedDate: "2026-08-03",
+    lastVerifiedDate: "2026-12-06",
   },
   {
     id: "live-5th-anniversary",
@@ -327,18 +332,25 @@ export const LIVE_EVENTS = [
     isAnniversary: false,
     isGraduation: false,
     status: LIVE_STATUS.HELD,
-    startDate: "2025-05-05",
-    endDate: "2025-05-06",
-    venues: [{ name: "国立代々木競技場 第一体育館（ファイナル）", city: "東京", date: "2025-05-05" }],
+    // 【2026-12-06 v439】以前はファイナル（5/5・6）だけの日付で、さいたま（2/2）・追加公演の有明（7/13）の
+    // セットリストが範囲の外だった。公式のツアー特設ページの日程（全9日）で、初日〜追加公演の最終日にした
+    // （周年ヒストリー anv-2025-timeless-tales と同じ範囲）。
+    startDate: "2025-02-02",
+    endDate: "2025-07-13",
+    venues: [
+      { name: "さいたまスーパーアリーナ（初日）", city: "さいたま市", date: "2025-02-02" },
+      { name: "国立代々木競技場 第一体育館（ファイナル）", city: "東京", date: "2025-05-05" },
+      { name: "有明アリーナ（追加公演）", city: "東京", date: "2025-07-12" },
+    ],
     blurayReleased: true,
     productLinks: [
       { label: "Blu-rayを見る", url: "https://www.sonymusic.co.jp/artist/equal-love/discography/VVXL-274", sourceType: "official" },
     ],
     setlist: null,
     episodeNote: null,
-    sourceType: "reliable",
-    sourceUrls: ["https://www.thefirsttimes.jp/report/0000612633/"],
-    lastVerifiedDate: "2026-08-03",
+    sourceType: "official",
+    sourceUrls: ["https://equal-love.jp/feature/specialsite_tour2025", "https://www.thefirsttimes.jp/report/0000612633/"],
+    lastVerifiedDate: "2026-12-06",
   },
   {
     // 【2026-08-23分割】以前はこのツアーの開催会場が異なる2公演（IGアリーナ・横浜スタジアム
@@ -351,9 +363,11 @@ export const LIVE_EVENTS = [
     isAnniversary: true,
     isGraduation: false,
     status: LIVE_STATUS.HELD,
-    startDate: "2025-11-16",
+    // 【2026-12-06 v439】公式 SCHEDULE 10114 では IGアリーナ公演は 11/15（土）・11/16（日）の2日間。
+    // 以前は 11/16 だけになっていたので2日間にした（映像商品・セットリストは 11/16 の DAY2）。
+    startDate: "2025-11-15",
     endDate: "2025-11-16",
-    venues: [{ name: "IGアリーナ", city: "愛知", date: "2025-11-16" }],
+    venues: [{ name: "IGアリーナ（2DAYS）", city: "愛知", date: "2025-11-15" }],
     blurayReleased: true,
     productLinks: [
       {
@@ -365,8 +379,10 @@ export const LIVE_EVENTS = [
     setlist: null,
     episodeNote: null,
     sourceType: "official",
-    sourceUrls: ["https://equal-love.jp/news/detail/9827", "https://equal-love.jp/news/detail/11345"],
-    lastVerifiedDate: "2026-08-23",
+    // 【2026-12-06 v439】出典の NEWS 9827 は別のお知らせ（佐々木舞香「Trailblazers」のナビゲーター）だったので、
+    // この公演の公式 SCHEDULE 10114（ツアー全18公演の日程）に差し替えた
+    sourceUrls: ["https://equal-love.jp/schedule/detail/10114", "https://equal-love.jp/news/detail/11345"],
+    lastVerifiedDate: "2026-12-06",
   },
   {
     id: "live-8th-anniversary-tour-yokohama-final",

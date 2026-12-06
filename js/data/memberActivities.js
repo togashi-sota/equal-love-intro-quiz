@@ -65,6 +65,12 @@ export const ACTIVITY_STATUS = {
   SINGLE: "single",
 };
 
+// 【2026-12-06追加 v439】メンバーのソロ公演（グループの公演とは別）。任意項目 soloConcert：{ venue, city }。
+// ソロ公演の記録はここ（個人の活動・status: SINGLE）の1か所だけに書き、ライブのページ「過去のライブ」の
+// 「メンバーのソロ公演」の欄は、soloConcert のある活動をここから読んで出す（liveHistory.js には書かない＝二重に登録しない。
+// ＝LOVE の公演の一覧・回数・質問AI のライブの数え方は今までどおり ＝LOVE の公演だけ）。
+// 公式（＝LOVE 公式サイトの NEWS・SCHEDULE）で開催日と会場の両方を確かめられた公演だけに付ける。
+
 // 【2026-12-04追加】endDate が何の終わりかを表す任意項目 endKind（省略時は今までどおり＝日付で状態を変えない）。
 // 「キャンペーン期間の終了」と「契約・任期の終了」と「活動そのものの終了」は同じではないので分ける。
 //   ACTIVITY … 活動そのものの終了日が公式に発表されている。その日を過ぎたら、画面を開いた日の判定で「終了」として扱う
@@ -1649,6 +1655,8 @@ export const MEMBER_ACTIVITIES = [
     // 開催・動員・曲数はソニー・ミュージックレーベルズの発表（PR TIMES、2026-11-15）、配信は ＝LOVE公式 NEWS 12364 で確認。
     // メンバーのソロ公演はここ（個人の活動・単発）に置く。ライブ履歴（liveHistory.js）は本人が決めた範囲
     // 「＝LOVEの代表的な単独ライブ・ツアー・周年・卒業公演」のままにし、二重に登録しない（1stソロコンサートも同じ扱い）。
+    // 【2026-12-06 v439】本人の判断「ソロ公演は区別して、個人の活動・ライブ履歴へ」により soloConcert を付けた
+    // （ライブのページの「メンバーのソロ公演」の欄に、ここから出す。会場は公式 NEWS 12171・SCHEDULE 12245）。
     id: "morohashi-2nd-solo-concert-2026",
     memberId: "morohashi-sana",
     relatedMemberIds: [],
@@ -1660,6 +1668,7 @@ export const MEMBER_ACTIVITIES = [
     status: ACTIVITY_STATUS.SINGLE,
     startDate: "2026-11-14",
     endDate: "2026-11-14",
+    soloConcert: { venue: "さいたま市文化センター 大ホール", city: "埼玉" },
     sourceType: "official",
     sourceUrls: [
       "https://equal-love.jp/news/detail/12171",
@@ -1680,13 +1689,20 @@ export const MEMBER_ACTIVITIES = [
     title: "初のソロコンサート（イコノイジョイ大感謝祭 3日目）",
     type: ACTIVITY_TYPE.OTHER,
     description: "2023年9月14日、品川ステラボールで開いた初めてのソロコンサート。本人は「長年の夢」だったと話し、新曲「宝物はグリーン」を初めて披露した。",
-    url: "https://www.thefirsttimes.jp/report/0000326233/",
+    // 【2026-12-06 v439】公式で確かめ直した：＝LOVE 公式 NEWS 7012（「＝LOVE 諸橋沙夏 ソロコンサート」9月14日(木)・
+    // 品川プリンスホテル ステラボール）と NEWS 7142（2023年9月14日・開場18:00/開演19:00）。開催の様子は THE FIRST TIMES のレポート。
+    url: "https://equal-love.jp/news/detail/7012",
     status: ACTIVITY_STATUS.SINGLE,
     startDate: "2023-09-14",
     endDate: "2023-09-14",
-    sourceType: "reliable",
-    sourceUrls: ["https://www.thefirsttimes.jp/report/0000326233/"],
-    lastVerifiedDate: "2026-11-03",
+    soloConcert: { venue: "品川プリンスホテル ステラボール", city: "東京" },
+    sourceType: "official",
+    sourceUrls: [
+      "https://equal-love.jp/news/detail/7012",
+      "https://equal-love.jp/news/detail/7142",
+      "https://www.thefirsttimes.jp/report/0000326233/",
+    ],
+    lastVerifiedDate: "2026-12-06",
   },
 ];
 // 【2026-10-23】佐々木舞香「サムライマック」CMは js/data/commercials.js（CM・広告出演）へ移した。
