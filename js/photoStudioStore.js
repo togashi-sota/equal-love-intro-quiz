@@ -28,6 +28,7 @@ export const WORK_EVENT_MAX = 60;
 export const WORK_MEMO_MAX = 400;
 export const ALBUM_NAME_MAX = 20;
 export const WORKS_MAX = 3000;
+export const WORKS_CACHE_MS = 30 * 1000; // 【v441】作品の一覧の控えを使う時間
 // 【v437】そのまま保存・まとめて追加・振り返りのための情報（どれも任意。古い作品には無い＝空として読む）
 export const WORK_PLACE_MAX = 60;
 export const WORK_TAG_MAX = 20;
@@ -340,10 +341,27 @@ export async function openIndexedDbStudioBackend({ indexedDB = globalThis.indexe
 // probeStorage：書き込みに失敗したときに「この環境では写真を入れられないか」を調べる（js/storageProbe.js）。
 // 端末に残る保存先（IndexedDB）のときだけ調べる。テストでは差し替えられる
 export function createPhotoStudioStore(backend, { now = () => Date.now(), random = Math.random, probeStorage = backend?.persistent ? () => probeBlobStorage() : null } = {}) {
+  // 【v441】作品の一覧の控え（同じ画面の中で、アルバムを開き直す・戻るたびに全部を読み直さない。2,000件で 1回 1秒ほどかかっていた）。
+  // 書いたら必ず捨てる。ほかのタブ・アプリが書いたかもしれないので、短い時間（WORKS_CACHE_MS）と、画面が隠れたときにも捨てる。
+  // 返すのは写し（並びも1件ずつも）＝呼んだ側が変えても控えは変わらない
+  // 控えを使うのは端末に残る保存先（IndexedDB）だけ（アプリを開いている間だけのメモリーの保存先では使わない＝今までどおり）
+  const cacheWorks = Boolean(backend.persistent);
+  let worksCache = null;
+  let worksGeneration = 0; // 書くたびに進める（読んでいる途中に書かれたら、その読んだ結果は控えにしない）
+  const dropWorksCache = () => {
+    worksCache = null;
+    worksGeneration += 1;
+  };
+  if (backend.persistent && typeof globalThis.document?.addEventListener === "function") {
+    globalThis.document.addEventListener("visibilitychange", dropWorksCache);
+  }
   const write = async (ops) => {
+    dropWorksCache();
     try {
       await backend.write(ops);
+      dropWorksCache(); // 書いている間に読んだ一覧も控えにしない
     } catch (error) {
+      dropWorksCache();
       if (isQuotaError(error)) throw new PhotoStudioStoreError("quota", "容量が足りない");
       // 【v438 I-22】たまたまの失敗か、環境のために入らないのか（プライベートブラウズなど）を分ける
       const probe = probeStorage ? await probeStorage().catch(() => "unknown") : "unknown";
@@ -404,8 +422,17 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     },
     // 新しい順
     async listWorks() {
+      const time = Date.now();
+      if (cacheWorks && worksCache && time - worksCache.at < WORKS_CACHE_MS && time >= worksCache.at) return worksCache.list.map((work) => ({ ...work }));
+      const generation = worksGeneration;
       const works = await backend.getAll("works");
-      return works.sort((a, b) => b.updatedAt - a.updatedAt || (a.workId < b.workId ? 1 : -1));
+      const sorted = works.sort((a, b) => b.updatedAt - a.updatedAt || (a.workId < b.workId ? 1 : -1));
+      if (cacheWorks && generation === worksGeneration) worksCache = { list: sorted.map((work) => ({ ...work })), at: time };
+      return sorted;
+    },
+    // 【v441】控えを捨てる（ほかの保存先から同じ DB に書いたときなど）
+    forgetCachedWorks() {
+      dropWorksCache();
     },
 
     // 新しい作品を保存する。photos：[{ blob, thumb, width, height, thumbWidth, thumbHeight, hash?, source? }]（使う順）。
