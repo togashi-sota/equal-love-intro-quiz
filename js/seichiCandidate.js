@@ -72,8 +72,7 @@ export function buildCandidateReportText(candidate, { memberNames = {}, kindLabe
     candidate.memo ? `補足：${candidate.memo}` : null,
     "（＝LOVE 聖地巡礼アプリで作った報告用の文です。管理者が確かめてから載せます。自宅・宿泊先・私的な外出先の情報は書かないでください）",
   ];
-  return lines.filter(Boolean).join("
-");
+  return lines.filter(Boolean).join(String.fromCharCode(10)); // 1行ずつ改行（LF）でつなぐ
 }
 
 // 読み込んだ候補（端末の保存・受け取ったファイル）の形を確かめ、使えるものだけを返す

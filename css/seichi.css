@@ -3080,6 +3080,32 @@
 .seichi-spot-basis b {
   color: var(--seichi-ink);
 }
+/* 情報源の一覧まで動くための小さな文字のボタン（押せる高さは 32px。見た目は下線の文字だけ） */
+.seichi-spot-basis-link {
+  min-height: 32px;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--color-primary-dark);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+/* 情報源の一覧：1件ごとに「施設の公式」「ファンの X」などの種類を小さく */
+.seichi-source-kind {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--seichi-sub) 14%, transparent);
+  color: var(--seichi-sub);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
 
 /* ---- メンバーから探す ---- */
 .seichi-member-chip {

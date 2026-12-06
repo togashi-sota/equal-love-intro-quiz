@@ -4232,28 +4232,88 @@ function actionButton({ id, icon, label, onClick, disabled = false, extraClass =
 
 // 【v441 ファン調査の聖地】情報源の種類（公式／施設／ファンの調査…）と最後に確かめた日を、詳細の上の方に短く1行で。
 // 公式の聖地もファンの調査の聖地も同じ一覧に出すので、どちらの根拠かをすぐ見分けられるように（全文は下の「根拠・確認の範囲・注意」）。
-// 情報源の種類はデータの sources[].kind（無ければ type）を読む。欄が無い・知らない値のときは、確認状態だけから書く（崩れない）
-export const SEICHI_SOURCE_KIND_LABELS = { official: "公式", member: "本人の投稿", facility: "施設", media: "報道・雑誌", fan: "ファンの調査" };
+// 情報源の種類はデータの sources[].kind（無ければ type）を読む。種類の値は seichi-sns の SEICHI_SOURCE_KINDS（seichiSchema.js）に合わせ、
+// ファン調査の台帳の書き方（fan_x・news）も読めるようにする。欄が無い・知らない値のときは、確認状態だけから書く（崩れない）
+// 1行に出すのは大まかな4つのまとまりだけ（細かい種類は下の情報源の一覧に1件ずつ付ける）
+export const SEICHI_SOURCE_GROUPS = [
+  { label: "公式", kinds: ["official", "member", "organizer", "company", "tv"] },
+  { label: "施設・自治体", kinds: ["facility", "municipality", "tourism"] },
+  { label: "報道・雑誌", kinds: ["press", "magazine", "media", "news"] },
+  { label: "ファンの調査", kinds: ["fan", "matome"] },
+];
+export const SEICHI_SOURCE_KIND_LABELS = {
+  official: "公式",
+  member: "本人の発信",
+  facility: "施設の公式",
+  organizer: "主催者",
+  company: "企業の公式",
+  municipality: "自治体",
+  tourism: "観光協会",
+  tv: "番組の公式",
+  magazine: "雑誌・出版社",
+  press: "報道",
+  media: "報道・雑誌",
+  news: "報道",
+  fan: "ファンの調査",
+  "fan-x": "ファンの X",
+  "fan-instagram": "ファンの Instagram",
+  "fan-youtube": "ファンの YouTube",
+  "fan-tiktok": "ファンの TikTok",
+  "fan-blog": "ファンのブログ",
+  "fan-note": "ファンの note",
+  "fan-site": "ファンのサイト",
+  matome: "まとめ記事",
+};
+// fan_x（台帳の書き方）→ fan-x。文字でない値は null
+export function sourceKindOf(source) {
+  const raw = source?.kind ?? source?.type;
+  return typeof raw === "string" && raw.trim() !== "" ? raw.trim().replace(/_/g, "-") : null;
+}
+function sourceGroupLabel(kind) {
+  if (!kind) return null;
+  if (kind.startsWith("fan-")) return "ファンの調査";
+  return SEICHI_SOURCE_GROUPS.find((group) => group.kinds.includes(kind))?.label ?? null;
+}
 export function spotBasisText(spot) {
-  const kinds = [...new Set((Array.isArray(spot?.sources) ? spot.sources : []).map((source) => source?.kind ?? source?.type).filter((kind) => SEICHI_SOURCE_KIND_LABELS[kind]))];
-  const order = Object.keys(SEICHI_SOURCE_KIND_LABELS);
-  kinds.sort((a, b) => order.indexOf(a) - order.indexOf(b));
-  const labels = kinds.map((kind) => SEICHI_SOURCE_KIND_LABELS[kind]);
+  const found = new Set((Array.isArray(spot?.sources) ? spot.sources : []).map((source) => sourceGroupLabel(sourceKindOf(source))).filter(Boolean));
+  const labels = SEICHI_SOURCE_GROUPS.map((group) => group.label).filter((label) => found.has(label));
   if (spot?.status === "fan-probable") {
     if (!labels.includes("ファンの調査")) labels.push("ファンの調査");
     return `${labels.join("・")}（公式の確認はありません）`;
   }
   return labels.join("・");
 }
+// 下の「根拠・確認の範囲・注意」を開いて、情報源の一覧まで動かす
+function openSpotSources() {
+  const info = document.getElementById("seichi-spot-info");
+  if (!info) return;
+  info.open = true;
+  const target = document.getElementById("seichi-spot-sources") ?? info;
+  target.scrollIntoView({ block: "start", behavior: "smooth" });
+}
 function spotBasisLine(spot) {
   const text = spotBasisText(spot);
   const date = spot.lastChecked ? formatDate(spot.lastChecked) : "";
-  if (!text && !date) return null;
+  const cautionCount = Array.isArray(spot.cautions) ? spot.cautions.length : 0;
+  const hasSources = Array.isArray(spot.sources) && spot.sources.length > 0;
+  if (!text && !date && !hasSources) return null;
   return h(
     "p",
     { class: "seichi-spot-basis", id: "seichi-spot-basis" },
     text ? h("span", {}, h("b", { text: "根拠：" }), text) : null,
     date ? h("span", { class: "seichi-spot-basis-date", text: `最終確認 ${date}` }) : null,
+    hasSources
+      ? h("button", {
+          class: "seichi-spot-basis-link",
+          id: "seichi-spot-basis-link",
+          type: "button",
+          text: cautionCount > 0 ? `情報源と注意（${cautionCount}件）を見る` : "情報源を見る",
+          onclick: () => {
+            ui.callbacks.playClickSound?.();
+            openSpotSources();
+          },
+        })
+      : null,
   );
 }
 
@@ -4521,16 +4581,16 @@ export function renderSpotDetail(spotId) {
     h("p", {}, h("b", { text: "確認状態：" }), `${SEICHI_STATUS_LABELS[spot.status]}（${spot.evidence}）`),
     ...confirmScopeLines(spot),
     h("p", {}, h("b", { text: "訪問：" }), SEICHI_VISIT_LABELS[spot.visit]),
-    spot.cautions.length > 0 ? h("ul", { class: "seichi-cautions" }, spot.cautions.map((text) => h("li", { text }))) : null,
+    Array.isArray(spot.cautions) && spot.cautions.length > 0 ? h("ul", { class: "seichi-cautions" }, spot.cautions.map((text) => h("li", { text }))) : null,
     h(
       "ul",
       { class: "seichi-cautions seichi-cautions--common" },
       h("li", { text: "営業中のお店では、撮影のための長い滞在や、お店の人・ほかのお客さんが写る撮影をしないでください。" }),
       h("li", { text: "私有地・立入禁止の場所には入らず、近くに住む人の迷惑にならないようにしてください。" }),
     ),
-    h("p", { class: "seichi-sources-title", text: "情報源" }),
-    h("ul", { class: "seichi-sources" }, spot.sources.map((source) => h("li", {}, externalLink(source.url, source.label)))),
-    h("p", { class: "seichi-note", text: `最終確認日：${formatDate(spot.lastChecked)}` }),
+    h("p", { class: "seichi-sources-title", id: "seichi-spot-sources", text: "情報源" }),
+    h("ul", { class: "seichi-sources" }, (Array.isArray(spot.sources) ? spot.sources : []).map((source) => h("li", {}, SEICHI_SOURCE_KIND_LABELS[sourceKindOf(source)] ? h("span", { class: "seichi-source-kind", text: SEICHI_SOURCE_KIND_LABELS[sourceKindOf(source)] }) : null, externalLink(source.url, source.label)))),
+    spot.lastChecked ? h("p", { class: "seichi-note", text: `最終確認日：${formatDate(spot.lastChecked)}` }) : null,
   );
 
   put(container, header, actions, compareQuick, visitPanel, shareSlot, ...banners, related, scenes, mapSection, records, info);

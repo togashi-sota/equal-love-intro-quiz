@@ -4,7 +4,7 @@
 // 2. 写真が無い場所の絵：淡い色の小さな記号（大きな色の絵ではない）
 // 3. 詳細の「根拠：公式・ファンの調査…／最終確認」の1行（データの欄が無くても崩れない）
 // 4. js/scrollKeep.js の holdScrollPosition：利用者が自分で動かしたとき（指・ホイール・キー・慣性・画面上端のタップ・スクロールバー）に戻さない
-import { cardNameParts, spotBasisText, openSeichi, renderSpotDetail } from "../js/seichiScreen.js";
+import { cardNameParts, spotBasisText, sourceKindOf, openSeichi, renderSpotDetail } from "../js/seichiScreen.js";
 import { holdScrollPosition, releaseScrollHold, isScrollJump } from "../js/scrollKeep.js";
 import { SEICHI_SPOTS } from "../js/data/seichiSpots.js";
 import { buildSeichiCandidate, buildCandidateReportText, sanitizeCandidate } from "../js/seichiCandidate.js";
@@ -30,7 +30,10 @@ function runBasisTests() {
   console.log("--- v441 詳細：根拠の種類と最終確認日の1行 ---");
   assertEqual(spotBasisText({ status: "confirmed", sources: [{ url: "https://example.com", label: "公式" }] }), "", "種類の欄が無い確認済みの場所は、種類を書かない（最終確認日だけ）");
   assertEqual(spotBasisText({ status: "fan-probable", sources: [{ url: "https://example.com", label: "記事" }] }), "ファンの調査（公式の確認はありません）", "ファン調査による推定は、欄が無くてもそう書く");
-  assertEqual(spotBasisText({ status: "confirmed", sources: [{ kind: "facility" }, { kind: "official" }, { kind: "official" }, { kind: "unknown-kind" }] }), "公式・施設", "種類があれば、決まった順に重ならないように（知らない値は飛ばす）");
+  assertEqual(spotBasisText({ status: "confirmed", sources: [{ kind: "facility" }, { kind: "official" }, { kind: "official" }, { kind: "unknown-kind" }] }), "公式・施設・自治体", "種類があれば、決まった順に重ならないように（知らない値は飛ばす）");
+  assertEqual(spotBasisText({ status: "fan-probable", sources: [{ kind: "fan-x" }, { kind: "fan-instagram" }, { kind: "matome" }, { kind: "tourism" }] }), "施設・自治体・ファンの調査（公式の確認はありません）", "seichi-sns の種類（fan-x・fan-instagram・matome・tourism）をまとめて読む");
+  assertEqual(spotBasisText({ status: "fan-probable", sources: [{ kind: "fan_blog" }, { kind: "news" }] }), "報道・雑誌・ファンの調査（公式の確認はありません）", "ファン調査の台帳の書き方（fan_blog・news）も読む");
+  assertEqual([sourceKindOf({ kind: "fan_x" }), sourceKindOf({ type: "press" }), sourceKindOf({ kind: 3 }), sourceKindOf(null)], ["fan-x", "press", null, null], "種類の欄の読み方（_ を - に・文字でなければ無し）");
   assertEqual(spotBasisText({ status: "fan-probable", sources: [{ type: "media" }] }), "報道・雑誌・ファンの調査（公式の確認はありません）", "type の欄も読む");
   assertEqual(spotBasisText({ status: "confirmed" }), "", "sources が無くても崩れない");
 }
@@ -186,6 +189,14 @@ async function runDetailBasisLineTests() {
     renderSpotDetail(fan.spotId);
     const line = document.getElementById("seichi-spot-basis");
     assertEqual([Boolean(line), line?.textContent.includes("ファンの調査"), line?.textContent.includes("最終確認")], [true, true, true], "推定の場所：根拠（ファンの調査）と最終確認日");
+    const link = document.getElementById("seichi-spot-basis-link");
+    const info = document.getElementById("seichi-spot-info");
+    if (info) info.open = false;
+    link?.click();
+    assertEqual([Boolean(link), info?.open, Boolean(document.getElementById("seichi-spot-sources"))], [true, true, true], "［情報源を見る］で下の「根拠・確認の範囲・注意」が開き、情報源の一覧がある");
+    assertEqual(link?.textContent.includes("注意") === (fan.cautions.length > 0), true, "注意書きがある場所は、ボタンに注意の件数も出す");
+    const items = [...document.querySelectorAll("#seichi-spot-info .seichi-sources li")];
+    assertEqual(items.length, fan.sources.length, "情報源は1件ずつ全部出る（リンク）");
   } finally {
     screen.cleanup();
   }
