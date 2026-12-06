@@ -3,6 +3,7 @@
 // 表示：発表日・タイトル・カテゴリ・関連メンバー・公式へのリンク・最終取得の日時。メンバー別・カテゴリ別に絞り込める。
 // 0件・読み込みの失敗・古いデータでも壊れない（必ず「いまの状態」と公式の NEWS へのリンクを出す）。
 // タイトルは外のサイトの文字なので、innerHTML に入れない（textContent だけ）。リンクは公式サイトの記事の URL だけ（データの検査で確かめ済み）。
+import { keepScrollAnchor } from "./scrollKeep.js";
 import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
 import {
   OFFICIAL_NEWS_CATEGORIES,
@@ -278,7 +279,8 @@ export function renderOfficialNews() {
         more.type = "button";
         more.addEventListener("click", () => {
           shownCount += OFFICIAL_NEWS_PAGE_SIZE;
-          renderOfficialNews();
+          // 【v440】一覧を作り直しても、見ていたお知らせを同じ位置に保つ（iPhone の WebKit で上へ飛ばないように。js/scrollKeep.js）
+          keepScrollAnchor(container, renderOfficialNews);
         });
         container.append(more);
       }

@@ -99,6 +99,7 @@ import { SEICHI_RECREATE_TIPS } from "./seichiOverlayCamera.js";
 import { recreateGuideBox, recreateTipsBox } from "./seichiRecreateHelp.js";
 import { buildMvCatalog, filterMvCatalog, workLocationSpotIds, locationStateText, MV_STATUS_FILTERS, MV_WORK_TYPE_FILTERS } from "./seichiMvCatalog.js";
 import { iconSvg, artElement, artOfCategory, artOfKind, categoryArt, videoThumbElement } from "./seichiArt.js";
+import { captureScrollAnchor, restoreScrollAnchor } from "./scrollKeep.js";
 import { spotPhotoOf, spotPhotoAltOf, spotPhotoElement, spotPhotoCreditElement, spotPhotoCreditText } from "./seichiPlacePhoto.js";
 // 【v438 CONTRACTS E】確かさ（撮影協力・取材記事など）・日付の精度・場所の今の状態・写真の時期の札の文字
 import { evidenceLabel, isUncertainFilming, appearanceDateText, facilityBadgeText, facilityStateInfo, photoEraBadge } from "./seichiEvidenceView.js";
@@ -150,6 +151,36 @@ function put(parent, ...children) {
     if (child === null || child === undefined || child === false) return;
     parent.append(child);
   });
+}
+
+// 【v440】［もっと見る］：今の一覧（DOM）はそのまま、次の分だけボタンの前に足す。
+// 前は数を増やして一覧をまるごと作り直していて、iPhone（WebKit）では見ていた位置からいちばん上へ飛んだ（js/scrollKeep.js の説明）。
+// 足す範囲は「今出している数〜」なので、連打しても同じものは2回出ない。最後まで出したらボタンを消し、
+// 読み上げ・キーボードの位置は足した最初の項目へ（画面は動かさない）。
+// options：{ id, className, items（全部）, shown（今出している数）, pageSize, unit（「か所」など）, renderItem(item, index), onShown(新しい数),
+//   insert(ボタン, 足す要素たち, 前の数, 新しい数)（足す所を変えたいとき）, label(残りの数)（文言を変えたいとき）, sound（押した音） }
+function moreButton({ id, className = "seichi-button seichi-button--ghost seichi-results-more", items, shown, pageSize, unit, renderItem, onShown, insert = null, label = null, sound = false }) {
+  if (items.length <= shown) return null;
+  let count = shown;
+  const text = (n) => (label ? label(items.length - n) : `もっと見る（あと ${items.length - n}${unit}）`);
+  const button = h("button", { class: className, type: "button", id, text: text(count) });
+  button.addEventListener("click", () => {
+    if (sound) ui.callbacks.playClickSound?.();
+    const next = Math.min(items.length, count + pageSize);
+    const added = items.slice(count, next).map((item, offset) => renderItem(item, count + offset)).filter(Boolean);
+    if (insert) insert(button, added, count, next);
+    else button.before(...added);
+    count = next;
+    onShown(count);
+    if (count >= items.length) {
+      const first = added.find((element) => element.matches?.("button, a, [tabindex]")) ?? added[0]?.querySelector?.("button, a, [tabindex]");
+      button.remove();
+      first?.focus({ preventScroll: true });
+    } else {
+      button.textContent = text(count);
+    }
+  });
+  return button;
 }
 
 // 外のページへのリンク（新しいタブ。元のページへ情報を渡さない）
@@ -677,11 +708,18 @@ export function showMainNotice(text) {
 }
 
 // 【v438】一覧（近くの聖地・検索の結果）↔ 地図：さがすへ戻ったら、同じ一覧の同じ位置へ（条件・並びは ui.filters・ui.near のまま）
+// 【v440】近くの聖地・検索の結果に加え、MV 図鑑・メンバー・地域・場面などほかの見え方も、地図・マイ巡礼から戻ったら同じ位置へ
+//   （前は MV 図鑑を下まで見てから［地図］→［さがす］で、いちばん上に戻った）。
+//   ただし、離れている間に見え方が変わった（地図から別の一覧を開いた）ときは上から
 const KEEP_SCROLL_VIEWS = new Set(["near", "results"]);
 function switchTab(tabId, { sound = true } = {}) {
   if (ui.tab !== tabId && sound) ui.callbacks.playClickSound?.();
-  if (ui.tab === "search" && tabId !== "search") ui.viewScroll[ui.view] = window.scrollY;
-  const back = ui.tab !== "search" && tabId === "search" && KEEP_SCROLL_VIEWS.has(ui.view) ? ui.viewScroll[ui.view] ?? 0 : 0;
+  if (ui.tab === "search" && tabId !== "search") {
+    ui.viewScroll[ui.view] = window.scrollY;
+    ui.leftSearchView = ui.view;
+  }
+  const sameView = KEEP_SCROLL_VIEWS.has(ui.view) || ui.leftSearchView === ui.view;
+  const back = ui.tab !== "search" && tabId === "search" && sameView ? ui.viewScroll[ui.view] ?? 0 : 0;
   // 【v438 UX 直し I-04】近くの聖地の一覧から地図へ（［地図で見る］でも上のタブ［地図］でも）：地図も一覧と同じ場所だけ（条件・距離の範囲を保つ）
   if (tabId === "map" && ui.tab === "search" && ui.view === "near" && ui.near.base) prepareMapFromNear();
   if (tabId !== "map") ui.mapFromNear = false;
@@ -931,7 +969,19 @@ function renderSearchBody() {
   // 【v438】近くの聖地・地域から探すも、上の検索欄を隠す（近くの聖地には基準の場所を選ぶ欄がある。2つの入力欄を同時に見せない）
   if (searchBox) searchBox.hidden = ["works", "mvWork", "mvSong", "work", "scenes", "near", "areas"].includes(ui.view);
   panel.dataset.view = ui.view;
+  // 【v440】同じ見え方のまま作り直すとき（♡・絞り込み・詳細から戻ったときなど）は、見ていたカードを同じ位置に保つ
+  //   （iPhone の WebKit は、見えている要素が入れ替わるとスクロール位置を保たず上へ飛ぶ。js/scrollKeep.js）。
+  //   見え方が変わるとき（別の一覧へ移る）は保たない＝呼び出し側が上から出す・前の位置へ戻す
+  const view = ui.view;
+  const anchor = body.dataset.renderedView === view && body.childElementCount > 0 ? captureScrollAnchor(body) : null;
   body.replaceChildren();
+  body.dataset.renderedView = view;
+  drawSearchView(body);
+  // 描く途中で別の見え方へ移った（作品が見つからず一覧へ戻したなど）ときは、移った先の位置のままにする
+  if (ui.view === view && body.dataset.renderedView === view) restoreScrollAnchor(anchor);
+}
+
+function drawSearchView(body) {
   if (ui.view === "members") renderMembersView(body);
   else if (ui.view === "member") renderMemberView(body);
   else if (ui.view === "works") renderWorksView(body);
@@ -1154,22 +1204,10 @@ function renderResultsView(body) {
     return;
   }
   results.slice(0, ui.resultsShown).forEach((entry) => put(list, spotCard(entry)));
-  if (results.length > ui.resultsShown) {
-    put(
-      list,
-      h("button", {
-        class: "seichi-button seichi-button--ghost seichi-results-more",
-        type: "button",
-        id: "seichi-results-more",
-        text: `もっと見る（あと ${results.length - ui.resultsShown}か所）`,
-        onclick: () => {
-          ui.resultsShown += RESULTS_PAGE_SIZE;
-          renderSearchBody();
-        },
-      }),
-    );
-  }
-  put(list, visualNote(list));
+  // 【v440】［もっと見る］は今の一覧の後ろに足す（作り直さない。iPhone で上へ飛ばない）
+  const note = keptVisualNote(list);
+  put(list, moreButton({ id: "seichi-results-more", items: results, shown: ui.resultsShown, pageSize: RESULTS_PAGE_SIZE, unit: "か所", renderItem: (entry) => spotCard(entry), onShown: (count) => { ui.resultsShown = count; note.refresh(); } }));
+  put(list, note.element);
 }
 
 // ---- 【v437 海外】国内・海外の絞り込み（一覧と地図で同じもの）。海外の場所が無ければ出さない ----
@@ -1559,7 +1597,8 @@ function renderScenesView(body) {
   const list = h("div", { class: "seichi-results", id: "seichi-scene-list" });
   results.slice(0, f.shown).forEach((scene) => put(list, sceneRow(scene)));
   if (results.length === 0) put(list, h("p", { class: "seichi-empty", text: "当てはまる場面はありません。条件を解除してください。" }));
-  if (results.length > f.shown) put(list, h("button", { class: "seichi-button seichi-button--ghost seichi-results-more", type: "button", id: "seichi-scene-more", text: `もっと見る（あと ${results.length - f.shown}場面）`, onclick: () => { ui.scenes = { ...ui.scenes, shown: f.shown + SCENES_PAGE_SIZE }; renderSearchBody(); } }));
+  // 【v440】［もっと見る］は今の一覧の後ろに足す（作り直さない。iPhone で上へ飛ばない）
+  put(list, moreButton({ id: "seichi-scene-more", items: results, shown: f.shown, pageSize: SCENES_PAGE_SIZE, unit: "場面", renderItem: (scene) => sceneRow(scene), onShown: (count) => { ui.scenes = { ...ui.scenes, shown: count }; } }));
   put(
     body,
     list,
@@ -1909,17 +1948,39 @@ function renderNearView(body) {
     put(listBox, wideBox);
     put(listBox, h("div", { class: "seichi-empty-box" }, h("p", { class: "seichi-empty", text: near.maxKm > 0 ? `直線 ${near.maxKm}km 以内に、条件に合う場所はありません。` : "条件に合う場所はありません。" }), h("p", { class: "seichi-note", text: "距離の範囲を広げるか、条件を解除してください。" })));
   } else {
+    const nearCard = (item) => spotCard(item.entry, { distanceText: base.kind === "spot" && item.entry.id === base.spotId ? "基準にした場所" : `直線 ${formatDistance(item.distance)}`, lean: true });
+    const within = list.items.filter((item) => item.distance <= NEAR_FAR_METERS).length;
     list.items.slice(0, near.shown).forEach((item, i) => {
       if (i === wideAt) put(listBox, wideBox);
-      put(listBox, spotCard(item.entry, { distanceText: base.kind === "spot" && item.entry.id === base.spotId ? "基準にした場所" : `直線 ${formatDistance(item.distance)}`, lean: true }));
+      put(listBox, nearCard(item));
     });
     if (wideAt >= Math.min(near.shown, list.items.length)) put(listBox, wideBox);
-    if (list.items.length > near.shown) {
-      put(listBox, h("button", { class: "seichi-button seichi-button--ghost seichi-results-more", type: "button", id: "seichi-near-more", text: `もっと見る（あと ${list.items.length - near.shown}か所）`, onclick: () => { ui.near.shown += NEAR_PAGE_SIZE; renderSearchBody(); } }));
-    }
+    const note = keptVisualNote(listBox);
+    // 【v440】［もっと見る］は今の一覧の後ろに足す（作り直さない）。「この国の広い範囲」の箱は、100km 以内の場所のすぐ後ろへ動かす
+    put(
+      listBox,
+      moreButton({
+        id: "seichi-near-more",
+        items: list.items,
+        shown: near.shown,
+        pageSize: NEAR_PAGE_SIZE,
+        unit: "か所",
+        renderItem: nearCard,
+        onShown: (count) => { ui.near.shown = count; note.refresh(); },
+        insert: (button, added, from, to) => {
+          if (!wideBox) return button.before(...added);
+          const nextWideAt = Math.min(to, within);
+          added.forEach((card, offset) => {
+            if (from + offset === nextWideAt && nextWideAt > from) button.before(wideBox);
+            button.before(card);
+          });
+          if (nextWideAt >= to) button.before(wideBox);
+        },
+      }),
+    );
     // 【v438 UX 直し I-04】一覧の下にも［地図で見る］：上まで戻らずに地図へ（戻ったら、今見ていた位置）
     put(listBox, h("button", { class: "seichi-button seichi-button--small seichi-button--ghost seichi-to-map seichi-near-to-map-bottom", type: "button", id: "seichi-near-to-map-bottom", onclick: () => switchTab("map") }, iconSvg("map", "seichi-button-icon"), "この一覧を地図で見る"));
-    put(listBox, visualNote(listBox));
+    put(listBox, note.element);
   }
   // 上の「この国の、位置が細かく分からない場所」に出した分は、出していない数から除く
   const notLocatedOther = list.notLocated - list.wideNearby.length;
@@ -2056,6 +2117,18 @@ function visualNote(container) {
   if (hasWidePhoto) parts.push("「島の写真」など＝島・地域そのものの写真（撮影の場面ではありません）");
   if (hasVideo) parts.push("「動画」＝関係する公式の動画のサムネイル（この場所が写っている写真ではありません）");
   return h("p", { class: "seichi-note seichi-visual-note", text: `絵の札：${parts.join("／")}` });
+}
+
+// 【v440】［もっと見る］で足したあとも「絵の札」の説明を合わせる（説明の要素は作り直さず、文だけ直す）
+function keptVisualNote(container) {
+  const element = h("p", { class: "seichi-note seichi-visual-note", hidden: true });
+  const refresh = () => {
+    const fresh = visualNote(container);
+    element.hidden = !fresh;
+    element.textContent = fresh ? fresh.textContent : "";
+  };
+  refresh();
+  return { element, refresh };
 }
 
 function worksLine(appearances) {
@@ -2483,10 +2556,10 @@ function sortedClusterEntries() {
 function mapClusterBox() {
   const entries = sortedClusterEntries();
   const shown = Math.min(entries.length, ui.mapClusterShown);
-  const rest = entries.length - shown;
   const total = ui.mapClusterTotal || entries.length;
   const sortedBy = ui.origin ? "現在地から近い順" : ui.mapClusterCenter ? "押した丸の位置から近い順" : "";
   const list = h("div", { class: "seichi-map-cluster-list", id: "seichi-map-cluster-list" }, entries.slice(0, shown).map((entry) => spotCard(entry, { compact: true })));
+  const note = keptVisualNote(list);
   return h(
     "div",
     { class: "seichi-map-cluster", id: "seichi-map-cluster" },
@@ -2509,23 +2582,22 @@ function mapClusterBox() {
       closePreviewButton(),
     ),
     entries.length === 0 ? h("p", { class: "seichi-empty", text: "今の条件に合う場所はありません。" }) : list,
-    rest > 0
-      ? h(
-          "button",
-          {
-            class: "seichi-button seichi-button--ghost seichi-map-cluster-more",
-            type: "button",
-            id: "seichi-map-cluster-more",
-            onclick: () => {
-              ui.callbacks.playClickSound?.();
-              ui.mapClusterShown += MAP_CLUSTER_PAGE_SIZE;
-              renderMapSelected();
-            },
-          },
-          `もっと見る（残り ${rest}か所）`,
-        )
-      : null,
-    visualNote(list),
+    // 【v440】［もっと見る］はこの一覧の後ろに足す（地図の下の一覧を作り直さない。iPhone で上へ飛ばない）
+    entries.length === 0
+      ? null
+      : moreButton({
+          id: "seichi-map-cluster-more",
+          className: "seichi-button seichi-button--ghost seichi-map-cluster-more",
+          items: entries,
+          shown,
+          pageSize: MAP_CLUSTER_PAGE_SIZE,
+          label: (left) => `もっと見る（残り ${left}か所）`,
+          renderItem: (entry) => spotCard(entry, { compact: true }),
+          onShown: (count) => { ui.mapClusterShown = count; note.refresh(); },
+          insert: (button, added) => list.append(...added),
+          sound: true,
+        }),
+    note.element,
   );
 }
 
@@ -2773,39 +2845,26 @@ function drawReviewWorks(body, redraw) {
   const shown = works.slice(0, ui.reviewWorksShown);
   const shelves = buildWorkShelves(ui.index);
   const metaOf = (key) => shelves.flatMap((shelf) => shelf.works).find((work) => work.key === key) ?? null;
+  const row = (work) =>
+    h(
+      "button",
+      {
+        class: "seichi-review-row seichi-review-work",
+        type: "button",
+        dataset: { workKey: work.key },
+        "aria-label": `${work.title}の撮影地を見る（${work.total}か所のうち ${work.visited}か所に行った）`,
+        onclick: () => openFromMy({ ...DEFAULT_SEICHI_FILTERS, workKey: work.key }, "work", metaOf(work.key)),
+      },
+      h("span", { class: "seichi-review-name", text: work.title }),
+      progressBar(work.visited, work.total),
+      reviewCount(work.visited, work.total),
+    );
+  const list = h("div", { class: "seichi-review-list", id: "seichi-review-works" }, shown.map(row));
+  // 【v440】［もっと見る］は一覧の後ろに足す（ふり返り全体を作り直さない。iPhone で上へ飛ばない）
   put(
     body,
-    h(
-      "div",
-      { class: "seichi-review-list", id: "seichi-review-works" },
-      shown.map((work) =>
-        h(
-          "button",
-          {
-            class: "seichi-review-row seichi-review-work",
-            type: "button",
-            dataset: { workKey: work.key },
-            "aria-label": `${work.title}の撮影地を見る（${work.total}か所のうち ${work.visited}か所に行った）`,
-            onclick: () => openFromMy({ ...DEFAULT_SEICHI_FILTERS, workKey: work.key }, "work", metaOf(work.key)),
-          },
-          h("span", { class: "seichi-review-name", text: work.title }),
-          progressBar(work.visited, work.total),
-          reviewCount(work.visited, work.total),
-        ),
-      ),
-    ),
-    works.length > shown.length
-      ? h("button", {
-          class: "seichi-text-button",
-          type: "button",
-          id: "seichi-review-works-more",
-          text: `もっと見る（あと ${works.length - shown.length}作品）`,
-          onclick: () => {
-            ui.reviewWorksShown += 8;
-            redraw();
-          },
-        })
-      : null,
+    list,
+    moreButton({ id: "seichi-review-works-more", className: "seichi-text-button", items: works, shown: shown.length, pageSize: 8, unit: "作品", renderItem: row, onShown: (count) => { ui.reviewWorksShown = count; }, insert: (button, added) => list.append(...added) }),
   );
 }
 
@@ -2885,7 +2944,14 @@ function nearSection() {
 function renderMyPanel() {
   const panel = panelOf("my");
   if (!panel) return;
+  // 【v440】マイ巡礼を開いたまま描き直すとき（行きたい・行った・写真が変わったなど）は、見ていた所を同じ位置に保つ（js/scrollKeep.js）
+  const anchor = !panel.hidden && panel.childElementCount > 0 ? captureScrollAnchor(panel) : null;
   panel.replaceChildren();
+  drawMyPanel(panel);
+  if (ui.tab === "my") restoreScrollAnchor(anchor);
+}
+
+function drawMyPanel(panel) {
   // 写真の小さな画像の URL を手放し、描き直しの番号を進める（前の描画の読み込みが、あとから混ざらないように）
   releaseMyThumbUrls();
   ui.myRenderToken = (ui.myRenderToken ?? 0) + 1;
@@ -3344,21 +3410,9 @@ function renderMvBook(body) {
       return;
     }
     works.slice(0, state.shown).forEach((work) => put(listBox, mvWorkCard(work)));
-    if (works.length > state.shown) {
-      put(
-        listBox,
-        h("button", {
-          class: "seichi-button seichi-button--ghost seichi-mv-more",
-          type: "button",
-          id: "seichi-mv-more",
-          text: `もっと見る（あと ${works.length - state.shown}作品）`,
-          onclick: () => {
-            state.shown += MV_PAGE_SIZE;
-            renderList();
-          },
-        }),
-      );
-    }
+    // 【v440 本人の iPhone】［もっと見る］で一番上へ戻った：前は数を増やして renderList() で一覧をまるごと作り直していた。
+    //   今の一覧（開いていた所・検索の言葉・チップ）はそのまま、次の作品だけ後ろに足す
+    put(listBox, moreButton({ id: "seichi-mv-more", className: "seichi-button seichi-button--ghost seichi-mv-more", items: works, shown: state.shown, pageSize: MV_PAGE_SIZE, unit: "作品", renderItem: (work) => mvWorkCard(work), onShown: (count) => { state.shown = count; } }));
   };
   input.addEventListener("input", () => {
     state.query = input.value;

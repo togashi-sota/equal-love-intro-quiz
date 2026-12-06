@@ -1,0 +1,81 @@
+// 【v440】一覧を描き直しても、見ていたカードの「画面の上の位置」を保つための小さな部品。
+//
+// 【なぜこのファイルがあるか】
+// 本人の iPhone：聖地巡礼の「MV・作品から探す」で下までスクロールして［もっと見る］を押すと、いちばん上へ戻る。
+// iPhone 相当（WebKit〈Windows 版 Playwright〉の iPhone 13・SE のエミュレーション）で再現して調べた結果：
+//   ・原因は「一覧を全部作り直す」こと。押すたびに一覧の中身を空にして、新しい要素で作り直していた
+//     （聖地の renderSearchBody() は画面の中身を、MV 図鑑の renderList() は一覧を、まるごと入れ替える）。
+//   ・WebKit は、画面に見えている要素が新しい要素に入れ替わると、スクロール位置を保たない（上の 64px などへ飛ぶ）。
+//     同じ要素を入れ直すだけなら飛ばない・CSS の overflow-anchor を切っても飛ぶ。Chromium（Android）は飛ばない。
+//   ・scrollTo・focus・scrollIntoView は呼ばれていなかった（呼び出しを全部記録して確かめた）。
+// 直し方の基本は「今の DOM を保ち、足りない分だけ後ろに足す」（［もっと見る］はそうした）。
+// ただ、♡（行きたい）・絞り込みのように、一覧そのものを作り直すしかない操作もある。そのときは、
+// 作り直す前に「画面に見えているカード」（data-spot-id などの印）と、その画面の上の位置を覚え、
+// 作り直した直後（同じ処理の中・描画の前）に、同じ印のカードが同じ位置に来るようにスクロールを合わせる。
+// setTimeout で後から戻すのではない（描画の前に終わるので、画面が一瞬上へ飛ぶこともない）。
+
+// カードの印（上から順に探す）。同じ印が2つ以上あるときは、何番目かも覚える
+const DEFAULT_KEYS = ["data-spot-id", "data-work-id", "data-work-key", "data-scene-key", "data-member-id", "data-area-region", "data-prefecture", "data-result-key", "data-id", "data-song-id", "data-scroll-key", "id"];
+
+// 画面の上の、固定の見出し・浮く［戻る］にかかる所は避けて、少し下の線を基準にする
+const LINE_OFFSET = 72;
+
+function keySelector(attr, value) {
+  return `[${attr}="${CSS.escape(value)}"]`;
+}
+
+// root の中で、画面の基準の線にかかっている（またはそのすぐ下の）いちばん内側の印つきの要素を覚える。
+// 見えていない（hidden の中など）・印が無いときは、今のスクロール位置だけを覚える
+export function captureScrollAnchor(root, { keys = DEFAULT_KEYS, win = window } = {}) {
+  if (!root || !root.isConnected) return null;
+  const line = Math.min(LINE_OFFSET, win.innerHeight / 4);
+  const snapshot = { root, win, scrollY: win.scrollY, attr: null, value: null, nth: 0, top: 0 };
+  const rootRect = root.getBoundingClientRect();
+  if (rootRect.height === 0 || rootRect.bottom <= 0 || rootRect.top >= win.innerHeight) return snapshot;
+  // 線にかかっている要素のうち、文書の順でいちばん後ろのもの（＝いちばん内側）。
+  // 線にかかる物が無ければ、線より下で最初に見えている要素
+  let crossing = null;
+  let below = null;
+  const selector = keys.map((attr) => `[${attr}]`).join(",");
+  for (const element of root.querySelectorAll(selector)) {
+    const rect = element.getBoundingClientRect();
+    if (rect.height === 0) continue;
+    if (rect.top <= line && rect.bottom > line) crossing = { element, rect };
+    else if (!below && rect.top > line && rect.top < win.innerHeight) below = { element, rect };
+  }
+  const best = crossing ?? below;
+  if (!best) return snapshot;
+  const attr = keys.find((name) => best.element.hasAttribute(name));
+  const value = best.element.getAttribute(attr);
+  const same = [...root.querySelectorAll(keySelector(attr, value))];
+  snapshot.attr = attr;
+  snapshot.value = value;
+  snapshot.nth = Math.max(0, same.indexOf(best.element));
+  snapshot.top = best.rect.top;
+  return snapshot;
+}
+
+// 作り直したあと：同じ印の要素を探し、画面の上の位置が前と同じになるようにスクロールを合わせる。
+// 見つからないときは、前のスクロール位置のまま（WebKit が上へ飛ばした分を戻す）。合わせた量を返す
+export function restoreScrollAnchor(snapshot) {
+  if (!snapshot) return 0;
+  const { root, win } = snapshot;
+  if (snapshot.attr && root.isConnected) {
+    const element = root.querySelectorAll(keySelector(snapshot.attr, snapshot.value))[snapshot.nth];
+    if (element && element.getBoundingClientRect().height > 0) {
+      const delta = element.getBoundingClientRect().top - snapshot.top;
+      if (Math.abs(delta) >= 1) win.scrollTo(0, win.scrollY + delta);
+      return delta;
+    }
+  }
+  if (Math.abs(win.scrollY - snapshot.scrollY) >= 1) win.scrollTo(0, snapshot.scrollY);
+  return win.scrollY - snapshot.scrollY;
+}
+
+// 描き直しを包む：前に覚えて、描き直して、合わせる
+export function keepScrollAnchor(root, redraw, options) {
+  const snapshot = captureScrollAnchor(root, options);
+  const result = redraw();
+  restoreScrollAnchor(snapshot);
+  return result;
+}
