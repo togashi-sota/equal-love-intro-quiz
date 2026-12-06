@@ -3899,3 +3899,36 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
 @media (prefers-reduced-motion: reduce) {
   .ps-loading-card { animation: none; }
 }
+/* 【v441】狭い画面（iPhone SE 320px）：種類の4つ（すべて・写真・動画・アルバム）が［＋ 追加］で切れない・［新しいアルバム］が1文字ずつ折れない */
+.ps-album-new-row b {
+  flex: none;
+  white-space: nowrap;
+}
+.ps-album-new-row small {
+  min-width: 0;
+  text-align: right;
+}
+#ps-album-manage-close {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 359px) {
+  .ps-album-kinds .ps-kind-button {
+    padding: 4px 4px;
+    font-size: 0.8rem;
+  }
+  .ps-album-add {
+    min-width: 64px;
+    padding-inline: 10px;
+  }
+  .ps-album-new-row small {
+    display: none;
+  }
+}
+/* 「飾る」の画面の［アルバムから選ぶ］［写真を撮る］：文字がボタンの外にはみ出さない（390px でも「選ぶ」がふちに付いていた） */
+#ps-main-actions .ps-main-row .ps-main > span:not(.ps-main-icon) {
+  min-width: 0;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
