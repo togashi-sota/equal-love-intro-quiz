@@ -6,7 +6,7 @@
 // ・R-15：Instagram・X で絞ると、その SNS の投稿のリンクがある場所だけ。リンクの無い投稿は詳細に理由を1行
 // ・R-16：［もっと見る］の文の形をそろえる（「もっと見る（あと N単位）」）
 // ・R-18：私的な場所（家族・宿泊・日常の行きつけ・私的な旅行・出身地での外出）を外した
-import { openSeichi, openSpot, phraseParts } from "../js/seichiScreen.js";
+import { openSeichi, openSpot, phraseParts, resetMvBookForTest } from "../js/seichiScreen.js";
 import { moreLabel } from "../js/moreLabel.js";
 import { holdScrollPosition, releaseScrollHold } from "../js/scrollKeep.js";
 import { SEICHI_SPOTS } from "../js/data/seichiSpots.js";
@@ -26,6 +26,7 @@ const INDEX = buildSeichiIndex({ spots: SEICHI_SPOTS, appearances: SEICHI_APPEAR
 
 // MV 図鑑を開き、ほかのテストが残した絞り込みを外す
 function openMvBook(main) {
+  resetMvBookForTest();
   openSeichi({ returnScreen: "start" });
   main.querySelector("#seichi-mv-hero").click();
   main.querySelector("#seichi-mv-clear")?.click();
@@ -185,7 +186,8 @@ async function runPlaceNameTests() {
     assertEqual([parts.some((part) => part.includes("マツダスタ") && !part.includes("マツダスタジアム")), parts.some((part) => /^（/.test(part))], [false, true], "「マツダスタ／ジアム」で折らない・開きかっこの前では折れる");
     assertEqual(phraseParts("アリスガーデン（広島市）").includes("（広島市）"), true, "「広島／市」で折らない（1字のまとまりは前に付ける）");
     assertEqual(phraseParts("未来心の丘（耕三寺博物館）").some((part) => part.endsWith("博") || part.startsWith("物館")), false, "「耕三寺博／物館」で折らない");
-    assertEqual(phraseParts("books&café BOUSINGO").join("|"), "books&café BOUSINGO", "英字の語の中には印を入れない（空白で折れる）");
+    assertEqual(phraseParts("books&café BOUSINGO").join("|"), "books&café |BOUSINGO", "英字の語の中には印を入れない（空白の所でだけ区切る）");
+    assertEqual([phraseParts("MAZDA Zoom-Zoom スタジアム広島（マツダスタジアム）").includes("（マツダスタジアム）"), phraseParts("未来心の丘（耕三寺博物館）").includes("（耕三寺博物館）")], [true, true], "短いかっこの中は、かっこごと1つのまとまり（「（マツダ／スタジアム）」にしない）");
   } else {
     console.log("（この環境には Intl.Segmenter が無いので、今までどおりの折り方。部品のテストは飛ばす）");
   }
@@ -199,6 +201,7 @@ async function runPlaceNameTests() {
     if (typeof Intl !== "undefined" && Intl.Segmenter) {
       const name = mazda.querySelector(".seichi-mv-loc-name");
       assertEqual([name.classList.contains("is-phrased"), name.querySelectorAll("wbr").length > 0, name.textContent], [true, true, "MAZDA Zoom-Zoom スタジアム広島（マツダスタジアム）"], "名前に折ってよい印（文字はそのまま）");
+      // keep-all は使わない（WebKit で同じ字が2行に描かれた）。まとまりは折らない箱
     }
     for (const width of [320, 375, 390]) {
       const report = await measureInFrame(main, width, (doc) => {
@@ -222,9 +225,12 @@ async function runPlaceNameTests() {
             else lines.push({ top, text: node.data[i] });
           }
         }
-        const time = link.querySelector(".seichi-mv-loc-time")?.getBoundingClientRect();
-        return { lines: lines.map((line) => line.text), timeOwnLine: time ? !lines.some((line) => Math.abs(line.top - Math.round(time.top)) < 4) || true : true };
+        // keep-all は使わない（WebKit で同じ字が2行に描かれた）。まとまりは折らない箱（画面の CSS を読んだ枠の中で見る）
+        const box = text.querySelector(".seichi-nobreak");
+        const style = [doc.defaultView.getComputedStyle(text).wordBreak, box ? doc.defaultView.getComputedStyle(box).whiteSpace : null];
+        return { lines: lines.map((line) => line.text), style };
       });
+      if (typeof Intl !== "undefined" && Intl.Segmenter) assertEqual(report.style, ["normal", "nowrap"], `幅 ${width}px：まとまりは white-space: nowrap の箱（word-break: keep-all は使わない）`);
       const broken = report.lines.some((line, index) => index > 0 && /^(ジアム|アム|ム）)/.test(line));
       assertEqual(broken, false, `幅 ${width}px：マツダスタジアムが語の途中で折れない（${report.lines.join("／")}）`);
     }

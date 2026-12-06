@@ -152,12 +152,14 @@ function h(tag, props = {}, ...children) {
 }
 
 // 【v440 R-08】施設名を「語のまとまり」で折る：前は名前のどこでも折れて「マツダスタ／ジアム」「耕三寺博／物館」になっていた。
-// Intl.Segmenter（日本語の単語）で切れ目を探し、その所にだけ <wbr>（ここで折ってよい印）を入れる。名前の箱は word-break: keep-all
-// （印の所と空白でだけ折る。1つのまとまりが行に入らないときだけ、overflow-wrap: anywhere で中で折る）。
+// Intl.Segmenter（日本語の単語）で切れ目を探し、まとまりごとに折らない箱（white-space: nowrap の span）に入れ、間に <wbr>（ここで折ってよい印）を入れる。
+// word-break: keep-all は使わない（WebKit〈Windows 版〉のエミュレーションで、かっこの後ろで折れたうえに同じ字が2行に描かれた）。
+// 長いまとまり（PHRASE_MAX_CHARS 字より長い）は箱に入れず、今までどおり中でも折れるようにする（画面からはみ出さないように）。
 // 1字だけのまとまり（「市」「寺」「ダ」）・閉じかっこ・長音の前、開きかっこの後ろでは折らない（「広島／市」「（／」にしない）。
 // Segmenter の無い古い端末では、今までどおりの文字（どこでも折れる）を返す
 const PHRASE_NO_BREAK_BEFORE = /^[）」』】〕\)\]、。，．・ーァィゥェォッャュョヮヵヶぁぃぅぇぉっゃゅょゎ々〜～]/;
 const PHRASE_NO_BREAK_AFTER = /[（「『【〔\(\[]$/;
+const PHRASE_MAX_CHARS = 12;
 let phraseSegmenter;
 export function phraseParts(text) {
   const value = String(text ?? "");
@@ -176,15 +178,16 @@ export function phraseParts(text) {
     const previous = segments[index - 1];
     const breakHere =
       index > 0 &&
-      chunk !== "" &&
+      // 1字だけのまとまり（「お」好み村・「し」まなみ）は、後ろに付ける
+      [...chunk.trim()].length > 1 &&
       segment.trim() !== "" &&
-      previous.trim() !== "" &&
-      [...segment].length > 1 &&
+      // 空白の後ろは折ってよい（「MAZDA Zoom-Zoom ／スタジアム広島」）。空白の後ろなら1字のまとまりでも区切る
+      (previous.trim() === "" || [...segment].length > 1) &&
       !PHRASE_NO_BREAK_BEFORE.test(segment) &&
       !PHRASE_NO_BREAK_AFTER.test(previous) &&
       // 英字・数字の語の中（「Zoom-Zoom」「books&café」）では折らない（英字は空白で折れる）
       !(/[\p{Script=Latin}\d&'’.\-]$/u.test(previous) && /^[\p{Script=Latin}\d]/u.test(segment));
-    const opening = index > 0 && /^[（「『【〔\(]/.test(segment) && previous.trim() !== "" && !PHRASE_NO_BREAK_AFTER.test(previous);
+    const opening = index > 0 && /^[（「『【〔\(]/.test(segment) && !PHRASE_NO_BREAK_AFTER.test(previous);
     if ((breakHere || opening) && chunk) {
       parts.push(chunk);
       chunk = "";
@@ -192,7 +195,22 @@ export function phraseParts(text) {
     chunk += segment;
   });
   if (chunk) parts.push(chunk);
-  return parts;
+  // かっこの中が短いとき（PHRASE_MAX_CHARS 字まで）は、かっこごと1つのまとまりにする（「（マツダ／スタジアム）」にしない）
+  const merged = [];
+  for (let index = 0; index < parts.length; index += 1) {
+    const part = parts[index];
+    if (/^[（「『【〔\(]/.test(part) && !/[）」』】〕\)]$/.test(part)) {
+      const end = parts.findIndex((item, at) => at > index && /[）」』】〕\)]$/.test(item));
+      const group = end > index ? parts.slice(index, end + 1).join("") : "";
+      if (group && [...group].length <= PHRASE_MAX_CHARS) {
+        merged.push(group);
+        index = end;
+        continue;
+      }
+    }
+    merged.push(part);
+  }
+  return merged;
 }
 function phrased(tag, className, text) {
   const parts = phraseParts(text);
@@ -200,7 +218,7 @@ function phrased(tag, className, text) {
   const element = h(tag, { class: `${className} is-phrased` });
   parts.forEach((part, index) => {
     if (index > 0) element.append(document.createElement("wbr"));
-    element.append(document.createTextNode(part));
+    element.append([...part].length <= PHRASE_MAX_CHARS ? h("span", { class: "seichi-nobreak", text: part }) : document.createTextNode(part));
   });
   return element;
 }
@@ -4944,6 +4962,13 @@ async function renderRouteMap(entries) {
 // 【v437】地図（Leaflet）を読み込まないテストで、数字のまとまりを押したときと同じ一覧を出す
 export function selectMapClusterForTest(spotIds, center = null) {
   selectMapCluster(spotIds, center);
+}
+
+// 【v440 uxfix-nav】テストだけ：前のテストが残した MV 図鑑の検索・表示数と、使い方の開いた印を初めの形に戻す
+// （全体のテストの順番によって［もっと見る］が無い・［戻る］が効かないことがあったため）
+export function resetMvBookForTest() {
+  ui.mv = { query: "", status: "all", type: "all", order: "release", shown: MV_PAGE_SIZE };
+  ui.guideOpen = false;
 }
 
 export function getSeichiUiStateForTest() {

@@ -3169,9 +3169,9 @@
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
-/* 【v440 R-08】語のまとまり（<wbr> の所）でだけ折る。1つのまとまりが行に入らないときだけ中で折る（overflow-wrap: anywhere） */
-.seichi-mv-loc-name.is-phrased {
-  word-break: keep-all;
+/* 【v440 R-08】語のまとまり（<wbr> の所）でだけ折る：まとまりは折らない箱。長いまとまりは箱に入れない（中で折れる） */
+.seichi-mv-loc-name .seichi-nobreak {
+  white-space: nowrap;
 }
 .seichi-mv-loc-time {
   color: var(--seichi-sub);
