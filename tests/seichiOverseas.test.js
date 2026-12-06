@@ -624,8 +624,9 @@ async function runRealDataTests() {
   const levels = overseasSpots.reduce((map, spot) => ({ ...map, [spot.placeLevel]: (map[spot.placeLevel] ?? 0) + 1 }), {});
   assertEqual(
     [check.errors.length, ALL_SPOTS.length, check.stats.spotsByScope, check.stats.spotsByCountry, overseasSpots.every((spot) => spot.status === "confirmed"), overseasSpots.filter((spot) => spot.lat !== null).length, levels],
-    [0, 284, { domestic: 262, overseas: 22 }, { PH: 6, US: 4, KR: 4, TW: 3, FR: 3, CN: 2 }, true, 12, { facility: 13, city: 3, region: 1, country: 1, island: 4 }],
-    "本物のデータ：海外 22か所（台湾3・フランス3・中国2・アメリカ4・韓国4・フィリピン6。v438 で Sugbo Mercado〈撮影協力だけ・移転・座標なし〉を足した）・すべて確認済み・ピンあり 12・広い範囲 9（島4・都市3・地域1・国1）・国内と合わせて 284か所",
+    // 【v440 SNS】国内に 65か所足した（Instagram・X・公式の発表の場所。海外は変わらない）
+    [0, 349, { domestic: 327, overseas: 22 }, { PH: 6, US: 4, KR: 4, TW: 3, FR: 3, CN: 2 }, true, 12, { facility: 13, city: 3, region: 1, country: 1, island: 4 }],
+    "本物のデータ：海外 22か所（台湾3・フランス3・中国2・アメリカ4・韓国4・フィリピン6。v438 で Sugbo Mercado〈撮影協力だけ・移転・座標なし〉を足した）・すべて確認済み・ピンあり 12・広い範囲 9（島4・都市3・地域1・国1）・国内と合わせて 349か所",
   );
   assertEqual([overseasApps.length, overseasApps.filter((item) => item.status === "fan-probable").map((item) => item.appearanceId)], [26, ["nalusuan-island--natsumatope-pier-rooftop"]], "本物のデータ：海外の登場 26件（v438 で Sugbo Mercado の1件）（推定は ナルスアン島の桟橋と屋上の1件だけ）");
   const photos = SEICHI_SPOT_PHOTOS.filter((photo) => overseasIds.has(photo.spotId));

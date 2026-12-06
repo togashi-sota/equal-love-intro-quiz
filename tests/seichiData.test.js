@@ -104,6 +104,8 @@ function runAppDataTests() {
     "（mori-no-hall-21）：sources[1] の url が http",
     "（balconiwa-sendagaya）：sources[1] の url が http",
     "（drum-logos-fukuoka）：sources[0] の url が http",
+    // v440 SNS：渋谷モディ（HMV&BOOKS SHIBUYA）とタワーレコード渋谷店は 29m だが別の建物（国土地理院で番地まで別）。まとめない
+    "「shibuya-modi」と「tower-records-shibuya」が 29m",
   ];
   assertEqual(result.warnings.filter((message) => !reviewedWarnings.some((known) => message.includes(known))), [], "アプリの聖地データ：警告は、人が確かめたものだけ（学校の言葉4件・http の情報源3件）");
   assertEqual(SEICHI_SPOTS.length > 0 && SEICHI_APPEARANCES.length >= SEICHI_SPOTS.length, true, "スポットと登場が1件以上ある（どのスポットにも登場がある）");

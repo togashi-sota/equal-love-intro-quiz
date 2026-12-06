@@ -22,6 +22,9 @@ import {
   regionOfPrefecture,
   distanceMeters,
   isYoutubeVideoUrl,
+  postsOfAppearance,
+  SEICHI_SNS_PLATFORM_FILTERS,
+  SEICHI_SNS_PLATFORM_FILTER_LABELS,
 } from "./seichiSchema.js";
 // 【v437 海外】海外の場所（国内と同じデータ・同じ画面に入る。CONTRACTS D）
 import { isOverseasSpot, isWideAreaSpot, countryNameOf, countryOf, overseasSearchTerms, isInsideBounds, SEICHI_COUNTRIES, SEICHI_DOMESTIC_COUNTRY, SEICHI_PLACE_LEVEL_LABELS } from "./seichiOverseas.js";
@@ -64,6 +67,13 @@ function buildSongTerms(song) {
   return { partial, exact };
 }
 
+// 【v440 SNS】投稿の場所ごとの検索の言葉（部分一致）。X は1文字なので、ここではなく完全一致で足す
+const SNS_PLATFORM_SEARCH_WORDS = {
+  instagram: ["Instagram", "インスタグラム", "インスタ"],
+  x: ["Twitter", "ツイッター", "ツイート"],
+  blog: ["ブログ"],
+};
+
 // data：{ spots, appearances, songs, members, profiles, lives }（songs 以下は無くても動く）
 // 戻り値：{ entries（画面に出してよいスポット）, byId, hiddenCount, members, songsById, membersById, livesById }
 export function buildSeichiIndex({ spots = [], appearances = [], songs = [], members = [], profiles = [], lives = [] } = {}) {
@@ -93,6 +103,8 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
     const memberIds = new Set(spotAppearances.flatMap((item) => item.memberIds ?? []));
     const songIds = new Set(spotAppearances.flatMap((item) => item.songIds ?? []));
     const kinds = new Set(spotAppearances.map((item) => item.kind));
+    // 【v440 SNS】この場所の登場に付いた投稿の場所（instagram・x・blog など。post と posts の両方）
+    const platforms = new Set(spotAppearances.flatMap((item) => postsOfAppearance(item).map((post) => post.platform)));
     // 地図にピンを出すか：位置が分かっていて、訪問をおすすめしない場所（no-visit：結婚式場・会員制の施設・学校の構内など、
     // 一般の人が自由に入れるとは限らない場所）ではないとき（2026-12-03 本人の方針：訪問を促すピン・行き方を出さない。作品との関係は残す）
     const located = spot.visit !== "no-visit" && spot.precision !== "unknown" && Number.isFinite(spot.lat) && Number.isFinite(spot.lng);
@@ -116,10 +128,13 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
       // 【v437 海外】国名・現地の名前・「海外」でも見つかる（国内の場所の検索の言葉は変えない）
       // 【v439】英語の都市名・国名（Taipei・Seoul・Cebu・USA など）も（js/seichiOverseas.js の overseasSearchTerms）
       ...(overseas ? ["海外", countryName, spot.localName, ...overseasSearchTerms(spot)] : []),
+      // 【v440 SNS】投稿の場所の名前（Instagram・インスタ・Twitter・ブログ）でも見つかる。1文字の「X」は下の完全一致だけ
+      ...[...platforms].flatMap((platform) => SNS_PLATFORM_SEARCH_WORDS[platform] ?? []),
     ]
       .filter(Boolean)
       .map(norm);
     const exact = spot.groups.flatMap((group) => (GROUP_SEARCH_ALIASES[group] ?? []).map(norm));
+    if (platforms.has("x")) exact.push(norm("X"));
     [...memberIds].forEach((id) => {
       const terms = memberTerms.get(id);
       if (terms) {
@@ -142,6 +157,7 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
       memberIds,
       songIds,
       kinds,
+      platforms,
       located,
       region,
       overseas,
@@ -184,6 +200,18 @@ export function sectionIdsOf(entry, memberId = null, includeGroupWide = false) {
   return SEICHI_SECTIONS.filter((section) => sectionMatches(section, entry.spot, relevant)).map((section) => section.id);
 }
 
+// 【v440 SNS】その場所に、選んだ SNS（instagram・x）の投稿があるか（memberId があれば、そのメンバーの登場だけで見る）
+export function entryHasSnsPlatform(entry, platform, memberId = null, includeGroupWide = false) {
+  if (!platform || platform === "all") return true;
+  return appearancesForMember(entry, memberId, includeGroupWide).some((item) => postsOfAppearance(item).some((post) => post.platform === platform));
+}
+
+// 【v440 SNS】「本人SNS・訪問地」の中の［すべての SNS］［Instagram］［X］の件数（今のほかの条件のまま、投稿の場所だけを変えて数える）
+export function snsPlatformCounts(index, filters = DEFAULT_SEICHI_FILTERS, state = null) {
+  const base = { ...DEFAULT_SEICHI_FILTERS, ...filters, section: "sns" };
+  return Object.fromEntries(SEICHI_SNS_PLATFORM_FILTERS.map((platform) => [platform, filterSeichiEntries(index, { ...base, snsPlatform: platform }, state).length]));
+}
+
 // ---- 検索・絞り込み・並べ替え ----
 
 // 1つの語が当たるか：部分一致の文字のどれかに含まれる、または完全一致の語と同じ
@@ -216,6 +244,8 @@ export const DEFAULT_SEICHI_FILTERS = Object.freeze({
   // 【v437 海外】国内・海外（all ／ domestic ／ overseas）と、海外の国（ISO の2文字。"" ＝ すべての国）。保存はしない
   scope: "all",
   country: "",
+  // 【v440 SNS】「本人SNS・訪問地」の中の投稿の場所（all ／ instagram ／ x）。区分が sns のときだけ効く。保存はしない
+  snsPlatform: "all",
 });
 
 // 作品（登場）のまとまりの鍵：groupByWork と同じ考え方（ライブは公演の id、それ以外は種類と題名）
@@ -245,6 +275,7 @@ export function sanitizeSeichiFilters(raw, { memberIds = [] } = {}) {
     // 【v437 海外】国内・海外の絞り込みも、保存された値からは戻さない（開いたら、いつも「すべて」から）
     scope: "all",
     country: "",
+    snsPlatform: "all",
   };
 }
 
@@ -258,7 +289,10 @@ export function filterSeichiEntries(index, filters = DEFAULT_SEICHI_FILTERS, sta
     if (f.prefecture && entry.spot.prefecture !== f.prefecture) return false;
     if (f.region && entry.region !== f.region) return false;
     if (f.memberId && appearancesForMember(entry, f.memberId, f.includeGroupWide).length === 0) return false;
-    if (f.section !== "all" && !sectionIdsOf(entry, f.memberId || null, f.includeGroupWide).includes(f.section)) return false;
+    // 【v440 SNS】「本人SNS・訪問地」で Instagram・X を選んだときは、その SNS の投稿がある場所（イベント・コラボの告知の投稿も含む）
+    const byPlatform = f.section === "sns" && SEICHI_SNS_PLATFORM_FILTERS.includes(f.snsPlatform) && f.snsPlatform !== "all";
+    if (byPlatform && !entryHasSnsPlatform(entry, f.snsPlatform, f.memberId || null, f.includeGroupWide)) return false;
+    if (!byPlatform && f.section !== "all" && !sectionIdsOf(entry, f.memberId || null, f.includeGroupWide).includes(f.section)) return false;
     if (f.state === "wish" && !state?.isWished(entry.id)) return false;
     if (f.state === "visited" && !state?.isVisited(entry.id)) return false;
     if (f.state === "unvisited" && state?.isVisited(entry.id)) return false;
@@ -570,6 +604,7 @@ export function describeSeichiFilters(filters, index = null) {
     labels.push(name ? `メンバー：${name}` : "メンバー");
   }
   if (f.section !== "all") labels.push(SEICHI_SECTIONS.find((section) => section.id === f.section)?.label ?? "");
+  if (f.section === "sns" && f.snsPlatform !== "all") labels.push(`${SEICHI_SNS_PLATFORM_FILTER_LABELS[f.snsPlatform] ?? ""} の投稿`);
   // 【v437 海外】国内・海外・国
   if (f.country) labels.push(`海外：${countryLabelOf(index, f.country)}`);
   else if (f.scope === "overseas") labels.push("海外");

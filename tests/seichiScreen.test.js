@@ -151,8 +151,9 @@ async function runScreenTests() {
     const emptyLine = main.querySelector("#seichi-member-empty-sections")?.textContent ?? "";
     assertEqual(
       [sections.length + Number(main.querySelector("#seichi-member-empty-sections")?.dataset.emptyCount ?? 0), sections.find((section) => section.dataset.sectionId === "live")?.querySelectorAll(".seichi-card").length, getSeichiUiStateForTest().filters.memberId],
-      [6, 1, "saito-nagisa"],
-      "メンバー：6つの区分（場所のある区分を並べ、無い区分は1行に）。齊藤なぎさのライブ・イベントに卒業コンサートの会場。地図にも同じ絞り込み"
+      // 【v440 SNS】アミュプラザおおいたの「大分サイダー」お披露目イベント（2019-03-31。PR TIMES と公式で確認）が増えて 2
+      [6, 2, "saito-nagisa"],
+      "メンバー：6つの区分（場所のある区分を並べ、無い区分は1行に）。齊藤なぎさのライブ・イベントに卒業コンサートの会場と大分のイベント。地図にも同じ絞り込み"
     );
     back.click();
     back.click();
