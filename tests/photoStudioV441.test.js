@@ -157,7 +157,7 @@ async function runHomeAndAlbumScreenTests() {
     // 飾る：見本と写真選びは「飾る」の画面
     q("#ps-hub-decorate").click();
     await waitFor(() => q("#ps-pick-photo"), 4000);
-    assertEqual([Boolean(q("#ps-pick-photo")), Boolean(q("#ps-decorate-from-album")), getPhotoStudioUiStateForTest().mode], [true, true, "decorateHome"], "飾る：写真を選ぶ・アルバムから選ぶの入口がある");
+    assertEqual([Boolean(q("#ps-pick-photo")), Boolean(q("#ps-decorate-from-album")), getPhotoStudioUiStateForTest().stack.at(-1)], [true, true, "decorateHome"], "飾る：写真を選ぶ・アルバムから選ぶの入口がある");
     goBackInPhotoStudio({ force: true });
 
     // 写真を入れてからのホーム：数・小さな写真・すぐ再生

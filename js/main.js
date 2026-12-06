@@ -393,7 +393,7 @@ import {
 } from "./newSingleAnnouncement.js";
 // 【2026-12-03新設】聖地巡礼モード（地図・一覧・メンバー別・マイ巡礼・スポットの詳細・巡礼ルート・共有リンク・写真）。
 // 起動時に読むのは小さな入口だけ。データ（約 440KB）と画面のプログラムは、［聖地巡礼］を押したとき・共有リンクで開いたときに読み込む
-import { initSeichiEntry, openSeichiSpotFromOutside, openSeichiMvFromOutside, openSeichiSearchFromOutside, openSeichiNearFromOutside } from "./seichiEntry.js";
+import { initSeichiEntry, loadSeichiModules, openSeichiSpotFromOutside, openSeichiMvFromOutside, openSeichiSearchFromOutside, openSeichiNearFromOutside } from "./seichiEntry.js";
 import { initPhotoStudioEntry } from "./photoStudioEntry.js";
 // 【質問AI R24】フォトスタジオを「入力済み」で開けるかの印（PHOTO_STUDIO_CREATE_READY）を、無くても壊れない形で見るため、名前空間で読む
 import * as photoStudioEntryModule from "./photoStudioEntry.js";
@@ -6711,6 +6711,19 @@ initAppUpdatesPanel({
     { once: true },
   );
 }
+
+// 【v441 photo-ux】引き継ぎ・復旧の画面：写真・動画はコードでは移らないので、2つのバックアップの画面へ（押したときだけ読む）
+document.getElementById("device-transfer-photo-backup")?.addEventListener("click", () => {
+  playClickSound();
+  photoStudioEntryModule.openPhotoStudio("backup").catch(() => {});
+});
+document.getElementById("device-transfer-seichi-backup")?.addEventListener("click", () => {
+  playClickSound();
+  loadSeichiModules()
+    .then(() => import("./seichiPhotoHooks.js"))
+    .then((hooks) => hooks.getSeichiPhotoFeature()?.openBackup?.())
+    .catch(() => {});
+});
 
 initPhotoStudioEntry({
   elements: {

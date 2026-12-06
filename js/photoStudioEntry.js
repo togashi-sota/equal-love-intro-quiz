@@ -59,12 +59,31 @@ export const PHOTO_STUDIO_CREATE_READY = true;
 //   どれも［戻る］で呼んだ画面へ帰る。写真を選ぶまで何も保存しない
 export const PHOTO_STUDIO_ALBUM_LINK_READY = true;
 
+function showLoading() {
+  const { content, title } = context.elements ?? {};
+  if (!content) return;
+  if (title) title.textContent = "推しフォトスタジオ";
+  const box = document.createElement("div");
+  box.className = "ps-loading";
+  box.id = "ps-loading";
+  box.setAttribute("role", "status");
+  const text = document.createElement("p");
+  text.className = "ps-loading-text";
+  text.textContent = "写真の画面を読み込んでいます…";
+  // 骨組み（アルバム・飾る・再生の3つの入口の形）
+  box.append(text, ...["is-tall", "", ""].map((size) => Object.assign(document.createElement("span"), { className: `ps-loading-card ${size}`.trim() })));
+  content.replaceChildren(box);
+  context.navigate("photoStudio");
+}
+
 export async function openPhotoStudio(mode = "top", args = {}) {
   if (!context) return false;
   const from = document.body.dataset.screen || "start";
   // 【v438】先に画面の部品を読み始めてから効果音（初めての効果音は準備に時間がかかる端末があるので、待ち時間を重ねる）
   const loading = loadScreenModule();
   context.playClickSound?.();
+  // 【v441】初めて開くときは、読み終わるまで「読み込んでいます」を出して先に画面を移す（前：真っ白で、押せていないように見えた。初見レビュー）
+  if (!screenModule) showLoading();
   try {
     const module = await loading;
     module.openPhotoStudioScreen(mode, args, { from });

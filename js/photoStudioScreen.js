@@ -24,7 +24,7 @@ import { formatFrameDate, frameById, defaultFrameSettings } from "./photoFrameMo
 // 【v437 総点検】聖地巡礼の写真から飾るとき、場所の名前を入れておくための小さな索引（起動のときに全体検索で読み込み済みのファイル）
 import { SEICHI_SEARCH_SPOTS } from "./data/seichiSearchSummary.js";
 // 【v441】写真のホーム・飾る・楽しむ（小さいので一緒に読む。押した直後に白い画面を出さない）
-import { renderPhotoHome, renderPhotoHomeB, renderDecorateHome, renderPlayHome } from "./photoStudioHome.js";
+import { renderPhotoHome, renderDecorateHome, renderPlayHome } from "./photoStudioHome.js";
 import {
   recommendDesigns,
   initialDesignSettings,
@@ -340,11 +340,7 @@ const stillCurrent = (token) => token === ui.renderToken;
 const CREATE_TITLES = { live: "ライブの思い出を残す", seichi: "聖地巡礼の思い出を残す", goods: "グッズの記録を残す", oshi: "推しメンの写真を残す", matome: "1日の写真をまとめる", free: "写真を選ぶ" };
 
 // ---- いちばん上 ----
-// 【v441】「残す・飾る・楽しむ」のホーム（js/photoStudioHome.js）。試作の比べ：?photoHome=A／B／C／v439（開発用）
-export function photoHomeVariant(search = globalThis.location?.search ?? "") {
-  const value = new URLSearchParams(search).get("photoHome") ?? "";
-  return ["A", "B", "C", "v439"].includes(value) ? value : "A";
-}
+// 【v441】「残す・飾る・楽しむ」のホーム（js/photoStudioHome.js）。案 A・B・C を試作して比べ、A を採用した（比べた記録：C:\EqualLove-ai-lab\v441\photo-ux\NOTES.md）
 // 思い出アルバムの写真・動画（聖地巡礼の写真も。新しい順）
 async function loadAllWorks() {
   const studio = await store();
@@ -392,13 +388,8 @@ function homeApi(token) {
   };
 }
 function renderTop() {
-  const variant = photoHomeVariant();
-  if (variant === "v439") return renderTopV439();
-  if (variant === "C") return renderAlbum({ asHome: true });
-  const token = ui.renderToken;
   prefetchLater();
-  if (variant === "B") renderPhotoHomeB(ui.ctx.elements.content, homeApi(token));
-  else renderPhotoHome(ui.ctx.elements.content, homeApi(token));
+  renderPhotoHome(ui.ctx.elements.content, homeApi(ui.renderToken));
 }
 function renderDecorateHomeMode() {
   prefetchLater();
@@ -406,126 +397,6 @@ function renderDecorateHomeMode() {
 }
 function renderPlayMode(args = {}) {
   renderPlayHome(ui.ctx.elements.content, homeApi(ui.renderToken), args);
-}
-
-// 【試作の比べ用】v439 のいちばん上（?photoHome=v439）
-// 完成例を大きく（横にスワイプ）→ 主な操作は3つだけ → 最近の作品 → そのほか（ストーリー・聖地巡礼の写真・バックアップ）は小さく下に
-function renderTopV439() {
-  const content = ui.ctx.elements.content;
-  const token = ui.renderToken;
-  const recent = h("div", { class: "ps-recent", id: "ps-recent", hidden: true });
-  // 【v440 5章】アルバムが目的の人のための帯（見本の上。見本・加工の説明をスクロールしなくても、アルバム・まとめて追加へ進める）
-  const homeCovers = h("span", { class: "ps-home-album-covers", id: "ps-home-album-covers", "aria-hidden": "true" }, h("span", { class: "ps-main-icon" }, lineIcon(ICONS.book)));
-  // 【v440 uxfix R-13】説明は切れない短い文（小さい画面では2行まで折り返す。「…」で隠さない）
-  const homeCount = h("small", { id: "ps-home-album-count", text: "写真・動画を、ひとつの場所に" });
-  const homeAlbum = h(
-    "div",
-    { class: "ps-home-album", id: "ps-home-album" },
-    h("button", { type: "button", class: "ps-home-album-open", id: "ps-home-album-open", onclick: () => push("album", {}) }, homeCovers, h("span", { class: "ps-home-album-texts" }, h("b", { text: "思い出アルバム" }), homeCount), h("span", { class: "ps-home-album-arrow", "aria-hidden": "true", text: "›" })),
-    pickInput("まとめて追加", { id: "ps-home-add-files", className: "ps-home-album-add", accept: PHOTO_STUDIO_FEATURES.video ? "image/*,video/*" : "image/*", multiple: true, icon: h("span", { class: "ps-home-add-plus", "aria-hidden": "true", text: "＋" }), onFiles: (files) => push("album", { openAdd: true, files }) }),
-  );
-  const showcase = designShowcase({
-    date: today(),
-    oshi: loadOshiProfile(),
-    makeUseButton: (item, frame) =>
-      item.photos.length >= 2
-        ? pickInput("この形で作る", { id: `ps-use-${item.frameId}`, className: "ps-showcase-use", multiple: true, onFiles: (files) => startFromFiles(files, { template: item.frameId, explicit: true }) })
-        : pickInput("この形で作る", { id: `ps-use-${item.frameId}`, className: "ps-showcase-use", onFiles: (files) => startFromFiles(files, { template: item.frameId, explicit: true }) }),
-  });
-  const firstTip =
-    storageGet(FIRST_TIP_KEY) === "1"
-      ? null
-      : h(
-          "p",
-          { class: "ps-first-tip", id: "ps-first-tip" },
-          "写真を選ぶだけで、すぐにかわいく完成します。文字や色は、あとから自由に。",
-          h("button", {
-            type: "button",
-            class: "ps-first-tip-close",
-            "aria-label": "案内を閉じる",
-            text: "×",
-            onclick: (event) => {
-              storageSet(FIRST_TIP_KEY, "1");
-              event.target.closest(".ps-first-tip")?.remove();
-            },
-          }),
-        );
-  put(
-    content,
-    h("p", { class: "ps-lead ps-concept", id: "ps-concept", text: STUDIO_CONCEPT }),
-    homeAlbum,
-    showcase.element,
-    h(
-      "div",
-      { class: "ps-main-actions", id: "ps-main-actions" },
-      // ① 写真・動画を選んで作る（1枚：飾る／2〜4枚：並べる／動画：動くフォトカード）
-      pickInput("写真・動画を選んで作る", {
-        id: "ps-pick-photo",
-        className: "ps-main ps-main--primary",
-        accept: PHOTO_STUDIO_FEATURES.video ? "image/*,video/*" : "image/*",
-        multiple: true,
-        icon: h("span", { class: "ps-main-icon" }, lineIcon(ICONS.images)),
-        sub: "1枚でも、2〜4枚を並べても",
-        onFiles: (files) => startFromFiles(files),
-      }),
-      // 【v440 uxfix R-13】思い出アルバムの入口は上の帯の1つだけにした（前は同じ画面にもう1つ［思い出アルバム］があり、同じ所へ行っていた）
-      h(
-        "div",
-        { class: "ps-main-row ps-main-row--single" },
-        // ② 写真を撮る（端末のカメラ。撮った写真はアプリの外へ送らない）
-        pickInput("写真を撮る", { id: "ps-take-photo", className: "ps-main ps-main--sub", capture: "environment", icon: h("span", { class: "ps-main-icon" }, lineIcon(ICONS.photo)), onFiles: (files) => startFromFiles(files) }),
-      ),
-    ),
-    // 初めての案内は主な3つのボタンの下（ボタンが iPhone の1画面に入るように）
-    firstTip,
-    recent,
-    h(
-      "div",
-      { class: "ps-top-more", id: "ps-top-more" },
-      PHOTO_STUDIO_FEATURES.story ? h("button", { type: "button", class: "ps-text-button", id: "ps-open-stories", onclick: () => push("stories", {}) }, lineIcon(ICONS.star), "推し活ストーリー") : null,
-      hasSeichiPhotos() ? h("button", { type: "button", class: "ps-text-button", id: "ps-open-seichi-pick", onclick: () => push("seichiPick", {}) }, lineIcon(ICONS.photo), "聖地巡礼で撮った写真") : null,
-      h("button", { type: "button", class: "ps-text-button", id: "ps-open-backup", onclick: () => push("backup", {}) }, lineIcon(ICONS.download), "バックアップ"),
-    ),
-    aboutStudio(),
-  );
-  // 【v438】トップを出したあと、写真を選んだとき・アルバムを開いたときに使う部品を先に読んでおく
-  prefetchLater();
-  // 自分の作品があれば「最近の作品」・アルバムの表紙
-  store()
-    .then((studio) => studio.listWorks())
-    .then(async (works) => {
-      if (!stillCurrent(token)) return;
-      const studioShown = PHOTO_STUDIO_FEATURES.video ? works : works.filter((work) => work.kind !== "video");
-      const seichiShown = hasSeichiPhotos() ? await listSeichiAlbumWorks(await store()).catch(() => []) : [];
-      if (!stillCurrent(token)) return;
-      const shown = [...studioShown, ...seichiShown].sort((a, b) => b.createdAt - a.createdAt);
-      // 【v440】帯：新しい写真・動画を3枚まで小さく・件数
-      if (shown.length > 0) {
-        const videos = shown.filter((work) => work.kind === "video").length;
-        homeCount.textContent = `写真 ${shown.length - videos}${PHOTO_STUDIO_FEATURES.video ? `・動画 ${videos}` : ""}`;
-        homeCovers.replaceChildren(...shown.slice(0, 3).map((work) => h("img", { src: objectUrl(work.thumb), alt: "" })));
-        homeCovers.dataset.count = String(Math.min(3, shown.length));
-      }
-      if (studioShown.length > 0) {
-        recent.hidden = false;
-        recent.replaceChildren(
-          h("p", { class: "pfe-step-label", text: "最近の作品" }),
-          h(
-            "div",
-            { class: "ps-recent-strip", id: "ps-recent-strip" },
-            studioShown.slice(0, 8).map((work) =>
-              h(
-                "button",
-                { type: "button", class: "ps-recent-item", dataset: { workId: work.workId }, "aria-label": work.title || work.eventName || "作品", onclick: () => push("work", { workId: work.workId }) },
-                h("img", { src: objectUrl(work.thumb), alt: "", loading: "lazy" }),
-                work.kind === "video" ? h("span", { class: "ps-video-badge", text: "▶" }) : null,
-              ),
-            ),
-          ),
-        );
-      }
-    })
-    .catch(() => {});
 }
 
 // 写真・動画を選ぶボタン（<label> の中に見えない <input type="file">）。id は input に付ける（テスト・押した数の数え方で使う）
@@ -1366,16 +1237,6 @@ async function renderAlbum(args = {}) {
     return;
   }
   const { renderAlbumView } = await loadAlbumModule();
-  // 【試作・案C】アルバムがそのままホーム：上に小さく［飾る］［再生］［そのほか］
-  if (args.asHome) {
-    api.homeBar = h(
-      "div",
-      { class: "ps-homec-bar", id: "ps-homec-bar" },
-      h("button", { type: "button", class: "ps-tool-button", id: "ps-hub-decorate", onclick: () => push("decorateHome", {}) }, lineIcon(ICONS.heart), h("span", { text: "写真を飾る" })),
-      h("button", { type: "button", class: "ps-tool-button", id: "ps-hub-play-open", onclick: () => push("play", {}) }, lineIcon("M8 5.5v13l10.5-6.5Z"), h("span", { text: "再生" })),
-      h("button", { type: "button", class: "ps-tool-button", id: "ps-open-backup", onclick: () => push("backup", {}) }, lineIcon(ICONS.download), h("span", { text: "バックアップ" })),
-    );
-  }
   if (stillCurrent(token)) await renderAlbumView(ui.ctx.elements.content, api, args);
 }
 

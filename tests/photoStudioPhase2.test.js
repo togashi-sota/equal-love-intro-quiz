@@ -312,7 +312,7 @@ async function runVideoTests() {
   const store = createPhotoStudioStore(backend);
   let listener = null;
   initPhotoStudioScreen({ elements, store, navigate: (name) => listener?.(name), onScreenChange: (fn) => (listener = fn) });
-  openPhotoStudioScreen("top", {}, { from: "start" });
+  openPhotoStudioScreen("decorateHome", {}, { from: "start" }); // 【v441】［写真・動画を選んで飾る］は「飾る」の画面
   // 【v437】動画は［写真・動画を選んで作る］から選ぶ（動画を選べるかは設定で決まる）
   assertEqual(elements.content.querySelector("#ps-pick-photo").getAttribute("accept").includes("video/") === PHOTO_STUDIO_FEATURES.video, true, "動画の画面：動画を選べるかは設定（js/photoStudioFeatures.js）で出す・隠す");
   const file = new File([blob], "live.webm", { type: blob.type });

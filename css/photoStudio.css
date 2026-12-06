@@ -3136,6 +3136,7 @@ body.has-mini-player .ps-select-bar {
   color: var(--ps-sub, #7a5a6e);
 }
 .ps-home-lead b {
+  display: inline-block;
   color: #b0346d;
 }
 .ps-hub {
@@ -3364,73 +3365,6 @@ body.has-mini-player .ps-select-bar {
   height: 17px;
   color: var(--ps-strong, #c2255c);
 }
-/* 試作の案B：アルバムが主役 */
-.ps-homeb-album {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.ps-homeb-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.ps-homeb-title {
-  flex: 1 1 auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-  min-width: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.ps-homeb-title b {
-  font-size: 1.1rem;
-  font-weight: 900;
-}
-.ps-homeb-add {
-  flex: none;
-}
-.ps-homeb-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 3px;
-}
-.ps-homeb-more {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: rgba(30, 10, 30, 0.45);
-  color: #fff;
-  font-size: 1.1rem;
-  font-weight: 900;
-}
-.ps-homeb-empty {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 26px 14px;
-  border: 1.5px dashed var(--ps-line, #f2c6d9);
-  border-radius: 14px;
-  color: var(--ps-sub, #7a5a6e);
-  font-size: 0.84rem;
-  line-height: 1.6;
-  text-align: center;
-}
-/* 試作の案C：アルバムがそのままホーム */
-.ps-homec-bar {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
 /* ---- 楽しむ（再生） ---- */
 .ps-play-list {
   display: flex;
@@ -3652,10 +3586,31 @@ body.has-mini-player .ps-select-bar {
   width: 34px;
   height: 34px;
 }
-.ps-album-card--new .ps-album-card-cover {
+.ps-album-new-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
   border: 1.5px dashed #ffb3cf;
+  border-radius: 14px;
   background: #fff;
-  font-size: 2rem;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ps-album-new-row .ps-album-add-plus {
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: #ff4f96;
+}
+.ps-album-new-row small {
+  margin-left: auto;
+  font-size: 0.74rem;
+  color: var(--ps-sub, #7a5a6e);
 }
 .ps-album-card-name {
   margin-top: 4px;
@@ -3715,6 +3670,10 @@ body.has-mini-player .ps-select-bar {
   font-weight: 900;
   cursor: pointer;
 }
+#ps-select-all {
+  flex: none;
+  white-space: nowrap;
+}
 .ps-select-head .ps-select-count {
   flex: 1 1 auto;
   min-width: 0;
@@ -3749,6 +3708,10 @@ body.has-mini-player .ps-select-bar {
   line-height: 1.2;
   text-align: center;
   cursor: pointer;
+}
+.ps-select-action > span {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .ps-select-action .ps-icon {
   width: 22px;
@@ -3899,4 +3862,40 @@ body.has-mini-player .ps-select-bar {
 }
 body.has-mini-player #ps-select-sheet-slot:not(:empty) {
   bottom: calc(138px + env(safe-area-inset-bottom, 0px));
+}
+/* 作ったばかりのアルバムに入れる（選ぶ帯の代わりに大きなボタン1つ） */
+.ps-select-fill {
+  flex: 1 1 auto;
+  min-height: 48px;
+  white-space: normal;
+}
+/* 初めて開くときの「読み込んでいます」（js/photoStudioEntry.js） */
+.ps-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ps-loading-text {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--ps-sub, #7a5a6e);
+}
+.ps-loading-card {
+  display: block;
+  height: 72px;
+  border-radius: 18px;
+  background: linear-gradient(90deg, #fbe8f0 0%, #fff4f8 50%, #fbe8f0 100%);
+  background-size: 200% 100%;
+  animation: ps-loading-shine 1.2s ease-in-out infinite;
+}
+.ps-loading-card.is-tall {
+  height: 190px;
+}
+@keyframes ps-loading-shine {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-loading-card { animation: none; }
 }

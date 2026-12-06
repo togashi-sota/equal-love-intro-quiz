@@ -237,7 +237,7 @@ async function runSaveFlowTests() {
     assertEqual(q(".ps-work-tile.is-new")?.dataset.workId, workId, "戻るとアルバム（保存した作品に印）");
     while (getPhotoStudioUiStateForTest().stack.length > 0) goBackInPhotoStudio({ force: true });
     // 失敗したら「保存しました」と出さない → もう一度で保存できる（作っていた作品はそのまま）
-    openPhotoStudioScreen("top", {}, { from: "start" });
+    openPhotoStudioScreen("decorateHome", {}, { from: "start" }); // 【v441】［写真・動画を選んで飾る］は「飾る」の画面
     pickFiles(q("#ps-pick-photo"), [new File([await imageBlob(640, 480, "#00aa66")], "b.jpg", { type: "image/jpeg" })]);
     await waitFor(() => q("#ps-editor-canvas"));
     const before = (await store.listWorks()).length;
