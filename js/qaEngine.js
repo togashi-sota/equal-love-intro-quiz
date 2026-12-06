@@ -98,6 +98,7 @@ import { answerStatusQuestion, readStatusAsk, statusLeadForRefs } from "./qaStat
 import { answerSeichiQuestion, resolvePlacePointer } from "./qaSeichiAsk.js";
 // 【2026-12-06 v439】言い換えを標準の言い方に直して聞き直す（見つけられなかったときだけ）
 import { answerWithParaphraseRetry } from "./qaParaphrase.js";
+import { answerWithContextCarry } from "./qaContextCarry.js";
 import { answerMemberCommon, answerMemberGroups } from "./qaMemberCommon.js";
 import { answerMemberSetQuestion, answerJointRecords } from "./qaMemberSets.js";
 import { findClausePivots, resolveClauseChain, askedKindOfPivots, providesKind } from "./qaClauseChain.js";
@@ -4905,7 +4906,11 @@ export function tidyDoubleQuotes(value) {
 
 // 【2026-12-06 v439】外から呼ぶ入口：見つけられなかったときだけ、言い換えを標準の言い方に直して1回だけ聞き直す（js/qaParaphrase.js）。
 // 中の聞き直し（話題の切り替え・言い直し・続きの質問など）は answerQuestionCore を直接呼ぶ（言い換えの聞き直しを重ねない）
+// 【2026-12-07 v441】その外側で、会話の続きの指す言葉・省略を前の答えの名前に置きかえて1回だけ聞き直す（js/qaContextCarry.js）
 export function answerQuestion(text, options = {}) {
+  return answerWithContextCarry(answerWithParaphrase, text, options);
+}
+function answerWithParaphrase(text, options = {}) {
   return answerWithParaphraseRetry(answerQuestionCore, text, options);
 }
 
