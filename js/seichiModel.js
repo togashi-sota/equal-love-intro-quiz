@@ -24,7 +24,7 @@ import {
   isYoutubeVideoUrl,
 } from "./seichiSchema.js";
 // 【v437 海外】海外の場所（国内と同じデータ・同じ画面に入る。CONTRACTS D）
-import { isOverseasSpot, isWideAreaSpot, countryNameOf, countryOf, overseasSearchTerms, SEICHI_PLACE_LEVEL_LABELS } from "./seichiOverseas.js";
+import { isOverseasSpot, isWideAreaSpot, countryNameOf, countryOf, overseasSearchTerms, isInsideBounds, SEICHI_COUNTRIES, SEICHI_DOMESTIC_COUNTRY, SEICHI_PLACE_LEVEL_LABELS } from "./seichiOverseas.js";
 
 export { distanceMeters };
 
@@ -945,12 +945,19 @@ export const NEAR_DISTANCE_CHOICES_KM = [0, 1, 5, 10, 30, 100]; // 0 ＝ 指定�
 
 // base：{ lat, lng }（現在地、または選んだ登録済みの場所）。戻り値：{ items: [{ entry, distance }], matched, notLocated, noVisit }
 //   matched：条件に合った場所の数（距離の範囲の前）／notLocated：位置が分からない・広い範囲だけで一覧に入れなかった数／noVisit：訪問をおすすめしないので入れなかった数
+// 【v439】戻り値に足したもの：
+//   baseCountry … 基準の場所がある国（"JP"・"KR" など。分からなければ null）。nearBaseCountry の結果
+//   wideNearby  … 基準の国の「広い範囲の情報」（島・都市・国までしか分からない海外の場所）。距離は付けない。
+//                 【なぜ】ソウル・セブにいる人の一覧で、明洞・セブ島などが「位置が分からない」として数だけになり、
+//                 次が 500km 先の日本の場所だった（v438 の点検）。架空の距離は付けず、「この国の、位置が細かく分からない場所」として別に出す
+//   nearestDistance … いちばん近い場所までの直線距離（m。一覧が空なら null）。遠いときの一言に使う
 export function buildNearList(index, base, { filters = DEFAULT_SEICHI_FILTERS, state = null, maxKm = 0, visitOkOnly = false } = {}) {
-  const empty = { items: [], matched: 0, notLocated: 0, noVisit: 0 };
+  const empty = { items: [], matched: 0, notLocated: 0, noVisit: 0, wideNearby: [], baseCountry: null, nearestDistance: null };
   if (!index || !base || !Number.isFinite(base.lat) || !Number.isFinite(base.lng)) return empty;
   const matched = filterSeichiEntries(index, { ...filters, sort: "north" }, state, null);
-  const result = { items: [], matched: matched.length, notLocated: 0, noVisit: 0 };
+  const result = { items: [], matched: matched.length, notLocated: 0, noVisit: 0, wideNearby: [], baseCountry: null, nearestDistance: null };
   const limit = Number(maxKm) > 0 ? Number(maxKm) * 1000 : Infinity;
+  const wide = [];
   matched.forEach((entry) => {
     if (entry.spot.visit === "no-visit") {
       result.noVisit += 1;
@@ -958,6 +965,7 @@ export function buildNearList(index, base, { filters = DEFAULT_SEICHI_FILTERS, s
     }
     if (!entry.located) {
       result.notLocated += 1;
+      if (entry.overseas && entry.wideArea && (!visitOkOnly || entry.spot.visit === "ok")) wide.push(entry);
       return;
     }
     if (visitOkOnly && entry.spot.visit !== "ok") return;
@@ -966,7 +974,39 @@ export function buildNearList(index, base, { filters = DEFAULT_SEICHI_FILTERS, s
     result.items.push({ entry, distance });
   });
   result.items.sort((a, b) => a.distance - b.distance || a.entry.spot.name.localeCompare(b.entry.spot.name, "ja"));
+  result.nearestDistance = result.items[0]?.distance ?? null;
+  // 国は、距離の範囲で絞る前の場所でも決める（「5km 以内」にしても、いる国は同じ）
+  result.baseCountry = nearBaseCountry(index, base);
+  if (result.baseCountry && result.baseCountry !== SEICHI_DOMESTIC_COUNTRY) {
+    result.wideNearby = wide.filter((entry) => entry.country === result.baseCountry).sort((a, b) => WIDE_LEVEL_ORDER.indexOf(a.spot.placeLevel) - WIDE_LEVEL_ORDER.indexOf(b.spot.placeLevel) || a.spot.name.localeCompare(b.spot.name, "ja"));
+  }
   return result;
+}
+
+// 広い範囲の情報の並び：狭い範囲（島・都市）から、国まで（「韓国のどこか」は最後）
+const WIDE_LEVEL_ORDER = ["island", "city", "region", "country"];
+// いちばん近い登録済みの場所が、この距離より近ければ、その場所の国にいるとみなす
+export const NEAR_COUNTRY_BY_SPOT_METERS = 300 * 1000;
+
+// 基準の場所（現在地など）がある国を、端末の中だけで決める（外の地名検索サービスは使わない）。
+//   1. 300km 以内に位置の分かる場所があれば、いちばん近い場所の国（日本の場所なら "JP"）
+//   2. 無ければ、国の表（js/seichiOverseas.js の SEICHI_COUNTRIES）の範囲に入る国のうち、いちばん狭い範囲の国
+//      （国の範囲は四角なので重なる：ソウルは韓国と中国の両方に入る → 狭い韓国）
+//   3. どれにも入らなければ null
+export function nearBaseCountry(index, base) {
+  if (!base || !Number.isFinite(base.lat) || !Number.isFinite(base.lng)) return null;
+  let nearest = null;
+  (index?.entries ?? []).forEach((entry) => {
+    if (!entry.located) return;
+    const distance = distanceMeters(base, entry.spot);
+    if (!nearest || distance < nearest.distance) nearest = { entry, distance };
+  });
+  if (nearest && nearest.distance <= NEAR_COUNTRY_BY_SPOT_METERS) return nearest.entry.country ?? SEICHI_DOMESTIC_COUNTRY;
+  const area = ([[south, west], [north, east]]) => (north - south) * (east - west);
+  const inside = SEICHI_COUNTRIES.map((country) => ({ country, boxes: [country.bounds, ...(country.extraBounds ?? [])].filter((box) => isInsideBounds(base.lat, base.lng, box)) }))
+    .filter((item) => item.boxes.length > 0)
+    .sort((a, b) => Math.min(...a.boxes.map(area)) - Math.min(...b.boxes.map(area)));
+  return inside[0]?.country.code ?? null;
 }
 
 // 近くの聖地の「基準の場所」を、登録済みの場所の名前・住所・都道府県から探す（位置情報を使えないときの代わり）。

@@ -71,6 +71,27 @@ function buildResultHeader(header, entry) {
   header.appendChild(textBlock);
 }
 
+// 【v439 N-5】機能・設定・遊び方（押すとその画面が開くもの）は、［この機能を開く］を見出しのすぐ下に出す（開かなくても押せる）。
+//   前は見出しを押して説明を開き、もう1回［この機能を開く］を押す（2回）で、初めての人には見出しを押すと開くように見えなかった。
+//   説明は今までどおり見出しを押すと読める（説明と開くボタンが同時に見える）。メンバー・曲・聖地の場所などの結果は今までどおり
+function isQuickOpenEntry(entry) {
+  return entry.action?.target?.kind === "feature";
+}
+
+function buildQuickOpen(entry) {
+  if (!isQuickOpenEntry(entry)) return null;
+  const row = document.createElement("div");
+  row.className = "search-result-quick";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "search-result-action search-result-quick-open";
+  button.textContent = `${entry.action.label} →`;
+  button.setAttribute("aria-label", `${entry.title}：${entry.action.label}`);
+  button.addEventListener("click", () => onOpenTarget?.(entry.action.target));
+  row.appendChild(button);
+  return row;
+}
+
 function buildResultBody(body, entry) {
   entry.lines.forEach((line) => {
     const paragraph = document.createElement("p");
@@ -79,7 +100,7 @@ function buildResultBody(body, entry) {
     body.appendChild(paragraph);
   });
   if (entry.links.length > 0) body.appendChild(buildExternalLinkRow(entry.links));
-  if (entry.action) {
+  if (entry.action && !isQuickOpenEntry(entry)) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "search-result-action";
@@ -144,6 +165,7 @@ function render() {
         expandedKeys: state.expandedKeys,
         buildHeader: (header) => buildResultHeader(header, entry),
         buildBody: (body) => buildResultBody(body, entry),
+        buildQuick: () => buildQuickOpen(entry),
       })
     );
   });

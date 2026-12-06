@@ -179,14 +179,26 @@ export const HOME_NAV_SECTIONS = [
 ];
 
 // 今いる分類：目次のすぐ下（line）を通り過ぎた最後のカード。ページの一番下まで来たら最後のカード
-export function pickCurrentNavIndex(cardTops, line, atBottom) {
+// 【v439 I-17】visibleTop（目次の下端。画面の中の位置）を渡したときは、次の決まり（line は見えている所の真ん中より少し下＝55%）：
+//   1. 見えている所の上半分（visibleTop〜line）に、カードの見出し（上端）があれば、そのうちいちばん上のカード
+//      （目次で［フォト］を押して見出しが目次のすぐ下に来たとき、下の短いカードに先に移らない）
+//   2. 無ければ、line を通り過ぎた最後のカード（そのカードが見えている所の真ん中を占めている）
+//   【なぜ】v438 までは画面の上から3割の線だけで決めていたので、聖地巡礼のカードが画面の真ん中に来ても「楽曲」のまま
+//   （見えているのは聖地巡礼なのに、チップが遅れて追いつく）。真ん中に変え、見出しが見えているカードを優先した
+export function pickCurrentNavIndex(cardTops, line, atBottom, visibleTop = null) {
   if (atBottom) return cardTops.length - 1;
+  if (typeof visibleTop === "number") {
+    const headingIndex = cardTops.findIndex((top) => typeof top === "number" && top >= visibleTop - HEADING_SLACK_PX && top <= line);
+    if (headingIndex >= 0) return headingIndex;
+  }
   let index = 0;
   cardTops.forEach((top, i) => {
     if (typeof top === "number" && top <= line) index = i;
   });
   return index;
 }
+// 見出しが目次に少し隠れても「見えている」とみなす幅（目次で押したときの位置のずれ・小さな指の動き）
+const HEADING_SLACK_PX = 12;
 
 // ---- 入口ボタンの行き先（data-home-action の値 → 何をするか） ----
 // type：
@@ -552,10 +564,15 @@ export function markCurrentHomeSection() {
   if (!nav || navButtons.length === 0) return;
   // 【v438 I-17】カードの見出しが目次のすぐ下に来たら、その分類にする（画面の上から3割の線。前は目次の下 24px で、
   // 見出しが見えているのに1つ前の分類のままになることがあった）
-  const line = Math.max(stickyTopOf(nav) + nav.offsetHeight + 24, Math.round((window.innerHeight || 0) * 0.3));
+  // 【v439 I-17】まだ遅れて見えた（聖地巡礼が画面の真ん中でも「楽曲」）。見えている所（目次の下〜画面の下）の真ん中の線にし、
+  // 上半分に見出しがあるカードを優先する（pickCurrentNavIndex の説明）
+  const visibleTop = stickyTopOf(nav) + nav.offsetHeight;
+  const viewHeight = window.innerHeight || 0;
+  // 真ん中ちょうどに見出しがあるときも、そのカードにする（少しだけ下＝55%）
+  const line = Math.max(visibleTop + 24, Math.round(visibleTop + (viewHeight - visibleTop) * 0.55));
   const tops = HOME_NAV_SECTIONS.map((section) => document.getElementById(section.card)?.getBoundingClientRect().top ?? null);
   const atBottom = Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight - 2;
-  const index = navPinnedIndex ?? pickCurrentNavIndex(tops, line, atBottom && window.scrollY > 0);
+  const index = navPinnedIndex ?? pickCurrentNavIndex(tops, line, atBottom && window.scrollY > 0, visibleTop);
   navButtons.forEach((button, i) => {
     if (i === index) button.setAttribute("aria-current", "true");
     else button.removeAttribute("aria-current");
@@ -589,13 +606,31 @@ function initCategoryNav() {
     () => {
       if (scrollTicking) return;
       scrollTicking = true;
-      requestAnimationFrame(() => {
+      // 【v439 I-17】描画の合図（requestAnimationFrame）が遅れる・来ない環境（省電力・WebKit の一部）でも止まらないよう、
+      //   120ms たっても来なければ先に決める（どちらか早いほう1回だけ）
+      let done = false;
+      const run = () => {
+        if (done) return;
+        done = true;
         scrollTicking = false;
         markCurrentHomeSection();
-      });
+      };
+      requestAnimationFrame(run);
+      setTimeout(run, 120);
     },
     { passive: true },
   );
+  // 【v439 I-17】スクロールの終わり（scrollend のある端末）と、カードが画面に出入りしたとき（IntersectionObserver）にも決め直す。
+  //   scroll の知らせがまとめて遅れて届く端末（慣性のスクロールの終わり・WebKit）でも、止まった位置の分類になるように。
+  //   rootMargin で目次の下〜画面の真ん中あたりを見る（上・下の端を少し内側へ）。判定そのものは markCurrentHomeSection で1か所
+  window.addEventListener("scrollend", () => markCurrentHomeSection(), { passive: true });
+  if (typeof IntersectionObserver === "function") {
+    const observer = new IntersectionObserver(() => markCurrentHomeSection(), { rootMargin: "-50px 0px -40% 0px", threshold: [0, 0.25, 0.5, 0.75, 1] });
+    HOME_NAV_SECTIONS.forEach((section) => {
+      const card = document.getElementById(section.card);
+      if (card) observer.observe(card);
+    });
+  }
 }
 
 // ---- 入口ボタン ----

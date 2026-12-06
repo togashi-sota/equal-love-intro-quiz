@@ -21311,6 +21311,21 @@ button.search-mode-tab:active {
   color: #2c6ea8;
 }
 
+/* 【v439 N-5】機能の結果：見出しのすぐ下の［この機能を開く］（開かなくても押せる） */
+.search-result-quick {
+  padding: 0 12px 10px;
+}
+.search-result-quick .search-result-quick-open {
+  display: inline-block;
+  width: auto;
+  min-height: 44px;
+  margin-top: 0;
+  padding: 8px 16px;
+  border: 1.5px solid var(--color-primary);
+  background: var(--color-surface);
+  color: var(--color-primary-dark);
+}
+
 .search-more-button {
   display: block;
   width: 100%;

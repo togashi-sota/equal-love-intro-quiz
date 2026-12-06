@@ -231,6 +231,7 @@
     import { runSeichiV438Tests } from "./tests/seichiV438.test.js";
     import { runMergeLeftoversTests } from "./tests/mergeLeftovers.test.js"; // 【v438】統合（マージ）の跡が残っていない（衝突の印・CSS の括弧）
     import { runSeichiUxFix438Tests } from "./tests/seichiUxFix438.test.js"; // 【v438】聖地巡礼の UX の直し（第三者 UX レビューの I-01 など）
+    import { runSeichiV439Tests } from "./tests/seichiV439.test.js"; // 【v439】聖地：海外の検索・近くの聖地（海外・移動）・I-17 目次・N-5 検索の機能
     import { runSeichiPhotoSourcesTests } from "./tests/seichiPhotoSources.test.js"; // 【v438】場所の写真 第4回の検証：当時と今の2枚組・元のページの点検の判定
     // 【2026-12-03新設】推しフォトスタジオ・写真フレーム（共通の部品・保存・画面・聖地巡礼からの入口）
     import { runPhotoStudioTests } from "./tests/photoStudio.test.js";
@@ -762,6 +763,7 @@
     await runSeichiV438Tests();
     await runSeichiPhotoSourcesTests();
     await runSeichiUxFix438Tests();
+    await runSeichiV439Tests();
     await runMergeLeftoversTests();
     const { passCount, failCount, failedDetails } = printSummary();
 
