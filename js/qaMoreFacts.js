@@ -413,15 +413,10 @@ function answerNextBirthdayDays(parsed, raw, today) {
 // 「とくべチュのストリーミングって何回までいった？」：日本レコード協会のストリーミング認定（曲のデータの記録）
 function answerStreamingRecord(parsed, raw) {
   if (!/ストリーミング|再生(回数|数)|配信の(認定|記録)/.test(raw) || parsed.songIds.length !== 1) return null;
-  // 【R28】記録の種類を分ける：riaj_streaming（日本レコード協会の認定・level と yearMonth）と streaming_total（オリコンの累計の節目・milestone と plays）。
-  //   前は両方を認定の形で並べ、streaming_total の行が「undefined（undefined）」になっていた
-  const records = SONG_RECORDS.filter((row) => row.songId === parsed.songIds[0] && row.kind === "riaj_streaming" && row.level);
-  const totals = SONG_RECORDS.filter((row) => row.songId === parsed.songIds[0] && row.kind === "streaming_total" && row.milestone);
+  const records = SONG_RECORDS.filter((row) => row.songId === parsed.songIds[0] && /streaming/.test(row.kind ?? ""));
   const title = SONGS.find((song) => song.id === parsed.songIds[0])?.title;
-  if (!records.length && !totals.length) return make("notFound", "streamingRecord", { reason: "noData", text: `「${title}」のストリーミングの認定の記録は、アプリに登録されていません（再生回数そのものは登録していません）。` });
-  const totalText = totals.length ? `オリコンの週間ストリーミングランキングの累計で${totals.map((row) => `${row.milestone}${row.plays ? `（${row.plays.toLocaleString("ja-JP")}回・${row.chart ?? ""}）` : ""}`).join("・")}を記録しています。` : "";
-  if (!records.length) return make("answer", "streamingRecord", { text: `「${title}」のストリーミングは、${totalText}`, evidence: [source("CD売上・チャート記録（オリコンのストリーミング累計）")] });
-  return make("answer", "streamingRecord", { text: `「${title}」のストリーミングは、日本レコード協会の認定で${records.map((row) => `${row.level}（${row.yearMonth}）`).join("・")}です（再生回数そのものではなく、認定の段階）。${totalText}`, evidence: [source("CD売上・チャート記録（日本レコード協会の認定）")] });
+  if (!records.length) return make("notFound", "streamingRecord", { reason: "noData", text: `「${title}」のストリーミングの認定の記録は、アプリに登録されていません（再生回数そのものは登録していません）。` });
+  return make("answer", "streamingRecord", { text: `「${title}」のストリーミングは、日本レコード協会の認定で${records.map((row) => `${row.level}（${row.yearMonth}）`).join("・")}です（再生回数そのものではなく、認定の段階）。`, evidence: [source("CD売上・チャート記録（日本レコード協会の認定）")] });
 }
 
 // 「ナツマトペのカップリングって何が入ってる？」：そのシングルの、表題曲ではない曲

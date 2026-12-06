@@ -104,9 +104,6 @@ import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList, a
 import { hasSongRelationPhrase } from "./qaSongFilter.js";
 import { answerListOperation } from "./qaListOps.js";
 import { nextExprChain, readRebuildRequest, readSingularPointerOnList, readFragmentCompletion, resolveInlineCorrection } from "./qaExprChain.js";
-// 【R28】答える前に、答えが質問の条件を使ったかを確かめる
-import { holdUnusedCondition } from "./qaVerify.js";
-import { answerByFormula, answerFormulaFollowUp } from "./qaFormula.js";
 
 export const QA_STATUS = Object.freeze({ ANSWER: "answer", CANDIDATES: "candidates", NOT_FOUND: "notFound", REFUSE: "refuse", UNKNOWN: "unknown" });
 export const QA_NOT_FOUND_TEXT = "現在登録されている情報では確認できません。";
@@ -4899,43 +4896,15 @@ function statusQuestionText(rawText, conversation) {
   return `${raw.slice(0, pointer.index)}${pointer[3] ?? ""}${replaced}${raw.slice(pointer.index + pointer[0].length)}`;
 }
 
-// 【R28】答える前に、答えが質問の条件を使ったかを確かめる（js/qaVerify.js）。中で呼び直す答え（言い直し・話題の切り替え など）では確かめず、いちばん外の答えだけを確かめる
-let answerDepth = 0;
 // 【v438 I-19】「「曲名」」→「曲名」（中にかぎかっこが無いときだけ。文字列でなければそのまま）
 export function tidyDoubleQuotes(value) {
   return typeof value === "string" ? value.replace(/「「([^「」]+)」」/g, "「$1」") : value;
 }
 
 export function answerQuestion(text, options = {}) {
-  answerDepth += 1;
-  let answer;
-  try {
-    answer = answerQuestionCore(text, options);
-  } finally {
-    answerDepth -= 1;
-  }
-  if (answerDepth > 0 || options.skipConditionCheck) return answer;
-  return holdUnusedCondition(text, answer) ?? answer;
-}
-
-function answerQuestionCore(text, options = {}) {
   const started = typeof performance !== "undefined" ? performance.now() : Date.now();
   const today = options.today ?? getTodayInJapan();
   const conversation = options.conversation ?? null;
-  // 【R29】いちばん外の質問を、まず式（目的・対象・条件・期間）に読む（js/qaFormula.js）。読めて答えが出たら、文を分ける・言い直す などの前の処理はせず、
-  // その答えを使う（会話の記録は今までと同じ流れで残す）。読めなければ今までどおり
-  // 前のターンを式で答えたときだけ、その式を使い直せる（R29。js/qaFormula.js の answerFormulaFollowUp）
-  const previousProgram = answerDepth === 1 && conversation ? conversation.formulaProgram ?? null : null;
-  if (answerDepth === 1 && conversation) conversation.formulaProgram = null;
-  if (answerDepth === 1 && !options.noFormula && !options.bind && !options.formulaAnswer && !(conversation?.pendingCandidates ?? []).length) {
-    try {
-      const parsedForFormula = parseQuestion(canonicalizeQuestion(text) ?? text);
-      const formula = answerByFormula(parsedForFormula, { today, conversation, raw: String(text ?? "") }) ?? (previousProgram ? answerFormulaFollowUp(parsedForFormula, previousProgram, { today, raw: String(text ?? "") }) : null);
-      if (formula) options = { ...options, formulaAnswer: formula, noTopicShift: true, noInlineCorrection: true, noBareOrdinal: true, noHomePref: true, noDescriptor: true, noDiscourseLead: true, noSidePointer: true, noPositionPointer: true, noChain: true, noFragment: true, noSortSplit: true };
-    } catch (error) {
-      // 式の部品の失敗は、今までの答え方に任せる（答えは止めない）
-    }
-  }
   // 【R22】話題の切り替え（「話を変えて」「さっきの話はなし」「別の質問だけど」）：前の人・曲・一覧を引き継がずに1問として答える。
   // 会話の記録（dialog の turns）は残す（「さっきの〜」で前の話題に戻れるように）。残りに「その・それ」があれば言い方だけ外す
   if (conversation && !options.noTopicShift) {
@@ -5191,17 +5160,6 @@ function answerQuestionCore(text, options = {}) {
     // 【R21】会話の状態で、指す言い方を具体的な名前に置きかえる（並びの位置「最初に挙げた方の〜」・言い直し「やっぱり1日目にして」）。
     // 置きかえた質問は、1問として今の仕組みで答える。確かめた候補への返事のときは使わない（返事の読み方に任せる）
     let framedRoute = null;
-    // 【R29】式で答えた質問（いちばん外で読んだ答え。js/qaFormula.js）
-    if (options.formulaAnswer) {
-      const formula = options.formulaAnswer;
-      answer = result(QA_STATUS.ANSWER, formula.answer.intent, formula.answer);
-      framedRoute = `formula:${formula.shape}`;
-      if (conversation) {
-        conversation.formulaLast = formula.answer.formulaResult;
-        conversation.formulaProgram = formula.program ?? null;
-      }
-      if (formula.answer.contextNote) contextNote = formula.answer.contextNote;
-    }
     // 【R22】答えが決まらなかった質問（「MV の監督は？」）のあとの「その人」「その曲」：前の話題の人・曲で推測して続けない
     const unresolved = conversation && !options.noDialogFrame ? readUnresolvedPointer(original.raw, conversation) : null;
     if (unresolved) {

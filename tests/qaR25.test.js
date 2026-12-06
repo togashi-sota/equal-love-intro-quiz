@@ -116,8 +116,7 @@ function runClauseChainTests() {
   const venue = askOne("佐々木舞香が表題曲で初めてセンターに立った年、アニバーサリーコンサートの会場はどこだった？");
   assertEqual(venue.text.includes(fifth.venues[0].name), true, "R25 節：年の節 → その年の周年コンサートの会場");
   const born = askOne("国立競技場ライブ1日目の一番最後の曲でセンターだった人って、どこの出身？");
-  // R29 から、この節の質問は式（js/qaFormula.js：公演→最後の曲→センター→出身）でも答える
-  assertEqual([/^(clauseChain|formula:)/.test(born.trace?.route ?? ""), /出身/.test(born.text)], [true, true], "R25 節：曲の節 → 人の節 → 出身");
+  assertEqual([/^clauseChain/.test(born.trace?.route ?? ""), /出身/.test(born.text)], [true, true], "R25 節：曲の節 → 人の節 → 出身");
   assertEqual(resolveLiveEvents("2023年の全国ツアーの追加公演")?.events.map((event) => event.id), ["live-nationwide-tour-2023-budokan"], "R25 節：ライブの特徴（年・ツアーの種類・追加公演）で1つに決める");
   // 発売の期間（「A年からB年の間」は両方の年を含む・「Y年M月に出た」はその月）
   const range = askOne("2022年から2024年の間に出た表題曲は？");
