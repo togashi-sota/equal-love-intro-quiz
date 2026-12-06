@@ -170,10 +170,17 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
     if (!prefetch.has(index)) prefetch.set(index, Promise.all([readDate(file).catch(() => null), hash(file).catch(() => "")]));
     return prefetch.get(index);
   };
+  // 【v441 fix-photo V-09】今回選んだ中で、先に保存した写真・動画の目印（同じものを一緒に選んだのか、前から入っていたのかを分けて言う）
+  const thisRun = new Set();
+  const skipSame = (index, name) => result.skipped.push({ index, name, reason: "選んだ中に同じ写真・動画があります（1つだけ保存しました）", same: true });
   // 1件分の処理（保存できた → "saved"、すでにある → "skipped"）
   const importOne = async (file, index, name) => {
     if (isVideoFile(file)) {
       const mark = await fingerprint(file).catch(() => "");
+      if (mark && thisRun.has(`v:${mark}`)) {
+        skipSame(index, name);
+        return;
+      }
       if (mark && (videoMarks ? videoMarks.has(mark) : await store.findVideoByFingerprint?.(mark))) {
         result.skipped.push({ index, name, reason: "すでにアルバムにあります" });
         return;
@@ -181,7 +188,10 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
       const saveVideo = options.saveVideo ?? saveVideoAsIs;
       const work = await saveVideo(file, store, base, { fingerprint: mark });
       if (!(await isStored(store, work.workId))) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
-      if (mark) videoMarks?.add(mark);
+      if (mark) {
+        videoMarks?.add(mark);
+        thisRun.add(`v:${mark}`);
+      }
       result.saved.push(work.workId);
       return;
     }
@@ -189,6 +199,10 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
     const [taken, contentHash] = await readMeta(index);
     prefetch.delete(index);
     readMeta(index + 1); // 次の1件のハッシュ・撮影日を、この写真を描き直している間に読む
+    if (contentHash && thisRun.has(`p:${contentHash}`)) {
+      skipSame(index, name);
+      return;
+    }
     if (contentHash && (await alreadySavedAsIs(store, contentHash, plainPhotoIds))) {
       result.skipped.push({ index, name, reason: "すでにアルバムにあります" });
       return;
@@ -201,6 +215,7 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
     // 【v438】読み直して確かめてから「保存した」に数える（確かめられなければ失敗として知らせ、もう一度試せる）
     if (!(await isStored(store, work.workId))) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
     work.photoIds?.forEach((id) => plainPhotoIds.add(id));
+    if (contentHash) thisRun.add(`p:${contentHash}`);
     result.saved.push(work.workId);
   };
   for (let index = 0; index < list.length; index += 1) {
@@ -345,7 +360,11 @@ export function importResultText(result) {
   // 【v438】実際に保存できた数だけを言う（0件のときに「保存しました」と言わない）
   const stoppedEarly = (result.notTried?.length ?? 0) > 0;
   const parts = [result.saved.length > 0 ? `${stoppedEarly ? `${result.total}件のうち ` : ""}${result.saved.length}件を思い出アルバムに保存しました（このアプリの中）` : "保存できた写真・動画はありません"];
-  if (result.skipped.length > 0) parts.push(`${result.skipped.length}件はすでにアルバムにあるので足していません`);
+  // 【v441 fix-photo V-09】「選んだ中に同じもの」と「前からアルバムにある」を分けて言う（前：空のアルバムでも「40件はすでにアルバムにある」と出た）
+  const same = result.skipped.filter((item) => item.same).length;
+  const before = result.skipped.length - same;
+  if (same > 0) parts.push(`選んだ中に同じ写真・動画が ${same}件あったので、1つずつだけ保存しました`);
+  if (before > 0) parts.push(`${before}件はすでにアルバムにあるので足していません`);
   if (result.failed.length > 0) parts.push(`${result.failed.length}件は保存できませんでした`);
   // 【v440 uxfix R-03】止めたときは、まだ試していない数も言う（選んだ数のうち何件が入っていないか分かるように）
   if ((result.notTried?.length ?? 0) > 0) parts.push(`${result.notTried.length}件はまだ試していません`);

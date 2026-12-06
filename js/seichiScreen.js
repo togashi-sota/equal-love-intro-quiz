@@ -2455,11 +2455,23 @@ async function renderMapPanel() {
     scopeSlot.replaceChildren();
   } else if (scopeSlot) {
     const scopeCounts = countByScope(results);
+    // 【v441 fix-photo V-16】上の札の数（国内 435・海外 23）とピンの数が違う理由を、同じ行で言う（前：理由が地図のずっと下にしか無かった）
+    const noPin = countNotOnMap(results).total;
     scopeSlot.replaceChildren();
     put(
       scopeSlot,
       scopeChips({ where: "map" }),
-      ui.hasOverseas ? h("p", { class: "seichi-map-scope-count", id: "seichi-map-scope-count" }, "地図のピン：", h("b", { text: `国内 ${scopeCounts.domesticLocated}か所` }), "・", h("b", { text: `海外 ${scopeCounts.overseasLocated}か所` })) : null,
+      ui.hasOverseas
+        ? h(
+            "p",
+            { class: "seichi-map-scope-count", id: "seichi-map-scope-count" },
+            "地図のピン：",
+            h("b", { text: `国内 ${scopeCounts.domesticLocated}か所` }),
+            "・",
+            h("b", { text: `海外 ${scopeCounts.overseasLocated}か所` }),
+            noPin > 0 ? h("span", { class: "seichi-map-scope-nopin", id: "seichi-map-scope-nopin", text: `（残りの ${noPin}か所は、位置が分からないなどの理由でピンなし。一覧と地図の下の説明にあります）` }) : null,
+          )
+        : null,
     );
   }
   const unknownNote = document.getElementById("seichi-map-unknown");

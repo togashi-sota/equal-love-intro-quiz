@@ -12,7 +12,7 @@
 //   video・stories・storyEdit・backup・seichiPick … 動画・ストーリー・バックアップ・聖地巡礼の写真から選ぶ（ふさわしい場所から開く）
 // 決まり：写真は端末の中だけ（IndexedDB：js/photoStudioStore.js）。選んだだけでは保存しない（［保存］を押したときだけ）。
 // 元の写真は変えない（作品はフレームの設定を別に持つ）。書き出しは canvas で描き直す（撮影データなし）。共有は押したときだけ。
-import { getSharedPhotoStudioStore, studioStoreErrorText, hashBlob, cleanTags, workInAlbum, ALBUM_NAME_MAX, WORK_TITLE_MAX, WORK_EVENT_MAX, WORK_MEMO_MAX, WORK_PLACE_MAX } from "./photoStudioStore.js";
+import { getSharedPhotoStudioStore, studioStoreErrorText, hashBlob, cleanTags, workInAlbumView, ALBUM_NAME_MAX, WORK_TITLE_MAX, WORK_EVENT_MAX, WORK_MEMO_MAX, WORK_PLACE_MAX } from "./photoStudioStore.js";
 import { processPhotoFile, decodeImage, photoErrorText } from "./seichiPhotoImage.js";
 import { renderFrameThumb, renderFramePreview, exportFramedImage, loadFrameFonts, renderCollageThumb, renderCollagePreview, exportCollageImage } from "./photoFrameRender.js";
 import { createExportPanel, canShareImages, SNS_RULE_NOTE, deliverImage, phoneResultText } from "./photoExport.js";
@@ -372,7 +372,7 @@ function homeApi(token) {
     loadAllWorks,
     loadStudioWorks: () => store().then((studio) => studio.listWorks()),
     listAlbums: () => store().then((studio) => studio.listAlbums()),
-    workInAlbum,
+    workInAlbum: workInAlbumView, // 【v441 fix-photo V-03】「その他」は分けていない分だけ
     videoEnabled: PHOTO_STUDIO_FEATURES.video,
     storyEnabled: PHOTO_STUDIO_FEATURES.story,
     hasSeichiPhotos,

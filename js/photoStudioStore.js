@@ -174,6 +174,16 @@ export function workInAlbum(work, albumId) {
   return Boolean(work) && (work.albumId === albumId || (Array.isArray(work.alsoAlbumIds) && work.alsoAlbumIds.includes(albumId)));
 }
 
+// 【v441 fix-photo V-03】一覧・件数で見せるときの「入っているか」。「その他」は「どのアルバムにも分けていない写真・動画」だけ
+// （保存した写真は初め「その他」に入る。自分で作ったアルバムなどに入れたら、「その他」の数からは外す。データは変えない）。
+// ほかのアルバムは workInAlbum と同じ
+export function workInAlbumView(work, albumId) {
+  if (albumId !== "other") return workInAlbum(work, albumId);
+  if (!work) return false;
+  const ids = [work.albumId || "other", ...(Array.isArray(work.alsoAlbumIds) ? work.alsoAlbumIds : [])];
+  return ids.includes("other") && ids.every((id) => id === "other");
+}
+
 // 【v440】作品のアルバムの入れ方を変える（複製しない）。戻り値：{ albumId, alsoAlbumIds }
 //   add：このアルバムにも入れる／remove：このアルバムから外す（主なアルバムから外したら、ほかのアルバムの1つ目、無ければ「その他」）／
 //   move：{ from, to }（from から外して to に入れる。from が無ければ主なアルバムを to にする）

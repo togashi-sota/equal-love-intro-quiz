@@ -9,7 +9,7 @@
 // ・［スライドショー］［続けて再生］［ストーリーで見る］：js/memoryPlayer.js（「再生」担当）があるときだけ出す
 import { h, put, setChildren, putAfter, lineIcon, ICONS } from "./photoDom.js";
 import { formatFrameDate } from "./photoFrameModel.js";
-import { studioStoreErrorText, workInAlbum, WORK_EVENT_MAX, ALBUM_NAME_MAX } from "./photoStudioStore.js";
+import { studioStoreErrorText, workInAlbum, workInAlbumView, WORK_EVENT_MAX, ALBUM_NAME_MAX } from "./photoStudioStore.js";
 
 // 【v438】年ごと・推しメンごとを足した（既存のアルバムの中で振り返る。新しい画面は作らない）
 // 【v440】日ごと（写真アプリと同じ。撮影日と保存日を分ける）を足して、はじめの見方にした
@@ -195,6 +195,16 @@ export function dayBlocks(dayGroups) {
   });
 }
 
+// 【v441 fix-photo V-10】dayBlocks の並びから、年の見出しの一覧（上から順）：[{ key, year, saved, count }]
+export function yearHeads(blocks) {
+  const seen = new Map();
+  blocks.forEach((block) => {
+    const head = block.month;
+    if (head && !seen.has(head.key)) seen.set(head.key, { key: head.key, year: head.key.slice(3), saved: head.key.startsWith("ys:"), count: head.count });
+  });
+  return [...seen.values()];
+}
+
 // 【v440 uxfix R-12】全画面の日付の行：["撮影日 2026年8月3日", "保存日 2026年12月6日"] のように、同じ日付は1回だけ
 export function viewerDateParts(work) {
   const parts = [];
@@ -349,7 +359,7 @@ export async function renderAlbumView(content, api, args = {}) {
     const smart = smartFilters().find((item) => item.id === filter);
     if (smart) return smart.test;
     if (yearOf(filter)) return (work) => workDay(work).startsWith(yearOf(filter));
-    return (work) => workInAlbum(work, filter);
+    return (work) => workInAlbumView(work, filter);
   };
   const filterName = (filter) => (filter === "all" ? "すべて" : smartFilters().find((item) => item.id === filter)?.name ?? (yearOf(filter) ? `${yearOf(filter)}年` : albumName.get(filter) ?? ""));
   const filterValid = (filter) => filter === "all" || smartFilters().some((item) => item.id === filter) || Boolean(yearOf(filter)) || albums.some((album) => album.albumId === filter);
@@ -392,6 +402,8 @@ export async function renderAlbumView(content, api, args = {}) {
   );
   const grid = h("div", { class: "ps-album-sections", id: "ps-album-grid", dataset: { cols: String(cols) } });
   const summary = h("p", { class: "ps-note ps-album-summary", id: "ps-album-summary" });
+  // 【v441 fix-photo V-10】日ごとの一覧の上に、年の見出しへ飛ぶ小さなボタン（撮影日の分からない写真がたくさんあっても、古い年へすぐ行ける）
+  const yearJump = h("div", { class: "ps-year-jump", id: "ps-album-year-jump", role: "group", "aria-label": "年へ移動", hidden: true });
   const importSlot = h("div", { class: "ps-panel-slot", id: "ps-album-import" });
   const selectHead = h("div", { class: "ps-select-head", id: "ps-select-head", hidden: true });
   const selectBar = h("div", { class: "ps-select-bar", id: "ps-select-bar", hidden: true, role: "toolbar", "aria-label": "選んだ写真・動画の操作" });
@@ -400,9 +412,25 @@ export async function renderAlbumView(content, api, args = {}) {
   const message = h("div", { class: "ps-message-slot", id: "ps-album-message", role: "status", "aria-live": "polite" });
   const clearMessage = () => message.replaceChildren();
   const showMessage = (text, kind, ...extra) => setChildren(message, h("p", { class: `ps-status ${kind === "ok" ? "is-ok" : "is-error"}`, text }), ...extra);
+  // 【v441 fix-photo V-02】まとめて追加の結果のカード（一部が保存できなかったとき）は、一覧を切り替えたら1行のお知らせにたたむ
+  // （前：［写真］［動画］・アルバムに切り替えても、ボタン4つのカードが上に残り、画面の半分を使った）。［くわしく］で元のカードに戻す
+  const foldImportResult = () => {
+    const panel = importSlot.querySelector("#ps-import-panel[data-done]");
+    if (!panel) return;
+    importSlot.replaceChildren(
+      h(
+        "div",
+        { class: "ps-import-folded", id: "ps-import-folded", role: "status" },
+        h("span", { class: "ps-import-folded-text", id: "ps-import-folded-text", text: panel.dataset.summary || "追加の結果" }),
+        h("button", { type: "button", class: "ps-text-button", id: "ps-import-unfold", text: "くわしく", onclick: () => importSlot.replaceChildren(panel) }),
+        h("button", { type: "button", class: "ps-import-folded-close", id: "ps-import-folded-close", "aria-label": "追加の結果のお知らせを閉じる", text: "×", onclick: () => importSlot.replaceChildren() }),
+      ),
+    );
+  };
 
   const setFilter = (filter, { kind = null } = {}) => {
-    if (ui.albumFilter !== filter) clearMessage();
+    if (ui.albumFilter !== filter || (kind && kind !== ui.albumKind)) clearMessage();
+    foldImportResult();
     ui.albumFilter = filterValid(filter) ? filter : "all";
     if (kind) ui.albumKind = kind;
     else if (ui.albumKind === "albums") ui.albumKind = "all";
@@ -418,6 +446,7 @@ export async function renderAlbumView(content, api, args = {}) {
     viewToggle.setAttribute("aria-expanded", "false");
   };
 
+  const inAlbumNow = () => ui.albumFilter !== "all" && ui.albumKind !== "albums";
   const drawChips = () => {
     grid.dataset.filter = ui.albumFilter; // いま開いている絞り込み（すべて・アルバムの id・今回追加・この公演 など）
     kindSeg.replaceChildren(
@@ -426,12 +455,21 @@ export async function renderAlbumView(content, api, args = {}) {
           type: "button",
           class: "ps-kind-button",
           role: "radio",
-          "aria-checked": ui.albumKind === kind.id ? "true" : "false",
+          // 【v441 fix-photo V-01】アルバム（今回追加・お気に入り・年なども）を開いているときは「アルバム」に色を付ける
+          "aria-checked": (inAlbumNow() ? "albums" : ui.albumKind) === kind.id ? "true" : "false",
           dataset: { kind: kind.id },
           text: kind.label,
           onclick: () => {
+            // 【v441 fix-photo V-01】アルバムの中で［すべて］［写真］［動画］を押したら、アルバムを出て全部の一覧（その種類）へ。
+            // 前：アルバムの中の絞り込みになり、［すべて］は色が付いたまま何も起きなかった（全部に戻るには小さい「すべてを見る」）
+            if (kind.id !== "albums" && inAlbumNow()) {
+              setFilter("all", { kind: kind.id });
+              return;
+            }
             if (ui.albumKind === kind.id && kind.id !== "albums") return;
             closePanels();
+            if (ui.albumKind !== kind.id) clearMessage();
+            foldImportResult();
             ui.albumKind = kind.id;
             drawChips();
             drawGrid();
@@ -440,13 +478,13 @@ export async function renderAlbumView(content, api, args = {}) {
       ),
     );
     // アルバムを開いているとき：［‹ アルバム］名前（件数）
-    const inAlbum = ui.albumFilter !== "all" && ui.albumKind !== "albums";
+    const inAlbum = inAlbumNow();
     albumHead.hidden = !inAlbum;
     if (inAlbum) {
       const count = works.filter(filterTest(ui.albumFilter)).length;
       setChildren(
         albumHead,
-        h("button", { type: "button", class: "ps-album-back", id: "ps-album-back", "aria-label": "アルバムの一覧へ", onclick: () => { ui.albumFilter = "all"; ui.albumKind = "albums"; clearMessage(); drawChips(); drawGrid(); } }, "‹ アルバム"),
+        h("button", { type: "button", class: "ps-album-back", id: "ps-album-back", "aria-label": "アルバムの一覧へ", onclick: () => { ui.albumFilter = "all"; ui.albumKind = "albums"; clearMessage(); foldImportResult(); drawChips(); drawGrid(); } }, "‹ アルバム"),
         h("b", { class: "ps-album-head-name", id: "ps-album-head-name", text: filterName(ui.albumFilter) }),
         h("small", { text: `${count}件` }),
         focus && ui.albumFilter === "focus" ? null : h("button", { type: "button", class: "ps-text-button ps-album-head-all", id: "ps-album-show-all", text: "すべてを見る", onclick: () => setFilter("all") }),
@@ -482,8 +520,8 @@ export async function renderAlbumView(content, api, args = {}) {
   const manageSlot = h("div", { class: "ps-panel-slot", id: "ps-album-manage" });
   const drawAlbums = () => {
     const smart = smartFilters().map((item) => ({ id: item.id, name: item.name, note: item.note ?? "", list: works.filter(item.test) })).filter((item) => item.list.length > 0 || item.id === "fav");
-    const own = albums.map((album) => ({ id: album.albumId, name: album.name, album, list: works.filter((work) => workInAlbum(work, album.albumId)) })).filter((item) => item.list.length > 0 || !item.album.builtIn);
-    const emptyBuiltIn = albums.filter((album) => album.builtIn && !works.some((work) => workInAlbum(work, album.albumId)));
+    const own = albums.map((album) => ({ id: album.albumId, name: album.name, album, note: album.albumId === "other" ? "アルバムに分けていない分" : "", list: works.filter((work) => workInAlbumView(work, album.albumId)) })).filter((item) => item.list.length > 0 || !item.album.builtIn);
+    const emptyBuiltIn = albums.filter((album) => album.builtIn && album.albumId !== "other" && !works.some((work) => workInAlbumView(work, album.albumId)));
     const years = [...new Set(works.map((work) => workDay(work).slice(0, 4)))].sort().reverse();
     setChildren(
       albumsView,
@@ -651,6 +689,8 @@ export async function renderAlbumView(content, api, args = {}) {
       return;
     }
     albumsView.replaceChildren();
+    yearJump.hidden = true;
+    yearJump.replaceChildren();
     const shown = visibleWorks();
     const photos = shown.filter((work) => work.kind !== "video").length;
     summary.textContent = works.length === 0 ? "" : `写真 ${photos}・動画 ${shown.length - photos}${shown.length !== works.length ? `（全部で ${works.length}件）` : ""}`;
@@ -668,17 +708,49 @@ export async function renderAlbumView(content, api, args = {}) {
       return;
     }
     if (shown.length === 0) {
-      grid.replaceChildren(h("p", { class: "ps-empty", text: ui.albumQuery.trim() ? "見つかりませんでした。言葉を変えるか、「すべて」を選んでください。" : ui.albumFilter === "fav" ? "お気に入りはまだありません。写真を大きく見て ♡ を押すと、ここに集まります。" : "ここにはまだ写真・動画がありません。［選ぶ］→［アルバムに追加］で入れるか、［＋ 追加］で足せます。" }));
+      // 【v441 fix-photo V-02】0件のときは「写真 0・動画 0」の行を出さず、何が無いのかを1文で言う
+      summary.hidden = true;
+      const kindNow = kindForList();
+      grid.replaceChildren(h("p", { class: "ps-empty", text: ui.albumQuery.trim() ? "見つかりませんでした。言葉を変えるか、「すべて」を選んでください。" : ui.albumFilter === "fav" ? "お気に入りはまだありません。写真を大きく見て ♡ を押すと、ここに集まります。" : ui.albumFilter === "all" && kindNow === "video" ? "動画はまだありません。［＋ 追加］で、写真と同じように動画も入れられます。" : ui.albumFilter === "all" && kindNow === "photo" ? "写真はまだありません。［＋ 追加］で入れられます。" : "ここにはまだ写真・動画がありません。［選ぶ］→［アルバムに追加］で入れるか、［＋ 追加］で足せます。" }));
       return;
     }
     const groups = groupWorks(shown, groupFor(), { memberName: (id) => memberNames.get(id) ?? "メンバー" });
     flat = groups.flatMap((group) => group.works);
     flatIndex = 0;
     pending = groupFor() === "day" ? dayBlocks(groups) : groups.map((group) => ({ ...group, works: [...group.works] }));
+    if (groupFor() === "day") drawYearJump(yearHeads(pending));
     grid.replaceChildren(sentinel);
     appendMore();
     if (moreObserver) moreObserver.observe(sentinel);
     else while (pending.length > 0) appendMore();
+  };
+  const drawYearJump = (heads) => {
+    // 見出しが2つ以上（年が違う・撮影日の分からない写真がある）のときだけ
+    if (heads.length < 2) return;
+    const savedYears = heads.filter((head) => head.saved).length;
+    yearJump.replaceChildren(
+      h("span", { class: "ps-year-jump-label", "aria-hidden": "true", text: "年へ" }),
+      ...heads.map((head) =>
+        h("button", {
+          type: "button",
+          class: "ps-year-jump-item",
+          dataset: { jump: head.key },
+          "aria-label": `${head.saved ? `撮影日が分からない写真・動画（${head.year}年に保存）` : `${head.year}年`}・${head.count}件へ移動`,
+          text: head.saved ? (savedYears > 1 ? `撮影日不明 ${head.year}` : "撮影日不明") : `${head.year}`,
+          onclick: () => jumpToSection(head.key),
+        }),
+      ),
+    );
+    yearJump.hidden = false;
+  };
+  const jumpToSection = (key) => {
+    let guard = 0;
+    const find = () => grid.querySelector(`section[data-group="${CSS.escape(key)}"]`);
+    while (!find() && pending.length > 0 && guard < 200) {
+      appendMore();
+      guard += 1;
+    }
+    find()?.scrollIntoView?.({ block: "start", behavior: "smooth" });
   };
   const ensureShown = (workId) => {
     let guard = 0;
@@ -733,6 +805,7 @@ export async function renderAlbumView(content, api, args = {}) {
   let moveChoice = null; // 移す先で自分で選んだアルバム
   let moveOpen = false; // ［移す］の欄を開いている（選び足して描き直しても開いたまま）
   const setSelecting = (on, { keepTarget = false } = {}) => {
+    if (on) foldImportResult();
     selecting = on;
     moveChoice = null;
     moveOpen = false;
@@ -832,7 +905,8 @@ export async function renderAlbumView(content, api, args = {}) {
     const head = (title) => h("div", { class: "ps-sheet-head" }, h("p", { class: "px-title", text: title }), h("button", { type: "button", class: "ps-sheet-close", id: "ps-sheet-close", "aria-label": "閉じる", text: "×", onclick: () => closeSheet() }));
     let body;
     if (sheet === "album") {
-      const nameInput = h("input", { type: "text", id: "ps-sheet-new-name", class: "ps-search", placeholder: "新しいアルバムの名前（例：ツアーファイナル）", "aria-label": "新しいアルバムの名前" });
+      // 【v441 fix-photo V-15】例の文字は短く（前：「新しいアルバムの名前（例」で切れた）。何の欄かは上の小さな見出しで言う
+      const nameInput = h("input", { type: "text", id: "ps-sheet-new-name", class: "ps-search", placeholder: "例：ツアーファイナル", "aria-label": "新しいアルバムの名前" });
       const nameCount = h("small", { class: "ps-name-count", id: "ps-sheet-new-count" });
       const make = h("button", { type: "button", class: "ps-button ps-button--small", id: "ps-sheet-new-add", text: "作って入れる", disabled: true });
       const updateName = () => {
@@ -859,10 +933,12 @@ export async function renderAlbumView(content, api, args = {}) {
           { class: "ps-sheet-albums", id: "ps-sheet-albums" },
           (() => {
             const first = defaultMoveTarget(albums, here, selectedWorks());
-            const list = albums.filter((album) => album.albumId !== here);
+            // 【v441 fix-photo V-03】「その他」は「アルバムに分けていない分」なので、入れる先には出さない
+            const list = albums.filter((album) => album.albumId !== here && album.albumId !== "other");
             return [...list.filter((album) => album.albumId === first), ...list.filter((album) => album.albumId !== first)];
-          })().map((album) => h("button", { type: "button", class: "ps-sheet-album", dataset: { album: album.albumId }, onclick: () => addToAlbum(album.albumId, album.name) }, h("b", { text: album.name }), h("small", { text: `${works.filter((work) => workInAlbum(work, album.albumId)).length}件` }))),
+          })().map((album) => h("button", { type: "button", class: "ps-sheet-album", dataset: { album: album.albumId }, onclick: () => addToAlbum(album.albumId, album.name) }, h("b", { text: album.name }), h("small", { text: `${works.filter((work) => workInAlbumView(work, album.albumId)).length}件` }))),
         ),
+        h("p", { class: "ps-sheet-new-label", id: "ps-sheet-new-label", text: "新しいアルバムを作って入れる" }),
         h("div", { class: "ps-sheet-new" }, nameInput, make),
         nameCount,
       );
@@ -1200,7 +1276,7 @@ export async function renderAlbumView(content, api, args = {}) {
         onProgress: ({ done, total: all, saved, skipped, failed }) => {
           bar.style.width = `${Math.round((done / Math.max(1, all)) * 100)}%`;
           progress.setAttribute("aria-valuenow", String(done));
-          status.textContent = done < all ? `${done + 1}／${all}件目を保存しています（保存済み ${saved}・残り ${all - done}${skipped ? `・すでにある ${skipped}` : ""}${failed ? `・できなかった ${failed}` : ""}）` : "";
+          status.textContent = done < all ? `${done + 1}／${all}件目を保存しています（保存済み ${saved}・残り ${all - done}${skipped ? `・同じもの ${skipped}` : ""}${failed ? `・できなかった ${failed}` : ""}）` : "";
         },
       });
     } catch (error) {
@@ -1239,6 +1315,8 @@ export async function renderAlbumView(content, api, args = {}) {
     cancel.textContent = "閉じる";
     cancel.disabled = false;
     cancel.onclick = () => importSlot.replaceChildren();
+    panel.dataset.done = "1";
+    panel.dataset.summary = `追加の結果：${result.saved.length}件を保存${result.failed.length > 0 ? `・${result.failed.length}件は保存できませんでした` : ""}${rest > 0 ? `・まだ入っていない ${retryFiles.length}件` : ""}`;
     putAfter(status,
       result.failed.length > 0 ? h("ul", { class: "ps-import-failed", id: "ps-import-failed" }, result.failed.slice(0, 10).map((item) => h("li", { text: `${item.name}：${item.reason}` })), result.failed.length > 10 ? h("li", { text: `ほか ${result.failed.length - 10}件` }) : null) : null,
       rest > 0 ? h("p", { class: "ps-note", id: "ps-import-rest", text: `まだ入っていない ${retryFiles.length}件（${retryFiles.length > rest ? `保存できなかった ${retryFiles.length - rest}件・` : ""}まだ試していない ${rest}件）。${result.quotaStopped ? "空きを作ってから押すと、" : ""}残りだけを追加します（保存できた分は二重に入りません）。` }) : null,
@@ -1349,6 +1427,7 @@ export async function renderAlbumView(content, api, args = {}) {
     importSlot,
     message,
     summary,
+    yearJump,
     grid,
     albumsView,
     movieSlot,
