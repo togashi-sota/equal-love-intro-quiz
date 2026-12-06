@@ -839,7 +839,7 @@ function frameStatusText(slot, role) {
   //   場面の場所の写真／場面の近くの写真（sceneMatch）／場所・施設の写真（場面との対応なし）／自分で選んだ参考写真
   if (slot.source === "place") {
     const badge = spotPhotoSceneBadge(spotPhotoOf(ui.compare?.spotId));
-    return badge ? `${badge}（MV の画面ではありません・出典は下）` : "場所・施設の写真（MV の場面の写真ではありません・出典は下）";
+    return badge ? `${badge}（MV の画面ではありません）` : "場所・施設の写真（MV の場面ではありません）";
   }
   if (slot.source === "album") return role === "ref" ? `自分で選んだ参考写真（アルバム・${formatDate(slot.date)}）` : `アルバムの写真（${formatDate(slot.date)}）`;
   if (slot.source === "device") return role === "ref" ? "自分で選んだ参考写真（保存しません）" : "端末の写真（保存しません）";

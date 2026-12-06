@@ -988,7 +988,7 @@ function showSavedSheet(session) {
       { class: "ps-confirm ps-saved-sheet" },
       h("p", { class: "ps-saved-title", id: "ps-saved-title" }, h("span", { class: "ps-saved-check", "aria-hidden": "true", text: "✓" }), "保存しました！"),
       // 【v438 本人の確認 2】完了の文は短く（「保存しました！」「思い出アルバムに追加されました」＋大きな作品の絵）。細かい説明は［くわしく］の中へ
-      h("p", { class: "ps-saved-where", id: "ps-saved-where", text: `思い出アルバム${albumPhrase(session.albumId, session.albumName ?? "アルバム")}に追加されました` }),
+      h("p", { class: "ps-saved-where", id: "ps-saved-where", text: `思い出アルバム「${session.albumName ?? "アルバム"}」に追加されました` }),
       thumbUrl ? h("img", { class: "ps-saved-thumb", id: "ps-saved-thumb", src: thumbUrl, alt: "保存した作品", decoding: "async" }) : null,
       h(
         "div",
