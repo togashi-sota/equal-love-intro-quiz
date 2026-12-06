@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 460 件（確認済み 300・ファン調査による推定 160。うち海外 23）／
+// 【件数】スポット 458 件（確認済み 300・ファン調査による推定 158。うち海外 23）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 取り込みの見直し：同じ MV・同じ場所の登場の重複をまとめる。MV の台帳で「一般公開されていない施設（式場）」とした場所は載せない）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 CD の特典映像の登場の種類を bonus-video に）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 ファン調査・公式情報の聖地（調査 A〜D と fan-research-1/2。判断と理由 C:/EqualLove-ai-lab/v441/seichi-sns/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 掲載基準の見直し：私的な外出の近況投稿（移動履歴の収集に当たる）を外す。公開作品（本人の YouTube の回など）は残す）。既存の spotId・appearanceId は変えていない。
@@ -13342,102 +13343,6 @@ export const SEICHI_SPOTS = [
         "label": "てゆーか、ロケ地ってどこ？（好きな人 撮影地）",
         "url": "https://miruwz7.blog.jp/archives/21027344.html",
         "kind": "fan-blog"
-      }
-    ],
-    "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
-  },
-  {
-    "spotId": "bayside-geihinkan-veranda",
-    "name": "BAYSIDE GEIHINKAN VERANDA minatomirai（ベイサイド迎賓館 ヴェランダ みなとみらい）",
-    "prefecture": "神奈川県",
-    "city": "横浜市中区",
-    "address": "神奈川県横浜市中区新港1-3-1（MARINE & WALK YOKOHAMA 内）",
-    "lat": 35.4545,
-    "lng": 139.6422,
-    "precision": "facility",
-    "category": "mv-location",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "fan-probable",
-    "evidence": "ファンのロケ地ブログ2件が別々に同じ式場を挙げる。前回の調査では『結婚式場の説（C）』としていた",
-    "visit": "ok",
-    "cautions": [
-      "結婚式場。建物の中は挙式・ブライダルフェアの予約者のみ。MARINE & WALK の通路から外観を見るのが基本",
-      "ファンの調査による推定です（公式の確認はありません）",
-      "営業日・時間・撮影のルールは施設・お店に確かめてください",
-      "ほかの人が写り込まないように撮影してください"
-    ],
-    "closed": null,
-    "sources": [
-      {
-        "label": "てゆーか、ロケ地ってどこ？「木漏れ日メゾフォルテ」MVロケ地",
-        "url": "https://miruwz7.blog.jp/archives/28557908.html",
-        "kind": "fan-blog"
-      },
-      {
-        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その41」",
-        "url": "https://ameblo.jp/hayabusa1043/entry-12935851679.html",
-        "kind": "fan-blog"
-      },
-      {
-        "label": "＝LOVE「木漏れ日メゾフォルテ」歌割（ロケ地の記載あり）",
-        "url": "https://ameblo.jp/tanmen2021/entry-12934064012.html",
-        "kind": "fan-blog"
-      },
-      {
-        "label": "音楽ナタリー（MV 公開・Wセンター）",
-        "url": "https://natalie.mu/music/news/642048",
-        "kind": "press"
-      }
-    ],
-    "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
-  },
-  {
-    "spotId": "artgrace-wedding-chateau-omiya",
-    "name": "アートグレイス ウエディングシャトー（大宮）シャトー・シャンパーニュ邸",
-    "prefecture": "埼玉県",
-    "city": "さいたま市北区",
-    "address": "埼玉県さいたま市北区植竹町1-816-7",
-    "lat": 35.9308,
-    "lng": 139.6218,
-    "precision": "facility",
-    "category": "mv-location",
-    "groups": [
-      "equal-love"
-    ],
-    "status": "fan-probable",
-    "evidence": "ファンのロケ地ブログが会場写真と照合、別のファンの投稿も同じ会場を挙げる。前回は『結婚式場の説（C、未取得）』",
-    "visit": "ok",
-    "cautions": [
-      "結婚式場。邸宅の中はブライダルフェアの予約が要る。敷地内のカフェ（四季庭）は一般利用可と案内あり（要確認）",
-      "ファンの調査による推定です（公式の確認はありません）",
-      "営業日・時間・撮影のルールは施設・お店に確かめてください",
-      "ほかの人が写り込まないように撮影してください"
-    ],
-    "closed": null,
-    "sources": [
-      {
-        "label": "てゆーか、ロケ地ってどこ？「お姫様の作り方」MVロケ地",
-        "url": "https://miruwz7.blog.jp/archives/29781339.html",
-        "kind": "fan-blog"
-      },
-      {
-        "label": "イコラブ＠プレス「お姫様の作り方」MV ロケ地",
-        "url": "https://equallove-2017.blog.jp/archives/40246502.html",
-        "kind": "matome"
-      },
-      {
-        "label": "おしたび（スポットのデータベース）",
-        "url": "https://oshitabi.net/spots/f43iqntNs5cESkWf72am",
-        "kind": "fan-site"
-      },
-      {
-        "label": "音楽ナタリー（MV 公開・センター齋藤樹愛羅）",
-        "url": "https://natalie.mu/music/news/666422",
-        "kind": "press"
       }
     ],
     "lastChecked": "2026-12-07",

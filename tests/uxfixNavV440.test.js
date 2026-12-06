@@ -253,10 +253,12 @@ async function runSnsLinkTests() {
   const { spotBox } = screen;
   try {
     openSeichi({ returnScreen: "start" });
-    openSpot("tokyo-disney-resort");
+    // v441：ディズニーの私的な外出の投稿を外したので、URL の無い Instagram の投稿がある場所はマクセル アクアパーク品川（公式の Instagram の告知）で確かめる
+    openSpot("maxell-aqua-park-shinagawa");
     const note = spotBox.querySelector(".seichi-post-missing");
     assertEqual([Boolean(note), note?.textContent.includes("Instagram") && note?.textContent.includes("リンクはありません")], [true, true], "投稿の URL が無い場所の詳細に「Instagram の投稿のリンクはありません」と理由");
-    openSpot("showa-kinen-park");
+    // v441：昭和記念公園の Instagram の近況投稿を外したので、リンクのある Instagram の投稿はヒューストンの場所で確かめる
+    openSpot("houston-city");
     assertEqual([Boolean(spotBox.querySelector('.seichi-post-link[data-post-platform="instagram"]')), spotBox.querySelector(".seichi-post-missing")], [true, null], "リンクがある場所には、その1行を出さない");
   } finally {
     screen.cleanup();
@@ -292,7 +294,8 @@ function runPrivatePlaceTests() {
   const removedAppearances = ["miyajima-itsukushima--yamamoto-x-2023", "mazda-stadium--yamamoto-suumo-2019", "hiroshima-hondori--yamamoto-suumo-2019", "universal-studios-japan--saito-insta-2026", "universal-studios-japan--morohashi-x-2025", "tokyo-disney-resort--takiwaki-insta-2026"];
   assertEqual(removedAppearances.filter((id) => SEICHI_APPEARANCES.some((item) => item.appearanceId === id)), [], "外した登場（家族旅行・通った球場・学生時代の商店街・私的な旅行・本人が場所を書いていない投稿）が無い");
   // 場所そのものは、ほかの公式の登場があるので残る
-  assertEqual(["miyajima-itsukushima", "mazda-stadium", "hiroshima-hondori", "universal-studios-japan", "tokyo-disney-resort"].every((id) => SEICHI_SPOTS.some((spot) => spot.spotId === id)), true, "ほかの登場がある場所（宮島・マツダスタジアム・本通・USJ・ディズニー）は残る");
+  // v441：ディズニー（tokyo-disney-resort）は残りの登場も私的な外出の近況投稿だったので場所ごと外した（tests/seichiSnsV441.test.js）
+  assertEqual(["miyajima-itsukushima", "mazda-stadium", "hiroshima-hondori", "universal-studios-japan"].every((id) => SEICHI_SPOTS.some((spot) => spot.spotId === id)), true, "ほかの登場がある場所（宮島・マツダスタジアム・本通・USJ）は残る");
   const privateWords = /家族|帰省|実家|地元の|行きつけ|通っている|泊ま|宿泊|ひとり旅|一人旅/;
   const hits = SEICHI_APPEARANCES.filter((item) => (item.kind === "sns" || item.kind === "magazine") && privateWords.test(`${item.title ?? ""} ${item.scene ?? ""}`)).map((item) => item.appearanceId);
   assertEqual(hits, [], "SNS・取材の登場の説明に、家族・帰省・行きつけ・宿泊などの言葉が無い");

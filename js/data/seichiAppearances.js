@@ -3,7 +3,9 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 624 件（youtube 118・mv 97・event 94・live 93・tv 89・bonus-video 38・collab 36・magazine 17・photobook 16・exhibition 9・radio 7・sns 7・ad 3）
+// 【件数】登場 621 件（youtube 118・mv 94・event 94・live 93・tv 89・bonus-video 38・collab 36・magazine 17・photobook 16・exhibition 9・radio 7・sns 7・ad 3）
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 取り込みの見直し：誌面の題に名前がある卒業メンバーを関連メンバーに足す）。既存の spotId・appearanceId は変えていない。
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 取り込みの見直し：同じ MV・同じ場所の登場の重複をまとめる。MV の台帳で「一般公開されていない施設（式場）」とした場所は載せない）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 CD の特典映像の登場の種類を bonus-video に）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 ファン調査・公式情報の聖地（調査 A〜D と fan-research-1/2。判断と理由 C:/EqualLove-ai-lab/v441/seichi-sns/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 掲載基準の見直し：私的な外出の近況投稿（移動履歴の収集に当たる）を外す。公開作品（本人の YouTube の回など）は残す）。既存の spotId・appearanceId は変えていない。
@@ -12437,90 +12439,6 @@ export const SEICHI_APPEARANCES = [
     "evidenceKind": "fan-research"
   },
   {
-    "appearanceId": "bayside-geihinkan-veranda--fr1-0008",
-    "spotId": "bayside-geihinkan-veranda",
-    "kind": "mv",
-    "title": "＝LOVE「木漏れ日メゾフォルテ」MV（19th シングル c/w・音嶋莉沙と瀧脇笙古のWセンター）",
-    "date": "2025",
-    "datePrecision": "year",
-    "songIds": [
-      "komorebi-mezzoforte"
-    ],
-    "memberIds": [],
-    "liveId": null,
-    "url": null,
-    "timeSeconds": null,
-    "scene": "カフェを舞台にしたドラマとダンスの場面（式場の建物）",
-    "shotHint": null,
-    "status": "fan-probable",
-    "evidence": "ファンのロケ地ブログ2件が別々に同じ式場を挙げる。前回の調査では『結婚式場の説（C）』としていた",
-    "sources": [
-      {
-        "label": "てゆーか、ロケ地ってどこ？「木漏れ日メゾフォルテ」MVロケ地",
-        "url": "https://miruwz7.blog.jp/archives/28557908.html",
-        "kind": "fan-blog"
-      },
-      {
-        "label": "はやぶさのブログ「=LOVE 聖地巡礼 その41」",
-        "url": "https://ameblo.jp/hayabusa1043/entry-12935851679.html",
-        "kind": "fan-blog"
-      },
-      {
-        "label": "＝LOVE「木漏れ日メゾフォルテ」歌割（ロケ地の記載あり）",
-        "url": "https://ameblo.jp/tanmen2021/entry-12934064012.html",
-        "kind": "fan-blog"
-      },
-      {
-        "label": "音楽ナタリー（MV 公開・Wセンター）",
-        "url": "https://natalie.mu/music/news/642048",
-        "kind": "press"
-      }
-    ],
-    "evidenceKind": "fan-research"
-  },
-  {
-    "appearanceId": "artgrace-wedding-chateau-omiya--fr1-0009",
-    "spotId": "artgrace-wedding-chateau-omiya",
-    "kind": "mv",
-    "title": "＝LOVE「お姫様の作り方」MV（20th シングル c/w・齋藤樹愛羅センター）",
-    "date": "2026",
-    "datePrecision": "year",
-    "songIds": [
-      "ohimesama-no-tsukurikata"
-    ],
-    "memberIds": [],
-    "liveId": null,
-    "url": null,
-    "timeSeconds": null,
-    "scene": "お姫様の部屋・邸宅の場面（MV 3:50 ごろの部屋をファンが会場写真と照合）",
-    "shotHint": null,
-    "status": "fan-probable",
-    "evidence": "ファンのロケ地ブログが会場写真と照合、別のファンの投稿も同じ会場を挙げる。前回は『結婚式場の説（C、未取得）』",
-    "sources": [
-      {
-        "label": "てゆーか、ロケ地ってどこ？「お姫様の作り方」MVロケ地",
-        "url": "https://miruwz7.blog.jp/archives/29781339.html",
-        "kind": "fan-blog"
-      },
-      {
-        "label": "イコラブ＠プレス「お姫様の作り方」MV ロケ地",
-        "url": "https://equallove-2017.blog.jp/archives/40246502.html",
-        "kind": "matome"
-      },
-      {
-        "label": "おしたび（スポットのデータベース）",
-        "url": "https://oshitabi.net/spots/f43iqntNs5cESkWf72am",
-        "kind": "fan-site"
-      },
-      {
-        "label": "音楽ナタリー（MV 公開・センター齋藤樹愛羅）",
-        "url": "https://natalie.mu/music/news/666422",
-        "kind": "press"
-      }
-    ],
-    "evidenceKind": "fan-research"
-  },
-  {
     "appearanceId": "yotsukaido-bunka-center--fr1-0010",
     "spotId": "yotsukaido-bunka-center",
     "kind": "mv",
@@ -12553,6 +12471,11 @@ export const SEICHI_APPEARANCES = [
         "label": "おしたび",
         "url": "https://oshitabi.net/spots/q0HR1tgYlZgt8TbWuXky",
         "kind": "fan-site"
+      },
+      {
+        "label": "てゆーか、ロケ地ってどこ？（誰にもバレずに）",
+        "url": "https://miruwz7.blog.jp/archives/23699184.html",
+        "kind": "fan-blog"
       }
     ],
     "evidenceKind": "fan-research"
@@ -13711,6 +13634,7 @@ export const SEICHI_APPEARANCES = [
     "datePrecision": "year",
     "songIds": [],
     "memberIds": [
+      "saito-nagisa",
       "saito-kiara"
     ],
     "liveId": null,
@@ -14709,33 +14633,6 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "てゆーか、ロケ地ってどこ？（4th 特典映像 おフランス旅行記）",
         "url": "https://miruwz7.blog.jp/archives/25196416.html",
-        "kind": "fan-blog"
-      }
-    ],
-    "evidenceKind": "fan-research"
-  },
-  {
-    "appearanceId": "yotsukaido-bunka-center--fr2-0050",
-    "spotId": "yotsukaido-bunka-center",
-    "kind": "mv",
-    "title": "＝LOVE「誰にもバレずに」MV（16th Single c/w）",
-    "date": "2024",
-    "datePrecision": "year",
-    "songIds": [
-      "darenimo-barezuni"
-    ],
-    "memberIds": [],
-    "liveId": null,
-    "url": null,
-    "timeSeconds": null,
-    "scene": "ホール・建物の場面（ブログは 1:04・1:30・4:21 付近の画面）",
-    "shotHint": null,
-    "status": "fan-probable",
-    "evidence": "ファンのロケ地ブログ1件（建物の写真を並べて比較）",
-    "sources": [
-      {
-        "label": "てゆーか、ロケ地ってどこ？（誰にもバレずに）",
-        "url": "https://miruwz7.blog.jp/archives/23699184.html",
         "kind": "fan-blog"
       }
     ],

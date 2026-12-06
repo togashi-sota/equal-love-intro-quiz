@@ -32,12 +32,14 @@ async function waitFor(check, timeout = 8000) {
 const index = buildSeichiIndex({ spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES, songs: SONGS, members: MEMBERS, profiles: MEMBER_PROFILES, lives: LIVE_EVENTS });
 
 // 本人の iPhone のスクリーンショット（2026-12-04 16:37）の「この近くの 9か所」と同じ9か所
+// 【v441】そのうち東京ディズニーリゾート・市川市動植物園は私的な外出の近況投稿だけだったのでデータから外した。
+//   9枚の並びを確かめる意味を保つため、同じ千葉の近くのららぽーとTOKYO-BAY・イオンモール幕張新都心に置き換える
 export const SCREENSHOT_NINE_SPOT_IDS = [
-  "tokyo-disney-resort",
+  "lalaport-tokyo-bay",
   "tokyo-disneysea",
   "ikazuchi-kitamatsudo-honten",
   "mori-no-hall-21",
-  "ichikawa-zoo",
+  "aeon-mall-makuhari-shintoshin",
   "makuhari-event-hall",
   "zozo-marine-stadium",
   "makuhari-messe-mall",
@@ -391,20 +393,22 @@ async function runSpotPhotoTests() {
   const usjCard = () => main.querySelector('#seichi-results .seichi-card[data-spot-id="universal-studios-japan"]');
   // 【v440 R-18】USJ の SNS の登場（齋藤樹愛羅のユニハロ）は私的な旅行として外した。SNS の投稿を選んだときの確かめは、
   //   同じく SNS と公式の動画の両方がある群馬サファリパーク（大谷映美里 Instagram／公式の動画）で行う
-  const snsCard = () => main.querySelector('#seichi-results .seichi-card[data-spot-id="gunma-safari-park"]');
+  // 【v441】群馬サファリパークの Instagram の近況投稿（私的な外出）も外したので、SNS の投稿と公式の動画の両方がある
+  //   スペースセンター・ヒューストン（大場花菜 公式X＝公式の遠征中の投稿／公式の動画）で確かめる
+  const snsCard = () => main.querySelector('#seichi-results .seichi-card[data-spot-id="space-center-houston"]');
   try {
     // 本人のスクリーンショット 7abfefd3：Instagram の投稿を選ぶと、カードに別の動画のサムネイルが出ていた（当時は USJ。v440 R-18 で群馬サファリパークに置き換え）
     // （場所の写真が無いときの②③の決まりを確かめるため、ここでは場所の写真を空にする。本物の写真があるときは下で確かめる）
     setSpotPhotosForTest([]);
-    const insta = SEICHI_APPEARANCES.find((item) => item.appearanceId === "gunma-safari-park--otani-insta-2026");
+    const insta = SEICHI_APPEARANCES.find((item) => item.appearanceId === "space-center-houston--oba-x-2024");
     openSeichi({ returnScreen: "start" });
-    assertEqual(openWorkFromShelves(main, workKeyOf(insta)), true, "MV・作品から探す → SNS の投稿（大谷映美里 Instagram）を選ぶ");
+    assertEqual(openWorkFromShelves(main, workKeyOf(insta)), true, "MV・作品から探す → SNS の投稿（大場花菜 公式X）を選ぶ");
     assertEqual(
       [getSeichiUiStateForTest().view, Boolean(snsCard()), Boolean(snsCard()?.querySelector(".seichi-card-visual .seichi-thumb")), Boolean(snsCard()?.querySelector(".seichi-card-visual .seichi-art"))],
       ["work", true, false, true],
       "SNS の投稿を選んだとき：カードに別の動画（同じ場所の YouTube）のサムネイルを出さない（場所の種類の絵）"
     );
-    assertEqual(snsCard()?.querySelector(".seichi-card-works")?.textContent.includes("大谷映美里 Instagram"), true, "カードの作品の行は、選んだ作品");
+    assertEqual(snsCard()?.querySelector(".seichi-card-works")?.textContent.includes("大場花菜 公式X"), true, "カードの作品の行は、選んだ作品");
     // 動画の作品（ユニ春ライブ2024）を選んだときは、その作品の動画のサムネイル
     const unihaaru = SEICHI_APPEARANCES.find((item) => item.appearanceId === "universal-studios-japan--unihaaru-live-2024");
     openSeichi({ returnScreen: "start" });
@@ -415,15 +419,15 @@ async function runSpotPhotoTests() {
     const videoVisual = showAllUntil(main, "universal-studios-japan")?.querySelector('[data-visual="video-thumb"]');
     assertEqual([Boolean(videoVisual), videoVisual?.title.includes("この場所が写っている写真ではありません"), main.querySelector(".seichi-visual-note")?.textContent.includes("「動画」＝関係する公式の動画のサムネイル")], [true, true, true], "作品を選んでいない一覧：動画のサムネイル（「動画」の札・説明）");
 
-    // 本物のデータ（調査の下書き）：群馬サファリパークには場所の写真がある → SNS の投稿を選んでも、出るのは場所の写真（別の動画のサムネイルではない）
+    // 本物のデータ（調査の下書き）：スペースセンター・ヒューストンには場所の写真がある → SNS の投稿を選んでも、出るのは場所の写真（別の動画のサムネイルではない）
     setSpotPhotosForTest(null);
-    if (spotPhotoOf("gunma-safari-park")) {
+    if (spotPhotoOf("space-center-houston")) {
       openSeichi({ returnScreen: "start" });
       openWorkFromShelves(main, workKeyOf(insta));
       assertEqual([Boolean(snsCard()?.querySelector('[data-visual="spot-photo"]')), Boolean(snsCard()?.querySelector(".seichi-thumb"))], [true, false], "本物のデータ：SNS の投稿を選んだカードは場所の写真（動画のサムネイルを出さない）");
     }
     // 仮の写真データ：カード・詳細・地図のプレビューに場所の写真（①が②より先）
-    setSpotPhotosForTest([testSpotPhoto("universal-studios-japan"), testSpotPhoto("gunma-safari-park"), testSpotPhoto("makuhari-event-hall", { license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", changes: "" })]);
+    setSpotPhotosForTest([testSpotPhoto("universal-studios-japan"), testSpotPhoto("space-center-houston"), testSpotPhoto("makuhari-event-hall", { license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", changes: "" })]);
     assertEqual([Boolean(spotPhotoOf("universal-studios-japan")), spotPhotoOf("tokyo-dome")], [true, null], "仮のデータに差し替え");
     openSeichi({ returnScreen: "start" });
     const photoImg = showAllUntil(main, "universal-studios-japan")?.querySelector('.seichi-card-visual [data-visual="spot-photo"] img');

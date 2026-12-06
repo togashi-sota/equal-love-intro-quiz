@@ -149,10 +149,14 @@ async function runScreenTests() {
     main.querySelector('.seichi-member-chip[data-member-id="saito-nagisa"]').click();
     const sections = [...main.querySelectorAll(".seichi-member-section")];
     const emptyLine = main.querySelector("#seichi-member-empty-sections")?.textContent ?? "";
+    // 【v441 seichi-sns】2017〜2020 の発売記念イベントの会場（公式サイトのニュースで確認。当時は齊藤なぎさも出演）を足したので、
+    //   数を固定せず「データで齊藤なぎさのライブ・イベントの登場がある場所の数」と、卒業コンサートの会場・大分のイベントが入っていることを確かめる
+    const liveCards = [...(sections.find((section) => section.dataset.sectionId === "live")?.querySelectorAll(".seichi-card") ?? [])].map((card) => card.dataset.spotId);
+    const nagisaLiveSpots = new Set(SEICHI_APPEARANCES.filter((item) => item.memberIds.includes("saito-nagisa") && ["live", "event"].includes(item.kind)).map((item) => item.spotId));
     assertEqual(
-      [sections.length + Number(main.querySelector("#seichi-member-empty-sections")?.dataset.emptyCount ?? 0), sections.find((section) => section.dataset.sectionId === "live")?.querySelectorAll(".seichi-card").length, getSeichiUiStateForTest().filters.memberId],
-      // 【v440 SNS】アミュプラザおおいたの「大分サイダー」お披露目イベント（2019-03-31。PR TIMES と公式で確認）が増えて 2
-      [6, 2, "saito-nagisa"],
+      [sections.length + Number(main.querySelector("#seichi-member-empty-sections")?.dataset.emptyCount ?? 0), liveCards.length === nagisaLiveSpots.size, liveCards.includes("pacifico-yokohama-national-convention-hall"), liveCards.includes("amu-plaza-oita"), getSeichiUiStateForTest().filters.memberId],
+      // 【v440 SNS】アミュプラザおおいたの「大分サイダー」お披露目イベント（2019-03-31。PR TIMES と公式で確認）
+      [6, true, true, true, "saito-nagisa"],
       "メンバー：6つの区分（場所のある区分を並べ、無い区分は1行に）。齊藤なぎさのライブ・イベントに卒業コンサートの会場と大分のイベント。地図にも同じ絞り込み"
     );
     back.click();
