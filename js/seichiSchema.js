@@ -125,7 +125,10 @@ export const SEICHI_CLOSED_STATES = [null, "closed", "moved"];
 export const SEICHI_CLOSED_LABELS = { closed: "閉店・閉館しています", moved: "移転しています" };
 
 // 登場の種類（作品・投稿の種類）
-export const SEICHI_KINDS = ["mv", "youtube", "tv", "drama", "radio", "sns", "live", "event", "magazine", "ad", "collab", "exhibition"];
+// 【v441】photobook（写真集・グラビアの撮影地）を足した（本人の追加指示 2026-12-07b：写真集の撮影地もファン調査の推定で載せる）。
+//   雑誌（magazine）は取材・訪問の記事（v437 の決まり）なので、写真集の撮影地は別の種類にした。区分は MV撮影地（mv）に入れる
+//   bonus-video（CD の特典映像：社員旅行など）も足した。区分は番組・YouTubeロケ地（media）
+export const SEICHI_KINDS = ["mv", "youtube", "tv", "drama", "radio", "sns", "live", "event", "magazine", "ad", "collab", "exhibition", "photobook", "bonus-video"];
 export const SEICHI_KIND_LABELS = {
   mv: "MV",
   youtube: "YouTube",
@@ -139,6 +142,8 @@ export const SEICHI_KIND_LABELS = {
   ad: "広告",
   collab: "コラボ",
   exhibition: "展示",
+  photobook: "写真集",
+  "bonus-video": "CD の特典映像",
 };
 
 // SNS の投稿の場所（本文・写真は写さない。URL・投稿者・日付・見られたかだけ）
@@ -154,8 +159,8 @@ export const SEICHI_SECTIONS = [
 //   どれも取材・訪問の記事（SUUMOタウン・つなぐ旅・ゴルフの連載・上海ディズニーの取材）で、撮影地ではないため（海外の検証役の指摘 VERIFY.md 8-7）。
 //   本人の指示（REQUEST_ADDENDUM_1）は6つの区分の名前だけで、種類の振り分けは取りまとめ役が決めたもの
 // 【v438 CONTRACTS E1】excludeEvidence：この根拠の種類の登場は、その区分に入れない（撮影協力の欄に名前があるだけ・取材記事で訪れただけの場所を「MV撮影地」と断定しない）
-  { id: "mv", label: "MV撮影地", kinds: ["mv", "ad", "drama"], categories: [], excludeEvidence: ["credit-only", "interview"] },
-  { id: "media", label: "番組・YouTubeロケ地", kinds: ["tv", "youtube", "radio"], categories: [] },
+  { id: "mv", label: "MV撮影地", kinds: ["mv", "ad", "drama", "photobook"], categories: [], excludeEvidence: ["credit-only", "interview"] },
+  { id: "media", label: "番組・YouTubeロケ地", kinds: ["tv", "youtube", "radio", "bonus-video"], categories: [] },
   { id: "sns", label: "本人SNS・訪問地", kinds: ["sns", "magazine"], categories: [] },
   { id: "food", label: "飲食店・観光地", kinds: [], categories: ["restaurant", "cafe", "shop", "sightseeing", "onsen"] },
   { id: "live", label: "ライブ・イベント", kinds: ["live", "event"], categories: [] },
@@ -208,7 +213,7 @@ export function appearanceEvidenceLabel(appearance) {
 
 // その登場を「撮影地」と言ってよいか（MV・番組などの種類で、撮影協力だけ・取材の訪問だけでない）
 export function isFilmingAppearance(appearance) {
-  if (!appearance || !["mv", "ad", "drama", "youtube", "tv"].includes(appearance.kind)) return false;
+  if (!appearance || !["mv", "ad", "drama", "youtube", "tv", "photobook", "bonus-video"].includes(appearance.kind)) return false;
   return !SEICHI_NOT_FILMING_EVIDENCE.includes(appearance.evidenceKind);
 }
 
@@ -352,6 +357,34 @@ export function regionOfPrefecture(prefecture) {
 // 確認済み（confirmed）の根拠には、ここ以外の情報源（公式・本人の投稿・施設の公式など）が少なくとも1つ要る
 export const SEICHI_FAN_SITE_HOSTS = ["tripledatemap.com"];
 
+// 【v441】情報源の種類（任意。sources[].kind）。古いデータには無い（無ければ今までどおり label と url だけ）。
+//   公式か・施設か・報道か・ファンの調査か を、詳細の「根拠」で区別するため（本人の追加指示 2026-12-07b：ファン調査の推定も載せる）
+//   ファンの調査（fan-…・matome）だけを根拠に「確認済み」にしない（validateSeichiData で確かめる）
+export const SEICHI_SOURCE_KINDS = ["official", "member", "facility", "organizer", "company", "municipality", "tourism", "tv", "magazine", "press", "fan-x", "fan-instagram", "fan-youtube", "fan-tiktok", "fan-blog", "fan-note", "fan-site", "matome", "map", "other"];
+export const SEICHI_SOURCE_KIND_LABELS = {
+  official: "公式",
+  member: "本人の発信",
+  facility: "施設の公式",
+  organizer: "主催者",
+  company: "企業の公式",
+  municipality: "自治体",
+  tourism: "観光協会",
+  tv: "番組の公式",
+  magazine: "雑誌・出版社",
+  press: "報道",
+  "fan-x": "ファンの X",
+  "fan-instagram": "ファンの Instagram",
+  "fan-youtube": "ファンの YouTube",
+  "fan-tiktok": "ファンの TikTok",
+  "fan-blog": "ファンのブログ",
+  "fan-note": "ファンの note",
+  "fan-site": "ファンのサイト",
+  matome: "まとめ記事",
+  map: "地図・位置",
+  other: "その他",
+};
+export const isFanSourceKind = (kind) => kind === "matome" || (typeof kind === "string" && kind.startsWith("fan-"));
+
 // 掲載してはいけない場所に近い言葉（見つかったら人の目で確かめるよう警告する。自動で落とすことはしない）
 export const SEICHI_REVIEW_WORDS = ["自宅", "実家", "宿泊先", "住居", "住宅街", "マンション", "学校", "社宅", "寮"];
 
@@ -480,8 +513,14 @@ function sourcesProblems(sources, where, { required }) {
     if (typeof source.label !== "string" || source.label.trim() === "") errors.push(`${where}：sources[${index}] の label が空です`);
     if (!isWebUrl(source.url)) errors.push(`${where}：sources[${index}] の url が https の URL ではありません（${source.url}）`);
     else if (!isHttpsUrl(source.url)) warnings.push(`${where}：sources[${index}] の url が http です（${source.url}）。https で開けるなら https にしてください`);
+    if (source.kind !== undefined && !SEICHI_SOURCE_KINDS.includes(source.kind)) errors.push(`${where}：sources[${index}] の kind「${source.kind}」は決まった値（${SEICHI_SOURCE_KINDS.join("／")}）ではありません`);
   });
   return { errors, warnings };
+}
+
+// 【v441】情報源が1つ以上あり、全部に kind が付いていて、全部ファンの調査か（kind の無い古い情報源が1つでもあれば false）
+function fanOnlySources(sources) {
+  return Array.isArray(sources) && sources.length > 0 && sources.every((source) => isFanSourceKind(source?.kind));
 }
 
 function pushProblems(target, problems) {
@@ -635,6 +674,7 @@ export function validateSeichiData(spots, appearances, known = {}) {
     if (spot.status === "confirmed" && Array.isArray(spot.sources) && spot.sources.length > 0 && spot.sources.every((source) => isFanSiteUrl(source?.url))) {
       errors.push(`${where}：確認済みの根拠が他サイト（まとめサイト）だけです。公式・本人の投稿・施設の公式などで確かめてください`);
     }
+    if (spot.status === "confirmed" && fanOnlySources(spot.sources)) errors.push(`${where}：確認済みの根拠が全部ファンの調査（sources の kind が fan-… か matome）です。ファン調査の推定（fan-probable）にしてください`);
     if (spot.status === "fan-probable") {
       if (spot.visit === "no-visit") errors.push(`${where}：ファン調査の推定（B）は、訪問が安全な一般公開の場所だけにしてください（visit が no-visit）`);
       if (!Array.isArray(spot.cautions) || spot.cautions.length === 0) warnings.push(`${where}：ファン調査の推定（B）には注意書き（cautions）を添えてください`);
@@ -709,6 +749,7 @@ export function validateSeichiData(spots, appearances, known = {}) {
     const isPublic = SEICHI_PUBLIC_STATUSES.includes(item.status);
     if (isPublic && (typeof item.evidence !== "string" || item.evidence.trim() === "")) errors.push(`${where}：確認済み・ファン調査の推定には evidence（根拠）が要ります`);
     pushProblems({ errors, warnings }, sourcesProblems(item.sources, where, { required: isPublic }));
+    if (item.status === "confirmed" && fanOnlySources(item.sources)) errors.push(`${where}：確認済みの登場の根拠が全部ファンの調査（sources の kind が fan-… か matome）です。ファン調査の推定（fan-probable）にしてください`);
     if (item.status === "confirmed" && spot && spot.status === "unverified") warnings.push(`${where}：登場は確認済みなのに、スポットが未確認（unverified）です`);
     // SNS の投稿：kind が sns なら post が要る（本文・写真は持たない）。
     // 【2026-12-03 調査データの取り込み】番組・コラボなどの登場でも、根拠が本人の投稿のときは post を付けてよい（同じ決まりで確かめる）。

@@ -101,13 +101,15 @@ function runAppDataTests() {
     "（koei-veritas-school）：「学校」",
     // v5（2026-12-05 検証役）：MV の撮影地を市のフィルムコミッションが公表した学校法人の敷地（閉校した短期大学の校舎）。no-visit・座標なし・市までで、作品との関係だけを書く
     "（kato-gakuen-gotemba-campus）：「学校」",
+    // v441 seichi-sns：みらい館大明は廃校を活かした区の生涯学習・地域の施設（一般に利用できる）。今の学校ではない。注意書きに「外から見るのが基本」
+    "（miraikan-taimei）：「学校」",
     "（mori-no-hall-21）：sources[1] の url が http",
     "（balconiwa-sendagaya）：sources[1] の url が http",
     "（drum-logos-fukuoka）：sources[0] の url が http",
     // v440 SNS：渋谷モディ（HMV&BOOKS SHIBUYA）とタワーレコード渋谷店は 29m だが別の建物（国土地理院で番地まで別）。まとめない
     "「shibuya-modi」と「tower-records-shibuya」が 29m",
   ];
-  assertEqual(result.warnings.filter((message) => !reviewedWarnings.some((known) => message.includes(known))), [], "アプリの聖地データ：警告は、人が確かめたものだけ（学校の言葉4件・http の情報源3件）");
+  assertEqual(result.warnings.filter((message) => !reviewedWarnings.some((known) => message.includes(known))), [], "アプリの聖地データ：警告は、人が確かめたものだけ（学校の言葉5件・http の情報源3件）");
   assertEqual(SEICHI_SPOTS.length > 0 && SEICHI_APPEARANCES.length >= SEICHI_SPOTS.length, true, "スポットと登場が1件以上ある（どのスポットにも登場がある）");
   assertEqual(isValidDateText(SEICHI_DATA_CHECKED_AT), true, "データの確認日は YYYY-MM-DD");
   assertEqual(SEICHI_DATA_IS_SAMPLE, false, "見本のデータではない（調査担当のデータに差し替えた）");
@@ -133,8 +135,9 @@ function runSchemaHelperTests() {
   assertEqual(["cafe", "sightseeing", "onsen", "collab-shop", "exhibition"].every((category) => SEICHI_CATEGORIES.includes(category)), true, "スポットの分類：カフェ・観光地・温泉・コラボ店舗・展示会場（追加の指示）");
   assertEqual(SEICHI_SECTIONS.map((section) => section.label), ["MV撮影地", "番組・YouTubeロケ地", "本人SNS・訪問地", "飲食店・観光地", "ライブ・イベント", "コラボ・展示"], "メンバー別の6つの区分（画面の言葉）");
   assertEqual(SEICHI_SECTIONS.map((section) => [section.id, section.kinds, section.categories]), [
-    ["mv", ["mv", "ad", "drama"], []],
-    ["media", ["tv", "youtube", "radio"], []],
+    // 【v441 seichi-sns】写真集（photobook）は撮影地なので「MV撮影地」、CD の特典映像（bonus-video）は「番組・YouTubeロケ地」へ
+    ["mv", ["mv", "ad", "drama", "photobook"], []],
+    ["media", ["tv", "youtube", "radio", "bonus-video"], []],
     ["sns", ["sns", "magazine"], []], // 【v437】雑誌（取材・訪問の記事）は訪問地へ
     ["food", [], ["restaurant", "cafe", "shop", "sightseeing", "onsen"]],
     ["live", ["live", "event"], []],

@@ -156,7 +156,8 @@ async function runSeichiRedrawKeepTests() {
       window.scrollTo(0, 0);
     };
     const cards = [...main.querySelectorAll("#seichi-results .seichi-card")];
-    const target = cards[Math.min(30, cards.length - 1)];
+    // 【v441 seichi-sns】場所が増えて 31枚目が「行きたい」を出さない場所（訪問をおすすめしない場所）になったので、31枚目から後で ♡ のあるカードを選ぶ
+    const target = cards.slice(Math.min(30, cards.length - 1)).find((card) => card.querySelector(".seichi-wish-toggle"));
     const id = target.dataset.spotId;
     window.scrollTo(0, window.scrollY + target.getBoundingClientRect().top - 100);
     const before = target.getBoundingClientRect().top;
