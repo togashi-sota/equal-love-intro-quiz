@@ -140,12 +140,22 @@ export function inspectCards(doc, selector) {
     const rect = card.getBoundingClientRect();
     const heart = card.querySelector(".seichi-wish-toggle")?.getBoundingClientRect();
     const parts = [".seichi-card-name", ".seichi-card-meta", ".seichi-card-works", ".seichi-card-badges", ".seichi-card-visual"].map((part) => card.querySelector(part)?.getBoundingClientRect());
+    // 【v441】♡ はカードの右上。名前・所在地の最初の行は ♡ をよけて回り込む（要素の箱は ♡ の下まで広がる）ので、
+    // 重なりは「文字の行の箱」（Range の getClientRects）と札・絵の箱で見る
+    const textBoxes = [".seichi-card-name", ".seichi-card-meta", ".seichi-card-works"].flatMap((part) => {
+      const element = card.querySelector(part);
+      if (!element) return [];
+      const range = doc.createRange();
+      range.selectNodeContents(element);
+      return [...range.getClientRects()].filter((box) => box.width > 0.5 && box.height > 0.5);
+    });
+    const badgeBoxes = [...card.querySelectorAll(".seichi-card-badges > *")].map((element) => element.getBoundingClientRect());
     const name = card.querySelector(".seichi-card-name");
     const lineHeight = parseFloat(doc.defaultView.getComputedStyle(name).lineHeight) || 20;
     return {
       squashed: card.scrollHeight > card.clientHeight + 1,
       overflowX: card.scrollWidth > card.clientWidth + 1 || rect.right > viewWidth + 0.5 || rect.left < -0.5,
-      heartOverlaps: parts.some((part) => hit(heart, part)),
+      heartOverlaps: [...textBoxes, ...badgeBoxes, parts[4]].some((part) => hit(heart, part)),
       heartOutside: Boolean(heart) && (heart.top < rect.top - 0.5 || heart.bottom > rect.bottom + 0.5 || heart.left < rect.left - 0.5 || heart.right > rect.right + 0.5),
       nameLines: Math.round(name.getBoundingClientRect().height / lineHeight),
       height: Math.round(rect.height),

@@ -92,17 +92,46 @@ export function keepScrollAnchor(root, redraw, options) {
 // これは「setTimeout で後から位置を戻す」直しではない：何も起きなければ何もしない（ちらつかない）。起きたときだけ、スクロールの
 // 知らせ（scroll）を受けたその場で直す
 let currentHold = null;
-const HOLD_INPUT_EVENTS = ["pointerdown", "touchstart", "wheel", "keydown"];
+const HOLD_INPUT_EVENTS = ["pointerdown", "touchstart", "wheel", "keydown", "mousedown"];
+// 【v441】利用者のスクロールを戻さないための決まり（本人の指示：1.5秒の補正が、利用者が自分でスクロールしたときに位置を戻さないこと）。
+//   v440 は、触っていないのに 2px 以上動いたら必ず戻していた。でも、指・ホイール・キーの知らせが来ないスクロールもある：
+//   iPhone の画面上端（時刻の所）をタップして一番上へ戻る（大きな動きが数フレーム続く）・VoiceOver・パソコンのスクロールバーのつまみ・
+//   上の画像が読めたときにブラウザが内容を保つために動かす分（scroll anchoring）。v440 の見張りはこれらも戻していた
+//   （WebKit のエミュレーションで、画面上端のタップのまねを戻したのを確かめた。記録は v441 seichi-ui の NOTES.md）。
+//   R-04 で見た失敗は「1回で一番上（scrollY 0）へ飛んで、そのまま止まる」。そこで：
+//   ① 1回の知らせで大きく飛んだ（画面の高さ以上・または一番上へ 100px 以上）ときだけ候補にし、
+//   ② 2フレーム待って、その間に次のスクロールが来なければ（＝止まったまま）戻す。続けて動いていたら（アニメーション・利用者）見張りをやめる。
+//   ③ 少しずつの動きは戻さず、見張りをやめる。④ 何度も飛ばされても、戻すのは3回まで。
+//   ⑤ 画面が重いと、画面上端のタップの数フレームのアニメーションが1回の知らせにまとまり、②でも見分けられない
+//      （WebKit のエミュレーションで画像を遅くしたとき、22 回中 2 回戻した）。一番上への飛びを戻すのは、戻ってから 0.8 秒の間だけにする
+//      （画面の切り替えの動き 480ms と、その直後の作り直しの間。人が戻ってすぐ画面上端を押すことは少ない）。画面の高さ以上の飛びは 1.5 秒まで
+const HOLD_TOP_PX = 2;
+const HOLD_TOP_WINDOW_MS = 800;
+const HOLD_MIN_TOP_JUMP_PX = 100;
+const HOLD_MAX_RESTORES = 3;
 
 export function releaseScrollHold() {
   if (currentHold) currentHold();
 }
 
-export function holdScrollPosition(targetY, { win = window, durationMs = 1500, shouldHold = () => true, onRestore = null } = {}) {
+// 1回の知らせでの動き（from → to）が「飛んだ」と言えるか（純粋な関数。テスト用に出す）
+export function isScrollJump(from, to, viewHeight) {
+  const delta = Math.abs(to - from);
+  if (delta >= viewHeight) return true;
+  return to <= HOLD_TOP_PX && delta >= HOLD_MIN_TOP_JUMP_PX;
+}
+
+export function holdScrollPosition(targetY, { win = window, durationMs = 1500, topWindowMs = HOLD_TOP_WINDOW_MS, shouldHold = () => true, onRestore = null, now = () => Date.now() } = {}) {
   releaseScrollHold();
   if (!(targetY > 0)) return () => {};
   const doc = win.document;
+  const startedAt = now();
+  const nextFrame = (fn) => (typeof win.requestAnimationFrame === "function" ? win.requestAnimationFrame(fn) : win.setTimeout(fn, 16));
   let timer = null;
+  let lastY = targetY;
+  let restores = 0;
+  let eventCount = 0;
+  let pending = false;
   const stop = () => {
     if (currentHold !== stop) return;
     currentHold = null;
@@ -110,18 +139,52 @@ export function holdScrollPosition(targetY, { win = window, durationMs = 1500, s
     HOLD_INPUT_EVENTS.forEach((name) => win.removeEventListener(name, stop, true));
     win.clearTimeout(timer);
   };
+  // 飛んだあと2フレーム、次の動きが無いかを見てから戻す
+  function confirmJump(countAtJump) {
+    nextFrame(() =>
+      nextFrame(() => {
+        pending = false;
+        if (currentHold !== stop) return;
+        if (eventCount !== countAtJump || !shouldHold()) {
+          stop(); // 続けて動いた＝アニメーション・利用者のスクロール（または見え方が変わった）
+          return;
+        }
+        const y = win.scrollY;
+        if (Math.abs(y - targetY) < 2) return;
+        // ⑤ 一番上への飛び（画面の高さ未満のものも含む）は、戻ってから topWindowMs の間だけ戻す。過ぎていたら利用者の操作とみて、見張りもやめる
+        if (y <= HOLD_TOP_PX && now() - startedAt > topWindowMs) {
+          stop();
+          return;
+        }
+        const scroller = doc.scrollingElement ?? doc.documentElement;
+        const maxY = scroller.scrollHeight - win.innerHeight;
+        if (targetY > maxY + 1) return; // 中身が本当に短くなった（合わせると下の端に張り付くだけ）
+        restores += 1;
+        win.scrollTo(0, targetY);
+        lastY = targetY;
+        onRestore?.({ from: y, to: targetY });
+        if (restores >= HOLD_MAX_RESTORES) stop(); // 何度も飛ばされるなら、戦い続けない
+      }),
+    );
+  }
   function onScroll() {
     if (!shouldHold()) {
       stop();
       return;
     }
+    eventCount += 1;
     const y = win.scrollY;
-    if (Math.abs(y - targetY) < 2) return;
-    const scroller = doc.scrollingElement ?? doc.documentElement;
-    const maxY = scroller.scrollHeight - win.innerHeight;
-    if (targetY > maxY + 1) return; // 中身が本当に短くなった（合わせると下の端に張り付くだけ）
-    win.scrollTo(0, targetY);
-    onRestore?.({ from: y, to: targetY });
+    const from = lastY;
+    lastY = y;
+    if (pending) return; // 確かめている間の動きは、confirmJump が知らせの数で見る
+    if (Math.abs(y - targetY) < 2) return; // 自分で戻した分の知らせ
+    if (!isScrollJump(from, y, win.innerHeight)) {
+      // 少しずつ動いた：利用者（またはブラウザ）が動かしている。戻さず、見張りもやめる
+      stop();
+      return;
+    }
+    pending = true;
+    confirmJump(eventCount);
   }
   currentHold = stop;
   win.addEventListener("scroll", onScroll, { passive: true, capture: true });
