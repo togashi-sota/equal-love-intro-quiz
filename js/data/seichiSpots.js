@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 284 件（確認済み 231・ファン調査による推定 53。うち海外 22）／
-//   位置の詳細が不明（地図にピンを出さない・一覧には出す）31 件
+// 【件数】スポット 349 件（確認済み 297・ファン調査による推定 52。うち海外 22）／
+//   位置の詳細が不明（地図にピンを出さない・一覧には出す）34 件
+// 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 SNS・公式企画由来の場所（調査5担当＋検証役。判断と理由 C:/EqualLove-ai-lab/v440/sns/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・MV の撮影地 第6回（v438・mv6）：検証役が公式 MV と独立した参照で確かめた再生位置 3件・撮影ガイド 3件・撮影協力だけの場所の場面の書き方・荒川橋梁の架け替え工事（判断と理由 C:/EqualLove-ai-lab/v438/mv6verify/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・聖地の場所の写真 第4回の検証：TOKYO DOME CITY HALL は今も同じ向きで撮れる（sameViewPossible: true））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-05）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v438 データの正確さ：根拠の種類・日付の精度・施設の今の状態・撮影協力だけの場所の分類（判断の表 C:EqualLove-ai-lab438dataedits_v438.json））。既存の spotId・appearanceId は変えていない。
@@ -4503,7 +4504,10 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "secondaryScopes": [
+      "held-at"
+    ]
   },
   {
     "spotId": "ikebukuro-p-parco",
@@ -6726,7 +6730,10 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "secondaryScopes": [
+      "featured"
+    ]
   },
   {
     "spotId": "okinawa-convention-center",
@@ -8150,7 +8157,10 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "secondaryScopes": [
+      "featured"
+    ]
   },
   {
     "spotId": "showa-kinen-park",
@@ -10176,8 +10186,8 @@ export const SEICHI_SPOTS = [
     "groups": [
       "equal-love"
     ],
-    "status": "fan-probable",
-    "evidence": "音嶋莉沙が本人の X（2018-01-02）で「福岡の芸能の神様がいらっしゃる住吉神社に行ってきました」と書き、境内の古代力士像にも触れている（X の埋め込み用の公開データで確認）。福岡の住吉神社のうち、古代力士像のある博多区の住吉神社と判断した（神社の特定は推定）",
+    "status": "confirmed",
+    "evidence": "音嶋莉沙が本人の X（2018-01-02）で福岡の住吉神社と書き、Instagram（2020-01-03・2023-01-05）でも場所の名前に住吉神社を付けて投稿している",
     "visit": "ok",
     "cautions": [
       "神社の参拝のきまりに従う"
@@ -10189,12 +10199,20 @@ export const SEICHI_SPOTS = [
         "url": "https://x.com/otoshima_risa/status/948187795733884928"
       },
       {
+        "label": "音嶋莉沙 公式Instagram（2020-01-03）",
+        "url": "https://www.instagram.com/p/B63AZMKpBzX/"
+      },
+      {
+        "label": "音嶋莉沙 公式Instagram（2023-01-05）",
+        "url": "https://www.instagram.com/p/CnCNL2Sv94q/"
+      },
+      {
         "label": "国土地理院 住所検索（住吉三丁目1番51号まで一致）",
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A6%8F%E5%B2%A1%E7%9C%8C%E7%A6%8F%E5%B2%A1%E5%B8%82%E5%8D%9A%E5%A4%9A%E5%8C%BA%E4%BD%8F%E5%90%89%E4%B8%89%E4%B8%81%E7%9B%AE1-51"
       }
     ],
-    "lastChecked": "2026-12-04",
-    "confirmScope": "fan-estimate"
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
   },
   {
     "spotId": "edion-peace-wing-hiroshima",
@@ -11259,5 +11277,2585 @@ export const SEICHI_SPOTS = [
         }
       ]
     }
+  },
+  {
+    "spotId": "sweets-paradise-solado-harajuku",
+    "name": "スイーツパラダイス SoLaDo原宿店",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区神宮前1-8-2 SoLaDo竹下通り3F",
+    "lat": 35.6705,
+    "lng": 139.7062,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2018-12-26）でコラボカフェの店名と期間を確認",
+    "visit": "ok",
+    "cautions": [
+      "コラボは期間限定で終了。店の営業は公式で確認",
+      "店内の撮影はお店の許可を取る（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1245、2018-12-26）",
+        "url": "https://equal-love.jp/news/detail/1245"
+      },
+      {
+        "label": "営業・施設の確認（www.sweets-paradise.jp）",
+        "url": "https://www.sweets-paradise.jp/shop/solado-harajuku/"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都渋谷区神宮前一丁目８番２号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%8B%E8%B0%B7%E5%8C%BA%E7%A5%9E%E5%AE%AE%E5%89%8D1-8-2%20SoLaDo%E7%AB%B9%E4%B8%8B%E9%80%9A%E3%82%8A3F"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "sweets-paradise-shinjuku-higashiguchi",
+    "name": "スイーツパラダイス 新宿東口店",
+    "prefecture": "東京都",
+    "city": "新宿区",
+    "address": "東京都新宿区新宿3-26-6 新宿FFビルB1F",
+    "lat": 35.6916,
+    "lng": 139.7017,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2019-12-11）と店側の発表で、2回のコラボの店名と期間を確認",
+    "visit": "ok",
+    "cautions": [
+      "コラボは期間限定で終了。店の営業は公式で確認",
+      "店内の撮影はお店の許可を取る（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "スイーツパラダイス公式（新宿東口店 追加開催）",
+        "url": "https://www.sweets-paradise.jp/collaboration/2019/04/8183/"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2427、2019-12-11）",
+        "url": "https://equal-love.jp/news/detail/2427"
+      },
+      {
+        "label": "スイーツパラダイス公式（コラボ第3弾）",
+        "url": "https://www.sweets-paradise.jp/collaboration/2019/12/12/"
+      },
+      {
+        "label": "営業・施設の確認（www.sweets-paradise.jp）",
+        "url": "https://www.sweets-paradise.jp/shop/shinjuku/"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都新宿区新宿三丁目２６番６号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%96%B0%E5%AE%BF%E5%8C%BA%E6%96%B0%E5%AE%BF3-26-6%20%E6%96%B0%E5%AE%BFFF%E3%83%93%E3%83%ABB1F"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "sweets-paradise-sendai-parco",
+    "name": "スイーツパラダイス 仙台パルコ店",
+    "prefecture": "宮城県",
+    "city": "仙台市青葉区",
+    "address": "宮城県仙台市青葉区中央1-2-3 仙台パルコ8F",
+    "lat": 38.2617,
+    "lng": 140.8819,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2019-12-11）と店側の発表でコラボカフェの店名と期間を確認",
+    "visit": "ok",
+    "cautions": [
+      "コラボは期間限定で終了。店の営業は公式で確認",
+      "店内の撮影はお店の許可を取る（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2427、2019-12-11）",
+        "url": "https://equal-love.jp/news/detail/2427"
+      },
+      {
+        "label": "スイーツパラダイス公式（コラボ第3弾）",
+        "url": "https://www.sweets-paradise.jp/collaboration/2019/12/12/"
+      },
+      {
+        "label": "営業・施設の確認（www.sweets-paradise.jp）",
+        "url": "https://www.sweets-paradise.jp/shop/sendai/"
+      },
+      {
+        "label": "国土地理院 住所検索（宮城県仙台市青葉区中央一丁目２番）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%AE%AE%E5%9F%8E%E7%9C%8C%E4%BB%99%E5%8F%B0%E5%B8%82%E9%9D%92%E8%91%89%E5%8C%BA%E4%B8%AD%E5%A4%AE1-2-3%20%E4%BB%99%E5%8F%B0%E3%83%91%E3%83%AB%E3%82%B38F"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "sweets-paradise-hiroshima-parco",
+    "name": "スイーツパラダイス 広島パルコ店",
+    "prefecture": "広島県",
+    "city": "広島市中区",
+    "address": "広島県広島市中区本通10-1 広島パルコ本館B1F",
+    "lat": 34.3923,
+    "lng": 132.4618,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2019-12-11）でコラボカフェの店名と期間を確認",
+    "visit": "ok",
+    "cautions": [
+      "コラボは期間限定で終了。店の営業は公式で確認",
+      "店内の撮影はお店の許可を取る（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2427、2019-12-11）",
+        "url": "https://equal-love.jp/news/detail/2427"
+      },
+      {
+        "label": "スイーツパラダイス公式（広島パルコ店 改装・2025年2月28日再開）",
+        "url": "https://www.sweets-paradise.jp/news/news_cat/2025/01/20/24645/"
+      },
+      {
+        "label": "営業・施設の確認（www.sweets-paradise.jp）",
+        "url": "https://www.sweets-paradise.jp/shop/parco-hiroshima/"
+      },
+      {
+        "label": "国土地理院 住所検索（広島県広島市中区本通１０番１号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%BA%83%E5%B3%B6%E7%9C%8C%E5%BA%83%E5%B3%B6%E5%B8%82%E4%B8%AD%E5%8C%BA%E6%9C%AC%E9%80%9A10-1%20%E5%BA%83%E5%B3%B6%E3%83%91%E3%83%AB%E3%82%B3%E6%9C%AC%E9%A4%A8B1F"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "collabo-index-ikebukuro",
+    "name": "Collabo_Index IKEBUKURO（前島ビル）",
+    "prefecture": "東京都",
+    "city": "豊島区",
+    "address": "東京都豊島区東池袋1-3-2 前島ビル1〜4F",
+    "lat": 35.7303,
+    "lng": 139.7133,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2019-04-23）と運営会社の発表で店名・住所・期間を確認",
+    "visit": "ok",
+    "cautions": [
+      "コラボは期間限定で終了。店の営業は公式で確認",
+      "店内の撮影はお店の許可を取る（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1535、2019-04-23）",
+        "url": "https://equal-love.jp/news/detail/1535"
+      },
+      {
+        "label": "運営会社のプレスリリース（業態変更・住所）",
+        "url": "https://prtimes.jp/main/html/rd/p/000000185.000023331.html"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都豊島区東池袋一丁目３番２号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E8%B1%8A%E5%B3%B6%E5%8C%BA%E6%9D%B1%E6%B1%A0%E8%A2%8B1-3-2%20%E5%89%8D%E5%B3%B6%E3%83%93%E3%83%AB1%E3%80%9C4F"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "702-cafe-diner-namba-parks",
+    "name": "#702 CAFE&DINER なんばパークス店",
+    "prefecture": "大阪府",
+    "city": "大阪市浪速区",
+    "address": "大阪府大阪市浪速区難波中2-10-70（なんばパークス）",
+    "lat": 34.6624,
+    "lng": 135.5013,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2019-04-23）で大阪会場の店名と期間を確認",
+    "visit": "ok",
+    "cautions": [
+      "コラボは期間限定で終了。店の営業は公式で確認",
+      "店内の撮影はお店の許可を取る（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1535、2019-04-23）",
+        "url": "https://equal-love.jp/news/detail/1535"
+      },
+      {
+        "label": "国土地理院 住所検索（大阪府大阪市浪速区難波中二丁目１０番７０号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%A4%A7%E9%98%AA%E5%BA%9C%E5%A4%A7%E9%98%AA%E5%B8%82%E6%B5%AA%E9%80%9F%E5%8C%BA%E9%9B%A3%E6%B3%A2%E4%B8%AD2-10-70%EF%BC%88%E3%81%AA%E3%82%93%E3%81%B0%E3%83%91%E3%83%BC%E3%82%AF%E3%82%B9%EF%BC%89"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "cinnamoroll-cafe-shinjuku",
+    "name": "シナモロールカフェ 新宿店（新宿マルイ アネックス）",
+    "prefecture": "東京都",
+    "city": "新宿区",
+    "address": "東京都新宿区新宿3-1-26（新宿マルイ アネックス）",
+    "lat": 35.6903,
+    "lng": 139.7059,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2019-08-30）でコラボの店名と開始日を確認",
+    "visit": "ok",
+    "cautions": [
+      "コラボは期間限定で終了。店の営業は公式で確認",
+      "店内の撮影はお店の許可を取る（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2066、2019-08-30）",
+        "url": "https://equal-love.jp/news/detail/2066"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2067）",
+        "url": "https://equal-love.jp/news/detail/2067"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都新宿区新宿三丁目１番２６号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%96%B0%E5%AE%BF%E5%8C%BA%E6%96%B0%E5%AE%BF3-1-26%EF%BC%88%E6%96%B0%E5%AE%BF%E3%83%9E%E3%83%AB%E3%82%A4%20%E3%82%A2%E3%83%8D%E3%83%83%E3%82%AF%E3%82%B9%EF%BC%89"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "hep-five",
+    "name": "HEP FIVE（3F gourmandise 前のカフェスタンド）",
+    "prefecture": "大阪府",
+    "city": "大阪市北区",
+    "address": "大阪府大阪市北区角田町5-15",
+    "lat": 34.7038,
+    "lng": 135.4996,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ・公式 X（2020-01-09）とお店の告知で、会場・期間・1日店長のメンバーを確認",
+    "visit": "ok",
+    "cautions": [
+      "コラボは期間限定で終了。店の営業は公式で確認",
+      "店内の撮影はお店の許可を取る（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2520、2020-01-09）",
+        "url": "https://equal-love.jp/news/detail/2520"
+      },
+      {
+        "label": "gourmandise 公式（限定カフェスタンドのお知らせ）",
+        "url": "https://www.gourmandise.co.jp/cafe-store/event/200110/"
+      },
+      {
+        "label": "＝LOVE 公式X（2020-01-09）",
+        "url": "https://x.com/Equal_LOVE_12/status/1215211772224819201"
+      },
+      {
+        "label": "営業・施設の確認（www.hepfive.jp）",
+        "url": "https://www.hepfive.jp/"
+      },
+      {
+        "label": "国土地理院 住所検索（大阪府大阪市北区角田町５番１５号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%A4%A7%E9%98%AA%E5%BA%9C%E5%A4%A7%E9%98%AA%E5%B8%82%E5%8C%97%E5%8C%BA%E8%A7%92%E7%94%B0%E7%94%BA5-15"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "season-and-co-links-umeda",
+    "name": "Season&Co.（LINKS UMEDA 1F）",
+    "prefecture": "大阪府",
+    "city": "大阪市北区",
+    "address": "大阪府大阪市北区大深町1-1 LINKS UMEDA 1F",
+    "lat": 34.7044,
+    "lng": 135.4962,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "お店の発表（value-press）で、シナモロールカフェの瀧脇笙古・音嶋莉沙の考案メニューと店の所在地を確認",
+    "visit": "ok",
+    "cautions": [
+      "コラボは期間限定で終了。店の営業は公式で確認",
+      "店内の撮影はお店の許可を取る（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "Season&Co. プレスリリース（第1弾）",
+        "url": "https://www.value-press.com/pressrelease/272389"
+      },
+      {
+        "label": "Season&Co. プレスリリース（第2弾、2021-07）",
+        "url": "https://www.value-press.com/pressrelease/275885"
+      },
+      {
+        "label": "まいどなニュース 入店レポート（2021-06-23）",
+        "url": "https://maidonanews.jp/article/14372477"
+      },
+      {
+        "label": "国土地理院 住所検索（大阪府大阪市北区大深町１番１号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%A4%A7%E9%98%AA%E5%B8%82%E5%8C%97%E5%8C%BA%E5%A4%A7%E6%B7%B1%E7%94%BA1-1%20LINKS%20UMEDA%201F"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "karaoke-tetsujin-shinjuku-ooguard",
+    "name": "カラオケの鉄人 新宿大ガード店",
+    "prefecture": "東京都",
+    "city": "新宿区",
+    "address": "東京都新宿区西新宿1-3-2 ヨドバシ大ガードビル",
+    "lat": 35.6933,
+    "lng": 139.699,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "お店の公式ページで「＝LOVE×カラ鉄」1日店長の日付・店舗・メンバーを確認",
+    "visit": "ok",
+    "cautions": [
+      "コラボは期間限定で終了。店の営業は公式で確認",
+      "店内の撮影はお店の許可を取る（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "カラオケの鉄人 公式（第1弾）（2019-04）",
+        "url": "https://www.karatetsu.com/idol/equal-love.shtml"
+      },
+      {
+        "label": "カラオケの鉄人 公式（第3弾）（2019-06）",
+        "url": "https://www.karatetsu.com/idol/equal-love3.shtml"
+      },
+      {
+        "label": "カラオケの鉄人 公式（第4弾）（2019-06）",
+        "url": "https://www.karatetsu.com/idol/equal-love4.shtml"
+      },
+      {
+        "label": "営業・施設の確認（www.karatetsu.com）",
+        "url": "https://www.karatetsu.com/tenpo/shinjuku-ooguard/index.shtml"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都新宿区西新宿一丁目３番２号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%96%B0%E5%AE%BF%E5%8C%BA%E8%A5%BF%E6%96%B0%E5%AE%BF1-3-2%20%E3%83%A8%E3%83%89%E3%83%90%E3%82%B7%E5%A4%A7%E3%82%AC%E3%83%BC%E3%83%89%E3%83%93%E3%83%AB"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "hanamaru-udon-akihabara-showadori",
+    "name": "はなまるうどん 秋葉原昭和通り店",
+    "prefecture": "東京都",
+    "city": "千代田区",
+    "address": "東京都千代田区神田松永町1 宮沢ビル中2F（2018年時点）",
+    "lat": 35.6992,
+    "lng": 139.7752,
+    "precision": "facility",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "はなまるうどんの発表（PR TIMES、2018）で、＝LOVE の1日アルバイトの店名・住所を確認（どのメンバーかは書かれていない）",
+    "visit": "ok",
+    "cautions": [
+      "営業時間・定休日は公式で確認",
+      "店内の撮影はお店の許可を取る（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "はなまるうどん PR TIMES（1日アルバイト、2018）",
+        "url": "https://prtimes.jp/main/html/rd/p/000000060.000019432.html"
+      },
+      {
+        "label": "はなまるうどん PR TIMES（バレンタインうどん、2018）",
+        "url": "https://prtimes.jp/main/html/rd/p/000000040.000019432.html"
+      },
+      {
+        "label": "営業・施設の確認（stores.hanamaruudon.com）",
+        "url": "https://stores.hanamaruudon.com/hanamaru/"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都千代田区神田松永町１番地）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E5%8D%83%E4%BB%A3%E7%94%B0%E5%8C%BA%E7%A5%9E%E7%94%B0%E6%9D%BE%E6%B0%B8%E7%94%BA1%20%E5%AE%AE%E6%B2%A2%E3%83%93%E3%83%AB%E4%B8%AD2F%EF%BC%882018%E5%B9%B4%E6%99%82%E7%82%B9%EF%BC%89"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "aeon-mall-makuhari-shintoshin",
+    "name": "イオンモール幕張新都心（グランドモール1F グランドスクエア）",
+    "prefecture": "千葉県",
+    "city": "千葉市美浜区",
+    "address": "千葉県千葉市美浜区豊砂1-1",
+    "lat": 35.6561,
+    "lng": 140.0265,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2017-08-08・2019-03-22）で会場名と日付を確認",
+    "visit": "ok",
+    "cautions": [
+      "ふだんは商業施設。イベントの日以外は特設の会場は無い",
+      "店内の撮影はお店のルールに従う（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/28、2017-08-08）",
+        "url": "https://equal-love.jp/news/detail/28"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1508、2019-03-22）",
+        "url": "https://equal-love.jp/news/detail/1508"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/イオンモール幕張新都心"
+      },
+      {
+        "label": "国土地理院 住所検索（千葉県千葉市美浜区豊砂１番）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%8D%83%E8%91%89%E7%9C%8C%E5%8D%83%E8%91%89%E5%B8%82%E7%BE%8E%E6%B5%9C%E5%8C%BA%E8%B1%8A%E7%A0%821-1"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "twin21-atrium",
+    "name": "ツイン21 アトリウム",
+    "prefecture": "大阪府",
+    "city": "大阪市中央区",
+    "address": "大阪府大阪市中央区城見2-1-61",
+    "lat": 34.6924,
+    "lng": 135.531,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2017-08-08）で会場名と日付を確認",
+    "visit": "ok",
+    "cautions": [
+      "イベントのアトリウムは2021年3月末で閉鎖。今は同じ会場は無い",
+      "ビルはオフィス・店の入る建物として営業。外から見るだけにする"
+    ],
+    "closed": "closed",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/28、2017-08-08）",
+        "url": "https://equal-love.jp/news/detail/28"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/ツイン21"
+      },
+      {
+        "label": "国土地理院 住所検索（大阪府大阪市中央区城見二丁目１番６１号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%A4%A7%E9%98%AA%E5%BA%9C%E5%A4%A7%E9%98%AA%E5%B8%82%E4%B8%AD%E5%A4%AE%E5%8C%BA%E5%9F%8E%E8%A6%8B2-1-61"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at",
+    "facilityState": {
+      "status": "closed",
+      "since": "2021-03",
+      "note": "ビルは営業。イベントのアトリウムは閉鎖",
+      "sources": [
+        {
+          "label": "Wikipedia（ツイン21）",
+          "url": "https://ja.wikipedia.org/wiki/ツイン21"
+        }
+      ]
+    }
+  },
+  {
+    "spotId": "aeon-mall-kisogawa",
+    "name": "イオンモール木曽川（1F ノースコート）",
+    "prefecture": "愛知県",
+    "city": "一宮市",
+    "address": "愛知県一宮市木曽川町黒田字南八ツ池25-1",
+    "lat": 35.3496,
+    "lng": 136.7737,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2017-09）で会場名・住所・日付を確認",
+    "visit": "ok",
+    "cautions": [
+      "ふだんは商業施設。イベントの日以外は特設の会場は無い",
+      "店内の撮影はお店のルールに従う（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/67、2017-09）",
+        "url": "https://equal-love.jp/news/detail/67"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/イオンモール木曽川"
+      },
+      {
+        "label": "国土地理院 住所検索（愛知県一宮市木曽川町黒田南八ツケ池）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%84%9B%E7%9F%A5%E7%9C%8C%E4%B8%80%E5%AE%AE%E5%B8%82%E6%9C%A8%E6%9B%BD%E5%B7%9D%E7%94%BA%E9%BB%92%E7%94%B0%E5%AD%97%E5%8D%97%E5%85%AB%E3%83%84%E6%B1%A025-1"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "abeno-qs-mall",
+    "name": "あべのキューズモール（3F スカイコート）",
+    "prefecture": "大阪府",
+    "city": "大阪市阿倍野区",
+    "address": "大阪府大阪市阿倍野区阿倍野筋1-6-1",
+    "lat": 34.6461,
+    "lng": 135.5128,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2017-09-04）で会場名・住所・日付を確認",
+    "visit": "ok",
+    "cautions": [
+      "ふだんは商業施設。イベントの日以外は特設の会場は無い",
+      "店内の撮影はお店のルールに従う（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/70、2017-09-04）",
+        "url": "https://equal-love.jp/news/detail/70"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/あべのキューズモール"
+      },
+      {
+        "label": "国土地理院 住所検索（大阪府大阪市阿倍野区阿倍野筋一丁目６番１号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%A4%A7%E9%98%AA%E5%BA%9C%E5%A4%A7%E9%98%AA%E5%B8%82%E9%98%BF%E5%80%8D%E9%87%8E%E5%8C%BA%E9%98%BF%E5%80%8D%E9%87%8E%E7%AD%8B1-6-1"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "seven-park-ario-kashiwa",
+    "name": "セブンパーク アリオ柏（スマイル・パーク）",
+    "prefecture": "千葉県",
+    "city": "柏市",
+    "address": "千葉県柏市大島田1-6-1",
+    "lat": 35.8323,
+    "lng": 140.0119,
+    "precision": "area",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2017-11-30・2019-03-22）で会場名と日付を確認",
+    "visit": "ok",
+    "cautions": [
+      "ふだんは商業施設。イベントの日以外は特設の会場は無い",
+      "店内の撮影はお店のルールに従う（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/270、2017-11-30）",
+        "url": "https://equal-love.jp/news/detail/270"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1508、2019-03-22）",
+        "url": "https://equal-love.jp/news/detail/1508"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/セブンパーク_アリオ柏"
+      },
+      {
+        "label": "国土地理院 住所検索（千葉県柏市大島田１番地）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%8D%83%E8%91%89%E7%9C%8C%E6%9F%8F%E5%B8%82%E5%A4%A7%E5%B3%B6%E7%94%B01-6-1"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "airport-walk-nagoya",
+    "name": "エアポートウォーク名古屋（3F イベントステージ）",
+    "prefecture": "愛知県",
+    "city": "西春日井郡豊山町",
+    "address": "愛知県西春日井郡豊山町大字豊場字林先1番8号",
+    "lat": 35.2462,
+    "lng": 136.9249,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2017-11-30・2018-05）で会場名と日付を確認",
+    "visit": "ok",
+    "cautions": [
+      "ふだんは商業施設。イベントの日以外は特設の会場は無い",
+      "店内の撮影はお店のルールに従う（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/270、2017-11-30）",
+        "url": "https://equal-love.jp/news/detail/270"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/615、2018-05）",
+        "url": "https://equal-love.jp/news/detail/615"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/エアポートウォーク名古屋"
+      },
+      {
+        "label": "国土地理院 住所検索（愛知県豊山町大字豊場林先１番地）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%84%9B%E7%9F%A5%E7%9C%8C%E8%A5%BF%E6%98%A5%E6%97%A5%E4%BA%95%E9%83%A1%E8%B1%8A%E5%B1%B1%E7%94%BA%E5%A4%A7%E5%AD%97%E8%B1%8A%E5%A0%B4%E5%AD%97%E6%9E%97%E5%85%881%E7%95%AA8%E5%8F%B7"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "ueno-park-outdoor-stage",
+    "name": "上野恩賜公園 野外ステージ（旧 水上音楽堂）",
+    "prefecture": "東京都",
+    "city": "台東区",
+    "address": "東京都台東区上野公園",
+    "lat": 35.7122,
+    "lng": 139.7711,
+    "precision": "area",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2017-11-30）で会場（当時の表記「上野水上音楽堂」）と日付を確認。座標は公園の代表地点",
+    "visit": "ok",
+    "cautions": [
+      "催しの日以外はステージに入れない。公園から外を見るだけ",
+      "公園の中は混雑する。ほかの人が写らないように撮影する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/270、2017-11-30）",
+        "url": "https://equal-love.jp/news/detail/270"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/上野恩賜公園"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都台東区上野公園）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E5%8F%B0%E6%9D%B1%E5%8C%BA%E4%B8%8A%E9%87%8E%E5%85%AC%E5%9C%92"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "matsushita-imp-hall",
+    "name": "松下IMPホール",
+    "prefecture": "大阪府",
+    "city": "大阪市中央区",
+    "address": "大阪府大阪市中央区城見1-3-7",
+    "lat": 34.6919,
+    "lng": 135.5294,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2017-11-30・2019-05・2019-10-11）で会場名・住所と日付を確認",
+    "visit": "outside-only",
+    "cautions": [
+      "催しの日以外は中に入れない。外から見るだけ",
+      "公演・イベントの日は周辺が混雑する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/270、2017-11-30）",
+        "url": "https://equal-love.jp/news/detail/270"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1584、2019-05）",
+        "url": "https://equal-love.jp/news/detail/1584"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2224、2019-10-11）",
+        "url": "https://equal-love.jp/news/detail/2224"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/松下IMPホール"
+      },
+      {
+        "label": "国土地理院 住所検索（大阪府大阪市中央区城見一丁目３番７号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%A4%A7%E9%98%AA%E5%BA%9C%E5%A4%A7%E9%98%AA%E5%B8%82%E4%B8%AD%E5%A4%AE%E5%8C%BA%E5%9F%8E%E8%A6%8B1-3-7"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "diver-city-tokyo-plaza",
+    "name": "ダイバーシティ東京 プラザ（2F フェスティバル広場）",
+    "prefecture": "東京都",
+    "city": "江東区",
+    "address": "東京都江東区青海1-1-10",
+    "lat": 35.6251,
+    "lng": 139.7741,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2018-05-08）で会場名・住所と日付を確認",
+    "visit": "ok",
+    "cautions": [
+      "ふだんは商業施設。イベントの日以外は特設の会場は無い",
+      "店内の撮影はお店のルールに従う（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/613、2018-05-08）",
+        "url": "https://equal-love.jp/news/detail/613"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/ダイバーシティ東京"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都江東区青海一丁目１番１０号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B1%9F%E6%9D%B1%E5%8C%BA%E9%9D%92%E6%B5%B71-1-10"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "jr-hakata-city-kyushu-hall",
+    "name": "JR博多シティ（アミュプラザ博多・9F JR九州ホール）",
+    "prefecture": "福岡県",
+    "city": "福岡市博多区",
+    "address": "福岡県福岡市博多区博多駅中央街1-1",
+    "lat": 33.5904,
+    "lng": 130.4199,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2019-03-14）で JR九州ホールの会場名と日付を、タワーレコード アミュプラザ博多店の公式 X（2021-05-15）でメンバーの来店を確認",
+    "visit": "ok",
+    "cautions": [
+      "ふだんは駅ビルの商業施設。JR九州ホールは催しの日以外は中に入れない",
+      "店内の撮影はお店の許可を取る"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1477、2019-03-14）",
+        "url": "https://equal-love.jp/news/detail/1477"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/JR博多シティ"
+      },
+      {
+        "label": "国土地理院 住所検索（福岡県福岡市博多区博多駅中央街１番）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A6%8F%E5%B2%A1%E7%9C%8C%E7%A6%8F%E5%B2%A1%E5%B8%82%E5%8D%9A%E5%A4%9A%E5%8C%BA%E5%8D%9A%E5%A4%9A%E9%A7%85%E4%B8%AD%E5%A4%AE%E8%A1%971-1"
+      },
+      {
+        "label": "タワーレコード アミュプラザ博多店 公式X（2021-05-15）",
+        "url": "https://x.com/TOWER_AmuHakata/status/1393377913060225024"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "ebeans-sendai",
+    "name": "EBeanS（仙台駅前イービーンズ）",
+    "prefecture": "宮城県",
+    "city": "仙台市青葉区",
+    "address": "宮城県仙台市青葉区中央4-1-1",
+    "lat": 38.2589,
+    "lng": 140.8803,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2019-03-22）の日程表で会場名と日付を確認",
+    "visit": "ok",
+    "cautions": [
+      "ふだんは商業施設。イベントの日以外は特設の会場は無い",
+      "店内の撮影はお店のルールに従う（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1508、2019-03-22）",
+        "url": "https://equal-love.jp/news/detail/1508"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/仙台駅前イービーンズ"
+      },
+      {
+        "label": "国土地理院 住所検索（宮城県仙台市青葉区中央四丁目１番１号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%AE%AE%E5%9F%8E%E7%9C%8C%E4%BB%99%E5%8F%B0%E5%B8%82%E9%9D%92%E8%91%89%E5%8C%BA%E4%B8%AD%E5%A4%AE4-1-1"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "kuzuha-mall",
+    "name": "くずはモール（南館ヒカリノモール 1F SANZEN-HIROBA）",
+    "prefecture": "大阪府",
+    "city": "枚方市",
+    "address": "大阪府枚方市楠葉花園町15-1",
+    "lat": 34.8615,
+    "lng": 135.6772,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2019-03-22）の日程表で会場名と日付を確認",
+    "visit": "ok",
+    "cautions": [
+      "ふだんは商業施設。イベントの日以外は特設の会場は無い",
+      "店内の撮影はお店のルールに従う（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1508、2019-03-22）",
+        "url": "https://equal-love.jp/news/detail/1508"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/くずはモール"
+      },
+      {
+        "label": "国土地理院 住所検索（大阪府枚方市楠葉花園町１５番）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%A4%A7%E9%98%AA%E5%BA%9C%E6%9E%9A%E6%96%B9%E5%B8%82%E6%A5%A0%E8%91%89%E8%8A%B1%E5%9C%92%E7%94%BA15-1"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "aeon-mall-hiroshima-gion",
+    "name": "イオンモール広島祇園（専門店1階 スマイルコート）",
+    "prefecture": "広島県",
+    "city": "広島市安佐南区",
+    "address": "広島県広島市安佐南区祇園3-2-1",
+    "lat": 34.4438,
+    "lng": 132.4616,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2019-03-22）の日程表で会場名と日付を確認",
+    "visit": "ok",
+    "cautions": [
+      "ふだんは商業施設。イベントの日以外は特設の会場は無い",
+      "店内の撮影はお店のルールに従う（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1508、2019-03-22）",
+        "url": "https://equal-love.jp/news/detail/1508"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/イオンモール広島祇園"
+      },
+      {
+        "label": "国土地理院 住所検索（広島県広島市安佐南区祇園三丁目２番）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%BA%83%E5%B3%B6%E7%9C%8C%E5%BA%83%E5%B3%B6%E5%B8%82%E5%AE%89%E4%BD%90%E5%8D%97%E5%8C%BA%E7%A5%87%E5%9C%923-2-1"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "coach-and-four-munchen-ohashi",
+    "name": "コーチャンフォー ミュンヘン大橋店",
+    "prefecture": "北海道",
+    "city": "札幌市豊平区",
+    "address": "北海道札幌市豊平区中の島1条13丁目1-1",
+    "lat": 43.0179,
+    "lng": 141.3547,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2019-03-22）の日程表で会場名と日付を確認",
+    "visit": "ok",
+    "cautions": [
+      "ふだんは商業施設。イベントの日以外は特設の会場は無い",
+      "店内の撮影はお店のルールに従う（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1508、2019-03-22）",
+        "url": "https://equal-love.jp/news/detail/1508"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/コーチャンフォー"
+      },
+      {
+        "label": "国土地理院 住所検索（北海道札幌市豊平区中の島一条十三丁目１番１号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%8C%97%E6%B5%B7%E9%81%93%E6%9C%AD%E5%B9%8C%E5%B8%82%E8%B1%8A%E5%B9%B3%E5%8C%BA%E4%B8%AD%E3%81%AE%E5%B3%B61%E6%9D%A113%E4%B8%81%E7%9B%AE1-1"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "lalaport-nagoya-minato-aquls",
+    "name": "三井ショッピングパーク ららぽーと名古屋みなとアクルス",
+    "prefecture": "愛知県",
+    "city": "名古屋市港区",
+    "address": "愛知県名古屋市港区港明2-3-2",
+    "lat": 35.1092,
+    "lng": 136.885,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2019-03-22・2019-10・2026-02）で会場名と日付を確認",
+    "visit": "ok",
+    "cautions": [
+      "ふだんは商業施設。イベントの日以外は特設の会場は無い",
+      "店内の撮影はお店のルールに従う（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1508、2019-03-22）",
+        "url": "https://equal-love.jp/news/detail/1508"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2222、2019-10）",
+        "url": "https://equal-love.jp/news/detail/2222"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11129、2026-02）",
+        "url": "https://equal-love.jp/news/detail/11129"
+      },
+      {
+        "label": "国土地理院 住所検索（愛知県名古屋市港区港明二丁目３番２号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%84%9B%E7%9F%A5%E7%9C%8C%E5%90%8D%E5%8F%A4%E5%B1%8B%E5%B8%82%E6%B8%AF%E5%8C%BA%E6%B8%AF%E6%98%8E2-3-2"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "scala-espacio",
+    "name": "スカラエスパシオ（F.TビルB2）",
+    "prefecture": "福岡県",
+    "city": "福岡市中央区",
+    "address": "福岡県福岡市中央区渡辺通4-8-28",
+    "lat": 33.5866,
+    "lng": 130.4022,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2019-10-11）で会場名・住所と日付を確認",
+    "visit": "outside-only",
+    "cautions": [
+      "催しの日以外は中に入れない。外から見るだけ",
+      "公演・イベントの日は周辺が混雑する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2221、2019-10-11）",
+        "url": "https://equal-love.jp/news/detail/2221"
+      },
+      {
+        "label": "国土地理院 住所検索（福岡県福岡市中央区渡辺通四丁目８番２８号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A6%8F%E5%B2%A1%E7%9C%8C%E7%A6%8F%E5%B2%A1%E5%B8%82%E4%B8%AD%E5%A4%AE%E5%8C%BA%E6%B8%A1%E8%BE%BA%E9%80%9A4-8-28"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "shinagawa-the-grand-hall",
+    "name": "品川ザ・グランドホール（品川グランドセントラルタワー3F）",
+    "prefecture": "東京都",
+    "city": "港区",
+    "address": "東京都港区港南2-16-4",
+    "lat": 35.6265,
+    "lng": 139.7407,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2024-12）で会場名・住所と日付を確認",
+    "visit": "outside-only",
+    "cautions": [
+      "催しの日以外は中に入れない。外から見るだけ",
+      "公演・イベントの日は周辺が混雑する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/9459、2024-12）",
+        "url": "https://equal-love.jp/news/detail/9459"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/品川グランドセントラルタワー"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都港区港南二丁目１６番）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%AF%E5%8C%BA%E6%B8%AF%E5%8D%972-16-4"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "yodobashi-umeda-hall",
+    "name": "ヨドバシカメラ マルチメディア梅田（B2F ヨドバシホール）",
+    "prefecture": "大阪府",
+    "city": "大阪市北区",
+    "address": "大阪府大阪市北区大深町1-1",
+    "lat": 34.7042,
+    "lng": 135.4973,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2024-12・2025-08）で会場名・住所と日付を確認",
+    "visit": "outside-only",
+    "cautions": [
+      "催しの日以外は中に入れない。外から見るだけ",
+      "公演・イベントの日は周辺が混雑する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/9459、2024-12）",
+        "url": "https://equal-love.jp/news/detail/9459"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/10258、2025-08）",
+        "url": "https://equal-love.jp/news/detail/10258"
+      },
+      {
+        "label": "国土地理院 住所検索（大阪府大阪市北区大深町１番１号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%A4%A7%E9%98%AA%E5%BA%9C%E5%A4%A7%E9%98%AA%E5%B8%82%E5%8C%97%E5%8C%BA%E5%A4%A7%E6%B7%B1%E7%94%BA1-1"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "chunichi-hall-and-conference",
+    "name": "中日ホール＆カンファレンス（中日ビル6F）",
+    "prefecture": "愛知県",
+    "city": "名古屋市中区",
+    "address": "愛知県名古屋市中区栄4-1-1",
+    "lat": 35.1688,
+    "lng": 136.9094,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2024-12）で会場名・住所と日付を確認",
+    "visit": "outside-only",
+    "cautions": [
+      "催しの日以外は中に入れない。外から見るだけ",
+      "公演・イベントの日は周辺が混雑する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/9459、2024-12）",
+        "url": "https://equal-love.jp/news/detail/9459"
+      },
+      {
+        "label": "国土地理院 住所検索（愛知県名古屋市中区栄四丁目１番１号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%84%9B%E7%9F%A5%E7%9C%8C%E5%90%8D%E5%8F%A4%E5%B1%8B%E5%B8%82%E4%B8%AD%E5%8C%BA%E6%A0%844-1-1"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "aeon-mall-odaka",
+    "name": "イオンモール大高（1F グリーンコート）",
+    "prefecture": "愛知県",
+    "city": "名古屋市緑区",
+    "address": "愛知県名古屋市緑区南大高2-450",
+    "lat": 35.0531,
+    "lng": 136.9476,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2025-08）で会場名・住所と日付を確認",
+    "visit": "ok",
+    "cautions": [
+      "ふだんは商業施設。イベントの日以外は特設の会場は無い",
+      "店内の撮影はお店のルールに従う（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/10258、2025-08）",
+        "url": "https://equal-love.jp/news/detail/10258"
+      },
+      {
+        "label": "国土地理院 住所検索（愛知県名古屋市緑区南大高二丁目）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%84%9B%E7%9F%A5%E7%9C%8C%E5%90%8D%E5%8F%A4%E5%B1%8B%E5%B8%82%E7%B7%91%E5%8C%BA%E5%8D%97%E5%A4%A7%E9%AB%982-450"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "sunrise-building-osaka",
+    "name": "サンライズビル大阪（3F ホールA）",
+    "prefecture": "大阪府",
+    "city": "大阪市中央区",
+    "address": "大阪府大阪市中央区備後町2-6-8",
+    "lat": 34.6852,
+    "lng": 135.5041,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2026-02）で会場名・住所と日付を確認",
+    "visit": "outside-only",
+    "cautions": [
+      "催しの日以外は中に入れない。外から見るだけ",
+      "公演・イベントの日は周辺が混雑する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11129、2026-02）",
+        "url": "https://equal-love.jp/news/detail/11129"
+      },
+      {
+        "label": "国土地理院 住所検索（大阪府大阪市中央区備後町二丁目６番８号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%A4%A7%E9%98%AA%E5%BA%9C%E5%A4%A7%E9%98%AA%E5%B8%82%E4%B8%AD%E5%A4%AE%E5%8C%BA%E5%82%99%E5%BE%8C%E7%94%BA2-6-8"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "youme-town-minami-yukuhashi",
+    "name": "ゆめタウン南行橋",
+    "prefecture": "福岡県",
+    "city": "行橋市",
+    "address": null,
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式スケジュールで、音嶋莉沙が一日行橋警察署長として出たイベントの会場（3階）と日付を確認。住所・座標は確かめていない",
+    "visit": "ok",
+    "cautions": [
+      "ふだんは商業施設。イベントの日以外は特設の会場は無い",
+      "店内の撮影はお店のルールに従う（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/9612）",
+        "url": "https://equal-love.jp/schedule/detail/9612"
+      },
+      {
+        "label": "＝LOVE 公式X（2025-02-07）",
+        "url": "https://x.com/Equal_LOVE_12/status/1887743098035515545"
+      },
+      {
+        "label": "音嶋莉沙 公式X（2025-02-14）",
+        "url": "https://x.com/otoshima_risa/status/1890361928297353397"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "laguna-ten-bosch-lagunasia",
+    "name": "ラグナシア（ラグーナテンボス）",
+    "prefecture": "愛知県",
+    "city": "蒲郡市",
+    "address": "愛知県蒲郡市海陽町2-3-1",
+    "lat": 34.8086,
+    "lng": 137.2708,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2018-04-28）と施設の発表で、360°3Dシアターの上映開始記念イベントを確認",
+    "visit": "ok",
+    "cautions": [
+      "＝LOVE が出演した360°3Dシアターは今のアトラクション一覧に無く、上映は終わったとみられる",
+      "入園は有料。営業日・時間は公式で確認"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/609、2018-04-28）",
+        "url": "https://equal-love.jp/news/detail/609"
+      },
+      {
+        "label": "ラグーナテンボス PR TIMES（360°3Dシアター）",
+        "url": "https://prtimes.jp/main/html/rd/p/000000013.000013967.html"
+      },
+      {
+        "label": "大場花菜 公式ブログ（2018-07-01）",
+        "url": "https://ameblo.jp/equal-oba/entry-12387639348.html"
+      },
+      {
+        "label": "営業・施設の確認（www.lagunatenbosch.co.jp）",
+        "url": "https://www.lagunatenbosch.co.jp/lagunasia/attraction/"
+      },
+      {
+        "label": "国土地理院 住所検索（愛知県蒲郡市海陽町二丁目３番地）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E8%92%B2%E9%83%A1%E5%B8%82%E6%B5%B7%E9%99%BD%E7%94%BA2-3-1"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "yokohama-red-brick-warehouse",
+    "name": "横浜赤レンガ倉庫（イベント広場）",
+    "prefecture": "神奈川県",
+    "city": "横浜市中区",
+    "address": "神奈川県横浜市中区新港1-1",
+    "lat": 35.452,
+    "lng": 139.6433,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "横浜ウォーカーの記事で、YOKOHAMA STAR☆NIGHT RUN 2019 のメイン会場と瀧脇笙古の参加を確認",
+    "visit": "ok",
+    "cautions": [
+      "営業日・時間は公式で確認",
+      "ほかのお客さんが写らないように撮影する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "ウォーカープラス（YOKOHAMA STAR☆NIGHT RUN 2019 のメディアランナー）",
+        "url": "https://www.walkerplus.com/trend/matome/article/193979/"
+      },
+      {
+        "label": "ウォーカープラス レポート（2019-07-10）",
+        "url": "https://www.walkerplus.com/article/196693/"
+      },
+      {
+        "label": "営業・施設の確認（www.yokohama-akarenga.jp）",
+        "url": "https://www.yokohama-akarenga.jp/access/"
+      },
+      {
+        "label": "国土地理院 住所検索（神奈川県横浜市中区新港一丁目１番）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A5%9E%E5%A5%88%E5%B7%9D%E7%9C%8C%E6%A8%AA%E6%B5%9C%E5%B8%82%E4%B8%AD%E5%8C%BA%E6%96%B0%E6%B8%AF1-1"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "musashino-civic-cultural-hall",
+    "name": "武蔵野市民文化会館（大ホール）",
+    "prefecture": "東京都",
+    "city": "武蔵野市",
+    "address": "東京都武蔵野市中町3-9-11",
+    "lat": 35.7119,
+    "lng": 139.5658,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで、番組の公開収録の会場と日付を確認",
+    "visit": "outside-only",
+    "cautions": [
+      "催しの日以外は中に入れない。外から見るだけ",
+      "公演・イベントの日は周辺が混雑する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11767）",
+        "url": "https://equal-love.jp/news/detail/11767"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/武蔵野市民文化会館"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都武蔵野市中町三丁目９番１１号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%AD%A6%E8%94%B5%E9%87%8E%E5%B8%82%E4%B8%AD%E7%94%BA3-9-11"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "koto-culture-center",
+    "name": "江東区文化センター（ホール）",
+    "prefecture": "東京都",
+    "city": "江東区",
+    "address": "東京都江東区東陽4-11-3",
+    "lat": 35.6722,
+    "lng": 139.8185,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "番組側の発表（PR TIMES）で、マヂラブTV Fes 2025 の会場・日付・野口衣織の出演を確認",
+    "visit": "outside-only",
+    "cautions": [
+      "催しの日以外は中に入れない。外から見るだけ",
+      "公演・イベントの日は周辺が混雑する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "PR TIMES（マヂラブTV Fes 2025 の発表）",
+        "url": "https://prtimes.jp/main/html/rd/p/000001965.000002734.html"
+      },
+      {
+        "label": "営業・施設の確認（www.kcf.or.jp）",
+        "url": "https://www.kcf.or.jp/koto/"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都江東区東陽四丁目１１番３号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B1%9F%E6%9D%B1%E5%8C%BA%E6%9D%B1%E9%99%BD4-11-3"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "zendentsu-hall",
+    "name": "全電通ホール（全電通労働会館）",
+    "prefecture": "東京都",
+    "city": "千代田区",
+    "address": "東京都千代田区神田駿河台3-6",
+    "lat": 35.697,
+    "lng": 139.7658,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2024-09-11）で、公開収録 Vol.1 の会場と日付を確認",
+    "visit": "outside-only",
+    "cautions": [
+      "催しの日以外は中に入れない。外から見るだけ",
+      "公演・イベントの日は周辺が混雑する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/8920、2024-09-11）",
+        "url": "https://equal-love.jp/news/detail/8920"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/全電通労働会館"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都千代田区神田駿河台三丁目６番）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E5%8D%83%E4%BB%A3%E7%94%B0%E5%8C%BA%E7%A5%9E%E7%94%B0%E9%A7%BF%E6%B2%B3%E5%8F%B03-6"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "hamarikyu-asahi-hall",
+    "name": "浜離宮朝日ホール",
+    "prefecture": "東京都",
+    "city": "中央区",
+    "address": "東京都中央区築地5-3-2 朝日新聞東京本社 新館2階",
+    "lat": 35.6652,
+    "lng": 139.7663,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで、公開収録 Vol.2 の会場（住所まで）と日付を確認。浜離宮恩賜庭園とは別の施設",
+    "visit": "outside-only",
+    "cautions": [
+      "催しの日以外は中に入れない。外から見るだけ",
+      "公演・イベントの日は周辺が混雑する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/9814）",
+        "url": "https://equal-love.jp/news/detail/9814"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/浜離宮朝日ホール"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都中央区築地五丁目３番２号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E4%B8%AD%E5%A4%AE%E5%8C%BA%E7%AF%89%E5%9C%B05-3-2%20%E6%9C%9D%E6%97%A5%E6%96%B0%E8%81%9E%E6%9D%B1%E4%BA%AC%E6%9C%AC%E7%A4%BE%20%E6%96%B0%E9%A4%A82%E9%9A%8E"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "tower-records-shibuya",
+    "name": "タワーレコード渋谷店",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区神南1-22-14",
+    "lat": 35.662,
+    "lng": 139.7009,
+    "precision": "facility",
+    "category": "shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2021年・2026-10）で、渋谷CDショップ応援・写真集の展示・店舗企画の店として確認",
+    "visit": "ok",
+    "cautions": [
+      "展示・企画は期間限定で終了",
+      "店内の撮影はお店のルールに従う（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/4078、2021）",
+        "url": "https://equal-love.jp/news/detail/4078"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/4207、2021-07）",
+        "url": "https://equal-love.jp/news/detail/4207"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/12251、2026-10）",
+        "url": "https://equal-love.jp/news/detail/12251"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都渋谷区神南一丁目２２番１４号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%8B%E8%B0%B7%E5%8C%BA%E7%A5%9E%E5%8D%971-22-14"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "shibuya-tsutaya",
+    "name": "SHIBUYA TSUTAYA",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区宇田川町21-6",
+    "lat": 35.6598,
+    "lng": 139.7002,
+    "precision": "facility",
+    "category": "shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（2021-07・2026-10）で、展示と店舗企画の店として確認",
+    "visit": "ok",
+    "cautions": [
+      "展示・企画は期間限定で終了",
+      "店内の撮影はお店のルールに従う（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/4207、2021-07）",
+        "url": "https://equal-love.jp/news/detail/4207"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/12251、2026-10）",
+        "url": "https://equal-love.jp/news/detail/12251"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都渋谷区宇田川町２１番６号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%8B%E8%B0%B7%E5%8C%BA%E5%AE%87%E7%94%B0%E5%B7%9D%E7%94%BA21-6"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "jr-shinanomachi-station",
+    "name": "JR信濃町駅",
+    "prefecture": "東京都",
+    "city": "新宿区",
+    "address": "東京都新宿区信濃町34",
+    "lat": 35.6801,
+    "lng": 139.7203,
+    "precision": "facility",
+    "category": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせと JR 東日本の発表で、齋藤樹愛羅の駅の放送とスタンプの設置駅を確認",
+    "visit": "ok",
+    "cautions": [
+      "駅の企画は期間限定で終了",
+      "駅の中で立ち止まって撮影しない。ほかの利用客の迷惑にならないように"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11477、2026-05-11）",
+        "url": "https://equal-love.jp/news/detail/11477"
+      },
+      {
+        "label": "JR東日本のプレスリリース（PR TIMES）",
+        "url": "https://prtimes.jp/main/html/rd/p/000001424.000017557.html"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/信濃町駅"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都新宿区信濃町３４番地）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%96%B0%E5%AE%BF%E5%8C%BA%E4%BF%A1%E6%BF%83%E7%94%BA34"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "jr-sendagaya-station",
+    "name": "JR千駄ケ谷駅",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区千駄ヶ谷1-35-10",
+    "lat": 35.6812,
+    "lng": 139.7114,
+    "precision": "facility",
+    "category": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせと JR 東日本の発表で、野口衣織の駅の放送とスタンプの設置駅を確認",
+    "visit": "ok",
+    "cautions": [
+      "駅の企画は期間限定で終了",
+      "駅の中で立ち止まって撮影しない。ほかの利用客の迷惑にならないように"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11477、2026-05-11）",
+        "url": "https://equal-love.jp/news/detail/11477"
+      },
+      {
+        "label": "JR東日本のプレスリリース（PR TIMES）",
+        "url": "https://prtimes.jp/main/html/rd/p/000001424.000017557.html"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/千駄ケ谷駅"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都渋谷区千駄ケ谷一丁目３５番１０号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%8B%E8%B0%B7%E5%8C%BA%E5%8D%83%E9%A7%84%E3%83%B6%E8%B0%B71-35-10"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "jr-ebisu-station",
+    "name": "JR恵比寿駅",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区恵比寿南1-5-5",
+    "lat": 35.6467,
+    "lng": 139.7101,
+    "precision": "facility",
+    "category": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせと JR 東日本の発表で、佐々木舞香の駅の放送とスタンプの設置駅を確認",
+    "visit": "ok",
+    "cautions": [
+      "駅の企画は期間限定で終了",
+      "駅の中で立ち止まって撮影しない。ほかの利用客の迷惑にならないように"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11477、2026-05-11）",
+        "url": "https://equal-love.jp/news/detail/11477"
+      },
+      {
+        "label": "JR東日本のプレスリリース（PR TIMES）",
+        "url": "https://prtimes.jp/main/html/rd/p/000001424.000017557.html"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/恵比寿駅"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都渋谷区恵比寿南一丁目５番５号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%8B%E8%B0%B7%E5%8C%BA%E6%81%B5%E6%AF%94%E5%AF%BF%E5%8D%971-5-5"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "unagi-nakamuraya-urawa",
+    "name": "中村家（うなぎ・浦和）",
+    "prefecture": "埼玉県",
+    "city": "さいたま市浦和区",
+    "address": "埼玉県さいたま市浦和区高砂3-2-12",
+    "lat": 35.8569,
+    "lng": 139.6527,
+    "precision": "facility",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式の企画記事（つなぐ旅〜東日本〜、2026-11-13）に店名・住所と大場花菜の名前",
+    "visit": "ok",
+    "cautions": [
+      "営業時間・定休日は公式で確認",
+      "店内の撮影はお店の許可を取る（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "つなぐ旅〜東日本〜（中村家、2026-11-13）",
+        "url": "https://www.experienceeastjapan.jp/other/20261113SP1.html"
+      },
+      {
+        "label": "国土地理院 住所検索（埼玉県さいたま市浦和区高砂三丁目２番１２号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E3%81%95%E3%81%84%E3%81%9F%E3%81%BE%E5%B8%82%E6%B5%A6%E5%92%8C%E5%8C%BA%E9%AB%98%E7%A0%823-2-12"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "pgm-golf-academy-ginza",
+    "name": "PGMゴルフアカデミー銀座",
+    "prefecture": "東京都",
+    "city": "中央区",
+    "address": null,
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "Pop'n'Roll の連載（2020-10-07）で、音嶋莉沙がレッスンを受けた施設の名前を確認。住所・座標は確かめていない",
+    "visit": "outside-only",
+    "cautions": [
+      "ゴルフの練習をする人のための施設。利用者以外は中に入らない",
+      "住所・営業は確かめていない（公式で確認）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "Pop'n'Roll 連載「音嶋莉沙 ゴルフはじめました！」レッスン編（2020-10-07）",
+        "url": "https://popnroll.tv/articles/11463"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "first-airlines",
+    "name": "FIRST AIRLINES（ファーストエアラインズ）",
+    "prefecture": "東京都",
+    "city": null,
+    "address": null,
+    "lat": null,
+    "lng": null,
+    "precision": "unknown",
+    "category": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "ABEMA TIMES の記事（2019-03-15）で、番組「＝LOVEのきっと君だ！」に出た施設の名前を確認。所在地・放送年は確かめていない",
+    "visit": "ok",
+    "cautions": [
+      "完全予約制の体験施設。予約なしでは入れない",
+      "住所・営業は公式で確認"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "ABEMA TIMES（「＝LOVEのきっと君だ！」の記事、2019-03-15）",
+        "url": "https://times.abema.tv/articles/-/4493368"
+      },
+      {
+        "label": "FIRST AIRLINES 公式",
+        "url": "https://firstairlines.jp/"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "yamato-museum",
+    "name": "大和ミュージアム（呉市海事歴史科学館）",
+    "prefecture": "広島県",
+    "city": "呉市",
+    "address": "広島県呉市宝町5-20",
+    "lat": 34.2416,
+    "lng": 132.5548,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "広島ホームテレビの発表（@Press、2022-03-01）で、旅ランTV のスタート地点として館の名前と山本杏奈の出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "営業日・時間は公式で確認",
+      "ほかのお客さんが写らないように撮影する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "広島ホームテレビ @Press（旅ランTV 呉・江田島篇、2022-03-01）",
+        "url": "https://www.atpress.ne.jp/news/7439155"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/大和ミュージアム"
+      },
+      {
+        "label": "国土地理院 住所検索（広島県呉市宝町５番２０号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%BA%83%E5%B3%B6%E7%9C%8C%E5%91%89%E5%B8%82%E5%AE%9D%E7%94%BA5-20"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "filmed-at-facility",
+    "facilityState": {
+      "status": "open",
+      "reopen": "2026-04-23",
+      "note": "改修のため2025年2月から休館し、2026年4月23日に再開館",
+      "sources": [
+        {
+          "label": "Wikipedia（大和ミュージアム）",
+          "url": "https://ja.wikipedia.org/wiki/大和ミュージアム"
+        }
+      ]
+    }
+  },
+  {
+    "spotId": "toba-aquarium",
+    "name": "鳥羽水族館",
+    "prefecture": "三重県",
+    "city": "鳥羽市",
+    "address": "三重県鳥羽市鳥羽3-3-6",
+    "lat": 34.4838,
+    "lng": 136.8438,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "モデルプレスのインタビュー（2025-06-06）で、野口衣織が大場花菜とラッコを見に行ったと話している",
+    "visit": "ok",
+    "cautions": [
+      "入館は有料。営業日・時間は公式で確認",
+      "生き物にストレスを与えない・ほかのお客さんが写らないように撮影する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "モデルプレス インタビュー（佐々木舞香・野口衣織、2025-06-06）",
+        "url": "https://mdpr.jp/interview/detail/4575749"
+      },
+      {
+        "label": "営業・施設の確認（aquarium.co.jp）",
+        "url": "https://aquarium.co.jp/"
+      },
+      {
+        "label": "国土地理院 住所検索（三重県鳥羽市鳥羽三丁目３番６号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E4%B8%89%E9%87%8D%E7%9C%8C%E9%B3%A5%E7%BE%BD%E5%B8%82%E9%B3%A5%E7%BE%BD3-3-6"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "onozaki-yacchaba-taira",
+    "name": "おのざき 鮮場やっちゃば平総本店",
+    "prefecture": "福島県",
+    "city": "いわき市",
+    "address": "福島県いわき市平字正内町80-1",
+    "lat": 37.055,
+    "lng": 140.9009,
+    "precision": "facility",
+    "category": "shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "復興庁の Hand in Hand 取材レポート（Vol.67）に、取材した諸橋沙夏と場所の名前",
+    "visit": "ok",
+    "cautions": [
+      "営業時間・定休日は公式で確認",
+      "店内の撮影はお店の許可を取る（ほかのお客さんが写らないように）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2023-12-15）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-67/"
+      },
+      {
+        "label": "いわき市観光サイト（おのざき鮮場やっちゃば平総本店）",
+        "url": "https://kankou-iwaki.or.jp/souvenir/30017"
+      },
+      {
+        "label": "株式会社おのざき 店舗案内",
+        "url": "https://onozaki.net/shops/"
+      },
+      {
+        "label": "国土地理院 住所検索（福島県いわき市平正内町８０番地）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E3%81%84%E3%82%8F%E3%81%8D%E5%B8%82%E5%B9%B3%E5%AD%97%E6%AD%A3%E5%86%85%E7%94%BA80-1"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "saiharu-shoten",
+    "name": "齋春商店（お食事処 齋春）",
+    "prefecture": "福島県",
+    "city": "相馬市",
+    "address": "福島県相馬市尾浜字牛鼻毛119-1",
+    "lat": 37.8245,
+    "lng": 140.9694,
+    "precision": "area",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "復興庁の Hand in Hand 取材レポート（Vol.69）に、取材した諸橋沙夏と場所の名前",
+    "visit": "ok",
+    "cautions": [
+      "取材のときは仮設の店。2025年6月に今の場所でリニューアル開業（取材した建物とは別）",
+      "営業時間・定休日は公式で確認"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2024-01-19）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-69/"
+      },
+      {
+        "label": "旅館 齋春 公式（レストラン）",
+        "url": "https://www.saiharu.com/restaurant/"
+      },
+      {
+        "label": "国土地理院 住所検索（福島県相馬市尾浜牛鼻毛１１９番地）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%9B%B8%E9%A6%AC%E5%B8%82%E5%B0%BE%E6%B5%9C%E5%AD%97%E7%89%9B%E9%BC%BB%E6%AF%9B119-1"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "hamadori-sakura-mall-tomioka",
+    "name": "浜鶏（はまど～り）さくらモールとみおか店",
+    "prefecture": "福島県",
+    "city": "双葉郡富岡町",
+    "address": "福島県双葉郡富岡町小浜字中央416（さくらモールとみおか）",
+    "lat": 37.338,
+    "lng": 141.0153,
+    "precision": "facility",
+    "category": "restaurant",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "復興庁の Hand in Hand 取材レポート（Vol.73・74）に、取材した諸橋沙夏と場所の名前",
+    "visit": "ok",
+    "cautions": [
+      "さくらモールとみおかのフードコートの店",
+      "営業時間は公式で確認"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2024-03-22）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-73/"
+      },
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2024-03-29）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-74/"
+      },
+      {
+        "label": "国土地理院 住所検索（福島県富岡町大字小浜中央４１６番地）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%AF%8C%E5%B2%A1%E7%94%BA%E5%B0%8F%E6%B5%9C%E5%AD%97%E4%B8%AD%E5%A4%AE416%EF%BC%88%E3%81%95%E3%81%8F%E3%82%89%E3%83%A2%E3%83%BC%E3%83%AB%E3%81%A8%E3%81%BF%E3%81%8A%E3%81%8B%20%E3%83%95%E3%83%BC%E3%83%89%E3%82%B3%E3%83%BC%E3%83%88%EF%BC%89"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "glory-surf",
+    "name": "GLORY SURF（グローリーサーフ）",
+    "prefecture": "福島県",
+    "city": "いわき市",
+    "address": "福島県いわき市四倉町東3-136-13",
+    "lat": 37.1054,
+    "lng": 140.9896,
+    "precision": "facility",
+    "category": "shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "復興庁の Hand in Hand 取材レポート（Vol.59・60）に、取材した諸橋沙夏と場所の名前",
+    "visit": "ok",
+    "cautions": [
+      "不定休。営業は観光協会・店の案内で確認",
+      "店内の撮影はお店の許可を取る"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2023-08-18）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-59/"
+      },
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2023-08-25）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-60/"
+      },
+      {
+        "label": "いわき市観光サイト（GLORY SURF）",
+        "url": "https://kankou-iwaki.or.jp/spot/51640"
+      },
+      {
+        "label": "国土地理院 住所検索（福島県いわき市四倉町東三丁目１３６番地）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E3%81%84%E3%82%8F%E3%81%8D%E5%B8%82%E5%9B%9B%E5%80%89%E7%94%BA%E6%9D%B13-136-13"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "platto-at-hirono",
+    "name": "多世代交流スペース ぷらっとあっと",
+    "prefecture": "福島県",
+    "city": "双葉郡広野町",
+    "address": "福島県双葉郡広野町下北迫字折返35-4",
+    "lat": 37.2138,
+    "lng": 141.0015,
+    "precision": "facility",
+    "category": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "復興庁の Hand in Hand 取材レポート（Vol.92）に、取材した諸橋沙夏と場所の名前",
+    "visit": "ok",
+    "cautions": [
+      "開いている曜日・時間が限られる（町の案内で確認）",
+      "利用している人が写らないように"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2025-03-28）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-92/"
+      },
+      {
+        "label": "広野町公式（ぷらっとあっと）",
+        "url": "https://www.town.hirono.fukushima.jp/promotion/know/1004392.html"
+      },
+      {
+        "label": "国土地理院 住所検索（福島県広野町大字下北迫折返３５番地）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A6%8F%E5%B3%B6%E7%9C%8C%E5%8F%8C%E8%91%89%E9%83%A1%E5%BA%83%E9%87%8E%E7%94%BA%E4%B8%8B%E5%8C%97%E8%BF%AB%E5%AD%97%E6%8A%98%E8%BF%9435-4"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "yonomori-station",
+    "name": "夜ノ森駅（JR常磐線）",
+    "prefecture": "福島県",
+    "city": "双葉郡富岡町",
+    "address": "福島県双葉郡富岡町大字小良ケ浜字深谷",
+    "lat": 37.3606,
+    "lng": 141.0127,
+    "precision": "area",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "復興庁の Hand in Hand 取材レポート（Vol.113）に、取材した諸橋沙夏と場所の名前",
+    "visit": "ok",
+    "cautions": [
+      "駅の利用客の迷惑にならないように撮影する",
+      "つつじ・花壇は季節で見え方が変わる"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2026-09-29）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-113/"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/夜ノ森駅"
+      },
+      {
+        "label": "国土地理院 住所検索（福島県富岡町大字小良ケ浜深谷）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A6%8F%E5%B3%B6%E7%9C%8C%E5%8F%8C%E8%91%89%E9%83%A1%E5%AF%8C%E5%B2%A1%E7%94%BA%E5%A4%A7%E5%AD%97%E5%B0%8F%E8%89%AF%E3%82%B1%E6%B5%9C%E5%AD%97%E6%B7%B1%E8%B0%B7"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "kusano-jinja-namie",
+    "name": "苕野（くさの）神社",
+    "prefecture": "福島県",
+    "city": "双葉郡浪江町",
+    "address": "福島県双葉郡浪江町請戸字東迎38",
+    "lat": 37.4799,
+    "lng": 141.0394,
+    "precision": "area",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "復興庁の Hand in Hand 取材レポート（Vol.71・72）に、取材した諸橋沙夏と場所の名前",
+    "visit": "ok",
+    "cautions": [
+      "再建中。参拝の作法を守る",
+      "地域の人の祭り・行事の邪魔にならないように"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2024-02-16）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-71/"
+      },
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2024-02-23）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-72/"
+      },
+      {
+        "label": "ふくしまの旅（安波祭）",
+        "url": "https://www.tif.ne.jp/jp/entry/article.html?spot=7090"
+      },
+      {
+        "label": "国土地理院 住所検索（福島県浪江町大字請戸東迎）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A6%8F%E5%B3%B6%E7%9C%8C%E5%8F%8C%E8%91%89%E9%83%A1%E6%B5%AA%E6%B1%9F%E7%94%BA%E8%AB%8B%E6%88%B8%E5%AD%97%E6%9D%B1%E8%BF%8E38"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "aquamarine-fukushima",
+    "name": "アクアマリンふくしま（ふくしま海洋科学館）",
+    "prefecture": "福島県",
+    "city": "いわき市",
+    "address": "福島県いわき市小名浜字辰巳町50",
+    "lat": 36.9422,
+    "lng": 140.9013,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "いわき民報（2024-02-13）が、諸橋沙夏が復興庁の動画の撮影で訪れた場所として名前を報じている",
+    "visit": "ok",
+    "cautions": [
+      "入館は有料。営業日・時間は公式で確認",
+      "生き物にストレスを与えない・ほかのお客さんが写らないように撮影する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "いわき民報（2024-02-13）",
+        "url": "https://iwaki-minpo.co.jp/news/2024/02/287582/"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/7858：ふくしまフェア）",
+        "url": "https://equal-love.jp/news/detail/7858"
+      },
+      {
+        "label": "営業・施設の確認（www.aquamarine.or.jp）",
+        "url": "https://www.aquamarine.or.jp/access/"
+      },
+      {
+        "label": "国土地理院 住所検索（福島県いわき市小名浜辰巳町５０番地）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A6%8F%E5%B3%B6%E7%9C%8C%E3%81%84%E3%82%8F%E3%81%8D%E5%B8%82%E5%B0%8F%E5%90%8D%E6%B5%9C%E5%AD%97%E8%BE%B0%E5%B7%B3%E7%94%BA50"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "michinoeki-iwaki-lalamew",
+    "name": "道の駅 いわき・ら・ら・ミュウ",
+    "prefecture": "福島県",
+    "city": "いわき市",
+    "address": "福島県いわき市小名浜字辰巳町43-1",
+    "lat": 36.9456,
+    "lng": 140.9038,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "いわき民報（2024-02-13）が、諸橋沙夏が復興庁の動画の撮影で訪れた場所として名前を報じている",
+    "visit": "ok",
+    "cautions": [
+      "営業時間は公式で確認",
+      "ほかのお客さんが写らないように撮影する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "いわき民報（2024-02-13）",
+        "url": "https://iwaki-minpo.co.jp/news/2024/02/287582/"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/7858：ふくしまフェア）",
+        "url": "https://equal-love.jp/news/detail/7858"
+      },
+      {
+        "label": "営業・施設の確認（www.lalamew.jp）",
+        "url": "https://www.lalamew.jp/"
+      },
+      {
+        "label": "国土地理院 住所検索（福島県いわき市小名浜辰巳町４３番地）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A6%8F%E5%B3%B6%E7%9C%8C%E3%81%84%E3%82%8F%E3%81%8D%E5%B8%82%E5%B0%8F%E5%90%8D%E6%B5%9C%E5%AD%97%E8%BE%B0%E5%B7%B3%E7%94%BA43-1"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "takarazuka-grand-theater",
+    "name": "宝塚大劇場",
+    "prefecture": "兵庫県",
+    "city": "宝塚市",
+    "address": "兵庫県宝塚市栄町1-1-57",
+    "lat": 34.8077,
+    "lng": 135.3462,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "大場花菜の公式ブログ（2020-01-13・14）で、大劇場などの施設名を出して紹介している",
+    "visit": "ok",
+    "cautions": [
+      "営業日・時間は公式で確認",
+      "ほかのお客さんが写らないように撮影する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "大場花菜 公式ブログ（ameblo equal-oba）（2020-01-13）",
+        "url": "https://ameblo.jp/equal-oba/entry-12566859213.html"
+      },
+      {
+        "label": "大場花菜 公式ブログ（ameblo equal-oba）（2020-01-14）",
+        "url": "https://ameblo.jp/equal-oba/entry-12567101241.html"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/宝塚大劇場"
+      },
+      {
+        "label": "国土地理院 住所検索（兵庫県宝塚市栄町一丁目１番５７号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%AE%9D%E5%A1%9A%E5%B8%82%E6%A0%84%E7%94%BA1-1-57"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "canal-city-hakata",
+    "name": "キャナルシティ博多",
+    "prefecture": "福岡県",
+    "city": "福岡市博多区",
+    "address": "福岡県福岡市博多区住吉1-2",
+    "lat": 33.5911,
+    "lng": 130.4106,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "音嶋莉沙の Instagram（2018-12-25・12-31）で場所の名前を確認",
+    "visit": "ok",
+    "cautions": [
+      "ふだんは商業施設。店内の撮影はお店のルールに従う",
+      "ほかのお客さんが写らないように撮影する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "音嶋莉沙 公式Instagram（2018-12-25）",
+        "url": "https://www.instagram.com/p/Brz_RW1B97V/"
+      },
+      {
+        "label": "音嶋莉沙 公式Instagram（2018-12-31）",
+        "url": "https://www.instagram.com/p/BsDHf1ohQ1Z/"
+      },
+      {
+        "label": "営業・施設の確認（ja.wikipedia.org）",
+        "url": "https://ja.wikipedia.org/wiki/キャナルシティ博多"
+      },
+      {
+        "label": "国土地理院 住所検索（福岡県福岡市博多区住吉一丁目２番）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A6%8F%E5%B2%A1%E5%B8%82%E5%8D%9A%E5%A4%9A%E5%8C%BA%E4%BD%8F%E5%90%891-2"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "dazaifu-tenmangu",
+    "name": "太宰府天満宮",
+    "prefecture": "福岡県",
+    "city": "太宰府市",
+    "address": "福岡県太宰府市宰府4-7",
+    "lat": 33.5215,
+    "lng": 130.5354,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "音嶋莉沙の Instagram（2018-11-13・2022-03-07・2025-01-06）で場所の名前を確認",
+    "visit": "ok",
+    "cautions": [
+      "参拝の作法を守る",
+      "ほかの参拝者が写らないように撮影する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "音嶋莉沙 公式Instagram（2018-11-13）",
+        "url": "https://www.instagram.com/p/BqH-udGBpxc/"
+      },
+      {
+        "label": "音嶋莉沙 公式Instagram（2022-03-07）",
+        "url": "https://www.instagram.com/p/CazSBG5vxXb/"
+      },
+      {
+        "label": "音嶋莉沙 公式Instagram（2025-01-06）",
+        "url": "https://www.instagram.com/p/DEfI0RAPOFN/"
+      },
+      {
+        "label": "営業・施設の確認（www.dazaifutenmangu.or.jp）",
+        "url": "https://www.dazaifutenmangu.or.jp/"
+      },
+      {
+        "label": "国土地理院 住所検索（福岡県太宰府市宰府四丁目７番）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%A4%AA%E5%AE%B0%E5%BA%9C%E5%B8%82%E5%AE%B0%E5%BA%9C4-7"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "hakozakigu",
+    "name": "筥崎宮",
+    "prefecture": "福岡県",
+    "city": "福岡市東区",
+    "address": "福岡県福岡市東区箱崎1-22-1",
+    "lat": 33.6138,
+    "lng": 130.4243,
+    "precision": "facility",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "音嶋莉沙の Instagram（2025-01-06）の場所の名前で確認",
+    "visit": "ok",
+    "cautions": [
+      "参拝の作法を守る",
+      "ほかの参拝者が写らないように撮影する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "音嶋莉沙 公式Instagram（2025-01-06）",
+        "url": "https://www.instagram.com/p/DEfI0RAPOFN/"
+      },
+      {
+        "label": "営業・施設の確認（www.hakozakigu.or.jp）",
+        "url": "https://www.hakozakigu.or.jp/"
+      },
+      {
+        "label": "国土地理院 住所検索（福岡県福岡市東区箱崎一丁目２２番１号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A6%8F%E5%B2%A1%E5%B8%82%E6%9D%B1%E5%8C%BA%E7%AE%B1%E5%B4%8E1-22-1"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "sera-kogen-farm",
+    "name": "世羅高原農場",
+    "prefecture": "広島県",
+    "city": "世羅郡世羅町",
+    "address": "広島県世羅郡世羅町別迫1124-11",
+    "lat": 34.6403,
+    "lng": 133.0581,
+    "precision": "area",
+    "category": "sightseeing",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "山本杏奈の Instagram（2022-08-16）で、ハッシュタグに場所の名前を付けて紹介している",
+    "visit": "ok",
+    "cautions": [
+      "季節営業の観光農園。冬は休園（開園の時期は公式で確認）",
+      "花畑に入らない・ほかのお客さんが写らないように撮影する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "山本杏奈 公式Instagram（2022-08-16）",
+        "url": "https://www.instagram.com/p/ChUfx0ZPtct/"
+      },
+      {
+        "label": "営業・施設の確認（www.sera.ne.jp）",
+        "url": "https://www.sera.ne.jp/"
+      },
+      {
+        "label": "国土地理院 住所検索（広島県世羅町別迫）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%BA%83%E5%B3%B6%E7%9C%8C%E4%B8%96%E7%BE%85%E9%83%A1%E4%B8%96%E7%BE%85%E7%94%BA%E5%88%A5%E8%BF%AB1124-11"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "visited"
+  },
+  {
+    "spotId": "lucua-osaka",
+    "name": "LUCUA osaka（ルクア大阪）",
+    "prefecture": "大阪府",
+    "city": "大阪市北区",
+    "address": "大阪府大阪市北区梅田3-1-3",
+    "lat": 34.7019,
+    "lng": 135.4963,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "大谷映美里・ブランドの公式 X で会場とポップアップの期間を確認（公式の埋め込み用ページで投稿の文を確認）",
+    "visit": "ok",
+    "cautions": [
+      "ポップアップは期間限定で終了。ふだんは商業施設",
+      "店内の撮影はお店の許可を取る"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "大谷映美里 公式X（2025-10-26）",
+        "url": "https://x.com/otani_emiri/status/1982438048945381601"
+      },
+      {
+        "label": "国土地理院 住所検索（大阪府大阪市北区梅田3-1-3）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%A4%A7%E9%98%AA%E5%BA%9C%E5%A4%A7%E9%98%AA%E5%B8%82%E5%8C%97%E5%8C%BA%E6%A2%85%E7%94%B03-1-3"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "nagoya-parco",
+    "name": "名古屋PARCO",
+    "prefecture": "愛知県",
+    "city": "名古屋市中区",
+    "address": "愛知県名古屋市中区栄3-29-1",
+    "lat": 35.1642,
+    "lng": 136.9073,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "大谷映美里・ブランドの公式 X で会場とポップアップの期間を確認（公式の埋め込み用ページで投稿の文を確認）",
+    "visit": "ok",
+    "cautions": [
+      "ポップアップは期間限定で終了。ふだんは商業施設",
+      "店内の撮影はお店の許可を取る"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "Rosé Muse 公式X（2025-03-11）",
+        "url": "https://x.com/rosemuse_/status/1899417921266356428"
+      },
+      {
+        "label": "国土地理院 住所検索（愛知県名古屋市中区栄3-29-1）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%84%9B%E7%9F%A5%E7%9C%8C%E5%90%8D%E5%8F%A4%E5%B1%8B%E5%B8%82%E4%B8%AD%E5%8C%BA%E6%A0%843-29-1"
+      }
+    ],
+    "lastChecked": "2026-12-06",
+    "confirmScope": "featured"
   }
 ];

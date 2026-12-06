@@ -527,6 +527,31 @@ function placeFieldProblems(spot, where) {
 // spots・appearances：データの配列。
 // known：つなぎ先の id（songs.js・members.js・liveHistory.js）。省略した種類は確かめない。
 // 戻り値：{ errors: [文], warnings: [文], stats }。errors が1つでもあれば、そのデータは使わない（公開しない）。
+// 【v440 SNS】投稿（post・posts の1件）の形の問題（文の配列。空なら問題なし）
+function postProblems(post, where) {
+  const problems = [];
+  if (!post || typeof post !== "object") return [`${where}：post は { url, author, postedAt, platform, accessible } の形にしてください`];
+  if (post.url === null && post.accessible === false) {
+    // 開けなかった投稿で URL も分からない：リンクを出さない（画面では「今は見られない」と出す）
+  } else if (!isHttpsUrl(post.url)) problems.push(`${where}：post.url が https の URL ではありません（開けなかった投稿で URL が分からないときだけ、accessible: false と url: null にできます）`);
+  if (typeof post.author !== "string" || post.author.trim() === "") problems.push(`${where}：post.author（投稿者）が空です`);
+  if (post.postedAt !== null && post.postedAt !== undefined && !isValidDateText(post.postedAt)) problems.push(`${where}：post.postedAt は YYYY-MM-DD か null にしてください`);
+  if (!SEICHI_POST_PLATFORMS.includes(post.platform)) problems.push(`${where}：post.platform は ${SEICHI_POST_PLATFORMS.join("／")} のどれかにしてください`);
+  if (typeof post.accessible !== "boolean") problems.push(`${where}：post.accessible は true か false にしてください`);
+  if ("text" in post || "body" in post || "image" in post || "images" in post) problems.push(`${where}：投稿の本文・画像は写さないでください（post に text・image などを入れない）`);
+  return problems;
+}
+
+// 【v440 SNS】登場の投稿をすべて（post ＋ posts。古い形〈post だけ〉も読める）。壊れた値は外す
+export function postsOfAppearance(item) {
+  const list = [item?.post, ...(Array.isArray(item?.posts) ? item.posts : [])];
+  return list.filter((post) => post && typeof post === "object" && SEICHI_POST_PLATFORMS.includes(post.platform));
+}
+
+// 【v440 SNS】「SNS から探す」の中の投稿の場所の絞り込み（Instagram・X を別々に）
+export const SEICHI_SNS_PLATFORM_FILTERS = ["all", "instagram", "x"];
+export const SEICHI_SNS_PLATFORM_FILTER_LABELS = { all: "すべての SNS", instagram: "Instagram", x: "X" };
+
 export function validateSeichiData(spots, appearances, known = {}) {
   const errors = [];
   const warnings = [];
@@ -692,16 +717,19 @@ export function validateSeichiData(spots, appearances, known = {}) {
     if (item.kind === "sns" && (!post || typeof post !== "object")) {
       errors.push(`${where}：SNS の登場には post（url・author・postedAt・platform・accessible）が要ります`);
     } else if (post !== undefined && post !== null) {
-      if (typeof post !== "object") errors.push(`${where}：post は { url, author, postedAt, platform, accessible } の形にしてください`);
+      postProblems(post, where).forEach((text) => errors.push(text));
+    }
+    // 【v440 SNS】同じ出来事のほかの投稿（例：Instagram と X の両方）。post と同じ形の配列。古いデータには無い（無ければ今までどおり）
+    if (item.posts !== undefined) {
+      if (!Array.isArray(item.posts)) errors.push(`${where}：posts は投稿（post と同じ形）の配列にしてください`);
       else {
-        if (post.url === null && post.accessible === false) {
-          // 開けなかった投稿で URL も分からない：リンクを出さない（画面では「今は見られない」と出す）
-        } else if (!isHttpsUrl(post.url)) errors.push(`${where}：post.url が https の URL ではありません（開けなかった投稿で URL が分からないときだけ、accessible: false と url: null にできます）`);
-        if (typeof post.author !== "string" || post.author.trim() === "") errors.push(`${where}：post.author（投稿者）が空です`);
-        if (post.postedAt !== null && post.postedAt !== undefined && !isValidDateText(post.postedAt)) errors.push(`${where}：post.postedAt は YYYY-MM-DD か null にしてください`);
-        if (!SEICHI_POST_PLATFORMS.includes(post.platform)) errors.push(`${where}：post.platform は ${SEICHI_POST_PLATFORMS.join("／")} のどれかにしてください`);
-        if (typeof post.accessible !== "boolean") errors.push(`${where}：post.accessible は true か false にしてください`);
-        if ("text" in post || "body" in post || "image" in post || "images" in post) errors.push(`${where}：投稿の本文・画像は写さないでください（post に text・image などを入れない）`);
+        if (!post) errors.push(`${where}：posts があるときは、1件目の投稿を post に入れてください`);
+        const seen = new Set(post?.url ? [post.url] : []);
+        item.posts.forEach((extra, i) => {
+          postProblems(extra, `${where} posts[${i}]`).forEach((text) => errors.push(text));
+          if (extra?.url && seen.has(extra.url)) errors.push(`${where} posts[${i}]：同じ投稿の URL が重なっています`);
+          if (extra?.url) seen.add(extra.url);
+        });
       }
     }
   });

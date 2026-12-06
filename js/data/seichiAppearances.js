@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 379 件（youtube 97・live 90・mv 85・tv 29・event 24・sns 22・magazine 11・collab 8・radio 7・ad 3・exhibition 3）
+// 【件数】登場 471 件（youtube 99・live 90・mv 85・event 61・sns 34・tv 32・collab 30・magazine 21・exhibition 9・radio 7・ad 3）
+// 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 SNS・公式企画由来の場所（調査5担当＋検証役。判断と理由 C:/EqualLove-ai-lab/v440/sns/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・MV の撮影地 第6回（v438・mv6）：検証役が公式 MV と独立した参照で確かめた再生位置 3件・撮影ガイド 3件・撮影協力だけの場所の場面の書き方・荒川橋梁の架け替え工事（判断と理由 C:/EqualLove-ai-lab/v438/mv6verify/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-05）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v438 データの正確さ：根拠の種類・日付の精度・施設の今の状態・撮影協力だけの場所の分類（判断の表 C:EqualLove-ai-lab438dataedits_v438.json））。既存の spotId・appearanceId は変えていない。
 // 【海外の追加（2026-12-05）】海外の聖地の下書きを独立の検証役が確かめたものだけを足した（tools/seichi/merge-overseas.mjs・判断と理由は C:\EqualLove-seichi-research\overseas-verify\VERIFY.md）。既存の spotId は変えていない。
@@ -9720,8 +9721,8 @@ export const SEICHI_APPEARANCES = [
     "timeSeconds": null,
     "scene": "芸能の神様の神社にお参りし、古代力士像に手を合わせたことを報告した投稿（訪れたのは前日）",
     "shotHint": null,
-    "status": "fan-probable",
-    "evidence": "本人の投稿の本文に施設名（埋め込み用の公開データで確認）",
+    "status": "confirmed",
+    "evidence": "本人の投稿の本文に施設名（埋め込み用の公開データで確認）。同じ神社の名前を本人の Instagram（2020・2023年）でも確認",
     "sources": [
       {
         "label": "音嶋莉沙 公式 X（2018-01-02）",
@@ -9736,7 +9737,7 @@ export const SEICHI_APPEARANCES = [
       "accessible": true
     },
     "sceneTitle": "芸能の神様にお参り",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "member-post"
   },
   {
     "appearanceId": "miyajima-itsukushima--yamamoto-x-2023",
@@ -10764,5 +10765,2627 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "evidenceKind": "credit-only"
+  },
+  {
+    "appearanceId": "sweets-paradise-solado-harajuku--collab-2018",
+    "spotId": "sweets-paradise-solado-harajuku",
+    "kind": "collab",
+    "title": "＝LOVE×スイパラ コラボカフェ第2弾",
+    "date": "2018-12-28",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/1245",
+    "timeSeconds": null,
+    "scene": "コラボメニューとグッズのコラボカフェ（2019年1月31日まで）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1245、2018-12-26）",
+        "url": "https://equal-love.jp/news/detail/1245"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "sweets-paradise-shinjuku-higashiguchi--collab-2019-04",
+    "spotId": "sweets-paradise-shinjuku-higashiguchi",
+    "kind": "collab",
+    "title": "スイパラ コラボの追加開催",
+    "date": "2019-04-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.sweets-paradise.jp/collaboration/2019/04/8183/",
+    "timeSeconds": null,
+    "scene": "コラボカフェの追加開催（4月24日まで）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "店側の発表で店名と期間を確認",
+    "sources": [
+      {
+        "label": "スイーツパラダイス公式（新宿東口店 追加開催）",
+        "url": "https://www.sweets-paradise.jp/collaboration/2019/04/8183/"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "sweets-paradise-shinjuku-higashiguchi--collab-2019-12",
+    "spotId": "sweets-paradise-shinjuku-higashiguchi",
+    "kind": "collab",
+    "title": "＝LOVE×スイパラ コラボカフェ第3弾",
+    "date": "2019-12-12",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/2427",
+    "timeSeconds": null,
+    "scene": "コラボカフェ第3弾（2020年1月17日まで）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2427、2019-12-11）",
+        "url": "https://equal-love.jp/news/detail/2427"
+      },
+      {
+        "label": "スイーツパラダイス公式（コラボ第3弾）",
+        "url": "https://www.sweets-paradise.jp/collaboration/2019/12/12/"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "sweets-paradise-sendai-parco--collab-2019",
+    "spotId": "sweets-paradise-sendai-parco",
+    "kind": "collab",
+    "title": "＝LOVE×スイパラ コラボカフェ第3弾",
+    "date": "2019-12-13",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/2427",
+    "timeSeconds": null,
+    "scene": "コラボカフェ第3弾（2020年1月9日まで）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2427、2019-12-11）",
+        "url": "https://equal-love.jp/news/detail/2427"
+      },
+      {
+        "label": "スイーツパラダイス公式（コラボ第3弾）",
+        "url": "https://www.sweets-paradise.jp/collaboration/2019/12/12/"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "sweets-paradise-hiroshima-parco--collab-2019",
+    "spotId": "sweets-paradise-hiroshima-parco",
+    "kind": "collab",
+    "title": "＝LOVE×スイパラ コラボカフェ第3弾",
+    "date": "2019-12-13",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/2427",
+    "timeSeconds": null,
+    "scene": "コラボカフェ第3弾（2020年1月9日まで）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2427、2019-12-11）",
+        "url": "https://equal-love.jp/news/detail/2427"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "collabo-index-ikebukuro--collab-2019",
+    "spotId": "collabo-index-ikebukuro",
+    "kind": "collab",
+    "title": "5thシングル発売記念「イコールラブカフェ」",
+    "date": "2019-04-18",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/1535",
+    "timeSeconds": null,
+    "scene": "コラボカフェ（5月31日まで）。店の今の営業は確かめていない",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1535、2019-04-23）",
+        "url": "https://equal-love.jp/news/detail/1535"
+      },
+      {
+        "label": "運営会社のプレスリリース（業態変更・住所）",
+        "url": "https://prtimes.jp/main/html/rd/p/000000185.000023331.html"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "702-cafe-diner-namba-parks--collab-2019",
+    "spotId": "702-cafe-diner-namba-parks",
+    "kind": "collab",
+    "title": "「イコールラブカフェ」大阪会場",
+    "date": "2019-05-21",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/1535",
+    "timeSeconds": null,
+    "scene": "Collabo_Index のコラボカフェの大阪会場（6月2日まで）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1535、2019-04-23）",
+        "url": "https://equal-love.jp/news/detail/1535"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "cinnamoroll-cafe-shinjuku--collab-2019",
+    "spotId": "cinnamoroll-cafe-shinjuku",
+    "kind": "collab",
+    "title": "イコラブ×シナモロール 初コラボ",
+    "date": "2019-09-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/2066",
+    "timeSeconds": null,
+    "scene": "コラボメニューとグッズの初めてのコラボ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2066、2019-08-30）",
+        "url": "https://equal-love.jp/news/detail/2066"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2067）",
+        "url": "https://equal-love.jp/news/detail/2067"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "hep-five--cafe-stand-2020",
+    "spotId": "hep-five",
+    "kind": "collab",
+    "title": "＝LOVE×シナモロール 限定カフェスタンド",
+    "date": "2020-01-10",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko",
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/2520",
+    "timeSeconds": null,
+    "scene": "瀧脇笙古のレシピのシナモンロール。1月11日に瀧脇が1日店長・音嶋が副店長",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式のお知らせとお店の告知に会場・日付・メンバー",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2520、2020-01-09）",
+        "url": "https://equal-love.jp/news/detail/2520"
+      },
+      {
+        "label": "gourmandise 公式（限定カフェスタンドのお知らせ）",
+        "url": "https://www.gourmandise.co.jp/cafe-store/event/200110/"
+      },
+      {
+        "label": "＝LOVE 公式X（2020-01-09）",
+        "url": "https://x.com/Equal_LOVE_12/status/1215211772224819201"
+      }
+    ],
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://x.com/Equal_LOVE_12/status/1215211772224819201",
+      "author": "＝LOVE 公式X",
+      "postedAt": "2020-01-09",
+      "platform": "x",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "season-and-co-links-umeda--cinnamoroll-cafe-2021",
+    "spotId": "season-and-co-links-umeda",
+    "kind": "collab",
+    "title": "シナモロールカフェの考案メニュー",
+    "date": "2021-06-03",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko",
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": "https://www.value-press.com/pressrelease/275885",
+    "timeSeconds": null,
+    "scene": "瀧脇・音嶋の考案メニュー（第1弾7月15日まで、第2弾7月16日〜8月31日）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "お店の発表にメンバー名と考案メニュー（メンバーの来店は確かめていない）",
+    "sources": [
+      {
+        "label": "Season&Co. プレスリリース（第1弾）",
+        "url": "https://www.value-press.com/pressrelease/272389"
+      },
+      {
+        "label": "Season&Co. プレスリリース（第2弾、2021-07）",
+        "url": "https://www.value-press.com/pressrelease/275885"
+      },
+      {
+        "label": "まいどなニュース 入店レポート（2021-06-23）",
+        "url": "https://maidonanews.jp/article/14372477"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "karaoke-tetsujin-shinjuku-ooguard--one-day-manager-2019",
+    "spotId": "karaoke-tetsujin-shinjuku-ooguard",
+    "kind": "collab",
+    "title": "「＝LOVE×カラ鉄」1日店長",
+    "date": "2019-04-20",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana",
+      "satake-nonno",
+      "noguchi-iori",
+      "oba-hana",
+      "takiwaki-shoko",
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": "https://www.karatetsu.com/idol/equal-love.shtml",
+    "timeSeconds": null,
+    "scene": "4月20日（諸橋・佐竹）、6月23日（野口・大場）、7月7日（瀧脇・音嶋）に1日店長",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "お店の公式ページに日付・店舗・メンバー",
+    "sources": [
+      {
+        "label": "カラオケの鉄人 公式（第1弾）（2019-04）",
+        "url": "https://www.karatetsu.com/idol/equal-love.shtml"
+      },
+      {
+        "label": "カラオケの鉄人 公式（第3弾）（2019-06）",
+        "url": "https://www.karatetsu.com/idol/equal-love3.shtml"
+      },
+      {
+        "label": "カラオケの鉄人 公式（第4弾）（2019-06）",
+        "url": "https://www.karatetsu.com/idol/equal-love4.shtml"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "hanamaru-udon-akihabara-showadori--one-day-job-2018",
+    "spotId": "hanamaru-udon-akihabara-showadori",
+    "kind": "collab",
+    "title": "はなまるうどんで1日アルバイト",
+    "date": "2018-08-07",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://prtimes.jp/main/html/rd/p/000000060.000019432.html",
+    "timeSeconds": null,
+    "scene": "「美と健康プロジェクト」で＝LOVE が1日アルバイト（メンバー名は発表に無い）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "企業の発表に店名と日付",
+    "sources": [
+      {
+        "label": "はなまるうどん PR TIMES（1日アルバイト、2018）",
+        "url": "https://prtimes.jp/main/html/rd/p/000000060.000019432.html"
+      },
+      {
+        "label": "はなまるうどん PR TIMES（バレンタインうどん、2018）",
+        "url": "https://prtimes.jp/main/html/rd/p/000000040.000019432.html"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "aeon-mall-makuhari-shintoshin--free-events",
+    "spotId": "aeon-mall-makuhari-shintoshin",
+    "kind": "event",
+    "title": "グループ初の無料イベント",
+    "date": "2017-08-13",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/28",
+    "timeSeconds": null,
+    "scene": "ミニライブ＆握手会（2017年8月13日）。2019年3月24日にもミニ握手会",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/28、2017-08-08）",
+        "url": "https://equal-love.jp/news/detail/28"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1508、2019-03-22）",
+        "url": "https://equal-love.jp/news/detail/1508"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "twin21-atrium--mini-live-2017",
+    "spotId": "twin21-atrium",
+    "kind": "event",
+    "title": "ミニライブ＆握手会",
+    "date": "2017-08-18",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/28",
+    "timeSeconds": null,
+    "scene": "デビュー直後のミニライブ＆握手会の大阪会場",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/28、2017-08-08）",
+        "url": "https://equal-love.jp/news/detail/28"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "aeon-mall-kisogawa--release-event-2017",
+    "spotId": "aeon-mall-kisogawa",
+    "kind": "event",
+    "title": "デビュー曲の発売記念 全国握手会",
+    "date": "2017-09-24",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/67",
+    "timeSeconds": null,
+    "scene": "1F ノースコートでミニライブ付きの握手会",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/67、2017-09）",
+        "url": "https://equal-love.jp/news/detail/67"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "abeno-qs-mall--release-event-2017",
+    "spotId": "abeno-qs-mall",
+    "kind": "event",
+    "title": "デビュー曲の発売記念 全国握手会",
+    "date": "2017-10-21",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/70",
+    "timeSeconds": null,
+    "scene": "3F スカイコートでの握手会",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/70、2017-09-04）",
+        "url": "https://equal-love.jp/news/detail/70"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "seven-park-ario-kashiwa--release-events",
+    "spotId": "seven-park-ario-kashiwa",
+    "kind": "event",
+    "title": "シングル発売記念イベント",
+    "date": "2017-12-10",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/270",
+    "timeSeconds": null,
+    "scene": "2ndシングルのイベント（2017年12月10日）、5thシングルの握手会（2019年5月2日）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/270、2017-11-30）",
+        "url": "https://equal-love.jp/news/detail/270"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1508、2019-03-22）",
+        "url": "https://equal-love.jp/news/detail/1508"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "airport-walk-nagoya--release-events",
+    "spotId": "airport-walk-nagoya",
+    "kind": "event",
+    "title": "シングル発売記念イベント",
+    "date": "2017-12-16",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/270",
+    "timeSeconds": null,
+    "scene": "3F イベントステージ。2ndシングル（2017年12月16日）と3rdシングル（2018年6月2日）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/270、2017-11-30）",
+        "url": "https://equal-love.jp/news/detail/270"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/615、2018-05）",
+        "url": "https://equal-love.jp/news/detail/615"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "ueno-park-outdoor-stage--release-event-2017",
+    "spotId": "ueno-park-outdoor-stage",
+    "kind": "event",
+    "title": "2ndシングル発売記念イベント",
+    "date": "2017-12-24",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/270",
+    "timeSeconds": null,
+    "scene": "『僕らの制服クリスマス』の発売記念イベント（公式の会場名は上野水上音楽堂）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/270、2017-11-30）",
+        "url": "https://equal-love.jp/news/detail/270"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "matsushita-imp-hall--release-events",
+    "spotId": "matsushita-imp-hall",
+    "kind": "event",
+    "title": "発売記念イベント・全国握手会",
+    "date": "2018-01-07",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/270",
+    "timeSeconds": null,
+    "scene": "2018年1月7日、2019年5月25日、2019年12月8日の3回",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/270、2017-11-30）",
+        "url": "https://equal-love.jp/news/detail/270"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1584、2019-05）",
+        "url": "https://equal-love.jp/news/detail/1584"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2224、2019-10-11）",
+        "url": "https://equal-love.jp/news/detail/2224"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "diver-city-tokyo-plaza--release-event-2018",
+    "spotId": "diver-city-tokyo-plaza",
+    "kind": "event",
+    "title": "3rdシングル発売記念 全国握手会",
+    "date": "2018-05-20",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/613",
+    "timeSeconds": null,
+    "scene": "『手遅れcaution』の発売記念の握手会（2F フェスティバル広場）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/613、2018-05-08）",
+        "url": "https://equal-love.jp/news/detail/613"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "jr-hakata-city-kyushu-hall--release-event-2019",
+    "spotId": "jr-hakata-city-kyushu-hall",
+    "kind": "event",
+    "title": "5thシングル発売記念イベント",
+    "date": "2019-04-07",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/1477",
+    "timeSeconds": null,
+    "scene": "『探せ ダイヤモンドリリー』の発売記念イベント（9F JR九州ホール）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1477、2019-03-14）",
+        "url": "https://equal-love.jp/news/detail/1477"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "ebeans-sendai--handshake-2019",
+    "spotId": "ebeans-sendai",
+    "kind": "event",
+    "title": "5thシングルのミニ握手会",
+    "date": "2019-03-30",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/1508",
+    "timeSeconds": null,
+    "scene": "10F 屋上の特設ステージでのミニ握手会",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1508、2019-03-22）",
+        "url": "https://equal-love.jp/news/detail/1508"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "kuzuha-mall--handshake-2019",
+    "spotId": "kuzuha-mall",
+    "kind": "event",
+    "title": "5thシングルのミニ握手会",
+    "date": "2019-04-14",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/1508",
+    "timeSeconds": null,
+    "scene": "南館ヒカリノモール 1F SANZEN-HIROBA でのミニ握手会",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1508、2019-03-22）",
+        "url": "https://equal-love.jp/news/detail/1508"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "aeon-mall-hiroshima-gion--handshake-2019",
+    "spotId": "aeon-mall-hiroshima-gion",
+    "kind": "event",
+    "title": "5thシングルのミニ握手会",
+    "date": "2019-04-20",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/1508",
+    "timeSeconds": null,
+    "scene": "専門店1階 スマイルコートでのミニ握手会",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1508、2019-03-22）",
+        "url": "https://equal-love.jp/news/detail/1508"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "coach-and-four-munchen-ohashi--handshake-2019",
+    "spotId": "coach-and-four-munchen-ohashi",
+    "kind": "event",
+    "title": "5thシングルのミニ握手会",
+    "date": "2019-04-21",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/1508",
+    "timeSeconds": null,
+    "scene": "札幌の大型書店でのミニ握手会",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1508、2019-03-22）",
+        "url": "https://equal-love.jp/news/detail/1508"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "lalaport-nagoya-minato-aquls--handshake-2019",
+    "spotId": "lalaport-nagoya-minato-aquls",
+    "kind": "event",
+    "title": "全国握手会",
+    "date": "2019-04-27",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/1508",
+    "timeSeconds": null,
+    "scene": "2019年4月27日と11月2日（屋外デカゴン）の握手会",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1508、2019-03-22）",
+        "url": "https://equal-love.jp/news/detail/1508"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2222、2019-10）",
+        "url": "https://equal-love.jp/news/detail/2222"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "lalaport-nagoya-minato-aquls--release-event-2026",
+    "spotId": "lalaport-nagoya-minato-aquls",
+    "kind": "event",
+    "title": "20thシングル発売記念イベント",
+    "date": "2026-03-04",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "otoshima-risa",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/11129",
+    "timeSeconds": null,
+    "scene": "1F センターコートでのリリースイベント",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11129、2026-02）",
+        "url": "https://equal-love.jp/news/detail/11129"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "scala-espacio--release-event-2019",
+    "spotId": "scala-espacio",
+    "kind": "event",
+    "title": "6thシングル発売記念イベント",
+    "date": "2019-10-22",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/2221",
+    "timeSeconds": null,
+    "scene": "『ズルいよ ズルいね』の発売記念イベント（地下のホール）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/2221、2019-10-11）",
+        "url": "https://equal-love.jp/news/detail/2221"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "shinagawa-the-grand-hall--release-event-2025",
+    "spotId": "shinagawa-the-grand-hall",
+    "kind": "event",
+    "title": "スペシャルリリースイベント",
+    "date": "2025-01-05",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana",
+      "otoshima-risa",
+      "takamatsu-hitomi",
+      "yamamoto-anna",
+      "takiwaki-shoko",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/9459",
+    "timeSeconds": null,
+    "scene": "品川グランドセントラルタワー3Fのホールでのリリースイベント",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/9459、2024-12）",
+        "url": "https://equal-love.jp/news/detail/9459"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "yodobashi-umeda-hall--release-events-2025",
+    "spotId": "yodobashi-umeda-hall",
+    "kind": "event",
+    "title": "スペシャルリリースイベント",
+    "date": "2025-01-18",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "sasaki-maika",
+      "morohashi-sana",
+      "saito-kiara",
+      "takiwaki-shoko",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/9459",
+    "timeSeconds": null,
+    "scene": "B2F ヨドバシホールで2025年1月18日と9月13日",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/9459、2024-12）",
+        "url": "https://equal-love.jp/news/detail/9459"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/10258、2025-08）",
+        "url": "https://equal-love.jp/news/detail/10258"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "chunichi-hall-and-conference--release-event-2025",
+    "spotId": "chunichi-hall-and-conference",
+    "kind": "event",
+    "title": "18thシングル スペシャルリリースイベント",
+    "date": "2025-01-25",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara",
+      "takiwaki-shoko",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/9459",
+    "timeSeconds": null,
+    "scene": "中日ビル6Fのホールでのリリースイベント",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/9459、2024-12）",
+        "url": "https://equal-love.jp/news/detail/9459"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "aeon-mall-odaka--release-event-2025",
+    "spotId": "aeon-mall-odaka",
+    "kind": "event",
+    "title": "19thシングル スペシャルリリースイベント",
+    "date": "2025-09-16",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/10258",
+    "timeSeconds": null,
+    "scene": "1F グリーンコートでのリリースイベント",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/10258、2025-08）",
+        "url": "https://equal-love.jp/news/detail/10258"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "sunrise-building-osaka--release-event-2026",
+    "spotId": "sunrise-building-osaka",
+    "kind": "event",
+    "title": "20thシングル発売記念 お見送り会",
+    "date": "2026-02-26",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/11129",
+    "timeSeconds": null,
+    "scene": "3F ホールAでのお見送り会",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11129、2026-02）",
+        "url": "https://equal-love.jp/news/detail/11129"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "youme-town-minami-yukuhashi--one-day-police-chief-2025",
+    "spotId": "youme-town-minami-yukuhashi",
+    "kind": "event",
+    "title": "一日行橋警察署長（音嶋莉沙）",
+    "date": "2025-02-14",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/9612",
+    "timeSeconds": null,
+    "scene": "福岡県警のバレンタイン防犯・交通安全キャンペーンに出演（3階）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式スケジュールに会場・日付",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/9612）",
+        "url": "https://equal-love.jp/schedule/detail/9612"
+      },
+      {
+        "label": "＝LOVE 公式X（2025-02-07）",
+        "url": "https://x.com/Equal_LOVE_12/status/1887743098035515545"
+      },
+      {
+        "label": "音嶋莉沙 公式X（2025-02-14）",
+        "url": "https://x.com/otoshima_risa/status/1890361928297353397"
+      }
+    ],
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://x.com/Equal_LOVE_12/status/1887743098035515545",
+      "author": "＝LOVE 公式X",
+      "postedAt": "2025-02-07",
+      "platform": "x",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://x.com/otoshima_risa/status/1890361928297353397",
+        "author": "音嶋莉沙 公式X",
+        "postedAt": "2025-02-14",
+        "platform": "x",
+        "accessible": true
+      }
+    ]
+  },
+  {
+    "appearanceId": "laguna-ten-bosch-lagunasia--3d-theater-2018",
+    "spotId": "laguna-ten-bosch-lagunasia",
+    "kind": "event",
+    "title": "360°3Dシアター上映開始の記念ライブ",
+    "date": "2018-06-30",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana",
+      "noguchi-iori",
+      "sasaki-maika",
+      "saito-kiara",
+      "yamamoto-anna",
+      "morohashi-sana",
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/609",
+    "timeSeconds": null,
+    "scene": "＝LOVE が出演するシアターの上映開始を記念したミニライブ（2回）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式のお知らせと施設の発表。メンバーは大場花菜のブログに名前が出た人",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/609、2018-04-28）",
+        "url": "https://equal-love.jp/news/detail/609"
+      },
+      {
+        "label": "ラグーナテンボス PR TIMES（360°3Dシアター）",
+        "url": "https://prtimes.jp/main/html/rd/p/000000013.000013967.html"
+      },
+      {
+        "label": "大場花菜 公式ブログ（2018-07-01）",
+        "url": "https://ameblo.jp/equal-oba/entry-12387639348.html"
+      }
+    ],
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://ameblo.jp/equal-oba/entry-12387639348.html",
+      "author": "大場花菜 公式ブログ",
+      "postedAt": "2018-07-01",
+      "platform": "blog",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "yokohama-red-brick-warehouse--star-night-run-2019",
+    "spotId": "yokohama-red-brick-warehouse",
+    "kind": "event",
+    "title": "YOKOHAMA STAR☆NIGHT RUN 2019",
+    "date": "2019-07-06",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://www.walkerplus.com/trend/matome/article/193979/",
+    "timeSeconds": null,
+    "scene": "横浜ウォーカーのメディアランナーとして参加（メイン会場）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "媒体の記事に会場とメンバー名",
+    "sources": [
+      {
+        "label": "ウォーカープラス（YOKOHAMA STAR☆NIGHT RUN 2019 のメディアランナー）",
+        "url": "https://www.walkerplus.com/trend/matome/article/193979/"
+      },
+      {
+        "label": "ウォーカープラス レポート（2019-07-10）",
+        "url": "https://www.walkerplus.com/article/196693/"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "musashino-civic-cultural-hall--madilove-tv-2026",
+    "spotId": "musashino-civic-cultural-hall",
+    "kind": "event",
+    "title": "マヂでラブになるTV 公開収録",
+    "date": "2026-11-03",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/11767",
+    "timeSeconds": null,
+    "scene": "「マヂラブ・野口衣織のマヂでラブになるTV」の公開収録（大ホール、2部制）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11767）",
+        "url": "https://equal-love.jp/news/detail/11767"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "koto-culture-center--madilove-fes-2025",
+    "spotId": "koto-culture-center",
+    "kind": "event",
+    "title": "マヂラブTV Fes 2025",
+    "date": "2025-05-11",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://prtimes.jp/main/html/rd/p/000001965.000002734.html",
+    "timeSeconds": null,
+    "scene": "番組初のイベントに野口衣織が MC で出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "番組側の発表に会場・出演",
+    "sources": [
+      {
+        "label": "PR TIMES（マヂラブTV Fes 2025 の発表）",
+        "url": "https://prtimes.jp/main/html/rd/p/000001965.000002734.html"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "zendentsu-hall--matte-muri-fes-2024",
+    "spotId": "zendentsu-hall",
+    "kind": "event",
+    "title": "「まって、ムリ！Fes」公開収録",
+    "date": "2024-11-14",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/8920",
+    "timeSeconds": null,
+    "scene": "公開収録 Vol.1 に野口衣織が MC で出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/8920、2024-09-11）",
+        "url": "https://equal-love.jp/news/detail/8920"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "hamarikyu-asahi-hall--matte-muri-fes-2025",
+    "spotId": "hamarikyu-asahi-hall",
+    "kind": "event",
+    "title": "「まって、ムリ！Fes」公開収録 Vol.2",
+    "date": "2025-06-22",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/9814",
+    "timeSeconds": null,
+    "scene": "公開収録 Vol.2 に野口衣織が MC で出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/9814）",
+        "url": "https://equal-love.jp/news/detail/9814"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tower-records-shibuya--pr-ambassador-2021",
+    "spotId": "tower-records-shibuya",
+    "kind": "collab",
+    "title": "1stアルバムの渋谷CDショップ応援",
+    "date": "2021",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/4078",
+    "timeSeconds": null,
+    "scene": "1stアルバムの発売記念で、渋谷の CD ショップの PR 大使になった",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ（掲載月は確かめていない）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/4078、2021）",
+        "url": "https://equal-love.jp/news/detail/4078"
+      }
+    ],
+    "evidenceKind": "official-statement",
+    "datePrecision": "year"
+  },
+  {
+    "appearanceId": "tower-records-shibuya--photobook-panel-2021",
+    "spotId": "tower-records-shibuya",
+    "kind": "exhibition",
+    "title": "野口衣織 写真集のパネル展",
+    "date": "2021-07",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/4207",
+    "timeSeconds": null,
+    "scene": "写真集の発売記念のパネル展",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/4207、2021-07）",
+        "url": "https://equal-love.jp/news/detail/4207"
+      }
+    ],
+    "evidenceKind": "official-statement",
+    "datePrecision": "month"
+  },
+  {
+    "appearanceId": "tower-records-shibuya--shop-campaign-2026",
+    "spotId": "tower-records-shibuya",
+    "kind": "exhibition",
+    "title": "シングル発売に合わせた店舗企画",
+    "date": "2026-10",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/12251",
+    "timeSeconds": null,
+    "scene": "シングルの発売に合わせた店の企画（期間限定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/12251、2026-10）",
+        "url": "https://equal-love.jp/news/detail/12251"
+      }
+    ],
+    "evidenceKind": "official-statement",
+    "datePrecision": "month"
+  },
+  {
+    "appearanceId": "shibuya-tsutaya--photobook-panel-2021",
+    "spotId": "shibuya-tsutaya",
+    "kind": "exhibition",
+    "title": "野口衣織 写真集の衣装・パネル展",
+    "date": "2021-07",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/4207",
+    "timeSeconds": null,
+    "scene": "渋谷CDショップ応援のころの、写真集の発売記念の衣装・パネル展",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/4207、2021-07）",
+        "url": "https://equal-love.jp/news/detail/4207"
+      }
+    ],
+    "evidenceKind": "official-statement",
+    "datePrecision": "month"
+  },
+  {
+    "appearanceId": "shibuya-tsutaya--pop-campaign-2026",
+    "spotId": "shibuya-tsutaya",
+    "kind": "exhibition",
+    "title": "手書きPOPの抽選などの店舗企画",
+    "date": "2026-10",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/12251",
+    "timeSeconds": null,
+    "scene": "シングルの発売に合わせた手書きPOPの抽選（店はキャッシュレスのみ）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/12251、2026-10）",
+        "url": "https://equal-love.jp/news/detail/12251"
+      }
+    ],
+    "evidenceKind": "official-statement",
+    "datePrecision": "month"
+  },
+  {
+    "appearanceId": "jr-shinanomachi-station--train-campaign-2026",
+    "spotId": "jr-shinanomachi-station",
+    "kind": "collab",
+    "title": "TRAINキャンペーン（齋藤樹愛羅の駅放送）",
+    "date": "2026-05-19",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/11477",
+    "timeSeconds": null,
+    "scene": "＝LOVE×JR東日本の企画で、齋藤樹愛羅の駅の放送（6月21日まで）とスタンプ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式のお知らせと JR 東日本の発表",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11477、2026-05-11）",
+        "url": "https://equal-love.jp/news/detail/11477"
+      },
+      {
+        "label": "JR東日本のプレスリリース（PR TIMES）",
+        "url": "https://prtimes.jp/main/html/rd/p/000001424.000017557.html"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "jr-sendagaya-station--train-campaign-2026",
+    "spotId": "jr-sendagaya-station",
+    "kind": "collab",
+    "title": "TRAINキャンペーン（野口衣織の駅放送）",
+    "date": "2026-05-19",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/11477",
+    "timeSeconds": null,
+    "scene": "＝LOVE×JR東日本の企画で、野口衣織の駅の放送（6月21日まで）とスタンプ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式のお知らせと JR 東日本の発表",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11477、2026-05-11）",
+        "url": "https://equal-love.jp/news/detail/11477"
+      },
+      {
+        "label": "JR東日本のプレスリリース（PR TIMES）",
+        "url": "https://prtimes.jp/main/html/rd/p/000001424.000017557.html"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "jr-ebisu-station--train-campaign-2026",
+    "spotId": "jr-ebisu-station",
+    "kind": "collab",
+    "title": "TRAINキャンペーン（佐々木舞香の駅放送）",
+    "date": "2026-05-19",
+    "songIds": [],
+    "memberIds": [
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/11477",
+    "timeSeconds": null,
+    "scene": "＝LOVE×JR東日本の企画で、佐々木舞香の駅の放送（6月21日まで）とスタンプ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式のお知らせと JR 東日本の発表",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11477、2026-05-11）",
+        "url": "https://equal-love.jp/news/detail/11477"
+      },
+      {
+        "label": "JR東日本のプレスリリース（PR TIMES）",
+        "url": "https://prtimes.jp/main/html/rd/p/000001424.000017557.html"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "unagi-nakamuraya-urawa--oba-tsunagu-2026",
+    "spotId": "unagi-nakamuraya-urawa",
+    "kind": "magazine",
+    "title": "つなぐ旅〜東日本〜 浦和のうなぎ",
+    "date": "2026-11-13",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://www.experienceeastjapan.jp/other/20261113SP1.html",
+    "timeSeconds": null,
+    "scene": "さいたま観光大使として初めてのグルメレポート。白焼き・うな重を紹介",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "企画記事に店名と大場花菜の名前",
+    "sources": [
+      {
+        "label": "つなぐ旅〜東日本〜（中村家、2026-11-13）",
+        "url": "https://www.experienceeastjapan.jp/other/20261113SP1.html"
+      }
+    ],
+    "evidenceKind": "interview"
+  },
+  {
+    "appearanceId": "pgm-golf-academy-ginza--otoshima-golf-2020",
+    "spotId": "pgm-golf-academy-ginza",
+    "kind": "magazine",
+    "title": "音嶋莉沙 ゴルフはじめました！ レッスン編",
+    "date": "2020-10-07",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": "https://popnroll.tv/articles/11463",
+    "timeSeconds": null,
+    "scene": "Pop'n'Roll のゴルフ連載で、レッスンを受けた練習場所",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "連載記事に施設名",
+    "sources": [
+      {
+        "label": "Pop'n'Roll 連載「音嶋莉沙 ゴルフはじめました！」レッスン編（2020-10-07）",
+        "url": "https://popnroll.tv/articles/11463"
+      }
+    ],
+    "evidenceKind": "interview"
+  },
+  {
+    "appearanceId": "first-airlines--kitto-kimida",
+    "spotId": "first-airlines",
+    "kind": "tv",
+    "title": "＝LOVEのきっと君だ！ ご褒美ロケ",
+    "date": null,
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": "https://times.abema.tv/articles/-/4493368",
+    "timeSeconds": null,
+    "scene": "ご褒美ロケでバーチャルの航空体験。放送は7月4日（年は記事から確定できない）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "番組の記事に施設名",
+    "sources": [
+      {
+        "label": "ABEMA TIMES（「＝LOVEのきっと君だ！」の記事、2019-03-15）",
+        "url": "https://times.abema.tv/articles/-/4493368"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "yamato-museum--tabiran-tv-2022",
+    "spotId": "yamato-museum",
+    "kind": "tv",
+    "title": "旅ランTV 呉・江田島篇",
+    "date": "2022-03-08",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.atpress.ne.jp/news/7439155",
+    "timeSeconds": null,
+    "scene": "広島ホームテレビの番組で、館の前をランのスタート地点にした",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "局の発表に場所の名前と出演者",
+    "sources": [
+      {
+        "label": "広島ホームテレビ @Press（旅ランTV 呉・江田島篇、2022-03-01）",
+        "url": "https://www.atpress.ne.jp/news/7439155"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "toba-aquarium--noguchi-interview-2025",
+    "spotId": "toba-aquarium",
+    "kind": "magazine",
+    "title": "モデルプレス インタビュー（ラッコを見に）",
+    "date": "2025-06-06",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori",
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://mdpr.jp/interview/detail/4575749",
+    "timeSeconds": null,
+    "scene": "野口衣織が大場花菜とラッコを見に行ったと話した（行った日は不明）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "インタビュー記事に施設名と同行者",
+    "sources": [
+      {
+        "label": "モデルプレス インタビュー（佐々木舞香・野口衣織、2025-06-06）",
+        "url": "https://mdpr.jp/interview/detail/4575749"
+      }
+    ],
+    "evidenceKind": "interview"
+  },
+  {
+    "appearanceId": "onozaki-yacchaba-taira--hand-in-hand",
+    "spotId": "onozaki-yacchaba-taira",
+    "kind": "magazine",
+    "title": "Hand in Hand いわきの老舗鮮魚店",
+    "date": "2023-12-15",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-67/",
+    "timeSeconds": null,
+    "scene": "取材レポート Vol.67。いわきの老舗の鮮魚店の社長に話を聞いた",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "復興庁の取材レポートに取材者と場所の名前（日付はレポートの公開日）",
+    "sources": [
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2023-12-15）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-67/"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "saiharu-shoten--hand-in-hand",
+    "spotId": "saiharu-shoten",
+    "kind": "magazine",
+    "title": "Hand in Hand 松川浦の海鮮食堂",
+    "date": "2024-01-19",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-69/",
+    "timeSeconds": null,
+    "scene": "取材レポート Vol.69。松川浦の海鮮の食堂を取材（当時は仮設の店）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "復興庁の取材レポートに取材者と場所の名前（日付はレポートの公開日）",
+    "sources": [
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2024-01-19）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-69/"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "hamadori-sakura-mall-tomioka--hand-in-hand",
+    "spotId": "hamadori-sakura-mall-tomioka",
+    "kind": "magazine",
+    "title": "Hand in Hand 富岡町のラーメン店",
+    "date": "2024-03-22",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-73/",
+    "timeSeconds": null,
+    "scene": "取材レポート Vol.73・74。鳥藤本店の社長と富岡町のラーメン店を取材",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "復興庁の取材レポートに取材者と場所の名前（日付はレポートの公開日）",
+    "sources": [
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2024-03-22）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-73/"
+      },
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2024-03-29）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-74/"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "glory-surf--hand-in-hand",
+    "spotId": "glory-surf",
+    "kind": "magazine",
+    "title": "Hand in Hand 四倉のサーフショップ",
+    "date": "2023-08-18",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-59/",
+    "timeSeconds": null,
+    "scene": "取材レポート Vol.59・60。四倉海岸の前のサーフショップの店主に話を聞いた",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "復興庁の取材レポートに取材者と場所の名前（日付はレポートの公開日）",
+    "sources": [
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2023-08-18）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-59/"
+      },
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2023-08-25）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-60/"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "platto-at-hirono--hand-in-hand",
+    "spotId": "platto-at-hirono",
+    "kind": "magazine",
+    "title": "Hand in Hand 広野町の交流スペース",
+    "date": "2025-03-28",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-92/",
+    "timeSeconds": null,
+    "scene": "取材レポート Vol.92。広野駅の近くの、誰でも立ち寄れる交流スペースを取材",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "復興庁の取材レポートに取材者と場所の名前（日付はレポートの公開日）",
+    "sources": [
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2025-03-28）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-92/"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "yonomori-station--hand-in-hand",
+    "spotId": "yonomori-station",
+    "kind": "magazine",
+    "title": "Hand in Hand 夜ノ森駅前の花壇",
+    "date": "2026-09-29",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-113/",
+    "timeSeconds": null,
+    "scene": "取材レポート Vol.113。夜ノ森駅前の花壇・つつじの再生の取り組みを取材",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "復興庁の取材レポートに取材者と場所の名前（日付はレポートの公開日）",
+    "sources": [
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2026-09-29）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-113/"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "kusano-jinja-namie--hand-in-hand",
+    "spotId": "kusano-jinja-namie",
+    "kind": "magazine",
+    "title": "Hand in Hand 請戸の田植踊・安波祭",
+    "date": "2024-02-16",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-71/",
+    "timeSeconds": null,
+    "scene": "取材レポート Vol.71・72。神社に奉納する請戸の田植踊・安波祭を取材",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "復興庁の取材レポートに取材者と場所の名前（日付はレポートの公開日）",
+    "sources": [
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2024-02-16）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-71/"
+      },
+      {
+        "label": "復興庁「Hand in Hand」取材レポート（TOKYO FM の復興支援プログラム）（2024-02-23）",
+        "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-72/"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "aquamarine-fukushima--fukko-video-2024",
+    "spotId": "aquamarine-fukushima",
+    "kind": "youtube",
+    "title": "復興庁の動画の撮影で訪問",
+    "date": "2024-02",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ふくしまフェア（2月11日）の前に撮った復興庁の動画で訪れた。動画は今は見られない",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "地元紙の記事で訪問を確認（動画は非公開で開いていない）",
+    "sources": [
+      {
+        "label": "いわき民報（2024-02-13）",
+        "url": "https://iwaki-minpo.co.jp/news/2024/02/287582/"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/7858：ふくしまフェア）",
+        "url": "https://equal-love.jp/news/detail/7858"
+      }
+    ],
+    "evidenceKind": "interview",
+    "datePrecision": "month"
+  },
+  {
+    "appearanceId": "michinoeki-iwaki-lalamew--fukko-video-2024",
+    "spotId": "michinoeki-iwaki-lalamew",
+    "kind": "youtube",
+    "title": "復興庁の動画の撮影で訪問",
+    "date": "2024-02",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ふくしまフェア（2月11日）の前に撮った復興庁の動画で訪れた。動画は今は見られない",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "地元紙の記事で訪問を確認（動画は非公開で開いていない）",
+    "sources": [
+      {
+        "label": "いわき民報（2024-02-13）",
+        "url": "https://iwaki-minpo.co.jp/news/2024/02/287582/"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/7858：ふくしまフェア）",
+        "url": "https://equal-love.jp/news/detail/7858"
+      }
+    ],
+    "evidenceKind": "interview",
+    "datePrecision": "month"
+  },
+  {
+    "appearanceId": "takarazuka-grand-theater--oba-blog-2020",
+    "spotId": "takarazuka-grand-theater",
+    "kind": "sns",
+    "title": "大場花菜 公式ブログ（ひとり宝塚観光）",
+    "date": "2020-01-13",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://ameblo.jp/equal-oba/entry-12566859213.html",
+    "timeSeconds": null,
+    "scene": "大劇場・宝塚歌劇の殿堂・グッズの店などを回ったと紹介",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人のブログで施設名を確認（日付はブログの表示から）",
+    "sources": [
+      {
+        "label": "大場花菜 公式ブログ（ameblo equal-oba）（2020-01-13）",
+        "url": "https://ameblo.jp/equal-oba/entry-12566859213.html"
+      },
+      {
+        "label": "大場花菜 公式ブログ（ameblo equal-oba）（2020-01-14）",
+        "url": "https://ameblo.jp/equal-oba/entry-12567101241.html"
+      }
+    ],
+    "evidenceKind": "member-post",
+    "post": {
+      "url": "https://ameblo.jp/equal-oba/entry-12566859213.html",
+      "author": "大場花菜 公式ブログ",
+      "postedAt": "2020-01-13",
+      "platform": "blog",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://ameblo.jp/equal-oba/entry-12567101241.html",
+        "author": "大場花菜 公式ブログ",
+        "postedAt": "2020-01-14",
+        "platform": "blog",
+        "accessible": true
+      }
+    ]
+  },
+  {
+    "appearanceId": "canal-city-hakata--otoshima-insta-2018",
+    "spotId": "canal-city-hakata",
+    "kind": "sns",
+    "title": "音嶋莉沙 Instagram（キャナルシティ博多）",
+    "date": "2018-12-25",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": "https://www.instagram.com/p/Brz_RW1B97V/",
+    "timeSeconds": null,
+    "scene": "年末に2回、場所の名前を出して投稿（12月25日・31日）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿で場所の名前を確認",
+    "sources": [
+      {
+        "label": "音嶋莉沙 公式Instagram（2018-12-25）",
+        "url": "https://www.instagram.com/p/Brz_RW1B97V/"
+      },
+      {
+        "label": "音嶋莉沙 公式Instagram（2018-12-31）",
+        "url": "https://www.instagram.com/p/BsDHf1ohQ1Z/"
+      }
+    ],
+    "evidenceKind": "member-post",
+    "post": {
+      "url": "https://www.instagram.com/p/Brz_RW1B97V/",
+      "author": "音嶋莉沙 公式Instagram",
+      "postedAt": "2018-12-25",
+      "platform": "instagram",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://www.instagram.com/p/BsDHf1ohQ1Z/",
+        "author": "音嶋莉沙 公式Instagram",
+        "postedAt": "2018-12-31",
+        "platform": "instagram",
+        "accessible": true
+      }
+    ]
+  },
+  {
+    "appearanceId": "dazaifu-tenmangu--otoshima-insta-2018",
+    "spotId": "dazaifu-tenmangu",
+    "kind": "sns",
+    "title": "音嶋莉沙 Instagram（太宰府天満宮）",
+    "date": "2018-11-13",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": "https://www.instagram.com/p/BqH-udGBpxc/",
+    "timeSeconds": null,
+    "scene": "太宰府天満宮の名前を出して投稿した",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿の文とタグで確認",
+    "sources": [
+      {
+        "label": "音嶋莉沙 公式Instagram（2018-11-13）",
+        "url": "https://www.instagram.com/p/BqH-udGBpxc/"
+      }
+    ],
+    "evidenceKind": "member-post",
+    "post": {
+      "url": "https://www.instagram.com/p/BqH-udGBpxc/",
+      "author": "音嶋莉沙 公式Instagram",
+      "postedAt": "2018-11-13",
+      "platform": "instagram",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "dazaifu-tenmangu--otoshima-insta-2022",
+    "spotId": "dazaifu-tenmangu",
+    "kind": "sns",
+    "title": "音嶋莉沙 Instagram（太宰府天満宮）",
+    "date": "2022-03-07",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": "https://www.instagram.com/p/CazSBG5vxXb/",
+    "timeSeconds": null,
+    "scene": "場所の名前を付けて投稿した",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿の場所の名前で確認",
+    "sources": [
+      {
+        "label": "音嶋莉沙 公式Instagram（2022-03-07）",
+        "url": "https://www.instagram.com/p/CazSBG5vxXb/"
+      }
+    ],
+    "evidenceKind": "member-post",
+    "post": {
+      "url": "https://www.instagram.com/p/CazSBG5vxXb/",
+      "author": "音嶋莉沙 公式Instagram",
+      "postedAt": "2022-03-07",
+      "platform": "instagram",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "dazaifu-tenmangu--otoshima-insta-2025",
+    "spotId": "dazaifu-tenmangu",
+    "kind": "sns",
+    "title": "音嶋莉沙 Instagram（太宰府と筥崎宮）",
+    "date": "2025-01-06",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": "https://www.instagram.com/p/DEfI0RAPOFN/",
+    "timeSeconds": null,
+    "scene": "本文で太宰府に触れた投稿（場所の名前は筥崎宮）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿の文で確認",
+    "sources": [
+      {
+        "label": "音嶋莉沙 公式Instagram（2025-01-06）",
+        "url": "https://www.instagram.com/p/DEfI0RAPOFN/"
+      }
+    ],
+    "evidenceKind": "member-post",
+    "post": {
+      "url": "https://www.instagram.com/p/DEfI0RAPOFN/",
+      "author": "音嶋莉沙 公式Instagram",
+      "postedAt": "2025-01-06",
+      "platform": "instagram",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "hakozakigu--otoshima-insta-2025",
+    "spotId": "hakozakigu",
+    "kind": "sns",
+    "title": "音嶋莉沙 Instagram（筥崎宮）",
+    "date": "2025-01-06",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": "https://www.instagram.com/p/DEfI0RAPOFN/",
+    "timeSeconds": null,
+    "scene": "筥崎宮の場所の名前を付けて投稿した",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿の場所の名前で確認",
+    "sources": [
+      {
+        "label": "音嶋莉沙 公式Instagram（2025-01-06）",
+        "url": "https://www.instagram.com/p/DEfI0RAPOFN/"
+      }
+    ],
+    "evidenceKind": "member-post",
+    "post": {
+      "url": "https://www.instagram.com/p/DEfI0RAPOFN/",
+      "author": "音嶋莉沙 公式Instagram",
+      "postedAt": "2025-01-06",
+      "platform": "instagram",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "sera-kogen-farm--yamamoto-insta-2022",
+    "spotId": "sera-kogen-farm",
+    "kind": "sns",
+    "title": "山本杏奈 Instagram（世羅高原農場）",
+    "date": "2022-08-16",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://www.instagram.com/p/ChUfx0ZPtct/",
+    "timeSeconds": null,
+    "scene": "広島の花畑として場所の名前を付けて紹介（少し前の写真と書いている）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿の文で確認",
+    "sources": [
+      {
+        "label": "山本杏奈 公式Instagram（2022-08-16）",
+        "url": "https://www.instagram.com/p/ChUfx0ZPtct/"
+      }
+    ],
+    "evidenceKind": "member-post",
+    "post": {
+      "url": "https://www.instagram.com/p/ChUfx0ZPtct/",
+      "author": "山本杏奈 公式Instagram",
+      "postedAt": "2022-08-16",
+      "platform": "instagram",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "laqua-tokyo-dome-city--release-event-2017",
+    "spotId": "laqua-tokyo-dome-city",
+    "kind": "event",
+    "title": "デビュー曲の発売記念 全国握手会",
+    "date": "2017-09-05",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/61",
+    "timeSeconds": null,
+    "scene": "ラクーアガーデンステージでミニライブ付きの握手会（9月5・6日）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/61）",
+        "url": "https://equal-love.jp/news/detail/61"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "aeon-laketown--release-events-2025",
+    "spotId": "aeon-laketown",
+    "kind": "event",
+    "title": "スペシャルリリースイベント",
+    "date": "2025-01-26",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/9459",
+    "timeSeconds": null,
+    "scene": "2025年1月26日（kaze 翼の広場）、2025年10月9日・2026年4月4日（mori 木の広場）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで日付・広場の名前を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/9459、2024-12）",
+        "url": "https://equal-love.jp/news/detail/9459"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/10258、2025-08）",
+        "url": "https://equal-love.jp/news/detail/10258"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11129、2026-02）",
+        "url": "https://equal-love.jp/news/detail/11129"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "aeon-laketown--fukushima-fair-2024",
+    "spotId": "aeon-laketown",
+    "kind": "event",
+    "title": "復興庁 ふくしまフェアのトークショー",
+    "date": "2024-02-11",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana",
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/7858",
+    "timeSeconds": null,
+    "scene": "「MEETS！三陸・常磐 ふくしまフェア」で福島の観光地・食を紹介",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせと地元紙の記事",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/7858：ふくしまフェア）",
+        "url": "https://equal-love.jp/news/detail/7858"
+      },
+      {
+        "label": "いわき民報（2024-02-13）",
+        "url": "https://iwaki-minpo.co.jp/news/2024/02/287582/"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "makuhari-event-hall--release-events-2026",
+    "spotId": "makuhari-event-hall",
+    "kind": "event",
+    "title": "リリースイベント（国際展示場のホール）",
+    "date": "2026-02-11",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/11133",
+    "timeSeconds": null,
+    "scene": "2026年2月11日（1ホール）・8月10日（11ホール）・9月13日（3ホール）。イベントホールとは別の棟",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11133、2026-01）",
+        "url": "https://equal-love.jp/news/detail/11133"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11630、2026-07）",
+        "url": "https://equal-love.jp/news/detail/11630"
+      },
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11652、2026-08）",
+        "url": "https://equal-love.jp/news/detail/11652"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "pacifico-yokohama-national-convention-hall--release-event-2026",
+    "spotId": "pacifico-yokohama-national-convention-hall",
+    "kind": "event",
+    "title": "21stシングル発売記念リリースイベント",
+    "date": "2026-07-26",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/11630",
+    "timeSeconds": null,
+    "scene": "展示ホールCで開催（国立大ホールとは別のホール）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11630、2026-07）",
+        "url": "https://equal-love.jp/news/detail/11630"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "yokohama-stadium--baystars-collab-2026",
+    "spotId": "yokohama-stadium",
+    "kind": "collab",
+    "title": "ベイスターズとのコラボグッズ・メニュー",
+    "date": "2026-04-18",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/11374",
+    "timeSeconds": null,
+    "scene": "8周年ツアー FINAL（4月18・19日）に合わせ、球場の外周のワゴンなどでコラボメニュー",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせと球団の公式ニュース",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11374、2026-04）",
+        "url": "https://equal-love.jp/news/detail/11374"
+      },
+      {
+        "label": "横浜DeNAベイスターズ公式ニュース（2026-04-10）",
+        "url": "https://www.baystars.co.jp/news/2026/04/0410_08.php"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "amu-plaza-oita--sweets-paradise-2018",
+    "spotId": "amu-plaza-oita",
+    "kind": "collab",
+    "title": "＝LOVE×スイパラ コラボカフェ第2弾",
+    "date": "2018-12-28",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/1245",
+    "timeSeconds": null,
+    "scene": "館内のスイーツパラダイスでコラボカフェ（2019年1月31日まで）。店は今の店舗一覧に無い",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/1245、2018-12-26）",
+        "url": "https://equal-love.jp/news/detail/1245"
+      },
+      {
+        "label": "＝LOVE 公式X（第2弾の告知）",
+        "url": "https://x.com/Equal_LOVE_12/status/1077766056800731136"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "amu-plaza-oita--oita-cider-2019",
+    "spotId": "amu-plaza-oita",
+    "kind": "event",
+    "title": "「大分サイダー」お披露目イベント",
+    "date": "2019-03-31",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori",
+      "saito-nagisa",
+      "takamatsu-hitomi",
+      "satake-nonno",
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": "https://prtimes.jp/main/html/rd/p/000000002.000040714.html",
+    "timeSeconds": null,
+    "scene": "「だって、大分LOVE」のおみやげ開発の完成品を、開業4周年のステージで披露",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "JR大分シティの発表（PR TIMES）に日付・会場・メンバー",
+    "sources": [
+      {
+        "label": "JR大分シティ PR TIMES（イベントレポート 2019-03-31）",
+        "url": "https://prtimes.jp/main/html/rd/p/000000002.000040714.html"
+      },
+      {
+        "label": "JR大分シティ PR TIMES（プロジェクト開始）",
+        "url": "https://prtimes.jp/main/html/rd/p/000000001.000040714.html"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "rose-muse-lumine-est-shinjuku--first-popup-2022",
+    "spotId": "rose-muse-lumine-est-shinjuku",
+    "kind": "collab",
+    "title": "Rosé Muse 最初のポップアップ",
+    "date": "2022-11-05",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/5974",
+    "timeSeconds": null,
+    "scene": "ブランドを始めたときの最初のポップアップ（1F、11月13日まで）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/5974、2022-10）",
+        "url": "https://equal-love.jp/news/detail/5974"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "sumiyoshi-jinja-hakata--otoshima-insta-2020",
+    "spotId": "sumiyoshi-jinja-hakata",
+    "kind": "sns",
+    "title": "音嶋莉沙 Instagram（住吉神社）",
+    "date": "2020-01-03",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": "https://www.instagram.com/p/B63AZMKpBzX/",
+    "timeSeconds": null,
+    "scene": "住吉神社の場所の名前を付けて投稿した",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿の場所の名前で確認",
+    "sources": [
+      {
+        "label": "音嶋莉沙 公式Instagram（2020-01-03）",
+        "url": "https://www.instagram.com/p/B63AZMKpBzX/"
+      }
+    ],
+    "evidenceKind": "member-post",
+    "post": {
+      "url": "https://www.instagram.com/p/B63AZMKpBzX/",
+      "author": "音嶋莉沙 公式Instagram",
+      "postedAt": "2020-01-03",
+      "platform": "instagram",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "sumiyoshi-jinja-hakata--otoshima-insta-2023",
+    "spotId": "sumiyoshi-jinja-hakata",
+    "kind": "sns",
+    "title": "音嶋莉沙 Instagram（住吉神社）",
+    "date": "2023-01-05",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa"
+    ],
+    "liveId": null,
+    "url": "https://www.instagram.com/p/CnCNL2Sv94q/",
+    "timeSeconds": null,
+    "scene": "住吉神社の場所の名前を付けて投稿した",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿の場所の名前で確認",
+    "sources": [
+      {
+        "label": "音嶋莉沙 公式Instagram（2023-01-05）",
+        "url": "https://www.instagram.com/p/CnCNL2Sv94q/"
+      }
+    ],
+    "evidenceKind": "member-post",
+    "post": {
+      "url": "https://www.instagram.com/p/CnCNL2Sv94q/",
+      "author": "音嶋莉沙 公式Instagram",
+      "postedAt": "2023-01-05",
+      "platform": "instagram",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "universal-studios-japan--morohashi-x-2025",
+    "spotId": "universal-studios-japan",
+    "kind": "sns",
+    "title": "諸橋沙夏 公式X（4人でユニバ）",
+    "date": "2025-11-17",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana",
+      "sasaki-maika",
+      "saito-kiara",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "佐々木舞香・齋藤樹愛羅・山本杏奈とユニバへ行ったと投稿",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿（モデルプレスの記事で確認。投稿は開いていない）",
+    "sources": [
+      {
+        "label": "モデルプレス（諸橋沙夏の X の投稿を紹介、2025-11-18）",
+        "url": "https://mdpr.jp/news/detail/4681894"
+      }
+    ],
+    "evidenceKind": "member-post",
+    "post": {
+      "url": null,
+      "author": "諸橋沙夏 公式X",
+      "postedAt": "2025-11-17",
+      "platform": "x",
+      "accessible": false
+    }
+  },
+  {
+    "appearanceId": "tokyo-disney-resort--morohashi-insta-2025",
+    "spotId": "tokyo-disney-resort",
+    "kind": "sns",
+    "title": "諸橋沙夏 Instagram（クリスマスディズニー）",
+    "date": "2025-12-08",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "クリスマスの時期の東京ディズニーランドへ行ったと投稿",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の投稿（モデルプレスの記事で確認。投稿は開いていない）",
+    "sources": [
+      {
+        "label": "モデルプレス（諸橋沙夏の Instagram の投稿を紹介、2025-12-09）",
+        "url": "https://mdpr.jp/news/detail/4693371"
+      }
+    ],
+    "evidenceKind": "member-post",
+    "post": {
+      "url": null,
+      "author": "諸橋沙夏 公式Instagram",
+      "postedAt": "2025-12-08",
+      "platform": "instagram",
+      "accessible": false
+    }
+  },
+  {
+    "appearanceId": "hankyu-umeda-main-store--fila-popup-2026",
+    "spotId": "hankyu-umeda-main-store",
+    "kind": "collab",
+    "title": "FILA POP-UP（瀧脇笙古）",
+    "date": "2026-08-26",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://www.rbbtoday.com/article/2026/08/18/252131.html",
+    "timeSeconds": null,
+    "scene": "8F コトコトステージ81 の POP-UP（9月1日まで）。購入特典にサイン入りフォトカード",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "記事に会場・期間（本人の来場の記載は無い）",
+    "sources": [
+      {
+        "label": "RBB TODAY（FILA POP-UP、2026-08-18）",
+        "url": "https://www.rbbtoday.com/article/2026/08/18/252131.html"
+      },
+      {
+        "label": "JOYSOUND ニュース（FILA スタイリングパートナー）",
+        "url": "https://news.joysound.com/article/683863"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "hiroshima-international-conference-center--arena-talk-2026",
+    "spotId": "hiroshima-international-conference-center",
+    "kind": "event",
+    "title": "新アリーナ機運づくりイベントのトーク",
+    "date": "2026-03-12",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/11212",
+    "timeSeconds": null,
+    "scene": "地下2階ヒマワリで開かれたイベント第3弾のトークに登壇",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/11212）",
+        "url": "https://equal-love.jp/news/detail/11212"
+      },
+      {
+        "label": "＝LOVE 公式X（2026-02-04）",
+        "url": "https://x.com/Equal_LOVE_12/status/2018852003443802234"
+      }
+    ],
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://x.com/Equal_LOVE_12/status/2018852003443802234",
+      "author": "＝LOVE 公式X",
+      "postedAt": "2026-02-04",
+      "platform": "x",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "nippon-budokan--idol-haku-2018",
+    "spotId": "nippon-budokan",
+    "kind": "event",
+    "title": "武道館アイドル博2018 トークステージ",
+    "date": "2018-08-13",
+    "songIds": [],
+    "memberIds": [
+      "satake-nonno"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/789",
+    "timeSeconds": null,
+    "scene": "トークステージで佐竹のん乃がアシスタント MC（1部〜2部の途中）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式スケジュールに日付・会場・役割",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/789）",
+        "url": "https://equal-love.jp/schedule/detail/789"
+      },
+      {
+        "label": "ローソンチケット（武道館アイドル博2018）",
+        "url": "https://l-tike.com/concert/mevent/?mid=361849"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "yomiuriland--music-day-2026",
+    "spotId": "yomiuriland",
+    "kind": "tv",
+    "title": "THE MUSIC DAY 2026（ポケパーク中継）",
+    "date": "2026-07-04",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "園内のポケパーク カントーから中継で、ポケモンと2曲を披露",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "番組の出演を伝える記事に場所の名前",
+    "sources": [
+      {
+        "label": "モデルプレス（THE MUSIC DAY 2026 の出演者・ポケパーク カントーからの披露）",
+        "url": "https://mdpr.jp/music/detail/4799684"
+      },
+      {
+        "label": "TVLIFE（THE MUSIC DAY 2026 の出演者）",
+        "url": "https://www.tvlife.jp/music/792660"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "shibuya-modi--photobook-panel-2021",
+    "spotId": "shibuya-modi",
+    "kind": "exhibition",
+    "title": "野口衣織 写真集の衣装・パネル展",
+    "date": "2021-07",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/4207",
+    "timeSeconds": null,
+    "scene": "HMV&BOOKS SHIBUYA で写真集の発売記念の衣装・パネル展",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/4207、2021-07）",
+        "url": "https://equal-love.jp/news/detail/4207"
+      }
+    ],
+    "evidenceKind": "official-statement",
+    "datePrecision": "month"
+  },
+  {
+    "appearanceId": "shibuya-modi--hmv-campaign-2026",
+    "spotId": "shibuya-modi",
+    "kind": "exhibition",
+    "title": "HMV&BOOKS SHIBUYA の店舗企画",
+    "date": "2026-10",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/12251",
+    "timeSeconds": null,
+    "scene": "シングルの発売に合わせた手書きPOPの抽選などの店の企画",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式サイトのお知らせ",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト（news/detail/12251、2026-10）",
+        "url": "https://equal-love.jp/news/detail/12251"
+      }
+    ],
+    "evidenceKind": "official-statement",
+    "datePrecision": "month"
+  },
+  {
+    "appearanceId": "jr-hakata-city-kyushu-hall--tower-amu-hakata-2021",
+    "spotId": "jr-hakata-city-kyushu-hall",
+    "kind": "sns",
+    "title": "タワーレコード アミュプラザ博多店に来店",
+    "date": "2021-05-14",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa",
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": "https://x.com/TOWER_AmuHakata/status/1393377913060225024",
+    "timeSeconds": null,
+    "scene": "音嶋莉沙・佐々木舞香が来店し、コメントカードとポスターにサイン（店の公式 X が翌日に紹介）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "店の公式 X で来店とサインを確認（公式の埋め込み用ページで投稿の文を確認）",
+    "sources": [
+      {
+        "label": "タワーレコード アミュプラザ博多店 公式X（2021-05-15）",
+        "url": "https://x.com/TOWER_AmuHakata/status/1393377913060225024"
+      }
+    ],
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://x.com/TOWER_AmuHakata/status/1393377913060225024",
+      "author": "タワーレコード アミュプラザ博多店 公式X",
+      "postedAt": "2021-05-15",
+      "platform": "x",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "lucua-osaka--rose-muse-popup-2025",
+    "spotId": "lucua-osaka",
+    "kind": "collab",
+    "title": "Rosé Muse のポップアップ（大阪）",
+    "date": "2025-10-24",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://x.com/otani_emiri/status/1982438048945381601",
+    "timeSeconds": null,
+    "scene": "大谷映美里のブランドのポップアップ（4F・2025年10月28日まで）。本人が X で会場を紹介",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 X で会場と期間を確認",
+    "sources": [
+      {
+        "label": "大谷映美里 公式X（2025-10-26）",
+        "url": "https://x.com/otani_emiri/status/1982438048945381601"
+      }
+    ],
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://x.com/otani_emiri/status/1982438048945381601",
+      "author": "大谷映美里 公式X",
+      "postedAt": "2025-10-26",
+      "platform": "x",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://x.com/otani_emiri/status/1968656234900328671",
+        "author": "大谷映美里 公式X",
+        "postedAt": "2025-09-18",
+        "platform": "x",
+        "accessible": true
+      }
+    ]
+  },
+  {
+    "appearanceId": "nagoya-parco--rose-muse-popup-2025",
+    "spotId": "nagoya-parco",
+    "kind": "collab",
+    "title": "Rosé Muse 名古屋初のポップアップ",
+    "date": "2025-04-11",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://x.com/rosemuse_/status/1899417921266356428",
+    "timeSeconds": null,
+    "scene": "大谷映美里のブランドのポップアップ（2025年4月11〜13日）。ブランドの公式 X が会場を発表",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "公式 X で会場と期間を確認",
+    "sources": [
+      {
+        "label": "Rosé Muse 公式X（2025-03-11）",
+        "url": "https://x.com/rosemuse_/status/1899417921266356428"
+      }
+    ],
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://x.com/rosemuse_/status/1899417921266356428",
+      "author": "Rosé Muse 公式X",
+      "postedAt": "2025-03-11",
+      "platform": "x",
+      "accessible": true
+    }
   }
 ];
