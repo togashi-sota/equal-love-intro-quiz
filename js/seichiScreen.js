@@ -117,6 +117,7 @@ import { buildSeichiCandidate, buildCandidateFile, candidateFileName, loadCandid
 // 【2026-12-05 v438】自分だけの記録（写真だけの記録・自分だけの聖地）：マイ巡礼の「思い出の記録」と、ふり返りの「日付・写真」
 import { getSharedPersonalStore } from "./seichiPersonalStore.js";
 import { buildPersonalSection, drawDayTimeline } from "./seichiPersonalSection.js";
+import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
 
 // seichiPhoto（写真再現・巡礼アルバム・バックアップ。js/seichiPhotoScreen.js）もモードの中（出入りで現在地を忘れない）
 const SEICHI_SCREENS = new Set(["seichi", "seichiSpot", "seichiRoute", "seichiPhoto"]);
@@ -150,6 +151,60 @@ function h(tag, props = {}, ...children) {
   return element;
 }
 
+// 【v440 R-08】施設名を「語のまとまり」で折る：前は名前のどこでも折れて「マツダスタ／ジアム」「耕三寺博／物館」になっていた。
+// Intl.Segmenter（日本語の単語）で切れ目を探し、その所にだけ <wbr>（ここで折ってよい印）を入れる。名前の箱は word-break: keep-all
+// （印の所と空白でだけ折る。1つのまとまりが行に入らないときだけ、overflow-wrap: anywhere で中で折る）。
+// 1字だけのまとまり（「市」「寺」「ダ」）・閉じかっこ・長音の前、開きかっこの後ろでは折らない（「広島／市」「（／」にしない）。
+// Segmenter の無い古い端末では、今までどおりの文字（どこでも折れる）を返す
+const PHRASE_NO_BREAK_BEFORE = /^[）」』】〕\)\]、。，．・ーァィゥェォッャュョヮヵヶぁぃぅぇぉっゃゅょゎ々〜～]/;
+const PHRASE_NO_BREAK_AFTER = /[（「『【〔\(\[]$/;
+let phraseSegmenter;
+export function phraseParts(text) {
+  const value = String(text ?? "");
+  if (phraseSegmenter === undefined) {
+    try {
+      phraseSegmenter = typeof Intl !== "undefined" && Intl.Segmenter ? new Intl.Segmenter("ja", { granularity: "word" }) : null;
+    } catch {
+      phraseSegmenter = null;
+    }
+  }
+  if (!phraseSegmenter || !value) return null;
+  const segments = [...phraseSegmenter.segment(value)].map((item) => item.segment);
+  const parts = [];
+  let chunk = "";
+  segments.forEach((segment, index) => {
+    const previous = segments[index - 1];
+    const breakHere =
+      index > 0 &&
+      chunk !== "" &&
+      segment.trim() !== "" &&
+      previous.trim() !== "" &&
+      [...segment].length > 1 &&
+      !PHRASE_NO_BREAK_BEFORE.test(segment) &&
+      !PHRASE_NO_BREAK_AFTER.test(previous) &&
+      // 英字・数字の語の中（「Zoom-Zoom」「books&café」）では折らない（英字は空白で折れる）
+      !(/[\p{Script=Latin}\d&'’.\-]$/u.test(previous) && /^[\p{Script=Latin}\d]/u.test(segment));
+    const opening = index > 0 && /^[（「『【〔\(]/.test(segment) && previous.trim() !== "" && !PHRASE_NO_BREAK_AFTER.test(previous);
+    if ((breakHere || opening) && chunk) {
+      parts.push(chunk);
+      chunk = "";
+    }
+    chunk += segment;
+  });
+  if (chunk) parts.push(chunk);
+  return parts;
+}
+function phrased(tag, className, text) {
+  const parts = phraseParts(text);
+  if (!parts) return h(tag, { class: className, text });
+  const element = h(tag, { class: `${className} is-phrased` });
+  parts.forEach((part, index) => {
+    if (index > 0) element.append(document.createElement("wbr"));
+    element.append(document.createTextNode(part));
+  });
+  return element;
+}
+
 // 子どもを足す（null・false は飛ばす。条件つきの部品をそのまま渡せるように）
 function put(parent, ...children) {
   children.flat(Infinity).forEach((child) => {
@@ -167,7 +222,7 @@ function put(parent, ...children) {
 function moreButton({ id, className = "seichi-button seichi-button--ghost seichi-results-more", items, shown, pageSize, unit, renderItem, onShown, insert = null, label = null, sound = false }) {
   if (items.length <= shown) return null;
   let count = shown;
-  const text = (n) => (label ? label(items.length - n) : `もっと見る（あと ${items.length - n}${unit}）`);
+  const text = (n) => (label ? label(items.length - n) : moreLabel(items.length - n, unit));
   const button = h("button", { class: className, type: "button", id, text: text(count) });
   button.addEventListener("click", () => {
     if (sound) ui.callbacks.playClickSound?.();
@@ -248,6 +303,10 @@ const ui = {
   mv: { query: "", status: "all", type: "all", order: "release", shown: 8 }, // MV 図鑑の検索・絞り込み（戻っても保つ）
   mvWorkId: null,
   mvSongId: null, // 【v3】MV（曲）のシーン一覧で見ている曲
+  // 【v440 R-05】曲のシーン一覧をどこから開いたか（"works"＝MV 図鑑の一覧から／"mvWork"＝作品のページから）。
+  //   ［戻る］は来た所へ戻す（前は一覧から開いても、開いていない作品のページへ行き、一覧へは［戻る］がもう1回要った）。
+  //   親の作品へは、画面の中の「〈【作品】…へ」で行ける
+  mvSongFrom: "mvWork",
   // 【v437 総点検】ほかの画面（質問AI の案内・最近追加された情報など）から開いた見え方（mvSong ／ mvWork ／ works ／ results）。
   // その見え方のまま［戻る］を押したら、モードの中を1つずつ上がらずに1回で元の画面へ（openSpotFromOutside と同じ）。見え方が変わったら忘れる
   outsideView: null,
@@ -799,7 +858,7 @@ function goUpInMain() {
     return true;
   }
   if (ui.view === "mvSong") {
-    setSearchView("mvWork", { restore: true });
+    setSearchView(ui.mvSongFrom === "works" ? "works" : "mvWork", { restore: true });
     return true;
   }
   if (ui.view === "work" || ui.view === "mvWork") {
@@ -2597,7 +2656,7 @@ function mapClusterBox() {
           items: entries,
           shown,
           pageSize: MAP_CLUSTER_PAGE_SIZE,
-          label: (left) => `もっと見る（残り ${left}か所）`,
+          label: (left) => moreLabel(left, "か所"),
           renderItem: (entry) => spotCard(entry, { compact: true }),
           onShown: (count) => { ui.mapClusterShown = count; note.refresh(); },
           insert: (button, added) => list.append(...added),
@@ -3175,7 +3234,9 @@ function mvLocationLink(row, location) {
     "button",
     { class: "seichi-mv-loc", type: "button", dataset: { spotId: location.spotId }, onclick: () => openSpot(location.spotId, { from: "seichi" }) },
     h("span", { class: "seichi-mv-loc-arrow", "aria-hidden": "true", text: "→" }),
-    h("span", { class: "seichi-mv-loc-name", text: location.entry.spot.name }),
+    phrased("span", "seichi-mv-loc-name", location.entry.spot.name),
+    // 【v440 R-08】名前と時刻の札の間で折れるように（前は時刻の札が名前の最後の数文字を連れて次の行へ行った）
+    location.entry.wideArea || location.timeLabel ? h("wbr") : null,
     // 【v437 海外】島・都市・国までしか分からない撮影地は「（国まで）」などと添える（施設まで分かっているように見せない）
     location.entry.wideArea ? h("small", { class: "seichi-mv-loc-level", text: `（${SEICHI_PLACE_LEVEL_LABELS[location.entry.spot.placeLevel] ?? "場所"}まで）` }) : null,
     location.timeLabel ? h("small", { class: "seichi-mv-loc-time", text: `（${row.video?.kind === "mv" ? "MV " : ""}${location.timeLabel} 付近）` }) : null,
@@ -3187,6 +3248,7 @@ function mvLocationLink(row, location) {
 
 function openMvSong(workId, songId) {
   ui.callbacks.playClickSound?.();
+  ui.mvSongFrom = ui.view === "works" ? "works" : "mvWork";
   ui.mvWorkId = workId;
   ui.mvSongId = songId;
   setSearchView("mvSong");
@@ -3813,6 +3875,7 @@ export function openMvFromOutside({ songId = null, workId = null } = {}, { retur
   ui.mvWorkId = work.workId;
   if (songId && work.songs.some((row) => row.songId === songId)) {
     ui.mvSongId = songId;
+    ui.mvSongFrom = "mvWork";
     setSearchView("mvSong");
   } else setSearchView("mvWork");
   ui.outsideView = ui.view;

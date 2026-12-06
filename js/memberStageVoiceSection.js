@@ -6,6 +6,7 @@
 // membersScreen.js を import しない）。
 import { MEMBERS } from "./data/members.js";
 import { STAGE_PRODUCTIONS, VOICE_APPEARANCES } from "./data/memberStageVoice.js";
+import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
 
 // VOICEは出演数がメンバーで大きく違う（野口衣織は20件超、2〜3件のメンバーもいる）。
 // 最初に見せる件数。これを超えた分だけ「もっと見る」で折りたたむ（少ないメンバーでは折りたたみ自体を出さない）。
@@ -160,7 +161,7 @@ function buildMoreToggle(hiddenCards) {
   button.setAttribute("aria-expanded", "false");
   const update = (expanded) => {
     button.setAttribute("aria-expanded", String(expanded));
-    button.textContent = expanded ? "たたむ" : `もっと見る（残り${hiddenCards.length}件）`;
+    button.textContent = expanded ? "たたむ" : moreLabel(hiddenCards.length);
     hiddenCards.forEach((card) => {
       card.hidden = !expanded;
     });

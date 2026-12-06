@@ -4,6 +4,7 @@
 // 文字はすべて textContent で入れる（データや歌詞の文字をHTMLとして解釈させないため）。
 
 export const SEARCH_PAGE_SIZE = 10;
+import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
 
 // 入力のたびに即検索すると重くなりやすいので、入力が止まってから少しだけ待って実行する
 export function debounce(callback, waitMs) {
@@ -45,7 +46,7 @@ export function buildMoreButton(visibleCount, totalCount, onClick) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "search-more-button";
-  button.textContent = `もっと見る（残り${remaining}件）`;
+  button.textContent = moreLabel(remaining);
   button.addEventListener("click", onClick);
   return button;
 }

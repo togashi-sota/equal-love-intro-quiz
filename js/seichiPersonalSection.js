@@ -13,6 +13,7 @@ import { keepScrollAnchor } from "./scrollKeep.js";
 import { iconSvg } from "./seichiArt.js";
 import { memoryDisplayName, memoryDay, MEMORY_KIND_LABELS as KIND_LABELS } from "./seichiPersonalStore.js";
 import { todayInJapan } from "./seichiStore.js";
+import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
 
 const LIST_PAGE = 5;
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
@@ -334,13 +335,13 @@ export function buildPersonalSection(deps) {
     items.slice(0, view.shown).forEach((memory) => put(listBox, memoryRow(memory, photosByMemory.get(memory.memoryId) ?? [], deps)));
     if (items.length > view.shown) {
       // 【v440】［もっと見る］は今の一覧の後ろに足す（マイ巡礼を作り直さない。iPhone の WebKit で上へ飛ばないように）
-      const more = h("button", { class: "seichi-text-button", type: "button", id: "seichi-my-memory-more", text: `もっと見る（あと ${items.length - view.shown}件）` });
+      const more = h("button", { class: "seichi-text-button", type: "button", id: "seichi-my-memory-more", text: moreLabel(items.length - view.shown) });
       more.addEventListener("click", () => {
         const next = Math.min(items.length, view.shown + LIST_PAGE * 2);
         items.slice(view.shown, next).forEach((memory) => more.before(memoryRow(memory, photosByMemory.get(memory.memoryId) ?? [], deps)));
         view.shown = next;
         if (next >= items.length) more.remove();
-        else more.textContent = `もっと見る（あと ${items.length - next}件）`;
+        else more.textContent = moreLabel(items.length - next);
       });
       put(listBox, more);
     }

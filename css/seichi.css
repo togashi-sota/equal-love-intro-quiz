@@ -3169,6 +3169,10 @@
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
+/* 【v440 R-08】語のまとまり（<wbr> の所）でだけ折る。1つのまとまりが行に入らないときだけ中で折る（overflow-wrap: anywhere） */
+.seichi-mv-loc-name.is-phrased {
+  word-break: keep-all;
+}
 .seichi-mv-loc-time {
   color: var(--seichi-sub);
   font-weight: 700;
@@ -4017,22 +4021,41 @@
   color: #a5899b;
   cursor: not-allowed;
 }
-/* 【第2段階】MV 図鑑：絞り込みを1段（撮影地の状態のチップ＋種類の選ぶ欄） */
+/* 【第2段階】MV 図鑑：絞り込み（撮影地の状態のチップ＋種類の選ぶ欄）
+   【v440 R-07】前は1段の横スクロールの箱で、見える幅が iPhone SE 128px・13 198px しかなく、「撮影地あ」「推定ぁ」と字の途中で切れ、
+   続きがある印も無かった。4つのチップは折り返して全部見せ（390px 以上は1行・SE は2行）、種類の選ぶ欄は次の行へ。
+   選ぶ欄は WebKit の灰色の箱をやめ、隣のチップと同じ丸い形・線にそろえる（▾ は背景の絵） */
 .seichi-mv-filters {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
 .seichi-mv-filters .seichi-mv-status-chips {
-  flex: 1 1 auto;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  overflow: visible;
   min-width: 0;
+  margin: 0;
+  padding: 0;
 }
 .seichi-mv-type {
   flex: none;
   width: auto;
-  max-width: 9.5rem;
+  max-width: 100%;
   min-height: 40px;
+  padding: 6px 34px 6px 14px;
+  border-radius: 999px;
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: var(--color-surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23a2386f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 12px 8px;
+  font-size: 1rem; /* iPhone で押したときに拡大されないよう 16px のまま */
+  font-weight: 700;
 }
 .seichi-mv-lead {
   margin: 0;
