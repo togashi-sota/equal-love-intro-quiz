@@ -572,6 +572,9 @@ const APP_SHELL_FILES = [
   // 【第2段階】コラージュ・動画（動くフォトカード）・推し活ストーリー・バックアップ（開いたときだけ読み込む）
   "./js/photoStudioFeatures.js",
   "./js/photoStudioVideo.js",
+  "./js/photoStudioLab.js",
+  "./js/photoStudioMovieExport.js",
+  "./vendor/mp4-muxer-5.2.2/mp4-muxer.mjs",
   "./js/photoStudioStory.js",
   "./js/photoStudioBackup.js",
   "./js/photoStudioSamples.js",

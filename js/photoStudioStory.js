@@ -17,6 +17,8 @@ function today() {
 
 // api：{ store（photoStudioStore）, push(mode, args), objectUrl(blob), isCurrent()（描いている途中で画面が変わっていないか）, videoEnabled, back() }
 export async function renderStoryList(content, api) {
+  // 【v439 試験中】ストーリーを1本の動画（MP4）にする欄（js/photoStudioLab.js で出した端末だけ）
+  const movieSlot = h("div", { class: "ps-panel-slot", id: "ps-story-movie-slot" });
   const stories = await api.store.listStories();
   const works = new Map((await api.store.listWorks()).map((work) => [work.workId, work]));
   if (!api.isCurrent()) return;
@@ -41,11 +43,43 @@ export async function renderStoryList(content, api) {
                 { class: "ps-story-buttons" },
                 h("button", { type: "button", class: "ps-button ps-button--small", text: "見る", dataset: { play: story.storyId }, onclick: () => openStoryPlayer(story, api) }),
                 h("button", { type: "button", class: "ps-button ps-button--ghost ps-button--small", text: "編集", onclick: () => api.push("storyEdit", { storyId: story.storyId }) }),
+                api.movieLab ? h("button", { type: "button", class: "ps-button ps-button--ghost ps-button--small", text: "動画にする", dataset: { movie: story.storyId }, onclick: () => openStoryMovie(story, api, movieSlot) }) : null,
               ),
             );
           }),
         ),
+    movieSlot,
   );
+}
+
+// 【v439 試験中】ストーリーを動画にする：写真の作品は決めた秒数、動画の作品は動画の長さ（写真と動画を混ぜられる）
+async function openStoryMovie(story, api, slot) {
+  const movie = await import("./photoStudioMovieExport.js");
+  const videoModule = api.videoEnabled ? await import("./photoStudioVideo.js") : null;
+  const entries = [];
+  for (const item of story.items) {
+    const work = await api.store.getWork(item.workId);
+    if (!work || (work.kind === "video" && !videoModule)) continue;
+    entries.push({ work, seconds: item.seconds || STORY_DEFAULT_SECONDS });
+  }
+  await movie.openMovieExportPanel(slot, {
+    kind: "story",
+    title: `「${story.title}」を動画にする`,
+    idPrefix: "ps-story-movie",
+    size: movie.STORY_MOVIE_SIZE,
+    hasVideo: entries.some(({ work }) => work.kind === "video"),
+    loadVideo: (blob) => videoModule.loadVideoBlob(blob),
+    getSources: async () => {
+      const sources = movie.sourcesFromWorks(entries, api.store);
+      for (const source of sources) {
+        if (source.kind !== "video") continue;
+        const record = await api.store.getVideo(source.videoId);
+        source.blob = record?.blob ?? new Blob([]);
+      }
+      return sources;
+    },
+  });
+  slot.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
 }
 
 export async function renderStoryEdit(content, api, args = {}) {

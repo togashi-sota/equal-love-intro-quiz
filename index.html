@@ -1394,6 +1394,15 @@
             <!-- 実行結果（「解除しました」等）。普段は空・非表示 -->
             <p id="new-single-announcement-reset-result" class="lyrics-import-result" hidden></p>
           </div>
+          <!-- 【2026-12-06 v439】フォトスタジオの試験中の機能（動画を作る）。この端末だけで出す切り替え（js/photoStudioLab.js）。
+               iPhone の実機で確かめるまでは、ふつうの利用者には出さない。URL の ?studiolab=movie ／ ?studiolab=off でも切り替えられる -->
+          <div id="photo-studio-lab-section" class="lyrics-import-section">
+            <label class="lyrics-import-caption">
+              <input id="photo-studio-lab-toggle" type="checkbox">
+              フォトスタジオの試験中の機能を出す（フレーム付きの動画・ストーリーを動画にする）
+              <span class="optional-tag">任意</span>
+            </label>
+          </div>
         </details>
       </details>
 

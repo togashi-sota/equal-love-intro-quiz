@@ -154,6 +154,7 @@ import {
   getCurrentLiveCallSongId,
 } from "./liveCallModeScreen.js";
 import { setLiveCallTextModeEnabled } from "./liveCallTextModeFlag.js";
+import { applyMovieLabUrlParam, initMovieLabToggle } from "./photoStudioLab.js";
 import { renderCallGuideTab } from "./callGuidePanel.js";
 import { initKaraokeSyncScreen, openKaraokeSyncScreen, closeKaraokeSyncScreen } from "./karaokeSyncScreen.js";
 import { getTimeAttackBest } from "./timeAttackScore.js";
@@ -2118,6 +2119,9 @@ function openSpecialModeById(modeId) {
     window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`);
   }
 }
+// 【2026-12-06 v439】フォトスタジオの試験中の機能（動画を作る）：?studiolab=movie ／ off と、データ管理の切り替え（js/photoStudioLab.js）
+applyMovieLabUrlParam();
+initMovieLabToggle();
 initLiveCallModeScreen({
   listContainer: liveCallModeSongListElement,
   listEmptyState: liveCallModeListEmptyStateElement,

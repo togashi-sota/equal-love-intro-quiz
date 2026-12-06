@@ -17,6 +17,7 @@ import { processPhotoFile, decodeImage, photoErrorText } from "./seichiPhotoImag
 import { renderFrameThumb, renderFramePreview, exportFramedImage, loadFrameFonts, renderCollageThumb, renderCollagePreview, exportCollageImage } from "./photoFrameRender.js";
 import { createExportPanel, canShareImages, SNS_RULE_NOTE, deliverImage, phoneResultText } from "./photoExport.js";
 import { PHOTO_STUDIO_FEATURES } from "./photoStudioFeatures.js";
+import { isMovieLabEnabled } from "./photoStudioLab.js";
 import { creditsBlock, designShowcase } from "./photoStudioSamples.js";
 import { h, put, photoPickButton, lineIcon, ICONS } from "./photoDom.js";
 import { formatFrameDate, frameById, defaultFrameSettings } from "./photoFrameModel.js";
@@ -1497,14 +1498,17 @@ async function renderVideo(args = {}) {
   const saveButton = h("button", { type: "button", class: "ps-button", id: "ps-video-save" }, lineIcon(ICONS.heart), session.workId ? "フレームの変更を保存" : "アルバムに保存（動画も保存）");
   const grabButton = h("button", { type: "button", class: "ps-button ps-button--ghost", id: "ps-video-grab" }, lineIcon(ICONS.photo), "この場面を写真にする");
   const exportOriginal = session.workId ? h("button", { type: "button", class: "ps-button ps-button--ghost", id: "ps-video-export-original" }, lineIcon(ICONS.download), "元の動画を書き出す") : null;
+  // 【v439 試験中】フレーム付きの動画を作る（js/photoStudioLab.js で出した端末だけ。押したときに部品を読む）
+  const movieLab = isMovieLabEnabled();
+  const makeMovie = movieLab ? h("button", { type: "button", class: "ps-button ps-button--ghost", id: "ps-video-make-movie" }, lineIcon(ICONS.star), "フレーム付きの動画を作る（試験中）") : null;
   const remove = session.workId ? h("button", { type: "button", class: "ps-text-button ps-text-button--danger", id: "ps-video-delete" }, lineIcon(ICONS.trash), "この動画の作品を消す") : null;
   const actions = h(
     "div",
     { class: "ps-actions" },
     badge,
     saveButton,
-    h("div", { class: "ps-actions-sub" }, grabButton, exportOriginal),
-    h("p", { class: "ps-note", id: "ps-video-export-note", text: videoModule.VIDEO_EXPORT_NOTE }),
+    h("div", { class: "ps-actions-sub" }, grabButton, exportOriginal, makeMovie),
+    movieLab ? null : h("p", { class: "ps-note", id: "ps-video-export-note", text: videoModule.VIDEO_EXPORT_NOTE }),
   );
   const { createFrameEditor } = await loadEditorModule();
   if (!stillCurrent(token)) {
@@ -1523,6 +1527,20 @@ async function renderVideo(args = {}) {
     } catch (error) {
       message.replaceChildren(h("p", { class: "ps-status is-error", text: videoModule.videoErrorText(error) }));
     }
+  });
+  makeMovie?.addEventListener("click", async () => {
+    const movie = await import("./photoStudioMovieExport.js");
+    const settings = editor.getSettings();
+    await movie.openMovieExportPanel(panelSlot, {
+      kind: "video",
+      title: "フレーム付きの動画を作る",
+      idPrefix: "ps-video-movie",
+      size: movie.framedVideoSize(settings, session.loaded.width, session.loaded.height),
+      hasVideo: true,
+      // 作るときは、画面の動画とは別にもう一度開く（画面の再生・一時停止の状態を変えない）
+      loadVideo: (blob) => videoModule.loadVideoBlob(blob),
+      getSources: async () => [{ kind: "video", label: session.work?.title || "動画", settings: editor.getSettings(), blob: session.blob }],
+    });
   });
   exportOriginal?.addEventListener("click", async () => {
     const extension = /webm/.test(session.blob.type) ? "webm" : /quicktime/.test(session.blob.type) ? "mov" : "mp4";
@@ -1635,6 +1653,7 @@ async function storyApi(token) {
     objectUrl,
     isCurrent: () => stillCurrent(token),
     videoEnabled: PHOTO_STUDIO_FEATURES.video,
+    movieLab: isMovieLabEnabled(),
     errorText: studioStoreErrorText,
     back: () => goBackInPhotoStudio({ force: true }),
   };
