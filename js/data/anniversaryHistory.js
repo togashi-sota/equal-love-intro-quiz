@@ -399,6 +399,7 @@ export const ANNIVERSARY_EVENTS = [
     "highlight": true,
     "status": "held",
     "related": {
+      "liveHistoryId": "live-1st-concert",
       "setlistIds": [
         "perf-1st-concert-2019"
       ]
@@ -472,7 +473,9 @@ export const ANNIVERSARY_EVENTS = [
     "category": "concert",
     "highlight": false,
     "status": "held",
-    "related": {},
+    "related": {
+      "liveHistoryId": "live-first-tour-2019"
+    },
     "confidence": "確認済み",
     "sources": [
       {
@@ -608,7 +611,9 @@ export const ANNIVERSARY_EVENTS = [
     "category": "concert",
     "highlight": false,
     "status": "held",
-    "related": {},
+    "related": {
+      "liveHistoryId": "live-winter-tour-866"
+    },
     "confidence": "確認済み",
     "sources": [
       {

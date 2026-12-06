@@ -44,7 +44,8 @@ export const SETLIST_FORM_LABELS = {
 export const SETLIST_PERFORMANCES = [
   {
     id: "perf-1st-concert-2019",
-    liveId: null,
+    // 【2026-12-06 v439】ライブ履歴に 1stコンサート（live-1st-concert）を足したのでつないだ
+    liveId: "live-1st-concert",
     title: "＝LOVE 1stコンサート「初めまして、＝LOVEです。」",
     date: "2019-02-16",
     dayLabel: "第2部（夜）",

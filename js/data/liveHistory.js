@@ -4,8 +4,9 @@
 // グループ史上の重要な節目として例外的に採用している。
 //
 // 【重要な方針（本人が明示）】公式または信頼できる情報源で開催日・会場の両方が確認できた公演
-// だけをここに登録する。未確認の公演（1stコンサートの詳細等）は掲載せず、
+// だけをここに登録する。未確認の公演は掲載せず、
 // docs/member-research-notes.md の調査メモにとどめる（確認が取れ次第、追加すること）。
+// （1stコンサートは 2026-12-06 に公式 SCHEDULE 1219 で開催日と会場を確認して追加した）
 //
 // statusが"announced"の公演は、まだ開催されていない発表済みの公演（例:東京ドーム公演）。
 // 実績（"held"）と混同しないよう、画面側でも明確に区別して表示する。
@@ -50,6 +51,72 @@ export const LIVE_EVENTS = [
       "https://prtimes.jp/main/html/rd/p/000000010.000027285.html",
     ],
     lastVerifiedDate: "2026-08-03",
+  },
+  // 【2026-12-06 v439 追加】年表・周年ヒストリーにはあるのに、ライブ履歴に無かった初期の公演3件。
+  // 上の方針（開催日と会場の両方を公式で確認できたら追加する）どおり、公式 SCHEDULE で確かめて足した。
+  {
+    id: "live-1st-concert",
+    title: "＝LOVE 1stコンサート「初めまして、＝LOVEです。」",
+    type: LIVE_TYPE.SOLO,
+    isAnniversary: false,
+    isGraduation: false,
+    status: LIVE_STATUS.HELD,
+    startDate: "2019-02-16",
+    endDate: "2019-02-16",
+    venues: [{ name: "昭和女子大学 人見記念講堂（昼・夜2公演）", city: "東京", date: "2019-02-16" }],
+    // 映像商品：ソニーミュージック公式の商品ページ（setlists.js の perf-1st-concert-2019 の出典と同じ）
+    blurayReleased: true,
+    productLinks: [
+      { label: "Blu-rayを見る", url: "https://www.sonymusic.co.jp/artist/equal-love/discography/VVXL-68", sourceType: "official" },
+    ],
+    setlist: null,
+    episodeNote: null,
+    sourceType: "official",
+    sourceUrls: ["https://equal-love.jp/schedule/detail/1219", "https://natalie.mu/music/news/320299"],
+    lastVerifiedDate: "2026-12-06",
+  },
+  {
+    id: "live-first-tour-2019",
+    title: "＝LOVE ファーストツアー「今、この船に乗れ！」",
+    type: LIVE_TYPE.TOUR,
+    isAnniversary: false,
+    isGraduation: false,
+    status: LIVE_STATUS.HELD,
+    startDate: "2019-04-11",
+    endDate: "2019-04-19",
+    venues: [
+      { name: "Zepp Nagoya（初日）", city: "愛知", date: "2019-04-11" },
+      { name: "BIGCAT", city: "大阪", date: "2019-04-13" },
+      { name: "Zepp Tokyo（ファイナル）", city: "東京", date: "2019-04-19" },
+    ],
+    blurayReleased: false,
+    productLinks: [],
+    setlist: null,
+    episodeNote: null,
+    sourceType: "official",
+    sourceUrls: ["https://equal-love.jp/schedule/detail/1380", "https://equal-love.jp/schedule/detail/1381", "https://equal-love.jp/schedule/detail/1382"],
+    lastVerifiedDate: "2026-12-06",
+  },
+  {
+    id: "live-winter-tour-866",
+    title: "＝LOVE 冬の全国ツアー「866」",
+    type: LIVE_TYPE.TOUR,
+    isAnniversary: false,
+    isGraduation: false,
+    status: LIVE_STATUS.HELD,
+    startDate: "2019-12-25",
+    endDate: "2020-01-17",
+    venues: [
+      { name: "仙台Rensa（初日）", city: "仙台", date: "2019-12-25" },
+      { name: "Zepp Tokyo（ファイナル）", city: "東京", date: "2020-01-17" },
+    ],
+    blurayReleased: false,
+    productLinks: [],
+    setlist: null,
+    episodeNote: null,
+    sourceType: "official",
+    sourceUrls: ["https://equal-love.jp/schedule/detail/2163", "https://equal-love.jp/schedule/detail/2167"],
+    lastVerifiedDate: "2026-12-06",
   },
   {
     id: "live-2nd-anniversary",
