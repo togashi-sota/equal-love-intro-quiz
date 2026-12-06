@@ -433,8 +433,8 @@ async function runScreenTests() {
     await add("#ff0000", "s-v437-0001", { date: "2025-09-07", eventName: "ツアーB" });
     await add("#00ff00", "s-v437-0002", { date: "2025-09-08" });
     openPhotoStudioScreen("album", {}, { from: "photoStudio" });
-    await waitFor(() => elements.content.querySelectorAll(".ps-masonry .ps-work-tile").length === 3);
-    elements.content.querySelector(".ps-masonry .ps-work-tile").click();
+    await waitFor(() => elements.content.querySelectorAll("#ps-album-grid .ps-work-tile").length === 3);
+    elements.content.querySelector("#ps-album-grid .ps-work-tile").click();
     await waitFor(() => document.getElementById("ps-viewer"));
     assertEqual(document.getElementById("ps-viewer-count").textContent, "1 / 3", "v437 全画面：押した写真から");
     document.getElementById("ps-viewer-next").click();
@@ -448,7 +448,7 @@ async function runScreenTests() {
 
     // まとめて整理：選ぶ → アルバムへ移す → 消す（確かめてから）
     elements.content.querySelector("#ps-album-select-toggle").click();
-    const tiles = [...elements.content.querySelectorAll(".ps-masonry .ps-work-tile")];
+    const tiles = [...elements.content.querySelectorAll("#ps-album-grid .ps-work-tile")];
     tiles[0].click();
     tiles[1].click();
     assertEqual(elements.content.querySelector("#ps-select-count").textContent, "2件を選んでいます", "v437 整理：選んだ数");
@@ -457,7 +457,7 @@ async function runScreenTests() {
     await waitFor(() => elements.content.querySelector("#ps-album-message .is-ok"));
     assertEqual((await store.listWorks()).filter((work) => work.albumId === "goods").length, 2, "v437 整理：まとめてアルバムへ移す");
     elements.content.querySelector("#ps-album-select-toggle").click();
-    [...elements.content.querySelectorAll(".ps-masonry .ps-work-tile")].slice(0, 2).forEach((tile) => tile.click());
+    [...elements.content.querySelectorAll("#ps-album-grid .ps-work-tile")].slice(0, 2).forEach((tile) => tile.click());
     elements.content.querySelector("#ps-select-delete").click();
     assertEqual([(await store.listWorks()).length, Boolean(document.getElementById("ps-select-delete-confirm"))], [3, true], "v437 整理：消す前に確かめる");
     document.getElementById("ps-select-delete-yes").click();

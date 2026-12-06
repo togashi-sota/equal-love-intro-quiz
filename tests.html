@@ -243,6 +243,7 @@
     import { runPhotoStudioV438Tests } from "./tests/photoStudioV438.test.js";
     // 【2026-12-06・v439】フォトスタジオ：試験中の「動画を作る」（WebCodecs＋mp4-muxer）
     import { runPhotoStudioV439Tests } from "./tests/photoStudioV439.test.js";
+    import { runPhotoStudioV440Tests } from "./tests/photoStudioV440.test.js"; // 【v440】イコラブ専用の写真・動画アルバム
     import { runUxOtherV438Tests } from "./tests/uxOtherV438.test.js";
     // 【2026-11-25新設】記念ポップアップ（起動時に出さない・一覧から見返す）
     import { runCelebrationArchiveTests } from "./tests/celebrationArchive.test.js";
@@ -752,6 +753,7 @@
     await runPhotoStudioV437Tests();
     await runPhotoStudioV438Tests();
     await runPhotoStudioV439Tests();
+    await runPhotoStudioV440Tests();
     await runUxOtherV438Tests();
     await runSeichiEntryTests();
     await runQaEntryTests();

@@ -472,6 +472,19 @@ function renderSetlistDetail(node, performanceId) {
         .catch(() => {});
     }),
   );
+  // 【v440 11章】この公演の写真・動画をまとめて見る（思い出アルバムの中の「この公演」。公演名が入った状態で追加できる）。
+  // 参加を記録するものではない。フォトスタジオが対応していない版では何もしない
+  actions.appendChild(
+    button("live-hub-chip", "この公演のアルバム", () => {
+      import("./photoStudioEntry.js")
+        .then((entry) =>
+          entry.PHOTO_STUDIO_ALBUM_LINK_READY === true
+            ? entry.openPhotoStudio("album", { live: { liveId: performance.liveId ?? "", title: performance.title, date: performance.date ?? "", venue: performance.venue ?? "" } })
+            : null,
+        )
+        .catch(() => {});
+    }),
+  );
   if (actions.childNodes.length > 0) node.appendChild(actions);
 
   if (performance.sources.length > 0) {
