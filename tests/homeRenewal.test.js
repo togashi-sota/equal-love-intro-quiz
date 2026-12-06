@@ -689,7 +689,8 @@ async function runHomeEntryWiringTests() {
   const sw = await fetchText("sw.js");
   assertEqual(["./css/homeRenewal.css", "./js/homeScreen.js", "./js/appHistory.js", "./js/appNavigationStack.js"].filter((file) => !sw.includes(`"${file}"`)), [], "E: ホームのファイルはオフライン用キャッシュにある");
   assertEqual(Number(sw.match(/CACHE_VERSION = "v(\d+)"/)?.[1]) >= 393, true, "E: CACHE_VERSION を上げた（v393 以上）");
-  assertEqual(/media="print" onload="this\.media='all'"/.test(html), true, "E: Google Fonts は画面の表示を待たせない読み込み方");
+  // 【2026-12-06 v439】フォントは Google Fonts ではなく css/fonts(-hinted).css を、script で同じく media="print" → all の形で読む（tests/v439Fonts.test.js）
+  assertEqual(html.includes('link.media = "print";') && html.includes('link.onload = function () { this.media = "all"; };'), true, "E: フォントは画面の表示を待たせない読み込み方");
   const css = await fetchText("css/style.css");
   assertEqual(["Hiragino", "Yu Gothic", "Noto Sans JP", "sans-serif"].every((name) => css.slice(0, 4000).includes(name)), true, "E: フォントが読み込めないときの代わり（ヒラギノ・游ゴシック・Noto Sans JP）");
   const homeCss = await fetchText("css/homeRenewal.css");

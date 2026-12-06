@@ -23,16 +23,27 @@
        assets/icons/apple-touch-icon.png（180x180のPNG）を別途用意する必要がある -->
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 
-  <!-- Google Fonts: 丸みのある読みやすい日本語フォント「M PLUS Rounded 1c」を読み込む。
-       【2026-10-30改訂】通信が遅い・圏外のときに画面の表示を待たせないよう、最初は media="print"（画面の表示に
-       関係ない扱い）で読み込み、読み込めたら画面用に切り替える。読み込めない間・オフラインのときは、
-       端末のフォント（ヒラギノ・游ゴシック・Noto Sans JP など。css/style.css の --font-family-base）で表示する。
-       display=swap なので、あとから届いたときに文字が消えることもない。 -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- 【2026-12-05 v438】crossorigin：Service Worker が一覧（CSS）を端末に残せるように（中身の見える形で受け取る。Google Fonts は誰からでも読める設定） -->
-  <link id="google-font-stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" crossorigin="anonymous">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet"></noscript>
+  <!-- 丸みのある読みやすい日本語フォント「M PLUS Rounded 1c」（SIL Open Font License 1.1・assets/fonts/OFL.txt）。
+       【2026-12-06 v439 フォントの軽量化】Google Fonts から読むのをやめ、アプリと同じ場所に置いた字の分（assets/fonts/*.woff2）を読む。
+       字の形は公式のファイル（Version 1.060）のまま。今まで Google Fonts で出ていた字（7,795字）を29の分に分け、css/fonts.css の unicode-range で
+       「画面に出た字の入っている分だけ」を読む（1つ目の分＝かな・英数字・記号・ホームに出る字）。どの字も、どれかの分に入っている。
+       Google Fonts と同じく、Windows のブラウザ（Chrome・Edge・Firefox）にはヒントつきの分（css/fonts-hinted.css）、
+       それ以外（iPhone・Android・Mac）にはヒントなしの分（css/fonts.css）を使う（どちらも、今までと同じ見え方になることを画素で確かめた）。
+       今までと同じく、最初は media="print"（画面の表示に関係ない扱い）で読み、読めたら画面用に切り替える（画面の表示を待たせない）。
+       読み込めない間は端末のフォント（css/style.css の --font-family-base）で表示する。font-display: swap なので文字が消えることもない。 -->
+  <script>
+    (function () {
+      var ua = navigator.userAgent;
+      var link = document.createElement("link");
+      link.id = "app-font-stylesheet";
+      link.rel = "stylesheet";
+      link.href = /Windows NT/.test(ua) && /Chrome\/|Firefox\//.test(ua) ? "css/fonts-hinted.css" : "css/fonts.css";
+      link.media = "print";
+      link.onload = function () { this.media = "all"; };
+      document.head.appendChild(link);
+    })();
+  </script>
+  <noscript><link rel="stylesheet" href="css/fonts.css"></noscript>
 
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/callText.css">

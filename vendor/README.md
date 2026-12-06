@@ -21,3 +21,13 @@
   「動画を作る」を押したときだけ読み込む（js/photoStudioMovieExport.js の MUXER_URL）。
 - 保守：作者がこの版で開発を終え、後継の Mediabunny（MPL-2.0）へ移るよう案内している（npm の deprecated 表示）。
   5.2.2 は最後の版。入れ物を作るだけなので、このまま使う。不具合が見つかったら Mediabunny（約760KB の1ファイル）へ移るかを決める。
+
+## フォント（`assets/fonts/`・2026-12-06 追加）
+- アプリの字体「M PLUS Rounded 1c」（Copyright 2016 The Rounded M+ Project Authors・SIL Open Font License 1.1・本文は `assets/fonts/OFL.txt`）。
+  前は Google Fonts から読んでいた。今は、アプリと一緒に配る（`css/fonts.css`）。
+- 元：github.com/google/fonts の `ofl/mplusrounded1c/` の `MPLUSRounded1c-Regular.ttf`・`-Bold.ttf`・`-ExtraBold.ttf`（Version 1.060。sha256 の先頭 fd003ca21668b7f1・c698330e24aadd0d・990f04475a93ef0c）。
+- 変えたこと：字の形・幅・メトリクスは変えず、字を29の分に分けて WOFF2 にしただけ（fontTools の subset。名前の表＝著作権・ライセンスの文は残す）。
+  Google Fonts と同じく2種類ある：端末用（ヒントなし。`mplusrounded1c-*`・`css/fonts.css`）と Windows 用（ヒントつき。`mplusrounded1c-hinted-*`・`css/fonts-hinted.css`）。
+  どちらを使うかは index.html の先頭の小さな script が決める（Windows の Chrome・Edge・Firefox だけヒントつき）。
+  入れる字は、今まで Google Fonts で出ていた 7,795字（1.060 で増えた ✔ ✕ ⌂ Ⅰ などは入れない＝今までどおり端末のフォントで出る）。
+  ファイル名の最後は中身の指紋（sha256 の先頭10文字）。作り直すと名前が変わる。作り方の台本：`C:\EqualLove-ai-lab\v439\fonts\tools\build_fonts.py`（作り直したら `patch_sw.py` で sw.js の一覧も直す）。

@@ -47,6 +47,14 @@ const APP_SHELL_FILES = [
   // 【2026-11-01 nx-live】ライブコール・カラオケの動く見本（live.mp4・karaoke.mp4）は、わざと入れない：
   // iPhone の Safari は動画を範囲の指定つきで読みに来るが、下の fetch はキャッシュの全体を返すので、再生できないことがある。
   // ネットにつながっていれば普通に読み込み、つながっていなければ上の静止画を出す（js/liveCallPreviewMotion.js）
+  // 【2026-12-06 v439 フォント】ここから：アプリのフォント（M PLUS Rounded 1c・OFL）。CSS（端末用・Windows 用）と、ホームで使う端末用の1つ目の分（かな・英数字・記号・ホームの字）×3つの太さだけを事前保存する。
+  // ほかの分（アプリのデータの字・それ以外の字）は、画面に出たときに読み、下の「文字の形の箱」に残す（全部を最初に取ると 1 太さ 1.3MB になるため）。Windows 用のヒントつきの分も、出たときに読んで箱に残す
+  "./css/fonts.css",
+  "./css/fonts-hinted.css",
+  "./assets/fonts/mplusrounded1c-400-00.776e0c136f.woff2",
+  "./assets/fonts/mplusrounded1c-700-00.0f06f61b49.woff2",
+  "./assets/fonts/mplusrounded1c-800-00.4f0823a7e1.woff2",
+  // 【2026-12-06 v439 フォント】ここまで
   "./css/style.css",
   "./css/callText.css",
   // 【2026-10-28追加】ライブページ・センター表・フレンドの重複整理・歌詞クイズの重複フレーズ対策
@@ -784,6 +792,33 @@ async function fontCacheFirst(event, request) {
   return refresh;
 }
 
+// 【2026-12-06 v439】アプリと同じ場所に置いたフォントの分（assets/fonts/*.woff2）。名前に中身の指紋（ハッシュ）が入っているので、同じ名前なら中身も同じ。
+// 事前保存した分（この版の箱）→ 文字の形の箱 → ネットの順に探し、ネットから読んだ分は文字の形の箱に残す（次からは電波が無くても出る）。
+// 版の更新では消さない（文字の形の箱は activate で残す）。フォントの分を作り直したときは名前が変わるので、古い分は使われなくなる。
+const APP_FONT_URL_PATTERN = /\/assets\/fonts\/[^/]+\.woff2$/;
+function isAppFontRequest(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.origin === self.location.origin && APP_FONT_URL_PATTERN.test(parsed.pathname);
+  } catch (error) {
+    return false;
+  }
+}
+async function appFontCacheFirst(request) {
+  const shellCached = await (await caches.open(CACHE_NAME)).match(request);
+  if (shellCached) return shellCached;
+  const cache = await caches.open(FONT_CACHE_NAME);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.ok && response.type === "basic") {
+    await cache.put(request, response.clone());
+    const keys = await cache.keys();
+    if (keys.length > FONT_CACHE_MAX) await Promise.all(keys.slice(0, keys.length - FONT_CACHE_MAX).map((key) => cache.delete(key)));
+  }
+  return response;
+}
+
 // 【2026-12-05 v438 軽さ（現地の 4G・5G）】聖地巡礼の「場所の写真」（assets/seichi-photos/*.webp・1枚 平均 40KB・203枚・合計 8MB）は、
 // 事前保存には入れない（全部を最初に取ると 8MB になる）。そのかわり、一度画面に出た写真はこの箱に残し、次からは箱からすぐ出す
 // （電波の弱い現地でも、前に見た場所の写真は出る・同じ写真を何度も取り直さない）。出したあと、裏でサーバーに確かめて新しければ入れ替える
@@ -838,6 +873,10 @@ self.addEventListener("fetch", (event) => {
   }
   if (isFontRequest(event.request.url)) {
     event.respondWith(fontCacheFirst(event, event.request));
+    return;
+  }
+  if (isAppFontRequest(event.request.url)) {
+    event.respondWith(appFontCacheFirst(event.request));
     return;
   }
 

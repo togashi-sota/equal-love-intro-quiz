@@ -8,9 +8,18 @@
 
   <!-- アプリ本体（index.html）と全く同じフォント・配色・部品（データ管理セクションの
        ボタン等）を使い、実際の画面と見た目が食い違わないようにする（2026-08-27新設）。 -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+  <!-- 【2026-12-06 v439】フォントはアプリと同じ場所の字の分を読む（Google Fonts からは読まない）。index.html と同じく、
+       Windows のブラウザ（Chrome・Edge・Firefox）はヒントつき（css/fonts-hinted.css）、それ以外は css/fonts.css -->
+  <script>
+    (function () {
+      var ua = navigator.userAgent;
+      var link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = /Windows NT/.test(ua) && /Chrome\/|Firefox\//.test(ua) ? "css/fonts-hinted.css" : "css/fonts.css";
+      document.head.appendChild(link);
+    })();
+  </script>
+  <noscript><link rel="stylesheet" href="css/fonts.css"></noscript>
   <link rel="stylesheet" href="css/style.css">
 
   <style>

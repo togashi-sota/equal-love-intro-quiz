@@ -20,7 +20,8 @@ export async function runV438PerfTests() {
   assertEqual(/key !== SEICHI_PHOTO_CACHE_NAME && key !== FONT_CACHE_NAME[;)]/.test(sw), true, "SW：版の更新で、写真・文字の形の箱は消さない");
   assertEqual(/SEICHI_PHOTO_URL_PATTERN = \/\\\/assets\\\/seichi-photos\\\//.test(sw), true, "SW：写真の箱に入れるのは assets/seichi-photos/ だけ（利用者の写真は入れない）");
   assertEqual(/twitter|ytimg|openstreetmap/.test(sw.slice(sw.indexOf("function isFontRequest"), sw.indexOf("async function fontCacheFirst"))), false, "SW：文字の形の箱は Google Fonts だけ（YouTube・地図・X はためない約束のまま）");
-  assertEqual(html.includes('id="google-font-stylesheet"') && /id="google-font-stylesheet"[^>]*crossorigin="anonymous"/.test(html), true, "Google Fonts の CSS を crossorigin で読む（箱に残せる）");
+  // 【2026-12-06 v439】Google Fonts は読まなくなった（アプリと同じ場所のフォントの分を読む）。詳しい確かめは tests/v439Fonts.test.js
+  assertEqual(/fonts\.googleapis\.com/.test(html) === false && html.includes('href="css/fonts.css"'), true, "フォント：アプリと同じ場所の CSS を読む（Google Fonts へは行かない）");
 
   // 3. 画像：Android の手順の画像は WebP（1枚 1MB → 10KB 前後）
   assertEqual(["datapack-android-step-zip-preview.webp", "datapack-android-step-recent-files.webp"].every((name) => sw.includes(`"./assets/images/guide/${name}"`) && guide.includes(`assets/images/guide/${name}`)), true, "画像：Android の手順の画像は WebP（事前保存と手順のページ）");
