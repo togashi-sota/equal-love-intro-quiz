@@ -175,6 +175,46 @@
   .cel-archive-thumb {
     width: 76px;
   }
+
+  /* 【2026-12-06 v440】320px では［見る］［YouTube で MV を見る］が画像の横の細い列に入りきらず、
+     「YouTube で MV を／見る」と途中で折れ、2つのボタンの幅もばらばらだった。
+     狭い幅だけ、文字の箱をほどいて（display: contents）、ボタンの段をカードの幅いっぱいに置く */
+  .cel-archive-item {
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      "thumb title"
+      "thumb desc"
+      "actions actions";
+    row-gap: 4px;
+  }
+
+  .cel-archive-thumb {
+    grid-area: thumb;
+  }
+
+  .cel-archive-text {
+    display: contents;
+  }
+
+  .cel-archive-title {
+    grid-area: title;
+  }
+
+  .cel-archive-desc {
+    grid-area: desc;
+  }
+
+  .cel-archive-actions {
+    grid-area: actions;
+    margin-top: 6px;
+  }
+}
+
+/* 【v440】［見る］［YouTube で MV を見る］は文字を1行のまま、段の幅を分け合ってそろえる */
+.cel-archive-open,
+.cel-archive-mv {
+  flex: 1 1 auto;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
