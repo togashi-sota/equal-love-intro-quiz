@@ -160,6 +160,10 @@
     import { runReviewCandidatesTests } from "./tests/reviewCandidates.test.js";
     // 【2026-12-04新設】アプリに最近追加された情報
     import { runAppUpdatesTests } from "./tests/appUpdates.test.js";
+    // 【2026-12-07 v441】アプリのお知らせ（機能の単位・既読・詳しい更新の履歴）
+    import { runAppNewsTests } from "./tests/appNews.test.js";
+    // 【2026-12-07 v441】メンバーのソロ公演のセットリスト・＝LOVE×LIVE の扱い
+    import { runMemberSoloSetlistTests } from "./tests/memberSoloSetlist.test.js";
     // 【2026-12-04新設】楽曲・CD 図鑑の自動更新（第1段）
     import { runAutoReleaseTests } from "./tests/autoRelease.test.js";
     // 【2026-12-04新設】ライブ履歴と聖地（新しい MV）の自動の第1段
@@ -568,6 +572,8 @@
     await runCommercialsAndFriendsUiTests();
     await runReviewCandidatesTests();
     await runAppUpdatesTests();
+    await runAppNewsTests();
+    await runMemberSoloSetlistTests();
     await runAutoReleaseTests();
     await runAutoLiveMvTests();
     await runAutoFeedTests();
