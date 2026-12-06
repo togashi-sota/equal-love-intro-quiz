@@ -96,6 +96,8 @@ import { answerSeichiOverseas } from "./qaSeichiOverseas.js";
 import { deriveAnswerSources } from "./qaSources.js";
 import { answerStatusQuestion, readStatusAsk, statusLeadForRefs } from "./qaStatus.js";
 import { answerSeichiQuestion, resolvePlacePointer } from "./qaSeichiAsk.js";
+// 【v441】使い方の案内・聖地のおすすめ（js/qaGuideRequest.js）
+import { answerQaGuideRequest } from "./qaGuideRequest.js";
 // 【2026-12-06 v439】言い換えを標準の言い方に直して聞き直す（見つけられなかったときだけ）
 import { answerWithParaphraseRetry } from "./qaParaphrase.js";
 import { answerMemberCommon, answerMemberGroups } from "./qaMemberCommon.js";
@@ -6222,7 +6224,20 @@ function answerQuestionCore(text, options = {}) {
   // 【R24】画面の案内だけを求める質問（「Be Selfishのコールを覚えたい」「幕張周辺の聖地」「9周年の思い出を残したい」）：
   // ふつうの答えがその画面の中身に答えていないときだけ、どの画面で見られるかを答えて、その画面を開くボタンを付ける（js/qaActions.js）
   // 画面から聞いた質問（会話あり）だけ。中で分けて聞き直す質問（会話なし）には使わない（速さのため）
+  // 【v441】アプリの使い方の案内（js/qaAppGuide.js）と、聖地のおすすめ・推しメンの聖地・まだ行っていない聖地・ライブ会場（js/qaSeichiGuide.js）。
+  // ほかの答え方が答えを出せなかった（または画面の案内だけだった）ときに使う。使い方をはっきり聞く短い質問（「写真をいっぱい保存したい」）は、
+  // ほかの答え方が答えていても案内を優先する（曲・人の名前が入った質問は除く）。画面から聞いた質問（会話あり）だけ
+  let guided = false;
   if (!options.noNavigation && (conversation || options.withSources)) {
+    const guide = answerQaGuideRequest(original.raw, answer, { memberIds: original.memberIds ?? [], songIds: original.songIds ?? [], hasNamedEntity: (original.entities ?? []).length > 0, device: options.device ?? null, random: options.random, conversation });
+    if (guide) {
+      answer = result(guide.status, guide.intent, { ...guide, guarded: true });
+      route = `guide:${guide.intent}`;
+      guided = true;
+    }
+    if (conversation) conversation.qaGuideLast = guided && answer.seichiGuide ? answer.seichiGuide : null;
+  }
+  if (!guided && !options.noNavigation && (conversation || options.withSources)) {
     const navigation = answerNavigationRequest(original.raw, answer, { parsed, before: navBefore, today });
     if (navigation) {
       answer = result(QA_STATUS.ANSWER, navigation.intent, { text: navigation.text, actions: navigation.actions, answerSongId: navigation.actions[0].params.songId ?? answer.answerSongId ?? null, selectedLiveId: navigation.actions[0].params.liveId ?? undefined, evidence: [evidence("アプリの画面の案内（アプリに登録されているデータ）")], guarded: true });

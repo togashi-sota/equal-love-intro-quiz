@@ -19,8 +19,10 @@ import { SEICHI_MV_LEDGER } from "./data/seichiMvLedger.js";
 import { resolveLiveEvents } from "./qaRecords.js";
 // 【v437 海外の聖地】area に「海外」・国名を使える（データにその国の場所があるときだけ）
 import { isOverseasArea } from "./qaSeichiOverseas.js";
+// 【v441】アプリの使い方の案内：機能の入口（appFeature）と遊び方・機能ガイドの項目（appGuide）。行き先は機能の索引（js/data/qaAppGuide.js）で確かめる
+import { appGuideTarget, isKnownGuideSection } from "./qaAppGuide.js";
 
-export const QA_ACTION_SCREENS = ["song", "call", "mvBook", "seichiSpot", "seichiSearch", "member", "memberActivities", "photoStudio", "liveHistory", "cd", "calendar"];
+export const QA_ACTION_SCREENS = ["song", "call", "mvBook", "seichiSpot", "seichiSearch", "member", "memberActivities", "photoStudio", "liveHistory", "cd", "calendar", "appFeature", "appGuide"];
 export const QA_MAX_ACTIONS = 2;
 
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
@@ -113,6 +115,11 @@ export function isValidQaAction(action) {
       return Boolean(p.workId);
     case "calendar":
       return true;
+    // 【v441】機能の入口：索引にある機能で、行き先（全体検索の機能・特別モード・ホームの入口）が今もあるものだけ
+    case "appFeature":
+      return Boolean(p.featureId && appGuideTarget(p.featureId));
+    case "appGuide":
+      return Boolean(p.sectionId && isKnownGuideSection(p.sectionId));
     default:
       return false;
   }
@@ -146,6 +153,10 @@ export function qaActionToTarget(action) {
       return p.view === "bonus" ? { kind: "cdBonus", workId: p.workId, typeId: null, videoId: null } : { kind: "work", workId: p.workId };
     case "calendar":
       return { kind: "calendar", date: p.date ?? null, memberId: p.memberId ?? null, category: null };
+    case "appFeature":
+      return appGuideTarget(p.featureId);
+    case "appGuide":
+      return { kind: "guide", sectionId: p.sectionId };
     default:
       return null;
   }
@@ -427,7 +438,8 @@ function navigationText(action, rawText) {
       return `「${spot.name}」（${spot.prefecture}${spot.city}）は、聖地巡礼に登録されています。`;
     }
     case "seichiSearch": {
-      if (p.near === true) return "今いる場所から近い聖地は、［近くの聖地］の一覧で、写真つき・近い順（直線の距離）に見られます。現在地は、一覧の画面で許可したときだけ使います（質問AI は現在地を使いません・送りません）。";
+      // 【v441 答えを短く】最初の1文だけを見せ、写真・距離・現在地の扱いは［詳しく見る］へ（js/qaAnswerView.js の QA_SHORT_LEAD_INTENTS）
+      if (p.near === true) return "近くの聖地は、［近くの聖地］の一覧で近い順に見られます。一覧は写真つきで、距離は直線です。現在地は、一覧の画面で許可したときだけ使います（質問AI は現在地を使いません・送りません）。";
       const count = countSpots({ query: p.query ?? "", area: p.area ?? "", memberId: p.memberId ?? "" });
       const where = p.area ? (REGIONS.includes(p.area) ? `${p.area}地方` : p.area) : p.query ? `「${p.query}」` : `${memberName(p.memberId)}ゆかり`;
       const names = [...SPOT_BY_ID.values()].filter((spot) => (!p.memberId || spot.memberIds.includes(p.memberId)) && (!p.area || spot.prefecture === p.area || regionOf(spot.prefecture) === p.area) && (!p.query || normalize(`${spot.name}${spot.prefecture}${spot.city}`).includes(normalize(p.query)))).slice(0, 3).map((spot) => spot.name.replace(/（.*?）/g, ""));

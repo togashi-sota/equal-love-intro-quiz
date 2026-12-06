@@ -13,6 +13,7 @@ import { buildQaAnswerView, splitLeadAsides, isQaCautionText, buildQaReportText 
 // 【2026-12-03】マイク入力（声を文字にして入力欄に入れるだけ。答えのエンジンとは別の仕組み。自動では質問しない）
 import { attachQaVoiceInput } from "./qaVoiceInput.js";
 import { qaActionToTarget, QA_MAX_ACTIONS } from "./qaActions.js";
+import { readQaDeviceContext } from "./qaDeviceContext.js";
 
 export const QA_TITLE = "質問AI";
 // 【2026-12-03】マイク入力を足したので、「外に送らない」のが何か（答えを作ること・質問の文）と、声の扱いは別に説明することを書く
@@ -129,14 +130,30 @@ function renderAnswer() {
   const lead = el("div", "qa-lead");
   lead.appendChild(leadParagraph(view));
   if (view.sub.length) lead.appendChild(el("p", "qa-card-sub", view.sub.join("")));
+  // 【v441】この端末の推しメン・行った記録を使って答えたときは、そう書く（たたまない・小さく）
+  if (view.deviceNote) lead.appendChild(el("p", "qa-device-note", view.deviceNote));
   card.appendChild(lead);
+  // 【v441 次に押すボタン】アプリ内の案内のボタンは、まず答えのすぐ下に置く（1つ目を目立たせる）
+  const actionTargets = (answer.actions ?? []).map((action) => ({ action, target: qaActionToTarget(action) })).filter((entry) => entry.target).slice(0, QA_MAX_ACTIONS);
+  if (actionTargets.length) {
+    const row = el("div", "qa-actions");
+    actionTargets.forEach(({ action, target }, index) => {
+      const button = el("button", index === 0 ? "qa-action is-primary" : "qa-action", `${action.label} →`);
+      button.type = "button";
+      button.dataset.screen = action.screen;
+      button.addEventListener("click", () => callbacks.onOpenTarget?.(target));
+      row.appendChild(button);
+    });
+    card.appendChild(row);
+  }
   if (view.rows.length) {
     // 【R14】長い一覧は、最初の数行だけ出して残りはたたむ（要点を先に）
     const isSetlist = view.rows.some((row) => row.heading);
-    card.appendChild(detailRows(view.rows.slice(0, view.visibleRows), isSetlist));
+    if (view.visibleRows > 0) card.appendChild(detailRows(view.rows.slice(0, view.visibleRows), isSetlist));
     if (view.visibleRows < view.rows.length) {
       const more = el("details", "qa-more");
-      more.appendChild(el("summary", null, `すべて見る（あと ${view.hiddenCount}${view.unit}）`));
+      // 【v441】一覧を全部たたんだ答え（海外の聖地など）は［一覧を見る（N件）］
+      more.appendChild(el("summary", null, view.visibleRows === 0 ? `一覧を見る（${view.hiddenCount}${view.unit}）` : `すべて見る（あと ${view.hiddenCount}${view.unit}）`));
       more.appendChild(detailRows(view.rows.slice(view.visibleRows), isSetlist));
       card.appendChild(more);
     }
@@ -162,19 +179,7 @@ function renderAnswer() {
     });
     card.appendChild(list);
   }
-  // 【R24】アプリ内の案内（CONTRACTS C）：答えに合った画面を開くボタン（最大2つ。行き先を確かめられたものだけ）
-  const actionTargets = (answer.actions ?? []).map((action) => ({ action, target: qaActionToTarget(action) })).filter((entry) => entry.target).slice(0, QA_MAX_ACTIONS);
-  if (actionTargets.length) {
-    const row = el("div", "qa-actions");
-    actionTargets.forEach(({ action, target }) => {
-      const button = el("button", "qa-action", `${action.label} →`);
-      button.type = "button";
-      button.dataset.screen = action.screen;
-      button.addEventListener("click", () => callbacks.onOpenTarget?.(target));
-      row.appendChild(button);
-    });
-    card.appendChild(row);
-  }
+  // 【R24】アプリ内の案内（CONTRACTS C）のボタンは、【v441】まず答えのすぐ下に移した（上の actionTargets）
   // 案内のボタンと同じ行き先のリンクは重ねて出さない
   const sameTarget = (a, b) => a && b && a.kind === b.kind && ["songId", "memberId", "workId", "liveId", "spotId"].every((key) => (a[key] ?? null) === (b[key] ?? null));
   const links = answer.links.filter((link) => !actionTargets.some(({ target }) => sameTarget(target, link.target)));
@@ -194,9 +199,15 @@ function renderAnswer() {
   }
   const folds = el("div", "qa-folds");
   // 【詳しく見る】答えの文の残り（説明の続き・補足）。押すと開く
-  if (view.more.length) {
-    const moreBox = foldBox("qa-detail-more", "詳しく見る", "説明の続き");
-    moreBox.appendChild(el("p", "qa-detail-more-text", view.more.join("")));
+  if (view.more.length || view.notes.length) {
+    const moreBox = foldBox("qa-detail-more", "詳しく見る", view.notes.length ? "場所・注意・選び方" : "説明の続き");
+    if (view.more.length) moreBox.appendChild(el("p", "qa-detail-more-text", view.more.join("")));
+    // 【v441】答えの補足（画面の場所・保存先・選び方・行く前に確かめること）
+    if (view.notes.length) {
+      const list = el("ul", "qa-detail-notes");
+      view.notes.forEach((line) => list.appendChild(el("li", null, line)));
+      moreBox.appendChild(list);
+    }
     folds.appendChild(moreBox);
   }
   // 【根拠を見る】【R16】質問から読み取った条件・答えに当てた条件・どの情報から答えたか・かかった時間（たたんでおく）
@@ -222,8 +233,12 @@ function renderAnswer() {
     box.appendChild(list);
   }
   // 根拠が何も無い答え（読み取れなかった・推測の質問など）は、根拠の欄を出さない（かかった時間は、いちばん下に小さく）
+  // 【v441 答えを短く】答えが出たときは、決まり（登録に無いことは〜）と報告用のコピーも根拠の欄の中へ（いつも見える所を短く）
+  const noteInFold = hasEvidence && answer.status === QA_STATUS.ANSWER && Boolean(answer.note);
   if (hasEvidence) {
+    if (noteInFold) box.appendChild(el("p", "qa-note", answer.note));
     box.appendChild(timeLine);
+    box.appendChild(reportCopyRow(answer));
     folds.appendChild(box);
   }
   if (folds.childElementCount) card.appendChild(folds);
@@ -279,10 +294,24 @@ function renderAnswer() {
     });
     card.appendChild(row);
   }
-  // 登録に無いことは無かったという意味ではない、という決まり（小さく、いつも見せる）
-  if (answer.note) card.appendChild(el("p", "qa-note", answer.note));
-  if (!hasEvidence) card.appendChild(timeLine);
-  card.appendChild(reportCopyRow(answer));
+  // 【v441】使い方の案内・聖地のおすすめの「続けて聞く」（押すと、その質問で答える）
+  if (answer.status === QA_STATUS.ANSWER && Array.isArray(answer.nextQuestions) && answer.nextQuestions.length && !followUps.length) {
+    const row = el("div", "qa-followups is-continue is-next");
+    row.appendChild(el("span", "qa-followups-label", "続けて聞く"));
+    answer.nextQuestions.slice(0, 3).forEach((question) => {
+      const button = el("button", "qa-followup", question);
+      button.type = "button";
+      button.addEventListener("click", () => ask(question));
+      row.appendChild(button);
+    });
+    card.appendChild(row);
+  }
+  // 登録に無いことは無かったという意味ではない、という決まり（答えが出なかったときは、小さく見せる。答えが出たときは根拠の欄の中）
+  if (answer.note && !noteInFold) card.appendChild(el("p", "qa-note", answer.note));
+  if (!hasEvidence) {
+    card.appendChild(timeLine);
+    card.appendChild(reportCopyRow(answer));
+  }
   area.appendChild(card);
   renderTopic();
 }
@@ -354,7 +383,8 @@ async function ask(question) {
   }
   // 【2026-11-24追加】予定の質問のときだけ、カレンダーのデータを読み終えるまで待つ
   await prepareCalendarForQuestion(text, { conversation: state.conversation });
-  state.answer = answerQuestion(text, { conversation: state.conversation });
+  // 【v441】この端末の推しメン・聖地の行きたい・行った記録（id だけ）を、答えを作るときだけ読む（外へ送らない・保存しない：js/qaDeviceContext.js）
+  state.answer = answerQuestion(text, { conversation: state.conversation, device: readQaDeviceContext() });
   parts.submit.disabled = false;
   renderAnswer();
   parts.answer.scrollIntoView?.({ block: "nearest" });

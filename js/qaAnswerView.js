@@ -20,6 +20,13 @@
 
 // 答えの文をたたんでよい答え方（説明の答え：言葉の意味・どんな人・ライブ初心者の質問）
 export const QA_FOLDABLE_INTENTS = new Set(["glossary", "memberProfile", "liveBeginner"]);
+// 【v441 答えを短く】最初の1文だけを答えとして見せ、残りの文（画面の場所・保存先・現在地の扱いなどの説明）は［詳しく見る］にたたむ答え方。
+// 答えが answer.leadSentences（数）を持っていれば、その数の文だけを見せる（使い方の案内・聖地のおすすめ：js/qaAppGuide.js・js/qaSeichiGuide.js）。
+// 推定・確認できない などの、答えの確かさにかかわる文は、たたまずに見せる（QA_KEEP_VISIBLE_PATTERN）
+export const QA_SHORT_LEAD_INTENTS = new Set(["appNavigation", "seichiOverseas", "seichiNear"]);
+// 【v441】一覧（details）を全部たたむ答え方（一覧が長く、答えの文だけで用が足りるもの：海外の聖地の国ごとの一覧・近くの聖地の一覧）
+export const QA_COMPACT_LIST_INTENTS = new Set(["seichiOverseas", "seichiNear"]);
+const QA_KEEP_VISIBLE_PATTERN = /推定|推測|可能性|かもしれません|確認できません|確かめられ(ません|ない)|分かりません|わかりません/;
 
 export const QA_VIEW_LIMITS = Object.freeze({
   foldTextOver: 100, // 答えの文がこれより長いときだけ、たたむことを考える
@@ -153,7 +160,11 @@ export function buildQaAnswerView(answer) {
   const sub = [];
   let more = [];
   const foldable = answer?.status === "answer" && QA_FOLDABLE_INTENTS.has(answer?.intent) && text.length > QA_VIEW_LIMITS.foldTextOver && sentences.length >= 2;
-  if (!foldable) lead.push(...sentences);
+  const leadCount = Number.isInteger(answer?.leadSentences) && answer.leadSentences > 0 ? answer.leadSentences : QA_SHORT_LEAD_INTENTS.has(answer?.intent) ? 1 : null;
+  if (leadCount && sentences.length > leadCount) {
+    lead.push(...sentences.slice(0, leadCount));
+    sentences.slice(leadCount).forEach((sentence) => (QA_KEEP_VISIBLE_PATTERN.test(sentence) ? sub : more).push(sentence));
+  } else if (!foldable) lead.push(...sentences);
   else {
     let length = 0;
     sentences.forEach((sentence) => {
@@ -189,7 +200,10 @@ export function buildQaAnswerView(answer) {
   });
   const contentRows = rows.filter((row) => !row.heading).length;
   let visibleRows = rows.length;
-  if (contentRows > QA_VIEW_LIMITS.listVisible + 1) {
+  // 【v441】一覧を全部たたむ答え（答えの文に数と例があり、一覧は必要なときだけ開く）
+  const compact = answer?.compactDetails === true || QA_COMPACT_LIST_INTENTS.has(answer?.intent);
+  if (compact && contentRows > 0) visibleRows = 0;
+  else if (contentRows > QA_VIEW_LIMITS.listVisible + 1) {
     // 先頭から、中身の行を listVisible 行まで見せる（見出しの行は、そのすぐ後ろの行と一緒に見せる）
     let shown = 0;
     visibleRows = 0;
@@ -213,6 +227,10 @@ export function buildQaAnswerView(answer) {
     hiddenCount: rows.slice(visibleRows).filter((row) => !row.heading).length,
     unit: setlistSongs > 0 && setlistSongs === contentRows ? "曲" : "件",
     cautions,
+    // 【v441】［詳しく見る］に入れる補足（答えの notes：画面の場所・保存先・選び方・行く前に確かめること）。答えの文とは別に持つ
+    notes: (Array.isArray(answer?.notes) ? answer.notes : []).map((line) => String(line ?? "").trim()).filter(Boolean),
+    // 【v441】この端末の設定・記録を使ったこと（推しメン・行った記録）。たたまずに小さく見せる
+    deviceNote: typeof answer?.deviceNote === "string" && answer.deviceNote.trim() ? answer.deviceNote.trim() : null,
   };
 }
 

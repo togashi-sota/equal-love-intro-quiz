@@ -1069,3 +1069,49 @@
   font-size: 0.95rem;
   font-weight: 700;
 }
+
+/* ===== 【v441 答えを短く・次に押すボタン】 ===== */
+/* まず答えのすぐ下の1つ目のボタン：いちばん目立たせる（塗りつぶし）。2つ目は今までのピンクの枠 */
+.qa-action.is-primary {
+  border-color: #d6336c;
+  background: linear-gradient(180deg, #f06595, #d6336c);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(214, 51, 108, 0.25);
+}
+
+.qa-action.is-primary:focus-visible,
+.qa-action:focus-visible {
+  outline: 2px solid #5f3dc4;
+  outline-offset: 2px;
+}
+
+/* この端末の推しメン・行った記録を使ったこと（小さく、たたまない） */
+.qa-device-note {
+  margin: 4px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: #5f3dc4;
+  overflow-wrap: anywhere;
+}
+
+/* ［詳しく見る］の補足（画面の場所・保存先・選び方・行く前に確かめること） */
+.qa-detail-notes {
+  margin: 0 0 12px;
+  padding-left: 1.1em;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: #343a40;
+  overflow-wrap: anywhere;
+}
+
+.qa-detail-notes li + li {
+  margin-top: 4px;
+}
+
+.qa-evidence > .qa-note {
+  margin: 6px 0 0;
+}
+
+.qa-evidence > .qa-report-copy {
+  margin-bottom: 10px;
+}

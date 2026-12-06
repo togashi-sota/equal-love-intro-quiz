@@ -36,8 +36,11 @@ function runActionTests() {
     liveHistory: { liveId: "live-9th-anniversary-premium-concert" },
     cd: { workId: "single-20" },
     calendar: { date: "2027-01-19" },
+    // 【v441】アプリの使い方の案内：機能の入口（js/data/qaAppGuide.js）・遊び方・機能ガイドの項目
+    appFeature: { featureId: "seichi" },
+    appGuide: { sectionId: "intro" },
   };
-  const kinds = new Set(["song", "call", "mvBook", "seichi", "seichiSearch", "member", "membersList", "photoStudio", "liveHub", "work", "cdBonus", "calendar"]);
+  const kinds = new Set(["song", "call", "mvBook", "seichi", "seichiSearch", "member", "membersList", "photoStudio", "liveHub", "work", "cdBonus", "calendar", "feature", "guide"]);
   assertEqual(QA_ACTION_SCREENS.every((screen) => examples[screen]), true, "R24 案内：CONTRACTS C の全部の画面に例がある");
   QA_ACTION_SCREENS.forEach((screen) => {
     const action = { type: "open", screen, params: examples[screen], label: screen };
