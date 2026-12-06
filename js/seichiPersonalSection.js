@@ -9,6 +9,7 @@
 //
 // 写真の仕組み（IndexedDB）は、写真を保存したことがある端末でだけ読む（js/seichiPhotoEntry.js の listRecentPhotos）。
 // データの文字は textContent で入れる（innerHTML にデータを入れない）。
+import { keepScrollAnchor } from "./scrollKeep.js";
 import { iconSvg } from "./seichiArt.js";
 import { memoryDisplayName, memoryDay, MEMORY_KIND_LABELS as KIND_LABELS } from "./seichiPersonalStore.js";
 import { todayInJapan } from "./seichiStore.js";
@@ -332,7 +333,16 @@ export function buildPersonalSection(deps) {
     }
     items.slice(0, view.shown).forEach((memory) => put(listBox, memoryRow(memory, photosByMemory.get(memory.memoryId) ?? [], deps)));
     if (items.length > view.shown) {
-      put(listBox, h("button", { class: "seichi-text-button", type: "button", id: "seichi-my-memory-more", text: `もっと見る（あと ${items.length - view.shown}件）`, onclick: () => { view.shown += LIST_PAGE * 2; drawList(); } }));
+      // 【v440】［もっと見る］は今の一覧の後ろに足す（マイ巡礼を作り直さない。iPhone の WebKit で上へ飛ばないように）
+      const more = h("button", { class: "seichi-text-button", type: "button", id: "seichi-my-memory-more", text: `もっと見る（あと ${items.length - view.shown}件）` });
+      more.addEventListener("click", () => {
+        const next = Math.min(items.length, view.shown + LIST_PAGE * 2);
+        items.slice(view.shown, next).forEach((memory) => more.before(memoryRow(memory, photosByMemory.get(memory.memoryId) ?? [], deps)));
+        view.shown = next;
+        if (next >= items.length) more.remove();
+        else more.textContent = `もっと見る（あと ${items.length - next}件）`;
+      });
+      put(listBox, more);
     }
   };
   if (all.length > 0) put(box, chips);
@@ -358,7 +368,8 @@ export function buildPersonalSection(deps) {
           todayStrip.replaceChildren(iconSvg("photo", "seichi-button-icon"), h("span", { text: `今日撮った写真 ${todayCount}枚` }), h("b", { text: "まとめて見る" }), iconSvg("chevron", "seichi-chevron-icon"));
           todayStrip.hidden = false;
         }
-        if (all.length > 0) drawList();
+        // 【v440】写真が読めてから一覧を描き直すときも、見ていた所を同じ位置に保つ（js/scrollKeep.js）
+        if (all.length > 0) keepScrollAnchor(listBox, drawList);
       })
       .catch(() => {});
   }

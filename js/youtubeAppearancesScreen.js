@@ -8,6 +8,7 @@
 // データは data/youtube-appearances.json（公開のたびに作るファイル。js/youtubeAppearanceData.js が読む）を読むだけ。利用者に API キーやダウンロードは要らない。
 // 【2026-11-03】30日ルール：データの取得から30日を過ぎたら、動画の情報を出さずに「更新が止まっています」と案内する。
 //   出演の形：企画に出演（memberIds）と、ライブ映像などで映像に登場（footageMemberIds）を分けて表示する。
+import { keepScrollAnchor } from "./scrollKeep.js";
 import { YOUTUBE_CHANNEL, YOUTUBE_TERMS_URL, GOOGLE_PRIVACY_POLICY_URL } from "./data/youtubeAppearances.js";
 import { APPEARANCE_CONFIDENCE_LABELS, confidenceOf } from "./youtubeAppearanceAudit.js";
 import { YOUTUBE_DATA_STATE, getYoutubeAppearanceSnapshot, loadYoutubeAppearanceData, onYoutubeAppearanceDataChange } from "./youtubeAppearanceData.js";
@@ -283,7 +284,8 @@ function renderResults() {
     more.addEventListener("click", () => {
       const firstNewId = filtered[shownCount]?.id;
       shownCount += YOUTUBE_PAGE_SIZE;
-      renderResults();
+      // 【v440】一覧を作り直しても、見ていた動画を同じ位置に保つ（iPhone の WebKit で上へ飛ばないように。js/scrollKeep.js）
+      keepScrollAnchor(resultsElement, renderResults);
       // 足した最初の1本へ、読み上げ・キーボードの位置を移す
       const firstNew = resultsElement.querySelector(`.yta-card[data-id="${CSS.escape(firstNewId ?? "")}"] .yta-watch`);
       firstNew?.focus({ preventScroll: true });

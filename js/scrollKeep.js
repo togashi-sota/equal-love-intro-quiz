@@ -15,7 +15,7 @@
 // setTimeout で後から戻すのではない（描画の前に終わるので、画面が一瞬上へ飛ぶこともない）。
 
 // カードの印（上から順に探す）。同じ印が2つ以上あるときは、何番目かも覚える
-const DEFAULT_KEYS = ["data-spot-id", "data-work-id", "data-work-key", "data-scene-key", "data-scroll-key", "id"];
+const DEFAULT_KEYS = ["data-spot-id", "data-work-id", "data-work-key", "data-scene-key", "data-member-id", "data-area-region", "data-prefecture", "data-result-key", "data-id", "data-song-id", "data-scroll-key", "id"];
 
 // 画面の上の、固定の見出し・浮く［戻る］にかかる所は避けて、少し下の線を基準にする
 const LINE_OFFSET = 72;

@@ -3,6 +3,7 @@
 // クイズ本編の再生（audio.js）とは完全に独立した専用の<audio>要素で再生するため、
 // ここでの再生開始・停止はgameStateや採点には一切影響しない。
 
+import { keepScrollAnchor } from "./scrollKeep.js";
 import { CATEGORY } from "./data/songs.js";
 import { onScreenChange } from "./screens.js"; // 【v438】一覧の画面を開いたときに、まだなら組み立てる
 // 【2026-10-31追加】表題曲の行の「CD売上・チャート記録へ」（数値がある作品だけ）
@@ -875,7 +876,8 @@ function buildFavoriteButton(song) {
     syncFavoriteButtons(song.id);
     // お気に入りタブを見ているときに解除すると、その場で一覧から消えるようにする。
     if (activeTab === "favorites") {
-      renderFavoritesList();
+      // 【v440】一覧を作り直しても、見ていた曲を同じ位置に保つ（iPhone の WebKit で上へ飛ばないように。js/scrollKeep.js）
+      keepScrollAnchor(favoritesListElement, renderFavoritesList);
     }
   });
   return button;
