@@ -250,6 +250,8 @@
     import { runPhotoStudioV439Tests } from "./tests/photoStudioV439.test.js";
     // 【2026-12-06・v440】思い出の再生（スライドショー・動画の連続再生・混ぜる・Object URL の解放）と試験中の思い出動画
     import { runMemoryPlayerTests } from "./tests/memoryPlayer.test.js";
+    // 【2026-12-07・v441 photo-perf-video】思い出の再生：前回の続きから・お気に入りだけ・逆の順・多い並び
+    import { runMemoryPlayerV441Tests } from "./tests/memoryPlayerV441.test.js";
     import { runPhotoStudioV440Tests } from "./tests/photoStudioV440.test.js"; // 【v440】イコラブ専用の写真・動画アルバム
     import { runPhotoStudioUxfixV440Tests } from "./tests/photoStudioUxfixV440.test.js"; // 【v440 uxfix】第三者 UX レビューの直し（アルバム・フォトスタジオ：null の文字・聖地の写真・残り・入れ先など）
     import { runUxOtherV438Tests } from "./tests/uxOtherV438.test.js";
@@ -762,6 +764,7 @@
     await runPhotoStudioV438Tests();
     await runPhotoStudioV439Tests();
     await runMemoryPlayerTests();
+    await runMemoryPlayerV441Tests();
     await runPhotoStudioV440Tests();
     await runPhotoStudioUxfixV440Tests();
     await runUxOtherV438Tests();

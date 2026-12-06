@@ -252,6 +252,8 @@ export function playerItemsFromWorks(works, api) {
     loadThumb: async () => work.thumb ?? null,
     date: workDay(work),
     title: work.title || work.eventName || work.placeName || "",
+    // 【v441 photo-perf-video】再生の設定の「お気に入りだけ」に使う
+    favorite: work.favorite === true,
   }));
 }
 
