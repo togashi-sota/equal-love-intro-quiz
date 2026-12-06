@@ -863,7 +863,7 @@ export async function renderAlbumView(content, api, args = {}) {
       unfinished = h(
         "div",
         { class: "ps-notice ps-import-unfinished", id: "ps-import-unfinished", role: "status" },
-        h("p", { text: `前回のまとめて追加は、途中で終わっています（${info.total}件のうち ${info.done}件まで進みました）。保存できた分はアルバムに入っています。同じ写真・動画をもう一度選ぶと、まだ入っていない分だけを追加します（重複しません）。` }),
+        h("p", { text: `前回のまとめて追加は、途中で終わっています（${info.total}件のうち ${info.done}件目まで進み、${info.saved}件を保存しました）。保存できた分はアルバムに入っています。同じ写真・動画をもう一度選ぶと、まだ入っていない分だけを追加します（重複しません）。` }),
         h("div", { class: "px-buttons" }, h("label", { class: "ps-button ps-button--small ps-file-button" }, "もう一度選ぶ", again), h("button", { type: "button", class: "ps-text-button", id: "ps-import-unfinished-close", text: "閉じる", onclick: () => { module.clearUnfinishedImport(); unfinished?.remove(); } })),
       );
       message.before(unfinished);

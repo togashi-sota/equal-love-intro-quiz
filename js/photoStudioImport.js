@@ -6,7 +6,7 @@
 // ・写真は撮影データ（位置情報など）を消して縮めたもの（js/seichiPhotoImage.js の processPhotoFile）を保存する。元の写真は変えない
 // ・すでにアルバムに「そのまま」保存してある同じ写真（中身のハッシュが同じ）は、もう一度は足さない
 // 【v440】
-// ・選んだファイルは「場所の目印」（File）だけで、中身は1件ずつ読む。IMPORT_CHUNK 件ごとに一息つく（画面の更新・メモリーの片づけ）。
+// ・選んだファイルは「場所の目印」（File）だけで、中身は1件ずつ読む。IMPORT_CHUNK 件ごとに一息つく（画面の更新・メモリーの片づけ）。進み具合は1件ごとに記録。
 //   次の1件の「ハッシュ・撮影日」だけを先に読んでおく（写真の描き直しは1件ずつのまま＝同時に大きな画像を2枚持たない）
 // ・同じ動画も二重に足さない（大きさ＋先頭と最後の 1MB のハッシュ＝videoFingerprint。動画を丸ごと読まない）
 // ・大きすぎる・空きが足りなそうな動画は、その1本だけを飛ばして続ける（本当に容量が足りなくなったときだけ止める）
@@ -30,8 +30,8 @@ export const IMPORT_THUMB_EDGE = 480;
 // 画質（長い辺・JPEG の品質）。estimate：保存後の1枚のおおよその大きさ（4032×3024 の写真で測った値。空きの見積もりに使う）
 export const PHOTO_QUALITY = Object.freeze({
   normal: { id: "normal", label: "ふつう", maxEdge: 2048, quality: 0.88, estimate: 0.75 * 1048576, note: "長い辺 2048px（スマホの画面で見るのに十分）" },
-  high: { id: "high", label: "画質優先", maxEdge: 4096, quality: 0.92, estimate: 3 * 1048576, note: "長い辺 4096px（拡大しても細かく見える・容量はふつうの約4倍）" },
-  saver: { id: "saver", label: "容量節約", maxEdge: 1440, quality: 0.85, estimate: 0.38 * 1048576, note: "長い辺 1440px（容量はふつうの約半分）" },
+  high: { id: "high", label: "画質優先", maxEdge: 4096, quality: 0.92, estimate: 5 * 1048576, note: "長い辺 4096px まで（拡大しても細かく見える・容量はふつうの5〜7倍。元の写真と同じくらい）" },
+  saver: { id: "saver", label: "容量節約", maxEdge: 1440, quality: 0.85, estimate: 0.3 * 1048576, note: "長い辺 1440px（容量はふつうの約3分の1）" },
 });
 const VIDEO_NAME = /\.(mp4|m4v|mov|webm|3gp|3g2|qt)$/i;
 
@@ -227,11 +227,10 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
     } finally {
       clearTimeout(timer);
     }
-    // 【v440】IMPORT_CHUNK 件ごとに記録して一息つく（画面の更新・メモリーの片づけ。途中で閉じられても何件目まで進んだかが分かる）
-    if ((index + 1) % yieldEvery === 0) {
-      remember(index + 1);
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    }
+    // 【v440】1件ごとに何件目まで進んだかを記録する（小さな文字だけ。途中で閉じられても、保存できた数が分かる）。
+    // IMPORT_CHUNK 件ごとに一息つく（画面の更新・メモリーの片づけ）
+    remember(index + 1);
+    if ((index + 1) % yieldEvery === 0) await new Promise((resolve) => setTimeout(resolve, 0));
   }
   prefetch.clear();
   // 最後まで進んだ（途中でやめた・止まったときも、ここまで来たら）→ 途中の記録は消す
