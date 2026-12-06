@@ -24,7 +24,7 @@ import {
   isYoutubeVideoUrl,
 } from "./seichiSchema.js";
 // 【v437 海外】海外の場所（国内と同じデータ・同じ画面に入る。CONTRACTS D）
-import { isOverseasSpot, isWideAreaSpot, countryNameOf, countryOf, SEICHI_PLACE_LEVEL_LABELS } from "./seichiOverseas.js";
+import { isOverseasSpot, isWideAreaSpot, countryNameOf, countryOf, overseasSearchTerms, SEICHI_PLACE_LEVEL_LABELS } from "./seichiOverseas.js";
 
 export { distanceMeters };
 
@@ -101,7 +101,6 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
     const overseas = isOverseasSpot(spot);
     const country = overseas ? spot.country : null;
     const countryName = overseas ? countryNameOf(spot) : null;
-    const countryInfo = overseas ? countryOf(spot.country) : null;
 
     // 部分一致で探す文字（正規化済み）
     const partial = [
@@ -115,7 +114,8 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
       ...spotAppearances.flatMap((item) => [item.title, item.scene, SEICHI_KIND_LABELS[item.kind], item.post?.author, livesById.get(item.liveId)?.title]),
       ...SEICHI_SECTIONS.filter((section) => sectionMatches(section, spot, spotAppearances)).map((section) => section.label),
       // 【v437 海外】国名・現地の名前・「海外」でも見つかる（国内の場所の検索の言葉は変えない）
-      ...(overseas ? ["海外", countryName, spot.localName, ...(countryInfo?.aliases ?? [])] : []),
+      // 【v439】英語の都市名・国名（Taipei・Seoul・Cebu・USA など）も（js/seichiOverseas.js の overseasSearchTerms）
+      ...(overseas ? ["海外", countryName, spot.localName, ...overseasSearchTerms(spot)] : []),
     ]
       .filter(Boolean)
       .map(norm);
@@ -979,7 +979,7 @@ export function findNearBaseSpots(index, query, limit = 6) {
     .filter((entry) => entry.located && entry.spot.visit !== "no-visit")
     .map((entry) => {
       const name = norm(entry.spot.name);
-      const text = [name, norm(entry.spot.address), norm(entry.spot.city), norm(entry.spot.prefecture), norm(entry.spot.localName), norm(entry.countryName)].join(" ");
+      const text = [name, norm(entry.spot.address), norm(entry.spot.city), norm(entry.spot.prefecture), norm(entry.spot.localName), norm(entry.countryName), ...overseasSearchTerms(entry.spot).map(norm)].join(" "); // 【v439】Taipei・Seoul なども
       if (!tokens.every((token) => text.includes(token))) return null;
       return { entry, rank: name.startsWith(tokens[0]) ? 0 : name.includes(tokens[0]) ? 1 : 2 };
     })

@@ -816,7 +816,7 @@ function buildSeichiEntries({ seichiSpots = [], songs, members }) {
       // 場所の名前は「関連の言葉（secondary）」：ライブの会場名など、ほかのページの見出しより上に出しすぎない（「東京ドーム」→ まずライブ）
       terms: {
         primary: [],
-        secondary: [name, prefecture, city, categoryLabel, "聖地", "聖地巡礼", "ロケ地", ...(overseas ? ["海外", overseas.localName].filter(Boolean) : [])],
+        secondary: [name, prefecture, city, categoryLabel, "聖地", "聖地巡礼", "ロケ地", ...(overseas ? ["海外", overseas.localName, ...(overseas.terms ?? [])].filter(Boolean) : [])],
         body: [...titles, ...names, ...memberIds.map((id) => memberReading.get(id)).filter(Boolean)],
       },
     });
