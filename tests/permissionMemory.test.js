@@ -207,6 +207,24 @@ async function runMicTests() {
       ui.cleanup();
     }
   }
+  // 開始の待ち時間：許可済みなら短く、未定なら OS の画面を読む分だけ長く（6秒で止まって押し直しになっていた）
+  for (const [state, expected] of [["granted", "idle"], ["prompt", "starting"]]) {
+    const perms = makePermissions({ microphone: state });
+    const speech = makeFakeSpeech();
+    const storage = makeStorage();
+    storage.setItem(QA_VOICE_CONSENT_KEY, QA_VOICE_CONSENT.REMOTE);
+    const ui = makeQaForm({ win: speech.win, storage, permissionsNav: perms.nav, platform: IOS_APP, startTimeoutMs: 20, promptStartTimeoutMs: 400 });
+    try {
+      await ui.voice.permissionReady;
+      ui.voice.button.click();
+      const startingText = ui.host.textContent;
+      await wait(80);
+      assertEqual(ui.voice.getState().status, expected, `マイク：許可が ${state} のとき、80ミリ秒後は ${expected}（未定なら OS の許可の画面を待つ）`);
+      assertEqual(startingText.includes("［許可］を選んで"), state !== "granted", `マイク：準備中の一言（許可が ${state}：OS の画面が出るかもしれないときだけ「［許可］を選んで」）`);
+    } finally {
+      ui.cleanup();
+    }
+  }
   // 認識の途中で not-allowed：許可し直す方法を出す
   {
     const speech = makeFakeSpeech();
