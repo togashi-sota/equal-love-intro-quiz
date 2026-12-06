@@ -284,6 +284,65 @@ function runDeviceTests() {
   assertEqual([broken.wishSpotIds, broken.visitedSpotIds], [[], []], "端末：壊れた記録でも落ちない");
 }
 
+
+// ---- 7. 【v441 fix-qa】第三者レビュー review2 の V-04〜V-07（機種変更・バックアップ・前の人の引き継ぎ・昔の写真）----
+// 言い換えも入れる（その1文だけに合わせない）。事実は画面（index.html の引き継ぎの画面）とコード（photoStudioZipBackup.js）で確かめた
+const leadText = (answer) => buildQaAnswerView(answer).lead.join("");
+const buttonIds = (answer) => (answer.actions ?? []).map((action) => action.params?.featureId ?? null);
+// ボタンが実際に押す入口（引き継ぎの画面の2つのバックアップのボタンと同じ）
+const buttonTargets = (answer) => (answer.actions ?? []).map((action) => qaActionToTarget(action)?.action?.selector ?? null);
+const BACKUP_BUTTONS = ["#device-transfer-photo-backup", "#device-transfer-seichi-backup"];
+function runFixQaTests() {
+  // V-04 機種変更
+  ["機種変更するときは？", "スマホ買い替えたらデータはどうなる？", "iPhoneに乗り換えるときの注意は？", "機種変更の前にやることは？"].forEach((question) => {
+    const answer = ask(question);
+    assertEqual([answer.status, answer.appGuideId, /引き継ぎ/.test(leadText(answer)), /写真・動画は引き継ぎコードでは移らない/.test(leadText(answer)), buttonIds(answer)[0]], ["answer", "transfer", true, true, "transfer"], `V-04：「${question}」→ 引き継ぎの案内と、写真・動画は移らないことを最初に見せる`);
+  });
+  ["スマホを変えるとき写真はどうなる？", "新しいスマホにしたら写真って消える？", "機種変したら思い出アルバムはどうなる？"].forEach((question) => {
+    const answer = ask(question);
+    assertEqual([answer.status, answer.appGuideId, /写真・動画は、引き継ぎコードでは移りません/.test(leadText(answer)), buttonTargets(answer)], ["answer", "transfer-photo", true, BACKUP_BUTTONS], `V-04：「${question}」→ 推測の質問として断らず、写真・動画の2つのバックアップへ`);
+  });
+  ["新しいスマホのCMに出てるメンバーは？", "引き継ぎは何回できる？"].forEach((question) => {
+    assertEqual(/^transfer/.test(ask(question).appGuideId ?? ""), false, `V-04：「${question}」は機種変更の案内にしない（CM・数の質問）`);
+  });
+  // V-05 バックアップ：写真・動画は自動では残らないことを、まず見せる文に
+  ["バックアップのやり方", "バックアップってどうやるの？", "データのバックアップ"].forEach((question) => {
+    const answer = ask(question);
+    const lead = leadText(answer);
+    assertEqual([answer.appGuideId, /記録は自動でバックアップ/.test(lead), /写真・動画は自動では残りません/.test(lead), /推しフォトスタジオと聖地巡礼/.test(lead), buttonTargets(answer)], ["backup", true, true, true, BACKUP_BUTTONS], `V-05：「${question}」→ 記録は自動・写真と動画は自分でバックアップ（最初の答えに）`);
+  });
+  ["写真のバックアップは？", "写真って自動で保存される？", "写真が消えないようにしたい"].forEach((question) => {
+    const answer = ask(question);
+    assertEqual([answer.appGuideId, /自動では残りません/.test(leadText(answer)), /聖地巡礼/.test(leadText(answer))], ["photo-backup", true, true], `V-05：「${question}」→ 写真・動画は自動では残らない・2つのバックアップ`);
+  });
+  // フォトスタジオのバックアップには動画も入る（v438 の .zip）。「動画はこのファイルに入りません」と言わない
+  const photoBackup = QA_APP_GUIDE.find((entry) => entry.id === "photo-backup");
+  assertEqual([/動画/.test(photoBackup.can), [...(photoBackup.notes ?? [])].some((line) => /動画はこのファイルに入りません/.test(line))], [true, false], "V-05：フォトスタジオのバックアップに動画も入る（古い説明を残さない）");
+  // V-06 使い方の質問は、前の人・曲の話を引き継がない（注も出さない）
+  [["野口衣織に関連する聖地は？", "動画だけまとめて見たい", "video-watch"], ["Be Selfishのセンターは？", "機種変更するときは？", "transfer"], ["佐々木舞香の誕生日は？", "スライドショーで見たい", "video-watch"], ["野口衣織に関連する聖地は？", "昔の写真を探したい", "photo-find"]].forEach(([first, second, id]) => {
+    const conversation = createQaConversation();
+    ask(first, { conversation });
+    const answer = ask(second, { conversation });
+    const fresh = ask(second);
+    assertEqual([answer.appGuideId, answer.contextNote ?? null, answer.effectiveQuestion ?? null, answer.text, buttonIds(answer)], [id, null, null, fresh.text, buttonIds(fresh)], `V-06：「${first}」のあとの「${second}」→ 前の名前を引き継がず、最初から聞いたときと同じ答え`);
+  });
+  // 使い方の質問のあとも、人の続きの質問は今までどおり（さっきの話題に戻れる）
+  {
+    const conversation = createQaConversation();
+    ask("佐々木舞香の誕生日は？", { conversation });
+    ask("スライドショーで見たい", { conversation });
+    assertEqual(/佐々木舞香/.test(ask("出身は？", { conversation }).text), true, "V-06：使い方の質問をはさんでも、前の人の続きの質問（出身は？）には答えられる");
+  }
+  // V-07 昔の写真を探す → 思い出アルバムの［探す］・年ごとのふり返り（写真集・グッズの候補にしない）
+  ["昔の写真を探したい", "2019年の写真を探したい", "前に撮った写真を見つけたい", "写真を年ごとに見たい", "古い動画を探す方法"].forEach((question) => {
+    const answer = ask(question);
+    assertEqual([answer.status, answer.appGuideId, /［探す］/.test(leadText(answer)), /年・月でふり返る/.test(leadText(answer)), buttonIds(answer)[0]], ["answer", "photo-find", true, true, "photo-find"], `V-07：「${question}」→ 思い出アルバムの［探す］と年ごとのふり返り`);
+  });
+  ["写真集を探したい", "ジャケット写真を探したい", "MVの写真を探したい", "メンバーの写真を探したい"].forEach((question) => {
+    assertEqual(ask(question).appGuideId === "photo-find", false, `V-07：「${question}」は自分の写真の探し方にしない`);
+  });
+}
+
 export async function runQaGuideTests() {
   await loadSeedCalendarForQaTests();
   setYoutubeAppearanceSnapshotForTest(QA_FAKE_YOUTUBE);
@@ -294,4 +353,5 @@ export async function runQaGuideTests() {
   runRecommendTests();
   runViewTests();
   runDeviceTests();
+  runFixQaTests();
 }

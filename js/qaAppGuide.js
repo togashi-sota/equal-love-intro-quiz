@@ -13,7 +13,8 @@ import * as appUpdatesData from "./data/appUpdates.js";
 const GUIDE_BY_ID = new Map(GUIDE_SECTIONS.map((section) => [section.id, section]));
 const FEATURE_BY_ID = new Map(APP_SEARCH_FEATURES.map((feature) => [feature.id, feature]));
 export const QA_APP_GUIDE_BY_ID = new Map(QA_APP_GUIDE.map((entry) => [entry.id, entry]));
-const WORDS = QA_APP_GUIDE.map((entry) => ({ entry, patterns: entry.words.map((word) => new RegExp(word, "i")) }));
+// 【v441 fix-qa】avoid：この言い方を含む質問には当てない（「写真集を探したい」「メンバーの写真を探したい」は自分の写真の質問ではない）
+const WORDS = QA_APP_GUIDE.map((entry) => ({ entry, patterns: entry.words.map((word) => new RegExp(word, "i")), avoid: entry.avoid ? new RegExp(entry.avoid, "i") : null }));
 
 const norm = (text) => String(text ?? "").normalize("NFKC").replace(/[\s　]/g, "").replace(/[？?！!。．.]+$/, "");
 
@@ -35,7 +36,8 @@ export function matchAppGuide(rawText) {
   const text = norm(rawText);
   if (!text) return null;
   let best = null;
-  WORDS.forEach(({ entry, patterns }) => {
+  WORDS.forEach(({ entry, patterns, avoid }) => {
+    if (avoid?.test(text)) return;
     patterns.forEach((pattern) => {
       const hit = pattern.exec(text);
       if (hit && (!best || hit[0].length > best.length)) best = { entry, length: hit[0].length };
@@ -103,7 +105,8 @@ export function answerAppGuide(rawText, { strongOnly = false, hasNamedEntity = f
   // 使い方を聞く言い方が無い質問（「称号は何個？」「音源って何？」）は、ほかの答え方に任せる。新しい機能の質問だけは「何？」でよい
   // 機能の名前だけの短い質問（「スライドショー」「機種変更」）も使い方の質問として読む
   // 試験中の機能（動画の書き出し）は、名前が出たら使い方を聞いていなくても「まだ使えない」と答える
-  const usage = entry.status === "lab" || ((USAGE.test(text) && !COUNT_ASK.test(text)) || entry.id === "updates" || text.length <= hit.length + 2);
+  // 【v441 fix-qa V-04】anyAsk の機能（機種変更・バックアップ）は、話題そのものがやり方の質問なので、「〜するときは？」「写真はどうなる？」も使い方として読む（数を聞く質問は除く）
+  const usage = entry.status === "lab" || ((USAGE.test(text) && !COUNT_ASK.test(text)) || entry.id === "updates" || text.length <= hit.length + 2 || (entry.anyAsk && !COUNT_ASK.test(text)));
   if (!usage) return null;
   // 曲・人の名前や「この曲」「その人」がある質問（「Be Selfishのコールを覚えたい」「この曲のコールを練習したい」）は、
   // その曲・人の画面へ案内する答え方（js/qaActions.js）に任せる
@@ -134,7 +137,7 @@ export function answerAppGuide(rawText, { strongOnly = false, hasNamedEntity = f
   }
   const actions = [guideAction(entry), also ? guideAction(also) : null].filter(Boolean);
   if (guide && actions.length < 2) actions.push({ type: "open", screen: "appGuide", params: { sectionId: guide.id }, label: "使い方を読む" });
-  return make({ intent: "appGuide", text: entry.can, notes, actions: actions.slice(0, 2), appGuideId: entry.id });
+  return make({ intent: "appGuide", text: entry.can, notes, actions: actions.slice(0, 2), appGuideId: entry.id, leadSentences: entry.leadSentences ?? 1 });
 }
 
 // 遊び方・機能ガイドの項目があるか（ボタン appGuide の確かめ）

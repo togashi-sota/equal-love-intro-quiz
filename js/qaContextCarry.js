@@ -193,7 +193,8 @@ export function answerWithContextCarry(answer, text, options = {}) {
   const question = String(text ?? "").normalize("NFKC");
   const rewritten = rewriteWithContext(question, history);
   const type = expectedAnswerType(question);
-  const needsRetry = rewritten && (isFailedAnswer(first) || (first.status === "answer" && type && !answerHasType(first, type)));
+  // 【v441 fix-qa V-06】アプリの使い方の答え（appGuide…）は、前の答えの名前で聞き直さない（使い方の質問は前の人・曲の話ではない）
+  const needsRetry = rewritten && !/^appGuide/.test(first.intent ?? "") && (isFailedAnswer(first) || (first.status === "answer" && type && !answerHasType(first, type)));
   if (!needsRetry) {
     rememberTurn(conversation, text, first);
     return first;

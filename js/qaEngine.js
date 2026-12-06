@@ -6239,6 +6239,14 @@ function answerQuestionCore(text, options = {}) {
       answer = result(guide.status, guide.intent, { ...guide, guarded: true });
       route = `guide:${guide.intent}`;
       guided = true;
+      // 【v441 fix-qa V-06】アプリの使い方の答え（「動画だけまとめて見たい」「機種変更するときは？」）は、前の人・曲の話を引き継がない。
+      // 使い方の案内は、名前の入った質問には出ない（js/qaAppGuide.js）ので、名前は前の話題から付いたものだけ。
+      // 聞き直した文（「野口衣織の動画だけ…」）を捨てて、最初から聞いたときと同じにする（注を出さない・話題を残さない）
+      if (/^appGuide/.test(guide.intent) && parsed !== original) {
+        if (conversation?.subject) conversation.subjectBeforeShift = conversation.subject;
+        parsed = original;
+        contextNote = null;
+      }
     }
     if (conversation) conversation.qaGuideLast = guided && answer.seichiGuide ? answer.seichiGuide : null;
   }
