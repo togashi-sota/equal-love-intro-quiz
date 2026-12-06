@@ -1322,7 +1322,8 @@ function renderMembersView(body) {
         },
         h("i", { class: "seichi-member-dot", "aria-hidden": "true" }),
         h("span", { class: "seichi-member-name", text: member.name }),
-        h("small", { class: "seichi-member-count", text: `${member.count}か所${member.graduated ? "・卒業" : ""}` }),
+        // 【v440】一覧の件数に「・卒業」は付けない（卒業はメンバーの画面の説明で分かる。全12人を同じ形のカードにする）
+        h("small", { class: "seichi-member-count", text: `${member.count}か所` }),
       ),
     );
   });
