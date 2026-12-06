@@ -4,6 +4,7 @@
 // 文字はすべて textContent で入れる（データや歌詞の文字をHTMLとして解釈させないため）。
 
 export const SEARCH_PAGE_SIZE = 10;
+import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
 
 // 入力のたびに即検索すると重くなりやすいので、入力が止まってから少しだけ待って実行する
 export function debounce(callback, waitMs) {
@@ -38,14 +39,14 @@ export function appendHighlightedText(parent, text, ranges = []) {
   if (cursor < text.length) parent.appendChild(document.createTextNode(text.slice(cursor)));
 }
 
-// 「もっと見る（残りN件）」ボタン。全部見えているときは何も出さない。
+// 「もっと見る（あと N件）」ボタン（【v440 R-16】文は js/moreLabel.js でそろえる）。全部見えているときは何も出さない。
 export function buildMoreButton(visibleCount, totalCount, onClick) {
   const remaining = totalCount - visibleCount;
   if (remaining <= 0) return null;
   const button = document.createElement("button");
   button.type = "button";
   button.className = "search-more-button";
-  button.textContent = `もっと見る（残り${remaining}件）`;
+  button.textContent = moreLabel(remaining);
   button.addEventListener("click", onClick);
   return button;
 }

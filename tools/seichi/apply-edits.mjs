@@ -11,11 +11,16 @@
 //     "note": "見出しに書く一言",
 //     "spots":       [ { "spotId": "…", "from": { 項目: 今の値 }, "set": { 項目: 新しい値 }, "unset": ["項目"], "why": "理由（データには入れない）" } ],
 //     "appearances": [ { "appearanceId": "…", "from": {…}, "set": {…}, "unset": [...], "why": "…" } ],
-//     "addSpots": [ スポット ], "addAppearances": [ 登場 ]
+//     "addSpots": [ スポット ], "addAppearances": [ 登場 ],
+//     "removeAppearances": [ { "appearanceId": "…", "why": "理由（必須）" } ],
+//     "removeSpots": [ { "spotId": "…", "why": "理由（必須）" } ]
 //   }
+//   【v440 R-18】remove…：私的な場所（家族・宿泊・日常の行きつけ・私的な旅行・地元の生活圏）に当たると分かった登場・場所を外す。
+//   理由（why）が無いと止める。場所を外すのは、その場所の登場を全部外したときだけ（登場の残る場所は外さない）。
+//   利用者の端末の記録（行った・行きたい）の spotId は消さない（データに無い場所は画面に出ないだけ。js/seichiModel.js）
 // 決まり：
 //   ・from に書いた項目は、今の値と同じときだけ直す（違えば止める。ほかの人の直しを上書きしない）
-//   ・spotId・appearanceId は変えない。消すのは unset に書いた項目だけ（場所・登場そのものは消さない）
+//   ・spotId・appearanceId は変えない。消すのは unset に書いた項目と、remove… に理由つきで書いた登場・場所だけ
 //   ・最後にアプリの検証（js/seichiSchema.js の validateSeichiData）を通す。エラーが1つでもあれば書き出さない（終了コード 1）
 import fs from "node:fs";
 import path from "node:path";
@@ -88,6 +93,25 @@ for (const item of edits.addAppearances ?? []) {
   if (item.status === "unverified") fail(`登場 ${item.appearanceId} は未確認（unverified）です。入れません`);
   appearances.push(clone(item));
   changed.appearances.add(item.appearanceId);
+}
+
+for (const item of edits.removeAppearances ?? []) {
+  if (!item.why) fail(`登場 ${item.appearanceId} を外す理由（why）がありません`);
+  const index = appearances.findIndex((existing) => existing.appearanceId === item.appearanceId);
+  if (index < 0) fail(`外す登場 ${item.appearanceId} がありません`);
+  appearances.splice(index, 1);
+  changed.appearances.add(item.appearanceId);
+  changed.fields["-appearance"] = (changed.fields["-appearance"] ?? 0) + 1;
+}
+for (const item of edits.removeSpots ?? []) {
+  if (!item.why) fail(`場所 ${item.spotId} を外す理由（why）がありません`);
+  const index = spots.findIndex((existing) => existing.spotId === item.spotId);
+  if (index < 0) fail(`外す場所 ${item.spotId} がありません`);
+  const left = appearances.filter((existing) => existing.spotId === item.spotId).map((existing) => existing.appearanceId);
+  if (left.length) fail(`場所 ${item.spotId} にはまだ登場があります（${left.join("・")}）。登場を先に外すか、場所を残してください`);
+  spots.splice(index, 1);
+  changed.spots.add(item.spotId);
+  changed.fields["-spot"] = (changed.fields["-spot"] ?? 0) + 1;
 }
 
 const result = schema.validateSeichiData(spots, appearances, {

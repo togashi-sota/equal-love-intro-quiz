@@ -206,8 +206,8 @@ async function runMapClusterTests() {
     selectMapClusterForTest(eightyTwo, MAKUHARI);
     assertEqual(
       [box().querySelectorAll(".seichi-map-cluster-list .seichi-card").length, main.querySelector("#seichi-map-cluster-more")?.textContent, main.querySelector("#seichi-map-cluster-title")?.textContent],
-      [12, "もっと見る（残り 70か所）", "押した丸の中の 82か所"],
-      "82か所：最初は12か所＋［もっと見る（残り 70か所）］"
+      [12, "もっと見る（あと 70か所）", "押した丸の中の 82か所"],
+      "82か所：最初は12か所＋［もっと見る（あと 70か所）］"
     );
     for (const width of WIDTHS) {
       const reports = await measureInFrame(main, width, (doc) => {
@@ -222,7 +222,7 @@ async function runMapClusterTests() {
       );
     }
     main.querySelector("#seichi-map-cluster-more").click();
-    assertEqual([box().querySelectorAll(".seichi-map-cluster-list .seichi-card").length, main.querySelector("#seichi-map-cluster-more")?.textContent], [24, "もっと見る（残り 58か所）"], "［もっと見る］で次の12か所");
+    assertEqual([box().querySelectorAll(".seichi-map-cluster-list .seichi-card").length, main.querySelector("#seichi-map-cluster-more")?.textContent], [24, "もっと見る（あと 58か所）"], "［もっと見る］で次の12か所");
 
     // ♡ を押しても（記録が変わって描き直しても）一覧・出している数はそのまま
     const firstCard = box().querySelector(".seichi-card");
@@ -269,16 +269,17 @@ async function runNotOnMapCountTests() {
   //   2026-12-05 に海外の 21か所（検証済み）を足した：島4・都市3・地域1・国の1＝広い範囲 9（どれも海外）。施設まで分かる 12か所はピンあり
   //   → 地図に出さない 35 ＝ 位置が分からない 14 ＋ 広い範囲 9 ＋ 自由に入れるとは限らない 12（位置不明は全部で 30 ＝ 21 ＋ 9）
   // 【v440 SNS】位置が分からない場所が3つ増えた（ゆめタウン南行橋・PGMゴルフアカデミー銀座・FIRST AIRLINES：住所・番地を確かめられず、ピンを出さない）→ 39 ＝ 18 ＋ 9 ＋ 12
-  assertEqual(counts, { total: 39, unknownOnly: 18, wideArea: 9, wideAreaOverseas: 9, noVisit: 12, noVisitUnknown: 7, unknownAll: 34 }, "今のデータ：地図に出さない 39か所（v440 で位置不明 3 を足した）＝位置が分からない 18＋広い範囲の情報 9（海外）＋自由に入れるとは限らない 12（うち 7 は位置も不明。位置不明は全部で 34）");
+  // 【v440 R-18】私的な場所の見直しで PGMゴルフアカデミー銀座（位置不明）を外した → 38 ＝ 17 ＋ 9 ＋ 12（位置不明は全部で 33）
+  assertEqual(counts, { total: 38, unknownOnly: 17, wideArea: 9, wideAreaOverseas: 9, noVisit: 12, noVisitUnknown: 7, unknownAll: 33 }, "今のデータ：地図に出さない 38か所（v440 R-18 で位置不明の PGM を外した）＝位置が分からない 17＋広い範囲の情報 9（海外）＋自由に入れるとは限らない 12（うち 7 は位置も不明。位置不明は全部で 33）");
   const screen = setupSeichiScreenForTest();
   try {
     openSeichi({ returnScreen: "start" });
     screen.main.querySelector('[data-seichi-tab="map"]').click();
     const note = screen.main.querySelector("#seichi-map-unknown");
     assertEqual(
-      [note?.hidden, note?.querySelector(".seichi-map-unknown-title")?.textContent.startsWith("地図にピンを出していない場所：39か所"), [...note.querySelectorAll("li")].map((item) => item.textContent)],
-      [false, true, ["位置の詳細が分からない 18か所", "島・都市・国までしか分からない（広い範囲の情報）9か所（海外）", "一般の人が自由に入れるとは限らない 12か所（うち 7か所は位置も分からない）"]],
-      "地図の下：合計（39か所）を先に、内訳は足し算で合うように"
+      [note?.hidden, note?.querySelector(".seichi-map-unknown-title")?.textContent.startsWith("地図にピンを出していない場所：38か所"), [...note.querySelectorAll("li")].map((item) => item.textContent)],
+      [false, true, ["位置の詳細が分からない 17か所", "島・都市・国までしか分からない（広い範囲の情報）9か所（海外）", "一般の人が自由に入れるとは限らない 12か所（うち 7か所は位置も分からない）"]],
+      "地図の下：合計（38か所）を先に、内訳は足し算で合うように"
     );
     // 絞り込み（関東）でも、合計と内訳が合う
     const kanto = filterSeichiEntries(index, { ...DEFAULT_SEICHI_FILTERS, region: "関東" });
@@ -388,19 +389,22 @@ async function runSpotPhotoTests() {
   const screen = setupSeichiScreenForTest();
   const { main, spotBox } = screen;
   const usjCard = () => main.querySelector('#seichi-results .seichi-card[data-spot-id="universal-studios-japan"]');
+  // 【v440 R-18】USJ の SNS の登場（齋藤樹愛羅のユニハロ）は私的な旅行として外した。SNS の投稿を選んだときの確かめは、
+  //   同じく SNS と公式の動画の両方がある群馬サファリパーク（大谷映美里 Instagram／公式の動画）で行う
+  const snsCard = () => main.querySelector('#seichi-results .seichi-card[data-spot-id="gunma-safari-park"]');
   try {
-    // 本人のスクリーンショット 7abfefd3：Instagram の投稿（初めてのユニハロ）を選ぶと、USJ のカードに別の動画のサムネイルが出ていた
+    // 本人のスクリーンショット 7abfefd3：Instagram の投稿を選ぶと、カードに別の動画のサムネイルが出ていた（当時は USJ。v440 R-18 で群馬サファリパークに置き換え）
     // （場所の写真が無いときの②③の決まりを確かめるため、ここでは場所の写真を空にする。本物の写真があるときは下で確かめる）
     setSpotPhotosForTest([]);
-    const insta = SEICHI_APPEARANCES.find((item) => item.appearanceId === "universal-studios-japan--saito-insta-2026");
+    const insta = SEICHI_APPEARANCES.find((item) => item.appearanceId === "gunma-safari-park--otani-insta-2026");
     openSeichi({ returnScreen: "start" });
-    assertEqual(openWorkFromShelves(main, workKeyOf(insta)), true, "MV・作品から探す → SNS の投稿（齋藤樹愛羅 Instagram）を選ぶ");
+    assertEqual(openWorkFromShelves(main, workKeyOf(insta)), true, "MV・作品から探す → SNS の投稿（大谷映美里 Instagram）を選ぶ");
     assertEqual(
-      [getSeichiUiStateForTest().view, Boolean(usjCard()), Boolean(usjCard()?.querySelector(".seichi-card-visual .seichi-thumb")), Boolean(usjCard()?.querySelector(".seichi-card-visual .seichi-art"))],
+      [getSeichiUiStateForTest().view, Boolean(snsCard()), Boolean(snsCard()?.querySelector(".seichi-card-visual .seichi-thumb")), Boolean(snsCard()?.querySelector(".seichi-card-visual .seichi-art"))],
       ["work", true, false, true],
-      "SNS の投稿を選んだとき：USJ のカードに別の動画（ユニ春ライブ2024）のサムネイルを出さない（場所の種類の絵）"
+      "SNS の投稿を選んだとき：カードに別の動画（同じ場所の YouTube）のサムネイルを出さない（場所の種類の絵）"
     );
-    assertEqual(usjCard()?.querySelector(".seichi-card-works")?.textContent.includes("初めてのユニハロ"), true, "カードの作品の行は、選んだ作品");
+    assertEqual(snsCard()?.querySelector(".seichi-card-works")?.textContent.includes("大谷映美里 Instagram"), true, "カードの作品の行は、選んだ作品");
     // 動画の作品（ユニ春ライブ2024）を選んだときは、その作品の動画のサムネイル
     const unihaaru = SEICHI_APPEARANCES.find((item) => item.appearanceId === "universal-studios-japan--unihaaru-live-2024");
     openSeichi({ returnScreen: "start" });
@@ -411,15 +415,15 @@ async function runSpotPhotoTests() {
     const videoVisual = showAllUntil(main, "universal-studios-japan")?.querySelector('[data-visual="video-thumb"]');
     assertEqual([Boolean(videoVisual), videoVisual?.title.includes("この場所が写っている写真ではありません"), main.querySelector(".seichi-visual-note")?.textContent.includes("「動画」＝関係する公式の動画のサムネイル")], [true, true, true], "作品を選んでいない一覧：動画のサムネイル（「動画」の札・説明）");
 
-    // 本物のデータ（調査の下書き）：USJ には場所の写真がある → SNS の投稿を選んでも、出るのは場所の写真（別の動画のサムネイルではない）
+    // 本物のデータ（調査の下書き）：群馬サファリパークには場所の写真がある → SNS の投稿を選んでも、出るのは場所の写真（別の動画のサムネイルではない）
     setSpotPhotosForTest(null);
-    if (spotPhotoOf("universal-studios-japan")) {
+    if (spotPhotoOf("gunma-safari-park")) {
       openSeichi({ returnScreen: "start" });
       openWorkFromShelves(main, workKeyOf(insta));
-      assertEqual([Boolean(usjCard()?.querySelector('[data-visual="spot-photo"]')), Boolean(usjCard()?.querySelector(".seichi-thumb"))], [true, false], "本物のデータ：SNS の投稿を選んだ USJ のカードは場所の写真（動画のサムネイルを出さない）");
+      assertEqual([Boolean(snsCard()?.querySelector('[data-visual="spot-photo"]')), Boolean(snsCard()?.querySelector(".seichi-thumb"))], [true, false], "本物のデータ：SNS の投稿を選んだカードは場所の写真（動画のサムネイルを出さない）");
     }
     // 仮の写真データ：カード・詳細・地図のプレビューに場所の写真（①が②より先）
-    setSpotPhotosForTest([testSpotPhoto("universal-studios-japan"), testSpotPhoto("makuhari-event-hall", { license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", changes: "" })]);
+    setSpotPhotosForTest([testSpotPhoto("universal-studios-japan"), testSpotPhoto("gunma-safari-park"), testSpotPhoto("makuhari-event-hall", { license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", changes: "" })]);
     assertEqual([Boolean(spotPhotoOf("universal-studios-japan")), spotPhotoOf("tokyo-dome")], [true, null], "仮のデータに差し替え");
     openSeichi({ returnScreen: "start" });
     const photoImg = showAllUntil(main, "universal-studios-japan")?.querySelector('.seichi-card-visual [data-visual="spot-photo"] img');
@@ -432,9 +436,9 @@ async function runSpotPhotoTests() {
     // 作品（SNS の投稿）を選んでいても、場所の写真は出す（場所そのものの写真なので、作品の画像には見えない）
     openSeichi({ returnScreen: "start" });
     openWorkFromShelves(main, workKeyOf(insta));
-    assertEqual(Boolean(usjCard()?.querySelector('[data-visual="spot-photo"]')), true, "SNS の投稿を選んでいても、場所の写真は出す");
+    assertEqual(Boolean(snsCard()?.querySelector('[data-visual="spot-photo"]')), true, "SNS の投稿を選んでいても、場所の写真は出す");
     // 詳細：大きな写真と出典（作者・ライセンス・元のページ・改変）
-    usjCard().querySelector(".seichi-card-open").click();
+    snsCard().querySelector(".seichi-card-open").click();
     const credit = spotBox.querySelector("#seichi-spot-photo-credit");
     assertEqual(
       [

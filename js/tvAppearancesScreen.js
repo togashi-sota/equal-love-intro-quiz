@@ -15,6 +15,7 @@ import {
   filterTvAppearances,
   groupTvAppearancesByYear,
 } from "./tvAppearanceModel.js";
+import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
 
 const PAGE_SIZE = 20;
 
@@ -116,7 +117,7 @@ function renderList() {
   countElement.textContent = `${filtered.length}件（全${records.length}件${hiddenNote}）${filtered.length > state.shown ? `のうち新しい${state.shown}件を表示` : ""}`;
   listElement.innerHTML = "";
   moreButton.hidden = filtered.length <= state.shown;
-  moreButton.textContent = `もっと見る（あと${Math.max(0, filtered.length - state.shown)}件）`;
+  moreButton.textContent = moreLabel(filtered.length - state.shown);
   if (!filtered.length) {
     listElement.appendChild(el("p", "tv-note", "見つかりませんでした。番組名・曲名・年（例：2021）・メンバー名で探せます。"));
     return;

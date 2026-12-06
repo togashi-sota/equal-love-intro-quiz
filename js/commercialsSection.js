@@ -4,6 +4,7 @@
 // ＝LOVEについてはドラマ・舞台・アニメ主題歌と同じカード（.sister-group-card）で見た目を揃えている。
 import { COMMERCIALS, GROUP_PARTICIPATION } from "./data/commercials.js";
 import { MEMBERS } from "./data/members.js";
+import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
 
 // 最初に見せる件数（STAGE／VOICE と同じ5件）。超えた分は「もっと見る」で開く。
 export const COMMERCIAL_INITIAL_VISIBLE_COUNT = 5;
@@ -110,7 +111,7 @@ function buildMoreToggle(hiddenItems, buttonClassName) {
   button.className = buttonClassName;
   const update = (expanded) => {
     button.setAttribute("aria-expanded", String(expanded));
-    button.textContent = expanded ? "たたむ" : `もっと見る（残り${hiddenItems.length}件）`;
+    button.textContent = expanded ? "たたむ" : moreLabel(hiddenItems.length);
     hiddenItems.forEach((item) => {
       item.hidden = !expanded;
     });

@@ -104,7 +104,7 @@ import { SEICHI_RECREATE_TIPS } from "./seichiOverlayCamera.js";
 import { recreateGuideBox, recreateTipsBox } from "./seichiRecreateHelp.js";
 import { buildMvCatalog, filterMvCatalog, workLocationSpotIds, locationStateText, MV_STATUS_FILTERS, MV_WORK_TYPE_FILTERS } from "./seichiMvCatalog.js";
 import { iconSvg, artElement, artOfCategory, artOfKind, categoryArt, videoThumbElement } from "./seichiArt.js";
-import { captureScrollAnchor, restoreScrollAnchor } from "./scrollKeep.js";
+import { captureScrollAnchor, restoreScrollAnchor, holdScrollPosition, releaseScrollHold } from "./scrollKeep.js";
 import { spotPhotoOf, spotPhotoAltOf, spotPhotoElement, spotPhotoCreditElement, spotPhotoCreditText } from "./seichiPlacePhoto.js";
 // 【v438 CONTRACTS E】確かさ（撮影協力・取材記事など）・日付の精度・場所の今の状態・写真の時期の札の文字
 import { evidenceLabel, isUncertainFilming, appearanceDateText, facilityBadgeText, facilityStateInfo, photoEraBadge } from "./seichiEvidenceView.js";
@@ -117,6 +117,7 @@ import { buildSeichiCandidate, buildCandidateFile, candidateFileName, loadCandid
 // 【2026-12-05 v438】自分だけの記録（写真だけの記録・自分だけの聖地）：マイ巡礼の「思い出の記録」と、ふり返りの「日付・写真」
 import { getSharedPersonalStore } from "./seichiPersonalStore.js";
 import { buildPersonalSection, drawDayTimeline } from "./seichiPersonalSection.js";
+import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
 
 // seichiPhoto（写真再現・巡礼アルバム・バックアップ。js/seichiPhotoScreen.js）もモードの中（出入りで現在地を忘れない）
 const SEICHI_SCREENS = new Set(["seichi", "seichiSpot", "seichiRoute", "seichiPhoto"]);
@@ -150,6 +151,85 @@ function h(tag, props = {}, ...children) {
   return element;
 }
 
+// 【v440 R-08】施設名を「語のまとまり」で折る：前は名前のどこでも折れて「マツダスタ／ジアム」「耕三寺博／物館」になっていた。
+// Intl.Segmenter（日本語の単語）で切れ目を探し、まとまりごとに折らない箱（white-space: nowrap の span）に入れ、間に <wbr>（ここで折ってよい印）を入れる。
+// word-break: keep-all は使わない（WebKit〈Windows 版〉のエミュレーションで、かっこの後ろで折れたうえに同じ字が2行に描かれた）。
+// 長いまとまり（PHRASE_MAX_CHARS 字より長い）は箱に入れず、今までどおり中でも折れるようにする（画面からはみ出さないように）。
+// 1字だけのまとまり（「市」「寺」「ダ」）・閉じかっこ・長音の前、開きかっこの後ろでは折らない（「広島／市」「（／」にしない）。
+// Segmenter の無い古い端末では、今までどおりの文字（どこでも折れる）を返す
+const PHRASE_NO_BREAK_BEFORE = /^[）」』】〕\)\]、。，．・ーァィゥェォッャュョヮヵヶぁぃぅぇぉっゃゅょゎ々〜～]/;
+const PHRASE_NO_BREAK_AFTER = /[（「『【〔\(\[]$/;
+const PHRASE_MAX_CHARS = 12;
+let phraseSegmenter;
+export function phraseParts(text) {
+  const value = String(text ?? "");
+  if (phraseSegmenter === undefined) {
+    try {
+      phraseSegmenter = typeof Intl !== "undefined" && Intl.Segmenter ? new Intl.Segmenter("ja", { granularity: "word" }) : null;
+    } catch {
+      phraseSegmenter = null;
+    }
+  }
+  if (!phraseSegmenter || !value) return null;
+  const segments = [...phraseSegmenter.segment(value)].map((item) => item.segment);
+  const parts = [];
+  let chunk = "";
+  segments.forEach((segment, index) => {
+    const previous = segments[index - 1];
+    const breakHere =
+      index > 0 &&
+      // 1字だけのまとまり（「お」好み村・「し」まなみ）は、後ろに付ける
+      [...chunk.trim()].length > 1 &&
+      segment.trim() !== "" &&
+      // 空白の後ろは折ってよい（「MAZDA Zoom-Zoom ／スタジアム広島」）。空白の後ろなら1字のまとまりでも区切る
+      (previous.trim() === "" || [...segment].length > 1) &&
+      !PHRASE_NO_BREAK_BEFORE.test(segment) &&
+      !PHRASE_NO_BREAK_AFTER.test(previous) &&
+      // 英字・数字の語の中（「Zoom-Zoom」「books&café」）では折らない（英字は空白で折れる）
+      !(/[\p{Script=Latin}\d&'’.\-]$/u.test(previous) && /^[\p{Script=Latin}\d]/u.test(segment));
+    const opening = index > 0 && /^[（「『【〔\(]/.test(segment) && !PHRASE_NO_BREAK_AFTER.test(previous);
+    if ((breakHere || opening) && chunk) {
+      parts.push(chunk);
+      chunk = "";
+    }
+    chunk += segment;
+  });
+  if (chunk) parts.push(chunk);
+  // かっこの中が短いとき（PHRASE_MAX_CHARS 字まで）は、かっこごと1つのまとまりにする（「（マツダ／スタジアム）」にしない）
+  const merged = [];
+  for (let index = 0; index < parts.length; index += 1) {
+    const part = parts[index];
+    if (/^[（「『【〔\(]/.test(part) && !/[）」』】〕\)]$/.test(part)) {
+      const end = parts.findIndex((item, at) => at > index && /[）」』】〕\)]$/.test(item));
+      const group = end > index ? parts.slice(index, end + 1).join("") : "";
+      if (group && [...group].length <= PHRASE_MAX_CHARS) {
+        merged.push(group);
+        index = end;
+        continue;
+      }
+    }
+    merged.push(part);
+  }
+  return merged;
+}
+function phrased(tag, className, text) {
+  const parts = phraseParts(text);
+  if (!parts) return h(tag, { class: className, text });
+  const element = h(tag, { class: `${className} is-phrased` });
+  parts.forEach((part, index) => {
+    if (index > 0) element.append(document.createElement("wbr"));
+    element.append([...part].length <= PHRASE_MAX_CHARS ? h("span", { class: "seichi-nobreak", text: part }) : document.createTextNode(part));
+  });
+  return element;
+}
+
+// いちばん上から見せる（新しい一覧・新しい基準の近くの聖地など、上から出すのが自然なとき）。
+// 【v440 R-04】詳細から戻った直後の位置の見張り（holdScrollPosition）は、ここで外す（わざと上へ移すのを戻さない）
+function scrollToTopNow() {
+  releaseScrollHold();
+  window.scrollTo(0, 0);
+}
+
 // 子どもを足す（null・false は飛ばす。条件つきの部品をそのまま渡せるように）
 function put(parent, ...children) {
   children.flat(Infinity).forEach((child) => {
@@ -167,7 +247,7 @@ function put(parent, ...children) {
 function moreButton({ id, className = "seichi-button seichi-button--ghost seichi-results-more", items, shown, pageSize, unit, renderItem, onShown, insert = null, label = null, sound = false }) {
   if (items.length <= shown) return null;
   let count = shown;
-  const text = (n) => (label ? label(items.length - n) : `もっと見る（あと ${items.length - n}${unit}）`);
+  const text = (n) => (label ? label(items.length - n) : moreLabel(items.length - n, unit));
   const button = h("button", { class: className, type: "button", id, text: text(count) });
   button.addEventListener("click", () => {
     if (sound) ui.callbacks.playClickSound?.();
@@ -248,6 +328,10 @@ const ui = {
   mv: { query: "", status: "all", type: "all", order: "release", shown: 8 }, // MV 図鑑の検索・絞り込み（戻っても保つ）
   mvWorkId: null,
   mvSongId: null, // 【v3】MV（曲）のシーン一覧で見ている曲
+  // 【v440 R-05】曲のシーン一覧をどこから開いたか（"works"＝MV 図鑑の一覧から／"mvWork"＝作品のページから）。
+  //   ［戻る］は来た所へ戻す（前は一覧から開いても、開いていない作品のページへ行き、一覧へは［戻る］がもう1回要った）。
+  //   親の作品へは、画面の中の「〈【作品】…へ」で行ける
+  mvSongFrom: "mvWork",
   // 【v437 総点検】ほかの画面（質問AI の案内・最近追加された情報など）から開いた見え方（mvSong ／ mvWork ／ works ／ results）。
   // その見え方のまま［戻る］を押したら、モードの中を1つずつ上がらずに1回で元の画面へ（openSpotFromOutside と同じ）。見え方が変わったら忘れる
   outsideView: null,
@@ -363,6 +447,17 @@ export function initSeichiScreen(elements, callbacks) {
   elements.spotBackButton?.addEventListener("click", () => {
     callbacks.playBackSound?.();
     callbacks.navigate(ui.spotReturnScreen);
+    // 【v440 R-04】一覧へ戻った直後の短い間、戻した位置を見張る（js/scrollKeep.js の holdScrollPosition の説明）
+    if (ui.spotReturnScreen === "seichi" && document.body.dataset.screen === "seichi") {
+      const { tab, view } = ui;
+      holdScrollPosition(window.scrollY, {
+        shouldHold: () => document.body.dataset.screen === "seichi" && ui.tab === tab && ui.view === view,
+        onRestore: ({ from, to }) => {
+          ui.scrollHoldRestores = (ui.scrollHoldRestores ?? 0) + 1;
+          console.info(`[聖地巡礼] 詳細から戻った直後に位置が変わったので戻しました（${Math.round(from)} → ${Math.round(to)}）`);
+        },
+      });
+    }
   });
   // 【v439】アプリに戻ってきたとき、近くの聖地の一覧を見ていたら、現在地が変わったかをそっと確かめる（recheckNearQuietly の説明）
   if (!nearVisibilityListening && typeof document !== "undefined") {
@@ -522,7 +617,7 @@ export function openSeichi({ returnScreen = "start", tab = null, view = null, re
     else ui.outsideTab = ui.tab;
   }
   ui.callbacks.navigate("seichi");
-  window.scrollTo(0, 0);
+  scrollToTopNow();
   renderMain();
   if (openNear && !ui.near.base) startNearLocate();
   // 初めて開いたときだけ、使い方の図を出す（テストでは callbacks.guideEnabled: false で出さない）
@@ -548,7 +643,7 @@ export function openSeichiShared(shared, { returnScreen = "start" } = {}) {
   ui.route = { mode: "shared", routeId: null, name: "", spotIds: shared.spotIds, sharedType: shared.type, unknownCount: shared.unknownCount };
   renderMain();
   ui.callbacks.navigate("seichiRoute");
-  window.scrollTo(0, 0);
+  scrollToTopNow();
   renderRoute();
   return true;
 }
@@ -799,7 +894,7 @@ function goUpInMain() {
     return true;
   }
   if (ui.view === "mvSong") {
-    setSearchView("mvWork", { restore: true });
+    setSearchView(ui.mvSongFrom === "works" ? "works" : "mvWork", { restore: true });
     return true;
   }
   if (ui.view === "work" || ui.view === "mvWork") {
@@ -947,7 +1042,7 @@ function buildSearchPanel(panel) {
           input.value = word;
           ui.view = "results";
           renderSearchBody();
-          window.scrollTo(0, 0);
+          scrollToTopNow();
         },
       }),
     );
@@ -1044,7 +1139,7 @@ function renderHubView(body) {
         ui.showAll = true;
         ui.view = "results";
         renderSearchBody();
-        window.scrollTo(0, 0);
+        scrollToTopNow();
       },
       { id: "seichi-show-all" },
     ),
@@ -1645,7 +1740,7 @@ async function startNearLocate() {
   }
   if (document.body.dataset.screen === "seichi" && ui.tab === "search" && ui.view === "near") {
     renderSearchBody();
-    window.scrollTo(0, 0);
+    scrollToTopNow();
   }
 }
 
@@ -1712,7 +1807,7 @@ function nearMovedBanner() {
         ui.origin = { lat: moved.lat, lng: moved.lng, accuracy: moved.accuracy };
         ui.near = { ...ui.near, base: hereBase(moved), moved: null, shown: NEAR_PAGE_SIZE, checkedAt: Date.now() };
         renderSearchBody();
-        window.scrollTo(0, 0);
+        scrollToTopNow();
       },
     }),
   );
@@ -1735,7 +1830,7 @@ function setNearBaseSpot(entry) {
   ui.nearLocateToken = (ui.nearLocateToken ?? 0) + 1; // 取りに行っている途中の現在地は使わない
   ui.near = { ...ui.near, base: { kind: "spot", lat: entry.spot.lat, lng: entry.spot.lng, label: entry.spot.name, spotId: entry.id }, status: "idle", message: "", shown: NEAR_PAGE_SIZE, chooserOpen: false, pickQuery: "", moved: null };
   renderSearchBody();
-  window.scrollTo(0, 0);
+  scrollToTopNow();
 }
 
 function nearActiveFilterCount() {
@@ -2031,7 +2126,7 @@ function openAreaResults({ region = "", prefecture = "", country = "", overseas 
   ui.resultsFrom = "areas";
   ui.resultsShown = RESULTS_PAGE_SIZE;
   renderSearchBody();
-  window.scrollTo(0, 0);
+  scrollToTopNow();
 }
 
 function renderAreasView(body) {
@@ -2557,7 +2652,7 @@ function sortedClusterEntries() {
 
 // まとまりの一覧（2026-12-04 v437 で作り直し）。
 // 前の作り：上限の高さ（60vh）のある flex の箱の中に最大30枚を入れ、カードが縮んで潰れていた（原因は NOTES の 1-2）。
-// 今の作り：入れ子のスクロールをやめ、ページのふつうの縦スクロールで見る。最初は12か所＋［もっと見る（残り N か所）］。
+// 今の作り：入れ子のスクロールをやめ、ページのふつうの縦スクロールで見る。最初は12か所＋［もっと見る（あと N か所）］。
 // 地図の数字（押した丸）と、一覧の数の意味をそろえて見せる（押すと地図は広がって丸が分かれるため、一覧は「押した丸の中の場所」だと書く）
 function mapClusterBox() {
   const entries = sortedClusterEntries();
@@ -2597,7 +2692,7 @@ function mapClusterBox() {
           items: entries,
           shown,
           pageSize: MAP_CLUSTER_PAGE_SIZE,
-          label: (left) => `もっと見る（残り ${left}か所）`,
+          label: (left) => moreLabel(left, "か所"),
           renderItem: (entry) => spotCard(entry, { compact: true }),
           onShown: (count) => { ui.mapClusterShown = count; note.refresh(); },
           insert: (button, added) => list.append(...added),
@@ -3175,7 +3270,9 @@ function mvLocationLink(row, location) {
     "button",
     { class: "seichi-mv-loc", type: "button", dataset: { spotId: location.spotId }, onclick: () => openSpot(location.spotId, { from: "seichi" }) },
     h("span", { class: "seichi-mv-loc-arrow", "aria-hidden": "true", text: "→" }),
-    h("span", { class: "seichi-mv-loc-name", text: location.entry.spot.name }),
+    phrased("span", "seichi-mv-loc-name", location.entry.spot.name),
+    // 【v440 R-08】名前と時刻の札の間で折れるように（前は時刻の札が名前の最後の数文字を連れて次の行へ行った）
+    location.entry.wideArea || location.timeLabel ? h("wbr") : null,
     // 【v437 海外】島・都市・国までしか分からない撮影地は「（国まで）」などと添える（施設まで分かっているように見せない）
     location.entry.wideArea ? h("small", { class: "seichi-mv-loc-level", text: `（${SEICHI_PLACE_LEVEL_LABELS[location.entry.spot.placeLevel] ?? "場所"}まで）` }) : null,
     location.timeLabel ? h("small", { class: "seichi-mv-loc-time", text: `（${row.video?.kind === "mv" ? "MV " : ""}${location.timeLabel} 付近）` }) : null,
@@ -3187,6 +3284,7 @@ function mvLocationLink(row, location) {
 
 function openMvSong(workId, songId) {
   ui.callbacks.playClickSound?.();
+  ui.mvSongFrom = ui.view === "works" ? "works" : "mvWork";
   ui.mvWorkId = workId;
   ui.mvSongId = songId;
   setSearchView("mvSong");
@@ -3786,7 +3884,7 @@ export function openSpot(spotId, { from = "seichi" } = {}) {
   ui.visitEditId = null;
   renderSpotDetail(spotId);
   ui.callbacks.navigate("seichiSpot");
-  window.scrollTo(0, 0);
+  scrollToTopNow();
   document.getElementById("seichi-spot-title")?.focus({ preventScroll: true });
   return true;
 }
@@ -3813,6 +3911,7 @@ export function openMvFromOutside({ songId = null, workId = null } = {}, { retur
   ui.mvWorkId = work.workId;
   if (songId && work.songs.some((row) => row.songId === songId)) {
     ui.mvSongId = songId;
+    ui.mvSongFrom = "mvWork";
     setSearchView("mvSong");
   } else setSearchView("mvWork");
   ui.outsideView = ui.view;
@@ -3841,7 +3940,7 @@ export function openSearchFromOutside({ query = "", area = "", memberId = "" } =
   ui.view = "results";
   ui.outsideView = "results";
   renderMain();
-  window.scrollTo(0, 0);
+  scrollToTopNow();
   return Boolean(filters.query || filters.prefecture || filters.region || filters.memberId || filters.scope !== "all");
 }
 
@@ -3902,12 +4001,20 @@ function appearanceCard(item) {
       videoUrl && linkText ? externalLink(videoUrl, linkText) : null,
       ...postLinks(posts),
     ),
+    noPostLinkNote(posts),
     item.sceneTitle ? h("p", { class: "seichi-appearance-scene-title", text: `場面：${item.sceneTitle}` }) : null,
     recreateButton(item),
     // 【v437 仕上げ】訪問をおすすめしない場所・広い範囲しか分からない場所には、撮り方の案内も出さない
     canRecreateAtSpot(ui.index.byId.get(item.spotId)?.spot) ? recreateGuideBox(item.recreate) : null,
     appearanceMore(item, { live, posts }),
   );
+}
+
+// 【v440 R-15】投稿の URL が無い（報道・取材の記事でだけ確かめた）とき：ボタンが無い理由を1行で（「投稿を見る」を探させない）
+function noPostLinkNote(posts) {
+  const missing = [...new Set(posts.filter((post) => !post.url && post.platform !== "blog").map((post) => SEICHI_POST_PLATFORM_LABELS[post.platform]).filter(Boolean))];
+  if (missing.length === 0) return null;
+  return h("p", { class: "seichi-note seichi-post-missing", text: `${missing.join("・")} の投稿のリンクはありません（下の「詳しく見る」の根拠の記事で確かめた内容です）。` });
 }
 
 // 【v440 SNS】投稿のリンク：［Instagram の投稿を見る］［X の投稿を見る］（外のサイト・新しいタブ。埋め込みはしない）。
@@ -4273,7 +4380,7 @@ export function renderSpotDetail(spotId) {
               ui.mapCluster = null;
               if (!currentResults().some((item) => item.id === spot.spotId)) resetFilters({ render: false });
               ui.callbacks.navigate("seichi");
-              window.scrollTo(0, 0);
+              scrollToTopNow();
               renderMain();
             },
           },
@@ -4590,7 +4697,7 @@ function openRouteEditor(routeId, { initialSpotIds = [] } = {}) {
     : { mode: "edit", routeId: null, name: "", spotIds: initialSpotIds.filter((id) => ui.index.byId.has(id)), dirty: initialSpotIds.length > 0 };
   ui.routeMessage = "";
   ui.callbacks.navigate("seichiRoute");
-  window.scrollTo(0, 0);
+  scrollToTopNow();
   renderRoute();
 }
 
@@ -4855,6 +4962,13 @@ async function renderRouteMap(entries) {
 // 【v437】地図（Leaflet）を読み込まないテストで、数字のまとまりを押したときと同じ一覧を出す
 export function selectMapClusterForTest(spotIds, center = null) {
   selectMapCluster(spotIds, center);
+}
+
+// 【v440 uxfix-nav】テストだけ：前のテストが残した MV 図鑑の検索・表示数と、使い方の開いた印を初めの形に戻す
+// （全体のテストの順番によって［もっと見る］が無い・［戻る］が効かないことがあったため）
+export function resetMvBookForTest() {
+  ui.mv = { query: "", status: "all", type: "all", order: "release", shown: MV_PAGE_SIZE };
+  ui.guideOpen = false;
 }
 
 export function getSeichiUiStateForTest() {

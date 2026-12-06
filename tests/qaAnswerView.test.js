@@ -164,7 +164,7 @@ async function runScreenTests() {
     const songs = [...box.querySelectorAll(".qa-card .qa-details li:not(.qa-detail-heading)")];
     const firstList = box.querySelector(".qa-card > .qa-details");
     assertEqual([songs.length, firstList?.querySelectorAll("li:not(.qa-detail-heading)").length], [28, QA_VIEW_LIMITS.listVisible], "画面：セットリストは先頭の数曲を見せて、28曲すべてを画面に持つ");
-    assertEqual(box.querySelector(".qa-more summary")?.textContent, `すべて見る（あと${28 - QA_VIEW_LIMITS.listVisible}曲）`, "画面：［すべて見る（あとN曲）］");
+    assertEqual(box.querySelector(".qa-more summary")?.textContent, `すべて見る（あと ${28 - QA_VIEW_LIMITS.listVisible}曲）`, "画面：［すべて見る（あとN曲）］");
 
     await askQaForTest("今日の天気は？");
     assertEqual([Boolean(box.querySelector(".qa-evidence")), Boolean(box.querySelector(".qa-time"))], [false, true], "画面：根拠の無い答えには［根拠を見る］を出さない（かかった時間は小さく残す）");

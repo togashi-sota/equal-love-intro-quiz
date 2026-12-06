@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 471 件（youtube 99・live 90・mv 85・event 61・sns 34・tv 32・collab 30・magazine 21・exhibition 9・radio 7・ad 3）
+// 【件数】登場 448 件（youtube 99・live 90・mv 85・event 61・tv 32・collab 30・magazine 17・sns 15・exhibition 9・radio 7・ad 3）
+// 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 R-18 私的な場所の見直し（家族・宿泊・日常の行きつけ・私的な旅行・地元の生活圏））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 SNS：取材記事・取材レポートの登場の根拠の種類を interview に（撮影地にしない決まり））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 SNS・公式企画由来の場所（調査5担当＋検証役。判断と理由 C:/EqualLove-ai-lab/v440/sns/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・MV の撮影地 第6回（v438・mv6）：検証役が公式 MV と独立した参照で確かめた再生位置 3件・撮影ガイド 3件・撮影協力だけの場所の場面の書き方・荒川橋梁の架け替え工事（判断と理由 C:/EqualLove-ai-lab/v438/mv6verify/NOTES.md））。既存の spotId・appearanceId は変えていない。
@@ -331,39 +332,6 @@ export const SEICHI_APPEARANCES = [
     "evidenceKind": "official-statement"
   },
   {
-    "appearanceId": "spa-resort-hawaiians--morohashi-x-2018",
-    "spotId": "spa-resort-hawaiians",
-    "kind": "sns",
-    "title": "諸橋沙夏 公式X（元日にスパリゾートハワイアンズ）",
-    "date": "2018-01-01",
-    "songIds": [],
-    "memberIds": [
-      "morohashi-sana"
-    ],
-    "liveId": null,
-    "url": "https://twitter.com/morohashi_sana/status/947820453212471296",
-    "timeSeconds": null,
-    "scene": "元日に訪れ、フラダンス・タヒチアンダンスを習い始めたきっかけの場所だと紹介",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿で施設名を公表（X の公式の埋め込み用ページで投稿を確認）",
-    "post": {
-      "url": "https://twitter.com/morohashi_sana/status/947820453212471296",
-      "author": "諸橋沙夏 公式X",
-      "postedAt": "2018-01-01",
-      "platform": "x",
-      "accessible": true
-    },
-    "sources": [
-      {
-        "label": "諸橋沙夏 公式X（2018-01-01）",
-        "url": "https://twitter.com/morohashi_sana/status/947820453212471296"
-      }
-    ],
-    "sceneTitle": "元日にハワイアンズへ",
-    "evidenceKind": "member-post"
-  },
-  {
     "appearanceId": "latov-iwaki--morohashi-birthday-2026",
     "spotId": "latov-iwaki",
     "kind": "event",
@@ -673,39 +641,6 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "evidenceKind": "official-statement"
-  },
-  {
-    "appearanceId": "kinunoyu--noguchi-insta-2025",
-    "spotId": "kinunoyu",
-    "kind": "sns",
-    "title": "野口衣織 Instagram（茨城のきぬの湯）",
-    "date": "2025-12-13",
-    "songIds": [],
-    "memberIds": [
-      "noguchi-iori"
-    ],
-    "liveId": null,
-    "url": null,
-    "timeSeconds": null,
-    "scene": "温泉でくつろぐオフショットを投稿。施設名と、館内で見つけたおみやげのお菓子を紹介していた",
-    "shotHint": "館内着で撮った写真。館内は撮影できない場所があるので、外観や入口で記念撮影する",
-    "status": "confirmed",
-    "evidence": "本人が投稿で施設名を公表（モデルプレスの記事で確認。投稿そのものはログインが要るため開いていない）",
-    "post": {
-      "url": null,
-      "author": "野口衣織 公式Instagram",
-      "postedAt": "2025-12-13",
-      "platform": "instagram",
-      "accessible": false
-    },
-    "sources": [
-      {
-        "label": "モデルプレス（野口衣織の Instagram 投稿を紹介、2025-12-15）",
-        "url": "https://mdpr.jp/news/detail/4696490"
-      }
-    ],
-    "sceneTitle": "温泉でくつろぐオフショット",
-    "evidenceKind": "member-post"
   },
   {
     "appearanceId": "otajiri-coast--love",
@@ -1833,43 +1768,6 @@ export const SEICHI_APPEARANCES = [
     ],
     "sceneTitle": "誕生日にディズニーへ",
     "evidenceKind": "fan-research"
-  },
-  {
-    "appearanceId": "tokyo-disney-resort--takiwaki-insta-2026",
-    "spotId": "tokyo-disney-resort",
-    "kind": "sns",
-    "title": "瀧脇笙古 Instagram（ディズニーランド）",
-    "date": "2026-05-15",
-    "songIds": [],
-    "memberIds": [
-      "takiwaki-shoko"
-    ],
-    "liveId": null,
-    "url": null,
-    "timeSeconds": null,
-    "scene": "東京ディズニーランドで遊んだ写真を投稿",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿（モデルプレスの記事で確認。投稿は開いていない）",
-    "post": {
-      "url": null,
-      "author": "瀧脇笙古 公式Instagram",
-      "postedAt": "2026-05-15",
-      "platform": "instagram",
-      "accessible": false
-    },
-    "sources": [
-      {
-        "label": "モデルプレス（瀧脇笙古の Instagram 投稿を紹介、2026-05-16）",
-        "url": "https://mdpr.jp/news/detail/4782169"
-      },
-      {
-        "label": "スポーツ報知（Yahoo!ニュース。東京ディズニーランドと記載、5/16）",
-        "url": "https://news.yahoo.co.jp/articles/56fcdb473272ae0534438b954037b95543c2e553"
-      }
-    ],
-    "sceneTitle": "ディズニーランドの写真",
-    "evidenceKind": "member-post"
   },
   {
     "appearanceId": "tokyo-disney-resort--anmai-insta-2026",
@@ -5801,58 +5699,6 @@ export const SEICHI_APPEARANCES = [
     "evidenceKind": "official-statement"
   },
   {
-    "appearanceId": "hiroshima-hondori--yamamoto-suumo-2019",
-    "spotId": "hiroshima-hondori",
-    "kind": "magazine",
-    "title": "SUUMOタウン「私が育った街の魅力」山本杏奈インタビュー",
-    "date": "2019-01-24",
-    "songIds": [],
-    "memberIds": [
-      "yamamoto-anna"
-    ],
-    "liveId": null,
-    "url": "https://suumo.jp/town/entry/hiroshima-yamamotoanna/",
-    "timeSeconds": null,
-    "scene": "学生時代に路面電車で出かけた本通りの思い出を紹介",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人のインタビュー記事",
-    "sources": [
-      {
-        "label": "SUUMOタウン（山本杏奈インタビュー、2019-01-24）",
-        "url": "https://suumo.jp/town/entry/hiroshima-yamamotoanna/"
-      }
-    ],
-    "sceneTitle": "学生時代の本通りの思い出",
-    "evidenceKind": "interview"
-  },
-  {
-    "appearanceId": "mazda-stadium--yamamoto-suumo-2019",
-    "spotId": "mazda-stadium",
-    "kind": "magazine",
-    "title": "SUUMOタウン「私が育った街の魅力」山本杏奈インタビュー",
-    "date": "2019-01-24",
-    "songIds": [],
-    "memberIds": [
-      "yamamoto-anna"
-    ],
-    "liveId": null,
-    "url": "https://suumo.jp/town/entry/hiroshima-yamamotoanna/",
-    "timeSeconds": null,
-    "scene": "何度も観戦に通った球場として魅力を紹介",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人のインタビュー記事",
-    "sources": [
-      {
-        "label": "SUUMOタウン（山本杏奈インタビュー、2019-01-24）",
-        "url": "https://suumo.jp/town/entry/hiroshima-yamamotoanna/"
-      }
-    ],
-    "sceneTitle": "何度も通った球場",
-    "evidenceKind": "interview"
-  },
-  {
     "appearanceId": "mazda-stadium--okaeri-hanadayori",
     "spotId": "mazda-stadium",
     "kind": "mv",
@@ -9038,43 +8884,6 @@ export const SEICHI_APPEARANCES = [
     "evidenceKind": "member-post"
   },
   {
-    "appearanceId": "meiji-jingu-stadium--takiwaki-x-2026",
-    "spotId": "meiji-jingu-stadium",
-    "kind": "sns",
-    "title": "瀧脇笙古 公式X（神宮球場でヤクルト対 DeNA を観戦）",
-    "date": "2026-05-03",
-    "songIds": [],
-    "memberIds": [
-      "takiwaki-shoko"
-    ],
-    "liveId": null,
-    "url": null,
-    "timeSeconds": null,
-    "scene": "応援する横浜 DeNA ベイスターズの試合を神宮球場で観戦した",
-    "shotHint": null,
-    "status": "fan-probable",
-    "evidence": "報道（Full-Count・中日スポーツ）が本人の X の観戦報告を伝えている。投稿そのものは開けていない",
-    "sources": [
-      {
-        "label": "Full-Count（2026-05-04）",
-        "url": "https://full-count.jp/2026/05/04/post1955126/"
-      },
-      {
-        "label": "中日スポーツ（相川七瀬と神宮で観戦）",
-        "url": "https://www.chunichi.co.jp/article/1276852"
-      }
-    ],
-    "post": {
-      "url": null,
-      "author": "瀧脇笙古 公式X",
-      "postedAt": "2026-05-03",
-      "platform": "x",
-      "accessible": false
-    },
-    "sceneTitle": "神宮球場で野球観戦",
-    "evidenceKind": "fan-research"
-  },
-  {
     "appearanceId": "universal-studios-japan--unihalo-webcm-2026",
     "spotId": "universal-studios-japan",
     "kind": "ad",
@@ -9107,39 +8916,6 @@ export const SEICHI_APPEARANCES = [
     ],
     "sceneTitle": "ハロウィーンの Web CM",
     "evidenceKind": "official-statement"
-  },
-  {
-    "appearanceId": "universal-studios-japan--saito-insta-2026",
-    "spotId": "universal-studios-japan",
-    "kind": "sns",
-    "title": "齋藤樹愛羅 Instagram（初めてのユニハロ）",
-    "date": "2026-11-04",
-    "songIds": [],
-    "memberIds": [
-      "saito-kiara"
-    ],
-    "liveId": null,
-    "url": null,
-    "timeSeconds": null,
-    "scene": "ハロウィーンの時期のパークを訪れ、ホラーのアトラクションに乗ったことを報告した投稿",
-    "shotHint": null,
-    "status": "fan-probable",
-    "evidence": "本人の Instagram（2026-11-04）の投稿をモデルプレスが施設名と一緒に報じている。投稿そのものは見つけられず開けていない（推定）",
-    "sources": [
-      {
-        "label": "モデルプレス（2026-11-06：齋藤樹愛羅の Instagram の投稿）",
-        "url": "https://mdpr.jp/news/detail/4871464"
-      }
-    ],
-    "post": {
-      "url": null,
-      "author": "齋藤樹愛羅 公式Instagram",
-      "postedAt": "2026-11-04",
-      "platform": "instagram",
-      "accessible": false
-    },
-    "sceneTitle": "ハロウィーンのパーク",
-    "evidenceKind": "fan-research"
   },
   {
     "appearanceId": "miyajima-itsukushima--tabiran-tv-10",
@@ -9640,138 +9416,6 @@ export const SEICHI_APPEARANCES = [
     ],
     "sceneTitle": "夏祭りのステージ",
     "evidenceKind": "official-statement"
-  },
-  {
-    "appearanceId": "hiroshima-gokoku-jinja--yamamoto-x-2023",
-    "spotId": "hiroshima-gokoku-jinja",
-    "kind": "sns",
-    "title": "山本杏奈 公式X（広島の護国神社に初詣）",
-    "date": "2023-01-02",
-    "songIds": [],
-    "memberIds": [
-      "yamamoto-anna"
-    ],
-    "liveId": null,
-    "url": "https://x.com/yamamoto_anna_/status/1609838344942555136",
-    "timeSeconds": null,
-    "scene": "＝LOVE のスタジャンを着て初詣をした投稿",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿の本文に施設名（埋め込み用の公開データで確認）",
-    "sources": [
-      {
-        "label": "山本杏奈 公式 X（2023-01-02）",
-        "url": "https://x.com/yamamoto_anna_/status/1609838344942555136"
-      }
-    ],
-    "post": {
-      "url": "https://x.com/yamamoto_anna_/status/1609838344942555136",
-      "author": "山本杏奈 公式X",
-      "postedAt": "2023-01-02",
-      "platform": "x",
-      "accessible": true
-    },
-    "sceneTitle": "初詣の投稿",
-    "evidenceKind": "member-post"
-  },
-  {
-    "appearanceId": "bihoku-kyuryo-park--yamamoto-x-2022",
-    "spotId": "bihoku-kyuryo-park",
-    "kind": "sns",
-    "title": "山本杏奈 公式X（#備北イルミ）",
-    "date": "2022-12-19",
-    "songIds": [],
-    "memberIds": [
-      "yamamoto-anna"
-    ],
-    "liveId": null,
-    "url": "https://x.com/yamamoto_anna_/status/1604775668600143872",
-    "timeSeconds": null,
-    "scene": "冬のイルミネーションを訪れた投稿",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿のハッシュタグ #備北イルミ（公園のイルミネーションの名前）",
-    "sources": [
-      {
-        "label": "山本杏奈 公式 X（2022-12-19）",
-        "url": "https://x.com/yamamoto_anna_/status/1604775668600143872"
-      }
-    ],
-    "post": {
-      "url": "https://x.com/yamamoto_anna_/status/1604775668600143872",
-      "author": "山本杏奈 公式X",
-      "postedAt": "2022-12-19",
-      "platform": "x",
-      "accessible": true
-    },
-    "sceneTitle": "冬のイルミネーション",
-    "evidenceKind": "member-post"
-  },
-  {
-    "appearanceId": "sumiyoshi-jinja-hakata--otoshima-x-2018",
-    "spotId": "sumiyoshi-jinja-hakata",
-    "kind": "sns",
-    "title": "音嶋莉沙 公式X（福岡の住吉神社）",
-    "date": "2018-01-02",
-    "songIds": [],
-    "memberIds": [
-      "otoshima-risa"
-    ],
-    "liveId": null,
-    "url": "https://x.com/otoshima_risa/status/948187795733884928",
-    "timeSeconds": null,
-    "scene": "芸能の神様の神社にお参りし、古代力士像に手を合わせたことを報告した投稿（訪れたのは前日）",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿の本文に施設名（埋め込み用の公開データで確認）。同じ神社の名前を本人の Instagram（2020・2023年）でも確認",
-    "sources": [
-      {
-        "label": "音嶋莉沙 公式 X（2018-01-02）",
-        "url": "https://x.com/otoshima_risa/status/948187795733884928"
-      }
-    ],
-    "post": {
-      "url": "https://x.com/otoshima_risa/status/948187795733884928",
-      "author": "音嶋莉沙 公式X",
-      "postedAt": "2018-01-02",
-      "platform": "x",
-      "accessible": true
-    },
-    "sceneTitle": "芸能の神様にお参り",
-    "evidenceKind": "member-post"
-  },
-  {
-    "appearanceId": "miyajima-itsukushima--yamamoto-x-2023",
-    "spotId": "miyajima-itsukushima",
-    "kind": "sns",
-    "title": "山本杏奈 公式X（宮島）",
-    "date": "2023-11-07",
-    "songIds": [],
-    "memberIds": [
-      "yamamoto-anna"
-    ],
-    "liveId": null,
-    "url": "https://x.com/yamamoto_anna_/status/1721838872584441960",
-    "timeSeconds": null,
-    "scene": "宮島を訪れたときの写真の投稿",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿の本文に「宮島」（埋め込み用の公開データで確認。写真・本文は写していない）",
-    "sources": [
-      {
-        "label": "山本杏奈 公式 X（2023-11-07）",
-        "url": "https://x.com/yamamoto_anna_/status/1721838872584441960"
-      }
-    ],
-    "post": {
-      "url": "https://x.com/yamamoto_anna_/status/1721838872584441960",
-      "author": "山本杏奈 公式X",
-      "postedAt": "2023-11-07",
-      "platform": "x",
-      "accessible": true
-    },
-    "sceneTitle": "宮島を訪れた投稿",
-    "evidenceKind": "member-post"
   },
   {
     "appearanceId": "edion-peace-wing-hiroshima--tabiran-tv-7",
@@ -12134,31 +11778,6 @@ export const SEICHI_APPEARANCES = [
     "evidenceKind": "interview"
   },
   {
-    "appearanceId": "pgm-golf-academy-ginza--otoshima-golf-2020",
-    "spotId": "pgm-golf-academy-ginza",
-    "kind": "magazine",
-    "title": "音嶋莉沙 ゴルフはじめました！ レッスン編",
-    "date": "2020-10-07",
-    "songIds": [],
-    "memberIds": [
-      "otoshima-risa"
-    ],
-    "liveId": null,
-    "url": "https://popnroll.tv/articles/11463",
-    "timeSeconds": null,
-    "scene": "Pop'n'Roll のゴルフ連載で、レッスンを受けた練習場所",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "連載記事に施設名",
-    "sources": [
-      {
-        "label": "Pop'n'Roll 連載「音嶋莉沙 ゴルフはじめました！」レッスン編（2020-10-07）",
-        "url": "https://popnroll.tv/articles/11463"
-      }
-    ],
-    "evidenceKind": "interview"
-  },
-  {
     "appearanceId": "first-airlines--kitto-kimida",
     "spotId": "first-airlines",
     "kind": "tv",
@@ -12207,32 +11826,6 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "evidenceKind": "official-statement"
-  },
-  {
-    "appearanceId": "toba-aquarium--noguchi-interview-2025",
-    "spotId": "toba-aquarium",
-    "kind": "magazine",
-    "title": "モデルプレス インタビュー（ラッコを見に）",
-    "date": "2025-06-06",
-    "songIds": [],
-    "memberIds": [
-      "noguchi-iori",
-      "oba-hana"
-    ],
-    "liveId": null,
-    "url": "https://mdpr.jp/interview/detail/4575749",
-    "timeSeconds": null,
-    "scene": "野口衣織が大場花菜とラッコを見に行ったと話した（行った日は不明）",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "インタビュー記事に施設名と同行者",
-    "sources": [
-      {
-        "label": "モデルプレス インタビュー（佐々木舞香・野口衣織、2025-06-06）",
-        "url": "https://mdpr.jp/interview/detail/4575749"
-      }
-    ],
-    "evidenceKind": "interview"
   },
   {
     "appearanceId": "onozaki-yacchaba-taira--hand-in-hand",
@@ -12480,256 +12073,6 @@ export const SEICHI_APPEARANCES = [
     ],
     "evidenceKind": "interview",
     "datePrecision": "month"
-  },
-  {
-    "appearanceId": "takarazuka-grand-theater--oba-blog-2020",
-    "spotId": "takarazuka-grand-theater",
-    "kind": "sns",
-    "title": "大場花菜 公式ブログ（ひとり宝塚観光）",
-    "date": "2020-01-13",
-    "songIds": [],
-    "memberIds": [
-      "oba-hana"
-    ],
-    "liveId": null,
-    "url": "https://ameblo.jp/equal-oba/entry-12566859213.html",
-    "timeSeconds": null,
-    "scene": "大劇場・宝塚歌劇の殿堂・グッズの店などを回ったと紹介",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人のブログで施設名を確認（日付はブログの表示から）",
-    "sources": [
-      {
-        "label": "大場花菜 公式ブログ（ameblo equal-oba）（2020-01-13）",
-        "url": "https://ameblo.jp/equal-oba/entry-12566859213.html"
-      },
-      {
-        "label": "大場花菜 公式ブログ（ameblo equal-oba）（2020-01-14）",
-        "url": "https://ameblo.jp/equal-oba/entry-12567101241.html"
-      }
-    ],
-    "evidenceKind": "member-post",
-    "post": {
-      "url": "https://ameblo.jp/equal-oba/entry-12566859213.html",
-      "author": "大場花菜 公式ブログ",
-      "postedAt": "2020-01-13",
-      "platform": "blog",
-      "accessible": true
-    },
-    "posts": [
-      {
-        "url": "https://ameblo.jp/equal-oba/entry-12567101241.html",
-        "author": "大場花菜 公式ブログ",
-        "postedAt": "2020-01-14",
-        "platform": "blog",
-        "accessible": true
-      }
-    ]
-  },
-  {
-    "appearanceId": "canal-city-hakata--otoshima-insta-2018",
-    "spotId": "canal-city-hakata",
-    "kind": "sns",
-    "title": "音嶋莉沙 Instagram（キャナルシティ博多）",
-    "date": "2018-12-25",
-    "songIds": [],
-    "memberIds": [
-      "otoshima-risa"
-    ],
-    "liveId": null,
-    "url": "https://www.instagram.com/p/Brz_RW1B97V/",
-    "timeSeconds": null,
-    "scene": "年末に2回、場所の名前を出して投稿（12月25日・31日）",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿で場所の名前を確認",
-    "sources": [
-      {
-        "label": "音嶋莉沙 公式Instagram（2018-12-25）",
-        "url": "https://www.instagram.com/p/Brz_RW1B97V/"
-      },
-      {
-        "label": "音嶋莉沙 公式Instagram（2018-12-31）",
-        "url": "https://www.instagram.com/p/BsDHf1ohQ1Z/"
-      }
-    ],
-    "evidenceKind": "member-post",
-    "post": {
-      "url": "https://www.instagram.com/p/Brz_RW1B97V/",
-      "author": "音嶋莉沙 公式Instagram",
-      "postedAt": "2018-12-25",
-      "platform": "instagram",
-      "accessible": true
-    },
-    "posts": [
-      {
-        "url": "https://www.instagram.com/p/BsDHf1ohQ1Z/",
-        "author": "音嶋莉沙 公式Instagram",
-        "postedAt": "2018-12-31",
-        "platform": "instagram",
-        "accessible": true
-      }
-    ]
-  },
-  {
-    "appearanceId": "dazaifu-tenmangu--otoshima-insta-2018",
-    "spotId": "dazaifu-tenmangu",
-    "kind": "sns",
-    "title": "音嶋莉沙 Instagram（太宰府天満宮）",
-    "date": "2018-11-13",
-    "songIds": [],
-    "memberIds": [
-      "otoshima-risa"
-    ],
-    "liveId": null,
-    "url": "https://www.instagram.com/p/BqH-udGBpxc/",
-    "timeSeconds": null,
-    "scene": "太宰府天満宮の名前を出して投稿した",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿の文とタグで確認",
-    "sources": [
-      {
-        "label": "音嶋莉沙 公式Instagram（2018-11-13）",
-        "url": "https://www.instagram.com/p/BqH-udGBpxc/"
-      }
-    ],
-    "evidenceKind": "member-post",
-    "post": {
-      "url": "https://www.instagram.com/p/BqH-udGBpxc/",
-      "author": "音嶋莉沙 公式Instagram",
-      "postedAt": "2018-11-13",
-      "platform": "instagram",
-      "accessible": true
-    }
-  },
-  {
-    "appearanceId": "dazaifu-tenmangu--otoshima-insta-2022",
-    "spotId": "dazaifu-tenmangu",
-    "kind": "sns",
-    "title": "音嶋莉沙 Instagram（太宰府天満宮）",
-    "date": "2022-03-07",
-    "songIds": [],
-    "memberIds": [
-      "otoshima-risa"
-    ],
-    "liveId": null,
-    "url": "https://www.instagram.com/p/CazSBG5vxXb/",
-    "timeSeconds": null,
-    "scene": "場所の名前を付けて投稿した",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿の場所の名前で確認",
-    "sources": [
-      {
-        "label": "音嶋莉沙 公式Instagram（2022-03-07）",
-        "url": "https://www.instagram.com/p/CazSBG5vxXb/"
-      }
-    ],
-    "evidenceKind": "member-post",
-    "post": {
-      "url": "https://www.instagram.com/p/CazSBG5vxXb/",
-      "author": "音嶋莉沙 公式Instagram",
-      "postedAt": "2022-03-07",
-      "platform": "instagram",
-      "accessible": true
-    }
-  },
-  {
-    "appearanceId": "dazaifu-tenmangu--otoshima-insta-2025",
-    "spotId": "dazaifu-tenmangu",
-    "kind": "sns",
-    "title": "音嶋莉沙 Instagram（太宰府と筥崎宮）",
-    "date": "2025-01-06",
-    "songIds": [],
-    "memberIds": [
-      "otoshima-risa"
-    ],
-    "liveId": null,
-    "url": "https://www.instagram.com/p/DEfI0RAPOFN/",
-    "timeSeconds": null,
-    "scene": "本文で太宰府に触れた投稿（場所の名前は筥崎宮）",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿の文で確認",
-    "sources": [
-      {
-        "label": "音嶋莉沙 公式Instagram（2025-01-06）",
-        "url": "https://www.instagram.com/p/DEfI0RAPOFN/"
-      }
-    ],
-    "evidenceKind": "member-post",
-    "post": {
-      "url": "https://www.instagram.com/p/DEfI0RAPOFN/",
-      "author": "音嶋莉沙 公式Instagram",
-      "postedAt": "2025-01-06",
-      "platform": "instagram",
-      "accessible": true
-    }
-  },
-  {
-    "appearanceId": "hakozakigu--otoshima-insta-2025",
-    "spotId": "hakozakigu",
-    "kind": "sns",
-    "title": "音嶋莉沙 Instagram（筥崎宮）",
-    "date": "2025-01-06",
-    "songIds": [],
-    "memberIds": [
-      "otoshima-risa"
-    ],
-    "liveId": null,
-    "url": "https://www.instagram.com/p/DEfI0RAPOFN/",
-    "timeSeconds": null,
-    "scene": "筥崎宮の場所の名前を付けて投稿した",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿の場所の名前で確認",
-    "sources": [
-      {
-        "label": "音嶋莉沙 公式Instagram（2025-01-06）",
-        "url": "https://www.instagram.com/p/DEfI0RAPOFN/"
-      }
-    ],
-    "evidenceKind": "member-post",
-    "post": {
-      "url": "https://www.instagram.com/p/DEfI0RAPOFN/",
-      "author": "音嶋莉沙 公式Instagram",
-      "postedAt": "2025-01-06",
-      "platform": "instagram",
-      "accessible": true
-    }
-  },
-  {
-    "appearanceId": "sera-kogen-farm--yamamoto-insta-2022",
-    "spotId": "sera-kogen-farm",
-    "kind": "sns",
-    "title": "山本杏奈 Instagram（世羅高原農場）",
-    "date": "2022-08-16",
-    "songIds": [],
-    "memberIds": [
-      "yamamoto-anna"
-    ],
-    "liveId": null,
-    "url": "https://www.instagram.com/p/ChUfx0ZPtct/",
-    "timeSeconds": null,
-    "scene": "広島の花畑として場所の名前を付けて紹介（少し前の写真と書いている）",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿の文で確認",
-    "sources": [
-      {
-        "label": "山本杏奈 公式Instagram（2022-08-16）",
-        "url": "https://www.instagram.com/p/ChUfx0ZPtct/"
-      }
-    ],
-    "evidenceKind": "member-post",
-    "post": {
-      "url": "https://www.instagram.com/p/ChUfx0ZPtct/",
-      "author": "山本杏奈 公式Instagram",
-      "postedAt": "2022-08-16",
-      "platform": "instagram",
-      "accessible": true
-    }
   },
   {
     "appearanceId": "laqua-tokyo-dome-city--release-event-2017",
@@ -12980,105 +12323,6 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "evidenceKind": "official-statement"
-  },
-  {
-    "appearanceId": "sumiyoshi-jinja-hakata--otoshima-insta-2020",
-    "spotId": "sumiyoshi-jinja-hakata",
-    "kind": "sns",
-    "title": "音嶋莉沙 Instagram（住吉神社）",
-    "date": "2020-01-03",
-    "songIds": [],
-    "memberIds": [
-      "otoshima-risa"
-    ],
-    "liveId": null,
-    "url": "https://www.instagram.com/p/B63AZMKpBzX/",
-    "timeSeconds": null,
-    "scene": "住吉神社の場所の名前を付けて投稿した",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿の場所の名前で確認",
-    "sources": [
-      {
-        "label": "音嶋莉沙 公式Instagram（2020-01-03）",
-        "url": "https://www.instagram.com/p/B63AZMKpBzX/"
-      }
-    ],
-    "evidenceKind": "member-post",
-    "post": {
-      "url": "https://www.instagram.com/p/B63AZMKpBzX/",
-      "author": "音嶋莉沙 公式Instagram",
-      "postedAt": "2020-01-03",
-      "platform": "instagram",
-      "accessible": true
-    }
-  },
-  {
-    "appearanceId": "sumiyoshi-jinja-hakata--otoshima-insta-2023",
-    "spotId": "sumiyoshi-jinja-hakata",
-    "kind": "sns",
-    "title": "音嶋莉沙 Instagram（住吉神社）",
-    "date": "2023-01-05",
-    "songIds": [],
-    "memberIds": [
-      "otoshima-risa"
-    ],
-    "liveId": null,
-    "url": "https://www.instagram.com/p/CnCNL2Sv94q/",
-    "timeSeconds": null,
-    "scene": "住吉神社の場所の名前を付けて投稿した",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿の場所の名前で確認",
-    "sources": [
-      {
-        "label": "音嶋莉沙 公式Instagram（2023-01-05）",
-        "url": "https://www.instagram.com/p/CnCNL2Sv94q/"
-      }
-    ],
-    "evidenceKind": "member-post",
-    "post": {
-      "url": "https://www.instagram.com/p/CnCNL2Sv94q/",
-      "author": "音嶋莉沙 公式Instagram",
-      "postedAt": "2023-01-05",
-      "platform": "instagram",
-      "accessible": true
-    }
-  },
-  {
-    "appearanceId": "universal-studios-japan--morohashi-x-2025",
-    "spotId": "universal-studios-japan",
-    "kind": "sns",
-    "title": "諸橋沙夏 公式X（4人でユニバ）",
-    "date": "2025-11-17",
-    "songIds": [],
-    "memberIds": [
-      "morohashi-sana",
-      "sasaki-maika",
-      "saito-kiara",
-      "yamamoto-anna"
-    ],
-    "liveId": null,
-    "url": null,
-    "timeSeconds": null,
-    "scene": "佐々木舞香・齋藤樹愛羅・山本杏奈とユニバへ行ったと投稿",
-    "shotHint": null,
-    "status": "confirmed",
-    "evidence": "本人の投稿（モデルプレスの記事で確認。投稿は開いていない）",
-    "sources": [
-      {
-        "label": "モデルプレス（諸橋沙夏の X の投稿を紹介、2025-11-18）",
-        "url": "https://mdpr.jp/news/detail/4681894"
-      }
-    ],
-    "evidenceKind": "member-post",
-    "post": {
-      "url": null,
-      "author": "諸橋沙夏 公式X",
-      "postedAt": "2025-11-17",
-      "platform": "x",
-      "accessible": false
-    }
   },
   {
     "appearanceId": "tokyo-disney-resort--morohashi-insta-2025",

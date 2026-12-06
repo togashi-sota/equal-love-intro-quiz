@@ -79,3 +79,53 @@ export function keepScrollAnchor(root, redraw, options) {
   restoreScrollAnchor(snapshot);
   return result;
 }
+
+// 【v440 R-04】詳細から［戻る］で一覧へ戻った直後、少しの間だけ「戻した位置」を見張る。
+// 第三者レビュー（WebKit〈Windows 版〉の iPhone 13 のエミュレーション）：MV 図鑑 → 撮影地の詳細 →［戻る］で、
+// ほかの重い試験を同時に動かしていた時間帯に 21 回中 3 回、一番上（scrollY 0）へ戻った。戻す処理（scrollTo）は正しい位置を
+// 指していたが、そのあと何かが位置を上書きした。条件を変えて 100 回以上試しても、この PC では再現できず原因は確定できていない
+// （C:\EqualLove-ai-lab\v440\uxfix-nav\NOTES.md：画面の切り替えの動きの途中で戻る・画像の遅れ・サムネイルの差し替え・
+//   戻った直後の作り直し・CPU を全部使う負荷、のどれでも 0 回）。
+// そこで、戻した直後の短い間（既定 1.5 秒・画面の切り替えの動き 480ms を含む）だけ、利用者が触っていないのに位置が大きく
+// 変わったら、戻した位置へ合わせ直す。利用者が触った（指・ホイール・キー）・見え方が変わった（shouldHold が false）・
+// 時間が過ぎた、のどれかで見張りをやめる。ページの高さが足りないとき（中身が本当に短くなった）は合わせない。
+// これは「setTimeout で後から位置を戻す」直しではない：何も起きなければ何もしない（ちらつかない）。起きたときだけ、スクロールの
+// 知らせ（scroll）を受けたその場で直す
+let currentHold = null;
+const HOLD_INPUT_EVENTS = ["pointerdown", "touchstart", "wheel", "keydown"];
+
+export function releaseScrollHold() {
+  if (currentHold) currentHold();
+}
+
+export function holdScrollPosition(targetY, { win = window, durationMs = 1500, shouldHold = () => true, onRestore = null } = {}) {
+  releaseScrollHold();
+  if (!(targetY > 0)) return () => {};
+  const doc = win.document;
+  let timer = null;
+  const stop = () => {
+    if (currentHold !== stop) return;
+    currentHold = null;
+    win.removeEventListener("scroll", onScroll, true);
+    HOLD_INPUT_EVENTS.forEach((name) => win.removeEventListener(name, stop, true));
+    win.clearTimeout(timer);
+  };
+  function onScroll() {
+    if (!shouldHold()) {
+      stop();
+      return;
+    }
+    const y = win.scrollY;
+    if (Math.abs(y - targetY) < 2) return;
+    const scroller = doc.scrollingElement ?? doc.documentElement;
+    const maxY = scroller.scrollHeight - win.innerHeight;
+    if (targetY > maxY + 1) return; // 中身が本当に短くなった（合わせると下の端に張り付くだけ）
+    win.scrollTo(0, targetY);
+    onRestore?.({ from: y, to: targetY });
+  }
+  currentHold = stop;
+  win.addEventListener("scroll", onScroll, { passive: true, capture: true });
+  HOLD_INPUT_EVENTS.forEach((name) => win.addEventListener(name, stop, { passive: true, capture: true }));
+  timer = win.setTimeout(stop, durationMs);
+  return stop;
+}

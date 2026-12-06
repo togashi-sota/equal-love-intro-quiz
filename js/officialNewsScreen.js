@@ -15,6 +15,7 @@ import {
   loadOfficialNewsData,
   onOfficialNewsDataChange,
 } from "./officialNewsData.js";
+import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
 
 export const OFFICIAL_NEWS_PAGE_SIZE = 30;
 // 「NEW」の札：発表日が今日から数えてこの日数以内
@@ -275,7 +276,7 @@ export function renderOfficialNews() {
       filtered.slice(0, shownCount).forEach((item) => list.append(renderItem(item, now)));
       container.append(list);
       if (filtered.length > shownCount) {
-        const more = el("button", "onews-button onews-more", `もっと見る（あと${filtered.length - shownCount}件）`);
+        const more = el("button", "onews-button onews-more", moreLabel(filtered.length - shownCount));
         more.type = "button";
         more.addEventListener("click", () => {
           shownCount += OFFICIAL_NEWS_PAGE_SIZE;

@@ -20,6 +20,7 @@ import {
   formatPeriodRange,
   relatedTargets,
 } from "./anniversaryHistoryModel.js";
+import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
 
 const model = buildAnniversaryModel(ANNIVERSARY_PERIODS, ANNIVERSARY_EVENTS);
 const knownIds = {
@@ -137,14 +138,14 @@ function renderDetail() {
     first.forEach((event) => list.appendChild(buildEvent(event)));
     detailElement.appendChild(list);
     if (rest.length) {
-      const more = el("button", "anniv-more-button", `もっと見る（あと${rest.length}件）`);
+      const more = el("button", "anniv-more-button", moreLabel(rest.length));
       more.type = "button";
       const restList = el("ol", "anniv-event-list anniv-rest-list");
       restList.hidden = true;
       rest.forEach((event) => restList.appendChild(buildEvent(event)));
       more.addEventListener("click", () => {
         restList.hidden = !restList.hidden;
-        more.textContent = restList.hidden ? `もっと見る（あと${rest.length}件）` : "閉じる";
+        more.textContent = restList.hidden ? moreLabel(rest.length) : "閉じる";
       });
       detailElement.append(more, restList);
     }

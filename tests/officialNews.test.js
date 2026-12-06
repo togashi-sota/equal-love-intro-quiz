@@ -338,7 +338,7 @@ async function runScreenTests() {
     assertEqual([container.querySelector(".onews-status--warn .onews-status-title")?.textContent, container.querySelectorAll(".onews-item").length, container.querySelector(".onews-candidates-summary")?.textContent.includes("確認待ち")], ["最新情報の更新が止まっています", 1, true], "画面：古いデータ（止まっていると出したうえで、前の情報と確認待ちの候補を出す）");
     const many = interpretOfficialNewsData({ schema: 1, fetchedAt: NOW.toISOString(), items: Array.from({ length: 45 }, (_, index) => sampleItem(1000 - index, index % 3 === 0 ? { memberIds: ["noguchi-iori"], scope: "members" } : {})) }, { now: NOW });
     setOfficialNewsSnapshotForTest(many);
-    assertEqual([container.querySelectorAll(".onews-item").length, container.querySelector(".onews-more")?.textContent], [30, "もっと見る（あと15件）"], "画面：30件ずつ（もっと見る）");
+    assertEqual([container.querySelectorAll(".onews-item").length, container.querySelector(".onews-more")?.textContent], [30, "もっと見る（あと 15件）"], "画面：30件ずつ（もっと見る）");
     openOfficialNews({ memberId: "noguchi-iori" });
     assertEqual([shown, container.querySelectorAll(".onews-item").length, container.querySelector("#onews-member-select")?.value], [1, 15, "noguchi-iori"], "画面：メンバーで絞って開ける（質問AI・個人ページから）");
     openOfficialNews({ memberId: "noguchi-iori", category: "release" });

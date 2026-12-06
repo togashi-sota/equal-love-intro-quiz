@@ -533,6 +533,7 @@ const APP_SHELL_FILES = [
   // 【2026-12-03 UX v2】絵（サムネイル・種類の絵）・使い方の図・MV 図鑑（どれも聖地巡礼を開いたときに読み込む）
   "./js/seichiArt.js",
   "./js/scrollKeep.js",
+  "./js/moreLabel.js",
   "./js/seichiPlacePhoto.js",
   "./js/seichiEvidenceView.js", // 【v438】聖地の確かさ・時期の札の文字（CONTRACTS E） // 【v437】場所そのものの写真を出す部品（画像の assets/seichi-photos/ は事前キャッシュに入れない）
   "./js/data/seichiSpotPhotos.js", // 【v437】場所の写真のデータ（出典つき）

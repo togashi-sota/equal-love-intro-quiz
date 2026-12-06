@@ -136,7 +136,7 @@ function renderAnswer() {
     card.appendChild(detailRows(view.rows.slice(0, view.visibleRows), isSetlist));
     if (view.visibleRows < view.rows.length) {
       const more = el("details", "qa-more");
-      more.appendChild(el("summary", null, `すべて見る（あと${view.hiddenCount}${view.unit}）`));
+      more.appendChild(el("summary", null, `すべて見る（あと ${view.hiddenCount}${view.unit}）`));
       more.appendChild(detailRows(view.rows.slice(view.visibleRows), isSetlist));
       card.appendChild(more);
     }

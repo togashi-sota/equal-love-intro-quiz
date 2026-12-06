@@ -20,6 +20,7 @@ import {
   groupTvVarietyByYear,
   isDefaultTvVarietyFilter,
 } from "./tvVarietyModel.js";
+import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
 
 // 1つの年で最初に出す件数（年によっては70件を超えるので、iPhone で長くなりすぎないように）。続きは［この年のあと○件］で
 export const TV_VARIETY_YEAR_PAGE_SIZE = 20;
@@ -140,7 +141,7 @@ function renderResults() {
       details.appendChild(list);
       const rest = group.records.length - shown;
       if (rest > 0) {
-        const more = el("button", "tvv-more", `${group.year}年のあと${rest}件を見る`);
+        const more = el("button", "tvv-more", moreLabel(rest, "件", { prefix: `${group.year}年・` }));
         more.type = "button";
         more.addEventListener("click", () => {
           shownByYear.set(group.year, shown + TV_VARIETY_YEAR_PAGE_SIZE);

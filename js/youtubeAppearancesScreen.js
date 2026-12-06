@@ -29,6 +29,7 @@ import {
   youtubeVideoYear,
   youtubeWatchUrl,
 } from "./youtubeAppearancesModel.js";
+import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
 
 // 一度に出す本数（続きは［もっと見る］）。画像を一度にたくさん読まないように
 export const YOUTUBE_PAGE_SIZE = 24;
@@ -279,7 +280,7 @@ function renderResults() {
   });
   const rest = filtered.length - shownCount;
   if (rest > 0) {
-    const more = el("button", "yta-more", `もっと見る（あと${rest}本）`);
+    const more = el("button", "yta-more", moreLabel(rest, "本"));
     more.type = "button";
     more.addEventListener("click", () => {
       const firstNewId = filtered[shownCount]?.id;

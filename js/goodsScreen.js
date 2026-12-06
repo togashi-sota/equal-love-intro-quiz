@@ -22,6 +22,7 @@ import {
   isOfficialPeriod,
 } from "./goodsModel.js";
 import { embedGoodsPost, describeGoodsEmbedFailure } from "./goodsEmbed.js";
+import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
 
 export const GOODS_RIGHTS_NOTE = "画像は公式 X の投稿を表示しています。権利は各権利者に帰属します";
 // 1つの年で最初に出す件数（生写真は1年に30件を超える年があるので、iPhone で長くなりすぎないように）
@@ -134,7 +135,7 @@ function renderResults() {
     section.appendChild(list);
     const rest = group.items.length - shown;
     if (rest > 0) {
-      const more = el("button", "gds-more", `${group.year}年のあと${rest}件を見る`);
+      const more = el("button", "gds-more", moreLabel(rest, "件", { prefix: `${group.year}年・` }));
       more.type = "button";
       more.addEventListener("click", () => {
         shownByYear.set(group.year, shown + GOODS_YEAR_PAGE_SIZE);
