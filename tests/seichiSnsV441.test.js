@@ -148,8 +148,38 @@ function runSourceKindTests() {
   assertEqual(result.errors, [], "本物のデータ：検証のエラーが無い");
 }
 
+function runFanDataTests() {
+  console.log("--- v441 ファン調査・公式情報の取り込み（fan-research-1/2・調査 A〜D） ---");
+  const added = SEICHI_APPEARANCES.filter((item) => /--(fr[12]-\d{4}|track-[a-d]-\d{3})$/.test(item.appearanceId));
+  assertEqual(added.length >= 150, true, `取り込んだ登場が 150 件以上ある（${added.length}）`);
+  const spotIds = new Set(added.map((item) => item.spotId));
+  const spots = SEICHI_SPOTS.filter((spot) => spotIds.has(spot.spotId) && spot.lastChecked === "2026-12-07");
+  // ファン調査の推定：登場の根拠は fan-research、情報源にファンの投稿・記事そのものの URL（トップページでない）
+  const fan = added.filter((item) => item.status === "fan-probable");
+  assertEqual(fan.every((item) => item.evidenceKind === "fan-research" && item.sources.length > 0 && item.sources.every((source) => /^https:\/\/[^/]+\/.+/.test(source.url) && SEICHI_SOURCE_KINDS.includes(source.kind))), true, "推定の登場：根拠の種類は fan-research・情報源は個別のページの URL で、種類（公式・ファン・施設）が付いている");
+  assertEqual(added.filter((item) => item.status === "confirmed").every((item) => item.sources.some((source) => !isFanSourceKind(source.kind))), true, "確認済みの登場：公式・施設・本人などの情報源が少なくとも1つある");
+  // 新しい場所：地図で点を確かめられる（座標あり）・訪問できる・推定は注意書きつき
+  const newSpots = spots.filter((spot) => !SEICHI_APPEARANCES.some((item) => item.spotId === spot.spotId && !/--(fr[12]-\d{4}|track-[a-d]-\d{3})$/.test(item.appearanceId)));
+  assertEqual(newSpots.length >= 100, true, `新しい場所が 100 か所以上（${newSpots.length}）`);
+  assertEqual(newSpots.filter((spot) => typeof spot.lat !== "number" || spot.precision === "unknown").map((spot) => spot.spotId), [], "新しい場所は座標がある（地区の代表点だけ・座標なしの候補は調査中のまま）");
+  assertEqual(newSpots.filter((spot) => spot.visit !== "ok").map((spot) => spot.spotId), [], "新しい場所は一般に訪問できる場所");
+  assertEqual(newSpots.filter((spot) => spot.status === "fan-probable" && !spot.cautions.some((text) => text.includes("推定"))).map((spot) => spot.spotId), [], "推定の場所には「ファンの調査による推定」の注意書き");
+  // 私生活・宿泊先・閉店に当たる名前が無い
+  const banned = /旅館|ホテル|ゲストハウス|コテージ|民宿|キャンプ場|自宅|実家|閉店|閉園/;
+  assertEqual(newSpots.filter((spot) => banned.test(`${spot.name} ${spot.evidence}`)).map((spot) => spot.spotId), [], "新しい場所に宿泊先・自宅・閉店の場所が無い");
+  assertEqual(["seven-x-seven-ishigaki", "kasugatei-kanda", "costco-kawasaki", "inaseya-sangenjaya", "hirokiya-roppongi", "nosoko-dake"].map((id) => SEICHI_SPOTS.some((spot) => spot.spotId === id)), [false, false, false, false, false, true], "宿泊先・日常の行きつけと読める店・はしご酒の並びは載せない（公式のロケ地の野底岳は載せる）");
+  // 写真集・特典映像の種類と区分
+  assertEqual([added.some((item) => item.kind === "photobook"), added.some((item) => item.kind === "bonus-video")], [true, true], "写真集（photobook）・CD の特典映像（bonus-video）の登場がある");
+  // ファンの X の投稿へのリンク：SNS の絞り込みに出る（post.platform）
+  const withX = added.filter((item) => [item.post, ...(item.posts ?? [])].some((post) => post?.platform === "x"));
+  assertEqual(withX.length > 0 && withX.every((item) => /^https:\/\/(x|twitter)\.com\/[^/]+\/status\/\d+/.test(item.post.url)), true, `X の投稿 URL が分かった登場は post に X の投稿の個別 URL（${withX.length}件）`);
+  // MV の推定の登場は関連メンバーを付けない（場面とメンバーの対応が確かめにくい）
+  assertEqual(added.filter((item) => item.kind === "mv" && item.status === "fan-probable" && item.memberIds.length > 0).map((item) => item.appearanceId), [], "MV のファン調査の推定は、関連メンバーを付けない（取りまとめ役の判断）");
+}
+
 export async function runSeichiSnsV441Tests() {
   runCriteriaTests();
   runUserDataTests();
   runSourceKindTests();
+  runFanDataTests();
 }

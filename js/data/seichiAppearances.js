@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 624 件（event 132・youtube 118・mv 97・live 93・tv 89・collab 36・magazine 17・photobook 16・exhibition 9・radio 7・sns 7・ad 3）
+// 【件数】登場 624 件（youtube 118・mv 97・event 94・live 93・tv 89・bonus-video 38・collab 36・magazine 17・photobook 16・exhibition 9・radio 7・sns 7・ad 3）
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 CD の特典映像の登場の種類を bonus-video に）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 ファン調査・公式情報の聖地（調査 A〜D と fan-research-1/2。判断と理由 C:/EqualLove-ai-lab/v441/seichi-sns/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 掲載基準の見直し：私的な外出の近況投稿（移動履歴の収集に当たる）を外す。公開作品（本人の YouTube の回など）は残す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 R-18 私的な場所の見直し（家族・宿泊・日常の行きつけ・私的な旅行・地元の生活圏））。既存の spotId・appearanceId は変えていない。
@@ -12825,7 +12826,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "shibuya-bowling--fr1-0029",
     "spotId": "shibuya-bowling",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 21st シングル『恋、はじめました。』Type A・B 特典映像『齋藤樹愛羅presents 東京プレミアムツアー』",
     "date": "2026",
     "datePrecision": "year",
@@ -12857,7 +12858,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "tokyo-heliport--fr1-0030",
     "spotId": "tokyo-heliport",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 21st シングル『恋、はじめました。』Type A・B 特典映像『齋藤樹愛羅presents 東京プレミアムツアー』",
     "date": "2026",
     "datePrecision": "year",
@@ -12889,7 +12890,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "symphony-cruise-hinode--fr1-0031",
     "spotId": "symphony-cruise-hinode",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 21st シングル『恋、はじめました。』Type A・B 特典映像『齋藤樹愛羅presents 東京プレミアムツアー』",
     "date": "2026",
     "datePrecision": "year",
@@ -12921,7 +12922,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "tokyo-tower--fr1-0032",
     "spotId": "tokyo-tower",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 21st シングル『恋、はじめました。』Type A・B 特典映像『齋藤樹愛羅presents 東京プレミアムツアー』",
     "date": "2026",
     "datePrecision": "year",
@@ -12953,7 +12954,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "sapporo-jogai-ichiba--fr1-0033",
     "spotId": "sapporo-jogai-ichiba",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 13th シングル『この空がトリガー』特典映像『イコラブ社員旅行 in 北海道』",
     "date": "2023",
     "datePrecision": "year",
@@ -12989,7 +12990,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "sapporo-jogai-ichiba--fr1-0034",
     "spotId": "sapporo-jogai-ichiba",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 13th シングル『この空がトリガー』特典映像『イコラブ社員旅行 in 北海道』",
     "date": "2023",
     "datePrecision": "year",
@@ -13025,7 +13026,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "sapporo-hitsujigaoka--fr1-0035",
     "spotId": "sapporo-hitsujigaoka",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 13th シングル『この空がトリガー』特典映像『イコラブ社員旅行 in 北海道』",
     "date": "2023",
     "datePrecision": "year",
@@ -13061,7 +13062,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "fushimi-inari-sapporo--fr1-0036",
     "spotId": "fushimi-inari-sapporo",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 13th シングル『この空がトリガー』特典映像『イコラブ社員旅行 in 北海道』",
     "date": "2023",
     "datePrecision": "year",
@@ -13097,7 +13098,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "shiroi-koibito-park--fr1-0037",
     "spotId": "shiroi-koibito-park",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 13th シングル『この空がトリガー』特典映像『イコラブ社員旅行 in 北海道』",
     "date": "2023",
     "datePrecision": "year",
@@ -13133,7 +13134,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "okami-soup-sapporo--fr1-0038",
     "spotId": "okami-soup-sapporo",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 13th シングル『この空がトリガー』特典映像『イコラブ社員旅行 in 北海道』",
     "date": "2023",
     "datePrecision": "year",
@@ -13169,7 +13170,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "rojiura-cafe-sapporo--fr1-0039",
     "spotId": "rojiura-cafe-sapporo",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 13th シングル『この空がトリガー』特典映像『イコラブ社員旅行 in 北海道』",
     "date": "2023",
     "datePrecision": "year",
@@ -13205,7 +13206,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "kawagoe-kanetsuki-dori--fr1-0041",
     "spotId": "kawagoe-kanetsuki-dori",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 17th シングル『絶対アイドル辞めないで』特典映像『イコラブ社員旅行 in 埼玉 〜川越・大正ロマン編、西武園・昭和レトロ編』",
     "date": "2024",
     "datePrecision": "year",
@@ -13230,7 +13231,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "kawagoe-kashiya-yokocho--fr1-0042",
     "spotId": "kawagoe-kashiya-yokocho",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 17th シングル『絶対アイドル辞めないで』特典映像『イコラブ社員旅行 in 埼玉 〜川越・大正ロマン編、西武園・昭和レトロ編』",
     "date": "2024",
     "datePrecision": "year",
@@ -13255,7 +13256,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "rika-wafuku-kawagoe--fr1-0043",
     "spotId": "rika-wafuku-kawagoe",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 17th シングル『絶対アイドル辞めないで』特典映像『イコラブ社員旅行 in 埼玉 〜川越・大正ロマン編、西武園・昭和レトロ編』",
     "date": "2024",
     "datePrecision": "year",
@@ -13280,7 +13281,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "seibuen-yuenchi--fr1-0044",
     "spotId": "seibuen-yuenchi",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 17th シングル『絶対アイドル辞めないで』特典映像『イコラブ社員旅行 in 埼玉 〜川越・大正ロマン編、西武園・昭和レトロ編』",
     "date": "2024",
     "datePrecision": "year",
@@ -13337,7 +13338,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "miyajima-itsukushima--fr1-0046",
     "spotId": "miyajima-itsukushima",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 16th シングル『呪って呪って』特典映像『イコラブ社員旅行 広島満喫ツアー』",
     "date": "2024",
     "datePrecision": "year",
@@ -13373,7 +13374,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "funasei-kitashinagawa--fr1-0049",
     "spotId": "funasei-kitashinagawa",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 14th シングル『ナツマトぺ』特典映像『イコラブ社員旅行 〜夏先取り！納涼・屋形船party編、流しそうめん編』",
     "date": "2023",
     "datePrecision": "year",
@@ -13398,7 +13399,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "watashi-no-inaka-yato-kobo--fr1-0050",
     "spotId": "watashi-no-inaka-yato-kobo",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 14th シングル『ナツマトぺ』特典映像『イコラブ社員旅行 〜夏先取り！納涼・屋形船party編、流しそうめん編』",
     "date": "2023",
     "datePrecision": "year",
@@ -13423,7 +13424,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "matayoshi-coffee-farm--fr1-0052",
     "spotId": "matayoshi-coffee-farm",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 12th シングル『Be Selfish』特典映像『イコラブ社員旅行 in 沖縄』",
     "date": "2022",
     "datePrecision": "year",
@@ -14234,7 +14235,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "miyajima-itsukushima--fr2-0009",
     "spotId": "miyajima-itsukushima",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 16th Single『呪って呪って』特典映像「イコラブ社員旅行 広島満喫ツアー」",
     "date": "2024",
     "datePrecision": "year",
@@ -14261,7 +14262,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "sapporo-hitsujigaoka--fr2-0014",
     "spotId": "sapporo-hitsujigaoka",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 13th Single『この空がトリガー』特典映像「イコラブ社員旅行 in 北海道」",
     "date": "2023",
     "datePrecision": "year",
@@ -14286,7 +14287,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "shiroi-koibito-park--fr2-0015",
     "spotId": "shiroi-koibito-park",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 13th Single『この空がトリガー』特典映像「イコラブ社員旅行 in 北海道」",
     "date": "2023",
     "datePrecision": "year",
@@ -14311,7 +14312,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "sapporo-jogai-ichiba--fr2-0016",
     "spotId": "sapporo-jogai-ichiba",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 13th Single『この空がトリガー』特典映像「イコラブ社員旅行 in 北海道」",
     "date": "2023",
     "datePrecision": "year",
@@ -14341,7 +14342,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "fushimi-inari-sapporo--fr2-0017",
     "spotId": "fushimi-inari-sapporo",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 13th Single『この空がトリガー』特典映像「イコラブ社員旅行 in 北海道」",
     "date": "2023",
     "datePrecision": "year",
@@ -14366,7 +14367,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "funasei-kitashinagawa--fr2-0020",
     "spotId": "funasei-kitashinagawa",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 14th Single『ナツマトぺ』特典映像「イコラブ社員旅行 〜夏先取り！納涼・屋形船party編・流しそうめん編」",
     "date": "2023",
     "datePrecision": "year",
@@ -14391,7 +14392,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "watashi-no-inaka-yato-kobo--fr2-0021",
     "spotId": "watashi-no-inaka-yato-kobo",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 14th Single『ナツマトぺ』特典映像「イコラブ社員旅行 〜夏先取り！納涼・屋形船party編・流しそうめん編」",
     "date": "2023",
     "datePrecision": "year",
@@ -14416,7 +14417,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "kawagoe-kashiya-yokocho--fr2-0022",
     "spotId": "kawagoe-kashiya-yokocho",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 17th Single『絶対アイドル辞めないで』特典映像「イコラブ社員旅行 in 埼玉 〜川越・大正ロマン編／西武園・昭和レトロ編」",
     "date": "2024",
     "datePrecision": "year",
@@ -14441,7 +14442,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "kawaguchiko-music-forest--fr2-0024",
     "spotId": "kawaguchiko-music-forest",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 19th Single『ラブソングに襲われる』特典映像「イコラブ最強ペア決定戦 in 河口湖」",
     "date": "2025",
     "datePrecision": "year",
@@ -14466,7 +14467,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "country-lake-systems--fr2-0025",
     "spotId": "country-lake-systems",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 19th Single『ラブソングに襲われる』特典映像「イコラブ最強ペア決定戦 in 河口湖」",
     "date": "2025",
     "datePrecision": "year",
@@ -14491,7 +14492,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "houtou-kenkyujo--fr2-0026",
     "spotId": "houtou-kenkyujo",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 19th Single『ラブソングに襲われる』特典映像「イコラブ最強ペア決定戦 in 河口湖」",
     "date": "2025",
     "datePrecision": "year",
@@ -14516,7 +14517,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "tobu-world-square--fr2-0028",
     "spotId": "tobu-world-square",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 7th Single『CAMEO』特典映像「イコラブ＆ノイミー社員旅行2020 in 雪山」",
     "date": "2020",
     "datePrecision": "year",
@@ -14541,7 +14542,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "nikko-yumoto-ski--fr2-0029",
     "spotId": "nikko-yumoto-ski",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 7th Single『CAMEO』特典映像「イコラブ＆ノイミー社員旅行2020 in 雪山」",
     "date": "2020",
     "datePrecision": "year",
@@ -14566,7 +14567,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "hasedera-kamakura--fr2-0032",
     "spotId": "hasedera-kamakura",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 5th Single『探せ ダイヤモンドリリー』特典映像「イコラブ社員旅行2019 〜三浦半島・鎌倉篇〜」",
     "date": "2019",
     "datePrecision": "year",
@@ -14591,7 +14592,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "kuzuharaoka-jinja--fr2-0033",
     "spotId": "kuzuharaoka-jinja",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 5th Single『探せ ダイヤモンドリリー』特典映像「イコラブ社員旅行2019 〜三浦半島・鎌倉篇〜」",
     "date": "2019",
     "datePrecision": "year",
@@ -14616,7 +14617,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "hongakuji-ebisudo--fr2-0034",
     "spotId": "hongakuji-ebisudo",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 5th Single『探せ ダイヤモンドリリー』特典映像「イコラブ社員旅行2019 〜三浦半島・鎌倉篇〜」",
     "date": "2019",
     "datePrecision": "year",
@@ -14641,7 +14642,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "shirakobato-suijo-park--fr2-0041",
     "spotId": "shirakobato-suijo-park",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 10th Single『The 5th』特典映像「イコラブ社員研修〜鬼ごっこ激走編・対決編〜」",
     "date": "2021",
     "datePrecision": "year",
@@ -14666,7 +14667,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "arc-de-triomphe-paris--fr2-0044",
     "spotId": "arc-de-triomphe-paris",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 4th Single『Want you！Want you！』特典映像「イコラブ おフランス旅行記」",
     "date": "2018",
     "datePrecision": "year",
@@ -14691,7 +14692,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "paris-nord-villepinte--fr2-0046",
     "spotId": "paris-nord-villepinte",
-    "kind": "event",
+    "kind": "bonus-video",
     "title": "＝LOVE 4th Single『Want you！Want you！』特典映像「イコラブ おフランス旅行記」",
     "date": "2018",
     "datePrecision": "year",

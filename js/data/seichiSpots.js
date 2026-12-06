@@ -8,6 +8,7 @@
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
 // 【件数】スポット 460 件（確認済み 300・ファン調査による推定 160。うち海外 23）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 CD の特典映像の登場の種類を bonus-video に）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 ファン調査・公式情報の聖地（調査 A〜D と fan-research-1/2。判断と理由 C:/EqualLove-ai-lab/v441/seichi-sns/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 掲載基準の見直し：私的な外出の近況投稿（移動履歴の収集に当たる）を外す。公開作品（本人の YouTube の回など）は残す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-06）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v440 R-18 私的な場所の見直し（家族・宿泊・日常の行きつけ・私的な旅行・地元の生活圏））。既存の spotId・appearanceId は変えていない。
@@ -13775,7 +13776,7 @@ export const SEICHI_SPOTS = [
     "lat": 35.66,
     "lng": 139.7027,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -13813,7 +13814,7 @@ export const SEICHI_SPOTS = [
     "lat": 35.636,
     "lng": 139.8384,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -13851,7 +13852,7 @@ export const SEICHI_SPOTS = [
     "lat": 35.6489,
     "lng": 139.7596,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -13889,7 +13890,7 @@ export const SEICHI_SPOTS = [
     "lat": 43.0709,
     "lng": 141.321,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -13922,7 +13923,7 @@ export const SEICHI_SPOTS = [
     "lat": 42.9964,
     "lng": 141.395,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -13955,7 +13956,7 @@ export const SEICHI_SPOTS = [
     "lat": 43.0373,
     "lng": 141.3249,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -13988,7 +13989,7 @@ export const SEICHI_SPOTS = [
     "lat": 43.0881,
     "lng": 141.2713,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -14021,7 +14022,7 @@ export const SEICHI_SPOTS = [
     "lat": 43.0464,
     "lng": 141.3569,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -14054,7 +14055,7 @@ export const SEICHI_SPOTS = [
     "lat": 43.0535,
     "lng": 141.3548,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -14087,7 +14088,7 @@ export const SEICHI_SPOTS = [
     "lat": 35.9231,
     "lng": 139.4826,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -14120,7 +14121,7 @@ export const SEICHI_SPOTS = [
     "lat": 35.9241,
     "lng": 139.4809,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -14153,7 +14154,7 @@ export const SEICHI_SPOTS = [
     "lat": 35.916,
     "lng": 139.4829,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -14229,7 +14230,7 @@ export const SEICHI_SPOTS = [
     "lat": 35.624,
     "lng": 139.7437,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -14262,7 +14263,7 @@ export const SEICHI_SPOTS = [
     "lat": 35.6418,
     "lng": 140.2208,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -14295,7 +14296,7 @@ export const SEICHI_SPOTS = [
     "lat": 26.6034,
     "lng": 128.1446,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -15125,7 +15126,7 @@ export const SEICHI_SPOTS = [
     "lat": 35.5231,
     "lng": 138.7512,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -15158,7 +15159,7 @@ export const SEICHI_SPOTS = [
     "lat": 35.4992,
     "lng": 138.7662,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -15191,7 +15192,7 @@ export const SEICHI_SPOTS = [
     "lat": 36.8089,
     "lng": 139.7105,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -15224,7 +15225,7 @@ export const SEICHI_SPOTS = [
     "lat": 36.8126,
     "lng": 139.4204,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -15257,7 +15258,7 @@ export const SEICHI_SPOTS = [
     "lat": 35.3126,
     "lng": 139.5339,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -15290,7 +15291,7 @@ export const SEICHI_SPOTS = [
     "lat": 35.3269,
     "lng": 139.5433,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -15323,7 +15324,7 @@ export const SEICHI_SPOTS = [
     "lat": 35.3176,
     "lng": 139.553,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -15356,7 +15357,7 @@ export const SEICHI_SPOTS = [
     "lat": 35.9137,
     "lng": 139.751,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
@@ -15389,7 +15390,7 @@ export const SEICHI_SPOTS = [
     "lat": 48.8737,
     "lng": 2.2962,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "shooting-location",
     "groups": [
       "equal-love"
     ],
