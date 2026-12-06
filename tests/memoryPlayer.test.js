@@ -264,6 +264,7 @@ async function runVideoTests() {
   assertEqual(Math.abs(video.currentTime - Number(seek.value)) < 0.2, true, "動画：シーク（つまみで再生位置を変える）");
   // 順番の変更：3本目を先頭へ
   document.getElementById("mp-settings").click();
+  assertEqual([document.getElementById("mp-sheet").textContent.includes("null"), Boolean(document.getElementById("mp-seconds-3"))], [false, false], "動画だけの設定：写真の時間は出さない・余計な字（null）を出さない");
   document.querySelector("#mp-order li:nth-child(3) .mp-order-move[aria-label='前へ']").click();
   document.querySelector("#mp-order li:nth-child(2) .mp-order-move[aria-label='前へ']").click();
   assertEqual([player.getState().order, player.getState().pos, document.getElementById("mp-count").textContent], [[2, 0, 1], 2, "3 / 3"], "動画：順番を変える（今の動画はそのまま再生）");

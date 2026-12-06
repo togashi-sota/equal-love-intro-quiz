@@ -30,6 +30,9 @@ const SWIPE_MIN_PX = 48;
 const ERROR_SKIP_MS = 2500; // 表示できなかったものは、少し見せてから次へ
 const PLAYBACK_KEY = "memoryPlayer";
 const STYLE_ID = "memory-player-css";
+// 音のアイコン（アプリのほかの線のアイコンと同じ描き方。絵文字は端末で見た目が変わるので使わない）
+const SPEAKER_ON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4ZM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const SPEAKER_OFF_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4ZM17 9.5l5 5M22 9.5l-5 5"/></svg>';
 
 // ---- 設定（前回の設定を覚える。写真・動画のデータには触れない） ----
 function defaultStorage() {
@@ -108,7 +111,9 @@ export function formatClock(seconds) {
 export function itemLabel(item, position) {
   const kind = item.kind === "video" ? "動画" : "写真";
   const date = typeof item.date === "string" && /^\d{4}-\d{2}-\d{2}/.test(item.date) ? item.date.slice(0, 10).replace(/-/g, "/") : "";
-  return `${position + 1}. ${item.title || kind}${date ? `（${date}）` : ""}${item.title && item.kind === "video" ? "・動画" : ""}`;
+  // 動画は「動画」と分かるように（題名に「動画」が入っていれば重ねない）
+  const videoMark = item.title && item.kind === "video" && !item.title.includes("動画") ? "・動画" : "";
+  return `${position + 1}. ${item.title || kind}${date ? `（${date}）` : ""}${videoMark}`;
 }
 
 // iPhone の Safari は、ページから音量を変えられない（端末のボタンだけ）。変えられない端末では音量のつまみを出さない
@@ -295,7 +300,7 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
   };
   const updateMuteButton = () => {
     const muted = state.view?.video ? state.view.video.muted : settings.muted;
-    muteButton.textContent = muted ? "🔇" : "🔊";
+    muteButton.innerHTML = muted ? SPEAKER_OFF_SVG : SPEAKER_ON_SVG;
     muteButton.setAttribute("aria-pressed", muted ? "true" : "false");
     muteButton.setAttribute("aria-label", muted ? "音を出す" : "音を消す");
   };
@@ -759,14 +764,16 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
           },
         })
       : null;
-    sheet.replaceChildren(
+    // 無いもの（null）は入れない（そのまま渡すと「null」という字が出る）
+    const parts = [
       el("div", { class: "mp-sheet-head" }, el("b", { text: "再生の設定" }), el("button", { type: "button", class: "mp-sheet-close", id: id("sheet-close"), text: "閉じる", onclick: () => toggleSheet(false) })),
       hasPhoto ? el("div", { class: "mp-field" }, el("span", { class: "mp-field-label", text: "写真を見せる時間" }), el("div", { class: "mp-chips" }, secondsChips)) : null,
       el("div", { class: "mp-field" }, el("label", { class: "mp-check" }, shuffle, el("span", { text: "ランダムな順で見る" })), el("label", { class: "mp-check" }, loop, el("span", { text: "最後まで見たら、最初からくり返す" }))),
       list.length > 1 ? el("div", { class: "mp-field" }, el("span", { class: "mp-field-label", text: "順番（押すとそこから。↑↓で入れかえ。この再生の間だけ）" }), orderList) : null,
       hasVideo ? el("p", { class: "mp-note", text: volumeSettable ? "音量は動画の下のつまみで変えられます。" : "音量は端末のボタンで変えてください（この端末では画面から音量を変えられません）。" }) : null,
       lab,
-    );
+    ];
+    sheet.replaceChildren(...parts.filter(Boolean));
   }
   function toggleSheet(open = sheet.hidden) {
     if (open && !sheet.childElementCount) buildSheet();

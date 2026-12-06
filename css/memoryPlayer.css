@@ -549,3 +549,18 @@
 .mm-export:empty {
   display: none;
 }
+/* display を決めた要素でも、hidden のときは必ず隠す（［再生する］［音を出す］が出たままにならないように） */
+.mp-player [hidden],
+.mm-movie [hidden] {
+  display: none !important;
+}
+/* 縦に長い絵（1280px の canvas など）でも、上の見出し・下の説明と操作を押しつぶさない（写真の場所だけが縮む） */
+.mp-top,
+.mp-bars,
+.mp-caption,
+.mp-controls {
+  flex-shrink: 0;
+}
+.mp-stage {
+  flex: 1 1 0;
+}
