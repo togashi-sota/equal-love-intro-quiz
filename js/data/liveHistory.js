@@ -432,9 +432,10 @@ export const LIVE_EVENTS = [
     status: LIVE_STATUS.HELD,
     // 【2026-12-06 v439】公式 SCHEDULE 10114 では IGアリーナ公演は 11/15（土）・11/16（日）の2日間。
     // 以前は 11/16 だけになっていたので2日間にした（映像商品・セットリストは 11/16 の DAY2）。
+    // 会場名に「（2DAYS）」を付けると質問AI の会場の照合が外れる（R27 のテストで確かめた）ので、会場名はそのまま。
     startDate: "2025-11-15",
     endDate: "2025-11-16",
-    venues: [{ name: "IGアリーナ（2DAYS）", city: "愛知", date: "2025-11-15" }],
+    venues: [{ name: "IGアリーナ", city: "愛知", date: "2025-11-15" }],
     blurayReleased: true,
     productLinks: [
       {
