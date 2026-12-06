@@ -67,6 +67,8 @@ async function runMvLocationTests() {
   try {
     openSeichi({ returnScreen: "start" });
     main.querySelector("#seichi-mv-hero").click();
+    // ほかのテストが残した MV 図鑑の絞り込み（検索の言葉・状態）を外す
+    main.querySelector("#seichi-mv-clear")?.click();
     // 全部の作品を出す（［もっと見る］を押し切る）
     for (let i = 0; i < 30; i += 1) {
       const more = main.querySelector(".seichi-mv-more");
