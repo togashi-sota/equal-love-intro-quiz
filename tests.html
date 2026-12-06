@@ -252,6 +252,7 @@
     import { runMemoryPlayerTests } from "./tests/memoryPlayer.test.js";
     // 【2026-12-07・v441 photo-perf-video】思い出の再生：前回の続きから・お気に入りだけ・逆の順・多い並び
     import { runMemoryPlayerV441Tests } from "./tests/memoryPlayerV441.test.js";
+    import { runMovieLabV441Tests } from "./tests/movieLabV441.test.js"; // 【v441】思い出ムービーの試験画面（試験中）
     import { runPhotoStudioV440Tests } from "./tests/photoStudioV440.test.js"; // 【v440】イコラブ専用の写真・動画アルバム
     import { runPhotoStudioUxfixV440Tests } from "./tests/photoStudioUxfixV440.test.js"; // 【v440 uxfix】第三者 UX レビューの直し（アルバム・フォトスタジオ：null の文字・聖地の写真・残り・入れ先など）
     import { runUxOtherV438Tests } from "./tests/uxOtherV438.test.js";
@@ -765,6 +766,7 @@
     await runPhotoStudioV439Tests();
     await runMemoryPlayerTests();
     await runMemoryPlayerV441Tests();
+    await runMovieLabV441Tests();
     await runPhotoStudioV440Tests();
     await runPhotoStudioUxfixV440Tests();
     await runUxOtherV438Tests();
