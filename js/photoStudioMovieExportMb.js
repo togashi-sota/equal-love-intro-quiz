@@ -117,7 +117,7 @@ export async function buildMovieMb(sources, { width, height, withAudio = true, s
     const root = await env.navigator.storage.getDirectory();
     fileHandle = await root.getFileHandle(OPFS_FILE, { create: true });
     writable = await fileHandle.createWritable();
-    outTarget = new MB.StreamTarget(writable, { chunked: true });
+    outTarget = new MB.StreamTarget(writable, { chunked: true, chunkSize: 2 ** 21 }); // 2MiB ずつ書く（既定の 16MiB だとメモリーにため込む）
   } else outTarget = new MB.BufferTarget();
   const output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: target === "opfs" ? false : "in-memory" }), target: outTarget });
   const canvas = doc.createElement("canvas");
