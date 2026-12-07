@@ -351,11 +351,13 @@ import { GOODS_ITEMS } from "./data/goods.js";
 import { initYoutubeAppearancesScreen, openYoutubeAppearances } from "./youtubeAppearancesScreen.js";
 import { YOUTUBE_DATA_STATE, loadYoutubeAppearanceData, onYoutubeAppearanceDataChange } from "./youtubeAppearanceData.js";
 // 【2026-11-03追加・R11 D】＝LOVE 最新情報（配線は下の「＝LOVE 最新情報」のまとまり）
-import { countRecentNews, initOfficialNewsScreen, openOfficialNews } from "./officialNewsScreen.js";
+import { initOfficialNewsScreen, openOfficialNews } from "./officialNewsScreen.js";
 import { OFFICIAL_NEWS_STATE, getOfficialNewsSnapshot, loadOfficialNewsData, onOfficialNewsDataChange } from "./officialNewsData.js";
 // 【2026-11-24新設】＝LOVEカレンダー
 import { initCalendarScreen, openCalendar } from "./calendarScreen.js";
 import { initHomeCalendar, refreshHomeCalendar } from "./calendarHome.js"; // 【2026-12-07 v442】ホームの今日の予定の1行
+import { describeNewsHome } from "./homeNewsSummary.js"; // 【2026-12-07 v442】ホームの「最新情報」の小さな1行
+import { setScheduleOshiProvider } from "./qaScheduleLink.js"; // 【2026-12-07 v442】質問AI の「推しメンの予定」
 import { getFavoriteMemberIds, getMostOshiMemberId } from "./oshiMembers.js";
 // 【2026-11-02新設】CD・特典映像図鑑
 // 【R11-qa】質問AI
@@ -6170,7 +6172,8 @@ async function openSearchTarget(target) {
       openSeichiSpotFromOutside(target.spotId, { returnScreen: searchScreen });
     } else if (target.kind === "calendar") {
       // 【2026-11-24追加】＝LOVEカレンダーのその日（質問AIの「カレンダーで見る」）
-      openCalendar({ date: target.date ?? null, memberId: target.memberId ?? null, category: target.category ?? null, returnScreen: searchScreen });
+      // 【2026-12-07 v442】見え方（週間・月間一覧）と「推しメンだけ」も渡す（js/qaScheduleLink.js）
+      openCalendar({ date: target.date ?? null, view: target.view ?? null, member: target.member ?? null, memberId: target.memberId ?? null, category: target.category ?? null, returnScreen: searchScreen });
     } else if (target.kind === "call") {
       // 【質問AI R24】ライブコールのその曲（コール表。この端末で使えなければ曲のページ）。［戻る］で元の画面へ
       openLiveCallFrom(searchScreen);
@@ -6586,13 +6589,11 @@ onOfficialNewsDataChange((snapshot) => {
   const badge = document.getElementById("official-news-home-badge");
   const sub = document.getElementById("official-news-home-sub");
   if (!badge || !sub) return;
-  const recent = countRecentNews(snapshot);
-  badge.textContent = recent > 0 ? `新着${recent}` : "";
-  badge.hidden = recent === 0;
-  if (snapshot.state === OFFICIAL_NEWS_STATE.READY) sub.textContent = "公式の新しいお知らせ";
-  else if (snapshot.state === OFFICIAL_NEWS_STATE.STALE) sub.textContent = "更新が止まっています";
-  else if (snapshot.state === OFFICIAL_NEWS_STATE.LOADING || snapshot.state === OFFICIAL_NEWS_STATE.IDLE) sub.textContent = "公式の新しいお知らせ";
-  else sub.textContent = "公式サイトの NEWS へ";
+  // 【2026-12-07 v442】小さな1行を「今日の発表N件／推しの話題N件／ライブ情報あり…」に（js/homeNewsSummary.js）。札は今までどおり直近7日の数
+  const summary = describeNewsHome(snapshot, { oshiIds: currentOshiIds() });
+  badge.textContent = summary.badge;
+  badge.hidden = !summary.badge;
+  sub.textContent = summary.sub;
 });
 loadOfficialNewsData({ memberIds: new Set(MEMBERS.map((member) => member.id)) });
 // 【2026-12-04 v437】自動取得の索引（小さなファイル。読めなくてもほかは今までどおり動く）
@@ -6600,6 +6601,10 @@ loadAutoFeedData();
 // 【2026-12-05 v438】管理者の画面を開くたびに、自動更新の状況を作り直す（索引は上で読み始めている。Firebase には触れない）
 initAutoUpdateStatusPanel({ container: document.getElementById("admin-auto-update-section"), openButton: adminBackupLinkButtonElement });
 
+// 【2026-12-07 v442】推しメン（最推し → 推しメンの順。プレイヤーごとの登録。js/oshiMembers.js）。カレンダーの「推しメンの予定だけ」・質問AI の「推しメンの予定」で使う
+function currentOshiIds() {
+  return [...new Set([getMostOshiMemberId(), ...getFavoriteMemberIds()].filter(Boolean))];
+}
 // 【2026-11-24新設】「＝LOVEカレンダー」。入口はホームの小さな行（#home-quick-row）の3つ目。
 // データ（data/official-schedule.json：公式サイトの SCHEDULE の日付・種類・タイトル・時間・出演）は、開いたときに読む（js/calendarData.js）。
 // 予定の中のボタン（メンバー・ライブ・CD の図鑑）は、全体検索と同じ openSearchTarget で開く（戻るとカレンダーへ）。
@@ -6614,12 +6619,10 @@ initCalendarScreen(
     },
     onOpenTarget: (target) => openSearchTarget(target),
     // 【2026-12-07 v442】「推しメンの予定だけ」の絞り込み：最推し → 推しメンの順（プレイヤーごとの登録。js/oshiMembers.js）
-    getOshiIds: () => {
-      const most = getMostOshiMemberId();
-      return [...new Set([most, ...getFavoriteMemberIds()].filter(Boolean))];
-    },
+    getOshiIds: currentOshiIds,
   }
 );
+setScheduleOshiProvider(currentOshiIds);
 // 【2026-12-07 v442】ホームのカード「今週の予定」・今日の予定の1行 → 週間の一覧（今週）。カレンダーの形は毎回「週間」から（js/calendarScreen.js の説明）
 document.getElementById("calendar-home-link").addEventListener("click", () => {
   playClickSound();

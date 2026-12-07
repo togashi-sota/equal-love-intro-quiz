@@ -385,6 +385,8 @@ export async function openCalendarImagePreview(input) {
     const list = document.createElement("div");
     list.className = "cal-image-list";
     const { deliverImage, phoneResultText } = await import("./photoExport.js");
+    // iPhone の共有シートは「押してすぐ」でないと開かないため、画像のファイルは先に作っておく（js/photoExport.js と同じ考え方）
+    const blobs = await Promise.all(result.canvases.map((canvas) => canvasToBlob(canvas).catch(() => null)));
     result.canvases.forEach((canvas, index) => {
       const figure = document.createElement("figure");
       figure.className = "cal-image-page";
@@ -401,9 +403,9 @@ export async function openCalendarImagePreview(input) {
       save.addEventListener("click", async () => {
         save.disabled = true;
         try {
-          const blob = await canvasToBlob(canvas);
+          const blob = blobs[index] ?? (await canvasToBlob(canvas));
           const outcome = await deliverImage(blob, { fileName: `equal-love-schedule-${input.from}${result.canvases.length > 1 ? `-${index + 1}` : ""}.png` });
-          status.textContent = phoneResultText?.(outcome) ?? "";
+          status.textContent = phoneResultText(outcome);
         } catch (error) {
           status.textContent = "保存できませんでした。画像を長押しして保存することもできます。";
         } finally {

@@ -210,7 +210,7 @@ function renderPeriodNav(coverage) {
 // ---- 絞り込み：種類とメンバーの2つの選択だけ（チップを常に大量に並べない）。絞り込み中は「すべてに戻す」 ----
 function renderFilters() {
   const box = el("div", "cal-filters");
-  const kindSelect = el("select", "cal-select cal-kind");
+  const kindSelect = el("select", "cal-select cal-kind-select");
   kindSelect.setAttribute("aria-label", "種類で絞り込む");
   KIND_FILTERS.forEach((filter) => {
     const option = el("option", null, filter.label);
@@ -284,16 +284,16 @@ function renderTimeColumn(item) {
 function renderMemberChips(event) {
   const chips = memberChips(event);
   if (!chips.length) return null;
-  const box = el("span", "cal-members");
+  const box = el("span", "cal-mchips");
   chips.slice(0, MAX_MEMBER_CHIPS).forEach((chip) => {
-    const node = el("span", chip.group ? "cal-member is-group" : "cal-member");
-    const dot = el("span", "cal-member-dot");
+    const node = el("span", chip.group ? "cal-mchip is-group" : "cal-mchip");
+    const dot = el("span", "cal-mchip-dot");
     dot.setAttribute("aria-hidden", "true");
     if (chip.color) dot.style.background = chip.color;
     node.append(dot, el("span", null, chip.name));
     box.appendChild(node);
   });
-  if (chips.length > MAX_MEMBER_CHIPS) box.appendChild(el("span", "cal-member is-more", `ほか${chips.length - MAX_MEMBER_CHIPS}人`));
+  if (chips.length > MAX_MEMBER_CHIPS) box.appendChild(el("span", "cal-mchip is-more", `ほか${chips.length - MAX_MEMBER_CHIPS}人`));
   return box;
 }
 

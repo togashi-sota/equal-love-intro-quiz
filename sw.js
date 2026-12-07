@@ -469,6 +469,9 @@ const APP_SHELL_FILES = [
   "./js/calendarScreen.js",
   "./js/calendarViews.js", // 【2026-12-07 v442】週間・月間一覧・ホームの今日の予定
   "./js/calendarHome.js", // 【2026-12-07 v442】ホームの今日の予定の1行・小さな控え
+  "./js/calendarImage.js", // 【2026-12-07 v442】予定を画像で保存（押したときだけ読む）
+  "./js/qaScheduleLink.js", // 【2026-12-07 v442】質問AI：週間・月間一覧で開く・推しメンの予定
+  "./js/homeNewsSummary.js", // 【2026-12-07 v442】ホームの「最新情報」の小さな1行
   "./js/qaCalendar.js",
   // 【2026-11-25新設】記念ポップアップの一覧
   "./css/celebrationArchive.css",

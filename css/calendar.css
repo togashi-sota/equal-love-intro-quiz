@@ -938,13 +938,13 @@
   overflow-wrap: anywhere;
 }
 
-.cal-members {
+.cal-mchips {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 2px 6px;
 }
 
-.cal-member {
+.cal-mchip {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -952,7 +952,7 @@
   white-space: nowrap;
 }
 
-.cal-member-dot {
+.cal-mchip-dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
@@ -960,11 +960,11 @@
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
 }
 
-.cal-member.is-group .cal-member-dot {
+.cal-member.is-group .cal-mchip-dot {
   background: linear-gradient(135deg, #ff8fb8, #8fcaf5);
 }
 
-.cal-member.is-more {
+.cal-mchip.is-more {
   color: #6b5a66;
 }
 
@@ -1021,4 +1021,111 @@
   .cal-item-title {
     font-size: 1.02rem;
   }
+}
+
+/* ---- 【2026-12-07 v442】予定を画像で保存：保存する前の確認（js/calendarImage.js が body に作る <dialog>） ---- */
+.cal-image-dialog {
+  box-sizing: border-box;
+  width: min(34rem, calc(100vw - 20px));
+  max-height: calc(100dvh - 40px);
+  padding: 12px 12px 16px;
+  border: none;
+  border-radius: 18px;
+  background: #fff;
+  color: #333;
+  overflow-y: auto;
+}
+
+.cal-image-dialog::backdrop {
+  background: rgba(40, 20, 60, 0.5);
+}
+
+.cal-image-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cal-image-head h2 {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.cal-image-close,
+.cal-image-mode,
+.cal-image-save {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid #e9b4cc;
+  border-radius: 999px;
+  background: #fff;
+  color: #b01a5a;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cal-image-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0 6px;
+}
+
+.cal-image-mode {
+  padding: 0 6px;
+}
+
+.cal-image-mode[aria-pressed="true"] {
+  background: #c81e63;
+  border-color: #c81e63;
+  color: #fff;
+}
+
+.cal-image-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cal-image-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.cal-image-page img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 4px 14px -8px rgba(80, 20, 60, 0.6);
+}
+
+.cal-image-save {
+  background: #c81e63;
+  border-color: #c81e63;
+  color: #fff;
+}
+
+.cal-image-save:disabled {
+  opacity: 0.6;
+}
+
+.cal-image-status:empty {
+  display: none;
+}
+
+.cal-image-status,
+.cal-image-note {
+  margin: 4px 2px 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #5d4f58;
 }
