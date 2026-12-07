@@ -265,6 +265,9 @@
   </div>
 
   <!-- ゲームフレーム：PCで開いてもスマホゲームのように見える、中央のカード -->
+  <!-- 【v444 filters】上の飾りの帯（もともと空いている所）にアプリの名前を置く。ゲームの枠（overflow: clip）の外に置き、absolute でホームの並びは1pxも動かさない。
+       ホームのときだけ出す（css/homeInfo.css）。読み上げはホームの h1 だけ -->
+  <p class="home-band-logo" aria-hidden="true"><span class="home-band-logo-mark">＝LOVE</span> イントロクイズ</p>
   <main class="game-frame">
 
     <!-- カード上端に添える小さな星の飾り。どの画面でも常に表示される、カード自体の装飾 -->
@@ -418,7 +421,7 @@
         <button id="qa-home-link" class="home-quick home-info home-info--qa" type="button" aria-label="質問AI：アプリ内の情報から答えます">
           <span class="home-info-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4.5 6.5a2.5 2.5 0 0 1 2.5-2.5h10a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 8.6a2 2 0 1 1 2.7 1.9c-.5.2-.7.6-.7 1.1v.3M12 13.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
           <b class="home-info-label home-qa-entry-label">質問AI</b>
-          <small class="home-info-meta home-qa-entry-sub">アプリ内で回答</small>
+          <small class="home-info-meta home-qa-entry-sub">情報から回答</small>
         </button>
         <button id="official-news-home-link" class="home-quick home-info home-info--news" type="button">
           <span class="home-info-icon" aria-hidden="true"><svg class="hi"><use href="#hi-news"/></svg></span>

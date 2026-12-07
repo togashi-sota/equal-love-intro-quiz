@@ -19,6 +19,7 @@ import {
   formatTvVarietyDate,
   groupTvVarietyByYear,
   isDefaultTvVarietyFilter,
+  tvVarietyMemberIdsOf,
 } from "./tvVarietyModel.js";
 import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
 
@@ -116,7 +117,7 @@ function renderResults() {
   const filtered = filterTvVariety(TV_VARIETY_RECORDS, currentFilter());
   countElement.textContent = isDefaultTvVarietyFilter(state) ? `全${TV_VARIETY_RECORDS.length}件` : `${filtered.length}件（全${TV_VARIETY_RECORDS.length}件中）`;
   resetButton.hidden = isDefaultTvVarietyFilter(state);
-  memberNote.hidden = state.memberId === "all";
+  memberNote.hidden = tvVarietyMemberIdsOf(state.memberId).length === 0;
   resultsElement.replaceChildren();
   if (!filtered.length) {
     resultsElement.appendChild(el("p", "tvv-empty", "この条件の出演は見つかりませんでした。条件を減らすか、［条件を戻す］を押してください。"));
@@ -225,7 +226,9 @@ function buildChipGroup(className, label, items, getActive, onSelect) {
   });
   group.sync = () => {
     group.querySelectorAll(".tvv-chip").forEach((chip) => {
-      const active = chip.dataset.value === getActive();
+      // 【v444 filters】複数選べる組（メンバー）は配列を返す
+      const now = getActive();
+      const active = Array.isArray(now) ? now.includes(chip.dataset.value) : chip.dataset.value === now;
       chip.classList.toggle("is-active", active);
       chip.setAttribute("aria-pressed", String(active));
     });
@@ -278,13 +281,19 @@ function buildControls() {
   box.appendChild(controls.forms);
   box.appendChild(el("p", "tvv-hint", "＝LOVE 名義＝告知に個人名が無い出演（全員とは限りません）"));
 
-  box.appendChild(el("p", "tvv-label", "メンバー"));
+  box.appendChild(el("p", "tvv-label", "メンバー（複数選べます）"));
   const memberItems = [
     { id: "all", label: "指定なし" },
     ...MEMBERS.map((member) => ({ id: member.id, label: member.name, dotColor: member.memberColor?.hex ?? null })),
   ];
-  controls.members = buildChipGroup("tvv-chips tvv-chips--members", "メンバー", memberItems, () => state.memberId, (value) => {
-    state.memberId = value;
+  // 【v444 filters】メンバーは複数選べる（押すとピンク・もう一度押すと外れる。2人以上は「どちらかが出ている回」）。［指定なし］で全部外す
+  controls.members = buildChipGroup("tvv-chips tvv-chips--members", "メンバー（複数選べます）", memberItems, () => {
+    const ids = tvVarietyMemberIdsOf(state.memberId);
+    return ids.length ? ids : ["all"];
+  }, (value) => {
+    const ids = tvVarietyMemberIdsOf(state.memberId);
+    const next = value === "all" ? [] : ids.includes(value) ? ids.filter((id) => id !== value) : [...ids, value];
+    state.memberId = next.length === 0 ? "all" : next.length === 1 ? next[0] : next;
   });
   box.appendChild(controls.members);
   memberNote = el("p", "tvv-hint", "メンバーで絞ると、個人名の無い「＝LOVE 名義」の出演は出ません。");

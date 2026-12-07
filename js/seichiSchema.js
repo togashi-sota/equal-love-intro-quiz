@@ -163,7 +163,7 @@ export const SEICHI_SECTIONS = [
 //   どれも取材・訪問の記事（SUUMOタウン・つなぐ旅・ゴルフの連載・上海ディズニーの取材）で、撮影地ではないため（海外の検証役の指摘 VERIFY.md 8-7）。
 //   本人の指示（REQUEST_ADDENDUM_1）は6つの区分の名前だけで、種類の振り分けは取りまとめ役が決めたもの
 // 【v438 CONTRACTS E1】excludeEvidence：この根拠の種類の登場は、その区分に入れない（撮影協力の欄に名前があるだけ・取材記事で訪れただけの場所を「MV撮影地」と断定しない）
-  { id: "mv", label: "MV撮影地", kinds: ["mv", "ad", "drama", "photobook"], categories: [], excludeEvidence: ["credit-only", "interview"] },
+  { id: "mv", label: "MV・写真集の撮影地", kinds: ["mv", "ad", "drama", "photobook"], categories: [], excludeEvidence: ["credit-only", "interview"] },
   { id: "media", label: "番組・YouTubeロケ地", kinds: ["tv", "youtube", "radio", "bonus-video"], categories: [] },
   { id: "sns", label: "本人SNS・訪問地", kinds: ["sns", "magazine"], categories: [] },
   { id: "food", label: "飲食店・観光地", kinds: [], categories: ["restaurant", "cafe", "shop", "sightseeing", "onsen"] },

@@ -128,7 +128,7 @@ async function runScreenTests() {
     main.querySelector('#seichi-section-chips [data-section="sns"]')?.click();
     await waitFor(() => main.querySelector("#seichi-sns-platform-chips"));
     const chips = [...main.querySelectorAll("#seichi-sns-platform-chips [data-sns-platform]")];
-    assertEqual(chips.map((chip) => chip.dataset.snsPlatform), ["all", "instagram", "x", "tiktok"], "本人SNS・訪問地：［すべての SNS］［Instagram］［X］［TikTok］");
+    assertEqual(chips.map((chip) => chip.dataset.snsPlatform), ["instagram", "x", "tiktok"], "本人SNS・訪問地：［Instagram］［X］［TikTok］（【v444】［すべての SNS］は無くした）");
     main.querySelector('#seichi-sns-platform-chips [data-sns-platform="tiktok"]')?.click();
     await waitFor(() => main.querySelector('#seichi-sns-platform-chips [data-sns-platform="tiktok"][aria-pressed="true"]'));
     const counts = snsPlatformCounts(INDEX, { section: "sns" });

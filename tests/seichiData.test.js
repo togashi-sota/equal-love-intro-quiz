@@ -142,7 +142,7 @@ function runSchemaHelperTests() {
   assertEqual(SEICHI_STATUSES, ["confirmed", "fan-probable", "unverified"], "確認状態は3つ（A 確認済み／B ファン調査で有力／C 未確認）");
   assertEqual(["drama", "radio", "sns", "collab", "exhibition"].every((kind) => SEICHI_KINDS.includes(kind)), true, "登場の種類：ドラマ・ラジオ・SNS・コラボ・展示（追加の指示）");
   assertEqual(["cafe", "sightseeing", "onsen", "collab-shop", "exhibition"].every((category) => SEICHI_CATEGORIES.includes(category)), true, "スポットの分類：カフェ・観光地・温泉・コラボ店舗・展示会場（追加の指示）");
-  assertEqual(SEICHI_SECTIONS.map((section) => section.label), ["MV撮影地", "番組・YouTubeロケ地", "本人SNS・訪問地", "飲食店・観光地", "ライブ・イベント", "コラボ・展示"], "メンバー別の6つの区分（画面の言葉）");
+  assertEqual(SEICHI_SECTIONS.map((section) => section.label), ["MV・写真集の撮影地", "番組・YouTubeロケ地", "本人SNS・訪問地", "飲食店・観光地", "ライブ・イベント", "コラボ・展示"], "メンバー別の6つの区分（画面の言葉）");
   assertEqual(SEICHI_SECTIONS.map((section) => [section.id, section.kinds, section.categories]), [
     // 【v441 seichi-sns】写真集（photobook）は撮影地なので「MV撮影地」、CD の特典映像（bonus-video）は「番組・YouTubeロケ地」へ
     ["mv", ["mv", "ad", "drama", "photobook"], []],

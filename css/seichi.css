@@ -6851,3 +6851,82 @@
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+
+/* ==== 【v444 filters】種類の複数選択・SNS の投稿へのリンクで絞る ==== */
+.seichi-field--wide {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.seichi-sns-platform-box {
+  display: block;
+  min-width: 0;
+}
+.seichi-sns-platform-box > .seichi-chips {
+  margin-top: 4px;
+}
+.seichi-sns-platform-lead {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--seichi-sub);
+}
+.seichi-sns-platform-lead b {
+  margin-right: 2px;
+  color: var(--seichi-ink);
+}
+
+/* ==== 【v444 filters】動画の無い作品の行（番組・ラジオ・雑誌など）：大きな濃い色の絵をやめる ====
+   比べた案（v444 filters NOTES）：A 淡い色の小さな印（一覧のカードと同じ）／B 絵の箱なし・小さな丸い印／C 淡い箱に印と種類の名前。
+   B は一覧の高さが SE で 10%・13 で 5% 減るが、動画のある行と文字の始まりがずれて一覧がそろわない。C は狭い箱で字と印が重なった → A を採用 */
+.seichi-work-row.is-novideo .seichi-work-visual > .seichi-art {
+  background: color-mix(in srgb, var(--art-a) 12%, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--art-a) 22%, #fff);
+  color: color-mix(in srgb, var(--art-a) 78%, #3b2140);
+}
+.seichi-work-row.is-novideo .seichi-work-visual > .seichi-art::after {
+  display: none;
+}
+.seichi-work-row.is-novideo .seichi-work-visual > .seichi-art .seichi-art-icon {
+  width: 30%;
+  max-width: 28px;
+  filter: none;
+}
+/* 【v444 filters】動画の無い作品のいちばん上：場所の詳細の「写真はまだありません」の帯と同じ形（横いっぱい・高さ 約56px） */
+.seichi-work-hero-visual.is-novideo {
+  flex: 1 1 100%;
+  max-width: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--seichi-soft, #fbf6fa);
+  box-shadow: inset 0 0 0 1px rgba(160, 120, 150, 0.16);
+}
+/* 上の「.seichi-work-hero-visual > *」（横いっぱい・16:9）を打ち消す */
+.seichi-work-hero-visual.is-novideo > * {
+  width: auto;
+  aspect-ratio: auto;
+}
+.seichi-work-hero-visual.is-novideo > .seichi-spot-nophoto-text {
+  flex: 1 1 auto;
+}
+.seichi-work-hero-visual.is-novideo > .seichi-art {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  aspect-ratio: auto;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--art-a) 14%, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--art-a) 24%, #fff);
+  color: color-mix(in srgb, var(--art-a) 78%, #3b2140);
+}
+.seichi-work-hero-visual.is-novideo > .seichi-art::after {
+  display: none;
+}
+.seichi-work-hero-visual.is-novideo > .seichi-art .seichi-art-icon {
+  width: 58%;
+  max-width: 24px;
+  filter: none;
+}
