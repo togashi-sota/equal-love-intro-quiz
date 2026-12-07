@@ -6571,3 +6571,100 @@
   border-color: #e64980;
   color: #c2255c;
 }
+
+/* ---- 【v442】おまかせ（さがすのトップの「今日のおすすめ」と、条件を選ぶ見え方） ---- */
+.seichi-omakase-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 10px 8px;
+  border: 1px solid var(--seichi-card-line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fff6fb 0%, var(--color-surface) 60%);
+}
+.seichi-omakase-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding-left: 4px;
+}
+.seichi-omakase-title,
+.seichi-omakase-view-title {
+  margin: 0;
+  color: var(--seichi-ink);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.seichi-omakase-next {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+}
+.seichi-omakase-reason {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--seichi-sub);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.seichi-omakase-more {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 8px 6px 12px;
+  border: none;
+  border-top: 1px dashed var(--seichi-card-line);
+  background: none;
+  color: var(--seichi-ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.seichi-omakase-more-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.seichi-omakase-more-text b {
+  color: var(--color-primary-dark);
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+.seichi-omakase-more-text small {
+  color: var(--seichi-sub);
+  font-size: 0.72rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.seichi-omakase-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.seichi-omakase-actions {
+  display: flex;
+  justify-content: center;
+}
+.seichi-omakase-actions .seichi-button {
+  min-height: 44px;
+  min-width: 160px;
+}
+.seichi-omakase-lead {
+  margin: 0;
+}
+.seichi-omakase-themes {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+/* 地域・曲は2つ並べる（短い見出しなので SE でも並ぶ。一覧が早く見えるように） */
+.seichi-field-grid.seichi-omakase-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0;
+}
