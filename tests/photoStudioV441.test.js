@@ -131,8 +131,10 @@ function closeScreen(elements) {
 }
 // 前のテストで絞ったままなら「すべて」に戻す（画面の状態はモジュールの中で続くため）
 function showAll(q) {
-  const button = q("#ps-album-show-all");
-  if (button && !button.closest("[hidden]")) button.click();
+  // 【v442 V-01】アルバムの中は［‹ 戻り先］で出る（「すべてを見る」は無くした）→ アルバムの一覧なら［すべて］
+  const back = q("#ps-album-back");
+  if (back && !back.closest("[hidden]")) back.click();
+  if (q('#ps-album-kinds [data-kind="albums"]')?.getAttribute("aria-checked") === "true") q('#ps-album-kinds [data-kind="all"]').click();
 }
 // 見えているボタン・タブの数（hidden の中は数えない）
 function visibleControls(root) {

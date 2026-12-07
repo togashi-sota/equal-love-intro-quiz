@@ -371,7 +371,10 @@ import {
   createTransferCode,
   claimTransferCode,
   scheduleBackupSync,
+  getBackupStatusForDisplay,
 } from "./backupSync.js";
+// 【v442 photo-ux】バックアップを書き出した日時（種類ごと。日時だけを端末に覚える）
+import { recordBackupExport, fillBackupTimes } from "./backupRecord.js";
 import { syncPublicProfileIfEnabled, syncFriendPresenceToActivePlayer } from "./publicProfileSync.js";
 // 【2026-10-29追加・本人の希望】公開プロフィールに載せる「データの状態の曲数」（曲名・本文は載せない）
 import { refreshSharedDataStatus, setSharedDataStatusFromSummary } from "./dataStatusShare.js";
@@ -6717,6 +6720,48 @@ document.getElementById("device-transfer-photo-backup")?.addEventListener("click
   playClickSound();
   photoStudioEntryModule.openPhotoStudio("backup").catch(() => {});
 });
+// 【v442 photo-ux】バックアップの入口を1つに：設定の「バックアップ・機種変更（引き継ぎ）」の欄で種類を選ぶ。
+// 開いたとき・戻ってきたときに「前回の書き出し」を埋める（称号などは自動のクラウド保存の最後の時刻）
+function refreshBackupHubTimes() {
+  let cloudIso = null;
+  try {
+    const at = getBackupStatusForDisplay()?.lastSuccessAt;
+    cloudIso = Number.isFinite(at) ? new Date(at).toISOString() : null;
+  } catch {
+    cloudIso = null;
+  }
+  fillBackupTimes(document.getElementById("backup-hub") ?? document, { cloudIso });
+}
+document.getElementById("device-transfer-section")?.addEventListener("toggle", (event) => {
+  if (event.currentTarget.open) refreshBackupHubTimes();
+});
+document.getElementById("backup-hub-transfer")?.addEventListener("click", () => {
+  playClickSound();
+  document.querySelector("#device-transfer-section .device-transfer-subsection")?.scrollIntoView({ block: "start", behavior: "smooth" });
+});
+document.getElementById("backup-hub-calls-export")?.addEventListener("click", () => {
+  playClickSound();
+  callExportButtonElement?.click();
+  // 結果の文はデータ管理の欄に出るので、ここにも同じ文を出す
+  setTimeout(() => {
+    const result = document.getElementById("call-export-result");
+    const item = document.getElementById("backup-hub-calls");
+    if (!result || result.hidden || !item) return;
+    let note = document.getElementById("backup-hub-calls-result");
+    if (!note) {
+      note = document.createElement("p");
+      note.id = "backup-hub-calls-result";
+      note.className = "lyrics-import-result";
+      item.append(note);
+    }
+    note.textContent = result.textContent;
+  }, 600);
+});
+// 写真・動画の画面の［ほかのバックアップ］から：この欄を開く
+window.addEventListener("equal-love-open-backup-hub", () => {
+  openSettingsSection([document.getElementById("device-transfer-section")], document.getElementById("backup-hub"));
+  refreshBackupHubTimes();
+});
 document.getElementById("device-transfer-seichi-backup")?.addEventListener("click", () => {
   playClickSound();
   loadSeichiModules()
@@ -9087,6 +9132,9 @@ callExportButtonElement?.addEventListener("click", async () => {
 
   callExportResultElement.hidden = false;
   callExportResultElement.textContent = `${backup.songs.length}曲・${totalCallCount}件のコールを書き出しました（ファイル名：${fileName}）`;
+  // 【v442】バックアップの欄の「前回の書き出し」（日時だけ）
+  recordBackupExport("calls");
+  refreshBackupHubTimes();
 });
 
 // ===== コールガイド（MIX・口上の練習本文）の読み込み（2026-08-06新設） =====

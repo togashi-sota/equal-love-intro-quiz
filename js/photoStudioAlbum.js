@@ -10,6 +10,7 @@
 import { h, put, setChildren, putAfter, lineIcon, ICONS } from "./photoDom.js";
 import { formatFrameDate } from "./photoFrameModel.js";
 import { studioStoreErrorText, workInAlbum, workInAlbumView, WORK_EVENT_MAX, ALBUM_NAME_MAX } from "./photoStudioStore.js";
+import { isOnThisDay } from "./photoStudioHome.js";
 
 // 【v438】年ごと・推しメンごとを足した（既存のアルバムの中で振り返る。新しい画面は作らない）
 // 【v440】日ごと（写真アプリと同じ。撮影日と保存日を分ける）を足して、はじめの見方にした
@@ -313,6 +314,7 @@ export async function renderAlbumView(content, api, args = {}) {
     ui.albumFilter = "all";
     ui.albumKind = "all";
     ui.albumQuery = "";
+    ui.albumReturn = null;
   }
   // v439 までの種類「♡」・札「お気に入り」→ 【v441】「お気に入り」のアルバム（アルバムの一覧の中）
   if (ui.albumKind === "fav" || ui.albumFilter === "fav") {
@@ -331,6 +333,13 @@ export async function renderAlbumView(content, api, args = {}) {
   if (typeof args.albumId === "string" && albums.some((album) => album.albumId === args.albumId)) {
     ui.albumFilter = args.albumId;
     if (ui.albumKind === "albums") ui.albumKind = "all";
+    ui.albumReturn = null; // ほかの画面から直接開いた：［戻る］はその画面へ
+  }
+  // 【v442】写真のホームの「過去の今ごろ」などから、そのまとまりを直接開く
+  if (["on-this-day", "recent", "fav"].includes(args.smart)) {
+    ui.albumFilter = args.smart;
+    ui.albumKind = "all";
+    ui.albumReturn = null;
   }
   if (picking) {
     ui.albumKind = "photo";
@@ -351,6 +360,8 @@ export async function renderAlbumView(content, api, args = {}) {
     ...(focus ? [{ id: "focus", name: focus.type === "live" ? "この公演" : "この場所", test: inFocus }] : []),
     ...(justAdded().size > 0 ? [{ id: "just-added", name: "今回追加", test: (work) => justAdded().has(work.workId) }] : []),
     { id: "recent", name: "最近追加", note: "30日以内に入れた分", test: (work) => (work.createdAt || 0) >= Date.now() - RECENT_DAYS * 86400000 },
+    // 【v442】過去の今ごろ：前の年の、今日の前後1週間に撮った（撮影日の分かる）写真・動画。無ければカードを出さない
+    { id: "on-this-day", name: "過去の今ごろ", note: "前の年の、今日の前後1週間", test: (work) => isOnThisDay(work) },
     { id: "fav", name: "お気に入り", test: (work) => work.favorite === true },
   ];
   const yearOf = (filter) => (/^y:\d{4}$/.test(filter) ? filter.slice(2) : "");
@@ -393,8 +404,7 @@ export async function renderAlbumView(content, api, args = {}) {
   const tools = h(
     "div",
     { class: "ps-album-tools", id: "ps-album-tools" },
-    h("div", { class: "ps-album-toprow" }, kindSeg, picking ? null : addButton),
-    albumHead,
+    h("div", { class: "ps-album-toprow" }, kindSeg, albumHead, picking ? null : addButton),
     h("div", { class: "ps-album-viewrow", id: "ps-album-viewrow" }, picking ? null : playToggle, picking ? null : selectToggle, h("span", { class: "ps-album-viewrow-space" }), searchToggle, viewToggle),
     playMenu,
     viewPanel,
@@ -428,9 +438,10 @@ export async function renderAlbumView(content, api, args = {}) {
     );
   };
 
-  const setFilter = (filter, { kind = null } = {}) => {
+  const setFilter = (filter, { kind = null, from = undefined } = {}) => {
     if (ui.albumFilter !== filter || (kind && kind !== ui.albumKind)) clearMessage();
     foldImportResult();
+    if (from !== undefined) ui.albumReturn = from;
     ui.albumFilter = filterValid(filter) ? filter : "all";
     if (kind) ui.albumKind = kind;
     else if (ui.albumKind === "albums") ui.albumKind = "all";
@@ -447,25 +458,55 @@ export async function renderAlbumView(content, api, args = {}) {
   };
 
   const inAlbumNow = () => ui.albumFilter !== "all" && ui.albumKind !== "albums";
+  // 【v442 V-01】アルバム（今回追加・お気に入り・年・この公演も）は「一段下の画面」にする（スマホの写真アプリと同じ）。
+  // 前（v441）：上の［すべて・写真・動画・アルバム］が出たまま「アルバム」に色が付き、取り込み直後（今回追加）もアルバムに色が付いた。
+  //   アルバムの中で［動画］を押すとアルバムを出て全部の動画へ移り、アルバムの中の動画だけを見られなかった。
+  //   ［‹ アルバム］［すべてを見る］と画面の［戻る］（＝Android の戻る）の3つがあり、［戻る］はアルバムの一覧ではなくホームまで出た。
+  // 後：アルバムの中では上の切り替えを隠し、同じ場所に［‹ 戻り先］名前・件数。写真と動画の両方があるときだけ、
+  //   その下にアルバムの中の［すべて・写真・動画］。画面の［戻る］・端末の戻るも、まず1つ上（アルバムの一覧／すべて）へ。
+  // 戻り先：albums（アルバムの一覧）／all（すべて）／focus（ライブ履歴・聖地から開いた「この公演・この場所」）／null（開いた画面へ）
+  const backTarget = () => (ui.albumFilter === "focus" ? null : ["albums", "all"].includes(ui.albumReturn) ? ui.albumReturn : ui.albumReturn === "focus" && focus ? "focus" : ui.albumFilter === "just-added" ? "all" : null);
+  const leaveAlbum = () => {
+    const target = backTarget() ?? "albums";
+    ui.albumFilter = target === "focus" ? "focus" : "all";
+    ui.albumKind = target === "albums" ? "albums" : "all";
+    ui.albumReturn = null;
+    clearMessage();
+    foldImportResult();
+    closePanels();
+    drawChips();
+    drawGrid();
+    tools.scrollIntoView?.({ block: "nearest" });
+  };
+  // 画面の［戻る］（端末の戻るも同じボタンを押す）：選んでいる途中ならやめる → アルバムの中なら1つ上へ。どちらでもなければ false（画面を出る）
+  ui.albumInnerBack = () => {
+    if (!grid.isConnected) return false;
+    if (selecting) {
+      setSelecting(false);
+      return true;
+    }
+    if (inAlbumNow() && backTarget()) {
+      leaveAlbum();
+      return true;
+    }
+    return false;
+  };
+  const inKinds = h("div", { class: "ps-album-inkinds", id: "ps-album-inkinds", role: "radiogroup", "aria-label": "このアルバムの中で見るもの", hidden: true });
+  tools.querySelector(".ps-album-toprow").after(inKinds);
   const drawChips = () => {
     grid.dataset.filter = ui.albumFilter; // いま開いている絞り込み（すべて・アルバムの id・今回追加・この公演 など）
+    const inAlbum = inAlbumNow();
+    kindSeg.hidden = inAlbum;
     kindSeg.replaceChildren(
       ...ALBUM_KINDS.filter((kind) => (api.videoEnabled || kind.id !== "video") && !(picking && kind.id !== "photo" && kind.id !== "albums")).map((kind) =>
         h("button", {
           type: "button",
           class: "ps-kind-button",
           role: "radio",
-          // 【v441 fix-photo V-01】アルバム（今回追加・お気に入り・年なども）を開いているときは「アルバム」に色を付ける
-          "aria-checked": (inAlbumNow() ? "albums" : ui.albumKind) === kind.id ? "true" : "false",
+          "aria-checked": ui.albumKind === kind.id ? "true" : "false",
           dataset: { kind: kind.id },
           text: kind.label,
           onclick: () => {
-            // 【v441 fix-photo V-01】アルバムの中で［すべて］［写真］［動画］を押したら、アルバムを出て全部の一覧（その種類）へ。
-            // 前：アルバムの中の絞り込みになり、［すべて］は色が付いたまま何も起きなかった（全部に戻るには小さい「すべてを見る」）
-            if (kind.id !== "albums" && inAlbumNow()) {
-              setFilter("all", { kind: kind.id });
-              return;
-            }
             if (ui.albumKind === kind.id && kind.id !== "albums") return;
             closePanels();
             if (ui.albumKind !== kind.id) clearMessage();
@@ -477,18 +518,49 @@ export async function renderAlbumView(content, api, args = {}) {
         }),
       ),
     );
-    // アルバムを開いているとき：［‹ アルバム］名前（件数）
-    const inAlbum = inAlbumNow();
+    // アルバムを開いているとき：［‹ アルバム一覧／‹ すべて］名前（件数）。上の切り替えと同じ行（高さが変わらない）
     albumHead.hidden = !inAlbum;
+    inKinds.hidden = true;
     if (inAlbum) {
-      const count = works.filter(filterTest(ui.albumFilter)).length;
+      const inside = works.filter(filterTest(ui.albumFilter));
+      const target = backTarget();
       setChildren(
         albumHead,
-        h("button", { type: "button", class: "ps-album-back", id: "ps-album-back", "aria-label": "アルバムの一覧へ", onclick: () => { ui.albumFilter = "all"; ui.albumKind = "albums"; clearMessage(); foldImportResult(); drawChips(); drawGrid(); } }, "‹ アルバム"),
+        h("button", { type: "button", class: "ps-album-back", id: "ps-album-back", "aria-label": target === "all" ? "すべての写真・動画へ戻る" : target === "focus" ? "開いていた公演・場所の写真へ戻る" : "アルバムの一覧へ戻る", onclick: () => leaveAlbum() }, target === "all" ? "‹ すべて" : target === "focus" ? `‹ ${focus?.type === "spot" ? "この場所" : "この公演"}` : "‹ アルバム一覧"),
         h("b", { class: "ps-album-head-name", id: "ps-album-head-name", text: filterName(ui.albumFilter) }),
-        h("small", { text: `${count}件` }),
-        focus && ui.albumFilter === "focus" ? null : h("button", { type: "button", class: "ps-text-button ps-album-head-all", id: "ps-album-show-all", text: "すべてを見る", onclick: () => setFilter("all") }),
+        h("small", { id: "ps-album-head-count", text: `${inside.length}件` }),
       );
+      const insidePhotos = inside.filter((work) => work.kind !== "video").length;
+      if (!picking && insidePhotos > 0 && insidePhotos < inside.length) {
+        if (!["all", "photo", "video"].includes(ui.albumKind)) ui.albumKind = "all";
+        inKinds.hidden = false;
+        setChildren(
+          inKinds,
+          [
+            { id: "all", label: "すべて", n: inside.length },
+            { id: "photo", label: "写真", n: insidePhotos },
+            { id: "video", label: "動画", n: inside.length - insidePhotos },
+          ].map((kind) =>
+            h("button", {
+              type: "button",
+              class: "ps-chip ps-inkind",
+              role: "radio",
+              "aria-checked": ui.albumKind === kind.id ? "true" : "false",
+              dataset: { inkind: kind.id },
+              text: `${kind.label} ${kind.n}`,
+              onclick: () => {
+                if (ui.albumKind === kind.id) return;
+                closePanels();
+                ui.albumKind = kind.id;
+                drawChips();
+                drawGrid();
+              },
+            }),
+          ),
+        );
+      } else if (ui.albumKind !== "all" && !picking && inside.length > 0 && (insidePhotos === 0 || insidePhotos === inside.length)) {
+        ui.albumKind = "all"; // 写真だけ・動画だけのアルバムでは、種類の絞り込みは要らない
+      }
     }
     const listMode = ui.albumKind === "albums";
     playToggle.hidden = listMode;
@@ -511,7 +583,7 @@ export async function renderAlbumView(content, api, args = {}) {
     }
     return h(
       "button",
-      { type: "button", class: "ps-album-card", dataset: { album: id }, "aria-label": `${name}（${list.length}件）`, onclick: () => setFilter(id) },
+      { type: "button", class: "ps-album-card", dataset: { album: id }, "aria-label": `${name}（${list.length}件）`, onclick: () => setFilter(id, { from: "albums" }) },
       h("span", { class: `ps-album-card-cover${img ? "" : " is-empty"}` }, img ?? lineIcon(id === "fav" ? ICONS.heart : ICONS.album)),
       h("b", { class: "ps-album-card-name", text: name }),
       h("small", { text: note ? `${list.length}件・${note}` : `${list.length}件` }),
@@ -535,7 +607,7 @@ export async function renderAlbumView(content, api, args = {}) {
         ? h(
             "div",
             { class: "ps-recap", id: "ps-album-recap", role: "group", "aria-label": "年・月でふり返る" },
-            years.map((year) => h("button", { type: "button", class: "ps-recap-item", dataset: { recap: `y:${year}` }, onclick: () => { ui.albumGroup = "month"; groupSelect.value = "month"; setFilter(`y:${year}`); } }, `${year}年（${works.filter((work) => workDay(work).startsWith(year)).length}）`)),
+            years.map((year) => h("button", { type: "button", class: "ps-recap-item", dataset: { recap: `y:${year}` }, onclick: () => { ui.albumGroup = "month"; groupSelect.value = "month"; setFilter(`y:${year}`, { from: "albums" }); } }, `${year}年（${works.filter((work) => workDay(work).startsWith(year)).length}）`)),
             ...recapExtras(),
           )
         : null,
@@ -694,6 +766,8 @@ export async function renderAlbumView(content, api, args = {}) {
     const shown = visibleWorks();
     const photos = shown.filter((work) => work.kind !== "video").length;
     summary.textContent = works.length === 0 ? "" : `写真 ${photos}・動画 ${shown.length - photos}${shown.length !== works.length ? `（全部で ${works.length}件）` : ""}`;
+    // 【v442 V-01】アルバムの中では、件数は見出し・内訳は［すべて・写真・動画］に出ているので、この行は出さない
+    if (inAlbumNow()) summary.hidden = true;
     grid.dataset.cols = String(cols);
     playToggle.disabled = shown.length === 0;
     if (works.length === 0) {
@@ -1290,6 +1364,7 @@ export async function renderAlbumView(content, api, args = {}) {
       ui.albumJustAdded = [...new Set([...(retry && Array.isArray(ui.albumJustAdded) ? ui.albumJustAdded : []), ...result.saved])];
       ui.albumFilter = "just-added";
       ui.albumKind = "all";
+      ui.albumReturn = focus ? "focus" : "all"; // 【v442 V-01】今回追加の［‹ すべて］・［戻る］は全部の一覧へ（「この公演・この場所」で追加したときは、そこへ）
       ui.albumQuery = "";
       search.value = "";
     }

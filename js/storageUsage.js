@@ -15,8 +15,8 @@ export const USAGE_SOURCES = Object.freeze([
   { db: "equalLoveIntroQuizAudio", store: "audioFiles", kind: "audio", fields: ["blob"] },
 ]);
 export const USAGE_LABELS = Object.freeze({
-  studioPhotos: "フォトスタジオの写真・作品",
-  studioVideos: "フォトスタジオの動画",
+  studioPhotos: "思い出アルバムの写真・作品",
+  studioVideos: "思い出アルバムの動画",
   seichiPhotos: "聖地巡礼の写真",
   audio: "音源",
   other: "そのほか（歌詞・コール・アプリの部品など）",

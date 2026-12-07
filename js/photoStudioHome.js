@@ -34,6 +34,44 @@ export function worksForMode(works, mode) {
   return [...works].reverse();
 }
 
+// 【v442】過去の今ごろ：前の年の「今日の前後 days 日」に撮った（または自分で日付を入れた）写真・動画か。
+// 撮影日が分からない（保存した日しか無い）写真は入れない。年をまたぐ（12/30 と 1/2 など）も見る。思い出アルバムの「過去の今ごろ」と同じ決まり
+export function isOnThisDay(work, { now = new Date(), days = 7 } = {}) {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(work?.date ?? "") ? work.date : /^\d{4}-\d{2}-\d{2}/.test(work?.takenAt ?? "") ? work.takenAt.slice(0, 10) : "";
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const taken = Date.UTC(year, Number(match[2]) - 1, Number(match[3]));
+  return [year - 1, year, year + 1].some((y) => y < now.getFullYear() && Math.abs(taken - Date.UTC(y, now.getMonth(), now.getDate())) / 86400000 <= days);
+}
+
+// 【v442】容量が足りなくなる前の案内の目安：このアプリが使える残りが 500MB 未満、または 9割以上を使っている。測れなければ null
+export const STORAGE_LOW_BYTES = 500 * 1048576;
+export async function storageLow(nav = globalThis.navigator) {
+  try {
+    const estimate = await nav?.storage?.estimate?.();
+    if (!estimate || !Number.isFinite(estimate.quota) || !Number.isFinite(estimate.usage) || estimate.quota <= 0) return null;
+    const free = Math.max(0, estimate.quota - estimate.usage);
+    return free < STORAGE_LOW_BYTES || estimate.usage / estimate.quota >= 0.9 ? { free, usage: estimate.usage, quota: estimate.quota } : null;
+  } catch {
+    return null;
+  }
+}
+
+// 【v442】ランダム再生：並びを混ぜた写し（元の並びは変えない）と、中身に合う再生の種類
+export function shuffled(works, random = Math.random) {
+  const list = [...works];
+  for (let i = list.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+export function randomMode(works) {
+  const videos = works.filter((work) => work.kind === "video").length;
+  return videos === 0 ? "slideshow" : videos === works.length ? "videos" : "mixed";
+}
+
 function countText(works, videoEnabled) {
   const videos = works.filter((work) => work.kind === "video").length;
   return `写真 ${works.length - videos}${videoEnabled ? `・動画 ${videos}` : ""}`;
@@ -46,7 +84,7 @@ export function renderPhotoHome(content, api) {
   const accept = api.videoEnabled ? "image/*,video/*" : "image/*";
   // 残す：思い出アルバム（最近の写真・動画を小さく。押すとアルバム）
   const strip = h("div", { class: "ps-hub-strip", id: "ps-hub-strip", hidden: true });
-  const keepCount = h("small", { class: "ps-hub-count", id: "ps-home-album-count", text: "写真・動画を、ひとつの場所に" });
+  const keepCount = h("small", { class: "ps-hub-count", id: "ps-home-album-count", text: "写真・動画を保存して見る場所" });
   const keepEmpty = h("p", { class: "ps-hub-empty", id: "ps-hub-keep-empty", text: "ライブや聖地の写真・動画を、選ぶだけでまとめて保存できます。" });
   const keep = h(
     "section",
@@ -71,7 +109,8 @@ export function renderPhotoHome(content, api) {
     "button",
     { type: "button", class: "ps-hub ps-hub--row ps-hub--decorate", id: "ps-hub-decorate", onclick: () => api.push("decorateHome", {}) },
     h("span", { class: "ps-hub-icon ps-hub-icon--decorate" }, lineIcon(ICONS.heart)),
-    h("span", { class: "ps-hub-titles" }, h("b", { text: "写真をかわいく飾る" }), h("small", { text: "推しカラー・ライブ記念カード・聖地巡礼カード・まとめ" })),
+    // 【v442】名前：写真の加工の場所＝「推しフォトスタジオ」。何をする所かは下の1行で
+    h("span", { class: "ps-hub-titles" }, h("b", { id: "ps-hub-decorate-title", text: "推しフォトスタジオ" }), h("small", { text: "写真をかわいく加工する（推しカラー・ライブ記念カードなど）" })),
     h("span", { class: "ps-hub-go", "aria-hidden": "true", text: "›" }),
   );
   // 楽しむ：再生（写真・動画があるときはすぐ再生できるボタン。無いときは「入れると再生できます」）
@@ -105,6 +144,21 @@ export function renderPhotoHome(content, api) {
     ),
     api.aboutStudio(),
   );
+  // 【v442】容量が足りなくなる前の案内：このアプリが使える残りが少ないときだけ、思い出アルバムの箱の中に1行（ふだんは何も出さない）
+  storageLow(api.nav)
+    .then((low) => {
+      if (!low || !api.isCurrent()) return;
+      keep.append(
+        h(
+          "p",
+          { class: "ps-notice ps-notice--warn ps-hub-space", id: "ps-hub-space-low" },
+          `端末の空きが少なくなっています（このアプリが使える残り：約 ${Math.max(0, Math.floor(low.free / 1048576))}MB）。写真・動画をたくさん入れる前に、`,
+          h("button", { type: "button", class: "ps-text-button", id: "ps-hub-space-backup", text: "バックアップ", onclick: () => api.push("backup", {}) }),
+          "でファイルに残すと安心です。",
+        ),
+      );
+    })
+    .catch(() => {});
   api
     .loadAllWorks()
     .then((works) => {
@@ -115,6 +169,13 @@ export function renderPhotoHome(content, api) {
       }
       keepEmpty.hidden = true;
       keepCount.textContent = countText(works, api.videoEnabled);
+      // 【v442】過去の今ごろ（前の年の同じころの写真・動画があるときだけ）
+      const past = works.filter((work) => isOnThisDay(work));
+      if (past.length > 0) {
+        strip.after(
+          h("button", { type: "button", class: "ps-text-button ps-hub-onthisday", id: "ps-hub-onthisday", onclick: () => api.push("album", { smart: "on-this-day" }) }, `過去の今ごろ（${past.length}件）を見る ›`),
+        );
+      }
       strip.hidden = false;
       const shown = works.slice(0, 4);
       setChildren(
@@ -242,6 +303,15 @@ export async function renderPlayHome(content, api, args = {}) {
               h("span", { class: "ps-hub-titles" }, h("b", { text: item.label }), h("small", { text: `${item.sub}（${item.unit} ${item.count}）` })),
             ),
           ),
+      // 【v442】ランダム思い出再生：選んだまとまりを、毎回ちがう順番で（設定のランダムは変えない。この再生だけ）
+      modes.length > 0 && current.works.length >= 3
+        ? h(
+            "button",
+            { type: "button", class: "ps-play-card", id: "ps-play-random", onclick: () => { const list = shuffled(current.works); api.openPlayer(list, randomMode(list), current.id === "all" ? "思い出アルバム" : current.name); } },
+            h("span", { class: "ps-hub-icon ps-hub-icon--play" }, lineIcon(SPARKLE_ICON)),
+            h("span", { class: "ps-hub-titles" }, h("b", { text: "ランダムに思い出を再生" }), h("small", { text: `毎回ちがう順番で（${current.works.length}件から）` })),
+          )
+        : null,
     );
   };
   draw();

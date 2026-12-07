@@ -633,18 +633,23 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     },
     async restoreAlbum(album) {
       if (!album || !ID_PATTERN.test(album.albumId ?? "")) return "skipped";
+      // 【v442】表紙（coverWorkId）も戻す。この端末のアルバムに表紙がまだ無いときだけ（決めた表紙を上書きしない）
+      const cover = typeof album.coverWorkId === "string" && /^[a-z0-9:-]{2,90}$/.test(album.coverWorkId) ? { coverWorkId: album.coverWorkId } : {};
+      const existing = await backend.get("albums", album.albumId);
+      if (existing) {
+        if (cover.coverWorkId && !existing.coverWorkId) await write([{ store: "albums", put: { ...existing, ...cover } }]);
+        return "exists";
+      }
       // 【v440】初めからあるアルバムの名前・並び：この端末でまだ変えていないときだけ戻す（この端末で変えた名前を上書きしない）
       if (DEFAULT_ALBUMS.some((item) => item.albumId === album.albumId)) {
-        if (await backend.get("albums", album.albumId)) return "exists";
         const builtInName = cleanText(album.name, ALBUM_NAME_MAX);
         if (!builtInName) return "skipped";
-        await write([{ store: "albums", put: { albumId: album.albumId, name: builtInName, ...(Number.isFinite(album.order) ? { order: album.order } : {}) } }]);
+        await write([{ store: "albums", put: { albumId: album.albumId, name: builtInName, ...(Number.isFinite(album.order) ? { order: album.order } : {}), ...cover } }]);
         return "added";
       }
-      if (await backend.get("albums", album.albumId)) return "exists";
       const name = cleanText(album.name, ALBUM_NAME_MAX);
       if (!name) return "skipped";
-      await write([{ store: "albums", put: { albumId: album.albumId, name, order: Number.isFinite(Number(album.order)) && album.order !== null && album.order !== "" ? Number(album.order) : now(), createdAt: Number(album.createdAt) || now() } }]);
+      await write([{ store: "albums", put: { albumId: album.albumId, name, order: Number.isFinite(Number(album.order)) && album.order !== null && album.order !== "" ? Number(album.order) : now(), createdAt: Number(album.createdAt) || now(), ...cover } }]);
       return "added";
     },
     async restoreStory(story, existingWorkIds) {

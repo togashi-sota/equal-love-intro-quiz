@@ -309,7 +309,7 @@ function runFixQaTests() {
   ["バックアップのやり方", "バックアップってどうやるの？", "データのバックアップ"].forEach((question) => {
     const answer = ask(question);
     const lead = leadText(answer);
-    assertEqual([answer.appGuideId, /記録は自動でバックアップ/.test(lead), /写真・動画は自動では残りません/.test(lead), /推しフォトスタジオと聖地巡礼/.test(lead), buttonTargets(answer)], ["backup", true, true, true, BACKUP_BUTTONS], `V-05：「${question}」→ 記録は自動・写真と動画は自分でバックアップ（最初の答えに）`);
+    assertEqual([answer.appGuideId, /記録は自動でバックアップ/.test(lead), /写真・動画は自動では残りません/.test(lead), /思い出の写真・動画と聖地巡礼/.test(lead), buttonTargets(answer)], ["backup", true, true, true, BACKUP_BUTTONS], `V-05：「${question}」→ 記録は自動・写真と動画は自分でバックアップ（最初の答えに）`);
   });
   ["写真のバックアップは？", "写真って自動で保存される？", "写真が消えないようにしたい"].forEach((question) => {
     const answer = ask(question);

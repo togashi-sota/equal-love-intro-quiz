@@ -76,10 +76,12 @@ function prefetchLater() {
   else setTimeout(run, 1200);
 }
 
+// 【v442】名前：全体（この画面のホーム）＝「思い出の写真・動画」。写真の加工（飾る）＝「推しフォトスタジオ」。保存・鑑賞＝「思い出アルバム」
+export const HUB_NAME = "思い出の写真・動画";
 export const STUDIO_NAME = "推しフォトスタジオ";
 export const STUDIO_CONCEPT = "今日の推し活を、かわいく残そう。";
 const MODE_TITLES = {
-  top: STUDIO_NAME,
+  top: HUB_NAME,
   create: "写真を選ぶ",
   decorate: "写真を飾る",
   album: "思い出アルバム",
@@ -87,7 +89,7 @@ const MODE_TITLES = {
   seichiPick: "聖地巡礼の写真から選ぶ",
   backup: "バックアップ・復元",
   // 【v441】飾る・楽しむ（再生）の画面
-  decorateHome: "写真をかわいく飾る",
+  decorateHome: STUDIO_NAME,
   play: "思い出を再生する",
   video: "動画を飾る",
   stories: "推し活ストーリー",
@@ -240,6 +242,11 @@ export function goBackInPhotoStudio({ force = false } = {}) {
     showLeaveConfirm();
     return;
   }
+  // 【v442 V-01】思い出アルバムの中（アルバム・今回追加など）・選んでいる途中は、まず1つ上へ（端末の戻るも同じ）
+  if (!force && top?.mode === "album" && ui.albumInnerBack?.()) {
+    ui.ctx.playBackSound?.();
+    return;
+  }
   if (!force && top?.mode === "video" && ui.video?.editor && !ui.video.workId) {
     // 一時的に表示している動画（まだ保存していない）：飾りは消えることを確かめる
     showLeaveConfirm({ video: true });
@@ -332,7 +339,7 @@ function render() {
 function titleFor(top) {
   if (top.mode === "decorate" && (top.args?.files || top.args?.collage)) return "写真を並べる";
   if (top.mode === "create") return CREATE_TITLES[designUseOf(top.args?.template ?? "", top.args?.source ?? "")] ?? "写真を選ぶ";
-  return MODE_TITLES[top.mode] ?? STUDIO_NAME;
+  return MODE_TITLES[top.mode] ?? HUB_NAME;
 }
 
 const stillCurrent = (token) => token === ui.renderToken;
@@ -429,6 +436,8 @@ function aboutStudio() {
     "details",
     { class: "ps-about", id: "ps-about" },
     h("summary", { text: "このモードについて（使い方・データ・画像の出典）" }),
+    // 【v442】3つの名前の関係を1文で
+    h("p", { class: "ps-note", id: "ps-about-names", text: "「思い出の写真・動画」の中に、写真・動画を保存して見る「思い出アルバム」と、写真をかわいく加工する「推しフォトスタジオ」があります。" }),
     h("p", { class: "ps-note", text: "写真を選ぶ → おすすめのデザインですぐ完成 → 好きなデザインを押す → 下の［保存］。文字（公演名・場所・日付）や比率・色は、入れたい人だけ。" }),
     h("p", { class: "ps-note", text: "写真・動画はこの端末の中だけで扱い、外へ送りません（自動で公開しません）。選んだだけでは保存しません。書き出した画像には位置情報などの撮影データが入りません。元の写真・動画は変えません。" }),
     h("p", { class: "ps-note", text: "デザインはこのアプリのオリジナルです（公式のロゴ・グッズのデザイン・メンバーの画像は使っていません）。" }),
@@ -888,7 +897,7 @@ const FROM_LABELS = {
   calendar: "カレンダー",
 };
 function returnLabel() {
-  if (ui.stack[0]?.mode === "top") return "フォトスタジオのホームへ";
+  if (ui.stack[0]?.mode === "top") return "思い出の写真・動画のホームへ";
   const name = FROM_LABELS[ui.from];
   return name ? `${name}に戻る` : "元の画面に戻る";
 }
@@ -1474,6 +1483,7 @@ async function renderBackup() {
   const studio = await store();
   const zip = await import("./photoStudioZipBackup.js");
   const { formatSize } = await import("./storageUsage.js");
+  const record = await import("./backupRecord.js").catch(() => null);
   let plan;
   try {
     plan = await zip.planZipBackup(studio);
@@ -1485,6 +1495,8 @@ async function renderBackup() {
   let totalBytes = plan.parts.reduce((sum, part) => sum + part.bytes, 0);
   const partList = h("div", { class: "ps-backup-parts", id: "ps-backup-parts" });
   const exportStatus = h("p", { class: "ps-status", role: "status", id: "ps-backup-export-status" });
+  // 【v442】前回の書き出し（この端末で［保存する］を押した日時）
+  const lastLine = h("p", { class: "ps-note ps-backup-last", id: "ps-backup-last", text: `前回の書き出し：${record ? record.formatBackupTime(record.readBackupExports().photos) : "—"}` });
   // 1つのファイル：［作る］（中身を確かめながらつなぐ）→［保存する］（iPhone は共有シート。押してすぐ開くように、作ってから押す）
   const partRow = (part, index) => {
     const status = h("p", { class: "ps-status", id: `ps-backup-part-status-${index + 1}` });
@@ -1504,6 +1516,12 @@ async function renderBackup() {
           return;
         }
         const result = await deliverImage(built.blob, { fileName: built.name });
+        // 【v442】書き出した日時を覚える（日時だけ。共有シートで保存した・ダウンロードを始めたとき）
+        if (result.method === "shared" || result.method === "downloaded") {
+          const record = await import("./backupRecord.js").catch(() => null);
+          record?.recordBackupExport("photos");
+          if (lastLine) lastLine.textContent = `前回の書き出し：${record?.formatBackupTime(record.readBackupExports().photos) ?? ""}`;
+        }
         status.className = `ps-status${result.method === "failed" ? " is-error" : " is-ok"}`;
         status.textContent =
           result.method === "shared"
@@ -1609,6 +1627,7 @@ async function renderBackup() {
       "section",
       { class: "ps-save-panel", id: "ps-backup-export" },
       h("p", { class: "px-title", text: "バックアップを作る（写真・動画・作品）" }),
+      lastLine,
       h("p", { class: "ps-note", id: "ps-backup-summary", text: plan.works === 0 ? "まだ作品がありません。" : `中身：作品 ${plan.works}件・写真 ${plan.photos}枚（約 ${formatSize(plan.photoBytes)}）・動画 ${plan.videos}本${plan.videos > 0 ? `（約 ${formatSize(plan.videoBytes)}）` : ""}。合計 約 ${formatSize(totalBytes)}。` }),
       plan.parts.length > 1 ? h("p", { class: "ps-notice", id: "ps-backup-split-note", text: `大きいので ${plan.parts.length}個のファイルに分けます（1つ ${formatSize(zip.PART_LIMIT_BYTES)} まで。どのファイルもそれだけで戻せます）。1つずつ作って保存してください。` }) : null,
       plan.missing.length > 0 ? h("p", { class: "ps-notice ps-notice--warn", id: "ps-backup-missing", text: `写真・動画が見つからないため入らない作品：${plan.missing.slice(0, 5).join("、")}${plan.missing.length > 5 ? ` ほか${plan.missing.length - 5}件` : ""}` }) : null,
@@ -1628,8 +1647,17 @@ async function renderBackup() {
     partList.replaceChildren(...plan.parts.map(partRow));
     content.querySelector("#ps-backup-export")?.replaceWith(exportSection());
   };
+  // 【v442】ここに入るもの・入らないもの（コードで確かめた事実）と、ほかのバックアップの入口（設定の1か所）
+  const scope = h(
+    "div",
+    { class: "ps-backup-scope", id: "ps-backup-scope" },
+    h("p", { class: "ps-note" }, h("b", { text: "入るもの：" }), "思い出アルバムの写真・動画・飾った作品・アルバム（表紙も）・お気に入り・公演名・タグ"),
+    h("p", { class: "ps-note" }, h("b", { text: "入らないもの：" }), "聖地巡礼で撮った写真と巡礼の記録（聖地巡礼のバックアップへ）・称号やプレイ履歴（引き継ぎコードへ）・音源・歌詞・コール"),
+    h("button", { type: "button", class: "ps-text-button", id: "ps-backup-other", text: "ほかのバックアップ（聖地巡礼・称号など）を見る", onclick: () => globalThis.dispatchEvent?.(new CustomEvent("equal-love-open-backup-hub")) }),
+  );
   put(
     content,
+    scope,
     exportSection(),
     h(
       "section",
