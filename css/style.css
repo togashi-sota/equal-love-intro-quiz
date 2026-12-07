@@ -6739,6 +6739,13 @@ body[data-screen="liveCallModePlayer"] .game-frame {
 
 /* 履歴カード1件分。タップで詳細画面を開けるよう<button>にしているため、
    ブラウザ標準のボタンの見た目（枠線・中央寄せ等）を打ち消して元のカードの見た目に揃える。 */
+/* 【v442 safety-tech】プレイ履歴の一覧の下の［さらに表示］（js/historyScreen.js。長く使った端末でも開くのを速く） */
+.history-more-button {
+  display: block;
+  width: 100%;
+  margin: 4px 0 16px;
+}
+
 .history-entry {
   display: flex;
   align-items: center;

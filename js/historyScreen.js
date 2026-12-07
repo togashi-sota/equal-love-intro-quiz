@@ -38,6 +38,13 @@ import { SFX_EVENTS, playSfx } from "./soundManager.js";
 // 追加で表示する（js/speedAchievementProgress.jsのSPEED_ACHIEVEMENT_BY_MODEと同じ対象）。
 const SPEED_ACHIEVEMENT_ID_BY_MODE = { intro: "lightning_fast", timeAttack: "lightning_fast", randomPlayback: "melody_ace" };
 
+// 【v442】一覧のカードを一度に作る数（長く使った端末で開くのが遅くならないように。下の appendHistoryCards）
+export const HISTORY_RENDER_BATCH = 100;
+let pendingHistoryEntries = [];
+let renderedHistoryCount = 0;
+let lastRenderedListKey = null;
+let historyMoreObserver = null;
+
 // 称号id→表示名の対応表。履歴に保存しているのはidだけなので、表示時にここで名前を引く。
 // js/historyDetailScreen.js（現在は未使用の旧・詳細専用画面）も、後方互換のためこの関数を
 // そのままimportして使っている。
@@ -320,10 +327,62 @@ function renderHistoryList(entries) {
         : "まだプレイ履歴がありません。クイズを遊ぶと、ここに記録が残っていきます。";
   elements.listContainer.hidden = isEmpty;
 
+  // 【2026-12-07 v442 safety-tech：長く使った端末で開くのが遅い】以前は全件（最大 2,000件）のカードを一度に作っていた
+  // （試験用の 1,900件で、開くまで約 3.8秒・DOM 約 4万個・スクロールの 50ms 超のフレームが 282）。
+  // 最初は HISTORY_RENDER_BATCH 件だけ作り、一覧の下の［さらに表示］に近づいたら（または押したら）次の分を下に足す。
+  // 上に足さないので、見ている位置はずれない。同じタブ・絞り込みで開き直したときは、前に出していた件数まで作る
+  // （前の位置へ戻す仕組み〈main.js の navigateWithScrollMemory〉がそのまま効くように）。
+  const listKey = `${activeTab}:${activeFilterId}`;
+  const keepCount = listKey === lastRenderedListKey ? renderedHistoryCount : 0;
+  lastRenderedListKey = listKey;
+  pendingHistoryEntries = entries;
+  renderedHistoryCount = 0;
   elements.listContainer.innerHTML = "";
-  entries.forEach((entry) => {
-    elements.listContainer.appendChild(buildHistoryEntryCard(entry));
-  });
+  appendHistoryCards(Math.max(HISTORY_RENDER_BATCH, keepCount));
+}
+
+// 一覧の下に、次の分のカードを足す（作り終えたら［さらに表示］を付け直す）
+function appendHistoryCards(count) {
+  const end = Math.min(pendingHistoryEntries.length, renderedHistoryCount + count);
+  const fragment = document.createDocumentFragment();
+  for (let index = renderedHistoryCount; index < end; index += 1) {
+    fragment.appendChild(buildHistoryEntryCard(pendingHistoryEntries[index]));
+  }
+  elements.listContainer.querySelector(".history-more-button")?.remove();
+  elements.listContainer.appendChild(fragment);
+  renderedHistoryCount = end;
+  const rest = pendingHistoryEntries.length - end;
+  if (rest > 0) elements.listContainer.appendChild(buildHistoryMoreButton(rest));
+  else disconnectHistoryMoreObserver();
+}
+
+function buildHistoryMoreButton(rest) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "secondary-button history-more-button";
+  button.textContent = `さらに表示（あと${rest}件）`;
+  button.addEventListener("click", () => appendHistoryCards(HISTORY_RENDER_BATCH));
+  observeHistoryMoreButton(button);
+  return button;
+}
+
+// 画面の下まで来る少し前（600px 手前）に、押さなくても次の分を足す。使えないブラウザはボタンを押す
+function observeHistoryMoreButton(button) {
+  if (typeof IntersectionObserver !== "function") return;
+  if (!historyMoreObserver) {
+    historyMoreObserver = new IntersectionObserver(
+      (records) => {
+        if (records.some((record) => record.isIntersecting && record.target.isConnected)) appendHistoryCards(HISTORY_RENDER_BATCH);
+      },
+      { rootMargin: "0px 0px 600px 0px" }
+    );
+  }
+  historyMoreObserver.disconnect();
+  historyMoreObserver.observe(button);
+}
+
+function disconnectHistoryMoreObserver() {
+  historyMoreObserver?.disconnect();
 }
 
 // 現在の状態を読み込み直して、履歴画面全体（サマリー＋タブ＋フィルター＋一覧）を描画する。
