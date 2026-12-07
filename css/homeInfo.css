@@ -340,3 +340,38 @@
     white-space: nowrap;
   }
 }
+
+/* ---- 【2026-12-07 v443 home-cal】背の低いスマホ（iPhone SE・13 mini・Safari のアドレスバーが出ている iPhone など。高さ 820px 以下・幅 459px 以下。iPhone 13〜15 の 844px 以上は今まで通り） ----
+   本人の依頼：小さい iPhone で、文字やボタンを極端に小さくせず、合理的に詰められる余白があれば見直す。
+   文字の大きさ・押せる所の高さ（44px・開始ボタン 56px）は変えず、カードの間と中の余白だけを詰める（約40px）。
+   上の安全域の余白 max(64px, …)（style.css の body。全画面で共通）は変えない。iPhone 13 など高さのある画面は今まで通り。 */
+@media (max-width: 459px) and (max-height: 820px) {
+  .home-screen .home-topbar {
+    padding-block: 4px;
+    row-gap: 4px;
+  }
+  .home-screen .home-search-entry {
+    margin-top: 6px;
+  }
+  .home-screen .home-cat-nav {
+    padding-block: 3px;
+  }
+  .home-screen .home-cards {
+    margin-top: 4px;
+  }
+  .home-screen .home-card {
+    padding-top: 8px;
+  }
+  .home-screen .home-card-head {
+    margin-bottom: 4px;
+  }
+  .home-screen .home-intro {
+    padding-top: 8px;
+  }
+  .home-screen .home-intro-label {
+    margin: 5px 2px 3px;
+  }
+  .home-screen .home-intro-start {
+    margin-top: 8px;
+  }
+}

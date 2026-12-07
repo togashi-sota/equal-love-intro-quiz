@@ -12,18 +12,39 @@ const WIDTH = 1080;
 const PAD = 56;
 const PAGE_HEIGHT = 1920;
 const MAX_PAGES = 8;
-const KIND_COLORS = {
-  tv: "#2a7fd4",
+// 【2026-12-07 v443 home-cal】種類の札（白い字）の色：白とのコントラストを 4.5 以上に（前は 3.8〜4.3 の色があった）
+export const KIND_COLORS = {
+  tv: "#1f6fbf",
   radio: "#7a4fd0",
   stream: "#d13b3b",
-  live: "#e0337c",
-  event: "#d0651a",
-  release: "#2e8b3a",
-  media: "#1f8f84",
-  birthday: "#a37a00",
+  live: "#c4246a",
+  event: "#b0521a",
+  release: "#257a31",
+  media: "#1a7a70",
+  birthday: "#8a6700",
   anniversary: "#b01a5a",
-  other: "#857a83",
+  other: "#6f6670",
 };
+
+// 【2026-12-07 v443 home-cal】文字の大きさ（画像の幅 1080px のときの px）。本人の依頼：週間予定画像の文字の読みやすさ。
+// 画像はスマホで幅 約390pt に縮めて見る（約0.36倍）。前は題名 34px（見た目 約12pt）・放送局と出演 24px（約8.7pt）・注記 22〜24px で小さかった。
+// 題名 40px（約14.4pt）・放送局と出演 30px（約10.8pt）・注記 26〜28px にし、行の間も広げた（題名の行の高さ 1.35 倍）。
+// 予定が多いと画像は長く（枚数が多く）なるが、文字は小さくしない（前からの決まり）
+export const IMAGE_TEXT = Object.freeze({
+  day: 44,
+  time: 44,
+  timeEnd: 30,
+  kind: 28,
+  title: 40,
+  titleLine: 54,
+  meta: 30,
+  metaLine: 40,
+  footer: 28,
+  footerSmall: 26,
+});
+// 地の白に対する字の色（コントラスト：題名 #2b1724 約16:1・放送局など #5a4652 約8.6:1・注記の小さな字 #6b5a66 約5.9:1）
+const META_COLOR = "#5a4652";
+const SUB_COLOR = "#6b5a66";
 
 function fontFamily() {
   try {
@@ -95,21 +116,21 @@ function layoutItems(ctx, days, family) {
   const blocks = [];
   const titleWidth = WIDTH - PAD * 2 - 190 - 24;
   for (const day of days) {
-    blocks.push({ type: "day", date: day.date, height: 70 });
+    blocks.push({ type: "day", date: day.date, height: 80 });
     for (const item of day.items) {
-      ctx.font = `800 34px ${family}`;
+      ctx.font = `800 ${IMAGE_TEXT.title}px ${family}`;
       const titleLines = wrapText(ctx, item.event.title, titleWidth, 3);
       const metaParts = [];
       if (item.time.lateNight) metaParts.push(item.time.lateNight);
       if (item.event.detail?.station) metaParts.push(item.event.detail.station);
       const members = memberChips(item.event);
-      ctx.font = `700 24px ${family}`;
+      ctx.font = `700 ${IMAGE_TEXT.meta}px ${family}`;
       const metaText = metaParts.join("　");
       const metaLines = metaText ? wrapText(ctx, metaText, titleWidth, 2) : [];
       const memberText = members.map((chip) => chip.name).join("・");
       const memberLines = memberText ? wrapText(ctx, memberText, titleWidth - 26, 2) : [];
-      const height = 24 + 40 + titleLines.length * 46 + metaLines.length * 34 + memberLines.length * 34 + 20;
-      blocks.push({ type: "item", item, titleLines, metaLines, memberLines, members, height: Math.max(height, 130) });
+      const height = 24 + 44 + titleLines.length * IMAGE_TEXT.titleLine + metaLines.length * IMAGE_TEXT.metaLine + memberLines.length * IMAGE_TEXT.metaLine + 22;
+      blocks.push({ type: "item", item, titleLines, metaLines, memberLines, members, height: Math.max(height, 150) });
     }
   }
   return blocks;
@@ -118,7 +139,7 @@ function layoutItems(ctx, days, family) {
 function headerHeight(page) {
   return page === 0 ? 300 : 170;
 }
-const FOOTER_HEIGHT = 170;
+const FOOTER_HEIGHT = 190;
 
 // ページに分ける。mode："long"（縦長1枚）／"pages"（1080×1920 の数枚）
 export function paginate(blocks, mode) {
@@ -143,8 +164,8 @@ export function paginate(blocks, mode) {
       // ページの頭が予定から始まるときは、その日の見出しを繰り返す
       if (block.type === "item" && current[0]?.type !== "day") {
         const date = block.item.date;
-        current.push({ type: "day", date, height: 70, continued: true });
-        used += 70;
+        current.push({ type: "day", date, height: 80, continued: true });
+        used += 80;
       }
     }
     current.push(block);
@@ -217,10 +238,10 @@ function drawPage(blocks, { pageIndex, pageCount, title, period, filterLabel, fe
     if (block.type === "day") {
       const weekday = new Date(`${block.date}T00:00:00Z`).getUTCDay();
       ctx.fillStyle = weekday === 0 ? "#c62f45" : weekday === 6 ? "#2a6fb8" : "#4a2e42";
-      ctx.font = `900 38px ${family}`;
-      ctx.fillText(`${shortDateJa(block.date)}${block.continued ? "（つづき）" : ""}`, PAD, y + 50);
+      ctx.font = `900 ${IMAGE_TEXT.day}px ${family}`;
+      ctx.fillText(`${shortDateJa(block.date)}${block.continued ? "（つづき）" : ""}`, PAD, y + 58);
       ctx.fillStyle = "#e9c6d7";
-      ctx.fillRect(PAD, y + 62, WIDTH - PAD * 2, 3);
+      ctx.fillRect(PAD, y + 70, WIDTH - PAD * 2, 3);
       y += block.height;
       continue;
     }
@@ -237,51 +258,51 @@ function drawPage(blocks, { pageIndex, pageCount, title, period, filterLabel, fe
     // 時刻
     ctx.fillStyle = "#3a2433";
     if (item.time.start) {
-      ctx.font = `900 40px ${family}`;
-      ctx.fillText(item.time.start, x + 32, y + 60);
-      ctx.font = `700 26px ${family}`;
-      ctx.fillStyle = "#6b5a66";
-      ctx.fillText(item.time.end ? `〜${item.time.end}` : "〜", x + 32, y + 96);
+      ctx.font = `900 ${IMAGE_TEXT.time}px ${family}`;
+      ctx.fillText(item.time.start, x + 32, y + 64);
+      ctx.font = `700 ${IMAGE_TEXT.timeEnd}px ${family}`;
+      ctx.fillStyle = META_COLOR;
+      ctx.fillText(item.time.end ? `〜${item.time.end}` : "〜", x + 32, y + 104);
     } else {
-      ctx.font = `700 26px ${family}`;
-      ctx.fillStyle = "#6b5a66";
+      ctx.font = `700 ${IMAGE_TEXT.timeEnd}px ${family}`;
+      ctx.fillStyle = META_COLOR;
       ctx.fillText(item.kind === "birthday" || item.kind === "anniversary" || item.kind === "release" || item.kind === "media" ? "終日" : "時間未定", x + 32, y + 60);
     }
     // 種類の札
     const tx = x + 190;
-    ctx.font = `800 24px ${family}`;
+    ctx.font = `800 ${IMAGE_TEXT.kind}px ${family}`;
     const kindText = kindLabel(item.kind);
     const kw = ctx.measureText(kindText).width + 28;
     ctx.fillStyle = color;
-    roundRect(ctx, tx, y + 26, kw, 38, 19);
+    roundRect(ctx, tx, y + 24, kw, 44, 22);
     ctx.fill();
     ctx.fillStyle = "#fff";
-    ctx.fillText(kindText, tx + 14, y + 54);
+    ctx.fillText(kindText, tx + 14, y + 56);
     let statusX = tx + kw + 10;
     const status = item.event.status === "cancelled" ? "中止" : item.event.status === "postponed" ? "延期" : item.event.status === "changed" ? "日時変更あり" : item.event.status === "pending" ? "確認待ち" : null;
     if (status) {
-      ctx.font = `800 24px ${family}`;
+      ctx.font = `800 ${IMAGE_TEXT.kind}px ${family}`;
       const sw = ctx.measureText(status).width + 24;
       ctx.fillStyle = "#fff4d6";
-      roundRect(ctx, statusX, y + 26, sw, 38, 19);
+      roundRect(ctx, statusX, y + 24, sw, 44, 22);
       ctx.fill();
       ctx.fillStyle = "#6b4b00";
-      ctx.fillText(status, statusX + 12, y + 54);
+      ctx.fillText(status, statusX + 12, y + 56);
       statusX += sw + 10;
     }
     // 題名
-    let ty = y + 64 + 40;
+    let ty = y + 68 + 46;
     ctx.fillStyle = "#2b1724";
-    ctx.font = `800 34px ${family}`;
+    ctx.font = `800 ${IMAGE_TEXT.title}px ${family}`;
     block.titleLines.forEach((line) => {
       ctx.fillText(line, tx, ty);
-      ty += 46;
+      ty += IMAGE_TEXT.titleLine;
     });
-    ctx.font = `700 24px ${family}`;
-    ctx.fillStyle = "#6b5a66";
+    ctx.font = `700 ${IMAGE_TEXT.meta}px ${family}`;
+    ctx.fillStyle = META_COLOR;
     block.metaLines.forEach((line) => {
-      ctx.fillText(line, tx, ty - 6);
-      ty += 34;
+      ctx.fillText(line, tx, ty - 8);
+      ty += IMAGE_TEXT.metaLine;
     });
     if (block.memberLines.length) {
       // メンバーカラーの点（最初の数人）
@@ -289,36 +310,37 @@ function drawPage(blocks, { pageIndex, pageCount, title, period, filterLabel, fe
       block.members.slice(0, 6).forEach((chip) => {
         ctx.fillStyle = chip.color ?? "#ff8fb8";
         ctx.beginPath();
-        ctx.arc(dx + 8, ty - 14, 8, 0, Math.PI * 2);
+        ctx.arc(dx + 9, ty - 18, 9, 0, Math.PI * 2);
         ctx.fill();
         dx += 12;
       });
       ctx.fillStyle = "#4a2e42";
       block.memberLines.forEach((line) => {
-        ctx.fillText(line, tx + 26 + Math.min(block.members.length, 6) * 12 - 12, ty - 6);
-        ty += 34;
+        ctx.fillText(line, tx + 28 + Math.min(block.members.length, 6) * 12 - 12, ty - 8);
+        ty += IMAGE_TEXT.metaLine;
       });
     }
     y += block.height;
   }
   if (!blocks.some((block) => block.type === "item")) {
-    ctx.fillStyle = "#6b5a66";
+    ctx.fillStyle = META_COLOR;
     ctx.font = `700 32px ${family}`;
     ctx.fillText("この期間に収録されている公式の予定はありません。", PAD, y + 60);
   }
   // 注記
   const fy = height - FOOTER_HEIGHT + 30;
   ctx.fillStyle = "rgba(255,255,255,0.85)";
-  roundRect(ctx, 24, fy - 10, WIDTH - 48, FOOTER_HEIGHT - 40, 24);
+  roundRect(ctx, 24, fy - 10, WIDTH - 48, FOOTER_HEIGHT - 30, 24);
   ctx.fill();
   ctx.fillStyle = "#4a2e42";
-  ctx.font = `700 24px ${family}`;
-  ctx.fillText(`＝LOVE 公式サイトの SCHEDULE から ${formatFetched(fetchedAt)} に取得した情報をもとに作成`, PAD, fy + 28);
+  ctx.font = `700 ${IMAGE_TEXT.footer}px ${family}`;
+  ctx.fillText(`公式サイトの SCHEDULE から ${formatFetched(fetchedAt)} に取得`, PAD, fy + 30);
   // 【v442 fix-home M5】止まっているときの言い方をカレンダー・ホームとそろえる（上の行が取得日＝「いつの時点か」）
-  ctx.fillText(stale ? "その後の発表は入っていないことがあります。最新は公式サイトで確かめてください。" : "時刻・出演は変わることがあります。最新の情報は公式サイトで確かめてください。", PAD, fy + 64);
-  ctx.fillStyle = "#8a6d80";
-  ctx.font = `700 22px ${family}`;
-  ctx.fillText("＝LOVEクイズ（ファンが作った非公式アプリ）で作成", PAD, fy + 100);
+  ctx.fillText(stale ? "その後の発表は入っていないことがあります。" : "時刻・出演は変わることがあります。", PAD, fy + 68);
+  ctx.fillText("最新は公式サイトで確かめてください。", PAD, fy + 104);
+  ctx.fillStyle = SUB_COLOR;
+  ctx.font = `700 ${IMAGE_TEXT.footerSmall}px ${family}`;
+  ctx.fillText("＝LOVEクイズ（ファンが作った非公式アプリ）で作成", PAD, fy + 138);
   return canvas;
 }
 
