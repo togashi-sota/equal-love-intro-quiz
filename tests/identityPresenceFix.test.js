@@ -643,7 +643,7 @@ async function runWiringTests() {
   // 【2026-12-05 v438】試験版（PC の試験用の配信。js/previewBuild.js の印があるときだけ）は、ログイン情報を保存しない initializeAuth を使う。
   // 本番（印が無いとき）は今までどおり getAuth の既定のまま。
   assertEqual(
-    [/setPersistence\(auth/.test(firebaseClient), (firebaseClient.match(/initializeAuth\(app/g) ?? []).length, firebaseClient.includes("export const auth = PREVIEW_BUILD ? initializeAuth(app, { persistence: inMemoryPersistence }) : getAuth(app);")],
+    [/setPersistence\(auth/.test(firebaseClient), (firebaseClient.match(/initializeAuth\(app/g) ?? []).length, firebaseClient.includes("export const auth = OFFLINE_MODE ? initializeAuth(app, { persistence: inMemoryPersistence }) : getAuth(app);")],
     [false, 1, true],
     "W5: ログインの保存方法（永続化）は変更していない（本番は getAuth の既定のまま。initializeAuth は試験版の印があるときだけ）"
   );

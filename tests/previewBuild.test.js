@@ -108,12 +108,14 @@ async function runProductionUnchangedTests() {
   const clientSource = await fetchText("js/firebaseClient.js");
   assertEqual(
     [
-      clientSource.includes("initializeApp(chooseFirebaseConfig(firebaseConfig, PREVIEW_BUILD))"),
-      clientSource.includes("PREVIEW_BUILD ? initializeAuth(app, { persistence: inMemoryPersistence }) : getAuth(app)"),
-      clientSource.includes("if (PREVIEW_BUILD) goOffline(database);"),
-      clientSource.includes("shouldStartAnonymousSignIn({ isTestRunner: IS_TEST_RUNNER, previewBuild: PREVIEW_BUILD })"),
+      clientSource.includes("initializeApp(chooseFirebaseConfig(firebaseConfig, OFFLINE_MODE))"),
+      clientSource.includes("OFFLINE_MODE ? initializeAuth(app, { persistence: inMemoryPersistence }) : getAuth(app)"),
+      clientSource.includes("if (OFFLINE_MODE) goOffline(database);"),
+      clientSource.includes("shouldStartAnonymousSignIn({ isTestRunner: IS_TEST_RUNNER, previewBuild: OFFLINE_MODE })"),
+      // 【v442】OFFLINE_MODE は「試験版の印」か「PC の試験用の配信（js/firebaseConnectionGuard.js）」のどちらか
+      clientSource.includes("const OFFLINE_MODE = PREVIEW_BUILD ?? (FIREBASE_CONNECTION.connect ? null : FIREBASE_CONNECTION);"),
     ],
-    [true, true, true, true],
+    [true, true, true, true, true],
     "firebaseClient.js：印のあるときだけ、つながらない設定・保存しないログイン情報・データベースを切った状態にし、匿名ログインもしない"
   );
 

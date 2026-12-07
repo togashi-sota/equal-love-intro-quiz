@@ -310,6 +310,10 @@
     import { runQaCompatTests } from "./tests/qaCompat.test.js";
     import { runSwShellTests } from "./tests/swShell.test.js";
     import { runPreviewBuildTests } from "./tests/previewBuild.test.js";
+    // 【2026-12-07 v442】PC の試験用の配信（127.0.0.1）では本番の Firebase につながない守り
+    import { runFirebaseConnectionGuardTests } from "./tests/firebaseConnectionGuard.test.js";
+    import { runPartyVoiceCheckMemoryTests } from "./tests/partyVoiceCheckMemory.test.js";
+    import { runHistoryListBatchTests } from "./tests/historyListBatch.test.js";
     // 【2026-12-04 v437】アプリを裏から戻したときにも新しい版を確かめる
     import { runServiceWorkerUpdateCheckTests } from "./tests/serviceWorkerUpdateCheck.test.js";
     // 【2026-11-01 r7-home】作品の枠を songs.js から自動で（21st・22nd）・ホームの楽曲エリア
@@ -646,6 +650,9 @@
     await runQaCompatTests();
     await runSwShellTests();
     await runPreviewBuildTests();
+    await runFirebaseConnectionGuardTests();
+    await runPartyVoiceCheckMemoryTests();
+    runHistoryListBatchTests();
     await runServiceWorkerUpdateCheckTests();
     await runDiscographyAutoAndHomeMusicTests();
     runCallTextModeTests();
