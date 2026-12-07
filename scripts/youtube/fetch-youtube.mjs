@@ -6,11 +6,17 @@
 //   キーは画面・ログ・ファイルに一切出さない（エラーでも URL を出さない）。
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
+import { fetchWithRetry } from "../lib/fetchRetry.mjs";
 
 export const CHANNEL_ID = "UCWHh6SdvJWrPuf1oJrHbX3A"; // イコラブ ノイミー ニアジョイ チャンネル（@ikonoijoy）
+// 【2026-12-05 v438 候補】＝LOVE（イコールラブ）公式チャンネル（@equallove_）。曲の MV はここにある（上の合同チャンネルには MV 本体が無い）。
+// 根拠：＝LOVE 公式サイト（equal-love.jp）のトップの YouTube へのリンク。新しい MV を見つけるためだけに、最新の50本の ID・題・公開日を読む
+// （playlistItems.list 1回＝1ユニット。出演図鑑〈videos〉には混ぜない。同じ30日の期限で持つ）。メンバー個人の公式・番組・切り抜きのチャンネルは入れない
+export const OFFICIAL_MV_CHANNEL_ID = "UCv7VutirxDn3RWIJXI68n_A";
 const LOCAL_KEY_FILE = "C:\\EqualLove-tools\\youtube_api_key.txt";
 const API_BASE = "https://www.googleapis.com/youtube/v3/";
 const WAIT_MS = 250;
+const YOUTUBE_RETRY = { retries: 2, baseDelayMs: 5000, maxWaitMs: 60000 };
 
 export async function loadYoutubeApiKey() {
   const fromEnv = (process.env.YOUTUBE_API_KEY ?? "").trim();
@@ -33,10 +39,14 @@ async function callApi(apiKey, endpoint, params) {
   let response;
   try {
     // 【2026-12-04】相手が応答しないときに、ほかの更新（最新情報・カレンダー）まで待たせないよう20秒で切る
-    response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(20000) });
+    // 【v444 候補】一時的な失敗（通信・時間切れ・429・5xx）だけ最大2回やり直す（5秒→10秒・Retry-After を守る）。
+    // 400・401・403（キーの間違い・使える量を超えた quotaExceeded など）・404 はやり直さない（何度やっても同じ・使える量を無駄にしない）
+    const result = await fetchWithRetry(url, () => ({ headers: { Accept: "application/json" }, signal: AbortSignal.timeout(20000) }), YOUTUBE_RETRY);
+    response = result.response;
+    usedUnits += result.attempts - 1; // やり直した分も使った量に数える（多めに数える）
   } catch (error) {
     // URL（キーを含む）を出さない
-    throw new Error(`${endpoint} に繋がりませんでした（${error?.cause?.code ?? error?.name ?? "通信の失敗"}）`);
+    throw new Error(`${endpoint} に繋がりませんでした（${error?.cause?.code ?? error?.name ?? "通信の失敗"}・${error?.attempts ?? 1}回試した）`);
   }
   usedUnits += 1;
   const body = await response.json().catch(() => ({}));
@@ -109,6 +119,20 @@ async function fetchVideoDetails(apiKey, ids) {
 }
 
 
+// 【v438】＝LOVE 公式チャンネルの最新の動画（アップロードの再生リスト＝ID の UC を UU に。1ページ＝最新50本だけ）。
+// 失敗しても出演図鑑の取得は止めない（null と理由を返す）
+export async function fetchOfficialChannelLatest(apiKey, channelId = OFFICIAL_MV_CHANNEL_ID) {
+  try {
+    const page = await callApi(apiKey, "playlistItems", { part: "snippet,contentDetails,status", playlistId: `UU${channelId.slice(2)}`, maxResults: 50 });
+    const videos = (page.items ?? [])
+      .filter((item) => item.status?.privacyStatus === "public" && item.contentDetails?.videoId)
+      .map((item) => ({ id: item.contentDetails.videoId, title: item.snippet?.title ?? "", publishedAt: item.contentDetails?.videoPublishedAt ?? item.snippet?.publishedAt ?? null }));
+    return { channelId, fetchedAt: new Date().toISOString(), videos, error: null };
+  } catch (error) {
+    return { channelId, fetchedAt: null, videos: null, error: String(error?.message ?? error).slice(0, 200) };
+  }
+}
+
 // チャンネルの全件を取る。戻り値は refresh の入力（fetched）の形
 export async function fetchYoutubeChannel(apiKey) {
   usedUnits = 0;
@@ -122,6 +146,7 @@ export async function fetchYoutubeChannel(apiKey) {
   const lives = await fetchPlaylistVideoIds(apiKey, `UULV${suffix}`, { optional: true });
   const playlists = await fetchPlaylists(apiKey);
   const videos = await fetchVideoDetails(apiKey, uploads.filter((entry) => entry.id).map((entry) => entry.id));
+  const officialChannel = await fetchOfficialChannelLatest(apiKey);
   return {
     meta: {
       fetchedAt: new Date().toISOString(),
@@ -134,5 +159,6 @@ export async function fetchYoutubeChannel(apiKey) {
     shortsIds: shorts?.map((entry) => entry.id) ?? null,
     liveIds: lives?.map((entry) => entry.id) ?? null,
     playlists,
+    officialChannel,
   };
 }

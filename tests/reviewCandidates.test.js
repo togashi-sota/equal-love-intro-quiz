@@ -105,7 +105,7 @@ export async function runReviewCandidatesTests() {
   const core = await fetchText("./scripts/candidates/candidatesCore.mjs");
   // 【v437】読みに行くのは「前に公開した索引」（--previous-url で渡す自分の公開サイト）だけ。公式サイト・YouTube の URL は書かない
   const scriptWithoutPrevious = script.replace(/async function loadPreviousFeed\(\)[\s\S]*?\n}\n/, "");
-  assertEqual([/fetch\(|https?:\/\/(?!equal-love\.jp\/news\/detail)/.test(scriptWithoutPrevious + core.replace(/https:\/\/equal-love\.jp\/news\/detail\/\d+/g, "")), /fetch\(previousUrl/.test(script), /https?:\/\//.test(script.replace(/https:\/\/equal-love\.jp\/news\/detail/g, ""))], [false, true, false], "候補の手順：公式サイト・YouTube へアクセスしない（fetch は前に公開した索引を読むときだけ）");
+  assertEqual([/fetch\(|https?:\/\/(?!equal-love\.jp\/news\/detail)/.test(scriptWithoutPrevious + core.replace(/https:\/\/equal-love\.jp\/news\/detail\/\d+/g, "")), /fetch(?:WithRetry)?\(previousUrl/.test(script), /https?:\/\//.test(script.replace(/https:\/\/equal-love\.jp\/news\/detail/g, ""))], [false, true, false], "候補の手順：公式サイト・YouTube へアクセスしない（fetch は前に公開した索引を読むときだけ）");
   assertEqual(/writeFile\([^)]*js\/data/.test(script), false, "候補の手順：図鑑のデータ（js/data）には書かない");
   const workflow = await fetchText("./.github/workflows/deploy-pages.yml");
   const start = workflow.indexOf("- name: 確認待ちの候補を探し、自動取得の索引を作る");

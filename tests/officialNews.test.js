@@ -26,6 +26,8 @@ import {
   parseDiscographyListHtml,
   parseNewsListHtml,
   shouldReadNextPage,
+  isDeepReadDue,
+  NEWS_DEEP_READ_DAYS,
 } from "../js/officialNewsCore.js";
 import {
   OFFICIAL_NEWS_DATA_PATH,
@@ -230,6 +232,16 @@ function runMergeTests() {
   assertEqual(shouldReadNextPage({ pageItems: parseNewsListHtml(newsPage(tenItems(100, "2026.10.30"))).items, hasNext: true, pageNumber: 1, knownIds }), false, "見落とし：1ページ目が全部知っている記事なら、次のページは読まない（アクセスを減らす）");
   assertEqual(shouldReadNextPage({ pageItems: parseNewsListHtml(newsPage(tenItems(300))).items, hasNext: true, pageNumber: 1, knownIds }), true, "見落とし：新しい記事があれば次のページも読む");
   assertEqual(shouldReadNextPage({ pageItems: parseNewsListHtml(newsPage(tenItems(300))).items, hasNext: true, pageNumber: NEWS_MAX_PAGES, knownIds }), false, `見落とし：読むのは ${NEWS_MAX_PAGES} ページまで（負荷の上限）`);
+  // 【2026-12-06 v439】週に1回の読み直し：2ページ目より古い記事（確認待ちの多く）の訂正・削除にも気づく
+  const knownPage = parseNewsListHtml(newsPage(tenItems(100, "2026.10.30"))).items;
+  assertEqual([shouldReadNextPage({ pageItems: knownPage, hasNext: true, pageNumber: 1, knownIds, deep: true }), shouldReadNextPage({ pageItems: knownPage, hasNext: true, pageNumber: NEWS_MAX_PAGES, knownIds, deep: true }), shouldReadNextPage({ pageItems: knownPage, hasNext: false, pageNumber: 2, knownIds, deep: true })], [true, false, false], `週に1回の読み直し：新着が無くても次のページを読む（上限 ${NEWS_MAX_PAGES} ページ・最後のページで止まる）`);
+  const deepNow = new Date("2026-12-10T03:00:00Z");
+  const withDeep = (deepReadAt) => ({ items: [{ id: "equal-love-news-1" }], lastAttempt: { ok: true, deepReadAt } });
+  assertEqual([isDeepReadDue(null, deepNow), isDeepReadDue({ items: [] }, deepNow), isDeepReadDue(withDeep(undefined), deepNow), isDeepReadDue(withDeep("2026-12-04T03:00:00Z"), deepNow), isDeepReadDue(withDeep("2026-12-03T03:30:00Z"), deepNow), isDeepReadDue(withDeep("2026-12-01T00:00:00Z"), deepNow), isDeepReadDue(withDeep("壊れた日時"), deepNow)], [false, false, true, false, true, true, true], `週に1回の読み直し：初回は要らない・印が無い／${NEWS_DEEP_READ_DAYS}日たった（定期実行の遅れで1時間早くても）／壊れた印なら読む`);
+  const deepBuilt = buildOfficialNewsData({ fetchedRaw: [], previous: withDeep("2026-12-01T00:00:00Z"), now: deepNow, deepRead: true });
+  const plainBuilt = buildOfficialNewsData({ fetchedRaw: [], previous: withDeep("2026-12-01T00:00:00Z"), now: deepNow });
+  const partialBuilt = buildOfficialNewsData({ fetchedRaw: [], previous: withDeep("2026-12-01T00:00:00Z"), now: deepNow, deepRead: true, partialError: "3ページ目が読めない" });
+  assertEqual([deepBuilt.data.lastAttempt.deepReadAt, plainBuilt.data.lastAttempt.deepReadAt, partialBuilt.data.lastAttempt.deepReadAt], [deepNow.toISOString(), "2026-12-01T00:00:00Z", "2026-12-01T00:00:00Z"], "週に1回の読み直し：読み直せた日だけ印を新しくする（途中のページが読めなかった日は前の印のまま＝次の日にもう一度）");
   const raw = [300, 250, 200, 150, 120].flatMap((start) => parseNewsListHtml(newsPage(tenItems(start))).items);
   assertEqual(hasUnreadNewItems({ fetchedRaw: raw, knownIds, pagesRead: NEWS_MAX_PAGES }), true, "見落とし：上限のページまで新着が続いたら「見落としの恐れ」と分かる");
 }
@@ -382,8 +394,8 @@ async function runPipelineTests() {
   const keep = step("＝LOVE 最新情報かカレンダーが新しいときは、YouTube のデータを前のまま入れ直す");
   assertEqual(keep.includes("steps.youtube.outputs.action == 'keep-live' && (steps.news.outputs.fresh == 'true' || steps.calendar.outputs.fresh == 'true')") && keep.includes("scripts/youtube/keep-previous.mjs"), true, "独立：YouTube の取得の失敗でもニュースが新しければ、YouTube は前のデータのままで公開する");
   const publish = step("公開するかを決める");
-  assertEqual(publish.includes('"${{ steps.youtube.outputs.deploy }}" = "true"') && publish.includes("steps.youtube_keep.outputs.ok") && publish.includes("steps.calendar.outputs.fresh") && publish.includes("deploy=false"), true, "公開するか：YouTube が公開すると決めたとき／YouTube を前のまま入れ直せてニュースが新しいとき。それ以外は公開しない");
-  assertEqual(workflow.includes("deploy: ${{ steps.publish.outputs.deploy }}") && !/if: steps\.youtube\.outputs\.deploy == 'true'/.test(workflow), true, "公開するか：成果物の準備はすべて「公開するかを決める」の結果で");
+  assertEqual(publish.includes("YOUTUBE_DEPLOY: ${{ steps.youtube.outputs.deploy }}") && publish.includes('[ "$YOUTUBE_DEPLOY" = "true" ]') && publish.includes("steps.youtube_keep.outputs.ok") && publish.includes("steps.calendar.outputs.fresh") && publish.includes("deploy=false"), true, "公開するか：YouTube が公開すると決めたとき／YouTube を前のまま入れ直せてニュースが新しいとき。それ以外は公開しない");
+  assertEqual((workflow.includes("deploy: ${{ steps.publish.outputs.deploy }}") || workflow.includes("deploy: ${{ steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true' }}")) && !/if: steps\.youtube\.outputs\.deploy == 'true'/.test(workflow), true, "公開するか：成果物の準備はすべて「公開するかを決める」の結果で");
   assertEqual(workflow.includes("grep -v '^!! data/youtube-appearances.json$' | grep -v '^!! data/official-news.json$'"), true, "確かめる：自動の更新で増えてよいのは YouTube のデータとニュースのデータだけ");
   const newsIssue = step("知らせる（Issue・＝LOVE 最新情報）");
   assertEqual(newsIssue.includes('TITLE="＝LOVE 最新情報の自動取得：確認が必要です"') && newsIssue.includes("continue-on-error: true") && newsIssue.includes("steps.news.outcome == 'failure'"), true, "知らせる：ニュースの Issue は題を分ける。ニュースの手順そのものが落ちても知らせる");
@@ -397,7 +409,7 @@ async function runPipelineTests() {
   assertEqual(/youtube/i.test(refreshNews.replace(/^\/\/.*$/gm, "")), false, "ニュースのスクリプト：YouTube のファイル・データに触れない");
   assertEqual((keepPrevious.match(/writeFile\(/g) ?? []).length === 1 && keepPrevious.includes("isYoutubeDataExpired(previous, now)") && keepPrevious.includes("validateYoutubePublishedData(previous"), true, "YouTube を前のまま入れ直す：30日の期限と形を確かめてから、YouTube のデータだけを書く");
   assertEqual(/googleapis|YOUTUBE_API_KEY|fetchYoutubeChannel/.test(keepPrevious.replace(/^\/\/.*$/gm, "")), false, "YouTube を前のまま入れ直す：YouTube の API を呼ばない");
-  assertEqual(/news|official/i.test(youtubeRefresh.replace(/^\/\/.*$/gm, "")), false, "YouTube のスクリプト（refresh.mjs）は変えていない（ニュースのことを知らない）");
+  assertEqual(/news|official(?!Channel)/i.test(youtubeRefresh.replace(/^\/\/.*$/gm, "")), false, "YouTube のスクリプト（refresh.mjs）は変えていない（ニュースのことを知らない）");
   // アプリ・Service Worker・git
   const shell = sw.slice(sw.indexOf("const APP_SHELL_FILES = ["), sw.indexOf("];", sw.indexOf("const APP_SHELL_FILES = [")));
   assertEqual(/"[^"]*official-news\.json"/.test(shell), false, "Service Worker：ニュースのデータは APP_SHELL に入れない");

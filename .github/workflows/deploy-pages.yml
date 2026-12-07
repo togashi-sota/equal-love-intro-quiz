@@ -19,6 +19,25 @@
 # - 人の判断は data/review/decisions.json（git。人が書く）。一度知らせた確認待ちは次の日から並べない（索引の台帳）
 # - 情報源ごとの最後の成功の時刻を索引に残し、止まっているときは「＝LOVE 自動更新の状況：確認が必要です」で知らせる
 # - 手動の実行で dry_run を on にすると、公開せずに確かめられる
+# 【2026-12-05 v438 候補・本番には未適用】長く安全に動かすための直し（GitHub Docs「Events that trigger workflows」「Secure use reference」）
+# - 権限を仕事ごとに最小に：全体は contents: read だけ。build は Issue を書く issues: write、deploy は Pages の pages: write・id-token: write だけ
+#   （Pages用の設定は deploy の仕事へ移した。build の仕事は Pages に書けない）。checkout は認証情報を残さない（persist-credentials: false）
+# - 定期実行の重なり：定期実行は数時間遅れることがある（実測：2026-11-09〜12-04 の25回で中央 6.1時間・最大 20.8時間・落ちた日 1）。
+#   公開中の索引が12時間より新しい（外からの合図・push ですでに更新済み）ときは、定期実行は何もしない（gate の仕事）
+# - run の中に ${{ }} を直接書かず、環境変数で渡す（外から来る値をコードとして読ませない）
+# - Issue は題の完全一致で探す（検索の揺れで別の Issue に書かない）。確認待ちの一覧の Issue は毎日「本文を書き直す」（コメントを増やさない）
+# - 止まっていた情報源が戻ったら、自動更新の状況の Issue に「回復しました」と書いて閉じる
+# - リポジトリの変数（Settings → Secrets and variables → Actions → Variables）で、コードを変えずに止められる：
+#     AUTO_FEED=off → 自動取得の索引を作らない・公開しない（アプリの自動の欄は出なくなる。v437 の前の動きに近い）
+#     AUTO_UPDATE_NOTIFY=off → 確認待ち・一覧・状況の Issue を書かない（YouTube・最新情報・カレンダーの取得失敗の知らせは今までどおり）
+# 【v444 段階2の形】この枝では、アクションの版は本番と同じ tag のまま（下の版上げ・SHA の固定は段階3で入れる）。
+# 【v442 候補】アクションは GitHub 自身のものだけ。版を Node 24 で動くものへ上げ、完全な SHA で固定した（行の後ろに版の名前）。
+# - 理由：tag は付け替えられる（GitHub Docs「Secure use reference」は完全な SHA の固定を最も強いとする）。
+#   今の v4 は「Node.js 20 は廃止予定。Node 24 で強制的に動かしている」という注記が毎回出ている（2026-12-07 の本番の実行）
+# - 選んだ版：Node 24 で動く最初の大きな版の最新（checkout v5・setup-node v5・upload-artifact v6・download-artifact v7・
+#   configure-pages v6・upload-pages-artifact v5〈中で upload-artifact v7〉・deploy-pages v5）。
+#   download-artifact v8（ハッシュの不一致を既定で失敗にする）以降・checkout v6 以降は、変わる所が多いので今回は選ばない
+# - 版を上げるときは、この SHA を書きかえる（Dependabot を使うなら .github/dependabot.yml。手順は本番適用の手順書）
 name: Deploy to GitHub Pages
 
 on:
@@ -40,29 +59,98 @@ on:
   # 毎日の定期実行（毎日 03:23 JST。2026-11-09 本人の依頼で毎週木曜→毎日。GitHub が混むと数時間遅れることがある）。
   # 60日止まらない土台の合図は、外（Google Apps Script）から毎週月曜に来る。
   # 公開リポジトリでは、60日間リポジトリに動きが無いとこの定期実行だけが止まる（外からの合図は止まらない）
+  # 【v442 候補】予備の定期実行を1つ足す（06:47 JST）。GitHub の定期実行は混むと遅れ、まれに丸ごと抜ける
+  # （実測 2026-11-09〜12-07 の29日：中央 6.1時間遅れ・最大 20.8時間・抜け1日〈12/3 03:23 JST の分〉）。
+  # どちらも時刻の「ちょうど」（毎時0分）を避ける。先に動いた方が更新すれば、あとの方は gate で何もしない（1日1回分の更新のまま）
   schedule:
     - cron: "23 18 * * *"
+    - cron: "47 21 * * *"
 
+# 【v444 候補】同時に走るのは1つ（公開を重ねない）のまま、待ちを取り消さない（queue: max）。
+# GitHub Docs「Control the concurrency of workflows and jobs」（2026-12-08 確認）：既定（queue: single）では待ちは1つまでで、
+# 新しい待ちが来ると古い待ちは取り消される → master への push の公開が、あとから来た定期実行・合図に取り消されることがあった。
+# queue: max は最大100個まで待たせ、待ち始めた順（FIFO）に動かす。cancel-in-progress: true とは一緒に使えない（使うと検証エラー）。
+# 順番は「保証されない」とも書かれているので、古いコードで新しい公開を上書きしない守りを build に足した（「古いコードで公開しない」）
 concurrency:
   group: pages
   cancel-in-progress: false
+  queue: max
 
+# 【v438】全体は読むだけ。書く権限は、それが要る仕事にだけ足す
 permissions:
   contents: read
-  pages: write
-  id-token: write
-  issues: write
 
 jobs:
+  # 【v438】定期実行の重なりを避ける：今日の更新がすでに済んでいれば、定期実行は何もしない（push・手動・外からの合図はいつも動く）
+  # 【v444 候補】「済んでいる」の判定を、索引の作成時刻だけでなく、情報源ごと（NEWS・DISCOGRAPHY・カレンダー・YouTube）の
+  # 最後の成功が12時間以内・前回の取得が成功・件数などの異常が無い、まで見る（scripts/candidates/gateCore.mjs）。
+  # どれか1つでも古い・失敗・異常・読めない なら止めない（予備の定期実行で取り直す）。判定の表は本番適用の手順書 v2 の 4 章
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - name: 判定のスクリプトだけを取得
+        if: github.event_name == 'schedule'
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/candidates
+            scripts/lib
+
+      - name: 定期実行の重なりを確かめる
+        id: check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          # 【v442 候補】どの定期の時刻で動いたか（例 "23 18 * * *"）。遅れを実行の記録に残すためだけに使う
+          CRON_SPEC: ${{ github.event.schedule }}
+        run: |
+          # 【v442 候補】定期実行が予定から何時間遅れて動いたかを、実行のまとめ（Summary）に1行残す（判断には使わない・失敗しても続ける）
+          if [ "$EVENT_NAME" = "schedule" ] && [ -n "$CRON_SPEC" ]; then
+            python3 -c 'import sys,datetime as d
+          m,h=[int(x) for x in sys.argv[1].split()[:2]]
+          now=d.datetime.now(d.timezone.utc); due=now.replace(hour=h,minute=m,second=0,microsecond=0)
+          due=due if due<=now else due-d.timedelta(days=1)
+          late=(now-due).total_seconds()/3600
+          print("定期実行（%s・予定 %s UTC）は %.1f 時間遅れて動いた" % (sys.argv[1], due.strftime("%Y-%m-%d %H:%M"), late))' "$CRON_SPEC" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          fi
+          if [ "$EVENT_NAME" != "schedule" ]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # 判定のスクリプトが失敗しても止めない（skip=false。止めるのは「全部正常」と分かったときだけ）
+          node scripts/candidates/gate-check.mjs --event "$EVENT_NAME" --site "https://togashi-sota.github.io/equal-love-intro-quiz" || echo "skip=false" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: gate
+    # gate の仕事が何かの理由で落ちても、更新は止めない（止めるのは「今日はもう更新できている」と分かったときだけ）
+    if: ${{ !cancelled() && needs.gate.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     # 【2026-12-04】どこかの通信が止まっても、6時間（既定）待たずに30分で終える
     timeout-minutes: 30
+    # 【v438】build が書けるのは Issue だけ（リポジトリ・Pages には書けない）
+    permissions:
+      contents: read
+      issues: write
     outputs:
-      deploy: ${{ steps.publish.outputs.deploy }}
+      # 【v444 候補】古いコードの実行（latest.stale）は公開しない
+      deploy: ${{ steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true' }}
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      SITE: "https://togashi-sota.github.io/equal-love-intro-quiz"
+      AUTO_FEED_SWITCH: ${{ vars.AUTO_FEED }}
+      NOTIFY_SWITCH: ${{ vars.AUTO_UPDATE_NOTIFY }}
     steps:
       - name: リポジトリを取得
         uses: actions/checkout@v4
+        with:
+          # 【v438】git に書かないので、認証情報を残さない
+          persist-credentials: false
 
       - name: Node を用意
         uses: actions/setup-node@v4
@@ -74,9 +162,8 @@ jobs:
         env:
           # キーは Secrets から環境変数で渡すだけ（コマンドの引数にしない・表示しない）
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          case "${{ github.event_name }}" in
+          case "$EVENT_NAME" in
             push) TRIGGER=push ;;
             schedule) TRIGGER=schedule ;;
             *) TRIGGER=dispatch ;;
@@ -90,15 +177,13 @@ jobs:
       - name: ＝LOVE 最新情報のデータを作る
         id: news
         continue-on-error: true
-        env:
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          case "${{ github.event_name }}" in
+          case "$EVENT_NAME" in
             push) TRIGGER=push ;;
             schedule) TRIGGER=schedule ;;
             *) TRIGGER=dispatch ;;
           esac
-          node scripts/news/refresh-news.mjs             --trigger "$TRIGGER"             --previous-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-news.json"             --report "$RUNNER_TEMP/news-issue.md"
+          node scripts/news/refresh-news.mjs --trigger "$TRIGGER" --previous-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-news.json" --report "$RUNNER_TEMP/news-issue.md"
 
       # 【2026-11-24追加】＝LOVEカレンダー（公式 SCHEDULE。YouTube・最新情報とは独立。失敗してもほかの手順は続ける）
       # 前のデータ＝git の土台（data/calendar/official-schedule-seed.json）＋公開中のデータ。消さずに足す。git にはコミットしない
@@ -106,10 +191,8 @@ jobs:
       - name: ＝LOVEカレンダーのデータを作る
         id: calendar
         continue-on-error: true
-        env:
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          case "${{ github.event_name }}" in
+          case "$EVENT_NAME" in
             push) TRIGGER=push ;;
             schedule) TRIGGER=schedule ;;
             *) TRIGGER=dispatch ;;
@@ -125,7 +208,9 @@ jobs:
         run: |
           OUT=data/official-schedule.json
           if [ ! -s "$OUT" ]; then
-            curl -fsS --max-time 30 "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-schedule.json" -o "$OUT"               || curl -fsS --max-time 30 "https://raw.githubusercontent.com/togashi-sota/equal-love-intro-quiz/calendar-data/calendar/official-schedule-archive.json" -o "$OUT"               || node scripts/calendar/refresh-calendar.mjs --seed-only
+            curl -fsS --max-time 30 "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-schedule.json" -o "$OUT" \
+              || curl -fsS --max-time 30 "https://raw.githubusercontent.com/togashi-sota/equal-love-intro-quiz/calendar-data/calendar/official-schedule-archive.json" -o "$OUT" \
+              || node scripts/calendar/refresh-calendar.mjs --seed-only
           fi
           # 形を確かめる（壊れていれば消して、アプリは git の土台を読む）
           if node -e 'import("./js/calendarCore.js").then(c=>{const d=c.fromStoredCalendarData(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")));process.exit(c.validateCalendarData(d).ok?0:1)})' "$OUT"; then
@@ -152,30 +237,54 @@ jobs:
         if: steps.youtube.outputs.action == 'keep-live' && (steps.news.outputs.fresh == 'true' || steps.calendar.outputs.fresh == 'true')
         continue-on-error: true
         run: |
-          node scripts/youtube/keep-previous.mjs             --previous-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/youtube-appearances.json"
+          node scripts/youtube/keep-previous.mjs --previous-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/youtube-appearances.json"
 
-      # 【2026-12-04追加・v437 で拡張】確認待ちの候補と「自動取得の索引」（data/auto-feed.json）。
+      # 【2026-12-04追加・v437 で拡張・v438 で確認待ちの管理】確認待ちの候補と「自動取得の索引」（data/auto-feed.json）。
       # 最新情報・カレンダー・YouTube のデータ（すでに取ったもの）と固定データ・人の判断（data/review/decisions.json）だけを読む。公式サイト・YouTube へは行かない。
-      # 新しく見つけた確認待ちだけを最新情報の Issue に足す（一度知らせたものは台帳で覚えて、次の日から並べない）。止まっている情報源は別の Issue。
-      # 索引は公開する（質問AI・「アプリに最近追加された情報」・推しフォトスタジオが読む）。候補の JSON は公開しない場所（$RUNNER_TEMP）。失敗してもほかを止めない
+      # 新しく見つけた確認待ち・公式の内容が変わったものだけを最新情報の Issue に足す。全部の一覧は「確認待ちの一覧」の Issue（毎日書き直す）。止まっている情報源は別の Issue。
+      # 索引は公開する（質問AI・「アプリに最近追加された情報」・推しフォトスタジオ・管理者の画面が読む）。候補の JSON は公開しない場所（$RUNNER_TEMP）。失敗してもほかを止めない
       - name: 確認待ちの候補を探し、自動取得の索引を作る
         id: candidates
-        if: always()
+        if: always() && vars.AUTO_FEED != 'off'
         continue-on-error: true
         env:
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          YOUTUBE_ACTION: ${{ steps.youtube.outputs.action }}
         run: |
-          node scripts/candidates/find-candidates.mjs --news-file data/official-news.json --calendar-file data/official-schedule.json --youtube-file data/youtube-appearances.json --youtube-action "${{ steps.youtube.outputs.action }}" --decisions data/review/decisions.json --previous-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/auto-feed.json" --feed-out data/auto-feed.json --out "$RUNNER_TEMP/review-candidates.json" --report "$RUNNER_TEMP/news-issue.md" --status-report "$RUNNER_TEMP/status-issue.md"
+          case "$EVENT_NAME" in
+            push) TRIGGER=push ;;
+            schedule) TRIGGER=schedule ;;
+            *) TRIGGER=dispatch ;;
+          esac
+          # 知らせを止めているとき（AUTO_UPDATE_NOTIFY=off）は、Issue の本文を作らない（索引は作る）
+          NOTICE_ARGS=(--report "$RUNNER_TEMP/news-issue.md" --list-report "$RUNNER_TEMP/review-list.md")
+          if [ "$NOTIFY_SWITCH" = "off" ]; then NOTICE_ARGS=(); fi
+          node scripts/candidates/find-candidates.mjs --news-file data/official-news.json --calendar-file data/official-schedule.json --youtube-file data/youtube-appearances.json --youtube-action "$YOUTUBE_ACTION" --decisions data/review/decisions.json --previous-url "$SITE/data/auto-feed.json" --feed-out data/auto-feed.json --out "$RUNNER_TEMP/review-candidates.json" --status-report "$RUNNER_TEMP/status-issue.md" --trigger "$TRIGGER" "${NOTICE_ARGS[@]}"
+
+      # 【v442 候補】聖地の候補（公式の最新情報の題だけから。場所の決まった公開の出来事：リリースイベント・コラボカフェ・1日店長など）を
+      # 実行のまとめ（Summary）に並べるだけ。聖地のデータには書かない・公開しない・Issue にも書かない（人が確かめて apply-edits で足す）。
+      # SNS（X・Instagram・TikTok）の投稿は読まない。失敗してもほかを止めない
+      - name: 聖地の候補をまとめに並べる（確認待ち・公開しない）
+        if: always() && vars.AUTO_FEED != 'off'
+        continue-on-error: true
+        run: |
+          [ -s data/official-news.json ] || exit 0
+          {
+            echo "### 聖地の候補（未確認・公式の最新情報の題から）"
+            echo ""
+            node scripts/candidates/snsPlaceCandidates.mjs --news-file data/official-news.json --decisions data/review/decisions.json --days 120 | sed 's/^/    /'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # 【2026-12-04 v437】索引が作れなかった日（手順が途中で落ちた等）は、公開中の索引をそのまま入れ直す（形が正しいときだけ。期限の切れた MV はアプリが出さない）
+      # 【v438】AUTO_FEED=off のときは入れ直さない（索引を公開から外す）
       - name: 自動取得の索引が無いときは、前の索引を入れ直す
         id: auto_feed_keep
         if: always()
         continue-on-error: true
         run: |
           OUT=data/auto-feed.json
+          if [ "$AUTO_FEED_SWITCH" = "off" ]; then rm -f "$OUT"; echo "ready=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ ! -s "$OUT" ]; then
-            curl -fsS --max-time 30 "https://togashi-sota.github.io/equal-love-intro-quiz/data/auto-feed.json" -o "$OUT" || true
+            curl -fsS --max-time 30 "$SITE/data/auto-feed.json" -o "$OUT" || true
           fi
           if [ -s "$OUT" ] && node -e 'import("./js/autoFeedCore.js").then(c=>process.exit(c.validateAutoFeed(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))).ok?0:1))' "$OUT"; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -185,19 +294,44 @@ jobs:
 
       - name: 公開するかを決める
         # YouTube が公開すると決めた／YouTube は前のデータを入れ直せて、ニュースかカレンダーが新しい → 公開する
+        # 【v438】値は環境変数で受け取る（run の中に ${{ }} を書かない）
         id: publish
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          YOUTUBE_DEPLOY: ${{ steps.youtube.outputs.deploy }}
+          YOUTUBE_KEEP_OK: ${{ steps.youtube_keep.outputs.ok }}
+          NEWS_FRESH: ${{ steps.news.outputs.fresh }}
+          CALENDAR_FRESH: ${{ steps.calendar.outputs.fresh }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$DRY_RUN" = "true" ]; then
             # 【2026-12-04 v437】確かめるだけの手動実行（dry_run）：公開しない
             echo "確かめるだけの実行なので公開しない"; echo "deploy=false" >> "$GITHUB_OUTPUT"
-          elif [ "${{ steps.youtube.outputs.deploy }}" = "true" ]; then
+          elif [ "$YOUTUBE_DEPLOY" = "true" ]; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
-          elif [ "${{ steps.youtube_keep.outputs.ok }}" = "true" ] && { [ "${{ steps.news.outputs.fresh }}" = "true" ] || [ "${{ steps.calendar.outputs.fresh }}" = "true" ]; }; then
+          elif [ "$YOUTUBE_KEEP_OK" = "true" ] && { [ "$NEWS_FRESH" = "true" ] || [ "$CALENDAR_FRESH" = "true" ]; }; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           else
             echo "deploy=false" >> "$GITHUB_OUTPUT"
           fi
       # 【2026-11-03追加・R11 D】ここまで
+
+      # 【v444 候補】古いコードで新しい公開を上書きしない：この実行のコード（GITHUB_SHA）が、今の master の先頭と違うときは公開しない。
+      # 違う＝この実行のあとに master へ push があった → その push の実行が、新しいコードとその時点のデータで公開する（push の実行も取得をする）。
+      # queue: max の順番（FIFO）は「保証されない」と公式に書かれているための守り。master の先頭が読めないときは今までどおり（止めない）。
+      # 注意：master への push を [skip ci] で行うと、その push の実行が無いので、ここで公開が止まり続ける（master に [skip ci] を使わない）
+      - name: 古いコードで公開しない
+        id: latest
+        if: steps.publish.outputs.deploy == 'true'
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          HEAD_SHA=$(git ls-remote "$REPO_URL" refs/heads/master 2>/dev/null | cut -f1 || true)
+          if [ -n "$HEAD_SHA" ] && [ "$HEAD_SHA" != "$GITHUB_SHA" ]; then
+            echo "この実行のコード（$GITHUB_SHA）は master の先頭（$HEAD_SHA）より古いので、公開しない（新しい push の実行が公開する）" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: 自動の更新が YouTube のデータ以外を変えていないか確かめる
         # git で管理しているファイルは1つも変わっていないこと（data/youtube-appearances.json は .gitignore 済み）。
@@ -209,15 +343,18 @@ jobs:
           EXTRA=$(git status --porcelain --ignored | grep -v '^!! data/$' | grep -v '^!! data/youtube-appearances.json$' | grep -v '^!! data/official-news.json$' | grep -v '^!! data/official-schedule.json$' | grep -v '^!! data/auto-feed.json$' || true)
           if [ -n "$EXTRA" ]; then echo "想定外のファイル：$EXTRA"; exit 1; fi
 
+      # 【v438】Issue は題の完全一致で探す（gh の検索の揺れ・反映の遅れで、別の Issue に書いたり2つ作ったりしない）
+      # 【v439】Issue が書けない日（GitHub の API の一時的な障害など）でも、公開は止めない（v438 までは、ここが失敗すると build が失敗になり公開されなかった）
       - name: 知らせる（Issue）
         if: steps.youtube.outputs.alert == 'true' || failure()
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TITLE="YouTube 出演図鑑の自動更新：確認が必要です"
           BODY_FILE="$RUNNER_TEMP/youtube-issue.md"
-          [ -f "$BODY_FILE" ] || echo "自動更新の途中で失敗しました。実行の記録：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > "$BODY_FILE"
-          NUMBER=$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number')
+          [ -f "$BODY_FILE" ] || echo "自動更新の途中で失敗しました。実行の記録：$RUN_URL" > "$BODY_FILE"
+          NUMBER=$(gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
           if [ -n "$NUMBER" ]; then gh issue comment "$NUMBER" --body-file "$BODY_FILE"; else gh issue create --title "$TITLE" --body-file "$BODY_FILE"; fi
 
       # 【2026-11-03追加・R11 D】＝LOVE 最新情報の知らせ（YouTube とは別の題。この手順が失敗しても公開は止めない）
@@ -226,15 +363,17 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+          NEWS_ALERT: ${{ steps.news.outputs.alert }}
+          NEWS_OUTCOME: ${{ steps.news.outcome }}
         run: |
           TITLE="＝LOVE 最新情報の自動取得：確認が必要です"
           BODY_FILE="$RUNNER_TEMP/news-issue.md"
-          [ -f "$BODY_FILE" ] || echo "＝LOVE 最新情報の自動取得の途中で失敗しました。実行の記録：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > "$BODY_FILE"
+          [ -f "$BODY_FILE" ] || echo "＝LOVE 最新情報の自動取得の途中で失敗しました。実行の記録：$RUN_URL" > "$BODY_FILE"
           # 【2026-12-04 v437】確認待ちだけの知らせで、前の知らせと同じ印なら、コメントを重ねない（公開しなかった日の次の日など）
           KEY=$(grep -o 'auto-feed-key:[0-9a-f]*' "$BODY_FILE" | head -1 || true)
           ONLY_CANDIDATES=no
-          if [ "${{ steps.news.outputs.alert }}" != "true" ] && [ "${{ steps.news.outcome }}" != "failure" ]; then ONLY_CANDIDATES=yes; fi
-          NUMBER=$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number')
+          if [ "$NEWS_ALERT" != "true" ] && [ "$NEWS_OUTCOME" != "failure" ]; then ONLY_CANDIDATES=yes; fi
+          NUMBER=$(gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
           if [ -n "$NUMBER" ]; then
             LAST=$(gh issue view "$NUMBER" --json body,comments --jq '([.body] + [.comments[].body]) | last')
             if [ "$ONLY_CANDIDATES" = "yes" ] && [ -n "$KEY" ] && printf '%s' "$LAST" | grep -q "$KEY"; then echo "前と同じ知らせなので書かない"; exit 0; fi
@@ -252,9 +391,9 @@ jobs:
         run: |
           TITLE="＝LOVEカレンダーの自動取得：確認が必要です"
           BODY_FILE="$RUNNER_TEMP/calendar-issue.md"
-          [ -f "$BODY_FILE" ] || echo "＝LOVEカレンダーの自動取得の途中で失敗しました。実行の記録：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > "$BODY_FILE"
+          [ -f "$BODY_FILE" ] || echo "＝LOVEカレンダーの自動取得の途中で失敗しました。実行の記録：$RUN_URL" > "$BODY_FILE"
           KEY=$(grep -o 'calendar-key:[0-9a-f]*' "$BODY_FILE" | head -1 || true)
-          NUMBER=$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number')
+          NUMBER=$(gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
           if [ -n "$NUMBER" ]; then
             # 前の知らせと同じ中身（同じ印）なら、コメントを重ねない
             LAST=$(gh issue view "$NUMBER" --json body,comments --jq '([.body] + [.comments[].body]) | last')
@@ -264,18 +403,33 @@ jobs:
             gh issue create --title "$TITLE" --body-file "$BODY_FILE"
           fi
 
-      # 【2026-12-04 v437】自動更新の状況（止まっている・遅れている情報源、前の実行から日が空いた）。題を分ける。同じ中身なら重ねない
+      # 【2026-12-04 v437】自動更新の状況（止まっている・遅れている情報源、前の実行から日が空いた、v438：判断のファイルの壊れた行）。題を分ける。同じ中身なら重ねない
+      # 【v438】知らせることが無くなった日（すべて取得できた）は、開いている状況の Issue に「回復しました」と書いて閉じる
+      # 【v438】索引の手順そのものが失敗した日（索引を書けなかった）も知らせる（前の索引のまま公開される）
       - name: 知らせる（Issue・自動更新の状況）
-        if: always() && steps.candidates.outputs.status_alert == 'true'
+        if: always() && vars.AUTO_FEED != 'off' && vars.AUTO_UPDATE_NOTIFY != 'off'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+          STATUS_ALERT: ${{ steps.candidates.outputs.status_alert }}
+          FEED_WRITTEN: ${{ steps.candidates.outputs.feed }}
         run: |
           TITLE="＝LOVE 自動更新の状況：確認が必要です"
           BODY_FILE="$RUNNER_TEMP/status-issue.md"
-          [ -s "$BODY_FILE" ] || exit 0
+          NUMBER=$(gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
+          if [ "$FEED_WRITTEN" != "true" ]; then
+            {
+              echo "## ＝LOVE 自動更新の状況"
+              echo ""
+              echo "自動取得の索引（data/auto-feed.json）を作る手順が失敗しました。アプリは前の索引のまま動いています（実行の記録：$RUN_URL）。"
+              echo ""
+              echo "<!-- status-key:feed-not-written -->"
+            } > "$BODY_FILE"
+          elif [ "$STATUS_ALERT" != "true" ] || [ ! -s "$BODY_FILE" ]; then
+            if [ -n "$NUMBER" ]; then gh issue close "$NUMBER" --comment "回復しました：すべての情報源が取得できています（実行の記録：$RUN_URL）"; fi
+            exit 0
+          fi
           KEY=$(grep -o 'status-key:[0-9a-f]*' "$BODY_FILE" | head -1 || true)
-          NUMBER=$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number')
           if [ -n "$NUMBER" ]; then
             LAST=$(gh issue view "$NUMBER" --json body,comments --jq '([.body] + [.comments[].body]) | last')
             if [ -n "$KEY" ] && printf '%s' "$LAST" | grep -q "$KEY"; then echo "前と同じ知らせなので書かない"; exit 0; fi
@@ -284,20 +438,36 @@ jobs:
             gh issue create --title "$TITLE" --body-file "$BODY_FILE"
           fi
 
+      # 【v438】確認待ちの一覧（未確認・訂正が必要・保留の全部）。1つの Issue の本文を毎日書き直す（中身が同じ日は書かない・コメントは増やさない）
+      - name: 知らせる（Issue・確認待ちの一覧を書き直す）
+        if: always() && steps.candidates.outputs.list == 'true' && vars.AUTO_UPDATE_NOTIFY != 'off'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="＝LOVE 確認待ちの一覧（毎日自動で書き直し）"
+          BODY_FILE="$RUNNER_TEMP/review-list.md"
+          [ -s "$BODY_FILE" ] || exit 0
+          KEY=$(grep -o 'review-list-key:[0-9a-f]*' "$BODY_FILE" | head -1 || true)
+          NUMBER=$(gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
+          if [ -n "$NUMBER" ]; then
+            BODY=$(gh issue view "$NUMBER" --json body --jq '.body')
+            if [ -n "$KEY" ] && printf '%s' "$BODY" | grep -q "$KEY"; then echo "一覧は前と同じなので書き直さない"; exit 0; fi
+            gh issue edit "$NUMBER" --body-file "$BODY_FILE"
+          else
+            gh issue create --title "$TITLE" --body-file "$BODY_FILE"
+          fi
+
       - name: 公開しないフォルダ・ファイルを除外する
-        if: steps.publish.outputs.deploy == 'true'
+        if: steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true'
         run: |
           rm -rf dev
           rm -rf tests
           rm -f tests.html
           rm -rf scripts
 
-      - name: Pages用の設定
-        if: steps.publish.outputs.deploy == 'true'
-        uses: actions/configure-pages@v5
-
       - name: 公開用データをアップロード
-        if: steps.publish.outputs.deploy == 'true'
+        if: steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true'
         uses: actions/upload-pages-artifact@v4
         with:
           path: .
@@ -306,10 +476,18 @@ jobs:
     needs: build
     if: needs.build.outputs.deploy == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # 【v438】Pages に書く権限は、この仕事にだけ
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # 【v438】build の仕事から移した（Pages の設定を読むのは、Pages の権限を持つこの仕事だけ）
+      - name: Pages用の設定
+        uses: actions/configure-pages@v5
       - name: GitHub Pagesへデプロイ
         id: deployment
         uses: actions/deploy-pages@v4

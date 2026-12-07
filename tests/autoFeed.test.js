@@ -280,15 +280,51 @@ export async function runAutoFeedTests() {
     return start < 0 ? "" : workflow.slice(start, workflow.indexOf("- name:", start + 10));
   };
   const candidatesStep = stepOf("確認待ちの候補を探し、自動取得の索引を作る");
-  assertEqual([candidatesStep.includes("id: candidates"), candidatesStep.includes("continue-on-error: true"), candidatesStep.includes("if: always()"), candidatesStep.includes("--feed-out data/auto-feed.json"), candidatesStep.includes("--decisions data/review/decisions.json"), candidatesStep.includes('--youtube-action "${{ steps.youtube.outputs.action }}"')], [true, true, true, true, true, true], "ワークフロー：索引の手順は独立・失敗してもほかを止めない・人の判断と YouTube の結果を渡す");
+  assertEqual([candidatesStep.includes("id: candidates"), candidatesStep.includes("continue-on-error: true"), candidatesStep.includes("if: always()"), candidatesStep.includes("--feed-out data/auto-feed.json"), candidatesStep.includes("--decisions data/review/decisions.json"), candidatesStep.includes("YOUTUBE_ACTION: ${{ steps.youtube.outputs.action }}") && candidatesStep.includes('--youtube-action "$YOUTUBE_ACTION"')], [true, true, true, true, true, true], "ワークフロー：索引の手順は独立・失敗してもほかを止めない・人の判断と YouTube の結果を渡す");
   assertEqual(workflow.indexOf("id: calendar_keep") < workflow.indexOf("id: candidates") && workflow.indexOf("id: youtube_keep") < workflow.indexOf("id: candidates") && workflow.indexOf("id: candidates") < workflow.indexOf("id: publish"), true, "ワークフロー：索引はカレンダー・YouTube の入れ直しのあと、公開の判断の前");
   const keepStep = stepOf("自動取得の索引が無いときは、前の索引を入れ直す");
   assertEqual([keepStep.includes("validateAutoFeed"), keepStep.includes('rm -f "$OUT"')], [true, true], "ワークフロー：索引が作れない日は公開中の索引を入れ直す（形が正しいときだけ）");
   assertEqual(workflow.includes("grep -v '^!! data/auto-feed.json$'"), true, "ワークフロー：git に入れないファイルの確かめに索引を足した（ほかのファイルは増やさない）");
-  assertEqual([workflow.includes("dry_run:"), workflow.includes('[ "${{ inputs.dry_run }}" = "true" ]')], [true, true], "ワークフロー：確かめるだけの手動実行（dry_run）は公開しない");
+  assertEqual([workflow.includes("dry_run:"), workflow.includes("DRY_RUN: ${{ inputs.dry_run }}") && workflow.includes('[ "$DRY_RUN" = "true" ]')], [true, true], "ワークフロー：確かめるだけの手動実行（dry_run）は公開しない");
   const statusStep = stepOf("知らせる（Issue・自動更新の状況）");
-  assertEqual([statusStep.includes("steps.candidates.outputs.status_alert == 'true'"), statusStep.includes("status-key"), statusStep.includes("continue-on-error: true")], [true, true, true], "ワークフロー：自動更新の状況は別の題の Issue。同じ中身なら重ねない");
+  assertEqual([statusStep.includes("STATUS_ALERT: ${{ steps.candidates.outputs.status_alert }}") && statusStep.includes("回復しました"), statusStep.includes("status-key"), statusStep.includes("continue-on-error: true")], [true, true, true], "ワークフロー：自動更新の状況は別の題の Issue。同じ中身なら重ねない");
   assertEqual(stepOf("知らせる（Issue・＝LOVE 最新情報）").includes("auto-feed-key"), true, "ワークフロー：最新情報の Issue も、確認待ちだけで前と同じなら重ねない");
+  // 【v438】長く安全に動かすための約束（GitHub Docs「Secure use reference」「Events that trigger workflows」）
+  const jobOf = (name) => {
+    const start = workflow.indexOf(`\n  ${name}:\n`);
+    if (start < 0) return "";
+    const next = workflow.slice(start + 3).search(/\n  [a-z]+:\n/);
+    return next < 0 ? workflow.slice(start) : workflow.slice(start, start + 3 + next);
+  };
+  const runBlocks = [...workflow.matchAll(/run: \|\n([\s\S]*?)(?=\n      - name:|\n  [a-z]+:\n|$)/g)].map((match) => match[1]);
+  assertEqual(runBlocks.length > 10 && runBlocks.every((block) => !block.includes("${{")), true, "ワークフロー v438：run の中に ${{ }} を直接書かない（値は環境変数で渡す）");
+  assertEqual([/^permissions:\n  contents: read\n\njobs:/m.test(workflow), /permissions:\n      contents: read\n    outputs:/.test(jobOf("gate")), /permissions:\n      contents: read\n      issues: write\n/.test(jobOf("build")), /permissions:\n      pages: write\n      id-token: write\n/.test(jobOf("deploy")), jobOf("build").includes("pages: write") || jobOf("build").includes("id-token")], [true, true, true, true, false], "ワークフロー v438：権限は仕事ごとに最小（全体は読むだけ・gate は読むだけ〈v444：判定のスクリプトを取るため〉・build は Issue だけ・Pages の権限は deploy だけ）");
+  assertEqual([jobOf("build").includes("persist-credentials: false"), jobOf("deploy").includes("actions/configure-pages@"), jobOf("build").includes("configure-pages")], [true, true, false], "ワークフロー v438：checkout は認証情報を残さない。Pages の設定は deploy の仕事で");
+  assertEqual([jobOf("gate").includes('[ "$EVENT_NAME" != "schedule" ]') && jobOf("gate").includes("node scripts/candidates/gate-check.mjs") && jobOf("gate").includes('|| echo "skip=false" >> "$GITHUB_OUTPUT"'), jobOf("build").includes("needs: gate") && jobOf("build").includes("!cancelled() && needs.gate.outputs.skip != 'true'")], [true, true], "ワークフロー v438→v444：定期実行は、情報源ごとの判定（gate-check）で全部新しく正常な日だけ何もしない（判定が落ちても更新は止めない）");
+  assertEqual([workflow.includes("--search"), (workflow.match(/select\(\.title == \\"\$TITLE\\"\)/g) ?? []).length], [false, 5], "ワークフロー v438：Issue は題の完全一致で探す（検索を使わない）");
+  const listStep = stepOf("知らせる（Issue・確認待ちの一覧を書き直す）");
+  assertEqual([listStep.includes("gh issue edit"), listStep.includes("review-list-key"), listStep.includes("gh issue comment")], [true, true, false], "ワークフロー v438：確認待ちの一覧は本文を書き直す（同じ中身なら書かない・コメントを増やさない）");
+  assertEqual([stepOf("確認待ちの候補を探し、自動取得の索引を作る").includes("vars.AUTO_FEED != 'off'"), stepOf("自動取得の索引が無いときは、前の索引を入れ直す").includes('"$AUTO_FEED_SWITCH" = "off"'), listStep.includes("vars.AUTO_UPDATE_NOTIFY != 'off'"), statusStep.includes("feed-not-written")], [true, true, true, true], "ワークフロー v438：リポジトリの変数で止められる（AUTO_FEED・AUTO_UPDATE_NOTIFY）。索引の手順が落ちた日も知らせる");
+  // 【v439】知らせ（Issue）が書けない日でも公開は止めない：gh issue を使う手順は、すべて continue-on-error（手元の手順の検査 gh_down で、v438 の候補は公開が止まった）
+  const ghSteps = workflow.split("\n      - name: ").slice(1).filter((step) => step.includes("gh issue"));
+  assertEqual([ghSteps.length, ghSteps.filter((step) => !step.includes("continue-on-error: true")).map((step) => step.split("\n")[0])], [5, []], "ワークフロー v439：Issue を書く手順（5つ）は、失敗しても公開を止めない（continue-on-error）");
+  // 【v439】どの仕事にも時間の上限がある（止まった通信で6時間〈既定〉の無料枠を使わない）
+  const archiveWorkflow = await fetchText("./.github/workflows/calendar-archive.yml");
+  assertEqual([...["gate", "build", "deploy"].map((name) => /timeout-minutes: \d+/.test(jobOf(name))), /\n  archive:\n[\s\S]*timeout-minutes: \d+/.test(archiveWorkflow)],[true, true, true, true], "ワークフロー v439：どの仕事にも timeout-minutes（カレンダーの記録の仕事も）");
+  // 【v442】予備の定期実行：毎時0分を避けた2つの時刻。gate があるので、先に動いた方が更新すれば、あとの方は何もしない
+  const crons = [...workflow.matchAll(/- cron: "([^"]+)"/g)].map((match) => match[1]);
+  assertEqual([crons, crons.every((cron) => !/^0 /.test(cron))], [["23 18 * * *", "47 21 * * *"], true], "ワークフロー v442：定期実行は 03:23 JST と予備の 06:47 JST（毎時0分を避ける）");
+  assertEqual([jobOf("gate").includes("CRON_SPEC: ${{ github.event.schedule }}"), jobOf("gate").includes('>> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true')], [true, true], "ワークフロー v442：定期実行の遅れを実行のまとめに残す（失敗しても gate の判断は変えない）");
+  // 【v442】アクションは完全な SHA で固定し、行の後ろに版の名前（tag の付け替えに左右されない）。GitHub 自身のアクションだけ
+  const usesLines = [...workflow.matchAll(/uses: (\S+)(.*)/g), ...archiveWorkflow.matchAll(/uses: (\S+)(.*)/g)];
+  assertEqual(
+    [usesLines.length, usesLines.filter((match) => !/^actions\/[a-z-]+@v\d+$/.test(match[1])).map((match) => match[0])],
+    [10, []],
+    "ワークフロー（段階2の形）：アクション（10か所）は GitHub 自身のもので、版は本番と同じ tag のまま（SHA の固定・Node 24 への版上げは段階3）"
+  );
+  // 【v442】聖地の候補はまとめに並べるだけ（聖地のデータ・公開・Issue には書かない）
+  const seichiStep = stepOf("聖地の候補をまとめに並べる（確認待ち・公開しない）");
+  assertEqual([seichiStep.includes("continue-on-error: true"), seichiStep.includes("GITHUB_STEP_SUMMARY"), /gh issue|--out|js\/data/.test(seichiStep)], [true, true, false], "ワークフロー v442：聖地の候補は実行のまとめにだけ（データ・Issue・公開に書かない）");
   const gitignore = await fetchText("./.gitignore");
   assertEqual(gitignore.includes("\ndata/auto-feed.json"), true, "索引は git に入れない（毎日作る）");
   const sw = await fetchText("./sw.js");

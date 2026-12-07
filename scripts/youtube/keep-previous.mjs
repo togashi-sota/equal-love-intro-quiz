@@ -13,6 +13,7 @@ import { readFile, writeFile, mkdir, appendFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { fetchWithRetry } from "../lib/fetchRetry.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "..", "..");
@@ -39,7 +40,8 @@ let previous = null;
 try {
   if (previousFile && existsSync(previousFile)) previous = JSON.parse(await readFile(previousFile, "utf8"));
   else if (previousUrl) {
-    const response = await fetch(previousUrl, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(20000) });
+    // 【v444 候補】自分の公開サイトの一時的な失敗は最大2回やり直す
+    const { response } = await fetchWithRetry(previousUrl, () => ({ headers: { Accept: "application/json" }, signal: AbortSignal.timeout(20000) }), { retries: 2, baseDelayMs: 5000, maxWaitMs: 30000 });
     if (response.ok) previous = await response.json();
   }
 } catch (error) {

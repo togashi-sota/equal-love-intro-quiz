@@ -6,6 +6,7 @@
 //        [--calendar-file data/official-schedule.json] [--youtube-file data/youtube-appearances.json] [--youtube-action publish-fresh]
 //        [--decisions data/review/decisions.json] [--previous-url <公開中の data/auto-feed.json> | --previous-file <ファイル>]
 //        [--feed-out data/auto-feed.json] [--report <最新情報の Issue の本文>] [--status-report <自動更新の状況の Issue の本文>]
+//        [--list-report <確認待ちの一覧の Issue の本文>] [--trigger schedule|push|dispatch]   … 【v438】
 //
 // ・公式サイト・YouTube へはアクセスしない（すでに取ってある data/*.json と、固定データ js/data/*.js、人の判断のファイルだけを読む）。
 //   読みに行くのは、前に公開した索引（--previous-url。自分の公開サイト）だけ
@@ -14,12 +15,21 @@
 // ・人の判断（data/review/decisions.json）：registered・verified・on-hold は知らせない。rejected は索引からも外す
 // ・何が起きても終わりのコードは 0（ほかの更新を止めない）。結果は GITHUB_OUTPUT に
 //   found（新しい確認待ちがあるか）・count・feed（索引を書いたか）・status_alert（止まっている情報源があるか）を書く
+// ・【2026-12-05 v438】確認待ちの管理（scripts/candidates/reviewQueueCore.mjs）：6つの状態・内容の印（公式の訂正で確認済みも再確認）・
+//   登録済みのお知らせの題の見張り・ライブ履歴と公式 SCHEDULE の食い違い・未確認を判断まで残す・状況（health）。
+//   毎日の Issue は新しく見つけたもの・内容が変わったものだけ。全部の一覧は --list-report（毎日書き直す Issue）。GITHUB_OUTPUT に list・list_key も書く
+//   v437 のワークフローの引数（--list-report・--trigger なし）でも同じように動く（一覧を書かないだけ）
 
 import { readFile, writeFile, appendFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { buildReviewCandidates, collectRegisteredNewsNumbers, CANDIDATE_RULES } from "./candidatesCore.mjs";
-import { buildAutoFeed, describeAutoFeedForIssue, describeAutoFeedSummary, describeStatusAlertsForIssue, validateAutoFeed, AUTO_FEED_DATA_PATH, REVIEW_DECISIONS_PATH } from "../../js/autoFeedCore.js";
+import { buildAutoFeed, describeAutoFeedSummary, describeStatusAlertsForIssue, validateAutoFeed, AUTO_FEED_DATA_PATH, REVIEW_DECISIONS_PATH } from "../../js/autoFeedCore.js";
+// 【2026-12-05 v438】確認待ちの管理
+import { applyReviewQueue, describeDailyNotice, describeQueueList, readDecisionsV438 } from "./reviewQueueCore.mjs";
+import { knownDiscographyIdsFrom } from "../../js/officialNewsCore.js";
+import * as CD_BONUS_MODULE from "../../js/data/cdBonus.js";
+import { officialChannelVideosOf } from "../../js/autoLiveMv.js";
 import { COMMERCIALS } from "../../js/data/commercials.js";
 import { MEMBER_ACTIVITIES } from "../../js/data/memberActivities.js";
 import { GROUP_ACTIVITIES } from "../../js/data/groupActivities.js";
@@ -38,6 +48,7 @@ import { SONGS } from "../../js/data/songs.js";
 import { SEICHI_MV_LEDGER } from "../../js/data/seichiMvLedger.js";
 import { UPCOMING_RELEASE } from "../../js/data/upcomingRelease.js";
 import { MEMBERS } from "../../js/data/members.js";
+import { fetchWithRetry } from "../lib/fetchRetry.mjs";
 
 function argValue(name) {
   const index = process.argv.indexOf(name);
@@ -68,7 +79,8 @@ async function loadPreviousFeed() {
   const previousUrl = argValue("--previous-url");
   if (!previousUrl) return null;
   try {
-    const response = await fetch(previousUrl, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(20000) });
+    // 【v444 候補】自分の公開サイトの一時的な失敗は最大2回やり直す（前の索引を見失うと、情報源の連続失敗の回数・台帳が途切れる）
+    const { response } = await fetchWithRetry(previousUrl, () => ({ headers: { Accept: "application/json" }, signal: AbortSignal.timeout(20000) }), { retries: 2, baseDelayMs: 5000, maxWaitMs: 30000 });
     if (response.ok) return await response.json();
     console.log(`前の索引は無い（HTTP ${response.status}）`);
   } catch (error) {
@@ -82,6 +94,8 @@ const outFile = argValue("--out");
 const reportFile = argValue("--report");
 const statusReportFile = argValue("--status-report");
 const feedOut = argValue("--feed-out");
+const listReportFile = argValue("--list-report");
+const trigger = argValue("--trigger");
 const runUrl = process.env.RUN_URL ?? "";
 
 try {
@@ -89,14 +103,22 @@ try {
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
   const newsData = await readJsonFile(newsFile, "最新情報のデータ");
   const calendarData = await readJsonFile(argValue("--calendar-file"), "カレンダーのデータ");
-  const youtubeData = await readJsonFile(argValue("--youtube-file"), "YouTube のデータ");
+  const youtubeRaw = await readJsonFile(argValue("--youtube-file"), "YouTube のデータ");
+  // 【v438】新しい MV を見つけるときだけ、＝LOVE 公式チャンネルの最新の動画（officialChannel）も足して見る（出演図鑑のデータは変えない）
+  const officialVideos = officialChannelVideosOf(youtubeRaw).filter((video) => !(youtubeRaw?.videos ?? []).some((other) => other.id === video.id));
+  const youtubeData = youtubeRaw && officialVideos.length
+    ? { ...youtubeRaw, videos: [...youtubeRaw.videos, ...officialVideos.map((video) => ({ ...video, status: "group-only", privacy: "public", memberIds: [], footageMemberIds: [] }))] }
+    : youtubeRaw;
   const decisionsJson = await readJsonFile(argValue("--decisions") ?? REVIEW_DECISIONS_PATH, "人の判断のファイル");
+  // 【v438】6つの状態で読む。v437 の索引の組み立て（buildAutoFeed）には、前からの4つの状態の行だけを渡す（needs-fix は後で当てる）
+  const decisionsV438 = readDecisionsV438(decisionsJson);
   const previousFeed = await loadPreviousFeed();
 
   // 1) 最新情報の題から、確認待ちの候補（今までどおり。図鑑に登録済みのお知らせは外す）
   let newsCandidates = [];
+  let registeredNumbers = new Set();
   if (newsData) {
-    const registeredNumbers = collectRegisteredNewsNumbers([
+    registeredNumbers = collectRegisteredNewsNumbers([
       COMMERCIALS, MEMBER_ACTIVITIES, GROUP_ACTIVITIES, GOODS_ITEMS,
       LIVE_EVENTS, SETLIST_PERFORMANCES, LIVE_VIDEO_PRODUCTS, STAGE_PRODUCTIONS, VOICE_APPEARANCES,
       TV_APPEARANCE_RECORDS, HISTORY_EVENTS, ANNIVERSARY_EVENTS, DISCOGRAPHY,
@@ -119,39 +141,66 @@ try {
     newsCandidates,
     newsKindLabels,
     fixed: { songs: SONGS, liveEvents: LIVE_EVENTS, mvLedger: SEICHI_MV_LEDGER, memberActivities: MEMBER_ACTIVITIES, upcomingRelease: UPCOMING_RELEASE },
-    decisionsJson,
+    decisionsJson: decisionsV438.legacyJson,
     previousFeed,
     now,
   });
+  // 【v438】確認待ちの管理（6つの状態・内容の印・見張り・残す・片づいた・状況）
+  const queued = applyReviewQueue({
+    data,
+    report,
+    decisions: decisionsV438.map,
+    decisionErrors: decisionsV438.errors,
+    previousFeed,
+    registeredNumbers,
+    newsData,
+    calendarData,
+    fixed: { songs: SONGS, liveEvents: LIVE_EVENTS, memberActivities: MEMBER_ACTIVITIES, knownDiscographyIds: knownDiscographyIdsFrom({ cdBonus: CD_BONUS_MODULE, discography: DISCOGRAPHY, liveVideos: LIVE_VIDEO_PRODUCTS }) },
+    trigger,
+    now,
+  });
+  const feedData = queued.data;
+  const notice = queued.notice;
   const memberIds = new Set(MEMBERS.map((member) => member.id));
-  data.items.forEach((item) => (item.memberIds = item.memberIds.filter((memberId) => memberIds.has(memberId))));
+  feedData.items.forEach((item) => (item.memberIds = item.memberIds.filter((memberId) => memberIds.has(memberId))));
   report.warnings.forEach((warning) => console.log(`注意：${warning}`));
-  console.log(`索引 ${data.items.length}件（判断待ち ${report.undecided.length}件・新しく見つけたもの ${report.newItems.length}件${report.baseline ? "・前の索引が無いので今回は件数だけ" : ""}）`);
+  decisionsV438.errors.forEach((error) => console.log(`判断のファイル：${error}`));
+  console.log(`索引 ${feedData.items.length}件（判断待ち ${notice.undecided.length}件・新しく見つけたもの ${notice.newItems.length}件・内容が変わったもの ${notice.recheckItems.length + notice.changedItems.length}件${notice.baseline ? "・前の索引が無いので今回は件数だけ" : ""}）`);
 
   let wroteFeed = false;
-  const check = validateAutoFeed(data, { now });
+  const check = validateAutoFeed(feedData, { now });
   if (!check.ok) console.log(`索引の形が正しくないので書かない：${check.errors.join("／")}`);
   else if (feedOut) {
     if (path.normalize(feedOut).replace(/\\/g, "/") !== AUTO_FEED_DATA_PATH) throw new Error("索引の書き出し先が決まりと違う");
     await mkdir(path.dirname(feedOut), { recursive: true });
-    await writeFile(feedOut, JSON.stringify(data), "utf8");
+    await writeFile(feedOut, JSON.stringify(feedData), "utf8");
     wroteFeed = true;
     console.log(`書き出し：${feedOut}`);
   }
 
   // 3) 知らせる：新しく見つけた確認待ち（最新情報の Issue）・止まっている情報源（自動更新の状況の Issue）
-  const text = describeAutoFeedForIssue(report, { runUrl });
+  // 毎日の知らせは新しく見つけたもの・内容が変わったものだけ（v438）。状況は判断のファイルの壊れた行も含める
+  const text = describeDailyNotice(notice, { runUrl });
   if (text && reportFile) await appendFile(reportFile, text, "utf8");
-  const statusText = describeStatusAlertsForIssue({ alerts: report.alerts, sources: data.sources, runUrl });
+  const statusText = describeStatusAlertsForIssue({ alerts: feedData.health.alerts, sources: feedData.sources, runUrl });
   if (statusText && statusReportFile) await writeFile(statusReportFile, statusText, "utf8");
-  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, describeAutoFeedSummary({ data, report }), "utf8");
+  // 確認待ちの一覧（毎日書き直す Issue の本文。索引が書けた日だけ）
+  let listKey = "";
+  if (listReportFile && check.ok) {
+    const listText = describeQueueList(feedData, { runUrl, now });
+    await writeFile(listReportFile, listText, "utf8");
+    listKey = /review-list-key:([0-9a-f]+)/.exec(listText)?.[1] ?? "";
+  }
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, describeAutoFeedSummary({ data: feedData, report: { ...report, undecided: notice.undecided, newItems: notice.newItems, alerts: feedData.health.alerts } }), "utf8");
   await setOutput({
     found: text && reportFile ? "true" : "false",
-    count: String(report.newItems.length),
+    count: String(notice.newItems.length),
     feed: wroteFeed ? "true" : "false",
     status_alert: statusText && statusReportFile ? "true" : "false",
+    list: listKey ? "true" : "false",
+    list_key: listKey || "none",
   });
 } catch (error) {
   console.log(`候補・索引を作る途中で失敗しました（${error?.message ?? error}）。ほかの更新は続けます`);
-  await setOutput({ found: "false", count: "0", feed: "false", status_alert: "false" });
+  await setOutput({ found: "false", count: "0", feed: "false", status_alert: "false", list: "false", list_key: "none" });
 }

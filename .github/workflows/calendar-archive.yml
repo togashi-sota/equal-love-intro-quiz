@@ -15,9 +15,11 @@ on:
     workflows: ["Deploy to GitHub Pages"]
     types: [completed]
 
+# 【v444 候補】待ちを取り消さない（queue: max）。既定では待ちは1つまでで、公開が続いた日に記録の実行が取り消されることがあった
 concurrency:
   group: calendar-archive
   cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: write
@@ -26,6 +28,8 @@ permissions:
 jobs:
   archive:
     runs-on: ubuntu-latest
+    # 【v439】通信が止まっても6時間（既定）待たずに終える（ふだんは1分かからない）
+    timeout-minutes: 10
     steps:
       - name: master のスクリプトを取得
         uses: actions/checkout@v4

@@ -1,5 +1,5 @@
 {
   "schema": 1,
-  "note": "自動で見つけた確認待ち（毎日の Issue・data/auto-feed.json）への人の判断。key には Issue の【 】の中の印をそのまま写す。state：registered＝図鑑（js/data）に登録した（自動の欄に出さない）／verified＝公式で確かめた（図鑑には入れない。知らせない）／on-hold＝保留（今は判断しない。知らせない）／rejected＝却下・誤検出（自動の欄にも出さない）。decidedOn は YYYY-MM-DD、note は短いメモ（任意）。このファイルは公開サイトにも載るので、個人の情報・秘密は書かない。例：{ \"key\": \"news:12508\", \"state\": \"registered\", \"decidedOn\": \"2026-12-04\", \"note\": \"commercials.js に登録\" }",
+  "note": "自動で見つけた確認待ち（毎日の Issue・確認待ちの一覧の Issue・アプリの管理者の画面・data/auto-feed.json）への人の判断。key には【 】の中の印をそのまま写す（アプリの管理者の画面の［判断の行をコピー］でも作れる）。state：registered＝図鑑（js/data）に登録した（自動の欄に出さない）／verified＝公式で確かめた（図鑑には入れない。知らせない）／on-hold＝保留（今は判断しない。知らせない）／rejected＝却下・誤検出（自動の欄にも出さない）／needs-fix＝図鑑の訂正が必要（直すまで一覧に残る。2026-12-05 v438）。判断の行が無いもの＝未確認。判断のあとで公式の内容（題・日付・会場など）が変わると、自動で「訂正が必要」に戻って知らせが出る。確かめ直したら decidedOn を新しい日付に書き換える。decidedOn は YYYY-MM-DD、note は短いメモ（任意）。このファイルは公開サイトにも載るので、個人の情報・秘密は書かない。例：{ \"key\": \"news:12508\", \"state\": \"registered\", \"decidedOn\": \"2026-12-04\", \"note\": \"commercials.js に登録\" }",
   "decisions": []
 }

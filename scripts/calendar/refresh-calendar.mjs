@@ -20,6 +20,7 @@ import { readFile, writeFile, mkdir, appendFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { fetchWithRetry, isPermanentStatus, DEFAULT_RETRY } from "../lib/fetchRetry.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "..", "..");
@@ -44,12 +45,14 @@ const seedOnly = hasFlag("--seed-only");
 const outFile = path.join(REPO, core.CALENDAR_DATA_PATH);
 const seedFile = path.join(REPO, core.CALENDAR_SEED_PATH);
 
-// 公式サイトへの負荷を小さくする：1回ずつ3秒空ける・20秒で打ち切る・5xx のときだけ1回やり直す（10秒後）
+// 公式サイトへの負荷を小さくする：1回ずつ3秒空ける・20秒で打ち切る・一時的な失敗（通信・429・5xx）だけ最大2回やり直す（v444 候補。前は 5xx に1回）
 const WAIT_MS = 3000;
 const TIMEOUT_MS = 20000;
 const MAX_REQUESTS = backfill ? 200 : 40;
 const USER_AGENT = "EqualLoveIntroQuiz-CalendarCheck/1.0 (personal fan app; https://togashi-sota.github.io/equal-love-intro-quiz/)";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const OFFICIAL_SITE_RETRY = DEFAULT_RETRY; // 最大2回・10秒→20秒・待ちの上限60秒
+const OWN_SITE_RETRY = { retries: 2, baseDelayMs: 5000, maxWaitMs: 30000 };
 let requestCount = 0;
 
 async function getHtml(url) {
@@ -57,22 +60,22 @@ async function getHtml(url) {
   if (!/^https:\/\/equal-love\.jp\/schedule\/(calender\/\d{4}\/\d{1,2}\/|detail\/\d{1,9})$/.test(url)) throw new Error(`決めた場所以外の URL：${url}`);
   if (requestCount >= MAX_REQUESTS) throw new Error("1回のアクセスの上限に達した");
   const where = new URL(url).pathname;
-  let lastError = null;
-  for (let attempt = 1; attempt <= 2; attempt += 1) {
-    if (requestCount > 0) await sleep(attempt === 1 ? WAIT_MS : 10000);
-    requestCount += 1;
-    let response;
-    try {
-      response = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "text/html" }, redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) });
-    } catch (error) {
-      lastError = new Error(`${where} に繋がらない（${error?.name ?? "通信の失敗"}）`);
-      continue;
-    }
-    if (response.ok) return response.text();
-    lastError = new Error(`${where} が HTTP ${response.status}`);
-    if (response.status < 500) break;
+  if (requestCount > 0) await sleep(WAIT_MS);
+  // 【v444 候補】やり直しは共通の決まり（scripts/lib/fetchRetry.mjs）：一時的な失敗だけ最大2回。やり直しも1回のアクセスとして上限に数える
+  let result;
+  try {
+    result = await fetchWithRetry(url, () => ({ headers: { "User-Agent": USER_AGENT, Accept: "text/html" }, redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) }), {
+      ...OFFICIAL_SITE_RETRY,
+      // 上限（MAX_REQUESTS）を超えるやり直しはしない
+      retries: Math.max(0, Math.min(OFFICIAL_SITE_RETRY.retries, MAX_REQUESTS - requestCount - 1)),
+    });
+  } catch (error) {
+    requestCount += error?.attempts ?? 1;
+    throw new Error(`${where} に繋がらない（${error?.name ?? "通信の失敗"}・${error?.attempts ?? 1}回試した）`);
   }
-  throw lastError;
+  requestCount += result.attempts;
+  if (result.response.ok) return result.response.text();
+  throw new Error(`${where} が HTTP ${result.response.status}${isPermanentStatus(result.response.status) ? "（やり直しても直らない種類）" : `（${result.attempts}回試した）`}`);
 }
 
 async function readSaved(name) {
@@ -102,7 +105,8 @@ async function readJson(file) {
 async function loadJsonUrl(url, label) {
   if (!url) return null;
   try {
-    const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    // 【v444 候補】自分の公開サイト・記録の枝の一時的な失敗は、最大2回やり直す（前のデータを見失って土台だけで作らないため）
+    const { response } = await fetchWithRetry(url, () => ({ headers: { Accept: "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS) }), OWN_SITE_RETRY);
     if (response.ok) return core.fromStoredCalendarData(await response.json());
     console.log(`${label}は無い（HTTP ${response.status}）`);
   } catch (error) {

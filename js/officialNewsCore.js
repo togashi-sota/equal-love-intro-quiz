@@ -401,14 +401,14 @@ export function decideNewsPublication({ fresh, previous = null, now = new Date()
       action: "write-previous",
       alert: true,
       reason: `取得に失敗（${error}）。前のデータ（${previous.fetchedAt} に取得）のまま公開`,
-      data: { ...previous, lastAttempt: { at: attemptAt, ok: false, error, consecutiveFailures: failures } },
+      data: { ...previous, lastAttempt: { at: attemptAt, ok: false, error, consecutiveFailures: failures, deepReadAt: previous.lastAttempt?.deepReadAt ?? null } },
     };
   }
   return { action: "write-nothing", alert: true, reason: `取得に失敗（${error}）し、前のデータも無い。データなしで公開`, data: null };
 }
 
 // 取り直したデータを組み立てる
-export function buildOfficialNewsData({ fetchedRaw, previous = null, discographyItems = null, knownDiscographyIds = new Set(), knownDiscographyTitles = new Set(), discographyError = null, now = new Date(), pagesRead = 0, partialError = null }) {
+export function buildOfficialNewsData({ fetchedRaw, previous = null, discographyItems = null, knownDiscographyIds = new Set(), knownDiscographyTitles = new Set(), discographyError = null, now = new Date(), pagesRead = 0, partialError = null, deepRead = false }) {
   const previousItems = Array.isArray(previous?.items) ? previous.items : [];
   const { items, report } = mergeNewsItems({ previousItems, fetchedRaw, now, previousFetchedAt: previous?.fetchedAt ?? null });
   // 【2026-12-04追加】DISCOGRAPHY の作品数が前より急に減ったら（形の変化・取得の失敗）、今回の一覧は使わず前の候補を守る
@@ -430,7 +430,7 @@ export function buildOfficialNewsData({ fetchedRaw, previous = null, discography
     schema: OFFICIAL_NEWS_SCHEMA,
     source: { name: "＝LOVE 公式サイト NEWS", url: `${OFFICIAL_SITE_ORIGIN}/news/`, discographyUrl: `${OFFICIAL_SITE_ORIGIN}/discography/` },
     fetchedAt: nowIso,
-    lastAttempt: { at: nowIso, ok: true, error: null, consecutiveFailures: 0, pagesRead, partialError, discographyError, discographyCount },
+    lastAttempt: { at: nowIso, ok: true, error: null, consecutiveFailures: 0, pagesRead, partialError, discographyError, discographyCount, deepReadAt: deepRead && !partialError ? nowIso : previous?.lastAttempt?.deepReadAt ?? null },
     items,
     candidates,
   };
@@ -439,9 +439,21 @@ export function buildOfficialNewsData({ fetchedRaw, previous = null, discography
 }
 
 // 次のページを読むか：新しい記事があり、次のページがあり、上限より前
-export function shouldReadNextPage({ pageItems, hasNext, pageNumber, knownIds }) {
+export function shouldReadNextPage({ pageItems, hasNext, pageNumber, knownIds, deep = false }) {
   if (!hasNext || pageNumber >= NEWS_MAX_PAGES) return false;
+  // 【2026-12-06 v439】週に1回の読み直し（deep）は、新着が無くても上限のページまで読む
+  if (deep) return true;
   return pageItems.some((item) => !knownIds.has(newsItemId(item.sourceId)));
+}
+
+// 【2026-12-06 v439】週に1回の読み直し：ふだんは新着がある間だけ次のページを読む（1ページ目だけの日が多い）ので、
+// 2ページ目より古い記事（確認待ちの多く）の題の訂正・削除に気づけない。前の読み直しから7日たったら、上限（5ページ）まで読む。
+// 印は前のデータの lastAttempt.deepReadAt（項目を1つ足すだけ。アプリ〈v438 を含む〉の形の検査は lastAttempt の中の知らない項目を見ない）
+export const NEWS_DEEP_READ_DAYS = 7;
+export function isDeepReadDue(previous, now = new Date()) {
+  if (!previous || !Array.isArray(previous.items) || !previous.items.length) return false; // 初回は新着として全部読むので要らない
+  const last = Date.parse(previous.lastAttempt?.deepReadAt ?? "");
+  return !Number.isFinite(last) || now.getTime() - last >= NEWS_DEEP_READ_DAYS * DAY_MS - 60 * 60 * 1000; // 定期実行の遅れで1時間早くても読む
 }
 
 // 最後に読んだページ（10件）の中に、前のデータに無い記事が残っていたか

@@ -13,6 +13,7 @@ import { readFile, writeFile, mkdir, rm, appendFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { fetchWithRetry } from "../lib/fetchRetry.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "..", "..");
@@ -48,7 +49,8 @@ async function loadPrevious() {
     if (previousFile && existsSync(previousFile)) return JSON.parse(await readFile(previousFile, "utf8"));
     if (previousUrl) {
       // 【2026-12-04】公開中のサイトが応答しないときは20秒で切る（読めなければ「前のデータ無し」として続ける）
-      const response = await fetch(previousUrl, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(20000) });
+      // 【v444 候補】自分の公開サイトの一時的な失敗は最大2回やり直す（前のデータを見失うと、件数の急減の検査が効かない）
+      const { response } = await fetchWithRetry(previousUrl, () => ({ headers: { Accept: "application/json" }, signal: AbortSignal.timeout(20000) }), { retries: 2, baseDelayMs: 5000, maxWaitMs: 30000 });
       if (response.ok) return await response.json();
     }
   } catch (error) {
@@ -80,6 +82,9 @@ try {
   const fetched = await getFetched();
   const built = buildYoutubePublishedData({ fetched, verifiedJudgments: YOUTUBE_VERIFIED_JUDGMENTS, previous, now });
   report = built.report;
+  // 【v438】＝LOVE 公式チャンネル（新しい MV 用）の取得の結果（失敗しても出演図鑑の公開は止めない）
+  if (report.officialChannelError) console.log(`＝LOVE 公式チャンネルの最新の動画は取れなかった（${report.officialChannelError}）。前のもの（7日以内）を使う`);
+  else if (built.data.officialChannel) console.log(`＝LOVE 公式チャンネルの最新の動画：${built.data.officialChannel.videos.length}本`);
   check = checkYoutubePublication(built.data, { previous, now });
   fresh = check.ok ? { ok: true, data: built.data } : { ok: false, error: `検査に通らない：${check.errors.join("／")}` };
 } catch (error) {

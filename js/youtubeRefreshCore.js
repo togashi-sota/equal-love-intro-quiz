@@ -222,7 +222,24 @@ export function buildYoutubePublishedData({ fetched, verifiedJudgments = [], inf
     },
     videos,
   };
-  return { data, report: { excluded, review, endedIds } };
+  // 【2026-12-05 v438 候補】＝LOVE 公式チャンネル（@equallove_）の最新の動画（新しい MV を見つけるためだけ。ID・題・公開日〈日本時間の日付〉）。
+  // 取れなかった日は、前のデータ（30日以内）のものを、その取得日時のまま引き継ぐ。どちらも無ければ入れない
+  const carried = usablePrevious?.officialChannel;
+  const carriedOk = carried && Array.isArray(carried.videos) && now.getTime() - Date.parse(carried.fetchedAt ?? "") <= 7 * DAY_MS;
+  const officialChannel = officialChannelForData(fetched.officialChannel) ?? (carriedOk ? carried : null);
+  if (officialChannel) data.officialChannel = officialChannel;
+  return { data, report: { excluded, review, endedIds, officialChannelError: fetched.officialChannel?.error ?? null } };
+}
+
+// 【v438】公式チャンネルの取得結果を、公開するデータの形に（公開の動画だけ・題は200字まで・最大60本）
+function officialChannelForData(raw) {
+  if (!raw || !Array.isArray(raw.videos) || !Number.isFinite(Date.parse(raw.fetchedAt ?? ""))) return null;
+  const videos = raw.videos
+    .filter((video) => /^[\w-]{11}$/.test(String(video?.id)) && typeof video.title === "string" && video.title.trim())
+    .slice(0, 60)
+    .map((video) => ({ id: video.id, title: video.title.slice(0, 200), publishedAt: toJapanDateTime(video.publishedAt).date ?? null }))
+    .filter((video) => video.publishedAt);
+  return { channelId: String(raw.channelId ?? "").slice(0, 40), label: "＝LOVE（イコールラブ）公式チャンネル", fetchedAt: raw.fetchedAt, videos };
 }
 
 // 公開してよいかの検査（形・件数の急な減り・期限）
