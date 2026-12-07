@@ -165,3 +165,55 @@
   font-size: 0.78rem;
   color: #1f6f43;
 }
+/* 【v442】判定の表・たたんだ欄・切り離した試験のページ（movie-lab.html） */
+.movie-lab-verdict {
+  width: 3.2em;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.movie-lab-verdict.is-yes {
+  color: #1f8a4c;
+}
+.movie-lab-verdict.is-no {
+  color: #c92a2a;
+}
+.movie-lab-verdict.is-info {
+  color: #a8590c;
+}
+.movie-lab-judge {
+  margin-top: 8px;
+}
+.movie-lab-judge[hidden] {
+  display: none;
+}
+.movie-lab-more {
+  margin: 10px 0 0;
+  padding: 6px 10px;
+  border: 1px solid #f0dde7;
+  border-radius: 12px;
+  background: #fffafc;
+}
+.movie-lab-more > summary {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.movie-lab-more .movie-lab-tests {
+  margin: 6px 0 4px;
+}
+.movie-lab-file {
+  max-width: 100%;
+  font-size: 0.8rem;
+}
+.movie-lab.is-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #fbeff5;
+}
+.movie-lab.is-page .movie-lab-panel {
+  max-height: none;
+  overflow: visible;
+}
