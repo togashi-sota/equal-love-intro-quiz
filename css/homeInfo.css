@@ -375,3 +375,31 @@
     margin-top: 8px;
   }
 }
+
+/* ---- 【v444 filters】アプリの名前を上の飾りの帯に（本人の依頼 1通目【8】：ゲームの開始位置を下げずに表示できるか） ----
+   帯の高さ＝ body の padding-top＝max(64px, 上の安全域＋20px)。名前（高さ 18px）は帯の中で、安全域（時計・電池の列）より下に置く。
+   absolute なので、ほかの要素の位置は変わらない（スクロールすると一緒に上へ流れる）。 */
+.home-band-logo {
+  position: absolute;
+  /* ページの先頭が基準：top = max(安全域, 帯の高さ − 32px)。帯の高さ＝ max(64px, 安全域＋20px) */
+  top: max(env(safe-area-inset-top, 0px), calc(max(64px, calc(env(safe-area-inset-top, 0px) + 20px)) - 32px));
+  left: 0;
+  right: 0;
+  z-index: 1;
+  margin: 0;
+  height: 18px;
+  font-size: 0.8rem;
+  line-height: 18px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: var(--color-primary-dark, #c2185b);
+  pointer-events: none;
+}
+.home-band-logo-mark {
+  color: #e9418a;
+}
+/* ホーム以外の画面が出ているときは出さない（ほかの画面では、この帯に［戻る］などが重なることがある） */
+body:not([data-screen="start"]) .home-band-logo {
+  display: none;
+}

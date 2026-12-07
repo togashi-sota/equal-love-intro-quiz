@@ -216,7 +216,7 @@ async function runMarkupTests() {
   const doc = new DOMParser().parseFromString(html, "text/html");
   assertEqual(doc.querySelector("#qa-home-link .home-qa-entry-label")?.textContent, "質問AI", "入口：ホームに［質問AI］（【2026-12-07 v442】4つのカードに）");
   assertEqual(Boolean(doc.querySelector("#app-search-link")), true, "入口：全体検索は残す");
-  assertEqual([doc.querySelector("#qa-home-link .home-qa-entry-sub")?.textContent, doc.querySelector("#qa-home-link")?.getAttribute("aria-label")], ["アプリ内で回答", "質問AI：アプリ内の情報から答えます"], "入口：生成AIと誤認させない一言（【v442】カードは短く、読み上げは全文）");
+  assertEqual([doc.querySelector("#qa-home-link .home-qa-entry-sub")?.textContent, doc.querySelector("#qa-home-link")?.getAttribute("aria-label")], ["情報から回答", "質問AI：アプリ内の情報から答えます"], "入口：生成AIと誤認させない一言（【v442】カードは短く、読み上げは全文。【v444】SE で「アプリ内で…」と切れたので6字に）");
   assertEqual(Boolean(doc.querySelector("#qa-screen #qa-back-button.back-link")) && Boolean(doc.querySelector("#qa-content")), true, "画面：戻るボタンと入れ物（浮く戻るは .back-link）");
   assertEqual(doc.querySelector("#qa-screen h2")?.textContent, "質問AI", "画面：題名");
   assertEqual(Boolean(doc.querySelector('link[href="css/qa.css"]')), true, "画面：CSS");
