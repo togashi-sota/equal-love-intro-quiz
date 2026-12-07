@@ -6785,3 +6785,21 @@
 }
 /* 【v442 seichi-features】SNS の種類で絞った一覧のカードの札（「TikTok の投稿」）：なぜその一覧に出たか */
 .seichi-badge--sns { background: #f3f0ff; color: #5f3dc4; }
+/* 【v442 U-17】近くの聖地：位置情報を断られたときの「許可し直すには」（折りたたみ。開くと端末ごとの手順） */
+.seichi-near-permission-help {
+  margin: -4px 0 10px;
+  font-size: 0.82rem;
+  color: var(--seichi-sub);
+}
+.seichi-near-permission-help summary {
+  min-height: 32px;
+  padding: 4px 0;
+  color: var(--color-primary-dark);
+  font-weight: 800;
+  cursor: pointer;
+}
+.seichi-near-permission-help p {
+  margin: 4px 0 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}

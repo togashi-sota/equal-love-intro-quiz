@@ -2013,18 +2013,21 @@ function openNearView() {
 async function startNearLocate() {
   const token = (ui.nearLocateToken = (ui.nearLocateToken ?? 0) + 1);
   // 【v439】取り直しの間も今の一覧は消さない（前は一覧が消えて文だけになり、取れたら一覧が戻る＝画面がちらついた）
-  ui.near = { ...ui.near, status: "locating", message: "現在地を確かめています…（並べ替えに1回だけ使い、保存・送信しません）", chooserOpen: false, moved: null };
+  ui.near = { ...ui.near, status: "locating", message: "現在地を確かめています…（並べ替えに1回だけ使い、保存・送信しません）", permissionHint: "", chooserOpen: false, moved: null };
   if (ui.view === "near") renderSearchBody();
   const position = await requestPositionOnce({ highAccuracy: false, timeout: 12000, maximumAge: 60000 });
   if (token !== ui.nearLocateToken) return;
   if (position.error) {
     // 断られた・取れないとき：代わりの探し方（下の欄）へ案内する
     // 【v441】断られたときは、端末ごとに許可し直す方法を短く（iPhone・Android・その他）
-    const message = position.code === 1 ? `位置情報が許可されていないため、現在地を使えませんでした。下で場所を選ぶと、その近くを近い順に出します。${permissionSettingsHint("geolocation")}` : `${position.error.replace(/手動で(記録・)?検索してください。?|手動でも記録・検索できます。?/, "")}下で場所を選んでも探せます。`;
-    ui.near = { ...ui.near, status: "error", message, chooserOpen: true };
+    // 【v442 U-17】断られたときの文は2行ほどに。許可し直す手順（iPhone は4段）は［許可し直すには］の折りたたみの中へ（前は6行で［現在地から探す］が下に押された）。許可の扱いは変えない
+    const denied = position.code === 1;
+    const message = denied ? "位置情報が許可されていないため、現在地を使えません。下で場所を選ぶと、その近くを近い順に出します。" : `${position.error.replace(/手動で(記録・)?検索してください。?|手動でも記録・検索できます。?/, "")}下で場所を選んでも探せます。`;
+    const permissionHint = denied ? permissionSettingsHint("geolocation").replace(/^許可し直すには：/, "") : "";
+    ui.near = { ...ui.near, status: "error", message, permissionHint, chooserOpen: true };
   } else {
     ui.origin = { lat: position.lat, lng: position.lng, accuracy: position.accuracy };
-    ui.near = { ...ui.near, base: hereBase(position), status: "idle", message: "", shown: NEAR_PAGE_SIZE, chooserOpen: false, moved: null, checkedAt: Date.now() };
+    ui.near = { ...ui.near, base: hereBase(position), status: "idle", message: "", permissionHint: "", shown: NEAR_PAGE_SIZE, chooserOpen: false, moved: null, checkedAt: Date.now() };
   }
   if (document.body.dataset.screen === "seichi" && ui.tab === "search" && ui.view === "near") {
     renderSearchBody();
@@ -2287,6 +2290,9 @@ function renderNearView(body) {
     recheckNearQuietly();
   }
   if (near.message) put(body, h("p", { class: "seichi-inline-message seichi-near-message is-warn", id: "seichi-near-status", role: "status", text: near.message }));
+  if (near.message && near.permissionHint) {
+    put(body, h("details", { class: "seichi-near-permission-help", id: "seichi-near-permission-help" }, h("summary", { text: "許可し直すには" }), h("p", { text: near.permissionHint })));
+  }
   if (!base || near.chooserOpen) {
     put(body, nearChooser());
     if (!base) {
