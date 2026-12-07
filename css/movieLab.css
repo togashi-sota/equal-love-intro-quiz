@@ -217,3 +217,8 @@
   max-height: none;
   overflow: visible;
 }
+/* 切り離した試験のページでは、アプリの画面の枠（上の 64px の余白・中央寄せ）を使わない */
+body.movie-lab-page {
+  display: block;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}

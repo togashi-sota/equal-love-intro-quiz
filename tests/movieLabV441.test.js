@@ -17,8 +17,10 @@ async function runEntryTests() {
   const storage = memoryStorage();
   const replaced = [];
   const hist = { replaceState: (_a, _b, url) => replaced.push(url) };
+  // 【v442】movie-test は切り替えを残さなくなったので、先に ?studiolab=movie で切り替えを入れてから試す
+  applyMovieLabUrlParam({ search: "?studiolab=movie", pathname: "/app/", hash: "" }, { replaceState() {} }, storage);
   assertEqual(applyMovieLabUrlParam({ search: "?studiolab=movie-test&x=1", pathname: "/app/", hash: "" }, hist, storage), true, "?studiolab=movie-test を読む");
-  assertEqual([isMovieLabEnabled(storage), replaced[0]], [true, "/app/?x=1"], "試験中の機能を出す・URL から studiolab だけ消す");
+  assertEqual([isMovieLabEnabled(storage), replaced[0]], [true, "/app/?x=1"], "試験中の機能（?studiolab=movie で入れたもの）はそのまま・URL から studiolab だけ消す");
   const doc = document.implementation.createHTMLDocument("lab");
   doc.body.innerHTML = '<input id="photo-studio-lab-toggle" type="checkbox"><button id="movie-lab-open" hidden></button>';
   let opened = 0;
