@@ -108,7 +108,7 @@ function ensureFrame(conversation) {
 function answerEntities(answer, conversation, markRef) {
   const out = { member: [], song: [], work: [], live: [] };
   const add = (type, id) => { if (out[type] && id && !out[type].includes(id)) out[type].push(id); };
-  const textHits = scanEntities(answer?.text ?? "");
+  const textHits = scanEntities(`${answer?.text ?? ""} ${(answer?.details ?? []).slice(0, 12).join(" ")}`);
   // 本文の順を先に（「1番目」「古いほう」は本文の並び）
   for (const type of ["member", "song"]) textHits[type].forEach((id) => add(type, id));
   const ref = conversation?.refTurns?.[0];
@@ -148,24 +148,26 @@ const TYPE_WORDS = [
   [/^(シングル|CD)$/, "work"],
   [/^(ライブ|ツアー|公演|コンサート)$/, "live"],
 ];
-const COUNT_WORDS = { "2": 2, "二": 2, "ふた": 2, "3": 3, "三": 3, "みっ": 3 };
 const typeOfWord = (word) => TYPE_WORDS.find(([re]) => re.test(word))?.[1] ?? null;
 
 // 指す先の候補の一覧（そのターンの、その種類の名前）。質問に出たものを先に見るか、答えに出たものを先に見るか
-function turnEntities(turn, type, preferAsked) {
+// 質問に名前が出ていればそれ（そのターンの話題）、無ければ答えに出た名前。数（「2曲」）が合わなければもう片方
+function turnEntities(turn, type, _preferAsked, count = null) {
   const asked = turn.own[type].length ? turn.own[type] : turn.asked[type];
   const answered = turn.status === "answer" ? turn.answered[type] : [];
-  return preferAsked ? (asked.length ? asked : answered) : (answered.length ? answered : asked);
+  if (asked.length && (!count || asked.length === count)) return asked;
+  if (answered.length && (!count || answered.length === count)) return answered;
+  return asked.length ? asked : answered;
 }
 
 // 「最初に聞いた人」「さっきの東京出身の2人」「さっきの全員曲」
-const BACKREF = /(?:(?:一番|いちばん)?最初に(?:聞いた|話した|出てきた|出た|聞いてた)|さっき(?:聞いた|話した|出てきた|出た)?)(?:の)?(.{0,12}?)(?:(2|二|ふた|3|三|みっ)(?:つの|人|り|曲))?(人|子|メンバー|曲|歌|楽曲|ソロ曲|ユニット曲|表題曲|全員曲|シングル|CD|ライブ|ツアー|公演|コンサート)(たち)?/;
+const BACKREF = /(?:(?:一番|いちばん)?最初に(?:聞いた|話した|出てきた|出た|聞いてた)|さっき(?:聞いた|話した|出てきた|出た)?)(?:の)?(.{0,12}?)(2|3)?(?:つの)?(人|子|メンバー|曲|歌|楽曲|ソロ曲|ユニット曲|表題曲|全員曲|シングル|CD|ライブ|ツアー|公演|コンサート)(たち)?/;
 
 function resolveBackref(raw, turns) {
-  const match = BACKREF.exec(raw);
+  const match = BACKREF.exec(raw.replace(/ふたり|二人/g, "2人").replace(/二曲/g, "2曲").replace(/三人/g, "3人"));
   if (!match) return null;
   let type = typeOfWord(match[3]);
-  const count = match[2] ? COUNT_WORDS[match[2]] : /(2|二)人|ふたり/.test(match[0]) ? 2 : null;
+  const count = match[2] ? Number(match[2]) : null;
   if (!type) return null;
   const first = /最初/.test(match[0]);
   // 指す言葉の間に区切り（、）や、同じ種類の名前があれば、利用者が名前を言っている（「最初に聞いた大谷さんと、その人」）ので使わない
@@ -173,10 +175,11 @@ function resolveBackref(raw, turns) {
   if (scanEntities(match[1] ?? "")[type]?.length) return null;
   const descriptor = normalizeSlotText(String(match[1] ?? "").replace(/^(の|に)|の$/g, "")).replace(/(の|で|が)$/, "");
   // 今のターンより前（並びは古い順）
+  // 「さっきの〜」は直前のターンより前を先に見る（直前を指すなら「その」を使うことが多い）。前に無ければ直前
   const pool = turns.slice(0, turns.length);
-  const order = first ? pool : [...pool].reverse();
+  const order = first ? pool : [...pool.slice(0, -1).reverse(), ...pool.slice(-1)];
   const fits = (turn) => {
-    const ids = turnEntities(turn, type, first);
+    const ids = turnEntities(turn, type, first, count);
     return ids.length && (!count || ids.length === count) && (count || ids.length === 1 || type !== "member" || first);
   };
   let chosen = null;
@@ -185,11 +188,13 @@ function resolveBackref(raw, turns) {
     chosen = order.find((turn) => fits(turn) && words.every((word) => normalizeSlotText(`${turn.q} ${turn.rq}`).includes(word.replace(/出身$/, ""))));
     // 「さっきの全員曲」「最初に聞いた中止のイベント」：言葉が質問に無ければ、答えの本文で探す
   }
+  // 説明の言葉（「東京出身の」「監督の」）があるのに、どのターンにも当たらなければ決めない
+  if (!chosen && descriptor && descriptor.length >= 2) return null;
   if (!chosen) chosen = order.find(fits);
   if (!chosen) return null;
   // 「最初に聞いた〜」：会話の最初のターンが答えられず（確かめる・見つからない）、その種類の名前を持たないなら、指す先を決めない（あとのターンの別のものと取り違えない）
   if (first && chosen !== turns[0] && turns[0].status !== "answer" && !turnEntities(turns[0], type, true).length) return null;
-  let ids = turnEntities(chosen, type, first);
+  let ids = turnEntities(chosen, type, first, count);
   if (first && !count && ids.length > 1 && type !== "member") ids = ids.slice(0, 1);
   if (first && !count && type === "member" && ids.length > 1) {
     // 「最初に聞いた人」：質問に出た人が1人ならその人。答えの人が複数で、最初の質問に人が出ていなければ決めない
@@ -203,7 +208,7 @@ function resolveBackref(raw, turns) {
 
 // 「その人」「その2人」「その曲」「その2曲」（直前のターン）
 const PRONOUNS = [
-  { re: /(その|この|あの)(2|二|ふた|3|三)(人|り)|そのふたり|その二人|その2人|その(人|子)たち|2人とも|ふたりとも|^(ふたり|2人|二人)(?=を|の|は|って|と|で|、|,)/, type: "member", plural: true },
+  { re: /その[^、,。\s中うちで]{1,6}?(2|二|3|三)人|(その|この|あの)(2|二|ふた|3|三)(人|り)|そのふたり|その二人|その2人|その(人|子)たち|2人とも|ふたりとも|^(ふたり|2人|二人)(?=を|の|は|って|と|で|、|,)/, type: "member", plural: true },
   { re: /その(人(?!気)|子|方(?!法|向|面)|メンバー)|彼女(?!たち|ら)|この(人(?!気)|子)/, type: "member" },
   { re: /その(2|二)曲|その(2|二)つの曲/, type: "song", plural: true },
   { re: /その曲|この曲|その歌(?!詞)|その楽曲/, type: "song" },
@@ -212,7 +217,7 @@ function resolvePronoun(raw, turns) {
   const last = turns.at(-1);
   if (!last) return null;
   // 「そのシングル」「同じシングル」：直前の作品、無ければ直前の曲（1曲）が入っている作品
-  const workRef = /その(シングル|CD)|同じ(シングル|CD)/.exec(raw);
+  const workRef = /(その曲と)?同じ(シングル|CD)|その(シングル|CD)/.exec(raw);
   if (workRef) {
     let ids = last.status === "answer" && last.answered.work.length === 1 ? last.answered.work : last.own.work.length === 1 ? last.own.work : null;
     if (!ids) {
@@ -230,7 +235,13 @@ function resolvePronoun(raw, turns) {
     const answered = last.status === "answer" ? last.answered[pronoun.type] : [];
     const asked = last.own[pronoun.type].length ? last.own[pronoun.type] : last.asked[pronoun.type];
     let ids = null;
-    if (pronoun.plural) ids = answered.length >= 2 ? answered : asked.length >= 2 ? asked : null;
+    // 「2人のどっちか」「どちらか」：どちらを指すか決まっていない（確かめるのが正しい）
+    if (pronoun.plural && /どっちか|どちらか|どれか|どっちの|どちらの/.test(raw)) return null;
+    if (pronoun.plural) {
+      const count = /(2|二|ふた)(人|り|曲|つ)|ふたり|2人とも|ふたりとも/.test(match[0]) ? 2 : /(3|三)(人|曲|つ)/.test(match[0]) ? 3 : null;
+      ids = answered.length >= 2 ? answered : asked.length >= 2 ? asked : null;
+      if (ids && count && ids.length !== count) return null;
+    }
     else ids = answered.length === 1 ? answered : (!answered.length && asked.length === 1) ? asked : null;
     if (!ids) return null;
     const name = joinNames(pronoun.type, ids);
@@ -338,14 +349,14 @@ export function resolveSlotQuestion(rawText, conversation) {
   if (correction) return correction;
   const back = resolveBackref(raw, turns);
   if (back) {
-    let rewritten = raw.replace(back.phrase, back.name);
+    let rewritten = raw.replace(/ふたり|二人/g, "2人").replace(/二曲/g, "2曲").replace(/三人/g, "3人").replace(back.phrase, back.name);
     // 「最初に聞いた人と、血液型は同じ？」：比べる相手が書かれていなければ、直前の話題の人（1人）を相手にする
     if (back.type === "member" && back.ids.length === 1 && /と[、,]?.*(同じ|どっち|どちら|比べ|違う|年上|年下)/.test(rewritten) && scanEntities(rewritten).member.length === 1) {
       const last = turns.at(-1);
       const other = last.status === "answer" && last.answered.member.length === 1 ? last.answered.member[0] : last.own.member.length === 1 ? last.own.member[0] : null;
       if (other && other !== back.ids[0]) {
         rewritten = rewritten.replace(`${back.name}と`, `${back.name}と${slotNameOf("member", other)}`).replace(/と[、,]/, "、");
-        return { ...back, ids: [...back.ids, other], rewritten };
+        return { ...back, ids: [...back.ids, other], requireAll: true, rewritten };
       }
     }
     return { ...back, rewritten };
@@ -361,7 +372,9 @@ export function resolveSlotQuestion(rawText, conversation) {
 export function answerMentionsSlot(answer, slot) {
   if (!slot?.ids?.length || slot.type === "word") return false;
   const text = normalizeSlotText(`${answer?.text ?? ""} ${(answer?.details ?? []).join(" ")}`);
-  return slot.ids.every((id) => {
+  // 一覧（2人・2曲）を指したときは、答えはその中の1つを選ぶことが多いので、1つでも出ていればよい（比べる相手を足したときは全部）
+  const check = slot.ids.length >= 2 && !slot.requireAll ? "some" : "every";
+  return slot.ids[check]((id) => {
     const name = slotNameOf(slot.type, id);
     if (!name) return false;
     if (text.includes(normalizeSlotText(name.replace(/[「」]/g, "")))) return true;
@@ -411,7 +424,7 @@ const HIRAGANA_MEMBER = MEMBER_TERMS.filter((entry) => /^[ぁ-ん]{3,}$/.test(en
 export function canonicalizeQuestion(rawText) {
   let text = String(rawText ?? "").normalize("NFKC");
   for (const entry of HIRAGANA_MEMBER) {
-    text = text.replace(new RegExp(`${entry.term}(?=の|は|が|って|ちゃん|さん|と|より|も|$)`, "g"), MEMBER_BY_ID.get(entry.id).name);
+    text = text.replace(new RegExp(`(?<![一-鿿々ァ-ヶ])${entry.term}(?=の|は|が|って|ちゃん|さん|と|より|も|$)`, "g"), MEMBER_BY_ID.get(entry.id).name);
   }
   for (const [re, to] of CANON) text = text.replace(re, to);
   return text;

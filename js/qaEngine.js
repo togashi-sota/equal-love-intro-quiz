@@ -4996,8 +4996,12 @@ function shouldTrySlot(slot, base) {
   if (slotFrameMode === "off") return false;
   if (slotFrameMode === "first") return true;
   const notAnswer = base.status !== QA_STATUS.ANSWER || base.intent === "unknown";
+  // 今までの答えが確かめた（候補を出した）ときは、はっきり指した言葉（最初に聞いた〜・さっきの〜・言い直し）だけ
+  if (base.status === QA_STATUS.CANDIDATES) return slot.kind === "backref" || slot.kind === "correction";
   if (notAnswer) return base.status !== QA_STATUS.REFUSE;
   if ((slot.kind === "pronoun" && slot.type !== "work") || slot.kind === "carry") return false;
+  // 一覧（2人・2曲）を指したときは、今までの答えが答えになっていないときだけ（選んだ1つだけを答えるのがふつうなので、名前の有無で決めない）
+  if (slot.ids.length >= 2 && !slot.requireAll) return false;
   if (slot.type === "word") return false;
   return !answerMentionsSlot(base, slot);
 }
