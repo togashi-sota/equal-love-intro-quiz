@@ -21434,7 +21434,7 @@ export const SEICHI_APPEARANCES = [
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=RjHjQlEjs_E",
     "timeSeconds": 95,
-    "scene": "メンバーの旅のイメージの場面（ファンのロケ地ブログが 1:35・1:43 ごろの画面を施設と並べている）",
+    "scene": "メンバーの旅のイメージの場面（ファンのロケ地ブログが 1:35・1:43 ごろとみられる画面を施設と並べている）",
     "shotHint": null,
     "status": "fan-probable",
     "evidence": "ファンのロケ地ブログ 1 件（場面の画面と施設を並べた調査）。レーベルの発表は競技場と東京ドームだけで、この農園の名前は無い",

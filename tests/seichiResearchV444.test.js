@@ -10,6 +10,7 @@ import { SONGS } from "../js/data/songs.js";
 import { MEMBERS } from "../js/data/members.js";
 import { LIVE_EVENTS } from "../js/data/liveHistory.js";
 import { validateSeichiData, looksLikeLodging, isFanSourceKind } from "../js/seichiSchema.js";
+import { SEICHI_SPOT_PHOTOS } from "../js/data/seichiSpotPhotos.js";
 import { assertEqual } from "./test-utils.js";
 
 const KNOWN = { songIds: SONGS.map((song) => song.id), memberIds: MEMBERS.map((member) => member.id), liveIds: LIVE_EVENTS.map((live) => live.id) };
@@ -34,6 +35,19 @@ function runDataTests() {
   assertEqual(NEW_SPOT_IDS.every((id) => SEICHI_SEARCH_SPOTS.some((row) => row.spotId === id || row.id === id || row[0] === id)), true, "検索のまとめにも新しい場所が入っている");
 }
 
+// 写真：v443 で写真が無かった場所をもう一度探して足した 1 行（独立の検証役が alt を弱めた）。ほかは写真なしのまま
+const V444_CHECKED_NO_PHOTO = ["kantojo-hitachinaka", "takeshiba-new-pier-hall", "modis-shibuya", "farmasea-garden-uraga", "tomiyama-iwai-community-center", "seoul-city", "south-korea"];
+function runPhotoTests() {
+  console.log("--- v444 聖地の写真：もう一度探した結果 ---");
+  const rows = SEICHI_SPOT_PHOTOS.filter((photo) => photo.spotId === "gushichan-hama");
+  assertEqual(rows.length, 1, "ぐしちゃん浜に写真が 1 枚");
+  const row = rows[0];
+  assertEqual([row.license, row.subject, row.coverage ?? null, row.sceneMatch ?? null, row.verifiedBy, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(row.sourceUrl)], ["CC BY-SA 4.0", "area", null, null, "verifier", true], "写真は Commons の CC BY-SA・周りの写真（area）・場面の印なし・検証役の確認つき");
+  assertEqual([row.alt.includes("ぐしちゃん浜の周り"), row.alt.includes("崖の下が")], [true, false], "alt は『ぐしちゃん浜の周り』（説明文に浜の名前が無いので言い切らない）");
+  assertEqual(V444_CHECKED_NO_PHOTO.filter((id) => SEICHI_SPOT_PHOTOS.some((photo) => photo.spotId === id)), [], "調べて使える写真が無かった場所は写真なしのまま（別の場所・確かめられない写真は使わない）");
+}
+
 export async function runSeichiResearchV444Tests() {
   runDataTests();
+  runPhotoTests();
 }
