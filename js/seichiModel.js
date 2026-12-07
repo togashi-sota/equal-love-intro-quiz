@@ -204,7 +204,7 @@ export function sectionIdsOf(entry, memberId = null, includeGroupWide = false) {
 // 【v440 SNS】その場所に、選んだ SNS（instagram・x・【v442】tiktok）の投稿があるか（memberId があれば、そのメンバーの登場だけで見る）
 // 【v440 R-15】「投稿のリンクがある」場所だけにする。前は投稿の URL が無い（報道の記事でだけ確かめた）場所も入り、
 //   ［Instagram］で絞っても［Instagram の投稿を見る］が無い場所があった（Instagram 13 か所中 5・X 22 か所中 3）。
-//   URL の無い場所は［すべての SNS］に出る（詳細には「投稿のリンクはありません」と出す）
+//   URL の無い場所は［すべての SNS］に出る（詳細には「投稿の URL は確認できませんでした」と出す。v443）
 export function entryHasSnsPlatform(entry, platform, memberId = null, includeGroupWide = false) {
   if (!platform || platform === "all") return true;
   return appearancesForMember(entry, memberId, includeGroupWide).some((item) => postsOfAppearance(item).some((post) => post.platform === platform && Boolean(post.url)));

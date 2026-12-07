@@ -115,6 +115,8 @@ function runAppDataTests() {
     // v442：うんこミュージアム TOKYO はダイバーシティ東京 プラザの中の施設（同じ建物の中の別の施設）。cafe kuil はほしいも神社の境内の店
     "「diver-city-tokyo-plaza」と「unko-museum-tokyo」が 0m",
     "「hoshiimo-jinja」と「cafe-kuil-ajigaura」が 0m",
+    // v443 seichi-research：新宿バルト9 とシナモロールカフェ 新宿店は同じビル（新宿三丁目イーストビル＝新宿マルイ アネックス）の別の施設。まとめない
+    "「cinnamoroll-cafe-shinjuku」と「shinjuku-wald-9」が 0m",
   ];
   assertEqual(result.warnings.filter((message) => !reviewedWarnings.some((known) => message.includes(known))), [], "アプリの聖地データ：警告は、人が確かめたものだけ（学校の言葉5件・http の情報源3件）");
   assertEqual(SEICHI_SPOTS.length > 0 && SEICHI_APPEARANCES.length >= SEICHI_SPOTS.length, true, "スポットと登場が1件以上ある（どのスポットにも登場がある）");

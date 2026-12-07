@@ -245,6 +245,7 @@
     import { runSeichiUiV441Tests } from "./tests/seichiUiV441.test.js"; // 【v441 seichi-ui】聖地の一覧のカード（コンパクト）・写真が無い場所の絵・詳細の根拠の1行・見張りが利用者のスクロールを戻さない
     import { runSeichiTiktokV442Tests } from "./tests/seichiTiktokV442.test.js"; // 【v442】聖地：TikTok の絞り込み・公式の投稿のリンク・Instagram の投稿のリンクの登録漏れ
     import { runSeichiResearchV442Tests } from "./tests/seichiResearchV442.test.js"; // 【v442】聖地の追加調査（調査中の候補の見直し）・宿泊先を載せない・写真集撮影地の分類
+    import { runSeichiResearchV443Tests } from "./tests/seichiResearchV443.test.js"; // 【v443】聖地の追加調査（スペシャルプレゼント 8th・9th・13th、公式で確かめたフェス・公開イベントの会場）
     import { runSeichiFeaturesV442Tests } from "./tests/seichiFeaturesV442.test.js"; // 【v442 seichi-features】おまかせ（質問AI と共通の選び方）・詳細の作品・メンバー・写真の3行・推しメンを先頭に・ふり返りの年・月ごと・思い出アルバムへの入口
     import { runSeichiSnsV441Tests } from "./tests/seichiSnsV441.test.js"; // 【v441】聖地の掲載基準（私的な外出の近況投稿を外す・利用者の記録を消さない・情報源の種類・ファン調査の推定）
     import { runSeichiSnsV440Tests } from "./tests/seichiSnsV440.test.js"; // 【v440】聖地：Instagram・X などから分かった場所（データの整合・絞り込み・投稿のリンク）
@@ -842,6 +843,7 @@
     await runSeichiFeaturesV442Tests();
     await runSeichiSnsV441Tests();
     await runSeichiResearchV442Tests();
+    await runSeichiResearchV443Tests();
     await runSeichiSnsV440Tests();
     await runMergeLeftoversTests();
     await runSeichiPhotosV441Tests();
