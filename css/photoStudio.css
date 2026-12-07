@@ -4131,13 +4131,16 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 42px;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  row-gap: 0;
 }
 .ps-album-toprow > .ps-album-head .ps-album-back {
   flex: none;
   white-space: nowrap;
 }
+/* 名前は 7文字ぶん入らないときだけ次の行へ（SE で「東京…」にならない） */
 .ps-album-toprow > .ps-album-head .ps-album-head-name {
+  flex: 1 1 7em;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
