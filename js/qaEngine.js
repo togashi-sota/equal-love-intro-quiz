@@ -105,6 +105,7 @@ import { answerAppGuideEntry, readAppGuideFollowUp } from "./qaAppGuide.js";
 import { answerRecordSearch } from "./qaRecordSearch.js";
 import { answerListCompare, listCompareReplaceable } from "./qaListCompare.js";
 import { markConversation, adoptAnswer } from "./qaR30State.js";
+import { resolveSlotQuestion, resolveSameCarry, recordSlotTurn, answerMentionsSlot, cloneConversationState, restoreConversationState, canonicalizeQuestion as canonicalizeSlotQuestion, answerSlotListFilter, answerSlotComparative } from "./qaSlotFrame.js";
 import { extendAnswerWithMemberAttribute } from "./qaR30Hop.js";
 import { answerSeichiFact, readSeichiFactAspects, shouldUseSeichiFact, rememberSeichiFactSpots } from "./qaSeichiFacts.js";
 import { answerMemberCommon, answerMemberGroups } from "./qaMemberCommon.js";
@@ -4930,7 +4931,83 @@ export function tidyDoubleQuotes(value) {
 // 【2026-12-07 v442 qa-r30】いちばん外側で、聖地の情報そのもの（確定か推定か・どうして聖地か・情報の出どころ）を聞かれたのに
 // 今までの答えがそれに答えていないときだけ、聖地の根拠の表で答え直す（js/qaSeichiFacts.js）
 const RECORD_SEARCH_BASE = new Set(["unknown", "droppedCondition", "memberUnknownAttribute", "recentCommercials"]);
+// 【2026-12-07 v443 qa-r31】いちばん外側：会話の「枠」（js/qaSlotFrame.js）。長い会話の「最初に聞いた人」「さっきの2曲」「その人」・言い直し・
+// 「じゃあ14thは？」を、枠で名前に置きかえた1問として聞き直し、今までの答えが答えになっていない・指す先と違うときだけ使う
 export function answerQuestion(text, options = {}) {
+  const conversation = options.conversation ?? null;
+  if (!conversation || typeof conversation !== "object") return answerQuestionLayered(text, options);
+  const markRef = conversation.refTurns?.[0] ?? null;
+  const mark = markConversation(conversation);
+  const slot = resolveSlotQuestion(text, conversation) ?? resolveSameCarry(text, conversation);
+  const snapshot = cloneConversationState(conversation);
+  const base = answerQuestionLayered(text, options);
+  const baseFailed = base.status !== QA_STATUS.ANSWER || base.intent === "unknown";
+  let answer = base;
+  let resolved = null;
+  const adopt = (question, again, kind) => {
+    answer = { ...again, question: String(text ?? ""), effectiveQuestion: question, contextNote: again.contextNote ?? `前の会話から「${question}」として答えました。`, trace: { ...(again.trace ?? {}), route: `slotFrame:${kind}+${again.trace?.route ?? "-"}`, replacedIntent: base.intent } };
+    resolved = question;
+  };
+  // 枠の一覧を条件で絞る（今までの答えが絞れなかったときだけ）
+  if (baseFailed && base.status !== QA_STATUS.REFUSE && snapshot) {
+    const filtered = answerSlotListFilter(text, snapshot);
+    if (filtered && filtered.status === QA_STATUS.ANSWER) {
+      answer = { ...filtered, question: String(text ?? ""), tookMs: base.tookMs, trace: { ...(base.trace ?? {}), route: `slotListFilter+${base.trace?.route ?? "-"}`, replacedIntent: base.intent } };
+      adoptAnswer(conversation, answer, mark, { question: String(text ?? "") });
+    }
+  }
+  // 1人と比べて当てはまるメンバー（「その人より背が高い人」）：指す言葉は枠で名前にしてから
+  if (answer === base && baseFailed && base.status !== QA_STATUS.REFUSE) {
+    const compared = answerSlotComparative(slot?.rewritten ?? text);
+    if (compared) {
+      answer = { ...compared, question: String(text ?? ""), tookMs: base.tookMs, trace: { ...(base.trace ?? {}), route: `slotComparative+${base.trace?.route ?? "-"}`, replacedIntent: base.intent } };
+      adoptAnswer(conversation, answer, mark, { question: String(text ?? "") });
+    }
+  }
+  // 枠で名前に置きかえた1問・言い方をそろえた1問で聞き直す
+  const tries = [];
+  if (answer === base && slot && shouldTrySlot(slot, base)) {
+    tries.push({ question: slot.rewritten, slot, kind: slot.kind });
+    const canonSlot = canonicalizeSlotQuestion(slot.rewritten);
+    if (canonSlot !== slot.rewritten) tries.push({ question: canonSlot, slot, kind: `${slot.kind}+canon` });
+  }
+  if (answer === base && baseFailed && base.status !== QA_STATUS.REFUSE) {
+    const canon = canonicalizeSlotQuestion(text);
+    if (canon !== String(text ?? "").normalize("NFKC")) tries.push({ question: canon, slot: null, kind: "canon" });
+  }
+  for (const attempt of tries) {
+    const trial = cloneConversationState(snapshot);
+    if (!trial) break;
+    const again = answerQuestionLayered(attempt.question, { ...options, conversation: trial });
+    if (again.status !== QA_STATUS.ANSWER || again.intent === "unknown") continue;
+    if (!baseFailed && slotFrameMode !== "first" && !(attempt.slot && (answerMentionsSlot(again, attempt.slot) || attempt.slot.type === "word"))) continue;
+    restoreConversationState(conversation, trial);
+    adopt(attempt.question, again, attempt.kind);
+    break;
+  }
+  recordSlotTurn(conversation, { question: text, resolvedQuestion: resolved ?? slot?.rewritten ?? null, answer, markRef: resolved || answer !== base ? null : markRef });
+  return answer;
+}
+// 枠の置きかえを試すか：今までの答えが答えになっていない、または、はっきり指した先（最初に聞いた〜・さっきの〜・言い直し・入れかえ）を答えていないとき
+// 試験用：枠の使い方（"fallback"＝今の答えが外れたときだけ・"first"＝指す先が決まれば必ず置きかえた質問を使う・"off"＝使わない）。比べるためだけに使う
+let slotFrameMode = "fallback";
+export function setSlotFrameModeForTest(mode) { slotFrameMode = mode; }
+function shouldTrySlot(slot, base) {
+  if (slotFrameMode === "off") return false;
+  if (slotFrameMode === "first") return true;
+  const notAnswer = base.status !== QA_STATUS.ANSWER || base.intent === "unknown";
+  // 今までの答えが確かめた（候補を出した）ときは、はっきり指した言葉（最初に聞いた〜・さっきの〜・言い直し）だけ
+  if (base.status === QA_STATUS.CANDIDATES) return slot.kind === "backref" || slot.kind === "correction";
+  // 中の層が「指す先が決まらない」と判断した（前の答えの人が決まらなかった）ときは、「その人」を枠で決め直さない
+  if (base.intent === "unresolvedReference" && slot.kind === "pronoun") return false;
+  if (notAnswer) return base.status !== QA_STATUS.REFUSE;
+  if ((slot.kind === "pronoun" && slot.type !== "work") || slot.kind === "carry") return false;
+  // 一覧（2人・2曲）を指したときは、今までの答えが答えになっていないときだけ（選んだ1つだけを答えるのがふつうなので、名前の有無で決めない）
+  if (slot.ids.length >= 2 && !slot.requireAll) return false;
+  if (slot.type === "word") return false;
+  return !answerMentionsSlot(base, slot);
+}
+function answerQuestionLayered(text, options = {}) {
   const conversation = options.conversation ?? null;
   // 中の層が答える前の、前の答えの一覧（「その3人のうち〜」で比べるため）と、参照のターンの目印
   // 一覧の比べ（js/qaListCompare.js）は、すぐ前のターンが答え（一覧を出した答え）だったときだけ使う（前の一覧が古いと、取り違える）

@@ -314,6 +314,7 @@
     import { runQaGuideTests } from "./tests/qaGuide.test.js";
     // 【2026-12-07新設・v442 qa-r30】質問AI R30：使い方の索引・聖地の根拠・記録の全文検索・一覧の中の比べ・関係の1段・会話の状態
     import { runQaR30Tests } from "./tests/qaR30.test.js";
+    import { runQaR31Tests } from "./tests/qaR31.test.js";
     // 【2026-12-03新設】質問AI：音声入力の「漢字とかなが混ざった曲名」
     import { runQaVoiceVariantsTests } from "./tests/qaVoiceVariants.test.js";
     // 【2026-12-03新設】質問AI：答えの画面（まず答え・詳しく見る・根拠を見る・注意を残す）
@@ -663,6 +664,7 @@
     await runQaContextCarryTests();
     await runQaGuideTests();
     await runQaR30Tests();
+    await runQaR31Tests();
     runQaVoiceVariantsTests();
     await runQaAnswerViewTests();
     await runQaVoiceInputTests();
