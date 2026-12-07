@@ -32,7 +32,8 @@ import {
   limitToFirst,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
-import { database, authReady, getCurrentUid } from "./firebaseClient.js";
+import { database, authReady, getCurrentUid, waitForAuthReady } from "./firebaseClient.js";
+import { resolveWithin, NETWORK_WAIT_TIMEOUT_MS } from "./asyncTimeout.js";
 import { getActivePlayer, getOrCreateBackupId, getKnownOldUidsForPlayer } from "./playerProfile.js";
 import { getMostOshiMemberId } from "./oshiMembers.js";
 import { isPublicProfileSharingEnabled } from "./publicProfilePayloads.js";
@@ -220,7 +221,10 @@ export async function fetchTimeAttackLeaderboardTop10(variant, questionCountValu
   }
 
   try {
-    await authReady;
+    // 【2026-12-07 v442 ux-review3】ログインできないまま待ち続けない（画面が空白のまま止まっていた）。
+    if (!(await waitForAuthReady())) {
+      return { ok: false, entries: [], reason: "auth-timeout" };
+    }
     const divisionRef = ref(database, buildLeaderboardPath(variant, questionCountValue, categoryFilterValue));
     // 【2026-09-22改訂：ページ取得】同一人物（identityKey）の重複が上位に何件あっても、存在する限り正しい
     // ユニークTOP10を返すため、「ユニークが10人そろうか、データが尽きるまで」次のページを取りに行く
@@ -245,8 +249,12 @@ export async function fetchTimeAttackLeaderboardTop10(variant, questionCountValu
     };
     // 【2026-10-28再改訂】同じ人としてまとめるのは「検証済みのつながり」があるときだけ
     // （uidSupersession/{旧UID}/newUid と、この端末が知っている自分の旧UID）。identityKey・名前の一致ではまとめない。
-    const entries = await collectUniqueTopEntries(fetchPage, { resolveIdentity: resolveLeaderboardIdentityLinks });
-    return { ok: true, entries };
+    const collectTop = async () => {
+      const entries = await collectUniqueTopEntries(fetchPage, { resolveIdentity: resolveLeaderboardIdentityLinks });
+      return { ok: true, entries };
+    };
+    // 【2026-12-07 v442 ux-review3】読み込みが終わらないときも、決めた時間で「読み込めませんでした」の案内に切り替える
+    return await resolveWithin(collectTop(), NETWORK_WAIT_TIMEOUT_MS * 2, { ok: false, entries: [], reason: "timeout" });
   } catch (error) {
     console.warn("タイムアタックランキングの取得に失敗しました", error);
     return { ok: false, entries: [], reason: "error" };

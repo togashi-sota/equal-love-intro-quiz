@@ -15,6 +15,7 @@ import { getDatabase, goOffline } from "https://www.gstatic.com/firebasejs/10.7.
 import { recordAuthUidObservation, normalizeAuthUidHistory } from "./identityBootstrap.js";
 import { PREVIEW_BUILD, chooseFirebaseConfig, shouldStartAnonymousSignIn } from "./previewBuild.js";
 import { FIREBASE_CONNECTION, markFirebaseConnection } from "./firebaseConnectionGuard.js";
+import { resolveWithin, NETWORK_WAIT_TIMEOUT_MS } from "./asyncTimeout.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBgkSOeXf9-6q0j2PgMpLzZ7HJuGhrB1B4",
@@ -205,4 +206,12 @@ onAuthStateChanged(auth, (user) => {
 // 現在ログイン中のユーザーIDを返す。authReadyを待った後に呼ぶ想定。
 export function getCurrentUid() {
   return auth.currentUser?.uid ?? null;
+}
+
+// 【2026-12-07 v442 ux-review3】匿名ログインを「決めた時間だけ」待つ。間に合えば true、間に合わなければ false。
+// 電波の無い所で初めて開いて匿名ログインに失敗すると authReady はずっと終わらないため、
+// 画面から呼ぶ入口（ルームを作る・参加する・ランキング・フレンドの一覧）はこちらを使い、
+// 待ちきれなかったときは「通信できませんでした」の案内を出す（ログインの仕組みそのものは変えない）。
+export function waitForAuthReady(timeoutMs = NETWORK_WAIT_TIMEOUT_MS) {
+  return resolveWithin(authReady.then(() => true), timeoutMs, false);
 }

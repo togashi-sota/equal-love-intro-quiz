@@ -155,6 +155,7 @@ const APP_SHELL_FILES = [
   "./js/oshiBadge.js",
   "./js/badgeIdentity.js",
   "./js/responseTime.js",
+  "./js/asyncTimeout.js",
   "./js/speedAchievementProgress.js",
   "./js/history.js",
   "./js/weakSongStats.js",

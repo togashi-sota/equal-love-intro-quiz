@@ -25,7 +25,8 @@ import {
   update,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
-import { database, auth, authReady, getCurrentUid } from "./firebaseClient.js";
+import { database, auth, authReady, getCurrentUid, waitForAuthReady } from "./firebaseClient.js";
+import { resolveWithin, NETWORK_WAIT_TIMEOUT_MS } from "./asyncTimeout.js";
 import { ensureIdentityBootstrap, canAutoSyncToCloud, isIdentityReady, IDENTITY_STATE } from "./identityBootstrap.js";
 import { setPresenceFact } from "./presenceDiagnostics.js";
 import { getActivePlayer, getPlayerKeyPrefix, getOrCreateBackupId } from "./playerProfile.js";
@@ -367,8 +368,11 @@ export async function deletePublicProfileByAdmin(targetUid) {
 // 区別できるようにするため、本人指示）。
 export async function fetchAllPublicProfiles() {
   try {
-    await authReady;
-    const snapshot = await get(ref(database, "publicProfiles"));
+    // 【2026-12-07 v442 ux-review3】ログイン・読み込みが終わらないときは、決めた時間で「取得失敗」として返す
+    // （フレンドの一覧が「読み込み中」も出ないまま空白で止まっていた）。
+    if (!(await waitForAuthReady())) return { ok: false, profiles: [] };
+    const snapshot = await resolveWithin(get(ref(database, "publicProfiles")), NETWORK_WAIT_TIMEOUT_MS * 2, null);
+    if (snapshot === null) return { ok: false, profiles: [] };
     if (!snapshot.exists()) return { ok: true, profiles: [] };
 
     const value = snapshot.val();

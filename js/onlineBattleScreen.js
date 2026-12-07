@@ -574,11 +574,15 @@ function renderLastRoomBanner() {
 }
 
 // joinRoom()・「前回のルームに戻る」共通のエラー文言。reasonごとに分ける。
+// 【2026-12-07 v442 ux-review3】ログイン（通信）が間に合わなかったときの案内。何をすればよいかを書く。
+const NOT_SIGNED_IN_MESSAGE =
+  "インターネットにつながらないため、オンライン対戦を始められませんでした。電波の良い場所で、もう一度押してください。";
+
 const JOIN_ERROR_MESSAGES = {
   "not-found": "ルームが見つかりませんでした。通信環境をご確認のうえ、もう一度お試しください。",
   full: "このルームはすでに満員です。",
   "not-waiting": "この対戦はすでに開始されているため、参加できません。",
-  "not-signed-in": "通信環境をご確認のうえ、もう一度お試しください。",
+  "not-signed-in": NOT_SIGNED_IN_MESSAGE,
   "version-mismatch": "アプリのバージョンがルームの作成者と異なります。アプリを更新してください。",
   "unsupported-mode": "このルームの対戦モードには対応していません。アプリを更新してください。",
 };
@@ -3431,12 +3435,21 @@ export function initOnlineBattleScreens(newElements) {
     // 常にDEFAULT_GAME_MODE（イントロ対戦）で作成する。モードはロビーの「モードを変更する」
     // （既存のupdateRoomGameMode()）でいつでも選び直せる。
 
+    // 【2026-12-07 v442 ux-review3】待っている間は「作っています…」と出す（押せないボタンだけが残り、
+    // 止まったのか待っているのか分からなかった）。通信できないときは約10秒で案内に変わる（js/onlineBattle.js）。
+    const createButtonLabel = elements.createSubmitButton.textContent;
     elements.createSubmitButton.disabled = true;
+    elements.createSubmitButton.textContent = "ルームを作っています…";
+    elements.createError.hidden = true;
     const result = await createRoom({ playerName, maxPlayers });
     elements.createSubmitButton.disabled = false;
+    elements.createSubmitButton.textContent = createButtonLabel;
 
     if (!result.ok) {
-      elements.createError.textContent = "ルームの作成に失敗しました。通信環境をご確認のうえ、もう一度お試しください。";
+      elements.createError.textContent =
+        result.reason === "not-signed-in"
+          ? NOT_SIGNED_IN_MESSAGE
+          : "ルームの作成に失敗しました。通信環境をご確認のうえ、もう一度お試しください。";
       elements.createError.hidden = false;
       return;
     }
@@ -3467,8 +3480,12 @@ export function initOnlineBattleScreens(newElements) {
       return;
     }
 
+    const joinButtonLabel = elements.joinSubmitButton.textContent;
     elements.joinSubmitButton.disabled = true;
+    elements.joinSubmitButton.textContent = "参加しています…";
+    elements.joinError.hidden = true;
     const result = await joinRoom({ roomId, playerName });
+    elements.joinSubmitButton.textContent = joinButtonLabel;
     // 【2026-12-04 v437】参加できた（または観戦に切り替わった）ときは、表示名を次回の初期値として覚える
     if (result.ok || result.reason === "not-waiting") saveOnlineBattleCreateMemory({ displayName: playerName });
 

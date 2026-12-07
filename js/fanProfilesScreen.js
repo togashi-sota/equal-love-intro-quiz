@@ -42,6 +42,7 @@ import { describePresenceDiagnostics } from "./presenceDiagnostics.js";
 import { sortProfilesByPresence, classifyPresenceEntry } from "./presencePayloads.js";
 import { onScreenChange } from "./screens.js";
 import { requestPlayInvite } from "./playInviteUi.js";
+import { resolveWithin, NETWORK_WAIT_TIMEOUT_MS } from "./asyncTimeout.js";
 // 【2026-09-05新設・本人指示：実機フィードバックによる改善】既に自分と同じオンライン
 // ルームにいるフレンドを「一緒に遊ぶ」の対象から除外するための判定に使う。
 import { getCurrentOnlineRoomPlayerUids } from "./onlineBattleScreen.js";
@@ -237,7 +238,8 @@ async function renderProfileList() {
 // 自分のUIDを取得し、「🆔 あなたのID」表示の更新と管理者判定を行う（2026-08-16追加）。
 // 通信に失敗してUIDが取れない場合でも、isAdminUserはfalseのままになるだけで画面は壊れない。
 async function renderMyUidAndAdminState() {
-  const uid = await getMyUid();
+  // 【2026-12-07 v442】ログインが終わらないとき（電波が無い所で初めて開いた等）は、決めた時間で「取得できませんでした」にする
+  const uid = await resolveWithin(getMyUid(), NETWORK_WAIT_TIMEOUT_MS, null);
   myUid = uid;
   if (elements.myUidValue) {
     elements.myUidValue.textContent = uid ?? "取得できませんでした";
@@ -503,9 +505,14 @@ async function handleAdminDeleteConfirmClick() {
 // 一覧を描画する（管理者用の削除ボタンをカード生成時点で正しく反映するため）。
 export async function renderFanProfilesScreen() {
   renderSharingSettings();
-  await renderMyUidAndAdminState();
-  renderUidMergeCard();
+  // 【2026-12-07 v442 ux-review3】一覧（「読み込み中…」→ 結果）を先に出す。以前は自分のIDの確認（ログイン待ち）が
+  // 終わるまで一覧を描かず、通信できないと一覧の場所が空白のままだった。IDが分かったら、
+  // 管理者用のボタン・自分のカードの印を付けて描き直す（取得し直しはしない）。
+  const uidReady = renderMyUidAndAdminState();
   renderProfileList();
+  await uidReady;
+  renderUidMergeCard();
+  renderProfileListFromCache();
   // 【2026-10-31】上の await の間に別の画面へ移っていたら、購読を始めない
   // （始めてしまうと、画面を離れたときの停止がもう済んでいるため、購読が残り続ける）
   if (isFanProfilesScreenActive()) startPresenceSubscriptionIfNeeded();

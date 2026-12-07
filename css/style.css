@@ -6283,6 +6283,18 @@ body[data-screen="liveCallModePlayer"] .game-frame {
   }
 }
 
+/* 【2026-12-07 v442 ux-review3】称号一覧のモーダルは幅が最大400pxなので、どの端末でも3〜4列だと
+   1枚が狭く、称号の名前が「イン／トロビ／ギナー」「一瞬／チャレ／ンジャー」と3行に割れ、
+   「まずはここから」の札も4行になっていた（iPhone 13・Android・PC のエミュレーションで確認）。
+   モーダルの中では、320px の画面と同じ2列にそろえる。札は1行のまま。 */
+#title-list-modal .growth-series-row {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+#title-list-modal .growth-badge-guidance {
+  white-space: nowrap;
+}
+
 .achievement-card-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -8505,6 +8517,16 @@ body[data-screen="liveCallModePlayer"] .game-frame {
 .fan-profiles-settings-text {
   flex: 1;
   min-width: 0;
+}
+
+/* 【2026-12-07 v442 ux-review3】公開の ON/OFF の切り替えが 40×22px と小さく押しにくかった（同じ画面のほかのボタンより小さい）。
+   見た目の形はそのまま、押せる大きさだけ広げる */
+#fan-profiles-sharing-toggle {
+  flex-shrink: 0;
+  min-width: 64px;
+  min-height: 40px;
+  font-size: 0.9rem;
+  font-weight: 800;
 }
 
 .fan-profiles-settings-title {

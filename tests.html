@@ -350,6 +350,7 @@
     import { runLeaderboardAchievedDateTests, runLeaderboardAchievedDateLayoutTests } from "./tests/leaderboardAchievedDate.test.js";
     import { runPlayHistoryTests } from "./tests/playHistory.test.js";
     import { runResponseTimeTests } from "./tests/responseTime.test.js";
+    import { runUxReview3V442Tests } from "./tests/uxReview3V442.test.js";
     import { runSpeedAchievementProgressTests } from "./tests/speedAchievementProgress.test.js";
     import { runSoundManagerTests } from "./tests/soundManager.test.js";
     import { runKaraokeSyncTests } from "./tests/karaokeSync.test.js";
@@ -826,6 +827,8 @@
     await runSeichiSnsV440Tests();
     await runMergeLeftoversTests();
     await runSeichiPhotosV441Tests();
+    // 【2026-12-07 v442 ux-review3】第三者 UX レビューの直し
+    await runUxReview3V442Tests();
     const { passCount, failCount, failedDetails } = printSummary();
 
     const summaryElement = document.getElementById("test-summary");

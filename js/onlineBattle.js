@@ -40,7 +40,7 @@ import {
   onDisconnect,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
-import { database, authReady, getCurrentUid } from "./firebaseClient.js";
+import { database, authReady, getCurrentUid, waitForAuthReady } from "./firebaseClient.js";
 import { BASE32_ALPHABET } from "./bitCode.js";
 import { generateRandomSeed } from "./seededRandom.js";
 import { getMostOshiMemberId } from "./oshiMembers.js";
@@ -258,7 +258,9 @@ function stopPresenceTracking() {
 // gameModeはStep2時点では省略可（DEFAULT_GAME_MODEが使われる）。
 // 戻り値：{ ok: true, roomId } または { ok: false, reason }
 export async function createRoom({ playerName, maxPlayers, gameMode = DEFAULT_GAME_MODE }) {
-  await authReady;
+  // 【2026-12-07 v442】ログインできないまま待ち続けない（ボタンが押せないまま止まっていた）。
+  // 間に合わなければ何も書き込まずに「not-signed-in」で返し、画面が「通信環境を…」と案内する。
+  if (!(await waitForAuthReady())) return { ok: false, reason: "not-signed-in" };
   const uid = getCurrentUid();
   if (!uid) return { ok: false, reason: "not-signed-in" };
 
@@ -486,7 +488,9 @@ function finalizeJoin(roomId, playerName, uid) {
 // 戻り値：{ ok: true, roomId } または
 //   { ok: false, reason: "not-found" | "full" | "not-waiting" | "version-mismatch" | "unsupported-mode" }
 export async function joinRoom({ roomId, playerName }) {
-  await authReady;
+  // 【2026-12-07 v442】ログインできないまま待ち続けない（ボタンが押せないまま止まっていた）。
+  // 間に合わなければ何も書き込まずに「not-signed-in」で返し、画面が「通信環境を…」と案内する。
+  if (!(await waitForAuthReady())) return { ok: false, reason: "not-signed-in" };
   const uid = getCurrentUid();
   if (!uid) return { ok: false, reason: "not-signed-in" };
 
@@ -566,7 +570,9 @@ export async function joinRoom({ roomId, playerName }) {
 // 戻り値：{ ok: true, roomId } または
 //   { ok: false, reason: "not-found" | "full" | "version-mismatch" | "unsupported-mode" | "write-failed" | "not-signed-in" }
 export async function spectateRoom({ roomId, playerName }) {
-  await authReady;
+  // 【2026-12-07 v442】ログインできないまま待ち続けない（ボタンが押せないまま止まっていた）。
+  // 間に合わなければ何も書き込まずに「not-signed-in」で返し、画面が「通信環境を…」と案内する。
+  if (!(await waitForAuthReady())) return { ok: false, reason: "not-signed-in" };
   const uid = getCurrentUid();
   if (!uid) return { ok: false, reason: "not-signed-in" };
 
