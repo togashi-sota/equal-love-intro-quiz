@@ -628,7 +628,8 @@ async function runRealDataTests() {
     // 【v440 SNS】国内に 65か所足した（Instagram・X・公式の発表の場所。海外は変わらない）
     // 【v441 seichi-sns】国内に 123か所足し（足したあと式場2を外した数）、私的な外出の場所2（ディズニー・市川市動植物園）を外した。海外は凱旋門（4th の特典映像「おフランス旅行記」。ファンのロケ地ブログによる推定）を1か所足した
     // 【v442 seichi-research】国内に 56か所足した。海外は Buc-ee's テキサスシティ店（21st の特典映像。ファンのロケ地ブログによる推定）を1か所足した
-    [0, 515, { domestic: 491, overseas: 24 }, { PH: 6, US: 5, FR: 4, KR: 4, TW: 3, CN: 2 }, ["arc-de-triomphe-paris", "buc-ees-texas-city"], 14, { facility: 15, city: 3, region: 1, country: 1, island: 4 }],
+    // 【v443 seichi-research】国内に 13か所足した（公式のスペシャルプレゼント告知・フェスや公開イベント・上映会の会場）。海外は変わらない
+    [0, 528, { domestic: 504, overseas: 24 }, { PH: 6, US: 5, FR: 4, KR: 4, TW: 3, CN: 2 }, ["arc-de-triomphe-paris", "buc-ees-texas-city"], 14, { facility: 15, city: 3, region: 1, country: 1, island: 4 }],
     "本物のデータ：海外 24か所（v442 で Buc-ee's〈推定〉）（台湾3・フランス4・中国2・アメリカ4・韓国4・フィリピン6。v438 で Sugbo Mercado〈撮影協力だけ・移転・座標なし〉、v441 で凱旋門〈推定〉を足した）・凱旋門のほかは確認済み・ピンあり 13・広い範囲 9（島4・都市3・地域1・国1）・国内と合わせて 458か所",
   );
   assertEqual([overseasApps.length, overseasApps.filter((item) => item.status === "fan-probable").map((item) => item.appearanceId)], [29, ["nalusuan-island--natsumatope-pier-rooftop", "arc-de-triomphe-paris--fr2-0044", "paris-nord-villepinte--fr2-0046", "buc-ees-texas-city--v442-r73-0012"]], "本物のデータ：海外の登場 29件（v442 で Buc-ee's の1件）（v438 で Sugbo Mercado の1件、v441 で 4th の特典映像「おフランス旅行記」の2件）（推定はナルスアン島の桟橋と屋上・おフランス旅行記の2件）");

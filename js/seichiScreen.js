@@ -4460,10 +4460,11 @@ function appearanceCard(item) {
 }
 
 // 【v440 R-15】投稿の URL が無い（報道・取材の記事でだけ確かめた）とき：ボタンが無い理由を1行で（「投稿を見る」を探させない）
+// 【v443】「ありません」は投稿が無いようにも読めるので「確認できませんでした」に（見つけられなかっただけで、存在しないとは言えない）
 function noPostLinkNote(posts) {
   const missing = [...new Set(posts.filter((post) => !post.url && post.platform !== "blog").map((post) => SEICHI_POST_PLATFORM_LABELS[post.platform]).filter(Boolean))];
   if (missing.length === 0) return null;
-  return h("p", { class: "seichi-note seichi-post-missing", text: `${missing.join("・")} の投稿のリンクはありません（下の「詳しく見る」の根拠の記事で確かめた内容です）。` });
+  return h("p", { class: "seichi-note seichi-post-missing", text: `${missing.join("・")} の投稿の URL は確認できませんでした（下の「詳しく見る」の根拠の記事で確かめた内容です）。` });
 }
 
 // 【v440 SNS】投稿のリンク：［Instagram の投稿を見る］［X の投稿を見る］【v442】［TikTok の投稿を見る］（外のサイト・新しいタブ。埋め込みはしない。

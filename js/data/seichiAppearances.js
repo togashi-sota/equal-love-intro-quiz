@@ -3,7 +3,9 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 688 件（youtube 130・tv 116・event 109・mv 98・live 93・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 7・ad 3・drama 3）
+// 【件数】登場 704 件（youtube 130・tv 116・event 114・live 104・mv 98・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 7・ad 3・drama 3）
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v443 seichi-research（その2）：公式のお知らせで確かめた上映会の会場）。既存の spotId・appearanceId は変えていない。
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v443 seichi-research：公式のスペシャルプレゼント告知（8th・9th・13th）と、公式のお知らせ・スケジュールで確かめたフェス・公開イベントの会場（2020〜2026））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 tiktok-sns：公式 TikTok・Instagram の投稿のリンクを既存の登場に足す（場所・登場は増やさない））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 根拠の文から調査の内部のメモを外す（利用者向けの言葉に））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 seichi-research 調査中の候補の見直し・未調査の情報源（判断と理由 C:/EqualLove-ai-lab/v442/seichi-research/NOTES.md））。既存の spotId・appearanceId は変えていない。
@@ -3514,7 +3516,7 @@ export const SEICHI_APPEARANCES = [
     "liveId": null,
     "url": "https://equal-love.jp/schedule/detail/3550",
     "timeSeconds": null,
-    "scene": "8thシングルの発売記念ライブ（2部制）",
+    "scene": "8thシングルの発売記念ライブ（2部制）。前日 2021-02-06 の行こラブ会 vol.8 も同じ会場",
     "shotHint": null,
     "status": "confirmed",
     "evidence": "公式スケジュールの公演告知（会場の所在地も記載）",
@@ -3522,6 +3524,11 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "＝LOVE 公式 SCHEDULE（青春\"サブリミナル\"発売記念スペシャルライブ＠銀河劇場）",
         "url": "https://equal-love.jp/schedule/detail/3550"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS「8thシングル『青春サブリミナル』発売記念スペシャルライブ会場決定のお知らせ」（2020-11-26）",
+        "url": "https://equal-love.jp/news/detail/3493",
+        "kind": "official"
       }
     ],
     "evidenceKind": "official-statement"
@@ -20449,14 +20456,14 @@ export const SEICHI_APPEARANCES = [
     "appearanceId": "design-hall-nagoya--v442-of-0005",
     "spotId": "design-hall-nagoya",
     "kind": "event",
-    "title": "発売記念スペシャルライブ＠名古屋公演（1st アルバム 2021-08-14／10th 2022-04-24／14th 2023-09-10／15th 2024-02-25／16th 2024-04-21／17th 2024-08-28／19th 2026-02-08）",
-    "date": "2021-08-14",
+    "title": "発売記念スペシャルライブ＠名古屋公演（8th 2021-04-25／1st アルバム 2021-08-14／9th 2021-12-12／10th 2022-04-24／13th 2023-06-11／14th 2023-09-10／15th 2024-02-25／16th 2024-04-21／17th 2024-08-28／19th 2026-02-08）",
+    "date": "2021-04-25",
     "songIds": [],
     "memberIds": [],
     "liveId": null,
     "url": null,
     "timeSeconds": null,
-    "scene": "抽選の購入者向けスペシャルライブの名古屋の定番会場（公式に確かめた開催は7回）",
+    "scene": "抽選の購入者向けスペシャルライブの名古屋の定番会場（公式に確かめた開催は10回）",
     "shotHint": null,
     "status": "confirmed",
     "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
@@ -20500,6 +20507,21 @@ export const SEICHI_APPEARANCES = [
         "label": "ナディアパーク（Wikipedia）",
         "url": "https://ja.wikipedia.org/wiki/%E3%83%8A%E3%83%87%E3%82%A3%E3%82%A2%E3%83%91%E3%83%BC%E3%82%AF",
         "kind": "other"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS「8thシングル『青春サブリミナル』発売記念スペシャルライブ会場決定のお知らせ」（2020-11-26）",
+        "url": "https://equal-love.jp/news/detail/3493",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS「9thシングル『ウィークエンドシトロン』スペシャルプレゼントのお知らせ」（2021-08-23）",
+        "url": "https://equal-love.jp/news/detail/4431",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS「13thシングル『この空がトリガー』発売記念スペシャルプレゼントのお知らせ」（2023-02-09）",
+        "url": "https://equal-love.jp/news/detail/6357",
+        "kind": "official"
       }
     ],
     "evidenceKind": "official-statement"
@@ -20645,14 +20667,14 @@ export const SEICHI_APPEARANCES = [
     "appearanceId": "yoani-live-station--v442-of-0010",
     "spotId": "yoani-live-station",
     "kind": "event",
-    "title": "行こラブ会（ファンクラブイベント）vol.9（2021-09-12）・vol.15〜18・vol.20〜22（2023〜2026）",
+    "title": "行こラブ会（ファンクラブイベント）vol.9（2021-09-12）・vol.14〜18・vol.20〜22（2023〜2026）",
     "date": "2021-09-12",
     "songIds": [],
     "memberIds": [],
     "liveId": null,
     "url": null,
     "timeSeconds": null,
-    "scene": "抽選のファンクラブイベント『行こラブ会』の定番会場（公式に確かめた開催は8回）",
+    "scene": "抽選のファンクラブイベント『行こラブ会』の定番会場（公式に確かめた開催は9回）",
     "shotHint": null,
     "status": "confirmed",
     "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
@@ -20701,6 +20723,11 @@ export const SEICHI_APPEARANCES = [
         "label": "ABOUT US｜YOANI Live Station",
         "url": "https://www.yoani-live.com/about",
         "kind": "facility"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS「13thシングル『この空がトリガー』発売記念スペシャルプレゼントのお知らせ」（2023-02-09）",
+        "url": "https://equal-love.jp/news/detail/6357",
+        "kind": "official"
       }
     ],
     "evidenceKind": "official-statement"
@@ -20836,6 +20863,532 @@ export const SEICHI_APPEARANCES = [
         "label": "15thシングル「ラストノートしか知らない」発売記念スペシャルプレゼントのお知らせ",
         "url": "https://equal-love.jp/news/detail/7504",
         "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "shotHint": null,
+    "status": "confirmed",
+    "evidenceKind": "official-statement",
+    "spotId": "dojima-river-forum",
+    "appearanceId": "dojima-river-forum--v443-sp8-osaka",
+    "kind": "live",
+    "title": "8thシングル『青春\"サブリミナル\"』発売記念スペシャルライブ＠大阪公演",
+    "date": "2021-04-11",
+    "scene": "CD 封入の抽選で当たった人向けのスペシャルライブ（2部制）",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「8thシングル『青春サブリミナル』発売記念スペシャルライブ会場決定のお知らせ」（2020-11-26）",
+        "url": "https://equal-love.jp/news/detail/3493",
+        "kind": "official"
+      }
+    ]
+  },
+  {
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "shotHint": null,
+    "status": "confirmed",
+    "evidenceKind": "official-statement",
+    "spotId": "dojima-river-forum",
+    "appearanceId": "dojima-river-forum--v443-sp9-osaka",
+    "kind": "live",
+    "title": "9thシングル『ウィークエンドシトロン』発売記念スペシャルライブ＠大阪公演",
+    "date": "2021-11-20",
+    "scene": "CD 封入の抽選で当たった人向けのスペシャルライブ（2部制）",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「9thシングル『ウィークエンドシトロン』スペシャルプレゼントのお知らせ」（2021-08-23）",
+        "url": "https://equal-love.jp/news/detail/4431",
+        "kind": "official"
+      }
+    ]
+  },
+  {
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "shotHint": null,
+    "status": "confirmed",
+    "evidenceKind": "official-statement",
+    "spotId": "belluna-dome",
+    "appearanceId": "belluna-dome--v443-inkigayo-2026",
+    "kind": "live",
+    "title": "INKIGAYO LIVE in TOKYO（DAY1・出演）",
+    "date": "2026-09-22",
+    "scene": "韓国 SBS の音楽番組「人気歌謡」の日本公演に出演",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールと主催者の発表に、会場として名前があります。",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「INKIGAYO LIVE in TOKYO」出演決定",
+        "url": "https://equal-love.jp/news/detail/11885",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（INKIGAYO LIVE in TOKYO）",
+        "url": "https://equal-love.jp/schedule/detail/11886",
+        "kind": "official"
+      },
+      {
+        "label": "ソニー・ミュージックレーベルズ（PR TIMES 2026-09-22）：ベルーナドームの INKIGAYO LIVE in TOKYO に出演",
+        "url": "https://prtimes.jp/main/html/rd/p/000005015.000013546.html",
+        "kind": "company"
+      }
+    ]
+  },
+  {
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "shotHint": null,
+    "status": "confirmed",
+    "evidenceKind": "official-statement",
+    "spotId": "noevir-stadium-kobe",
+    "appearanceId": "noevir-stadium-kobe--v443-eightjam-2026",
+    "kind": "live",
+    "title": "EIGHT-JAM FES 2026（DAY1・出演）",
+    "date": "2026-07-11",
+    "scene": "テレビ朝日「EIGHT-JAM」の音楽フェスに出演",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「EIGHT-JAM FES 2026」出演決定",
+        "url": "https://equal-love.jp/news/detail/11432",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（EIGHT-JAM FES 2026）",
+        "url": "https://equal-love.jp/schedule/detail/11433",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式X（2026-07-11）：本日出演・会場",
+        "url": "https://x.com/Equal_LOVE_12/status/2075762001369067522",
+        "kind": "official"
+      }
+    ],
+    "post": {
+      "url": "https://x.com/Equal_LOVE_12/status/2075762001369067522",
+      "author": "＝LOVE 公式X",
+      "postedAt": "2026-07-11",
+      "platform": "x",
+      "accessible": true
+    }
+  },
+  {
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "shotHint": null,
+    "status": "confirmed",
+    "evidenceKind": "official-statement",
+    "spotId": "glion-arena-kobe",
+    "appearanceId": "glion-arena-kobe--v443-otodouraku-2026",
+    "kind": "live",
+    "title": "音道楽LIVE2026 ～初夏の宴～（出演）",
+    "date": "2026-05-22",
+    "scene": "読売テレビの音楽番組のライブに出演",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「音道楽LIVE2026～初夏の宴～」出演決定",
+        "url": "https://equal-love.jp/news/detail/11383",
+        "kind": "official"
+      },
+      {
+        "label": "音楽ナタリー（開催決定・出演者）",
+        "url": "https://natalie.mu/music/news/668068",
+        "kind": "press"
+      },
+      {
+        "label": "＝LOVE 公式X（2026-05-22）：本日出演・会場",
+        "url": "https://x.com/Equal_LOVE_12/status/2057616178177245663",
+        "kind": "official"
+      }
+    ],
+    "post": {
+      "url": "https://x.com/Equal_LOVE_12/status/2057616178177245663",
+      "author": "＝LOVE 公式X",
+      "postedAt": "2026-05-22",
+      "platform": "x",
+      "accessible": true
+    }
+  },
+  {
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "shotHint": null,
+    "status": "confirmed",
+    "evidenceKind": "official-statement",
+    "spotId": "kyocera-dome-osaka",
+    "appearanceId": "kyocera-dome-osaka--v443-kankore-2025ss",
+    "kind": "event",
+    "title": "KANSAI COLLECTION 2025 SPRING & SUMMER（ライブ出演）",
+    "date": "2025-03-02",
+    "scene": "ファッションイベント「関西コレクション」に初出演してライブ（大谷・齋藤・髙松・野口はモデルとしてランウェイにも）",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（KANSAI COLLECTION 2025 SPRING & SUMMER）",
+        "url": "https://equal-love.jp/schedule/detail/9396",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式X（2025-03-02）：本日出演・会場",
+        "url": "https://x.com/Equal_LOVE_12/status/1895987419503079836",
+        "kind": "official"
+      }
+    ],
+    "post": {
+      "url": "https://x.com/Equal_LOVE_12/status/1895987419503079836",
+      "author": "＝LOVE 公式X",
+      "postedAt": "2025-03-02",
+      "platform": "x",
+      "accessible": true
+    }
+  },
+  {
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "shotHint": null,
+    "status": "confirmed",
+    "evidenceKind": "official-statement",
+    "spotId": "iwate-apio",
+    "appearanceId": "iwate-apio--v443-chagurock-2025",
+    "kind": "live",
+    "title": "CHAGU CHAGU ROCK FESTIVAL 2025（DAY1・出演）",
+    "date": "2025-06-07",
+    "scene": "岩手県での初めてのライブ（野外特設ステージ）",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールと主催者の発表に、会場として名前があります。",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「CHAGU CHAGU ROCK FESTIVAL 2025」出演決定",
+        "url": "https://equal-love.jp/news/detail/9712",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（CHAGU CHAGU ROCK FESTIVAL 2025）",
+        "url": "https://equal-love.jp/schedule/detail/9746",
+        "kind": "official"
+      },
+      {
+        "label": "ソニー・ミュージックレーベルズ（PR TIMES）：CHAGU CHAGU ROCK FESTIVAL 2025 に出演",
+        "url": "https://prtimes.jp/main/html/rd/p/000004550.000013546.html",
+        "kind": "company"
+      },
+      {
+        "label": "CHAGU CHAGU ROCK FESTIVAL 公式X（2025-06-07）：＝LOVE 出演のお礼",
+        "url": "https://x.com/chagurock/status/1931284758157578471",
+        "kind": "organizer"
+      }
+    ],
+    "post": {
+      "url": "https://x.com/chagurock/status/1931284758157578471",
+      "author": "CHAGU CHAGU ROCK FESTIVAL 公式X",
+      "postedAt": "2025-06-07",
+      "platform": "x",
+      "accessible": true
+    }
+  },
+  {
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "otoshima-risa",
+      "saito-kiara",
+      "sasaki-maika",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori",
+      "morohashi-sana",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "shotHint": null,
+    "status": "confirmed",
+    "evidenceKind": "official-statement",
+    "spotId": "shinjuku-wald-9",
+    "appearanceId": "shinjuku-wald-9--v443-movie-2023",
+    "kind": "event",
+    "title": "映画『＝LOVE Today is your Trigger THE MOVIE』公開初日舞台挨拶",
+    "date": "2023-09-22",
+    "scene": "初めてのライブフィルムの初日舞台挨拶（シアター9。客席の後ろから登場）",
+    "evidence": "映画の公式サイトに、初日舞台挨拶の会場として名前があります。登壇したメンバーは報道で確かめました。",
+    "sources": [
+      {
+        "label": "映画『＝LOVE Today is your Trigger THE MOVIE』公式サイト（舞台挨拶）",
+        "url": "https://equal-love-movie.jp/contents/stage-greeting.html",
+        "kind": "official"
+      },
+      {
+        "label": "JOYSOUND 音楽ニュース（初日舞台挨拶）",
+        "url": "https://news.joysound.com/article/542100",
+        "kind": "press"
+      }
+    ]
+  },
+  {
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "shotHint": null,
+    "status": "confirmed",
+    "evidenceKind": "official-statement",
+    "spotId": "shinjuku-wald-9",
+    "appearanceId": "shinjuku-wald-9--v443-movie-2025",
+    "kind": "event",
+    "title": "映画『＝LOVE 7th ANNIVERSARY PREMIUM CONCERT THE MOVIE』公開初日舞台挨拶・応援上映",
+    "date": "2025-04-04",
+    "scene": "7周年コンサートのライブ映画の初日舞台挨拶（20:00 の回は声出しOKの応援上映）",
+    "evidence": "映画の公式サイトに、初日舞台挨拶の会場として名前があります。",
+    "sources": [
+      {
+        "label": "映画『＝LOVE 7th ANNIVERSARY PREMIUM CONCERT THE MOVIE』公式サイト（EVENT）",
+        "url": "https://equal-love-movie2025.jp/event01.html",
+        "kind": "official"
+      }
+    ]
+  },
+  {
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "shotHint": null,
+    "status": "confirmed",
+    "evidenceKind": "official-statement",
+    "spotId": "hbg-hall-hiroshima",
+    "appearanceId": "hbg-hall-hiroshima--v443-mezamashi-2023",
+    "kind": "live",
+    "title": "めざましテレビ30周年フェス in 広島（出演）",
+    "date": "2023-10-29",
+    "scene": "フジテレビ「めざましテレビ」30周年のライブの広島公演に出演",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールと主催者の発表に、会場として名前があります。",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（めざましテレビ30周年フェス in 広島）",
+        "url": "https://equal-love.jp/schedule/detail/7161",
+        "kind": "official"
+      },
+      {
+        "label": "めざましmedia（広島公演レポート）",
+        "url": "https://mezamashi.media/article/15114603",
+        "kind": "tv"
+      }
+    ]
+  },
+  {
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "shotHint": null,
+    "status": "confirmed",
+    "evidenceKind": "official-statement",
+    "spotId": "nissan-global-hq-gallery",
+    "appearanceId": "nissan-global-hq-gallery--v443-24h-2023",
+    "kind": "event",
+    "title": "24時間テレビ46「日産チャリティーイベント」（出演）",
+    "date": "2023-08-27",
+    "scene": "日本テレビ「24時間テレビ」のチャリティーイベントのステージに出演",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「24時間テレビ46『日産チャリティーイベント』」出演決定",
+        "url": "https://equal-love.jp/news/detail/7082",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（日産チャリティーイベント）",
+        "url": "https://equal-love.jp/schedule/detail/7083",
+        "kind": "official"
+      }
+    ]
+  },
+  {
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "shotHint": null,
+    "status": "confirmed",
+    "evidenceKind": "official-statement",
+    "spotId": "rakuten-mobile-park-miyagi",
+    "appearanceId": "rakuten-mobile-park-miyagi--v443-eagles-2023",
+    "kind": "live",
+    "title": "イーグルスフェスティバル 試合後ライブ（楽天イーグルス対千葉ロッテ）",
+    "date": "2023-05-20",
+    "scene": "プロ野球の試合のあとにグラウンドでライブ（＝LOVE の初めてのスタジアムライブ）",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールと主催者の発表に、会場として名前があります。",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「イーグルスフェスティバル」出演決定",
+        "url": "https://equal-love.jp/news/detail/6590",
+        "kind": "official"
+      },
+      {
+        "label": "東北楽天ゴールデンイーグルス 公式（2023-05-20 ＝LOVE 試合後ライブ）",
+        "url": "https://www.rakuteneagles.jp/news/detail/202300344244.html",
+        "kind": "organizer"
+      }
+    ]
+  },
+  {
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "shotHint": null,
+    "status": "confirmed",
+    "evidenceKind": "official-statement",
+    "spotId": "toyosu-pit",
+    "appearanceId": "toyosu-pit--v443-popfes-2022",
+    "kind": "live",
+    "title": "ぽぷフェス2022夏 Produce by Popteen（出演）",
+    "date": "2022-07-25",
+    "scene": "雑誌「Popteen」のアイドルフェスに出演",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（ぽぷフェス2022夏 Produce by Popteen）",
+        "url": "https://equal-love.jp/schedule/detail/5447",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式X（2022-07-10）：出演時間・会場",
+        "url": "https://x.com/Equal_LOVE_12/status/1545936088572710912",
+        "kind": "official"
+      }
+    ],
+    "post": {
+      "url": "https://x.com/Equal_LOVE_12/status/1545936088572710912",
+      "author": "＝LOVE 公式X",
+      "postedAt": "2022-07-10",
+      "platform": "x",
+      "accessible": true
+    }
+  },
+  {
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "shotHint": null,
+    "status": "confirmed",
+    "evidenceKind": "official-statement",
+    "spotId": "tachikawa-stage-garden",
+    "appearanceId": "tachikawa-stage-garden--v443-ayakarnival-2020",
+    "kind": "live",
+    "title": "AYAKARNIVAL 2020（出演）",
+    "date": "2020-12-12",
+    "scene": "ももいろクローバーZ 佐々木彩夏さん主催のライブに出演",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「AYAKARNIVAL 2020」チケット受付中",
+        "url": "https://equal-love.jp/news/detail/3496",
+        "kind": "official"
+      },
+      {
+        "label": "音楽ナタリー（AYAKARNIVAL 2020 出演者）",
+        "url": "https://natalie.mu/music/news/405804",
+        "kind": "press"
+      }
+    ]
+  },
+  {
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "shotHint": null,
+    "status": "confirmed",
+    "evidenceKind": "official-statement",
+    "appearanceId": "tennozu-ginga-theater--v443-sp9",
+    "spotId": "tennozu-ginga-theater",
+    "kind": "live",
+    "title": "9thシングル『ウィークエンドシトロン』スペシャルプレゼント（スペシャルライブ＠銀河劇場／行こラブ会 vol.10）",
+    "date": "2021-11-28",
+    "scene": "CD 封入の抽選で当たった人向けのスペシャルライブ（2021-11-28）と行こラブ会 vol.10（2021-12-18）",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「9thシングル『ウィークエンドシトロン』スペシャルプレゼントのお知らせ」（2021-08-23）",
+        "url": "https://equal-love.jp/news/detail/4431",
+        "kind": "official"
+      }
+    ]
+  },
+  {
+    "appearanceId": "united-cinema-toyosu--v443-natsuyozora-2019",
+    "spotId": "united-cinema-toyosu",
+    "kind": "event",
+    "title": "映画『夏の夜空と秋の夕日と冬の朝と春の風』齊藤なぎさ「ナツヨゾラ」映画初主演 記念上映会",
+    "date": "2019-09-23",
+    "songIds": [],
+    "memberIds": [
+      "saito-nagisa",
+      "saito-kiara",
+      "satake-nonno",
+      "noguchi-iori",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "公開前の記念上映会（舞台挨拶つき・＝LOVE のメンバーも一緒に鑑賞）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。一緒に登場したメンバーは報道で確かめました。",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「ナツヨゾラ」映画初主演 記念 上映会 開催決定（2019-09-06）",
+        "url": "https://equal-love.jp/news/detail/2095",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（ナツヨゾラ 映画初主演 記念 上映会）",
+        "url": "https://equal-love.jp/schedule/detail/2096",
+        "kind": "official"
+      },
+      {
+        "label": "ザテレビジョン（上映会の報道）",
+        "url": "https://thetv.jp/news/detail/206024/",
+        "kind": "press"
       }
     ],
     "evidenceKind": "official-statement"

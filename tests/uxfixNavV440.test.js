@@ -267,7 +267,7 @@ async function runSnsLinkTests() {
     // v441：ディズニーの私的な外出の投稿を外したので、URL の無い Instagram の投稿がある場所はマクセル アクアパーク品川（公式の Instagram の告知）で確かめる
     openSpot("maxell-aqua-park-shinagawa");
     const note = spotBox.querySelector(".seichi-post-missing");
-    assertEqual([Boolean(note), note?.textContent.includes("Instagram") && note?.textContent.includes("リンクはありません")], [true, true], "投稿の URL が無い場所の詳細に「Instagram の投稿のリンクはありません」と理由");
+    assertEqual([Boolean(note), note?.textContent.includes("Instagram") && note?.textContent.includes("確認できませんでした") && !note?.textContent.includes("ありません")], [true, true], "投稿の URL が無い場所の詳細に「Instagram の投稿の URL は確認できませんでした」と理由（v443：「ありません」と断定しない）");
     // v441：昭和記念公園の Instagram の近況投稿を外したので、リンクのある Instagram の投稿はヒューストンの場所で確かめる
     openSpot("houston-city");
     assertEqual([Boolean(spotBox.querySelector('.seichi-post-link[data-post-platform="instagram"]')), spotBox.querySelector(".seichi-post-missing")], [true, null], "リンクがある場所には、その1行を出さない");

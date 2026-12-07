@@ -6,8 +6,10 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 515 件（確認済み 341・ファン調査による推定 174。うち海外 24）／
+// 【件数】スポット 528 件（確認済み 354・ファン調査による推定 174。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v443 seichi-research（その2）：公式のお知らせで確かめた上映会の会場）。既存の spotId・appearanceId は変えていない。
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v443 seichi-research：公式のスペシャルプレゼント告知（8th・9th・13th）と、公式のお知らせ・スケジュールで確かめたフェス・公開イベントの会場（2020〜2026））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 根拠の文から調査の内部のメモを外す（利用者向けの言葉に））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 場所の名前から「日本の道100選」を外す（質問AIが「日本以外」を場所の名前と取り違えたため））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 店の住所から建物（集合住宅）の名前を外す）。既存の spotId・appearanceId は変えていない。
@@ -20269,6 +20271,488 @@ export const SEICHI_SPOTS = [
         "label": "20thシングル『劇薬中毒』発売記念スペシャルプレゼントのお知らせ",
         "url": "https://equal-love.jp/news/detail/11138",
         "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "dojima-river-forum",
+    "name": "堂島リバーフォーラム",
+    "prefecture": "大阪府",
+    "city": "大阪市福島区",
+    "address": "大阪府大阪市福島区福島1-1-17",
+    "lat": 34.6936,
+    "lng": 135.4892,
+    "precision": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "visit": "ok",
+    "closed": null,
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at",
+    "category": "event-venue",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "cautions": [
+      "公演・催しのある日だけ入場できます（ない日は外観だけ）",
+      "施設の決まり・係員の案内に従ってください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「8thシングル『青春サブリミナル』発売記念スペシャルライブ会場決定のお知らせ」（2020-11-26）",
+        "url": "https://equal-love.jp/news/detail/3493",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS「9thシングル『ウィークエンドシトロン』スペシャルプレゼントのお知らせ」（2021-08-23）",
+        "url": "https://equal-love.jp/news/detail/4431",
+        "kind": "official"
+      },
+      {
+        "label": "Wikipedia「堂島リバーフォーラム」（座標・施設情報）",
+        "url": "https://ja.wikipedia.org/wiki/%E5%A0%82%E5%B3%B6%E3%83%AA%E3%83%90%E3%83%BC%E3%83%95%E3%82%A9%E3%83%BC%E3%83%A9%E3%83%A0",
+        "kind": "other"
+      }
+    ]
+  },
+  {
+    "spotId": "belluna-dome",
+    "name": "ベルーナドーム（西武ドーム）",
+    "prefecture": "埼玉県",
+    "city": "所沢市",
+    "address": "埼玉県所沢市上山口2135",
+    "lat": 35.7686,
+    "lng": 139.4206,
+    "precision": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "visit": "ok",
+    "closed": null,
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at",
+    "category": "live-venue",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールと主催者の発表に、会場として名前があります。",
+    "cautions": [
+      "試合・公演の日は周辺が大変混雑します",
+      "施設の決まり・係員の案内に従い、関係者以外立入禁止の場所には入らないでください",
+      "催しのない日は外観の見学にとどめてください"
+    ],
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「INKIGAYO LIVE in TOKYO」出演決定（2026-08-26）",
+        "url": "https://equal-love.jp/news/detail/11885",
+        "kind": "official"
+      },
+      {
+        "label": "Wikipedia「ベルーナドーム」（座標・施設情報）",
+        "url": "https://ja.wikipedia.org/wiki/%E3%83%99%E3%83%AB%E3%83%BC%E3%83%8A%E3%83%89%E3%83%BC%E3%83%A0",
+        "kind": "other"
+      }
+    ]
+  },
+  {
+    "spotId": "noevir-stadium-kobe",
+    "name": "ノエビアスタジアム神戸",
+    "prefecture": "兵庫県",
+    "city": "神戸市兵庫区",
+    "address": "兵庫県神戸市兵庫区御崎町1-2-2",
+    "lat": 34.6567,
+    "lng": 135.169,
+    "precision": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "visit": "ok",
+    "closed": null,
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at",
+    "category": "live-venue",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "cautions": [
+      "試合・公演の日は周辺が大変混雑します",
+      "施設の決まり・係員の案内に従い、関係者以外立入禁止の場所には入らないでください",
+      "催しのない日は外観の見学にとどめてください"
+    ],
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「EIGHT-JAM FES 2026」出演決定（2026-05-11）",
+        "url": "https://equal-love.jp/news/detail/11432",
+        "kind": "official"
+      },
+      {
+        "label": "Wikipedia「ノエビアスタジアム神戸」（座標・施設情報）",
+        "url": "https://ja.wikipedia.org/wiki/%E3%83%8E%E3%82%A8%E3%83%93%E3%82%A2%E3%82%B9%E3%82%BF%E3%82%B8%E3%82%A2%E3%83%A0%E7%A5%9E%E6%88%B8",
+        "kind": "other"
+      }
+    ]
+  },
+  {
+    "spotId": "glion-arena-kobe",
+    "name": "GLION ARENA KOBE（ジーライオンアリーナ神戸）",
+    "prefecture": "兵庫県",
+    "city": "神戸市中央区",
+    "address": "兵庫県神戸市中央区新港町2-1",
+    "lat": 34.6808,
+    "lng": 135.196,
+    "precision": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "visit": "ok",
+    "closed": null,
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at",
+    "category": "live-venue",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "cautions": [
+      "公演・催しのある日だけ入場できます（ない日は外観だけ）",
+      "施設の決まり・係員の案内に従ってください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「音道楽LIVE2026～初夏の宴～」出演決定（2026-04-13）",
+        "url": "https://equal-love.jp/news/detail/11383",
+        "kind": "official"
+      },
+      {
+        "label": "Wikipedia「GLION ARENA KOBE」（座標・施設情報）",
+        "url": "https://ja.wikipedia.org/wiki/GLION%20ARENA%20KOBE",
+        "kind": "other"
+      }
+    ]
+  },
+  {
+    "spotId": "kyocera-dome-osaka",
+    "name": "京セラドーム大阪",
+    "prefecture": "大阪府",
+    "city": "大阪市西区",
+    "address": "大阪府大阪市西区千代崎3-中2-1",
+    "lat": 34.6694,
+    "lng": 135.4762,
+    "precision": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "visit": "ok",
+    "closed": null,
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at",
+    "category": "live-venue",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "cautions": [
+      "試合・公演の日は周辺が大変混雑します",
+      "施設の決まり・係員の案内に従い、関係者以外立入禁止の場所には入らないでください",
+      "催しのない日は外観の見学にとどめてください"
+    ],
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（KANSAI COLLECTION 2025 SPRING & SUMMER）",
+        "url": "https://equal-love.jp/schedule/detail/9396",
+        "kind": "official"
+      },
+      {
+        "label": "Wikipedia「京セラドーム大阪」（座標・施設情報）",
+        "url": "https://ja.wikipedia.org/wiki/%E4%BA%AC%E3%82%BB%E3%83%A9%E3%83%89%E3%83%BC%E3%83%A0%E5%A4%A7%E9%98%AA",
+        "kind": "other"
+      }
+    ]
+  },
+  {
+    "spotId": "iwate-apio",
+    "name": "ツガワ未来館アピオ（岩手産業文化センター）",
+    "prefecture": "岩手県",
+    "city": "滝沢市",
+    "address": "岩手県滝沢市砂込389-20",
+    "lat": 39.8092,
+    "lng": 141.1319,
+    "precision": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "visit": "ok",
+    "closed": null,
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at",
+    "category": "event-venue",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールと主催者の発表に、会場として名前があります。",
+    "cautions": [
+      "フェスのステージは開催期間だけの野外特設会場です",
+      "催しのない日は施設の決まりに従い、外から見るだけにしてください"
+    ],
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「CHAGU CHAGU ROCK FESTIVAL 2025」出演決定",
+        "url": "https://equal-love.jp/news/detail/9712",
+        "kind": "official"
+      },
+      {
+        "label": "Wikipedia「岩手産業文化センター」（座標・施設情報）",
+        "url": "https://ja.wikipedia.org/wiki/%E5%B2%A9%E6%89%8B%E7%94%A3%E6%A5%AD%E6%96%87%E5%8C%96%E3%82%BB%E3%83%B3%E3%82%BF%E3%83%BC",
+        "kind": "other"
+      }
+    ]
+  },
+  {
+    "spotId": "shinjuku-wald-9",
+    "name": "新宿バルト9（新宿三丁目イーストビル）",
+    "prefecture": "東京都",
+    "city": "新宿区",
+    "address": "東京都新宿区新宿3-1-26 新宿三丁目イーストビル13F",
+    "lat": 35.6903,
+    "lng": 139.7059,
+    "precision": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "visit": "ok",
+    "closed": null,
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at",
+    "category": "event-venue",
+    "evidence": "映画の公式サイトに、初日舞台挨拶の会場として名前があります。",
+    "cautions": [
+      "映画館です。ロビー・館内は施設の決まりに従ってください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "sources": [
+      {
+        "label": "映画『＝LOVE 7th ANNIVERSARY PREMIUM CONCERT THE MOVIE』公式サイト（EVENT）",
+        "url": "https://equal-love-movie2025.jp/event01.html",
+        "kind": "official"
+      },
+      {
+        "label": "Wikipedia「新宿バルト9」（座標・施設情報）",
+        "url": "https://ja.wikipedia.org/wiki/%E6%96%B0%E5%AE%BF%E3%83%90%E3%83%AB%E3%83%889",
+        "kind": "other"
+      }
+    ]
+  },
+  {
+    "spotId": "hbg-hall-hiroshima",
+    "name": "広島文化学園HBGホール（広島市文化交流会館）",
+    "prefecture": "広島県",
+    "city": "広島市中区",
+    "address": "広島県広島市中区加古町3-3",
+    "lat": 34.3895,
+    "lng": 132.4489,
+    "precision": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "visit": "ok",
+    "closed": null,
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at",
+    "category": "live-venue",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールと主催者の発表に、会場として名前があります。",
+    "cautions": [
+      "公演・催しのある日だけ入場できます（ない日は外観だけ）",
+      "施設の決まり・係員の案内に従ってください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（めざましテレビ30周年フェス in 広島）",
+        "url": "https://equal-love.jp/schedule/detail/7161",
+        "kind": "official"
+      },
+      {
+        "label": "Wikipedia「広島文化学園HBGホール」（座標・施設情報）",
+        "url": "https://ja.wikipedia.org/wiki/%E5%BA%83%E5%B3%B6%E6%96%87%E5%8C%96%E5%AD%A6%E5%9C%92HBG%E3%83%9B%E3%83%BC%E3%83%AB",
+        "kind": "other"
+      }
+    ]
+  },
+  {
+    "spotId": "nissan-global-hq-gallery",
+    "name": "日産グローバル本社ギャラリー",
+    "prefecture": "神奈川県",
+    "city": "横浜市西区",
+    "address": "神奈川県横浜市西区高島1-1-1",
+    "lat": 35.4633,
+    "lng": 139.6257,
+    "precision": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "visit": "ok",
+    "closed": null,
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at",
+    "category": "event-venue",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "cautions": [
+      "自動車のショールーム（入場無料）。営業日・時間は施設に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「24時間テレビ46『日産チャリティーイベント』」出演決定",
+        "url": "https://equal-love.jp/news/detail/7082",
+        "kind": "official"
+      },
+      {
+        "label": "Wikipedia「日産グローバル本社」（座標・施設情報）",
+        "url": "https://ja.wikipedia.org/wiki/%E6%97%A5%E7%94%A3%E3%82%B0%E3%83%AD%E3%83%BC%E3%83%90%E3%83%AB%E6%9C%AC%E7%A4%BE",
+        "kind": "other"
+      }
+    ]
+  },
+  {
+    "spotId": "rakuten-mobile-park-miyagi",
+    "name": "楽天モバイル 最強パーク宮城（宮城球場）",
+    "prefecture": "宮城県",
+    "city": "仙台市宮城野区",
+    "address": "宮城県仙台市宮城野区宮城野2-11-6",
+    "lat": 38.2564,
+    "lng": 140.9028,
+    "precision": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "visit": "ok",
+    "closed": null,
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at",
+    "category": "live-venue",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールと主催者の発表に、会場として名前があります。",
+    "cautions": [
+      "試合・公演の日は周辺が大変混雑します",
+      "施設の決まり・係員の案内に従い、関係者以外立入禁止の場所には入らないでください",
+      "催しのない日は外観の見学にとどめてください"
+    ],
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「イーグルスフェスティバル」出演決定",
+        "url": "https://equal-love.jp/news/detail/6590",
+        "kind": "official"
+      },
+      {
+        "label": "Wikipedia「宮城球場」（座標・施設情報）",
+        "url": "https://ja.wikipedia.org/wiki/%E5%AE%AE%E5%9F%8E%E7%90%83%E5%A0%B4",
+        "kind": "other"
+      }
+    ]
+  },
+  {
+    "spotId": "toyosu-pit",
+    "name": "豊洲PIT",
+    "prefecture": "東京都",
+    "city": "江東区",
+    "address": "東京都江東区豊洲6-1-23",
+    "lat": 35.6491,
+    "lng": 139.7884,
+    "precision": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "visit": "ok",
+    "closed": null,
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at",
+    "category": "live-venue",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "cautions": [
+      "公演・催しのある日だけ入場できます（ない日は外観だけ）",
+      "施設の決まり・係員の案内に従ってください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（ぽぷフェス2022夏 Produce by Popteen）",
+        "url": "https://equal-love.jp/schedule/detail/5447",
+        "kind": "official"
+      },
+      {
+        "label": "Wikipedia「豊洲PIT」（座標・施設情報）",
+        "url": "https://ja.wikipedia.org/wiki/%E8%B1%8A%E6%B4%B2PIT",
+        "kind": "other"
+      }
+    ]
+  },
+  {
+    "spotId": "tachikawa-stage-garden",
+    "name": "TACHIKAWA STAGE GARDEN（立川ステージガーデン）",
+    "prefecture": "東京都",
+    "city": "立川市",
+    "address": "東京都立川市緑町3-3 N1",
+    "lat": 35.7047,
+    "lng": 139.4119,
+    "precision": "facility",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "visit": "ok",
+    "closed": null,
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at",
+    "category": "live-venue",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "cautions": [
+      "公演・催しのある日だけ入場できます（ない日は外観だけ）",
+      "施設の決まり・係員の案内に従ってください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「AYAKARNIVAL 2020」チケット受付中（2020-11-26）",
+        "url": "https://equal-love.jp/news/detail/3496",
+        "kind": "official"
+      },
+      {
+        "label": "Wikipedia「TACHIKAWA STAGE GARDEN」（座標・施設情報）",
+        "url": "https://ja.wikipedia.org/wiki/TACHIKAWA%20STAGE%20GARDEN",
+        "kind": "other"
+      }
+    ]
+  },
+  {
+    "spotId": "united-cinema-toyosu",
+    "name": "ローソン・ユナイテッドシネマ豊洲（アーバンドック ららぽーと豊洲）",
+    "prefecture": "東京都",
+    "city": "江東区",
+    "address": "東京都江東区豊洲2-4-9",
+    "lat": 35.6558,
+    "lng": 139.7919,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "visit": "ok",
+    "cautions": [
+      "映画館です。ロビー・館内は施設の決まりに従ってください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「ナツヨゾラ」映画初主演 記念 上映会 開催決定（2019-09-06）",
+        "url": "https://equal-love.jp/news/detail/2095",
+        "kind": "official"
+      },
+      {
+        "label": "Wikipedia「アーバンドック ららぽーと豊洲」（座標・施設情報）",
+        "url": "https://ja.wikipedia.org/wiki/%E3%82%A2%E3%83%BC%E3%83%90%E3%83%B3%E3%83%89%E3%83%83%E3%82%AF%20%E3%82%89%E3%82%89%E3%81%BD%E3%83%BC%E3%81%A8%E8%B1%8A%E6%B4%B2",
+        "kind": "other"
       }
     ],
     "lastChecked": "2026-12-07",
