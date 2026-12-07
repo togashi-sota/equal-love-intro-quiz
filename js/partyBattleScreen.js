@@ -26,7 +26,14 @@ import {
 } from "./partyBattleState.js";
 // 【2026-12-03追加・本人指示：歌詞クイズの答え合わせで全ヒント・結果画面で見返す（全モード統一）】
 import { recordPartyHintReview, createHintReviewToggle } from "./lyricsQuizHintReview.js";
-import { getLastPartySettings, getRecentPartyPlayerNames, describePartySongSource } from "./partyBattleStorage.js";
+import {
+  getLastPartySettings,
+  getRecentPartyPlayerNames,
+  describePartySongSource,
+  rememberPartyVoiceCheckSuccess,
+  getPartyVoiceCheckSuccess,
+} from "./partyBattleStorage.js";
+import { watchPermissionState, PERMISSION_STATE } from "./permissionMemory.js";
 import { resolvePartySongPool, preparePartyMatch, createPartyBattleEngine } from "./partyBattleEngine.js";
 import {
   isSpeechRecognitionSupported,
@@ -388,6 +395,7 @@ function renderPreflight() {
   elements.preflightError.hidden = true;
   const isVoice = settings.answerMethod === PARTY_ANSWER_METHOD.VOICE;
   elements.voiceBox.hidden = !isVoice;
+  voiceTestTouched = false;
   if (isVoice) renderVoiceTestInitial();
 }
 
@@ -398,6 +406,32 @@ function renderPreflight() {
 // 操作扱いにならない可能性がある。そのため1つのボタンを2段階に分け、1回目のタップでマイク権限、
 // 2回目のタップで認識テスト（同期的に start()）を行う。マイクAPIが無い環境では1回目から認識テストへ進む。
 let voiceTestPhase = "mic"; // "mic" | "recognition"
+// 【2026-12-07 v442 safety-tech】毎回同じ確認を繰り返さない：
+//   ・マイクの許可が「許可済み（granted）」と分かっていれば、①（マイクの許可を確認）を飛ばして②から始める
+//     （状態は裏で確かめてメモリーにだけ覚える。js/permissionMemory.js。押した操作の中では待たない）
+//   ・この端末で前に音声認識テストが通っていれば（同じ起動のしかた・90日以内）、「テストは不要」と出し、テストは任意にする
+//   どちらも OS・ブラウザの許可画面を省くものではない（iPhone のホーム画面のアプリは起動ごとに聞かれる：WebKit bug 327237）。
+let micPermissionWatch = null;
+let voiceTestTouched = false;
+
+function getMicPermissionState() {
+  if (!micPermissionWatch) {
+    micPermissionWatch = watchPermissionState("microphone", {
+      onChange: () => {
+        if (!voiceTestTouched && !elements.voiceBox.hidden) renderVoiceTestInitial();
+      },
+    });
+    micPermissionWatch.ready.then(() => {
+      if (!voiceTestTouched && !elements.voiceBox.hidden) renderVoiceTestInitial();
+    });
+  }
+  return micPermissionWatch.get();
+}
+
+function formatVoiceCheckDate(atMs) {
+  const date = new Date(atMs);
+  return `${date.getMonth() + 1}月${date.getDate()}日`;
+}
 
 function renderVoiceTestInitial() {
   elements.voiceTestResult.hidden = true;
@@ -406,7 +440,8 @@ function renderVoiceTestInitial() {
   // 【第6回】直前の試合の発話セッションログが残っていれば「診断情報を表示」を出せるようにする（本番画面は汚さない：折りたたみのまま）
   if (getVoiceSessionLogs().length > 0) renderVoiceDiagnostics();
   const env = describeVoiceEnvironment();
-  voiceTestPhase = env.hasMicrophoneApi ? "mic" : "recognition";
+  const micGranted = env.hasMicrophoneApi && getMicPermissionState() === PERMISSION_STATE.GRANTED;
+  voiceTestPhase = env.hasMicrophoneApi && !micGranted ? "mic" : "recognition";
   elements.voiceTestButton.disabled = false;
   elements.voiceTestButton.textContent = voiceTestPhase === "mic" ? "① マイクの許可を確認" : "音声認識テスト開始";
   if (!env.hasSpeechRecognition) {
@@ -416,10 +451,20 @@ function renderVoiceTestInitial() {
     elements.voiceTestButton.disabled = !env.hasMicrophoneApi;
     return;
   }
-  elements.voiceTestDesc.textContent =
-    voiceTestPhase === "mic"
-      ? "まず「① マイクの許可を確認」を押してマイクの使用を許可してください。次に「② 音声認識テスト」を押してから曲名を1つ話します（例：「イコールラブ」「青春サブリミナル」）。"
-      : "「音声認識テスト開始」を押してから、曲名を1つ話してください（例：「イコールラブ」「青春サブリミナル」）。";
+  const previousSuccess = getPartyVoiceCheckSuccess({ standalone: env.isStandalone });
+  if (previousSuccess) {
+    // 前にこの端末で認識できた：テストは任意（押さなくても始められる）
+    voiceTestPhase = "recognition";
+    elements.voiceTestButton.textContent = "もう一度テストする（任意）";
+    elements.voiceTestDesc.textContent = `✓ この端末では${formatVoiceCheckDate(previousSuccess.at)}に音声認識を使えました。テストはしなくても始められます（うまくいかなかったときだけ試してください）。`;
+  } else {
+    elements.voiceTestDesc.textContent =
+      voiceTestPhase === "mic"
+        ? "まず「① マイクの許可を確認」を押してマイクの使用を許可してください。次に「② 音声認識テスト」を押してから曲名を1つ話します（例：「イコールラブ」「青春サブリミナル」）。"
+        : micGranted
+          ? "マイクは許可済みです。「音声認識テスト開始」を押してから、曲名を1つ話してください（例：「イコールラブ」「青春サブリミナル」）。"
+          : "「音声認識テスト開始」を押してから、曲名を1つ話してください（例：「イコールラブ」「青春サブリミナル」）。";
+  }
   if (env.isStandalone && env.isIos) {
     elements.voiceTestDesc.textContent +=
       " ※iPhone／iPadのホーム画面版では音声認識が起動しないことがあります。その場合は自動的に人間判定へ切り替わります。";
@@ -479,6 +524,7 @@ function describeVoiceTestFailure(result) {
 }
 
 async function handleVoiceTest() {
+  voiceTestTouched = true;
   playSfx(SFX_EVENTS.UI_CLICK);
   elements.voiceTestButton.disabled = true;
   elements.voiceTestResult.hidden = false;
@@ -516,6 +562,8 @@ async function handleVoiceTest() {
   elements.voiceTestButton.disabled = false;
   elements.voiceTestButton.textContent = "もう一度テスト";
   if (result.ok) {
+    // 認識できた事実と日時だけを端末に残す（話した言葉は残さない）。次からテストを任意にする
+    rememberPartyVoiceCheckSuccess({ standalone: describeVoiceEnvironment().isStandalone });
     elements.voiceTestResult.textContent = `✓ 認識できました：「${result.transcripts[0]}」（到達段階：${result.stage}）`;
   } else {
     elements.voiceTestResult.textContent = `✕ ${describeVoiceTestFailure(result)}。うまくいかない場合は4択回答がおすすめです（このまま開始しても、認識できない回答は人間判定で続行します）。`;

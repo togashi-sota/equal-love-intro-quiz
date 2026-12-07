@@ -60,6 +60,34 @@ export function saveLastPartySettings(settings) {
   writeJson(LAST_SETTINGS_KEY, normalizePartySettings(settings));
 }
 
+// 【2026-12-07 v442 safety-tech】開始前の「マイク／音声認識テスト」を毎回やり直させないための小さな記録。
+// 音声認識テストで認識できた「事実」と日時と起動のしかた（ホーム画面のアプリか）だけを残す。
+// 話した言葉・声・候補は残さない。マイクの許可そのもの（OS・ブラウザが決める）とは別物で、許可を省くものではない。
+const VOICE_CHECK_KEY = "equalLoveIntroQuiz.partyBattle.voiceCheck";
+// これより古い記録は「前に使えた」と言わない（OS・ブラウザの更新で変わることがあるため）
+export const PARTY_VOICE_CHECK_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
+
+export function rememberPartyVoiceCheckSuccess({ standalone = false, now = Date.now() } = {}) {
+  writeJson(VOICE_CHECK_KEY, { ok: true, at: now, standalone: Boolean(standalone) });
+}
+
+// 前に、同じ起動のしかたで認識できたか。返す：{ at } か null
+export function getPartyVoiceCheckSuccess({ standalone = false, now = Date.now() } = {}) {
+  const saved = readJson(VOICE_CHECK_KEY, null);
+  if (!saved || saved.ok !== true || typeof saved.at !== "number" || !Number.isFinite(saved.at)) return null;
+  if (Boolean(saved.standalone) !== Boolean(standalone)) return null;
+  if (saved.at > now + 60 * 1000 || now - saved.at > PARTY_VOICE_CHECK_MAX_AGE_MS) return null;
+  return { at: saved.at };
+}
+
+export function forgetPartyVoiceCheck() {
+  try {
+    localStorage.removeItem(VOICE_CHECK_KEY);
+  } catch {
+    /* 何もしない */
+  }
+}
+
 // 選曲ソースの表示名（履歴・結果画面用）。曲リスト全量は保存しない（本人確定）。
 export function describePartySongSource(settings, { playlistName = null } = {}) {
   if (settings.songSource === "manual") return `曲を選んで出題（${settings.manualSongIds.length}曲）`;

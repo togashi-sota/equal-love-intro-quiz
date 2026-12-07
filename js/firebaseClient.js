@@ -14,6 +14,7 @@ import { getAuth, initializeAuth, inMemoryPersistence, signInAnonymously, onAuth
 import { getDatabase, goOffline } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 import { recordAuthUidObservation, normalizeAuthUidHistory } from "./identityBootstrap.js";
 import { PREVIEW_BUILD, chooseFirebaseConfig, shouldStartAnonymousSignIn } from "./previewBuild.js";
+import { FIREBASE_CONNECTION, markFirebaseConnection } from "./firebaseConnectionGuard.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBgkSOeXf9-6q0j2PgMpLzZ7HJuGhrB1B4",
@@ -30,10 +31,15 @@ const firebaseConfig = {
 //   ・ログインの情報は端末に保存しない（inMemoryPersistence。ポップアップ用の仕組みも読み込まないので、認証の iframe も開かない）
 //   ・データベースは最初から「つながない」状態にする（goOffline。読み書きは端末の中だけで止まり、外へ出ない）
 // 本番（印が無いとき）は、今までどおり getAuth・getDatabase をそのまま使う（動きは変わらない）。
-const app = initializeApp(chooseFirebaseConfig(firebaseConfig, PREVIEW_BUILD));
-export const auth = PREVIEW_BUILD ? initializeAuth(app, { persistence: inMemoryPersistence }) : getAuth(app);
+// 【2026-12-07 v442】PC の試験用の配信（127.0.0.1・localhost）では、?firebase=live の印が無い限り、試験版と同じく
+// 本番の Firebase に一切つながない（js/firebaseConnectionGuard.js。係が通信を止める設定を忘れても本番に届かないように）。
+// 本番（GitHub Pages）は FIREBASE_CONNECTION.connect が true なので、OFFLINE_MODE は PREVIEW_BUILD と同じ（今までどおり）。
+const OFFLINE_MODE = PREVIEW_BUILD ?? (FIREBASE_CONNECTION.connect ? null : FIREBASE_CONNECTION);
+markFirebaseConnection(OFFLINE_MODE ? { connect: false, reason: PREVIEW_BUILD ? "preview-build" : FIREBASE_CONNECTION.reason } : FIREBASE_CONNECTION);
+const app = initializeApp(chooseFirebaseConfig(firebaseConfig, OFFLINE_MODE));
+export const auth = OFFLINE_MODE ? initializeAuth(app, { persistence: inMemoryPersistence }) : getAuth(app);
 export const database = getDatabase(app);
-if (PREVIEW_BUILD) goOffline(database);
+if (OFFLINE_MODE) goOffline(database);
 
 // 匿名ログインが完了するまで、オンライン対戦の各画面はここで待つ。
 // （Realtime Databaseへの読み書きは、セキュリティルール上ログイン済みである必要があるため）
@@ -174,8 +180,12 @@ onAuthStateChanged(auth, (user) => {
       return;
     }
     // 【2026-12-05 v438】試験版では匿名ログインもしない（本番の Firebase に利用者を作らない）
-    if (!shouldStartAnonymousSignIn({ isTestRunner: IS_TEST_RUNNER, previewBuild: PREVIEW_BUILD })) {
-      console.info("試験版のため、Firebaseへの匿名ログインは行いません（オンラインの機能は使えません）");
+    if (!shouldStartAnonymousSignIn({ isTestRunner: IS_TEST_RUNNER, previewBuild: OFFLINE_MODE })) {
+      console.info(
+        PREVIEW_BUILD
+          ? "試験版のため、Firebaseへの匿名ログインは行いません（オンラインの機能は使えません）"
+          : "PC の試験用の配信のため、Firebaseへの匿名ログインは行いません（つなぐときはアドレスに ?firebase=live）"
+      );
       return;
     }
     // 【2026-10-28】新規作成の前に、保存領域の状態を読むだけで記録しておく（最大800ミリ秒。挙動は変えない）
