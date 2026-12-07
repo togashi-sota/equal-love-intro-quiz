@@ -601,6 +601,9 @@ function renderDay(view) {
 function renderTools(view) {
   const box = el("div", "cal-tools");
   if (state.view === "grid") return box;
+  // 【v443 home-cal】この期間に（絞り込みに合う）予定が無いときは、画像の保存を出さない（中身の無い画像を作らない。操作の確認で見つけた）
+  const range = state.view === "week" ? weekRange(state.anchor) : monthRangeOf(state.anchor);
+  const hasItems = agendaCount(buildAgenda(view.events, { ...range, filter: currentFilter(), today: today(), now: nowProvider(), includeEmpty: false })) > 0;
   const save = button("cal-save-image", state.view === "week" ? "この週の予定を画像で保存" : "この月の予定を画像で保存", async () => {
     save.disabled = true;
     try {
@@ -625,7 +628,7 @@ function renderTools(view) {
       save.disabled = false;
     }
   });
-  box.appendChild(save);
+  if (hasItems) box.appendChild(save);
   // 【v443 home-cal】☆を付けた予定（今日から後）だけを、まとめてスマホのカレンダーに。☆が無いときは出さない
   const upcoming = upcomingFavoriteItems(view.events, { today: today() }).items.filter((item) => item.event.status !== "cancelled" && item.event.status !== "postponed");
   if (upcoming.length) {

@@ -271,6 +271,9 @@ function runScreenTests() {
   setCalendarFavoritesStorageForTest(memoryStorage());
   openCalendar({ view: "week", kind: "favorite" });
   assertEqual(container.querySelector(".cal-empty")?.textContent.startsWith("気になる予定はまだありません。"), true, "画面：☆が1つも無いときは付け方の案内");
+  assertEqual(container.querySelector(".cal-save-image"), null, "画面：期間に予定が無いときは［画像で保存］を出さない（中身の無い画像を作らない）");
+  openCalendar({ view: "week", kind: "all" });
+  assertEqual(Boolean(container.querySelector(".cal-save-image")), true, "画面：予定がある週は［画像で保存］を出す");
 
   openCalendar({ view: "week", date: "2026-12-01", kind: "all" });
   const past = openItem("過ぎた予定");
