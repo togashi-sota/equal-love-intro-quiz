@@ -71,6 +71,7 @@ function buildSongTerms(song) {
 const SNS_PLATFORM_SEARCH_WORDS = {
   instagram: ["Instagram", "インスタグラム", "インスタ"],
   x: ["Twitter", "ツイッター", "ツイート"],
+  tiktok: ["TikTok", "ティックトック", "ティクトク"], // 【v442 tiktok-sns】
   blog: ["ブログ"],
 };
 
@@ -200,7 +201,7 @@ export function sectionIdsOf(entry, memberId = null, includeGroupWide = false) {
   return SEICHI_SECTIONS.filter((section) => sectionMatches(section, entry.spot, relevant)).map((section) => section.id);
 }
 
-// 【v440 SNS】その場所に、選んだ SNS（instagram・x）の投稿があるか（memberId があれば、そのメンバーの登場だけで見る）
+// 【v440 SNS】その場所に、選んだ SNS（instagram・x・【v442】tiktok）の投稿があるか（memberId があれば、そのメンバーの登場だけで見る）
 // 【v440 R-15】「投稿のリンクがある」場所だけにする。前は投稿の URL が無い（報道の記事でだけ確かめた）場所も入り、
 //   ［Instagram］で絞っても［Instagram の投稿を見る］が無い場所があった（Instagram 13 か所中 5・X 22 か所中 3）。
 //   URL の無い場所は［すべての SNS］に出る（詳細には「投稿のリンクはありません」と出す）
@@ -247,7 +248,7 @@ export const DEFAULT_SEICHI_FILTERS = Object.freeze({
   // 【v437 海外】国内・海外（all ／ domestic ／ overseas）と、海外の国（ISO の2文字。"" ＝ すべての国）。保存はしない
   scope: "all",
   country: "",
-  // 【v440 SNS】「本人SNS・訪問地」の中の投稿の場所（all ／ instagram ／ x）。区分が sns のときだけ効く。保存はしない
+  // 【v440 SNS】「本人SNS・訪問地」の中の投稿の場所（all ／ instagram ／ x ／【v442】tiktok）。区分が sns のときだけ効く。保存はしない
   snsPlatform: "all",
 });
 

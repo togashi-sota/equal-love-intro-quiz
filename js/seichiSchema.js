@@ -588,8 +588,10 @@ export function postsOfAppearance(item) {
 }
 
 // 【v440 SNS】「SNS から探す」の中の投稿の場所の絞り込み（Instagram・X を別々に）
-export const SEICHI_SNS_PLATFORM_FILTERS = ["all", "instagram", "x"];
-export const SEICHI_SNS_PLATFORM_FILTER_LABELS = { all: "すべての SNS", instagram: "Instagram", x: "X" };
+// 【v442 tiktok-sns】TikTok を足した（本人の依頼「既存の SNS 絞り込みに［すべて］［Instagram］［X］［TikTok］」）。
+//   公式・本人・施設の公開の投稿へのリンク（post・posts の platform: "tiktok"）がある場所だけが入る。埋め込み・動画やサムネイルの保存はしない
+export const SEICHI_SNS_PLATFORM_FILTERS = ["all", "instagram", "x", "tiktok"];
+export const SEICHI_SNS_PLATFORM_FILTER_LABELS = { all: "すべての SNS", instagram: "Instagram", x: "X", tiktok: "TikTok" };
 
 export function validateSeichiData(spots, appearances, known = {}) {
   const errors = [];

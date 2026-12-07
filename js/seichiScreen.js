@@ -4147,7 +4147,8 @@ function noPostLinkNote(posts) {
   return h("p", { class: "seichi-note seichi-post-missing", text: `${missing.join("・")} の投稿のリンクはありません（下の「詳しく見る」の根拠の記事で確かめた内容です）。` });
 }
 
-// 【v440 SNS】投稿のリンク：［Instagram の投稿を見る］［X の投稿を見る］（外のサイト・新しいタブ。埋め込みはしない）。
+// 【v440 SNS】投稿のリンク：［Instagram の投稿を見る］［X の投稿を見る］【v442】［TikTok の投稿を見る］（外のサイト・新しいタブ。埋め込みはしない。
+//   TikTok の埋め込みのプレイヤーは開くだけで tiktok.com の通信・Cookie が起きるため使わない）。
 // 同じ SNS の投稿が2件以上なら「（2）」のように番号を付ける。URL の無い投稿（開けなかった投稿）はリンクを出さない
 function postLinks(posts) {
   const withUrl = posts.filter((post) => post.url);
@@ -4167,7 +4168,7 @@ function postLinks(posts) {
   });
 }
 
-// 【v440 SNS】「本人SNS・訪問地」を選んでいるときだけ：［すべての SNS］［Instagram］［X］（件数つき）。押すと同じ一覧を絞り込む
+// 【v440 SNS】「本人SNS・訪問地」を選んでいるときだけ：［すべての SNS］［Instagram］［X］［TikTok］（件数つき・【v442】TikTok を足した）。押すと同じ一覧を絞り込む
 function snsPlatformChips() {
   if (ui.filters.section !== "sns") return null;
   const counts = snsPlatformCounts(ui.index, ui.filters, ui.store);

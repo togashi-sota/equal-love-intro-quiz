@@ -160,7 +160,8 @@ async function runScreenTests() {
     main.querySelector('#seichi-section-chips [data-section="sns"]')?.click();
     await waitFor(() => main.querySelector("#seichi-sns-platform-chips"));
     const chips = [...main.querySelectorAll("#seichi-sns-platform-chips [data-sns-platform]")];
-    assertEqual(chips.map((chip) => chip.dataset.snsPlatform), ["all", "instagram", "x"], "本人SNS・訪問地：［すべての SNS］［Instagram］［X］");
+    // 【v442 tiktok-sns】TikTok を足した（最後に［TikTok］）
+    assertEqual(chips.map((chip) => chip.dataset.snsPlatform), ["all", "instagram", "x", "tiktok"], "本人SNS・訪問地：［すべての SNS］［Instagram］［X］［TikTok］");
     assertEqual(chips[0].getAttribute("aria-pressed"), "true", "初めは［すべての SNS］");
     chips[1].click();
     await waitFor(() => main.querySelector('#seichi-sns-platform-chips [data-sns-platform="instagram"][aria-pressed="true"]'));

@@ -4,6 +4,7 @@
 // 決まった値の意味は js/seichiSchema.js。
 //
 // 【件数】登場 621 件（youtube 118・mv 94・event 94・live 93・tv 89・bonus-video 38・collab 36・magazine 17・photobook 16・exhibition 9・radio 7・sns 7・ad 3）
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 tiktok-sns：公式 TikTok・Instagram の投稿のリンクを既存の登場に足す（場所・登場は増やさない））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 取り込みの見直し：誌面の題に名前がある卒業メンバーを関連メンバーに足す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 取り込みの見直し：同じ MV・同じ場所の登場の重複をまとめる。MV の台帳で「一般公開されていない施設（式場）」とした場所は載せない）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 CD の特典映像の登場の種類を bonus-video に）。既存の spotId・appearanceId は変えていない。
@@ -239,10 +240,22 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "＝LOVE 公式ニュース",
         "url": "https://equal-love.jp/news/detail/9983"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-09-22）：ファイターズ対ロッテ戦の出演とファーストピッチのお礼",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7552862090214575367",
+        "kind": "official"
       }
     ],
     "sceneTitle": "ミニライブとファーストピッチ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7552862090214575367",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2025-09-22",
+      "platform": "tiktok",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "sendai-sunplaza-hall--tour-2022",
@@ -332,9 +345,21 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "＝LOVE 公式 8周年ツアー特設サイト（SCHEDULE）",
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-10-11）：ゼビオアリーナ仙台公演1日目の終了報告",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7559906182484348168",
+        "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7559906182484348168",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2025-10-11",
+      "platform": "tiktok",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "latov-iwaki--morohashi-birthday-2026",
@@ -1170,10 +1195,22 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "ASCII.jp（さいたま観光大使の委嘱式の記事、2026-10-31）",
         "url": "https://ascii.jp/elem/000/004/447/4447144/"
+      },
+      {
+        "label": "大場花菜 公式TikTok（2026-10-01）：さいたま観光大使の就任の報告",
+        "url": "https://www.tiktok.com/@equal_love_hana_/video/7691640048709651720",
+        "kind": "member"
       }
     ],
     "sceneTitle": "観光大使の委嘱式",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_hana_/video/7691640048709651720",
+      "author": "大場花菜 公式TikTok",
+      "postedAt": "2026-10-01",
+      "platform": "tiktok",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "anniversaire-omiya--the-5th",
@@ -1784,9 +1821,21 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "Mikiki（ROCK IN JAPAN FESTIVAL 2026 ＝LOVE レポート）",
         "url": "https://mikiki.tokyo.jp/articles/-/46165"
+      },
+      {
+        "label": "山本杏奈 公式TikTok（2026-09-19）：ロッキン（ROCK IN JAPAN FESTIVAL）出演のお礼",
+        "url": "https://www.tiktok.com/@equal_love_anna/video/7687223639069986069",
+        "kind": "member"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_anna/video/7687223639069986069",
+      "author": "山本杏奈 公式TikTok",
+      "postedAt": "2026-09-19",
+      "platform": "tiktok",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "zozo-marine-stadium--noguchi-first-pitch",
@@ -1903,9 +1952,21 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "＝LOVE 公式 8周年ツアー特設サイト（SCHEDULE）",
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-11-02）：LaLa arena TOKYO-BAY 公演2日目の終了報告",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7568060127304027400",
+        "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7568060127304027400",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2025-11-02",
+      "platform": "tiktok",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "sodegaura-seaside-park--natsunagori-summer-tune",
@@ -2088,9 +2149,21 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "＝LOVE 公式 NEWS（9周年コンサート 開催決定）",
         "url": "https://equal-love.jp/news/detail/11612"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2026-10-16）：9周年コンサート 2日間の終了報告",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7697247140950691088",
+        "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7697247140950691088",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2026-10-16",
+      "platform": "tiktok",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "zepp-divercity-tokyo--1st-anniversary-event",
@@ -2240,9 +2313,21 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "PR TIMES（ソニー・ミュージックレーベルズ）ARENA TOUR 2025 ファイナル・追加公演発表",
         "url": "https://prtimes.jp/main/html/rd/p/000004526.000013546.html"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-07-12）：ARENA TOUR 2025 有明アリーナ公演1日目の終了報告",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7526161804989418760",
+        "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7526161804989418760",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2025-07-12",
+      "platform": "tiktok",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "akasaka-sauna--noguchi-sauna-2024",
@@ -4480,9 +4565,35 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "＝LOVE 公式 8周年ツアー特設サイト（SCHEDULE）",
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-09-27）：富士急ハイランドコニファーフォレスト公演1日目のお礼",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7554721419687382290",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-09-28）：同 2日目のお礼",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7555140176238988562",
+        "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7554721419687382290",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2025-09-27",
+      "platform": "tiktok",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://www.tiktok.com/@equal_love_12/video/7555140176238988562",
+        "author": "＝LOVE 公式TikTok",
+        "postedAt": "2025-09-28",
+        "platform": "tiktok",
+        "accessible": true
+      }
+    ]
   },
   {
     "appearanceId": "izukogen-station--sakura-no-saku-oto-ga-shita",
@@ -5181,9 +5292,35 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "＝LOVE 公式 8周年ツアー特設サイト（SCHEDULE）",
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-11-15）：IGアリーナ公演1日目の終了報告",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7572910532127182098",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-11-16）：IGアリーナ公演2日目のお礼",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7573272991392337170",
+        "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7572910532127182098",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2025-11-15",
+      "platform": "tiktok",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://www.tiktok.com/@equal_love_12/video/7573272991392337170",
+        "author": "＝LOVE 公式TikTok",
+        "postedAt": "2025-11-16",
+        "platform": "tiktok",
+        "accessible": true
+      }
+    ]
   },
   {
     "appearanceId": "boat-race-biwako--boatrace-club-2024-02",
@@ -5354,9 +5491,35 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "＝LOVE 公式 8周年ツアー特設サイト（SCHEDULE）",
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-12-23）：大阪城ホール公演1日目のお礼",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7587036971155901714",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-12-24）：大阪城ホール公演2日目のお礼",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7587404329603042567",
+        "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7587036971155901714",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2025-12-23",
+      "platform": "tiktok",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://www.tiktok.com/@equal_love_12/video/7587404329603042567",
+        "author": "＝LOVE 公式TikTok",
+        "postedAt": "2025-12-24",
+        "platform": "tiktok",
+        "accessible": true
+      }
+    ]
   },
   {
     "appearanceId": "zepp-namba--866-tour",
@@ -5479,9 +5642,21 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "＝LOVE 公式 8周年ツアー特設サイト（SCHEDULE）",
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-09-07）：8周年ツアー 2日間の広島サンプラザ公演の終了報告",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7547269300000705800",
+        "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7547269300000705800",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2025-09-07",
+      "platform": "tiktok",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "alice-garden-hiroshima--okaeri-hanadayori",
@@ -5805,7 +5980,14 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "橋の見える海辺で踊る",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.instagram.com/p/CG4zZ3urI9g/",
+      "author": "豊北町観光協会 公式Instagram",
+      "postedAt": "2020-10-28",
+      "platform": "instagram",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "shunan-cultural-hall--tour-2022",
@@ -5998,9 +6180,21 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "＝LOVE 公式 SCHEDULE（ARENA TOUR 2025「～Timeless Tales～」日程一覧）",
         "url": "https://equal-love.jp/schedule/detail/8924"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-04-12）：ARENA TOUR 2025 福岡公演のお礼（本番前の円陣）",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7492391949475925266",
+        "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7492391949475925266",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2025-04-12",
+      "platform": "tiktok",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "kitakyushu-soleil-hall--tour-2022",
@@ -6068,9 +6262,35 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "＝LOVE 公式 8周年ツアー特設サイト（SCHEDULE）",
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-10-03）：沖縄公演1日目のお礼",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7556945346606222599",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-10-04）：沖縄公演2日目のお礼",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7557274193776102664",
+        "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7556945346606222599",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2025-10-03",
+      "platform": "tiktok",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://www.tiktok.com/@equal_love_12/video/7557274193776102664",
+        "author": "＝LOVE 公式TikTok",
+        "postedAt": "2025-10-04",
+        "platform": "tiktok",
+        "accessible": true
+      }
+    ]
   },
   {
     "appearanceId": "daisekirinzan--my-voice-is-for-you",
@@ -6537,7 +6757,14 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "夕暮れの浜辺の場面",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.instagram.com/p/CG4zZ3urI9g/",
+      "author": "豊北町観光協会 公式Instagram",
+      "postedAt": "2020-10-28",
+      "platform": "instagram",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "yumesakinami-park--seishun-subliminal",
@@ -6577,7 +6804,14 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "海の見える花壇の場面",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.instagram.com/p/CG4zZ3urI9g/",
+      "author": "豊北町観光協会 公式Instagram",
+      "postedAt": "2020-10-28",
+      "platform": "instagram",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "tsunoshima-lighthouse-park--seishun-subliminal",
@@ -6619,6 +6853,13 @@ export const SEICHI_APPEARANCES = [
       "standHint": "東屋の正面の園路から少し離れて、海を背にした東屋をまっすぐ撮る（植え込み・柵の中に入らない）",
       "frameHint": "釣り鐘形の屋根の八角形の東屋、柱の上の格子の飾り、アーチ形の手すり、奥の海",
       "difficulty": 1
+    },
+    "post": {
+      "url": "https://www.instagram.com/p/CG4zZ3urI9g/",
+      "author": "豊北町観光協会 公式Instagram",
+      "postedAt": "2020-10-28",
+      "platform": "instagram",
+      "accessible": true
     }
   },
   {
@@ -6657,7 +6898,14 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "坂道を駆け抜ける場面",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.instagram.com/p/CG4zZ3urI9g/",
+      "author": "豊北町観光協会 公式Instagram",
+      "postedAt": "2020-10-28",
+      "platform": "instagram",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "hotel-nishinagato-resort--seishun-subliminal",
@@ -6725,7 +6973,14 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "校庭と校舎の場面",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.instagram.com/p/CG4zZ3urI9g/",
+      "author": "豊北町観光協会 公式Instagram",
+      "postedAt": "2020-10-28",
+      "platform": "instagram",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "harumibashi-park-toyosu-park--bpm170-no-kimi-e",
@@ -8433,10 +8688,22 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "MANTANWEB（ベストアーティスト2026 第2部のタイムテーブル：東京ディズニーシー特別企画の出演者と曲名）",
         "url": "https://mantan-web.jp/article/20261128dog00m200020000a.html"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2026-11-28）：ベストアーティスト2026 出演のお礼（説明文に場所の名前は無い）",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7713197530028313864",
+        "kind": "official"
       }
     ],
     "sceneTitle": "25周年の特別企画で歌う",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7713197530028313864",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2026-11-28",
+      "platform": "tiktok",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "nihon-univ-cst-funabashi-campus--koibito-ijou-suki-miman",
@@ -9735,7 +10002,23 @@ export const SEICHI_APPEARANCES = [
       "accessible": true
     },
     "sceneTitle": "サターンV の前で",
-    "evidenceKind": "member-post"
+    "evidenceKind": "member-post",
+    "posts": [
+      {
+        "url": "https://www.instagram.com/p/C_DUmWmvlKv/",
+        "author": "瀧脇笙古 公式Instagram",
+        "postedAt": "2024-08-24",
+        "platform": "instagram",
+        "accessible": true
+      },
+      {
+        "url": "https://www.instagram.com/p/C_A2KUhvdFY/",
+        "author": "諸橋沙夏 公式Instagram",
+        "postedAt": "2024-08-23",
+        "platform": "instagram",
+        "accessible": true
+      }
+    ]
   },
   {
     "appearanceId": "rakkan-ramen-houston-heights--otani-ig-2024",
