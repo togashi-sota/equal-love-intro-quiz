@@ -218,7 +218,7 @@ export function rewriteOshiQuestion(rawText, device) {
   const member = id ? MEMBERS.find((entry) => entry.id === id) : null;
   if (!member) return null;
   const text = n(rawText);
-  if (/推しのいる世界|推し活|推しカラー|推しフォト|推しメンを(登録|設定|変更)|推し(メン)?の聖地|推しを(登録|設定)/.test(text)) return null;
+  if (/推しのいる世界|推しの子|推しのこ|推し活|推しカラー|推しフォト|推しメンを(登録|設定|変更)|推し(メン)?の聖地|推しを(登録|設定)/.test(text)) return null;
   const m = /(私の|わたしの|僕の|ぼくの|自分の|うちの)?推し(メン)?(ちゃん)?(?=の|が|は|って|と|に|で|も|[？?]|$)/.exec(text);
   if (!m) return null;
   return `${text.slice(0, m.index)}${member.name}${text.slice(m.index + m[0].length)}`;
