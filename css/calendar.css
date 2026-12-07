@@ -1208,6 +1208,21 @@
   font-weight: 800;
 }
 
+/* 狭い画面：題名は2段目に（「AT-X「マヂ…」と切れないように） */
+@media (max-width: 479px) {
+  .cal-next-jump {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .cal-next-jump-chevron {
+    margin-left: auto;
+  }
+  .cal-next-jump-title {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
 /* 【2026-12-07 v442 fix-home L3】推しメンが未登録のときの小さな案内（1つの文字のボタン。押すとメンバー紹介） */
 .cal-oshi-hint {
   display: block;
