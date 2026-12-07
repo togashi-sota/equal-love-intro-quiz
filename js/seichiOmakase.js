@@ -19,6 +19,7 @@ export const OMAKASE_THEMES = [
 ];
 export const OMAKASE_THEME_IDS = new Set(OMAKASE_THEMES.map((theme) => theme.id));
 export const OMAKASE_OVERSEAS = "海外";
+export const OMAKASE_WISH_CHANCE = 0.5; // ♡ 行きたいの場所を1か所目にする確率
 export const OMAKASE_POOL_SIZE = 200; // 点の近い候補をどこまで入れるか（多いほど毎回ちがう。点が高いほど選ばれやすいのは同じ）
 const TITLE_MAX = 28; // 理由の行の作品名（長い YouTube の題名は後ろを「…」に。全部は詳細で）
 const shortTitle = (title) => ([...String(title ?? "")].length > TITLE_MAX ? `${[...String(title)].slice(0, TITLE_MAX - 1).join("")}…` : String(title ?? ""));
@@ -127,7 +128,12 @@ export function pickOmakase(spots, { theme = "today", region = "", songId = null
   const usable = fresh.length ? fresh : pool;
   const scored = usable.map((spot) => ({ spot, score: scoreSeichiSpot(spot, { wish, visited, memberIds, unvisited: theme === "unvisited", preferPhoto: theme === "photo", memberBonus: theme === "oshi" ? 2 : 1 }) }));
   // 候補は点の近い 200 か所まで・同じ点の並びは混ぜる（毎回 id の若い同じ場所にならないように。質問AI は 12 か所・id の順のまま）
-  const { chosen } = pickVariedSeichi(scored, Math.min(count, usable.length), random, OMAKASE_POOL_SIZE, { shuffleTies: true });
+  // ♡ 行きたいの場所は、候補が多いと点の差だけではほとんど出ないので、半分の確率で1か所目を ♡ の中から選ぶ（毎回は出さない）
+  const wished = scored.filter((item) => wish.has(item.spot.spotId) && !visited.has(item.spot.spotId));
+  const fromWish = wished.length > 0 && random() < OMAKASE_WISH_CHANCE ? pickVariedSeichi(wished, 1, random, OMAKASE_POOL_SIZE, { shuffleTies: true }).chosen : [];
+  const others = scored.filter((item) => !fromWish.some((picked) => picked.spot.spotId === item.spot.spotId));
+  const { chosen: rest } = pickVariedSeichi(others, Math.min(count - fromWish.length, others.length), random, OMAKASE_POOL_SIZE, { shuffleTies: true });
+  const chosen = [...fromWish, ...rest];
   result.picks = chosen.map(({ spot }) => ({ spot, reason: omakaseReasonOf(spot, { memberIds, wish, memberName, theme, songId }) }));
   return result;
 }
