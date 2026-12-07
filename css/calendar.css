@@ -1241,3 +1241,82 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+/* ---- 【2026-12-07 v443 home-cal】気になる予定（☆）・スマホのカレンダーに追加 ----
+   予定を開いたときだけ出す（一覧の行には★の印だけ）。押せる所は 44px。文字は 0.85rem 以上 */
+.cal-item-fav {
+  margin-right: 4px;
+  color: #d08a00;
+}
+
+.cal-event-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #ead7e1;
+}
+
+.cal-fav-button,
+.cal-ics-button,
+.cal-ics-batch {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cal-fav-button {
+  border: 1.5px solid #e8c35a;
+  background: #fffaf0;
+  color: #7a5200;
+}
+
+.cal-fav-button.is-on {
+  border-color: #d08a00;
+  background: #ffefc2;
+}
+
+.cal-ics-button,
+.cal-ics-batch {
+  border: 1.5px solid #9cc4ec;
+  background: #f2f8ff;
+  color: #1f5a9e;
+}
+
+.cal-tools {
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.cal-ics-batch {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.3;
+  padding-block: 6px;
+}
+
+.cal-event-action-note,
+.cal-event-action-status {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: #6b5a66;
+}
+
+.cal-event-action-status:empty {
+  display: none;
+}
+
+.cal-fav-button:active,
+.cal-ics-button:active,
+.cal-ics-batch:active {
+  transform: scale(0.97);
+}

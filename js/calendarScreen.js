@@ -7,7 +7,7 @@
 // ホームから開いたときは毎回「週間・今週」から（いつも同じ所から始まる方が迷わない。前回の見え方を覚える案は採らなかった。NOTES の比較）。
 // データは js/calendarData.js、決まりは js/calendarModel.js と js/calendarViews.js。外から来た文字は textContent でだけ入れる（HTML として入れない）。
 import { CALENDAR_STATE, getCalendarSnapshot, loadCalendarData, onCalendarDataChange } from "./calendarData.js";
-import { addMonths, parseMonthKey } from "./calendarCore.js";
+import { addDays, addMonths, parseMonthKey } from "./calendarCore.js";
 import {
   buildMonthGrid,
   coverageOf,
@@ -42,6 +42,8 @@ import {
   weekLabel,
   weekRange,
 } from "./calendarViews.js";
+// 【2026-12-07 v443 home-cal】気になる予定（☆・端末の中だけ）と、スマホのカレンダーに追加（.ics を端末の中で作る）
+import { favoriteKeyOf, favoriteKeySet, loadCalendarFavorites, onCalendarFavoritesChange, toggleCalendarFavorite, upcomingFavoriteItems } from "./calendarFavorites.js";
 
 // 【2026-11-26】見られる一番古い月。公式 SCHEDULE は 2017年9月からだが、結成（4月29日）などの記念日を見られるように 2017年1月から
 const VIEW_EARLIEST_MONTH = "2017-01";
@@ -57,6 +59,15 @@ export const CALENDAR_VIEWS = Object.freeze([
 ]);
 const VIEW_KEYS = new Set(CALENDAR_VIEWS.map((view) => view.key));
 
+// 種類の選択肢：公式の種類の前に「★ 気になる予定」（自分で☆を付けた予定だけ）を1つ足す（新しい選択の欄は作らない＝画面を複雑にしない）
+export const FAVORITE_KIND = "favorite";
+function kindOptions() {
+  return [KIND_FILTERS[0], { key: FAVORITE_KIND, label: "★ 気になる予定" }, ...KIND_FILTERS.slice(1)];
+}
+function kindOptionLabel(key) {
+  return kindOptions().find((filter) => filter.key === key)?.label ?? "";
+}
+
 // 質問AI・前の版の分類（calendarModel.js の CATEGORY_FILTERS のキー）→ 新しい種類の絞り込み
 const LEGACY_CATEGORY_TO_KIND = Object.freeze({ tv: "tv", radio: "radio", live: "live", meet: "event", release: "release", birthday: "celebration", anniversary: "celebration", media: "other", other: "other" });
 
@@ -64,6 +75,7 @@ let elements = null;
 let options = {};
 let nowProvider = () => new Date();
 let unsubscribe = null;
+let unsubscribeFavorites = null;
 const state = { view: "week", anchor: null, selectedDate: null, kind: "all", member: "all", expanded: new Set() };
 
 function el(tag, className, text) {
@@ -93,6 +105,7 @@ function oshiIds() {
 }
 
 function currentFilter() {
+  if (state.kind === FAVORITE_KIND) return { kind: "all", member: state.member, oshiIds: oshiIds(), favoriteKeys: favoriteKeySet() };
   return { kind: state.kind, member: state.member, oshiIds: oshiIds() };
 }
 
@@ -202,7 +215,7 @@ function renderFilters() {
   const box = el("div", "cal-filters");
   const kindSelect = el("select", "cal-select cal-kind-select");
   kindSelect.setAttribute("aria-label", "種類で絞り込む");
-  KIND_FILTERS.forEach((filter) => {
+  kindOptions().forEach((filter) => {
     const option = el("option", null, filter.label);
     option.value = filter.key;
     option.selected = filter.key === state.kind;
@@ -243,7 +256,7 @@ function renderFilters() {
   if (isFilterActive(state)) {
     const active = el("div", "cal-filter-active");
     const parts = [];
-    if (state.kind !== "all") parts.push(KIND_FILTERS.find((filter) => filter.key === state.kind)?.label ?? "");
+    if (state.kind !== "all") parts.push(kindOptionLabel(state.kind));
     if (state.member !== "all") parts.push(items.find((item) => item.value === state.member)?.label ?? "");
     active.appendChild(el("span", "cal-filter-active-text", `絞り込み中：${parts.filter(Boolean).join("・")}`));
     active.appendChild(
@@ -321,7 +334,13 @@ function renderAgendaItem(item) {
     .filter((badge) => badge.key !== "done")
     .forEach((badge) => tags.appendChild(el("span", `cal-badge is-${badge.key}`, badge.label)));
   body.appendChild(tags);
-  body.appendChild(el("p", "cal-item-title", event.title));
+  const titleNode = el("p", "cal-item-title", event.title);
+  if (favorites().has(favoriteKeyOf(event.id, item.date))) {
+    const star = el("span", "cal-item-fav", "★");
+    star.setAttribute("aria-label", "気になる予定");
+    titleNode.prepend(star);
+  }
+  body.appendChild(titleNode);
   const meta = el("p", "cal-item-meta");
   if (item.time.lateNight) meta.appendChild(el("span", "cal-item-late", item.time.lateNight));
   if (event.detail?.station) meta.appendChild(el("span", "cal-item-station", event.detail.station));
@@ -353,7 +372,7 @@ function renderAgenda(view, { includeEmpty }) {
     days.sort((a, b) => (a.date < b.date ? -1 : 1));
   }
   if (!days.length) {
-    section.appendChild(el("p", "cal-empty", isFilterActive(state) ? "この条件に合う予定は、収録されている公式の予定にはありません。" : "この期間に収録されている公式の予定はありません。"));
+    section.appendChild(el("p", "cal-empty", state.kind === FAVORITE_KIND && !loadCalendarFavorites().length ? "気になる予定はまだありません。予定を押して開き、［☆ 気になる］を押すと、ここに集まります。" : isFilterActive(state) ? "この条件に合う予定は、収録されている公式の予定にはありません。" : "この期間に収録されている公式の予定はありません。"));
   }
   // 【2026-12-07 v442 fix-home M5】この期間が0件なら、その後で一番近い予定へ1回で行ける案内（同じ絞り込みのまま）
   if (count === 0) {
@@ -399,7 +418,7 @@ function renderAgenda(view, { includeEmpty }) {
 // ---- 月のカレンダー（今までの形） ----
 function eventsOn(events, date) {
   const filter = currentFilter();
-  return (indexEventsByDate(events).get(date) ?? []).filter((event) => matchesViewFilter(event, filter));
+  return (indexEventsByDate(events).get(date) ?? []).filter((event) => matchesViewFilter(event, filter) && (!filter.favoriteKeys || filter.favoriteKeys.has(favoriteKeyOf(event.id, date))));
 }
 
 function renderGrid(view) {
@@ -499,7 +518,58 @@ function renderEventCard(event, date, { compact = false } = {}) {
   }
   eventAppLinks(event).forEach((link) => links.appendChild(button("cal-link-app", link.label, () => options.onOpenTarget?.(link.target))));
   if (links.childNodes.length) card.appendChild(links);
+  card.appendChild(renderEventActions(event, date));
   return card;
+}
+
+// 【v443 home-cal】予定を開いたときだけ出す2つ：［☆ 気になる］（端末に覚える）／［スマホのカレンダーに追加］（.ics を作る）。
+// 一覧の行には出さない（一覧を複雑にしない）。中止・延期の予定は追加のボタンを出さず、理由を1行で。過ぎた予定（きのうより前）も出さない
+function renderEventActions(event, date) {
+  const box = el("div", "cal-event-actions");
+  const key = favoriteKeyOf(event.id, date);
+  const on = favorites().has(key);
+  const status = el("p", "cal-event-action-status");
+  status.setAttribute("aria-live", "polite");
+  const fav = button(`cal-fav-button${on ? " is-on" : ""}`, on ? "★ 気になる（登録済み）" : "☆ 気になる", () => {
+    const result = toggleCalendarFavorite(event, date, { now: nowProvider(), today: today() });
+    if (!result.ok) {
+      status.textContent = "この端末に保存できませんでした（容量・プライベートブラウズなど）。";
+      return;
+    }
+    render({ keepScroll: true });
+  });
+  fav.setAttribute("aria-pressed", String(on));
+  box.appendChild(fav);
+  if (event.status === "cancelled" || event.status === "postponed") {
+    box.appendChild(el("p", "cal-event-action-note", event.status === "cancelled" ? "中止の予定は、スマホのカレンダーに追加できません。" : "延期の予定は、新しい日時が決まってから追加してください。"));
+  } else if (date >= addDays(today(), -1)) {
+    box.appendChild(button("cal-ics-button", "スマホのカレンダーに追加", () => addToPhoneCalendar([{ event, date }], status)));
+  }
+  box.appendChild(status);
+  return box;
+}
+
+// .ics を作って端末に渡す（押したときだけ部品を読む。通信しない）
+async function addToPhoneCalendar(items, status) {
+  try {
+    const module = await import("./calendarIcs.js");
+    const built = module.buildIcsCalendar(items, { now: nowProvider() });
+    if (!built.added) {
+      status.textContent = module.icsSkipText(built.skipped) || "追加できる予定がありません。";
+      return;
+    }
+    const result = module.deliverIcsFile(built.text, module.icsFileName(items));
+    status.textContent = module.icsResultText(result, { added: built.added, skippedText: module.icsSkipText(built.skipped) });
+  } catch (error) {
+    console.error(error);
+    status.textContent = "ファイルを作れませんでした。もう一度試してください。";
+  }
+}
+
+let favoritesCache = null;
+function favorites() {
+  if (!favoritesCache) favoritesCache = favoriteKeySet();
+  return favoritesCache;
 }
 
 function renderDay(view) {
@@ -556,14 +626,26 @@ function renderTools(view) {
     }
   });
   box.appendChild(save);
+  // 【v443 home-cal】☆を付けた予定（今日から後）だけを、まとめてスマホのカレンダーに。☆が無いときは出さない
+  const upcoming = upcomingFavoriteItems(view.events, { today: today() }).items.filter((item) => item.event.status !== "cancelled" && item.event.status !== "postponed");
+  if (upcoming.length) {
+    const status = el("p", "cal-event-action-status");
+    status.setAttribute("aria-live", "polite");
+    box.appendChild(button("cal-ics-batch", `★ 気になる予定（${upcoming.length}件）をスマホのカレンダーに追加`, () => addToPhoneCalendar(upcoming, status)));
+    box.appendChild(status);
+  }
   return box;
 }
 
 function describeFilterForImage(member) {
   const parts = [];
-  if (state.kind !== "all") parts.push(KIND_FILTERS.find((filter) => filter.key === state.kind)?.label ?? "");
-  if (member === "oshi") parts.push("推しメン");
-  else if (member === "oshi-group") parts.push("推しメン＋グループ全体");
+  if (state.kind === FAVORITE_KIND) parts.push("気になる予定");
+  else if (state.kind !== "all") parts.push(kindOptionLabel(state.kind));
+  // 【v443 home-cal】推しメンの週間予定の画像：誰の予定かを名前で（3人まで）
+  const names = oshiIds().map((id) => memberOptions().find((item) => item.value === id)?.label).filter(Boolean);
+  const nameText = names.length ? `（${names.slice(0, 3).join("・")}${names.length > 3 ? ` ほか${names.length - 3}人` : ""}）` : "";
+  if (member === "oshi") parts.push(`推しメン${nameText}`);
+  else if (member === "oshi-group") parts.push(`推しメン${nameText}＋グループ全体`);
   else if (member === "group") parts.push("グループ全体");
   else if (member) parts.push(memberOptions().find((item) => item.value === member)?.label ?? "");
   return parts.filter(Boolean).join("・");
@@ -586,6 +668,7 @@ export function renderCalendar({ keepScroll = false } = {}) {
   if (!state.anchor) state.anchor = today();
   if (!VIEW_KEYS.has(state.view)) state.view = "week";
   const scrollY = keepScroll ? window.scrollY : null;
+  favoritesCache = null; // ☆の状態は描くたびに読み直す（ほかのタブで変わっていてもよいように）
   const container = elements.container;
   container.textContent = "";
   container.dataset.view = state.view;
@@ -694,6 +777,10 @@ export function initCalendarScreen(screenElements, screenOptions = {}) {
   options = screenOptions;
   nowProvider = screenOptions.now ?? (() => new Date());
   unsubscribe?.();
+  unsubscribeFavorites?.();
+  unsubscribeFavorites = onCalendarFavoritesChange(() => {
+    favoritesCache = null;
+  });
   unsubscribe = onCalendarDataChange(() => {
     const first = !elements?.container?.querySelector(".cal-agenda, .cal-grid");
     render({ keepScroll: true });

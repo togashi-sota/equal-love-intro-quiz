@@ -251,6 +251,8 @@ export function buildAgenda(events, { from, to, filter = {}, today, now = new Da
     for (const date of event.dates ?? []) {
       if (date < from || date > to) continue;
       if (!matchesViewFilter(event, filter)) continue;
+      // 【v443 home-cal】「気になる予定」（☆）だけ：予定の番号＋日付で選ぶ（js/calendarFavorites.js）
+      if (filter.favoriteKeys && !filter.favoriteKeys.has(`${event.id}|${date}`)) continue;
       if (!byDate.has(date)) byDate.set(date, []);
       byDate.get(date).push(event);
     }
