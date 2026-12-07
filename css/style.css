@@ -22887,3 +22887,8 @@ button.search-mode-tab:active {
 .backup-no {
   color: #b0405e;
 }
+/* 【v442 photo-ux】［バックアップ・引き継ぎ］から開いたとき：見出しと「バックアップの種類を選ぶ」が、上に貼り付いた「設定・データ管理」の帯に隠れないように */
+#device-transfer-section,
+#backup-hub {
+  scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px));
+}
