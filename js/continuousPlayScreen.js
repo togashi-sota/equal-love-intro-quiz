@@ -299,7 +299,8 @@ function renderNowPlaying(state) {
     elements.songTitle.textContent = "";
     elements.songMeta.textContent = "";
     elements.statusText.textContent =
-      state.status === "idle" ? "再生設定を開いて、再生元を選んでください" : "";
+      // 【2026-12-07 v442 ux-review3】再生設定がすでに開いているときも「開いて」と出ていたため、どちらでも合う言い方にする
+      state.status === "idle" ? "再生設定で再生元を選んで、［この内容で再生］を押してください" : "";
     elements.notice.hidden = true;
     renderPlaybackNotice(null);
     return;

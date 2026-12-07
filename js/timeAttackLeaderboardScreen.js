@@ -26,6 +26,7 @@ import { fetchSupersessionLinks } from "./uidSupersession.js";
 import { resolveIsAdminUser } from "./adminConfig.js";
 import { TIME_ATTACK_VARIANT, TIME_ATTACK_RULE } from "./timeAttackScreen.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
+import { resolveWithin, NETWORK_WAIT_TIMEOUT_MS } from "./asyncTimeout.js";
 
 const VARIANT_LABELS = {
   [TIME_ATTACK_VARIANT.INTRO]: "🎧イントロ",
@@ -392,7 +393,8 @@ async function renderMyRecordIfNeeded(myRenderToken, top10Entries) {
 // 自分のUIDを確認し、管理者判定を更新する（2026-08-17追加、2026-09-15改訂）。
 // admins/{uid} が読めない・未登録の間は誰であってもfalseのままになり、削除ボタンは一切表示されない。
 async function refreshAdminState() {
-  const uid = await getMyUid();
+  // 【2026-12-07 v442】ログインが終わらないときは管理者ではない扱いで先へ進む
+  const uid = await resolveWithin(getMyUid(), NETWORK_WAIT_TIMEOUT_MS, null);
   isAdminUser = uid !== null && (await resolveIsAdminUser());
 }
 
@@ -463,9 +465,16 @@ export async function showTimeAttackLeaderboard(variant, questionCountValue, cat
   currentVariant = variant ?? TIME_ATTACK_VARIANT.INTRO;
   currentQuestionCountValue = QUESTION_COUNT_ORDER.includes(questionCountValue) ? questionCountValue : "5";
   currentCategoryFilterValue = CATEGORY_ORDER.includes(categoryFilterValue) ? categoryFilterValue : "title-track";
-  await refreshAdminState();
+  // 【2026-12-07 v442 ux-review3】切り替えのボタンと一覧（「読み込み中…」）を先に出す。
+  // 以前は管理者の確認（ログイン待ち）が終わるまで何も描かず、通信できないと見出しだけの空白の画面のままだった。
+  // 管理者だと分かったときだけ、削除ボタンを付けて一覧を描き直す。
   renderTabs();
   loadAndRenderLeaderboard();
+  refreshAdminState()
+    .then(() => {
+      if (isAdminUser) loadAndRenderLeaderboard();
+    })
+    .catch(() => {});
 
   // 【2026-08-16追加、本人指示】公開ON状態のままランキング画面を開いたときも、
   // オフライン等で前回同期できなかった記録の「安全な再試行の機会」として使う

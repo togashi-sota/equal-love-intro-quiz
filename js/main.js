@@ -4659,7 +4659,7 @@ function renderResult() {
         const outroFormattedAverageResponseTime = formatResponseSeconds(averageResponseMs);
         averageResponseTimeDisplayElement.hidden = outroFormattedAverageResponseTime === null;
         if (outroFormattedAverageResponseTime !== null) {
-          averageResponseTimeDisplayElement.textContent = `平均回答時間 ${outroFormattedAverageResponseTime}`;
+          averageResponseTimeDisplayElement.textContent = `正解した問題の平均回答時間 ${outroFormattedAverageResponseTime}`;
         }
 
         resultLeaderboardLinkElement.hidden = false;
@@ -4812,11 +4812,13 @@ function renderResult() {
     resultLeaderboardCategoryFilterValue = categoryFilterValue;
 
     // 平均回答時間の表示（2026-08-09新設）。称号判定に渡したaverageResponseMsと
+    // 【2026-12-07 v442 ux-review3】下の「平均回答時間（全N問）」と同じ名前で違う値が2つ並んでいたため、
+    // こちらは「正解した問題の」と書いて区別する（値・称号判定は変えない）。
     // 完全に同じ値を表示することで、「画面と称号判定で数値がずれる」ことを防ぐ。
     const formattedAverageResponseTime = formatResponseSeconds(averageResponseMs);
     averageResponseTimeDisplayElement.hidden = formattedAverageResponseTime === null;
     if (formattedAverageResponseTime !== null) {
-      averageResponseTimeDisplayElement.textContent = `平均回答時間 ${formattedAverageResponseTime}`;
+      averageResponseTimeDisplayElement.textContent = `正解した問題の平均回答時間 ${formattedAverageResponseTime}`;
     }
 
     // 電光石火までの進捗（全曲モードのときだけ、js/speedAchievementProgress.js参照）。

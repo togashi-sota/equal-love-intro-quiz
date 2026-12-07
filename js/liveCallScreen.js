@@ -447,7 +447,12 @@ async function renderList() {
   const sheetIds = new Set([...records.values()].filter((record) => record?.current).map((record) => record.songId));
   // 【v438 I-11】音源・歌詞・コール表が1つも無い端末：一覧の上に、データを入れる画面への行き先ボタン
   if (sheetIds.size === 0 && audioIds.size === 0 && lyricsIds.size === 0) showDataImportPrompt(count, { id: "lc-data-prompt", where: "before", text: "この端末には、まだ音源・歌詞・コール表が入っていません。コール表を見るには、先にデータを入れます。" });
+  // 【2026-12-07 v442 ux-review3】音源・歌詞はあるのにコール表が1曲も無い端末（コールの入っていない前のパックだけ入れた等）では、
+  // 全曲に「代表的なコールなし」と出て、曲にコールが無いように見えていた。データが無いことと、何をすればよいかを出す
+  else if (sheetIds.size === 0) showDataImportPrompt(count, { id: "lc-data-prompt", where: "before", text: "この端末には、まだコール表のデータが入っていません。コール表を見るには、データを入れる画面で「完成版コールデータ」（または最新の全曲パック）を読み込みます。" });
   else hideDataImportPrompt("lc-data-prompt");
+  // コール表が1曲も無いときの札は「データなし」（曲にコールが無いという意味の「代表的なコールなし」と区別する）
+  const noSheetLabel = sheetIds.size === 0 ? "コール表のデータなし" : "代表的なコールなし";
 
   const draw = () => {
     filterGroup.textContent = "";
@@ -478,7 +483,7 @@ async function renderList() {
       }
       row.appendChild(el("span", "lc-song-title", song.title));
       const badges = el("span", "lc-song-badges");
-      badges.appendChild(el("span", `lc-badge ${sheetIds.has(song.id) ? "is-sheet" : "is-nosheet"}`, sheetIds.has(song.id) ? "コール表あり" : "代表的なコールなし")); // 【2026-11-23 本人の依頼】「コール表なし」→「代表的なコールなし」
+      badges.appendChild(el("span", `lc-badge ${sheetIds.has(song.id) ? "is-sheet" : "is-nosheet"}`, sheetIds.has(song.id) ? "コール表あり" : noSheetLabel)); // 【2026-11-23 本人の依頼】「コール表なし」→「代表的なコールなし」（v442：データが1曲も無いときは「コール表のデータなし」）
       if (!audioIds.has(song.id)) badges.appendChild(el("span", "lc-badge is-missing", "音源なし"));
       if (!lyricsIds.has(song.id) && song.id !== "overture") badges.appendChild(el("span", "lc-badge is-missing", "歌詞なし"));
       row.appendChild(badges);
