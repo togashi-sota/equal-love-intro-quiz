@@ -2274,6 +2274,18 @@ function answerGroupDate(parsed) {
 // ---- 【2026-12-02 R14】番組・企画の出演者 ----
 // カレンダー（公式 SCHEDULE）の予定の名前と、テレビのレギュラー番組の記録から、その名前に当たる出演の記録のメンバーを集める
 const CAST_QUESTION = /(出て(る|いる|た)|出る|出た|出演して(る|いる|た)|出演(する|した))(の|人|メンバー)?(は|って)?(誰|だれ|メンバー)|出演者|誰が出(て|る|た)|だれが出(て|る|た)/;
+// 【v442 qa-r30】予定の名前の正規化は重い（予定は数千件）。同じ名前は1回だけ正規化して覚えておく（名前の文字列が鍵なので、予定が入れかわっても正しい）
+const NORMALIZED_TITLE_CACHE = new Map();
+function normalizedTitleOf(title) {
+  const key = String(title ?? "");
+  let value = NORMALIZED_TITLE_CACHE.get(key);
+  if (value === undefined) {
+    value = normalizeTerm(key);
+    if (NORMALIZED_TITLE_CACHE.size > 20000) NORMALIZED_TITLE_CACHE.clear();
+    NORMALIZED_TITLE_CACHE.set(key, value);
+  }
+  return value;
+}
 function answerProgramCast(parsed, today) {
   // 「次のライブに出るのは誰？」のような、名前の無い質問はこの型にしない（よくある言葉では探さない）
   if (/次の|次回|今度の|今後/.test(parsed.raw)) return null;
@@ -2288,8 +2300,8 @@ function answerProgramCast(parsed, today) {
   const events = (snapshot?.events ?? []).filter((event) => !event.missing && event.status !== "cancelled" && !isOtherGroupOnly(event) && (!future || event.dates.some((date) => date >= today)) && (!past || event.dates.some((date) => date < today)));
   for (const raw of chunks) {
     const chunk = alias ? alias.matchNorm[0] : raw;
-    const hits = events.filter((event) => (alias ? alias.matchNorm.some((word) => containsWord(normalizeTerm(event.title), word, alias.notFollowedNorm) && shortAsciiWordOk(event.title, word)) : normalizeTerm(event.title).includes(chunk) && shortAsciiWordOk(event.title, chunk)));
-    const regulars = TV_VARIETY_REGULARS.filter((regular) => normalizeTerm(regular.program).includes(chunk));
+    const hits = events.filter((event) => (alias ? alias.matchNorm.some((word) => containsWord(normalizedTitleOf(event.title), word, alias.notFollowedNorm) && shortAsciiWordOk(event.title, word)) : normalizedTitleOf(event.title).includes(chunk) && shortAsciiWordOk(event.title, chunk)));
+    const regulars = TV_VARIETY_REGULARS.filter((regular) => normalizedTitleOf(regular.program).includes(chunk));
     if (!hits.length && !regulars.length) continue;
     const memberIds = [...new Set([...hits.flatMap((event) => event.memberIds ?? []), ...regulars.flatMap((regular) => regular.memberIds ?? [])])].filter((id) => MEMBER_BY_ID.has(id));
     const dated = hits.flatMap((event) => event.dates.map((date) => ({ event, date }))).sort((a, b) => b.date.localeCompare(a.date));
