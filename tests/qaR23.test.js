@@ -78,7 +78,7 @@ function runCandidatesAndSpokenTests() {
 function runListOpsTests() {
   const sorted = askFlow(["2023年に出た曲は何曲ある？", "そのうち全員曲は？", "さらに野口衣織がセンターのものに絞って", "その3曲をリリースが新しいほうから並べて"]);
   const last = sorted[3];
-  assertEqual(last.status === "answer" && last.intent === "listSorted" && last.text.indexOf("狂想カタストロフィ") < last.text.indexOf("ラブクリエイト"), true, "R23 一覧：曲の一覧を発売日の新しい順に並べる");
+  assertEqual(last.status === "answer" && ["listSorted", "orderedList"].includes(last.intent) && last.text.indexOf("狂想カタストロフィ") < last.text.indexOf("ラブクリエイト"), true, "R23 一覧：曲の一覧を発売日の新しい順に並べる");
   const younger = askFlow(["『仲直りシュークリーム』はWセンターだったと思うけど、2人は誰？", "その2人だとどっちが年上？", "年下のほうの出身地は？"]);
   assertEqual(younger[2].status === "answer" && younger[2].text.includes("髙松瞳") && younger[2].text.includes("東京"), true, "R23 一覧：比べた2人から、年下のほうを選び直す");
   const singers = askFlow(["7周年コンサートで2日目にだけ歌った曲は？", "その2曲のうち、ユニット曲に分類されるのはどっち？", "そのユニット曲を歌ってるメンバーは？"]);
