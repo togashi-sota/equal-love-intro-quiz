@@ -8,7 +8,8 @@
 //
 // 【誤解させない】データが分からないとき（初めて・読めない・オフラインで控えも無い）は1行を出さない（「予定なし」と言わない）。
 // 更新が止まっているとき（8日以上）は、カードの小さな字で「11/24時点」のように、いつの時点の予定かを出す（【v442 fix-home M5】前は「更新停止中」）。
-import { CALENDAR_STATE, getCalendarSnapshot, loadCalendarData, onCalendarDataChange } from "./calendarData.js";
+import { CALENDAR_STATE, calendarAgeDays, getCalendarSnapshot, loadCalendarData, onCalendarDataChange } from "./calendarData.js";
+import { CALENDAR_STALE_DAYS } from "./calendarCore.js";
 import { japanToday, withGeneratedEvents } from "./calendarModel.js";
 import { buildHomeDigest, homeTodayLine, isDigestUsable, kindLabel, shortDateJa, staleScheduleText } from "./calendarViews.js";
 
@@ -66,6 +67,10 @@ function writeHomeDigest(digest, store = storage ?? safeStorage()) {
 export function updateHomeDigestFromSnapshot(snapshot, { now = nowProvider(), store = storage ?? safeStorage() } = {}) {
   if (!snapshot || (snapshot.state !== CALENDAR_STATE.READY && snapshot.state !== CALENDAR_STATE.STALE)) return null;
   const today = japanToday(now);
+  // 【2026-12-08 v444 data-safety】今ある控えより古いデータ（読めずに土台へ戻った・オフラインの古い写し）では、控えを上書きしない
+  // （前は 503 のあと、12/8 の控え「今週8件」を 11/24 の土台の「次 12/19 …」で上書きしていた）
+  const current = readHomeDigest(store);
+  if (current && isDigestUsable(current, today) && Date.parse(current.fetchedAt ?? "") > Date.parse(snapshot.fetchedAt ?? "")) return null;
   const digest = buildHomeDigest(withGeneratedEvents(snapshot.events, today), { today, fetchedAt: snapshot.fetchedAt ?? null, state: snapshot.state, savedAt: now.toISOString() });
   writeHomeDigest(digest, store);
   return digest;
@@ -83,9 +88,14 @@ export function describeHomeCalendar(digest, now = new Date()) {
   const today = japanToday(now);
   const line = homeTodayLine(digest, { today, now });
   if (!line) return { visible: false, badge: "", sub: "週間・月間" };
-  const stale = digest.state === CALENDAR_STATE.STALE;
+  // 【v444 data-safety】控えを作ったときは新しくても、その後に読めない日が続いたら（取得から8日以上）古いとして扱う
+  const age = calendarAgeDays(digest.fetchedAt, now);
+  const stale = digest.state === CALENDAR_STATE.STALE || (age !== null && age >= CALENDAR_STALE_DAYS);
   const sub = stale ? staleScheduleText(digest.fetchedAt).short : line.todayCount > 0 ? `今日${line.todayCount}件` : `今週${line.weekCount}件`;
   const badge = line.todayCount > 0 ? String(line.todayCount) : "";
+  // 【v444 data-safety】古いデータでは「今日の予定はありません」「次 12/19 …」と言い切らない（その後に発表された予定が抜けている）。
+  // 1行は今日の予定があるときだけ出し、無いときはカードの「11/24時点」だけにする
+  if (stale && line.mode !== "today") return { visible: false, badge: "", sub };
   if (line.mode === "none") return { visible: true, mode: "none", tag: "今日", time: "", title: "今日の予定はありません", more: "週間を見る", badge, sub, date: today };
   const item = line.primary;
   const start = item.time.start;

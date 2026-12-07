@@ -140,6 +140,15 @@ function headerHeight(page) {
   return page === 0 ? 300 : 170;
 }
 const FOOTER_HEIGHT = 190;
+// 【2026-12-08 v444 data-safety】縦長の1枚の高さ：中身に合わせる（本人の指摘：予定1件だと中央の余白が大きい）。
+// 前は「最低 1080（正方形）」で、予定1件の画像は中央の 340px ほどが空いていた。正方形を選ぶ欄は無く（形の選択は
+// 「縦長の1枚」と「スマホの画面の形（1080×1920・数枚）」の2つ）、スマホの画面の形はそのまま 1920 にしている。
+// 低くしすぎて横長の帯にならないよう、最低 640（幅 1080 の約6割）。
+export const LONG_MIN_HEIGHT = 640;
+export const PAGE_HEIGHT_FOR_TEST = PAGE_HEIGHT;
+export function longImageHeight(headerHeightPx, contentHeightPx) {
+  return Math.max(LONG_MIN_HEIGHT, headerHeightPx + contentHeightPx + FOOTER_HEIGHT + 20);
+}
 
 // ページに分ける。mode："long"（縦長1枚）／"pages"（1080×1920 の数枚）
 export function paginate(blocks, mode) {
@@ -188,7 +197,7 @@ function roundRect(ctx, x, y, w, h, r) {
 
 function drawPage(blocks, { pageIndex, pageCount, title, period, filterLabel, fetchedAt, stale, mode, family }) {
   const contentHeight = blocks.reduce((sum, block) => sum + block.height, 0);
-  const height = mode === "pages" ? PAGE_HEIGHT : Math.max(1080, headerHeight(pageIndex) + contentHeight + FOOTER_HEIGHT + 20);
+  const height = mode === "pages" ? PAGE_HEIGHT : longImageHeight(headerHeight(pageIndex), contentHeight);
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = height;

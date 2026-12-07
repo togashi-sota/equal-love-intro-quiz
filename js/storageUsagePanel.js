@@ -1,6 +1,19 @@
 // 「設定・データ管理」の［この端末の保存容量（写真・動画・音源）］の欄（2026-12-05 v438 新設）。
 // 欄を開いたときだけ数える（js/storageUsage.js）。新しい入口は作らない（既存の設定・データ管理の画面の中）。
-import { collectStorageUsage, describeStorageUsage, persistenceText } from "./storageUsage.js";
+import { collectStorageUsage, describeStorageUsage, formatSize, persistenceText } from "./storageUsage.js";
+import { getStorageFailures, measureLocalStorage } from "./storageSafety.js";
+
+// 【2026-12-08 v444 data-safety】アプリの記録（localStorage：履歴・称号・設定など文字のデータ）の大きさと、この起動中に保存できなかったもの。
+// 上限はブラウザ・端末で違うので「あと何MB」とは言わない（5MB と決めつけない）。DOM に触れない（テストから呼ぶ）
+export function describeLocalRecords(measure, failures = []) {
+  const lines = [];
+  // 文字数 × 2 バイト（ブラウザは UTF-16 で数えることが多い。目安）
+  const top = measure.keys.filter((item) => item.chars >= 1024).slice(0, 3).map((item) => `${item.category} ${formatSize(item.chars * 2)}`);
+  lines.push(`アプリの記録（プレイ履歴・称号・設定など）：約${formatSize(measure.totalChars * 2)}${top.length ? `（大きいもの：${top.join("、")}）` : ""}`);
+  const failed = failures.filter((item) => item.count > 0);
+  if (failed.length) lines.push(`この起動中に、空きが足りず保存できなかったもの：${failed.map((item) => `${item.label}（${item.count}回）`).join("、")}。今までのデータは消えていません。端末の空き容量が少ないときや、アプリの記録の入れ物（写真・動画とは別）がいっぱいのときに起きます。`);
+  return lines;
+}
 
 export function initStorageUsagePanel({ section, body, openPhotoBackup = null, requestPersist = null } = {}) {
   if (!section || !body) return;
@@ -23,7 +36,8 @@ export function initStorageUsagePanel({ section, body, openPhotoBackup = null, r
         list.append(item);
       });
       const persist = textLine(persistenceText(usage), "storage-usage-persist");
-      const children = [list, persist];
+      const records = describeLocalRecords(measureLocalStorage(), getStorageFailures()).map((text, index) => textLine(text, index === 0 ? "storage-usage-records" : "storage-usage-failures"));
+      const children = [list, ...records, persist];
       if (usage.persistSupported && usage.persisted === false && requestPersist) {
         const button = document.createElement("button");
         button.type = "button";

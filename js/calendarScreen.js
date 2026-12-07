@@ -43,7 +43,7 @@ import {
   weekRange,
 } from "./calendarViews.js";
 // 【2026-12-07 v443 home-cal】気になる予定（☆・端末の中だけ）と、スマホのカレンダーに追加（.ics を端末の中で作る）
-import { favoriteKeyOf, favoriteKeySet, loadCalendarFavorites, onCalendarFavoritesChange, toggleCalendarFavorite, upcomingFavoriteItems } from "./calendarFavorites.js";
+import { favoriteKeyOf, loadCalendarFavorites, onCalendarFavoritesChange, resolveCalendarFavorites, toggleCalendarFavorite, upcomingFavoriteItems } from "./calendarFavorites.js";
 
 // 【2026-11-26】見られる一番古い月。公式 SCHEDULE は 2017年9月からだが、結成（4月29日）などの記念日を見られるように 2017年1月から
 const VIEW_EARLIEST_MONTH = "2017-01";
@@ -105,7 +105,7 @@ function oshiIds() {
 }
 
 function currentFilter() {
-  if (state.kind === FAVORITE_KIND) return { kind: "all", member: state.member, oshiIds: oshiIds(), favoriteKeys: favoriteKeySet() };
+  if (state.kind === FAVORITE_KIND) return { kind: "all", member: state.member, oshiIds: oshiIds(), favoriteKeys: favorites() };
   return { kind: state.kind, member: state.member, oshiIds: oshiIds() };
 }
 
@@ -116,6 +116,19 @@ function formatUpdated(iso) {
   return `${date.getUTCFullYear()}年${date.getUTCMonth() + 1}月${date.getUTCDate()}日 ${date.getUTCHours()}:${String(date.getUTCMinutes()).padStart(2, "0")}`;
 }
 
+// 【v444 data-safety】古いデータのとき、その取得日（日本時間の日付）。新しいデータ・分からないときは null
+export function asOfDateOf(snapshot) {
+  if (!snapshot || !(snapshot.state === CALENDAR_STATE.STALE || snapshot.source === "seed" || snapshot.fallback)) return null;
+  const time = Date.parse(snapshot.fetchedAt ?? "");
+  return Number.isFinite(time) ? new Date(time + 9 * 60 * 60 * 1000).toISOString().slice(0, 10) : null;
+}
+
+// 【v444 data-safety】読めなかったときの一言（最後に取得できた日時つき）。DOM に触れない（テストから呼ぶ）
+export function fetchFailedText(snapshot) {
+  const last = formatUpdated(snapshot?.lastGoodFetchedAt);
+  return `最新の予定を取得できませんでした（通信できない・オフラインなど）。予定が無いという意味ではありません。${last ? `最後に取得できたのは ${last} です。` : ""}`;
+}
+
 // ---- 上の案内（最終更新・止まっているとき・読めないとき） ----
 function renderStatus(snapshot) {
   const box = el("div", "cal-status");
@@ -124,16 +137,22 @@ function renderStatus(snapshot) {
     lines.push(["予定を読み込んでいます…", false]);
   } else if (snapshot.state === CALENDAR_STATE.READY || snapshot.state === CALENDAR_STATE.STALE) {
     const updated = formatUpdated(snapshot.fetchedAt);
-    lines.push([`公式サイトから取得：${updated ?? "不明"}`, false]);
+    // 【2026-12-08 v444 data-safety】毎日のデータを読めず、収録済みの土台（seed）に戻ったとき：取得できなかったことと、最後に取得できた日時を先に言う
+    // （前は「11月24日時点の予定です」だけで、今週が0件のとき「予定が無い」と読めた。端末の控えに12/8のデータがあっても出なかった）
+    if (snapshot.fallback) lines.push([fetchFailedText(snapshot), true]);
+    lines.push([`${snapshot.fallback ? "いま出している予定" : "公式サイトから取得"}：${updated ?? "不明"}${snapshot.fallback ? " 時点" : ""}`, false]);
     // 【2026-12-07 v442・ux-review3 U-07】黄色い注意は1つにまとめる（収録済みの分だけのときに「更新が止まっています」を重ねない）
     // 【v442 fix-home M5】収録済みの分だけ（seed）・更新が止まっている、どちらも「○月○日時点の予定です。…」の1つの言い方（ホーム・質問AI と同じ）
-    if (snapshot.source === "seed" || snapshot.state === CALENDAR_STATE.STALE) lines.push([staleScheduleText(snapshot.fetchedAt).long, true]);
+    // 読めなかったとき（fallback）は上の2行で足りる（「○月○日時点の予定です」を重ねない。期間の一覧に「その後の予定は入っていないことがある」を出す）
+    if (snapshot.fallback) {
+      // 何も足さない
+    } else if (snapshot.source === "seed" || snapshot.state === CALENDAR_STATE.STALE) lines.push([staleScheduleText(snapshot.fetchedAt).long, true]);
     else if (snapshot.lastAttempt && snapshot.lastAttempt.ok === false) lines.push(["最新情報を取得できませんでした。上の日時の時点の情報です。", true]);
   } else {
-    lines.push(["予定のデータを読み込めませんでした（通信できない・オフラインなど）。予定が無いという意味ではありません。公式サイトの SCHEDULE を見てください。", true]);
+    lines.push([`${fetchFailedText(snapshot)}公式サイトの SCHEDULE を見てください。`, true]);
   }
   lines.forEach(([text, warn]) => box.appendChild(el("p", warn ? "cal-status-warn" : "cal-status-line", text)));
-  if (snapshot.state === CALENDAR_STATE.ERROR || snapshot.state === CALENDAR_STATE.MISSING || snapshot.state === CALENDAR_STATE.INVALID) {
+  if (snapshot.fallback || snapshot.state === CALENDAR_STATE.ERROR || snapshot.state === CALENDAR_STATE.MISSING || snapshot.state === CALENDAR_STATE.INVALID) {
     box.appendChild(button("cal-retry", "もう一度読み込む", () => loadCalendarData({ force: true })));
   }
   return box;
@@ -366,10 +385,19 @@ function renderAgenda(view, { includeEmpty }) {
   const missingMonths = [...new Set([from.slice(0, 7), to.slice(0, 7)])].filter((key) => !isMonthCovered(view.months, key));
   section.appendChild(el("p", "cal-agenda-count", `${count}件${isFilterActive(state) ? "（絞り込み中）" : ""}`));
   if (missingMonths.length) section.appendChild(el("p", "cal-empty", `${missingMonths.map(formatMonthJa).join("・")}の公式情報は、まだ収録できていません（予定が無かったという意味ではありません）。`));
+  // 【2026-12-08 v444 data-safety】古いデータ（更新が止まった・土台に戻った）で、この期間がその日より後にかかるとき：0件を「予定なし」と読ませない
+  const asOf = asOfDateOf(view);
+  if (asOf && to > asOf) section.appendChild(el("p", "cal-empty cal-asof-note", `${formatDateJa(asOf)}より後に発表された予定は、ここに入っていないことがあります（予定が無いという意味ではありません）。`));
   // 月間一覧：今日がこの月にあるのに予定が無い日なら、今日の印の行を入れる
   if (state.view === "list" && todayText >= from && todayText <= to && !days.some((day) => day.date === todayText)) {
     days.push({ date: todayText, isToday: true, isPast: false, items: [] });
     days.sort((a, b) => (a.date < b.date ? -1 : 1));
+  }
+  // 【v444 data-safety】気になる予定（☆）を見ているとき：日程が変わった☆・公式の予定表に見当たらない☆を、消さずに一言で知らせる
+  if (state.kind === FAVORITE_KIND) {
+    const { moved, missing } = resolvedFavorites();
+    if (moved.length) section.appendChild(el("p", "cal-empty cal-fav-note", `日程が変わった気になる予定：${moved.slice(0, 3).map((item) => `${item.t}（${shortDateJa(item.from)}→${shortDateJa(item.to)}）`).join("、")}${moved.length > 3 ? ` ほか${moved.length - 3}件` : ""}`));
+    if (missing.length) section.appendChild(el("p", "cal-empty cal-fav-note", `公式の予定表に見当たらない気になる予定：${missing.slice(0, 3).map((item) => `${item.t || "（題名なし）"}（${shortDateJa(item.d)}）`).join("、")}${missing.length > 3 ? ` ほか${missing.length - 3}件` : ""}。消えたとは限りません。公式サイトで確かめてください。`));
   }
   if (!days.length) {
     section.appendChild(el("p", "cal-empty", state.kind === FAVORITE_KIND && !loadCalendarFavorites().length ? "気になる予定はまだありません。予定を押して開き、［☆ 気になる］を押すと、ここに集まります。" : isFilterActive(state) ? "この条件に合う予定は、収録されている公式の予定にはありません。" : "この期間に収録されている公式の予定はありません。"));
@@ -567,8 +595,14 @@ async function addToPhoneCalendar(items, status) {
 }
 
 let favoritesCache = null;
+let favoritesResolved = null;
+// 【v444 data-safety】☆は今の公式の予定に合わせて読む（日程が変わった予定は新しい日付で★。js/calendarFavorites.js の resolveCalendarFavorites）
+function resolvedFavorites() {
+  if (!favoritesResolved) favoritesResolved = resolveCalendarFavorites(withGeneratedEvents(getCalendarSnapshot().events ?? [], today()), { today: today() });
+  return favoritesResolved;
+}
 function favorites() {
-  if (!favoritesCache) favoritesCache = favoriteKeySet();
+  if (!favoritesCache) favoritesCache = resolvedFavorites().keys;
   return favoritesCache;
 }
 
@@ -672,6 +706,7 @@ export function renderCalendar({ keepScroll = false } = {}) {
   if (!VIEW_KEYS.has(state.view)) state.view = "week";
   const scrollY = keepScroll ? window.scrollY : null;
   favoritesCache = null; // ☆の状態は描くたびに読み直す（ほかのタブで変わっていてもよいように）
+  favoritesResolved = null;
   const container = elements.container;
   container.textContent = "";
   container.dataset.view = state.view;
@@ -783,6 +818,7 @@ export function initCalendarScreen(screenElements, screenOptions = {}) {
   unsubscribeFavorites?.();
   unsubscribeFavorites = onCalendarFavoritesChange(() => {
     favoritesCache = null;
+    favoritesResolved = null;
   });
   unsubscribe = onCalendarDataChange(() => {
     const first = !elements?.container?.querySelector(".cal-agenda, .cal-grid");

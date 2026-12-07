@@ -177,11 +177,14 @@ function runM4Tests() {
   initHomeCalendar(elements, { now: () => NOW, storage, autoRefresh: false, isHomeOnScreen: () => onScreen });
   assertEqual(elements.line.hidden, true, "M4 前提：控えが無いときは1行を出さない");
   // ホームを見ている間にデータを読み終えた
-  setCalendarSnapshotForTest(STALE);
+  // 【2026-12-08 v444 data-safety】古いデータ（STALE）では「次 ○/○」の1行を出さなくなった（その後の予定が抜けているため）。
+  // この M4（出し入れの時期）の確かめは、新しいデータ（12/7 1:00 取得）で行う
+  const FRESH = { ...STALE, state: "ready", fetchedAt: "2026-12-06T16:00:00.000Z", ageDays: 0 };
+  setCalendarSnapshotForTest(FRESH);
   assertEqual([elements.line.hidden, elements.sub.textContent, hasPendingHomeCalendarForTest()], [true, "週間・月間", true], "M4：ホームを見ている間は1行を出さず（下が約48px下がらない）、小さな字も途中で変えない");
   // ほかの画面へ行って戻った（main.js の onScreenChange("start") → refreshHomeCalendar）
   refreshHomeCalendar();
-  assertEqual([elements.line.hidden, elements.tag.textContent, elements.sub.textContent, hasPendingHomeCalendarForTest()], [false, "次 12/19（土）", "11/24時点", false], "M4：次にホームを開いたときに出す（「次 12/19（土）」・「11/24時点」）");
+  assertEqual([elements.line.hidden, elements.tag.textContent, elements.sub.textContent, hasPendingHomeCalendarForTest()], [false, "次 12/19（土）", "今週0件", false], "M4：次にホームを開いたときに出す（「次 12/19（土）」・「今週0件」）");
   // ホームが画面に出ていないときは、すぐに描き直してよい
   onScreen = false;
   setCalendarSnapshotForTest({ ...STALE, state: "ready", fetchedAt: "2026-12-07T00:00:00.000Z", ageDays: 0 });

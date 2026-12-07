@@ -135,7 +135,7 @@ export function answerCalendarQuestion(question, today) {
       status: "notFound",
       intent,
       text: "＝LOVEカレンダーのデータを読み込めていないため、予定は確認できません。",
-      details: ["予定は、＝LOVE 公式サイトの SCHEDULE で確かめてください。"],
+      details: ["予定が無いという意味ではありません。予定は、＝LOVE 公式サイトの SCHEDULE で確かめてください。"],
       evidence: [evidenceOf(snapshot)],
       links: [{ label: "公式サイトの SCHEDULE を開く", url: OFFICIAL_SCHEDULE_URL }],
     };
@@ -144,6 +144,8 @@ export function answerCalendarQuestion(question, today) {
   const { who, what } = subjectOf(question);
   // 【v442 fix-home M5】カレンダー・ホームと同じ言い方（「12月7日時点の予定です。その後に発表された予定は…」）
   const staleNote = snapshot.state === CALENDAR_STATE.STALE ? [staleScheduleText(snapshot.fetchedAt).long] : [];
+  // 【2026-12-08 v444 data-safety】毎日のデータを読めず、収録済みの土台で答えるとき：「予定が無い」と読ませない
+  if (snapshot.fallback) staleNote.unshift("最新の予定を取得できなかったため、収録済みの予定で答えています（予定が無いという意味ではありません）。");
   // 【v442】週間・月間一覧で開く（聞かれた期間に合わせる。js/qaScheduleLink.js）
   // 【v442 fix-home H1】答えた予定（found の event）を渡し、その予定が隠れない種類の絞り込みで開く
   const calendarLink = (date, shown = []) => ({ label: "カレンダーで見る", target: scheduleCalendarTarget({ date, range: question.mode === "range" ? question.range : null, category: question.kind ?? null, memberId: question.memberId ?? null, oshi: Boolean(question.oshi) && !question.oshiMissing, events: shown.map((item) => item.event) }) });

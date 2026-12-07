@@ -1,5 +1,7 @@
 // アプリの起点となるファイル。
 // 各モジュール（state.js, screens.js など）を import してつなぎ合わせていく。
+// 【2026-12-08 v444 data-safety】localStorage への書き込みの安全な入口（空き不足を1か所で捕まえて知らせる）。いちばん先に読む
+import { installStorageSafety } from "./storageSafety.js";
 
 import { SONGS } from "./data/songs.js";
 import { AUDIO_METADATA } from "./data/audioMetadata.js";
@@ -417,6 +419,12 @@ import { initPreviewBuildUi } from "./previewBuildUi.js";
 initPreviewBuildUi(PREVIEW_BUILD);
 // 【2026-12-05 v438 自動更新】管理者向け：自動更新の状況・確認待ちの一覧（バックアップ管理の画面の中の閉じた欄）
 import { initAutoUpdateStatusPanel } from "./autoUpdateStatusPanel.js";
+import { onCalendarFavoritesChange } from "./calendarFavorites.js";
+
+// 【v444 data-safety】保存の空き不足を1か所で捕まえる（失敗は今までどおり呼んだ側へ。知らせは同じ種類1回だけ・クイズを止めない）
+installStorageSafety();
+// 【v444 data-safety】気になる予定（☆）もバックアップ・引き継ぎに入れる：変わったら自動のクラウド保存を予約する（ほかの記録と同じ）
+onCalendarFavoritesChange(() => scheduleBackupSync());
 
 // センターお祝いポップアップのDOM要素参照と、「見た！」ボタンのイベント登録。
 // 下の「センターお祝いポップアップの表示判定」より前に用意しておく必要があるため、

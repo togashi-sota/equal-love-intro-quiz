@@ -9966,6 +9966,31 @@ body[data-screen="liveCallModePlayer"] .game-frame {
   }
 }
 
+/* 【2026-12-08 v444 data-safety】保存の空きが足りず保存できなかったときの短い知らせ（js/storageSafety.js）。
+   画面の上に出し、押しても下のボタンに届く（pointer-events: none。クイズの答えのボタンを邪魔しない）。9秒で消える */
+.storage-warning-toast {
+  position: fixed;
+  left: 50%;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  z-index: 10001;
+  transform: translateX(-50%);
+  width: min(460px, calc(100vw - 24px));
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(120, 60, 10, 0.95);
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.55;
+  text-align: left;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.storage-warning-toast[hidden] {
+  display: none;
+}
+
 /* ===== プレイリスト一覧画面 =====
    プレイヤー管理モーダルの.player-row系と見た目・構造をほぼ揃えているが、
    別画面（モーダルではない）である点と、「タップで詳細へ」という役割の違いがあるため、

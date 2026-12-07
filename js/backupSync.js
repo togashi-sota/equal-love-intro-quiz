@@ -57,6 +57,8 @@ import {
   setOwnerSecretInVault,
   commitOwnerSecret,
 } from "./playerProfile.js";
+import { CALENDAR_FAVORITES_KEY, mergeCalendarFavoriteTexts, notifyCalendarFavoritesChanged } from "./calendarFavorites.js";
+import { withStorageWarningsSuppressed } from "./storageSafety.js";
 import {
   generateOwnerSecret,
   detectUidChange,
@@ -115,6 +117,19 @@ const BACKUP_KEY_PREFIXES = [
   "titles.perfect.", // 旧バージョンの称号進捗（js/achievementProgress.jsが読み取り専用で保持）
 ];
 
+// 【2026-12-08 v444 data-safety】端末に1つだけのデータ（プレイヤーごとに分けていないキー）で、バックアップ・引き継ぎに入れるもの。
+// 論理名 → 端末のキー。集めるときは今のプレイヤーが誰でも端末のキーから読み、戻すときは端末のキーへ「足し合わせる」（上書きしない）。
+// ・calendarFavorites.v1：＝LOVEカレンダーの「気になる予定」（☆。js/calendarFavorites.js）
+// 古い版のアプリがこのバックアップを戻したとき：知らないキーとして「今のプレイヤーの接頭辞＋calendarFavorites.v1」に書く。
+//   いつものプレイヤー（接頭辞なし）なら☆のキーそのもの（同じ形 v1 なので読める。足し合わせではなく置き換え）、
+//   ほかのプレイヤーなら使われないキーが1つ増えるだけ（どちらも壊れない）。
+export const BACKUP_DEVICE_KEYS = Object.freeze({
+  "calendarFavorites.v1": CALENDAR_FAVORITES_KEY,
+});
+const DEVICE_KEY_MERGERS = Object.freeze({
+  "calendarFavorites.v1": (current, incoming) => mergeCalendarFavoriteTexts(current, incoming).text,
+});
+
 export function isBackupWorthyLogicalKey(logicalKey) {
   if (BACKUP_KEY_EXACT_NAMES.includes(logicalKey)) return true;
   return BACKUP_KEY_PREFIXES.some((prefix) => logicalKey.startsWith(prefix));
@@ -158,7 +173,24 @@ export function collectLocalBackupEntries() {
     if (value !== null) entries[logicalKey] = value;
   }
 
+  // 【v444】端末に1つだけのデータ（☆など）。中身が空（☆が0件）なら入れない（前と同じ中身＝余計な書き込みを増やさない）
+  for (const [logicalKey, storageKey] of Object.entries(BACKUP_DEVICE_KEYS)) {
+    const value = localStorage.getItem(storageKey);
+    if (value !== null && !isEmptyDeviceValue(logicalKey, value)) entries[logicalKey] = value;
+    else delete entries[logicalKey];
+  }
+
   return entries;
+}
+
+function isEmptyDeviceValue(logicalKey, value) {
+  if (logicalKey !== "calendarFavorites.v1") return false;
+  try {
+    const parsed = JSON.parse(value);
+    return !Array.isArray(parsed?.items) || parsed.items.length === 0;
+  } catch {
+    return true; // 壊れた中身は送らない（端末の値は消さない）
+  }
 }
 
 // 現在のローカルデータから、Firebaseへ送るバックアップの中身（payload）を組み立てる。
@@ -700,14 +732,22 @@ export function writeRestoredEntries(firebaseEntries, storage = localStorage) {
   const prefix = getPlayerKeyPrefix();
   const written = [];
   try {
-    for (const [firebaseKey, value] of Object.entries(firebaseEntries ?? {})) {
-      if (typeof value !== "string") continue;
-      const logicalKey = decodeKeyFromFirebase(firebaseKey);
-      const storageKey = `${LOCAL_STORAGE_PREFIX}${prefix}${logicalKey}`;
-      const before = storage.getItem(storageKey);
-      storage.setItem(storageKey, value);
-      written.push({ storageKey, before });
-    }
+    // 【v444 data-safety】空き不足の知らせ（js/storageSafety.js）は重ねない：失敗したら呼んだ側が詳しい案内を出す
+    withStorageWarningsSuppressed(() => {
+      for (const [firebaseKey, value] of Object.entries(firebaseEntries ?? {})) {
+        if (typeof value !== "string") continue;
+        const logicalKey = decodeKeyFromFirebase(firebaseKey);
+        // 【v444】端末に1つだけのデータ（☆）：今の端末の☆と足し合わせて、端末のキーへ（プレイヤーの接頭辞を付けない）
+        const deviceKey = BACKUP_DEVICE_KEYS[logicalKey];
+        const storageKey = deviceKey ?? `${LOCAL_STORAGE_PREFIX}${prefix}${logicalKey}`;
+        const before = storage.getItem(storageKey);
+        const next = deviceKey ? DEVICE_KEY_MERGERS[logicalKey](before, value) : value;
+        if (next === before) continue;
+        storage.setItem(storageKey, next);
+        written.push({ storageKey, before });
+      }
+    });
+    if (written.some(({ storageKey }) => storageKey === CALENDAR_FAVORITES_KEY)) notifyCalendarFavoritesChanged();
   } catch (error) {
     for (const { storageKey, before } of written.reverse()) {
       try {

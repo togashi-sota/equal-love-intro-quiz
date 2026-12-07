@@ -639,6 +639,7 @@ const APP_SHELL_FILES = [
   "./js/storageProbe.js", // 【v438 I-22】写真をこの端末に保存できる画面かを、保存に失敗したときだけ確かめる
   "./js/storageUsage.js", // 【v438】設定・データ管理の［この端末の保存容量］（開いたときだけ読む）
   "./js/storageUsagePanel.js",
+  "./js/storageSafety.js", // 【2026-12-08 v444 data-safety】localStorage の空き不足を1か所で捕まえて知らせる
   "./js/photoStudioZipBackup.js", // 【v438】動画も入るバックアップ（.zip。使うときだけ読む）
   "./js/backupRecord.js", // 【v442】バックアップを書き出した日時（種類ごと。設定の「バックアップ・機種変更」の欄）
   "./js/photoStudioAlbum.js",
@@ -750,6 +751,12 @@ async function youtubeDataNetworkFirst(request) {
     const response = await fetch(request, { cache: "no-store" });
     if (response.ok) await cache.put(request, response.clone());
     else if (response.status === 404) await cache.delete(request);
+    else {
+      // 【2026-12-08 v444 data-safety】公開側の一時的な失敗（503 など）のときは、箱に前に読めたものがあればそれを返す
+      // （前は 503 をそのまま返し、箱に 12/8 のデータがあるのに、アプリは 11/24 の土台に戻っていた。古さはアプリが fetchedAt から出す）
+      const cached = await cache.match(request);
+      if (cached) return cached;
+    }
     return response;
   } catch (error) {
     const cached = await cache.match(request);
@@ -775,6 +782,12 @@ async function officialNewsDataNetworkFirst(request) {
     const response = await fetch(request, { cache: "no-store" });
     if (response.ok) await cache.put(request, response.clone());
     else if (response.status === 404) await cache.delete(request);
+    else {
+      // 【2026-12-08 v444 data-safety】公開側の一時的な失敗（503 など）のときは、箱に前に読めたものがあればそれを返す
+      // （前は 503 をそのまま返し、箱に 12/8 のデータがあるのに、アプリは 11/24 の土台に戻っていた。古さはアプリが fetchedAt から出す）
+      const cached = await cache.match(request);
+      if (cached) return cached;
+    }
     return response;
   } catch (error) {
     const cached = await cache.match(request);
