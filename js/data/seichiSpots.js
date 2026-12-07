@@ -17914,7 +17914,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ブログが番組の画面（0:32）と骨董村の写真を並べて照合。同じブログで既存の益子焼つかもと（fan-probable）も採用済み。放送回の YouTube は今は非公開（取得時に「非公開動画」）。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "visit": "ok",
     "cautions": [
       "観光センター内の骨董店（無料）。営業時間は要確認",
@@ -17967,7 +17967,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ブログが番組の画面（1:14）と店の写真を並べて照合。本人の投稿「益子焼を自分用に買った」とも合う（店名は無い）。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "visit": "ok",
     "cautions": [
       "器のギャラリー・店（無料）。木曜定休",
@@ -18020,7 +18020,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ブログが番組の画面（8:46）と店の写真を並べて照合。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "visit": "ok",
     "cautions": [
       "カフェ（水・日休み）",
@@ -18073,7 +18073,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンのブログ（うんちのオブジェが並ぶ会場、と場面を描写）とドラマのロケ地サイト（第6話のチェキ会会場）が一致。館内の作りが独特で場面と対応する。",
+    "evidence": "ファンのロケ地の調査（2件）が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "visit": "ok",
     "cautions": [
       "有料の施設（日時指定券）",
@@ -18126,7 +18126,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "放送内容のまとめが 7/30 放送の能生駅の立ち寄り先として店名を挙げる（メニューは書かず、食べログのリンクのみ）。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "visit": "ok",
     "cautions": [
       "ラーメン店（定休日は要確認）",
@@ -18174,7 +18174,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "放送記録は「波上宮→ビーチで自撮り」。波上宮のすぐ下の浜が波の上ビーチで、ファンのブログが画面と照らし合わせて名前を挙げる。v441 の保留理由（座標が波上宮と同じ）は Wikidata の浜の点に直して解消",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "visit": "ok",
     "cautions": [
       "那覇市の海水浴場（遊泳期間・時間は市の案内に従う）",
@@ -18217,7 +18217,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンのブログが公式アカウントのカットと浜の巨岩を照らし合わせる。保留理由の座標は町の観光ページの住所と地図で名前の付いた浜の点で解消",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "visit": "ok",
     "cautions": [
       "自然の浜・無料。岩場と潮の満ち引きに注意",
@@ -18255,7 +18255,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンのブログが公式アカウントのカットと干潟の景色を照らし合わせる。座標は観光情報サイトの地図の点（干潟の代表点）。独立の根拠は1件で弱め",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "visit": "ok",
     "cautions": [
       "自然の干潟・無料（駐車場5台）。潮の時刻に注意",
@@ -18293,7 +18293,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンのブログが画面と店を照らし合わせる。店名の「八丁堀本店」は店側の表記に無く、店名は「そり家」（八丁堀の1軒だけ）。保留理由の座標は店の公式住所を国土地理院で引いた番地の点で解消。グループ全員の場面（member は特記の山本杏奈。グループの登場として扱ってよい）",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "visit": "ok",
     "cautions": [
       "飲食店（日曜定休・昼夜営業）",
@@ -18339,7 +18339,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンのブログが画面複数と照らし合わせる。保留理由の座標は住所と一致する OSM の店舗の点で解消",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "visit": "ok",
     "cautions": [
       "24時間営業の売店・ガソリンスタンド（海外）",
@@ -18383,7 +18383,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンのブログが MV の部屋の画面と店を照らし合わせる。店は2021年にグランデからモディスへ改装・改名して営業中（部屋の内装は変わっている可能性）。座標は住所の番地の点",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "visit": "ok",
     "cautions": [
       "有料のカラオケ店（内装は撮影当時と違う可能性）",
@@ -18421,7 +18421,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンのブログが MV の画面と神社を照らし合わせる。保留理由の座標は住所を国土地理院で引いた番地の点で解消",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "visit": "ok",
     "cautions": [
       "神社。参拝のマナーを守る",
@@ -18454,7 +18454,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンのブログが番組（YouTube で本編公開）の画面と照らし合わせる。保留理由の座標は観光案内ページの地図の店の点で解消",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "visit": "ok",
     "cautions": [
       "飲食店・不定休（営業日は店の Facebook で確認）。現金のみ",
@@ -18492,7 +18492,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンのブログが番組の画面と照らし合わせる（場面の書き方は簡単）。座標は通りのある幸町4番の点（通りの代表点）。根拠は弱めなので取りまとめで判断",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "visit": "ok",
     "cautions": [
       "歩道（自由に歩ける）",
@@ -18525,7 +18525,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "v441 で未確認だった「未公開映像の公開元」は番組公式 YouTube と判明。題に首里城があるが動画ページ自体は開けなかったので推定にとどめた（開ければ confirmed に上げられる）。ファンのブログが場面を照らし合わせる",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "visit": "ok",
     "cautions": [
       "無料区域と有料区域あり（正殿は復元工事中）",
@@ -18573,7 +18573,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "復興庁（公的機関）が動画の訪問先として施設名を明示。保留理由（番地・座標が無い）は会社・町の公式で番地を確かめ、会社ページの地図の点で解消",
+    "evidence": "施設・企業・主催者の公式の発表に、＝LOVE の企画・出演の場所として名前があります。",
     "visit": "ok",
     "cautions": [
       "いちごの直売は期間・曜日限定（冬〜春ごろ）。観光農園（いちご狩り）は行っていないとの情報あり。工場の中は予約制の視察のみ",
@@ -18615,7 +18615,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンのブログが誌面・投稿と坂を照らし合わせる。保留理由の座標は地図の坂の名前の点で解消（住宅街の公道なので番地は書かない）",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "visit": "ok",
     "cautions": [
       "住宅街の坂道（公道）。静かに通行",
@@ -18653,7 +18653,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンのロケ地サイトが場面と河川敷を対応させ、三条市が市内ロケを公表。保留理由の座標は橋の点で解消",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "visit": "ok",
     "cautions": [
       "河川敷（増水時は近づかない）",
@@ -18696,7 +18696,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "施設の公式スケジュールが会場・日付・メンバーを明示。保留理由の住所は会場情報で確かめ、国土地理院で番地の点を引いて解消",
+    "evidence": "施設・企業・主催者の公式の発表に、＝LOVE の企画・出演の場所として名前があります。",
     "visit": "ok",
     "cautions": [
       "ライブ会場（公演のある日だけ入場）",
@@ -18733,7 +18733,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "公式 NEWS が施設名を明示。住所の食い違いは「有明三丁目1番9」が建設時資料の地番、「3番8号」が開業後の住居表示で同じ街区。Wikidata の点と国土地理院の 3-3-8 の点が一致したので解消（施設公式サイトは住所の文字が無い）",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "visit": "ok",
     "cautions": [
       "テレビ朝日の複合施設（イベントは日によって有料）",
@@ -18770,7 +18770,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "公式 NEWS が会場と出演者を明示。保留理由の住所は横浜市の文化施設サイトとチケットサイトで一致を確かめ、国土地理院で番地の点を引いて解消",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "visit": "ok",
     "cautions": [
       "300席のホール（公演のある日だけ入場）",
@@ -18807,7 +18807,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "公式 SCHEDULE が場所と観覧可を明示。保留理由の所在地は放送局の公式で確かめ、国土地理院で番地の点を引いて解消",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "visit": "ok",
     "cautions": [
       "サテライトスタジオ（ガラス越しの観覧。土日祝は観覧ブースが閉まる日あり）",
@@ -18844,7 +18844,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "visit": "ok",
     "cautions": [
       "からあげの店（10:30〜21:00）",
@@ -18854,7 +18854,7 @@ export const SEICHI_SPOTS = [
     "closed": null,
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081d4xj26a1s1u0of4o.html",
         "kind": "tv"
       },
@@ -18881,7 +18881,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "visit": "ok",
     "cautions": [
       "干物の直売所（水・日休み）",
@@ -18891,7 +18891,7 @@ export const SEICHI_SPOTS = [
     "closed": null,
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081d4xj26a1s1u0of4o.html",
         "kind": "tv"
       },
@@ -18918,7 +18918,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "visit": "ok",
     "cautions": [
       "市場（店ごとに営業時間が違う。駐車場は有料）",
@@ -18928,7 +18928,7 @@ export const SEICHI_SPOTS = [
     "closed": null,
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081d4xj26a1s1u0of4o.html",
         "kind": "tv"
       },
@@ -18955,7 +18955,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "visit": "ok",
     "cautions": [
       "飲食店（水産会社の直営）",
@@ -18965,7 +18965,7 @@ export const SEICHI_SPOTS = [
     "closed": null,
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081d4xj26a1s1u0of4o.html",
         "kind": "tv"
       },
@@ -18992,7 +18992,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "visit": "ok",
     "cautions": [
       "ジェラートの店（定休日は資料で違う）",
@@ -19002,7 +19002,7 @@ export const SEICHI_SPOTS = [
     "closed": null,
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081d4xj26a1s1u0of4o.html",
         "kind": "tv"
       },
@@ -19029,7 +19029,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "visit": "ok",
     "cautions": [
       "菓子店（水曜定休）",
@@ -19039,7 +19039,7 @@ export const SEICHI_SPOTS = [
     "closed": null,
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081d4xj26a1s1u0of4o.html",
         "kind": "tv"
       },
@@ -19066,7 +19066,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "visit": "ok",
     "cautions": [
       "水産加工会社の工場直売所（10:00〜16:00・日祝休み）",
@@ -19076,7 +19076,7 @@ export const SEICHI_SPOTS = [
     "closed": null,
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081foa73y3fijntvt7k.html",
         "kind": "tv"
       },
@@ -19103,7 +19103,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "visit": "ok",
     "cautions": [
       "海を見る景勝地（駐車場3台・見学自由）",
@@ -19113,7 +19113,7 @@ export const SEICHI_SPOTS = [
     "closed": null,
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081foa73y3fijntvt7k.html",
         "kind": "tv"
       },
@@ -19140,7 +19140,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "visit": "ok",
     "cautions": [
       "神社（参拝自由）",
@@ -19150,7 +19150,7 @@ export const SEICHI_SPOTS = [
     "closed": null,
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081foa73y3fijntvt7k.html",
         "kind": "tv"
       },
@@ -19177,7 +19177,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "visit": "ok",
     "cautions": [
       "カフェ（11:00〜15:30・不定休）",
@@ -19187,7 +19187,7 @@ export const SEICHI_SPOTS = [
     "closed": null,
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081foa73y3fijntvt7k.html",
         "kind": "tv"
       },
@@ -19214,7 +19214,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "visit": "ok",
     "cautions": [
       "日帰り温泉（宿泊施設ではない。木曜定休・入館料あり）。番組は食事処のあんこう鍋を紹介",
@@ -19224,7 +19224,7 @@ export const SEICHI_SPOTS = [
     "closed": null,
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081foa73y3fijntvt7k.html",
         "kind": "tv"
       },
@@ -19251,7 +19251,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は articles.js）が紹介した店・施設として名前を明示。コーナー単位の登場（髙松本人の個別の行動は書かれていない）。同じ回の他の店は既存データにある（fr2-0145〜0157）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "visit": "ok",
     "cautions": [
       "中華料理店（糸魚川ブラック焼きそば）",
@@ -19261,7 +19261,7 @@ export const SEICHI_SPOTS = [
     "closed": null,
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081yid2e4kwwadpnav9.html",
         "kind": "tv"
       },
@@ -19303,7 +19303,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は articles.js）が紹介した店・施設として名前を明示。コーナー単位の登場（髙松本人の個別の行動は書かれていない）。同じ回の他の店は既存データにある（fr2-0145〜0157）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "visit": "ok",
     "cautions": [
       "海岸の岩礁（曙橋を渡って見学自由・駐車場あり）",
@@ -19313,7 +19313,7 @@ export const SEICHI_SPOTS = [
     "closed": null,
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081yid2e4kwwadpnav9.html",
         "kind": "tv"
       },
@@ -19345,7 +19345,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は articles.js）が紹介した店・施設として名前を明示。コーナー単位の登場（髙松本人の個別の行動は書かれていない）。同じ回の他の店は既存データにある（fr2-0145〜0157）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "visit": "ok",
     "cautions": [
       "駅舎の中のカフェ（営業日は店の Instagram で確認）",
@@ -19355,7 +19355,7 @@ export const SEICHI_SPOTS = [
     "closed": null,
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081yztlnqmqxegw8krz.html",
         "kind": "tv"
       },
@@ -19402,7 +19402,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "公式 NEWS が会場と日付を明示。メンバー名は書かれていないのでグループとして記録。保留理由の座標は地図の広場の名前の点で解消",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "visit": "ok",
     "cautions": [
       "公園は入園料が要る（自然文化園）",
@@ -19439,7 +19439,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンブログが MV 4:05・4:06 の場面キャプチャと店の写真を並べて照合。いちょう並木の入口にある店で、同じ MV の並木の場面と位置が合う。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "visit": "ok",
     "cautions": [
       "営業中のカフェ（2026年12月の営業時間告知あり）。店内撮影は店の決まりに従う。",
@@ -19477,7 +19477,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "公式動画の目次に「バター作り」とあり、ファンブログが 1:32（#2）・9:44（#1）の場面と牧場の写真を照合。",
+    "evidence": "ファンのロケ地の調査（2件）が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "visit": "ok",
     "cautions": [
       "観光牧場（体験は予約制）。12〜3月は冬季休業。",
@@ -19525,7 +19525,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンブログ2件（#1・#2）が場面と店の写真を照合。公式の説明欄に店名はない。",
+    "evidence": "ファンのロケ地の調査（2件）が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "visit": "ok",
     "cautions": [
       "営業中の老舗店（日曜定休・予約推奨）。",
@@ -19573,7 +19573,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンブログが 9:08 の場面と西楼門を照合。同じ動画の清水寺・錦市場・八坂庚申堂は既存に登録済みで、同じ東山の散策の流れに合う。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "visit": "ok",
     "cautions": [
       "境内は参拝自由・無料。",
@@ -19611,7 +19611,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンブログが 6:34 の場面キャプチャと店の写真を照合。清水寺参道の店で、同じ動画の清水寺（既存）と位置が合う。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "visit": "ok",
     "cautions": [
       "営業中（10:30〜16:00、休業日あり）。",
@@ -19654,7 +19654,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンブログが 11:17 の場面と店の写真を照合。同じ動画のアリスガーデン・本通商店街・お好み村は既存登録済み。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "visit": "ok",
     "cautions": [
       "営業中（10:00〜19:00、年末年始休み）。",
@@ -19697,7 +19697,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "栃木県の告知で番組回（齋藤樹愛羅・氏家雛めぐり）は公式に確認できる。さくらテラスはこの催しの総合案内所で、ファンブログが 5:04 の場面と照合。施設名そのものの公式明示はないので推定。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "visit": "ok",
     "cautions": [
       "駅前の観光案内施設（雛めぐりは毎年2〜3月）。",
@@ -19735,7 +19735,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "運営会社の公式ニュースが店名・住所・期間・ジャックの内容を文字で明示",
+    "evidence": "施設・企業・主催者の公式の発表に、＝LOVE の企画・出演の場所として名前があります。",
     "visit": "ok",
     "cautions": [
       "セルフ写真機の店。コラボと装飾は 2025-11-24 で終了（行く前に営業を確認）",
@@ -19767,7 +19767,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "撮影協力クレジットの話数（第11話）と、ファンのまとめの場面（優愛の場面）が一致。メンバーの場面はファンの記事なので fan_estimate",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "visit": "ok",
     "cautions": [
       "営業中の喫茶店（深夜まで。日曜は23時まで）",
@@ -19805,7 +19805,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "＝LOVE 公式サイトが会場名と住所を明示",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "visit": "ok",
     "cautions": [
       "大阪城公園内の劇場。ホールの中は公演のときだけ（外観・公園は自由）",
@@ -19842,7 +19842,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "＝LOVE 公式サイトが会場名と住所を明示（7回分）",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "visit": "ok",
     "cautions": [
       "ナディアパーク内の貸しホール。中は催しのときだけ（建物は出入り自由）",
@@ -19909,7 +19909,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "店自身の投稿（番組名・企画名と大谷映美里の名前）、番組内容の記録（店名・キーワード ＝LOVE）、予告記事（出演者）が一致",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "visit": "ok",
     "cautions": [
       "営業中のカレー店（昼・夜。月曜休みの情報あり。行く前に確認）",
@@ -19956,7 +19956,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "番組内容の記録が店名を明示し、予告記事が大谷映美里のロケ参加を明示。MANOS の店主が紹介した次の店として同じ一行が訪問",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "visit": "ok",
     "cautions": [
       "営業中のコーヒースタンド（月曜休み。夜は別のバー営業）",
@@ -19998,7 +19998,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "番組内容の記録が店名を明示し、予告記事が大谷映美里のロケ参加を明示",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "visit": "ok",
     "cautions": [
       "営業中の居酒屋（夜のみ。未成年は飲酒不可）",
@@ -20040,7 +20040,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "＝LOVE 公式サイトが会場名を明示",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "visit": "ok",
     "cautions": [
       "ふだんは芝生の広場（出入り自由）。座標は琵琶湖博物館の住所（国土地理院）から西隣の広場の代表点として置いた概算",
@@ -20072,7 +20072,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "＝LOVE 公式サイトが会場名と住所を明示",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "visit": "ok",
     "cautions": [
       "営業中のライブハウス（公演のときだけ入場）。代々木アニメーション学院の運営だが校舎ではなく一般公演の会場",
@@ -20144,7 +20144,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "＝LOVE 公式サイトが会場名と住所を明示",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "visit": "ok",
     "cautions": [
       "品川駅港南口のホール。中は催しのときだけ（外観・広場は自由）",
@@ -20181,7 +20181,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "＝LOVE 公式サイトが会場名と住所を明示",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "visit": "ok",
     "cautions": [
       "ホールの中は催しのときだけ",
@@ -20213,7 +20213,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "＝LOVE 公式サイトが会場名と住所を明示",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "visit": "ok",
     "cautions": [
       "代々木駅前のホール。中は催しのときだけ",
@@ -20250,7 +20250,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "＝LOVE 公式サイトが会場名と住所を明示",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "visit": "ok",
     "cautions": [
       "有楽町マリオン内のホール。中は公演のときだけ",

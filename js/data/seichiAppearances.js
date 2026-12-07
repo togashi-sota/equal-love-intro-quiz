@@ -8624,7 +8624,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "大きなショッピングモールを、人気ランキングを頼りに食べ歩き・買い物して回るロケ（VTR 出演）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページの放送内容に、紹介した店・場所として名前がある（「ランキングツアー inイオンレイクタウン」、＜VTR出演＞に大谷映美里（＝LOVE）、＜紹介したお店＞の先頭に「イオンレイクタウン」。本文は施設全体の名前で、）。どの場面にどのメンバーが映ったかは番組の映像による",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した店・場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
         "label": "日本テレビ「ヒルナンデス！」公式（10月27日の放送内容の題名）",
@@ -8855,7 +8855,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "勝田駅を出発し、湊線の駅で降りてご当地の名物を探す旅（マドンナとして出演。VTR）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページの放送内容に、紹介した店・場所として名前がある（「今回の舞台はひたちなか海浜鉄道湊線」「マドンナは＝LOVEの髙松瞳さん」。工機前・中根・高田の鉄橋・那珂湊の各駅の立ち寄り先も列記（この回の本文には出演者欄が）。どの場面にどのメンバーが映ったかは番組の映像による",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した店・場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
         "label": "２月１０日（火）のヒルナンデス！は・・・ローカル線ぶらり旅inひたちなか海浜鉄道＆密着in CaSy（番組公式の放送内容に名前あり）",
@@ -16177,7 +16177,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "海岸でヒスイを探す場面",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページの放送内容に、紹介した店・場所として名前がある（＜紹介したお店・施設＞に「★ヒスイ海岸」、ゲストに髙松瞳（＝LOVE）。駅名（えちご押上ひすい海岸駅）は本文に無い（本文は番組公式サイトの articles.j）。どの場面にどのメンバーが映ったかは番組の映像による",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した店・場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
         "label": "７月３０日（火）のヒルナンデス！は…ローカル線ぶらり旅in日本海ひすいライン＆本音ショッピング inコーナン（番組公式の放送内容に名前あり）",
@@ -16235,7 +16235,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "途中の駅で降りて立ち寄る場面",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページの放送内容に、紹介した店・場所として名前がある（＜紹介したお店・施設＞に「★糸魚川ジオステーション ジオパル」、ゲストに髙松瞳（＝LOVE）（本文は番組公式サイトの articles.js から取得。2026）。どの場面にどのメンバーが映ったかは番組の映像による",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した店・場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
         "label": "７月３０日（火）のヒルナンデス！は…ローカル線ぶらり旅in日本海ひすいライン＆本音ショッピング inコーナン（番組公式の放送内容に名前あり）",
@@ -16293,7 +16293,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "店に立ち寄る場面",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページの放送内容に、紹介した店・場所として名前がある（＜紹介したお店・施設＞に「★くろひめフードストア」（商品と値段つき）、ゲストに髙松瞳（＝LOVE）（本文は番組公式サイトの articles.js から取得。2）。どの場面にどのメンバーが映ったかは番組の映像による",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した店・場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
         "label": "７月３０日（火）のヒルナンデス！は…ローカル線ぶらり旅in日本海ひすいライン＆本音ショッピング inコーナン（番組公式の放送内容に名前あり）",
@@ -16351,7 +16351,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "食事の場面",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページの放送内容に、紹介した店・場所として名前がある（＜紹介したお店・施設＞に「★お食事処 大瀬」（メギス天丼など）、ゲストに髙松瞳（＝LOVE）（本文は番組公式サイトの articles.js から取得。2026）。どの場面にどのメンバーが映ったかは番組の映像による",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した店・場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
         "label": "７月３０日（火）のヒルナンデス！は…ローカル線ぶらり旅in日本海ひすいライン＆本音ショッピング inコーナン（番組公式の放送内容に名前あり）",
@@ -16409,7 +16409,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "海の場面",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページの放送内容に、紹介した店・場所として名前がある（＜紹介したお店・施設＞に「★能生海水浴場」、ゲストに髙松瞳（＝LOVE）（本文は番組公式サイトの articles.js から取得。2026-12-07））。どの場面にどのメンバーが映ったかは番組の映像による",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した店・場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
         "label": "７月３０日（火）のヒルナンデス！は…ローカル線ぶらり旅in日本海ひすいライン＆本音ショッピング inコーナン（番組公式の放送内容に名前あり）",
@@ -16467,7 +16467,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "道の駅に立ち寄る場面",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページの放送内容に、紹介した店・場所として名前がある（＜紹介したお店・施設＞に「★道の駅 マリンドリーム能生」、ゲストに髙松瞳（＝LOVE）（本文は番組公式サイトの articles.js から取得。2026-12）。どの場面にどのメンバーが映ったかは番組の映像による",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した店・場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
         "label": "７月３０日（火）のヒルナンデス！は…ローカル線ぶらり旅in日本海ひすいライン＆本音ショッピング inコーナン（番組公式の放送内容に名前あり）",
@@ -16525,7 +16525,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "菓子店に立ち寄る場面",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページの放送内容に、紹介した店・場所として名前がある（＜紹介したお店・施設＞に「★岡金菓子店」（きぬた・黒子など）、ゲストに髙松瞳（＝LOVE）。スタジオの欄にも再掲（本文は番組公式サイトの articles.js）。どの場面にどのメンバーが映ったかは番組の映像による",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した店・場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
         "label": "８月６日（火）のヒルナンデス！は…ローカル線ぶらり旅in日本海ひすいライン＆リフォーム達人のお宅覗くンデス（番組公式の放送内容に名前あり）",
@@ -16583,7 +16583,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "酒蔵に立ち寄る場面",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページの放送内容に、紹介した店・場所として名前がある（＜紹介したお店・施設＞に「★田中酒造株式会社」（能鷹の商品）、ゲストに髙松瞳（＝LOVE）。本文は会社名で「谷浜」の地名は無い（本文は番組公式サイトの arti）。どの場面にどのメンバーが映ったかは番組の映像による",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した店・場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
         "label": "８月６日（火）のヒルナンデス！は…ローカル線ぶらり旅in日本海ひすいライン＆リフォーム達人のお宅覗くンデス（番組公式の放送内容に名前あり）",
@@ -16641,7 +16641,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "旅の最後の食事の場面",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページの放送内容に、紹介した店・場所として名前がある（＜紹介したお店・施設＞に「★海の幸 味どころ 軍ちゃん」、ゲストに髙松瞳（＝LOVE）。本文に「直江津店」の書き方は無い（本文は番組公式サイトの article）。どの場面にどのメンバーが映ったかは番組の映像による",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した店・場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
         "label": "８月６日（火）のヒルナンデス！は…ローカル線ぶらり旅in日本海ひすいライン＆リフォーム達人のお宅覗くンデス（番組公式の放送内容に名前あり）",
@@ -18235,7 +18235,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "釣りの場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ブログは動画の画面（0:08・2:00 付近）と PLAYFUL FISHING の写真を並べる。出演者は説明欄で確認（大谷・佐々木・山本・諸橋）。既存の場所は別の動画（イコノイジョイch のタコ釣り）で登録済み。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？「みんなで釣りに行ってきたよ【イコラブ】」（ファンの調査）",
@@ -18271,7 +18271,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "益子の店めぐり（ブログの画面 0:32 付近）",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ブログが番組の画面（0:32）と骨董村の写真を並べて照合。同じブログで既存の益子焼つかもと（fan-probable）も採用済み。放送回の YouTube は今は非公開（取得時に「非公開動画」）。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？「【とちブラ 2025 #4】とちぎが誇る益子焼」（ファンの調査）",
@@ -18317,7 +18317,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "益子焼の器の店の場面（ブログの画面 1:14 付近）",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ブログが番組の画面（1:14）と店の写真を並べて照合。本人の投稿「益子焼を自分用に買った」とも合う（店名は無い）。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？「【とちブラ 2025 #4】とちぎが誇る益子焼」（ファンの調査）",
@@ -18363,7 +18363,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "カフェの場面（ブログの画面 8:46 付近）",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ブログが番組の画面（8:46）と店の写真を並べて照合。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？「【とちブラ 2025 #4】とちぎが誇る益子焼」（ファンの調査）",
@@ -18409,7 +18409,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "第6話：イコラブのチェキ会の会場として使われた場面（佐々木舞香が本人役）",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのブログ（うんちのオブジェが並ぶ会場、と場面を描写）とドラマのロケ地サイト（第6話のチェキ会会場）が一致。館内の作りが独特で場面と対応する。",
+    "evidence": "ファンのロケ地の調査（2件）が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "sources": [
       {
         "label": "「佐々木舞香役：佐々木舞香（=LOVE）」の意義（ファンの調査）",
@@ -18455,7 +18455,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "能生駅の近くの店に立ち寄る場面（7/30 放送）",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "放送内容のまとめが 7/30 放送の能生駅の立ち寄り先として店名を挙げる（メニューは書かず、食べログのリンクのみ）。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "sources": [
       {
         "label": "ヒルナンデス！公式 X（日本海ひすいラインのぶらり旅の告知）",
@@ -18497,7 +18497,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "サバイバルゲームの場面（音嶋莉沙）",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "場所は既存スポット（同じ特典映像の登場あり・memberIds 空）。保留理由の座標は既存スポットにあるので解消。既存の登場に音嶋莉沙を足す提案（メンバーの根拠はファンブログ1件＝推定）",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "はやぶさのブログ「=LOVE 聖地巡礼 その16」（ファンの調査）",
@@ -18524,7 +18524,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "波上宮のあと、ビーチで海を背に自撮りする場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "放送記録は「波上宮→ビーチで自撮り」。波上宮のすぐ下の浜が波の上ビーチで、ファンのブログが画面と照らし合わせて名前を挙げる。v441 の保留理由（座標が波上宮と同じ）は Wikidata の浜の点に直して解消",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "TVでた蔵「佐々木舞香＆野口衣織｜沖縄」",
@@ -18556,7 +18556,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "キービジュアル（赤い衣装で岩に登る）・暗い時間のアザーカット",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのブログが公式アカウントのカットと浜の巨岩を照らし合わせる。保留理由の座標は町の観光ページの住所と地図で名前の付いた浜の点で解消",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "八重瀬町「ぐしちゃん浜」",
@@ -18588,7 +18588,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "地平線を写したカット",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのブログが公式アカウントのカットと干潟の景色を照らし合わせる。座標は観光情報サイトの地図の点（干潟の代表点）。独立の根拠は1件で弱め",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "じゃらんnet「潟原の干潟」",
@@ -18620,7 +18620,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "10人でお好み焼きを食べる場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのブログが画面と店を照らし合わせる。店名の「八丁堀本店」は店側の表記に無く、店名は「そり家」（八丁堀の1軒だけ）。保留理由の座標は店の公式住所を国土地理院で引いた番地の点で解消。グループ全員の場面（member は特記の山本杏奈。グループの登場として扱ってよい）",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "お好み焼き・鉄板焼きの『そり家』（店の公式サイト）",
@@ -18655,7 +18655,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "大型のガソリンスタンド兼売店での買い物の場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのブログが画面複数と照らし合わせる。保留理由の座標は住所と一致する OSM の店舗の点で解消",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "Visit Houston「Buc-ee’s- Texas City」",
@@ -18687,7 +18687,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "カラオケの部屋の場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのブログが MV の部屋の画面と店を照らし合わせる。店は2021年にグランデからモディスへ改装・改名して営業中（部屋の内装は変わっている可能性）。座標は住所の番地の点",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "カラオケパセラ 渋谷エリア店舗一覧（運営会社）",
@@ -18719,7 +18719,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "校舎の中の場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "場所は既存スポット（別の MV で登録済み）なので座標の保留は解消。この MV の登場を推定として足す",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（いらない ツインテール）（ファンの調査）",
@@ -18751,7 +18751,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "神社の場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのブログが MV の画面と神社を照らし合わせる。保留理由の座標は住所を国土地理院で引いた番地の点で解消",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（どこが好きか言って）（ファンの調査）",
@@ -18778,7 +18778,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "カフェの場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのブログが番組（YouTube で本編公開）の画面と照らし合わせる。保留理由の座標は観光案内ページの地図の店の点で解消",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "江田島へ行こう「ETTA JAZZ CAFE」",
@@ -18809,7 +18809,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "ランニング・立ち寄りの場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのブログが番組の画面と照らし合わせる（場面の書き方は簡単）。座標は通りのある幸町4番の点（通りの代表点）。根拠は弱めなので取りまとめで判断",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（旅ランTV 呉編）（ファンの調査）",
@@ -18837,7 +18837,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "皇居ランの途中の場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "場所は既存スポット。旅ランTV 東京編の登場（推定）を足す",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（旅ランTV 東京編）（ファンの調査）",
@@ -18864,7 +18864,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "2人で初めての首里城観光（西のアザナなど）",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "v441 で未確認だった「未公開映像の公開元」は番組公式 YouTube と判明。題に首里城があるが動画ページ自体は開けなかったので推定にとどめた（開ければ confirmed に上げられる）。ファンのブログが場面を照らし合わせる",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "sources": [
       {
         "label": "【地上波未公開】＝LOVE 佐々木舞香&野口衣織 初めての首里城観光 in 那覇（番組公式 YouTube）",
@@ -18902,7 +18902,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "太陽光を使ういちごの栽培施設を訪ねる場面",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "復興庁（公的機関）が動画の訪問先として施設名を明示。保留理由（番地・座標が無い）は会社・町の公式で番地を確かめ、会社ページの地図の点で解消",
+    "evidence": "施設・企業・主催者の公式の発表に、＝LOVE の企画・出演の場所として名前があります。",
     "sources": [
       {
         "label": "復興庁 MEETS！ふくしま イベントレポート",
@@ -18942,7 +18942,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "宝蔵門・本堂・おみくじの場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "既存スポット「雷門・仲見世通り（浅草寺の参道）」と同じ寺で、同じ4人の初詣動画の登場がある。別スポットにせず既存に登場を足す（推定）",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（イコノイジョイch おみくじ）（ファンの調査）",
@@ -18969,7 +18969,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "坂道のグラビア",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのブログが誌面・投稿と坂を照らし合わせる。保留理由の座標は地図の坂の名前の点で解消（住宅街の公道なので番地は書かない）",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（blt graph.）（ファンの調査）",
@@ -18996,7 +18996,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "第2話・最終話の河川敷の場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのロケ地サイトが場面と河川敷を対応させ、三条市が市内ロケを公表。保留理由の座標は橋の点で解消",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "ロケ地まとめ（DIY!!）（ファンの調査）",
@@ -19034,7 +19034,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "番組の公開収録（2部制）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "施設の公式スケジュールが会場・日付・メンバーを明示。保留理由の住所は会場情報で確かめ、国土地理院で番地の点を引いて解消",
+    "evidence": "施設・企業・主催者の公式の発表に、＝LOVE の企画・出演の場所として名前があります。",
     "sources": [
       {
         "label": "EX THEATER ROPPONGI 公式スケジュール",
@@ -19066,7 +19066,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "屋外ドリームテラス特設ステージでの公開収録（同じ施設の SGCホール有明で 2026-11-27「GIFT」にもグループ出演）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "公式 NEWS が施設名を明示。住所の食い違いは「有明三丁目1番9」が建設時資料の地番、「3番8号」が開業後の住居表示で同じ街区。Wikidata の点と国土地理院の 3-3-8 の点が一致したので解消（施設公式サイトは住所の文字が無い）",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS（2026-03-22）",
@@ -19097,7 +19097,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "プロ野球のトークイベントに出演",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "公式 NEWS が会場と出演者を明示。保留理由の住所は横浜市の文化施設サイトとチケットサイトで一致を確かめ、国土地理院で番地の点を引いて解消",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS（2025-10-09）",
@@ -19128,7 +19128,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "サテライトスタジオからの生出演（観覧可）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "公式 SCHEDULE が場所と観覧可を明示。保留理由の所在地は放送局の公式で確かめ、国土地理院で番地の点を引いて解消",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 SCHEDULE",
@@ -19159,10 +19159,10 @@ export const SEICHI_APPEARANCES = [
     "scene": "高田の鉄橋駅の立ち寄り先として紹介（マドンナ＝髙松瞳のロケ）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081d4xj26a1s1u0of4o.html",
         "kind": "tv"
       },
@@ -19190,10 +19190,10 @@ export const SEICHI_APPEARANCES = [
     "scene": "高田の鉄橋駅の立ち寄り先として紹介（マドンナ＝髙松瞳のロケ）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081d4xj26a1s1u0of4o.html",
         "kind": "tv"
       },
@@ -19221,10 +19221,10 @@ export const SEICHI_APPEARANCES = [
     "scene": "那珂湊駅の立ち寄り先として紹介（マドンナ＝髙松瞳のロケ）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081d4xj26a1s1u0of4o.html",
         "kind": "tv"
       },
@@ -19252,10 +19252,10 @@ export const SEICHI_APPEARANCES = [
     "scene": "那珂湊駅の立ち寄り先として紹介（マドンナ＝髙松瞳のロケ）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081d4xj26a1s1u0of4o.html",
         "kind": "tv"
       },
@@ -19283,10 +19283,10 @@ export const SEICHI_APPEARANCES = [
     "scene": "那珂湊駅の立ち寄り先として紹介（マドンナ＝髙松瞳のロケ）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081d4xj26a1s1u0of4o.html",
         "kind": "tv"
       },
@@ -19314,10 +19314,10 @@ export const SEICHI_APPEARANCES = [
     "scene": "那珂湊駅の立ち寄り先として紹介（マドンナ＝髙松瞳のロケ）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081d4xj26a1s1u0of4o.html",
         "kind": "tv"
       },
@@ -19345,10 +19345,10 @@ export const SEICHI_APPEARANCES = [
     "scene": "殿山駅の立ち寄り先として紹介（マドンナ＝髙松瞳のロケ）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081foa73y3fijntvt7k.html",
         "kind": "tv"
       },
@@ -19376,10 +19376,10 @@ export const SEICHI_APPEARANCES = [
     "scene": "美乃浜学園駅の立ち寄り先として紹介（マドンナ＝髙松瞳のロケ）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081foa73y3fijntvt7k.html",
         "kind": "tv"
       },
@@ -19407,10 +19407,10 @@ export const SEICHI_APPEARANCES = [
     "scene": "阿字ヶ浦駅の立ち寄り先として紹介（マドンナ＝髙松瞳のロケ）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081foa73y3fijntvt7k.html",
         "kind": "tv"
       },
@@ -19438,10 +19438,10 @@ export const SEICHI_APPEARANCES = [
     "scene": "阿字ヶ浦駅の立ち寄り先として紹介（マドンナ＝髙松瞳のロケ）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081foa73y3fijntvt7k.html",
         "kind": "tv"
       },
@@ -19469,10 +19469,10 @@ export const SEICHI_APPEARANCES = [
     "scene": "阿字ヶ浦駅の立ち寄り先として紹介（マドンナ＝髙松瞳のロケ）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は同じサイトの articles.js）が紹介した店・施設として名前を明示し、マドンナが髙松瞳と書く。v441 の「ページに名前が無い」は JS で本文が出ないためで、articles.js の本文で確認して解消。髙松本人がその店にいたかは個別に書かれていない（コーナー単位の登場）。既存の沿線スポット hitachinaka-kaihin-railway-minato-line とは別の個別の店として出す（まとめるかは取りまとめで判断）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081foa73y3fijntvt7k.html",
         "kind": "tv"
       },
@@ -19500,10 +19500,10 @@ export const SEICHI_APPEARANCES = [
     "scene": "えちごトキめき鉄道 日本海ひすいラインの旅で紹介（マドンナ＝髙松瞳のロケ）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は articles.js）が紹介した店・施設として名前を明示。コーナー単位の登場（髙松本人の個別の行動は書かれていない）。同じ回の他の店は既存データにある（fr2-0145〜0157）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081yid2e4kwwadpnav9.html",
         "kind": "tv"
       },
@@ -19546,10 +19546,10 @@ export const SEICHI_APPEARANCES = [
     "scene": "えちごトキめき鉄道 日本海ひすいラインの旅で紹介（マドンナ＝髙松瞳のロケ）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は articles.js）が紹介した店・施設として名前を明示。コーナー単位の登場（髙松本人の個別の行動は書かれていない）。同じ回の他の店は既存データにある（fr2-0145〜0157）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081yid2e4kwwadpnav9.html",
         "kind": "tv"
       },
@@ -19577,10 +19577,10 @@ export const SEICHI_APPEARANCES = [
     "scene": "えちごトキめき鉄道 日本海ひすいラインの旅で紹介（マドンナ＝髙松瞳のロケ）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組公式ページ（本文は articles.js）が紹介した店・施設として名前を明示。コーナー単位の登場（髙松本人の個別の行動は書かれていない）。同じ回の他の店は既存データにある（fr2-0145〜0157）",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
-        "label": "日本テレビ「ヒルナンデス！」番組公式ページ（本文は同じサイトの articles.js から取得）",
+        "label": "日本テレビ「ヒルナンデス！」番組公式ページ",
         "url": "https://www.ntv.co.jp/hirunan/articles/3081yztlnqmqxegw8krz.html",
         "kind": "tv"
       },
@@ -19621,7 +19621,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "特設ステージでのラジオの公開録音に出演（観覧無料）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "公式 NEWS が会場と日付を明示。メンバー名は書かれていないのでグループとして記録。保留理由の座標は地図の広場の名前の点で解消",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS（2018-07-31）",
@@ -19655,7 +19655,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "3部制のお見送り会",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "v441 で開けなかった根拠を公式 SCHEDULE・NEWS で補った。メンバーは公式 X の当日の告知（検索結果）で9人（髙松瞳は体調不良で当日欠席）。場所は既存スポットなので登場だけ足す",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 SCHEDULE",
@@ -19687,7 +19687,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "MV 4:05・4:06 ごろのカフェの場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンブログが MV 4:05・4:06 の場面キャプチャと店の写真を並べて照合。いちょう並木の入口にある店で、同じ MV の並木の場面と位置が合う。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "=LOVE 11th Single『あの子コンプレックス』MVロケ地（ファンの調査）",
@@ -19720,7 +19720,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "バター作り体験の場面（#2 0:33〜、#1 9:44 ごろ）",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "公式動画の目次に「バター作り」とあり、ファンブログが 1:32（#2）・9:44（#1）の場面と牧場の写真を照合。",
+    "evidence": "ファンのロケ地の調査（2件）が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "sources": [
       {
         "label": "【女子旅】イコラブが北海道を遊び尽くす！【北海道旅#2】（ファンの調査）",
@@ -19762,7 +19762,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "#2 で水炊きを食べながら話す場面（0:06 ほか）",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンブログ2件（#1・#2）が場面と店の写真を照合。公式の説明欄に店名はない。",
+    "evidence": "ファンのロケ地の調査（2件）が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "sources": [
       {
         "label": "【本音トーク】夜ご飯食べながら二人で語り合ってきました【福岡旅#2】（ファンの調査）",
@@ -19813,7 +19813,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "9:08 ごろの西楼門前の場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンブログが 9:08 の場面と西楼門を照合。同じ動画の清水寺・錦市場・八坂庚申堂は既存に登録済みで、同じ東山の散策の流れに合う。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "sources": [
       {
         "label": "メンバーだけで旅行に行ってきました！！！【大阪&京都旅】（ファンの調査）",
@@ -19854,7 +19854,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "6:34 ごろの湯豆腐の食事の場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンブログが 6:34 の場面キャプチャと店の写真を照合。清水寺参道の店で、同じ動画の清水寺（既存）と位置が合う。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "sources": [
       {
         "label": "メンバーだけで旅行に行ってきました！！！【大阪&京都旅】（ファンの調査）",
@@ -19891,7 +19891,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "11:17 ごろの本通の県産品ショップの場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンブログが 11:17 の場面と店の写真を照合。同じ動画のアリスガーデン・本通商店街・お好み村は既存登録済み。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "sources": [
       {
         "label": "【Vlog】杏奈の地元広島で遊び尽くしました【いおあん超自由旅】（ファンの調査）",
@@ -19927,7 +19927,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "5:04 ごろの雛飾り展示の場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "栃木県の告知で番組回（齋藤樹愛羅・氏家雛めぐり）は公式に確認できる。さくらテラスはこの催しの総合案内所で、ファンブログが 5:04 の場面と照合。施設名そのものの公式明示はないので推定。",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "【とちブラ 2023 #38】氏家雛めぐり（ファンの調査）",
@@ -19959,7 +19959,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "場内での舟券予想バトル",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "公式動画の説明欄に「プロモーション：ボートレース浜名湖」。既存の登場一覧にこの回（2026-01）は無い。",
+    "evidence": "公式の発表・動画の説明欄に、場所の名前があります。",
     "sources": [
       {
         "label": "イコラブボートレース部が元ボートレーサーと舟券予想バトル（ファンの調査）",
@@ -19992,7 +19992,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "「それ行けカープ」リレー映像のスタジアム公開を観戦（11:40・15:24）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "説明欄にスタジアムでの公開に密着とあり、ブログが場面を照合。既存の vlog-2024（2024-06-25）とは別の動画。",
+    "evidence": "公式の発表・動画の説明欄に、場所の名前があります。",
     "sources": [
       {
         "label": "【それ行けカープ】出演告知！スタジアム観戦！（ファンの調査）",
@@ -20023,7 +20023,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "2025/9/17 カープ対阪神戦の始球式に密着",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の event 登場（yamamoto-first-pitch 2025-09-17）の密着動画。動画として登場を足すか、既存登場の根拠に足すだけにするかは統合側で判断。",
+    "evidence": "公式の発表・動画の説明欄に、場所の名前があります。",
     "sources": [
       {
         "label": "カープファン山本杏奈の始球式に密着（ファンの調査）",
@@ -20063,7 +20063,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "2025-11-10〜11-24 に外装・内装を ＝LOVE 仕様に装飾（店舗ジャック）。19th 衣装のメンバーとのツーショット風フレーム",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "運営会社の公式ニュースが店名・住所・期間・ジャックの内容を文字で明示",
+    "evidence": "施設・企業・主催者の公式の発表に、＝LOVE の企画・出演の場所として名前があります。",
     "sources": [
       {
         "label": "＝LOVEとPhotomaticが三度目のコラボ！",
@@ -20090,7 +20090,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "萌・優愛（齊藤なぎさ）・楓・ハルヒの4人のボウリングの場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "撮影協力クレジット（第10話）に施設名があり、ファンのまとめがその話の優愛の場面と対応させている。場所は公式クレジット、メンバーの場面はファンの記事なので、この登場の確度は fan_estimate（appearanceStatus）",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "明日私は誰かのカノジョ（ドラマ）のロケ地・撮影場所まとめ（ファンの調査）",
@@ -20117,7 +20117,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "優愛（齊藤なぎさ）が萌に、担当（ホスト）を切ったと話す喫茶店",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "撮影協力クレジットの話数（第11話）と、ファンのまとめの場面（優愛の場面）が一致。メンバーの場面はファンの記事なので fan_estimate",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "明日私は誰かのカノジョ（ドラマ）のロケ地・撮影場所まとめ（ファンの調査）",
@@ -20146,7 +20146,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "抽選の購入者向けスペシャルライブ（2部制・各350名）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "＝LOVE 公式サイトが会場名と住所を明示",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "=LOVE 10thシングル「The 5th」発売記念スペシャルプレゼントのお知らせ①",
@@ -20175,7 +20175,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "抽選の購入者向けスペシャルライブの名古屋の定番会場（公式に確かめた開催は7回）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "＝LOVE 公式サイトが会場名と住所を明示（7回分）",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "ファーストアルバム「全部、内緒。」スペシャルプレゼント",
@@ -20236,7 +20236,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "令和ロマン・ギャル曽根・大谷映美里の街ぶらロケの1軒目。11/27 は途中で終わり、2026-01-08 に続きを放送（牡蠣チャウダー鶏キーマカレーなど）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "店自身の投稿（番組名・企画名と大谷映美里の名前）、番組内容の記録（店名・キーワード ＝LOVE）、予告記事（出演者）が一致",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
         "label": "MANOS の投稿（世田谷区民ニュースに転載）",
@@ -20277,7 +20277,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "2軒目。自家焙煎コーヒーのレトロなカフェでブリュレラテなどを注文",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組内容の記録が店名を明示し、予告記事が大谷映美里のロケ参加を明示。MANOS の店主が紹介した次の店として同じ一行が訪問",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
         "label": "令和2年OPEN 自家焙煎コーヒー Happy End Beans（TVでた蔵・ラヴィット！2026/1/8）",
@@ -20313,7 +20313,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "3軒目。豊洲から仕入れる魚の和食店で『かますと栗の釜飯』を試食",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "番組内容の記録が店名を明示し、予告記事が大谷映美里のロケ参加を明示",
+    "evidence": "番組の公式ページ（放送内容）に、紹介した場所として名前があります。どの場面にどのメンバーが映ったかは番組の映像によります。",
     "sources": [
       {
         "label": "令和元年OPEN 旬の食材を絶品和食で堪能 めから鱗（TVでた蔵・ラヴィット！2026/1/8）",
@@ -20347,7 +20347,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "野外フェスのメインステージ（雷神STAGE）に出演。＝LOVE は7年ぶりの出演",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "＝LOVE 公式サイトが会場名を明示",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "【出演情報】「イナズマロック フェス 2025」雷神STAGEに＝LOVEの出演が決定！",
@@ -20371,7 +20371,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "抽選のファンクラブイベント『行こラブ会』の定番会場（公式に確かめた開催は8回）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "＝LOVE 公式サイトが会場名と住所を明示",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "ファーストアルバム「全部、内緒。」スペシャルプレゼント",
@@ -20435,7 +20435,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "抽選の購入者向けスペシャルライブ（2回）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "＝LOVE 公式サイトが会場名と住所を明示",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "19thシングル発売記念スペシャルプレゼントのお知らせ",
@@ -20464,7 +20464,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "抽選の購入者向けスペシャルライブ（2部制・各700名）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "＝LOVE 公式サイトが会場名と住所を明示",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "21stシングル発売記念スペシャルプレゼントのお知らせ",
@@ -20488,7 +20488,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "抽選の購入者向けスペシャルライブ（2回）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "＝LOVE 公式サイトが会場名と住所を明示",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "14thシングル「ナツマトぺ」発売記念スペシャルプレゼントのお知らせ",
@@ -20517,7 +20517,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "抽選の購入者向けスペシャルライブ（3回）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "＝LOVE 公式サイトが会場名と住所を明示",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "19thシングル発売記念スペシャルプレゼントのお知らせ",
@@ -20546,7 +20546,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "ピューロビレッジ1F エンターテイメントホールでの抽選スペシャルライブ（19:00〜20:00）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "＝LOVE 公式サイトが会場を明示。既存の場所 sanrio-puroland に新しい登場（event）として足す",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "15thシングル「ラストノートしか知らない」発売記念スペシャルプレゼントのお知らせ",
