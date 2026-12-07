@@ -970,7 +970,7 @@ function filterBanner({ where = "list" } = {}) {
     "div",
     { class: "seichi-filter-banner", role: "status", dataset: { filterBanner: where } },
     h("p", { class: "seichi-filter-banner-count" }, h("span", { class: "seichi-filter-banner-label", text: "絞り込み中" }), h("b", { text: `${results.length}` }), ` / ${total}か所`),
-    labels.length ? h("p", { class: "seichi-filter-banner-conditions" }, labels.map((label) => h("span", { class: "seichi-filter-chip", text: label }))) : null,
+    labels.length ? h("p", { class: "seichi-filter-banner-conditions" }, labels.map((label) => h("span", { class: "seichi-filter-chip", text: noBreakOr(label) }))) : null,
     h("button", {
       class: "seichi-button seichi-button--small seichi-button--ghost seichi-filter-clear",
       type: "button",
@@ -988,6 +988,11 @@ function filterBanner({ where = "list" } = {}) {
       },
     }),
   );
+}
+
+// 【v444 filters】「または」の途中（また｜は）で折れないように、字の間に折らない印（U+2060）を入れる（見た目の字は同じ）
+function noBreakOr(label) {
+  return String(label).replace(/ または /g, " ま⁠た⁠は ");
 }
 
 function resetFilters({ render = true } = {}) {
@@ -2883,7 +2888,7 @@ function nearMapBanner(list) {
     "div",
     { class: "seichi-filter-banner is-near", role: "status", dataset: { filterBanner: "map-near" }, id: "seichi-map-near-banner" },
     h("p", { class: "seichi-filter-banner-count" }, h("b", { text: `${list.items.length}か所` }), `　近くの聖地の一覧と同じ場所（${base.kind === "here" ? "現在地" : base.label}から近い順）`),
-    labels.length ? h("p", { class: "seichi-filter-banner-conditions" }, labels.map((label) => h("span", { class: "seichi-filter-chip", text: label }))) : null,
+    labels.length ? h("p", { class: "seichi-filter-banner-conditions" }, labels.map((label) => h("span", { class: "seichi-filter-chip", text: noBreakOr(label) }))) : null,
     h("button", {
       class: "seichi-text-button seichi-map-show-all",
       type: "button",

@@ -335,9 +335,9 @@ async function runSnsPlatformTests() {
     main.querySelector('#seichi-section-chips [data-section="sns"]').click();
     await waitForElement(main, "#seichi-sns-platform-chips");
     const chips = [...main.querySelectorAll("#seichi-sns-platform-chips [data-sns-platform]")];
-    assertEqual(chips.map((chip) => chip.textContent), SEICHI_SNS_PLATFORM_FILTERS.map((platform) => `${SEICHI_SNS_PLATFORM_FILTER_LABELS[platform]}（${counts[platform]}）`), "チップの字は「名前（件数）」のまま");
+    assertEqual(chips.map((chip) => chip.textContent), platforms.map((platform) => `${SEICHI_SNS_PLATFORM_FILTER_LABELS[platform]}（${counts[platform]}）`), "チップの字は「名前（件数）」のまま（【v444】［すべての SNS］は無くした）");
     assertEqual(chips.every((chip) => chip.querySelector(".seichi-sns-platform-name") && chip.querySelector(".seichi-sns-platform-count")), true, "名前と件数は別の要素（狭い画面で件数だけ次の行へ折る）");
-    assertEqual(main.querySelectorAll("#seichi-results .seichi-badge--sns").length, 0, "［すべての SNS］では「○○ の投稿」の札を出さない");
+    assertEqual(main.querySelectorAll("#seichi-results .seichi-badge--sns").length, 0, "SNS を選んでいないときは「○○ の投稿」の札を出さない");
     main.querySelector('#seichi-sns-platform-chips [data-sns-platform="instagram"]').click();
     await waitForElement(main, '#seichi-sns-platform-chips [data-sns-platform="instagram"][aria-pressed="true"]');
     const cards = [...main.querySelectorAll("#seichi-results .seichi-card")];

@@ -161,16 +161,21 @@ async function runScreenTests() {
     await waitFor(() => main.querySelector("#seichi-sns-platform-chips"));
     const chips = [...main.querySelectorAll("#seichi-sns-platform-chips [data-sns-platform]")];
     // 【v442 tiktok-sns】TikTok を足した（最後に［TikTok］）
-    assertEqual(chips.map((chip) => chip.dataset.snsPlatform), ["all", "instagram", "x", "tiktok"], "本人SNS・訪問地：［すべての SNS］［Instagram］［X］［TikTok］");
-    assertEqual(chips[0].getAttribute("aria-pressed"), "true", "初めは［すべての SNS］");
-    chips[1].click();
+    // 【v444 filters】複数選択にしたので［すべての SNS］は無くした（何も選ばない＝本人SNS・訪問地の全体）
+    assertEqual(chips.map((chip) => chip.dataset.snsPlatform), ["instagram", "x", "tiktok"], "本人SNS・訪問地：［Instagram］［X］［TikTok］");
+    assertEqual(chips.every((chip) => chip.getAttribute("aria-pressed") === "false"), true, "初めはどれも選ばない");
+    chips[0].click();
     await waitFor(() => main.querySelector('#seichi-sns-platform-chips [data-sns-platform="instagram"][aria-pressed="true"]'));
     const counts = snsPlatformCounts(INDEX, { section: "sns" });
     assertEqual(main.querySelector('#seichi-sns-platform-chips [data-sns-platform="instagram"]')?.textContent, `Instagram（${counts.instagram}）`, "チップに件数");
     assertEqual(main.querySelector('#seichi-section-chips [data-section="sns"]')?.getAttribute("aria-pressed"), "true", "Instagram を選んでも区分（本人SNS・訪問地）は選んだまま");
+    // 【v444 filters】区分は複数選べる：ライブを足しても SNS のチップは残る。本人SNS・訪問地を外すと消える
     main.querySelector('#seichi-section-chips [data-section="live"]')?.click();
+    await waitFor(() => main.querySelector('#seichi-section-chips [data-section="live"][aria-pressed="true"]'));
+    assertEqual(Boolean(main.querySelector("#seichi-sns-platform-chips")), true, "ほかの区分を足しても SNS の種類のチップは残る");
+    main.querySelector('#seichi-section-chips [data-section="sns"]')?.click();
     await waitFor(() => !main.querySelector("#seichi-sns-platform-chips"));
-    assertEqual(main.querySelector("#seichi-sns-platform-chips"), null, "ほかの区分に変えたら SNS の種類のチップは消える");
+    assertEqual(main.querySelector("#seichi-sns-platform-chips"), null, "本人SNS・訪問地を外したら SNS の種類のチップは消える");
 
     // 詳細：Instagram と X のリンク（新しいタブ・noopener）
     openSpot("houston-city"); // 【v441】昭和記念公園の Instagram を外したので、ヒューストン（大場花菜 Instagram）で
