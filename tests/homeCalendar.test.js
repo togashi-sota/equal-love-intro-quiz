@@ -227,6 +227,7 @@ function runScreenTests() {
   kind.dispatchEvent(new Event("change"));
   assertEqual([container.querySelectorAll(".cal-item").length, Boolean(container.querySelector(".cal-filter-reset"))], [5, true], "画面：テレビだけ（5件）・［すべての予定に戻す］が出る");
   container.querySelector('.cal-view-button[data-view="list"]').click();
+  assertEqual([container.querySelectorAll(".cal-month-picker select").length, container.querySelector(".cal-month")?.selectedOptions[0]?.textContent], [1, "2026年12月"], "U-07：年月は「2026年12月」の1つの選択");
   assertEqual([getCalendarScreenStateForTest().kind, getCalendarScreenStateForTest().anchor.slice(0, 7), container.querySelector(".cal-kind-select").value], ["tv", "2026-12", "tv"], "画面：月間一覧へ切り替えても、絞り込みと期間（12月）はそのまま");
   assertEqual(container.querySelectorAll(".cal-agenda-day.is-empty").length <= 1, true, "画面：月間一覧は予定のある日だけ（今日は印の行）");
   container.querySelector('.cal-view-button[data-view="grid"]').click();
@@ -317,7 +318,7 @@ async function runHomeHtmlTests() {
   assertEqual(homeJs.includes('dataset.kind === "start" && typeof callbacks.openDataManagement === "function") callbacks.openDataManagement();'), true, "U-06：「まず音源・歌詞を取り込もう」は、押したらデータを入れる画面を直接開く（1回で）");
   assertEqual(homeJs.includes('"next-live": { type: "nextLive" }') && mainJs.includes('openNextLive: (liveId) => openLiveHubFrom("start", { view: "history", liveId })'), true, "U-09：［次のライブ］はその公演の所を直接開く");
   assertEqual(/@media \(min-width: 460px\)[\s\S]*?\.home-tact \{[\s\S]*?white-space: nowrap;/.test(infoCss), true, "U-11：広い画面で［ランキング］を2行にしない");
-  assertEqual(calCss.includes(".cal-month-picker .cal-month {") && calCss.includes("min-width: 3.6em;"), true, "U-07：月の選択の数字が切れない幅");
+  assertEqual(calCss.includes(".cal-month-picker .cal-month {") && calCss.includes("min-width: 7.4em;"), true, "U-07：年月の選択の数字が切れない幅");
   for (const id of ["home-intro-start-button", "home-intro-best", "home-intro-count-label"]) assertEqual(Boolean(doc.getElementById(id)), true, `ホーム：ゲームの部品（${id}）はそのまま`);
 }
 

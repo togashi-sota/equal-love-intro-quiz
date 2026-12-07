@@ -1130,24 +1130,23 @@
   color: #5d4f58;
 }
 
-/* 【2026-12-07 v442・ux-review3 U-07】年・月の選択が縮んで「12」が「1:」と切れないように（WebKit）。数字の幅を必ず取る */
-.cal-month-picker .cal-year {
-  flex: none;
-  min-width: 5.2em;
-}
-
+/* 【2026-12-07 v442・ux-review3 U-07】年月の選択は「2026年12月」の1つ。縮んで数字が切れないよう、文字の幅を必ず取る（WebKit） */
 .cal-month-picker .cal-month {
   flex: none;
   width: auto;
-  min-width: 3.6em;
+  min-width: 7.4em;
+  text-align: center;
 }
 
+/* 320px：種類とメンバーの選択は1段に1つ（「すべての…」と切れないように） */
 @media (max-width: 359px) {
-  .cal-month-picker .cal-year {
-    min-width: 4.2em;
+  .cal-filter-row {
+    grid-template-columns: minmax(0, 1fr);
   }
+}
 
-  .cal-month-picker .cal-month {
-    min-width: 2.8em;
-  }
+/* 画像のダイアログの［閉じる］を「閉じ／る」と折らない */
+.cal-image-close {
+  flex: none;
+  white-space: nowrap;
 }

@@ -168,34 +168,21 @@ function renderPeriodNav(coverage) {
   const picker = el("div", "cal-month-picker");
   const { year, month } = parseMonthKey(monthKey);
   const lastYear = Math.max(Number((coverage?.to ?? monthKey).slice(0, 4)), Number(todayText.slice(0, 4)) + 1);
-  const yearSelect = el("select", "cal-select cal-year");
-  yearSelect.setAttribute("aria-label", "年");
-  for (let value = Number(VIEW_EARLIEST_MONTH.slice(0, 4)); value <= lastYear; value += 1) {
-    const option = el("option", null, String(value));
-    option.value = String(value);
-    option.selected = value === year;
-    yearSelect.appendChild(option);
-  }
+  // 【2026-12-07 v442・ux-review3 U-07】年と月の2つの選択をやめ、「2026年12月」の1つの選択に（狭い画面・WebKit で数字が「1:」と切れない）
   const monthSelect = el("select", "cal-select cal-month");
-  monthSelect.setAttribute("aria-label", "月");
-  for (let value = 1; value <= 12; value += 1) {
-    const option = el("option", null, String(value));
-    option.value = String(value);
-    option.selected = value === month;
-    monthSelect.appendChild(option);
+  monthSelect.setAttribute("aria-label", "年と月を選ぶ");
+  for (let value = Number(VIEW_EARLIEST_MONTH.slice(0, 4)); value <= lastYear; value += 1) {
+    for (let m = 1; m <= 12; m += 1) {
+      const key = `${value}-${String(m).padStart(2, "0")}`;
+      if (key < VIEW_EARLIEST_MONTH) continue;
+      const option = el("option", null, `${value}年${m}月`);
+      option.value = key;
+      option.selected = value === year && m === month;
+      monthSelect.appendChild(option);
+    }
   }
-  const jump = () => {
-    let key = `${yearSelect.value}-${String(monthSelect.value).padStart(2, "0")}`;
-    if (key < VIEW_EARLIEST_MONTH) key = VIEW_EARLIEST_MONTH;
-    setMonth(key);
-  };
-  yearSelect.addEventListener("change", jump);
-  monthSelect.addEventListener("change", jump);
-  const yearLabel = el("label");
-  yearLabel.append(yearSelect, el("span", null, "年"));
-  const monthLabel = el("label");
-  monthLabel.append(monthSelect, el("span", null, "月"));
-  picker.append(yearLabel, monthLabel);
+  monthSelect.addEventListener("change", () => setMonth(monthSelect.value));
+  picker.append(monthSelect);
   const next = button("cal-nav-arrow", "›", () => moveMonth(1));
   next.setAttribute("aria-label", "次の月");
   const back = button("cal-today-button", "今月", () => {
