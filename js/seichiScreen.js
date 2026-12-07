@@ -97,6 +97,7 @@ import {
   buildAreaCounts,
   NEAR_DISTANCE_CHOICES_KM,
   snsPlatformCounts,
+  recreatePostUrlOf,
 } from "./seichiModel.js";
 // 【v437 海外】海外の場所（国内と同じ画面に入る。CONTRACTS D）：所在地の言い方・広い範囲の情報・地図の範囲
 import { isOverseasSpot, spotPlaceText, spotAreaName, wideAreaText, overseasViewBounds, countryOf, SEICHI_WORLD_VIEW, SEICHI_COUNTRIES, SEICHI_PLACE_LEVEL_LABELS } from "./seichiOverseas.js";
@@ -4195,7 +4196,7 @@ function snsPlatformChips() {
 
 // 【第3段階】この場面を再現する（公式の動画・元の投稿がある場面だけ）。押すと写真の画面の「再現の流れ」
 function recreateButton(item) {
-  if (!youtubeVideoIdOf(item.url) && !item.post?.url) return null;
+  if (!youtubeVideoIdOf(item.url) && !recreatePostUrlOf(item)) return null; // 【v442】TikTok の投稿（公演のお礼など）だけでは出さない
   // 【v437 仕上げ】訪問をおすすめしない場所（学校など）では、その場所での撮影を促さない（公式の動画のリンクは上に残る）。
   // 国・地域・都市・島までしか分からない場所も、同じ場面を撮る位置を案内できないので出さない
   if (!canRecreateAtSpot(ui.index.byId.get(item.spotId)?.spot)) return null;

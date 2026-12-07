@@ -729,6 +729,14 @@ export function canRecreateAtSpot(spot) {
   return Boolean(spot) && !isNoVisitSpot(spot) && !isWideAreaSpot(spot);
 }
 
+// 【v442 tiktok-sns】「場面を再現する」の参考にする投稿の URL。TikTok の投稿（公演・出演のお礼の短い動画。舞台裏・会場の中が多い）は、
+//   訪れた人が同じ場面を撮れる案内ではないので使わない（詳細の［TikTok の投稿を見る］のリンクは出る）。それ以外は今までどおり post の URL
+export function recreatePostUrlOf(appearance) {
+  const post = appearance?.post;
+  if (!post?.url || post.platform === "tiktok") return null;
+  return post.url;
+}
+
 export function buildSceneList(index) {
   const scenes = [];
   index.entries.forEach((entry) => {
@@ -736,7 +744,7 @@ export function buildSceneList(index) {
     if (!canRecreateAtSpot(entry.spot)) return;
     entry.appearances.forEach((appearance) => {
       const videoId = youtubeVideoIdOf(appearance.url);
-      const postUrl = appearance.post?.url ?? null;
+      const postUrl = recreatePostUrlOf(appearance); // 【v442】TikTok の投稿は場面の参考にしない
       if (!videoId && !postUrl) return;
       scenes.push({
         key: `${entry.id}|${appearance.appearanceId}`,

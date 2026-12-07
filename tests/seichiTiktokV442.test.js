@@ -11,7 +11,7 @@ import { MEMBER_PROFILES } from "../js/data/memberProfiles.js";
 import { LIVE_EVENTS } from "../js/data/liveHistory.js";
 import { GROUP_INFO } from "../js/data/groupInfo.js";
 import { postsOfAppearance, SEICHI_SNS_PLATFORM_FILTERS, SEICHI_SNS_PLATFORM_FILTER_LABELS, validateSeichiData } from "../js/seichiSchema.js";
-import { buildSeichiIndex, filterSeichiEntries, snsPlatformCounts, entryHasSnsPlatform, describeSeichiFilters, sanitizeSeichiFilters } from "../js/seichiModel.js";
+import { buildSeichiIndex, filterSeichiEntries, snsPlatformCounts, entryHasSnsPlatform, describeSeichiFilters, sanitizeSeichiFilters, buildSceneList, recreatePostUrlOf } from "../js/seichiModel.js";
 import { openSeichi, openSpot } from "../js/seichiScreen.js";
 import { setupSeichiScreenForTest } from "./seichiUx4.test.js";
 import { assertEqual } from "./test-utils.js";
@@ -104,6 +104,12 @@ function runFilterTests() {
   assertEqual(oba.includes("saitama-city-hall"), true, "メンバー（大場花菜）＋TikTok で観光大使の委嘱式の場所");
   assertEqual(describeSeichiFilters({ section: "sns", snsPlatform: "tiktok" }), ["本人SNS・訪問地", "TikTok の投稿"], "絞り込みの帯の言葉");
   assertEqual(sanitizeSeichiFilters({ section: "sns", snsPlatform: "tiktok" }).snsPlatform, "all", "保存された値からは戻さない（開き直したら、すべての SNS）");
+  // 「場面を再現する」：TikTok の投稿（公演・出演のお礼）だけの登場は、場面の一覧・［この場面を再現する］の根拠にしない
+  const tiktokOnly = SEICHI_APPEARANCES.filter((item) => item.post?.platform === "tiktok");
+  assertEqual([tiktokOnly.length > 0, tiktokOnly.every((item) => recreatePostUrlOf(item) === null)], [true, true], "TikTok の投稿は再現の参考の URL にしない");
+  const sceneKeys = new Set(buildSceneList(INDEX).map((scene) => scene.appearance.appearanceId));
+  assertEqual(tiktokOnly.filter((item) => sceneKeys.has(item.appearanceId) && !/youtube\.com|youtu\.be/.test(item.url ?? "")).map((item) => item.appearanceId), [], "TikTok の投稿を付けた公演は「場面を再現する」の一覧に増えない");
+  assertEqual(recreatePostUrlOf(SEICHI_APPEARANCES.find((item) => item.appearanceId === "space-center-houston--oba-x-2024")), "https://x.com/hana_oba/status/1824065716905271417", "X・Instagram の投稿は今までどおり再現の参考になる");
   for (const word of ["TikTok", "ティックトック"]) {
     const found = filterSeichiEntries(INDEX, { query: word });
     assertEqual([found.length > 0, found.every((entry) => entry.platforms.has("tiktok"))], [true, true], `聖地の検索「${word}」で TikTok の投稿の場所`);
@@ -141,6 +147,8 @@ async function runScreenTests() {
       [2, true, true, true],
       "詳細に［TikTok の投稿を見る（1）（2）］（公演1日目・2日目。新しいタブ・noopener）",
     );
+    const tourCard = spotBox.querySelector('[data-appearance-id="fujiq-highland-conifer-forest--8th-tour"]');
+    assertEqual([Boolean(tourCard), tourCard?.querySelector(".seichi-recreate-button") ?? null], [true, null], "公演のお礼の TikTok だけでは［この場面を再現する］を出さない");
     openSpot("saitama-city-hall");
     await waitFor(() => spotBox.querySelector('.seichi-post-link[data-post-platform="tiktok"]'));
     assertEqual(spotBox.querySelector('.seichi-post-link[data-post-platform="tiktok"]')?.textContent.startsWith("TikTok の投稿を見る"), true, "1件だけなら番号なしの［TikTok の投稿を見る］");
