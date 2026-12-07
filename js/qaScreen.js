@@ -14,6 +14,9 @@ import { buildQaAnswerView, splitLeadAsides, isQaCautionText, buildQaReportText 
 import { attachQaVoiceInput } from "./qaVoiceInput.js";
 import { qaActionToTarget, QA_MAX_ACTIONS } from "./qaActions.js";
 import { readQaDeviceContext } from "./qaDeviceContext.js";
+// 【2026-12-08 v444】答えのあとの関連する質問（答えられることを確かめたものだけ）
+import { nextQuestionsFor, verifyNextQuestions } from "./qaNextQuestions.js";
+import { MEMBERS } from "./data/members.js";
 
 export const QA_TITLE = "質問AI";
 // 【2026-12-03】マイク入力を足したので、「外に送らない」のが何か（答えを作ること・質問の文）と、声の扱いは別に説明することを書く
@@ -41,7 +44,7 @@ let callbacks = {};
 let built = false;
 let voice = null; // マイク入力（js/qaVoiceInput.js）
 const parts = {};
-const state = { question: "", answer: null, category: QA_SUGGESTION_CATEGORIES[0].id, conversation: createQaConversation() };
+const state = { question: "", answer: null, category: QA_SUGGESTION_CATEGORIES[0].id, conversation: createQaConversation(), pendingNext: null, nextPromise: Promise.resolve(), personal: [] };
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -283,6 +286,10 @@ function renderAnswer() {
   // 【2026-12-03】「の」を外して比べる（「野口衣織がセンターの曲は？」のあとに「センター曲は？」を出さない）
   const asked = answer.question.normalize("NFKC").replace(/の/g, "");
   const followUps = answer.status === QA_STATUS.ANSWER && subjectKind ? (QA_FOLLOW_UP_SUGGESTIONS[subjectKind] ?? []).filter((question) => question !== answer.question && !asked.includes(question.replace(/[はって？?]+$/, "").replace(/の/g, ""))) : [];
+  // 【v444】関連する質問（答えの種類ごとの決まりで候補を作り、実際に答えられたものだけ）。答えを先に出してから、あとで入れる（速さを落とさない）
+  const nextHost = el("div", "qa-next-host");
+  card.appendChild(nextHost);
+  scheduleNextQuestions(answer, nextHost, { exclude: [...followUps, ...(answer.nextQuestions ?? [])] });
   if (followUps.length) {
     const row = el("div", "qa-followups is-continue");
     row.appendChild(el("span", "qa-followups-label", `続けて聞く：${state.conversation.subject?.name ?? ""}について`));
@@ -314,6 +321,45 @@ function renderAnswer() {
   }
   area.appendChild(card);
   renderTopic();
+}
+
+// 【v444】関連する質問を、答えを出したあとで作って入れる。会話の例（dialogs）の続きの質問は先頭に置く（答えられると確かめたときだけ）。
+// 関連する質問を出したときは、話題の決まった「続けて聞く：〇〇について」は隠す（合わせて画面をボタンだらけにしない）
+function scheduleNextQuestions(answer, host, { exclude = [] } = {}) {
+  const pending = state.pendingNext;
+  state.pendingNext = null;
+  if (answer.status !== QA_STATUS.ANSWER) {
+    state.nextPromise = Promise.resolve();
+    return;
+  }
+  const conversation = state.conversation;
+  state.nextPromise = new Promise((resolve) => {
+    setTimeout(() => {
+      try {
+        if (state.answer !== answer) return;
+        const options = { device: readQaDeviceContext() };
+        const first = pending ? verifyNextQuestions([pending], conversation, { ...options, asked: answer.question, max: 1 }) : [];
+        const rest = nextQuestionsFor(answer, conversation, options).filter((question) => !first.includes(question) && !exclude.includes(question));
+        const list = [...first, ...rest].slice(0, 3);
+        if (!list.length) return;
+        const row = el("div", "qa-followups is-continue is-related");
+        row.appendChild(el("span", "qa-followups-label", first.length ? "続けて聞く（会話の例）" : "続けて聞く"));
+        list.forEach((question, index) => {
+          const button = el("button", `qa-next${index === 0 && first.length ? " is-suggested" : ""}`, question);
+          button.type = "button";
+          button.addEventListener("click", () => ask(question));
+          row.appendChild(button);
+        });
+        host.replaceChildren(row);
+        const statics = host.parentElement?.querySelector(".qa-followups.is-continue:not(.is-related)");
+        if (statics) statics.hidden = true;
+      } catch (error) {
+        // 関連する質問を作れなくても、答えはそのまま
+      } finally {
+        resolve();
+      }
+    }, 0);
+  });
 }
 
 // 【R22】「この回答を報告用にコピー」：押したときだけ、質問・答え・読み取った条件の短い文をクリップボードに入れる（送信・保存はしない）
@@ -400,13 +446,31 @@ function renderSuggestions() {
   });
   const category = QA_SUGGESTION_CATEGORIES.find((entry) => entry.id === state.category);
   parts.suggestList.replaceChildren();
-  category.questions.forEach((question) => {
+  // 【v444】おすすめのタブ：この端末の推しメン・今週の予定に合わせた例（答えられると確かめたものだけ）を先に。合わせて4つまで
+  const personal = category.id === "recommend" ? state.personal : [];
+  const base = category.questions.filter((question) => !personal.some((entry) => entry.replaces === question || entry.question === question));
+  const questions = [...personal.map((entry) => entry.question), ...base].slice(0, category.id === "recommend" ? 4 : category.questions.length);
+  questions.forEach((question) => {
+    const tag = personal.find((entry) => entry.question === question)?.tag ?? null;
     const button = el("button", "qa-suggest", question);
     button.type = "button";
+    if (tag) button.prepend(el("span", "qa-suggest-tag", tag));
     button.addEventListener("click", () => ask(question));
     parts.suggestList.appendChild(button);
   });
-  parts.suggestNote.textContent = category.needs === "youtube"
+  (category.dialogs ?? []).forEach((dialog) => {
+    const button = el("button", "qa-suggest is-dialog");
+    button.type = "button";
+    button.append(el("span", "qa-suggest-q", dialog.q), el("span", "qa-suggest-then", `→ ${dialog.then}`));
+    button.addEventListener("click", () => {
+      state.pendingNext = dialog.then;
+      ask(dialog.q);
+    });
+    parts.suggestList.appendChild(button);
+  });
+  parts.suggestNote.textContent = category.dialogs?.length
+    ? "押すと最初の質問に答え、続けて聞く質問を答えの下に出します。"
+    : category.needs === "youtube"
     ? "YouTube 出演のデータを読み込めたときに答えます。"
     : category.needs === "news"
       ? "最新情報（公式 NEWS）を読み込めたときに答えます。読み込めないときは、そう答えます。"
@@ -536,11 +600,40 @@ function build() {
   renderSuggestions();
 }
 
+// 【v444】おすすめの中の「あなた向け」の例：推しメン（この端末に登録されたとき）・今週の予定（収録されているとき）。
+// 作った質問で実際に答えてみて、答えが出たものだけを出す（新しい会話で試すので、今の会話は変えない）
+export function buildPersonalSuggestions(device = readQaDeviceContext()) {
+  const out = [];
+  const oshiId = device?.mostOshiMemberId ?? (device?.oshiMemberIds?.length === 1 ? device.oshiMemberIds[0] : null);
+  const oshi = oshiId ? MEMBERS.find((member) => member.id === oshiId && member.status === "active") : null;
+  const tries = [{ question: "今週のイコラブの予定は？", tag: "今週", replaces: null }];
+  if (oshi) {
+    tries.push({ question: `${oshi.name}がセンターの曲を発売順に教えて`, tag: "推し", replaces: "衣織がセンターの曲を発売順に教えて" });
+    tries.push({ question: `今月の${oshi.name}の予定は？`, tag: "推し", replaces: null });
+  }
+  for (const entry of tries) {
+    if (out.length >= 2) break;
+    if (verifyNextQuestions([entry.question], createQaConversation(), { device, max: 1 }).length) out.push(entry);
+  }
+  return out;
+}
+function refreshPersonalSuggestions() {
+  try {
+    state.personal = buildPersonalSuggestions();
+  } catch (error) {
+    state.personal = [];
+  }
+  if (built) renderSuggestions();
+}
+
 // 画面を開く。options.question：その質問で答える
 export function openQaScreen(options = {}) {
   if (!container) return;
   if (!built) build();
   prepareQaSearch().catch(() => {});
+  // 【v444】おすすめの「今週」「推し」の例：予定を読み込んでから、答えられるか確かめて出す
+  refreshPersonalSuggestions();
+  prepareCalendarForQuestion("今週の予定は？", { conversation: null }).then(refreshPersonalSuggestions).catch(() => {});
   if (typeof options.question === "string") ask(options.question);
   else renderAnswer();
 }
@@ -561,6 +654,13 @@ export function getQaScreenState() {
 }
 export async function askQaForTest(question) {
   await ask(question);
+  await state.nextPromise;
+}
+// 会話の例を押したのと同じ（最初の質問で答え、続けて聞く質問を関連する質問の先頭に出す）
+export async function askQaDialogForTest(dialog) {
+  state.pendingNext = dialog.then;
+  await ask(dialog.q);
+  await state.nextPromise;
 }
 export function resetQaScreenForTest() {
   voice?.destroy();
@@ -569,5 +669,7 @@ export function resetQaScreenForTest() {
   state.answer = null;
   resetQaConversation(state.conversation);
   state.category = QA_SUGGESTION_CATEGORIES[0].id;
+  state.pendingNext = null;
+  state.personal = [];
   built = false;
 }
