@@ -255,7 +255,7 @@ async function runImportTests() {
     onProgress: (step) => progress.push(step.done),
   });
   const works = await store.listWorks();
-  assertEqual([result.saved.length, result.failed.length, result.skipped.length, maxProcessing], [2, 1, 1, 1], "v437 まとめて追加：1枚ずつ順に処理。1枚が失敗してもほかは保存・同じ写真は足さない");
+  assertEqual([result.saved.length, result.failed.length, result.skipped.length, maxProcessing], [2, 1, 1, 2], "v437 まとめて追加：同時に処理するのは2枚まで（v443 から次の1枚を重ねて処理）。1枚が失敗してもほかは保存・同じ写真は足さない");
   assertEqual(works.map((work) => [work.date, work.eventName, work.albumId, work.tags.join(",")]).sort(), [["", "テスト公演", "live", "遠征"], ["2025-09-07", "テスト公演", "live", "遠征"]], "v437 まとめて追加：撮影日は写真ごと（同じ日を全部に入れない）・まとめた情報は全部に");
   assertEqual([progress[0], progress.at(-1)], [0, 4], "v437 まとめて追加：進み具合を知らせる");
   assertEqual(importResultText(result).includes("1件は保存できませんでした"), true, "v437 まとめて追加：失敗した数を知らせる");
@@ -263,7 +263,10 @@ async function runImportTests() {
   const backend = createMemoryStudioBackend();
   const small = createPhotoStudioStore(backend);
   let calls = 0;
+  // この偽物は「2回目の処理」で容量不足にする。重ねる処理では2回目が1枚目の保存より前に来るため、ここは1枚ずつ（overlap: false）で確かめる。
+  // 重ねる処理のときの容量不足は tests/photoTechV443.test.js で確かめている（容量不足は保存のときに起き、保存は1枚ずつ順のまま）。
   const stopped = await importFilesToAlbum(files.slice(0, 3), small, {}, {
+    overlap: false,
     processPhoto: async () => {
       calls += 1;
       if (calls === 2) backend.failWrites = 1;
