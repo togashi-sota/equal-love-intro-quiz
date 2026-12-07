@@ -97,6 +97,8 @@ import {
   buildAreaCounts,
   NEAR_DISTANCE_CHOICES_KM,
   snsPlatformCounts,
+  selectedSeichiSections,
+  selectedSeichiSnsPlatforms,
   recreatePostUrlOf,
   snsPlatformAppearances,
 } from "./seichiModel.js";
@@ -1514,25 +1516,10 @@ function renderResultsView(body) {
     filterBanner({ where: "list" }),
   );
 
-  // 区分のチップ（横に流れる）
-  const chips = h("div", { class: "seichi-chips seichi-chips--scroll", role: "group", "aria-label": "区分で絞り込む", id: "seichi-section-chips" });
-  [["all", "すべて"], ...SEICHI_SECTIONS.map((section) => [section.id, section.label])].forEach(([id, label]) => {
-    put(
-      chips,
-      h("button", {
-        class: "seichi-chip",
-        type: "button",
-        dataset: { section: id },
-        "aria-pressed": String(ui.filters.section === id),
-        text: label,
-        onclick: () => {
-          ui.filters.section = id;
-          ui.filters.snsPlatform = "all"; // 【v440 SNS】区分を変えたら投稿の場所の絞り込みは外す
-          ui.resultsShown = RESULTS_PAGE_SIZE;
-          renderSearchBody();
-        },
-      }),
-    );
+  // 区分のチップ（横に流れる。【v444 filters】複数選択）
+  const chips = sectionChips(() => {
+    ui.resultsShown = RESULTS_PAGE_SIZE;
+    renderSearchBody();
   });
   const more = h(
     "details",
@@ -1588,6 +1575,41 @@ function renderResultsView(body) {
   const note = keptVisualNote(list);
   put(list, moreButton({ id: "seichi-results-more", items: results, shown: ui.resultsShown, pageSize: RESULTS_PAGE_SIZE, unit: "か所", renderItem: (entry) => spotCard(entry), onShown: (count) => { ui.resultsShown = count; note.refresh(); } }));
   put(list, note.element);
+}
+
+// ---- 【v444 filters】区分のチップ（複数選択）。一覧と近くの聖地で同じもの ----
+// 押すとピンク（aria-pressed=true）、もう一度押すと外れる。何も選んでいない＝［すべて］がピンク（押すと全部外す）。
+// 同じ分類の中は「または」（MV・写真集の撮影地 と 番組・YouTubeロケ地 を選ぶと、どちらかに当たる場所）。ほかの条件とは「かつ」
+export function toggleSeichiSection(filters, id) {
+  const now = selectedSeichiSections(filters);
+  const next = id === "all" ? [] : now.includes(id) ? now.filter((item) => item !== id) : [...now, id];
+  // 本人SNS・訪問地を外したら、SNS の投稿の絞り込みも外す（見えない条件を残さない）
+  const keepSns = next.includes("sns");
+  return { ...filters, section: "all", sections: next, snsPlatform: "all", snsPlatforms: keepSns ? selectedSeichiSnsPlatforms(filters) : [] };
+}
+
+function sectionChips(onChange, { id = "seichi-section-chips" } = {}) {
+  const selected = selectedSeichiSections(ui.filters);
+  const chips = h("div", { class: "seichi-chips seichi-chips--scroll seichi-section-chips", role: "group", "aria-label": "種類で絞り込む（複数選べます）", id });
+  [["all", "すべて"], ...SEICHI_SECTIONS.map((section) => [section.id, section.label])].forEach(([sectionId, label]) => {
+    const pressed = sectionId === "all" ? selected.length === 0 : selected.includes(sectionId);
+    put(
+      chips,
+      h("button", {
+        class: "seichi-chip",
+        type: "button",
+        dataset: { section: sectionId },
+        "aria-pressed": String(pressed),
+        text: label,
+        onclick: () => {
+          ui.callbacks.playClickSound?.();
+          ui.filters = toggleSeichiSection(ui.filters, sectionId);
+          onChange();
+        },
+      }),
+    );
+  });
+  return chips;
 }
 
 // ---- 【v437 海外】国内・海外の絞り込み（一覧と地図で同じもの）。海外の場所が無ければ出さない ----
@@ -1835,7 +1857,8 @@ function renderWorksView(body) {
       h(
         "button",
         {
-          class: "seichi-work-row",
+          // 【v444 filters】動画の無い作品（テレビ番組・ラジオ・雑誌など）は is-novideo（大きな濃い色の絵をやめ、情報中心の行に）
+          class: `seichi-work-row${work.videoId ? "" : " is-novideo"}`,
           type: "button",
           dataset: { workKey: work.key },
           onclick: () => {
@@ -1862,6 +1885,17 @@ function renderWorksView(body) {
   if (shelf?.works.some((work) => work.videoId)) put(body, h("p", { class: "seichi-note", text: "サムネイルは YouTube の公式の動画の画像です（この場所が写っているとは限りません）。" }));
 }
 
+// 【v444 filters】動画の無い作品（テレビ番組・ラジオなど）のいちばん上。前は横いっぱいの濃い色の大きな絵（iPhone 13 で 314×177px のテレビの絵）。
+// 場所の詳細の「写真はまだありません」（v442 seichi-photos で3案から採用）と同じ、小さな種類の印＋短い1行の帯にする（名前と場所の一覧がすぐ上に来る）
+function noVideoWorkHero(kind) {
+  return h(
+    "span",
+    { class: "seichi-work-hero-visual is-novideo", dataset: { visual: "no-video" } },
+    artElement(artOfKind(kind), "mini"),
+    h("span", { class: "seichi-spot-nophoto-text" }, h("b", { text: "公式の動画はありません" }), h("span", { text: "この作品に出てくる場所は下の一覧に" })),
+  );
+}
+
 function renderWorkView(body) {
   const shelves = buildWorkShelves(ui.index);
   const work = shelves.flatMap((shelf) => shelf.works).find((item) => item.key === ui.filters.workKey);
@@ -1874,7 +1908,7 @@ function renderWorkView(body) {
     { class: "seichi-work-hero" },
     work.videoId
       ? h("a", { class: "seichi-work-hero-visual", href: buildOfficialVideoUrl(work.url, null), target: "_blank", rel: "noopener noreferrer", "aria-label": `${work.title}を YouTube で見る` }, videoThumbElement(work.videoId, { fallback: artOfKind(work.kind), size: "hero", badge: "YouTube" }))
-      : h("span", { class: "seichi-work-hero-visual" }, artElement(artOfKind(work.kind), "hero")),
+      : noVideoWorkHero(work.kind),
     h(
       "div",
       { class: "seichi-work-hero-text" },
@@ -2144,7 +2178,7 @@ function setNearBaseSpot(entry) {
 
 function nearActiveFilterCount() {
   const f = ui.filters;
-  return [f.section !== "all", f.memberId, f.region, f.prefecture, f.state !== "all", f.status !== "all", f.scope !== "all" || f.country, ui.near.maxKm > 0, ui.near.visitOkOnly].filter(Boolean).length;
+  return [selectedSeichiSections(f).length > 0, f.memberId, f.region, f.prefecture, f.state !== "all", f.status !== "all", f.scope !== "all" || f.country, ui.near.maxKm > 0, ui.near.visitOkOnly].filter(Boolean).length;
 }
 
 // 基準の場所を選ぶ（現在地／登録済みの場所の名前から／地域から）
@@ -2224,7 +2258,8 @@ function nearFilterFields() {
     "div",
     { class: "seichi-field-grid", id: "seichi-near-fields" },
     selectField("seichi-near-distance", "距離（直線）", NEAR_DISTANCE_CHOICES_KM.map((km) => [String(km), km === 0 ? "指定なし" : `${km}km 以内`]), String(ui.near.maxKm), (value) => { ui.near.maxKm = Number(value) || 0; rerender(); }),
-    selectField("seichi-near-section", "種類", [["all", "すべて"], ...SEICHI_SECTIONS.map((section) => [section.id, section.label])], f.section, setFilter("section")),
+    // 【v444 filters】種類は複数選べるチップ（一覧と同じ）
+    h("div", { class: "seichi-field seichi-field--wide", id: "seichi-near-section" }, h("span", { class: "seichi-field-label", text: "種類（複数選べます）" }), sectionChips(rerender, { id: "seichi-near-section-chips" })),
     ui.hasOverseas ? selectField("seichi-near-scope", "国内・海外", [["all", "すべて"], ["domestic", "国内"], ["overseas", "海外"]], f.country ? "overseas" : f.scope, (value) => { setScope(value); rerender(); }) : null,
     selectField("seichi-near-region", "地域", [["", "全国"], ...REGIONS.map((name) => [name, name])], f.region, setFilter("region")),
     selectField("seichi-near-prefecture", "都道府県", [["", "すべて"], ...usedPrefectures.map((name) => [name, name])], f.prefecture, setFilter("prefecture")),
@@ -2525,9 +2560,8 @@ function widePhotoBadge(entry) {
 // 作品で絞り込んでいるとき（ui.filters.workKey）は、その作品の登場だけ（カードの作品の行・絵に使う）。絞り込んでいなければ null
 function contextAppearances(entry) {
   // 【v442 seichi-features】SNS の種類（TikTok など）で絞っているときは、その SNS の投稿がある登場を代表にする（なぜ一覧に出たかが作品の行で分かる）
-  const platform = selectedSnsPlatform();
-  if (platform && !ui.filters?.workKey) {
-    const posted = snsPlatformAppearances(entry, platform, ui.filters.memberId || null, ui.filters.includeGroupWide);
+  if (selectedSnsPlatforms().length > 0 && !ui.filters?.workKey) {
+    const posted = postedAppearancesOf(entry);
     if (posted.length > 0) return posted;
   }
   if (!ui.filters?.workKey) return null;
@@ -2535,10 +2569,13 @@ function contextAppearances(entry) {
   return matched.length > 0 ? matched : null;
 }
 
-// 【v442 seichi-features】一覧を SNS の種類で絞っているときの、その種類（"tiktok" など）。絞っていなければ null
-function selectedSnsPlatform() {
-  const platform = ui.filters?.snsPlatform;
-  return ui.filters?.section === "sns" && platform && platform !== "all" && SEICHI_SNS_PLATFORM_FILTERS.includes(platform) ? platform : null;
+// 【v442 seichi-features】一覧を SNS の種類で絞っているときの、その種類。【v444 filters】複数選べるので配列（絞っていなければ空）
+function selectedSnsPlatforms() {
+  return ui.filters ? selectedSeichiSnsPlatforms(ui.filters) : [];
+}
+function postedAppearancesOf(entry) {
+  const posted = selectedSnsPlatforms().flatMap((platform) => snsPlatformAppearances(entry, platform, ui.filters.memberId || null, ui.filters.includeGroupWide));
+  return [...new Set(posted)];
 }
 
 // 一覧の下の短い説明：札の意味（「写真」＝場所の写真／「動画」＝公式の動画のサムネイル）。その一覧に出ているものだけ書く
@@ -2653,7 +2690,8 @@ function spotCard(entry, { appearances = null, compact = false, distanceText = n
         // 【v441】場所の種類は札の行の先頭に（所在地の行を1行にする）
         h("span", { class: "seichi-card-category", text: SEICHI_CATEGORY_LABELS[spot.category] }),
         // 【v442 seichi-features】SNS の種類で絞った一覧では、その SNS の投稿があることを札で（「TikTok の投稿」）
-        selectedSnsPlatform() && snsPlatformAppearances(entry, selectedSnsPlatform(), ui.filters.memberId || null, ui.filters.includeGroupWide).length > 0 ? badge(`${SEICHI_SNS_PLATFORM_FILTER_LABELS[selectedSnsPlatform()]} の投稿`, "sns") : null,
+        // 【v444 filters】複数の SNS を選んでいるときは、その場所にある分だけ（「X・TikTok の投稿」）
+        snsBadge(entry),
         spot.status === "fan-probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"),
         // 【v438 E3】今の状態（facilityState）があればそれを、無ければ今までの closed
         facilityBadgeText(spot) ? badge(facilityBadgeText(spot), "closed") : spot.closed ? badge(spot.closed === "closed" ? "閉店・閉館" : "移転", "closed") : null,
@@ -2683,6 +2721,11 @@ function spotCard(entry, { appearances = null, compact = false, distanceText = n
     h("span", { class: "seichi-wish-label", text: wished ? "行きたい" : "行きたい" }),
   );
   return h("div", { class: `seichi-card${visited ? " is-visited" : ""}${compact ? " is-compact" : ""}${lean ? " is-lean" : ""}`, dataset: { spotId: spot.spotId } }, open, wishButton);
+}
+
+function snsBadge(entry) {
+  const has = selectedSnsPlatforms().filter((platform) => snsPlatformAppearances(entry, platform, ui.filters.memberId || null, ui.filters.includeGroupWide).length > 0);
+  return has.length > 0 ? badge(`${has.map((platform) => SEICHI_SNS_PLATFORM_FILTER_LABELS[platform]).join("・")} の投稿`, "sns") : null;
 }
 
 // ======================================================================
@@ -3833,7 +3876,7 @@ function renderMvSongView(body) {
       { class: "seichi-work-hero" },
       row.video
         ? h("a", { class: "seichi-work-hero-visual", href: row.video.url, target: "_blank", rel: "noopener noreferrer", "aria-label": `${row.title}の${row.video.kind === "mv" ? "MV" : "公式の動画"}を YouTube で見る` }, videoThumbElement(row.video.videoId, { fallback: artOfKind("mv"), size: "hero", badge: "YouTube" }))
-        : h("span", { class: "seichi-work-hero-visual" }, artElement(artOfKind("mv"), "hero")),
+        : noVideoWorkHero("mv"),
       h(
         "div",
         { class: "seichi-work-hero-text" },
@@ -3994,7 +4037,7 @@ function renderMvWorkView(body) {
       { class: "seichi-work-hero" },
       lead
         ? h("a", { class: "seichi-work-hero-visual", href: lead.video.url, target: "_blank", rel: "noopener noreferrer", "aria-label": `${lead.title}の${lead.video.kind === "mv" ? "MV" : "公式の動画"}を YouTube で見る` }, videoThumbElement(lead.video.videoId, { fallback: artOfKind("mv"), size: "hero", badge: "YouTube" }))
-        : h("span", { class: "seichi-work-hero-visual" }, artElement(artOfKind("mv"), "hero")),
+        : noVideoWorkHero("mv"),
       h(
         "div",
         { class: "seichi-work-hero-text" },
@@ -4488,12 +4531,17 @@ function postLinks(posts) {
   });
 }
 
-// 【v440 SNS】「本人SNS・訪問地」を選んでいるときだけ：［すべての SNS］［Instagram］［X］［TikTok］（件数つき・【v442】TikTok を足した）。押すと同じ一覧を絞り込む
+// 【v440 SNS】「本人SNS・訪問地」を選んでいるときだけ出す、SNS の種類のチップ。
+// 【v444 filters】複数選択に。［すべての SNS］は無くした（何も選ばない＝本人SNS・訪問地の全体）。
+//   本人SNS・訪問地には、雑誌の取材記事だけ・投稿の URL が確かめられない場所も入る（v444 の 528か所で 71 のうち 19）。
+//   ［Instagram 9］などは「その SNS の投稿へのリンクがある場所」の数なので、足しても全体にならない。それが分かるように、
+//   見出しを「投稿へのリンクで絞る」にし、全体のうちリンクのある数を1行で書く
 function snsPlatformChips() {
-  if (ui.filters.section !== "sns") return null;
+  if (!selectedSeichiSections(ui.filters).includes("sns")) return null;
   const counts = snsPlatformCounts(ui.index, ui.filters, ui.store);
-  const box = h("div", { class: "seichi-chips seichi-chips--scroll seichi-sns-platform-chips", role: "group", "aria-label": "SNS の種類で絞り込む", id: "seichi-sns-platform-chips" });
-  SEICHI_SNS_PLATFORM_FILTERS.forEach((platform) => {
+  const selected = selectedSnsPlatforms();
+  const box = h("div", { class: "seichi-chips seichi-chips--scroll seichi-sns-platform-chips", role: "group", "aria-label": "SNS の投稿へのリンクで絞り込む（複数選べます）", id: "seichi-sns-platform-chips" });
+  SEICHI_SNS_PLATFORM_FILTERS.filter((platform) => platform !== "all").forEach((platform) => {
     put(
       box,
       h(
@@ -4502,20 +4550,27 @@ function snsPlatformChips() {
           class: "seichi-chip",
           type: "button",
           dataset: { snsPlatform: platform },
-          "aria-pressed": String((ui.filters.snsPlatform ?? "all") === platform),
+          "aria-pressed": String(selected.includes(platform)),
           onclick: () => {
-            ui.filters.snsPlatform = platform;
+            ui.callbacks.playClickSound?.();
+            const next = selected.includes(platform) ? selected.filter((item) => item !== platform) : [...selected, platform];
+            ui.filters = { ...ui.filters, snsPlatform: "all", snsPlatforms: next };
             ui.resultsShown = RESULTS_PAGE_SIZE;
             renderSearchBody();
           },
         },
-        // 【v442 seichi-features】名前と件数は別々に折らない（狭い画面では件数だけ次の行へ。字は「TikTok（14）」のまま）
+        // 【v442 seichi-features】名前と件数は別々に折らない（狭い画面では件数だけ次の行へ）
         h("span", { class: "seichi-sns-platform-name", text: SEICHI_SNS_PLATFORM_FILTER_LABELS[platform] }),
         h("span", { class: "seichi-sns-platform-count", text: `（${counts[platform]}）` }),
       ),
     );
   });
-  return box;
+  return h(
+    "div",
+    { class: "seichi-sns-platform-box", id: "seichi-sns-platform-box" },
+    h("p", { class: "seichi-sns-platform-lead", id: "seichi-sns-platform-lead" }, h("b", { text: "投稿へのリンクで絞る" }), h("span", { text: `（本人SNS・訪問地 ${counts.all}か所のうち、SNS の投稿へのリンクがあるのは ${counts.linked}か所）` })),
+    box,
+  );
 }
 
 // 【第3段階】この場面を再現する（公式の動画・元の投稿がある場面だけ）。押すと写真の画面の「再現の流れ」

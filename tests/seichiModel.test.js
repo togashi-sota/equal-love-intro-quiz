@@ -90,7 +90,8 @@ function runSearchTests(index) {
   assertEqual(search("いーちゃん").sort(), ["cafe-a", "onsen-b"], "メンバーの愛称（memberProfiles.js の nicknames）");
   assertEqual(search("はなまる").sort(), ["cafe-a", "park-g", "studio-d"].sort(), "大場花菜の愛称（はなまる）");
   assertEqual(search("温泉"), ["onsen-b"], "分類の名前（温泉）");
-  assertEqual(search("MV撮影地"), ["cafe-a"], "区分の名前（MV撮影地）");
+  assertEqual(search("MV撮影地"), ["cafe-a"], "区分の前の名前（MV撮影地）でも見つかる");
+  assertEqual(search("写真集の撮影地"), ["cafe-a"], "区分の名前（MV・写真集の撮影地）");
   assertEqual(search("ライブ"), ["venue-c"], "登場の種類（ライブ）");
   assertEqual(search("イコラブ").length, 6, "グループの呼び方（イコラブ）は全部の場所に当たる");
   assertEqual(search("ノイミー"), ["collab-f"], "≠ME との共通の場所は「ノイミー」でも探せる");
@@ -144,7 +145,7 @@ function runFilterTests(index) {
 function runMemberTests(index) {
   console.log("--- 聖地巡礼：メンバー別（6つの区分） ---");
   const sections = buildMemberSections(index, "noguchi-iori");
-  assertEqual(sections.map((section) => section.label), ["MV撮影地", "番組・YouTubeロケ地", "本人SNS・訪問地", "飲食店・観光地", "ライブ・イベント", "コラボ・展示"], "6つの区分を必ず全部返す");
+  assertEqual(sections.map((section) => section.label), ["MV・写真集の撮影地", "番組・YouTubeロケ地", "本人SNS・訪問地", "飲食店・観光地", "ライブ・イベント", "コラボ・展示"], "6つの区分を必ず全部返す");
   assertEqual(sections.map((section) => section.items.map((item) => item.entry.id)), [["cafe-a"], [], ["cafe-a", "onsen-b"], ["cafe-a", "onsen-b"], [], []], "野口衣織：MV・本人SNS・飲食店観光地（温泉・カフェ）。未確認の MV は出ない");
   const snsItem = sections[2].items.find((item) => item.entry.id === "cafe-a");
   assertEqual(snsItem.appearances.map((item) => item.kind), ["sns"], "区分には、その区分の登場だけを添える（SNS の区分に MV は並べない）");
