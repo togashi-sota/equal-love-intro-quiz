@@ -267,6 +267,7 @@
     import { runMemoryPlayerV441Tests } from "./tests/memoryPlayerV441.test.js";
     import { runMovieLabV441Tests } from "./tests/movieLabV441.test.js"; // 【v441】思い出ムービーの試験画面（試験中）
     import { runMovieLabV442Tests } from "./tests/movieLabV442.test.js"; // 【v442 movie-lab】試験画面の拡張・切り離した試験のページ・安全（通信・保存データ）
+    import { runMovieLabV443Tests } from "./tests/movieLabV443.test.js"; // 【v443 movie】試験のページの安全の守り（CSP で外への通信を断る・入口に出ない）
     import { runPhotoPerfV441Tests } from "./tests/photoPerfV441.test.js"; // 【v441】写真・動画の保存と読み込みの性能（一覧の控え・動画の目印・戻す前の確かめ）
     import { runPhotoStudioV440Tests } from "./tests/photoStudioV440.test.js"; // 【v440】イコラブ専用の写真・動画アルバム
     import { runPhotoStudioUxfixV440Tests } from "./tests/photoStudioUxfixV440.test.js"; // 【v440 uxfix】第三者 UX レビューの直し（アルバム・フォトスタジオ：null の文字・聖地の写真・残り・入れ先など）
@@ -809,6 +810,7 @@
     await runMemoryPlayerV441Tests();
     await runMovieLabV441Tests();
     await runMovieLabV442Tests();
+    await runMovieLabV443Tests();
     await runPhotoPerfV441Tests();
     await runPhotoStudioV440Tests();
     await runPhotoStudioUxfixV440Tests();
