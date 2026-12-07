@@ -3704,6 +3704,54 @@
   width: 30%;
   max-width: 84px;
 }
+/* 【v442 seichi-photos】写真も公式の動画も無い場所：大きな色の絵の代わりに、淡い1行の帯（小さな種類の印＋種類の名前＋「写真はまだありません」） */
+.seichi-spot-hero-visual.is-nophoto {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--seichi-soft, #fbf6fa);
+  box-shadow: inset 0 0 0 1px rgba(160, 120, 150, 0.16);
+  text-align: left;
+}
+.seichi-spot-hero-visual.is-nophoto > .seichi-art {
+  /* 上の「.seichi-spot-hero-visual > .seichi-art」（横いっぱい・16:9）を打ち消して小さな四角に */
+  flex: none;
+  width: 40px;
+  height: 40px;
+  aspect-ratio: auto;
+  max-height: none;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--art-a) 14%, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--art-a) 24%, #fff);
+  color: color-mix(in srgb, var(--art-a) 78%, #3b2140);
+}
+.seichi-spot-hero-visual.is-nophoto > .seichi-art::after {
+  display: none;
+}
+.seichi-spot-hero-visual.is-nophoto > .seichi-art .seichi-art-icon {
+  width: 58%;
+  max-width: 24px;
+  filter: none;
+}
+.seichi-spot-nophoto-text {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+.seichi-spot-nophoto-text > b {
+  font-size: 0.84rem;
+  color: var(--seichi-ink, #3b2140);
+}
+.seichi-spot-nophoto-text > span {
+  font-size: 0.74rem;
+  color: var(--seichi-sub);
+}
+/* 比べた案：B＝枠の無い小さな札だけ（SE で文字が縦に1字ずつになった）・C＝点線の枠（高さ 112〜120px で「空の写真の枠」に見える）→ A を採用（v442 seichi-photos NOTES） */
 .seichi-spot-hero-caption {
   margin: -2px 0 0;
   text-align: center;
