@@ -1743,7 +1743,7 @@ function buildSaveForm({ spotId, images, title, onSaved }) {
         }
         status.className = "seichi-inline-message is-ok";
         // 【v440 uxfix R-02】推しフォトスタジオの思い出アルバム（「聖地巡礼」）にも、そのまま出る（写さない）
-        status.textContent = `${list.length > 1 ? `${list.length}枚を` : ""}アルバムに保存しました（この端末だけ）。推しフォトスタジオの思い出アルバムにも出ます。`;
+        status.textContent = `${list.length > 1 ? `${list.length}枚を` : ""}アルバムに保存しました（この端末だけ）。「思い出の写真・動画」の思い出アルバムにも出ます。`;
         onSaved?.(record);
       } catch (error) {
         button.disabled = false;
@@ -2314,6 +2314,7 @@ async function renderBackup() {
                 onclick: async () => {
                   try {
                     await nav.share({ files: [file] });
+                    import("./backupRecord.js").then((record) => record.recordBackupExport("seichi")).catch(() => {}); // 【v442】書き出した日時だけを覚える
                     exportStatus.textContent = "保存の画面を開きました。iPhone では「ファイルに保存」を選ぶと、ファイル アプリに残せます。";
                   } catch (error) {
                     exportStatus.textContent = error?.name === "AbortError" ? "保存をやめました。" : "保存の画面を開けませんでした。［ダウンロードする］をお試しください。";
@@ -2328,6 +2329,7 @@ async function renderBackup() {
             id: "seichi-backup-download",
             onclick: () => {
               downloadBlob(built.blob, name);
+              import("./backupRecord.js").then((record) => record.recordBackupExport("seichi")).catch(() => {}); // 【v442】書き出した日時だけを覚える
               exportStatus.textContent = "ダウンロードしました（ブラウザのダウンロードの場所に保存されます）。";
             },
           }),
@@ -2529,7 +2531,7 @@ async function renderFrameMode(args = {}) {
     const panel = createExportPanel({ intent, idPrefix: "seichi-frame-export", getImage: (format) => editor.exportImage(format), onClose: () => panelSlot.replaceChildren() });
     panelSlot.replaceChildren(panel.element);
   };
-  const saveStudio = h("button", { type: "button", class: "ps-button", id: "seichi-frame-save-studio", text: "フォトスタジオのアルバムに保存" });
+  const saveStudio = h("button", { type: "button", class: "ps-button", id: "seichi-frame-save-studio", text: "思い出アルバムに保存" });
   const actions = h(
     "div",
     { class: "ps-actions" },
@@ -2573,7 +2575,7 @@ async function renderFrameMode(args = {}) {
         thumb,
       );
       editor.markSaved();
-      message.replaceChildren(h("p", { class: "ps-status is-ok", id: "seichi-frame-saved", text: "✓ フォトスタジオの「聖地巡礼」アルバムに保存しました（この端末のアプリの中）。スマホの写真アプリにはまだ入っていません（入れたいときは［スマホに保存］）。聖地巡礼の写真はそのままです。" }));
+      message.replaceChildren(h("p", { class: "ps-status is-ok", id: "seichi-frame-saved", text: "✓ 思い出アルバムの「聖地巡礼」に保存しました（この端末のアプリの中）。スマホの写真アプリにはまだ入っていません（入れたいときは［スマホに保存］）。聖地巡礼の写真はそのままです。" }));
     } catch (error) {
       message.replaceChildren(h("p", { class: "ps-status is-error", text: storeModule ? storeModule.studioStoreErrorText(error) : "フォトスタジオを読み込めませんでした。" }));
     }

@@ -722,14 +722,15 @@
              絵はポラロイド風の写真2枚とハート（SVG。公式のロゴ・写真は使わない）。写真はこの端末の中だけ。 -->
         <section id="home-card-photo" class="home-card home-card--photo" aria-labelledby="home-card-photo-title">
           <div class="home-card-head">
-            <h2 id="home-card-photo-title" class="home-card-title">推しフォトスタジオ</h2>
-            <span class="home-card-lead">写真・動画を、残して・飾って・楽しむ</span>
+            <!-- 【v442】名前（本人の方針）：全体の入口＝「思い出の写真・動画」、保存・鑑賞＝「思い出アルバム」、写真の加工＝「推しフォトスタジオ」 -->
+            <h2 id="home-card-photo-title" class="home-card-title">思い出の写真・動画</h2>
+            <span class="home-card-lead">残して・飾って・楽しむ</span>
           </div>
           <!-- 【v441】初見レビュー：「写真を飾る」だけでは、保存・アルバム・動画の場所だと分からなかった → 3つのことを短く -->
           <button id="photo-studio-home-link" class="home-photo-hero" type="button">
             <span class="home-photo-text">
-              <b>思い出の写真・動画</b>
-              <small>まとめて保存してアルバムで見る・かわいく飾る・スライドショーで楽しむ</small>
+              <b>思い出アルバム・推しフォトスタジオ</b>
+              <small>まとめて保存して見る・かわいく加工する・スライドショー</small>
             </span>
             <svg class="home-photo-art" aria-hidden="true" focusable="false" viewBox="0 0 120 96">
               <g transform="rotate(-8 40 52)"><rect x="12" y="18" width="52" height="62" rx="4" fill="#fff" stroke="#f2c6d9" stroke-width="2"/><rect x="18" y="24" width="40" height="38" rx="2" fill="#c9a8e8"/><path d="M18 56l12-12 10 9 6-5 12 10v4H18Z" fill="#9d6fe0"/></g>
@@ -866,7 +867,7 @@
               </button>
               <button class="home-data-row" type="button" data-home-action="data-transfer">
                 <span class="home-data-row-icon" aria-hidden="true"><svg class="hi"><use href="#hi-transfer"/></svg></span>
-                <span class="home-data-row-text"><b>引き継ぎ・復旧</b><small>機種変更・データが消えたとき</small></span>
+                <span class="home-data-row-text"><b>バックアップ・引き継ぎ</b><small>写真・記録を守る・機種変更</small></span>
                 <span class="home-chevron" aria-hidden="true">›</span>
               </button>
             </div>
@@ -1434,16 +1435,65 @@
            下の「データを復旧する」（管理者に依頼する方）とは別の入口として、
            はっきり分けて置く（本人指示）。 -->
       <details class="data-management-section" id="device-transfer-section">
-        <summary>機種変更・データ引き継ぎ</summary>
+        <summary>バックアップ・機種変更（引き継ぎ）</summary>
         <div class="lyrics-import-section">
-          <!-- 【v441 photo-ux】写真・動画はコードでは移らない（端末の中だけに保存）。先にファイルのバックアップへ（初見レビューの重さ「高」） -->
-          <div class="device-transfer-photo-note" id="device-transfer-photo-note">
-            <p class="device-transfer-subsection-title">📷 写真・動画は、引き継ぎコードでは移りません</p>
-            <p class="lyrics-import-caption">推しフォトスタジオ（思い出アルバム）と聖地巡礼の写真・動画は、この端末の中だけに保存しています。機種変更の前に、それぞれ［バックアップ］でファイルにして、新しい端末で戻してください。</p>
-            <div class="device-transfer-photo-buttons">
-              <button id="device-transfer-photo-backup" class="secondary-button" type="button">思い出アルバムのバックアップへ</button>
-              <button id="device-transfer-seichi-backup" class="secondary-button" type="button">聖地巡礼の写真のバックアップへ</button>
+          <!-- 【v442 photo-ux】バックアップの入口を1つに（本人の依頼）。開いたあとで種類を選ぶ。どのデータがどれに入るかを表で。
+               中身はコードで確かめた事実（v442 photo-ux の NOTES.md の表）。保存の仕組みそのものは変えていない。
+               「前回の書き出し」は js/backupRecord.js（日時だけを端末に覚える）。 -->
+          <div class="backup-hub" id="backup-hub">
+            <p class="device-transfer-subsection-title">バックアップの種類を選ぶ</p>
+            <p class="lyrics-import-caption">データの種類ごとに、残し方が違います。<b>写真・動画は、引き継ぎコードでは移りません。</b>機種変更の前に、それぞれファイルにしてください。</p>
+            <div class="backup-hub-list">
+              <div class="backup-hub-item" id="backup-hub-photos">
+                <p class="backup-hub-name">📷 思い出の写真・動画</p>
+                <p class="backup-hub-what">思い出アルバムの写真・動画・飾った作品・アルバム・お気に入り・公演名を、1つの .zip に</p>
+                <p class="backup-hub-last" data-backup-last="photos">前回の書き出し：確認中…</p>
+                <button id="device-transfer-photo-backup" class="secondary-button" type="button">写真・動画のバックアップへ</button>
+              </div>
+              <div class="backup-hub-item" id="backup-hub-seichi">
+                <p class="backup-hub-name">📍 聖地巡礼の記録と写真</p>
+                <p class="backup-hub-what">行きたい・訪問・メモ・お気に入りと、聖地巡礼で撮った写真を、1つの .json に</p>
+                <p class="backup-hub-last" data-backup-last="seichi">前回の書き出し：確認中…</p>
+                <button id="device-transfer-seichi-backup" class="secondary-button" type="button">聖地巡礼のバックアップへ</button>
+              </div>
+              <div class="backup-hub-item" id="backup-hub-records">
+                <p class="backup-hub-name">🏆 称号・プレイ履歴・推しメンなど</p>
+                <p class="backup-hub-what">通信できるときに自動で保存しています。機種変更は、すぐ下の「引き継ぎコード」で移します</p>
+                <p class="backup-hub-last" data-backup-last="cloud">自動保存：確認中…</p>
+                <button id="backup-hub-transfer" class="secondary-button" type="button">引き継ぎコードへ</button>
+              </div>
+              <div class="backup-hub-item" id="backup-hub-calls">
+                <p class="backup-hub-name">📣 コール</p>
+                <p class="backup-hub-what">この端末のコールデータを .json に書き出します（配布のデータパックにも入っています）</p>
+                <p class="backup-hub-last" data-backup-last="calls">前回の書き出し：確認中…</p>
+                <button id="backup-hub-calls-export" class="secondary-button" type="button">コールを書き出す</button>
+              </div>
+              <div class="backup-hub-item backup-hub-item--none" id="backup-hub-audio">
+                <p class="backup-hub-name">🎵 音源・歌詞</p>
+                <p class="backup-hub-what">バックアップはありません。新しい端末では、データパックをもう一度読み込みます</p>
+              </div>
             </div>
+            <details class="backup-hub-table-box" id="backup-hub-table-box">
+              <summary>どのデータが、どのバックアップに入る？（一覧）</summary>
+              <table class="backup-hub-table" id="backup-hub-table">
+                <thead><tr><th scope="col">データ</th><th scope="col">入るところ</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">音源</th><td><b class="backup-no">どれにも入りません</b>（データパックを読み込み直す）</td></tr>
+                  <tr><th scope="row">歌詞</th><td><b class="backup-no">どれにも入りません</b>（データパックを読み込み直す）</td></tr>
+                  <tr><th scope="row">コール</th><td>コールの書き出し（.json）。<span class="backup-no">写真・聖地・引き継ぎコードには入りません</span></td></tr>
+                  <tr><th scope="row">プレイ履歴・自己ベスト</th><td>自動のクラウド保存・引き継ぎコード</td></tr>
+                  <tr><th scope="row">称号</th><td>自動のクラウド保存・引き継ぎコード</td></tr>
+                  <tr><th scope="row">推しメン・お気に入り曲・プレイリスト</th><td>自動のクラウド保存・引き継ぎコード</td></tr>
+                  <tr><th scope="row">写真（思い出アルバム）</th><td>写真・動画のバックアップ（.zip）。<span class="backup-no">引き継ぎコードには入りません</span></td></tr>
+                  <tr><th scope="row">動画（思い出アルバム）</th><td>写真・動画のバックアップ（.zip）</td></tr>
+                  <tr><th scope="row">飾った作品・アルバム・表紙・お気に入り・公演名・タグ</th><td>写真・動画のバックアップ（.zip）</td></tr>
+                  <tr><th scope="row">聖地巡礼で撮った写真</th><td>聖地巡礼のバックアップ（.json）。<span class="backup-no">思い出アルバムに並んでいても、写真・動画の .zip には入りません</span></td></tr>
+                  <tr><th scope="row">聖地巡礼の記録（行きたい・訪問・メモ・お気に入り）</th><td>聖地巡礼のバックアップ（.json）</td></tr>
+                  <tr><th scope="row">設定（音量・表示など）</th><td><b class="backup-no">どれにも入りません</b></td></tr>
+                </tbody>
+              </table>
+              <p class="lyrics-import-caption">どのバックアップも、戻すときは「足すだけ」です（今あるデータは消しません。同じものは重ねて入れません）。ファイルは、端末のファイル・クラウドなどに残してください。このアプリはファイルをどこにも送りません。</p>
+            </details>
           </div>
           <p class="lyrics-import-caption">
             称号・プレイ履歴・自己ベスト・お気に入り・推しメンなどの記録を、今お使いの端末から新しい端末へ、その場でご自身だけで引き継げます（管理者の確認は不要です）。旧端末を操作できない・すでにデータが消えてしまった場合は、下の「データを復旧する」をお使いください。
@@ -6618,9 +6668,9 @@
         <div class="title-block">
           <p class="eyebrow-chip">
             <svg class="mini-star" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0 9.4 6.6 16 8 9.4 9.4 8 16 6.6 9.4 0 8 6.6 6.6Z"/></svg>
-            PHOTO STUDIO
+            PHOTO &amp; VIDEO
           </p>
-          <h2 id="photo-studio-title" tabindex="-1">推しフォトスタジオ</h2>
+          <h2 id="photo-studio-title" tabindex="-1">思い出の写真・動画</h2>
         </div>
       </div>
       <div id="photo-studio-content" class="ps-content"></div>

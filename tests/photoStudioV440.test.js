@@ -251,9 +251,10 @@ async function runScreenTests() {
     q(`#ps-album-cards [data-album="${id}"]`).click();
   };
   const toAll = () => {
+    // 【v442 V-01】アルバムの中は［‹ 戻り先］で出る（「すべてを見る」は無くした）→ アルバムの一覧なら［すべて］
+    const back = q("#ps-album-back");
+    if (back && !back.closest("[hidden]")) back.click();
     if (q('#ps-album-kinds [data-kind="albums"]')?.getAttribute("aria-checked") === "true") q('#ps-album-kinds [data-kind="all"]').click();
-    const all = q("#ps-album-show-all");
-    if (all && !all.closest("[hidden]")) all.click();
   };
   try {
     // ホーム：アルバムの帯が見本より上・まとめて追加
@@ -388,6 +389,10 @@ async function runScreenTests() {
     await waitFor(() => q("#ps-album-message .is-ok"), 15000);
     const added = (await store.listWorks()).find((work) => work.workId !== liveWork.workId && work.liveId === "live-test");
     assertEqual([added?.eventName, added?.placeName, added?.albumId], ["テスト公演 2026", "テスト会場", "live"], "ライブ履歴から：追加すると公演名・会場が入る");
+    // 【v442 V-01】追加の直後は「今回追加」：［戻る］で「この公演」へ → もう一度［戻る］で呼んだ画面へ
+    assertEqual(q("#ps-album-back")?.textContent, "‹ この公演", "ライブ履歴から：追加の直後の［‹ この公演］");
+    goBackInPhotoStudio();
+    assertEqual(q("#ps-album-grid")?.dataset.filter, "focus", "ライブ履歴から：今回追加 →［戻る］→ この公演の写真");
     goBackInPhotoStudio();
     assertEqual(screens.at(-1), "liveHistory", "ライブ履歴から：［戻る］で呼んだ画面へ");
   } finally {

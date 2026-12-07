@@ -425,7 +425,7 @@ async function runScreenTests() {
   });
   openPhotoStudioScreen("top", {}, { from: "start" });
   // 【v441】いちばん上は「残す（アルバム・追加）・飾る・再生」の入口。［写真・動画を選んで飾る］は「飾る」の画面
-  assertEqual([screenNames.at(-1), Boolean(elements.content.querySelector("#ps-home-add-files")), Boolean(elements.content.querySelector("#ps-hub-decorate")), elements.title.textContent], ["photoStudio", true, true, "推しフォトスタジオ"], "フォト画面：いちばん上に［写真・動画を追加］と［写真をかわいく飾る］");
+  assertEqual([screenNames.at(-1), Boolean(elements.content.querySelector("#ps-home-add-files")), Boolean(elements.content.querySelector("#ps-hub-decorate")), elements.title.textContent], ["photoStudio", true, true, "思い出の写真・動画"], "フォト画面：いちばん上に［写真・動画を追加］と［写真をかわいく飾る］");
   elements.content.querySelector("#ps-hub-decorate").click();
   assertEqual(elements.content.querySelector("#ps-pick-photo")?.getAttribute("type"), "file", "フォト画面：［写真をかわいく飾る］→［写真・動画を選んで飾る］を押すとすぐ写真を選ぶ");
   goBackInPhotoStudio({ force: true });
@@ -473,7 +473,9 @@ async function runScreenTests() {
   openPhotoStudioScreen("album", { albumId: "goods" }, { from: "photoStudio" });
   await waitFor(() => elements.content.querySelector("#ps-album-grid"));
   assertEqual(elements.content.querySelectorAll(".ps-work-tile").length, 0, "フォト画面：アルバムで分ける（「グッズ」は0件）");
-  elements.content.querySelector("#ps-album-show-all").click();
+  // 【v442 V-01】アルバムの中は［‹ アルバム一覧］で出て、［すべて］（前：「すべてを見る」）
+  elements.content.querySelector("#ps-album-back").click();
+  elements.content.querySelector('#ps-album-kinds [data-kind="all"]').click();
   // 【v437】押すと全画面で見る → ［くわしく・編集］で作品の画面
   elements.content.querySelector(".ps-work-tile").click();
   await waitFor(() => document.getElementById("ps-viewer"));

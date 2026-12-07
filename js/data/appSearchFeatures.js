@@ -39,6 +39,15 @@ export const APP_SEARCH_FEATURES = [
     action: { type: "click", selector: "#seichi-quick-near-link" },
   },
   {
+    // 【v442】思い出の写真・動画（中に「思い出アルバム」＝保存して見る、「推しフォトスタジオ」＝写真をかわいく加工する）
+    id: "feature-photo",
+    category: FEATURE,
+    title: "思い出の写真・動画",
+    aliases: ["写真", "動画", "フォト", "思い出アルバム", "アルバム", "推しフォトスタジオ", "フォトスタジオ", "写真加工", "加工", "フレーム", "写真を飾る", "スライドショー", "写真を保存", "まとめて保存"],
+    description: "ライブや聖地の写真・動画をまとめて保存して見る「思い出アルバム」と、写真をかわいく加工する「推しフォトスタジオ」。スライドショーで見返せます。写真・動画はこの端末の中だけに保存します。",
+    action: { type: "click", selector: "#photo-studio-home-link" },
+  },
+  {
     id: "feature-intro-quiz",
     category: FEATURE,
     title: "イントロクイズ（通常プレイ）",
@@ -302,9 +311,10 @@ export const APP_SEARCH_FEATURES = [
   {
     id: "setting-device-transfer",
     category: SETTING,
-    title: "機種変更・データ引き継ぎ",
-    aliases: ["機種変更", "引き継ぎ", "移行", "バックアップ"],
-    description: "新しい端末へプレイデータを引き継ぐ手順です。",
+    // 【v442】バックアップの入口を1つに：種類（写真・動画／聖地巡礼／称号など／コール）を選んで、何が入るかの一覧も
+    title: "バックアップ・機種変更（引き継ぎ）",
+    aliases: ["機種変更", "引き継ぎ", "移行", "バックアップ", "写真のバックアップ", "動画のバックアップ", "データを守る", "書き出し"],
+    description: "写真・動画、聖地巡礼の記録、称号・プレイ履歴、コールのバックアップを種類ごとに選べます。どのデータがどれに入るかの一覧と、新しい端末へプレイデータを引き継ぐコードもここです。",
     action: { type: "homeSection", selector: "#device-transfer-section" },
   },
   {

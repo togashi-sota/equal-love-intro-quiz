@@ -62,7 +62,7 @@ export const PHOTO_STUDIO_ALBUM_LINK_READY = true;
 function showLoading() {
   const { content, title } = context.elements ?? {};
   if (!content) return;
-  if (title) title.textContent = "推しフォトスタジオ";
+  if (title) title.textContent = "思い出の写真・動画";
   const box = document.createElement("div");
   box.className = "ps-loading";
   box.id = "ps-loading";
@@ -91,11 +91,11 @@ export async function openPhotoStudio(mode = "top", args = {}) {
   } catch (error) {
     console.error("[フォトスタジオ] 画面を読み込めませんでした", error);
     const { content, title } = context.elements ?? {};
-    if (title) title.textContent = "推しフォトスタジオ";
+    if (title) title.textContent = "思い出の写真・動画";
     if (content) {
       const message = document.createElement("p");
       message.className = "ps-notice ps-notice--warn";
-      message.textContent = "フォトスタジオを読み込めませんでした。通信できる所で、アプリを開き直してください。";
+      message.textContent = "写真の画面を読み込めませんでした。通信できる所で、アプリを開き直してください。";
       content.replaceChildren(message);
     }
     context.navigate("photoStudio");

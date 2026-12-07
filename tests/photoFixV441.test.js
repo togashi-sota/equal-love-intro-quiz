@@ -69,8 +69,10 @@ function closeScreen(elements) {
   elements.screen.remove();
 }
 function showAll(q) {
-  const button = q("#ps-album-show-all");
-  if (button && !button.closest("[hidden]")) button.click();
+  // 【v442 V-01】アルバムの中は［‹ 戻り先］で出る（「すべてを見る」は無くした）→ アルバムの一覧なら［すべて］
+  const back = q("#ps-album-back");
+  if (back && !back.closest("[hidden]")) back.click();
+  if (q('#ps-album-kinds [data-kind="albums"]')?.getAttribute("aria-checked") === "true") q('#ps-album-kinds [data-kind="all"]').click();
 }
 const checkedKind = (q) => q('#ps-album-kinds [aria-checked="true"]')?.dataset.kind ?? "";
 
@@ -149,18 +151,16 @@ async function runAlbumScreenTests() {
       "V-03：「その他」は 6件のうち、自分のアルバムに入れた2件を除いた 4件（何の数かも書く）",
     );
 
-    // V-01：アルバムの中では「アルバム」に色。［すべて］で全部の一覧へ、［写真］で全部の写真へ
+    // V-01（v442 で変更）：アルバムの中は一段下の画面。上の切り替えは隠し［‹ アルバム一覧］。［‹ アルバム一覧］→ 一覧 →［すべて］で全部
     q(`#ps-album-cards .ps-album-card[data-album="${made.albumId}"]`).click();
     await waitFor(() => qa("#ps-album-grid .ps-work-tile").length === 2, 4000);
-    assertEqual([checkedKind(q), q("#ps-album-head").hidden], ["albums", false], "V-01：アルバムの中では、上の切り替えは「アルバム」に色が付く");
+    assertEqual([q("#ps-album-kinds").hidden, q("#ps-album-head").hidden, q("#ps-album-back")?.textContent], [true, false, "‹ アルバム一覧"], "V-01：アルバムの中では、上の切り替えの代わりに［‹ アルバム一覧］（v442）");
+    q("#ps-album-back").click();
     q('#ps-album-kinds [data-kind="all"]').click();
     await waitFor(() => qa("#ps-album-grid .ps-work-tile").length === 6, 4000);
-    assertEqual([checkedKind(q), q("#ps-album-head").hidden, q("#ps-album-grid").dataset.filter], ["all", true, "all"], "V-01：アルバムの中で［すべて］→ 全部の一覧に戻る（前：何も起きなかった）");
-    q('#ps-album-kinds [data-kind="albums"]').click();
-    q(`#ps-album-cards .ps-album-card[data-album="${made.albumId}"]`).click();
-    await waitFor(() => qa("#ps-album-grid .ps-work-tile").length === 2, 4000);
+    assertEqual([checkedKind(q), q("#ps-album-head").hidden, q("#ps-album-grid").dataset.filter], ["all", true, "all"], "V-01：［‹ アルバム一覧］→［すべて］で全部の一覧に戻る");
     q('#ps-album-kinds [data-kind="video"]').click();
-    assertEqual([checkedKind(q), q("#ps-album-grid").dataset.filter, q("#ps-album-summary").hidden, q("#ps-album-grid .ps-empty")?.textContent.startsWith("動画はまだありません")], ["video", "all", true, true], "V-01・V-02：アルバムの中で［動画］→ 全部の動画（0件なら「写真 0・動画 0」の行は出さず、動画が無いと1文で）");
+    assertEqual([checkedKind(q), q("#ps-album-grid").dataset.filter, q("#ps-album-summary").hidden, q("#ps-album-grid .ps-empty")?.textContent.startsWith("動画はまだありません")], ["video", "all", true, true], "V-02：［動画］で 0件なら「写真 0・動画 0」の行は出さず、動画が無いと1文で");
     q('#ps-album-kinds [data-kind="all"]').click();
 
     // V-15・V-03：「アルバムに追加」のシート：例の文字は短く・見出しつき・「その他」は入れ先に出さない
@@ -192,6 +192,9 @@ async function runAlbumScreenTests() {
     add.dispatchEvent(new Event("change"));
     await waitFor(() => q("#ps-import-panel[data-done]"), 15000);
     assertEqual([Boolean(q("#ps-import-panel[data-done]")), Boolean(q("#ps-import-failed")), q("#ps-album-grid").dataset.filter], [true, true, "just-added"], "V-02：一部が保存できなかったときは、結果のカード（できなかったファイルの一覧）が出る");
+    // 【v442 V-01】今回追加の中では上の切り替えは隠れている：［‹ すべて］で全部へ出てから［写真］
+    assertEqual([q("#ps-album-kinds").hidden, q("#ps-album-back")?.textContent], [true, "‹ すべて"], "V-01：今回追加は［‹ すべて］で全部の一覧へ（v442。前は上の「アルバム」に色が付いた）");
+    q("#ps-album-back").click();
     q('#ps-album-kinds [data-kind="photo"]').click();
     assertEqual(
       [Boolean(q("#ps-import-panel")), q("#ps-import-folded-text")?.textContent, Boolean(q("#ps-import-unfold")), q("#ps-album-grid").dataset.filter, checkedKind(q)],

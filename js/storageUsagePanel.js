@@ -46,7 +46,7 @@ export function initStorageUsagePanel({ section, body, openPhotoBackup = null, r
         backup.type = "button";
         backup.className = "secondary-button";
         backup.id = "storage-usage-backup-button";
-        backup.textContent = "フォトスタジオのバックアップを作る";
+        backup.textContent = "写真・動画のバックアップを作る";
         backup.addEventListener("click", () => openPhotoBackup());
         children.push(backup);
       }

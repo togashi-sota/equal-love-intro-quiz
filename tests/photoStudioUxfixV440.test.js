@@ -65,9 +65,10 @@ function openCard(q, id) {
   q(`#ps-album-cards [data-album="${id}"]`).click();
 }
 function toAll(q) {
+  // 【v442 V-01】アルバムの中は［‹ 戻り先］で出る（「すべてを見る」は無くした）→ アルバムの一覧なら［すべて］
+  const back = q("#ps-album-back");
+  if (back && !back.closest("[hidden]")) back.click();
   if (q('#ps-album-kinds [data-kind="albums"]')?.getAttribute("aria-checked") === "true") q('#ps-album-kinds [data-kind="all"]').click();
-  const all = q("#ps-album-show-all");
-  if (all && !all.closest("[hidden]")) all.click();
 }
 // 画面に出ている文字の中の「null」「undefined」（英語の文は無い画面なので、そのまま数える）
 const nullWords = (element) => (element.textContent.match(/null|undefined/g) ?? []).length;
@@ -248,7 +249,7 @@ async function runAlbumScreenTests() {
   try {
     // R-13：ホームの入口は帯の1つだけ・説明は切らない
     openPhotoStudioScreen("top", {}, { from: "start" });
-    assertEqual([qa("#ps-home-album-open").length, qa("#ps-open-album").length, q("#ps-home-album-count")?.textContent, nullWords(elements.content)], [1, 0, "写真・動画を、ひとつの場所に", 0], "R-13：思い出アルバムの入口は上の帯の1つだけ・説明は短い文");
+    assertEqual([qa("#ps-home-album-open").length, qa("#ps-open-album").length, q("#ps-home-album-count")?.textContent, nullWords(elements.content)], [1, 0, "写真・動画を保存して見る場所", 0], "R-13：思い出アルバムの入口は上の帯の1つだけ・説明は短い文");
     // 写真だけ（動画なし）のアルバム：再生の行に「null」が出ない（R-01）
     for (let i = 0; i < 4; i += 1) await addPlain(base, { takenAt: `2026-10-0${i + 1}T10:00` }, ["#aa0000", "#00aa00", "#0000aa", "#aaaa00"][i]);
     openPhotoStudioScreen("album", {}, { from: "photoStudio" });

@@ -183,9 +183,10 @@ export async function planZipBackup(store, { partLimit = PART_LIMIT_BYTES } = {}
   }
   // 【v440】初めからあるアルバムも、名前・並びを変えていれば入れる（戻す先でまだ変えていないときだけ戻る）
   const defaultIndex = new Map(DEFAULT_ALBUMS.map((album, index) => [album.albumId, { name: album.name, index }]));
+  // 【v442】アルバムの表紙（coverWorkId）も入れる（前：表紙はバックアップに入らず、戻すと新しい写真に戻った）。古い版のアプリはこの項目を読まない
   const customAlbums = albums
-    .filter((album) => !album.builtIn || album.name !== defaultIndex.get(album.albumId)?.name || Number(album.order) !== defaultIndex.get(album.albumId)?.index)
-    .map((album) => ({ albumId: album.albumId, name: album.name, order: album.order, ...(album.builtIn ? { builtIn: true } : { createdAt: album.createdAt }) }));
+    .filter((album) => !album.builtIn || album.name !== defaultIndex.get(album.albumId)?.name || Number(album.order) !== defaultIndex.get(album.albumId)?.index || album.coverWorkId)
+    .map((album) => ({ albumId: album.albumId, name: album.name, order: album.order, ...(album.builtIn ? { builtIn: true } : { createdAt: album.createdAt }), ...(album.coverWorkId ? { coverWorkId: album.coverWorkId } : {}) }));
   // 【v441】使われている写真・動画の数（作品×写真の総当たりをやめる。2,000件で数秒かかっていた）
   const usedPhotoIds = new Set(works.flatMap((work) => work.photoIds ?? []));
   const usedVideoIds = new Set(works.map((work) => work.videoId).filter(Boolean));
@@ -199,7 +200,44 @@ export async function planZipBackup(store, { partLimit = PART_LIMIT_BYTES } = {}
     parts: parts.map((part) => ({ works: part.works, photos: [...part.photoIds].map((id) => photoById.get(id)), videos: [...part.videoIds].map((id) => videoById.get(id)), bytes: part.bytes })),
     albums: customAlbums,
     stories,
+    seichiRefs: readSeichiRefsSafe(),
   };
+}
+
+// 【v442】聖地巡礼の写真に付けた「お気に入り」「入れたアルバム」の印（localStorage equalLovePhotoStudio.seichiRefs.v1）。
+// 写真そのものは聖地巡礼のバックアップに入る。ここは印だけ（前：どのバックアップにも入っていなかった）
+export const SEICHI_REFS_STORAGE_KEY = "equalLovePhotoStudio.seichiRefs.v1";
+function readSeichiRefsSafe(storage = globalThis.localStorage) {
+  try {
+    const raw = JSON.parse(storage?.getItem(SEICHI_REFS_STORAGE_KEY) ?? "null");
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  } catch {
+    return {};
+  }
+}
+// 戻すときは足すだけ（この端末に印がある写真はそのまま）。戻した数を返す
+export function mergeSeichiRefs(incoming, storage = globalThis.localStorage) {
+  if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return 0;
+  const current = readSeichiRefsSafe(storage);
+  let added = 0;
+  for (const [photoId, entry] of Object.entries(incoming)) {
+    if (!/^[A-Za-z0-9_-]{2,80}$/.test(photoId) || current[photoId] || !entry || typeof entry !== "object") continue;
+    const clean = {};
+    if (entry.fav === true) clean.fav = true;
+    const albums = Array.isArray(entry.albums) ? entry.albums.filter((id) => typeof id === "string" && /^[a-z0-9-]{2,64}$/.test(id)).slice(0, 20) : [];
+    if (albums.length > 0) clean.albums = albums;
+    if (Object.keys(clean).length === 0) continue;
+    current[photoId] = clean;
+    added += 1;
+  }
+  if (added > 0) {
+    try {
+      storage?.setItem(SEICHI_REFS_STORAGE_KEY, JSON.stringify(current));
+    } catch {
+      return 0;
+    }
+  }
+  return added;
 }
 
 // 分けたうちの1つのファイルを作る
@@ -230,6 +268,7 @@ export async function buildZipPart(plan, index, { now = new Date(), onProgress =
     parts: plan.parts.length,
     note: "推しフォトスタジオのバックアップ（写真・動画・作品）。アプリの［バックアップ・復元］で戻せます。写真・動画は photos・videos のフォルダから取り出せます。",
     albums: plan.albums,
+    seichiRefs: plan.seichiRefs ?? {},
     stories: plan.stories.map((story) => ({ ...story, items: story.items.filter((item) => workIds.has(item.workId)) })).filter((story) => story.items.length > 0),
     photos: photoMeta,
     videos: videoMeta,
@@ -370,6 +409,7 @@ export async function restoreZipBackups(inspected, store, { onProgress = () => {
         fail(`アルバム ${album.name}`, error);
       }
     }
+    mergeSeichiRefs(manifest.seichiRefs);
     const workIds = new Set((await store.listWorks()).map((work) => work.workId));
     for (const story of manifest.stories ?? []) {
       try {

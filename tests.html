@@ -268,6 +268,7 @@
     import { runPhotoStudioUxfixV440Tests } from "./tests/photoStudioUxfixV440.test.js"; // 【v440 uxfix】第三者 UX レビューの直し（アルバム・フォトスタジオ：null の文字・聖地の写真・残り・入れ先など）
     import { runPhotoStudioV441Tests } from "./tests/photoStudioV441.test.js"; // 【v441 photo-ux】写真のホーム（残す・飾る・楽しむ）・アルバムのふだん／選ぶ・聖地の写真の印・表紙・画質の説明・前の版のデータ
     import { runPhotoFixV441Tests } from "./tests/photoFixV441.test.js"; // 【v441 fix-photo】第三者 UX レビュー（review2）の直し：アルバムの［すべて］・取り込み結果をたたむ・その他の数・同じ写真の言い方・年へ移動・横画面・使い方の図
+    import { runPhotoUxV442Tests } from "./tests/photoUxV442.test.js"; // 【v442 photo-ux】名前・バックアップの入口を1つに・V-01（アルバムは一段下の画面）・過去の今ごろ・ランダム再生・容量の案内・表紙と聖地写真の印のバックアップ
     import { runUxOtherV438Tests } from "./tests/uxOtherV438.test.js";
     // 【2026-11-25新設】記念ポップアップ（起動時に出さない・一覧から見返す）
     import { runCelebrationArchiveTests } from "./tests/celebrationArchive.test.js";
@@ -803,6 +804,7 @@
     await runPhotoStudioUxfixV440Tests();
     await runPhotoStudioV441Tests();
     await runPhotoFixV441Tests();
+    await runPhotoUxV442Tests();
     await runUxOtherV438Tests();
     await runSeichiEntryTests();
     await runQaEntryTests();

@@ -247,7 +247,7 @@ async function runSaveFlowTests() {
     assertEqual([Boolean(q("#ps-saved")), (await store.listWorks()).length, Boolean(q("#ps-editor-canvas")), q("#ps-save-album").disabled], [false, before, true, false], "失敗：「保存しました」を出さない・作品はそのまま・もう一度押せる");
     q("#ps-save-album").click();
     await waitFor(() => q("#ps-saved"));
-    assertEqual([(await store.listWorks()).length, q("#ps-saved-home")?.textContent], [before + 1, "フォトスタジオのホームへ"], "もう一度で保存できる・トップから来たときは「フォトスタジオのホームへ」");
+    assertEqual([(await store.listWorks()).length, q("#ps-saved-home")?.textContent], [before + 1, "思い出の写真・動画のホームへ"], "もう一度で保存できる・トップから来たときは「思い出の写真・動画のホームへ」（v442 の名前）");
     // ［編集に戻る］→ 帯は「保存済み ✓」→ 押すと完了の欄をもう一度（新しい作品は作らない）
     q("#ps-saved-close").click();
     assertEqual(q("#ps-save-album").textContent.includes("保存済み"), true, "保存済みの印");

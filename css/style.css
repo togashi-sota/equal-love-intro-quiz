@@ -22842,3 +22842,82 @@ button.search-mode-tab:active {
 .device-transfer-photo-buttons .secondary-button {
   flex: 1 1 200px;
 }
+
+/* 【v442 photo-ux】バックアップの入口を1つに：設定の「バックアップ・機種変更（引き継ぎ）」の上で種類を選ぶ */
+.backup-hub {
+  margin-bottom: 16px;
+}
+.backup-hub-list {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+}
+@media (min-width: 700px) {
+  .backup-hub-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.backup-hub-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1.5px solid #ffc6dd;
+  border-radius: 14px;
+  background: #fff6fa;
+}
+.backup-hub-item--none {
+  border-style: dashed;
+  background: #fbf8fa;
+}
+.backup-hub-name {
+  margin: 0;
+  font-weight: 800;
+}
+.backup-hub-what,
+.backup-hub-last {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.backup-hub-last {
+  color: #6c5160;
+  font-weight: 700;
+}
+.backup-hub-last[data-state="none"] {
+  color: #b0405e;
+}
+.backup-hub-item .secondary-button {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.backup-hub-table-box > summary {
+  cursor: pointer;
+  font-weight: 800;
+  padding: 6px 0;
+}
+.backup-hub-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+.backup-hub-table th,
+.backup-hub-table td {
+  padding: 6px;
+  border-bottom: 1px solid #f3d6e3;
+  text-align: left;
+  vertical-align: top;
+}
+.backup-hub-table th[scope="row"] {
+  width: 38%;
+  font-weight: 800;
+}
+.backup-no {
+  color: #b0405e;
+}
+/* 【v442 photo-ux】［バックアップ・引き継ぎ］から開いたとき：見出しと「バックアップの種類を選ぶ」が、上に貼り付いた「設定・データ管理」の帯に隠れないように */
+#device-transfer-section,
+#backup-hub {
+  scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px));
+}
