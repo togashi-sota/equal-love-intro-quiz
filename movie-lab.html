@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <!-- 試験のページなので、検索に出さない -->
   <meta name="robots" content="noindex, nofollow">
+  <!-- 【2026-12-07 v443】ページ自身が外への通信を断る（二重の守り）。読み込み・通信は同じ場所（'self'）と、作った動画の blob:・data: だけ。
+       Firebase・CDN・Google Fonts などほかの場所は、今後うっかり部品が増えてもブラウザが止める。
+       下の小さなフォント選びの script だけはハッシュで許す（中身を変えたら tests/movieLabV443.test.js がハッシュの食い違いを知らせる）。 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SYPMX93YSVQW8GL7NEqBTHwRT5FdqAQ435ch5fjniY4='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <!-- 試験のページからほかへ移っても、どこから来たか（URL）を伝えない -->
+  <meta name="referrer" content="no-referrer">
   <title>思い出ムービーの試験（試験中） ｜ ＝LOVEイントロクイズ</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <!-- 【2026-12-07 v442】思い出ムービーの書き出しを、アプリ本体と切り離して試すページ（js/movieLabPage.js）。
