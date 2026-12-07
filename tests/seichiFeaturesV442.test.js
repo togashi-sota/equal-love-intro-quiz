@@ -251,6 +251,12 @@ function runSummaryTests() {
     assertEqual([...(summary?.querySelectorAll("dt") ?? [])].map((element) => element.textContent), ["作品", "メンバー", "写真"], "詳細に「作品・メンバー・写真」の3行");
     const head = screen.spotBox.querySelector(".seichi-spot-head");
     assertEqual(head?.contains(summary), true, "3行は名前のすぐ下（下の一覧まで読まなくても分かる）");
+    const building = SEICHI_SPOT_PHOTOS.find((photo) => photo.coverage === "building" && SEICHI_SPOTS.some((item) => item.spotId === photo.spotId && item.status !== "unverified"));
+    if (building) {
+      renderSpotDetail(building.spotId);
+      assertEqual([...screen.spotBox.querySelectorAll("#seichi-spot-summary dt")].map((element) => element.textContent), ["作品", "メンバー"], "施設全体の写真は、写真の下の説明に書いてあるので写真の行を出さない（2回書かない）");
+      renderSpotDetail(spot.spotId);
+    }
     const label = screen.spotBox.querySelector("#seichi-spot-save-photo .seichi-action-label");
     if (label) assertEqual([...label.querySelectorAll(".seichi-nobreak")].map((element) => element.textContent), ["写真を撮る・", "保存"], "［写真を撮る・保存］は「・」の後ろだけで折る（字は同じ）");
     assertEqual(label ? label.textContent : "写真を撮る・保存", "写真を撮る・保存", "ボタンの字は変えない");

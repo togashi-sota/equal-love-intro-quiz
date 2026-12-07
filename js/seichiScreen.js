@@ -4698,7 +4698,8 @@ function spotSummary(entry, { placePhoto, hasVideo }) {
   const rows = [
     ["作品", spotSummaryWorkText(entry.appearances), "work"],
     ["メンバー", spotSummaryMemberText(entry.memberIds, ui.index.membersById), "member"],
-    ["写真", spotSummaryPhotoText({ photo: placePhoto, wideArea: entry.wideArea, placeLevelLabel: SEICHI_PLACE_LEVEL_LABELS[entry.spot.placeLevel] ?? "場所", video: hasVideo }), "photo"],
+    // 場面に近い写真・施設全体の写真・広い範囲の写真は、写真のすぐ下の説明にもう書いてあるので、ここには出さない（同じことを2回書かない）
+    placePhoto && (placePhoto.sceneMatch || placePhoto.coverage === "building" || entry.wideArea) ? ["", "", "photo"] : ["写真", spotSummaryPhotoText({ photo: placePhoto, wideArea: entry.wideArea, placeLevelLabel: SEICHI_PLACE_LEVEL_LABELS[entry.spot.placeLevel] ?? "場所", video: hasVideo }), "photo"],
   ].filter(([, text]) => text);
   return h(
     "dl",
