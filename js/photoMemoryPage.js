@@ -51,7 +51,7 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
     { class: `ps-memory-head${isLive ? " is-live" : ""}`, id: "ps-memory-card", "aria-label": isLive ? "ライブの思い出" : "この日の思い出" },
     h("small", { class: "ps-memory-kicker", text: isLive ? "ライブの思い出" : "この日の思い出" }),
     h("b", { class: "ps-memory-title", id: "ps-memory-title", text: isLive ? focus.title : day ? formatDayHeading(day) : focus.title }),
-    h("p", { class: "ps-memory-sub", id: "ps-memory-sub", text: [isLive ? sub : "", `写真 ${photos.length}${videos ? `・動画 ${videos}` : ""}`].filter(Boolean).join("　") }),
+    h("p", { class: "ps-memory-sub", id: "ps-memory-sub" }, isLive && sub ? h("span", { text: sub }) : null, h("span", { class: "ps-memory-count", text: `写真 ${photos.length}${videos ? `・動画 ${videos}` : ""}` })),
     h(
       "div",
       { class: "ps-memory-actions" },

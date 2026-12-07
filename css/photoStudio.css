@@ -4516,6 +4516,7 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
   display: none;
 }
 .ps-memory-song-row {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -4590,4 +4591,28 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
   .ps-opening {
     animation: none;
   }
+}
+/* 思い出のページ：セトリ・感想は小さな折りたたみ（開いたときだけ大きく） */
+.ps-memory-head details.ps-about {
+  margin: 2px 0 0;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+.ps-memory-head details.ps-about > summary {
+  min-height: 36px;
+  padding: 6px 2px;
+  font-size: 0.85rem;
+}
+.ps-memory-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+.ps-memory-count {
+  white-space: nowrap;
+}
+.ps-memory-actions [hidden] {
+  display: none;
 }

@@ -1534,7 +1534,7 @@ export async function renderAlbumView(content, api, args = {}) {
   put(
     content,
     memoryHead,
-    focus && focus.type !== "day" ? h("p", { class: "ps-lead ps-album-focus", id: "ps-album-focus", text: focus.type === "live" ? `［＋ 追加］で入れると、公演名が入ります。` : `「${focus.title}」の写真・動画。［＋ 追加］で入れると、場所の名前が入ります。` }) : null,
+    focus && focus.type !== "day" && !(args.memory && focus.type === "live") ? h("p", { class: "ps-lead ps-album-focus", id: "ps-album-focus", text: focus.type === "live" ? `［＋ 追加］で入れると、公演名が入ります。` : `「${focus.title}」の写真・動画。［＋ 追加］で入れると、場所の名前が入ります。` }) : null,
     picking ? h("p", { class: "ps-lead ps-album-focus", id: "ps-album-pick-lead", text: "飾る写真を押してください（アルバムの写真はそのまま。飾った作品は別に保存します）。" }) : null,
     tools,
     selectHead,
