@@ -227,7 +227,8 @@ export const HOME_ACTIONS = {
   // 「全部のゲーム」→ 役割を変えて「ゲームの遊び方・記録」。
   // 【2026-10-31・本人の依頼 D】行き先を昔の「ゲーム」の画面（gameHub）から、新しい「ゲームの遊び方・記録」（main.js の openGameGuide）へ
   "all-games": { type: "callback", value: "openGameGuide" },
-  "next-live": { type: "click", value: "live-hub-link" },
+  // 【2026-12-07 v442・ux-review3 U-09】次のライブ：【ライブ】ページの一番上ではなく、その公演の所（過去と予定の公演の一覧）を直接開く
+  "next-live": { type: "nextLive" },
   "live-guide": { type: "click", value: "live-guide-link" },
   "continuous-play": { type: "click", value: "continuous-play-link" },
   // 【2026-11-01 r8-music・本人の依頼 R8-2】曲を選んで再生（楽曲・歌詞の画面の「曲を選んで再生」と同じ処理）
@@ -283,7 +284,7 @@ export function buildHomeInfoStats({ members = [], periods = [], tvAppearances =
     centerSheetSub: singles > 0 ? `1st〜${formatOrdinal(singles)}を|1枚で` : null,
     songsSub: songs.length > 0 ? `${songs.length}曲の|歌詞・曲の情報` : null,
     liveHubSub: setlists.length > 0 ? `${setlists.length}公演の|セットリスト` : null,
-    nextLive: nextLive ? { title: nextLive.title, date: formatLiveDates(nextLive.startDate, nextLive.endDate) } : null,
+    nextLive: nextLive ? { id: nextLive.id ?? null, title: nextLive.title, date: formatLiveDates(nextLive.startDate, nextLive.endDate) } : null,
   };
 }
 
@@ -351,6 +352,7 @@ function renderHomeInfoPreviews() {
     }));
   }
   const next = $("#home-next-live");
+  nextLiveId = stats.nextLive?.id ?? null;
   if (next) {
     next.hidden = !stats.nextLive;
     if (stats.nextLive) {
@@ -400,6 +402,7 @@ let root = null;
 let callbacks = null;
 let importedSongIds = null; // この端末に音源がある曲の id（読み込めるまで null）
 let starting = false; // ［この設定でスタート］を2回続けて押しても、ゲームを2つ始めない
+let nextLiveId = null; // 【v442】ホームの［次のライブ］の公演の id（その公演の所を直接開く）
 let navButtons = [];
 let scrollTicking = false;
 // 目次を押した直後は、押した分類を強調したままにする（最後の方のカードはページの終わりで止まり、
@@ -652,6 +655,10 @@ export function runHomeAction(name) {
   if (action.type === "navigate") callbacks.navigate(action.value);
   else if (action.type === "live") openLiveCallEntry(action.value);
   else if (action.type === "callback") callbacks[action.value]?.();
+  else if (action.type === "nextLive") {
+    if (nextLiveId && typeof callbacks.openNextLive === "function") callbacks.openNextLive(nextLiveId);
+    else document.getElementById("live-hub-link")?.click();
+  }
 }
 
 // ［この設定でスタート］：ゲーム画面の［スタート］（#start-button）を押したのと同じ。
@@ -737,10 +744,13 @@ export function initHomeScreen(homeRoot, callbacksArg) {
   root.querySelectorAll("[data-home-action]").forEach((button) => {
     button.addEventListener("click", () => runHomeAction(button.dataset.homeAction));
   });
-  // 必要なときだけの案内：マイページ・データの箱へスクロール
+  // 必要なときだけの案内
+  // 【2026-12-07 v442・ux-review3 U-06】「まず音源・歌詞を取り込もう」は、押したらデータを入れる画面（設定のデータ管理）を直接開く
+  // （前はマイページ・データの箱へスクロールするだけで、もう1回押す必要があった）。バックアップの注意は今までどおり箱へ
   $("#home-data-alert")?.addEventListener("click", () => {
     callbacks.playClickSound();
-    scrollToHomeSection("home-data-box");
+    if ($("#home-data-alert")?.dataset.kind === "start" && typeof callbacks.openDataManagement === "function") callbacks.openDataManagement();
+    else scrollToHomeSection("home-data-box");
   });
 
   initCategoryNav();

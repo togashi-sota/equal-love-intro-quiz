@@ -6,6 +6,8 @@ import { CALENDAR_STATE, getCalendarSnapshot } from "./calendarData.js";
 import { categoryLabel, describeTime, findEvents, formatDateJa, formatMonthJa, memberName, resolveDateRange, uncoveredMonths, withGeneratedEvents } from "./calendarModel.js";
 import { EVENT_STATUS } from "./calendarCore.js";
 import { makeResultSet, eventItems, eventRefs } from "./qaResultSet.js";
+// 【2026-12-07 v442 home-calendar】週間・月間一覧で開く・推しメンの予定（小さな部品。ここからだけ呼ぶ）
+import { asksOshiSchedule, scheduleCalendarTarget, scheduleOshiIds } from "./qaScheduleLink.js";
 
 const OFFICIAL_SCHEDULE_URL = "https://equal-love.jp/schedule/";
 const MAX_LINES = 8;
@@ -68,6 +70,12 @@ export function detectCalendarQuestion(rawText, today, { memberId = null, member
   if (!routed) return null;
   const concert = kind === "live" && CONCERT_WORDS.test(raw);
   const ids = memberIds.length >= 2 ? memberIds : [];
+  // 【v442】「推しメンの予定」：登録した推しメン（最推しが先頭）で答える。登録が無ければ answer の側でそのことを言う
+  if (asksOshiSchedule(raw, memberId)) {
+    const oshi = scheduleOshiIds();
+    const base = range ? { mode: "range", range } : next ? { mode: "next" } : { mode: "future" };
+    return { ...base, kind, memberId: oshi[0] ?? null, memberIds: [], concert, oshi: true, oshiMissing: oshi.length === 0 };
+  }
   if (last) return { mode: "last", kind, memberId, memberIds: ids, concert };
   if (next) return { mode: "next", kind, memberId, memberIds: ids, concert };
   if (range) return { mode: "range", kind, memberId, memberIds: ids, range, concert };
@@ -106,7 +114,7 @@ function lineOf({ event, date }) {
 }
 
 function subjectOf(question) {
-  const who = question.memberIds?.length >= 2 ? `${question.memberIds.map(memberName).join("と")}が一緒に出る` : question.memberId ? `${memberName(question.memberId)}の` : "";
+  const who = question.memberIds?.length >= 2 ? `${question.memberIds.map(memberName).join("と")}が一緒に出る` : question.oshi && question.memberId ? `推しメン（${memberName(question.memberId)}）の` : question.memberId ? `${memberName(question.memberId)}の` : "";
   const what = question.kind ? categoryLabel(question.kind) : "予定";
   return { who, what };
 }
@@ -134,7 +142,18 @@ export function answerCalendarQuestion(question, today) {
   const filter = { category: question.kind ?? "all", member: question.memberId ?? "all" };
   const { who, what } = subjectOf(question);
   const staleNote = snapshot.state === CALENDAR_STATE.STALE ? ["自動の更新が止まっているため、新しく発表された予定が入っていない可能性があります。"] : [];
-  const calendarLink = (date) => ({ label: "カレンダーで見る", target: { kind: "calendar", date, memberId: question.memberId ?? null, category: question.kind ?? null } });
+  // 【v442】週間・月間一覧で開く（聞かれた期間に合わせる。js/qaScheduleLink.js）
+  const calendarLink = (date) => ({ label: "カレンダーで見る", target: scheduleCalendarTarget({ date, range: question.mode === "range" ? question.range : null, category: question.kind ?? null, memberId: question.memberId ?? null, oshi: Boolean(question.oshi) && !question.oshiMissing }) });
+  if (question.oshiMissing) {
+    return {
+      status: "notFound",
+      intent,
+      text: "推しメンがまだ登録されていないため、推しメンの予定はしぼれません。",
+      details: ["ホームのプロフィールの「推しメンを登録しよう」から登録できます。", "メンバーの名前で聞くこともできます（例：「今週の野口衣織の予定は？」）。"],
+      evidence: [evidenceOf(snapshot)],
+      links: [calendarLink(today)],
+    };
+  }
 
   if (question.mode === "last") {
     const yearAgo = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;

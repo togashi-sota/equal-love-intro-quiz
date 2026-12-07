@@ -145,7 +145,8 @@ export async function runAppNewsTests() {
   }
 
   // ---- 画面・オフライン ----
-  assertEqual(html.includes('<span class="app-news-entry-label">アプリのお知らせ</span>'), true, "入口：ホームの小さな入口の名前は「アプリのお知らせ」");
+  // 【2026-12-07 v442】入口はプロフィールの横のベル。見える名前は短く「お知らせ」、読み上げは「アプリのお知らせ」（公式の NEWS と分ける）
+  assertEqual(html.includes('aria-label="アプリのお知らせ"') && html.includes('<span class="app-news-entry-label home-bell-label">お知らせ</span>'), true, "入口：ホームの小さな入口の名前は「アプリのお知らせ」");
   const css = await fetchText("./css/appUpdates.css");
   assertEqual(css.includes(".app-news-badge[hidden]") && css.includes("min-height: 44px") && css.includes("@media (max-width: 340px)"), true, "お知らせ：押せる大きさ・320px の幅の手当て・隠した新着は出さない");
   const sw = await fetchText("./sw.js");

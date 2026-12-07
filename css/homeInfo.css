@@ -1,0 +1,342 @@
+/* ===== ホームの上の「調べる・新しい情報」（2026-12-07 v442 home-calendar 新設） =====
+   本人の方針：このアプリの主役はイントロクイズとゲーム。ホームの上はコンパクトに、イントロクイズを最初の画面へ。
+   - 4つのカード（質問AI・最新情報・今週の予定・近くの聖地）を1行に。320px の幅でも1行（押せる所 64px 以上・文字 12px 以上）
+   - 今日の予定は1行（.home-today）。データが分からないときは出さない（js/calendarHome.js が hidden を外す）
+   - アプリのお知らせはプロフィールの右上のベル（.home-bell）。未読のときだけ数の印
+   古い指定（css/officialNews.css の .home-quick-row ほか）を、この後ろで上書きする（このファイルは homeRenewal.css の後に読む）。 */
+
+/* 目次（homeRenewal.css の .home-cat-nav）の上の間を少しだけ詰める（D案） */
+.home-screen .home-cat-nav {
+  margin-top: 4px;
+}
+
+/* ---- 4つのカード ---- */
+.home-screen .home-info-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 4px 0 0; /* D案：上を詰めて、iPhone 13 で［スタート］まで最初の画面に */
+}
+
+.home-screen .home-info {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1px;
+  min-width: 0;
+  min-height: 64px; /* 押せる所は 64px 以上 */
+  padding: 4px 2px 3px;
+  border: 1.5px solid #f6d3e3;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--color-text);
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 6px 14px -12px rgba(120, 20, 70, 0.55);
+}
+
+.home-screen .home-info:active {
+  transform: scale(0.97);
+}
+
+.home-screen .home-info:focus-visible {
+  outline: 3px solid #4a9be0;
+  outline-offset: 2px;
+}
+
+/* アイコン：丸い色の地の上に線のアイコン（種類ごとに色を変えて、見た目で区別できるように） */
+.home-info-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffe6f0;
+  color: #c2185b;
+}
+
+.home-info-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.home-info-icon .hi {
+  width: 17px;
+  height: 17px;
+}
+
+.home-info--qa .home-info-icon {
+  background: #efe6ff;
+  color: #6a3fc0;
+}
+
+.home-info--news .home-info-icon {
+  background: #ffe6f0;
+  color: #c2185b;
+}
+
+.home-info--calendar .home-info-icon {
+  background: #e3f1ff;
+  color: #1f64b3;
+}
+
+.home-info--seichi-near .home-info-icon {
+  background: #ddf5ec;
+  color: #127a57;
+}
+
+.home-info-label {
+  display: block;
+  max-width: 100%;
+  font-size: 0.78125rem; /* 12.5px */
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-info-meta {
+  display: block;
+  max-width: 100%;
+  font-size: 0.6875rem; /* 11px */
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--home-sub, #765467);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 新着・今日の数の札：カードの右上に小さく（押せる所は増やさない） */
+.home-screen .home-info-badge {
+  position: absolute;
+  top: -6px;
+  right: -3px;
+  min-width: 20px;
+  padding: 1px 6px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #d3286c;
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.home-info--calendar .home-info-badge {
+  background: #1f64b3;
+}
+
+/* 狭い画面（320px 前後）：カードの間と中の余白だけ詰める（文字は小さくしない） */
+@media (max-width: 359px) {
+  .home-screen .home-info-row {
+    gap: 4px;
+  }
+  .home-screen .home-info {
+    padding-inline: 1px;
+    border-radius: 14px;
+  }
+  .home-info-label {
+    font-size: 0.75rem; /* 12px */
+    letter-spacing: -0.02em;
+  }
+}
+
+/* iPad・PC：横に余裕があるので、アイコンと文字を横に並べた1行のカードに */
+@media (min-width: 640px) {
+  .home-screen .home-info {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 10px;
+    align-items: center;
+    min-height: 58px;
+    padding: 8px 12px;
+    text-align: left;
+  }
+  .home-info-icon {
+    grid-row: 1 / span 2;
+    width: 36px;
+    height: 36px;
+  }
+  .home-info-label {
+    font-size: 0.875rem;
+  }
+  .home-info-meta {
+    font-size: 0.75rem;
+  }
+}
+
+/* ---- 今日の予定の1行 ---- */
+.home-screen .home-today {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  margin: 4px 0 0;
+  padding: 4px 10px 4px 8px;
+  border: 1.5px solid #d6e7fa;
+  border-radius: 14px;
+  background: #f5faff;
+  color: var(--color-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-screen .home-today[hidden] {
+  display: none;
+}
+
+.home-screen .home-today:active {
+  transform: scale(0.99);
+}
+
+.home-today-tag {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #1f64b3;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.home-today[data-mode="next"] .home-today-tag {
+  background: #eaf2fb;
+  color: #1f4f86;
+}
+
+.home-today-time {
+  flex: none;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: #1f4f86;
+  white-space: nowrap;
+}
+
+.home-today-time:empty {
+  display: none;
+}
+
+.home-today-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-today-more {
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--home-sub, #765467);
+  white-space: nowrap;
+}
+
+.home-today-more:empty {
+  display: none;
+}
+
+.home-today .home-chevron {
+  flex: none;
+  color: #1f64b3;
+}
+
+/* ---- アプリのお知らせ：プロフィールの右上のベル ---- */
+.home-topbar .home-bell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  align-self: flex-start;
+  width: 48px;
+  min-height: 44px;
+  padding: 2px 0;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  color: #8a5cc7;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.home-topbar .home-bell:focus-visible {
+  outline: 3px solid #4a9be0;
+  outline-offset: 2px;
+}
+
+.home-bell svg {
+  width: 22px;
+  height: 22px;
+}
+
+.home-bell .home-bell-label {
+  font-size: 0.625rem; /* 10px：ベルの下の小さな名前（押す所はベル全体 44px） */
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+/* 未読の数：ベルの右上の丸い印（数字だけ。文の「新着 N」は aria-label に入っている） */
+.home-bell .app-news-badge {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  min-width: 18px;
+  margin: 0;
+  padding: 0 5px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #e8417f;
+  color: transparent;
+  font-size: 0;
+  line-height: 1;
+}
+
+.home-bell .app-news-badge::after {
+  content: attr(data-count);
+  display: block;
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  line-height: 15px;
+  text-align: center;
+}
+
+.home-bell .app-news-badge[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-screen .home-info:active,
+  .home-screen .home-today:active {
+    transform: none;
+  }
+}
+
+/* 【2026-12-07 v442・ux-review3 U-11】幅 460px 以上（iPad・PC・横向き）で［ランキング］が「ランキ／ング」と2行にならないように。
+   4rem の固定の幅をやめ、文字の幅に合わせる（最小は前と同じ 4rem） */
+@media (min-width: 460px) {
+  .home-screen .home-tact {
+    width: auto;
+    min-width: 4rem;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+}

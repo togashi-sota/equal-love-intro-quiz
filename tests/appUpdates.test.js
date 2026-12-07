@@ -53,8 +53,10 @@ export async function runAppUpdatesTests() {
   assertEqual([targets.length, targets[0]?.action?.selector, dialog.open], [1, "#seichi-home-link", false], "最近追加：聖地巡礼へ移るときはダイアログを閉じる");
 
   // ホーム：小さな入口だけ（大きなカードにしない）・CSS と Service Worker
-  const entryHtml = html.match(/<p class="home-app-updates-row">[\s\S]*?<\/p>/)?.[0] ?? "";
-  assertEqual(entryHtml.includes('id="app-updates-home-link"') && !entryHtml.includes("home-card") && !entryHtml.includes("home-quick"), true, "最近追加：ホームには1行の小さな入口だけ");
+  // 【2026-12-07 v442】入口は、上のプロフィールの横の小さなベル（下の1行は無くし、ゲームを上へ）
+  const entryDoc = new DOMParser().parseFromString(html, "text/html");
+  const bell = entryDoc.querySelector(".home-topbar #app-updates-home-link.home-bell");
+  assertEqual(Boolean(bell) && !bell.closest(".home-card") && !bell.classList.contains("home-quick") && bell.getAttribute("aria-label") === "アプリのお知らせ", true, "最近追加：ホームには小さな入口（ベル）だけ");
   assertEqual(html.includes('<dialog id="app-updates-dialog"') && html.includes('href="css/appUpdates.css"'), true, "最近追加：ダイアログと CSS がある");
   const css = await fetchText("./css/appUpdates.css");
   assertEqual(css.includes("flex-wrap: wrap") && css.includes("calc(100vw - 24px)") && css.includes("overflow-wrap: anywhere"), true, "最近追加：320px の幅でも折り返して、はみ出さない");

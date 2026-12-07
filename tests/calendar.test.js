@@ -317,7 +317,10 @@ async function runScreenTests() {
   assertEqual(container.querySelector(".cal-coverage-note")?.textContent, "この月の公式情報は、まだ収録できていません。", "画面：収録していない月は、そう出す");
   container.querySelector(".cal-today-button").click();
   assertEqual(container.querySelector('.cal-cell[aria-pressed="true"]')?.dataset.date, "2026-11-24", "画面：今日へ戻る");
-  container.querySelector('.cal-chip[data-cat="radio"]').click();
+  // 【v442】種類の絞り込みは選ぶ形（.cal-kind-select）に。ラジオだけ
+  const kindSelect = container.querySelector(".cal-kind-select");
+  kindSelect.value = "radio";
+  kindSelect.dispatchEvent(new Event("change"));
   assertEqual([...container.querySelectorAll(".cal-cell.has-events")].map((cell) => cell.dataset.date), ["2026-11-23"], "画面：種類で絞り込む（ラジオだけ）");
   // 外の文字を HTML として入れない
   const data = buildCalendarData({ fetchedMonths: [parsed(2026, 11, { 24: [[9, "cat13", "メディア", "&lt;img src=x onerror=alert(1)&gt;"]] })], now: NOW }).data;

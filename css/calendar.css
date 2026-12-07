@@ -586,3 +586,567 @@
     transform: none;
   }
 }
+
+/* =====================================================================
+   【2026-12-07 v442 home-calendar】週間・月間一覧・カレンダーの切り替え（js/calendarScreen.js）
+   - 一番大事なのは「番組名」と「時刻」。種類（テレビ・ラジオ・配信・ライブ…）は色と短い名前の札で区別
+   - 出演メンバーは、公式に名前があるときだけ、メンバーカラーの点＋名前（写真は使わない）
+   - 今日の日はピンクの枠と「今日」の札。過ぎた日は少し薄く
+   ===================================================================== */
+#calendar-screen {
+  --kind-tv: #2a7fd4;
+  --kind-radio: #7a4fd0;
+  --kind-stream: #d13b3b;
+  --kind-live: #e0337c;
+  --kind-event: #d0651a;
+  --kind-release: #2e8b3a;
+  --kind-media: #1f8f84;
+  --kind-birthday: #a37a00;
+  --kind-anniversary: #b01a5a;
+  --kind-other: #857a83;
+}
+[data-kind="tv"] { --kind-color: var(--kind-tv); }
+[data-kind="radio"] { --kind-color: var(--kind-radio); }
+[data-kind="stream"] { --kind-color: var(--kind-stream); }
+[data-kind="live"] { --kind-color: var(--kind-live); }
+[data-kind="event"] { --kind-color: var(--kind-event); }
+[data-kind="release"] { --kind-color: var(--kind-release); }
+[data-kind="media"] { --kind-color: var(--kind-media); }
+[data-kind="birthday"] { --kind-color: var(--kind-birthday); }
+[data-kind="anniversary"] { --kind-color: var(--kind-anniversary); }
+[data-kind="other"] { --kind-color: var(--kind-other); }
+
+/* ---- 見え方の切り替え（3つのボタン） ---- */
+.cal-views {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #f6e8ef;
+}
+
+.cal-view-button {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 4px;
+  border: none;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cal-view-button[aria-pressed="true"] {
+  background: #fff;
+  color: #c2185b;
+  box-shadow: 0 2px 8px -4px rgba(120, 20, 70, 0.6);
+}
+
+.cal-view-button:focus-visible,
+.cal-item-main:focus-visible,
+.cal-filter-reset:focus-visible,
+.cal-save-image:focus-visible {
+  outline: 3px solid #4a9be0;
+  outline-offset: 2px;
+}
+
+/* 週の見出し（例：12/7（月）〜12/13（日）） */
+.cal-period-label {
+  margin: 0;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.cal-today-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---- 絞り込み（2つの選択＋絞り込み中の帯） ---- */
+.cal-filter-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cal-filter-row .cal-select {
+  width: 100%;
+  font-size: 1rem;
+  text-overflow: ellipsis;
+}
+
+.cal-filter-active {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 6px 8px 6px 12px;
+  border-radius: 12px;
+  background: #fff4d6;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.cal-filter-active-text {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.cal-filter-reset {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid #e2b64a;
+  border-radius: 999px;
+  background: #fff;
+  color: #6b4b00;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cal-filter-note {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #6b5a66;
+}
+
+.cal-retry {
+  min-height: 40px;
+  margin-top: 6px;
+  padding: 0 14px;
+  border: 1.5px solid var(--color-card-border);
+  border-radius: 999px;
+  background: #fff;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---- 週間・月間一覧 ---- */
+.cal-agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cal-agenda-count {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #6b5a66;
+}
+
+.cal-agenda-day {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border: 1.5px solid #f1dbe6;
+  border-radius: 16px;
+  background: #fff;
+  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 72px);
+}
+
+.cal-agenda-day.is-empty {
+  padding-block: 6px;
+}
+
+.cal-agenda-day.is-today {
+  border: 2px solid #e0337c;
+  box-shadow: 0 6px 16px -10px rgba(224, 51, 124, 0.8);
+}
+
+.cal-agenda-day.is-past {
+  background: #fbf8fa;
+}
+
+.cal-agenda-day.is-past .cal-item {
+  opacity: 0.8;
+}
+
+.cal-agenda-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 2px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.cal-agenda-day.is-sat .cal-agenda-date-text {
+  color: #2a6fb8;
+}
+
+.cal-agenda-day.is-sun .cal-agenda-date-text {
+  color: #c62f45;
+}
+
+.cal-agenda-none {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #7d6c77;
+}
+
+.cal-item {
+  min-width: 0;
+  border-radius: 12px;
+  background: #fff;
+  border-left: 5px solid var(--kind-color, #ccc);
+  box-shadow: inset 0 0 0 1px #f3e4ec;
+}
+
+.cal-item-main {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr) 18px;
+  align-items: start;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cal-item-time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+}
+
+.cal-item-start {
+  font-size: 1.02rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-item-end {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #6b5a66;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-item-time-undecided {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #6b5a66;
+}
+
+.cal-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cal-item-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cal-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--kind-color, #857a83);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.cal-phase {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.cal-phase.is-onAir {
+  background: #d13b3b;
+  color: #fff;
+}
+
+.cal-phase.is-ended,
+.cal-phase.is-started {
+  background: #ece6ea;
+  color: #5d4f58;
+}
+
+.cal-item[data-phase="ended"] .cal-item-title {
+  color: #6b5a66;
+}
+
+.cal-item[data-status="cancelled"] .cal-item-title,
+.cal-item[data-status="postponed"] .cal-item-title {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.cal-item-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.cal-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #6b5a66;
+}
+
+.cal-item-late {
+  color: #6a3fc0;
+}
+
+.cal-item-station {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cal-mchips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+
+.cal-mchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.cal-mchip-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #c9bfc5;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.cal-member.is-group .cal-mchip-dot {
+  background: linear-gradient(135deg, #ff8fb8, #8fcaf5);
+}
+
+.cal-mchip.is-more {
+  color: #6b5a66;
+}
+
+.cal-item-chevron {
+  align-self: center;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #a07a8e;
+  text-align: center;
+}
+
+/* 行を開いたときの詳しい中身 */
+.cal-event--inline {
+  margin: 0 8px 8px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 10px;
+  background: #fbf5f8;
+  box-shadow: none;
+}
+
+/* ---- 画像で保存 ---- */
+.cal-tools {
+  display: flex;
+  justify-content: center;
+}
+
+.cal-tools:empty {
+  display: none;
+}
+
+.cal-save-image {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid #e9b4cc;
+  border-radius: 999px;
+  background: #fff;
+  color: #b01a5a;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cal-save-image:disabled {
+  opacity: 0.6;
+}
+
+/* 広い画面（iPad・PC）：時刻の列を少し広く */
+@container calendar (min-width: 600px) {
+  .cal-item-main {
+    grid-template-columns: 4.6rem minmax(0, 1fr) 20px;
+  }
+  .cal-item-title {
+    font-size: 1.02rem;
+  }
+}
+
+/* ---- 【2026-12-07 v442】予定を画像で保存：保存する前の確認（js/calendarImage.js が body に作る <dialog>） ---- */
+.cal-image-dialog {
+  box-sizing: border-box;
+  width: min(34rem, calc(100vw - 20px));
+  max-height: calc(100dvh - 40px);
+  padding: 12px 12px 16px;
+  border: none;
+  border-radius: 18px;
+  background: #fff;
+  color: #333;
+  overflow-y: auto;
+}
+
+.cal-image-dialog::backdrop {
+  background: rgba(40, 20, 60, 0.5);
+}
+
+.cal-image-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cal-image-head h2 {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.cal-image-close,
+.cal-image-mode,
+.cal-image-save {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid #e9b4cc;
+  border-radius: 999px;
+  background: #fff;
+  color: #b01a5a;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cal-image-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0 6px;
+}
+
+.cal-image-mode {
+  padding: 0 6px;
+}
+
+.cal-image-mode[aria-pressed="true"] {
+  background: #c81e63;
+  border-color: #c81e63;
+  color: #fff;
+}
+
+.cal-image-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cal-image-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.cal-image-page img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 4px 14px -8px rgba(80, 20, 60, 0.6);
+}
+
+.cal-image-save {
+  background: #c81e63;
+  border-color: #c81e63;
+  color: #fff;
+}
+
+.cal-image-save:disabled {
+  opacity: 0.6;
+}
+
+.cal-image-status:empty {
+  display: none;
+}
+
+.cal-image-status,
+.cal-image-note {
+  margin: 4px 2px 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #5d4f58;
+}
+
+/* 【2026-12-07 v442・ux-review3 U-07】年月の選択は「2026年12月」の1つ。縮んで数字が切れないよう、文字の幅を必ず取る（WebKit） */
+.cal-month-picker .cal-month {
+  flex: none;
+  width: auto;
+  min-width: 7.4em;
+  text-align: center;
+}
+
+/* 320px：種類とメンバーの選択は1段に1つ（「すべての…」と切れないように） */
+@media (max-width: 359px) {
+  .cal-filter-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 画像のダイアログの［閉じる］を「閉じ／る」と折らない */
+.cal-image-close {
+  flex: none;
+  white-space: nowrap;
+}
