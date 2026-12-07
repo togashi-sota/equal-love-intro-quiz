@@ -4175,3 +4175,7 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
 .ps-backup-last {
   font-weight: 700;
 }
+/* 【v442 V-01】アルバムを開いた・戻ったとき：見出し［‹ アルバム一覧］名前 が、上に浮いている［戻る］の帯の下に隠れないように */
+.ps-album-tools {
+  scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px));
+}
