@@ -216,7 +216,7 @@ function renderFilters() {
   const base = memberOptions();
   const items = [base[0]];
   if (oshi.length) {
-    items.push({ value: "oshi", label: "推しメンの予定だけ" }, { value: "oshi-group", label: "推しメン＋グループ全体" });
+    items.push({ value: "oshi", label: "推しメンだけ" }, { value: "oshi-group", label: "推しメン＋グループ全体" });
   }
   items.push(...base.slice(1));
   // 推しメンを登録していないのに「推しメン」が選ばれている（質問AI から開いた等）→ すべてに戻す
@@ -574,7 +574,7 @@ export function renderCalendar({ keepScroll = false } = {}) {
     if (usable && !isMonthCovered(snapshot.months, state.anchor.slice(0, 7))) container.appendChild(el("p", "cal-coverage-note", "この月の公式情報は、まだ収録できていません。"));
     if (usable) container.appendChild(renderDay(view));
   } else if (usable) {
-    container.appendChild(renderAgenda(view, { includeEmpty: state.view === "week" }));
+    container.appendChild(renderAgenda(view, { includeEmpty: state.view === "week" && !isFilterActive(state) }) /* 絞り込み中は「予定なし」の日を並べない（第三者の模擬評価） */);
     container.appendChild(renderTools(view));
   }
   container.appendChild(renderFooter());

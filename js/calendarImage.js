@@ -34,14 +34,22 @@ function fontFamily() {
 }
 
 // 日本語は1文字ずつ折り返す（英単語の途中でも切れることがある。読めることを優先）
+const NO_LINE_START = /[」』）)】〕！？!?、。，．・ー…ぁぃぅぇぉっゃゅょァィゥェォッャュョ]/;
+
 export function wrapText(ctx, text, maxWidth, maxLines = 3) {
   const lines = [];
   let line = "";
   for (const char of String(text ?? "")) {
     const next = line + char;
     if (ctx.measureText(next).width > maxWidth && line) {
-      lines.push(line);
-      line = char;
+      // 行の頭に「」』）！？、。」などを置かない（前の行の最後の1字と一緒に次の行へ）
+      if (NO_LINE_START.test(char) && line.length > 1) {
+        lines.push(line.slice(0, -1));
+        line = line.slice(-1) + char;
+      } else {
+        lines.push(line);
+        line = char;
+      }
       if (lines.length === maxLines) break;
     } else {
       line = next;
