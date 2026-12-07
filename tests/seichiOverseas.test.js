@@ -627,10 +627,11 @@ async function runRealDataTests() {
     [check.errors.length, ALL_SPOTS.length, check.stats.spotsByScope, check.stats.spotsByCountry, overseasSpots.filter((spot) => spot.status !== "confirmed").map((spot) => spot.spotId), overseasSpots.filter((spot) => spot.lat !== null).length, levels],
     // 【v440 SNS】国内に 65か所足した（Instagram・X・公式の発表の場所。海外は変わらない）
     // 【v441 seichi-sns】国内に 123か所足し（足したあと式場2を外した数）、私的な外出の場所2（ディズニー・市川市動植物園）を外した。海外は凱旋門（4th の特典映像「おフランス旅行記」。ファンのロケ地ブログによる推定）を1か所足した
-    [0, 458, { domestic: 435, overseas: 23 }, { PH: 6, FR: 4, US: 4, KR: 4, TW: 3, CN: 2 }, ["arc-de-triomphe-paris"], 13, { facility: 14, city: 3, region: 1, country: 1, island: 4 }],
-    "本物のデータ：海外 23か所（台湾3・フランス4・中国2・アメリカ4・韓国4・フィリピン6。v438 で Sugbo Mercado〈撮影協力だけ・移転・座標なし〉、v441 で凱旋門〈推定〉を足した）・凱旋門のほかは確認済み・ピンあり 13・広い範囲 9（島4・都市3・地域1・国1）・国内と合わせて 458か所",
+    // 【v442 seichi-research】国内に 56か所足した。海外は Buc-ee's テキサスシティ店（21st の特典映像。ファンのロケ地ブログによる推定）を1か所足した
+    [0, 515, { domestic: 491, overseas: 24 }, { PH: 6, US: 5, FR: 4, KR: 4, TW: 3, CN: 2 }, ["arc-de-triomphe-paris", "buc-ees-texas-city"], 14, { facility: 15, city: 3, region: 1, country: 1, island: 4 }],
+    "本物のデータ：海外 24か所（v442 で Buc-ee's〈推定〉）（台湾3・フランス4・中国2・アメリカ4・韓国4・フィリピン6。v438 で Sugbo Mercado〈撮影協力だけ・移転・座標なし〉、v441 で凱旋門〈推定〉を足した）・凱旋門のほかは確認済み・ピンあり 13・広い範囲 9（島4・都市3・地域1・国1）・国内と合わせて 458か所",
   );
-  assertEqual([overseasApps.length, overseasApps.filter((item) => item.status === "fan-probable").map((item) => item.appearanceId)], [28, ["nalusuan-island--natsumatope-pier-rooftop", "arc-de-triomphe-paris--fr2-0044", "paris-nord-villepinte--fr2-0046"]], "本物のデータ：海外の登場 28件（v438 で Sugbo Mercado の1件、v441 で 4th の特典映像「おフランス旅行記」の2件）（推定はナルスアン島の桟橋と屋上・おフランス旅行記の2件）");
+  assertEqual([overseasApps.length, overseasApps.filter((item) => item.status === "fan-probable").map((item) => item.appearanceId)], [29, ["nalusuan-island--natsumatope-pier-rooftop", "arc-de-triomphe-paris--fr2-0044", "paris-nord-villepinte--fr2-0046", "buc-ees-texas-city--v442-r73-0012"]], "本物のデータ：海外の登場 29件（v442 で Buc-ee's の1件）（v438 で Sugbo Mercado の1件、v441 で 4th の特典映像「おフランス旅行記」の2件）（推定はナルスアン島の桟橋と屋上・おフランス旅行記の2件）");
   const photos = SEICHI_SPOT_PHOTOS.filter((photo) => overseasIds.has(photo.spotId));
   assertEqual([new Set(SEICHI_SPOT_PHOTOS.map((photo) => photo.spotId)).size >= 196, photos.length, photos.every((photo) => photo.verifiedBy === "verifier"), photos.some((photo) => photo.spotId === "mactan-cebu-international-airport")], [true, 12, true, false], "本物のデータ：海外の場所の写真 12枚（検証役の版。空港の写真は入れない。v441 seichi-photos で凱旋門を足した）・写真のある場所は全部で 196か所以上（v440 R-18 で私的な場所 5 か所、v441 でディズニー・市川市動植物園の写真の行を外した。当時と今の2枚組があるので、行の数ではなく場所の数で数える）");
   const ledger = (songId) => SEICHI_MV_LEDGER.find((row) => row.songId === songId);
@@ -649,7 +650,7 @@ async function runRealDataTests() {
     openSearchFromOutside({ area: "海外" });
     const card = (id) => main.querySelector(`.seichi-card[data-spot-id="${id}"]`);
     const badgeOf = (id) => card(id)?.querySelector(".seichi-spot-photo-badge")?.textContent;
-    assertEqual([main.querySelectorAll("#seichi-results .seichi-card").length, badgeOf("caohagan-island"), badgeOf("myeongdong"), badgeOf("eiffel-tower"), card("caohagan-island")?.querySelector("[data-wide]") !== null], [23, "島の写真", "地域の写真", "写真", true], "一覧（本物のデータ）：海外 23か所（v441 で凱旋門）。島・地域の写真の札は「島の写真」「地域の写真」（施設はふつうの「写真」）");
+    assertEqual([main.querySelectorAll("#seichi-results .seichi-card").length, badgeOf("caohagan-island"), badgeOf("myeongdong"), badgeOf("eiffel-tower"), card("caohagan-island")?.querySelector("[data-wide]") !== null], [24, "島の写真", "地域の写真", "写真", true], "一覧（本物のデータ）：海外 24か所（v442 で Buc-ee's）（v441 で凱旋門）。島・地域の写真の札は「島の写真」「地域の写真」（施設はふつうの「写真」）");
     assertEqual(main.querySelector(".seichi-visual-note")?.textContent.includes("「島の写真」など＝島・地域そのものの写真（撮影の場面ではありません）"), true, "一覧：札の説明に「島の写真」の意味");
     openSpot("caohagan-island");
     assertEqual(
@@ -691,7 +692,7 @@ async function runRealDataTests() {
   const ask = (question) => answerQuestion(question, { today: "2026-12-05", withSources: true });
   const valid = (answer) => answer.actions.map((action) => [action.screen, action.params.area ?? action.params.spotId ?? action.params.songId, isValidQaAction(action)]);
   const list = ask("イコラブの海外の聖地は？");
-  assertEqual([list.status, list.text.startsWith("海外の聖地は23か所です"), valid(list)], ["answer", true, [["seichiSearch", "海外", true]]], "質問AI（本物）：海外の聖地 → 23か所（v441 で凱旋門を足した）・聖地のさがす（海外）へ");
+  assertEqual([list.status, list.text.startsWith("海外の聖地は24か所です"), valid(list)], ["answer", true, [["seichiSearch", "海外", true]]], "質問AI（本物）：海外の聖地 → 24か所（v442 で Buc-ee's）（v441 で凱旋門を足した）・聖地のさがす（海外）へ");
   const natsu = ask("ナツマトペはどこで撮影した？");
   assertEqual([natsu.status, ["セブ島", "マクタン島", "ナルスアン島", "カオハガン島", "マクタン・セブ国際空港"].every((name) => natsu.text.includes(name)), valid(natsu)], ["answer", true, [["seichiSearch", "フィリピン", true], ["mvBook", "natsumatope", true]]], "質問AI（本物）：ナツマトペの撮影地 → 4つの島と空港・フィリピンの聖地と MV 図鑑へ");
   const korea = ask("韓国で撮影したMVは？");

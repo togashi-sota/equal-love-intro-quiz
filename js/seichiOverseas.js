@@ -102,7 +102,7 @@ export function spotPlaceText(spot) {
 }
 
 // 広い範囲の情報の言い方の頭（撮影地・会場・場所）。kinds：その場所の登場の種類（mv・live など）
-const SHOOTING_CATEGORIES = new Set(["mv-location", "shooting-location", "tv-location", "youtube-location"]);
+const SHOOTING_CATEGORIES = new Set(["mv-location", "shooting-location", "photobook-location", "tv-location", "youtube-location"]);
 const SHOOTING_KINDS = new Set(["mv", "youtube", "tv", "drama", "ad"]); // 雑誌（取材・訪問の記事）は撮影ではない
 const VENUE_CATEGORIES = new Set(["live-venue", "event-venue", "exhibition"]);
 export function wideAreaPrefix(spot, kinds = []) {

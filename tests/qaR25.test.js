@@ -71,7 +71,7 @@ function runSeichiTests() {
   assertEqual(songIdsOf(askOne("角島のあたりがロケ地のMVは？")), ["seishun-subliminal"], "R25 聖地：「X のあたり」の X が名前に入る聖地から MV の曲");
   const count = SEICHI_SEARCH_SPOTS.filter((row) => (row[5] ?? []).includes("ryuseigun")).length;
   assertEqual(new RegExp(`${count}か所`).test(askOne("流星群のロケ地は聖地のデータで何か所？").text), true, "R25 聖地：曲の撮影地の数");
-  const unknown = askOne("首里城がロケ地のMVを教えて");
+  const unknown = askOne("姫路城がロケ地のMVを教えて"); // v442：首里城はテレビの聖地として載ったので、データに無い別の場所で確かめる
   assertEqual([unknown.status, unknown.intent], ["notFound", "seichiPlaceUnknown"], "R25 聖地：データに無い場所は無いと答える（同じ県の別の場所で答えない）");
   assertEqual(askOne("君の第3ボタンのMVのロケ地に行きたい、行き方は？").intent, "seichiNoVisit", "R25 聖地：訪問をおすすめしない場所の行き方は案内しない");
   assertEqual(/^seichi/.test(askOne("MVが発売日より前に出た曲は？").intent ?? ""), false, "R25 聖地：場所の言葉が無い MV の質問には使わない");
@@ -136,8 +136,9 @@ function runNavigationTests() {
   const md = MEMBERS.find((member) => member.id === "oba-hana").birthday.slice(5);
   const next = `${TODAY.slice(5) <= md ? TODAY.slice(0, 4) : Number(TODAY.slice(0, 4)) + 1}-${md}`;
   assertEqual(birthday.actions.some((action) => action.screen === "calendar" && action.params.date === next), true, "R25 案内：誕生日は次に来る日のカレンダー");
-  const card = askOne("あの子コンプレックスのロケ地で撮った写真をカードにしたい");
-  assertEqual(card.actions.some((action) => action.screen === "photoStudio" && action.params.spotId === "oya-history-museum" && action.params.template === "seichi-card"), true, "R25 案内：撮影地が1か所の曲は、その場所のカード");
+  // v442：あの子コンプレックスはロケ地が2か所になったので、撮影地が1か所の「祝祭」で確かめる
+  const card = askOne("祝祭のロケ地で撮った写真をカードにしたい");
+  assertEqual(card.actions.some((action) => action.screen === "photoStudio" && action.params.spotId === "lockhart-castle" && action.params.template === "seichi-card"), true, "R25 案内：撮影地が1か所の曲は、その場所のカード");
   [cd, live, birthday, card].forEach((answer, index) => assertEqual(answer.actions.every(isValidQaAction), true, `R25 案内：確かめられる案内だけ（${index + 1}）`));
   // 事実も聞いている質問は、答えの文を案内の文で置きかえない
   const fact = askOne("那須ハイランドパークってイコラブの聖地なの？ページを見たい");

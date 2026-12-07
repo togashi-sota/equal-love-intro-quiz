@@ -108,6 +108,13 @@ function runAppDataTests() {
     "（drum-logos-fukuoka）：sources[0] の url が http",
     // v440 SNS：渋谷モディ（HMV&BOOKS SHIBUYA）とタワーレコード渋谷店は 29m だが別の建物（国土地理院で番地まで別）。まとめない
     "「shibuya-modi」と「tower-records-shibuya」が 29m",
+    // v442 seichi-research：目切坂は中目黒の名の知られた公道の坂（雑誌のグラビアの撮影地）。番地は書かず「住宅街の公道なので静かに」の意味で書いた言葉
+    "（mekiri-zaka）：「住宅街」",
+    // v442：TOKYO DREAM PARK の根拠の文の「住居表示」（住所の書き方の説明。住宅ではない）
+    "（tokyo-dream-park）：「住居」",
+    // v442：うんこミュージアム TOKYO はダイバーシティ東京 プラザの中の施設（同じ建物の中の別の施設）。cafe kuil はほしいも神社の境内の店
+    "「diver-city-tokyo-plaza」と「unko-museum-tokyo」が 0m",
+    "「hoshiimo-jinja」と「cafe-kuil-ajigaura」が 0m",
   ];
   assertEqual(result.warnings.filter((message) => !reviewedWarnings.some((known) => message.includes(known))), [], "アプリの聖地データ：警告は、人が確かめたものだけ（学校の言葉5件・http の情報源3件）");
   assertEqual(SEICHI_SPOTS.length > 0 && SEICHI_APPEARANCES.length >= SEICHI_SPOTS.length, true, "スポットと登場が1件以上ある（どのスポットにも登場がある）");

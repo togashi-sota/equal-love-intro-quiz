@@ -43,6 +43,7 @@ export const SEICHI_CATEGORIES = [
   "live-venue",
   "event-venue",
   "shooting-location",
+  "photobook-location",
   "collab-shop",
   "exhibition",
   "other",
@@ -61,6 +62,8 @@ export const SEICHI_CATEGORY_LABELS = {
   "live-venue": "ライブ会場",
   "event-venue": "イベント会場",
   "shooting-location": "撮影地",
+  // 【v442】写真集・雑誌のグラビアの撮影地（本人の決定 2026-12-07：MV の撮影地とはデータで分けて持つ。利用者向けの区分「MV撮影地」ではまとめて絞り込める）
+  "photobook-location": "写真集撮影地",
   "collab-shop": "コラボ店舗",
   exhibition: "展示会場",
   other: "その他",
@@ -593,6 +596,31 @@ export function postsOfAppearance(item) {
 export const SEICHI_SNS_PLATFORM_FILTERS = ["all", "instagram", "x", "tiktok"];
 export const SEICHI_SNS_PLATFORM_FILTER_LABELS = { all: "すべての SNS", instagram: "Instagram", x: "X", tiktok: "TikTok" };
 
+// 【v442】宿泊施設の扱い（本人の決定 2026-12-07「宿泊先は聖地に載せない。公式に公開された撮影施設とは区別する」）
+//   宿泊先（メンバーが泊まった場所・番組や写真集で泊まった宿）は載せない。利用者の端末の記録（行った・行きたい・写真）は消さない（データに無い場所は画面に出ないだけ）。
+//   名前が宿泊施設に見える場所を載せるときは、lodgingUse で「何として載せるか」を書く：
+//     filming-facility … 公式（観光協会・施設・＝LOVE 公式など）が撮影地として公表した施設（確認済みだけ）
+//     venue            … ホテルの中のホール・会場（ライブ・イベントの会場として載せる）
+//     outdoor-area     … 名前に宿泊施設の言葉があるが、撮影したのは誰でも入れる屋外（沢・浜など）。宿の敷地には入らない
+export const SEICHI_LODGING_USES = ["filming-facility", "venue", "outdoor-area"];
+export const SEICHI_LODGING_NAME_PATTERN = /ホテル|旅館|民宿|ペンション|コテージ|ゲストハウス|ホステル|ヴィラ|villa|hotel|リゾートホテル|resort hotel|キャンプ場|グランピング|seven x seven|温泉[^（(]{0,8}[園荘]|の宿$/i;
+// 宿泊先として載せないと決めた場所（調査の台帳の ID。データに入れようとすると検証で止める）
+export const SEICHI_EXCLUDED_LODGING_SPOT_IDS = ["seven-x-seven-ishigaki", "matsuno-onsen-suikoen", "okuma-private-beach-resort", "kawaguchiko-country-cottage-ban", "okunikko-konishi-hotel", "mahoroba-mines-miura", "marriott-marquis-houston", "hotel-jal-city-toyama", "bluewater-maribago"];
+// 名前の主な部分（かっこの前）が宿泊施設に見えるか
+export function looksLikeLodging(spot) {
+  const main = String(spot?.name ?? "").split(/[（(]/)[0];
+  return SEICHI_LODGING_NAME_PATTERN.test(main);
+}
+function lodgingProblems(spot, where) {
+  const errors = [];
+  const warnings = [];
+  if (SEICHI_EXCLUDED_LODGING_SPOT_IDS.includes(spot.spotId)) errors.push(`${where}：宿泊先として載せないと決めた場所です（本人の決定 2026-12-07）`);
+  if (spot.lodgingUse !== undefined && !SEICHI_LODGING_USES.includes(spot.lodgingUse)) errors.push(`${where}：lodgingUse は ${SEICHI_LODGING_USES.join("／")} のどれかにしてください`);
+  if (looksLikeLodging(spot) && spot.lodgingUse === undefined) errors.push(`${where}：名前が宿泊施設に見えます。宿泊先は載せません。撮影地・会場として載せるなら lodgingUse を書いてください`);
+  if (spot.lodgingUse === "filming-facility" && spot.status !== "confirmed") errors.push(`${where}：宿泊施設を撮影地として載せるのは、公式が公表した確認済みの場所だけです（lodgingUse: filming-facility）`);
+  return { errors, warnings };
+}
+
 export function validateSeichiData(spots, appearances, known = {}) {
   const errors = [];
   const warnings = [];
@@ -686,6 +714,8 @@ export function validateSeichiData(spots, appearances, known = {}) {
     }
     if (!Array.isArray(spot.cautions)) errors.push(`${where}：cautions は配列にしてください（無ければ []）`);
     if (!isValidDateText(spot.lastChecked)) errors.push(`${where}：lastChecked は YYYY-MM-DD の日付にしてください`);
+    // 【v442】宿泊先は載せない（本人の決定 2026-12-07）。名前が宿泊施設に見える場所は、lodgingUse（何として載せるか）が要る
+    pushProblems({ errors, warnings }, lodgingProblems(spot, where));
     const reviewText = `${spot.name ?? ""} ${spot.address ?? ""} ${spot.evidence ?? ""}`;
     const reviewWord = SEICHI_REVIEW_WORDS.find((word) => reviewText.includes(word));
     if (reviewWord) warnings.push(`${where}：「${reviewWord}」という言葉があります。自宅・学校・住宅街など、掲載してはいけない場所でないか人の目で確かめてください`);

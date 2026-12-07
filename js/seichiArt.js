@@ -78,6 +78,7 @@ export const SEICHI_CATEGORY_ART = {
   "mv-location": { tone: "mv", icon: "play" },
   "youtube-location": { tone: "mv", icon: "play" },
   "shooting-location": { tone: "mv", icon: "camera" },
+  "photobook-location": { tone: "mv", icon: "camera" },
   "tv-location": { tone: "media", icon: "tv" },
   "sns-place": { tone: "sns", icon: "chat" },
   sightseeing: { tone: "sight", icon: "mountain" },
