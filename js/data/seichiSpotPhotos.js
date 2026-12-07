@@ -5038,7 +5038,7 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceTitle: "File:Arimagawa Station 2017.jpg",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Arimagawa_Station_2017.jpg",
     changes: "縮小・WebP に変換",
-    subject: "station",
+    subject: "exterior",
     coverage: "building",
     verifiedBy: "verifier",
   },
