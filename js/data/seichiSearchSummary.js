@@ -531,4 +531,6 @@ export const SEICHI_SEARCH_SPOTS = [
   ["toyosu-pit","豊洲PIT","東京都","江東区","ライブ会場",[],[]],
   ["tachikawa-stage-garden","TACHIKAWA STAGE GARDEN（立川ステージガーデン）","東京都","立川市","ライブ会場",[],[]],
   ["united-cinema-toyosu","ローソン・ユナイテッドシネマ豊洲（アーバンドック ららぽーと豊洲）","東京都","江東区","イベント会場",[],["morohashi-sana","noguchi-iori","saito-kiara","saito-nagisa","satake-nonno"]],
+  ["tomiyama-iwai-community-center","富山岩井コミュニティセンター（旧 富山公民館）","千葉県","南房総市","MV撮影地",["love"],[]],
+  ["farmasea-garden-uraga","ファーマシーガーデン浦賀（FARMaSEA GARDEN URAGA・観光農園）","神奈川県","横須賀市","MV撮影地",["yume-no-tsuzuki"],[]],
 ];

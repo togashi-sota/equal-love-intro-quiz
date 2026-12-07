@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 704 件（youtube 130・tv 116・event 114・live 104・mv 98・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 7・ad 3・drama 3）
+// 【件数】登場 706 件（youtube 130・tv 116・event 114・live 104・mv 100・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 7・ad 3・drama 3）
+// 【データの直し（2026-12-08）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v444 seichi：ファンのロケ地ブログの未登録の2か所（MV の場面と施設の写真を並べた調査。公式の発表はない））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v443 seichi-research（その2）：公式のお知らせで確かめた上映会の会場）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v443 seichi-research：公式のスペシャルプレゼント告知（8th・9th・13th）と、公式のお知らせ・スケジュールで確かめたフェス・公開イベントの会場（2020〜2026））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 tiktok-sns：公式 TikTok・Instagram の投稿のリンクを既存の登場に足す（場所・登場は増やさない））。既存の spotId・appearanceId は変えていない。
@@ -21392,5 +21393,64 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tomiyama-iwai-community-center--love",
+    "spotId": "tomiyama-iwai-community-center",
+    "kind": "mv",
+    "title": "＝LOVE「＝LOVE」MV",
+    "date": "2017-08-18",
+    "songIds": [
+      "love"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=xOAaBsPaPpY",
+    "timeSeconds": null,
+    "scene": "建物の場面（ファンのロケ地ブログが MV の 0:09・1:26 ごろの画面を施設と並べている）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ 1 件（場面の画面と施設の写真を並べた調査）。公式の発表は無い",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（＝LOVE 1st Single『=LOVE』MVロケ地）",
+        "url": "https://miruwz7.blog.jp/archives/20780508.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "sceneTitle": "建物の場面",
+    "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "farmasea-garden-uraga--yume-no-tsuzuki",
+    "spotId": "farmasea-garden-uraga",
+    "kind": "mv",
+    "title": "＝LOVE「夢の続き」MV",
+    "date": "2026-08-25",
+    "songIds": [
+      "yume-no-tsuzuki"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=RjHjQlEjs_E",
+    "timeSeconds": 95,
+    "scene": "メンバーの旅のイメージの場面（ファンのロケ地ブログが 1:35・1:43 ごろの画面を施設と並べている）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ 1 件（場面の画面と施設を並べた調査）。レーベルの発表は競技場と東京ドームだけで、この農園の名前は無い",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（21st Single c/w『夢の続き』MVロケ地）",
+        "url": "https://miruwz7.blog.jp/archives/30692132.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "PR TIMES（ソニー・ミュージックレーベルズ）「夢の続き」MV公開",
+        "url": "https://prtimes.jp/main/html/rd/p/000004979.000013546.html",
+        "kind": "company"
+      }
+    ],
+    "sceneTitle": "旅のイメージの場面",
+    "evidenceKind": "fan-research"
   }
 ];
