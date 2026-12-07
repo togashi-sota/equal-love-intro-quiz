@@ -161,6 +161,9 @@
       signOut,
     } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
     import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+    // 【2026-12-07 v443 ops-safety】本番の住所以外（127.0.0.1・LAN など）では、?firebase=live を付けたときだけ接続テストを動かす
+    // （アプリ本体と同じ決まり。試験の道具がこのページを開いても、ボタンが押されても本番へ匿名ログインしない）。
+    import { decideFirebaseConnection } from "../js/firebaseConnectionGuard.js";
 
     // CDNから読み込んでいるSDKのバージョン。上のimport文と必ず同じ値にしておくこと
     // （SDK自体から実行時にバージョン文字列を取得する簡単な方法がないため、手動で合わせる運用）。
@@ -218,6 +221,11 @@
 
     async function runConnectionTest() {
       clearError();
+      const connection = decideFirebaseConnection({ hostname: location.hostname, search: location.search, protocol: location.protocol });
+      if (!connection.connect) {
+        showError(`この住所では本番の Firebase に接続しません（${connection.reason}）。本当に接続テストをするときは、アドレスの後ろに ?firebase=live を付けて開き直してください。`);
+        return;
+      }
       setStatus("auth-status", "実行中…", "pending");
       setStatus("write-status", "未実行", "pending");
       setStatus("read-status", "未実行", "pending");
