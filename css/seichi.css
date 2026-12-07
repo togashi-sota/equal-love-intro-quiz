@@ -6577,7 +6577,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px 10px 8px;
+  padding: 6px 4px 4px;
   border: 1px solid var(--seichi-card-line);
   border-radius: 18px;
   background: linear-gradient(180deg, #fff6fb 0%, var(--color-surface) 60%);
@@ -6588,7 +6588,10 @@
   justify-content: space-between;
   gap: 8px;
   min-height: 40px;
-  padding-left: 4px;
+  padding-left: 8px;
+}
+.seichi-omakase-more-text small .seichi-nobreak {
+  white-space: nowrap;
 }
 .seichi-omakase-title,
 .seichi-omakase-view-title {
@@ -6604,7 +6607,7 @@
 }
 .seichi-omakase-reason {
   margin: 0;
-  padding: 0 4px;
+  padding: 0 8px;
   color: var(--seichi-sub);
   font-size: 0.76rem;
   font-weight: 700;

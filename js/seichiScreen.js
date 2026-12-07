@@ -1242,6 +1242,16 @@ function hubOmakasePick({ next = false } = {}) {
   return { spot: pick.spot, result };
 }
 
+// 「・」の後ろだけで折る（SE で「まだ行って／いない」と語の途中で折れないように。字は同じ）
+function dotPhrased(tag, text) {
+  const element = h(tag, {});
+  String(text).split(/(?<=・)/).forEach((part, index) => {
+    if (index > 0) element.append(document.createElement("wbr"));
+    element.append(h("span", { class: "seichi-nobreak", text: part }));
+  });
+  return element;
+}
+
 function omakaseReasonLine(reason, id = null) {
   return h("p", { class: "seichi-omakase-reason", id, text: reason });
 }
@@ -1284,7 +1294,7 @@ function hubOmakase() {
             setSearchView("omakase");
           },
         },
-        h("span", { class: "seichi-omakase-more-text" }, h("b", { text: "条件を選んでおまかせ" }), h("small", { text: "推しメン・まだ行っていない・写真・地域・曲" })),
+        h("span", { class: "seichi-omakase-more-text" }, h("b", { text: "条件を選んでおまかせ" }), dotPhrased("small", "推しメン・まだ行っていない・写真・地域・曲")),
         iconSvg("chevron", "seichi-chevron-icon"),
       ),
     );
