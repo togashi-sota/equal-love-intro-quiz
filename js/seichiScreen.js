@@ -104,7 +104,7 @@ import { isOverseasSpot, spotPlaceText, spotAreaName, wideAreaText, overseasView
 import { SEICHI_RECREATE_TIPS } from "./seichiOverlayCamera.js";
 import { recreateGuideBox, recreateTipsBox } from "./seichiRecreateHelp.js";
 import { buildMvCatalog, filterMvCatalog, workLocationSpotIds, locationStateText, MV_STATUS_FILTERS, MV_WORK_TYPE_FILTERS } from "./seichiMvCatalog.js";
-import { iconSvg, artElement, artOfCategory, artOfKind, categoryArt, videoThumbElement } from "./seichiArt.js";
+import { iconSvg, artElement, artOfCategory, artOfKind, videoThumbElement } from "./seichiArt.js";
 import { captureScrollAnchor, restoreScrollAnchor, holdScrollPosition, releaseScrollHold } from "./scrollKeep.js";
 import { spotPhotoOf, spotPhotoAltOf, spotPhotoElement, spotPhotoCreditElement, spotPhotoCreditText } from "./seichiPlacePhoto.js";
 // 【v438 CONTRACTS E】確かさ（撮影協力・取材記事など）・日付の精度・場所の今の状態・写真の時期の札の文字
@@ -2237,6 +2237,19 @@ function spotVisual(entry, size = "card", { appearances = null } = {}) {
   thumb.dataset.visual = "video-thumb";
   thumb.title = "公式の動画のサムネイル（この場所が写っている写真ではありません）";
   return thumb;
+}
+
+// 【v442 seichi-photos】写真も公式の動画も無い場所の詳細のいちばん上。
+// 前は横いっぱいの大きな色の絵（イベント会場は黄色・高さ 150〜220px）で、本人から「大きな黄色い代わりのイラストではなく、写真なしでも自然で見やすく」と依頼。
+// 小さな種類の印（一覧のカードと同じ淡い色）＋「写真はまだありません」の短い帯にする（種類の名前はすぐ下の札にあるので繰り返さない）（高さ 約56px。名前がすぐ上に来る）。
+// 3案（A 帯・B 小さな札だけ・C 点線の枠）を SE・13・Android で比べて A を採用（記録 C:\EqualLove-ai-lab\v442\seichi-photos\NOTES.md）
+function noPhotoHero(spot) {
+  return h(
+    "span",
+    { class: "seichi-spot-hero-visual is-nophoto", dataset: { visual: "no-photo" } },
+    artElement(artOfCategory(spot.category), "mini"),
+    h("span", { class: "seichi-spot-nophoto-text" }, h("b", { text: "写真はまだありません" }), h("span", { text: "自由に使える写真が見つかっていない場所です" })),
+  );
 }
 
 // 【v437 海外】島・都市・国・地域までしか分からない場所の写真：札を「島の写真」などに（撮影の場面の写真と誤解されないように）。ほかは null（ふつうの「写真」）
@@ -4399,7 +4412,7 @@ export function renderSpotDetail(spotId) {
           onFallback: () => document.getElementById("seichi-spot-hero-caption")?.remove(),
         }),
       )
-    : h("span", { class: "seichi-spot-hero-visual" }, categoryArt(spot.category, "hero"));
+    : noPhotoHero(spot);
   const header = h(
     "header",
     { class: "seichi-spot-head" },

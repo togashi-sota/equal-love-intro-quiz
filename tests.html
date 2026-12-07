@@ -247,6 +247,7 @@
     import { runSeichiSnsV440Tests } from "./tests/seichiSnsV440.test.js"; // 【v440】聖地：Instagram・X などから分かった場所（データの整合・絞り込み・投稿のリンク）
     import { runSeichiPhotoSourcesTests } from "./tests/seichiPhotoSources.test.js"; // 【v438】場所の写真 第4回の検証：当時と今の2枚組・元のページの点検の判定
     import { runSeichiPhotosV441Tests } from "./tests/seichiPhotosV441.test.js"; // 【v441】聖地の写真の追加：出典のサイト（Flickr）・施設全体の写真の札・画像のファイルの有無
+    import { runSeichiPhotosV442Tests } from "./tests/seichiPhotosV442.test.js"; // 【v442】聖地の写真の続き（足した写真）・写真の無い場所の詳細（大きな色の絵をやめて短い帯）
     // 【2026-12-03新設】推しフォトスタジオ・写真フレーム（共通の部品・保存・画面・聖地巡礼からの入口）
     import { runPhotoStudioTests } from "./tests/photoStudio.test.js";
     // 【第2段階】コラージュ・アルバムの整理・バックアップ・動画（動くフォトカード）・推し活ストーリー・見本の写真
@@ -833,6 +834,7 @@
     await runSeichiPhotosV441Tests();
     // 【2026-12-07 v442 ux-review3】第三者 UX レビューの直し
     await runUxReview3V442Tests();
+    await runSeichiPhotosV442Tests();
     const { passCount, failCount, failedDetails } = printSummary();
 
     const summaryElement = document.getElementById("test-summary");
