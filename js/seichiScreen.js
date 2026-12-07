@@ -97,6 +97,7 @@ import {
   buildAreaCounts,
   NEAR_DISTANCE_CHOICES_KM,
   snsPlatformCounts,
+  recreatePostUrlOf,
 } from "./seichiModel.js";
 // 【v437 海外】海外の場所（国内と同じ画面に入る。CONTRACTS D）：所在地の言い方・広い範囲の情報・地図の範囲
 import { isOverseasSpot, spotPlaceText, spotAreaName, wideAreaText, overseasViewBounds, countryOf, SEICHI_WORLD_VIEW, SEICHI_COUNTRIES, SEICHI_PLACE_LEVEL_LABELS } from "./seichiOverseas.js";
@@ -4147,7 +4148,8 @@ function noPostLinkNote(posts) {
   return h("p", { class: "seichi-note seichi-post-missing", text: `${missing.join("・")} の投稿のリンクはありません（下の「詳しく見る」の根拠の記事で確かめた内容です）。` });
 }
 
-// 【v440 SNS】投稿のリンク：［Instagram の投稿を見る］［X の投稿を見る］（外のサイト・新しいタブ。埋め込みはしない）。
+// 【v440 SNS】投稿のリンク：［Instagram の投稿を見る］［X の投稿を見る］【v442】［TikTok の投稿を見る］（外のサイト・新しいタブ。埋め込みはしない。
+//   TikTok の埋め込みのプレイヤーは開くだけで tiktok.com の通信・Cookie が起きるため使わない）。
 // 同じ SNS の投稿が2件以上なら「（2）」のように番号を付ける。URL の無い投稿（開けなかった投稿）はリンクを出さない
 function postLinks(posts) {
   const withUrl = posts.filter((post) => post.url);
@@ -4167,7 +4169,7 @@ function postLinks(posts) {
   });
 }
 
-// 【v440 SNS】「本人SNS・訪問地」を選んでいるときだけ：［すべての SNS］［Instagram］［X］（件数つき）。押すと同じ一覧を絞り込む
+// 【v440 SNS】「本人SNS・訪問地」を選んでいるときだけ：［すべての SNS］［Instagram］［X］［TikTok］（件数つき・【v442】TikTok を足した）。押すと同じ一覧を絞り込む
 function snsPlatformChips() {
   if (ui.filters.section !== "sns") return null;
   const counts = snsPlatformCounts(ui.index, ui.filters, ui.store);
@@ -4194,7 +4196,7 @@ function snsPlatformChips() {
 
 // 【第3段階】この場面を再現する（公式の動画・元の投稿がある場面だけ）。押すと写真の画面の「再現の流れ」
 function recreateButton(item) {
-  if (!youtubeVideoIdOf(item.url) && !item.post?.url) return null;
+  if (!youtubeVideoIdOf(item.url) && !recreatePostUrlOf(item)) return null; // 【v442】TikTok の投稿（公演のお礼など）だけでは出さない
   // 【v437 仕上げ】訪問をおすすめしない場所（学校など）では、その場所での撮影を促さない（公式の動画のリンクは上に残る）。
   // 国・地域・都市・島までしか分からない場所も、同じ場面を撮る位置を案内できないので出さない
   if (!canRecreateAtSpot(ui.index.byId.get(item.spotId)?.spot)) return null;
