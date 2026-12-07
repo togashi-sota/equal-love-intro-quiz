@@ -16,7 +16,7 @@ import { SEICHI_SPOT_PHOTOS } from "../js/data/seichiSpotPhotos.js";
 import { QA_SEICHI_TRAITS_TEXT } from "../js/data/qaSeichiTraits.js";
 import { SONGS } from "../js/data/songs.js";
 import { MEMBERS } from "../js/data/members.js";
-import { REGIONS, SEICHI_SNS_PLATFORM_FILTERS, SEICHI_SNS_PLATFORM_FILTER_LABELS } from "../js/seichiSchema.js";
+import { REGIONS, SEICHI_KIND_LABELS, SEICHI_SNS_PLATFORM_FILTERS, SEICHI_SNS_PLATFORM_FILTER_LABELS } from "../js/seichiSchema.js";
 import { getPlayerKeyPrefix } from "../js/playerProfile.js";
 import { setupSeichiScreenForTest } from "./seichiUx4.test.js";
 import { assertEqual } from "./test-utils.js";
@@ -312,6 +312,7 @@ async function runMemoryTests() {
 async function runSnsPlatformTests() {
   console.log("--- v442 SNS の種類：［すべての SNS］は各 SNS 以上・カードに「○○ の投稿」・チップは2列 ---");
   const { index } = realSpots();
+  assertEqual(SEICHI_KIND_LABELS.photobook, "写真集・グラビア", "種類の名前：雑誌のグラビアの撮影地も入るので「写真集・グラビア」");
   const platforms = SEICHI_SNS_PLATFORM_FILTERS.filter((platform) => platform !== "all");
   const counts = snsPlatformCounts(index, {});
   assertEqual(platforms.every((platform) => counts.all >= counts[platform]), true, `［すべての SNS］（${counts.all}）は、どの SNS の件数以上（${platforms.map((platform) => `${platform} ${counts[platform]}`).join("・")}）`);

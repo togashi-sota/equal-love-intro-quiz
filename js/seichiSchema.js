@@ -142,7 +142,8 @@ export const SEICHI_KIND_LABELS = {
   ad: "広告",
   collab: "コラボ",
   exhibition: "展示",
-  photobook: "写真集",
+  // 【v442 seichi-features・seichi-research から】雑誌のグラビアの撮影地も入っているので「写真集・グラビア」
+  photobook: "写真集・グラビア",
   "bonus-video": "CD の特典映像",
 };
 
