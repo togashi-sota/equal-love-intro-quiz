@@ -10,7 +10,7 @@ export function describeLocalRecords(measure, failures = []) {
   // 文字数 × 2 バイト（ブラウザは UTF-16 で数えることが多い。目安）
   const top = measure.keys.filter((item) => item.chars >= 1024).slice(0, 3).map((item) => `${item.category} ${formatSize(item.chars * 2)}`);
   lines.push(`アプリの記録（プレイ履歴・称号・設定など）：約${formatSize(measure.totalChars * 2)}${top.length ? `（大きいもの：${top.join("、")}）` : ""}`);
-  const failed = failures.filter((item) => item.count > 0);
+  const failed = failures.filter((item) => item.count > 0 && item.notify !== false); // 作り直せる控え（ホームの予定の控えなど）は並べない
   if (failed.length) lines.push(`この起動中に、空きが足りず保存できなかったもの：${failed.map((item) => `${item.label}（${item.count}回）`).join("、")}。今までのデータは消えていません。端末の空き容量が少ないときや、アプリの記録の入れ物（写真・動画とは別）がいっぱいのときに起きます。`);
   return lines;
 }
