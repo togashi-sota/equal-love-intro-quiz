@@ -512,7 +512,8 @@ export function answerSongPositionPerformances(rawText, { songIds = [] } = {}) {
 // ---- 5. 2つの公演のセットリストを比べる（2026-12-08 v444 新設）----
 // 「横浜スタジアムと武道館のセトリを比べて」「AとBのセトリの違いは？」「（前の答えの公演のあとで）9周年のDAY2と比べて」
 // 両方で歌った曲・片方だけの曲・曲数を、曲順の記録から数える。公演が1つに決まらない（同じライブに2日ある・日の指定が無い）ときは、どの日かを聞き返す。
-const COMPARE_WORDS = /比べ|比較|くらべ|違い|ちがい|違う|ちがう|差分|共通点|共通の曲|同じ曲|かぶって|被って/;
+// 「同じ曲から始まった？」「違う、2日目のほう」のような1点の質問・言い直しは比べない（比べることをはっきり言ったときだけ）
+const COMPARE_WORDS = /比べ|比較|くらべ|違い|ちがい|差分|共通点|共通の曲|どう違う|何が違う|なにが違う/;
 export function readSetlistCompare(rawText, { afterSetlist = false } = {}) {
   const text = n(rawText);
   if (!COMPARE_WORDS.test(text)) return false;
@@ -620,5 +621,81 @@ export function answerSetlistCompare(rawText, { memberIds = [], conversationPerf
     evidence: [EVIDENCE],
     links: [setlistLink(pa), setlistLink(pb)],
     handled: ["setlistRelation", "setlistCompare"],
+  };
+}
+
+// ---- 6. 片方の公演・日だけの曲（2026-12-08 v444）----
+// 「7周年の2日目には歌われて1日目には無かった曲」「Kアリーナの7周年、初日はやったのに2日目ではやらなかった曲」
+// 「ロッキン2026ではやったけどSTARフェスではやらなかった曲」：打ち消しの言葉が付いた側を除く
+const ONLY_NEG_AFTER = /^[^、。,]{0,10}?(無かった|なかった|ない|やらなかった|歌わなかった|歌われなかった|入ってなかった|入っていなかった|入ってない|披露されなかった|しなかった)/;
+const ONLY_DAY_WORD = /DAY\s*[12]|[12一二]日目|初日|[12一二]部|最終日/gi;
+function dayKindOfWord(word) {
+  return /DAY\s*1|1日目|一日目|初日|1部|一部/i.test(word) ? "first" : "second";
+}
+export function answerSetlistOnly(rawText, { memberIds = [] } = {}) {
+  const text = n(rawText);
+  if (!/曲/.test(text) || !ONLY_NEG_AFTER.source || !/(無かった|なかった|ない|やらなかった|歌わなかった|歌われなかった|入ってなかった|入っていなかった|入ってない|披露されなかった)/.test(text)) return null;
+  let keep = null;
+  let drop = null;
+  // 同じライブの2つの日
+  const days = [...text.matchAll(ONLY_DAY_WORD)].map((m) => ({ kind: dayKindOfWord(m[0]), at: m.index, word: m[0], negative: ONLY_NEG_AFTER.test(text.slice(m.index + m[0].length)) }));
+  if (days.length === 2 && days[0].kind !== days[1].kind && days.filter((day) => day.negative).length === 1) {
+    const resolved = resolvePerformances(text.replace(ONLY_DAY_WORD, " "), { memberIds });
+    if (!resolved) return null;
+    const groups = new Map();
+    resolved.all.forEach((perf) => groups.set(perf.liveId ?? perf.title, [...(groups.get(perf.liveId ?? perf.title) ?? []), perf]));
+    if (groups.size !== 1) return null;
+    const group = [...groups.values()][0];
+    const pos = days.find((day) => !day.negative);
+    keep = group.find((perf) => dayKindOf(perf, group) === pos.kind) ?? null;
+    drop = group.find((perf) => dayKindOf(perf, group) !== pos.kind) ?? null;
+  } else if (!days.length) {
+    // 2つの公演（「AではやったけどBではやらなかった」）
+    const m = /^(.+?)(では|で)(やった|歌った|歌われた|披露した|披露された|あった|入っていた|入ってた)(けど|のに|が|、)+(.+)$/.exec(text);
+    if (!m) return null;
+    const a = resolvePerformances(m[1], { memberIds });
+    const b = resolvePerformances(m[5], { memberIds });
+    if (a?.perfs.length !== 1 || b?.perfs.length !== 1 || !ONLY_NEG_AFTER.test(m[5].replace(/^.*?(では|で)/, ""))) return null;
+    [keep, drop] = [a.perfs[0], b.perfs[0]];
+  }
+  if (!keep || !drop || keep.id === drop.id) return null;
+  const keysDrop = new Set(setlistRows(drop).map(songKey));
+  const rows = setlistRows(keep).filter((row, i, all) => !keysDrop.has(songKey(row)) && all.findIndex((other) => songKey(other) === songKey(row)) === i);
+  const labelKeep = `${perfLabel(keep)}（${formatDate(keep.date)}）`;
+  const labelDrop = `${perfLabel(drop)}（${formatDate(drop.date)}）`;
+  return {
+    status: "answer",
+    intent: "setlistDayOnly",
+    subjectPerfId: keep.id,
+    text: rows.length ? `${labelKeep}で歌って、${labelDrop}では歌わなかった曲は、${rows.length}曲です：${listText(rows)}。` : `${labelKeep}で歌った曲は、${labelDrop}でも全部歌われています。`,
+    details: [],
+    resultSet: rows.length ? makeResultSet("song", `${perfLabel(keep)}だけの曲`, songItems(rows.map((row) => SONG_BY_ID.get(row.songId)).filter(Boolean)), "given") : null,
+    evidence: [EVIDENCE],
+    links: [setlistLink(keep), setlistLink(drop)],
+    handled: ["setlistRelation", "negation"],
+  };
+}
+
+// ---- 7. 何日もあるライブの「セトリ全部」を、日を言わずに聞いたとき：どの日かを聞き返す（2026-12-08 v444）----
+// 今までは1日目を黙って答えていた。日・部ごとに曲順が違うので、どの日かを選んでもらう（押すとその日のセトリ）
+export function clarifySetlistDay(rawText, { memberIds = [] } = {}) {
+  const text = n(rawText);
+  if (readDay(text) || DAY_FIRST.test(text) || DAY_SECOND.test(text) || COMPARE_WORDS.test(text) || /\d{1,2}月\d{1,2}日|両日|2日間|二日間|どっちも|どちらも|両方/.test(text)) return null;
+  // 1曲だけを聞く質問（「アンコール1曲目は？」「最後の曲は？」）は聞き返さない（どの日も同じことが多い・今までどおり）
+  if (/\d+曲目|[一二三四五六七八九十]曲目|何曲目|最初|最後|ラスト|1発目|一発目|締め|トップ/.test(text)) return null;
+  const resolved = resolvePerformances(text, { memberIds });
+  if (!resolved || resolved.perfs.length < 2 || resolved.perfs.length > 4) return null;
+  const keys = new Set(resolved.perfs.map((perf) => perf.liveId ?? perf.title));
+  if (keys.size !== 1) return null;
+  const head = /アンコール/.test(text) ? "のアンコール" : "のセトリ";
+  return {
+    status: "candidates",
+    intent: "setlistDayClarify",
+    text: `「${resolved.perfs[0].title}」は${resolved.perfs.length}つの公演（日・部）があり、曲順はそれぞれ登録されています。どの公演ですか？`,
+    details: [],
+    candidates: resolved.perfs.map((perf) => ({ label: perf.dayLabel ? `${perf.dayLabel}（${formatDate(perf.date)}）` : formatDate(perf.date), sublabel: perf.venue ?? "", question: `${perf.title}の${perf.dayLabel ?? formatDate(perf.date)}${head}は？` })),
+    evidence: [EVIDENCE],
+    links: [],
+    handled: ["setlistDayClarify"],
   };
 }

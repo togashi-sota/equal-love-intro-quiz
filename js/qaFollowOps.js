@@ -155,7 +155,7 @@ const SNS_ANY = /SNS|エスエヌエス|アカウント|公式リンク/i;
 export function readSnsAsk(rawText) {
   const text = n(rawText);
   // 投稿・ライブ配信の中身や、聖地・CM の話は、アカウントの質問ではない
-  if (/投稿した|載せた|紹介した|聖地|撮影|CM|コラボ|フォロワー|何人|いつから|始めた/.test(text)) return null;
+  if (/投稿|載せた|紹介した|聖地|撮影|CM|コラボ|フォロワー|何人|いつから|始めた|企画|番組|配信|名前|タイトル|内容|何を|なにを|いつ|どんな|ライブ配信|インスタライブ|写真|動画/.test(text)) return null;
   const kinds = SNS_KINDS.filter((kind) => kind.words.test(text));
   if (!kinds.length && !SNS_ANY.test(text)) return null;
   return { kinds: kinds.length ? kinds : SNS_KINDS.slice(0, 3) };

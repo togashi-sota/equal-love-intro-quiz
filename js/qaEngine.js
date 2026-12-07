@@ -112,7 +112,7 @@ import { answerMemberCommon, answerMemberGroups } from "./qaMemberCommon.js";
 import { answerMemberSetQuestion, answerJointRecords } from "./qaMemberSets.js";
 import { findClausePivots, resolveClauseChain, askedKindOfPivots, providesKind } from "./qaClauseChain.js";
 import { answerLiveFact } from "./qaRecords.js";
-import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList, answerSongPositionPerformances, answerSetlistCompare } from "./qaSetlistRel.js";
+import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList, answerSongPositionPerformances, answerSetlistCompare, answerSetlistOnly, clarifySetlistDay } from "./qaSetlistRel.js";
 // 【2026-12-08 v444】並べかえ・メンバーの年齢順・場所の入れかえ（js/qaFollowOps.js）
 import { readDateOrder, isBareOrderRequest, answerOrderedResultSet, answerMemberOrder, readBarePlace, swapPlaceInQuestion, canonicalPlaceMvQuestion, answerMemberSns, rewriteOshiQuestion } from "./qaFollowOps.js";
 import { hasSongRelationPhrase } from "./qaSongFilter.js";
@@ -5011,6 +5011,8 @@ export function answerQuestion(text, options = {}) {
     answer = { ...extra, question: String(text ?? ""), tookMs: base.tookMs, trace: { ...(base.trace ?? {}), route: `${extra.intent}+${base.trace?.route ?? "-"}`, replacedIntent: base.intent } };
     adoptAnswer(conversation, answer, mark, { question: String(text ?? "") });
     if (answer.subjectPerfId) conversation.lastPerfId = answer.subjectPerfId;
+    // 聞き返したときは、候補を覚える（次の「2日目のほう」で選べるように）
+    conversation.pendingCandidates = answer.status === QA_STATUS.CANDIDATES ? (answer.candidates ?? []).filter((candidate) => candidate.question) : null;
   }
   recordSlotTurn(conversation, { question: text, resolvedQuestion: resolved ?? slot?.rewritten ?? null, answer, markRef: resolved || answer !== base ? null : markRef });
   return answer;
@@ -5020,7 +5022,18 @@ const SNS_REPLACEABLE = new Set(["memberProfile", "memberTextSearch", "recordSea
 const SETLIST_SETOP_INTENTS = new Set(["setlistBoth", "setlistDayOnly", "setlistDayCompare", "setlistCompare"]);
 function answerV444Ops(text, { base, prevTurn, today }) {
   if (base.status === QA_STATUS.REFUSE) return null;
-  if (!SETLIST_SETOP_INTENTS.has(base.intent)) {
+  // 片方の日・公演だけの曲（「2日目には歌われて1日目には無かった曲」）
+  if (!SETLIST_SETOP_INTENTS.has(base.intent) && (base.status !== QA_STATUS.ANSWER || ["setlist", "unknown", "anniversaryLive", "setlistSection"].includes(base.intent))) {
+    const only = answerSetlistOnly(text);
+    if (only) return only;
+  }
+  // 何日もあるライブのセトリを、日を言わずに聞いた（今までは1日目を黙って答えていた）：どの日かを聞き返す
+  if (base.status === QA_STATUS.ANSWER && ["setlist", "setlistSection"].includes(base.intent) && /セトリ|セットリスト|曲順|曲目|全曲|全部|アンコール/.test(String(text ?? ""))) {
+    const ask = clarifySetlistDay(text);
+    if (ask) return ask;
+  }
+  // 今までの答えが別のことにちゃんと答えた（セトリ1つ・読み取れない以外）ときは、比べで置きかえない
+  if (!SETLIST_SETOP_INTENTS.has(base.intent) && (base.status !== QA_STATUS.ANSWER || ["setlist", "unknown"].includes(base.intent))) {
     const compared = answerSetlistCompare(text, { conversationPerfId: /^setlist/.test(prevTurn.intent ?? "") ? prevTurn.perfId : null });
     if (compared) return compared;
   }
