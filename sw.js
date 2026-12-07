@@ -615,6 +615,9 @@ const APP_SHELL_FILES = [
   "./js/photoStudioLab.js",
   "./js/photoStudioMovieExport.js",
   "./vendor/mp4-muxer-5.2.2/mp4-muxer.mjs",
+  // 【研究・v443】Mediabunny の試作（research/v443-mediabunny だけ。公開しない。採用するときは事前保存に入れるか〈全員が約380KB 余計に読む〉を取りまとめ役が決める）
+  "./vendor/mediabunny-1.66.5/mediabunny-lab.min.mjs",
+  "./js/photoStudioMovieExportMb.js",
   "./js/photoStudioStory.js",
   // 【v440】思い出の再生（スライドショー・動画の連続再生・写真と動画を混ぜる）と、試験中の思い出動画（開いたときだけ読む）
   "./js/memoryPlayer.js",
