@@ -523,7 +523,7 @@ export async function openMovieExportPanel(slot, options) {
     status.textContent = "作っています…（この画面を開いたままにしてください）";
     try {
       const sources = await options.getSources();
-      const movie = await buildMovie(sources, {
+      const movie = await buildMovieAuto(sources, {
         width: options.size.width,
         height: options.size.height,
         withAudio: audioBox ? audioBox.checked : false,
@@ -580,4 +580,23 @@ export async function openMovieExportPanel(slot, options) {
   });
   cancel.addEventListener("click", () => controller?.abort());
   return { supported: true, panel, getResult: () => made };
+}
+
+// 【v443】思い出ムービーは Mediabunny で作る（コマが抜けにくい）。使えない端末・途中で失敗したときは、今までの方式で作り直す。
+//   ?engine=current を付けると今までの方式だけを使う（切り分け用）
+export async function buildMovieAuto(sources, options = {}) {
+  const env = options.env ?? globalThis;
+  const wantCurrent = new URLSearchParams(env.location?.search ?? "").get("engine") === "current";
+  if (!wantCurrent && typeof env.VideoDecoder === "function") {
+    try {
+      const { buildMovieMb } = await import("./photoStudioMovieExportMb.js");
+      const movie = await buildMovieMb(sources, options);
+      return { ...movie, engine: "mediabunny" };
+    } catch (error) {
+      if (options.signal?.aborted || error?.code === "aborted" || error?.reason === "aborted") throw error;
+      console.warn("Mediabunny で作れなかったので、今までの方式で作ります", error);
+    }
+  }
+  const movie = await buildMovie(sources, options);
+  return { ...movie, engine: "current" };
 }

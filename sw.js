@@ -12,7 +12,7 @@
 // 【2026-12-03 夕方 統合2（＋音楽のバックグラウンド再生）】統合候補1（v427）とも分けるため v428 にする。キャッシュの名前は番号だけで決まる
 // 【2026-12-05 v437 公開候補】本人の iPhone での確認のあとの総合リニューアル（推しフォトスタジオ・聖地巡礼〈海外21か所・場所の写真〉・質問AI R24〜R27・
 // 自動更新の索引・操作の見直し・更新の4つの穴の直し）。本人が確かめるまで公開しない（integration/rc6-v437）
-const CACHE_VERSION = "v442";
+const CACHE_VERSION = "v443";
 const CACHE_NAME = `equal-love-intro-quiz-${CACHE_VERSION}`;
 
 // キャッシュするアプリ本体のファイル一覧。
@@ -620,6 +620,9 @@ const APP_SHELL_FILES = [
   "./js/photoStudioLab.js",
   "./js/photoStudioMovieExport.js",
   "./vendor/mp4-muxer-5.2.2/mp4-muxer.mjs",
+  // 【v443】思い出ムービーを Mediabunny で作る（使えない端末は今までの方式に自動で戻る）
+  "./vendor/mediabunny-1.66.5/mediabunny-lab.min.mjs",
+  "./js/photoStudioMovieExportMb.js",
   "./js/photoStudioStory.js",
   // 【v440】思い出の再生（スライドショー・動画の連続再生・写真と動画を混ぜる）と、試験中の思い出動画（開いたときだけ読む）
   "./js/memoryPlayer.js",

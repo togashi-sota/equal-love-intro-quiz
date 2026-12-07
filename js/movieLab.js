@@ -14,6 +14,14 @@
 import { buildMovie, checkMovieSupport, STORY_MOVIE_SIZE, MUXER_URL, MOVIE_MAX_SECONDS, movieErrorText } from "./photoStudioMovieExport.js";
 import { planComposition, sourcesFromComposition, DEFAULT_MOVIE_OPTIONS } from "./memoryMovie.js";
 import { loadVideoBlob } from "./photoStudioVideo.js";
+// 【研究・v443】Mediabunny で作る試作（research/v443-mediabunny だけ。?engine=mediabunny のときだけ使う。ライブラリ本体は押したときに読む）
+import { buildMovieMb, removeWorkFile, MEDIABUNNY_VERSION } from "./photoStudioMovieExportMb.js";
+
+// 作り方：current＝今の方式（WebCodecs＋mp4-muxer、動画は再生しながら）／mediabunny＝研究中の方式
+export function labEngineFrom(search = globalThis.location?.search ?? "") {
+  return new URLSearchParams(search).get("engine") === "mediabunny" ? "mediabunny" : "current";
+}
+export const engineLabel = (engine) => (engine === "mediabunny" ? `Mediabunny ${MEDIABUNNY_VERSION}（研究中）` : "今の方式（mp4-muxer 5.2.2）");
 import { deliverImage, isAppleTouchDevice } from "./photoExport.js";
 
 export const MOVIE_LAB_CHECKLIST_KEY = "movieLab.checklist.v1";
@@ -134,7 +142,7 @@ export async function collectCapabilities(env = globalThis) {
   const support = await checkMovieSupport(STORY_MOVIE_SIZE, env).catch(() => ({ ok: false, codec: null, audioCodec: null }));
   add("video-encoder", "映像を作る（WebCodecs VideoEncoder・H.264 720×1280）", support.ok, support.ok ? support.codec : typeof env.VideoEncoder === "function" ? "H.264 を作れない" : "VideoEncoder が無い");
   add("audio-encoder", "音を作る（WebCodecs AudioEncoder・AAC）", Boolean(support.audioCodec), support.audioCodec ?? (typeof env.AudioEncoder === "function" ? "AAC を作れない" : "AudioEncoder が無い"));
-  add("video-decoder", "動画を読む（WebCodecs VideoDecoder）", typeof env.VideoDecoder === "function", typeof env.VideoDecoder === "function" ? "あり（今の試作では使っていない）" : "無い");
+  add("video-decoder", "動画を読む（WebCodecs VideoDecoder）", typeof env.VideoDecoder === "function", typeof env.VideoDecoder === "function" ? (labEngineFrom(env.location?.search ?? "") === "mediabunny" ? "あり（Mediabunny で動画を再生せずに読むのに使う）" : "あり（今の方式では使っていない）") : "無い");
   const recorder = typeof env.MediaRecorder === "function";
   const types = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].filter((type) => {
     try {
@@ -445,7 +453,9 @@ export function itemsFromFiles(files) {
 
 // 試験のとおりに作る（画面と同じ処理。テストからも呼ぶ）。戻り値：{ blob, expected, ms, method, audio, heapMB?, note?, quality?, stopMs? }
 // options.files：［自分の写真・動画で試す］のファイル（kind "files" のとき）。options.scale：長さを縮める（テスト用。1 = 画面と同じ）
-export async function runLabTest(kind, { signal = null, onProgress = () => {}, env = globalThis, files = null, scale = 1 } = {}) {
+export async function runLabTest(kind, { signal = null, onProgress = () => {}, env = globalThis, files = null, scale = 1, engine = "current" } = {}) {
+  const mb = engine === "mediabunny";
+  const build = (sources, options) => (mb ? buildMovieMb(sources, options) : buildMovie(sources, options));
   const started = performance.now();
   const heap = () => (performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null);
   let heapMax = heap();
@@ -455,9 +465,9 @@ export async function runLabTest(kind, { signal = null, onProgress = () => {}, e
     onProgress(value);
   };
   const photoItem = (i) => ({ id: `lab-${i}`, kind: "photo", title: `試験の絵 ${i + 1}`, date: "2026-12-07", loadBlob: () => canvasBlob(labPicture(i, { width: 1080, height: 1440, label: "試験の絵" })) });
-  const finish = async (made, extra = {}) => ({ ...made, ms: Math.round(performance.now() - started), heapMB: heapMax, method: extra.method ?? "WebCodecs", ...extra });
+  const finish = async (made, extra = {}) => ({ ...made, ms: Math.round(performance.now() - started), heapMB: heapMax, method: extra.method ?? (mb ? `Mediabunny（WebCodecs・${made.target === "opfs" ? "作業用ファイルに少しずつ" : "メモリー"}）` : "WebCodecs"), engine, ...extra });
   const story = (sources, withAudio = false, extra = {}) =>
-    buildMovie(sources, { ...STORY_MOVIE_SIZE, withAudio, signal, loadVideo: (blob) => loadVideoBlob(blob), onProgress: ({ done, total }) => progress(total ? done / total : 0), env, ...extra });
+    build(sources, { ...STORY_MOVIE_SIZE, withAudio, signal, loadVideo: (blob) => loadVideoBlob(blob), onProgress: ({ done, total }) => progress(total ? done / total : 0), env, ...extra });
   if (kind === "wc-photos") {
     const movie = await story(labPhotoSources(5, 2));
     return finish({ blob: movie.blob, expected: movie.duration, audio: false });
@@ -472,6 +482,19 @@ export async function runLabTest(kind, { signal = null, onProgress = () => {}, e
     );
     pictures.forEach((picture) => (picture.width = picture.height = 0));
     return finish({ blob: movie.blob, expected: movie.duration, audio: false, quality });
+  }
+  if (kind === "long120-opfs") {
+    // 【研究】2分を、端末の中の作業用ファイル（OPFS）へ少しずつ書く（Mediabunny だけ）。メモリーを抑えられるか
+    if (!mb) throw Object.assign(new Error("mediabunny-only"), { code: "mediabunny-only" });
+    if (typeof env.FileSystemFileHandle === "undefined" || !("createWritable" in env.FileSystemFileHandle.prototype)) throw Object.assign(new Error("no-opfs"), { code: "no-opfs" });
+    const seconds = MOVIE_MAX_SECONDS * scale;
+    const count = Math.max(1, Math.round(seconds / 2));
+    const movie = await story(labPhotoSources(count, seconds / count, { label: "長い動画の試験" }), false, { target: "opfs" });
+    const result = await finish({ blob: movie.blob, expected: movie.duration, audio: false, target: "opfs" });
+    // 作業用ファイルはこの試験のためだけ：確かめたら消す（File は消す前に中身を写しておく＝プレビュー用）
+    result.blob = new Blob([await movie.blob.arrayBuffer()], { type: "video/mp4" });
+    await removeWorkFile(env);
+    return result;
   }
   if (kind === "long60" || kind === "long120") {
     const seconds = (kind === "long60" ? 60 : MOVIE_MAX_SECONDS) * scale;
@@ -491,7 +514,7 @@ export async function runLabTest(kind, { signal = null, onProgress = () => {}, e
       inner.abort();
     }, abortAfter);
     try {
-      await buildMovie(labPhotoSources(30, 2), { ...STORY_MOVIE_SIZE, withAudio: false, signal: inner.signal, onProgress: ({ done, total }) => progress(total ? done / total : 0), env });
+      await build(labPhotoSources(30, 2), { ...STORY_MOVIE_SIZE, withAudio: false, signal: inner.signal, onProgress: ({ done, total }) => progress(total ? done / total : 0), env });
       return finish({ blob: null, expected: null, audio: false, stopMs: null, cancelled: false }, { note: "1.5秒で止める前に作り終わりました（とても速い端末）。" });
     } catch (error) {
       if (signal?.aborted) throw error;
@@ -552,6 +575,7 @@ export const MOVIE_LAB_TESTS = Object.freeze([
   { id: "long60", label: "長い動画（1分）", note: "試験の絵30枚×2秒。時間とメモリー", auto: true },
   { id: "mr-photos", label: "写真だけ（MediaRecorder）", note: "同じ10秒を「録る」方式で。10秒かかる・長さがずれることがある", auto: true },
   { id: "long120", label: "長い動画（2分・いちばん長い）", note: "試験の絵60枚×2秒。重いので［全部］には入れていません" },
+  { id: "long120-opfs", label: "長い動画（2分）を作業用ファイルへ（研究）", note: "Mediabunny のときだけ。端末の中の作業用ファイルに少しずつ書いて、メモリーを抑える。終わったら消す" },
   { id: "mr-tone", label: "録る方式＋音（MediaRecorder）", note: "合成の音を一緒に録る。音と絵がずれないか", listen: "音と絵がずれないか" },
 ]);
 
@@ -687,7 +711,7 @@ export function closeMovieLab() {
 }
 
 // mode："overlay"（アプリの中の重ねた画面）／"page"（movie-lab.html。閉じるとアプリへ戻る）
-export function openMovieLab({ storage = defaultStorage(), env = globalThis, mode = "overlay", parent = null, onClose = null } = {}) {
+export function openMovieLab({ storage = defaultStorage(), env = globalThis, mode = "overlay", parent = null, onClose = null, engine = labEngineFrom() } = {}) {
   current?.close();
   ensureStyles();
   const results = [];
@@ -764,11 +788,12 @@ export function openMovieLab({ storage = defaultStorage(), env = globalThis, mod
       el(
         "div",
         { class: "movie-lab-head" },
-        el("h2", { text: "思い出ムービーの試験画面" }),
+        el("h2", { text: engine === "mediabunny" ? "思い出ムービーの試験画面（Mediabunny・研究）" : "思い出ムービーの試験画面" }),
         el("button", { type: "button", class: "movie-lab-close", id: "movie-lab-close", "aria-label": isPage ? "アプリへ戻る" : "閉じる", text: "×", onclick: () => close() }),
       ),
       el("p", { class: "movie-lab-lead", text: lead }),
       interrupted ? el("p", { class: "movie-lab-status is-error", id: "movie-lab-interrupted", text: `前回、「${interrupted.test}」の途中で画面が閉じました（メモリー不足で落ちた可能性があります）。結果に NG として残しました。` }) : null,
+      el("p", { class: "movie-lab-note", id: "movie-lab-engine", text: `作り方：${engineLabel(engine)}。` }, el("a", { href: engine === "mediabunny" ? "?engine=current" : "?engine=mediabunny", id: "movie-lab-engine-switch", text: engine === "mediabunny" ? "今の方式に切り替える" : "Mediabunny（研究）に切り替える" })),
       el("h3", { text: "1. 試す" }),
       el("p", { class: "movie-lab-note", text: "まず［全部を順番に試す］を押して、終わるまでこの画面を開いたままにしてください。1つずつ試すこともできます。" }),
       el("div", { class: "movie-lab-actions" }, runAll, cancel),
@@ -842,9 +867,10 @@ export function openMovieLab({ storage = defaultStorage(), env = globalThis, mod
     hiddenDuringRun = false;
     markRunning(test, storage);
     const label = test.label;
-    const base = { test: label, id: test.id, at: Date.now() };
+    const base = { test: engine === "mediabunny" ? `${label}［Mediabunny］` : label, id: test.id, at: Date.now(), engine };
     try {
       const out = await runLabTest(test.id, {
+        engine,
         ...extra,
         signal: controller.signal,
         env,
