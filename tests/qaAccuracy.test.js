@@ -50,7 +50,7 @@ export const QA_ACCURACY_CASES = [
   ["簡単", "諸橋沙夏の出身は？", "answer", ["福島県"], []],
   ["簡単", "＝LOVEのリーダーは誰？", "answer", ["山本杏奈"], []],
   ["簡単", "今のメンバーは何人？", "answer", ["10人"], ["佐竹のん乃"]],
-  ["簡単", "2024年に行われたライブは？", "answer", ["2件", "Tell me what's more than", "7th ANNIVERSARY"], ["CDTV"]],
+  ["簡単", "2024年に行われたライブは？", "answer", ["3件", "Tell me what's more than", "＝LOVE×LIVE", "7th ANNIVERSARY"], ["CDTV"]], // v442：＝LOVE×LIVE（2024-05）をライブ履歴に足した
   ["簡単", "大場花菜はどんな人？", "answer", ["大場花菜", "オレンジ"], []],
   ["簡単", "人狼の特典映像はどのCD？", "answer", ["ウィークエンドシトロン", "Type-B", "Type-C"], []],
   // ---- 言い換え・語順 ----

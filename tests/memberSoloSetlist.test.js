@@ -3,6 +3,7 @@
 // ・＝LOVE×LIVE（2024-05-21・22）は全曲の曲順を公式・報道で確かめられないので「曲順を確定できなかった公演」に理由つきで置く
 import { MEMBER_SOLO_SETLISTS, SETLIST_PERFORMANCES, UNVERIFIED_SETLIST_PERFORMANCES } from "../js/data/setlists.js";
 import { MEMBER_ACTIVITIES } from "../js/data/memberActivities.js";
+import { LIVE_EVENTS, LIVE_STATUS } from "../js/data/liveHistory.js";
 import { SONGS } from "../js/data/songs.js";
 import { buildMemberSoloSetlist } from "../js/liveHubScreen.js";
 import { assertEqual } from "./test-utils.js";
@@ -45,5 +46,25 @@ export async function runMemberSoloSetlistTests() {
     [crossLive.map((entry) => `${entry.date} ${entry.dayLabel}`), crossLive.every((entry) => entry.reason), SETLIST_PERFORMANCES.some((performance) => /LOVE×LIVE/.test(performance.title))],
     [["2024-05-21 夜公演", "2024-05-22 昼公演", "2024-05-22 夜公演"], true, false],
     "＝LOVE×LIVE：3公演とも曲順は未確認として理由つきで置く（推測で確定しない）"
+  );
+
+  // 【v442】＝LOVE×LIVE はライブ履歴に入れる（開催は公式で確認）。開催とセットリストの確かさは分けて持つ
+  const crossCard = LIVE_EVENTS.find((event) => event.id === "live-equal-love-x-live-2024");
+  assertEqual(
+    [crossCard?.status === LIVE_STATUS.HELD, crossCard?.type, crossCard?.startDate, crossCard?.endDate, crossCard?.venues.every((venue) => venue.name.startsWith("ぴあアリーナMM")), crossCard?.confirmation?.held, crossCard?.confirmation?.setlist, crossCard?.sourceUrls.some((url) => url.includes("equal-love.jp/schedule/detail/8401"))],
+    [true, "crossover", "2024-05-21", "2024-05-22", true, "official", "unverified", true],
+    "＝LOVE×LIVE：ライブ履歴に開催済み・ゲスト・対バン公演（単独公演と呼ばない）として入り、開催は公式・セットリストは未確認と分けて持つ"
+  );
+  assertEqual(
+    [crossLive.every((entry) => entry.liveId === crossCard?.id), crossCard?.setlist, /セットリストは公式・報道で曲順を確かめられていない/.test(crossCard?.episodeNote ?? "")],
+    [true, null, true],
+    "＝LOVE×LIVE：未確定のセットリストは公演のカードと liveId で結び、カードにも「確かめられていない」と書く（曲を推測して載せない）"
+  );
+  // confirmation を持つ公演は、決まった言葉だけを使う
+  const words = new Set(["official", "press", "unverified"]);
+  assertEqual(
+    LIVE_EVENTS.filter((event) => event.confirmation).every((event) => words.has(event.confirmation.held) && words.has(event.confirmation.setlist)),
+    true,
+    "ライブ履歴の confirmation は official／press／unverified だけ"
   );
 }

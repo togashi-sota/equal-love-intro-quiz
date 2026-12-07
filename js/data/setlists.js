@@ -1471,10 +1471,12 @@ export const UNVERIFIED_SETLIST_PERFORMANCES = [
   { date: "2018-09-06", title: "＝LOVE デビュー1周年記念プレミアムイベント", reason: "曲順が公式・報道で確認できていない" },
   // 【2026-12-07 v441】＝LOVE×LIVE（ぴあアリーナMM、3公演。ゲストのある単独公演。公式 SCHEDULE 8401・8402）。
   // 公式の発表（ソニー・ミュージックレーベルズ、PR TIMES 2024-05-22）は 5/21 夜の部の一部の曲を順番の番号なしで挙げているだけ。
-  // 全曲の曲順はファンのまとめ（UtaTen・ブログ等）にしか無いので確定しない（ライブ履歴にも入れていない：本人の判断待ち）。
-  { date: "2024-05-21", title: "＝LOVE×LIVE", dayLabel: "夜公演", reason: "公式の発表は一部の曲だけ（曲順の番号なし）。全曲の曲順はファンの資料でしか確認できていない" },
-  { date: "2024-05-22", title: "＝LOVE×LIVE", dayLabel: "昼公演", reason: "曲順が公式・報道で確認できていない（ファンの資料のみ）" },
-  { date: "2024-05-22", title: "＝LOVE×LIVE", dayLabel: "夜公演", reason: "曲順が公式・報道で確認できていない（ファンの資料のみ）" },
+  // 全曲の曲順はファンのまとめ（UtaTen・ブログ等）にしか無いので確定しない。
+  // 【2026-12-07 v442】開催の事実は確かめられたので、ライブ履歴（liveHistory.js の live-equal-love-x-live-2024）に入れた（本人の判断）。
+  // 曲順の確かさはここで別に持つ（liveId で公演のカードと結ぶ）。
+  { date: "2024-05-21", title: "＝LOVE×LIVE", dayLabel: "夜公演", liveId: "live-equal-love-x-live-2024", reason: "公式の発表は一部の曲だけ（曲順の番号なし）。全曲の曲順はファンの資料でしか確認できていない" },
+  { date: "2024-05-22", title: "＝LOVE×LIVE", dayLabel: "昼公演", liveId: "live-equal-love-x-live-2024", reason: "曲順が公式・報道で確認できていない（ファンの資料のみ）" },
+  { date: "2024-05-22", title: "＝LOVE×LIVE", dayLabel: "夜公演", liveId: "live-equal-love-x-live-2024", reason: "曲順が公式・報道で確認できていない（ファンの資料のみ）" },
   { date: "2025-09-06", title: "＝LOVE 8th ANNIVERSARY PREMIUM TOUR（広島公演）", dayLabel: "DAY1", reason: "曲順がファンの資料でしか確認できていない" },
   { date: "2025-09-07", title: "＝LOVE 8th ANNIVERSARY PREMIUM TOUR（広島公演）", dayLabel: "DAY2", reason: "曲順がファンの資料でしか確認できていない" },
   { date: "2025-09-27", title: "＝LOVE 8th ANNIVERSARY PREMIUM TOUR（山梨公演）", dayLabel: "DAY1", reason: "曲順がファンの資料でしか確認できていない" },

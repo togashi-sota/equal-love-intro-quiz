@@ -152,7 +152,8 @@ function runConversationChainTests() {
   assertEqual([outside.status, textOf(outside).includes("2027年1月19日")], [QA_STATUS.NOT_FOUND, false], "会話の続き：一覧に無いものは確認できない（一覧の外の予定を出さない）");
   // 数える
   const count = askFlow(["2024年のライブ教えて", "何件？"]);
-  assertEqual(count.text.includes("2件"), true, "会話の続き：一覧を数える");
+  // 【v442】＝LOVE×LIVE（2024-05）をライブ履歴に足したので 2件→3件
+  assertEqual(count.text.includes("3件"), true, "会話の続き：一覧を数える");
 }
 
 // 根拠の欄：質問から読み取った条件と、答えに当てた条件
