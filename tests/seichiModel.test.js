@@ -135,9 +135,9 @@ function runFilterTests(index) {
   assertEqual(byWork[0].label, "SNS の投稿｜温泉の投稿", "作品別：新しい作品から・種類つき");
   // 保存された絞り込みの読み直し
   assertEqual(sanitizeSeichiFilters({ section: "food", memberId: "nobody", state: "bad", sort: "near", prefecture: "東京都", query: 5 }, { memberIds: ["noguchi-iori"] }), {
-    query: "", section: "food", memberId: "", includeGroupWide: false, prefecture: "東京都", region: "", state: "all", status: "all", sort: "north", workKey: "", spotIds: [], spotSetLabel: "", // 【UX v2】作品・場所の組は保存から戻さない
+    query: "", section: "all", sections: ["food"], memberId: "", includeGroupWide: false, prefecture: "東京都", region: "", state: "all", status: "all", sort: "north", workKey: "", spotIds: [], spotSetLabel: "", // 【UX v2】作品・場所の組は保存から戻さない
     scope: "all", country: "", // 【v437 海外】国内・海外の絞り込みも保存から戻さない
-    snsPlatform: "all", // 【v440 SNS】Instagram・X の絞り込みも保存から戻さない
+    snsPlatform: "all", snsPlatforms: [], // 【v440 SNS】Instagram・X の絞り込みも保存から戻さない（【v444】前の形 section："food" は sections へ移す）
   }, "保存された絞り込み：使えない値は初期値に（近い順は戻さない＝位置を前提にしない）");
   assertEqual(sanitizeSeichiFilters("壊れた"), sanitizeSeichiFilters({}), "壊れた保存でも初期値");
 }
