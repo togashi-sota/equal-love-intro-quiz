@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- 試験のページなので、検索に出さない -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>思い出ムービーの試験（試験中） ｜ ＝LOVEイントロクイズ</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <!-- 【2026-12-07 v442】思い出ムービーの書き出しを、アプリ本体と切り離して試すページ（js/movieLabPage.js）。
+       アプリの main.js を読まない＝クイズ・フレンド・ランキングの通信（Firebase）を始めない。アプリの保存データ（写真・動画・アルバム・履歴の
+       IndexedDB）も開かない。試験用の絵と合成の音だけで動画を作り、結果は画面に出すだけ（どこへも送らない）。
+       この端末に残すのは movieLab.* の印（結果・チェック・「今どの試験か」）だけ。ふつうの画面からはつながっていない
+       （設定・データ管理の試験中の切り替えを入れたときだけ、そこから開ける）。 -->
+  <script>
+    (function () {
+      var ua = navigator.userAgent;
+      var link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = /Windows NT/.test(ua) && /Chrome\/|Firefox\//.test(ua) ? "css/fonts-hinted.css" : "css/fonts.css";
+      document.head.appendChild(link);
+    })();
+  </script>
+  <noscript><link rel="stylesheet" href="css/fonts.css"></noscript>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/movieLab.css" id="movie-lab-css">
+</head>
+<body class="movie-lab-page">
+  <div id="movie-lab-root"></div>
+  <noscript><p>この試験のページは JavaScript が必要です。</p></noscript>
+  <script type="module" src="js/movieLabPage.js"></script>
+</body>
+</html>
