@@ -575,6 +575,8 @@ const APP_SHELL_FILES = [
   // 【v438】自分だけの記録（写真だけの記録・自分だけの聖地）：記録の保存・マイ巡礼の表示と入口・写真の画面の中の画面
   "./js/seichiPersonalStore.js",
   "./js/seichiPersonalSection.js",
+  "./js/seichiPick.js",
+  "./js/seichiOmakase.js",
   "./js/seichiMemoryScreen.js",
   "./js/seichiPhotoShare.js",
   // 【2026-12-03新設】推しフォトスタジオ・写真フレーム（入口だけを起動時に読み込み、ほかは開いたときに読み込む。オフラインでも開けるよう、ここに入れる）

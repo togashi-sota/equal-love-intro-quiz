@@ -210,6 +210,17 @@ export function entryHasSnsPlatform(entry, platform, memberId = null, includeGro
   return appearancesForMember(entry, memberId, includeGroupWide).some((item) => postsOfAppearance(item).some((post) => post.platform === platform && Boolean(post.url)));
 }
 
+// 【v442 seichi-features】選べる SNS（instagram・x・…）のどれかの投稿（リンクあり）があるか。SNS の種類を足しても［すべての SNS］がそれぞれ以上になる
+export function entryHasAnySnsPlatform(entry, memberId = null, includeGroupWide = false) {
+  return SEICHI_SNS_PLATFORM_FILTERS.some((platform) => platform !== "all" && entryHasSnsPlatform(entry, platform, memberId, includeGroupWide));
+}
+
+// 【v442 seichi-features】その場所が、選んだ SNS の一覧に出た理由になる登場（その SNS の投稿のリンクがある登場）。無ければ空
+export function snsPlatformAppearances(entry, platform, memberId = null, includeGroupWide = false) {
+  if (!platform || platform === "all") return [];
+  return appearancesForMember(entry, memberId, includeGroupWide).filter((item) => postsOfAppearance(item).some((post) => post.platform === platform && Boolean(post.url)));
+}
+
 // 【v440 SNS】「本人SNS・訪問地」の中の［すべての SNS］［Instagram］［X］の件数（今のほかの条件のまま、投稿の場所だけを変えて数える）
 export function snsPlatformCounts(index, filters = DEFAULT_SEICHI_FILTERS, state = null) {
   const base = { ...DEFAULT_SEICHI_FILTERS, ...filters, section: "sns" };
@@ -296,7 +307,11 @@ export function filterSeichiEntries(index, filters = DEFAULT_SEICHI_FILTERS, sta
     // 【v440 SNS】「本人SNS・訪問地」で Instagram・X を選んだときは、その SNS の投稿がある場所（イベント・コラボの告知の投稿も含む）
     const byPlatform = f.section === "sns" && SEICHI_SNS_PLATFORM_FILTERS.includes(f.snsPlatform) && f.snsPlatform !== "all";
     if (byPlatform && !entryHasSnsPlatform(entry, f.snsPlatform, f.memberId || null, f.includeGroupWide)) return false;
-    if (!byPlatform && f.section !== "all" && !sectionIdsOf(entry, f.memberId || null, f.includeGroupWide).includes(f.section)) return false;
+    // 【v442 seichi-features】［すべての SNS］は「本人SNS・訪問地」の区分の場所に、どれかの SNS の投稿（リンクあり）がある場所を足したもの。
+    //   前は区分の場所だけを数え、［X］（投稿がある場所。イベント・コラボの告知も含む）の方が多かった（すべて 24・X 25）
+    if (!byPlatform && f.section !== "all" && !sectionIdsOf(entry, f.memberId || null, f.includeGroupWide).includes(f.section)) {
+      if (!(f.section === "sns" && entryHasAnySnsPlatform(entry, f.memberId || null, f.includeGroupWide))) return false;
+    }
     if (f.state === "wish" && !state?.isWished(entry.id)) return false;
     if (f.state === "visited" && !state?.isVisited(entry.id)) return false;
     if (f.state === "unvisited" && state?.isVisited(entry.id)) return false;

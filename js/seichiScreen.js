@@ -98,6 +98,7 @@ import {
   NEAR_DISTANCE_CHOICES_KM,
   snsPlatformCounts,
   recreatePostUrlOf,
+  snsPlatformAppearances,
 } from "./seichiModel.js";
 // 【v437 海外】海外の場所（国内と同じ画面に入る。CONTRACTS D）：所在地の言い方・広い範囲の情報・地図の範囲
 import { isOverseasSpot, spotPlaceText, spotAreaName, wideAreaText, overseasViewBounds, countryOf, SEICHI_WORLD_VIEW, SEICHI_COUNTRIES, SEICHI_PLACE_LEVEL_LABELS } from "./seichiOverseas.js";
@@ -106,7 +107,7 @@ import { recreateGuideBox, recreateTipsBox } from "./seichiRecreateHelp.js";
 import { buildMvCatalog, filterMvCatalog, workLocationSpotIds, locationStateText, MV_STATUS_FILTERS, MV_WORK_TYPE_FILTERS } from "./seichiMvCatalog.js";
 import { iconSvg, artElement, artOfCategory, artOfKind, videoThumbElement } from "./seichiArt.js";
 import { captureScrollAnchor, restoreScrollAnchor, holdScrollPosition, releaseScrollHold } from "./scrollKeep.js";
-import { spotPhotoOf, spotPhotoAltOf, spotPhotoElement, spotPhotoCreditElement, spotPhotoCreditText } from "./seichiPlacePhoto.js";
+import { spotPhotoOf, spotPhotoAltOf, spotPhotoElement, spotPhotoCreditElement, spotPhotoCreditText, spotPhotoSceneBadge, spotPhotoCoverageBadge } from "./seichiPlacePhoto.js";
 // 【v438 CONTRACTS E】確かさ（撮影協力・取材記事など）・日付の精度・場所の今の状態・写真の時期の札の文字
 import { evidenceLabel, isUncertainFilming, appearanceDateText, facilityBadgeText, facilityStateInfo, photoEraBadge } from "./seichiEvidenceView.js";
 import { maybeShowSeichiGuide, showSeichiGuide } from "./seichiGuide.js";
@@ -120,6 +121,9 @@ import { getSharedPersonalStore } from "./seichiPersonalStore.js";
 import { buildPersonalSection, drawDayTimeline } from "./seichiPersonalSection.js";
 import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
 import { queryPermissionState, permissionSettingsHint, PERMISSION_STATE } from "./permissionMemory.js"; // 【v441】位置の許可の状態（裏で確かめるだけ）
+// 【v442】おまかせ（今日のおすすめ・推しメン・まだ行っていない・写真が充実・地域・曲）。選び方は質問AI と共通（js/seichiPick.js）
+import { OMAKASE_THEMES, OMAKASE_THEME_IDS, omakaseSpotOf, omakaseSongOptions, omakaseRegionOptions, pickOmakase, todaySeed } from "./seichiOmakase.js";
+import { getFavoriteMemberIds, getMostOshiMemberId } from "./oshiMembers.js";
 
 // seichiPhoto（写真再現・巡礼アルバム・バックアップ。js/seichiPhotoScreen.js）もモードの中（出入りで現在地を忘れない）
 const SEICHI_SCREENS = new Set(["seichi", "seichiSpot", "seichiRoute", "seichiPhoto"]);
@@ -392,6 +396,10 @@ const ui = {
   recordShare: null, // { selected: Set, includeDates }
   candidates: [],
   candidateMessage: "",
+  // 【v442】おまかせ。theme・region・songId：選んだ条件／picks：いま出している場所の id／shown：［ほかの場所］で出した場所（同じ場所をすぐ出さない）／
+  // hubPickId：さがすのトップの「今日のおすすめ」（［ほかの場所］を押すまでは日付の種で決まる）。メモリーの中だけ（保存しない）
+  omakase: { theme: "today", region: "", songId: "", picks: null, shown: [], hubPickId: null, hubShown: [] },
+  omakaseSpots: null,
 };
 
 // ---- 初期化 ----
@@ -599,6 +607,7 @@ export function openSeichi({ returnScreen = "start", tab = null, view = null, re
     ui.reviewView = null; // 【v437 仕上げ】開き直したら、ふり返りはまた帯だけ（モードの中では開いた見方を覚える）
     ui.dayView = { filter: "all" };
     ui.memoryView = { kind: "all", shown: 5 };
+    ui.omakase = { theme: "today", region: "", songId: "", picks: null, shown: [], hubPickId: null, hubShown: [] };
   }
   if (tab && TABS.some((item) => item.id === tab)) ui.tab = tab;
   if (view === "works") {
@@ -743,7 +752,7 @@ export function positionErrorText(error) {
 //   mvSong  … 【v3】MV（曲）のシーン一覧（どの場面がどの場所か → 地図・再現・公式の動画）
 //   near    … 【v438】近くの聖地（現在地・選んだ場所から近い順。直線距離。地図を読み込まない）
 //   areas   … 【v438】地域から探す（地域 → 都道府県・海外の国 → 一覧）
-const SEARCH_VIEWS = new Set(["hub", "results", "members", "member", "works", "work", "mvWork", "mvSong", "scenes", "near", "areas"]);
+const SEARCH_VIEWS = new Set(["hub", "results", "members", "member", "works", "work", "mvWork", "mvSong", "scenes", "near", "areas", "omakase"]);
 const NEAR_PAGE_SIZE = 20; // 【v438】近くの聖地：最初の20か所＋［もっと見る］（画像は遅延読み込み）
 // 【v439】近くの聖地の言葉の決まり
 const NEAR_FAR_METERS = 100 * 1000; // いちばん近い場所がこれより遠いと「近くに登録が無い」の一言
@@ -1076,7 +1085,7 @@ function renderSearchBody() {
   // MV・作品から探すの中では、MV 図鑑の中の検索欄を使う（上の場所の検索欄は隠す。2つの検索欄を同時に見せない）
   const searchBox = panel.querySelector(".seichi-search-box");
   // 【v438】近くの聖地・地域から探すも、上の検索欄を隠す（近くの聖地には基準の場所を選ぶ欄がある。2つの入力欄を同時に見せない）
-  if (searchBox) searchBox.hidden = ["works", "mvWork", "mvSong", "work", "scenes", "near", "areas"].includes(ui.view);
+  if (searchBox) searchBox.hidden = ["works", "mvWork", "mvSong", "work", "scenes", "near", "areas", "omakase"].includes(ui.view);
   panel.dataset.view = ui.view;
   // 【v440】同じ見え方のまま作り直すとき（♡・絞り込み・詳細から戻ったときなど）は、見ていたカードを同じ位置に保つ
   //   （iPhone の WebKit は、見えている要素が入れ替わるとスクロール位置を保たず上へ飛ぶ。js/scrollKeep.js）。
@@ -1101,6 +1110,7 @@ function drawSearchView(body) {
   else if (ui.view === "near") renderNearView(body);
   else if (ui.view === "areas") renderAreasView(body);
   else if (ui.view === "results") renderResultsView(body);
+  else if (ui.view === "omakase") renderOmakaseView(body);
   else renderHubView(body);
 }
 
@@ -1172,7 +1182,247 @@ function renderHubView(body) {
     h("span", { class: "seichi-hub-link-text" }, h("b", { text: "思い出を残す" }), h("small", { text: memoryReady ? "載っていない場所でも、写真だけ・自分だけの聖地" : "準備中" })),
     iconSvg("chevron", "seichi-chevron-icon"),
   );
-  put(body, near, tiles, scenes, memory, recordStrip(), aboutDetails());
+  put(body, near, tiles, hubOmakase(), scenes, memory, recordStrip(), aboutDetails());
+}
+
+// ======================================================================
+// 【v442】おまかせ（本人の依頼 6章「おまかせ聖地紹介」）
+// ======================================================================
+// さがすのトップ：「今日のおすすめ」1か所（その日のあいだは同じ。［ほかの場所］で毎回ちがう場所）＋［条件を選んでおまかせ］。
+// 条件の画面（見え方 omakase）：テーマ（おまかせ・推しメン・まだ行っていない・写真が充実）×地域×曲で3か所。［ほかの3か所］で選び直す。
+// 選び方は js/seichiOmakase.js → js/seichiPick.js（質問AI のおすすめと同じ点と選び方）。
+// 推しメン・行きたい・行った記録はこの端末の中から読んで使うだけ（保存しない・外へ送らない）。現在地は使わない。
+
+// 場所の写真の充実度（0：場所の写真なし／1：写真あり／2：＝LOVE の場面の場所に近い写真あり）
+function omakasePhotoLevel(spotId) {
+  const photo = spotPhotoOf(spotId);
+  if (!photo) return 0;
+  return photo.sceneMatch ? 2 : 1;
+}
+
+function omakaseSpots() {
+  if (!ui.omakaseSpots || ui.omakaseSpots.index !== ui.index) {
+    ui.omakaseSpots = { index: ui.index, list: ui.index.entries.map((entry) => omakaseSpotOf(entry, omakasePhotoLevel)) };
+  }
+  return ui.omakaseSpots.list;
+}
+
+// この端末の推しメン（最推しを先に）・行きたい・行った記録（読むだけ。読めなければ空）
+function omakaseDevice() {
+  let oshiIds = [];
+  try {
+    oshiIds = [getMostOshiMemberId(), ...getFavoriteMemberIds()].filter((id, index, list) => id && ui.index.membersById.has(id) && list.indexOf(id) === index);
+  } catch {
+    oshiIds = [];
+  }
+  return { oshiIds, wish: new Set(ui.store.wishedSpotIds()), visited: new Set(ui.store.visitedSpotIds()) };
+}
+
+function omakaseMemberName(id) {
+  return ui.index.membersById.get(id)?.name ?? "";
+}
+
+function omakaseRandom() {
+  return typeof ui.callbacks?.random === "function" ? ui.callbacks.random : Math.random;
+}
+
+// さがすのトップの「今日のおすすめ」（1か所）。選んだ場所は覚える（♡ を押して点が変わっても入れ替わらない）
+function hubOmakasePick({ next = false } = {}) {
+  const spots = omakaseSpots();
+  const device = omakaseDevice();
+  const state = ui.omakase;
+  if (!next && state.hubPickId && ui.index.byId.has(state.hubPickId)) {
+    const spot = spots.find((item) => item.spotId === state.hubPickId);
+    if (spot) return { spot, result: pickOmakase([spot], { device, memberName: omakaseMemberName, count: 1 }) };
+  }
+  const random = next ? omakaseRandom() : todaySeed(todayInJapan());
+  const result = pickOmakase(spots, { theme: "today", device, exclude: next ? state.hubShown : [], random, count: 1, memberName: omakaseMemberName });
+  const pick = result.picks[0] ?? null;
+  if (!pick) return null;
+  state.hubPickId = pick.spot.spotId;
+  state.hubShown = [...new Set([...state.hubShown, pick.spot.spotId])].slice(-30);
+  return { spot: pick.spot, result };
+}
+
+// 「・」の後ろだけで折る（SE で「まだ行って／いない」と語の途中で折れないように。字は同じ）
+function dotPhrased(tag, text) {
+  const element = h(tag, {});
+  splitAfterDot(text).forEach((part, index) => {
+    if (index > 0) element.append(document.createElement("wbr"));
+    element.append(h("span", { class: "seichi-nobreak", text: part }));
+  });
+  return element;
+}
+
+function omakaseReasonLine(reason, id = null) {
+  return h("p", { class: "seichi-omakase-reason", id, text: reason });
+}
+
+function hubOmakase() {
+  const picked = hubOmakasePick();
+  if (!picked) return null;
+  const box = h("section", { class: "seichi-omakase-hub", id: "seichi-omakase-hub", "aria-labelledby": "seichi-omakase-hub-title" });
+  const draw = (now) => {
+    if (!now) return;
+    const reason = now.result.picks[0]?.reason ?? "";
+    box.replaceChildren(
+      h(
+        "div",
+        { class: "seichi-omakase-head" },
+        h("h3", { class: "seichi-omakase-title", id: "seichi-omakase-hub-title", text: "今日のおすすめ" }),
+        h("button", {
+          class: "seichi-text-button seichi-omakase-next",
+          type: "button",
+          id: "seichi-omakase-hub-next",
+          text: "ほかの場所",
+          "aria-label": "ほかのおすすめの場所にする",
+          onclick: () => {
+            ui.callbacks.playClickSound?.();
+            draw(hubOmakasePick({ next: true }));
+          },
+        }),
+      ),
+      spotCard(now.spot.entry),
+      omakaseReasonLine(reason, "seichi-omakase-hub-reason"),
+      h(
+        "button",
+        {
+          class: "seichi-omakase-more",
+          type: "button",
+          id: "seichi-omakase-open",
+          onclick: () => {
+            ui.callbacks.playClickSound?.();
+            ui.omakase.picks = null;
+            setSearchView("omakase");
+          },
+        },
+        h("span", { class: "seichi-omakase-more-text" }, h("b", { text: "条件を選んでおまかせ" }), dotPhrased("small", "推しメン・まだ行っていない・写真・地域・曲")),
+        iconSvg("chevron", "seichi-chevron-icon"),
+      ),
+    );
+  };
+  draw(picked);
+  return box;
+}
+
+function renderOmakaseView(body) {
+  const state = ui.omakase;
+  if (!OMAKASE_THEME_IDS.has(state.theme)) state.theme = "today";
+  const spots = omakaseSpots();
+  const device = omakaseDevice();
+  const regions = omakaseRegionOptions(spots, REGIONS);
+  if (state.region && !regions.includes(state.region)) state.region = "";
+  const songs = omakaseSongOptions(spots, SONGS);
+  if (state.songId && !songs.some((song) => song.id === state.songId)) state.songId = "";
+  const choose = ({ next = false } = {}) => {
+    const exclude = next ? state.shown : [];
+    const result = pickOmakase(spots, { theme: state.theme, region: state.region, songId: state.songId || null, device, exclude, random: omakaseRandom(), count: 3, memberName: omakaseMemberName });
+    state.picks = result;
+    const ids = result.picks.map((pick) => pick.spot.spotId);
+    state.shown = next ? [...new Set([...state.shown, ...ids])] : ids;
+    // 全部出し終えたら最初から（同じ場所が続かないように、いま出した分だけ覚える）
+    if (result.poolCount > 0 && state.shown.length >= result.poolCount) state.shown = ids;
+  };
+  const redraw = () => {
+    choose();
+    renderSearchBody();
+  };
+  if (!state.picks) choose();
+  const themeChips = h(
+    "div",
+    { class: "seichi-chips seichi-omakase-themes", role: "group", "aria-label": "おまかせのテーマ", id: "seichi-omakase-themes" },
+    OMAKASE_THEMES.map((theme) =>
+      h("button", {
+        class: "seichi-chip",
+        type: "button",
+        dataset: { omakaseTheme: theme.id },
+        "aria-pressed": String(state.theme === theme.id),
+        text: theme.id === "oshi" && device.oshiIds.length ? `推しメン（${omakaseMemberName(device.oshiIds[0])}${device.oshiIds.length > 1 ? " ほか" : ""}）` : theme.label,
+        onclick: () => {
+          ui.callbacks.playClickSound?.();
+          state.theme = theme.id;
+          redraw();
+        },
+      }),
+    ),
+  );
+  const fields = h(
+    "div",
+    { class: "seichi-field-grid seichi-omakase-fields" },
+    selectField("seichi-omakase-region", "地域", [["", "全国"], ...regions.map((name) => [name, name])], state.region, (value) => {
+      state.region = value;
+      redraw();
+    }),
+    selectField("seichi-omakase-song", "曲", [["", "すべての曲"], ...songs.map((song) => [song.id, song.title])], state.songId, (value) => {
+      state.songId = value;
+      redraw();
+    }),
+  );
+  put(
+    body,
+    upLink("さがすのトップへ", () => setSearchView("hub", { restore: true })),
+    h("h3", { class: "seichi-omakase-view-title", id: "seichi-omakase-view-title", text: "おまかせで選ぶ" }),
+    themeChips,
+    fields,
+  );
+  const result = state.picks;
+  const list = h("div", { class: "seichi-results seichi-omakase-list", id: "seichi-omakase-list" });
+  put(body, list);
+  if (!result || result.picks.length === 0) {
+    const empty = result?.empty;
+    put(
+      list,
+      h(
+        "div",
+        { class: "seichi-empty-box", id: "seichi-omakase-empty", dataset: { empty: empty ?? "none" } },
+        h("p", {
+          class: "seichi-empty",
+          text: empty === "oshi-unset" ? "推しメンがまだ登録されていません。" : empty === "all-visited" ? "この条件の場所には、全部行った記録があります。" : "この条件に合う場所はありません。",
+        }),
+        h("p", {
+          class: "seichi-note",
+          text:
+            empty === "oshi-unset"
+              ? "推しメンは、ホームのいちばん上の推しの名前（未登録なら「推しメンを登録しよう」）から登録できます。登録しなくても、［メンバーから］でメンバーを選んで探せます。"
+              : "地域・曲を「全国」「すべての曲」に戻すと見つかることがあります（訪問をおすすめしない場所・閉店した場所は、おまかせに出しません）。",
+        }),
+        empty === "oshi-unset"
+          ? h("button", { class: "seichi-button seichi-button--small seichi-button--ghost", type: "button", id: "seichi-omakase-to-members", text: "メンバーから探す", onclick: () => { ui.callbacks.playClickSound?.(); setSearchView("members"); } })
+          : null,
+      ),
+    );
+    return;
+  }
+  result.picks.forEach((pick) => put(list, h("div", { class: "seichi-omakase-item", dataset: { spotId: pick.spot.spotId } }, spotCard(pick.spot.entry), omakaseReasonLine(pick.reason))));
+  const only = result.poolCount <= result.picks.length;
+  put(
+    body,
+    h(
+      "div",
+      { class: "seichi-omakase-actions" },
+      h(
+        "button",
+        {
+          class: "seichi-button seichi-button--small seichi-button--ghost",
+          type: "button",
+          id: "seichi-omakase-next",
+          disabled: only,
+          onclick: () => {
+            ui.callbacks.playClickSound?.();
+            choose({ next: true });
+            renderSearchBody();
+            document.getElementById("seichi-omakase-themes")?.scrollIntoView?.({ block: "start" });
+          },
+        },
+        only ? `この条件は${result.poolCount}か所だけです` : "ほかの3か所",
+      ),
+    ),
+    h("p", {
+      class: "seichi-note seichi-omakase-how",
+      id: "seichi-omakase-how",
+      text: `${result.poolCount}か所から選んでいます。確認済みの場所・♡ 行きたいの場所${device.oshiIds.length ? "・推しメンゆかりの場所" : ""}を少し優先し、行った場所は後回しにします（推定の場所も入ります。質問AI の「おすすめの聖地は？」と同じ選び方）。${result.usedDevice.length ? `この端末の${result.usedDevice.join("・")}を使いました（外へ送っていません）。` : ""}`,
+    }),
+  );
 }
 
 // 自分の記録の小さな帯（行きたい N・行った N・写真 N。押すとマイ巡礼へ）
@@ -1414,7 +1664,8 @@ function renderFilterFields() {
   const usedPrefectures = PREFECTURES.filter((name) => ui.index.entries.some((entry) => entry.spot.prefecture === name));
   const members = listSeichiMembers(ui.index);
   grid.replaceChildren(
-    selectField("seichi-filter-member", "メンバー", [["", "全員"], ...members.map((member) => [member.id, `${member.name}${member.graduated ? "（卒業）" : ""}`])], f.memberId, update("memberId")),
+    // 【v442】推しメン（この端末の設定）を先頭に「（推しメン）」を付けて（推しメンの絞り込みを別に作らず、今の選択肢で選びやすく）
+    selectField("seichi-filter-member", "メンバー", [["", "全員"], ...oshiFirstMembers(members).map((member) => [member.id, `${member.name}${member.graduated ? "（卒業）" : ""}${member.oshi ? "（推しメン）" : ""}`])], f.memberId, update("memberId")),
     selectField("seichi-filter-region", "地域", [["", "全国"], ...REGIONS.map((name) => [name, name])], f.region, update("region")),
     selectField("seichi-filter-prefecture", "都道府県", [["", "すべて"], ...usedPrefectures.map((name) => [name, name])], f.prefecture, update("prefecture")),
     selectField("seichi-filter-state", "自分の記録", [["all", "すべて"], ["wish", "行きたい場所"], ["visited", "行った場所"], ["unvisited", "まだ行っていない場所"]], f.state, update("state")),
@@ -1444,6 +1695,14 @@ function renderFilterFields() {
       ),
     );
   }
+}
+
+// 推しメン（この端末の設定。最推しが先）を前に並べ、印を付ける（読めなければ今までどおりの順）
+function oshiFirstMembers(members) {
+  const oshiIds = omakaseDevice().oshiIds;
+  if (oshiIds.length === 0) return members;
+  const oshi = oshiIds.map((id) => members.find((member) => member.id === id)).filter(Boolean).map((member) => ({ ...member, oshi: true }));
+  return [...oshi, ...members.filter((member) => !oshiIds.includes(member.id))];
 }
 
 async function onNearSort() {
@@ -1755,18 +2014,21 @@ function openNearView() {
 async function startNearLocate() {
   const token = (ui.nearLocateToken = (ui.nearLocateToken ?? 0) + 1);
   // 【v439】取り直しの間も今の一覧は消さない（前は一覧が消えて文だけになり、取れたら一覧が戻る＝画面がちらついた）
-  ui.near = { ...ui.near, status: "locating", message: "現在地を確かめています…（並べ替えに1回だけ使い、保存・送信しません）", chooserOpen: false, moved: null };
+  ui.near = { ...ui.near, status: "locating", message: "現在地を確かめています…（並べ替えに1回だけ使い、保存・送信しません）", permissionHint: "", chooserOpen: false, moved: null };
   if (ui.view === "near") renderSearchBody();
   const position = await requestPositionOnce({ highAccuracy: false, timeout: 12000, maximumAge: 60000 });
   if (token !== ui.nearLocateToken) return;
   if (position.error) {
     // 断られた・取れないとき：代わりの探し方（下の欄）へ案内する
     // 【v441】断られたときは、端末ごとに許可し直す方法を短く（iPhone・Android・その他）
-    const message = position.code === 1 ? `位置情報が許可されていないため、現在地を使えませんでした。下で場所を選ぶと、その近くを近い順に出します。${permissionSettingsHint("geolocation")}` : `${position.error.replace(/手動で(記録・)?検索してください。?|手動でも記録・検索できます。?/, "")}下で場所を選んでも探せます。`;
-    ui.near = { ...ui.near, status: "error", message, chooserOpen: true };
+    // 【v442 U-17】断られたときの文は2行ほどに。許可し直す手順（iPhone は4段）は［許可し直すには］の折りたたみの中へ（前は6行で［現在地から探す］が下に押された）。許可の扱いは変えない
+    const denied = position.code === 1;
+    const message = denied ? "位置情報が許可されていないため、現在地を使えません。下で場所を選ぶと、その近くを近い順に出します。" : `${position.error.replace(/手動で(記録・)?検索してください。?|手動でも記録・検索できます。?/, "")}下で場所を選んでも探せます。`;
+    const permissionHint = denied ? permissionSettingsHint("geolocation").replace(/^許可し直すには：/, "") : "";
+    ui.near = { ...ui.near, status: "error", message, permissionHint, chooserOpen: true };
   } else {
     ui.origin = { lat: position.lat, lng: position.lng, accuracy: position.accuracy };
-    ui.near = { ...ui.near, base: hereBase(position), status: "idle", message: "", shown: NEAR_PAGE_SIZE, chooserOpen: false, moved: null, checkedAt: Date.now() };
+    ui.near = { ...ui.near, base: hereBase(position), status: "idle", message: "", permissionHint: "", shown: NEAR_PAGE_SIZE, chooserOpen: false, moved: null, checkedAt: Date.now() };
   }
   if (document.body.dataset.screen === "seichi" && ui.tab === "search" && ui.view === "near") {
     renderSearchBody();
@@ -2029,6 +2291,9 @@ function renderNearView(body) {
     recheckNearQuietly();
   }
   if (near.message) put(body, h("p", { class: "seichi-inline-message seichi-near-message is-warn", id: "seichi-near-status", role: "status", text: near.message }));
+  if (near.message && near.permissionHint) {
+    put(body, h("details", { class: "seichi-near-permission-help", id: "seichi-near-permission-help" }, h("summary", { text: "許可し直すには" }), h("p", { text: near.permissionHint })));
+  }
   if (!base || near.chooserOpen) {
     put(body, nearChooser());
     if (!base) {
@@ -2259,9 +2524,21 @@ function widePhotoBadge(entry) {
 
 // 作品で絞り込んでいるとき（ui.filters.workKey）は、その作品の登場だけ（カードの作品の行・絵に使う）。絞り込んでいなければ null
 function contextAppearances(entry) {
+  // 【v442 seichi-features】SNS の種類（TikTok など）で絞っているときは、その SNS の投稿がある登場を代表にする（なぜ一覧に出たかが作品の行で分かる）
+  const platform = selectedSnsPlatform();
+  if (platform && !ui.filters?.workKey) {
+    const posted = snsPlatformAppearances(entry, platform, ui.filters.memberId || null, ui.filters.includeGroupWide);
+    if (posted.length > 0) return posted;
+  }
   if (!ui.filters?.workKey) return null;
   const matched = entry.appearances.filter((item) => workKeyOf(item) === ui.filters.workKey);
   return matched.length > 0 ? matched : null;
+}
+
+// 【v442 seichi-features】一覧を SNS の種類で絞っているときの、その種類（"tiktok" など）。絞っていなければ null
+function selectedSnsPlatform() {
+  const platform = ui.filters?.snsPlatform;
+  return ui.filters?.section === "sns" && platform && platform !== "all" && SEICHI_SNS_PLATFORM_FILTERS.includes(platform) ? platform : null;
 }
 
 // 一覧の下の短い説明：札の意味（「写真」＝場所の写真／「動画」＝公式の動画のサムネイル）。その一覧に出ているものだけ書く
@@ -2375,6 +2652,8 @@ function spotCard(entry, { appearances = null, compact = false, distanceText = n
         { class: "seichi-card-badges" },
         // 【v441】場所の種類は札の行の先頭に（所在地の行を1行にする）
         h("span", { class: "seichi-card-category", text: SEICHI_CATEGORY_LABELS[spot.category] }),
+        // 【v442 seichi-features】SNS の種類で絞った一覧では、その SNS の投稿があることを札で（「TikTok の投稿」）
+        selectedSnsPlatform() && snsPlatformAppearances(entry, selectedSnsPlatform(), ui.filters.memberId || null, ui.filters.includeGroupWide).length > 0 ? badge(`${SEICHI_SNS_PLATFORM_FILTER_LABELS[selectedSnsPlatform()]} の投稿`, "sns") : null,
         spot.status === "fan-probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"),
         // 【v438 E3】今の状態（facilityState）があればそれを、無ければ今までの closed
         facilityBadgeText(spot) ? badge(facilityBadgeText(spot), "closed") : spot.closed ? badge(spot.closed === "closed" ? "閉店・閉館" : "移転", "closed") : null,
@@ -3143,6 +3422,20 @@ function nearSection() {
   return box;
 }
 
+// 【v442】推しフォトスタジオの思い出アルバムを「聖地巡礼」のアルバムで開く（読み込めないときは、ふり返りの「日付・写真」を開く）
+async function openMemoryAlbumSeichi() {
+  try {
+    const entry = typeof ui.callbacks?.openPhotoStudio === "function" ? { openPhotoStudio: ui.callbacks.openPhotoStudio } : await import("./photoStudioEntry.js");
+    const opened = await entry.openPhotoStudio("album", { albumId: "seichi" });
+    if (opened !== false) return;
+  } catch (error) {
+    console.warn("[聖地巡礼] 思い出アルバムを開けませんでした", error);
+  }
+  ui.reviewView = "date";
+  renderMyPanel();
+  document.getElementById("seichi-my-review")?.scrollIntoView?.({ block: "start" });
+}
+
 function renderMyPanel() {
   const panel = panelOf("my");
   if (!panel) return;
@@ -3254,6 +3547,18 @@ function drawMyPanel(panel) {
       ),
     ),
     h("p", { class: "seichi-note", text: "写真は、場所のページの［写真を撮る・保存］か、上の「思い出を残す」から保存します。保存した写真はここに並びます。" }),
+    // 【v442】聖地の写真は、推しフォトスタジオの思い出アルバムの「聖地巡礼」にも入っている（写さずに並べるだけ）。
+    //   年・月で並べる・スライドショーで見るのは思い出アルバムの機能を使う（聖地の中に同じ機能を作らない）。開く入口だけ
+    h("button", {
+      class: "seichi-text-button seichi-my-memory-album",
+      type: "button",
+      id: "seichi-my-memory-album",
+      text: "思い出アルバムの「聖地巡礼」で見る（年・月ごと・スライドショー）",
+      onclick: () => {
+        ui.callbacks.playClickSound?.();
+        openMemoryAlbumSeichi();
+      },
+    }),
   );
   if (typeof photo?.countAllPhotos === "function") {
     Promise.resolve(photo.countAllPhotos())
@@ -4190,18 +4495,23 @@ function snsPlatformChips() {
   SEICHI_SNS_PLATFORM_FILTERS.forEach((platform) => {
     put(
       box,
-      h("button", {
-        class: "seichi-chip",
-        type: "button",
-        dataset: { snsPlatform: platform },
-        "aria-pressed": String((ui.filters.snsPlatform ?? "all") === platform),
-        text: `${SEICHI_SNS_PLATFORM_FILTER_LABELS[platform]}（${counts[platform]}）`,
-        onclick: () => {
-          ui.filters.snsPlatform = platform;
-          ui.resultsShown = RESULTS_PAGE_SIZE;
-          renderSearchBody();
+      h(
+        "button",
+        {
+          class: "seichi-chip",
+          type: "button",
+          dataset: { snsPlatform: platform },
+          "aria-pressed": String((ui.filters.snsPlatform ?? "all") === platform),
+          onclick: () => {
+            ui.filters.snsPlatform = platform;
+            ui.resultsShown = RESULTS_PAGE_SIZE;
+            renderSearchBody();
+          },
         },
-      }),
+        // 【v442 seichi-features】名前と件数は別々に折らない（狭い画面では件数だけ次の行へ。字は「TikTok（14）」のまま）
+        h("span", { class: "seichi-sns-platform-name", text: SEICHI_SNS_PLATFORM_FILTER_LABELS[platform] }),
+        h("span", { class: "seichi-sns-platform-count", text: `（${counts[platform]}）` }),
+      ),
     );
   });
   return box;
@@ -4282,7 +4592,27 @@ function eraSwitch(primary, alt, fallback, entry) {
 }
 
 function actionButton({ id, icon, label, onClick, disabled = false, extraClass = "" }) {
-  return h("button", { class: `seichi-action${extraClass ? ` ${extraClass}` : ""}`, type: "button", id, disabled, "aria-disabled": disabled ? "true" : null, onclick: disabled ? null : onClick }, iconSvg(icon, "seichi-action-icon"), h("span", { class: "seichi-action-label", text: label }));
+  return h("button", { class: `seichi-action${extraClass ? ` ${extraClass}` : ""}`, type: "button", id, disabled, "aria-disabled": disabled ? "true" : null, onclick: disabled ? null : onClick }, iconSvg(icon, "seichi-action-icon"), actionLabel(label));
+}
+
+// 「・」の後ろで分ける（「写真を撮る・保存」→「写真を撮る・」「保存」）。古い iPhone の Safari は後読みの正規表現を読めないので使わない
+function splitAfterDot(text) {
+  return String(text)
+    .split("・")
+    .map((part, index, list) => (index < list.length - 1 ? `${part}・` : part))
+    .filter((part) => part !== "");
+}
+
+// 【v442】ボタンの字を語の途中で折らない（iPhone 13 で「写真／を撮／る・／保存」と4行に折れていた → 「写真を撮る・／保存」）
+function actionLabel(label) {
+  const parts = splitAfterDot(label);
+  if (parts.length < 2) return h("span", { class: "seichi-action-label", text: label });
+  const element = h("span", { class: "seichi-action-label is-phrased" });
+  parts.forEach((part, index) => {
+    if (index > 0) element.append(document.createElement("wbr"));
+    element.append(h("span", { class: "seichi-nobreak", text: part }));
+  });
+  return element;
 }
 
 // 【v441 ファン調査の聖地】情報源の種類（公式／施設／ファンの調査…）と最後に確かめた日を、詳細の上の方に短く1行で。
@@ -4372,6 +4702,61 @@ function spotBasisLine(spot) {
   );
 }
 
+// 【v442】詳細の上の「ひと目で分かる」3行（本人の依頼 6章「聖地の情報をもっと分かりやすく」）：
+//   作品：何の作品・企画の場所か（代表の1つ＋ほか N件。全部はすぐ下の「この場所で何があったか」）
+//   メンバー：だれのゆかりか（3人まで＋ほか N人。指定が無ければグループ全体）
+//   写真：上の写真が何の写真か（施設の外観・場面の場所に近い写真・島や地域の写真・公式の動画のサムネイル・写真なし）
+// 確認済みか推定かは、すぐ上の札と下の「根拠」の行（今までどおり）。データの文字は textContent で入れる
+const SPOT_PHOTO_SUBJECT_TEXT = { exterior: "外観", interior: "中の様子", landmark: "目印", station: "最寄りの駅", area: "あたりの様子" };
+const SUMMARY_KIND_SUFFIX = { mv: "の撮影地", drama: "の撮影地", ad: "の撮影地", photobook: "の撮影地", live: "の会場", event: "の会場", exhibition: "の会場", collab: "のコラボ", tv: "のロケ地", youtube: "のロケ地", "bonus-video": "のロケ地", radio: "", sns: "（投稿）", magazine: "（雑誌）" };
+export function spotSummaryWorkText(appearances) {
+  const list = Array.isArray(appearances) ? appearances : [];
+  if (list.length === 0) return "";
+  const first = list.find((item) => item.kind === "mv" && item.evidenceKind !== "credit-only" && item.evidenceKind !== "interview") ?? list[0];
+  const kind = SEICHI_KIND_LABELS[first.kind] ?? "";
+  const uncertain = first.evidenceKind === "credit-only" ? "（撮影協力の欄に名前）" : first.evidenceKind === "interview" ? "（取材記事）" : "";
+  const suffix = uncertain || (SUMMARY_KIND_SUFFIX[first.kind] ?? "");
+  const year = /^\d{4}/.test(String(first.date ?? "")) ? `（${String(first.date).slice(0, 4)}年）` : "";
+  const others = new Set(list.map((item) => `${item.kind}|${item.title}`)).size - 1;
+  // 題名にもう「」や種類（MV など）が入っているとき（「＝LOVE「青春"サブリミナル"」MV」）は、かっこ・種類を重ねない
+  // 長い題名は30字で「…」（全部はすぐ下の「この場所で何があったか」）
+  const fullTitle = String(first.title ?? "");
+  const title = [...fullTitle].length > 30 ? `${[...fullTitle].slice(0, 29).join("")}…` : fullTitle;
+  const named = /[「『]/.test(title) ? `${kind && !title.includes(kind) ? `${kind} ` : ""}${title}` : `${kind}「${title}」`;
+  return `${named}${suffix}${year}${others > 0 ? ` ほか${others}件` : ""}`;
+}
+export function spotSummaryMemberText(memberIds, membersById) {
+  const members = [...(memberIds ?? [])].map((id) => membersById?.get(id)).filter(Boolean);
+  if (members.length === 0) return "グループ全体（メンバーの指定なし）";
+  const names = members.slice(0, 3).map((member) => `${member.name}${member.status === "graduated" ? "（卒業）" : ""}`);
+  return `${names.join("・")}${members.length > 3 ? ` ほか${members.length - 3}人` : ""}`;
+}
+export function spotSummaryPhotoText({ photo = null, wideArea = false, placeLevelLabel = "場所", video = false } = {}) {
+  if (photo) {
+    if (wideArea) return `${placeLevelLabel}そのものの写真（撮影の場面ではありません）`;
+    const scene = spotPhotoSceneBadge(photo);
+    if (scene) return `${scene}（＝LOVE と同じ時の写真ではありません）`;
+    const building = spotPhotoCoverageBadge(photo);
+    if (building) return `${building}の写真（場面・お店の場所そのものではありません）`;
+    return `この場所の${SPOT_PHOTO_SUBJECT_TEXT[photo.subject] ?? "様子"}の写真（＝LOVE の場面の写真ではありません）`;
+  }
+  if (video) return "場所の写真はまだありません（上は公式の動画のサムネイル）";
+  return "場所の写真はまだありません";
+}
+function spotSummary(entry, { placePhoto, hasVideo }) {
+  const rows = [
+    ["作品", spotSummaryWorkText(entry.appearances), "work"],
+    ["メンバー", spotSummaryMemberText(entry.memberIds, ui.index.membersById), "member"],
+    // 場面に近い写真・施設全体の写真・広い範囲の写真は、写真のすぐ下の説明にもう書いてあるので、ここには出さない（同じことを2回書かない）
+    placePhoto && (placePhoto.sceneMatch || placePhoto.coverage === "building" || entry.wideArea) ? ["", "", "photo"] : ["写真", spotSummaryPhotoText({ photo: placePhoto, wideArea: entry.wideArea, placeLevelLabel: SEICHI_PLACE_LEVEL_LABELS[entry.spot.placeLevel] ?? "場所", video: hasVideo }), "photo"],
+  ].filter(([, text]) => text);
+  return h(
+    "dl",
+    { class: "seichi-spot-summary", id: "seichi-spot-summary" },
+    rows.map(([label, text, key]) => h("div", { class: "seichi-spot-summary-row", dataset: { summary: key } }, h("dt", { text: label }), h("dd", { text }))),
+  );
+}
+
 export function renderSpotDetail(spotId) {
   const container = ui.elements.spotContainer;
   const entry = ui.index.byId.get(spotId);
@@ -4457,6 +4842,8 @@ export function renderSpotDetail(spotId) {
       // 【2026-12-03 公開前の直し】確認済みが「何を」確かめたものか（ライブの会場／撮影した施設／訪れた場所 など）
       spot.status === "confirmed" && SEICHI_CONFIRM_SCOPE_LABELS[spot.confirmScope] ? badge(SEICHI_CONFIRM_SCOPE_LABELS[spot.confirmScope], "scope") : null,
     ),
+    // 【v442】何の作品・どのメンバー・何の写真か（初見でも分かるように。3行）
+    spotSummary(entry, { placePhoto, hasVideo: !placePhoto && Boolean(videos[0]) }),
     // 【v437 海外】海外の場所：現地の正式名称（日本語の名前の下）。島・都市・国までしか分からない場所は「広い範囲の情報」と書く
     overseasPlaceBlock(entry),
     // 【UX v2】確かめた範囲（撮影した施設など）は上の札、訪問できる範囲はこの1行（撮影の場面と訪問できる範囲を分ける。詳しくは下の「根拠・確認の範囲・注意」）

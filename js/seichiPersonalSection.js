@@ -151,6 +151,42 @@ export function buildDayRecords({ visits = [], entriesById = new Map(), memories
     .map(([date, items]) => ({ date, items: [...items.values()].sort((a, b) => (a.type === b.type ? 0 : a.type === "spot" ? -1 : 1)) }));
 }
 
+// 【v442】年ごと・月ごとのまとめ（本人の依頼 6章「聖地巡礼の思い出：月別・年別に振り返る」）。days は buildDayRecords の結果（絞り込んだあと）。
+//   places：行った・写真を残した公開の聖地の数（同じ場所に何回行っても1）／memories：自分だけの記録の数／photos：写真の枚数／months：記録のある月（新しい順）
+export function summarizeDayRecords(days) {
+  const years = new Map();
+  const months = new Map();
+  const bucket = (map, key) => {
+    if (!map.has(key)) map.set(key, { key, places: new Set(), memories: new Set(), photos: 0, days: 0 });
+    return map.get(key);
+  };
+  (days ?? []).forEach((day) => {
+    const date = String(day.date ?? "");
+    if (!/^\d{4}-\d{2}/.test(date)) return;
+    [bucket(years, date.slice(0, 4)), bucket(months, date.slice(0, 7))].forEach((item) => {
+      item.days += 1;
+      day.items.forEach((entry) => {
+        if (entry.type === "spot") item.places.add(entry.spotId);
+        else item.memories.add(entry.memoryId);
+        item.photos += entry.photos?.length ?? 0;
+      });
+    });
+  });
+  const shape = (item) => ({ key: item.key, places: item.places.size, memories: item.memories.size, photos: item.photos, days: item.days });
+  return {
+    years: [...years.values()].sort((a, b) => b.key.localeCompare(a.key)).map((item) => ({ ...shape(item), months: [...months.keys()].filter((key) => key.startsWith(item.key)).sort().reverse() })),
+    months: new Map([...months.entries()].map(([key, item]) => [key, shape(item)])),
+  };
+}
+// 「3か所・自分だけの記録 1件・写真 5枚」（0 のものは書かない）
+export function summaryCountText(item) {
+  const parts = [];
+  if (item.places) parts.push(`${item.places}か所`);
+  if (item.memories) parts.push(`自分だけの記録 ${item.memories}件`);
+  if (item.photos) parts.push(`写真 ${item.photos}枚`);
+  return parts.join("・");
+}
+
 // ======================================================================
 // ふり返り → 日付・写真（公開の聖地と自分だけの記録を、日ごとに）
 // ======================================================================
@@ -200,12 +236,40 @@ export function drawDayTimeline(body, deps) {
       );
       return;
     }
+    // 【v442】年ごとのまとめ（押すとその年のいちばん新しい月へ）。年が1つだけでも、その年の数が分かるように出す
+    const summary = summarizeDayRecords(days);
+    put(
+      box,
+      h(
+        "div",
+        { class: "seichi-review-years", id: "seichi-review-years", role: "group", "aria-label": "年ごとのまとめ" },
+        summary.years.map((year) =>
+          h(
+            "button",
+            {
+              class: "seichi-review-year",
+              type: "button",
+              dataset: { year: year.key },
+              "aria-label": `${Number(year.key)}年：${summaryCountText(year)}。その年の記録へ移る`,
+              onclick: () => {
+                deps.playClickSound?.();
+                box.querySelector(`[data-month="${year.months[0]}"]`)?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+              },
+            },
+            h("b", { text: `${Number(year.key)}年` }),
+            h("small", { text: summaryCountText(year) }),
+          ),
+        ),
+      ),
+    );
     let month = "";
     days.forEach((day) => {
       const monthKey = day.date.slice(0, 7);
       if (monthKey !== month) {
         month = monthKey;
-        put(box, h("p", { class: "seichi-review-month", text: `${Number(monthKey.slice(0, 4))}年${Number(monthKey.slice(5, 7))}月` }));
+        const counts = summaryCountText(summary.months.get(monthKey) ?? {});
+        // 見出しの字（「2026年11月」）は今までどおり。数は横に別の要素で
+        put(box, h("div", { class: "seichi-review-month-row", dataset: { month: monthKey } }, h("p", { class: "seichi-review-month", text: `${Number(monthKey.slice(0, 4))}年${Number(monthKey.slice(5, 7))}月` }), counts ? h("small", { class: "seichi-review-month-count", text: counts }) : null));
       }
       const photoCount = day.items.reduce((sum, item) => sum + item.photos.length, 0);
       const block = h(

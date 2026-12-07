@@ -18,6 +18,7 @@ import { SONGS } from "./data/songs.js";
 import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
 import { SEICHI_NON_MV_LINKS, quoteTitle } from "./qaSeichiAsk.js";
 import { readSeichiPlace, QA_PREFECTURE_REGIONS } from "./qaActions.js";
+import { scoreSeichiSpot, pickVariedSeichi } from "./seichiPick.js";
 
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
@@ -151,14 +152,9 @@ function inArea(spot, ask) {
   if (ask.query) return `${spot.name}${spot.prefecture}${spot.city}`.normalize("NFKC").replace(/\s/g, "").includes(String(ask.query).normalize("NFKC").replace(/\s/g, ""));
   return true;
 }
+// 【v442】点の付け方は聖地巡礼の画面の「おまかせ」と共通（js/seichiPick.js）。別の仕組みを二重に持たない
 function scoreSpot(spot, { wish, visited, memberIds, ask }) {
-  let score = spot.status === "confirmed" ? 3 : spot.status === "fan" ? 1.5 : 1;
-  if (spot.visit === "ok") score += 1;
-  if (wish.has(spot.spotId)) score += 3;
-  if (visited.has(spot.spotId)) score -= ask.unvisited ? 99 : 4;
-  if (memberIds.length && spot.memberIds.some((id) => memberIds.includes(id))) score += 2;
-  if (spot.mvSongIds.length) score += 0.5;
-  return score;
+  return scoreSeichiSpot(spot, { wish, visited, memberIds, unvisited: Boolean(ask?.unvisited) });
 }
 // 理由（短く）：確かさ・種類（MV の曲）・推しメン・行きたい
 function reasonOf(spot, { wish, memberIds }) {
@@ -172,28 +168,8 @@ function reasonOf(spot, { wish, memberIds }) {
   if (spot.visit === "outside") parts.push("外から見るだけ");
   return parts.join("・");
 }
-// 点の高い候補（最大 poolSize か所）から、count か所をちがう順で選ぶ
-function pickVaried(scored, count, random, poolSize = 12) {
-  const sorted = scored.slice().sort((a, b) => b.score - a.score || a.spot.spotId.localeCompare(b.spot.spotId));
-  const top = sorted[0]?.score ?? 0;
-  // いちばん点の高い候補から 2.5 点以内（確認済み・推定の差より少し広い）を候補にする（少なすぎれば上から poolSize まで）
-  let pool = sorted.filter((entry) => entry.score >= top - 2.5).slice(0, poolSize);
-  if (pool.length < count) pool = sorted.slice(0, Math.max(count, Math.min(poolSize, sorted.length)));
-  const chosen = [];
-  const rest = pool.slice();
-  while (chosen.length < count && rest.length) {
-    // 点が高いほど少し選ばれやすく（重み＝点＋1）
-    const total = rest.reduce((sum, entry) => sum + Math.max(entry.score, 0) + 1, 0);
-    let r = random() * total;
-    let index = 0;
-    for (; index < rest.length - 1; index++) {
-      r -= Math.max(rest[index].score, 0) + 1;
-      if (r < 0) break;
-    }
-    chosen.push(rest.splice(index, 1)[0]);
-  }
-  return { chosen, poolSize: pool.length };
-}
+// 点の高い候補から毎回ちがう順で選ぶ（js/seichiPick.js と共通）
+const pickVaried = pickVariedSeichi;
 
 const EVIDENCE = [{ label: "聖地巡礼の記録（場所の索引と、確認済み・推定の区別）", checkedAt: null, urls: [] }];
 const VISIT_NOTE = "営業時間・今入れるかどうかは、アプリでは確かめていません。行く前に公式の案内で確かめてください。";

@@ -180,6 +180,9 @@ async function runNearScreenTests() {
     main.querySelector("#seichi-hub-near").click();
     await waitFor(() => main.querySelector("#seichi-near-chooser"));
     assertEqual([Boolean(main.querySelector("#seichi-near-chooser")), main.querySelector("#seichi-near-status")?.textContent.includes("場所を選ぶ")], [true, true], "断られたら：代わりの探し方（現在地から・場所の名前から・地域から）");
+    // 【v442 U-17】断られたときの文は短く（前は許可し直す手順まで入れて SE〜13 で6行）。手順は［許可し直すには］の折りたたみ（閉じた状態）
+    const help = main.querySelector("#seichi-near-permission-help");
+    assertEqual([main.querySelector("#seichi-near-status")?.textContent.length <= 60, main.querySelector("#seichi-near-status")?.textContent.includes("設定"), Boolean(help), help?.open, help?.querySelector("summary")?.textContent, help?.querySelector("p")?.textContent.length > 10], [true, false, true, false, "許可し直すには", true], "断られたら：短い文＋［許可し直すには］（閉じた折りたたみに端末ごとの手順）");
     const input = main.querySelector("#seichi-near-pick");
     input.value = "東京ドーム";
     input.dispatchEvent(new Event("input"));

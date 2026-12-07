@@ -6619,3 +6619,235 @@
   border-color: #e64980;
   color: #c2255c;
 }
+
+/* ---- 【v442】おまかせ（さがすのトップの「今日のおすすめ」と、条件を選ぶ見え方） ---- */
+.seichi-omakase-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 4px 4px;
+  border: 1px solid var(--seichi-card-line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fff6fb 0%, var(--color-surface) 60%);
+}
+.seichi-omakase-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding-left: 8px;
+}
+.seichi-omakase-more-text small .seichi-nobreak {
+  white-space: nowrap;
+}
+.seichi-omakase-title,
+.seichi-omakase-view-title {
+  margin: 0;
+  color: var(--seichi-ink);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.seichi-omakase-next {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+}
+.seichi-omakase-reason {
+  margin: 0;
+  padding: 0 8px;
+  color: var(--seichi-sub);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.seichi-omakase-more {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 8px 6px 12px;
+  border: none;
+  border-top: 1px dashed var(--seichi-card-line);
+  background: none;
+  color: var(--seichi-ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.seichi-omakase-more-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.seichi-omakase-more-text b {
+  color: var(--color-primary-dark);
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+.seichi-omakase-more-text small {
+  color: var(--seichi-sub);
+  font-size: 0.72rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.seichi-omakase-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.seichi-omakase-actions {
+  display: flex;
+  justify-content: center;
+}
+.seichi-omakase-actions .seichi-button {
+  min-height: 44px;
+  min-width: 160px;
+}
+.seichi-omakase-lead {
+  margin: 0;
+}
+.seichi-omakase-themes {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+/* 地域・曲は2つ並べる（短い見出しなので SE でも並ぶ。一覧が早く見えるように） */
+.seichi-field-grid.seichi-omakase-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0;
+}
+/* 【v442】詳細のボタンの字：決めたまとまりの間だけで折る */
+.seichi-action-label .seichi-nobreak {
+  white-space: nowrap;
+}
+
+/* 【v442】詳細の「作品・メンバー・写真」の3行 */
+.seichi-spot-summary {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #fff7fb;
+  text-align: left;
+}
+.seichi-spot-summary-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.seichi-spot-summary dt {
+  min-width: 4em;
+  white-space: nowrap;
+  color: var(--seichi-sub);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+.seichi-spot-summary dd {
+  margin: 0;
+  color: var(--seichi-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* 【v442】ふり返り → 日付・写真：年ごとのまとめと、月の見出しの数 */
+.seichi-review-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 4px;
+}
+.seichi-review-year {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 48px;
+  min-width: 96px;
+  padding: 6px 12px;
+  border: 1px solid var(--seichi-card-line);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--seichi-ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.seichi-review-year b {
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: #6a2f86;
+}
+.seichi-review-year small {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--seichi-sub);
+}
+.seichi-review-month-count {
+  margin-left: 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--seichi-sub);
+}
+.seichi-review-month-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.seichi-review-month-row .seichi-review-month-count {
+  margin-left: 8px;
+}
+
+/* 【v442 seichi-features】SNS の種類のチップ（すべての SNS・Instagram・X・TikTok）。
+   TikTok を足して4つになり、SE（320px）で3行・iPhone 13 で2行の端に1つだけ残る並びになった。
+   → 2列の格子（4つなら必ず2行・幅のそろった2×2）。広い画面（560px〜）は1行に4つ。件数は名前と別に折る */
+.seichi-chips--scroll.seichi-sns-platform-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.seichi-chips--scroll.seichi-sns-platform-chips .seichi-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding-inline: 8px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+}
+.seichi-sns-platform-name,
+.seichi-sns-platform-count {
+  white-space: nowrap;
+}
+@media (min-width: 560px) {
+  .seichi-chips--scroll.seichi-sns-platform-chips {
+    grid-template-columns: repeat(4, max-content);
+  }
+}
+/* 【v442 seichi-features】SNS の種類で絞った一覧のカードの札（「TikTok の投稿」）：なぜその一覧に出たか */
+.seichi-badge--sns { background: #f3f0ff; color: #5f3dc4; }
+/* 【v442 U-17】近くの聖地：位置情報を断られたときの「許可し直すには」（折りたたみ。開くと端末ごとの手順） */
+.seichi-near-permission-help {
+  margin: -4px 0 10px;
+  font-size: 0.82rem;
+  color: var(--seichi-sub);
+}
+.seichi-near-permission-help summary {
+  min-height: 32px;
+  padding: 4px 0;
+  color: var(--color-primary-dark);
+  font-weight: 800;
+  cursor: pointer;
+}
+.seichi-near-permission-help p {
+  margin: 4px 0 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
