@@ -313,6 +313,11 @@ function resolveBareSwap(raw, turns) {
   const match = BARE_SWAP.exec(raw.normalize("NFKC").trim());
   if (!match) return null;
   const now = scanEntities(match[2]);
+  // 「じゃあ14thは？」のように、名前だけの質問に限る（「ナツマトペのMVの監督は？」は名前のほかに聞くことがある）
+  let restText = normalizeSlotText(match[2]);
+  for (const entry of [...SONG_TERMS, ...MEMBER_TERMS]) restText = restText.split(entry.term).join("");
+  restText = restText.replace(/\d{1,2}(st|nd|rd|th)(シングル)?/gi, "").replace(/^(の|って)|(の)?(ほう|方)$/g, "");
+  if (restText.length > 1) return null;
   const prev = scanEntities(last.rq);
   for (const type of ["work", "song", "member"]) {
     if (now[type].length !== 1) continue;
@@ -424,7 +429,8 @@ const HIRAGANA_MEMBER = MEMBER_TERMS.filter((entry) => /^[ぁ-ん]{3,}$/.test(en
 export function canonicalizeQuestion(rawText) {
   let text = String(rawText ?? "").normalize("NFKC");
   for (const entry of HIRAGANA_MEMBER) {
-    text = text.replace(new RegExp(`(?<![一-鿿々ァ-ヶ])${entry.term}(?=の|は|が|って|ちゃん|さん|と|より|も|$)`, "g"), MEMBER_BY_ID.get(entry.id).name);
+    // 前が漢字・カタカナのとき（「齊藤なぎさ」の「なぎさ」）は置きかえない（古い iPhone のため後読みの正規表現は使わない）
+    text = text.replace(new RegExp(`(^|[^一-鿿々ァ-ヶ])${entry.term}(?=の|は|が|って|ちゃん|さん|と|より|も|$)`, "g"), (m, head) => `${head}${MEMBER_BY_ID.get(entry.id).name}`);
   }
   for (const [re, to] of CANON) text = text.replace(re, to);
   return text;

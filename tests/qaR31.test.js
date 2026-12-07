@@ -46,6 +46,9 @@ function runFrameTests() {
   // 「じゃあ◯thは？」：前の質問の作品だけを入れかえる
   const swap = talk(["11thシングルの発売日は？", "じゃあ12thは？"]);
   assertEqual(/12thシングル/.test(swap.answers[1].text) && /発売日/.test(swap.answers[1].text), true, "枠：「じゃあ12thは？」は前の質問（発売日）の作品を入れかえる");
+  // 名前のほかに聞くことがある「◯◯の△△は？」は入れかえにしない（全体テストで見つけた取り違え）
+  const notSwap = talk(["佐々木舞香の誕生日は？", "ナツマトペのMVの監督は？"]);
+  assertEqual(notSwap.answers[1].trace?.route?.startsWith("slotFrame") ?? false, false, "枠：「ナツマトペのMVの監督は？」は前の質問の入れかえではない");
   // 言い直し（AじゃなくてB）
   const fix = talk(["音嶋莉沙の身長は？", "あ、ごめん、音嶋さんじゃなくて諸橋さん"]);
   assertEqual(/諸橋沙夏/.test(fix.answers[1].text) && fix.answers[1].intent === "memberHeight", true, "枠：言い直し「AじゃなくてB」は前の質問の人を入れかえる");

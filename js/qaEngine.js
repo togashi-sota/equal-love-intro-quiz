@@ -4998,6 +4998,8 @@ function shouldTrySlot(slot, base) {
   const notAnswer = base.status !== QA_STATUS.ANSWER || base.intent === "unknown";
   // 今までの答えが確かめた（候補を出した）ときは、はっきり指した言葉（最初に聞いた〜・さっきの〜・言い直し）だけ
   if (base.status === QA_STATUS.CANDIDATES) return slot.kind === "backref" || slot.kind === "correction";
+  // 中の層が「指す先が決まらない」と判断した（前の答えの人が決まらなかった）ときは、「その人」を枠で決め直さない
+  if (base.intent === "unresolvedReference" && slot.kind === "pronoun") return false;
   if (notAnswer) return base.status !== QA_STATUS.REFUSE;
   if ((slot.kind === "pronoun" && slot.type !== "work") || slot.kind === "carry") return false;
   // 一覧（2人・2曲）を指したときは、今までの答えが答えになっていないときだけ（選んだ1つだけを答えるのがふつうなので、名前の有無で決めない）
