@@ -522,6 +522,8 @@ const APP_SHELL_FILES = [
   "./js/qaR30Hop.js",
   "./js/qaR30State.js",
   "./js/qaSlotFrame.js",
+  "./js/qaFollowOps.js",
+  "./js/qaNextQuestions.js",
   "./js/data/qaSeichiFacts.js",
   "./js/qaGuideRequest.js",
   "./js/qaAppGuide.js",

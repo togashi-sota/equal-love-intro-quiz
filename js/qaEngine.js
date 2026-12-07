@@ -112,7 +112,9 @@ import { answerMemberCommon, answerMemberGroups } from "./qaMemberCommon.js";
 import { answerMemberSetQuestion, answerJointRecords } from "./qaMemberSets.js";
 import { findClausePivots, resolveClauseChain, askedKindOfPivots, providesKind } from "./qaClauseChain.js";
 import { answerLiveFact } from "./qaRecords.js";
-import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList, answerSongPositionPerformances } from "./qaSetlistRel.js";
+import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList, answerSongPositionPerformances, answerSetlistCompare } from "./qaSetlistRel.js";
+// 【2026-12-08 v444】並べかえ・メンバーの年齢順・場所の入れかえ（js/qaFollowOps.js）
+import { readDateOrder, isBareOrderRequest, answerOrderedResultSet, answerMemberOrder, readBarePlace, swapPlaceInQuestion, canonicalPlaceMvQuestion, answerMemberSns, rewriteOshiQuestion } from "./qaFollowOps.js";
 import { hasSongRelationPhrase } from "./qaSongFilter.js";
 import { answerListOperation } from "./qaListOps.js";
 import { nextExprChain, readRebuildRequest, readSingularPointerOnList, readFragmentCompletion, resolveInlineCorrection } from "./qaExprChain.js";
@@ -4940,12 +4942,14 @@ export function answerQuestion(text, options = {}) {
   const mark = markConversation(conversation);
   const slot = resolveSlotQuestion(text, conversation) ?? resolveSameCarry(text, conversation);
   const snapshot = cloneConversationState(conversation);
+  // 【v444】前のターンの状態（並べかえ・場所の入れかえ・公演の比べに使う）
+  const prevTurn = { resultSet: (conversation.dialog?.turns?.[0]?.status ?? null) === "answer" ? conversation.lastResultSet ?? null : null, question: conversation.lastQuestion ?? null, perfId: conversation.lastPerfId ?? null, intent: conversation.lastIntent ?? null };
   const base = answerQuestionLayered(text, options);
   const baseFailed = base.status !== QA_STATUS.ANSWER || base.intent === "unknown";
   let answer = base;
   let resolved = null;
   const adopt = (question, again, kind) => {
-    answer = { ...again, question: String(text ?? ""), effectiveQuestion: question, contextNote: again.contextNote ?? `前の会話から「${question}」として答えました。`, trace: { ...(again.trace ?? {}), route: `slotFrame:${kind}+${again.trace?.route ?? "-"}`, replacedIntent: base.intent } };
+    answer = { ...again, question: String(text ?? ""), effectiveQuestion: question, contextNote: again.contextNote ?? (kind === "placeMv" ? `「${question}」と読んで答えました。` : kind === "oshi" ? `この端末の推しメンとして「${question}」と読んで答えました。` : `前の会話から「${question}」として答えました。`), trace: { ...(again.trace ?? {}), route: `slotFrame:${kind}+${again.trace?.route ?? "-"}`, replacedIntent: base.intent } };
     resolved = question;
   };
   // 枠の一覧を条件で絞る（今までの答えが絞れなかったときだけ）
@@ -4971,6 +4975,22 @@ export function answerQuestion(text, options = {}) {
     const canonSlot = canonicalizeSlotQuestion(slot.rewritten);
     if (canonSlot !== slot.rewritten) tries.push({ question: canonSlot, slot, kind: `${slot.kind}+canon` });
   }
+  // 【v444】場所の入れかえ（「海外の聖地は？」→「その中で韓国は？」）：前の質問の場所だけを入れかえた1問
+  if (answer === base && baseFailed && base.status !== QA_STATUS.REFUSE && prevTurn.question) {
+    const place = readBarePlace(text);
+    const swapped = place ? swapPlaceInQuestion(prevTurn.question, place) : null;
+    if (swapped && swapped !== prevTurn.question) tries.push({ question: swapped, slot: null, kind: "placeSwap" });
+  }
+  // 【v444】「推しの誕生日は？」：この端末の推しメンの名前に置きかえた1問（推しメンが1人に決まるときだけ）
+  if (answer === base && baseFailed && base.status !== QA_STATUS.REFUSE) {
+    const oshi = rewriteOshiQuestion(text, options.device);
+    if (oshi) tries.push({ question: oshi, slot: null, kind: "oshi" });
+  }
+  // 【v444】「千葉県のMV撮影地は？」「千葉県にあるMVのロケ地」→「千葉県で撮影されたMVは？」
+  if (answer === base && baseFailed && base.status !== QA_STATUS.REFUSE) {
+    const placeMv = canonicalPlaceMvQuestion(text);
+    if (placeMv) tries.push({ question: placeMv, slot: null, kind: "placeMv" });
+  }
   if (answer === base && baseFailed && base.status !== QA_STATUS.REFUSE) {
     const canon = canonicalizeSlotQuestion(text);
     if (canon !== String(text ?? "").normalize("NFKC")) tries.push({ question: canon, slot: null, kind: "canon" });
@@ -4985,8 +5005,47 @@ export function answerQuestion(text, options = {}) {
     adopt(attempt.question, again, attempt.kind);
     break;
   }
+  // 【v444】一般的な操作：2つの公演のセトリを比べる・メンバーを年齢順に・一覧を日付で並べかえる
+  const extra = answer === base ? answerV444Ops(text, { base, prevTurn, today: options.today ?? getTodayInJapan() }) : null;
+  if (extra) {
+    answer = { ...extra, question: String(text ?? ""), tookMs: base.tookMs, trace: { ...(base.trace ?? {}), route: `${extra.intent}+${base.trace?.route ?? "-"}`, replacedIntent: base.intent } };
+    adoptAnswer(conversation, answer, mark, { question: String(text ?? "") });
+    if (answer.subjectPerfId) conversation.lastPerfId = answer.subjectPerfId;
+  }
   recordSlotTurn(conversation, { question: text, resolvedQuestion: resolved ?? slot?.rewritten ?? null, answer, markRef: resolved || answer !== base ? null : markRef });
   return answer;
+}
+// 【v444】公演の比べ・メンバーの年齢順・並べかえ。今までの答えより、聞かれたことに合うときだけ返す（合わなければ null）
+const SNS_REPLACEABLE = new Set(["memberProfile", "memberTextSearch", "recordSearch", "memberRecordSearch"]);
+const SETLIST_SETOP_INTENTS = new Set(["setlistBoth", "setlistDayOnly", "setlistDayCompare", "setlistCompare"]);
+function answerV444Ops(text, { base, prevTurn, today }) {
+  if (base.status === QA_STATUS.REFUSE) return null;
+  if (!SETLIST_SETOP_INTENTS.has(base.intent)) {
+    const compared = answerSetlistCompare(text, { conversationPerfId: /^setlist/.test(prevTurn.intent ?? "") ? prevTurn.perfId : null });
+    if (compared) return compared;
+  }
+  const baseFailed = base.status !== QA_STATUS.ANSWER || base.intent === "unknown";
+  // 公式 SNS のアカウント（今までの答えがプロフィールや記録の文で代わりに答えたときも）
+  if (baseFailed || SNS_REPLACEABLE.has(base.intent)) {
+    const sns = answerMemberSns(text, parseQuestion(text).memberIds ?? []);
+    if (sns) return sns;
+  }
+  if (baseFailed || base.intent === "memberReference") {
+    const members = answerMemberOrder(text, today);
+    if (members) return members;
+  }
+  const order = readDateOrder(text);
+  if (!order) return null;
+  // 並べかえだけの続き（「発売順に並べて」）：前の答えの一覧を並べる
+  if (isBareOrderRequest(text) && prevTurn.resultSet && (baseFailed || base.resultSet !== prevTurn.resultSet)) {
+    return answerOrderedResultSet(prevTurn.resultSet, order, { contextNote: "前の答えの一覧を並べかえました。" });
+  }
+  // 同じ文の中の並べかえ（「衣織がセンターの曲を発売順に教えて」）：今の答えの一覧を並べる
+  if (!baseFailed && base.resultSet && base.resultSet.order !== (order === "asc" ? "date-asc" : "date-desc")) {
+    const ordered = answerOrderedResultSet(base.resultSet, order);
+    if (ordered) return { ...base, ...ordered, text: `${base.text}${order === "asc" ? "古い順" : "新しい順"}に並べると、${order === "asc" ? "いちばん古い" : "いちばん新しい"}のは「${ordered.resultSet.items[0].label}」です。`, evidence: base.evidence, links: base.links };
+  }
+  return null;
 }
 // 枠の置きかえを試すか：今までの答えが答えになっていない、または、はっきり指した先（最初に聞いた〜・さっきの〜・言い直し・入れかえ）を答えていないとき
 // 試験用：枠の使い方（"fallback"＝今の答えが外れたときだけ・"first"＝指す先が決まれば必ず置きかえた質問を使う・"off"＝使わない）。比べるためだけに使う

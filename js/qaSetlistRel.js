@@ -508,3 +508,117 @@ export function answerSongPositionPerformances(rawText, { songIds = [] } = {}) {
     subjectPerfId: hits.length === 1 ? hits[0].perf.id : null,
   };
 }
+
+// ---- 5. 2つの公演のセットリストを比べる（2026-12-08 v444 新設）----
+// 「横浜スタジアムと武道館のセトリを比べて」「AとBのセトリの違いは？」「（前の答えの公演のあとで）9周年のDAY2と比べて」
+// 両方で歌った曲・片方だけの曲・曲数を、曲順の記録から数える。公演が1つに決まらない（同じライブに2日ある・日の指定が無い）ときは、どの日かを聞き返す。
+const COMPARE_WORDS = /比べ|比較|くらべ|違い|ちがい|違う|ちがう|差分|共通点|共通の曲|同じ曲|かぶって|被って/;
+export function readSetlistCompare(rawText, { afterSetlist = false } = {}) {
+  const text = n(rawText);
+  if (!COMPARE_WORDS.test(text)) return false;
+  // 前の答えが公演のセトリなら「9周年のDAY2と比べて」だけでよい
+  if (!afterSetlist && !/セトリ|セットリスト|曲順|歌った曲|やった曲|披露した曲|曲目|公演|ライブ|コンサート/.test(text)) return false;
+  return true;
+}
+// 1つの公演を決める。戻り値：{ perf } ／ { group }（日が決まらない）／ null
+function pickOnePerformance(rawText, memberIds) {
+  const resolved = resolvePerformances(rawText, { memberIds });
+  if (!resolved?.perfs.length) return null;
+  if (resolved.perfs.length === 1) return { perf: resolved.perfs[0] };
+  const keys = new Set(resolved.perfs.map((perf) => perf.liveId ?? `${perf.title}|${perf.venue}`));
+  if (keys.size === 1 && resolved.perfs.length <= 4) return { group: resolved.perfs };
+  return null;
+}
+function compareCandidates(group, otherLabel) {
+  return group.map((perf) => ({ label: perfLabel(perf), sublabel: formatDate(perf.date), question: `${perfLabel(perf)}と${otherLabel}のセトリを比べて` }));
+}
+export function answerSetlistCompare(rawText, { memberIds = [], conversationPerfId = null } = {}) {
+  if (!readSetlistCompare(rawText, { afterSetlist: Boolean(conversationPerfId) })) return null;
+  const text = n(rawText).replace(/(の)?(セトリ|セットリスト|曲順|曲目)(を|の|と|は|で)?/g, "の").replace(/の+/g, "の");
+  let pair = null;
+  // 「AとBの」：「と」で2つに分け、両方が公演を指すところを探す（会場や名前の中の「と」で分けないように、全部の「と」を試す）
+  const positions = [...text.matchAll(/と(?!も)|、|vs|VS/g)].map((m) => [m.index, m[0].length]);
+  for (const [at, len] of positions) {
+    const left = text.slice(0, at);
+    const right = text.slice(at + len);
+    const a = pickOnePerformance(left, memberIds);
+    let b = a ? pickOnePerformance(right, memberIds) : null;
+    // 「8周年のDAY1とDAY2」：右が日だけなら、左の公演の別の日
+    if (a && !b && readDay(right)) b = pickOnePerformance(`${left.replace(/DAY\s*[12]|[12一二]日目|初日|[12一二]部|昼(の部|公演)?|夜(の部|公演)?|最終日/gi, " ")} ${right}`, memberIds);
+    if (a && b) {
+      pair = [a, b, left, right];
+      break;
+    }
+  }
+  // 前の答えの公演と比べる（「9周年のDAY2と比べて」）
+  if (!pair && conversationPerfId) {
+    const prev = SETLIST_PERFORMANCES.find((perf) => perf.id === conversationPerfId);
+    let other = pickOnePerformance(text, memberIds);
+    // 「DAY2と比べて」「2日目と比べると？」：前の答えの公演と同じライブの、別の日
+    const day = readDay(text);
+    if (prev && !other && day) {
+      const group = SETLIST_PERFORMANCES.filter((perf) => perf.completeness === "full" && (prev.liveId ? perf.liveId === prev.liveId : perf.title === prev.title));
+      const hit = group.filter((perf) => perf.id !== prev.id && dayKindOf(perf, group) === (day === "last" ? "second" : day));
+      if (hit.length === 1) other = { perf: hit[0] };
+    }
+    if (prev && other) pair = [{ perf: prev }, other, perfLabel(prev), text];
+  }
+  if (!pair) return null;
+  const [a, b] = pair;
+  // 同じライブの2日を、日の指定なしで比べる（「9周年のセトリの違い」）：その2日を比べる
+  if (a.group && b.group && a.group[0].id === b.group[0].id) return null;
+  if (a.group || b.group) {
+    const which = a.group ? a : b;
+    const other = a.group ? b : a;
+    if (other.group) return null;
+    return {
+      status: "candidates",
+      intent: "setlistCompare",
+      text: `「${which.group[0].title}」は${which.group.length}つの公演（日・部）があります。どの公演と比べますか？`,
+      details: [],
+      candidates: compareCandidates(which.group, perfLabel(other.perf)),
+      evidence: [EVIDENCE],
+      links: [],
+      handled: ["setlistCompare"],
+    };
+  }
+  const pa = a.perf;
+  const pb = b.perf;
+  if (pa.id === pb.id) return null;
+  const rowsA = setlistRows(pa);
+  const rowsB = setlistRows(pb);
+  const keysA = new Set(rowsA.map(songKey));
+  const keysB = new Set(rowsB.map(songKey));
+  const uniq = (rows) => rows.filter((row, i) => rows.findIndex((other) => songKey(other) === songKey(row)) === i);
+  const both = uniq(rowsA.filter((row) => keysB.has(songKey(row))));
+  const onlyA = uniq(rowsA.filter((row) => !keysB.has(songKey(row))));
+  const onlyB = uniq(rowsB.filter((row) => !keysA.has(songKey(row))));
+  // 同じライブの2日なら、ライブの名前は1回だけにして日（DAY1・DAY2）で呼ぶ（長い名前をくり返さない）
+  const sameShow = pa.title === pb.title && pa.dayLabel && pb.dayLabel;
+  const shortA = sameShow ? pa.dayLabel : perfLabel(pa);
+  const shortB = sameShow ? pb.dayLabel : perfLabel(pb);
+  const labelA = `${shortA}（${formatDate(pa.date)}）`;
+  const labelB = `${shortB}（${formatDate(pb.date)}）`;
+  const firstA = rowsA[0]?.title;
+  const firstB = rowsB[0]?.title;
+  const lines = [
+    `曲数：${labelA} ${rowsA.length}曲・${labelB} ${rowsB.length}曲（Overture は数えていません）`,
+    `両方で歌った曲（${both.length}曲）：${both.length ? listText(both) : "なし"}`,
+    `${shortA}だけ（${onlyA.length}曲）：${onlyA.length ? listText(onlyA) : "なし"}`,
+    `${shortB}だけ（${onlyB.length}曲）：${onlyB.length ? listText(onlyB) : "なし"}`,
+  ];
+  // 同じ曲を2回歌った公演は、曲数と「だけの曲」の数が合わないので、そう書く
+  if (uniq(rowsA).length !== rowsA.length || uniq(rowsB).length !== rowsB.length) lines.push("同じ曲を2回歌ったものは、両方・片方の数では1曲と数えています。");
+  if (firstA && firstB) lines.push(firstA === firstB ? `1曲目はどちらも「${firstA}」です。` : `1曲目：${shortA}は「${firstA}」、${shortB}は「${firstB}」。`);
+  return {
+    status: "answer",
+    intent: "setlistCompare",
+    text: `${sameShow ? `${pa.title}の` : ""}${labelA}と${labelB}のセットリストを比べると、両方で歌った曲は${both.length}曲、${shortA}だけの曲は${onlyA.length}曲、${shortB}だけの曲は${onlyB.length}曲です。`,
+    details: lines,
+    resultSet: both.length ? makeResultSet("song", "両方の公演で歌われた曲", songItems(both.map((row) => SONG_BY_ID.get(row.songId)).filter(Boolean)), "given") : null,
+    subjectPerfId: pb.id,
+    evidence: [EVIDENCE],
+    links: [setlistLink(pa), setlistLink(pb)],
+    handled: ["setlistRelation", "setlistCompare"],
+  };
+}

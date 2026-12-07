@@ -1115,3 +1115,58 @@
 .qa-evidence > .qa-report-copy {
   margin-bottom: 10px;
 }
+
+/* ---- 【2026-12-08 v444】関連する質問（答えられると確かめたものだけ）・質問の例の「推し」「今週」の札・会話の例 ---- */
+.qa-next-host:empty {
+  display: none;
+}
+
+.qa-followups[hidden] {
+  display: none;
+}
+
+.qa-next {
+  min-height: 40px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(95, 61, 196, 0.3);
+  background: #fff;
+  color: #3b2a8f;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.qa-next.is-suggested {
+  border-color: #e84a8a;
+  background: #fff0f6;
+  color: #b3165a;
+}
+
+.qa-suggest-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #e84a8a;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  vertical-align: 1px;
+}
+
+.qa-suggest.is-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.qa-suggest-then {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #6c5fa8;
+}
