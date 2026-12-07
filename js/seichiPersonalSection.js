@@ -268,7 +268,8 @@ export function drawDayTimeline(body, deps) {
       if (monthKey !== month) {
         month = monthKey;
         const counts = summaryCountText(summary.months.get(monthKey) ?? {});
-        put(box, h("p", { class: "seichi-review-month", dataset: { month: monthKey } }, `${Number(monthKey.slice(0, 4))}年${Number(monthKey.slice(5, 7))}月`, counts ? h("small", { class: "seichi-review-month-count", text: counts }) : null));
+        // 見出しの字（「2026年11月」）は今までどおり。数は横に別の要素で
+        put(box, h("div", { class: "seichi-review-month-row", dataset: { month: monthKey } }, h("p", { class: "seichi-review-month", text: `${Number(monthKey.slice(0, 4))}年${Number(monthKey.slice(5, 7))}月` }), counts ? h("small", { class: "seichi-review-month-count", text: counts }) : null));
       }
       const photoCount = day.items.reduce((sum, item) => sum + item.photos.length, 0);
       const block = h(

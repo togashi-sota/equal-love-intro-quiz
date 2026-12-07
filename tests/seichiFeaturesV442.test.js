@@ -296,8 +296,8 @@ async function runMemoryTests() {
     main.querySelector('[data-review="date"]').click();
     assertEqual([...main.querySelectorAll(".seichi-review-year b")].map((element) => element.textContent), ["2026年", "2025年"], "ふり返り（日付・写真）に年ごとのまとめ");
     assertEqual(main.querySelector('.seichi-review-year[data-year="2026"] small')?.textContent, "2か所", "その年に行った場所の数");
-    assertEqual([...main.querySelectorAll(".seichi-review-month")].map((element) => element.dataset.month), ["2026-11", "2026-08", "2025-05"], "月の見出し（新しい順）");
-    assertEqual(main.querySelector('.seichi-review-month[data-month="2026-11"] .seichi-review-month-count')?.textContent, "1か所", "月の見出しに数");
+    assertEqual([...main.querySelectorAll(".seichi-review-month-row")].map((element) => element.dataset.month), ["2026-11", "2026-08", "2025-05"], "月の見出し（新しい順）");
+    assertEqual(main.querySelector('.seichi-review-month-row[data-month="2026-11"] .seichi-review-month-count')?.textContent, "1か所", "月の見出しに数");
     const link = main.querySelector("#seichi-my-memory-album");
     assertEqual(Boolean(link), true, "巡礼アルバムに「思い出アルバムの『聖地巡礼』で見る」");
     link.click();

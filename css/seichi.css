@@ -6746,3 +6746,11 @@
   font-weight: 700;
   color: var(--seichi-sub);
 }
+.seichi-review-month-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.seichi-review-month-row .seichi-review-month-count {
+  margin-left: 8px;
+}

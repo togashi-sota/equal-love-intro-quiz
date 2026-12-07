@@ -1245,7 +1245,7 @@ function hubOmakasePick({ next = false } = {}) {
 // 「・」の後ろだけで折る（SE で「まだ行って／いない」と語の途中で折れないように。字は同じ）
 function dotPhrased(tag, text) {
   const element = h(tag, {});
-  String(text).split(/(?<=・)/).forEach((part, index) => {
+  splitAfterDot(text).forEach((part, index) => {
     if (index > 0) element.append(document.createElement("wbr"));
     element.append(h("span", { class: "seichi-nobreak", text: part }));
   });
@@ -4554,9 +4554,17 @@ function actionButton({ id, icon, label, onClick, disabled = false, extraClass =
   return h("button", { class: `seichi-action${extraClass ? ` ${extraClass}` : ""}`, type: "button", id, disabled, "aria-disabled": disabled ? "true" : null, onclick: disabled ? null : onClick }, iconSvg(icon, "seichi-action-icon"), actionLabel(label));
 }
 
+// 「・」の後ろで分ける（「写真を撮る・保存」→「写真を撮る・」「保存」）。古い iPhone の Safari は後読みの正規表現を読めないので使わない
+function splitAfterDot(text) {
+  return String(text)
+    .split("・")
+    .map((part, index, list) => (index < list.length - 1 ? `${part}・` : part))
+    .filter((part) => part !== "");
+}
+
 // 【v442】ボタンの字を語の途中で折らない（iPhone 13 で「写真／を撮／る・／保存」と4行に折れていた → 「写真を撮る・／保存」）
 function actionLabel(label) {
-  const parts = String(label).split(/(?<=・)/);
+  const parts = splitAfterDot(label);
   if (parts.length < 2) return h("span", { class: "seichi-action-label", text: label });
   const element = h("span", { class: "seichi-action-label is-phrased" });
   parts.forEach((part, index) => {
