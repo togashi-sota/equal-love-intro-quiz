@@ -11,6 +11,10 @@
 // statusが"announced"の公演は、まだ開催されていない発表済みの公演（例:東京ドーム公演）。
 // 実績（"held"）と混同しないよう、画面側でも明確に区別して表示する。
 //
+// confirmation（任意。2026-12-07 v442）：開催の確かさ（held）とセットリストの確かさ（setlist）を分けて持つ。
+// 値は "official"／"press"／"unverified"。セットリストを確かめられない公演は setlists.js の
+// UNVERIFIED_SETLIST_PERFORMANCES にも liveId つきで置く（曲順は推測しない）。
+//
 // 1つのツアー・コンサートは基本1カードにまとめ、複数会場・複数日はvenues配列で表現する
 // （同じツアーを会場ごとに大量のカードへ分割しない、という本人方針）。
 //
@@ -22,6 +26,7 @@ export const LIVE_TYPE = {
   SOLO: "solo", // 単独公演
   TOUR: "tour", // 複数会場をめぐるツアー
   FESTIVAL: "festival", // 複数アーティストが出演するフェスへの出演
+  CROSSOVER: "crossover", // 【v442】＝LOVE 名義の催しで、ゲスト・対バンのある公演（例：＝LOVE×LIVE）。単独公演とは呼ばない
 };
 
 export const LIVE_STATUS = {
@@ -371,6 +376,45 @@ export const LIVE_EVENTS = [
     sourceType: "reliable",
     sourceUrls: ["https://prtimes.jp/main/html/rd/p/000004153.000013546.html"],
     lastVerifiedDate: "2026-08-03",
+  },
+  // 【2026-12-07 v442 追加・本人の判断（REQUEST_2026-12-07c 1章）】＝LOVE×LIVE（冠番組「＝LOVE×LOVE」から生まれたライブ）。
+  // 開催の事実と、セットリストの確かさを分けて持つ：
+  // - 開催：公式 SCHEDULE 8401・8402（日付・開演・会場・出演）、公式 NEWS 8474（一般発売。主催 日本テレビ）、
+  //   ソニー・ミュージックレーベルズの発表（PR TIMES 2024-05-22 10:00「初日が大盛況で終了」＝5/21 夜の開催を確認）。
+  //   5/22 の昼・夜の2公演は公式の日程の告知で確かめた（開催のあとの公式・報道の記事は見つけていない＝未確認）。
+  // - セットリスト：公式の発表は 5/21 の一部の曲を番号なしで挙げるだけ → setlists.js の UNVERIFIED_SETLIST_PERFORMANCES（推測しない）。
+  // ゲストの出る対バン形式の公演なので「単独公演」とは呼ばず、種類 crossover（ゲスト・対バン公演）にした。ライブ履歴に載せるのは本人の判断。
+  {
+    id: "live-equal-love-x-live-2024",
+    title: "＝LOVE×LIVE",
+    type: LIVE_TYPE.CROSSOVER,
+    isAnniversary: false,
+    isGraduation: false,
+    status: LIVE_STATUS.HELD,
+    startDate: "2024-05-21",
+    endDate: "2024-05-22",
+    // 同じ会場の2日間（5/21 夜・5/22 昼・夜の3公演）。ほかの 2DAYS の公演と同じく1件にまとめる
+    venues: [{ name: "ぴあアリーナMM（全3公演）", city: "神奈川", date: "2024-05-21" }],
+    blurayReleased: false,
+    productLinks: [],
+    setlist: null,
+    // 開催の確かさ（held）とセットリストの確かさ（setlist）を分けて持つ（任意の欄。無い公演は今までどおり）。
+    // 値は setlists.js の verification と同じ言葉："official"（公式）／"press"（報道）／"unverified"（確かめられていない）
+    confirmation: {
+      held: "official",
+      heldNote: "5/21 夜の開催は公式レーベルの発表で確認。5/22 の2公演は公式の日程の告知で確認（開催後の記事は未確認）",
+      setlist: "unverified",
+      setlistNote: "曲順は公式・報道で確認できていない（ファンのまとめのみ）",
+    },
+    episodeNote: "冠番組「＝LOVE×LOVE」から生まれたライブ。5月21日（夜）・22日（昼・夜）の全3公演で、≠ME・≒JOY との対バン形式、公演ごとにゲストが出演。セットリストは公式・報道で曲順を確かめられていないため載せていません。",
+    sourceType: "official",
+    sourceUrls: [
+      "https://equal-love.jp/schedule/detail/8401",
+      "https://equal-love.jp/schedule/detail/8402",
+      "https://equal-love.jp/news/detail/8474",
+      "https://prtimes.jp/main/html/rd/p/000004205.000013546.html",
+    ],
+    lastVerifiedDate: "2026-12-07",
   },
   {
     id: "live-7th-anniversary",

@@ -70,7 +70,7 @@ const VIEW_TITLES = {
   videos: "ライブ映像を探す",
 };
 
-const LIVE_TYPE_LABELS = { tour: "ツアー", festival: "フェス出演", solo: "単独公演" };
+const LIVE_TYPE_LABELS = { tour: "ツアー", festival: "フェス出演", solo: "単独公演", crossover: "ゲスト・対バン公演" };
 const VERIFICATION_LABELS = { official: "公式で確認", press: "報道で確認" };
 const SONG_RESULT_LIMIT = 5;
 
@@ -314,7 +314,7 @@ function buildLiveCard(event, today) {
 }
 
 function renderHistory(node) {
-  node.appendChild(buildViewHeader("history", "公式情報を確認できた主な単独公演・周年公演・ツアーです（お渡し会・サイン会等は対象外）。新しい順に並べています。"));
+  node.appendChild(buildViewHeader("history", "公式情報を確認できた主な単独公演・周年公演・ツアーなどです（お渡し会・サイン会等は対象外）。新しい順に並べています。"));
   const today = todayInJapan();
   // 【2026-12-04追加】＝LOVEカレンダーのデータ（アプリの公開データ）から、まだライブ履歴に無い公演を別の欄で出す
   const autoBox = el("div", "auto-live-box");
