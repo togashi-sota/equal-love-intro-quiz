@@ -91,6 +91,8 @@ export function readSeichiGuideAsk(rawText, { memberIds = [], songIds = [] } = {
   const oshi = OSHI.test(text) && (seichi || /場所|スポット/.test(text));
   const memberAsk = memberIds.length === 1 && MEMBER_RELATION.test(text) && seichi;
   // 「今度行くならどこがおすすめ？」：聖地の言葉が無くても、行き先のおすすめを聞いていれば聖地のおすすめとして読む
+  // 【v442 qa-r30】「流星群の聖地に行ってみたい」「ラストノートしか知らないの聖地を教えて」：曲の名前と聖地の言葉と「行きたい・教えて」は、その曲の聖地のおすすめ
+  const songAsk = songIds.length === 1 && seichi && /行ってみたい|行きたい|巡りたい|めぐりたい|回りたい|まわりたい|(を|って)?教えて/.test(text);
   const goingAsk = recommend && /行く|行け|行こ|行っ|出かけ|旅行|遠征/.test(text) && /どこ|おすすめ|オススメ|お勧め/.test(text);
   const overseas = /海外|外国|国外/.test(text);
   // 「海外の聖地はいくつ？」「海外のロケ地は？」（おすすめでない一覧・数）
@@ -101,7 +103,7 @@ export function readSeichiGuideAsk(rawText, { memberIds = [], songIds = [] } = {
   if (COMPLEX_FACT.test(text) && !EXPLICIT_RECOMMEND.test(text)) return null;
   if (nearHere) return { text, kind: "near" };
   if (overseasList) return { text, kind: "overseas" };
-  if (!(liveVenue || oshi || memberAsk || unvisited || (recommend && (seichi || goingAsk)))) return null;
+  if (!(liveVenue || oshi || memberAsk || unvisited || songAsk || (recommend && (seichi || goingAsk)))) return null;
   return {
     text,
     kind: liveVenue && !recommend ? "liveVenues" : unvisited && !recommend ? "unvisited" : "recommend",

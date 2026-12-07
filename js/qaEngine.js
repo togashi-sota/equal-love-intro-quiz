@@ -101,6 +101,12 @@ import { answerQaGuideRequest } from "./qaGuideRequest.js";
 // 【2026-12-06 v439】言い換えを標準の言い方に直して聞き直す（見つけられなかったときだけ）
 import { answerWithParaphraseRetry } from "./qaParaphrase.js";
 import { answerWithContextCarry } from "./qaContextCarry.js";
+import { answerAppGuideEntry, readAppGuideFollowUp } from "./qaAppGuide.js";
+import { answerRecordSearch } from "./qaRecordSearch.js";
+import { answerListCompare, listCompareReplaceable } from "./qaListCompare.js";
+import { markConversation, adoptAnswer } from "./qaR30State.js";
+import { extendAnswerWithMemberAttribute } from "./qaR30Hop.js";
+import { answerSeichiFact, readSeichiFactAspects, shouldUseSeichiFact, rememberSeichiFactSpots } from "./qaSeichiFacts.js";
 import { answerMemberCommon, answerMemberGroups } from "./qaMemberCommon.js";
 import { answerMemberSetQuestion, answerJointRecords } from "./qaMemberSets.js";
 import { findClausePivots, resolveClauseChain, askedKindOfPivots, providesKind } from "./qaClauseChain.js";
@@ -3220,7 +3226,7 @@ const SUBJECT_INTENTS = {
   [QA_SUBJECT_KIND.SONG]: ["center", "releaseDate", "workNumberQuestion", "tracks", "musicTv", "whichCd", "bonus", "lyricist"],
   [QA_SUBJECT_KIND.WORK]: ["center", "releaseDate", "workNumberQuestion", "tracks", "whichCd", "bonus"],
 };
-const MEMBER_FOLLOW_WORDS = /どんな人|どういう人|どんな子|どういう子|プロフィール|最近何|今何|卒業|卒コン|加入|辞め|抜けた|脱退|何歳|年齢|誕生日|身長|血液型|出身|メンカラ|メンバーカラー|センター|同い年/;
+const MEMBER_FOLLOW_WORDS = /どんな人|どういう人|どんな子|どういう子|プロフィール|最近何|今何|卒業|卒コン|加入|辞め|抜けた|脱退|何歳|年齢|誕生日|身長|血液型|出身|メンカラ|メンバーカラー|センター|同い年|星座|何座|なに座/;
 const SONG_FOLLOW_WORDS = /(次|つぎ|前|まえ)の?(シングル|作品)/;
 const FOLLOW_LEAD = /^(じゃあ|じゃ|では|なら|それなら|あと|ちなみに|それって|それは|その|彼女)/;
 const PLACE_SUFFIX = /(ドーム|アリーナ|ホール|スタジアム|競技場)$/;
@@ -4909,8 +4915,57 @@ export function tidyDoubleQuotes(value) {
 // 【2026-12-06 v439】外から呼ぶ入口：見つけられなかったときだけ、言い換えを標準の言い方に直して1回だけ聞き直す（js/qaParaphrase.js）。
 // 中の聞き直し（話題の切り替え・言い直し・続きの質問など）は answerQuestionCore を直接呼ぶ（言い換えの聞き直しを重ねない）
 // 【2026-12-07 v441】その外側で、会話の続きの指す言葉・省略を前の答えの名前に置きかえて1回だけ聞き直す（js/qaContextCarry.js）
+// 【2026-12-07 v442 qa-r30】いちばん外側で、聖地の情報そのもの（確定か推定か・どうして聖地か・情報の出どころ）を聞かれたのに
+// 今までの答えがそれに答えていないときだけ、聖地の根拠の表で答え直す（js/qaSeichiFacts.js）
+const RECORD_SEARCH_BASE = new Set(["unknown", "droppedCondition", "memberUnknownAttribute", "recentCommercials"]);
 export function answerQuestion(text, options = {}) {
-  return answerWithContextCarry(answerWithParaphrase, text, options);
+  const conversation = options.conversation ?? null;
+  // 中の層が答える前の、前の答えの一覧（「その3人のうち〜」で比べるため）と、参照のターンの目印
+  // 一覧の比べ（js/qaListCompare.js）は、すぐ前のターンが答え（一覧を出した答え）だったときだけ使う（前の一覧が古いと、取り違える）
+  const prevAnswered = (conversation?.dialog?.turns?.[0]?.status ?? null) === "answer";
+  const prevSet = prevAnswered ? conversation?.lastResultSet ?? null : null;
+  const prevMemberIds = prevAnswered ? conversation?.lastAnswerMemberIds ?? [] : [];
+  const mark = markConversation(conversation);
+  const base = answerWithContextCarry(answerWithParaphrase, text, options);
+  const aspects = readSeichiFactAspects(text);
+  let answer = base;
+  if (shouldUseSeichiFact(base, aspects)) {
+    const fact = answerSeichiFact(text, { base, conversation });
+    if (fact) answer = { ...fact, question: String(text ?? ""), tookMs: base.tookMs, trace: { ...(base.trace ?? {}), route: `seichiFact+${base.trace?.route ?? "-"}`, replacedIntent: base.intent } };
+  }
+  // 【v442 qa-r30】前の答えの一覧の中で値を比べる（「その3人のうち身長がいちばん高いのは？」「その2曲で先に出たのは？」）（js/qaListCompare.js）
+  let adopted = answer !== base;
+  if (conversation && (prevSet || prevMemberIds.length >= 2)) {
+    const compared = answerListCompare(text, { prevSet, prevMemberIds });
+    if (compared && listCompareReplaceable(answer, compared)) {
+      answer = { ...compared, question: String(text ?? ""), tookMs: base.tookMs, trace: { ...(base.trace ?? {}), route: `listCompare+${base.trace?.route ?? "-"}`, replacedIntent: answer.intent } };
+      adopted = true;
+    }
+  }
+  // 【v442 qa-r30】答えの人について、質問の最後で聞かれたプロフィールの値（出身・誕生日…）を足す（js/qaR30Hop.js）
+  const hopped = extendAnswerWithMemberAttribute(text, answer);
+  if (hopped) {
+    answer = { ...hopped, trace: { ...(hopped.trace ?? {}), route: `memberHop+${hopped.trace?.route ?? "-"}` } };
+    adopted = true;
+  }
+  // 【v442 qa-r30】データにあるのに見つけられなかった質問（CM・個人の活動・プロフィールの文の中の言葉）：記録の言葉の索引で探す（js/qaRecordSearch.js）
+  if (RECORD_SEARCH_BASE.has(answer.intent) || answer.status === QA_STATUS.UNKNOWN) {
+    const found = answerRecordSearch(text);
+    if (found && (answer.intent !== "recentCommercials" || found.sources.some((source) => source.file === "js/data/commercials.js"))) {
+      answer = { ...found, question: String(text ?? ""), tookMs: base.tookMs, trace: { ...(base.trace ?? {}), route: `recordSearch+${base.trace?.route ?? "-"}`, replacedIntent: answer.intent } };
+      adopted = true;
+    }
+  }
+  // 置きかえた答えの人・曲・一覧を、会話の状態に入れ直す（次の「それ」「その中で」が置きかえた答えを指すように）
+  if (adopted && conversation) adoptAnswer(conversation, answer, mark, { question: String(text ?? "") });
+  // 使い方の答えのあとの「それってどこから開くの？」：前の答えの機能をもう一度案内する
+  if (conversation?.lastAppGuideId && (answer.status !== QA_STATUS.ANSWER || answer.intent === "unknown") && readAppGuideFollowUp(text)) {
+    const again = answerAppGuideEntry(conversation.lastAppGuideId);
+    if (again) answer = { ...again, question: String(text ?? ""), tookMs: base.tookMs, contextNote: "前の答えの機能の案内をくり返しています。" };
+  }
+  rememberSeichiFactSpots(conversation, answer);
+  if (conversation) conversation.lastAppGuideId = answer.intent === "appGuide" ? answer.appGuideId ?? null : null;
+  return answer;
 }
 function answerWithParaphrase(text, options = {}) {
   return answerWithParaphraseRetry(answerQuestionCore, text, options);

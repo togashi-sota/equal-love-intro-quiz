@@ -5,7 +5,7 @@
 // 機能の索引は js/data/qaAppGuide.js（行き先は全体検索の索引・特別モード・ホームの入口の名前で持つ）。
 // 「どこにあるか」は遊び方・機能ガイド（js/data/guideContent.js の where）から読む（ガイドを直せば、ここの案内も同じになる）。
 // 【決まり】索引に無い機能は答えない（ほかの答え方に任せる）。試験中の機能（status: "lab"）は「使える」と答えない。
-import { QA_APP_GUIDE, QA_APP_OVERVIEW } from "./data/qaAppGuide.js";
+import { QA_APP_GUIDE, QA_APP_OVERVIEW, QA_APP_GUIDE_KEYS } from "./data/qaAppGuide.js";
 import { GUIDE_SECTIONS } from "./data/guideContent.js";
 import { APP_SEARCH_FEATURES } from "./data/appSearchFeatures.js";
 import * as appUpdatesData from "./data/appUpdates.js";
@@ -16,6 +16,14 @@ export const QA_APP_GUIDE_BY_ID = new Map(QA_APP_GUIDE.map((entry) => [entry.id,
 // 【v441 fix-qa】avoid：この言い方を含む質問には当てない（「写真集を探したい」「メンバーの写真を探したい」は自分の写真の質問ではない）
 const WORDS = QA_APP_GUIDE.map((entry) => ({ entry, patterns: entry.words.map((word) => new RegExp(word, "i")), avoid: entry.avoid ? new RegExp(entry.avoid, "i") : null }));
 
+// 【v442 qa-r30】ひらがなをカタカナにそろえる（音声入力の「いんとろくいず」「たいむあたっく」を索引の言葉に当てる）
+export const foldKana = (text) => String(text ?? "").replace(/[ぁ-ゖ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 0x60));
+const KEYS = Object.entries(QA_APP_GUIDE_KEYS ?? {})
+  .map(([id, list]) => ({ entry: QA_APP_GUIDE.find((item) => item.id === id), keys: list.map(([word, weight]) => ({ pattern: new RegExp(foldKana(word), "i"), weight })) }))
+  .filter((row) => row.entry);
+const AVOID = new Map(WORDS.map(({ entry, avoid }) => [entry.id, avoid]));
+// 2段目で使い方の質問と読む言い方（1段目の USAGE に足して）：「〜できたりする？」「〜載ってる？」「どこにまとまってるの？」「どういう機能？」「消えちゃうの？」
+const USAGE_SOFT = /(でき|探せ|見れ|見られ|使え|作れ)たりする|載って(る|ます)|まとまって(る|ます)|どういう機能|どんな機能|何が入|なにが入|どう使|使うの|開くの|どこに(ある|まとま|残|入)|残るの|消え(ちゃう|る|ます)|なくなる|られる[？?]?$|れる[？?]?$/;
 const norm = (text) => String(text ?? "").normalize("NFKC").replace(/[\s　]/g, "").replace(/[？?！!。．.]+$/, "");
 
 // 使い方を聞く言い方（〜したい・〜するには・やり方・どうやって・どこで・できる？）
@@ -24,12 +32,14 @@ const USAGE = /たい|たくて|には$|には[、,]|(って|は|も)?ある[？
 // 特定のライブ・会場・日付・作品を名指しした質問（「東京ドーム公演の日をカレンダーで見たい」「2ndアルバムの曲一覧が見たい」）は、
 // その事実・その画面に答える今までの答え方に任せる（機能の一般の案内で上書きしない）
 const SPECIFIC_TARGET = /[^\s、。]{2,}(ドーム|アリーナ|スタジアム|競技場|ホール|劇場|会館|資料館|公園|ハマスタ)|\d+(月|\/)\d+|\d+日|周年|ANNIVERSARY|紅白|\d+(st|nd|rd|th)|(1|2|3|4|5|一|二|三|四|五)(枚目|作目)|初日|千秋楽|何曜日|何日/i;
-const COUNT_ASK = /何(個|曲|人|回|種類|件|本|枚|つ)|いくつ|どれくらい|どのくらい|全部で/;
+const COUNT_ASK = /何(個|曲|人|回|種類|件|本|枚|つ|か所|箇所|カ所|ヶ所)|いくつ|どれくらい|どのくらい|全部で/;
+// 【v442 qa-r30】データに載っているかを聞く質問（「それって聖地巡礼のデータに載ってる？」）は、使い方の質問ではない
+const DATA_ASK = /(データ|記録|図鑑|一覧|索引)(に|には|で)(は)?(載|のって|ある|入って)|(それ|これ|あれ|その|この)(って|は)?.{0,12}載って/;
 // 強い言い方（ほかの答え方が答えを出していても、使い方の案内を優先してよい）：主語が自分の操作で、曲・人の名前が無い短い質問
 const STRONG_USAGE = /たい|たくて|には$|方法|やり方|仕方|どうやって|どうやったら|どうすれば|どうしたら|使い方|残し方|作り方|撮り方|入れ方/;
 const POINTER = /(この|その|あの|さっきの|前の)(曲|人|子|メンバー|ライブ|公演|CD|シングル|アルバム|MV|場所|聖地)/;
 // 「このアプリは何ができるの？」
-const OVERVIEW = /(この|本)?アプリ(って|は|で|の)?(何|なに|なん)(が|を|に)?(でき|する|やれ|使え)|アプリ.{0,8}(できること|何に使え|何ができ)|(この|本)?アプリ(って|は)?(何|なに)(のアプリ|もの)|アプリの(機能|できること)(を)?(全部|一覧|教えて|は)|何ができるアプリ|できることは(何|なに)?|使い方を教えて$|^(使い方|このアプリの使い方)$/;
+const OVERVIEW = /(この|本)?アプリ(って|は|で|の)?(何|なに|なん)(が|を|に)?(でき|する|やれ|使え)|アプリ.{0,8}(できること|何に使え|何ができ)|(この|本)?アプリ(って|は)?(何|なに)(のアプリ|もの)|アプリの(機能|できること)(を)?(全部|一覧|教えて|は)|何ができるアプリ|できることは(何|なに)?|使い方を教えて$|^(使い方|このアプリの使い方)$|結局(何|なに|なん)ができる|アプリ.{0,4}機能(を|は)?.{0,6}(全部|ざっと|一覧|まとめて)|(この)?アプリ(に|って|は)?どんな機能/;
 
 // 質問に当たる機能（いちばん長く当たったもの）。当たらなければ null
 export function matchAppGuide(rawText) {
@@ -44,6 +54,19 @@ export function matchAppGuide(rawText) {
     });
   });
   return best;
+}
+
+// 【v442 qa-r30】2段目：言葉の重みの合計で機能を選ぶ（QA_APP_GUIDE_KEYS）。合計 3 以上・2番目より多いときだけ。迷えば null
+export function matchAppGuideScored(rawText) {
+  const text = foldKana(norm(rawText));
+  if (!text) return null;
+  const scored = KEYS.map(({ entry, keys }) => {
+    if (AVOID.get(entry.id)?.test(rawText)) return { entry, score: 0 };
+    return { entry, score: keys.reduce((sum, key) => sum + (key.pattern.test(text) ? key.weight : 0), 0) };
+  }).sort((a, b) => b.score - a.score);
+  const [best, second] = scored;
+  if (!best || best.score < 3 || best.score <= (second?.score ?? 0)) return null;
+  return { entry: best.entry, length: 0, scored: true, score: best.score };
 }
 
 // 機能の行き先（main.js の openSearchTarget が受け取る形）。行き先が今の索引に無ければ null
@@ -88,7 +111,9 @@ const formatDate = (iso) => {
 export function answerAppGuide(rawText, { strongOnly = false, hasNamedEntity = false, genericBase = false } = {}) {
   const text = norm(rawText);
   if (!text) return null;
-  if (OVERVIEW.test(text) && !hasNamedEntity) {
+  // 【v442 qa-r30】「［参考写真と比べる］の使い方を教えて」：機能の名前があれば、全体の案内よりその機能を優先する
+  const featureFirst = /使い方を教えて$/.test(text) && text.length > 8 && (matchAppGuide(text) || matchAppGuideScored(text));
+  if (OVERVIEW.test(text) && !hasNamedEntity && !featureFirst) {
     const rows = QA_APP_OVERVIEW.map((group) => `${group.label}：${group.text}`);
     return make({
       intent: "appGuideOverview",
@@ -99,14 +124,17 @@ export function answerAppGuide(rawText, { strongOnly = false, hasNamedEntity = f
       nextQuestions: ["写真をいっぱい保存したい", "友達と対戦したい", "コールを覚えたい"],
     });
   }
-  const hit = matchAppGuide(text);
+  // 【v442 qa-r30】試験中の機能（動画の書き出し）の言葉があれば、ほかの機能（写真の保存・ストーリー）より先に「まだ使えない」と答える
+  const labHit = WORDS.find(({ entry, patterns, avoid }) => entry.status === "lab" && !avoid?.test(text) && patterns.some((pattern) => pattern.test(text)));
+  const softUsage = USAGE_SOFT.test(text) && !DATA_ASK.test(text);
+  const hit = (labHit ? { entry: labHit.entry, length: 0 } : null) ?? matchAppGuide(text) ?? (USAGE.test(text) || softUsage ? matchAppGuideScored(text) : null);
   if (!hit) return null;
   const { entry } = hit;
   // 使い方を聞く言い方が無い質問（「称号は何個？」「音源って何？」）は、ほかの答え方に任せる。新しい機能の質問だけは「何？」でよい
   // 機能の名前だけの短い質問（「スライドショー」「機種変更」）も使い方の質問として読む
   // 試験中の機能（動画の書き出し）は、名前が出たら使い方を聞いていなくても「まだ使えない」と答える
   // 【v441 fix-qa V-04】anyAsk の機能（機種変更・バックアップ）は、話題そのものがやり方の質問なので、「〜するときは？」「写真はどうなる？」も使い方として読む（数を聞く質問は除く）
-  const usage = entry.status === "lab" || ((USAGE.test(text) && !COUNT_ASK.test(text)) || entry.id === "updates" || text.length <= hit.length + 2 || (entry.anyAsk && !COUNT_ASK.test(text)));
+  const usage = entry.status === "lab" || (hit.scored && !COUNT_ASK.test(text) && !DATA_ASK.test(text)) || (softUsage && !COUNT_ASK.test(text)) || ((USAGE.test(text) && !COUNT_ASK.test(text)) || entry.id === "updates" || text.length <= hit.length + 2 || (entry.anyAsk && !COUNT_ASK.test(text)));
   if (!usage) return null;
   // 曲・人の名前や「この曲」「その人」がある質問（「Be Selfishのコールを覚えたい」「この曲のコールを練習したい」）は、
   // その曲・人の画面へ案内する答え方（js/qaActions.js）に任せる
@@ -116,7 +144,14 @@ export function answerAppGuide(rawText, { strongOnly = false, hasNamedEntity = f
   // ほかの答え方が答えを出した質問は、上書きしない（試験中の機能だけは例外）。
   // ただし、ほかの答えが一覧の数だけの答え（YouTube 出演図鑑の本数など）で、使い方をはっきり聞く短い質問
   // （「動画をまとめて見たい」）なら、使い方で答える
-  if (strongOnly && entry.status !== "lab" && !(genericBase && STRONG_USAGE.test(text) && text.length <= 30)) return null;
+  if (strongOnly && entry.status !== "lab" && !(genericBase && (STRONG_USAGE.test(text) || softUsage) && text.length <= 40)) return null;
+  return answerAppGuideEntry(entry);
+}
+
+// 【v442 qa-r30】機能1つの案内の答え（会話の続き「それってどこから開くの？」でも同じ答えを出す）
+export function answerAppGuideEntry(entryOrId) {
+  const entry = typeof entryOrId === "string" ? QA_APP_GUIDE_BY_ID.get(entryOrId) : entryOrId;
+  if (!entry) return null;
   const guide = entry.guide ? GUIDE_BY_ID.get(entry.guide) : null;
   const where = guide?.where ? `場所：${guide.where}` : null;
   const notes = [where, ...(entry.notes ?? [])].filter(Boolean);
@@ -142,3 +177,10 @@ export function answerAppGuide(rawText, { strongOnly = false, hasNamedEntity = f
 
 // 遊び方・機能ガイドの項目があるか（ボタン appGuide の確かめ）
 export const isKnownGuideSection = (sectionId) => GUIDE_BY_ID.has(sectionId);
+
+// 【v442 qa-r30】使い方の答えのあとの短い続き（「それってどこから開くの？」「そこへはどうやって行くの？」「その機能の使い方は？」）
+const FOLLOW_UP = /^(じゃあ|では|で)?[、,]?(それ|そこ|その機能|その画面|これ|あれ)(って|は|の|へ|に|を)?.{0,12}(どこ|開|使い方|やり方|どうやって|どうすれば|どうしたら|行け|行く)/;
+export function readAppGuideFollowUp(rawText) {
+  const text = norm(rawText);
+  return text.length <= 24 && FOLLOW_UP.test(text);
+}
