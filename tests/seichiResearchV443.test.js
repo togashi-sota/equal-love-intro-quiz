@@ -16,6 +16,7 @@ const KNOWN = { songIds: SONGS.map((song) => song.id), memberIds: MEMBERS.map((m
 const NEW_SPOT_IDS = [
   "dojima-river-forum", "belluna-dome", "noevir-stadium-kobe", "glion-arena-kobe", "kyocera-dome-osaka", "iwate-apio",
   "shinjuku-wald-9", "hbg-hall-hiroshima", "nissan-global-hq-gallery", "rakuten-mobile-park-miyagi", "toyosu-pit", "tachikawa-stage-garden",
+  "united-cinema-toyosu",
 ];
 const NEW_APPEARANCES = SEICHI_APPEARANCES.filter((item) => item.appearanceId.includes("--v443-"));
 const spotOf = (spotId) => SEICHI_SPOTS.find((spot) => spot.spotId === spotId);
@@ -25,8 +26,8 @@ function runDataTests() {
   const result = validateSeichiData(SEICHI_SPOTS, SEICHI_APPEARANCES, KNOWN);
   assertEqual(result.errors, [], "検証のエラーが無い");
   const spots = NEW_SPOT_IDS.map(spotOf);
-  assertEqual(spots.every(Boolean), true, "v443 の新しい場所 12か所がデータにある");
-  assertEqual(NEW_APPEARANCES.length, 15, "v443 の新しい登場は 15件（新しい場所へ 14・銀河劇場へ 1）");
+  assertEqual(spots.every(Boolean), true, "v443 の新しい場所 13か所がデータにある");
+  assertEqual(NEW_APPEARANCES.length, 16, "v443 の新しい登場は 16件（新しい場所へ 15・銀河劇場へ 1）");
   assertEqual(spots.every((spot) => spot.status === "confirmed" && spot.confirmScope === "held-at" && Number.isFinite(spot.lat) && Number.isFinite(spot.lng) && spot.cautions.length >= 2), true, "新しい場所は確認済み・座標・注意書きがある");
   assertEqual(spots.every((spot) => spot.lat > 24 && spot.lat < 46 && spot.lng > 122 && spot.lng < 146), true, "新しい場所の座標は日本の中");
   assertEqual(spots.filter((spot) => looksLikeLodging(spot)).map((spot) => spot.spotId), [], "宿泊施設に見える名前の場所は無い");

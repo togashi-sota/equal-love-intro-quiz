@@ -530,4 +530,5 @@ export const SEICHI_SEARCH_SPOTS = [
   ["rakuten-mobile-park-miyagi","楽天モバイル 最強パーク宮城（宮城球場）","宮城県","仙台市宮城野区","ライブ会場",[],[]],
   ["toyosu-pit","豊洲PIT","東京都","江東区","ライブ会場",[],[]],
   ["tachikawa-stage-garden","TACHIKAWA STAGE GARDEN（立川ステージガーデン）","東京都","立川市","ライブ会場",[],[]],
+  ["united-cinema-toyosu","ローソン・ユナイテッドシネマ豊洲（アーバンドック ららぽーと豊洲）","東京都","江東区","イベント会場",[],["morohashi-sana","noguchi-iori","saito-kiara","saito-nagisa","satake-nonno"]],
 ];

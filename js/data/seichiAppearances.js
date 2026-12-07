@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 703 件（youtube 130・tv 116・event 113・live 104・mv 98・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 7・ad 3・drama 3）
+// 【件数】登場 704 件（youtube 130・tv 116・event 114・live 104・mv 98・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 7・ad 3・drama 3）
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v443 seichi-research（その2）：公式のお知らせで確かめた上映会の会場）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v443 seichi-research：公式のスペシャルプレゼント告知（8th・9th・13th）と、公式のお知らせ・スケジュールで確かめたフェス・公開イベントの会場（2020〜2026））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 tiktok-sns：公式 TikTok・Instagram の投稿のリンクを既存の登場に足す（場所・登場は増やさない））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 根拠の文から調査の内部のメモを外す（利用者向けの言葉に））。既存の spotId・appearanceId は変えていない。
@@ -21351,5 +21352,45 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ]
+  },
+  {
+    "appearanceId": "united-cinema-toyosu--v443-natsuyozora-2019",
+    "spotId": "united-cinema-toyosu",
+    "kind": "event",
+    "title": "映画『夏の夜空と秋の夕日と冬の朝と春の風』齊藤なぎさ「ナツヨゾラ」映画初主演 記念上映会",
+    "date": "2019-09-23",
+    "songIds": [],
+    "memberIds": [
+      "saito-nagisa",
+      "saito-kiara",
+      "satake-nonno",
+      "noguchi-iori",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "公開前の記念上映会（舞台挨拶つき・＝LOVE のメンバーも一緒に鑑賞）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。一緒に登場したメンバーは報道で確かめました。",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「ナツヨゾラ」映画初主演 記念 上映会 開催決定（2019-09-06）",
+        "url": "https://equal-love.jp/news/detail/2095",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（ナツヨゾラ 映画初主演 記念 上映会）",
+        "url": "https://equal-love.jp/schedule/detail/2096",
+        "kind": "official"
+      },
+      {
+        "label": "ザテレビジョン（上映会の報道）",
+        "url": "https://thetv.jp/news/detail/206024/",
+        "kind": "press"
+      }
+    ],
+    "evidenceKind": "official-statement"
   }
 ];

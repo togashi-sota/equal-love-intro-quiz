@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 527 件（確認済み 353・ファン調査による推定 174。うち海外 24）／
+// 【件数】スポット 528 件（確認済み 354・ファン調査による推定 174。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v443 seichi-research（その2）：公式のお知らせで確かめた上映会の会場）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v443 seichi-research：公式のスペシャルプレゼント告知（8th・9th・13th）と、公式のお知らせ・スケジュールで確かめたフェス・公開イベントの会場（2020〜2026））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 根拠の文から調査の内部のメモを外す（利用者向けの言葉に））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 場所の名前から「日本の道100選」を外す（質問AIが「日本以外」を場所の名前と取り違えたため））。既存の spotId・appearanceId は変えていない。
@@ -20720,5 +20721,41 @@ export const SEICHI_SPOTS = [
         "kind": "other"
       }
     ]
+  },
+  {
+    "spotId": "united-cinema-toyosu",
+    "name": "ローソン・ユナイテッドシネマ豊洲（アーバンドック ららぽーと豊洲）",
+    "prefecture": "東京都",
+    "city": "江東区",
+    "address": "東京都江東区豊洲2-4-9",
+    "lat": 35.6558,
+    "lng": 139.7919,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのお知らせ・スケジュールに、会場として名前があります。",
+    "visit": "ok",
+    "cautions": [
+      "映画館です。ロビー・館内は施設の決まりに従ってください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「ナツヨゾラ」映画初主演 記念 上映会 開催決定（2019-09-06）",
+        "url": "https://equal-love.jp/news/detail/2095",
+        "kind": "official"
+      },
+      {
+        "label": "Wikipedia「アーバンドック ららぽーと豊洲」（座標・施設情報）",
+        "url": "https://ja.wikipedia.org/wiki/%E3%82%A2%E3%83%BC%E3%83%90%E3%83%B3%E3%83%89%E3%83%83%E3%82%AF%20%E3%82%89%E3%82%89%E3%81%BD%E3%83%BC%E3%81%A8%E8%B1%8A%E6%B4%B2",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-07",
+    "confirmScope": "held-at"
   }
 ];
