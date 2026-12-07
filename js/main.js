@@ -355,6 +355,8 @@ import { countRecentNews, initOfficialNewsScreen, openOfficialNews } from "./off
 import { OFFICIAL_NEWS_STATE, getOfficialNewsSnapshot, loadOfficialNewsData, onOfficialNewsDataChange } from "./officialNewsData.js";
 // 【2026-11-24新設】＝LOVEカレンダー
 import { initCalendarScreen, openCalendar } from "./calendarScreen.js";
+import { initHomeCalendar, refreshHomeCalendar } from "./calendarHome.js"; // 【2026-12-07 v442】ホームの今日の予定の1行
+import { getFavoriteMemberIds, getMostOshiMemberId } from "./oshiMembers.js";
 // 【2026-11-02新設】CD・特典映像図鑑
 // 【R11-qa】質問AI
 // 【2026-12-05 v438 軽さ】質問AI の画面と答えの仕組み（約 550KB）は、押したときに読み込む（js/qaEntry.js）
@@ -6611,11 +6613,39 @@ initCalendarScreen(
       window.scrollTo(0, 0);
     },
     onOpenTarget: (target) => openSearchTarget(target),
+    // 【2026-12-07 v442】「推しメンの予定だけ」の絞り込み：最推し → 推しメンの順（プレイヤーごとの登録。js/oshiMembers.js）
+    getOshiIds: () => {
+      const most = getMostOshiMemberId();
+      return [...new Set([most, ...getFavoriteMemberIds()].filter(Boolean))];
+    },
   }
 );
+// 【2026-12-07 v442】ホームのカード「今週の予定」・今日の予定の1行 → 週間の一覧（今週）。カレンダーの形は毎回「週間」から（js/calendarScreen.js の説明）
 document.getElementById("calendar-home-link").addEventListener("click", () => {
   playClickSound();
-  openCalendar({ returnScreen: "start" });
+  openCalendar({ view: "week", returnScreen: "start" });
+});
+initHomeCalendar(
+  {
+    entry: document.getElementById("calendar-home-link"),
+    sub: document.getElementById("calendar-home-sub"),
+    badge: document.getElementById("calendar-home-badge"),
+    line: document.getElementById("home-today-line"),
+    tag: document.getElementById("home-today-tag"),
+    time: document.getElementById("home-today-time"),
+    title: document.getElementById("home-today-title"),
+    more: document.getElementById("home-today-more"),
+  },
+  {
+    onOpen: (date) => {
+      playClickSound();
+      openCalendar({ date, view: "week", returnScreen: "start" });
+    },
+  }
+);
+// アプリを開き直したとき（日付が変わっていることがある）に1行を描き直す
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refreshHomeCalendar();
 });
 document.getElementById("calendar-back-button").addEventListener("click", () => {
   playSfx(SFX_EVENTS.UI_BACK);

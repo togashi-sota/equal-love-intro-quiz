@@ -81,6 +81,8 @@
   <link rel="stylesheet" href="css/friendsFix.css">
   <!-- 【2026-10-30新設】ホーム（案B）・まとめ画面・端末の「戻る」の案内 -->
   <link rel="stylesheet" href="css/homeRenewal.css">
+  <!-- 【2026-12-07 v442】ホームの上の4つのカード・今日の予定の1行・お知らせのベル（homeRenewal.css の後に読んで上書きする） -->
+  <link rel="stylesheet" href="css/homeInfo.css">
   <!-- 【2026-11-03新設・R10-3】ホームの「メンバーを知る」・＝LOVE の3つのまとまり・個人ページの「このメンバーをもっと見る」 -->
   <link rel="stylesheet" href="css/homeMembers.css">
   <!-- 【2026-10-30新設・リニューアル第3〜5段階】新しいライブコール（はじめに→曲一覧→曲のページ→コール表／ライブコール／カラオケ） -->
@@ -379,6 +381,12 @@
               <span id="oshi-summary-chip-text">推しメンを登録しよう</span>
             </button>
           </div>
+          <!-- 【2026-12-07 v442】アプリのお知らせ（js/appUpdatesPanel.js）の入口を、プロフィールの右上の小さなベルに。
+               まだ見ていないお知らせがあるときだけ数の印（.app-news-badge）。既読でもいつでも開ける。押せる所は 44px -->
+          <button id="app-updates-home-link" class="home-bell" type="button" aria-label="アプリのお知らせ">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.5a2.1 2.1 0 0 0 4 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+            <span class="app-news-entry-label home-bell-label">お知らせ</span>
+          </button>
         </div>
         <nav class="home-topbar-actions" aria-label="フレンド・ランキング・実績">
           <button id="fan-profiles-link" class="home-tact" type="button" aria-label="フレンド">
@@ -400,42 +408,50 @@
         <span class="home-search-entry-placeholder">曲・メンバー・ライブ・番組を検索</span>
       </button>
 
-      <!-- 【2026-11-03追加・R11 D】調べる・新しい情報の小さな入口の行（#home-quick-row。大きなカードは増やさない）。
-           1つ目：＝LOVE 最新情報（js/officialNewsScreen.js）。札は直近7日の新しいお知らせの数（main.js がデータから入れる）。
-           【統合のときの目印】質問AIの入口は、この行の2つ目のボタン（class="home-quick"）として足すと、2つが横に並ぶ（css/officialNews.css）。 -->
-      <div id="home-quick-row" class="home-quick-row">
-        <!-- 【R11-qa】質問AIの入口（2026-11-03 統合：最新情報と同じ小さな行に並べる）。中身は js/qaScreen.js -->
-        <button id="qa-home-link" class="home-quick home-quick--qa" type="button">
-          <span class="home-quick-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4.5 6.5a2.5 2.5 0 0 1 2.5-2.5h10a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 8.6a2 2 0 1 1 2.7 1.9c-.5.2-.7.6-.7 1.1v.3M12 13.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-          <span class="home-quick-text"><b class="home-qa-entry-label">質問AIに聞く</b><small class="home-qa-entry-sub">アプリ内の情報から答えます</small></span>
-          <span class="home-chevron" aria-hidden="true">›</span>
+      <!-- 【2026-12-07 v442 home-calendar】調べる・新しい情報の入口（#home-quick-row）を「小さな4つのカード」にした（本人の依頼：ゲームを主役に、ホームの上をコンパクトに）。
+           前は1つずつ縦に並ぶ4行（約230px）で、イントロクイズが最初の画面から押し出されていた。いまは1行に4つ（狭い画面でも1行）。
+           長い説明文は付けず、アイコン・短い名前・意味のある小さな数（新着の数・今日の予定の数）だけ。
+           id はそのまま（qa-home-link・official-news-home-link・calendar-home-link・seichi-quick-near-link。ほかの画面・全体検索・お知らせの行き先が使う）。
+           質問AI は「アプリ内の情報から答える」こと（生成AIではないこと）を、名前の下の一言と aria-label で伝える。 -->
+      <div id="home-quick-row" class="home-quick-row home-info-row">
+        <!-- 【R11-qa】質問AIの入口（2026-11-03 統合）。中身は js/qaScreen.js -->
+        <button id="qa-home-link" class="home-quick home-info home-info--qa" type="button" aria-label="質問AI：アプリ内の情報から答えます">
+          <span class="home-info-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4.5 6.5a2.5 2.5 0 0 1 2.5-2.5h10a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 8.6a2 2 0 1 1 2.7 1.9c-.5.2-.7.6-.7 1.1v.3M12 13.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+          <b class="home-info-label home-qa-entry-label">質問AI</b>
+          <small class="home-info-meta home-qa-entry-sub">アプリ内で回答</small>
         </button>
-        <button id="official-news-home-link" class="home-quick home-quick--news" type="button">
-          <span class="home-quick-icon" aria-hidden="true"><svg class="hi"><use href="#hi-news"/></svg></span>
-          <span class="home-quick-text"><b>＝LOVE 最新情報</b><small id="official-news-home-sub">公式の新しいお知らせ</small></span>
-          <span class="home-quick-badge" id="official-news-home-badge" hidden></span>
-          <span class="home-chevron" aria-hidden="true">›</span>
+        <button id="official-news-home-link" class="home-quick home-info home-info--news" type="button">
+          <span class="home-info-icon" aria-hidden="true"><svg class="hi"><use href="#hi-news"/></svg></span>
+          <b class="home-info-label">最新情報</b>
+          <small class="home-info-meta" id="official-news-home-sub">公式NEWS</small>
+          <span class="home-quick-badge home-info-badge" id="official-news-home-badge" hidden></span>
         </button>
-        <!-- 【2026-11-24新設】＝LOVEカレンダー（js/calendarScreen.js。公式 SCHEDULE の予定と過去の活動） -->
-        <button id="calendar-home-link" class="home-quick home-quick--calendar" type="button">
-          <span class="home-quick-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="15" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8.5" cy="14" r="1.3" fill="currentColor"/><circle cx="12.5" cy="14" r="1.3" fill="currentColor"/></svg></span>
-          <span class="home-quick-text"><b>＝LOVEカレンダー</b><small id="calendar-home-sub">今日の予定・過去の活動</small></span>
-          <span class="home-chevron" aria-hidden="true">›</span>
+        <!-- 【2026-11-24新設】＝LOVEカレンダー（js/calendarScreen.js）。【v442】名前を「今週の予定」に（開くと週間の一覧）。小さな数＝今日の予定の数（js/calendarHome.js） -->
+        <button id="calendar-home-link" class="home-quick home-info home-info--calendar" type="button">
+          <span class="home-info-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="15" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8.5" cy="14" r="1.3" fill="currentColor"/><circle cx="12.5" cy="14" r="1.3" fill="currentColor"/><circle cx="16.5" cy="14" r="1.3" fill="currentColor"/></svg></span>
+          <b class="home-info-label">今週の予定</b>
+          <small class="home-info-meta" id="calendar-home-sub">週間・月間</small>
+          <span class="home-quick-badge home-info-badge" id="calendar-home-badge" hidden></span>
         </button>
-        <!-- 【2026-12-06 v438 UX 直し I-03】近くの聖地（現在地から近い順の写真つきの一覧）へ直接。聖地巡礼のカードはホームの4〜5画面分下にあるので、
-             よく使う一覧だけ、この小さな行に1行で置く（大きなカードは増やさない。行き先は聖地巡礼のカードの［近くの聖地を探す］と同じ。js/seichiEntry.js）。
+        <!-- 【2026-12-06 v438 UX 直し I-03】近くの聖地（現在地から近い順の一覧）へ直接（行き先は聖地巡礼のカードの［近くの聖地を探す］と同じ。js/seichiEntry.js）。
              現在地は押したあと、一覧の画面で本人が許可したときだけ1回使う（保存・送信しない） -->
-        <button id="seichi-quick-near-link" class="home-quick home-quick--seichi-near" type="button">
-          <span class="home-quick-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="6.5" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-          <span class="home-quick-text"><b>近くの聖地</b><small>今いる所から近い順の一覧</small></span>
-          <span class="home-chevron" aria-hidden="true">›</span>
+        <button id="seichi-quick-near-link" class="home-quick home-info home-info--seichi-near" type="button" aria-label="近くの聖地：今いる所から近い順の一覧">
+          <span class="home-info-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21.2s-6.6-6.1-6.6-11.3a6.6 6.6 0 0 1 13.2 0c0 5.2-6.6 11.3-6.6 11.3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="9.9" r="2.4" fill="currentColor"/></svg></span>
+          <b class="home-info-label">近くの聖地</b>
+          <small class="home-info-meta">近い順</small>
         </button>
       </div>
-      <!-- 【2026-12-04新設】アプリに最近追加された情報（js/appUpdatesPanel.js・データは js/data/appUpdates.js）。
-           ＝LOVE 公式の NEWS とは別物。ホームを長くしないよう、1行の小さな文字のボタンだけ -->
-      <!-- 【2026-12-07 v441】「アプリのお知らせ」に作り直し（新しい機能を機能の単位で。細かい更新はダイアログの中の「詳しい更新の履歴」へ）。
-           まだ見ていない新しいお知らせがあるときだけ、ボタンの中に小さな「新着 N」を出す（js/appUpdatesPanel.js。ポップアップでは開かない） -->
-      <p class="home-app-updates-row"><button id="app-updates-home-link" class="home-app-updates-link" type="button"><span class="app-news-entry-label">アプリのお知らせ</span></button></p>
+      <!-- 【2026-12-07 v442】今日の予定の1行（js/calendarHome.js）。「今日 19:56〜 笑ってコラえて！ ほか2件 ›」。押すと週間の一覧（今日の所）。
+           データ（公式 SCHEDULE）がまだ分からないとき（初めて開いた・読めない）は出さない（「予定なし」と誤解させない）。今日が無い日は次の予定 -->
+      <button id="home-today-line" class="home-today" type="button" hidden>
+        <span class="home-today-tag" id="home-today-tag">今日</span>
+        <span class="home-today-time" id="home-today-time"></span>
+        <span class="home-today-title" id="home-today-title"></span>
+        <span class="home-today-more" id="home-today-more"></span>
+        <span class="home-chevron" aria-hidden="true">›</span>
+      </button>
+      <!-- 【2026-12-04新設】アプリのお知らせ（js/appUpdatesPanel.js・データは js/data/appUpdates.js・appNews.js）。＝LOVE 公式の NEWS とは別物。
+           【2026-12-07 v442】入口は、プロフィールの右上の小さなベル（#app-updates-home-link。未読があるときだけ印。既読でも開ける）。下の行は使わない -->
       <dialog id="app-updates-dialog" class="app-updates-dialog" aria-labelledby="app-updates-title"></dialog>
 
       <!-- 必要なときだけの案内（js/homeScreen.js の buildHomeDataAlert）：音源が1曲も無い／バックアップに書き込めていない。

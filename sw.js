@@ -64,6 +64,7 @@ const APP_SHELL_FILES = [
   "./css/friendsFix.css",
   // 【2026-10-30追加】リニューアル第2段階：ホーム（案B）・まとめ画面・端末の「戻る」
   "./css/homeRenewal.css",
+  "./css/homeInfo.css", // 【2026-12-07 v442】ホームの上の4つのカード・今日の予定・お知らせのベル
   "./css/liveCall.css",
   "./css/karaokeStage.css",
   "./css/callSpectacle.css",
@@ -466,6 +467,8 @@ const APP_SHELL_FILES = [
   "./js/calendarData.js",
   "./js/calendarModel.js",
   "./js/calendarScreen.js",
+  "./js/calendarViews.js", // 【2026-12-07 v442】週間・月間一覧・ホームの今日の予定
+  "./js/calendarHome.js", // 【2026-12-07 v442】ホームの今日の予定の1行・小さな控え
   "./js/qaCalendar.js",
   // 【2026-11-25新設】記念ポップアップの一覧
   "./css/celebrationArchive.css",

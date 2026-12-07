@@ -240,6 +240,7 @@ export function renderEntryBadge(entryButton, count) {
     entryButton.append(badge);
   }
   badge.textContent = count > 0 ? `新着 ${count}` : "";
+  badge.dataset.count = count > 0 ? String(count) : ""; // 【v442】ホームのベルでは数字だけを出す（css/homeInfo.css）
   badge.hidden = count <= 0;
   entryButton.setAttribute("aria-label", count > 0 ? `${APP_UPDATES_TITLE}（新着 ${count}件）` : APP_UPDATES_TITLE);
 }

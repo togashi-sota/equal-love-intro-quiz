@@ -1,37 +1,68 @@
-// 「＝LOVEカレンダー」の画面（2026-11-24新設）。月のカレンダー（月曜はじまり）＋選んだ日の予定。
-// データは js/calendarData.js、決まりは js/calendarModel.js。外から来た文字は textContent でだけ入れる（HTML として入れない）。
-// マスには色の点だけ（広い画面では件数も）。予定の名前は、日付を押したときの一覧で読む（css/calendar.css）。
+// 「＝LOVEカレンダー」の画面（2026-11-24新設）。
+// 【2026-12-07 v442 home-calendar】3つの見え方を切り替える（本人の依頼：日付を1つずつ押さなくても、今週・今月の予定をまとめて見られるように）。
+//   - 週間（初めの見え方）：月曜〜日曜の予定を、日付と時刻の順に。予定の無い日も1行で（今日の位置が分かるように）
+//   - 月間一覧：その月の予定を日付と時刻の順に（予定のある日だけ。今日は予定が無くても印の行）
+//   - カレンダー：今までの月のマス＋選んだ日の予定（日付を指定したい人・過去を調べる人のため。残す）
+// 切り替えても「基準の日」（anchor）と絞り込みは保つ（週間→月間一覧：その週の月／月間→週間：今月なら今週、ほかの月は1日の週）。
+// ホームから開いたときは毎回「週間・今週」から（いつも同じ所から始まる方が迷わない。前回の見え方を覚える案は採らなかった。NOTES の比較）。
+// データは js/calendarData.js、決まりは js/calendarModel.js と js/calendarViews.js。外から来た文字は textContent でだけ入れる（HTML として入れない）。
 import { CALENDAR_STATE, getCalendarSnapshot, loadCalendarData, onCalendarDataChange } from "./calendarData.js";
 import { addMonths, parseMonthKey } from "./calendarCore.js";
-// 【2026-11-26】見られる一番古い月。公式 SCHEDULE は 2017年9月からだが、結成（4月29日）などの記念日を見られるように 2017年1月から
-const VIEW_EARLIEST_MONTH = "2017-01";
 import {
-  CATEGORY_FILTERS,
   buildMonthGrid,
-  categoryShort,
   coverageOf,
   describeMembers,
   describeTime,
   eventAppLinks,
   eventBadges,
-  eventsOnDate,
   formatDateJa,
   formatMonthJa,
+  indexEventsByDate,
   isMonthCovered,
   japanToday,
   memberOptions,
   withGeneratedEvents,
 } from "./calendarModel.js";
+import {
+  KIND_FILTERS,
+  agendaCount,
+  buildAgenda,
+  displayKindOf,
+  isFilterActive,
+  kindLabel,
+  matchesViewFilter,
+  memberChips,
+  monthRangeOf,
+  phaseLabel,
+  shiftMonth,
+  shiftWeek,
+  shortDateJa,
+  weekLabel,
+  weekRange,
+} from "./calendarViews.js";
 
+// 【2026-11-26】見られる一番古い月。公式 SCHEDULE は 2017年9月からだが、結成（4月29日）などの記念日を見られるように 2017年1月から
+const VIEW_EARLIEST_MONTH = "2017-01";
 const OFFICIAL_SCHEDULE_URL = "https://equal-love.jp/schedule/";
 const WEEK_HEAD = ["月", "火", "水", "木", "金", "土", "日"];
 const MAX_DOTS = 4;
+const MAX_MEMBER_CHIPS = 4;
+
+export const CALENDAR_VIEWS = Object.freeze([
+  { key: "week", label: "週間" },
+  { key: "list", label: "月間一覧" },
+  { key: "grid", label: "カレンダー" },
+]);
+const VIEW_KEYS = new Set(CALENDAR_VIEWS.map((view) => view.key));
+
+// 質問AI・前の版の分類（calendarModel.js の CATEGORY_FILTERS のキー）→ 新しい種類の絞り込み
+const LEGACY_CATEGORY_TO_KIND = Object.freeze({ tv: "tv", radio: "radio", live: "live", meet: "event", release: "release", birthday: "celebration", anniversary: "celebration", media: "other", other: "other" });
 
 let elements = null;
 let options = {};
 let nowProvider = () => new Date();
 let unsubscribe = null;
-const state = { monthKey: null, selectedDate: null, category: "all", member: "all" };
+const state = { view: "week", anchor: null, selectedDate: null, kind: "all", member: "all", expanded: new Set() };
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -40,49 +71,102 @@ function el(tag, className, text) {
   return node;
 }
 
+function button(className, text, onClick) {
+  const node = el("button", className, text);
+  node.type = "button";
+  if (onClick) node.addEventListener("click", onClick);
+  return node;
+}
+
 function today() {
   return japanToday(nowProvider());
+}
+
+function oshiIds() {
+  try {
+    return (options.getOshiIds?.() ?? []).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+function currentFilter() {
+  return { kind: state.kind, member: state.member, oshiIds: oshiIds() };
 }
 
 function formatUpdated(iso) {
   const time = Date.parse(iso ?? "");
   if (!Number.isFinite(time)) return null;
   const date = new Date(time + 9 * 60 * 60 * 1000);
-  return `${date.getUTCFullYear()}年${date.getUTCMonth() + 1}月${date.getUTCDate()}日`;
+  return `${date.getUTCFullYear()}年${date.getUTCMonth() + 1}月${date.getUTCDate()}日 ${date.getUTCHours()}:${String(date.getUTCMinutes()).padStart(2, "0")}`;
 }
 
-// ---- 上の案内（最終更新・収録の範囲・止まっているとき） ----
+// ---- 上の案内（最終更新・止まっているとき・読めないとき） ----
 function renderStatus(snapshot) {
   const box = el("div", "cal-status");
   const lines = [];
   if (snapshot.state === CALENDAR_STATE.LOADING || snapshot.state === CALENDAR_STATE.IDLE) {
-    lines.push(["読み込んでいます…", false]);
+    lines.push(["予定を読み込んでいます…", false]);
   } else if (snapshot.state === CALENDAR_STATE.READY || snapshot.state === CALENDAR_STATE.STALE) {
     const updated = formatUpdated(snapshot.fetchedAt);
-    const coverage = coverageOf(snapshot.months);
-    lines.push([`最終更新：${updated ?? "不明"}${coverage ? `　収録：${formatMonthJa(coverage.from)}〜${formatMonthJa(coverage.to)}` : ""}`, false]);
+    lines.push([`公式サイトから取得：${updated ?? "不明"}`, false]);
     if (snapshot.source === "seed") lines.push(["毎日の自動取得のデータがまだ無いため、収録済みの分を出しています。", true]);
-    else if (snapshot.lastAttempt && snapshot.lastAttempt.ok === false) lines.push(["最新情報を取得できませんでした。最終更新の時点の情報です。", true]);
-    if (snapshot.state === CALENDAR_STATE.STALE) lines.push(["自動の更新が止まっています。最新の予定は公式サイトで確かめてください。", true]);
+    else if (snapshot.lastAttempt && snapshot.lastAttempt.ok === false) lines.push(["最新情報を取得できませんでした。上の日時の時点の情報です。", true]);
+    if (snapshot.state === CALENDAR_STATE.STALE) lines.push(["自動の更新が止まっています。新しく発表された予定が入っていないことがあります。公式サイトで確かめてください。", true]);
   } else {
-    lines.push(["予定のデータを読み込めませんでした。公式サイトの SCHEDULE を見てください。", true]);
+    lines.push(["予定のデータを読み込めませんでした（通信できない・オフラインなど）。予定が無いという意味ではありません。公式サイトの SCHEDULE を見てください。", true]);
   }
   lines.forEach(([text, warn]) => box.appendChild(el("p", warn ? "cal-status-warn" : "cal-status-line", text)));
+  if (snapshot.state === CALENDAR_STATE.ERROR || snapshot.state === CALENDAR_STATE.MISSING || snapshot.state === CALENDAR_STATE.INVALID) {
+    box.appendChild(button("cal-retry", "もう一度読み込む", () => loadCalendarData({ force: true })));
+  }
   return box;
 }
 
-// ---- 月の切り替え（前・年月を選ぶ・次・今日） ----
-function renderNav(coverage) {
-  const nav = el("div", "cal-nav");
-  const prev = el("button", "cal-nav-arrow", "‹");
-  prev.type = "button";
-  prev.setAttribute("aria-label", "前の月");
-  prev.disabled = state.monthKey <= VIEW_EARLIEST_MONTH;
-  prev.addEventListener("click", () => moveMonth(-1));
+// ---- 見え方の切り替え ----
+function renderViewSwitch() {
+  const group = el("div", "cal-views");
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", "予定の見え方");
+  CALENDAR_VIEWS.forEach((view) => {
+    const node = button("cal-view-button", view.label, () => setView(view.key));
+    node.dataset.view = view.key;
+    node.setAttribute("aria-pressed", String(state.view === view.key));
+    group.appendChild(node);
+  });
+  return group;
+}
 
+// ---- 期間の移動（週：前の週・次の週・今週／月：前の月・年月を選ぶ・次の月・今月） ----
+function renderPeriodNav(coverage) {
+  const nav = el("div", "cal-nav");
+  const todayText = today();
+  if (state.view === "week") {
+    const { from, to } = weekRange(state.anchor);
+    const prev = button("cal-nav-arrow", "‹", () => moveWeek(-1));
+    prev.setAttribute("aria-label", "前の週");
+    prev.disabled = from.slice(0, 7) < VIEW_EARLIEST_MONTH;
+    const label = el("p", "cal-period-label", weekLabel(from, to, todayText));
+    label.setAttribute("aria-live", "polite");
+    const next = button("cal-nav-arrow", "›", () => moveWeek(1));
+    next.setAttribute("aria-label", "次の週");
+    const isThisWeek = todayText >= from && todayText <= to;
+    const back = button("cal-today-button", "今週", () => {
+      state.anchor = todayText;
+      state.selectedDate = todayText;
+      render();
+    });
+    back.disabled = isThisWeek;
+    nav.append(prev, label, next, back);
+    return nav;
+  }
+  const monthKey = state.anchor.slice(0, 7);
+  const prev = button("cal-nav-arrow", "‹", () => moveMonth(-1));
+  prev.setAttribute("aria-label", "前の月");
+  prev.disabled = monthKey <= VIEW_EARLIEST_MONTH;
   const picker = el("div", "cal-month-picker");
-  const { year, month } = parseMonthKey(state.monthKey);
-  const lastYear = Math.max(Number((coverage?.to ?? state.monthKey).slice(0, 4)), Number(today().slice(0, 4)) + 1);
+  const { year, month } = parseMonthKey(monthKey);
+  const lastYear = Math.max(Number((coverage?.to ?? monthKey).slice(0, 4)), Number(todayText.slice(0, 4)) + 1);
   const yearSelect = el("select", "cal-select cal-year");
   yearSelect.setAttribute("aria-label", "年");
   for (let value = Number(VIEW_EARLIEST_MONTH.slice(0, 4)); value <= lastYear; value += 1) {
@@ -111,83 +195,223 @@ function renderNav(coverage) {
   const monthLabel = el("label");
   monthLabel.append(monthSelect, el("span", null, "月"));
   picker.append(yearLabel, monthLabel);
-
-  const next = el("button", "cal-nav-arrow", "›");
-  next.type = "button";
+  const next = button("cal-nav-arrow", "›", () => moveMonth(1));
   next.setAttribute("aria-label", "次の月");
-  next.addEventListener("click", () => moveMonth(1));
-
-  const todayButton = el("button", "cal-today-button", "今日");
-  todayButton.type = "button";
-  todayButton.addEventListener("click", () => {
-    state.monthKey = today().slice(0, 7);
-    state.selectedDate = today();
+  const back = button("cal-today-button", "今月", () => {
+    state.anchor = todayText;
+    state.selectedDate = todayText;
     render();
   });
-  nav.append(prev, picker, next, todayButton);
+  back.disabled = monthKey === todayText.slice(0, 7) && (state.view !== "grid" || state.selectedDate === todayText);
+  nav.append(prev, picker, next, back);
   return nav;
 }
 
-// ---- 絞り込み ----
+// ---- 絞り込み：種類とメンバーの2つの選択だけ（チップを常に大量に並べない）。絞り込み中は「すべてに戻す」 ----
 function renderFilters() {
   const box = el("div", "cal-filters");
-  const chips = el("div", "cal-chips");
-  chips.setAttribute("role", "group");
-  chips.setAttribute("aria-label", "種類で絞り込む");
-  CATEGORY_FILTERS.forEach((filter) => {
-    const chip = el("button", "cal-chip", filter.label);
-    chip.type = "button";
-    chip.dataset.cat = filter.key;
-    chip.setAttribute("aria-pressed", String(state.category === filter.key));
-    chip.addEventListener("click", () => {
-      state.category = filter.key;
-      render();
-    });
-    chips.appendChild(chip);
+  const kindSelect = el("select", "cal-select cal-kind");
+  kindSelect.setAttribute("aria-label", "種類で絞り込む");
+  KIND_FILTERS.forEach((filter) => {
+    const option = el("option", null, filter.label);
+    option.value = filter.key;
+    option.selected = filter.key === state.kind;
+    kindSelect.appendChild(option);
+  });
+  kindSelect.addEventListener("change", () => {
+    state.kind = kindSelect.value;
+    render({ keepScroll: true });
   });
   const memberSelect = el("select", "cal-select cal-member");
   memberSelect.setAttribute("aria-label", "メンバーで絞り込む");
-  memberOptions().forEach((item) => {
-    const option = el("option", null, item.label);
+  const oshi = oshiIds();
+  const base = memberOptions();
+  const items = [base[0]];
+  if (oshi.length) {
+    items.push({ value: "oshi", label: "推しメンの予定だけ" }, { value: "oshi-group", label: "推しメン＋グループ全体" });
+  }
+  items.push(...base.slice(1));
+  // 推しメンを登録していないのに「推しメン」が選ばれている（質問AI から開いた等）→ すべてに戻す
+  if ((state.member === "oshi" || state.member === "oshi-group") && !oshi.length) state.member = "all";
+  items.forEach((item) => {
+    const option = el("option", null, item.value === "all" ? "メンバー：すべて" : item.label);
     option.value = item.value;
     option.selected = item.value === state.member;
     memberSelect.appendChild(option);
   });
   memberSelect.addEventListener("change", () => {
     state.member = memberSelect.value;
-    render();
+    render({ keepScroll: true });
   });
-  box.append(chips, memberSelect);
+  const row = el("div", "cal-filter-row");
+  row.append(kindSelect, memberSelect);
+  box.appendChild(row);
+  if (isFilterActive(state)) {
+    const active = el("div", "cal-filter-active");
+    const parts = [];
+    if (state.kind !== "all") parts.push(KIND_FILTERS.find((filter) => filter.key === state.kind)?.label ?? "");
+    if (state.member !== "all") parts.push(items.find((item) => item.value === state.member)?.label ?? "");
+    active.appendChild(el("span", "cal-filter-active-text", `絞り込み中：${parts.filter(Boolean).join("・")}`));
+    active.appendChild(
+      button("cal-filter-reset", "すべての予定に戻す", () => {
+        state.kind = "all";
+        state.member = "all";
+        render({ keepScroll: true });
+      })
+    );
+    if (state.member === "oshi" || state.member === "oshi-group") {
+      active.appendChild(el("p", "cal-filter-note", state.member === "oshi" ? "公式の予定に推しメンの名前があるものだけです（グループ全体の出演は入っていません）。" : "推しメンの名前がある予定と、グループ全体（※＝LOVE）の予定です。"));
+    }
+    box.appendChild(active);
+  }
   return box;
 }
 
-// ---- 月のカレンダー ----
-function renderGrid(snapshot) {
-  const filter = { category: state.category, member: state.member };
+// ---- 1件の予定（週間・月間一覧の行） ----
+function renderTimeColumn(item) {
+  const col = el("div", "cal-item-time");
+  const { time } = item;
+  if (time.undecided) {
+    col.appendChild(el("span", "cal-item-time-undecided", item.kind === "birthday" || item.kind === "anniversary" || item.kind === "release" || item.kind === "media" ? "終日" : "時間未定"));
+    return col;
+  }
+  col.appendChild(el("b", "cal-item-start", time.start));
+  if (time.end) col.appendChild(el("span", "cal-item-end", `〜${time.end}`));
+  else col.appendChild(el("span", "cal-item-end", "〜"));
+  return col;
+}
+
+function renderMemberChips(event) {
+  const chips = memberChips(event);
+  if (!chips.length) return null;
+  const box = el("span", "cal-members");
+  chips.slice(0, MAX_MEMBER_CHIPS).forEach((chip) => {
+    const node = el("span", chip.group ? "cal-member is-group" : "cal-member");
+    const dot = el("span", "cal-member-dot");
+    dot.setAttribute("aria-hidden", "true");
+    if (chip.color) dot.style.background = chip.color;
+    node.append(dot, el("span", null, chip.name));
+    box.appendChild(node);
+  });
+  if (chips.length > MAX_MEMBER_CHIPS) box.appendChild(el("span", "cal-member is-more", `ほか${chips.length - MAX_MEMBER_CHIPS}人`));
+  return box;
+}
+
+function itemKey(item) {
+  return `${item.event.id}|${item.date}`;
+}
+
+function renderAgendaItem(item) {
+  const event = item.event;
+  const key = itemKey(item);
+  const open = state.expanded.has(key);
+  const wrap = el("article", "cal-item");
+  wrap.dataset.kind = item.kind;
+  if (item.phase) wrap.dataset.phase = item.phase;
+  if (event.status && event.status !== "scheduled") wrap.dataset.status = event.status;
+  const head = button("cal-item-main", null, () => {
+    if (state.expanded.has(key)) state.expanded.delete(key);
+    else state.expanded.add(key);
+    render({ keepScroll: true });
+  });
+  head.setAttribute("aria-expanded", String(open));
+  head.appendChild(renderTimeColumn(item));
+  const body = el("div", "cal-item-body");
+  const tags = el("div", "cal-item-tags");
+  const kind = el("span", "cal-kind", kindLabel(item.kind));
+  kind.dataset.kind = item.kind;
+  tags.appendChild(kind);
+  const phase = phaseLabel(item.phase, item.kind);
+  if (phase) tags.appendChild(el("span", `cal-phase is-${item.phase}`, phase));
+  eventBadges(event, today())
+    .filter((badge) => badge.key !== "done")
+    .forEach((badge) => tags.appendChild(el("span", `cal-badge is-${badge.key}`, badge.label)));
+  body.appendChild(tags);
+  body.appendChild(el("p", "cal-item-title", event.title));
+  const meta = el("p", "cal-item-meta");
+  if (item.time.lateNight) meta.appendChild(el("span", "cal-item-late", item.time.lateNight));
+  if (event.detail?.station) meta.appendChild(el("span", "cal-item-station", event.detail.station));
+  else if (event.detail?.venue) meta.appendChild(el("span", "cal-item-station", event.detail.venue));
+  const chips = renderMemberChips(event);
+  if (chips) meta.appendChild(chips);
+  if (meta.childNodes.length) body.appendChild(meta);
+  head.appendChild(body);
+  head.appendChild(el("span", "cal-item-chevron", open ? "−" : "＋"));
+  head.lastChild.setAttribute("aria-hidden", "true");
+  wrap.appendChild(head);
+  if (open) wrap.appendChild(renderEventCard(event, item.date, { compact: true }));
+  return wrap;
+}
+
+function renderAgenda(view, { includeEmpty }) {
+  const todayText = today();
+  const { from, to } = state.view === "week" ? weekRange(state.anchor) : monthRangeOf(state.anchor);
+  const days = buildAgenda(view.events, { from, to, filter: currentFilter(), today: todayText, now: nowProvider(), includeEmpty });
+  const section = el("section", `cal-agenda cal-agenda--${state.view}`);
+  section.setAttribute("aria-label", state.view === "week" ? "週間の予定" : "月間の予定一覧");
+  const count = agendaCount(days);
+  const missingMonths = [...new Set([from.slice(0, 7), to.slice(0, 7)])].filter((key) => !isMonthCovered(view.months, key));
+  section.appendChild(el("p", "cal-agenda-count", `${count}件${isFilterActive(state) ? "（絞り込み中）" : ""}`));
+  if (missingMonths.length) section.appendChild(el("p", "cal-empty", `${missingMonths.map(formatMonthJa).join("・")}の公式情報は、まだ収録できていません（予定が無かったという意味ではありません）。`));
+  // 月間一覧：今日がこの月にあるのに予定が無い日なら、今日の印の行を入れる
+  if (state.view === "list" && todayText >= from && todayText <= to && !days.some((day) => day.date === todayText)) {
+    days.push({ date: todayText, isToday: true, isPast: false, items: [] });
+    days.sort((a, b) => (a.date < b.date ? -1 : 1));
+  }
+  if (!days.length) {
+    section.appendChild(el("p", "cal-empty", isFilterActive(state) ? "この条件に合う予定は、収録されている公式の予定にはありません。" : "この期間に収録されている公式の予定はありません。"));
+  }
+  for (const day of days) {
+    const block = el("section", "cal-agenda-day");
+    block.dataset.date = day.date;
+    if (day.isToday) block.classList.add("is-today");
+    if (day.isPast) block.classList.add("is-past");
+    if (!day.items.length) block.classList.add("is-empty");
+    const weekday = new Date(`${day.date}T00:00:00Z`).getUTCDay();
+    if (weekday === 6) block.classList.add("is-sat");
+    if (weekday === 0) block.classList.add("is-sun");
+    const head = el("h3", "cal-agenda-date");
+    head.appendChild(el("span", "cal-agenda-date-text", shortDateJa(day.date)));
+    if (day.isToday) head.appendChild(el("span", "cal-today-tag", "今日"));
+    if (!day.items.length) head.appendChild(el("span", "cal-agenda-none", isMonthCovered(view.months, day.date.slice(0, 7)) ? "予定なし" : "未収録"));
+    block.appendChild(head);
+    day.items.forEach((item) => block.appendChild(renderAgendaItem(item)));
+    section.appendChild(block);
+  }
+  return section;
+}
+
+// ---- 月のカレンダー（今までの形） ----
+function eventsOn(events, date) {
+  const filter = currentFilter();
+  return (indexEventsByDate(events).get(date) ?? []).filter((event) => matchesViewFilter(event, filter));
+}
+
+function renderGrid(view) {
   const grid = el("div", "cal-grid");
   const head = el("div", "cal-week cal-week-head");
   WEEK_HEAD.forEach((label, index) => head.appendChild(el("div", `cal-head-cell${index === 5 ? " is-sat" : index === 6 ? " is-sun" : ""}`, label)));
   grid.appendChild(head);
   const todayText = today();
-  for (const week of buildMonthGrid(state.monthKey)) {
+  for (const week of buildMonthGrid(state.anchor.slice(0, 7))) {
     const row = el("div", "cal-week");
     week.forEach((cell, index) => {
       if (!cell.date) {
         row.appendChild(el("div", "cal-cell is-blank"));
         return;
       }
-      const events = eventsOnDate(snapshot.events, cell.date, filter);
-      const button = el("button", "cal-cell");
-      button.type = "button";
-      button.dataset.date = cell.date;
-      if (index === 5) button.classList.add("is-sat");
-      if (index === 6) button.classList.add("is-sun");
-      if (cell.date === todayText) button.classList.add("is-today");
-      if (cell.date < todayText) button.classList.add("is-past");
-      if (events.length) button.classList.add("has-events");
-      button.setAttribute("aria-pressed", String(cell.date === state.selectedDate));
-      button.setAttribute("aria-label", `${formatDateJa(cell.date)}${cell.date === todayText ? "（今日）" : ""} 予定${events.length}件`);
-      button.appendChild(el("span", "cal-day-number", String(cell.day)));
+      const events = eventsOn(view.events, cell.date);
+      const node = el("button", "cal-cell");
+      node.type = "button";
+      node.dataset.date = cell.date;
+      if (index === 5) node.classList.add("is-sat");
+      if (index === 6) node.classList.add("is-sun");
+      if (cell.date === todayText) node.classList.add("is-today");
+      if (cell.date < todayText) node.classList.add("is-past");
+      if (events.length) node.classList.add("has-events");
+      node.setAttribute("aria-pressed", String(cell.date === state.selectedDate));
+      node.setAttribute("aria-label", `${formatDateJa(cell.date)}${cell.date === todayText ? "（今日）" : ""} 予定${events.length}件`);
+      node.appendChild(el("span", "cal-day-number", String(cell.day)));
       if (events.length) {
         const dots = el("span", "cal-dots");
         dots.setAttribute("aria-hidden", "true");
@@ -197,63 +421,60 @@ function renderGrid(snapshot) {
           dots.appendChild(dot);
         });
         if (events.length > MAX_DOTS) dots.appendChild(el("span", "cal-more", `+${events.length - MAX_DOTS}`));
-        button.appendChild(dots);
-        // 広い画面だけ見える件数（CSS で出し分ける）
+        node.appendChild(dots);
         const count = el("span", "cal-count", `${events.length}件`);
         count.setAttribute("aria-hidden", "true");
-        button.appendChild(count);
+        node.appendChild(count);
       }
-      button.addEventListener("click", () => {
+      node.addEventListener("click", () => {
         state.selectedDate = cell.date;
+        state.anchor = cell.date;
         render({ keepScroll: true });
         elements.container.querySelector(".cal-day")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
       });
-      row.appendChild(button);
+      row.appendChild(node);
     });
     grid.appendChild(row);
   }
   return grid;
 }
 
-// ---- 選んだ日の予定 ----
-function renderEventCard(event, date) {
-  const card = el("article", "cal-event");
+// ---- 予定の詳しい中身（カレンダーの日の一覧・週間の行を開いたとき） ----
+function renderEventCard(event, date, { compact = false } = {}) {
+  const card = el("article", compact ? "cal-event cal-event--inline" : "cal-event");
   card.dataset.cat = event.category;
-  const head = el("div", "cal-event-head");
-  const cat = el("span", "cal-event-cat", categoryShort(event.category));
-  cat.dataset.cat = event.category;
-  head.appendChild(cat);
-  eventBadges(event, today()).forEach((badge) => {
-    const node = el("span", `cal-badge is-${badge.key}`, badge.label);
-    head.appendChild(node);
-  });
-  card.appendChild(head);
-  card.appendChild(el("p", "cal-event-title", event.title));
-
+  if (!compact) {
+    const head = el("div", "cal-event-head");
+    const kindKey = displayKindOf(event);
+    const kind = el("span", "cal-kind", kindLabel(kindKey));
+    kind.dataset.kind = kindKey;
+    head.appendChild(kind);
+    eventBadges(event, today()).forEach((badge) => head.appendChild(el("span", `cal-badge is-${badge.key}`, badge.label)));
+    card.appendChild(head);
+    card.appendChild(el("p", "cal-event-title", event.title));
+  }
   const rows = [];
   const time = describeTime(event, date);
   if (time) rows.push(["時間", time]);
+  else if (!compact) rows.push(["時間", "公式の予定に時刻の記載なし"]);
   if (event.detail?.station) rows.push(["放送・配信", event.detail.station]);
   if (event.detail?.venue) rows.push(["会場", event.detail.venue]);
   if (event.detail?.performers) rows.push(["出演", event.detail.performers]);
   else {
     const members = describeMembers(event);
-    if (members) rows.push(["関連メンバー", members]);
+    rows.push(["出演", members ?? "公式の予定に出演者の記載なし"]);
   }
   if (event.dates.length > 1) rows.push(["日程", event.dates.map((d) => formatDateJa(d)).join("・")]);
   if (rows.length) {
     const list = el("dl", "cal-event-info");
-    rows.forEach(([label, value]) => {
-      list.append(el("dt", null, label), el("dd", null, value));
-    });
+    rows.forEach(([label, value]) => list.append(el("dt", null, label), el("dd", null, value)));
     card.appendChild(list);
   }
   if (event.missing) card.appendChild(el("p", "cal-event-note", "公式の予定表から見えなくなりました（中止とは限りません）。公式サイトで確かめてください。"));
   if (event.pendingReason) card.appendChild(el("p", "cal-event-note", "公式の表示に食い違いがあるため、確認待ちです。日付は公式サイトで確かめてください。"));
-
-  const links = el("div", "cal-event-links");
-  // 【2026-11-26】アプリのデータから作った予定（誕生日・記念日）は、そのことを書く
+  if (event.history?.some((entry) => entry.field === "dates" || entry.field === "time")) card.appendChild(el("p", "cal-event-note", "公式の予定表で日時が変わりました。最新の日時は公式サイトで確かめてください。"));
   if (event.note) card.appendChild(el("p", "cal-event-note cal-event-note--soft", event.note));
+  const links = el("div", "cal-event-links");
   if (event.url) {
     const official = el("a", "cal-link-official", event.linkLabel ?? "公式サイトで見る");
     official.href = event.url;
@@ -261,35 +482,29 @@ function renderEventCard(event, date) {
     official.rel = "noopener noreferrer";
     links.appendChild(official);
   }
-  eventAppLinks(event).forEach((link) => {
-    const button = el("button", "cal-link-app", link.label);
-    button.type = "button";
-    button.addEventListener("click", () => options.onOpenTarget?.(link.target));
-    links.appendChild(button);
-  });
-  card.appendChild(links);
+  eventAppLinks(event).forEach((link) => links.appendChild(button("cal-link-app", link.label, () => options.onOpenTarget?.(link.target))));
+  if (links.childNodes.length) card.appendChild(links);
   return card;
 }
 
-function renderDay(snapshot) {
+function renderDay(view) {
   const section = el("section", "cal-day");
   section.setAttribute("aria-live", "polite");
   const date = state.selectedDate;
-  if (!date || !date.startsWith(state.monthKey)) {
+  const monthKey = state.anchor.slice(0, 7);
+  if (!date || !date.startsWith(monthKey)) {
     section.appendChild(el("p", "cal-empty", "日付を押すと、その日の予定が出ます。"));
     return section;
   }
   const heading = el("h3", "cal-day-title", formatDateJa(date, { withYear: true }));
   if (date === today()) heading.appendChild(el("span", "cal-today-tag", "今日"));
   section.appendChild(heading);
-  const events = eventsOnDate(snapshot.events, date, { category: state.category, member: state.member });
-  if (!isMonthCovered(snapshot.months, state.monthKey)) {
+  const events = eventsOn(view.events, date);
+  if (!isMonthCovered(view.months, monthKey)) {
     section.appendChild(el("p", "cal-empty", "この期間の公式情報は、まだ収録できていません（予定が無かったという意味ではありません）。"));
-    // 誕生日・記念日（アプリのデータから）は、公式の予定を収録していない月でも出す
     events.forEach((event) => section.appendChild(renderEventCard(event, date)));
   } else if (!events.length) {
-    const filtered = state.category !== "all" || state.member !== "all";
-    section.appendChild(el("p", "cal-empty", filtered ? "この条件に合う予定は、収録されている公式の予定にはありません。" : "収録されている公式の予定はありません。"));
+    section.appendChild(el("p", "cal-empty", isFilterActive(state) ? "この条件に合う予定は、収録されている公式の予定にはありません。" : "収録されている公式の予定はありません。"));
   } else {
     section.appendChild(el("p", "cal-day-count", `${events.length}件`));
     events.forEach((event) => section.appendChild(renderEventCard(event, date)));
@@ -297,9 +512,51 @@ function renderDay(snapshot) {
   return section;
 }
 
+// ---- 画像で保存（押したときだけ部品を読み込む。js/calendarImage.js） ----
+function renderTools(view) {
+  const box = el("div", "cal-tools");
+  if (state.view === "grid") return box;
+  const save = button("cal-save-image", state.view === "week" ? "この週の予定を画像で保存" : "この月の予定を画像で保存", async () => {
+    save.disabled = true;
+    try {
+      const module = await import("./calendarImage.js");
+      const { from, to } = state.view === "week" ? weekRange(state.anchor) : monthRangeOf(state.anchor);
+      const days = buildAgenda(view.events, { from, to, filter: currentFilter(), today: today(), now: nowProvider(), includeEmpty: false });
+      const memberItem = state.member === "all" ? null : state.member;
+      await module.openCalendarImagePreview({
+        days,
+        from,
+        to,
+        view: state.view,
+        today: today(),
+        filterLabel: describeFilterForImage(memberItem),
+        fetchedAt: view.fetchedAt,
+        stale: view.state === CALENDAR_STATE.STALE,
+      });
+    } catch (error) {
+      console.error(error);
+      save.textContent = "画像を作れませんでした";
+    } finally {
+      save.disabled = false;
+    }
+  });
+  box.appendChild(save);
+  return box;
+}
+
+function describeFilterForImage(member) {
+  const parts = [];
+  if (state.kind !== "all") parts.push(KIND_FILTERS.find((filter) => filter.key === state.kind)?.label ?? "");
+  if (member === "oshi") parts.push("推しメン");
+  else if (member === "oshi-group") parts.push("推しメン＋グループ全体");
+  else if (member === "group") parts.push("グループ全体");
+  else if (member) parts.push(memberOptions().find((item) => item.value === member)?.label ?? "");
+  return parts.filter(Boolean).join("・");
+}
+
 function renderFooter() {
   const footer = el("div", "cal-footer");
-  footer.appendChild(el("p", null, "出典：＝LOVE 公式サイトの SCHEDULE（日付・種類・タイトル・時間・出演だけを、毎日自動で取得）。詳しい内容は公式サイトで見てください。メンバーの誕生日・＝LOVE の記念日は、アプリのメンバー情報と年表から出しています。"));
+  footer.appendChild(el("p", null, "出典：＝LOVE 公式サイトの SCHEDULE（日付・種類・タイトル・時間・出演だけを、毎日自動で取得）。時刻・出演は変わることがあります。詳しい内容は公式サイトで見てください。メンバーの誕生日・＝LOVE の記念日は、アプリのメンバー情報と年表から出しています。"));
   const link = el("a", "cal-link-official", "公式サイトの SCHEDULE を開く");
   link.href = OFFICIAL_SCHEDULE_URL;
   link.target = "_blank";
@@ -311,47 +568,91 @@ function renderFooter() {
 export function renderCalendar({ keepScroll = false } = {}) {
   if (!elements?.container) return;
   const snapshot = getCalendarSnapshot();
-  if (!state.monthKey) state.monthKey = today().slice(0, 7);
+  if (!state.anchor) state.anchor = today();
+  if (!VIEW_KEYS.has(state.view)) state.view = "week";
   const scrollY = keepScroll ? window.scrollY : null;
   const container = elements.container;
   container.textContent = "";
+  container.dataset.view = state.view;
   container.appendChild(renderStatus(snapshot));
-  container.appendChild(renderNav(coverageOf(snapshot.months)));
+  container.appendChild(renderViewSwitch());
+  container.appendChild(renderPeriodNav(coverageOf(snapshot.months)));
   container.appendChild(renderFilters());
   const usable = snapshot.state === CALENDAR_STATE.READY || snapshot.state === CALENDAR_STATE.STALE;
   // 【2026-11-26】メンバーの誕生日・＝LOVE の記念日（アプリのデータから）も出す
   const view = usable ? { ...snapshot, events: withGeneratedEvents(snapshot.events, today()) } : { ...snapshot, events: [], months: {} };
-  container.appendChild(renderGrid(view));
-  if (usable && !isMonthCovered(snapshot.months, state.monthKey)) container.appendChild(el("p", "cal-coverage-note", "この月の公式情報は、まだ収録できていません。"));
-  if (usable) container.appendChild(renderDay(view));
+  if (state.view === "grid") {
+    container.appendChild(renderGrid(view));
+    if (usable && !isMonthCovered(snapshot.months, state.anchor.slice(0, 7))) container.appendChild(el("p", "cal-coverage-note", "この月の公式情報は、まだ収録できていません。"));
+    if (usable) container.appendChild(renderDay(view));
+  } else if (usable) {
+    container.appendChild(renderAgenda(view, { includeEmpty: state.view === "week" }));
+    container.appendChild(renderTools(view));
+  }
   container.appendChild(renderFooter());
   if (scrollY !== null) window.scrollTo(0, scrollY);
 }
 const render = renderCalendar;
 
+function setView(view) {
+  if (!VIEW_KEYS.has(view) || view === state.view) return;
+  state.view = view;
+  // カレンダーへ：選んだ日を基準の日に（週間・月間で見ていた期間の中）
+  if (view === "grid" && (!state.selectedDate || !state.selectedDate.startsWith(state.anchor.slice(0, 7)))) state.selectedDate = state.anchor;
+  render({ keepScroll: true });
+}
+
 function setMonth(key) {
-  state.monthKey = key;
-  // 今日の月なら今日、ほかの月は1日を選ぶ
-  state.selectedDate = key === today().slice(0, 7) ? today() : `${key}-01`;
+  const todayText = today();
+  state.anchor = key === todayText.slice(0, 7) ? todayText : `${key}-01`;
+  state.selectedDate = state.anchor;
   render({ keepScroll: true });
 }
 
 function moveMonth(delta) {
-  const key = addMonths(state.monthKey, delta);
+  const key = addMonths(state.anchor.slice(0, 7), delta);
   if (key < VIEW_EARLIEST_MONTH) return;
-  setMonth(key);
+  state.anchor = shiftMonth(state.anchor, delta, today());
+  state.selectedDate = state.anchor;
+  render({ keepScroll: true });
 }
 
-// 開く。options：{ date: "YYYY-MM-DD"（その日を選ぶ）, memberId, category, returnScreen }
-export function openCalendar({ date = null, memberId = null, category = null, returnScreen = null } = {}) {
+function moveWeek(delta) {
+  const next = shiftWeek(state.anchor, delta);
+  if (next.slice(0, 7) < VIEW_EARLIEST_MONTH) return;
+  const todayText = today();
+  const { from, to } = weekRange(next);
+  state.anchor = todayText >= from && todayText <= to ? todayText : next;
+  state.selectedDate = state.anchor;
+  state.expanded.clear();
+  render({ keepScroll: true });
+}
+
+// 開く。options：{ date（その日を含む期間）, view（"week" | "list" | "grid"。無ければ週間）, memberId, category（前の版の分類）, kind, returnScreen }
+// 絞り込みは、指定があればそれに。無ければ前のまま（画面を行き来しても絞り込みが勝手に戻らないように）。ホームの入口は view: "week" を渡す
+export function openCalendar({ date = null, view = null, memberId = null, category = null, kind = null, member = null, returnScreen = null } = {}) {
   const target = date ?? today();
-  state.monthKey = target.slice(0, 7);
+  state.anchor = target;
   state.selectedDate = target;
-  if (memberId) state.member = memberId;
-  if (category) state.category = category;
+  state.view = VIEW_KEYS.has(view) ? view : date && !view ? "grid" : "week";
+  state.expanded.clear();
+  if (member) state.member = member;
+  else if (memberId) state.member = memberId;
+  if (kind) state.kind = kind;
+  else if (category) state.kind = LEGACY_CATEGORY_TO_KIND[category] ?? "all";
   render();
   options.onShow?.({ returnScreen });
   loadCalendarData();
+  scrollToTodayIfNeeded();
+}
+
+// 週間で今日が下の方（金・土・日）にあるとき、今日の見出しまで動かす（見出しは上の帯の下に来るように scroll-margin で）
+function scrollToTodayIfNeeded() {
+  if (state.view !== "week") return;
+  const node = elements?.container?.querySelector(".cal-agenda-day.is-today");
+  if (!node || typeof node.getBoundingClientRect !== "function") return;
+  const top = node.getBoundingClientRect().top;
+  if (top > (window.innerHeight || 800) * 0.75) node.scrollIntoView({ block: "start" });
 }
 
 export function initCalendarScreen(screenElements, screenOptions = {}) {
@@ -359,10 +660,19 @@ export function initCalendarScreen(screenElements, screenOptions = {}) {
   options = screenOptions;
   nowProvider = screenOptions.now ?? (() => new Date());
   unsubscribe?.();
-  unsubscribe = onCalendarDataChange(() => render({ keepScroll: true }));
+  unsubscribe = onCalendarDataChange(() => {
+    const first = !elements?.container?.querySelector(".cal-agenda, .cal-grid");
+    render({ keepScroll: true });
+    if (first) scrollToTodayIfNeeded();
+  });
+}
+
+export function getCalendarScreenStateForTest() {
+  return { view: state.view, anchor: state.anchor, selectedDate: state.selectedDate, kind: state.kind, member: state.member };
 }
 
 // テスト用：状態を初めに戻す
 export function resetCalendarScreenStateForTest() {
-  Object.assign(state, { monthKey: null, selectedDate: null, category: "all", member: "all" });
+  Object.assign(state, { view: "week", anchor: null, selectedDate: null, kind: "all", member: "all" });
+  state.expanded.clear();
 }
