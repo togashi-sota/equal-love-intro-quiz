@@ -692,13 +692,40 @@ export async function checkRecoveryRequestStatus(code) {
 // バックアップに入っているキーだけを書き、入っていないキーには触れない（＝古いバックアップに無いキー、
 // たとえば後から足した pickedSongs は、端末の今の値がそのまま残る）。文字列でない値は飛ばす。
 // 【2026-11-01 r8-music2】restoreFromBackup() の中にあった処理を、意味を変えずに関数へ分けた（テストで確かめるため）。
-export function writeRestoredEntries(firebaseEntries) {
+// 【2026-12-07 v443 photo-tech】途中で書けなくなったとき（端末の保存の空きが足りない＝QuotaExceededError など）は、
+// この関数で書き換えたキーを全部「書く前の値」に戻してから、失敗を投げる（一部だけバックアップの値・一部だけ端末の値、
+// という混ざった状態を残さない）。戻すのは逆の順番（書いていく途中と同じ状態を逆にたどるので、戻す途中で空きが足りなくなることはない）。
+// storage：テスト用に差し替えられる（既定は localStorage）
+export function writeRestoredEntries(firebaseEntries, storage = localStorage) {
   const prefix = getPlayerKeyPrefix();
-  for (const [firebaseKey, value] of Object.entries(firebaseEntries ?? {})) {
-    if (typeof value !== "string") continue;
-    const logicalKey = decodeKeyFromFirebase(firebaseKey);
-    localStorage.setItem(`${LOCAL_STORAGE_PREFIX}${prefix}${logicalKey}`, value);
+  const written = [];
+  try {
+    for (const [firebaseKey, value] of Object.entries(firebaseEntries ?? {})) {
+      if (typeof value !== "string") continue;
+      const logicalKey = decodeKeyFromFirebase(firebaseKey);
+      const storageKey = `${LOCAL_STORAGE_PREFIX}${prefix}${logicalKey}`;
+      const before = storage.getItem(storageKey);
+      storage.setItem(storageKey, value);
+      written.push({ storageKey, before });
+    }
+  } catch (error) {
+    for (const { storageKey, before } of written.reverse()) {
+      try {
+        if (before === null) storage.removeItem(storageKey);
+        else storage.setItem(storageKey, before);
+      } catch {
+        // 戻せなかったキーは、そのまま（バックアップの値）。下の失敗の知らせで、もう一度の復元を案内する
+      }
+    }
+    throw error;
   }
+}
+
+// 端末の保存の空きが足りないときの失敗か（ブラウザで名前が違う）
+export function isStorageQuotaError(error) {
+  if (!error) return false;
+  const name = String(error.name ?? "");
+  return name === "QuotaExceededError" || name === "NS_ERROR_DOM_QUOTA_REACHED" || error.code === 22 || error.code === 1014;
 }
 
 // 管理者が復旧依頼をbackupIdへ紐付けた後、実際にこの端末のローカルデータへ復元する。
@@ -741,7 +768,15 @@ export async function restoreFromBackup(backupId, { keepOwnerSecret = false, own
     }
 
     const entries = record.payload ?? {};
-    writeRestoredEntries(entries);
+    try {
+      writeRestoredEntries(entries);
+    } catch (error) {
+      // 【v443】書き戻しの途中で空きが足りなくなった：端末のデータは書く前の状態に戻してある（writeRestoredEntries）
+      if (isStorageQuotaError(error)) {
+        return { ok: false, reason: "この端末の保存の空きが足りないため、復元できませんでした。端末のデータは復元を始める前のままです。いらない写真・動画やアプリのデータを消して空きを作ってから、もう一度お試しください。", quota: true };
+      }
+      throw error;
+    }
 
     const player = getActivePlayer();
     // このプレイヤーに、復元したbackupIdを覚えさせる（以後の自動バックアップの送り先を固定する）。
@@ -924,6 +959,10 @@ export async function claimTransferCode(rawCode) {
 
   const keepOwnerSecret = claimed && claimedForm !== "minimal";
   const result = await restoreFromBackup(backupId, { keepOwnerSecret, ownerSecretInVault: claimedForm === "vault" });
+  // 【v443】空きが足りなくて書き戻せなかったとき：コードの問題ではないので、そう言わない（このコードは、空きを作ってから同じものでもう一度使える＝上の「救済」）
+  if (!result.ok && result.quota) {
+    return { ok: false, quota: true, reason: "この端末の保存の空きが足りないため、データを移せませんでした。この端末のデータは前のままです。いらない写真・動画やアプリのデータを消して空きを作ってから、同じコードでもう一度お試しください。" };
+  }
   if (!result.ok) {
     return {
       ok: false,

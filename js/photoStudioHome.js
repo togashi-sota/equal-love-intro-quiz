@@ -144,6 +144,21 @@ export function renderPhotoHome(content, api) {
     ),
     api.aboutStudio(),
   );
+  // 【v443 photo-tech】まとめて追加の途中でアプリが閉じられていたら、ここ（写真・動画のホーム）でも知らせる。
+  // 前は「思い出アルバム」を開いたときだけ出ていて、ホームから入った人には何件まで入ったか分からなかった（v443 photo-tech\NOTES.md）。ふだんは何も出さない
+  import("./photoStudioImport.js")
+    .then((module) => {
+      const info = module.readUnfinishedImport();
+      if (!info || !api.isCurrent()) return;
+      const notice = h(
+        "div",
+        { class: "ps-notice ps-hub-unfinished", id: "ps-hub-unfinished", role: "status" },
+        h("p", { text: `前回のまとめて追加は、途中で終わっています（${info.total}件のうち ${info.saved}件を保存しました。保存できた分はアルバムに入っています）。同じ写真・動画を［＋ 写真・動画を追加］でもう一度選ぶと、まだ入っていない分だけを追加します（重複しません）。` }),
+        h("button", { type: "button", class: "ps-text-button", id: "ps-hub-unfinished-close", text: "閉じる", onclick: () => { module.clearUnfinishedImport(); notice.remove(); } }),
+      );
+      keep.append(notice);
+    })
+    .catch(() => {});
   // 【v442】容量が足りなくなる前の案内：このアプリが使える残りが少ないときだけ、思い出アルバムの箱の中に1行（ふだんは何も出さない）
   storageLow(api.nav)
     .then((low) => {

@@ -21,6 +21,9 @@ import { readPhotoTakenDate } from "./photoExif.js";
 // 1件ずつ処理するのでメモリーは枚数で増えない。iPhone では写真を選んだあと、写真アプリ側の変換（HEIC → JPEG）にも時間がかかる
 export const IMPORT_MAX_FILES = 200;
 export const IMPORT_CHUNK = 10;
+// 【v443 photo-tech】次の写真の描き直しを重ねて始めるのは、今の写真・次の写真がどちらもこの大きさ以下のときだけ
+// （iPhone の 1,200万画素の JPEG はたいてい 2〜6MB。これより大きい写真は1枚ずつ＝読み込んだ大きな画像を同時に2枚持たない）
+export const PREFETCH_MAX_BYTES = 8 * 1024 * 1024;
 // 【v438 I-22】1件にかける時間の上限。これを過ぎたら、その1件は「時間がかかりすぎた」として次へ進む（「n件目を保存しています…」のまま止まらない）
 export const IMPORT_FILE_TIMEOUT_MS = 90000;
 export const IMPORT_SESSION_KEY = "equalLovePhotoStudio.importSession.v1";
@@ -170,6 +173,44 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
     if (!prefetch.has(index)) prefetch.set(index, Promise.all([readDate(file).catch(() => null), hash(file).catch(() => "")]));
     return prefetch.get(index);
   };
+  // 【v443 photo-tech】次の1枚の「描き直し」も先に始めておく（2枚を重ねて処理する）。
+  // 測った結果（C:\EqualLove-ai-lab\v443\photo-tech\NOTES.md）：時間のほとんどは写真の読み込み（デコード）と JPEG にする所で、
+  // どちらもブラウザの別の糸（スレッド）で動くため、2枚を重ねると待ち時間が重なって速くなる。保存（IndexedDB）は今までどおり1件ずつ・順番どおり。
+  // 重ねるのは：ふつう・容量節約の画質（長い辺 2048px まで）で、今の写真と次の写真がどちらも PREFETCH_MAX_BYTES 以下のときだけ
+  //   （大きな画像を同時に何枚も持たない＝iPhone のメモリーの上限を考えて、多くても2枚）。
+  // 同じ写真（ハッシュが同じ）と分かっているものは描き直さない。先に描き直した結果は「使い回すだけ」で、重複の確かめ・保存の確かめは今までどおり。
+  // 重ねた描き直しが読み込み・描き直しの失敗になったときは、1枚だけでもう一度試し、その後は重ねない（メモリー不足のような失敗に備える）。
+  let overlap = options.overlap !== false && preset.maxEdge <= 2048;
+  const processed = new Map();
+  const smallEnough = (file) => Number(file?.size) > 0 && Number(file.size) <= PREFETCH_MAX_BYTES;
+  const startProcess = (index) => {
+    const file = list[index];
+    if (!overlap || !file || isVideoFile(file) || processed.has(index) || !smallEnough(file)) return;
+    const meta = readMeta(index);
+    if (!meta) return;
+    const job = meta.then(async ([, contentHash]) => {
+      if (contentHash && (thisRun.has(`p:${contentHash}`) || (await alreadySavedAsIs(store, contentHash, plainPhotoIds).catch(() => false)))) return null;
+      return processPhoto(file, { maxEdge: preset.maxEdge, quality: preset.quality, thumbEdge: IMPORT_THUMB_EDGE });
+    });
+    job.catch(() => {}); // 使うときに改めて受け取る（ここでは「処理されなかった失敗」にしない）
+    processed.set(index, job);
+  };
+  const processFor = async (file, index) => {
+    const job = processed.get(index);
+    processed.delete(index);
+    const fresh = () => processPhoto(file, { maxEdge: preset.maxEdge, quality: preset.quality, thumbEdge: IMPORT_THUMB_EDGE });
+    if (!job) return fresh();
+    try {
+      return (await job) ?? (await fresh());
+    } catch (error) {
+      if (!["decode", "encode"].includes(error?.code)) throw error;
+      // 1枚だけでもう一度。今度は入った＝重ねたための失敗（メモリー不足など）だった → この後は1枚ずつ。
+      // もう一度でもだめ＝写真そのものが読めない（壊れたファイルなど）→ 今までどおり「できなかった」に数える
+      const images = await fresh();
+      overlap = false;
+      return images;
+    }
+  };
   // 【v441 fix-photo V-09】今回選んだ中で、先に保存した写真・動画の目印（同じものを一緒に選んだのか、前から入っていたのかを分けて言う）
   const thisRun = new Set();
   const skipSame = (index, name) => result.skipped.push({ index, name, reason: "選んだ中に同じ写真・動画があります（1つだけ保存しました）", same: true });
@@ -207,7 +248,9 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
       result.skipped.push({ index, name, reason: "すでにアルバムにあります" });
       return;
     }
-    const images = await processPhoto(file, { maxEdge: preset.maxEdge, quality: preset.quality, thumbEdge: IMPORT_THUMB_EDGE });
+    // 【v443 photo-tech】この写真と次の写真を重ねて描き直す（今と次がどちらも小さいときだけ。上の startProcess）
+    if (smallEnough(file)) startProcess(index + 1);
+    const images = await processFor(file, index);
     const { work } = await store.addPlainPhoto(
       { ...base, date: fields.date || taken?.date || "", takenAt: taken?.takenAt ?? "" },
       { ...images, hash: contentHash || undefined, source: fields.source === "seichi" ? "seichi" : "device", quality: preset.id },
@@ -259,6 +302,7 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
     if ((index + 1) % yieldEvery === 0) await new Promise((resolve) => setTimeout(resolve, 0));
   }
   prefetch.clear();
+  processed.clear();
   // 最後まで進んだ（途中でやめた・止まったときも、ここまで来たら）→ 途中の記録は消す
   writeSession(null, sessionStore);
   options.onProgress?.({ done: result.stopped || result.unavailable ? result.saved.length + result.failed.length + result.skipped.length : list.length, total: list.length, saved: result.saved.length, failed: result.failed.length, skipped: result.skipped.length, name: "" });
