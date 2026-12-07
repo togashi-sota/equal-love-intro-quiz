@@ -40,7 +40,7 @@ export const QA_R16_DEV = [
   { cat: "conversation", q: ["2024年のライブ教えて", "新しい順にして", "一番上の公演"], ok: A, has: ["7th ANNIVERSARY"] },
   { cat: "conversation", q: ["2024年のライブ教えて", "その中で横浜のやつは？", "その日のセットリスト"], ok: ["answer", "candidates"], has: ["セットリスト"] },
   { cat: "conversation", q: ["2024年のライブ教えて", "その中で横浜のやつは？", "2日目は？", "アンコールは？"], ok: A, has: ["＝LOVE"], not: ["絶対アイドル辞めないで」・「ナツマトペ"] },
-  { cat: "conversation", q: ["2024年のライブ教えて", "何件？"], ok: A, has: ["2件"] },
+  { cat: "conversation", q: ["2024年のライブ教えて", "何件？"], ok: A, has: ["3件"] }, // v442：＝LOVE×LIVE を足して 2件→3件
   { cat: "conversation", q: ["2024年のライブ教えて", "その中で東京ドームのは？"], ok: ["notFound"], not: ["2027年1月19日"] },
   { cat: "conversation", q: ["野口衣織がセンターの曲", "その中で一番古いのは？"], ok: A, has: ["記憶のどこかで"] },
   { cat: "conversation", q: ["野口衣織がセンターの曲", "その中で2024年のは？"], ok: A, has: ["呪って呪って"], not: ["劇薬中毒"] },
