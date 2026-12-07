@@ -314,7 +314,8 @@ function drawPage(blocks, { pageIndex, pageCount, title, period, filterLabel, fe
   ctx.fillStyle = "#4a2e42";
   ctx.font = `700 24px ${family}`;
   ctx.fillText(`＝LOVE 公式サイトの SCHEDULE から ${formatFetched(fetchedAt)} に取得した情報をもとに作成`, PAD, fy + 28);
-  ctx.fillText(stale ? "自動の更新が止まっています。最新の予定・変更は必ず公式サイトで確かめてください。" : "時刻・出演は変わることがあります。最新の情報は公式サイトで確かめてください。", PAD, fy + 64);
+  // 【v442 fix-home M5】止まっているときの言い方をカレンダー・ホームとそろえる（上の行が取得日＝「いつの時点か」）
+  ctx.fillText(stale ? "その後の発表は入っていないことがあります。最新は公式サイトで確かめてください。" : "時刻・出演は変わることがあります。最新の情報は公式サイトで確かめてください。", PAD, fy + 64);
   ctx.fillStyle = "#8a6d80";
   ctx.font = `700 22px ${family}`;
   ctx.fillText("＝LOVEクイズ（ファンが作った非公式アプリ）で作成", PAD, fy + 100);

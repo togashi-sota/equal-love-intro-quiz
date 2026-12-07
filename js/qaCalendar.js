@@ -5,6 +5,7 @@
 import { CALENDAR_STATE, getCalendarSnapshot } from "./calendarData.js";
 import { categoryLabel, describeTime, findEvents, formatDateJa, formatMonthJa, memberName, resolveDateRange, uncoveredMonths, withGeneratedEvents } from "./calendarModel.js";
 import { EVENT_STATUS } from "./calendarCore.js";
+import { staleScheduleText } from "./calendarViews.js";
 import { makeResultSet, eventItems, eventRefs } from "./qaResultSet.js";
 // 【2026-12-07 v442 home-calendar】週間・月間一覧で開く・推しメンの予定（小さな部品。ここからだけ呼ぶ）
 import { asksOshiSchedule, scheduleCalendarTarget, scheduleOshiIds } from "./qaScheduleLink.js";
@@ -141,9 +142,11 @@ export function answerCalendarQuestion(question, today) {
   }
   const filter = { category: question.kind ?? "all", member: question.memberId ?? "all" };
   const { who, what } = subjectOf(question);
-  const staleNote = snapshot.state === CALENDAR_STATE.STALE ? ["自動の更新が止まっているため、新しく発表された予定が入っていない可能性があります。"] : [];
+  // 【v442 fix-home M5】カレンダー・ホームと同じ言い方（「12月7日時点の予定です。その後に発表された予定は…」）
+  const staleNote = snapshot.state === CALENDAR_STATE.STALE ? [staleScheduleText(snapshot.fetchedAt).long] : [];
   // 【v442】週間・月間一覧で開く（聞かれた期間に合わせる。js/qaScheduleLink.js）
-  const calendarLink = (date) => ({ label: "カレンダーで見る", target: scheduleCalendarTarget({ date, range: question.mode === "range" ? question.range : null, category: question.kind ?? null, memberId: question.memberId ?? null, oshi: Boolean(question.oshi) && !question.oshiMissing }) });
+  // 【v442 fix-home H1】答えた予定（found の event）を渡し、その予定が隠れない種類の絞り込みで開く
+  const calendarLink = (date, shown = []) => ({ label: "カレンダーで見る", target: scheduleCalendarTarget({ date, range: question.mode === "range" ? question.range : null, category: question.kind ?? null, memberId: question.memberId ?? null, oshi: Boolean(question.oshi) && !question.oshiMissing, events: shown.map((item) => item.event) }) });
   if (question.oshiMissing) {
     return {
       status: "notFound",
@@ -171,7 +174,7 @@ export function answerCalendarQuestion(question, today) {
       text: `${who}この前の${what}は、${formatDateJa(latest.date, { withYear: true })}の${/^[「『]/.test(latest.event.title) ? latest.event.title : `「${latest.event.title}」`}です。`,
       details: [...found.slice(-4, -1).reverse().map(lineOf), ...staleNote],
       evidence: [evidenceOf(snapshot)],
-      links: [calendarLink(latest.date), { label: "公式の予定を開く", url: latest.event.url }],
+      links: [calendarLink(latest.date, [latest]), { label: "公式の予定を開く", url: latest.event.url }],
     };
   }
   if (question.mode === "next" || question.mode === "future") {
@@ -199,7 +202,7 @@ export function answerCalendarQuestion(question, today) {
         text: `${who}次の${what}は、${formatDateJa(first.date, { withYear: true })}の${/^[「『]/.test(first.event.title) ? first.event.title : `「${first.event.title}」`}です。`,
         details: [describeTime(first.event, first.date) ? `時間：${describeTime(first.event, first.date)}` : null, ...found.slice(1, 4).map(lineOf), ...staleNote].filter(Boolean),
         evidence: [evidenceOf(snapshot)],
-        links: [calendarLink(first.date), { label: "公式の予定を開く", url: first.event.url }],
+        links: [calendarLink(first.date, [first]), { label: "公式の予定を開く", url: first.event.url }],
       };
     }
     return {
@@ -209,7 +212,7 @@ export function answerCalendarQuestion(question, today) {
       text: `${who}これからの${what}は、収録されている公式予定で${found.length}件です。`,
       details: [...found.slice(0, MAX_LINES).map(lineOf), ...(found.length > MAX_LINES ? [`ほか${found.length - MAX_LINES}件（カレンダーで見られます）`] : []), ...staleNote],
       evidence: [evidenceOf(snapshot)],
-      links: [calendarLink(found[0].date)],
+      links: [calendarLink(found[0].date, found)],
     };
   }
 
@@ -227,7 +230,7 @@ export function answerCalendarQuestion(question, today) {
       links: [calendarLink(from), { label: "公式サイトの SCHEDULE を開く", url: OFFICIAL_SCHEDULE_URL }],
     };
   }
-  const noConcert = noConcertAnswer(found, question, label, snapshot, [calendarLink(found[0].date)]);
+  const noConcert = noConcertAnswer(found, question, label, snapshot, [calendarLink(found[0].date, found)]);
   if (noConcert) noConcert.range = { from, to, kind: question.kind, memberId: question.memberId };
   if (noConcert) return noConcert;
   return {
@@ -237,7 +240,7 @@ export function answerCalendarQuestion(question, today) {
     text: `${label}${label.includes(formatDateJa(from)) ? "" : `（${formatDateJa(from)}${from === to ? "" : `〜${formatDateJa(to)}`}）`}の${who}${what}は、収録されている公式予定で${found.length}件です。`,
     details: [...found.slice(0, MAX_LINES).map(lineOf), ...(found.length > MAX_LINES ? [`ほか${found.length - MAX_LINES}件（カレンダーで見られます）`] : []), ...coverageNote, ...staleNote],
     evidence: [evidenceOf(snapshot)],
-    links: [calendarLink(found[0].date)],
+    links: [calendarLink(found[0].date, found)],
     range: { from, to, kind: question.kind, memberId: question.memberId },
     resultSet: makeResultSet("event", `${label}の${who}${what}`, eventItems(found), "asc"),
   };

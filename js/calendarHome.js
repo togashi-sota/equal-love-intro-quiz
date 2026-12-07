@@ -7,10 +7,10 @@
 // 同じデータは js/calendarData.js が1回だけ読む（2回目からは読み直さない）。
 //
 // 【誤解させない】データが分からないとき（初めて・読めない・オフラインで控えも無い）は1行を出さない（「予定なし」と言わない）。
-// 更新が止まっているとき（8日以上）は、カードの小さな字で「更新停止中」と出す。
+// 更新が止まっているとき（8日以上）は、カードの小さな字で「11/24時点」のように、いつの時点の予定かを出す（【v442 fix-home M5】前は「更新停止中」）。
 import { CALENDAR_STATE, getCalendarSnapshot, loadCalendarData, onCalendarDataChange } from "./calendarData.js";
 import { japanToday, withGeneratedEvents } from "./calendarModel.js";
-import { buildHomeDigest, homeTodayLine, isDigestUsable, kindLabel, shortDateJa } from "./calendarViews.js";
+import { buildHomeDigest, homeTodayLine, isDigestUsable, kindLabel, shortDateJa, staleScheduleText } from "./calendarViews.js";
 
 export const HOME_DIGEST_KEY = "equalLoveIntroQuiz.calendarHomeDigest.v1";
 export const HOME_DIGEST_REFRESH_MS = 6 * 60 * 60 * 1000;
@@ -22,6 +22,18 @@ let storage = null;
 let onOpen = null;
 let unsubscribe = null;
 let refreshTimer = null;
+let isHomeOnScreen = defaultHomeOnScreen;
+let pendingDigest = null;
+
+// ホームが今、画面に出ているか（出ている間は、1行を後から出し入れして下を押し下げない）
+function defaultHomeOnScreen() {
+  try {
+    if (globalThis.document?.visibilityState === "hidden") return false;
+    return Boolean(elements?.line?.closest?.(".screen")?.classList.contains("is-active"));
+  } catch {
+    return false;
+  }
+}
 
 function safeStorage() {
   try {
@@ -72,7 +84,7 @@ export function describeHomeCalendar(digest, now = new Date()) {
   const line = homeTodayLine(digest, { today, now });
   if (!line) return { visible: false, badge: "", sub: "週間・月間" };
   const stale = digest.state === CALENDAR_STATE.STALE;
-  const sub = stale ? "更新停止中" : line.todayCount > 0 ? `今日${line.todayCount}件` : `今週${line.weekCount}件`;
+  const sub = stale ? staleScheduleText(digest.fetchedAt).short : line.todayCount > 0 ? `今日${line.todayCount}件` : `今週${line.weekCount}件`;
   const badge = line.todayCount > 0 ? String(line.todayCount) : "";
   if (line.mode === "none") return { visible: true, mode: "none", tag: "今日", time: "", title: "今日の予定はありません", more: "週間を見る", badge, sub, date: today };
   const item = line.primary;
@@ -97,9 +109,18 @@ export function describeHomeCalendar(digest, now = new Date()) {
   return { visible: true, mode: "next", tag: `次 ${shortDateJa(item.date)}`, time, title: item.event.title, more: "", badge, sub, date: item.date, kind: kindLabel(item.kind) };
 }
 
-export function renderHomeCalendar(digest = readHomeDigest()) {
+// live：データを読み終えたときなど「画面を見ている途中」の描き直し。
+// 【2026-12-07 v442 fix-home M4】ホームが出ている間に1行が出る／消える（高さ約48px が変わる）ときは、その場では変えず、
+// 次にホームを開いたとき（ほかの画面から戻る・アプリを開き直す）に出す。押そうとしたイントロクイズなどの位置がずれないように。
+// カードの小さな字（「週間・月間」→「11/24時点」など）も同じときにそろえて変える（途中で字が変わらないように）
+export function renderHomeCalendar(digest = readHomeDigest(), { live = false } = {}) {
   if (!elements) return;
   const view = describeHomeCalendar(digest, nowProvider());
+  if (live && elements.line && view.visible === elements.line.hidden && isHomeOnScreen()) {
+    pendingDigest = digest;
+    return;
+  }
+  pendingDigest = null;
   const { line, tag, time, title, more, badge, sub } = elements;
   if (sub) sub.textContent = view.sub;
   if (badge) {
@@ -139,11 +160,13 @@ export function initHomeCalendar(homeElements, options = {}) {
   nowProvider = options.now ?? (() => new Date());
   storage = options.storage ?? null;
   onOpen = options.onOpen ?? null;
+  isHomeOnScreen = typeof options.isHomeOnScreen === "function" ? options.isHomeOnScreen : defaultHomeOnScreen;
+  pendingDigest = null;
   unsubscribe?.();
   // カレンダー・質問AI がデータを読んだら、控えを作り直して1行を描き直す（ホームのために通信を増やさない）
   unsubscribe = onCalendarDataChange((snapshot) => {
     const digest = updateHomeDigestFromSnapshot(snapshot);
-    if (digest) renderHomeCalendar(digest);
+    if (digest) renderHomeCalendar(digest, { live: true });
   });
   elements.line?.addEventListener("click", () => onOpen?.(elements.line.dataset.date || null));
   renderHomeCalendar();
@@ -151,7 +174,13 @@ export function initHomeCalendar(homeElements, options = {}) {
 }
 
 // 日付が変わったとき・ホームへ戻ったとき（main.js から）：描き直し、必要なら控えを作り直す
+// （待たせていた1行は、ここで出す。画面が切り替わる時なので、見ている途中のずれにならない）
 export function refreshHomeCalendar() {
-  renderHomeCalendar();
+  renderHomeCalendar(pendingDigest ?? readHomeDigest());
   scheduleIdleRefresh();
+}
+
+// テスト用：待たせている控えがあるか
+export function hasPendingHomeCalendarForTest() {
+  return pendingDigest !== null;
 }

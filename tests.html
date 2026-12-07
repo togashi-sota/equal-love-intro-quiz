@@ -214,6 +214,7 @@
     // 【2026-11-24新設】＝LOVEカレンダー（公式 SCHEDULE の自動取得・画面・質問AI）
     import { runCalendarTests } from "./tests/calendar.test.js";
     import { runHomeCalendarTests } from "./tests/homeCalendar.test.js";
+    import { runFixHomeV442Tests } from "./tests/fixHomeV442.test.js"; // 【v442 fix-home】初見レビューの H1・M1・M4・M5・L3・L7・H2・U-18
     // 【2026-12-03新設】聖地巡礼モード（データの検証・検索・距離・共有リンク・端末の記録・画面）
     import { runSeichiDataTests } from "./tests/seichiData.test.js";
     import { runSeichiModelTests } from "./tests/seichiModel.test.js";
@@ -636,6 +637,7 @@
     await runOfficialNewsTests();
     await runCalendarTests();
     await runHomeCalendarTests();
+    await runFixHomeV442Tests();
     await runCelebrationArchiveTests();
     runMemberAgeTests();
     await runQaNaturalTests();

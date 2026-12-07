@@ -165,7 +165,7 @@ function runHomeTests() {
   assertEqual([quiet.mode, quiet.tag.startsWith("次 12/10"), quiet.sub], ["next", true, "今週12件"], "今日の予定が無い日：次の予定（12/10）。カードは今週（月〜日）の数（重なりと中止は数えない）");
   assertEqual(describeHomeCalendar(null, NOW).visible, false, "データが分からないとき（控え無し）は1行を出さない（「予定なし」と言わない）");
   assertEqual(describeHomeCalendar(digest, new Date("2026-12-20T03:00:00Z")).visible, false, "控えが古くて期間が足りないときも出さない");
-  assertEqual(describeHomeCalendar({ ...digest, state: "stale" }, NOW).sub, "更新停止中", "更新が止まっているときはカードにそう出す");
+  assertEqual(describeHomeCalendar({ ...digest, state: "stale" }, NOW).sub, "12/7時点", "更新が止まっているときはカードに「いつの時点か」を出す（v442 fix-home M5。前は「更新停止中」）");
   const store = memoryStorage();
   assertEqual(updateHomeDigestFromSnapshot({ state: "error", events: [] }, { now: NOW, store }), null, "読めなかったときは控えを作らない（前の控えを消さない）");
   updateHomeDigestFromSnapshot(READY, { now: NOW, store });
@@ -187,8 +187,8 @@ function runNewsTests() {
   assertEqual(describeNewsHome({ state: "ready", items }, { now: NOW }), { sub: "ライブ情報あり", badge: "新着2" }, "最新情報：新着の数と、新しいライブの情報があること");
   assertEqual(describeNewsHome({ state: "ready", items }, { now: NOW, oshiIds: ["saito-kiara"] }).sub, "推しの話題1件", "最新情報：推しメンの話題を先に");
   assertEqual(describeNewsHome({ state: "ready", items: [...items, { publishedOn: TODAY, title: "x", memberIds: [], category: "other" }] }, { now: NOW }).sub, "今日の発表1件", "最新情報：今日の発表を一番先に");
-  assertEqual(describeNewsHome({ state: "stale", items }, { now: NOW }), { sub: "更新停止中", badge: "" }, "最新情報：止まっているときは新着と言わない");
-  assertEqual(describeNewsHome({ state: "error" }, { now: NOW }).sub, "公式サイトへ", "最新情報：読めないとき");
+  assertEqual(describeNewsHome({ state: "stale", items, fetchedAt: "2026-11-24T08:10:00.000Z" }, { now: NOW }), { sub: "11/24時点", badge: "" }, "最新情報：止まっているときは新着と言わず、いつの時点かを出す（v442 fix-home M5）");
+  assertEqual([describeNewsHome({ state: "error" }, { now: NOW }).sub, describeNewsHome({ state: "missing" }, { now: NOW }).sub], ["読み込めず", "まだ取得なし"], "最新情報：読めないとき・まだ取得していないとき（v442 fix-home H2）");
 }
 
 // ---- 6. 画像（ページの分け方・題名） ----
@@ -276,7 +276,7 @@ function runScreenTests() {
 function runQaTests() {
   setCalendarSnapshotForTest(READY);
   assertEqual([scheduleViewForRange({ from: TODAY, to: TODAY }), scheduleViewForRange({ from: "2026-12-07", to: "2026-12-13" }), scheduleViewForRange({ from: "2026-12-01", to: "2026-12-31" })], ["week", "week", "list"], "質問AI：1日・1週は週間、1か月は月間一覧で開く");
-  assertEqual(scheduleCalendarTarget({ date: TODAY, oshi: true, memberId: "noguchi-iori" }), { kind: "calendar", date: TODAY, view: "week", memberId: null, member: "oshi", category: null }, "質問AI：推しメンの予定は「推しメンだけ」で開く");
+  assertEqual(scheduleCalendarTarget({ date: TODAY, oshi: true, memberId: "noguchi-iori" }), { kind: "calendar", date: TODAY, view: "week", memberId: null, member: "oshi", category: null, filterKind: "all" }, "質問AI：推しメンの予定は「推しメンだけ」で開く");
   const ask = (text) => answerQuestion(text, { today: TODAY });
   const today = ask("今日のイコラブの予定は？");
   assertEqual([today.intent, today.status, today.links?.[0]?.target?.view], ["calendar", "answer", "week"], "質問AI：今日の予定 → 週間で開ける");

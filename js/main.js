@@ -354,7 +354,7 @@ import { YOUTUBE_DATA_STATE, loadYoutubeAppearanceData, onYoutubeAppearanceDataC
 import { initOfficialNewsScreen, openOfficialNews } from "./officialNewsScreen.js";
 import { OFFICIAL_NEWS_STATE, getOfficialNewsSnapshot, loadOfficialNewsData, onOfficialNewsDataChange } from "./officialNewsData.js";
 // 【2026-11-24新設】＝LOVEカレンダー
-import { initCalendarScreen, openCalendar } from "./calendarScreen.js";
+import { initCalendarScreen, openCalendar, renderCalendar } from "./calendarScreen.js";
 import { initHomeCalendar, refreshHomeCalendar } from "./calendarHome.js"; // 【2026-12-07 v442】ホームの今日の予定の1行
 import { describeNewsHome } from "./homeNewsSummary.js"; // 【2026-12-07 v442】ホームの「最新情報」の小さな1行
 import { setScheduleOshiProvider } from "./qaScheduleLink.js"; // 【2026-12-07 v442】質問AI の「推しメンの予定」
@@ -6178,7 +6178,17 @@ async function openSearchTarget(target) {
     } else if (target.kind === "calendar") {
       // 【2026-11-24追加】＝LOVEカレンダーのその日（質問AIの「カレンダーで見る」）
       // 【2026-12-07 v442】見え方（週間・月間一覧）と「推しメンだけ」も渡す（js/qaScheduleLink.js）
-      openCalendar({ date: target.date ?? null, view: target.view ?? null, member: target.member ?? null, memberId: target.memberId ?? null, category: target.category ?? null, returnScreen: searchScreen });
+      // 【2026-12-07 v442 fix-home H1】種類の絞り込みは filterKind（答えた予定が見える種類。js/qaScheduleLink.js）。
+      // 指定の無いリンク（日付だけ）は、前に開いたときの絞り込みを残さず「すべて」で開く（答えた予定が隠れないように）
+      openCalendar({
+        date: target.date ?? null,
+        view: target.view ?? null,
+        member: target.member ?? (target.memberId ? null : "all"),
+        memberId: target.memberId ?? null,
+        kind: target.filterKind ?? (target.category ? null : "all"),
+        category: target.category ?? null,
+        returnScreen: searchScreen,
+      });
     } else if (target.kind === "call") {
       // 【質問AI R24】ライブコールのその曲（コール表。この端末で使えなければ曲のページ）。［戻る］で元の画面へ
       openLiveCallFrom(searchScreen);
@@ -6625,6 +6635,8 @@ initCalendarScreen(
     onOpenTarget: (target) => openSearchTarget(target),
     // 【2026-12-07 v442】「推しメンの予定だけ」の絞り込み：最推し → 推しメンの順（プレイヤーごとの登録。js/oshiMembers.js）
     getOshiIds: currentOshiIds,
+    // 【v442 fix-home L3】推しメンが未登録のとき、絞り込みの下の「推しメンを登録」→ メンバー紹介（［戻る］でカレンダー）
+    onRegisterOshi: () => openMembersForOshiFromCalendar(),
   }
 );
 setScheduleOshiProvider(currentOshiIds);
@@ -6654,6 +6666,10 @@ initHomeCalendar(
 // アプリを開き直したとき（日付が変わっていることがある）に1行を描き直す
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") refreshHomeCalendar();
+});
+// 【2026-12-07 v442 fix-home M4】ホームへ戻ったときにも描き直す（ホームを見ている間に読み終えた1行は、ここで出す。js/calendarHome.js）
+onScreenChange((screenName) => {
+  if (screenName === "start") refreshHomeCalendar();
 });
 document.getElementById("calendar-back-button").addEventListener("click", () => {
   playSfx(SFX_EVENTS.UI_BACK);
@@ -6968,10 +6984,24 @@ renderHomeMembers(document.getElementById("home-member-grid"), MEMBERS, MEMBER_P
   window.scrollTo(0, 0);
 });
 
+// 【2026-12-07 v442 fix-home L3】カレンダーの「推しメンを登録」から開いたときは、［戻る］でカレンダーへ（登録した推しメンで絞れるように描き直す）
+let membersReturnScreen = "start";
+onScreenChange((screenName) => {
+  if (screenName === "start") membersReturnScreen = "start";
+});
+function openMembersForOshiFromCalendar() {
+  playClickSound();
+  renderMembersScreen(SONGS, MEMBERS, MEMBER_PROFILES);
+  membersReturnScreen = "calendar";
+  navigateWithScrollMemory("members");
+}
 membersBackButtonElement.addEventListener("click", () => {
   playSfx(SFX_EVENTS.UI_BACK);
-  navigateWithScrollMemory("start");
+  const back = membersReturnScreen;
+  membersReturnScreen = "start";
+  navigateWithScrollMemory(back);
   renderPlayerSummary(); // メンバー一覧で推し登録を変更した可能性があるので表示し直す
+  if (back === "calendar") renderCalendar({ keepScroll: true });
 });
 
 memberDetailBackButtonElement.addEventListener("click", () => {

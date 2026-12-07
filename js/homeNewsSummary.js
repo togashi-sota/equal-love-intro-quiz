@@ -3,6 +3,7 @@
 // 優先：今日の発表 → 推しメンの話題 → 新しいライブ → 新曲・発売 → 公式NEWS。数は「直近7日」（officialNewsScreen.js の isRecentNews）。
 // 公式の NEWS だけを数える（アプリのお知らせ＝ベルとは別のまま）。
 import { isRecentNews } from "./officialNewsScreen.js";
+import { staleScheduleText } from "./calendarViews.js";
 
 function japanToday(now) {
   return new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -13,8 +14,12 @@ const RELEASE_TITLE = /シングル|アルバム|新曲|リリース|発売|配�
 // state：officialNewsData の状態（ready・stale・loading・idle・missing・error・invalid）
 export function describeNewsHome(snapshot, { now = new Date(), oshiIds = [] } = {}) {
   const state = snapshot?.state;
-  if (state === "stale") return { sub: "更新停止中", badge: "" };
-  if (state !== "ready") return { sub: state === "loading" || state === "idle" || !state ? "公式NEWS" : "公式サイトへ", badge: "" };
+  // 【v442 fix-home M5】止まっているときは「11/24時点」（いつの時点の情報か。カレンダーのカードと同じ言い方。前は「更新停止中」）
+  if (state === "stale") return { sub: staleScheduleText(snapshot.fetchedAt).short, badge: "" };
+  // 【v442 fix-home H2】読めない・まだ取得していないときは、そう書く（前は「公式サイトへ」。押すとアプリの中の画面が開くので食い違っていた。
+  // 開いた画面に「公式サイトの NEWS を開く」がある）
+  if (state === "missing") return { sub: "まだ取得なし", badge: "" };
+  if (state !== "ready") return { sub: state === "loading" || state === "idle" || !state ? "公式NEWS" : "読み込めず", badge: "" };
   const recent = (snapshot.items ?? []).filter((item) => isRecentNews(item, now));
   const badge = recent.length ? `新着${recent.length}` : "";
   const today = japanToday(now);

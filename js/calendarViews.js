@@ -362,3 +362,35 @@ export function homeTodayLine(digest, { today, now = new Date() } = {}) {
   if (upcoming.length) return { mode: "next", primary: upcoming[0], more: 0, todayCount: 0, weekCount };
   return { mode: "none", primary: null, more: 0, todayCount: 0, weekCount };
 }
+
+// ---- 【2026-12-07 v442 fix-home M5】予定のデータが古いときの言い方（ホーム・カレンダー・質問AI・画像で同じ言葉） ----
+// 前は「更新停止中」（ホーム）・「毎日の自動取得のデータがまだ無いため…」（カレンダー）・「自動の更新が止まっているため…」（質問AI）と
+// ばらばらで、「更新停止中」は「アプリが壊れている？」と読めた。いつの時点の予定かを言う形にそろえる。
+// fetchedAt：公式サイトから取得した日時（ISO）。日本時間の月日で言う
+export function scheduleAsOfDate(fetchedAt) {
+  const time = Date.parse(fetchedAt ?? "");
+  if (!Number.isFinite(time)) return null;
+  const date = new Date(time + 9 * 60 * 60 * 1000);
+  return { month: date.getUTCMonth() + 1, day: date.getUTCDate() };
+}
+
+export function staleScheduleText(fetchedAt) {
+  const asOf = scheduleAsOfDate(fetchedAt);
+  return {
+    // ホームのカードの小さな字（6文字ほど）
+    short: asOf ? `${asOf.month}/${asOf.day}時点` : "公式で確認",
+    // カレンダーの黄色の注意・質問AI の注意・画像の注記
+    long: `${asOf ? `${asOf.month}月${asOf.day}日時点の予定です。` : "いつの時点の予定か分かりません。"}その後に発表された予定は入っていないことがあります。最新は公式サイトで確かめてください。`,
+  };
+}
+
+// 【v442 fix-home M5】期間（週・月）に予定が無いとき、その後で一番近い予定（絞り込みに合うもの・中止を除く）。無ければ null
+export function nextAgendaItemAfter(events, { after, filter = {}, today, now = new Date(), limitDays = 400 } = {}) {
+  if (!after) return null;
+  const days = buildAgenda(events, { from: addDays(after, 1), to: addDays(after, limitDays), filter, today, now });
+  for (const day of days) {
+    const item = day.items.find((entry) => entry.event.status !== EVENT_STATUS.CANCELLED);
+    if (item) return item;
+  }
+  return null;
+}

@@ -33,10 +33,12 @@ import {
   matchesViewFilter,
   memberChips,
   monthRangeOf,
+  nextAgendaItemAfter,
   phaseLabel,
   shiftMonth,
   shiftWeek,
   shortDateJa,
+  staleScheduleText,
   weekLabel,
   weekRange,
 } from "./calendarViews.js";
@@ -111,8 +113,8 @@ function renderStatus(snapshot) {
     const updated = formatUpdated(snapshot.fetchedAt);
     lines.push([`公式サイトから取得：${updated ?? "不明"}`, false]);
     // 【2026-12-07 v442・ux-review3 U-07】黄色い注意は1つにまとめる（収録済みの分だけのときに「更新が止まっています」を重ねない）
-    if (snapshot.source === "seed") lines.push(["毎日の自動取得のデータがまだ無いため、収録済みの分を出しています。新しく発表された予定は、公式サイトで確かめてください。", true]);
-    else if (snapshot.state === CALENDAR_STATE.STALE) lines.push(["自動の更新が止まっています。新しく発表された予定が入っていないことがあります。公式サイトで確かめてください。", true]);
+    // 【v442 fix-home M5】収録済みの分だけ（seed）・更新が止まっている、どちらも「○月○日時点の予定です。…」の1つの言い方（ホーム・質問AI と同じ）
+    if (snapshot.source === "seed" || snapshot.state === CALENDAR_STATE.STALE) lines.push([staleScheduleText(snapshot.fetchedAt).long, true]);
     else if (snapshot.lastAttempt && snapshot.lastAttempt.ok === false) lines.push(["最新情報を取得できませんでした。上の日時の時点の情報です。", true]);
   } else {
     lines.push(["予定のデータを読み込めませんでした（通信できない・オフラインなど）。予定が無いという意味ではありません。公式サイトの SCHEDULE を見てください。", true]);
@@ -234,6 +236,10 @@ function renderFilters() {
   const row = el("div", "cal-filter-row");
   row.append(kindSelect, memberSelect);
   box.appendChild(row);
+  // 【2026-12-07 v442 fix-home L3】推しメンが未登録だと「推しメンだけ」が選べない。そのことと登録の入口を小さく出す（押すとメンバー紹介）
+  if (!oshi.length && typeof options.onRegisterOshi === "function") {
+    box.appendChild(button("cal-oshi-hint", "推しメンを登録すると「推しメンだけ」で絞れます ›", () => options.onRegisterOshi()));
+  }
   if (isFilterActive(state)) {
     const active = el("div", "cal-filter-active");
     const parts = [];
@@ -348,6 +354,27 @@ function renderAgenda(view, { includeEmpty }) {
   }
   if (!days.length) {
     section.appendChild(el("p", "cal-empty", isFilterActive(state) ? "この条件に合う予定は、収録されている公式の予定にはありません。" : "この期間に収録されている公式の予定はありません。"));
+  }
+  // 【2026-12-07 v442 fix-home M5】この期間が0件なら、その後で一番近い予定へ1回で行ける案内（同じ絞り込みのまま）
+  if (count === 0) {
+    const next = nextAgendaItemAfter(view.events, { after: to, filter: currentFilter(), today: todayText, now: nowProvider() });
+    if (next) {
+      const jump = button("cal-next-jump", null, () => {
+        state.anchor = next.date;
+        state.selectedDate = next.date;
+        state.expanded.clear();
+        render();
+        const target = elements.container.querySelector(`.cal-agenda-day[data-date="${next.date}"]`);
+        if (target && typeof target.scrollIntoView === "function") target.scrollIntoView({ block: "start" });
+      });
+      jump.appendChild(el("span", "cal-next-jump-tag", "次の予定"));
+      jump.appendChild(el("span", "cal-next-jump-date", shortDateJa(next.date)));
+      jump.appendChild(el("span", "cal-next-jump-title", next.event.title));
+      jump.appendChild(el("span", "cal-next-jump-chevron", "›"));
+      jump.lastChild.setAttribute("aria-hidden", "true");
+      jump.setAttribute("aria-label", `次の予定：${shortDateJa(next.date)} ${next.event.title}。その${state.view === "week" ? "週" : "月"}を開く`);
+      section.appendChild(jump);
+    }
   }
   for (const day of days) {
     const block = el("section", "cal-agenda-day");
@@ -634,13 +661,32 @@ export function openCalendar({ date = null, view = null, memberId = null, catego
   scrollToTodayIfNeeded();
 }
 
-// 週間で今日が下の方（金・土・日）にあるとき、今日の見出しまで動かす（見出しは上の帯の下に来るように scroll-margin で）
+// 週間で今日の行が画面の下に隠れているとき、少しだけ動かして今日の行を見せる。
+// 【2026-12-07 v442 fix-home M1】操作の部分（見え方の切り替え・週の見出しと ‹ ›・絞り込み）は画面の外に出さない。
+// - 今日の行がすでに見えていれば動かさない（SE・横向きで、月曜の今日なのに操作が上に消えていた）
+// - 動かすのは「今日の行の下端が画面の下に来る」だけの量。見え方の切り替えが上の［戻る］に隠れるほどなら動かさない
+//   （上の取得日時・黄色の注意だけが上に流れる）
+export const TODAY_ROW_MIN = 56; // 今日の見出しの行（日付・今日の印）の高さの目安
+export const FLOATING_BACK = 72; // 上に浮かぶ［戻る］の高さ（css/calendar.css の scroll-margin-top と同じ）
+export function todayScrollDelta({ todayTop, viewportHeight, controlsTop }) {
+  if (!Number.isFinite(todayTop) || !Number.isFinite(viewportHeight)) return 0;
+  const needed = Math.ceil(todayTop + TODAY_ROW_MIN + 8 - viewportHeight);
+  if (needed <= 0) return 0;
+  const room = Number.isFinite(controlsTop) ? Math.floor(controlsTop - FLOATING_BACK) : 0;
+  return needed <= room ? needed : 0;
+}
+
 function scrollToTodayIfNeeded() {
   if (state.view !== "week") return;
   const node = elements?.container?.querySelector(".cal-agenda-day.is-today");
   if (!node || typeof node.getBoundingClientRect !== "function") return;
-  const top = node.getBoundingClientRect().top;
-  if (top > (window.innerHeight || 800) * 0.75) node.scrollIntoView({ block: "start" });
+  const controls = elements.container.querySelector(".cal-views");
+  const delta = todayScrollDelta({
+    todayTop: node.getBoundingClientRect().top,
+    viewportHeight: window.innerHeight || 800,
+    controlsTop: controls?.getBoundingClientRect?.().top,
+  });
+  if (delta > 0) window.scrollTo(0, (window.scrollY || 0) + delta);
 }
 
 export function initCalendarScreen(screenElements, screenOptions = {}) {
