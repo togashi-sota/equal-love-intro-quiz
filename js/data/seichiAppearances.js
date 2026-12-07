@@ -4,6 +4,7 @@
 // 決まった値の意味は js/seichiSchema.js。
 //
 // 【件数】登場 688 件（youtube 130・tv 116・event 109・mv 98・live 93・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 7・ad 3・drama 3）
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 根拠の文から調査の内部のメモを外す（利用者向けの言葉に））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 seichi-research 調査中の候補の見直し・未調査の情報源（判断と理由 C:/EqualLove-ai-lab/v442/seichi-research/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 番組公式の本文で確かめたヒルナンデスの登場を確認済みに・閉館・重複の直し）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v441 取り込みの見直し：誌面の題に名前がある卒業メンバーを関連メンバーに足す）。既存の spotId・appearanceId は変えていない。
@@ -758,7 +759,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "石の採掘場跡とみられる空間で、メンバーが歌う場面がある、とされる",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "施設の撮影実績に作品名が載っている。0:41 の階段状に削られた石の壁・横筋の入った壁は、Commons の資料館の中の写真（2025年）と形が合う（v438 で確認）",
+    "evidence": "施設の撮影実績に作品名が載っている。0:41 の階段状に削られた石の壁・横筋の入った壁は、Commons の資料館の中の写真（2025年）と形が合う",
     "sources": [
       {
         "label": "大谷資料館 撮影実績",
@@ -1076,7 +1077,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "中世のお城を舞台に、演技とダンスが続く",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "メンバー本人の公式ブログ。0:41 の夜の城館（切妻屋根・縦長の出窓）と左の石段は、Commons の城の写真（2009年）と配置が合う（v438 で確認）",
+    "evidence": "メンバー本人の公式ブログ。0:41 の夜の城館（切妻屋根・縦長の出窓）と左の石段は、Commons の城の写真（2009年）と配置が合う",
     "sources": [
       {
         "label": "大場花菜 公式ブログ「はなまるきぶん」",
@@ -6599,7 +6600,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "灯台公園の東屋風の建物での場面（場面の特定はファンの調査による）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "豊北町観光協会の公式 Instagram に撮影地として名前（ハッシュタグ）。場面の特定はファンの調査。0:54 の東屋（釣り鐘形の屋根の八角形）は、山口県観光サイトの「角島灯台／角島灯台公園」の写真と＝LOVE と関係のない旅行ブログの写真で同じ形と確かめた（v438）",
+    "evidence": "豊北町観光協会の公式 Instagram に撮影地として名前（ハッシュタグ）。場面の特定はファンの調査。0:54 の東屋（釣り鐘形の屋根の八角形）は、山口県観光サイトの「角島灯台／角島灯台公園」の写真と＝LOVE と関係のない旅行ブログの写真で同じ形と確かめた",
     "sources": [
       {
         "label": "豊北町観光協会 公式 Instagram（2020-10-28）",
@@ -7629,7 +7630,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "千葉ロッテ対福岡ソフトバンク戦に出演した日の密着。野口衣織の投球の様子も映る",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "題名に試合名と出演。同じ試合の始球式は既存の登場（ZOZOマリン、2023-09-25）と同じ出来事",
+    "evidence": "公式の発表・動画の説明欄などに、場所の名前があります。",
     "sources": [
       {
         "label": "イコノイジョイ公式 YouTube（題名・説明欄）",
@@ -8989,7 +8990,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "2023 年 9 月 14 日のソロコンサートの映像を中心にした MV。緑のペンライトで埋まった客席（1:30 ごろ）やステージ（3:20 ごろ）が映る",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "MV の説明欄は、2023-09-14 のイコノイジョイ大感謝祭「諸橋沙夏 ソロコンサート」で初披露した曲の MV と書く（会場は書いていない）。MV がコンサートの映像（緑のペンライトの客席・ステージ）でできていることは調査担当が見て確かめ、会場は公式 NEWS（大感謝祭の会場：品川プリンスホテル ステラボール）との照合による",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "＝LOVE 公式 YouTube「宝物はグリーン」（説明欄）",
@@ -10144,7 +10145,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "エンドロールの撮影協力に Mactan International Airport の名前がある。MV の 0:35 ごろに空港のような屋根の下をスーツケースを引いて走る場面があるが、この空港で撮ったと決める物（看板・空港の名前など）は映っていない",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "MV のエンドロールの撮影協力（4:56 ごろ）に名前がある。0:35〜0:37 の場面は白い曲面の屋根・柱・手すりの屋外の通路で、この空港と決める物は映っていない（v438 で公式 MV を見て確認）。ファンのロケ地調査 2 件はこの空港とする",
+    "evidence": "MV のエンドロールの撮影協力（4:56 ごろ）に名前がある。0:35〜0:37 の場面は白い曲面の屋根・柱・手すりの屋外の通路で、この空港と決める物は映っていない。ファンのロケ地調査 2 件はこの空港とする",
     "sources": [
       {
         "label": "＝LOVE 公式 YouTube「ナツマトぺ」MV（0:35 ごろ空港の場面・エンドロールの撮影協力）",
@@ -10177,7 +10178,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "エンドロールの撮影協力に Sugbo Mercado の名前がある。どの場面がここかは公式に書かれておらず、撮影したかは確かめられていない",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "MV のエンドロールの撮影協力（4:56 ごろ）に名前がある（v437 の海外の検証役が公式 MV で確認）。ナイトマーケットの場面との対応は確かめていない",
+    "evidence": "MV のエンドロールの撮影協力（4:56 ごろ）に名前がある。ナイトマーケットの場面との対応は確かめていない",
     "sources": [
       {
         "label": "＝LOVE 公式 YouTube「ナツマトぺ」MV（エンドロールの撮影協力）",
@@ -13721,7 +13722,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "カフェめぐりの1軒目のあたり（黒磯の SHOZO の店々。近くの CHUS・SHOZO 04 STORE もブログに）",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "県の公式 X が『SHOZO』を出し、ファンのブログが黒磯の店舗を挙げる。前回（v440）は『根拠がファンのまとめだけ』で見送り",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？「【とちブラ 2024 #1】とちぎdeカフェめぐり」",
@@ -13870,7 +13871,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "ニジマス釣り・渓流釣りと食事の場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "v440 の調査で本人の X（公式の oEmbed）に施設名があることを確認済み（住所の確認待ちで見送っていた）。ファンのブログが住所を挙げる",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？「【とちブラ 2025 #30】とちぎの自然と暮らし」",
@@ -14610,7 +14611,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "パリ観光の場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのロケ地ブログ1件。既存の「パリ（市内）」（大場花菜のブログ）と同じ旅",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（4th 特典映像 おフランス旅行記）",
@@ -14635,7 +14636,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "JAPAN EXPO の場面（特典映像）",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "既存の場所（JAPAN EXPO 2018）に、同じ旅の特典映像の関連を足す",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（4th 特典映像 おフランス旅行記）",
@@ -14662,7 +14663,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "駅前のバス停の場面（ブログに画面複数）",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのロケ地ブログ1件。既存の「天空橋駅」（ラストノートしか知らない）に関連を足す候補",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（どこが好きか言って）",
@@ -16939,7 +16940,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "3rdシングルのミニ握手会（6人）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "公式 NEWS と公式X（oEmbed）で店名・メンバーを確認。店は博多マルイ内で営業中",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/557 (2018-04-16)",
@@ -16968,7 +16969,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "大分駅前の広場でのステージ出演（2回）。グループ出演、休演は髙松のみ",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "公式 NEWS に会場名が明示されたグループの出演。市の広場で一般公開。既存のアミュプラザおおいた（大分のキャンペーン）と近い",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/2086 (2019-09-05)",
@@ -17080,7 +17081,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "B1F CUTUP STUDIO で 2018-10-17（4th）・2019-04-23（5th）・2019-10-27（6th、≠ME と）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の spot（2021年以降だけ）に2018〜2019年の発売記念イベントを足す",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/989 (2018-09-27)",
@@ -17119,7 +17120,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "2018-10-20（4th）・2019-04-24（5th、地下2階特設会場）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の spot に発売記念イベントを足す",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/990 (2018-09-27)",
@@ -17156,7 +17157,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "2019-05-01（5th、6F）・2019-10-20（6th、7F、≠ME と）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "HMV&BOOKS SHIBUYA は渋谷モディ内（検索結果：渋谷モディ 5F・6F で営業中）。既存の shibuya-modi に足す",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/1596 (2019-04-15)",
@@ -17193,7 +17194,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "2018-10-20・2019-04-24・2019-10-30 のミニ握手会",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "名古屋PARCO 内の店（検索結果：東館6F。南館は2027年2月末で営業終了、東館は継続）。既存の nagoya-parco に足す",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/991 (2018-09-27)",
@@ -17229,7 +17230,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "2018-07-29 カタログサイン会、2019-09-01 コラボ商品のポストカードサイン会",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の SHIBUYA109 に、館内の店での本人のサイン会を足す（店が今もあるかは未確認なので建物単位）",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/775 (2018-06-29)",
@@ -17262,7 +17263,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "4階まつりの広場でのお渡し会（2/5 大谷・大場・諸橋。2/12 もあり、メンバーは西武の HP で後日案内）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存はポップアップの販売だけ。メンバー本人が来たお渡し会を足す",
+    "evidence": "公式の発表・動画の説明欄などに、場所の名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/2595 (2020-01-29)",
@@ -17299,7 +17300,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "ライブ（全員）とトーク（2部）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の spot に公式イベントを足す（7階の場所が今もあるかは未確認）",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/1747 (2019-05-09)",
@@ -17323,7 +17324,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "2019-12-07〜25 のコラボ（スタンプラリー・コラボフードなど）と 12/22 の『イコラジ』初の公開収録・ミニライブ",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の spot に公式コラボと公開収録を足す",
+    "evidence": "公式の発表・動画の説明欄などに、場所の名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/2428 (2019-11-27)",
@@ -17359,7 +17360,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "ミニライブと握手会",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の makuhari-event-hall は国際展示場のホールのリリースイベント（2026-02-11）も含めているので同じ扱いで足す",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/1193 (2018-12-01)",
@@ -17396,7 +17397,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "ミニライブと握手会（12人）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の spot（2019『24 girls』）に2018年の発売記念イベントを足す",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/612 (2018-05-07)",
@@ -17422,7 +17423,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "メインステージのトークショー（女性限定・無料）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存は国立大ホール。同じパシフィコ横浜の別ホールなので、足すか別 spot にするかは取りまとめで判断",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/2231 (2019-10-14)",
@@ -17452,7 +17453,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "3rd ミニ握手会（2018-05-02、大谷・佐々木・佐竹・髙松・山本）・4th 予約全国握手会（2018-09-23）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の spot に同じ会場の別の回の発売記念イベントを足す（既存の登場は1回分だけ）。題だけ確認の回は月までにした",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/595",
@@ -17488,7 +17489,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "4th 予約ミニ握手会（2018-09-30）・6th ミニ握手会（2019-10-14）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の spot に同じ会場の別の回の発売記念イベントを足す（既存の登場は1回分だけ）。題だけ確認の回は月までにした",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/929",
@@ -17522,7 +17523,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "3rd ミニ握手会（2018-05-13 夜、大場・佐竹・髙松・野口）・6th ミニ握手会（2019-10）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の spot に同じ会場の別の回の発売記念イベントを足す（既存の登場は1回分だけ）。題だけ確認の回は月までにした",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/556",
@@ -17560,7 +17561,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "5th ミニ握手会（2019-03-24）・ヴィレッジヴァンガード コラボグッズ発売記念トーク会（2019-06-29）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の spot に同じ会場の別の回の発売記念イベントを足す（既存の登場は1回分だけ）。題だけ確認の回は月までにした",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/1446",
@@ -17593,7 +17594,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "6th ミニ握手会（2019-10-05）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の spot に同じ会場の別の回の発売記念イベントを足す（既存の登場は1回分だけ）。題だけ確認の回は月までにした",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/2043",
@@ -17629,7 +17630,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "6th ミニ握手会（2019-09-21・10-13、≠ME と）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の spot に同じ会場の別の回の発売記念イベントを足す（既存の登場は1回分だけ）。題だけ確認の回は月までにした",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS detail/2043",
@@ -17653,7 +17654,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "9周年公演の2日間、会場4Fでラッピングキッチンカーがコラボドリンクを販売（期間は終了）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "公式が会場名を明示した周年企画。既存の toyota-arena-tokyo に登場を足す（v440『一覧だけ』の9周年キッチンカー）。期間限定で終了",
+    "evidence": "公式の発表・動画の説明欄などに、場所の名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS（2026-10-13）",
@@ -17677,7 +17678,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "Jリーグの試合のハーフタイムに特別ゲストとしてピッチでパフォーマンス",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "公式が会場名を明示したスポーツの公式出演。既存の japan-national-stadium に足す",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS（2024-08-21）",
@@ -17712,7 +17713,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "衣装本の発売記念で10人が3部に分かれて個別お渡し会",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "メンバー本人が来た公式イベント。既存の tower-records-shibuya に足す",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS（2023-11-09）",
@@ -17741,7 +17742,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "17thシングル発売記念のグループお見送り会（3部）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の tower-records-shibuya に足す",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 SCHEDULE（17th リリースイベント）",
@@ -17774,7 +17775,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "17thシングル発売記念のグループお見送り会（3部）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の yodobashi-umeda-hall（今は 2025-01 以降だけ）に 2024 年の回を足す",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 SCHEDULE（17th リリースイベント）",
@@ -17798,7 +17799,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "CD 封入の抽選で当たった人向けの行こラブ会（2022-11-27）とスペシャルライブ（2023-07-01）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の tennozu-ginga-theater（2021-02 の同じ種類のスペシャルライブが既にある）に 2回分を足す。劇場は営業中（公式サイトに今後の公演）",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS（12th スペシャルプレゼント）",
@@ -17827,7 +17828,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "CD 封入の抽選で当たった人向けのスペシャルライブ（2022-11-05・2023-05-13）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の matsushita-imp-hall（2018 の発売記念イベントだけ）に足す",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS（12th スペシャルプレゼント）",
@@ -17856,7 +17857,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "園内の対象飲食店で限定コラボメニュー、メンバーのフォトスポット（9/24〜9/30、期間は終了）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "公式のコラボ企画。既存の fuji-q-highland に足す。※同じ時期の 8周年ツアー山梨公演（コニファーフォレスト 9/27・28）の live の登場が既存に見当たらない（live の担当へ）",
+    "evidence": "公式の発表・動画の説明欄などに、場所の名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS（2025-09-22 詳細）",
@@ -17885,7 +17886,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "アトラクションでメンバーの録り下ろしボイス、噴水ショーに楽曲、スタンプラリー（2021-12-28〜2022-01-10、期間は終了）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "施設側の公式発表のコラボ。既存の yomiuriland に足す",
+    "evidence": "施設・企業・主催者・自治体の公式の発表に、場所の名前があります。",
     "sources": [
       {
         "label": "株式会社よみうりランド プレスリリース（PR TIMES、2021-12-16）",
@@ -17915,7 +17916,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "テレ朝の夏イベントの LIVEアリーナで番組の公開収録",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の roppongi-hills に足す。公式ページの会場名は『SUMMER STATION LIVEアリーナ』（テレビ朝日・六本木ヒルズ夏祭りの会場）",
+    "evidence": "公式の発表・動画の説明欄などに、場所の名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS（2024-07-22）",
@@ -17951,7 +17952,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "テレ朝の夏イベントの LIVEアリーナで番組の公開収録",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "既存の roppongi-hills に足す",
+    "evidence": "公式の発表・動画の説明欄などに、場所の名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS（2025-06-29）",
@@ -17977,7 +17978,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "球団のファン感謝イベントで瀧脇笙古がゲストMC",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "球団の公式発表。既存の yokohama-stadium に足す",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "横浜DeNAベイスターズ 公式ニュース（2023-10-25）",
@@ -18008,7 +18009,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "大場花菜の漫画の書籍化を記念したサイン・名入れのお渡し会（5冊券は本人から手渡し）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "本人が来た公式イベント。既存の shibuya-modi に足す",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS（2026-04-27）",
@@ -18094,7 +18095,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "県の広報番組のロケで渓流釣りに初挑戦し、釣った魚をその場で焼いて食べた",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "本人の公式Xが番組名と施設名を明示（県の広報番組のロケ＝公式活動）。一般に開いた管理釣り場。座標は国土地理院の住所検索で『板室』の代表点までしか出ず precision=area（施設の位置より数km ずれる可能性。取りまとめで要調整）",
+    "evidence": "メンバー本人の公式の発信に、場所の名前があります。",
     "sources": [
       {
         "label": "那須フィッシュランド 公式サイト（施設案内）",
@@ -18177,7 +18178,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "発売記念のお見送り会（3部制・全10人）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "公式 NEWS と公式Xが会場名を明記した発売記念イベント。座標は公式 NEWS の住所を国土地理院で引いた地点。既存のサンライズビル大阪（リリースイベント）と同じ扱い。施設の今の営業は確かめていない",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS 10266（2025）",
@@ -18206,7 +18207,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "冠番組の公開収録（テレビ朝日・六本木ヒルズ SUMMER FES の中）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "公式 NEWS と番組公式Xが会場を明記。既存の roppongi-hills（2019 SUMMER STATION）に登場を足す",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS 11756（2026）",

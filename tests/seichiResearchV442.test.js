@@ -102,6 +102,9 @@ function runImportedDataTests() {
   // 番組公式で確かめたヒルナンデスの登場は確認済み
   const hirunan = SEICHI_APPEARANCES.filter((item) => item.title.includes("ヒルナンデス"));
   assertEqual(hirunan.filter((item) => item.status !== "confirmed").map((item) => item.appearanceId), ["asahiro-nou--v442-r87-0044"], "ヒルナンデスの登場は番組公式の本文で確かめて確認済み（あさひ楼だけはまとめサイトの推定）");
+  // 画面に出る根拠の文に、調査の内部のメモ（版・取りまとめ・既存の spot・調査の ID）が無い
+  const INTERNAL = /v4\d\d|取りまとめ|既存の spot|担当へ|fr[12]-\d|track_|articles\.js|oEmbed/;
+  assertEqual([...SEICHI_SPOTS.map((spot) => [spot.spotId, spot.evidence]), ...SEICHI_APPEARANCES.map((item) => [item.appearanceId, item.evidence])].filter(([, text]) => INTERNAL.test(text ?? "")).map(([id]) => id), [], "根拠の文に調査の内部のメモが無い");
   // 海外の場所の項目
   const buc = spotOf("buc-ees-texas-city");
   assertEqual([buc?.country, buc?.prefecture, buc?.placeLevel], ["US", null, "facility"], "海外の場所は国の項目で持つ");

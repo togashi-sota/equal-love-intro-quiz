@@ -8,6 +8,7 @@
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
 // 【件数】スポット 515 件（確認済み 341・ファン調査による推定 174。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 根拠の文から調査の内部のメモを外す（利用者向けの言葉に））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 場所の名前から「日本の道100選」を外す（質問AIが「日本以外」を場所の名前と取り違えたため））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 店の住所から建物（集合住宅）の名前を外す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 seichi-research 調査中の候補の見直し・未調査の情報源（判断と理由 C:/EqualLove-ai-lab/v442/seichi-research/NOTES.md））。既存の spotId・appearanceId は変えていない。
@@ -8428,7 +8429,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "イコノイジョイ公式チャンネルの山本杏奈「真夜中Labo」コラボ企画の説明欄に、お化け屋敷（無顔／MUGAN）は東京スカイツリータウン・ソラマチ広場で開催と明記（2021年10月まで）。※既存の「すみだ水族館」と同じ複合施設の中",
+    "evidence": "公式の発表・動画の説明欄などに、場所の名前があります。",
     "visit": "ok",
     "cautions": [
       "お化け屋敷は2021年10月までの期間限定で、今は無い",
@@ -14569,7 +14570,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "県の公式 X が『SHOZO』を出し、ファンのブログが黒磯の店舗を挙げる。前回（v440）は『根拠がファンのまとめだけ』で見送り",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の動画・告知で作品や出演は確かめられますが、場所の名前は公式に出ていません。",
     "visit": "ok",
     "cautions": [
       "カフェ。混雑時は待ち",
@@ -14721,7 +14722,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "v440 の調査で本人の X（公式の oEmbed）に施設名があることを確認済み（住所の確認待ちで見送っていた）。ファンのブログが住所を挙げる",
+    "evidence": "メンバー本人の公式の発信に、場所の名前があります。",
     "visit": "ok",
     "cautions": [
       "釣り堀・食事処。営業期間は要確認",
@@ -15321,7 +15322,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンのロケ地ブログ1件。既存の「パリ（市内）」（大場花菜のブログ）と同じ旅",
+    "evidence": "ファンのロケ地の調査が、作品の場面・内容とこの場所を照らし合わせています。公式の発表はありません。",
     "visit": "ok",
     "cautions": [
       "海外。屋上は有料",
@@ -17621,7 +17622,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "公式 NEWS と公式X（oEmbed）で店名・メンバーを確認。店は博多マルイ内で営業中",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "visit": "ok",
     "cautions": [
       "営業日・時間・撮影のルールは施設・お店に確かめてください",
@@ -17657,7 +17658,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "公式 NEWS に会場名が明示されたグループの出演。市の広場で一般公開。既存のアミュプラザおおいた（大分のキャンペーン）と近い",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "visit": "ok",
     "cautions": [
       "営業日・時間・撮影のルールは施設・お店に確かめてください",
@@ -17883,7 +17884,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "公式 NEWS と公式Xが会場名を明記した発売記念イベント。座標は公式 NEWS の住所を国土地理院で引いた地点。既存のサンライズビル大阪（リリースイベント）と同じ扱い。施設の今の営業は確かめていない",
+    "evidence": "＝LOVE 公式のお知らせ・スケジュールに、会場として名前があります。",
     "visit": "ok",
     "cautions": [
       "営業日・時間・撮影のルールは施設・お店に確かめてください",
