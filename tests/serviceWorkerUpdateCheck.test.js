@@ -474,7 +474,7 @@ export async function runServiceWorkerUpdateCheckTests() {
         activate.includes("event.waitUntil(waitAtMost(Promise.all([cleaning, claiming]), ACTIVATE_WAIT_LIMIT_MS));"),
         activate.includes("deleteOldAppCaches()"),
         activate.includes("self.clients.claim()"),
-        /function isOldAppCacheName\(key\) \{\s*return key !== CACHE_NAME && key !== YOUTUBE_DATA_CACHE_NAME && key !== OFFICIAL_NEWS_DATA_CACHE_NAME( && key !== SEICHI_PHOTO_CACHE_NAME && key !== FONT_CACHE_NAME)?;/.test(sw), // 【v438 統合】性能の担当の写真・文字の形の箱も残す
+        /function isOldAppCacheName\(key\) \{\s*return key !== CACHE_NAME && key !== YOUTUBE_DATA_CACHE_NAME && key !== OFFICIAL_NEWS_DATA_CACHE_NAME( && key !== SEICHI_PHOTO_CACHE_NAME && key !== FONT_CACHE_NAME( && key !== FIREBASE_SDK_CACHE_NAME)?)?;/.test(sw), // 【v438 統合】性能の担当の写真・文字の形の箱も残す
       ],
       [true, true, true, true, true],
       "SWU-17: 片付け（この版・YouTube・最新情報の箱は残す。今までと同じ）と claim は続けるが、有効にするのは最長3秒しか待たない"

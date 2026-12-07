@@ -661,9 +661,11 @@ self.addEventListener("install", (event) => {
     // 初めて開いたとき：ページがいま読んだ約 400 ファイルを、もう一度まるごと取り直していた → 確かめるだけになる。
     // 新しい版に更新するとき：変わっていないファイルは取り直さない（ブラウザの HTTP キャッシュに残っていれば）。
     // 測った数は v438 の性能の記録（perf/NOTES.md）
-    caches.open(CACHE_NAME).then((cache) =>
-      cache.addAll(APP_SHELL_FILES.map((url) => new Request(url, { cache: "no-cache" })))
-    )
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL_FILES.map((url) => new Request(url, { cache: "no-cache" }))))
+      // 【v443 photo-tech】Firebase の部品も入れておく（初めて開いたあとすぐ電波が無くなっても動くように）。
+      // 入れられなくても（電波が悪い等）この版の入れ替えは止めない（使ったときに firebaseSdkCacheFirst が入れる）
+      .then(() => precacheFirebaseSdk())
   );
 });
 
@@ -690,7 +692,7 @@ self.addEventListener("install", (event) => {
 const ACTIVATE_WAIT_LIMIT_MS = 3000;
 
 function isOldAppCacheName(key) {
-  return key !== CACHE_NAME && key !== YOUTUBE_DATA_CACHE_NAME && key !== OFFICIAL_NEWS_DATA_CACHE_NAME && key !== SEICHI_PHOTO_CACHE_NAME && key !== FONT_CACHE_NAME;
+  return key !== CACHE_NAME && key !== YOUTUBE_DATA_CACHE_NAME && key !== OFFICIAL_NEWS_DATA_CACHE_NAME && key !== SEICHI_PHOTO_CACHE_NAME && key !== FONT_CACHE_NAME && key !== FIREBASE_SDK_CACHE_NAME;
 }
 
 function deleteOldAppCaches() {
@@ -827,6 +829,54 @@ async function fontCacheFirst(event, request) {
   return refresh;
 }
 
+// 【2026-12-07 v443 photo-tech】Firebase の部品（https://www.gstatic.com/firebasejs/<版>/<名前>.js。アプリの JS が最初に読み込む）。
+// 前はこの Service Worker の箱に入れず、毎回ネット（とブラウザのキャッシュ）から読んでいた。ブラウザのキャッシュが消えた端末で電波が無いと、
+// この部品が読めないために、アプリの JS 全体（main.js）が動かず、ホームのボタンを押しても何も起きなかった（v443 photo-tech の試験で再現。NOTES）。
+// 版の番号が名前に入っていて中身は変わらないので、一度読んだ分はこの箱から出す（電波が無くても動く）。読む相手・送る情報は今までと同じ
+// （Firebase の部品のファイルを読むだけ。Firebase のサーバーにはつながない）。版の更新では消さない。古い版の部品は FIREBASE_SDK_CACHE_MAX 件を超えたら古い順に消す。
+const FIREBASE_SDK_CACHE_NAME = "equal-love-firebase-sdk";
+const FIREBASE_SDK_CACHE_MAX = 30;
+const FIREBASE_SDK_URL_PATTERN = /^https:\/\/www\.gstatic\.com\/firebasejs\/\d+\.\d+\.\d+\/[\w.-]+\.js$/;
+function isFirebaseSdkRequest(url) {
+  return FIREBASE_SDK_URL_PATTERN.test(String(url));
+}
+// アプリが読む Firebase の部品（js/firebaseClient.js などの import と同じ版。tests/photoTechV443.test.js で一致を確かめる）
+const FIREBASE_SDK_FILES = [
+  "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js",
+  "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js",
+  "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js",
+];
+async function precacheFirebaseSdk() {
+  try {
+    const cache = await caches.open(FIREBASE_SDK_CACHE_NAME);
+    await Promise.all(
+      FIREBASE_SDK_FILES.map(async (url) => {
+        if (await cache.match(url)) return;
+        const response = await fetch(new Request(url, { mode: "cors" }));
+        if (response.ok) await cache.put(url, response);
+      }),
+    );
+  } catch (error) {
+    // 入れられなくてもよい（上の説明）
+  }
+}
+async function firebaseSdkCacheFirst(request) {
+  const cache = await caches.open(FIREBASE_SDK_CACHE_NAME);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.ok && (response.type === "cors" || response.type === "basic")) {
+    try {
+      await cache.put(request, response.clone());
+      const keys = await cache.keys();
+      if (keys.length > FIREBASE_SDK_CACHE_MAX) await Promise.all(keys.slice(0, keys.length - FIREBASE_SDK_CACHE_MAX).map((key) => cache.delete(key)));
+    } catch (error) {
+      // 箱に入れられなくても（容量など）、読んだ部品はそのまま返す
+    }
+  }
+  return response;
+}
+
 // 【2026-12-06 v439】アプリと同じ場所に置いたフォントの分（assets/fonts/*.woff2）。名前に中身の指紋（ハッシュ）が入っているので、同じ名前なら中身も同じ。
 // 事前保存した分（この版の箱）→ 文字の形の箱 → ネットの順に探し、ネットから読んだ分は文字の形の箱に残す（次からは電波が無くても出る）。
 // 版の更新では消さない（文字の形の箱は activate で残す）。フォントの分を作り直したときは名前が変わるので、古い分は使われなくなる。
@@ -912,6 +962,10 @@ self.addEventListener("fetch", (event) => {
   }
   if (isAppFontRequest(event.request.url)) {
     event.respondWith(appFontCacheFirst(event.request));
+    return;
+  }
+  if (isFirebaseSdkRequest(event.request.url)) {
+    event.respondWith(firebaseSdkCacheFirst(event.request));
     return;
   }
 

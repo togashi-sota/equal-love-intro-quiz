@@ -192,9 +192,24 @@ async function runHubUnfinishedTests() {
   }
 }
 
+// Service Worker：Firebase の部品（gstatic の firebasejs）を自分の箱に入れる（電波が無くてもアプリの JS が動く）
+async function runSwFirebaseSdkTests() {
+  console.log("--- v443 Service Worker：Firebase の部品を箱に入れる（オフライン） ---");
+  const sw = await (await fetch("./sw.js", { cache: "no-store" })).text();
+  const client = await (await fetch("./js/firebaseClient.js", { cache: "no-store" })).text();
+  const listed = [...sw.matchAll(/"(https:\/\/www\.gstatic\.com\/firebasejs\/[^"]+)"/g)].map((m) => m[1]);
+  const imported = [...new Set([...client.matchAll(/from "(https:\/\/www\.gstatic\.com\/firebasejs\/[^"]+)"/g)].map((m) => m[1]))];
+  assertEqual(imported.length > 0 && imported.every((url) => listed.includes(url)), true, "アプリが読む Firebase の部品（firebaseClient.js の import）は、全部 SW の FIREBASE_SDK_FILES にある（版も同じ）");
+  const pattern = new RegExp(/FIREBASE_SDK_URL_PATTERN = \/(.+)\/;/.exec(sw)[1]);
+  assertEqual([pattern.test("https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js"), pattern.test("https://www.gstatic.com/firebasejs/10.7.1/x/../evil.js"), pattern.test("https://fonts.gstatic.com/firebasejs/10.7.1/a.js"), pattern.test("https://example-default-rtdb.firebaseio.com/.json")], [true, false, false, false], "箱に入れるのは www.gstatic.com/firebasejs/<版>/<名前>.js だけ（Firebase のサーバー・ほかの場所は入れない）");
+  assertEqual(/key !== FIREBASE_SDK_CACHE_NAME/.test(sw.slice(sw.indexOf("function isOldAppCacheName"), sw.indexOf("function deleteOldAppCaches"))), true, "版の更新で Firebase の部品の箱は消さない");
+  assertEqual(/\.then\(\(\) => precacheFirebaseSdk\(\)\)/.test(sw) && /async function precacheFirebaseSdk\(\) \{\s*try \{/.test(sw), true, "入れ替えのときに部品も入れておく（失敗しても入れ替えは止めない）");
+}
+
 export async function runPhotoTechV443Tests() {
   console.log("=== v443 photo-tech ===");
   await runOverlapTests();
   runRestoreQuotaTests();
   await runHubUnfinishedTests();
+  await runSwFirebaseSdkTests();
 }
