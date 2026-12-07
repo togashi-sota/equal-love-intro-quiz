@@ -26,6 +26,8 @@ import {
 } from "../js/seichiModel.js";
 import { openSeichi, toggleSeichiSection } from "../js/seichiScreen.js";
 import { setupSeichiScreenForTest } from "./seichiUx4.test.js";
+import { TV_VARIETY_RECORDS, TV_VARIETY_REGULARS } from "../js/data/tvVariety.js";
+import { filterTvVariety, filterTvVarietyRegulars, isDefaultTvVarietyFilter, tvVarietyMemberIdsOf } from "../js/tvVarietyModel.js";
 import { assertEqual } from "./test-utils.js";
 
 const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -189,7 +191,24 @@ async function runScreenTests() {
   }
 }
 
+function runTvVarietyTests() {
+  console.log("--- v444 filters：テレビ出演のメンバーを複数選ぶ（どちらかが出ている回） ---");
+  const [a, b] = MEMBERS.filter((member) => TV_VARIETY_RECORDS.some((record) => (record.memberIds ?? []).includes(member.id))).map((member) => member.id);
+  const has = (record, id) => (record.memberIds ?? []).includes(id);
+  const want = TV_VARIETY_RECORDS.filter((record) => has(record, a) || has(record, b)).map((record) => record.id).sort();
+  const got = filterTvVariety(TV_VARIETY_RECORDS, { memberId: [a, b] }).map((record) => record.id).sort();
+  assertEqual(got, want, `2人（${a}・${b}）のどちらかが出ている回（${want.length}件）`);
+  assertEqual(new Set(got).size, got.length, "同じ回を2回出さない");
+  assertEqual(filterTvVariety(TV_VARIETY_RECORDS, { memberId: a }).length, TV_VARIETY_RECORDS.filter((record) => has(record, a)).length, "前の形（1人の id）も今までどおり");
+  assertEqual(filterTvVariety(TV_VARIETY_RECORDS, { memberId: [] }).length, filterTvVariety(TV_VARIETY_RECORDS, {}).length, "空の配列は指定なし");
+  assertEqual([isDefaultTvVarietyFilter({ memberId: [] }), isDefaultTvVarietyFilter({ memberId: [a] }), isDefaultTvVarietyFilter({ memberId: "all" })], [true, false, true], "条件を戻す の判定");
+  assertEqual(tvVarietyMemberIdsOf([a, a, "all", ""]), [a], "重複・all・空は捨てる");
+  const regulars = filterTvVarietyRegulars(TV_VARIETY_REGULARS, { memberId: [a, b] }).length;
+  assertEqual(regulars, TV_VARIETY_REGULARS.filter((item) => has(item, a) || has(item, b)).length, "レギュラー番組も同じ考え方");
+}
+
 export async function runFiltersV444Tests() {
   runModelTests();
+  runTvVarietyTests();
   await runScreenTests();
 }

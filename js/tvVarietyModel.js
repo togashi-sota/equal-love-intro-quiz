@@ -69,13 +69,23 @@ export const TV_VARIETY_DEFAULT_FILTER = Object.freeze({
   includeStreaming: true,
 });
 
+// 【v444 filters】メンバーは複数選べる：memberId は "all"・メンバーの id・id の配列（どれかが出ている回＝「または」）
+export function tvVarietyMemberIdsOf(memberId) {
+  if (Array.isArray(memberId)) return [...new Set(memberId.filter((id) => typeof id === "string" && id && id !== "all"))];
+  return typeof memberId === "string" && memberId && memberId !== "all" ? [memberId] : [];
+}
+function hasAnyMember(item, wanted) {
+  return wanted.length === 0 || wanted.some((id) => (item.memberIds ?? []).includes(id));
+}
+
 // 条件で絞り込む。query は空白区切りの言葉（すべてを含む回だけ）
 export function filterTvVariety(records, filter = {}) {
   const f = { ...TV_VARIETY_DEFAULT_FILTER, ...filter };
   const words = splitQuery(f.query);
+  const members = tvVarietyMemberIdsOf(f.memberId);
   return (records ?? []).filter((record) => {
     if (f.form !== "all" && record.form !== f.form) return false;
-    if (f.memberId !== "all" && !(record.memberIds ?? []).includes(f.memberId)) return false;
+    if (!hasAnyMember(record, members)) return false;
     if (f.year !== "all" && yearOf(record) !== String(f.year)) return false;
     if (f.station !== "all" && record.stationFilter !== f.station) return false;
     if (!f.includeComment && record.commentOnly) return false;
@@ -89,7 +99,7 @@ export function filterTvVariety(records, filter = {}) {
 // 条件が初めのままか（「条件を戻す」を出すかどうか）
 export function isDefaultTvVarietyFilter(filter = {}) {
   const f = { ...TV_VARIETY_DEFAULT_FILTER, ...filter };
-  return Object.keys(TV_VARIETY_DEFAULT_FILTER).every((key) => (key === "query" ? !String(f.query).trim() : f[key] === TV_VARIETY_DEFAULT_FILTER[key]));
+  return Object.keys(TV_VARIETY_DEFAULT_FILTER).every((key) => (key === "query" ? !String(f.query).trim() : key === "memberId" ? tvVarietyMemberIdsOf(f.memberId).length === 0 : f[key] === TV_VARIETY_DEFAULT_FILTER[key]));
 }
 
 function compareNewestFirst(a, b) {
@@ -128,8 +138,9 @@ export function countTvVarietyByMember(records, memberId) {
 // レギュラー番組（別枠）の絞り込み：メンバーを選んでいるときはその人が出ている番組だけ、番組名の検索も効かせる
 export function filterTvVarietyRegulars(regulars, { memberId = "all", query = "" } = {}) {
   const words = splitQuery(query);
+  const members = tvVarietyMemberIdsOf(memberId);
   return (regulars ?? []).filter((regular) => {
-    if (memberId !== "all" && !(regular.memberIds ?? []).includes(memberId)) return false;
+    if (!hasAnyMember(regular, members)) return false;
     const text = normalizeTvVarietyText(regular.program);
     return words.every((word) => text.includes(word));
   });
