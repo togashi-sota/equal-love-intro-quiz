@@ -203,7 +203,7 @@ function runImageTests() {
   assertEqual([pages.length > 1, heights.every((height) => height <= 1920), pages.every((page) => page[0].type === "day"), pages.every((page) => page.at(-1).type === "item")], [true, true, true, true], "画像：数枚に分けるとき、どのページも 1920px に入る・頭は日付・最後に日付だけ残さない（文字は小さくしない）");
   assertEqual(paginate(blocks, "long").length, 1, "画像：縦長の1枚");
   const fakeCtx = { measureText: (text) => ({ width: [...text].length * 10 }) };
-  assertEqual(wrapText(fakeCtx, "あいうえおか！」", 60, 3), ["あいうえ", "おか！」"], "画像：行の頭に「！」」を置かない（前の字と一緒に送る）");
+  assertEqual(wrapText(fakeCtx, "あいうえおか！」", 60, 3), ["あいうえお", "か！」"], "画像：行の頭に「！」」を置かない（前の字と一緒に送る）");
   assertEqual([imageTitle({ view: "week", from: "2026-12-07", to: "2026-12-13", today: TODAY }), imageTitle({ view: "week", from: "2026-12-14", to: "2026-12-20", today: TODAY }), imageTitle({ view: "list", from: "2027-01-01", to: "2027-01-31", today: TODAY })], ["今週のイコラブ", "イコラブの1週間", "2027年1月のイコラブ"], "画像：題名");
   assertEqual(periodText({ view: "week", from: "2026-12-07", to: "2026-12-13" }), "2026年12月7日（月）〜12月13日（日）", "画像：期間の文");
 }
