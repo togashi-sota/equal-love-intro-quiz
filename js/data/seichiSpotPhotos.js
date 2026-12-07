@@ -7,6 +7,7 @@
 //   Flickr の写真も受け付けるようにした（sourceSite: "flickr"・licenseCheckedOn＝写真のページでライセンスを確かめた日。有明北緑道公園・カフェ ムルソーの2枚）。
 //   v441（同日・その3）：ファン調査などで増えた場所（統合ブランチ integration/rc10-v440 の新しい場所）に 51 行（検証役 verify\VERIFY_FAN.json・VERIFY_FAN_R2.json。drop 2 は別の写真に差し替えて再確認）。
 //   v442（2026-12-07）：写真の無かった場所に 16 行を足した（調査役 C:\EqualLove-ai-lab\v442\seichi-photos・独立の検証役が全行を確かめた：ok 15・fix 1〈神泉駅の alt〉・drop 0。Commons 14・Flickr 2）。
+//   v444（2026-12-08）：写真の無かった場所をもう一度探し（v443 の 35 か所・都市と島・新しい場所 2）、ぐしちゃん浜に 1 行（Commons・独立の検証役 fix 1〈alt を弱めた〉）。C:\EqualLove-ai-lab\v444\seichi
 //   coverage: "building"＝店・イベントの場所そのものではなく、それが入る施設の写真（画面に「施設の外観」などと出し、sceneMatch は付けない）。
 // 【決まり】CC0・パブリックドメイン・CC BY・CC BY-SA だけを可とする（NC・ND・GFDL のみ・不明・フェアユースは不可）。表示には作者・ライセンス・元のページ・改変の内容を出す。
 // 【sceneMatch】CONTRACTS B2。appearanceId は seichiAppearances.js の登場、level は same-viewpoint | same-spot | same-facility-part。
@@ -5375,6 +5376,21 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:HIROSHIMA_CITY_BUNKA_KORYU_KAIKAN_20200814-1.JPG",
     changes: "縮小・WebP に変換",
     subject: "exterior",
+    verifiedBy: "verifier",
+  },
+  {
+    spotId: "gushichan-hama",
+    file: "assets/seichi-photos/gushichan-hama.webp",
+    width: 640,
+    height: 426,
+    alt: "具志頭城跡（具志頭グスク）から見た海岸（ぐしちゃん浜の周り。2020年8月）",
+    author: "Kugel~commonswiki",
+    license: "CC BY-SA 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    sourceTitle: "File:Coast of Okinawa Island in Yaese 202008 01.jpg",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Coast_of_Okinawa_Island_in_Yaese_202008_01.jpg",
+    changes: "縮小・WebP に変換",
+    subject: "area",
     verifiedBy: "verifier",
   },
 ];

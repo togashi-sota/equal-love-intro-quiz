@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 528 件（確認済み 354・ファン調査による推定 174。うち海外 24）／
+// 【件数】スポット 530 件（確認済み 354・ファン調査による推定 176。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-08）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v444 seichi：ファンのロケ地ブログの未登録の2か所（MV の場面と施設の写真を並べた調査。公式の発表はない））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v443 seichi-research（その2）：公式のお知らせで確かめた上映会の会場）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v443 seichi-research：公式のスペシャルプレゼント告知（8th・9th・13th）と、公式のお知らせ・スケジュールで確かめたフェス・公開イベントの会場（2020〜2026））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 根拠の文から調査の内部のメモを外す（利用者向けの言葉に））。既存の spotId・appearanceId は変えていない。
@@ -20757,5 +20758,94 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-07",
     "confirmScope": "held-at"
+  },
+  {
+    "spotId": "tomiyama-iwai-community-center",
+    "name": "富山岩井コミュニティセンター（旧 富山公民館）",
+    "prefecture": "千葉県",
+    "city": "南房総市",
+    "address": "千葉県南房総市久枝327",
+    "lat": 35.0989,
+    "lng": 139.8459,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが、デビュー曲「＝LOVE」MV の場面と施設の写真を並べて、この施設を撮影場所に挙げている（公式の発表・撮影協力の表示は確認できない）",
+    "visit": "ok",
+    "cautions": [
+      "市の公共施設（公民館・地域センターの複合施設）です。中の部屋は予約した利用者だけが使えます。見学は建物の外から。撮影目的で立ち入らない",
+      "利用時間は施設の公式（南房総市）で確かめる。催しや利用者の妨げにならないように",
+      "撮影時はほかの利用者が写らないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（＝LOVE 1st Single『=LOVE』MVロケ地）",
+        "url": "https://miruwz7.blog.jp/archives/20780508.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "南房総市「富山岩井コミュニティセンター」（住所・併設施設・利用時間）",
+        "url": "https://www.city.minamiboso.chiba.jp/0000001201.html",
+        "kind": "municipality"
+      },
+      {
+        "label": "南房総いいとこどり（南房総市の観光サイト）富山岩井コミュニティセンター（地図）",
+        "url": "https://www.mboso-etoko.jp/mboso_map/detail.php?poi=352",
+        "kind": "tourism"
+      },
+      {
+        "label": "とみやまふらっと「コミュニティセンターの名称が変わります」（2022年1月から 富山ふれあいコミュニティセンター → 富山岩井コミュニティセンター）",
+        "url": "https://tomiyamaflat.net/%E3%82%B3%E3%83%9F%E3%83%A5%E3%83%8B%E3%83%86%E3%82%A3%E3%82%BB%E3%83%B3%E3%82%BF%E3%83%BC%E3%81%AE%E5%90%8D%E7%A7%B0%E3%81%8C%E5%A4%89%E3%82%8F%E3%82%8A%E3%81%BE%E3%81%99/",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-08",
+    "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "farmasea-garden-uraga",
+    "name": "ファーマシーガーデン浦賀（FARMaSEA GARDEN URAGA・観光農園）",
+    "prefecture": "神奈川県",
+    "city": "横須賀市",
+    "address": "神奈川県横須賀市西浦賀6-10",
+    "lat": 35.2312,
+    "lng": 139.7266,
+    "precision": "area",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが、「夢の続き」MV の場面（ブログの画像の名前から 1分35秒・1分43秒ごろ）と施設を並べて、この農園を撮影場所に挙げている。農園は撮影の貸し出しをしていて、ロケ地としてよく使われると地域紙が紹介（＝LOVE の名前は無い）。公式の発表は確認できない",
+    "visit": "ok",
+    "cautions": [
+      "完全予約制の観光農園です（ブルーベリー狩り・レモン狩りの時期だけ。予約は農園の公式の案内から）。予約のない人は入れません",
+      "地図のピンは西浦賀6丁目のあたりで、農園の入口の正確な位置ではありません。行く前に農園の公式で場所を確かめる",
+      "敷地は明治の千代ケ崎砲台の一部で、史跡があります。決められた場所以外に入らない。ほかの来園者が写らないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（21st Single c/w『夢の続き』MVロケ地）",
+        "url": "https://miruwz7.blog.jp/archives/30692132.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "ファーマシーガーデン浦賀 公式（むつみグループ：所在地・予約制の果物狩り・ロケ地として利用）",
+        "url": "https://mutsumi-group.com/farmaseagardenuraga/",
+        "kind": "facility"
+      },
+      {
+        "label": "タウンニュース 横須賀版（2026-11-06）「ファーマシーガーデン浦賀 東京湾の絶景とレモン狩り」",
+        "url": "https://www.townnews.co.jp/0501/2026/11/06/860480.html",
+        "kind": "press"
+      }
+    ],
+    "lastChecked": "2026-12-08",
+    "confirmScope": "fan-estimate"
   }
 ];
