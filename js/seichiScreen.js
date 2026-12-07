@@ -97,6 +97,7 @@ import {
   buildAreaCounts,
   NEAR_DISTANCE_CHOICES_KM,
   snsPlatformCounts,
+  snsPlatformAppearances,
 } from "./seichiModel.js";
 // 【v437 海外】海外の場所（国内と同じ画面に入る。CONTRACTS D）：所在地の言い方・広い範囲の情報・地図の範囲
 import { isOverseasSpot, spotPlaceText, spotAreaName, wideAreaText, overseasViewBounds, countryOf, SEICHI_WORLD_VIEW, SEICHI_COUNTRIES, SEICHI_PLACE_LEVEL_LABELS } from "./seichiOverseas.js";
@@ -2503,9 +2504,21 @@ function widePhotoBadge(entry) {
 
 // 作品で絞り込んでいるとき（ui.filters.workKey）は、その作品の登場だけ（カードの作品の行・絵に使う）。絞り込んでいなければ null
 function contextAppearances(entry) {
+  // 【v442 seichi-features】SNS の種類（TikTok など）で絞っているときは、その SNS の投稿がある登場を代表にする（なぜ一覧に出たかが作品の行で分かる）
+  const platform = selectedSnsPlatform();
+  if (platform && !ui.filters?.workKey) {
+    const posted = snsPlatformAppearances(entry, platform, ui.filters.memberId || null, ui.filters.includeGroupWide);
+    if (posted.length > 0) return posted;
+  }
   if (!ui.filters?.workKey) return null;
   const matched = entry.appearances.filter((item) => workKeyOf(item) === ui.filters.workKey);
   return matched.length > 0 ? matched : null;
+}
+
+// 【v442 seichi-features】一覧を SNS の種類で絞っているときの、その種類（"tiktok" など）。絞っていなければ null
+function selectedSnsPlatform() {
+  const platform = ui.filters?.snsPlatform;
+  return ui.filters?.section === "sns" && platform && platform !== "all" && SEICHI_SNS_PLATFORM_FILTERS.includes(platform) ? platform : null;
 }
 
 // 一覧の下の短い説明：札の意味（「写真」＝場所の写真／「動画」＝公式の動画のサムネイル）。その一覧に出ているものだけ書く
@@ -2619,6 +2632,8 @@ function spotCard(entry, { appearances = null, compact = false, distanceText = n
         { class: "seichi-card-badges" },
         // 【v441】場所の種類は札の行の先頭に（所在地の行を1行にする）
         h("span", { class: "seichi-card-category", text: SEICHI_CATEGORY_LABELS[spot.category] }),
+        // 【v442 seichi-features】SNS の種類で絞った一覧では、その SNS の投稿があることを札で（「TikTok の投稿」）
+        selectedSnsPlatform() && snsPlatformAppearances(entry, selectedSnsPlatform(), ui.filters.memberId || null, ui.filters.includeGroupWide).length > 0 ? badge(`${SEICHI_SNS_PLATFORM_FILTER_LABELS[selectedSnsPlatform()]} の投稿`, "sns") : null,
         spot.status === "fan-probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"),
         // 【v438 E3】今の状態（facilityState）があればそれを、無ければ今までの closed
         facilityBadgeText(spot) ? badge(facilityBadgeText(spot), "closed") : spot.closed ? badge(spot.closed === "closed" ? "閉店・閉館" : "移転", "closed") : null,
@@ -4459,18 +4474,23 @@ function snsPlatformChips() {
   SEICHI_SNS_PLATFORM_FILTERS.forEach((platform) => {
     put(
       box,
-      h("button", {
-        class: "seichi-chip",
-        type: "button",
-        dataset: { snsPlatform: platform },
-        "aria-pressed": String((ui.filters.snsPlatform ?? "all") === platform),
-        text: `${SEICHI_SNS_PLATFORM_FILTER_LABELS[platform]}（${counts[platform]}）`,
-        onclick: () => {
-          ui.filters.snsPlatform = platform;
-          ui.resultsShown = RESULTS_PAGE_SIZE;
-          renderSearchBody();
+      h(
+        "button",
+        {
+          class: "seichi-chip",
+          type: "button",
+          dataset: { snsPlatform: platform },
+          "aria-pressed": String((ui.filters.snsPlatform ?? "all") === platform),
+          onclick: () => {
+            ui.filters.snsPlatform = platform;
+            ui.resultsShown = RESULTS_PAGE_SIZE;
+            renderSearchBody();
+          },
         },
-      }),
+        // 【v442 seichi-features】名前と件数は別々に折らない（狭い画面では件数だけ次の行へ。字は「TikTok（14）」のまま）
+        h("span", { class: "seichi-sns-platform-name", text: SEICHI_SNS_PLATFORM_FILTER_LABELS[platform] }),
+        h("span", { class: "seichi-sns-platform-count", text: `（${counts[platform]}）` }),
+      ),
     );
   });
   return box;

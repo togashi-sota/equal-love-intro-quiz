@@ -9,14 +9,14 @@ import { scoreSeichiSpot, pickVariedSeichi, seededRandom, seichiPickTraitsOf } f
 import { pickOmakase, omakaseSpotOf, omakaseSongOptions, omakaseRegionOptions, todaySeed, OMAKASE_OVERSEAS } from "../js/seichiOmakase.js";
 import { openSeichi, renderSpotDetail, spotSummaryWorkText, spotSummaryMemberText, spotSummaryPhotoText } from "../js/seichiScreen.js";
 import { summarizeDayRecords, summaryCountText } from "../js/seichiPersonalSection.js";
-import { buildSeichiIndex } from "../js/seichiModel.js";
+import { buildSeichiIndex, filterSeichiEntries, snsPlatformCounts, entryHasSnsPlatform, entryHasAnySnsPlatform, snsPlatformAppearances } from "../js/seichiModel.js";
 import { SEICHI_SPOTS } from "../js/data/seichiSpots.js";
 import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
 import { SEICHI_SPOT_PHOTOS } from "../js/data/seichiSpotPhotos.js";
 import { QA_SEICHI_TRAITS_TEXT } from "../js/data/qaSeichiTraits.js";
 import { SONGS } from "../js/data/songs.js";
 import { MEMBERS } from "../js/data/members.js";
-import { REGIONS } from "../js/seichiSchema.js";
+import { REGIONS, SEICHI_SNS_PLATFORM_FILTERS, SEICHI_SNS_PLATFORM_FILTER_LABELS } from "../js/seichiSchema.js";
 import { getPlayerKeyPrefix } from "../js/playerProfile.js";
 import { setupSeichiScreenForTest } from "./seichiUx4.test.js";
 import { assertEqual } from "./test-utils.js";
@@ -308,6 +308,56 @@ async function runMemoryTests() {
   }
 }
 
+// 【v442 取りまとめ役から（TikTok を足した SNS の絞り込み）】件数の数え方・チップの並び・カードの「なぜ出たか」
+async function runSnsPlatformTests() {
+  console.log("--- v442 SNS の種類：［すべての SNS］は各 SNS 以上・カードに「○○ の投稿」・チップは2列 ---");
+  const { index } = realSpots();
+  const platforms = SEICHI_SNS_PLATFORM_FILTERS.filter((platform) => platform !== "all");
+  const counts = snsPlatformCounts(index, {});
+  assertEqual(platforms.every((platform) => counts.all >= counts[platform]), true, `［すべての SNS］（${counts.all}）は、どの SNS の件数以上（${platforms.map((platform) => `${platform} ${counts[platform]}`).join("・")}）`);
+  const allIds = new Set(filterSeichiEntries(index, { section: "sns", snsPlatform: "all" }).map((entry) => entry.id));
+  assertEqual(platforms.every((platform) => filterSeichiEntries(index, { section: "sns", snsPlatform: platform }).every((entry) => allIds.has(entry.id))), true, "どの SNS で絞った場所も［すべての SNS］に入っている");
+  const xOnly = filterSeichiEntries(index, { section: "sns", snsPlatform: "x" }).find((entry) => entry.id === "lucua-osaka");
+  assertEqual([Boolean(xOnly), entryHasAnySnsPlatform(xOnly), allIds.has("lucua-osaka")], [true, true, true], "コラボの告知の X の投稿の場所（ルクア大阪）も［すべての SNS］に入る");
+  assertEqual(filterSeichiEntries(index, { section: "live" }).length, filterSeichiEntries(index, { section: "live", snsPlatform: "all" }).length, "ほかの区分の件数は変わらない");
+  const insta = filterSeichiEntries(index, { section: "sns", snsPlatform: "instagram" });
+  assertEqual(insta.every((entry) => entryHasSnsPlatform(entry, "instagram") && snsPlatformAppearances(entry, "instagram").length > 0), true, "絞った場所には、その SNS の投稿のある登場がある");
+  assertEqual(snsPlatformAppearances(insta[0], "all"), [], "［すべての SNS］では理由の登場を選ばない");
+
+  const screen = setupSeichiScreenForTest();
+  const { main } = screen;
+  try {
+    openSeichi({ returnScreen: "start" });
+    await waitForElement(main, "#seichi-show-all");
+    main.querySelector("#seichi-show-all").click();
+    await waitForElement(main, "#seichi-section-chips");
+    main.querySelector('#seichi-section-chips [data-section="sns"]').click();
+    await waitForElement(main, "#seichi-sns-platform-chips");
+    const chips = [...main.querySelectorAll("#seichi-sns-platform-chips [data-sns-platform]")];
+    assertEqual(chips.map((chip) => chip.textContent), SEICHI_SNS_PLATFORM_FILTERS.map((platform) => `${SEICHI_SNS_PLATFORM_FILTER_LABELS[platform]}（${counts[platform]}）`), "チップの字は「名前（件数）」のまま");
+    assertEqual(chips.every((chip) => chip.querySelector(".seichi-sns-platform-name") && chip.querySelector(".seichi-sns-platform-count")), true, "名前と件数は別の要素（狭い画面で件数だけ次の行へ折る）");
+    assertEqual(main.querySelectorAll("#seichi-results .seichi-badge--sns").length, 0, "［すべての SNS］では「○○ の投稿」の札を出さない");
+    main.querySelector('#seichi-sns-platform-chips [data-sns-platform="instagram"]').click();
+    await waitForElement(main, '#seichi-sns-platform-chips [data-sns-platform="instagram"][aria-pressed="true"]');
+    const cards = [...main.querySelectorAll("#seichi-results .seichi-card")];
+    assertEqual([cards.length > 0, cards.every((card) => card.querySelector(".seichi-badge--sns")?.textContent === "Instagram の投稿")], [true, true], "Instagram で絞ると、どのカードにも「Instagram の投稿」の札");
+    const first = index.byId.get(cards[0].dataset.spotId);
+    const reasonTitles = snsPlatformAppearances(first, "instagram").map((item) => item.title);
+    assertEqual(reasonTitles.some((title) => cards[0].querySelector(".seichi-card-works-title")?.textContent.includes(title)), true, "作品の行は、その SNS の投稿のある登場を代表にする");
+  } finally {
+    screen.cleanup();
+  }
+}
+
+async function waitForElement(root, selector, timeout = 3000) {
+  const start = Date.now();
+  while (!root.querySelector(selector)) {
+    if (Date.now() - start > timeout) throw new Error(`見つからない：${selector}`);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  return root.querySelector(selector);
+}
+
 export async function runSeichiFeaturesV442Tests() {
   runPickTests();
   await runQaSharesPickerTests();
@@ -315,4 +365,5 @@ export async function runSeichiFeaturesV442Tests() {
   await runOmakaseScreenTests();
   runSummaryTests();
   await runMemoryTests();
+  await runSnsPlatformTests();
 }

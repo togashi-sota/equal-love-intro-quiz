@@ -6754,3 +6754,34 @@
 .seichi-review-month-row .seichi-review-month-count {
   margin-left: 8px;
 }
+
+/* 【v442 seichi-features】SNS の種類のチップ（すべての SNS・Instagram・X・TikTok）。
+   TikTok を足して4つになり、SE（320px）で3行・iPhone 13 で2行の端に1つだけ残る並びになった。
+   → 2列の格子（4つなら必ず2行・幅のそろった2×2）。広い画面（560px〜）は1行に4つ。件数は名前と別に折る */
+.seichi-chips--scroll.seichi-sns-platform-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.seichi-chips--scroll.seichi-sns-platform-chips .seichi-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding-inline: 8px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+}
+.seichi-sns-platform-name,
+.seichi-sns-platform-count {
+  white-space: nowrap;
+}
+@media (min-width: 560px) {
+  .seichi-chips--scroll.seichi-sns-platform-chips {
+    grid-template-columns: repeat(4, max-content);
+  }
+}
+/* 【v442 seichi-features】SNS の種類で絞った一覧のカードの札（「TikTok の投稿」）：なぜその一覧に出たか */
+.seichi-badge--sns { background: #f3f0ff; color: #5f3dc4; }
