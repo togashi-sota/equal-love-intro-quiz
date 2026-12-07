@@ -504,6 +504,13 @@ const APP_SHELL_FILES = [
   "./js/qaSeichiAsk.js",
   "./js/qaParaphrase.js",
   "./js/qaContextCarry.js",
+  // 【v442 qa-r30】質問AI R30：聖地の根拠・記録の全文検索・一覧の中の比べ・関係の1段・会話の状態
+  "./js/qaSeichiFacts.js",
+  "./js/qaRecordSearch.js",
+  "./js/qaListCompare.js",
+  "./js/qaR30Hop.js",
+  "./js/qaR30State.js",
+  "./js/data/qaSeichiFacts.js",
   "./js/qaGuideRequest.js",
   "./js/qaAppGuide.js",
   "./js/qaSeichiGuide.js",

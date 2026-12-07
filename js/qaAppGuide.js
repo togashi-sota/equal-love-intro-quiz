@@ -69,6 +69,18 @@ export function matchAppGuideScored(rawText) {
   return { entry: best.entry, length: 0, scored: true, score: best.score };
 }
 
+// 機能の名前で選ぶのは、やり方そのものを聞く言い方のときだけ（「〜したい」は、名前が一般の言葉と重なるので使わない）
+const NAME_USAGE = /使い方|やり方|どうやって|どうやったら|どうすれば|どうしたら|開き方|どこから開/;
+// 【v442 qa-r30】機能の名前（画面の名前と同じ。かっこの中は除く）がそのまま質問にあるか。いちばん長く当たった名前の機能。当たらなければ null
+const NAME_KEYS = QA_APP_GUIDE.map((entry) => ({ entry, name: foldKana(norm(String(entry.name ?? "").replace(/（.*?）/g, ""))) })).filter((row) => row.name.length >= 4);
+export function matchAppGuideName(rawText) {
+  const text = foldKana(norm(rawText));
+  if (!text) return null;
+  const hits = NAME_KEYS.filter((row) => text.includes(row.name) && !AVOID.get(row.entry.id)?.test(rawText)).sort((a, b) => b.name.length - a.name.length);
+  if (!hits.length || (hits[1] && hits[1].name.length === hits[0].name.length)) return null;
+  return { entry: hits[0].entry, length: hits[0].name.length, scored: true, byName: true };
+}
+
 // 機能の行き先（main.js の openSearchTarget が受け取る形）。行き先が今の索引に無ければ null
 export function appGuideTarget(entryId) {
   const entry = QA_APP_GUIDE_BY_ID.get(entryId);
@@ -112,7 +124,7 @@ export function answerAppGuide(rawText, { strongOnly = false, hasNamedEntity = f
   const text = norm(rawText);
   if (!text) return null;
   // 【v442 qa-r30】「［参考写真と比べる］の使い方を教えて」：機能の名前があれば、全体の案内よりその機能を優先する
-  const featureFirst = /使い方を教えて$/.test(text) && text.length > 8 && (matchAppGuide(text) || matchAppGuideScored(text));
+  const featureFirst = /使い方を教えて$/.test(text) && text.length > 8 && (matchAppGuide(text) || matchAppGuideScored(text) || matchAppGuideName(text));
   if (OVERVIEW.test(text) && !hasNamedEntity && !featureFirst) {
     const rows = QA_APP_OVERVIEW.map((group) => `${group.label}：${group.text}`);
     return make({
@@ -127,7 +139,7 @@ export function answerAppGuide(rawText, { strongOnly = false, hasNamedEntity = f
   // 【v442 qa-r30】試験中の機能（動画の書き出し）の言葉があれば、ほかの機能（写真の保存・ストーリー）より先に「まだ使えない」と答える
   const labHit = WORDS.find(({ entry, patterns, avoid }) => entry.status === "lab" && !avoid?.test(text) && patterns.some((pattern) => pattern.test(text)));
   const softUsage = USAGE_SOFT.test(text) && !DATA_ASK.test(text);
-  const hit = (labHit ? { entry: labHit.entry, length: 0 } : null) ?? matchAppGuide(text) ?? (USAGE.test(text) || softUsage ? matchAppGuideScored(text) : null);
+  const hit = (labHit ? { entry: labHit.entry, length: 0 } : null) ?? matchAppGuide(text) ?? (USAGE.test(text) || softUsage ? matchAppGuideScored(text) ?? (NAME_USAGE.test(text) ? matchAppGuideName(text) : null) : null);
   if (!hit) return null;
   const { entry } = hit;
   // 使い方を聞く言い方が無い質問（「称号は何個？」「音源って何？」）は、ほかの答え方に任せる。新しい機能の質問だけは「何？」でよい
@@ -149,11 +161,17 @@ export function answerAppGuide(rawText, { strongOnly = false, hasNamedEntity = f
 }
 
 // 【v442 qa-r30】機能1つの案内の答え（会話の続き「それってどこから開くの？」でも同じ答えを出す）
-export function answerAppGuideEntry(entryOrId) {
+//   whereFirst：「どこから開くの？」の続きでは、場所（無ければ答えの下のボタン）を先に言う
+export function answerAppGuideEntry(entryOrId, { whereFirst = false } = {}) {
   const entry = typeof entryOrId === "string" ? QA_APP_GUIDE_BY_ID.get(entryOrId) : entryOrId;
   if (!entry) return null;
   const guide = entry.guide ? GUIDE_BY_ID.get(entry.guide) : null;
   const where = guide?.where ? `場所：${guide.where}` : null;
+  if (whereFirst && entry.status !== "lab" && entry.id !== "updates") {
+    const base = answerAppGuideEntry(entry);
+    const lead = guide?.where ? `${entry.name.replace(/（.*?）$/, "")}の場所は、${guide.where}です。` : `この下の［${openLabel(entry)}］から開けます。`;
+    return { ...base, text: `${lead}${base.text}`, leadSentences: 1 };
+  }
   const notes = [where, ...(entry.notes ?? [])].filter(Boolean);
   const also = entry.also ? QA_APP_GUIDE_BY_ID.get(entry.also) : null;
   if (entry.status === "lab") {

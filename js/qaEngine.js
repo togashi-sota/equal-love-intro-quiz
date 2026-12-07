@@ -4960,7 +4960,7 @@ export function answerQuestion(text, options = {}) {
   if (adopted && conversation) adoptAnswer(conversation, answer, mark, { question: String(text ?? "") });
   // 使い方の答えのあとの「それってどこから開くの？」：前の答えの機能をもう一度案内する
   if (conversation?.lastAppGuideId && (answer.status !== QA_STATUS.ANSWER || answer.intent === "unknown") && readAppGuideFollowUp(text)) {
-    const again = answerAppGuideEntry(conversation.lastAppGuideId);
+    const again = answerAppGuideEntry(conversation.lastAppGuideId, { whereFirst: /どこ|開|行け|行く/.test(String(text ?? "")) });
     if (again) answer = { ...again, question: String(text ?? ""), tookMs: base.tookMs, contextNote: "前の答えの機能の案内をくり返しています。" };
   }
   rememberSeichiFactSpots(conversation, answer);
