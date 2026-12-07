@@ -105,7 +105,7 @@ import { recreateGuideBox, recreateTipsBox } from "./seichiRecreateHelp.js";
 import { buildMvCatalog, filterMvCatalog, workLocationSpotIds, locationStateText, MV_STATUS_FILTERS, MV_WORK_TYPE_FILTERS } from "./seichiMvCatalog.js";
 import { iconSvg, artElement, artOfCategory, artOfKind, categoryArt, videoThumbElement } from "./seichiArt.js";
 import { captureScrollAnchor, restoreScrollAnchor, holdScrollPosition, releaseScrollHold } from "./scrollKeep.js";
-import { spotPhotoOf, spotPhotoAltOf, spotPhotoElement, spotPhotoCreditElement, spotPhotoCreditText } from "./seichiPlacePhoto.js";
+import { spotPhotoOf, spotPhotoAltOf, spotPhotoElement, spotPhotoCreditElement, spotPhotoCreditText, spotPhotoSceneBadge, spotPhotoCoverageBadge } from "./seichiPlacePhoto.js";
 // 【v438 CONTRACTS E】確かさ（撮影協力・取材記事など）・日付の精度・場所の今の状態・写真の時期の札の文字
 import { evidenceLabel, isUncertainFilming, appearanceDateText, facilityBadgeText, facilityStateInfo, photoEraBadge } from "./seichiEvidenceView.js";
 import { maybeShowSeichiGuide, showSeichiGuide } from "./seichiGuide.js";
@@ -1652,7 +1652,8 @@ function renderFilterFields() {
   const usedPrefectures = PREFECTURES.filter((name) => ui.index.entries.some((entry) => entry.spot.prefecture === name));
   const members = listSeichiMembers(ui.index);
   grid.replaceChildren(
-    selectField("seichi-filter-member", "メンバー", [["", "全員"], ...members.map((member) => [member.id, `${member.name}${member.graduated ? "（卒業）" : ""}`])], f.memberId, update("memberId")),
+    // 【v442】推しメン（この端末の設定）を先頭に「（推しメン）」を付けて（推しメンの絞り込みを別に作らず、今の選択肢で選びやすく）
+    selectField("seichi-filter-member", "メンバー", [["", "全員"], ...oshiFirstMembers(members).map((member) => [member.id, `${member.name}${member.graduated ? "（卒業）" : ""}${member.oshi ? "（推しメン）" : ""}`])], f.memberId, update("memberId")),
     selectField("seichi-filter-region", "地域", [["", "全国"], ...REGIONS.map((name) => [name, name])], f.region, update("region")),
     selectField("seichi-filter-prefecture", "都道府県", [["", "すべて"], ...usedPrefectures.map((name) => [name, name])], f.prefecture, update("prefecture")),
     selectField("seichi-filter-state", "自分の記録", [["all", "すべて"], ["wish", "行きたい場所"], ["visited", "行った場所"], ["unvisited", "まだ行っていない場所"]], f.state, update("state")),
@@ -1682,6 +1683,14 @@ function renderFilterFields() {
       ),
     );
   }
+}
+
+// 推しメン（この端末の設定。最推しが先）を前に並べ、印を付ける（読めなければ今までどおりの順）
+function oshiFirstMembers(members) {
+  const oshiIds = omakaseDevice().oshiIds;
+  if (oshiIds.length === 0) return members;
+  const oshi = oshiIds.map((id) => members.find((member) => member.id === id)).filter(Boolean).map((member) => ({ ...member, oshi: true }));
+  return [...oshi, ...members.filter((member) => !oshiIds.includes(member.id))];
 }
 
 async function onNearSort() {
@@ -3368,6 +3377,20 @@ function nearSection() {
   return box;
 }
 
+// 【v442】推しフォトスタジオの思い出アルバムを「聖地巡礼」のアルバムで開く（読み込めないときは、ふり返りの「日付・写真」を開く）
+async function openMemoryAlbumSeichi() {
+  try {
+    const entry = typeof ui.callbacks?.openPhotoStudio === "function" ? { openPhotoStudio: ui.callbacks.openPhotoStudio } : await import("./photoStudioEntry.js");
+    const opened = await entry.openPhotoStudio("album", { albumId: "seichi" });
+    if (opened !== false) return;
+  } catch (error) {
+    console.warn("[聖地巡礼] 思い出アルバムを開けませんでした", error);
+  }
+  ui.reviewView = "date";
+  renderMyPanel();
+  document.getElementById("seichi-my-review")?.scrollIntoView?.({ block: "start" });
+}
+
 function renderMyPanel() {
   const panel = panelOf("my");
   if (!panel) return;
@@ -3479,6 +3502,18 @@ function drawMyPanel(panel) {
       ),
     ),
     h("p", { class: "seichi-note", text: "写真は、場所のページの［写真を撮る・保存］か、上の「思い出を残す」から保存します。保存した写真はここに並びます。" }),
+    // 【v442】聖地の写真は、推しフォトスタジオの思い出アルバムの「聖地巡礼」にも入っている（写さずに並べるだけ）。
+    //   年・月で並べる・スライドショーで見るのは思い出アルバムの機能を使う（聖地の中に同じ機能を作らない）。開く入口だけ
+    h("button", {
+      class: "seichi-text-button seichi-my-memory-album",
+      type: "button",
+      id: "seichi-my-memory-album",
+      text: "思い出アルバムの「聖地巡礼」で見る（年・月ごと・スライドショー）",
+      onclick: () => {
+        ui.callbacks.playClickSound?.();
+        openMemoryAlbumSeichi();
+      },
+    }),
   );
   if (typeof photo?.countAllPhotos === "function") {
     Promise.resolve(photo.countAllPhotos())
@@ -4506,7 +4541,19 @@ function eraSwitch(primary, alt, fallback, entry) {
 }
 
 function actionButton({ id, icon, label, onClick, disabled = false, extraClass = "" }) {
-  return h("button", { class: `seichi-action${extraClass ? ` ${extraClass}` : ""}`, type: "button", id, disabled, "aria-disabled": disabled ? "true" : null, onclick: disabled ? null : onClick }, iconSvg(icon, "seichi-action-icon"), h("span", { class: "seichi-action-label", text: label }));
+  return h("button", { class: `seichi-action${extraClass ? ` ${extraClass}` : ""}`, type: "button", id, disabled, "aria-disabled": disabled ? "true" : null, onclick: disabled ? null : onClick }, iconSvg(icon, "seichi-action-icon"), actionLabel(label));
+}
+
+// 【v442】ボタンの字を語の途中で折らない（iPhone 13 で「写真／を撮／る・／保存」と4行に折れていた → 「写真を撮る・／保存」）
+function actionLabel(label) {
+  const parts = String(label).split(/(?<=・)/);
+  if (parts.length < 2) return h("span", { class: "seichi-action-label", text: label });
+  const element = h("span", { class: "seichi-action-label is-phrased" });
+  parts.forEach((part, index) => {
+    if (index > 0) element.append(document.createElement("wbr"));
+    element.append(h("span", { class: "seichi-nobreak", text: part }));
+  });
+  return element;
 }
 
 // 【v441 ファン調査の聖地】情報源の種類（公式／施設／ファンの調査…）と最後に確かめた日を、詳細の上の方に短く1行で。
@@ -4596,6 +4643,60 @@ function spotBasisLine(spot) {
   );
 }
 
+// 【v442】詳細の上の「ひと目で分かる」3行（本人の依頼 6章「聖地の情報をもっと分かりやすく」）：
+//   作品：何の作品・企画の場所か（代表の1つ＋ほか N件。全部はすぐ下の「この場所で何があったか」）
+//   メンバー：だれのゆかりか（3人まで＋ほか N人。指定が無ければグループ全体）
+//   写真：上の写真が何の写真か（施設の外観・場面の場所に近い写真・島や地域の写真・公式の動画のサムネイル・写真なし）
+// 確認済みか推定かは、すぐ上の札と下の「根拠」の行（今までどおり）。データの文字は textContent で入れる
+const SPOT_PHOTO_SUBJECT_TEXT = { exterior: "外観", interior: "中の様子", landmark: "目印", station: "最寄りの駅", area: "あたりの様子" };
+const SUMMARY_KIND_SUFFIX = { mv: "の撮影地", drama: "の撮影地", ad: "の撮影地", photobook: "の撮影地", live: "の会場", event: "の会場", exhibition: "の会場", collab: "のコラボ", tv: "のロケ地", youtube: "のロケ地", "bonus-video": "のロケ地", radio: "", sns: "（投稿）", magazine: "（雑誌）" };
+export function spotSummaryWorkText(appearances) {
+  const list = Array.isArray(appearances) ? appearances : [];
+  if (list.length === 0) return "";
+  const first = list.find((item) => item.kind === "mv" && item.evidenceKind !== "credit-only" && item.evidenceKind !== "interview") ?? list[0];
+  const kind = SEICHI_KIND_LABELS[first.kind] ?? "";
+  const uncertain = first.evidenceKind === "credit-only" ? "（撮影協力の欄に名前）" : first.evidenceKind === "interview" ? "（取材記事）" : "";
+  const suffix = uncertain || (SUMMARY_KIND_SUFFIX[first.kind] ?? "");
+  const year = /^\d{4}/.test(String(first.date ?? "")) ? `（${String(first.date).slice(0, 4)}年）` : "";
+  const others = new Set(list.map((item) => `${item.kind}|${item.title}`)).size - 1;
+  // 題名にもう「」や種類（MV など）が入っているとき（「＝LOVE「青春"サブリミナル"」MV」）は、かっこ・種類を重ねない
+  // 長い題名は30字で「…」（全部はすぐ下の「この場所で何があったか」）
+  const fullTitle = String(first.title ?? "");
+  const title = [...fullTitle].length > 30 ? `${[...fullTitle].slice(0, 29).join("")}…` : fullTitle;
+  const named = /[「『]/.test(title) ? `${kind && !title.includes(kind) ? `${kind} ` : ""}${title}` : `${kind}「${title}」`;
+  return `${named}${suffix}${year}${others > 0 ? ` ほか${others}件` : ""}`;
+}
+export function spotSummaryMemberText(memberIds, membersById) {
+  const members = [...(memberIds ?? [])].map((id) => membersById?.get(id)).filter(Boolean);
+  if (members.length === 0) return "グループ全体（メンバーの指定なし）";
+  const names = members.slice(0, 3).map((member) => `${member.name}${member.status === "graduated" ? "（卒業）" : ""}`);
+  return `${names.join("・")}${members.length > 3 ? ` ほか${members.length - 3}人` : ""}`;
+}
+export function spotSummaryPhotoText({ photo = null, wideArea = false, placeLevelLabel = "場所", video = false } = {}) {
+  if (photo) {
+    if (wideArea) return `${placeLevelLabel}そのものの写真（撮影の場面ではありません）`;
+    const scene = spotPhotoSceneBadge(photo);
+    if (scene) return `${scene}（＝LOVE と同じ時の写真ではありません）`;
+    const building = spotPhotoCoverageBadge(photo);
+    if (building) return `${building}の写真（場面・お店の場所そのものではありません）`;
+    return `この場所の${SPOT_PHOTO_SUBJECT_TEXT[photo.subject] ?? "様子"}の写真（＝LOVE の場面の写真ではありません）`;
+  }
+  if (video) return "場所の写真はまだありません（上は公式の動画のサムネイル）";
+  return "場所の写真はまだありません";
+}
+function spotSummary(entry, { placePhoto, hasVideo }) {
+  const rows = [
+    ["作品", spotSummaryWorkText(entry.appearances), "work"],
+    ["メンバー", spotSummaryMemberText(entry.memberIds, ui.index.membersById), "member"],
+    ["写真", spotSummaryPhotoText({ photo: placePhoto, wideArea: entry.wideArea, placeLevelLabel: SEICHI_PLACE_LEVEL_LABELS[entry.spot.placeLevel] ?? "場所", video: hasVideo }), "photo"],
+  ].filter(([, text]) => text);
+  return h(
+    "dl",
+    { class: "seichi-spot-summary", id: "seichi-spot-summary" },
+    rows.map(([label, text, key]) => h("div", { class: "seichi-spot-summary-row", dataset: { summary: key } }, h("dt", { text: label }), h("dd", { text }))),
+  );
+}
+
 export function renderSpotDetail(spotId) {
   const container = ui.elements.spotContainer;
   const entry = ui.index.byId.get(spotId);
@@ -4681,6 +4782,8 @@ export function renderSpotDetail(spotId) {
       // 【2026-12-03 公開前の直し】確認済みが「何を」確かめたものか（ライブの会場／撮影した施設／訪れた場所 など）
       spot.status === "confirmed" && SEICHI_CONFIRM_SCOPE_LABELS[spot.confirmScope] ? badge(SEICHI_CONFIRM_SCOPE_LABELS[spot.confirmScope], "scope") : null,
     ),
+    // 【v442】何の作品・どのメンバー・何の写真か（初見でも分かるように。3行）
+    spotSummary(entry, { placePhoto, hasVideo: !placePhoto && Boolean(videos[0]) }),
     // 【v437 海外】海外の場所：現地の正式名称（日本語の名前の下）。島・都市・国までしか分からない場所は「広い範囲の情報」と書く
     overseasPlaceBlock(entry),
     // 【UX v2】確かめた範囲（撮影した施設など）は上の札、訪問できる範囲はこの1行（撮影の場面と訪問できる範囲を分ける。詳しくは下の「根拠・確認の範囲・注意」）

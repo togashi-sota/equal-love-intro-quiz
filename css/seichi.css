@@ -6668,3 +6668,78 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: 0;
 }
+/* 【v442】詳細のボタンの字：決めたまとまりの間だけで折る */
+.seichi-action-label .seichi-nobreak {
+  white-space: nowrap;
+}
+
+/* 【v442】詳細の「作品・メンバー・写真」の3行 */
+.seichi-spot-summary {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #fff7fb;
+  text-align: left;
+}
+.seichi-spot-summary-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.seichi-spot-summary dt {
+  min-width: 4em;
+  white-space: nowrap;
+  color: var(--seichi-sub);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+.seichi-spot-summary dd {
+  margin: 0;
+  color: var(--seichi-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* 【v442】ふり返り → 日付・写真：年ごとのまとめと、月の見出しの数 */
+.seichi-review-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 4px;
+}
+.seichi-review-year {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 48px;
+  min-width: 96px;
+  padding: 6px 12px;
+  border: 1px solid var(--seichi-card-line);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--seichi-ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.seichi-review-year b {
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: #6a2f86;
+}
+.seichi-review-year small {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--seichi-sub);
+}
+.seichi-review-month-count {
+  margin-left: 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--seichi-sub);
+}
