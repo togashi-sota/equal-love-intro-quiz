@@ -9777,6 +9777,8 @@ initHomeScreen(document.getElementById("start-screen"), {
     window.dispatchEvent(new CustomEvent("app-navigate", { detail: { screen: "discography", scrollToId: "group-cm-section" } })),
   // データを追加・更新：データ管理の「最新版データを読み込む」の欄
   openDataManagement: () => openDataImportSection(),
+  // 【2026-12-07 v442・U-09】ホームの［次のライブ］：【ライブ】ページの公演の一覧で、その公演の所を開く（戻る先はホーム）
+  openNextLive: (liveId) => openLiveHubFrom("start", { view: "history", liveId }),
   // データの状態を確かめる：データ管理の「この端末のデータの状態」を開いて、すぐ確かめる
   openDataStatus: () => {
     openSettingsSection([document.getElementById("data-management-section")], document.getElementById("data-status-section"));

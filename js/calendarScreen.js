@@ -110,9 +110,10 @@ function renderStatus(snapshot) {
   } else if (snapshot.state === CALENDAR_STATE.READY || snapshot.state === CALENDAR_STATE.STALE) {
     const updated = formatUpdated(snapshot.fetchedAt);
     lines.push([`公式サイトから取得：${updated ?? "不明"}`, false]);
-    if (snapshot.source === "seed") lines.push(["毎日の自動取得のデータがまだ無いため、収録済みの分を出しています。", true]);
+    // 【2026-12-07 v442・ux-review3 U-07】黄色い注意は1つにまとめる（収録済みの分だけのときに「更新が止まっています」を重ねない）
+    if (snapshot.source === "seed") lines.push(["毎日の自動取得のデータがまだ無いため、収録済みの分を出しています。新しく発表された予定は、公式サイトで確かめてください。", true]);
+    else if (snapshot.state === CALENDAR_STATE.STALE) lines.push(["自動の更新が止まっています。新しく発表された予定が入っていないことがあります。公式サイトで確かめてください。", true]);
     else if (snapshot.lastAttempt && snapshot.lastAttempt.ok === false) lines.push(["最新情報を取得できませんでした。上の日時の時点の情報です。", true]);
-    if (snapshot.state === CALENDAR_STATE.STALE) lines.push(["自動の更新が止まっています。新しく発表された予定が入っていないことがあります。公式サイトで確かめてください。", true]);
   } else {
     lines.push(["予定のデータを読み込めませんでした（通信できない・オフラインなど）。予定が無いという意味ではありません。公式サイトの SCHEDULE を見てください。", true]);
   }

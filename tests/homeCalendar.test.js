@@ -252,6 +252,10 @@ function runScreenTests() {
   setCalendarSnapshotForTest({ state: "missing", events: [], months: {}, error: "offline" });
   openCalendar({ view: "week" });
   assertEqual([container.querySelectorAll(".cal-agenda-day").length, /予定が無いという意味ではありません/.test(container.querySelector(".cal-status")?.textContent ?? ""), Boolean(container.querySelector(".cal-retry"))], [0, true, true], "画面：読めないときは一覧を出さず「予定が無いという意味ではない」・もう一度読み込む");
+  // U-07：収録済みの分だけ（seed）で更新も止まっているとき、黄色い注意は1つ
+  setCalendarSnapshotForTest({ ...READY, state: "stale", source: "seed" });
+  openCalendar({ view: "week" });
+  assertEqual(container.querySelectorAll(".cal-status-warn").length, 1, "U-07：黄色い注意を2つ続けない（収録済みの分だけ・公式サイトで確かめて）");
   // 外の文字を HTML として入れない
   setCalendarSnapshotForTest({ ...READY, events: [ev({ date: TODAY, title: "<img src=x onerror=alert(1)>", category: "tv" })] });
   openCalendar({ view: "week" });
@@ -308,6 +312,12 @@ async function runHomeHtmlTests() {
   assertEqual(doc.getElementById("qa-home-link")?.getAttribute("aria-label"), "質問AI：アプリ内の情報から答えます", "ホーム：質問AI は「アプリ内の情報から答える」ことを伝える");
   const sw = await (await fetch("./sw.js", { cache: "no-store" })).text();
   assertEqual(["./css/homeInfo.css", "./js/calendarViews.js", "./js/calendarHome.js", "./js/calendarImage.js", "./js/qaScheduleLink.js", "./js/homeNewsSummary.js"].every((file) => sw.includes(`"${file}"`)), true, "sw.js：新しいファイルを一覧に入れた");
+  // ux-review3 から回ってきた問題（U-06・U-09・U-11）
+  const [homeJs, mainJs, infoCss, calCss] = await Promise.all(["./js/homeScreen.js", "./js/main.js", "./css/homeInfo.css", "./css/calendar.css"].map(async (path) => (await fetch(path, { cache: "no-store" })).text()));
+  assertEqual(homeJs.includes('dataset.kind === "start" && typeof callbacks.openDataManagement === "function") callbacks.openDataManagement();'), true, "U-06：「まず音源・歌詞を取り込もう」は、押したらデータを入れる画面を直接開く（1回で）");
+  assertEqual(homeJs.includes('"next-live": { type: "nextLive" }') && mainJs.includes('openNextLive: (liveId) => openLiveHubFrom("start", { view: "history", liveId })'), true, "U-09：［次のライブ］はその公演の所を直接開く");
+  assertEqual(/@media \(min-width: 460px\)[\s\S]*?\.home-tact \{[\s\S]*?white-space: nowrap;/.test(infoCss), true, "U-11：広い画面で［ランキング］を2行にしない");
+  assertEqual(calCss.includes(".cal-month-picker .cal-month {") && calCss.includes("min-width: 3.6em;"), true, "U-07：月の選択の数字が切れない幅");
   for (const id of ["home-intro-start-button", "home-intro-best", "home-intro-count-label"]) assertEqual(Boolean(doc.getElementById(id)), true, `ホーム：ゲームの部品（${id}）はそのまま`);
 }
 

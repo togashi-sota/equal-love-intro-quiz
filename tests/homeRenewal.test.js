@@ -422,7 +422,8 @@ function runHomePureFunctionTests() {
   assertEqual(HOME_ACTIONS["learn-calls"], { type: "mode", value: "liveCallMode" }, "D: コールを覚える＝ゲーム画面の「コールを覚える」と同じ処理（新しいライブコール）");
   assertEqual(["live-call-classic", "live-call-sheet", "live-call-live", "live-call-karaoke"].filter((name) => name in HOME_ACTIONS), [], "D: 前の版・おためし版の3つの入口は無い（二重にしない）");
   assertEqual(HOME_ACTIONS["about-group"], { type: "callback", value: "openDiscographyAbout", ownSound: true }, "D: ＝LOVEについて →「＝LOVEについて」タブ");
-  assertEqual(HOME_ACTIONS["next-live"], { type: "click", value: "live-hub-link" }, "D: 次のライブ →【ライブ】ページ");
+  // 【2026-12-07 v442・U-09】次のライブ：その公演の所（【ライブ】ページの公演の一覧）を直接開く。開き方が渡されていなければ前と同じ【ライブ】ページ
+  assertEqual(HOME_ACTIONS["next-live"], { type: "nextLive" }, "D: 次のライブ → その公演の所");
   // 【2026-10-31・本人の依頼 A・C】ガイドのまとめ画面を通さず、アプリ全体のガイドを直接開く
   assertEqual(HOME_ACTIONS.guides, { type: "callback", value: "openAppGuide" }, "D: 遊び方・機能ガイド（使い方ガイド）→ アプリ全体のガイド（main.js の openAppGuide）");
   assertEqual(HOME_ACTIONS.settings, { type: "navigate", value: "settings" }, "D: 設定 → 設定・データ管理");

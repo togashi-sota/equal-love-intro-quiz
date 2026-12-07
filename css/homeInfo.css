@@ -7,7 +7,7 @@
 
 /* 目次（homeRenewal.css の .home-cat-nav）の上の間を少しだけ詰める（D案） */
 .home-screen .home-cat-nav {
-  margin-top: 5px;
+  margin-top: 4px;
 }
 
 /* ---- 4つのカード ---- */
@@ -15,7 +15,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
-  margin: 5px 0 0; /* D案：上を詰めて、iPhone 13 で［スタート］まで最初の画面に */
+  margin: 4px 0 0; /* D案：上を詰めて、iPhone 13 で［スタート］まで最初の画面に */
 }
 
 .home-screen .home-info {
@@ -27,7 +27,7 @@
   gap: 1px;
   min-width: 0;
   min-height: 64px; /* 押せる所は 64px 以上 */
-  padding: 5px 2px 4px;
+  padding: 4px 2px 3px;
   border: 1.5px solid #f6d3e3;
   border-radius: 16px;
   background: #fff;
@@ -181,7 +181,7 @@
   gap: 6px;
   width: 100%;
   min-height: 44px;
-  margin: 5px 0 0;
+  margin: 4px 0 0;
   padding: 4px 10px 4px 8px;
   border: 1.5px solid #d6e7fa;
   border-radius: 14px;
@@ -327,5 +327,16 @@
   .home-screen .home-info:active,
   .home-screen .home-today:active {
     transform: none;
+  }
+}
+
+/* 【2026-12-07 v442・ux-review3 U-11】幅 460px 以上（iPad・PC・横向き）で［ランキング］が「ランキ／ング」と2行にならないように。
+   4rem の固定の幅をやめ、文字の幅に合わせる（最小は前と同じ 4rem） */
+@media (min-width: 460px) {
+  .home-screen .home-tact {
+    width: auto;
+    min-width: 4rem;
+    padding-inline: 8px;
+    white-space: nowrap;
   }
 }
