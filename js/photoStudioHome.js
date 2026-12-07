@@ -116,6 +116,7 @@ export function renderPhotoHome(content, api) {
     { class: "ps-home-empty", id: "ps-hub-keep-empty" },
     h("p", { class: "ps-lead ps-concept ps-home-lead", id: "ps-concept" }, "イコラブとの思い出を、", h("b", { text: "残して・飾って・楽しむ" })),
     h("p", { class: "ps-home-empty-title", text: "ライブや聖地の写真・動画を、選ぶだけで保存" }),
+    addButton("ps-home-add-files", "写真・動画を選んで追加", "ps-hub-button ps-hub-button--primary ps-home-empty-add"),
     h(
       "ul",
       { class: "ps-home-empty-list" },
@@ -123,7 +124,6 @@ export function renderPhotoHome(content, api) {
       h("li", { text: "その日に＝LOVEの公演があれば、セトリ付きの「ライブの思い出」にできます" }),
       h("li", { text: "スライドショーで見返す・端末の曲を流して見る・かわいく加工する" }),
     ),
-    addButton("ps-home-add-files", "写真・動画を選んで追加", "ps-hub-button ps-hub-button--primary ps-home-empty-add"),
     h("p", { class: "ps-note ps-home-empty-note", text: "写真はこの端末のこのアプリの中にだけ保存します（外へ送りません。元の写真は写真アプリにそのまま）。" }),
   );
   const keep = h(
@@ -353,12 +353,13 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
     }
   };
   card.append(
-    h("p", { class: "ps-live-suggest-title" }, h("b", { text: `${memoryTitle({ day: group.day })}の${group.works.length}件` }), candidates.length === 1 ? ` は「${label(candidates[0])}」の日です。` : " の日は、公演がいくつかあります。"),
+    // 説明（行ったかどうかは決めない）は title にも入れておく（小さい画面では説明の行を隠すため）
+    h("p", { class: "ps-live-suggest-title", title: "行った公演ならまとめると、セトリ付きの「ライブの思い出」になります（行ったかどうかは、アプリでは決めません）。" }, h("b", { text: `${memoryTitle({ day: group.day })}の${group.works.length}件` }), candidates.length === 1 ? ` は「${label(candidates[0])}」の日です。` : " の日は、公演がいくつかあります。"),
     h("p", { class: "ps-note", text: "行った公演ならまとめると、セトリ付きの「ライブの思い出」になります（行ったかどうかは、アプリでは決めません）。" }),
     h(
       "div",
       { class: "ps-live-suggest-buttons" },
-      candidates.slice(0, 4).map((candidate, index) => h("button", { type: "button", class: "ps-button ps-button--small", id: index === 0 ? `${id}-link` : `${id}-link-${index}`, onclick: () => link(candidate) }, candidates.length === 1 ? "この公演の思い出にする" : label(candidate))),
+      candidates.slice(0, 4).map((candidate, index) => h("button", { type: "button", class: "ps-button ps-button--small", id: index === 0 ? `${id}-link` : `${id}-link-${index}`, onclick: () => link(candidate) }, candidates.length === 1 ? "ライブの思い出にする" : label(candidate))),
       h("button", { type: "button", class: "ps-text-button", id: `${id}-no`, text: candidates.length === 1 ? "ちがう" : "どれでもない", onclick: () => { memoriesModule.dismissDay(group.day); card.remove(); } }),
     ),
     status,

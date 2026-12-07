@@ -107,7 +107,7 @@ async function runHomeTests() {
     const day = home.querySelector("#ps-live-suggest").dataset.day;
     home.querySelector("#ps-live-suggest-link")?.click();
     await wait(30);
-    assertEqual([day, updates.at(-1)?.[0].length, typeof updates.at(-1)?.[1].eventName], ["2026-10-15", 50, "string"], "［この公演の思い出にする］1回で、その日の50件にまとめて公演名を入れる");
+    assertEqual([day, updates.at(-1)?.[0].length, typeof updates.at(-1)?.[1].eventName], ["2026-10-15", 50, "string"], "［ライブの思い出にする］1回で、その日の50件にまとめて公演名を入れる");
     const home2 = await render(many, (box) => box.querySelector("#ps-live-suggest"));
     home2.querySelector("#ps-live-suggest-no").click();
     assertEqual([home2.querySelector("#ps-live-suggest"), readDismissed().has("2026-10-15")], [null, true], "［ちがう］で消え、その日にはもう出さない");
