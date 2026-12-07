@@ -281,6 +281,7 @@
     import { runPhotoFixV441Tests } from "./tests/photoFixV441.test.js"; // 【v441 fix-photo】第三者 UX レビュー（review2）の直し：アルバムの［すべて］・取り込み結果をたたむ・その他の数・同じ写真の言い方・年へ移動・横画面・使い方の図
     import { runPhotoUxV442Tests } from "./tests/photoUxV442.test.js"; // 【v442 photo-ux】名前・バックアップの入口を1つに・V-01（アルバムは一段下の画面）・過去の今ごろ・ランダム再生・容量の案内・表紙と聖地写真の印のバックアップ
     import { runPhotoTechV443Tests } from "./tests/photoTechV443.test.js"; // 【v443 photo-tech】写真のまとめて追加を速くする（次の1枚の描き直しを重ねる）・localStorage の容量不足で今のデータを壊さない
+    import { runPhotoV444Tests } from "./tests/photoV444.test.js"; // 【v444 photo】写真が主役のホーム・思い出のまとまり・同じ日の公演の候補・ライブの思い出・曲を流して見る
     import { runUxOtherV438Tests } from "./tests/uxOtherV438.test.js";
     // 【2026-11-25新設】記念ポップアップ（起動時に出さない・一覧から見返す）
     import { runCelebrationArchiveTests } from "./tests/celebrationArchive.test.js";
@@ -832,6 +833,7 @@
     await runPhotoFixV441Tests();
     await runPhotoUxV442Tests();
     await runPhotoTechV443Tests();
+    await runPhotoV444Tests();
     await runUxOtherV438Tests();
     await runSeichiEntryTests();
     await runQaEntryTests();

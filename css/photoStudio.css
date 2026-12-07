@@ -4179,3 +4179,477 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
 .ps-album-tools {
   scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px));
 }
+
+/* ==== 【v444 photo】写真が主役のホーム・思い出のページ・保存のあとの知らせを短く ==== */
+.ps-home-photos {
+  gap: 10px;
+  padding: 10px 8px 12px;
+}
+.ps-home-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ps-home-titlebtn {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ps-home-titlebtn b {
+  font-size: 1.05rem;
+}
+.ps-home-add {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+}
+.ps-home-hero {
+  position: relative;
+}
+.ps-home-hero-open {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 30vh;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 16px;
+  background: #fbe9f1;
+  cursor: pointer;
+}
+.ps-home-hero-open img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ps-home-hero-text {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 28px 12px 10px;
+  background: linear-gradient(180deg, transparent, rgba(30, 10, 25, 0.72));
+  color: #fff;
+  text-align: left;
+}
+.ps-home-hero-text small {
+  font-size: 0.72rem;
+  font-weight: 800;
+  opacity: 0.9;
+}
+.ps-home-hero-text b {
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+.ps-home-hero-text span {
+  font-size: 0.78rem;
+}
+.ps-home-hero-play {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #d63a7f;
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+}
+.ps-home-hero-play .ps-icon {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+.ps-home-section-title,
+.ps-home-extra-title {
+  margin: 2px 2px 0;
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: var(--color-text);
+}
+.ps-home-memories[hidden],
+.ps-home-grid[hidden],
+.ps-home-top-add[hidden] {
+  display: none;
+}
+.ps-home-memory-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scroll-snap-type: x proximity;
+}
+.ps-home-memory {
+  display: flex;
+  flex: 0 0 112px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  scroll-snap-align: start;
+  cursor: pointer;
+}
+.ps-home-memory img {
+  width: 112px;
+  height: 112px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #fbe9f1;
+}
+.ps-home-memory b {
+  overflow: hidden;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.ps-home-memory small {
+  font-size: 0.7rem;
+  color: var(--color-text-muted, #7a6170);
+}
+.ps-home-memory.is-live img {
+  outline: 2px solid #ff8dbb;
+  outline-offset: -2px;
+}
+.ps-home-day {
+  margin: 6px 2px 2px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--color-text);
+}
+.ps-home-grid-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+}
+.ps-home-grid-row .ps-hub-thumb {
+  border-radius: 4px;
+}
+.ps-home-all {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin-top: 4px;
+}
+.ps-home-all small {
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.ps-home-all-link {
+  display: block;
+  margin: 4px 0 0 auto;
+}
+.ps-home-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 12px;
+  border: 2px dashed #ffb3cf;
+  border-radius: 16px;
+  background: #fff;
+}
+.ps-home-empty[hidden] {
+  display: none;
+}
+.ps-home-empty-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 900;
+  color: var(--color-text);
+}
+.ps-home-empty-list {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+.ps-home-empty-add {
+  min-height: 52px;
+  font-size: 1rem;
+}
+.ps-home-empty-note {
+  margin: 0;
+}
+.ps-home-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+.ps-home-extra .ps-home-tools {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ps-home-play {
+  padding: 8px;
+}
+/* 公演の候補 */
+.ps-live-suggest {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1.5px solid #ffb3cf;
+  border-radius: 14px;
+  background: #fff3f8;
+}
+.ps-live-suggest p {
+  margin: 0;
+}
+.ps-live-suggest-title {
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+.ps-live-suggest .ps-note {
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+.ps-live-suggest-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.ps-live-suggest-buttons .ps-button {
+  white-space: normal;
+  text-align: left;
+}
+/* 保存のあと：1行＋小さなボタンの横1列（写真がすぐ見えるように） */
+#ps-album-message .ps-status.is-ok {
+  margin: 2px 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+#ps-album-message .ps-after-import {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+#ps-album-message .ps-after-import .pfe-chip {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.ps-after-import-suggest:empty {
+  display: none;
+}
+.ps-after-import-suggest {
+  margin-top: 6px;
+}
+/* 思い出のページ */
+.ps-memory-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fff0f6, #f6f0ff);
+}
+.ps-memory-kicker {
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #d63a7f;
+}
+.ps-memory-title {
+  font-size: 1.12rem;
+  line-height: 1.35;
+}
+.ps-memory-sub {
+  margin: 0;
+  font-size: 0.8rem;
+}
+.ps-memory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.ps-memory-actions .pfe-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 38px;
+}
+.ps-memory-actions .ps-icon {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+.ps-memory-music {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
+}
+.ps-memory-music[hidden] {
+  display: none;
+}
+.ps-memory-song-row {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+.ps-memory-song-row select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ps-memory-setlist-items {
+  margin: 6px 0 0;
+  padding-left: 1.6em;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+.ps-memory-note-input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 8px;
+  border: 1.5px solid var(--ps-line, #f2c6d9);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.9rem;
+}
+.ps-memory-note-status {
+  display: block;
+  min-height: 1em;
+  font-size: 0.75rem;
+}
+/* オープニング風（公演名を大きく出してから再生） */
+.ps-opening {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 40%, #3a1230, #0d0610 70%);
+  color: #fff;
+  text-align: center;
+  animation: ps-opening-in 0.6s ease-out both;
+}
+.ps-opening small {
+  letter-spacing: 0.4em;
+  font-size: 0.75rem;
+  color: #ff9cc6;
+}
+.ps-opening b {
+  font-size: 1.5rem;
+  line-height: 1.4;
+}
+.ps-opening span {
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+@keyframes ps-opening-in {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-opening {
+    animation: none;
+  }
+}
+/* 思い出のページ：セトリ・感想は小さな折りたたみ（開いたときだけ大きく） */
+.ps-memory-head details.ps-about {
+  margin: 2px 0 0;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+.ps-memory-head details.ps-about > summary {
+  min-height: 36px;
+  padding: 6px 2px;
+  font-size: 0.85rem;
+}
+.ps-memory-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+.ps-memory-count {
+  white-space: nowrap;
+}
+.ps-memory-actions [hidden] {
+  display: none;
+}
+/* 保存の直後の候補は短く（説明はホーム・思い出のページで）。写真を先に見せる */
+#ps-import-suggest .ps-note {
+  display: none;
+}
+#ps-import-suggest {
+  padding: 6px 10px;
+}
+/* 【v444 見直し3回目】iPhone 13（664）・SE（568）でも最初の画面に写真の一覧が入るように：最近の思い出を低く・候補は短く */
+.ps-home-hero-open {
+  max-height: 26vh;
+}
+#ps-live-suggest .ps-note {
+  display: none;
+}
+#ps-live-suggest .ps-live-suggest-title,
+#ps-import-suggest .ps-live-suggest-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+#ps-live-suggest .ps-button,
+#ps-import-suggest .ps-button {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 0.85rem;
+}
+@media (max-height: 620px) {
+  .ps-home-hero-open {
+    max-height: 22vh;
+  }
+}
+.ps-home-hero-slot:empty,
+.ps-home-suggest-slot:empty,
+.ps-home-more-slot:empty {
+  display: none;
+}
