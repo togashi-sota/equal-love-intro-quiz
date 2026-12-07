@@ -4616,3 +4616,10 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
 .ps-memory-actions [hidden] {
   display: none;
 }
+/* 保存の直後の候補は短く（説明はホーム・思い出のページで）。写真を先に見せる */
+#ps-import-suggest .ps-note {
+  display: none;
+}
+#ps-import-suggest {
+  padding: 6px 10px;
+}
