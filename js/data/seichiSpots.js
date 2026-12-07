@@ -8,6 +8,7 @@
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
 // 【件数】スポット 515 件（確認済み 341・ファン調査による推定 174。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 場所の名前から「日本の道100選」を外す（質問AIが「日本以外」を場所の名前と取り違えたため））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 店の住所から建物（集合住宅）の名前を外す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 seichi-research 調査中の候補の見直し・未調査の情報源（判断と理由 C:/EqualLove-ai-lab/v442/seichi-research/NOTES.md））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v442 番組公式の本文で確かめたヒルナンデスの登場を確認済みに・閉館・重複の直し）。既存の spotId・appearanceId は変えていない。
@@ -18479,7 +18480,7 @@ export const SEICHI_SPOTS = [
   },
   {
     "spotId": "kure-bijutsukan-dori",
-    "name": "美術館通り（呉・日本の道100選）",
+    "name": "美術館通り（呉）",
     "prefecture": "広島県",
     "city": "呉市",
     "address": null,

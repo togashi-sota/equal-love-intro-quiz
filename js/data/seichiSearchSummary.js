@@ -474,7 +474,7 @@ export const SEICHI_SEARCH_SPOTS = [
   ["modis-shibuya","プレミアムカラオケ モディス渋谷店（旧 パセラ グランデ渋谷店）","東京都","渋谷区","MV撮影地",["oshi-no-iru-sekai"],[]],
   ["haneda-jinja","羽田神社","東京都","大田区","MV撮影地",["doko-ga-suki-ka-itte"],[]],
   ["etta-jazz-cafe","ETTA JAZZ CAFE","広島県","江田島市","番組ロケ地",[],["yamamoto-anna"]],
-  ["kure-bijutsukan-dori","美術館通り（呉・日本の道100選）","広島県","呉市","番組ロケ地",[],["yamamoto-anna"]],
+  ["kure-bijutsukan-dori","美術館通り（呉）","広島県","呉市","番組ロケ地",[],["yamamoto-anna"]],
   ["shurijo-park","首里城公園","沖縄県","那覇市","YouTubeロケ地",[],["noguchi-iori","sasaki-maika"]],
   ["nexus-farm-okuma","ネクサスファームおおくま","福島県","双葉郡大熊町","YouTubeロケ地",[],["morohashi-sana","oba-hana"]],
   ["mekiri-zaka","目切坂（中目黒・青葉台）","東京都","目黒区","写真集撮影地",[],["noguchi-iori"]],
