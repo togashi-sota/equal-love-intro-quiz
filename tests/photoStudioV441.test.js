@@ -166,7 +166,7 @@ async function runHomeAndAlbumScreenTests() {
     for (let i = 0; i < 6; i += 1) await addPlain(store, { takenAt: `2026-10-0${i + 1}T10:00` }, ["#aa0000", "#00aa00", "#0000aa", "#aaaa00", "#00aaaa", "#aa00aa"][i]);
     openPhotoStudioScreen("top", {}, { from: "start" });
     await waitFor(() => q("#ps-hub-play-slideshow"), 4000);
-    assertEqual([q("#ps-home-album-count")?.textContent.startsWith("写真 6"), qa("#ps-hub-strip .ps-hub-thumb[data-work-id]").length, q("#ps-hub-more b")?.textContent, Boolean(q("#ps-hub-play-slideshow")), Boolean(q("#ps-hub-play-videos"))], [true, 4, "+2", true, false], "ホーム：数・新しい4枚・残りの数・写真だけならスライドショーだけ");
+    assertEqual([q("#ps-home-album-count")?.textContent.startsWith("写真 6"), qa("#ps-hub-strip .ps-hub-thumb[data-work-id]").length, q("#ps-hub-more b")?.textContent, Boolean(q("#ps-hub-play-slideshow")), Boolean(q("#ps-hub-play-videos"))], [true, 6, null, true, false], "ホーム：数・【v444】写真の一覧（60件まで全部。60件以下なら［すべて（N件）］は出さない）・写真だけならスライドショーだけ");
 
     // アルバム（ふだん）：操作は少なく、くわしい設定は押したときだけ
     q("#ps-home-album-open").click();

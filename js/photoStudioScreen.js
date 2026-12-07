@@ -379,6 +379,8 @@ function homeApi(token) {
     loadAllWorks,
     loadStudioWorks: () => store().then((studio) => studio.listWorks()),
     listAlbums: () => store().then((studio) => studio.listAlbums()),
+    // 【v444 photo】同じ日の公演の思い出にまとめる（作品の公演名・公演の id・会場を入れる。前からある項目）
+    updateWorks: (ids, fields) => store().then((studio) => studio.updateWorks(ids, fields)),
     workInAlbum: workInAlbumView, // 【v441 fix-photo V-03】「その他」は分けていない分だけ
     videoEnabled: PHOTO_STUDIO_FEATURES.video,
     storyEnabled: PHOTO_STUDIO_FEATURES.story,

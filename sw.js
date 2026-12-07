@@ -643,6 +643,9 @@ const APP_SHELL_FILES = [
   "./js/backupRecord.js", // 【v442】バックアップを書き出した日時（種類ごと。設定の「バックアップ・機種変更」の欄）
   "./js/photoStudioAlbum.js",
   "./js/photoStudioHome.js", // 【v441】写真のホーム「残す・飾る・楽しむ」・飾る・再生の入口
+  "./js/photoMemories.js", // 【v444 photo】思い出のまとまり（日ごと・公演ごと）・同じ日の公演の候補・年間のまとめ
+  "./js/photoMemoryPage.js", // 【v444 photo】ライブの思い出・日の思い出のページの上の部分
+  "./js/photoMusic.js", // 【v444 photo】端末の曲を流しながら写真を見る（アプリの中だけ）
   "./assets/samples/stage_warm_crowd.jpg", // トップの完成例の1枚目（CC0・36KB）。ほかの2枚（24KB・60KB）は開いたときだけ読む（読めなければイラスト）
   "./js/data/seichiSpots.js",
   "./js/data/seichiAppearances.js",

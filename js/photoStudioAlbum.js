@@ -10,7 +10,8 @@
 import { h, put, setChildren, putAfter, lineIcon, ICONS } from "./photoDom.js";
 import { formatFrameDate } from "./photoFrameModel.js";
 import { studioStoreErrorText, workInAlbum, workInAlbumView, WORK_EVENT_MAX, ALBUM_NAME_MAX } from "./photoStudioStore.js";
-import { isOnThisDay } from "./photoStudioHome.js";
+import { isOnThisDay, liveSuggestCard } from "./photoStudioHome.js";
+import { memoryDay } from "./photoMemories.js";
 
 // 【v438】年ごと・推しメンごとを足した（既存のアルバムの中で振り返る。新しい画面は作らない）
 // 【v440】日ごと（写真アプリと同じ。撮影日と保存日を分ける）を足して、はじめの見方にした
@@ -323,8 +324,9 @@ export async function renderAlbumView(content, api, args = {}) {
   }
   if (!ALBUM_KINDS.some((kind) => kind.id === ui.albumKind)) ui.albumKind = "all";
   ui.albumGroup = ALBUM_GROUPS.some((group) => group.id === ui.albumGroup) ? ui.albumGroup : "day";
-  const focus = args.live?.title || args.live?.liveId ? { type: "live", id: args.live.liveId || "", title: String(args.live.title || "").slice(0, WORK_EVENT_MAX), date: args.live.date || "", venue: args.live.venue || "" } : args.spot?.spotId ? { type: "spot", id: args.spot.spotId, title: args.spot.name || "" } : null;
-  const inFocus = (work) => (focus?.type === "live" ? (focus.id && work.liveId === focus.id) || (focus.title && (work.eventName || "").trim() === focus.title) : focus?.type === "spot" ? work.seichiSpotId === focus.id : false);
+  // 【v444 photo】day：写真のホームの「思い出」（日ごとのまとまり）から開いたとき
+  const focus = args.live?.title || args.live?.liveId ? { type: "live", id: args.live.liveId || "", title: String(args.live.title || "").slice(0, WORK_EVENT_MAX), date: args.live.date || "", venue: args.live.venue || "" } : args.spot?.spotId ? { type: "spot", id: args.spot.spotId, title: args.spot.name || "" } : /^\d{4}-\d{2}-\d{2}$/.test(args.day ?? "") ? { type: "day", id: args.day, title: formatDayHeading(args.day) } : null;
+  const inFocus = (work) => (focus?.type === "live" ? (focus.id && work.liveId === focus.id) || (focus.title && (work.eventName || "").trim() === focus.title) : focus?.type === "spot" ? work.seichiSpotId === focus.id : focus?.type === "day" ? memoryDay(work) === focus.id : false);
   if (focus) {
     ui.albumFilter = "focus";
     ui.albumKind = "all";
@@ -357,7 +359,7 @@ export async function renderAlbumView(content, api, args = {}) {
   const justAdded = () => new Set(Array.isArray(ui.albumJustAdded) ? ui.albumJustAdded : []);
   // 見ている「まとまり」：all（すべて）・アルバム・smart（お気に入り・最近追加・今回追加・この公演）・y:2026（年のふり返り）
   const smartFilters = () => [
-    ...(focus ? [{ id: "focus", name: focus.type === "live" ? "この公演" : "この場所", test: inFocus }] : []),
+    ...(focus ? [{ id: "focus", name: focus.type === "live" ? "この公演" : focus.type === "day" ? focus.title : "この場所", test: inFocus }] : []),
     ...(justAdded().size > 0 ? [{ id: "just-added", name: "今回追加", test: (work) => justAdded().has(work.workId) }] : []),
     { id: "recent", name: "最近追加", note: "30日以内に入れた分", test: (work) => (work.createdAt || 0) >= Date.now() - RECENT_DAYS * 86400000 },
     // 【v442】過去の今ごろ：前の年の、今日の前後1週間に撮った（撮影日の分かる）写真・動画。無ければカードを出さない
@@ -1376,7 +1378,8 @@ export async function renderAlbumView(content, api, args = {}) {
     const retryFiles = result.unavailable ? [] : module.importRetryFiles(result);
     if (result.unavailable || (result.failed.length === 0 && retryFiles.length === 0)) {
       importSlot.replaceChildren();
-      showMessage(`${text}${result.saved.length > 0 ? "下に今回追加した分を並べています。" : ""}`, result.unavailable ? "error" : "ok", next);
+      // 【v444 photo】保存のあとの知らせは短く1行＋小さなボタンの1列（前：文2行＋大きなボタン3つで、写真が画面の下半分に押し出された）
+      showMessage(text, result.unavailable ? "error" : "ok", next, liveSuggestAfterImport(result.saved));
       message.querySelector(".ps-status").id = "ps-import-status";
       message.scrollIntoView?.({ block: "nearest" });
       return;
@@ -1453,6 +1456,41 @@ export async function renderAlbumView(content, api, args = {}) {
     manageSlot.querySelector("input")?.focus?.({ preventScroll: true });
   };
 
+  // ---- 【v444 photo】思い出のページ（ライブの思い出・日ごとの思い出）：公演名・日付・会場・再生・曲を流して再生・記念カード・セトリ・感想 ----
+  const memoryHead = h("div", { class: "ps-panel-slot", id: "ps-memory-head" });
+  if (focus && (focus.type === "live" || focus.type === "day") && !picking) {
+    import("./photoMemoryPage.js")
+      .then((module) => {
+        if (!api.isCurrent()) return;
+        module.renderMemoryHead(memoryHead, {
+          focus,
+          works: () => works.filter(inFocus),
+          api,
+          openPlayer: (list, mode) => (playerModule ? (playerModule.openMemoryPlayer({ items: playerItemsFromWorks(list, api), mode, startIndex: 0, title: focus.title }), true) : false),
+          playerItems: (list) => playerItemsFromWorks(list, api),
+          loadPlayer: () => probeMemoryPlayer(),
+          suggestCard: (need, memoriesModule) => liveSuggestCard(need, { api: { updateWorks: (ids, fields) => api.store.updateWorks(ids, fields) }, memoriesModule, id: "ps-memory-suggest", after: (candidate) => api.push("album", { live: { liveId: candidate.liveId, title: candidate.title, date: focus.id, venue: candidate.venue }, memory: true }) }),
+          showFavorites: () => setFilter("fav"),
+        });
+      })
+      .catch(() => {});
+  }
+  // 保存したあと：今回入れた日に公演がある（まだ公演が入っていない）なら、まとめるかを1つだけ聞く
+  const liveSuggestAfterImport = (savedIds) => {
+    if (!savedIds?.length || focus) return null;
+    const slot = h("div", { class: "ps-after-import-suggest", id: "ps-after-import-suggest" });
+    Promise.all([import("./photoMemories.js"), import("./data/setlists.js"), import("./data/liveHistory.js")])
+      .then(([memoriesModule, setlists, history]) => {
+        if (!api.isCurrent()) return;
+        const saved = works.filter((work) => savedIds.includes(work.workId));
+        const need = memoriesModule.groupsNeedingLive(memoriesModule.memoryGroups(saved), { performances: setlists.SETLIST_PERFORMANCES, events: history.LIVE_EVENTS }, memoriesModule.readDismissed())[0];
+        if (!need) return;
+        slot.append(liveSuggestCard(need, { api: { updateWorks: (ids, fields) => api.store.updateWorks(ids, fields) }, memoriesModule, id: "ps-import-suggest", after: (candidate) => api.push("album", { live: { liveId: candidate.liveId, title: candidate.title, date: need.group.day, venue: candidate.venue }, memory: true }) }));
+      })
+      .catch(() => {});
+    return slot;
+  };
+
   // ---- 保存の容量と画質（開いたときだけ数える） ----
   const storageBox = h("details", { class: "ps-about ps-album-storage", id: "ps-album-storage" }, h("summary", { text: "保存の容量と画質" }));
   storageBox.addEventListener("toggle", () => {
@@ -1495,7 +1533,8 @@ export async function renderAlbumView(content, api, args = {}) {
   drawGrid();
   put(
     content,
-    focus ? h("p", { class: "ps-lead ps-album-focus", id: "ps-album-focus", text: focus.type === "live" ? `「${focus.title}」の写真・動画。［＋ 追加］で入れると、公演名が入ります。` : `「${focus.title}」の写真・動画。［＋ 追加］で入れると、場所の名前が入ります。` }) : null,
+    memoryHead,
+    focus && focus.type !== "day" ? h("p", { class: "ps-lead ps-album-focus", id: "ps-album-focus", text: focus.type === "live" ? `［＋ 追加］で入れると、公演名が入ります。` : `「${focus.title}」の写真・動画。［＋ 追加］で入れると、場所の名前が入ります。` }) : null,
     picking ? h("p", { class: "ps-lead ps-album-focus", id: "ps-album-pick-lead", text: "飾る写真を押してください（アルバムの写真はそのまま。飾った作品は別に保存します）。" }) : null,
     tools,
     selectHead,
@@ -1508,7 +1547,7 @@ export async function renderAlbumView(content, api, args = {}) {
     movieSlot,
     picking ? null : storageBox,
     api.store.persistent ? null : h("p", { class: "ps-notice ps-notice--warn", text: "この端末のブラウザでは、アプリを閉じると作品が消えます（プライベートブラウズなど）。" }),
-    picking ? null : h("p", { class: "ps-note", text: "写真・動画はこの端末のこのアプリの中だけにあります（外へ送りません）。機種変更・ブラウザのデータ削除・アプリの削除で消えるので、残したい写真・動画はホームの「バックアップ」でファイルにしてください。" }),
+    picking ? null : h("p", { class: "ps-note ps-album-keepnote", text: "写真・動画はこの端末のこのアプリの中だけにあります（外へ送りません）。機種変更・ブラウザのデータ削除・アプリの削除で消えるので、残したい写真・動画はホームの「バックアップ」でファイルにしてください。" }),
     sheetSlot,
     selectBar,
   );

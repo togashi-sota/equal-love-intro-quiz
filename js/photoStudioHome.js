@@ -77,48 +77,84 @@ function countText(works, videoEnabled) {
   return `写真 ${works.length - videos}${videoEnabled ? `・動画 ${videos}` : ""}`;
 }
 
-// ---- ホーム ----
+// ---- ホーム（【v444 photo】写真が主役） ----
+// 前（v441〜v443）：開くと「残す・飾る・楽しむ」のメニューが並び、写真は最近の4枚の小さな帯だけだった（写真を見る前に機能を選ぶ）。
+// 後：開いた瞬間に「最近の思い出」（大きく）と写真・動画の一覧（3列）。［＋ 追加］は右上にいつも。
+//   加工（推しフォトスタジオ）・再生・ストーリー・撮る・バックアップは、一覧の下の小さな行にまとめる（必要なときに）。
+//   同じ日に公式の公演がある写真には「この公演の思い出にする？」を1つだけ出す（行ったとは決めない。押したときだけまとめる）。
 // api：{ push(mode, args), pickInput(text, opts), startFromFiles(files, opts), objectUrl(blob), isCurrent(), loadAllWorks() → Promise<works（新しい順）>,
-//        videoEnabled, storyEnabled, openPlayer(works, mode, title), openViewer(list, index), aboutStudio(), takePhotoInput() }
+//        updateWorks(ids, fields), videoEnabled, storyEnabled, openPlayer(works, mode, title), openViewer(list, index), aboutStudio() }
+export const HOME_GRID_MAX = 60; // ホームの一覧に並べる数（それより多いときは［すべて（N件）を見る］で思い出アルバムへ）
+export const HOME_MEMORY_CARDS = 8; // 「思い出」の横の列に並べる数
+
+// まとまりの名前（公演が入っていれば公演名。無ければ日付）
+export function memoryTitle(group) {
+  if (group?.live?.title) return group.live.title;
+  const [y, m, d] = String(group?.day ?? "").split("-").map(Number);
+  if (!y) return "思い出";
+  const week = "日月火水木金土"[new Date(y, m - 1, d).getDay()];
+  return `${y === new Date().getFullYear() ? "" : `${y}年`}${m}月${d}日（${week}）`;
+}
+export function memoryOpenArgs(group) {
+  if (group?.live) return { live: { liveId: group.live.liveId, title: group.live.title, date: group.day, venue: group.live.venue }, memory: true };
+  return { day: group.day, memory: true };
+}
+
 export function renderPhotoHome(content, api) {
   const accept = api.videoEnabled ? "image/*,video/*" : "image/*";
-  // 残す：思い出アルバム（最近の写真・動画を小さく。押すとアルバム）
-  const strip = h("div", { class: "ps-hub-strip", id: "ps-hub-strip", hidden: true });
+  const addButton = (id, label, className) => api.pickInput(label, { id, className, accept, multiple: true, icon: h("span", { class: "ps-hub-plus", "aria-hidden": "true", text: "＋" }), onFiles: (files) => api.push("album", { openAdd: true, files }) });
   const keepCount = h("small", { class: "ps-hub-count", id: "ps-home-album-count", text: "写真・動画を保存して見る場所" });
-  const keepEmpty = h("p", { class: "ps-hub-empty", id: "ps-hub-keep-empty", text: "ライブや聖地の写真・動画を、選ぶだけでまとめて保存できます。" });
+  const hero = h("div", { class: "ps-home-hero-slot", id: "ps-home-hero" });
+  const suggest = h("div", { class: "ps-home-suggest-slot", id: "ps-home-suggest" });
+  const memories = h("div", { class: "ps-home-memories", id: "ps-home-memories", hidden: true });
+  const kinds = h("div", { class: "ps-album-kinds ps-home-kinds", id: "ps-home-kinds", role: "radiogroup", "aria-label": "見るもの", hidden: true });
+  const strip = h("div", { class: "ps-home-grid", id: "ps-hub-strip", hidden: true });
+  const more = h("div", { class: "ps-home-more-slot", id: "ps-home-more-slot" });
+  // 空のとき：何ができる場所か（見本の写真は使わない＝利用者の写真に見せない）と、追加したくなる一言
+  const keepEmpty = h(
+    "div",
+    { class: "ps-home-empty", id: "ps-hub-keep-empty" },
+    h("p", { class: "ps-lead ps-concept ps-home-lead", id: "ps-concept" }, "イコラブとの思い出を、", h("b", { text: "残して・飾って・楽しむ" })),
+    h("p", { class: "ps-home-empty-title", text: "ライブや聖地の写真・動画を、選ぶだけで保存" }),
+    h(
+      "ul",
+      { class: "ps-home-empty-list" },
+      h("li", { text: "撮った日ごとに、自動で「思い出」にまとまります（名前やアルバムを決めなくてOK）" }),
+      h("li", { text: "その日に＝LOVEの公演があれば、セトリ付きの「ライブの思い出」にできます" }),
+      h("li", { text: "スライドショーで見返す・端末の曲を流して見る・かわいく加工する" }),
+    ),
+    addButton("ps-home-add-files", "写真・動画を選んで追加", "ps-hub-button ps-hub-button--primary ps-home-empty-add"),
+    h("p", { class: "ps-note ps-home-empty-note", text: "写真はこの端末のこのアプリの中にだけ保存します（外へ送りません。元の写真は写真アプリにそのまま）。" }),
+  );
   const keep = h(
     "section",
-    { class: "ps-hub ps-hub--keep", id: "ps-hub-keep", "aria-labelledby": "ps-hub-keep-title" },
-    h(
-      "button",
-      { type: "button", class: "ps-hub-head", id: "ps-home-album-open", onclick: () => api.push("album", {}) },
-      h("span", { class: "ps-hub-icon" }, lineIcon(ICONS.book)),
-      h("span", { class: "ps-hub-titles" }, h("b", { id: "ps-hub-keep-title", text: "思い出アルバム" }), keepCount),
-      h("span", { class: "ps-hub-go", text: "見る ›" }),
-    ),
-    strip,
-    keepEmpty,
+    { class: "ps-hub ps-hub--keep ps-home-photos", id: "ps-hub-keep", "aria-labelledby": "ps-hub-keep-title" },
     h(
       "div",
-      { class: "ps-hub-actions" },
-      api.pickInput("写真・動画を追加", { id: "ps-home-add-files", className: "ps-hub-button ps-hub-button--primary", accept, multiple: true, icon: h("span", { class: "ps-hub-plus", "aria-hidden": "true", text: "＋" }), onFiles: (files) => api.push("album", { openAdd: true, files }) }),
+      { class: "ps-home-top" },
+      h("button", { type: "button", class: "ps-home-titlebtn", id: "ps-home-album-open", onclick: () => api.push("album", {}) }, h("b", { id: "ps-hub-keep-title", text: "思い出アルバム" }), keepCount),
+      h("span", { class: "ps-home-top-add", id: "ps-home-top-add", hidden: true }),
     ),
+    hero,
+    suggest,
+    kinds,
+    strip,
+    more,
+    memories, // ほかの思い出（日・公演）の横の列は一覧の下（開いてすぐ写真が見えるように）
+    keepEmpty,
   );
-  // 飾る：見本は「飾る」の画面で大きく。ここは1行で何ができるかだけ
+  // 飾る・楽しむ・そのほか：一覧の下に小さく（写真を見る前には出さない）
   const decorate = h(
     "button",
-    { type: "button", class: "ps-hub ps-hub--row ps-hub--decorate", id: "ps-hub-decorate", onclick: () => api.push("decorateHome", {}) },
-    h("span", { class: "ps-hub-icon ps-hub-icon--decorate" }, lineIcon(ICONS.heart)),
-    // 【v442】名前：写真の加工の場所＝「推しフォトスタジオ」。何をする所かは下の1行で
-    h("span", { class: "ps-hub-titles" }, h("b", { id: "ps-hub-decorate-title", text: "推しフォトスタジオ" }), h("small", { text: "写真をかわいく加工する（推しカラー・ライブ記念カードなど）" })),
-    h("span", { class: "ps-hub-go", "aria-hidden": "true", text: "›" }),
+    { type: "button", class: "ps-home-tool ps-hub-decorate", id: "ps-hub-decorate", onclick: () => api.push("decorateHome", {}) },
+    lineIcon(ICONS.heart),
+    h("span", { class: "ps-main-texts" }, h("b", { id: "ps-hub-decorate-title", text: "推しフォトスタジオ" }), h("small", { text: "写真をかわいく加工" })),
   );
-  // 楽しむ：再生（写真・動画があるときはすぐ再生できるボタン。無いときは「入れると再生できます」）
   const playButtons = h("div", { class: "ps-hub-actions ps-hub-actions--play", id: "ps-hub-play-buttons" });
   const playNote = h("small", { class: "ps-hub-count", id: "ps-hub-play-note", text: "スライドショー・動画の連続再生" });
   const play = h(
     "section",
-    { class: "ps-hub ps-hub--play", id: "ps-hub-play", "aria-labelledby": "ps-hub-play-title" },
+    { class: "ps-hub ps-hub--play ps-home-play", id: "ps-hub-play", "aria-labelledby": "ps-hub-play-title" },
     h(
       "button",
       { type: "button", class: "ps-hub-head", id: "ps-hub-play-open", onclick: () => api.push("play", {}) },
@@ -128,24 +164,22 @@ export function renderPhotoHome(content, api) {
     ),
     playButtons,
   );
-  put(
-    content,
-    h("p", { class: "ps-lead ps-concept ps-home-lead", id: "ps-concept" }, "イコラブとの思い出を、", h("b", { text: "残して・飾って・楽しむ" })),
-    keep,
-    decorate,
-    play,
+  const tools = h(
+    "section",
+    { class: "ps-home-extra", id: "ps-top-more", "aria-label": "加工・再生・そのほか" },
+    h("p", { class: "ps-home-extra-title", text: "飾る・楽しむ・そのほか" }),
     h(
       "div",
-      { class: "ps-home-tools", id: "ps-top-more" },
-      // 【v441 fix-photo V-13】小さい3つにも、何をする所かの短い説明を付ける（前：［ストーリー］が何か分からなかった）
+      { class: "ps-home-tools" },
+      decorate,
       api.pickInput("写真を撮る", { id: "ps-take-photo", className: "ps-home-tool", capture: "environment", icon: lineIcon(ICONS.photo), sub: "撮ってすぐ飾る", onFiles: (files) => api.startFromFiles(files) }),
       api.storyEnabled ? h("button", { type: "button", class: "ps-home-tool", id: "ps-open-stories", "aria-label": "推し活ストーリー（写真を並べて、1日の思い出をふり返る）", onclick: () => api.push("stories", {}) }, lineIcon(ICONS.star), h("span", { class: "ps-main-texts" }, h("b", { text: "ストーリー" }), h("small", { text: "1日をふり返る" }))) : null,
       h("button", { type: "button", class: "ps-home-tool", id: "ps-open-backup", onclick: () => api.push("backup", {}) }, lineIcon(ICONS.download), h("span", { class: "ps-main-texts" }, h("b", { text: "バックアップ" }), h("small", { text: "機種変更の備え" }))),
     ),
-    api.aboutStudio(),
+    play,
   );
-  // 【v443 photo-tech】まとめて追加の途中でアプリが閉じられていたら、ここ（写真・動画のホーム）でも知らせる。
-  // 前は「思い出アルバム」を開いたときだけ出ていて、ホームから入った人には何件まで入ったか分からなかった（v443 photo-tech\NOTES.md）。ふだんは何も出さない
+  put(content, keep, tools, api.aboutStudio());
+
   import("./photoStudioImport.js")
     .then((module) => {
       const info = module.readUnfinishedImport();
@@ -153,13 +187,12 @@ export function renderPhotoHome(content, api) {
       const notice = h(
         "div",
         { class: "ps-notice ps-hub-unfinished", id: "ps-hub-unfinished", role: "status" },
-        h("p", { text: `前回のまとめて追加は、途中で終わっています（${info.total}件のうち ${info.saved}件を保存しました。保存できた分はアルバムに入っています）。同じ写真・動画を［＋ 写真・動画を追加］でもう一度選ぶと、まだ入っていない分だけを追加します（重複しません）。` }),
+        h("p", { text: `前回のまとめて追加は、途中で終わっています（${info.total}件のうち ${info.saved}件を保存しました。保存できた分はアルバムに入っています）。同じ写真・動画を［＋ 追加］でもう一度選ぶと、まだ入っていない分だけを追加します（重複しません）。` }),
         h("button", { type: "button", class: "ps-text-button", id: "ps-hub-unfinished-close", text: "閉じる", onclick: () => { module.clearUnfinishedImport(); notice.remove(); } }),
       );
-      keep.append(notice);
+      hero.before(notice);
     })
     .catch(() => {});
-  // 【v442】容量が足りなくなる前の案内：このアプリが使える残りが少ないときだけ、思い出アルバムの箱の中に1行（ふだんは何も出さない）
   storageLow(api.nav)
     .then((low) => {
       if (!low || !api.isCurrent()) return;
@@ -174,37 +207,116 @@ export function renderPhotoHome(content, api) {
       );
     })
     .catch(() => {});
-  api
-    .loadAllWorks()
-    .then((works) => {
+  Promise.all([api.loadAllWorks(), import("./photoMemories.js")])
+    .then(([works, memoriesModule]) => {
       if (!api.isCurrent()) return;
       if (works.length === 0) {
         setChildren(playButtons, h("p", { class: "ps-hub-empty", id: "ps-hub-play-empty", text: "写真・動画を入れると、ここからすぐ再生できます。" }));
         return;
       }
       keepEmpty.hidden = true;
+      keepEmpty.querySelector("#ps-home-add-files")?.closest("label")?.remove();
+      keep.querySelector("#ps-home-top-add")?.replaceWith(addButton("ps-home-add-files", "追加", "ps-button ps-button--small ps-home-add"));
       keepCount.textContent = countText(works, api.videoEnabled);
-      // 【v442】過去の今ごろ（前の年の同じころの写真・動画があるときだけ）
-      const past = works.filter((work) => isOnThisDay(work));
-      if (past.length > 0) {
-        strip.after(
-          h("button", { type: "button", class: "ps-text-button ps-hub-onthisday", id: "ps-hub-onthisday", onclick: () => api.push("album", { smart: "on-this-day" }) }, `過去の今ごろ（${past.length}件）を見る ›`),
-        );
-      }
-      strip.hidden = false;
-      const shown = works.slice(0, 4);
+      const groups = memoriesModule.memoryGroups(works);
+      const openGroup = (group) => api.push("album", memoryOpenArgs(group));
+      // 最近の思い出（いちばん新しく追加したまとまり）を大きく
+      const latest = memoriesModule.latestMemory(groups);
+      const cover = latest.works.find((work) => work.kind !== "video") ?? latest.works[0];
       setChildren(
-        strip,
-        shown.map((work, index) =>
+        hero,
+        h(
+          "div",
+          { class: "ps-home-hero", id: "ps-home-hero-card" },
           h(
             "button",
-            { type: "button", class: "ps-hub-thumb", dataset: { workId: work.workId }, "aria-label": `${work.kind === "video" ? "動画" : "写真"}を大きく見る`, onclick: () => api.openViewer(works, index) },
-            h("img", { src: api.objectUrl(work.thumb), alt: "", decoding: "async" }),
-            work.kind === "video" ? h("span", { class: "ps-hub-thumb-video", "aria-hidden": "true", text: "▶" }) : null,
+            { type: "button", class: "ps-home-hero-open", id: "ps-home-hero-open", "aria-label": `最近の思い出「${memoryTitle(latest)}」を開く`, onclick: () => openGroup(latest) },
+            h("img", { src: api.objectUrl(cover.thumb), alt: "", decoding: "async" }),
+            h(
+              "span",
+              { class: "ps-home-hero-text" },
+              h("small", { text: latest.live ? "最近の思い出・ライブ" : "最近の思い出" }),
+              h("b", { id: "ps-home-hero-title", text: memoryTitle(latest) }),
+              h("span", { text: [latest.live?.title ? memoryTitle({ day: latest.day }) : "", latest.live?.venue || "", countText(latest.works, api.videoEnabled && latest.videos > 0)].filter(Boolean).join("・") }),
+            ),
           ),
+          h("button", { type: "button", class: "ps-home-hero-play", id: "ps-home-hero-play", "aria-label": "この思い出を再生する", onclick: () => api.openPlayer(latest.photos > 0 ? latest.works.filter((work) => work.kind !== "video") : latest.works, latest.photos > 0 ? "slideshow" : "videos", memoryTitle(latest)) }, lineIcon(PLAY_ICON), h("span", { text: "再生" })),
         ),
-        works.length > shown.length ? h("button", { type: "button", class: "ps-hub-thumb ps-hub-thumb--more", id: "ps-hub-more", onclick: () => api.push("album", {}) }, h("b", { text: `+${works.length - shown.length}` }), h("small", { text: "すべて" })) : null,
       );
+      // 公演の候補（公演がまだ入っていない日のうち、新しい1日だけ）。データは使うときだけ読む
+      Promise.all([import("./data/setlists.js"), import("./data/liveHistory.js")])
+        .then(([setlists, history]) => {
+          if (!api.isCurrent()) return;
+          const data = { performances: setlists.SETLIST_PERFORMANCES, events: history.LIVE_EVENTS };
+          const need = memoriesModule.groupsNeedingLive(groups, data, memoriesModule.readDismissed())[0];
+          if (!need || !api.updateWorks) return;
+          setChildren(suggest, liveSuggestCard(need, { api, memoriesModule, after: () => renderPhotoHome(content, api) }));
+        })
+        .catch(() => {});
+      // 思い出（ほかの日・公演）の横の列＋過去の今ごろ
+      const others = groups.filter((group) => group !== latest).slice(0, HOME_MEMORY_CARDS);
+      const past = works.filter((work) => isOnThisDay(work));
+      if (others.length > 0 || past.length > 0) {
+        memories.hidden = false;
+        setChildren(
+          memories,
+          h("p", { class: "ps-home-section-title", text: "思い出" }),
+          h(
+            "div",
+            { class: "ps-home-memory-row", id: "ps-home-memory-row" },
+            past.length > 0 ? h("button", { type: "button", class: "ps-home-memory ps-home-memory--past ps-hub-onthisday", id: "ps-hub-onthisday", onclick: () => api.push("album", { smart: "on-this-day" }) }, h("img", { src: api.objectUrl((past.find((work) => work.kind !== "video") ?? past[0]).thumb), alt: "", decoding: "async", loading: "lazy" }), h("b", { text: "過去の今ごろ" }), h("small", { text: `（${past.length}件）を見る ›` })) : null,
+            others.map((group) => {
+              const image = group.works.find((work) => work.kind !== "video") ?? group.works[0];
+              return h("button", { type: "button", class: `ps-home-memory${group.live ? " is-live" : ""}`, dataset: { day: group.day }, onclick: () => openGroup(group) }, h("img", { src: api.objectUrl(image.thumb), alt: "", decoding: "async", loading: "lazy" }), h("b", { text: memoryTitle(group) }), h("small", { text: `${group.live ? "ライブ・" : ""}${group.works.length}件` }));
+            }),
+          ),
+        );
+      }
+      // 写真・動画の一覧（3列）。思い出の新しい順・日ごとの見出し。多いときは最初の60件だけ（残りは思い出アルバムで）
+      let kind = "all";
+      const ordered = [...groups].sort((a, b) => b.newest - a.newest || (a.day < b.day ? 1 : -1));
+      const drawKinds = () => {
+        const counts = { all: works.length, photo: works.filter((work) => work.kind !== "video").length, video: works.filter((work) => work.kind === "video").length };
+        kinds.hidden = !(api.videoEnabled && counts.video > 0 && counts.photo > 0);
+        kinds.replaceChildren(
+          ...[["all", "すべて"], ["photo", "写真"], ["video", "動画"]].map(([id, label]) =>
+            h("button", { type: "button", class: "ps-kind-button", role: "radio", "aria-checked": kind === id ? "true" : "false", dataset: { kind: id }, text: `${label} ${counts[id]}`, onclick: () => { kind = id; drawKinds(); drawGrid(); } }),
+          ),
+        );
+      };
+      const drawGrid = () => {
+        const test = (work) => kind === "all" || (kind === "video" ? work.kind === "video" : work.kind !== "video");
+        const total = works.filter(test).length;
+        const all = ordered.flatMap((group) => group.works.filter(test));
+        const nodes = [];
+        let shown = 0;
+        for (const group of ordered) {
+          const list = group.works.filter(test);
+          if (list.length === 0 || shown >= HOME_GRID_MAX) continue;
+          const take = list.slice(0, HOME_GRID_MAX - shown);
+          nodes.push(h("p", { class: "ps-home-day", text: `${memoryTitle({ day: group.day })}${group.live ? `・${group.live.title}` : ""}` }));
+          nodes.push(
+            h(
+              "div",
+              { class: "ps-home-grid-row" },
+              take.map((work) =>
+                h(
+                  "button",
+                  { type: "button", class: "ps-hub-thumb", dataset: { workId: work.workId }, "aria-label": `${work.kind === "video" ? "動画" : "写真"}を大きく見る`, onclick: () => api.openViewer(all, all.indexOf(work)) },
+                  h("img", { src: api.objectUrl(work.thumb), alt: "", decoding: "async", loading: "lazy" }),
+                  work.kind === "video" ? h("span", { class: "ps-hub-thumb-video", "aria-hidden": "true", text: "▶" }) : null,
+                ),
+              ),
+            ),
+          );
+          shown += take.length;
+        }
+        strip.hidden = false;
+        setChildren(strip, nodes);
+        setChildren(more, total > shown ? h("button", { type: "button", class: "ps-button ps-button--ghost ps-home-all", id: "ps-hub-more", onclick: () => api.push("album", {}) }, h("b", { text: `すべて（${total}件）を見る` }), h("small", { text: "アルバム・探す・選ぶ" })) : h("button", { type: "button", class: "ps-text-button ps-home-all-link", id: "ps-home-all-link", onclick: () => api.push("album", {}) }, "アルバム・探す・選ぶ ›"));
+      };
+      drawKinds();
+      drawGrid();
       const modes = playableModes(works, { videoEnabled: api.videoEnabled });
       playNote.textContent = modes.map((item) => item.label).join("・");
       setChildren(
@@ -218,6 +330,40 @@ export function renderPhotoHome(content, api) {
       );
     })
     .catch(() => {});
+}
+
+// 「この日は公演がありました。この公演の思い出にしますか？」（1日分だけ。押したときだけまとめる）
+// need：{ group, candidates }。after()：まとめたあとに描き直す
+export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-live-suggest" }) {
+  const { group, candidates } = need;
+  const target = group.works.filter((work) => !work.virtual).map((work) => work.workId);
+  const status = h("p", { class: "ps-status", role: "status", "aria-live": "polite" });
+  const label = (candidate) => `${candidate.title}${candidate.dayLabel ? ` ${candidate.dayLabel}` : ""}${candidate.venue ? `（${candidate.venue}）` : candidate.exact ? "" : "（期間中の日）"}`;
+  const card = h("div", { class: "ps-live-suggest", id, dataset: { day: group.day } });
+  const link = async (candidate) => {
+    if (target.length === 0) return;
+    card.querySelectorAll("button").forEach((button) => (button.disabled = true));
+    try {
+      await api.updateWorks(target, memoriesModule.liveFieldsFor(candidate));
+      after?.(candidate);
+    } catch {
+      status.className = "ps-status is-error";
+      status.textContent = "まとめられませんでした。もう一度お試しください（写真はそのままです）。";
+      card.querySelectorAll("button").forEach((button) => (button.disabled = false));
+    }
+  };
+  card.append(
+    h("p", { class: "ps-live-suggest-title" }, h("b", { text: `${memoryTitle({ day: group.day })}の${group.works.length}件` }), candidates.length === 1 ? ` は「${label(candidates[0])}」の日です。` : " の日は、公演がいくつかあります。"),
+    h("p", { class: "ps-note", text: "行った公演ならまとめると、セトリ付きの「ライブの思い出」になります（行ったかどうかは、アプリでは決めません）。" }),
+    h(
+      "div",
+      { class: "ps-live-suggest-buttons" },
+      candidates.slice(0, 4).map((candidate, index) => h("button", { type: "button", class: "ps-button ps-button--small", id: index === 0 ? `${id}-link` : `${id}-link-${index}`, onclick: () => link(candidate) }, candidates.length === 1 ? "この公演の思い出にする" : label(candidate))),
+      h("button", { type: "button", class: "ps-text-button", id: `${id}-no`, text: candidates.length === 1 ? "ちがう" : "どれでもない", onclick: () => { memoriesModule.dismissDay(group.day); card.remove(); } }),
+    ),
+    status,
+  );
+  return card;
 }
 
 // ---- 飾る（完成例を大きく → 写真を選ぶ） ----

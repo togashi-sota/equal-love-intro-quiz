@@ -1,0 +1,199 @@
+// 【v444 photo】思い出のまとまり（日ごと・公演ごと）と、同じ日の公式公演の「候補」・ライブの思い出ページ・年間のまとめ。
+// 画面を持たない（計算だけ）。写真の中身・位置情報は読まない。外へ何も送らない。
+// ・まとまりは「撮影日（無ければ自分で入れた日・保存した日）」でつくる（workDay と同じ決め方）。
+// ・公演の候補は、アプリの中のライブ履歴（js/data/liveHistory.js）とセトリ（js/data/setlists.js）の「日付」だけで探す。
+//   「行った」とは決めない。利用者が［この公演の思い出にする］を押したときだけ、作品に公演名・公演の id・会場を入れる。
+// ・作品（work）の形は変えない（前からある eventName・liveId・placeName を使う）。断った候補は localStorage に日付だけ覚える。
+
+export const LIVE_SUGGEST_KEY = "equalLovePhoto.liveSuggest.v1"; // { dismissed: ["2026-10-15", …] }
+export const LIVE_NOTES_KEY = "equalLovePhoto.liveNotes.v1"; // { "<liveId>|<日付>": { note, updatedAt } }
+const NOTE_MAX = 600;
+const DISMISSED_MAX = 400;
+
+function localDay(time) {
+  const date = new Date(time || 0);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+// 作品の日：自分で入れた日 → 撮影日 → 保存した日（photoStudioAlbum.js の workDay と同じ順）
+export function memoryDay(work) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(work?.date ?? "")) return work.date;
+  if (/^\d{4}-\d{2}-\d{2}/.test(work?.takenAt ?? "")) return work.takenAt.slice(0, 10);
+  return localDay(work?.createdAt);
+}
+
+// 日ごとのまとまり（新しい日から）。公演が入った作品があれば、そのまとまりの公演とする（いちばん多いもの）
+export function memoryGroups(works) {
+  const byDay = new Map();
+  for (const work of works ?? []) {
+    const day = memoryDay(work);
+    if (!byDay.has(day)) byDay.set(day, []);
+    byDay.get(day).push(work);
+  }
+  return [...byDay.entries()]
+    .sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0))
+    .map(([day, list]) => {
+      const lives = new Map();
+      list.forEach((work) => {
+        const key = work.liveId || (work.eventName || "").trim();
+        if (key) lives.set(key, { count: (lives.get(key)?.count ?? 0) + 1, liveId: work.liveId || "", title: (work.eventName || "").trim(), venue: work.placeName || "" });
+      });
+      const live = [...lives.values()].sort((a, b) => b.count - a.count)[0] ?? null;
+      const spots = new Set(list.map((work) => work.seichiSpotId).filter(Boolean));
+      return {
+        day,
+        works: list,
+        photos: list.filter((work) => work.kind !== "video").length,
+        videos: list.filter((work) => work.kind === "video").length,
+        live, // { liveId, title, venue } か null
+        linkedCount: live ? live.count : 0,
+        seichiSpots: spots.size,
+        newest: Math.max(...list.map((work) => work.createdAt || 0)),
+      };
+    });
+}
+
+// 「最近の思い出」に出すまとまり：いちばん新しく追加したまとまり（撮影日が古い写真を今日入れても、それを出す）
+export function latestMemory(groups) {
+  if (!Array.isArray(groups) || groups.length === 0) return null;
+  return [...groups].sort((a, b) => b.newest - a.newest || (a.day < b.day ? 1 : -1))[0];
+}
+
+// ---- 公演の候補 ----
+// data：{ performances: SETLIST_PERFORMANCES, events: LIVE_EVENTS }（テストでは小さな配列を渡す）
+// 戻り値：[{ key, liveId, performanceId, title, venue, date, dayLabel, exact }]。exact＝その日の公演と会場まで分かる
+export function liveCandidatesForDay(day, data = {}) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day ?? "")) return [];
+  const out = [];
+  const seen = new Set();
+  const push = (item) => {
+    const key = `${item.liveId || item.title}|${item.date}|${item.venue}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ ...item, key });
+  };
+  for (const perf of data.performances ?? []) {
+    if (perf?.date === day) push({ liveId: perf.liveId || "", performanceId: perf.id || "", title: perf.title || "", venue: perf.venue || "", date: day, dayLabel: perf.dayLabel || "", exact: true });
+  }
+  for (const event of data.events ?? []) {
+    if (!event || event.status === "cancelled") continue;
+    const venue = (event.venues ?? []).find((item) => item?.date === day);
+    if (venue) {
+      if (!out.some((item) => item.liveId && item.liveId === event.id)) push({ liveId: event.id, performanceId: "", title: event.title, venue: cleanVenue(venue.name), date: day, dayLabel: "", exact: true });
+      continue;
+    }
+    // ツアーなど、期間の中の日（会場はデータに無い）＝「期間中」の候補。行ったかどうか・どの会場かは利用者が決める
+    if (event.startDate && event.endDate && event.startDate < day && day < event.endDate && event.status !== "announced") {
+      if (!out.some((item) => item.liveId === event.id)) push({ liveId: event.id, performanceId: "", title: event.title, venue: "", date: day, dayLabel: "", exact: false });
+    }
+  }
+  return out;
+}
+
+function cleanVenue(name) {
+  return String(name || "").replace(/（(初日|ファイナル|追加公演)）$/, "");
+}
+
+// 候補を出すまとまり：公演がまだ入っていない・断っていない・候補がある。新しい日から
+export function groupsNeedingLive(groups, data, dismissed = new Set()) {
+  return (groups ?? [])
+    .filter((group) => !group.live && !dismissed.has(group.day))
+    .map((group) => ({ group, candidates: liveCandidatesForDay(group.day, data) }))
+    .filter((item) => item.candidates.length > 0);
+}
+
+// 断った日（localStorage）。読めない・壊れているときは空
+export function readDismissed(storage = globalThis.localStorage) {
+  try {
+    const value = JSON.parse(storage?.getItem(LIVE_SUGGEST_KEY) ?? "null");
+    return new Set(Array.isArray(value?.dismissed) ? value.dismissed.filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day)) : []);
+  } catch {
+    return new Set();
+  }
+}
+export function dismissDay(day, storage = globalThis.localStorage) {
+  const set = readDismissed(storage);
+  set.add(day);
+  try {
+    storage?.setItem(LIVE_SUGGEST_KEY, JSON.stringify({ dismissed: [...set].slice(-DISMISSED_MAX) }));
+    return true;
+  } catch {
+    return false; // 空きが無い：次に開いたときにもう一度出るだけ（データは壊さない）
+  }
+}
+
+// 公演にまとめるときに作品へ入れる値（作品の形は前からあるもの）
+export function liveFieldsFor(candidate) {
+  return { eventName: String(candidate?.title || "").slice(0, 60), liveId: /^[a-z0-9-]{1,80}$/.test(candidate?.liveId ?? "") ? candidate.liveId : "", placeName: String(candidate?.venue || "").slice(0, 60), addAlbum: "live" };
+}
+
+// ---- ライブの思い出ページ ----
+// その公演（id・日付）のセトリ。日付が合う公演を優先。無ければ同じ liveId のもの（日付の違う日のセトリは出さない＝推測しない）
+export function setlistFor({ liveId = "", date = "", title = "" } = {}, performances = []) {
+  const list = performances ?? [];
+  const byDay = list.filter((perf) => (liveId ? perf.liveId === liveId : perf.title === title) && date && perf.date === date);
+  if (byDay.length === 1) return byDay[0];
+  if (byDay.length > 1) return null; // 同じ日に2つ（昼・夜など）：どちらか決めない
+  return null;
+}
+
+export function noteKey(liveId, title, date) {
+  return `${liveId || String(title || "").slice(0, 40)}|${date || ""}`;
+}
+export function readLiveNote(key, storage = globalThis.localStorage) {
+  try {
+    const all = JSON.parse(storage?.getItem(LIVE_NOTES_KEY) ?? "null");
+    return typeof all?.[key]?.note === "string" ? all[key].note : "";
+  } catch {
+    return "";
+  }
+}
+// 戻り値：true＝保存できた／false＝保存できなかった（空き不足など。前の値は変えない）
+export function writeLiveNote(key, note, storage = globalThis.localStorage) {
+  let all = {};
+  try {
+    all = JSON.parse(storage?.getItem(LIVE_NOTES_KEY) ?? "null") ?? {};
+    if (typeof all !== "object" || Array.isArray(all)) all = {};
+  } catch {
+    all = {};
+  }
+  const text = String(note ?? "").slice(0, NOTE_MAX);
+  if (text.trim()) all[key] = { note: text, updatedAt: Date.now() };
+  else delete all[key];
+  try {
+    storage?.setItem(LIVE_NOTES_KEY, JSON.stringify(all));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ---- 年間のまとめ（本人の記録だけから） ----
+// works：思い出アルバムの作品（聖地の写真も入る）。performances：セトリ（公演にまとめた日のセトリの曲を数える）
+export function yearSummary(works, year, performances = []) {
+  const y = String(year);
+  const list = (works ?? []).filter((work) => memoryDay(work).startsWith(`${y}-`));
+  const groups = memoryGroups(list);
+  const lives = groups.filter((group) => group.live);
+  const songs = new Map();
+  let livesWithSetlist = 0;
+  for (const group of lives) {
+    const perf = setlistFor({ liveId: group.live.liveId, title: group.live.title, date: group.day }, performances);
+    if (!perf) continue;
+    livesWithSetlist += 1;
+    (perf.items ?? []).forEach((item) => {
+      if (!item?.songId || item.songId === "overture" || item.referenceOnly) return;
+      songs.set(item.songId, (songs.get(item.songId) ?? 0) + 1);
+    });
+  }
+  return {
+    year: y,
+    photos: list.filter((work) => work.kind !== "video").length,
+    videos: list.filter((work) => work.kind === "video").length,
+    days: groups.length,
+    lives: lives.length,
+    livesWithSetlist,
+    seichiSpots: new Set(list.map((work) => work.seichiSpotId).filter(Boolean)).size,
+    songs: [...songs.entries()].sort((a, b) => b[1] - a[1]).map(([songId, count]) => ({ songId, count })),
+  };
+}
