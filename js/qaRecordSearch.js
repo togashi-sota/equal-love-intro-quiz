@@ -54,7 +54,7 @@ function buildDocs() {
     Object.values(profile).forEach((field) => {
       const text = typeof field === "string" ? field : typeof field?.text === "string" ? field.text : null;
       if (!text) return;
-      text.split(/(?<=。)/).map((sentence) => sentence.trim()).filter((sentence) => sentence.length >= 8).forEach((sentence) => docs.push({ file: "js/data/memberProfiles.js", key: profile.memberId, text: sentence, show: `${name}：${sentence.replace(/\|/g, "")}`, memberIds: [profile.memberId] }));
+      text.replace(/。/g, "。\n").split("\n").map((sentence) => sentence.trim()).filter((sentence) => sentence.length >= 8).forEach((sentence) => docs.push({ file: "js/data/memberProfiles.js", key: profile.memberId, text: sentence, show: `${name}：${sentence.replace(/\|/g, "")}`, memberIds: [profile.memberId] }));
     });
   });
   docs.forEach((doc) => (doc.norm = norm(doc.text)));
@@ -71,6 +71,8 @@ function wordsOf(question) {
 }
 
 // 曲・ライブ・プロフィールの数値など、ほかの答え方の領分の言葉（これがある質問は記録の文から探さない。記録に偶然出る言葉で取り違えるため）
+// おすすめ・好みを聞く質問（記録の事実ではない）は、記録の文から探さない
+const OPINION = /おすすめ|オススメ|お勧め|お薦め|好き(な|です)|おいしい|美味しい|どこがいい|どれがいい|どう思う|教えてほしい店/;
 const OTHER_DOMAIN = /曲|歌|ライブ|公演|コンサート|セトリ|セットリスト|ツアー|アルバム|シングル|ユニット|センター|誕生日|生まれ|年齢|歳|身長|血液型|出身|加入|卒業|ドーム|アリーナ|スタジアム|武道館|会場|発売|リリース|MV|歌詞|何人|最年長|最年少|同い年|日付/;
 // 会話の続き（指す言葉・短い省略）は、記録の文から探さない
 const FOLLOW_UP = /^(じゃあ|じゃ|では|なら)|の(やつ|ほう|方)[？?]?$|中で|の中|除いて|除く|以外|じゃない|その|それ|そこ|そっち|この|あの|さっき|前の|2人|二人|どっち|どちら|ほう[？?]?$|にしたら|に変え|じゃなくて|やっぱり/;
@@ -81,7 +83,7 @@ const isProperWord = (entry) => entry.df >= 1 && entry.df <= 2 && (/^[ァ-ヶー
 export function searchRecords(rawText) {
   if (!DOCS) DOCS = buildDocs();
   const plain = String(rawText ?? "").normalize("NFKC");
-  if (OTHER_DOMAIN.test(plain) || FOLLOW_UP.test(plain) || plain.replace(/[\s　？?！!。、]/g, "").length < 10) return null;
+  if (OTHER_DOMAIN.test(plain) || OPINION.test(plain) || FOLLOW_UP.test(plain) || plain.replace(/[\s　？?！!。、]/g, "").length < 10) return null;
   let question = String(rawText ?? "").normalize("NFKC");
   ALIASES.forEach(([re, to]) => (question = question.replace(re, to)));
   const words = wordsOf(question);

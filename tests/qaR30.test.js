@@ -66,6 +66,7 @@ function runRecordSearchTests() {
   assertEqual(answerRecordSearch("ロートリセの曲は？"), null, "記録の検索をしない：曲を聞いている（ほかの種類の質問）");
   assertEqual(answerRecordSearch("じゃあその中で新しいのは？"), null, "記録の検索をしない：会話の続き（前の答えを指す）");
   assertEqual(answerRecordSearch("ポテトサラダのCMって誰が出てた？"), null, "記録の検索をしない：記録に無い言葉が残る（覆う割合が足りない）");
+  assertEqual(answerRecordSearch("おすすめのラーメンのお店ってある？"), null, "記録の検索をしない：おすすめ・好みを聞く質問（記録の事実ではない）");
   assertEqual(one("マイナカードの政府広報に出たのはいつ").intent, "recordSearch", "記録の検索：今までの答え方が見つけられなかった質問に答える");
 }
 
