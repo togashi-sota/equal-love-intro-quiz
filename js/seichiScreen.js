@@ -1596,7 +1596,8 @@ export function toggleSeichiSection(filters, id) {
 function sectionChips(onChange, { id = "seichi-section-chips" } = {}) {
   const selected = selectedSeichiSections(ui.filters);
   const chips = h("div", { class: "seichi-chips seichi-chips--scroll seichi-section-chips", role: "group", "aria-label": "種類で絞り込む（複数選べます）", id });
-  [["all", "すべて"], ...SEICHI_SECTIONS.map((section) => [section.id, section.label])].forEach(([sectionId, label]) => {
+  // 【v445 ui】［すべて］→［すべての種類］：すぐ上の国内・海外の［すべて］と同じ字が2つ並び、どちらの「すべて」か分からなかった（v444 filters の残り）
+  [["all", "すべての種類"], ...SEICHI_SECTIONS.map((section) => [section.id, section.label])].forEach(([sectionId, label]) => {
     const pressed = sectionId === "all" ? selected.length === 0 : selected.includes(sectionId);
     put(
       chips,

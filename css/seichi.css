@@ -6930,3 +6930,18 @@
   max-width: 24px;
   filter: none;
 }
+
+/* 【v445 ui】作品から探す：幅 359px 以下（iPhone SE など）では、行の左の絵を小さく・間を詰めて、題名の幅を広げる
+   （SE で題名の幅が 129px しかなく、平均6行・長いもので10行に折れていた。v444 filters の残り）。文字の大きさは変えない */
+@media (max-width: 359px) {
+  .seichi-work-row {
+    gap: 8px;
+    padding-inline: 8px;
+  }
+  .seichi-work-row .seichi-work-visual {
+    width: 64px;
+  }
+  .seichi-work-row .seichi-chevron-icon {
+    margin-inline: -2px -4px;
+  }
+}
