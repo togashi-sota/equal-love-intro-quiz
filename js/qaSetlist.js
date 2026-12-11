@@ -563,7 +563,7 @@ export function answerSetlistForPerformances(list, raw, today) {
         intent: "setlistPosition",
         subjectPerfId: perf.id,
         selectedLiveId,
-        text: `${perfLabel(perf)}（${formatDate(perf.date)}）の${lines.join("・")}です。${asksWho && members.length ? `歌ったのは${members.map((member) => member.name).join("・")}です。` : ""}`,
+        text: `${perfLabel(perf)}（${formatDate(perf.date)}）の${lines.join("・")}です。${asksWho && members.length ? `この日の歌唱は${members.map((member) => member.name).join("・")}です。` : ""}`,
         resultSet: asksWho && members.length ? makeResultSet("member", `${perfLabel(perf)}の${orders.join("・")}曲目を歌ったメンバー`, members.map((member) => ({ type: "member", id: member.id, label: member.name, date: member.birthday, search: normalizeTerm(member.name), memberIds: [member.id] })), "given")
           : makeResultSet("song", `${perfLabel(perf)}の${orders.join("・")}曲目`, setlistSongItems({ ...perf, items: rows }), "given"),
         details: asksWho ? [] : rows.map((row) => songNote(row)).filter(Boolean),

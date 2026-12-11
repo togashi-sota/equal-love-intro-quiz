@@ -4119,7 +4119,11 @@ function resolveFollowUp(parsed, conversation) {
       const turn = (conversation.dialog?.turns ?? []).slice(0, 3).find((entry) => entry.intent === "setlistDayOnly");
       const previous = turn ? (turn.effectiveQuestion ?? turn.question ?? "").normalize("NFKC") : "";
       if (turn && /(DAY\s*[12]|[12一二]日目|初日|最終日)/i.test(previous)) {
-        return { kind: "rewrite", texts: [previous.replace(/(DAY\s*[12]|[12一二]日目|初日|最終日)/i, dayOnly[1])], note: `前の質問（${turn.question}）の日を${dayOnly[1]}にして答えています。` };
+        // 前の質問にライブの名前が無い（「そのライブの2日目だけ」）ときは、そのターンの答えのライブの名前を付ける
+        const liveKey = turn.frame?.byKind?.lives?.[0] ?? null;
+        const liveTitle = !matchLiveShows(previous, {}).shows.length && liveKey ? liveShowByKey(liveKey)?.title ?? null : null;
+        const swapped = previous.replace(/(DAY\s*[12]|[12一二]日目|初日|最終日)/i, dayOnly[1]);
+        return { kind: "rewrite", texts: [liveTitle ? `${liveTitle}の${swapped.replace(/^(その|この|あの)(ライブ|公演|コンサート)の/, "")}` : swapped], note: `前の質問（${turn.question}）の日を${dayOnly[1]}にして答えています。` };
       }
     }
   }
@@ -4166,11 +4170,15 @@ function resolveFollowUp(parsed, conversation) {
       // 「一緒に出ているのは？」「ほかに出ているのは？」：前に聞いた人（動画を探した人）を除く
       const asked = /一緒に|いっしょに|ほかに|他に/.test(parsed.raw) ? new Set((conversation.dialog?.turns ?? []).slice(0, 3).flatMap((turn) => parseQuestion(turn.effectiveQuestion ?? turn.question ?? "").memberIds)) : new Set();
       const members = item.memberIds.filter((id) => !asked.has(id)).map((id) => MEMBER_BY_ID.get(id)).filter(Boolean);
-      if (!members.length) return null;
+      if (!members.length) {
+        const all = item.memberIds.map((id) => nameOf(id)).filter(Boolean);
+        return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "videoMembers", { text: `「${item.label}」に、ほかに出演しているメンバーの記録はありません（出演の記録は${all.join("・")}です）。`, pickedItem: item, evidence: [evidence("YouTube 出演図鑑")] }) };
+      }
       return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "videoMembers", {
         text: `「${item.label}」に${asked.size ? "一緒に" : ""}出演しているのは、${members.map((member) => member.name).join("・")}です（YouTube 出演図鑑の記録）。`,
         answerMemberIds: members.map((member) => member.id),
         resultSet: members.length >= 2 ? makeResultSet("member", `「${item.label}」の出演メンバー`, memberItems(members), "given") : null,
+        pickedItem: item,
         evidence: [evidence("YouTube 出演図鑑")],
       }) };
     }
