@@ -510,6 +510,13 @@
               <h3 class="home-intro-title">イントロクイズ</h3>
               <span id="home-intro-best" class="home-intro-best is-empty"><svg class="hi home-intro-best-icon" aria-hidden="true"><use href="#hi-trophy"/></svg> <span id="home-intro-best-condition">5問・表題のみ</span>　<b id="home-intro-best-value">ベスト 記録なし</b></span>
             </div>
+            <!-- 【v445 ui】［スタート］を出題数・カテゴリの上へ（本人の依頼：開いてすぐ［スタート］が見えるように。M2）。
+                 今の設定は上の「5問・表題のみ　ベスト」の行に出ている。設定を変えると、このボタンと上の行がすぐ変わる -->
+            <button id="home-intro-start-button" class="home-intro-start" type="button" data-state="ok">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>
+              <span id="home-intro-start-label">この設定でスタート</span>
+            </button>
+            <div id="home-intro-notices" class="home-intro-notices" aria-live="polite"></div>
             <div class="home-intro-block">
             <p id="home-intro-count-label" class="home-intro-label">出題数</p>
             <div class="home-seg home-seg--count" role="radiogroup" aria-labelledby="home-intro-count-label">
@@ -528,11 +535,6 @@
               <button class="home-seg-button" type="button" role="radio" data-home-category="all" aria-checked="false">全曲<small data-home-category-count="all"></small></button>
             </div>
             </div>
-            <button id="home-intro-start-button" class="home-intro-start" type="button" data-state="ok">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>
-              <span id="home-intro-start-label">この設定でスタート</span>
-            </button>
-            <div id="home-intro-notices" class="home-intro-notices" aria-live="polite"></div>
           </div>
           <!-- 【2026-10-31・本人の依頼 A】プレイ履歴と遊び方・機能ガイドの入口を、イントロクイズの箱のすぐ下に小さく横に2つ。
                以前はマイページ・データのいちばん下にあった（HOME_ACTIONS の history・guides）。そちらからは外した（同じ入口を2か所に置かない）。大きなカードは足さない -->
