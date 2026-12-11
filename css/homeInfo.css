@@ -442,8 +442,27 @@ body:not([data-screen="start"]) .home-band-logo {
   body[data-screen="start"] .home-band-logo {
     top: max(env(safe-area-inset-top, 0px), calc(max(36px, calc(env(safe-area-inset-top, 0px) + 12px)) - 27px));
   }
+  /* ホームだけ枠を画面の幅に（幅 768px 以上の決まり〈homeRenewal.css〉と同じ。iPhone SE の横 568px でも枠が 480px に縮まないように） */
+  body[data-screen="start"] .game-frame {
+    max-width: min(1200px, 100%);
+  }
   .home-screen.screen {
     padding-top: 8px;
+  }
+  /* 検索は虫めがねと「検索」だけ（長い説明は読み上げ用に残す。横に並べると「曲…」と切れて見えたため） */
+  #start-screen.is-active > #app-search-link .home-search-entry-placeholder {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  #start-screen.is-active > #app-search-link::after {
+    content: "検索";
+    font-weight: 800;
+    color: var(--home-sub, #765467);
+    white-space: nowrap;
   }
   /* 背の低い縦のスマホ（homeInfo.css の v443 home-cal の決まり）と同じ詰め方を、横向きにも */
   .home-screen .home-topbar {
