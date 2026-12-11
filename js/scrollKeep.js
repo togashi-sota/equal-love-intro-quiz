@@ -40,6 +40,12 @@ export function captureScrollAnchor(root, { keys = DEFAULT_KEYS, win = window } 
   for (const element of root.querySelectorAll(selector)) {
     const rect = element.getBoundingClientRect();
     if (rect.height === 0) continue;
+    // 【v445 ui】画面の下より下から始まる要素は、線にかからず「線より下で最初」にもならない。
+    //   文書の順で後ろの要素（普通の並び）はもっと下にあるので、ここで探すのをやめる（一覧の 2,000 近い要素を全部測っていた）
+    if (rect.top >= win.innerHeight) {
+      if (crossing || below) break;
+      continue;
+    }
     if (rect.top <= line && rect.bottom > line) crossing = { element, rect };
     else if (!below && rect.top > line && rect.top < win.innerHeight) below = { element, rect };
   }

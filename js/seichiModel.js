@@ -369,17 +369,24 @@ export function filterSeichiEntries(index, filters = DEFAULT_SEICHI_FILTERS, sta
 
 const PREFECTURE_ORDER = new Map(PREFECTURES.map((name, index) => [name, index]));
 
+// 【v445 ui】並べかえの比べ方は1つの Intl.Collator("ja") を使い回す（localeCompare(x, "ja") と同じ順。
+//   一覧のチップを押すたびに 500 か所あまりを並べかえるので、比べるたびに比べ方を作る localeCompare は WebKit で重かった）
+const JA_COLLATOR = typeof Intl !== "undefined" && Intl.Collator ? new Intl.Collator("ja") : null;
+function compareJa(a, b) {
+  return JA_COLLATOR ? JA_COLLATOR.compare(a, b) : String(a).localeCompare(String(b), "ja");
+}
+
 // 【v437 海外】北から順：国内（都道府県の順）のあとに海外（国名の順）
 function areaOrderCompare(a, b) {
   const overseasA = isOverseasSpot(a.spot);
   const overseasB = isOverseasSpot(b.spot);
   if (overseasA !== overseasB) return overseasA ? 1 : -1;
-  if (overseasA) return countryNameOf(a.spot).localeCompare(countryNameOf(b.spot), "ja");
+  if (overseasA) return compareJa(countryNameOf(a.spot), countryNameOf(b.spot));
   return (PREFECTURE_ORDER.get(a.spot.prefecture) ?? 99) - (PREFECTURE_ORDER.get(b.spot.prefecture) ?? 99);
 }
 
 export function sortSeichiEntries(entries, sort = "north", origin = null) {
-  const byNorth = (a, b) => areaOrderCompare(a, b) || a.spot.name.localeCompare(b.spot.name, "ja");
+  const byNorth = (a, b) => areaOrderCompare(a, b) || compareJa(a.spot.name, b.spot.name);
   const list = [...entries];
   if (sort === "near" && origin && Number.isFinite(origin.lat) && Number.isFinite(origin.lng)) {
     // 位置の分からないスポットは後ろ（北から順）

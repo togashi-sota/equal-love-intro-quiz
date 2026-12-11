@@ -169,8 +169,21 @@ const PHRASE_NO_BREAK_BEFORE = /^[）」』】〕\)\]、。，．・ーァィゥ
 const PHRASE_NO_BREAK_AFTER = /[（「『【〔\(\[]$/;
 const PHRASE_MAX_CHARS = 12;
 let phraseSegmenter;
+// 【v445 ui】同じ名前の区切りは覚えておく（一覧を作り直すたびに同じ施設名を Intl.Segmenter で切り直していた。WebKit で重い）。
+//   覚えるのは文字と区切りだけ（利用者のデータではない）。数が増えすぎたら全部忘れる
+const PHRASE_CACHE = new Map();
+const PHRASE_CACHE_MAX = 3000;
 export function phraseParts(text, { maxChars = PHRASE_MAX_CHARS } = {}) {
   const value = String(text ?? "");
+  const cacheKey = `${maxChars}\u0000${value}`;
+  const cached = PHRASE_CACHE.get(cacheKey);
+  if (cached !== undefined) return cached === null ? null : [...cached];
+  const parts = phrasePartsUncached(value, maxChars);
+  if (PHRASE_CACHE.size >= PHRASE_CACHE_MAX) PHRASE_CACHE.clear();
+  PHRASE_CACHE.set(cacheKey, parts === null ? null : Object.freeze([...parts]));
+  return parts;
+}
+function phrasePartsUncached(value, maxChars) {
   if (phraseSegmenter === undefined) {
     try {
       phraseSegmenter = typeof Intl !== "undefined" && Intl.Segmenter ? new Intl.Segmenter("ja", { granularity: "word" }) : null;
