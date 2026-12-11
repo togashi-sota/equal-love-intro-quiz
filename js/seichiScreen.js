@@ -37,6 +37,8 @@ import {
   facilityStateLabel,
   facilityStateLabels,
   SEICHI_VISIT_LABELS,
+  // 【v445 seichi】予約制の場所は訪問の行の言い方を変える
+  seichiVisitLabel,
   SEICHI_CLOSED_LABELS,
   SEICHI_PRECISION_LABELS,
   SEICHI_POST_PLATFORM_LABELS,
@@ -1982,6 +1984,7 @@ function sceneRow(scene) {
           scene.hasTime ? badge(`${formatVideoTime(appearance.timeSeconds)} 付近`, "time") : null,
           scene.probable ? badge("推定", "probable") : badge("確認済み", "confirmed"),
           entry.spot.visit !== "ok" ? badge(entry.spot.visit === "no-visit" ? "訪問しない場所" : "外から見るだけ", "muted") : null,
+          entry.spot.visit === "ok" && entry.spot.visitCondition === "reservation" ? badge("予約制", "muted") : null,
         ),
       ),
     ),
@@ -4922,7 +4925,7 @@ export function renderSpotDetail(spotId) {
     // 【v437 海外】海外の場所：現地の正式名称（日本語の名前の下）。島・都市・国までしか分からない場所は「広い範囲の情報」と書く
     overseasPlaceBlock(entry),
     // 【UX v2】確かめた範囲（撮影した施設など）は上の札、訪問できる範囲はこの1行（撮影の場面と訪問できる範囲を分ける。詳しくは下の「根拠・確認の範囲・注意」）
-    h("p", { class: "seichi-spot-scope", id: "seichi-spot-scope" }, h("span", {}, h("b", { text: "訪問：" }), SEICHI_VISIT_LABELS[spot.visit] ?? "")),
+    h("p", { class: "seichi-spot-scope", id: "seichi-spot-scope" }, h("span", {}, h("b", { text: "訪問：" }), seichiVisitLabel(spot))),
     spotBasisLine(spot),
   );
 
@@ -5016,6 +5019,8 @@ export function renderSpotDetail(spotId) {
     );
   } else if (spot.closed) banners.push(h("div", { class: "seichi-banner seichi-banner--closed", role: "note" }, h("b", { text: SEICHI_CLOSED_LABELS[spot.closed] }), h("p", { text: "今は当時の様子を見られないことがあります。" })));
   if (spot.visit !== "ok") banners.push(h("div", { class: "seichi-banner seichi-banner--warn", role: "note" }, h("b", { text: SEICHI_VISIT_LABELS[spot.visit] }), spot.visit === "no-visit" ? h("p", { text: "一般の人が自由に入れるとは限らない場所です。作品との関係だけを載せていて、地図のピン・行き方・GPS の記録は出していません。訪問・撮影はしないでください。" }) : h("p", { text: "敷地や店内には入らず、周りの人の迷惑にならないようにしてください。" })));
+  // 【v445 seichi】予約制の場所：一般に入れる場所と誤解されないように、訪問できない場所と同じ注意の帯で出す
+  else if (spot.visitCondition === "reservation") banners.push(h("div", { class: "seichi-banner seichi-banner--warn", role: "note", id: "seichi-spot-reservation" }, h("b", { text: seichiVisitLabel(spot) }), h("p", { text: "予約・営業日は施設の公式の案内で確かめてください。予約なしで敷地・店内に入らないでください。" })));
 
   // ③ この場所が出てくる動画・メンバー
   const { memberChips, songChips, groupChips } = relatedChips(entry);
@@ -5097,7 +5102,7 @@ export function renderSpotDetail(spotId) {
     h("summary", { class: "seichi-section-title", id: "seichi-spot-info-title", text: "根拠・確認の範囲・注意" }),
     h("p", {}, h("b", { text: "確認状態：" }), `${SEICHI_STATUS_LABELS[spot.status]}（${spot.evidence}）`),
     ...confirmScopeLines(spot),
-    h("p", {}, h("b", { text: "訪問：" }), SEICHI_VISIT_LABELS[spot.visit]),
+    h("p", {}, h("b", { text: "訪問：" }), seichiVisitLabel(spot)),
     Array.isArray(spot.cautions) && spot.cautions.length > 0 ? h("ul", { class: "seichi-cautions" }, spot.cautions.map((text) => h("li", { text }))) : null,
     h(
       "ul",

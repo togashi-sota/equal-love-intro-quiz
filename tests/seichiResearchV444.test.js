@@ -24,7 +24,7 @@ function runDataTests() {
   const spots = NEW_SPOT_IDS.map(spotOf);
   const apps = NEW_APP_IDS.map((id) => SEICHI_APPEARANCES.find((item) => item.appearanceId === id));
   assertEqual([spots.every(Boolean), apps.every(Boolean)], [true, true], "v444 の新しい場所 2・登場 2 がデータにある");
-  assertEqual(spots.every((spot) => spot.status === "fan-probable" && spot.confirmScope === "fan-estimate" && spot.visit === "ok" && Number.isFinite(spot.lat) && spot.cautions.length >= 2), true, "新しい場所はファン調査の推定・座標・注意書きがある");
+  assertEqual(spots.every((spot) => spot.status === "fan-probable" && spot.confirmScope === "fan-estimate" && ["ok", "outside-only"].includes(spot.visit) && Number.isFinite(spot.lat) && spot.cautions.length >= 2), true, "新しい場所はファン調査の推定・座標・注意書きがある（v445：富山は注意書きのとおり外から見るだけ）");
   assertEqual(apps.every((item) => item.status === "fan-probable" && item.evidenceKind === "fan-research" && item.kind === "mv"), true, "新しい登場は MV のファン調査の推定（確認済みにしない）");
   assertEqual(apps.every((item) => item.sources.some((source) => isFanSourceKind(source.kind) && /^https:\/\/miruwz7\.blog\.jp\/archives\/\d+\.html$/.test(source.url))), true, "根拠のファンのロケ地ブログは記事ごとの URL");
   assertEqual(spots.every((spot) => spot.sources.some((source) => ["municipality", "facility"].includes(source.kind))), true, "場所の所在地・公開の条件は自治体・施設の公式で確かめた");
