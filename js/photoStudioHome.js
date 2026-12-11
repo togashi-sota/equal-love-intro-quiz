@@ -381,10 +381,12 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
   if (single) {
     const full = `${lead}は「${label(candidates[0])}」の日です。`;
     // 公式の予定から来た候補は、名前が長くて「（公式の予定）」が切れることがあるので、1行目に書く
+    // （SE の幅でも切れないように：1行目は「5/3（日）の12件は」と短く、「公式の予定」は2行目の先頭に）
     const calendar = Boolean(candidates[0].calendar);
-    const name = calendar ? candidates[0].title : label(candidates[0]);
+    const [, month, date] = group.day.split("-").map(Number);
+    const shortLead = `${month}/${date}（${"日月火水木金土"[new Date(`${group.day}T12:00`).getDay()]}）の${group.works.length}件は`;
     card.append(
-      h("p", { class: "ps-live-suggest-title", title: `${full}${explain}` }, h("small", { class: "ps-live-suggest-lead", text: calendar ? `${lead}は、公式の予定にある` : `${lead}は` }), h("b", { class: "ps-live-suggest-name", text: `「${name}」の日です` })),
+      h("p", { class: "ps-live-suggest-title", title: `${full}${explain}` }, h("small", { class: "ps-live-suggest-lead", text: shortLead }), h("b", { class: "ps-live-suggest-name", text: calendar ? `公式の予定「${candidates[0].title}」の日です` : `「${label(candidates[0])}」の日です` })),
       h("p", { class: "ps-note", text: explain }),
       h("div", { class: "ps-live-suggest-buttons" }, h("button", { type: "button", class: "ps-button ps-button--small", id: `${id}-link`, "aria-label": `この日の写真・動画を「${label(candidates[0])}」の思い出にまとめる`, onclick: () => link(candidates[0]) }, "思い出にする"), no),
       status,

@@ -4682,15 +4682,32 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* SE（320）：「思い出アルバム」が切れないように、上の行の文字とボタンを少し小さく */
 @media (max-width: 340px) {
   .ps-home-top {
-    gap: 6px;
+    gap: 4px;
+  }
+  .ps-home-titlebtn {
+    padding: 2px 0;
+  }
+  .ps-home-titlebtn b {
+    font-size: 0.95rem;
+  }
+  .ps-home-titlebtn small {
+    font-size: 0.72rem;
   }
   .ps-home-decorate {
-    padding: 0 10px;
+    gap: 2px;
+    padding: 0 9px;
+    font-size: 0.82rem;
   }
-  .ps-home-add {
-    padding: 0 12px;
+  .ps-home-top .ps-home-add.ps-button {
+    gap: 2px;
+    padding: 0 10px;
+    font-size: 0.85rem;
+  }
+  .ps-home-top .ps-home-add .ps-hub-plus {
+    margin: 0;
   }
 }
 /* 候補（1つだけのとき）：文を左、［思い出にする］［ちがう］を右に縦に */
@@ -4883,4 +4900,15 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
 }
 .ps-year-empty {
   margin-top: 4px;
+}
+/* SE（320）：右にボタンを置くと公演名が数文字しか見えない（何にまとめるか分からない）ので、ボタンは文の下に横1列 */
+@media (max-width: 340px) {
+  .ps-live-suggest.is-compact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ps-live-suggest.is-compact .ps-live-suggest-buttons {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
 }
