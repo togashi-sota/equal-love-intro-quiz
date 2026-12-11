@@ -343,6 +343,13 @@ export async function renderAlbumView(content, api, args = {}) {
     ui.albumKind = "all";
     ui.albumReturn = null;
   }
+  // 【v445 photo】1年のふり返りの［アルバムで全部見る］：その年を月ごとに
+  if (/^\d{4}$/.test(String(args.year ?? "")) && works.some((work) => workDay(work).startsWith(`${args.year}-`))) {
+    ui.albumFilter = `y:${args.year}`;
+    ui.albumKind = "all";
+    ui.albumGroup = "month";
+    ui.albumReturn = null;
+  }
   if (picking) {
     ui.albumKind = "photo";
     ui.albumFilter = "all";
@@ -1479,12 +1486,12 @@ export async function renderAlbumView(content, api, args = {}) {
   const liveSuggestAfterImport = (savedIds) => {
     if (!savedIds?.length || focus) return null;
     const slot = h("div", { class: "ps-after-import-suggest", id: "ps-after-import-suggest" });
-    Promise.all([import("./photoMemories.js"), import("./data/setlists.js"), import("./data/liveHistory.js")])
-      .then(([memoriesModule, setlists, history]) => {
-        if (!api.isCurrent()) return;
+    // 【v445】カレンダーの小さなイベント（公式の予定）も候補に（photoMemories.js firstLiveSuggestion）
+    import("./photoMemories.js")
+      .then(async (memoriesModule) => {
         const saved = works.filter((work) => savedIds.includes(work.workId));
-        const need = memoriesModule.groupsNeedingLive(memoriesModule.memoryGroups(saved), { performances: setlists.SETLIST_PERFORMANCES, events: history.LIVE_EVENTS }, memoriesModule.readDismissed())[0];
-        if (!need) return;
+        const need = await memoriesModule.firstLiveSuggestion(memoriesModule.memoryGroups(saved));
+        if (!need || !api.isCurrent()) return;
         slot.append(liveSuggestCard(need, { api: { updateWorks: (ids, fields) => api.store.updateWorks(ids, fields) }, memoriesModule, id: "ps-import-suggest", after: (candidate) => api.push("album", { live: { liveId: candidate.liveId, title: candidate.title, date: need.group.day, venue: candidate.venue }, memory: true }) }));
       })
       .catch(() => {});

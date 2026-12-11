@@ -5,7 +5,7 @@
 // どれも入力は任意。曲はこの端末に取り込んだ音源だけ・アプリの中で聴くだけ（曲付きの動画の書き出し・共有はしない）。
 import { h, setChildren, lineIcon } from "./photoDom.js";
 import { formatDayHeading } from "./photoStudioAlbum.js";
-import { noteKey, readLiveNote, writeLiveNote, setlistFor, memoryDay, memoryGroups, groupsNeedingLive, readDismissed, liveCandidatesForDay } from "./photoMemories.js";
+import { noteKey, readLiveNote, writeLiveNote, setlistFor, memoryDay, memoryGroups, firstLiveSuggestion } from "./photoMemories.js";
 import * as memoriesModule from "./photoMemories.js";
 
 const PLAY_ICON = "M8 5.5v13l10.5-6.5Z";
@@ -150,6 +150,11 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
     head.append(setlistBox, noteBox, status);
     setlistReady.then(async (found) => {
       if (!found) {
+        // 【v445】ライブ履歴の公演ではない（名前だけ・公式の予定のお話し会など）ときは、セトリの話をしない
+        if (!focus.id) {
+          setlistBox.remove();
+          return;
+        }
         setlistBox.replaceWith(h("p", { class: "ps-note ps-memory-nosetlist", id: "ps-memory-nosetlist", text: day ? "この日のセトリは、アプリのデータにまだありません。" : "日付が分からないため、セトリは出していません。" }));
         return;
       }
@@ -166,12 +171,10 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
   head.append(status);
   // 日の思い出：公演が入っていなくて、同じ日に公演があれば、まとめるかを聞く
   if (day && !list.some((work) => work.liveId || (work.eventName || "").trim()) && suggestCard) {
-    Promise.all([import("./data/setlists.js"), import("./data/liveHistory.js")])
-      .then(([setlists, history]) => {
-        const data = { performances: setlists.SETLIST_PERFORMANCES, events: history.LIVE_EVENTS };
-        if (liveCandidatesForDay(day, data).length === 0) return;
-        const need = groupsNeedingLive(memoryGroups(list), data, readDismissed())[0];
-        if (need && slot.isConnected) head.append(suggestCard(need, memoriesModule));
+    // 【v445】カレンダーの小さなイベント（公式の予定）も候補に
+    firstLiveSuggestion(memoryGroups(list))
+      .then((need) => {
+        if (need && need.group.day === day && slot.isConnected) head.append(suggestCard(need, memoriesModule));
       })
       .catch(() => {});
   }
