@@ -30,7 +30,8 @@ const prefShort = (pref) => (pref === "北海道" ? pref : pref.replace(/[都府
 export const SPOTS_OF_SONG = new Map();
 SPOTS.forEach((spot) => spot.songIds.forEach((songId) => SPOTS_OF_SONG.set(songId, [...(SPOTS_OF_SONG.get(songId) ?? []), spot])));
 // 場所の名前の言葉（一般的な言葉は外す）
-const SPOT_GENERIC = new Set(["駅", "公園", "周辺", "付近", "あたり", "辺り", "近く", "界隈", "遊歩道", "歩道橋", "海水浴場", "など", "商店街", "ホール", "大ホール", "会場", "店", "本店", "跡", "通り", "広場", "前", "山頂", "展望台", "施設", "ほか", "たもと", "手前", "坂道"].map((word) => normalizeTerm(word)));
+const SPOT_GENERIC = new Set(["駅", "公園", "周辺", "付近", "あたり", "辺り", "近く", "界隈", "遊歩道", "歩道橋", "海水浴場", "など", "商店街", "ホール", "大ホール", "会場", "店", "本店", "跡", "通り", "広場", "前", "山頂", "展望台", "施設", "ほか", "たもと", "手前", "坂道", "LOVE", "＝LOVE", "イコラブ", "FM", "1F"].map((word) => normalizeTerm(word)));
+// 【v444 統合】グループの名前（＝LOVE）と同じ切れ端（「LOVE FM」の LOVE）は、場所の名前として読まない（「＝LOVEが出演した〜」をソラリアプラザの LOVE FM のスタジオと読まない）
 
 const SPLIT = /[\s（）()・、〜～「」『』\-／/]+/;
 // 名前の切れ端の後ろの一般的な言葉（〜のあたり・〜周辺・〜付近・〜など）は外す。「の」で分けた言葉は、分けた後の言葉だけを使う
