@@ -6,8 +6,10 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 530 件（確認済み 354・ファン調査による推定 176。うち海外 24）／
+// 【件数】スポット 535 件（確認済み 359・ファン調査による推定 176。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-11）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v445 seichi：2018〜2019 のラジオの公開生放送の会場（＝LOVE 公式サイトのスケジュールに会場の名前がある 3 か所：ソラリアプラザのサテライトスタジオ・天神きらめき通りスタジオ・ユアエルム八千代台店の屋上））。既存の spotId・appearanceId は変えていない。
+// 【データの直し（2026-12-11）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v445 seichi：イベンターノートの 2017〜2019-03 と 2019 の公開放送から、公式・主催者の告知で確かめた 2 か所（キラリナ京王吉祥寺の屋上・サカエチカのクリスタル広場））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-11）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v445 seichi：予約した人しか入れない場所の訪問の行（visitCondition: reservation）と、建物の外から見るだけの公共施設）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-08）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v444 seichi：ファンのロケ地ブログの未登録の2か所（MV の場面と施設の写真を並べた調査。公式の発表はない））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v443 seichi-research（その2）：公式のお知らせで確かめた上映会の会場）。既存の spotId・appearanceId は変えていない。
@@ -20852,5 +20854,229 @@ export const SEICHI_SPOTS = [
     "lastChecked": "2026-12-08",
     "confirmScope": "fan-estimate",
     "visitCondition": "reservation"
+  },
+  {
+    "spotId": "kirarina-keio-kichijoji",
+    "name": "キラリナ京王吉祥寺（屋上）",
+    "prefecture": "東京都",
+    "city": "武蔵野市",
+    "address": "東京都武蔵野市吉祥寺南町2-1-25",
+    "lat": 35.7027,
+    "lng": 139.5804,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトが、キラリナ京王吉祥寺とのコラボ「＝LOVE XMAS」（2017-11-01〜12-25）と、11月25日のミニイベントの当日券・グッズ販売を告知。京王電鉄の発表に、11月25日にキラリナ京王吉祥寺の屋上で＝LOVE のミニイベント（ライブとトーク）を行うとある",
+    "visit": "ok",
+    "cautions": [
+      "吉祥寺駅直結の商業施設です。屋上（9階のキラリナテラスの上）に出られる時間・催しは施設の案内で確かめる",
+      "当時のコラボの飾り・催しは終わっています",
+      "ほかのお客さんが写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2017-10-27：キラリナ×=LOVE「=LOVE XMAS」）",
+        "url": "https://equal-love.jp/news/detail/181",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS（2017-11-22：11/25 キラリナ京王吉祥寺のミニイベントの当日券・グッズ販売）",
+        "url": "https://equal-love.jp/news/detail/243",
+        "kind": "official"
+      },
+      {
+        "label": "京王電鉄のプレスリリース（2017-10-27：キラリナ京王吉祥寺で「＝LOVE Xmas」を実施。11/25 屋上でミニイベント。PR TIMES）",
+        "url": "https://prtimes.jp/main/html/rd/p/000000103.000022856.html",
+        "kind": "company"
+      },
+      {
+        "label": "国土地理院 住所検索（座標）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch",
+        "kind": "map"
+      }
+    ],
+    "lastChecked": "2026-12-11",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "sakaechika-crystal-hiroba",
+    "name": "サカエチカ クリスタル広場（今の名前：大同特殊鋼 Phenix スクエア）",
+    "prefecture": "愛知県",
+    "city": "名古屋市中区",
+    "address": null,
+    "lat": 35.17,
+    "lng": 136.9086,
+    "precision": "area",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "FM AICHI の番組「UPBEAT WEEKEND」の公式ページに、2019年4月27日の公開生放送の会場が「サカエチカ・クリスタル広場」、アーティストのゲストが ＝LOVE（髙松瞳・佐々木舞香・佐竹のん乃）とある。広場の名前は、大同特殊鋼の発表によると2023年6月1日から「大同特殊鋼 Phenix スクエア」",
+    "visit": "ok",
+    "cautions": [
+      "栄駅につながる地下街の広場です。通る人の妨げにならないようにする",
+      "2023年6月1日から名前が「大同特殊鋼 Phenix スクエア」に変わっています（命名権）",
+      "地図のピンは栄駅のあたりで、広場の正確な位置ではありません"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "FM AICHI「UPBEAT WEEKEND」公式（2019年4月の放送：4/27 サカエチカ・クリスタル広場、ゲスト =LOVE）",
+        "url": "https://fma.co.jp/f/prg/upbeat/?y=2019&m=4",
+        "kind": "organizer"
+      },
+      {
+        "label": "大同特殊鋼 ニュースリリース（2023-04-24：サカエチカ「クリスタル広場」ネーミングライツ契約）",
+        "url": "https://www.daido.co.jp/about/release/2023/230424_sakaechika.html",
+        "kind": "company"
+      },
+      {
+        "label": "大同特殊鋼 お知らせ（2026-11-25：大同特殊鋼 Phenix スクエアでのコンサート。今もこの名前）",
+        "url": "https://www.daido.co.jp/info/2026/261125_concert.html",
+        "kind": "company"
+      },
+      {
+        "label": "座標・所在地の出典（OpenStreetMap：栄駅）",
+        "url": "https://nominatim.openstreetmap.org/",
+        "kind": "map"
+      }
+    ],
+    "lastChecked": "2026-12-11",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "solaria-plaza-love-fm-studio",
+    "name": "ソラリアプラザ（1F LOVE FM サテライトスタジオ）",
+    "prefecture": "福岡県",
+    "city": "福岡市中央区",
+    "address": "福岡県福岡市中央区天神2-2-43",
+    "lat": 33.5893,
+    "lng": 130.3987,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュールに、LOVE FM「music x serendipity」への生出演（2019-04-08）の会場として「ソラリアプラザ１Fサテライトスタジオ」とある。LOVE FM の公式のアクセスの案内に、今もソラリアプラザ1Fにサテライトスタジオ（今の名前はパークサイドスタジオ）があるとある",
+    "visit": "ok",
+    "cautions": [
+      "天神の商業施設の1階にあるラジオ局のサテライトスタジオです。スタジオの中には入れません。外から見るときは、放送や通る人の妨げにならないようにする",
+      "ほかのお客さん・出演者が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2019-04-08：LOVE FM「music x serendipity」生出演 ソラリアプラザ１Fサテライトスタジオ）",
+        "url": "https://equal-love.jp/schedule/detail/1533",
+        "kind": "official"
+      },
+      {
+        "label": "LOVE FM 公式「スタジオへのアクセス」（ソラリアプラザ1F）",
+        "url": "https://lovefm.co.jp/contents/access",
+        "kind": "facility"
+      },
+      {
+        "label": "国土地理院 住所検索（座標）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch",
+        "kind": "map"
+      }
+    ],
+    "lastChecked": "2026-12-11",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "tenjin-kirameki-dori-studio",
+    "name": "天神きらめき通りスタジオ（岩田屋本店 新館1F のサテライトスタジオ）",
+    "prefecture": "福岡県",
+    "city": "福岡市中央区",
+    "address": null,
+    "lat": 33.5894,
+    "lng": 130.398,
+    "precision": "area",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュールに、RKBラジオ「オトナビゲーション」への生出演（2018-10-15・2019-04-08）の会場として「天神きらめき通りスタジオ（サテライト）」とある。スタジオが岩田屋本店 新館1階にあることは Wikipedia「きらめき通り」による",
+    "visit": "outside-only",
+    "cautions": [
+      "きらめき通りに面したサテライトスタジオです。中には入れません。通りから見るだけにして、通る人の妨げにならないようにする",
+      "当時は RKBラジオが使っていたスタジオです。今の名前・使っている局は変わっていることがあります",
+      "地図のピンは天神2丁目のきらめき通りのあたりで、スタジオの正確な位置ではありません"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2018-10-15：RKBラジオ「オトナビゲーション」アイケンジャパン天神きらめき通りスタジオ）",
+        "url": "https://equal-love.jp/schedule/detail/1066",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2019-04-08：RKBラジオ「オトナビゲーション」天神きらめき通りスタジオ）",
+        "url": "https://equal-love.jp/schedule/detail/1530",
+        "kind": "official"
+      },
+      {
+        "label": "Wikipedia「きらめき通り」（岩田屋新館1階のスタジオ）",
+        "url": "https://ja.wikipedia.org/wiki/%E3%81%8D%E3%82%89%E3%82%81%E3%81%8D%E9%80%9A%E3%82%8A",
+        "kind": "other"
+      },
+      {
+        "label": "座標：岩田屋本店 新館（天神2-5-35）のきらめき通り側のあたり（新館の店の案内の位置）",
+        "url": "https://store.starbucks.co.jp/detail-1824/",
+        "kind": "map"
+      }
+    ],
+    "lastChecked": "2026-12-11",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "yourelm-yachiyodai",
+    "name": "ユアエルム八千代台店（4F 屋上）",
+    "prefecture": "千葉県",
+    "city": "八千代市",
+    "address": "千葉県八千代市八千代台東1-1-10",
+    "lat": 35.7009,
+    "lng": 140.0925,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュールに、bayfm「it!!」の公開生放送（2018-04-30「ユアエルム presents it!! SPRING FESTIVAL」、観覧無料）の会場として「ユアエルム八千代台店４階屋上 特設ステージ」とある",
+    "visit": "ok",
+    "cautions": [
+      "八千代台駅に直結した商業施設です。屋上（グリーンランド）に出られる時間・催しは施設の案内で確かめる",
+      "当時の特設ステージは催しの日だけのものです（雨の日は屋上グリーンランドの特設ステージの予定でした）",
+      "ほかのお客さんが写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2018-04-30：ユアエルム presents it!! SPRING FESTIVAL）",
+        "url": "https://equal-love.jp/schedule/detail/530",
+        "kind": "official"
+      },
+      {
+        "label": "ユアエルム八千代台店 公式 施設案内（4F 屋上 グリーンランド）",
+        "url": "https://www.yourelm.co.jp/yachiyodai/facilities/index.html",
+        "kind": "facility"
+      },
+      {
+        "label": "国土地理院 住所検索（座標）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch",
+        "kind": "map"
+      }
+    ],
+    "lastChecked": "2026-12-11",
+    "confirmScope": "held-at"
   }
 ];

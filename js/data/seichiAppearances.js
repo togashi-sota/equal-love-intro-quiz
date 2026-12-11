@@ -3,7 +3,9 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 706 件（youtube 130・tv 116・event 114・live 104・mv 100・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 7・ad 3・drama 3）
+// 【件数】登場 712 件（youtube 130・event 120・tv 116・live 104・mv 100・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 7・ad 3・drama 3）
+// 【データの直し（2026-12-11）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v445 seichi：2018〜2019 のラジオの公開生放送の会場（＝LOVE 公式サイトのスケジュールに会場の名前がある 3 か所：ソラリアプラザのサテライトスタジオ・天神きらめき通りスタジオ・ユアエルム八千代台店の屋上））。既存の spotId・appearanceId は変えていない。
+// 【データの直し（2026-12-11）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v445 seichi：イベンターノートの 2017〜2019-03 と 2019 の公開放送から、公式・主催者の告知で確かめた 2 か所（キラリナ京王吉祥寺の屋上・サカエチカのクリスタル広場））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-08）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v444 seichi：ファンのロケ地ブログの未登録の2か所（MV の場面と施設の写真を並べた調査。公式の発表はない））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v443 seichi-research（その2）：公式のお知らせで確かめた上映会の会場）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v443 seichi-research：公式のスペシャルプレゼント告知（8th・9th・13th）と、公式のお知らせ・スケジュールで確かめたフェス・公開イベントの会場（2020〜2026））。既存の spotId・appearanceId は変えていない。
@@ -21452,5 +21454,179 @@ export const SEICHI_APPEARANCES = [
     ],
     "sceneTitle": "旅のイメージの場面",
     "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "kirarina-keio-kichijoji--love-xmas-2017",
+    "spotId": "kirarina-keio-kichijoji",
+    "kind": "event",
+    "title": "キラリナ×＝LOVE「＝LOVE XMAS」ミニイベント",
+    "date": "2017-11-25",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "キラリナ京王吉祥寺の屋上で、ライブとトークのミニイベント（コラボの期間は 2017-11-01〜12-25。館内にクリスマスツリー・リースの飾り）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのお知らせ（コラボの告知と、11/25 ミニイベントの当日券・グッズ販売の案内）と京王電鉄の発表（11/25 屋上のミニイベント）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2017-10-27：キラリナ×=LOVE「=LOVE XMAS」）",
+        "url": "https://equal-love.jp/news/detail/181",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS（2017-11-22：11/25 キラリナ京王吉祥寺のミニイベントの当日券・グッズ販売）",
+        "url": "https://equal-love.jp/news/detail/243",
+        "kind": "official"
+      },
+      {
+        "label": "京王電鉄のプレスリリース（2017-10-27：キラリナ京王吉祥寺で「＝LOVE Xmas」を実施。11/25 屋上でミニイベント。PR TIMES）",
+        "url": "https://prtimes.jp/main/html/rd/p/000000103.000022856.html",
+        "kind": "company"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "sakaechika-crystal-hiroba--upbeat-weekend-2019",
+    "spotId": "sakaechika-crystal-hiroba",
+    "kind": "event",
+    "title": "FM AICHI「UPBEAT WEEKEND」公開生放送",
+    "date": "2019-04-27",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "sasaki-maika",
+      "satake-nonno"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "地下街の広場からのラジオの公開生放送に、アーティストのゲストとして生出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "FM AICHI の番組の公式ページ（会場・ゲストの名前）",
+    "sources": [
+      {
+        "label": "FM AICHI「UPBEAT WEEKEND」公式（2019年4月の放送）",
+        "url": "https://fma.co.jp/f/prg/upbeat/?y=2019&m=4",
+        "kind": "organizer"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "solaria-plaza-love-fm-studio--serendipity-2019-04",
+    "spotId": "solaria-plaza-love-fm-studio",
+    "kind": "event",
+    "title": "LOVE FM「music x serendipity」生出演（サテライトスタジオ）",
+    "date": "2019-04-08",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa",
+      "sasaki-maika",
+      "takamatsu-hitomi",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ソラリアプラザ1Fのサテライトスタジオからのラジオの生放送に出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール（会場・出演メンバー）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2019-04-08）",
+        "url": "https://equal-love.jp/schedule/detail/1533",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tenjin-kirameki-dori-studio--otonavigation-2018-10",
+    "spotId": "tenjin-kirameki-dori-studio",
+    "kind": "event",
+    "title": "RKBラジオ「オトナビゲーション」生出演（サテライトスタジオ）",
+    "date": "2018-10-15",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "otoshima-risa",
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "きらめき通りのサテライトスタジオからのラジオの生放送に出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール（会場・出演メンバー。13時台に登場予定と告知）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2018-10-15）",
+        "url": "https://equal-love.jp/schedule/detail/1066",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tenjin-kirameki-dori-studio--otonavigation-2019-04",
+    "spotId": "tenjin-kirameki-dori-studio",
+    "kind": "event",
+    "title": "RKBラジオ「オトナビゲーション」生出演（サテライトスタジオ）",
+    "date": "2019-04-08",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa",
+      "sasaki-maika",
+      "takamatsu-hitomi",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "きらめき通りのサテライトスタジオからのラジオの生放送に出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール（会場・出演メンバー）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2019-04-08）",
+        "url": "https://equal-love.jp/schedule/detail/1530",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "yourelm-yachiyodai--it-spring-festival-2018",
+    "spotId": "yourelm-yachiyodai",
+    "kind": "event",
+    "title": "ユアエルム presents it!! SPRING FESTIVAL（bayfm「it!!」公開生放送）",
+    "date": "2018-04-30",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "4F 屋上の特設ステージでのラジオの公開生放送に出演（観覧無料）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール（会場・番組。出演メンバーは書かれていない）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2018-04-30）",
+        "url": "https://equal-love.jp/schedule/detail/530",
+        "kind": "official"
+      }
+    ],
+    "evidenceKind": "official-statement"
   }
 ];

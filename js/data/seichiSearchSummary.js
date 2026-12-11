@@ -533,4 +533,9 @@ export const SEICHI_SEARCH_SPOTS = [
   ["united-cinema-toyosu","ローソン・ユナイテッドシネマ豊洲（アーバンドック ららぽーと豊洲）","東京都","江東区","イベント会場",[],["morohashi-sana","noguchi-iori","saito-kiara","saito-nagisa","satake-nonno"]],
   ["tomiyama-iwai-community-center","富山岩井コミュニティセンター（旧 富山公民館）","千葉県","南房総市","MV撮影地",["love"],[]],
   ["farmasea-garden-uraga","ファーマシーガーデン浦賀（FARMaSEA GARDEN URAGA・観光農園）","神奈川県","横須賀市","MV撮影地",["yume-no-tsuzuki"],[]],
+  ["kirarina-keio-kichijoji","キラリナ京王吉祥寺（屋上）","東京都","武蔵野市","イベント会場",[],[]],
+  ["sakaechika-crystal-hiroba","サカエチカ クリスタル広場（今の名前：大同特殊鋼 Phenix スクエア）","愛知県","名古屋市中区","イベント会場",[],["sasaki-maika","satake-nonno","takamatsu-hitomi"]],
+  ["solaria-plaza-love-fm-studio","ソラリアプラザ（1F LOVE FM サテライトスタジオ）","福岡県","福岡市中央区","イベント会場",[],["otoshima-risa","sasaki-maika","takamatsu-hitomi","yamamoto-anna"]],
+  ["tenjin-kirameki-dori-studio","天神きらめき通りスタジオ（岩田屋本店 新館1F のサテライトスタジオ）","福岡県","福岡市中央区","イベント会場",[],["noguchi-iori","otani-emiri","otoshima-risa","sasaki-maika","takamatsu-hitomi","takiwaki-shoko","yamamoto-anna"]],
+  ["yourelm-yachiyodai","ユアエルム八千代台店（4F 屋上）","千葉県","八千代市","イベント会場",[],[]],
 ];
