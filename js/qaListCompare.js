@@ -36,6 +36,8 @@ const SONG_RULES = [
 // 前の一覧（resultSet か、前の答えの人）。{ type: "member"|"song", ids }
 function listOf(prevSet, prevMemberIds) {
   if (prevSet?.items?.length >= 2) {
+    // 【v445 qa】作品（CD）の一覧は、一覧の日付（発売日）で比べる
+    if (prevSet.type === "work") return prevSet.items.every((item) => /^\d{4}-\d{2}-\d{2}$/.test(String(item.date ?? ""))) ? { type: "work", ids: prevSet.items.map((item) => item.id), items: prevSet.items } : null;
     const type = prevSet.type === "member" ? "member" : prevSet.type === "song" ? "song" : null;
     if (!type) return null;
     const ids = prevSet.items.map((item) => item.songId ?? item.id).filter((id) => (type === "member" ? MEMBER_BY_ID.has(id) : SONG_BY_ID.has(id)));
@@ -95,6 +97,25 @@ export function answerListCompare(rawText, { prevSet = null, prevMemberIds = [] 
   if (!RELEASE_WORD.test(text)) return null;
   const rule = SONG_RULES.find((entry) => entry.re.test(text.replace(RELEASE_WORD, "")) || entry.re.test(text));
   if (!rule) return null;
+  if (list.type === "work") {
+    if (/(人|子|メンバー)(の|で|のうち|の中)|誰|だれ/.test(text)) return null;
+    const byId = new Map(list.items.map((item) => [item.id, item]));
+    const ids = pick(list.ids, (id) => byId.get(id)?.date, rule.max);
+    if (!ids) return null;
+    return {
+      status: "answer",
+      intent: "listCompare",
+      text: `前の答えの${list.ids.length}作品のうち、${list.ids.length === 2 ? rule.label.replace(/^いちばん/, "") : rule.label}のは${ids.map((id) => byId.get(id).label).join("と")}です（${formatDate(byId.get(ids[0]).date)}）。`,
+      details: [`前の答えの${list.ids.length}作品の発売日を比べました。`],
+      evidence: [{ label: "CD のデータ（作品・発売日）", checkedAt: null, urls: [] }],
+      subjectWorkId: ids.length === 1 ? ids[0] : null,
+      resultSet: ids.length >= 2 ? makeResultSet("work", rule.label, ids.map((id) => byId.get(id)), "given") : null,
+      links: [],
+      candidates: [],
+      related: [],
+      note: null,
+    };
+  }
   const ids = pick(list.ids, (id) => SONG_BY_ID.get(id)?.releaseDate, rule.max);
   if (!ids) return null;
   const titles = ids.map((id) => `「${SONG_BY_ID.get(id).title}」`);

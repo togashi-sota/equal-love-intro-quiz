@@ -23,7 +23,7 @@ const KEYS = Object.entries(QA_APP_GUIDE_KEYS ?? {})
   .filter((row) => row.entry);
 const AVOID = new Map(WORDS.map(({ entry, avoid }) => [entry.id, avoid]));
 // 2段目で使い方の質問と読む言い方（1段目の USAGE に足して）：「〜できたりする？」「〜載ってる？」「どこにまとまってるの？」「どういう機能？」「消えちゃうの？」
-const USAGE_SOFT = /(でき|探せ|見れ|見られ|使え|作れ)たりする|載って(る|ます)|まとまって(る|ます)|どういう機能|どんな機能|何が入|なにが入|どう使|使うの|開くの|どこに(ある|まとま|残|入)|残るの|消え(ちゃう|る|ます)|なくなる|られる[？?]?$|れる[？?]?$/;
+const USAGE_SOFT = /(でき|探せ|見れ|見られ|使え|作れ)たりする|載って(る|ます)|まとまって(る|ます)|どういう機能|どんな機能|どんな(クイズ|モード|遊び|ゲーム)|どういう(クイズ|モード|遊び|ゲーム)|(クイズ|モード)(って|とは)(何|なに|なん)|何が入|なにが入|どう使|使うの|開くの|どこに(ある|まとま|残|入)|残るの|消え(ちゃう|る|ます)|なくなる|られる[？?]?$|れる[？?]?$/;
 const norm = (text) => String(text ?? "").normalize("NFKC").replace(/[\s　]/g, "").replace(/[？?！!。．.]+$/, "");
 
 // 使い方を聞く言い方（〜したい・〜するには・やり方・どうやって・どこで・できる？）
@@ -37,6 +37,7 @@ const COUNT_ASK = /何(個|曲|人|回|種類|件|本|枚|つ|か所|箇所|カ�
 const DATA_ASK = /(データ|記録|図鑑|一覧|索引)(に|には|で)(は)?(載|のって|ある|入って)|(それ|これ|あれ|その|この)(って|は)?.{0,12}載って/;
 // 強い言い方（ほかの答え方が答えを出していても、使い方の案内を優先してよい）：主語が自分の操作で、曲・人の名前が無い短い質問
 const STRONG_USAGE = /たい|たくて|には$|方法|やり方|仕方|どうやって|どうやったら|どうすれば|どうしたら|使い方|残し方|作り方|撮り方|入れ方/;
+const PHOTO_FEATURE = /^(photo-|album$|story$|video-|seichi-backup$|transfer-photo$)/;
 const POINTER = /(この|その|あの|さっきの|前の)(曲|人|子|メンバー|ライブ|公演|CD|シングル|アルバム|MV|場所|聖地)/;
 // 「このアプリは何ができるの？」
 const OVERVIEW = /(この|本)?アプリ(って|は|で|の)?(何|なに|なん)(が|を|に)?(でき|する|やれ|使え)|アプリ.{0,8}(できること|何に使え|何ができ)|(この|本)?アプリ(って|は)?(何|なに)(のアプリ|もの)|アプリの(機能|できること)(を)?(全部|一覧|教えて|は)|何ができるアプリ|できることは(何|なに)?|使い方を教えて$|^(使い方|このアプリの使い方)$|結局(何|なに|なん)ができる|アプリ.{0,4}機能(を|は)?.{0,6}(全部|ざっと|一覧|まとめて)|(この)?アプリ(に|って|は)?どんな機能/;
@@ -150,13 +151,14 @@ export function answerAppGuide(rawText, { strongOnly = false, hasNamedEntity = f
   if (!usage) return null;
   // 曲・人の名前や「この曲」「その人」がある質問（「Be Selfishのコールを覚えたい」「この曲のコールを練習したい」）は、
   // その曲・人の画面へ案内する答え方（js/qaActions.js）に任せる
-  if (hasNamedEntity || POINTER.test(text)) return null;
+  // 【v445 qa】ただし写真の機能（飾る・保存・アルバム・バックアップ）は、「このライブの写真」でも行き先は同じなので案内する
+  if (hasNamedEntity || (POINTER.test(text) && !PHOTO_FEATURE.test(entry.id))) return null;
   if (entry.status !== "lab" && SPECIFIC_TARGET.test(text)) return null;
   // 試験中の機能（動画の書き出し）は、ほかの答え方が答えを出していても「まだ使えない」と答える（使えると誤解させない）
   // ほかの答え方が答えを出した質問は、上書きしない（試験中の機能だけは例外）。
   // ただし、ほかの答えが一覧の数だけの答え（YouTube 出演図鑑の本数など）で、使い方をはっきり聞く短い質問
   // （「動画をまとめて見たい」）なら、使い方で答える
-  if (strongOnly && entry.status !== "lab" && !(genericBase && (STRONG_USAGE.test(text) || softUsage) && text.length <= 40)) return null;
+  if (strongOnly && entry.status !== "lab" && !(genericBase && (STRONG_USAGE.test(text) || softUsage || entry.anyAsk) && text.length <= 40)) return null;
   return answerAppGuideEntry(entry);
 }
 

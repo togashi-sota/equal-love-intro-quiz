@@ -121,7 +121,7 @@ export function detectEventQuery(rawText, today, { hasEntity = false } = {}) {
   if (!normalized) return null;
   const alias = findEventAlias(normalized);
   const range = resolveDateRange(raw.replace(DATE_PATTERN, (whole) => whole), today);
-  const liveWords = /ライブ|らいぶ|公演|コンサート|ツアー|ドーム|どーむ|DOME/i.test(raw);
+  const liveWords = /ライブ|らいぶ|公演|コンサート|ツアー|ドーム|どーむ|DOME|CONCERT|LIVE|TOUR/i.test(raw);
   const pastOnly = PAST_CUE.test(raw) && !/次|今後|これから|予定/.test(raw);
   // 【R14】「次の武道館公演」：先の予定だけを聞いている（無ければ「確認できない」。過去の日付を答えにしない）
   const futureOnly = /次の|次回|今後|これから|今度の|予定/.test(raw) && !pastOnly;
@@ -149,6 +149,9 @@ function displayNameOf(found, target) {
     const part = (event.title.match(/[「『]([^」』]+)[」』]/g) ?? []).map((text) => text.slice(1, -1)).find((text) => normalizeTerm(text).includes(target));
     if (part) return part.length > 30 ? `${part.slice(0, 30)}…` : part;
   }
+  // 【v445 qa】「」が無い題名（「＝LOVE 6th ANNIVERSARY PREMIUM CONCERT」）は、名前の当たる題名をそのまま（正規化した文字を見せない）
+  const whole = found.map(({ event }) => event.title).find((title) => normalizeTerm(title).includes(target));
+  if (whole) return whole.length > 40 ? `${whole.slice(0, 40)}…` : whole;
   return target;
 }
 

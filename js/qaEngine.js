@@ -62,7 +62,7 @@ import { answerByConditions, extractQaPeriod, BIRTHPLACE_NOTE, filterMembersByQu
 import { answerMembersByText, answerMemberText } from "./qaMemberText.js";
 import { findRelatedInfo } from "./qaRelated.js";
 // 【2026-12-02 R16】前の答えの一覧を引き継ぐ会話
-import { memberItems } from "./qaResultSet.js";
+import { memberItems, workItems as workItemsBase } from "./qaResultSet.js";
 import { performanceItems } from "./qaResultSet.js";
 import { detectResultOp, applyResultOp, makeResultSet, liveItems, songItems, videoItems, setlistSongItems, itemLine, formatResultDate, RESULT_TYPE_LABELS, tvItems, stageItems, commercialItems } from "./qaResultSet.js";
 import { CD_SALES_SINGLES, CD_SALES_CHECKED_AT, SONG_RECORDS } from "./data/cdSales.js";
@@ -2996,6 +2996,20 @@ function decide(parsed, today) {
   // 【R18】「20thシングルの発売日っていつだった？」：番号で書いた CD の発売日は、予定の検索より先に（「20thしんぐる」の予定を探さない）
   if (parsed.workNumber && !memberId && !song && (has("single") || has("album")) && has("releaseDate") && !/ライブ|公演|イベント|予定|リリイベ|握手|お渡し/.test(parsed.raw)) {
     const pool = has("album") ? CD_BONUS_WORKS.filter((entry) => entry.kind === "album") : SINGLES;
+    // 【v445 qa】「19thシングルと20thシングルの発売日」：番号が2つ以上なら、全部の発売日を並べる（次の「どっちが先？」「その表題曲」が指せるように一覧にする）
+    const numbers = [...new Set([...parsed.raw.normalize("NFKC").matchAll(/(\d+)\s*(?:st|nd|rd|th|枚目)/gi)].map((m) => Number(m[1])))];
+    if (numbers.length >= 2 && /と|・|、|や/.test(parsed.raw)) {
+      const works = numbers.map((number) => pool.find((entry) => entry.number === number)).filter((entry) => entry?.releaseDate);
+      if (works.length === numbers.length) {
+        const label = (work) => cdBonusWorkLabel(work);
+        return result(QA_STATUS.ANSWER, "releaseDate", {
+          text: `${works.map((work) => `${label(work)}「${work.title}」の発売日は${formatQaDate(work.releaseDate)}`).join("、")}です。`,
+          resultSet: makeResultSet("work", works.map((work) => `${label(work)}「${work.title}」`).join("と"), workItemsBase(works, cdBonusWorkLabel), "given"),
+          evidence: [cdEvidence()],
+          links: works.map((work) => workLink(work.workId)),
+        });
+      }
+    }
     const numbered = pool.find((entry) => entry.number === parsed.workNumber);
     if (numbered?.releaseDate) return answerReleaseDate(null, numbered);
   }
@@ -3552,6 +3566,17 @@ function resolveFollowUp(parsed, conversation) {
   // 【R18】確かめた候補への返事（名前・「2番目」・「2日目」・「去年の方」・「両方」・「違う、もう1つの方」）：元の質問をもう一度答える
   const reply = resolveClarifyReply(parsed.raw, conversation, clarifyReplyOptions());
   if (reply) return { kind: "clarifyReply", reply };
+  // 【v445 qa】選んだ公演のあとの「映像の発売日」「Blu-rayは出る？」「お客さんは何人入った？」：その公演（ライブ）の名前を付けて聞き直す
+  //   この続きで答えたあとは公演の選択が外れるので、ライブの名前を2ターンだけ覚えておく（「映像の発売日」→「お客さんは何人？」）
+  {
+    const turnNow = conversation.dialog?.turnCount ?? 0;
+    const carried = conversation.lastPerfId ? setlistPerformanceTitle(conversation.lastPerfId) : conversation.carryLive && turnNow - conversation.carryLive.at <= 2 ? conversation.carryLive.title : null;
+    if (carried && !parsed.memberIds.length && !parsed.songIds.length && !parsed.workIds.length && parsed.loose.length <= 16 && !matchLiveShows(parsed.raw.normalize("NFKC"), {}).shows.length && /映像|Blu-?ray|ブルーレイ|DVD|円盤|動員|お客さん|観客|何人(くらい)?入/i.test(parsed.raw)) {
+      conversation.carryLive = { title: carried, at: turnNow };
+      return { kind: "rewrite", texts: [`${carried}の${stripFollowUpLead(parsed.raw)}`], note: `前の質問の公演（${carried}）について答えています。` };
+    }
+  }
+
   // 【R18】確かめた候補の場所で、その公演の正式な名前を聞く（「名古屋の公演の正式な名前は？」）：候補の名前を答える
   const clarifyPool = conversation.dialog?.clarify?.candidates ?? [];
   if (clarifyPool.length && /正式(な)?(名前|名称)|公演名|タイトル/.test(parsed.raw)) {
@@ -3916,6 +3941,12 @@ function resolveFollowUp(parsed, conversation) {
     return names.map((name) => MEMBERS.find((member) => member.name === name)?.id).filter(Boolean);
   }))] : [];
   if (songPeople.length >= 2 && songPeople.length <= 12 && !parsed.memberIds.length) return { kind: "memberChoice", memberIds: songPeople };
+  // 【v445 qa】「その2曲のセンターは誰と誰？」（1曲ずつ答えた2つの答えのあと）：その曲の名前に置きかえて聞き直す
+  if (songPeopleAsk && pointedCount >= 2 && listedSongIds.length === pointedCount && !CHOICE_ASK.test(parsed.raw) && !parsed.songIds.length && !parsed.memberIds.length && !(listSongs.length === pointedCount)) {
+    const titles = listedSongIds.map((id) => `「${SONG_BY_ID.get(id).title}」`).join("と");
+    const rewritten = parsed.raw.normalize("NFKC").replace(/(その|この|それらの)([0-9]+|[二三四五六])曲/, titles);
+    if (rewritten !== parsed.raw.normalize("NFKC")) return { kind: "rewrite", texts: [rewritten], note: `前の答えの${pointedCount}曲（${titles}）について答えています。` };
+  }
   // 【R18】確かめたときの候補の全体を指す言葉（「その2曲、どっちが新しい？」）
   const latest = (conversation.refTurns ?? [])[0]?.primary ?? [];
   const candidateSet = rewriteCandidateSet(parsed.raw, conversation, { latestCount: Math.max(latest.filter((ref) => ref.type === "song").length, latest.filter((ref) => ref.type === "member").length) });
@@ -4195,6 +4226,17 @@ function resolveFollowUp(parsed, conversation) {
   if (noOwn && conversation.lastPerfId && /アンコール|本編|オープニング|\d+曲目|一曲目|最初の曲|最後の曲|最後に歌|最後にやった|ラスト|セトリ|セットリスト|曲順|何歌った|何を歌った/.test(parsed.raw)) {
     const label = setlistPerformanceLabel(conversation.lastPerfId);
     if (label) return { kind: "rewrite", texts: [`${label}の${stripFollowUpLead(parsed.raw)}`], note: `前の質問の公演（${label}）について答えています。` };
+  }
+  // 【v445 qa】「もう一方の表題曲のセンターは？」：2つから1つを選んだあと（3ターンまで）、残りの1つの名前に置きかえて聞き直す
+  const pair = conversation.pairChoice;
+  const otherWord = /(もう一方|もう片方|もう1つ|もうひとつ|もう一つ|他方|残り)の(ほう|方)?(の)?/.exec(parsed.raw.normalize("NFKC"));
+  if (pair && otherWord && (conversation.dialog?.turnCount ?? 0) - pair.at <= 3) {
+    const other = pair.items.find((item) => (item.songId ?? item.id) !== pair.pickedId);
+    if (other?.label) return { kind: "rewrite", texts: [parsed.raw.normalize("NFKC").replace(otherWord[0], `${other.label}の`)], note: `前に選んだ2つのうち、もう一方（${other.label}）について答えています。` };
+  }
+  // 【v445 qa】予定（ライブ）の日付・会場を聞いたあとの「2日目にだけ歌った曲は？」「セトリは？」：そのライブの名前を付けて聞き直す
+  if (noOwn && subject?.kind === QA_SUBJECT_KIND.EVENT && subject.name && /ライブ|LIVE|CONCERT|コンサート|公演|ツアー|TOUR|フェス/i.test(subject.name) && /セトリ|セットリスト|曲順|曲目|歌った曲|歌われた曲|だけの曲|だけ歌|にだけ|やった曲|披露した曲|何曲/.test(parsed.raw)) {
+    return { kind: "rewrite", texts: [`${subject.name}の${stripFollowUpLead(parsed.raw)}`], note: `前の質問のライブ（${subject.name}）について答えています。` };
   }
   if (!subject) return null;
   // 1. 予定の前後（「その前にライブある？」）・会場や時間（「会場はどこ？」）
@@ -5150,6 +5192,9 @@ function answerQuestionLayered(text, options = {}) {
     if (compared && listCompareReplaceable(answer, compared)) {
       answer = { ...compared, question: String(text ?? ""), tookMs: base.tookMs, trace: { ...(base.trace ?? {}), route: `listCompare+${base.trace?.route ?? "-"}`, replacedIntent: answer.intent } };
       adopted = true;
+      // 【v445 qa】2つから1つを選んだ：次の「もう一方の〜」が残りの1つを指せるように覚える
+      const pickedId = compared.subjectWorkId ?? compared.answerSongId ?? compared.answerMemberId ?? null;
+      if (prevSet?.items?.length === 2 && pickedId) conversation.pairChoice = { items: prevSet.items, pickedId, at: conversation.dialog?.turnCount ?? 0 };
     }
   }
   // 【v442 qa-r30】答えの人について、質問の最後で聞かれたプロフィールの値（出身・誕生日…）を足す（js/qaR30Hop.js）
@@ -6261,7 +6306,9 @@ function answerQuestionCore(text, options = {}) {
     }
     // 【R21】「もう1人のセンターは誰？」「もう片方は？」：答えの2人のうち、今の質問・前の質問に出た人を除いた1人を答える（集合の「A以外」）
     if (answer.status === QA_STATUS.ANSWER && OTHER_ONE_WORDS.test(original.raw)) {
-      const answerIds = (answer.answerMemberIds ?? []).length ? answer.answerMemberIds : MEMBERS.filter((member) => String(answer.text ?? "").includes(member.name)).map((member) => member.id);
+      // 【v445 qa】曲ごとのセンターの答え（centersOfSongs）は、人の名前を詳しくに書く：そこから読む
+      const answerWords = answer.intent === "centersOfSongs" ? `${answer.text ?? ""} ${(answer.details ?? []).join(" ")}` : String(answer.text ?? "");
+      const answerIds = (answer.answerMemberIds ?? []).length ? answer.answerMemberIds : MEMBERS.filter((member) => answerWords.includes(member.name)).map((member) => member.id);
       // 【R23】会話の話題の人（「佐々木舞香がセンターの曲」から一覧を絞ってきた会話）も、前に出た人に数える（5ターン前まで）
       const mentioned = [...new Set([...original.memberIds, ...(conversation?.dialog?.turns ?? []).slice(0, 5).flatMap((turn) => parseQuestion(turn.effectiveQuestion ?? turn.question ?? "").memberIds), ...(conversation?.subject?.kind === QA_SUBJECT_KIND.MEMBER ? conversation.subject.ids ?? [] : [])])];
       const other = pickOtherOne(original.raw, answerIds, mentioned);
