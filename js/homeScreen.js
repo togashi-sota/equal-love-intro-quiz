@@ -163,6 +163,11 @@ export function buildHomeDataAlert({ importedCount, backupKind }) {
   return null;
 }
 
+// 【v445 ui】上の帯に出す案内か（純粋関数）。「まず音源・歌詞を取り込もう」（start）は［スタート］の所（［音源を取り込む］とその下の説明）が受け持つ
+export function isHomeDataAlertShownAtTop(alert) {
+  return Boolean(alert) && alert.kind !== "start";
+}
+
 // ---- 目次（純粋関数） ----
 // target：押したときにスクロールする先。マイ・データはカードの見出しではなく、データの箱（2つの入口）へ。
 export const HOME_NAV_SECTIONS = [
@@ -525,8 +530,11 @@ function renderDataState() {
   const alertBox = $("#home-data-alert");
   if (!alertBox) return;
   const alert = count === null ? (backup.kind === "error" ? buildHomeDataAlert({ importedCount: 1, backupKind: "error" }) : null) : buildHomeDataAlert({ importedCount: count, backupKind: backup.kind });
-  alertBox.hidden = !alert;
-  if (!alert) return;
+  // 【v445 ui】音源が1曲も無いときの案内（kind: "start"）は上に出さない：［スタート］の所が［音源を取り込む］になり、
+  // すぐ下に同じ説明が出るので、2つ目の黄色い帯はゲームを1画面目から押し出すだけだった（M2）。バックアップの警告（warn）は今までどおり上に出す
+  const shown = isHomeDataAlertShownAtTop(alert);
+  alertBox.hidden = !shown;
+  if (!shown) return;
   alertBox.dataset.kind = alert.kind;
   $("#home-data-alert-icon").textContent = alert.kind === "start" ? "🎵" : "⚠️";
   $("#home-data-alert-title").textContent = alert.title;

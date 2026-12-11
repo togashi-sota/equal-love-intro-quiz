@@ -403,3 +403,120 @@
 body:not([data-screen="start"]) .home-band-logo {
   display: none;
 }
+
+/* ---- 【v445 ui】開いてすぐ［スタート］が見えるように（v443 REVIEW_STATUS の M2・本人の依頼「ゲームが主役」） ----
+   ［スタート］は index.html で出題数・カテゴリの上へ移した。ここでは「背の低い画面」で、ゲームより上にある物を小さくする。
+   文字の大きさ・押せる所の高さ（44px・［スタート］56px）は変えない。入口（検索・質問AI・最新情報・予定・近くの聖地・フレンドなど）は1つも外さない。 */
+
+/* 高さ 620px 以下（iPhone SE〈第1世代〉568 など・横向き）：ゲームの見出しの下の説明「イントロクイズと、10種類のゲーム」を出さない
+   （10種類のゲームはすぐ下の［ほかのゲーム］に並んでいる。見出し「ゲームで遊ぶ」は残す） */
+@media (max-height: 620px) {
+  .home-card--game > .home-card-head .home-card-lead {
+    display: none;
+  }
+}
+/* 縦向きで高さ 620px 以下：4つのカードの小さな説明（「情報から回答」「週間・月間」など）を出さず、アイコン＋名前に（押せる所は 52px 以上）。
+   新着・今日の数の札（右上の数字）はそのまま出る。読み上げの名前（aria-label）は変わらない */
+@media (max-width: 459px) and (max-height: 620px) {
+  .home-screen .home-info {
+    min-height: 52px;
+    justify-content: center;
+  }
+  .home-screen .home-info-meta {
+    display: none;
+  }
+  .home-screen .home-search-entry {
+    min-height: 44px;
+    padding-block: 9px;
+  }
+}
+
+/* スマホの横向き（高さ 500px 以下）：横に広いので、上の物を横に並べて縦を詰める
+   - 上の飾りの帯を 64px → 36px（横向きの iPhone は上の安全域が 0。アプリ名はその中に小さく残す）
+   - プロフィール：名前と推しを1行に（それぞれ押せる高さ 44px のまま）
+   - 検索は左の短い入口にして、4つのカードと同じ行へ（カードは説明の小さな字を出さず、アイコン＋名前の1行） */
+@media (orientation: landscape) and (max-height: 500px) {
+  body[data-screen="start"] {
+    padding-top: max(36px, calc(env(safe-area-inset-top, 0px) + 12px));
+  }
+  body[data-screen="start"] .home-band-logo {
+    top: max(env(safe-area-inset-top, 0px), calc(max(36px, calc(env(safe-area-inset-top, 0px) + 12px)) - 27px));
+  }
+  /* ホームだけ枠を画面の幅に（幅 768px 以上の決まり〈homeRenewal.css〉と同じ。iPhone SE の横 568px でも枠が 480px に縮まないように） */
+  body[data-screen="start"] .game-frame {
+    max-width: min(1200px, 100%);
+  }
+  .home-screen.screen {
+    padding-top: 8px;
+  }
+  /* 検索は虫めがねと「検索」だけ（長い説明は読み上げ用に残す。横に並べると「曲…」と切れて見えたため） */
+  #start-screen.is-active > #app-search-link .home-search-entry-placeholder {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  #start-screen.is-active > #app-search-link::after {
+    content: "検索";
+    font-weight: 800;
+    color: var(--home-sub, #765467);
+    white-space: nowrap;
+  }
+  /* 背の低い縦のスマホ（homeInfo.css の v443 home-cal の決まり）と同じ詰め方を、横向きにも */
+  .home-screen .home-topbar {
+    padding-block: 4px;
+  }
+  .home-screen .home-cat-nav {
+    padding-block: 3px;
+  }
+  .home-screen .home-cards {
+    margin-top: 4px;
+  }
+  .home-screen .home-topbar-who {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 16px;
+  }
+  .home-screen .home-topbar-who > * {
+    flex: 0 1 auto;
+  }
+  #start-screen.is-active {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    column-gap: 8px;
+  }
+  #start-screen.is-active > * {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+  #start-screen.is-active > #app-search-link {
+    flex: 0 0 20%;
+    min-height: 44px;
+    padding-block: 9px;
+    margin-top: 6px;
+  }
+  #start-screen.is-active > #home-quick-row {
+    flex: 1 1 0;
+    margin-top: 6px;
+  }
+  .home-screen .home-info {
+    min-height: 44px;
+    padding-block: 3px;
+  }
+  .home-screen .home-info-meta {
+    display: none;
+  }
+  .home-screen .home-info {
+    column-gap: 6px;
+    padding-inline: 8px;
+  }
+  .home-screen .home-info-icon {
+    grid-row: auto;
+    width: 28px;
+    height: 28px;
+  }
+}

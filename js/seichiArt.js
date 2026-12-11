@@ -63,11 +63,21 @@ const ICON_PATHS = {
 };
 
 // SVG のアイコン（飾り：aria-hidden）。name が無ければ pin
+// 【v445 ui】同じアイコンの SVG は1回だけ文字から作り、あとは写し（cloneNode）を使う（一覧を作り直すたびに何百回も HTML を読み直していた）
+const ICON_SVG_CACHE = new Map();
 export function iconSvg(name, className = "seichi-icon") {
+  const key = ICON_PATHS[name] ? name : "pin";
   const span = document.createElement("span");
-  span.className = `${className} ${className}--${ICON_PATHS[name] ? name : "pin"}`;
+  span.className = `${className} ${className}--${key}`;
   span.setAttribute("aria-hidden", "true");
-  span.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${ICON_PATHS[name] ?? ICON_PATHS.pin}</svg>`;
+  let svg = ICON_SVG_CACHE.get(key);
+  if (!svg) {
+    const holder = document.createElement("span");
+    holder.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${ICON_PATHS[key]}</svg>`;
+    svg = holder.firstChild;
+    ICON_SVG_CACHE.set(key, svg);
+  }
+  span.append(svg.cloneNode(true));
   return span;
 }
 
