@@ -90,16 +90,83 @@ export function liveCandidatesForDay(day, data = {}) {
   return out;
 }
 
+// 【v445 photo】カレンダー（公式の予定）の小さなイベントも候補に入れる（ライブ・フェス出演・お話し会・握手会などの「会場へ行けるもの」だけ）。
+// ・テレビ・ラジオ・雑誌・発売日・誕生日・オンラインの会・受付・延期・中止・見当たらなくなった予定は入れない（行ける場所の予定ではない／誤解されやすい）。
+// ・ライブ履歴・セトリに同じ日の公演があるときは、カレンダーの「ライブ」は重ねない（同じ公演が2つ出ないように。お話し会などは残す）。
+// ・公演の id（liveId）は入れない（ライブ履歴の公演ではないため）。名前だけ入れる。会場は予定の名前の中にあるだけなので分けない。
+// ・「行った」とは決めない（押したときだけ、写真に名前を入れる）。calendarEvents：calendarCore.js の expandEvent の形（dates・title・category・status・missing）
+export const CALENDAR_SUGGEST_KINDS = Object.freeze(["live", "meet"]);
+const CALENDAR_SKIP_WORDS = /オンライン|配信|受付|応募|抽選|申込|発売日|販売|延期|中止|見合わせ/;
+export function calendarCandidatesForDay(day, calendarEvents = [], { hasAppLive = false } = {}) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day ?? "")) return [];
+  const out = [];
+  const seen = new Set();
+  for (const event of calendarEvents ?? []) {
+    if (!event || !Array.isArray(event.dates) || !event.dates.includes(day)) continue;
+    if (!CALENDAR_SUGGEST_KINDS.includes(event.category)) continue;
+    if (hasAppLive && event.category === "live") continue;
+    if (event.missing || ["postponed", "cancelled", "pending"].includes(event.status)) continue;
+    const title = calendarTitle(event.title);
+    if (!title || CALENDAR_SKIP_WORDS.test(event.title)) continue;
+    if (seen.has(title)) continue;
+    seen.add(title);
+    out.push({ key: `cal:${event.id || title}|${day}`, liveId: "", performanceId: "", title, venue: "", date: day, dayLabel: "", exact: false, calendar: true });
+  }
+  return out;
+}
+
+// 予定の名前を、写真に入れる名前に（前後の空白・【…】の札を取る。長すぎるときは切る＝作品の公演名は60文字まで）
+export function calendarTitle(title) {
+  return String(title ?? "")
+    .replace(/^\s*【[^】]{1,12}】\s*/, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 60);
+}
+
 function cleanVenue(name) {
   return String(name || "").replace(/（(初日|ファイナル|追加公演)）$/, "");
 }
 
 // 候補を出すまとまり：公演がまだ入っていない・断っていない・候補がある。新しい日から
+// 【v445】data.calendar（カレンダーの予定の配列）があれば、その日の小さなイベントも後ろに足す（アプリのライブ履歴・セトリの公演が先）
 export function groupsNeedingLive(groups, data, dismissed = new Set()) {
   return (groups ?? [])
     .filter((group) => !group.live && !dismissed.has(group.day))
-    .map((group) => ({ group, candidates: liveCandidatesForDay(group.day, data) }))
+    .map((group) => {
+      const app = liveCandidatesForDay(group.day, data);
+      const calendar = data?.calendar ? calendarCandidatesForDay(group.day, data.calendar, { hasAppLive: app.length > 0 }) : [];
+      return { group, candidates: [...app, ...calendar] };
+    })
     .filter((item) => item.candidates.length > 0);
+}
+
+// 候補を出すのに使うデータを読む（使うときだけ）。カレンダーは withCalendar のときだけ読み、読めなければアプリのデータだけで出す
+// 戻り値：{ performances, events, calendar（配列か null） }
+export async function loadSuggestData({ withCalendar = true, loadCalendar = defaultCalendarLoader } = {}) {
+  const [setlists, history] = await Promise.all([import("./data/setlists.js"), import("./data/liveHistory.js")]);
+  const data = { performances: setlists.SETLIST_PERFORMANCES, events: history.LIVE_EVENTS, calendar: null };
+  if (withCalendar) {
+    try {
+      data.calendar = await loadCalendar();
+    } catch {
+      data.calendar = null;
+    }
+  }
+  return data;
+}
+async function defaultCalendarLoader() {
+  const module = await import("./calendarData.js");
+  const snapshot = await module.loadCalendarData();
+  return Array.isArray(snapshot?.events) && snapshot.events.length > 0 ? snapshot.events : null;
+}
+
+// カレンダーを読む必要があるか（毎回 1MB ほどのカレンダーを読まないように）：
+// ライブ履歴・セトリの公演の候補（セトリ付きの思い出になる＝いちばん役に立つ）を先に出す。それが1つも無く、
+// 公演がまだ入っていない・断っていない日があるときだけ読む。公式の予定は 2017 年から
+export function needsCalendarForSuggest(groups, data, dismissed = new Set()) {
+  if (groupsNeedingLive(groups, { ...data, calendar: null }, dismissed).length > 0) return false;
+  return (groups ?? []).some((group) => !group.live && !dismissed.has(group.day) && group.day >= "2017-01-01");
 }
 
 // 断った日（localStorage）。読めない・壊れているときは空
@@ -197,3 +264,58 @@ export function yearSummary(works, year, performances = []) {
     songs: [...songs.entries()].sort((a, b) => b[1] - a[1]).map(([songId, count]) => ({ songId, count })),
   };
 }
+
+// 【v445】いちばん新しい「公演の候補」を1つ（ホーム・保存の直後・日の思い出で同じ決め方）。無ければ null
+// カレンダーは必要なときだけ読む（needsCalendarForSuggest）。読めない・オフラインならアプリのデータだけ
+export async function firstLiveSuggestion(groups, { dismissed = readDismissed(), loadCalendar = defaultCalendarLoader } = {}) {
+  let data = await loadSuggestData({ withCalendar: false });
+  if (needsCalendarForSuggest(groups, data, dismissed)) {
+    try {
+      data = { ...data, calendar: await loadCalendar() };
+    } catch {
+      // カレンダーが読めない：アプリのデータだけ
+    }
+  }
+  return groupsNeedingLive(groups, data, dismissed)[0] ?? null;
+}
+
+// ---- 【v445】年間のまとめの画面で使う計算（画面は js/photoYearReview.js） ----
+// 写真・動画のある年（新しい年から）
+export function yearsWithMemories(works) {
+  return [...new Set((works ?? []).map((work) => memoryDay(work).slice(0, 4)).filter((year) => /^\d{4}$/.test(year)))].sort().reverse();
+}
+// ホームの入口に出す年：いちばん新しい、写真・動画のある年（無ければ ""）
+export function defaultReviewYear(works) {
+  return yearsWithMemories(works)[0] ?? "";
+}
+// 月ごとの数（1月〜12月の12個）。{ photos, videos, total }
+export function monthCounts(works, year) {
+  const months = Array.from({ length: 12 }, () => ({ photos: 0, videos: 0, total: 0 }));
+  for (const work of works ?? []) {
+    const day = memoryDay(work);
+    if (!day.startsWith(`${year}-`)) continue;
+    const month = Number(day.slice(5, 7)) - 1;
+    if (!(month >= 0 && month < 12)) continue;
+    months[month].total += 1;
+    if (work.kind === "video") months[month].videos += 1;
+    else months[month].photos += 1;
+  }
+  return months;
+}
+// その年の見どころ：最初の日・最後の日の思い出、ライブの思い出（古い順）、お気に入り（新しい順）、いちばん多かった月
+export function yearHighlights(works, year) {
+  const list = (works ?? []).filter((work) => memoryDay(work).startsWith(`${year}-`));
+  const groups = memoryGroups(list); // 新しい日から
+  const months = monthCounts(list, year);
+  const max = Math.max(0, ...months.map((month) => month.total));
+  return {
+    works: list,
+    first: groups.at(-1) ?? null,
+    last: groups[0] ?? null,
+    lives: groups.filter((group) => group.live).reverse(),
+    favorites: list.filter((work) => work.favorite === true),
+    busiestMonth: max > 0 ? months.findIndex((month) => month.total === max) + 1 : 0,
+    months,
+  };
+}
+

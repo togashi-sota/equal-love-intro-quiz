@@ -94,6 +94,7 @@ const MODE_TITLES = {
   video: "動画を飾る",
   stories: "推し活ストーリー",
   storyEdit: "ストーリーを作る",
+  yearReview: "1年のふり返り", // 【v445 photo】年間のまとめ（js/photoYearReview.js）
 };
 export const COLLAGE_MAX_PHOTOS = 4;
 // 聖地巡礼の写真が1枚でもある端末の印（js/seichiPhotoStore.js の PHOTO_PRESENCE_KEY と同じ）。無ければ聖地巡礼の DB を開かない（空の DB を作らない）
@@ -330,6 +331,7 @@ function render() {
   else if (top.mode === "backup") renderBackup();
   else if (top.mode === "decorateHome") renderDecorateHomeMode();
   else if (top.mode === "play") renderPlayMode(top.args);
+  else if (top.mode === "yearReview") renderYearReviewMode(top.args);
   else if (top.mode === "video" && PHOTO_STUDIO_FEATURES.video) renderVideo(top.args);
   else if (top.mode === "stories" && PHOTO_STUDIO_FEATURES.story) renderStories();
   else if (top.mode === "storyEdit" && PHOTO_STUDIO_FEATURES.story) renderStoryEditMode(top.args);
@@ -406,6 +408,17 @@ function renderDecorateHomeMode() {
 }
 function renderPlayMode(args = {}) {
   renderPlayHome(ui.ctx.elements.content, homeApi(ui.renderToken), args);
+}
+// 【v445 photo】1年のふり返り：開いたときだけ読む
+function renderYearReviewMode(args = {}) {
+  const token = ui.renderToken;
+  import("./photoYearReview.js")
+    .then((module) => {
+      if (stillCurrent(token)) return module.renderYearReview(ui.ctx.elements.content, homeApi(token), args);
+    })
+    .catch(() => {
+      if (stillCurrent(token)) ui.ctx.elements.content.replaceChildren(h("p", { class: "ps-status is-error", text: "ふり返りを開けませんでした。もう一度お試しください。" }));
+    });
 }
 
 // 写真・動画を選ぶボタン（<label> の中に見えない <input type="file">）。id は input に付ける（テスト・押した数の数え方で使う）
