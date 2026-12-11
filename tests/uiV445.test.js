@@ -120,6 +120,9 @@ function isOverseas(entry) {
 // 4. 作品の行（SE）：絵を小さくする決まり
 async function runCssTests() {
   const css = await (await fetch("./css/seichi.css", { cache: "no-store" })).text();
+  const style = await (await fetch("./css/style.css", { cache: "no-store" })).text();
+  const blob = (/\n\.light-blob \{([^}]*)\}/.exec(style)?.[1] ?? "").replace(/\/\*[\s\S]*?\*\//g, "");
+  assertEqual([blob.length > 0, /filter:\s*blur/.test(blob), /padding: 64px/.test(blob) && /margin: -64px/.test(blob)], [true, false, true], "v445 ui：背景の光の玉は filter: blur を使わない（WebKit で一覧の作り直しのたびに重かった）・外へ 64px 広げた放射状のグラデーション");
   assertEqual(/【v445 ui】作品から探す[\s\S]*?@media \(max-width: 359px\)[\s\S]*?\.seichi-work-row \.seichi-work-visual \{\s*width: 64px;/.test(css), true, "v445 ui：幅 359px 以下で作品の行の絵を 64px に（題名を広く）");
 }
 

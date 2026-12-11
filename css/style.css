@@ -260,8 +260,14 @@ body {
 .light-blob {
   position: absolute;
   border-radius: 50%;
-  filter: blur(64px);
-  opacity: var(--blob-opacity);
+  /* 【v445 ui】前は filter: blur(64px) でにじませていた。WebKit（iPhone 相当のエミュレーション）で、一覧を作り直すたびに
+     このぼかしを描き直して 1 回 約1.6秒かかっていた（聖地の種類のチップを続けて押したとき。C:\EqualLove-ai-lab\v445\ui\NOTES.md）。
+     ぼかしの代わりに、玉を外側へ 64px 広げ（padding。位置は margin で戻す）、濃さを 0.7 倍にした同じ放射状のグラデーションで描く
+     （見た目の差は 0〜255 の明るさで最大 1 桁。shots\blob_*） */
+  box-sizing: content-box;
+  padding: 64px;
+  margin: -64px;
+  opacity: calc(var(--blob-opacity) * 0.7);
   pointer-events: none;
 }
 
