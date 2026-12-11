@@ -8,6 +8,7 @@
 //   v441（同日・その3）：ファン調査などで増えた場所（統合ブランチ integration/rc10-v440 の新しい場所）に 51 行（検証役 verify\VERIFY_FAN.json・VERIFY_FAN_R2.json。drop 2 は別の写真に差し替えて再確認）。
 //   v442（2026-12-07）：写真の無かった場所に 16 行を足した（調査役 C:\EqualLove-ai-lab\v442\seichi-photos・独立の検証役が全行を確かめた：ok 15・fix 1〈神泉駅の alt〉・drop 0。Commons 14・Flickr 2）。
 //   v444（2026-12-08）：写真の無かった場所をもう一度探し（v443 の 35 か所・都市と島・新しい場所 2）、ぐしちゃん浜に 1 行（Commons・独立の検証役 fix 1〈alt を弱めた〉）。C:\EqualLove-ai-lab\v444\seichi
+//   v445（2026-12-11）：v444 で Openverse が 504 で終わらなかった 16 か所を全部の検索語でやり直し、ナルスアン島に 1 行（Flickr・独立の検証役 fix 1〈枠を切り取り「改変あり」・2008年撮影と今の桟橋は作り直しを alt に〉）。C:\EqualLove-ai-lab\v445\seichi
 //   coverage: "building"＝店・イベントの場所そのものではなく、それが入る施設の写真（画面に「施設の外観」などと出し、sceneMatch は付けない）。
 // 【決まり】CC0・パブリックドメイン・CC BY・CC BY-SA だけを可とする（NC・ND・GFDL のみ・不明・フェアユースは不可）。表示には作者・ライセンス・元のページ・改変の内容を出す。
 // 【sceneMatch】CONTRACTS B2。appearanceId は seichiAppearances.js の登場、level は same-viewpoint | same-spot | same-facility-part。
@@ -5391,6 +5392,23 @@ export const SEICHI_SPOT_PHOTOS = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Coast_of_Okinawa_Island_in_Yaese_202008_01.jpg",
     changes: "縮小・WebP に変換",
     subject: "area",
+    verifiedBy: "verifier",
+  },
+  {
+    spotId: "nalusuan-island",
+    file: "assets/seichi-photos/nalusuan-island.webp",
+    width: 472,
+    height: 640,
+    alt: "ナルスアン島のリゾートの長い木の桟橋と海（2008年4月。今の桟橋は作り直されています）",
+    author: "Roy Chan (roybuloy)",
+    license: "CC BY-SA 2.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0/",
+    sourceTitle: "Endless Wharf",
+    sourceUrl: "https://www.flickr.com/photos/23837844@N05/2477476373/",
+    sourceSite: "flickr",
+    licenseCheckedOn: "2026-12-11",
+    changes: "まわりの飾り枠と作者のサインを切り取り・縮小・WebP に変換",
+    subject: "landmark",
     verifiedBy: "verifier",
   },
 ];

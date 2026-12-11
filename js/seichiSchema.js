@@ -122,6 +122,18 @@ export const SEICHI_VISIT_LABELS = {
   "outside-only": "外から見るだけにしてください",
   "no-visit": "訪問はおすすめしません",
 };
+// 【v445 seichi】訪問の条件（省略可）。visit が ok でも、予約した人しか入れない場所（完全予約制の観光農園・体験施設など）は
+//   「一般に訪問できます」と出すと誤解されるので、訪問の行の言い方を変える。visit の 3 つの値（絞り込み・質問AI の表）は変えない。
+//   reservation … 施設の公式の案内で、予約なしでは入れない（完全予約制・予約のツアーだけ）と確かめた場所
+export const SEICHI_VISIT_CONDITIONS = ["reservation"];
+export const SEICHI_VISIT_CONDITION_LABELS = {
+  reservation: "予約した人だけ入れます（予約なしでは入れません）",
+};
+// 画面の「訪問：」の行に出す言葉（条件があればそちらを優先）
+export function seichiVisitLabel(spot) {
+  if (spot?.visit === "ok" && SEICHI_VISIT_CONDITION_LABELS[spot?.visitCondition]) return SEICHI_VISIT_CONDITION_LABELS[spot.visitCondition];
+  return SEICHI_VISIT_LABELS[spot?.visit] ?? "";
+}
 
 // 閉店・移転など（null は営業中・現存）
 export const SEICHI_CLOSED_STATES = [null, "closed", "moved"];
@@ -661,6 +673,11 @@ export function validateSeichiData(spots, appearances, known = {}) {
     if (!SEICHI_CATEGORIES.includes(spot.category)) errors.push(`${where}：category「${spot.category}」は決まった値ではありません`);
     if (!SEICHI_STATUSES.includes(spot.status)) errors.push(`${where}：status「${spot.status}」は決まった値（${SEICHI_STATUSES.join("／")}）ではありません`);
     if (!SEICHI_VISITS.includes(spot.visit)) errors.push(`${where}：visit「${spot.visit}」は決まった値（${SEICHI_VISITS.join("／")}）ではありません`);
+    if (spot.visitCondition !== undefined && spot.visitCondition !== null) {
+      if (!SEICHI_VISIT_CONDITIONS.includes(spot.visitCondition)) errors.push(`${where}：visitCondition「${spot.visitCondition}」は決まった値（${SEICHI_VISIT_CONDITIONS.join("／")}）か省略にしてください`);
+      else if (spot.visit !== "ok") errors.push(`${where}：visitCondition は visit が ok の場所だけに付けてください（今：${spot.visit}）`);
+      else if (spot.visitCondition === "reservation" && !(spot.cautions ?? []).some((text) => /予約/.test(text))) errors.push(`${where}：予約制（visitCondition: reservation）の場所は、注意書き（cautions）に予約のことを書いてください`);
+    }
     if (!SEICHI_CLOSED_STATES.includes(spot.closed ?? null)) errors.push(`${where}：closed は null・"closed"・"moved" のどれかにしてください`);
     // 【v438 E3】施設の今の状態（省略可）
     pushProblems({ errors, warnings }, facilityStateProblems(spot, where));

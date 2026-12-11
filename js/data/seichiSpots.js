@@ -8,6 +8,7 @@
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
 // 【件数】スポット 530 件（確認済み 354・ファン調査による推定 176。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-11）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v445 seichi：予約した人しか入れない場所の訪問の行（visitCondition: reservation）と、建物の外から見るだけの公共施設）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-08）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v444 seichi：ファンのロケ地ブログの未登録の2か所（MV の場面と施設の写真を並べた調査。公式の発表はない））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v443 seichi-research（その2）：公式のお知らせで確かめた上映会の会場）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-07）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v443 seichi-research：公式のスペシャルプレゼント告知（8th・9th・13th）と、公式のお知らせ・スケジュールで確かめたフェス・公開イベントの会場（2020〜2026））。既存の spotId・appearanceId は変えていない。
@@ -2834,7 +2835,8 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "visitCondition": "reservation"
   },
   {
     "spotId": "fcg-building-odaiba",
@@ -10887,7 +10889,8 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "visitCondition": "reservation"
   },
   {
     "spotId": "mactan-cebu-international-airport",
@@ -12811,7 +12814,8 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "visitCondition": "reservation"
   },
   {
     "spotId": "yamato-museum",
@@ -20774,7 +20778,7 @@ export const SEICHI_SPOTS = [
     ],
     "status": "fan-probable",
     "evidence": "ファンのロケ地ブログが、デビュー曲「＝LOVE」MV の場面と施設の写真を並べて、この施設を撮影場所に挙げている（公式の発表・撮影協力の表示は確認できない）",
-    "visit": "ok",
+    "visit": "outside-only",
     "cautions": [
       "市の公共施設（公民館・地域センターの複合施設）です。中の部屋は予約した利用者だけが使えます。見学は建物の外から。撮影目的で立ち入らない",
       "利用時間は施設の公式（南房総市）で確かめる。催しや利用者の妨げにならないように",
@@ -20846,6 +20850,7 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-08",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "visitCondition": "reservation"
   }
 ];

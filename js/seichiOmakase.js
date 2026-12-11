@@ -82,7 +82,9 @@ export function omakaseReasonOf(spot, { memberIds = [], wish = new Set(), member
   if (theme === "photo") parts.push(spot.photo === 2 ? "場面の場所に近い写真あり" : "場所の写真あり");
   if (theme === "unvisited") parts.push("まだ行った記録なし");
   if (spot.status === "fan") parts.push("ファンの調査による推定（公式の確認なし）");
-  parts.push(spot.visit === "outside" ? "外から見るだけの場所" : spot.visit === "ok" ? "一般に訪問できる場所" : "訪問できるかは詳細で");
+  // 【v445 seichi】予約制の場所（データ本体の visitCondition）は「一般に訪問できる」と書かない
+  const reservation = spot.entry?.spot?.visitCondition === "reservation";
+  parts.push(spot.visit === "outside" ? "外から見るだけの場所" : spot.visit === "ok" ? (reservation ? "予約した人だけ入れる場所" : "一般に訪問できる場所") : "訪問できるかは詳細で");
   return `選んだ理由：${parts.join("・")}`;
 }
 
