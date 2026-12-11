@@ -348,7 +348,7 @@ export function yearEntryCard(works, year, api, memoriesModule) {
     { type: "button", class: "ps-home-memory ps-home-year", id: "ps-home-year", dataset: { year }, onclick: () => api.push("yearReview", { year }) },
     h("span", { class: "ps-home-year-cover" }, h("img", { src: api.objectUrl(cover.thumb), alt: "", decoding: "async", loading: "lazy" }), h("span", { class: "ps-home-year-badge", "aria-hidden": "true", text: year })),
     h("b", { text: `${year}年のふり返り` }),
-    h("small", { text: `${list.length}件・月ごと・ライブ` }),
+    h("small", { text: `${list.length}件` }),
   );
 }
 
@@ -380,8 +380,11 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
   const no = h("button", { type: "button", class: "ps-text-button ps-live-suggest-no", id: `${id}-no`, text: single ? "ちがう" : "どれでもない", onclick: () => { memoriesModule.dismissDay(group.day); card.remove(); } });
   if (single) {
     const full = `${lead}は「${label(candidates[0])}」の日です。`;
+    // 公式の予定から来た候補は、名前が長くて「（公式の予定）」が切れることがあるので、1行目に書く
+    const calendar = Boolean(candidates[0].calendar);
+    const name = calendar ? candidates[0].title : label(candidates[0]);
     card.append(
-      h("p", { class: "ps-live-suggest-title", title: `${full}${explain}` }, h("small", { class: "ps-live-suggest-lead", text: `${lead}は` }), h("b", { class: "ps-live-suggest-name", text: `「${label(candidates[0])}」の日です` })),
+      h("p", { class: "ps-live-suggest-title", title: `${full}${explain}` }, h("small", { class: "ps-live-suggest-lead", text: calendar ? `${lead}は、公式の予定にある` : `${lead}は` }), h("b", { class: "ps-live-suggest-name", text: `「${name}」の日です` })),
       h("p", { class: "ps-note", text: explain }),
       h("div", { class: "ps-live-suggest-buttons" }, h("button", { type: "button", class: "ps-button ps-button--small", id: `${id}-link`, "aria-label": `この日の写真・動画を「${label(candidates[0])}」の思い出にまとめる`, onclick: () => link(candidates[0]) }, "思い出にする"), no),
       status,

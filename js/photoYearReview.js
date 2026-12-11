@@ -97,7 +97,6 @@ function yearSections(year, works, api, { performances, songTitles }) {
   const head = h(
     "section",
     { class: "ps-year-head", id: "ps-year-head", "aria-label": `${year}年のふり返り` },
-    h("small", { class: "ps-memory-kicker", text: "1年のふり返り" }),
     h("b", { class: "ps-year-title", id: "ps-year-title", text: `${year}年の思い出` }),
     h("div", { class: "ps-year-stats", id: "ps-year-stats" }, stats.map((item) => h("span", { class: "ps-year-stat", dataset: { stat: item.id } }, h("b", { text: String(item.value) }), h("small", { text: item.label })))),
     list.length > 0
@@ -155,7 +154,7 @@ function yearSections(year, works, api, { performances, songTitles }) {
         h("img", { src: api.objectUrl(cover.thumb), alt: "", decoding: "async", loading: "lazy" }),
         h("small", { text: label }),
         h("b", { text: groupTitle(group) }),
-        h("small", { text: `${dayText(group.day)}・${group.works.length}件` }),
+        h("small", { text: group.live ? `${dayText(group.day)}・${group.works.length}件` : `${group.works.length}件` }), // 日付だけの思い出は、名前が日付なので重ねない
       );
     };
     sections.push(
