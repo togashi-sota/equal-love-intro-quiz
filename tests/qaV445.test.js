@@ -5,6 +5,7 @@ import { answerQuestion, createQaConversation } from "../js/qaEngine.js";
 import { readConditionEdit, applyConditionEdit, readTopicReturn } from "../js/qaCondEdit.js";
 import { canonicalizeQuestion } from "../js/qaSlotFrame.js";
 import { normalizeQuestion } from "../js/qaText.js";
+import { splitChainQuestion } from "../js/qaChain.js";
 import { setQaNewsProvider } from "../js/qaNewsBridge.js";
 import { setYoutubeAppearanceSnapshotForTest } from "../js/youtubeAppearanceData.js";
 import { loadSeedCalendarForQaTests } from "./qaNatural.test.js";
@@ -116,6 +117,13 @@ function runCacheTests() {
   assertEqual(JSON.stringify(first), JSON.stringify(second), "正規化の結果を覚えても、同じ文には同じ結果");
 }
 
+// 「AとBの2人で歌う曲、その〜」は2段の質問。「どの都道府県で撮った」は撮影地
+function runChainPairTests() {
+  assertEqual(splitChainQuestion("野口衣織と諸橋沙夏の2人だけで歌っている曲、そのMVの撮影地は？")?.kind, "chain", "AとBの2人だけで歌う曲、その〜：2段に分ける");
+  assertEqual(splitChainQuestion("大谷映美里と齋藤樹愛羅、どっちが年上？"), null, "AとB、どっち：分けない");
+  assertEqual(/撮影地/.test(ask("「流星群」のMVはどの都道府県で撮ったの？").text), true, "どの都道府県で撮った：撮影地");
+}
+
 export async function runQaV445Tests() {
   await loadSeedCalendarForQaTests();
   setYoutubeAppearanceSnapshotForTest(QA_FAKE_YOUTUBE);
@@ -127,4 +135,5 @@ export async function runQaV445Tests() {
   runAppGuideTests();
   runVoiceTests();
   runCacheTests();
+  runChainPairTests();
 }
