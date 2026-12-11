@@ -161,7 +161,9 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
   const rawReply = String(rawText ?? "").normalize("NFKC").trim();
   // 【R18】「やっぱり名古屋の方を教えて」：頭の「やっぱり」は言い直し
   // 【R26】選んだあとの「ごめん、〜のほうだった」も言い直し
-  const changedMind = /^(やっぱり|やっぱ)/.test(rawReply.replace(/^(じゃあ|じゃ|えっと|うーん|あ、|あっ|ごめん)[、,\s]*/, "")) || /^(ごめん|ごめんなさい|すみません)[、,\s]*.{1,24}(だった|でした)[。！!]*$/.test(rawReply);
+  const changedMind = /^(やっぱり|やっぱ)/.test(rawReply.replace(/^(じゃあ|じゃ|えっと|うーん|あ、|あっ|ごめん)[、,\s]*/, "")) || /^(ごめん|ごめんなさい|すみません)[、,\s]*.{1,24}(だった|でした)[。！!]*$/.test(rawReply.replace(/^(あ|あっ|えっと|えーと|うーん|あの)[、,\s]*/, ""))
+    // 【v445】選んだあとの「19日の方だった」「DAY2のほうでした」：「〜の方だった」で終わる返事も言い直し
+    || (!pending && /^.{1,20}(の方|のほう)(だった|でした)[。！!]*$/.test(rawReply.replace(/^(あ|あっ|えっと|えーと|うーん|あの)[、,\s]*/, "")));
   let text = rawReply.replace(LEAD, "").replace(/[。！!？?]+$/, "").replace(/(を)?(教えて|おしえて)(ください|下さい)?$/, "").replace(REQUEST_TAIL, "");
   // 【R21】「やっぱり2曲とも知りたい。それぞれのセンターを教えて」：両方の言葉で始まる返事は、続きの言葉（元の質問の言い直し）があっても両方
   const bothLead = /^(両方|どっちも|どちらも|2つとも|二つとも|2曲とも|二曲とも|2人とも|二人とも|ふたりとも|全部)(とも)?(知りたい|教えて|お願い|で)?/.exec(text);
@@ -246,6 +248,14 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
     if (entry) return choose(entry, "順番");
     return { kind: "again", candidates: pool.map((item) => item.candidate), text: `候補は${pool.length}つです。どれのことですか？` };
   }
+  // 3b. 【v445】見せた並びを、前置き（「いま挙がった中の」「2つ挙がったうちの」「リストの」「一覧の」）のあとで言う返事
+  //     （「いま挙がった中の2番目の曲で」「リストの2つ目に出てきた方」「一覧の頭に書いてあったほう」「先に名前が出てきたほう」「いま出た中で最後に挙がったやつ」）
+  const shown = readShownPosition(core, pool.length);
+  if (shown !== null) {
+    const entry = shown < 0 ? pool.at(shown) : pool[shown];
+    if (entry) return choose(entry, "順番");
+    return { kind: "again", candidates: pool.map((item) => item.candidate), text: `候補は${pool.length}つです。どれのことですか？` };
+  }
   // 4. 日目・昼夜（「2日目」「夜公演」）
   const day = /(\d)日目|DAY\s*(\d)/i.exec(core);
   if (day || /初日|最終日|千秋楽/.test(core)) {
@@ -319,6 +329,26 @@ export function resolveClarifyReply(rawText, conversation, options = {}) {
       }
     }
   }
+  return null;
+}
+
+// 【v445】見せた候補の並びの言い方を、前置きを外して読む。戻り値：0 から数えた番号（-1 は最後）／null（並びの言い方ではない）
+const SHOWN_PREFIX = /^(いま|今|さっき)?[、,\s]*((\d|[一二三四])つ)?(挙が|あが|出てき|出|挙げてくれ|書いてくれ|並ん|表示され|見せてくれ)(った|た|てた|ていた)?(中|なか|うち)(で|の|から)?[、,\s]*|^(いま|今|さっき)?[、,\s]*(の)?(リスト|一覧|候補|答え|回答)(の|で|に|では|から)?[、,\s]*/;
+const SHOWN_VERB = "(に|の)?(名前が)?(出|書|挙|あが|言|表示|並|載|あっ|あった)";
+function readShownPosition(core, size) {
+  let text = String(core ?? "");
+  for (let i = 0; i < 2; i += 1) text = text.replace(SHOWN_PREFIX, "").replace(/^(いま|今|さっき)[、,\s]*/, "");
+  if (!text || text === core && !new RegExp(SHOWN_VERB).test(text) && !/^(上から|下から)/.test(text)) {
+    // 前置きが無いときは、並びの動詞（出た・書いた・挙がった）か「上から・下から」があるときだけ（「2番目に背が高い」などと取り違えない）
+    if (!/^(上から|下から)/.test(text)) return null;
+  }
+  const number = /^(上から|下から)?(\d|[一二三四])(番目|つ目|個目|こ目)/.exec(text);
+  if (number) {
+    const n = { 一: 1, 二: 2, 三: 3, 四: 4 }[number[2]] ?? Number(number[2]);
+    return number[1] === "下から" ? -n : n - 1;
+  }
+  if (new RegExp(`^((一番|いちばん)?(上|うえ|頭|あたま|先頭)|(最初|先|さき|前|まえ))${SHOWN_VERB}|^(一番|いちばん)(上|うえ)|^(頭|先頭)`).test(text)) return 0;
+  if (new RegExp(`^((一番|いちばん)?(下|した)|最後|後ろ|うしろ|後|あと)${SHOWN_VERB}|^(一番|いちばん)(下|した)|^(後ろ|うしろ)$`).test(text)) return size >= 2 ? -1 : null;
   return null;
 }
 

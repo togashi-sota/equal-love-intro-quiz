@@ -5013,6 +5013,15 @@ export function answerQuestion(text, options = {}) {
     if (answer.subjectPerfId) conversation.lastPerfId = answer.subjectPerfId;
     // 聞き返したときは、候補を覚える（次の「2日目のほう」で選べるように）
     conversation.pendingCandidates = answer.status === QA_STATUS.CANDIDATES ? (answer.candidates ?? []).filter((candidate) => candidate.question) : null;
+    // 【v445】確かめる流れ（js/qaDialog.js）にも候補を残す（「18日のほう」で選んだあとの「ごめん、19日の方だった」「もう片方」の言い直し・「2つ目のほう」を同じ決まりで読むため）
+    if (answer.status === QA_STATUS.CANDIDATES) {
+      const dialog = ensureDialog(conversation);
+      const candidates = clarifyCandidatesOf(answer);
+      if (dialog && candidates.length >= 2) {
+        dialog.clarify = { original: String(text ?? ""), candidates, chosen: null, confirmed: false, askedAt: dialog.turnCount, chosenAt: null };
+        if (dialog.turns[0]) dialog.turns[0] = { ...dialog.turns[0], status: answer.status, intent: answer.intent, clarifyCandidates: candidates };
+      }
+    }
   }
   recordSlotTurn(conversation, { question: text, resolvedQuestion: resolved ?? slot?.rewritten ?? null, answer, markRef: resolved || answer !== base ? null : markRef });
   return answer;
