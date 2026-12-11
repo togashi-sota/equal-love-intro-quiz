@@ -40,7 +40,20 @@ function convertKanjiCounters(text) {
 const GROUP_NAME_PATTERN = /[=＝][ 　]*(?:love|ｌｏｖｅ)|イコール[・･ 　]*ラブ|いこーる[・･ 　]*らぶ|イコラブ|いこらぶ/giu;
 
 // 質問を正規化する。groupName：グループ名を消すか（既定は消す。曲名の判定では消さない）
+// 【v445】同じ文を何度も正規化する（言い換えの聞き直し・会話の置きかえで同じ質問を何回も読む）ので、結果を覚えておく（文字だけの計算で、ほかの状態に依らない）
+const NORMALIZE_CACHE = new Map();
+const NORMALIZE_CACHE_MAX = 4000;
 export function normalizeQuestion(text, { loose = true, removeGroupName = true } = {}) {
+  const raw = String(text ?? "");
+  const cacheKey = `${loose ? 1 : 0}${removeGroupName ? 1 : 0}${raw}`;
+  const cached = NORMALIZE_CACHE.get(cacheKey);
+  if (cached !== undefined) return cached;
+  const result = normalizeQuestionUncached(raw, loose, removeGroupName);
+  if (NORMALIZE_CACHE.size >= NORMALIZE_CACHE_MAX) NORMALIZE_CACHE.clear();
+  NORMALIZE_CACHE.set(cacheKey, result);
+  return result;
+}
+function normalizeQuestionUncached(text, loose, removeGroupName) {
   let value = String(text ?? "").normalize("NFKC");
   value = convertKanjiCounters(value);
   // 「第16弾」「第16回」→「16弾」
