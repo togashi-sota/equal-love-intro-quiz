@@ -80,6 +80,7 @@ import { readMembershipSetOp, readLiveSetOp, readSetOp, answerSetOp, readRelativ
 import { findAnswerKindMismatch } from "./qaAnswerKind.js";
 import { splitMultiAsk } from "./qaMultiAsk.js";
 import { splitChainQuestion, chainAnchorOf } from "./qaChain.js";
+import { readConditionEdit, applyConditionEdit } from "./qaCondEdit.js";
 import { ensureDialog, buildAnswerFrame, recordDialogTurn, clarifyCandidatesOf, resolveClarifyReply, markClarifyChosen, rewriteCandidateSet, findBackReference, splitClarifyReplyTail } from "./qaDialog.js";
 import { answerMoreFacts } from "./qaMoreFacts.js";
 import { resolveMemberPhrase, findRecordsByName } from "./qaPeoplePaths.js";
@@ -4124,7 +4125,9 @@ function resolveFollowUp(parsed, conversation) {
     // 【R18】「アリーナツアー2024の〜」：質問に書かれた年が、選んでいたライブの年と違えば、別のライブの質問
     const yearInRaw = /(20\d{2})/.exec(raw)?.[1];
     const otherYear = Boolean(yearInRaw && show && !String(show.startDate ?? "").startsWith(yearInRaw) && !String(show.endDate ?? "").startsWith(yearInRaw));
-    const namesOther = otherYear || (named.length > 0 && !named.some((entry) => entry.key === show?.key));
+    // 【v445】「2回の武道館で、どっちでも歌った曲は？」：選んだライブのほかにも当てはまるライブがあり、2つの公演を聞いている（選んだライブの続きにしない）
+    const asksTwoShows = Boolean(show && named.length >= 2 && named.some((entry) => entry.key !== show.key) && /(2|二|両)(回|つ|公演)の|どっちでも|どちらでも|両方(で|とも)/.test(raw));
+    const namesOther = otherYear || asksTwoShows || (named.length > 0 && !named.some((entry) => entry.key === show?.key));
     if (show && !namesOther) {
       // 【R27】「じゃあ2日目は？」「なら初日のほうは？」：頭のつなぎの言葉も外して、日の言葉だけかを見る
       const bareDay = dayAsked(raw) && raw.replace(/^(じゃあ|じゃ|では|なら|それなら|あと|で|ちなみに)[、,\s]*/, "").replace(/DAY\s*[12]|[12一二]日目|最終日|初日|昼公演|夜公演|のほう|の方|は|って|[？?、,\s]/gi, "").length <= 1;
@@ -4975,6 +4978,14 @@ export function answerQuestion(text, options = {}) {
     const canonSlot = canonicalizeSlotQuestion(slot.rewritten);
     if (canonSlot !== slot.rewritten) tries.push({ question: canonSlot, slot, kind: `${slot.kind}+canon` });
   }
+  // 【v445】条件の入れかえ・外し（「同じことを2020年で聞いたら？」「表題曲じゃなくて全員曲で」「年の条件をなしにしたら？」）：前の質問の同じ種類の条件だけを変えた1問（js/qaCondEdit.js）
+  //  「〜に変えて」「同じことを」などの言葉があるときは、今までの答えが答えていても、変えた1問の答えを先に使う
+  if (answer === base && base.status !== QA_STATUS.REFUSE) {
+    const edit = readConditionEdit(text);
+    const previous = conversation.slotFrame?.turns?.at(-1)?.rq ?? null;
+    const edited = edit && previous && (edit.strong || baseFailed) ? applyConditionEdit(previous, edit) : null;
+    if (edited) tries.unshift({ question: edited, slot: null, kind: "condEdit", force: edit.strong });
+  }
   // 【v444】場所の入れかえ（「海外の聖地は？」→「その中で韓国は？」）：前の質問の場所だけを入れかえた1問
   if (answer === base && baseFailed && base.status !== QA_STATUS.REFUSE && prevTurn.question) {
     const place = readBarePlace(text);
@@ -5000,7 +5011,7 @@ export function answerQuestion(text, options = {}) {
     if (!trial) break;
     const again = answerQuestionLayered(attempt.question, { ...options, conversation: trial });
     if (again.status !== QA_STATUS.ANSWER || again.intent === "unknown") continue;
-    if (!baseFailed && slotFrameMode !== "first" && !(attempt.slot && (answerMentionsSlot(again, attempt.slot) || attempt.slot.type === "word"))) continue;
+    if (!baseFailed && !attempt.force && slotFrameMode !== "first" && !(attempt.slot && (answerMentionsSlot(again, attempt.slot) || attempt.slot.type === "word"))) continue;
     restoreConversationState(conversation, trial);
     adopt(attempt.question, again, attempt.kind);
     break;

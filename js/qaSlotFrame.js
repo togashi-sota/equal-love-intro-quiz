@@ -305,6 +305,16 @@ function replaceEntity(text, type, oldId, newId) {
   return null;
 }
 
+// 【v445】条件の入れかえ（js/qaCondEdit.js）から使う：文の中の人・曲・作品の名前を拾う／前の質問の同じ種類の名前を入れかえる
+export function scanSlotEntities(rawText) {
+  return scanEntities(rawText);
+}
+export function swapSlotEntity(previousQuestion, type, newId) {
+  const oldId = scanEntities(previousQuestion)[type]?.[0];
+  if (!oldId || oldId === newId) return null;
+  return replaceEntity(previousQuestion, type, oldId, newId);
+}
+
 // 「じゃあ14thは？」「15thのほうは？」：前の質問の名前だけを入れかえる
 const BARE_SWAP = /^(じゃあ|じゃ|では|なら|それなら|あと|あとは|次は|つぎは)?[、,\s]*(.{2,24}?)(さん|ちゃん)?(は|の方は|のほうは|だと|なら|も)[？?。]*$/;
 function resolveBareSwap(raw, turns) {

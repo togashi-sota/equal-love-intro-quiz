@@ -334,6 +334,8 @@ function setOpWords(text) {
     .replace(/(どちらか|どっちか)?(一方|片方)の日(に|で)?しか(歌わ|やら|やって|披露され|披露し|歌われ|演奏され|演奏し)な(かった|い)/g, "片方の日だけ歌った")
     .replace(/(に|で)?しか(歌わ|やら|やって|披露され|披露し|歌われ|演奏され|演奏し)な(かった|い)/g, "だけ歌った")
     .replace(/(どっち|どちら)の日(にも|でも|も)|両方の日(に|で)?(も)?|[2二]日(間)?とも|[2二]日(間)?(両方|共通)(で)?/g, "両日とも")
+    // 【v445】「2回の武道館で、どっちでも歌った曲」「代々木の2公演で、どちらでも歌われた曲」：2つの公演の両方
+    .replace(/(どっちでも|どちらでも|どっちにも|どちらにも|両方(で|とも|に))(?=.*曲)/g, (word, _m, _p, offset, whole) => (/(2|二|両)(回|つ|公演)/.test(whole.slice(0, offset)) ? "両方の公演で" : word))
     // 「2日間で、片方の日だけ」「2日間、両日とも」：日数の言葉は公演を選ぶ言葉ではない
     .replace(/(の)?([2二]日間)(で|の中で|のうち|の)?(?=[、,\s]*.*(片方の日だけ|両日とも))/g, " ");
 }
@@ -371,7 +373,7 @@ function listText(rows) {
   return rows.map(quote).join("・");
 }
 
-const SET_WORDS = [/本編(・|と|や|も)アンコール|アンコール(・|と|や|も)本編/g, /ユニット曲|ユニットの曲|表題曲|全員曲|どちらの日(にも|でも)?|両日とも|片方の日だけ|2日間とも|二日間とも|どちらにも|どっちにも|どちらでも|両方の(日|公演|セトリ)|多かった|多い|少なかった|少ない|差|違い|違う|同じ/g];
+const SET_WORDS = [/本編(・|と|や|も)アンコール|アンコール(・|と|や|も)本編/g, /ユニット曲|ユニットの曲|表題曲|全員曲|どちらの日(にも|でも)?|両日とも|片方の日だけ|2日間とも|二日間とも|どちらにも|どっちにも|どちらでも|両方の(日|公演|セトリ)|多かった|多い|少なかった|少ない|差|違い|違う|同じ/g, /(2|二|両)(回|つ|公演)(の)?|両方の公演で|何曲|いくつ/g];
 export function answerPerformanceSetOp(rawText, { memberIds = [] } = {}) {
   const text = setOpWords(rawText);
   const setOp = readPerformanceSetOp(text);
@@ -395,14 +397,19 @@ export function answerPerformanceSetOp(rawText, { memberIds = [] } = {}) {
       const key = perf.liveId ?? perf.title;
       groups.set(key, [...(groups.get(key) ?? []), perf]);
     });
-    if (groups.size !== 1) return null;
-    const group = [...groups.values()][0];
-    if (group.length !== 2) return null;
-    const firstPerf = group.find((perf) => dayKindOf(perf, group) === "first");
-    const secondPerf = group.find((perf) => dayKindOf(perf, group) === "second");
-    if (!firstPerf || !secondPerf) return null;
-    if (setOp.op === "only") [a, b] = setOp.keep === "first" ? [firstPerf, secondPerf] : [secondPerf, firstPerf];
-    else [a, b] = [firstPerf, secondPerf];
+    // 【v445】別々のライブの、ちょうど2つの公演（「2回の武道館で、両方の公演で歌った曲」）
+    const twoLives = setOp.op === "both" && groups.size === 2 && [...groups.values()].every((list) => list.length === 1) && /(2|二|両)(回|つ|公演)/.test(text);
+    if (twoLives) [a, b] = [...groups.values()].map((list) => list[0]);
+    else {
+      if (groups.size !== 1) return null;
+      const group = [...groups.values()][0];
+      if (group.length !== 2) return null;
+      const firstPerf = group.find((perf) => dayKindOf(perf, group) === "first");
+      const secondPerf = group.find((perf) => dayKindOf(perf, group) === "second");
+      if (!firstPerf || !secondPerf) return null;
+      if (setOp.op === "only") [a, b] = setOp.keep === "first" ? [firstPerf, secondPerf] : [secondPerf, firstPerf];
+      else [a, b] = [firstPerf, secondPerf];
+    }
   }
   // 曲の種類の条件（「ユニット曲を挙げて」「表題曲だけ」）：曲のデータの種類で絞る（カバー曲は種類が無いので外す）
   const category = /ユニット曲|ユニットの曲/.test(text) ? "ユニット曲" : /表題曲/.test(text) ? "表題曲" : /全員曲/.test(text) ? "全員曲" : null;
