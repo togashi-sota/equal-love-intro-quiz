@@ -373,7 +373,11 @@ function findSongByPrefix(loose) {
 
 export function parseQuestion(rawText) {
   // 【R17】よくある打ち間違い・かな書き（「血液がた」「けつえきがた」）
-  rawText = String(rawText ?? "").replace(/血液がた|けつえきがた|けつえき型/g, "血液型");
+  rawText = String(rawText ?? "").replace(/血液がた|けつえきがた|けつえき型/g, "血液型")
+    // 【v445 qa】音声入力のプロフィールの言葉（ほかの言葉と取り違えない長さのもの）
+    .replace(/としうえ/g, "年上").replace(/としした/g, "年下").replace(/たんじょうび/g, "誕生日").replace(/しんちょう(?!せい)/g, "身長").replace(/生まれた月日|うまれたつきひ/g, "誕生日")
+    // 【v445 qa】「ROCK IN JAPANに出たのはいつ？」：「〜に出た」は出演（「曲が出た」の発売とは分ける）
+    .replace(/に出た(の|のは)(いつ|何月何日|何日)/g, "に出演した$1$2");
   // 【R18】会場・場所のかな書き（「とーきょードームいつ？」）
   rawText = rawText.replace(/とーきょー|とうきょう(?!と)/g, "東京").replace(/どーむ/g, "ドーム").replace(/ぶどーかん|ぶどうかん/g, "武道館").replace(/よこはま/g, "横浜").replace(/なごや/g, "名古屋").replace(/おおさか/g, "大阪").replace(/こくりつきょうぎじょう/g, "国立競技場").replace(/すたじあむ/g, "スタジアム").replace(/ありーな/g, "アリーナ")
     // 【R18】よく使う言葉のかな書き（「いおりのそろ曲なに」）
@@ -3868,6 +3872,20 @@ function resolveFollowUp(parsed, conversation) {
   if (cdTurnWork && !parsed.entities.length && /そのとき|その時|それ(は|って|の)|そっち/.test(dayRaw) && /初週|売上|売り上げ|売れた|最高位|何位|オリコン|ビルボード|Billboard|特典|収録曲|カップリング/i.test(dayRaw)) {
     return { kind: "rewrite", texts: [`${cdBonusWorkLabel(cdTurnWork)}「${cdTurnWork.title}」の${dayRaw.replace(/^(じゃあ|では)?[、,\s]*/, "").replace(/(そのとき|その時|それ(は|って|の)|そっち(は|の)?)[、,\s]*/, "")}`], note: `前の答えの${cdBonusWorkLabel(cdTurnWork)}「${cdTurnWork.title}」について答えています。` };
   }
+  // 【v445 qa】「さっきの3曲を、発売日の古い順に並べて」：数の合う一覧が無いとき、最近の答えに出た曲（数が合う）を一覧にして並べる
+  {
+    const counted = /(その|この|さっきの|前の)([0-9]+|[二三四五六])曲/.exec(parsed.raw.normalize("NFKC"));
+    const want = counted ? ({ 二: 2, 三: 3, 四: 4, 五: 5, 六: 6 }[counted[2]] ?? Number(counted[2])) : 0;
+    const listNow = conversation.lastResultSet?.type === "song" ? conversation.lastResultSet.items.length : 0;
+    const recentSongs = want ? [...new Set((conversation.refTurns ?? []).slice(0, 4).flatMap((turn) => [...(turn.primary ?? []), ...(turn.topic ?? [])]).filter((ref) => ref.type === "song" && SONG_BY_ID.has(ref.id)).map((ref) => ref.id))] : [];
+    if (want >= 2 && /順|並べ/.test(parsed.raw) && listNow !== want && recentSongs.length === want && !parsed.songIds.length) {
+      const set = makeResultSet("song", `前の答えの${want}曲`, songItems(recentSongs.map((id) => SONG_BY_ID.get(id))), "given");
+      conversation.lastResultSet = set;
+      const rest = parsed.raw.normalize("NFKC").replace(counted[0], "その中の曲");
+      const op = detectResultOp(rest, set, { memberIds: [], year: null, hasOtherEntity: false });
+      if (op) return { kind: "resultOp", op: { ...op, raw: rest, ...songListConstraints(parseQuestion(rest), set, op) } };
+    }
+  }
   // 【R18】「さっきの曲の中で一番新しいのは？」「さっき最初に聞いた曲は何枚目？」「さっきの東京出身の2人のうち年下の方」：前の話題へ戻る
   const back = findBackReference(parsed.raw, conversation, normalizeTerm);
   if (back?.ids?.length) {
@@ -4092,6 +4110,70 @@ function resolveFollowUp(parsed, conversation) {
   const memberSetIds = songPeople.length >= 2 ? songPeople : conversation.lastResultSet?.type === "member" ? conversation.lastResultSet.items.map((item) => item.id) : (conversation.refTurns?.[0]?.primary ?? []).filter((ref) => ref.type === "member").map((ref) => ref.id);
   if (memberSetIds.length >= 2 && memberSetIds.length <= 12 && !parsed.memberIds.length && (/どっち|どちら|一番|いちばん|最も/.test(parsed.raw) || songPeople.length >= 2) && CHOICE_ASK.test(parsed.raw) && /その|この|中で|うち|2人|二人|3人|ふたり/.test(parsed.raw)) {
     return { kind: "memberChoice", memberIds: memberSetIds };
+  }
+  // 【v445 qa】「（2日目だけの曲 → その2曲のセンター →）1日目だけの曲は？」：間に別の質問があっても、近くの「〜日目だけ」の質問の日を入れかえる
+  {
+    const raw = parsed.raw.normalize("NFKC");
+    const dayOnly = /(DAY\s*[12]|[12一二]日目|初日|最終日)(だけ|にだけ|のみ)/i.exec(raw);
+    if (dayOnly && !parsed.memberIds.length && !parsed.songIds.length && parsed.loose.length <= 16 && !matchLiveShows(raw, {}).shows.length) {
+      const turn = (conversation.dialog?.turns ?? []).slice(0, 3).find((entry) => entry.intent === "setlistDayOnly");
+      const previous = turn ? (turn.effectiveQuestion ?? turn.question ?? "").normalize("NFKC") : "";
+      if (turn && /(DAY\s*[12]|[12一二]日目|初日|最終日)/i.test(previous)) {
+        return { kind: "rewrite", texts: [previous.replace(/(DAY\s*[12]|[12一二]日目|初日|最終日)/i, dayOnly[1])], note: `前の質問（${turn.question}）の日を${dayOnly[1]}にして答えています。` };
+      }
+    }
+  }
+  // 【v445 qa】「（その2人の住所は？→答えられない）じゃあ年齢は？」：前の質問の2人以上に、プロフィールの値を聞き直す
+  {
+    const raw = parsed.raw.normalize("NFKC");
+    const attribute = /^(じゃあ|では|なら|それなら|じゃ)?[、,\s]*(年齢|何歳|誕生日|身長|血液型|出身|出身地|星座|メンバーカラー)(は|って|を教えて)?[？?]?$/.exec(raw);
+    if (attribute && !parsed.memberIds.length && (conversation.lastAnswerMemberIds ?? []).length !== 1) {
+      // 前の質問に書いた人、無ければ（「その2人の住所」）その前の答えの人
+      const recent = (conversation.dialog?.turns ?? []).slice(0, 2);
+      const fromQuestion = recent[0] ? parseQuestion(recent[0].effectiveQuestion ?? recent[0].question ?? "").memberIds : [];
+      const fromFrames = recent.map((entry) => entry.frame?.byKind?.members ?? []).find((list) => list.length >= 2) ?? [];
+      const ids = fromQuestion.length >= 2 ? fromQuestion : (conversation.lastAnswerMemberIds ?? []).length >= 2 ? conversation.lastAnswerMemberIds : /その(2|二|3|三)人|この(2|二|3|三)人|2人|二人|ふたり/.test(recent[0]?.question ?? "") ? fromFrames : [];
+      if (ids.length >= 2 && ids.length <= 6) {
+        const names = ids.map((id) => nameOf(id));
+        return { kind: "rewrite", texts: [`${names.join("と")}の${attribute[2]}は？`], note: `前の質問の${names.join("・")}について答えています。` };
+      }
+    }
+  }
+  // 【v445 qa】「最初に聞いた2本のうち、古いほうの公開日は？」：会話の前のほうの一覧（数が合うもの）に戻して、その中から選び直す
+  {
+    const back = /(最初|さっき|前|はじめ)に(聞いた|出た|挙がった|出てきた|教えてもらった)([0-9]+|[二三四五六])(本|曲|人|件|つ|公演|作品|枚)(のうち|の中で|の中|で|から)[、,\s]*/.exec(parsed.raw.normalize("NFKC"));
+    if (back) {
+      const count = { 二: 2, 三: 3, 四: 4, 五: 5, 六: 6 }[back[3]] ?? Number(back[3]);
+      const turns = (conversation.dialog?.turns ?? []).filter((turn) => turn.resultSet?.items?.length === count);
+      const pickTurn = /最初|はじめ/.test(back[1]) ? turns.at(-1) : turns[0];
+      if (pickTurn) {
+        conversation.lastResultSet = pickTurn.resultSet;
+        conversation.pickedItem = null;
+        const rest = `その中で${parsed.raw.normalize("NFKC").slice(back.index + back[0].length)}`;
+        const op = detectResultOp(rest, pickTurn.resultSet, { memberIds: [], year: null, hasOtherEntity: false });
+        if (op) return { kind: "resultOp", op: { ...op, raw: rest, ...songListConstraints(parseQuestion(rest), pickTurn.resultSet, op) } };
+        return { kind: "rewrite", texts: [rest], note: `前の答えの一覧（${pickTurn.resultSet.label ?? `${count}件`}）について答えています。` };
+      }
+    }
+  }
+  // 【v445 qa】前に選んだ YouTube の動画への続き（「公開日は？」「それに出ているのは誰と誰？」）：選んだ動画の記録で答える
+  if (conversation.pickedItem?.type === "video" && !parsed.songIds.length && !parsed.memberIds.length && parsed.loose.length <= 18) {
+    const item = conversation.pickedItem;
+    if (/公開|いつ|何日|日付|投稿|アップ/.test(parsed.raw) && !/誰|だれ/.test(parsed.raw)) {
+      return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "videoDate", { text: `「${item.label}」の公開日は${formatQaDate(item.date)}です（YouTube 出演図鑑）。`, pickedItem: item, evidence: [evidence("YouTube 出演図鑑")] }) };
+    }
+    if (/誰|だれ|出て(い)?る|出演|メンバー/.test(parsed.raw) && (item.memberIds ?? []).length) {
+      // 「一緒に出ているのは？」「ほかに出ているのは？」：前に聞いた人（動画を探した人）を除く
+      const asked = /一緒に|いっしょに|ほかに|他に/.test(parsed.raw) ? new Set((conversation.dialog?.turns ?? []).slice(0, 3).flatMap((turn) => parseQuestion(turn.effectiveQuestion ?? turn.question ?? "").memberIds)) : new Set();
+      const members = item.memberIds.filter((id) => !asked.has(id)).map((id) => MEMBER_BY_ID.get(id)).filter(Boolean);
+      if (!members.length) return null;
+      return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "videoMembers", {
+        text: `「${item.label}」に${asked.size ? "一緒に" : ""}出演しているのは、${members.map((member) => member.name).join("・")}です（YouTube 出演図鑑の記録）。`,
+        answerMemberIds: members.map((member) => member.id),
+        resultSet: members.length >= 2 ? makeResultSet("member", `「${item.label}」の出演メンバー`, memberItems(members), "given") : null,
+        evidence: [evidence("YouTube 出演図鑑")],
+      }) };
+    }
   }
   // 【R18】前に選んだ音楽番組の回で歌った曲（「その番組でもう1曲歌ったのは？」「その回でほかに歌った曲は？」）
   if (conversation.pickedItem?.type === "tv" && /歌|披露|曲/.test(parsed.raw) && /その(番組|回|とき|日|放送)|そこで|同じ(回|日|番組)/.test(parsed.raw) && !parsed.songIds.length) {

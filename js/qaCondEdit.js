@@ -101,7 +101,7 @@ export function applyConditionEdit(previousQuestion, edit) {
     // 曲の種類が前の質問に無いとき：「〜の曲」を「〜の表題曲」にする（種類を足す）
     if (!m && value.type === "category") {
       const plain = /(の|な|た|る)曲(?!目|数|順)/.exec(q);
-      if (plain) { q = `${q.slice(0, plain.index)}${plain[1]}${value.text.replace(/(?<!曲)$/, "曲")}${q.slice(plain.index + plain[0].length)}`; changed++; }
+      if (plain) { q = `${q.slice(0, plain.index)}${plain[1]}${value.text.endsWith("曲") ? value.text : `${value.text}曲`}${q.slice(plain.index + plain[0].length)}`; changed++; }
       continue;
     }
     // 放送局が前の質問に無いとき：条件として後ろに足す（「年を2025年にしたらTBS系の回は？」）
