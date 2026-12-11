@@ -639,7 +639,7 @@ const ONLY_DAY_WORD = /DAY\s*[12]|[12一二]日目|初日|[12一二]部|最終�
 function dayKindOfWord(word) {
   return /DAY\s*1|1日目|一日目|初日|1部|一部/i.test(word) ? "first" : "second";
 }
-export function answerSetlistOnly(rawText, { memberIds = [] } = {}) {
+export function answerSetlistOnly(rawText, { memberIds = [], conversationPerfId = null } = {}) {
   const text = n(rawText);
   if (!/曲/.test(text) || !ONLY_NEG_AFTER.source || !/(無かった|なかった|ない|やらなかった|歌わなかった|歌われなかった|入ってなかった|入っていなかった|入ってない|披露されなかった)/.test(text)) return null;
   let keep = null;
@@ -656,6 +656,13 @@ export function answerSetlistOnly(rawText, { memberIds = [] } = {}) {
     const pos = days.find((day) => !day.negative);
     keep = group.find((perf) => dayKindOf(perf, group) === pos.kind) ?? null;
     drop = group.find((perf) => dayKindOf(perf, group) !== pos.kind) ?? null;
+  } else if (!days.length && conversationPerfId && /(その|この|あの)(日|公演|ステージ)/.test(text) && /もう(1|一|ひと)(日|公演)|もう片方|もう一方|ほかの日|他の日|別の日|反対の日/.test(text)) {
+    // 【v445】「その日だけで歌われて、もう1日では歌われなかった曲は？」：前の答えの公演と、同じライブのもう1つの公演
+    const prev = SETLIST_PERFORMANCES.find((perf) => perf.id === conversationPerfId);
+    const group = prev ? SETLIST_PERFORMANCES.filter((perf) => perf.completeness === "full" && (prev.liveId ? perf.liveId === prev.liveId : perf.title === prev.title)) : [];
+    if (group.length !== 2 || !group.includes(prev)) return null;
+    keep = prev;
+    drop = group.find((perf) => perf !== prev);
   } else if (!days.length) {
     // 2つの公演（「AではやったけどBではやらなかった」）
     const m = /^(.+?)(では|で)(やった|歌った|歌われた|披露した|披露された|あった|入っていた|入ってた)(けど|のに|が|、)+(.+)$/.exec(text);

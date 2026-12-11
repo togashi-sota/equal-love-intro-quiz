@@ -19,7 +19,8 @@ const PREF_RE = new RegExp(`(${PREFS.join("|")})(都|府|県)?`);
 
 // 値の種類と、文の中の書き方
 const VALUE_TYPES = [
-  { type: "year", re: /(20\d{2})年(度)?/ },
+  // 年は、範囲の言葉（以降・以前・から・まで）ごと入れかえる（「2024年以降じゃなくて2023年のもの」は 2023年だけ）
+  { type: "year", re: /(20\d{2})年(度)?(以降|以前|から(?!の)|まで|に入ってから|より(前|後|あと))?/ },
   { type: "anniversary", re: /(\d{1,2})周年/ },
   { type: "day", re: /DAY\s*\d|[1-9一二三]日目|初日|最終日|千秋楽/i },
   { type: "part", re: /(昼|夜)(の部|公演)|第?[12一二]部(?!分)/ },
@@ -92,7 +93,10 @@ export function applyConditionEdit(previousQuestion, edit) {
     const m = re.exec(q);
     if (!m || m[0] === value.text) continue;
     // 都道府県は「県」の有無を前の書き方に合わせる
-    const replacement = value.type === "pref" ? value.text.replace(/(都|府|県)$/, "") + (m[2] ?? "") : value.text;
+    let replacement = value.type === "pref" ? value.text.replace(/(都|府|県)$/, "") + (m[2] ?? "") : value.text;
+    // 「2024年に入ってから発売」→「2023年発売」にならないよう、すぐ後ろが言葉なら「に」をつなぐ
+    const next = q.charAt(m.index + m[0].length);
+    if (value.type === "year" && /[一-龯ぁ-んァ-ヶ]/.test(next) && !/[にのでとはがもへや以かま]/.test(next) && !/[にの]$/.test(replacement)) replacement += "に";
     q = q.slice(0, m.index) + replacement + q.slice(m.index + m[0].length);
     changed++;
   }

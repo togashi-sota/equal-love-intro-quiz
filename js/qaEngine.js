@@ -4944,6 +4944,9 @@ export function answerQuestion(text, options = {}) {
   const markRef = conversation.refTurns?.[0] ?? null;
   const mark = markConversation(conversation);
   const slot = resolveSlotQuestion(text, conversation) ?? resolveSameCarry(text, conversation);
+  // 【v445】1つ前のターンの前の状態（条件の入れかえは、前のターンの言い直しなので、その前の状態から答え直す）。写しの中に入れ子にしない
+  const beforePrevious = conversation.beforeLastTurn ?? null;
+  delete conversation.beforeLastTurn;
   const snapshot = cloneConversationState(conversation);
   // 【v444】前のターンの状態（並べかえ・場所の入れかえ・公演の比べに使う）
   const prevTurn = { resultSet: (conversation.dialog?.turns?.[0]?.status ?? null) === "answer" ? conversation.lastResultSet ?? null : null, question: conversation.lastQuestion ?? null, perfId: conversation.lastPerfId ?? null, intent: conversation.lastIntent ?? null };
@@ -4984,7 +4987,7 @@ export function answerQuestion(text, options = {}) {
     const edit = readConditionEdit(text);
     const previous = conversation.slotFrame?.turns?.at(-1)?.rq ?? null;
     const edited = edit && previous && (edit.strong || baseFailed) ? applyConditionEdit(previous, edit) : null;
-    if (edited) tries.unshift({ question: edited, slot: null, kind: "condEdit", force: edit.strong });
+    if (edited) tries.unshift({ question: edited, slot: null, kind: "condEdit", force: edit.strong, from: beforePrevious });
   }
   // 【v444】場所の入れかえ（「海外の聖地は？」→「その中で韓国は？」）：前の質問の場所だけを入れかえた1問
   if (answer === base && baseFailed && base.status !== QA_STATUS.REFUSE && prevTurn.question) {
@@ -5007,7 +5010,7 @@ export function answerQuestion(text, options = {}) {
     if (canon !== String(text ?? "").normalize("NFKC")) tries.push({ question: canon, slot: null, kind: "canon" });
   }
   for (const attempt of tries) {
-    const trial = cloneConversationState(snapshot);
+    const trial = cloneConversationState(attempt.from ?? snapshot);
     if (!trial) break;
     const again = answerQuestionLayered(attempt.question, { ...options, conversation: trial });
     if (again.status !== QA_STATUS.ANSWER || again.intent === "unknown") continue;
@@ -5035,6 +5038,7 @@ export function answerQuestion(text, options = {}) {
     }
   }
   recordSlotTurn(conversation, { question: text, resolvedQuestion: resolved ?? slot?.rewritten ?? null, answer, markRef: resolved || answer !== base ? null : markRef });
+  if (snapshot) conversation.beforeLastTurn = snapshot;
   return answer;
 }
 // 【v444】公演の比べ・メンバーの年齢順・並べかえ。今までの答えより、聞かれたことに合うときだけ返す（合わなければ null）
@@ -5044,7 +5048,7 @@ function answerV444Ops(text, { base, prevTurn, today }) {
   if (base.status === QA_STATUS.REFUSE) return null;
   // 片方の日・公演だけの曲（「2日目には歌われて1日目には無かった曲」）
   if (!SETLIST_SETOP_INTENTS.has(base.intent) && (base.status !== QA_STATUS.ANSWER || ["setlist", "unknown", "anniversaryLive", "setlistSection"].includes(base.intent))) {
-    const only = answerSetlistOnly(text);
+    const only = answerSetlistOnly(text, { conversationPerfId: prevTurn.perfId });
     if (only) return only;
   }
   // 何日もあるライブのセトリを、日を言わずに聞いた（今までは1日目を黙って答えていた）：どの日かを聞き返す
