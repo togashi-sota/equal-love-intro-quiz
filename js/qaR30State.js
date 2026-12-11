@@ -9,6 +9,14 @@ import { buildAnswerFrame } from "./qaDialog.js";
 import { normalizeTerm } from "./qaText.js";
 import { MEMBERS } from "./data/members.js";
 import { SONGS } from "./data/songs.js";
+import { CD_BONUS_WORKS } from "./data/cdBonus.js";
+
+// 【v445 qa】答えが作品（CD）1つに決まれば、それを話題にする（「どっちが先に出た？」→「その表題曲のセンターは？」）
+const WORK_BY_ID_R30 = new Map(CD_BONUS_WORKS.map((work) => [work.workId, work]));
+function workSubject(answer) {
+  const work = answer.subjectWorkId ? WORK_BY_ID_R30.get(answer.subjectWorkId) : null;
+  return work ? { kind: QA_SUBJECT_KIND.WORK, ids: [work.workId], name: work.title, term: normalizeTerm(work.title), intent: answer.intent } : null;
+}
 
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
@@ -41,6 +49,6 @@ export function adoptAnswer(conversation, answer, mark, { question = null, subje
   // 話題：答えの人・曲が1つに決まれば、それを今の話題にする（次の「誕生日は？」「センターは？」が置きかえた答えに続くように）
   const member = conversation.lastAnswerMemberIds.length === 1 ? MEMBER_BY_ID.get(conversation.lastAnswerMemberIds[0]) : null;
   const song = !member && answer.answerSongId ? SONG_BY_ID.get(answer.answerSongId) : null;
-  const auto = member ? { kind: QA_SUBJECT_KIND.MEMBER, ids: [member.id], name: member.name, term: normalizeTerm(member.name) } : song ? { kind: QA_SUBJECT_KIND.SONG, ids: [song.id], name: song.title, term: normalizeTerm(song.title) } : null;
+  const auto = member ? { kind: QA_SUBJECT_KIND.MEMBER, ids: [member.id], name: member.name, term: normalizeTerm(member.name) } : song ? { kind: QA_SUBJECT_KIND.SONG, ids: [song.id], name: song.title, term: normalizeTerm(song.title) } : workSubject(answer);
   if (subject || auto) conversation.subject = subject ? { ...subject, kind: subject.kind ?? QA_SUBJECT_KIND.MEMBER } : auto;
 }

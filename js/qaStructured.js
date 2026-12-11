@@ -44,7 +44,7 @@ const SHORT = /背が低|身長が低|小さい|ちっちゃい|低身長|小柄
 const OLDER = /年上|年齢が上|お姉さん|年長|年が上/;
 const YOUNGER = /年下|年齢が下|若い|わかい|年少|年が下/;
 const EARLIER = /先|早い|古い|前に出/;
-const LATER = /後|あと|遅い|新しい|最近/;
+const LATER = /後|あと|遅い|新し[いくめ]|最近/;
 // 【R22】発売の前後ではないことを聞いている言葉（売れ方・MV・どちらか片方・歌っている人）
 const OTHER_SONG_ASPECT = /ヒット|売れ|人気|再生|MV|PV|ミュージックビデオ|どっちか|どちらか|いずれか|片方|両方|参加|歌って|歌う|メンバー|センター|テレビ|ライブ|公演/i;
 const RELEASE_WORDS = /発売|出た|でた|リリース|出し|出てる|出して|発表された/;
@@ -361,7 +361,10 @@ function memberAttributeTable(members, attribute, today) {
     ? `${members.map((member) => member.name).join("と")}は、同じ日（${known[0].value}）に加入しました。`
     : same
       ? `${members.map((member) => member.name).join("と")}の${attribute.label}は、どちらも${known[0].value}です。`
-      : `${members.map((member) => member.name).join("と")}の${attribute.label}です。`;
+      // 【v445 qa】3人までで値が短いときは、答えの文に値も書く（「出身地を教えて」に文で答える）
+      : rows.length <= 3 && known.length === rows.length && known.every((row) => String(row.value).length <= 16)
+        ? `${rows.map((row, index) => `${row.member.name}${index === 0 ? `の${attribute.label}` : ""}は${row.value}`).join("、")}です。`
+        : `${members.map((member) => member.name).join("と")}の${attribute.label}です。`;
   // 【R16】身長の差（「身長差」「何センチ違う」）：2人とも登録があれば、差も書く
   const heights = attribute.key === "height" && known.length === 2 ? known.map((row) => row.member.heightCm).filter(Number.isFinite) : [];
   const gap = heights.length === 2 ? Math.round(Math.abs(heights[0] - heights[1]) * 10) / 10 : null;
@@ -373,8 +376,12 @@ function memberAttributeTable(members, attribute, today) {
 }
 
 function centersOfSongs(songs) {
-  return answer("centersOfSongs", `${songs.map((song) => `「${song.title}」`).join("と")}のセンターです。`, {
-    details: songs.map((song) => `「${song.title}」：${song.center?.length ? song.center.join("・") : "登録なし"}`),
+  // 【v445 qa】センターの登録が無いユニット・ソロ曲は、歌唱メンバーを書く
+  const valueOf = (song) => (song.center?.length ? song.center.join("・") : song.members?.length ? `センターの登録なし（歌唱：${song.members.join("・")}）` : "登録なし");
+  // 答えの文は今まで通り（人の名前を文に並べると、次の「2人のどっちか」などの指す先が変わる）。値は詳しくに並べる
+  const lead = `${songs.map((song) => `「${song.title}」`).join("と")}のセンターです。`;
+  return answer("centersOfSongs", lead, {
+    details: songs.map((song) => `「${song.title}」：${valueOf(song)}`),
     evidence: [SONG_EVIDENCE],
   });
 }
@@ -404,7 +411,25 @@ export function answerStructuredQuestion(parsed, today) {
   const songs = parsed.songIds.map((id) => SONG_BY_ID.get(id)).filter(Boolean);
 
   // 曲が2つ：センターを並べる・どっちが先？
-  if (songs.length >= 2 && /センター/.test(raw)) return centersOfSongs(songs.slice(0, 3));
+  if (songs.length >= 2 && /センター/.test(raw)) {
+    // 【v445 qa】「（舞香の）ダブルセンター2曲の、もう1人のセンターは誰？」：名前が出た人を除いた、もう1人のセンター（どの曲でも同じ人なら答える）
+    if (/もう1人|もう一人|もうひとり|相方|もう片方/.test(raw) && members.length) {
+      const named = new Set(members.map((member) => member.name));
+      const others = songs.slice(0, 3).map((song) => (song.center ?? []).filter((name) => name !== "全員" && !named.has(name)));
+      const same = others.every((list) => list.length === 1 && list[0] === others[0][0]);
+      const target = same ? MEMBERS.find((member) => member.name === others[0][0]) : null;
+      if (target) {
+        return answer("centersOfSongs", `${songs.slice(0, 3).map((song) => `「${song.title}」`).join("と")}で${[...named].join("・")}と一緒にセンターなのは、${target.name}です。`, {
+          answerMemberId: target.id,
+          answerMemberIds: [target.id],
+          details: songs.slice(0, 3).map((song) => `「${song.title}」：${(song.center ?? []).join("・") || "登録なし"}`),
+          evidence: [SONG_EVIDENCE],
+          links: [memberLink(target)],
+        });
+      }
+    }
+    return centersOfSongs(songs.slice(0, 3));
+  }
   if (songs.length >= 2 && /何枚目|何番目|何作目|何thシングル|なんまいめ/.test(raw) && !COMPARE.test(raw)) return singlesOfSongs(songs.slice(0, 4));
   // 【R22】発売の前後を聞いているときだけ（「よりヒットしたのは」「どっちかを歌ってる人」「MV が先」を発売の前後で答えない）
   if (songs.length >= 2 && (EARLIER.test(raw) || LATER.test(raw) || /早|発売|リリース|配信|出た|出て|いつ/.test(raw)) && !OTHER_SONG_ASPECT.test(raw)) return songCompare(songs.slice(0, 2), raw);

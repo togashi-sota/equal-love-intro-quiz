@@ -305,6 +305,26 @@ function replaceEntity(text, type, oldId, newId) {
   return null;
 }
 
+// 【v445】条件の入れかえ（js/qaCondEdit.js）から使う：文の中の人・曲・作品の名前を拾う／前の質問の同じ種類の名前を入れかえる
+export function scanSlotEntities(rawText) {
+  return scanEntities(rawText);
+}
+// 文の中の人・曲・作品の名前を取り除いた残り（正規化した文）
+export function stripSlotEntities(rawText) {
+  let text = normalizeSlotText(rawText);
+  for (const entry of [...SONG_TERMS, ...MEMBER_TERMS]) {
+    if (entry.surname || entry.term.length <= 2) continue;
+    text = text.split(entry.term).join(" ");
+  }
+  return text.replace(/\d{1,2}(st|nd|rd|th)(シングル)?/gi, " ");
+}
+export function swapSlotEntity(previousQuestion, type, newId, oldIdWanted = null) {
+  const oldId = oldIdWanted ?? scanEntities(previousQuestion)[type]?.[0];
+  if (oldIdWanted && !scanEntities(previousQuestion)[type]?.includes(oldIdWanted)) return null;
+  if (!oldId || oldId === newId) return null;
+  return replaceEntity(previousQuestion, type, oldId, newId);
+}
+
 // 「じゃあ14thは？」「15thのほうは？」：前の質問の名前だけを入れかえる
 const BARE_SWAP = /^(じゃあ|じゃ|では|なら|それなら|あと|あとは|次は|つぎは)?[、,\s]*(.{2,24}?)(さん|ちゃん)?(は|の方は|のほうは|だと|なら|も)[？?。]*$/;
 function resolveBareSwap(raw, turns) {
@@ -423,6 +443,14 @@ const CANON = [
   [/しゅうねん/g, "周年"],
   [PREF_PATTERN, (m) => PREF_KANJI.get(m) ?? m],
   [/だれ(?=$|が|[？?])/g, "誰"],
+  // 【v445 qa】音声入力の続きの言い方（「そのひとのたんじょうびは」「さいしょにきいたひと」「そのらいぶのさいごのきょく」）
+  [/(^|[、,\s]|ちなみに|じゃあ)(その|この|あの)ひと/g, "$1$2人"],
+  [/さいしょに(きいた|聞いた)/g, "最初に聞いた"], [/さいしょ(の|に)/g, "最初$1"], [/さいご(の|に)/g, "最後$1"],
+  [/(の|最後|最初)きょく(?=は|って|の|を|$)/g, "$1曲"],
+  [/なんがつなんにち/g, "何月何日"], [/なんにち/g, "何日"], [/なんきょく/g, "何曲"],
+  [/(に|が)でた(の|ライブ|曲)/g, "$1出た$2"],
+  [/はなしを?かえて[、,]?|はなしかわるけど[、,]?|はなしはかわるけど[、,]?/g, "話を変えて、"],
+  [/ろっくいんじゃぱん(ふぇすてぃばる)?/g, "ROCK IN JAPAN FESTIVAL"],
 ];
 // ひらがなのメンバーの名前（読み・3文字以上の名の読み）→ 漢字の名前（あとに助詞・敬称が続くときだけ）
 const HIRAGANA_MEMBER = MEMBER_TERMS.filter((entry) => /^[ぁ-ん]{3,}$/.test(entry.term));

@@ -80,19 +80,49 @@ export function relatedDocsForExperiment() {
 }
 export { contentOf as relatedContentForExperiment };
 
+let gramIndex = null;
+let gramIndexDocs = null;
+function gramIndexOf(allDocs) {
+  if (gramIndexDocs === allDocs && gramIndex) return gramIndex;
+  gramIndex = new Map();
+  allDocs.forEach((doc, docIndex) => doc.grams.forEach((gram) => {
+    const list = gramIndex.get(gram);
+    if (list) list.push(docIndex);
+    else gramIndex.set(gram, [docIndex]);
+  }));
+  gramIndexDocs = allDocs;
+  return gramIndex;
+}
+// 【v445】同じ文を何度も探す（言い換えの聞き直しのたびに呼ばれる）ので、結果を覚えておく（登録の一覧が変わったら作り直す）
+const RELATED_CACHE = new Map();
+let relatedCacheDocs = null;
 export function findRelatedInfo(rawText, limit = 3) {
+  const currentDocs = buildDocs();
+  if (relatedCacheDocs !== currentDocs) { RELATED_CACHE.clear(); relatedCacheDocs = currentDocs; }
+  const cacheKey = `${limit}\u0001${String(rawText ?? "")}`;
+  if (!RELATED_CACHE.has(cacheKey)) {
+    if (RELATED_CACHE.size >= 1000) RELATED_CACHE.clear();
+    RELATED_CACHE.set(cacheKey, findRelatedInfoUncached(rawText, limit));
+  }
+  return RELATED_CACHE.get(cacheKey).map((item) => ({ ...item }));
+}
+function findRelatedInfoUncached(rawText, limit) {
   const content = contentOf(rawText);
   if (content.length < 3) return [];
   const query = gramsOf(content);
   if (query.size < MIN_SHARED) return [];
   const scored = [];
-  for (const doc of buildDocs()) {
-    let shared = 0;
-    query.forEach((gram) => doc.grams.has(gram) && (shared += 1));
-    if (shared < MIN_SHARED) continue;
+  // 【v445】2文字の言葉ごとに、それを持つ登録の番号の一覧（索引）を引いて数える（全部の登録を毎回見ない。数え方と並びは今までと同じ）
+  const allDocs = buildDocs();
+  const index = gramIndexOf(allDocs);
+  const sharedCount = new Map();
+  query.forEach((gram) => (index.get(gram) ?? []).forEach((docIndex) => sharedCount.set(docIndex, (sharedCount.get(docIndex) ?? 0) + 1)));
+  [...sharedCount.keys()].sort((a, b) => a - b).forEach((docIndex) => {
+    const shared = sharedCount.get(docIndex);
+    if (shared < MIN_SHARED) return;
     const coverage = shared / query.size;
-    if (coverage >= MIN_COVERAGE) scored.push({ doc, coverage, shared });
-  }
+    if (coverage >= MIN_COVERAGE) scored.push({ doc: allDocs[docIndex], coverage, shared });
+  });
   scored.sort((a, b) => b.coverage - a.coverage || b.shared - a.shared || a.doc.text.length - b.doc.text.length);
   const seen = new Set();
   return scored.filter(({ doc }) => !seen.has(doc.text) && seen.add(doc.text)).slice(0, limit).map(({ doc }) => ({ kind: doc.kind, text: doc.text, target: doc.target, url: doc.url }));

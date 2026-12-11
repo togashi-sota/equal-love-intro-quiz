@@ -139,16 +139,18 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
   const CATEGORY_WORDS = [["表題曲", CATEGORY.TITLE_TRACK], ["全員曲", CATEGORY.GROUP_SONG], ["ユニット曲", CATEGORY.UNIT_SONG]];
   const excludeMark = /(は|を)?(除いて|除く|除き|以外|抜きで|抜いて)/;
   // 【R26】「表題曲でもユニット曲でもなくて」「表題曲じゃなくて」も除く言い方
-  const negatedCategories = CATEGORY_WORDS.filter(([word]) => new RegExp(`${word}((と|や|・|、)(表題曲|全員曲|ユニット曲))*(は|を)?(除いて|除く|除き|除いた|除外|以外|抜きで|抜いて|抜いた|じゃない|ではない|じゃなく|ではなく|でもな(く|い))|${word}でも(表題曲|全員曲|ユニット曲)でもな(く|い)`).test(raw));
+  // 【v445 qa】「ユニット曲もカップリングも含めて全部」：含める言い方の種類は、条件にしない（その種類で絞らない）
+  const rawCategory = raw.replace(/((表題曲|全員曲|ユニット曲|カップリング曲?|ソロ曲)(も|と|や|・|、)?)+(を)?(含めて|含めると|含む|含んで|入れて|入れると|込みで|込み)/g, " ");
+  const negatedCategories = CATEGORY_WORDS.filter(([word]) => new RegExp(`${word}((と|や|・|、)(表題曲|全員曲|ユニット曲))*(は|を)?(除いて|除く|除き|除いた|除外|以外|抜きで|抜いて|抜いた|じゃない|ではない|じゃなく|ではなく|でもな(く|い))|${word}でも(表題曲|全員曲|ユニット曲)でもな(く|い)`).test(rawCategory));
   if (negatedCategories.length) {
     negatedCategories.forEach(([word, category]) => add({ key: "categoryNot", op: "ne", label: `${word}を除く`, test: (song) => song.category !== category }, true));
-    const kept = CATEGORY_WORDS.filter(([word]) => raw.includes(word) && !negatedCategories.some(([neg]) => neg === word));
+    const kept = CATEGORY_WORDS.filter(([word]) => rawCategory.includes(word) && !negatedCategories.some(([neg]) => neg === word));
     if (kept.length === 1) add({ key: "category", label: kept[0][0], test: (song) => song.category === kept[0][1] });
-  } else if (/表題曲/.test(raw)) add({ key: "category", label: "表題曲", test: (song) => song.category === CATEGORY.TITLE_TRACK });
+  } else if (/表題曲/.test(rawCategory)) add({ key: "category", label: "表題曲", test: (song) => song.category === CATEGORY.TITLE_TRACK });
   // 【R26】「全員で歌う曲」「みんなで歌う曲」も全員曲（曲の種類の言いかえ）
-  else if (/全員曲|(全員|みんな)で歌(う|って|った)/.test(raw)) add({ key: "category", label: "全員曲", test: (song) => song.category === CATEGORY.GROUP_SONG });
-  else if (/ユニット曲/.test(raw)) add({ key: "category", label: "ユニット曲", test: (song) => song.category === CATEGORY.UNIT_SONG });
-  else if (/カップリング/.test(raw)) add({ key: "category", label: "カップリング曲", test: (song) => song.category !== CATEGORY.TITLE_TRACK && song.category !== CATEGORY.SPECIAL });
+  else if (/全員曲|(全員|みんな)で歌(う|って|った)/.test(rawCategory)) add({ key: "category", label: "全員曲", test: (song) => song.category === CATEGORY.GROUP_SONG });
+  else if (/ユニット曲/.test(rawCategory)) add({ key: "category", label: "ユニット曲", test: (song) => song.category === CATEGORY.UNIT_SONG });
+  else if (/カップリング/.test(rawCategory)) add({ key: "category", label: "カップリング曲", test: (song) => song.category !== CATEGORY.TITLE_TRACK && song.category !== CATEGORY.SPECIAL });
   // 【R18】「配信限定シングル」：配信だけで出た作品の曲
   // 【R18】「アルバムの曲は除いて」：アルバムが最初の CD の曲を除く
   if (/アルバム(の曲|曲)?(は|を)?(除いて|除く|除き|除いた|以外|抜きで|抜いて)/.test(raw)) add({ key: "albumNot", op: "ne", label: "アルバムの曲を除く", test: (song) => !String(song.workId ?? "").startsWith("album-") }, true);
@@ -182,9 +184,10 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
   else if (/ソロ曲|ソロの曲|ソロの(配信|シングル|ユニット)|ソロで歌う/.test(raw)) add({ key: "solo", label: "ソロ曲（歌唱メンバー1人）", test: (song) => (song.members ?? []).length === 1 });
   // センターの人数
   // 「Wセンターも含めて」は条件ではない
-  if (/(Wセンター|ダブルセンター)(の(曲)?)?(も|を)?(含め|含む|含み|含んで|入れ|込み|込みで)/.test(raw)) { /* 条件にしない */ }
+  // 【v445 qa】「（Wセンターのも）」「Wセンターの曲も全部」も含める言い方
+  if (/(Wセンター|ダブルセンター)(の(曲)?)?(も|を)?(含め|含む|含み|含んで|入れ|込み|込みで)|(Wセンター|ダブルセンター)の(曲|もの)?も([)）]|全部|ぜんぶ|$)/.test(raw)) { /* 条件にしない */ }
   else if (/(Wセンター|ダブルセンター)(・全員センター|と全員センター|や全員センター)?(の曲)?(は|を)?(除|以外|抜)|(全員センター)(・|と|や)(Wセンター|ダブルセンター)(は|を)?(除|以外|抜)/.test(raw)) add({ key: "centerCount", op: "ne", label: "Wセンターを除く（センターが1人）", test: (song) => (song.center ?? []).length === 1 && song.center[0] !== "全員" }, /以外/.test(raw));
-  else if (/Wセンター|ダブルセンター|センターが(2人|二人|ふたり)/.test(raw)) add({ key: "centerCount", label: "Wセンター", test: (song) => (song.center ?? []).length === 2 && !song.center.includes("全員") });
+  else if (/Wセンター|ダブルセンター|センターが(2人|二人|ふたり)|(2人|二人|ふたり)(で|の)センター/.test(raw)) add({ key: "centerCount", label: "Wセンター", test: (song) => (song.center ?? []).length === 2 && !song.center.includes("全員") });
   else if (/単独(で)?(の)?センター|1人で(の)?センター|ひとりで(の)?センター|単独センター|センターが(1人|一人|ひとり)/.test(raw)) add({ key: "centerCount", label: "単独センター", test: (song) => (song.center ?? []).length === 1 && song.center[0] !== "全員" });
   // 【R23】センターの人の今（「現役メンバーがセンター」「センターが卒業メンバー」「センターの2人とも今も在籍」）
   const centerNamesActive = (song) => (song.center ?? []).length > 0 && !song.center.includes("全員") && song.center.every((name) => MEMBERS.find((member) => member.name === name)?.status === MEMBER_STATUS.ACTIVE);

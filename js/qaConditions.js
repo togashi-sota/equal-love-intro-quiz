@@ -340,7 +340,7 @@ export function filterMembersByQuestion(ids, raw, today) {
 // ---- 曲：センター × 期間 × 表題曲 × 2人だけ ----
 function answerSongFilter(memberIds, period, raw) {
   const names = memberIds.map(nameOf);
-  const exact = /2人で|ふたりで|二人で|2人だけ|ふたりだけ|Wセンター|ダブルセンター/.test(raw) && memberIds.length >= 2;
+  const exact = /2人で|ふたりで|二人で|2人だけ|ふたりだけ|ペアで|コンビで|Wセンター|ダブルセンター/.test(raw) && memberIds.length >= 2;
   // 【R18】「配信限定シングル」：配信だけで出た作品の曲（CD シングルの表題曲ではない）
   const digitalOnly = /配信限定|配信シングル|デジタルシングル/.test(raw);
   const titleOnly = !digitalOnly && (/表題曲|シングル曲|シングルの表題|タイトル曲/.test(raw) || (/シングル/.test(raw) && !/カップリング/.test(raw)));
@@ -361,7 +361,7 @@ function answerSongFilter(memberIds, period, raw) {
   list.sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
   const conditions = [excluded ? `${names[0]}以外がセンター（${names[0]}がセンターに入っていない）` : `${names.join("と")}${exact ? "の2人" : ""}がセンター`, titleOnly ? "シングルの表題曲" : null, digitalOnly ? "配信限定シングル" : null, period ? period.label : null].filter(Boolean).join("・");
   if (!list.length) return notFound("songFilter", `「${conditions}」に当てはまる曲は、アプリに登録されていません。`, { details: ["センターは、アプリの楽曲データ（公式の情報から登録）で調べています。"] });
-  return answer("songFilter", `「${conditions}」に当てはまる曲は、登録上${list.length}曲です。`, {
+  return answer("songFilter", `「${conditions}」に当てはまる曲は、登録上${list.length}曲です${list.length <= 5 ? `：${list.map((song) => `「${song.title}」`).join("・")}` : ""}。`, {
     handled: [excluded ? "negation" : null, exact ? "pairCenter" : null].filter(Boolean),
     resultSet: makeResultSet("song", conditions, songItems(list), "asc"),
     checks: conditions.split("・").map((entry) => `条件：${entry}`),
@@ -374,8 +374,8 @@ function answerSongFilter(memberIds, period, raw) {
 function answerUnitSongs(memberIds, raw, period = null) {
   const names = memberIds.map(nameOf);
   // 何人の曲か：ソロ＝1人・2人組＝2人。名前が2人以上で「2人の」「だけ」なら、ちょうどその人たち
-  const size = /ソロ/.test(raw) ? 1 : /2人組|二人組|ふたり組|2人の|ふたりの|二人の|2人で|ふたりで|二人で/.test(raw) ? 2 : /3人組|三人組/.test(raw) ? 3 : null;
-  const exact = names.length >= 2 && (size === names.length || /だけ/.test(raw));
+  const size = /ソロ/.test(raw) ? 1 : /2人組|二人組|ふたり組|2人の|ふたりの|二人の|2人で|ふたりで|二人で|2人きり|ふたりきり|二人きり/.test(raw) ? 2 : /3人組|三人組/.test(raw) ? 3 : null;
+  const exact = names.length >= 2 && (size === names.length || /だけ|きり|のみで/.test(raw));
   const list = SONGS.filter((song) => (song.members ?? []).length && names.every((name) => song.members.includes(name)) && (!size || song.members.length === size) && (!exact || song.members.length === names.length) && (!period || (song.releaseDate >= period.from && song.releaseDate <= period.to))).sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
   const who = `${period ? `${period.label}の` : ""}${names.join("と")}${exact ? `の${names.length}人` : ""}${size && !exact && size > 1 ? `が入った${size}人組` : ""}`;
   if (!list.length) return notFound("unitSongs", `${who}が歌う曲（歌唱メンバーの登録）は、アプリに登録されていません。`, { reason: "noData", details: ["ユニット曲の歌唱メンバーの登録で調べています。"] });
@@ -522,11 +522,11 @@ export function answerByConditions(parsed, today) {
     if (filters.length && (ASK_WHO.test(raw) || filters.length >= 2 || /どこ出身|何型/.test(raw))) return answerMemberFilter(raw, filters, today);
   }
   // 2. センターの曲 × 期間・表題曲・2人だけ
-  if (memberIds.length && !hasSong && /センター|真ん中/.test(raw) && (period || /表題曲|シングル|2人で|ふたりで|二人で|2人だけ|ふたりだけ|Wセンター|ダブルセンター|以外/.test(raw)) && !/ライブ|公演|コンサート|フェス|ツアー|歌った|日目|DAY/i.test(raw) && !/初めて|はじめて|最初に|初センター/.test(raw)) {
+  if (memberIds.length && !hasSong && /センター|真ん中/.test(raw) && (period || /表題曲|シングル|2人で|ふたりで|二人で|2人だけ|ふたりだけ|ペアで|コンビで|Wセンター|ダブルセンター|以外/.test(raw)) && !/ライブ|公演|コンサート|フェス|ツアー|歌った|日目|DAY/i.test(raw) && !/初めて|はじめて|最初に|初センター/.test(raw)) {
     return answerSongFilter(memberIds, period, raw);
   }
   // 2a. ユニット曲・ソロ曲（「佐々木舞香と野口衣織の2人のユニット曲ってある？」「いおりのソロ曲」「野口衣織が歌ってる2人組のユニット曲」）：歌唱メンバーの登録で
-  const unitAsked = /ソロ曲|ソロの曲|ソロで歌|ユニット曲|ユニットの曲|2人組|二人組|ふたり組|3人組|三人組/.test(raw) || (memberIds.length >= 2 && /ユニット|2人で歌|ふたりで歌|二人で歌|で歌ってる曲|が歌ってる曲/.test(raw));
+  const unitAsked = /ソロ曲|ソロの曲|ソロで歌|ユニット曲|ユニットの曲|2人組|二人組|ふたり組|3人組|三人組/.test(raw) || (memberIds.length >= 2 && /ユニット|(2人|ふたり|二人)(きり|だけ)?で歌|で歌ってる曲|が歌ってる曲/.test(raw));
   // 【R27】「AかBが歌ってる」「どちらか」は和（集合の読み方に任せる。両方が歌う曲にしない）
   const orMembers = memberIds.length >= 2 && (/どちらか|どっちか|いずれか/.test(raw) || MEMBERS.some((member) => memberIds.includes(member.id) && new RegExp(`${member.name}(さん|ちゃん)?か[、,\s]`).test(raw)) || /[^\s、,]か[、,\s]*[^\s、,]+(が|の)(歌|参加|入って)/.test(raw) && !/と/.test(raw.split(/が|の/)[0] ?? ""));
   if (memberIds.length >= 1 && !hasSong && unitAsked && !orMembers && !/センター|ライブ|公演|コンサート|セトリ/.test(raw)) return answerUnitSongs(memberIds, raw, period);
