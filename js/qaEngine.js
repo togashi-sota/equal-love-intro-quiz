@@ -80,7 +80,7 @@ import { readMembershipSetOp, readLiveSetOp, readSetOp, answerSetOp, readRelativ
 import { findAnswerKindMismatch } from "./qaAnswerKind.js";
 import { splitMultiAsk } from "./qaMultiAsk.js";
 import { splitChainQuestion, chainAnchorOf } from "./qaChain.js";
-import { readConditionEdit, applyConditionEdit } from "./qaCondEdit.js";
+import { readConditionEdit, applyConditionEdit, readTopicReturn } from "./qaCondEdit.js";
 import { ensureDialog, buildAnswerFrame, recordDialogTurn, clarifyCandidatesOf, resolveClarifyReply, markClarifyChosen, rewriteCandidateSet, findBackReference, splitClarifyReplyTail } from "./qaDialog.js";
 import { answerMoreFacts } from "./qaMoreFacts.js";
 import { resolveMemberPhrase, findRecordsByName } from "./qaPeoplePaths.js";
@@ -106,7 +106,7 @@ import { answerAppGuideEntry, readAppGuideFollowUp } from "./qaAppGuide.js";
 import { answerRecordSearch } from "./qaRecordSearch.js";
 import { answerListCompare, listCompareReplaceable } from "./qaListCompare.js";
 import { markConversation, adoptAnswer } from "./qaR30State.js";
-import { resolveSlotQuestion, resolveSameCarry, recordSlotTurn, answerMentionsSlot, cloneConversationState, restoreConversationState, canonicalizeQuestion as canonicalizeSlotQuestion, answerSlotListFilter, answerSlotComparative } from "./qaSlotFrame.js";
+import { resolveSlotQuestion, resolveSameCarry, recordSlotTurn, answerMentionsSlot, cloneConversationState, restoreConversationState, canonicalizeQuestion as canonicalizeSlotQuestion, answerSlotListFilter, answerSlotComparative, normalizeSlotText } from "./qaSlotFrame.js";
 import { extendAnswerWithMemberAttribute } from "./qaR30Hop.js";
 import { answerSeichiFact, readSeichiFactAspects, shouldUseSeichiFact, rememberSeichiFactSpots } from "./qaSeichiFacts.js";
 import { answerMemberCommon, answerMemberGroups } from "./qaMemberCommon.js";
@@ -2838,7 +2838,7 @@ function decide(parsed, today) {
   const releaseAnswer = answerReleaseQuestion(parsed);
   if (releaseAnswer) return releaseAnswer;
   // 【R18】曲を「テレビで」初めて・最後に歌った（ライブの初披露と取り違えない）
-  if (song && /テレビ|TV|番組|地上波|音楽番組/i.test(parsed.raw) && /初めて|はじめて|最初|初披露|一番最近|いちばん最近|最後|最近|何回|何度|回数/.test(parsed.raw) && !/ライブ|公演|コンサート|フェス/.test(parsed.raw)) return answerMusicTvOfSong(song, parsed);
+  if (song && /テレビ|TV|番組|地上波|音楽番組/i.test(parsed.raw) && /初めて|はじめて|最初|初披露|一番最近|いちばん最近|最後|最近|何回|何度|回数|(披露|歌っ|パフォーマンス)(し)?た(回|番組|放送)|放送(は|日|された)/.test(parsed.raw) && !/ライブ|公演|コンサート|フェス/.test(parsed.raw)) return answerMusicTvOfSong(song, parsed);
   // 【R15】条件を独立して取り出して組み合わせる（js/qaConditions.js）。使えない条件があれば答えを確定しない
   // 【R16】「髙松瞳がセンター交代を発表したあと最初に出た表題曲」：年表の出来事の日付のあと、最初に出たシングル
   if (/(あと|後|以降)(で)?(最初|初めて|一番最初|いちばん最初)に?(出た|発売|リリース)/.test(parsed.raw) && /シングル|表題曲|曲/.test(parsed.raw)) {
@@ -3592,6 +3592,23 @@ function resolveFollowUp(parsed, conversation) {
       const first = nameOf(items[0].id);
       const last = nameOf(items.at(-1).id);
       if (first && last) return { kind: "rewrite", texts: [sortRaw.replace(ends[0], `${first}と${last}`)], note: `前の答えの並び（${conversation.lastResultSet.label}）の${ends[1]}（${first}）と${ends[3]}（${last}）について答えています。` };
+    }
+  }
+  // 【v445】「（曲の一覧）その中で1人で歌う曲を担当しているメンバーは？」：一覧の曲を歌唱メンバーの人数で絞り、その人たちを答える
+  if (conversation.lastResultSet?.type === "song" && /その中|そのうち|この中|このうち/.test(parsed.raw) && /(誰|だれ|メンバー(は|を|って|の名前))/.test(parsed.raw) && !/だけに|絞|今いる|現役|卒業|元メンバー|持って|何曲|いくつ/.test(parsed.raw) && !parsed.memberIds.length) {
+    const sizeMatch = /(1人|ひとり|一人|ソロ)(で歌う|の曲|曲)|ソロ曲/.exec(parsed.raw) ? 1 : /(2人|ふたり|二人)(で歌う|の曲|組)/.test(parsed.raw) ? 2 : /(3人|三人)(で歌う|の曲|組)/.test(parsed.raw) ? 3 : null;
+    if (sizeMatch) {
+      const set = conversation.lastResultSet;
+      const songs = set.items.map((entry) => SONG_BY_ID.get(entry.id)).filter((song) => song && (song.members ?? []).length === sizeMatch);
+      const names = [...new Set(songs.flatMap((song) => song.members))];
+      const members = names.map((name) => MEMBERS.find((member) => member.name === name)).filter(Boolean);
+      const what = sizeMatch === 1 ? "1人で歌う曲" : `${sizeMatch}人で歌う曲`;
+      if (!songs.length || !members.length) return { kind: "answerText", answer: notFound("resultFilter", `前の答えの一覧（${set.label}）には、${what}はありません。`, { reason: "noData" }) };
+      return { kind: "answerText", answer: result(QA_STATUS.ANSWER, "resultFilter", {
+        text: `前の答えの一覧（${set.label}）のうち${what}は${songs.map((song) => `「${song.title}」（${song.members.join("・")}）`).join("・")}で、歌っているのは${members.map((member) => member.name).join("・")}です。`,
+        resultSet: makeResultSet("member", `${set.label}の${what}を歌うメンバー`, memberItems(members), "given"),
+        contextNote: `前の答えの一覧（${set.label}）の曲を、歌唱メンバーの人数で絞りました。`,
+      }) };
     }
   }
   // 【R18】「（CD の一覧）その中でセンターが大谷映美里の曲は？」：一覧の作品の表題曲（配信限定はその曲）で、センターにその人がいる曲
@@ -4984,10 +5001,18 @@ export function answerQuestion(text, options = {}) {
   // 【v445】条件の入れかえ・外し（「同じことを2020年で聞いたら？」「表題曲じゃなくて全員曲で」「年の条件をなしにしたら？」）：前の質問の同じ種類の条件だけを変えた1問（js/qaCondEdit.js）
   //  「〜に変えて」「同じことを」などの言葉があるときは、今までの答えが答えていても、変えた1問の答えを先に使う
   if (answer === base && base.status !== QA_STATUS.REFUSE) {
-    const edit = readConditionEdit(text);
-    const previous = conversation.slotFrame?.turns?.at(-1)?.rq ?? null;
+    // 前の話題に戻る（「さっきの舞香のセンター曲に戻って、〜」）：説明の言葉が質問にあった、いちばん新しいターン（直前を除く）の質問に当てる
+    const back = readTopicReturn(text);
+    const frameTurns = conversation.slotFrame?.turns ?? [];
+    const backTurn = back ? frameTurns.slice(0, -1).reverse().find((turn) => back.words.every((word) => normalizeSlotText(`${turn.q} ${turn.rq}`).includes(normalizeSlotText(word)))) : null;
+    const edit = backTurn ? readConditionEdit(back.rest, { force: true }) : readConditionEdit(text);
+    const previous = backTurn ? backTurn.rq : conversation.slotFrame?.turns?.at(-1)?.rq ?? null;
     const edited = edit && previous && (edit.strong || baseFailed) ? applyConditionEdit(previous, edit) : null;
-    if (edited) tries.unshift({ question: edited, slot: null, kind: "condEdit", force: edit.strong, from: beforePrevious });
+    // 名前の言い直し（「大場さんじゃなくて大谷さん」）は、枠の言い直し（qaSlotFrame.js）に任せる（前の話題も残すため）
+    const slotHandles = slot && ["correction", "swap"].includes(slot.kind);
+    // 前の質問が前の答えの一覧を指していた（「その12曲のうち〜」）ときだけ、前のターンの前の状態から答え直す（同じ一覧を指すように）
+    const fromBefore = /その中|そのなか|そのうち|その\d+(曲|人|つ|件)|この中|このうち/.test(edited ?? "") ? beforePrevious : null;
+    if (edited && !slotHandles) tries.unshift({ question: edited, slot: null, kind: "condEdit", force: edit.strong, from: fromBefore });
   }
   // 【v444】場所の入れかえ（「海外の聖地は？」→「その中で韓国は？」）：前の質問の場所だけを入れかえた1問
   if (answer === base && baseFailed && base.status !== QA_STATUS.REFUSE && prevTurn.question) {

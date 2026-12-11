@@ -374,8 +374,8 @@ function answerSongFilter(memberIds, period, raw) {
 function answerUnitSongs(memberIds, raw, period = null) {
   const names = memberIds.map(nameOf);
   // 何人の曲か：ソロ＝1人・2人組＝2人。名前が2人以上で「2人の」「だけ」なら、ちょうどその人たち
-  const size = /ソロ/.test(raw) ? 1 : /2人組|二人組|ふたり組|2人の|ふたりの|二人の|2人で|ふたりで|二人で/.test(raw) ? 2 : /3人組|三人組/.test(raw) ? 3 : null;
-  const exact = names.length >= 2 && (size === names.length || /だけ/.test(raw));
+  const size = /ソロ/.test(raw) ? 1 : /2人組|二人組|ふたり組|2人の|ふたりの|二人の|2人で|ふたりで|二人で|2人きり|ふたりきり|二人きり/.test(raw) ? 2 : /3人組|三人組/.test(raw) ? 3 : null;
+  const exact = names.length >= 2 && (size === names.length || /だけ|きり|のみで/.test(raw));
   const list = SONGS.filter((song) => (song.members ?? []).length && names.every((name) => song.members.includes(name)) && (!size || song.members.length === size) && (!exact || song.members.length === names.length) && (!period || (song.releaseDate >= period.from && song.releaseDate <= period.to))).sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
   const who = `${period ? `${period.label}の` : ""}${names.join("と")}${exact ? `の${names.length}人` : ""}${size && !exact && size > 1 ? `が入った${size}人組` : ""}`;
   if (!list.length) return notFound("unitSongs", `${who}が歌う曲（歌唱メンバーの登録）は、アプリに登録されていません。`, { reason: "noData", details: ["ユニット曲の歌唱メンバーの登録で調べています。"] });

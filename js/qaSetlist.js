@@ -543,6 +543,35 @@ export function answerSetlistForPerformances(list, raw, today) {
     return { status: common.length ? "answer" : "notFound", intent: "setlistSectionCommon", reason: common.length ? undefined : "noData", handled: ["both"], selectedLiveId, text: common.length ? `${perf.title}で、${days.length}日とも${SETLIST_SECTION_LABELS[sectionAsked]}で歌われた曲は、${common.map((item) => `「${item.title}」`).join("・")}です。` : `${perf.title}で、${days.length}日とも${SETLIST_SECTION_LABELS[sectionAsked]}で歌われた曲は、曲順の記録にはありません。`, details: days.map((day) => `${day.dayLabel ?? formatDate(day.date)}：${inSectionOf(day).map((item) => `「${item.title}」`).join("・") || "記録なし"}`), evidence: [evidence()], links: [] };
   }
   const position = positionAsked(raw);
+  // 【v445】「8曲目と9曲目を歌ったメンバーは？」：2つ以上の曲順をまとめて答える（歌った人を聞いたら、ユニット・ソロの歌唱メンバーも）
+  const orders = [...new Set([...String(raw).normalize("NFKC").matchAll(/(\d+)曲目/g)].map((m) => Number(m[1])))];
+  if (orders.length >= 2 && !sectionAsked && !others.length) {
+    const rows = orders.map((order) => perf.items.find((entry) => entry.order === order));
+    if (rows.every(Boolean)) {
+      const asksWho = /誰|だれ|メンバー|歌った人|歌ってる人|歌っている人/.test(raw);
+      // その日に歌った人は、曲順の記録の「歌唱：〜」「ソロ：〜」を優先（ソロ曲の交換などで曲の登録と違う日がある）。無ければ曲の歌唱メンバー
+      const singersOf = (row) => {
+        const noted = /(?:歌唱|ソロ)：([^（(]+)/.exec(row.note ?? "")?.[1]?.split(/[、・,]/).map((name) => name.trim()).filter((name) => MEMBERS_FOR_SETLIST.some((member) => member.name === name)) ?? [];
+        if (noted.length) return noted;
+        return row.songId ? SONG_BY_ID.get(row.songId)?.members ?? [] : [];
+      };
+      const names = [...new Set(rows.flatMap(singersOf))];
+      const members = names.map((name) => MEMBERS_FOR_SETLIST.find((member) => member.name === name)).filter(Boolean);
+      const lines = rows.map((row) => `${row.order}曲目「${row.title}」${asksWho ? `（${singersOf(row).length ? singersOf(row).join("・") : "歌唱メンバーの登録なし（全員曲など）"}）` : ""}`);
+      return {
+        status: "answer",
+        intent: "setlistPosition",
+        subjectPerfId: perf.id,
+        selectedLiveId,
+        text: `${perfLabel(perf)}（${formatDate(perf.date)}）の${lines.join("・")}です。${asksWho && members.length ? `歌ったのは${members.map((member) => member.name).join("・")}です。` : ""}`,
+        resultSet: asksWho && members.length ? makeResultSet("member", `${perfLabel(perf)}の${orders.join("・")}曲目を歌ったメンバー`, members.map((member) => ({ type: "member", id: member.id, label: member.name, date: member.birthday, search: normalizeTerm(member.name), memberIds: [member.id] })), "given")
+          : makeResultSet("song", `${perfLabel(perf)}の${orders.join("・")}曲目`, setlistSongItems({ ...perf, items: rows }), "given"),
+        details: asksWho ? [] : rows.map((row) => songNote(row)).filter(Boolean),
+        evidence: [{ ...evidence(), urls: (perf.sources ?? []).map((source) => source.url).slice(0, 2) }],
+        links: [{ label: `「${perfLabel(perf)}」のセットリストを見る`, target: { kind: "liveHub", view: "setlistDetail", liveId: perf.liveId ?? null, performanceId: perf.id } }],
+      };
+    }
+  }
   // 【R16】部分の中の何曲目・最後（「アンコールの1曲目」「本編のラスト」）：その部分の中で数える
   if (sectionAsked && position && !others.length) {
     const inSection = perf.items.filter((item) => item.section === sectionAsked && item.order > 0);

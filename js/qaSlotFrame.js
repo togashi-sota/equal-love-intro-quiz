@@ -309,8 +309,18 @@ function replaceEntity(text, type, oldId, newId) {
 export function scanSlotEntities(rawText) {
   return scanEntities(rawText);
 }
-export function swapSlotEntity(previousQuestion, type, newId) {
-  const oldId = scanEntities(previousQuestion)[type]?.[0];
+// 文の中の人・曲・作品の名前を取り除いた残り（正規化した文）
+export function stripSlotEntities(rawText) {
+  let text = normalizeSlotText(rawText);
+  for (const entry of [...SONG_TERMS, ...MEMBER_TERMS]) {
+    if (entry.surname || entry.term.length <= 2) continue;
+    text = text.split(entry.term).join(" ");
+  }
+  return text.replace(/\d{1,2}(st|nd|rd|th)(シングル)?/gi, " ");
+}
+export function swapSlotEntity(previousQuestion, type, newId, oldIdWanted = null) {
+  const oldId = oldIdWanted ?? scanEntities(previousQuestion)[type]?.[0];
+  if (oldIdWanted && !scanEntities(previousQuestion)[type]?.includes(oldIdWanted)) return null;
   if (!oldId || oldId === newId) return null;
   return replaceEntity(previousQuestion, type, oldId, newId);
 }
