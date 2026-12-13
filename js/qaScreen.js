@@ -509,6 +509,23 @@ function revealAnswerHead() {
   }
 }
 
+// 【v447 ui】入力欄の枠（文と［マイク］［質問する］）が、見える範囲（キーボードの上）に入るように少しだけ動かす。
+// 入っていれば動かさない。枠が見える高さより高いときは、枠の下（ボタン）を優先する
+function keepComposerVisible() {
+  const composer = parts.form?.querySelector(".qa-composer");
+  if (!composer || document.body.dataset.screen !== "qa") return;
+  const viewport = window.visualViewport;
+  const top = viewport ? viewport.offsetTop : 0;
+  const height = viewport ? viewport.height : window.innerHeight;
+  const rect = composer.getBoundingClientRect();
+  const margin = 8;
+  let delta = 0;
+  if (rect.bottom > top + height - margin) delta = rect.bottom - (top + height - margin);
+  else if (rect.top < top + margin) delta = rect.top - (top + margin);
+  if (Math.abs(delta) < 2) return;
+  window.scrollBy({ top: delta, behavior: "auto" });
+}
+
 // 上に浮かぶ［戻る］（js/floatingBack.js）と安全域の分だけ、答えの頭を下げる
 function qaTopMargin() {
   const floating = document.getElementById("floating-back-button");
@@ -664,8 +681,16 @@ function build() {
   parts.form = form;
   parts.input = input;
   parts.submit = submit;
-  // 見える高さが変わったら（キーボードの出し入れ・回転）、入力欄の最大の高さを合わせ直す
-  window.visualViewport?.addEventListener("resize", autosizeInput);
+  // 見える高さが変わったら（キーボードの出し入れ・回転）、入力欄の最大の高さを合わせ直し、入力中なら［質問する］まで見える位置に
+  window.visualViewport?.addEventListener("resize", () => {
+    autosizeInput();
+    if (document.activeElement === input) keepComposerVisible();
+  });
+  // 入力欄を押したとき・文が増えて高くなったとき：キーボードの上に［質問する］まで見えるように（隠れていなければ動かさない）
+  input.addEventListener("focus", () => setTimeout(keepComposerVisible, 350));
+  input.addEventListener("input", () => {
+    if (document.activeElement === input) keepComposerVisible();
+  });
   window.addEventListener("orientationchange", autosizeInput);
   // 【2026-12-03】マイク入力：入力欄の右下のマイクのボタン。説明・聞いている間の表示・案内は、質問欄のすぐ下
   const voiceHost = el("div", "qa-voice");
