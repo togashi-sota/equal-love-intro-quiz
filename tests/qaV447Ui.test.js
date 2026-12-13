@@ -347,6 +347,72 @@ function runDisplayTests() {
   }
 }
 
+// struct 係の display の形（tie・highlight・note・memberId などの id・numbered・breakdown）をそのまま描く
+function runStructShapeTests() {
+  const box = document.createElement("div");
+  box.style.position = "absolute";
+  box.style.left = "-9999px";
+  box.style.width = "246px";
+  document.body.appendChild(box);
+  try {
+    // tie は struct の印を使う（同じ値でも tie:false なら「タイ」にしない）。note の「同じ順位」「登録なし」は札と重ねない
+    const ranking = renderQaDisplay({ type: "ranking", columns: [{ key: "value", label: "身長", unit: "cm", num: true }], rows: [
+      { rank: 1, name: "A", memberId: "m-a", values: { value: 163 }, highlight: true },
+      { rank: 2, name: "B", values: { value: 160 }, tie: true, note: "同じ順位" },
+      { rank: 2, name: "C", values: { value: 160 }, tie: true, note: "同じ順位" },
+      { rank: 4, name: "D", values: {}, note: "登録なし" },
+    ] });
+    box.appendChild(ranking);
+    const rows = [...ranking.querySelectorAll(".qa-display-rank-row")];
+    assertEqual(rows.map((row) => row.querySelector(".qa-display-rank").textContent), ["1位", "2位タイ", "2位タイ", "4位"], "struct の形：tie:true は「タイ」");
+    assertEqual(rows.map((row) => row.querySelector(".qa-display-row-note")?.textContent ?? ""), ["", "", "", ""], "struct の形：「同じ順位」「登録なし」の注記は、タイの札・登録なしの値と二重に出さない");
+    assertEqual([rows[0].classList.contains("is-highlight"), rows[1].classList.contains("is-highlight")], [true, false], "struct の形：highlight の行に印");
+    assertEqual(rankLabels([{ rank: 1, tie: false }, { rank: 1, tie: false }]).map((entry) => entry.tie), [false, false], "struct の形：tie:false と書いてあれば数えない");
+
+    // numbered（セトリ）：番号・曲名・右の札（アンコール）。songId で曲を開く
+    box.replaceChildren();
+    const opened = [];
+    const setlist = renderQaDisplay({ type: "list", numbered: true, title: "セトリ", rows: [
+      { rank: 1, name: "曲1", songId: "s1" },
+      { rank: 2, name: "曲2" },
+      { rank: 3, name: "曲3", songId: "s3", note: "アンコール" },
+    ] }, { onOpenTarget: (target) => opened.push(target), toTarget: (href) => ({ kind: href.screen, ...href.params }) });
+    box.appendChild(setlist);
+    const items = [...setlist.querySelectorAll("ol.qa-display-list.is-numbered > li")];
+    assertEqual(items.map((item) => item.querySelector(".qa-display-num")?.textContent), ["1", "2", "3"], "struct の形：numbered は番号つきの一覧");
+    assertEqual([items[2].querySelector(".qa-display-list-tag")?.textContent, items[0].querySelector(".qa-display-list-tag")], ["アンコール", null], "struct の形：セトリの区切り（アンコール）は右の札");
+    assertEqual([items[0].querySelector("button.qa-display-name")?.textContent, items[1].querySelector("button")], ["曲1", null], "struct の形：一覧の songId は曲を開くボタン（id の無い行はただの文字）");
+    items[0].querySelector("button").click();
+    assertEqual(opened, [{ kind: "song", songId: "s1" }], "struct の形：押すとその曲を開く");
+    assertEqual(box.scrollWidth <= box.clientWidth + 1, true, "struct の形：セトリは SE の幅で横にはみ出さない");
+
+    // 予定：日付・時間は見出しなしで名前の上、出演者は「見出し 値」、url は外のリンク
+    box.replaceChildren();
+    const events = renderQaDisplay({ type: "list", columns: [{ key: "date", label: "日付" }, { key: "time", label: "時間" }, { key: "members", label: "出演" }], rows: [
+      { name: "テレビ出演", values: { date: "12月14日（日）", time: "18:00", members: "A・B" }, href: "https://example.com/" },
+    ] });
+    box.appendChild(events);
+    assertEqual([events.querySelector(".qa-display-list-when")?.textContent, events.querySelector(".qa-display-list-values")?.textContent, events.querySelector("a.qa-display-name")?.target], ["12月14日（日） 18:00", "出演 A・B", "_blank"], "struct の形：予定は日付・時間を先に、出演者は見出しつき、公式のページは外のリンク");
+
+    // breakdown：本体の下に閉じた［内訳を見る］。中は同じ描き方
+    box.replaceChildren();
+    const counting = renderQaDisplay({ type: "single", title: "160cm以上", rows: [{ name: "3人" }], breakdown: { type: "list", rows: [{ name: "A", memberId: "a" }, { name: "B", memberId: "b" }, { name: "C", memberId: "c" }] } });
+    box.appendChild(counting);
+    const fold = counting.querySelector("details.qa-display-breakdown");
+    assertEqual([counting.querySelector(".qa-display-single-name")?.textContent, Boolean(fold), fold?.open, fold?.querySelector("summary")?.textContent, fold?.querySelectorAll("li").length], ["3人", true, false, "内訳を見る（3人）", 3], "struct の形：breakdown は閉じた［内訳を見る］で、中に一覧");
+    assertEqual(normalizeQaDisplay({ type: "list", rows: [{ name: "x" }], breakdown: { type: "list", rows: [{ name: "y" }], breakdown: { type: "list", rows: [{ name: "z" }] } } }).breakdown.breakdown, null, "struct の形：内訳の中の内訳は描かない（1段だけ）");
+
+    // 比べる表：値が「登録なし」の文字でも小さく薄く。highlight の行に印
+    box.replaceChildren();
+    const compare = renderQaDisplay({ type: "table", columns: [{ key: "h", label: "身長", unit: "cm", num: true }, { key: "age", label: "年齢", unit: "歳", num: true }], rows: [{ name: "A", values: { h: 160, age: "登録なし" }, highlight: true }, { name: "B", values: { h: 158, age: 20 } }] });
+    box.appendChild(compare);
+    const trs = [...compare.querySelectorAll("tbody tr")];
+    assertEqual([trs[0].classList.contains("is-highlight"), trs[0].querySelectorAll("td")[1].classList.contains("is-missing"), trs[0].querySelectorAll("td")[1].textContent], [true, true, "登録なし"], "struct の形：比べる表の「登録なし」は薄く・highlight の行に印");
+  } finally {
+    box.remove();
+  }
+}
+
 // 画面の中：display がある答えは、一覧の文の行を表・順位に置きかえる（答えの文は残す）。display が無い答えは今まで通り
 async function runScreenDisplayTests() {
   const ui = mountScreen(320);
@@ -392,6 +458,7 @@ export async function runQaV447UiTests() {
     await runScreenComposerTests();
     await runVoiceInFieldTests();
     runDisplayTests();
+    runStructShapeTests();
     await runScreenDisplayTests();
   });
 }

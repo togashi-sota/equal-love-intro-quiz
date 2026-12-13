@@ -1539,6 +1539,58 @@ button.qa-display-single-name {
   font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
 }
+.qa-display-list-body {
+  min-width: 0;
+}
+/* 予定の日付・時間：名前の上に小さく太字（「12月14日（日） 18:00」） */
+.qa-display-list-when {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #5f3dc4;
+  font-variant-numeric: tabular-nums;
+}
+.qa-display-list-when + .qa-display-name + .qa-display-list-values {
+  display: block;
+  margin-left: 0;
+}
+/* 番号つきの一覧（セトリの曲順）：番号・曲名・右に札（アンコール など） */
+.qa-display-list.is-numbered .qa-display-list-row {
+  display: grid;
+  grid-template-columns: 2em minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 36px;
+}
+.qa-display-num {
+  font-weight: 800;
+  color: #5f3dc4;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.qa-display-list-tag {
+  justify-self: end;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fff0f6;
+  color: #a61e4d;
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+/* 答えに関わる行（比べた人・条件に合った人など）は淡く色を付ける */
+.qa-display-rank-row.is-highlight,
+.qa-display-list-row.is-highlight,
+.qa-display-table tr.is-highlight > * {
+  background: #f6f3ff;
+}
+/* 内訳（はじめは閉じる） */
+.qa-display-breakdown {
+  margin-top: 8px;
+}
+.qa-display-breakdown > .qa-display {
+  margin-top: 6px;
+}
 
 /* 手順：番号つき＋［開く →］ */
 .qa-display-steps {

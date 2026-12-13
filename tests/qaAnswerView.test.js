@@ -8,6 +8,7 @@ import { initQaScreen, openQaScreen, askQaForTest, resetQaScreenForTest } from "
 import { splitAnswerSentences, splitLeadAsides, splitLeadKey, splitSetlistLine, isQaCautionText, buildQaAnswerView, findMissingInView, QA_VIEW_LIMITS } from "../js/qaAnswerView.js";
 import { loadSeedCalendarForQaTests } from "./qaNatural.test.js";
 import { assertEqual } from "./test-utils.js";
+import { QA_DISPLAY_VISIBLE_ROWS } from "../js/qaDisplayView.js";
 
 const TODAY = "2026-12-02";
 
@@ -161,10 +162,11 @@ async function runScreenTests() {
     assertEqual([...box.querySelectorAll(".qa-fold")].every((fold) => fold.tagName === "DETAILS" && fold.firstElementChild?.tagName === "SUMMARY"), true, "画面：たたむ欄は、どれも details/summary（読み上げで開け閉めが伝わる）");
 
     await askQaForTest("ツアー2024のセットリストは？");
-    const songs = [...box.querySelectorAll(".qa-card .qa-details li:not(.qa-detail-heading)")];
-    const firstList = box.querySelector(".qa-card > .qa-details");
-    assertEqual([songs.length, firstList?.querySelectorAll("li:not(.qa-detail-heading)").length], [28, QA_VIEW_LIMITS.listVisible], "画面：セットリストは先頭の数曲を見せて、28曲すべてを画面に持つ");
-    assertEqual(box.querySelector(".qa-more summary")?.textContent, `すべて見る（あと ${28 - QA_VIEW_LIMITS.listVisible}曲）`, "画面：［すべて見る（あとN曲）］");
+    // v447：セトリは番号つきの一覧（display）で描く。先頭の10曲を見せて、残りは［すべて見る］の中（28曲すべてを画面に持つ）
+    const songs = [...box.querySelectorAll(".qa-card .qa-display.is-list li")];
+    const firstList = box.querySelector(".qa-card .qa-display-list-box > ol");
+    assertEqual([songs.length, firstList?.querySelectorAll(":scope > li").length], [28, QA_DISPLAY_VISIBLE_ROWS], "画面：セットリストは先頭の数曲を見せて、28曲すべてを画面に持つ");
+    assertEqual(box.querySelector(".qa-display-more summary")?.textContent, `すべて見る（あと ${28 - QA_DISPLAY_VISIBLE_ROWS}曲）`, "画面：［すべて見る（あとN曲）］");
 
     await askQaForTest("今日の天気は？");
     assertEqual([Boolean(box.querySelector(".qa-evidence")), Boolean(box.querySelector(".qa-time"))], [false, true], "画面：根拠の無い答えには［根拠を見る］を出さない（かかった時間は小さく残す）");
