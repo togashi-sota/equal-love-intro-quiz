@@ -94,6 +94,11 @@ export async function runQaHistoryTests() {
   const [, g6] = talk(["瞳はなんでセンターを降りたの？", "次のセンターは誰だった？"]);
   assertEqual(has(g6, ["佐々木舞香"]), true, "history：会話：センター交代の次のセンター");
 
+  const show1 = one("髙松瞳が休養に入る前の最後の公演、その日いちばん最後に歌った曲は？");
+  assertEqual([show1.intent, has(show1, ["デビュー2周年記念コンサート"])], ["setlistPosition", true], "history：休止の前の最後の公演を公演の名前に置きかえて、曲順で答える");
+  const show2 = one("瞳が復帰したライブの1曲目は？");
+  assertEqual([show2.intent, has(show2, ["3rd ANNIVERSARY PREMIUM CONCERT"])], ["setlistPosition", true], "history：復帰の公演の1曲目");
+
   // ===== 4) 使わない質問 =====
   assertEqual(/^history/.test(one("瞳はお休みの日に何してる？").intent ?? ""), false, "history：休みの日の過ごし方は活動休止と読まない");
   assertEqual(one("瞳のセンター曲は？").intent, "songsCenteredBy", "history：センター曲の質問はそのまま");

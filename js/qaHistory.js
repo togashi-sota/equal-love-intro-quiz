@@ -33,7 +33,7 @@ function link(kind, fields, label) {
   return { label, target: { kind, ...fields } };
 }
 const memberLink = (memberId) => link(MEMBER_BY_ID.get(memberId)?.status === MEMBER_STATUS.GRADUATED ? "membersList" : "member", { memberId }, `${nameOf(memberId)}の個人ページ`);
-const songLink = (songId) => link("song", { songId }, `収録曲一覧で「${SONG_BY_ID.get(songId)?.title ?? ""}」を見る`);
+const songLink = (songId) => link("song", { songId }, `収録曲一覧で${songLabel(SONG_BY_ID.get(songId) ?? { title: "" })}を見る`);
 const historyLink = () => link("discography", { tab: "history" }, "＝LOVE の年表を見る");
 
 function formatDate(dateText) {
@@ -53,7 +53,8 @@ function answer(intent, fields) {
 }
 
 function songLabel(song) {
-  return `「${song.title}」`;
+  // 曲名そのものが「」で囲まれている曲（「君と私の歌」など）は、かっこを重ねない
+  return /^「.*」$/.test(song.title) ? song.title : `「${song.title}」`;
 }
 
 // 休止の期間を短く（「2019年9月12日の公演を区切りに〜2020年9月6日に復帰」）
@@ -231,6 +232,8 @@ function answerHiatusSongs(parsed) {
   const memberId = oneMember(parsed);
   if (!memberId || !HIATUS_WORD.test(raw)) return null;
   if (!/曲|シングル|作品|発売|リリース|出た|センター/.test(raw)) return null;
+  // 公演・ライブで歌った曲（曲順）は、公演の答え方
+  if (/公演|ライブ|コンサート|ステージ|歌った|披露|セトリ|曲目/.test(raw)) return null;
   if (NOT_JOIN_WORD.test(raw) && !/発売|リリース|出た/.test(raw)) return null;
   if (MV_WORD.test(raw) && !/センター/.test(raw)) return null;
   const records = pickRecords(parsed, memberId);
@@ -514,6 +517,27 @@ export function rewriteHistoryFollowUp(text, turns) {
     return { text: "11thシングルの表題曲のセンターは誰？", note: "前の答えのセンター交代のあとの、11thシングルのセンターとして答えています。" };
   }
   return null;
+}
+
+// 「髙松瞳が休養に入る前の最後の公演、その日いちばん最後に歌った曲は？」「瞳が復帰したライブの1曲目は？」：
+// 休止の区切りの公演・復帰の公演を、公演の名前に置きかえた文にする（曲順は今までの答え方で答える）。当てはまらなければ null
+export function rewriteHistoryShowPhrase(text) {
+  const raw = String(text ?? "").normalize("NFKC");
+  const ids = namesIn(raw);
+  if (ids.length !== 1) return null;
+  const records = getMemberHiatuses(ids[0]);
+  if (!records.length) return null;
+  const name = nameOf(ids[0]);
+  const before = /(休養|休止|活動休止|お休み|休み)に入る前の?(最後の|ラストの)?(公演|ライブ|コンサート|ステージ)/.exec(raw);
+  const after = /(復帰|活動再開|再開)(した|の)(公演|ライブ|コンサート|ステージ)|復帰(公演|ライブ)/.exec(raw);
+  const hit = before ?? after;
+  const record = before ? records.find((entry) => entry.lastStageShowName) : records.find((entry) => entry.resumedShowName);
+  if (!hit || !record) return null;
+  const show = before ? record.lastStageShowName : record.resumedShowName;
+  const rest = raw.slice(hit.index + hit[0].length).replace(/^[、,\s]*/, "");
+  if (!/曲|セトリ|何|誰|どこ|いつ/.test(rest)) return null;
+  const rewritten = `${show}の${rest.replace(/^(その日|その公演|そこ|そのとき)(の|で)?/, "")}`;
+  return { text: rewritten, note: `「${hit[0]}」は、${name}の${before ? "休止の前の最後の公演" : "復帰の公演"}（${before ? record.lastStageLabel : record.resumedAtLabel}）として答えています。` };
 }
 
 // テスト・画面用：その日が誰かの休止の間か

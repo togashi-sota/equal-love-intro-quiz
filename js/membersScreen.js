@@ -481,7 +481,7 @@ export function buildHiatusCard(hiatuses, absentSongs = []) {
   if (absentSongs.length) {
     const absent = document.createElement("p");
     absent.className = "text-card-body member-hiatus-absent";
-    absent.textContent = `休止中の作品で参加していない曲：${absentSongs.map((song) => `「${song.title}」`).join("・")}`;
+    absent.textContent = `休止中の作品で参加していない曲：${absentSongs.map((song) => (/^「.*」$/.test(song.title) ? song.title : `「${song.title}」`)).join("・")}`;
     card.appendChild(absent);
   }
   const badge = buildSourceBadge("official");

@@ -19,6 +19,7 @@
 //   confidence：confirmed＝公式または複数の報道で確かめた／probable＝報道・資料1つ、または公式の発表から読める範囲（答えでは「〜とされています」と書く）
 
 // 公式に発表された活動休止・休養と復帰。lastStageDate＝休止の前の最後のステージ（区切りの公演）、from＝休止の始まり、resumedDate＝活動を再開した日
+// lastStageShowName・resumedShowName：その公演を曲順のデータ（setlists.js）で探すときの名前（「休養に入る前の最後の公演で最後に歌った曲」を、公演の質問に置きかえる）
 export const MEMBER_HIATUS = [
   {
     id: "hiatus-takamatsu-2019",
@@ -27,9 +28,11 @@ export const MEMBER_HIATUS = [
     announcedDate: "2019-08-20",
     lastStageDate: "2019-09-12",
     lastStageLabel: "デビュー2周年記念コンサート（中野サンプラザ）",
+    lastStageShowName: "デビュー2周年記念コンサート",
     from: "2019-09-13",
     resumedDate: "2020-09-06",
     resumedAtLabel: "デビュー3周年記念コンサート「＝LOVE 3rd ANNIVERSARY PREMIUM CONCERT」（パシフィコ横浜 国立大ホール）",
+    resumedShowName: "デビュー3周年記念コンサート",
     fact: "2019年8月20日に公式サイトで一時活動休止を発表。9月12日のデビュー2周年記念コンサートを区切りに休止し、約1年後の2020年9月6日、デビュー3周年記念コンサートにサプライズで登場して活動を再開しました。",
     officialReason: "公式の発表では「体調不良が続いており、療養が必要」との説明",
     afterReturn: "復帰後の8thシングル「青春“サブリミナル”」で表題曲のセンターに戻り、10thシングル「The 5th」までセンターを務めました。",

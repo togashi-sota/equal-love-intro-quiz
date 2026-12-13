@@ -53,7 +53,7 @@ import { setSetlistFilterToday, singersInNote, answerSoloCovers, expandLiveShort
 import { answerReleaseQuestion } from "./qaRelease.js";
 import { answerBeginnerQuestion } from "./qaBeginner.js";
 import { answerRoleQuestion } from "./qaRoles.js";
-import { answerHistoryQuestion, rewriteHistoryFollowUp } from "./qaHistory.js";
+import { answerHistoryQuestion, rewriteHistoryFollowUp, rewriteHistoryShowPhrase } from "./qaHistory.js";
 import { answerMemberActivityQuestion } from "./qaActivities.js";
 import { answerTvSongStats } from "./qaTvSongs.js";
 import { resolveSongPhrase } from "./qaSongPaths.js";
@@ -5496,6 +5496,14 @@ function answerQuestionCore(text, options = {}) {
         const inner = answerQuestionCore(`${name}${joint}${rest}`, { ...options, noSidePointer: true });
         if (inner.status === QA_STATUS.ANSWER) return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, `「${side[0].replace(/(で|は|の|って)$/, "")}」は、前の答えの${name}として答えています。`].filter(Boolean).join(" ") };
       }
+    }
+  }
+  // 【v447 history】「〜が休養に入る前の最後の公演」「〜が復帰したライブ」：公演の名前に置きかえて、曲順の答え方で答える
+  if (!options.noHistoryShow) {
+    const shown = rewriteHistoryShowPhrase(text);
+    if (shown) {
+      const inner = answerQuestionCore(shown.text, { ...options, noHistoryShow: true });
+      if (inner.status === QA_STATUS.ANSWER) return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, shown.note].filter(Boolean).join(" ") };
     }
   }
   // 【v447 history】前の答えが歴史の答え（休止・センター交代）のときの「その時期の曲」「次のセンターは？」
