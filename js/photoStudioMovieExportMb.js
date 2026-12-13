@@ -18,6 +18,7 @@ import {
   movieBitrate,
   createFramedVideoPainter,
   MovieExportError,
+  asMovieError,
   MOVIE_FPS,
   MOVIE_AUDIO_RATE,
   MOVIE_BACKGROUND,
@@ -207,7 +208,7 @@ export async function buildMovieMb(sources, { width, height, withAudio = true, s
     } catch {
       // そのまま
     }
-    throw error instanceof MovieExportError ? error : new MovieExportError("encode", String(error?.message ?? error));
+    throw asMovieError(error);
   } finally {
     releaseAll();
     if (cancelled && fileHandle) await removeWorkFile(env);

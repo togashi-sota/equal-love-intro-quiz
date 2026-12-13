@@ -9,6 +9,7 @@
 | `leaflet-1.9.4/` | https://registry.npmjs.org/leaflet/-/leaflet-1.9.4.tgz （integrity sha512-nxS1ynzJOmOlHp+iL3FyWqK89GtNL8U8rvlMOsQdTTssxZwCXh8N2NB3GDQOL+YR3XnWyZAxwQixURb+FA74PA==） | BSD-2-Clause（`LICENSE`） | `dist/leaflet.js`・`dist/leaflet.css`・`dist/images/*` |
 | `leaflet.markercluster-1.5.3/` | https://registry.npmjs.org/leaflet.markercluster/-/leaflet.markercluster-1.5.3.tgz （integrity sha512-vPTw/Bndq7eQHjLBVlWpnGeLa3t+3zGiuM7fJwCkiMFq+nmRuG3RI3f7f4N4TDX7T4NpbAXpR2+NTRSEGfCSeA==） | MIT（`MIT-LICENCE.txt`） | `dist/leaflet.markercluster.js`・`dist/MarkerCluster.css`・`dist/MarkerCluster.Default.css` |
 | `mp4-muxer-5.2.2/` | https://registry.npmjs.org/mp4-muxer/-/mp4-muxer-5.2.2.tgz （integrity sha512-dhozjTywI0h2qFzeShagt8YYw811fh1XlwiDCE2f6Aeqf6xG2CyuShoSa5E0AZDO8pPF0JOZ3wOmWBNWIGdSpQ==） | MIT（`LICENSE`） | `build/mp4-muxer.mjs`（69KB・gzip 14KB） |
+| `mediabunny-1.66.5/` | https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.5.tgz （integrity sha512-g2H+TdA0cKszM4ZKae9JszxWKLUpmte1Je/F9TY5Et0uO9a6k82V7HGrI3X9RT6ILFOK3Vi2nB9SjifWn5yyPw==）・ソース https://github.com/Vanilagy/mediabunny （タグ v1.66.5） | MPL-2.0（`LICENSE`） | 使う所だけを esbuild 0.28.2 でまとめた `mediabunny-lab.min.mjs`（改変なし・383KB） |
 
 - 2026-12-03 取得（`npm pack leaflet@1.9.4 leaflet.markercluster@1.5.3`）。ソースマップ（*.map）は入れていない
   （開発者ツールを開いたときだけ「.map が無い」と出るが、動きには関係ない）。
@@ -31,3 +32,12 @@
   どちらを使うかは index.html の先頭の小さな script が決める（Windows の Chrome・Edge・Firefox だけヒントつき）。
   入れる字は、今まで Google Fonts で出ていた 7,795字（1.060 で増えた ✔ ✕ ⌂ Ⅰ などは入れない＝今までどおり端末のフォントで出る）。
   ファイル名の最後は中身の指紋（sha256 の先頭10文字）。作り直すと名前が変わる。作り方の台本：`C:\EqualLove-ai-lab\v439\fonts\tools\build_fonts.py`（作り直したら `patch_sw.py` で sw.js の一覧も直す）。
+
+## Mediabunny について（2026-12-14 v446 追加）
+- 「動画を作る」（試験中）の作り方の1つ（js/photoStudioMovieExportMb.js が押したときだけ読み込む）。もう1つは mp4-muxer（js/photoStudioMovieExport.js）。
+  どちらを使うかは、端末で短い試しの書き出しをして決める（js/movieCapability.js）。
+- ライセンス MPL-2.0 の決まり（3.2 Executable Form の配布）：元のソースの入手先を知らせる → 上の表とアプリの `THIRD_PARTY_NOTICES.txt`（動画を作る画面の「この端末で確かめた結果」からも開ける）。
+  LICENSE（全文）は消さない。中身を改変したら、改変したソースも同じように公開する必要がある（今は改変なし）。
+- 作り直し方：npm の mediabunny@1.66.5 で、入口のファイルに
+  `export { Output, Mp4OutputFormat, BufferTarget, StreamTarget, CanvasSource, AudioBufferSource, Input, BlobSource, MP4, QTFF, CanvasSink, AudioBufferSink } from "mediabunny";`
+  と書き、esbuild 0.28.2（--bundle --minify --format=esm）でまとめ、先頭に版・MPL-2.0・入手先の一行を付ける（2026-12-07 v443 movie で作成）。

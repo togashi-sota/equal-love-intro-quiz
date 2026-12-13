@@ -1,0 +1,39 @@
+﻿＝LOVE イントロクイズで使っている、ほかの人が作った部品（ライセンスと元のソースの入手先）
+======================================================================
+
+どの部品も、アプリと一緒に配っています（CDN から読みません）。ライセンスの全文は、それぞれのフォルダに置いています。
+くわしい取り出し方は vendor/README.md にあります。
+
+1. Mediabunny 1.66.5（「動画を作る」〈試験中〉で使う。押したときだけ読み込む）
+   - ライセンス：Mozilla Public License 2.0（MPL-2.0）。全文：vendor/mediabunny-1.66.5/LICENSE
+   - 対象のファイル：vendor/mediabunny-1.66.5/mediabunny-lab.min.mjs（このファイルだけが MPL-2.0 の対象です）
+   - 中身は改変していません。npm の mediabunny 1.66.5 から、アプリで使う所
+     （Output・Mp4OutputFormat・BufferTarget・StreamTarget・CanvasSource・AudioBufferSource・Input・BlobSource・MP4・QTFF・CanvasSink・AudioBufferSink）
+     だけを esbuild 0.28.2 で1つのファイルにまとめ、短くした（minify）ものです。
+   - 元のソースコード（Source Code Form）の入手先（どなたでも無料で入手できます）：
+       https://github.com/Vanilagy/mediabunny （タグ v1.66.5）
+       https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.5.tgz
+       （integrity sha512-g2H+TdA0cKszM4ZKae9JszxWKLUpmte1Je/F9TY5Et0uO9a6k82V7HGrI3X9RT6ILFOK3Vi2nB9SjifWn5yyPw==）
+   - アプリのほかのファイル（js/ など）は Mediabunny を呼び出すだけで、Mediabunny のコードを含みません（MPL-2.0 の「Larger Work」）。
+
+2. mp4-muxer 5.2.2（「動画を作る」〈試験中〉の、もう1つの作り方）
+   - ライセンス：MIT（Copyright (c) 2023 Vanilagy）。全文：vendor/mp4-muxer-5.2.2/LICENSE
+   - 対象のファイル：vendor/mp4-muxer-5.2.2/mp4-muxer.mjs（改変なし）
+   - 入手先：https://registry.npmjs.org/mp4-muxer/-/mp4-muxer-5.2.2.tgz
+
+3. Leaflet 1.9.4（聖地巡礼の地図）
+   - ライセンス：BSD-2-Clause。全文：vendor/leaflet-1.9.4/LICENSE
+   - 対象のファイル：vendor/leaflet-1.9.4/（改変なし）
+   - 入手先：https://registry.npmjs.org/leaflet/-/leaflet-1.9.4.tgz
+
+4. Leaflet.markercluster 1.5.3（聖地巡礼の地図）
+   - ライセンス：MIT。全文：vendor/leaflet.markercluster-1.5.3/MIT-LICENCE.txt
+   - 対象のファイル：vendor/leaflet.markercluster-1.5.3/（改変なし）
+   - 入手先：https://registry.npmjs.org/leaflet.markercluster/-/leaflet.markercluster-1.5.3.tgz
+
+5. M PLUS Rounded 1c（アプリの字体）
+   - Copyright 2016 The Rounded M+ Project Authors。ライセンス：SIL Open Font License 1.1。全文：assets/fonts/OFL.txt
+   - 字の形は変えず、字を分けて WOFF2 にしています（vendor/README.md の「フォント」）。
+   - 入手先：https://github.com/google/fonts/tree/main/ofl/mplusrounded1c
+
+地図の画像は OpenStreetMap（© OpenStreetMap contributors）。地図の右下にいつも出しています。
