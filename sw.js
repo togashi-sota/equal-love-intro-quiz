@@ -537,6 +537,7 @@ const APP_SHELL_FILES = [
   "./js/qaMemberMetric.js",
   "./js/qaQuestionStruct.js",
   "./js/qaAnswerDisplay.js",
+  "./js/qaV447Verify.js",
   "./js/qaAppGuide.js",
   "./js/qaSeichiGuide.js",
   "./js/qaDeviceContext.js",
