@@ -131,11 +131,13 @@ async function runRemoteFlowTests() {
     assertEqual([ui.voice.button.getAttribute("aria-label"), ui.voice.button.classList.contains("is-listening"), Boolean(ui.host.querySelector(".qa-voice-stop"))], ["マイクを止める", true, true], "マイク入力：聞いている間は、ボタンが停止の形（読み上げは「マイクを止める」）・止めるボタン");
     assertEqual(ui.host.textContent.includes("ブラウザの音声認識で文字にします"), true, "マイク入力：聞いている間も、声をどこで文字にしているかを書く（ブラウザの音声認識）");
     recognition.onresult(interimEvent("内緒話って"));
-    assertEqual([ui.host.textContent.includes("内緒話って"), ui.input.value], [true, ""], "マイク入力：途中の文は案内に出すだけ（入力欄はまだ変えない）");
+    // 【v447 ui】途中の文は、同じ入力欄に薄い色で入れる（別の欄・案内には出さない。本人の指示 12/14 §6）
+    assertEqual([ui.input.value, ui.input.classList.contains("is-interim")], ["内緒話って", true], "マイク入力：途中の文は同じ入力欄に（薄い色の印つきで）入る");
     recognition.onresult(finalEvent("内緒話っていつ出た"));
     recognition.onend();
     assertEqual([ui.input.value, ui.submits(), ui.voice.getState().listening], ["内緒話っていつ出た", 0, false], "マイク入力：認識した文は入力欄に入るだけで、自動で質問しない（文も書き換えない）");
-    assertEqual(ui.host.textContent.includes("自動では質問しません"), true, "マイク入力：入れたあと「確かめて［質問する］を押す」と案内");
+    // 【v447 ui】毎回の説明はやめた（自動では質問しないことは、初めての説明に書いてある：上の「説明に〜」のテスト）
+    assertEqual([ui.host.textContent.includes("自動では質問しません"), ui.input.classList.contains("is-interim")], [false, false], "マイク入力：入れたあとに毎回の説明は出さない・確定した文は普通の文");
 
     // 2回目からは説明なしで始まる
     ui.voice.button.click();
@@ -162,12 +164,13 @@ async function runRemoteFlowTests() {
 
     // 前に書いてあった文は［元に戻す］で戻せる
     ui.input.value = "前に書いた文";
+    ui.input.setSelectionRange(0, ui.input.value.length); // 【v447 ui】選んだ文は置きかえる（カーソルだけのときは、その位置に入れる：qaV447Ui.test.js）
     ui.voice.button.click();
     await tick();
     fake.instances[4].onstart();
     fake.instances[4].onresult(finalEvent("新しい文"));
     fake.instances[4].onend();
-    assertEqual(ui.input.value, "新しい文", "マイク入力：認識した文を入力欄に入れる");
+    assertEqual(ui.input.value, "新しい文", "マイク入力：認識した文を入力欄に入れる（選んでいた文は置きかえる）");
     ui.host.querySelector(".qa-voice-undo").click();
     assertEqual(ui.input.value, "前に書いた文", "マイク入力：［元に戻す］で前の文に戻せる");
 

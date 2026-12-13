@@ -17,6 +17,10 @@ import { readQaDeviceContext } from "./qaDeviceContext.js";
 // 【2026-12-08 v444】答えのあとの関連する質問（答えられることを確かめたものだけ）
 import { nextQuestionsFor, verifyNextQuestions } from "./qaNextQuestions.js";
 import { MEMBERS } from "./data/members.js";
+// 【v447 ui】答えの「形」（answer.display：1つ・順位・表・一覧・手順）を描く部品。display が無い答えは今までどおり文で描く
+import { renderQaDisplay, normalizeQaDisplay } from "./qaDisplayView.js";
+// 【v447 ui】入力欄の決まり（高さ・送信の判定）
+import { createQaComposerGuard, qaInputMaxHeight } from "./qaComposer.js";
 
 export const QA_TITLE = "質問AI";
 // 【2026-12-03】マイク入力を足したので、「外に送らない」のが何か（答えを作ること・質問の文）と、声の扱いは別に説明することを書く
@@ -44,7 +48,11 @@ let callbacks = {};
 let built = false;
 let voice = null; // マイク入力（js/qaVoiceInput.js）
 const parts = {};
-const state = { question: "", answer: null, category: QA_SUGGESTION_CATEGORIES[0].id, conversation: createQaConversation(), pendingNext: null, nextPromise: Promise.resolve(), personal: [] };
+const state = { question: "", answer: null, category: QA_SUGGESTION_CATEGORIES[0].id, conversation: createQaConversation(), pendingNext: null, nextPromise: Promise.resolve(), personal: [], busy: false, lastSent: { text: "", at: 0 } };
+const QA_PLACEHOLDER_SHORT = "例：みりにゃ何歳？";
+const QA_PLACEHOLDER_LONG = "例：呪って呪っては何枚目のシングル？";
+// 【v447 ui】同じ文を続けて送ったとき（連打）に無視する時間
+export const QA_SAME_QUESTION_IGNORE_MS = 1200;
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -125,17 +133,32 @@ function renderAnswer() {
   const card = el("article", `qa-card is-${answer.status}`);
   card.setAttribute("aria-live", "polite");
   const head = el("div", "qa-card-head");
+  // 【v447 ui】質問は全文を出す（省略しない・長ければ折り返す）。入力欄は送ったあと空になるので、ここが質問の控え
   head.append(el("span", `qa-badge is-${answer.status}`, REASON_LABELS[answer.reason] ?? STATUS_LABELS[answer.status] ?? ""), el("span", "qa-card-question", `Q. ${answer.question}`));
+  // 答えが出なかったとき（読み取れない・候補・確認できない）は、質問を入力欄に戻して直せる
+  if (answer.status !== QA_STATUS.ANSWER && answer.question) {
+    const edit = el("button", "qa-edit-question", "質問を直す");
+    edit.type = "button";
+    edit.addEventListener("click", () => editQuestion(answer.question));
+    head.appendChild(edit);
+  }
   card.appendChild(head);
   // 【R14】前の質問の続きとして答えたときは、そう書く（取り違えに気づけるように。たたまない）
   if (answer.contextNote) card.appendChild(el("p", "qa-context-note", answer.contextNote));
   // 【まず答え】最初の1〜2文（短い質問には結論だけ）。注意に当たる文は、たたまずにすぐ下へ
   const lead = el("div", "qa-lead");
-  lead.appendChild(leadParagraph(view));
+  // 【v447 ui】答えの形（display）。1つの答え（single）は名前と値を大きく先に、順位・表・一覧・手順は最初の文のすぐ下に
+  const displayInfo = normalizeQaDisplay(answer.display);
+  const displayNode = displayInfo ? renderQaDisplay(displayInfo, { onOpenTarget: (target) => callbacks.onOpenTarget?.(target), toTarget: displayHrefToTarget }) : null;
+  if (displayNode && displayInfo.type === "single") lead.appendChild(displayNode);
+  const leadText = leadParagraph(view);
+  if (displayNode) leadText.classList.add("is-with-display");
+  lead.appendChild(leadText);
   if (view.sub.length) lead.appendChild(el("p", "qa-card-sub", view.sub.join("")));
   // 【v441】この端末の推しメン・行った記録を使って答えたときは、そう書く（たたまない・小さく）
   if (view.deviceNote) lead.appendChild(el("p", "qa-device-note", view.deviceNote));
   card.appendChild(lead);
+  if (displayNode && displayInfo.type !== "single") card.appendChild(displayNode);
   // 【v441 次に押すボタン】アプリ内の案内のボタンは、まず答えのすぐ下に置く（1つ目を目立たせる）
   const actionTargets = (answer.actions ?? []).map((action) => ({ action, target: qaActionToTarget(action) })).filter((entry) => entry.target).slice(0, QA_MAX_ACTIONS);
   if (actionTargets.length) {
@@ -149,7 +172,8 @@ function renderAnswer() {
     });
     card.appendChild(row);
   }
-  if (view.rows.length) {
+  // 【v447 ui】display がある答えは、一覧の行（details の文）を表・順位の一覧に置きかえる（文は読み上げ・コピー用に答えの中に残る）
+  if (view.rows.length && !displayNode) {
     // 【R14】長い一覧は、最初の数行だけ出して残りはたたむ（要点を先に）
     const isSetlist = view.rows.some((row) => row.heading);
     if (view.visibleRows > 0) card.appendChild(detailRows(view.rows.slice(0, view.visibleRows), isSetlist));
@@ -411,30 +435,150 @@ function renderTopic() {
   parts.topicName.textContent = subject ? subject.name : "";
 }
 
+// 【v447 ui】送る：二重に送らない（答えを作っている間は止める・同じ文の連打は無視）→ 入力欄を空にしてキーボードを閉じる →
+//   答えを出したら、答えの頭（札・質問・最初の文）が見える位置へ（見えていれば動かさない＝画面を大きく飛ばさない）
 async function ask(question) {
-  const text = String(question ?? "").trim();
-  state.question = text;
-  parts.input.value = text;
+  const text = String(question ?? "").replace(/[\r\n]+/g, " ").trim();
   if (!text) {
-    state.answer = null;
-    renderAnswer();
+    // 空のまま送った：答えは消さず、入力欄に戻るだけ
     parts.input.focus();
     return;
   }
+  if (state.busy) return;
+  const now = Date.now();
+  if (state.lastSent.text === text && now - state.lastSent.at < QA_SAME_QUESTION_IGNORE_MS) return;
+  state.lastSent = { text, at: now };
+  state.busy = true;
+  state.question = text;
+  setInputValue("");
+  // キーボードを閉じる（入力欄から外す）。答えを読む邪魔をしない
+  if (document.activeElement === parts.input) parts.input.blur();
   parts.submit.disabled = true;
+  parts.form?.setAttribute("aria-busy", "true");
   try {
-    await prepareQaSearch();
-  } catch (error) {
-    // 全体検索を読み込めなくても、型に当たる質問には答えられる（候補だけが出なくなる）
+    try {
+      await prepareQaSearch();
+    } catch (error) {
+      // 全体検索を読み込めなくても、型に当たる質問には答えられる（候補だけが出なくなる）
+    }
+    // 【2026-11-24追加】予定の質問のときだけ、カレンダーのデータを読み終えるまで待つ
+    await prepareCalendarForQuestion(text, { conversation: state.conversation });
+    // 【v441】この端末の推しメン・聖地の行きたい・行った記録（id だけ）を、答えを作るときだけ読む（外へ送らない・保存しない：js/qaDeviceContext.js）
+    state.answer = answerQuestion(text, { conversation: state.conversation, device: readQaDeviceContext() });
+  } finally {
+    state.busy = false;
+    parts.submit.disabled = false;
+    parts.form?.removeAttribute("aria-busy");
   }
-  // 【2026-11-24追加】予定の質問のときだけ、カレンダーのデータを読み終えるまで待つ
-  await prepareCalendarForQuestion(text, { conversation: state.conversation });
-  // 【v441】この端末の推しメン・聖地の行きたい・行った記録（id だけ）を、答えを作るときだけ読む（外へ送らない・保存しない：js/qaDeviceContext.js）
-  state.answer = answerQuestion(text, { conversation: state.conversation, device: readQaDeviceContext() });
-  parts.submit.disabled = false;
   renderAnswer();
-  parts.answer.scrollIntoView?.({ block: "nearest" });
+  revealAnswerHead();
   document.getElementById("qa-answer-text")?.focus({ preventScroll: true });
+}
+
+// 【v447 ui】答えの頭が見えるようにする。最初の文の終わりまで見えていれば動かさない。
+// キーボードが閉じると見える高さが変わる（iPhone）ので、見える高さ（visualViewport）が変わったときに1回だけ確かめ直す
+function revealAnswerHead() {
+  const card = parts.answer?.querySelector(".qa-card");
+  if (!card) return;
+  const check = () => {
+    const viewport = window.visualViewport;
+    const height = viewport ? viewport.height : window.innerHeight;
+    const top = card.getBoundingClientRect().top - (viewport ? viewport.offsetTop : 0);
+    const leadNode = card.querySelector("#qa-answer-text") ?? card;
+    const leadBottom = leadNode.getBoundingClientRect().bottom - (viewport ? viewport.offsetTop : 0);
+    const margin = qaTopMargin();
+    if (top >= margin - 4 && leadBottom <= height - 8) return; // もう見えている
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    window.scrollTo({ top: Math.max(0, window.scrollY + top - margin), behavior: reduce ? "auto" : "smooth" });
+  };
+  const viewport = window.visualViewport;
+  requestAnimationFrame(check);
+  if (viewport) {
+    let done = false;
+    const onResize = () => {
+      if (done) return;
+      done = true;
+      viewport.removeEventListener("resize", onResize);
+      requestAnimationFrame(check);
+    };
+    viewport.addEventListener("resize", onResize);
+    setTimeout(() => {
+      done = true;
+      viewport.removeEventListener("resize", onResize);
+    }, 900);
+  }
+}
+
+// 【v447 ui】入力欄の枠（文と［マイク］［質問する］）が、見える範囲（キーボードの上）に入るように少しだけ動かす。
+// 入っていれば動かさない。枠が見える高さより高いときは、枠の下（ボタン）を優先する
+function keepComposerVisible() {
+  const composer = parts.form?.querySelector(".qa-composer");
+  if (!composer || document.body.dataset.screen !== "qa") return;
+  const viewport = window.visualViewport;
+  const top = viewport ? viewport.offsetTop : 0;
+  const height = viewport ? viewport.height : window.innerHeight;
+  const rect = composer.getBoundingClientRect();
+  const margin = 8;
+  let delta = 0;
+  if (rect.bottom > top + height - margin) delta = rect.bottom - (top + height - margin);
+  else if (rect.top < top + margin) delta = rect.top - (top + margin);
+  if (Math.abs(delta) < 2) return;
+  window.scrollBy({ top: delta, behavior: "auto" });
+}
+
+// 上に浮かぶ［戻る］（js/floatingBack.js）と安全域の分だけ、答えの頭を下げる
+function qaTopMargin() {
+  const floating = document.getElementById("floating-back-button");
+  const rect = floating && !floating.hidden ? floating.getBoundingClientRect() : null;
+  return Math.max(12, rect && rect.bottom > 0 ? Math.round(rect.bottom) + 8 : 12);
+}
+
+// 【v447 ui】答えの「質問を直す」：質問を入力欄に戻して、そこへ
+function editQuestion(question) {
+  setInputValue(question);
+  parts.form?.scrollIntoView?.({ block: "nearest" });
+  parts.input.focus({ preventScroll: true });
+  try {
+    parts.input.setSelectionRange(question.length, question.length);
+  } catch (error) {
+    // 何もしない
+  }
+}
+
+// 入力欄の文を変える（高さも合わせる）
+function setInputValue(text) {
+  parts.input.value = text;
+  autosizeInput();
+}
+
+// 【v447 ui】入力欄の高さ：短いときは1行、長くなると自動で高く。最大 QA_INPUT_MAX_LINES 行（見える高さが低いとき＝キーボードが出ているときはもっと低く）。
+// それを超えたら欄の中でスクロール
+function autosizeInput() {
+  const input = parts.input;
+  if (!input) return;
+  const style = window.getComputedStyle(input);
+  const lineHeight = parseFloat(style.lineHeight) || 24;
+  const padding = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+  const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const max = qaInputMaxHeight({ lineHeight, padding, viewportHeight });
+  input.style.height = "auto";
+  // 空のときの例（placeholder）が2行に折れる幅なら、短い例にする（空の欄はいつも1行）
+  if (!input.value && input.placeholder !== QA_PLACEHOLDER_SHORT && input.clientWidth > 0 && input.scrollHeight > lineHeight * 1.5 + padding) {
+    input.placeholder = QA_PLACEHOLDER_SHORT;
+  }
+  const needed = input.scrollHeight;
+  const height = Math.min(needed, max);
+  input.style.height = `${Math.ceil(height)}px`;
+  input.style.overflowY = needed > max + 1 ? "auto" : "hidden";
+  input.dataset.lines = String(Math.max(1, Math.round((height - padding) / lineHeight)));
+}
+
+// 答えの手順・一覧の行の開く先（href）をアプリの開く先にする：{ screen, params }＝案内（js/qaActions.js）と同じ形／{ kind, … }＝そのまま
+function displayHrefToTarget(href) {
+  if (!href || typeof href !== "object") return null;
+  if (typeof href.screen === "string") return qaActionToTarget({ type: "open", screen: href.screen, params: href.params ?? {}, label: href.label ?? "" });
+  if (typeof href.kind === "string") return href;
+  return null;
 }
 
 function renderSuggestions() {
@@ -499,38 +643,61 @@ function buildDisclaimer() {
 function build() {
   container.replaceChildren();
   container.appendChild(buildDisclaimer());
+  // 【v447 ui】入力欄：複数行の textarea（短いときは1行・長くなると自動で高く・最大 6 行で欄の中でスクロール）。
+  //   その下の行の右に［マイク］［質問する］（文が長くなっても、ボタンの位置は欄の右下で変わらない。ChatGPT のスマホの入力欄と同じ並び）。
+  //   幅が広い画面（600px 以上）は、ボタンを欄の右に並べて1行にする（css/qa.css）
   const form = el("form", "qa-form");
   form.setAttribute("role", "search");
   form.noValidate = true;
-  const input = el("input", "qa-input");
-  input.type = "text";
+  const composer = el("div", "qa-composer");
+  const input = el("textarea", "qa-input");
   input.id = "qa-input";
+  input.rows = 1;
   input.enterKeyHint = "send";
   input.autocomplete = "off";
-  // 【2026-12-03】マイクのボタンが入った分、入力欄が狭いので、幅に合わせて例を短くする（途中で切れて見えないように）
-  input.placeholder = window.innerWidth < 360 ? "質問をどうぞ" : window.innerWidth < 480 ? "例：みりにゃ何歳？" : "例：呪って呪っては何枚目のシングル？";
+  input.setAttribute("autocapitalize", "off");
+  input.spellcheck = false;
+  // 入力欄が幅いっぱいになったので、例は少し長くてもよい（320px でも1行に入る長さ）
+  input.placeholder = window.innerWidth < 360 ? QA_PLACEHOLDER_SHORT : QA_PLACEHOLDER_LONG;
   input.setAttribute("aria-label", "質問を入れる");
   input.maxLength = 120;
+  const bar = el("div", "qa-composer-bar");
   const submit = el("button", "qa-submit", "質問する");
   submit.type = "submit";
-  form.append(input, submit);
+  bar.appendChild(submit);
+  composer.append(input, bar);
+  form.appendChild(composer);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     ask(input.value);
   });
-  // 日本語入力の変換を確定する Enter では送らない
-  input.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && (event.isComposing || event.keyCode === 229)) event.stopPropagation();
+  // 【v447 ui】Enter で送る。日本語の変換中（isComposing・keyCode 229・変換を確定した直後）の Enter では送らない。改行は入れない
+  const guard = createQaComposerGuard({ input, onSubmit: () => (typeof form.requestSubmit === "function" ? form.requestSubmit(submit) : form.dispatchEvent(new Event("submit", { cancelable: true }))) });
+  input.addEventListener("input", () => {
+    guard.stripNewlines();
+    autosizeInput();
   });
   container.appendChild(form);
+  parts.form = form;
   parts.input = input;
   parts.submit = submit;
-  // 【2026-12-03】マイク入力：質問欄の右のマイクのボタン。説明・聞いている間の表示・案内は、質問欄のすぐ下
+  // 見える高さが変わったら（キーボードの出し入れ・回転）、入力欄の最大の高さを合わせ直し、入力中なら［質問する］まで見える位置に
+  window.visualViewport?.addEventListener("resize", () => {
+    autosizeInput();
+    if (document.activeElement === input) keepComposerVisible();
+  });
+  // 入力欄を押したとき・文が増えて高くなったとき：キーボードの上に［質問する］まで見えるように（隠れていなければ動かさない）
+  input.addEventListener("focus", () => setTimeout(keepComposerVisible, 350));
+  input.addEventListener("input", () => {
+    if (document.activeElement === input) keepComposerVisible();
+  });
+  window.addEventListener("orientationchange", autosizeInput);
+  // 【2026-12-03】マイク入力：入力欄の右下のマイクのボタン。説明・聞いている間の表示・案内は、質問欄のすぐ下
   const voiceHost = el("div", "qa-voice");
   container.appendChild(voiceHost);
   parts.voiceSettings = el("div", "qa-voice-settings-host");
   voice?.destroy();
-  voice = attachQaVoiceInput({ form, input, submitButton: submit, host: voiceHost, settingsHost: parts.voiceSettings });
+  voice = attachQaVoiceInput({ form, input, submitButton: submit, host: voiceHost, settingsHost: parts.voiceSettings, onTextChange: autosizeInput });
   // 【R14】今の話題（例：「いまの話題：野口衣織」［話題をリセット］）
   // 【2026-12-03】話題の札（「いまの話題」）・名前・説明を分けて、何を引き継いでいるかを分かりやすく
   parts.topic = el("div", "qa-topic");
@@ -579,8 +746,11 @@ function build() {
   suggest.appendChild(parts.suggestNote);
   container.appendChild(suggest);
 
-  const limits = el("section", "qa-limits");
-  limits.appendChild(el("h3", "qa-section-title", "できること・できないこと"));
+  // 【v447 ui】「できること・できないこと」は閉じた欄にする（初めての画面で、例と入力欄を先に見せる。押すと全文）
+  const limits = el("details", "qa-limits");
+  const limitsSummary = el("summary", "qa-limits-summary");
+  limitsSummary.appendChild(el("h3", "qa-section-title", "できること・できないこと"));
+  limits.appendChild(limitsSummary);
   const list = el("ul");
   [
     "曲・メンバー・CD と特典映像・テレビ・CM・ライブ・予定（＝LOVEカレンダー）・YouTube 出演・アプリの機能について、アプリに登録された情報から答えます。",
@@ -636,6 +806,8 @@ export function openQaScreen(options = {}) {
   prepareCalendarForQuestion("今週の予定は？", { conversation: null }).then(refreshPersonalSuggestions).catch(() => {});
   if (typeof options.question === "string") ask(options.question);
   else renderAnswer();
+  // 画面が見えてから、入力欄の高さを合わせる（作った直後は幅が決まっていないことがある）
+  requestAnimationFrame(autosizeInput);
 }
 
 // elements: { container }。options.onOpenTarget(target)：答えのボタンで、アプリの中のページを開く（main.js）
@@ -649,15 +821,34 @@ export function focusQaInput() {
 }
 
 // テスト用
+export function getQaScreenParts() {
+  return { form: parts.form ?? null, input: parts.input ?? null, submit: parts.submit ?? null, answer: parts.answer ?? null };
+}
+// 答えを画面に描くだけ（エンジンを通さない。display の描き方のテスト用）
+export function renderQaAnswerForTest(answer) {
+  state.answer = answer;
+  renderAnswer();
+}
+export async function waitQaIdleForTest() {
+  for (let i = 0; state.busy && i < 1000; i++) await new Promise((resolve) => setTimeout(resolve, 10));
+}
+export function isQaBusyForTest() {
+  return state.busy;
+}
 export function getQaScreenState() {
   return { question: state.question, status: state.answer?.status ?? null, category: state.category, subject: state.conversation.subject?.name ?? null };
 }
 export async function askQaForTest(question) {
+  // テストは前の質問（例を押したなど）が答え終わるのを待ってから聞く。同じ質問を続けて聞くこともある（連打の無視はしない）
+  await waitQaIdleForTest();
+  state.lastSent = { text: "", at: 0 };
   await ask(question);
   await state.nextPromise;
 }
 // 会話の例を押したのと同じ（最初の質問で答え、続けて聞く質問を関連する質問の先頭に出す）
 export async function askQaDialogForTest(dialog) {
+  await waitQaIdleForTest();
+  state.lastSent = { text: "", at: 0 };
   state.pendingNext = dialog.then;
   await ask(dialog.q);
   await state.nextPromise;
@@ -671,5 +862,7 @@ export function resetQaScreenForTest() {
   state.category = QA_SUGGESTION_CATEGORIES[0].id;
   state.pendingNext = null;
   state.personal = [];
+  state.busy = false;
+  state.lastSent = { text: "", at: 0 };
   built = false;
 }

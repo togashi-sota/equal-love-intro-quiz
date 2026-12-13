@@ -117,27 +117,82 @@
   background: none;
 }
 
+/* 【v447 ui】入力欄：枠の中に、複数行の入力欄（上）と［マイク］［質問する］の行（下の右）。ChatGPT のスマホの入力欄と同じ並び。
+   入力欄は短いときは1行・長くなると自動で高く（js/qaScreen.js の autosizeInput。最大6行、キーボードが出ているときは見える高さの3割まで）。
+   ボタンは文が長くなっても枠の右下のまま（指の届く位置が変わらない）。幅 600px 以上は1行に並べる */
 .qa-form {
+  display: block;
+  min-width: 0;
+}
+
+.qa-composer {
   display: flex;
-  gap: 6px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 6px 6px 12px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(95, 61, 196, 0.35);
+  background: #fff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.qa-composer:focus-within {
+  border-color: #5f3dc4;
+  box-shadow: 0 0 0 3px rgba(95, 61, 196, 0.16);
+}
+
+.qa-form.is-voice-listening .qa-composer,
+.qa-composer:has(.qa-input.is-interim) {
+  border-color: #e03131;
+  box-shadow: 0 0 0 3px rgba(224, 49, 49, 0.14);
 }
 
 .qa-input {
-  flex: 1 1 auto;
+  display: block;
+  width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1.5px solid rgba(95, 61, 196, 0.35);
-  background: #fff;
+  margin: 0;
+  padding: 8px 4px 6px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #212529;
   font: inherit;
   font-size: 16px; /* iPhone で入力時に拡大しないように */
+  line-height: 1.5;
+  resize: none;
+  overflow-y: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.qa-input::placeholder {
+  color: #868e96;
+}
+
+/* 声の認識の途中の文：薄い色＋点線の下線（確定したら普通の文に戻る） */
+.qa-input.is-interim {
+  color: #7c6fb0;
+  text-decoration: underline dotted rgba(95, 61, 196, 0.6);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+.qa-composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .qa-submit {
   flex: 0 0 auto;
   min-height: 44px;
-  padding: 6px 14px;
+  padding: 6px 16px;
   border-radius: 12px;
   border: 0;
   background: #5f3dc4;
@@ -150,6 +205,18 @@
 
 .qa-submit:disabled {
   opacity: 0.6;
+}
+
+@media (min-width: 600px) {
+  .qa-composer {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .qa-input {
+    flex: 1 1 auto;
+    padding-bottom: 8px;
+  }
 }
 
 .qa-answer[hidden] {
@@ -207,10 +274,27 @@
 .qa-badge.is-refuse { background: #c2410c; }
 
 .qa-card-question {
+  flex: 1 1 10em;
   min-width: 0;
-  font-size: 0.74rem;
-  color: #6c757d;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: #495057;
   overflow-wrap: anywhere;
+}
+
+/* 【v447 ui】答えが出なかったときの［質問を直す］（質問を入力欄に戻す） */
+.qa-edit-question {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(95, 61, 196, 0.3);
+  background: #fff;
+  color: #3b2a8f;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .qa-card-text {
@@ -1037,12 +1121,6 @@
   color: #495057;
 }
 
-/* 狭い幅：マイクのボタンが入る分、［質問する］の左右の余白を少し詰める */
-@media (max-width: 359px) {
-  .qa-submit {
-    padding: 6px 10px;
-  }
-}
 
 /* 【2026-12-05 v438 軽さ】質問AI を押したときに読み込む間の表示と、読み込めなかったときの［もう一度読み込む］（js/qaEntry.js） */
 .qa-loading,
@@ -1169,4 +1247,355 @@
   font-size: 0.78rem;
   font-weight: 700;
   color: #6c5fa8;
+}
+
+/* ---- 【v447 ui】マイクのお知らせの［くわしく］ ---- */
+.qa-voice-error-more {
+  flex: 0 0 auto;
+  font-size: 0.74rem;
+}
+.qa-voice-error-more[open] {
+  flex-basis: 100%;
+}
+.qa-voice-error-more summary {
+  display: inline-block;
+  min-height: 32px;
+  line-height: 32px;
+  color: #6a55c9;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.qa-voice-error-detail {
+  display: block;
+  margin-top: 2px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+/* ---- 【v447 ui】「できること・できないこと」は閉じた欄（押すと全文） ---- */
+.qa-limits-summary {
+  position: relative;
+  display: block;
+  list-style: none;
+  min-height: 36px;
+  padding: 6px 28px 0 0;
+  cursor: pointer;
+}
+.qa-limits-summary::-webkit-details-marker {
+  display: none;
+}
+.qa-limits-summary .qa-section-title {
+  margin: 0;
+}
+.qa-limits-summary::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid #3b2a8f;
+  border-bottom: 2px solid #3b2a8f;
+  transform: translateY(-70%) rotate(45deg);
+}
+.qa-limits[open] > .qa-limits-summary::after {
+  transform: translateY(-25%) rotate(-135deg);
+}
+.qa-limits[open] > .qa-limits-summary {
+  margin-bottom: 6px;
+}
+.qa-limits-summary:focus-visible {
+  outline: 2px solid #5f3dc4;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* ---- 【v447 ui】答えの形（js/qaDisplayView.js）。横スクロールしない・文字は小さくしすぎない ---- */
+.qa-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.qa-card-text.is-with-display {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.qa-display {
+  min-width: 0;
+}
+
+.qa-display-title {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #5c4fa0;
+}
+
+.qa-display-note {
+  margin: 6px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: #6c757d;
+}
+
+.qa-display-row-note {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: #6c757d;
+  overflow-wrap: anywhere;
+}
+
+.qa-display-name {
+  font-weight: 700;
+  color: #212529;
+  overflow-wrap: anywhere;
+}
+
+button.qa-display-name,
+button.qa-display-single-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.qa-display-name.is-link,
+.qa-display-single-name.is-link {
+  color: #3b2a8f;
+  text-decoration: underline;
+  text-decoration-color: rgba(95, 61, 196, 0.35);
+  text-underline-offset: 3px;
+}
+
+/* 1つの答え：名前と値を大きく */
+.qa-display-single {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f6f3ff;
+}
+.qa-display-single-main {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+.qa-display-single-name {
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #2b2160;
+  overflow-wrap: anywhere;
+}
+.qa-display-single-value {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #5f3dc4;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 順位：順位・名前・値（右にそろえる）。同じ順位は「タイ」 */
+.qa-display-ranking-head {
+  margin: 0 0 2px;
+  padding-right: 2px;
+  text-align: right;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #868e96;
+}
+.qa-display-ranking {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgba(95, 61, 196, 0.12);
+}
+.qa-display-rank-row {
+  display: grid;
+  grid-template-columns: 2.9em minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 40px;
+  padding: 5px 2px;
+  border-bottom: 1px solid rgba(95, 61, 196, 0.12);
+  font-size: 0.92rem;
+}
+.qa-display-rank {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-weight: 800;
+  color: #5f3dc4;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.qa-display-rank-row.is-top .qa-display-rank {
+  color: #c2255c;
+}
+.qa-display-tie {
+  margin-top: 1px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #fff0f6;
+  color: #a61e4d;
+  font-size: 0.64rem;
+  font-weight: 800;
+}
+.qa-display-rank-body {
+  min-width: 0;
+}
+.qa-display-value {
+  justify-self: end;
+  font-weight: 800;
+  color: #212529;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.qa-display-bar {
+  display: block;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: rgba(95, 61, 196, 0.1);
+  overflow: hidden;
+}
+.qa-display-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #8c74e6;
+}
+
+/* 表：名前＋値2列まで。横スクロールしない（名前は折り返す） */
+.qa-display-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.88rem;
+}
+.qa-display-table th,
+.qa-display-table td {
+  padding: 6px 4px;
+  border-bottom: 1px solid rgba(95, 61, 196, 0.12);
+  text-align: left;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.qa-display-table thead th {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #868e96;
+}
+.qa-display-table .is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.qa-display-table td.is-num {
+  font-weight: 800;
+}
+.qa-display-table.cols-2 .is-num,
+.qa-display-table.cols-3 .is-num {
+  width: 6em;
+}
+/* 登録の無い値（「登録なし」）は小さく・薄く（推測した値と見間違えない） */
+.qa-display-table td.is-missing,
+.qa-display-value.is-missing {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #868e96;
+}
+.qa-display-td-name {
+  font-weight: 400;
+}
+
+/* 一覧 */
+.qa-display-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qa-display-list-row {
+  padding: 6px 2px;
+  border-bottom: 1px solid rgba(95, 61, 196, 0.12);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.qa-display-list-values {
+  margin-left: 8px;
+  color: #495057;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 手順：番号つき＋［開く →］ */
+.qa-display-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: qa-step;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.qa-display-step {
+  counter-increment: qa-step;
+  display: grid;
+  grid-template-columns: 1.8em minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  padding: 6px 8px 6px 6px;
+  border-radius: 10px;
+  background: #f8f7ff;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.qa-display-step::before {
+  content: counter(qa-step);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  background: #5f3dc4;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.qa-display-step-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.qa-display-step-open {
+  min-height: 36px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(95, 61, 196, 0.35);
+  background: #fff;
+  color: #3b2a8f;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.qa-display-more {
+  margin-top: 6px;
 }
