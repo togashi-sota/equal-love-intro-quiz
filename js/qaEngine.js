@@ -107,6 +107,7 @@ import { answerWithParaphraseRetry } from "./qaParaphrase.js";
 import { answerWithContextCarry } from "./qaContextCarry.js";
 import { answerAppGuideEntry, readAppGuideFollowUp } from "./qaAppGuide.js";
 import { answerRecordSearch } from "./qaRecordSearch.js";
+import { verifyAskedAttribute } from "./qaV447Verify.js";
 import { answerListCompare, listCompareReplaceable } from "./qaListCompare.js";
 import { markConversation, adoptAnswer } from "./qaR30State.js";
 import { resolveSlotQuestion, resolveSameCarry, recordSlotTurn, answerMentionsSlot, cloneConversationState, restoreConversationState, canonicalizeQuestion as canonicalizeSlotQuestion, answerSlotListFilter, answerSlotComparative, normalizeSlotText } from "./qaSlotFrame.js";
@@ -5090,7 +5091,13 @@ export function tidyDoubleQuotes(value) {
 const RECORD_SEARCH_BASE = new Set(["unknown", "droppedCondition", "memberUnknownAttribute", "recentCommercials"]);
 // 【2026-12-07 v443 qa-r31】いちばん外側：会話の「枠」（js/qaSlotFrame.js）。長い会話の「最初に聞いた人」「さっきの2曲」「その人」・言い直し・
 // 「じゃあ14thは？」を、枠で名前に置きかえた1問として聞き直し、今までの答えが答えになっていない・指す先と違うときだけ使う
+// 【v447 research】答えの検証（js/qaV447Verify.js）：曲のまとめで答えたのに、質問が曲の別の項目（MV の撮影地・センター・歌う人…）を聞いているときは、
+// 決まった聞き方で新しい会話に聞き直し、答えになったときだけ置きかえる
 export function answerQuestion(text, options = {}) {
+  const answer = answerQuestionBeforeVerify(text, options);
+  return verifyAskedAttribute(text, answer, (question) => answerQuestionBeforeVerify(question, { ...options, conversation: createQaConversation() }));
+}
+function answerQuestionBeforeVerify(text, options = {}) {
   const conversation = options.conversation ?? null;
   if (!conversation || typeof conversation !== "object") return answerQuestionLayered(text, options);
   const markRef = conversation.refTurns?.[0] ?? null;
