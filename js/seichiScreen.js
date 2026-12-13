@@ -5680,6 +5680,13 @@ export function resetMvBookForTest() {
   ui.guideOpen = false;
 }
 
+// 【v446 統合】テストだけ：ほかのテストが残した「さらに絞り込む」の開き・SNS の条件を初めの状態に戻す
+//   （全体テストは1つのページで続けて流すので、前のテストの画面の状態が次のテストに残った）
+export function resetSeichiFilterUiForTest() {
+  ui.moreFiltersOpen = false;
+  ui.filters = { ...ui.filters, snsPlatform: "all", snsPlatforms: [] };
+}
+
 export function getSeichiUiStateForTest() {
   return { tab: ui.tab, view: ui.view, filters: { ...ui.filters }, origin: ui.origin, mapCluster: ui.mapCluster ? [...ui.mapCluster] : null, mapClusterShown: ui.mapClusterShown, spotId: ui.spotId, route: ui.route ? { ...ui.route } : null, dataProblem: ui.dataProblem, mapStartPosition: ui.mapStartPosition, mapStartReason: ui.mapStartReason };
 }

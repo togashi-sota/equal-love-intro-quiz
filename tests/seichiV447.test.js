@@ -10,7 +10,7 @@ import { MEMBERS } from "../js/data/members.js";
 import { LIVE_EVENTS } from "../js/data/liveHistory.js";
 import { SEICHI_SECTIONS, appearanceInSection, postsOfAppearance } from "../js/seichiSchema.js";
 import { buildSeichiIndex, filterSeichiEntries, isSeichiFilterActive, describeSeichiFilters, snsPlatformCounts, sectionIdsOf } from "../js/seichiModel.js";
-import { openSeichi } from "../js/seichiScreen.js";
+import { openSeichi, resetSeichiFilterUiForTest } from "../js/seichiScreen.js";
 import { setupSeichiScreenForTest } from "./seichiUx4.test.js";
 import { assertEqual } from "./test-utils.js";
 
@@ -97,6 +97,8 @@ async function runScreenTests() {
     assertEqual([nearChips?.querySelectorAll("[data-sns-platform]").length, nearChips?.querySelector(".seichi-sns-platform-count") ?? null], [3, null], "近くの聖地の絞り込みにも［Instagram］［X］［TikTok］（件数なし）");
     assertEqual(nearChips?.querySelector('[data-sns-platform="instagram"]')?.getAttribute("aria-pressed"), "true", "一覧で選んだ Instagram の条件が、近くの聖地でも見える（見えないまま効かない）");
   } finally {
+    // 【v446 統合】選んだ SNS の条件と開いた「さらに絞り込む」を戻す（次のテスト seichiSnsV440 が「初めは閉じている」を確かめるため）
+    resetSeichiFilterUiForTest();
     screen.cleanup();
   }
 }
