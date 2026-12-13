@@ -56,6 +56,8 @@ async function runScreenTests() {
   console.log("--- v447 聖地：画面（SNS のチップは「さらに絞り込む」の中・帯・近くの聖地） ---");
   const screen = setupSeichiScreenForTest();
   const { main } = screen;
+  // 前のテストが残した「さらに絞り込む」の開き・SNS の条件を、始める前にも初めの状態に戻す
+  resetSeichiFilterUiForTest();
   try {
     openSeichi({ returnScreen: "start" });
     await waitFor(() => main.querySelector("#seichi-show-all"));
