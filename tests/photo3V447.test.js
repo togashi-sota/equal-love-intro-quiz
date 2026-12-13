@@ -271,7 +271,7 @@ async function runHomeTests() {
   const titles = (mode) => homeSections(mode, groups, works).map((section) => [section.title, section.works.length, Boolean(section.open)]);
   assertEqual(titles("month").map((row) => row[0]).at(-1), "2025年8月", "月ごと：見出しは「2025年8月」の形（新しい月から）");
   assertEqual(titles("year").map((row) => [row[0], row[1]]).at(-1), ["2025年", 3], "年ごと：年の見出しと件数");
-  assertEqual(titles("live")[0], [`公演A・${memoryTitle({ day: "2026-10-15" })}`, 4, true], "公演ごと：公演の付いた日を先に（押すとその思い出）");
+  assertEqual(titles("live")[0], [`${memoryTitle({ day: "2026-10-15" })}・公演A`, 4, true], "公演ごと：公演の付いた日を先に（押すとその思い出）");
   assertEqual(titles("live").at(-1)[0], "公演が付いていない写真・動画", "公演ごと：付いていない写真は最後にまとめて");
   assertEqual([titles("recent").length, homeSections("recent", groups, works)[0].works[0].workId], [1, works.at(-1).workId], "追加した順：新しく入れたものから");
   assertEqual(titles("day").every((row) => row[2]), true, "日ごと：見出しを押すとその日の思い出");
@@ -297,7 +297,7 @@ async function runHomeTests() {
     const select = box.querySelector("#ps-home-group");
     select.value = "live";
     select.dispatchEvent(new Event("change"));
-    assertEqual([box.querySelector(".ps-home-day span")?.textContent, localStorage.getItem(HOME_GROUP_KEY)], [`公演A・${memoryTitle({ day: "2026-10-15" })}`, "live"], "公演ごとに切り替え・この端末に覚える");
+    assertEqual([box.querySelector(".ps-home-day span")?.textContent, localStorage.getItem(HOME_GROUP_KEY)], [`${memoryTitle({ day: "2026-10-15" })}・公演A`, "live"], "公演ごとに切り替え・この端末に覚える");
     box.querySelector("button.ps-home-day--open").click();
     assertEqual(pushed.at(-1)?.[0], "album", "見出しを押すと、その公演の思い出へ");
     assertEqual(box.querySelectorAll("#ps-hub-strip .ps-hub-thumb").length <= HOME_GRID_MAX, true, "並べるのは今までどおり60件まで");

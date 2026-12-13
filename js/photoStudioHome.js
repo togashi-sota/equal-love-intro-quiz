@@ -131,7 +131,7 @@ export function homeSections(mode, groups, works) {
     const lives = groups.filter((group) => group.live).sort((a, b) => (a.day < b.day ? 1 : -1));
     const rest = groups.filter((group) => !group.live).sort((a, b) => (a.day < b.day ? 1 : -1)).flatMap((group) => group.works);
     return [
-      ...lives.map((group) => ({ key: `live:${group.day}`, title: `${group.live.title}・${memoryTitle({ day: group.day })}`, works: group.works, open: group })),
+      ...lives.map((group) => ({ key: `live:${group.day}`, title: `${memoryTitle({ day: group.day })}・${group.live.title}`, works: group.works, open: group })),
       ...(rest.length > 0 ? [{ key: "nolive", title: "公演が付いていない写真・動画", works: rest, open: null }] : []),
     ];
   }
