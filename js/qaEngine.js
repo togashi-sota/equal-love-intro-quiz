@@ -96,6 +96,9 @@ import { buildQaActions, answerNavigationRequest } from "./qaActions.js";
 import { answerSeichiOverseas } from "./qaSeichiOverseas.js";
 import { deriveAnswerSources } from "./qaSources.js";
 import { answerV446Fallback, readBackRefList, pickBackRefSet, listFromAnswerText } from "./qaV446Ops.js";
+import { answerMemberMetric, compareDisplayFor } from "./qaMemberMetric.js";
+import { readQuestionStructure, compactStructure } from "./qaQuestionStruct.js";
+import { attachAnswerDisplay } from "./qaAnswerDisplay.js";
 // 【v446 qa2】前の一覧を使って答えた答え（さっきの一覧に戻すと、二重に絞ってしまう）
 const V446_LIST_INTENTS = new Set(["resultPick", "resultFilter", "resultEach", "resultCount", "listCompare", "slotListFilter", "memberChoice", "centerOfSongs", "centersOfSongs", "setOp"]);
 import { answerStatusQuestion, readStatusAsk, statusLeadForRefs } from "./qaStatus.js";
@@ -5092,7 +5095,11 @@ const RECORD_SEARCH_BASE = new Set(["unknown", "droppedCondition", "memberUnknow
 // 「じゃあ14thは？」を、枠で名前に置きかえた1問として聞き直し、今までの答えが答えになっていない・指す先と違うときだけ使う
 export function answerQuestion(text, options = {}) {
   const conversation = options.conversation ?? null;
-  if (!conversation || typeof conversation !== "object") return answerQuestionLayered(text, options);
+  if (!conversation || typeof conversation !== "object") {
+    const single = answerQuestionLayered(text, options);
+    const metric = answerWithMemberMetric(text, single, { today: options.today ?? getTodayInJapan(), previous: null, prevMemberIds: [] });
+    return finishV447Answer(text, metric ?? single, options);
+  }
   const markRef = conversation.refTurns?.[0] ?? null;
   const mark = markConversation(conversation);
   const slot = resolveSlotQuestion(text, conversation) ?? resolveSameCarry(text, conversation);
@@ -5106,6 +5113,20 @@ export function answerQuestion(text, options = {}) {
   const baseFailed = base.status !== QA_STATUS.ANSWER || base.intent === "unknown";
   let answer = base;
   let resolved = null;
+  // 【v447 struct】メンバーの数値の項目（並べかえ・一番・平均・以上以下・件数・前の答えの中）：質問を要素に分けて共通の処理で答える（js/qaMemberMetric.js）
+  {
+    const prevAnswered = (snapshot?.dialog?.turns?.[0]?.status ?? null) === "answer";
+    const prevSetIds = prevTurn.resultSet?.type === "member" ? prevTurn.resultSet.items.map((item) => item.id) : [];
+    const prevMemberIds = prevSetIds.length >= 2 ? prevSetIds : prevAnswered && (snapshot?.lastAnswerMemberIds ?? []).length >= 2 ? snapshot.lastAnswerMemberIds : [];
+    const metric = answerWithMemberMetric(text, base, { today: options.today ?? getTodayInJapan(), previous: snapshot?.v447MetricFrame ?? null, prevMemberIds });
+    if (metric && !baseFailed && sameMembersAnswered(base, metric)) {
+      // 今までの答えが同じ人を答えていた：会話の状態（前の話題・作品など）は今までの答えのまま残し、文と答えの形だけを新しくする
+      answer = { ...base, text: metric.text, details: metric.details, display: metric.display, understood: metric.understood, structure: metric.structure, metricFrame: metric.metricFrame, sources: metric.sources, trace: metric.trace };
+    } else if (metric) {
+      answer = metric;
+      adoptAnswer(conversation, answer, mark, { question: String(text ?? "") });
+    }
+  }
   const adopt = (question, again, kind) => {
     answer = { ...again, question: String(text ?? ""), effectiveQuestion: question, contextNote: again.contextNote ?? (kind === "placeMv" ? `「${question}」と読んで答えました。` : kind === "oshi" ? `この端末の推しメンとして「${question}」と読んで答えました。` : `前の会話から「${question}」として答えました。`), trace: { ...(again.trace ?? {}), route: `slotFrame:${kind}+${again.trace?.route ?? "-"}`, replacedIntent: base.intent } };
     resolved = question;
@@ -5248,7 +5269,44 @@ export function answerQuestion(text, options = {}) {
   conversation.v446LastText = answer.status === QA_STATUS.ANSWER && answer.intent !== "unknown" ? String(answer.text ?? "").slice(0, 600) : null;
   recordSlotTurn(conversation, { question: text, resolvedQuestion: resolved ?? slot?.rewritten ?? null, answer, markRef: resolved || answer !== base ? null : markRef });
   if (snapshot) conversation.beforeLastTurn = snapshot;
-  return answer;
+  // 【v447 struct】数値の項目の読み（次の「低い順は？」「卒業メンバーも含めて」「平均は？」で、足りない要素を補う）
+  conversation.v447MetricFrame = answer.metricFrame ?? null;
+  return finishV447Answer(text, answer, options);
+}
+
+// 【v447 struct】数値の項目の共通の処理を使うか：今までの答えが外れた、または同じ種類の質問を今までの個別の答え方で答えたときだけ
+//  （曲・ライブ・ほかの条件が残る質問は、readMemberMetricFrame が null を返すので、ここには来ない）
+const MEMBER_METRIC_REPLACEABLE = new Set(["heightRank", "ageRank", "memberRank", "memberOrder", "memberOrderSubset", "memberFilter", "memberStats", "arith:avg", "listCompare", "memberChoice", "compareTwo", "memberAge", "memberHeight", "memberBirthday", "resultFilter", "resultPick", "resultCount", "droppedCondition", "memberUnknownAttribute", "unresolvedReference", "birthdayList", "birthMonth", "unknown", "aggregate", "memberReference", "memberProfile", "ageRange", "heightGap"]);
+function answerWithMemberMetric(text, base, { today, previous, prevMemberIds }) {
+  if (base.status === QA_STATUS.REFUSE) return null;
+  const parsed = parseQuestion(text);
+  const structure = readQuestionStructure(text, { parsed, previous, hasPrevMembers: prevMemberIds.length >= 2 });
+  const frame = structure.memberMetric;
+  if (!frame) return null;
+  const baseFailed = base.status !== QA_STATUS.ANSWER || base.intent === "unknown";
+  // 前の数値の質問の続き（「卒業メンバーも含めて」「低い順は？」）は、前の答えを言い直しているので、今までの答えより先に使う
+  if (!baseFailed && !MEMBER_METRIC_REPLACEABLE.has(base.intent) && !frame.inherited) return null;
+  const found = answerMemberMetric(frame, { today, prevMemberIds });
+  if (!found) return null;
+  return { ...found, question: String(text ?? ""), tookMs: base.tookMs, actions: found.actions ?? [], structure: compactStructure(structure), trace: { ...(base.trace ?? {}), route: `memberMetric+${base.trace?.route ?? "-"}`, replacedIntent: base.intent } };
+}
+// 今までの答えと新しい答えが、同じ人（1人〜数人）を答えたか（一覧の並べかえは別：並びが変わるので置きかえる）
+function sameMembersAnswered(base, metric) {
+  if (!["memberMetricTop", "memberMetricNth", "memberMetricPosition"].includes(metric.intent)) return false;
+  const mine = new Set(metric.answerMemberIds ?? []);
+  const theirs = new Set([base.answerMemberId, ...(base.answerMemberIds ?? [])].filter(Boolean));
+  const named = theirs.size ? theirs : new Set(MEMBERS.filter((member) => String(base.text ?? "").includes(member.name)).map((member) => member.id));
+  return mine.size > 0 && named.size === mine.size && [...mine].every((id) => named.has(id));
+}
+// 【v447 struct】答えの形（display）を付ける。比べ（2人以上の名前）の答えには項目ごとの表を付ける
+function finishV447Answer(text, answer, options) {
+  if (!answer || answer.display || answer.status !== QA_STATUS.ANSWER) return answer;
+  if (/^(heightCompare|ageCompare|compareTwo|memberAttributes|memberChoice)$/.test(answer.intent ?? "")) {
+    const ids = parseQuestion(text).memberIds ?? [];
+    const display = compareDisplayFor(answer, ids.length >= 2 ? ids : answer.answerMemberIds ?? [], text, options.today ?? getTodayInJapan());
+    if (display) return { ...answer, display };
+  }
+  return attachAnswerDisplay(answer);
 }
 // 【v444】公演の比べ・メンバーの年齢順・並べかえ。今までの答えより、聞かれたことに合うときだけ返す（合わなければ null）
 const SNS_REPLACEABLE = new Set(["memberProfile", "memberTextSearch", "recordSearch", "memberRecordSearch"]);

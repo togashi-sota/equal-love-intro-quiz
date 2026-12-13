@@ -56,7 +56,7 @@ export function memberItems(members) {
 }
 
 export function eventItems(found) {
-  return found.map(({ event, date }) => item("event", `${event.sourceId ?? event.title}@${date}`, event.title, date, `${event.category ?? ""} ${event.category ? categoryLabel(event.category) : ""}`, { memberIds: event.memberIds ?? [], category: event.category ?? null, url: event.url ?? null }));
+  return found.map(({ event, date }) => item("event", `${event.sourceId ?? event.title}@${date}`, event.title, date, `${event.category ?? ""} ${event.category ? categoryLabel(event.category) : ""}`, { memberIds: event.memberIds ?? [], category: event.category ?? null, url: event.url ?? null, time: describeTime(event, date) || event.time || null }));
 }
 
 // 【R17】予定の参照（会話の続き「その日」「何時から」「何歌った」に使う）
