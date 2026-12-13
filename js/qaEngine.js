@@ -95,7 +95,9 @@ import { buildQaActions, answerNavigationRequest } from "./qaActions.js";
 // 【v437 海外の聖地】海外の聖地・海外で撮影した MV・海外のライブ（js/qaSeichiOverseas.js）
 import { answerSeichiOverseas } from "./qaSeichiOverseas.js";
 import { deriveAnswerSources } from "./qaSources.js";
-import { answerV446Fallback } from "./qaV446Ops.js";
+import { answerV446Fallback, readBackRefList, pickBackRefSet, listFromAnswerText } from "./qaV446Ops.js";
+// 【v446 qa2】前の一覧を使って答えた答え（さっきの一覧に戻すと、二重に絞ってしまう）
+const V446_LIST_INTENTS = new Set(["resultPick", "resultFilter", "resultEach", "resultCount", "listCompare", "slotListFilter", "memberChoice", "centerOfSongs", "centersOfSongs", "setOp"]);
 import { answerStatusQuestion, readStatusAsk, statusLeadForRefs } from "./qaStatus.js";
 import { answerSeichiQuestion, resolvePlacePointer } from "./qaSeichiAsk.js";
 // 【v441】使い方の案内・聖地のおすすめ（js/qaGuideRequest.js）
@@ -5218,6 +5220,29 @@ export function answerQuestion(text, options = {}) {
       else adoptAnswer(conversation, answer, mark, { question: String(text ?? "") });
       if (answer.subjectPerfId) conversation.lastPerfId = answer.subjectPerfId;
     }
+  }
+  // 【v446 qa2】前のターンの一覧に戻る（「さっきの4曲で一番新しいのは？」）：今までの答えが一覧を使って答えていないときだけ
+  if (answer === base && snapshot && !V446_LIST_INTENTS.has(base.intent) && base.status !== QA_STATUS.REFUSE) {
+    const ref = readBackRefList(text);
+    const chosen = ref ? pickBackRefSet(ref, snapshot.v446Sets ?? [], prevTurn.resultSet) : null;
+    if (chosen) {
+      const trial = cloneConversationState(snapshot);
+      if (trial) {
+        trial.lastResultSet = chosen.set;
+        if (trial.dialog?.turns?.[0]) trial.dialog.turns[0] = { ...trial.dialog.turns[0], status: QA_STATUS.ANSWER, resultSet: chosen.set };
+        const again = answerQuestionLayered(`その中で${ref.rest}`, { ...options, conversation: trial });
+        if (again.status === QA_STATUS.ANSWER && again.intent !== "unknown" && (again.resultSet || again.answerSongId || again.answerMemberId || again.answerMemberIds?.length || V446_LIST_INTENTS.has(again.intent))) {
+          restoreConversationState(conversation, trial);
+          answer = { ...again, question: String(text ?? ""), effectiveQuestion: `その中で${ref.rest}`, contextNote: [again.contextNote, `「${chosen.q}」の答えの一覧（${chosen.set.items.length}件）の中で答えています。`].filter(Boolean).join(" "), trace: { ...(base.trace ?? {}), route: `v446backList+${base.trace?.route ?? "-"}`, replacedIntent: base.intent } };
+        }
+      }
+    }
+  }
+  // 【v446 qa2】答えた一覧を覚える（「さっきの〜」「最初に聞いた〜」で戻るため。6つまで）
+  {
+    const single = answer.answerSongId || answer.answerMemberId || answer.subjectWorkId;
+    const set = answer.status === QA_STATUS.ANSWER ? answer.resultSet ?? (single ? null : listFromAnswerText(answer.text)) : null;
+    conversation.v446Sets = [...(conversation.v446Sets ?? []), ...(set?.items?.length >= 2 ? [{ q: String(text ?? "").slice(0, 80), set }] : [])].slice(-6);
   }
   // 【v446 qa2】前の答えの文（「そこって何県？」の「そこ」を、前の答えに出た場所で読むため）
   conversation.v446LastText = answer.status === QA_STATUS.ANSWER && answer.intent !== "unknown" ? String(answer.text ?? "").slice(0, 600) : null;

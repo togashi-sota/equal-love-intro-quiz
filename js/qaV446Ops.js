@@ -376,6 +376,35 @@ export function listFromAnswerText(text) {
   return null;
 }
 
+// ===== 7. 前のターンの一覧に戻る（「さっきの4曲で一番新しいのは？」「最初に聞いた3人のうち〜」）=====
+// 会話の中で答えた一覧（曲・人・公演…）を覚えておき、「さっきの」「最初に聞いた」＋一覧の言葉（〇曲・〇人・言葉）で指された一覧を
+// 「その中で〜」として、今までの一覧の答え方で答え直す。指す一覧が1つに決まらなければ使わない。
+const BACK_REF = /^(じゃあ|では|で|あと|それと)?[、,\s]*(さっき|最初に聞いた|最初に出てきた|最初に出た|最初の|一番最初の|前に聞いた|はじめに聞いた)(の)?([^、,？?]{0,24}?)(で|の中で|のなかで|のうち|の中から|に戻って|に戻ると|の話に戻って)[、,\s]*/;
+const COUNT_WORD = /([0-9]+|[二三四五六七八九十])(曲|人|つ|作|枚|公演|件)/;
+const kanjiCount = (text) => (/^[0-9]+$/.test(text) ? Number(text) : "二三四五六七八九十".indexOf(text) + 2);
+export function readBackRefList(rawText) {
+  const raw = nfkc(rawText).trim();
+  const match = BACK_REF.exec(raw);
+  if (!match) return null;
+  const rest = raw.slice(match.index + match[0].length).trim();
+  if (rest.length < 2) return null;
+  const descriptor = match[4] ?? "";
+  const count = COUNT_WORD.exec(descriptor);
+  return { first: /最初|はじめ/.test(match[2]), count: count ? kanjiCount(count[1]) : null, words: descriptor.replace(COUNT_WORD, "").split(/[のとで・、\s]/).map((word) => normalizeTerm(word)).filter((word) => word.length >= 2), rest };
+}
+// history：[{ q, set, turn }]（古い順）。previousSet：すぐ前のターンの一覧（それなら「その中で」で今までの答え方が答えるので選ばない）
+export function pickBackRefSet(ref, history, previousSet) {
+  let list = (history ?? []).filter((entry) => entry.set?.items?.length >= 2);
+  if (ref.count) list = list.filter((entry) => entry.set.items.length === ref.count);
+  if (ref.words.length) list = list.filter((entry) => ref.words.every((word) => normalizeTerm(`${entry.q} ${entry.set.label}`).includes(word)));
+  if (!list.length) return null;
+  const chosen = ref.first ? list[0] : list[list.length - 1];
+  // 数・言葉で絞れなかったのに候補が3つ以上あるときは、どれか決められない
+  if (!ref.count && !ref.words.length && list.length >= 3 && !ref.first) return null;
+  if (previousSet && chosen.set === previousSet) return null;
+  return chosen;
+}
+
 // ===== 入口：今までの答えが読み取れなかったときだけ呼ぶ =====
 // ctx：{ today, previousText（前の答えの文。答えだったときだけ）, previousSet（前の答えの一覧）, ask(question)（名前を入れた1問を、会話の写しで聞く）, askList(listAnswer, question)（一覧を答えたことにした会話の写しで聞く） }
 const TOPIC_LEAD = /^(話は変わ(る|って)(けど|が)?|話変わ(る|って)(けど)?|話を変えて|全然(関係ない|違う話)(んだ)?けど|まったく別の話(だ)?けど|ところで|ちなみに|別件(だ)?けど)[、,\s]*/;
