@@ -2598,6 +2598,11 @@
   flex: 1 1 9rem;
   min-width: 0;
 }
+/* 【v447 seichi】開いたときは行いっぱいに（前は近くの聖地の「絞り込み」を開いても［地図で見る］と行を分け合い、
+   SE〈320px〉では画面の左半分に押し込まれて「番組・YouTubeロケ地」のチップから字がはみ出した）。閉じているときは今までどおり横並び */
+.seichi-result-tools .seichi-more-filters[open] {
+  flex-basis: 100%;
+}
 .seichi-to-map {
   align-self: flex-start;
 }
