@@ -5003,6 +5003,10 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
   flex-direction: column;
   min-width: 0;
 }
+.ps-live-picker-current .ps-text-button {
+  flex: none;
+  white-space: nowrap;
+}
 .ps-live-picker-current small {
   font-size: 0.72rem;
 }

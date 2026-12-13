@@ -125,7 +125,7 @@ async function runPickerDomTests() {
   // 付いているとき：［外す］
   openLivePicker({ workIds: ["w1"], day: "2026-10-15", current: { title: "公演A", liveId: "live-a", venue: "TOYOTA ARENA TOKYO" }, updateWorks, onDone: (result) => done.push(result), load: async () => DATA });
   await wait(10);
-  assertEqual([document.getElementById("ps-live-picker-title")?.textContent, document.querySelector("#ps-live-picker .is-current b")?.textContent], ["公演を変える・外す", "公演A DAY1"], "付いているとき：今の公演に印");
+  assertEqual([document.getElementById("ps-live-picker-title")?.textContent, [...document.querySelectorAll("#ps-live-picker .is-current b")].map((item) => item.textContent)], ["公演を変える・外す", ["公演A DAY1"]], "付いているとき：今の公演（その日だけ。同じ公演の DAY2 には付けない）に印");
   document.getElementById("ps-live-picker-unlink").click();
   await wait(10);
   assertEqual([calls[1]?.[1].removeAlbum, calls[1]?.[1].clearPlace, done[1]?.choice], ["live", "TOYOTA ARENA TOKYO", null], "［外す］：外して閉じる");

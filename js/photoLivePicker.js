@@ -191,10 +191,12 @@ export function openLivePicker({ workIds = [], day = "", current = null, updateW
   openPicker = handle;
 
   let choices = [];
+  // 今付いている公演の印（同じ公演の別の日〈DAY1・DAY2〉に印が付かないように、日付が分かればその日だけ）
+  const isCurrent = (item) => Boolean(current?.title) && current.title === item.title && (!current.liveId || current.liveId === item.liveId) && (!day || item.date === day);
   const row = (item) =>
     h(
       "button",
-      { type: "button", class: `ps-live-picker-item${current?.title === item.title && (!current.liveId || current.liveId === item.liveId) ? " is-current" : ""}`, dataset: { key: item.key, date: item.date }, onclick: () => apply(item) },
+      { type: "button", class: `ps-live-picker-item${isCurrent(item) ? " is-current" : ""}`, dataset: { key: item.key, date: item.date }, onclick: () => apply(item) },
       h("b", { text: choiceLabel(item) }),
       h("small", { text: choiceSub(item) }),
     );
