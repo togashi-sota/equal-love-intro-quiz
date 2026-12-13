@@ -64,10 +64,15 @@ function seichiDisplay(answer) {
   const ids = answer.spotIds ?? [];
   if (!details.length || details.length > ids.length) return null;
   const rows = details.map((line, index) => {
-    const text = String(line);
+    // 【v447 ui】おすすめの形「名前（場所）：説明」も、名前と注記（場所・説明）に分ける
+    const full = String(line);
+    const colon = full.indexOf("）：");
+    const text = colon > 0 ? full.slice(0, colon + 1) : full;
+    const tail = colon > 0 ? full.slice(colon + 2) : "";
     const cut = text.lastIndexOf("（");
     const name = cut > 0 && text.endsWith("）") ? text.slice(0, cut) : text;
-    const note = cut > 0 && text.endsWith("）") ? text.slice(cut + 1, -1) : undefined;
+    const place = cut > 0 && text.endsWith("）") ? text.slice(cut + 1, -1) : "";
+    const note = [place, tail].filter(Boolean).join("・") || undefined;
     return { name, ...(note ? { note } : {}), spotId: ids[index] };
   });
   return { type: "list", title: "聖地の一覧", rows, note: ids.length > rows.length ? `全部で${ids.length}か所（ここには${rows.length}か所）。全部は聖地巡礼の画面で見られます。` : undefined };
@@ -85,7 +90,9 @@ function songListDisplay(answer) {
     const note = line ? line.slice(item.label.length + 3) : item.date ? `${jpDate(item.date)}発売` : undefined;
     return { name: `「${item.label}」`, ...(note ? { note } : {}), ...(item.songId ?? item.id ? { songId: item.songId ?? item.id } : {}) };
   });
-  return { type: "list", title: answer.resultSet.label ?? "曲", rows, note: answer.resultSet.items.length > MAX_ROWS ? `ほか${answer.resultSet.items.length - MAX_ROWS}曲` : undefined };
+  // 【v447 ui】文が「〜N曲です：「曲」・「曲」…」の形なら、画面の一番上は「〜N曲です。」だけ（曲名は下の一覧にある）
+  const head = /^([^：]{4,80}です)：/.exec(String(answer.text ?? ""));
+  return { type: "list", title: answer.resultSet.label ?? "曲", ...(head ? { lead: `${head[1]}。` } : {}), rows, note: answer.resultSet.items.length > MAX_ROWS ? `ほか${answer.resultSet.items.length - MAX_ROWS}曲` : undefined };
 }
 
 // 答えに display を付けた写しを返す（付けないときは、もとの答えをそのまま返す）

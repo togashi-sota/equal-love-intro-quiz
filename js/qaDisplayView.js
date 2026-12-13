@@ -13,6 +13,13 @@
 //              （例：身長 149.5〜163cm は差が 10% ほどで、棒はほぼ同じ長さ＝読みやすくならないので付けない）
 //   ・href   ：http(s) の URL＝外のページ（新しいタブ）／{ screen, params }＝アプリの画面（js/qaActions.js の案内と同じ形）／
 //              { kind, ... }＝全体検索と同じ開く先。どれでもなければリンクにしない
+// 【v447 struct 係の形（COMMON_RULES §8 の追記）にも合わせた】
+//   ・rows[].tie（同じ順位）があればそれを使う（無ければ同じ rank の数で決める）。note「同じ順位」は「タイ」の札と重ねて出さない
+//   ・rows[].highlight（質問の人・選ばれた人）は行の背景を変える
+//   ・rows[].memberId・songId・spotId：一覧（list）では名前を押すとその画面（個人ページ・曲・聖地）を開く。順位・表の名前はリンクにしない（線だらけにしない）
+//   ・値が無い人（values 空・note「登録なし」・値が "登録なし"）は「登録なし」を小さく薄く1回だけ
+//   ・display.numbered：番号つきの一覧（セトリの曲順。番号は rank）。note（アンコールなど）は右の札
+//   ・display.breakdown：single・table・ranking の下の［内訳を見る］（はじめは閉じている。中身は同じ形）
 // 文字はすべて textContent で入れる（HTML として解釈しない）。数値は推測で埋めない（値が無い行は「登録なし」）。
 
 export const QA_DISPLAY_TYPES = Object.freeze(["single", "ranking", "table", "list", "steps"]);
@@ -34,10 +41,11 @@ function el(tag, className, text) {
 
 const isText = (value) => typeof value === "string" && value.trim() !== "";
 const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
-const isMissing = (value) => value === null || value === undefined || value === "";
+const isMissing = (value) => value === null || value === undefined || value === "" || value === "登録なし";
+const isId = (value) => typeof value === "string" && value.trim() !== "";
 
 // 形を確かめて、描ける形にそろえる（分からないものは捨てる）。描けないときは null
-export function normalizeQaDisplay(display) {
+export function normalizeQaDisplay(display, depth = 0) {
   if (!display || typeof display !== "object") return null;
   const type = QA_DISPLAY_TYPES.includes(display.type) ? display.type : null;
   if (!type) return null;
@@ -53,10 +61,18 @@ export function normalizeQaDisplay(display) {
       values: row.values && typeof row.values === "object" ? row.values : {},
       note: isText(row.note) ? row.note : "",
       href: row.href ?? null,
+      tie: typeof row.tie === "boolean" ? row.tie : null,
+      highlight: row.highlight === true,
+      memberId: isId(row.memberId) ? row.memberId : null,
+      songId: isId(row.songId) ? row.songId : null,
+      spotId: isId(row.spotId) ? row.spotId : null,
     }));
   if (!rows.length) return null;
   const bar = display.bar && isText(display.bar.key) ? { key: display.bar.key, max: isNumber(display.bar.max) ? display.bar.max : null } : null;
-  return { type, title: isText(display.title) ? display.title : "", columns, rows, bar, note: isText(display.note) ? display.note : "" };
+  // 内訳は1段だけ（内訳の中の内訳は描かない）
+  const breakdown = depth === 0 && display.breakdown ? normalizeQaDisplay(display.breakdown, 1) : null;
+  // lead：画面の一番上に出す短い1文（一覧の形のとき。全員を書き並べた答えの文の代わり）
+  return { type, title: isText(display.title) ? display.title : "", lead: isText(display.lead) ? display.lead : "", columns, rows, bar, note: isText(display.note) ? display.note : "", numbered: display.numbered === true, breakdown };
 }
 
 // 値を文字にする（数値に単位を付ける。値が無いときは「登録なし」＝推測で埋めない）
@@ -71,7 +87,7 @@ export function rankLabels(rows) {
   const ranks = rows.map((row, index) => (isNumber(row.rank) ? row.rank : index + 1));
   const counts = new Map();
   ranks.forEach((rank) => counts.set(rank, (counts.get(rank) ?? 0) + 1));
-  return ranks.map((rank) => ({ rank, label: `${rank}位`, tie: counts.get(rank) > 1 }));
+  return ranks.map((rank, index) => ({ rank, label: `${rank}位`, tie: typeof rows[index].tie === "boolean" ? rows[index].tie : counts.get(rank) > 1 }));
 }
 
 // ranking のいちばん大事な値の列（bar の列 → 数値の列 → 最初の列）
@@ -92,9 +108,27 @@ export function decideQaDisplayBar(display) {
   return { key: display.bar.key, max };
 }
 
+// 行の注記から、別の印で見せているもの（タイ・登録なし）を外す
+function rowNote(row, { tieShown = false, missingShown = false } = {}) {
+  if (!row.note) return "";
+  if (tieShown && row.note === "同じ順位") return "";
+  if (missingShown && row.note === "登録なし") return "";
+  return row.note;
+}
+
+// 行の開く先：href → 無ければ（linkIds のときだけ）memberId・songId・spotId を画面の案内の形にする
+function rowHref(row, linkIds) {
+  if (row.href) return row.href;
+  if (!linkIds) return null;
+  if (row.spotId) return { screen: "seichiSpot", params: { spotId: row.spotId } };
+  if (row.songId) return { screen: "song", params: { songId: row.songId } };
+  if (row.memberId) return { screen: "member", params: { memberId: row.memberId } };
+  return null;
+}
+
 // 行の名前（開く先があればボタン・リンク）
-function nameNode(row, className, options) {
-  const href = row.href;
+function nameNode(row, className, options, linkIds = false) {
+  const href = rowHref(row, linkIds);
   if (typeof href === "string" && /^https?:\/\//.test(href)) {
     const link = el("a", `${className} is-link is-external`, row.name);
     link.href = href;
@@ -115,13 +149,21 @@ function nameNode(row, className, options) {
 // 見せない列（table の3列目から・ranking の2つ目からの値）を「見出し 値」で並べる
 function extraValuesText(row, columns) {
   return columns
-    .filter((column) => row.values[column.key] !== undefined && row.values[column.key] !== null && row.values[column.key] !== "")
+    .filter((column) => !isMissing(row.values[column.key]))
     .map((column) => `${column.label} ${formatQaDisplayValue(row.values[column.key], column)}`)
     .join("・");
 }
 
+// 行の数え方（曲・人・か所。混ざっていれば件）。セトリは知らない曲（id の無い行）が少し混ざっても「曲」
+function rowsUnit(rows, fallback = "件") {
+  if (rows.filter((row) => row.songId).length * 2 >= rows.length && rows.every((row) => !row.memberId && !row.spotId)) return "曲";
+  if (rows.every((row) => row.memberId)) return "人";
+  if (rows.every((row) => row.spotId)) return "か所";
+  return fallback;
+}
+
 // 長い一覧は最初の数行＋［すべて見る（あと N件）］
-function withMore(container, makeList, rows, unit = "件") {
+function withMore(container, makeList, rows, unit = rowsUnit(rows)) {
   if (rows.length <= QA_DISPLAY_VISIBLE_ROWS + 2) {
     container.appendChild(makeList(rows, 0));
     return;
@@ -135,15 +177,18 @@ function withMore(container, makeList, rows, unit = "件") {
 
 function renderSingle(display, options) {
   const box = el("div", "qa-display-single");
-  const row = display.rows[0];
-  const column = primaryColumn(display);
-  const main = el("p", "qa-display-single-main");
-  main.appendChild(nameNode(row, "qa-display-single-name", options));
-  if (column && row.values[column.key] !== undefined) main.appendChild(el("span", "qa-display-single-value", formatQaDisplayValue(row.values[column.key], column)));
-  box.appendChild(main);
-  const extra = extraValuesText(row, display.columns.filter((entry) => entry !== column));
-  const sub = [extra, row.note].filter(Boolean).join("／");
-  if (sub) box.appendChild(el("p", "qa-display-row-note", sub));
+  // 1つの答えが何人か（「一番背が高い」が2人など）のときは、全員を同じ大きさで
+  display.rows.slice(0, 4).forEach((row) => {
+    const column = primaryColumn(display);
+    const main = el("p", "qa-display-single-main");
+    main.appendChild(nameNode(row, "qa-display-single-name", options));
+    const missing = column ? isMissing(row.values[column.key]) : false;
+    if (column && row.values[column.key] !== undefined) main.appendChild(el("span", missing ? "qa-display-single-value is-missing" : "qa-display-single-value", formatQaDisplayValue(row.values[column.key], column)));
+    box.appendChild(main);
+    const extra = extraValuesText(row, display.columns.filter((entry) => entry !== column));
+    const sub = [extra, rowNote(row, { missingShown: missing })].filter(Boolean).join("／");
+    if (sub) box.appendChild(el("p", "qa-display-row-note", sub));
+  });
   return box;
 }
 
@@ -164,14 +209,15 @@ function renderRanking(display, options) {
     rows.forEach((row, index) => {
       const info = labels[offset + index];
       // 上位3位（同じ順位も含む）は色を変える
-      const item = el("li", ["qa-display-rank-row", info.tie ? "is-tie" : "", info.rank <= 3 ? "is-top" : ""].filter(Boolean).join(" "));
+      const item = el("li", ["qa-display-rank-row", info.tie ? "is-tie" : "", info.rank <= 3 ? "is-top" : "", row.highlight ? "is-highlight" : ""].filter(Boolean).join(" "));
       const rank = el("span", "qa-display-rank", info.label);
       if (info.tie) rank.appendChild(el("span", "qa-display-tie", "タイ"));
       item.appendChild(rank);
       const body = el("span", "qa-display-rank-body");
       body.appendChild(nameNode(row, "qa-display-name", options));
       const extra = extraValuesText(row, others);
-      const sub = [extra, row.note].filter(Boolean).join("／");
+      const missing = column ? isMissing(row.values[column.key]) : false;
+      const sub = [extra, rowNote(row, { tieShown: info.tie, missingShown: missing })].filter(Boolean).join("／");
       if (sub) body.appendChild(el("span", "qa-display-row-note", sub));
       if (bar && isNumber(row.values[bar.key])) {
         const track = el("span", "qa-display-bar");
@@ -187,7 +233,7 @@ function renderRanking(display, options) {
     });
     return list;
   };
-  withMore(box, makeList, display.rows, "人・件");
+  withMore(box, makeList, display.rows, rowsUnit(display.rows, "人・件"));
   return box;
 }
 
@@ -212,12 +258,14 @@ function renderTable(display, options) {
     table.appendChild(thead);
     const tbody = el("tbody");
     rows.forEach((row) => {
-      const tr = el("tr");
+      const tr = el("tr", row.highlight ? "is-highlight" : null);
       const nameCell = el("th", "qa-display-td-name");
       nameCell.scope = "row";
       nameCell.appendChild(nameNode(row, "qa-display-name", options));
       const extra = extraValuesText(row, rest);
-      const sub = [extra, row.note].filter(Boolean).join("／");
+      const missingShown = shown.some((column) => isMissing(row.values[column.key]));
+      // 表・一覧には順位が無いので「同じ順位」の注記は出さない
+      const sub = [extra, rowNote(row, { tieShown: true, missingShown })].filter(Boolean).join("／");
       if (sub) nameCell.appendChild(el("span", "qa-display-row-note", sub));
       tr.appendChild(nameCell);
       shown.forEach((column) => {
@@ -235,14 +283,26 @@ function renderTable(display, options) {
 
 function renderList(display, options) {
   const box = el("div", "qa-display-list-box");
-  const makeList = (rows) => {
-    const list = el("ul", "qa-display-list");
-    rows.forEach((row) => {
-      const item = el("li", "qa-display-list-row");
-      item.appendChild(nameNode(row, "qa-display-name", options));
-      const values = extraValuesText(row, display.columns);
-      if (values) item.appendChild(el("span", "qa-display-list-values", values));
-      if (row.note) item.appendChild(el("span", "qa-display-row-note", row.note));
+  // 日付・時間は見出しを付けずにそのまま（「12月14日（日） 18:00」）。ほかの列は「見出し 値」
+  const bareKeys = new Set(["date", "time"]);
+  const bare = display.columns.filter((column) => bareKeys.has(column.key));
+  const labeled = display.columns.filter((column) => !bareKeys.has(column.key));
+  const makeList = (rows, offset) => {
+    const list = el(display.numbered ? "ol" : "ul", display.numbered ? "qa-display-list is-numbered" : "qa-display-list");
+    rows.forEach((row, index) => {
+      const item = el("li", row.highlight ? "qa-display-list-row is-highlight" : "qa-display-list-row");
+      if (display.numbered) item.appendChild(el("span", "qa-display-num", String(isNumber(row.rank) ? row.rank : offset + index + 1)));
+      const body = el("span", "qa-display-list-body");
+      const when = bare.map((column) => row.values[column.key]).filter((value) => !isMissing(value)).join(" ");
+      if (when) body.appendChild(el("span", "qa-display-list-when", when));
+      body.appendChild(nameNode(row, "qa-display-name", options, true));
+      const values = extraValuesText(row, labeled);
+      if (values) body.appendChild(el("span", "qa-display-list-values", values));
+      // 番号つき（セトリ）の注記（アンコール など）は右の札。ほかは名前の下に小さく
+      const note = rowNote(row, { tieShown: true });
+      if (note && !display.numbered) body.appendChild(el("span", "qa-display-row-note", note));
+      item.appendChild(body);
+      if (row.note && display.numbered) item.appendChild(el("span", "qa-display-list-tag", row.note));
       list.appendChild(item);
     });
     return list;
@@ -302,5 +362,15 @@ export function renderQaDisplay(rawDisplay, options = {}) {
           : renderSteps(display, options);
   section.appendChild(body);
   if (display.note) section.appendChild(el("p", "qa-display-note", display.note));
+  // 内訳（はじめは閉じている。押すと同じ形の一覧・表）
+  if (display.breakdown) {
+    const inner = renderQaDisplay(display.breakdown, options);
+    if (inner) {
+      const fold = el("details", "qa-more qa-display-breakdown");
+      fold.appendChild(el("summary", null, `内訳を見る（${display.breakdown.rows.length}${display.breakdown.rows.every((row) => row.memberId) ? "人" : "件"}）`));
+      fold.appendChild(inner);
+      section.appendChild(fold);
+    }
+  }
   return section;
 }

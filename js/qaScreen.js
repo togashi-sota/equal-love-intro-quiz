@@ -9,7 +9,7 @@
 // 文字はすべて textContent で入れる（HTML として解釈しない）。開く先の移動は main.js（openSearchTarget）が行う。
 import { answerQuestion, prepareQaSearch, prepareCalendarForQuestion, QA_STATUS, formatQaDate, createQaConversation, resetQaConversation } from "./qaEngine.js";
 import { QA_SUGGESTION_CATEGORIES } from "./data/qaSuggestions.js";
-import { buildQaAnswerView, splitLeadAsides, isQaCautionText, buildQaReportText } from "./qaAnswerView.js";
+import { buildQaAnswerView, splitLeadAsides, isQaCautionText, buildQaReportText, splitAnswerSentences } from "./qaAnswerView.js";
 // 【2026-12-03】マイク入力（声を文字にして入力欄に入れるだけ。答えのエンジンとは別の仕組み。自動では質問しない）
 import { attachQaVoiceInput } from "./qaVoiceInput.js";
 import { qaActionToTarget, QA_MAX_ACTIONS } from "./qaActions.js";
@@ -89,6 +89,17 @@ function appendWithAsides(parent, value) {
 }
 
 // まず答えの文。短ければ全部を太字に。長いときは、最初の文（または最初の区切り）だけを太字にして、続きは普通の太さ（太字は短く）
+// 【v447 ui】一覧の形（順位・表・一覧）の答えで display.lead があるときは、画面の一番上は短い1文だけ。
+// 全員を書き並べた長い文は画面に出さない（下の一覧と同じ中身）。answer.text はそのまま残す（コピー・テスト・採点はこちら）。
+// 注意の文（推定・確認できない など）は、短い文のあとに残す
+export const QA_SHORT_LEAD_TYPES = ["ranking", "list", "table"];
+function screenAnswerOf(answer) {
+  const display = normalizeQaDisplay(answer?.display);
+  if (!display?.lead || !QA_SHORT_LEAD_TYPES.includes(display.type)) return answer;
+  const cautions = splitAnswerSentences(String(answer.text ?? "")).map((sentence) => sentence.trim()).filter((sentence) => sentence && isQaCautionText(sentence));
+  return { ...answer, text: [display.lead, ...cautions].join("") };
+}
+
 function leadParagraph(view) {
   const text = el("p", "qa-card-text");
   text.id = "qa-answer-text";
@@ -129,7 +140,7 @@ function renderAnswer() {
   area.hidden = false;
   area.dataset.status = answer.status;
   // 【2026-12-03】見せ方（まず答え・見える注意・一覧・詳しく見る）は js/qaAnswerView.js で決める。エンジンの答えは変えない
-  const view = buildQaAnswerView(answer);
+  const view = buildQaAnswerView(screenAnswerOf(answer));
   const card = el("article", `qa-card is-${answer.status}`);
   card.setAttribute("aria-live", "polite");
   const head = el("div", "qa-card-head");
@@ -154,6 +165,8 @@ function renderAnswer() {
   const leadText = leadParagraph(view);
   if (displayNode) leadText.classList.add("is-with-display");
   lead.appendChild(leadText);
+  // 1つの答えは、名前と値 → 答えの文 → 注記・［内訳を見る］の順（文より先に内訳が来ないように）
+  if (displayNode && displayInfo.type === "single") displayNode.querySelectorAll(":scope > .qa-display-note, :scope > .qa-display-breakdown").forEach((node) => lead.appendChild(node));
   if (view.sub.length) lead.appendChild(el("p", "qa-card-sub", view.sub.join("")));
   // 【v441】この端末の推しメン・行った記録を使って答えたときは、そう書く（たたまない・小さく）
   if (view.deviceNote) lead.appendChild(el("p", "qa-device-note", view.deviceNote));
@@ -837,6 +850,10 @@ export function isQaBusyForTest() {
 }
 export function getQaScreenState() {
   return { question: state.question, status: state.answer?.status ?? null, category: state.category, subject: state.conversation.subject?.name ?? null };
+}
+// テスト用：今の答えのデータ（画面に出した文ではなく、エンジンの答えそのもの）
+export function getQaAnswerForTest() {
+  return state.answer ?? null;
 }
 export async function askQaForTest(question) {
   // テストは前の質問（例を押したなど）が答え終わるのを待ってから聞く。同じ質問を続けて聞くこともある（連打の無視はしない）

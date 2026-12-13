@@ -674,7 +674,7 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
     const text = counting
       ? `${where}${filterText}に当てはまるのは${ranked.length}人です（${rankedNames(frame.metric, ranked, today)}）。`
       : `${where}${filterText}なのは、${ranked.length}人：${rankedNames(frame.metric, ranked, today)}です。`;
-    const listDisplay = { type: "list", title: `${filterText}のメンバー（${ranked.length}人・${orderLabel}）`, columns: columnsOf(frame.metric), rows: ranked.map((row) => rowOf(frame.metric, { ...row, rank: null, tie: false }, today)), note: noteOf(notes) };
+    const listDisplay = { type: "list", title: `${filterText}のメンバー（${ranked.length}人・${orderLabel}）`, lead: `${where}${filterText}${counting ? "に当てはまるの" : "なの"}は${ranked.length}人です。`, columns: columnsOf(frame.metric), rows: ranked.map((row) => rowOf(frame.metric, { ...row, rank: null, tie: false }, today)), note: noteOf(notes) };
     return baseAnswer(counting ? "memberMetricCount" : "memberMetricFilter", text, {
       ...common,
       answerMemberIds: ranked.map((row) => row.member.id),
@@ -710,6 +710,8 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
     details: allNotes,
     display: {
       type: "ranking", title: `${subject}・${orderLabel}${limited}`,
+      // 画面の一番上の短い1文（全員を書き並べた文は、下の順位表と同じ中身なので画面には出さない：ui 係）
+      lead: `${subject}を${orderLabel}に並べました${limited}。`,
       columns: columnsOf(frame.metric),
       rows: [...shownRows.map((row) => rowOf(frame.metric, row, today)), ...(frame.limit ? [] : missingRows(allMissing))],
       note: noteOf(allNotes),

@@ -37,7 +37,9 @@ export function proposeNextQuestions(answer) {
     if (!isOrdered(set)) out.push("発売順に並べて");
     const years = [...new Set(items.map((item) => String(item.date ?? "").slice(0, 4)).filter((year) => /^\d{4}$/.test(year)))].sort();
     if (years.length >= 2) out.push(`その中で${years[years.length - 1]}年の曲は？`);
-    const newest = [...items].filter((item) => item.date).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+    // 【v447 ui】1曲の MV の撮影地は、答えに曲名が全部出る短い一覧（3曲まで）のときだけ。
+    // 長い一覧の中の1曲（答えの最初の数曲に入っていない曲）を急に出すと、今の答えと合わない質問に見える
+    const newest = items.length <= 3 ? [...items].filter((item) => item.date).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] : null;
     if (newest) out.push(`${newest.label.replace(/^「(.*)」$/, "$1")}のMVの撮影地は？`);
   }
   // 2) 1曲の答え：MV の撮影地・センター・最後にライブで歌った日
