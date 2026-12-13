@@ -38,6 +38,16 @@
   どちらを使うかは、端末で短い試しの書き出しをして決める（js/movieCapability.js）。
 - ライセンス MPL-2.0 の決まり（3.2 Executable Form の配布）：元のソースの入手先を知らせる → 上の表とアプリの `THIRD_PARTY_NOTICES.txt`（動画を作る画面の「この端末で確かめた結果」からも開ける）。
   LICENSE（全文）は消さない。中身を改変したら、改変したソースも同じように公開する必要がある（今は改変なし）。
+- 元の版・変更の有無（2026-12-14 v447 movie2 で確認）：npm の mediabunny 1.66.5（license: MPL-2.0・integrity は上の表・
+  ソースの commit 52ca0157194bad6ae3f2a4238cf7cffaa7b8449a〈npm の gitHead〉・GitHub のタグ v1.66.5 が開けることも確認）。
+  **変更していない**（esbuild で使う所だけまとめて minify しただけ。ファイルの先頭に「Unmodified source」と書いてある）。
+- MPL-2.0 の義務の確かめ（本文の 3.1・3.2）：
+  - 3.2(a) 実行の形（minify したファイル）を配る → 元のソースを入手できるようにし、入手方法を受け取る人に知らせる：
+    THIRD_PARTY_NOTICES.txt に GitHub のタグ・npm の tarball（integrity つき）・commit を書き、アプリから開ける（データ管理・作る画面の「この端末で確かめた結果」）。どちらも無料。
+  - 3.2(b) 実行の形は MPL-2.0 のまま配る（別のライセンスにしていない）。受け取る人の権利を制限しない。
+  - 3.1 ソースの形を配るときは MPL-2.0 の条件で・ライセンスの入手方法を知らせる：全文（LICENSE）を同梱。アプリはソースの形を配っていないが、表示は同じ所にある。
+  - 3.3 アプリのほかのファイルは Larger Work（MPL にしなくてよい）。
+  - 改変したら：改変したファイルのソースも同じように公開する（今は改変なし）。版を上げるときは、表・THIRD_PARTY_NOTICES.txt・commit を一緒に直す。
 - 作り直し方：npm の mediabunny@1.66.5 で、入口のファイルに
   `export { Output, Mp4OutputFormat, BufferTarget, StreamTarget, CanvasSource, AudioBufferSource, Input, BlobSource, MP4, QTFF, CanvasSink, AudioBufferSink } from "mediabunny";`
   と書き、esbuild 0.28.2（--bundle --minify --format=esm）でまとめ、先頭に版・MPL-2.0・入手先の一行を付ける（2026-12-07 v443 movie で作成）。

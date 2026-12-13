@@ -11,7 +11,16 @@
 //   ・保存するのは PHOTO_MOVIE_CHECK_KEY の1つだけ（ほかの localStorage の名前を読まない・消さない）。
 //   ・作り方は2つ：Mediabunny（js/photoStudioMovieExportMb.js）と今までの方式（mp4-muxer・js/photoStudioMovieExport.js の buildMovie）。
 //     今までの方式は、このファイルの確かめで「正しく作れる」と分かったときだけ、代わりに使う（buildMovieAuto）。
-import { buildMovie, checkMovieSupport, MovieExportError, MOVIE_MAX_SECONDS, MOVIE_FPS, MUXER_URL, movieBitrate } from "./photoStudioMovieExport.js";
+// 【v447 movie2】判定を「書き出しの入口」へ前倒し（preflightMovieExport）：
+//   ・入口を押したらすぐ、軽い検査（WebCodecs の VideoEncoder・H.264 の isConfigSupported・AudioEncoder の AAC・VideoDecoder／AudioDecoder の
+//     isConfigSupported・絵を描く canvas）→ だめならその場で「この端末では動画の書き出しは使えません」（写真を選ぶ前。重い試しはしない）。
+//   ・軽い検査が通り、覚えた結果が無い（または確かめ直しが要る）ときだけ、重い試しの書き出し（2秒）を1回。
+//   ・覚えた結果は、確かめ方・部品の版・OS とブラウザの版（UA の版の部分＋分かる端末は userAgentData）・アプリの版（Service Worker の CACHE_VERSION）・
+//     軽い検査の結果（ブラウザの設定〈ハードウェアの使い方など〉が変わると変わる）のどれかが変わったら確かめ直す。
+//   ・前回が一時的な失敗（時間切れ・途中でアプリから離れた・途中で落ちた・思わぬ例外・メモリー不足）なら、次に入口を開いたときに確かめ直す（回数に上限）。
+//   ・今までの方式（mp4-muxer）は「写真だけ」の動画に限る（動画をつなぐとコマが抜けることを v444・v446 で測ったため）。
+//   ・保存の形は format: 2。古い形（v446：stamp だけ）も読める。新しい形にも古い形の stamp を入れておく（前の版のアプリに戻しても読める）。
+import { buildMovie, checkMovieSupport, MovieExportError, MOVIE_MAX_SECONDS, MOVIE_FPS, MUXER_URL, movieBitrate, isMemoryError, STORY_MOVIE_SIZE } from "./photoStudioMovieExport.js";
 import { MEDIABUNNY_URL, MEDIABUNNY_VERSION } from "./photoStudioMovieExportMb.js";
 
 export const PHOTO_MOVIE_CHECK_KEY = "photoStudioMovie.deviceCheck.v1";
@@ -47,40 +56,145 @@ function defaultStorage() {
 }
 
 // ---- 覚えておく結果（版が変わったらやり直す） ----
+// v446 の印（古い形。新しい形にも同じ値を入れておく＝前の版のアプリでも読める）
 export function movieCheckStamp(env = globalThis) {
   return `${MOVIE_CHECK_VERSION}|mb${MEDIABUNNY_VERSION}|mux${MUXER_VERSION}|${String(env.navigator?.userAgent ?? "")}`;
 }
 
-// 戻り値：{ stamp, at, engines: { mediabunny?: result, current?: result } }（無い・版が違う・古い・壊れている → 空の記録）
-// 試しの書き出しの途中で落ちた印（running）が残っていれば、その作り方は「使えない（crashed）」にする
-export function readMovieCheck(storage = defaultStorage(), env = globalThis, now = Date.now()) {
-  const empty = { stamp: movieCheckStamp(env), at: now, engines: {} };
+export const MOVIE_CHECK_FORMAT = 2;
+// 一時的な失敗（次に入口を開いたときに確かめ直す）と、その回数の上限（くり返し落ちる端末で何度も落とさない）
+export const TRANSIENT_REASONS = Object.freeze(["timeout", "hidden", "crashed", "error", "encode", "memory", "stalled", "aborted"]);
+export const TRANSIENT_MAX_ATTEMPTS = Object.freeze({ crashed: 2, default: 3 });
+
+// UA の「版の部分」だけを取り出す（例：「iPhone OS 18_6」「Version/26.0」「Safari/604.1」「Chrome/131.0.0.0」「Android 14」）
+export function uaVersionPart(userAgent = "") {
+  const tokens = String(userAgent).match(/[A-Za-z][A-Za-z]*(?: [A-Za-z]+)*[\/ ]\d+(?:[._]\d+)*/g) ?? [];
+  return tokens.map((token) => token.replace(/^(?:like |CPU )/, "")).join(" ");
+}
+
+// OS・ブラウザの版の印。分かる端末（Chrome 系）は userAgentData の詳しい版も足す（UA が固定された端末でも OS の更新が分かる）
+export async function uaVersionSignature(env = globalThis, { timeoutMs = 500 } = {}) {
+  const base = uaVersionPart(env.navigator?.userAgent ?? "");
+  const data = env.navigator?.userAgentData;
+  if (typeof data?.getHighEntropyValues !== "function") return base;
+  try {
+    const high = await Promise.race([data.getHighEntropyValues(["platformVersion", "fullVersionList"]), new Promise((resolve) => setTimeout(() => resolve(null), timeoutMs))]);
+    if (!high) return base;
+    const list = Array.isArray(high.fullVersionList) ? high.fullVersionList.map((row) => `${row.brand}/${row.version}`).join(",") : "";
+    return `${base}|${high.platform ?? data.platform ?? ""} ${high.platformVersion ?? ""}|${list}`;
+  } catch {
+    return base;
+  }
+}
+
+// アプリの版（sw.js の CACHE_VERSION を Service Worker に聞く。分からなければ ""）
+export async function getAppVersion(env = globalThis, { timeoutMs = 800 } = {}) {
+  const worker = env.navigator?.serviceWorker?.controller;
+  if (!worker) return "";
+  try {
+    const { askServiceWorkerVersion } = await import("./serviceWorkerUpdateCheck.js");
+    return (await askServiceWorkerVersion(worker, { timeoutMs })) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+// 軽い検査の結果の印（ブラウザの設定・OS の更新で、使える部品が変わったら確かめ直す）
+export function quickFingerprint(quick) {
+  if (!quick) return "";
+  return [quick.codec ?? "-", quick.audioCodec ?? "-", quick.videoDecode ? "vd" : "-", quick.audioDecode ? "ad" : "-", quick.hevcDecode ? "hevc" : "-", quick.offscreen ? "oc" : "-"].join("|");
+}
+
+// 今の端末の印。context：{ app, ua, quick }（分からない・渡されないものは比べない）
+function currentEnvSignature(env, context = {}) {
+  return {
+    check: MOVIE_CHECK_VERSION,
+    mb: MEDIABUNNY_VERSION,
+    mux: MUXER_VERSION,
+    ua: context.ua ?? uaVersionPart(env.navigator?.userAgent ?? ""),
+    ...(typeof context.app === "string" ? { app: context.app } : {}),
+    ...(typeof context.quick === "string" ? { quick: context.quick } : {}),
+  };
+}
+
+// 前に覚えた印と比べて、確かめ直しが要るか。戻り値：変わった項目の名前（無ければ []）
+export function changedEnvParts(saved, current) {
+  const changed = [];
+  for (const key of ["check", "mb", "mux", "ua", "app", "quick"]) {
+    if (!(key in current)) continue;
+    if ((saved?.[key] ?? null) !== current[key]) changed.push(key);
+  }
+  return changed;
+}
+
+// 端末に覚えられないとき（容量がいっぱい・プライベート）のための、この画面を開いている間だけの控え
+const memoryFallback = new WeakMap();
+const NULL_STORAGE = {};
+function fallbackKey(storage) {
+  return storage && (typeof storage === "object" || typeof storage === "function") ? storage : NULL_STORAGE;
+}
+
+// 戻り値：{ stamp, env, at, engines: { mediabunny?: result, current?: result }, changed: [変わった項目] }（無い・版が違う・古い・壊れている → 空の記録）
+// 試しの書き出しの途中で落ちた印（running）が残っていれば、その作り方は「途中で落ちた（crashed・一時的な失敗）」にする
+export function readMovieCheck(storage = defaultStorage(), env = globalThis, now = Date.now(), context = {}) {
+  const signature = currentEnvSignature(env, context);
+  const empty = { stamp: movieCheckStamp(env), env: signature, at: now, engines: {}, changed: [] };
   let saved = null;
   try {
     saved = JSON.parse(storage?.getItem(PHOTO_MOVIE_CHECK_KEY) ?? "null");
   } catch {
     saved = null;
   }
-  if (!saved || typeof saved !== "object" || saved.stamp !== empty.stamp || !(now - Number(saved.at) < MOVIE_CHECK_MAX_AGE_MS) || Number(saved.at) > now + 60000) return empty;
+  if (!saved) {
+    const kept = memoryFallback.get(fallbackKey(storage));
+    if (kept) saved = JSON.parse(kept);
+  }
+  if (!saved || typeof saved !== "object") return empty;
+  if (!(now - Number(saved.at) < MOVIE_CHECK_MAX_AGE_MS) || Number(saved.at) > now + 60000) return { ...empty, changed: ["age"] };
+  if (saved.format === MOVIE_CHECK_FORMAT && saved.env && typeof saved.env === "object") {
+    const changed = changedEnvParts(saved.env, signature);
+    if (changed.length) return { ...empty, changed };
+  } else {
+    // 古い形（v446）：stamp（確かめ方・部品の版・UA 全体）が同じときだけ使う。アプリの版は覚えていないので、今の版が分かれば「変わった」とみなす
+    if (saved.stamp !== empty.stamp) return { ...empty, changed: ["legacy"] };
+    if (typeof context.app === "string" && context.app) return { ...empty, changed: ["app"] };
+  }
   const engines = {};
   for (const engine of MOVIE_ENGINES) {
     const row = saved.engines?.[engine];
     if (row && typeof row.ok === "boolean") engines[engine] = row;
   }
-  if (MOVIE_ENGINES.includes(saved.running)) engines[saved.running] = { ok: false, reason: "crashed", features: {}, at: Number(saved.runningAt) || now };
-  return { stamp: empty.stamp, at: Number(saved.at), engines };
+  if (MOVIE_ENGINES.includes(saved.running)) {
+    const before = engines[saved.running];
+    const attempts = before && !before.ok && before.transient ? (Number(before.attempts) || 1) + 1 : 1;
+    engines[saved.running] = { ok: false, reason: "crashed", transient: true, attempts, features: {}, reasons: [], at: Number(saved.runningAt) || now };
+  }
+  return { stamp: empty.stamp, env: signature, at: Number(saved.at), engines, changed: [] };
 }
 
 function writeMovieCheck(record, storage, running = null, now = Date.now()) {
+  const text = JSON.stringify({ format: MOVIE_CHECK_FORMAT, stamp: record.stamp, env: record.env, at: record.at, engines: record.engines, ...(running ? { running, runningAt: now } : {}) });
   try {
-    storage?.setItem(PHOTO_MOVIE_CHECK_KEY, JSON.stringify({ stamp: record.stamp, at: record.at, engines: record.engines, ...(running ? { running, runningAt: now } : {}) }));
+    if (!storage) throw new Error("no-storage");
+    storage.setItem(PHOTO_MOVIE_CHECK_KEY, text);
+    memoryFallback.delete(fallbackKey(storage));
   } catch {
-    // 保存できない端末（容量がいっぱい・プライベート）：毎回確かめるだけで、ほかは変わらない
+    // 保存できない端末（容量がいっぱい・プライベート）：この画面を開いている間だけ覚える（ほかは変わらない）
+    memoryFallback.set(fallbackKey(storage), text);
   }
+}
+
+// 覚えた結果を、もう一度確かめるべきか（一時的な失敗で、回数の上限に届いていない）
+export function needsRecheck(row) {
+  if (!row) return true;
+  if (row.ok || !row.transient) return false;
+  const limit = TRANSIENT_MAX_ATTEMPTS[row.reason] ?? TRANSIENT_MAX_ATTEMPTS.default;
+  return (Number(row.attempts) || 1) < limit;
 }
 
 // やり直す（［もう一度確かめる］）：この1つの値だけを消す
 export function forgetMovieCheck(storage = defaultStorage()) {
+  memoryFallback.delete(fallbackKey(storage));
   try {
     storage?.removeItem(PHOTO_MOVIE_CHECK_KEY);
   } catch {
@@ -89,6 +203,22 @@ export function forgetMovieCheck(storage = defaultStorage()) {
 }
 
 // ---- 部品があるか（すぐ分かること。試しの書き出しはしない） ----
+// 【v447 movie2】Mediabunny の公式資料（Supported formats & codecs）で、符号化・復号は WebCodecs 次第（canEncode／canDecode が
+// VideoEncoder／AudioEncoder／VideoDecoder／AudioDecoder の isConfigSupported を使う）とされているので、同じことを入口で軽く確かめる。
+// 読み込みが要らない（Mediabunny 本体を読まない）ように、WebCodecs を直接呼ぶ。
+const AVC_DECODE_CONFIG = Object.freeze({ codec: "avc1.640028", codedWidth: 1920, codedHeight: 1080 });
+const HEVC_DECODE_CONFIG = Object.freeze({ codec: "hvc1.1.6.L120.B0", codedWidth: 1920, codedHeight: 1080 });
+const AAC_DECODE_CONFIG = Object.freeze({ codec: "mp4a.40.2", sampleRate: 48000, numberOfChannels: 2 });
+
+async function supportedBy(api, config) {
+  if (typeof api?.isConfigSupported !== "function") return false;
+  try {
+    return (await api.isConfigSupported({ ...config }))?.supported === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function quickMovieCapabilities(env = globalThis, size = CHECK_SIZE) {
   const support = await checkMovieSupport(size, env).catch(() => ({ ok: false, reason: "no-webcodecs", codec: null, audioCodec: null }));
   const doc = env.document ?? globalThis.document;
@@ -98,12 +228,27 @@ export async function quickMovieCapabilities(env = globalThis, size = CHECK_SIZE
   } catch {
     playMp4 = "";
   }
+  let canvas2d = false;
+  try {
+    canvas2d = Boolean(doc?.createElement?.("canvas")?.getContext?.("2d"));
+  } catch {
+    canvas2d = false;
+  }
+  const decoder = typeof env.VideoDecoder === "function";
+  const [videoDecode, hevcDecode, audioDecode] = support.ok
+    ? await Promise.all([supportedBy(env.VideoDecoder, AVC_DECODE_CONFIG), supportedBy(env.VideoDecoder, HEVC_DECODE_CONFIG), supportedBy(env.AudioDecoder, AAC_DECODE_CONFIG)])
+    : [false, false, false];
   return {
-    encoder: support.ok,
-    reason: support.ok ? null : support.reason,
+    encoder: support.ok && canvas2d !== false,
+    reason: support.ok ? (canvas2d ? null : "no-canvas") : support.reason,
     codec: support.codec,
     audioCodec: support.audioCodec,
-    decoder: typeof env.VideoDecoder === "function",
+    decoder,
+    videoDecode,
+    hevcDecode,
+    audioDecode,
+    canvas2d,
+    offscreen: typeof env.OffscreenCanvas === "function",
     frameCallback: typeof env.HTMLVideoElement?.prototype?.requestVideoFrameCallback === "function",
     playMp4: playMp4 === "probably" || playMp4 === "maybe",
   };
@@ -403,8 +548,16 @@ export async function runEngineCheck(engine, { env = globalThis, builders = null
   const build = (builders ?? (await defaultEngineBuilders()))[engine];
   const quick = await quickMovieCapabilities(env);
   if (!quick.encoder) return { ok: false, audio: false, reason: quick.reason, features: {}, reasons: ["この端末には動画を作る部品（WebCodecs の H.264）が無い"], ms: 0 };
-  if (engine === "mediabunny" && !quick.decoder) return { ok: false, audio: false, reason: "no-decoder", features: {}, reasons: ["動画を読む部品（VideoDecoder）が無い"], ms: 0 };
+  if (engine === "mediabunny" && !(quick.decoder && (quick.videoDecode || typeof env.VideoDecoder?.isConfigSupported !== "function"))) return { ok: false, audio: false, reason: "no-decoder", features: {}, reasons: ["動画を読む部品（VideoDecoder の H.264）が無い"], ms: 0 };
   const controller = new AbortController();
+  // 【v447 movie2】確かめている途中でアプリから離れた（画面が隠れた）ら、やめて「一時的な失敗」にする（次に開いたときに確かめ直す）
+  let hidden = false;
+  const onHidden = () => {
+    if (doc?.visibilityState !== "hidden") return;
+    hidden = true;
+    controller.abort();
+  };
+  doc?.addEventListener?.("visibilitychange", onHidden);
   try {
     const material = clip ?? (await makeCheckClip(env));
     const sources = [checkPhotoSource(doc), { kind: "video", label: "試しの動画", blob: material.blob, createPainter: plainPainter }];
@@ -432,23 +585,42 @@ export async function runEngineCheck(engine, { env = globalThis, builders = null
     const verdict = judgeMovieCheck({ playback, container, beep, cancel, audioExpected: Boolean(material.audio) });
     return { ...verdict, reason: verdict.ok ? null : "check-failed", ms: Math.round(performance.now() - started), measures: { duration: container?.duration ?? playback.duration, packets: container?.packets ?? null, beep: beep?.onset ?? null, cancelMs: cancel.ms } };
   } catch (error) {
-    return { ok: false, audio: false, reason: error?.code || "error", features: {}, reasons: [`試しの書き出しで失敗した（${String(error?.message ?? error).slice(0, 80)}）`], ms: Math.round(performance.now() - started) };
+    if (hidden) return { ok: false, audio: false, reason: "hidden", features: {}, reasons: ["確かめている途中で、アプリから離れた"], ms: Math.round(performance.now() - started) };
+    const code = error?.code || (isMemoryError(error) ? "memory" : "error");
+    return { ok: false, audio: false, reason: code, features: {}, reasons: [`試しの書き出しで失敗した（${String(error?.message ?? error).slice(0, 80)}）`], ms: Math.round(performance.now() - started) };
+  } finally {
+    doc?.removeEventListener?.("visibilitychange", onHidden);
   }
 }
 
 // ---- 確かめて覚える（覚えた結果があれば、試しの書き出しはしない） ----
 // engines：確かめる作り方の順（例：["mediabunny"]）。前の作り方が使えれば、後ろは確かめない（firstOk）
+// context：{ app, ua, quick }（【v447】アプリの版・OS とブラウザの版・軽い検査の印。変わったら確かめ直す）
+// 【v447】前回が一時的な失敗（needsRecheck）なら、もう一度確かめる。onStatus(engine, { retry, changed })
 // 戻り値：記録（readMovieCheck の形）
-export async function ensureMovieChecks(engines, { env = globalThis, storage = defaultStorage(), firstOk = true, run = runEngineCheck, onStatus = () => {}, now = () => Date.now() } = {}) {
-  const record = readMovieCheck(storage, env, now());
+export async function ensureMovieChecks(engines, { env = globalThis, storage = defaultStorage(), firstOk = true, run = runEngineCheck, onStatus = () => {}, now = () => Date.now(), context = {} } = {}) {
+  const record = readMovieCheck(storage, env, now(), context);
   for (const engine of engines) {
     if (firstOk && engines.some((other) => record.engines[other]?.ok)) break;
-    if (record.engines[engine]) continue;
-    onStatus(engine);
+    const before = record.engines[engine];
+    if (before && !needsRecheck(before)) continue;
+    onStatus(engine, { retry: Boolean(before), changed: record.changed ?? [] });
     // 落ちたときに分かるように、始める前に「確かめている途中」の印を残す
     writeMovieCheck(record, storage, engine, now());
     const result = await run(engine, { env });
-    record.engines[engine] = { ok: result.ok, audio: Boolean(result.audio), reason: result.reason ?? null, features: result.features ?? {}, reasons: (result.reasons ?? []).slice(0, 4), measures: result.measures ?? null, ms: result.ms ?? null, at: now() };
+    const transient = !result.ok && TRANSIENT_REASONS.includes(result.reason);
+    const attempts = transient ? (before && !before.ok && before.transient ? (Number(before.attempts) || 1) + 1 : 1) : undefined;
+    record.engines[engine] = {
+      ok: result.ok,
+      audio: Boolean(result.audio),
+      reason: result.reason ?? null,
+      ...(transient ? { transient: true, attempts } : {}),
+      features: result.features ?? {},
+      reasons: (result.reasons ?? []).slice(0, 4),
+      measures: result.measures ?? null,
+      ms: result.ms ?? null,
+      at: now(),
+    };
     writeMovieCheck(record, storage, null, now());
   }
   return record;
@@ -464,12 +636,68 @@ export function pickMovieEngine(record, { forceCurrent = false } = {}) {
   }
   const rows = order.map((engine) => record?.engines?.[engine]).filter(Boolean);
   const crashed = rows.some((row) => row.reason === "crashed");
-  const reason = crashed
+  // 【v447】一時的な失敗（まだ確かめ直せる）だけ：使えないと決めつけない
+  const pending = rows.length > 0 && rows.every((row) => !row.ok && row.transient && needsRecheck(row));
+  const reason = pending
+    ? "確かめ終わる前に止まりました（途中でアプリから離れた・時間がかかった など）。もう一度確かめられます。"
+    : crashed
     ? "前に確かめたとき、途中で止まりました（端末のメモリーが足りない可能性があります）。"
     : rows.length
       ? `この端末では、正しい動画を作れませんでした（${[...new Set(rows.flatMap((row) => row.reasons ?? []).map((text) => text.replace(/（.*$/, "")))].slice(0, 2).join("・") || "確かめに失敗"}）。`
       : "この端末では、動画を作れるか確かめられませんでした。";
   return { primary: null, audio: false, reason };
+}
+
+// 【v447 movie2】今までの方式（mp4-muxer）は「写真だけ」の動画に限る：
+//   v444・v446 の測定で、写真だけ（10秒・300/300コマ）は正しく作れたが、動画を3本つなぐと各動画で 5〜8コマ抜けた（NG）。
+//   試しの書き出し（2秒）が通っても、長い・重い動画をつなぐとコマが抜けることがあるので、動画を入れる書き出しには使わない。
+// hasVideo：true（動画を入れる）／false（写真だけ）／null（入口ではまだ分からない）
+// 戻り値：{ primary, audio, photoOnly（写真だけなら作れる）, reason }
+export function pickMovieEngineFor(record, { forceCurrent = false, hasVideo = null } = {}) {
+  const base = pickMovieEngine(record, { forceCurrent });
+  if (base.primary !== "current") return { ...base, photoOnly: false };
+  if (hasVideo === true) return { primary: null, audio: false, photoOnly: true, reason: PHOTO_ONLY_REASON };
+  return { ...base, audio: false, photoOnly: true };
+}
+export const PHOTO_ONLY_REASON = "この端末では、写真だけの動画なら作れます（動画をつなぐと、コマが抜けることがあるため）。";
+
+// 使えない端末に出す文（本人の指示の文）
+export const MOVIE_UNSUPPORTED_TEXT = "この端末では動画の書き出しは使えません。写真と動画の再生・スライドショーは使えます。";
+
+// 軽い検査の結果を、利用者に見せる短い理由にする
+export function quickReasonText(reason) {
+  if (reason === "no-webcodecs") return "動画を作る仕組み（WebCodecs）がありません。";
+  if (reason === "no-h264") return "MP4（H.264）の動画を作れません。";
+  if (reason === "no-canvas") return "絵を描く仕組み（canvas）が使えません。";
+  return "";
+}
+
+// ---- 【v447 movie2】書き出しの入口で判定する（写真を選ぶ前） ----
+// 1. 軽い検査（すぐ終わる）→ だめなら、試しの書き出しはせずに「使えない」
+// 2. 覚えた結果があり、確かめ直しが要らなければ、それを使う（試しの書き出しはしない）
+// 3. 無い・版が変わった・前回が一時的な失敗 → 試しの書き出しを1回（数秒）
+// options：{ env, storage, size, hasVideo, onStatus(engine, info), run, appVersion, uaSignature, quick }（後ろの4つはテスト用）
+// 戻り値：{ ok, primary, audio, photoOnly, reason, code, recheckable, quick, record, ran（試しの書き出しをしたか） }
+export async function preflightMovieExport({ env = globalThis, storage = defaultStorage(), size = STORY_MOVIE_SIZE, hasVideo = null, onStatus = () => {}, run = runEngineCheck, appVersion, uaSignature, quick: givenQuick } = {}) {
+  const quick = givenQuick ?? (await quickMovieCapabilities(env, size));
+  if (!quick.encoder) return { ok: false, primary: null, audio: false, photoOnly: false, code: quick.reason, reason: quickReasonText(quick.reason), recheckable: false, quick, record: null, ran: false };
+  const [app, ua] = await Promise.all([appVersion ?? getAppVersion(env), uaSignature ?? uaVersionSignature(env)]);
+  const forceCurrent = new URLSearchParams(env.location?.search ?? "").get("engine") === "current";
+  const order = forceCurrent ? ["current"] : ["mediabunny", "current"];
+  let ran = false;
+  const record = await ensureMovieChecks(order, {
+    env,
+    storage,
+    run,
+    context: { app, ua, quick: quickFingerprint(quick) },
+    onStatus: (engine, info) => {
+      ran = true;
+      onStatus(engine, info);
+    },
+  });
+  const choice = pickMovieEngineFor(record, { forceCurrent, hasVideo });
+  const audio = Boolean(choice.audio && quick.audioCodec);
+  return { ok: Boolean(choice.primary), primary: choice.primary, audio, photoOnly: choice.photoOnly, code: choice.primary ? null : "unverified", reason: choice.primary ? (choice.photoOnly ? PHOTO_ONLY_REASON : null) : choice.reason, recheckable: !choice.primary, quick, record, ran };
 }
 
 // 画面に出す「この端末で確かめた結果」（短い行）

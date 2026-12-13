@@ -318,12 +318,17 @@ function el(tag, props = {}, ...children) {
 
 let openPanel = null;
 
-// options：{ items（思い出の再生と同じ形）, title, onClose }
-export function openMemoryMovie({ items, title = "", onClose } = {}) {
+// options：{ items（思い出の再生と同じ形）, title, onClose, storage, env, checkMovie（テスト用：判定の代わり） }
+// 【v447 movie2】開いたらすぐ（写真を選ぶ前に）、この端末で書き出せるかを確かめる。使えない端末には選ぶ画面を出さず、
+//   「この端末では動画の書き出しは使えません。写真と動画の再生・スライドショーは使えます」と［スライドショーで見る］を出す。
+export function openMemoryMovie({ items, title = "", onClose, storage, env = globalThis, checkMovie } = {}) {
   openPanel?.close();
   ensureMemoryPlayerStyles();
   const { list } = selectItems(items, "mixed", 0);
-  const usable = list.filter((item) => typeof item.loadBlob === "function");
+  const allUsable = list.filter((item) => typeof item.loadBlob === "function");
+  // 写真だけなら作れる端末では、動画を選べないようにする（下で決める）
+  let usable = allUsable;
+  let preflight = null;
   const options = { ...DEFAULT_MOVIE_OPTIONS };
   const chosen = new Set(usable.map((item) => item.id ?? item));
   const titleInput = el("input", { type: "text", id: "mm-title", maxlength: "30", value: title || "", placeholder: "例：ツアーファイナルの思い出" });
@@ -338,9 +343,13 @@ export function openMemoryMovie({ items, title = "", onClose } = {}) {
     make.disabled = preview.disabled;
     exportSlot.replaceChildren(); // 選び直したら、作った動画は作り直す
   };
-  const pickList = el(
-    "ul",
-    { class: "mm-pick", id: "mm-pick" },
+  const pickList = el("ul", { class: "mm-pick", id: "mm-pick" });
+  const rebuildPickList = () => {
+    chosen.clear();
+    usable.forEach((item) => chosen.add(item.id ?? item));
+    pickList.replaceChildren(...pickItems());
+  };
+  const pickItems = () =>
     usable.map((item, index) => {
       const box = el("input", { type: "checkbox", checked: true, dataset: undefined });
       box.addEventListener("change", () => {
@@ -349,8 +358,7 @@ export function openMemoryMovie({ items, title = "", onClose } = {}) {
         refresh();
       });
       return el("li", {}, el("label", { class: "mp-check" }, box, el("span", { text: itemLabel(item, index) })));
-    }),
-  );
+    });
   const chipGroup = (values, key, format) => {
     const chips = values.map((value) =>
       el("button", {
@@ -409,6 +417,9 @@ export function openMemoryMovie({ items, title = "", onClose } = {}) {
         kind: "story",
         title: "思い出動画",
         idPrefix: "mm-export",
+        storage,
+        preflight: preflight ?? undefined,
+        alternatives: [{ label: "スライドショーで見る", onClick: () => openSlideshow() }],
         size: movie.STORY_MOVIE_SIZE,
         hasVideo: plan.videos > 0,
         loadVideo: (blob) => videoModule.loadVideoBlob(blob),
@@ -418,24 +429,97 @@ export function openMemoryMovie({ items, title = "", onClose } = {}) {
     },
   });
   const closeButton = el("button", { type: "button", class: "mp-sheet-close", id: "mm-close", text: "閉じる" });
+  // 書き出しの代わりに、選んだ写真・動画をそのまま再生する（スライドショー）。書き出しの部品を使わない
+  const openSlideshow = () => {
+    const chosenItems = allUsable.length ? allUsable : list;
+    close();
+    openMemoryPlayer({ items: chosenItems, mode: "mixed", title: title || "思い出", labEnabled: false });
+  };
+  const checkStatus = el("p", { class: "mp-note mm-check", id: "mm-check", role: "status", "aria-live": "polite", text: "この端末で動画を書き出せるか確かめています…" });
+  const body = el("div", { class: "mm-body", id: "mm-body" }, checkStatus);
+  const fillEditor = () => {
+    const photoOnlyNote = preflight?.photoOnly && allUsable.some((item) => item.kind === "video")
+      ? el("p", { class: "mp-note mm-photo-only", id: "mm-photo-only", text: "この端末では、写真だけの動画なら作れます。動画は入れられません（つなぐとコマが抜けることがあるため）。動画は［スライドショーで見る］で再生できます。" })
+      : null;
+    body.replaceChildren(
+      ...[
+        el("p", { class: "mp-note", text: "選んだ写真・動画を、この端末の中で1本の動画（MP4）にします。元の写真・動画は変わりません。音は、動画に入っている音だけ使えます（アプリの曲は入りません）。" }),
+        photoOnlyNote,
+        el("p", { class: "mp-field-label", text: "1. 入れる写真・動画を選ぶ" }),
+        pickList,
+        el("p", { class: "mp-field-label", text: "2. おすすめの構成で見てみる" }),
+        summary,
+        details,
+        el("div", { class: "mm-buttons" }, preview),
+        el("p", { class: "mp-field-label", text: "3. 完成させる" }),
+        el("div", { class: "mm-buttons" }, make),
+        exportSlot,
+      ].filter(Boolean),
+    );
+    refresh();
+  };
+  const fillUnsupported = (result) => {
+    const retry = result.recheckable
+      ? el("button", {
+          type: "button",
+          class: "mp-chip",
+          id: "mm-recheck",
+          text: "もう一度確かめる",
+          onclick: async () => {
+            const capability = await import("./movieCapability.js");
+            capability.forgetMovieCheck(storage ?? undefined);
+            runCheck();
+          },
+        })
+      : null;
+    body.replaceChildren(
+      ...[
+        el("p", { class: "mm-unsupported", id: "mm-unsupported", role: "status", text: "この端末では動画の書き出しは使えません。写真と動画の再生・スライドショーは使えます。" }),
+        result.reason ? el("p", { class: "mp-note", id: "mm-unsupported-reason", text: `理由：${result.reason}` }) : null,
+        el("div", { class: "mm-buttons" }, el("button", { type: "button", class: "mp-chip mm-main", id: "mm-slideshow", text: "▶ スライドショーで見る", onclick: openSlideshow })),
+        el("div", { class: "mm-buttons mm-sub-buttons" }, ...[retry, el("button", { type: "button", class: "mp-chip", id: "mm-unsupported-close", text: "閉じる", onclick: () => close() })].filter(Boolean)),
+      ].filter(Boolean),
+    );
+  };
+  const runCheck = async () => {
+    body.replaceChildren(checkStatus);
+    checkStatus.textContent = "この端末で動画を書き出せるか確かめています…";
+    let result;
+    try {
+      const check =
+        checkMovie ??
+        (async (opts) => (await import("./movieCapability.js")).preflightMovieExport(opts));
+      result = await check({
+        env,
+        storage: storage ?? undefined,
+        size: SIZE,
+        hasVideo: null,
+        onStatus: () => {
+          checkStatus.textContent = "初めてなので、この端末で正しく作れるかを、短い試しの動画で確かめています（数秒・1回だけ。写真・動画は使いません）…";
+        },
+      });
+    } catch (error) {
+      console.warn("動画の書き出しの判定に失敗しました", error);
+      result = { ok: false, reason: "確かめる途中で失敗しました。", recheckable: true };
+    }
+    if (!overlay.isConnected) return;
+    preflight = result;
+    if (!result.ok) {
+      fillUnsupported(result);
+      return;
+    }
+    usable = result.photoOnly ? allUsable.filter((item) => item.kind !== "video") : allUsable;
+    if (usable.length === 0 && allUsable.length > 0) {
+      fillUnsupported({ ...result, reason: "この端末では写真だけの動画なら作れますが、選んだものは動画だけでした（動画をつなぐと、コマが抜けることがあるため）。" });
+      return;
+    }
+    rebuildPickList();
+    fillEditor();
+  };
   const overlay = el(
     "div",
     { class: "modal-overlay mm-movie", id: "mm-movie", role: "dialog", "aria-modal": "true", "aria-label": "思い出動画を作る（試験中）" },
-    el(
-      "div",
-      { class: "mm-card" },
-      el("div", { class: "mp-sheet-head" }, el("b", { text: "思い出動画を作る（試験中）" }), closeButton),
-      el("p", { class: "mp-note", text: "選んだ写真・動画を、この端末の中で1本の動画（MP4）にします。元の写真・動画は変わりません。音は、動画に入っている音だけ使えます（アプリの曲は入りません）。" }),
-      el("p", { class: "mp-field-label", text: "1. 入れる写真・動画を選ぶ" }),
-      pickList,
-      el("p", { class: "mp-field-label", text: "2. おすすめの構成で見てみる" }),
-      summary,
-      details,
-      el("div", { class: "mm-buttons" }, preview),
-      el("p", { class: "mp-field-label", text: "3. 完成させる" }),
-      el("div", { class: "mm-buttons" }, make),
-      exportSlot,
-    ),
+    el("div", { class: "mm-card" }, el("div", { class: "mp-sheet-head" }, el("b", { text: "思い出動画を作る（試験中）" }), closeButton), body),
   );
   const close = () => {
     if (!overlay.isConnected) return;
@@ -450,7 +534,7 @@ export function openMemoryMovie({ items, title = "", onClose } = {}) {
   closeButton.addEventListener("click", close);
   document.addEventListener("keydown", onKey);
   document.body.append(overlay);
-  refresh();
+  runCheck();
   const handle = { close, element: overlay, getOptions: () => ({ ...options }), getPlan: currentPlan };
   openPanel = handle;
   return handle;

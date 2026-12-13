@@ -244,9 +244,9 @@ async function runPanelTests() {
   const panelCapability = (engines) => ({ ...fakeCapability(engines), forgetMovieCheck: () => {}, movieResourceGuide: async () => ({ bytes: 1, warnings: [] }), checkSummaryLines, ENGINE_LABELS: { mediabunny: "Mediabunny 1.66.5", current: "今までの方式" }, MUXER_VERSION: "5.2.2" });
   let result = await openMovieExportPanel(slot, { kind: "story", title: "テスト", size: STORY_MOVIE_SIZE, env: fakeEncoderEnv(), capability: panelCapability({ mediabunny: ngRow(), current: ngRow() }), getSources: async () => [] });
   assertEqual(
-    [result.supported, Boolean(slot.querySelector("#ps-movie-unsupported")), Boolean(slot.querySelector("#ps-movie-make")), Boolean(slot.querySelector("#ps-movie-recheck")), slot.textContent.includes("コマが抜ける"), slot.textContent.includes("ほかの機能はそのまま")],
+    [result.supported, Boolean(slot.querySelector("#ps-movie-unsupported")), Boolean(slot.querySelector("#ps-movie-make")), Boolean(slot.querySelector("#ps-movie-recheck")), slot.textContent.includes("コマが抜ける"), slot.textContent.includes("写真と動画の再生・スライドショーは使えます")],
     [false, true, false, true, true, true],
-    "どちらも正しく作れない端末：［動画を作る］を出さない・短い理由・［もう一度確かめる］・ほかの機能は使える",
+    "どちらも正しく作れない端末：［動画を作る］を出さない・短い理由・［もう一度確かめる］・再生とスライドショーは使える（【v447】文を本人の指示の文に変更）",
   );
   assertEqual(Boolean(slot.querySelector("#ps-movie-check summary")), true, "確かめた結果はたたんで出す");
   result = await openMovieExportPanel(slot, { kind: "story", title: "テスト", size: STORY_MOVIE_SIZE, hasVideo: true, env: { ...fakeEncoderEnv(), AudioEncoder: Object.assign(function () {}, { isConfigSupported: async () => ({ supported: true }) }), AudioData: function () {}, OfflineAudioContext: function () {} }, capability: panelCapability({ mediabunny: okRow(false) }), getSources: async () => [] });

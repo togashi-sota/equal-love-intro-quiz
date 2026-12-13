@@ -926,7 +926,7 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
             const chosen = state.order.map((index) => list[index]).filter((item) => typeof item.loadBlob === "function");
             close();
             const { openMemoryMovie } = await import("./memoryMovie.js");
-            openMemoryMovie({ items: chosen, title });
+            openMemoryMovie({ items: chosen, title, storage });
           },
         })
       : null;

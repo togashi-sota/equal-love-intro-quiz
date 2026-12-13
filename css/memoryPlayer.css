@@ -549,6 +549,33 @@
 .mm-export:empty {
   display: none;
 }
+/* 【v447 movie2】開いてすぐの判定（確かめている途中・使えない端末の案内） */
+.mm-check {
+  margin: 14px 0;
+  font-weight: 700;
+}
+.mm-unsupported {
+  margin: 12px 0 6px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff4f8;
+  color: #3a2433;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.6;
+}
+.mm-sub-buttons {
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.mm-sub-buttons .mp-chip {
+  min-height: 44px;
+}
+.mm-photo-only {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff4f8;
+}
 /* display を決めた要素でも、hidden のときは必ず隠す（［再生する］［音を出す］が出たままにならないように） */
 .mp-player [hidden],
 .mm-movie [hidden] {
