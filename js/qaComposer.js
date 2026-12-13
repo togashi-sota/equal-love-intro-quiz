@@ -19,7 +19,10 @@ export function qaInputMaxHeight({ lineHeight = 24, padding = 0, viewportHeight 
   const byLines = lineHeight * QA_INPUT_MAX_LINES + padding;
   const byViewport = Math.floor(viewportHeight * QA_INPUT_MAX_VIEWPORT_RATIO);
   const floor = lineHeight * QA_INPUT_MIN_LINES + padding;
-  return Math.max(floor, Math.min(byLines, byViewport));
+  const max = Math.max(floor, Math.min(byLines, byViewport));
+  // 行の途中で切れて見えないよう、行の高さの倍数にそろえる
+  const lines = Math.max(QA_INPUT_MIN_LINES, Math.floor((max - padding) / lineHeight));
+  return lineHeight * lines + padding;
 }
 
 // Enter の keydown が「送る」か（変換中・変換の確定は送らない）。now・lastCompositionEnd は ms

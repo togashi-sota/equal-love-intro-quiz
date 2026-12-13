@@ -34,6 +34,7 @@ function el(tag, className, text) {
 
 const isText = (value) => typeof value === "string" && value.trim() !== "";
 const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
+const isMissing = (value) => value === null || value === undefined || value === "";
 
 // 形を確かめて、描ける形にそろえる（分からないものは捨てる）。描けないときは null
 export function normalizeQaDisplay(display) {
@@ -162,7 +163,8 @@ function renderRanking(display, options) {
     const list = el("ol", bar ? "qa-display-ranking has-bar" : "qa-display-ranking");
     rows.forEach((row, index) => {
       const info = labels[offset + index];
-      const item = el("li", info.tie ? "qa-display-rank-row is-tie" : "qa-display-rank-row");
+      // 上位3位（同じ順位も含む）は色を変える
+      const item = el("li", ["qa-display-rank-row", info.tie ? "is-tie" : "", info.rank <= 3 ? "is-top" : ""].filter(Boolean).join(" "));
       const rank = el("span", "qa-display-rank", info.label);
       if (info.tie) rank.appendChild(el("span", "qa-display-tie", "タイ"));
       item.appendChild(rank);
@@ -180,7 +182,7 @@ function renderRanking(display, options) {
         body.appendChild(track);
       }
       item.appendChild(body);
-      if (column) item.appendChild(el("span", "qa-display-value", formatQaDisplayValue(row.values[column.key], column)));
+      if (column) item.appendChild(el("span", isMissing(row.values[column.key]) ? "qa-display-value is-missing" : "qa-display-value", formatQaDisplayValue(row.values[column.key], column)));
       list.appendChild(item);
     });
     return list;
@@ -218,7 +220,10 @@ function renderTable(display, options) {
       const sub = [extra, row.note].filter(Boolean).join("／");
       if (sub) nameCell.appendChild(el("span", "qa-display-row-note", sub));
       tr.appendChild(nameCell);
-      shown.forEach((column) => tr.appendChild(el("td", column.num ? "is-num" : null, formatQaDisplayValue(row.values[column.key], column))));
+      shown.forEach((column) => {
+        const missing = isMissing(row.values[column.key]);
+        tr.appendChild(el("td", [column.num ? "is-num" : "", missing ? "is-missing" : ""].filter(Boolean).join(" ") || null, formatQaDisplayValue(row.values[column.key], column)));
+      });
       tbody.appendChild(tr);
     });
     table.appendChild(tbody);

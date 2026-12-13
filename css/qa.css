@@ -1251,8 +1251,11 @@
 
 /* ---- 【v447 ui】マイクのお知らせの［くわしく］ ---- */
 .qa-voice-error-more {
-  flex: 1 1 100%;
+  flex: 0 0 auto;
   font-size: 0.74rem;
+}
+.qa-voice-error-more[open] {
+  flex-basis: 100%;
 }
 .qa-voice-error-more summary {
   display: inline-block;
@@ -1438,7 +1441,7 @@ button.qa-display-single-name {
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
-.qa-display-rank-row:nth-child(-n + 3) .qa-display-rank {
+.qa-display-rank-row.is-top .qa-display-rank {
   color: #c2255c;
 }
 .qa-display-tie {
@@ -1505,7 +1508,14 @@ button.qa-display-single-name {
 }
 .qa-display-table.cols-2 .is-num,
 .qa-display-table.cols-3 .is-num {
-  width: 5.6em;
+  width: 6em;
+}
+/* 登録の無い値（「登録なし」）は小さく・薄く（推測した値と見間違えない） */
+.qa-display-table td.is-missing,
+.qa-display-value.is-missing {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #868e96;
 }
 .qa-display-td-name {
   font-weight: 400;

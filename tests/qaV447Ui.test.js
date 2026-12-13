@@ -24,7 +24,7 @@ function runComposerRuleTests() {
   assertEqual(isSendEnter({ key: "a" }, { now: 10000 }), false, "入力欄：Enter 以外は送らない");
 
   assertEqual(qaInputMaxHeight({ lineHeight: 24, padding: 14, viewportHeight: 844 }), 24 * QA_INPUT_MAX_LINES + 14, "入力欄の高さ：ふつうは最大6行");
-  assertEqual(qaInputMaxHeight({ lineHeight: 24, padding: 14, viewportHeight: 400 }), 120, "入力欄の高さ：見える高さが低い（キーボードが出ている）ときは、見える高さの3割まで");
+  assertEqual(qaInputMaxHeight({ lineHeight: 24, padding: 14, viewportHeight: 400 }), 24 * 4 + 14, "入力欄の高さ：見える高さが低い（キーボードが出ている）ときは、見える高さの3割まで（行の途中で切らない）");
   assertEqual(qaInputMaxHeight({ lineHeight: 24, padding: 14, viewportHeight: 200 }), 24 * 3 + 14, "入力欄の高さ：とても低くても3行は見せる");
 }
 
@@ -303,6 +303,8 @@ function runDisplayTests() {
     assertEqual([node.tagName, node.dataset.type, rows.length, node.querySelector(".qa-display-title")?.textContent], ["SECTION", "ranking", 7, "今のメンバーの身長（高い順）"], "順位：順位つきの縦の一覧（題つき）");
     assertEqual(rows.map((row) => row.querySelector(".qa-display-rank").textContent), ["1位", "2位", "3位タイ", "3位タイ", "5位", "10位", "11位"], "順位：同じ身長は同じ順位で「タイ」");
     assertEqual(rows.map((row) => row.querySelector(".qa-display-value").textContent), ["163cm", "161cm", "160cm", "160cm", "158cm", "149.5cm", "登録なし"], "順位：値は単位つき・登録の無い値は「登録なし」");
+    assertEqual(rows.map((row) => row.classList.contains("is-top")), [true, true, true, true, false, false, false], "順位：上位3位の色は順位で決める（同じ3位の2人とも）");
+    assertEqual(rows[6].querySelector(".qa-display-value").classList.contains("is-missing"), true, "順位：登録の無い値は小さく薄く（推測の値と見間違えない）");
     const rights = rows.slice(0, 6).map((row) => Math.round(row.querySelector(".qa-display-value").getBoundingClientRect().right));
     assertEqual(new Set(rights).size, 1, "順位：数値は右にそろう");
     assertEqual([node.querySelectorAll(".qa-display-bar").length, box.scrollWidth <= box.clientWidth + 1], [0, true], "順位：棒なし・SE の幅で横にはみ出さない");
