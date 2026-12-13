@@ -45,7 +45,13 @@ export function proposeNextQuestions(answer) {
   const title = (songId ? songTitle(songId) : null) ?? (["song", "work"].includes(answer.subjectKind) ? SONGS.find((song) => song.title === answer.subjectName)?.title ?? null : null);
   if (title) out.push(`${title}のMVの撮影地は？`, `${title}のセンターは？`, `${title}を最後にライブで歌ったのは？`);
   // 3) メンバーの一覧：その中で年上・背が高い
-  if (set?.type === "member" && items.length >= 2) out.push(...(answer.intent === "memberOrder" ? [] : ["その中で一番年上は？"]), "その中で一番背が高いのは？");
+  // 【v447 struct】数値の項目の並べかえ（身長順・年齢順）：逆の順・平均・卒業メンバーも含めて（同じ項目のまま続けて聞ける）
+  const metricFrame = answer.metricFrame ?? null;
+  if (answer.intent === "memberMetricOrder" && metricFrame) {
+    out.push("逆の順は？");
+    if (["height", "age"].includes(metricFrame.metric)) out.push("平均は？");
+    if (!metricFrame.scope && !metricFrame.ref && !metricFrame.namedIds) out.push("卒業メンバーも含めて");
+  } else if (set?.type === "member" && items.length >= 2) out.push(...(answer.intent === "memberOrder" ? [] : ["その中で一番年上は？"]), "その中で一番背が高いのは？");
   // 4) ライブ・公演・予定の一覧：新しい順に
   if (["live", "performance", "event"].includes(set?.type) && items.length >= 2 && !isOrdered(set)) out.push("新しい順に並べて");
   // 6) 聖地：国・県で絞る・おすすめ・海外

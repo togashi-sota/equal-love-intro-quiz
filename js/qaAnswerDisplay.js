@@ -1,0 +1,102 @@
+// 質問AI v447：答えの「形」のデータ（display）を、今ある一覧の答えにも付ける（2026-12-14 新設・struct 係）。DOM に触れない。
+//
+// COMMON_RULES §8 の約束：display = { type: "single"|"ranking"|"table"|"list"|"steps", title?, columns?, rows, bar?, note? }
+//   描くのは画面の係（js/qaGuide*.js）。display が無い答えは今までどおり文で描く。文（text）はそのまま残す。
+// ここで付けるもの（無理のない範囲。全部を表にしない）：
+//   - セトリ（曲順つきの一覧。本編・アンコールの区切り）
+//   - 予定（日付・時間・出演者）
+//   - 聖地の一覧（場所の名前・市区町村。spotId で詳しくへ）
+//   - メンバーの一覧・曲の一覧（3件以上のとき。曲は答えの詳しくにある説明を添える）
+//   - メンバーの比べ（2人以上の名前と身長・年齢）は js/qaMemberMetric.js の compareDisplayFor
+// 1つの答え・数・聞き返し・見つからない答えには付けない（文で十分）。
+import { MEMBERS } from "./data/members.js";
+
+const MEMBER_NAME = new Map(MEMBERS.map((member) => [member.id, member.name]));
+const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
+const jpDay = (iso) => {
+  const [y, m, d] = String(iso ?? "").split("-").map(Number);
+  if (!y || !m || !d) return "";
+  return `${m}月${d}日（${WEEK[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}）`;
+};
+const jpDate = (iso) => {
+  const [y, m, d] = String(iso ?? "").split("-").map(Number);
+  return y && m && d ? `${y}年${m}月${d}日` : "";
+};
+const MAX_ROWS = 40;
+
+// セトリ：詳しくの「本編：1. 曲／2. 曲」「アンコール：23. 曲」から、曲順ごとの区切りを読む
+function setlistSections(details) {
+  const sections = new Map();
+  (details ?? []).forEach((line) => {
+    const match = /^([^：]{1,12})：(.*)$/.exec(String(line));
+    if (!match) return;
+    for (const entry of match[2].matchAll(/(\d+)\.\s/g)) sections.set(Number(entry[1]), match[1]);
+  });
+  return sections;
+}
+
+function setlistDisplay(answer) {
+  const items = answer.resultSet.items;
+  const sections = setlistSections(answer.details);
+  let previousSection = null;
+  const rows = items.map((item) => {
+    const section = sections.get(item.order) ?? null;
+    const row = { rank: item.order, name: item.label, ...(item.songId ? { songId: item.songId } : {}) };
+    if (section && section !== previousSection && previousSection !== null) row.note = section;
+    previousSection = section ?? previousSection;
+    return row;
+  });
+  return { type: "list", numbered: true, title: answer.resultSet.label?.replace(/の曲$/, "のセットリスト") ?? "セットリスト", rows, note: sections.size ? "曲順（本編・アンコールの区切りは右の注記）" : undefined };
+}
+
+function eventDisplay(answer) {
+  const rows = answer.resultSet.items.slice(0, MAX_ROWS).map((item) => ({
+    name: item.label,
+    values: { date: jpDay(item.date), time: item.time ?? "", members: (item.memberIds ?? []).map((id) => MEMBER_NAME.get(id)).filter(Boolean).join("・") || "グループ" },
+    ...(item.url ? { href: item.url } : {}),
+  }));
+  return { type: "list", title: answer.resultSet.label ?? "予定", columns: [{ key: "date", label: "日付" }, { key: "time", label: "時間" }, { key: "members", label: "出演者" }], rows, note: answer.resultSet.items.length > MAX_ROWS ? `ほか${answer.resultSet.items.length - MAX_ROWS}件` : undefined };
+}
+
+// 聖地：詳しくの「場所の名前（都道府県市区町村）」と spotIds は同じ順（js/qaSeichiAsk.js）
+function seichiDisplay(answer) {
+  const details = answer.details ?? [];
+  const ids = answer.spotIds ?? [];
+  if (!details.length || details.length > ids.length) return null;
+  const rows = details.map((line, index) => {
+    const text = String(line);
+    const cut = text.lastIndexOf("（");
+    const name = cut > 0 && text.endsWith("）") ? text.slice(0, cut) : text;
+    const note = cut > 0 && text.endsWith("）") ? text.slice(cut + 1, -1) : undefined;
+    return { name, ...(note ? { note } : {}), spotId: ids[index] };
+  });
+  return { type: "list", title: "聖地の一覧", rows, note: ids.length > rows.length ? `全部で${ids.length}か所（ここには${rows.length}か所）。全部は聖地巡礼の画面で見られます。` : undefined };
+}
+
+function memberListDisplay(answer) {
+  const rows = answer.resultSet.items.slice(0, MAX_ROWS).map((item) => ({ name: item.label, memberId: item.id }));
+  return { type: "list", title: answer.resultSet.label ?? "メンバー", rows };
+}
+
+function songListDisplay(answer) {
+  const details = (answer.details ?? []).map(String);
+  const rows = answer.resultSet.items.slice(0, MAX_ROWS).map((item) => {
+    const line = details.find((entry) => entry.startsWith(`「${item.label}」：`));
+    const note = line ? line.slice(item.label.length + 3) : item.date ? `${jpDate(item.date)}発売` : undefined;
+    return { name: `「${item.label}」`, ...(note ? { note } : {}), ...(item.songId ?? item.id ? { songId: item.songId ?? item.id } : {}) };
+  });
+  return { type: "list", title: answer.resultSet.label ?? "曲", rows, note: answer.resultSet.items.length > MAX_ROWS ? `ほか${answer.resultSet.items.length - MAX_ROWS}曲` : undefined };
+}
+
+// 答えに display を付けた写しを返す（付けないときは、もとの答えをそのまま返す）
+export function attachAnswerDisplay(answer) {
+  if (!answer || answer.display || answer.status !== "answer") return answer;
+  let display = null;
+  const set = answer.resultSet;
+  if (set?.type === "song" && set.items?.length >= 2 && set.items.every((item) => Number.isFinite(item.order))) display = setlistDisplay(answer);
+  else if (set?.type === "event" && set.items?.length >= 1) display = eventDisplay(answer);
+  else if (!set && (answer.spotIds ?? []).length >= 2) display = seichiDisplay(answer);
+  else if (set?.type === "member" && set.items?.length >= 3) display = memberListDisplay(answer);
+  else if (set?.type === "song" && set.items?.length >= 3) display = songListDisplay(answer);
+  return display ? { ...answer, display } : answer;
+}
