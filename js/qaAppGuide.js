@@ -9,6 +9,7 @@ import { QA_APP_GUIDE, QA_APP_OVERVIEW, QA_APP_GUIDE_KEYS } from "./data/qaAppGu
 import { GUIDE_SECTIONS } from "./data/guideContent.js";
 import { APP_SEARCH_FEATURES } from "./data/appSearchFeatures.js";
 import * as appUpdatesData from "./data/appUpdates.js";
+import { expandFeatureWords } from "./qaFeatureWords.js";
 
 const GUIDE_BY_ID = new Map(GUIDE_SECTIONS.map((section) => [section.id, section]));
 const FEATURE_BY_ID = new Map(APP_SEARCH_FEATURES.map((feature) => [feature.id, feature]));
@@ -19,7 +20,7 @@ const WORDS = QA_APP_GUIDE.map((entry) => ({ entry, patterns: entry.words.map((w
 // 【v442 qa-r30】ひらがなをカタカナにそろえる（音声入力の「いんとろくいず」「たいむあたっく」を索引の言葉に当てる）
 export const foldKana = (text) => String(text ?? "").replace(/[ぁ-ゖ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 0x60));
 const KEYS = Object.entries(QA_APP_GUIDE_KEYS ?? {})
-  .map(([id, list]) => ({ entry: QA_APP_GUIDE.find((item) => item.id === id), keys: list.map(([word, weight]) => ({ pattern: new RegExp(foldKana(word), "i"), weight })) }))
+  .map(([id, list]) => ({ entry: QA_APP_GUIDE.find((item) => item.id === id), keys: list.map(([word, weight]) => ({ pattern: new RegExp(foldKana(expandFeatureWords(word)), "i"), weight })) }))
   .filter((row) => row.entry);
 const AVOID = new Map(WORDS.map(({ entry, avoid }) => [entry.id, avoid]));
 // 2段目で使い方の質問と読む言い方（1段目の USAGE に足して）：「〜できたりする？」「〜載ってる？」「どこにまとまってるの？」「どういう機能？」「消えちゃうの？」
@@ -27,7 +28,7 @@ const USAGE_SOFT = /(でき|探せ|見れ|見られ|使え|作れ)たりする|�
 const norm = (text) => String(text ?? "").normalize("NFKC").replace(/[\s　]/g, "").replace(/[？?！!。．.]+$/, "");
 
 // 使い方を聞く言い方（〜したい・〜するには・やり方・どうやって・どこで・できる？）
-const USAGE = /たい|たくて|には$|には[、,]|(って|は|も)?ある[？?]?$|ありますか|方法|やり方|仕方|どうやって|どうやったら|どうすれば|どうしたら|使い方|使える|できる|できます|どこで|どこから|どこにある|残し方|作り方|撮り方|見方|入れ方|方を教えて|ってどうやる|ってどこ|って何|ってなに|とは$|って[?？]?$|教えて|したいんだけど|(は|って)?どこ[？?]?$|やれる|遊べる|[でれせ]る[？?]$/;
+const USAGE = /たい|どうするの|には(どう|何を?)する|たくて|には$|には[、,]|(って|は|も)?ある[？?]?$|ありますか|方法|やり方|仕方|どうやって|どうやったら|どうすれば|どうしたら|使い方|使える|できる|できます|どこで|どこから|どこにある|残し方|作り方|撮り方|見方|入れ方|方を教えて|ってどうやる|ってどこ|って何|ってなに|とは$|って[?？]?$|教えて|したいんだけど|(は|って)?どこ[？?]?$|やれる|遊べる|[でれせ]る[？?]$/;
 // 数・量を聞く質問（「称号は何個ある？」）は、使い方ではなく事実の質問
 // 特定のライブ・会場・日付・作品を名指しした質問（「東京ドーム公演の日をカレンダーで見たい」「2ndアルバムの曲一覧が見たい」）は、
 // その事実・その画面に答える今までの答え方に任せる（機能の一般の案内で上書きしない）
