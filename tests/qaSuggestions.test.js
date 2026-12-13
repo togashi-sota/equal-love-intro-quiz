@@ -59,9 +59,17 @@ const EXPECT = {
   "苦手な曲だけ練習する方法は？": { intent: "appGuide", has: ["苦手曲"] },
   "ライブの写真を60枚まとめて保存したい": { intent: "appGuide", has: ["まとめて保存"] },
   "聖地の種類って複数選べる？": { intent: "appGuide", has: ["複数選べます", "もう一度押すと外れます"] },
+  // 【v447】おすすめの「機種変更しても称号を残すには？」と重なっていたので、困ったときの例に（歌詞のデータの確かめ方と入れ方を答える）
+  "歌詞が表示されないときは？": { intent: "appGuide", has: ["歌詞のデータ", "［データの状態を確かめる］", "［データを追加・更新］"] },
   "野口衣織と佐々木舞香どっちが年上？": { has: ["佐々木舞香のほうが年上"] },
   "野口衣織と佐々木舞香が2人ともセンターの曲は？": { has: ["ナツマトペ", "劇薬中毒"] },
   "野口衣織と佐々木舞香と髙松瞳の身長は？": { has: ["野口衣織：161cm", "髙松瞳：163cm"] },
+};
+// 【v447】会話の例：最初の質問の答えの要点（一連の会話として、最初の答えも正しいかを確かめる）
+const DIALOG_FIRST_EXPECT = {
+  "衣織がセンターの曲は？": { intent: "songsCenteredBy", has: ["野口衣織", "15曲"] },
+  "海外の聖地は？": { intent: "seichiOverseas", has: ["韓国 4"] },
+  "9周年のDAY1のセトリは？": { intent: "setlist", has: ["9th ANNIVERSARY", "DAY1"] },
 };
 // 会話の例：続けて聞く質問の答えの要点
 const DIALOG_EXPECT = {
@@ -99,6 +107,8 @@ function runSuggestionTests() {
   QA_SUGGESTION_CATEGORIES.flatMap((category) => category.dialogs ?? []).forEach((dialog) => {
     const [first, then] = talk([dialog.q, dialog.then]);
     assertEqual(first.status, QA_STATUS.ANSWER, `会話の例「${dialog.q}」：最初の質問に答える`);
+    assertEqual(Boolean(DIALOG_FIRST_EXPECT[dialog.q]), true, `会話の例「${dialog.q}」：最初の質問の期待の答えが書いてある`);
+    if (DIALOG_FIRST_EXPECT[dialog.q]) checkAnswer(first, DIALOG_FIRST_EXPECT[dialog.q], `会話の例「${dialog.q}」（最初）`);
     const expect = DIALOG_EXPECT[dialog.then];
     assertEqual(Boolean(expect), true, `会話の例「${dialog.then}」：期待の答えが書いてある`);
     if (expect) checkAnswer(then, expect, `会話の例「${dialog.q}」→「${dialog.then}」`);
