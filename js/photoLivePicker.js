@@ -5,7 +5,7 @@
 // ・作品の形は変えない（前からある eventName・liveId・placeName）。外すときは、その3つを空にして「ライブ」のアルバムから外すだけ（写真は消さない・複製しない）。
 // ・入力は任意。探す欄に何も書かなくても、その日・近い日の公演が並ぶ。
 import { h, setChildren } from "./photoDom.js";
-import { calendarCandidatesForDay, liveFieldsFor, CALENDAR_SUGGEST_KINDS } from "./photoMemories.js";
+import { calendarCandidatesForDay, liveFieldsFor, markSameDayShows, workLiveTitle, memoryDay, CALENDAR_SUGGEST_KINDS } from "./photoMemories.js";
 
 export const PICKER_NEAR_MAX = 8; // 探す語が無いときに並べる「近い日」の数
 export const PICKER_SEARCH_MAX = 30; // 探したときに並べる数
@@ -66,7 +66,7 @@ export function allLiveChoices(data = {}) {
       calendarCandidatesForDay(date, [event], { hasAppLive: appDays.has(date) }).forEach((item) => push({ ...item, setlist: false }));
     }
   }
-  return out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  return markSameDayShows(out).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
 // 並べる候補：{ sameDay：その日の公演、others：探す語があれば当てはまるもの／無ければ近い日の公演 }
@@ -96,6 +96,16 @@ export function linkFields(choice, current = null) {
 // 作品から外す値（公演名・公演の id・その公演の会場の名前を空に。「ライブ」のアルバムから外す。写真は消さない）
 export function unlinkFields(current = null) {
   return { clearLive: true, clearPlace: current?.venue || "", removeAlbum: "live" };
+}
+
+// 【v447 photo3】選ぶ画面の上の1行（何件に付けるか）。ホームの「10/15（木）の50件」と同じ数え方（その日の作品＝写真と動画）。
+// count：付ける数／day：その日（1日だけのとき）／days：付ける作品の日の数（選んだ写真がいくつかの日にまたがるとき）／kept：別の公演を付けたままにする数
+// scope：日でなく「この公演」などのまとまり全部に付けるときの名前
+export function pickerLeadText({ count = 0, day = "", days = 1, kept = 0, photos = null, videos = 0, scope = "" } = {}) {
+  const what = videos > 0 && photos !== null ? `${count}件（写真 ${photos}・動画 ${videos}）` : `${count}件`;
+  const where = day ? `${dayLabelOf(day)}の` : scope ? `${scope}の` : days > 1 ? `選んだ${days}日分の` : "";
+  const keep = kept > 0 ? `別の公演を付けた${kept}件はそのままです。` : "";
+  return `${where}${what}に付けます。${keep}行った公演だけ選んでください（あとで外せます）。`;
 }
 
 // 選んだ候補の表示名
@@ -128,9 +138,13 @@ export function closeLivePicker() {
 // 選ぶ画面（下から出る小さな画面。端末の「戻る」・×・外側を押すと閉じる＝何も変えない）
 // options：{ workIds（付ける作品の id）, day（その写真の日。無ければ ""）, current（今付いている { title, liveId, venue } か null）,
 //            updateWorks(ids, fields) → Promise, onDone({ choice|null })（付けた・外したあと）, load（テスト用） }
-export function openLivePicker({ workIds = [], day = "", current = null, updateWorks, onDone, load = defaultLoad, doc = document } = {}) {
+// 【v447 photo3】works（任意：付ける作品そのもの）があれば、写真・動画の数と日の数を上の1行に出す。kept：別の公演のままにした数
+export function openLivePicker({ workIds = [], works = null, kept = 0, day = "", scope = "", current = null, updateWorks, onDone, load = defaultLoad, doc = document } = {}) {
   closeLivePicker();
   const ids = [...new Set(workIds)].filter(Boolean);
+  const chosenWorks = Array.isArray(works) ? works.filter((work) => ids.includes(work.workId)) : null;
+  const days = chosenWorks ? new Set(chosenWorks.map(memoryDay)).size : 1;
+  const videos = chosenWorks ? chosenWorks.filter((work) => work.kind === "video").length : 0;
   const status = h("p", { class: "ps-status", id: "ps-live-picker-status", role: "status", "aria-live": "polite" });
   const list = h("div", { class: "ps-live-picker-list", id: "ps-live-picker-list" }, h("p", { class: "ps-note", text: "読み込んでいます…" }));
   const search = h("input", { type: "search", id: "ps-live-picker-q", class: "ps-live-picker-q", placeholder: "公演名・会場・日付で探す", "aria-label": "公演・イベントを探す", enterkeyhint: "search" });
@@ -147,7 +161,7 @@ export function openLivePicker({ workIds = [], day = "", current = null, updateW
     "div",
     { class: "ps-live-picker-box" },
     h("div", { class: "ps-live-picker-head" }, h("b", { id: "ps-live-picker-title", text: current?.title ? "公演を変える・外す" : "公演・イベントを選ぶ" }), closeButton),
-    h("p", { class: "ps-live-picker-lead", text: `${day ? `${dayLabelOf(day)}の` : ""}${ids.length}件に付けます。行った公演だけ選んでください（あとで外せます）。` }),
+    h("p", { class: "ps-live-picker-lead", id: "ps-live-picker-lead", text: pickerLeadText({ count: ids.length, day, days, kept, photos: chosenWorks ? ids.length - videos : null, videos, scope }) }),
     currentRow,
     search,
     list,
@@ -192,7 +206,7 @@ export function openLivePicker({ workIds = [], day = "", current = null, updateW
 
   let choices = [];
   // 今付いている公演の印（同じ公演の別の日〈DAY1・DAY2〉に印が付かないように、日付が分かればその日だけ）
-  const isCurrent = (item) => Boolean(current?.title) && current.title === item.title && (!current.liveId || current.liveId === item.liveId) && (!day || item.date === day);
+  const isCurrent = (item) => Boolean(current?.title) && (current.title === item.title || current.title === workLiveTitle(item)) && (!current.liveId || current.liveId === item.liveId) && (!day || item.date === day);
   const row = (item) =>
     h(
       "button",

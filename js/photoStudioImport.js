@@ -157,6 +157,8 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
     ...(fields.seichiSpotId ? { seichiSpotId: fields.seichiSpotId } : {}),
     ...(Array.isArray(fields.memberIds) && fields.memberIds.length ? { memberIds: fields.memberIds } : {}),
     ...(Array.isArray(fields.alsoAlbumIds) && fields.alsoAlbumIds.length ? { alsoAlbumIds: fields.alsoAlbumIds } : {}),
+    // 【v447 photo3】撮影日が分からない写真・動画に使う日（公演のページから入れたとき＝その公演の日）。撮影日があればそちら。作品には date として入る
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(fields.fallbackDate ?? "") ? { fallbackDate: fields.fallbackDate } : {}),
   };
   // 【v438】「すでにそのまま保存してある写真」の一覧は最初に1回だけ作る（1枚ごとに全作品を読まない）
   const plainPhotoIds = await plainPhotoIdsOf(store);
@@ -252,7 +254,7 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
     if (smallEnough(file)) startProcess(index + 1);
     const images = await processFor(file, index);
     const { work } = await store.addPlainPhoto(
-      { ...base, date: fields.date || taken?.date || "", takenAt: taken?.takenAt ?? "" },
+      { ...base, date: fields.date || taken?.date || base.fallbackDate || "", takenAt: taken?.takenAt ?? "" },
       { ...images, hash: contentHash || undefined, source: fields.source === "seichi" ? "seichi" : "device", quality: preset.id },
     );
     // 【v438】読み直して確かめてから「保存した」に数える（確かめられなければ失敗として知らせ、もう一度試せる）
@@ -363,7 +365,7 @@ export async function saveVideoAsIs(file, store, base, { fingerprint = "" } = {}
     const poster = (await video.capturePoster(loaded.video)) ?? video.placeholderPoster(loaded.width, loaded.height);
     const thumb = await posterThumb(poster.source, loaded.width, loaded.height);
     const { work } = await store.addVideoWork(
-      { ...base, kind: "video", plain: true, date: "", duration: loaded.duration },
+      { ...base, kind: "video", plain: true, date: base.fallbackDate || "", duration: loaded.duration },
       { blob: file, type: file.type, width: loaded.width, height: loaded.height, duration: loaded.duration, poster: poster.blob ?? null, fingerprint },
       thumb,
     );

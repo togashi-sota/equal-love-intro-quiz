@@ -5,7 +5,7 @@
 // どれも入力は任意。曲はこの端末に取り込んだ音源だけ・アプリの中で聴くだけ（曲付きの動画の書き出し・共有はしない）。
 import { h, setChildren, lineIcon } from "./photoDom.js";
 import { formatDayHeading } from "./photoStudioAlbum.js";
-import { noteKey, readLiveNote, writeLiveNote, setlistFor, memoryDay, memoryGroups, firstLiveSuggestion } from "./photoMemories.js";
+import { noteKey, readLiveNote, writeLiveNote, setlistFor, memoryDay, memoryGroups, firstLiveSuggestion, liveLinkTargets } from "./photoMemories.js";
 import * as memoriesModule from "./photoMemories.js";
 
 const PLAY_ICON = "M8 5.5v13l10.5-6.5Z";
@@ -47,9 +47,13 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
   const musicButton = h("button", { type: "button", class: "pfe-chip", id: "ps-memory-music-open", hidden: true, "aria-expanded": "false" }, "♪ 曲を流して見る");
   const favCount = list.filter((work) => work.favorite).length;
   // 【v446 photo2】公演を自分で選ぶ・変える・外す（［ちがう］を押したあとでも。撮影日から「行った」とは決めない）
-  const linkTargets = list.filter((work) => !work.virtual).map((work) => work.workId);
-  const linkedWork = list.find((work) => work.liveId || (work.eventName || "").trim());
+  // 【v447 photo3】付ける・外すのは「その日」の作品だけ（ホームの「10/15（木）の50件」と同じ数）。別の日の写真・別の公演を付けた写真は変えない
+  const linkedWork = list.find((work) => (!day || memoryDay(work) === day) && (work.liveId || (work.eventName || "").trim()));
   const currentLive = isLive ? { title: focus.title, liveId: focus.id || "", venue: focus.venue || "" } : linkedWork ? { title: (linkedWork.eventName || "").trim(), liveId: linkedWork.liveId || "", venue: linkedWork.placeName || "" } : null;
+  // ライブ履歴の［この公演のアルバム］（strictDay: false）は、その公演の写真を日でしぼらずに全部（一覧と同じ数）
+  const wholeLive = isLive && focus.strictDay === false;
+  const targets = liveLinkTargets(list, { day: wholeLive ? "" : day, current: currentLive });
+  const linkTargets = targets.ids;
   const goAfterLink = ({ choice }) => {
     const go = api.replace ?? api.push;
     if (choice) go("album", { live: { liveId: choice.liveId, title: choice.title, date: day || choice.date, venue: choice.venue }, memory: true });
@@ -58,7 +62,7 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
   };
   const pickLive = () =>
     import("./photoLivePicker.js")
-      .then((module) => module.openLivePicker({ workIds: linkTargets, day, current: currentLive, updateWorks: (ids, fields) => api.store.updateWorks(ids, fields), onDone: goAfterLink }))
+      .then((module) => module.openLivePicker({ workIds: linkTargets, works: list, kept: targets.kept, day: wholeLive ? "" : day, scope: wholeLive ? "この公演" : "", current: currentLive, updateWorks: (ids, fields) => api.store.updateWorks(ids, fields), onDone: goAfterLink }))
       .catch(() => {
         status.textContent = "公演を選ぶ画面を開けませんでした。";
       });

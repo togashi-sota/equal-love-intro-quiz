@@ -11,7 +11,7 @@ import { h, put, setChildren, putAfter, lineIcon, ICONS } from "./photoDom.js";
 import { formatFrameDate } from "./photoFrameModel.js";
 import { studioStoreErrorText, workInAlbum, workInAlbumView, WORK_EVENT_MAX, ALBUM_NAME_MAX } from "./photoStudioStore.js";
 import { isOnThisDay, liveSuggestCard } from "./photoStudioHome.js";
-import { memoryDay } from "./photoMemories.js";
+import { memoryDay, workInLiveFocus } from "./photoMemories.js";
 
 // 【v438】年ごと・推しメンごとを足した（既存のアルバムの中で振り返る。新しい画面は作らない）
 // 【v440】日ごと（写真アプリと同じ。撮影日と保存日を分ける）を足して、はじめの見方にした
@@ -325,8 +325,9 @@ export async function renderAlbumView(content, api, args = {}) {
   if (!ALBUM_KINDS.some((kind) => kind.id === ui.albumKind)) ui.albumKind = "all";
   ui.albumGroup = ALBUM_GROUPS.some((group) => group.id === ui.albumGroup) ? ui.albumGroup : "day";
   // 【v444 photo】day：写真のホームの「思い出」（日ごとのまとまり）から開いたとき
-  const focus = args.live?.title || args.live?.liveId ? { type: "live", id: args.live.liveId || "", title: String(args.live.title || "").slice(0, WORK_EVENT_MAX), date: args.live.date || "", venue: args.live.venue || "" } : args.spot?.spotId ? { type: "spot", id: args.spot.spotId, title: args.spot.name || "" } : /^\d{4}-\d{2}-\d{2}$/.test(args.day ?? "") ? { type: "day", id: args.day, title: formatDayHeading(args.day) } : null;
-  const inFocus = (work) => (focus?.type === "live" ? (focus.id && work.liveId === focus.id) || (focus.title && (work.eventName || "").trim() === focus.title) : focus?.type === "spot" ? work.seichiSpotId === focus.id : focus?.type === "day" ? memoryDay(work) === focus.id : false);
+  const focus = args.live?.title || args.live?.liveId ? { type: "live", id: args.live.liveId || "", title: String(args.live.title || "").slice(0, WORK_EVENT_MAX), date: args.live.date || "", venue: args.live.venue || "", strictDay: args.memory === true } : args.spot?.spotId ? { type: "spot", id: args.spot.spotId, title: args.spot.name || "" } : /^\d{4}-\d{2}-\d{2}$/.test(args.day ?? "") ? { type: "day", id: args.day, title: formatDayHeading(args.day) } : null;
+  // 【v447 photo3】公演は日付が分かればその日の作品だけ（同じ公演の DAY2 の写真が DAY1 のページに入らないように）
+  const inFocus = (work) => (focus?.type === "live" ? workInLiveFocus(work, focus) : focus?.type === "spot" ? work.seichiSpotId === focus.id : focus?.type === "day" ? memoryDay(work) === focus.id : false);
   if (focus) {
     ui.albumFilter = "focus";
     ui.albumKind = "all";
@@ -1055,6 +1056,7 @@ export async function renderAlbumView(content, api, args = {}) {
         h(
           "div",
           { class: "ps-sheet-list" },
+          real.length > 0 && api.store?.updateWorks ? h("button", { type: "button", class: "ps-sheet-item", id: "ps-select-live", text: "公演を選ぶ（選んだ写真・動画だけ）", onclick: () => pickLiveForSelected(real) }) : null,
           real.length > 0 ? h("button", { type: "button", class: "ps-sheet-item", id: "ps-select-info", text: "公演名・場所・タグをまとめて入れる", onclick: () => openBatchInfo(real.map((work) => work.workId)) }) : null,
           chosen.length === 1 && chosen[0].kind !== "video" ? h("button", { type: "button", class: "ps-sheet-item", id: "ps-select-decorate", text: "この写真を飾る", onclick: () => pickToDecorate(chosen[0]) }) : null,
           here ? h("button", { type: "button", class: "ps-sheet-item", id: "ps-select-remove", text: `「${albumName.get(here)}」から外す（写真は消えません）`, onclick: () => removeFromAlbum(here) }) : null,
@@ -1147,6 +1149,26 @@ export async function renderAlbumView(content, api, args = {}) {
     albums = await api.store.listAlbums();
     albumName.clear();
     albums.forEach((album) => albumName.set(album.albumId, album.name));
+  };
+  // 【v447 photo3】選んだ写真・動画だけに公演を付ける・変える・外す（同じ日の一部の写真だけを別の公演に、もできる）。
+  // 選んだ作品が同じ公演なら「今の公演」として［外す］も出す。撮影日から「行った」とは決めない
+  const pickLiveForSelected = (list) => {
+    const days = [...new Set(list.map(memoryDay))];
+    const keys = new Set(list.map((work) => work.liveId || (work.eventName || "").trim()));
+    const first = list.find((work) => work.liveId || (work.eventName || "").trim());
+    const current = keys.size === 1 && first ? { title: (first.eventName || "").trim(), liveId: first.liveId || "", venue: first.placeName || "" } : null;
+    import("./photoLivePicker.js")
+      .then((module) =>
+        module.openLivePicker({
+          workIds: list.map((work) => work.workId),
+          works: list,
+          day: days.length === 1 ? days[0] : "",
+          current,
+          updateWorks: (ids, fields) => api.store.updateWorks(ids, fields),
+          onDone: ({ choice }) => runBatch(async () => {}, choice ? `${list.length}件に「${String(choice.title).slice(0, 30)}」を付けました。` : `${list.length}件から公演を外しました（写真・動画はそのままです）。`),
+        }),
+      )
+      .catch(() => showMessage("公演を選ぶ画面を開けませんでした。", "error"));
   };
   const runBatch = async (work, okText, { open = null } = {}) => {
     try {
@@ -1299,7 +1321,8 @@ export async function renderAlbumView(content, api, args = {}) {
   });
   const importFields = () => {
     const here = currentAlbumId();
-    if (focus?.type === "live") return { albumId: here ?? "live", eventName: focus.title, liveId: focus.id, placeName: focus.venue };
+    // 【v447 photo3】撮影日が分からない写真・動画は、その公演の日にする（公演のページは日付でしぼるため、入れたのに見えない、を防ぐ）
+    if (focus?.type === "live") return { albumId: here ?? "live", eventName: focus.title, liveId: focus.id, placeName: focus.venue, fallbackDate: focus.date || "" };
     if (focus?.type === "spot") return { albumId: here ?? "seichi", placeName: focus.title, seichiSpotId: focus.id };
     return { albumId: here ?? "other" };
   };
