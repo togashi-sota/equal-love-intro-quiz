@@ -303,7 +303,7 @@ export function readMemberMetricFrame(rawText, { memberIds = [], memberTerms = [
   // 前の質問の続き（「低い順は？」「卒業メンバーも含めて」「平均は？」「逆は？」）：足りない要素を前の読みから補う
   let inherited = false;
   if (!metric && previous && !filters.length) {
-    const reverse = /^(逆|ぎゃく)(順|の順|から|は|に|で|にして|にして並べて)?[?？]?$/.test(raw);
+    const reverse = /^(逆|ぎゃく)(の順|順|から)?(は|に|で|にして|にして並べて|で並べて|にして)?[?？]?$/.test(raw);
     const onlyScope = scope && !op;
     if (reverse) return finishFrame({ ...previous, hi: !previous.hi, explicitDirection: true, inherited: true, memberIds: [] }, raw);
     if (onlyScope) return finishFrame({ ...previous, scope, ref: null, refIds: null, inherited: true, memberIds: [] }, raw);

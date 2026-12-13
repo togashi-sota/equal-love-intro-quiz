@@ -5307,7 +5307,8 @@ function answerWithMemberMetric(text, base, { today, previous, prevMemberIds }) 
   if (!baseFailed && !MEMBER_METRIC_REPLACEABLE.has(base.intent) && !frame.inherited) return null;
   const found = answerMemberMetric(frame, { today, prevMemberIds });
   if (!found) return null;
-  return { ...found, question: String(text ?? ""), tookMs: base.tookMs, actions: found.actions ?? [], structure: compactStructure(structure), trace: { ...(base.trace ?? {}), route: `memberMetric+${base.trace?.route ?? "-"}`, replacedIntent: base.intent } };
+  // 画面が読む欄（candidates・related など）は、今までの答えと同じ形でそろえる
+  return { candidates: [], related: [], note: null, checks: [], usedRecords: [], frame: base.frame ?? null, ...found, question: String(text ?? ""), tookMs: base.tookMs, actions: found.actions ?? [], structure: compactStructure(structure), trace: { ...(base.trace ?? {}), route: `memberMetric+${base.trace?.route ?? "-"}`, replacedIntent: base.intent } };
 }
 // 今までの答えと新しい答えが、同じ人（1人〜数人）を答えたか（一覧の並べかえは別：並びが変わるので置きかえる）
 function sameMembersAnswered(base, metric) {
