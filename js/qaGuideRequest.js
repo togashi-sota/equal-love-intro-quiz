@@ -7,6 +7,7 @@
 //   ・「ほかのおすすめは？」：前の答えが聖地のおすすめだったとき（前に出した場所を除いて選び直す）
 // 【使わないとき】ふつうの答えが事実を答えた質問（「千葉県の聖地でライブ会場は？」「流星群のロケ地は？」）は、そのまま。
 import { answerAppGuide } from "./qaAppGuide.js";
+import { matchFeatureFact, answerFeatureFact } from "./qaFeatureFacts.js";
 import { answerSeichiGuide, readSeichiGuideAsk, asksOtherSeichiCandidates, readSeichiAreaFollowUp, normalizeSeichiWords } from "./qaSeichiGuide.js";
 
 // 今までの答え方が、聞かれたことに何も答えられなかった答え（「海外の聖地はいくつ？」を年齢と読み違えた、など）
@@ -47,6 +48,11 @@ export function answerQaGuideRequest(rawText, base, { memberIds = [], songIds = 
     // （「訪問をおすすめしない場所です」などの控えた答えも残す。置きかえるのは「うまく見つけられません」だけ）
     if (seichi && (seichi.status === "answer" || !base || base.intent === "unknown")) return seichi;
   }
+  // 3a)【v446 qa2】アプリの決まり・操作の「こうするとどうなる？」：機能データの索引の事実（js/qaFeatureFacts.js）。
+  //     ふつうの答えが答えを出せなかった・使い方の一般の案内だったとき、または事実の言葉がよく当たる（5以上）とき
+  const named = hasNamedEntity || memberIds.length > 0 || songIds.length > 0;
+  const fact = matchFeatureFact(text, { hasNamedEntity: named });
+  if (fact && (weak || /^appGuide/.test(base?.intent ?? "") || fact.score >= 5)) return answerFeatureFact(fact, text);
   // 3) アプリの使い方
   return answerAppGuide(text, { strongOnly: !weak, genericBase: GENERIC_BASE.test(base?.intent ?? ""), hasNamedEntity: hasNamedEntity || memberIds.length > 0 || songIds.length > 0 });
 }
