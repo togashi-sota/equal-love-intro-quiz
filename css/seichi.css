@@ -6874,6 +6874,14 @@
   margin-right: 2px;
   color: var(--seichi-ink);
 }
+/* 【v447 seichi】今の条件で 0 か所の SNS のチップ（押せない）。字は読める濃さのまま、枠を点線にして押せないことを分かるように */
+.seichi-sns-platform-chips .seichi-chip:disabled {
+  border-style: dashed;
+  background: transparent;
+  color: var(--seichi-sub);
+  cursor: default;
+  opacity: 1;
+}
 /* 【v447 seichi】SNS の投稿へのリンクの絞り込みを「さらに絞り込む」の中へ移した（区分とは別の条件）。ほかの項目と同じ左右の余白 */
 .seichi-more-filters > .seichi-sns-platform-box {
   padding: 0 10px 10px;

@@ -653,7 +653,8 @@ export function pickSpotVideo(entry) {
 
 export function isSeichiFilterActive(filters) {
   const f = { ...DEFAULT_SEICHI_FILTERS, ...filters };
-  return Boolean(String(f.query).trim() || selectedSeichiSections(f).length > 0 || f.memberId || f.prefecture || f.region || f.state !== "all" || f.status !== "all" || f.workKey || (Array.isArray(f.spotIds) && f.spotIds.length > 0) || (f.scope && f.scope !== "all") || f.country);
+  // 【v447 seichi】SNS の投稿へのリンクの条件も（区分とは別の条件になったので、区分なしで TikTok だけでも絞り込み中）
+  return Boolean(String(f.query).trim() || selectedSeichiSections(f).length > 0 || selectedSeichiSnsPlatforms(f).length > 0 || f.memberId || f.prefecture || f.region || f.state !== "all" || f.status !== "all" || f.workKey || (Array.isArray(f.spotIds) && f.spotIds.length > 0) || (f.scope && f.scope !== "all") || f.country);
 }
 
 const STATE_FILTER_LABELS = { wish: "行きたい場所", visited: "行った場所", unvisited: "まだ行っていない場所" };
