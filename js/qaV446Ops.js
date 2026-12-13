@@ -394,6 +394,8 @@ export function readBackRefList(rawText) {
 }
 // history：[{ q, set, turn }]（古い順）。previousSet：すぐ前のターンの一覧（それなら「その中で」で今までの答え方が答えるので選ばない）
 export function pickBackRefSet(ref, history, previousSet) {
+  // 数（「さっきの4曲」「最初に聞いた3人」）を言ったときだけ（言葉だけでは、指す一覧を取り違えやすい：回帰で確かめた）
+  if (!ref.count) return null;
   let list = (history ?? []).filter((entry) => entry.set?.items?.length >= 2);
   if (ref.count) list = list.filter((entry) => entry.set.items.length === ref.count);
   if (ref.words.length) list = list.filter((entry) => ref.words.every((word) => normalizeTerm(`${entry.q} ${entry.set.label}`).includes(word)));
