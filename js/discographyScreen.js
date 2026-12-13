@@ -13,6 +13,7 @@ import { MEMBER_STATUS, MEMBERS } from "./data/members.js";
 import { getActiveMemberCount } from "./memberUtils.js";
 import { buildActivityCard, sortActivitiesByDateDesc, getTodayInJapan } from "./membersScreen.js";
 import { HISTORY_EVENT_STATUS } from "./data/historyEvents.js";
+import { hiatusTimelineEntries } from "./songParticipation.js";
 // 【2026-12-05 v438・CONTRACTS F】作品の詳細の曲の行にも、準備の状態の札（音源の準備がない新曲など）
 import { getSongReadiness, buildSongReadinessLine, todayInJapanForSongs } from "./songReadiness.js";
 import { LIVE_STATUS } from "./data/liveHistory.js";
@@ -1104,7 +1105,10 @@ export function buildTimelineEntries(members, workSummaries, historyEvents, toda
     return { date: event.date, title, typeClass: HISTORY_TYPE_CLASSES[event.type] ?? "type-milestone", badge };
   });
 
-  return [...releaseEntries, ...graduationEntries, ...milestoneEntries];
+  // 【v447 history】メンバーの活動休止・再開（js/data/groupHistory.js の記録から作る。卒業と同じく、年表のデータには写さない）
+  const hiatusEntries = hiatusTimelineEntries().map((entry) => ({ date: entry.date, title: entry.title, typeClass: "type-milestone" }));
+
+  return [...releaseEntries, ...graduationEntries, ...milestoneEntries, ...hiatusEntries];
 }
 
 // 年表の丸の色が何を表すかの凡例。type-release/type-graduation/type-milestoneの色分けは

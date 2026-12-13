@@ -21,6 +21,7 @@ import { isLyricsQuizEligibleSong } from "./lyricsQuizQuestionBuilder.js";
 import { buildMvThumbnailElement } from "./youtubeThumbnail.js";
 // 【2026-10-27追加】センターの根拠の表示（「ライブでの披露」は2026-10-28に【ライブ】ページへ移した）
 import { classifyCenter, formatCenterLine } from "./centerChart.js";
+import { participationNoteLine } from "./songParticipation.js";
 import {
   isFavoriteSong,
   toggleFavoriteSong,
@@ -572,6 +573,15 @@ export function createTrackRow(song, options = {}) {
     membersElement.className = "track-meta-line";
     membersElement.textContent = formatMembersLine(song.members);
     infoBlock.appendChild(membersElement);
+  }
+
+  // 【v447 history】活動休止などで参加していないメンバー（js/data/groupHistory.js の確かめた記録があるときだけ。例：「髙松瞳は活動休止中のため不参加」）
+  const participationNote = participationNoteLine(song);
+  if (participationNote) {
+    const participationElement = document.createElement("span");
+    participationElement.className = "track-meta-line track-participation-note";
+    participationElement.textContent = participationNote;
+    infoBlock.appendChild(participationElement);
   }
 
   // センター：centerTypeが確認できている曲のみ（ソロ・デュオ曲、Overture、未確認の曲では表示しない）

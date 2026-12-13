@@ -22952,3 +22952,18 @@ button.search-mode-tab:active {
 #backup-hub {
   scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px));
 }
+
+/* 【v447 history】メンバーの個人ページ：活動休止と復帰（js/membersScreen.js の buildHiatusCard） */
+.member-hiatus-list {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 0.85rem;
+  line-height: 1.7;
+  color: var(--color-text);
+}
+.member-hiatus-item + .member-hiatus-item {
+  margin-top: 4px;
+}
+.member-hiatus-absent {
+  margin-top: 8px;
+}

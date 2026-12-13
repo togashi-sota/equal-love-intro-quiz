@@ -29,6 +29,7 @@ import {
 } from "./oshiMembers.js";
 import { ACTIVITY_STATUS, ACTIVITY_END_KIND } from "./data/memberActivities.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
+import { getMemberHiatuses, songsMemberDidNotSing } from "./songParticipation.js";
 import { buildMemberStageVoiceSections } from "./memberStageVoiceSection.js";
 import { buildMemberCommercialsSection, getMemberCommercials } from "./commercialsSection.js";
 import { COMMERCIALS, COMMERCIAL_KIND } from "./data/commercials.js";
@@ -454,6 +455,37 @@ function buildTextCard(data) {
     card.appendChild(badge);
   }
 
+  return card;
+}
+
+// 【v447 history】活動休止と復帰のカード（期間・再開した場・休止中の作品で参加していない曲）。病名などは載せない（公式の発表の言葉だけ）
+function formatHiatusDate(date) {
+  const [year, month, day] = String(date ?? "").split("-").map(Number);
+  return year && month && day ? `${year}年${month}月${day}日` : String(date ?? "");
+}
+
+export function buildHiatusCard(hiatuses, absentSongs = []) {
+  const card = document.createElement("div");
+  card.className = "text-card member-hiatus-card";
+  const list = document.createElement("ul");
+  list.className = "member-hiatus-list";
+  hiatuses.forEach((record) => {
+    const item = document.createElement("li");
+    item.className = "member-hiatus-item";
+    const start = record.lastStageDate ? `${formatHiatusDate(record.lastStageDate)}の公演のあと` : formatHiatusDate(record.from);
+    const end = record.resumedDate ? `${formatHiatusDate(record.resumedDate)}に再開` : "再開は未発表";
+    item.textContent = `${record.wording}：${start}〜${end}${record.resumedAtLabel ? `（${record.resumedAtLabel}）` : ""}`;
+    list.appendChild(item);
+  });
+  card.appendChild(list);
+  if (absentSongs.length) {
+    const absent = document.createElement("p");
+    absent.className = "text-card-body member-hiatus-absent";
+    absent.textContent = `休止中の作品で参加していない曲：${absentSongs.map((song) => `「${song.title}」`).join("・")}`;
+    card.appendChild(absent);
+  }
+  const badge = buildSourceBadge("official");
+  if (badge) card.appendChild(badge);
   return card;
 }
 
@@ -1076,6 +1108,13 @@ function renderMemberDetail(songs, members, profiles, activities, member) {
   if (profile?.episodeNote) {
     elements.memberDetailContent.appendChild(buildSectionHeading("エピソード・転機"));
     elements.memberDetailContent.appendChild(buildTextCard(profile.episodeNote));
+  }
+
+  // 6.6. 【v447 history】活動休止と復帰（公式に発表された期間だけ。js/data/groupHistory.js の記録から作る）
+  const hiatuses = getMemberHiatuses(member.id);
+  if (hiatuses.length) {
+    elements.memberDetailContent.appendChild(buildSectionHeading("活動休止と復帰"));
+    elements.memberDetailContent.appendChild(buildHiatusCard(hiatuses, songsMemberDidNotSing(member.id)));
   }
 
   // 7. ＝LOVEでの役割・活動データ

@@ -455,6 +455,10 @@ function answerEpisode(parsed) {
   const songId = parsed.songIds?.length === 1 ? parsed.songIds[0] : null;
   let hits = HISTORY_EPISODES.filter((episode) => (!songId || episode.songIds.includes(songId)) && (!memberId || episode.memberIds.includes(memberId)));
   if (!songId && !memberId) return null;
+  // 加入・オーディションの経緯は、メンバーの紹介（memberJoinReason など）の答え方
+  if (/加入|入った|入る前|オーディション|応募|目指した/.test(raw)) return null;
+  // 曲の名前が無いときは、何のエピソードか（センター・休止・復帰・MV・撮影・曲）が書かれているときだけ
+  if (!songId && !/センター|休止|休養|お休み|復帰|MV|撮影|曲/i.test(raw)) return null;
   if (/センター/.test(raw)) hits = hits.filter((episode) => /center|Center/.test(episode.kind) || /センター/.test(episode.title));
   if (/MV|撮影/i.test(raw)) hits = hits.filter((episode) => episode.kind === "mvMaking" || /MV/.test(episode.fact));
   if (/休止|休養|復帰|お休み/.test(raw)) hits = hits.filter((episode) => episode.kind === "hiatus");
