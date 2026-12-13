@@ -14,6 +14,11 @@
        https://github.com/Vanilagy/mediabunny （タグ v1.66.5）
        https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.5.tgz
        （integrity sha512-g2H+TdA0cKszM4ZKae9JszxWKLUpmte1Je/F9TY5Et0uO9a6k82V7HGrI3X9RT6ILFOK3Vi2nB9SjifWn5yyPw==）
+   - 元の版：mediabunny 1.66.5（npm。ソースの commit 52ca0157194bad6ae3f2a4238cf7cffaa7b8449a）。
+     変更の有無：変更していません（使わない部分を省いてまとめ、短くしただけ。1行も書き換えていません）。
+     このファイルに対応するソースは、上の npm の 1.66.5 の中身そのものです（まとめ方は vendor/README.md）。
+   - MPL-2.0 の Source Code Form（元のソース）は MPL-2.0 の条件で使えます。ライセンスの写しは上の LICENSE と
+     https://mozilla.org/MPL/2.0/ にあります。受け取った人の、元のソースについての権利を制限しません。
    - アプリのほかのファイル（js/ など）は Mediabunny を呼び出すだけで、Mediabunny のコードを含みません（MPL-2.0 の「Larger Work」）。
 
 2. mp4-muxer 5.2.2（「動画を作る」〈試験中〉の、もう1つの作り方）
