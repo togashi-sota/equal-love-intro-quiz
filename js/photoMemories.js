@@ -292,6 +292,46 @@ export function writeLiveNote(key, note, storage = globalThis.localStorage) {
   }
 }
 
+// 【v447 photo3】感想・メモをバックアップ（写真の ZIP）に入れる・戻す（前：どのバックアップにも入っていなかった＝機種変更で消えた）。
+// 読むとき：形の正しいものだけ（{ key: { note, updatedAt } }）。戻すとき：この端末に無い公演の感想だけ足す（書いてある感想は上書きしない）
+export function exportLiveNotes(storage = globalThis.localStorage) {
+  const out = {};
+  try {
+    const all = JSON.parse(storage?.getItem(LIVE_NOTES_KEY) ?? "null");
+    if (!all || typeof all !== "object" || Array.isArray(all)) return out;
+    for (const [key, value] of Object.entries(all)) {
+      if (typeof key === "string" && key.length <= 140 && typeof value?.note === "string" && value.note.trim()) out[key] = { note: value.note.slice(0, NOTE_MAX), updatedAt: Number.isFinite(value.updatedAt) ? value.updatedAt : 0 };
+    }
+  } catch {
+    // 読めないときは空（壊れた値は消さない）
+  }
+  return out;
+}
+export function mergeLiveNotes(incoming, storage = globalThis.localStorage) {
+  if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return 0;
+  let all;
+  try {
+    all = JSON.parse(storage?.getItem(LIVE_NOTES_KEY) ?? "null") ?? {};
+    if (typeof all !== "object" || Array.isArray(all)) return 0; // 壊れた値があるときは触らない
+  } catch {
+    return 0;
+  }
+  let added = 0;
+  for (const [key, value] of Object.entries(incoming)) {
+    if (typeof key !== "string" || key.length > 140 || !/\|/.test(key) || typeof value?.note !== "string" || !value.note.trim()) continue;
+    if (typeof all[key]?.note === "string" && all[key].note.trim()) continue;
+    all[key] = { note: value.note.slice(0, NOTE_MAX), updatedAt: Number.isFinite(value.updatedAt) ? value.updatedAt : 0 };
+    added += 1;
+  }
+  if (added === 0) return 0;
+  try {
+    storage?.setItem(LIVE_NOTES_KEY, JSON.stringify(all));
+    return added;
+  } catch {
+    return 0;
+  }
+}
+
 // ---- 年間のまとめ（本人の記録だけから） ----
 // works：思い出アルバムの作品（聖地の写真も入る）。performances：セトリ（公演にまとめた日のセトリの曲を数える）
 export function yearSummary(works, year, performances = []) {

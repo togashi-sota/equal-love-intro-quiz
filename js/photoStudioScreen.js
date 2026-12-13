@@ -1669,7 +1669,7 @@ async function renderBackup() {
   const scope = h(
     "div",
     { class: "ps-backup-scope", id: "ps-backup-scope" },
-    h("p", { class: "ps-note" }, h("b", { text: "入るもの：" }), "思い出アルバムの写真・動画・飾った作品・アルバム（表紙も）・お気に入り・公演名・タグ"),
+    h("p", { class: "ps-note" }, h("b", { text: "入るもの：" }), "思い出アルバムの写真・動画・飾った作品・アルバム（表紙も）・お気に入り・公演名・タグ・ライブの思い出の感想"),
     h("p", { class: "ps-note" }, h("b", { text: "入らないもの：" }), "聖地巡礼で撮った写真と巡礼の記録（聖地巡礼のバックアップへ）・称号やプレイ履歴（引き継ぎコードへ）・音源・歌詞・コール"),
     h("button", { type: "button", class: "ps-text-button", id: "ps-backup-other", text: "ほかのバックアップ（聖地巡礼・称号など）を見る", onclick: () => globalThis.dispatchEvent?.(new CustomEvent("equal-love-open-backup-hub")) }),
   );

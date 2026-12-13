@@ -11,7 +11,7 @@ import { renderMemoryHead } from "../js/photoMemoryPage.js";
 import { planZipBackup, buildZipPart, inspectZipBackups, restoreZipBackups } from "../js/photoStudioZipBackup.js";
 import { buildStudioBackupBlob, restoreStudioBackup } from "../js/photoStudioBackup.js";
 import { renderPhotoHome, homeSections, readHomeGroup, memoryTitle, HOME_GROUP_KEY, HOME_GRID_MAX } from "../js/photoStudioHome.js";
-import { LIVE_SUGGEST_KEY } from "../js/photoMemories.js";
+import { LIVE_SUGGEST_KEY, LIVE_NOTES_KEY, exportLiveNotes, mergeLiveNotes, readLiveNote, writeLiveNote, noteKey } from "../js/photoMemories.js";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // 選ぶ画面の一覧が並ぶまで待つ（アプリのデータを読むので、端末によって時間が違う）
@@ -310,7 +310,37 @@ async function runHomeTests() {
   }
 }
 
+// ---- ライブの思い出の感想を、写真の ZIP バックアップに入れる・足すだけで戻す ----
+async function runNotesBackupTests() {
+  console.log("--- v447 photo3：感想・メモのバックアップ ---");
+  const saved = localStorage.getItem(LIVE_NOTES_KEY);
+  try {
+    localStorage.removeItem(LIVE_NOTES_KEY);
+    const k1 = noteKey("live-a", "公演A", "2026-10-15");
+    const k2 = noteKey("", "夏祭り 1部", "2023-08-05");
+    writeLiveNote(k1, "最高だった");
+    writeLiveNote(k2, "1部のMC");
+    const store = createPhotoStudioStore(createMemoryStudioBackend());
+    await store.addPlainPhoto({ albumId: "other", takenAt: "2026-10-15T19:00" }, { blob: jpeg(1), thumb: jpeg(2), width: 1, height: 1, thumbWidth: 1, thumbHeight: 1 });
+    const plan = await planZipBackup(store);
+    const parts = [new File([await buildZipPart(plan, 0)], "p.zip", { type: "application/zip" })];
+    assertEqual(Object.keys(plan.liveNotes).sort(), [k1, k2].sort(), "バックアップに感想が入る");
+    localStorage.removeItem(LIVE_NOTES_KEY);
+    writeLiveNote(k1, "この端末で書き直した感想");
+    const target = createPhotoStudioStore(createMemoryStudioBackend());
+    await restoreZipBackups(await inspectZipBackups(parts, target), target);
+    assertEqual([readLiveNote(k1), readLiveNote(k2)], ["この端末で書き直した感想", "1部のMC"], "戻す：無い感想だけ足す（この端末の感想は上書きしない）");
+    assertEqual([mergeLiveNotes({ "壊れた": { note: "x" }, [k2]: { note: "" } }), mergeLiveNotes(null), Object.keys(exportLiveNotes()).length], [0, 0, 2], "形の違う値・空の感想は戻さない");
+    localStorage.setItem(LIVE_NOTES_KEY, "{壊れた");
+    assertEqual([mergeLiveNotes({ [k1]: { note: "a" } }), localStorage.getItem(LIVE_NOTES_KEY)], [0, "{壊れた"], "端末の値が壊れているときは触らない（消さない）");
+  } finally {
+    if (saved === null) localStorage.removeItem(LIVE_NOTES_KEY);
+    else localStorage.setItem(LIVE_NOTES_KEY, saved);
+  }
+}
+
 export async function runPhoto3V447Tests() {
+  await runNotesBackupTests();
   await runHomeTests();
   runRuleTests();
   await runPickerTests();
