@@ -52,7 +52,11 @@ export function answerQaGuideRequest(rawText, base, { memberIds = [], songIds = 
   //     ふつうの答えが答えを出せなかった・使い方の一般の案内だったとき、または事実の言葉がよく当たる（5以上）とき
   const named = hasNamedEntity || memberIds.length > 0 || songIds.length > 0;
   const fact = matchFeatureFact(text, { hasNamedEntity: named });
+  //     「〜したい」で、使い方の案内がもう答えている質問（「写真を60枚まとめて保存したい」）は、その画面の案内のまま
+  const wantsTo = /たい(んだけど|です|な)?[。！!？?]?$/.test(String(text ?? "").trim());
+  const general = () => answerAppGuide(text, { strongOnly: !weak, genericBase: GENERIC_BASE.test(base?.intent ?? ""), hasNamedEntity: named });
+  if (fact && wantsTo) return general() ?? answerFeatureFact(fact, text);
   if (fact && (weak || /^appGuide/.test(base?.intent ?? "") || fact.score >= 5)) return answerFeatureFact(fact, text);
   // 3) アプリの使い方
-  return answerAppGuide(text, { strongOnly: !weak, genericBase: GENERIC_BASE.test(base?.intent ?? ""), hasNamedEntity: hasNamedEntity || memberIds.length > 0 || songIds.length > 0 });
+  return general();
 }

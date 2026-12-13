@@ -7,6 +7,7 @@ import { QA_FEATURE_SCREENS, QA_FEATURE_FACTS } from "../js/data/qaFeatureIndex.
 import { matchFeatureFact, answerFeatureFact } from "../js/qaFeatureFacts.js";
 import { answerQuestion, createQaConversation } from "../js/qaEngine.js";
 import { isValidQaAction } from "../js/qaActions.js";
+import { normalizeKanaQuestion } from "../js/qaParaphrase.js";
 import { assertEqual } from "./test-utils.js";
 
 async function fetchText(path) {
@@ -54,5 +55,10 @@ export async function runQaFeatureIndexTests() {
   const lab = answerFeatureFact(matchFeatureFact("思い出の写真を1本の動画ファイルにして保存できる？"));
   assertEqual([lab.intent, /試験中/.test(lab.text)], ["appGuideUnavailable", true], "機能の索引：試験中の機能は使えると言わない");
   const where = answerFeatureFact(matchFeatureFact("称号の対戦の結果はどこで見られる？"), "称号の対戦の結果はどこで見られる？");
+  // 全部ひらがなの質問（音声入力など）：言葉の表で直す。漢字の多い質問は変えない
+  assertEqual(normalizeKanaQuestion("いこらぶのいちばんあたらしいきょくってなに"), "＝LOVEの一番新しい曲ってなに", "ひらがなの言葉：ふだんの書き方に直す");
+  assertEqual(normalizeKanaQuestion("野口衣織のセンター曲は？"), "野口衣織のセンター曲は？", "ひらがなの言葉：ひらがなが少ない質問は変えない");
+  const kana = answerQuestion("いこらぶのいちばんあたらしいきょくってなに", { today: "2026-12-14", conversation: createQaConversation() });
+  assertEqual(kana.status, "answer", "ひらがなの言葉：全部ひらがなの質問に答える");
   assertEqual(where.text.startsWith("場所は、ホームの上の［実績］"), true, "機能の索引：「どこで？」は場所を先に言う");
 }
