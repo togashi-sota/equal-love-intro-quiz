@@ -5202,10 +5202,20 @@ export function answerQuestion(text, options = {}) {
       const trial = cloneConversationState(snapshot);
       return trial ? answerQuestionLayered(question, { ...options, conversation: trial }) : null;
     };
-    const v446 = answerV446Fallback(text, { today: options.today ?? getTodayInJapan(), previousText: snapshot.v446LastText ?? null, previousSet: prevTurn.resultSet, ask: askOne });
+    // 一覧を答えたことにした会話の写しで聞く（前の答えの文に出た曲・人の一覧）
+    const askWithSet = (set, question) => {
+      const trial = cloneConversationState(snapshot);
+      if (!trial) return null;
+      trial.lastResultSet = set;
+      if (trial.dialog?.turns?.[0]) trial.dialog.turns[0] = { ...trial.dialog.turns[0], status: QA_STATUS.ANSWER, resultSet: set };
+      return { answer: answerQuestionLayered(question, { ...options, conversation: trial }), trial };
+    };
+    const v446 = answerV446Fallback(text, { today: options.today ?? getTodayInJapan(), previousText: snapshot.v446LastText ?? null, previousSet: prevTurn.resultSet, ask: askOne, askWithSet });
     if (v446) {
-      answer = { ...v446, question: String(text ?? ""), tookMs: base.tookMs, sources: deriveAnswerSources(v446), actions: [], trace: { ...(base.trace ?? {}), route: `v446+${base.trace?.route ?? "-"}`, replacedIntent: base.intent } };
-      adoptAnswer(conversation, answer, mark, { question: String(text ?? "") });
+      const { trialState, ...found } = v446;
+      answer = { ...found, question: String(text ?? ""), tookMs: base.tookMs, sources: found.sources?.length ? found.sources : deriveAnswerSources(found), actions: found.actions ?? [], trace: { ...(base.trace ?? {}), route: `v446+${base.trace?.route ?? "-"}`, replacedIntent: base.intent } };
+      if (trialState) restoreConversationState(conversation, trialState);
+      else adoptAnswer(conversation, answer, mark, { question: String(text ?? "") });
       if (answer.subjectPerfId) conversation.lastPerfId = answer.subjectPerfId;
     }
   }

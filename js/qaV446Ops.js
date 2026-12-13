@@ -71,6 +71,15 @@ export function findPlacesInText(text) {
   });
   return found;
 }
+// 質問の主語（「ロックハート城って何県？」の「ロックハート城」）を名前に含む場所（1つに決まるときだけ）。
+// 聖地のデータの名前が長いとき（「大理石村ロックハート城」）にも当たるように
+export function findPlaceBySubject(text) {
+  const head = nfkc(text).replace(/^(じゃあ|では|ちなみに|あと|ねえ|ところで)[、,\s]*/, "").split(/って|は(?!ー)|が|の(場所|住所|所在地|都道府県)|ってどこ|[、,？?]/)[0];
+  const key = normalizeTerm(head ?? "");
+  if (key.length < 4 || WEAK_PLACE.test(key)) return null;
+  const hits = [...new Map(places().filter((entry) => entry.key.includes(key)).map((entry) => [entry.spotId, entry])).values()];
+  return hits.length === 1 ? hits[0] : null;
+}
 // 会場の名前（ライブの記録・曲順のデータの venue）を、聖地のデータの場所にする
 function placeOfVenue(venueName) {
   const key = placeKey(venueName);
@@ -130,7 +139,9 @@ export function answerPlaceAsk(rawText, { previousText = null } = {}) {
   // ライブ・フェスの名前（「LuckyFes'25」「ロッキン2026」「9周年のライブ」）→ 会場
   // ライブの名前は、質問の中に書かれているときだけ（会話で選んでいるライブには当てない）
   const show = /ライブ|公演|コンサート|フェス|ツアー|周年|ロッキン|ROCK IN|Fes|FES|ドーム|アリーナ|スタジアム|武道館|TIF|IDOL|卒コン/i.test(raw) ? venueOfShowQuestion(raw) : null;
-  const named = findPlacesInText(raw.replace(/[？?]$/, ""));
+  const namedFull = findPlacesInText(raw.replace(/[？?]$/, ""));
+  const bySubject = namedFull.length ? null : findPlaceBySubject(raw);
+  const named = namedFull.length ? namedFull : bySubject ? [bySubject] : [];
   const liveWords = /ライブ|公演|コンサート|フェス|ツアー|周年|ロッキン|ROCK IN|出た(とき|時)|やった(とき|時)/i.test(raw);
   // 場所の名前をそのまま聞いた（「IGアリーナって何県？」）：ライブの言葉が無ければ、場所として答える
   if ((ask.pref || ask.city) && named.length === 1 && !liveWords) {
@@ -319,7 +330,7 @@ export function answerBirthdayNearest(rawText, today) {
   const next = !recent && /(近い|近く|次|もうすぐ|控え|これから|迎える|来る|くる|早く来)/.test(raw);
   if (!recent && !next) return null;
   // 前の答えの人の誕生日・日数の計算（「その人、次の誕生日まで何日？」）は、今までの答え方に任せる
-  if (/何日|あと|まで|何歳|その人|その子|この人|彼女|その2人|その二人|それぞれ/.test(raw)) return null;
+  if (/何日|あと(何|\d+日|[一二三四五六七八九十]+日)|まで|何歳|その人|その子|この人|彼女|その2人|その二人|それぞれ/.test(raw)) return null;
   if (!/誰|だれ|メンバー|人|子|どの/.test(raw)) return null;
   const includeGraduated = /卒業/.test(raw);
   const pool = MEMBERS.filter((member) => member.birthday && (includeGraduated || member.status === "active"));
@@ -344,6 +355,25 @@ export function answerBirthdayNearest(rawText, today) {
     evidence: [{ label: "メンバーのデータ（生年月日）", checkedAt: null, urls: [] }],
     sourceRecords: tied.map((row) => ({ file: "js/data/members.js", key: row.member.id })),
   });
+}
+
+// ===== 6. 前の答えの文に出た曲・人を一覧として読む =====
+// 前の答えが一覧の形（resultSet）を残さなかった答え（「Venue101で歌った曲は「A」・「B」…」）のあとの「その中で一番古いのは？」：
+// 答えの文の「」の中の曲名（曲のデータの曲名と同じもの）・メンバーの名前を一覧にして、今までの一覧の答え方で答え直す
+const LIST_REF = /その中|そのなか|そのうち|この中|このうち|その([0-9]+|[二三四五六七八九十])(曲|つ|人|作)|挙げ|挙が|並んだ|出てきた曲|一覧|それら/;
+const SONG_BY_TITLE = new Map(SONGS.map((song) => [normalizeTerm(song.title), song]));
+export function listFromAnswerText(text) {
+  const raw = nfkc(text);
+  const songs = [];
+  for (const match of raw.matchAll(/「([^「」]{1,40})」/g)) {
+    const song = SONG_BY_TITLE.get(normalizeTerm(match[1]));
+    if (song && !songs.includes(song)) songs.push(song);
+  }
+  if (songs.length >= 2 && songs.length <= 12) return makeResultSet("song", "前の答えに出た曲", songItems(songs), "given");
+  if (songs.length) return null;
+  const members = MEMBERS.filter((member) => raw.includes(member.name));
+  if (members.length >= 2 && members.length <= 12) return makeResultSet("member", "前の答えに出たメンバー", memberItems(members), "given");
+  return null;
 }
 
 // ===== 入口：今までの答えが読み取れなかったときだけ呼ぶ =====
@@ -373,6 +403,17 @@ export function answerV446Fallback(rawText, ctx) {
   if (!shifted && ctx.previousSet) {
     const eachAsk = readEachAsk(text, ctx.previousSet);
     if (eachAsk) return answerEachItems(ctx.previousSet, eachAsk.rest, ctx.ask);
+  }
+  // 前の答えが一覧の形を残さなかった：答えの文の曲・人を一覧にして聞き直す
+  // 歌った・披露した日（番組・ライブの出来事）で選ぶ質問は、曲の発売日の並びでは答えられないので使わない
+  if (!shifted && !ctx.previousSet && previousText && LIST_REF.test(text) && !/歌っ|歌わ|披露|やった|演奏|出演|放送/.test(text) && ctx.askWithSet) {
+    const set = listFromAnswerText(previousText);
+    if (set) {
+      const again = ctx.askWithSet(set, rawText);
+      if (again && again.answer.status === "answer" && again.answer.intent !== "unknown") return { ...again.answer, trialState: again.trial, contextNote: [again.answer.contextNote, `前の答えに出た${set.type === "song" ? "曲" : "メンバー"}（${set.items.length}${set.type === "song" ? "曲" : "人"}）の中で答えています。`].filter(Boolean).join(" ") };
+      const eachAsk = readEachAsk(text, set);
+      if (eachAsk) return answerEachItems(set, eachAsk.rest, ctx.ask);
+    }
   }
   return null;
 }
