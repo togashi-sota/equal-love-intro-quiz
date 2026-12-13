@@ -454,7 +454,8 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
 
     // 【v437】選んだ作品をまとめて変える（アルバムへ移す・お気に入り・公演名・タグを足す）。1つのまとまりで書く（途中まで変わらない）。
     // fields：{ albumId?, favorite?, eventName?, addTags?, liveId?, placeName?, addMemberIds?,
-    //          【v440】addAlbum?（このアルバムにも入れる）, removeAlbum?（このアルバムから外す）, moveAlbum?: { from, to } }。戻り値：変えた数
+    //          【v440】addAlbum?（このアルバムにも入れる）, removeAlbum?（このアルバムから外す）, moveAlbum?: { from, to },
+    //          【v446 photo2】clearLive?: true, clearPlace?（公演を外す・変える） }。戻り値：変えた数
     async updateWorks(workIds, fields = {}) {
       const time = now();
       const ops = [];
@@ -462,6 +463,13 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
         const current = await backend.get("works", workId);
         if (!current) continue;
         const next = {};
+        // 【v446 photo2】clearLive：公演名・公演の id を空にする（公演を外す・別の公演に変える）。clearPlace と同じ場所の名前なら、それも空に
+        //   （公演を付けたときに入れた会場の名前だけを消す。自分で入れた別の場所の名前は残す）。このあとの eventName などが入っていれば、それが入る
+        if (fields.clearLive === true) {
+          next.eventName = "";
+          next.liveId = "";
+          if (typeof fields.clearPlace === "string" && fields.clearPlace.trim() && (current.placeName || "").trim() === fields.clearPlace.trim()) next.placeName = "";
+        }
         if (typeof fields.albumId === "string" && ID_PATTERN.test(fields.albumId)) next.albumId = fields.albumId;
         if (typeof fields.favorite === "boolean") next.favorite = fields.favorite;
         if (typeof fields.eventName === "string" && fields.eventName.trim()) next.eventName = fields.eventName;

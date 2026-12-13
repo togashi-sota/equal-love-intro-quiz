@@ -46,6 +46,26 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
   const musicSlot = h("div", { class: "ps-memory-music", id: "ps-memory-music", hidden: true });
   const musicButton = h("button", { type: "button", class: "pfe-chip", id: "ps-memory-music-open", hidden: true, "aria-expanded": "false" }, "♪ 曲を流して見る");
   const favCount = list.filter((work) => work.favorite).length;
+  // 【v446 photo2】公演を自分で選ぶ・変える・外す（［ちがう］を押したあとでも。撮影日から「行った」とは決めない）
+  const linkTargets = list.filter((work) => !work.virtual).map((work) => work.workId);
+  const linkedWork = list.find((work) => work.liveId || (work.eventName || "").trim());
+  const currentLive = isLive ? { title: focus.title, liveId: focus.id || "", venue: focus.venue || "" } : linkedWork ? { title: (linkedWork.eventName || "").trim(), liveId: linkedWork.liveId || "", venue: linkedWork.placeName || "" } : null;
+  const goAfterLink = ({ choice }) => {
+    const go = api.replace ?? api.push;
+    if (choice) go("album", { live: { liveId: choice.liveId, title: choice.title, date: day || choice.date, venue: choice.venue }, memory: true });
+    else if (day) go("album", { day, memory: true });
+    else go("album", {});
+  };
+  const pickLive = () =>
+    import("./photoLivePicker.js")
+      .then((module) => module.openLivePicker({ workIds: linkTargets, day, current: currentLive, updateWorks: (ids, fields) => api.store.updateWorks(ids, fields), onDone: goAfterLink }))
+      .catch(() => {
+        status.textContent = "公演を選ぶ画面を開けませんでした。";
+      });
+  const linkButton =
+    linkTargets.length > 0 && api.store?.updateWorks
+      ? h("button", { type: "button", class: "pfe-chip ps-memory-link", id: "ps-memory-link", onclick: pickLive }, currentLive ? "公演を変える・外す" : "公演を選ぶ")
+      : null;
   const head = h(
     "section",
     { class: `ps-memory-head${isLive ? " is-live" : ""}`, id: "ps-memory-card", "aria-label": isLive ? "ライブの思い出" : "この日の思い出" },
@@ -59,6 +79,7 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
       musicButton,
       isLive ? h("button", { type: "button", class: "pfe-chip", id: "ps-memory-card-make", onclick: () => api.push("create", { source: "live", template: "live-card", fields: { liveId: focus.id || "", liveTitle: focus.title, venue: focus.venue || "", date: day }, photo: null }) }, "記念カードを作る") : null,
       favCount > 0 ? h("button", { type: "button", class: "pfe-chip", id: "ps-memory-fav", onclick: () => showFavorites?.() }, `♡ お気に入り ${favCount}`) : null,
+      linkButton,
     ),
     musicSlot,
   );
@@ -90,6 +111,7 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
     musicButton.setAttribute("aria-expanded", open ? "true" : "false");
     if (!open || musicSlot.childElementCount > 0) return;
     const music = await import("./photoMusic.js");
+    music.preparePhotoMusic(); // 【v446 photo2】ほかの音を止める調整役を、押す前に読んでおく
     const select = h(
       "select",
       { class: "pfe-select ps-round-select", id: "ps-memory-song", "aria-label": "流す曲" },
@@ -124,7 +146,8 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
         }
         // 押した処理の中で、待たずに曲を流す（iPhone の「押したときだけ音を出せる」決まりのため）
         const bgm = music.playSongBlob(blob);
-        playerModule.openMemoryPlayer({ items: playerItems(photos), mode: "slideshow", startIndex: 0, title: focus.title, onClose: () => bgm?.stop() });
+        // 【v446 photo2】写真を一時停止したら曲も止める（画面が隠れたときも）。戻っても勝手に再開しない（［再生］を押したときだけ）
+        playerModule.openMemoryPlayer({ items: playerItems(photos), mode: "slideshow", startIndex: 0, title: focus.title, onPlayingChange: (playing) => (playing ? bgm?.resume() : bgm?.pause()), onClose: () => bgm?.stop() });
         if (!bgm) status.textContent = "曲を流せませんでした（写真はそのまま見られます）。";
       },
     }, "この曲を流して再生");

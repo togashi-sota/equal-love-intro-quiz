@@ -194,6 +194,8 @@ export function initPhotoStudioScreen(ctx) {
     endSession();
     endVideoSession();
     releaseUrls();
+    // 【v446 photo2】ほかの画面へ移ったら、思い出の再生（と、曲を流して見ている曲）も閉じる（戻っても勝手に再開しない）
+    if (albumModule) albumModule.probeMemoryPlayer().then((player) => player?.closeMemoryPlayer?.()).catch(() => {});
   });
 }
 
@@ -1137,6 +1139,7 @@ function albumApi(token) {
   return store().then((studio) => ({
     store: studio,
     push,
+    replace: replaceTop, // 【v446 photo2】今の画面を別の画面に置きかえる（公演を付けた・外したあと、［戻る］で空の画面に戻らないように）
     objectUrl,
     revokeUrl,
     releaseUrls,
@@ -2057,10 +2060,28 @@ async function renderWork(args) {
     );
   });
   const day = work.date || work.takenAt?.slice(0, 10) || "";
+  // 【v446 photo2】公演・イベントを一覧から選ぶ・外す（ライブ履歴・セトリ・公式の予定。［ちがう］を押したあとでも）
+  const liveName = (work.eventName || "").trim();
+  const liveRow = h(
+    "p",
+    { class: "ps-work-live", id: "ps-work-live" },
+    h("span", { class: "ps-work-live-name", text: liveName ? `公演：${liveName}` : "公演：まだ選んでいません" }),
+    h("button", {
+      type: "button",
+      class: "ps-text-button",
+      id: "ps-work-live-pick",
+      text: liveName ? "変える・外す" : "公演を選ぶ",
+      onclick: () =>
+        import("./photoLivePicker.js")
+          .then((module) => module.openLivePicker({ workIds: [work.workId], day, current: liveName ? { title: liveName, liveId: work.liveId || "", venue: work.placeName || "" } : null, updateWorks: (ids, fields) => studio.updateWorks(ids, fields), onDone: () => render() }))
+          .catch(() => message.replaceChildren(h("p", { class: "ps-status is-error", text: "公演を選ぶ画面を開けませんでした。" }))),
+    }),
+  );
   put(
     content,
     stage,
     h("div", { class: "ps-work-head" }, h("p", { class: "ps-work-heading" }, h("b", { text: work.title || work.eventName || work.placeName || (plain ? "写真" : "作品") }), day ? h("small", { text: formatFrameDate(day) }) : null), fav),
+    liveRow,
     h(
       "div",
       { class: "ps-actions" },

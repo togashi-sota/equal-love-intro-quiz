@@ -233,11 +233,13 @@ function captureInnerScroll(origin) {
 
 // ---- 開く ----
 // options：{ items, mode, startIndex, title, idPrefix（画面の id の頭。既定 "mp"）, storage, labEnabled（試験中の思い出動画を出すか。既定は端末の切り替え）, onClose }
+// 【v446 photo2】onPlayingChange(playing)：再生中／一時停止（画面が隠れた・最後まで見た・閉じたを含む）が変わったときに呼ぶ（任意）。
+//   曲を流して見る（js/photoMusic.js）が、写真の一時停止に合わせて曲も止めるために使う。戻ってきても勝手に再開しない（再開は利用者が押したときだけ）。
 // 【v441】追加の任意の引数（今までの呼び方はそのまま使える）：
 //   resume（既定 true）：前回この並びを途中で閉じたとき、［前回の続きから］を出す（startIndex を指定して開いたときは出さない）。
 //   resumeKey：並びの目印を呼ぶ側で決める（既定は mode と id の並びから作る）。
 //   items[].favorite：true のものがあれば、設定に「お気に入りだけ」を出す。
-export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title = "", idPrefix = "mp", storage = defaultStorage(), labEnabled, onClose, resume: resumeEnabled = true, resumeKey } = {}) {
+export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title = "", idPrefix = "mp", storage = defaultStorage(), labEnabled, onClose, onPlayingChange, resume: resumeEnabled = true, resumeKey } = {}) {
   current?.close();
   const doc = document;
   ensureMemoryPlayerStyles(doc);
@@ -383,10 +385,21 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
     const date = playerDateText(item?.date);
     caption.textContent = [item?.title, date].filter(Boolean).join("・");
   };
+  let reportedPlaying = null; // 【v446 photo2】onPlayingChange に最後に知らせた値（同じ値を何度も知らせない）
+  const reportPlaying = (playing) => {
+    if (typeof onPlayingChange !== "function" || reportedPlaying === playing) return;
+    reportedPlaying = playing;
+    try {
+      onPlayingChange(playing);
+    } catch {
+      // 知らせる先の失敗で再生を止めない
+    }
+  };
   const updatePlayButton = () => {
     playButton.textContent = state.playing ? "❚❚" : "▶";
     playButton.setAttribute("aria-label", state.playing ? "一時停止" : "再開");
     overlay.dataset.playing = state.playing ? "true" : "false";
+    if (!state.closed) reportPlaying(state.playing);
   };
   const updateMuteButton = () => {
     const muted = state.view?.video ? state.view.video.muted : settings.muted;
@@ -1090,6 +1103,7 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
     window.removeEventListener("pagehide", onPageHide);
     overlay.remove();
     if (current === handle) current = null;
+    reportPlaying(false);
     // もとの画面へ：押していたボタンに戻り（スクロールさせない）、画面の中の一覧の位置も戻す
     restoreInnerScroll();
     if (origin?.isConnected) origin.focus?.({ preventScroll: true });
