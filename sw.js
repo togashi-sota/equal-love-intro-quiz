@@ -289,6 +289,7 @@ const APP_SHELL_FILES = [
   "./js/data/qaPhrases.js",
   "./js/data/qaSuggestions.js",
   "./js/data/qaFeatureIndex.js",
+  "./js/data/qaKanaWords.js",
   // 【2026-11-03】データの読み込み（データの本体 data/youtube-appearances.json は APP_SHELL に入れない。network-first）
   "./js/youtubeAppearanceData.js",
   // 【2026-11-03 R11】出演者の確かさ（確認済み・一部確認・推定・未確認）

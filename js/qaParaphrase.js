@@ -7,6 +7,20 @@
 // 会話の状態：聞き直す前に、最初の失敗が変えた会話の状態を元に戻す。聞き直しても答えが出なければ、最初の答えと状態に戻す。
 // 聞き直して答えたときは「〜と読んで答えています」と注を付ける（利用者が読み違いに気づけるように）。
 
+import { QA_KANA_WORDS } from "./data/qaKanaWords.js";
+
+// 【v446 qa2】全部ひらがなの質問（音声入力など）の言葉を、ふだんの書き方に直す（質問の半分以上がひらがなのときだけ）
+const KANA_WORDS = QA_KANA_WORDS.slice().sort((a, b) => b[0].length - a[0].length);
+export function normalizeKanaQuestion(text) {
+  const raw = String(text ?? "");
+  const chars = raw.replace(/[\s　、。？?！!]/g, "");
+  const kana = (chars.match(/[ぁ-ゖー]/g) ?? []).length;
+  if (!chars.length || kana / chars.length < 0.5) return raw;
+  let out = raw;
+  for (const [kanaWord, written] of KANA_WORDS) out = out.split(kanaWord).join(written);
+  return out;
+}
+
 // [正規表現, 置きかえ]。上から順に当てる。
 export const QA_PARAPHRASE_RULES = [
   // 聞き方の言い回し（意味を持たない部分）
@@ -40,7 +54,7 @@ export const QA_PARAPHRASE_RULES = [
 
 // 言い換えを標準の言い方に直す（直すところが無ければ、元の文をそのまま返す）
 export function normalizeQaParaphrase(text) {
-  let out = String(text ?? "");
+  let out = normalizeKanaQuestion(text);
   for (const [pattern, replacement] of QA_PARAPHRASE_RULES) out = out.replace(pattern, replacement);
   return out.replace(/(は)+/g, "は").replace(/？+/g, "？").replace(/は？は？/g, "は？").trim();
 }
