@@ -1258,6 +1258,8 @@ export async function renderAlbumView(content, api, args = {}) {
       idPrefix: "ps-album-movie",
       size: movie.STORY_MOVIE_SIZE,
       hasVideo: Boolean(videoModule),
+      // 【v447 movie2】書き出しが使えない端末：選んだものを、そのまま再生する（書き出しの部品を使わない）
+      alternatives: playerModule ? [{ label: "▶ 選んだものを再生する", onClick: () => (movieSlot.replaceChildren(), openPlayer([...list].reverse(), list.some((work) => work.kind === "video") ? (list.every((work) => work.kind === "video") ? "videos" : "mixed") : "slideshow")) }] : [],
       loadVideo: (blob) => videoModule.loadVideoBlob(blob),
       getSources: async () => {
         const sources = movie.sourcesFromWorks(entries, api.store);

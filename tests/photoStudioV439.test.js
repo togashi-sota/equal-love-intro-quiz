@@ -141,7 +141,7 @@ async function runSupportTests() {
   const slot = document.createElement("div");
   document.body.append(slot);
   const result = await openMovieExportPanel(slot, { kind: "story", title: "テスト", size: STORY_MOVIE_SIZE, env: {}, getSources: async () => [] });
-  assertEqual([result.supported, Boolean(slot.querySelector("#ps-movie-unsupported")), Boolean(slot.querySelector("#ps-movie-make")), slot.textContent.includes("ほかの機能はそのまま")], [false, true, false, true], "使えない端末：「この端末では使えません」・作るボタンは出さない");
+  assertEqual([result.supported, Boolean(slot.querySelector("#ps-movie-unsupported")), Boolean(slot.querySelector("#ps-movie-make")), slot.textContent.includes("写真と動画の再生・スライドショーは使えます")], [false, true, false, true], "使えない端末：「この端末では動画の書き出しは使えません」・作るボタンは出さない（【v447】文は本人の指示の文に変更）");
   slot.remove();
   let code = "";
   try {

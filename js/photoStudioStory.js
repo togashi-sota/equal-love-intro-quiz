@@ -66,6 +66,8 @@ async function openStoryMovie(story, api, slot) {
     kind: "story",
     title: `「${story.title}」を動画にする`,
     idPrefix: "ps-story-movie",
+    // 【v447 movie2】書き出しが使えない端末：ストーリーをそのまま見る
+    alternatives: [{ label: "▶ ストーリーを見る", onClick: () => (slot.replaceChildren(), openStoryPlayer(story, api)) }],
     size: movie.STORY_MOVIE_SIZE,
     hasVideo: entries.some(({ work }) => work.kind === "video"),
     loadVideo: (blob) => videoModule.loadVideoBlob(blob),

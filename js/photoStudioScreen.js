@@ -1780,6 +1780,8 @@ async function renderVideo(args = {}) {
       kind: "video",
       title: "フレーム付きの動画を作る",
       idPrefix: "ps-video-movie",
+      // 【v447 movie2】書き出しが使えない端末：上の画面で、フレーム付きのまま再生して見られる
+      alternatives: [{ label: "▶ この画面で再生する", onClick: () => (panelSlot.replaceChildren(), session.loaded.video?.play?.().catch?.(() => {}), session.loaded.video?.scrollIntoView?.({ block: "nearest" })) }],
       size: movie.framedVideoSize(settings, session.loaded.width, session.loaded.height),
       hasVideo: true,
       // 作るときは、画面の動画とは別にもう一度開く（画面の再生・一時停止の状態を変えない）

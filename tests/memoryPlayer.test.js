@@ -315,6 +315,18 @@ async function runMovieTests() {
   assertEqual(Boolean(document.getElementById("mp-movie")), true, "思い出動画：試験中の切り替えを入れた端末だけ出す");
   document.getElementById("mp-movie").click();
   await waitFor(() => document.getElementById("mm-movie"));
+  // 【v447 movie2】開いたらすぐ、書き出せる端末かを確かめる（試しの書き出しは初めての1回だけ・数秒）。使えない端末には選ぶ画面を出さない
+  await waitFor(() => document.getElementById("mm-pick")?.isConnected || document.getElementById("mm-unsupported"), 60000);
+  if (document.getElementById("mm-unsupported")) {
+    assertEqual([document.getElementById("mp-player"), Boolean(document.getElementById("mm-pick")?.isConnected), Boolean(document.getElementById("mm-slideshow")), document.getElementById("mm-unsupported").textContent.includes("写真と動画の再生・スライドショーは使えます")], [null, false, true, true], "思い出動画（書き出しが使えない環境）：選ぶ画面を出さず、［スライドショーで見る］");
+    document.getElementById("mm-slideshow").click();
+    await waitFor(() => document.getElementById("mp-player"));
+    assertEqual([Boolean(document.getElementById("mp-player")), document.getElementById("mm-movie")], [true, null], "［スライドショーで見る］：思い出動画の画面を閉じて、同じ写真・動画を再生する");
+    shown.close?.();
+    document.querySelector("#mp-player #mp-close")?.click();
+    document.getElementById("mp-player")?.remove();
+    return;
+  }
   assertEqual([document.getElementById("mp-player"), Boolean(document.getElementById("mm-movie")), document.getElementById("mm-details").open], [null, true, false], "思い出動画：再生を閉じて開く（細かい設定は閉じている）");
   assertEqual(document.querySelectorAll("#mm-pick input:checked").length, 3, "選ぶ：はじめは全部");
   document.querySelectorAll("#mm-pick input").forEach((box) => {
