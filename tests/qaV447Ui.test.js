@@ -2,7 +2,7 @@
 //   ・入力欄の高さ・キーボードの代わりの見える高さは、ブラウザの部品で確かめる。iPhone の本物のキーボードでの動きは、このテストでは確かめていない
 import { createQaComposerGuard, isSendEnter, qaInputMaxHeight, QA_INPUT_MAX_LINES, COMPOSITION_GRACE_MS } from "../js/qaComposer.js";
 import { renderQaDisplay, normalizeQaDisplay, rankLabels, decideQaDisplayBar, formatQaDisplayValue, QA_DISPLAY_VISIBLE_ROWS } from "../js/qaDisplayView.js";
-import { initQaScreen, openQaScreen, resetQaScreenForTest, getQaScreenParts, getQaScreenState, isQaBusyForTest, waitQaIdleForTest, renderQaAnswerForTest, askQaForTest, QA_SAME_QUESTION_IGNORE_MS } from "../js/qaScreen.js";
+import { initQaScreen, openQaScreen, resetQaScreenForTest, getQaScreenParts, getQaScreenState, isQaBusyForTest, waitQaIdleForTest, renderQaAnswerForTest, askQaForTest, getQaAnswerForTest, QA_SAME_QUESTION_IGNORE_MS } from "../js/qaScreen.js";
 import { attachQaVoiceInput, QA_VOICE_CONSENT, QA_VOICE_CONSENT_KEY } from "../js/qaVoiceInput.js";
 import { assertEqual } from "./test-utils.js";
 
@@ -427,10 +427,36 @@ async function runScreenDisplayTests() {
     renderQaAnswerForTest({ ...base, display: { type: "single", note: "注記", rows: [{ name: "3人" }], breakdown: { type: "list", rows: [{ name: "A" }, { name: "B" }] } } });
     const order = [...ui.box.querySelector(".qa-lead").children].map((node) => node.classList.contains("qa-display") ? "display" : node.id === "qa-answer-text" ? "text" : node.classList.contains("qa-display-note") ? "note" : node.classList.contains("qa-display-breakdown") ? "breakdown" : "other");
     assertEqual(order.slice(0, 4), ["display", "text", "note", "breakdown"], "画面：1つの答えは 名前と値 → 答えの文 → 注記 → ［内訳を見る］の順");
+    // 一覧の形で display.lead があるとき：画面の一番上は短い1文だけ（全員を書き並べた文は出さない）。注意の文は残す。answer.text は変えない
+    const longText = "今のメンバー10人を背の高い順に並べると、1位 髙松瞳（163cm）、2位 野口衣織（161cm）です。身長は推定を含みます。";
+    const withLead = { ...base, text: longText, display: { ...sampleHeights(), lead: "今のメンバー10人を背の高い順に並べました。" } };
+    renderQaAnswerForTest(withLead);
+    const leadShown = ui.box.querySelector(".qa-lead")?.textContent ?? "";
+    assertEqual([leadShown.includes("今のメンバー10人を背の高い順に並べました。"), leadShown.includes("1位 髙松瞳"), leadShown.includes("推定を含みます"), withLead.text], [true, false, true, longText], "画面：順位の答えは短い1文だけ（全員の文は出さない・注意の文は残す・答えの文のデータは変えない）");
+    renderQaAnswerForTest({ ...base, text: longText, display: { type: "single", lead: "短い文", rows: [{ name: "髙松瞳" }] } });
+    assertEqual(ui.box.querySelector("#qa-answer-text")?.textContent.includes("1位 髙松瞳"), true, "画面：1つの答え（single）は lead があっても今の文のまま");
+    renderQaAnswerForTest({ ...base, text: longText, display: sampleHeights() });
+    assertEqual(ui.box.querySelector("#qa-answer-text")?.textContent.includes("1位 髙松瞳"), true, "画面：lead が無いときは今の文を出す");
     renderQaAnswerForTest({ ...base, display: { type: "pie", rows: [] } });
     assertEqual([ui.box.querySelector(".qa-display"), Boolean(ui.box.querySelector(".qa-details"))], [null, true], "画面：描けない形は今までどおり文で描く");
     renderQaAnswerForTest({ ...base });
     assertEqual([ui.box.querySelector(".qa-display"), Boolean(ui.box.querySelector(".qa-details"))], [null, true], "画面：display が無い答えは今までどおり");
+    // 本物のエンジンの答え：身長順・160cm以上・年齢順は短い1文（答えの文そのものは長いまま）
+    for (const [question, short, longPart] of [
+      ["身長順に並べて", "今のメンバー10人を背の高い順に並べました。", "1位 髙松瞳"],
+      ["身長160cm以上のメンバーは？", "今のメンバーで身長160cm以上なのは4人です。", "髙松瞳"],
+      ["今のメンバーを年齢順に並べて", "今のメンバー10人を年齢の高い順に並べました。", "1位 諸橋沙夏"],
+    ]) {
+      const real = mountScreen(320);
+      try {
+        await askQaForTest(question);
+        const answer = getQaAnswerForTest();
+        const shown = real.box.querySelector("#qa-answer-text")?.textContent ?? "";
+        assertEqual([answer?.display?.lead, shown.startsWith(short), shown.includes(longPart), String(answer?.text ?? "").includes(longPart)], [short, true, false, true], `画面：「${question}」は短い1文（答えの文のデータは全員のまま）`);
+      } finally {
+        real.cleanup();
+      }
+    }
   } finally {
     ui.cleanup();
   }

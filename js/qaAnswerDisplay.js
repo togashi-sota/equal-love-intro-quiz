@@ -90,7 +90,9 @@ function songListDisplay(answer) {
     const note = line ? line.slice(item.label.length + 3) : item.date ? `${jpDate(item.date)}発売` : undefined;
     return { name: `「${item.label}」`, ...(note ? { note } : {}), ...(item.songId ?? item.id ? { songId: item.songId ?? item.id } : {}) };
   });
-  return { type: "list", title: answer.resultSet.label ?? "曲", rows, note: answer.resultSet.items.length > MAX_ROWS ? `ほか${answer.resultSet.items.length - MAX_ROWS}曲` : undefined };
+  // 【v447 ui】文が「〜N曲です：「曲」・「曲」…」の形なら、画面の一番上は「〜N曲です。」だけ（曲名は下の一覧にある）
+  const head = /^([^：]{4,80}です)：/.exec(String(answer.text ?? ""));
+  return { type: "list", title: answer.resultSet.label ?? "曲", ...(head ? { lead: `${head[1]}。` } : {}), rows, note: answer.resultSet.items.length > MAX_ROWS ? `ほか${answer.resultSet.items.length - MAX_ROWS}曲` : undefined };
 }
 
 // 答えに display を付けた写しを返す（付けないときは、もとの答えをそのまま返す）

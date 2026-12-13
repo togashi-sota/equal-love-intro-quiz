@@ -71,7 +71,8 @@ export function normalizeQaDisplay(display, depth = 0) {
   const bar = display.bar && isText(display.bar.key) ? { key: display.bar.key, max: isNumber(display.bar.max) ? display.bar.max : null } : null;
   // 内訳は1段だけ（内訳の中の内訳は描かない）
   const breakdown = depth === 0 && display.breakdown ? normalizeQaDisplay(display.breakdown, 1) : null;
-  return { type, title: isText(display.title) ? display.title : "", columns, rows, bar, note: isText(display.note) ? display.note : "", numbered: display.numbered === true, breakdown };
+  // lead：画面の一番上に出す短い1文（一覧の形のとき。全員を書き並べた答えの文の代わり）
+  return { type, title: isText(display.title) ? display.title : "", lead: isText(display.lead) ? display.lead : "", columns, rows, bar, note: isText(display.note) ? display.note : "", numbered: display.numbered === true, breakdown };
 }
 
 // 値を文字にする（数値に単位を付ける。値が無いときは「登録なし」＝推測で埋めない）
