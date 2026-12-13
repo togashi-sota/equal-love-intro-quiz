@@ -53,6 +53,7 @@ import { setSetlistFilterToday, singersInNote, answerSoloCovers, expandLiveShort
 import { answerReleaseQuestion } from "./qaRelease.js";
 import { answerBeginnerQuestion } from "./qaBeginner.js";
 import { answerRoleQuestion } from "./qaRoles.js";
+import { answerHistoryQuestion, rewriteHistoryFollowUp, rewriteHistoryShowPhrase } from "./qaHistory.js";
 import { answerMemberActivityQuestion } from "./qaActivities.js";
 import { answerTvSongStats } from "./qaTvSongs.js";
 import { resolveSongPhrase } from "./qaSongPaths.js";
@@ -2676,6 +2677,9 @@ function decide(parsed, today) {
   // 【R22】生まれた年でメンバーを集める（「1990年代に生まれた現役メンバー」「佐々木舞香と同じ年に生まれたメンバー」）
   const bornGroup = answerBornYearGroup(parsed);
   if (bornGroup) return bornGroup;
+  // 【v447 history】活動休止と復帰・曲ごとの参加（休止による不参加）・センター交代の経緯・確かめたエピソード（js/qaHistory.js。当てはまらなければ null）
+  const historyAnswer = answerHistoryQuestion(parsed);
+  if (historyAnswer) return result(historyAnswer.status, historyAnswer.intent, historyAnswer);
   // 【v437 海外の聖地】海外の聖地・海外で撮影した MV・海外のライブ（当てはまらなければ null で、下の今までの答え方へ）
   const overseas = answerSeichiOverseas(parsed);
   if (overseas) return result(overseas.status, overseas.intent, { ...overseas, ...(overseas.mvSongIds?.length ? { resultSet: makeResultSet("song", overseas.listLabel, songItems(overseas.mvSongIds.map((id) => SONG_BY_ID.get(id)).filter(Boolean)), "given") } : {}) });
@@ -3302,7 +3306,7 @@ const FIRST_WORDS = /(初めて|はじめて|最初)(に)?(の)?(センター|�
 const LATEST_WORDS = /一番新しい|いちばん新しい|最新の|一番最近|いちばん最近|直近の|最後に(出た|発売|リリース|公開)/;
 function refineListAnswer(parsed, answer, today) {
   const set = answer?.resultSet;
-  if (answer?.status !== QA_STATUS.ANSWER || !set?.items?.length || set.items.length < 2 || answer.pickedItem || /^result/.test(answer.intent ?? "")) return null;
+  if (answer?.status !== QA_STATUS.ANSWER || !set?.items?.length || set.items.length < 2 || answer.pickedItem || answer.listFinal || /^result/.test(answer.intent ?? "")) return null;
   const raw = parsed.raw.normalize("NFKC");
   let items = set.items;
   const applied = [];
@@ -5593,6 +5597,22 @@ function answerQuestionCore(text, options = {}) {
         const inner = answerQuestionCore(`${name}${joint}${rest}`, { ...options, noSidePointer: true });
         if (inner.status === QA_STATUS.ANSWER) return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, `「${side[0].replace(/(で|は|の|って)$/, "")}」は、前の答えの${name}として答えています。`].filter(Boolean).join(" ") };
       }
+    }
+  }
+  // 【v447 history】「〜が休養に入る前の最後の公演」「〜が復帰したライブ」：公演の名前に置きかえて、曲順の答え方で答える
+  if (!options.noHistoryShow) {
+    const shown = rewriteHistoryShowPhrase(text);
+    if (shown) {
+      const inner = answerQuestionCore(shown.text, { ...options, noHistoryShow: true });
+      if (inner.status === QA_STATUS.ANSWER) return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, shown.note].filter(Boolean).join(" ") };
+    }
+  }
+  // 【v447 history】前の答えが歴史の答え（休止・センター交代）のときの「その時期の曲」「次のセンターは？」
+  if (conversation && !options.noHistoryFollowUp) {
+    const followed = rewriteHistoryFollowUp(text, conversation.dialog?.turns ?? []);
+    if (followed) {
+      const inner = answerQuestionCore(followed.text, { ...options, noHistoryFollowUp: true });
+      if (inner.status === QA_STATUS.ANSWER) return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, followed.note].filter(Boolean).join(" ") };
     }
   }
   if (conversation && !options.noPositionPointer) {

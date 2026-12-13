@@ -21,6 +21,7 @@ const LABEL_FILES = [
   [/個人活動|舞台・声優/, "js/data/memberActivities.js"],
   [/プロフィール|メンバーのデータ|生年月日|メンバーの紹介/, "js/data/members.js"],
   [/楽曲|曲・CD|クレジット/, "js/data/songs.js"],
+  [/グループの歴史/, "js/data/groupHistory.js"],
   [/年表/, "js/data/historyEvents.js"],
   [/＝LOVE の紹介|グループの活動|姉妹グループ/, "js/data/groupInfo.js"],
   [/最新情報|NEWS/, "js/officialNewsData.js"],
