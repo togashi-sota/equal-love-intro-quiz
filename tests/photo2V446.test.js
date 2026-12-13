@@ -154,6 +154,9 @@ async function runEntryTests() {
     const host = document.createElement("div");
     document.body.append(host);
     host.append(liveSuggestCard(need, { api: { updateWorks: async () => {} }, memoriesModule, id: "t446-suggest" }));
+    assertEqual(document.getElementById("t446-suggest-link")?.textContent, "思い出にする", "セトリの無い候補：［思い出にする］");
+    const withSetlist = liveSuggestCard({ ...need, candidates: [{ ...need.candidates[0], performanceId: "perf-a1" }] }, { api: { updateWorks: async () => {} }, memoriesModule, id: "t446-suggest2" });
+    assertEqual(withSetlist.querySelector("#t446-suggest2-link")?.textContent, "セトリ付きの思い出に", "セトリのある公演：ボタンの名前で「セトリ付きになる」と伝える（説明文は増やさない）");
     document.getElementById("t446-suggest-no").click();
     assertEqual([memoriesModule.readDismissed().has("2026-10-15"), /公演を選ぶ/.test(host.textContent), document.getElementById("t446-suggest") === null, Boolean(document.getElementById("t446-suggest-later"))], [true, true, true, true], "［ちがう］：その日は二度と聞かない・あとから選べることを1行だけ");
     host.remove();

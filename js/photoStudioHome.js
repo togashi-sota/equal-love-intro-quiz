@@ -122,8 +122,8 @@ export function renderPhotoHome(content, api) {
       { class: "ps-home-empty-list" },
       // 【v446 photo2】小さく短く。2つ目が「普通の写真アプリではなく、ここに残す理由」（公演・セトリ・曲とつながる）
       h("li", { text: "撮った日ごとに自動でまとまる（名前・アルバムは決めなくてOK）" }),
-      h("li", {}, "公演の日の写真は、", h("b", { text: "セトリ・曲と一緒に" }), "ふり返れる"),
-      h("li", { text: "スライドショー・加工は、したいときだけ" }),
+      h("li", {}, "その日に公演があれば、", h("b", { text: "セトリ・曲と一緒に" }), "ふり返れる"),
+      h("li", { text: "再生・加工は、したいときに" }),
     ),
     h("p", { class: "ps-note ps-home-empty-note", text: "写真はこの端末のこのアプリの中にだけ保存します（外へ送りません。元の写真は写真アプリにそのまま）。" }),
   );
@@ -387,6 +387,7 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
   };
   if (single) {
     const full = `${lead}は「${label(candidates[0])}」の日です。`;
+    // 【v446 photo2】セトリのある公演なら、ボタンの名前で「ここに残す理由」（セトリ付きになる）を短く伝える（説明文は増やさない）
     // 公式の予定から来た候補は、名前が長くて「（公式の予定）」が切れることがあるので、1行目に書く
     // （SE の幅でも切れないように：1行目は「5/3（日）の12件は」と短く、「公式の予定」は2行目の先頭に）
     const calendar = Boolean(candidates[0].calendar);
@@ -395,7 +396,7 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
     card.append(
       h("p", { class: "ps-live-suggest-title", title: `${full}${explain}` }, h("small", { class: "ps-live-suggest-lead", text: shortLead }), h("b", { class: "ps-live-suggest-name", text: calendar ? `公式の予定「${candidates[0].title}」の日です` : `「${label(candidates[0])}」の日です` })),
       h("p", { class: "ps-note", text: explain }),
-      h("div", { class: "ps-live-suggest-buttons" }, h("button", { type: "button", class: "ps-button ps-button--small", id: `${id}-link`, "aria-label": `この日の写真・動画を「${label(candidates[0])}」の思い出にまとめる`, onclick: () => link(candidates[0]) }, "思い出にする"), no),
+      h("div", { class: "ps-live-suggest-buttons" }, h("button", { type: "button", class: "ps-button ps-button--small", id: `${id}-link`, "aria-label": `この日の写真・動画を「${label(candidates[0])}」の思い出にまとめる`, onclick: () => link(candidates[0]) }, candidates[0].performanceId ? "セトリ付きの思い出に" : "思い出にする"), no),
       status,
     );
     return card;

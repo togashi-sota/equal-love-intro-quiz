@@ -133,7 +133,7 @@ export function openLivePicker({ workIds = [], day = "", current = null, updateW
   const ids = [...new Set(workIds)].filter(Boolean);
   const status = h("p", { class: "ps-status", id: "ps-live-picker-status", role: "status", "aria-live": "polite" });
   const list = h("div", { class: "ps-live-picker-list", id: "ps-live-picker-list" }, h("p", { class: "ps-note", text: "読み込んでいます…" }));
-  const search = h("input", { type: "search", id: "ps-live-picker-q", class: "ps-live-picker-q", placeholder: "公演名・会場・日付で探す（例：TOYOTA、2024）", "aria-label": "公演・イベントを探す", enterkeyhint: "search" });
+  const search = h("input", { type: "search", id: "ps-live-picker-q", class: "ps-live-picker-q", placeholder: "公演名・会場・日付で探す", "aria-label": "公演・イベントを探す", enterkeyhint: "search" });
   const closeButton = h("button", { type: "button", class: "ps-live-picker-close", id: "ps-live-picker-close", "aria-label": "閉じる（変えない）", text: "×" });
   const currentRow = current?.title
     ? h(
