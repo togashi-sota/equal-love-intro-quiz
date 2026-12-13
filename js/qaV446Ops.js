@@ -13,7 +13,8 @@
 // 後ろ読みの正規表現は使わない（古い iPhone の Safari）。
 import { SONGS, CATEGORY } from "./data/songs.js";
 import { MEMBERS } from "./data/members.js";
-import { SEICHI_SPOTS } from "./data/seichiSpots.js";
+// 聖地の場所は、すでに読み込まれている小さな索引（名前・都道府県・市区町村）を使う（データ本体 826KB は読まない。iPhone で軽く）
+import { SEICHI_SEARCH_SPOTS } from "./data/seichiSearchSummary.js";
 import { CD_SALES_SINGLES, ORICON_CUMULATIVE_ORDER_SOURCE } from "./data/cdSales.js";
 import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { matchLiveShows } from "./qaLiveShows.js";
@@ -43,7 +44,8 @@ const WEAK_PLACE = /^(公園|駅|海|川|山|島|橋|学校|神社|お寺|ホテ
 let placeIndex = null;
 function buildPlaceIndex() {
   const entries = [];
-  SEICHI_SPOTS.forEach((spot) => {
+  SEICHI_SEARCH_SPOTS.forEach(([spotId, name, prefecture, city]) => {
+    const spot = { spotId, name, prefecture, city };
     if (!spot.prefecture) return;
     const keys = new Set([placeKey(spot.name)]);
     const inner = /[（(]([^）)]+)[）)]/.exec(nfkc(spot.name))?.[1];
