@@ -11,6 +11,7 @@
 // 【v440】作品の「ほかに入れたアルバム」（alsoAlbumIds）・写真の元の大きさ・動画の目印も manifest に入る（作品・写真・動画の記録をそのまま書くため）。
 //   形の版（ZIP_BACKUP_VERSION）は上げない：前の版のアプリでも読める（知らない項目は使わないだけ）。
 import { DEFAULT_ALBUMS } from "./photoStudioStore.js";
+import { exportLiveNotes, mergeLiveNotes } from "./photoMemories.js";
 
 export const ZIP_BACKUP_FORMAT = "equal-love-photo-studio-backup";
 export const ZIP_BACKUP_VERSION = 2;
@@ -201,6 +202,7 @@ export async function planZipBackup(store, { partLimit = PART_LIMIT_BYTES } = {}
     albums: customAlbums,
     stories,
     seichiRefs: readSeichiRefsSafe(),
+    liveNotes: exportLiveNotes(), // 【v447 photo3】ライブの思い出の感想・メモ（古い版のアプリは読まない＝そのまま）
   };
 }
 
@@ -269,6 +271,7 @@ export async function buildZipPart(plan, index, { now = new Date(), onProgress =
     note: "推しフォトスタジオのバックアップ（写真・動画・作品）。アプリの［バックアップ・復元］で戻せます。写真・動画は photos・videos のフォルダから取り出せます。",
     albums: plan.albums,
     seichiRefs: plan.seichiRefs ?? {},
+    liveNotes: plan.liveNotes ?? {},
     stories: plan.stories.map((story) => ({ ...story, items: story.items.filter((item) => workIds.has(item.workId)) })).filter((story) => story.items.length > 0),
     photos: photoMeta,
     videos: videoMeta,
@@ -410,6 +413,7 @@ export async function restoreZipBackups(inspected, store, { onProgress = () => {
       }
     }
     mergeSeichiRefs(manifest.seichiRefs);
+    mergeLiveNotes(manifest.liveNotes); // 【v447 photo3】この端末に無い感想だけ足す
     const workIds = new Set((await store.listWorks()).map((work) => work.workId));
     for (const story of manifest.stories ?? []) {
       try {

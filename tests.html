@@ -294,6 +294,7 @@
     import { runPhotoV444Tests } from "./tests/photoV444.test.js"; // 【v444 photo】写真が主役のホーム・思い出のまとまり・同じ日の公演の候補・ライブの思い出・曲を流して見る
     import { runPhotoV445Tests } from "./tests/photoV445.test.js"; // 【v445 photo】1年のふり返り・加工の入口を上に・候補を小さく・カレンダーの小さなイベントも候補に
     import { runPhoto2V446Tests } from "./tests/photo2V446.test.js"; // 【v446 photo2】公演を自分で選ぶ・外す（［ちがう］のあとでも）・曲を流して見るときにほかの音と重ならない・勝手に再開しない
+    import { runPhoto3V447Tests } from "./tests/photo3V447.test.js"; // 【v447 photo3】ホームの「その日の件数」と公演を選ぶ画面の件数を合わせる・別の日／別の公演の写真は変えない・付ける／外す／バックアップ／復元で写真を壊さない
     import { runUxOtherV438Tests } from "./tests/uxOtherV438.test.js";
     // 【2026-11-25新設】記念ポップアップ（起動時に出さない・一覧から見返す）
     import { runCelebrationArchiveTests } from "./tests/celebrationArchive.test.js";
@@ -876,6 +877,7 @@
     await runPhotoV444Tests();
     await runPhotoV445Tests();
     await runPhoto2V446Tests();
+    await runPhoto3V447Tests();
     await runUxOtherV438Tests();
     await runSeichiEntryTests();
     await runQaEntryTests();

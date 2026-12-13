@@ -67,7 +67,7 @@ export function liveCandidatesForDay(day, data = {}) {
   const out = [];
   const seen = new Set();
   const push = (item) => {
-    const key = `${item.liveId || item.title}|${item.date}|${item.venue}`;
+    const key = `${item.liveId || item.title}|${item.date}|${item.venue}${item.dayLabel ? `|${item.dayLabel}` : ""}`; // 【v447 photo3】同じ日の1部・2部を両方残す
     if (seen.has(key)) return;
     seen.add(key);
     out.push({ ...item, key });
@@ -86,6 +86,58 @@ export function liveCandidatesForDay(day, data = {}) {
     if (event.startDate && event.endDate && event.startDate < day && day < event.endDate && event.status !== "announced") {
       if (!out.some((item) => item.liveId === event.id)) push({ liveId: event.id, performanceId: "", title: event.title, venue: "", date: day, dayLabel: "", exact: false });
     }
+  }
+  return markSameDayShows(out);
+}
+
+// 【v447 photo3】同じ日に同じ公演が2つ（1部・2部、昼・夜）あるときの印（sameDay）。写真に入れる公演名に「1部」などを付けて分ける
+// （前：どちらを選んでも同じ公演名・同じ id になり、1部の写真と2部の写真を分けられなかった）
+export function markSameDayShows(items) {
+  const keyOf = (item) => `${item.liveId || item.title}|${item.date}`;
+  const labels = new Map();
+  for (const item of items) if (item.dayLabel) labels.set(keyOf(item), (labels.get(keyOf(item)) ?? 0) + 1);
+  return items.map((item) => (item.dayLabel && labels.get(keyOf(item)) > 1 ? { ...item, sameDay: true } : item));
+}
+// 写真に入れる公演名（同じ日に2つあるときだけ「1部」などを後ろに付ける）
+export function workLiveTitle(candidate) {
+  const title = String(candidate?.title || "");
+  return candidate?.sameDay && candidate.dayLabel ? `${title} ${candidate.dayLabel}` : title;
+}
+
+// 【v447 photo3】ライブの思い出・「この公演」の一覧に入る作品か。日付（focus.date）が分かれば、その日の作品だけ
+// （focus.strictDay === false のとき＝ライブ履歴の［この公演のアルバム］から開いたときは、日でしぼらない＝前と同じ。
+//   撮影日の無い写真を前の版で公演のページから入れると、保存した日になっているため）
+// （前：同じ公演の id の作品を日付を見ずに全部入れたため、DAY1 のページに DAY2〈別の日〉の写真も入り、
+//   ［公演を変える・外す］で別の日の写真まで変わった）。公演名は、同じ日の2公演を分けた名前（「… 1部」）にも合う
+export function workInLiveFocus(work, focus) {
+  if (!work || !focus) return false;
+  const eventName = (work.eventName || "").trim();
+  const byLive = Boolean(focus.id && work.liveId === focus.id) || Boolean(focus.title && (eventName === focus.title || eventName.startsWith(`${focus.title} `)));
+  if (!byLive) return false;
+  return focus.strictDay === false || !/^\d{4}-\d{2}-\d{2}$/.test(focus.date || "") || memoryDay(work) === focus.date;
+}
+
+// 【v447 photo3】［公演を選ぶ］で変える作品：その日（day が分かれば）の作品のうち、
+// 公演が付いていないもの・今の公演（current）が付いているものだけ。別の公演を付けた作品はそのまま（kept に数える）。
+// 戻り値：{ ids, photos, videos, kept }
+export function liveLinkTargets(works, { day = "", current = null } = {}) {
+  const sameLive = (work) => {
+    if (!current) return false;
+    const eventName = (work.eventName || "").trim();
+    return Boolean(current.liveId && work.liveId === current.liveId) || Boolean(current.title && eventName === current.title);
+  };
+  const out = { ids: [], photos: 0, videos: 0, kept: 0 };
+  for (const work of works ?? []) {
+    if (!work?.workId || work.virtual) continue;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day) && memoryDay(work) !== day) continue;
+    const linked = Boolean(work.liveId || (work.eventName || "").trim());
+    if (linked && !sameLive(work)) {
+      out.kept += 1;
+      continue;
+    }
+    out.ids.push(work.workId);
+    if (work.kind === "video") out.videos += 1;
+    else out.photos += 1;
   }
   return out;
 }
@@ -191,16 +243,21 @@ export function dismissDay(day, storage = globalThis.localStorage) {
 
 // 公演にまとめるときに作品へ入れる値（作品の形は前からあるもの）
 export function liveFieldsFor(candidate) {
-  return { eventName: String(candidate?.title || "").slice(0, 60), liveId: /^[a-z0-9-]{1,80}$/.test(candidate?.liveId ?? "") ? candidate.liveId : "", placeName: String(candidate?.venue || "").slice(0, 60), addAlbum: "live" };
+  return { eventName: workLiveTitle(candidate).slice(0, 60), liveId: /^[a-z0-9-]{1,80}$/.test(candidate?.liveId ?? "") ? candidate.liveId : "", placeName: String(candidate?.venue || "").slice(0, 60), addAlbum: "live" };
 }
 
 // ---- ライブの思い出ページ ----
 // その公演（id・日付）のセトリ。日付が合う公演を優先。無ければ同じ liveId のもの（日付の違う日のセトリは出さない＝推測しない）
 export function setlistFor({ liveId = "", date = "", title = "" } = {}, performances = []) {
   const list = performances ?? [];
-  const byDay = list.filter((perf) => (liveId ? perf.liveId === liveId : perf.title === title) && date && perf.date === date);
+  const titleOf = (perf) => perf.title === title || (perf.dayLabel && `${perf.title} ${perf.dayLabel}` === title);
+  const byDay = list.filter((perf) => (liveId ? perf.liveId === liveId : titleOf(perf)) && date && perf.date === date);
   if (byDay.length === 1) return byDay[0];
-  if (byDay.length > 1) return null; // 同じ日に2つ（昼・夜など）：どちらか決めない
+  if (byDay.length > 1) {
+    // 同じ日に2つ（昼・夜など）：【v447 photo3】公演名に「1部」などが入っていれば、その公演。無ければどちらか決めない
+    const exact = byDay.filter((perf) => perf.dayLabel && `${perf.title} ${perf.dayLabel}` === title);
+    return exact.length === 1 ? exact[0] : null;
+  }
   return null;
 }
 
@@ -232,6 +289,46 @@ export function writeLiveNote(key, note, storage = globalThis.localStorage) {
     return true;
   } catch {
     return false;
+  }
+}
+
+// 【v447 photo3】感想・メモをバックアップ（写真の ZIP）に入れる・戻す（前：どのバックアップにも入っていなかった＝機種変更で消えた）。
+// 読むとき：形の正しいものだけ（{ key: { note, updatedAt } }）。戻すとき：この端末に無い公演の感想だけ足す（書いてある感想は上書きしない）
+export function exportLiveNotes(storage = globalThis.localStorage) {
+  const out = {};
+  try {
+    const all = JSON.parse(storage?.getItem(LIVE_NOTES_KEY) ?? "null");
+    if (!all || typeof all !== "object" || Array.isArray(all)) return out;
+    for (const [key, value] of Object.entries(all)) {
+      if (typeof key === "string" && key.length <= 140 && typeof value?.note === "string" && value.note.trim()) out[key] = { note: value.note.slice(0, NOTE_MAX), updatedAt: Number.isFinite(value.updatedAt) ? value.updatedAt : 0 };
+    }
+  } catch {
+    // 読めないときは空（壊れた値は消さない）
+  }
+  return out;
+}
+export function mergeLiveNotes(incoming, storage = globalThis.localStorage) {
+  if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return 0;
+  let all;
+  try {
+    all = JSON.parse(storage?.getItem(LIVE_NOTES_KEY) ?? "null") ?? {};
+    if (typeof all !== "object" || Array.isArray(all)) return 0; // 壊れた値があるときは触らない
+  } catch {
+    return 0;
+  }
+  let added = 0;
+  for (const [key, value] of Object.entries(incoming)) {
+    if (typeof key !== "string" || key.length > 140 || !/\|/.test(key) || typeof value?.note !== "string" || !value.note.trim()) continue;
+    if (typeof all[key]?.note === "string" && all[key].note.trim()) continue;
+    all[key] = { note: value.note.slice(0, NOTE_MAX), updatedAt: Number.isFinite(value.updatedAt) ? value.updatedAt : 0 };
+    added += 1;
+  }
+  if (added === 0) return 0;
+  try {
+    storage?.setItem(LIVE_NOTES_KEY, JSON.stringify(all));
+    return added;
+  } catch {
+    return 0;
   }
 }
 

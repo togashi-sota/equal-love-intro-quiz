@@ -76,6 +76,11 @@ const SONG_RESULT_LIMIT = 5;
 
 const songById = new Map(SONGS.map((song) => [song.id, song]));
 const performanceById = new Map(SETLIST_PERFORMANCES.map((performance) => [performance.id, performance]));
+// 【v447 photo3】写真に入れる公演名：同じ日に同じ公演が2つ（1部・2部など）あるときだけ「1部」を後ろに付ける（photoMemories.js の workLiveTitle と同じ決まり）
+function photoLiveTitle(performance) {
+  const twin = SETLIST_PERFORMANCES.some((other) => other !== performance && other.date === performance.date && (other.liveId || other.title) === (performance.liveId || performance.title) && other.dayLabel);
+  return twin && performance.dayLabel ? `${performance.title} ${performance.dayLabel}` : performance.title;
+}
 
 let container = null;
 let callbacks = {};
@@ -511,7 +516,7 @@ function renderSetlistDetail(node, performanceId) {
       import("./photoStudioEntry.js")
         .then((entry) =>
           entry.PHOTO_STUDIO_ALBUM_LINK_READY === true
-            ? entry.openPhotoStudio("album", { live: { liveId: performance.liveId ?? "", title: performance.title, date: performance.date ?? "", venue: performance.venue ?? "" } })
+            ? entry.openPhotoStudio("album", { live: { liveId: performance.liveId ?? "", title: photoLiveTitle(performance), date: performance.date ?? "", venue: performance.venue ?? "" } })
             : null,
         )
         .catch(() => {});
