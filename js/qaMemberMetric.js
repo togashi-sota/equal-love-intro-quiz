@@ -125,7 +125,7 @@ const ACTIVE_SCOPE = /今の|今いる|いまの|現役|現メンバー|現在�
 // 前の答えの一覧への参照（「今の10人」はここに入れない＝今のメンバー）
 const REF_WORDS = /^さらに|その中|そこから|そっから|に絞って|絞り込んで|そのなか|そのうち|この中|このなか|このうち|その(\d+|[二三四五六七八九十])人|この(\d+|[二三四五六七八九十])人|その(人|子)たち|そのメンバー(の中|のうち|で)|その2人|そのふたり|その二人|さっきの(\d+|[二三四五六七八九十])?人|さっきのメンバー|(^|[^以])上の(人|メンバー)|今の一覧|前の(答え|一覧)/;
 // 差・合計・違い・近い（ここでは答えない。今までの答え方に任せる）
-const OUT_OF_SCOPE = /差|違う|違い|ちがう|離れ|合計|足す|足した|足すと|中央値|近い|次に|つぎに|もうすぐ|来る誕生日|何日後|あと何日|何センチ高|何センチ低|何歳上|何歳下|同じ|同い年|一緒|より|以外|除いて|除く|じゃない/;
+const OUT_OF_SCOPE = /条件|変えて|変えたら|同じこと|やっぱ|じゃなくて|ではなくて|間違え|訂正|ではない|でない|ない人|ないメンバー|差|違う|違い|ちがう|離れ|合計|足す|足した|足すと|中央値|近い|次に|つぎに|もうすぐ|来る誕生日|何日後|あと何日|何センチ高|何センチ低|何歳上|何歳下|同じ|同い年|一緒|より|以外|除いて|除く|じゃない/;
 // 2つから選ぶ言い方（名前を2人言ったときは今までの比べの答え方。前の答えの人・条件の中からなら「一番」と同じ）
 const CHOOSE_WORDS = /どっち|どちら|比べ/;
 
@@ -138,7 +138,7 @@ const ALLOWED_WORDS = [
   // 操作・向き
   "順", "順番", "順位", "並", "一番", "番", "番目", "最", "最高", "最大", "最小", "平均", "人数", "何人", "何名", "何番目", "何位", "位", "上位", "下位", "上", "下", "先頭", "最後", "後", "後ろ", "高", "低", "大", "小", "早", "遅", "先", "古", "新", "多", "少", "昇順", "降順", "以上", "以下", "未満", "超", "超え", "以降", "以前", "前", "代", "トップ", "ランキング", "ソート", "教", "知", "見", "出", "来", "答", "表", "一覧", "リスト", "逆", "逆順", "中", "内", "含", "込", "入", "合", "一緒", "外", "除", "抜", "数", "何", "計算", "単位",
   // 会話のつなぎ
-  "話", "変", "別", "関係", "全然", "今度", "ポジション", "血液型", "型", "出身", "座", "条件", "都", "府", "県", "次", "本当", "結局", "私", "僕", "俺", "質問", "聞", "確認", "大体", "大事", "順序", "番号順",
+  "話", "変", "別", "関係", "全然", "今度", "ポジション", "次", "本当", "結局", "私", "僕", "俺", "質問", "聞", "確認", "大体", "大事", "順序", "番号順",
 ];
 const ALLOWED = new Set(ALLOWED_WORDS);
 
@@ -197,6 +197,14 @@ function readFilters(raw) {
     const op = !m[2] ? "year" : /以降|より後|から/.test(m[2]) ? ">=y" : /以前|まで/.test(m[2]) ? "<=y" : "<y";
     return { metric: "birthdate", op, value: year, label: `${year}年${m[2] ?? ""}生まれ` };
   });
+  // 誕生日の月を2つ以上：「1月か2月生まれ」「1〜3月生まれ」「1月から3月に生まれた」
+  take(/(\d{1,2})\s*月?\s*(?:(か|と|、|・|や|または)|(〜|~|から|－|-))\s*(\d{1,2})\s*月\s*(?:に)?\s*(?:生まれ|が誕生日|誕生日)/g, (m) => {
+    const a = Number(m[1]);
+    const b = Number(m[4]);
+    if (!(a >= 1 && a <= 12 && b >= 1 && b <= 12)) return null;
+    const months = m[3] ? Array.from({ length: ((b - a + 12) % 12) + 1 }, (_, i) => ((a - 1 + i) % 12) + 1) : [a, b];
+    return { metric: "birthday", op: "months", value: months, label: m[3] ? `${a}月から${b}月生まれ` : `${a}月か${b}月生まれ` };
+  });
   // 誕生日の月：「1月生まれ」「上半期生まれ」（月は今までの答え方にもあるので、並べる・数えると組むときだけ使う）
   take(/(\d{1,2})\s*月\s*(?:に)?\s*(?:生まれ|が誕生日|誕生日)/g, (m) => {
     const month = Number(m[1]);
@@ -216,6 +224,7 @@ function readFilters(raw) {
 function passFilter(member, filter, today) {
   if (filter.metric === "bloodType" || filter.metric === "zodiacSign") return member[filter.metric] ? filter.value.includes(member[filter.metric]) : null;
   if (filter.metric === "birthplace") return member.birthplace ? member.birthplace.startsWith(filter.value) : null;
+  if (filter.op === "months") return isValidIsoDate(member.birthday ?? "") && filter.value.includes(Number(member.birthday.slice(5, 7)));
   if (filter.op === "month") return isValidIsoDate(member.birthday ?? "") && Number(member.birthday.slice(5, 7)) === filter.value;
   if (/y$/.test(filter.op) || filter.op === "year") {
     if (!isValidIsoDate(member.birthday ?? "")) return null;
@@ -361,7 +370,7 @@ const memberLink = (member) => ({ label: `${member.name}の個人ページ`, tar
 function universeOf(frame, prevMemberIds) {
   if (frame.namedIds?.length >= 2) {
     const members = frame.namedIds.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean);
-    return { members, short: `${members.map(nameOf).join("・")}の${members.length}人`, scopeLabel: `名前を挙げた${members.length}人`, ref: true };
+    return { members, short: `挙げた${members.length}人`, scopeLabel: `名前を挙げた${members.length}人（${members.map(nameOf).join("・")}）`, ref: true };
   }
   if (frame.ref === "prev") {
     const members = prevMemberIds.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean);
@@ -509,7 +518,7 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
       ...common,
       sources: sourcesOf([target], universe.members),
       answerMemberId: target.id, answerMemberIds: [target.id],
-      details: [`参考：${orderLabel}は ${rankedSentence(frame.metric, ranked, today)}`, ...notes],
+      details: notes,
       links: [memberLink(target)],
       display: { type: "ranking", title: `${subjectOf(ranked.length)}・${orderLabel}`, columns: columnsOf(frame.metric), rows: [...ranked.map((entry) => rowOf(frame.metric, entry, today, entry.member.id === target.id ? { highlight: true } : {})), ...missingRows(allMissing)], note: noteOf(notes) },
     });
@@ -529,7 +538,7 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
       ...common,
       sources: sourcesOf(pickedFor(picked), universe.members),
       answerMemberIds: picked.map((row) => row.member.id),
-      details: [`参考：${orderLabel}は ${rankedSentence(frame.metric, ranked, today)}`, ...notes],
+      details: notes,
       links: picked.map((row) => memberLink(row.member)),
       display: {
         type: "table", title: `${universe.short}の両端（${metric.label}）`,
@@ -553,7 +562,7 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
       // 同じ順位の人がいて、その番目が飛んだとき（3位が2人なら4位はいない）
       const before = [...ranked].reverse().find((row) => row.rank < wanted);
       const same = ranked.filter((row) => row.rank === before.rank);
-      return baseAnswer("memberMetricNth", `${where}${wanted}番目に${nthWord}人は、いません（${same.map((row) => row.member.name).join("・")}が同じ値で${before.rank}位のため、次は${before.rank + same.length}位です）。`, { ...common, details: [`参考：${orderLabel}は ${rankedSentence(frame.metric, ranked, today)}`, ...notes] });
+      return baseAnswer("memberMetricNth", `${where}${wanted}番目に${nthWord}人は、いません（${same.map((row) => row.member.name).join("・")}が同じ値で${before.rank}位のため、次は${before.rank + same.length}位です）。`, { ...common, details: notes });
     }
     const head = frame.op === "nth" ? `${wanted}番目に${nthWord}` : word;
     const shown = ties.length > 1 ? `${ties.map((row) => row.member.name).join("と")}（${ties.length === 2 ? "どちらも" : "全員"}${showRow(frame.metric, ties[0], today)}）` : `${ties[0].member.name}（${showRow(frame.metric, ties[0], today)}）`;
@@ -563,7 +572,7 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
       sources: sourcesOf(pickedFor(ties), universe.members),
       ...(ties.length === 1 ? { answerMemberId: ties[0].member.id } : {}),
       answerMemberIds: ties.map((row) => row.member.id),
-      details: [`参考：${orderLabel}は ${rankedSentence(frame.metric, ranked, today)}`, ...notes],
+      details: notes,
       links: ties.map((row) => memberLink(row.member)),
       display: {
         type: "single", title: `${universe.short}で${head}`,

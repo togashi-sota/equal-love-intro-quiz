@@ -5098,7 +5098,9 @@ export function answerQuestion(text, options = {}) {
   if (!conversation || typeof conversation !== "object") {
     const single = answerQuestionLayered(text, options);
     const metric = answerWithMemberMetric(text, single, { today: options.today ?? getTodayInJapan(), previous: null, prevMemberIds: [] });
-    return finishV447Answer(text, metric ?? single, options);
+    const failed = single.status !== QA_STATUS.ANSWER || single.intent === "unknown";
+    const patched = !metric || failed ? metric : sameMembersListed(single, metric) ? patchWithMetric(single, metric, true) : sameMembersAnswered(single, metric) ? patchWithMetric(single, metric, false) : metric;
+    return finishV447Answer(text, patched ?? single, options);
   }
   const markRef = conversation.refTurns?.[0] ?? null;
   const mark = markConversation(conversation);
@@ -5134,7 +5136,10 @@ export function answerQuestion(text, options = {}) {
       }
     }
     const metric = answerWithMemberMetric(text, base, { today: options.today ?? getTodayInJapan(), previous: snapshot?.v447MetricFrame ?? null, prevMemberIds });
-    if (metric && !baseFailed && sameMembersAnswered(base, metric)) {
+    if (metric && !baseFailed && sameMembersListed(base, metric)) {
+      // 絞り込み・人数：今までの答えと同じ人たちなら、今までの文のまま、一覧の形（display）だけを足す
+      metricPatch = { ...metric, keepText: true };
+    } else if (metric && !baseFailed && sameMembersAnswered(base, metric)) {
       // 今までの答えが同じ人を答えていた：会話の流れ（前の話題・作品など）は今までの答えのまま進め、最後に文と答えの形だけを新しくする
       metricPatch = metric;
     } else if (metric) {
@@ -5284,7 +5289,7 @@ export function answerQuestion(text, options = {}) {
   conversation.v446LastText = answer.status === QA_STATUS.ANSWER && answer.intent !== "unknown" ? String(answer.text ?? "").slice(0, 600) : null;
   recordSlotTurn(conversation, { question: text, resolvedQuestion: resolved ?? slot?.rewritten ?? null, answer, markRef: resolved || answer !== base ? null : markRef });
   if (snapshot) conversation.beforeLastTurn = snapshot;
-  if (metricPatch && answer === base) answer = { ...base, text: metricPatch.text, details: metricPatch.details, display: metricPatch.display, understood: metricPatch.understood, structure: metricPatch.structure, metricFrame: metricPatch.metricFrame, sources: metricPatch.sources, trace: metricPatch.trace };
+  if (metricPatch && answer === base) answer = patchWithMetric(base, metricPatch, metricPatch.keepText);
   // 【v447 struct】数値の項目の読み（次の「低い順は？」「卒業メンバーも含めて」「平均は？」で、足りない要素を補う）
   conversation.v447MetricFrame = answer.metricFrame ?? null;
   return finishV447Answer(text, answer, options);
@@ -5309,6 +5314,17 @@ function answerWithMemberMetric(text, base, { today, previous, prevMemberIds }) 
   if (!found) return null;
   // 画面が読む欄（candidates・related など）は、今までの答えと同じ形でそろえる
   return { candidates: [], related: [], note: null, checks: [], usedRecords: [], frame: base.frame ?? null, ...found, question: String(text ?? ""), tookMs: base.tookMs, actions: found.actions ?? [], structure: compactStructure(structure), trace: { ...(base.trace ?? {}), route: `memberMetric+${base.trace?.route ?? "-"}`, replacedIntent: base.intent } };
+}
+// 今までの答えに、共通の処理の答えの形（display）・読み取った要素を足す（keepText：今までの文のまま）
+function patchWithMetric(base, metric, keepText) {
+  return { ...base, text: keepText ? base.text : metric.text, display: metric.display, understood: [...new Set([...(base.understood ?? []), ...(metric.understood ?? [])])], structure: metric.structure, metricFrame: metric.metricFrame, sources: base.sources?.length && keepText ? base.sources : metric.sources, trace: metric.trace };
+}
+// 絞り込み・人数の答えで、今までの答えの文に出た人がちょうど同じか
+function sameMembersListed(base, metric) {
+  if (!["memberMetricFilter", "memberMetricCount"].includes(metric.intent) || !["memberFilter", "ageRange", "birthMonth", "memberStats"].includes(base.intent)) return false;
+  const mine = new Set(metric.answerMemberIds ?? []);
+  const named = new Set(MEMBERS.filter((member) => String(base.text ?? "").includes(member.name)).map((member) => member.id));
+  return named.size === mine.size && [...mine].every((id) => named.has(id));
 }
 // 今までの答えと新しい答えが、同じ人（1人〜数人）を答えたか（一覧の並べかえは別：並びが変わるので置きかえる）
 function sameMembersAnswered(base, metric) {

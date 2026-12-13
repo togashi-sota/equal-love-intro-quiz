@@ -30,7 +30,8 @@ function talk(questions, device) {
 const EXPECT = {
   "衣織がセンターの曲を発売順に教えて": { intent: "orderedList", has: ["1. 記憶のどこかで（2017年9月6日）", "15曲"], firstDetail: "1. 記憶のどこかで" },
   "千葉県のMV撮影地は？": { has: ["海とレモンティー", "太東海水浴場"] },
-  "メンバーを年齢順に並べて": { intent: "memberOrder", has: ["1. 諸橋沙夏", "10. 齋藤樹愛羅"], not: ["佐竹のん乃"] },
+  // v447：並べかえは共通の処理（memberMetricOrder）で、順位つきの文と順位表（display）で答える
+  "メンバーを年齢順に並べて": { intent: "memberMetricOrder", has: ["1位 諸橋沙夏", "10位 齋藤樹愛羅"], not: ["佐竹のん乃"] },
   "機種変更しても称号を残すには？": { intent: "appGuide", has: ["バックアップ", "引き継ぎ"] },
   "呪って呪っては何枚目のシングル？": { has: ["16枚目"] },
   "ナツマトペを初めてライブで歌ったのは？": { has: ["2023年8月5日", "初めて"] },
@@ -114,9 +115,10 @@ function runGeneralOpsTests() {
   const dates = (newest.resultSet?.items ?? []).map((item) => item.date);
   assertEqual([newest.status, dates.length > 2, dates.every((date, i) => i === 0 || dates[i - 1] >= date)], [QA_STATUS.ANSWER, true, true], "並べかえ：同じ文の中の「新しい順」");
   const [young] = talk(["メンバーを若い順に"]);
-  assertEqual([young.intent, String(young.details?.[0] ?? "").includes("齋藤樹愛羅")], ["memberOrder", true], "年齢順：若い順");
+  // v447：並べかえの答えは順位表（display.rows）の1位で確かめる
+  assertEqual([young.intent, young.display?.rows?.[0]?.name], ["memberMetricOrder", "齋藤樹愛羅"], "年齢順：若い順");
   const [birthday] = talk(["メンバーを誕生日順に並べて"]);
-  assertEqual([birthday.intent, String(birthday.details?.[0] ?? "").includes("髙松瞳")], ["memberOrder", true], "年齢順：誕生日（1月から）の順");
+  assertEqual([birthday.intent, birthday.display?.rows?.[0]?.name], ["memberMetricOrder", "髙松瞳"], "年齢順：誕生日（1月から）の順");
   // セトリの比べ：同じ文で2つ・前の答えの公演と別の日・日が決まらないときは聞き返す
   const [sevenDays] = talk(["7周年のDAY1とDAY2のセトリの違いは？"]);
   assertEqual([sevenDays.intent, textOf(sevenDays).includes("DAY1だけ")], ["setlistCompare", true], "比べ：同じライブの1日目と2日目（日だけの右側）");
