@@ -4,6 +4,10 @@
 // 【流れ】質問欄の右のマイクのボタンを押す → （初めてのときは説明を出して、利用者が選んだときだけ）認識を始める →
 //         日本語（ja-JP）で話す → 認識した文を入力欄に入れる → 利用者が確かめて（必要なら直して）［質問する］を押す。
 //         認識した文で自動では質問しない（誤認識した文を勝手に送らない）。
+// 【v447 ui】認識の途中の文も、同じ入力欄に入れる（別の欄を出さない）。途中の文の間は入力欄を薄い色＋点線の下線
+//         （.qa-input.is-interim）にして、確定したら普通の文に戻す。入れる場所は、入力欄のカーソルの位置（選んだ文があれば置きかえ）。
+//         聞いている途中で利用者が文字を打ったら、認識を止めて打った文をそのまま残す（すぐ文字入力に戻れる）。
+//         止まった・失敗・許可の拒否のお知らせは短い1行（くわしい案内は［くわしく］を押したときだけ）。入れたあとの毎回の説明は出さない。
 //
 // 【方式】（機能検出で決める。どれも使えない環境では、文字入力のまま。キーボードの音声入力の使い方を短く案内する）
 //   ① 端末内の認識：SpeechRecognition.available({ langs: ["ja-JP"], processLocally: true }) が "available" と答えたときだけ、
@@ -114,6 +118,23 @@ export const QA_VOICE_ERROR_MESSAGES = Object.freeze({
 export function voiceErrorMessage(code) {
   return QA_VOICE_ERROR_MESSAGES[code] ?? QA_VOICE_ERROR_MESSAGES.unknown;
 }
+// 【v447 ui】画面に出す短い1行（くわしい文は上の QA_VOICE_ERROR_MESSAGES を［くわしく］の中に）。止めただけ（aborted）は何も出さない
+export const QA_VOICE_ERROR_SHORT = Object.freeze({
+  "no-speech": "聞き取れませんでした。もう一度押すか、文字で入力できます。",
+  "audio-capture": "マイクを使えませんでした。文字で入力できます。",
+  "not-allowed": "マイクが許可されていません。文字で入力できます。",
+  "service-not-allowed": "この端末では音声認識を使えませんでした。文字で入力できます。",
+  network: "通信ができず、声を文字にできませんでした。文字で入力できます。",
+  "language-not-supported": "日本語の音声認識を使えませんでした。文字で入力できます。",
+  "bad-grammar": "声を文字にできませんでした。もう一度押してください。",
+  aborted: "",
+  nomatch: "聞き取れませんでした。もう一度押すか、文字で入力できます。",
+  timeout: "マイクを始められませんでした。文字で入力できます。",
+  unknown: "声を文字にできませんでした。文字で入力できます。",
+});
+export function voiceErrorShort(code) {
+  return QA_VOICE_ERROR_SHORT[code] ?? QA_VOICE_ERROR_SHORT.unknown;
+}
 
 // ---- 同意の保存（端末の中だけ。読めない端末では、毎回たずねる） ----
 function safeStorage(storage) {
@@ -180,7 +201,8 @@ export const QA_VOICE_TEXTS = Object.freeze({
   starting: "マイクの準備をしています…",
   startingPrompt: "マイクの準備をしています…（マイクの許可を求められたら［許可］を選んでください）",
   stop: "止める",
-  inserted: "認識した文を入力欄に入れました。確かめて（必要なら直して）、［質問する］を押してください。自動では質問しません。",
+  // 【v447 ui】入れたあとの毎回の説明はやめた（自動では質問しないことは、初めての説明に書いてある）。前の文を置きかえたときだけ［元に戻す］と一緒に
+  inserted: "声の文を入れました。",
   undo: "元に戻す",
   settingsRemote: "マイク入力：外部の音声認識を使う設定です。",
   settingsLocal: "マイク入力：端末内の認識を使う設定です。",
@@ -218,7 +240,30 @@ export function attachQaVoiceInput(options) {
   const micPermission = support.kind === "none" ? null : watchPermissionState("microphone", { nav: options.permissionsNav ?? win?.navigator ?? (typeof navigator !== "undefined" ? navigator : null) });
   // 失敗の案内（権限が無いときは、許可し直す方法を端末ごとに足す）
   const errorText = (code) => (code === "not-allowed" ? `マイクの使用が許可されていません。${permissionSettingsHint("microphone", platform)}${KEYBOARD_HINT}` : voiceErrorMessage(code));
-  const state = { status: "idle", recognition: null, finalText: "", interimText: "", error: null, userStopped: false, timers: [], previousText: null, mode: null, destroyed: false, localStatus: null };
+  const state = { status: "idle", recognition: null, finalText: "", interimText: "", error: null, userStopped: false, timers: [], previousText: null, mode: null, destroyed: false, localStatus: null, base: null, discard: false };
+
+  // 【v447 ui】聞き始めたときの入力欄（文・カーソルの位置）。認識した文は、ここに差し込む
+  function captureBase() {
+    const value = String(input.value ?? "");
+    let start = typeof input.selectionStart === "number" ? input.selectionStart : value.length;
+    let end = typeof input.selectionEnd === "number" ? input.selectionEnd : start;
+    start = Math.max(0, Math.min(start, value.length));
+    end = Math.max(start, Math.min(end, value.length));
+    return { value, before: value.slice(0, start), after: value.slice(end) };
+  }
+  function setInputText(text, interim) {
+    input.value = text;
+    input.classList?.toggle("is-interim", Boolean(interim));
+    onTextChange(text);
+  }
+  // 途中の文を、入力欄の中に薄い色で見せる
+  function showInterim() {
+    const base = state.base;
+    if (!base) return;
+    const heard = `${state.finalText}${state.interimText}`;
+    if (!heard.trim()) return;
+    setInputText(`${base.before}${heard}${base.after}`, true);
+  }
 
   const button = el("button", "qa-voice-button");
   button.type = "button";
@@ -228,8 +273,11 @@ export function attachQaVoiceInput(options) {
   button.setAttribute("aria-label", label);
   button.title = label;
   button.innerHTML = MIC_ICON;
-  if (submitButton && submitButton.parentNode === form) form.insertBefore(button, submitButton);
+  // 【v447 ui】［質問する］が入力欄の下の行（form の中の別の箱）にあっても、そのすぐ前に置く
+  if (submitButton && submitButton.parentNode && form.contains(submitButton)) submitButton.parentNode.insertBefore(button, submitButton);
   else form.appendChild(button);
+  // 入力欄の文を変えたことを、画面に知らせる（高さの調整など。input イベントは出さない＝利用者が打った文と区別する）
+  const onTextChange = typeof options.onTextChange === "function" ? options.onTextChange : () => {};
 
   const status = el("p", "qa-voice-status");
   status.setAttribute("aria-live", "polite");
@@ -269,6 +317,7 @@ export function attachQaVoiceInput(options) {
   function renderButton() {
     const listening = state.status === "starting" || state.status === "listening";
     button.classList.toggle("is-listening", listening);
+    form.classList?.toggle("is-voice-listening", listening);
     button.dataset.listening = String(listening);
     const text = listening ? "マイクを止める" : label;
     button.setAttribute("aria-label", text);
@@ -387,43 +436,82 @@ export function attachQaVoiceInput(options) {
     // 確定の文（isFinal）が来ないまま終わる端末がある（iPhone：js/partyBattleVoice.js の実機の記録）ので、途中の文を使う
     const finalText = (state.finalText.trim() || state.interimText.trim());
     const error = state.error;
+    const base = state.base;
+    const discard = state.discard;
     state.status = "idle";
     state.interimText = "";
+    state.base = null;
+    state.discard = false;
     renderButton();
+    input.classList?.remove("is-interim");
     if (state.destroyed) return;
+    // 聞いている途中で利用者が打った・［質問する］を押した：入力欄の文はそのまま（認識の文で上書きしない）
+    if (discard) {
+      setStatus("");
+      return;
+    }
     if (finalText) {
-      // 認識した文を入力欄に入れるだけ（自動で質問しない）。前に書いてあった文は［元に戻す］で戻せる
-      const previous = input.value;
-      input.value = finalText;
-      state.previousText = previous && previous !== finalText ? previous : null;
-      const extras = [];
+      // 認識した文を入力欄（カーソルの位置）に入れるだけ（自動で質問しない）。前に書いてあった文は［元に戻す］で戻せる
+      const previous = base ? base.value : input.value;
+      const before = base ? base.before : "";
+      const after = base ? base.after : "";
+      setInputText(`${before}${finalText}${after}`, false);
+      try {
+        input.setSelectionRange?.(before.length + finalText.length, before.length + finalText.length);
+      } catch (error) {
+        // カーソルを動かせない入力欄（テストの偽物など）
+      }
+      state.previousText = previous && previous !== input.value ? previous : null;
       if (state.previousText !== null) {
         const undo = el("button", "qa-voice-undo", QA_VOICE_TEXTS.undo);
         undo.type = "button";
         undo.addEventListener("click", () => {
-          input.value = state.previousText ?? "";
+          setInputText(state.previousText ?? "", false);
           state.previousText = null;
           setStatus("");
           input.focus?.();
         });
-        extras.push(undo);
-      }
-      setStatus(QA_VOICE_TEXTS.inserted, extras);
-      input.focus?.();
+        setStatus(QA_VOICE_TEXTS.inserted, [undo]);
+      } else setStatus("");
+      // キーボードを勝手に出さない（iPhone では、押した操作の外の focus ではキーボードは出ない）。画面も動かさない
+      input.focus?.({ preventScroll: true });
       return;
     }
+    // 文が取れなかった：途中の文を見せていたら、聞く前の文に戻す
+    if (base && input.value !== base.value) setInputText(base.value, false);
     if (state.userStopped) {
-      setStatus(error && error !== "aborted" ? errorText(error) : "", [], true);
+      if (error && error !== "aborted") showError(error);
+      else setStatus("");
       return;
     }
-    setStatus(errorText(error ?? "nomatch"), [], true);
+    showError(error ?? "nomatch");
+  }
+
+  // 【v447 ui】失敗のお知らせは短い1行。くわしい案内（許可し直す方法・キーボードの音声入力）は［くわしく］を押したときだけ
+  function showError(code) {
+    const short = voiceErrorShort(code);
+    const full = errorText(code);
+    if (!short) {
+      setStatus("");
+      return;
+    }
+    const extras = [];
+    if (full && full !== short) {
+      const more = el("details", "qa-voice-error-more");
+      more.appendChild(el("summary", null, "くわしく"));
+      more.appendChild(el("span", "qa-voice-error-detail", full));
+      extras.push(more);
+    }
+    setStatus(short, extras, true);
   }
 
   // 止める。reason：止めた理由（画面を離れた・取り消した＝"aborted"）。silent：案内を出さない
-  function stop(reason = "aborted", silent = false) {
+  function stop(reason = "aborted", silent = false, { keepText = false } = {}) {
     const recognition = state.recognition;
     if (!recognition) return false;
     state.userStopped = true;
+    // 【v447 ui】利用者が打った・質問を送った：入力欄の今の文をそのまま残す
+    if (keepText) state.discard = true;
     if (reason === "aborted" && !state.error) state.error = "aborted";
     try {
       // 画面を離れたときなどは、結果を待たずにすぐ止める（abort）。利用者の［止める］は、それまでの声を文字にする（stop）
@@ -454,7 +542,7 @@ export function attachQaVoiceInput(options) {
     try {
       recognition = new support.Ctor();
     } catch (error) {
-      setStatus(voiceErrorMessage("unknown"));
+      showError("unknown");
       return;
     }
     recognition.lang = QA_VOICE_LANG;
@@ -469,6 +557,8 @@ export function attachQaVoiceInput(options) {
     state.interimText = "";
     state.error = null;
     state.userStopped = false;
+    state.discard = false;
+    state.base = captureBase();
     state.status = "starting";
     recognition.onstart = () => {
       if (state.recognition !== recognition) return;
@@ -487,11 +577,8 @@ export function attachQaVoiceInput(options) {
       const { finalText, interimText } = readRecognitionResults(event);
       if (finalText) state.finalText += finalText;
       state.interimText = interimText;
-      const heard = `${state.finalText}${interimText}`.trim();
-      if (heard) {
-        const text = status.querySelector(".qa-voice-status-text");
-        if (text) text.textContent = `聞き取り中：${heard}`;
-      }
+      // 【v447 ui】途中の文は、同じ入力欄の中に薄い色で（別の欄に出さない）
+      showInterim();
     };
     recognition.onnomatch = () => {
       if (state.recognition === recognition && !state.error) state.error = "nomatch";
@@ -550,7 +637,7 @@ export function attachQaVoiceInput(options) {
     // 【v441】マイクが拒否されていると分かっているときは、始めない（拒否を尊重する）。許可し直す方法だけを出す
     //   （"prompt"・"unknown" は分からないので、今までどおり進む。Safari は拒否でも "prompt" と答えることがある）
     if (micPermission?.get() === PERMISSION_STATE.DENIED) {
-      setStatus(errorText("not-allowed"), [], true);
+      showError("not-allowed");
       return;
     }
     // iPhone（webkit）では、start() を押した操作の中で（待たずに）呼ばないと始まらないことがある（js/partyBattleVoice.js の実機の記録）。
@@ -591,10 +678,21 @@ export function attachQaVoiceInput(options) {
   // 質問を送るときは、聞いている途中でも止める（送るのは利用者が［質問する］を押したときだけ）
   // 質問したあとは、マイクの説明・案内も閉じる（答えを読む邪魔をしない）
   form.addEventListener("submit", () => {
-    stop("aborted", true);
+    stop("aborted", true, { keepText: true });
     closePanel();
     setStatus("");
   });
+  // 【v447 ui】聞いている途中で文字を打ったら、認識を止めて、打った文をそのまま使う（すぐ文字入力に戻れる）。
+  //   失敗のお知らせが出ているときも、打ち始めたら消す
+  const onUserInput = () => {
+    if (state.recognition) {
+      input.classList?.remove("is-interim");
+      stop("aborted", true, { keepText: true });
+      return;
+    }
+    if (status.classList.contains("is-error")) setStatus("");
+  };
+  input.addEventListener("input", onUserInput);
   renderSettings();
 
   return {
@@ -606,6 +704,7 @@ export function attachQaVoiceInput(options) {
       state.destroyed = true;
       micPermission?.dispose();
       document.removeEventListener("visibilitychange", onVisibility);
+      input.removeEventListener("input", onUserInput);
       window.removeEventListener("pagehide", onPageHide);
       observer?.disconnect();
     },
