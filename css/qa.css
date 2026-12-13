@@ -1367,9 +1367,14 @@ button.qa-display-single-name {
   padding: 0;
   border: 0;
   background: none;
-  font: inherit;
+  /* font をまとめて inherit にすると太さ・大きさが消えるので、書体と行の高さだけ受け継ぐ（押せる名前も同じ太さ） */
+  font-family: inherit;
+  line-height: inherit;
   text-align: left;
   cursor: pointer;
+}
+button.qa-display-name {
+  font-size: inherit;
 }
 
 .qa-display-name.is-link,
