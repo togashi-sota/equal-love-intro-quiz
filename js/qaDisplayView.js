@@ -263,7 +263,8 @@ function renderTable(display, options) {
       nameCell.appendChild(nameNode(row, "qa-display-name", options));
       const extra = extraValuesText(row, rest);
       const missingShown = shown.some((column) => isMissing(row.values[column.key]));
-      const sub = [extra, rowNote(row, { missingShown })].filter(Boolean).join("／");
+      // 表・一覧には順位が無いので「同じ順位」の注記は出さない
+      const sub = [extra, rowNote(row, { tieShown: true, missingShown })].filter(Boolean).join("／");
       if (sub) nameCell.appendChild(el("span", "qa-display-row-note", sub));
       tr.appendChild(nameCell);
       shown.forEach((column) => {
@@ -297,7 +298,8 @@ function renderList(display, options) {
       const values = extraValuesText(row, labeled);
       if (values) body.appendChild(el("span", "qa-display-list-values", values));
       // 番号つき（セトリ）の注記（アンコール など）は右の札。ほかは名前の下に小さく
-      if (row.note && !display.numbered) body.appendChild(el("span", "qa-display-row-note", row.note));
+      const note = rowNote(row, { tieShown: true });
+      if (note && !display.numbered) body.appendChild(el("span", "qa-display-row-note", note));
       item.appendChild(body);
       if (row.note && display.numbered) item.appendChild(el("span", "qa-display-list-tag", row.note));
       list.appendChild(item);

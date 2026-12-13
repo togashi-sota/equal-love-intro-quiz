@@ -424,6 +424,9 @@ async function runScreenDisplayTests() {
     renderQaAnswerForTest({ ...base, display: { type: "single", columns: [{ key: "h", unit: "cm", num: true }], rows: [{ name: "髙松瞳", values: { h: 163 } }] } });
     const lead = ui.box.querySelector(".qa-lead");
     assertEqual([lead.firstElementChild?.classList.contains("qa-display"), Boolean(lead.querySelector("#qa-answer-text.is-with-display"))], [true, true], "画面：1つの答えは名前と値を先に大きく、文はその下");
+    renderQaAnswerForTest({ ...base, display: { type: "single", note: "注記", rows: [{ name: "3人" }], breakdown: { type: "list", rows: [{ name: "A" }, { name: "B" }] } } });
+    const order = [...ui.box.querySelector(".qa-lead").children].map((node) => node.classList.contains("qa-display") ? "display" : node.id === "qa-answer-text" ? "text" : node.classList.contains("qa-display-note") ? "note" : node.classList.contains("qa-display-breakdown") ? "breakdown" : "other");
+    assertEqual(order.slice(0, 4), ["display", "text", "note", "breakdown"], "画面：1つの答えは 名前と値 → 答えの文 → 注記 → ［内訳を見る］の順");
     renderQaAnswerForTest({ ...base, display: { type: "pie", rows: [] } });
     assertEqual([ui.box.querySelector(".qa-display"), Boolean(ui.box.querySelector(".qa-details"))], [null, true], "画面：描けない形は今までどおり文で描く");
     renderQaAnswerForTest({ ...base });

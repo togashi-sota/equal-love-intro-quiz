@@ -64,10 +64,15 @@ function seichiDisplay(answer) {
   const ids = answer.spotIds ?? [];
   if (!details.length || details.length > ids.length) return null;
   const rows = details.map((line, index) => {
-    const text = String(line);
+    // 【v447 ui】おすすめの形「名前（場所）：説明」も、名前と注記（場所・説明）に分ける
+    const full = String(line);
+    const colon = full.indexOf("）：");
+    const text = colon > 0 ? full.slice(0, colon + 1) : full;
+    const tail = colon > 0 ? full.slice(colon + 2) : "";
     const cut = text.lastIndexOf("（");
     const name = cut > 0 && text.endsWith("）") ? text.slice(0, cut) : text;
-    const note = cut > 0 && text.endsWith("）") ? text.slice(cut + 1, -1) : undefined;
+    const place = cut > 0 && text.endsWith("）") ? text.slice(cut + 1, -1) : "";
+    const note = [place, tail].filter(Boolean).join("・") || undefined;
     return { name, ...(note ? { note } : {}), spotId: ids[index] };
   });
   return { type: "list", title: "聖地の一覧", rows, note: ids.length > rows.length ? `全部で${ids.length}か所（ここには${rows.length}か所）。全部は聖地巡礼の画面で見られます。` : undefined };

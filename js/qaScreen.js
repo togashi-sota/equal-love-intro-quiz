@@ -154,6 +154,8 @@ function renderAnswer() {
   const leadText = leadParagraph(view);
   if (displayNode) leadText.classList.add("is-with-display");
   lead.appendChild(leadText);
+  // 1つの答えは、名前と値 → 答えの文 → 注記・［内訳を見る］の順（文より先に内訳が来ないように）
+  if (displayNode && displayInfo.type === "single") displayNode.querySelectorAll(":scope > .qa-display-note, :scope > .qa-display-breakdown").forEach((node) => lead.appendChild(node));
   if (view.sub.length) lead.appendChild(el("p", "qa-card-sub", view.sub.join("")));
   // 【v441】この端末の推しメン・行った記録を使って答えたときは、そう書く（たたまない・小さく）
   if (view.deviceNote) lead.appendChild(el("p", "qa-device-note", view.deviceNote));
