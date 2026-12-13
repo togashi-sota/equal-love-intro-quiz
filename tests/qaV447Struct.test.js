@@ -19,6 +19,7 @@ function talk(questions, today = TODAY) {
 }
 const one = (question, today = TODAY) => talk([question], today)[0];
 const ids = (answer) => (answer.display?.rows ?? []).map((row) => row.memberId);
+const textOf = (answer) => String(answer?.text ?? "");
 const ranks = (answer) => (answer.display?.rows ?? []).map((row) => row.rank ?? null);
 const HEIGHT_DESC = ["takamatsu-hitomi", "noguchi-iori", "oba-hana", "otoshima-risa", "takiwaki-shoko", "morohashi-sana", "sasaki-maika", "saito-kiara", "otani-emiri", "yamamoto-anna"];
 const OLDER_FIRST = ["morohashi-sana", "yamamoto-anna", "otani-emiri", "otoshima-risa", "sasaki-maika", "oba-hana", "noguchi-iori", "takamatsu-hitomi", "takiwaki-shoko", "saito-kiara"];
@@ -129,6 +130,12 @@ export async function runQaV447StructTests() {
     const flow = talk(["身長順は？", "卒業メンバーも含めて", "今のメンバーだけで", "逆は？", "平均は？"]);
     assertEqual(flow.map((answer) => answer.intent), ["memberMetricOrder", "memberMetricOrder", "memberMetricOrder", "memberMetricOrder", "memberMetricAvg"], "v447：続きの言い方（卒業も含めて・今のメンバーだけ・逆・平均）は前の項目のまま");
     assertEqual([flow[1].display.rows.length, flow[2].display.rows.length, ids(flow[3])[0]], [12, 10, "yamamoto-anna"], "v447：卒業も含めると12行（2人は登録なし）、今のメンバーだけで10行、逆は低い順");
+    const widen = talk(["1月が誕生日のメンバーって誰？", "そこに2月生まれも入れたら？", "3人の中で身長がいちばんあるのは"]);
+    assertEqual([widen[1].intent, ids(widen[1]).length, widen[2].answerMemberId, textOf(widen[2]).startsWith("前の答えの3人のうち")], ["memberMetricFilter", 3, "takamatsu-hitomi", true], "v447：「〜も入れたら」は前の条件に足す（1月か2月生まれ3人）、「3人の中で」はその3人");
+    const blood = talk(["身長160cm以上でA型のメンバーは？", "B型も入れたら？"])[1];
+    assertEqual([blood.intent, (blood.display?.rows ?? []).every((row) => row.values?.value >= 160)], ["memberMetricFilter", true], "v447：血液型の条件に「B型も」を足しても、身長の条件は残る");
+    const noMatch = talk(["160cm以上のメンバーは？", "5人の中で一番年上は？"])[1];
+    assertEqual(noMatch.intent === "memberMetricTop" && textOf(noMatch).startsWith("今のメンバー"), false, "v447：「5人の中で」に人数の合う前の一覧が無いときは、全体の答えにすり替えない");
     const wrongRef = talk(["9周年のDAY1のセトリ", "その中で一番背が高いのは？"])[1];
     assertEqual(wrongRef.intent === "memberMetricTop", false, "v447：前の答えが曲の一覧のときは、メンバーの一番として答えない");
   }

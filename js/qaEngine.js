@@ -96,7 +96,7 @@ import { buildQaActions, answerNavigationRequest } from "./qaActions.js";
 import { answerSeichiOverseas } from "./qaSeichiOverseas.js";
 import { deriveAnswerSources } from "./qaSources.js";
 import { answerV446Fallback, readBackRefList, pickBackRefSet, listFromAnswerText } from "./qaV446Ops.js";
-import { answerMemberMetric, compareDisplayFor } from "./qaMemberMetric.js";
+import { answerMemberMetric, compareDisplayFor, BARE_COUNT_REF } from "./qaMemberMetric.js";
 import { readQuestionStructure, compactStructure } from "./qaQuestionStruct.js";
 import { attachAnswerDisplay } from "./qaAnswerDisplay.js";
 // 【v446 qa2】前の一覧を使って答えた答え（さっきの一覧に戻すと、二重に絞ってしまう）
@@ -5127,7 +5127,7 @@ export function answerQuestion(text, options = {}) {
       if (fromText?.type === "member") prevMemberIds = fromText.items.map((item) => item.id);
     }
     // 「その3人」「さっきの5人」：人数が合う一覧を、新しい答えから順に探す
-    const counted = /(その|この|さっきの|前の)\s*(\d+|[二三四五六七八九十])\s*人/.exec(String(text ?? "").normalize("NFKC"));
+    const counted = /(その|この|さっきの|前の)\s*(\d+|[二三四五六七八九十])\s*人/.exec(String(text ?? "").normalize("NFKC")) ?? (BARE_COUNT_REF.test(String(text ?? "").normalize("NFKC")) ? /(^|[^\d])(\d+|[二三四五六七八九十])\s*人/.exec(String(text ?? "").normalize("NFKC")) : null);
     if (counted) {
       const want = { 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 }[counted[2]] ?? Number(counted[2]);
       if (prevMemberIds.length !== want) {

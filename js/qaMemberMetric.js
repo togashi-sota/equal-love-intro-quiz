@@ -162,6 +162,7 @@ function residueOk(text) {
 // 数値の条件（以上・以下・未満・より大きい…）。{ metric, op: ">="|"<="|">"|"<"|"==", value, label }
 const OP_WORD = { ">=": "以上", "<=": "以下", "<": "未満", ">": "超" };
 const ZODIAC = "おひつじ|おうし|ふたご|かに|しし|おとめ|てんびん|さそり|いて|やぎ|みずがめ|うお";
+export const BARE_COUNT_REF = /(^|[^\dメ今バー])(\d+|[二三四五六七八九十])\s*人\s*(の中|のなか|のうち|の間|で一番|でいちばん|で最も|で一番)/;
 const PREF = "北海道|青森|岩手|宮城|秋田|山形|福島|茨城|栃木|群馬|埼玉|千葉|東京|神奈川|新潟|富山|石川|福井|山梨|長野|岐阜|静岡|愛知|三重|滋賀|京都|大阪|兵庫|奈良|和歌山|鳥取|島根|岡山|広島|山口|徳島|香川|愛媛|高知|福岡|佐賀|長崎|熊本|大分|宮崎|鹿児島|沖縄";
 function readFilters(raw) {
   const filters = [];
@@ -221,6 +222,29 @@ function readFilters(raw) {
   return { filters, rest: text };
 }
 
+// 前の読みの条件のうち、同じ種類（誕生日の月・血液型・星座）のものに、新しい値を足した読み。当てはまらなければ null
+const MONTHS_OF = (filter) => (filter.op === "months" ? filter.value : filter.op === "month" ? [filter.value] : null);
+function widenPreviousFilter(previous, filters, rest) {
+  if (!previous || filters.length !== 1 || !(previous.filters ?? []).length) return null;
+  if (!/^(そこに|それに|そこへ|さらに)?\s*(も|も\s*)?\s*(入れ|いれ|含め|ふくめ|足し|たし|加え|くわえ)(たら|ると|て|てみて|てください)?\s*(は|だと|どう)?[?？]?$/.test(rest.trim())) return null;
+  const added = filters[0];
+  const index = previous.filters.findIndex((filter) => filter.metric === added.metric);
+  if (index < 0) return null;
+  const old = previous.filters[index];
+  let merged = null;
+  if (added.metric === "birthday" && MONTHS_OF(old) && MONTHS_OF(added)) {
+    const months = [...new Set([...MONTHS_OF(old), ...MONTHS_OF(added)])].sort((a, b) => a - b);
+    merged = { metric: "birthday", op: "months", value: months, label: `${months.map((month) => `${month}月`).join("か")}生まれ` };
+  } else if ((added.metric === "bloodType" || added.metric === "zodiacSign") && old.op === "in" && added.op === "in") {
+    const values = [...new Set([...old.value, ...added.value])];
+    merged = { ...old, value: values, label: values.join("か") };
+  }
+  if (!merged) return null;
+  const nextFilters = previous.filters.slice();
+  nextFilters[index] = merged;
+  return { ...previous, filters: nextFilters, inherited: true, memberIds: [] };
+}
+
 function passFilter(member, filter, today) {
   if (filter.metric === "bloodType" || filter.metric === "zodiacSign") return member[filter.metric] ? filter.value.includes(member[filter.metric]) : null;
   if (filter.metric === "birthplace") return member.birthplace ? member.birthplace.startsWith(filter.value) : null;
@@ -250,6 +274,9 @@ export function readMemberMetricFrame(rawText, { memberIds = [], memberTerms = [
   // ≠ME・≒JOY などほかのグループ
   if (/≠|≒|ノイミー|ニアジョイ|ME\b|JOY/i.test(raw)) return null;
   const { filters, rest: afterFilters } = readFilters(raw);
+  // 前の条件に「〜も」を足す（「そこに2月生まれも入れたら？」「B型も含めて」）：同じ種類の条件を「どちらか」にまとめる
+  const widened = widenPreviousFilter(previous, filters, afterFilters);
+  if (widened) return finishFrame(widened, raw);
   if (OUT_OF_SCOPE.test(afterFilters)) return null;
   // 読めない言葉が残る質問は扱わない（例：「AOKIのCMの5人で一番年下」「2024年のライブで〜」）
   let residue = afterFilters.replace(/[0-9０-９.]+/g, " ");
@@ -286,7 +313,8 @@ export function readMemberMetricFrame(rawText, { memberIds = [], memberTerms = [
   const extremes = topCount >= 2 && ((hi && lo) || (/最年長|年上|年長/.test(afterFilters) && /最年少|年下|若い/.test(afterFilters)));
   if (hi && lo && !extremes && !/年上|年下|若い|わかい/.test(afterFilters)) return null;
   const scope = GRAD_ONLY.test(raw) && !ALL_SCOPE.test(raw) ? "graduated" : ALL_SCOPE.test(raw) ? "all" : ACTIVE_SCOPE.test(raw) ? "active" : null;
-  let ref = REF_WORDS.test(raw) && !/^今の\d+人/.test(raw);
+  // 「3人の中で」（その・さっきの を付けない人数）：前の答えの、人数が合う一覧を指す（合う一覧が無ければ答えない）
+  let ref = (REF_WORDS.test(raw) || BARE_COUNT_REF.test(raw)) && !/^今の\d+人/.test(raw);
   // 「並べて」だけ（だれを並べるか言わない）で、前の答えに人の一覧があるときは、その一覧を並べる（「発売順に並べて」と同じ決まり）
   const namesSubject = /メンバー|全員|みんな|今の|今いる|現役|現メンバー|卒業|元メンバー|歴代|イコラブ|いこらぶ|LOVE|グループ|\d+人/.test(raw);
   const bareOrder = !ref && !namesSubject && hasPrevMembers && ORDER_WORDS.test(raw) && !TOP_WORDS.test(raw) && !HEAD_WORDS.test(raw) && !LAST_WORDS.test(raw) && !AVG_WORDS.test(raw) && !NTH_WORDS.test(raw) && !POSITION_WORDS.test(raw);
