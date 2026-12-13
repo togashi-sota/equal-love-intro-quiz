@@ -60,8 +60,11 @@ export function proposeNextQuestions(answer) {
 }
 
 // 候補を実際に聞いてみて、答えが出たものだけを最大 max 個返す。asked：今聞いた質問（同じものは出さない）。exclude：ほかの欄にもう出ている質問
-export function verifyNextQuestions(candidates, conversation, { today, device, asked = "", exclude = [], max = 3 } = {}) {
-  const seen = new Set([norm(asked), ...exclude.map(norm)]);
+// 【v446 qa2】current：今の答え。今の質問を読み取った文（effectiveQuestion）と同じ候補、答えてみると今の答えと同じ文になる候補は出さない
+//   （「その曲のMVの撮影地は？」のあとに「仲直りシュークリームのMVの撮影地は？」を出さない）
+const sameText = (a, b) => norm(a).replace(/[（）()・、。]/g, "") === norm(b).replace(/[（）()・、。]/g, "");
+export function verifyNextQuestions(candidates, conversation, { today, device, asked = "", exclude = [], max = 3, current = null } = {}) {
+  const seen = new Set([norm(asked), ...exclude.map(norm), ...(current?.effectiveQuestion ? [norm(current.effectiveQuestion)] : [])]);
   const out = [];
   for (const question of candidates) {
     if (out.length >= max) break;
@@ -76,6 +79,7 @@ export function verifyNextQuestions(candidates, conversation, { today, device, a
       continue;
     }
     if (again?.status !== QA_STATUS.ANSWER || again.intent === "unknown") continue;
+    if (current?.status === QA_STATUS.ANSWER && current.text && sameText(again.text, current.text)) continue;
     out.push(question);
   }
   return out;
@@ -83,5 +87,5 @@ export function verifyNextQuestions(candidates, conversation, { today, device, a
 
 // まとめ：答えのあとに出す関連する質問（答えられることを確かめたもの）
 export function nextQuestionsFor(answer, conversation, options = {}) {
-  return verifyNextQuestions(proposeNextQuestions(answer), conversation, { ...options, asked: answer?.question ?? "" });
+  return verifyNextQuestions(proposeNextQuestions(answer), conversation, { ...options, asked: answer?.question ?? "", current: answer ?? null });
 }

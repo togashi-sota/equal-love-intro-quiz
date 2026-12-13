@@ -7,6 +7,20 @@
 // 会話の状態：聞き直す前に、最初の失敗が変えた会話の状態を元に戻す。聞き直しても答えが出なければ、最初の答えと状態に戻す。
 // 聞き直して答えたときは「〜と読んで答えています」と注を付ける（利用者が読み違いに気づけるように）。
 
+import { QA_KANA_WORDS } from "./data/qaKanaWords.js";
+
+// 【v446 qa2】全部ひらがなの質問（音声入力など）の言葉を、ふだんの書き方に直す（質問の半分以上がひらがなのときだけ）
+const KANA_WORDS = QA_KANA_WORDS.slice().sort((a, b) => b[0].length - a[0].length);
+export function normalizeKanaQuestion(text) {
+  const raw = String(text ?? "");
+  const chars = raw.replace(/[\s　、。？?！!]/g, "");
+  const kana = (chars.match(/[ぁ-ゖー]/g) ?? []).length;
+  if (!chars.length || kana / chars.length < 0.5) return raw;
+  let out = raw;
+  for (const [kanaWord, written] of KANA_WORDS) out = out.split(kanaWord).join(written);
+  return out;
+}
+
 // [正規表現, 置きかえ]。上から順に当てる。
 export const QA_PARAPHRASE_RULES = [
   // 聞き方の言い回し（意味を持たない部分）
@@ -17,9 +31,24 @@ export const QA_PARAPHRASE_RULES = [
   [/ちょっと別の話(だけど)?[。、,]?\s*/g, "話を変えて、"],
   // 最上級・序数
   [/(いちばん|一番|最も|もっとも)/g, "一番"],
+  // 【v446 qa2】「一番昔に」→「一番古く」、「〇曲あるなら・〇曲の中で」→「その中で」
+  [/一番昔(に|の)?/g, "一番古い"],
+  [/^([0-9]+|[二三四五六七八九十])(曲|人|つ|作)(ある(なら|けど|うち)|の(中|うち)で?)[、,\s]*/g, "その中で"],
   [/一番(最近|新しく)(に)?(出た|発売された|リリースされた)?/g, "最新の"],
   [/(年齢が一番上|一番年上|一番年齢が上|年齢がいちばん高い|一番年齢が高い)/g, "最年長"],
   [/(年齢が一番下|一番年下|一番年齢が下|一番若い)/g, "最年少"],
+  // 【v446 qa2】背の高さ：「身長が一番高い」「一番のっぽ」「背が一番高い」→「一番背が高い」
+  [/(身長|背)が一番(高|低)/g, "一番背が$2"],
+  [/一番(身長|背丈)が(高|低)/g, "一番背が$2"],
+  [/一番のっぽ(な|の)?/g, "一番背が高い"],
+  // 【v446 qa2】初めて出た：「初登場」「初出演」→「初めて出た」
+  [/(に)?(初登場|初出演)(の日付|の日)?(って|は)/g, "に初めて出たのは"],
+  [/(に)?(初登場|初出演)(した|して)?/g, "に初めて出た"],
+  [/デビュー(記念日|した日)/g, "デビュー日"],
+  // 【v446 qa2】アルバム：「フルアルバム」は「アルバム」。「最初の・初めてのアルバム」は「1stアルバム」
+  [/フルアルバム/g, "アルバム"],
+  [/(最初|初めて|はじめて)の(アルバム|シングル)/g, "1st$2"],
+  [/メジャーデビュー/g, "デビュー"],
   [/ファースト/g, "1st"],
   [/セカンド/g, "2nd"],
   [/サード/g, "3rd"],
@@ -34,13 +63,13 @@ export const QA_PARAPHRASE_RULES = [
   [/ファンには?(どんな|何て|なんて)?(呼び名|呼び方)が?(ついて(る|いる)|ある)/g, "ファンの呼び名は"],
   [/何型/g, "血液型は"],
   [/何県/g, "何都道府県"],
-  [/が(出てくる|映って(る|いる)|出て(る|いる))MV/g, "が撮影地のMV"],
+  [/が(出てくる|映って(る|いる)|出て(る|いる)|使われて(る|いる))MV/g, "が撮影地のMV"],
   [/の曲名(は|って)(何|なに)?/g, "はどの曲"],
 ];
 
 // 言い換えを標準の言い方に直す（直すところが無ければ、元の文をそのまま返す）
 export function normalizeQaParaphrase(text) {
-  let out = String(text ?? "");
+  let out = normalizeKanaQuestion(text);
   for (const [pattern, replacement] of QA_PARAPHRASE_RULES) out = out.replace(pattern, replacement);
   return out.replace(/(は)+/g, "は").replace(/？+/g, "？").replace(/は？は？/g, "は？").trim();
 }

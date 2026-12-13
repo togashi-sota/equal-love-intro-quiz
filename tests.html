@@ -332,6 +332,9 @@
     import { runQaSuggestionsTests } from "./tests/qaSuggestions.test.js";
     // 【2026-12-11 v445 qa】質問AI：前の質問の条件の入れかえ・前の話題に戻る・長い会話・アプリの案内・音声入力のかな
     import { runQaV445Tests } from "./tests/qaV445.test.js";
+    import { runQaFeatureIndexTests } from "./tests/qaFeatureIndex.test.js";
+    // 【2026-12-14 v446 qa2】質問AI：場所→都道府県・曲名の条件・前の一覧の1件ずつ・売上の一番・誕生日が近い順・関連する質問の重なり
+    import { runQaV446Tests } from "./tests/qaV446.test.js";
     // 【2026-12-03新設】質問AI：音声入力の「漢字とかなが混ざった曲名」
     import { runQaVoiceVariantsTests } from "./tests/qaVoiceVariants.test.js";
     // 【2026-12-03新設】質問AI：答えの画面（まず答え・詳しく見る・根拠を見る・注意を残す）
@@ -693,6 +696,9 @@
     // 【2026-12-08 v444 qa】質問の例（押すと正しい答えが返る）・関連する質問・並べかえ・セトリの比べ・公式 SNS・推しメン
     await runQaSuggestionsTests();
     await runQaV445Tests();
+    // 【2026-12-14 v446 qa2】アプリの使い方の機能データの索引（画面の文字のずれ）
+    await runQaFeatureIndexTests();
+    await runQaV446Tests();
     runQaVoiceVariantsTests();
     await runQaAnswerViewTests();
     await runQaVoiceInputTests();
