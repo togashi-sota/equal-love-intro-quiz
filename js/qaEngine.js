@@ -95,6 +95,7 @@ import { buildQaActions, answerNavigationRequest } from "./qaActions.js";
 // 【v437 海外の聖地】海外の聖地・海外で撮影した MV・海外のライブ（js/qaSeichiOverseas.js）
 import { answerSeichiOverseas } from "./qaSeichiOverseas.js";
 import { deriveAnswerSources } from "./qaSources.js";
+import { answerV446Fallback } from "./qaV446Ops.js";
 import { answerStatusQuestion, readStatusAsk, statusLeadForRefs } from "./qaStatus.js";
 import { answerSeichiQuestion, resolvePlacePointer } from "./qaSeichiAsk.js";
 // 【v441】使い方の案内・聖地のおすすめ（js/qaGuideRequest.js）
@@ -5194,6 +5195,22 @@ export function answerQuestion(text, options = {}) {
       }
     }
   }
+  // 【v446 qa2】今までの答えが読み取れなかった質問：場所→都道府県・会場、曲名の条件＋聞きたいこと、前の一覧の1件ずつ、売上の一番、誕生日が近い順（js/qaV446Ops.js）
+  //  聞き返した（候補を出した）答え・登録が無いと答えた答えは置きかえない（聞き返すのが正しい質問がある）
+  if (answer === base && (base.status === QA_STATUS.UNKNOWN || base.intent === "unknown") && snapshot) {
+    const askOne = (question) => {
+      const trial = cloneConversationState(snapshot);
+      return trial ? answerQuestionLayered(question, { ...options, conversation: trial }) : null;
+    };
+    const v446 = answerV446Fallback(text, { today: options.today ?? getTodayInJapan(), previousText: snapshot.v446LastText ?? null, previousSet: prevTurn.resultSet, ask: askOne });
+    if (v446) {
+      answer = { ...v446, question: String(text ?? ""), tookMs: base.tookMs, sources: deriveAnswerSources(v446), actions: [], trace: { ...(base.trace ?? {}), route: `v446+${base.trace?.route ?? "-"}`, replacedIntent: base.intent } };
+      adoptAnswer(conversation, answer, mark, { question: String(text ?? "") });
+      if (answer.subjectPerfId) conversation.lastPerfId = answer.subjectPerfId;
+    }
+  }
+  // 【v446 qa2】前の答えの文（「そこって何県？」の「そこ」を、前の答えに出た場所で読むため）
+  conversation.v446LastText = answer.status === QA_STATUS.ANSWER && answer.intent !== "unknown" ? String(answer.text ?? "").slice(0, 600) : null;
   recordSlotTurn(conversation, { question: text, resolvedQuestion: resolved ?? slot?.rewritten ?? null, answer, markRef: resolved || answer !== base ? null : markRef });
   if (snapshot) conversation.beforeLastTurn = snapshot;
   return answer;

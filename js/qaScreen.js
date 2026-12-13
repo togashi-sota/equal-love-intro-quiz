@@ -338,7 +338,7 @@ function scheduleNextQuestions(answer, host, { exclude = [] } = {}) {
       try {
         if (state.answer !== answer) return;
         const options = { device: readQaDeviceContext() };
-        const first = pending ? verifyNextQuestions([pending], conversation, { ...options, asked: answer.question, max: 1 }) : [];
+        const first = pending ? verifyNextQuestions([pending], conversation, { ...options, asked: answer.question, max: 1, current: answer }) : [];
         const rest = nextQuestionsFor(answer, conversation, options).filter((question) => !first.includes(question) && !exclude.includes(question));
         const list = [...first, ...rest].slice(0, 3);
         if (!list.length) return;
