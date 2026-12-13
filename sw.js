@@ -654,6 +654,7 @@ const APP_SHELL_FILES = [
   "./js/photoMemoryPage.js", // 【v444 photo】ライブの思い出・日の思い出のページの上の部分
   "./js/photoMusic.js", // 【v444 photo】端末の曲を流しながら写真を見る（アプリの中だけ）
   "./js/photoYearReview.js", // 【v445 photo】1年のふり返り（年間のまとめ）の画面
+  "./js/photoLivePicker.js", // 【v446 photo2】写真に公演・イベントを自分で選んで付ける・外す
   "./assets/samples/stage_warm_crowd.jpg", // トップの完成例の1枚目（CC0・36KB）。ほかの2枚（24KB・60KB）は開いたときだけ読む（読めなければイラスト）
   "./js/data/seichiSpots.js",
   "./js/data/seichiAppearances.js",

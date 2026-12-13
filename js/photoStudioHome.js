@@ -120,9 +120,10 @@ export function renderPhotoHome(content, api) {
     h(
       "ul",
       { class: "ps-home-empty-list" },
-      h("li", { text: "撮った日ごとに、自動で「思い出」にまとまります（名前やアルバムを決めなくてOK）" }),
-      h("li", { text: "その日に＝LOVEの公演があれば、セトリ付きの「ライブの思い出」にできます" }),
-      h("li", { text: "スライドショーで見返す・端末の曲を流して見る・かわいく加工する" }),
+      // 【v446 photo2】小さく短く。2つ目が「普通の写真アプリではなく、ここに残す理由」（公演・セトリ・曲とつながる）
+      h("li", { text: "撮った日ごとに自動でまとまる（名前・アルバムは決めなくてOK）" }),
+      h("li", {}, "公演の日の写真は、", h("b", { text: "セトリ・曲と一緒に" }), "ふり返れる"),
+      h("li", { text: "スライドショー・加工は、したいときだけ" }),
     ),
     h("p", { class: "ps-note ps-home-empty-note", text: "写真はこの端末のこのアプリの中にだけ保存します（外へ送りません。元の写真は写真アプリにそのまま）。" }),
   );
@@ -377,7 +378,13 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
   };
   const explain = "行った公演・イベントならまとめると「ライブの思い出」になります（ライブ履歴の公演ならセトリ付き。行ったかどうかは、アプリでは決めません）。";
   const lead = `${memoryTitle({ day: group.day })}の${group.works.length}件`;
-  const no = h("button", { type: "button", class: "ps-text-button ps-live-suggest-no", id: `${id}-no`, text: single ? "ちがう" : "どれでもない", onclick: () => { memoriesModule.dismissDay(group.day); card.remove(); } });
+  const no = h("button", { type: "button", class: "ps-text-button ps-live-suggest-no", id: `${id}-no`, text: single ? "ちがう" : "どれでもない", onclick: () => { memoriesModule.dismissDay(group.day); dismissed(); } });
+  // 【v446 photo2】［ちがう］のあと：あとから自分で選べることを1行だけ（数秒で消える。カードの高さより小さい）
+  const dismissed = () => {
+    const later = h("p", { class: "ps-live-suggest-after", id: `${id}-later`, role: "status" }, h("small", { class: "ps-note", text: "あとから、その日の思い出の［公演を選ぶ］で付けられます。" }));
+    card.replaceWith(later);
+    setTimeout(() => later.remove(), 6000);
+  };
   if (single) {
     const full = `${lead}は「${label(candidates[0])}」の日です。`;
     // 公式の予定から来た候補は、名前が長くて「（公式の予定）」が切れることがあるので、1行目に書く
