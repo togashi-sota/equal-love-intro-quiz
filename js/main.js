@@ -274,6 +274,7 @@ import {
   setCustomQuizType,
   getCustomQuizType,
   stopCustomQuizPreview,
+  showCustomQuizSaveError,
 } from "./customQuizScreen.js";
 import {
   CUSTOM_QUIZ_TYPE,
@@ -3030,15 +3031,18 @@ initCustomQuizPresetsScreen({
     if (duplicate) {
       openCustomQuizScreenForPreset(duplicate);
       showScreen("customQuiz");
+    } else {
+      // 【v446 verify】保存できなかった（容量など）ことを言う（前は何も起きなかった）
+      showPresetActionBanner(`「${preset.name}」を複製できませんでした（この端末に保存できませんでした）`);
     }
   },
   // 一覧カードのゴミ箱アイコン（確認モーダルで確定後）：プリセットを削除し、一覧を描画し直す。
   // すでにこの一覧画面にいるので、選曲画面からの削除と違いshowScreen()は不要。
   onDeletePreset: (preset) => {
     playClickSound();
-    deletePreset(preset.id);
+    const deleted = deletePreset(preset.id);
     renderCustomQuizPresetsScreen();
-    showPresetActionBanner(`「${preset.name}」を削除しました`);
+    showPresetActionBanner(deleted ? `「${preset.name}」を削除しました` : `「${preset.name}」を削除できませんでした（この端末に保存できませんでした）`);
   },
   listDeleteConfirmModal: customQuizPresetsDeleteConfirmModalElement,
   listDeleteCancelButton: document.getElementById("custom-quiz-presets-delete-cancel-button"),
@@ -3398,7 +3402,11 @@ initCustomQuizScreen({
   // （保存完了バナーは、一覧に「保存できた」ことがひと目で伝わるよう添えている）。
   onSave: (presetData) => {
     playClickSound();
-    saveNewPreset(presetData);
+    // 【v446 verify】保存できなかったら、この画面に残って知らせる（前は一覧へ移って「保存しました」と出ていた）
+    if (!saveNewPreset(presetData)) {
+      showCustomQuizSaveError();
+      return;
+    }
     renderCustomQuizPresetsScreen();
     showScreen("customQuizPresets");
     showPresetActionBanner(`「${presetData.name}」を保存しました`);
@@ -3406,7 +3414,10 @@ initCustomQuizScreen({
   // 「上書き保存する」：同じidのプリセットを更新し、一覧画面へ戻る。
   onUpdate: (id, presetData) => {
     playClickSound();
-    updatePreset(id, presetData);
+    if (!updatePreset(id, presetData)) {
+      showCustomQuizSaveError();
+      return;
+    }
     renderCustomQuizPresetsScreen();
     showScreen("customQuizPresets");
     showPresetActionBanner(`「${presetData.name}」を更新しました`);
@@ -3418,7 +3429,10 @@ initCustomQuizScreen({
   onDelete: (id) => {
     playClickSound();
     const preset = getPresets().find((p) => p.id === id);
-    deletePreset(id);
+    if (!deletePreset(id)) {
+      showCustomQuizSaveError(`「${preset?.name ?? ""}」を削除できませんでした（この端末に保存できませんでした）。`);
+      return;
+    }
     renderCustomQuizPresetsScreen();
     showScreen("customQuizPresets");
     showPresetActionBanner(`「${preset?.name ?? ""}」を削除しました`);
@@ -3431,6 +3445,8 @@ initCustomQuizScreen({
     const duplicate = duplicatePreset(id);
     if (duplicate) {
       openCustomQuizScreenForPreset(duplicate);
+    } else {
+      showCustomQuizSaveError("複製できませんでした（この端末に保存できませんでした）。");
     }
   },
 });

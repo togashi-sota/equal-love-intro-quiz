@@ -134,4 +134,36 @@ export function runCustomQuizPresetsTests() {
   assertEqual(getPresets().length, 0, "削除したプリセットは一覧から消える");
 
   cleanup();
+
+  // ---- 【v446 verify】保存できない（容量がいっぱい等）ときは「成功」を返さない・前のセットを壊さない ----
+  const kept = saveNewPreset({ name: "前からあるセット", memo: "", songIds: ["aitakatta"], distractorMode: "selected" });
+  assertEqual(Boolean(kept), true, "ふつうに保存できたときは、保存したセットを返す");
+  assertEqual(updatePreset(kept.id, { name: "前からあるセット", memo: "", songIds: ["aitakatta"], distractorMode: "selected" }), true, "上書き保存できたときは true");
+  const before = localStorage.getItem(PRESETS_KEY);
+  const originalSetItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (key, value) {
+    if (this === localStorage && key === PRESETS_KEY) throw new DOMException("試験の容量不足", "QuotaExceededError");
+    return originalSetItem.call(this, key, value);
+  };
+  let failedNew;
+  let failedUpdate;
+  let failedDuplicate;
+  let failedDelete;
+  try {
+    failedNew = saveNewPreset({ name: "保存できないセット", memo: "", songIds: ["koibumi"], distractorMode: "selected" });
+    failedUpdate = updatePreset(kept.id, { name: "変えた名前", memo: "", songIds: ["koibumi"], distractorMode: "all" });
+    failedDuplicate = duplicatePreset(kept.id);
+    failedDelete = deletePreset(kept.id);
+  } finally {
+    Storage.prototype.setItem = originalSetItem;
+  }
+  assertEqual(failedNew, null, "新しいセットを保存できなかったら null（画面は「保存しました」と出さない）");
+  assertEqual(failedUpdate, false, "上書き保存できなかったら false");
+  assertEqual(failedDuplicate, null, "複製を保存できなかったら null（保存されていない複製を開かない）");
+  assertEqual(failedDelete, false, "削除を保存できなかったら false（「削除しました」と出さない）");
+  assertEqual(localStorage.getItem(PRESETS_KEY), before, "保存できなかったとき、端末の中の前のセットはそのまま（壊さない）");
+  assertEqual(getPresets().map((p) => p.name), ["前からあるセット"], "一覧は前のセットだけ（保存できなかったセットは出ない）");
+  assertEqual(updatePreset("no-such-id", { name: "x", memo: "", songIds: [], distractorMode: "all" }), false, "見つからない id の上書きは false");
+
+  cleanup();
 }

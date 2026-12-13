@@ -612,6 +612,17 @@ function handleDuplicateButtonClick() {
 // 結果画面の「もう一度挑戦する」から、直前と同じ選択内容・ダミー選択肢モード（または
 // 回答方式）で再開できるようにするための参照用。呼び出し側（main.js）がgetCustomQuizType()と
 // あわせて見て、どちらの値を使うか判断する。
+// 【v446 verify】セットを端末に保存できなかったとき（容量がいっぱい・プライベートブラウズなど）、この画面に残って知らせる。
+// 前は保存に失敗しても一覧へ移って「保存しました」と出ていた。選んだ曲・名前はこの画面にそのまま残る（もう一度押せる）
+export const CUSTOM_QUIZ_SAVE_FAILED_TEXT = "この端末に保存できませんでした（空き容量が足りない・プライベートブラウズなど）。セットは保存されていません。選んだ曲はこの画面に残っています。";
+export function showCustomQuizSaveError(message = CUSTOM_QUIZ_SAVE_FAILED_TEXT) {
+  if (!elements?.nameError) return;
+  elements.nameError.textContent = message;
+  elements.nameError.setAttribute("role", "alert");
+  elements.nameError.hidden = false;
+  elements.nameError.scrollIntoView?.({ block: "center" });
+}
+
 export function getLastStartedCustomQuizSelection() {
   return {
     songIds: lastStartedSongIds,

@@ -50,12 +50,16 @@ function loadPresetsData() {
   }
 }
 
+// 【v446 verify】戻り値：保存できたら true、できなかったら false（容量がいっぱい・プライベートブラウズなど）。
+// 前は失敗しても何も返さず、画面は「保存しました」と出していた（保存に失敗したのに成功と出さない：§9）
 function savePresetsData(data) {
   try {
     localStorage.setItem(buildCustomQuizPresetsKey(), JSON.stringify(data));
     scheduleBackupSync(); // クラウドバックアップも更新する（2026-08-29追加、js/backupSync.js参照）
+    return true;
   } catch {
     // プライベートブラウジング等でlocalStorageが使えない環境でも、アプリ自体は動き続けられるようにする
+    return false;
   }
 }
 
@@ -143,8 +147,8 @@ export function saveNewPreset({ name, memo, songIds, distractorMode, quizType, a
 
   data.presets.push(preset);
   data.schemaVersion = CURRENT_SCHEMA_VERSION;
-  savePresetsData(data);
-  return preset;
+  // 【v446 verify】保存できなかったら null（呼んだ側が「保存できませんでした」と出す。端末の中の前のセットはそのまま）
+  return savePresetsData(data) ? preset : null;
 }
 
 // 既存のプリセットを1件、同じidのまま上書き保存する。createdAtは変えず、
@@ -155,7 +159,7 @@ export function saveNewPreset({ name, memo, songIds, distractorMode, quizType, a
 export function updatePreset(id, { name, memo, songIds, distractorMode, answerPoolSizeValue, playDurationValue }) {
   const data = loadPresetsData();
   const preset = data.presets.find((candidate) => candidate.id === id);
-  if (!preset) return;
+  if (!preset) return false;
 
   preset.name = name;
   preset.memo = memo;
@@ -166,13 +170,14 @@ export function updatePreset(id, { name, memo, songIds, distractorMode, answerPo
   if (preset.quizType === undefined) preset.quizType = CUSTOM_QUIZ_TYPE.INTRO;
   preset.updatedAt = Date.now();
 
-  savePresetsData(data);
+  // 【v446 verify】保存できたかを返す（false なら、端末の中のセットは前のまま）
+  return savePresetsData(data);
 }
 
 // 既存のプリセットを基に、新しいプリセットを1件複製する。
 // songIds・memo・distractorMode・quizType・answerPoolSizeValue・playDurationValueを引き継ぎ、
 // 名前には「（コピー）」を付け、id・createdAt・updatedAtは新しく発行する
-// （元のプリセットには一切手を加えない）。該当idが見つからない場合はnullを返す。
+// （元のプリセットには一切手を加えない）。該当idが見つからない場合・保存できなかった場合はnullを返す。
 export function duplicatePreset(id) {
   const data = loadPresetsData();
   const original = data.presets.find((preset) => preset.id === id);
@@ -195,13 +200,13 @@ export function duplicatePreset(id) {
 
   data.presets.push(duplicate);
   data.schemaVersion = CURRENT_SCHEMA_VERSION;
-  savePresetsData(data);
-  return duplicate;
+  // 【v446 verify】保存できなかったら null（保存されていない複製を編集画面で開かない）
+  return savePresetsData(data) ? duplicate : null;
 }
 
-// プリセットを1件削除する。
+// プリセットを1件削除する。【v446 verify】保存できたかを返す（false なら端末の中はそのまま）
 export function deletePreset(id) {
   const data = loadPresetsData();
   data.presets = data.presets.filter((preset) => preset.id !== id);
-  savePresetsData(data);
+  return savePresetsData(data);
 }
