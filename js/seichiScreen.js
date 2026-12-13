@@ -1546,6 +1546,8 @@ function renderResultsView(body) {
     "details",
     { class: "seichi-more-filters", id: "seichi-more-filters" },
     h("summary", { text: "さらに絞り込む・並べ替え" }),
+    // 【v447 seichi】SNS の投稿へのリンクの絞り込みは、区分（本人SNS・訪問地）の下からここへ移した（区分とは別の条件）
+    snsPlatformChips(),
     h("div", { class: "seichi-field-grid", id: "seichi-field-grid" }),
     h(
       "div",
@@ -1554,7 +1556,7 @@ function renderResultsView(body) {
       h("p", { class: "seichi-inline-message", id: "seichi-near-message", role: "status", hidden: !ui.nearMessage, text: ui.nearMessage ?? "" }),
     ),
   );
-  if (ui.moreFiltersOpen) more.open = true;
+  if (ui.moreFiltersOpen || selectedSeichiSnsPlatforms(ui.filters).length > 0) more.open = true;
   more.addEventListener("toggle", () => {
     ui.moreFiltersOpen = more.open;
   });
@@ -1565,7 +1567,7 @@ function renderResultsView(body) {
     iconSvg("map", "seichi-button-icon"),
     `地図で見る（${located}か所）`,
   );
-  put(body, scopeChips({ where: "list" }), chips, snsPlatformChips(), h("div", { class: "seichi-result-tools" }, more, toMap));
+  put(body, scopeChips({ where: "list" }), chips, h("div", { class: "seichi-result-tools" }, more, toMap));
   renderFilterFields();
 
   const list = h("div", { class: "seichi-results", id: "seichi-results" });
@@ -1604,9 +1606,8 @@ function renderResultsView(body) {
 export function toggleSeichiSection(filters, id) {
   const now = selectedSeichiSections(filters);
   const next = id === "all" ? [] : now.includes(id) ? now.filter((item) => item !== id) : [...now, id];
-  // 本人SNS・訪問地を外したら、SNS の投稿の絞り込みも外す（見えない条件を残さない）
-  const keepSns = next.includes("sns");
-  return { ...filters, section: "all", sections: next, snsPlatform: "all", snsPlatforms: keepSns ? selectedSeichiSnsPlatforms(filters) : [] };
+  // 【v447 seichi】SNS の投稿の絞り込みは区分とは別の条件になったので、区分を変えても残す（帯に札が出て、［×］で外せる）
+  return { ...filters, section: "all", sections: next, snsPlatform: "all", snsPlatforms: selectedSeichiSnsPlatforms(filters) };
 }
 
 function sectionChips(onChange, { id = "seichi-section-chips" } = {}) {
@@ -2201,7 +2202,7 @@ function setNearBaseSpot(entry) {
 
 function nearActiveFilterCount() {
   const f = ui.filters;
-  return [selectedSeichiSections(f).length > 0, f.memberId, f.region, f.prefecture, f.state !== "all", f.status !== "all", f.scope !== "all" || f.country, ui.near.maxKm > 0, ui.near.visitOkOnly].filter(Boolean).length;
+  return [selectedSeichiSections(f).length > 0, selectedSeichiSnsPlatforms(f).length > 0, f.memberId, f.region, f.prefecture, f.state !== "all", f.status !== "all", f.scope !== "all" || f.country, ui.near.maxKm > 0, ui.near.visitOkOnly].filter(Boolean).length;
 }
 
 // 基準の場所を選ぶ（現在地／登録済みの場所の名前から／地域から）
@@ -2283,6 +2284,9 @@ function nearFilterFields() {
     selectField("seichi-near-distance", "距離（直線）", NEAR_DISTANCE_CHOICES_KM.map((km) => [String(km), km === 0 ? "指定なし" : `${km}km 以内`]), String(ui.near.maxKm), (value) => { ui.near.maxKm = Number(value) || 0; rerender(); }),
     // 【v444 filters】種類は複数選べるチップ（一覧と同じ）
     h("div", { class: "seichi-field seichi-field--wide", id: "seichi-near-section" }, h("span", { class: "seichi-field-label", text: "種類（複数選べます）" }), sectionChips(rerender, { id: "seichi-near-section-chips" })),
+    // 【v447 seichi】SNS の投稿へのリンクの条件は区分とは別になったので、近くの聖地でも見えて外せるようにする（一覧で選んだ条件が見えないまま効かないように）。
+    //   件数は全体の数で近くの一覧の数と合わないので出さない
+    h("div", { class: "seichi-field seichi-field--wide", id: "seichi-near-sns" }, h("span", { class: "seichi-field-label", text: "SNS の投稿へのリンク（公式・本人・お店など）" }), snsPlatformChips({ lead: false, counts: false, id: "seichi-near-sns-platform-chips" })),
     ui.hasOverseas ? selectField("seichi-near-scope", "国内・海外", [["all", "すべて"], ["domestic", "国内"], ["overseas", "海外"]], f.country ? "overseas" : f.scope, (value) => { setScope(value); rerender(); }) : null,
     selectField("seichi-near-region", "地域", [["", "全国"], ...REGIONS.map((name) => [name, name])], f.region, setFilter("region")),
     selectField("seichi-near-prefecture", "都道府県", [["", "すべて"], ...usedPrefectures.map((name) => [name, name])], f.prefecture, setFilter("prefecture")),
@@ -4559,11 +4563,10 @@ function postLinks(posts) {
 //   本人SNS・訪問地には、雑誌の取材記事だけ・投稿の URL が確かめられない場所も入る（v444 の 528か所で 71 のうち 19）。
 //   ［Instagram 9］などは「その SNS の投稿へのリンクがある場所」の数なので、足しても全体にならない。それが分かるように、
 //   見出しを「投稿へのリンクで絞る」にし、全体のうちリンクのある数を1行で書く
-function snsPlatformChips() {
-  if (!selectedSeichiSections(ui.filters).includes("sns")) return null;
+function snsPlatformChips({ lead = true, counts: withCounts = true, id = "seichi-sns-platform-chips" } = {}) {
   const counts = snsPlatformCounts(ui.index, ui.filters, ui.store);
   const selected = selectedSnsPlatforms();
-  const box = h("div", { class: "seichi-chips seichi-chips--scroll seichi-sns-platform-chips", role: "group", "aria-label": "SNS の投稿へのリンクで絞り込む（複数選べます）", id: "seichi-sns-platform-chips" });
+  const box = h("div", { class: "seichi-chips seichi-chips--scroll seichi-sns-platform-chips", role: "group", "aria-label": "SNS の投稿へのリンクで絞り込む（複数選べます）", id });
   SEICHI_SNS_PLATFORM_FILTERS.filter((platform) => platform !== "all").forEach((platform) => {
     put(
       box,
@@ -4574,24 +4577,29 @@ function snsPlatformChips() {
           type: "button",
           dataset: { snsPlatform: platform },
           "aria-pressed": String(selected.includes(platform)),
+          // 【v447 seichi】今の条件で 0 か所の SNS は、選んでいなければ押せない（押しても空の一覧になるだけ。選んでいれば外せるように押せる）
+          disabled: withCounts && counts[platform] === 0 && !selected.includes(platform),
           onclick: () => {
             ui.callbacks.playClickSound?.();
             const next = selected.includes(platform) ? selected.filter((item) => item !== platform) : [...selected, platform];
             ui.filters = { ...ui.filters, snsPlatform: "all", snsPlatforms: next };
             ui.resultsShown = RESULTS_PAGE_SIZE;
+            if (ui.near) ui.near.shown = NEAR_PAGE_SIZE;
             renderSearchBody();
           },
         },
         // 【v442 seichi-features】名前と件数は別々に折らない（狭い画面では件数だけ次の行へ）
         h("span", { class: "seichi-sns-platform-name", text: SEICHI_SNS_PLATFORM_FILTER_LABELS[platform] }),
-        h("span", { class: "seichi-sns-platform-count", text: `（${counts[platform]}）` }),
+        withCounts ? h("span", { class: "seichi-sns-platform-count", text: `（${counts[platform]}）` }) : null,
       ),
     );
   });
+  if (!lead) return box;
   return h(
     "div",
     { class: "seichi-sns-platform-box", id: "seichi-sns-platform-box" },
-    h("p", { class: "seichi-sns-platform-lead", id: "seichi-sns-platform-lead" }, h("b", { text: "投稿へのリンクで絞る" }), h("span", { text: `（本人SNS・訪問地 ${counts.all}か所のうち、SNS の投稿へのリンクがあるのは ${counts.linked}か所）` })),
+    // 【v447 seichi】公式（＝LOVE・観光協会・お店など）の投稿も入るので、本人の SNS の訪問地だけではないことを書く
+    h("p", { class: "seichi-sns-platform-lead", id: "seichi-sns-platform-lead" }, h("b", { text: "SNS の投稿へのリンクで絞る" }), h("span", { text: `（公式・本人・お店などの投稿。今の条件の ${counts.all}か所のうち ${counts.linked}か所）` })),
     box,
   );
 }

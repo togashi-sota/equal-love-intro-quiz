@@ -127,9 +127,11 @@ function runFilterTests() {
   assertEqual([counts.instagram > 0, counts.x > 0, counts.all >= counts.instagram], [true, true, true], `本人SNS・訪問地の件数（すべて ${counts.all}・Instagram ${counts.instagram}・X ${counts.x}）`);
   const insta = filterSeichiEntries(INDEX, { section: "sns", snsPlatform: "instagram" });
   assertEqual(insta.every((entry) => entryHasSnsPlatform(entry, "instagram")), true, "Instagram を選ぶと、Instagram の投稿がある場所だけ");
+  // 【v447 seichi】SNS の投稿の条件は区分とは別（かつ）。コラボの告知の投稿の場所は、区分を選ばずに X で絞ると出て、本人SNS・訪問地には入らない
   const x = filterSeichiEntries(INDEX, { section: "sns", snsPlatform: "x" });
-  assertEqual([x.every((entry) => entryHasSnsPlatform(entry, "x")), x.some((entry) => entry.id === "lucua-osaka")], [true, true], "X を選ぶと X の投稿がある場所だけ（コラボの告知の投稿の場所も入る）");
-  assertEqual(filterSeichiEntries(INDEX, { section: "live", snsPlatform: "x" }).length, filterSeichiEntries(INDEX, { section: "live" }).length, "ほかの区分では投稿の場所の絞り込みは効かない");
+  const xAll = filterSeichiEntries(INDEX, { snsPlatforms: ["x"] });
+  assertEqual([x.every((entry) => entryHasSnsPlatform(entry, "x")), x.some((entry) => entry.id === "lucua-osaka"), xAll.some((entry) => entry.id === "lucua-osaka")], [true, false, true], "X を選ぶと X の投稿がある場所だけ（コラボの告知の投稿の場所は本人SNS・訪問地ではなく、区分なしの X で出る）");
+  assertEqual(filterSeichiEntries(INDEX, { section: "live", snsPlatform: "x" }).every((entry) => entryHasSnsPlatform(entry, "x")), true, "ほかの区分でも投稿の場所の絞り込みが効く（かつ）");
   assertEqual(describeSeichiFilters({ section: "sns", snsPlatform: "instagram" }), ["本人SNS・訪問地", "Instagram の投稿"], "絞り込みの帯の言葉");
   assertEqual(sanitizeSeichiFilters({ section: "sns", snsPlatform: "x" }).snsPlatform, "all", "投稿の場所の絞り込みは保存された値から戻さない（開き直したら、すべての SNS）");
   // 【v441 seichi-sns】大谷映美里の昭和記念公園の Instagram（連休の近況投稿）は私的な外出として外したので、
@@ -156,7 +158,9 @@ async function runScreenTests() {
     await waitFor(() => main.querySelector("#seichi-show-all"));
     main.querySelector("#seichi-show-all")?.click();
     await waitFor(() => main.querySelector("#seichi-section-chips"));
-    assertEqual(main.querySelector("#seichi-sns-platform-chips"), null, "区分が「すべて」のときは SNS の種類のチップを出さない");
+    // 【v447 seichi】SNS のチップは区分とは別の条件として「さらに絞り込む」の中にいつもある（閉じていれば見えない）
+    assertEqual(Boolean(main.querySelector("#seichi-more-filters #seichi-sns-platform-chips")), true, "SNS の種類のチップは「さらに絞り込む」の中");
+    assertEqual(main.querySelector("#seichi-more-filters")?.open, false, "初めは「さらに絞り込む」は閉じている（区分が「すべて」の画面を複雑にしない）");
     main.querySelector('#seichi-section-chips [data-section="sns"]')?.click();
     await waitFor(() => main.querySelector("#seichi-sns-platform-chips"));
     const chips = [...main.querySelectorAll("#seichi-sns-platform-chips [data-sns-platform]")];
@@ -174,8 +178,8 @@ async function runScreenTests() {
     await waitFor(() => main.querySelector('#seichi-section-chips [data-section="live"][aria-pressed="true"]'));
     assertEqual(Boolean(main.querySelector("#seichi-sns-platform-chips")), true, "ほかの区分を足しても SNS の種類のチップは残る");
     main.querySelector('#seichi-section-chips [data-section="sns"]')?.click();
-    await waitFor(() => !main.querySelector("#seichi-sns-platform-chips"));
-    assertEqual(main.querySelector("#seichi-sns-platform-chips"), null, "本人SNS・訪問地を外したら SNS の種類のチップは消える");
+    await waitFor(() => main.querySelector('#seichi-section-chips [data-section="sns"][aria-pressed="false"]'));
+    assertEqual(main.querySelector('#seichi-sns-platform-chips [data-sns-platform="instagram"]')?.getAttribute("aria-pressed"), "true", "【v447 seichi】本人SNS・訪問地を外しても SNS の選択は残る（区分とは別の条件）");
 
     // 詳細：Instagram と X のリンク（新しいタブ・noopener）
     openSpot("houston-city"); // 【v441】昭和記念公園の Instagram を外したので、ヒューストン（大場花菜 Instagram）で

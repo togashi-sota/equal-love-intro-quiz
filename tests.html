@@ -253,6 +253,7 @@
     import { runSeichiResearchV443Tests } from "./tests/seichiResearchV443.test.js"; // 【v443】聖地の追加調査（スペシャルプレゼント 8th・9th・13th、公式で確かめたフェス・公開イベントの会場）
     import { runSeichiResearchV444Tests } from "./tests/seichiResearchV444.test.js"; // 【v444】聖地の追加調査（ファンのロケ地ブログの未登録の MV の場所）
     import { runSeichiV445Tests } from "./tests/seichiV445.test.js"; // 【v445】聖地：予約制の場所の訪問の行・Openverse のやり直しの写真
+    import { runSeichiV447Tests } from "./tests/seichiV447.test.js"; // 【v447】聖地：本人SNS・訪問地に公式の活動の会場を混ぜない・SNS の投稿は区分とは別の条件
     import { runSeichiFeaturesV442Tests } from "./tests/seichiFeaturesV442.test.js"; // 【v442 seichi-features】おまかせ（質問AI と共通の選び方）・詳細の作品・メンバー・写真の3行・推しメンを先頭に・ふり返りの年・月ごと・思い出アルバムへの入口
     import { runSeichiSnsV441Tests } from "./tests/seichiSnsV441.test.js"; // 【v441】聖地の掲載基準（私的な外出の近況投稿を外す・利用者の記録を消さない・情報源の種類・ファン調査の推定）
     import { runFiltersV444Tests } from "./tests/filtersV444.test.js"; // 【v444 filters】聖地の種類の複数選択・SNS は投稿へのリンクで絞る・MV・写真集の撮影地・動画の無い作品の帯
@@ -903,6 +904,7 @@
     await runSeichiResearchV443Tests();
     await runSeichiResearchV444Tests();
     await runSeichiV445Tests();
+    await runSeichiV447Tests();
     await runSeichiSnsV440Tests();
     await runFiltersV444Tests();
     await runUiV445Tests();
