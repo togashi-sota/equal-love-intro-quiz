@@ -10,6 +10,8 @@ import { createPhotoStudioStore, createMemoryStudioBackend, openIndexedDbStudioB
 import { renderMemoryHead } from "../js/photoMemoryPage.js";
 import { planZipBackup, buildZipPart, inspectZipBackups, restoreZipBackups } from "../js/photoStudioZipBackup.js";
 import { buildStudioBackupBlob, restoreStudioBackup } from "../js/photoStudioBackup.js";
+import { renderPhotoHome, homeSections, readHomeGroup, memoryTitle, HOME_GROUP_KEY, HOME_GRID_MAX } from "../js/photoStudioHome.js";
+import { LIVE_SUGGEST_KEY } from "../js/photoMemories.js";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // 選ぶ画面の一覧が並ぶまで待つ（アプリのデータを読むので、端末によって時間が違う）
@@ -253,7 +255,63 @@ async function runMemoryStoreTests() {
   assertEqual([(await store.getWork(a)).eventName, (await store.getWork(b)).eventName, (await store.listPhotos()).length], ["夏祭り 1部", "", 2], "2部だけ外す：1部はそのまま・写真は増えない");
 }
 
+// ---- 写真が主役のホーム：最近の思い出は1行・候補は細い帯・まとめ方（日・月・年・公演・追加した順） ----
+async function runHomeTests() {
+  console.log("--- v447 photo3：写真が主役のホーム ---");
+  let seq = 0;
+  const thumb = jpeg(1);
+  const work = (fields = {}) => ({ workId: `h${(seq += 1)}`, kind: "plain", createdAt: 1_800_000_000_000 + seq, takenAt: "", date: "", thumb, ...fields });
+  const works = [
+    ...Array.from({ length: 3 }, () => work({ takenAt: "2025-08-05T19:00" })),
+    ...Array.from({ length: 4 }, () => work({ takenAt: "2026-10-15T19:00", eventName: "公演A", liveId: "live-a" })),
+    ...Array.from({ length: 2 }, () => work({ takenAt: "2026-11-03T12:00" })),
+    work({ kind: "video", date: "", createdAt: 1_800_000_000_100 }),
+  ];
+  const groups = memoryGroups(works);
+  const titles = (mode) => homeSections(mode, groups, works).map((section) => [section.title, section.works.length, Boolean(section.open)]);
+  assertEqual(titles("month").map((row) => row[0]).at(-1), "2025年8月", "月ごと：見出しは「2025年8月」の形（新しい月から）");
+  assertEqual(titles("year").map((row) => [row[0], row[1]]).at(-1), ["2025年", 3], "年ごと：年の見出しと件数");
+  assertEqual(titles("live")[0], [`公演A・${memoryTitle({ day: "2026-10-15" })}`, 4, true], "公演ごと：公演の付いた日を先に（押すとその思い出）");
+  assertEqual(titles("live").at(-1)[0], "公演が付いていない写真・動画", "公演ごと：付いていない写真は最後にまとめて");
+  assertEqual([titles("recent").length, homeSections("recent", groups, works)[0].works[0].workId], [1, works.at(-1).workId], "追加した順：新しく入れたものから");
+  assertEqual(titles("day").every((row) => row[2]), true, "日ごと：見出しを押すとその日の思い出");
+  assertEqual(readHomeGroup({ getItem: () => "へんな値" }), "day", "覚えた値が壊れていても日ごと");
+
+  const pushed = [];
+  const api = {
+    videoEnabled: true, storyEnabled: false, nav: {}, isCurrent: () => true, push: (mode, args) => pushed.push([mode, args]), aboutStudio: () => null,
+    loadAllWorks: async () => works, listAlbums: async () => [], hasSeichiPhotos: async () => false, objectUrl: () => "data:image/gif;base64,R0lGODlhAQABAAAAACw=",
+    openViewer: () => {}, openPlayer: () => {}, startFromFiles: () => {}, updateWorks: async (ids) => ids.length, loadCalendar: async () => null,
+    pickInput: (label, { id }) => { const box = document.createElement("label"); const inner = document.createElement("input"); inner.id = id; box.append(inner, label); return box; },
+  };
+  const savedGroup = localStorage.getItem(HOME_GROUP_KEY);
+  const savedSuggest = localStorage.getItem(LIVE_SUGGEST_KEY);
+  try {
+    localStorage.removeItem(HOME_GROUP_KEY);
+    const box = document.createElement("div");
+    document.body.append(box);
+    renderPhotoHome(box, api);
+    for (let i = 0; i < 150 && !box.querySelector("#ps-home-group"); i += 1) await wait(20);
+    assertEqual([box.querySelector("#ps-home-hero-card")?.classList.contains("ps-home-hero--compact"), Boolean(box.querySelector(".ps-home-gridhead #ps-home-group")), box.querySelector("#ps-home-group")?.value, box.textContent.includes("null")], [true, true, "day", false], "最近の思い出は1行・まとめ方は最初の見出しの右（1行増やさない）");
+    assertEqual(Boolean(box.querySelector('#ps-home-kinds:not([hidden]) [data-kind="video"]')), true, "写真と動画の両方があるときは、写真／動画の切り替え");
+    const select = box.querySelector("#ps-home-group");
+    select.value = "live";
+    select.dispatchEvent(new Event("change"));
+    assertEqual([box.querySelector(".ps-home-day span")?.textContent, localStorage.getItem(HOME_GROUP_KEY)], [`公演A・${memoryTitle({ day: "2026-10-15" })}`, "live"], "公演ごとに切り替え・この端末に覚える");
+    box.querySelector("button.ps-home-day--open").click();
+    assertEqual(pushed.at(-1)?.[0], "album", "見出しを押すと、その公演の思い出へ");
+    assertEqual(box.querySelectorAll("#ps-hub-strip .ps-hub-thumb").length <= HOME_GRID_MAX, true, "並べるのは今までどおり60件まで");
+    box.remove();
+  } finally {
+    if (savedGroup === null) localStorage.removeItem(HOME_GROUP_KEY);
+    else localStorage.setItem(HOME_GROUP_KEY, savedGroup);
+    if (savedSuggest === null) localStorage.removeItem(LIVE_SUGGEST_KEY);
+    else localStorage.setItem(LIVE_SUGGEST_KEY, savedSuggest);
+  }
+}
+
 export async function runPhoto3V447Tests() {
+  await runHomeTests();
   runRuleTests();
   await runPickerTests();
   await runDataSafetyTests();

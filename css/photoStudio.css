@@ -5086,3 +5086,182 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
   margin: 2px 0;
   font-size: 0.74rem;
 }
+
+/* ==== 【v447 photo3】写真が主役のホーム：最近の思い出を1行に・公演の候補を細い帯に・一覧のまとめ方 ==== */
+.ps-home-hero--compact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 6px;
+  border-radius: 14px;
+  background: #fff4f9;
+  border: 1px solid #f6cfe1;
+}
+.ps-home-hero--compact .ps-home-hero-open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  aspect-ratio: auto;
+  max-height: none;
+  min-height: 52px;
+  background: transparent;
+  border-radius: 10px;
+}
+.ps-home-hero--compact .ps-home-hero-open img {
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+}
+.ps-home-hero--compact .ps-home-hero-text {
+  position: static;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-text);
+}
+.ps-home-hero--compact .ps-home-hero-text small {
+  color: #c2326f;
+  font-size: 0.7rem;
+}
+.ps-home-hero--compact .ps-home-hero-text b,
+.ps-home-hero--compact .ps-home-hero-text span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ps-home-hero--compact .ps-home-hero-text b {
+  font-size: 0.95rem;
+}
+.ps-home-hero--compact .ps-home-hero-text span {
+  font-size: 0.74rem;
+  color: var(--color-text-muted, #7a6170);
+}
+.ps-home-hero--compact .ps-home-hero-play {
+  position: static;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 12px;
+  background: #fff;
+  border: 1px solid #f3b9d3;
+}
+/* 公演の候補（ホーム）：細い帯。1行目に「10/15（木）の50件は「公演名」の日です」（切れたら…、SE は2行）、2行目にボタン。押す場所は 34px 以上 */
+#ps-live-suggest.is-thin {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 5px 8px 4px 10px;
+}
+#ps-live-suggest.is-thin .ps-live-suggest-title {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+#ps-live-suggest.is-thin .ps-live-suggest-lead,
+#ps-live-suggest.is-thin .ps-live-suggest-name {
+  display: inline;
+  font-size: inherit;
+  white-space: nowrap;
+}
+#ps-live-suggest.is-thin .ps-live-suggest-buttons {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+}
+#ps-live-suggest.is-thin .ps-button {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 0.78rem;
+}
+#ps-live-suggest.is-thin .ps-live-suggest-no {
+  min-height: 34px;
+  padding: 0 8px;
+  font-size: 0.76rem;
+}
+@media (max-width: 340px) {
+  #ps-live-suggest.is-thin .ps-live-suggest-title {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    font-size: 0.76rem;
+  }
+  #ps-live-suggest.is-thin .ps-live-suggest-lead,
+  #ps-live-suggest.is-thin .ps-live-suggest-name {
+    white-space: normal;
+  }
+}
+/* 写真と動画の切り替え＋まとめ方を1行に（まとめ方は右端の小さな選ぶ欄） */
+.ps-home-viewrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ps-home-viewrow[hidden] {
+  display: none;
+}
+.ps-home-gridhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 2px;
+}
+.ps-home-gridhead > .ps-home-day {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+.ps-home-groupsel {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 34px;
+  max-width: 8.5em;
+  padding: 0 26px 0 10px;
+  font-size: 0.78rem;
+}
+/* 一覧の見出し：件数を右に小さく。日ごと・公演ごとは押すとその思い出（ボタン） */
+.ps-home-day {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ps-home-day span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ps-home-day small {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-text-muted, #7a6170);
+}
+button.ps-home-day--open {
+  width: 100%;
+  min-height: 32px;
+  padding: 0 2px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+button.ps-home-day--open small {
+  color: #c2326f;
+}
