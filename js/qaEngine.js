@@ -5118,7 +5118,21 @@ export function answerQuestion(text, options = {}) {
   {
     const prevAnswered = (snapshot?.dialog?.turns?.[0]?.status ?? null) === "answer";
     const prevSetIds = prevTurn.resultSet?.type === "member" ? prevTurn.resultSet.items.map((item) => item.id) : [];
-    const prevMemberIds = prevSetIds.length >= 2 ? prevSetIds : prevAnswered && (snapshot?.lastAnswerMemberIds ?? []).length >= 2 ? snapshot.lastAnswerMemberIds : [];
+    let prevMemberIds = prevSetIds.length >= 2 ? prevSetIds : prevAnswered && (snapshot?.lastAnswerMemberIds ?? []).length >= 2 ? snapshot.lastAnswerMemberIds : [];
+    // 前の答えが一覧の形を残さなかった（文に名前を並べた）ときは、文に出た人
+    if (!prevMemberIds.length && prevAnswered && snapshot?.v446LastText) {
+      const fromText = listFromAnswerText(snapshot.v446LastText);
+      if (fromText?.type === "member") prevMemberIds = fromText.items.map((item) => item.id);
+    }
+    // 「その3人」「さっきの5人」：人数が合う一覧を、新しい答えから順に探す
+    const counted = /(その|この|さっきの|前の)\s*(\d+|[二三四五六七八九十])\s*人/.exec(String(text ?? "").normalize("NFKC"));
+    if (counted) {
+      const want = { 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 }[counted[2]] ?? Number(counted[2]);
+      if (prevMemberIds.length !== want) {
+        const hit = [...(snapshot?.v446Sets ?? [])].reverse().find((entry) => entry.set?.type === "member" && entry.set.items.length === want);
+        prevMemberIds = hit ? hit.set.items.map((item) => item.id) : [];
+      }
+    }
     const metric = answerWithMemberMetric(text, base, { today: options.today ?? getTodayInJapan(), previous: snapshot?.v447MetricFrame ?? null, prevMemberIds });
     if (metric && !baseFailed && sameMembersAnswered(base, metric)) {
       // 今までの答えが同じ人を答えていた：会話の流れ（前の話題・作品など）は今までの答えのまま進め、最後に文と答えの形だけを新しくする
@@ -5278,9 +5292,12 @@ export function answerQuestion(text, options = {}) {
 
 // 【v447 struct】数値の項目の共通の処理を使うか：今までの答えが外れた、または同じ種類の質問を今までの個別の答え方で答えたときだけ
 //  （曲・ライブ・ほかの条件が残る質問は、readMemberMetricFrame が null を返すので、ここには来ない）
-const MEMBER_METRIC_REPLACEABLE = new Set(["heightRank", "ageRank", "memberRank", "memberOrder", "memberOrderSubset", "memberFilter", "memberStats", "arith:avg", "listCompare", "memberChoice", "compareTwo", "memberAge", "memberHeight", "memberBirthday", "resultFilter", "resultPick", "resultCount", "droppedCondition", "memberUnknownAttribute", "unresolvedReference", "birthdayList", "birthMonth", "unknown", "aggregate", "memberReference", "memberProfile", "ageRange", "heightGap"]);
+const MEMBER_METRIC_REPLACEABLE = new Set(["heightRank", "ageRank", "memberRank", "memberOrder", "memberOrderSubset", "memberFilter", "memberStats", "arith:avg", "listCompare", "memberChoice", "compareTwo", "memberAge", "memberHeight", "memberBirthday", "resultFilter", "resultPick", "resultCount", "droppedCondition", "memberUnknownAttribute", "unresolvedReference", "birthdayList", "birthMonth", "unknown", "aggregate", "memberReference", "memberProfile", "ageRange", "heightGap", "memberTextSearch", "memberRecordSearch", "recordSearch", "memberGroups"]);
+const METRIC_HINT = /身長|背|せたけ|お姉さん|バースデー|月日|ちび|cm|センチ|年齢|歳|才|年上|年下|年長|年少|最年|若い|わかい|誕生日|生年月日|生まれ|加入|出席番号|高い|低い|大き|小さ|ちっちゃ|ちっこ|でかい|小柄|のっぽ|\d0代/i;
 function answerWithMemberMetric(text, base, { today, previous, prevMemberIds }) {
   if (base.status === QA_STATUS.REFUSE) return null;
+  // 速さのため：数値の項目・大きさ・年齢の言葉が無く、前の数値の質問の続きでもなければ読まない
+  if (!previous && !METRIC_HINT.test(String(text ?? "").normalize("NFKC"))) return null;
   const parsed = parseQuestion(text);
   const structure = readQuestionStructure(text, { parsed, previous, hasPrevMembers: prevMemberIds.length >= 2 });
   const frame = structure.memberMetric;

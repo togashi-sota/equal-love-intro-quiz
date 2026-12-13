@@ -105,11 +105,11 @@ const METRIC_WORDS = [
   ["height", /身長|背|せたけ|センチ|cm|ｃｍ|高身長|低身長|のっぽ|小柄|ちび/i],
 ];
 // 向き（hi＝大きい値・年上・早い側が先、lo＝その逆）
-const HI_WORDS = /高い|高く|たかい|大きい|大きく|でかい|高身長|のっぽ|年上|年長|最年長|年齢(が|の)(高|上)|年が上|上から|お姉さん|早い|早く|はやい|古い|多い順|大きい順|降順|1月から|一月から/;
-const LO_WORDS = /低い|低く|ひくい|小さい|小さく|ちっちゃ|小柄|低身長|ちび|年下|年少|最年少|若い|わかい|年齢(が|の)(低|下)|年が下|下から|遅い|遅く|おそい|新しい|少ない順|小さい順|昇順|12月から|十二月から/;
+const HI_WORDS = /高い|高く|たかい|高さ|(身長|背)が上|大きい|大きく|でかい|高身長|のっぽ|年上|年長|最年長|年齢(が|の)(高|上)|年が上|上から|お姉さん|早い|早く|はやい|古い|多い順|大きい順|降順|1月から|一月から/;
+const LO_WORDS = /低い|低く|ひくい|低さ|小さい|小さく|ちっちゃ|小柄|低身長|ちび|年下|年少|最年少|若い|わかい|年齢(が|の)(低|下)|年が下|下から|遅い|遅く|おそい|新しい|少ない順|小さい順|昇順|12月から|十二月から/;
 // 操作
 const ORDER_WORDS = /順番|順位|順に|順で|の順|ランキング|並べ|ならべ|並び|並ん|ソート|[高低若早遅大小上下]い?順|年齢順|身長順|背の順|誕生日順|生年月日順|加入順|番号順|順\s*(は|を|に|で|って|教|[?？]|$)/;
-const TOP_WORDS = /一番|いちばん|1番(?!目)|最も|もっとも|最年長|最年少|トップ|先頭|最高|最大|最小/;
+const TOP_WORDS = /一番|いちばん|1番(?!目)|最も|もっとも|最年長|最年少|トップ|先頭|最高|最大|最小|(?:^|[^0-9])1位|一位/;
 const LAST_WORDS = /最後に(来る|くる|なる)|最後尾|一番後ろ|いちばん後ろ|ビリ|しんがり/;
 // 並べた先頭を聞く（「背の順に並べたら先頭に来るのは誰？」）
 const HEAD_WORDS = /(先頭|一番前|いちばん前|1番前|最初)に?(来る|くる|なる)|先頭(は|って|の人)|一番上(に来る|は)/;
@@ -125,7 +125,9 @@ const ACTIVE_SCOPE = /今の|今いる|いまの|現役|現メンバー|現在�
 // 前の答えの一覧への参照（「今の10人」はここに入れない＝今のメンバー）
 const REF_WORDS = /^さらに|その中|そこから|そっから|に絞って|絞り込んで|そのなか|そのうち|この中|このなか|このうち|その(\d+|[二三四五六七八九十])人|この(\d+|[二三四五六七八九十])人|その(人|子)たち|そのメンバー(の中|のうち|で)|その2人|そのふたり|その二人|さっきの(\d+|[二三四五六七八九十])?人|さっきのメンバー|(^|[^以])上の(人|メンバー)|今の一覧|前の(答え|一覧)/;
 // 差・合計・違い・近い（ここでは答えない。今までの答え方に任せる）
-const OUT_OF_SCOPE = /差|違う|違い|ちがう|離れ|合計|足す|足した|足すと|中央値|近い|次に|つぎに|もうすぐ|今度|来る誕生日|何日後|あと何日|何センチ高|何センチ低|何歳上|何歳下|同じ|同い年|一緒|どっち|どちら|比べ|より(高|低|上|下|若|年)/;
+const OUT_OF_SCOPE = /差|違う|違い|ちがう|離れ|合計|足す|足した|足すと|中央値|近い|次に|つぎに|もうすぐ|来る誕生日|何日後|あと何日|何センチ高|何センチ低|何歳上|何歳下|同じ|同い年|一緒|より|以外|除いて|除く|じゃない/;
+// 2つから選ぶ言い方（名前を2人言ったときは今までの比べの答え方。前の答えの人・条件の中からなら「一番」と同じ）
+const CHOOSE_WORDS = /どっち|どちら|比べ/;
 
 // 読める言葉（ここに無い漢字・カタカナ・英字が残れば、別の種類の質問として null）
 const ALLOWED_WORDS = [
@@ -136,7 +138,7 @@ const ALLOWED_WORDS = [
   // 操作・向き
   "順", "順番", "順位", "並", "一番", "番", "番目", "最", "最高", "最大", "最小", "平均", "人数", "何人", "何名", "何番目", "何位", "位", "上位", "下位", "上", "下", "先頭", "最後", "後", "後ろ", "高", "低", "大", "小", "早", "遅", "先", "古", "新", "多", "少", "昇順", "降順", "以上", "以下", "未満", "超", "超え", "以降", "以前", "前", "代", "トップ", "ランキング", "ソート", "教", "知", "見", "出", "来", "答", "表", "一覧", "リスト", "逆", "逆順", "中", "内", "含", "込", "入", "合", "一緒", "外", "除", "抜", "数", "何", "計算", "単位",
   // 会話のつなぎ
-  "話", "変", "別", "関係", "全然", "次", "本当", "結局", "私", "僕", "俺", "質問", "聞", "確認", "大体", "大事", "順序", "番号順",
+  "話", "変", "別", "関係", "全然", "今度", "ポジション", "血液型", "型", "出身", "座", "条件", "都", "府", "県", "次", "本当", "結局", "私", "僕", "俺", "質問", "聞", "確認", "大体", "大事", "順序", "番号順",
 ];
 const ALLOWED = new Set(ALLOWED_WORDS);
 
@@ -158,6 +160,9 @@ function residueOk(text) {
 }
 
 // 数値の条件（以上・以下・未満・より大きい…）。{ metric, op: ">="|"<="|">"|"<"|"==", value, label }
+const OP_WORD = { ">=": "以上", "<=": "以下", "<": "未満", ">": "超" };
+const ZODIAC = "おひつじ|おうし|ふたご|かに|しし|おとめ|てんびん|さそり|いて|やぎ|みずがめ|うお";
+const PREF = "北海道|青森|岩手|宮城|秋田|山形|福島|茨城|栃木|群馬|埼玉|千葉|東京|神奈川|新潟|富山|石川|福井|山梨|長野|岐阜|静岡|愛知|三重|滋賀|京都|大阪|兵庫|奈良|和歌山|鳥取|島根|岡山|広島|山口|徳島|香川|愛媛|高知|福岡|佐賀|長崎|熊本|大分|宮崎|鹿児島|沖縄";
 function readFilters(raw) {
   const filters = [];
   let text = raw;
@@ -171,13 +176,15 @@ function readFilters(raw) {
   const cmp = (word) => (/以上|から(?!.*まで)/.test(word) ? ">=" : /以下|まで/.test(word) ? "<=" : /未満|より(低|小|下|若)|を?下回/.test(word) ? "<" : /超|より(高|大|上)|を?上回|を?超え/.test(word) ? ">" : null);
   // 身長：「160cm以上」「155センチ未満」「158cmより高い」
   take(new RegExp(`(?:身長|背丈|背)?(?:が|は|の)?\\s*${N}\\s*(?:cm|ｃｍ|センチ)(?:メートル)?\\s*(以上|以下|未満|超え?|より(?:高|大き|低|小さ)(?:い|く)?|を(?:超え|上回|下回)(?:る|た)?|ある|ない)`, "gi"), (m) => {
-    const op = /^ある$/.test(m[2]) ? ">=" : /^ない$/.test(m[2]) ? "<" : cmp(m[2]);
-    return op ? { metric: "height", op, value: Number(m[1]), label: `身長${m[1]}cm${m[2]}` } : null;
+    let op = /^ある$/.test(m[2]) ? ">=" : /^ない$/.test(m[2]) ? "<" : cmp(m[2]);
+    // 「160センチを超えてる（160ちょうども入れて）」は以上
+    if (op === ">" && /ちょうど(も|を)?(入れ|含め|いれ)/.test(raw)) op = ">=";
+    return op ? { metric: "height", op, value: Number(m[1]), label: `身長${m[1]}cm${OP_WORD[op]}` } : null;
   });
   // 年齢：「25歳以上29歳以下」「30歳未満」「20代」
   take(new RegExp(`(?:年齢|今の年齢)?(?:が|は)?\\s*${N}\\s*(?:歳|才)\\s*(以上|以下|未満|超え?|より(?:上|下|年上|年下|若い))`, "g"), (m) => {
     const op = /より(上|年上)/.test(m[2]) ? ">" : /より(下|年下|若い)/.test(m[2]) ? "<" : cmp(m[2]);
-    return op ? { metric: "age", op, value: Number(m[1]), label: `${m[1]}歳${m[2]}` } : null;
+    return op ? { metric: "age", op, value: Number(m[1]), label: `${m[1]}歳${OP_WORD[op]}` } : null;
   });
   take(/(\d{1,2})0\s*代(前半|後半)?/g, (m) => {
     const base = Number(m[1]) * 10;
@@ -195,10 +202,20 @@ function readFilters(raw) {
     const month = Number(m[1]);
     return month >= 1 && month <= 12 ? { metric: "birthday", op: "month", value: month, label: `${month}月生まれ` } : null;
   });
+  // プロフィールの条件（数値の項目と組むときだけ使う）：血液型（「AかB」も）・出身の都道府県・星座
+  take(/血液型(?:が|は)?\s*((?:AB|A|B|O)(?:型)?(?:\s*(?:か|と|または|や|、|・)\s*(?:AB|A|B|O)(?:型)?)*)型?|((?:AB|A|B|O)(?:型)?(?:\s*(?:か|と|または|や|、|・)\s*(?:AB|A|B|O)(?:型)?)*)型/g, (m) => {
+    m[1] = m[1] ?? m[2];
+    const types = [...m[1].matchAll(/AB|A|B|O/g)].map((x) => `${x[0]}型`);
+    return types.length ? { metric: "bloodType", op: "in", value: types, label: types.join("か") } : null;
+  });
+  take(new RegExp(`(${PREF})(?:都|府|県)?\\s*(?:の)?\\s*(?:出身|生まれ)`, "g"), (m) => ({ metric: "birthplace", op: "prefix", value: m[1], label: `${m[1]}出身` }));
+  take(new RegExp(`(${ZODIAC})座`, "g"), (m) => ({ metric: "zodiacSign", op: "in", value: [`${m[1]}座`], label: `${m[1]}座` }));
   return { filters, rest: text };
 }
 
 function passFilter(member, filter, today) {
+  if (filter.metric === "bloodType" || filter.metric === "zodiacSign") return member[filter.metric] ? filter.value.includes(member[filter.metric]) : null;
+  if (filter.metric === "birthplace") return member.birthplace ? member.birthplace.startsWith(filter.value) : null;
   if (filter.op === "month") return isValidIsoDate(member.birthday ?? "") && Number(member.birthday.slice(5, 7)) === filter.value;
   if (/y$/.test(filter.op) || filter.op === "year") {
     if (!isValidIsoDate(member.birthday ?? "")) return null;
@@ -214,13 +231,13 @@ function passFilter(member, filter, today) {
 // 質問を要素に分ける。
 // options：{ memberIds（質問の中の人）, previous（前のターンのこの部品の読み）, hasPrevMembers（前の答えに人の一覧があるか） }
 // 戻り値：{ metric, op: "order"|"top"|"nth"|"avg"|"count"|"filter"|"position", hi, limit, nth, filters, scope, ref, memberIds, inherited, explicitDirection } または null
-export function readMemberMetricFrame(rawText, { memberIds = [], previous = null, hasPrevMembers = false } = {}) {
+export function readMemberMetricFrame(rawText, { memberIds = [], memberTerms = [], previous = null, hasPrevMembers = false } = {}) {
   let raw = String(rawText ?? "").normalize("NFKC").trim();
   if (!raw || raw.length > 80) return null;
   // 頭の話題の切り替え・つなぎの言葉（「話を変えて」「じゃあ」）は、要素にしない
   raw = raw.replace(/^(?:(?:まったく|全然|全く)?別の(?:話|質問)(?:で|だけど|なんだけど)?|話(?:を|は)?変え(?:て|るけど)|話(?:は)?変わる(?:けど|んだけど)|全然関係ないんだけど|ところで|ちなみに|じゃあ|では|なら|あと|それと|あ|ねえ|えっと)[、,\s]*/u, "");
-  // 人の名前が2人以上：比べ（今までの答え方に任せ、答えの形だけを足す）
-  if (memberIds.length >= 2) return null;
+  // 人の名前が2人以上で「どっち」「比べ」：今までの比べの答え方に任せる（答えの形だけを足す）
+  if (memberIds.length >= 2 && CHOOSE_WORDS.test(raw)) return null;
   // ≠ME・≒JOY などほかのグループ
   if (/≠|≒|ノイミー|ニアジョイ|ME\b|JOY/i.test(raw)) return null;
   const { filters, rest: afterFilters } = readFilters(raw);
@@ -230,6 +247,12 @@ export function readMemberMetricFrame(rawText, { memberIds = [], previous = null
   for (const id of memberIds) {
     const member = MEMBER_BY_ID.get(id);
     if (member) residue = residue.split(member.name).join(" ");
+  }
+  // 名字だけ・愛称（「齋藤・髙松・山本の3人」「ひとみん」）：質問から読んだ人の言葉も外す（字の違い 齋・齊・斎、髙・高 はそろえて）
+  const fold = (text) => String(text).replace(/[齋齊]/g, "斎").replace(/髙/g, "高");
+  if (memberTerms.length) {
+    residue = fold(residue);
+    for (const term of [...memberTerms].map(fold).sort((a, b) => b.length - a.length)) if (term) residue = residue.split(term).join(" ");
   }
   if (memberIds.length) residue = residue.replace(/[一-鿿ぁ-んァ-ヶー]{1,6}(ちゃん|さん|くん|たん)/g, " ");
   if (!residueOk(residue)) return null;
@@ -249,17 +272,28 @@ export function readMemberMetricFrame(rawText, { memberIds = [], previous = null
   const limitMatch = LIMIT_WORDS.exec(raw);
   const hi = HI_WORDS.test(afterFilters);
   const lo = LO_WORDS.test(afterFilters);
-  if (hi && lo && !/年上|年下|若い|わかい/.test(afterFilters)) return null;
+  // 両端（「一番背が高い人と一番低い人は？」「最年少と最年長」）
+  const topCount = (raw.match(/一番|いちばん|最年長|最年少|最も|もっとも/g) ?? []).length;
+  const extremes = topCount >= 2 && ((hi && lo) || (/最年長|年上|年長/.test(afterFilters) && /最年少|年下|若い/.test(afterFilters)));
+  if (hi && lo && !extremes && !/年上|年下|若い|わかい/.test(afterFilters)) return null;
   const scope = GRAD_ONLY.test(raw) && !ALL_SCOPE.test(raw) ? "graduated" : ALL_SCOPE.test(raw) ? "all" : ACTIVE_SCOPE.test(raw) ? "active" : null;
   let ref = REF_WORDS.test(raw) && !/^今の\d+人/.test(raw);
   // 「並べて」だけ（だれを並べるか言わない）で、前の答えに人の一覧があるときは、その一覧を並べる（「発売順に並べて」と同じ決まり）
   const namesSubject = /メンバー|全員|みんな|今の|今いる|現役|現メンバー|卒業|元メンバー|歴代|イコラブ|いこらぶ|LOVE|グループ|\d+人/.test(raw);
   const bareOrder = !ref && !namesSubject && hasPrevMembers && ORDER_WORDS.test(raw) && !TOP_WORDS.test(raw) && !HEAD_WORDS.test(raw) && !LAST_WORDS.test(raw) && !AVG_WORDS.test(raw) && !NTH_WORDS.test(raw) && !POSITION_WORDS.test(raw);
   if (bareOrder) ref = true;
+  // 「どっち」「比べ」：前の答えの人の中から選ぶ（名前を言わないとき）。前の答えも条件も無ければ扱わない
+  const choose = CHOOSE_WORDS.test(raw);
+  if (choose && !memberIds.length) {
+    if (hasPrevMembers) ref = true;
+    else if (!filters.length) return null;
+  }
   // 1人の名前があるときは、その人の順位（「野口衣織は何番目に背が高い？」）だけ
   if (memberIds.length === 1 && !hasPosition) return null;
   let op = null;
   if (memberIds.length === 1) op = "position";
+  else if (extremes) op = "extremes";
+  else if (choose && !hasOrder) op = "top";
   else if (hasAvg) op = "avg";
   else if (nthMatch && !hasPosition) op = "nth";
   else if (hasTop && !limitMatch && (hasHead || lastAsked || !/順に|順番に|順で|並べ/.test(raw))) op = "top";
@@ -278,7 +312,10 @@ export function readMemberMetricFrame(rawText, { memberIds = [], previous = null
       inherited = true;
     }
   }
-  if (!metric && filters.length) metric = filters[0].metric === "birthdate" ? "age" : filters[0].metric;
+  // 条件が2つ以上の種類で「か」「または」（どちらかに当てはまる）は扱わない（ここの条件は全部「かつ」）
+  if (new Set(filters.map((filter) => filter.metric)).size >= 2 && /(以上|以下|未満|超|型|出身|座|生まれ)か[、,\s]|または|どちらか|いずれか/.test(raw)) return null;
+  const numericFilter = filters.find((filter) => METRICS[filter.metric] || filter.metric === "birthdate");
+  if (!metric && numericFilter) metric = numericFilter.metric === "birthdate" ? "age" : numericFilter.metric;
   // 項目の言葉が無く、大きさの言葉だけ（「ちっちゃい順」「誰が一番大きい？」）は身長
   if (!metric && /高い|低い|大きい|小さい|ちっちゃ|ちっこ|でかい|小柄|のっぽ/.test(afterFilters)) metric = "height";
   if (!metric || !op) return null;
@@ -298,7 +335,9 @@ export function readMemberMetricFrame(rawText, { memberIds = [], previous = null
     scope: scope ?? (inherited ? previous.scope : null),
     ref: ref ? (hasPrevMembers ? "prev" : "missing") : inherited ? previous.ref : null,
     refIds: inherited && !ref ? previous.refIds ?? null : null,
-    memberIds: memberIds.slice(0, 1),
+    memberIds: memberIds.length === 1 ? memberIds.slice() : [],
+    // 名前を2人以上言った（「齋藤・髙松・山本の3人だと最年少は？」）：その人たちの中で
+    namedIds: memberIds.length >= 2 ? memberIds.slice() : null,
     inherited,
   };
   return finishFrame(frame, raw);
@@ -306,7 +345,7 @@ export function readMemberMetricFrame(rawText, { memberIds = [], previous = null
 function finishFrame(frame, raw) {
   if (frame.ref === "missing") return null;
   // 一番・N番目の年上・年下は、生年月日で選ぶ（同じ年齢の人でも1人に決まる）
-  if ((frame.op === "top" || frame.op === "nth") && frame.metric === "age") frame.metric = "birthdate";
+  if ((frame.op === "top" || frame.op === "nth" || frame.op === "extremes") && frame.metric === "age") frame.metric = "birthdate";
   // 「年上の順」「若い順」「年上から」は、年上・年下の関係（生年月日）で並べる。「年齢順」「年齢の高い順」は年齢の数（同じ年齢は同じ順位）
   if (frame.op === "order" && frame.metric === "age" && /年上|年下|若い|わかい|年長|年少|お姉さん/.test(String(raw ?? ""))) frame.metric = "birthdate";
   if ((frame.op === "avg" || frame.op === "filter" || frame.op === "count") && frame.metric === "birthdate" && frame.askedMetric === "age") frame.metric = "age";
@@ -320,6 +359,10 @@ const memberLink = (member) => ({ label: `${member.name}の個人ページ`, tar
 
 // 対象のメンバー（前の答えの一覧／今のメンバー／卒業を含む／卒業メンバーだけ）。short：文の中の呼び方
 function universeOf(frame, prevMemberIds) {
+  if (frame.namedIds?.length >= 2) {
+    const members = frame.namedIds.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean);
+    return { members, short: `${members.map(nameOf).join("・")}の${members.length}人`, scopeLabel: `名前を挙げた${members.length}人`, ref: true };
+  }
   if (frame.ref === "prev") {
     const members = prevMemberIds.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean);
     return { members, short: `前の答えの${members.length}人`, scopeLabel: `前の答えの${members.length}人`, ref: true };
@@ -469,6 +512,32 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
       details: [`参考：${orderLabel}は ${rankedSentence(frame.metric, ranked, today)}`, ...notes],
       links: [memberLink(target)],
       display: { type: "ranking", title: `${subjectOf(ranked.length)}・${orderLabel}`, columns: columnsOf(frame.metric), rows: [...ranked.map((entry) => rowOf(frame.metric, entry, today, entry.member.id === target.id ? { highlight: true } : {})), ...missingRows(allMissing)], note: noteOf(notes) },
+    });
+  }
+
+  // ---- 両端（一番と、その反対の一番） ----
+  if (frame.op === "extremes") {
+    const topRank = ranked.filter((row) => row.rank === 1);
+    const lastRank = ranked.filter((row) => row.rank === ranked.at(-1).rank);
+    if (!topRank.length || topRank.includes(lastRank[0])) return null;
+    const where = universe.ref ? `${universe.short}のうち、` : `${universe.short}${filterText ? `のうち${filterText}の人` : ""}で`;
+    const names = (rows) => `${rows.map((row) => row.member.name).join("と")}（${showRow(frame.metric, rows[0], today)}）`;
+    const nano = (head) => `${head}${/い$/.test(head) ? "" : "な"}のは`;
+    const text = `${where}${nano(metric.hi.top)}${names(frame.hi ? topRank : lastRank)}、${nano(metric.lo.top)}${names(frame.hi ? lastRank : topRank)}です。`;
+    const picked = [...(frame.hi ? topRank : lastRank), ...(frame.hi ? lastRank : topRank)];
+    return baseAnswer("memberMetricExtremes", text, {
+      ...common,
+      sources: sourcesOf(pickedFor(picked), universe.members),
+      answerMemberIds: picked.map((row) => row.member.id),
+      details: [`参考：${orderLabel}は ${rankedSentence(frame.metric, ranked, today)}`, ...notes],
+      links: picked.map((row) => memberLink(row.member)),
+      display: {
+        type: "table", title: `${universe.short}の両端（${metric.label}）`,
+        columns: columnsOf(frame.metric),
+        rows: picked.map((row) => ({ ...rowOf(frame.metric, { ...row, tie: false }, today), note: topRank.includes(row) === frame.hi ? metric.hi.top : metric.lo.top })),
+        note: noteOf(notes),
+        breakdown: { type: "ranking", title: `${subjectOf(ranked.length)}・${orderLabel}`, columns: columnsOf(frame.metric), rows: [...ranked.map((row) => rowOf(frame.metric, row, today, picked.includes(row) ? { highlight: true } : {})), ...missingRows(allMissing)] },
+      },
     });
   }
 

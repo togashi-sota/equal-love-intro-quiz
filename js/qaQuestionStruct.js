@@ -38,7 +38,8 @@ const ORDER = /順|並べ|ランキング|順位|一番|いちばん|最も|最�
 export function readQuestionStructure(rawText, { parsed = null, previous = null, hasPrevMembers = false } = {}) {
   const raw = String(rawText ?? "").normalize("NFKC");
   const people = parsed?.memberIds ?? [];
-  const memberMetric = readMemberMetricFrame(raw, { memberIds: people, previous, hasPrevMembers });
+  const memberTerms = (parsed?.entities ?? []).filter((entity) => entity.kind === "member").map((entity) => entity.term).filter(Boolean);
+  const memberMetric = readMemberMetricFrame(raw, { memberIds: people, memberTerms, previous, hasPrevMembers });
   const target = memberMetric ? "member" : TARGETS.find(([, re]) => re.test(raw))?.[0] ?? (people.length ? "member" : null);
   const attribute = memberMetric ? memberMetric.metric : ATTRIBUTES.find(([, re]) => re.test(raw))?.[0] ?? null;
   const conditions = memberMetric ? memberMetric.filters.map((filter) => filter.label) : [];
