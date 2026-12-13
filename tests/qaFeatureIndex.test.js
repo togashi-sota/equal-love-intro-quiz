@@ -56,7 +56,7 @@ export async function runQaFeatureIndexTests() {
   assertEqual([lab.intent, /試験中/.test(lab.text)], ["appGuideUnavailable", true], "機能の索引：試験中の機能は使えると言わない");
   const where = answerFeatureFact(matchFeatureFact("称号の対戦の結果はどこで見られる？"), "称号の対戦の結果はどこで見られる？");
   // 全部ひらがなの質問（音声入力など）：言葉の表で直す。漢字の多い質問は変えない
-  assertEqual(normalizeKanaQuestion("いこらぶのいちばんあたらしいきょくってなに"), "＝LOVEの一番新しい曲ってなに", "ひらがなの言葉：ふだんの書き方に直す");
+  assertEqual(normalizeKanaQuestion("いこらぶのいちばんあたらしいきょくってなに"), "＝LOVEの一番新しい曲って何", "ひらがなの言葉：ふだんの書き方に直す");
   assertEqual(normalizeKanaQuestion("野口衣織のセンター曲は？"), "野口衣織のセンター曲は？", "ひらがなの言葉：ひらがなが少ない質問は変えない");
   const kana = answerQuestion("いこらぶのいちばんあたらしいきょくってなに", { today: "2026-12-14", conversation: createQaConversation() });
   assertEqual(kana.status, "answer", "ひらがなの言葉：全部ひらがなの質問に答える");
