@@ -136,12 +136,21 @@ export async function runQaV447StructTests() {
     assertEqual([blood.intent, (blood.display?.rows ?? []).every((row) => row.values?.value >= 160)], ["memberMetricFilter", true], "v447：血液型の条件に「B型も」を足しても、身長の条件は残る");
     const noMatch = talk(["160cm以上のメンバーは？", "5人の中で一番年上は？"])[1];
     assertEqual(noMatch.intent === "memberMetricTop" && textOf(noMatch).startsWith("今のメンバー"), false, "v447：「5人の中で」に人数の合う前の一覧が無いときは、全体の答えにすり替えない");
+    // 差：両端の差・前の答えの2人の差（年齢は今日から）
+    const ends = one("一番背が高い人と一番低い人の差は？");
+    assertEqual([ends.intent, ends.display?.type, textOf(ends).includes("13.5cm")], ["memberMetricDiff", "table", true], "v447：両端の身長の差（髙松瞳163cmと山本杏奈149.5cm）");
+    const ageEnds = one("今のメンバーで、いちばん年上と年下って何歳離れてるの？");
+    assertEqual([ageEnds.intent, textOf(ageEnds).includes("8歳離れて")], ["memberMetricDiff", true], "v447：一番年上と一番年下の年齢の差（今日の年齢）");
+    const pairGap = talk(["大場花菜と野口衣織の身長は？", "2人の身長は何センチ違う？"])[1];
+    assertEqual([pairGap.intent, textOf(pairGap).includes("1cm")], ["memberMetricDiff", true], "v447：前の答えの2人の身長の差");
+    const order2 = talk(["プロ野球の始球式で投げたことあるメンバーって誰がいたっけ", "生まれた順（お姉さんから）にしてみて"])[1];
+    assertEqual([order2.intent, order2.display?.rows?.length], ["memberMetricOrder", 2], "v447：「生まれた順（お姉さんから）」は前の答えの人を年上から");
     const wrongRef = talk(["9周年のDAY1のセトリ", "その中で一番背が高いのは？"])[1];
     assertEqual(wrongRef.intent === "memberMetricTop", false, "v447：前の答えが曲の一覧のときは、メンバーの一番として答えない");
   }
   // 5) 使わない質問
   {
-    for (const question of ["≠MEのメンバーで一番背が高いのは誰？", "AOKIのキャンペーンキャラの5人で一番年下は誰？", "一番背が高い人と一番低い人の差は？", "野口衣織と佐々木舞香はどっちが背が高い？", "一番新しいシングルは？", "2024年のライブで一番多く歌った曲は？", "誕生日が近い順に教えて"]) {
+    for (const question of ["≠MEのメンバーで一番背が高いのは誰？", "AOKIのキャンペーンキャラの5人で一番年下は誰？", "野口衣織と佐々木舞香はどっちが背が高い？", "一番新しいシングルは？", "2024年のライブで一番多く歌った曲は？", "誕生日が近い順に教えて"]) {
       assertEqual(readMemberMetricFrame(question, { memberIds: [] }), null, `v447：「${question}」は数値の項目の共通の処理で答えない`);
     }
     assertEqual(readMemberMetricFrame("その中で一番年上は？", { hasPrevMembers: false }), null, "v447：前の答えに人の一覧が無いときの「その中で」は答えない");

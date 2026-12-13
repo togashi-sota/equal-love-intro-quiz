@@ -108,7 +108,7 @@ const METRIC_WORDS = [
 const HI_WORDS = /高い|高く|たかい|高さ|(身長|背)が上|大きい|大きく|でかい|高身長|のっぽ|年上|年長|最年長|年齢(が|の)(高|上)|年が上|上から|お姉さん|早い|早く|はやい|古い|多い順|大きい順|降順|1月から|一月から/;
 const LO_WORDS = /低い|低く|ひくい|低さ|小さい|小さく|ちっちゃ|小柄|低身長|ちび|年下|年少|最年少|若い|わかい|年齢(が|の)(低|下)|年が下|下から|遅い|遅く|おそい|新しい|少ない順|小さい順|昇順|12月から|十二月から/;
 // 操作
-const ORDER_WORDS = /順番|順位|順に|順で|の順|ランキング|並べ|ならべ|並び|並ん|ソート|[高低若早遅大小上下]い?順|年齢順|身長順|背の順|誕生日順|生年月日順|加入順|番号順|順\s*(は|を|に|で|って|教|[?？]|$)/;
+const ORDER_WORDS = /順番|順位|順に|順で|の順|ランキング|並べ|ならべ|並び|並ん|ソート|[高低若早遅大小上下]い?順|年齢順|身長順|背の順|誕生日順|生年月日順|加入順|番号順|順\s*(は|を|に|で|って|教|から|[(（、,?？]|$)|[たい]順/;
 const TOP_WORDS = /一番|いちばん|1番(?!目)|最も|もっとも|最年長|最年少|トップ|先頭|最高|最大|最小|(?:^|[^0-9])1位|一位/;
 const LAST_WORDS = /最後に(来る|くる|なる)|最後尾|一番後ろ|いちばん後ろ|ビリ|しんがり/;
 // 並べた先頭を聞く（「背の順に並べたら先頭に来るのは誰？」）
@@ -126,6 +126,9 @@ const ACTIVE_SCOPE = /今の|今いる|いまの|現役|現メンバー|現在�
 const REF_WORDS = /^さらに|その中|そこから|そっから|に絞って|絞り込んで|そのなか|そのうち|この中|このなか|このうち|その(\d+|[二三四五六七八九十])人|この(\d+|[二三四五六七八九十])人|その(人|子)たち|そのメンバー(の中|のうち|で)|その2人|そのふたり|その二人|さっきの(\d+|[二三四五六七八九十])?人|さっきのメンバー|(^|[^以])上の(人|メンバー)|今の一覧|前の(答え|一覧)/;
 // 差・合計・違い・近い（ここでは答えない。今までの答え方に任せる）
 const OUT_OF_SCOPE = /条件|変えて|変えたら|同じこと|やっぱ|じゃなくて|ではなくて|間違え|訂正|ではない|でない|ない人|ないメンバー|差|違う|違い|ちがう|離れ|合計|足す|足した|足すと|中央値|近い|次に|つぎに|もうすぐ|来る誕生日|何日後|あと何日|何センチ高|何センチ低|何歳上|何歳下|同じ|同い年|一緒|より|以外|除いて|除く|じゃない/;
+// 差を聞く言い方（2人の差・両端の差）と、確かめのときに外す言葉
+const DIFF_WORDS = /(何|なん)\s*(歳|才|センチ|cm|ｃｍ)\s*(差|違|ちが|離|はな|の差|上|下|高|低)|(何|なん)\s*(歳|才)?\s*(離れ|はなれ)|(いくつ|どれくらい|どのくらい|どれだけ|どれぐらい)\s*(離|はな|違|ちが|差)|差(は|って|が|を|[?？]|$)|離れて/;
+const DIFF_STRIP = /何|なん|いくつ|どれくらい|どのくらい|どれだけ|どれぐらい|差|違う|違い|違っ|ちがう|ちがい|離れ|はなれ/g;
 // 2つから選ぶ言い方（名前を2人言ったときは今までの比べの答え方。前の答えの人・条件の中からなら「一番」と同じ）
 const CHOOSE_WORDS = /どっち|どちら|比べ/;
 
@@ -138,7 +141,7 @@ const ALLOWED_WORDS = [
   // 操作・向き
   "順", "順番", "順位", "並", "一番", "番", "番目", "最", "最高", "最大", "最小", "平均", "人数", "何人", "何名", "何番目", "何位", "位", "上位", "下位", "上", "下", "先頭", "最後", "後", "後ろ", "高", "低", "大", "小", "早", "遅", "先", "古", "新", "多", "少", "昇順", "降順", "以上", "以下", "未満", "超", "超え", "以降", "以前", "前", "代", "トップ", "ランキング", "ソート", "教", "知", "見", "出", "来", "答", "表", "一覧", "リスト", "逆", "逆順", "中", "内", "含", "込", "入", "合", "一緒", "外", "除", "抜", "数", "何", "計算", "単位",
   // 会話のつなぎ
-  "話", "変", "別", "関係", "全然", "今度", "ポジション", "次", "本当", "結局", "私", "僕", "俺", "質問", "聞", "確認", "大体", "大事", "順序", "番号順",
+  "姉", "妹", "話", "変", "別", "関係", "全然", "今度", "ポジション", "次", "本当", "結局", "私", "僕", "俺", "質問", "聞", "確認", "大体", "大事", "順序", "番号順",
 ];
 const ALLOWED = new Set(ALLOWED_WORDS);
 
@@ -277,9 +280,13 @@ export function readMemberMetricFrame(rawText, { memberIds = [], memberTerms = [
   // 前の条件に「〜も」を足す（「そこに2月生まれも入れたら？」「B型も含めて」）：同じ種類の条件を「どちらか」にまとめる
   const widened = widenPreviousFilter(previous, filters, afterFilters);
   if (widened) return finishFrame(widened, raw);
-  if (OUT_OF_SCOPE.test(afterFilters)) return null;
+  // 差（「何歳離れてる？」「身長は何センチ違う？」）：差の言葉を外してから、ほかの言葉を確かめる
+  const diffAsked = DIFF_WORDS.test(afterFilters);
+  if (diffAsked && CHOOSE_WORDS.test(raw)) return null;
+  const checkText = diffAsked ? afterFilters.replace(DIFF_STRIP, " ") : afterFilters;
+  if (OUT_OF_SCOPE.test(checkText)) return null;
   // 読めない言葉が残る質問は扱わない（例：「AOKIのCMの5人で一番年下」「2024年のライブで〜」）
-  let residue = afterFilters.replace(/[0-9０-９.]+/g, " ");
+  let residue = checkText.replace(/[0-9０-９.]+/g, " ");
   for (const id of memberIds) {
     const member = MEMBER_BY_ID.get(id);
     if (member) residue = residue.split(member.name).join(" ");
@@ -311,7 +318,7 @@ export function readMemberMetricFrame(rawText, { memberIds = [], memberTerms = [
   // 両端（「一番背が高い人と一番低い人は？」「最年少と最年長」）
   const topCount = (raw.match(/一番|いちばん|最年長|最年少|最も|もっとも/g) ?? []).length;
   const extremes = topCount >= 2 && ((hi && lo) || (/最年長|年上|年長/.test(afterFilters) && /最年少|年下|若い/.test(afterFilters)));
-  if (hi && lo && !extremes && !/年上|年下|若い|わかい/.test(afterFilters)) return null;
+  if (hi && lo && !extremes && !diffAsked && !/年上|年下|若い|わかい/.test(afterFilters)) return null;
   const scope = GRAD_ONLY.test(raw) && !ALL_SCOPE.test(raw) ? "graduated" : ALL_SCOPE.test(raw) ? "all" : ACTIVE_SCOPE.test(raw) ? "active" : null;
   // 「3人の中で」（その・さっきの を付けない人数）：前の答えの、人数が合う一覧を指す（合う一覧が無ければ答えない）
   let ref = (REF_WORDS.test(raw) || BARE_COUNT_REF.test(raw)) && !/^今の\d+人/.test(raw);
@@ -327,8 +334,16 @@ export function readMemberMetricFrame(rawText, { memberIds = [], memberTerms = [
   }
   // 1人の名前があるときは、その人の順位（「野口衣織は何番目に背が高い？」）だけ
   if (memberIds.length === 1 && !hasPosition) return null;
+  // 差の2人：名前を2人／両端（一番年上と一番年下）／前の答えの2人
+  const diffEnds = diffAsked && memberIds.length < 2 && !ref && ((hi && lo) || (/最年長|年上|年長/.test(afterFilters) && /最年少|年下|若い/.test(afterFilters)));
+  if (diffAsked && memberIds.length < 2 && !diffEnds && !ref) {
+    if (!hasPrevMembers) return null;
+    ref = true;
+  }
+  if (diffAsked && memberIds.length > 2) return null;
   let op = null;
-  if (memberIds.length === 1) op = "position";
+  if (diffAsked) op = "diff";
+  else if (memberIds.length === 1) op = "position";
   else if (extremes) op = "extremes";
   else if (choose && !hasOrder) op = "top";
   else if (hasAvg) op = "avg";
@@ -375,6 +390,7 @@ export function readMemberMetricFrame(rawText, { memberIds = [], memberTerms = [
     memberIds: memberIds.length === 1 ? memberIds.slice() : [],
     // 名前を2人以上言った（「齋藤・髙松・山本の3人だと最年少は？」）：その人たちの中で
     namedIds: memberIds.length >= 2 ? memberIds.slice() : null,
+    diffEnds,
     inherited,
   };
   return finishFrame(frame, raw);
@@ -385,6 +401,7 @@ function finishFrame(frame, raw) {
   if ((frame.op === "top" || frame.op === "nth" || frame.op === "extremes") && frame.metric === "age") frame.metric = "birthdate";
   // 「年上の順」「若い順」「年上から」は、年上・年下の関係（生年月日）で並べる。「年齢順」「年齢の高い順」は年齢の数（同じ年齢は同じ順位）
   if (frame.op === "order" && frame.metric === "age" && /年上|年下|若い|わかい|年長|年少|お姉さん/.test(String(raw ?? ""))) frame.metric = "birthdate";
+  if (frame.op === "diff" && frame.metric === "birthdate") frame.metric = "age";
   if ((frame.op === "avg" || frame.op === "filter" || frame.op === "count") && frame.metric === "birthdate" && frame.askedMetric === "age") frame.metric = "age";
   frame.raw = raw;
   return frame;
@@ -513,6 +530,44 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
       return baseAnswer("memberMetricFilter", `${universe.short}${universe.ref ? "のうち" : "で"}${filterText}に当てはまる人はいません（0人）。`, { ...common, details: notes, display: { type: "single", title: `${filterText}のメンバー`, rows: [{ name: "0人" }], note: noteOf(notes) } });
     }
     return { status: "notFound", intent: "memberMetricNoData", text: `${universe.short}の${metric.label}は、アプリに登録されていません（推測では答えません）。`, details: notes, evidence: [PROFILE_EVIDENCE], links: [], sources: [PROFILE_SOURCE], ...common, display: { type: "list", title: `${universe.short}の${metric.label}`, columns: columnsOf(frame.metric), rows: missingRows(allMissing) } };
+  }
+
+  // ---- 差（2人の値の差） ----
+  if (frame.op === "diff") {
+    if (!metric.num) return null;
+    let pair;
+    if (frame.diffEnds) {
+      if (ranked.length < 2 || ranked[0].value === ranked.at(-1).value) return null;
+      pair = frame.hi ? [ranked[0], ranked.at(-1)] : [ranked.at(-1), ranked[0]];
+    } else {
+      if (universe.members.length !== 2) return null;
+      if (missing.length) {
+        return { status: "notFound", intent: "memberMetricNoData", text: `${missing.map(nameOf).join("・")}の${metric.label}がアプリに登録されていないため、差は出せません（推測では答えません）。`, details: notes, evidence: [PROFILE_EVIDENCE], links: [], sources: sourcesOf(missing, universe.members), ...common, display: { type: "table", title: `${universe.members.map(nameOf).join("と")}の${metric.label}`, columns: columnsOf(frame.metric), rows: [...ranked.map((row) => rowOf(frame.metric, { ...row, rank: null, tie: false }, today)), ...missingRows(missing)] } };
+      }
+      pair = ranked;
+    }
+    const gap = round1(Math.abs(pair[0].value - pair[1].value));
+    const ageLike = frame.metric === "age";
+    const shownOf = (row) => `${row.member.name}（${ageLike ? `${row.value}歳・${jpDate(row.member.birthday)}生まれ` : showRow(frame.metric, row, today)}）`;
+    const ends = frame.diffEnds ? [metric.hi.top, metric.lo.top] : null;
+    const endWord = (word) => `${word}${/い$/.test(word) ? "" : "の"}`;
+    const lead = frame.diffEnds ? `${universe.short}${filterText ? `のうち${filterText}の人` : ""}で、${endWord(ends[0])}${shownOf(pair[0])}と${endWord(ends[1])}${shownOf(pair[1])}` : universe.ref && !frame.namedIds ? `前の答えの2人、${shownOf(pair[0])}と${shownOf(pair[1])}` : `${shownOf(pair[0])}と${shownOf(pair[1])}`;
+    const text = ageLike
+      ? (gap === 0 ? `${lead}は、今日の年齢ではどちらも${pair[0].value}歳です（差は0歳。生まれたのは${(pair[0].member.birthday <= pair[1].member.birthday ? pair[0] : pair[1]).member.name}が先）。` : `${lead}は、今日（${jpDate(today)}）の年齢で${gap}歳離れています。`)
+      : `${lead}の${metric.label}の差は${gap}${metric.unit}です。`;
+    return baseAnswer("memberMetricDiff", text, {
+      ...common,
+      sources: sourcesOf(pickedFor(pair), universe.members),
+      answerMemberIds: pair.map((row) => row.member.id),
+      details: notes,
+      links: pair.map((row) => memberLink(row.member)),
+      display: {
+        type: "table", title: `${pair.map((row) => row.member.name).join("と")}の${metric.label}の差`,
+        columns: columnsOf(frame.metric),
+        rows: pair.map((row, index) => rowOf(frame.metric, { ...row, rank: null, tie: false }, today, ends ? { note: ends[index] } : {})),
+        note: noteOf([`差：${gap}${metric.unit}`, ...notes]),
+      },
+    });
   }
 
   // ---- 平均 ----
