@@ -87,8 +87,10 @@ function runInstagramTests() {
     .filter((item) => (item.sources ?? []).some((source) => /^https:\/\/www\.instagram\.com\/(p|reel)\//.test(source.url ?? "") && !postsOfAppearance(item).some((post) => post.url === source.url)))
     .map((item) => item.appearanceId);
   assertEqual(leaks, [], "Instagram の個別の投稿が根拠にあれば、詳細に［Instagram の投稿を見る］が出る");
-  const insta = filterSeichiEntries(INDEX, { section: "sns", snsPlatform: "instagram" }).map((entry) => entry.id);
+  // 【v447 seichi】SNS の投稿は区分とは別の条件。観光協会の公式の投稿（角島大橋＝MV の撮影地）は区分なしの Instagram で出て、本人SNS・訪問地には入らない
+  const insta = filterSeichiEntries(INDEX, { snsPlatforms: ["instagram"] }).map((entry) => entry.id);
   assertEqual(["space-center-houston", "tsunoshima-ohashi"].every((id) => insta.includes(id)), true, "Instagram で絞るとヒューストンの宇宙センター（瀧脇・諸橋）・角島大橋（観光協会の公式）も出る");
+  assertEqual(filterSeichiEntries(INDEX, { sections: ["sns"], snsPlatforms: ["instagram"] }).some((entry) => entry.id === "tsunoshima-ohashi"), false, "角島大橋（観光協会の公式の投稿・MV の撮影地）は本人SNS・訪問地に入らない");
   assertEqual(insta.includes("showa-kinen-park"), false, "私的な外出の近況投稿の場所は Instagram の絞り込みに出さない");
 }
 
@@ -97,10 +99,12 @@ function runFilterTests() {
   assertEqual(SEICHI_SNS_PLATFORM_FILTERS, ["all", "instagram", "x", "tiktok"], "［すべての SNS］［Instagram］［X］［TikTok］の順");
   assertEqual(SEICHI_SNS_PLATFORM_FILTER_LABELS.tiktok, "TikTok", "名前");
   const counts = snsPlatformCounts(INDEX, {});
-  const tiktok = filterSeichiEntries(INDEX, { section: "sns", snsPlatform: "tiktok" });
+  // 【v447 seichi】TikTok の投稿（公演のお礼など公式の投稿）は区分を選ばずに絞る。本人SNS・訪問地には入らない
+  const tiktok = filterSeichiEntries(INDEX, { snsPlatforms: ["tiktok"] });
+  assertEqual(filterSeichiEntries(INDEX, { sections: ["sns"], snsPlatforms: ["tiktok"] }).length, 0, "本人SNS・訪問地 かつ TikTok は 0 か所（今の TikTok の投稿は公式の公演・委嘱式の告知だけ）");
   assertEqual([counts.tiktok, tiktok.length > 0, tiktok.every((entry) => entryHasSnsPlatform(entry, "tiktok"))], [tiktok.length, true, true], `TikTok を選ぶと TikTok の投稿のリンクがある場所だけ（${counts.tiktok}か所）`);
   assertEqual(tiktok.some((entry) => entry.id === "fujiq-highland-conifer-forest"), true, "公演のお礼の投稿の会場（富士急ハイランド・コニファーフォレスト）も入る");
-  const oba = filterSeichiEntries(INDEX, { section: "sns", snsPlatform: "tiktok", memberId: "oba-hana" }).map((entry) => entry.id);
+  const oba = filterSeichiEntries(INDEX, { snsPlatforms: ["tiktok"], memberId: "oba-hana" }).map((entry) => entry.id);
   assertEqual(oba.includes("saitama-city-hall"), true, "メンバー（大場花菜）＋TikTok で観光大使の委嘱式の場所");
   assertEqual(describeSeichiFilters({ section: "sns", snsPlatform: "tiktok" }), ["本人SNS・訪問地", "TikTok の投稿"], "絞り込みの帯の言葉");
   assertEqual(sanitizeSeichiFilters({ section: "sns", snsPlatform: "tiktok" }).snsPlatform, "all", "保存された値からは戻さない（開き直したら、すべての SNS）");
@@ -125,13 +129,14 @@ async function runScreenTests() {
     await waitFor(() => main.querySelector("#seichi-show-all"));
     main.querySelector("#seichi-show-all")?.click();
     await waitFor(() => main.querySelector("#seichi-section-chips"));
-    main.querySelector('#seichi-section-chips [data-section="sns"]')?.click();
+    // 【v447 seichi】区分を選ばずに「さらに絞り込む」の中の［TikTok］で絞る
     await waitFor(() => main.querySelector("#seichi-sns-platform-chips"));
     const chips = [...main.querySelectorAll("#seichi-sns-platform-chips [data-sns-platform]")];
-    assertEqual(chips.map((chip) => chip.dataset.snsPlatform), ["instagram", "x", "tiktok"], "本人SNS・訪問地：［Instagram］［X］［TikTok］（【v444】［すべての SNS］は無くした）");
+    assertEqual(chips.map((chip) => chip.dataset.snsPlatform), ["instagram", "x", "tiktok"], "［Instagram］［X］［TikTok］（【v444】［すべての SNS］は無くした）");
     main.querySelector('#seichi-sns-platform-chips [data-sns-platform="tiktok"]')?.click();
     await waitFor(() => main.querySelector('#seichi-sns-platform-chips [data-sns-platform="tiktok"][aria-pressed="true"]'));
-    const counts = snsPlatformCounts(INDEX, { section: "sns" });
+    const counts = snsPlatformCounts(INDEX, {});
+    assertEqual(main.querySelector("#seichi-more-filters")?.open, true, "【v447 seichi】SNS で絞っているあいだは「さらに絞り込む」を開いたまま（条件が見える）");
     assertEqual(main.querySelector('#seichi-sns-platform-chips [data-sns-platform="tiktok"]')?.textContent, `TikTok（${counts.tiktok}）`, "チップに件数");
 
     openSpot("fujiq-highland-conifer-forest");

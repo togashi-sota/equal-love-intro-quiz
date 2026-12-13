@@ -50,7 +50,8 @@ function runModelTests() {
   assertEqual(label, "MV・写真集の撮影地", "区分の名前：「MV撮影地」→「MV・写真集の撮影地」");
 
   // 区分ごとの集合（別の数え方：sectionIdsOf をそのまま使い、本人SNS はリンクのある場所も足す）
-  const inSection = (id) => new Set(INDEX.entries.filter((entry) => sectionIdsOf(entry).includes(id) || (id === "sns" && entryHasAnySnsPlatform(entry))).map((entry) => entry.id));
+  // 【v447 seichi】本人SNS・訪問地にリンクのある場所を足すのはやめた（公式の活動の会場と混ざるため）。どの区分も sectionIdsOf のまま
+  const inSection = (id) => new Set(INDEX.entries.filter((entry) => sectionIdsOf(entry).includes(id)).map((entry) => entry.id));
   const mv = inSection("mv");
   const media = inSection("media");
   const union = [...new Set([...mv, ...media])].sort();
@@ -75,19 +76,26 @@ function runModelTests() {
 
   console.log("--- v444 filters：SNS は投稿へのリンクで絞る（複数） ---");
   const counts = snsPlatformCounts(INDEX, {});
+  // 【v447 seichi】SNS の投稿へのリンクは区分とは別の条件（かつ）。件数は今の条件（区分を含む）のまま数える
   const linked = INDEX.entries.filter((entry) => ["instagram", "x", "tiktok"].some((platform) => entryHasSnsPlatform(entry, platform))).length;
-  assertEqual([counts.all, counts.linked], [inSection("sns").size, linked], `本人SNS・訪問地 ${counts.all}か所のうち、投稿へのリンクあり ${counts.linked}か所`);
-  assertEqual(counts.linked < counts.all, true, "全体には投稿へのリンクの無い場所（雑誌の取材記事など）も入る＝件数の意味が違う");
+  assertEqual([counts.all, counts.linked], [INDEX.entries.length, linked], `条件なし ${counts.all}か所のうち、投稿へのリンクあり ${counts.linked}か所`);
+  const snsCounts = snsPlatformCounts(INDEX, { sections: ["sns"] });
+  assertEqual(snsCounts.all, inSection("sns").size, `本人SNS・訪問地の数（${snsCounts.all}）は SNS・雑誌の登場がある場所だけ`);
+  assertEqual(snsCounts.linked < snsCounts.all, true, "本人SNS・訪問地には投稿へのリンクの無い場所（雑誌の取材記事など）も入る");
   const xOrTiktok = INDEX.entries.filter((entry) => entryHasSnsPlatform(entry, "x") || entryHasSnsPlatform(entry, "tiktok"));
-  assertEqual(filterIds({ sections: ["sns"], snsPlatforms: ["x", "tiktok"] }), ids(xOrTiktok), `X または TikTok の投稿へのリンクがある場所（${xOrTiktok.length}か所）`);
-  assertEqual(filterIds({ section: "sns", snsPlatform: "x" }), ids(INDEX.entries.filter((entry) => entryHasSnsPlatform(entry, "x"))), "前の形 snsPlatform：\"x\" も読める");
-  assertEqual(selectedSeichiSnsPlatforms({ sections: ["live"], snsPlatforms: ["x"] }), [], "本人SNS・訪問地を選んでいなければ SNS の絞り込みは効かない");
-  assertEqual(filterIds({ sections: ["live"], snsPlatforms: ["x"] }), filterIds({ sections: ["live"] }), "ほかの区分だけのときは SNS の値は無視");
-  const liveOrX = new Set([...inSection("live"), ...xOrTiktok.filter((entry) => entryHasSnsPlatform(entry, "x")).map((entry) => entry.id)]);
-  assertEqual(filterIds({ sections: ["live", "sns"], snsPlatforms: ["x"] }), [...liveOrX].sort(), "ライブ・イベント または X の投稿リンクがある場所");
+  assertEqual(filterIds({ snsPlatforms: ["x", "tiktok"] }), ids(xOrTiktok), `X または TikTok の投稿へのリンクがある場所（区分を選ばず ${xOrTiktok.length}か所）`);
+  assertEqual(filterIds({ sections: ["sns"], snsPlatforms: ["x", "tiktok"] }), ids(xOrTiktok.filter((entry) => inSection("sns").has(entry.id))), "本人SNS・訪問地 かつ X・TikTok の投稿");
+  assertEqual(filterIds({ section: "sns", snsPlatform: "x" }), ids(INDEX.entries.filter((entry) => inSection("sns").has(entry.id) && entryHasSnsPlatform(entry, "x"))), "前の形 snsPlatform：\"x\" も読める");
+  assertEqual(selectedSeichiSnsPlatforms({ sections: ["live"], snsPlatforms: ["x"] }), ["x"], "本人SNS・訪問地を選んでいなくても SNS の絞り込みは効く（区分とは別の条件）");
+  assertEqual(filterIds({ sections: ["live"], snsPlatforms: ["tiktok"] }), ids(INDEX.entries.filter((entry) => inSection("live").has(entry.id) && entryHasSnsPlatform(entry, "tiktok"))), "ライブ・イベント かつ TikTok の投稿（公演のお礼の投稿の会場）");
+  const liveOrSnsX = new Set([...inSection("live"), ...inSection("sns")].filter((id) => entryHasSnsPlatform(INDEX.byId.get(id), "x")));
+  assertEqual(filterIds({ sections: ["live", "sns"], snsPlatforms: ["x"] }), [...liveOrSnsX].sort(), "（ライブ・イベント または 本人SNS・訪問地）かつ X の投稿");
+  // 公式の活動の会場が本人SNS・訪問地に入らない（本人の指示 2026-12-14）
+  assertEqual(["fujiq-highland-conifer-forest", "tsunoshima-ohashi", "lucua-osaka", "hisui-kaigan", "jr-hakata-city-kyushu-hall"].filter((id) => inSection("sns").has(id)), [], "公式の投稿リンクがあるだけの会場（ライブ・MV・コラボ・番組）と CD 店の来店は本人SNS・訪問地に入らない");
 
   assertEqual(describeSeichiFilters({ sections: ["mv", "media"] }), ["MV・写真集の撮影地 または 番組・YouTubeロケ地"], "帯の札：同じ分類は「または」で1つに");
   assertEqual(describeSeichiFilters({ sections: ["sns"], snsPlatforms: ["tiktok", "x"] }), ["本人SNS・訪問地", "X・TikTok の投稿"], "帯の札：SNS は決まった順");
+  assertEqual(describeSeichiFilters({ snsPlatforms: ["tiktok"] }), ["TikTok の投稿"], "【v447 seichi】区分を選ばずに SNS だけでも帯の札が出る");
   assertEqual(describeSeichiFilters({ section: "sns", snsPlatform: "instagram" }), ["本人SNS・訪問地", "Instagram の投稿"], "前の形の帯の札は今までと同じ");
 
   // 押す動き（画面の部品）
@@ -100,7 +108,8 @@ function runModelTests() {
   f = toggleSeichiSection({ ...f, sections: ["sns"], snsPlatforms: ["x"] }, "live");
   assertEqual([f.sections, f.snsPlatforms], [["sns", "live"], ["x"]], "ほかの区分を足しても SNS の選択は残る");
   f = toggleSeichiSection(f, "sns");
-  assertEqual([f.sections, f.snsPlatforms], [["live"], []], "本人SNS・訪問地を外すと SNS の選択も外れる（見えない条件を残さない）");
+  // 【v447 seichi】SNS の投稿は区分とは別の条件になったので残る（帯に札が出て、［×］・［条件を解除］で外せる）
+  assertEqual([f.sections, f.snsPlatforms], [["live"], ["x"]], "本人SNS・訪問地を外しても SNS の選択は残る（区分とは別の条件）");
   assertEqual(toggleSeichiSection(f, "all").sections, [], "［すべて］で全部外す");
 }
 
@@ -140,18 +149,20 @@ async function runScreenTests() {
     main.querySelector('#seichi-section-chips [data-section="sns"]').click();
     await waitFor(() => main.querySelector("#seichi-sns-platform-chips"));
     const lead = main.querySelector("#seichi-sns-platform-lead")?.textContent ?? "";
-    const counts = snsPlatformCounts(INDEX, {});
-    assertEqual([lead.includes("投稿へのリンクで絞る"), lead.includes(`${counts.all}か所`), lead.includes(`${counts.linked}か所`)], [true, true, true], "SNS のチップの見出しで、件数の意味（投稿へのリンク）が分かる");
+    // 【v447 seichi】件数は今の条件（番組・YouTubeロケ地 または 本人SNS・訪問地）のまま。公式の投稿も入ることを書く
+    const counts = snsPlatformCounts(INDEX, { sections: ["media", "sns"] });
+    assertEqual([lead.includes("投稿へのリンクで絞る"), lead.includes(`${counts.all}か所`), lead.includes(`${counts.linked}か所`), lead.includes("公式")], [true, true, true, true], "SNS のチップの見出しで、件数の意味（公式・本人の投稿へのリンク）が分かる");
     main.querySelector('#seichi-sns-platform-chips [data-sns-platform="x"]').click();
     await waitFor(() => main.querySelector('#seichi-sns-platform-chips [data-sns-platform="x"][aria-pressed="true"]'));
     main.querySelector('#seichi-sns-platform-chips [data-sns-platform="tiktok"]').click();
     await waitFor(() => main.querySelector('#seichi-sns-platform-chips [data-sns-platform="tiktok"][aria-pressed="true"]'));
     const want = filterSeichiEntries(INDEX, { sections: ["media", "sns"], snsPlatforms: ["x", "tiktok"] }).length;
-    assertEqual(main.querySelector(".seichi-filter-banner-count b")?.textContent, String(want), `番組 または X・TikTok の投稿（${want}）`);
+    assertEqual(main.querySelector(".seichi-filter-banner-count b")?.textContent, String(want), `（番組 または 本人SNS）かつ X・TikTok の投稿（${want}）`);
     // 条件を解除
     main.querySelector("#seichi-clear-filters").click();
     await waitFor(() => main.querySelector('#seichi-section-chips [data-section="all"][aria-pressed="true"]'));
-    assertEqual([pressed("#seichi-section-chips").length, main.querySelector("#seichi-sns-platform-chips")], [1, null], "条件を解除で全部外れる");
+    // 【v447 seichi】SNS のチップは「さらに絞り込む」の中にいつもある。解除で選択が外れる
+    assertEqual([pressed("#seichi-section-chips").length, pressed("#seichi-sns-platform-chips").length], [1, 0], "条件を解除で全部外れる");
 
     // 近くの聖地の絞り込みも同じチップ（複数）
     openSeichi({ returnScreen: "start", view: "near" });

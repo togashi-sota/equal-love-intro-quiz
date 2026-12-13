@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 712 件（youtube 130・event 120・tv 116・live 104・mv 100・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 7・ad 3・drama 3）
+// 【件数】登場 712 件（youtube 130・event 121・tv 116・live 104・mv 100・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 6・ad 3・drama 3）
+// 【データの直し（2026-12-14）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v447 seichi：公式の活動（CD 店への来店・サイン）を「本人SNS・訪問地」の種類から外す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-11）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v445 seichi：2018〜2019 のラジオの公開生放送の会場（＝LOVE 公式サイトのスケジュールに会場の名前がある 3 か所：ソラリアプラザのサテライトスタジオ・天神きらめき通りスタジオ・ユアエルム八千代台店の屋上））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-11）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v445 seichi：イベンターノートの 2017〜2019-03 と 2019 の公開放送から、公式・主催者の告知で確かめた 2 か所（キラリナ京王吉祥寺の屋上・サカエチカのクリスタル広場））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-08）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v444 seichi：ファンのロケ地ブログの未登録の2か所（MV の場面と施設の写真を並べた調査。公式の発表はない））。既存の spotId・appearanceId は変えていない。
@@ -12567,7 +12568,7 @@ export const SEICHI_APPEARANCES = [
   {
     "appearanceId": "jr-hakata-city-kyushu-hall--tower-amu-hakata-2021",
     "spotId": "jr-hakata-city-kyushu-hall",
-    "kind": "sns",
+    "kind": "event",
     "title": "タワーレコード アミュプラザ博多店に来店",
     "date": "2021-05-14",
     "songIds": [],

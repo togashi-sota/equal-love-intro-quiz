@@ -223,11 +223,10 @@ export function snsPlatformAppearances(entry, platform, memberId = null, include
   return appearancesForMember(entry, memberId, includeGroupWide).filter((item) => postsOfAppearance(item).some((post) => post.platform === platform && Boolean(post.url)));
 }
 
-// 【v440 SNS】「本人SNS・訪問地」の中の［すべての SNS］［Instagram］［X］の件数（今のほかの条件のまま、投稿の場所だけを変えて数える）
-// 【v444 filters】区分を複数選べるようにしたので、件数は「本人SNS・訪問地」だけを選んだ状態で数える（ほかの区分の選択は外す。ほかの条件はそのまま）
-//   all … 本人SNS・訪問地の全体／instagram・x・tiktok … その SNS の投稿へのリンクがある場所／linked … どれかの SNS の投稿へのリンクがある場所
+// 【v440 SNS】SNS の投稿へのリンクの件数。【v447 seichi】区分とは別の条件にしたので、今の条件（区分を含む）のまま、SNS の条件だけを変えて数える
+//   all … 今の条件の場所（SNS の条件なし）／instagram・x・tiktok … そのうち、その SNS の投稿へのリンクがある場所／linked … どれかの SNS の投稿へのリンクがある場所
 export function snsPlatformCounts(index, filters = DEFAULT_SEICHI_FILTERS, state = null) {
-  const base = { ...DEFAULT_SEICHI_FILTERS, ...filters, section: "all", sections: ["sns"], snsPlatform: "all", snsPlatforms: [] };
+  const base = { ...DEFAULT_SEICHI_FILTERS, ...filters, snsPlatform: "all", snsPlatforms: [] };
   const platforms = SEICHI_SNS_PLATFORM_FILTERS.filter((platform) => platform !== "all");
   return {
     ...Object.fromEntries(SEICHI_SNS_PLATFORM_FILTERS.map((platform) => [platform, filterSeichiEntries(index, { ...base, snsPlatforms: platform === "all" ? [] : [platform] }, state).length])),
@@ -242,25 +241,29 @@ export function selectedSeichiSections(filters) {
   return ids.filter((id) => raw.includes(id)); // 決まった順・重複なし・知らない値は捨てる
 }
 
-// 【v444 filters】選んでいる SNS（配列。空＝指定なし）。本人SNS・訪問地を選んでいるときだけ効く。前の形 snsPlatform も読む
+// 【v444 filters】選んでいる SNS（配列。空＝指定なし）。前の形 snsPlatform も読む
+// 【v447 seichi】区分とは別の条件にした（どの区分を選んでいても効く。区分と「かつ」）。前は本人SNS・訪問地を選んでいるときだけ効き、
+//   ライブ会場の公式 TikTok・MV の公式 Instagram・番組の公式 X の投稿があるだけの場所（47 か所）まで「本人SNS・訪問地」に入っていた
+//   （本人の指示 2026-12-14：公式の活動の会場と、本人の SNS の訪問地の分類を混同しない）
 export function selectedSeichiSnsPlatforms(filters) {
-  if (!selectedSeichiSections(filters).includes("sns")) return [];
   const allowed = SEICHI_SNS_PLATFORM_FILTERS.filter((platform) => platform !== "all");
   const raw = Array.isArray(filters?.snsPlatforms) && filters.snsPlatforms.length > 0 ? filters.snsPlatforms : filters?.snsPlatform && filters.snsPlatform !== "all" ? [filters.snsPlatform] : [];
   return allowed.filter((platform) => raw.includes(platform));
 }
 
 // 【v444 filters】その場所が、選んだ区分のどれかに当たるか（同じ分類の中は「または」）
-function entryInSelectedSections(entry, f, sections, platforms) {
+// 【v447 seichi】本人SNS・訪問地も、ほかの区分と同じに「その区分の登場（本人の SNS・ブログ・取材の記事）がある場所」だけ。
+//   SNS の投稿へのリンクの条件は entryMatchesSnsPlatforms（区分とは別）
+function entryInSelectedSections(entry, f, sections) {
   if (sections.length === 0) return true;
-  const memberId = f.memberId || null;
-  const own = sectionIdsOf(entry, memberId, f.includeGroupWide);
-  return sections.some((id) => {
-    if (id !== "sns") return own.includes(id);
-    // 本人SNS・訪問地：SNS を選んでいれば「その SNS の投稿へのリンクがある場所」、選んでいなければ区分の場所＋どれかの SNS の投稿リンクがある場所
-    if (platforms.length > 0) return platforms.some((platform) => entryHasSnsPlatform(entry, platform, memberId, f.includeGroupWide));
-    return own.includes("sns") || entryHasAnySnsPlatform(entry, memberId, f.includeGroupWide);
-  });
+  const own = sectionIdsOf(entry, f.memberId || null, f.includeGroupWide);
+  return sections.some((id) => own.includes(id));
+}
+
+// 【v447 seichi】選んだ SNS のどれかの投稿へのリンクがある場所か（公式・本人・お店などの投稿。区分は問わない）。選んでいなければ全部 true
+function entryMatchesSnsPlatforms(entry, f, platforms) {
+  if (platforms.length === 0) return true;
+  return platforms.some((platform) => entryHasSnsPlatform(entry, platform, f.memberId || null, f.includeGroupWide));
 }
 
 // ---- 検索・絞り込み・並べ替え ----
@@ -295,12 +298,12 @@ export const DEFAULT_SEICHI_FILTERS = Object.freeze({
   // 【v437 海外】国内・海外（all ／ domestic ／ overseas）と、海外の国（ISO の2文字。"" ＝ すべての国）。保存はしない
   scope: "all",
   country: "",
-  // 【v440 SNS】「本人SNS・訪問地」の中の投稿の場所（all ／ instagram ／ x ／【v442】tiktok）。区分が sns のときだけ効く。保存はしない
+  // 【v440 SNS】投稿の場所（all ／ instagram ／ x ／【v442】tiktok）。【v447】区分とは別の条件（どの区分でも効く）。保存はしない
   //   【v444】前の形（1つだけ）。読むだけ。新しい画面は snsPlatforms に書く
   snsPlatform: "all",
   // 【v444 filters】区分の複数選択（空＝すべて）。同じ分類の中は「または」、ほかの条件とは「かつ」。section（前の形）も読む
   sections: Object.freeze([]),
-  // 【v444 filters】SNS の投稿へのリンクで絞る（複数選択・空＝指定なし。本人SNS・訪問地を選んでいるときだけ効く）
+  // 【v444 filters】SNS の投稿へのリンクで絞る（複数選択・空＝指定なし。【v447】区分とは別の条件で「かつ」）
   snsPlatforms: Object.freeze([]),
 });
 
@@ -352,7 +355,8 @@ export function filterSeichiEntries(index, filters = DEFAULT_SEICHI_FILTERS, sta
     if (f.memberId && appearancesForMember(entry, f.memberId, f.includeGroupWide).length === 0) return false;
     // 【v444 filters】区分は複数選べる（同じ分類の中は「または」）。本人SNS・訪問地は、SNS を選べば「その SNS の投稿へのリンクがある場所」
     //   （v440 の［Instagram］・v442 の［すべての SNS］＝区分の場所＋どれかの SNS の投稿リンクがある場所、の考え方はそのまま）
-    if (!entryInSelectedSections(entry, f, sections, platforms)) return false;
+    if (!entryInSelectedSections(entry, f, sections)) return false;
+    if (!entryMatchesSnsPlatforms(entry, f, platforms)) return false;
     if (f.state === "wish" && !state?.isWished(entry.id)) return false;
     if (f.state === "visited" && !state?.isVisited(entry.id)) return false;
     if (f.state === "unvisited" && state?.isVisited(entry.id)) return false;
@@ -674,12 +678,9 @@ export function describeSeichiFilters(filters, index = null) {
   const sections = selectedSeichiSections(f);
   const platforms = selectedSeichiSnsPlatforms(f);
   const platformText = platforms.length > 0 ? `${platforms.map((platform) => SEICHI_SNS_PLATFORM_FILTER_LABELS[platform] ?? "").join("・")} の投稿` : "";
-  // 【v446 verify】本人SNS・訪問地をほかの区分と一緒に選び、SNS の投稿でも絞っているときは、投稿の条件を本人SNS の後ろに（ ）で付ける。
-  //   前は「MV・写真集の撮影地 または 本人SNS・訪問地」「X の投稿」の2つの札になり、X の投稿が MV にもかかる（かつ）ように読めた
-  //   （実際の結果は「MV・写真集の撮影地」または「X の投稿リンクがある場所」）。本人SNS だけのときは今までどおり2つの札
-  const joined = sections.length > 1 && platformText;
-  if (sections.length > 0) labels.push(sections.map((id) => `${SEICHI_SECTIONS.find((section) => section.id === id)?.label ?? ""}${joined && id === "sns" ? `（${platformText}）` : ""}`).join(" または "));
-  if (platformText && !joined) labels.push(platformText);
+  // 【v447 seichi】SNS の投稿は区分とは別の条件（かつ）になったので、いつも別の札（v446 verify の（ ）付けは要らなくなった）
+  if (sections.length > 0) labels.push(sections.map((id) => SEICHI_SECTIONS.find((section) => section.id === id)?.label ?? "").join(" または "));
+  if (platformText) labels.push(platformText);
   // 【v437 海外】国内・海外・国
   if (f.country) labels.push(`海外：${countryLabelOf(index, f.country)}`);
   else if (f.scope === "overseas") labels.push("海外");

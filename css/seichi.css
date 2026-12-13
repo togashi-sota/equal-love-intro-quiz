@@ -6874,6 +6874,10 @@
   margin-right: 2px;
   color: var(--seichi-ink);
 }
+/* 【v447 seichi】SNS の投稿へのリンクの絞り込みを「さらに絞り込む」の中へ移した（区分とは別の条件）。ほかの項目と同じ左右の余白 */
+.seichi-more-filters > .seichi-sns-platform-box {
+  padding: 0 10px 10px;
+}
 
 /* ==== 【v444 filters】動画の無い作品の行（番組・ラジオ・雑誌など）：大きな濃い色の絵をやめる ====
    比べた案（v444 filters NOTES）：A 淡い色の小さな印（一覧のカードと同じ）／B 絵の箱なし・小さな丸い印／C 淡い箱に印と種類の名前。

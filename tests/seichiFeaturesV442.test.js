@@ -318,10 +318,11 @@ async function runSnsPlatformTests() {
   assertEqual(platforms.every((platform) => counts.all >= counts[platform]), true, `［すべての SNS］（${counts.all}）は、どの SNS の件数以上（${platforms.map((platform) => `${platform} ${counts[platform]}`).join("・")}）`);
   const allIds = new Set(filterSeichiEntries(index, { section: "sns", snsPlatform: "all" }).map((entry) => entry.id));
   assertEqual(platforms.every((platform) => filterSeichiEntries(index, { section: "sns", snsPlatform: platform }).every((entry) => allIds.has(entry.id))), true, "どの SNS で絞った場所も［すべての SNS］に入っている");
-  const xOnly = filterSeichiEntries(index, { section: "sns", snsPlatform: "x" }).find((entry) => entry.id === "lucua-osaka");
-  assertEqual([Boolean(xOnly), entryHasAnySnsPlatform(xOnly), allIds.has("lucua-osaka")], [true, true, true], "コラボの告知の X の投稿の場所（ルクア大阪）も［すべての SNS］に入る");
+  // 【v447 seichi】コラボの告知の X の投稿の場所（ルクア大阪）は、区分なしの X で出て、本人SNS・訪問地には入らない（公式の活動と本人の訪問地を混ぜない）
+  const xOnly = filterSeichiEntries(index, { snsPlatforms: ["x"] }).find((entry) => entry.id === "lucua-osaka");
+  assertEqual([Boolean(xOnly), entryHasAnySnsPlatform(xOnly), allIds.has("lucua-osaka")], [true, true, false], "コラボの告知の X の投稿の場所（ルクア大阪）は X で出て、本人SNS・訪問地には入らない");
   assertEqual(filterSeichiEntries(index, { section: "live" }).length, filterSeichiEntries(index, { section: "live", snsPlatform: "all" }).length, "ほかの区分の件数は変わらない");
-  const insta = filterSeichiEntries(index, { section: "sns", snsPlatform: "instagram" });
+  const insta = filterSeichiEntries(index, { snsPlatforms: ["instagram"] });
   assertEqual(insta.every((entry) => entryHasSnsPlatform(entry, "instagram") && snsPlatformAppearances(entry, "instagram").length > 0), true, "絞った場所には、その SNS の投稿のある登場がある");
   assertEqual(snsPlatformAppearances(insta[0], "all"), [], "［すべての SNS］では理由の登場を選ばない");
 
@@ -333,9 +334,11 @@ async function runSnsPlatformTests() {
     main.querySelector("#seichi-show-all").click();
     await waitForElement(main, "#seichi-section-chips");
     main.querySelector('#seichi-section-chips [data-section="sns"]').click();
-    await waitForElement(main, "#seichi-sns-platform-chips");
+    await waitForElement(main, '#seichi-section-chips [data-section="sns"][aria-pressed="true"]');
     const chips = [...main.querySelectorAll("#seichi-sns-platform-chips [data-sns-platform]")];
-    assertEqual(chips.map((chip) => chip.textContent), platforms.map((platform) => `${SEICHI_SNS_PLATFORM_FILTER_LABELS[platform]}（${counts[platform]}）`), "チップの字は「名前（件数）」のまま（【v444】［すべての SNS］は無くした）");
+    // 【v447 seichi】件数は今の条件（本人SNS・訪問地）のまま数える
+    const snsCounts = snsPlatformCounts(index, { sections: ["sns"] });
+    assertEqual(chips.map((chip) => chip.textContent), platforms.map((platform) => `${SEICHI_SNS_PLATFORM_FILTER_LABELS[platform]}（${snsCounts[platform]}）`), "チップの字は「名前（件数）」のまま（【v444】［すべての SNS］は無くした）");
     assertEqual(chips.every((chip) => chip.querySelector(".seichi-sns-platform-name") && chip.querySelector(".seichi-sns-platform-count")), true, "名前と件数は別の要素（狭い画面で件数だけ次の行へ折る）");
     assertEqual(main.querySelectorAll("#seichi-results .seichi-badge--sns").length, 0, "SNS を選んでいないときは「○○ の投稿」の札を出さない");
     main.querySelector('#seichi-sns-platform-chips [data-sns-platform="instagram"]').click();

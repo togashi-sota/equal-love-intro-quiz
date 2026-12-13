@@ -22,7 +22,8 @@ const linked = (entry, platform) => entry.appearances.some((a) => postsOf(a).som
 function inSection(entry, id) {
   if (id === "food") return FOOD.includes(entry.spot.category);
   if (id === "mv") return entry.appearances.some((a) => KINDS.mv.includes(a.kind) && a.evidenceKind !== "credit-only" && a.evidenceKind !== "interview");
-  if (id === "sns") return entry.appearances.some((a) => KINDS.sns.includes(a.kind)) || ["instagram", "x", "tiktok"].some((p) => linked(entry, p));
+  // 【v447 seichi】本人SNS・訪問地は SNS・雑誌の登場がある場所だけ（公式の投稿リンクがあるだけのライブ会場などは入れない）
+  if (id === "sns") return entry.appearances.some((a) => KINDS.sns.includes(a.kind));
   return entry.appearances.some((a) => KINDS[id].includes(a.kind));
 }
 function expectedIds(index, { sections = [], platforms = [], prefecture = "", status = "" }) {
@@ -31,12 +32,13 @@ function expectedIds(index, { sections = [], platforms = [], prefecture = "", st
     const union = new Set();
     sections.forEach((id) => {
       index.entries.forEach((e) => {
-        const hit = id === "sns" && platforms.length ? platforms.some((p) => linked(e, p)) : inSection(e, id);
-        if (hit) union.add(e.id);
+        if (inSection(e, id)) union.add(e.id);
       });
     });
     ids = ids.filter((id) => union.has(id));
   }
+  // 【v447 seichi】SNS の投稿へのリンクは区分とは別の条件（かつ）
+  if (platforms.length) ids = ids.filter((id) => platforms.some((p) => linked(index.byId.get(id), p)));
   if (prefecture) ids = ids.filter((id) => index.byId.get(id).spot.prefecture === prefecture);
   if (status) ids = ids.filter((id) => index.byId.get(id).spot.status === status);
   return ids.sort();
@@ -67,7 +69,8 @@ function runSeichiMultiSelectTests() {
   assertEqual(ab, ba, "【v446 verify】選んだ順（飲食→MV／MV→飲食）で結果は同じ");
   assertEqual(selectedSeichiSections({ sections: ["food", "mv", "food", "nope"] }), ["mv", "food"], "【v446 verify】同じ区分を2回入れても1つ・知らない値は捨てる");
   // 帯の札：本人SNS をほかの区分と一緒に選び SNS の投稿でも絞ったときは、投稿の条件が本人SNS だけにかかると読めるように
-  assertEqual(describeSeichiFilters({ sections: ["mv", "sns"], snsPlatforms: ["x"] }), ["MV・写真集の撮影地 または 本人SNS・訪問地（X の投稿）"], "【v446 verify】帯の札：X の投稿は本人SNS の後ろに（MV にはかからない）");
+  // 【v447 seichi】SNS の投稿は区分とは別の条件（かつ）になったので、いつも別の札
+  assertEqual(describeSeichiFilters({ sections: ["mv", "sns"], snsPlatforms: ["x"] }), ["MV・写真集の撮影地 または 本人SNS・訪問地", "X の投稿"], "【v447 seichi】帯の札：X の投稿は別の札（区分の全部にかかる）");
   assertEqual(describeSeichiFilters({ sections: ["sns"], snsPlatforms: ["x"] }), ["本人SNS・訪問地", "X の投稿"], "【v446 verify】帯の札：本人SNS だけのときは今までどおり2つ");
   assertEqual(describeSeichiFilters({ sections: ["mv", "sns"] }), ["MV・写真集の撮影地 または 本人SNS・訪問地"], "【v446 verify】帯の札：SNS の投稿で絞っていなければ今までどおり");
 }
