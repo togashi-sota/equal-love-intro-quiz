@@ -1006,8 +1006,9 @@ function filterBanner({ where = "list" } = {}) {
 }
 
 // 【v444 filters】「または」の途中（また｜は）で折れないように、字の間に折らない印（U+2060）を入れる（見た目の字は同じ）
+// 【v446 verify】「本人SNS」も途中（本｜人SNS）で折れないように（SE で「MV・写真集の撮影地 または 本人SNS・訪問地（X の投稿）」のとき）
 function noBreakOr(label) {
-  return String(label).replace(/ または /g, " ま⁠た⁠は ");
+  return String(label).replace(/ または /g, " ま⁠た⁠は ").replace(/本人SNS/g, "本⁠人⁠SNS");
 }
 
 function resetFilters({ render = true } = {}) {

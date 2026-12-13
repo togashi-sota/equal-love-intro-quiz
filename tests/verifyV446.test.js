@@ -3,7 +3,7 @@
 // 2. オリジナル問題のセット：保存できなかったときに画面が「保存しました」と出さない（main.js のつなぎ方）
 // 3. 写真のバックアップ：いちばん古い形（v1・ストーリーやアルバムの欄が無い）を読める・今ある作品を消さない・2回戻しても増えない
 import { assertEqual } from "./test-utils.js";
-import { buildSeichiIndex, filterSeichiEntries, selectedSeichiSections } from "../js/seichiModel.js";
+import { buildSeichiIndex, filterSeichiEntries, selectedSeichiSections, describeSeichiFilters } from "../js/seichiModel.js";
 import { SEICHI_SPOTS } from "../js/data/seichiSpots.js";
 import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
 import { SONGS } from "../js/data/songs.js";
@@ -66,6 +66,10 @@ function runSeichiMultiSelectTests() {
   const ba = filterSeichiEntries(index, { sections: ["mv", "food"] }).map((e) => e.id);
   assertEqual(ab, ba, "【v446 verify】選んだ順（飲食→MV／MV→飲食）で結果は同じ");
   assertEqual(selectedSeichiSections({ sections: ["food", "mv", "food", "nope"] }), ["mv", "food"], "【v446 verify】同じ区分を2回入れても1つ・知らない値は捨てる");
+  // 帯の札：本人SNS をほかの区分と一緒に選び SNS の投稿でも絞ったときは、投稿の条件が本人SNS だけにかかると読めるように
+  assertEqual(describeSeichiFilters({ sections: ["mv", "sns"], snsPlatforms: ["x"] }), ["MV・写真集の撮影地 または 本人SNS・訪問地（X の投稿）"], "【v446 verify】帯の札：X の投稿は本人SNS の後ろに（MV にはかからない）");
+  assertEqual(describeSeichiFilters({ sections: ["sns"], snsPlatforms: ["x"] }), ["本人SNS・訪問地", "X の投稿"], "【v446 verify】帯の札：本人SNS だけのときは今までどおり2つ");
+  assertEqual(describeSeichiFilters({ sections: ["mv", "sns"] }), ["MV・写真集の撮影地 または 本人SNS・訪問地"], "【v446 verify】帯の札：SNS の投稿で絞っていなければ今までどおり");
 }
 
 // ---- 2. オリジナル問題のセット：保存の失敗を成功と出さない（main.js のつなぎ方） ----

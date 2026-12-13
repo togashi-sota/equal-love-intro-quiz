@@ -672,9 +672,14 @@ export function describeSeichiFilters(filters, index = null) {
   }
   // 【v444 filters】複数の区分は1つの札に「または」でつなぐ（同じ分類の中は「または」であることが読んで分かるように）
   const sections = selectedSeichiSections(f);
-  if (sections.length > 0) labels.push(sections.map((id) => SEICHI_SECTIONS.find((section) => section.id === id)?.label ?? "").join(" または "));
   const platforms = selectedSeichiSnsPlatforms(f);
-  if (platforms.length > 0) labels.push(`${platforms.map((platform) => SEICHI_SNS_PLATFORM_FILTER_LABELS[platform] ?? "").join("・")} の投稿`);
+  const platformText = platforms.length > 0 ? `${platforms.map((platform) => SEICHI_SNS_PLATFORM_FILTER_LABELS[platform] ?? "").join("・")} の投稿` : "";
+  // 【v446 verify】本人SNS・訪問地をほかの区分と一緒に選び、SNS の投稿でも絞っているときは、投稿の条件を本人SNS の後ろに（ ）で付ける。
+  //   前は「MV・写真集の撮影地 または 本人SNS・訪問地」「X の投稿」の2つの札になり、X の投稿が MV にもかかる（かつ）ように読めた
+  //   （実際の結果は「MV・写真集の撮影地」または「X の投稿リンクがある場所」）。本人SNS だけのときは今までどおり2つの札
+  const joined = sections.length > 1 && platformText;
+  if (sections.length > 0) labels.push(sections.map((id) => `${SEICHI_SECTIONS.find((section) => section.id === id)?.label ?? ""}${joined && id === "sns" ? `（${platformText}）` : ""}`).join(" または "));
+  if (platformText && !joined) labels.push(platformText);
   // 【v437 海外】国内・海外・国
   if (f.country) labels.push(`海外：${countryLabelOf(index, f.country)}`);
   else if (f.scope === "overseas") labels.push("海外");
