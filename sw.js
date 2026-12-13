@@ -624,6 +624,9 @@ const APP_SHELL_FILES = [
   // 【v443】思い出ムービーを Mediabunny で作る（使えない端末は今までの方式に自動で戻る）
   "./vendor/mediabunny-1.66.5/mediabunny-lab.min.mjs",
   "./js/photoStudioMovieExportMb.js",
+  // 【v446】「動画を作る」がこの端末で正しく作れるかを、短い試しの書き出しで確かめる（作る画面を開いたときだけ読む）・部品のライセンス
+  "./js/movieCapability.js",
+  "./THIRD_PARTY_NOTICES.txt",
   "./js/photoStudioStory.js",
   // 【v440】思い出の再生（スライドショー・動画の連続再生・写真と動画を混ぜる）と、試験中の思い出動画（開いたときだけ読む）
   "./js/memoryPlayer.js",

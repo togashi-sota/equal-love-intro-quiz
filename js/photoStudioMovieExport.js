@@ -45,7 +45,23 @@ export function movieErrorText(error) {
   if (code === "stalled") return "途中で止まりました（作っている間にアプリから離れた・動画を読めなかった可能性があります）。この画面を開いたまま、もう一度作ってください。";
   if (code === "empty") return "動画にできる作品がありませんでした。";
   if (code === "video-read") return "動画を読み込めませんでした（この端末では再生できない形式の可能性があります）。";
+  // 【v446】試しの書き出しで、どちらの作り方でも正しい動画を作れなかった（error.message に短い理由）
+  if (code === "unverified") return `${error?.message && error.message !== code ? error.message : "この端末では、正しい動画を作れませんでした。"}写真・動画・アルバム・スライドショーなど、ほかの機能はそのまま使えます。`;
+  if (code === "memory") return "端末のメモリー（または空き容量）が足りず、作れませんでした。写真・動画を減らして短くしてから、もう一度試してください。元の写真・動画はそのままです。";
+  if (code === "timeout") return "時間がかかりすぎたため、やめました。短くして、もう一度試してください。元の写真・動画はそのままです。";
   return "動画を作れませんでした（端末のメモリーが足りない可能性があります）。短くして、もう一度試してください。元の写真・動画はそのままです。";
+}
+
+// 【v446】途中の失敗を、利用者に伝える種類にそろえる（メモリー・空き容量の不足は "memory"）
+export function isMemoryError(error) {
+  const name = String(error?.name ?? "");
+  const text = String(error?.message ?? error ?? "");
+  return name === "QuotaExceededError" || name === "RangeError" || /quota|out of memory|allocation failed|memory/i.test(text);
+}
+
+export function asMovieError(error) {
+  if (error instanceof MovieExportError) return error;
+  return new MovieExportError(isMemoryError(error) ? "memory" : "encode", String(error?.message ?? error));
 }
 
 // ---- 対応の確かめ ----
@@ -310,7 +326,7 @@ export async function buildMovie(sources, { width, height, withAudio = true, sig
     } catch {
       // そのまま
     }
-    throw error instanceof MovieExportError ? error : new MovieExportError("encode", String(error?.message ?? error));
+    throw asMovieError(error);
   } finally {
     releaseAll();
   }
@@ -477,6 +493,24 @@ function formatSize(bytes) {
   return mb >= 1 ? `${Math.round(mb * 10) / 10}MB` : `${Math.max(1, Math.round(bytes / 1024))}KB`;
 }
 
+// 【v446】「この端末で確かめた結果」（たたんでおく。開いた人だけが見る）
+function checkDetails(capability, record, prefix) {
+  const lines = capability.checkSummaryLines(record);
+  return h(
+    "details",
+    { class: "ps-movie-check", id: `${prefix}-check` },
+    h("summary", { text: "この端末で確かめた結果" }),
+    ...(lines.length ? lines : ["まだ確かめていません。"]).map((text) => h("p", { class: "ps-note", text })),
+    h("p", { class: "ps-note", text: "初めて開いたときに、合成の絵と音だけの短い動画を作って確かめました（写真・動画・曲は使っていません）。ブラウザやアプリの部品が新しくなると、もう一度確かめます。" }),
+    h(
+      "p",
+      { class: "ps-note" },
+      `使っている部品：${capability.ENGINE_LABELS.mediabunny}（MPL-2.0）・mp4-muxer ${capability.MUXER_VERSION}（MIT）。`,
+      h("a", { href: "THIRD_PARTY_NOTICES.txt", target: "_blank", rel: "noopener", id: `${prefix}-licenses`, text: "ライセンスと元のソースの入手先" }),
+    ),
+  );
+}
+
 // ---- 画面（試験中）：作る → できた動画を見る →［保存する］。slot に入れる。slot が画面から外れたら途中でやめる ----
 // options：{ kind: "story" ／ "video", title, size: { width, height }, hasVideo, getSources: async () => sources, loadVideo, idPrefix }
 export async function openMovieExportPanel(slot, options) {
@@ -488,20 +522,52 @@ export async function openMovieExportPanel(slot, options) {
   status.textContent = "この端末で作れるか確かめています…";
   const support = await checkMovieSupport(options.size, env);
   if (!panel.isConnected) return null;
-  if (!support.ok) {
+  const showUnsupported = (text, { retry = null } = {}) => {
     status.className = "ps-status is-error";
     status.id = `${prefix}-unsupported`;
-    status.textContent = movieErrorText({ code: support.reason });
-    panel.append(h("button", { type: "button", class: "ps-text-button", text: "閉じる", onclick: () => panel.remove() }));
+    status.textContent = text;
+    const buttons = h("div", { class: "px-buttons" });
+    if (retry) buttons.append(h("button", { type: "button", class: "ps-text-button", id: `${prefix}-recheck`, text: "もう一度確かめる", onclick: retry }));
+    buttons.append(h("button", { type: "button", class: "ps-text-button", text: "閉じる", onclick: () => panel.remove() }));
+    panel.append(buttons);
     return { supported: false };
+  };
+  if (!support.ok) return showUnsupported(movieErrorText({ code: support.reason }));
+  // 【v446】部品があっても、正しい動画ができるとは限らない。初めての1回だけ、短い試しの書き出しで確かめる（結果は端末に覚える）
+  const capability = options.capability ?? (await import("./movieCapability.js"));
+  const storage = options.storage;
+  const forceCurrent = new URLSearchParams(env.location?.search ?? "").get("engine") === "current";
+  const order = forceCurrent ? ["current"] : ["mediabunny", "current"];
+  const onCheck = () => {
+    if (panel.isConnected) status.textContent = "初めてなので、この端末で正しく作れるかを、短い試しの動画で確かめています（数秒・1回だけ）…";
+  };
+  let record = await capability.ensureMovieChecks(order, { env, storage, onStatus: onCheck });
+  if (!panel.isConnected) return null;
+  let choice = capability.pickMovieEngine(record, { forceCurrent });
+  if (!choice.primary) {
+    const result = showUnsupported(movieErrorText({ code: "unverified", message: choice.reason }), {
+      retry: () => {
+        capability.forgetMovieCheck(storage);
+        openMovieExportPanel(slot, options);
+      },
+    });
+    panel.append(checkDetails(capability, record, prefix));
+    return result;
   }
   status.textContent = `MP4（${options.size.width}×${options.size.height}）を、この端末の中で作ります（最大${MOVIE_MAX_SECONDS / 60}分）。元の写真・動画は変わりません。`;
-  const audioBox = options.hasVideo ? h("input", { type: "checkbox", id: `${prefix}-audio`, checked: Boolean(support.audioCodec), disabled: !support.audioCodec }) : null;
-  const audioField = audioBox ? h("label", { class: "ps-check" }, audioBox, h("span", { text: support.audioCodec ? "動画の音を入れる" : "この端末では音を入れられません（映像だけ）" })) : null;
+  // 試験中の機能であることを、ここ（作る画面）にだけ控えめに出す。端末で動くと言い切らない
+  const labNote = h("p", { class: "ps-note", id: `${prefix}-lab-note`, text: "試験中の機能です。端末によっては作れない・時間がかかることがあります。" });
+  const audioOk = Boolean(support.audioCodec) && choice.audio;
+  const audioBox = options.hasVideo ? h("input", { type: "checkbox", id: `${prefix}-audio`, checked: audioOk, disabled: !audioOk }) : null;
+  const audioField = audioBox ? h("label", { class: "ps-check" }, audioBox, h("span", { text: audioOk ? "動画の音を入れる" : "この端末では音を入れられません（映像だけ）" })) : null;
+  const guide = await capability.movieResourceGuide({ ...options.size, withAudio: audioOk }, env).catch(() => ({ warnings: [] }));
+  if (!panel.isConnected) return null;
+  const warnings = guide.warnings.map((text) => h("p", { class: "ps-note", dataset: { movieWarning: "1" }, text }));
+  panel.append(labNote, ...warnings);
   const make = h("button", { type: "button", class: "ps-button", id: `${prefix}-make` }, lineIcon(ICONS.star), "動画を作る");
   const cancel = h("button", { type: "button", class: "ps-button ps-button--ghost ps-button--small", id: `${prefix}-cancel`, text: "やめる", hidden: true });
   const result = h("div", { class: "ps-movie-result", id: `${prefix}-result` });
-  panel.append(audioField, h("div", { class: "px-buttons" }, make, cancel), result);
+  panel.append(audioField, h("div", { class: "px-buttons" }, make, cancel), result, checkDetails(capability, record, prefix));
   let controller = null;
   let made = null;
   const releaseMade = () => {
@@ -524,6 +590,10 @@ export async function openMovieExportPanel(slot, options) {
     try {
       const sources = await options.getSources();
       const movie = await buildMovieAuto(sources, {
+        capability,
+        storage,
+        engines: options.engines,
+        onCheck,
         width: options.size.width,
         height: options.size.height,
         withAudio: audioBox ? audioBox.checked : false,
@@ -543,6 +613,18 @@ export async function openMovieExportPanel(slot, options) {
       const preview = h("video", { class: "ps-movie-preview", id: `${prefix}-preview`, src: url, controls: true, playsinline: "", muted: true, preload: "metadata" });
       preview.muted = true;
       preview.playsInline = true;
+      // 【v446】書き出し後の再生：この端末で再生できないときは、その場で知らせる（保存はできる）
+      const playNote = h("p", { class: "ps-note", id: `${prefix}-play-note`, hidden: true });
+      preview.addEventListener("error", () => {
+        playNote.hidden = false;
+        playNote.textContent = "できた動画を、この画面では再生できませんでした。保存してから、写真アプリなどで確かめてください。";
+      }, { once: true });
+      preview.addEventListener("loadedmetadata", () => {
+        if (Number.isFinite(preview.duration) && Math.abs(preview.duration - movie.duration) > 0.5) {
+          playNote.hidden = false;
+          playNote.textContent = `できた動画の長さが、予定と違います（${formatSeconds(preview.duration)}）。`;
+        }
+      }, { once: true });
       const saveStatus = h("p", { class: "px-status", id: `${prefix}-save-status`, role: "status", "aria-live": "polite" });
       const save = h("button", { type: "button", class: "ps-button", id: `${prefix}-save` }, lineIcon(ICONS.download), isAppleTouchDevice() ? "保存する（写真・ファイルへ）" : "保存する（ダウンロード）");
       save.addEventListener("click", async () => {
@@ -563,7 +645,8 @@ export async function openMovieExportPanel(slot, options) {
       if (movie.skipped.length) notes.push(`読み込めなかった動画は入れていません：${movie.skipped.join("・")}`);
       if (movie.clipped) notes.push(`長い分（${MOVIE_MAX_SECONDS / 60}分より後）は入れていません。`);
       if (audioBox?.checked && !movie.audio) notes.push("動画の音を取り出せなかったため、音は入っていません。");
-      result.replaceChildren(preview, save, saveStatus, ...notes.map((text) => h("p", { class: "ps-note", text })), h("p", { class: "ps-note", text: "共有するときは、公演・会場の撮影と公開のルールと、ほかの人が写っていないかを確かめてください。" }));
+      if (movie.fellBack) notes.push("いつもの作り方で作れなかったため、もう1つの作り方で作りました。");
+      result.replaceChildren(preview, playNote, save, saveStatus, ...notes.map((text) => h("p", { class: "ps-note", text })), h("p", { class: "ps-note", text: "共有するときは、公演・会場の撮影と公開のルールと、ほかの人が写っていないかを確かめてください。" }));
       make.lastChild.textContent = "作り直す";
     } catch (error) {
       if (!panel.isConnected) return;
@@ -582,21 +665,44 @@ export async function openMovieExportPanel(slot, options) {
   return { supported: true, panel, getResult: () => made };
 }
 
-// 【v443】思い出ムービーは Mediabunny で作る（コマが抜けにくい）。使えない端末・途中で失敗したときは、今までの方式で作り直す。
-//   ?engine=current を付けると今までの方式だけを使う（切り分け用）
+// 【v443】思い出ムービーは Mediabunny で作る（コマが抜けにくい）。
+// 【v446】作り方は「この端末で試しの書き出しをして、正しく作れると分かったもの」だけを使う（js/movieCapability.js）：
+//   ・Mediabunny が正しく作れる → Mediabunny。途中で失敗したら、今までの方式が「正しく作れる」と確かめられたときだけ、それで作り直す
+//     （確かめていなければ、その場で試しの書き出しを1回して確かめる。メモリー不足・やめた・時間切れのときは作り直さない＝同じ失敗をくり返さない）
+//   ・Mediabunny が使えない → 今までの方式が正しく作れるときだけ、今までの方式
+//   ・どちらもだめ → "unverified"（書き出しだけを止める。ほかの機能は変わらない）
+//   ・?engine=current を付けると今までの方式だけを使う（切り分け用。それでも確かめで正しく作れたときだけ）
+// options.engines（テスト用）：{ mediabunny(sources, options), current(sources, options) }。options.capability（テスト用）：movieCapability の代わり
 export async function buildMovieAuto(sources, options = {}) {
   const env = options.env ?? globalThis;
-  const wantCurrent = new URLSearchParams(env.location?.search ?? "").get("engine") === "current";
-  if (!wantCurrent && typeof env.VideoDecoder === "function") {
-    try {
-      const { buildMovieMb } = await import("./photoStudioMovieExportMb.js");
-      const movie = await buildMovieMb(sources, options);
-      return { ...movie, engine: "mediabunny" };
-    } catch (error) {
-      if (options.signal?.aborted || error?.code === "aborted" || error?.reason === "aborted") throw error;
-      console.warn("Mediabunny で作れなかったので、今までの方式で作ります", error);
-    }
+  const forceCurrent = new URLSearchParams(env.location?.search ?? "").get("engine") === "current";
+  const capability = options.capability ?? (await import("./movieCapability.js"));
+  const storage = options.storage;
+  const engines = options.engines ?? {
+    mediabunny: async (list, opts) => (await import("./photoStudioMovieExportMb.js")).buildMovieMb(list, opts),
+    current: (list, opts) => buildMovie(list, opts),
+  };
+  const order = forceCurrent ? ["current"] : ["mediabunny", "current"];
+  const record = await capability.ensureMovieChecks(order, { env, storage, onStatus: options.onCheck });
+  const choice = capability.pickMovieEngine(record, { forceCurrent });
+  if (!choice.primary) throw new MovieExportError("unverified", choice.reason);
+  const run = async (engine) => {
+    // 音は、その作り方で「音も正しく入る」と確かめたときだけ
+    const engineAudio = Boolean(record.engines[engine]?.audio);
+    const movie = await engines[engine](sources, { ...options, withAudio: Boolean(options.withAudio ?? true) && engineAudio });
+    return { ...movie, engine };
+  };
+  if (choice.primary === "current") return run("current");
+  try {
+    return await run("mediabunny");
+  } catch (error) {
+    const code = error?.code;
+    if (options.signal?.aborted || code === "aborted" || error?.reason === "aborted" || code === "memory" || code === "timeout" || isMemoryError(error)) throw asMovieError(error);
+    console.warn("Mediabunny で作れなかったので、今までの方式が使えるか確かめます", error);
+    const checked = await capability.ensureMovieChecks(["current"], { env, storage, firstOk: false, onStatus: options.onCheck });
+    if (!checked.engines.current?.ok) throw asMovieError(error);
+    record.engines.current = checked.engines.current;
+    const movie = await run("current");
+    return { ...movie, fellBack: true };
   }
-  const movie = await buildMovie(sources, options);
-  return { ...movie, engine: "current" };
 }
