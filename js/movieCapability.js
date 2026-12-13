@@ -467,7 +467,7 @@ export function pickMovieEngine(record, { forceCurrent = false } = {}) {
   const reason = crashed
     ? "前に確かめたとき、途中で止まりました（端末のメモリーが足りない可能性があります）。"
     : rows.length
-      ? `この端末では、正しい動画を作れませんでした（${[...new Set(rows.flatMap((row) => row.reasons ?? []))].slice(0, 2).join("・") || "確かめに失敗"}）。`
+      ? `この端末では、正しい動画を作れませんでした（${[...new Set(rows.flatMap((row) => row.reasons ?? []).map((text) => text.replace(/（.*$/, "")))].slice(0, 2).join("・") || "確かめに失敗"}）。`
       : "この端末では、動画を作れるか確かめられませんでした。";
   return { primary: null, audio: false, reason };
 }

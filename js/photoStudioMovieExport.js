@@ -567,7 +567,8 @@ export async function openMovieExportPanel(slot, options) {
   const make = h("button", { type: "button", class: "ps-button", id: `${prefix}-make` }, lineIcon(ICONS.star), "動画を作る");
   const cancel = h("button", { type: "button", class: "ps-button ps-button--ghost ps-button--small", id: `${prefix}-cancel`, text: "やめる", hidden: true });
   const result = h("div", { class: "ps-movie-result", id: `${prefix}-result` });
-  panel.append(audioField, h("div", { class: "px-buttons" }, make, cancel), result, checkDetails(capability, record, prefix));
+  // 【v446】音の欄が無い（写真だけ）ときに「null」の字が出ていたので、無いものは入れない
+  panel.append(...[audioField, h("div", { class: "px-buttons" }, make, cancel), result, checkDetails(capability, record, prefix)].filter(Boolean));
   let controller = null;
   let made = null;
   const releaseMade = () => {

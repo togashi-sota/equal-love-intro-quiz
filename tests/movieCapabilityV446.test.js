@@ -256,6 +256,8 @@ async function runPanelTests() {
     [true, true, true, false, true, true, "THIRD_PARTY_NOTICES.txt"],
     "使える端末：［動画を作る］・試験中の表示（動くと言い切らない）・音が正しく入ると確かめていなければ音の欄は押せない・結果はたたむ・ライセンスへのリンク",
   );
+  result = await openMovieExportPanel(slot, { kind: "story", title: "テスト", size: STORY_MOVIE_SIZE, hasVideo: false, env: fakeEncoderEnv(), capability: panelCapability({ mediabunny: okRow(true) }), getSources: async () => [] });
+  assertEqual([result.supported, slot.querySelector("#ps-movie-panel").textContent.includes("null"), Boolean(slot.querySelector("#ps-movie-audio"))], [true, false, false], "写真だけ（音の欄なし）：「null」の字を出さない（v439 からの表示の誤りの直し）");
   slot.remove();
 }
 
