@@ -5222,7 +5222,7 @@ export function answerQuestion(text, options = {}) {
     }
   }
   // 【v446 qa2】前のターンの一覧に戻る（「さっきの4曲で一番新しいのは？」）：今までの答えが一覧を使って答えていないときだけ
-  if (answer === base && snapshot && !V446_LIST_INTENTS.has(base.intent) && base.status !== QA_STATUS.REFUSE) {
+  if (answer === base && snapshot && baseFailed && !V446_LIST_INTENTS.has(base.intent) && base.status !== QA_STATUS.REFUSE) {
     const ref = readBackRefList(text);
     const chosen = ref ? pickBackRefSet(ref, snapshot.v446Sets ?? [], prevTurn.resultSet) : null;
     if (chosen) {
