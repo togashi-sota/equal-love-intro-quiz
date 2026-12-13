@@ -430,7 +430,7 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
 
   if (!ranked.length) {
     if (frame.filters.length && !allMissing.length) {
-      return baseAnswer("memberMetricFilter", `${universe.short}${universe.ref ? "のうち" : "で"}${filterText}に当てはまる人はいません。`, { ...common, details: notes, display: { type: "single", title: `${filterText}のメンバー`, rows: [{ name: "0人" }], note: noteOf(notes) } });
+      return baseAnswer("memberMetricFilter", `${universe.short}${universe.ref ? "のうち" : "で"}${filterText}に当てはまる人はいません（0人）。`, { ...common, details: notes, display: { type: "single", title: `${filterText}のメンバー`, rows: [{ name: "0人" }], note: noteOf(notes) } });
     }
     return { status: "notFound", intent: "memberMetricNoData", text: `${universe.short}の${metric.label}は、アプリに登録されていません（推測では答えません）。`, details: notes, evidence: [PROFILE_EVIDENCE], links: [], sources: [PROFILE_SOURCE], ...common, display: { type: "list", title: `${universe.short}の${metric.label}`, columns: columnsOf(frame.metric), rows: missingRows(allMissing) } };
   }
@@ -444,7 +444,7 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
     const text = `${subject}の${word}は${average}${metric.unit}です${frame.metric === "age" ? `（${jpDate(today)}の年齢で計算）` : ""}。`;
     return baseAnswer(frame.metric === "age" ? "memberMetricAvgAge" : "memberMetricAvg", text, {
       ...common,
-      details: [`内訳（${ranked.length}人）：${ranked.map((row) => `${row.member.name} ${showRow(frame.metric, row, today)}`).join("・")}`, ...notes],
+      details: [`参考：内訳（${ranked.length}人）は ${ranked.map((row) => `${row.member.name} ${showRow(frame.metric, row, today)}`).join("・")}`, ...notes],
       answerMemberIds: ranked.map((row) => row.member.id),
       display: {
         type: "single", title: `${subject}の${word}`,
@@ -466,7 +466,7 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
       ...common,
       sources: sourcesOf([target], universe.members),
       answerMemberId: target.id, answerMemberIds: [target.id],
-      details: [`${orderLabel}：${rankedSentence(frame.metric, ranked, today)}`, ...notes],
+      details: [`参考：${orderLabel}は ${rankedSentence(frame.metric, ranked, today)}`, ...notes],
       links: [memberLink(target)],
       display: { type: "ranking", title: `${subjectOf(ranked.length)}・${orderLabel}`, columns: columnsOf(frame.metric), rows: [...ranked.map((entry) => rowOf(frame.metric, entry, today, entry.member.id === target.id ? { highlight: true } : {})), ...missingRows(allMissing)], note: noteOf(notes) },
     });
@@ -484,7 +484,7 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
       // 同じ順位の人がいて、その番目が飛んだとき（3位が2人なら4位はいない）
       const before = [...ranked].reverse().find((row) => row.rank < wanted);
       const same = ranked.filter((row) => row.rank === before.rank);
-      return baseAnswer("memberMetricNth", `${where}${wanted}番目に${nthWord}人は、いません（${same.map((row) => row.member.name).join("・")}が同じ値で${before.rank}位のため、次は${before.rank + same.length}位です）。`, { ...common, details: [`${orderLabel}：${rankedSentence(frame.metric, ranked, today)}`, ...notes] });
+      return baseAnswer("memberMetricNth", `${where}${wanted}番目に${nthWord}人は、いません（${same.map((row) => row.member.name).join("・")}が同じ値で${before.rank}位のため、次は${before.rank + same.length}位です）。`, { ...common, details: [`参考：${orderLabel}は ${rankedSentence(frame.metric, ranked, today)}`, ...notes] });
     }
     const head = frame.op === "nth" ? `${wanted}番目に${nthWord}` : word;
     const shown = ties.length > 1 ? `${ties.map((row) => row.member.name).join("と")}（${ties.length === 2 ? "どちらも" : "全員"}${showRow(frame.metric, ties[0], today)}）` : `${ties[0].member.name}（${showRow(frame.metric, ties[0], today)}）`;
@@ -494,7 +494,7 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
       sources: sourcesOf(pickedFor(ties), universe.members),
       ...(ties.length === 1 ? { answerMemberId: ties[0].member.id } : {}),
       answerMemberIds: ties.map((row) => row.member.id),
-      details: [`${orderLabel}：${rankedSentence(frame.metric, ranked, today)}`, ...notes],
+      details: [`参考：${orderLabel}は ${rankedSentence(frame.metric, ranked, today)}`, ...notes],
       links: ties.map((row) => memberLink(row.member)),
       display: {
         type: "single", title: `${universe.short}で${head}`,

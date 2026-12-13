@@ -5113,6 +5113,7 @@ export function answerQuestion(text, options = {}) {
   const baseFailed = base.status !== QA_STATUS.ANSWER || base.intent === "unknown";
   let answer = base;
   let resolved = null;
+  let metricPatch = null;
   // 【v447 struct】メンバーの数値の項目（並べかえ・一番・平均・以上以下・件数・前の答えの中）：質問を要素に分けて共通の処理で答える（js/qaMemberMetric.js）
   {
     const prevAnswered = (snapshot?.dialog?.turns?.[0]?.status ?? null) === "answer";
@@ -5120,8 +5121,8 @@ export function answerQuestion(text, options = {}) {
     const prevMemberIds = prevSetIds.length >= 2 ? prevSetIds : prevAnswered && (snapshot?.lastAnswerMemberIds ?? []).length >= 2 ? snapshot.lastAnswerMemberIds : [];
     const metric = answerWithMemberMetric(text, base, { today: options.today ?? getTodayInJapan(), previous: snapshot?.v447MetricFrame ?? null, prevMemberIds });
     if (metric && !baseFailed && sameMembersAnswered(base, metric)) {
-      // 今までの答えが同じ人を答えていた：会話の状態（前の話題・作品など）は今までの答えのまま残し、文と答えの形だけを新しくする
-      answer = { ...base, text: metric.text, details: metric.details, display: metric.display, understood: metric.understood, structure: metric.structure, metricFrame: metric.metricFrame, sources: metric.sources, trace: metric.trace };
+      // 今までの答えが同じ人を答えていた：会話の流れ（前の話題・作品など）は今までの答えのまま進め、最後に文と答えの形だけを新しくする
+      metricPatch = metric;
     } else if (metric) {
       answer = metric;
       adoptAnswer(conversation, answer, mark, { question: String(text ?? "") });
@@ -5269,6 +5270,7 @@ export function answerQuestion(text, options = {}) {
   conversation.v446LastText = answer.status === QA_STATUS.ANSWER && answer.intent !== "unknown" ? String(answer.text ?? "").slice(0, 600) : null;
   recordSlotTurn(conversation, { question: text, resolvedQuestion: resolved ?? slot?.rewritten ?? null, answer, markRef: resolved || answer !== base ? null : markRef });
   if (snapshot) conversation.beforeLastTurn = snapshot;
+  if (metricPatch && answer === base) answer = { ...base, text: metricPatch.text, details: metricPatch.details, display: metricPatch.display, understood: metricPatch.understood, structure: metricPatch.structure, metricFrame: metricPatch.metricFrame, sources: metricPatch.sources, trace: metricPatch.trace };
   // 【v447 struct】数値の項目の読み（次の「低い順は？」「卒業メンバーも含めて」「平均は？」で、足りない要素を補う）
   conversation.v447MetricFrame = answer.metricFrame ?? null;
   return finishV447Answer(text, answer, options);
