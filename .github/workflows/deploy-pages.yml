@@ -203,7 +203,7 @@ jobs:
             echo "前に公開した最新情報は本当に無い（404）ので、無いまま続ける"; echo "block=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           curl -fsS --retry 2 --retry-delay 10 --max-time 30 "$SITE/data/official-news.json" -o "$OUT" || rm -f "$OUT"
-          if [ -s "$OUT" ] && node -e 'import("./js/officialNewsData.js").then(m=>{const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.exit(m.validateOfficialNewsData(d).ok?0:1)}).catch(()=>process.exit(1))' "$OUT"; then
+          if [ -s "$OUT" ] && node -e 'import("./js/officialNewsData.js").then(m=>{const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.exit(m.validateOfficialNewsData(d).ok&&d.items.length>0?0:1)}).catch(()=>process.exit(1))' "$OUT"; then
             echo "公開中の最新情報のデータをそのまま入れ直した"; echo "block=false" >> "$GITHUB_OUTPUT"
           else
             rm -f "$OUT"
@@ -223,26 +223,38 @@ jobs:
             schedule) TRIGGER=schedule ;;
             *) TRIGGER=dispatch ;;
           esac
-          node scripts/calendar/refresh-calendar.mjs --trigger "$TRIGGER" --previous-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-schedule.json" --archive-url "https://raw.githubusercontent.com/togashi-sota/equal-love-intro-quiz/calendar-data/calendar/official-schedule-archive.json" --report "$RUNNER_TEMP/calendar-issue.md"
+          # 【v449 ops3・N1 案】公開中のデータと記録の枝が「あるはずなのに使えない」ときは、土台だけで作り直さない（hold）。下の calendar_keep と「公開するかを決める」が受ける
+          node scripts/calendar/refresh-calendar.mjs --trigger "$TRIGGER" --previous-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-schedule.json" --archive-url "https://raw.githubusercontent.com/togashi-sota/equal-love-intro-quiz/calendar-data/calendar/official-schedule-archive.json" --report "$RUNNER_TEMP/calendar-issue.md" --hold-if-previous-unreadable
 
       # 【2026-11-25追加】カレンダーのデータが作れなかった日（手順が途中で落ちた等）も、取得済みの予定を公開から消さない：
       # 公開中のデータ → 長く残す記録（calendar-data の枝）→ git の土台 の順で、前のものをそのまま入れる（公式サイトには行かない）
       - name: ＝LOVEカレンダーのデータが無いときは、前のデータを入れ直す
+        # 【v449 ops3・N1 案】git の土台だけで作るのは、公開中も記録の枝も「本当に無い（404）」と確かめた初回だけ。
+        # 入れ直せないとき（公開中・記録の枝が読めない・空・壊れている）は block=true（この回は公開しない＝サイトは前のまま）
         id: calendar_keep
         if: always()
         continue-on-error: true
+        env:
+          CALENDAR_PREVIOUS: ${{ steps.calendar.outputs.previous }}
         run: |
           OUT=data/official-schedule.json
           if [ ! -s "$OUT" ]; then
             curl -fsS --max-time 30 "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-schedule.json" -o "$OUT" \
               || curl -fsS --max-time 30 "https://raw.githubusercontent.com/togashi-sota/equal-love-intro-quiz/calendar-data/calendar/official-schedule-archive.json" -o "$OUT" \
-              || node scripts/calendar/refresh-calendar.mjs --seed-only
+              || { [ "$CALENDAR_PREVIOUS" = "absent" ] && node scripts/calendar/refresh-calendar.mjs --seed-only; } \
+              || rm -f "$OUT"
           fi
-          # 形を確かめる（壊れていれば消して、アプリは git の土台を読む）
-          if node -e 'import("./js/calendarCore.js").then(c=>{const d=c.fromStoredCalendarData(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")));process.exit(c.validateCalendarData(d).ok?0:1)})' "$OUT"; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+          # 形を確かめる（壊れている・0件なら消す）
+          if [ -s "$OUT" ] && node -e 'import("./js/calendarCore.js").then(c=>{const d=c.fromStoredCalendarData(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")));process.exit(c.validateCalendarData(d).ok&&d.events.length>0?0:1)}).catch(()=>process.exit(1))' "$OUT"; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"; echo "block=false" >> "$GITHUB_OUTPUT"
           else
             rm -f "$OUT"; echo "ready=false" >> "$GITHUB_OUTPUT"
+            if [ "$CALENDAR_PREVIOUS" = "absent" ]; then
+              echo "block=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "カレンダーの前のデータが読めない（読めないのと無いのは違う）ので、この回は公開しない（予定を公開から落とさない）" | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "block=true" >> "$GITHUB_OUTPUT"
+            fi
           fi
 
       # 長く残す記録のワークフロー（.github/workflows/calendar-archive.yml）へ、今回のデータを渡す。
@@ -331,12 +343,16 @@ jobs:
           # 【v448 ops2・N1 案】NEWS の前のデータを入れ直せなかった（block）。空（手順が落ちた）も止める側に倒す
           NEWS_HOLD: ${{ steps.news.outputs.hold }}
           NEWS_BLOCK: ${{ steps.news_keep.outputs.block }}
+          # 【v449 ops3・N1 案】カレンダーの前のデータを入れ直せなかった（block）
+          CALENDAR_BLOCK: ${{ steps.calendar_keep.outputs.block }}
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$DRY_RUN" = "true" ]; then
             # 【2026-12-04 v437】確かめるだけの手動実行（dry_run）：公開しない
             echo "確かめるだけの実行なので公開しない"; echo "deploy=false" >> "$GITHUB_OUTPUT"
           elif [ "$NEWS_BLOCK" != "false" ]; then
             echo "最新情報の前のデータが読めない（hold=$NEWS_HOLD）ので公開しない（サイトは前のまま）" | tee -a "$GITHUB_STEP_SUMMARY"; echo "deploy=false" >> "$GITHUB_OUTPUT"
+          elif [ "$CALENDAR_BLOCK" != "false" ]; then
+            echo "カレンダーの前のデータが読めないので公開しない（サイトは前のまま）" | tee -a "$GITHUB_STEP_SUMMARY"; echo "deploy=false" >> "$GITHUB_OUTPUT"
           elif [ "$YOUTUBE_DEPLOY" = "true" ]; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           elif [ "$YOUTUBE_KEEP_OK" = "true" ] && { [ "$NEWS_FRESH" = "true" ] || [ "$CALENDAR_FRESH" = "true" ]; }; then

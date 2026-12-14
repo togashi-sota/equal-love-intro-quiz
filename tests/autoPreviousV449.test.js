@@ -324,6 +324,21 @@ export async function runAutoPreviousV449WiringTests() {
   assertEqual(calendar.includes("const live = valid(await loadPreviousLive());"), false, "カレンダーのスクリプト：1件でも形が合わないと全部捨てる古い読み方は使わない");
 }
 
+// ワークフローの案（このブランチだけ。本番に出すのは本人の許可のあと）
+export async function runAutoPreviousV449WorkflowTests() {
+  const workflow = await fetchText("./.github/workflows/deploy-pages.yml");
+  const calendarStep = workflow.slice(workflow.indexOf("id: calendar\n"), workflow.indexOf("- name:", workflow.indexOf("id: calendar\n")));
+  assertEqual(calendarStep.includes("--hold-if-previous-unreadable"), true, "ワークフロー案：カレンダーの手順に hold を使う指定を付ける");
+  const keepStep = workflow.slice(workflow.indexOf("id: calendar_keep"), workflow.indexOf("- name:", workflow.indexOf("id: calendar_keep")));
+  assertEqual([keepStep.includes('[ "$CALENDAR_PREVIOUS" = "absent" ] && node scripts/calendar/refresh-calendar.mjs --seed-only'), keepStep.includes("d.events.length>0"), keepStep.includes("block=true")], [true, true, true], "ワークフロー案：土台だけで作るのは本当に無い（初回）ときだけ。入れ直せないときは公開を止める印");
+  const publishStep = workflow.slice(workflow.indexOf("id: publish\n"), workflow.indexOf("# 【2026-11-03追加・R11 D】ここまで"));
+  assertEqual([publishStep.includes("CALENDAR_BLOCK: ${{ steps.calendar_keep.outputs.block }}"), publishStep.indexOf('"$CALENDAR_BLOCK" != "false"') > 0 && publishStep.indexOf('"$CALENDAR_BLOCK" != "false"') < publishStep.indexOf('elif [ "$YOUTUBE_DEPLOY" = "true" ]')], [true, true], "ワークフロー案：カレンダーの前のデータを入れ直せないときは、ほかが新しくても公開しない");
+  const newsKeep = workflow.slice(workflow.indexOf("id: news_keep"), workflow.indexOf("- name:", workflow.indexOf("id: news_keep")));
+  assertEqual(newsKeep.includes("d.items.length>0"), true, "ワークフロー案：最新情報の入れ直しも、0件のデータは使わない");
+  // 権限・トリガーは変えていない（段階3 の SHA の行は別のテスト）
+  assertEqual([workflow.includes("permissions:\n  contents: read"), (workflow.match(/permissions:/g) ?? []).length], [true, 4], "ワークフロー案：権限の書き方は今までと同じ（全体 contents: read・仕事ごとの3つ）");
+}
+
 export async function runAutoPreviousV449Tests() {
   console.log("--- 自動更新：取得失敗・空データ・破損データ・部分的な取得成功・404 を分け、正常なデータを上書きしない（v449 ops3・N1） ---");
   await runAutoPreviousKindTests();
@@ -333,4 +348,5 @@ export async function runAutoPreviousV449Tests() {
   await runAutoYoutubeKindTests();
   await runAutoCalendarKindTests();
   await runAutoPreviousV449WiringTests();
+  await runAutoPreviousV449WorkflowTests();
 }
