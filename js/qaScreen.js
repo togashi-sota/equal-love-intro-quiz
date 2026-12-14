@@ -7,6 +7,7 @@
 // ・【2026-12-03】答えのカードの構成：まず答え（最初の1〜2文）→ 一覧（先頭の数件＋［すべて見る］）→ 見える注意 → 開く先 →
 //   ［詳しく見る］（説明の続き）・［根拠を見る］（読み取った条件・情報源・かかった時間）→ 続けて聞く。どこに出すかは js/qaAnswerView.js
 // 文字はすべて textContent で入れる（HTML として解釈しない）。開く先の移動は main.js（openSearchTarget）が行う。
+import { copyText } from "./clipboardCopy.js"; // 【v451 report】コピーの処理は共通の部品へ（「この情報が違うかも」と同じもの）
 import { answerQuestion, prepareQaSearch, prepareCalendarForQuestion, QA_STATUS, formatQaDate, createQaConversation, resetQaConversation } from "./qaEngine.js";
 import { QA_SUGGESTION_CATEGORIES } from "./data/qaSuggestions.js";
 import { buildQaAnswerView, splitLeadAsides, isQaCautionText, buildQaReportText, splitAnswerSentences } from "./qaAnswerView.js";
@@ -415,32 +416,6 @@ function reportCopyRow(answer) {
   });
   row.append(button, status);
   return row;
-}
-
-async function copyText(text) {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch (error) {
-    // 下の方法を試す
-  }
-  // 古いブラウザ：見えない入力欄に入れてコピーする
-  try {
-    const area = document.createElement("textarea");
-    area.value = text;
-    area.setAttribute("readonly", "");
-    area.style.position = "fixed";
-    area.style.opacity = "0";
-    document.body.appendChild(area);
-    area.select();
-    const done = document.execCommand("copy");
-    area.remove();
-    return done;
-  } catch (error) {
-    return false;
-  }
 }
 
 // 【R14】今の話題（会話の続きで引き継ぐもの）と、消すボタン

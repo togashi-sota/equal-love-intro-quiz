@@ -1826,7 +1826,7 @@ function goToCustomQuizPresetsList() {
 //
 // backToListLabel/onBackToListは、そのモードが専用の一覧画面を持つ場合だけ設定する
 // （例：オリジナル問題作成モードのプリセット一覧）。持たないモード（苦手曲モード）は
-// 設定しないことで、結果画面は従来通り「特別モード一覧に戻る」だけを表示する。
+// 設定しないことで、結果画面は従来通り「ゲーム一覧に戻る」（v451 から戻り先はゲームの画面）だけを表示する。
 //
 // quizBackLabel/quizQuitTitle/quizQuitConfirmLabel/onQuizBackは、そのモードのクイズ中
 // （playMode==="special"のとき）に「タイトルへ」の代わりに表示する文言と戻り先。
@@ -5101,7 +5101,7 @@ function renderResult() {
   const isReviewFromSpecial = isReview && gameState.specialModeId !== null;
 
   // このモードが専用の一覧画面を持つかどうか（例：オリジナル問題作成モードのプリセット一覧）。
-  // 持たないモード（苦手曲モード）は、従来通り「特別モード一覧に戻る」がそのまま副ボタンになる。
+  // 持たないモード（苦手曲モード）は、従来通り「ゲーム一覧に戻る」がそのまま副ボタンになる。
   const hasOwnListScreen = Boolean(specialModeDisplay?.onBackToList);
   const isSpecialWithList = isSpecial && hasOwnListScreen;
   const isReviewFromSpecialWithList = isReviewFromSpecial && hasOwnListScreen;
@@ -5117,7 +5117,7 @@ function renderResult() {
   // 「◯◯一覧に戻る」（#back-to-mode-list-button）：専用一覧を持つモードの結果でだけ表示。
   //   そのモード自身の結果では副ボタン、そのモードから来た復習では主役にする
   //   （元の作業に最短で戻れるようにするため）。
-  // 「特別モード一覧に戻る」：専用一覧を持たないモードでは副ボタン（従来通り）、
+  // 「ゲーム一覧に戻る」：専用一覧を持たないモードでは副ボタン（従来通り）、
   //   専用一覧を持つモードでは控えめなテキストリンクに格下げする。
   retryButtonElement.hidden = isReview;
   returnToNormalButtonElement.hidden = !isReview || isReviewFromSpecial;
@@ -5486,12 +5486,15 @@ backToTitleButtonElement.addEventListener("click", () => {
   goToTitle();
 });
 
-// 「特別モード一覧に戻る」（特別モードの結果にだけ表示）：特別モード一覧画面へ戻る。
+// 「ゲーム一覧に戻る」（特別モードの結果にだけ表示）：ゲームの画面（#game-hub-screen）へ戻る。
+// 【v451 report・本人の指示 §11】前は古い「特別モード」一覧（#special-modes-screen）へ戻していたが、
+// ホームの［全部のゲーム］で開くゲームの画面と同じモードのカード（同じ SPECIAL_MODES から作る）を並べた、同じ目的の画面だった。
+// 結果からの戻り先だけがこの古い一覧だったので、ふだん使うゲームの画面にそろえた（入口を1つに。古い一覧の画面はほかから開かない）。
 function goToSpecialModes() {
   stopTimer();
   stopAudio();
   resetGameState();
-  showScreen("specialModes");
+  showScreen("gameHub");
 }
 
 backToSpecialModesButtonElement.addEventListener("click", () => {
@@ -5512,7 +5515,7 @@ backToModeListButtonElement.addEventListener("click", () => {
   onBackToList?.();
 });
 
-// 専用の一覧画面を持つモードの結果でだけ表示する、控えめな「特別モード一覧に戻る」リンク。
+// 専用の一覧画面を持つモードの結果でだけ表示する、控えめな「ゲーム一覧に戻る」リンク。
 // 動きはボタン版（back-to-special-modes-button）と同じ。
 backToSpecialModesLinkElement.addEventListener("click", () => {
   playClickSound();

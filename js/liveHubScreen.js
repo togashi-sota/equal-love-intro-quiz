@@ -38,6 +38,8 @@ import {
   listMemberSoloConcerts,
 } from "./liveSetlistStats.js";
 import { buildVideoCard } from "./setlistView.js";
+import { createInfoReportEntry } from "./infoReportPanel.js"; // 【v451 report】「この情報が違うかも」
+import { setlistReportFields } from "./infoReport.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
 
 export const LIVE_HUB_VIEWS = ["home", "history", "setlists", "setlistDetail", "songLive", "videos"];
@@ -537,6 +539,15 @@ function renderSetlistDetail(node, performanceId) {
     });
     node.appendChild(sources);
   }
+  // 【v451 report・本人の指示 §9】出典の下に小さく「この情報が違うかも」（公演名・日付・会場・曲順など。写真・アルバムの中身は入らない）
+  node.appendChild(
+    createInfoReportEntry({
+      screenName: "ライブ（セットリスト）",
+      subjectLabel: `公演「${performance.title}」${performance.dayLabel ? `（${performance.dayLabel}）` : ""}`,
+      subjectId: performance.id,
+      getFields: () => setlistReportFields(performance, { dateLabel: shortPerformanceLabel(performance), verificationLabel: VERIFICATION_LABELS[performance.verification] }),
+    }),
+  );
 }
 
 // ---- 曲名の入力欄（曲から探す・映像を探す で共通） ----

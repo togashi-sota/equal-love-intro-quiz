@@ -23,7 +23,8 @@
 //
 // 【壊さないもの】.modal-card自体のoverflow-y:autoによる内部スクロールは、bodyとは
 // 別の要素なのでそのまま動作する。ロックはbody（画面全体）の動きだけを止める。
-const OVERLAY_SELECTOR = ".modal-overlay, .lyrics-fullscreen-overlay";
+// 「この情報が違うかも」のシート（js/infoReportPanel.js、v451）も、開いている間は後ろの画面を止める
+const OVERLAY_SELECTOR = ".modal-overlay, .lyrics-fullscreen-overlay, .info-report-panel";
 
 // 現在DOM上にある対象要素のうち、1つでも表示中（hidden属性が付いていない）かどうかを
 // 判定する。DOMは読むだけで書き換えない。

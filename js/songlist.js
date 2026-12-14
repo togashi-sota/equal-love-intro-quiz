@@ -59,6 +59,8 @@ export { CATEGORY_PILL_INFO, buildSongGroups };
 import { normalizeForSearch, songMatchesSearch } from "./songSearch.js";
 // 【2026-12-15 v450 data】公式 MV が無い曲の動画（振り付け動画など）を「MV」と呼ばない
 import { songVideoButtonLabel, songVideoLinkLabel } from "./songVideo.js";
+import { createInfoReportEntry } from "./infoReportPanel.js"; // 【v451 report】「この情報が違うかも」
+import { songReportFields } from "./infoReport.js";
 export { normalizeForSearch, songMatchesSearch };
 
 // 【2026-08-31新設・オンライン対戦「歌詞クイズ」全曲プール用】50音の行ごとに曲を
@@ -612,7 +614,7 @@ export function createTrackRow(song, options = {}) {
   if (song.centerType) {
     const centerElement = document.createElement("span");
     centerElement.className = "track-meta-line track-center-line";
-    centerElement.textContent = formatCenterLine(song.center, song.centerType);
+    centerElement.textContent = formatCenterLine(song.center, song.centerType, song);
     // 【2026-10-28 本人指示】ふだんの画面には根拠の種類（ファン資料のみ・アプリ内設定 等）を出さない。
     // 根拠のデータは js/data/centerSources.js に残し、要素の属性にだけ持たせる（後から確かめられるように）
     const center = classifyCenter(song);
@@ -798,6 +800,12 @@ export function createTrackRow(song, options = {}) {
   actionButtonsRow.appendChild(lyricsFullscreenButton);
 
   infoBlock.appendChild(actionButtonsRow);
+
+  // 【v451 report・本人の指示 §9】「この情報が違うかも」：曲のデータ（公開の項目だけ）から報告用の文をコピーする小さな入口。
+  // 歌詞・音源・お気に入り・遊んだ記録は入らない。押したときだけ欄を作る（84曲ぶんの欄を最初から作らない）
+  infoBlock.appendChild(
+    createInfoReportEntry({ screenName: playlistControls ? "プレイリスト" : "楽曲一覧", subjectLabel: `曲「${song.title}」`, subjectId: song.id, getFields: () => songReportFields(song) }),
+  );
 
 
   // 再生中だけ表示する、イコライザー演出＋「再生中」の文字

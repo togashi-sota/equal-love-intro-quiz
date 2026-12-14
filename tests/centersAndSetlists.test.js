@@ -57,7 +57,7 @@ function runCenterTests() {
   const koi = classifyCenter(songById("koi-hajimemashita"));
   assertEqual([koi.state, koi.evidenceLabel, koi.isConfirmed, describeCenterState(koi)], ["all", "報道", true, "固定センターなし"], "A: 恋、はじめました。は「全員」（固定センターなし）・報道【v450 で見出しを「全員センター」から変更】");
   const yume = classifyCenter(songById("yume-no-tsuzuki"));
-  assertEqual([yume.state, yume.evidenceLabel, yume.isConfirmed, describeCenterState(yume)], ["all", "アプリ内設定・公式未確認", false, "固定センターなし"], "A: 夢の続きは「全員」（固定センターなし）・アプリ内設定（公式未確認）");
+  assertEqual([yume.state, yume.evidenceLabel, yume.isConfirmed, describeCenterState(yume)], ["all", "アプリ内設定・公式未確認", false, "全員（アプリの分類）"], "A: 夢の続きは「全員」（固定センターなし）・アプリ内設定（公式未確認）");
   // 【2026-10-28 本人のアプリ内ルール】固定センターなし→「全員」。公式の根拠かどうかは別に持つ（公式扱いにしない）
   const doko = classifyCenter(songById("doko-ga-suki-ka-itte"));
   assertEqual([doko.state, doko.evidenceLabel, doko.isConfirmed, doko.appRule], ["all", "アプリ内設定・公式未確認", false, "all"], "A: どこが好きか言っては「全員」（アプリ内ルール・公式未確認）");
@@ -66,7 +66,7 @@ function runCenterTests() {
   assertEqual(classifyCenter(songById("love")).appRule, null, "A: ふつうの曲には appRule が付かない");
   // 【2026-10-28 本人の判断】866 は固定センターなし→「全員」。根拠の種類は「根拠未確認」のまま（公式扱いに格上げしない）
   const eight = classifyCenter(songById("866"));
-  assertEqual([eight.state, eight.centerNames, eight.appRule, eight.evidenceKind, eight.isConfirmed, describeCenterState(eight)], ["all", [], "all", "unknown", false, "固定センターなし"], "A: 866 は「全員」（アプリ内ルール・根拠未確認のまま）");
+  assertEqual([eight.state, eight.centerNames, eight.appRule, eight.evidenceKind, eight.isConfirmed, describeCenterState(eight)], ["all", [], "all", "unknown", false, "全員（アプリの分類）"], "A: 866 は「全員」（アプリ内ルール・根拠未確認のまま）");
   assertEqual([songById("866").centerType, songById("866").center], ["all", ["全員"]], "A: 866 の songs.js は centerType all・center [\"全員\"]");
   assertEqual(SONGS.filter((song) => song.centerType === "all").map((song) => song.id).sort(), ["866", "doko-ga-suki-ka-itte", "koi-hajimemashita", "yume-no-tsuzuki"], "A: 「全員」の曲は4曲だけ（ほかの曲のセンターは変えていない）");
   assertEqual(SONGS.filter((song) => song.centerType === "none").length, 0, "A: centerType none の曲は無くなった（866 を全員にしたため）");

@@ -93,7 +93,12 @@ function runCenterAllTests() {
   const allSongs = SONGS.filter((song) => song.centerType === "all");
   assertEqual(allSongs.map((song) => song.id).sort(), ["866", "doko-ga-suki-ka-itte", "koi-hajimemashita", "yume-no-tsuzuki"].sort(), "2-1: 「全員」の曲は4曲（人が数えた数）");
   assertEqual(formatCenterLine([], "all"), "センター：全員（固定センターなし）", "2-2: 曲の行は「全員（固定センターなし）」。「全員センター」とは書かない");
-  assertEqual(describeCenterState(classifyCenter(allSongs[0])), CENTER_ALL_SHORT_LABEL, "2-3: 見出しは「固定センターなし」");
+  // 【v451 report・本人の指示 §11】報道で確かめた曲（恋、はじめました。）だけ「固定センターなし」。アプリの分類だけの曲は「全員（アプリの分類）」
+  assertEqual(
+    [describeCenterState(classifyCenter(SONGS.find((song) => song.id === "koi-hajimemashita"))), describeCenterState(classifyCenter(SONGS.find((song) => song.id === "866")))],
+    [CENTER_ALL_SHORT_LABEL, "全員（アプリの分類）"],
+    "2-3: 見出しは、確かめた曲だけ「固定センターなし」（v451：根拠の無い曲は言い切らない）",
+  );
   assertEqual([CENTER_ALL_RULE_TEXT.includes("公式の「全員センター」の発表ではありません"), CENTER_ALL_RULE_TEXT.includes("どのメンバーのセンター曲にも数えません")], [true, true], "2-4: 数え方の説明（アプリの分類であること・センター曲に数えないこと）");
   const koi = SONGS.find((song) => song.id === "koi-hajimemashita");
   const yume = SONGS.find((song) => song.id === "yume-no-tsuzuki");
@@ -105,7 +110,8 @@ function runCenterAllTests() {
   const listAnswer = ask("全員センターの曲は？");
   assertEqual([listAnswer.intent, listAnswer.text.includes("4曲"), listAnswer.text.includes("公式に「全員センター」と発表された曲は登録されていません")], ["noFixedCenterSongs", true, true], "2-6: 質問AI「全員センターの曲は？」→ 決まったセンターがいない4曲と、公式発表ではないこと");
   const one = ask("866のセンターは？");
-  assertEqual([one.intent, one.text.includes("決まったセンターがいない曲"), /全員センター(です|の曲です)/.test(one.text)], ["centerOfSong", true, false], "2-7: 質問AI「866のセンターは？」→「全員センターです」と言い切らない");
+  // 【v451 report】866 は「決まったセンターがいない」とも言い切らない（センターの公式発表が見つからず、アプリの分類で「全員」）
+  assertEqual([one.intent, one.text.includes("センターの公式発表が見つかっていない曲"), /全員センター(です|の曲です)/.test(one.text)], ["centerOfSong", true, false], "2-7: 質問AI「866のセンターは？」→「全員センターです」と言い切らない");
 }
 
 function runUnitSoloTests() {
@@ -254,7 +260,7 @@ function runQaRegressionTests() {
   const first = ask("5周年の代々木で初披露されたユニット曲は？");
   assertEqual([first.intent, first.text.includes("「わたし、魔法使い」"), first.text.includes("ソロ曲の「真夜中マーメイド」")], ["setlistSongFilter", true, true], "R-2: 初披露のユニット曲も同じ");
   const never = ask("センター曲はあるのに、表題曲では一度もセンターになっていない現役メンバーは誰？（全員センターの曲は数えない）");
-  assertEqual(never.intent === "noFixedCenterSongs" || /決まったセンターがいない曲/.test(String(never.resultSet?.label ?? "")), false, "R-3: 「全員センターの曲は数えない」と書いた人の質問を、「全員」の曲の一覧にしない");
+  assertEqual(never.intent === "noFixedCenterSongs" || /決まったセンターがいない曲|「全員」と表示している曲/.test(String(never.resultSet?.label ?? "")), false, "R-3: 「全員センターの曲は数えない」と書いた人の質問を、「全員」の曲の一覧にしない");
   const color = ask("13thシングルに入ってるユニット曲を歌ってる子の、メンバーカラーは何色？");
   assertEqual([color.status, color.intent], ["notFound", "droppedCondition"], "R-4: 曲が無いのに色を聞かれたら、答えを確定しない（v448 と同じ扱い）");
   assertEqual(ask("ユニット曲は何曲？").text.includes("ソロ曲が9曲"), true, "R-1: 条件の無い「ユニット曲は何曲？」は今までどおり数（12曲＋ソロ9曲）");

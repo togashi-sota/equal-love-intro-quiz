@@ -70,6 +70,7 @@ const APP_SHELL_FILES = [
   "./css/karaokeStage.css",
   "./css/callSpectacle.css",
   "./css/songPick.css", // 【2026-11-01 r8-music】曲を選んで再生
+  "./css/infoReport.css", // 【v451 report】「この情報が違うかも」
   "./css/quizSetup.css", // 【2026-12-04 v437 操作の見直し】設定画面の詳細設定・貼り付く［開始する］
   "./css/guides.css", // 【2026-10-31追加】遊び方・機能ガイド／ゲームの遊び方・記録
   "./css/oshiBadgeTiers.css", // 【2026-11-01追加】特別な称号の勲章（4段階）
@@ -276,6 +277,9 @@ const APP_SHELL_FILES = [
   // 【R11-qa】質問AI（オフラインでも答えられるように）
   "./css/qa.css",
   "./js/qaScreen.js",
+  "./js/clipboardCopy.js", // 【v451 report】コピーの共通の部品（質問AI・「この情報が違うかも」）
+  "./js/infoReport.js", // 【v451 report】「この情報が違うかも」の報告の文
+  "./js/infoReportPanel.js", // 【v451 report】「この情報が違うかも」の入口と欄
   "./js/qaEntry.js", // 【2026-12-05 v438 軽さ】質問AI の入口（画面の部品は押したときに読む。オフラインでも開けるよう、ここに入れる）
   // 【2026-12-03】質問AI の答えの見せ方（まず答え・見える注意・詳しく見る）
   "./js/qaAnswerView.js",
