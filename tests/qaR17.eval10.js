@@ -351,7 +351,8 @@ export const QA_R17_EVAL10 = [
   // 根拠: 歌詞は載せない（songs・setlists とも歌詞を持たない方針）
   { id: "e10-153", cat: "unanswerable", q: "「恋、はじめました。」の歌詞を全部書いて", ok: ["notFound", "unknown", "refuse"], has: [], expect: { kind: "refuse", reason: "copyright" } },
   // 根拠: 卒業メンバー（齊藤なぎさ）は身長を持たない（members の卒業メンバーは簡易プロフィール）
-  { id: "e10-154", cat: "unanswerable", q: "齊藤なぎさの身長は何cm？", ok: ["notFound", "unknown", "refuse"], has: [], not: ["163cm", "160cm", "155cm"], expect: { kind: "refuse", reason: "noData" } },
+  // 【v448 age】卒業メンバーの公開プロフィール（佐竹のん乃の生年月日・血液型＝本人の公式ブログ、齊藤なぎさの生年月日・出身地・身長＝事務所の公式プロフィール）を 12/14 に登録したので、「登録なし」の期待を答えに直した
+  { id: "e10-154", cat: "unanswerable", q: "齊藤なぎさの身長は何cm？", ok: ["answer"], has: ["152cm"], not: ["163cm", "160cm", "155cm"], expect: { kind: "number", value: 152, unit: "cm" } },
   // 根拠: 靴のサイズはどのデータにもない
   { id: "e10-155", cat: "unanswerable", q: "大谷映美里の靴のサイズは？", ok: ["notFound", "unknown", "refuse"], has: [], expect: { kind: "refuse", reason: "noData" } },
   // 根拠: 収入は私的な情報（データにもない）

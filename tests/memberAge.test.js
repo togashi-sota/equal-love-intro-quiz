@@ -38,10 +38,15 @@ function runProfileTests() {
   ageValue.textContent = "27歳";
   assertEqual([refreshAgeElements(content, "2026-03-15"), ageValue.textContent], [1, "28歳"], "開いたまま誕生日を迎えたら、その場で28歳に書き直す");
   assertEqual(refreshAgeElements(content, "2026-03-15"), 0, "同じ日なら書き直さない");
-  // 卒業メンバー（生年月日のデータが無い）：年齢の行を出さない
+  // 【v448 age】卒業メンバーにも生年月日（公式）を登録した：年齢の行が出る
   openMemberDetail(SONGS, MEMBERS, MEMBER_PROFILES, MEMBER_ACTIVITIES, "satake-nonno");
   const gradKeys = [...content.querySelectorAll(".fact-list .fact-row-key")].map((key) => key.textContent);
-  assertEqual(gradKeys.includes("年齢"), false, "生年月日が無いメンバーには、適当な年齢を出さない");
+  assertEqual(gradKeys.includes("年齢"), true, "卒業メンバー（佐竹のん乃）にも、生年月日から計算した年齢の行");
+  // 生年月日が無いメンバー（試験用に生年月日を外した写し）：年齢の行を出さない
+  const noBirthday = MEMBERS.map((member) => (member.id === "satake-nonno" ? { ...member, birthday: null } : member));
+  openMemberDetail(SONGS, noBirthday, MEMBER_PROFILES, MEMBER_ACTIVITIES, "satake-nonno");
+  const noKeys = [...content.querySelectorAll(".fact-list .fact-row-key")].map((key) => key.textContent);
+  assertEqual(noKeys.includes("年齢"), false, "生年月日が無いメンバーには、適当な年齢を出さない");
 }
 
 function runQaTests() {

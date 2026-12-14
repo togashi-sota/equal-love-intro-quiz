@@ -338,9 +338,10 @@ export const QA_R16_EVAL7 = [
   // データに無い理由
   { cat: "unanswerable", q: "ナツマトペってなんでWセンターになったの？", ok: ["refuse", "notFound", "unknown"], has: [] },
   // members：卒業メンバー齊藤なぎさの身長はデータに無い
-  { cat: "unanswerable", q: "齊藤なぎさの身長って何cm？", ok: ["notFound", "unknown"], has: [] },
+  // 【v448 age】卒業メンバーの公開プロフィール（佐竹のん乃の生年月日・血液型＝本人の公式ブログ、齊藤なぎさの生年月日・出身地・身長＝事務所の公式プロフィール）を 12/14 に登録したので、「登録なし」の期待を答えに直した
+  { cat: "unanswerable", q: "齊藤なぎさの身長って何cm？", ok: ["answer"], has: ["152cm"] },
   // members：卒業メンバー佐竹のん乃の生年月日はデータに無い（カレンダーの2021年の誕生日にも無い）
-  { cat: "unanswerable", q: "佐竹のん乃の誕生日は？", ok: ["notFound", "unknown"], has: [] },
+  { cat: "unanswerable", q: "佐竹のん乃の誕生日は？", ok: ["answer"], has: ["11月6日"] }, // 【v448 age】
   // 私的な情報（収入）
   { cat: "unanswerable", q: "メンバーの年収ってどれくらい？", ok: ["refuse", "notFound", "unknown"], has: [] },
   // データに無い（推測になる）

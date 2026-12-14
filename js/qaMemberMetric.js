@@ -15,7 +15,7 @@
 //  3. 答えに display（COMMON_RULES §8 の答えの形）を付ける：順＝ranking、一番・平均・件数＝single、絞り込み＝list、比べ＝table
 //     文（text）は読み上げ・コピー・テスト用にそのまま残す。順を聞いたら文も順位の一覧から始める（「一番は〜」から始めない）
 import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
-import { computeAge, isValidIsoDate } from "./memberAge.js";
+import { birthdayInYear, computeAge, isValidIsoDate } from "./memberAge.js";
 import { makeResultSet, memberItems } from "./qaResultSet.js";
 
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
@@ -276,6 +276,9 @@ export function readMemberMetricFrame(rawText, { memberIds = [], memberTerms = [
   if (memberIds.length >= 2 && CHOOSE_WORDS.test(raw)) return null;
   // ≠ME・≒JOY などほかのグループ
   if (/≠|≒|ノイミー|ニアジョイ|ME\b|JOY/i.test(raw)) return null;
+  // 【v448 age】誕生日が近い順・次に誕生日が来る人・誕生日まであと何日（年をまたぐ・2月29日も memberAge の決まりで数える）
+  const upcoming = readUpcomingBirthdayFrame(raw, { memberIds, memberTerms, hasPrevMembers });
+  if (upcoming !== undefined) return upcoming;
   const { filters, rest: afterFilters } = readFilters(raw);
   // 前の条件に「〜も」を足す（「そこに2月生まれも入れたら？」「B型も含めて」）：同じ種類の条件を「どちらか」にまとめる
   const widened = widenPreviousFilter(previous, filters, afterFilters);
@@ -395,6 +398,36 @@ export function readMemberMetricFrame(rawText, { memberIds = [], memberTerms = [
   };
   return finishFrame(frame, raw);
 }
+// 【v448 age】誕生日が近い順（次の誕生日までの日数）。この種類の質問でなければ undefined、読めない言葉が残れば null
+const UPCOMING_WORDS = /(誕生日|バースデー)(が|の)?\s*(近い|ちかい|もうすぐ|次に(来る|くる)|早く(来る|くる))|次に(来る|くる)?誕生日|次の誕生日|もうすぐ誕生日|誕生日まで(あと)?\s*(何|なん)日|誕生日(が|の)?(来る|くる)順|近い誕生日/;
+function readUpcomingBirthdayFrame(raw, { memberIds = [], memberTerms = [], hasPrevMembers = false } = {}) {
+  if (!UPCOMING_WORDS.test(raw)) return undefined;
+  // 1人の誕生日まであと何日は、今までの答え方（birthdayDays）が答える
+  if (memberIds.length) return null;
+  // 「その中で」「さっきの4人」：前の答えの人の中で
+  let ref = REF_WORDS.test(raw) || BARE_COUNT_REF.test(raw);
+  if (ref && !hasPrevMembers) return null;
+  // だれを並べるか言わない「誕生日が近い順は？」は、前の答えの一覧を並べる（「〜順に並べて」と同じ決まり）
+  const namesSubject = /メンバー|全員|みんな|今の|今いる|現役|現メンバー|卒業|元メンバー|歴代|イコラブ|いこらぶ|LOVE|グループ|\d+人/.test(raw);
+  if (!ref && !namesSubject && hasPrevMembers && /順|並べ|ならべ/.test(raw)) ref = true;
+  let residue = raw.replace(UPCOMING_WORDS, " ").replace(/あと|何日|なん日|まで|来る|くる|次|近い|ちかい|もうすぐ|順番?|並べ|ならべ|教え|知り|は|誰|だれ/g, " ").replace(/[0-9０-９.]+/g, " ");
+  for (const id of memberIds) {
+    const member = MEMBER_BY_ID.get(id);
+    if (member) residue = residue.split(member.name).join(" ");
+  }
+  const fold = (text) => String(text).replace(/[齋齊]/g, "斎").replace(/髙/g, "高");
+  if (memberTerms.length) {
+    residue = fold(residue);
+    for (const term of [...memberTerms].map(fold).sort((a, b) => b.length - a.length)) if (term) residue = residue.split(term).join(" ");
+  }
+  if (memberIds.length) residue = residue.replace(/[一-鿿ぁ-んァ-ヶー]{1,6}(ちゃん|さん|くん|たん)/g, " ");
+  if (!residueOk(residue)) return null;
+  const scope = GRAD_ONLY.test(raw) && !ALL_SCOPE.test(raw) ? "graduated" : ALL_SCOPE.test(raw) ? "all" : ACTIVE_SCOPE.test(raw) ? "active" : null;
+  // 「次に誕生日が来るのは誰？」＝1つの答え（ふつうはカレンダーの答え方が先に答える。「その中で」のときなど）。「近い順」「並べて」＝一覧
+  const op = /順|並べ|ならべ|一覧|みんな|全員/.test(raw) ? "upcoming" : "upcomingTop";
+  return finishFrame({ metric: "birthday", askedMetric: "birthday", op, hi: true, explicitDirection: true, limit: null, limitFromBottom: false, nth: null, filters: [], scope, ref: ref ? "prev" : null, refIds: null, memberIds: memberIds.slice(), namedIds: null, diffEnds: false, inherited: false }, raw);
+}
+
 function finishFrame(frame, raw) {
   if (frame.ref === "missing") return null;
   // 一番・N番目の年上・年下は、生年月日で選ぶ（同じ年齢の人でも1人に決まる）
@@ -484,7 +517,8 @@ function rankedSentence(metricKey, ranked, today) {
   }).join("、");
 }
 const rankedNames = (metricKey, ranked, today) => ranked.map((row) => `${row.member.name}（${showRow(metricKey, row, today)}）`).join("・");
-const missingNote = (metricKey, missing) => (missing.length ? `${METRICS[metricKey].label}の登録が無い人（${missing.map(nameOf).join("・")}）は、順位に入れていません（推測しません）。` : null);
+// 【v448 age】値が無い人は「データ未確認」。平均の答えでは「平均に入れていません」（0 として数えない）、ほかは「順位に入れていません」
+const missingNote = (metricKey, missing, op = "order") => (missing.length ? `${METRICS[metricKey].label}のデータが未確認の人（${missing.map(nameOf).join("・")}）は、${op === "avg" ? "平均に入れていません（0 としては数えません）" : "順位に入れていません"}。` : null);
 const filterLabel = (filters) => filters.map((filter) => filter.label).join("・");
 const baseAnswer = (intent, text, fields) => ({ status: "answer", intent, text, details: [], evidence: [PROFILE_EVIDENCE], links: [], sources: [PROFILE_SOURCE], ...fields });
 // 根拠：比べたメンバーの記録（答えた人を先に）
@@ -510,6 +544,7 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
       return results.every(Boolean);
     });
   }
+  if (/^upcoming/.test(frame.op)) return answerUpcomingBirthday(frame, universe, today);
   const filterText = frame.filters.length ? filterLabel(frame.filters) : null;
   const usesAge = ["age", "birthdate"].includes(frame.metric) || frame.filters.some((filter) => filter.metric === "age");
   const ageNote = usesAge ? `年齢は今日（${jpDate(today)}）の時点で計算しています。` : null;
@@ -520,7 +555,7 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
   const { ranked, missing } = rankRows(metric, members, today, frame.hi);
   const allMissing = [...missing, ...unknownByFilter.filter((member) => !missing.includes(member))];
   const unknownNote = unknownByFilter.length ? `条件の値が登録されていない人（${unknownByFilter.map(nameOf).join("・")}）は、当てはまるか分からないので入れていません。` : null;
-  const notes = [missingNote(frame.metric, missing), unknownNote, ageNote].filter(Boolean);
+  const notes = [missingNote(frame.metric, missing, frame.op), unknownNote, ageNote].filter(Boolean);
   const orderLabel = frame.hi ? metric.hi.order : metric.lo.order;
   // 「今のメンバー10人」「卒業したメンバーも含めた全員のうち身長の登録がある10人」「前の答えの4人」
   const subjectOf = (count) => (universe.ref ? `${universe.short}${filterText ? `のうち${filterText}の${count}人` : ""}` : `${universe.short}${filterText ? `のうち${filterText}の` : ""}${missing.length && !filterText ? `のうち${metric.label}の登録がある` : ""}${count}人`);
@@ -697,10 +732,35 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
     }
   }
   const defaultNote = !frame.explicitDirection && !frame.inherited ? `向きの指定が無いので、${orderLabel}にしています。` : null;
+  // 【v448 age】年齢順・生年月日順は、順位・タイを付けない時系列の一覧（年齢は競うものではない：本人の指示 B-1）。
+  // 名前・生年月日（小さく）・右に今の年齢。同じ年齢は生年月日の順（rankRows の tieBreak）。基準日は注記に1回だけ
+  if (frame.metric === "age" || frame.metric === "birthdate") {
+    const subjectT = subjectOf(ranked.length);
+    const limitedT = frame.limit && shownRows.length < ranked.length ? `（${frame.limitFromBottom ? "下" : "上"}から${frame.limit}人）` : "";
+    const missingT = allMissing.length && !frame.limit ? `生年月日のデータが未確認：${allMissing.map(nameOf).join("・")}（並びには入れていません）。` : "";
+    const people = shownRows.map((row) => `${row.member.name}（${METRICS.age.value(row.member, today)}歳・${jpDate(row.member.birthday)}生まれ）`).join("、");
+    const timelineNotes = [defaultNote, ageNote, unknownNote].filter(Boolean);
+    return baseAnswer("memberMetricOrder", `${subjectT}を${orderLabel}に並べると、${people}です${limitedT}。${missingT}`, {
+      ...common,
+      answerMemberIds: shownRows.map((row) => row.member.id),
+      resultSet: makeResultSet("member", `${subjectT}（${orderLabel}）`, memberItems(shownRows.map((row) => row.member)), "given"),
+      details: timelineNotes,
+      display: {
+        type: "ranking", ranked: false, title: `${subjectT}・${orderLabel}${limitedT}`,
+        lead: `${subjectT}を${orderLabel}に並べました${limitedT}。`,
+        columns: [{ key: "age", label: "年齢", unit: "歳", num: true }, { key: "birthday", label: "生年月日", bare: true }],
+        rows: [
+          ...shownRows.map((row) => ({ name: row.member.name, memberId: row.member.id, values: { age: METRICS.age.value(row.member, today), birthday: `${jpDate(row.member.birthday)}生まれ` } })),
+          ...(frame.limit ? [] : missingRows(allMissing)),
+        ],
+        note: noteOf(timelineNotes),
+      },
+    });
+  }
   const tieNote = shownRows.some((row) => row.tie) ? (frame.metric === "age" ? "同じ年齢の人は同じ順位です（並びは生年月日の順）。" : "同じ値の人は同じ順位です。") : null;
   const subject = subjectOf(ranked.length);
   const limited = frame.limit && shownRows.length < ranked.length ? `（${frame.limitFromBottom ? "下" : "上"}から${frame.limit}人）` : "";
-  const missingText = allMissing.length && !frame.limit ? `${metric.label}の登録が無い人：${allMissing.map(nameOf).join("・")}。` : "";
+  const missingText = allMissing.length && !frame.limit ? `${metric.label}のデータが未確認：${allMissing.map(nameOf).join("・")}（順位には入れていません）。` : "";
   const lead = `${subject}を${orderLabel}に並べると、${rankedSentence(frame.metric, shownRows, today)}です${limited}。${missingText}`;
   const allNotes = [defaultNote, tieNote, ...notes].filter(Boolean);
   return baseAnswer("memberMetricOrder", lead, {
@@ -715,6 +775,54 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
       columns: columnsOf(frame.metric),
       rows: [...shownRows.map((row) => rowOf(frame.metric, row, today)), ...(frame.limit ? [] : missingRows(allMissing))],
       note: noteOf(allNotes),
+    },
+  });
+}
+
+// ---- 【v448 age】誕生日が近い順（次の誕生日まで何日か） ----
+// 次の誕生日：今年の誕生日（2月29日生まれは平年は3月1日＝memberAge.birthdayInYear・カレンダーと同じ）が今日より前なら来年。今日なら 0日
+const dayNumber = (iso) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return Date.UTC(y, m - 1, d) / 86400000;
+};
+export function nextBirthdayOf(birthday, today) {
+  if (!isValidIsoDate(birthday ?? "") || !isValidIsoDate(today ?? "")) return null;
+  const year = Number(today.slice(0, 4));
+  let next = birthdayInYear(birthday, year);
+  if (next < today) next = birthdayInYear(birthday, year + 1);
+  return { date: next, days: dayNumber(next) - dayNumber(today), turning: computeAge(birthday, next) };
+}
+function answerUpcomingBirthday(frame, universe, today) {
+  const rows = universe.members.map((member) => ({ member, next: nextBirthdayOf(member.birthday, today) }));
+  const known = rows.filter((row) => row.next).sort((a, b) => a.next.days - b.next.days || String(a.member.birthday).localeCompare(String(b.member.birthday)));
+  const missing = rows.filter((row) => !row.next).map((row) => row.member);
+  const daysText = (next) => (next.days === 0 ? "今日" : `あと${next.days}日`);
+  const dateText = (next) => `${jpMonthDay(next.date)}${next.days === 0 ? `（${next.turning}歳になりました）` : `（${next.turning}歳になる）`}`;
+  const baseNote = `今日（${jpDate(today)}）から数えています。`;
+  const missingT = missing.length ? `生年月日のデータが未確認：${missing.map(nameOf).join("・")}。` : "";
+  const common = { understood: [`対象：${universe.scopeLabel}`, "項目：次の誕生日までの日数"], structure: { kind: "memberMetric", metric: "birthday", op: frame.op, scope: frame.ref === "prev" ? "previousAnswer" : frame.scope ?? "active", filters: [], limit: null, inherited: Boolean(frame.inherited) }, metricFrame: { ...frame, refIds: frame.ref === "prev" ? universe.members.map((member) => member.id) : null }, sources: sourcesOf([], universe.members) };
+  if (!known.length) return { status: "notFound", intent: "memberMetricNoData", text: `${universe.short}の生年月日は、アプリに登録されていません（推測では答えません）。`, details: [], evidence: [PROFILE_EVIDENCE], links: [], sources: [PROFILE_SOURCE], ...common };
+  const subject = universe.ref ? universe.short : `${universe.short}${known.length}人`;
+  if (frame.op === "upcomingTop") {
+    const first = known.filter((row) => row.next.days === known[0].next.days);
+    const names = first.map((row) => row.member.name).join("と");
+    const text = known[0].next.days === 0 ? `今日（${jpMonthDay(first[0].next.date)}）は${names}の誕生日です。` : `${subject}で次に誕生日が来るのは${names}です（${jpMonthDay(first[0].next.date)}・あと${first[0].next.days}日）。`;
+    return baseAnswer("memberBirthdayNext", text, { ...common, sources: sourcesOf(first.map((row) => row.member), universe.members), ...(first.length === 1 ? { answerMemberId: first[0].member.id } : {}), answerMemberIds: first.map((row) => row.member.id), links: first.map((row) => memberLink(row.member)), details: [baseNote],
+      display: { type: "single", title: `${subject}で次に誕生日が来る人`, columns: [{ key: "days", label: "誕生日まで" }, { key: "date", label: "誕生日", bare: true }], rows: first.map((row) => ({ name: row.member.name, memberId: row.member.id, values: { days: daysText(row.next), date: dateText(row.next) } })), note: baseNote,
+        breakdown: { type: "ranking", ranked: false, title: `${subject}・誕生日が近い順`, columns: [{ key: "days", label: "誕生日まで" }, { key: "date", label: "誕生日", bare: true }], rows: [...known.map((row) => ({ name: row.member.name, memberId: row.member.id, values: { days: daysText(row.next), date: dateText(row.next) } })), ...missingRows(missing)] } } });
+  }
+  const text = `${subject}を誕生日が近い順に並べると、${known.map((row) => `${row.member.name}（${jpMonthDay(row.next.date)}・${daysText(row.next)}）`).join("、")}です。${missingT}`;
+  return baseAnswer("memberBirthdayUpcoming", text, {
+    ...common,
+    answerMemberIds: known.map((row) => row.member.id),
+    resultSet: makeResultSet("member", `${subject}（誕生日が近い順）`, memberItems(known.map((row) => row.member)), "given"),
+    details: [baseNote],
+    display: {
+      type: "ranking", ranked: false, title: `${subject}・誕生日が近い順`,
+      lead: `${subject}を誕生日が近い順に並べました。`,
+      columns: [{ key: "days", label: "誕生日まで" }, { key: "date", label: "誕生日", bare: true }],
+      rows: [...known.map((row) => ({ name: row.member.name, memberId: row.member.id, values: { days: daysText(row.next), date: dateText(row.next) } })), ...missingRows(missing)],
+      note: baseNote,
     },
   });
 }

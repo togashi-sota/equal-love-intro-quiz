@@ -116,12 +116,14 @@ export async function runQaV447StructTests() {
     assertEqual(ageNow.display.rows[0].values.age, 30, "v447：年齢は今日（2026/12/14）から計算（諸橋沙夏 30歳）");
     const ageLater = one("年齢の高い順に並べて", "2027-08-04");
     assertEqual(ageLater.display.rows[0].values.age, 31, "v447：日付が変われば年齢も変わる（2027/8/4 は 31歳。固定の年齢を使わない）");
-    assertEqual(ranks(ageNow).slice(0, 5), [1, 2, 3, 3, 5], "v447：同じ年齢（28歳が2人）は同じ順位");
+    // 【v448 age】年齢順は順位・タイを付けない（本人の指示 B-1）。同じ28歳の2人は生年月日の順
+    assertEqual([ranks(ageNow).slice(0, 5), ageNow.display.ranked, ageNow.display.rows.slice(2, 4).map((row) => row.memberId)], [[null, null, null, null, null], false, ["otani-emiri", "otoshima-risa"]], "v448：年齢順に順位を付けない（同じ28歳は生年月日の順）");
     const all = one("卒業メンバーも含めて背の高い順に並べて");
     const missing = all.display.rows.filter((row) => row.note === "登録なし").map((row) => row.memberId);
-    assertEqual([missing.sort(), /身長の登録が無い人：佐竹のん乃・齊藤なぎさ/.test(all.text)], [["saito-nagisa", "satake-nonno"], true], "v447：卒業メンバーを含めると、身長の無い人は推測せず「登録なし」で分けて出す");
+    // 【v448 age】齊藤なぎさの身長（152cm・事務所の公式プロフィール）を登録。佐竹のん乃は公式で確かめられず未確認のまま
+    assertEqual([missing.sort(), /身長のデータが未確認：佐竹のん乃/.test(all.text)], [["satake-nonno"], true], "v447：卒業メンバーを含めると、身長の無い人は推測せず「登録なし」で分けて出す");
     const grad = one("卒業メンバーだけの身長順");
-    assertEqual(grad.status, "notFound", "v447：卒業メンバーだけの身長は登録が無いので、無いと答える");
+    assertEqual([grad.status, grad.display.rows.find((row) => Number.isFinite(row.rank))?.memberId, grad.display.rows.find((row) => !Number.isFinite(row.rank))?.memberId], ["answer", "saito-nagisa", "satake-nonno"], "v448：卒業メンバーだけの身長順は、齊藤なぎさに順位・佐竹のん乃は未確認（順位なし）");
   }
   // 4) 前の答えへの参照と全体の質問・前の質問の続き
   {
@@ -150,9 +152,11 @@ export async function runQaV447StructTests() {
   }
   // 5) 使わない質問
   {
-    for (const question of ["≠MEのメンバーで一番背が高いのは誰？", "AOKIのキャンペーンキャラの5人で一番年下は誰？", "野口衣織と佐々木舞香はどっちが背が高い？", "一番新しいシングルは？", "2024年のライブで一番多く歌った曲は？", "誕生日が近い順に教えて"]) {
+    for (const question of ["≠MEのメンバーで一番背が高いのは誰？", "AOKIのキャンペーンキャラの5人で一番年下は誰？", "野口衣織と佐々木舞香はどっちが背が高い？", "一番新しいシングルは？", "2024年のライブで一番多く歌った曲は？"]) {
       assertEqual(readMemberMetricFrame(question, { memberIds: [] }), null, `v447：「${question}」は数値の項目の共通の処理で答えない`);
     }
+    // 【v448 age】「誕生日が近い順」は答えるようになった（次の誕生日までの日数。本人の指示 B-4）
+    assertEqual(readMemberMetricFrame("誕生日が近い順に教えて", { memberIds: [] })?.op, "upcoming", "v448：「誕生日が近い順に教えて」は誕生日が近い順の一覧で答える");
     assertEqual(readMemberMetricFrame("その中で一番年上は？", { hasPrevMembers: false }), null, "v447：前の答えに人の一覧が無いときの「その中で」は答えない");
   }
   // 6) 構造化・display

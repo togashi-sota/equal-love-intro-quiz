@@ -270,6 +270,7 @@ export function unusedMemberComparisons(raw, filters) {
   return asked > used ? asked - used : 0;
 }
 
+const PROFILE_FILTER_KEYS = new Set(["ageCompare", "ageRange", "birthCompare", "birthMonth", "birthYear", "birthplace", "birthplaceNot", "bloodType", "bloodTypeNot", "height", "heightExact", "zodiac", "zodiacNot"]);
 function answerMemberFilter(raw, filters, today) {
   // 【R17】比較の条件を1つでも使えていなければ、一部の条件だけの答えを出さない
   if (unusedMemberComparisons(raw, filters)) {
@@ -277,7 +278,11 @@ function answerMemberFilter(raw, filters, today) {
   }
 
   // 「今の」「現役」と書かれていれば今のメンバーだけ。書かれていなければ、元メンバーも（元メンバーと書いて）出す
-  const activeOnly = /今の|現役|今いる|いまの/.test(raw);
+  // 【v448 age】ただし、プロフィールの項目（血液型・出身地・星座・身長・年齢・誕生日）だけの条件は、数値の並べかえ（js/qaMemberMetric.js）と同じく
+  //   ふつうは今のメンバー。「卒業メンバーも含めて」「歴代」「元メンバー」と言われたときだけ卒業メンバーも入れる
+  //   （卒業メンバー2人の公開プロフィールを 12/14 に登録したため。前は卒業メンバーにこの項目が無く、結果に出ていなかった）
+  const profileOnly = filters.length > 0 && filters.every((filter) => PROFILE_FILTER_KEYS.has(filter.key));
+  const activeOnly = /今の|現役|今いる|いまの/.test(raw) || (profileOnly && !/卒業|元メンバー|歴代|OB/.test(raw));
   const pool = MEMBERS.filter((m) => !activeOnly || m.status === MEMBER_STATUS.ACTIVE);
   const list = pool.filter((m) => filters.every((filter) => filter.test(m)));
   const condition = filters.map((filter) => filter.label).join("・");

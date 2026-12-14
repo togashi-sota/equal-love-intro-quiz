@@ -28,6 +28,7 @@ import {
 } from "../js/calendarCore.js";
 import { buildMonthGrid, describeTime, eventAppLinks, eventBadges, eventsOnDate, findEvents, matchesFilter, resolveDateRange, uncoveredMonths, withGeneratedEvents } from "../js/calendarModel.js";
 import { CALENDAR_STATE, getCalendarSnapshot, interpretCalendarData, loadCalendarData, setCalendarSnapshotForTest } from "../js/calendarData.js";
+import { MEMBERS } from "../js/data/members.js";
 import { answerQuestion } from "../js/qaEngine.js";
 import { initCalendarScreen, openCalendar, resetCalendarScreenStateForTest } from "../js/calendarScreen.js";
 import { assertEqual } from "./test-utils.js";
@@ -396,7 +397,10 @@ function runGeneratedEventsTests() {
   assertEqual(titles("2026-11-26").includes("齋藤樹愛羅の誕生日（22歳）"), true, "誕生日：2026年11月26日は齋藤樹愛羅の誕生日（2004年生まれ・22歳）");
   assertEqual(titles("2021-11-26"), ["齋藤 樹愛羅 Birthday"], "誕生日：公式 SCHEDULE に同じ日の誕生日があれば、そちらだけ（二重にしない）");
   assertEqual([titles("2017-02-04"), titles("2018-02-04")], [[], ["大場花菜の誕生日（18歳）"]], "誕生日：加入（2017年4月29日）より前の日には出さない");
-  assertEqual(all.some((event) => event.category === "birthday" && event.memberIds.includes("satake-nonno")), false, "誕生日：生年月日のデータが無いメンバー（佐竹のん乃）には推測で付けない");
+  // 【v448 age】佐竹のん乃の生年月日（1998-11-06・本人の公式ブログ）を登録。在籍中（〜2021-03-06 卒業）の誕生日だけ出し、卒業後は出さない
+  const satakeBirthdays = all.filter((event) => event.category === "birthday" && event.memberIds.includes("satake-nonno")).map((event) => event.dates[0]);
+  assertEqual([satakeBirthdays.includes("2020-11-06"), satakeBirthdays.some((date) => date > "2021-03-06")], [true, false], "誕生日：卒業メンバーは在籍中の誕生日だけ（卒業後は出さない）");
+  assertEqual(MEMBERS.filter((member) => !member.birthday).every((member) => !all.some((event) => event.category === "birthday" && event.memberIds.includes(member.id))), true, "誕生日：生年月日のデータが無いメンバーには推測で付けない");
   assertEqual(titles("2026-11-30", { member: "yamamoto-anna" }), ["山本杏奈の誕生日（29歳）"], "誕生日：メンバーで絞り込める");
   assertEqual(titles("2026-11-26", { category: "solo" }).some((title) => title.includes("誕生日")), false, "誕生日は「個人活動」の絞り込みには入れない");
   assertEqual(titles("2026-11-26", { category: "birthday" }), ["齋藤樹愛羅の誕生日（22歳）"], "誕生日：種類「誕生日」で絞り込める");

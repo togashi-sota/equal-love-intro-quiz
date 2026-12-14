@@ -15,7 +15,7 @@ import { attachQaVoiceInput } from "./qaVoiceInput.js";
 import { qaActionToTarget, QA_MAX_ACTIONS } from "./qaActions.js";
 import { readQaDeviceContext } from "./qaDeviceContext.js";
 // 【2026-12-08 v444】答えのあとの関連する質問（答えられることを確かめたものだけ）
-import { nextQuestionsFor, verifyNextQuestions } from "./qaNextQuestions.js";
+import { nextQuestionsFor, nextQuestionsMaxFor, verifyNextQuestions } from "./qaNextQuestions.js";
 import { MEMBERS } from "./data/members.js";
 // 【v447 ui】答えの「形」（answer.display：1つ・順位・表・一覧・手順）を描く部品。display が無い答えは今までどおり文で描く
 import { renderQaDisplay, normalizeQaDisplay } from "./qaDisplayView.js";
@@ -199,10 +199,13 @@ function renderAnswer() {
     }
   }
   // 誤解につながる注意（公式の情報ではない・推定・日付の基準・一部だけ など）は、たたまずに小さく見せる
-  if (view.cautions.length) {
+  // 【v448 age】答えの形（display）の注記にもう出ている文（「年齢は今日（…）の時点で計算」など）は、黄色の注意に重ねて出さない
+  const displayNotes = displayInfo ? [displayInfo.note, displayInfo.breakdown?.note].filter(Boolean).join(" ") : "";
+  const cautionLines = view.cautions.filter((line) => !(displayNotes && displayNotes.includes(line)));
+  if (cautionLines.length) {
     const cautions = el("ul", "qa-cautions");
     cautions.setAttribute("aria-label", "注意");
-    view.cautions.forEach((line) => cautions.appendChild(el("li", null, line)));
+    cautionLines.forEach((line) => cautions.appendChild(el("li", null, line)));
     card.appendChild(cautions);
   }
   if (answer.candidates.length) {
@@ -377,7 +380,7 @@ function scheduleNextQuestions(answer, host, { exclude = [] } = {}) {
         const options = { device: readQaDeviceContext() };
         const first = pending ? verifyNextQuestions([pending], conversation, { ...options, asked: answer.question, max: 1, current: answer }) : [];
         const rest = nextQuestionsFor(answer, conversation, options).filter((question) => !first.includes(question) && !exclude.includes(question));
-        const list = [...first, ...rest].slice(0, 3);
+        const list = [...first, ...rest].slice(0, nextQuestionsMaxFor(answer));
         if (!list.length) return;
         const row = el("div", "qa-followups is-continue is-related");
         row.appendChild(el("span", "qa-followups-label", first.length ? "続けて聞く（会話の例）" : "続けて聞く"));

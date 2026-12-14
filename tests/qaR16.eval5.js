@@ -63,7 +63,8 @@ export const QA_R16_EVAL5 = [
   // 8周年ツアー広島公演の曲順は未確定（UNVERIFIED）→見つからない。IGアリーナ（1曲目 祝祭）のセトリで代用したら誤り
   { cat: "conversation", q: ["8周年のツアーってどこ回った？", "広島は？", "その時のセトリ教えて"], ok: ["notFound", "candidates"], has: [], not: ["祝祭"] },
   // 卒業メンバー（佐竹のん乃）の誕生日はデータに無い
-  { cat: "conversation", q: ["佐竹のん乃って誰？", "いつ卒業した？", "誕生日は？"], ok: ["notFound"], has: [] },
+  // 【v448 age】卒業メンバーの公開プロフィール（佐竹のん乃の生年月日・血液型＝本人の公式ブログ、齊藤なぎさの生年月日・出身地・身長＝事務所の公式プロフィール）を 12/14 に登録したので、「登録なし」の期待を答えに直した
+  { cat: "conversation", q: ["佐竹のん乃って誰？", "いつ卒業した？", "誕生日は？"], ok: ["answer"], has: ["11月6日"] },
   // 有明アリーナ2024はDAY2（4/14、1曲目Junkies）だけ確定。DAY1（4/13）は未確定。DAY2の曲順を1日目として出したら誤り
   { cat: "conversation", q: ["2024年のライブ教えて", "有明アリーナのやつ", "1日目のセトリは？"], ok: ["notFound", "candidates"], has: [], not: ["Junkies"] },
   // 国立競技場ライブの映像は2026-12-23発売予定だが収録曲は未発表。公演のセトリを収録曲として出したら誤り
@@ -134,7 +135,7 @@ export const QA_R16_EVAL5 = [
   { cat: "naturalShort", q: "紅白出る？", ok: ["answer"], has: ["紅白", "12月31日"] },
   { cat: "naturalShort", q: "樹愛羅ちゃんのファンネーム", ok: ["answer"], has: ["きあら部"] },
   // 卒業メンバー（齊藤なぎさ）の身長はデータに無い
-  { cat: "naturalShort", q: "なぎさの身長", ok: ["notFound"], has: [] },
+  { cat: "naturalShort", q: "なぎさの身長", ok: ["answer"], has: ["152cm"] }, // 【v448 age】
   // 次のシングルは未発表
   { cat: "naturalShort", q: "次のシングルのセンター", ok: ["notFound", "unknown"], has: [] },
   // ドーム公演のグッズはデータに無い
@@ -190,7 +191,7 @@ export const QA_R16_EVAL5 = [
   // 22ndシングルは未発表
   { cat: "dateNumeric", q: "22ndシングルの発売まであと何日？", ok: ["notFound", "unknown"], has: [] },
   // 卒業メンバー（佐竹のん乃）の生年月日はデータに無い
-  { cat: "dateNumeric", q: "佐竹のん乃って今いくつ？", ok: ["notFound"], has: [] },
+  { cat: "dateNumeric", q: "佐竹のん乃って今いくつ？", ok: ["answer"], has: ["1998年11月6日"] }, // 【v448 age】年齢は日付で変わるので生年月日で確かめる
   // 名古屋ドームの開演時間はデータに無い（東京ドームの18:00を流用したら誤り）
   { cat: "dateNumeric", q: "名古屋ドームって何時開演？", ok: ["notFound"], has: [], not: ["18:00"] },
 
