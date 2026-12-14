@@ -41,7 +41,7 @@ import { detectCalendarQuestion, answerCalendarQuestion, calendarKindOf } from "
 import { loadCalendarData, getCalendarSnapshot } from "./calendarData.js";
 import { describeTime, resolveDateRange } from "./calendarModel.js";
 // 【2026-12-02追加】予定の名前（会場・番組）で探す（「東京ドームいつ？」）
-import { detectEventQuery, answerEventQuery, findEventAlias, containsWord, isOtherGroupOnly, shortAsciiWordOk } from "./qaEventSearch.js";
+import { detectEventQuery, answerEventQuery, CALENDAR_UNAVAILABLE_TEXT, findEventAlias, containsWord, isOtherGroupOnly, shortAsciiWordOk } from "./qaEventSearch.js";
 // 【2026-12-02 R14】条件を組み合わせた質問（一番・どっち・一覧・年で絞る）と、会話の続き
 import { answerStructuredQuestion } from "./qaStructured.js";
 import { answerSetlistQuestion, answerSetlistForPerformances, answerShowSongFilter, setlistPerformanceLabel, setlistPerformanceTitle } from "./qaSetlist.js";
@@ -5265,7 +5265,10 @@ function answerQuestionBeforeVerify(text, options = {}) {
   }
   // 【v446 qa2】今までの答えが読み取れなかった質問：場所→都道府県・会場、曲名の条件＋聞きたいこと、前の一覧の1件ずつ、売上の一番、誕生日が近い順（js/qaV446Ops.js）
   //  聞き返した（候補を出した）答え・登録が無いと答えた答えは置きかえない（聞き返すのが正しい質問がある）
-  if (answer === base && (base.status === QA_STATUS.UNKNOWN || base.intent === "unknown") && snapshot) {
+  //  【v449】カレンダーを読めていない（電波が悪い等）ときに予定の質問と読んだ答えも、曲名の条件などで答えられるなら置きかえる
+  //  （カレンダーが読めているときは予定が見つからず「わからない」になり、ここで曲名の条件として答えていた。読めないときだけ答えが変わっていた）
+  const calendarUnavailable = base.intent === "eventByName" && base.text === CALENDAR_UNAVAILABLE_TEXT;
+  if (answer === base && (base.status === QA_STATUS.UNKNOWN || base.intent === "unknown" || calendarUnavailable) && snapshot) {
     const askOne = (question) => {
       const trial = cloneConversationState(snapshot);
       return trial ? answerQuestionLayered(question, { ...options, conversation: trial }) : null;

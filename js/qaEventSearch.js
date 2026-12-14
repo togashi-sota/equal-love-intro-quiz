@@ -182,6 +182,9 @@ function lineOf({ event, date }, withYear) {
   return `${formatDateJa(date, { withYear })} ${event.title}${time ? `／${time}` : ""}`;
 }
 
+// 【v449】カレンダーを読めていないときの答えの文。質問AIは、この答えのときだけ他の答え方（曲名の条件など）を試す
+export const CALENDAR_UNAVAILABLE_TEXT = "＝LOVEカレンダーのデータを読み込めていないため、予定を確かめられません。";
+
 // 戻り値：{ status, intent, text, details, evidence, links } または null（カレンダーを読めていない・名前が無い）
 export function answerEventQuery(query, today) {
   const snapshot = getCalendarSnapshot();
@@ -189,7 +192,7 @@ export function answerEventQuery(query, today) {
     return {
       status: "notFound",
       intent: "eventByName",
-      text: "＝LOVEカレンダーのデータを読み込めていないため、予定を確かめられません。",
+      text: CALENDAR_UNAVAILABLE_TEXT,
       details: ["予定は、＝LOVE 公式サイトの SCHEDULE で確かめてください。"],
       evidence: [],
       links: [{ label: "公式サイトの SCHEDULE を開く", url: OFFICIAL_SCHEDULE_URL }],

@@ -55,9 +55,11 @@ export async function runQaAppGuideScreenSyncTests() {
   assertEqual(labels.length >= 200, true, `v449 索引と画面：確かめる名前が十分ある（${labels.length}件）`);
   const missing = labels.filter((entry) => !labelOnScreen(entry.label, screenSource));
   assertEqual(missing.map((entry) => `［${entry.label}］（${entry.from}）`), [], "v449 索引と画面：案内に出すボタン名・画面名が、全部画面のファイルにある（落ちたら案内か画面の名前を直す）");
-  // 仕組みが働くこと：画面から名前が消えたら見つけられる（ホームの［今週の予定］を消した写しで確かめる）
-  const renamed = screenSource.split("今週の予定").join("（名前を変えた）");
-  assertEqual(labels.filter((entry) => !labelOnScreen(entry.label, renamed)).some((entry) => entry.label === "今週の予定"), true, "v449 索引と画面：画面の名前を変えると、このテストが落ちる");
+  // 仕組みが働くこと：画面から名前が消えたら見つけられる（案内にある名前を1つ選び、画面から消した写しで確かめる）
+  //  （v449 統合：前は［今週の予定］で確かめていたが、polish でホームの名前が［カレンダー］に変わったので、決まった名前に頼らない形に）
+  const probe = labels.find((entry) => !OUTSIDE_APP_LABELS.has(entry.label) && entry.label.length >= 4 && labelOnScreen(entry.label, screenSource))?.label ?? "";
+  const renamed = screenSource.split(probe).join("（名前を変えた）");
+  assertEqual([probe.length > 0, labels.filter((entry) => !labelOnScreen(entry.label, renamed)).some((entry) => entry.label === probe)], [true, true], `v449 索引と画面：画面の名前を変えると、このテストが落ちる（［${probe}］で確かめた）`);
   // 画面の外の名前は、本当に画面に無いものだけ（画面にできたら一覧から外す）
   for (const label of OUTSIDE_APP_LABELS.keys()) assertEqual(screenSource.includes(label), false, `v449 索引と画面：［${label}］は画面の外の名前のまま`);
 }
