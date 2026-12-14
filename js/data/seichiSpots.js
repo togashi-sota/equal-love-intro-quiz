@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 561 件（確認済み 385・ファン調査による推定 176。うち海外 24）／
+// 【件数】スポット 562 件（確認済み 385・ファン調査による推定 177。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v451 seichi2：ゼロイチ（2021-05-15）の川越氷川神社（推定））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・晴レルヤの注意書きの重なりを直す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi 第2回のレビューの直し）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi 第2回：大西肉店の公式サイト（https で開けない）を情報源から外す）。既存の spotId・appearanceId は変えていない。
@@ -22228,5 +22229,47 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-15",
     "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "kawagoe-hikawa-shrine",
+    "name": "川越氷川神社",
+    "prefecture": "埼玉県",
+    "city": "川越市",
+    "address": "埼玉県川越市宮下町2-11-3",
+    "lat": 35.9275,
+    "lng": 139.4888,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "＝LOVE 公式のスケジュールで、2人が「ゼロイチ経験旅」の川越ロケに出たことは確かめられます。訪れた場所の名前は公式に出ていません。第三者の放送内容の一覧では、この日の川越旅は2本で、1本は「黒羽＆朝ドラ女優 伊原と川越旅」（菓子屋横丁など）、もう1本の「和服で川越旅」の最初の行き先が川越氷川神社です。2人の回は後者とみられます（推定）。",
+    "visit": "ok",
+    "cautions": [
+      "神社。参拝の人・お宮参りや結婚式の人がいるので、撮影は控えめに（人を写さない）",
+      "番組で訪れた場所の名前は公式に出ていません（第三者の放送内容の一覧からの推定です）",
+      "授与所の時間・撮影の決まりは神社に確かめてください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2021-05-15 日本テレビ「ゼロイチ」：「ゼロイチ経験旅」川越ロケに大谷映美里・齊藤なぎさ）",
+        "url": "https://equal-love.jp/schedule/detail/4077",
+        "kind": "official"
+      },
+      {
+        "label": "アナウンサーニュース「ゼロイチ」放送内容一覧（2021年5月15日：ゼロイチ経験旅「鬼滅の刃で話題 和服で川越旅」の行き先に川越氷川神社）",
+        "url": "https://announcer-news.com/ntv-zeroichi",
+        "kind": "fan-site"
+      },
+      {
+        "label": "川越氷川神社 公式",
+        "url": "https://www.kawagoehikawa.jp/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "fan-estimate"
   }
 ];

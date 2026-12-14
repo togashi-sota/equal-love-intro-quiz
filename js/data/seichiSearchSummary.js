@@ -564,4 +564,5 @@ export const SEICHI_SEARCH_SPOTS = [
   ["hontosaya-asakusa","炭火焼肉 本とさや（浅草）","東京都","台東区","番組ロケ地",[],["otani-emiri"]],
   ["frites-bruges-asakusa","Frites Bruges（フリッツ・ブルージュ 浅草）","東京都","台東区","番組ロケ地",[],["otani-emiri"]],
   ["edo-niku-kappo-sasaya-asakusa","江戸肉割烹 さゝや 浅草","東京都","台東区","番組ロケ地",[],["otani-emiri"]],
+  ["kawagoe-hikawa-shrine","川越氷川神社","埼玉県","川越市","番組ロケ地",[],["otani-emiri","saito-nagisa"]],
 ];

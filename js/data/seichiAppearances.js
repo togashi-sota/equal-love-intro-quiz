@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 749 件（tv 143・youtube 130・event 122・live 113・mv 100・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 6・ad 3・drama 3）
+// 【件数】登場 750 件（tv 144・youtube 130・event 122・live 113・mv 100・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 6・ad 3・drama 3）
+// 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v451 seichi2：ゼロイチ（2021-05-15）の川越氷川神社（推定））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi 第2回のレビューの直し）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi 追加調査：テレビの単発ロケ（TVでた蔵の放送記録・保存版で店名とメンバーの名前を確かめた店）・MTV VMAJ 2026・TIF 2018〜2023）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi：足した番組の登場の題名から日付を外す（作品の行で切れないように））。既存の spotId・appearanceId は変えていない。
@@ -22894,5 +22895,43 @@ export const SEICHI_APPEARANCES = [
     ],
     "sceneTitle": "野外の HOT STAGE",
     "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "kawagoe-hikawa-shrine--zeroichi-2021-05-15",
+    "spotId": "kawagoe-hikawa-shrine",
+    "kind": "tv",
+    "title": "日本テレビ「ゼロイチ」ゼロイチ経験旅（和服で川越旅）",
+    "date": "2021-05-15",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "saito-nagisa"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "和服で川越を巡るロケ。最初の行き先とみられる",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "＝LOVE 公式のスケジュールで、2人が「ゼロイチ経験旅」の川越ロケに出たことは確かめられます。訪れた場所の名前は公式に出ていません。第三者の放送内容の一覧では、この日の川越旅は2本で、1本は「黒羽＆朝ドラ女優 伊原と川越旅」（菓子屋横丁など）、もう1本の「和服で川越旅」の最初の行き先が川越氷川神社です。2人の回は後者とみられます（推定）。",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2021-05-15 日本テレビ「ゼロイチ」：「ゼロイチ経験旅」川越ロケに大谷映美里・齊藤なぎさ）",
+        "url": "https://equal-love.jp/schedule/detail/4077",
+        "kind": "official"
+      },
+      {
+        "label": "アナウンサーニュース「ゼロイチ」放送内容一覧（2021年5月15日：ゼロイチ経験旅「鬼滅の刃で話題 和服で川越旅」の行き先に川越氷川神社）",
+        "url": "https://announcer-news.com/ntv-zeroichi",
+        "kind": "fan-site"
+      },
+      {
+        "label": "川越氷川神社 公式",
+        "url": "https://www.kawagoehikawa.jp/",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "和服で川越旅",
+    "evidenceKind": "fan-research"
   }
 ];

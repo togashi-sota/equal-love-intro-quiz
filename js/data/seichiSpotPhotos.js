@@ -5525,4 +5525,22 @@ export const SEICHI_SPOT_PHOTOS = [
     coverage: "building",
     verifiedBy: "verifier",
   },
+  {
+    // 【v451 seichi2】ゼロイチ（2021-05-15）の川越氷川神社（推定）。石の鳥居と門を道路から写した写真（人は写っていない。2008年8月撮影）。
+    // 調査役とは別の検証役が、ライセンス（CC BY-SA 3.0）・作者・場所（川越市宮下町。大宮の氷川神社ではない）・縮小だけであること・alt を確かめた（ok）。
+    spotId: "kawagoe-hikawa-shrine",
+    file: "assets/seichi-photos/kawagoe-hikawa-shrine.webp",
+    width: 640,
+    height: 480,
+    alt: "川越氷川神社の石の鳥居と門・道路から、2008年8月撮影",
+    author: "Twilight2640",
+    license: "CC BY-SA 3.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+    sourceTitle: "File:Kawagoe Hikawa shrine 01.jpg",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Kawagoe_Hikawa_shrine_01.jpg",
+    licenseCheckedOn: "2026-12-15",
+    changes: "縮小・WebP に変換",
+    subject: "exterior",
+    verifiedBy: "verifier",
+  },
 ];
