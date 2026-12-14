@@ -30,7 +30,9 @@ const ASK = new RegExp([
   "でき|どうなる|どうやって|どうやる|どうすれば|どうしたら|なんで|なぜ|どうして|どこ|何|なに|なん|入る|入らない|消え|残る|残らない|変わ|出ない|出てこない|でない|でてこない",
   "たい|には|の$|って$|方法|ほうほう|やり方|やりかた|仕方|しかた|入れ方|いれかた|かた$|選べ|見れ|見られ|使え|ある|いい|大丈夫|勝手に|自動|[けれせめえ]る$|られる|なるの|される",
   "ない$|ないんだけど|んだけど|けど$|たら$|いつまで|いつから|は$|教えて|おしえて|知りたい|わから|分から|困っ|こまっ|てる$|でる$|ている$|って.{1,8}$",
-  expandFeatureWords("@できない|@消えた|@音が出ない"),
+  // 【v448 appguide】「もらい方」「つけ方」のような「〜方」で終わる質問
+  "[いきしちにひみりぎじびぴけせてねへめれげぜでべぺ]方$",
+  expandFeatureWords("@できない|@消えた|@音が出ない|@壊れた"),
 ].join("|"));
 // 曲・ライブの事実を聞く質問（「最後の曲は？」「センターは？」）は、ここで答えない
 // 機種変更・スマホを変える・自動の保存の質問は、今までの案内（2つのバックアップへのボタン）のほうが詳しいので、ここでは答えない
@@ -116,7 +118,8 @@ export function answerFeatureFact(match, rawText = "", { lead = "" } = {}) {
   const askWhere = askWhereOf(rawText);
   const place = fact.where ?? (screen?.steps?.length ? screen.steps.join(" → ") : null);
   const guideId = featureFactGuideId(fact, screen);
-  const base = guideId ? answerAppGuideEntry(guideId) : null;
+  // 【v448 appguide】openId：答えの下のボタンだけを別の画面にする（「引き継ぎコードはいつまで？」→ 機種変更・データ引き継ぎ。画面の案内 backup は写真のバックアップを開くため）
+  const base = fact.openId ? answerAppGuideEntry(fact.openId) : guideId ? answerAppGuideEntry(guideId) : null;
   const steps = screen?.steps?.length ? `行き方：${screen.steps.join(" → ")}` : null;
   // 困りごとの事実は、遊び方・機能ガイドの「困ったとき」の手順を、手順の形で見せる（ガイドを直せば、ここも同じになる）
   const guide = fact.guide ? GUIDE_BY_ID.get(fact.guide) : null;

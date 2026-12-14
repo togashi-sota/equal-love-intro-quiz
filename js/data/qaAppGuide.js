@@ -292,7 +292,7 @@ export const QA_APP_GUIDE = [
   {
     id: "original-quiz",
     name: "問題をつくる",
-    words: ["(自分で|オリジナル(の)?)(問題|クイズ)", "問題(を)?(作|つく)"],
+    words: ["(自分で|オリジナル(の)?)(問題|クイズ)", "問題(を)?(作|つく)", "(自分で|好きな曲).{0,12}(クイズ|くいず|問題).{0,4}(作|つく)"],
     can: "［問題をつくる］で、好きな曲だけを選んで自分だけの問題セットを作れます。",
     open: { mode: "originalQuiz" },
     guide: "originalQuiz",
@@ -304,6 +304,8 @@ export const QA_APP_GUIDE = [
     // 【v447 appguide】人数を直した（オンライン対戦のルームは最大10人まで選べる：js/onlineBattle.js の MAX_PLAYERS。2〜4人は1台で対戦）
     can: "離れた友達とは［オンライン対戦］（ルームは最大10人まで）、同じ場所にいるなら［1台で対戦］（2〜4人）で遊べます。",
     open: { mode: "onlineBattle" },
+    // 【v448 appguide】このボタンで開くのはオンライン対戦（1台で対戦は2つ目のボタン）
+    openLabel: "オンライン対戦を開く",
     also: "party",
     guide: "onlineBattle",
     notes: ["オンライン対戦はルームを作って、コードかフレンドの招待で参加してもらいます。"],
@@ -330,6 +332,8 @@ export const QA_APP_GUIDE = [
     words: ["称号", "実績"],
     can: "称号は、決まった条件を達成するともらえます。ホームの上の［実績］で、条件と獲得した称号を見られます。",
     open: { feature: "feature-achievements" },
+    // 【v448 appguide】ホームのボタンの名前は「実績」
+    openLabel: "実績（称号）を開く",
     guide: "achievements",
     check: [{ file: "index.html", text: "実績" }],
   },
@@ -408,7 +412,9 @@ export const QA_APP_GUIDE = [
     id: "live-hub",
     name: "ライブ（過去の公演・セットリスト）",
     words: ["セトリ(を)?(見|調べ)", "過去のライブ(を)?(見|調べ)", "ライブ(の)?(記録|履歴)(を)?(見|調べ)"],
-    can: "［ライブ］で、過去の公演・セットリスト・ライブ映像を調べられます。",
+    can: "ホームの「ライブを楽しむ」の［ライブ履歴・セトリ］（開くと「ライブ」の画面）で、過去の公演・セットリスト・ライブ映像を調べられます。",
+    // 【v448 appguide】ホームのボタンの名前は「ライブ履歴・セトリ」（画面の題名は「ライブ」）。前は［ライブ］とだけ書いていて、ホームで見つけにくかった
+    openLabel: "ライブ履歴・セトリを開く",
     open: { feature: "feature-live-hub" },
     guide: "liveHub",
   },
@@ -419,6 +425,8 @@ export const QA_APP_GUIDE = [
     can: "［はじめてのライブ］のガイドで、準備・持ち物・ペンライト・マナーを確かめられます。",
     open: { feature: "feature-live-guide" },
     guide: "liveGuide",
+    // 【v448 appguide】ホームのボタンの名前「はじめてのライブ」に合わせる
+    openLabel: "はじめてのライブを開く",
   },
   {
     id: "members",
@@ -432,7 +440,8 @@ export const QA_APP_GUIDE = [
     id: "calendar",
     name: "＝LOVEカレンダー",
     words: ["カレンダー", "予定(を)?(見|確認|知り)"],
-    can: "［＝LOVEカレンダー］で、今日の予定と過去の活動を見られます。",
+    // 【v448 appguide】ホームのボタンの名前は「今週の予定」（開くと「＝LOVEカレンダー」の画面）。前は［＝LOVEカレンダー］とだけ書いていて、ホームに同じ名前のボタンが無かった
+    can: "ホームの上の［今週の予定］（＝LOVEカレンダー）で、公式の予定を週間・月間一覧・カレンダーで見られます（これまでの活動も見られます）。",
     open: { click: "#calendar-home-link" },
     check: [{ file: "index.html", text: "＝LOVEカレンダー" }],
   },
@@ -440,7 +449,8 @@ export const QA_APP_GUIDE = [
     id: "news",
     name: "＝LOVE 最新情報",
     words: ["最新情報", "公式(の)?(お知らせ|ニュース)", "ニュース(を)?(見|知)"],
-    can: "［＝LOVE 最新情報］で、公式の新しいお知らせを見られます。",
+    // 【v448 appguide】ホームのボタンの名前は「最新情報」（開くと「＝LOVE 最新情報」の画面）。アプリのお知らせ（ベル）とは別
+    can: "ホームの上の［最新情報］（＝LOVE 最新情報）で、公式サイトの新しいお知らせ（NEWS）を見られます。",
     open: { click: "#official-news-home-link" },
     check: [{ file: "index.html", text: "＝LOVE 最新情報" }],
   },
@@ -542,7 +552,9 @@ export const QA_APP_GUIDE = [
     name: "サウンド設定",
     words: ["効果音", "音量", "サウンド設定"],
     // 【v447 appguide】「効果音音量」「楽曲音量」は別々に変えられる（js/soundSettingsScreen.js の画面の文字）
-    can: "［サウンド設定］で、効果音の ON/OFF・テーマと、「効果音音量」「楽曲音量」を別々に変えられます。",
+    // 【v448 appguide】画面に「サウンド設定」という名前のボタンは無い。［設定］の［詳細設定］で「効果音設定」が開く（index.html #sfx-settings-open-button・#sfx-settings-modal-title）
+    can: "ホームの「マイページ・データ」の［設定］→［詳細設定］（効果音設定）で、効果音の ON/OFF・サウンドテーマと、「効果音音量」「楽曲音量」を別々に変えられます。",
+    openLabel: "効果音設定を開く",
     open: { feature: "setting-sound" },
   },
   {
@@ -555,8 +567,9 @@ export const QA_APP_GUIDE = [
   {
     id: "updates",
     name: "アプリの新しい機能",
-    words: ["新しい機能", "新機能", "(アプリ|機能)(の)?(アップデート|更新|追加)", "何が(増え|変わ|新しく)", "最近(追加|増え)"],
-    can: "アプリに最近増えた機能は、下のボタンの一覧で見られます。",
+    words: ["新しい機能", "新機能", "(アプリ|機能)(の)?(アップデート|更新|追加)", "何が(増え|変わ|新しく)", "最近(追加|増え)", "アプリの(お知らせ|おしらせ)", "ベル(の|マーク)"],
+    // 【v448 appguide】入口はホームのいちばん上の右の小さなベル［お知らせ］（index.html #app-updates-home-link）。＝LOVE 公式の NEWS（最新情報）とは別
+    can: "アプリに最近増えた機能・アプリのお知らせは、ホームのいちばん上の右のベル［お知らせ］で見られます（＝LOVE 公式の NEWS は［最新情報］です）。",
     open: { click: "#app-updates-home-link" },
     check: [{ file: "index.html", text: "app-updates-home-link" }],
   },
