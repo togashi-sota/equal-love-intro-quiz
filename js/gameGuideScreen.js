@@ -59,7 +59,10 @@ function buildTop() {
   const toList = el("button", "gg-quick-button", "");
   toList.type = "button";
   toList.appendChild(icon("hi-help"));
-  toList.appendChild(el("span", "", "ゲームの遊び方"));
+  // 【v449 polish】SE（320px）で「ゲームの遊／び方」と折れたので、折れるなら「ゲームの／遊び方」で折る（textContent は同じ）
+  const listLabel = el("span", "", "ゲームの");
+  listLabel.append(document.createElement("wbr"), "遊び方");
+  toList.appendChild(listLabel);
   toList.addEventListener("click", () => {
     playSfx(SFX_EVENTS.UI_CLICK);
     scrollWithHeader(document.getElementById("gg-modes"));

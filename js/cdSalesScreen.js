@@ -340,7 +340,7 @@ function buildDetail(row, { isAlbum = false } = {}) {
   const nav = el("div", "cds-detail-nav");
   nav.appendChild(button("cds-nav-button", "作品のページへ →", () => callbacks.onOpenWork?.(row.workId)));
   row.titleTracks.forEach((track) => {
-    nav.appendChild(button("cds-nav-button is-sub", `${quoteTitle(track.title)}を収録曲一覧で見る →`, () => callbacks.onOpenSong?.(track.songId)));
+    nav.appendChild(button("cds-nav-button is-sub", `${quoteTitle(track.title)}を楽曲一覧で見る →`, () => callbacks.onOpenSong?.(track.songId)));
   });
   detail.appendChild(nav);
 

@@ -39,6 +39,32 @@ export const APP_SEARCH_FEATURES = [
     action: { type: "click", selector: "#seichi-quick-near-link" },
   },
   {
+    // 【v449 polish】ホームの上の4つの入口のうち、カレンダー・最新情報・質問AI が全体検索で見つからなかった（「カレンダー」で0件）。
+    // 行き先はホームのボタンと同じ（新しい画面は作らない）
+    id: "feature-calendar",
+    category: FEATURE,
+    title: "＝LOVEカレンダー",
+    aliases: ["カレンダー", "予定", "今週の予定", "スケジュール", "SCHEDULE", "気になる予定", "かれんだー"],
+    description: "公式サイトの SCHEDULE の予定を、週間・月間一覧・カレンダーで見られます。☆で気になる予定を集めたり、スマホのカレンダーに追加したりできます。",
+    action: { type: "click", selector: "#calendar-home-link" },
+  },
+  {
+    id: "feature-official-news",
+    category: FEATURE,
+    title: "＝LOVE 最新情報",
+    aliases: ["最新情報", "ニュース", "NEWS", "公式ニュース", "新着"],
+    description: "＝LOVE 公式サイトの NEWS の新しい発表を、新しい順に見られます（アプリのお知らせは、ホームの右上のベルです）。",
+    action: { type: "click", selector: "#official-news-home-link" },
+  },
+  {
+    id: "feature-qa",
+    category: FEATURE,
+    title: "質問AI",
+    aliases: ["質問", "AI", "質問エーアイ", "聞く", "しつもん"],
+    description: "アプリに入っている情報（メンバー・曲・ライブ・予定など）から、質問に答えます。質問は外へ送りません。",
+    action: { type: "click", selector: "#qa-home-link" },
+  },
+  {
     // 【v442】思い出の写真・動画（中に「思い出アルバム」＝保存して見る、「推しフォトスタジオ」＝写真をかわいく加工する）
     id: "feature-photo",
     category: FEATURE,
@@ -58,8 +84,9 @@ export const APP_SEARCH_FEATURES = [
   {
     id: "feature-songlist",
     category: FEATURE,
-    title: "収録曲一覧",
-    aliases: ["曲一覧", "曲を聴く", "試聴", "曲検索"],
+    // 【v449 polish】題をホーム・画面の題と同じ「楽曲一覧」に（前は「収録曲一覧」。言い方として aliases に残す）
+    title: "楽曲一覧",
+    aliases: ["収録曲一覧", "曲一覧", "曲を聴く", "試聴", "曲検索"],
     description: "全曲を作品ごとに一覧できます。曲名で探したり、試聴・お気に入り登録ができます。",
     action: { type: "click", selector: "#songlist-link" },
   },
@@ -135,8 +162,9 @@ export const APP_SEARCH_FEATURES = [
   {
     id: "feature-offline-player",
     category: FEATURE,
-    title: "オフラインプレイヤー",
-    aliases: ["連続再生", "プレイヤー", "通信なし"],
+    // 【v449 polish】ホームの［曲を聴く］・開く画面の題「連続再生」・楽曲・歌詞の画面の［オフラインプレイヤー］の3つの名前を題に入れる（名前を1つにするかは本人の判断）
+    title: "曲を聴く（連続再生・オフラインプレイヤー）",
+    aliases: ["連続再生", "プレイヤー", "通信なし", "オフラインプレイヤー", "曲を聴く"],
     description: "端末に読み込んだ音源を、通信なしで続けて再生できます。",
     action: { type: "click", selector: "#continuous-play-link" },
   },
@@ -177,14 +205,14 @@ export const APP_SEARCH_FEATURES = [
     category: FEATURE,
     title: "＝LOVEについて",
     aliases: ["イコラブ", "イコールラブ", "年表", "作品一覧", "ディスコグラフィー"],
-    description: "＝LOVEのプロフィール・年表・作品一覧・CM・広告をまとめたページです（ライブの記録は【ライブ】ページにまとめています）。",
+    description: "＝LOVEのプロフィール・年表・作品一覧・CM・広告をまとめたページです（ライブの記録は【ライブ履歴・セトリ】のページにまとめています）。",
     action: { type: "click", selector: "#discography-link" },
   },
   {
     // 【2026-10-28新設】【ライブ】ページ（js/liveHubScreen.js）
     id: "feature-live-hub",
     category: FEATURE,
-    title: "ライブ（過去の公演・セットリスト・ライブ映像）",
+    title: "ライブ履歴・セトリ（過去の公演・ライブ映像）",
     aliases: ["ライブ", "ライブ履歴", "過去のライブ", "公演", "セットリスト", "セトリ", "ライブ映像", "ブルーレイ", "Blu-ray", "DVD", "映像作品"],
     description: "過去の公演・セットリスト・曲からライブを探す・ライブ映像（Blu-ray／DVD・公式配信）を、目的から調べられるページです。",
     action: { type: "click", selector: "#live-hub-link" },
@@ -209,8 +237,9 @@ export const APP_SEARCH_FEATURES = [
   {
     id: "feature-call-guide",
     category: FEATURE,
-    title: "コールガイド（ライブコールモード）",
-    aliases: ["コール", "ミックス", "口上", "コール表"],
+    // 【v449 polish】題をホーム・画面の題「コールを覚える」に（前は画面に出ていない「コールガイド（ライブコールモード）」）
+    title: "コールを覚える（コール表・ライブコール・カラオケ）",
+    aliases: ["コール", "ミックス", "口上", "コール表", "コールガイド", "ライブコール", "カラオケ"],
     description: "歌詞と一緒に、ライブでのコールのタイミングを確認できます（コールデータが必要です）。",
     action: { type: "specialMode", modeId: "liveCallMode" },
   },
@@ -271,7 +300,8 @@ export const APP_SEARCH_FEATURES = [
   {
     id: "setting-sound",
     category: SETTING,
-    title: "サウンド設定（効果音の詳細設定）",
+    // 【v449 polish】題を開く画面の題「効果音設定」に（前は画面に無い「サウンド設定」）
+    title: "効果音設定",
     aliases: ["効果音", "音量", "サウンド", "テーマ", "ミュート", "設定"],
     description: "効果音のON/OFF・音量・テーマなどを変更できます。",
     action: { type: "click", selector: "#sfx-settings-open-button" },
@@ -303,8 +333,9 @@ export const APP_SEARCH_FEATURES = [
   {
     id: "setting-data-import",
     category: SETTING,
-    title: "音源・歌詞データの読み込み（データ管理）",
-    aliases: ["データ管理", "音源", "歌詞データ", "データパック", "読み込み", "インポート"],
+    // 【v449 polish】題をホームの［データを追加・更新］に（前は「音源・歌詞データの読み込み（データ管理）」）
+    title: "データを追加・更新（音源・歌詞・コール）",
+    aliases: ["データ管理", "音源・歌詞データの読み込み", "音源", "歌詞データ", "データパック", "読み込み", "インポート"],
     description: "音源・歌詞・コールのデータを端末に読み込みます。ホームの「マイページ・データ」の「データを追加・更新」から開けます（設定・データ管理の画面）。",
     action: { type: "homeSection", selector: ".data-management-section" },
   },

@@ -208,7 +208,7 @@ function buildMemberEntries({ members, profiles, memberActivities, commercials, 
 function liveVideoLine(songId) {
   if (songId === "overture") return null;
   const count = findVideosForSong(songId).included.length;
-  return count > 0 ? `ライブ映像：${count}作品で収録を確認（「ライブ」で映像名を表示）` : null;
+  return count > 0 ? `ライブ映像：${count}作品で収録を確認（［ライブ履歴・セトリ］で映像名を表示）` : null;
 }
 
 function buildSongEntries({ songs, members }) {
@@ -226,7 +226,7 @@ function buildSongEntries({ songs, members }) {
         liveVideoLine(song.id),
       ],
       links: song.youtubeUrl ? [{ label: "MV・動画を見る（YouTube）", url: song.youtubeUrl }] : [],
-      action: { label: "収録曲一覧で見る", target: { kind: "song", songId: song.id } },
+      action: { label: "楽曲一覧で見る", target: { kind: "song", songId: song.id } },
       terms: {
         primary: [song.title],
         aliases: [song.searchReading, ...aliasTexts(song.searchAliases)],

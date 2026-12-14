@@ -1391,6 +1391,12 @@ h2 {
   gap: 7px;
 }
 
+/* 【v449 polish】長い題（オリジナル問題作成モード）は <wbr> の所で折る（SE で「オリジナル問／題作成モード」と折れていた） */
+.title-keep-words {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 /* ===== 出題数・カテゴリの選択エリア ===== */
 fieldset {
   border: 2px solid var(--color-primary);
@@ -1565,6 +1571,10 @@ fieldset label.rule-option-card {
   font-weight: 800;
   font-size: 0.95rem;
   line-height: 1.25;
+  /* 【v449 polish】SE（320px）で「ノーミス／チャレン／ジ」「正解数バ／トル」と言葉の途中で折れていた。
+     index.html の <wbr>（ノーミス<wbr>チャレンジ など）の所で折り、それでも入らないときだけ途中で折る */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 /* 選択中でも説明文の視覚的優先度がタイトルを超えないよう、weightは上げず

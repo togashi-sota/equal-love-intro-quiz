@@ -588,7 +588,7 @@ async function runHomeEntryWiringTests() {
   assertEqual(order, ["home-topbar", "app-search-link", "home-data-alert", "home-category-nav", "home-card-game", "home-card-live", "home-card-music", "home-card-seichi", "home-card-photo", "home-card-members", "home-card-know", "home-card-my"], "E: ホームの並び：上部バー → 検索 → 案内 → 目次 → ゲーム・ライブ・楽曲・聖地巡礼（2026-12-03 UX v2）・推しフォトスタジオ（2026-12-03）・メンバーを知る（2026-11-03 R10-3）・＝LOVE・マイページ");
   const barIds = ["player-name-chip", "oshi-summary-chip", "player-hero-swatch", "home-player-rank", "home-player-titles", "home-oshi-dot", "fan-profiles-link", "home-leaderboard-link", "title-list-link"];
   assertEqual(barIds.filter((id) => !home.querySelector(`.home-topbar #${id}`)), [], "E: 上部バーに名前・ランク・推し（色の点）・フレンド・ランキング・実績");
-  assertEqual([...home.querySelectorAll(".home-topbar-actions .home-tact-label")].map((element) => element.textContent), ["フレンド", "ランキング", "実績"], "E: 右上の3つ");
+  assertEqual([...home.querySelectorAll(".home-topbar-actions .home-tact-label")].map((element) => element.textContent), ["フレンド", "ランキング", "称号"], "E: 右上の3つ");
   assertEqual(home.querySelectorAll("#home-category-nav [data-home-jump]").length, 7, "E: 目次は7つ（【2026-12-03 UX v2】聖地巡礼・【2026-12-03】フォトを足した）");
   assertEqual(
     [...home.querySelectorAll("#home-category-nav [data-home-jump]")].map((button) => button.dataset.homeJump),

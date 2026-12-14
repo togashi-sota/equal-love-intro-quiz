@@ -1,4 +1,4 @@
-// ホームの「今週の予定」のカードの小さな数と、「今日の予定」の1行（2026-12-07 v442 新設・home-calendar）。
+// ホームの［カレンダー］（v449 polish で「今週の予定」から改名）のカードの小さな数と、「今日の予定」の1行（2026-12-07 v442 新設・home-calendar）。
 //
 // 【通信と速さ】カレンダーのデータ（data/official-schedule.json）は約1.2MB（通信は gzip で約120KB）。
 // 起動のたびに読まないよう、前後2週間ぶんだけの小さな控え（数KB）を localStorage に置き、起動したときはそれだけで1行を出す。
@@ -137,7 +137,7 @@ export function renderHomeCalendar(digest = readHomeDigest(), { live = false } =
     badge.textContent = view.badge;
     badge.hidden = !view.badge;
   }
-  if (elements.entry) elements.entry.setAttribute("aria-label", `今週の予定（＝LOVEカレンダー）${view.visible ? `：${view.sub}` : ""}`);
+  if (elements.entry) elements.entry.setAttribute("aria-label", `＝LOVEカレンダー${view.visible ? `：${view.sub}` : ""}`);
   if (!line) return;
   line.hidden = !view.visible;
   if (!view.visible) return;
@@ -185,9 +185,38 @@ export function initHomeCalendar(homeElements, options = {}) {
 
 // 日付が変わったとき・ホームへ戻ったとき（main.js から）：描き直し、必要なら控えを作り直す
 // （待たせていた1行は、ここで出す。画面が切り替わる時なので、見ている途中のずれにならない）
-export function refreshHomeCalendar() {
+// 【v449 polish】options.trackShift：ホームへ戻った瞬間（main.js の画面の切り替え）に1行が出た／消えたとき、
+// その高さの差と場所を覚える（takeHomeCalendarLayoutShift）。main.js の navigateWithScrollMemory が、覚えていたスクロールの位置に足す。
+// 前は、ホームの下の方（設定・データの箱など）から戻ると、上に1行（約48px）が入ったぶん表示が下へずれていた（SE・iPhone 13 で約70px）
+export function refreshHomeCalendar(options = {}) {
+  lastLayoutShift = null;
+  const line = options.trackShift ? elements?.line ?? null : null;
+  const before = line ? measureHomeLayout(line) : null;
   renderHomeCalendar(pendingDigest ?? readHomeDigest());
+  if (line && before) {
+    const after = measureHomeLayout(line);
+    const delta = after.docHeight - before.docHeight;
+    const top = after.lineTop ?? before.lineTop;
+    if (before.lineShown !== after.lineShown && delta !== 0 && top !== null) lastLayoutShift = { top, delta };
+  }
   scheduleIdleRefresh();
+}
+
+// 1行の見え方と、ページ全体の高さ・1行の上端（ページの上からの位置）。document が無い所（テストの一部）では測らない
+function measureHomeLayout(line) {
+  const doc = globalThis.document;
+  if (!doc?.documentElement) return { lineShown: !line.hidden, docHeight: 0, lineTop: null };
+  const shown = !line.hidden;
+  const lineTop = shown && typeof line.getBoundingClientRect === "function" ? line.getBoundingClientRect().top + (globalThis.scrollY || 0) : null;
+  return { lineShown: shown, docHeight: doc.documentElement.scrollHeight, lineTop };
+}
+
+let lastLayoutShift = null;
+// ホームへ戻ったときの高さの差を1回だけ渡す（{ top, delta } または null）
+export function takeHomeCalendarLayoutShift() {
+  const shift = lastLayoutShift;
+  lastLayoutShift = null;
+  return shift;
 }
 
 // テスト用：待たせている控えがあるか

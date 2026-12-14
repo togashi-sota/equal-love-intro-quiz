@@ -338,6 +338,8 @@
     import { runQaV445Tests } from "./tests/qaV445.test.js";
     import { runQaFeatureIndexTests } from "./tests/qaFeatureIndex.test.js";
     import { runQaAppGuideV448Tests } from "./tests/qaAppGuideV448.test.js";
+    // 【2026-12-14 v449 polish】アプリ全体の仕上げ：名前をそろえた・戻る位置・言葉の途中で折れない
+    import { runPolishV449Tests } from "./tests/polishV449.test.js";
     // 【2026-12-14 v446 qa2】質問AI：場所→都道府県・曲名の条件・前の一覧の1件ずつ・売上の一番・誕生日が近い順・関連する質問の重なり
     import { runQaV446Tests } from "./tests/qaV446.test.js";
     // 【2026-12-14 v447 research】質問AI：答えの検証（曲のまとめで答えたのに別の項目を聞いていたら、その項目で聞き直す）
@@ -712,6 +714,7 @@
     await runQaFeatureIndexTests();
     // 【2026-12-14 v448 appguide】使い方の答えを実際の画面（ボタンの名前・行き先）と照らして直したところ
     await runQaAppGuideV448Tests();
+    await runPolishV449Tests();
     await runQaV446Tests();
     await runQaV447VerifyTests();
     await runQaV447StructTests();

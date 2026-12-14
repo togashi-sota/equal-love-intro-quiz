@@ -274,7 +274,7 @@ export function decideControllerChange({ hadPreviousController, isSafeNow }) {
   return typeof isSafeNow === "function" && isSafeNow() ? "reload" : "defer";
 }
 
-// ===== 【2026-12-05 v438】今動いているアプリの版を確かめる（データ管理の「今の状態を確かめる」に1行出す） =====
+// ===== 【2026-12-05 v438】今動いているアプリの版を確かめる（データ管理の［データの状態を確かめる］に1行出す） =====
 // 本人が iPhone で「新しい版になったか」を、ブラウザのデータを消したり入れ直したりせずに確かめられるように。
 // Service Worker に「版は？」と聞き、sw.js の CACHE_VERSION を返してもらう（v437 までの Service Worker は答えない → null）。
 export function askServiceWorkerVersion(worker, { timeoutMs = 1500, MessageChannelClass = globalThis.MessageChannel, setTimer = (fn, ms) => setTimeout(fn, ms) } = {}) {

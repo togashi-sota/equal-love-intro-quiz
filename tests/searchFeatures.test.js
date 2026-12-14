@@ -143,7 +143,7 @@ export async function runSearchFeaturesTests() {
   // 【2026-11-01】テレビ出演の番組名「横浜DeNAベイスターズ L!VE 2026」「タイガース中継2026 阪神vs横浜」が両方の語を含む正しい結果として加わったため、上限を6件にした
   assertEqual(yokohama2026.length <= 6, true, "C: 空白区切りの複数語で絞り込める（件数が絞られる）");
   assertEqual(top("バンテリン")[0], "＝LOVE DOME LIVE in NAGOYA「全ては＝LOVE」", "C: 追加したナゴヤ公演も検索できる");
-  assertEqual(top("効果音")[0], "サウンド設定（効果音の詳細設定）", "C: 設定項目が見つかる");
+  assertEqual(top("効果音")[0], "効果音設定", "C: 設定項目が見つかる（v449 polish：題を画面の題「効果音設定」に）");
   assertEqual(top("タイムアタック").includes("タイムアタック"), true, "C: 機能・ガイドが見つかる");
   assertEqual(top("イコラブ")[0], "＝LOVEについて", "C: グループの略称で＝LOVEについてが見つかる");
   assertEqual(tokenizeAppSearchQuery("　横浜　 2026 "), ["横浜", "2026"], "C: 全角・半角の空白で語を区切る");

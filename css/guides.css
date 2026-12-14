@@ -558,6 +558,9 @@ details[open] > summary .gd-item-chevron {
   font-size: 0.875rem;
   font-weight: 800;
   line-height: 1.25;
+  /* 【v449 polish】<wbr> の所（ゲームの／遊び方、プレイ履歴／を見る）で折る。日本語は <wbr> だけでは途中で折れるため keep-all。入らないときだけ途中で */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   cursor: pointer;
   box-shadow: 0 6px 14px -8px rgba(160, 30, 90, 0.8);
   -webkit-tap-highlight-color: transparent;
