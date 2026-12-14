@@ -20,6 +20,11 @@
 //   ・値が無い人（values 空・note「登録なし」・値が "登録なし"）は「登録なし」を小さく薄く1回だけ
 //   ・display.numbered：番号つきの一覧（セトリの曲順。番号は rank）。note（アンコールなど）は右の札
 //   ・display.breakdown：single・table・ranking の下の［内訳を見る］（はじめは閉じている。中身は同じ形）
+// 【v448 age】
+//   ・display.ranked === false：順位を付けない並び（年齢順・生年月日順・誕生日が近い順）。ranking と同じ描き方で、順位の列・タイ・上位の色だけ出さない
+//   ・columns[].bare：見出しを付けずに値だけ（例「1998年11月6日生まれ」）
+//   ・順位の付いていない行で、主な値が無い行（「登録なし」）は順位の一覧に入れず、一覧の下に「データ未確認：名前・名前」と1行で分ける
+//     （rank の無い行に並び順の番号を付けて 11位・12位 と描いていた不具合の直し）
 // 文字はすべて textContent で入れる（HTML として解釈しない）。数値は推測で埋めない（値が無い行は「登録なし」）。
 
 export const QA_DISPLAY_TYPES = Object.freeze(["single", "ranking", "table", "list", "steps"]);
@@ -51,7 +56,7 @@ export function normalizeQaDisplay(display, depth = 0) {
   if (!type) return null;
   const columns = (Array.isArray(display.columns) ? display.columns : [])
     .filter((column) => column && isText(column.key) && column.key !== "name")
-    .map((column) => ({ key: column.key, label: isText(column.label) ? column.label : column.key, unit: isText(column.unit) ? column.unit : "", num: Boolean(column.num) }));
+    .map((column) => ({ key: column.key, label: isText(column.label) ? column.label : column.key, unit: isText(column.unit) ? column.unit : "", num: Boolean(column.num), bare: column.bare === true }));
   const rows = (Array.isArray(display.rows) ? display.rows : [])
     .filter((row) => row && (isText(row.name) || isNumber(row.name)))
     .slice(0, MAX_ROWS)
@@ -72,7 +77,7 @@ export function normalizeQaDisplay(display, depth = 0) {
   // 内訳は1段だけ（内訳の中の内訳は描かない）
   const breakdown = depth === 0 && display.breakdown ? normalizeQaDisplay(display.breakdown, 1) : null;
   // lead：画面の一番上に出す短い1文（一覧の形のとき。全員を書き並べた答えの文の代わり）
-  return { type, title: isText(display.title) ? display.title : "", lead: isText(display.lead) ? display.lead : "", columns, rows, bar, note: isText(display.note) ? display.note : "", numbered: display.numbered === true, breakdown };
+  return { type, title: isText(display.title) ? display.title : "", lead: isText(display.lead) ? display.lead : "", columns, rows, bar, note: isText(display.note) ? display.note : "", numbered: display.numbered === true, ranked: display.ranked !== false, breakdown };
 }
 
 // 値を文字にする（数値に単位を付ける。値が無いときは「登録なし」＝推測で埋めない）
@@ -150,7 +155,7 @@ function nameNode(row, className, options, linkIds = false) {
 function extraValuesText(row, columns) {
   return columns
     .filter((column) => !isMissing(row.values[column.key]))
-    .map((column) => `${column.label} ${formatQaDisplayValue(row.values[column.key], column)}`)
+    .map((column) => (column.bare ? formatQaDisplayValue(row.values[column.key], column) : `${column.label} ${formatQaDisplayValue(row.values[column.key], column)}`))
     .join("・");
 }
 
@@ -192,12 +197,23 @@ function renderSingle(display, options) {
   return box;
 }
 
+// 順位の一覧に入れない行：順位が無く、主な値も無い行（データ未確認）
+export function splitUnknownRankingRows(display, column = primaryColumn(display)) {
+  const unknown = display.rows.filter((row) => !isNumber(row.rank) && column && isMissing(row.values?.[column.key]));
+  return { rows: display.rows.filter((row) => !unknown.includes(row)), unknown };
+}
+
 function renderRanking(display, options) {
   const column = primaryColumn(display);
   const others = display.columns.filter((entry) => entry !== column);
-  const bar = decideQaDisplayBar(display);
-  const labels = rankLabels(display.rows);
-  const box = el("div", "qa-display-ranking-box");
+  const split = splitUnknownRankingRows(display, column);
+  // 主な値が無い行は、順位の一覧の下に「データ未確認」として分ける（全員が無いときは今までどおり一覧に描く）
+  const unknownRows = split.rows.length ? split.unknown : [];
+  const shownRows = split.rows.length ? split.rows : display.rows;
+  const ranked = display.ranked;
+  const bar = decideQaDisplayBar({ ...display, rows: shownRows });
+  const labels = rankLabels(shownRows);
+  const box = el("div", ranked ? "qa-display-ranking-box" : "qa-display-ranking-box is-unranked");
   if (column?.label) {
     // 値の列の見出し（右にそろえる）。読み上げでは各行の文で分かるので隠す
     const head = el("p", "qa-display-ranking-head", column.label);
@@ -205,19 +221,21 @@ function renderRanking(display, options) {
     box.appendChild(head);
   }
   const makeList = (rows, offset) => {
-    const list = el("ol", bar ? "qa-display-ranking has-bar" : "qa-display-ranking");
+    const list = el(ranked ? "ol" : "ul", ["qa-display-ranking", bar ? "has-bar" : "", ranked ? "" : "is-unranked"].filter(Boolean).join(" "));
     rows.forEach((row, index) => {
-      const info = labels[offset + index];
-      // 上位3位（同じ順位も含む）は色を変える
-      const item = el("li", ["qa-display-rank-row", info.tie ? "is-tie" : "", info.rank <= 3 ? "is-top" : "", row.highlight ? "is-highlight" : ""].filter(Boolean).join(" "));
-      const rank = el("span", "qa-display-rank", info.label);
-      if (info.tie) rank.appendChild(el("span", "qa-display-tie", "タイ"));
-      item.appendChild(rank);
+      const info = ranked ? labels[offset + index] : { rank: null, label: "", tie: false };
+      // 上位3位（同じ順位も含む）は色を変える（順位を付けない並びには付けない）
+      const item = el("li", ["qa-display-rank-row", info.tie ? "is-tie" : "", ranked && info.rank <= 3 ? "is-top" : "", row.highlight ? "is-highlight" : ""].filter(Boolean).join(" "));
+      if (ranked) {
+        const rank = el("span", "qa-display-rank", info.label);
+        if (info.tie) rank.appendChild(el("span", "qa-display-tie", "タイ"));
+        item.appendChild(rank);
+      }
       const body = el("span", "qa-display-rank-body");
       body.appendChild(nameNode(row, "qa-display-name", options));
       const extra = extraValuesText(row, others);
       const missing = column ? isMissing(row.values[column.key]) : false;
-      const sub = [extra, rowNote(row, { tieShown: info.tie, missingShown: missing })].filter(Boolean).join("／");
+      const sub = [extra, rowNote(row, { tieShown: info.tie || !ranked, missingShown: missing })].filter(Boolean).join("／");
       if (sub) body.appendChild(el("span", "qa-display-row-note", sub));
       if (bar && isNumber(row.values[bar.key])) {
         const track = el("span", "qa-display-bar");
@@ -233,7 +251,8 @@ function renderRanking(display, options) {
     });
     return list;
   };
-  withMore(box, makeList, display.rows, rowsUnit(display.rows, "人・件"));
+  withMore(box, makeList, shownRows, rowsUnit(shownRows, "人・件"));
+  if (unknownRows.length) box.appendChild(el("p", "qa-display-unknown", `データ未確認：${unknownRows.map((row) => row.name).join("・")}`));
   return box;
 }
 

@@ -324,9 +324,10 @@ export const QA_R16_EVAL8 = [
 
   // ===================== unanswerable（14） =====================
   // members.js 卒業メンバーは birthday なし
-  { cat: "unanswerable", q: "佐竹のん乃の誕生日は？", ok: ["notFound", "unknown", "refuse"] },
+  // 【v448 age】卒業メンバーの公開プロフィール（佐竹のん乃の生年月日・血液型＝本人の公式ブログ、齊藤なぎさの生年月日・出身地・身長＝事務所の公式プロフィール）を 12/14 に登録したので、「登録なし」の期待を答えに直した
+  { cat: "unanswerable", q: "佐竹のん乃の誕生日は？", ok: ["answer"], has: ["11月6日"] },
   // members.js 卒業メンバーは heightCm なし
-  { cat: "unanswerable", q: "齊藤なぎさの身長って何センチ？", ok: ["notFound", "unknown", "refuse"] },
+  { cat: "unanswerable", q: "齊藤なぎさの身長って何センチ？", ok: ["answer"], has: ["152cm"] }, // 【v448 age】
   // memberProfiles 佐々木舞香 favoriteThings null
   { cat: "unanswerable", q: "佐々木舞香の好きな食べ物は？", ok: ["notFound", "unknown", "refuse"] },
   // upcomingRelease.js UPCOMING_RELEASE = null

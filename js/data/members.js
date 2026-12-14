@@ -330,6 +330,15 @@ export const MEMBERS = [
     reading: "さたけのんの",
     status: MEMBER_STATUS.GRADUATED,
     memberColor: { name: "青", hex: "#5b9bd9" },
+    // 【2026-12-14 v448 本人の指示】生年月日・血液型は本人の公式ブログ（2017-12 の自己紹介「1998/11/6生まれの19歳」「A型」）。
+    // 公式サイトの個人ページは卒業後に無くなった（404）ため、出身地・身長は公式で確かめられず空のまま（データ未確認）。
+    // 星座は公式の記載ではなく、生年月日から決まる星座（換算）。年齢は固定せず、生年月日から毎回計算する（js/memberAge.js）
+    birthday: "1998-11-06",
+    birthplace: null,
+    heightCm: null,
+    bloodType: "A型",
+    zodiacSign: "さそり座",
+    profileSource: { urls: ["https://ameblo.jp/equal-love/entry-12333474242.html"], lastVerifiedDate: "2026-12-14" },
     // 【2026-11-01 本人】結成メンバー（センター1枚表で、在籍していた曲を「全員」の色に含めるため。activePeriod.start と同じ結成日）
     joinDate: "2017-04-29",
     activePeriod: { start: "2017-04-29", end: "2021-03-06" },
@@ -347,6 +356,14 @@ export const MEMBERS = [
     reading: "さいとうなぎさ",
     status: MEMBER_STATUS.GRADUATED,
     memberColor: { name: "ピンク", hex: "#ff8fc0" },
+    // 【2026-12-14 v448 本人の指示】生年月日・出身地・身長は事務所の公式プロフィール（currentInfoSource と同じページ）。
+    // 血液型はそのページに記載が無く、公式で確かめられないため空のまま（データ未確認）。星座は生年月日から決まる星座（換算）
+    birthday: "2003-07-06",
+    birthplace: "神奈川県",
+    heightCm: 152,
+    bloodType: null,
+    zodiacSign: "かに座",
+    profileSource: { urls: ["https://www.evergreen-e.com/feature/saito_nagisa"], lastVerifiedDate: "2026-12-14" },
     // 【2026-11-01 本人】結成メンバー（センター1枚表で、在籍していた曲を「全員」の色に含めるため。activePeriod.start と同じ結成日）
     joinDate: "2017-04-29",
     activePeriod: { start: "2017-04-29", end: "2023-01-13" },

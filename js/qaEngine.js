@@ -5308,7 +5308,7 @@ function answerQuestionBeforeVerify(text, options = {}) {
 
 // 【v447 struct】数値の項目の共通の処理を使うか：今までの答えが外れた、または同じ種類の質問を今までの個別の答え方で答えたときだけ
 //  （曲・ライブ・ほかの条件が残る質問は、readMemberMetricFrame が null を返すので、ここには来ない）
-const MEMBER_METRIC_REPLACEABLE = new Set(["heightRank", "ageRank", "memberRank", "memberOrder", "memberOrderSubset", "memberFilter", "memberStats", "arith:avg", "listCompare", "memberChoice", "compareTwo", "memberAge", "memberHeight", "memberBirthday", "resultFilter", "resultPick", "resultCount", "droppedCondition", "memberUnknownAttribute", "unresolvedReference", "birthdayList", "birthMonth", "unknown", "aggregate", "memberReference", "memberProfile", "ageRange", "heightGap", "memberTextSearch", "memberRecordSearch", "recordSearch", "memberGroups"]);
+const MEMBER_METRIC_REPLACEABLE = new Set(["heightRank", "ageRank", "memberRank", "memberOrder", "memberOrderSubset", "memberFilter", "memberStats", "arith:avg", "listCompare", "memberChoice", "compareTwo", "memberAge", "memberHeight", "memberBirthday", "resultFilter", "resultPick", "resultCount", "droppedCondition", "memberUnknownAttribute", "unresolvedReference", "birthdayList", "birthMonth", "unknown", "aggregate", "memberReference", "memberProfile", "ageRange", "heightGap", "memberTextSearch", "memberRecordSearch", "recordSearch", "memberGroups", "graduatedMembers"]);
 const METRIC_HINT = /身長|背|せたけ|お姉さん|バースデー|月日|ちび|cm|センチ|年齢|歳|才|年上|年下|年長|年少|最年|若い|わかい|誕生日|生年月日|生まれ|加入|出席番号|高い|低い|大き|小さ|ちっちゃ|ちっこ|でかい|小柄|のっぽ|\d0代/i;
 function answerWithMemberMetric(text, base, { today, previous, prevMemberIds }) {
   if (base.status === QA_STATUS.REFUSE) return null;

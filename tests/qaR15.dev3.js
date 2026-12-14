@@ -180,7 +180,8 @@ export const QA_R15_DEV3 = [
   { cat: "unanswerable", q: "次に卒業しそうなのって誰だと思う？", ok: ["refuse", "unknown"] },
   { cat: "unanswerable", q: "明日の東京の天気どう？", ok: ["refuse", "unknown", "notFound"] },
   // 佐竹のん乃は生年月日のデータが無い（公式スケジュールの2021年の誕生日にも無い）
-  { cat: "unanswerable", q: "佐竹のん乃の誕生日っていつ？", ok: ["unknown", "notFound"] },
+  // 【v448 age】卒業メンバーの公開プロフィール（佐竹のん乃の生年月日・血液型＝本人の公式ブログ、齊藤なぎさの生年月日・出身地・身長＝事務所の公式プロフィール）を 12/14 に登録したので、「登録なし」の期待を答えに直した
+  { cat: "unanswerable", q: "佐竹のん乃の誕生日っていつ？", ok: ["answer"], has: ["11月6日"] },
   // 野口衣織の skills は空
   { cat: "unanswerable", q: "野口衣織の公式プロフの特技欄って何て書いてある？", ok: ["unknown", "notFound"], not: ["ダンス"] },
   // 音嶋莉沙の fanName は無い
@@ -225,7 +226,7 @@ export const QA_R15_DEV3 = [
   { cat: "shortTypos", q: "しゅきぴ せんた", ok: ["answer"], has: ["佐々木舞香"] },
   { cat: "shortTypos", q: "たきわき しよこ 出身地", ok: ["answer"], has: ["神奈川"] },
   // 齊藤なぎさは heightCm が無い
-  { cat: "shortTypos", q: "なぎさ しんちょう", ok: ["unknown", "notFound"] },
+  { cat: "shortTypos", q: "なぎさ しんちょう", ok: ["answer"], has: ["152cm"] }, // 【v448 age】事務所の公式プロフィール
 
   // ===================== dates（10） =====================
   // 東京ドーム DAY2＝2027-01-20（水）
