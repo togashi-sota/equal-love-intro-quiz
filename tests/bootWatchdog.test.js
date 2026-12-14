@@ -23,6 +23,9 @@ function createFakeWindow() {
     clearTimeout(id) { timers.delete(id); },
     fireTimers() { const all = [...timers.values()]; timers.clear(); all.forEach((t) => t.fn()); },
     fireError(target) { listeners.filter((l) => l.type === "error").forEach((l) => l.fn({ target })); },
+    // 部品の文法エラーなど：script 要素ではなく window に来る（filename がその部品）
+    fireWindowError(filename) { listeners.filter((l) => l.type === "error").forEach((l) => l.fn({ target: this, filename, message: "SyntaxError" })); },
+    location: { href: "https://example.github.io/equal-love-intro-quiz/index.html" },
   };
 }
 
@@ -39,7 +42,7 @@ function withCleanBootMark(run) {
   }
 }
 
-export function runBootWatchdogTests() {
+export async function runBootWatchdogTests() {
   const api = window.EqualLoveBootWatchdog;
   assertEqual(typeof api?.createBootWatchdog, "function", "BOOT-1: 起動の見張りは import しただけで window.EqualLoveBootWatchdog を用意する");
   if (!api) return;
@@ -100,6 +103,52 @@ export function runBootWatchdogTests() {
   });
 
   assertEqual(/部品を読み込めませんでした/.test(api.bootNoticeText("failed")), true, "BOOT-20: 読めなかったときの文");
+
+  // 自分の部品（/js/）の文法エラー・import 名の不一致 → 電波の案内ではなく「ブラウザを更新して」
+  const BASE = "https://example.github.io/equal-love-intro-quiz/index.html";
+  assertEqual(
+    [
+      api.isOwnAppScriptUrl("https://example.github.io/equal-love-intro-quiz/js/previewBuild.js", BASE),
+      api.isOwnAppScriptUrl("https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js", BASE),
+      api.isOwnAppScriptUrl("https://example.github.io/equal-love-intro-quiz/index.html", BASE),
+      api.isOwnAppScriptUrl("", BASE),
+      api.isOwnAppScriptUrl(undefined, BASE),
+    ],
+    [true, false, false, false, false],
+    "BOOT-21: 自分の部品＝同じ場所の /js/ の下だけ（外の部品・ページ自身・filename なしは違う）"
+  );
+  assertEqual(
+    [
+      api.isOwnAppScriptError({ filename: "", message: "SyntaxError: Importing binding name 'x' is not found." }, BASE),
+      api.isOwnAppScriptError({ filename: "", message: "Script error." }, BASE),
+      api.isOwnAppScriptError({ filename: "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js", message: "SyntaxError: x" }, BASE),
+      api.isOwnAppScriptError(null, BASE),
+    ],
+    [true, false, false, false],
+    "BOOT-21b: filename が空の SyntaxError（WebKit の import 名の不一致）は自分の部品の失敗、外の部品の隠された \"Script error.\" は違う"
+  );
+  assertEqual(/ブラウザを更新/.test(api.bootNoticeText("unsupported")) && /作者に知らせて/.test(api.bootNoticeText("unsupported")), true, "BOOT-22: ブラウザで読めないときの文（更新・作者に知らせる）");
+  withCleanBootMark(() => {
+    const win = createFakeWindow();
+    api.createBootWatchdog(document, win, { slowMs: 20000, reload: () => {} }).start();
+    win.fireWindowError("https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js");
+    assertEqual(document.getElementById(api.NOTICE_ID), null, "BOOT-23: 外の部品（gstatic）からの window の error では「ブラウザを更新して」を出さない");
+    win.fireWindowError("https://example.github.io/equal-love-intro-quiz/js/previewBuild.js");
+    assertEqual(document.getElementById(api.NOTICE_ID)?.dataset.kind, "unsupported", "BOOT-24: 自分の部品の文法エラーなどは、時間を待たずに「ブラウザを更新して」を出す");
+    win.fireError({ id: api.MAIN_SCRIPT_ID });
+    win.fireTimers();
+    assertEqual(document.getElementById(api.NOTICE_ID)?.dataset.kind, "unsupported", "BOOT-25: そのあと電波の案内・時間の案内で上書きしない");
+  });
+  withCleanBootMark(() => {
+    const win = createFakeWindow();
+    api.createBootWatchdog(document, win, { slowMs: 20000, reload: () => {} }).start();
+    win.fireTimers();
+    win.fireWindowError("https://example.github.io/equal-love-intro-quiz/js/main.js");
+    assertEqual(document.getElementById(api.NOTICE_ID)?.dataset.kind, "unsupported", "BOOT-26: 「時間がかかっています」のあとでも、自分の部品の失敗なら「ブラウザを更新して」に変える");
+  });
+  // env() を知らない古い iOS でも見えるよう、bottom:8px を calc(env()) より前に書く（文で確かめる）
+  const source = await fetch("./js/bootWatchdog.js", { cache: "no-store" }).then((r) => r.text());
+  assertEqual(/bottom:8px;bottom:calc\(8px \+ env\(safe-area-inset-bottom/.test(source), true, "BOOT-27: 案内の位置は bottom:8px を先に書き、そのあと env() つきで上書きする");
 }
 
 // index.html・main.js・sw.js のつながり（文字で確かめる）

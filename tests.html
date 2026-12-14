@@ -803,7 +803,7 @@
     // 集計（printSummary）より前に必ず完了を待つ。
     await runAudioTests();
     await runAudioIndexedDbErrorRegressionTests();
-    runBootWatchdogTests();
+    await runBootWatchdogTests();
     await runBootWatchdogWiringTests();
     await runHomeAudioCountFailureWiringTests();
     await runRevealAudioPlayUntilEndedTests();
