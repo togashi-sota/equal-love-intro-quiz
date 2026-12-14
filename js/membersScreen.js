@@ -33,6 +33,8 @@ import { getMemberHiatuses, participationRowsForMember, participationCell, liveC
 import { HISTORY_EPISODES } from "./data/groupHistory.js";
 import { summarizeMemberCenters, centerRowTags, centerNamesLine, centerEstimateMark, memberCenterCountingNote, CENTER_SHAPE_LABELS, CENTER_ESTIMATE_MARK, CENTER_ESTIMATE_HINT } from "./centerChart.js";
 import { buildMemberStageVoiceSections } from "./memberStageVoiceSection.js";
+import { createInfoReportEntry } from "./infoReportPanel.js"; // 【v451 report】「この情報が違うかも」
+import { memberReportFields } from "./infoReport.js";
 import { buildMemberCommercialsSection, getMemberCommercials } from "./commercialsSection.js";
 import { COMMERCIALS, COMMERCIAL_KIND } from "./data/commercials.js";
 // 【2026-11-01追加】テレビ出演（バラエティ・情報番組）の件数
@@ -1366,6 +1368,11 @@ function renderMemberDetail(songs, members, profiles, activities, member) {
   // 12. 公式リンク
   elements.memberDetailContent.appendChild(buildSectionHeading("公式リンク"));
   elements.memberDetailContent.appendChild(buildOfficialLinksSection(member.officialLinks));
+
+  // 【v451 report・本人の指示 §9】いちばん下に小さく「この情報が違うかも」（プロフィールの事実だけ。推し・フレンドの情報は入らない）
+  elements.memberDetailContent.appendChild(
+    createInfoReportEntry({ screenName: "メンバー紹介（個人ページ）", subjectLabel: `メンバー「${member.name}」`, subjectId: member.id, getFields: () => memberReportFields(member, profile) }),
+  );
 }
 
 // メンバー一覧画面全体（現役グリッド＋卒業メンバー）を描画する。

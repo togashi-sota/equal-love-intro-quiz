@@ -159,7 +159,7 @@ function runFormatTests() {
   // 【v447 統合】ふつうの曲の一覧は「曲名・発売日・収録作品」。センター曲の一覧は center 係の形（「1st・カップリング」と札）なので、ここでは年の曲の一覧で確かめる
   const songs = one("2020年に発売された曲を発売順に教えて");
   const kimi = songs.display.rows.find((row) => row.songId === "kimi-to-watashi-no-uta");
-  assertEqual([kimi?.name, kimi?.note, songs.display.rows.some((row) => "rank" in row)], ["「君と私の歌」", "2020年7月8日発売・7thシングル「CAMEO」収録", false], "v448 形：発売順は曲名・発売日・収録作品（括弧を重ねない・順位なし）");
+  assertEqual([kimi?.name, kimi?.note, songs.display.rows.some((row) => "rank" in row)], ["「君と私の歌」", "2020年7月8日発売・7thシングル「CAMEO」収録（Type-A/D）", false], "v448 形：発売順は曲名・発売日・収録作品（括弧を重ねない・順位なし。v451：公式 DISCOGRAPHY で確かめた TYPE つき）");
   const centerSongs = one("衣織がセンターの曲を発売順に教えて");
   assertEqual([centerSongs.display.rows.find((row) => row.songId === "kimi-to-watashi-no-uta")?.name, centerSongs.display.rows.some((row) => "rank" in row)], ["「君と私の歌」", false], "v448 形：センター曲の一覧も括弧を重ねず順位なし");
   // 前の一覧から1曲を選んだ答えには、前の一覧を付けない

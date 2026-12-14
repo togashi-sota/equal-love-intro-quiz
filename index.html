@@ -97,6 +97,8 @@
   <link rel="stylesheet" href="css/songPick.css">
   <!-- 【2026-12-04 v437 操作の見直し】各モードの設定画面の「詳細設定」・貼り付く［開始する］（js/quizSetupMemory.js） -->
   <link rel="stylesheet" href="css/quizSetup.css">
+  <!-- 【v451 report】「この情報が違うかも」（曲の行・個人ページ・セットリスト・聖地の根拠の欄の小さな入口） -->
+  <link rel="stylesheet" href="css/infoReport.css">
 </head>
 <body data-screen="start">
 
@@ -1836,12 +1838,12 @@
         <button id="back-to-mode-list-button" class="secondary-button" type="button" hidden></button>
         <button id="back-to-title-button" class="secondary-button" type="button">タイトルに戻る</button>
         <!-- 特別モードの結果でだけ表示する副ボタン（専用の一覧画面を持たないモード用）。普段はhidden -->
-        <button id="back-to-special-modes-button" class="secondary-button" type="button" hidden>特別モード一覧に戻る</button>
+        <button id="back-to-special-modes-button" class="secondary-button" type="button" hidden>ゲーム一覧に戻る</button>
       </div>
 
       <!-- そのモード専用の一覧画面がある場合（例：オリジナル問題作成モード）に、控えめな
-           「特別モード一覧に戻る」の入口として表示する。普段はhidden -->
-      <button id="back-to-special-modes-link" class="rules-link" type="button" hidden>特別モード一覧に戻る</button>
+           「ゲーム一覧に戻る」の入口として表示する（v451：戻り先はゲームの画面）。普段はhidden -->
+      <button id="back-to-special-modes-link" class="rules-link" type="button" hidden>ゲーム一覧に戻る</button>
 
       <!-- 特別モードの結果でだけ表示する、控えめな「タイトルに戻る」の入口。
            副ボタン（特別モード一覧に戻る）よりさらに目立たせず、通常プレイへの復帰手段として残す。普段はhidden -->

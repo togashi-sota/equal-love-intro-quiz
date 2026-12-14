@@ -1409,7 +1409,7 @@ function buildTrackRow(song, track = null) {
     const center = document.createElement("span");
     center.className = "track-center";
     // 【v448 center】単独／W／複数を区別する（収録曲一覧・歴代センターと同じ書き方）
-    center.textContent = song.centerType ? formatCenterLine(song.center, song.centerType) : `センター：${song.center.join("・")}`;
+    center.textContent = song.centerType ? formatCenterLine(song.center, song.centerType, song) : `センター：${song.center.join("・")}`;
     // 【v449 center2】推定のセンターだけ小さく［推定］
     const estimateBadge = createCenterEstimateBadge(song);
     if (estimateBadge) center.appendChild(estimateBadge);

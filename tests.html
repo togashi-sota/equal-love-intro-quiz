@@ -534,6 +534,7 @@
     // 【2026-12-14 v449 friends】通信できないときに「読み込み中…」のまま止まらない（フレンドほか）
     import { runNetworkLoadV449Tests } from "./tests/networkLoadV449.test.js";
     import { runDecideV450Tests } from "./tests/decideV450.test.js"; // 【v450 decide】音源が無いときの案内・「全員」の曲・ユニット曲とソロ曲・待ち時間・再生ボタン・ソロ公演のセトリ・1枚表・名前の統一
+    import { runInfoReportV451Tests } from "./tests/infoReportV451.test.js"; // 【v451 report】情報の報告・曲名の表記・TYPE・「全員」の根拠・特別モードの入口
     import { printSummary } from "./tests/test-utils.js";
 
     runScoreTests();
@@ -967,6 +968,7 @@
     await runNetworkLoadV449Tests();
     await runSwDataKeepV450Tests();
     await runDecideV450Tests();
+    await runInfoReportV451Tests();
     const { passCount, failCount, failedDetails } = printSummary();
 
     const summaryElement = document.getElementById("test-summary");

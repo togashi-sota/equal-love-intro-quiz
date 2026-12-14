@@ -1,0 +1,205 @@
+/* 【v451 report】「この情報が違うかも」（js/infoReportPanel.js）。
+   詳細欄の中の小さな文字のボタンと、押したときだけ開く小さな欄。目立たせない（全画面の大きなボタンにしない） */
+.info-report {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: #6c757d;
+}
+
+/* 入口：下線つきの小さな文字。押す場所は 32px の高さを取る */
+.info-report-open {
+  min-height: 32px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: #6c757d;
+  font: inherit;
+  font-size: 0.72rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* 欄は画面の下から出るシート（body の直下。曲の行などの狭い欄に左右されない） */
+.info-report-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(33, 37, 41, 0.35);
+}
+
+.info-report-panel {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 3001;
+  box-sizing: border-box;
+  width: min(100%, 560px);
+  max-height: 85vh;
+  max-height: 85dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translateX(-50%);
+  padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-radius: 16px 16px 0 0;
+  background: #fff;
+  color: #495057;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: left;
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.18);
+}
+
+.info-report-panel:focus {
+  outline: none;
+}
+
+.info-report-panel[hidden],
+.info-report-backdrop[hidden] {
+  display: none;
+}
+
+.info-report-sheet-title {
+  margin: 0 0 4px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--color-text, #4a2e42);
+  overflow-wrap: anywhere;
+}
+
+.info-report-lead,
+.info-report-excluded,
+.info-report-empty,
+.info-report-note-warn {
+  margin: 0 0 8px;
+  font-size: 0.75rem;
+}
+
+.info-report-note-warn {
+  color: #b54708;
+}
+
+.info-report-fields {
+  margin: 0 0 8px;
+}
+
+.info-report-group-title {
+  margin: 0 0 2px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: #495057;
+}
+
+.info-report-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 32px;
+  padding: 3px 0;
+  cursor: pointer;
+}
+
+.info-report-check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+}
+
+.info-report-check-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.info-report-check-text b {
+  font-weight: 700;
+  color: #495057;
+}
+
+.info-report-check-value {
+  color: #6c757d;
+}
+
+.info-report-note-label {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 700;
+  color: #495057;
+}
+
+.info-report-note {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  border: 1px solid #ced4da;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 16px; /* iPhone で入力欄を押したときに画面が拡大されないように 16px */
+  resize: vertical;
+}
+
+.info-report-preview-title {
+  margin: 0 0 2px;
+  font-weight: 700;
+  color: #495057;
+}
+
+.info-report-preview {
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  max-height: 10em;
+  overflow: auto;
+  border-radius: 8px;
+  background: #f8f9fa;
+  font-family: inherit;
+  font-size: 0.72rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* ［報告用にコピー］［閉じる］は、欄を下まで読まなくても押せるよう、欄の下にはり付ける */
+.info-report-actions {
+  position: sticky;
+  bottom: calc(-14px - env(safe-area-inset-bottom, 0px));
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+  background: #fff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.info-report-copy,
+.info-report-close {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid #ced4da;
+  border-radius: 999px;
+  background: #fff;
+  color: #495057;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.info-report-copy {
+  border-color: var(--color-primary, #ff6fa8);
+  color: var(--color-primary-dark, #ff4f96);
+  font-weight: 700;
+}
+
+.info-report-status {
+  font-size: 0.72rem;
+}
+
+/* 曲の行：［MVを見る］［歌詞を見る］の下に、右寄せの小さな1行 */
+.track-info > .info-report {
+  margin-top: 2px;
+  text-align: right;
+}

@@ -5436,12 +5436,15 @@ backToTitleButtonElement.addEventListener("click", () => {
   goToTitle();
 });
 
-// 「特別モード一覧に戻る」（特別モードの結果にだけ表示）：特別モード一覧画面へ戻る。
+// 「ゲーム一覧に戻る」（特別モードの結果にだけ表示）：ゲームの画面（#game-hub-screen）へ戻る。
+// 【v451 report・本人の指示 §11】前は古い「特別モード」一覧（#special-modes-screen）へ戻していたが、
+// ホームの［全部のゲーム］で開くゲームの画面と同じモードのカード（同じ SPECIAL_MODES から作る）を並べた、同じ目的の画面だった。
+// 結果からの戻り先だけがこの古い一覧だったので、ふだん使うゲームの画面にそろえた（入口を1つに。古い一覧の画面はほかから開かない）。
 function goToSpecialModes() {
   stopTimer();
   stopAudio();
   resetGameState();
-  showScreen("specialModes");
+  showScreen("gameHub");
 }
 
 backToSpecialModesButtonElement.addEventListener("click", () => {

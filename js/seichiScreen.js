@@ -17,6 +17,7 @@ import { SEICHI_APPEARANCES } from "./data/seichiAppearances.js";
 import { SONGS } from "./data/songs.js";
 import { DISCOGRAPHY, sortSongsByTrackList } from "./data/discography.js";
 import { SEICHI_MV_LEDGER } from "./data/seichiMvLedger.js";
+import { createInfoReportEntry } from "./infoReportPanel.js"; // 【v451 report】「この情報が違うかも」
 // 【2026-12-04追加】新しい MV（撮影地は調査中）：公式 YouTube のデータから自動で見つけたもの（撮影地は作らない）
 import { buildAutoMvSection } from "./autoLiveMv.js";
 import { getYoutubeAppearanceSnapshot } from "./youtubeAppearanceData.js";
@@ -4830,6 +4831,25 @@ export function spotSummaryPhotoText({ photo = null, wideArea = false, placeLeve
   if (video) return "場所の写真はまだありません（上は公式の動画のサムネイル）";
   return "場所の写真はまだありません";
 }
+// 【v451 report・本人の指示 §9】「この情報が違うかも」に出す項目（場所のデータの公開の項目だけ）。
+// 入れない：現在地・座標・巡礼の記録（行った日・メモ）・自分の写真
+export function spotReportFields(entry, membersById = ui.index?.membersById) {
+  const spot = entry?.spot;
+  if (!spot) return [];
+  const sourceLabels = (Array.isArray(spot.sources) ? spot.sources : []).map((source) => source?.label).filter(Boolean).slice(0, 3).join("／");
+  return [
+    { key: "name", label: "場所の名前", value: spot.name },
+    { key: "place", label: "場所", value: placeText(spot) },
+    { key: "category", label: "種類", value: SEICHI_CATEGORY_LABELS[spot.category] },
+    { key: "status", label: "確認の状態", value: spot.evidence ? `${SEICHI_STATUS_LABELS[spot.status] ?? ""}（${spot.evidence}）` : SEICHI_STATUS_LABELS[spot.status] },
+    { key: "visit", label: "訪問", value: seichiVisitLabel(spot) },
+    { key: "work", label: "作品", value: spotSummaryWorkText(entry.appearances) },
+    { key: "member", label: "メンバー", value: spotSummaryMemberText(entry.memberIds, membersById) },
+    { key: "sources", label: "情報源", value: sourceLabels },
+    { key: "lastChecked", label: "最終確認日", value: spot.lastChecked ? formatDate(spot.lastChecked) : "" },
+  ].filter((item) => item.value);
+}
+
 function spotSummary(entry, { placePhoto, hasVideo }) {
   const rows = [
     ["作品", spotSummaryWorkText(entry.appearances), "work"],
@@ -5123,6 +5143,8 @@ export function renderSpotDetail(spotId) {
     h("ul", { class: "seichi-sources" }, (Array.isArray(spot.sources) ? spot.sources : []).map((source) => h("li", {}, SEICHI_SOURCE_KIND_LABELS[sourceKindOf(source)] ? h("span", { class: "seichi-source-kind", text: SEICHI_SOURCE_KIND_LABELS[sourceKindOf(source)] }) : null, externalLink(source.url, source.label)))),
     spot.lastChecked ? h("p", { class: "seichi-note", text: `最終確認日：${formatDate(spot.lastChecked)}` }) : null,
   );
+  // 【v451 report】根拠の欄のいちばん下に小さく「この情報が違うかも」（場所の公開の情報だけ。現在地・記録・写真は入らない）
+  info.appendChild(createInfoReportEntry({ screenName: "聖地巡礼（場所のページ）", subjectLabel: `場所「${spot.name}」`, subjectId: spot.spotId, getFields: () => spotReportFields(entry) }));
 
   put(container, header, actions, compareQuick, visitPanel, shareSlot, ...banners, related, scenes, mapSection, records, info);
   renderSpotRecords();
