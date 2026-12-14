@@ -120,10 +120,12 @@ export async function runQaV447StructTests() {
     assertEqual([ranks(ageNow).slice(0, 5), ageNow.display.ranked, ageNow.display.rows.slice(2, 4).map((row) => row.memberId)], [[null, null, null, null, null], false, ["otani-emiri", "otoshima-risa"]], "v448：年齢順に順位を付けない（同じ28歳は生年月日の順）");
     const all = one("卒業メンバーも含めて背の高い順に並べて");
     const missing = all.display.rows.filter((row) => row.note === "登録なし").map((row) => row.memberId);
-    // 【v448 age】齊藤なぎさの身長（152cm・事務所の公式プロフィール）を登録。佐竹のん乃は公式で確かめられず未確認のまま
-    assertEqual([missing.sort(), /身長のデータが未確認：佐竹のん乃/.test(all.text)], [["satake-nonno"], true], "v447：卒業メンバーを含めると、身長の無い人は推測せず「登録なし」で分けて出す");
+    // 【v448 age】齊藤なぎさの身長（152cm・事務所の公式プロフィール）を登録。
+    // 【v449 qa2】佐竹のん乃の身長（159cm）も旧公式サイトの個人ページ（Web Archive）で確かめて登録 → 卒業込みでも「登録なし」の人はいない
+    //   （値が無い人の分け方は qaV449Qa2.test.js で、値を一時的に外して確かめる）
+    assertEqual([missing.sort(), /データが未確認/.test(all.text), all.display.rows.length], [[], false, 12], "v447：卒業メンバーを含めると、全員の身長がある（推測では埋めていない。出典つき）");
     const grad = one("卒業メンバーだけの身長順");
-    assertEqual([grad.status, grad.display.rows.find((row) => Number.isFinite(row.rank))?.memberId, grad.display.rows.find((row) => !Number.isFinite(row.rank))?.memberId], ["answer", "saito-nagisa", "satake-nonno"], "v448：卒業メンバーだけの身長順は、齊藤なぎさに順位・佐竹のん乃は未確認（順位なし）");
+    assertEqual([grad.status, grad.display.rows.map((row) => [row.memberId, row.rank])], ["answer", [["satake-nonno", 1], ["saito-nagisa", 2]]], "v449：卒業メンバーだけの身長順は、佐竹のん乃（159cm）・齊藤なぎさ（152cm）");
   }
   // 4) 前の答えへの参照と全体の質問・前の質問の続き
   {

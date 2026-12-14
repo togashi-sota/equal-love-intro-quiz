@@ -168,7 +168,7 @@ function answerCenterStepDown(parsed) {
   const lead = ownChoice
     ? "はい。髙松瞳は、自分からプロデューサーの指原莉乃にセンターを降りたいと申し出ました（11thシングルのセンターは佐々木舞香）。"
     : "髙松瞳は、自分からプロデューサーの指原莉乃に申し出て、11thシングルから表題曲のセンターを降りました（後任は佐々木舞香）。";
-  const text = `${lead}本人は、自分がセンターではないほうが＝LOVE はもっと上を目指せるのではと考え、「自分がセンターではない＝LOVE を見てみたい」と思ったと話しています。センターを降りたことは後悔していないとも話しています。`;
+  const text = `${lead}本人は、自分がセンターではないほうが＝LOVE はもっと上を目指せるのではと考え、「自分がセンターではない＝LOVE を見てみたい」と思ったと話し、センターを降りたことは後悔していないとも話しています。`;
   // 佐々木舞香が新しいセンターになった経緯を聞かれたら、佐々木舞香の発言（初めての表題曲センター）も1文添える
   const maika = aboutMaikaTakeover ? HISTORY_EPISODES.find((entry) => entry.id === "ep-sasaki-first-title-center") : null;
   const maikaLine = maika?.statement ? `佐々木舞香は、${maika.statement.summary.replace(/^/, "")}` : "";

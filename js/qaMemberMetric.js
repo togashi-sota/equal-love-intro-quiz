@@ -383,18 +383,19 @@ export function readMemberMetricFrame(rawText, { memberIds = [], memberTerms = [
     : ["age", "birthdate"].includes(metric) && /年上|年長|最年長|お姉さん/.test(afterFilters) ? true
     : explicitDirection ? hi && !lo : inherited ? previous.hi : METRICS[metric].defaultHi;
   // 【v449 qa2】項目の言葉はあるが、だれのことかを言わない短い続き（「平均年齢は？」「一番年下は？」）は、
-  // 前の答えの対象（卒業込み・前の答えの一覧）と条件（「その中で160cm以上」）を引き継ぐ。向きは引き継がない（項目が変わるため）
+  // 前の答えの対象（卒業込み・卒業メンバーだけ）を引き継ぐ。向きは引き継がない（項目が変わるため）。
+  // 前の答えの一覧の中（「その中で」）の絞り込みは、「その中で」と言ったとき・項目を言わない続き（「平均は？」「何人？」）だけ（v447 の決まり：言わなければ全体）
   const carryScope = !inherited && Boolean(previous) && !namesSubject && !scope && !ref && !memberIds.length && !filters.length
-    && Boolean(previous.scope || previous.ref === "prev" || (previous.filters ?? []).length) && raw.replace(/\s/g, "").length <= 20;
+    && ["all", "graduated"].includes(previous.scope) && previous.ref !== "prev" && raw.replace(/\s/g, "").length <= 20;
   const frame = {
     metric, askedMetric: metric, op, hi: lastAsked ? !isHi : isHi, explicitDirection: explicitDirection || lastAsked,
     limit: limitMatch ? toNumber(limitMatch[1] ?? limitMatch[2]) : null,
     limitFromBottom: Boolean(limitMatch && /下位|下から/.test(limitMatch[0])),
     nth: nthMatch ? toNumber(nthMatch[1]) : null,
-    filters: filters.length ? filters : inherited || carryScope ? previous.filters ?? [] : [],
+    filters: filters.length ? filters : inherited ? previous.filters ?? [] : [],
     scope: scope ?? (inherited || carryScope ? previous.scope : null),
-    ref: ref ? (hasPrevMembers ? "prev" : "missing") : inherited || carryScope ? previous.ref : null,
-    refIds: (inherited || carryScope) && !ref ? previous.refIds ?? null : null,
+    ref: ref ? (hasPrevMembers ? "prev" : "missing") : inherited ? previous.ref : null,
+    refIds: inherited && !ref ? previous.refIds ?? null : null,
     memberIds: memberIds.length === 1 ? memberIds.slice() : [],
     // 名前を2人以上言った（「齋藤・髙松・山本の3人だと最年少は？」）：その人たちの中で
     namedIds: memberIds.length >= 2 ? memberIds.slice() : null,
