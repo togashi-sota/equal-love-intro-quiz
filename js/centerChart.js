@@ -361,7 +361,8 @@ export function summarizeMemberCenters(name, songs, sources = CENTER_SOURCES) {
 // 曲1つの小さな札（［Wセンター］［初センター］［初単独センター］［初表題曲センター］［推定］）。summary は summarizeMemberCenters の結果
 export function centerRowTags(row) {
   const tags = [];
-  if (row.shape !== "single") tags.push(CENTER_SHAPE_LABELS[row.shape]);
+  // 【v447 統合】本人の例（［単独センター］［初単独センター］）のとおり、単独センターの札も付ける
+  tags.push(CENTER_SHAPE_LABELS[row.shape]);
   if (row.isFirst) tags.push("初センター");
   if (row.isFirstSingle) tags.push("初単独センター");
   if (row.isFirstTitle) tags.push("初表題曲センター");

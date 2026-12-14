@@ -55,7 +55,8 @@ function rowDisplay(row) {
     songId: row.song.id,
     note: `${jpDate(row.song.releaseDate)}・${row.place}`,
     tags: centerRowTags(row),
-    sub: row.shape === "single" ? "" : `センター：${row.song.center.join("・")}`,
+    // 【v447 統合】本人の例のとおり、単独センターでも「センター：野口衣織」を出す（W・複数は全員）
+    sub: `センター：${row.song.center.join("・")}`,
     groups: [row.shape === "single" ? "single" : "multi", ...(row.kindKey === "title" ? ["title"] : [])],
   };
 }

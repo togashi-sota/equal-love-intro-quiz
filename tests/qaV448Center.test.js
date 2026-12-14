@@ -30,7 +30,7 @@ export async function runQaV448CenterTests() {
     assertEqual(iori.firstCenter.partners, ["諸橋沙夏"], "v448 center：記憶のどこかでの W の相手は諸橋沙夏");
     assertEqual(iori.partners.map((entry) => `${entry.name}${entry.rows.length}`).sort(), ["佐々木舞香2", "大場花菜1", "諸橋沙夏2", "髙松瞳1"].sort(), "v448 center：W の相手が全員出る（諸橋2・佐々木2・大場1・髙松1）");
     assertEqual(centerRowTags(iori.rows[0]), ["Wセンター", "初センター"], "v448 center：札は［Wセンター］［初センター］");
-    assertEqual(centerRowTags(iori.rows[1]), ["初単独センター"], "v448 center：「君と私の歌」の札は［初単独センター］");
+    assertEqual(centerRowTags(iori.rows[1]), ["単独センター", "初単独センター"], "v448 center：「君と私の歌」の札は［単独センター］［初単独センター］（本人の例のとおり）");
     assertEqual(describeCenterSongPlace(iori.rows[0].song), "1st・カップリング", "v448 center：記憶のどこかでは「1st・カップリング」");
     assertEqual(describeCenterSongPlace(SONGS.find((song) => song.id === "24-7")), "1stアルバム・ユニット曲", "v448 center：24/7 は「1stアルバム・ユニット曲」");
   }
