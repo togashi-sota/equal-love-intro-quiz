@@ -461,7 +461,7 @@ export function runSongNameMatcherTests() {
   assertEqual(Array.isArray(aliases), true, "別名は配列");
 
   // ===== 音声認識由来の揺れ =====
-  const seishun = SONGS.find((song) => song.title === '青春"サブリミナル"');
+  const seishun = SONGS.find((song) => song.id === "seishun-subliminal"); // 【v451】曲名を CD 表記（”）にしたので ID で探す
   if (seishun) {
     assertEqual(matchSpokenSongName(["青春サブリミナル"], SONGS).song?.id, seishun.id, "記号（\"）の有無を吸収");
     assertEqual(matchSpokenSongName(["せいしゅんさぶりみなる、です"], SONGS).song?.id, seishun.id, "ひらがな＋句読点＋語尾でも一致");
@@ -539,7 +539,7 @@ function runSongNameMatcherLeniencyTests() {
   assertEqual(scoreSongAgainstSpokenText({ title: "あいうえ" }, "あいうお"), 2, "4文字の1文字違いは近似一致");
 
   // --- 実データ：長い曲名の1〜2文字の聞き間違いは自分の曲に自動一致（誤爆なし） ---
-  const seishun = SONGS.find((song) => song.title === '青春"サブリミナル"');
+  const seishun = SONGS.find((song) => song.id === "seishun-subliminal"); // 【v451】曲名を CD 表記（”）にしたので ID で探す
   assertEqual(matchSpokenSongName(["青春サブリミナルー"], SONGS).song?.id, seishun.id, "「青春サブリミナルー」（長音付き）→青春サブリミナル");
   assertEqual(matchSpokenSongName(["せいしゅんさぶりみなろ"], SONGS).song?.id, seishun.id, "読みの末尾1文字違い→青春サブリミナル");
   assertEqual(matchSpokenSongName(["青春サブ"], SONGS).song?.id, seishun.id, "「青春サブ」（先頭部分・一意）→青春サブリミナル");

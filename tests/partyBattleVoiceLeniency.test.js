@@ -31,7 +31,7 @@ import {
 const byTitle = (title) => SONGS.find((song) => song.title === title);
 const TOKUBECHU = byTitle("とくべチュ、して");
 const SWEETEST = byTitle("Sweetest girl");
-const SEISHUN = byTitle('青春"サブリミナル"');
+const SEISHUN = SONGS.find((song) => song.id === "seishun-subliminal"); // 【v451】曲名を CD 表記（”）にしたので ID で探す
 
 function expectCorrect(inputs, song, label) {
   inputs.forEach((input) => {

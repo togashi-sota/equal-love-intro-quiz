@@ -299,7 +299,7 @@ export async function runSearchFeaturesTests() {
   const screensSource = await fetchText("js/screens.js");
   assertEqual(['appSearch: document.getElementById("app-search-screen")', 'lyricsSearch: document.getElementById("lyrics-search-screen")'].every((text) => screensSource.includes(text)), true, "F: 画面切り替えに登録");
   const mainSource = await fetchText("js/main.js");
-  assertEqual(mainSource.includes("function openSearchTarget(target)") && mainSource.includes("revealSongInList(target.songId)"), true, "F: 検索結果から元ページ・曲の位置へ移動する");
+  assertEqual(/function openSearchTarget\(target[,)]/.test(mainSource) && mainSource.includes("revealSongInList(target.songId)"), true, "F: 検索結果から元ページ・曲の位置へ移動する");
   assertEqual(mainSource.includes("navigateWithScrollMemory(target);"), true, "F: 移動先の「戻る」で検索画面（スクロール位置付き）へ戻る");
   const screenSources = (await fetchText("js/appSearchScreen.js")) + (await fetchText("js/searchResultUi.js"));
   assertEqual(["localStorage", "sessionStorage", "indexedDB", "firebase", "fetch("].filter((word) => screenSources.includes(word)), [], "F: 検索履歴を保存・送信しない");
