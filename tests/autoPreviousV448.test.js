@@ -159,6 +159,7 @@ export async function runAutoPreviousYoutubeTests() {
 export async function runAutoPreviousWiringTests() {
   const news = await fetchText("./scripts/news/refresh-news.mjs");
   const youtube = await fetchText("./scripts/youtube/refresh.mjs");
+  const workflow = await fetchText("./.github/workflows/deploy-pages.yml");
   assertEqual(
     [news.includes("readPreviousJson(") && news.includes("core.assessNewsPrevious("), news.includes("previousState: previousAssessed.state") && news.includes("holdIfPreviousUnreadable"), /hold: decision\.hold \? "true" : "false"/.test(news), news.includes('if (holdNow) throw new Error(')],
     [true, true, true, true],
@@ -166,6 +167,13 @@ export async function runAutoPreviousWiringTests() {
   );
   assertEqual(/else if \(!decision\.hold\) \{\s*await rm\(outFile/.test(news), true, "NEWS のスクリプト：hold のときは手元のファイルも消さない");
   assertEqual(youtube.includes("readPreviousJson(") && youtube.includes("previousState: previousRead.state"), true, "YouTube のスクリプト：前のデータの状態を判断に渡す");
+  // ワークフロー（このブランチの案。本番に出すのは本人の許可のあと）
+  const newsStep = workflow.slice(workflow.indexOf("id: news\n"), workflow.indexOf("- name:", workflow.indexOf("id: news\n")));
+  assertEqual(newsStep.includes("--hold-if-previous-unreadable"), true, "ワークフロー案：NEWS の手順に hold を使う指定を付ける");
+  const keepStep = workflow.slice(workflow.indexOf("id: news_keep"), workflow.indexOf("- name:", workflow.indexOf("id: news_keep")));
+  assertEqual([keepStep.includes("if: always()"), keepStep.includes("official-news.json"), keepStep.includes("validateOfficialNewsData"), keepStep.includes("block=true")], [true, true, true, true], "ワークフロー案：NEWS のデータが無い日は公開中のものを入れ直し、入れ直せなければ公開を止める印を出す");
+  const publishStep = workflow.slice(workflow.indexOf("id: publish\n"), workflow.indexOf("# 【2026-11-03追加・R11 D】ここまで"));
+  assertEqual([publishStep.includes("NEWS_HOLD: ${{ steps.news.outputs.hold }}"), publishStep.includes("NEWS_BLOCK: ${{ steps.news_keep.outputs.block }}"), publishStep.indexOf('"$NEWS_BLOCK" != "false"') > 0 && publishStep.indexOf('"$NEWS_BLOCK" != "false"') < publishStep.indexOf('elif [ "$YOUTUBE_DEPLOY" = "true" ]')], [true, true, true], "ワークフロー案：NEWS の前のデータを入れ直せないとき（空＝手順が落ちたときも）は、YouTube などが新しくても公開しない（古い記事を落とさない）");
 }
 
 export async function runAutoPreviousV448Tests() {
