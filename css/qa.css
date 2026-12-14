@@ -1631,13 +1631,25 @@ button.qa-display-name {
 }
 .qa-display-history-row {
   display: grid;
-  grid-template-columns: 7.5em minmax(0, 1fr);
+  /* 【v448 audit】「初表題曲センター」（8字）が 7.5em だと2行に折れていたので、1行に入る幅にする */
+  grid-template-columns: 8.6em minmax(0, 1fr);
   column-gap: 6px;
 }
 .qa-display-history dt {
   margin: 0;
   color: #6c757d;
   font-weight: 700;
+  white-space: nowrap;
+}
+/* 【v448 audit】iPhone SE（320px）では右の欄が狭く「（2017／年・Wセンター）」のように年の途中で折れたので、
+   見出しを上・曲名を下に重ねる */
+@media (max-width: 360px) {
+  .qa-display-history-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qa-display-history-row + .qa-display-history-row {
+    margin-top: 3px;
+  }
 }
 .qa-display-history dd {
   margin: 0;
