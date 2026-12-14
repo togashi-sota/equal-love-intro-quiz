@@ -494,8 +494,12 @@ export function openMemoryMovie({ items, title = "", onClose, storage, env = glo
         storage: storage ?? undefined,
         size: SIZE,
         hasVideo: null,
-        onStatus: () => {
-          checkStatus.textContent = "初めてなので、この端末で正しく作れるかを、短い試しの動画で確かめています（数秒・1回だけ。写真・動画は使いません）…";
+        onStatus: (engine, info) => {
+          // 【v448 photo4】なぜ今確かめるのか（初めて・ブラウザの更新・前回の書き出しの失敗など）を1文で
+          checkStatus.textContent = "この端末で正しく作れるかを、短い試しの動画で確かめています（数秒。写真・動画は使いません）…";
+          import("./movieCapability.js").then((module) => {
+            if (module.checkStatusText && checkStatus.isConnected) checkStatus.textContent = module.checkStatusText(info ?? {});
+          }).catch(() => {});
         },
       });
     } catch (error) {

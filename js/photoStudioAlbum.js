@@ -798,6 +798,9 @@ export async function renderAlbumView(content, api, args = {}) {
       grid.replaceChildren(h("p", { class: "ps-empty", text: ui.albumQuery.trim() ? "見つかりませんでした。言葉を変えるか、「すべて」を選んでください。" : ui.albumFilter === "fav" ? "お気に入りはまだありません。写真を大きく見て ♡ を押すと、ここに集まります。" : ui.albumFilter === "all" && kindNow === "video" ? "動画はまだありません。［＋ 追加］で、写真と同じように動画も入れられます。" : ui.albumFilter === "all" && kindNow === "photo" ? "写真はまだありません。［＋ 追加］で入れられます。" : "ここにはまだ写真・動画がありません。［選ぶ］→［アルバムに追加］で入れるか、［＋ 追加］で足せます。" }));
       return;
     }
+    // 【v448 photo4】思い出のページ（ライブ・日）で1日分だけを見ているときは、年・日の見出しを出さない
+    // （日付は上のカードに出ている。見出しの分だけ写真が下がり、SE で最初の画面に写真が入らなかった）
+    grid.classList.toggle("is-one-day", ui.albumFilter === "focus" && (focus?.type === "live" || focus?.type === "day") && groupFor() === "day" && new Set(shown.map(workDay)).size === 1);
     const groups = groupWorks(shown, groupFor(), { memberName: (id) => memberNames.get(id) ?? "メンバー" });
     flat = groups.flatMap((group) => group.works);
     flatIndex = 0;
@@ -1501,7 +1504,7 @@ export async function renderAlbumView(content, api, args = {}) {
           openPlayer: (list, mode) => (playerModule ? (playerModule.openMemoryPlayer({ items: playerItemsFromWorks(list, api), mode, startIndex: 0, title: focus.title }), true) : false),
           playerItems: (list) => playerItemsFromWorks(list, api),
           loadPlayer: () => probeMemoryPlayer(),
-          suggestCard: (need, memoriesModule) => liveSuggestCard(need, { api: { updateWorks: (ids, fields) => api.store.updateWorks(ids, fields) }, memoriesModule, id: "ps-memory-suggest", after: (candidate) => api.push("album", { live: { liveId: candidate.liveId, title: candidate.title, date: focus.id, venue: candidate.venue }, memory: true }) }),
+          suggestCard: (need, memoriesModule) => liveSuggestCard(need, { api: { updateWorks: (ids, fields) => api.store.updateWorks(ids, fields) }, memoriesModule, id: "ps-memory-suggest", after: (candidate) => api.push("album", { live: { liveId: candidate.liveId, title: memoriesModule.workLiveTitle(candidate), date: candidate.lateNight ? candidate.date : focus.id, venue: candidate.venue }, memory: true }) }),
           showFavorites: () => setFilter("fav"),
         });
       })
@@ -1517,7 +1520,7 @@ export async function renderAlbumView(content, api, args = {}) {
         const saved = works.filter((work) => savedIds.includes(work.workId));
         const need = await memoriesModule.firstLiveSuggestion(memoriesModule.memoryGroups(saved));
         if (!need || !api.isCurrent()) return;
-        slot.append(liveSuggestCard(need, { api: { updateWorks: (ids, fields) => api.store.updateWorks(ids, fields) }, memoriesModule, id: "ps-import-suggest", after: (candidate) => api.push("album", { live: { liveId: candidate.liveId, title: candidate.title, date: need.group.day, venue: candidate.venue }, memory: true }) }));
+        slot.append(liveSuggestCard(need, { api: { updateWorks: (ids, fields) => api.store.updateWorks(ids, fields) }, memoriesModule, id: "ps-import-suggest", after: (candidate) => api.push("album", { live: { liveId: candidate.liveId, title: memoriesModule.workLiveTitle(candidate), date: candidate.lateNight ? candidate.date : need.group.day, venue: candidate.venue }, memory: true }) }));
       })
       .catch(() => {});
     return slot;

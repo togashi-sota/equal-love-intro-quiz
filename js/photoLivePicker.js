@@ -5,7 +5,7 @@
 // ・作品の形は変えない（前からある eventName・liveId・placeName）。外すときは、その3つを空にして「ライブ」のアルバムから外すだけ（写真は消さない・複製しない）。
 // ・入力は任意。探す欄に何も書かなくても、その日・近い日の公演が並ぶ。
 import { h, setChildren } from "./photoDom.js";
-import { calendarCandidatesForDay, liveFieldsFor, markSameDayShows, workLiveTitle, memoryDay, CALENDAR_SUGGEST_KINDS } from "./photoMemories.js";
+import { calendarCandidatesForDay, liveFieldsFor, markSameDayShows, workLiveTitle, memoryDay, unverifiedShowsForDay, isLateNightWork, previousDay, CALENDAR_SUGGEST_KINDS } from "./photoMemories.js";
 
 export const PICKER_NEAR_MAX = 8; // 探す語が無いときに並べる「近い日」の数
 export const PICKER_SEARCH_MAX = 30; // 探したときに並べる数
@@ -48,6 +48,10 @@ export function allLiveChoices(data = {}) {
   for (const perf of data.performances ?? []) {
     if (!perf?.date || !perf.title) continue;
     push({ liveId: perf.liveId || "", performanceId: perf.id || "", title: perf.title, venue: perf.venue || "", date: perf.date, dayLabel: perf.dayLabel || "", calendar: false, setlist: true });
+  }
+  // 1b.【v448 photo4】セトリは無いが日付と部（昼・夜など）が分かる公演（ライブ履歴の公演に結べるものだけ）。同じ日の別の部を選べるように
+  for (const date of new Set((data.unverified ?? []).map((show) => show?.date).filter(Boolean))) {
+    unverifiedShowsForDay(date, data).forEach((show) => push({ ...show, calendar: false, setlist: false }));
   }
   const hasPerf = new Set(out.map((item) => `${item.liveId}|${item.date}`));
   // 2. ライブ履歴の会場ごとの日（セトリのある日は上で入れた）
@@ -94,8 +98,14 @@ export function linkFields(choice, current = null) {
   return { clearLive: true, clearPlace: current?.venue || "", ...liveFieldsFor(choice) };
 }
 // 作品から外す値（公演名・公演の id・その公演の会場の名前を空に。「ライブ」のアルバムから外す。写真は消さない）
+// 【v448 photo4】restoreLateNight：深夜の写真を前の日の公演に付けたときに入れた日を、撮影日の日に戻す（撮影日時はもとから変えていない）
 export function unlinkFields(current = null) {
-  return { clearLive: true, clearPlace: current?.venue || "", removeAlbum: "live" };
+  return { clearLive: true, clearPlace: current?.venue || "", removeAlbum: "live", restoreLateNight: true };
+}
+// 【v448 photo4】選ぶ画面の「前の日の公演（深夜の写真だけ）」：その日の深夜（0時〜5時前）の写真で、公演がまだ付いていないものの id
+export function lateNightTargets(works, day) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day ?? "")) return [];
+  return (works ?? []).filter((work) => work?.workId && memoryDay(work) === day && isLateNightWork(work) && !work.liveId && !(work.eventName || "").trim()).map((work) => work.workId);
 }
 
 // 【v447 photo3】選ぶ画面の上の1行（何件に付けるか）。ホームの「10/15（木）の50件」と同じ数え方（その日の作品＝写真と動画）。
@@ -127,7 +137,7 @@ async function defaultLoad() {
   } catch {
     calendar = null;
   }
-  return { performances: setlists.SETLIST_PERFORMANCES, events: history.LIVE_EVENTS, calendar };
+  return { performances: setlists.SETLIST_PERFORMANCES, unverified: setlists.UNVERIFIED_SETLIST_PERFORMANCES ?? [], events: history.LIVE_EVENTS, calendar };
 }
 
 let openPicker = null;
@@ -180,14 +190,18 @@ export function openLivePicker({ workIds = [], works = null, kept = 0, day = "",
   const onKey = (event) => {
     if (event.key === "Escape") close();
   };
-  const apply = async (choice) => {
+  // 【v448 photo4】その日の深夜の写真（公演が付いていないもの）。前の日の公演を選んだときは、この写真だけに付ける
+  const lateIds = day && chosenWorks ? lateNightTargets(chosenWorks, day) : [];
+  const prevDay = lateIds.length > 0 ? previousDay(day) : "";
+  const apply = async (choice, { late = false } = {}) => {
     if (busy || ids.length === 0 || typeof updateWorks !== "function") return;
     busy = true;
     overlay.querySelectorAll("button").forEach((button) => (button.disabled = true));
     try {
-      await updateWorks(ids, choice ? linkFields(choice, current) : unlinkFields(current));
+      if (late) await updateWorks(lateIds, { ...linkFields(choice, null), lateNightDate: prevDay });
+      else await updateWorks(ids, choice ? linkFields(choice, current) : unlinkFields(current));
       close();
-      onDone?.({ choice });
+      onDone?.({ choice, late });
     } catch {
       busy = false;
       overlay.querySelectorAll("button").forEach((button) => (button.disabled = false));
@@ -218,7 +232,18 @@ export function openLivePicker({ workIds = [], works = null, kept = 0, day = "",
     const { sameDay, others, searched } = pickerChoices(choices, { day, query: search.value });
     const parts = [];
     if (sameDay.length > 0) parts.push(h("p", { class: "ps-live-picker-group", text: "この日の公演・イベント" }), sameDay.map(row));
-    if (others.length > 0) parts.push(h("p", { class: "ps-live-picker-group", text: searched ? "見つかった公演・イベント" : "近い日の公演" }), others.map(row));
+    // 【v448 photo4】深夜の写真があれば、前の日の公演を「深夜の写真だけ」に付ける段（勝手には付けない。撮影日時は変えない）
+    const prevChoices = prevDay && !searched ? choices.filter((item) => item.date === prevDay && !item.calendar) : [];
+    if (prevChoices.length > 0) {
+      parts.push(
+        h("p", { class: "ps-live-picker-group", id: "ps-live-picker-late-head", text: `前の日の公演（深夜 0〜5時に撮った${lateIds.length}件だけ）` }),
+        prevChoices.map((item) =>
+          h("button", { type: "button", class: "ps-live-picker-item ps-live-picker-late", dataset: { key: item.key, date: item.date, late: "1" }, onclick: () => apply(item, { late: true }) }, h("b", { text: choiceLabel(item) }), h("small", { text: `${choiceSub(item)}・深夜の${lateIds.length}件を前の日の思い出に（撮影日時はそのまま）` })),
+        ),
+      );
+    }
+    const restOthers = searched ? others : others.filter((item) => !(prevDay && item.date === prevDay && !item.calendar)); // 前の日の公演は上の段だけに（同じ公演を2回並べない）
+    if (restOthers.length > 0) parts.push(h("p", { class: "ps-live-picker-group", text: searched ? "見つかった公演・イベント" : "近い日の公演" }), restOthers.map(row));
     if (parts.length === 0) parts.push(h("p", { class: "ps-note", id: "ps-live-picker-none", text: searched ? "見つかりませんでした。ことばを短くしてみてください。" : "選べる公演がありません。" }));
     if (!searched) parts.push(h("p", { class: "ps-note ps-live-picker-hint", text: "公式の予定（お話し会など）は、上の欄で探すと出ます。" }));
     setChildren(list, parts);

@@ -54,9 +54,11 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
   const wholeLive = isLive && focus.strictDay === false;
   const targets = liveLinkTargets(list, { day: wholeLive ? "" : day, current: currentLive });
   const linkTargets = targets.ids;
-  const goAfterLink = ({ choice }) => {
+  const goAfterLink = ({ choice, late = false }) => {
     const go = api.replace ?? api.push;
-    if (choice) go("album", { live: { liveId: choice.liveId, title: choice.title, date: day || choice.date, venue: choice.venue }, memory: true });
+    // 【v448 photo4】深夜の写真を前の日の公演に付けたときは、前の日のライブの思い出へ
+    if (choice && late) go("album", { live: { liveId: choice.liveId, title: memoriesModule.workLiveTitle(choice), date: choice.date, venue: choice.venue }, memory: true });
+    else if (choice) go("album", { live: { liveId: choice.liveId, title: memoriesModule.workLiveTitle(choice), date: day || choice.date, venue: choice.venue }, memory: true });
     else if (day) go("album", { day, memory: true });
     else go("album", {});
   };
@@ -70,31 +72,57 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
     linkTargets.length > 0 && api.store?.updateWorks
       ? h("button", { type: "button", class: "pfe-chip ps-memory-link", id: "ps-memory-link", onclick: pickLive }, currentLive ? "公演を変える・外す" : "公演を選ぶ")
       : null;
-  const head = h(
-    "section",
-    { class: `ps-memory-head${isLive ? " is-live" : ""}`, id: "ps-memory-card", "aria-label": isLive ? "ライブの思い出" : "この日の思い出" },
-    h("small", { class: "ps-memory-kicker", text: isLive ? "ライブの思い出" : "この日の思い出" }),
-    h("b", { class: "ps-memory-title", id: "ps-memory-title", text: isLive ? focus.title : day ? formatDayHeading(day) : focus.title }),
-    h("p", { class: "ps-memory-sub", id: "ps-memory-sub" }, isLive && sub ? h("span", { text: sub }) : null, h("span", { class: "ps-memory-count", text: `写真 ${photos.length}${videos ? `・動画 ${videos}` : ""}` })),
-    h(
-      "div",
-      { class: "ps-memory-actions" },
-      playList.length > 0 ? h("button", { type: "button", class: "pfe-chip ps-play-chip", id: "ps-memory-play", onclick: play }, lineIcon(PLAY_ICON), "再生") : null,
-      musicButton,
-      isLive ? h("button", { type: "button", class: "pfe-chip", id: "ps-memory-card-make", onclick: () => api.push("create", { source: "live", template: "live-card", fields: { liveId: focus.id || "", liveTitle: focus.title, venue: focus.venue || "", date: day }, photo: null }) }, "記念カードを作る") : null,
-      favCount > 0 ? h("button", { type: "button", class: "pfe-chip", id: "ps-memory-fav", onclick: () => showFavorites?.() }, `♡ お気に入り ${favCount}`) : null,
-      linkButton,
-    ),
-    musicSlot,
-  );
+  const countText = `写真 ${photos.length}${videos ? `・動画 ${videos}` : ""}`;
+  const playButton = playList.length > 0 ? h("button", { type: "button", class: "pfe-chip ps-play-chip", id: "ps-memory-play", onclick: play }, lineIcon(PLAY_ICON), "再生") : null;
+  const cardButton = isLive ? h("button", { type: "button", class: "pfe-chip", id: "ps-memory-card-make", onclick: () => api.push("create", { source: "live", template: "live-card", fields: { liveId: focus.id || "", liveTitle: focus.title, venue: focus.venue || "", date: day }, photo: null }) }, "記念カードを作る") : null;
+  const favButton = favCount > 0 ? h("button", { type: "button", class: "pfe-chip", id: "ps-memory-fav", onclick: () => showFavorites?.() }, `♡ お気に入り ${favCount}`) : null;
+  // 【v448 photo4】ライブの思い出は「写真が主役」：最初に 公演名・日付と枚数・［再生］、すぐ下に写真の一覧。
+  // 記念カード・公演の変更・曲・お気に入り・セトリ・感想は［セトリ・感想など］を押したときだけ開く（機能は消さない。置き場所だけ）。
+  // （前：カードの高さ 約 420px で、SE〈320×568〉では最初の画面に写真が1枚も見えなかった）
+  const moreId = "ps-memory-more";
+  const moreToggle = isLive ? h("button", { type: "button", class: "pfe-chip ps-memory-more-toggle", id: "ps-memory-more-toggle", "aria-expanded": "false", "aria-controls": moreId }, "セトリ・感想など", h("span", { class: "ps-memory-more-caret", "aria-hidden": "true", text: "▾" })) : null;
+  const morePanel = isLive ? h("div", { class: "ps-memory-more", id: moreId, hidden: true }, h("div", { class: "ps-memory-actions ps-memory-more-actions" }, musicButton, cardButton, favButton, linkButton), focus.venue ? h("p", { class: "ps-note ps-memory-venue", id: "ps-memory-venue", text: `会場：${focus.venue}` }) : null, musicSlot) : null;
+  moreToggle?.addEventListener("click", () => {
+    const open = morePanel.hidden;
+    morePanel.hidden = !open;
+    moreToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    moreToggle.classList.toggle("is-open", open);
+  });
+  const head = isLive
+    ? h(
+        "section",
+        { class: "ps-memory-head is-live is-compact", id: "ps-memory-card", "aria-label": "ライブの思い出" },
+        h("small", { class: "ps-memory-kicker", text: "ライブの思い出" }),
+        h("b", { class: "ps-memory-title", id: "ps-memory-title", text: focus.title }),
+        // 日付と枚数を先に（会場は長いので後ろ。1行に入らなければ「…」。全部は［セトリ・感想など］の中）
+        h("p", { class: "ps-memory-sub is-oneline", id: "ps-memory-sub", title: [sub, countText].filter(Boolean).join("・") }, day ? h("span", { text: formatDayHeading(day) }) : null, h("span", { class: "ps-memory-count", text: countText }), focus.venue ? h("span", { class: "ps-memory-sub-venue", text: focus.venue }) : null),
+        h("div", { class: "ps-memory-actions" }, playButton, moreToggle),
+        morePanel,
+      )
+    : h(
+        "section",
+        { class: "ps-memory-head", id: "ps-memory-card", "aria-label": "この日の思い出" },
+        h("small", { class: "ps-memory-kicker", text: "この日の思い出" }),
+        h("b", { class: "ps-memory-title", id: "ps-memory-title", text: day ? formatDayHeading(day) : focus.title }),
+        h("p", { class: "ps-memory-sub", id: "ps-memory-sub" }, h("span", { class: "ps-memory-count", text: countText })),
+        h("div", { class: "ps-memory-actions" }, playButton, musicButton, favButton, linkButton),
+        musicSlot,
+      );
   setChildren(slot, head);
 
   // 曲を流して見る：端末に曲があるときだけボタンを出す（その公演のセトリの曲を先に）
   let perf = null;
+  let partNote = "";
   const setlistReady = isLive
-    ? import("./data/setlists.js")
-        .then((module) => {
+    ? Promise.all([import("./data/setlists.js"), import("./data/liveHistory.js")])
+        .then(([module, history]) => {
           perf = setlistFor({ liveId: focus.id, title: focus.title, date: day }, module.SETLIST_PERFORMANCES);
+          // 【v448 photo4】同じ日に部が2つ以上あり、公演名に部が入っていない（前の版で付けた）ときは、どの部のセトリかを見出しに出す
+          // セトリの部の名前が「昼・夜・〇部」なら、ほかの部のデータが無くても出す（1stコンサート〈昼・夜2公演〉は第2部〈夜〉のセトリしか無い）
+          if (perf?.dayLabel && !memoriesModule.splitLivePart(focus.title).part) {
+            const parts = memoriesModule.livePartsOnDay({ liveId: focus.id, date: day }, { performances: module.SETLIST_PERFORMANCES, unverified: module.UNVERIFIED_SETLIST_PERFORMANCES ?? [], events: history.LIVE_EVENTS });
+            if (parts.length > 1 || /昼|夜|[1-9１-９]部/.test(perf.dayLabel)) partNote = `${perf.dayLabel}のもの・`;
+          }
           return perf;
         })
         .catch(() => null)
@@ -174,7 +202,10 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
       }, 500);
     });
     const noteBox = h("details", { class: "ps-about ps-memory-notebox", id: "ps-memory-notebox", open: note.value ? true : undefined }, h("summary", { text: note.value ? "感想・メモ" : "感想・メモを書く（任意）" }), note, noteStatus);
-    head.append(setlistBox, noteBox, status);
+    // 【v448 photo4】セトリ・感想は［セトリ・感想など］の中（感想があることは、ボタンの横の小さな印で分かるように）
+    morePanel.append(setlistBox, noteBox);
+    if (note.value) moreToggle.prepend(h("span", { class: "ps-memory-more-dot", "aria-label": "感想あり", title: "感想あり" }));
+    head.append(status);
     setlistReady.then(async (found) => {
       if (!found) {
         // 【v445】ライブ履歴の公演ではない（名前だけ・公式の予定のお話し会など）ときは、セトリの話をしない
@@ -189,7 +220,7 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
       const items = (found.items ?? []).filter((item) => !item.referenceOnly);
       setChildren(
         setlistBox,
-        h("summary", { text: `セトリ（${items.length}曲${found.completeness === "full" ? "" : "・判明している曲だけ"}）` }),
+        h("summary", { text: `セトリ（${partNote}${items.length}曲${found.completeness === "full" ? "" : "・判明している曲だけ"}）` }),
         h("ol", { class: "ps-memory-setlist-items" }, items.map((item) => h("li", { text: item.songId === "overture" ? "Overture" : songs.get(item.songId) ?? item.title ?? "" }))),
       );
     });
@@ -197,7 +228,8 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
   }
   head.append(status);
   // 日の思い出：公演が入っていなくて、同じ日に公演があれば、まとめるかを聞く
-  if (day && !list.some((work) => work.liveId || (work.eventName || "").trim()) && suggestCard) {
+  // 【v448 photo4】公演が入っていても、まだ付いていない深夜（0時〜5時前）の写真があれば、前の日の公演を候補に（groupsNeedingLive が決める）
+  if (day && (!list.some((work) => work.liveId || (work.eventName || "").trim()) || list.some((work) => memoriesModule.isLateNightWork(work) && !work.liveId && !(work.eventName || "").trim())) && suggestCard) {
     // 【v445】カレンダーの小さなイベント（公式の予定）も候補に
     firstLiveSuggestion(memoryGroups(list))
       .then((need) => {

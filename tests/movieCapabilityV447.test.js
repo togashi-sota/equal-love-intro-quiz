@@ -67,7 +67,8 @@ function runSignatureTests() {
   assertEqual(uaVersionPart("Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36").includes("Android 14"), true, "Android の版");
   assertEqual(uaVersionPart(IPHONE_UA) === uaVersionPart(IPHONE_UA_NEXT), false, "Safari が 26.0 → 26.1 になると印が変わる");
   assertEqual([quickFingerprint(QUICK_OK), quickFingerprint({ ...QUICK_OK, codec: "avc1.42E01F" }) === quickFingerprint(QUICK_OK)], ["avc1.640028|mp4a.40.2|vd|ad|hevc|oc", false], "軽い検査の印（使える H.264 の種類などが変わると変わる）");
-  assertEqual(changedEnvParts({ check: 1, mb: "a", mux: "b", ua: "u", app: "v445" }, { check: 1, mb: "a", mux: "b", ua: "u", app: "v447" }), ["app"], "変わった項目だけを返す");
+  // 【v448 photo4】本人の指示でアプリの版は比べなくなった（前：["app"]）。変わった項目だけを返すことは ua で確かめる
+  assertEqual(changedEnvParts({ check: 1, mb: "a", mux: "b", ua: "u", app: "v445" }, { check: 1, mb: "a", mux: "b", ua: "u2", app: "v447" }), ["ua"], "変わった項目だけを返す（アプリの版は比べない）");
   assertEqual(changedEnvParts({ check: 1, mb: "a", mux: "b", ua: "u" }, { check: 1, mb: "a", mux: "b", ua: "u" }), [], "分からない項目（アプリの版を渡さない）は比べない");
 }
 
@@ -104,7 +105,6 @@ async function runRecordTests() {
   await ensureMovieChecks(["mediabunny", "current"], { env: ENV, storage, run: run(okResult()), now, context });
   assertEqual(runs, [], "同じ端末・同じ版：試しの書き出しをしない");
   for (const [label, changedContext, env] of [
-    ["アプリの版が変わった（v447 → v448）", { ...context, app: "v448" }, ENV],
     ["軽い検査の印が変わった（ブラウザの設定・OS の更新で、使える部品が変わった）", { ...context, quick: quickFingerprint({ ...QUICK_OK, audioCodec: null }) }, ENV],
     ["Safari の版が変わった（26.0 → 26.1）", { ...context, ua: uaVersionPart(IPHONE_UA_NEXT) }, { navigator: { userAgent: IPHONE_UA_NEXT } }],
   ]) {
@@ -120,7 +120,8 @@ async function runRecordTests() {
   const legacyRecord = readMovieCheck(memoryStorage({ [PHOTO_MOVIE_CHECK_KEY]: legacy }), ENV, clock, { ua: context.ua });
   assertEqual(Boolean(legacyRecord.engines.mediabunny?.ok), true, "古い形：同じ印なら、その結果を使う（例外を出さない）");
   const legacyWithApp = readMovieCheck(memoryStorage({ [PHOTO_MOVIE_CHECK_KEY]: legacy }), ENV, clock, context);
-  assertEqual([Object.keys(legacyWithApp.engines), legacyWithApp.changed], [[], ["app"]], "古い形はアプリの版を覚えていない：今の版が分かるときは、アプリが更新されたものとして確かめ直す");
+  // 【v448 photo4】本人の指示：アプリの版では確かめ直さない（前：[[], ["app"]]）
+  assertEqual([Object.keys(legacyWithApp.engines), legacyWithApp.changed], [["mediabunny"], []], "古い形：今のアプリの版が分かっても、同じ印ならその結果を使う（アプリの更新だけでは確かめ直さない）");
   const legacyOtherUa = readMovieCheck(memoryStorage({ [PHOTO_MOVIE_CHECK_KEY]: legacy }), { navigator: { userAgent: IPHONE_UA_NEXT } }, clock, {});
   assertEqual(Object.keys(legacyOtherUa.engines), [], "古い形：ブラウザが変わっていれば確かめ直す");
   assertEqual(Object.keys(readMovieCheck(memoryStorage({ [PHOTO_MOVIE_CHECK_KEY]: JSON.stringify({ format: 2, env: null, at: clock, engines: {} }) }), ENV, clock, context).engines), [], "形の壊れた新しい形：例外を出さない");
@@ -221,7 +222,10 @@ async function runPreflightTests() {
   const second = await preflightMovieExport({ env: ENV, storage, run, quick: QUICK_OK, appVersion: "v447", uaSignature: "u1" });
   assertEqual([second.ok, second.ran, runs.length], [true, false, 1], "2回目：覚えた結果を使う（試しの書き出しをしない）");
   const updated = await preflightMovieExport({ env: ENV, storage, run, quick: QUICK_OK, appVersion: "v448", uaSignature: "u1" });
-  assertEqual([updated.ok, updated.ran, runs.length], [true, true, 2], "アプリが更新された：確かめ直す");
+  // 【v448 photo4】本人の指示：アプリの更新だけでは確かめ直さない（前：[true, true, 2]）。ブラウザ・OS の更新では確かめ直す
+  assertEqual([updated.ok, updated.ran, runs.length], [true, false, 1], "アプリが更新された（だけ）：確かめ直さない");
+  const browserUpdated = await preflightMovieExport({ env: ENV, storage, run, quick: QUICK_OK, appVersion: "v448", uaSignature: "u2" });
+  assertEqual([browserUpdated.ok, browserUpdated.ran, runs.length], [true, true, 2], "ブラウザ・OS が更新された：確かめ直す");
   const noAac = await preflightMovieExport({ env: ENV, storage: memoryStorage(), run, quick: { ...QUICK_OK, audioCodec: null }, appVersion: "v447", uaSignature: "u1" });
   assertEqual([noAac.ok, noAac.audio], [true, false], "音（AAC）を作れない端末：映像だけ作れる");
   const failing = await preflightMovieExport({ env: ENV, storage: memoryStorage(), run: async () => ({ ok: false, reason: "check-failed", reasons: ["コマが抜ける（40/60コマ）"] }), quick: QUICK_OK, appVersion: "v447", uaSignature: "u1" });

@@ -712,8 +712,14 @@ export async function buildMovieAuto(sources, options = {}) {
   const run = async (engine) => {
     // 音は、その作り方で「音も正しく入る」と確かめたときだけ
     const engineAudio = Boolean(record.engines[engine]?.audio);
-    const movie = await engines[engine](sources, { ...options, withAudio: Boolean(options.withAudio ?? true) && engineAudio });
-    return { ...movie, engine };
+    try {
+      const movie = await engines[engine](sources, { ...options, withAudio: Boolean(options.withAudio ?? true) && engineAudio });
+      return { ...movie, engine };
+    } catch (error) {
+      // 【v448 photo4】実際の書き出しの失敗：次に入口を開いたときに、この作り方を確かめ直す（やめた・読めない動画などは除く）
+      if (!options.signal?.aborted) capability.noteMovieExportFailure?.(engine, error?.code ?? error?.reason ?? "error", { storage, env });
+      throw error;
+    }
   };
   if (choice.primary === "current") return run("current");
   try {
