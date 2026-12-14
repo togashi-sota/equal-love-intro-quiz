@@ -13,7 +13,7 @@ import { readFile, writeFile, mkdir, rm, appendFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { fetchWithRetry } from "../lib/fetchRetry.mjs";
+import { readPreviousJson, readPreviousText, OWN_SITE_RETRY } from "../lib/previousData.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "..", "..");
@@ -43,20 +43,14 @@ async function setOutput(values) {
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `${lines.join("\n")}\n`, "utf8");
 }
 
-// 前に公開したデータ（公開中のサイトから、またはファイルから）。読めなければ null
+// 前に公開したデータ（公開中のサイトから、またはファイルから）
+// 【2026-12-04】公開中のサイトが応答しないときは20秒で切る
+// 【v444 候補】自分の公開サイトの一時的な失敗は最大2回やり直す（前のデータを見失うと、件数の急減の検査が効かない）
+// 【v448 ops2・N1】「無い（404）」と「読めない（通信の失敗・5xx・壊れた JSON）」を分ける（scripts/lib/previousData.mjs）
 async function loadPrevious() {
-  try {
-    if (previousFile && existsSync(previousFile)) return JSON.parse(await readFile(previousFile, "utf8"));
-    if (previousUrl) {
-      // 【2026-12-04】公開中のサイトが応答しないときは20秒で切る（読めなければ「前のデータ無し」として続ける）
-      // 【v444 候補】自分の公開サイトの一時的な失敗は最大2回やり直す（前のデータを見失うと、件数の急減の検査が効かない）
-      const { response } = await fetchWithRetry(previousUrl, () => ({ headers: { Accept: "application/json" }, signal: AbortSignal.timeout(20000) }), { retries: 2, baseDelayMs: 5000, maxWaitMs: 30000 });
-      if (response.ok) return await response.json();
-    }
-  } catch (error) {
-    console.log(`前に公開したデータは読めませんでした（${error?.name ?? "エラー"}）`);
-  }
-  return null;
+  if (previousFile && existsSync(previousFile)) return readPreviousText(await readFile(previousFile, "utf8"));
+  if (previousUrl) return readPreviousJson(previousUrl, { retry: OWN_SITE_RETRY, timeoutMs: 20000 });
+  return { state: "absent", data: null, detail: "前のデータの指定が無い", attempts: 0 };
 }
 
 async function getFetched() {
@@ -74,7 +68,9 @@ async function getFetched() {
 }
 
 const now = new Date();
-const previous = await loadPrevious();
+const previousRead = await loadPrevious();
+const previous = previousRead.state === "ok" ? previousRead.data : null;
+console.log(`前に公開したデータ：${previousRead.state}（${previousRead.detail}）`);
 let fresh;
 let check = null;
 let report = null;
@@ -91,7 +87,7 @@ try {
   fresh = { ok: false, error: String(error?.message ?? error) };
 }
 
-const decision = decideYoutubePublication({ trigger, fresh, previous, now });
+const decision = decideYoutubePublication({ trigger, fresh, previous, now, previousState: previousRead.state });
 console.log(`判断：${decision.action}（${decision.reason}）`);
 if (decision.action === "publish-fresh" || decision.action === "publish-previous") {
   const data = decision.action === "publish-fresh" ? fresh.data : previous;

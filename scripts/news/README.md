@@ -55,6 +55,8 @@ GitHub Actions「Deploy to GitHub Pages」
 | 同じ Issue の「知らないカテゴリ」 | 公式の NEWS のカテゴリが増えた | アプリでは「その他」に入れている。必要なら js/officialNewsData.js のカテゴリに足す |
 | 同じ Issue の「確認待ち：新しく見つけたもの」（v437） | 公式サイト・公式 YouTube から、図鑑にまだ無い作品・曲・ライブ・MV・お知らせ・更新漏れを見つけた | 公式で確かめ、図鑑に足すか決める。決めたら `data/review/decisions.json` に【 】の印と state を書く（下の「確認待ちの決め方」）。同じものは次の日から並ばない |
 | Issue「＝LOVE 自動更新の状況：確認が必要です」（v437） | 公式サイト（NEWS・DISCOGRAPHY・SCHEDULE）か YouTube が数日取れていない／前の実行から50時間以上あいた | 表の「最後に取得できた日時」を見る。1日だけなら様子見。続くなら、その情報源の「困ったとき」へ。アプリは最後に取れたデータを出し続けている |
+| 同じ Issue の「前に公開したデータが読めない（…）。今回は公開しない」（v448 ops2 の案。ワークフローに入れたあと） | 自分の公開サイト（GitHub Pages）の前のデータが、通信の失敗・5xx・壊れた JSON で読めなかった。「無い」と取り違えて作り直すと、公式の一覧の5ページ（50件）より古い記事が公開から落ちるので、その回は公開しなかった（サイトは前のまま） | 1回だけなら様子を見る（次の実行で読めれば、いつもどおり公開される）。続くなら GitHub Pages の障害（githubstatus.com）か、公開中の data/official-news.json が壊れていないかを見る |
+| 同じ Issue の「前に公開したデータが読めないまま作り直した」「前に公開したデータが無かった」 | 前のデータ無しで作った（初回、または上の止める仕組みが入っていない時） | 古い記事が落ちた可能性。続けて起きるなら Claude に知らせる |
 | アプリに「最新情報の更新が止まっています」 | 8日以上、取得できていない | GitHub の［Actions］で「Deploy to GitHub Pages」が動いているか見る。YouTube の更新も止まっていれば、合図（Apps Script）のトークンを確かめる（scripts/youtube/SETUP.md） |
 
 - 手で動かす：GitHub の［Actions］→「Deploy to GitHub Pages」→［Run workflow］
