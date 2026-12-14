@@ -188,6 +188,7 @@ function resolveSourceLabel(state) {
   if (state.source === "all") return `全${SONGS.length}曲`;
   if (state.source === "favorites") return `お気に入り${getFavoriteSongIds().length}曲`;
   if (state.source === "picked") return `選んだ${activePickedCount}曲`;
+  if (state.source === "setlist") return `セトリ：${activeSetlist.label}`;
   const playlist = state.playlistId ? getPlaylistById(state.playlistId) : null;
   return playlist ? `プレイリスト：${playlist.playlistName || "名前未設定"}` : "プレイリスト";
 }
@@ -243,6 +244,25 @@ export async function startFromPickedSongs(songs, shuffle) {
     shuffle,
     emptySourceMessage: "曲がまだ選ばれていません。「曲を選び直す」から選んでください。",
   });
+}
+
+// 【2026-12-15 v451 live】ライブ履歴・セトリの「このセトリで予習・復習」の［セトリ順に聴く］から。
+// songs はセトリの順の曲データ（カバー曲・アプリ未収録は呼び出し側で除いてある）。label は公演名（再生元の表示に使う）。
+// 「選んだ曲」（pickedSongs）には保存しない（利用者が自分で選んだ曲を上書きしないため）。
+let activeSetlist = { label: "", songs: [] };
+export async function startFromSetlist(songs, label, shuffle = false) {
+  activeSetlist = { label: label || "公演", songs: [...songs] };
+  await engine.startQueue({
+    source: "setlist",
+    playlistId: null,
+    songs: activeSetlist.songs,
+    shuffle,
+    emptySourceMessage: "このセトリには、再生できる曲がありません。",
+  });
+}
+// 設定パネルで順番・シャッフルだけを変えて「この内容で再生」を押したとき：同じセトリで始め直す
+export async function restartFromLastSetlist(shuffle) {
+  await startFromSetlist(activeSetlist.songs, activeSetlist.label, shuffle);
 }
 
 // リピート方式を変える（設定パネルの「適用」を待たず即時反映する。本人と合意済み）。

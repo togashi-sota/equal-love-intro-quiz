@@ -349,6 +349,7 @@ import { initAppSearchScreen, openAppSearchScreen, shouldFocusAppSearchInput, fo
 import { initLyricsSearchScreen, openLyricsSearchScreen, shouldFocusLyricsSearchInput, focusLyricsSearchInput, presetLyricsSearchQuery } from "./lyricsSearchScreen.js";
 import { initLiveGuideScreen, openLiveGuideScreen } from "./liveGuideScreen.js";
 import { initLiveHubScreen, openLiveHubScreen, goBackInLiveHub } from "./liveHubScreen.js";
+import { initSetlistPractice, markCustomQuizOpenedFromSetlist, clearCustomQuizSetlistReturn, takeCustomQuizSetlistReturn } from "./setlistPractice.js";
 // 【2026-10-27新設】歴代センター一覧
 import { initCentersScreen, openCentersScreen } from "./centersScreen.js";
 import { initAnniversaryScreen, openAnniversaryScreen } from "./anniversaryScreen.js";
@@ -6448,6 +6449,31 @@ document.getElementById("live-hub-back-button").addEventListener("click", () => 
   if (goBackInLiveHub()) return; // ページの中の1つ前の表示へ戻った
   navigateWithScrollMemory(liveHubReturnScreen);
 });
+// 【2026-12-15 v451 live・本人の指示 §5 案A】ライブ履歴・セトリの「このセトリで予習・復習」（js/setlistPractice.js）。
+// 今ある画面を開くだけ（連続再生・問題をつくる・コールを覚える）。どの画面も［戻る］でセトリ（開いていた位置のまま）へ戻る。
+initSetlistPractice({
+  playInOrder: (songs, label) => {
+    continuousPlayReturnScreen = "liveHub";
+    refreshContinuousPlayScreen({ source: "setlist", songs, label });
+    navigateWithScrollMemory("continuousPlay");
+  },
+  openCustomQuiz: (quizType, prefill) => {
+    setCustomQuizPresetsType(quizType);
+    setCustomQuizType(quizType);
+    openCustomQuizScreenForNewPreset(quizType, prefill);
+    markCustomQuizOpenedFromSetlist();
+    navigateWithScrollMemory("customQuiz");
+    window.scrollTo(0, 0);
+  },
+  openCall: async (songId) => {
+    openLiveCallFrom("liveHub");
+    await openLiveCallSongFromOutside(songId, "sheet");
+  },
+});
+// セット一覧・ホームへ移ったら、問題をつくるの［戻る］を今までどおり（セット一覧へ）に戻す
+onScreenChange((screenName) => {
+  if (screenName === "customQuizPresets" || screenName === "start") clearCustomQuizSetlistReturn();
+});
 
 // 【2026-10-27新設】歴代センター一覧。入口は「＝LOVEについて」の作品一覧タブと、収録曲一覧のセンター欄。
 // 曲名・メンバーをタップした先では、全体検索と同じ openSearchTarget() を使い、「戻る」でこの一覧へ戻す。
@@ -7133,6 +7159,11 @@ weakSongsBackButtonElement.addEventListener("click", () => {
 customQuizBackButtonElement.addEventListener("click", () => {
   playSfx(SFX_EVENTS.UI_BACK);
   stopCustomQuizPreview();
+  // 【v451 live】ライブ履歴・セトリの「このセトリで予習・復習」から開いたときは、セトリへ戻す
+  if (takeCustomQuizSetlistReturn()) {
+    navigateWithScrollMemory("liveHub");
+    return;
+  }
   renderCustomQuizPresetsScreen();
   showScreen("customQuizPresets");
 });

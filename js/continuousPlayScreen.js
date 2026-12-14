@@ -19,6 +19,8 @@ import {
   startFromFavorites,
   startFromPlaylist,
   startFromPickedSongs,
+  startFromSetlist,
+  restartFromLastSetlist,
   setRepeatMode,
   togglePlayPause,
   goToPrevious,
@@ -59,6 +61,8 @@ const SOURCE_EXPLAIN = {
   favorites: "お気に入り：♡を付けた曲だけを再生します",
   playlist: "プレイリスト：作成した曲のまとめから選びます",
   picked: "選んだ曲：自分で選んだ曲だけを、選んだ順に再生します",
+  // 【v451 live】ライブ履歴・セトリの［セトリ順に聴く］で始めたとき（再生元のボタンは無い。ほかのボタンを押すと切り替わる）
+  setlist: "セトリ：ライブ履歴・セトリで選んだ公演の曲を、セトリの曲順で再生しています",
 };
 const ORDER_EXPLAIN = {
   sequential: "順番再生：一覧の1曲目から順に再生します",
@@ -163,7 +167,11 @@ function updateDraftOrderUI() {
   });
   // 「選んだ曲」の順番再生は、一覧の順ではなく選んだ順（2026-11-01 r8-music）
   elements.orderExplain.textContent =
-    !draftShuffle && draftSource === "picked" ? "順番再生：選んだ順に再生します" : ORDER_EXPLAIN[draftShuffle ? "shuffle" : "sequential"];
+    !draftShuffle && draftSource === "picked"
+      ? "順番再生：選んだ順に再生します"
+      : !draftShuffle && draftSource === "setlist"
+        ? "順番再生：セトリの曲順に再生します"
+        : ORDER_EXPLAIN[draftShuffle ? "shuffle" : "sequential"];
 }
 
 // 設定パネルを開く/閉じる。ヘッダーのアイコン・常時表示エリアの控えめな入口、
@@ -201,6 +209,9 @@ async function handleApplyButtonClick() {
     const songs = resolvePickedSongs(loadPickedSongIds(), getSongById);
     if (songs.length === 0) return;
     await startFromPickedSongs(songs, draftShuffle);
+  } else if (draftSource === "setlist") {
+    // 【v451 live】再生元のボタンには無い「セトリ」：順番・シャッフルだけ変えて、同じセトリで始め直す
+    await restartFromLastSetlist(draftShuffle);
   }
   setSettingsOpen(false);
 }
@@ -215,6 +226,7 @@ function shortSourceLabel(state) {
     return playlist ? playlist.playlistName || "プレイリスト" : "プレイリスト";
   }
   if (state.source === "picked") return "選んだ曲";
+  if (state.source === "setlist") return "セトリ"; // 【v451 live】ライブ履歴・セトリから
   return "";
 }
 
@@ -578,6 +590,9 @@ export function refreshContinuousPlayScreen(prefill) {
     } else if (prefill.source === "picked" && Array.isArray(prefill.songs)) {
       // 「曲を選んで再生」の［順番に再生］［シャッフル］から（2026-11-01 r8-music）
       startFromPickedSongs(prefill.songs, Boolean(prefill.shuffle));
+    } else if (prefill.source === "setlist" && Array.isArray(prefill.songs)) {
+      // 【v451 live】ライブ履歴・セトリの［セトリ順に聴く］から（セトリの順のまま）
+      startFromSetlist(prefill.songs, prefill.label, false);
     }
     return;
   }
