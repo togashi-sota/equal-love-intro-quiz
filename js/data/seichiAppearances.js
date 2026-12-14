@@ -3,7 +3,11 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 712 件（youtube 130・event 121・tv 116・live 104・mv 100・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 6・ad 3・drama 3）
+// 【件数】登場 749 件（tv 143・youtube 130・event 122・live 113・mv 100・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 6・ad 3・drama 3）
+// 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi 第2回のレビューの直し）。既存の spotId・appearanceId は変えていない。
+// 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi 追加調査：テレビの単発ロケ（TVでた蔵の放送記録・保存版で店名とメンバーの名前を確かめた店）・MTV VMAJ 2026・TIF 2018〜2023）。既存の spotId・appearanceId は変えていない。
+// 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi：足した番組の登場の題名から日付を外す（作品の行で切れないように））。既存の spotId・appearanceId は変えていない。
+// 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi：テレビの単発ロケ（番組の放送記録・お店の公式発表で確かめた店）・2025〜2026 のフェス出演・公式 TikTok のお礼の投稿リンク）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-14）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v447 seichi：公式の活動（CD 店への来店・サイン）を「本人SNS・訪問地」の種類から外す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-11）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v445 seichi：2018〜2019 のラジオの公開生放送の会場（＝LOVE 公式サイトのスケジュールに会場の名前がある 3 か所：ソラリアプラザのサテライトスタジオ・天神きらめき通りスタジオ・ユアエルム八千代台店の屋上））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-11）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v445 seichi：イベンターノートの 2017〜2019-03 と 2019 の公開放送から、公式・主催者の告知で確かめた 2 か所（キラリナ京王吉祥寺の屋上・サカエチカのクリスタル広場））。既存の spotId・appearanceId は変えていない。
@@ -359,6 +363,11 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式TikTok（2025-10-11）：ゼビオアリーナ仙台公演1日目の終了報告",
         "url": "https://www.tiktok.com/@equal_love_12/video/7559906182484348168",
         "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-10-12）：8周年ツアー 仙台公演のお礼",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7560262466324778258",
+        "kind": "official"
       }
     ],
     "evidenceKind": "official-statement",
@@ -654,9 +663,21 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "Skream!（LuckyFes'25 タイムテーブル・会場）",
         "url": "https://skream.jp/news/2025/06/luckyfes25_timetable.php"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-08-09）：LuckyFes'25 RAINBOW STAGE 出演のお礼",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7536490601345207559",
+        "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7536490601345207559",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2025-08-09",
+      "platform": "tiktok",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "yuki-across--zenbu-naisho-tour",
@@ -4227,10 +4248,22 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "Full-Count（セレモニアルピッチの記事、2025-06-18）",
         "url": "https://full-count.jp/2025/06/18/post1776532"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-06-18）：推せ推せ！YOKOHAMA☆IDOL SERIES 2025 出演と瀧脇笙古のセレモニアルピッチのお礼",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7517291321229413639",
+        "kind": "official"
       }
     ],
     "sceneTitle": "球場のセレモニーとライブ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7517291321229413639",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2025-06-18",
+      "platform": "tiktok",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "yokohama-stadium--hamasuta-micchaku-2025",
@@ -21628,6 +21661,1238 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "shunkoen-kamata--saikyo-line-tabi-2026-01-17",
+    "spotId": "shunkoen-kamata",
+    "kind": "tv",
+    "title": "フジテレビ「最強LINEグループ旅」蒲田の町中華",
+    "date": "2026-01-17",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "3人で羽根つき餃子の店を訪れ、焼き餃子などを食べる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と「3人は〜を訪れた」の文。3人＝hitomi・鈴木拓・野口衣織。＝LOVE 公式スケジュールで野口衣織の出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（最強LINEグループ旅 2026/01/17 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%80%E5%BC%B7LINE%E3%82%B0%E3%83%AB%E3%83%BC%E3%83%97%E6%97%85/1842475",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-01-17 フジテレビ「最強LINEグループ旅」野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/11063",
+        "kind": "official"
+      },
+      {
+        "label": "ライブドアニュース（最強LINEグループ旅：野口衣織が hitomi・鈴木拓と蒲田の町中華へ、2026-01-17）",
+        "url": "https://news.livedoor.com/topics/detail/30388152/",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "3人で餃子を食べる",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "panda-sumibi-kushiyaki-kamata--saikyo-line-tabi-2026-01-17",
+    "spotId": "panda-sumibi-kushiyaki-kamata",
+    "kind": "tv",
+    "title": "フジテレビ「最強LINEグループ旅」蒲田の町中華",
+    "date": "2026-01-17",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "3人で訪れ、麻辣香鍋を食べる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と「3人は〜を訪れた」の文。3人＝hitomi・鈴木拓・野口衣織。＝LOVE 公式スケジュールで野口衣織の出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（最強LINEグループ旅 2026/01/17 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%80%E5%BC%B7LINE%E3%82%B0%E3%83%AB%E3%83%BC%E3%83%97%E6%97%85/1842475",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-01-17 フジテレビ「最強LINEグループ旅」野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/11063",
+        "kind": "official"
+      },
+      {
+        "label": "ライブドアニュース（最強LINEグループ旅：野口衣織が hitomi・鈴木拓と蒲田の町中華へ、2026-01-17）",
+        "url": "https://news.livedoor.com/topics/detail/30388152/",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "3人で麻辣香鍋を食べる",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "hokaen-kamata--saikyo-line-tabi-2026-01-17",
+    "spotId": "hokaen-kamata",
+    "kind": "tv",
+    "title": "フジテレビ「最強LINEグループ旅」蒲田の町中華",
+    "date": "2026-01-17",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "創業60年の町中華で、3人でチャーシュー麺を食べる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と「3人は〜を訪れた」の文。3人＝hitomi・鈴木拓・野口衣織。＝LOVE 公式スケジュールで野口衣織の出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（最強LINEグループ旅 2026/01/17 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%80%E5%BC%B7LINE%E3%82%B0%E3%83%AB%E3%83%BC%E3%83%97%E6%97%85/1842475",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-01-17 フジテレビ「最強LINEグループ旅」野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/11063",
+        "kind": "official"
+      },
+      {
+        "label": "ライブドアニュース（最強LINEグループ旅：野口衣織が hitomi・鈴木拓と蒲田の町中華へ、2026-01-17）",
+        "url": "https://news.livedoor.com/topics/detail/30388152/",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "3人でチャーシュー麺",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "taiwan-sabou-e-one-omiya--tsuburenai-2026-01-25",
+    "spotId": "taiwan-sabou-e-one-omiya",
+    "kind": "tv",
+    "title": "TBS系「坂上&指原のつぶれない店」大宮の台湾料理",
+    "date": "2026-01-25",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "平野ノラとロケ。台湾の屋台料理（塩酥雞）や鶏肉飯を食べる（＝LOVE から初めて1人での出演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と「＝LOVE・齋藤樹愛羅と平野ノラが調査」。お店の公式 X（検索結果に出た投稿の本文）と本人の X も合う",
+    "sources": [
+      {
+        "label": "台湾茶房e-one 公式 X（放送のあと）",
+        "url": "https://x.com/brandnewellyjp/status/2016060072070455581",
+        "kind": "facility"
+      },
+      {
+        "label": "齋藤樹愛羅 本人の X（2026-01-25）",
+        "url": "https://x.com/saitou_kiara/status/2015365440051224827",
+        "kind": "member"
+      },
+      {
+        "label": "TVでた蔵（坂上＆指原のつぶれない店 2026/01/25 の放送内容 2ページ目：「＝LOVE・齋藤樹愛羅と平野ノラが調査。台湾料理専門店『台湾茶房 e-one』」）",
+        "url": "https://datazoo.jp/tv/%E5%9D%82%E4%B8%8A%EF%BC%86%E6%8C%87%E5%8E%9F%E3%81%AE%E3%81%A4%E3%81%B6%E3%82%8C%E3%81%AA%E3%81%84%E5%BA%97/1844298/2",
+        "kind": "tv"
+      }
+    ],
+    "sceneTitle": "台湾料理を食べる",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tokyo-disneysea--donani-2026-05-30",
+    "spotId": "tokyo-disneysea",
+    "kind": "tv",
+    "title": "関西テレビ・フジテレビ系「土曜はナニする！？」25周年！東京ディズニーシーを大満喫SP",
+    "date": "2026-05-30",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "開園25周年の東京ディズニーシーを回るロケに、ほかの出演者と参加（VTR 出演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式 X の出演告知（大谷映美里は VTR 出演）と、番組の説明文（25周年！東京ディズニーシーを大満喫SP）。パークの中のどこが映ったかは放送の映像による",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 X（2026-05-30：大谷映美里 VTR 出演・野口衣織 スタジオ生出演）",
+        "url": "https://x.com/Equal_LOVE_12/status/2060467466317517157",
+        "kind": "official"
+      },
+      {
+        "label": "イコラブ＠プレス（番組の説明文と大谷映美里の X「東京ディズニーリゾート（R）ロケに行かせていただきました」の引用）",
+        "url": "https://equallove-2017.blog.jp/archives/40450356.html",
+        "kind": "matome"
+      }
+    ],
+    "sceneTitle": "25周年のパークを回る",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "k-arena-yokohama--central-fest-2026",
+    "spotId": "k-arena-yokohama",
+    "kind": "live",
+    "title": "CENTRAL MUSIC & ENTERTAINMENT FESTIVAL 2026（初日・CENTRAL STAGE に出演）",
+    "date": "2026-04-03",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/11044",
+    "timeSeconds": null,
+    "scene": "横浜の都市型フェスの初日、Kアリーナ横浜の CENTRAL STAGE に出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトの出演告知（会場：Kアリーナ横浜・出演日 4月3日）と、当日の公式 X・公式 TikTok",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（CENTRAL MUSIC & ENTERTAINMENT FESTIVAL 2026 出演決定）",
+        "url": "https://equal-love.jp/news/detail/11044",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 X（2026-04-03：本日出演・CENTRAL STAGE Kアリーナ横浜）",
+        "url": "https://x.com/Equal_LOVE_12/status/2039859172896911706",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2026-04-03）：CENTRAL MUSIC & ENTERTAINMENT FESTIVAL 2026 のお礼",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7624490511834828040",
+        "kind": "official"
+      },
+      {
+        "label": "BARKS（CENTRAL 2026 初日のレポート）",
+        "url": "https://barks.jp/news/1060065/",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "フェスの CENTRAL STAGE",
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7624490511834828040",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2026-04-03",
+      "platform": "tiktok",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2025",
+    "spotId": "tokyo-idol-festival-odaiba-aomi-area",
+    "kind": "live",
+    "title": "TOKYO IDOL FESTIVAL 2025 supported by にしたんクリニック（3日目）",
+    "date": "2025-08-03",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.oricon.co.jp/news/2399392/full/",
+    "timeSeconds": null,
+    "scene": "HOT STAGE で初めての大トリ（9年連続の TIF 出演）。同じ日の朝、諸橋沙夏が SMILE GARDEN でソロ出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "オリコンニュース・THE FIRST TIMES のライブレポート",
+    "sources": [
+      {
+        "label": "オリコンニュース（＝LOVE、9年連続『TIF』出演 初の大トリ）",
+        "url": "https://www.oricon.co.jp/news/2399392/full/",
+        "kind": "press"
+      },
+      {
+        "label": "THE FIRST TIMES（TIF2025 ＝LOVE ライブレポート）",
+        "url": "https://www.thefirsttimes.jp/report/0000663830/",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "HOT STAGE の大トリ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2026",
+    "spotId": "tokyo-idol-festival-odaiba-aomi-area",
+    "kind": "live",
+    "title": "TOKYO IDOL FESTIVAL 2026 supported by にしたんクリニック（2日目）",
+    "date": "2026-08-01",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://mdpr.jp/music/detail/4823042",
+    "timeSeconds": null,
+    "scene": "10回目の TIF。2日目の HOT STAGE のトリ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "モデルプレス・音楽ナタリーのライブレポート",
+    "sources": [
+      {
+        "label": "モデルプレス（＝LOVE、10回目の「TIF」2日目トリ）",
+        "url": "https://mdpr.jp/music/detail/4823042",
+        "kind": "press"
+      },
+      {
+        "label": "音楽ナタリー（＝LOVE、≠ME、≒JOY 今年も「TIF」でそろい踏み）",
+        "url": "https://natalie.mu/music/news/683377",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "HOT STAGE のトリ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "pacifico-yokohama-exhibition-hall--sanrio-fes-2025",
+    "spotId": "pacifico-yokohama-exhibition-hall",
+    "kind": "event",
+    "title": "SANRIO FES 2025（スペシャルライブステージ）",
+    "date": "2025-06-28",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/9928",
+    "timeSeconds": null,
+    "scene": "サンリオのフェスの1日目、スペシャルライブステージに出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトの出演告知（会場：パシフィコ横浜 B・C・Dホール、出演は6月28日）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「SANRIO FES 2025」スペシャルライブステージ出演",
+        "url": "https://equal-love.jp/news/detail/9928",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 X（出演日・会場の告知）",
+        "url": "https://x.com/Equal_LOVE_12/status/1920659993289773439",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "フェスのスペシャルライブ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "bakery-restaurant-c-shibuya-mark-city--tsuburenai-2026-10-11",
+    "spotId": "bakery-restaurant-c-shibuya-mark-city",
+    "kind": "tv",
+    "title": "TBS系「坂上&指原のつぶれない店」渋谷のパン食べ放題",
+    "date": "2026-10-11",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "大食いの松村沙友理とパン食べ放題に挑む（90分で12個）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と大谷映美里・松村沙友理の名前。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（坂上＆指原のつぶれない店 2026/10/11 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E5%9D%82%E4%B8%8A%EF%BC%86%E6%8C%87%E5%8E%9F%E3%81%AE%E3%81%A4%E3%81%B6%E3%82%8C%E3%81%AA%E3%81%84%E5%BA%97/1898713",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-10-11 TBS系「坂上&指原のつぶれない店」大谷映美里 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/12160",
+        "kind": "official"
+      },
+      {
+        "label": "坂上＆指原のつぶれない店 公式 X（2026-10-11：パン食べ放題店で大谷映美里が松村沙友理に挑む）",
+        "url": "https://x.com/tsuburenai/status/2109101685767594431",
+        "kind": "tv"
+      },
+      {
+        "label": "松村沙友理 STAFF の X（2026-10-11：大谷映美里さんとパン食べ放題で）",
+        "url": "https://x.com/sayuringo_staff/status/2109122467520553145",
+        "kind": "other"
+      }
+    ],
+    "sceneTitle": "パン食べ放題に挑む",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tsutaya-bookstore-marunouchi--loveit-2026-01-23",
+    "spotId": "tsutaya-bookstore-marunouchi",
+    "kind": "tv",
+    "title": "TBS「ラヴィット！」読めば元気になれる漫画",
+    "date": "2026-01-23",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "漫画好きの出演者が書店でおすすめの漫画を紹介。野口衣織のおすすめは「夏目友人帳」",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に企画の舞台と野口衣織のおすすめ。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（ラヴィット！ 2026/01/23 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/1843694",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-01-23 TBS「ラヴィット！」野口衣織 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/11015",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "おすすめの漫画を紹介",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "toyosuna-park--mezamashi-2026-11-24",
+    "spotId": "toyosuna-park",
+    "kind": "tv",
+    "title": "フジテレビ系「めざましテレビ」ちいかわクリスマスマーケットをリポート",
+    "date": "2026-11-24",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "開催初日のクリスマスマーケットを2人でリポートし、会場のグルメを食べる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に会場と2人の名前。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（めざましテレビ 2026/11/24 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E3%82%81%E3%81%96%E3%81%BE%E3%81%97%E3%83%86%E3%83%AC%E3%83%93/1907830/3",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-11-24 フジテレビ系「めざましテレビ」髙松瞳・諸橋沙夏 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/12485",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "2人でマーケットをリポート",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "imoka-gakugeidaigaku--loveit-2025-10-01",
+    "spotId": "imoka-gakugeidaigaku",
+    "kind": "tv",
+    "title": "TBS「ラヴィット！」すゑひろがりずの最新東京見聞録（芋スイーツ）",
+    "date": "2025-10-01",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "すゑひろがりずと、話題の芋スイーツの店を巡る（姫君役）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と「一緒に巡る姫君は＝LOVE の高松瞳」。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（ラヴィット！ 2025/10/01 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20260930210141/https://datazoo.jp/tv/%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/1820389",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-10-01 TBS「ラヴィット！」髙松瞳 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/10339",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "芋スイーツを巡る",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "cafe-512-grill-roppongi--loveit-2025-10-01",
+    "spotId": "cafe-512-grill-roppongi",
+    "kind": "tv",
+    "title": "TBS「ラヴィット！」すゑひろがりずの最新東京見聞録（芋スイーツ）",
+    "date": "2025-10-01",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "すゑひろがりずと、SNS で話題の芋パンケーキのカフェを訪れる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名（同じ企画の2軒目）。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（ラヴィット！ 2025/10/01 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20260930210141/https://datazoo.jp/tv/%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/1820389",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-10-01 TBS「ラヴィット！」髙松瞳 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/10339",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "芋パンケーキのカフェ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "bic-camera-yurakucho--loveit-2025-09-08",
+    "spotId": "bic-camera-yurakucho",
+    "kind": "tv",
+    "title": "TBS「ラヴィット！」なすなかにしの今買うべき最新家電ツアー",
+    "date": "2025-09-08",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "なすなかにし・平野ノラ・家電の専門家と、女性が今買いたい最新家電を見て回る（前半）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に舞台の店名とゲストの名前。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（ラヴィット！ 2025/09/08 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20260907225747/https://datazoo.jp/tv/%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/1815590",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-09-08 TBS「ラヴィット！」髙松瞳 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/10216",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "最新家電ツアー（前半）",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "bic-camera-yurakucho--loveit-2025-09-22",
+    "spotId": "bic-camera-yurakucho",
+    "kind": "tv",
+    "title": "TBS「ラヴィット！」なすなかにしの今買うべき最新家電ツアー（後半）",
+    "date": "2025-09-22",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "最新家電ツアーの後半。ドライヤー・トースター・掃除機などを見て回る",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に舞台の店名（後半戦）。髙松瞳の出演は公式スケジュール。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（ラヴィット！ 2025/09/22 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20250922105317/https://datazoo.jp/tv/%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/1818536",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-09-22 TBS「ラヴィット！」髙松瞳 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/10310",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "最新家電ツアー（後半）",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "alpen-outdoors-flagship-kashiwa--loveit-2025-05-13",
+    "spotId": "alpen-outdoors-flagship-kashiwa",
+    "kind": "tv",
+    "title": "TBS「ラヴィット！」アインシュタインの今日、キャンプ好きになりました。（第1弾）",
+    "date": "2025-05-13",
+    "songIds": [],
+    "memberIds": [
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "アインシュタイン・つるの剛士とキャンプの道具（チェア・バーナー・クッカー）を選び、店の外で即席ラーメンを作る",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に企画の舞台の店名。佐々木舞香の出演は公式スケジュール（VTR）と本人の X。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（ラヴィット！ 2025/05/13 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20250519151610/https://datazoo.jp/tv/%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/1791038",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-05-13 TBS「ラヴィット！」佐々木舞香 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/9932",
+        "kind": "official"
+      },
+      {
+        "label": "佐々木舞香 本人の X（2025-05-12：ラヴィット VTR 出演・最高のロケでした）",
+        "url": "https://x.com/sasaki_maika/status/1921909670559543722",
+        "kind": "member"
+      }
+    ],
+    "sceneTitle": "キャンプ道具を選ぶ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "onishi-nikuten-honten--loveit-2025-07-08",
+    "spotId": "onishi-nikuten-honten",
+    "kind": "tv",
+    "title": "TBS「ラヴィット！」アインシュタインの今日、キャンプ好きになりました。（第2弾）",
+    "date": "2025-07-08",
+    "songIds": [],
+    "memberIds": [
+      "sasaki-maika"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "キャンプ場へ向かう途中、富士急ハイランド近くの精肉店で地元の牛肉やコロッケを買う",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名（一行が寄った店）。佐々木舞香がこのロケに出たことは、同じ回の2ページ目のスタジオトーク（「ロケに行った佐々木は『キレイで楽しかった』」）で確認。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（ラヴィット！ 2025/07/08 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20250919062747/https://datazoo.jp/tv/%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/1802609",
+        "kind": "tv"
+      },
+      {
+        "label": "TVでた蔵（ラヴィット！ 2025/07/08 の放送内容 2ページ目・Web Archive の保存版：スタジオトーク「ロケに行った佐々木は…」）",
+        "url": "https://web.archive.org/web/20250722001149/https://datazoo.jp/tv/%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/1802609/2",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-07-08 TBS「ラヴィット！」佐々木舞香）",
+        "url": "https://equal-love.jp/schedule/detail/10058",
+        "kind": "official"
+      },
+      {
+        "label": "つるの剛士 Threads（第2弾：前回の佐々木舞香さんたちと、今回はキャンプ場へ）",
+        "url": "https://www.threads.com/@takeshi__tsuruno/post/DLyeU7NPFmd",
+        "kind": "other"
+      },
+      {
+        "label": "イコラブ＠プレス（7/8 佐々木舞香 スタジオ＆ロケ VTR ゲスト出演）",
+        "url": "https://equallove-2017.blog.jp/archives/38907532.html",
+        "kind": "matome"
+      }
+    ],
+    "sceneTitle": "キャンプの食材を買う",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "kamo-to-negi-eato-lumine-shinjuku--tsuburenai-2025-01-26",
+    "spotId": "kamo-to-negi-eato-lumine-shinjuku",
+    "kind": "tv",
+    "title": "TBS系「坂上&指原のつぶれない店」中央線の駅ナカ行列店（新宿）",
+    "date": "2025-01-26",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "鬼越トマホークと、新宿駅の改札内で朝から行列のできる鴨らーめんの店を調べる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と「鬼越トマホークと＝LOVE が調査」。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（坂上＆指原のつぶれない店 2025/01/26 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20250524172950/https://datazoo.jp/tv/%E5%9D%82%E4%B8%8A%EF%BC%86%E6%8C%87%E5%8E%9F%E3%81%AE%E3%81%A4%E3%81%B6%E3%82%8C%E3%81%AA%E3%81%84%E5%BA%97/1768931",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-01-26 TBS系「坂上&指原のつぶれない店」大谷映美里・齋藤樹愛羅 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/9412",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "駅ナカの鴨らーめん",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "rake-tokyo-butaman-eato-lumine-shinjuku--tsuburenai-2025-01-26",
+    "spotId": "rake-tokyo-butaman-eato-lumine-shinjuku",
+    "kind": "tv",
+    "title": "TBS系「坂上&指原のつぶれない店」中央線の駅ナカ行列店（新宿）",
+    "date": "2025-01-26",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "鬼越トマホークと、新宿駅の改札内で1日4500個売れる豚まんの店を調べる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と「鬼越トマホークと＝LOVE が調査」。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（坂上＆指原のつぶれない店 2025/01/26 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20250524172950/https://datazoo.jp/tv/%E5%9D%82%E4%B8%8A%EF%BC%86%E6%8C%87%E5%8E%9F%E3%81%AE%E3%81%A4%E3%81%B6%E3%82%8C%E3%81%AA%E3%81%84%E5%BA%97/1768931",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-01-26 TBS系「坂上&指原のつぶれない店」大谷映美里・齋藤樹愛羅 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/9412",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "駅ナカの豚まん",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "thai-ryori-kenkyujo-ecute-akabane-minami--tsuburenai-2025-03-23",
+    "spotId": "thai-ryori-kenkyujo-ecute-akabane-minami",
+    "kind": "tv",
+    "title": "TBS系「坂上&指原のつぶれない店」大宮＆赤羽の行列店（赤羽の駅ナカ）",
+    "date": "2025-03-23",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "鬼越トマホークと、赤羽駅の改札内で女性客に人気のタイ料理の店を調べる（ガパオライス）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と大谷さん・齋藤さんの名前。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（坂上＆指原のつぶれない店 2025/03/23 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20250525061718/https://datazoo.jp/tv/%E5%9D%82%E4%B8%8A%EF%BC%86%E6%8C%87%E5%8E%9F%E3%81%AE%E3%81%A4%E3%81%B6%E3%82%8C%E3%81%AA%E3%81%84%E5%BA%97/1780510",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（本文の放送日 2025年3月23日。ページ上の日付は 02.23 と出る）",
+        "url": "https://equal-love.jp/schedule/detail/9658",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "駅ナカのタイ料理",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "yaoshichi-kitasenju--tsuburenai-2024-12-01",
+    "spotId": "yaoshichi-kitasenju",
+    "kind": "tv",
+    "title": "TBS系「坂上&指原のつぶれない店」東武線沿線のヤバくて美味い店（北千住のスーパー）",
+    "date": "2024-12-01",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "鬼越トマホークと、北千住で90年続く1店舗だけのスーパーを調べる（総菜・名物）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と2人の名前。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（坂上＆指原のつぶれない店 2024/12/01 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20250826022722/https://datazoo.jp/tv/%E5%9D%82%E4%B8%8A%EF%BC%86%E6%8C%87%E5%8E%9F%E3%81%AE%E3%81%A4%E3%81%B6%E3%82%8C%E3%81%AA%E3%81%84%E5%BA%97/1757731",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2024-12-01 TBS系「坂上&指原のつぶれない店」大谷映美里・齋藤樹愛羅）",
+        "url": "https://equal-love.jp/schedule/detail/9112",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "下町のスーパーを調べる",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "hareruya-nishiogikubo--tsuburenai-2025-11-02",
+    "spotId": "hareruya-nishiogikubo",
+    "kind": "tv",
+    "title": "TBS系「坂上&指原のつぶれない店」がんばるワンオペ繁盛店（西荻窪）",
+    "date": "2025-11-02",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "1人で営む繁盛店を訪れ、低温調理のステーキと蕎麦を食べる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と「＝LOVE の二人が肉とそばをいただいた」。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（坂上＆指原のつぶれない店 2025/11/02 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20261102095420/https://datazoo.jp/tv/%E5%9D%82%E4%B8%8A%EF%BC%86%E6%8C%87%E5%8E%9F%E3%81%AE%E3%81%A4%E3%81%B6%E3%82%8C%E3%81%AA%E3%81%84%E5%BA%97/1827301",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-11-02 TBS系「坂上&指原のつぶれない店」大谷映美里・齋藤樹愛羅）",
+        "url": "https://equal-love.jp/schedule/detail/10840",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "肉と蕎麦を食べる",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "asakusa-tsurujiro--kosurarenai-2026-03-06",
+    "spotId": "asakusa-tsurujiro",
+    "kind": "tv",
+    "title": "TBS「有田哲平とコスられない街」浅草の名店（1）",
+    "date": "2026-03-06",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "有田哲平・後藤輝基とお好み焼き・もんじゃの人気店へ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名（「本日向かったのは浅草 つる次郎」）。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（有田哲平とコスられない街 2026/03/07 深夜 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%89%E7%94%B0%E5%93%B2%E5%B9%B3%E3%81%A8%E3%82%B3%E3%82%B9%E3%82%89%E3%82%8C%E3%81%AA%E3%81%84%E8%A1%97/1852545",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-03-06 深夜 TBS「有田哲平とコスられない街」大谷映美里）",
+        "url": "https://equal-love.jp/schedule/detail/11233",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "お好み焼きの人気店",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "asakusa-kinefuku--kosurarenai-2026-03-06",
+    "spotId": "asakusa-kinefuku",
+    "kind": "tv",
+    "title": "TBS「有田哲平とコスられない街」浅草の名店（1）",
+    "date": "2026-03-06",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "仲見世通りの近くで、ディップ付きのベビーカステラを食べる（大谷は濃厚抹茶ソース）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名（「浅草 杵福」で濃厚抹茶ソースを選んだ後藤と大谷）。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（有田哲平とコスられない街 2026/03/07 深夜 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%89%E7%94%B0%E5%93%B2%E5%B9%B3%E3%81%A8%E3%82%B3%E3%82%B9%E3%82%89%E3%82%8C%E3%81%AA%E3%81%84%E8%A1%97/1852545",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-03-06 深夜 TBS「有田哲平とコスられない街」大谷映美里）",
+        "url": "https://equal-love.jp/schedule/detail/11233",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "ベビーカステラを食べる",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "iriya-plus-cafe-custom-souko--kosurarenai-2026-03-13",
+    "spotId": "iriya-plus-cafe-custom-souko",
+    "kind": "tv",
+    "title": "TBS「有田哲平とコスられない街」浅草の名店（2）",
+    "date": "2026-03-13",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "西海岸風のカフェで、白玉と粒あんのバターのフレンチトーストを食べる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名（「今回紹介するのはイリヤプラスカフェ カスタム倉庫」）。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（有田哲平とコスられない街 2026/03/14 深夜 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%89%E7%94%B0%E5%93%B2%E5%B9%B3%E3%81%A8%E3%82%B3%E3%82%B9%E3%82%89%E3%82%8C%E3%81%AA%E3%81%84%E8%A1%97/1853979",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-03-13 深夜 TBS「有田哲平とコスられない街」大谷映美里）",
+        "url": "https://equal-love.jp/schedule/detail/11234",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "フレンチトーストのカフェ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "shisen-hashoku-asakusa--kosurarenai-2026-03-13",
+    "spotId": "shisen-hashoku-asakusa",
+    "kind": "tv",
+    "title": "TBS「有田哲平とコスられない街」浅草の名店（2）",
+    "date": "2026-03-13",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "昔の文献の味を再現する四川料理の店で、海老米炒めと麻婆豆腐の食べ比べ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名（「紹介するのは四川料理 巴蜀」）。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（有田哲平とコスられない街 2026/03/14 深夜 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%89%E7%94%B0%E5%93%B2%E5%B9%B3%E3%81%A8%E3%82%B3%E3%82%B9%E3%82%89%E3%82%8C%E3%81%AA%E3%81%84%E8%A1%97/1853979",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-03-13 深夜 TBS「有田哲平とコスられない街」大谷映美里）",
+        "url": "https://equal-love.jp/schedule/detail/11234",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "四川料理の食べ比べ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "asakusa-hirayama--kosurarenai-2026-03-20",
+    "spotId": "asakusa-hirayama",
+    "kind": "tv",
+    "title": "TBS「有田哲平とコスられない街」浅草の名店（3）",
+    "date": "2026-03-20",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "十割そばの名店で、花巻そばと筍と春野菜のそば",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名（「今回紹介するのはそばの名店の浅草ひら山」）。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（有田哲平とコスられない街 2026/03/21 深夜 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%89%E7%94%B0%E5%93%B2%E5%B9%B3%E3%81%A8%E3%82%B3%E3%82%B9%E3%82%89%E3%82%8C%E3%81%AA%E3%81%84%E8%A1%97/1855432",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-03-20 深夜 TBS「有田哲平とコスられない街」大谷映美里）",
+        "url": "https://equal-love.jp/schedule/detail/11235",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "十割そばの名店",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "hontosaya-asakusa--kosurarenai-2026-03-20",
+    "spotId": "hontosaya-asakusa",
+    "kind": "tv",
+    "title": "TBS「有田哲平とコスられない街」浅草の名店（3）",
+    "date": "2026-03-20",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "焼肉の名店で、特上カルビと浅草冷麺",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名（「今回は本とさやを訪れた」）。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（有田哲平とコスられない街 2026/03/21 深夜 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%89%E7%94%B0%E5%93%B2%E5%B9%B3%E3%81%A8%E3%82%B3%E3%82%B9%E3%82%89%E3%82%8C%E3%81%AA%E3%81%84%E8%A1%97/1855432",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-03-20 深夜 TBS「有田哲平とコスられない街」大谷映美里）",
+        "url": "https://equal-love.jp/schedule/detail/11235",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "焼肉の名店",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "frites-bruges-asakusa--kosurarenai-2026-03-27",
+    "spotId": "frites-bruges-asakusa",
+    "kind": "tv",
+    "title": "TBS「有田哲平とコスられない街」浅草の名店（4）",
+    "date": "2026-03-27",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "ベルギーフリッツの専門店で、二度揚げのフリッツとステーキフリッツ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名（「今回訪れた店は Frites Bruges」）。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（有田哲平とコスられない街 2026/03/28 深夜 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%89%E7%94%B0%E5%93%B2%E5%B9%B3%E3%81%A8%E3%82%B3%E3%82%B9%E3%82%89%E3%82%8C%E3%81%AA%E3%81%84%E8%A1%97/1856861",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-03-27 深夜 TBS「有田哲平とコスられない街」大谷映美里）",
+        "url": "https://equal-love.jp/schedule/detail/11236",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "ベルギーフリッツの店",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "edo-niku-kappo-sasaya-asakusa--kosurarenai-2026-03-27",
+    "spotId": "edo-niku-kappo-sasaya-asakusa",
+    "kind": "tv",
+    "title": "TBS「有田哲平とコスられない街」浅草の名店（4）",
+    "date": "2026-03-27",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "築地の牛鍋の名店が浅草で再開した店で、鶏すき焼き。大谷が出演者に悩みを相談",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名（「江戸肉割烹 さゝや 浅草」と「その間に大谷が出演者に悩み相談」）。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（有田哲平とコスられない街 2026/03/28 深夜 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%89%E7%94%B0%E5%93%B2%E5%B9%B3%E3%81%A8%E3%82%B3%E3%82%B9%E3%82%89%E3%82%8C%E3%81%AA%E3%81%84%E8%A1%97/1856861",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-03-27 深夜 TBS「有田哲平とコスられない街」大谷映美里）",
+        "url": "https://equal-love.jp/schedule/detail/11236",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "鶏すき焼きの店",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tokyo-dome--mtv-vmaj-2026",
+    "spotId": "tokyo-dome",
+    "kind": "live",
+    "title": "MTV VMAJ 2026（LIVE ACT として出演）",
+    "date": "2026-10-29",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/11828",
+    "timeSeconds": null,
+    "scene": "東京ドームの音楽アワードに LIVE ACT として出演（「とくべチュ、して」が最優秀アイドルビデオ賞）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトの出演告知と、音楽ナタリー・オリコンの記事",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（10月29日「MTV VMAJ 2026」に＝LOVE の出演が決定）",
+        "url": "https://equal-love.jp/news/detail/11828",
+        "kind": "official"
+      },
+      {
+        "label": "音楽ナタリー（東京ドーム開催「MTV VMAJ」に＝LOVE ほか）",
+        "url": "https://natalie.mu/music/news/684242",
+        "kind": "press"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-11-12 日本テレビ「ZIP!」で VMAJ 2026 のインタビューを放送：野口衣織・山本杏奈）",
+        "url": "https://equal-love.jp/schedule/detail/12401",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "アワードのステージ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2018",
+    "spotId": "tokyo-idol-festival-odaiba-aomi-area",
+    "kind": "live",
+    "title": "TOKYO IDOL FESTIVAL 2018（3日間とも出演）",
+    "date": "2018-08-03",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/749",
+    "timeSeconds": null,
+    "scene": "2回目の TIF。1日目は HOT STAGE（Zepp DiverCity）、2日目・3日目もほかのステージに出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトの出演告知（8月3日〜5日の3日間）と、RBB TODAY のレポート",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（TOKYO IDOL FESTIVAL 2018 出演）",
+        "url": "https://equal-love.jp/news/detail/749",
+        "kind": "official"
+      },
+      {
+        "label": "RBB TODAY（＝LOVE が TIF 2018 で熱狂ライブ）",
+        "url": "https://www.rbbtoday.com/article/2018/08/03/162521.html",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "2回目の TIF",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2019",
+    "spotId": "tokyo-idol-festival-odaiba-aomi-area",
+    "kind": "live",
+    "title": "TOKYO IDOL FESTIVAL 2019（HOT STAGE ほか）",
+    "date": "2019-08-02",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://mdpr.jp/music/detail/1857268",
+    "timeSeconds": null,
+    "scene": "12人で HOT STAGE（Zepp DiverCity）に出演。SMILE GARDEN にも出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "モデルプレスのライブレポート（HOT STAGE のセットリスト、8月2日）",
+    "sources": [
+      {
+        "label": "モデルプレス（＝LOVE、12人で TIF に帰還「TIF2019」セットリスト）",
+        "url": "https://mdpr.jp/music/detail/1857268",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "デビューの地に12人で",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2021",
+    "spotId": "tokyo-idol-festival-odaiba-aomi-area",
+    "kind": "live",
+    "title": "TOKYO IDOL FESTIVAL 2021（3日目・HOT STAGE）",
+    "date": "2021-10-03",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://news.nicovideo.jp/watch/nw9964318",
+    "timeSeconds": null,
+    "scene": "秋に開かれた TIF の最終日、HOT STAGE（Zepp DiverCity）に新しい衣装で出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式 X の出演告知（10月3日 18:00〜 HOT STAGE〈Zepp DiverCity〉）と、WEB ザテレビジョンのレポート",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 X（TIF2021：10/3 HOT STAGE〈Zepp DiverCity〉に出演）",
+        "url": "https://x.com/Equal_LOVE_12/status/1443893458842710022",
+        "kind": "official"
+      },
+      {
+        "label": "WEB ザテレビジョン（＝LOVE、TIF2021 レポート）",
+        "url": "https://news.nicovideo.jp/watch/nw9964318",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "最終日の HOT STAGE",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2022",
+    "spotId": "tokyo-idol-festival-odaiba-aomi-area",
+    "kind": "live",
+    "title": "TOKYO IDOL FESTIVAL 2022（2日目・HOT STAGE のトリ）",
+    "date": "2022-08-06",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://thetv.jp/news/detail/1097045/",
+    "timeSeconds": null,
+    "scene": "2日目の HOT STAGE のトリ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式 X の出演告知（8/6 HOT STAGE 20:05〜）と、WEB ザテレビジョンのレポート",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 X（TIF2022：8/6 HOT STAGE 20:05〜）",
+        "url": "https://x.com/Equal_LOVE_12/status/1547780895599316995",
+        "kind": "official"
+      },
+      {
+        "label": "WEB ザテレビジョン（＝LOVE、HOT STAGE 2日目のトリ＜TIF2022＞）",
+        "url": "https://thetv.jp/news/detail/1097045/",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "HOT STAGE のトリ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2023",
+    "spotId": "tokyo-idol-festival-odaiba-aomi-area",
+    "kind": "live",
+    "title": "TOKYO IDOL FESTIVAL 2023（3日目・HOT STAGE）",
+    "date": "2023-08-06",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://mdpr.jp/music/detail/3885434",
+    "timeSeconds": null,
+    "scene": "ステージデビュー以来の野外の HOT STAGE。最後は 2017年の初ステージの映像を背に「＝LOVE」",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "モデルプレスのライブレポート（8月6日・HOT STAGE）",
+    "sources": [
+      {
+        "label": "モデルプレス（＝LOVE、ステージデビューぶり野外の「HOT STAGE」＜TIF2023＞）",
+        "url": "https://mdpr.jp/music/detail/3885434",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "野外の HOT STAGE",
     "evidenceKind": "official-statement"
   }
 ];
