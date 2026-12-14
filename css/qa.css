@@ -1657,6 +1657,10 @@ button.qa-display-name {
   font-weight: 700;
   overflow-wrap: anywhere;
 }
+.qa-display-history-note {
+  display: inline-block;
+  white-space: nowrap;
+}
 .qa-display-filters {
   display: flex;
   flex-wrap: wrap;

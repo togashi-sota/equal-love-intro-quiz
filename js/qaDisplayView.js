@@ -401,7 +401,12 @@ export function renderQaDisplay(rawDisplay, options = {}) {
     display.history.forEach((line) => {
       const row = el("div", "qa-display-history-row");
       row.appendChild(el("dt", null, line.label));
-      row.appendChild(el("dd", null, line.value));
+      // 【v448 audit】「（2017年・Wセンター）」が「（2017／年・Wセンター）」と年の途中で折れないよう、最後の（）を1かたまりにする
+      const value = String(line.value ?? "");
+      const tail = value.match(/^(.+?)(（[^（）]*）)$/);
+      const dd = el("dd", null, tail ? tail[1] : value);
+      if (tail) dd.appendChild(el("span", "qa-display-history-note", tail[2]));
+      row.appendChild(dd);
       history.appendChild(row);
     });
     section.appendChild(history);
