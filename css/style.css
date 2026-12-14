@@ -22978,7 +22978,12 @@ button.search-mode-tab:active {
 }
 /* 【v442 photo-ux】［バックアップ・引き継ぎ］から開いたとき：見出しと「バックアップの種類を選ぶ」が、上に貼り付いた「設定・データ管理」の帯に隠れないように */
 #device-transfer-section,
-#backup-hub {
+#backup-hub,
+/* 【v450 polish2】［音源を取り込む］・［データを入れる画面へ］・［データの状態を確かめる］・前の版のコールの［データを追加する］から開いたときも、
+   欄の最初の説明が同じ帯に隠れないように（行き先は main.js の openSettingsSection） */
+#unified-pack-import-section,
+#data-status-section,
+#data-pack-import-section {
   scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px));
 }
 /* 【v448 audit】iPhone SE（320px）では枠が2重（14px＋14px）になり、バックアップの入口の文が 226px の細い列に詰まっていたので、
