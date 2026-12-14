@@ -199,6 +199,15 @@ export async function runPartyBattleLyricsHintRowsTests() {
     }
     iframe.remove();
   }
+
+  // 【2026-12-15 v451】1台で対戦の歌詞クイズは、選択肢（4択のダミー候補）を「出題できる曲＝端末に歌詞があり
+  // 出題できる曲」だけから作る。歌詞が端末に無い曲は選択肢に入らない（答えが1曲に決まるかを確かめられる範囲だけ）。
+  {
+    const source = await (await fetch("js/partyBattleEngine.js", { cache: "no-store" })).text();
+    const lyricsBranch = source.slice(source.indexOf("if (settings.quizType === PARTY_QUIZ_TYPE.LYRICS) {"), source.indexOf("} else {", source.indexOf("if (settings.quizType === PARTY_QUIZ_TYPE.LYRICS) {")));
+    assertEqual(/poolSongs = songsWithLyrics\.map\(\(entry\) => entry\.song\)/.test(lyricsBranch), true, "1台で対戦：歌詞クイズの出題曲は、端末に歌詞があり出題できる曲だけ");
+    assertEqual(/const distractorSongs = poolSongs;/.test(source), true, "1台で対戦：選択肢の候補は出題曲と同じ（歌詞が端末に無い曲は入らない）");
+  }
 }
 
 // ===== 【第7回】固定スロットの並び（純粋関数）＋ 実データの seed 多数で「単純な1→2→3→4順ではない」 =====

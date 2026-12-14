@@ -31,12 +31,16 @@ import {
   validateLyricsQuizAvailability,
   annotateLyricsUniqueness,
   annotatePoolWithDeviceWideExclusions,
+  generateAnswerPoolPreferringDeviceLyrics,
+  MIN_DEVICE_LYRICS_CHOICES,
   countSongsExcludedByUniqueness,
 } from "../js/lyricsQuizQuestionBuilder.js";
 import * as uniquenessModule from "../js/lyricsQuestionUniqueness.js";
 import * as lyricsQuizBattleMode from "../js/battleModes/lyricsQuizBattleMode.js";
 import { LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS } from "../js/data/lyricsUniquenessManualList.js";
 import { SONGS } from "../js/data/songs.js";
+import { generateAnswerPool } from "../js/lyricsQuizEngine.js";
+import { createSeededRandom } from "../js/seededRandom.js";
 import { assertEqual } from "./test-utils.js";
 
 // ---------- テスト用の道具 ----------
@@ -580,4 +584,64 @@ export async function runLyricsQuestionUniquenessAsyncTests() {
   // 端末の歌詞の並び順が違っても、同じ結果（決定的）
   const reversed = await annotatePoolWithDeviceWideExclusions(poolA, [...all].reverse(), makeCache().cache);
   assertEqual(sortedLines(reversed), sortedLines(firstA), "⑮読み込みの順が違っても、同じ歌詞なら同じ結果");
+}
+
+// ===== ⑰【2026-12-15 v451】1人用：歌詞が端末に無い曲を選択肢に入れない（足りないときだけ補う） =====
+export function runLyricsQuizDeviceLyricsChoicesTests() {
+  const source = SONGS.slice(0, 20);
+  const ids = (pool) => pool.map((song) => song.id);
+  const correct = source[0].id;
+  const same = (a, b) => JSON.stringify(ids(a)) === JSON.stringify(ids(b));
+  const valid = (pool) => pool.filter((song) => song.id === correct).length === 1 && new Set(ids(pool)).size === pool.length;
+  // 今までと同じになる場合
+  for (const size of ["4", "10", "all"]) {
+    assertEqual(
+      same(generateAnswerPoolPreferringDeviceLyrics(source, correct, size, createSeededRandom(5), null), generateAnswerPool(source, correct, size, createSeededRandom(5))),
+      true,
+      `⑰オンライン対戦（一覧を渡さない）は今までと全く同じ選択肢（${size}）`
+    );
+    assertEqual(
+      same(generateAnswerPoolPreferringDeviceLyrics(source, correct, size, createSeededRandom(5), new Set(ids(source))), generateAnswerPool(source, correct, size, createSeededRandom(5))),
+      true,
+      `⑰端末に全曲の歌詞があれば、今までと全く同じ選択肢（${size}）`
+    );
+  }
+  const half = new Set(ids(source.slice(0, 10)));
+  let allLyrics = true;
+  let allValid = true;
+  for (let seed = 1; seed <= 50; seed += 1) {
+    for (const size of ["4", "10", "all"]) {
+      const pool = generateAnswerPoolPreferringDeviceLyrics(source, correct, size, createSeededRandom(seed), half);
+      allLyrics = allLyrics && pool.every((song) => half.has(song.id));
+      allValid = allValid && valid(pool);
+    }
+  }
+  assertEqual(allLyrics, true, "⑰歌詞のある曲が足りていれば、選択肢は歌詞のある曲だけ（4・10・全曲検索、50 seed）");
+  assertEqual(allValid, true, "⑰正解はちょうど1つ・重複なし");
+  assertEqual(generateAnswerPoolPreferringDeviceLyrics(source, correct, "all", createSeededRandom(1), half).length, 10, "⑰全曲検索は、歌詞のある曲（10曲）の中から探す");
+  // 足りないとき：始められなくしない
+  const few = new Set(ids(source.slice(0, 6)));
+  const ten = generateAnswerPoolPreferringDeviceLyrics(source, correct, "10", createSeededRandom(3), few);
+  assertEqual([ten.length, [...few].every((id) => ids(ten).includes(id)), valid(ten)], [10, true, true], "⑰10択に歌詞のある曲が6曲しか無い → 6曲を全部入れ、歌詞の無い曲で10択に補う");
+  const two = new Set(ids(source.slice(0, 2)));
+  const allSearch = generateAnswerPoolPreferringDeviceLyrics(source, correct, "all", createSeededRandom(3), two);
+  assertEqual([allSearch.length, valid(allSearch)], [MIN_DEVICE_LYRICS_CHOICES, true], "⑰全曲検索で歌詞のある曲が2曲だけ → 4択まで補う");
+  const onlyCorrect = generateAnswerPoolPreferringDeviceLyrics(source.slice(0, 3), correct, "4", createSeededRandom(3), new Set([correct]));
+  assertEqual([onlyCorrect.length, valid(onlyCorrect)], [3, true], "⑰母集団が3曲しか無ければ3つ（今までと同じ上限）");
+
+  // 問題全体：歌詞が端末に無い曲（同じ文を持つ可能性がある曲）は選択肢に出ない
+  const onDevice = REAL.slice(0, 4).map((song, i) => ({ song, lines: uniqueLinesFor(i + 40) }));
+  const notOnDevice = REAL[5];
+  const pool = ids(onDevice.map((e) => e.song));
+  const distractors = [...pool, notOnDevice.id];
+  let shownWith = 0;
+  let shownWithout = 0;
+  for (let seed = 1; seed <= 60; seed += 1) {
+    const build = (deviceLyricsSongIds) =>
+      buildLyricsQuizQuestions({ songsWithLyrics: onDevice, songPool: pool, distractorSongPool: distractors, questionCountValue: "all", answerPoolSizeValue: "4", seed, deviceLyricsSongIds });
+    shownWith += build(pool).filter((q) => q.answerPool.some((song) => song.id === notOnDevice.id)).length;
+    shownWithout += build(null).filter((q) => q.answerPool.some((song) => song.id === notOnDevice.id)).length;
+  }
+  assertEqual(shownWith, 0, "⑰1人用：歌詞が端末に無い曲は、60 seed で一度も選択肢に出ない");
+  assertEqual(shownWithout > 0, true, "⑰比較：一覧を渡さない（オンライン対戦の形）と出ることがある＝テストが意味を持つ");
 }

@@ -381,7 +381,7 @@
     // 【2026-10-28新設】ライブページ・ID／在席の修正・歌詞クイズの重複フレーズ対策
     import { runLiveHubTests } from "./tests/liveHub.test.js";
     import { runIdentityPresenceFixTests } from "./tests/identityPresenceFix.test.js";
-    import { runLyricsQuestionUniquenessTests, runLyricsQuestionUniquenessAsyncTests } from "./tests/lyricsQuestionUniqueness.test.js";
+    import { runLyricsQuestionUniquenessTests, runLyricsQuestionUniquenessAsyncTests, runLyricsQuizDeviceLyricsChoicesTests } from "./tests/lyricsQuestionUniqueness.test.js";
     // 【2026-10-28新設】アカウントの恒久対策（旧UIDの待ち行列・データ比較・整理・アカウント保護・接続ごとの在席）と、歌詞クイズ対戦の互換性
     import { runAccountPermanentFixTests } from "./tests/accountPermanentFix.test.js";
     // 【2026-10-31新設】フレンドの重複（今のID・以前のID・同じ名前の別の人の区別）と、以前のIDの整理を本人の承認制にした件
@@ -858,6 +858,7 @@
     await runIdentityPresenceFixTests();
     await runLyricsQuestionUniquenessTests();
     await runLyricsQuestionUniquenessAsyncTests();
+    runLyricsQuizDeviceLyricsChoicesTests();
     await runAccountPermanentFixTests();
     await runFriendsIdentity1031Tests();
     runLyricsQuizBattleCompatibilityTests();

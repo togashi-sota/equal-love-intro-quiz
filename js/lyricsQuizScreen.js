@@ -37,7 +37,7 @@ import {
   bindSearchInputKeyboardAvoidance,
 } from "./answerPoolBrowseUi.js";
 import {
-  loadSongsWithLyricsForUniqueQuiz,
+  loadLyricsQuizSourceForDevice,
   filterQuizzableSongs,
   validateLyricsQuizAvailability,
   buildLyricsQuizQuestions,
@@ -283,8 +283,10 @@ async function buildAndStartRun(settings) {
   );
   // 【2026-10-28変更・本人指示：答えが1曲に決まらない問題の防止】出題範囲の曲の歌詞に加えて、
   // 端末にある全曲の歌詞と比べた「出題しない行」を付けて読み込む
-  // （js/lyricsQuizQuestionBuilder.jsのloadSongsWithLyricsForUniqueQuiz()参照）。
-  const songsWithLyrics = await loadSongsWithLyricsForUniqueQuiz(songPool);
+  // （js/lyricsQuizQuestionBuilder.jsのloadLyricsQuizSourceForDevice()参照）。
+  // 【2026-12-15 v451】端末に歌詞がある曲の一覧も受け取り、歌詞が端末に無い曲を選択肢に入れない
+  // （その曲との重なりは確かめられないため。js/lyricsQuizQuestionBuilder.jsのgenerateAnswerPoolPreferringDeviceLyrics参照）。
+  const { songsWithLyrics, deviceLyricsSongIds } = await loadLyricsQuizSourceForDevice(songPool);
   if (myToken !== runRequestToken) return false; // 追い越された：何もせず終える
 
   const availability = validateLyricsQuizAvailability(songsWithLyrics, settings.questionCountValue);
@@ -318,6 +320,7 @@ async function buildAndStartRun(settings) {
     questionCountValue: settings.questionCountValue,
     answerPoolSizeValue: settings.answerPoolSizeValue,
     seed,
+    deviceLyricsSongIds,
   });
   runState = createLyricsQuizRunState(questions);
   runStartedAt = Date.now();
