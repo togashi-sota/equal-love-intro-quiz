@@ -74,6 +74,7 @@ import {
   buildQuizQuestions,
   buildReviewQuizQuestions,
   buildQuestionsFromSongIds,
+  planCustomAudioQuiz,
 } from "./quiz.js";
 import {
   playSongIntro,
@@ -3167,25 +3168,44 @@ async function beginWeakSongsLyricsPractice(songIds, answerPoolSizeValue) {
 // 問題ないため音源の有無で絞り込まないが、実際にクイズを始める時点では、出題する曲
 // （songIds）自体も音源読み込み済みの曲だけに絞り込む（音源が無い曲を選んでいても、
 // 出題自体はスキップされる＝音源が無い曲がクイズ本編に登場することはなくなる）。
-// ただし絞り込んだ結果、出題できる曲が1つも残らない場合は、本人の選曲を無視しないよう
-// 絞り込み前のsongIdsのまま進める（既存の「音源が読み込まれていません」という
-// 安全な案内に委ねる。選曲自体が全滅する事故を防ぐための保険）。
+// 【2026-12-15 v450 改訂】以前は、出題できる曲が1つも残らない場合に絞り込み前のsongIdsのまま進めていたが、
+// その場合は不正解の候補（音源のある曲）も足りず、問題画面の描画で止まることがあった。今は始めずに
+// 「音源がありません」の案内を出す（buildCustomAudioQuizQuestionsOrNotify）。
+// 【2026-12-15 v450 games係】オリジナル問題作成モード（イントロ・アウトロ・ランダム再生）の問題を作る共通の処理。
+// 以前は3つの開始処理に同じ組み立てを書いていた。出題する曲・不正解の母集団の決め方は
+// js/quiz.js の planCustomAudioQuiz（純粋関数・テストあり）に任せる：
+//   ・出題は、選んだ曲のうちこの端末に音源がある曲だけ（以前は1曲も無いとき音源の無い曲のまま始めていた）
+//   ・不正解の候補は、選んだカテゴリー（表題曲のみ/表題曲＋全員曲/全曲）のうち音源がある曲
+//     （【2026-10-01 本人指示】正解プールと選択肢の母集団を分ける）。カテゴリーに音源のある曲が4曲未満のときは、
+//     音源のある全曲へ広げる（以前は選択肢が4つに満たず、問題画面の描画で止まっていた）。
+//   ・どうしても4択を作れない・出題できる曲が無いときは始めず、案内を出して空の配列を返す。
+async function buildCustomAudioQuizQuestionsOrNotify(songIds, distractorMode) {
+  const selectedSongs = SONGS.filter((song) => songIds.includes(song.id));
+  const [playableSelectedSongs, categoryPlayablePool, allPlayableSongs] = await Promise.all([
+    filterSongsWithImportedAudio(selectedSongs),
+    filterSongsWithImportedAudio(filterSongsByCategory(SONGS, distractorMode)),
+    filterSongsWithImportedAudio(filterSongsByCategory(SONGS, "all")),
+  ]);
+  const plan = planCustomAudioQuiz({ playableSelectedSongs, categoryPlayablePool, allPlayableSongs });
+  if (!plan.ok) {
+    showCustomQuizStartProblem(plan.message);
+    return [];
+  }
+  return buildQuestionsFromSongIds(plan.questionSongIds, plan.distractorPool);
+}
+
+// オリジナル問題作成モードで始められなかった理由を出す。選曲画面から始めたときは下の帯の文字、
+// 一覧の「▶ プレイ」から始めたときは一覧の上のお知らせに出る（見えていない方は何もしないのと同じ）。
+function showCustomQuizStartProblem(message) {
+  const actionBarCount = document.getElementById("custom-quiz-action-bar-count");
+  if (actionBarCount) actionBarCount.textContent = message;
+  showPresetActionBanner(message);
+}
+
 async function beginCustomQuiz(songIds, distractorMode) {
   stopTimer();
   stopAudio();
-  const selectedSongs = SONGS.filter((song) => songIds.includes(song.id));
-  const playableSelectedSongs = await filterSongsWithImportedAudio(selectedSongs);
-  const playableSongIds = playableSelectedSongs.map((song) => song.id);
-  const questionSongIds = playableSongIds.length > 0 ? playableSongIds : songIds;
-  // 【2026-10-01改訂・本人指示：正解プールと選択肢全体の母集団を分離】以前は
-  // distractorMode==="selected"のとき、正解も不正解候補も選んだ曲だけから生成していた
-  // ため、選択曲数が少ないと（例：4曲選択で4択なら）毎回同じ顔ぶれしか出なくなっていた。
-  // 今はdistractorModeがカテゴリー（表題曲のみ/表題曲＋全員曲/全曲）そのものになり、
-  // 不正解候補は常にこのカテゴリー全体から選ぶ（本人指示：選んだ曲の数に関わらず、
-  // 十分な数の不正解候補を確保する）。
-  const distractorCategoryPool = filterSongsByCategory(SONGS, distractorMode);
-  const distractorPool = await filterSongsWithImportedAudio(distractorCategoryPool);
-  const questions = buildQuestionsFromSongIds(questionSongIds, distractorPool);
+  const questions = await buildCustomAudioQuizQuestionsOrNotify(songIds, distractorMode);
   if (questions.length === 0) {
     // 【2026-12-05 v438】選んだ曲がどれも出題できない（音源の準備がない曲だけ）ときは始めない（念のための守り）
     console.warn("[オリジナル問題作成モード] 出題できる曲がありません（音源の準備がない曲だけ）", songIds);
@@ -3203,19 +3223,7 @@ async function beginCustomQuiz(songIds, distractorMode) {
 async function beginCustomOutroQuiz(songIds, distractorMode) {
   stopTimer();
   stopAudio();
-  const selectedSongs = SONGS.filter((song) => songIds.includes(song.id));
-  const playableSelectedSongs = await filterSongsWithImportedAudio(selectedSongs);
-  const playableSongIds = playableSelectedSongs.map((song) => song.id);
-  const questionSongIds = playableSongIds.length > 0 ? playableSongIds : songIds;
-  // 【2026-10-01改訂・本人指示：正解プールと選択肢全体の母集団を分離】以前は
-  // distractorMode==="selected"のとき、正解も不正解候補も選んだ曲だけから生成していた
-  // ため、選択曲数が少ないと（例：4曲選択で4択なら）毎回同じ顔ぶれしか出なくなっていた。
-  // 今はdistractorModeがカテゴリー（表題曲のみ/表題曲＋全員曲/全曲）そのものになり、
-  // 不正解候補は常にこのカテゴリー全体から選ぶ（本人指示：選んだ曲の数に関わらず、
-  // 十分な数の不正解候補を確保する）。
-  const distractorCategoryPool = filterSongsByCategory(SONGS, distractorMode);
-  const distractorPool = await filterSongsWithImportedAudio(distractorCategoryPool);
-  const questions = buildQuestionsFromSongIds(questionSongIds, distractorPool);
+  const questions = await buildCustomAudioQuizQuestionsOrNotify(songIds, distractorMode);
   if (questions.length === 0) {
     // 【2026-12-05 v438】選んだ曲がどれも出題できない（音源の準備がない曲だけ）ときは始めない（念のための守り）
     console.warn("[オリジナル問題作成モード] 出題できる曲がありません（音源の準備がない曲だけ）", songIds);
@@ -3240,19 +3248,7 @@ async function beginCustomOutroQuiz(songIds, distractorMode) {
 async function beginCustomRandomPlaybackQuiz(songIds, distractorMode) {
   stopTimer();
   stopAudio();
-  const selectedSongs = SONGS.filter((song) => songIds.includes(song.id));
-  const playableSelectedSongs = await filterSongsWithImportedAudio(selectedSongs);
-  const playableSongIds = playableSelectedSongs.map((song) => song.id);
-  const questionSongIds = playableSongIds.length > 0 ? playableSongIds : songIds;
-  // 【2026-10-01改訂・本人指示：正解プールと選択肢全体の母集団を分離】以前は
-  // distractorMode==="selected"のとき、正解も不正解候補も選んだ曲だけから生成していた
-  // ため、選択曲数が少ないと（例：4曲選択で4択なら）毎回同じ顔ぶれしか出なくなっていた。
-  // 今はdistractorModeがカテゴリー（表題曲のみ/表題曲＋全員曲/全曲）そのものになり、
-  // 不正解候補は常にこのカテゴリー全体から選ぶ（本人指示：選んだ曲の数に関わらず、
-  // 十分な数の不正解候補を確保する）。
-  const distractorCategoryPool = filterSongsByCategory(SONGS, distractorMode);
-  const distractorPool = await filterSongsWithImportedAudio(distractorCategoryPool);
-  const questions = buildQuestionsFromSongIds(questionSongIds, distractorPool);
+  const questions = await buildCustomAudioQuizQuestionsOrNotify(songIds, distractorMode);
   if (questions.length === 0) {
     // 【2026-12-05 v438】選んだ曲がどれも出題できない（音源の準備がない曲だけ）ときは始めない（念のための守り）
     console.warn("[オリジナル問題作成モード] 出題できる曲がありません（音源の準備がない曲だけ）", songIds);

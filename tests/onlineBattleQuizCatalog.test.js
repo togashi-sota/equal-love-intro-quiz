@@ -15,7 +15,7 @@ import { validateParticipantCompatibilityForMode } from "../js/battleModes/index
 import { buildQuizQuestions, filterSongsByCategory, resolveQuestionCount } from "../js/quiz.js";
 import { createSeededRandom } from "../js/seededRandom.js";
 import { inspectPlayerSubfieldRule } from "../js/lyricsQuizBattleSecurityRules.js";
-import { SONGS, CATEGORY } from "../js/data/songs.js";
+import { SONGS, CATEGORY, SONGS_DATA_VERSION } from "../js/data/songs.js";
 import { AUDIO_METADATA } from "../js/data/audioMetadata.js";
 import { assertEqual } from "./test-utils.js";
 
@@ -37,6 +37,16 @@ export function runOnlineBattleQuizCatalogTests() {
     current,
     LEGACY_QUIZ_CATALOG_SIGNATURE,
     "今の曲の一覧は、署名を書かない古いアプリ（2026-09-01〜v448）と同じ（曲の一覧を変えたら、この期待値だけ「違う」に変える。LEGACY の値は変えない）"
+  );
+  // ローカル対戦（対戦コード）は Firebase を通さないので、署名を比べる場所が無い。代わりに対戦コードに入っている
+  // SONGS_DATA_VERSION で版違いを見分ける（js/localBattle.js）。曲の一覧を変えたのに SONGS_DATA_VERSION を上げ忘れると、
+  // 同じコードでも端末ごとに出題曲がずれる（node で 2,000 seed 中 2,000 件）。下の対応表で上げ忘れを見つける。
+  // 【曲の一覧を変えたとき】SONGS_DATA_VERSION を上げ、この表に「新しい番号: 新しい署名」を足す。
+  const SIGNATURE_BY_SONGS_DATA_VERSION = { 2: "71b4e04d" };
+  assertEqual(
+    SIGNATURE_BY_SONGS_DATA_VERSION[SONGS_DATA_VERSION],
+    current,
+    "ローカル対戦：曲の一覧（署名）が変わったら SONGS_DATA_VERSION も上げてある（対戦コードで版違いを見分けるため）"
   );
   assertEqual(buildQuizCatalogPayload(), { v: QUIZ_CATALOG_FORMAT_VERSION, signature: current }, "Firebase へ書くのは形の版と署名だけ");
   const newest = newestTitleTrack();
