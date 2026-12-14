@@ -159,7 +159,8 @@ export function answerAppGuide(rawText, { strongOnly = false, hasNamedEntity = f
   // ほかの答え方が答えを出した質問は、上書きしない（試験中の機能だけは例外）。
   // ただし、ほかの答えが一覧の数だけの答え（YouTube 出演図鑑の本数など）で、使い方をはっきり聞く短い質問
   // （「動画をまとめて見たい」）なら、使い方で答える
-  if (strongOnly && entry.status !== "lab" && !(genericBase && (STRONG_USAGE.test(text) || softUsage || entry.anyAsk) && text.length <= 40)) return null;
+  // 【v448 appguide】一覧の数だけの答え（YouTube・公式 NEWS）のときは、「どこ（で見る）？」と場所を聞く短い質問も使い方で答える
+  if (strongOnly && entry.status !== "lab" && !(genericBase && (STRONG_USAGE.test(text) || softUsage || entry.anyAsk || /どこ/.test(text)) && text.length <= 40)) return null;
   return answerAppGuideEntry(entry);
 }
 

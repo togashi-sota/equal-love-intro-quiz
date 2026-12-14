@@ -19,11 +19,13 @@ const WEAK_INTENTS = new Set(["unknown", "appNavigation", "memberUnknownAttribut
 const SEICHI_OVERRIDABLE = /^(seichiNear|songSummary|memberTextSearch|memberSummary)$/;
 
 // 数・一覧だけを返す答え（その質問の「〜したい」には答えていない）。使い方をはっきり聞く短い質問なら、使い方の案内で置きかえてよい
-const GENERIC_BASE = /^(youtube)$/;
+// 【v448 appguide】news：公式 NEWS の新しい発表を答えた答え。「最新情報ってどこで見るの？」「アプリのお知らせどこ？」の場所の質問には答えていない
+// 【v448 appguide】feature：全体検索の候補の名前だけの答え（画面の質問AIでは全体検索を読み込むので、「イントロクイズの使い方」などがこれになり、使い方の案内が出なかった）
+const GENERIC_BASE = /^(youtube|news|feature)$/;
 // 【v447】カレンダーの機能を操作する言い方
-const CALENDAR_OPERATION = /☆|★|スマホのカレンダー|カレンダーアプリ|iPhoneのカレンダー|Googleカレンダー|追加|送れ|送る|入れ|登録|付け/;
+const CALENDAR_OPERATION = /☆|★|星|スマホのカレンダー|カレンダーアプリ|iPhoneのカレンダー|Googleカレンダー|追加|送れ|送る|入れ|登録|付け|つけ/;
 // 【v447】聖地の機能を操作する言い方（保存・記録・ルートを作る・消す・共有・バックアップ）
-const SEICHI_OPERATION = /保存|登録|記録|残し|残す|残せ|ブックマーク|印|しるし|マーク|チェック|消し|消す|消せ|作り|作れ|作る|共有|バックアップ/;
+const SEICHI_OPERATION = /保存|登録|記録|残し|残す|残せ|ブックマーク|印|しるし|マーク|チェック|消し|消す|消せ|作り|作れ|作る|共有|バックアップ|リスト/;
 
 // 【v447】使い方の答えのすぐあとの、短い続けての質問（「機種変するんだけど」→「写真や動画はどうなる？」→「聖地の行った記録は？」）：
 //   話題を決めた質問（会話の最初の使い方の質問）と続けて読んで、使い方の案内を探す。別の機能が当たったときだけ、その答えにする
