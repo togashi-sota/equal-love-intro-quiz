@@ -353,6 +353,7 @@
     import { runQaV447UiTests } from "./tests/qaV447Ui.test.js"; // 【v447 ui】入力欄・音声の文・答えの形
     import { runQaV448AgeTests } from "./tests/qaV448Age.test.js"; // 【v448 age】年齢順（順位なし）・不明な値・誕生日が近い順・関連質問
     import { runQaV448CenterTests } from "./tests/qaV448Center.test.js"; // 【v448 center】センターの歴史（初・初単独・初表題曲・単独/W・相手・曲数）・答えの切り替え・「」を二重にしない
+    import { runCenterV449Tests } from "./tests/centerV449.test.js"; // 【v449 center2】推定のセンターの［推定］・札とセンター名の漏れ（全メンバー）・個人ページのセンター曲を1か所に・本人の数え方との違い・参加ユニット曲数
     // 【2026-12-07 v441】マイク・位置情報・カメラの確認の回数を減らす（許可の状態を裏で確かめる）
     import { runPermissionMemoryTests } from "./tests/permissionMemory.test.js";
     import { runQaCompatTests } from "./tests/qaCompat.test.js";
@@ -722,6 +723,7 @@
     await runQaV447UiTests();
     await runQaV448AgeTests();
     await runQaV448CenterTests();
+    await runCenterV449Tests();
     await runPermissionMemoryTests();
     await runQaCompatTests();
     await runSwShellTests();

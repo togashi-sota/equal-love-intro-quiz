@@ -16,6 +16,7 @@ import { getCalendarSnapshot } from "./calendarData.js";
 import { normalizeTerm } from "./qaText.js";
 import { makeResultSet, songItems, memberItems, tvItems } from "./qaResultSet.js";
 import { matchLiveShows } from "./qaLiveShows.js";
+import { describeCenterSongKind } from "./centerChart.js"; // 【v449 center2】「シングルの表題曲」にアルバムのリード曲を入れない
 
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
 const nameOf = (id) => MEMBER_BY_ID.get(id)?.name ?? id;
@@ -360,7 +361,9 @@ function answerSongFilter(memberIds, period, raw) {
     ? SONGS.filter((song) => (song.center ?? []).length && !song.center.includes(names[0]) && song.category !== CATEGORY.SPECIAL)
     : SONGS.filter((song) => names.every((name) => (song.center ?? []).includes(name)));
   if (exact) list = list.filter((song) => song.center.length === names.length);
-  if (titleOnly) list = list.filter((song) => song.category === CATEGORY.TITLE_TRACK);
+  // 【v449 center2】見出しは「シングルの表題曲」なので、アルバムのリード曲（桜の咲く音がした）は入れない（本人の数え方：リード曲は別の区分。
+  //   個人ページ・歴代センター・質問AIのセンターの答えの「表題曲」と同じ数になる）
+  if (titleOnly) list = list.filter((song) => song.category === CATEGORY.TITLE_TRACK && describeCenterSongKind(song).kind !== "albumLead");
   if (digitalOnly) list = list.filter((song) => String(song.workId ?? "").startsWith("digital-"));
   if (period) list = list.filter((song) => song.releaseDate >= period.from && song.releaseDate <= period.to);
   list.sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));

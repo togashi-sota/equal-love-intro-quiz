@@ -5,7 +5,7 @@
 import { SONGS } from "./data/songs.js";
 import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
 import { CENTER_SOURCES } from "./data/centerSources.js";
-import { summarizeMemberCenters, centerRowTags, CENTER_SHAPE_LABELS, CENTER_CHECK_LABELS } from "./centerChart.js";
+import { summarizeMemberCenters, centerRowTags, centerSongTags, centerNamesLine, memberCenterCountingNote, CENTER_SHAPE_LABELS, CENTER_ESTIMATE_MARK } from "./centerChart.js";
 import { quoteTitle } from "./titleQuote.js";
 
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
@@ -56,7 +56,7 @@ function rowDisplay(row) {
     note: `${jpDate(row.song.releaseDate)}・${row.place}`,
     tags: centerRowTags(row),
     // 【v447 統合】本人の例のとおり、単独センターでも「センター：野口衣織」を出す（W・複数は全員）
-    sub: `センター：${row.song.center.join("・")}`,
+    sub: centerNamesLine(row.song),
     groups: [row.shape === "single" ? "single" : "multi", ...(row.kindKey === "title" ? ["title"] : [])],
   };
 }
@@ -79,6 +79,13 @@ function evidenceOf(rows) {
 const estimatedNote = (rows) => {
   const estimated = rows.filter((row) => row.status !== "confirmed");
   return estimated.length ? `［推定］の${estimated.length}曲（${estimated.map((row) => quoteTitle(row.song.title)).join("・")}）は、公式・報道でセンターを確かめられていない曲です。` : "";
+};
+
+// 【v449 center2】本人の数え方との違い（例：諸橋沙夏はソロ曲もセンター曲と書いている）。当てはまらない人は空
+const countingNote = (name) => memberCenterCountingNote(name)?.text ?? "";
+const countingEvidence = (name) => {
+  const note = memberCenterCountingNote(name);
+  return note ? [{ label: note.label, checkedAt: "2026-12-14", urls: [note.url] }] : [];
 };
 
 const centersLink = { label: "歴代センターを見る", target: { kind: "feature", action: { type: "click", selector: '[data-home-action="centers"]' } } };
@@ -112,18 +119,18 @@ function answerMemberList(memberId, filter) {
     ].filter((entry) => entry.key === "all" || entry.count > 0),
     filter,
     rows: summary.rows.map(rowDisplay),
-    note: [RULE[filter], estimatedNote(summary.rows)].filter(Boolean).join(" "),
+    note: [RULE[filter], estimatedNote(summary.rows), filter === "multi" ? "" : countingNote(name)].filter(Boolean).join(" "),
   };
   return {
     status: rows.length ? "answer" : "notFound",
     intent: `centerFactsList`,
     text,
-    details: [RULE[filter], estimatedNote(rows)].filter(Boolean),
+    details: [RULE[filter], estimatedNote(rows), filter === "multi" ? "" : countingNote(name)].filter(Boolean),
     display: rows.length ? display : undefined,
     resultSongs: rows.map((row) => row.song),
     listLabel: `${name}の${FILTER_LABELS[filter]}`,
     releaseOrdered: true,
-    evidence: evidenceOf(rows),
+    evidence: [...evidenceOf(rows), ...(filter === "multi" ? [] : countingEvidence(name))],
     links: [memberLink(memberId), centersLink],
   };
 }
@@ -145,9 +152,9 @@ function answerMemberFirst(memberId, filter) {
     status: "answer",
     intent: "centerFactsFirst",
     text,
-    details: [...(filter === "multi" ? [] : others), row.status !== "confirmed" ? `この曲のセンターは${CENTER_CHECK_LABELS[row.status]}です（公式・報道で確かめられていません）。` : null, "発売当時のセンターで数えています（ライブで後から変わった立ち位置は含めません）。"].filter(Boolean),
+    details: [...(filter === "multi" ? [] : others), row.status !== "confirmed" ? `この曲のセンターは［${CENTER_ESTIMATE_MARK}］です（公式・報道で確かめられていません）。` : null, "発売当時のセンターで数えています（ライブで後から変わった立ち位置は含めません）。", filter === "multi" ? null : countingNote(name) || null].filter(Boolean),
     answerSongId: row.song.id,
-    evidence: evidenceOf([row]),
+    evidence: [...evidenceOf([row]), ...(filter === "multi" ? [] : countingEvidence(name))],
     links: [memberLink(memberId), centersLink],
   };
 }
@@ -198,7 +205,7 @@ function answerPair(memberIds, filter) {
     intent: "centerFactsPair",
     text,
     details: [RULE[filter === "title" ? "title" : "multi"]],
-    display: { type: "list", title: label, lead: `${label}は、登録上${shown.length}曲です。`, rows: shown.map((row) => ({ ...rowDisplay(row), tags: [CENTER_SHAPE_LABELS[row.shape], ...(row.status !== "confirmed" ? [CENTER_CHECK_LABELS[row.status]] : [])], sub: `センター：${row.song.center.join("・")}` })) },
+    display: { type: "list", title: label, lead: `${label}は、登録上${shown.length}曲です。`, rows: shown.map((row) => ({ ...rowDisplay(row), tags: centerSongTags(row.song) })) },
     resultSongs: shown.map((row) => row.song),
     listLabel: label,
     releaseOrdered: true,
@@ -261,8 +268,9 @@ function answerAllFirsts(raw, filter) {
         name: member.name,
         memberId: member.id,
         note: `${quoteTitle(row.song.title)}・${jpDate(row.song.releaseDate)}・${row.place}`,
-        tags: [...(row.shape !== "single" ? [CENTER_SHAPE_LABELS[row.shape]] : []), ...(row.status !== "confirmed" ? [CENTER_CHECK_LABELS[row.status]] : [])],
-        sub: row.shape === "single" ? "" : `センター：${row.song.center.join("・")}`,
+        // 【v449 center2】単独センターにも［単独センター］と「センター：〇〇」（前は W・複数だけだった）
+        tags: centerSongTags(row.song),
+        sub: centerNamesLine(row.song),
       })),
       note: missing.length ? `${what}の曲がまだ無い人：${missing.join("・")}` : undefined,
     },
@@ -326,8 +334,24 @@ export function centerListDisplay(answer) {
     ].filter((entry) => entry.key === "all" || entry.count > 0),
     filter: "all",
     rows: rows.map(rowDisplay),
-    note: [RULE.all, estimatedNote(summary.rows)].filter(Boolean).join(" "),
+    note: [RULE.all, estimatedNote(summary.rows), countingNote(name)].filter(Boolean).join(" "),
   };
+}
+
+// 【v449 center2】センターで絞った曲の一覧（「野口衣織の単独センターの曲」「髙松瞳がセンター・シングルの表題曲」「Wセンターの曲」など、
+// 今までの答え方の一覧）にも、各曲に［単独センター］／［Wセンター］／［複数センター］・［推定］の札と「センター：〇〇」を付ける。
+// 本人の実機では、この経路の一覧（centerListDisplay の対象外＝人の全部の曲ではない一覧）に札とセンター名が無かった。
+// display：qaAnswerDisplay の曲の一覧の形（rows に songId）。当てはまらなければ display をそのまま返す
+const SONG_BY_ID_FOR_CENTER = new Map(SONGS.map((song) => [song.id, song]));
+export function addCenterTagsToSongList(display, answer) {
+  const label = String(answer?.resultSet?.label ?? "");
+  if (!display || display.type !== "list" || answer?.resultSet?.type !== "song" || !/センター/.test(label)) return display;
+  const rows = (display.rows ?? []).map((row) => {
+    const song = SONG_BY_ID_FOR_CENTER.get(row.songId);
+    const tags = song ? centerSongTags(song) : [];
+    return tags.length && !row.tags ? { ...row, tags, sub: centerNamesLine(song) } : row;
+  });
+  return { ...display, rows };
 }
 
 // 全員のセンターのことを聞いているか（前の人の話題を付けないため。js/qaEngine.js の話題の引き継ぎが使う）

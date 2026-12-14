@@ -27,7 +27,7 @@ import { sortSongsByTrackList, findTrackEntry } from "./data/discography.js";
 // 【2026-12-04追加】公式サイトで発表された作品（自動取得・確認待ち）の欄
 import { buildAutoReleaseSection } from "./autoReleaseSection.js";
 import { getOfficialNewsSnapshot, onOfficialNewsDataChange } from "./officialNewsData.js";
-import { formatCenterLine } from "./centerChart.js"; // 【v448 center】単独／W の書き分け
+import { formatCenterLine, createCenterEstimateBadge } from "./centerChart.js"; // 【v448 center】単独／W の書き分け・【v449 center2】［推定］
 
 // workIdから種別が判定できない場合だけ使う、最後のフォールバック表示。
 const WORK_TYPE_LABELS_FALLBACK = {
@@ -90,7 +90,7 @@ function resolveVocalInfo(titleSong) {
     // 【v448 center】センターが2人なら「Wセンター」、3人以上なら「N人センター」（「全員」は「センター」のまま）
     const names = titleSong.center.filter((name) => name !== "全員");
     const vocalLabel = names.length === 2 ? "Wセンター" : names.length >= 3 ? `${names.length}人センター` : "センター";
-    return { vocalLabel, vocalNames: titleSong.center };
+    return { vocalLabel, vocalNames: titleSong.center, vocalSong: titleSong };
   }
   if (Array.isArray(titleSong?.members) && titleSong.members.length === 1) {
     return { vocalLabel: "ソロ歌唱", vocalNames: titleSong.members };
@@ -1410,6 +1410,9 @@ function buildTrackRow(song, track = null) {
     center.className = "track-center";
     // 【v448 center】単独／W／複数を区別する（収録曲一覧・歴代センターと同じ書き方）
     center.textContent = song.centerType ? formatCenterLine(song.center, song.centerType) : `センター：${song.center.join("・")}`;
+    // 【v449 center2】推定のセンターだけ小さく［推定］
+    const estimateBadge = createCenterEstimateBadge(song);
+    if (estimateBadge) center.appendChild(estimateBadge);
     row.appendChild(center);
   }
 
@@ -1509,6 +1512,9 @@ function renderWorkDetail(work) {
   // 行自体を出さない（「未確認」に見せて情報収集漏れと誤解されないようにするため）。
   if (work.vocalLabel) {
     const vocalRow = buildFactRow(work.vocalLabel, work.vocalNames.length > 0 ? work.vocalNames.join("・") : "未確認");
+    // 【v449 center2】推定のセンターだけ小さく［推定］
+    const vocalEstimate = createCenterEstimateBadge(work.vocalSong);
+    if (vocalEstimate) vocalRow.querySelector(".fact-row-value")?.appendChild(vocalEstimate);
     // 【2026-10-31追加】センターの注記（discography.js の centerNote。21st の「全員」はアプリ内の決まり 等）
     if (work.centerNote) {
       const note = document.createElement("small");

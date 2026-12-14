@@ -584,3 +584,56 @@
   line-height: 1.5;
   color: #7a6a7c;
 }
+
+/* ---------- 【v449 center2】個人ページのセンター曲を1か所に（曲名のチップを無くし、最初の3曲＋［ほか n曲を見る］） ---------- */
+.member-center-songs {
+  border: 1px solid #ead8e6;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.7);
+}
+.member-center-songs > .member-center-more {
+  margin-top: 0;
+  border: none;
+  border-top: 1px solid #ead8e6;
+  border-radius: 0;
+  background: transparent;
+}
+.member-center-songs > .member-center-more[open] > summary {
+  border-bottom: 1px dashed #ead8e6;
+}
+.member-center-songs > .member-center-note {
+  border-top: 1px solid #f1e3ee;
+}
+.member-center-songs > .member-center-self-count {
+  border-top: none;
+  padding-top: 0;
+}
+.member-center-songs > .empty-state-note {
+  margin: 0;
+  padding: 10px 12px;
+}
+/* 曲名は押すと歴代センターのその曲へ（見た目は文字のまま、押せることが分かる下線） */
+button.member-center-title {
+  display: inline;
+  margin: 0;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #3b2346;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: #d8b6cf;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+button.member-center-title:focus-visible {
+  outline: 3px solid #1864ab;
+  outline-offset: 2px;
+}
+.member-center-self-count a {
+  color: #6a2f86;
+}

@@ -30,7 +30,7 @@ import { ACTIVITY_STATUS, ACTIVITY_END_KIND } from "./data/memberActivities.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
 import { getMemberHiatuses, participationRowsForMember, participationCell, liveCell, hiatusDurationText, songsMemberDidNotSing } from "./songParticipation.js";
 import { HISTORY_EPISODES } from "./data/groupHistory.js";
-import { summarizeMemberCenters, centerRowTags, CENTER_SHAPE_LABELS } from "./centerChart.js";
+import { summarizeMemberCenters, centerRowTags, centerNamesLine, centerEstimateMark, memberCenterCountingNote, CENTER_SHAPE_LABELS, CENTER_ESTIMATE_MARK, CENTER_ESTIMATE_HINT } from "./centerChart.js";
 import { buildMemberStageVoiceSections } from "./memberStageVoiceSection.js";
 import { buildMemberCommercialsSection, getMemberCommercials } from "./commercialsSection.js";
 import { COMMERCIALS, COMMERCIAL_KIND } from "./data/commercials.js";
@@ -242,7 +242,8 @@ function buildGraduatedCard(songs, members, profiles, member) {
   if (centerSongs.length > 0) {
     const center = document.createElement("p");
     center.className = "graduated-card-center";
-    center.textContent = `センター曲：${centerSongs.map((song) => song.title).join("・")}`;
+    // 【v449 center2】推定のセンターの曲には［推定］
+    center.textContent = `センター曲：${centerSongs.map((song) => `${song.title}${centerEstimateMark(song) ? `［${CENTER_ESTIMATE_MARK}］` : ""}`).join("・")}`;
     info.appendChild(center);
   }
 
@@ -543,52 +544,99 @@ function describeCenterFact(row) {
   return `${row.song.title}（${String(row.song.releaseDate ?? "").slice(0, 4)}年${row.shape === "single" ? "" : `・${CENTER_SHAPE_LABELS[row.shape]}`}）`;
 }
 
-// 【v448 center】センター曲の詳しく（たたんでおく）：発売順に、発売日・「1st・カップリング」・札・一緒にセンターの人
-function buildCenterHistoryDetails(summary) {
-  const details = document.createElement("details");
-  details.className = "member-activity-history member-center-history";
-  const head = document.createElement("summary");
-  head.textContent = `センター曲の詳しく（発売順・${summary.total}曲）`;
-  details.appendChild(head);
-  const list = document.createElement("ol");
-  list.className = "member-center-list";
-  summary.rows.forEach((row) => {
-    const item = document.createElement("li");
-    item.className = "member-center-item";
-    const title = document.createElement("span");
-    title.className = "member-center-title";
-    title.textContent = row.song.title;
-    item.appendChild(title);
-    const tags = centerRowTags(row);
-    if (tags.length) {
-      const tagBox = document.createElement("span");
-      tagBox.className = "member-center-tags";
-      tags.forEach((tag) => {
-        const chip = document.createElement("span");
-        chip.className = "member-center-tag";
-        chip.textContent = tag;
-        tagBox.appendChild(chip);
-      });
-      item.appendChild(tagBox);
-    }
-    const meta = document.createElement("span");
-    meta.className = "member-center-meta";
-    meta.textContent = `${formatJapaneseDateForCard(row.song.releaseDate)}・${row.place}`;
-    item.appendChild(meta);
-    if (row.shape !== "single") {
-      const with_ = document.createElement("span");
-      with_.className = "member-center-with";
-      with_.textContent = `センター：${row.song.center.join("・")}`;
-      item.appendChild(with_);
-    }
-    list.appendChild(item);
-  });
-  details.appendChild(list);
+// 【v449 center2】センター曲の1曲ぶん：曲名（押すと歴代センターのその曲へ）・札（［単独センター］［Wセンター］［初センター］…［推定］）・
+// 発売日と「1st・カップリング」・「センター：〇〇」（単独でも名前を出す。W・複数は全員）
+function buildCenterSongItem(row) {
+  const item = document.createElement("li");
+  item.className = "member-center-item";
+  item.dataset.songId = row.song.id;
+  const title = document.createElement("button");
+  title.type = "button";
+  title.className = "member-center-title";
+  title.textContent = row.song.title;
+  title.setAttribute("aria-label", `${row.song.title}を歴代センターで見る`);
+  // 画面の移動は main.js の app-navigate に任せる（収録曲一覧の「歴代センター一覧へ」と同じ。「戻る」でこのページへ）
+  title.addEventListener("click", () => window.dispatchEvent(new CustomEvent("app-navigate", { detail: { screen: "centers", songId: row.song.id } })));
+  item.appendChild(title);
+  const tags = centerRowTags(row);
+  if (tags.length) {
+    const tagBox = document.createElement("span");
+    tagBox.className = "member-center-tags";
+    tags.forEach((tag) => {
+      const chip = document.createElement("span");
+      chip.className = tag === CENTER_ESTIMATE_MARK ? "member-center-tag is-estimate" : "member-center-tag";
+      chip.textContent = tag;
+      if (tag === CENTER_ESTIMATE_MARK) chip.title = CENTER_ESTIMATE_HINT;
+      tagBox.appendChild(chip);
+    });
+    item.appendChild(tagBox);
+  }
+  const meta = document.createElement("span");
+  meta.className = "member-center-meta";
+  meta.textContent = `${formatJapaneseDateForCard(row.song.releaseDate)}・${row.place}`;
+  item.appendChild(meta);
+  const with_ = document.createElement("span");
+  with_.className = "member-center-with";
+  with_.textContent = centerNamesLine(row.song);
+  item.appendChild(with_);
+  return item;
+}
+
+// 【v449 center2】個人ページのセンター曲は1か所だけ（前は曲名のチップと［センター曲の詳しく］に同じ曲が2回並んでいた。v448 audit #8）。
+// 発売順に最初の MEMBER_CENTER_VISIBLE 曲は開いたまま見せ、残りは［ほか n曲を見る］で開く。
+// 注：数え方（発売当時・ソロ曲と「全員」は数えない）・［推定］の意味・本人の数え方との違い（当てはまる人だけ、出典つき）
+export const MEMBER_CENTER_VISIBLE = 3;
+export function buildMemberCenterSongs(summary, { visibleCount = MEMBER_CENTER_VISIBLE } = {}) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "member-center-songs";
+  if (!summary.total) {
+    const notice = document.createElement("p");
+    notice.className = "empty-state-note";
+    notice.textContent = "センターを務めた曲はまだ確認できていません";
+    wrapper.appendChild(notice);
+    return wrapper;
+  }
+  const makeList = (rows, start) => {
+    const list = document.createElement("ol");
+    list.className = "member-center-list";
+    if (start > 1) list.start = start;
+    rows.forEach((row) => list.appendChild(buildCenterSongItem(row)));
+    return list;
+  };
+  // 残りが1曲だけなら、たたまずに全部見せる（1曲のために押させない）
+  const shown = summary.rows.length <= visibleCount + 1 ? summary.rows : summary.rows.slice(0, visibleCount);
+  const rest = summary.rows.slice(shown.length);
+  wrapper.appendChild(makeList(shown, 1));
+  if (rest.length) {
+    const details = document.createElement("details");
+    details.className = "member-activity-history member-center-history member-center-more";
+    const head = document.createElement("summary");
+    head.textContent = `ほか${rest.length}曲を見る（発売順・全${summary.total}曲）`;
+    details.appendChild(head);
+    details.appendChild(makeList(rest, shown.length + 1));
+    wrapper.appendChild(details);
+  }
   const note = document.createElement("p");
   note.className = "member-center-note";
-  note.textContent = "発売当時のセンターです（ライブで後から変わった立ち位置は含めません）。ソロ曲・「全員」の曲はセンター曲に数えていません。［推定］は公式・報道でセンターを確かめられていない曲です。";
-  details.appendChild(note);
-  return details;
+  const hasEstimate = summary.rows.some((row) => row.status && row.status !== "confirmed");
+  note.textContent = `発売当時のセンターです（ライブで後から変わった立ち位置は含めません）。ソロ曲・「全員」の曲はセンター曲に数えていません。${hasEstimate ? `［推定］は${CENTER_ESTIMATE_HINT}。` : ""}`;
+  wrapper.appendChild(note);
+  // 本人の数え方との違い（例：諸橋沙夏はソロ曲もセンター曲と書いている）。出典を押して確かめられるように
+  const counting = memberCenterCountingNote(summary.name);
+  if (counting) {
+    const self = document.createElement("p");
+    self.className = "member-center-note member-center-self-count";
+    self.appendChild(document.createTextNode(`${counting.text}（出典：`));
+    const link = document.createElement("a");
+    link.href = counting.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = counting.label;
+    self.appendChild(link);
+    self.appendChild(document.createTextNode("）"));
+    wrapper.appendChild(self);
+  }
+  return wrapper;
 }
 
 function buildSongChipRow(songs, emptyMessage) {
@@ -1220,8 +1268,9 @@ function renderMemberDetail(songs, members, profiles, activities, member) {
     activityFacts.appendChild(buildFactRow("役割", member.roles.join("・")));
   }
   activityFacts.appendChild(buildFactRow("センター曲数", centerSummary.total ? `${centerSummary.total}曲（単独${centerSummary.singleCount}・W/複数${centerSummary.multiCount}）` : "0曲"));
-  // 【v448 audit】数えているのはユニットの数ではなく曲の数（下の一覧も曲名）なので、見出しを「ユニット曲数」に
-  activityFacts.appendChild(buildFactRow("ユニット曲数", `${unitSongs.length}曲`));
+  // 【v448 audit】数えているのはユニットの数ではなく曲の数（下の一覧も曲名）
+  // 【v449 center2】本人の指示どおり「参加ユニット曲数」に（下の見出し「参加ユニット曲」とそろえる）
+  activityFacts.appendChild(buildFactRow("参加ユニット曲数", `${unitSongs.length}曲`));
   activityFacts.appendChild(buildFactRow("初センター曲", describeCenterFact(centerSummary.firstCenter)));
   // 初単独・初表題曲が初センターと同じ曲なら、同じ曲名を3行並べない
   if (centerSummary.firstSingleCenter && centerSummary.firstSingleCenter !== centerSummary.firstCenter) {
@@ -1232,15 +1281,12 @@ function renderMemberDetail(songs, members, profiles, activities, member) {
   }
   elements.memberDetailContent.appendChild(activityFacts);
 
-  // 8. センター曲一覧（曲名の並び。発売順・種類・一緒にセンターの人は［詳しく］を開いたときだけ）
+  // 8. センター曲（【v449 center2】1か所にまとめた：最初の数曲は見えていて、残りは［ほか n曲を見る］）
   elements.memberDetailContent.appendChild(buildSectionHeading("センター曲", "songs"));
-  elements.memberDetailContent.appendChild(
-    buildSongChipRow(centerSummary.rows.map((row) => row.song), "センターを務めた曲はまだ確認できていません")
-  );
-  if (centerSummary.total) elements.memberDetailContent.appendChild(buildCenterHistoryDetails(centerSummary));
+  elements.memberDetailContent.appendChild(buildMemberCenterSongs(centerSummary));
 
-  // 9. 参加ユニット一覧
-  elements.memberDetailContent.appendChild(buildSectionHeading("参加ユニット"));
+  // 9. 参加ユニット曲の一覧（【v449 center2】並んでいるのは曲名なので「参加ユニット曲」）
+  elements.memberDetailContent.appendChild(buildSectionHeading("参加ユニット曲"));
   elements.memberDetailContent.appendChild(
     buildSongChipRow(unitSongs, "参加しているユニット曲はまだ確認できていません")
   );

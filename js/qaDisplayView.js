@@ -332,7 +332,8 @@ function renderList(display, options) {
       // 【v448 center】曲名の横の小さな札（［Wセンター］［初センター］）
       if (row.tags.length) {
         const tags = el("span", "qa-display-tags");
-        row.tags.forEach((tag) => tags.appendChild(el("span", "qa-display-tag", tag)));
+        // 【v449 center2】［推定］は確認済みの札と見分けられるよう、控えめの別の見た目（css/qa.css の .is-estimate）
+        row.tags.forEach((tag) => tags.appendChild(el("span", tag === "推定" ? "qa-display-tag is-estimate" : "qa-display-tag", tag)));
         body.appendChild(tags);
       }
       const values = extraValuesText(row, labeled);

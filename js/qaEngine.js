@@ -55,6 +55,7 @@ import { answerBeginnerQuestion } from "./qaBeginner.js";
 import { answerRoleQuestion } from "./qaRoles.js";
 import { answerHistoryQuestion, rewriteHistoryFollowUp, rewriteHistoryShowPhrase } from "./qaHistory.js";
 import { answerCenterFacts, rewriteCenterFollowUp, asksAllMembersCenter } from "./qaCenterFacts.js";
+import { centerEstimateMark, CENTER_ESTIMATE_HINT } from "./centerChart.js"; // 【v449 center2】推定のセンターの［推定］
 import { quoteTitle } from "./titleQuote.js";
 import { answerMemberActivityQuestion } from "./qaActivities.js";
 import { answerTvSongStats } from "./qaTvSongs.js";
@@ -652,12 +653,14 @@ function answerCenterOfSong(song, work = workOfSong(song)) {
   // 【R15】センターが1人なら、その人を「答えに出た人」として会話に覚える（「その子の地元は？」）
   const singleCenterId = song.center.length === 1 ? MEMBERS.find((member) => member.name === song.center[0])?.id ?? null : null;
   const centerIds = song.center.map((name) => MEMBERS.find((member) => member.name === name)?.id).filter(Boolean);
+  // 【v449 center2】公式・報道で確かめられていないセンターは、答えの文にも［推定］（確認済みと混同しない）
+  const estimate = centerEstimateMark(song) ? `［${centerEstimateMark(song)}］` : "";
   return result(QA_STATUS.ANSWER, "centerOfSong", {
     answerMemberId: singleCenterId,
     answerMemberIds: centerIds,
     answerSongId: song.id,
-    text: everyone ? `「${song.title}」は、アプリの記録では特定のセンターを決めず「全員」としています。` : `「${song.title}」のセンターは${center}です${kind}。`,
-    details: [work ? `${cdBonusWorkLabel(work)}「${work.title}」（${formatQaDate(work.releaseDate)}発売）` : `「${song.single}」`],
+    text: everyone ? `「${song.title}」は、アプリの記録では特定のセンターを決めず「全員」としています。` : `「${song.title}」のセンターは${center}です${kind}${estimate}。`,
+    details: [work ? `${cdBonusWorkLabel(work)}「${work.title}」（${formatQaDate(work.releaseDate)}発売）` : `「${song.single}」`, estimate ? `［推定］${CENTER_ESTIMATE_HINT}。` : null].filter(Boolean),
     evidence: [songEvidence()],
     links: [work ? workLink(work.workId) : songLink(song.id), { label: "歴代センターを見る", target: { kind: "feature", action: { type: "click", selector: '[data-home-action="centers"]' } } }],
   });

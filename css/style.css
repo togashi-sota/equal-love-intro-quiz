@@ -23039,3 +23039,55 @@ button.search-mode-tab:active {
   color: #6c5a6e;
   overflow-wrap: anywhere;
 }
+
+/* ---------- 【v449 center2】推定のセンターの小さな［推定］（全部の画面で共通。js/centerChart.js の createCenterEstimateBadge） ----------
+   確認済みの札（ピンク・紫の塗り）と見分けられるよう、灰色の細い枠だけにする */
+.center-estimate-mark,
+.qa-display-tag.is-estimate,
+.member-center-tag.is-estimate {
+  display: inline-block;
+  margin-left: 3px;
+  padding: 0 4px;
+  border: 1px solid #c9c2c7;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #6b6168;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+.qa-display-tag.is-estimate,
+.member-center-tag.is-estimate {
+  margin-left: 0;
+}
+/* 1枚表：マスの大きさを変えないよう、右上の角に小さく重ねる */
+.cs-center.is-estimated {
+  position: relative;
+}
+.cs-estimate-mark {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  padding: 0 2px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #5d555a;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.3;
+  pointer-events: none;
+}
+.cs-legend-sample.is-estimate {
+  display: inline-block;
+  margin-right: 3px;
+  padding: 0 3px;
+  border: 1px solid #c9c2c7;
+  border-radius: 3px;
+  background: #ffffff;
+  color: #5d555a;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.4;
+}

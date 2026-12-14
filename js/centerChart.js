@@ -6,7 +6,7 @@
 //  2. メンバーカラーを背景にしたとき、文字を黒と白のどちらにすると読みやすいかを計算する（pickReadableTextColor）
 //  3. 曲を発売順に並べ、作品の種類（シングル・アルバム・配信）と曲の役割（表題曲・カップリング等）を付ける（buildCenterRows）
 import { CATEGORY } from "./data/songs.js";
-import { CENTER_SOURCES } from "./data/centerSources.js";
+import { CENTER_SOURCES, CENTER_SELF_COUNT_NOTES } from "./data/centerSources.js";
 
 // 根拠の種類の表示名。並び順は「強い順」（凡例の表示順にも使う）。
 export const CENTER_EVIDENCE_LABELS = {
@@ -366,6 +366,55 @@ export function centerRowTags(row) {
   if (row.isFirst) tags.push("初センター");
   if (row.isFirstSingle) tags.push("初単独センター");
   if (row.isFirstTitle) tags.push("初表題曲センター");
-  if (row.status && row.status !== "confirmed") tags.push(CENTER_CHECK_LABELS[row.status]);
+  // 【v449 center2】確かめられていないセンターは、どの画面でも同じ［推定］（centerEstimateMark）
+  if (row.status && row.status !== "confirmed") tags.push(CENTER_ESTIMATE_MARK);
   return tags;
+}
+
+// ---- 【v449 center2】推定のセンターの［推定］（全部の画面で共通。画面ごとに手で書かない） ----
+// 本人の指示（2026-12-14 夜）：収録曲一覧・歴代センター・個人ページ・質問AI・CD 図鑑で、推定のセンターには小さく［推定］。
+// 2026-10-28 の「ふだんの画面に根拠の種類（公式・報道・ファン資料のみ…）を出さない」は続ける（出すのは［推定］だけ）。
+// 対象：センターの名前が入っている曲（単独・W・複数）で、centerCheckStatus が confirmed でないもの。
+// 「全員」はアプリ内のルール（本人の判断）で決めた表示なので［推定］を付けない（appRule の説明は歴代センターの凡例のまま）。
+export const CENTER_ESTIMATE_MARK = "推定";
+export const CENTER_ESTIMATE_HINT = "公式・報道でセンターを確かめられていない曲です（ファンのまとめなどによる推定）";
+export function centerEstimateMark(song, sources = CENTER_SOURCES) {
+  if (!song || !centerShape(song)) return null;
+  const status = centerCheckStatus(song, sources);
+  return status && status !== "confirmed" ? CENTER_ESTIMATE_MARK : null;
+}
+// 曲の札（人を決めない一覧用）：［単独センター］／［Wセンター］／［複数センター］＋［推定］
+export function centerSongTags(song, sources = CENTER_SOURCES) {
+  const shape = centerShape(song);
+  if (!shape) return [];
+  return [CENTER_SHAPE_LABELS[shape], ...(centerEstimateMark(song, sources) ? [CENTER_ESTIMATE_MARK] : [])];
+}
+// 「センター：野口衣織・諸橋沙夏」（単独でも名前を出す。W・複数は全員）
+export function centerNamesLine(song) {
+  const names = Array.isArray(song?.center) ? song.center.filter((name) => name !== "全員") : [];
+  return names.length ? `センター：${names.join("・")}` : "";
+}
+// 小さな［推定］の札（DOM）。推定でない曲は null。doc は試験のために差し替えられる
+export function createCenterEstimateBadge(song, { doc = globalThis.document, sources = CENTER_SOURCES, className = "" } = {}) {
+  if (!doc || !centerEstimateMark(song, sources)) return null;
+  const badge = doc.createElement("span");
+  badge.className = `center-estimate-mark${className ? ` ${className}` : ""}`;
+  badge.textContent = `［${CENTER_ESTIMATE_MARK}］`;
+  badge.title = CENTER_ESTIMATE_HINT;
+  badge.setAttribute("aria-label", `推定：${CENTER_ESTIMATE_HINT}`);
+  return badge;
+}
+
+// ---- 【v449 center2】本人の数え方とアプリの数え方の違い（ソロ曲） ----
+// アプリはソロ曲を「単独センター」に数えない（ソロ曲は別の区分）。本人がソロ曲もセンター曲と書いている人だけ、短い補足を出す。
+// 出典は js/data/centerSources.js の CENTER_SELF_COUNT_NOTES
+export function memberCenterCountingNote(name, notes = CENTER_SELF_COUNT_NOTES) {
+  const entry = notes?.[name];
+  if (!entry) return null;
+  const titles = entry.songTitles.map((title) => `「${title}」`).join("・");
+  return {
+    text: `${name}本人は${entry.when}、ソロ曲${titles}もセンター曲と書いています。アプリではソロ曲をセンター曲とは別に数えています。`,
+    url: entry.url,
+    label: entry.label,
+  };
 }
