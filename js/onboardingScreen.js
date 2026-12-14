@@ -19,44 +19,15 @@ import { SFX_EVENTS, playSfx } from "./soundManager.js";
 
 const ONBOARDING_COMPLETE_KEY = "equalLoveIntroQuiz.onboardingCompleted";
 const APP_DATA_KEY_PREFIX = "equalLoveIntroQuiz.";
-// 登録画面を一度出したが、まだ登録していない印（2026-12-15）。登録画面を開いている間にも、
-// アプリは最初のプレイヤーの枠（players）やカレンダーの控え（calendarHomeDigest）を自動で書くため、
-// 登録の途中でアプリを閉じると、次に開いたとき「既存ユーザー」と判定されてしまう。
-// この印があれば、登録が終わるまで毎回この画面を出す。
-const ONBOARDING_PENDING_KEY = "equalLoveIntroQuiz.onboardingPending";
 
-// アプリが「読み込んだだけ」で自動で書く、端末の診断の記録・控えのキー。利用者のデータではないため、
-// 既存ユーザーかどうかの判定には数えない（2026-12-15）。
-// 【経緯】v428（12/03）から、音楽の診断の記録（continuousPlay.js の起動時の記録）が
-// needsOnboarding() より先に musicPlaybackHistory.v1 を書くようになり、新しい端末でも
-// 「既存ユーザー」と判定されて、この登録画面が出なくなっていた。
-// audioDiagnosticLog.v1 は sessionStorage だが、同じ名前のキーなので念のため同じ扱いにする。
-// musicPlaybackActiveMarker.v1 は再生中だけ書く印で、登録前には書かれないが、同じく診断用なので外す。
-// calendarHomeDigest.v1 はカレンダーの取得のあとに自動で書く控え（ホームの表示用）。
-const AUTO_WRITTEN_KEYS = new Set([
-  "equalLoveIntroQuiz.musicPlaybackHistory.v1",
-  "equalLoveIntroQuiz.audioDiagnosticLog.v1",
-  "equalLoveIntroQuiz.musicPlaybackActiveMarker.v1",
-  "equalLoveIntroQuiz.calendarHomeDigest.v1",
-  ONBOARDING_PENDING_KEY,
-]);
-
-// オンボーディング完了フラグと自動で書かれるキー以外に、equalLoveIntroQuiz.で始まる保存データが
+// オンボーディング完了フラグ以外に、equalLoveIntroQuiz.で始まる保存データが
 // 何か1つでもあれば「既存ユーザー」と判断する。特定の機能を使ったかどうかに依存しない
 // （新しい機能が増えるたびにここへ追記する必要がないよう、あえてprefix一致だけで判定する）。
-// keys：localStorage のキーの一覧。localStorage に触らずにテストできるよう、純粋な関数に分けている。
-export function hasExistingAppDataKeys(keys) {
-  return keys.some(
-    (key) =>
-      key.startsWith(APP_DATA_KEY_PREFIX) &&
-      key !== ONBOARDING_COMPLETE_KEY &&
-      !AUTO_WRITTEN_KEYS.has(key)
-  );
-}
-
 function hasAnyExistingAppData() {
   try {
-    return hasExistingAppDataKeys(Object.keys(localStorage));
+    return Object.keys(localStorage).some(
+      (key) => key.startsWith(APP_DATA_KEY_PREFIX) && key !== ONBOARDING_COMPLETE_KEY
+    );
   } catch {
     // localStorageが読めない異常系（プライベートブラウズ等の一部環境）では、
     // オンボーディングで詰まらせるより先に進めさせる方が安全なため、既存扱いにする。
@@ -66,11 +37,9 @@ function hasAnyExistingAppData() {
 
 // この画面を表示すべきかどうかを判定する。既存ユーザーだった場合は、判定と同時に
 // 完了フラグを立てる（グランドファザリング。以後は毎回この関数を呼ぶだけで済む）。
-// 新規ユーザーと判定したときは「登録待ち」の印を立て、登録が終わるまで毎回 true を返す。
 export function needsOnboarding() {
   try {
     if (localStorage.getItem(ONBOARDING_COMPLETE_KEY) === "true") return false;
-    if (localStorage.getItem(ONBOARDING_PENDING_KEY) === "true") return true;
   } catch {
     return false;
   }
@@ -78,18 +47,12 @@ export function needsOnboarding() {
     markOnboardingCompleted();
     return false;
   }
-  try {
-    localStorage.setItem(ONBOARDING_PENDING_KEY, "true");
-  } catch {
-    // 印を保存できなくても、今回は登録画面を出す（次回の判定が今までの形に戻るだけ）。
-  }
   return true;
 }
 
 export function markOnboardingCompleted() {
   try {
     localStorage.setItem(ONBOARDING_COMPLETE_KEY, "true");
-    localStorage.removeItem(ONBOARDING_PENDING_KEY);
   } catch {
     // 保存できなくても、オンボーディング自体は完了させて先に進める（保存を諦めるだけ）。
   }
