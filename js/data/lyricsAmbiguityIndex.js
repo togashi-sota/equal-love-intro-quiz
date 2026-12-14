@@ -1,9 +1,10 @@
-// 自動生成ファイル（手で編集しない）。生成元：tools/feature-research/2026-10-28/lyrics-uniqueness/analyze.mjs --write-index
+// 自動生成ファイル（手で編集しない）。生成元：tools/lyrics-uniqueness/build-ambiguity-index.mjs
 // 歌詞クイズの「別の曲にも出てくる行」の事前計算一覧（js/lyricsQuestionUniqueness.jsが使う）。
 // 【重要・著作権】歌詞本文は含まない。曲ID・内容ハッシュ（FNV-1a 32bit、js/lyricsSegmentEngine.jsの
 // computeLyricsContentHash）・行数・除外する行番号だけ。端末の歌詞と内容ハッシュが一致する曲だけに使われる。
-// 【再生成したら】js/lyricsQuestionUniqueness.jsのLYRICS_UNIQUENESS_RULES_VERSIONを1つ上げる（中身が変わった場合）。
-// 生成日: 2026-10-29 / 対象: 83曲
+// 載せる行：別の曲と完全一致・部分一致・ほぼ同じ（端の1〜2文字違い）になる行。
+// 【再生成したら】一覧のハッシュが変わるため、古い一覧の端末とは対戦を始めない（js/lyricsQuizBattleCompatibility.js）。
+// 生成日: 2026-12-15 / 対象: 83曲
 export const LYRICS_AMBIGUITY_INDEX = Object.freeze({
   rulesVersion: 1,
   songs: {
@@ -17,7 +18,7 @@ export const LYRICS_AMBIGUITY_INDEX = Object.freeze({
     "bpm170-no-kimi-e": {"contentHash":"2367483a","lineCount":51,"ambiguousLines":[22,23,27]},
     "bukatsuchu-ni-megaau-natte-omotteta-nda": {"contentHash":"356169f8","lineCount":55,"ambiguousLines":[]},
     "cameo": {"contentHash":"9e1f394","lineCount":96,"ambiguousLines":[2,12,38,66,74,89,93]},
-    "chotokkyu-tousouchu": {"contentHash":"1f8ed364","lineCount":59,"ambiguousLines":[9,12,46]},
+    "chotokkyu-tousouchu": {"contentHash":"1f8ed364","lineCount":59,"ambiguousLines":[2,9,12,20,25,38,46,54]},
     "cinema": {"contentHash":"53059f7d","lineCount":43,"ambiguousLines":[]},
     "dakaratote": {"contentHash":"c08c9d49","lineCount":54,"ambiguousLines":[4]},
     "darenimo-barezuni": {"contentHash":"22c5cdab","lineCount":65,"ambiguousLines":[22,23,42,64,65]},
@@ -27,8 +28,8 @@ export const LYRICS_AMBIGUITY_INDEX = Object.freeze({
     "gekiyaku-chudoku": {"contentHash":"3232cb26","lineCount":61,"ambiguousLines":[44,48]},
     "genneki-idol-chu": {"contentHash":"ad84a8b7","lineCount":58,"ambiguousLines":[12,18,29,37,54]},
     "haikei-anata-sama": {"contentHash":"bd95806e","lineCount":45,"ambiguousLines":[]},
-    "heroines": {"contentHash":"3771d322","lineCount":71,"ambiguousLines":[35,59,68]},
-    "ima-kono-fune-ni-nore": {"contentHash":"547deaa2","lineCount":46,"ambiguousLines":[]},
+    "heroines": {"contentHash":"3771d322","lineCount":71,"ambiguousLines":[31,35,59,64,68]},
+    "ima-kono-fune-ni-nore": {"contentHash":"547deaa2","lineCount":46,"ambiguousLines":[33]},
     "iranai-twintail": {"contentHash":"f230155e","lineCount":59,"ambiguousLines":[]},
     "junkies": {"contentHash":"2009ce86","lineCount":90,"ambiguousLines":[15,20,24,30,39,42,44,57,62,63,69,70,75,79]},
     "kiara-tasuke-ni-kita-zo": {"contentHash":"178d7127","lineCount":48,"ambiguousLines":[2,9,13,37]},
@@ -40,7 +41,7 @@ export const LYRICS_AMBIGUITY_INDEX = Object.freeze({
     "koi-hajimemashita": {"contentHash":"a8eff8c7","lineCount":67,"ambiguousLines":[3,6,22,29,33,41,42,49,58,67]},
     "koibito-ijou-suki-miman": {"contentHash":"ddbbb826","lineCount":65,"ambiguousLines":[19,20]},
     "komorebi-mezzoforte": {"contentHash":"47cc6b1c","lineCount":52,"ambiguousLines":[]},
-    "kono-sora-ga-trigger": {"contentHash":"98c870a9","lineCount":55,"ambiguousLines":[9,20,28,39,45,52]},
+    "kono-sora-ga-trigger": {"contentHash":"98c870a9","lineCount":55,"ambiguousLines":[9,20,28,39,45,50,52]},
     "kyousou-catastrophe": {"contentHash":"a0694f36","lineCount":64,"ambiguousLines":[14,34]},
     "last-note-shika-shiranai": {"contentHash":"659a9a15","lineCount":54,"ambiguousLines":[1]},
     "love": {"contentHash":"2ff2de4c","lineCount":45,"ambiguousLines":[]},
@@ -52,24 +53,24 @@ export const LYRICS_AMBIGUITY_INDEX = Object.freeze({
     "my-voice-is-for-you": {"contentHash":"ebf8929c","lineCount":38,"ambiguousLines":[]},
     "naisho-banashi": {"contentHash":"6316c9fe","lineCount":82,"ambiguousLines":[1,25,63,77]},
     "nakanaori-shu-cream": {"contentHash":"e8206676","lineCount":74,"ambiguousLines":[11,36]},
-    "natsumatope": {"contentHash":"c1b8dc40","lineCount":82,"ambiguousLines":[51,77]},
+    "natsumatope": {"contentHash":"c1b8dc40","lineCount":82,"ambiguousLines":[4,51,77]},
     "natsumatsuri-koishitau": {"contentHash":"3365f2ac","lineCount":65,"ambiguousLines":[12,22,63,64]},
     "natsunagori-summer-tune": {"contentHash":"8d47b8bb","lineCount":55,"ambiguousLines":[]},
     "niji-no-moto": {"contentHash":"39f58778","lineCount":51,"ambiguousLines":[]},
     "norotte-norotte": {"contentHash":"3b898f99","lineCount":52,"ambiguousLines":[]},
-    "oh-darling": {"contentHash":"a474662e","lineCount":78,"ambiguousLines":[8,35,38,39]},
+    "oh-darling": {"contentHash":"a474662e","lineCount":78,"ambiguousLines":[8,25,30,35,38,39,70]},
     "ohimesama-ni-shiteyo": {"contentHash":"406f11a2","lineCount":77,"ambiguousLines":[14,77]},
     "ohimesama-no-tsukurikata": {"contentHash":"77d12a15","lineCount":47,"ambiguousLines":[]},
     "okaeri-hanadayori": {"contentHash":"6bf80da","lineCount":44,"ambiguousLines":[8,13,41]},
     "oneesan-ja-dame-desuka": {"contentHash":"6e47466c","lineCount":53,"ambiguousLines":[]},
     "oshi-no-iru-sekai": {"contentHash":"b943160b","lineCount":44,"ambiguousLines":[18,33,38]},
     "poison-girl": {"contentHash":"e3fa38a2","lineCount":88,"ambiguousLines":[23,30,75,82,87]},
-    "queens": {"contentHash":"8a19b633","lineCount":66,"ambiguousLines":[36,39,42,43,45,60,62,64]},
+    "queens": {"contentHash":"8a19b633","lineCount":66,"ambiguousLines":[36,37,39,40,42,43,45,60,62,64]},
     "ryuseigun": {"contentHash":"a1934e44","lineCount":63,"ambiguousLines":[2,24,34,62]},
     "sagase-diamond-lily": {"contentHash":"4911059","lineCount":65,"ambiguousLines":[8,24,38,46,52,64,65]},
-    "sakura-no-saku-oto-ga-shita": {"contentHash":"f95a2bd8","lineCount":51,"ambiguousLines":[19]},
+    "sakura-no-saku-oto-ga-shita": {"contentHash":"f95a2bd8","lineCount":51,"ambiguousLines":[7,19,43]},
     "seishun-subliminal": {"contentHash":"246f2183","lineCount":70,"ambiguousLines":[9,50,59,60]},
-    "senobi-in-love": {"contentHash":"808686e2","lineCount":60,"ambiguousLines":[1,3,18,19,39,43,46,57,58]},
+    "senobi-in-love": {"contentHash":"808686e2","lineCount":60,"ambiguousLines":[1,3,18,19,25,39,43,46,57,58]},
     "shiran-kedo": {"contentHash":"190cdb65","lineCount":43,"ambiguousLines":[]},
     "shukipi": {"contentHash":"f4869724","lineCount":93,"ambiguousLines":[10,30,31,40,46,59,75,90]},
     "shukusai": {"contentHash":"92e8719","lineCount":73,"ambiguousLines":[]},
@@ -77,16 +78,16 @@ export const LYRICS_AMBIGUITY_INDEX = Object.freeze({
     "sukitte-ienakatta": {"contentHash":"712dbfd2","lineCount":56,"ambiguousLines":[14,20,24,29,30,36,43,48,54,56]},
     "sweetest-girl": {"contentHash":"748cbfa8","lineCount":77,"ambiguousLines":[5,37,49,64]},
     "takaramono-wa-green": {"contentHash":"3266412d","lineCount":40,"ambiguousLines":[10,33]},
-    "teokure-caution": {"contentHash":"59f90c74","lineCount":43,"ambiguousLines":[8,10,14]},
-    "the-5th": {"contentHash":"61a2c8c7","lineCount":70,"ambiguousLines":[60,68]},
+    "teokure-caution": {"contentHash":"59f90c74","lineCount":43,"ambiguousLines":[8,10,14,18]},
+    "the-5th": {"contentHash":"61a2c8c7","lineCount":70,"ambiguousLines":[47,60,68]},
     "todoite-love-you": {"contentHash":"d5ad2136","lineCount":46,"ambiguousLines":[4,15,19,25,38,42,46]},
     "tokubechu-shite": {"contentHash":"db166cd9","lineCount":59,"ambiguousLines":[34]},
     "umi-to-lemon-tea": {"contentHash":"78a088a5","lineCount":53,"ambiguousLines":[35]},
     "want-you-want-you": {"contentHash":"fc264015","lineCount":77,"ambiguousLines":[13,77]},
     "watashi-mahoutsukai": {"contentHash":"f531ad01","lineCount":49,"ambiguousLines":[]},
-    "weekend-citron": {"contentHash":"732a5eec","lineCount":103,"ambiguousLines":[2,19,34,49,56,73,74,87,95,101]},
+    "weekend-citron": {"contentHash":"732a5eec","lineCount":103,"ambiguousLines":[2,19,34,49,56,62,73,74,84,87,95,101]},
     "youkoso-ikorabu-numa": {"contentHash":"63cdbf54","lineCount":73,"ambiguousLines":[51]},
-    "yume-no-tsuzuki": {"contentHash":"5023b756","lineCount":56,"ambiguousLines":[46]},
+    "yume-no-tsuzuki": {"contentHash":"5023b756","lineCount":56,"ambiguousLines":[29,46]},
     "zettai-idol-yamenaide": {"contentHash":"18ab70c7","lineCount":46,"ambiguousLines":[]},
     "zurui-yo-zurui-ne": {"contentHash":"9dc83e15","lineCount":66,"ambiguousLines":[19,42,43]},
     "zuttomo-anken": {"contentHash":"24e0c732","lineCount":67,"ambiguousLines":[7,55]},

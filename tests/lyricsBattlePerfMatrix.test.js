@@ -22,6 +22,7 @@ import {
   computeLyricsUniquenessExclusionsAsync,
   AMBIGUITY_REASON,
   MIN_UNIQUE_FRAGMENT_LENGTH,
+  buildNearMatchCores,
 } from "../js/lyricsQuestionUniqueness.js";
 import {
   buildLyricsBattleCapability,
@@ -76,6 +77,30 @@ function serializeExclusionMap(map) {
 const NO_LISTS = { ambiguityIndex: { songs: {} }, manualExclusions: {} };
 
 // 以前（2026-10-28の高速化より前）の判定方式を、そのまま写したもの（比べるための基準）。
+// 【2026-12-15追加】「ほぼ同じ行」の素直な実装（索引を使わず、曲ごとの「芯」の集合を
+// 1曲ずつ順に調べる。曲ごとの集合は同じ比較相手〈corpus〉に対して1回だけ作る）。
+const referenceCoreSetsCache = new WeakMap();
+function referenceCoreSetsBySong(corpus) {
+  let sets = referenceCoreSetsCache.get(corpus);
+  if (!sets) {
+    sets = new Map();
+    for (const [songId, data] of corpus) {
+      const cores = new Set();
+      for (const line of data.normalizedLines) for (const core of buildNearMatchCores(line)) cores.add(core);
+      sets.set(songId, cores);
+    }
+    referenceCoreSetsCache.set(corpus, sets);
+  }
+  return sets;
+}
+function referenceHasNearLine(normalized, corpus, songId) {
+  const myCores = [...buildNearMatchCores(normalized)];
+  for (const [otherSongId, cores] of referenceCoreSetsBySong(corpus)) {
+    if (otherSongId !== songId && myCores.some((core) => cores.has(core))) return true;
+  }
+  return false;
+}
+
 function referenceAmbiguousLines(entry, corpus, options = {}) {
   const ambiguityIndex = options.ambiguityIndex;
   const manualExclusions = options.manualExclusions ?? {};
@@ -93,6 +118,7 @@ function referenceAmbiguousLines(entry, corpus, options = {}) {
     else if (normalized.length < minLength) result.set(line.line, AMBIGUITY_REASON.TOO_SHORT);
     else if (otherLineSet.has(normalized)) result.set(line.line, AMBIGUITY_REASON.CROSS_SONG_EXACT);
     else if (findOtherSongsContainingFragment(normalized, corpus, songId).length > 0) result.set(line.line, AMBIGUITY_REASON.CROSS_SONG_SUBSTRING);
+    else if (referenceHasNearLine(normalized, corpus, songId)) result.set(line.line, AMBIGUITY_REASON.CROSS_SONG_NEAR);
   }
   for (const lineNumber of manualExclusions[songId] ?? []) if (!result.has(lineNumber)) result.set(lineNumber, AMBIGUITY_REASON.MANUAL);
   for (const lineNumber of resolveIndexedAmbiguousLines(songId, entry.lines, ambiguityIndex).lineNumbers) {

@@ -19,7 +19,11 @@ import {
   AMBIGUITY_REASON,
   LYRICS_UNIQUENESS_RULES_VERSION,
   MIN_UNIQUE_FRAGMENT_LENGTH,
+  buildNearMatchCores,
+  NEAR_MATCH_MIN_CORE_LENGTH,
 } from "../js/lyricsQuestionUniqueness.js";
+import { LYRICS_QUESTION_ENGINE_VERSION } from "../js/lyricsQuizBattleCompatibility.js";
+import { computePoolExclusionsCacheKey } from "../js/lyricsBattleDerivedCache.js";
 import { computeLyricsContentHash, generateAnchorLineCandidates } from "../js/lyricsSegmentEngine.js";
 import {
   buildLyricsQuizQuestions,
@@ -408,6 +412,59 @@ export function runLyricsQuestionUniquenessTests() {
       lyricsQuizBattleMode.checkRuntimeAvailability({ runtimeContext: { ok: true, songsWithLyrics: songsWithShared }, settings: futureSettings }).ok,
       false,
       "自分より新しい版のルーム → 開始前チェックもok:false"
+    );
+  }
+
+  // ===== ⑬【2026-12-15 v450】ほぼ同じ行（別の曲の行と、端の1〜2文字しか違わない） =====
+  // 本物の歌詞の監査で残っていた形（助詞1文字・かけ声が付いただけ）を、ダミーの文で再現する。
+  {
+    const base = "ほしのふるおかでまつ"; // 10文字
+    const near = (lines, otherLines) =>
+      reasonsFor({ song: dummySong("a"), lines: makeLines(lines) }, [{ song: dummySong("b"), lines: makeLines(otherLines) }]);
+    assertEqual(near([`${base}ね`], [base]).get(1), AMBIGUITY_REASON.CROSS_SONG_NEAR, "⑬末尾に1文字（ひらがな）足しただけの行は除外（理由：ほぼ同じ）");
+    assertEqual(near([`${base}時`], [base]).get(1), AMBIGUITY_REASON.CROSS_SONG_NEAR, "⑬1文字なら漢字でも除外（「〜した時」等）");
+    assertEqual(near([`ah${base}`], [base]).get(1), AMBIGUITY_REASON.CROSS_SONG_NEAR, "⑬先頭に英字2文字（かけ声）だけ足した行は除外");
+    assertEqual(near([`${base}し`], [`${base}よね`]).get(1), AMBIGUITY_REASON.CROSS_SONG_NEAR, "⑬両方の行の端が違う（〜し／〜よね）だけでも除外");
+    assertEqual(near([`${base}よね`], [`${base}し`]).get(1), AMBIGUITY_REASON.CROSS_SONG_NEAR, "⑬相手の曲側でも同じく除外される");
+    assertEqual(near([`夜空${base}`], [base]).has(1), false, "⑬漢字の言葉（2文字）が付いた行は残す（意味のある言葉なので、知っていれば区別できる）");
+    assertEqual(near([`${base}ばかり`], [base]).has(1), false, "⑬3文字以上違う行は残す（除外しすぎない）");
+    assertEqual(near(["あいたいね"], ["あいたい"]).has(1), false, `⑬芯が${NEAR_MATCH_MIN_CORE_LENGTH}文字未満の短い行は、ほぼ同じ判定をしない（短い決まり文句で除外しすぎない）`);
+    assertEqual(near([`もう${base}`, "まったくべつのことば"], [`${base}`]).has(2), false, "⑬関係ない行は残る");
+    // 同じ曲の中の「ほぼ同じ行」（サビの言い換え）は、答えが変わらないので除外しない
+    assertEqual(near([`${base}ね`, `${base}よ`], ["まったくべつのことば"]).size, 0, "⑬同じ曲の中だけの、ほぼ同じ行は除外しない");
+    // 行全体どうしで比べる（別の曲の長い行の途中に芯があるだけなら、ほぼ同じとはみなさない）
+    assertEqual(near([`${base}ね`], [`ずっと${base}つづけている`]).has(1), false, "⑬別の曲の長い行の途中にあるだけなら、ほぼ同じとはみなさない（除外しすぎない）");
+    assertEqual([...buildNearMatchCores("あいうえおかき")].includes("あいうえおか"), true, "⑬芯：末尾1文字を削った形を含む");
+    assertEqual([...buildNearMatchCores("漢字あいうえお")].includes("あいうえお"), false, "⑬芯：漢字2文字は削らない");
+
+    // 全モード共通：1人用（端末の全曲と比較）とオンライン対戦（出題範囲どうし）の両方で、
+    // ほぼ同じ行がヒントに出ない
+    const songsWithNear = REAL.slice(0, 4).map((song, i) => ({
+      song,
+      lines: makeLines([
+        `ほしのふるおかでまつ${i === 0 ? "ね" : i === 1 ? "" : `${i}ばんのうた`}`,
+        ...uniqueLinesFor(i).map((line) => line.text),
+      ]),
+    }));
+    const songPool = songsWithNear.map((entry) => entry.song.id);
+    for (const [label, lyricsUniqueness] of [["1人用", {}], ["オンライン対戦", { enabled: true }]]) {
+      let nearUsed = 0;
+      for (let seed = 1; seed <= 40; seed += 1) {
+        const questions = buildLyricsQuizQuestions({ songsWithLyrics: [...songsWithNear], songPool, questionCountValue: "all", answerPoolSizeValue: "4", seed, lyricsUniqueness });
+        for (const q of questions) {
+          // REAL[0] の1行目が「ほぼ同じ行」（REAL[1] の1行目は、REAL[0] の1行目の一部なので部分一致で除外）
+          if (q.song.id === REAL[0].id && q.hints.some((h) => h.startLine === 1)) nearUsed += 1;
+        }
+      }
+      assertEqual(nearUsed, 0, `⑬${label}：ほぼ同じ行は、40通りのseedで一度もヒントに出ない`);
+    }
+
+    // 判定方法を変えたので、問題の作り方の版を上げ、保存した計算結果のキーにも版を入れる
+    assertEqual(LYRICS_QUESTION_ENGINE_VERSION >= 2, true, "⑬問題の作り方の版を上げた（古いアプリとは同じ部屋で開始しない）");
+    assertEqual(
+      computePoolExclusionsCacheKey(songsWithNear).source.includes(`|e${LYRICS_QUESTION_ENGINE_VERSION}|`),
+      true,
+      "⑬保存した除外行のキーに、問題の作り方の版が入る（前の判定方法の結果を使わない）"
     );
   }
 }

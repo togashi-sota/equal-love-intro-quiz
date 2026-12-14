@@ -45,9 +45,55 @@ export const AMBIGUITY_REASON = {
   TOO_SHORT: "too-short", // MIN_UNIQUE_FRAGMENT_LENGTH未満
   CROSS_SONG_EXACT: "cross-song-exact", // 別の曲に全く同じ行がある
   CROSS_SONG_SUBSTRING: "cross-song-substring", // 別の曲の歌詞の一部として出てくる
+  CROSS_SONG_NEAR: "cross-song-near", // 別の曲の行と、端の1〜2文字（助詞・かけ声など）しか違わない（2026-12-15追加）
   INDEX: "index", // 事前計算の一覧（端末に無い曲との重複を含む）で除外
   MANUAL: "manual", // 本人が手作業で除外した行
 };
+
+// ===== 【2026-12-15追加・v450 本人指示：歌詞クイズの全問題の品質監査】ほぼ同じ行 =====
+//
+// 本物の歌詞（83曲・ヒント候補4,750行）で監査したところ、完全一致・部分一致は今までの判定で
+// すべて除外できていた（回答時点で正解が2曲以上になる問題は0件）。一方で、
+// 「別の曲の1行に、端の『ね』『だ』『Ah』『もう』などが付いただけ」の行が十数行残っていた。
+// 文字の上では1曲に決まるが、助詞1文字まで覚えていないと区別できず、知っている人でも
+// 迷う問題になるため、これも「答えが1曲に決まらない行」として出題しない。
+//
+// 判定：両方の行（正規化後）から「端の文字」を合わせて2文字まで削った形（芯）を作り、
+// 別の曲の行の芯と同じなら「ほぼ同じ行」とする。
+//   ・削るのが1文字なら、どの文字でもよい（例：最後の「時」「ね」）
+//   ・2文字削るときは、削る部分がひらがな・英数字・長音だけのとき（先頭の漢字・カタカナ2文字の
+//     名詞まで削ると、その名詞で区別できる行まで「ほぼ同じ」になり、除外しすぎるため）
+//   ・芯が NEAR_MATCH_MIN_CORE_LENGTH 文字未満なら比べない（短い決まり文句で除外しすぎないため）
+// 行どうし（1行全体）で比べる。歌詞全体の中の部分一致にしないのは、短い芯がよくある言い回しに
+// 一致して除外しすぎるため（監査で、部分一致にすると187行、行どうしなら21行）。
+export const NEAR_MATCH_MAX_TRIM = 2;
+export const NEAR_MATCH_MIN_CORE_LENGTH = 5;
+// 削ってよい「端の文字」か（ひらがな・長音・英小文字・数字。正規化後なので大文字・カタカナは来ない）。
+function isSoftTrimChar(code) {
+  return (code >= 0x3041 && code <= 0x3096) || code === 0x30fc || (code >= 0x61 && code <= 0x7a) || (code >= 0x30 && code <= 0x39);
+}
+
+// 正規化済みの1行から、比べるための「芯」の一覧を作る（削らない形も含む。最大6個）。
+// 入室・開始のたびに全行（約5,000行）について呼ぶため、正規表現や集合を使わない軽い書き方にしている。
+export function buildNearMatchCores(normalizedLine) {
+  const cores = [];
+  const text = String(normalizedLine ?? "");
+  const length = text.length;
+  for (let head = 0; head <= NEAR_MATCH_MAX_TRIM; head += 1) {
+    for (let tail = 0; head + tail <= NEAR_MATCH_MAX_TRIM; tail += 1) {
+      if (length - head - tail < NEAR_MATCH_MIN_CORE_LENGTH) continue;
+      if (head + tail >= 2) {
+        // 2文字削るときは、削る文字が全部「端の文字」のときだけ
+        let soft = true;
+        for (let i = 0; i < head; i += 1) soft = soft && isSoftTrimChar(text.charCodeAt(i));
+        for (let i = length - tail; i < length; i += 1) soft = soft && isSoftTrimChar(text.charCodeAt(i));
+        if (!soft) continue;
+      }
+      cores.push(text.slice(head, length - tail));
+    }
+  }
+  return cores;
+}
 
 // 一意性判定のための正規化。js/lyricsSegmentEngine.jsのnormalizeLyricsQuizText()より
 // 強めにそろえる（判定を「重複を見逃さない」側に倒すため）：
@@ -119,6 +165,7 @@ export function resolveIndexedAmbiguousLines(songId, lines, ambiguityIndex = LYR
 //   実装をそのまま写したものと、ダミー歌詞で一致を確認している）。
 // 4文字未満のフレーズ（最短文字数を下げて呼んだ場合だけ）は、以前と同じく全曲を順に調べる。
 const UNIQUENESS_GRAM_LENGTH = 4;
+const NEAR_CORE_SHARED = Symbol("near-core-shared");
 const searchIndexCache = new WeakMap();
 
 // corpus（buildUniquenessCorpus()の戻り値）から索引を作る。歌詞本文はこの端末のメモリ上にだけあり、
@@ -126,6 +173,9 @@ const searchIndexCache = new WeakMap();
 export function buildUniquenessSearchIndex(corpus) {
   const lineOwners = new Map();
   const gramOwners = new Map();
+  // 【2026-12-15追加】芯（buildNearMatchCores）→ その芯を持つ曲ID（2曲以上なら NEAR_CORE_SHARED）。
+  // 「自分以外の曲が持っているか」だけ分かればよいので、曲IDの集合は作らない（約1.7万個の芯でもメモリを増やさない）。
+  const nearCoreOwners = new Map();
   for (const [songId, data] of corpus) {
     for (const normalizedLine of data.normalizedLines) {
       let owners = lineOwners.get(normalizedLine);
@@ -134,6 +184,11 @@ export function buildUniquenessSearchIndex(corpus) {
         lineOwners.set(normalizedLine, owners);
       }
       owners.add(songId);
+      for (const core of buildNearMatchCores(normalizedLine)) {
+        const owner = nearCoreOwners.get(core);
+        if (owner === undefined) nearCoreOwners.set(core, songId);
+        else if (owner !== songId) nearCoreOwners.set(core, NEAR_CORE_SHARED);
+      }
     }
     const joined = data.joined;
     for (let i = 0; i + UNIQUENESS_GRAM_LENGTH <= joined.length; i += 1) {
@@ -143,7 +198,7 @@ export function buildUniquenessSearchIndex(corpus) {
       else if (owners[owners.length - 1] !== songId) owners.push(songId); // 同じ曲は1回だけ
     }
   }
-  return { lineOwners, gramOwners, corpusSize: corpus.size };
+  return { lineOwners, gramOwners, nearCoreOwners, corpusSize: corpus.size };
 }
 
 // 同じcorpusに対しては索引を1回だけ作る（corpusの曲数が変わっていたら作り直す）。
@@ -182,12 +237,21 @@ function fragmentExistsInOtherSong(index, corpus, normalizedFragment, ownSongId)
   return false;
 }
 
+// 正規化した行が、ownSongId以外の曲の行と「端の1〜2文字しか違わない」か（上の「ほぼ同じ行」参照）。
+function nearLineExistsInOtherSong(index, normalizedLine, ownSongId) {
+  for (const core of buildNearMatchCores(normalizedLine)) {
+    const owner = index.nearCoreOwners.get(core);
+    if (owner !== undefined && owner !== ownSongId) return true; // 別の曲（または2曲以上）が持つ芯
+  }
+  return false;
+}
+
 // 1曲分の歌詞について、出題してはいけない行を理由つきで返す。
 // entry   : { song, lines }（判定したい曲）
 // corpus  : buildUniquenessCorpus()の戻り値（比較相手。entry自身が含まれていてもよい）
 // options.ambiguityIndex / options.manualExclusions : テスト用に差し替え可能
 // 戻り値: Map<行番号, 理由（AMBIGUITY_REASONの値）>。理由が複数あれば、より根本的なもの
-//         （空・短すぎ → 別の曲と完全一致 → 部分一致 → 手作業 → 事前一覧）を優先する。
+//         （空・短すぎ → 別の曲と完全一致 → 部分一致 → ほぼ同じ行 → 手作業 → 事前一覧）を優先する。
 export function computeAmbiguousLinesForSong(entry, corpus, options = {}) {
   const ambiguityIndex = options.ambiguityIndex ?? LYRICS_AMBIGUITY_INDEX;
   const manualExclusions = options.manualExclusions ?? LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS;
@@ -210,6 +274,8 @@ export function computeAmbiguousLinesForSong(entry, corpus, options = {}) {
       result.set(line.line, AMBIGUITY_REASON.CROSS_SONG_EXACT);
     } else if (fragmentExistsInOtherSong(searchIndex, corpus, normalized, songId)) {
       result.set(line.line, AMBIGUITY_REASON.CROSS_SONG_SUBSTRING);
+    } else if (nearLineExistsInOtherSong(searchIndex, normalized, songId)) {
+      result.set(line.line, AMBIGUITY_REASON.CROSS_SONG_NEAR);
     }
   }
 

@@ -34,7 +34,7 @@ import {
   MIN_UNIQUE_FRAGMENT_LENGTH,
   computeLyricsUniquenessExclusionsAsync,
 } from "./lyricsQuestionUniqueness.js";
-import { computeLyricsTablesSignature, hashStringToHex } from "./lyricsQuizBattleCompatibility.js";
+import { computeLyricsTablesSignature, hashStringToHex, LYRICS_QUESTION_ENGINE_VERSION } from "./lyricsQuizBattleCompatibility.js";
 
 // 保存する値の形の版。形を変えたら上げる（古い形の保存は使われず、計算し直される）。
 export const LYRICS_DERIVED_CACHE_VERSION = 1;
@@ -67,7 +67,8 @@ export function computePoolExclusionsCacheKey(
   const songParts = (entries ?? [])
     .map((entry) => `${entry.song.id}=${computeLyricsContentHash(entry.lines ?? [])}.${(entry.lines ?? []).length}`)
     .sort();
-  const source = `v${LYRICS_DERIVED_CACHE_VERSION}|r${rulesVersion}|t${tablesSignature}|m${minFragmentLength}|${songParts.join(";")}`;
+  // 【2026-12-15 v450】問題の作り方の版（e）も入れる。判定方法だけを変えた版で、前の版の計算結果を使わないため。
+  const source = `v${LYRICS_DERIVED_CACHE_VERSION}|e${LYRICS_QUESTION_ENGINE_VERSION}|r${rulesVersion}|t${tablesSignature}|m${minFragmentLength}|${songParts.join(";")}`;
   return { key: `${POOL_EXCLUSION_KEY_PREFIX}${hashStringToHex(source)}${hashStringToHex([...source].reverse().join(""))}`, source };
 }
 
