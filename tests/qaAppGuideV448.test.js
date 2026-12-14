@@ -113,4 +113,11 @@ export async function runQaAppGuideV448Tests() {
   // 効果音を小さく → 効果音設定（［設定］→［詳細設定］）
   const sound = ask("効果音うるさいから小さくしたい");
   assertEqual(sound.text.includes("［設定］→［詳細設定］") && sound.actions?.[0]?.label === "効果音設定を開く", true, "v448 appguide：効果音の音量は［設定］→［詳細設定］");
+
+  // 5) 聞かれたことを、画面に出る最初の文（leadSentences）の中で答える（残りは［詳しく見る］に入って見えにくい）
+  const leadOf = (a) => (a.text.match(/[^。]*。/g) ?? [a.text]).slice(0, a.leadSentences ?? 1).join("");
+  const best = ask("履歴を消したら自己ベストも消える？");
+  assertEqual(leadOf(best).includes("［履歴をすべて削除］しても自己ベストは消えません"), true, "v448 appguide：履歴を消しても自己ベストが消えないことを、画面に出る文で答える");
+  const bell = ask("アプリのお知らせどこ");
+  assertEqual(bell.appGuideId === "updates" && leadOf(bell).includes("ベル［お知らせ］"), true, "v448 appguide：アプリのお知らせの場所（ベル）を、画面に出る文で答える");
 }

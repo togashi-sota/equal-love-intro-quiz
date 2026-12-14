@@ -22,6 +22,9 @@ const SEICHI_OVERRIDABLE = /^(seichiNear|songSummary|memberTextSearch|memberSumm
 // 【v448 appguide】news：公式 NEWS の新しい発表を答えた答え。「最新情報ってどこで見るの？」「アプリのお知らせどこ？」の場所の質問には答えていない
 // 【v448 appguide】feature：全体検索の候補の名前だけの答え（画面の質問AIでは全体検索を読み込むので、「イントロクイズの使い方」などがこれになり、使い方の案内が出なかった）
 const GENERIC_BASE = /^(youtube|news|feature)$/;
+// 【v448 appguide】予定の名前の答え（eventByName）も、「〜の使い方」をはっきり聞いた質問なら使い方の案内で置きかえる
+//   （画面の質問AIは公式の予定を読み込むので、「YouTube 出演の使い方」が予定「祝！イコラブ6周年 YouTube Live！」の答えになっていた）
+const USAGE_WORD = /使い方|つかいかた/;
 // 【v447】カレンダーの機能を操作する言い方
 const CALENDAR_OPERATION = /☆|★|星|スマホのカレンダー|カレンダーアプリ|iPhoneのカレンダー|Googleカレンダー|追加|送れ|送る|入れ|登録|付け|つけ/;
 // 【v447】聖地の機能を操作する言い方（保存・記録・ルートを作る・消す・共有・バックアップ）
@@ -91,7 +94,7 @@ function answerQaGuideRequestOnce(rawText, base, { memberIds = [], songIds = [],
   //     「〜したい」で、使い方の案内がもう答えている質問（「写真を60枚まとめて保存したい」）は、その画面の案内のまま。
   //     【v447】ただし、同じ画面の事実がよく当たる（4以上、または芯の言葉とほかの言葉の両方）とき・困りごと／無い機能の事実のときは、案内の文に事実を続ける（「プレイ履歴を消したい」→ 消し方）
   const wantsTo = /たい(んだけど|です|な|の)?[。！!？?]?$/.test(String(text ?? "").trim());
-  const general = () => withGuideSteps(answerAppGuide(text, { strongOnly: !weak, genericBase: GENERIC_BASE.test(base?.intent ?? ""), hasNamedEntity: named }));
+  const general = () => withGuideSteps(answerAppGuide(text, { strongOnly: !weak, genericBase: GENERIC_BASE.test(base?.intent ?? "") || (base?.intent === "eventByName" && USAGE_WORD.test(text)), hasNamedEntity: named }));
   if (fact && wantsTo) {
     const guide = general();
     if (!guide) return answerFeatureFact(fact, text);

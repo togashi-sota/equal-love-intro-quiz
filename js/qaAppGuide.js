@@ -185,9 +185,10 @@ export function answerAppGuideEntry(entryOrId, { whereFirst = false } = {}) {
     const updates = latestUpdates();
     return make({
       intent: "appGuide",
-      text: updates.length ? `最近増えたのは、${updates.map((item) => `「${item.title}」`).join("・")}などです。` : entry.can,
+      // 【v448 appguide】「アプリのお知らせどこ」に場所を先に答える（ベルの場所は entry.can。画面に出るのは最初の2文）
+      text: updates.length ? `${entry.can}最近増えたのは、${updates.map((item) => `「${item.title}」`).join("・")}などです。` : entry.can,
       details: updates.map((item) => `${formatDate(item.date)}：${item.title}`),
-      notes: [entry.can],
+      leadSentences: 2,
       actions: [guideAction(entry, "新しい機能の一覧を開く")].filter(Boolean),
       appGuideId: entry.id,
     });
