@@ -117,6 +117,12 @@ function runAppDataTests() {
     "「hoshiimo-jinja」と「cafe-kuil-ajigaura」が 0m",
     // v443 seichi-research：新宿バルト9 とシナモロールカフェ 新宿店は同じビル（新宿三丁目イーストビル＝新宿マルイ アネックス）の別の施設。まとめない
     "「cinnamoroll-cafe-shinjuku」と「shinjuku-wald-9」が 0m",
+    // v450 seichi 第2回：豊砂公園はイオンモール幕張新都心の隣の公園。住所の検索が街区までしか返さないので同じ座標（precision: area）。別の場所なのでまとめない
+    "「aeon-mall-makuhari-shintoshin」と「toyosuna-park」が 0m",
+    // v450 seichi 第2回：新宿駅の改札内（エキナカ）の2店（鴨to葱・羅家）は同じ駅の中の別の店。ルミネtheよしもと（ルミネ新宿2）とは別の施設。まとめない
+    "「lumine-the-yoshimoto」と「kamo-to-negi-eato-lumine-shinjuku」が 9m",
+    "「lumine-the-yoshimoto」と「rake-tokyo-butaman-eato-lumine-shinjuku」が 9m",
+    "「kamo-to-negi-eato-lumine-shinjuku」と「rake-tokyo-butaman-eato-lumine-shinjuku」が 0m",
   ];
   assertEqual(result.warnings.filter((message) => !reviewedWarnings.some((known) => message.includes(known))), [], "アプリの聖地データ：警告は、人が確かめたものだけ（学校の言葉5件・http の情報源3件）");
   assertEqual(SEICHI_SPOTS.length > 0 && SEICHI_APPEARANCES.length >= SEICHI_SPOTS.length, true, "スポットと登場が1件以上ある（どのスポットにも登場がある）");

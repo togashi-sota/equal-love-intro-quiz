@@ -6,8 +6,10 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 540 件（確認済み 364・ファン調査による推定 176。うち海外 24）／
+// 【件数】スポット 561 件（確認済み 385・ファン調査による推定 176。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi 第2回：大西肉店の公式サイト（https で開けない）を情報源から外す）。既存の spotId・appearanceId は変えていない。
+// 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi 追加調査：テレビの単発ロケ（TVでた蔵の放送記録・保存版で店名とメンバーの名前を確かめた店）・MTV VMAJ 2026・TIF 2018〜2023）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi：寳華園の名前に地名（蒲田）を足す（質問AI・検索で「蒲田」から見つかるように））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi：テレビの単発ロケ（番組の放送記録・お店の公式発表で確かめた店）・2025〜2026 のフェス出演・公式 TikTok のお礼の投稿リンク）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-11）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v445 seichi：2018〜2019 のラジオの公開生放送の会場（＝LOVE 公式サイトのスケジュールに会場の名前がある 3 か所：ソラリアプラザのサテライトスタジオ・天神きらめき通りスタジオ・ユアエルム八千代台店の屋上））。既存の spotId・appearanceId は変えていない。
@@ -21305,5 +21307,897 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-15",
     "confirmScope": "held-at"
+  },
+  {
+    "spotId": "bakery-restaurant-c-shibuya-mark-city",
+    "name": "BAKERY RESTAURANT C 渋谷マークシティ店",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区道玄坂1-12-1 渋谷マークシティ ウエストモール2F",
+    "lat": 35.6584,
+    "lng": 139.6986,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に「松村沙友理さんと＝LOVE の大谷映美里さんが、渋谷マークシティで行列のお店へ。『ベーカリーレストランC』」の文。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "焼き立てパンの食べ放題の店（京王井の頭線 渋谷駅の西口そば）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（坂上＆指原のつぶれない店 2026/10/11 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E5%9D%82%E4%B8%8A%EF%BC%86%E6%8C%87%E5%8E%9F%E3%81%AE%E3%81%A4%E3%81%B6%E3%82%8C%E3%81%AA%E3%81%84%E5%BA%97/1898713",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-10-11 TBS系「坂上&指原のつぶれない店」大谷映美里 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/12160",
+        "kind": "official"
+      },
+      {
+        "label": "坂上＆指原のつぶれない店 公式 X（2026-10-11：パン食べ放題店で大谷映美里が松村沙友理に挑む）",
+        "url": "https://x.com/tsuburenai/status/2109101685767594431",
+        "kind": "tv"
+      },
+      {
+        "label": "松村沙友理 STAFF の X（2026-10-11：大谷映美里さんとパン食べ放題で）",
+        "url": "https://x.com/sayuringo_staff/status/2109122467520553145",
+        "kind": "other"
+      },
+      {
+        "label": "サンマルクHD 公式（BAKERY RESTAURANT C 渋谷マークシティ店）",
+        "url": "https://www.saint-marc-hd.com/baqet/shop/937/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "tsutaya-bookstore-marunouchi",
+    "name": "TSUTAYA BOOKSTORE MARUNOUCHI（丸ビル）",
+    "prefecture": "東京都",
+    "city": "千代田区",
+    "address": "東京都千代田区丸の内2-4-1 丸の内ビルディング 3・4F",
+    "lat": 35.681,
+    "lng": 139.7638,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に「読めば元気になれる漫画」の企画の舞台が TSUTAYA BOOKSTORE MARUNOUCHI と、野口衣織のおすすめ（夏目友人帳）。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "書店とシェアラウンジ（物販の時間は店に確認）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（ラヴィット！ 2026/01/23 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/1843694",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-01-23 TBS「ラヴィット！」野口衣織 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/11015",
+        "kind": "official"
+      },
+      {
+        "label": "TSUTAYA 店舗詳細（TSUTAYA BOOKSTORE MARUNOUCHI）",
+        "url": "https://store-tsutaya.tsite.jp/store/detail?storeId=2046",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "toyosuna-park",
+    "name": "豊砂公園（イオンモール幕張新都心前）",
+    "prefecture": "千葉県",
+    "city": "千葉市美浜区",
+    "address": "千葉県千葉市美浜区豊砂1-12",
+    "lat": 35.6561,
+    "lng": 140.0265,
+    "precision": "area",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に「千葉市・豊砂公園にて『ちいかわクリスマスマーケット』を開催…高松瞳さん・諸橋沙夏さんがイベントをリポート」の文。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "公園。ちいかわクリスマスマーケットは2026年11月24日〜12月25日の期間限定・日時指定のチケット制のイベント",
+      "イベントの期間外は普通の公園です。撮影はほかの人の迷惑にならないように",
+      "専用の駐車場はありません（公共交通で）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（めざましテレビ 2026/11/24 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E3%82%81%E3%81%96%E3%81%BE%E3%81%97%E3%83%86%E3%83%AC%E3%83%93/1907830/3",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-11-24 フジテレビ系「めざましテレビ」髙松瞳・諸橋沙夏 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/12485",
+        "kind": "official"
+      },
+      {
+        "label": "ぐるっと千葉 公式（ちいかわクリスマスマーケット：会場 豊砂公園）",
+        "url": "https://www.gurutto-chiba.co.jp/event/chiikawa-christmas-market",
+        "kind": "tourism"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "imoka-gakugeidaigaku",
+    "name": "有機さつま芋カフェ 芋菓（学芸大学）",
+    "prefecture": "東京都",
+    "city": "目黒区",
+    "address": "東京都目黒区鷹番3-5-6 タミービル1F",
+    "lat": 35.6274,
+    "lng": 139.6844,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に「すゑひろがりずの最新東京見聞録」で学芸大学駅から徒歩3分の芋菓へ。一緒に巡る姫君は＝LOVE の高松瞳。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "さつま芋のスイーツの店（2024年5月に今の場所へ移転）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（ラヴィット！ 2025/10/01 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20260930210141/https://datazoo.jp/tv/%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/1820389",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-10-01 TBS「ラヴィット！」髙松瞳 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/10339",
+        "kind": "official"
+      },
+      {
+        "label": "芋菓 公式",
+        "url": "https://imoka.jp/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "cafe-512-grill-roppongi",
+    "name": "512 CAFE＆GRILL（六本木）",
+    "prefecture": "東京都",
+    "city": "港区",
+    "address": "東京都港区赤坂9-5-12 パークサイドシックスA棟1F",
+    "lat": 35.6673,
+    "lng": 139.7294,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に「すゑひろがりずの最新東京見聞録」の2軒目「512 CAFE＆GRILL」（芋パンケーキ）。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "パンケーキが人気のカフェ（乃木坂駅・六本木駅から歩く）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（ラヴィット！ 2025/10/01 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20260930210141/https://datazoo.jp/tv/%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/1820389",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-10-01 TBS「ラヴィット！」髙松瞳 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/10339",
+        "kind": "official"
+      },
+      {
+        "label": "512 CAFE＆GRILL 公式",
+        "url": "https://512.tokyo/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "bic-camera-yurakucho",
+    "name": "ビックカメラ 有楽町店",
+    "prefecture": "東京都",
+    "city": "千代田区",
+    "address": "東京都千代田区有楽町1-11-1",
+    "lat": 35.6754,
+    "lng": 139.7629,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に「なすなかにしの今買うべき最新家電ツアー」の舞台がビックカメラ 有楽町店、ゲストに＝LOVE の高松瞳。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "家電量販店（店内の撮影は店の決まりに従ってください）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（ラヴィット！ 2025/09/08 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20260907225747/https://datazoo.jp/tv/%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/1815590",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-09-08 TBS「ラヴィット！」髙松瞳 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/10216",
+        "kind": "official"
+      },
+      {
+        "label": "TVでた蔵（ラヴィット！ 2025/09/22 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20250922105317/https://datazoo.jp/tv/%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/1818536",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-09-22 TBS「ラヴィット！」髙松瞳 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/10310",
+        "kind": "official"
+      },
+      {
+        "label": "ビックカメラ 公式（有楽町店）",
+        "url": "https://www.biccamera.com/bc/i/shop/shoplist/shop014.jsp",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "alpen-outdoors-flagship-kashiwa",
+    "name": "アルペンアウトドアーズ フラッグシップストア 柏店",
+    "prefecture": "千葉県",
+    "city": "柏市",
+    "address": "千葉県柏市風早1-6-1",
+    "lat": 35.828,
+    "lng": 140.0152,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）にキャンプ企画の第1弾の舞台が「Alpen Outdoors FLAGSHIP STORE 柏店」。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "大型のアウトドア用品店（セブンパーク アリオ柏の向かい）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（ラヴィット！ 2025/05/13 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20250519151610/https://datazoo.jp/tv/%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/1791038",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-05-13 TBS「ラヴィット！」佐々木舞香 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/9932",
+        "kind": "official"
+      },
+      {
+        "label": "佐々木舞香 本人の X（2025-05-12：ラヴィット VTR 出演・最高のロケでした）",
+        "url": "https://x.com/sasaki_maika/status/1921909670559543722",
+        "kind": "member"
+      },
+      {
+        "label": "アルペン 公式（アルペンアウトドアーズ フラッグシップストア 柏店）",
+        "url": "https://store.alpen-group.jp/Form/RealShop/ShopDetail.aspx?rsid=4147",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "onishi-nikuten-honten",
+    "name": "大西肉店 本店（富士吉田）",
+    "prefecture": "山梨県",
+    "city": "富士吉田市",
+    "address": "山梨県富士吉田市竜ヶ丘2-6-7",
+    "lat": 35.4927,
+    "lng": 138.7883,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）にキャンプ企画の第2弾で、キャンプ場へ向かう途中に「大西肉店」に寄り、甲州ワインビーフなどを買った文。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "精肉店（定休日・営業時間は店に確認）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（ラヴィット！ 2025/07/08 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20250919062747/https://datazoo.jp/tv/%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/1802609",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-07-08 TBS「ラヴィット！」佐々木舞香）",
+        "url": "https://equal-love.jp/schedule/detail/10058",
+        "kind": "official"
+      },
+      {
+        "label": "つるの剛士 Threads（第2弾：前回の佐々木舞香さんたちと、今回はキャンプ場へ）",
+        "url": "https://www.threads.com/@takeshi__tsuruno/post/DLyeU7NPFmd",
+        "kind": "other"
+      },
+      {
+        "label": "イコラブ＠プレス（7/8 佐々木舞香 スタジオ＆ロケ VTR ゲスト出演）",
+        "url": "https://equallove-2017.blog.jp/archives/38907532.html",
+        "kind": "matome"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "kamo-to-negi-eato-lumine-shinjuku",
+    "name": "らーめん 鴨to葱 イイトルミネ新宿店",
+    "prefecture": "東京都",
+    "city": "新宿区",
+    "address": "東京都新宿区新宿3-38-1 JR新宿駅 B1F 改札内（EATo LUMINE）",
+    "lat": 35.6918,
+    "lng": 139.7008,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に「新宿駅で平日朝7時から行列ができるらーめん鴨to葱を鬼越トマホークと＝LOVE が調査」の文。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "JR 駅の改札の中の店（入るには乗車券か入場券が必要）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（坂上＆指原のつぶれない店 2025/01/26 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20250524172950/https://datazoo.jp/tv/%E5%9D%82%E4%B8%8A%EF%BC%86%E6%8C%87%E5%8E%9F%E3%81%AE%E3%81%A4%E3%81%B6%E3%82%8C%E3%81%AA%E3%81%84%E5%BA%97/1768931",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-01-26 TBS系「坂上&指原のつぶれない店」大谷映美里・齋藤樹愛羅 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/9412",
+        "kind": "official"
+      },
+      {
+        "label": "鴨to葱 公式",
+        "url": "https://www.kamotonegi.com/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "rake-tokyo-butaman-eato-lumine-shinjuku",
+    "name": "羅家 東京豚饅 イイトルミネ新宿店",
+    "prefecture": "東京都",
+    "city": "新宿区",
+    "address": "東京都新宿区新宿3-38 JR新宿駅 B1F 改札内（EATo LUMINE）",
+    "lat": 35.6918,
+    "lng": 139.7008,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に「1日4500個売れる豚まん専門店、東京豚饅を鬼越トマホークと＝LOVE が調査」の文。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "JR 駅の改札の中の店（入るには乗車券か入場券が必要）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（坂上＆指原のつぶれない店 2025/01/26 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20250524172950/https://datazoo.jp/tv/%E5%9D%82%E4%B8%8A%EF%BC%86%E6%8C%87%E5%8E%9F%E3%81%AE%E3%81%A4%E3%81%B6%E3%82%8C%E3%81%AA%E3%81%84%E5%BA%97/1768931",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-01-26 TBS系「坂上&指原のつぶれない店」大谷映美里・齋藤樹愛羅 VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/9412",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "thai-ryori-kenkyujo-ecute-akabane-minami",
+    "name": "タイ料理研究所 エキュート赤羽みなみ店",
+    "prefecture": "東京都",
+    "city": "北区",
+    "address": "東京都北区赤羽1-1-1 エキュート赤羽みなみ（JR赤羽駅 南改札内）",
+    "lat": 35.7788,
+    "lng": 139.721,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に「1日300人の女性が殺到するお店を鬼越トマホークと＝LOVE の大谷さんと齋藤さんが調査。お店はタイ料理専門店『タイ料理研究所』」の文。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "JR 駅の改札の中の店（入るには乗車券か入場券が必要）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（坂上＆指原のつぶれない店 2025/03/23 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20250525061718/https://datazoo.jp/tv/%E5%9D%82%E4%B8%8A%EF%BC%86%E6%8C%87%E5%8E%9F%E3%81%AE%E3%81%A4%E3%81%B6%E3%82%8C%E3%81%AA%E3%81%84%E5%BA%97/1780510",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（本文の放送日 2025年3月23日。ページ上の日付は 02.23 と出る）",
+        "url": "https://equal-love.jp/schedule/detail/9658",
+        "kind": "official"
+      },
+      {
+        "label": "JR東日本 エキュート（タイ料理研究所 エキュート赤羽店）",
+        "url": "https://shopping.jreast.co.jp/order/stores/M151-T001/guide",
+        "kind": "company"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "yaoshichi-kitasenju",
+    "name": "生鮮市場 ヤオシチ（北千住）",
+    "prefecture": "東京都",
+    "city": "足立区",
+    "address": "東京都足立区千住龍田町28-20",
+    "lat": 35.753,
+    "lng": 139.794,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に「ヤオシチを調査するのは鬼越トマホークと＝LOVE・大谷映美里、齋藤樹愛羅」の文。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "地元の老舗スーパー（買い物客の迷惑にならないように。店内の撮影は控えめに）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（坂上＆指原のつぶれない店 2024/12/01 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20250826022722/https://datazoo.jp/tv/%E5%9D%82%E4%B8%8A%EF%BC%86%E6%8C%87%E5%8E%9F%E3%81%AE%E3%81%A4%E3%81%B6%E3%82%8C%E3%81%AA%E3%81%84%E5%BA%97/1757731",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2024-12-01 TBS系「坂上&指原のつぶれない店」大谷映美里・齋藤樹愛羅）",
+        "url": "https://equal-love.jp/schedule/detail/9112",
+        "kind": "official"
+      },
+      {
+        "label": "さんたつ by 散歩の達人（生鮮市場 ヤオシチ）",
+        "url": "https://san-tatsu.jp/spots/541038/",
+        "kind": "press"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "hareruya-nishiogikubo",
+    "name": "肉と蕎麦の店 晴レルヤ（西荻窪）",
+    "prefecture": "東京都",
+    "city": "杉並区",
+    "address": "東京都杉並区松庵3-38-20 KURA松庵1F",
+    "lat": 35.7026,
+    "lng": 139.5996,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に「頑張るワンオペ繁盛店 西荻窪 晴レルヤ」で「＝LOVE の二人が肉とそばをいただいた」の文。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "1人で営む肉と蕎麦の店（夜の営業。定休日は店に確認）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（坂上＆指原のつぶれない店 2025/11/02 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
+        "url": "https://web.archive.org/web/20261102095420/https://datazoo.jp/tv/%E5%9D%82%E4%B8%8A%EF%BC%86%E6%8C%87%E5%8E%9F%E3%81%AE%E3%81%A4%E3%81%B6%E3%82%8C%E3%81%AA%E3%81%84%E5%BA%97/1827301",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2025-11-02 TBS系「坂上&指原のつぶれない店」大谷映美里・齋藤樹愛羅）",
+        "url": "https://equal-love.jp/schedule/detail/10840",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "asakusa-tsurujiro",
+    "name": "浅草 つる次郎（本店）",
+    "prefecture": "東京都",
+    "city": "台東区",
+    "address": "東京都台東区浅草1-20-8 武山ビル",
+    "lat": 35.7118,
+    "lng": 139.7956,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に浅草を巡る回（ゲスト：後藤輝基・大谷映美里）で「本日向かったのは浅草 つる次郎」。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "お好み焼き・もんじゃの店（近くに別の店「HANARE」もある）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（有田哲平とコスられない街 2026/03/07 深夜 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%89%E7%94%B0%E5%93%B2%E5%B9%B3%E3%81%A8%E3%82%B3%E3%82%B9%E3%82%89%E3%82%8C%E3%81%AA%E3%81%84%E8%A1%97/1852545",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-03-06 深夜 TBS「有田哲平とコスられない街」大谷映美里）",
+        "url": "https://equal-love.jp/schedule/detail/11233",
+        "kind": "official"
+      },
+      {
+        "label": "浅草 つる次郎 公式",
+        "url": "https://tsurujirou-asakusa.com/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "asakusa-kinefuku",
+    "name": "浅草 杵福（ベビーカステラ）",
+    "prefecture": "東京都",
+    "city": "台東区",
+    "address": "東京都台東区浅草1-30-12",
+    "lat": 35.7121,
+    "lng": 139.7965,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に浅草を巡る回（ゲスト：後藤輝基・大谷映美里）で「浅草 杵福」で濃厚抹茶ソースを選んだ後藤と大谷。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "ベビーカステラの店（仲見世通りのすぐ脇）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（有田哲平とコスられない街 2026/03/07 深夜 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%89%E7%94%B0%E5%93%B2%E5%B9%B3%E3%81%A8%E3%82%B3%E3%82%B9%E3%82%89%E3%82%8C%E3%81%AA%E3%81%84%E8%A1%97/1852545",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-03-06 深夜 TBS「有田哲平とコスられない街」大谷映美里）",
+        "url": "https://equal-love.jp/schedule/detail/11233",
+        "kind": "official"
+      },
+      {
+        "label": "浅草 杵福 公式",
+        "url": "https://kinefuku-asakusa.com/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "iriya-plus-cafe-custom-souko",
+    "name": "イリヤプラスカフェ＠カスタム倉庫",
+    "prefecture": "東京都",
+    "city": "台東区",
+    "address": "東京都台東区寿4-7-11",
+    "lat": 35.7086,
+    "lng": 139.7918,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に浅草を巡る回（ゲスト：後藤輝基・大谷映美里）で「今回紹介するのはイリヤプラスカフェ カスタム倉庫」。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "カフェ（田原町駅の近く。定休日は店に確認）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（有田哲平とコスられない街 2026/03/14 深夜 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%89%E7%94%B0%E5%93%B2%E5%B9%B3%E3%81%A8%E3%82%B3%E3%82%B9%E3%82%89%E3%82%8C%E3%81%AA%E3%81%84%E8%A1%97/1853979",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-03-13 深夜 TBS「有田哲平とコスられない街」大谷映美里）",
+        "url": "https://equal-love.jp/schedule/detail/11234",
+        "kind": "official"
+      },
+      {
+        "label": "さんたつ by 散歩の達人（イリヤプラスカフェ＠カスタム倉庫）",
+        "url": "https://san-tatsu.jp/spots/91659/",
+        "kind": "press"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "shisen-hashoku-asakusa",
+    "name": "四川料理 巴蜀（浅草）",
+    "prefecture": "東京都",
+    "city": "台東区",
+    "address": "東京都台東区浅草6-5-3 テラ21ビルディング 1F",
+    "lat": 35.7155,
+    "lng": 139.8003,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に浅草を巡る回（ゲスト：後藤輝基・大谷映美里）で「紹介するのは四川料理 巴蜀」。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "コースのみ・予約制の情報あり（行く前に確認）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（有田哲平とコスられない街 2026/03/14 深夜 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%89%E7%94%B0%E5%93%B2%E5%B9%B3%E3%81%A8%E3%82%B3%E3%82%B9%E3%82%89%E3%82%8C%E3%81%AA%E3%81%84%E8%A1%97/1853979",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-03-13 深夜 TBS「有田哲平とコスられない街」大谷映美里）",
+        "url": "https://equal-love.jp/schedule/detail/11234",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "asakusa-hirayama",
+    "name": "浅草 ひら山（そば）",
+    "prefecture": "東京都",
+    "city": "台東区",
+    "address": "東京都台東区西浅草1-3-14",
+    "lat": 35.7108,
+    "lng": 139.7898,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に浅草を巡る回（ゲスト：後藤輝基・大谷映美里）で「今回紹介するのはそばの名店の浅草ひら山」。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "そば割烹（定休日は店に確認）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（有田哲平とコスられない街 2026/03/21 深夜 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%89%E7%94%B0%E5%93%B2%E5%B9%B3%E3%81%A8%E3%82%B3%E3%82%B9%E3%82%89%E3%82%8C%E3%81%AA%E3%81%84%E8%A1%97/1855432",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-03-20 深夜 TBS「有田哲平とコスられない街」大谷映美里）",
+        "url": "https://equal-love.jp/schedule/detail/11235",
+        "kind": "official"
+      },
+      {
+        "label": "浅草 ひら山 公式",
+        "url": "https://asakusa-hirayama.com/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "hontosaya-asakusa",
+    "name": "炭火焼肉 本とさや（浅草）",
+    "prefecture": "東京都",
+    "city": "台東区",
+    "address": "東京都台東区西浅草3-1-9",
+    "lat": 35.7143,
+    "lng": 139.7923,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に浅草を巡る回（ゲスト：後藤輝基・大谷映美里）で「今回は本とさやを訪れた」。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "焼肉店（近くに別館もある）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（有田哲平とコスられない街 2026/03/21 深夜 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%89%E7%94%B0%E5%93%B2%E5%B9%B3%E3%81%A8%E3%82%B3%E3%82%B9%E3%82%89%E3%82%8C%E3%81%AA%E3%81%84%E8%A1%97/1855432",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-03-20 深夜 TBS「有田哲平とコスられない街」大谷映美里）",
+        "url": "https://equal-love.jp/schedule/detail/11235",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "frites-bruges-asakusa",
+    "name": "Frites Bruges（フリッツ・ブルージュ 浅草）",
+    "prefecture": "東京都",
+    "city": "台東区",
+    "address": "東京都台東区浅草1-14-1",
+    "lat": 35.7117,
+    "lng": 139.7937,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に浅草を巡る回（ゲスト：後藤輝基・大谷映美里）で「今回訪れた店は Frites Bruges」。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "ベルギーフリッツの店（売り切れで早く閉まることあり）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（有田哲平とコスられない街 2026/03/28 深夜 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%89%E7%94%B0%E5%93%B2%E5%B9%B3%E3%81%A8%E3%82%B3%E3%82%B9%E3%82%89%E3%82%8C%E3%81%AA%E3%81%84%E8%A1%97/1856861",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-03-27 深夜 TBS「有田哲平とコスられない街」大谷映美里）",
+        "url": "https://equal-love.jp/schedule/detail/11236",
+        "kind": "official"
+      },
+      {
+        "label": "フリッツ・ブルージュ 公式 X",
+        "url": "https://x.com/fritesbruges519",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "edo-niku-kappo-sasaya-asakusa",
+    "name": "江戸肉割烹 さゝや 浅草",
+    "prefecture": "東京都",
+    "city": "台東区",
+    "address": "東京都台東区浅草1-35-3 ニュー浅草ビル",
+    "lat": 35.7124,
+    "lng": 139.7973,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に浅草を巡る回（ゲスト：後藤輝基・大谷映美里）で「江戸肉割烹 さゝや 浅草」と「その間に大谷が出演者に悩み相談」。＝LOVE 公式スケジュールで出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "鍋料理の店（2025年12月に浅草で開店）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（有田哲平とコスられない街 2026/03/28 深夜 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%89%E7%94%B0%E5%93%B2%E5%B9%B3%E3%81%A8%E3%82%B3%E3%82%B9%E3%82%89%E3%82%8C%E3%81%AA%E3%81%84%E8%A1%97/1856861",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-03-27 深夜 TBS「有田哲平とコスられない街」大谷映美里）",
+        "url": "https://equal-love.jp/schedule/detail/11236",
+        "kind": "official"
+      },
+      {
+        "label": "江戸肉割烹 さゝや 浅草 公式",
+        "url": "https://asakusa.niku-kappo.com/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
   }
 ];

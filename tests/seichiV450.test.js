@@ -88,6 +88,56 @@ function runDataTests() {
   );
 }
 
+// 【第2回】残していた未調査の範囲（つぶれない店・ラヴィット・めざまし・コスられない街・TIF 2018〜2023・VMAJ）で足した場所と登場
+const MORE_TV_SPOTS = [
+  "bakery-restaurant-c-shibuya-mark-city", "tsutaya-bookstore-marunouchi", "toyosuna-park", "imoka-gakugeidaigaku", "cafe-512-grill-roppongi",
+  "bic-camera-yurakucho", "alpen-outdoors-flagship-kashiwa", "onishi-nikuten-honten", "kamo-to-negi-eato-lumine-shinjuku",
+  "rake-tokyo-butaman-eato-lumine-shinjuku", "thai-ryori-kenkyujo-ecute-akabane-minami", "yaoshichi-kitasenju", "hareruya-nishiogikubo",
+  "asakusa-tsurujiro", "asakusa-kinefuku", "iriya-plus-cafe-custom-souko", "shisen-hashoku-asakusa", "asakusa-hirayama",
+  "hontosaya-asakusa", "frites-bruges-asakusa", "edo-niku-kappo-sasaya-asakusa",
+];
+
+function runMoreDataTests() {
+  console.log("--- v450 聖地（第2回）：テレビの単発ロケの店 21か所・TIF 2018〜2023・VMAJ ---");
+  assertEqual(
+    MORE_TV_SPOTS.map((id) => [spot(id)?.status, spot(id)?.category, Number.isFinite(spot(id)?.lat), sectionIdsOf(entry(id)).includes("media"), sectionIdsOf(entry(id)).includes("sns")]),
+    MORE_TV_SPOTS.map(() => ["confirmed", "tv-location", true, true, false]),
+    "第2回のテレビの単発ロケの店 21か所：確認済み・番組ロケ地・座標あり・「番組・YouTubeロケ地」に入り「本人SNS・訪問地」には入らない",
+  );
+  assertEqual(
+    [spot("toyosuna-park")?.precision, MORE_TV_SPOTS.every((id) => SEICHI_APPEARANCES.some((item) => item.spotId === id && item.kind === "tv" && item.status === "confirmed"))],
+    ["area", true],
+    "豊砂公園は広い範囲（住所の検索が街区までのため）。21か所とも確認済みのテレビの登場がある",
+  );
+  assertEqual(
+    SEICHI_APPEARANCES.filter((item) => item.spotId === "bic-camera-yurakucho").map((item) => item.date).sort(),
+    ["2025-09-08", "2025-09-22"],
+    "ビックカメラ有楽町店：ラヴィットの家電ツアー 2回（前半・後半）",
+  );
+  assertEqual(
+    ["tif-2018", "tif-2019", "tif-2021", "tif-2022", "tif-2023"].map((key) => app(`tokyo-idol-festival-odaiba-aomi-area--${key}`)?.date),
+    ["2018-08-03", "2019-08-02", "2021-10-03", "2022-08-06", "2023-08-06"],
+    "TIF 2018〜2023 の出演を会場に足した（2020 はオンラインだけの開催なので足さない）",
+  );
+  assertEqual(
+    [app("tokyo-dome--mtv-vmaj-2026")?.date, app("tokyo-idol-festival-odaiba-aomi-area--tif-2020")],
+    ["2026-10-29", undefined],
+    "MTV VMAJ 2026（東京ドーム）を足した。TIF 2020 は無い",
+  );
+  // 宿泊もできるキャンプ場は、撮影地としての公表が見つからないので入れない（本人の判断待ち）
+  assertEqual(
+    SEICHI_SPOTS.filter((item) => /キャンプ場|キャビンズ/.test(item.name) && item.sources?.some((source) => /loveit|ラヴィット|datazoo/.test(`${source.url} ${source.title ?? ""}`))).map((item) => item.spotId),
+    [],
+    "ラヴィットのキャンプ企画のキャンプ場（宿泊もできる施設）は入れていない",
+  );
+  const maru = SEICHI_SPOT_PHOTOS.find((item) => item.spotId === "tsutaya-bookstore-marunouchi");
+  assertEqual(
+    [maru?.license, maru?.author, maru?.coverage, maru?.sceneMatch, maru?.width, maru?.height],
+    ["CC0", "Daderot", "building", undefined, 427, 640],
+    "写真：丸ビルの外観（Commons・CC0）。店そのものではなく店が入る建物の写真（coverage: building）",
+  );
+}
+
 function runQaTests() {
   console.log("--- v450 質問AI：足した聖地に答える・記録に無いフェスを別のフェスにしない ---");
   const kamata = ask("蒲田の聖地を教えて");
@@ -104,7 +154,19 @@ function runQaTests() {
   assertEqual([rijf.status, String(rijf.text).includes("蘇我スポーツ公園")], ["answer", true], "質問AI：英字の名前のフェス（ROCK IN JAPAN FESTIVAL 2026）は今までどおり答える");
 }
 
+function runMoreQaTests() {
+  console.log("--- v450 質問AI（第2回）：浅草の店 ---");
+  const asakusa = ask("浅草の聖地を教えて");
+  assertEqual(
+    [asakusa.status, (asakusa.display?.rows ?? []).some((row) => ["asakusa-tsurujiro", "asakusa-kinefuku", "asakusa-hirayama"].includes(row.spotId))],
+    ["answer", true],
+    "質問AI：「浅草の聖地」に、コスられない街の浅草の店が出る",
+  );
+}
+
 export async function runSeichiV450Tests() {
   runDataTests();
+  runMoreDataTests();
   runQaTests();
+  runMoreQaTests();
 }
