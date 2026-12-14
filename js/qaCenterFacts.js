@@ -22,7 +22,7 @@ const ALL_MEMBERS = /全員|みんな|メンバーごと|それぞれ|各メン�
 const GRADUATE = /卒業|元メンバー|歴代|OG|辞めた|やめた/;
 const LIST = /曲|一覧|教えて|どれ|何[？?]?$|は[？?]?$|って[？?]?$|並べ|リスト|全部|だけ|のみ/;
 // ライブの立ち位置・交代の経緯・予想は、発売当時のセンターの答え方では答えない（今までの答え方へ）
-const NOT_MINE = /(この|その|あの|どの)曲|ライブで|公演で|セトリ|交代|降り|辞め|理由|なぜ|どうして|経緯|思う|予想|次の(シングル|表題曲|曲)|誕生日|出身|身長|何歳|年齢|曲名|作詞|作曲|MV|撮影/;
+const NOT_MINE = /(この|その|あの|どの)曲|ライブで|公演で|セトリ|交代|降り|辞め|理由|なぜ|どうして|経緯|思う|予想|次の(シングル|表題曲|曲)|誕生日|出身|身長|何歳|年齢|曲名|作詞|作曲|MV|撮影|会場|コンサート|ツアー|出身|年[、,の]|(とき|時|頃)[、,の]/;
 
 const nameOf = (memberId) => MEMBER_BY_ID.get(memberId)?.name ?? memberId;
 const year = (iso) => String(iso ?? "").slice(0, 4);
@@ -284,21 +284,49 @@ export function answerCenterFacts(parsed) {
     const memberId = memberIds[0];
     if (WITH_WHOM.test(raw)) return answerPartners(memberId);
     if (FIRST.test(raw)) return answerMemberFirst(memberId, filter);
-    // 「衣織のセンター曲」「衣織の単独センターの曲数は？」「衣織のWセンター曲は？」
-    if (LIST.test(raw) || COUNT.test(raw)) return answerMemberList(memberId, filter);
+    // 「衣織のセンター曲」「衣織の単独センターの曲は？」「衣織のWセンター曲は？」は、今までの答え方（条件の絞り込み・並べかえ・
+    // 「以外」など）がそのまま答える。一覧の画面だけを centerListDisplay で付け替える（文と答え方は変えない）
     return null;
   }
-  if (memberIds.length === 2) {
-    // 2人がそろってセンター（比べ＝「どっちが多い」は今までの答え方へ）
-    if (/どっち|どちら|比べ|多いのは|違い/.test(raw)) return null;
-    if (MULTI.test(raw) || /2人(とも|が)|ふたりが|そろって|一緒/.test(raw)) return answerPair(memberIds, filter === "title" ? "title" : "multi");
-    return null;
-  }
+  // 2人がそろってセンターの曲・比べる質問も、今までの答え方（songConditions・setOp）が答える
   if (memberIds.length) return null;
   // 人の名前が無い：全員の初センター／曲数の多い人（ランキング）
   if (FIRST.test(raw) && (ALL_MEMBERS.test(raw) || GRADUATE.test(raw))) return answerAllFirsts(raw, filter);
   if (COUNT.test(raw) && (filter !== "all" || /多い|ランキング|順|一番|いちばん|最も|誰/.test(raw)) && /曲数|何曲|多い|ランキング|順|数/.test(raw)) return answerRanking(raw, filter);
   return null;
+}
+
+// 【v448 center】今までの答え（「〇〇がセンターの曲」の一覧）の画面を、センターの答えの形（B-7）にする。
+// 文・答え方・一覧の並び順は変えない。切り替え［すべて］［単独センター］［W・複数センター］［表題曲］と、
+// 初センター・初単独センター・初表題曲センターの短い行を足す。当てはまらなければ null
+export function centerListDisplay(answer) {
+  if (!answer || answer.status !== "answer" || !["songsCenteredBy", "orderedList"].includes(answer.intent)) return null;
+  const set = answer.resultSet;
+  const match = /^(.+)がセンターの曲$/.exec(String(set?.label ?? ""));
+  if (set?.type !== "song" || !match) return null;
+  const name = match[1];
+  if (!MEMBERS.some((member) => member.name === name)) return null;
+  const summary = summarizeMemberCenters(name, SONGS);
+  const byId = new Map(summary.rows.map((row) => [row.song.id, row]));
+  const rows = (set.items ?? []).map((item) => byId.get(item.songId ?? item.id));
+  // 一覧の曲と、センターのまとめの曲が同じときだけ（違えば、ふつうの一覧の画面のまま）
+  if (!rows.length || rows.some((row) => !row) || rows.length !== summary.total) return null;
+  const lead = `${name}のセンター曲は、登録上${summary.total}曲です（単独センター${summary.singleCount}曲・W・複数センター${summary.multiCount}曲）。`;
+  return {
+    type: "list",
+    title: `${name}の${FILTER_LABELS.all}`,
+    lead,
+    history: historyLines(summary),
+    filters: [
+      { key: "all", label: "すべて", count: summary.total },
+      { key: "single", label: "単独センター", count: summary.singleCount },
+      { key: "multi", label: "W・複数センター", count: summary.multiCount },
+      { key: "title", label: "表題曲", count: summary.titleCount },
+    ].filter((entry) => entry.key === "all" || entry.count > 0),
+    filter: "all",
+    rows: rows.map(rowDisplay),
+    note: [RULE.all, estimatedNote(summary.rows)].filter(Boolean).join(" "),
+  };
 }
 
 // 全員のセンターのことを聞いているか（前の人の話題を付けないため。js/qaEngine.js の話題の引き継ぎが使う）

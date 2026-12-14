@@ -11,6 +11,7 @@
 // 1つの答え・数・聞き返し・見つからない答えには付けない（文で十分）。
 import { MEMBERS } from "./data/members.js";
 import { quoteTitle } from "./titleQuote.js";
+import { centerListDisplay } from "./qaCenterFacts.js";
 
 const MEMBER_NAME = new Map(MEMBERS.map((member) => [member.id, member.name]));
 const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
@@ -101,7 +102,9 @@ function songListDisplay(answer) {
 // 答えに display を付けた写しを返す（付けないときは、もとの答えをそのまま返す）
 export function attachAnswerDisplay(answer) {
   if (!answer || answer.display || answer.status !== "answer") return answer;
-  let display = null;
+  // 【v448 center】「〇〇がセンターの曲」の一覧は、センターの答えの画面（札・切り替えつき）にする
+  let display = centerListDisplay(answer);
+  if (display) return { ...answer, display };
   const set = answer.resultSet;
   if (set?.type === "song" && set.items?.length >= 2 && set.items.every((item) => Number.isFinite(item.order))) display = setlistDisplay(answer);
   else if (set?.type === "event" && set.items?.length >= 1) display = eventDisplay(answer);

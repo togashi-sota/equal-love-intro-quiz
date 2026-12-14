@@ -349,6 +349,7 @@
     // 【2026-12-03新設】質問AI：マイク入力（偽の音声認識で確かめる）
     import { runQaVoiceInputTests } from "./tests/qaVoiceInput.test.js";
     import { runQaV447UiTests } from "./tests/qaV447Ui.test.js"; // 【v447 ui】入力欄・音声の文・答えの形
+    import { runQaV448CenterTests } from "./tests/qaV448Center.test.js"; // 【v448 center】センターの歴史（初・初単独・初表題曲・単独/W・相手・曲数）・答えの切り替え・「」を二重にしない
     // 【2026-12-07 v441】マイク・位置情報・カメラの確認の回数を減らす（許可の状態を裏で確かめる）
     import { runPermissionMemoryTests } from "./tests/permissionMemory.test.js";
     import { runQaCompatTests } from "./tests/qaCompat.test.js";
@@ -714,6 +715,7 @@
     await runQaAnswerViewTests();
     await runQaVoiceInputTests();
     await runQaV447UiTests();
+    await runQaV448CenterTests();
     await runPermissionMemoryTests();
     await runQaCompatTests();
     await runSwShellTests();

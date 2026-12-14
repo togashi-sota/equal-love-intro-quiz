@@ -22967,3 +22967,14 @@ button.search-mode-tab:active {
 .member-hiatus-absent {
   margin-top: 8px;
 }
+
+/* 【v448 center】歴代センターでメンバーを選んだときの、センターの歴史の1行（件数の下に小さく） */
+.centers-summary-history {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #6c5a6e;
+  overflow-wrap: anywhere;
+}

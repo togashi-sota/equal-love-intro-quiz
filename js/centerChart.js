@@ -77,6 +77,10 @@ export function formatCenterLine(center, centerType) {
   if (centerType === "all") {
     return "センター：全員";
   }
+  // 【v448 center】3人以上は「Wセンター」と書かない（参加人数ではなく、センターの人数で呼ぶ）
+  if (centerType === "double" && center.length >= 3) {
+    return `${center.length}人センター：${center.join("・")}`;
+  }
   if (centerType === "double") {
     return `Wセンター：${center.join("・")}`;
   }
