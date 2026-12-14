@@ -47,26 +47,59 @@ const MIN_QUIZ_SONGS = MIN_SONGS_REQUIRED;
 //   playInOrder(songs, label)             : 連続再生をセトリ順で始めて、連続再生の画面へ
 //   openCustomQuiz(quizType, prefill)     : 問題をつくるの選曲画面を、prefill（songIds・name・memo）で開く
 //   openCall(songId)                      : その曲のコール表（使えなければ曲のページ）を開く
+//   returnToSetlist(screen)               : 結果画面の［セトリに戻る］で、覚えていた画面へ戻る
 let actions = {};
 
 export function initSetlistPractice(newActions = {}) {
   actions = newActions;
 }
 
-// 問題をつくるの画面を「セトリから」開いたか（その画面の［戻る］でセトリへ戻すため）。
+// 問題をつくるの画面を「セトリから」開いたか（その画面の［戻る］・クイズの結果画面の［セトリに戻る］でセトリへ戻すため）。
+// 値は戻る先の画面の名前（ライブ履歴・セトリなら "liveHub"、思い出アルバムなら "photoStudio"）。開いていなければ null。
 // セット一覧・ホームを通ったら忘れる（main.js が clearCustomQuizSetlistReturn を呼ぶ）
-let customQuizOpenedFromSetlist = false;
-export function markCustomQuizOpenedFromSetlist() {
-  customQuizOpenedFromSetlist = true;
+let customQuizSetlistReturnScreen = null;
+export function markCustomQuizOpenedFromSetlist(returnScreen = "liveHub") {
+  customQuizSetlistReturnScreen = returnScreen || "liveHub";
 }
 export function clearCustomQuizSetlistReturn() {
-  customQuizOpenedFromSetlist = false;
+  customQuizSetlistReturnScreen = null;
 }
-// ［戻る］を押したときに1回だけ true を返す
+// 問題をつくるの［戻る］を押したとき：セトリから開いていれば戻る先の画面の名前を返して忘れる（それ以外は null）
 export function takeCustomQuizSetlistReturn() {
-  const value = customQuizOpenedFromSetlist;
-  customQuizOpenedFromSetlist = false;
+  const value = customQuizSetlistReturnScreen;
+  customQuizSetlistReturnScreen = null;
   return value;
+}
+// 今の回がセトリから始めたものか（忘れない。結果画面で［セトリに戻る］を出すかに使う）
+export function peekCustomQuizSetlistReturn() {
+  return customQuizSetlistReturnScreen;
+}
+
+// 【v451 live 追加】セトリから始めたクイズの結果画面に［セトリに戻る］を出す（今の［オリジナル問題一覧に戻る］などはそのまま）。
+// anchor の直後に1つだけ置く。セトリ以外から始めた回では置かない（前に置いたものは消す）。
+// 押すと、覚えていた画面（セトリ・アルバム）へ actions.returnToSetlist(screen) で戻る（開いていた欄・スクロール位置はそのまま）
+export const SETLIST_RETURN_BUTTON_CLASS = "setlist-return-button";
+export function syncSetlistReturnButton(anchor, { id } = {}) {
+  if (!anchor || !id) return null;
+  const doc = anchor.ownerDocument ?? document;
+  // 前に置いたものを消す（画面の中にあれば id で、まだ画面に入っていない部品なら同じ親の中から）
+  doc.getElementById(id)?.remove();
+  anchor.parentNode?.querySelector?.(`[id="${id}"]`)?.remove();
+  const screen = customQuizSetlistReturnScreen;
+  if (!screen) return null;
+  const button = doc.createElement("button");
+  button.type = "button";
+  button.id = id;
+  button.className = `secondary-button ${SETLIST_RETURN_BUTTON_CLASS}`;
+  button.textContent = "セトリに戻る";
+  button.addEventListener("click", () => {
+    playSfx(SFX_EVENTS.UI_BACK);
+    customQuizSetlistReturnScreen = null;
+    button.remove();
+    actions.returnToSetlist?.(screen);
+  });
+  anchor.after(button);
+  return button;
 }
 
 function el(tag, className, text) {

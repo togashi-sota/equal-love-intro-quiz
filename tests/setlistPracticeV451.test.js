@@ -20,6 +20,9 @@ import {
   markCustomQuizOpenedFromSetlist,
   clearCustomQuizSetlistReturn,
   takeCustomQuizSetlistReturn,
+  peekCustomQuizSetlistReturn,
+  syncSetlistReturnButton,
+  initSetlistPractice,
 } from "../js/setlistPractice.js";
 import { buildMemberSoloSetlist } from "../js/liveHubScreen.js";
 import { assertEqual } from "./test-utils.js";
@@ -116,9 +119,35 @@ export async function runSetlistPracticeV451Tests() {
   // ---- 問題をつくるの［戻る］の行き先（セトリから開いたときだけセトリへ。1回だけ） ----
   markCustomQuizOpenedFromSetlist();
   const once = [takeCustomQuizSetlistReturn(), takeCustomQuizSetlistReturn()];
-  markCustomQuizOpenedFromSetlist();
+  markCustomQuizOpenedFromSetlist("photoStudio");
+  const fromAlbum = [peekCustomQuizSetlistReturn(), peekCustomQuizSetlistReturn()];
   clearCustomQuizSetlistReturn();
-  assertEqual([...once, takeCustomQuizSetlistReturn()], [true, false, false], "問題をつくるの［戻る］：セトリから開いたときの1回だけセトリへ（セット一覧を通ったら忘れる）");
+  assertEqual(
+    [...once, ...fromAlbum, takeCustomQuizSetlistReturn()],
+    ["liveHub", null, "photoStudio", "photoStudio", null],
+    "問題をつくるの［戻る］：セトリから開いたときの1回だけ開いた画面（セトリ・アルバム）へ。結果画面用の確認では忘れない。セット一覧を通ったら忘れる"
+  );
+
+  // ---- 結果画面の［セトリに戻る］（セトリから始めた回だけ。今のボタンの下に1つ） ----
+  const resultArea = document.createElement("div");
+  const listButton = document.createElement("button");
+  listButton.textContent = "オリジナル問題一覧に戻る";
+  resultArea.appendChild(listButton);
+  const returned = [];
+  initSetlistPractice({ returnToSetlist: (screen) => returned.push(screen) });
+  clearCustomQuizSetlistReturn();
+  const none = syncSetlistReturnButton(listButton, { id: "test-setlist-return" });
+  markCustomQuizOpenedFromSetlist("liveHub");
+  syncSetlistReturnButton(listButton, { id: "test-setlist-return" });
+  const placed = syncSetlistReturnButton(listButton, { id: "test-setlist-return" }); // 2回呼んでも1つだけ
+  const shown = [none, resultArea.querySelectorAll(".setlist-return-button").length, listButton.nextSibling === placed, placed?.textContent, Boolean(listButton.isConnected || resultArea.contains(listButton))];
+  placed.click();
+  assertEqual(
+    [...shown, returned, peekCustomQuizSetlistReturn(), resultArea.querySelectorAll(".setlist-return-button").length],
+    [null, 1, true, "セトリに戻る", true, ["liveHub"], null, 0],
+    "結果画面：セトリ以外の回はボタンなし・セトリの回は今のボタン（オリジナル問題一覧に戻る）を残してその下に［セトリに戻る］1つ・押すと開いた画面へ戻って忘れる"
+  );
+  initSetlistPractice({});
 
   // ---- 欄（DOM） ----
   const storageBefore = snapshotLocalStorage();
@@ -164,4 +193,18 @@ export async function runSetlistPracticeV451Tests() {
   );
   const plainSolo = buildMemberSoloSetlist(solo2);
   assertEqual([Boolean(plainSolo.querySelector(".setlist-practice")), plainSolo.querySelectorAll("li").length], [false, 26], "ソロ公演のセトリ：欄を頼まないときは今までどおり曲順だけ");
+
+  // ---- 思い出アルバムのセトリ欄（photoMemoryPage.js）からも同じ欄（新しい部品は作らず setlistPractice.js を使う） ----
+  const albumSource = await fetch("./js/photoMemoryPage.js").then((response) => response.text()).catch(() => "");
+  assertEqual(
+    [/appendSetlistPractice\(setlistBox, found\)/.test(albumSource), /import\("\.\/setlistPractice\.js"\)/.test(albumSource), /buildSetlistPracticePanel\(performance\)\)/.test(albumSource)],
+    [true, true, true],
+    "思い出アルバム：セトリがある日のセトリ欄に、同じ「このセトリで予習・復習」の欄を足す（アルバムのボタンは出さない）"
+  );
+  const albumPanel = buildSetlistPracticePanel({ ...solo2, isSolo: true });
+  assertEqual(
+    [albumPanel.querySelectorAll(".setlist-practice-action").length, Boolean(albumPanel.querySelector('[data-practice-action="album"]'))],
+    [4, false],
+    "思い出アルバムの欄：聴く・イントロ・歌詞・コールの4つ（アルバムの中なので「この公演のアルバム」は出さない）"
+  );
 }
