@@ -22,6 +22,7 @@
 
 import { SONGS } from "./data/songs.js";
 import { hasAudioSource } from "./data/audioMetadata.js";
+import { isOfficialMvLink } from "./songVideo.js";
 
 const APP_SONG_IDS = new Set(SONGS.map((song) => song.id));
 
@@ -64,7 +65,8 @@ export function getSongReadiness(song, { today } = {}) {
     origin: isAppSong ? "app" : "auto",
     announced: true,
     preRelease: Boolean(releaseDate && isIsoDate(today) && releaseDate > today),
-    mvPublished: Boolean(song?.youtubeUrl || song?.mvUrl),
+    // 【2026-12-15 v450 data】振り付け動画・ライブ映像・音源の動画は「MV 公開済み」にしない
+    mvPublished: Boolean(song?.mvUrl || (song?.youtubeUrl && isOfficialMvLink(song))),
     audio,
     lyrics,
     calls,

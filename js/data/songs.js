@@ -40,6 +40,9 @@ export const DIFFICULTY = {
 //                  収録曲一覧の「▶ MVを見る」ボタンから開く（js/songlist.js参照）。
 //                  未設定（フィールド自体を省略）の曲では、ボタン自体を表示しない。
 //                  全81曲、本人確認済みのURLを反映済み（2026-08-05）。
+// youtubeKind    : （任意）youtubeUrl が公式 MV ではないときの動画の種類（2026-12-15 v450 data 追加）。
+//                  "choreography"（振り付け動画）／"live"（ライブ映像）／"audio"（YouTube の公式の音源）。省略＝公式 MV。
+//                  聖地巡礼の MV の台帳（seichiMvLedger.js）で mv が "official" でない曲だけに付ける（tests/songDataConsistency.test.js）。
 // title          : クイズの選択肢や正解表示、収録曲一覧に使う曲名（公式表記）
 // searchReading  : 収録曲一覧・オリジナル問題作成モードの選曲画面（songlist.js・customQuizScreen.js）の
 //                  曲名検索で「前方一致」の対象になる、ひらがな表記の読み仮名。
@@ -129,6 +132,8 @@ export const SONGS = [
   {
     id: "kioku-no-dokoka-de",
     youtubeUrl: "https://www.youtube.com/watch?v=pybEwUoWDbE",
+    // 【2026-12-15 v450 data】公式 MV ではない（公式 YouTube の「【振り付け】」の動画）。収録曲一覧のボタン・質問AIは js/songVideo.js の名前で出す
+    youtubeKind: "choreography",
     workId: "single-01",
     title: "記憶のどこかで",
     searchReading: "きおくのどこかで",
@@ -143,6 +148,8 @@ export const SONGS = [
   {
     id: "start",
     youtubeUrl: "https://www.youtube.com/watch?v=HshrEcPx2hs",
+    // 【2026-12-15 v450 data】公式 MV ではない（公式 YouTube の「【振り付け】」の動画）。収録曲一覧のボタン・質問AIは js/songVideo.js の名前で出す
+    youtubeKind: "choreography",
     workId: "single-01",
     title: "スタート！",
     category: CATEGORY.GROUP_SONG,
@@ -437,7 +444,7 @@ export const SONGS = [
     searchAliases: ["うぉんちゅー"],
     category: CATEGORY.TITLE_TRACK,
     releaseDate: "2018-10-17",
-    single: "4thシングル「Want you! Want you!」",
+    single: "4thシングル「Want you！Want you！」",
     difficulty: DIFFICULTY.NORMAL,
     introLeadInSec: 0,
     center: ["髙松瞳"],
@@ -455,7 +462,7 @@ export const SONGS = [
     ],
     category: CATEGORY.GROUP_SONG,
     releaseDate: "2018-10-17",
-    single: "4thシングル「Want you! Want you!」収録（Type-A/C）",
+    single: "4thシングル「Want you！Want you！」収録（Type-A/C）",
     difficulty: DIFFICULTY.NORMAL,
     introLeadInSec: 0,
     center: ["髙松瞳", "山本杏奈"],
@@ -468,7 +475,7 @@ export const SONGS = [
     title: "アイカツハッピーエンド",
     category: CATEGORY.GROUP_SONG,
     releaseDate: "2018-10-17",
-    single: "4thシングル「Want you! Want you!」収録（Type-B/C）",
+    single: "4thシングル「Want you！Want you！」収録（Type-B/C）",
     difficulty: DIFFICULTY.NORMAL,
     introLeadInSec: 0,
     center: ["髙松瞳"],
@@ -749,6 +756,8 @@ export const SONGS = [
   {
     id: "kimi-dake-no-hanamichi",
     youtubeUrl: "https://www.youtube.com/watch?v=Rk-tGMNqWxU",
+    // 【2026-12-15 v450 data】公式 MV ではない（YouTube の公式の音源「=LOVE - Topic」）。収録曲一覧のボタン・質問AIは js/songVideo.js の名前で出す
+    youtubeKind: "audio",
     workId: "digital-01",
     title: "君だけの花道",
     searchReading: "きみだけのはなみち",
@@ -1039,7 +1048,8 @@ export const SONGS = [
     searchAliases: [{ text: "狂フィ", reading: "きょうふぃ" }],
     category: CATEGORY.GROUP_SONG,
     releaseDate: "2023-11-29",
-    single: "15thシングル「ラストノートしか知らない」収録",
+    // 【2026-12-15 v450 data】Type-B と Type-E（CD のみ）だけに収録（公式 DISCOGRAPHY detail/84・87。同じ作品のほかの2曲と同じ書き方にそろえた）
+    single: "15thシングル「ラストノートしか知らない」収録（Type-B/E〈CD Only〉）",
     difficulty: DIFFICULTY.NORMAL,
     introLeadInSec: 0,
     center: ["野口衣織"],
@@ -1335,6 +1345,8 @@ export const SONGS = [
   {
     id: "866",
     youtubeUrl: "https://www.youtube.com/watch?v=8hsjYIlJbQE",
+    // 【2026-12-15 v450 data】公式 MV ではない（公式 YouTube の「【LIVE full】」富士急ハイランドのライブ映像）。収録曲一覧のボタン・質問AIは js/songVideo.js の名前で出す
+    youtubeKind: "live",
     workId: "special-866",
     title: "866",
     searchReading: "はちろくろく",
@@ -1351,6 +1363,8 @@ export const SONGS = [
   {
     id: "overture",
     youtubeUrl: "https://www.youtube.com/watch?v=FFcBFWI0buc",
+    // 【2026-12-15 v450 data】公式 MV ではない（YouTube の公式の音源「=LOVE - Topic」）。収録曲一覧のボタン・質問AIは js/songVideo.js の名前で出す
+    youtubeKind: "audio",
     workId: "album-01",
     title: "Overture",
     searchReading: "おーばーちゅあ",

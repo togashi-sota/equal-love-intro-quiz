@@ -362,7 +362,7 @@ export const ANNIVERSARY_EVENTS = [
     "periodByDebut": 1,
     "concertOfPeriod": 1,
     "title": "デビュー1周年記念プレミアムイベント（Zepp DiverCity）",
-    "description": "Zepp DiverCity（TOKYO）で1周年記念イベントを開催。4thシングル表題曲「Want you! Want you!」の初披露とMV初公開があった。",
+    "description": "Zepp DiverCity（TOKYO）で1周年記念イベントを開催。4thシングル表題曲「Want you！Want you！」の初披露とMV初公開があった。",
     "category": "concert",
     "highlight": true,
     "status": "held",

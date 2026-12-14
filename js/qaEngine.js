@@ -55,7 +55,7 @@ import { answerBeginnerQuestion } from "./qaBeginner.js";
 import { answerRoleQuestion } from "./qaRoles.js";
 import { answerHistoryQuestion, rewriteHistoryFollowUp, rewriteHistoryShowPhrase } from "./qaHistory.js";
 import { answerCenterFacts, rewriteCenterFollowUp, asksAllMembersCenter } from "./qaCenterFacts.js";
-import { centerEstimateMark, CENTER_ESTIMATE_HINT } from "./centerChart.js"; // 【v449 center2】推定のセンターの［推定］
+import { centerEstimateMark, CENTER_ESTIMATE_HINT, classifyCenter, memberCenterCountingNote } from "./centerChart.js"; // 【v449 center2】推定のセンターの［推定］
 import { quoteTitle } from "./titleQuote.js";
 import { answerMemberActivityQuestion } from "./qaActivities.js";
 import { answerTvSongStats } from "./qaTvSongs.js";
@@ -643,9 +643,32 @@ function uniqueTracks(work) {
   return [...seen.values()];
 }
 
+// 【2026-12-15 v450 data】番号（5th など）を含む曲名（小文字・NFKC）。名詞の無い番号をシングルの番号と読む所で、曲名を除くのに使う
+const ORDINAL_SONG_TITLES = SONGS.map((song) => song.title.normalize("NFKC").toLowerCase()).filter((title) => /\d(st|nd|rd|th)\b/.test(title));
+
+// センターの区別が無い曲の答えの文（ソロ曲・2人の曲・歌詞の無い曲）。当てはまらなければ null
+function songWithoutCenterText(song) {
+  const state = classifyCenter(song).state;
+  if (state === "solo") return `「${song.title}」は${song.members[0]}のソロ曲なので、センターの区別はありません。`;
+  if (state === "duo") return `「${song.title}」は${song.members.join("・")}の2人で歌う曲なので、センターの区別はありません。`;
+  if (song.category === CATEGORY.SPECIAL && /歌詞なし/.test(song.shortNote ?? "")) return `「${song.title}」は歌の無いオープニング曲（${song.shortNote}）なので、センターはありません。`;
+  return null;
+}
+
 function answerCenterOfSong(song, work = workOfSong(song)) {
   const center = centerText(song);
   if (!center) {
+    // 【2026-12-15 v450 data】ソロ曲・2人の曲・歌の無い曲は、歴代センター・収録曲一覧と同じく「センターの区別が無い曲」と答える
+    //   （以前は「アプリに登録されていません」で、データが足りないように読めた）
+    const noCenterText = songWithoutCenterText(song);
+    // 「センターが無い」は答えの値が無いことなので、今までどおり notFound で返す（ほかの読み方〈条件つきの曲探しなど〉へ続けられるように。
+    //   歌の無い曲は「人」を答えないので、答えの形の確かめにも止められない）。文だけを、データが足りないように読めない言い方にする
+    if (noCenterText) {
+      // 本人がソロ曲もセンター曲と書いている人（諸橋沙夏）は、個人ページと同じ補足を［詳しく］に添える
+      const selfNote = song.members?.length === 1 ? memberCenterCountingNote(song.members[0]) : null;
+      const selfNoteText = selfNote && selfNote.text.includes(`「${song.title}」`) ? selfNote.text : null;
+      return notFound("centerOfSong", noCenterText, { reason: "noCenter", answerSongId: song.id, details: selfNoteText ? [selfNoteText] : [], evidence: [songEvidence()], links: [songLink(song.id), { label: "歴代センターを見る", target: { kind: "feature", action: { type: "click", selector: '[data-home-action="centers"]' } } }] });
+    }
     return notFound("centerOfSong", `${QA_NOT_FOUND_TEXT}「${song.title}」のセンターは、アプリに登録されていません。`, { evidence: [songEvidence()], links: [songLink(song.id)] });
   }
   const kind = song.center.length >= 3 ? "（複数のセンター）" : song.center.length === 2 ? "（Wセンター）" : "";
@@ -2958,6 +2981,8 @@ function decide(parsed, today) {
     // 【R27】歌っている人を一覧にもする（次の「今もいるメンバーだけにすると？」「その中で一番年上は？」で絞れるように）
     if ((song.members ?? []).length) return result(QA_STATUS.ANSWER, "songSingers", { answerMemberIds: song.members.map((name) => MEMBERS.find((member) => member.name === name)?.id).filter(Boolean), answerSongId: song.id, resultSet: song.members.length >= 2 ? makeResultSet("member", `「${song.title}」を歌っているメンバー`, memberItems(song.members.map((name) => MEMBERS.find((member) => member.name === name)).filter(Boolean)), "given") : null, text: /何人/.test(parsed.raw) ? `「${song.title}」は${song.members.length}人で歌う曲です（歌唱メンバーの登録：${song.members.join("・")}）。` : `「${song.title}」の歌唱メンバー（登録）は、${song.members.join("・")}です。`, details: [`${song.category}・${song.single}`, song.center?.length ? `センター：${song.center.join("・")}` : null].filter(Boolean), evidence: [songEvidence()], links: [songLink(song.id)], answerSongId: song.id });
     const atRelease = song.releaseDate ? MEMBERS.filter((member) => member.joinDate && member.joinDate <= song.releaseDate && (!member.graduationDate || member.graduationDate > song.releaseDate)) : [];
+    // 【2026-12-15 v450 data】歌詞の無い曲（Overture）は「歌っている人」がいない（収録曲一覧の「歌詞なし」と同じ）
+    if (song.category === CATEGORY.SPECIAL && /歌詞なし/.test(song.shortNote ?? "")) return notFound("songSingers", `「${song.title}」は歌の無い曲（${song.shortNote}）なので、歌っている人はいません。`, { reason: "noVocal", answerSongId: song.id, evidence: [songEvidence()], links: [songLink(song.id)] });
     if (song.category === CATEGORY.GROUP_SONG || song.category === CATEGORY.TITLE_TRACK) return result(QA_STATUS.ANSWER, "songSingers", { text: `「${song.title}」は${song.category}で、発売当時のメンバー全員${atRelease.length ? `（${atRelease.length}人）` : ""}で歌う曲です（歌唱メンバーの一覧は登録していません。人数は、発売の日に＝LOVE にいたメンバーを加入日・卒業日から数えたもの）。`, details: [song.center?.length ? `センター：${song.center.join("・")}` : null].filter(Boolean), evidence: [songEvidence()], links: [songLink(song.id)], answerSongId: song.id });
   }
   // 【R17】舞台・声優の作品の種類で、出たことがあるメンバー
@@ -5536,10 +5561,20 @@ function answerQuestionCore(text, options = {}) {
     const plainText = String(text ?? "").normalize("NFKC");
     // 番号のすぐ後ろが区切り（と・、・の・は・って など）のときだけ（「2nd season」「8th ANNIVERSARY」は違う）
     const bare = /(\d{1,2})(st|nd|rd|th)(?=\s*(と|、|,|の(?!\s*(ANNIV|周年|アニバ))|は|って|が|で|も|[？?]|$))/i;
-    if (bare.test(plainText) && /売上|売り上げ|売れ|オリコン|ビルボード|Billboard|最高位|何位|発売|リリース|収録|表題曲|カップリング|初週|シングル/i.test(plainText) && !/ライブ|公演|コンサート|ツアー|周年|ANNIVERSARY|LIVE|TOUR/i.test(plainText)) {
+    // 【2026-12-15 v450 data】曲名の中の番号（「The 5th」）はシングルの番号ではない（「The 5thの発売日」に5thシングルを答えない）
+    if (bare.test(plainText) && !ORDINAL_SONG_TITLES.some((title) => plainText.toLowerCase().includes(title)) && /売上|売り上げ|売れ|オリコン|ビルボード|Billboard|最高位|何位|発売|リリース|収録|表題曲|カップリング|初週|シングル/i.test(plainText) && !/ライブ|公演|コンサート|ツアー|周年|ANNIVERSARY|LIVE|TOUR/i.test(plainText)) {
       const rewritten = plainText.replace(new RegExp(bare.source, "gi"), "$1$2シングル");
       const inner = answerQuestionCore(rewritten, { ...options, noBareOrdinal: true });
       return { ...inner, question: String(text ?? "") };
+    }
+  }
+  // 【2026-12-15 v450 data】「＝LOVEのセンターは？」「＝LOVEのMVは？」：グループ名と同じ曲名の「＝LOVE」を、曲として読む
+  //   （以前は「うまく見つけられませんでした」。「＝LOVEの発売日は？」は曲として答えていたので、それにそろえる）
+  if (!options.noLoveSongTitle) {
+    const plainText = String(text ?? "").normalize("NFKC").trim();
+    if (/^=\s*LOVE\s*(の\s*(センター|MV|PV|ミュージックビデオ)|(って|は)\s*(何|どの|どこ)(に|の)?(シングル|CD|作品)?(に)?\s*収録)/i.test(plainText) && !/表題曲|メンバー|グループ|今の|現在|最新/.test(plainText)) {
+      const inner = answerQuestionCore(plainText.replace(/^=\s*LOVE/i, "「＝LOVE」"), { ...options, noLoveSongTitle: true });
+      if (inner.status === QA_STATUS.ANSWER) return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, "1stシングルの曲「＝LOVE」として答えています。"].filter(Boolean).join(" ") };
     }
   }
   // 【R27】「諸橋沙夏の出身県で撮影されたMVは？」：人の出身の県を条件に使う質問で、ふつうの答えが出身だけを答えたら、県の名前に置きかえて答え直す

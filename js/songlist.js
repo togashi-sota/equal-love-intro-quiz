@@ -56,6 +56,8 @@ export { CATEGORY_PILL_INFO, buildSongGroups };
 // onlineBattleSongPicker.js・answerPoolBrowseUi.js・onlineLyricsQuizBattleScreen.js）は
 // 引き続きこのファイルからimportできるよう、ここで再export している（仕様・挙動は無変更）。
 import { normalizeForSearch, songMatchesSearch } from "./songSearch.js";
+// 【2026-12-15 v450 data】公式 MV が無い曲の動画（振り付け動画など）を「MV」と呼ばない
+import { songVideoButtonLabel, songVideoLabel } from "./songVideo.js";
 export { normalizeForSearch, songMatchesSearch };
 
 // 【2026-08-31新設・オンライン対戦「歌詞クイズ」全曲プール用】50音の行ごとに曲を
@@ -689,7 +691,7 @@ export function createTrackRow(song, options = {}) {
   // （createTrackRowは収録曲一覧・お気に入り一覧・プレイリスト画面でのみ使われる）。
   if (song.youtubeUrl) {
     const thumbLink = buildMvThumbnailElement(song.youtubeUrl, {
-      ariaLabel: `${song.title}のMVを見る`,
+      ariaLabel: `${song.title}の${songVideoLabel(song)}を見る`,
       onBeforeNavigate: stopSongListPreview,
     });
     if (thumbLink) {
@@ -716,7 +718,7 @@ export function createTrackRow(song, options = {}) {
     mvLinkButton.rel = "noopener noreferrer";
     mvLinkButton.innerHTML = `
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7Z"/></svg>
-      MVを見る
+      ${songVideoButtonLabel(song)}
     `;
     mvLinkButton.addEventListener("click", () => {
       playSfx(SFX_EVENTS.UI_CLICK);
