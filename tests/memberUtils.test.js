@@ -9,6 +9,7 @@ import {
   getActiveMemberCount,
   getMemberCenterSongs,
   getMemberUnitSongs,
+  getMemberSoloSongs,
 } from "../js/memberUtils.js";
 import { CATEGORY } from "../js/data/songs.js";
 import { MEMBER_STATUS } from "../js/data/members.js";
@@ -71,9 +72,12 @@ export function runMemberUtilsTests() {
   // ---- getMemberUnitSongs ----
   assertEqual(
     getMemberUnitSongs(dummySongs, dummyMembers, "member-c").map((s) => s.id),
-    ["song-3", "song-4"],
-    "getMemberUnitSongs: membersに名前があるユニット曲をすべて返す"
+    ["song-3"],
+    "getMemberUnitSongs: membersに名前があるユニット曲を返す（【v450】ソロ曲 song-4 は含めない＝本人の判断）"
   );
+  // ---- getMemberSoloSongs（v450 decide） ----
+  assertEqual(getMemberSoloSongs(dummySongs, dummyMembers, "member-c").map((s) => s.id), ["song-4"], "getMemberSoloSongs: 歌唱メンバーがその人1人の曲だけ");
+  assertEqual(getMemberSoloSongs(dummySongs, dummyMembers, "member-b").map((s) => s.id), [], "getMemberSoloSongs: 2人の曲はソロ曲ではない");
   assertEqual(
     getMemberUnitSongs(dummySongs, dummyMembers, "member-a").map((s) => s.id),
     [],

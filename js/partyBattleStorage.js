@@ -104,7 +104,7 @@ export function buildPartyBattleHistoryEntry(match, { playlistName = null, playe
   return {
     playedAt,
     modeId: "partyBattle",
-    modeLabel: "パーティー対戦",
+    modeLabel: "1台で対戦",
     questionCount: match.plannedCount,
     isAllSongsMode: settings.songSource === "all",
     correctCount: totalCorrect,

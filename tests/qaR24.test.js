@@ -142,7 +142,7 @@ function runConditionTests() {
   assertEqual(memberIdsOf(askOne("「Sweetest girl」と「24/7」のうち、「Sweetest girl」にだけ参加している人を教えて")).join(), ["otani-emiri", "otoshima-risa", "saito-nagisa"].sort().join(), "R24 集合：「Aにだけ」参加");
   assertEqual(memberIdsOf(askOne("BPM170の君へのメンバーのうち、推しのいる世界には参加していない人")).join(), "takamatsu-hitomi", "R24 集合：「Aのうち、Bには参加していない」");
   assertEqual(memberIdsOf(askOne("ラブロケかBPM170の君へに参加したことのあるメンバー、全部で誰と誰？")).length, 7, "R24 集合：「AかB」");
-  assertEqual(songIdsOf(askOne("2022年に出たユニット曲のうち、野口衣織が入っていない曲を教えて")).join(), ["boku-no-heroine", "watashi-mahoutsukai", "mayonaka-mermaid"].sort().join(), "R24 曲：歌唱メンバーに入っていない");
+  assertEqual(songIdsOf(askOne("2022年に出たユニット曲のうち、野口衣織が入っていない曲を教えて")).join(), "watashi-mahoutsukai", "R24 曲：歌唱メンバーに入っていない（v450 本人の判断：ユニット曲にソロ曲の「僕のヒロイン」「真夜中マーメイド」を含めない）");
   assertEqual(songIdsOf(askOne("2人だけで歌うユニット曲から、なぎさが参加してる曲を抜いたら何が残る？")).join(), ["niji-no-moto", "queens"].sort().join(), "R24 曲：「〜が参加してる曲を抜いたら」");
   assertEqual(songIdsOf(askOne("Wセンターの表題曲で、センターの2人がどちらも今も現役の曲は？")).join(), ["natsumatope", "gekiyaku-chudoku"].sort().join(), "R24 曲：センターの2人がどちらも現役");
   assertEqual(songIdsOf(askOne("2024年以降に出た曲の中で、テレビの歌唱が5回以上あって、しかもセトリの記録が10公演以上ある曲はどれ？")).join(), ["zettai-idol-yamenaide", "tokubechu-shite"].sort().join(), "R24 曲：テレビの回数とセトリの公演の数");

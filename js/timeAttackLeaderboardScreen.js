@@ -27,8 +27,8 @@ import { resolveIsAdminUser } from "./adminConfig.js";
 import { TIME_ATTACK_VARIANT, TIME_ATTACK_RULE } from "./timeAttackScreen.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
 import { resolveWithin, NETWORK_WAIT_TIMEOUT_MS } from "./asyncTimeout.js";
-// 【2026-12-14 v449 friends】読み込めないときは決めた時間（12秒）で案内＋［もう一度試す］。オフラインならすぐ。
-import { loadWithDeadline, describeNetworkLoadFailure, NETWORK_LOAD_STATUS, NETWORK_RETRY_LABEL } from "./networkLoadState.js";
+// 【2026-12-14 v449 friends】読み込めないときは決めた時間（v450：通信状況から。既定12秒・遅い回線は長め）で案内＋［もう一度試す］。オフラインならすぐ。
+import { loadWithDeadline, describeNetworkLoadFailure, describeNetworkLoadSlow, NETWORK_LOAD_STATUS, NETWORK_RETRY_LABEL } from "./networkLoadState.js";
 
 const VARIANT_LABELS = {
   [TIME_ATTACK_VARIANT.INTRO]: "🎧イントロ",
@@ -316,6 +316,7 @@ async function fetchBadgeStatesForEntries(entries) {
 async function loadAndRenderLeaderboard() {
   const myRenderToken = ++renderToken;
   setStateVisibility({ loading: true, offline: false, empty: false, list: false });
+  elements.loadingState.textContent = "読み込み中…";
   elements.myRecordSection.hidden = true;
   // 【2026-08-16バグ修正】以前はこの時点でlistContainerの中身を消していなかったため、
   // CSSの.leaderboard-list[hidden]漏れ（上のCSS修正）と組み合わさって、出題タイプ・
@@ -331,6 +332,10 @@ async function loadAndRenderLeaderboard() {
   const outcome = await loadWithDeadline(
     () => fetchTimeAttackLeaderboardTop10(variant, questionCountValue, categoryFilterValue),
     {
+      // 【v450 decide】通信状況で決めた時間を過ぎたら、待ちながら「時間がかかっています」（止めない）
+      onSlow: () => {
+        if (myRenderToken === renderToken) elements.loadingState.textContent = describeNetworkLoadSlow({ subject: "ランキング" });
+      },
       onLateResult: (late) => {
         if (myRenderToken !== renderToken || late.status !== NETWORK_LOAD_STATUS.OK) return;
         renderLeaderboardResult(myRenderToken, late.value);

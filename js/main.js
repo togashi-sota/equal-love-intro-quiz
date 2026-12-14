@@ -1811,9 +1811,9 @@ const SPECIAL_MODES_DISPLAY = {
     eyebrowLabel: "WEAK SONGS",
     progressPrefix: "🎯 苦手曲 ",
     resultNotice: "苦手曲の判定は、通常プレイの成績によって更新されます",
-    quizBackLabel: "苦手曲モードへ",
-    quizQuitTitle: "クイズを中断して苦手曲モードに戻りますか？",
-    quizQuitConfirmLabel: "苦手曲モードに戻る",
+    quizBackLabel: "苦手曲を練習へ",
+    quizQuitTitle: "クイズを中断して［苦手曲を練習］に戻りますか？",
+    quizQuitConfirmLabel: "苦手曲を練習に戻る",
     onQuizBack: goToWeakSongsScreen,
   },
   // 【2026-08-30追加、本人指示：苦手曲5系統完全分離】苦手曲モード「アウトロ」タブ。
@@ -1822,9 +1822,9 @@ const SPECIAL_MODES_DISPLAY = {
     eyebrowLabel: "WEAK SONGS",
     progressPrefix: "🎯🎬 苦手曲 ",
     resultNotice: "苦手曲の判定は、アウトロクイズの成績によって更新されます",
-    quizBackLabel: "苦手曲モードへ",
-    quizQuitTitle: "クイズを中断して苦手曲モードに戻りますか？",
-    quizQuitConfirmLabel: "苦手曲モードに戻る",
+    quizBackLabel: "苦手曲を練習へ",
+    quizQuitTitle: "クイズを中断して［苦手曲を練習］に戻りますか？",
+    quizQuitConfirmLabel: "苦手曲を練習に戻る",
     onQuizBack: goToWeakSongsScreen,
   },
   // 苦手曲モード「シャッフル」タブ。
@@ -1832,9 +1832,9 @@ const SPECIAL_MODES_DISPLAY = {
     eyebrowLabel: "WEAK SONGS",
     progressPrefix: "🎯🔀 苦手曲 ",
     resultNotice: "苦手曲の判定は、シャッフル（ランダム再生）の成績によって更新されます",
-    quizBackLabel: "苦手曲モードへ",
-    quizQuitTitle: "クイズを中断して苦手曲モードに戻りますか？",
-    quizQuitConfirmLabel: "苦手曲モードに戻る",
+    quizBackLabel: "苦手曲を練習へ",
+    quizQuitTitle: "クイズを中断して［苦手曲を練習］に戻りますか？",
+    quizQuitConfirmLabel: "苦手曲を練習に戻る",
     onQuizBack: goToWeakSongsScreen,
   },
   customQuiz: {
@@ -1846,7 +1846,7 @@ const SPECIAL_MODES_DISPLAY = {
     backToListLabel: "オリジナル問題一覧に戻る",
     onBackToList: goToCustomQuizPresetsList,
     quizBackLabel: "セット一覧へ",
-    quizQuitTitle: "クイズを中断してオリジナル問題作成モードに戻りますか？",
+    quizQuitTitle: "クイズを中断して［問題をつくる］に戻りますか？",
     quizQuitConfirmLabel: "セット一覧に戻る",
     onQuizBack: goToCustomQuizPresetsList,
   },
@@ -1860,7 +1860,7 @@ const SPECIAL_MODES_DISPLAY = {
     backToListLabel: "オリジナル問題一覧に戻る",
     onBackToList: goToCustomQuizPresetsList,
     quizBackLabel: "セット一覧へ",
-    quizQuitTitle: "クイズを中断してオリジナル問題作成モードに戻りますか？",
+    quizQuitTitle: "クイズを中断して［問題をつくる］に戻りますか？",
     quizQuitConfirmLabel: "セット一覧に戻る",
     onQuizBack: goToCustomQuizPresetsList,
   },
@@ -1873,7 +1873,7 @@ const SPECIAL_MODES_DISPLAY = {
     backToListLabel: "オリジナル問題一覧に戻る",
     onBackToList: goToCustomQuizPresetsList,
     quizBackLabel: "セット一覧へ",
-    quizQuitTitle: "クイズを中断してオリジナル問題作成モードに戻りますか？",
+    quizQuitTitle: "クイズを中断して［問題をつくる］に戻りますか？",
     quizQuitConfirmLabel: "セット一覧に戻る",
     onQuizBack: goToCustomQuizPresetsList,
   },
@@ -3354,7 +3354,7 @@ function setInstantChallengeBackLabels(entryMode) {
     (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== ""
   );
   const labels = {
-    weakSongs: { back: "苦手曲モードへ", setup: "← 苦手曲モードへ戻る" },
+    weakSongs: { back: "苦手曲を練習へ", setup: "← 苦手曲を練習へ戻る" },
     customQuiz: { back: "セット一覧へ", setup: "← オリジナル問題一覧へ戻る" },
   };
   const label = labels[entryMode] ?? { back: "設定に戻る", setup: "← 一瞬チャレンジ設定へ戻る" };
@@ -5800,7 +5800,7 @@ deviceTransferIssueButtonElement.addEventListener("click", async () => {
   deviceTransferIssueResultElement.textContent = "発行しています…";
   deviceTransferCodePanelElement.hidden = true;
 
-  // 【2026-12-14 v449 friends】書き込みは途中で打ち切らない（届いたか分からなくなるため）。12秒を過ぎたら「時間がかかっています」を足す
+  // 【2026-12-14 v449 friends】書き込みは途中で打ち切らない（届いたか分からなくなるため）。通信状況で決めた時間（v450：既定5秒・遅い回線は長め）を過ぎたら「時間がかかっています」を足す
   const cancelSlowNotice = scheduleSlowNotice(() => {
     deviceTransferIssueResultElement.textContent = `発行しています…${SLOW_WRITE_NOTICE}`;
   });
@@ -5841,7 +5841,7 @@ deviceTransferClaimButtonElement.addEventListener("click", async () => {
   deviceTransferClaimResultElement.hidden = false;
   deviceTransferClaimResultElement.textContent = "確認しています…";
 
-  // 【2026-12-14 v449 friends】書き込みは途中で打ち切らない。12秒を過ぎたら「時間がかかっています」を足す
+  // 【2026-12-14 v449 friends】書き込みは途中で打ち切らない。通信状況で決めた時間（v450：既定5秒・遅い回線は長め）を過ぎたら「時間がかかっています」を足す
   const cancelSlowNotice = scheduleSlowNotice(() => {
     deviceTransferClaimResultElement.textContent = `確認しています…${SLOW_WRITE_NOTICE}`;
   });
@@ -5869,7 +5869,7 @@ dataRecoveryRequestButtonElement.addEventListener("click", async () => {
   dataRecoveryResultElement.hidden = false;
   dataRecoveryResultElement.textContent = "依頼を作成しています…";
 
-  // 【2026-12-14 v449 friends】書き込みは途中で打ち切らない。12秒を過ぎたら「時間がかかっています」を足す
+  // 【2026-12-14 v449 friends】書き込みは途中で打ち切らない。通信状況で決めた時間（v450：既定5秒・遅い回線は長め）を過ぎたら「時間がかかっています」を足す
   const cancelSlowNotice = scheduleSlowNotice(() => {
     dataRecoveryResultElement.textContent = `依頼を作成しています…${SLOW_WRITE_NOTICE}`;
   });
@@ -7581,12 +7581,12 @@ function updateLyricsQuizBackButtonLabel() {
   // 戻り先を出し分ける（js/instantChallengeScreen.jsの
   // isInstantChallengeWeakSongsPractice()/isInstantChallengeFromCustomPreset()と同じ設計）。
   const label = isLyricsQuizWeakSongsPractice()
-    ? "苦手曲モードへ戻る"
+    ? "苦手曲を練習へ戻る"
     : isLyricsQuizFromCustomPreset()
       ? "オリジナル問題一覧へ戻る"
       : "設定に戻る";
   const resultLabel = isLyricsQuizWeakSongsPractice()
-    ? "苦手曲モードへ戻る"
+    ? "苦手曲を練習へ戻る"
     : isLyricsQuizFromCustomPreset()
       ? "オリジナル問題一覧へ戻る"
       : "歌詞クイズ設定へ戻る";

@@ -773,7 +773,7 @@ export function renderInstantChallengeResult() {
     modeId: practiceModeId ?? "instantChallenge",
     modeLabel:
       practiceModeId === "weakSongsInstant"
-        ? "苦手曲モード（一瞬）"
+        ? "苦手曲を練習（一瞬）"
         : practiceModeId === "customQuizInstant"
           ? "オリジナル問題（一瞬）"
           : "一瞬チャレンジ",

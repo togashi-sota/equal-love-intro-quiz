@@ -10,13 +10,17 @@ import { SFX_EVENTS, playSfx } from "./soundManager.js";
 export const SPECIAL_MODES = [
   {
     id: "weakSongs",
-    title: "苦手曲モード",
+    title: "苦手曲を練習",
+    // 【v450 名前の統一】前の名前でもアプリ内検索で見つかるように残す（表示はしない）
+    searchAliases: ["苦手曲モード", "苦手曲"],
     description: "正答率が低い曲を中心に練習できます",
     available: true,
   },
   {
     id: "originalQuiz",
-    title: "オリジナル問題作成モード",
+    title: "問題をつくる",
+    // 【v450 名前の統一】前の名前でもアプリ内検索で見つかるように残す（表示はしない）
+    searchAliases: ["オリジナル問題作成モード", "オリジナル問題", "問題作成"],
     description: "好きな曲だけの問題セットを作れます",
     available: true,
   },
@@ -49,7 +53,9 @@ export const SPECIAL_MODES = [
   // 旧モードの画面・コード（js/localBattle*.js）は互換のため残しているが、ホームからは開けない。
   {
     id: "partyBattle",
-    title: "パーティー対戦",
+    title: "1台で対戦",
+    // 【v450 名前の統一】前の名前でもアプリ内検索で見つかるように残す（表示はしない）
+    searchAliases: ["パーティー対戦", "パーティー"],
     description: "1台のスマホ・タブレットを囲んで、2〜4人で早押し対戦！",
     available: true,
   },
@@ -228,19 +234,19 @@ export const HOME_SPECIAL_MODES_ORDER = [
 export const GAME_HUB_GROUPS = [
   {
     id: "solo",
-    title: "ひとりで遊ぶ",
+    title: "ひとりで挑戦",
     lead: "イントロ以外のクイズ・記録に挑戦",
     modeIds: ["randomPlayback", "lyricsQuiz", "outroQuiz", "instantChallenge", "timeAttack", "weakSongs"],
   },
   {
     id: "together",
-    title: "みんなで遊ぶ",
+    title: "友達と対戦",
     lead: "離れた友達と・1台を囲んで対戦",
     modeIds: ["onlineBattle", "partyBattle"],
   },
   {
     id: "create",
-    title: "つくる・練習する",
+    title: "つくる・覚える",
     lead: "自分だけの問題・ライブ前のコール練習",
     modeIds: ["originalQuiz", "liveCallMode"],
   },

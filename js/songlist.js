@@ -15,6 +15,7 @@ import { getSongReadiness, buildSongReadinessLine, todayInJapanForSongs } from "
 import { buildAutoAnnouncedSongsSection } from "./announcedSongsSection.js";
 import { getAutoFeedSnapshot, onAutoFeedDataChange } from "./autoFeedData.js";
 import { getAudioBlob } from "./audioStorage.js";
+import { buildNoAudioNotice } from "./dataImportPrompt.js"; // 【v450 decide】音源の無い端末で［▶］を押したときの案内（P1 案B）
 import { loadLyricsForSong, destroyLyricsSync } from "./lyricsSync.js";
 import { openFullscreenLyrics } from "./lyricsFullscreen.js";
 import { isLyricsQuizEligibleSong } from "./lyricsQuizQuestionBuilder.js";
@@ -240,6 +241,21 @@ function setPlaybackErrorNoteVisible(rowElement, isVisible) {
   if (noteElement) noteElement.hidden = !isVisible;
 }
 
+// 【v450 decide・本人の判断 P1＝案B】この端末に音源が無い曲の［▶］を押したときだけ、曲名の下に
+// 「この端末に音源がありません。［データを追加・更新へ］」を出す（前は静かに何もしなかった）。
+// 要素は押したときに1回だけ作る（一覧の80曲以上の行に、使わないボタンを作っておかない）。確認画面は出さない。
+function setNoAudioNoteVisible(rowElement, isVisible) {
+  let noteElement = rowElement.querySelector(".track-no-audio-note");
+  if (!noteElement) {
+    if (!isVisible) return;
+    noteElement = buildNoAudioNotice({ className: "track-meta-line track-no-audio-note" });
+    const errorNote = rowElement.querySelector(".track-playback-error-note");
+    if (errorNote) errorNote.after(noteElement);
+    else rowElement.querySelector(".track-title")?.after(noteElement);
+  }
+  noteElement.hidden = !isVisible;
+}
+
 // 行のシークバー・時間表示を初期状態（0秒）に戻す。
 function resetRowSeekUI(rowElement) {
   const rangeElement = rowElement.querySelector(".seek-range");
@@ -307,8 +323,8 @@ registerPlaybackStopper("preview", stopSongListPreview);
 // 指定した曲の試聴を開始する。
 // クイズ本編と同じ考え方で、introLeadInSecがある曲は無音区間を飛ばして頭出しする。
 // 音源はIndexedDB（audioStorage.js）から取得するため非同期処理になる。
-// 未読み込みの曲の場合は、試聴が補助機能であることに合わせて、エラー表示は出さず
-// 静かに何もしない（再生中の見た目にもしない）。
+// 未読み込みの曲の場合は、再生中の見た目にはせず、曲名の下に「この端末に音源がありません」と
+// 音源を入れる画面へのボタンだけを出す（【v450 decide】本人の判断 P1＝案B。前は静かに何もしなかった）。
 async function playPreview(song, rowElement) {
   // 【QAで発見・修正：2026-09-07】IndexedDB自体が読み取りに失敗した場合（getAudioBlobが
   // 例外を投げた場合）にtry/catchが無く、未処理のPromise rejectionになっていた。
@@ -321,7 +337,13 @@ async function playPreview(song, rowElement) {
     console.warn("試聴用の音源の読み込みに失敗しました", error);
     return;
   }
-  if (!blob) return;
+  if (!blob) {
+    // 【v450 decide】音源が無い：前の「再生できませんでした」は消して、音源が無いことと入れ方だけを伝える
+    setPlaybackErrorNoteVisible(rowElement, false);
+    setNoAudioNoteVisible(rowElement, true);
+    return;
+  }
+  setNoAudioNoteVisible(rowElement, false);
 
   // 試聴の音声を鳴らす直前に、クイズ・連続再生など他の音声を止める
   // （playbackCoordinator.js参照、2026-08-04追加）。
@@ -347,7 +369,7 @@ async function playPreview(song, rowElement) {
     // 試聴は補助機能なので、大げさなエラー画面やロビー移動などはしない、という既存方針は
     // 変えないが、「押しても本当に何も起きていないように見える」状態は分かりにくいという
     // 指摘を受け、曲名の下に小さな案内文だけ出すようにした（2026-09-05追加。
-    // 音源が未読み込みの場合はこの関数の先頭の`if (!blob) return;`で既に抜けているため、
+    // 音源が未読み込みの場合はこの関数の先頭の`if (!blob)`の分岐（【v450】音源が無い案内を出して抜ける）で既に抜けているため、
     // ここに来るのは「読み込み済みなのに再生できなかった」場合だけに絞られる）。
     setRowPlayingState(rowElement, false);
     setPlaybackErrorNoteVisible(rowElement, true);

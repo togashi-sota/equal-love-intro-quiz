@@ -23080,6 +23080,18 @@ button.search-mode-tab:active {
 .cs-center.is-estimated {
   position: relative;
 }
+/* 【v450 decide・本人の判断】W センター（名前が2つ）のマスで「推定」が右の人の名前に重なっていた（SE の拡大ビューアで確認）。
+   推定のマスだけ、色の帯の右側に札の幅（20px）を空け、札はその空いた所に置く（マスの大きさ・表の寸法は変えない） */
+.cs-center.is-estimated .cs-swatches {
+  width: calc(100% - 20px);
+}
+.cs-center.is-estimated .cs-estimate-mark {
+  top: 50%;
+  right: 1px;
+  transform: translateY(-50%);
+  padding: 0 1px;
+  letter-spacing: 0;
+}
 .cs-estimate-mark {
   position: absolute;
   top: 1px;
@@ -23104,4 +23116,39 @@ button.search-mode-tab:active {
   font-size: 0.62rem;
   font-weight: 700;
   line-height: 1.4;
+}
+
+/* 【v450 decide・本人の判断 P1＝案B】音源の無い端末で［▶］を押したときの案内（楽曲一覧・お気に入り・プレイリスト・問題をつくるの試聴）。
+   「再生できませんでした」（赤）とは別の意味（音源がまだ入っていない）なので、注意の色ではなく落ち着いた色にする */
+.no-audio-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.track-meta-line.track-no-audio-note {
+  opacity: 1;
+  color: var(--color-text, #3d2a36);
+  font-weight: 700;
+}
+.no-audio-notice[hidden] {
+  display: none;
+}
+.no-audio-notice .no-audio-notice-button {
+  margin: 0;
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.no-audio-notice-button-part {
+  display: inline-block;
+}
+.song-select-no-audio-note {
+  margin: 2px 0 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff6fb;
+  font-size: 13px;
+  font-weight: 700;
 }

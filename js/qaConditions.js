@@ -384,13 +384,20 @@ function answerUnitSongs(memberIds, raw, period = null) {
   // 何人の曲か：ソロ＝1人・2人組＝2人。名前が2人以上で「2人の」「だけ」なら、ちょうどその人たち
   const size = /ソロ/.test(raw) ? 1 : /2人組|二人組|ふたり組|2人の|ふたりの|二人の|2人で|ふたりで|二人で|2人きり|ふたりきり|二人きり/.test(raw) ? 2 : /3人組|三人組/.test(raw) ? 3 : null;
   const exact = names.length >= 2 && (size === names.length || /だけ|きり|のみで/.test(raw));
-  const list = SONGS.filter((song) => (song.members ?? []).length && names.every((name) => song.members.includes(name)) && (!size || song.members.length === size) && (!exact || song.members.length === names.length) && (!period || (song.releaseDate >= period.from && song.releaseDate <= period.to))).sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
+  // 【v450 decide・本人の判断】「ユニット曲」「参加ユニット」と聞かれたら、ソロ曲（1人の曲）は含めない（個人ページの「参加ユニット曲数」と同じ数）。
+  // 「〇〇が歌う曲」のようにユニットと言っていないときは、今までどおりソロ曲も含める
+  const unitOnly = size !== 1 && /ユニット/.test(raw);
+  const matched = SONGS.filter((song) => (song.members ?? []).length && names.every((name) => song.members.includes(name)) && (!size || song.members.length === size) && (!exact || song.members.length === names.length) && (!period || (song.releaseDate >= period.from && song.releaseDate <= period.to))).sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
+  const list = unitOnly ? matched.filter((song) => song.members.length >= 2) : matched;
+  const soloLeftOut = unitOnly ? matched.filter((song) => song.members.length === 1) : [];
   const who = `${period ? `${period.label}の` : ""}${names.join("と")}${exact ? `の${names.length}人` : ""}${size && !exact && size > 1 ? `が入った${size}人組` : ""}`;
+  if (!list.length && soloLeftOut.length) return notFound("unitSongs", `${who}の参加ユニット曲（2人以上で歌う曲）は、アプリに登録されていません。ソロ曲は${soloLeftOut.map((song) => `「${song.title}」`).join("・")}です。`, { reason: "noData", details: ["ユニット曲の歌唱メンバーの登録で調べています。ソロ曲はユニット曲に数えません。"] });
   if (!list.length) return notFound("unitSongs", `${who}が歌う曲（歌唱メンバーの登録）は、アプリに登録されていません。`, { reason: "noData", details: ["ユニット曲の歌唱メンバーの登録で調べています。"] });
   // 【v449 center2】「ユニット数」と聞かれても、数えているのはユニットの数ではなく曲の数（個人ページの「参加ユニット曲数」と同じ）
-  const unitCountNote = /ユニット(の)?数/.test(raw) && !/ユニット曲(の)?数/.test(raw) ? "ユニットの数ではなく、参加ユニット曲の数（ソロ曲を含む。個人ページの「参加ユニット曲数」と同じ）で答えています。" : null;
-  return answer("unitSongs", `${who}${size === 1 ? "のソロ曲（歌唱メンバーが1人の曲）" : unitCountNote ? "の参加ユニット曲" : "が歌う曲"}は、登録上${list.length}曲です：${list.map((song) => `「${song.title}」`).join("・")}。`, {
-    details: [...(unitCountNote ? [unitCountNote] : []), ...list.map((song) => `${fmt(song.releaseDate)}：「${song.title}」（${song.single}・歌唱 ${song.members.join("・")}）`)],
+  const unitCountNote = /ユニット(の)?数/.test(raw) && !/ユニット曲(の)?数/.test(raw) ? "ユニットの数ではなく、参加ユニット曲の数（ソロ曲は含めない。個人ページの「参加ユニット曲数」と同じ）で答えています。" : null;
+  const soloNote = soloLeftOut.length ? `ソロ曲の${soloLeftOut.map((song) => `「${song.title}」`).join("・")}は、ユニット曲に数えていません（個人ページでは「ソロ曲数」に別に数えます）。` : null;
+  return answer("unitSongs", `${who}${size === 1 ? "のソロ曲（歌唱メンバーが1人の曲）" : unitOnly ? "の参加ユニット曲" : "が歌う曲"}は、登録上${list.length}曲です：${list.map((song) => `「${song.title}」`).join("・")}。${soloNote ? soloNote.replace(/（個人ページでは.*）/, "") : ""}`, {
+    details: [...(unitCountNote ? [unitCountNote] : []), ...(soloNote ? [soloNote] : []), ...list.map((song) => `${fmt(song.releaseDate)}：「${song.title}」（${song.single}・歌唱 ${song.members.join("・")}）`)],
     answerSongId: list.length === 1 ? list[0].id : null,
     resultSet: makeResultSet("song", `${who}の曲`, songItems(list), "asc"),
     coversAllMembers: true,

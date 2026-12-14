@@ -73,3 +73,35 @@ export function watchDataImportMessages(elements, { Observer = globalThis.Mutati
   });
   return () => observers.forEach((observer) => observer.disconnect());
 }
+
+// ---- 【v450 decide・本人の判断 P1＝案B】音源の無い端末で［▶］を押したときの案内 ----
+// 前は「未読み込みの曲は静かに何もしない」方針で、［▶］が見えるのに押しても何も起きなかった（楽曲一覧・お気に入り・プレイリスト・
+// 問題をつくるの試聴）。本人の判断（2026-12-15）：押したときだけ「この端末に音源がありません」と出し、音源を入れる画面
+// （［データを追加・更新］＝設定の「最新版データを読み込む」の欄）へ進めるボタンを付ける。毎回の確認画面は出さない。
+// 出す場所は今の「再生できませんでした」の小さな案内と同じ（曲名の下）。データには触らない（画面を開くだけ）。
+export const NO_AUDIO_NOTICE_TEXT = "この端末に音源がありません。";
+export const NO_AUDIO_BUTTON_LABEL = "データを追加・更新へ";
+
+// 案内（文＋ボタン）の要素を作る。className は置く場所に合わせた見た目（例："track-meta-line track-no-audio-note"）
+export function buildNoAudioNotice({ className = "", doc = globalThis.document } = {}) {
+  const box = doc.createElement("span");
+  box.className = `no-audio-notice${className ? ` ${className}` : ""}`;
+  box.setAttribute("role", "status");
+  const text = doc.createElement("span");
+  text.className = "no-audio-notice-text";
+  text.textContent = NO_AUDIO_NOTICE_TEXT;
+  const button = createDataImportButton({ label: NO_AUDIO_BUTTON_LABEL, doc });
+  button.classList.add("no-audio-notice-button");
+  // 曲の行の文字の欄は SE（幅 320）で約 130px と狭い。折り返すときに「追 / 加」のように言葉の途中で切れないよう、
+  // 切れてよい所（「・」の後）だけで分ける（読み上げ・textContent は同じ「データを追加・更新へ」）
+  button.replaceChildren(
+    ...NO_AUDIO_BUTTON_LABEL.split(/(?<=・)/).map((part) => {
+      const piece = doc.createElement("span");
+      piece.className = "no-audio-notice-button-part";
+      piece.textContent = part;
+      return piece;
+    }),
+  );
+  box.append(text, button);
+  return box;
+}

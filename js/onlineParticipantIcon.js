@@ -20,7 +20,7 @@ import { buildOshiSwatch, buildAchievementCountText, buildFriendAchievementSumma
 import { applyOshiBadgeDecorationsFromState } from "./oshiBadge.js";
 import { fetchPublicProfileBadgeState, fetchPublicProfileByUid } from "./publicProfileSync.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
-// 【2026-12-14 v449 friends】読み込めないときは決めた時間（12秒）で案内＋［もう一度試す］。「未公開」と取り違えない。
+// 【2026-12-14 v449 friends】読み込めないときは決めた時間（v450：通信状況から。既定12秒・遅い回線は長め）で案内＋［もう一度試す］。「未公開」と取り違えない。
 import { loadWithDeadline, buildNetworkRetryNotice, NETWORK_LOAD_STATUS } from "./networkLoadState.js";
 
 // uid → 取得済みのバッジ状態（Promise）のキャッシュ。同じuidの称号を画面内の複数箇所

@@ -3460,7 +3460,7 @@ export function initOnlineBattleScreens(newElements) {
     elements.createSubmitButton.disabled = true;
     elements.createSubmitButton.textContent = "ルームを作っています…";
     elements.createError.hidden = true;
-    // 書き込みは途中で打ち切らない（ルームが半分だけできるのを避ける）。12秒を過ぎたら「時間がかかっています」を出す
+    // 書き込みは途中で打ち切らない（ルームが半分だけできるのを避ける）。通信状況で決めた時間（v450：既定5秒・遅い回線は長め）を過ぎたら「時間がかかっています」を出す
     const cancelCreateSlowNotice = scheduleSlowNotice(() => {
       elements.createError.textContent = SLOW_WRITE_NOTICE;
       elements.createError.hidden = false;

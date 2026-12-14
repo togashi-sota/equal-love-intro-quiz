@@ -1089,7 +1089,7 @@ export function initLyricsQuizResultScreen(newElements) {
 // "normal"はこの表を使わず、常に既存の"lyricsQuiz"のまま（js/playHistory.jsのHISTORY_MODE_DISPLAY
 // に既にある値。変更しない）。
 const PRACTICE_LIKE_PLAY_HISTORY_MODE = {
-  weakSongPractice: { modeId: "weakSongsLyrics", modeLabel: "苦手曲モード（歌詞）" },
+  weakSongPractice: { modeId: "weakSongsLyrics", modeLabel: "苦手曲を練習（歌詞）" },
   customQuiz: { modeId: "customQuizLyrics", modeLabel: "オリジナル問題（歌詞）" },
 };
 

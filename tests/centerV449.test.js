@@ -95,7 +95,7 @@ export async function runCenterV449Tests() {
   {
     // 「参加ユニット数」と聞いても、個人ページの「参加ユニット曲数」と同じ数で答える（前は「参加ゆっと数は登録されていません」）
     const units = ask("野口衣織の参加ユニット数は？");
-    assertEqual([units.intent, units.resultSet?.items?.length, (units.details ?? []).some((line) => line.includes("参加ユニット曲の数"))], ["unitSongs", 8, true], "v449 center2：「参加ユニット数」は参加ユニット曲の数で答え、数え方を書く");
+    assertEqual([units.intent, units.resultSet?.items?.length, (units.details ?? []).some((line) => line.includes("参加ユニット曲の数"))], ["unitSongs", 7, true], "v449 center2：「参加ユニット数」は参加ユニット曲の数で答え、数え方を書く（v450：ソロ曲「拝啓 貴方様」を除いて7曲）");
     const name = document.createElement("h2");
     const content = document.createElement("div");
     initMembersScreen({ memberDetailName: name, memberDetailContent: content, onSelectMember: () => {} });

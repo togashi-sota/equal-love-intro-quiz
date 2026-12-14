@@ -855,7 +855,9 @@ export async function renderAlbumView(content, api, args = {}) {
   // 帯の［再生］は同じ写真・動画を流すだけ（ちがいはオープニングの有無）で、同じ画面に［再生］が2つ並んでいた。
   // 写真・動画で絞ったとき・探したとき・別のアルバムを開いたとき（＝見えている一覧がカードと違うとき）は、帯の［再生］を出す（見えているものを流す）
   let memoryHeadShown = false;
-  const memoryPlayInCard = () => memoryHeadShown && ui.albumFilter === "focus" && ui.albumKind === "all" && !ui.albumQuery.trim();
+  // 【v450 decide・本人の判断】［写真］［動画］で絞った・探したときも、帯の［再生］は出さない（前はここで［再生］が2つになった）。
+  // 再生の入口は：カードの［▶ すべて再生］（この公演・この日の全部。写真と動画があれば種類を選ぶ）と、［選ぶ］→［選んだ分を再生］の2つだけ
+  const memoryPlayInCard = () => memoryHeadShown && ui.albumFilter === "focus";
   const playTitle = () => (ui.albumFilter === "focus" ? focus?.title || "思い出" : ui.albumFilter === "all" ? "思い出アルバム" : filterName(ui.albumFilter) || "思い出アルバム");
   const openPlayer = (list, mode, startIndex = 0) => {
     if (!playerModule || list.length === 0) return;
@@ -873,7 +875,7 @@ export async function renderAlbumView(content, api, args = {}) {
       photos.length > 0 ? item("ps-album-slideshow", "スライドショー", `写真 ${photos.length}枚`, () => openPlayer(photos, "slideshow")) : null,
       videos.length > 0 ? item("ps-album-play-videos", "動画を続けて再生", `動画 ${videos.length}本`, () => openPlayer(videos, "videos")) : null,
       photos.length > 0 && videos.length > 0 ? item("ps-album-play-mixed", "写真と動画をまぜて再生", `${list.length}件・撮った順`, () => openPlayer([...list].reverse(), "mixed")) : null,
-      h("p", { class: "ps-note", text: "再生中の［設定］で、時間・ランダム・くり返し・順番を変えられます。選んだものだけなら［選ぶ］→［再生］。" }),
+      h("p", { class: "ps-note", text: "再生中の［設定］で、時間・ランダム・くり返し・順番を変えられます。選んだものだけなら［選ぶ］→［選んだ分を再生］。" }),
     );
   };
   playToggle.addEventListener("click", () => {
@@ -952,7 +954,8 @@ export async function renderAlbumView(content, api, args = {}) {
       selectBar,
       actionButton("ps-select-add-album", "アルバム|に追加", ICONS.album, () => openSheet("album"), { disabled: none }),
       actionButton("ps-select-fav", allFav ? "♡を|はずす" : "お気に|入り", ICONS.heart, () => setFavorite(!allFav), { disabled: none }),
-      playerModule ? actionButton("ps-select-play", "再生", PLAY_PATH, () => playSelected(), { disabled: none }) : null,
+      // 【v450 decide】「全部」ではなく選んだものだけを流すことが分かる名前に
+      playerModule ? actionButton("ps-select-play", "選んだ分|を再生", PLAY_PATH, () => playSelected(), { disabled: none }) : null,
       actionButton("ps-select-share", "共有", ICONS.share, () => openSheet("share"), { disabled: none }),
       actionButton("ps-select-delete", "消す", ICONS.trash, () => confirmDelete(), { disabled: none, danger: true }),
       actionButton("ps-select-more-open", "その他", MORE_PATH, () => openSheet("more"), { disabled: none }),

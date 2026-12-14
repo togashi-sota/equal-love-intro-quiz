@@ -21,13 +21,14 @@ import {
   PREVIEW_SEEK_SKIP_SECONDS,
   initAudioPreview,
   getPreviewAudioElement,
-  playAudioPreview,
+  playAudioPreviewWithReason,
   pauseAudioPreview,
   resumeAudioPreview,
   seekAudioPreview,
   stopAudioPreview,
 } from "./audioPreview.js";
 import { loadLyricsForSong, destroyLyricsSync } from "./lyricsSync.js";
+import { buildNoAudioNotice } from "./dataImportPrompt.js"; // 【v450 decide】音源の無い端末で試聴を押したときの案内（P1 案B）
 import { openFullscreenLyrics } from "./lyricsFullscreen.js";
 import { CUSTOM_QUIZ_TYPE, buildDefaultPresetName, getPresets } from "./customQuizPresets.js";
 // 【2026-12-04 v437 操作の見直し】［詳細設定］の見出しに今の設定を出す（設定画面と同じ部品）
@@ -215,10 +216,28 @@ function setPreviewingRow(row) {
 
 // 指定した曲の試聴を新しく始める。すでに別の曲を試聴中でも自動的に切り替わる
 // （playAudioPreview内部で必ず前の曲を止めるため）。
+// 【v450 decide・本人の判断 P1＝案B】音源の無い曲の試聴を押したときだけ、その行のすぐ下に
+// 「この端末に音源がありません。［データを追加・更新へ］」を1つだけ出す（収録曲一覧と同じ文・同じ行き先）
+let noAudioNoticeElement = null;
+function hideNoAudioNotice() {
+  noAudioNoticeElement?.remove();
+  noAudioNoticeElement = null;
+}
+function showNoAudioNoticeAfter(row) {
+  hideNoAudioNotice();
+  noAudioNoticeElement = buildNoAudioNotice({ className: "song-select-no-audio-note" });
+  row.insertAdjacentElement("afterend", noAudioNoticeElement);
+}
+
 async function startPreviewForRow(song, row) {
   setPreviewingRow(null);
-  const started = await playAudioPreview(song);
-  if (!started) return; // 未読み込みの曲は、収録曲一覧の試聴と同じく静かに何もしない
+  hideNoAudioNotice();
+  const result = await playAudioPreviewWithReason(song);
+  if (!result.started) {
+    // 音源が無い：入れる画面への案内。音源はあるのに鳴らなかった：前と同じく何も出さない（ミニプレイヤーも出さない）
+    if (result.reason === "no-audio") showNoAudioNoticeAfter(row);
+    return;
+  }
   elements.previewTitle.textContent = song.title;
   setPreviewingRow(row);
 
@@ -256,6 +275,7 @@ function stopPreviewAndResetUI() {
   stopAudioPreview();
   destroyLyricsSync();
   setPreviewingRow(null);
+  hideNoAudioNotice();
 }
 
 // main.js側（選曲画面の「戻る」ボタン）から、画面を離れる際に試聴を止めるために呼ぶ。

@@ -7,7 +7,8 @@
 // また、失敗したときに［もう一度試す］が無く、画面を開き直すしか無かった。
 //
 // 【ここで決めること】
-//   ・画面に答えを出すまでの上限：NETWORK_LOAD_DEADLINE_MS（12秒）。
+//   ・画面に答えを出すまでの上限：【v450 decide】通信状況から決める（pickNetworkTiming。既定 12秒・4G 10秒・3G 15秒・2G 20秒）。
+//     NETWORK_LOAD_DEADLINE_MS（12秒）は「既定値」として残す（ログイン待ちとの関係の説明は下のまま）。
 //     理由：①ふつうの遅い電波（4G の弱い所・地下鉄）でも Firebase の最初の接続＋読み込みは数秒で終わる
 //     ②ログインの待ち（NETWORK_WAIT_TIMEOUT_MS＝10秒、js/asyncTimeout.js）より少し長くして、
 //       ログインが9秒かかってもその後の読み込みに時間を残す ③本人の目安（10〜15秒）の中で、
@@ -21,6 +22,42 @@
 // 呼び出し側は、失敗のときに前に表示していた一覧・端末のデータ・Firebase のデータを消さない・上書きしない。
 
 export const NETWORK_LOAD_DEADLINE_MS = 12000;
+
+// ---- 【v450 decide・本人の判断】待ち時間を12秒の固定にしない ----
+// 本人の判断（2026-12-15）：「12秒を絶対の固定値とせず、実際の通信状況と使いやすさを考える。オフラインはすぐ案内、
+// 通信中は適切な時間で再試行。既存のフレンドデータは消さない」。
+// 決め方：
+//   ・オフライン（navigator.onLine === false）：待たない（今までどおり OFFLINE をすぐ返す）
+//   ・通信中：navigator.connection（Android の Chrome など。iPhone の Safari には無い）があれば、その見込み
+//     （effectiveType・rtt・saveData）で決める。無ければ控えめな既定値（ふつうの電波の想定）。
+//   ・slowNoticeMs：この時間を過ぎたら、待ちながら「時間がかかっています」を出す（早めに知らせる。止めはしない）
+//   ・deadlineMs：この時間で待つのをやめ、「読み込めませんでした」＋［もう一度試す］（遅れて届いた答えはそのまま使う）
+// 数字の理由：Firebase の最初の接続＋1回の読み込みは、4G なら多くは1〜3秒、3G・混んだ所で5〜8秒（推定・実機では未確認）。
+//   「止まった？」と感じ始める前（4〜6秒）に状況を伝え、遅い回線ほど長く待つ（すぐ失敗にすると、待てば読めた人に［もう一度試す］を
+//   押させてしまうため）。上限 20秒は、2G でもそれ以上待つより［もう一度試す］の方が早いことが多いため。
+export const NETWORK_TIMING_PRESETS = Object.freeze({
+  fast: Object.freeze({ slowNoticeMs: 4000, deadlineMs: 10000, label: "4g" }),
+  normal: Object.freeze({ slowNoticeMs: 5000, deadlineMs: 12000, label: "default" }),
+  slow: Object.freeze({ slowNoticeMs: 6000, deadlineMs: 15000, label: "3g" }),
+  verySlow: Object.freeze({ slowNoticeMs: 8000, deadlineMs: 20000, label: "2g" }),
+});
+
+// 通信状況（navigator.connection）から待ち時間を決める。connection が無い・読めないときは normal（控えめな既定値）
+export function pickNetworkTiming(nav = typeof navigator !== "undefined" ? navigator : undefined) {
+  const connection = nav?.connection ?? nav?.mozConnection ?? nav?.webkitConnection ?? null;
+  if (!connection || typeof connection !== "object") return NETWORK_TIMING_PRESETS.normal;
+  const type = String(connection.effectiveType ?? "");
+  const rtt = Number(connection.rtt);
+  if (type === "slow-2g" || type === "2g" || (Number.isFinite(rtt) && rtt >= 1500)) return NETWORK_TIMING_PRESETS.verySlow;
+  if (type === "3g" || connection.saveData === true || (Number.isFinite(rtt) && rtt >= 600)) return NETWORK_TIMING_PRESETS.slow;
+  if (type === "4g") return NETWORK_TIMING_PRESETS.fast;
+  return NETWORK_TIMING_PRESETS.normal;
+}
+
+// 「時間がかかっています」の文（読み込み。待ち続けていること・やめずに待てることを伝える）
+export function describeNetworkLoadSlow({ subject = "内容" } = {}) {
+  return `${subject}の読み込みに時間がかかっています。このまま待つと、読み込めしだい表示します。`;
+}
 
 export const NETWORK_LOAD_STATUS = Object.freeze({
   OK: "ok", // 読み込めた（0件も含む。0件かどうかは呼び出し側が value で判断する）
@@ -41,13 +78,29 @@ export function isBrowserOffline(nav = typeof navigator !== "undefined" ? naviga
 //   ・isOffline() が true なら loader を呼ばずに OFFLINE
 // timers はテスト用の差し替え（{ setTimeout, clearTimeout }）。
 export function loadWithDeadline(loader, options = {}) {
+  // 【v450 decide】timeoutMs を渡さなければ、通信状況から決める（pickNetworkTiming）。onSlow を渡すと slowNoticeMs で1回呼ぶ
+  const timing = pickNetworkTiming();
   const {
-    timeoutMs = NETWORK_LOAD_DEADLINE_MS,
+    timeoutMs = timing.deadlineMs,
+    slowNoticeMs = timing.slowNoticeMs,
+    onSlow = null,
     isOffline = isBrowserOffline,
     onLateResult = null,
     timers = { setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (id) => clearTimeout(id) },
   } = options;
   if (isOffline()) return Promise.resolve({ status: NETWORK_LOAD_STATUS.OFFLINE, value: null });
+  let slowTimerId = null;
+  let finished = false;
+  if (typeof onSlow === "function" && slowNoticeMs < timeoutMs) {
+    slowTimerId = timers.setTimeout(() => {
+      if (finished) return;
+      try {
+        onSlow();
+      } catch {
+        // 案内の描画に失敗しても、読み込みは続ける
+      }
+    }, slowNoticeMs);
+  }
 
   let settledByTimeout = false;
   let timerId = null;
@@ -77,7 +130,11 @@ export function loadWithDeadline(loader, options = {}) {
       }
     }
   });
-  return Promise.race([work, timeout]).finally(() => timers.clearTimeout(timerId));
+  return Promise.race([work, timeout]).finally(() => {
+    finished = true;
+    timers.clearTimeout(timerId);
+    if (slowTimerId !== null) timers.clearTimeout(slowTimerId);
+  });
 }
 
 // 「前の表示を残して読み直す」一覧の読み込みの進め方（フレンドの一覧で使う。画面の部品を持たないのでテストできる）。
@@ -89,7 +146,8 @@ export function loadWithDeadline(loader, options = {}) {
 //   options：{ timeoutMs, isOffline }（テスト用の差し替え。省略で 12秒・navigator.onLine）
 // reload() を何回呼んでも、使うのは最後の1回の答えだけ（もう一度試す・開き直しで、古い待ちの答えを捨てる）。
 // この部品は端末の保存データ・Firebase に何も書かない（呼び出し側の描画だけを呼ぶ）。
-export function createListLoadController({ load, hasPrevious = () => false, onLoading, onSuccess, onFailure, options = () => ({}) }) {
+// 【v450 decide】onSlow({ hasPrevious })：まだ待っているが時間がかかっているとき（通信状況で決めた時間。止めずに知らせるだけ）
+export function createListLoadController({ load, hasPrevious = () => false, onLoading, onSlow, onSuccess, onFailure, options = () => ({}) }) {
   let latestRequest = 0;
   let status = "idle";
   const succeed = (value) => {
@@ -102,10 +160,14 @@ export function createListLoadController({ load, hasPrevious = () => false, onLo
       const request = ++latestRequest;
       status = "loading";
       onLoading?.({ hasPrevious: hasPrevious() });
-      const { timeoutMs, isOffline } = options() ?? {};
+      const { timeoutMs, slowNoticeMs, isOffline } = options() ?? {};
       const outcome = await loadWithDeadline(() => load(), {
         timeoutMs,
+        slowNoticeMs,
         isOffline,
+        onSlow: () => {
+          if (request === latestRequest) onSlow?.({ hasPrevious: hasPrevious() });
+        },
         onLateResult: (late) => {
           if (request === latestRequest && late.status === NETWORK_LOAD_STATUS.OK) succeed(late.value);
         },
@@ -160,7 +222,8 @@ export function buildNetworkRetryNotice(doc, { status, subject, keptPrevious = f
 // 途中で止めると「届いたか分からない」状態になるので、時間切れで打ち切らない。代わりに、
 // 決めた時間を過ぎても終わらなければ「時間がかかっています」を出すだけにする（onSlow を1回呼ぶ）。
 // 戻り値は取り消しの関数（終わったら呼ぶ）。
-export function scheduleSlowNotice(onSlow, delayMs = NETWORK_LOAD_DEADLINE_MS, timers = { setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (id) => clearTimeout(id) }) {
+// 【v450 decide】待つ時間は通信状況から（pickNetworkTiming の slowNoticeMs。前は12秒の固定）
+export function scheduleSlowNotice(onSlow, delayMs = pickNetworkTiming().slowNoticeMs, timers = { setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (id) => clearTimeout(id) }) {
   let done = false;
   const id = timers.setTimeout(() => {
     if (!done && typeof onSlow === "function") onSlow();

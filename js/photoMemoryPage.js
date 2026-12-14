@@ -71,7 +71,7 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
       item("ps-memory-play-slideshow", "スライドショー", `写真 ${photos.length}枚`, () => start(photos, "slideshow")),
       item("ps-memory-play-videos", "動画を続けて再生", `動画 ${videoList.length}本`, () => start(videoList, "videos")),
       item("ps-memory-play-mixed", "写真と動画をまぜて再生", `${list.length}件・撮った順`, () => start([...ordered].reverse(), "mixed")),
-      h("p", { class: "ps-note", text: "選んだものだけなら、下の［選ぶ］→［再生］。" }),
+      h("p", { class: "ps-note", text: "選んだものだけなら、下の［選ぶ］→［選んだ分を再生］。" }),
     );
     playMenu.hidden = false;
     playButton?.setAttribute("aria-expanded", "true");
@@ -106,7 +106,7 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
       ? h("button", { type: "button", class: "pfe-chip ps-memory-link", id: "ps-memory-link", onclick: pickLive }, currentLive ? "公演を変える・外す" : "公演を選ぶ")
       : null;
   const countText = `写真 ${photos.length}${videos ? `・動画 ${videos}` : ""}`;
-  const playButton = playList.length > 0 ? h("button", { type: "button", class: "pfe-chip ps-play-chip", id: "ps-memory-play", onclick: play, ...(mixed ? { "aria-haspopup": "true", "aria-expanded": "false", "aria-controls": "ps-memory-playmenu" } : {}) }, lineIcon(PLAY_ICON), "再生") : null;
+  const playButton = playList.length > 0 ? h("button", { type: "button", class: "pfe-chip ps-play-chip", id: "ps-memory-play", "aria-label": isLive ? "この公演の写真・動画をすべて再生" : "この日の写真・動画をすべて再生", onclick: play, ...(mixed ? { "aria-haspopup": "true", "aria-expanded": "false", "aria-controls": "ps-memory-playmenu" } : {}) }, lineIcon(PLAY_ICON), "すべて再生") : null; // 【v450 decide】全部を流すことが分かる名前（選んだものだけは［選ぶ］→［選んだ分を再生］）
   const cardButton = isLive ? h("button", { type: "button", class: "pfe-chip", id: "ps-memory-card-make", onclick: () => api.push("create", { source: "live", template: "live-card", fields: { liveId: focus.id || "", liveTitle: focus.title, venue: focus.venue || "", date: day }, photo: null }) }, "記念カードを作る") : null;
   const favButton = favCount > 0 ? h("button", { type: "button", class: "pfe-chip", id: "ps-memory-fav", onclick: () => showFavorites?.() }, `♡ お気に入り ${favCount}`) : null;
   // 【v448 photo4】ライブの思い出は「写真が主役」：最初に 公演名・日付と枚数・［再生］、すぐ下に写真の一覧。
@@ -150,9 +150,15 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
   let perf = null;
   let partNote = "";
   const setlistReady = isLive
-    ? Promise.all([import("./data/setlists.js"), import("./data/liveHistory.js")])
-        .then(([module, history]) => {
+    ? Promise.all([import("./data/setlists.js"), import("./data/liveHistory.js"), import("./data/members.js").catch(() => ({ MEMBERS: [] }))])
+        .then(([module, history, membersModule]) => {
+          const soloMemberName = (memberId) => (membersModule.MEMBERS ?? []).find((member) => member.id === memberId)?.name ?? "";
           perf = setlistFor({ liveId: focus.id, title: focus.title, date: day }, module.SETLIST_PERFORMANCES);
+          // 【v450 decide・本人の判断】ソロ公演（liveId なし）：確かめたソロ公演のセトリがあれば使う（無ければ推測で作らない）
+          if (!perf && !focus.id) {
+            perf = memoriesModule.soloSetlistFor({ liveId: focus.id, title: focus.title, date: day }, module.MEMBER_SOLO_SETLISTS ?? [], soloMemberName);
+            if (perf) perf = { ...perf, isSolo: true };
+          }
           // 【v449 photo5】複数日の公演は、日付の横に「DAY1」などを出す（公演名には入っていないため。データにある日だけ）
           const dayTag = memoriesModule.liveDayTag({ liveId: focus.id, date: day, title: focus.title }, [...module.SETLIST_PERFORMANCES, ...(module.UNVERIFIED_SETLIST_PERFORMANCES ?? [])]);
           const dateEl = slot.querySelector("#ps-memory-sub-date");
@@ -258,10 +264,13 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
       }
       const songs = await import("./data/songs.js").then((module) => new Map(module.SONGS.map((song) => [song.id, song.title]))).catch(() => new Map());
       const items = (found.items ?? []).filter((item) => !item.referenceOnly);
+      // 【v450 decide】ソロ公演：カバー曲などの注（公式の発表に書かれていること）と、曲順の出典・数え方を添える
+      const officialSource = found.isSolo ? (found.sources ?? []).find((source) => source.kind === "official") : null;
       setChildren(
         setlistBox,
-        h("summary", { text: `セトリ（${partNote}${items.length}曲${found.completeness === "full" ? "" : "・判明している曲だけ"}）` }),
-        h("ol", { class: "ps-memory-setlist-items" }, items.map((item) => h("li", { text: item.songId === "overture" ? "Overture" : songs.get(item.songId) ?? item.title ?? "" }))),
+        h("summary", { text: `${found.isSolo ? "ソロ公演の" : ""}セトリ（${partNote}${items.length}曲${found.completeness === "full" ? "" : "・判明している曲だけ"}）` }),
+        h("ol", { class: "ps-memory-setlist-items" }, items.map((item) => h("li", { text: `${item.songId === "overture" ? "Overture" : songs.get(item.songId) ?? item.title ?? ""}${found.isSolo && item.note ? `（${item.note}）` : ""}` }))),
+        found.isSolo ? h("p", { class: "ps-note ps-memory-solo-source", id: "ps-memory-solo-source" }, "曲順：公式の発表で確認。＝LOVE の公演の披露の記録には数えていません。", officialSource ? h("a", { href: officialSource.url, target: "_blank", rel: "noopener noreferrer", text: " 発表を見る ↗" }) : null) : null,
       );
     });
     return;

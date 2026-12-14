@@ -31,7 +31,7 @@ export const FLOATING_BACK_EXCLUDED_SCREENS = Object.freeze({
   quiz: "プレイ中（イントロクイズの問題）",
   lyricsQuizQuestion: "プレイ中（歌詞クイズの問題）",
   instantChallengeQuestion: "プレイ中（一瞬チャレンジの問題）",
-  partyBattlePlay: "プレイ中（パーティー対戦の盤面）",
+  partyBattlePlay: "プレイ中（1台で対戦の盤面）",
   // 前の版のライブコール：動きを変えない約束（COMMON.md）。再生の画面は全画面で、専用の戻るが常に見える
   liveCallModePlayer: "前の版のライブコール（同期モード）の再生画面。動きを変えない約束",
   liveCallModeKaraoke: "前の版のカラオケ（全画面）。専用の戻るのアイコンが常に見える",

@@ -16,6 +16,7 @@ import {
   getGraduatedMembers,
   getMemberCenterSongs,
   getMemberUnitSongs,
+  getMemberSoloSongs,
   getMemberProfile,
   getMemberActivities,
 } from "./memberUtils.js";
@@ -611,9 +612,27 @@ export function buildMemberCenterSongs(summary, { visibleCount = MEMBER_CENTER_V
     const details = document.createElement("details");
     details.className = "member-activity-history member-center-history member-center-more";
     const head = document.createElement("summary");
-    head.textContent = `ほか${rest.length}曲を見る（発売順・全${summary.total}曲）`;
+    // 【v450 decide・本人の判断】最初の3曲のまま。押すとその場で残りが下に開く（画面は動かさない＝押した所が同じ位置に残る）。
+    // 開いたら見出しを「閉じる」の言い方に変え、一覧の最後にも［閉じる］を置く（長い一覧を読み終えた所から閉じられるように）
+    const openLabel = `ほか${rest.length}曲を見る（発売順・全${summary.total}曲）`;
+    const closeLabel = `ほか${rest.length}曲を閉じる`;
+    head.textContent = openLabel;
     details.appendChild(head);
     details.appendChild(makeList(rest, shown.length + 1));
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.className = "member-center-more-close";
+    closeButton.textContent = closeLabel;
+    // 下の［閉じる］で閉じたとき：一覧が縮んで見ていた所が消えるので、見出し（［ほか n曲を見る］）が画面に見える位置に戻す
+    closeButton.addEventListener("click", () => {
+      details.open = false;
+      const top = head.getBoundingClientRect().top;
+      if (top < 0 || top > window.innerHeight - 40) head.scrollIntoView({ block: "center" });
+    });
+    details.appendChild(closeButton);
+    details.addEventListener("toggle", () => {
+      head.textContent = details.open ? closeLabel : openLabel;
+    });
     wrapper.appendChild(details);
   }
   const note = document.createElement("p");
@@ -1027,7 +1046,8 @@ export function buildMemberExploreSection(songs, members, member, memberActiviti
   const youtubeLoading = youtubeState === YOUTUBE_DATA_STATE.IDLE || youtubeState === YOUTUBE_DATA_STATE.LOADING;
   const youtubeCount = countYoutubeByMember(currentYoutubeVideos(), member.id);
   const tvVarietyCount = countTvVarietyByMember(TV_VARIETY_RECORDS, member.id);
-  const songCount = getMemberCenterSongs(songs, members, member.id).length + getMemberUnitSongs(songs, members, member.id).length;
+  const soloCount = getMemberSoloSongs(songs, members, member.id).length;
+  const songCount = getMemberCenterSongs(songs, members, member.id).length + getMemberUnitSongs(songs, members, member.id).length + soloCount;
   const links = [];
   // YouTube 出演図鑑：公式チャンネルの、そのメンバーが出た動画に絞った一覧を開く。本数が0（まだ動画を集めていないときも）なら出さない
   // （読み込み中は本数なしで出す。期限切れ・データなしのときは出さない）
@@ -1056,7 +1076,7 @@ export function buildMemberExploreSection(songs, members, member, memberActiviti
   }
   const jumps = [];
   if (memberActivities.length > 0) jumps.push(buildExploreJumpButton("activities", `個人活動 ${memberActivities.length}件`));
-  if (songCount > 0) jumps.push(buildExploreJumpButton("songs", "センター曲・ユニット曲"));
+  if (songCount > 0) jumps.push(buildExploreJumpButton("songs", soloCount > 0 ? "センター曲・ユニット曲・ソロ曲" : "センター曲・ユニット曲"));
   if (links.length === 0 && jumps.length === 0) return fragment;
 
   fragment.appendChild(buildSectionHeading("このメンバーをもっと見る"));
@@ -1259,6 +1279,8 @@ function renderMemberDetail(songs, members, profiles, activities, member) {
 
   // 7. ＝LOVEでの役割・活動データ
   const unitSongs = getMemberUnitSongs(songs, members, member.id);
+  // 【v450 decide・本人の判断】ソロ曲はユニット曲に含めず、別の項目に（センター曲・ユニット曲・ソロ曲を混同しない）
+  const soloSongs = getMemberSoloSongs(songs, members, member.id);
   // 【v448 center】センターの歴史は js/centerChart.js の共通の計算から（質問AI・歴代センターと同じ数）
   const centerSummary = summarizeMemberCenters(member.name, songs);
   elements.memberDetailContent.appendChild(buildSectionHeading("＝LOVEでの活動"));
@@ -1271,6 +1293,7 @@ function renderMemberDetail(songs, members, profiles, activities, member) {
   // 【v448 audit】数えているのはユニットの数ではなく曲の数（下の一覧も曲名）
   // 【v449 center2】本人の指示どおり「参加ユニット曲数」に（下の見出し「参加ユニット曲」とそろえる）
   activityFacts.appendChild(buildFactRow("参加ユニット曲数", `${unitSongs.length}曲`));
+  if (soloSongs.length > 0) activityFacts.appendChild(buildFactRow("ソロ曲数", `${soloSongs.length}曲`));
   activityFacts.appendChild(buildFactRow("初センター曲", describeCenterFact(centerSummary.firstCenter)));
   // 初単独・初表題曲が初センターと同じ曲なら、同じ曲名を3行並べない
   if (centerSummary.firstSingleCenter && centerSummary.firstSingleCenter !== centerSummary.firstCenter) {
@@ -1290,6 +1313,11 @@ function renderMemberDetail(songs, members, profiles, activities, member) {
   elements.memberDetailContent.appendChild(
     buildSongChipRow(unitSongs, "参加しているユニット曲はまだ確認できていません")
   );
+  // 9-2. 【v450 decide】ソロ曲（ある人だけ。ユニット曲の数には入れない）
+  if (soloSongs.length > 0) {
+    elements.memberDetailContent.appendChild(buildSectionHeading("ソロ曲"));
+    elements.memberDetailContent.appendChild(buildSongChipRow(soloSongs, ""));
+  }
 
   // 10. 個人活動：3つの欄（2026-11-03 R10 メンバー紹介3・本人の採用）。無ければ欄ごと出さない。
   //   ・今の主な活動：続いているもの・期間中の期間限定・これからの予定（最初の5件まで）

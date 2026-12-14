@@ -463,6 +463,14 @@ function answerGroupCounts(parsed, raw) {
   const category = /表題曲/.test(raw) ? CATEGORY.TITLE_TRACK : /全員曲/.test(raw) ? CATEGORY.GROUP_SONG : /ユニット曲/.test(raw) ? CATEGORY.UNIT_SONG : null;
   if (category && /何曲|いくつ|全部で/.test(raw) && !parsed.memberIds.length && !parsed.songIds.length && !/年|センター|ライブ|公演|歌った|披露|シングル(の|に)/.test(raw)) {
     const list = SONGS.filter((song) => song.category === category).sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
+    // 【v450 decide・本人の判断】ソロ曲はユニット曲に数えない（データでは同じ「ユニット曲」の種類なので、歌唱メンバーの人数で分ける）。
+    // 一覧はユニット曲とソロ曲の両方を持ち、題に2つの数を書く（答えの文と同じ。「そのうちソロ曲はどれ？」で絞れるように）。
+    // guarded：質問の「ユニット曲」の条件で、一覧からソロ曲をもう一度除かない（答えの文の2つの数と一覧を合わせる）
+    if (category === CATEGORY.UNIT_SONG) {
+      const solo = list.filter((song) => (song.members ?? []).length === 1);
+      const units = list.filter((song) => (song.members ?? []).length !== 1);
+      return make("answer", "songCount", { text: `アプリに入っているユニット曲（2人以上で歌う曲）は${units.length}曲です。ほかにソロ曲が${solo.length}曲あります（ソロ曲はユニット曲に数えていません）。`, details: [`ソロ曲：${solo.map((song) => `「${song.title}」`).join("・")}`], resultSet: makeResultSet("song", `ユニット曲（${units.length}曲）とソロ曲（${solo.length}曲）`, songItems(list), "asc"), evidence: [source("楽曲のデータ")], guarded: true });
+    }
     // 【R18】一覧も持つ（「そのうちソロ曲はどれ？」で絞れるように）
     return make("answer", "songCount", { text: `アプリに入っている${category}は${list.length}曲です。`, resultSet: makeResultSet("song", category, songItems(list), "asc"), evidence: [source("楽曲のデータ")] });
   }
