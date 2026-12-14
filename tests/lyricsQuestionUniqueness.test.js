@@ -23,7 +23,7 @@ import {
   removeLongVowelMarks,
 } from "../js/lyricsQuestionUniqueness.js";
 import { LYRICS_QUESTION_ENGINE_VERSION } from "../js/lyricsQuizBattleCompatibility.js";
-import { computePoolExclusionsCacheKey, createLyricsBattleDerivedCache, createMemoryDerivedStore } from "../js/lyricsBattleDerivedCache.js";
+import { computePoolExclusionsCacheKey, createLyricsBattleDerivedCache, createMemoryDerivedStore, LYRICS_DERIVED_STORE_TIMEOUT_MS } from "../js/lyricsBattleDerivedCache.js";
 import { generateAnchorLineCandidates } from "../js/lyricsSegmentEngine.js";
 import {
   buildLyricsQuizQuestions,
@@ -581,6 +581,28 @@ export async function runLyricsQuestionUniquenessAsyncTests() {
   assertEqual(sortedLines(fromBroken), sortedLines(firstA), "⑮保存場所が使えなくても、結果は同じ");
   const noCache = await annotatePoolWithDeviceWideExclusions(poolA, all, null);
   assertEqual(sortedLines(noCache), sortedLines(firstA), "⑮保存を使わない呼び方でも同じ");
+  // 【v451 レビュー】保存場所を開く処理が返ってこない端末：待ち切りのあと、その場で計算して始められる
+  {
+    const hanging = { get: () => new Promise(() => {}), put: () => new Promise(() => {}), delete: () => new Promise(() => {}) };
+    const hangingCache = createLyricsBattleDerivedCache({
+      store: hanging,
+      readRevision: () => ({ persistent: null, session: 0 }),
+      listStoredSongIds: async () => [],
+      loadRecords: async () => new Map(),
+      storeTimeoutMs: 30,
+    });
+    const startedAt = Date.now();
+    const fromHanging = await annotatePoolWithDeviceWideExclusions(poolA, all, hangingCache);
+    assertEqual(sortedLines(fromHanging), sortedLines(firstA), "⑮保存場所が返ってこなくても、待ち切りのあとその場で計算して同じ結果");
+    const firstMs = Date.now() - startedAt;
+    const secondStartedAt = Date.now();
+    await annotatePoolWithDeviceWideExclusions(poolB, all, hangingCache);
+    const secondMs = Date.now() - secondStartedAt;
+    assertEqual(firstMs < 2000, true, `⑮待ち切りは1回分だけ（1回目 ${firstMs}ms）`);
+    assertEqual(secondMs < firstMs + 50 && secondMs < 1000, true, `⑮一度時間切れになったら、そのページでは保存場所を待たない（2回目 ${secondMs}ms）`);
+  }
+  assertEqual(LYRICS_DERIVED_STORE_TIMEOUT_MS, 1500, "⑮アプリ本体の待ち切りは1.5秒");
+
   // 端末の歌詞の並び順が違っても、同じ結果（決定的）
   const reversed = await annotatePoolWithDeviceWideExclusions(poolA, [...all].reverse(), makeCache().cache);
   assertEqual(sortedLines(reversed), sortedLines(firstA), "⑮読み込みの順が違っても、同じ歌詞なら同じ結果");
