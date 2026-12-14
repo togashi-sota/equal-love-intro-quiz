@@ -205,7 +205,7 @@ export function openTvAppearancesScreen(options = {}) {
       varietyLink.addEventListener("click", () => callbacks.onOpenTvVariety());
       container.appendChild(varietyLink);
     }
-    container.appendChild(el("p", "tv-intro", "＝LOVEが出演した音楽番組と、披露した曲の記録です（新しい順）。曲名を押すと収録曲一覧のその曲へ移動します。"));
+    container.appendChild(el("p", "tv-intro", "＝LOVEが出演した音楽番組と、披露した曲の記録です（新しい順）。曲名を押すと楽曲一覧のその曲へ移動します。"));
     container.appendChild(buildControls());
     listElement = el("div", "tv-results");
     container.appendChild(listElement);

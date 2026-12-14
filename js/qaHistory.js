@@ -33,7 +33,7 @@ function link(kind, fields, label) {
   return { label, target: { kind, ...fields } };
 }
 const memberLink = (memberId) => link(MEMBER_BY_ID.get(memberId)?.status === MEMBER_STATUS.GRADUATED ? "membersList" : "member", { memberId }, `${nameOf(memberId)}の個人ページ`);
-const songLink = (songId) => link("song", { songId }, `収録曲一覧で${songLabel(SONG_BY_ID.get(songId) ?? { title: "" })}を見る`);
+const songLink = (songId) => link("song", { songId }, `楽曲一覧で${songLabel(SONG_BY_ID.get(songId) ?? { title: "" })}を見る`);
 const historyLink = () => link("discography", { tab: "history" }, "＝LOVE の年表を見る");
 
 function formatDate(dateText) {

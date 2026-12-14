@@ -272,7 +272,7 @@ export function answerSeichiGuide(rawText, { memberIds = [], songIds = [], devic
       text: `${ask.areaLabel ? `${ask.areaLabel}の` : ""}＝LOVE が出演したライブ会場は、聖地巡礼に${pool.length}か所あります（${sample.map((spot) => shortName(spot.name)).join("・")} など）。`,
       details: [...byRegion].sort((a, b) => b[1].length - a[1].length).map(([region, spots]) => `${region}：${spots.length}か所（${spots.slice(0, 3).map((spot) => shortName(spot.name)).join("・")}${spots.length > 3 ? " など" : ""}）`),
       compactDetails: true,
-      notes: ["聖地巡礼に載っているライブ会場だけを数えています（全部の公演の会場ではありません）。過去の公演・セットリストは［ライブ］で見られます。"],
+      notes: ["聖地巡礼に載っているライブ会場だけを数えています（全部の公演の会場ではありません）。過去の公演・セットリストは［ライブ履歴・セトリ］で見られます。"],
       actions: [searchAction, { type: "open", screen: "appFeature", params: { featureId: "live-hub" }, label: "ライブの記録を開く" }],
       spotIds: pool.map((spot) => spot.spotId),
       seichiGuide: { ask, shown: [] },

@@ -21,7 +21,7 @@ export async function runQaAppGuideV448Tests() {
 
   // 1) ホームのボタンの名前と同じ名前で案内する
   const homeNames = [
-    ["calendar", "今週の予定"],
+    ["calendar", "カレンダー"],
     ["news", "最新情報"],
     ["live-hub", "ライブ履歴・セトリ"],
     ["sound", "詳細設定"],
@@ -40,8 +40,8 @@ export async function runQaAppGuideV448Tests() {
   const labels = [
     ["sound", "効果音設定を開く"],
     ["live-hub", "ライブ履歴・セトリを開く"],
-    ["live-guide", "はじめてのライブを開く"],
-    ["achievements", "実績（称号）を開く"],
+    ["live-guide", "ライブ初心者ガイドを開く"],
+    ["achievements", "称号一覧を開く"],
     ["battle", "オンライン対戦を開く"],
   ];
   for (const [id, label] of labels) {

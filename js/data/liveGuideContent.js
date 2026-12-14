@@ -420,7 +420,7 @@ export const LIVE_GUIDE_FAQ = [
 export const LIVE_GUIDE_LINKS = [
   { id: "call-practice", label: "コールを練習してみる（ライブコールモード）", action: { type: "specialMode", modeId: "liveCallMode" } },
   { id: "lyrics-search", label: "歌詞検索で曲を探す", action: { type: "lyricsSearch" } },
-  { id: "songlist", label: "曲を聴いて予習する（収録曲一覧）", action: { type: "click", selector: "#songlist-link" } },
+  { id: "songlist", label: "曲を聴いて予習する（楽曲一覧）", action: { type: "click", selector: "#songlist-link" } },
   { id: "members", label: "メンバー紹介を見る", action: { type: "click", selector: "#members-link" } },
   // 【2026-10-28】ライブの記録は【ライブ】ページへまとめたため、行き先をそちらにした（id は既存のまま）
   { id: "about", label: "過去のライブ・セットリスト・ライブ映像（ライブのページ）", action: { type: "click", selector: "#live-hub-link" } },

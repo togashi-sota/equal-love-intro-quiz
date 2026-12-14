@@ -367,8 +367,9 @@
         <symbol id="hi-medal" viewBox="0 0 24 24"><circle cx="12" cy="15" r="5.5"/><path d="M8.5 3l2.2 6.8M15.5 3l-2.2 6.8"/><path d="m12 12.4.9 1.7 1.9.3-1.4 1.3.3 1.9-1.7-.9-1.7.9.3-1.9-1.4-1.3 1.9-.3Z" fill="currentColor" stroke="none"/></symbol>
       </svg>
 
-      <!-- 上部バー：名前とランク（押すとプレイヤー設定）・推しの色と名前（押すとメンバー紹介）、右に フレンド／ランキング／実績。
-           実績＝今までの「称号一覧」のモーダル（新しい実績は作らない）。幅 460px 未満では3つをプロフィールの下の1行へ。 -->
+      <!-- 上部バー：名前とランク（押すとプレイヤー設定）・推しの色と名前（押すとメンバー紹介）、右に フレンド／ランキング／称号。
+           称号＝今までの「称号一覧」のモーダル（新しい実績は作らない）。幅 460px 未満では3つをプロフィールの下の1行へ。
+           【v449 polish】ボタンの名前を「実績」→「称号」に（開く画面の題「称号一覧」・結果画面の［称号一覧を見る］・フレンドの［🏅 称号一覧］と同じ言葉にそろえる） -->
       <div class="player-hero-card home-player-bar home-topbar">
         <div class="home-topbar-player">
           <span id="player-hero-swatch" class="player-hero-swatch is-placeholder" aria-hidden="true">
@@ -391,15 +392,15 @@
             <span class="app-news-entry-label home-bell-label">お知らせ</span>
           </button>
         </div>
-        <nav class="home-topbar-actions" aria-label="フレンド・ランキング・実績">
+        <nav class="home-topbar-actions" aria-label="フレンド・ランキング・称号">
           <button id="fan-profiles-link" class="home-tact" type="button" aria-label="フレンド">
             <span class="home-tact-icon" aria-hidden="true"><svg class="hi"><use href="#hi-friends"/></svg></span><span class="home-tact-label">フレンド</span>
           </button>
           <button id="home-leaderboard-link" class="home-tact" type="button" aria-label="ランキング">
             <span class="home-tact-icon" aria-hidden="true"><svg class="hi"><use href="#hi-trophy"/></svg></span><span class="home-tact-label">ランキング</span>
           </button>
-          <button id="title-list-link" class="home-tact" type="button" aria-label="実績（称号一覧）を開く">
-            <span class="home-tact-icon" aria-hidden="true"><svg class="hi"><use href="#hi-medal"/></svg></span><span class="home-tact-label">実績</span>
+          <button id="title-list-link" class="home-tact" type="button" aria-label="称号一覧を開く">
+            <span class="home-tact-icon" aria-hidden="true"><svg class="hi"><use href="#hi-medal"/></svg></span><span class="home-tact-label">称号</span>
             <span id="home-player-titles" class="visually-hidden">称号 0</span>
           </button>
         </nav>
@@ -432,7 +433,8 @@
         <!-- 【2026-11-24新設】＝LOVEカレンダー（js/calendarScreen.js）。【v442】名前を「今週の予定」に（開くと週間の一覧）。小さな数＝今日の予定の数（js/calendarHome.js） -->
         <button id="calendar-home-link" class="home-quick home-info home-info--calendar" type="button">
           <span class="home-info-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="15" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8.5" cy="14" r="1.3" fill="currentColor"/><circle cx="12.5" cy="14" r="1.3" fill="currentColor"/><circle cx="16.5" cy="14" r="1.3" fill="currentColor"/></svg></span>
-          <b class="home-info-label">今週の予定</b>
+          <!-- 【v449 polish】名前を「今週の予定」→「カレンダー」に（開く画面の題「＝LOVEカレンダー」と同じ言葉。画面は週間・月間・カレンダー・これまでの活動まであり、「今週の予定」は最初の表示だけの名前だった） -->
+          <b class="home-info-label">カレンダー</b>
           <small class="home-info-meta" id="calendar-home-sub">週間・月間</small>
           <span class="home-quick-badge home-info-badge" id="calendar-home-badge" hidden></span>
         </button>
@@ -650,7 +652,7 @@
             </button>
             <button class="home-live-row" type="button" data-home-action="live-guide">
               <svg class="hi hi--beginner" aria-hidden="true"><use href="#hi-beginner"/></svg>
-              <span><b>はじめてのライブ</b><small>持ち物・マナー・<wbr>当日の流れ</small></span>
+              <span><b>ライブ初心者ガイド</b><small>持ち物・マナー・<wbr>当日の流れ</small></span>
             </button>
           </div>
         </section>
@@ -1056,7 +1058,7 @@
             <span class="listen-tile-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
             </span>
-            <span class="listen-tile-label">収録曲一覧</span>
+            <span class="listen-tile-label">楽曲一覧</span>
             <span class="listen-tile-desc" id="songlist-tile-desc">全曲から探す</span>
           </button>
           <!-- お気に入り／プレイリストの役割の違いが一目で伝わるよう、一言説明＋現在の数を添える
@@ -1239,7 +1241,8 @@
         <!-- 【2026-10-29新設・本人の希望】全部入りを読み込んだあとに、音源・歌詞・コールが入ったかを確かめる（js/dataStatusCheck.js。読むだけ） -->
         <div id="data-status-section" class="audio-import-section">
           <p class="audio-import-description"><b>この端末のデータの状態</b><br>音源・歌詞・コール表が何曲入っているか、足りない曲はどれかを確かめます（何も変えません）。</p>
-          <button id="data-status-check-button" class="secondary-button" type="button">今の状態を確かめる</button>
+          <!-- 【v449 polish】ボタンの名前をホームの行［データの状態を確かめる］と同じにした（前は「今の状態を確かめる」） -->
+          <button id="data-status-check-button" class="secondary-button" type="button">データの状態を確かめる</button>
           <div id="data-status-result" class="data-status-result" hidden></div>
         </div>
         <div id="unified-pack-import-section" class="audio-import-section">
@@ -1344,7 +1347,7 @@
                （js/lyricsStorage.js・js/main.js参照）。 -->
           <div id="lyrics-import-section" class="lyrics-import-section">
             <p class="lyrics-import-caption">
-              収録曲一覧の試聴で同期歌詞を表示できます
+              楽曲一覧の試聴で同期歌詞を表示できます
               <span class="optional-tag">任意</span>
             </p>
             <p id="lyrics-import-status" class="lyrics-import-status">歌詞データ：未読み込み</p>
@@ -2211,7 +2214,7 @@
           <p id="continuous-play-favorites-ok" class="continuous-play-favorites-ok"></p>
           <div id="continuous-play-favorites-empty" class="continuous-play-favorites-empty" hidden>
             <p>お気に入りの曲がありません</p>
-            <p>収録曲一覧の♡から登録できます</p>
+            <p>楽曲一覧の♡から登録できます</p>
             <button id="continuous-play-favorites-explore-button" class="secondary-button" type="button">お気に入りを探す</button>
           </div>
         </div>
@@ -2516,7 +2519,8 @@
             <svg class="mini-star" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0 9.4 6.6 16 8 9.4 9.4 8 16 6.6 9.4 0 8 6.6 6.6Z"/></svg>
             LIVE
           </p>
-          <h2>ライブ</h2>
+          <!-- 【v449 polish】題を「ライブ」→「ライブ履歴・セトリ」に（ホームの入口［ライブ履歴・セトリ］と同じ名前。中身の中心は過去の公演とセットリスト） -->
+          <h2>ライブ履歴・セトリ</h2>
         </div>
       </div>
       <div id="live-hub-content" class="live-hub-content"></div>
@@ -3399,17 +3403,17 @@
         <div class="option-row rule-option-row">
           <label class="rule-option-card">
             <input type="radio" name="time-attack-rule" value="normal" checked>
-            <span class="rule-option-card-title">タイムアタック</span>
+            <span class="rule-option-card-title">タイム<wbr>アタック</span>
             <span class="rule-option-card-desc">全問正解までのタイムで記録</span>
           </label>
           <label class="rule-option-card">
             <input type="radio" name="time-attack-rule" value="hard">
-            <span class="rule-option-card-title">正解数バトル</span>
+            <span class="rule-option-card-title">正解数<wbr>バトル</span>
             <span class="rule-option-card-desc">正解した問題数で記録</span>
           </label>
           <label class="rule-option-card">
             <input type="radio" name="time-attack-rule" value="loveChain">
-            <span class="rule-option-card-title">ノーミスチャレンジ</span>
+            <span class="rule-option-card-title">ノーミス<wbr>チャレンジ</span>
             <span class="rule-option-card-desc">1問でも間違えると即終了</span>
           </label>
         </div>
@@ -4358,17 +4362,17 @@
         <div class="option-row rule-option-row">
           <label class="rule-option-card">
             <input type="radio" name="battle-rule" value="normal" checked>
-            <span class="rule-option-card-title">タイムアタック</span>
+            <span class="rule-option-card-title">タイム<wbr>アタック</span>
             <span class="rule-option-card-desc">全問正解までのタイムで記録</span>
           </label>
           <label class="rule-option-card">
             <input type="radio" name="battle-rule" value="hard">
-            <span class="rule-option-card-title">正解数バトル</span>
+            <span class="rule-option-card-title">正解数<wbr>バトル</span>
             <span class="rule-option-card-desc">正解した問題数で記録</span>
           </label>
           <label class="rule-option-card">
             <input type="radio" name="battle-rule" value="loveChain">
-            <span class="rule-option-card-title">ノーミスチャレンジ</span>
+            <span class="rule-option-card-title">ノーミス<wbr>チャレンジ</span>
             <span class="rule-option-card-desc">1問でも間違えると即終了</span>
           </label>
         </div>
@@ -5036,17 +5040,17 @@
             <div class="option-row rule-option-row">
               <label class="rule-option-card">
                 <input type="radio" name="online-battle-settings-rule" value="normal">
-                <span class="rule-option-card-title">タイムアタック</span>
+                <span class="rule-option-card-title">タイム<wbr>アタック</span>
                 <span class="rule-option-card-desc">全問正解までのタイムで記録</span>
               </label>
               <label class="rule-option-card">
                 <input type="radio" name="online-battle-settings-rule" value="hard">
-                <span class="rule-option-card-title">正解数バトル</span>
+                <span class="rule-option-card-title">正解数<wbr>バトル</span>
                 <span class="rule-option-card-desc">正解した問題数で記録</span>
               </label>
               <label class="rule-option-card">
                 <input type="radio" name="online-battle-settings-rule" value="loveChain">
-                <span class="rule-option-card-title">ノーミスチャレンジ</span>
+                <span class="rule-option-card-title">ノーミス<wbr>チャレンジ</span>
                 <span class="rule-option-card-desc">1問でも間違えると即終了</span>
               </label>
             </div>
@@ -6090,7 +6094,7 @@
             <svg class="mini-star" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0 9.4 6.6 16 8 9.4 9.4 8 16 6.6 9.4 0 8 6.6 6.6Z"/></svg>
             ORIGINAL QUIZ
           </p>
-          <h2>オリジナル問題作成モード</h2>
+          <h2><span class="title-keep-words">オリジナル<wbr>問題作成モード</span></h2>
         </div>
       </div>
       <p class="special-modes-intro">好きな曲だけを集めて、自分専用の問題セットを作れます。まず、どの形式で出題するかを選んでください。</p>
@@ -6140,7 +6144,7 @@
                  js/customQuizPresetsScreen.jsが書き換える。 -->
             <span id="custom-quiz-presets-eyebrow-label">ORIGINAL QUIZ</span>
           </p>
-          <h2>オリジナル問題作成モード</h2>
+          <h2><span class="title-keep-words">オリジナル<wbr>問題作成モード</span></h2>
         </div>
         <!-- モード全体の説明モーダルへの入口。他の画面のヘッダーには影響しない -->
         <button id="custom-quiz-presets-rules-link" class="info-link-button" type="button" aria-label="このモードについて見る">？</button>
@@ -6181,7 +6185,7 @@
             <svg class="mini-star" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0 9.4 6.6 16 8 9.4 9.4 8 16 6.6 9.4 0 8 6.6 6.6Z"/></svg>
             ORIGINAL QUIZ
           </p>
-          <h2>オリジナル問題作成モード</h2>
+          <h2><span class="title-keep-words">オリジナル<wbr>問題作成モード</span></h2>
         </div>
         <!-- 判定ルール等の説明モーダルへの入口。他の画面のヘッダーには影響しない -->
         <button id="custom-quiz-rules-link" class="info-link-button" type="button" aria-label="このモードについて見る">？</button>

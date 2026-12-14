@@ -671,7 +671,7 @@ function buildDramaCard(drama) {
         const navButton = document.createElement("button");
         navButton.type = "button";
         navButton.className = "track-credit-link";
-        navButton.textContent = `${label}（収録曲一覧へ）`;
+        navButton.textContent = `${label}（楽曲一覧へ）`;
         navButton.addEventListener("click", () => {
           playSfx(SFX_EVENTS.UI_CLICK);
           window.dispatchEvent(new CustomEvent("app-navigate", { detail: { screen: "songlist" } }));
@@ -1299,7 +1299,7 @@ const LIVE_TAB_LINKS = [
   { view: "history", label: "過去のライブを調べる", description: "公演・日程・会場・DAY1／DAY2" },
   { view: "setlists", label: "セットリストを見る", description: "公演を選んで曲順を見る" },
   { view: "videos", label: "ライブ映像を探す", description: "Blu-ray・DVD・公式配信" },
-  { view: "home", label: "【ライブ】ページのトップへ", description: "曲からライブを探す・初心者ガイド・コールも" },
+  { view: "home", label: "【ライブ履歴・セトリ】のトップへ", description: "曲からライブを探す・初心者ガイド・コールも" },
 ];
 
 function renderLiveTab(liveEvents) {
@@ -1307,7 +1307,7 @@ function renderLiveTab(liveEvents) {
   const notice = document.createElement("p");
   notice.className = "live-list-notice";
   const heldCount = liveEvents.filter((event) => event.status === LIVE_STATUS.HELD).length;
-  notice.textContent = `ライブの記録（${heldCount}公演）・セットリスト・ライブ映像は、【ライブ】ページにまとめました。`;
+  notice.textContent = `ライブの記録（${heldCount}公演）・セットリスト・ライブ映像は、【ライブ履歴・セトリ】のページにまとめました。`;
   elements.liveList.appendChild(notice);
 
   LIVE_TAB_LINKS.forEach((link) => {

@@ -143,7 +143,7 @@ export async function runQaFeatureIndexTests() {
   assertEqual(QA_FEATURE_FACTS.filter((fact) => fact.lab).map((fact) => [fact.id, /試験中/.test(fact.a) && !/使えます/.test(fact.a)]).filter(([, ok]) => !ok), [], "機能の索引：試験中の事実の答えは、どれも「試験中」と言い「使えます」と言わない");
   assertEqual(QA_FEATURE_FACTS.filter((fact) => fact.kind === "absent" && !/ありません/.test(fact.a)).map((fact) => fact.id), [], "機能の索引：無い機能の事実は「ありません」と答える");
   const where = answerFeatureFact(matchFeatureFact("称号の対戦の結果はどこで見られる？"), "称号の対戦の結果はどこで見られる？");
-  assertEqual(where.text.startsWith("場所は、ホームの上の［実績］"), true, "機能の索引：「どこで？」は場所を先に言う");
+  assertEqual(where.text.startsWith("場所は、ホームの上の［称号］"), true, "機能の索引：「どこで？」は場所を先に言う");
   // 手順の形（display steps）：使い方の答えは手順＋画面を開くボタン
   const how = answerQuestion("苦手な曲だけ練習したい", { today: "2026-12-14", conversation: createQaConversation() });
   assertEqual([how.status, how.display?.type, how.display?.rows?.length > 0, (how.actions ?? []).length > 0, (how.actions ?? []).every((action) => isValidQaAction(action))], ["answer", "steps", true, true, true], "機能の索引：使い方の答えは手順の形と開くボタン");

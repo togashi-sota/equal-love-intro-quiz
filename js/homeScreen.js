@@ -438,7 +438,7 @@ export function renderHomePlayerStats() {
   if (rank) rank.textContent = rankLabel;
   if (titles) titles.textContent = titlesText;
   const titleButton = $("#title-list-link");
-  if (titleButton) titleButton.setAttribute("aria-label", `実績（称号一覧）を開く。${titlesText}`);
+  if (titleButton) titleButton.setAttribute("aria-label", `称号一覧を開く。${titlesText}`);
 }
 
 // 推しの名前の前の色の点：プレイヤーの丸（js/playerScreen.js が推しの色を塗る）と同じ色にする

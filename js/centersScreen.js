@@ -145,7 +145,7 @@ function buildCenterCells(row) {
 function buildSongTitleButton(song, className) {
   const button = el("button", className, song.title);
   button.type = "button";
-  button.setAttribute("aria-label", `${song.title}を収録曲一覧で見る`);
+  button.setAttribute("aria-label", `${song.title}を楽曲一覧で見る`);
   button.addEventListener("click", () => {
     closeTableFullscreen();
     callbacks.onOpenSong?.(song.id);
@@ -381,8 +381,8 @@ function handleFullscreenKeydown(event) {
 // 説明の文（表示ごとに変える）
 const INTRO_TEXTS = {
   [VIEW_MODES.SHEET]: "シングル・アルバム・配信曲のセンターを1枚の表にしました。色はメンバーカラー、2色のマスは2人センターです。",
-  [VIEW_MODES.CARDS]: "シングル・アルバム・配信曲のセンターを、メンバーカラーで表示しています。曲名をタップすると収録曲一覧、名前をタップするとメンバーのページを開きます。",
-  [VIEW_MODES.TABLE]: "シングル・アルバム・配信曲のセンターを、メンバーカラーで表示しています。曲名をタップすると収録曲一覧、名前をタップするとメンバーのページを開きます。",
+  [VIEW_MODES.CARDS]: "シングル・アルバム・配信曲のセンターを、メンバーカラーで表示しています。曲名をタップすると楽曲一覧、名前をタップするとメンバーのページを開きます。",
+  [VIEW_MODES.TABLE]: "シングル・アルバム・配信曲のセンターを、メンバーカラーで表示しています。曲名をタップすると楽曲一覧、名前をタップするとメンバーのページを開きます。",
 };
 
 // 1枚表を、画面の大きさに合わせて縮める（表示されているときだけ。画面の向き・大きさが変わったときも）

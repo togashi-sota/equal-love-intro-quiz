@@ -4180,6 +4180,10 @@
 .seichi-guide-title:focus {
   outline: none;
 }
+/* 【v449 polish】手順の見出しは「③ 再現する」などのかたまりの途中で折らない（矢印の所で折る） */
+.seichi-guide-title-part {
+  white-space: nowrap;
+}
 
 /* 見出しへのフォーカス（画面を開いたとき）は枠を出さない（キーボードの枠は、押せる部品だけ） */
 .seichi-spot-title:focus,

@@ -193,7 +193,7 @@ const cdBonusLink = (workId, typeId = null, videoId = null, label = null) => {
   return { label: label ?? `CD・特典映像図鑑で「${work?.title ?? ""}」を見る`, target: { kind: "cdBonus", workId, typeId, videoId } };
 };
 // 【v448 center】「君と私の歌」のように「」付きの曲名を二重に囲まない
-const songLink = (songId) => ({ label: `収録曲一覧で${quoteTitle(SONG_BY_ID.get(songId)?.title ?? "")}を見る`, target: { kind: "song", songId } });
+const songLink = (songId) => ({ label: `楽曲一覧で${quoteTitle(SONG_BY_ID.get(songId)?.title ?? "")}を見る`, target: { kind: "song", songId } });
 
 // ===== 辞書（既存のデータから組み立てる） =====
 

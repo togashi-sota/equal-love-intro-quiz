@@ -488,7 +488,7 @@ function renderSetlistDetail(node, performanceId) {
   const list = el("ol", "setlist-items live-hub-setlist-items");
   performance.items.forEach((item) => list.appendChild(buildSetlistRow(item)));
   node.appendChild(list);
-  node.appendChild(el("p", "live-hub-note", "曲名をタップすると、収録曲一覧のその曲へ移動します（「戻る」でこのセットリストへ戻ります）。"));
+  node.appendChild(el("p", "live-hub-note", "曲名をタップすると、楽曲一覧のその曲へ移動します（「戻る」でこのセットリストへ戻ります）。"));
 
   // この公演の映像・ライブ履歴への移動
   const actions = el("div", "live-hub-chip-row");

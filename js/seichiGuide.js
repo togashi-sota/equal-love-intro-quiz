@@ -393,7 +393,15 @@ function renderStep() {
   const title = document.createElement("h3");
   title.className = "seichi-guide-title";
   title.id = "seichi-guide-title";
-  title.textContent = data.title;
+  // 【v449 polish】「① 探す → ② 行く → ③ 再現する → ④ 保存する」が SE（320px）で「③ 再／現する」と言葉の途中で折れていた。
+  // 矢印の前後だけで折れるように、1つずつを折れないかたまりにする（textContent は前と同じ）
+  data.title.split(" → ").forEach((part, index) => {
+    if (index > 0) title.append(" → ");
+    const chunk = document.createElement("span");
+    chunk.className = "seichi-guide-title-part";
+    chunk.textContent = part;
+    title.append(chunk);
+  });
   const text = document.createElement("p");
   text.className = "seichi-guide-text";
   text.textContent = data.text;

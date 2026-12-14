@@ -358,7 +358,7 @@ import { initOfficialNewsScreen, openOfficialNews } from "./officialNewsScreen.j
 import { OFFICIAL_NEWS_STATE, getOfficialNewsSnapshot, loadOfficialNewsData, onOfficialNewsDataChange } from "./officialNewsData.js";
 // 【2026-11-24新設】＝LOVEカレンダー
 import { initCalendarScreen, openCalendar, renderCalendar } from "./calendarScreen.js";
-import { initHomeCalendar, refreshHomeCalendar } from "./calendarHome.js"; // 【2026-12-07 v442】ホームの今日の予定の1行
+import { initHomeCalendar, refreshHomeCalendar, takeHomeCalendarLayoutShift } from "./calendarHome.js"; // 【2026-12-07 v442】ホームの今日の予定の1行
 import { describeNewsHome } from "./homeNewsSummary.js"; // 【2026-12-07 v442】ホームの「最新情報」の小さな1行
 import { setScheduleOshiProvider } from "./qaScheduleLink.js"; // 【2026-12-07 v442】質問AI の「推しメンの予定」
 import { getFavoriteMemberIds, getMostOshiMemberId } from "./oshiMembers.js";
@@ -859,10 +859,41 @@ function navigateWithScrollMemory(requestedScreen) {
   const targetScreen = resolveBackTarget(fromScreen, requestedScreen);
   screenScrollPositions.set(fromScreen, window.scrollY);
   showScreen(targetScreen);
-  window.scrollTo(0, screenScrollPositions.get(targetScreen) || 0);
+  let restoreY = screenScrollPositions.get(targetScreen) || 0;
+  // 【v449 polish】ホームへ戻った瞬間に「今日の予定」の1行が出た／消えたときは、その高さのぶんだけ足す
+  // （覚えていた位置が1行より下のときだけ。js/calendarHome.js の refreshHomeCalendar({ trackShift: true })）
+  if (targetScreen === "start") {
+    const shift = takeHomeCalendarLayoutShift();
+    if (shift && restoreY > shift.top) restoreY = Math.max(0, restoreY + shift.delta);
+  }
+  window.scrollTo(0, restoreY);
+  settleScrollRestore(targetScreen, restoreY);
   if (targetScreen === "start" || targetScreen === "musicHub") {
     updateListenTileCounts();
   }
+}
+
+// 【v449 polish】画面の出だしの動き（css/style.css の screenEnter：480ms、少し小さい→元の大きさ）の間、WebKit（iPhone）は
+// ページの下端を短く扱い、ページの下の方（ホームの設定・データの箱など）へ戻す位置が途中で止められる
+// （iPhone SE・13 のエミュレーションで 4745 にしたのに 4674 に止まった）。動きが終わったころに、
+// 利用者がその間に触っていなければ（タッチ・ホイール・キーが無ければ）もう一度合わせる。
+// WebKit は scrollTo の直後は合わせた位置を返し、少しあとで止められるので、その場では判定しない。
+const SCREEN_ENTER_SETTLE_MS = 520;
+let settleScrollTimer = null;
+function settleScrollRestore(screenName, targetY) {
+  clearTimeout(settleScrollTimer);
+  if (targetY <= 0) return;
+  let touched = false;
+  const onUserInput = () => {
+    touched = true;
+  };
+  const inputEvents = ["touchstart", "wheel", "keydown", "pointerdown"];
+  inputEvents.forEach((type) => window.addEventListener(type, onUserInput, { passive: true, once: true }));
+  settleScrollTimer = setTimeout(() => {
+    inputEvents.forEach((type) => window.removeEventListener(type, onUserInput));
+    if (touched || document.body.dataset.screen !== screenName) return;
+    if (window.scrollY < targetY - 1) window.scrollTo(0, targetY);
+  }, SCREEN_ENTER_SETTLE_MS);
 }
 
 // スタート画面「曲を聴く」タイルの、お気に入り・プレイリストの現在数を最新にする。
@@ -2583,7 +2614,9 @@ initPlayerScreen(
     onSelectOshiSummary: () => {
       playClickSound();
       renderMembersScreen(SONGS, MEMBERS, MEMBER_PROFILES);
-      showScreen("members");
+      // 【v449 polish】前は showScreen で直接移っていて、ホームのスクロールの位置を覚えなかった
+      // （［戻る］で、前にほかの画面から戻ったときの古い位置へ飛んでいた）。ほかの入口と同じ navigateWithScrollMemory にする
+      navigateWithScrollMemory("members");
     },
     onPlayerChanged: () => {
       // 【2026-09-22追加】プレイヤーが変わると backupId（本人の前提）も変わるため、本人確認の関門を判定し直す
@@ -6708,7 +6741,7 @@ document.addEventListener("visibilitychange", () => {
 });
 // 【2026-12-07 v442 fix-home M4】ホームへ戻ったときにも描き直す（ホームを見ている間に読み終えた1行は、ここで出す。js/calendarHome.js）
 onScreenChange((screenName) => {
-  if (screenName === "start") refreshHomeCalendar();
+  if (screenName === "start") refreshHomeCalendar({ trackShift: true });
 });
 document.getElementById("calendar-back-button").addEventListener("click", () => {
   playSfx(SFX_EVENTS.UI_BACK);

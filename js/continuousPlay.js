@@ -220,7 +220,7 @@ export async function startFromFavorites(shuffle) {
     playlistId: null,
     songs,
     shuffle,
-    emptySourceMessage: "お気に入り曲がまだありません。収録曲一覧から♡を押して登録できます。",
+    emptySourceMessage: "お気に入り曲がまだありません。楽曲一覧から♡を押して登録できます。",
   });
 }
 

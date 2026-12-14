@@ -46,7 +46,7 @@ export const GUIDE_OVERVIEW = {
   lead: "＝LOVEの曲で遊ぶイントロクイズと、ライブ・楽曲・メンバーの情報をまとめたファンアプリです。",
   points: [
     { icon: "🎮", title: "ゲーム", text: "イントロクイズほか、1人用・対戦・問題づくり・コール練習（{count:all}曲から出題）" },
-    { icon: "📣", title: "ライブ", text: "コールを覚える（コール表・ライブコール・カラオケ）、ライブ履歴・セトリ、はじめてのライブ" },
+    { icon: "📣", title: "ライブ", text: "コールを覚える（コール表・ライブコール・カラオケ）、ライブ履歴・セトリ、ライブ初心者ガイド" },
     { icon: "🎵", title: "楽曲", text: "曲を聴く・歌詞を読む・歌詞から探す・プレイリスト" },
     { icon: "💗", title: "＝LOVE情報", text: "メンバー・歴代センター・周年ヒストリー・CD売上・音楽番組・テレビ出演・CM" },
     { icon: "🛡", title: "マイ・データ", text: "プレイ履歴・称号（{count:achievements}個）・データの追加と引き継ぎ" },
@@ -104,7 +104,7 @@ export const GUIDE_FIRST_STEPS = [
   },
   {
     title: "履歴・称号を見る",
-    text: "ホームの［プレイ履歴］で今までの結果、上の［実績］で称号が見られます。",
+    text: "ホームの［プレイ履歴］で今までの結果、右上の［称号］で称号の一覧が見られます。",
     open: { home: "history" },
     openLabel: "プレイ履歴を見る",
   },
@@ -329,16 +329,16 @@ export const GUIDE_SECTIONS = [
   {
     id: "achievements",
     icon: "🏅",
-    title: "称号（実績）",
+    title: "称号",
     tagline: "決まった条件を達成すると称号がもらえます（全{count:achievements}個）。",
-    where: "ホームのいちばん上の「実績」",
+    where: "ホームのいちばん上の［称号］（称号一覧）",
     steps: [
       "3つのまとまり：ステップアップ（5つの系統 × ビギナー・チャレンジャー・エース）／＝LOVEマスターへの道／裏チャレンジ",
       "それぞれの称号を押すと、達成の条件が見られる",
       "条件を満たすと自動でもらえる",
     ],
     point: "ステップアップは、イントロ・アウトロ・シャッフル（ランダム再生）・リリック（歌詞）・一瞬の5系統です。対戦・苦手曲・問題をつくるの結果は称号に入りません。",
-    actions: [{ label: "実績を開く", open: { click: "title-list-link" } }],
+    actions: [{ label: "称号一覧を開く", open: { click: "title-list-link" } }],
   },
 
   // ===== ライブ（2026-10-31 live-unify の仕様） =====
@@ -414,12 +414,12 @@ export const GUIDE_SECTIONS = [
   {
     id: "liveGuide",
     icon: "🔰",
-    title: "はじめてのライブ（ライブ初心者ガイド）",
+    title: "ライブ初心者ガイド",
     tagline: "準備・持ち物・ペンライト・マナー・当日の流れ。",
-    where: "ホームの「ライブを楽しむ」→［はじめてのライブ］",
+    where: "ホームの「ライブを楽しむ」→［ライブ初心者ガイド］",
     steps: ["持ち物のチェックリストは、この端末だけに保存される"],
     point: "",
-    actions: [{ label: "はじめてのライブへ", open: { home: "live-guide" } }],
+    actions: [{ label: "ライブ初心者ガイドへ", open: { home: "live-guide" } }],
   },
 
   // ===== 楽曲 =====
