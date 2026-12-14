@@ -14,6 +14,8 @@ import {
   describeReadiness,
   practiceSetName,
   practicePlaybackLabel,
+  PRACTICE_SET_NAME_MAX,
+  isCustomQuizSpecialMode,
 } from "../js/setlistPracticePlan.js";
 import {
   buildSetlistPracticePanel,
@@ -23,7 +25,12 @@ import {
   peekCustomQuizSetlistReturn,
   syncSetlistReturnButton,
   initSetlistPractice,
+  noteScreenForSetlistReturn,
+  takePendingPracticeReopen,
+  splitPracticePhrases,
+  countSelectableSetlistSongs,
 } from "../js/setlistPractice.js";
+import { isAwaitingAudioSource } from "../js/songReadiness.js";
 import { buildMemberSoloSetlist } from "../js/liveHubScreen.js";
 import { assertEqual } from "./test-utils.js";
 
@@ -103,6 +110,23 @@ export async function runSetlistPracticeV451Tests() {
   const multiDay = [...byLive.values()].filter((list) => list.length > 1);
   const namesDistinct = multiDay.every((list) => new Set(list.map(practiceSetName)).size === list.length && new Set(list.map(practicePlaybackLabel)).size === list.length);
   assertEqual([multiDay.length > 0, namesDistinct], [true, true], `複数日の公演（${multiDay.length}件）：問題をつくるの名前・再生元の名前は日ごとに別（DAY1／DAY2・昼夜を混ぜない）`);
+  // 名前は長くても日付・部（DAY1・夜の部など）を必ず残す（公演名のほうを「…」で短くする）。公演名と同じ語を部でくり返さない
+  const nameProblems = [...SETLIST_PERFORMANCES, ...MEMBER_SOLO_SETLISTS].flatMap((performance) => {
+    const name = practiceSetName(performance);
+    const [y, m, d] = (performance.date ?? "").split("-");
+    const problems = [];
+    if (name.length > PRACTICE_SET_NAME_MAX) problems.push(`${performance.id}:長さ${name.length}`);
+    if (performance.date && !name.includes(`${y}/${Number(m)}/${Number(d)}`)) problems.push(`${performance.id}:日付なし`);
+    (performance.dayLabel ?? "")
+      .split(/\s+/)
+      .filter(Boolean)
+      .forEach((word) => {
+        if (!name.includes(word)) problems.push(`${performance.id}:${word}なし`);
+        if (name.split(word).length > 2) problems.push(`${performance.id}:${word}が2回`);
+      });
+    return problems;
+  });
+  assertEqual(nameProblems, [], "問題をつくるの名前：60字以内・日付と部（DAY・部）が必ず残る・同じ語（追加公演 など）をくり返さない");
   const day1 = multiDay[0][0];
   assertEqual(describePracticeScope(day1, "2099-01-01").includes(day1.dayLabel ?? "—"), Boolean(day1.dayLabel), "どの公演のセトリかの文に、部（DAY1 など）を入れる");
   assertEqual(
@@ -128,6 +152,24 @@ export async function runSetlistPracticeV451Tests() {
     "問題をつくるの［戻る］：セトリから開いたときの1回だけ開いた画面（セトリ・アルバム）へ。結果画面用の確認では忘れない。セット一覧を通ったら忘れる"
   );
 
+  // ---- 印を忘れる画面（問題をつくる・クイズ・結果・歌詞クイズ以外。ゲーム一覧・特別モード一覧・苦手曲・セット一覧・ホームなど） ----
+  const kept = ["customQuiz", "quiz", "result", "lyricsQuizQuestion", "lyricsQuizResult"].map((screen) => {
+    markCustomQuizOpenedFromSetlist("liveHub");
+    noteScreenForSetlistReturn(screen);
+    return peekCustomQuizSetlistReturn();
+  });
+  const forgotten = ["gameHub", "specialModes", "weakSongs", "customQuizPresets", "start", "liveHub", "photoStudio"].map((screen) => {
+    markCustomQuizOpenedFromSetlist("liveHub");
+    noteScreenForSetlistReturn(screen);
+    return peekCustomQuizSetlistReturn();
+  });
+  assertEqual([kept, forgotten], [Array(5).fill("liveHub"), Array(7).fill(null)], "印は問題をつくる・クイズ・結果・歌詞クイズの間だけ。ゲーム一覧（gameHub）・特別モード一覧・苦手曲などへ行ったら忘れる");
+  assertEqual(
+    ["customQuiz", "customQuizRandomPlayback", "customQuizOutro", "weakSongs", "outroQuiz", undefined].map(isCustomQuizSpecialMode),
+    [true, true, true, false, false, false],
+    "結果画面の［セトリに戻る］は、問題をつくるの3種類の回だけ"
+  );
+
   // ---- 結果画面の［セトリに戻る］（セトリから始めた回だけ。今のボタンの下に1つ） ----
   const resultArea = document.createElement("div");
   const listButton = document.createElement("button");
@@ -147,7 +189,53 @@ export async function runSetlistPracticeV451Tests() {
     [null, 1, true, "セトリに戻る", true, ["liveHub"], null, 0],
     "結果画面：セトリ以外の回はボタンなし・セトリの回は今のボタン（オリジナル問題一覧に戻る）を残してその下に［セトリに戻る］1つ・押すと開いた画面へ戻って忘れる"
   );
+  // 印が残っていても、今の回が問題をつくるの回でなければ出さない（例：苦手曲を練習の結果）
+  markCustomQuizOpenedFromSetlist("liveHub");
+  const otherRun = syncSetlistReturnButton(listButton, { id: "test-setlist-return", isCustomQuizRun: false });
+  assertEqual([otherRun, resultArea.querySelectorAll(".setlist-return-button").length], [null, 0], "結果画面：別のモードの回では、印が残っていても［セトリに戻る］を出さない");
+  clearCustomQuizSetlistReturn();
   initSetlistPractice({});
+
+  // ---- アルバムの欄から出かけて戻ったら、欄を開き直す印（その欄の reopenKey だけ・1回だけ・関係ない画面で忘れる） ----
+  const opened = [];
+  initSetlistPractice({ playInOrder: () => opened.push("listen"), openCustomQuiz: (type) => opened.push(type) });
+  const reopenPanel = buildSetlistPracticePanel(first, { reopenKey: "album:test" });
+  const noPending = takePendingPracticeReopen("album:test");
+  const reopenListen = reopenPanel.querySelector('[data-practice-action="listen"]');
+  reopenListen.disabled = false;
+  reopenListen.click();
+  noteScreenForSetlistReturn("continuousPlay");
+  const reopenResult = [noPending, takePendingPracticeReopen("album:other"), takePendingPracticeReopen("album:test"), takePendingPracticeReopen("album:test")];
+  reopenListen.click();
+  noteScreenForSetlistReturn("start");
+  reopenResult.push(takePendingPracticeReopen("album:test"));
+  const plainPanel = buildSetlistPracticePanel(first);
+  const plainListen = plainPanel.querySelector('[data-practice-action="listen"]');
+  plainListen.disabled = false;
+  plainListen.click();
+  reopenResult.push(takePendingPracticeReopen("album:test"));
+  assertEqual(
+    [reopenResult, opened],
+    [[false, false, true, false, false, false], ["listen", "listen", "listen"]],
+    "アルバムの欄から出かけたときだけ、戻って描き直した欄を開き直す（1回だけ・ホームなどを通ったら忘れる・セトリの欄では付けない）"
+  );
+  initSetlistPractice({});
+
+  // ---- 「4曲以上で作れます」は、問題をつくるで実際に選ばれる曲（音源の準備がない曲を除く）で数える ----
+  const readyIds = SONGS.filter((song) => !isAwaitingAudioSource(song)).slice(0, 3).map((song) => song.id);
+  const awaitingIds = SONGS.filter((song) => isAwaitingAudioSource(song)).map((song) => song.id);
+  assertEqual(
+    [countSelectableSetlistSongs(readyIds), countSelectableSetlistSongs([...readyIds, ...awaitingIds.slice(0, 1)]), countSelectableSetlistSongs([...readyIds, "no-such-song"])],
+    [3, 3, 3],
+    `選べる曲の数：音源の準備がない曲（${awaitingIds.length}曲）・アプリに無い曲は数えない`
+  );
+
+  // ---- 小さい字の折り返し（句のまとまりごと） ----
+  assertEqual(
+    [splitPracticePhrases("コール表なし（0曲）"), splitPracticePhrases("3曲から出題（4曲以上で作れます。曲を足せます）").join("")],
+    [["コール表なし", "（0曲）"], "3曲から出題（4曲以上で作れます。曲を足せます）"],
+    "小さい字は「（」の前などで区切り、語の途中で折れないようにする（文字は変えない）"
+  );
 
   // ---- 欄（DOM） ----
   const storageBefore = snapshotLocalStorage();
@@ -158,6 +246,7 @@ export async function runSetlistPracticeV451Tests() {
     ["DETAILS", false, ["listen", "intro", "lyrics", "calls", "album"], true],
     "欄：閉じた欄1つ・聴く／イントロ／歌詞／コール／アルバム・端末のデータを読む前は押せない"
   );
+  assertEqual(panel.querySelector(".setlist-practice-summary-sub").textContent, "聴く・クイズ・コール・アルバム", "欄の見出しの説明：アルバムのボタンがあるときだけ「アルバム」を書く");
   assertEqual(
     [panel.querySelector(".setlist-practice-count")?.textContent, panel.querySelectorAll(".setlist-practice-excluded li").length, panel.textContent.includes("2回歌った曲（=LOVE）は1回にまとめます")],
     ["練習に使う曲：12曲（カバー曲 9曲は入りません）", 9, true],
@@ -197,7 +286,7 @@ export async function runSetlistPracticeV451Tests() {
   // ---- 思い出アルバムのセトリ欄（photoMemoryPage.js）からも同じ欄（新しい部品は作らず setlistPractice.js を使う） ----
   const albumSource = await fetch("./js/photoMemoryPage.js").then((response) => response.text()).catch(() => "");
   assertEqual(
-    [/appendSetlistPractice\(setlistBox, found\)/.test(albumSource), /import\("\.\/setlistPractice\.js"\)/.test(albumSource), /buildSetlistPracticePanel\(performance\)\)/.test(albumSource)],
+    [/appendSetlistPractice\(setlistBox, found\)/.test(albumSource), /import\("\.\/setlistPractice\.js"\)/.test(albumSource), /buildSetlistPracticePanel\(performance, \{ reopenKey \}\)/.test(albumSource)],
     [true, true, true],
     "思い出アルバム：セトリがある日のセトリ欄に、同じ「このセトリで予習・復習」の欄を足す（アルバムのボタンは出さない）"
   );
@@ -207,4 +296,7 @@ export async function runSetlistPracticeV451Tests() {
     [4, false],
     "思い出アルバムの欄：聴く・イントロ・歌詞・コールの4つ（アルバムの中なので「この公演のアルバム」は出さない）"
   );
+  assertEqual(albumPanel.querySelector(".setlist-practice-summary-sub").textContent, "聴く・クイズ・コール", "思い出アルバムの欄の見出しの説明は、出しているボタン（聴く・クイズ・コール）に合わせる");
+  const albumHasReopen = /takePendingPracticeReopen\(reopenKey\)/.test(albumSource) && /ps-memory-more-toggle/.test(albumSource);
+  assertEqual(albumHasReopen, true, "思い出アルバム：欄から出かけて戻ったら［セトリ・感想など］と欄を開き直す");
 }

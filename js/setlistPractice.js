@@ -18,6 +18,7 @@
 //
 // 画面を開く処理（main.js の画面の切り替え）は initSetlistPractice() で受け取る。計算は js/setlistPracticePlan.js。
 import { getSongById } from "./data/songs.js";
+import { isAwaitingAudioSource } from "./songReadiness.js";
 import { getImportedSongIds } from "./audioStorage.js";
 import { getImportedLyricsSongIds } from "./lyricsStorage.js";
 import { getAllReleasedCallRecords } from "./callStorage.js";
@@ -35,6 +36,7 @@ import {
   practiceSetName,
   practiceSetMemo,
   practicePlaybackLabel,
+  keepsSetlistReturn,
 } from "./setlistPracticePlan.js";
 
 // 問題をつくるの種類（js/customQuizPresets.js の CUSTOM_QUIZ_TYPE と同じ値）
@@ -56,7 +58,8 @@ export function initSetlistPractice(newActions = {}) {
 
 // 問題をつくるの画面を「セトリから」開いたか（その画面の［戻る］・クイズの結果画面の［セトリに戻る］でセトリへ戻すため）。
 // 値は戻る先の画面の名前（ライブ履歴・セトリなら "liveHub"、思い出アルバムなら "photoStudio"）。開いていなければ null。
-// セット一覧・ホームを通ったら忘れる（main.js が clearCustomQuizSetlistReturn を呼ぶ）
+// 問題をつくる・クイズ・結果・歌詞クイズ以外の画面（ゲーム一覧・特別モード一覧・セット一覧・ホームなど）に入ったら忘れる
+// （main.js が画面が変わるたびに noteScreenForSetlistReturn を呼ぶ）
 let customQuizSetlistReturnScreen = null;
 export function markCustomQuizOpenedFromSetlist(returnScreen = "liveHub") {
   customQuizSetlistReturnScreen = returnScreen || "liveHub";
@@ -70,6 +73,24 @@ export function takeCustomQuizSetlistReturn() {
   customQuizSetlistReturnScreen = null;
   return value;
 }
+// 画面が変わったとき：印を持ち続けてよい画面（setlistPracticePlan.js の SETLIST_RETURN_KEEP_SCREENS）でなければ忘れる。
+// 例：セトリから始めたクイズのあと［ゲーム一覧に戻る］→ 別のモードを遊んでも、その結果に［セトリに戻る］が出ないように
+export function noteScreenForSetlistReturn(screenName) {
+  if (!keepsSetlistReturn(screenName)) customQuizSetlistReturnScreen = null;
+  if (!keepsSetlistReturn(screenName) && !PRACTICE_REOPEN_KEEP_SCREENS.includes(screenName)) pendingPracticeReopenKey = null;
+}
+
+// 【v451 live】思い出アルバムの中の欄から、聴く・クイズ・コールの画面へ行ったか（アルバムは戻ると描き直されて欄が閉じるので、
+// 戻って描き直したときに［セトリ・感想など］と欄を開き直し、その位置まで動かすための印）。値は欄の reopenKey、無ければ null。
+// 行き先（連続再生・コール表・問題をつくる・クイズ・結果）とアルバム以外の画面に入ったら忘れる
+const PRACTICE_REOPEN_KEEP_SCREENS = Object.freeze(["continuousPlay", "liveCall", "photoStudio"]);
+let pendingPracticeReopenKey = null;
+// アルバムが欄を作り直すときに呼ぶ：その欄から出かけていたら true を返して忘れる
+export function takePendingPracticeReopen(reopenKey) {
+  if (!reopenKey || pendingPracticeReopenKey !== reopenKey) return false;
+  pendingPracticeReopenKey = null;
+  return true;
+}
 // 今の回がセトリから始めたものか（忘れない。結果画面で［セトリに戻る］を出すかに使う）
 export function peekCustomQuizSetlistReturn() {
   return customQuizSetlistReturnScreen;
@@ -77,16 +98,18 @@ export function peekCustomQuizSetlistReturn() {
 
 // 【v451 live 追加】セトリから始めたクイズの結果画面に［セトリに戻る］を出す（今の［オリジナル問題一覧に戻る］などはそのまま）。
 // anchor の直後に1つだけ置く。セトリ以外から始めた回では置かない（前に置いたものは消す）。
-// 押すと、覚えていた画面（セトリ・アルバム）へ actions.returnToSetlist(screen) で戻る（開いていた欄・スクロール位置はそのまま）
+// 押すと、覚えていた画面（セトリ・アルバム）へ actions.returnToSetlist(screen) で戻る
+// （ライブ履歴・セトリは開いていた欄・スクロール位置がそのまま。アルバムは描き直されるので、欄を開き直してその位置へ動かす）
+// isCustomQuizRun：今の回が「問題をつくる」の回か（main.js が渡す）。印が残っていても、別のモードの回なら出さない
 export const SETLIST_RETURN_BUTTON_CLASS = "setlist-return-button";
-export function syncSetlistReturnButton(anchor, { id } = {}) {
+export function syncSetlistReturnButton(anchor, { id, isCustomQuizRun = true } = {}) {
   if (!anchor || !id) return null;
   const doc = anchor.ownerDocument ?? document;
   // 前に置いたものを消す（画面の中にあれば id で、まだ画面に入っていない部品なら同じ親の中から）
   doc.getElementById(id)?.remove();
   anchor.parentNode?.querySelector?.(`[id="${id}"]`)?.remove();
   const screen = customQuizSetlistReturnScreen;
-  if (!screen) return null;
+  if (!screen || !isCustomQuizRun) return null;
   const button = doc.createElement("button");
   button.type = "button";
   button.id = id;
@@ -168,22 +191,56 @@ function actionButton(name, label, onClick) {
   return { button, sub };
 }
 
+// 小さい字を、句のまとまり（「（」の前・「）」「。」「、」・空白のあと で区切る）ごとに折り返さない部品にして入れる。
+// 狭い画面（SE）で「コール表な／し」のように語の途中で折れないように（文字そのものは textContent と同じ）
+export function splitPracticePhrases(text) {
+  const phrases = [];
+  let current = "";
+  for (const char of String(text ?? "")) {
+    if (char === "（" && current) {
+      phrases.push(current);
+      current = "";
+    }
+    current += char;
+    if (char === "）" || char === "。" || char === "、" || char === " ") {
+      phrases.push(current);
+      current = "";
+    }
+  }
+  if (current) phrases.push(current);
+  return phrases;
+}
+function setPhraseText(node, text) {
+  node.replaceChildren(...splitPracticePhrases(text).map((phrase) => el("span", "setlist-practice-phrase", phrase)));
+}
+
+// 問題をつくるで実際にチェックが入る曲の数（音源の準備がない曲は選べない。js/customQuizScreen.js の applyCheckedState と同じ）
+export function countSelectableSetlistSongs(songIds) {
+  return (songIds ?? []).filter((songId) => {
+    const song = getSongById(songId);
+    return Boolean(song) && !isAwaitingAudioSource(song);
+  }).length;
+}
+
 function setReadiness(control, readiness) {
-  control.sub.textContent = readiness.text;
+  setPhraseText(control.sub, readiness.text);
   control.button.disabled = !readiness.ok;
   control.button.classList.toggle("is-unavailable", !readiness.ok);
 }
 
 // セトリの欄を作る。
 // performance : { title, date, dayLabel, completeness, items }（SETLIST_PERFORMANCES・MEMBER_SOLO_SETLISTS の1件）
-// options     : { onOpenAlbum?: () => void, isSolo?: boolean }
+// options     : { onOpenAlbum?: () => void, isSolo?: boolean, reopenKey?: string }
+//   reopenKey : 描き直しで欄が閉じる画面（思い出アルバム）用。ほかの画面へ出かけるときに覚え、takePendingPracticeReopen で使う
 export function buildSetlistPracticePanel(performance, options = {}) {
   const plan = planSetlistSongs(performance?.items, (songId) => Boolean(getSongById(songId)));
   const box = el("details", "setlist-practice");
   box.dataset.setlistPractice = performance?.id ?? performance?.activityId ?? "";
   const summary = el("summary", "setlist-practice-summary");
   summary.appendChild(el("span", "setlist-practice-summary-title", "このセトリで予習・復習"));
-  summary.appendChild(el("span", "setlist-practice-summary-sub", "聴く・クイズ・コール・アルバム"));
+  // 見出しの説明は、この欄に出すボタンに合わせる（アルバムの中ではアルバムのボタンを出さない）
+  const hasAlbumButton = typeof options.onOpenAlbum === "function";
+  summary.appendChild(el("span", "setlist-practice-summary-sub", hasAlbumButton ? "聴く・クイズ・コール・アルバム" : "聴く・クイズ・コール"));
   box.appendChild(summary);
 
   const body = el("div", "setlist-practice-body");
@@ -214,13 +271,18 @@ export function buildSetlistPracticePanel(performance, options = {}) {
   const grid = el("div", "setlist-practice-actions");
   body.appendChild(grid);
   const label = practicePlaybackLabel(performance);
+  // ほかの画面へ出かける（アルバムの中なら、戻ったときに欄を開き直す印を付ける）
+  const leave = (go) => {
+    if (options.reopenKey) pendingPracticeReopenKey = options.reopenKey;
+    go();
+  };
   let matched = matchSetlistWithDevice(plan.songIds, {});
-  const listen = actionButton("listen", "セトリ順に聴く", () => actions.playInOrder?.(matched.audio.map(getSongById).filter(Boolean), label));
+  const listen = actionButton("listen", "セトリ順に聴く", () => leave(() => actions.playInOrder?.(matched.audio.map(getSongById).filter(Boolean), label)));
   const intro = actionButton("intro", "イントロクイズ", () =>
-    actions.openCustomQuiz?.(QUIZ_TYPE_INTRO, { songIds: plan.songIds, name: practiceSetName(performance), memo: practiceSetMemo(performance) }),
+    leave(() => actions.openCustomQuiz?.(QUIZ_TYPE_INTRO, { songIds: plan.songIds, name: practiceSetName(performance), memo: practiceSetMemo(performance) })),
   );
   const lyrics = actionButton("lyrics", "歌詞クイズ", () =>
-    actions.openCustomQuiz?.(QUIZ_TYPE_LYRICS, { songIds: plan.songIds, name: practiceSetName(performance), memo: practiceSetMemo(performance) }),
+    leave(() => actions.openCustomQuiz?.(QUIZ_TYPE_LYRICS, { songIds: plan.songIds, name: practiceSetName(performance), memo: practiceSetMemo(performance) })),
   );
   const calls = actionButton("calls", "コールを覚える", () => {
     callList.hidden = !callList.hidden;
@@ -228,7 +290,7 @@ export function buildSetlistPracticePanel(performance, options = {}) {
   });
   calls.button.setAttribute("aria-expanded", "false");
   [listen, intro, lyrics, calls].forEach((control) => grid.appendChild(control.button));
-  if (typeof options.onOpenAlbum === "function") {
+  if (hasAlbumButton) {
     const album = el("button", "setlist-practice-action");
     album.type = "button";
     album.dataset.practiceAction = "album";
@@ -289,9 +351,11 @@ export function buildSetlistPracticePanel(performance, options = {}) {
     // 問題をつくるには、セトリの曲（練習に使う曲）を全部選んだ状態で開く（セットを保存すれば、あとで音源・歌詞を足したときも同じセトリで遊べる）。
     // 出題は、そのうち音源（歌詞）のある曲だけ（問題をつくるの今の決まり）。その数を先に見せる。
     // 選んだ曲が4曲未満だと問題をつくるで作れない（js/customQuizScreen.js の MIN_SONGS_REQUIRED）ので、先に伝える
-    const quizSub = (count) => (plan.songIds.length >= MIN_QUIZ_SONGS ? `${count}曲から出題` : `${count}曲から出題（${MIN_QUIZ_SONGS}曲以上で作れます。曲を足せます）`);
-    if (matched.audio.length > 0) intro.sub.textContent = quizSub(matched.audio.length);
-    if (matched.lyrics.length > 0) lyrics.sub.textContent = quizSub(matched.lyrics.length);
+    // 数えるのは、問題をつくるで実際にチェックが入る曲（音源の準備がない曲は選べないので除く。js/customQuizScreen.js の applyCheckedState と同じ）
+    const selectableCount = countSelectableSetlistSongs(plan.songIds);
+    const quizSub = (count) => (selectableCount >= MIN_QUIZ_SONGS ? `${count}曲から出題` : `${count}曲から出題（${MIN_QUIZ_SONGS}曲以上で作れます。曲を足せます）`);
+    if (matched.audio.length > 0) setPhraseText(intro.sub, quizSub(matched.audio.length));
+    if (matched.lyrics.length > 0) setPhraseText(lyrics.sub, quizSub(matched.lyrics.length));
     if (matched.calls.length === 0) callList.hidden = true;
 
     callList.replaceChildren();
@@ -304,7 +368,7 @@ export function buildSetlistPracticePanel(performance, options = {}) {
         chip.dataset.songId = songId;
         chip.addEventListener("click", () => {
           playSfx(SFX_EVENTS.UI_CLICK);
-          actions.openCall?.(songId);
+          leave(() => actions.openCall?.(songId));
         });
         row.appendChild(chip);
       });

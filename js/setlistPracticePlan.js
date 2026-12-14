@@ -104,10 +104,38 @@ export function describePracticeScope(performance, today = "") {
   return `${date}${day}の公演のセトリ${past}`;
 }
 
-// 問題をつくる（オリジナル問題）に入れておく名前・メモ。保存は、利用者が［セットを保存する］を押したときだけ
+// 部の名前（DAY1・夜公演 など）から、公演名にもう入っている語を除く（「…追加公演」＋「追加公演 DAY2」→「DAY2」）
+export function dayLabelWithoutTitleWords(performance) {
+  const title = performance?.title ?? "";
+  return (performance?.dayLabel ?? "")
+    .split(/\s+/)
+    .filter((word) => word && !title.includes(word))
+    .join(" ");
+}
+
+// 問題をつくるのセット名の長さの目安（セット一覧の1行に収まる長さ）
+export const PRACTICE_SET_NAME_MAX = 60;
+
+// 問題をつくる（オリジナル問題）に入れておく名前。保存は、利用者が［セットを保存する］を押したときだけ。
+// 日付と部（DAY1・夜公演 など）は必ず後ろに全部残す。公演名と部で同じ語（追加公演・愛知公演 など）は公演名のほうから外して1回にする。
+// 長いときは公演名のほうを「…」で短くする（DAY・部が切れて別の日と見分けられなくならないように）
 export function practiceSetName(performance) {
-  const day = performance?.dayLabel ? ` ${performance.dayLabel}` : "";
-  return `セトリ：${performance?.title ?? ""}${day}`.slice(0, 60);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(performance?.date ?? "");
+  const date = match ? `${match[1]}/${Number(match[2])}/${Number(match[3])}` : "";
+  const dayLabel = (performance?.dayLabel ?? "").trim();
+  const suffix = [date, dayLabel].filter(Boolean).join(" ");
+  const head = "セトリ：";
+  let title = performance?.title ?? "";
+  dayLabel
+    .split(/\s+/)
+    .filter(Boolean)
+    .forEach((word) => {
+      title = title.split(word).join("");
+    });
+  title = title.replace(/（\s*）|\(\s*\)/g, "").replace(/\s+/g, " ").trim();
+  const room = PRACTICE_SET_NAME_MAX - head.length - (suffix ? suffix.length + 1 : 0);
+  const shortTitle = title.length > room ? `${title.slice(0, Math.max(1, room - 1))}…` : title;
+  return `${head}${shortTitle}${suffix ? ` ${suffix}` : ""}`;
 }
 
 export function practiceSetMemo(performance) {
@@ -115,10 +143,24 @@ export function practiceSetMemo(performance) {
   return `${date}${performance?.dayLabel ? ` ${performance.dayLabel}` : ""} の公演のセトリから選んだ曲（ライブ履歴・セトリから作成）`;
 }
 
-// 連続再生の再生元の名前（「セトリ：〜」）
+// 連続再生の再生元の名前（「セトリ：〜」）。部は公演名と重ならない語だけ
 export function practicePlaybackLabel(performance) {
-  const day = performance?.dayLabel ? `（${performance.dayLabel}）` : "";
-  return `${performance?.title ?? ""}${day}`;
+  const day = dayLabelWithoutTitleWords(performance);
+  return `${performance?.title ?? ""}${day ? `（${day}）` : ""}`;
+}
+
+// 「セトリから始めた問題をつくるの回」の印を持ち続けてよい画面（問題をつくる・クイズ・結果・歌詞クイズ）。
+// これ以外の画面（ゲーム一覧・特別モード一覧・セット一覧・ホーム・苦手曲を練習 など）に入ったら印を忘れる
+export const SETLIST_RETURN_KEEP_SCREENS = Object.freeze(["customQuiz", "quiz", "result", "lyricsQuizQuestion", "lyricsQuizResult"]);
+export function keepsSetlistReturn(screenName) {
+  return SETLIST_RETURN_KEEP_SCREENS.includes(screenName);
+}
+
+// 結果画面に［セトリに戻る］を出す回か：イントロ系は問題をつくるの3種類（イントロ・ランダム再生・アウトロ）とその復習の回、
+// 歌詞は問題をつくるから始めた回だけ（苦手曲を練習・ふつうの歌詞クイズでは出さない）
+export const CUSTOM_QUIZ_SPECIAL_MODE_IDS = Object.freeze(["customQuiz", "customQuizRandomPlayback", "customQuizOutro"]);
+export function isCustomQuizSpecialMode(specialModeId) {
+  return CUSTOM_QUIZ_SPECIAL_MODE_IDS.includes(specialModeId);
 }
 
 // ボタンの横に出す「何曲で遊べるか」。0 曲なら理由（データが無い）を返し、ボタンは押せなくする
