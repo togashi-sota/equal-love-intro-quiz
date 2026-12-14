@@ -17,6 +17,7 @@ import { buildCenterRows, filterCenterRows, describeCenterState, pickReadableTex
 import { CENTER_TABLE_COLUMNS, buildCenterTableModel, filterCenterTableModel } from "./centerTable.js";
 import { normalizeForSearch } from "./songSearch.js";
 import { applyScrollLock, releaseScrollLock } from "./scrollLock.js";
+import { quoteTitle } from "./titleQuote.js";
 // 【2026-11-01 R8・本人の依頼 3】1st〜最新・アルバム・他 をスクロールせずに見渡す「1枚表」
 import { buildCenterSheetModel } from "./centerSheet.js";
 import { createCenterSheetPanel } from "./centerSheetView.js";
@@ -436,7 +437,7 @@ function appendMemberCenterHistory() {
   if (!filterState.memberName || String(filterState.query ?? "").trim()) return;
   const summary = summarizeMemberCenters(filterState.memberName, SONGS);
   if (!summary.total) return;
-  const title = (row) => (row ? row.song.title : "まだなし");
+  const title = (row) => (row ? quoteTitle(row.song.title) : "まだなし");
   const line = el("span", "centers-summary-history", `${filterState.memberName}：単独${summary.singleCount}曲・W/複数${summary.multiCount}曲／初センター ${title(summary.firstCenter)}・初単独 ${title(summary.firstSingleCenter)}・初表題曲 ${title(summary.firstTitleCenter)}`);
   summaryElement.appendChild(line);
 }
