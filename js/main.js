@@ -294,7 +294,7 @@ import { importAudioFiles, getImportedSongIds, filterSongsWithImportedAudio } fr
 import { requestPersistentStorage } from "./storagePersistence.js";
 import { analyzeLyricsFiles, saveLyricsData, getImportedLyricsSongIds } from "./lyricsStorage.js";
 // 【v438 I-11】データが無い人に「データを入れる画面へ」のボタン（共通の部品）
-import { DATA_IMPORT_EVENT, watchDataImportMessages, showDataImportPrompt, hideDataImportPrompt } from "./dataImportPrompt.js";
+import { DATA_IMPORT_EVENT, watchDataImportMessages, syncSetupDataPrompt } from "./dataImportPrompt.js";
 import {
   analyzeCallDataBackupFile,
   importCallDataSongs,
@@ -10143,14 +10143,20 @@ window.addEventListener(DATA_IMPORT_EVENT, () => {
 // 開始できない理由・空の案内が「データを追加・更新」へ行くように言っているときだけ、その下にボタンを出す
 watchDataImportMessages([...document.querySelectorAll(".error-message"), continuousPlayEmptyMessageElement, weakSongsCountNoticeElement, document.getElementById("live-call-mode-no-lyrics-notice")]);
 // 歌詞クイズ：開始の前に分かるように、この端末に歌詞が1曲も無いときは［開始する］の上に案内とボタンを出す
+// 【2026-12-15 v450 polish2】音源の要るモード（ランダム再生・アウトロ・一瞬チャレンジ・タイムアタック）の準備画面も同じ形にする
+// （今までは設定して［開始する］を押して初めて、音源が無いと分かった）。パーティー対戦は［開始前チェックへ］で確かめるので外す。
+// 案内は開いてすぐ見える所（最初の設定の欄の上）。貼り付く［開始する］の帯の中には入れない（設定の上に重なるため）
+const AUDIO_SETUP_PROMPT_TEXT = "この端末には、まだ音源が入っていません（このゲームには音源が要ります）。";
+const SETUP_DATA_PROMPTS = {
+  lyricsQuizSetup: { screenId: "lyrics-quiz-setup-screen", id: "lyrics-quiz-data-prompt", getIds: getImportedLyricsSongIds, text: "この端末には、まだ歌詞が入っていません（歌詞クイズには歌詞のデータが要ります）。" },
+  randomPlaybackSetup: { screenId: "random-playback-setup-screen", id: "random-playback-audio-data-prompt", getIds: getImportedSongIds, text: AUDIO_SETUP_PROMPT_TEXT },
+  outroQuizSetup: { screenId: "outro-quiz-setup-screen", id: "outro-quiz-audio-data-prompt", getIds: getImportedSongIds, text: AUDIO_SETUP_PROMPT_TEXT },
+  instantChallengeSetup: { screenId: "instant-challenge-setup-screen", id: "instant-challenge-audio-data-prompt", getIds: getImportedSongIds, text: AUDIO_SETUP_PROMPT_TEXT },
+  timeAttackSetup: { screenId: "time-attack-setup-screen", id: "time-attack-audio-data-prompt", getIds: getImportedSongIds, text: AUDIO_SETUP_PROMPT_TEXT },
+};
 onScreenChange((screenName) => {
-  if (screenName !== "lyricsQuizSetup") return;
-  // 開いてすぐ見える所（出題数の欄の上）。貼り付く［開始する］の帯の中には入れない（設定の上に重なるため）
-  const anchor = document.querySelector("#lyrics-quiz-setup-screen fieldset");
-  getImportedLyricsSongIds()
-    .then((ids) => {
-      if (ids.length === 0 && anchor) showDataImportPrompt(anchor, { id: "lyrics-quiz-data-prompt", where: "before", text: "この端末には、まだ歌詞が入っていません（歌詞クイズには歌詞のデータが要ります）。" });
-      else hideDataImportPrompt("lyrics-quiz-data-prompt");
-    })
-    .catch(() => {});
+  const prompt = SETUP_DATA_PROMPTS[screenName];
+  if (!prompt) return;
+  const anchor = document.querySelector(`#${prompt.screenId} fieldset`);
+  syncSetupDataPrompt({ anchor, id: prompt.id, text: prompt.text, getIds: prompt.getIds });
 });

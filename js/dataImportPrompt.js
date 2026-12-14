@@ -49,6 +49,25 @@ export function hideDataImportPrompt(id, doc = globalThis.document) {
   doc?.getElementById?.(id)?.remove();
 }
 
+// 【2026-12-15 v450 polish2】ゲームの準備画面で、この端末に必要なデータ（音源・歌詞）が1曲も無いとき、
+// 開始の前に案内とボタンを出す（1曲以上あれば消す）。歌詞クイズ（v438）と、音源の要るモードで同じ形を使う。
+// getIds：この端末に入っている曲の id の一覧を返す関数（Promise）。テストでは代わりの関数を渡す。
+// 失敗（データベースが開けない等）は何もしない（案内が出ないだけで、［開始する］の押したときの案内は今までどおり）。
+// 戻り値：案内を出したら true、出さなかったら false
+export async function syncSetupDataPrompt({ anchor, id, text, getIds, doc = anchor?.ownerDocument ?? globalThis.document }) {
+  try {
+    const ids = await getIds();
+    if (anchor && Array.isArray(ids) && ids.length === 0) {
+      showDataImportPrompt(anchor, { id, where: "before", text });
+      return true;
+    }
+    hideDataImportPrompt(id, doc);
+  } catch {
+    // 調べられなかったときは何もしない
+  }
+  return false;
+}
+
 // 案内の文が「データを追加・更新」へ行くように言っているか（その文の後ろにだけボタンを出すため）
 export const mentionsDataImport = (text) => /データを追加・更新/.test(String(text ?? ""));
 
