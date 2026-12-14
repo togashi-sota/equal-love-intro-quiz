@@ -39,6 +39,8 @@ function runSpotTests() {
     ["tv", "fan-probable", "fan-research", "2021-05-15", ["otani-emiri", "saito-nagisa"]],
     "ゼロイチの登場：テレビ・推定・2021-05-15・大谷映美里と齊藤なぎさ（卒業メンバー）",
   );
+  // 【レビューの直し】出典で確かめられない同行者の名前は書かない
+  assertEqual(/森田/.test(`${zeroichi?.scene} ${zeroichi?.evidence}`), false, "ゼロイチの登場：出典で確かめられない同行者（森田哲矢）の名前を書かない");
   // 番組ロケ地に入り、本人SNS・訪問地には入らない
   const index = buildSeichiIndex({ spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES, songs: SONGS, members: MEMBERS, lives: LIVE_EVENTS });
   const entry = index.entries.find((item) => item.id === "kawagoe-hikawa-shrine");
@@ -50,6 +52,8 @@ function runSpotTests() {
     ["CC BY-SA 3.0", "Twilight2640", true, "assets/seichi-photos/kawagoe-hikawa-shrine.webp", "exterior"],
     "川越氷川神社の写真：Commons・CC BY-SA 3.0・作者 Twilight2640・外観（場所そのものの写真）",
   );
+  // 【レビューの直し】表示は「外観の写真（alt）。」と組み立てるので、alt に括弧を入れない（括弧の入れ子にしない）
+  assertEqual(/[（）()]/.test(photo?.alt ?? ""), false, "川越氷川神社の写真：alt に括弧が無い（説明文の括弧が入れ子にならない）");
   const result = validateSeichiData({ spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES, songs: SONGS, members: MEMBERS, lives: LIVE_EVENTS });
   assertEqual(result.errors.filter((text) => /kawagoe-hikawa-shrine/.test(text)), [], "川越氷川神社：聖地のデータの検証でエラーなし");
 }
@@ -77,6 +81,9 @@ function runEpisodeTests() {
   const blogOnes = episodes.filter((episode) => episode.id !== "ep-be-selfish-korea-mv");
   assertEqual(blogOnes.every((episode) => episode.sources.every((source) => source.basis === "official" && /^https:\/\/ameblo\.jp\/equal-love\/entry-\d+\.html$/.test(source.url))), true, "公式ブログの裏話のエピソードは、＝LOVE 公式ブログの記事が出典");
   const korea = episodes.find((episode) => episode.id === "ep-be-selfish-korea-mv");
+  // 【レビューの直し】ブログに書かれていない「小物まで手作り」とは言わない
+  const cameoEpisode = episodes.find((episode) => episode.id === "ep-cameo-mv-set");
+  assertEqual(/小物まで/.test(`${cameoEpisode.short} ${cameoEpisode.fact}`), false, "CAMEO のセット：「小物まで手作り」と言い切らない");
   assertEqual([korea.sources.filter((source) => source.basis === "press").length, /記事に出ていません/.test(korea.fact)], [2, true], "「Be Selfish」の韓国の MV：2つの報道が出典で、撮影した街は書かない");
 
   // 質問AI：「〜の裏話」「〜の MV の撮影秘話」でエピソードが出る

@@ -5532,7 +5532,7 @@ export const SEICHI_SPOT_PHOTOS = [
     file: "assets/seichi-photos/kawagoe-hikawa-shrine.webp",
     width: 640,
     height: 480,
-    alt: "川越氷川神社の石の鳥居と門（道路から。2008年8月）",
+    alt: "川越氷川神社の石の鳥居と門・道路から、2008年8月撮影",
     author: "Twilight2640",
     license: "CC BY-SA 3.0",
     licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
