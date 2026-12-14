@@ -28,6 +28,8 @@
 // restoreMatchProgressFromFirebase()を使って進行ミラーをFirebaseの現在状態から
 // 再構築する（本人の指摘を受けて、Phase6時点の「既知の制約」を解消した）。
 
+// 【v451 battle §4】問題の途中で閉じて戻っても、開いたヒントの段階を戻す
+import { resolveInitialOpenedHintLevel, saveOpenedHintLevel } from "./onlineLyricsHintProgress.js";
 import { getCurrentUid } from "./firebaseClient.js";
 import { scrollToTop } from "./screens.js";
 import {
@@ -1410,9 +1412,13 @@ export function applyLyricsQuizLobbyGates(room, { isHost, startButton, startHint
         autoUnreadyRequestedKey = key;
         requestUnready();
       }
-    } else if (readyButton.dataset.lyricsCompatGate === "1") {
-      readyButton.disabled = false;
-      delete readyButton.dataset.lyricsCompatGate;
+    } else {
+      // 【v451 battle レビュー中-2】印は onlineBattleScreen.js の描画の最初で外すことがあるため、
+      // 印の有無に関係なく、確認が通ったら自動解除の記録を戻す（印が残っていれば外す）。
+      if (readyButton.dataset.lyricsCompatGate === "1") {
+        readyButton.disabled = false;
+        delete readyButton.dataset.lyricsCompatGate;
+      }
       autoUnreadyRequestedKey = null;
     }
     return;
@@ -2306,6 +2312,8 @@ function renderHintActionButtons({ isResolved, myAnsweredThisQuestion }) {
       // ヒントを開く操作音
       playSfx(SFX_EVENTS.UI_CLICK);
       myOpenedHintLevel = nextLevel;
+      // 【v451 battle §4】開いた段階をこの端末に覚える（閉じて開き直しても段階が戻らないように）
+      saveOpenedHintLevel({ matchId: currentMatchId, questionIndex: lastRenderedQuestionIndex, openedLevel: nextLevel, maxLevel: MAX_HINT_LEVEL });
       reportMyQuestionActivity();
       renderCurrentQuestionState();
     });
@@ -2863,7 +2871,9 @@ function renderCurrentQuestionState() {
     // いなくても安全に呼べる）。
     stopRevealMusic();
     // 【2026-08-31新設】新しい問題に移ったら、開いたヒント段階・検索状態をリセットする。
-    myOpenedHintLevel = 1;
+    // 【2026-12-15 v451 battle §4】ただし、同じ試合の同じ問題へ（閉じて開き直す・再読み込みで）戻ったときは、
+    // その問題で開いていた段階を戻す（1 に戻ると、ヒントを見たあとに少ないヒントの点数で答えられたため）。
+    myOpenedHintLevel = resolveInitialOpenedHintLevel({ matchId: currentMatchId, questionIndex: qIndex, maxLevel: MAX_HINT_LEVEL });
     myCurrentStealHintLevel = 1;
     myAnswerHintLevel = 1;
     myAnswerSearchQuery = "";

@@ -14,7 +14,8 @@
 // buildAchievementResultInput()として持ち、保存先自体（自己ベスト・履歴）は今まで通り別のまま。
 
 import { SONGS } from "./data/songs.js";
-import { filterSongsByCategory, validatePlayablePoolSize, resolveQuestionCount, buildQuizQuestions } from "./quiz.js";
+import { filterSongsByCategory, validatePlayablePoolSize, resolveQuestionCount } from "./quiz.js";
+import { buildQuizQuestionsAvoidingRecent } from "./questionRepeatAvoidance.js";
 import { filterSongsWithImportedAudio } from "./audioStorage.js";
 import { gameState } from "./state.js";
 import { recordWeakSongAttempt } from "./weakSongStats.js";
@@ -546,12 +547,14 @@ export function getLastTimeAttackSelection() {
 // 戻り値としてquestionsを返すだけにとどめ、実際にgameStateへ反映する処理
 // （startTimeAttackQuiz呼び出し）はmain.js側が行う（main.js側の既存の書き方に合わせるため）。
 // 曲数不足等でクイズを組み立てられない場合はnullを返す。
-export async function buildTimeAttackQuestions(questionCountValue, categoryFilterValue) {
+// 【v451 battle P4】repeatAvoidanceKey：続けて遊んだときに前の回の曲を後回しにするための、モードごとの名前
+// （js/questionRepeatAvoidance.js。曲が少なければ前の回の曲も出る＝遊べなくなることはない）。
+export async function buildTimeAttackQuestions(questionCountValue, categoryFilterValue, repeatAvoidanceKey = "timeAttack") {
   const categoryPool = filterSongsByCategory(SONGS, categoryFilterValue);
   const pool = await filterSongsWithImportedAudio(categoryPool);
   const errorMessage = validatePlayablePoolSize(pool);
   if (errorMessage) return null;
 
   const questionCount = resolveQuestionCount(questionCountValue, pool.length);
-  return buildQuizQuestions(pool, questionCount);
+  return buildQuizQuestionsAvoidingRecent(pool, questionCount, repeatAvoidanceKey);
 }

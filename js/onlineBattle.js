@@ -43,6 +43,9 @@ import {
 import { database, authReady, getCurrentUid, waitForAuthReady } from "./firebaseClient.js";
 import { BASE32_ALPHABET } from "./bitCode.js";
 import { generateRandomSeed } from "./seededRandom.js";
+// 【v451 battle P4】再戦で前の試合と同じ曲ばかりにならないよう、ホストが seed を選ぶ（問題の作り方は変えない）
+import { buildQuestionsForMode } from "./battleModes/index.js";
+import { chooseOnlineMatchSeed, SEED_CANDIDATE_COUNT } from "./questionRepeatAvoidance.js";
 import { getMostOshiMemberId } from "./oshiMembers.js";
 import {
   createDefaultSettings,
@@ -1524,6 +1527,27 @@ export async function cancelMatchConfirmation({ roomId }) {
   return { ok: true };
 }
 
+// 【2026-12-15 v451 battle P4】新しい試合の seed を決める。今までは乱数1つだったが、候補をいくつか作り、
+// 全員が作るのと同じ問題（buildQuestionsForMode）で、直前の試合と同じ曲が一番少ない seed を選ぶ。
+// 参加者の端末は今までどおり seed から問題を作るだけなので、全員が同じ問題になる（古い版のアプリとも同じ）。
+// 直前の試合が無い・歌詞クイズ対戦（歌詞の読み込みが要る）・作れない設定のときは、最初の候補（今までと同じ）を使う。
+function chooseSeedForNewMatch({ room, finalSettings }) {
+  const candidateSeeds = Array.from({ length: SEED_CANDIDATE_COUNT }, () => generateRandomSeed(ONLINE_SEED_BITS));
+  try {
+    const hasPreviousMatch = Boolean(room?.activeMatchId) && room?.seed !== undefined && room?.seed !== null;
+    return chooseOnlineMatchSeed({
+      gameMode: room?.gameMode,
+      previousSettings: hasPreviousMatch ? room.settings : null,
+      previousSeed: hasPreviousMatch ? room.seed : null,
+      nextSettings: finalSettings,
+      candidateSeeds,
+      buildQuestions: buildQuestionsForMode,
+    }) ?? candidateSeeds[0];
+  } catch (error) {
+    return candidateSeeds[0];
+  }
+}
+
 // 【2026-09-05新設】startBattle()・finishRematchReadyCheck()の両方から呼ばれる、実際に
 // 「新しい試合を開始する」書き込み処理そのもの（seed・matchIdの発行、
 // participantsスナップショットの作成、status→countdown）。呼び出し元が、それぞれの
@@ -1531,7 +1555,7 @@ export async function cancelMatchConfirmation({ roomId }) {
 // あとに呼ぶ想定（本人指示：「もう一度」を押したときの開始演出・試合初期化は、
 // 通常の対戦開始と全く同じ処理であるべき＝ロジックを2重に持たない）。
 async function writeNewMatchStart({ roomId, room, uid, players, finalSettings }) {
-  const seed = generateRandomSeed(ONLINE_SEED_BITS);
+  const seed = chooseSeedForNewMatch({ room, finalSettings });
   const matchId = generateMatchId();
   const updates = {
     [`rooms/${roomId}/settings`]: finalSettings,
