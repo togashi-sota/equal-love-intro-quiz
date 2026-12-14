@@ -203,7 +203,8 @@ function buildLegend(model) {
       i.style.backgroundColor = hex;
       band.appendChild(i);
     });
-    note("is-band-note", band, "細い色の帯＝センターが決まっていない曲は、歌う全員（「全員」＝発売時の在籍メンバー全員）");
+    // 【v450 decide】帯は「センター」ではなく、決まったセンターがいない曲の歌唱メンバー（全員参加と全員センターを混同しない）
+    note("is-band-note", band, "細い色の帯＝決まったセンターがいない曲（センターではなく、歌ったメンバー全員の色。「全員」＝発売時の在籍メンバー全員が参加）");
   }
   if (hasPlainAll) note("is-all-note", el("span", "cs-legend-sample is-all", "全員"), "＝全員（歌うメンバーをデータで決められない曲）");
   // 【v449 center2】推定のマスがあるときだけ

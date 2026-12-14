@@ -15,7 +15,7 @@ import { sendRoomInvite, subscribeToMyInvites, removeMyInvite, cleanupExpiredInv
 import { listActiveInvites, listExpiredInviteRoomIds, canResendInvite, INVITE_RESEND_COOLDOWN_MS } from "./roomInvitePayloads.js";
 import { fetchAllPublicProfiles, getMyUid } from "./publicProfileSync.js";
 import { fetchAllPresenceOnceResult } from "./presenceSync.js";
-// 【2026-12-14 v449 friends】読み込めないときは決めた時間（12秒）で案内＋［もう一度試す］。オフラインならすぐ。
+// 【2026-12-14 v449 friends】読み込めないときは決めた時間（v450：通信状況から。既定12秒・遅い回線は長め）で案内＋［もう一度試す］。オフラインならすぐ。
 import { loadWithDeadline, buildNetworkRetryNotice, NETWORK_LOAD_STATUS } from "./networkLoadState.js";
 import { resolveWithin, NETWORK_WAIT_TIMEOUT_MS } from "./asyncTimeout.js";
 import { computeIsOnlineForDisplay, canShowInviteNotification } from "./presencePayloads.js";

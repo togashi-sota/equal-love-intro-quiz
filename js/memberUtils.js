@@ -41,6 +41,8 @@ export function getMemberCenterSongs(songs, members, memberId) {
 }
 
 // 指定したメンバーが参加しているユニット曲を、songsのmembersフィールドから抽出する。
+// 【v450 decide・本人の判断】ソロ曲（歌唱メンバーが1人の曲）は「ユニット曲」に含めない（センター曲・ユニット曲・ソロ曲を混同しない）。
+// songs.js ではソロ曲も category「ユニット曲」に入っているので、歌唱メンバーが2人以上の曲だけを返す。ソロ曲は getMemberSoloSongs。
 export function getMemberUnitSongs(songs, members, memberId) {
   const member = getMemberById(members, memberId);
   if (!member) return [];
@@ -48,8 +50,16 @@ export function getMemberUnitSongs(songs, members, memberId) {
     (song) =>
       song.category === CATEGORY.UNIT_SONG &&
       Array.isArray(song.members) &&
+      song.members.length >= 2 &&
       song.members.includes(member.name)
   );
+}
+
+// 【v450 decide】そのメンバーのソロ曲（歌唱メンバーがその人1人だけの曲）。個人ページの「ソロ曲数」・ソロ曲の欄に使う
+export function getMemberSoloSongs(songs, members, memberId) {
+  const member = getMemberById(members, memberId);
+  if (!member) return [];
+  return songs.filter((song) => Array.isArray(song.members) && song.members.length === 1 && song.members[0] === member.name);
 }
 
 // センター曲の中で、発売日が一番早い曲（＝初センター曲）を返す。無ければnull。

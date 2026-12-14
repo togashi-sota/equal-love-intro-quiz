@@ -433,6 +433,25 @@ export function setlistFor({ liveId = "", date = "", title = "" } = {}, performa
   return null;
 }
 
+// 【v450 decide・本人の判断】ソロ公演の思い出のページ：確かめたソロ公演のセトリ（setlists.js の MEMBER_SOLO_SETLISTS）があれば出す。
+// 無ければ推測で作らない（null）。ソロ公演の写真は liveId を持たない（＝LOVE のライブ履歴と混ぜない）ので、日付＋名前で結ぶ：
+//   ・同じ日で、公演名が同じ（記号・空白・全角半角の違いは無視）
+//   ・または同じ日で、公演名にそのメンバーの名前と「ソロ」（Solo）が入っている（カレンダーの予定から付けた名前など）
+// 同じ日に2つ以上当てはまるときは決めない（null）。memberNameOf(memberId) はメンバーの名前を返す関数
+export function soloSetlistFor({ liveId = "", date = "", title = "" } = {}, soloSetlists = [], memberNameOf = () => "") {
+  if (liveId || !date || !title) return null;
+  const want = normTitle(title);
+  const sameDay = (soloSetlists ?? []).filter((entry) => entry?.date === date && Array.isArray(entry.items) && entry.items.length);
+  const exact = sameDay.filter((entry) => normTitle(entry.title) === want);
+  if (exact.length === 1) return exact[0];
+  if (exact.length > 1) return null;
+  const named = sameDay.filter((entry) => {
+    const name = memberNameOf(entry.memberId);
+    return name && want.includes(normTitle(name)) && /ソロ|solo/i.test(String(title).normalize("NFKC"));
+  });
+  return named.length === 1 ? named[0] : null;
+}
+
 export function noteKey(liveId, title, date) {
   return `${liveId || String(title || "").slice(0, 40)}|${date || ""}`;
 }

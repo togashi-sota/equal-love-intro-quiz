@@ -394,7 +394,7 @@ function anniversaryEvent({ id, date, title, url, linkLabel = "公式サイト�
     derived: "group-history",
     note: ANNIVERSARY_NOTE,
     linkLabel,
-    appLinks: [{ label: "周年ヒストリーを見る", target: { kind: "anniversary" } }],
+    appLinks: [{ label: "＝LOVEの歩みを見る", target: { kind: "anniversary" } }],
   };
 }
 

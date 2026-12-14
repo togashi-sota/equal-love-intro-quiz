@@ -147,7 +147,8 @@ async function runAlbumBandTests() {
     if (photoKind) {
       photoKind.click();
       await wait(50);
-      assertEqual(shown(q("#ps-album-play-open")), true, "写真だけに絞ったとき：帯の［再生］を出す（見えているものを流す）");
+      // 【v450 decide・本人の判断】絞り込んでも［再生］を2つにしない（前の期待「帯の［再生］を出す」は本人の判断で変えた）
+      assertEqual([shown(q("#ps-album-play-open")), shown(q("#ps-memory-play"))], [false, true], "写真だけに絞ったとき：帯の［再生］は出さず、カードの［すべて再生］1つだけ（v450）");
       q('[data-inkind="all"]').click();
       await wait(50);
       assertEqual(shown(q("#ps-album-play-open")), false, "すべてに戻すと、また出さない");
@@ -157,7 +158,7 @@ async function runAlbumBandTests() {
     // 選んだものの再生は今までどおり
     q("#ps-album-select-toggle").click();
     await wait(50);
-    assertEqual(Boolean(q("#ps-select-play") ?? document.querySelector("#ps-select-play")), true, "［選ぶ］→［再生］は今までどおりある");
+    assertEqual(Boolean(q("#ps-select-play") ?? document.querySelector("#ps-select-play")), true, "［選ぶ］→［選んだ分を再生］は今までどおりある");
   } finally {
     closeWorkViewer();
     while (getPhotoStudioUiStateForTest().stack.length > 0) goBackInPhotoStudio({ force: true });

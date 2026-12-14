@@ -149,7 +149,8 @@ export function extractSongConstraints(rawText, today, entities = [], options = 
   } else if (/表題曲/.test(rawCategory)) add({ key: "category", label: "表題曲", test: (song) => song.category === CATEGORY.TITLE_TRACK });
   // 【R26】「全員で歌う曲」「みんなで歌う曲」も全員曲（曲の種類の言いかえ）
   else if (/全員曲|(全員|みんな)で歌(う|って|った)/.test(rawCategory)) add({ key: "category", label: "全員曲", test: (song) => song.category === CATEGORY.GROUP_SONG });
-  else if (/ユニット曲/.test(rawCategory)) add({ key: "category", label: "ユニット曲", test: (song) => song.category === CATEGORY.UNIT_SONG });
+  // 【v450 decide・本人の判断】「ユニット曲」にソロ曲（1人の曲）は含めない。「ソロ」と一緒に聞かれたときだけ今までどおり（ソロ曲の条件で絞るため）
+  else if (/ユニット曲/.test(rawCategory)) add(/ソロ/.test(raw) ? { key: "category", label: "ユニット曲", test: (song) => song.category === CATEGORY.UNIT_SONG } : { key: "category", label: "ユニット曲（ソロ曲を除く）", soloExcluded: true, test: (song) => song.category === CATEGORY.UNIT_SONG && (song.members ?? []).length !== 1 });
   else if (/カップリング/.test(rawCategory)) add({ key: "category", label: "カップリング曲", test: (song) => song.category !== CATEGORY.TITLE_TRACK && song.category !== CATEGORY.SPECIAL });
   // 【R18】「配信限定シングル」：配信だけで出た作品の曲
   // 【R18】「アルバムの曲は除いて」：アルバムが最初の CD の曲を除く
@@ -374,10 +375,15 @@ export function answerSongConditions(parsed, today) {
       evidence: [SONG_EVIDENCE],
     });
   }
-  if (!list.length) return make("notFound", "songConditions", { reason: "noData", handled, text: `「${label}」に当てはまる曲は、登録されていません。`, checks: constraints.map((constraint) => `条件：${constraint.label}`), evidence: [SONG_EVIDENCE] });
+  // 【v450 decide】「ユニット曲」の条件でソロ曲を除いたときは、除いたソロ曲の名前を添える（ソロ曲もユニット曲と思って聞いた人が迷わないように）
+  const soloLeftOut = constraints.some((constraint) => constraint.soloExcluded)
+    ? SONGS.filter((song) => song.category === CATEGORY.UNIT_SONG && (song.members ?? []).length === 1 && constraints.every((constraint) => constraint.soloExcluded || constraint.test(song)))
+    : [];
+  const soloNote = soloLeftOut.length ? `ソロ曲の${soloLeftOut.map((song) => `「${song.title}」`).join("・")}は、ユニット曲に数えていません。` : "";
+  if (!list.length) return make("notFound", "songConditions", { reason: "noData", handled, text: `「${label}」に当てはまる曲は、登録されていません。${soloNote}`, checks: constraints.map((constraint) => `条件：${constraint.label}`), evidence: [SONG_EVIDENCE] });
   return make("answer", "songConditions", {
     handled,
-    text: `「${label}」に当てはまる曲は、登録上${list.length}曲です：${list.slice(0, 12).map((song) => `「${song.title}」`).join("・")}${list.length > 12 ? " ほか" : ""}。`,
+    text: `「${label}」に当てはまる曲は、登録上${list.length}曲です：${list.slice(0, 12).map((song) => `「${song.title}」`).join("・")}${list.length > 12 ? " ほか" : ""}。${soloNote}`,
     details: [...list.slice(0, 12).map(line), "曲の発売日は、その曲が最初に入った CD（配信限定の曲は配信）の発売日です。"],
     resultSet: makeResultSet("song", `「${label}」の曲`, songItems(list), "asc"),
     answerSongId: list.length === 1 ? list[0].id : null,

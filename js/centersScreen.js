@@ -13,7 +13,7 @@
 import { SONGS } from "./data/songs.js";
 import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
 import { DISCOGRAPHY } from "./data/discography.js";
-import { buildCenterRows, filterCenterRows, describeCenterState, pickReadableTextColor, summarizeMemberCenters, createCenterEstimateBadge } from "./centerChart.js";
+import { buildCenterRows, filterCenterRows, describeCenterState, pickReadableTextColor, summarizeMemberCenters, createCenterEstimateBadge, CENTER_ALL_RULE_TEXT } from "./centerChart.js";
 import { CENTER_TABLE_COLUMNS, buildCenterTableModel, filterCenterTableModel } from "./centerTable.js";
 import { normalizeForSearch } from "./songSearch.js";
 import { applyScrollLock, releaseScrollLock } from "./scrollLock.js";
@@ -552,6 +552,8 @@ function buildIntro() {
   const intro = el("div", "centers-intro");
   introText = el("p", "centers-intro-text", INTRO_TEXTS[viewMode]);
   intro.appendChild(introText);
+  // 【v450 decide・本人の判断】「全員」の数え方（公式の「全員センター」と混同しない・全員曲とは別）を一覧カード・センター表の上に1回だけ
+  if (SONGS.some((song) => song.centerType === "all")) intro.appendChild(el("p", "centers-intro-text centers-all-rule", CENTER_ALL_RULE_TEXT));
   return intro;
 }
 

@@ -163,8 +163,8 @@ export const APP_SEARCH_FEATURES = [
     id: "feature-offline-player",
     category: FEATURE,
     // 【v449 polish】ホームの［曲を聴く］・開く画面の題「連続再生」・楽曲・歌詞の画面の［オフラインプレイヤー］の3つの名前を題に入れる（名前を1つにするかは本人の判断）
-    title: "曲を聴く（連続再生・オフラインプレイヤー）",
-    aliases: ["連続再生", "プレイヤー", "通信なし", "オフラインプレイヤー", "曲を聴く"],
+    title: "曲を聴く",
+    aliases: ["連続再生", "プレイヤー", "通信なし", "オフラインプレイヤー", "曲を聴く", "音楽プレイヤー"],
     description: "端末に読み込んだ音源を、通信なしで続けて再生できます。",
     action: { type: "click", selector: "#continuous-play-link" },
   },
@@ -343,7 +343,7 @@ export const APP_SEARCH_FEATURES = [
     id: "setting-device-transfer",
     category: SETTING,
     // 【v442】バックアップの入口を1つに：種類（写真・動画／聖地巡礼／称号など／コール）を選んで、何が入るかの一覧も
-    title: "バックアップ・機種変更（引き継ぎ）",
+    title: "バックアップ・引き継ぎ（機種変更）",
     aliases: ["機種変更", "引き継ぎ", "移行", "バックアップ", "写真のバックアップ", "動画のバックアップ", "データを守る", "書き出し"],
     description: "写真・動画、聖地巡礼の記録、称号・プレイ履歴・カレンダーの気になる予定（☆）、コールのバックアップを種類ごとに選べます。どのデータがどれに入るかの一覧と、新しい端末へプレイデータを引き継ぐコードもここです。",
     action: { type: "homeSection", selector: "#device-transfer-section" },

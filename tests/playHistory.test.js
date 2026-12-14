@@ -254,7 +254,7 @@ export function runPlayHistoryTests() {
     assertEqual(split.party.map((e) => e.modeId), ["localBattle", "partyBattle"], "パーティータブには旧1台対戦とパーティー対戦（旧記録は削除・書き換えしない）");
     assertEqual(filterPartyHistoryEntries(split.party, "localBattle").map((e) => e.modeId), ["localBattle"], "パーティータブの「旧1台対戦」チップ");
     assertEqual(filterPartyHistoryEntries(split.party, "all").length, 2, "パーティータブの「すべて」");
-    assertEqual(HISTORY_MODE_DISPLAY.partyBattle.label, "パーティー対戦", "パーティー対戦の表示名");
+    assertEqual(HISTORY_MODE_DISPLAY.partyBattle.label, "1台で対戦", "パーティー対戦の表示名（v450 名前の統一：ホームと同じ「1台で対戦」）");
     const partyLines = describeEntrySummaryLines({
       modeId: "partyBattle",
       questionCount: 5,

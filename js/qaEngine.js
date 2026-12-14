@@ -55,7 +55,7 @@ import { answerBeginnerQuestion } from "./qaBeginner.js";
 import { answerRoleQuestion } from "./qaRoles.js";
 import { answerHistoryQuestion, rewriteHistoryFollowUp, rewriteHistoryShowPhrase } from "./qaHistory.js";
 import { answerCenterFacts, rewriteCenterFollowUp, asksAllMembersCenter } from "./qaCenterFacts.js";
-import { centerEstimateMark, CENTER_ESTIMATE_HINT, classifyCenter, memberCenterCountingNote } from "./centerChart.js"; // 【v449 center2】推定のセンターの［推定］
+import { centerEstimateMark, CENTER_ESTIMATE_HINT, classifyCenter, memberCenterCountingNote, centerAllBasisNote, CENTER_ALL_RULE_TEXT } from "./centerChart.js"; // 【v449 center2】推定のセンターの［推定］
 import { quoteTitle } from "./titleQuote.js";
 import { answerMemberActivityQuestion } from "./qaActivities.js";
 import { answerTvSongStats } from "./qaTvSongs.js";
@@ -687,10 +687,24 @@ function answerCenterOfSong(song, work = workOfSong(song)) {
     answerMemberId: singleCenterId,
     answerMemberIds: centerIds,
     answerSongId: song.id,
-    text: everyone ? `「${song.title}」は、アプリの記録では特定のセンターを決めず「全員」としています。` : `「${song.title}」のセンターは${center}です${kind}${estimate}。`,
-    details: [work ? `${cdBonusWorkLabel(work)}「${work.title}」（${formatQaDate(work.releaseDate)}発売）` : `「${song.single}」`, estimate ? `［推定］${CENTER_ESTIMATE_HINT}。` : null].filter(Boolean),
+    text: everyone ? `「${song.title}」は、決まったセンターがいない曲で、アプリでは「全員」と表示しています（「全員センター」の公式発表ではありません）。` : `「${song.title}」のセンターは${center}です${kind}${estimate}。`,
+    // 【v450 decide】「全員」の曲は、根拠（報道で確かめた／アプリの数え方だけ）と数え方を［詳しく］に出す
+    details: [work ? `${cdBonusWorkLabel(work)}「${work.title}」（${formatQaDate(work.releaseDate)}発売）` : `「${song.single}」`, estimate ? `［推定］${CENTER_ESTIMATE_HINT}。` : null, everyone ? centerAllBasisNote(song) : null, everyone ? CENTER_ALL_RULE_TEXT : null].filter(Boolean),
     evidence: [songEvidence()],
     links: [work ? workLink(work.workId) : songLink(song.id), { label: "歴代センターを見る", target: { kind: "feature", action: { type: "click", selector: '[data-home-action="centers"]' } } }],
+  });
+}
+
+// 【v450 decide】決まったセンターがいない曲（songs.js の centerType "all"＝画面の「全員」）の一覧
+function answerNoFixedCenterSongs() {
+  const songs = SONGS.filter((song) => song.centerType === "all").sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
+  if (!songs.length) return notFound("noFixedCenterSongs", "決まったセンターがいない曲は、アプリに登録されていません。", { evidence: [songEvidence()] });
+  return result(QA_STATUS.ANSWER, "noFixedCenterSongs", {
+    text: `決まったセンターがいない曲（アプリの表示は「全員」）は、登録上${songs.length}曲です：${songs.map((song) => `「${song.title}」`).join("・")}。公式に「全員センター」と発表された曲は登録されていません。`,
+    resultSet: makeResultSet("song", "決まったセンターがいない曲（アプリの表示「全員」）", songItems(songs), "asc"),
+    details: [CENTER_ALL_RULE_TEXT, ...songs.map((song) => `「${song.title}」：${centerAllBasisNote(song)}`)],
+    evidence: [songEvidence()],
+    links: [{ label: "歴代センターを見る", target: { kind: "feature", action: { type: "click", selector: '[data-home-action="centers"]' } } }],
   });
 }
 
@@ -2714,6 +2728,9 @@ function decide(parsed, today) {
   // 【v447 history】活動休止と復帰・曲ごとの参加（休止による不参加）・センター交代の経緯・確かめたエピソード（js/qaHistory.js。当てはまらなければ null）
   const historyAnswer = answerHistoryQuestion(parsed);
   if (historyAnswer) return result(historyAnswer.status, historyAnswer.intent, historyAnswer);
+  // 【v450 decide・本人の判断】「全員センターの曲は？」「センターがいない曲は？」：決まったセンターがいない曲（アプリの表示「全員」）。
+  // 公式に「全員センター」と発表された曲としては答えない（数え方と根拠を［詳しく］に）
+  if (!song && !memberId && !workFromEntity && !/除|以外|抜い|外し|ほか(の|に)/.test(parsed.raw) && /(全員センター|センター(が|は)?全員|(固定|決まった|特定の)センター(が|は)?(い|な|置)|センター(が|は)?(いない|居ない|なし|無し|ない))/.test(parsed.raw.normalize("NFKC"))) return answerNoFixedCenterSongs();
   // 【v448 center】メンバーのセンターの歴史（初センター・初単独・初表題曲・単独／W・相手・曲数・全員の初センター）：js/qaCenterFacts.js（当てはまらなければ null）
   const centerFacts = answerCenterFacts(parsed);
   if (centerFacts) {

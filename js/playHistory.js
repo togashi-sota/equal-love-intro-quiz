@@ -315,7 +315,7 @@ export const HISTORY_FILTER_ORDER = ["all", "intro", "randomPlayback", "lyricsQu
 // 【2026-09-15新設】パーティータブ専用のフィルター（パーティー対戦／旧1台対戦）。
 export const HISTORY_FILTER_LABELS_PARTY = {
   all: "すべて",
-  partyBattle: "パーティー対戦",
+  partyBattle: "1台で対戦",
   localBattle: "旧1台対戦",
 };
 export const HISTORY_FILTER_ORDER_PARTY = ["all", "partyBattle", "localBattle"];
@@ -360,14 +360,27 @@ export function filterUnifiedPlayHistoryEntries(entries, filterId) {
 // modeIdごとの表示名・アイコン用キー（js/specialModeIcons.jsのbuildSpecialModeIcon()にそのまま渡せる値）。
 // ホームの特別モードカードと同じアイコン・配色を再利用することで、「同じモードなのに
 // ホームと履歴で見た目が違う」状態を避ける（本人指示）。
+// 【v450 名前の統一】保存済みの記録の modeLabel は書き換えず（ユーザーデータの形と中身はそのまま）、
+// 表示するときだけ前の名前を今の名前に読み替える。例：「苦手曲モード（歌詞）」→「苦手曲を練習（歌詞）」。
+// 「旧1台対戦」（localBattle）の記録は別の機能なので読み替えない。
+const LEGACY_MODE_LABEL_RENAMES = [
+  ["苦手曲モード", "苦手曲を練習"],
+  ["パーティー対戦", "1台で対戦"],
+];
+
+export function displayHistoryModeLabel(entry) {
+  const label = typeof entry?.modeLabel === "string" ? entry.modeLabel : "";
+  return LEGACY_MODE_LABEL_RENAMES.reduce((text, [oldName, newName]) => (text.startsWith(oldName) ? newName + text.slice(oldName.length) : text), label);
+}
+
 export const HISTORY_MODE_DISPLAY = {
   intro: { label: "イントロクイズ", iconKey: "intro" },
   randomPlayback: { label: "ランダム再生クイズ", iconKey: "randomPlayback" },
   lyricsQuiz: { label: "歌詞クイズ", iconKey: "lyricsQuiz" },
-  weakSongs: { label: "苦手曲モード", iconKey: "weakSongs" },
+  weakSongs: { label: "苦手曲を練習", iconKey: "weakSongs" },
   // 2026-08-29追加：苦手曲モードB（歌詞クイズ版）。専用アイコンは作らず、歌詞クイズと
   // 同じiconKeyを再利用する（本人指示：既存のデザインを再利用し、新しい意匠を増やさない）。
-  weakSongsLyrics: { label: "苦手曲モード（歌詞）", iconKey: "lyricsQuiz" },
+  weakSongsLyrics: { label: "苦手曲を練習（歌詞）", iconKey: "lyricsQuiz" },
   // 2026-08-29追加：オリジナル問題作成モードのランダム再生タイプ・歌詞クイズタイプ（⑭）。
   // 専用アイコンは作らず、それぞれ対応するエンジンのiconKeyを再利用する。
   customQuizRandomPlayback: { label: "オリジナル問題（ランダム再生）", iconKey: "randomPlayback" },
@@ -381,7 +394,7 @@ export const HISTORY_MODE_DISPLAY = {
   timeAttackOutro: { label: "タイムアタック（アウトロ）", iconKey: "timeAttack" },
   localBattle: { label: "1台対戦", iconKey: "localBattle" },
   // 【2026-09-15追加】パーティー対戦（ホームのカードと同じアイコン）。
-  partyBattle: { label: "パーティー対戦", iconKey: "partyBattle" },
+  partyBattle: { label: "1台で対戦", iconKey: "partyBattle" },
   onlineTimeAttack: { label: "オンライン対戦（イントロ）", iconKey: "onlineBattle" },
   onlineRandomPlayback: { label: "オンライン対戦（ランダム再生）", iconKey: "onlineBattle" },
   onlineLyricsQuiz: { label: "オンライン対戦（歌詞）", iconKey: "onlineBattle" },
@@ -394,9 +407,9 @@ export const HISTORY_MODE_DISPLAY = {
   instantChallenge: { label: "一瞬チャレンジ", iconKey: "instantChallenge" },
   // 2026-08-30追加：苦手曲モードの5系統完全分離にともなう、アウトロ・シャッフル・一瞬タブ。
   // 専用アイコンは作らず、対応するエンジンのiconKeyを再利用する（weakSongsLyricsと同じ方針）。
-  weakSongsOutro: { label: "苦手曲モード（アウトロ）", iconKey: "outroQuiz" },
-  weakSongsShuffle: { label: "苦手曲モード（シャッフル）", iconKey: "randomPlayback" },
-  weakSongsInstant: { label: "苦手曲モード（一瞬）", iconKey: "instantChallenge" },
+  weakSongsOutro: { label: "苦手曲を練習（アウトロ）", iconKey: "outroQuiz" },
+  weakSongsShuffle: { label: "苦手曲を練習（シャッフル）", iconKey: "randomPlayback" },
+  weakSongsInstant: { label: "苦手曲を練習（一瞬）", iconKey: "instantChallenge" },
 };
 
 // ===== 一覧カード・サマリー用の表示ヘルパー（純粋関数） =====
@@ -607,7 +620,7 @@ export function describeEntryDetailFields(entry) {
   };
 
   push("日時", formatPlayedAt(entry.playedAt));
-  push("モード", entry.modeLabel);
+  push("モード", displayHistoryModeLabel(entry));
   push("問題数", entry.questionCount !== null ? `${entry.questionCount}問` : null);
   push("出題範囲", entry.isAllSongsMode === null ? null : entry.isAllSongsMode ? "全曲" : "絞り込みあり");
   push("正解数", entry.correctCount !== null ? `${entry.correctCount}問` : null);

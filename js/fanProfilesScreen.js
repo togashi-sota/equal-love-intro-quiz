@@ -44,7 +44,7 @@ import { onScreenChange } from "./screens.js";
 import { requestPlayInvite } from "./playInviteUi.js";
 import { resolveWithin, NETWORK_WAIT_TIMEOUT_MS } from "./asyncTimeout.js";
 // 【2026-12-14 v449 friends】通信できないときに「読み込み中…」のまま止まらない（決めた時間で案内＋［もう一度試す］）
-import { createListLoadController, buildNetworkRetryNotice } from "./networkLoadState.js";
+import { createListLoadController, buildNetworkRetryNotice, describeNetworkLoadSlow } from "./networkLoadState.js";
 // 【2026-09-05新設・本人指示：実機フィードバックによる改善】既に自分と同じオンライン
 // ルームにいるフレンドを「一緒に遊ぶ」の対象から除外するための判定に使う。
 import { getCurrentOnlineRoomPlayerUids } from "./onlineBattleScreen.js";
@@ -271,7 +271,7 @@ function renderIdentityDiagnostics() {
 // 【2026-10-31追加】一覧の取得が重なったとき（画面をすばやく開き直した等）、古い取得の結果で上書きしないための番号
 // 【2026-12-14 v449】番号の管理は共通の部品（createListLoadController）に移した。［もう一度試す］・開き直し・
 // 時間切れの後で届いた答えも同じ番号で見て、最後に始めた読み込みの答えだけを使う。
-// 決めた時間（12秒）で「通信できませんでした」へ。オフラインなら待たずにすぐ。
+// 決めた時間（【v450】通信状況から：既定12秒・4G 10秒・3G 15秒・2G 20秒）で「通信できませんでした」へ。その前に「時間がかかっています」。オフラインなら待たずにすぐ。
 // 前に読み込めた一覧があるときは、それを消さずに残したまま読み込み直す（失敗しても前の表示が残る）。
 const profileListLoader = createListLoadController({
   load: () => (networkTestHooks?.loader ?? fetchAllPublicProfiles)(),
@@ -281,13 +281,34 @@ const profileListLoader = createListLoadController({
     hideFriendsLoadNotice();
     if (!hasPrevious) renderLoadingState();
   },
+  onSlow: (state) => renderProfileListSlow(state),
   onSuccess: (value) => applyProfileListResult(value),
   onFailure: ({ status }) => renderProfileListFailure(status),
-  options: () => ({ timeoutMs: networkTestHooks?.timeoutMs, isOffline: networkTestHooks?.isOffline }),
+  options: () => ({ timeoutMs: networkTestHooks?.timeoutMs, slowNoticeMs: networkTestHooks?.slowNoticeMs, isOffline: networkTestHooks?.isOffline }),
 });
 
 function renderProfileList() {
   return profileListLoader.reload();
+}
+
+// 【v450 decide・本人の判断】待っている途中で、早めに「時間がかかっています」（通信状況で決めた時間。止めずに待ち続ける）。
+// 前の一覧があればそのまま見せて上に、無ければ「読み込み中…」の下に出す。一覧・端末のデータは変えない
+function renderProfileListSlow({ hasPrevious }) {
+  friendsLoadStatus = "slow";
+  const text = document.createElement("p");
+  text.className = "fan-profiles-loading fan-profiles-slow";
+  text.setAttribute("role", "status");
+  text.textContent = describeNetworkLoadSlow({ subject: FRIENDS_LOAD_SUBJECT });
+  if (hasPrevious) {
+    const holder = ensureFriendsLoadNoticeElement();
+    if (!holder) return;
+    holder.innerHTML = "";
+    holder.appendChild(text);
+    holder.hidden = false;
+    return;
+  }
+  elements.listContainer.querySelector(".fan-profiles-slow")?.remove();
+  elements.listContainer.appendChild(text);
 }
 
 // 読み込めた答え（{ ok: true, profiles }）で一覧を描く。0人なら「まだ他のファンはいません」。

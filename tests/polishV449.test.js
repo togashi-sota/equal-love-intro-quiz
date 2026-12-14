@@ -146,8 +146,8 @@ export async function runPolishV449Tests() {
     "v449 polish：ルールのカードの「ノーミス／チャレンジ」「正解数／バトル」は言葉の切れ目で折る",
   );
   assertEqual(
-    [...doc.querySelectorAll("#custom-quiz-type-select-screen h2, #custom-quiz-presets-screen h2, #custom-quiz-screen h2")].map((element) => [element.textContent, Boolean(element.querySelector(".title-keep-words wbr"))]),
-    [["オリジナル問題作成モード", true], ["オリジナル問題作成モード", true], ["オリジナル問題作成モード", true]],
-    "v449 polish：「オリジナル／問題作成モード」で折る（題の文字は前と同じ）",
+    [...doc.querySelectorAll("#custom-quiz-type-select-screen h2, #custom-quiz-presets-screen h2, #custom-quiz-screen h2")].map((element) => element.textContent),
+    ["問題をつくる", "問題をつくる", "問題をつくる"],
+    "v449 polish→v450 名前の統一：題はホームのボタンと同じ「問題をつくる」（短くなったので折り返しの部品は不要）",
   );
 }

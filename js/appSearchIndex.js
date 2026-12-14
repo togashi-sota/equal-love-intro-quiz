@@ -526,7 +526,7 @@ function buildFeatureEntries({ specialModes, features }) {
         subtitle: "特別モード",
         lines: [mode.description],
         action: { label: "この機能を開く", target: { kind: "feature", action: { type: "specialMode", modeId: mode.id } } },
-        terms: { primary: [mode.title], secondary: ["特別モード"], body: [mode.description] },
+        terms: { primary: [mode.title], aliases: mode.searchAliases ?? [], secondary: ["特別モード"], body: [mode.description] },
       })
     );
   const featureEntries = features.map((feature) =>
@@ -621,9 +621,9 @@ function buildAnniversaryEntries({ anniversaryPeriods = ANNIVERSARY_PERIODS, ann
       key: `anniversary:${entry.period}`,
       category: "live",
       title: `${entry.label}（＝LOVEの歩み）`,
-      subtitle: `周年ヒストリー${formatPeriodRange(entry) ? `／${formatPeriodRange(entry)}` : ""}`,
+      subtitle: `＝LOVEの歩み${formatPeriodRange(entry) ? `／${formatPeriodRange(entry)}` : ""}`,
       lines: entry.headlines.map((event) => `★ ${event.title}`),
-      action: { label: "周年ヒストリーで見る", target: { kind: "anniversary", period: entry.period } },
+      action: { label: "＝LOVEの歩みで見る", target: { kind: "anniversary", period: entry.period } },
       terms: {
         primary: [entry.label],
         secondary: ["周年", "周年ヒストリー", "歩み", "年表", entry.anniversaryVenue],

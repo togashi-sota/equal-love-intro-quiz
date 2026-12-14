@@ -774,7 +774,7 @@
           <div id="home-member-grid" class="home-member-grid"></div>
           <button id="members-link" class="home-members-all" type="button">
             <span class="home-members-all-icon" aria-hidden="true"><svg class="hi"><use href="#hi-people"/></svg></span>
-            <span class="home-members-all-text"><b>メンバー一覧</b><small>卒業メンバーも・推しメンの登録</small></span>
+            <span class="home-members-all-text"><b>メンバー紹介</b><small>卒業メンバーも・推しメンの登録</small></span>
             <span class="home-chevron" aria-hidden="true">›</span>
           </button>
         </section>
@@ -799,7 +799,7 @@
               <button id="anniversary-home-link" class="home-know home-know--history" type="button">
                 <span class="home-know-icon" aria-hidden="true"><svg class="hi"><use href="#hi-calendar"/></svg></span>
                 <span class="home-know-badge" id="home-know-history-badge" hidden></span>
-                <span class="home-know-text"><b>周年ヒストリー</b><span class="home-know-hook" id="home-know-history-hook">デビューから<wbr>今まで<wbr>1年ずつ</span></span>
+                <span class="home-know-text"><b>＝LOVEの歩み</b><span class="home-know-hook" id="home-know-history-hook">デビューから<wbr>今まで<wbr>1年ずつ</span></span>
               </button>
               <button class="home-know home-know--centers" type="button" data-home-action="centers">
                 <span class="home-know-icon" aria-hidden="true"><svg class="hi"><use href="#hi-crown"/></svg></span>
@@ -1051,7 +1051,7 @@
       <div class="listen-section">
         <p class="listen-section-title">
           <svg class="listen-section-title-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 18V6.6a1 1 0 0 1 .8-.98l9-1.8A1 1 0 0 1 20 4.8V15a3 3 0 1 1-2-2.83V6.4l-7 1.4v9.2a3 3 0 1 1-2-2.83Z" fill="currentColor"/></svg>
-          ♪ 曲を聴く
+          ♪ 楽曲を聴く・探す
         </p>
         <div class="listen-grid">
           <button id="songlist-link" class="listen-tile" type="button">
@@ -1088,7 +1088,7 @@
             <span class="listen-tile-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none"><path d="M4 7h13a3 3 0 0 1 3 3v1M20 17H7a3 3 0 0 1-3-3v-1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7 4 4 7l3 3M17 20l3-3-3-3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
-            <span class="listen-tile-label">オフラインプレイヤー</span>
+            <span class="listen-tile-label">曲を聴く</span>
             <span class="listen-tile-desc">通信なしで続けて再生</span>
           </button>
         </div>
@@ -1463,7 +1463,7 @@
            下の「データを復旧する」（管理者に依頼する方）とは別の入口として、
            はっきり分けて置く（本人指示）。 -->
       <details class="data-management-section" id="device-transfer-section">
-        <summary>バックアップ・機種変更（引き継ぎ）</summary>
+        <summary>バックアップ・引き継ぎ（機種変更）</summary>
         <div class="lyrics-import-section">
           <!-- 【v442 photo-ux】バックアップの入口を1つに（本人の依頼）。開いたあとで種類を選ぶ。どのデータがどれに入るかを表で。
                中身はコードで確かめた事実（v442 photo-ux の NOTES.md の表）。保存の仕組みそのものは変えていない。
@@ -1883,7 +1883,7 @@
 
       <!-- 今見ているタブ（すべて/お気に入り）を再生元にして連続再生画面を開く入口
            （2026-08-04追加）。控えめな文字リンクにして、画面が窮屈にならないようにする。 -->
-      <button id="songlist-continuous-play-link" class="rules-link continuous-play-entry-link" type="button">🔁 連続再生で聴く</button>
+      <button id="songlist-continuous-play-link" class="rules-link continuous-play-entry-link" type="button">🔁 ［曲を聴く］で続けて再生</button>
       <!-- 【2026-11-01 r8-music】聴きたい曲だけ選んで再生する画面（#song-pick-screen）への入口 -->
       <button id="songlist-pick-songs-link" class="rules-link continuous-play-entry-link" type="button">☑ 曲を選んで再生</button>
 
@@ -2109,7 +2109,7 @@
             <svg class="mini-star" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0 9.4 6.6 16 8 9.4 9.4 8 16 6.6 9.4 0 8 6.6 6.6Z"/></svg>
             CONTINUOUS PLAY
           </p>
-          <h2>連続再生</h2>
+          <h2>曲を聴く</h2>
         </div>
         <!-- 再生設定への近道（ヘッダーの控えめなアイコン）。UI/UX再設計：情報の優先順位で
              「聴くこと」を最優先にするため、以前の目立つ帯状ボタンからここへ移した。 -->
@@ -2368,7 +2368,7 @@
         <button id="history-tab-offline" type="button" class="history-tab is-active">オフライン</button>
         <button id="history-tab-online" type="button" class="history-tab">オンライン</button>
         <!-- 【2026-09-15追加・本人指示】パーティー対戦（＋旧1台対戦の過去記録）は右端の専用タブへ -->
-        <button id="history-tab-party" type="button" class="history-tab">パーティー</button>
+        <button id="history-tab-party" type="button" class="history-tab">1台で対戦</button>
       </div>
 
       <!-- モード絞り込みチップ（横スクロール可能）。中身はjs/historyScreen.jsが組み立てる。 -->
@@ -2955,7 +2955,7 @@
             <svg class="mini-star" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0 9.4 6.6 16 8 9.4 9.4 8 16 6.6 9.4 0 8 6.6 6.6Z"/></svg>
             WEAK SONGS
           </p>
-          <h2>苦手曲モード</h2>
+          <h2>苦手曲を練習</h2>
         </div>
         <!-- 判定ルールの説明モーダルへの入口。他の画面のヘッダーには影響しない -->
         <button id="weak-songs-rules-link" class="info-link-button" type="button" aria-label="判定ルールを見る">？</button>
@@ -2973,7 +2973,7 @@
            この画面は表示と出題開始の入り口を共通化しているだけ。見た目はランキング画面の
            出題数・カテゴリータブ（.leaderboard-tab-button、js/timeAttackLeaderboardScreen.js）と
            同じ意匠を再利用する。 -->
-      <div class="leaderboard-tab-row weak-songs-mode-toggle" role="tablist" aria-label="苦手曲モードの種類">
+      <div class="leaderboard-tab-row weak-songs-mode-toggle" role="tablist" aria-label="苦手曲の練習の種類">
         <button id="weak-songs-mode-intro-button" class="leaderboard-tab-button is-active" type="button" role="tab" aria-selected="true">
           🎧 イントロ
         </button>
@@ -3111,7 +3111,7 @@
            新しいライブコール（「最新版データ」のコール表を使う）への入口を出す。表示の切り替え（hidden）は今までどおり js/liveCallModeScreen.js -->
       <div id="live-call-mode-list-empty-state" class="history-empty-state live-call-mode-empty-state" hidden>
         <p class="live-call-mode-empty-title">まだコールが登録された曲がありません。</p>
-        <p class="live-call-mode-empty-text">この画面のコールは、配られた「追加データパック」を、設定の「データ管理」で読み込むと入ります。「最新版データ」のコール表は、新しいライブコールで見られます。</p>
+        <p class="live-call-mode-empty-text">この画面のコールは、配られた「追加データパック」を、ホームの［データを追加・更新］（設定の「データ管理」）で読み込むと入ります。「最新版データ」のコール表は、新しいライブコールで見られます。</p>
         <div class="live-call-mode-empty-actions">
           <button id="live-call-mode-empty-add-data-button" class="live-call-mode-empty-button" type="button">データを追加する（設定）</button>
           <button id="live-call-mode-empty-new-live-button" class="live-call-mode-empty-button is-secondary" type="button">新しいライブコールを開く</button>
@@ -4522,7 +4522,7 @@
             <svg class="mini-star" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0 9.4 6.6 16 8 9.4 9.4 8 16 6.6 9.4 0 8 6.6 6.6Z"/></svg>
             PARTY BATTLE
           </p>
-          <h2>パーティー対戦</h2>
+          <h2>1台で対戦</h2>
         </div>
       </div>
 
@@ -6095,7 +6095,7 @@
             <svg class="mini-star" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0 9.4 6.6 16 8 9.4 9.4 8 16 6.6 9.4 0 8 6.6 6.6Z"/></svg>
             ORIGINAL QUIZ
           </p>
-          <h2><span class="title-keep-words">オリジナル<wbr>問題作成モード</span></h2>
+          <h2>問題をつくる</h2>
         </div>
       </div>
       <p class="special-modes-intro">好きな曲だけを集めて、自分専用の問題セットを作れます。まず、どの形式で出題するかを選んでください。</p>
@@ -6145,7 +6145,7 @@
                  js/customQuizPresetsScreen.jsが書き換える。 -->
             <span id="custom-quiz-presets-eyebrow-label">ORIGINAL QUIZ</span>
           </p>
-          <h2><span class="title-keep-words">オリジナル<wbr>問題作成モード</span></h2>
+          <h2>問題をつくる</h2>
         </div>
         <!-- モード全体の説明モーダルへの入口。他の画面のヘッダーには影響しない -->
         <button id="custom-quiz-presets-rules-link" class="info-link-button" type="button" aria-label="このモードについて見る">？</button>
@@ -6186,7 +6186,7 @@
             <svg class="mini-star" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0 9.4 6.6 16 8 9.4 9.4 8 16 6.6 9.4 0 8 6.6 6.6Z"/></svg>
             ORIGINAL QUIZ
           </p>
-          <h2><span class="title-keep-words">オリジナル<wbr>問題作成モード</span></h2>
+          <h2>問題をつくる</h2>
         </div>
         <!-- 判定ルール等の説明モーダルへの入口。他の画面のヘッダーには影響しない -->
         <button id="custom-quiz-rules-link" class="info-link-button" type="button" aria-label="このモードについて見る">？</button>
@@ -6405,7 +6405,7 @@
         <button id="anniversary-link" class="centers-entry-button" type="button">
           <span class="centers-entry-swatches" aria-hidden="true"><span style="background:#ff6fa8"></span><span style="background:#ffd93d"></span><span style="background:#6fbdf2"></span><span style="background:#ffe1ee"></span></span>
           <span class="centers-entry-text">
-            <span class="centers-entry-label">＝LOVEの歩み・周年ヒストリー</span>
+            <span class="centers-entry-label">＝LOVEの歩み</span>
             <span class="centers-entry-description">1周年〜9周年の大きな出来事を、周年ごとに振り返る</span>
           </span>
           <span class="centers-entry-arrow" aria-hidden="true">→</span>
@@ -7565,7 +7565,7 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="weak-songs-rules-modal-title">
       <button id="weak-songs-rules-modal-close" class="modal-close-button" type="button" aria-label="閉じる">×</button>
 
-      <h2 id="weak-songs-rules-modal-title">苦手曲モードについて</h2>
+      <h2 id="weak-songs-rules-modal-title">「苦手曲を練習」について</h2>
       <p class="modal-lead">
         間違えやすい曲を自動で集めて、繰り返し練習できるモードです。「🎧 イントロ」「🎬 アウトロ」「🔀 シャッフル」「📝 リリック」「⚡ 一瞬」の5つのタブがあり、それぞれ完全に別の記録・別の判定を持ちます（あるタブの成績が他のタブの判定に影響することはありません）。
       </p>
@@ -7582,15 +7582,15 @@
       <p>途中で「タイトルへ」戻って中断したプレイでも、実際に答えた問題はこの集計に含まれます（プレイ履歴には残りません）。まだ答えていない問題はカウントされません。</p>
 
       <p>
-        タブどうしの成績は一切合算されません（例：ある曲がイントロでは得意でも、歌詞クイズでは苦手と判定されることがあります。逆も同様です）。1台対戦・オンライン対戦・オリジナル問題作成モードでの回答は判定に使いません。
+        タブどうしの成績は一切合算されません（例：ある曲がイントロでは得意でも、歌詞クイズでは苦手と判定されることがあります。逆も同様です）。1台で対戦・オンライン対戦・［問題をつくる］での回答は判定に使いません。
       </p>
 
       <h3>苦手曲を減らすには</h3>
       <p>対応するモードで正解を重ね、曲ごとの合算の正答率が75%以上になると、その苦手曲一覧から外れます（タブごとに別々に判定されるため、それぞれのモードで成績を上げる必要があります）。</p>
 
-      <h3>苦手曲モードは練習専用です</h3>
+      <h3>「苦手曲を練習」は練習専用です</h3>
       <p>
-        苦手曲モード内での正解・不正解は、苦手曲の判定、自己ベスト、称号には影響しません（5つのタブとも共通）。苦手曲モードで練習した後、対応するモードに挑戦して成績を上げることで、苦手曲を減らせます。目標は、どのタブも苦手曲を0曲にすることです。
+        「苦手曲を練習」での正解・不正解は、苦手曲の判定、自己ベスト、称号には影響しません（5つのタブとも共通）。［苦手曲を練習］で練習した後、対応するモードに挑戦して成績を上げることで、苦手曲を減らせます。目標は、どのタブも苦手曲を0曲にすることです。
       </p>
     </div>
   </div>
@@ -7603,7 +7603,7 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="custom-quiz-presets-rules-modal-title">
       <button id="custom-quiz-presets-rules-modal-close" class="modal-close-button" type="button" aria-label="閉じる">×</button>
 
-      <h2 id="custom-quiz-presets-rules-modal-title">オリジナル問題作成モードについて</h2>
+      <h2 id="custom-quiz-presets-rules-modal-title">「問題をつくる」について</h2>
       <p class="modal-lead">好きな曲を選んで、自分専用の問題セットでクイズを楽しめるモードです。5つの出題形式（🎧イントロクイズ／🔀ランダム再生クイズ／📝歌詞クイズ／🎬アウトロクイズ／⚡一瞬チャレンジ）から選べます。</p>
 
       <h3>🎧イントロクイズ／🔀ランダム再生クイズ／🎬アウトロクイズ／⚡一瞬チャレンジ</h3>
@@ -7628,7 +7628,7 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="custom-quiz-rules-modal-title">
       <button id="custom-quiz-rules-modal-close" class="modal-close-button" type="button" aria-label="閉じる">×</button>
 
-      <h2 id="custom-quiz-rules-modal-title">オリジナル問題作成モードについて</h2>
+      <h2 id="custom-quiz-rules-modal-title">「問題をつくる」について</h2>
 
       <h3>曲を選ぶ</h3>
       <p>一覧から好きな曲にチェックを入れます。4択クイズを作るには、最低4曲選ぶ必要があります。</p>
@@ -7806,7 +7806,7 @@
       <p>ルームを作って対戦できます。正解数バトル／早押しバトル／ポイントバトルの3つの対戦ルールがあり、それぞれの詳しい内容はルーム設定画面の「？」から確認できます。対戦中に途中退出しても対戦自体は続き、残りの問題は未回答として結果に記録されます。</p>
 
       <h3>記録について</h3>
-      <p>1人用プレイの結果は、プレイ履歴・自己ベスト・称号に反映されます（オリジナル問題作成モード・苦手曲モードからの歌詞クイズはプレイ履歴のみに記録されます）。</p>
+      <p>1人用プレイの結果は、プレイ履歴・自己ベスト・称号に反映されます（［問題をつくる］・［苦手曲を練習］からの歌詞クイズはプレイ履歴のみに記録されます）。</p>
     </div>
   </div>
 
@@ -7815,7 +7815,7 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="party-battle-rules-modal-title">
       <button id="party-battle-rules-modal-close" class="modal-close-button" type="button" aria-label="閉じる">×</button>
 
-      <h2 id="party-battle-rules-modal-title">パーティー対戦について</h2>
+      <h2 id="party-battle-rules-modal-title">「1台で対戦」について</h2>
       <p class="modal-lead">1台のスマホ・タブレットを机の中央に置いて囲み、2〜4人が同じ問題を同時に聞いて早押しで競うローカル対戦です。インターネット接続は不要です。</p>
 
       <h3>遊び方</h3>
@@ -7825,7 +7825,7 @@
       <p>正解+1点（その瞬間に正解曲名が公開され、その問題で使った箇所から答え合わせの音源が流れます）。音声回答で「不正解」と判定された回答は、正解公開後の結果画面に回答順で並び、その場の全員が正解曲を言っていたと認めれば「この回答を正解に修正」でその人を正解者（+1点）にできます（あとから正解した人の+1点は取り消し。問題はやり直しません）。不正解・PASSは0点（減点なし）。不正解のあとは約2秒後に3・2・1から再開し、曲は止めた位置から続きます。お手つき「あり」では不正解した人はその問題の残りで回答できません（全員が回答できなくなったら全員復活）。再生が終わっても分からないときは中央の「🔁 もう一度聴く」（ランダム再生・アウトロは何度でも、一瞬は最大3回／5回）。全員で諦めるときは中央の「全員PASS｜長押し」で、その問題は0点で終了します。1位が同点ならサドンデスです。</p>
 
       <h3>記録</h3>
-      <p>結果はプレイ履歴の「パーティー」タブにだけ残り、自己ベスト・ランキング・称号・苦手曲には影響しません。途中で終了した対戦は保存されません。「終了」はホームではなくパーティー対戦の設定画面へ戻ります。詳しくは遊び方ガイドの「パーティー対戦」をご覧ください。</p>
+      <p>結果はプレイ履歴の「1台で対戦」タブにだけ残り、自己ベスト・ランキング・称号・苦手曲には影響しません。途中で終了した対戦は保存されません。「終了」はホームではなく［1台で対戦］の設定画面へ戻ります。詳しくはゲームの遊び方の「1台で対戦」をご覧ください。</p>
     </div>
   </div>
 

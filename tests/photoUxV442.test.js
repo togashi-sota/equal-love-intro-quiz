@@ -290,7 +290,7 @@ async function runEntryTests() {
       [...(hub?.querySelectorAll("[data-backup-last]") ?? [])].map((element) => element.dataset.backupLast),
       doc.querySelector('[data-home-action="data-transfer"] b')?.textContent,
     ],
-    ["バックアップ・機種変更（引き継ぎ）", ["backup-hub-photos", "backup-hub-seichi", "backup-hub-records", "backup-hub-calls", "backup-hub-audio"], true, ["photos", "seichi", "cloud", "calls"], "バックアップ・引き継ぎ"],
+    ["バックアップ・引き継ぎ（機種変更）", ["backup-hub-photos", "backup-hub-seichi", "backup-hub-records", "backup-hub-calls", "backup-hub-audio"], true, ["photos", "seichi", "cloud", "calls"], "バックアップ・引き継ぎ"],
     "バックアップの入口を1つに：ホームの［バックアップ・引き継ぎ］→ 種類（写真・動画／聖地巡礼／称号など／コール／音源・歌詞）を選ぶ。種類ごとに前回の書き出し",
   );
   const rows = Object.fromEntries([...(hub?.querySelectorAll("#backup-hub-table tbody tr") ?? [])].map((row) => [row.querySelector("th").textContent, row.querySelector("td").textContent]));
@@ -303,7 +303,7 @@ async function runEntryTests() {
   const transfer = APP_SEARCH_FEATURES.find((item) => item.id === "setting-device-transfer");
   assertEqual(
     [photo?.title, ["推しフォトスタジオ", "思い出アルバム", "スライドショー"].every((word) => photo?.aliases.includes(word)), photo?.action, transfer?.title, transfer?.aliases.includes("写真のバックアップ")],
-    ["思い出の写真・動画", true, { type: "click", selector: "#photo-studio-home-link" }, "バックアップ・機種変更（引き継ぎ）", true],
+    ["思い出の写真・動画", true, { type: "click", selector: "#photo-studio-home-link" }, "バックアップ・引き継ぎ（機種変更）", true],
     "全体検索：「推しフォトスタジオ」「思い出アルバム」「写真」で思い出の写真・動画が見つかる（前：写真の項目が無かった）。「写真のバックアップ」でバックアップの欄",
   );
   const css = await fetch("css/photoStudio.css").then((response) => response.text());

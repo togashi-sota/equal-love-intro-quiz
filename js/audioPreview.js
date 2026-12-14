@@ -51,13 +51,26 @@ export function stopAudioPreview() {
 }
 
 // 指定した曲の試聴を開始する。すでに何か再生中/一時停止中なら自動的に止めてから始める。
-// 未読み込みの曲の場合は、試聴が補助機能であることに合わせて、エラー表示は出さず静かに何もしない。
 // 戻り値：再生を開始できたらtrue、曲が未読み込み/再生に失敗した場合はfalse。
+// （どちらで失敗したかを知りたいときは playAudioPreviewWithReason を使う）
 export async function playAudioPreview(song) {
+  return (await playAudioPreviewWithReason(song)).started;
+}
+
+// 【v450 decide・本人の判断 P1＝案B】失敗の理由も返す版。
+// 戻り値：{ started: true } ／ { started: false, reason: "no-audio" }（この端末に音源が無い）／
+//         { started: false, reason: "play-failed" }（音源はあるが再生できなかった）
+// 呼び出し側（問題をつくるの試聴）は、"no-audio" のときだけ「この端末に音源がありません」と入れる画面へのボタンを出す。
+export async function playAudioPreviewWithReason(song) {
   stopAudioPreview();
 
-  const blob = await getAudioBlob(song.id);
-  if (!blob) return false;
+  let blob = null;
+  try {
+    blob = await getAudioBlob(song.id);
+  } catch {
+    blob = null;
+  }
+  if (!blob) return { started: false, reason: "no-audio" };
 
   currentObjectUrl = URL.createObjectURL(blob);
   audioElement.src = currentObjectUrl;
@@ -68,11 +81,11 @@ export async function playAudioPreview(song) {
   try {
     await audioElement.play();
     currentSongId = song.id;
-    return true;
+    return { started: true };
   } catch {
     releaseCurrentObjectUrl();
     currentSongId = null;
-    return false;
+    return { started: false, reason: "play-failed" };
   }
 }
 

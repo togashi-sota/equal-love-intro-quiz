@@ -25,6 +25,7 @@ import {
   HISTORY_FILTER_LABELS_PARTY,
   filterPartyHistoryEntries,
   HISTORY_MODE_DISPLAY,
+  displayHistoryModeLabel,
 } from "./playHistory.js";
 import { clearHistoryEntries } from "./history.js";
 import { clearTimeAttackHistoryEntries } from "./timeAttackHistory.js";
@@ -101,7 +102,7 @@ function isDetailModalOpen() {
 
 function openDetailModal(entry) {
   playSfx(SFX_EVENTS.UI_CLICK);
-  elements.detailModalTitle.textContent = entry.modeLabel;
+  elements.detailModalTitle.textContent = displayHistoryModeLabel(entry);
   elements.detailModalBody.innerHTML = "";
   describeEntryDetailFields(entry).forEach(({ label, value }) => {
     const row = document.createElement("div");
@@ -275,7 +276,7 @@ function buildHistoryEntryCard(entry) {
 
   const modeText = document.createElement("span");
   modeText.className = "history-entry-mode-label";
-  modeText.textContent = entry.modeLabel;
+  modeText.textContent = displayHistoryModeLabel(entry);
   header.appendChild(modeText);
 
   const dateText = document.createElement("span");
@@ -323,7 +324,7 @@ function renderHistoryList(entries) {
     activeTab === "online"
       ? "まだオンライン対戦の記録がありません。オンライン対戦で遊ぶと、ここに記録が残っていきます。"
       : activeTab === "party"
-        ? "まだパーティー対戦の記録がありません。最後まで遊んだ対戦だけがここに残ります（途中で終了した対戦は保存されません）。"
+        ? "まだ「1台で対戦」の記録がありません。最後まで遊んだ対戦だけがここに残ります（途中で終了した対戦は保存されません）。"
         : "まだプレイ履歴がありません。クイズを遊ぶと、ここに記録が残っていきます。";
   elements.listContainer.hidden = isEmpty;
 

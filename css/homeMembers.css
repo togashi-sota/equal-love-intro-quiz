@@ -637,3 +637,17 @@ button.member-center-title:focus-visible {
 .member-center-self-count a {
   color: #6a2f86;
 }
+/* 【v450 decide】開いたセンター曲の一覧の最後の［閉じる］（見出しと同じ色・押しやすい高さ） */
+.member-center-more-close {
+  display: block;
+  width: calc(100% - 24px);
+  min-height: 44px;
+  margin: 4px 12px 10px;
+  border: 1px solid #ead8e6;
+  border-radius: 12px;
+  background: #fff;
+  color: #7a3f86;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}

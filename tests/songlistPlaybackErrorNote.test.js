@@ -11,8 +11,9 @@
 // 直接検査する」方式を踏襲する。
 //
 // このテストが守りたい不変条件：
-//   1. 「音源が未読み込み」（blobがnull）の場合は、案内文を出さず従来どおり静かに何もしない
-//      （試聴は補助機能、というエラー表示方針そのものは変えていない）。
+//   1. 「音源が未読み込み」（blobがnull）の場合は、「再生できませんでした」（赤）は出さない。
+//      【v450 decide・本人の判断 P1＝案B】代わりに「この端末に音源がありません」と［データを追加・更新へ］を出してから抜ける
+//      （前は静かに何もしなかった。方針を変えたのは本人の判断。tests/noAudioNoticeV450.test.js も参照）。
 //   2. 「音源は読み込み済みなのに再生に失敗した」場合だけ、案内文（.track-playback-error-note）を
 //      表示する。
 //   3. 行のテンプレート自体に、案内文用の要素が必ず用意されている。
@@ -39,9 +40,10 @@ export async function runSonglistPlaybackErrorNoteTests() {
     // 関数全体を安全に切り出すため、固定長のウィンドウを使う（過去に動的な終端検索で
     // 誤った範囲を切り出してしまった実例があるため、tests/onlineBattleRoomStateRestoreRegression
     // 等と同じく、余裕を持った固定長で切り出す方式を採用する）。
-    const functionBody = sourceText.slice(functionStart, functionStart + 2000);
+    const functionBody = sourceText.slice(functionStart, functionStart + 2600);
 
-    const blobNullReturnIndex = functionBody.indexOf("if (!blob) return;");
+    // 【v450】未読み込みの分岐は「音源が無い案内を出して return」になった
+    const blobNullReturnIndex = functionBody.indexOf("if (!blob) {");
     const noteShowIndex = functionBody.indexOf("setPlaybackErrorNoteVisible(rowElement, true)");
 
     assertEqual(blobNullReturnIndex !== -1, true, "playPreview()内に「未読み込みなら早期return」の分岐が存在する");
@@ -50,8 +52,11 @@ export async function runSonglistPlaybackErrorNoteTests() {
       blobNullReturnIndex < noteShowIndex,
       true,
       "「未読み込みなら早期return」は、案内文を表示する処理より前に実行される" +
-        "（＝未読み込みの曲では案内文が表示されないことの保証）"
+        "（＝未読み込みの曲では「再生できませんでした」が表示されないことの保証）"
     );
+    const noAudioBranch = functionBody.slice(blobNullReturnIndex, functionBody.indexOf("return;", blobNullReturnIndex) + 7);
+    assertEqual(noAudioBranch.includes("setNoAudioNoteVisible(rowElement, true)"), true, "【v450】未読み込みの分岐で「この端末に音源がありません」を出す");
+    assertEqual(noAudioBranch.includes("setPlaybackErrorNoteVisible(rowElement, false)"), true, "【v450】未読み込みの分岐で「再生できませんでした」は消す");
   }
 
   // ---- handlePlayButtonClick()の再開（一時停止からの再生）分岐でも、失敗時に案内文を出す ----

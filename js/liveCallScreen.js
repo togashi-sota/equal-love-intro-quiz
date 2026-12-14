@@ -666,7 +666,7 @@ async function renderSongPage() {
   // 【2026-10-31 live-polish】データが足りないとき（新しい端末・音源や歌詞が無い）：行き止まりにしないよう、データを入れる場所へのボタン
   if (guide.showDataButton && callbacks?.openDataUpdate) {
     const dataBox = el("div", "lc-data-guide");
-    dataBox.appendChild(el("p", "lc-data-guide-text", "コール表・歌詞・音源は、設定の「データ管理」で、配られた最新版データを読み込むと入ります。"));
+    dataBox.appendChild(el("p", "lc-data-guide-text", "コール表・歌詞・音源は、［データを追加・更新］で、配られた最新版データを読み込むと入ります。"));
     dataBox.appendChild(
       button("lc-primary-button lc-data-guide-button", "データを追加・更新", () => {
         playSfx(SFX_EVENTS.UI_CLICK);

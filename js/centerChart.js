@@ -67,6 +67,27 @@ export function classifyCenter(song, sources = CENTER_SOURCES) {
   };
 }
 
+// ---- 【v450 decide・本人の判断】「全員」の曲の数え方（全員参加と全員センターを混同しない） ----
+// 本人の判断（2026-12-15）：全員参加と全員センターは別の概念。アプリ独自の判断で「全員」としている曲は、
+// 公式と混同しないよう数え方と根拠を説明する。公式で確かめられる曲に不要な［推定］は付けない。
+//  ・全員参加（全員曲）：曲の種類（songs.js の category「全員曲」）。センターとは関係ない
+//  ・「全員」（centerType "all"）：決まったセンターがいない曲を、このアプリでは「全員」と表示する（2026-10-28 本人のアプリ内ルール）。
+//    今の4曲（恋、はじめました。・夢の続き・866・どこが好きか言って）はどれも、公式・報道に「全員センター」と書かれた資料は無い。
+//    恋、はじめました。だけは報道（音楽ナタリー）で「特定のセンターを置かない構成」と確かめられている。
+//  ・どのメンバーのセンター曲にも数えない（個人ページ・歴代センター・質問AIの数え方）
+export const CENTER_ALL_SHORT_LABEL = "固定センターなし";
+export const CENTER_ALL_RULE_TEXT =
+  "「全員」：決まったセンターがいない曲を、このアプリでは「全員」と表示しています（公式の「全員センター」の発表ではありません）。どのメンバーのセンター曲にも数えません。全員で歌う「全員曲」とは別の分け方です。";
+// 1曲ぶんの根拠の説明（「全員」の曲だけ。ほかは null）。報道・公式で確かめられた曲と、アプリの数え方だけの曲を分ける
+export function centerAllBasisNote(song, sources = CENTER_SOURCES) {
+  if (song?.centerType !== "all") return null;
+  const center = classifyCenter(song, sources);
+  if (center.isConfirmed) {
+    return `${CENTER_EVIDENCE_LABELS[center.evidenceKind] ?? "公式・報道"}の資料で「特定のセンターを置かない」構成と確かめられた曲です（資料の言い方は「全員センター」ではありません）。`;
+  }
+  return "公式・報道でセンターの記載が見つからないため、このアプリの数え方で「全員」（決まったセンターなし）としている曲です。公式の「全員センター」の発表ではありません。";
+}
+
 // センター欄の文字列を組み立てる。単独／Wセンター／全員センター／センターなしの4パターン。
 // 収録曲一覧（js/songlist.js）の曲の行で使う。centerTypeが省略されている曲（未確認、またはソロ・デュオ曲）では呼び出さない。
 export function formatCenterLine(center, centerType) {
@@ -74,8 +95,10 @@ export function formatCenterLine(center, centerType) {
     return "センター：なし";
   }
   // 【2026-10-27追加】全員センター（songs.js の centerType "all"）
+  // 【v450 decide・本人の判断】「全員」は決まったセンターがいない曲のアプリでの表示（公式の「全員センター」の発表とは限らない）。
+  // 「全員センター」と読まれないよう、短い言い直しを添える（数え方の説明は CENTER_ALL_RULE_TEXT）
   if (centerType === "all") {
-    return "センター：全員";
+    return `センター：全員（${CENTER_ALL_SHORT_LABEL}）`;
   }
   // 【v448 center】3人以上は「Wセンター」と書かない（参加人数ではなく、センターの人数で呼ぶ）
   if (centerType === "double" && center.length >= 3) {
@@ -96,7 +119,8 @@ export function describeCenterState(classification) {
     case "double":
       return count === 2 ? "Wセンター" : `${count}人センター`;
     case "all":
-      return "全員センター";
+      // 【v450 decide】「全員センター」と書かない（公式に「全員センター」と発表された曲は登録されていない。どれも決まったセンターがいない曲）
+      return CENTER_ALL_SHORT_LABEL;
     case "none":
       // 「センターなし」と書かれた資料が見つかっていない曲は断定しない（2026-10-28）
       return classification.isConfirmed === false && classification.evidenceKind === "unknown" ? "センター未確認" : "センターなし";

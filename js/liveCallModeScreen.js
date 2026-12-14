@@ -227,7 +227,7 @@ async function renderTextPanel(songId) {
   const note = document.createElement("p");
   note.className = "live-call-text-note";
   if (lines.length === 0 && calls.length === 0) {
-    note.textContent = "この曲の歌詞データとコールデータがこの端末にありません。データ管理から読み込むと表示できます。";
+    note.textContent = "この曲の歌詞データとコールデータがこの端末にありません。ホームの［データを追加・更新］から読み込むと表示できます。";
     panel.appendChild(note);
     return;
   }
@@ -235,7 +235,7 @@ async function renderTextPanel(songId) {
   const resolved = resolveApprovedCallText(calls, APPROVED_CALL_TEXT_PLACEMENTS[songId] ?? null);
   const approved = resolved.approved;
   if (lines.length === 0) {
-    note.textContent = "この曲の歌詞データがこの端末にありません（インスト曲の場合はコールだけを順に表示します）。歌詞データはデータ管理から読み込めます。";
+    note.textContent = "この曲の歌詞データがこの端末にありません（インスト曲の場合はコールだけを順に表示します）。歌詞データはホームの［データを追加・更新］から読み込めます。";
   } else if (calls.length === 0) {
     note.textContent = "この曲にはまだコールが登録されていません（歌詞だけを表示しています）。";
   } else if (resolved.mismatch) {
