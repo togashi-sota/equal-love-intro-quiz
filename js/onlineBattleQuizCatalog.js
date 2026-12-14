@@ -147,3 +147,23 @@ export function validateAudioBattleParticipantCompatibility({ players, hostUid }
   const displayNameByUid = Object.fromEntries(Object.entries(players ?? {}).map(([uid, player]) => [uid, player?.name]));
   return describeQuizCatalogStartBlockMessage(evaluation, { displayNameByUid });
 }
+
+// 【2026-12-15 v451 battle §4 互換】参加者（ホストでない人）の側の確認。
+// 上の evaluateQuizCatalogCompatibility はホストの端末だけが開始の直前に行う。ホストが署名を知らない古いアプリ
+// （v448 以前）だと、その確認自体が行われず、曲の一覧が違っても無言で始まってしまう（v450 の記録 L2）。
+// そこで参加者の端末でも、ホストの署名（書いていなければ古いアプリの一覧 LEGACY）と自分の署名を比べ、
+// 違えば準備完了にできなくして、理由と更新の仕方をロビーに出す。
+// ホストの報告がまだ届いていない（入った直後）は止めない（確認中。ホストの開始前の確認がいつもどおり働く）。
+// 戻り値：{ canReady, message }（canReady が true なら message は null）
+export function resolveQuizCatalogGuestGate({ hostUid, players, mySignature = computeQuizCatalogSignature(), hostDisplayName = null }) {
+  const host = players?.[hostUid];
+  const reportedSignature = readSignature(host);
+  const hostIsLegacyApp = reportedSignature === null && Array.isArray(host?.availableAudioSongIds);
+  const hostSignature = reportedSignature ?? (hostIsLegacyApp ? LEGACY_QUIZ_CATALOG_SIGNATURE : null);
+  if (hostSignature === null || hostSignature === mySignature) return { canReady: true, message: null };
+  const hostName = `${hostDisplayName ?? host?.name ?? "ホスト"}さん`;
+  const message = hostIsLegacyApp
+    ? `ホスト（${hostName}）のアプリが古い版のため、あなたと同じ問題を作れません。${hostName}にアプリを更新してもらってから、もう一度ルームに入ってください（それまで準備完了にできません）。`
+    : `ホスト（${hostName}）とあなたで、アプリの版（出題する曲の一覧）が違うため、全員に同じ問題を出せません。古い方のアプリを最新に更新してから、もう一度ルームに入ってください（それまで準備完了にできません）。`;
+  return { canReady: false, message };
+}

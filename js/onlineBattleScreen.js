@@ -83,6 +83,7 @@ import {
   resolveAllEligibleSongIdsForMode,
   resolveSongPoolForSettings,
   supportsManualSongSelection,
+  usesQuizCatalogCompatibility,
 } from "./battleModes/index.js";
 import { QUESTION_COUNT_LABELS, RULE_LABELS } from "./localBattleScreen.js";
 import { ONLINE_BATTLE_MODE_GUIDES } from "./onlineBattleRulesContent.js";
@@ -216,7 +217,7 @@ import { getCurrentTimeAttackStats } from "./timeAttackScreen.js";
 // getAvailabilityKind()に一元的に委ねる。
 import { getAvailableSongIds, AVAILABLE_DATA_KIND } from "./availableSongs.js";
 import { reportMyAvailableSongIdsForKind, reportMyQuizCatalog, computeRoomCommonSongPool } from "./onlineBattleSongAvailability.js";
-import { buildQuizCatalogPayload } from "./onlineBattleQuizCatalog.js";
+import { buildQuizCatalogPayload, resolveQuizCatalogGuestGate } from "./onlineBattleQuizCatalog.js";
 // 【2026-08-27新設】共同選曲（参加者全員がお気に入り・プレイリストから曲を選び、
 // 全員の選択の和集合を実際の出題対象にする機能）。判定ロジック（和集合の計算）は
 // js/onlineBattleCollaborativeSelectionPayloads.jsへ分離されている
@@ -1773,6 +1774,35 @@ function resetOnlineBattleMatchState() {
   latestRoom = null;
 }
 
+// 【2026-12-15 v451 battle §4】参加者の側：ホストと曲の一覧が違うときは準備完了にできなくする
+// （準備完了のままなら1回だけ自動で解除する。歌詞クイズ対戦の applyLyricsQuizLobbyGates と同じ考え方）。
+// 理由は、ロビーの共通曲の案内欄（全員に見える欄）に強い表示で出す（index.html は変えない）。
+let quizCatalogAutoUnreadyKey = null;
+function applyQuizCatalogGuestGate(room, myReady) {
+  const gate = resolveQuizCatalogGuestGate({ hostUid: room.host, players: room.players ?? {} });
+  const readyButton = elements.lobbyReadyButton;
+  if (!gate.canReady) {
+    if (readyButton) {
+      readyButton.disabled = true;
+      readyButton.dataset.quizCatalogGate = "1";
+    }
+    elements.lobbyCommonSongNotice.hidden = false;
+    elements.lobbyCommonSongNotice.classList.add("is-empty");
+    elements.lobbyCommonSongNotice.textContent = `⚠️${gate.message}`;
+    const key = `${room.roomId}|${room.host}`;
+    if (myReady && quizCatalogAutoUnreadyKey !== key && currentRoomId) {
+      quizCatalogAutoUnreadyKey = key;
+      setReady({ roomId: currentRoomId, ready: false }).catch(() => {});
+    }
+    return;
+  }
+  if (readyButton?.dataset.quizCatalogGate === "1") {
+    readyButton.disabled = false;
+    delete readyButton.dataset.quizCatalogGate;
+    quizCatalogAutoUnreadyKey = null;
+  }
+}
+
 // 【2026-08-27新設】参加者全員が実際に利用できる共通曲の数を、必要なときだけ知らせる。
 // 全員がすべて持っている（＝絞り込みが発生していない）ときは、いつもと同じ表示のままで
 // よいため何も出さない（本人指示：制限が発生している場合だけ分かればよい）。
@@ -2164,6 +2194,11 @@ function renderLobbyInner(room) {
     // 外した（js/onlineBattle.jsのstartBattle()と同じ理由）。
     const myReady = Boolean(myPlayer?.ready);
     updateReadyButton(myReady);
+    // 【2026-12-15 v451 battle §4】音源を使う対戦：ホストと曲の一覧（アプリの版）が違うと分かったら、
+    // 準備完了にできなくし、理由と更新の仕方をロビーに出す（ホストが古いアプリだと開始前の確認が働かないため）。
+    if (usesQuizCatalogCompatibility(room.gameMode)) {
+      applyQuizCatalogGuestGate(room, myReady);
+    }
     // 【2026-10-28追加・本人指示】歌詞クイズ対戦：ホストのアプリが古く「全員に同じヒントが出るか」を
     // 確かめられない部屋では、準備完了にできなくする（準備完了のままなら1回だけ自動で解除する）。
     if (isLyricsQuiz) {

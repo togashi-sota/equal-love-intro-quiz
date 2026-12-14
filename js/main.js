@@ -5,6 +5,8 @@ import { installStorageSafety } from "./storageSafety.js";
 
 import { SONGS } from "./data/songs.js";
 import { AUDIO_METADATA } from "./data/audioMetadata.js";
+// 【v451 battle P4】続けて遊んだとき、前の回の曲を後回しにして選ぶ
+import { buildQuizQuestionsAvoidingRecent } from "./questionRepeatAvoidance.js";
 import { showScreen, onScreenChange, scrollToTop } from "./screens.js";
 // 【2026-10-30新設・リニューアル第2段階】ホーム（案B）・ブラウザ／端末の「戻る」
 import { getScreenElement, findScreenNameOfElement } from "./screens.js";
@@ -63,6 +65,10 @@ import {
   recordAnswer,
   advanceToNextQuestion,
   markPlaybackStarted,
+  markAudiblePlaybackStarted,
+  pauseAnswerTimer,
+  resumeAnswerTimer,
+  isAnswerTimerPaused,
   getElapsedMsSincePlaybackStart,
   getMissedSongs,
   setReviewSongs,
@@ -651,8 +657,11 @@ initQuickSfxSettingsPanel(
     onOpen: () => {
       pauseAudioForExternalUi();
       stopTimer();
+      // 【v451 battle P3】回答時間（タイムアタック等のタイム）も同じように止める。
+      pauseAnswerTimer();
     },
     onClose: () => {
+      resumeAnswerTimer();
       resumeAudioForExternalUi();
       resumeTimer(updateTimerDisplay);
     },
@@ -4301,6 +4310,25 @@ function computeNormalModeProgressPrefix() {
   });
 }
 
+// 【v451 battle P3】問題の曲が実際に鳴り始めたとき（audio.js の playing イベント）に呼ぶ。
+// 回答時間の起点は、その問題で最初に鳴り始めた瞬間に1回だけ置く（state.js markAudiblePlaybackStarted）。
+// 1問ずつ点数が決まるモード（通常・復習・苦手曲などの特別モード。秒数で10→2点）は、
+// 表示のタイマーもここから数え直す（音源の読み込みにかかった時間を点数に入れないため）。
+// タイムアタック・対戦は、表示ではなくミリ秒の計測（getElapsedMsSincePlaybackStart）でタイムを決める。
+// 効果音設定パネルを開いている間に鳴り始めた場合は、表示のタイマーを動かさない（閉じたときに再開する）。
+function handleQuestionPlaybackAudible() {
+  const isFirstAudibleStart = markAudiblePlaybackStarted();
+  if (!isFirstAudibleStart) return;
+  const scoresBySeconds = gameState.playMode === "normal" || gameState.playMode === "review" || gameState.playMode === "special";
+  if (!scoresBySeconds || gameState.isAnswered) return;
+  if (isAnswerTimerPaused()) {
+    gameState.elapsedSec = 0;
+    updateTimerDisplay(0);
+    return;
+  }
+  startTimer(updateTimerDisplay);
+}
+
 // 今の問題の内容（進捗・4択の曲名）をクイズ画面に反映し、イントロ音源とタイマーを開始する。
 function renderQuestion() {
   // 【2026-09-23新設・本人指示：新規プレイのたびに第1問だけ無音になる問題の再調査】
@@ -4420,7 +4448,7 @@ function renderQuestion() {
       computeStartTimeSec,
       RANDOM_PLAYBACK_DEFAULTS.playDurationSec,
       showAudioError,
-      markPlaybackStarted,
+      handleQuestionPlaybackAudible,
       () => {}
     );
   } else if (gameState.playMode === "timeAttack" && getCurrentTimeAttackVariant() === TIME_ATTACK_VARIANT.RANDOM_PLAYBACK) {
@@ -4437,7 +4465,7 @@ function renderQuestion() {
       computeStartTimeSec,
       RANDOM_PLAYBACK_DEFAULTS.playDurationSec,
       showAudioError,
-      markPlaybackStarted,
+      handleQuestionPlaybackAudible,
       () => {}
     );
   } else if (gameState.playMode === "onlineBattle" && onlineRandomPlaybackContext) {
@@ -4515,7 +4543,7 @@ function renderQuestion() {
         computeStartTimeSec,
         RANDOM_PLAYBACK_DEFAULTS.playDurationSec,
         audioFailureCallback,
-        markPlaybackStarted,
+        handleQuestionPlaybackAudible,
         () => {}
       );
     }
@@ -4535,7 +4563,7 @@ function renderQuestion() {
         () => outroStartSec,
         OUTRO_QUIZ_PLAY_DURATION_SEC,
         audioFailureCallback,
-        markPlaybackStarted,
+        handleQuestionPlaybackAudible,
         () => {}
       );
     }
@@ -4560,7 +4588,7 @@ function renderQuestion() {
       computeStartTimeSec,
       RANDOM_PLAYBACK_DEFAULTS.playDurationSec,
       showAudioError,
-      markPlaybackStarted,
+      handleQuestionPlaybackAudible,
       () => {}
     );
   } else if (
@@ -4586,11 +4614,11 @@ function renderQuestion() {
       computeStartTimeSec,
       OUTRO_QUIZ_PLAY_DURATION_SEC,
       showAudioError,
-      markPlaybackStarted,
+      handleQuestionPlaybackAudible,
       () => {}
     );
   } else {
-    playSongIntro(question.song, audioFailureCallback, markPlaybackStarted);
+    playSongIntro(question.song, audioFailureCallback, handleQuestionPlaybackAudible);
   }
   startTimer(updateTimerDisplay);
 }
@@ -5122,7 +5150,8 @@ async function beginQuiz(questionCountValue, categoryFilterValue) {
 
   startErrorElement.hidden = true;
   const questionCount = resolveQuestionCount(questionCountValue, pool.length);
-  const questions = buildQuizQuestions(pool, questionCount);
+  // 【v451 battle P4】続けて遊んだとき、前の回の曲を後回しにして選ぶ（曲が少なければ前の回の曲も出る）
+  const questions = buildQuizQuestionsAvoidingRecent(pool, questionCount, "intro");
   startQuiz(questions, questionCountValue, categoryFilterValue);
   showScreen("quiz");
 
@@ -5153,7 +5182,8 @@ async function beginOutroQuiz(questionCountValue, categoryFilterValue) {
   outroQuizStartErrorElement.hidden = true;
   lastOutroQuizSelection = { questionCountValue, categoryFilterValue };
   const questionCount = resolveQuestionCount(questionCountValue, pool.length);
-  const questions = buildQuizQuestions(pool, questionCount);
+  // 【v451 battle P4】イントロと同じく、前の回の曲を後回しにして選ぶ
+  const questions = buildQuizQuestionsAvoidingRecent(pool, questionCount, "outro");
   startSpecialQuiz(questions, questionCountValue, "outroQuiz");
   showScreen("quiz");
   renderQuestion();
@@ -7202,7 +7232,7 @@ async function beginTimeAttackQuiz(questionCountValue, categoryFilterValue, rule
   // 出題タイプ（イントロ／ランダム再生／アウトロ）は「音源をどこから再生するか」だけの違いで、
   // 出題する曲・4択の作り方自体はどちらも同じため、問題生成はvariantによらず共通のまま
   // （実際の再生開始位置の計算はshowQuestion()側でvariantを見て分岐する）。
-  const questions = await buildTimeAttackQuestions(questionCountValue, categoryFilterValue);
+  const questions = await buildTimeAttackQuestions(questionCountValue, categoryFilterValue, `timeAttack:${variant}`);
 
   if (!questions) {
     timeAttackStartErrorElement.textContent =
@@ -7469,7 +7499,7 @@ randomPlaybackSetupBackButtonElement.addEventListener("click", () => {
 // そのまま再利用する（曲・選択肢の選び方自体はタイムアタックと変える必要がないため。
 // 変わるのは「どこから再生するか」だけで、それはrenderQuestion()側で処理する）。
 async function beginRandomPlaybackQuiz(questionCountValue, categoryFilterValue) {
-  const questions = await buildTimeAttackQuestions(questionCountValue, categoryFilterValue);
+  const questions = await buildTimeAttackQuestions(questionCountValue, categoryFilterValue, "randomPlayback");
 
   if (!questions) {
     randomPlaybackStartErrorElement.textContent =

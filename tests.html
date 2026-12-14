@@ -399,6 +399,8 @@
     // 【2026-12-15 v450 games係】オンライン対戦の途中でアプリを閉じて戻ったとき、続きの問題から再開する
     import { runOnlineBattleResumeTests } from "./tests/onlineBattleResume.test.js";
     import { runV450GamesSourceWiringTests } from "./tests/v450GamesSourceWiring.test.js";
+    // 【2026-12-15 v451 battle係】計測の起点・続けて遊んだときの曲の重なり・歌詞対戦のヒント段階・対戦の版の確認
+    import { runV451BattleFairnessTests, runV451BattleSourceWiringTests } from "./tests/v451BattleFairness.test.js";
     import { runCallTextModeTests, runCallTextModeMarkupTests } from "./tests/callTextMode.test.js";
     import { runCallTextEditsTests } from "./tests/callTextEdits.test.js";
     // 【2026-10-31新設】名前コールの判定（メンバーカラー）
@@ -865,6 +867,8 @@
     await runOnlineBattleQuizCatalogRulesTests();
     runOnlineBattleResumeTests();
     await runV450GamesSourceWiringTests();
+    runV451BattleFairnessTests();
+    await runV451BattleSourceWiringTests();
     await runAccountMergePanelTests();
     await runPresenceSharingOffCleanupTests();
     await runPresenceAuthVerificationTests();

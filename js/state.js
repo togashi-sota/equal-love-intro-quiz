@@ -16,6 +16,8 @@ export const gameState = {
   isAnswered: false,             // 今の問題にすでに回答済みかどうか
   answerTimerStartMs: null,      // 曲が実際に鳴り始めた時刻（performance.now()のミリ秒）。
                                   // 結果画面の回答時間表示・将来の記録機能用で、採点には使わない
+  answerTimerAudibleConfirmed: false, // 【v451 battle P3】この問題で、曲が鳴り始めた時刻（playing）を一度記録したか
+  answerTimerPausedAtMs: null,   // 【v451 battle P3】効果音設定パネルなどで計測を止めた時刻（止めていなければ null）
   questionCountValue: null,      // 選択された出題数（"5" | "10" | "all"）。自己ベストを
                                   // モードごとに分けて保存するために結果画面まで持ち回す
   categoryFilterValue: null,     // 選択されたカテゴリ（"all" | "title-and-group" | "title-track"）。同上
@@ -54,6 +56,8 @@ export function resetGameState() {
   gameState.timerId = null;
   gameState.isAnswered = false;
   gameState.answerTimerStartMs = null;
+  gameState.answerTimerAudibleConfirmed = false;
+  gameState.answerTimerPausedAtMs = null;
   gameState.questionCountValue = null;
   gameState.categoryFilterValue = null;
   gameState.playMode = "normal";
@@ -219,15 +223,59 @@ export function getCurrentQuestion() {
 // 「鳴り始めた瞬間」を待たずに超高速で回答された場合の保険）と、
 // 曲が実際に鳴り始めた瞬間（audio.jsのplayingイベント。より正確な値で上書きする）の
 // 2箇所から呼ばれる想定。
+//
+// 【v451 battle P3】この関数は「問題を出した（再生を試みる直前）」の暫定の起点だけに使う。
+// 曲が鳴り始めた瞬間は markAudiblePlaybackStarted() を使う（1問で1回だけ記録する）。
 export function markPlaybackStarted() {
   gameState.answerTimerStartMs = performance.now();
+  gameState.answerTimerAudibleConfirmed = false;
+  gameState.answerTimerPausedAtMs = null;
 }
 
-// 曲が鳴り始めてから今までの経過ミリ秒を返す。
+// 【v451 battle P3】曲が実際に鳴り始めた瞬間（audio.js の playing イベント）に呼ぶ。
+// playing は「一時停止からの再開」「読み込みの途切れからの再開」でも、もう一度届く。
+// 以前はそのたびに起点を今へ置き直していたため、効果音設定パネルを開いて閉じる（音が止まって再開する）と、
+// それまでに聴いた時間・考えた時間が消え、タイムアタックやオンライン対戦のタイムを短くできた。
+// 起点を置き直すのは、その問題で最初に鳴り始めたときの1回だけにする。
+// 戻り値：今回が最初の記録なら true（呼び出し側が、表示のタイマーをここから数え直すかを決める）。
+export function markAudiblePlaybackStarted() {
+  if (gameState.answerTimerAudibleConfirmed) return false;
+  const nowMs = performance.now();
+  gameState.answerTimerAudibleConfirmed = true;
+  gameState.answerTimerStartMs = nowMs;
+  // 止めている間に鳴り始めた場合（読み込み中にパネルを開いた等）は、止めた時刻も今にそろえる
+  // （止めていた時間を差し引くとき、起点より前の時刻を使わないため）。
+  if (gameState.answerTimerPausedAtMs !== null) gameState.answerTimerPausedAtMs = nowMs;
+  return true;
+}
+
+// 【v451 battle P3】計測を一時停止する（効果音設定パネルを開いたとき。本人指示 2026-09-05：
+// 「設定画面を開いている裏側で進んでいた」状態を避ける。表示のタイマー stopTimer() と同じ扱い）。
+export function pauseAnswerTimer() {
+  if (gameState.answerTimerStartMs === null || gameState.answerTimerPausedAtMs !== null) return;
+  gameState.answerTimerPausedAtMs = performance.now();
+}
+
+// 【v451 battle P3】一時停止していた時間だけ起点を後ろへずらして、計測を続ける（止める前の時間は残る）。
+export function resumeAnswerTimer() {
+  if (gameState.answerTimerPausedAtMs === null) return;
+  if (gameState.answerTimerStartMs !== null) {
+    gameState.answerTimerStartMs += Math.max(0, performance.now() - gameState.answerTimerPausedAtMs);
+  }
+  gameState.answerTimerPausedAtMs = null;
+}
+
+// 今、計測を一時停止しているか（効果音設定パネルが開いている間）。
+export function isAnswerTimerPaused() {
+  return gameState.answerTimerPausedAtMs !== null;
+}
+
+// 曲が鳴り始めてから今までの経過ミリ秒を返す（一時停止していた時間は含めない）。
 // 音源の再生に失敗するなどして計測が始まっていない場合は null を返す（＝時間データなし）。
 export function getElapsedMsSincePlaybackStart() {
   if (gameState.answerTimerStartMs === null) return null;
-  return performance.now() - gameState.answerTimerStartMs;
+  const endMs = gameState.answerTimerPausedAtMs ?? performance.now();
+  return Math.max(0, endMs - gameState.answerTimerStartMs);
 }
 
 // 回答結果を記録し、得点を加算する。

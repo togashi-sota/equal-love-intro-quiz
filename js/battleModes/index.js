@@ -22,6 +22,7 @@ import * as lyricsQuizBattleMode from "./lyricsQuizBattleMode.js";
 import * as outroBattleMode from "./outroBattleMode.js";
 import * as instantBattleMode from "./instantBattleMode.js";
 import * as instantCoopBattleMode from "./instantCoopBattleMode.js";
+import { validateAudioBattleParticipantCompatibility } from "../onlineBattleQuizCatalog.js";
 
 const REGISTRY = {
   [timeAttackBattleMode.gameMode]: timeAttackBattleMode,
@@ -99,6 +100,12 @@ export function validateParticipantCompatibilityForMode(gameMode, context) {
   const mode = getBattleMode(gameMode);
   if (!mode?.validateParticipantCompatibility) return null;
   return mode.validateParticipantCompatibility(context);
+}
+
+// 【2026-12-15 v451 battle §4】このモードが「曲の一覧の署名」（js/onlineBattleQuizCatalog.js）で全員の問題を
+// そろえているか（音源を使う5モード）。参加者の側のロビーの確認（resolveQuizCatalogGuestGate）に使う。
+export function usesQuizCatalogCompatibility(gameMode) {
+  return getBattleMode(gameMode)?.validateParticipantCompatibility === validateAudioBattleParticipantCompatibility;
 }
 
 // 【2026-10-28新設・本人指示：全員が新しいアプリなのに誤って止めない】上の確認の、「確認中」の人が
