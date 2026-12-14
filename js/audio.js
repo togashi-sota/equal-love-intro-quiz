@@ -359,11 +359,17 @@ export function raceUnlockPromiseWithTimeout(promise, timeoutMs) {
 // キャンセルすることはできないため、pendingUnlockPromise自体はそのまま残り、
 // 後から実際に決着したときの後片付けは、上のattemptSilentUnlock()側のガード
 // （audioElement.srcが依然として無音データURIのままかの確認）に委ねる。
+// 【2026-12-15追加・v451 verify：テストの前提を正しくするため】どの経路で抜けたかを
+// 戻り値で返す（"none"＝待つものが無かった／"settled"＝上限内に決着した／
+// "timeout"＝上限で先に抜けた）。本番の呼び出し元は戻り値を使わない（awaitするだけ）ので
+// 動きは変わらない。tests/audio.test.jsが「上限で先に抜けた（pendingUnlockPromiseは
+// まだ残っている）」場合を、決着後の状態と取り違えないために使う。
 export async function ensureUnlockSettled() {
-  if (!pendingUnlockPromise) return;
+  if (!pendingUnlockPromise) return "none";
   diag("[UNLOCK] 本番再生: 進行中のunlock完了待ち開始");
   const result = await raceUnlockPromiseWithTimeout(pendingUnlockPromise, UNLOCK_SETTLE_TIMEOUT_MS);
   diag(`[UNLOCK] 本番再生: unlock完了待ち終了 (${result})`);
+  return result;
 }
 
 // 【2026-09-20新設・再監査に伴うテスト追加】pendingUnlockPromiseの有無・audioUnlockStateを

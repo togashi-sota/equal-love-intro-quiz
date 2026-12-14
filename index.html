@@ -8349,7 +8349,10 @@
        直下に置き、常に画面の実際の位置に表示する。 -->
   <div id="ranking-auto-sync-toast" class="ranking-auto-sync-toast" hidden></div>
 
+  <!-- 【2026-12-15 v451 verify】起動の見張り：main.js の部品が読めない・返ってこないとき、［もう一度読み込む］の案内を出す。
+       部品に頼らない普通の script なので、main.js より前に置く（js/bootWatchdog.js）。 -->
+  <script src="js/bootWatchdog.js"></script>
   <!-- ES Modulesを使うため type="module" が必須。ローカルサーバー経由でないと動かない -->
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/main.js" id="app-main-script"></script>
 </body>
 </html>

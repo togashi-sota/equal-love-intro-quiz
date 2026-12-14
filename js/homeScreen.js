@@ -406,6 +406,9 @@ function checkRadio(name, value) {
 let root = null;
 let callbacks = null;
 let importedSongIds = null; // この端末に音源がある曲の id（読み込めるまで null）
+// 【2026-12-15 v451 verify】音源の数を読めなかった（IndexedDB の失敗）。前は失敗を握りつぶして null に戻すだけで、
+// 「音源の数を確認中…」が出続けた（次にホームへ戻るまで読み直さない）。読めなかったことを文で伝える
+let importedSongIdsLoadFailed = false;
 let starting = false; // ［この設定でスタート］を2回続けて押しても、ゲームを2つ始めない
 let nextLiveId = null; // 【v442】ホームの［次のライブ］の公演の id（その公演の所を直接開く）
 let navButtons = [];
@@ -519,7 +522,7 @@ function renderDataState() {
   const count = importedSongIds === null ? null : importedSongIds.length;
   const deviceText = $("#home-data-audio-count");
   if (deviceText) {
-    deviceText.textContent = count === null ? "音源の数を確認中…" : count === 0 ? "音源 0／" + total + "曲（まだありません）" : `音源 ${count}／${total}曲`;
+    deviceText.textContent = count === null ? (importedSongIdsLoadFailed ? "音源の数を読めませんでした（ホームに戻ると読み直します）" : "音源の数を確認中…") : count === 0 ? "音源 0／" + total + "曲（まだありません）" : `音源 ${count}／${total}曲`;
   }
   const backup = describeBackupStatus(getBackupStatusForDisplay());
   const line = $("#home-backup-status");
@@ -545,8 +548,10 @@ function renderDataState() {
 export async function refreshHomeDeviceData() {
   try {
     importedSongIds = await getImportedSongIds();
+    importedSongIdsLoadFailed = false;
   } catch {
     importedSongIds = null;
+    importedSongIdsLoadFailed = true;
   }
   renderHomeIntroPanel();
   renderDataState();
