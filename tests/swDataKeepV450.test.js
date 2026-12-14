@@ -31,7 +31,8 @@ async function loadServiceWorker(fetchImpl, caches) {
   const text = await (await fetch("./sw.js", { cache: "no-store" })).text();
   const self = { addEventListener() {}, skipWaiting() {}, clients: { claim() {} } };
   // sw.js の関数だけを取り出す（install・activate・fetch の登録は偽の self が受け流す）
-  return new Function("self", "caches", "fetch", `${text}\nreturn { officialNewsDataNetworkFirst, youtubeDataNetworkFirst, isUsableOfficialData };`)(self, caches, fetchImpl);
+  // 前の版の sw.js でも止まらないように、返すのは前からある2つの関数だけ
+  return new Function("self", "caches", "fetch", `${text}\nreturn { officialNewsDataNetworkFirst, youtubeDataNetworkFirst };`)(self, caches, fetchImpl);
 }
 
 const json = (value, status = 200) => new Response(typeof value === "string" ? value : JSON.stringify(value), { status, headers: { "Content-Type": "application/json" } });
@@ -99,7 +100,15 @@ export async function runSwDataKeepV450Tests() {
     assertEqual([response.status, (await bodyOf(response)).events?.length], [200, 1], `カレンダー：${label} → 前に読めた写しを返す`);
   }
 
-  // 自動取得の索引：404 は箱から消す（外す決まりを守る）
+  // 自動取得の索引：中身は見ない（壊れた 200 も今までどおり上書きして返す）・404 は箱から消す（外す決まりを守る）
+  next = () => json({ schema: 1, items: [{ id: "f1" }] });
+  await sw.officialNewsDataNetworkFirst(feed);
+  next = () => json("{壊れた");
+  response = await sw.officialNewsDataNetworkFirst(feed);
+  assertEqual(await bodyOf(response), "(読めない)", "自動取得の索引の壊れた 200：今までどおり届いたものを返す（前の写しで隠さない）");
+  next = () => Promise.reject(new TypeError("offline"));
+  response = await sw.officialNewsDataNetworkFirst(feed);
+  assertEqual(await bodyOf(response), "(読めない)", "自動取得の索引：壊れた 200 で箱も今までどおり上書きされている");
   next = () => json({ schema: 1, items: [] });
   await sw.officialNewsDataNetworkFirst(feed);
   next = () => json("Not Found", 404);

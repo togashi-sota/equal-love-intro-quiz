@@ -561,7 +561,7 @@
   background: #fff4f8;
   color: #3a2433;
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 400; /* 【v450 movie】太字にしない（使えない機能を目立たせすぎない） */
   line-height: 1.6;
 }
 .mm-sub-buttons {

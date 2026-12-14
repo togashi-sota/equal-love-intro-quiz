@@ -50,8 +50,14 @@ class FakeVideo extends EventTarget {
     }, this.presentDelay);
   }
   requestVideoFrameCallback(callback) {
+    this.nextHandle = (this.nextHandle ?? 0) + 1;
+    callback.handle = this.nextHandle;
     this.callbacks.push(callback);
-    return this.callbacks.length;
+    return this.nextHandle;
+  }
+  cancelVideoFrameCallback(handle) {
+    this.cancelled = (this.cancelled ?? 0) + 1;
+    this.callbacks = this.callbacks.filter((callback) => callback.handle !== handle);
   }
   async play() {
     setTimeout(() => (this.time += 0.3), 50);
@@ -128,6 +134,10 @@ async function runInspectTests() {
   out = await inspectPlayback(new Blob(["x"]), { doc, frameWaitMs: 60 });
   verdict = judgeMovieCheck({ playback: out, container: { videoTrack: true, packets: 60, duration: 2.005 } });
   assertEqual([verdict.ok, verdict.features.video, out.staleRetries], [false, false, STALE_RETRIES], "本当に動画が入っていない：読み直しても「動画の区切りが入っていない」（使えると間違えない）");
+  // 新しいコマが来ない（止まった動画）：時間で先へ進み、登録した呼び出しは cancelVideoFrameCallback で外す（残さない）
+  doc = fakeDoc({ presentDelay: 5000, rvfc: true });
+  out = await inspectPlayback(new Blob(["x"]), { doc, frameWaitMs: 30 });
+  assertEqual([doc.videos[0].callbacks.length, doc.videos[0].cancelled > 0], [0, true], "新しいコマが来ないとき：待つための呼び出しを外して、残さない");
   // 変更前の読み方（待たない）だと、遅れて出る絵を読み違えることの確かめ（この偽物で原因を再現できている）
   doc = fakeDoc({ presentDelay: 300, rvfc: false });
   out = await inspectPlayback(new Blob(["x"]), { doc, frameWaitMs: 0 });

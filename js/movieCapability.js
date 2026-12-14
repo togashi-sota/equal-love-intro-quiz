@@ -424,12 +424,23 @@ export function sameSample(a, b, gap = 24) {
 
 // 【v450 movie】新しいコマが画面に出るのを待つ（requestVideoFrameCallback があれば、それで。無い端末・来ないときは ms で先へ）。
 // 「seeked」の直後は、まだ前の位置の絵が出ていることがある（Chromium のヘッドレスで、30回中8回。前の <video> が残っていると 30回中21回）
+// 時間で先へ進んだときは、登録した呼び出しを cancelVideoFrameCallback で外す（止まった動画では呼ばれないまま残るため）
 function nextPresentedFrame(video, ms) {
   return new Promise((resolve) => {
-    const timer = setTimeout(resolve, ms);
+    let handle = null;
+    const timer = setTimeout(() => {
+      if (handle !== null && typeof video.cancelVideoFrameCallback === "function") {
+        try {
+          video.cancelVideoFrameCallback(handle);
+        } catch {
+          // 外せなくても困らない（動画はこのあと捨てる）
+        }
+      }
+      resolve();
+    }, ms);
     if (typeof video.requestVideoFrameCallback !== "function") return;
     try {
-      video.requestVideoFrameCallback(() => {
+      handle = video.requestVideoFrameCallback(() => {
         clearTimeout(timer);
         resolve();
       });

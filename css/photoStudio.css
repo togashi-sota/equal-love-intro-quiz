@@ -225,6 +225,7 @@
   border-radius: 12px;
   background: #fff4f8;
   color: #3a2433;
+  font-weight: 400; /* 【v450 movie】太字にしない（使えない機能を目立たせすぎない） */
 }
 .ps-empty {
   margin: 0;

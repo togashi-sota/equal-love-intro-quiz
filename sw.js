@@ -813,17 +813,20 @@ function isOfficialNewsDataRequest(url) {
 //     （公開の手順が途中で落ちて空や壊れたファイルが載った回。写しが無ければ、今までどおり届いたものを返す＝アプリが「読めない」と出す）
 //   ・最新情報とカレンダーの毎日のデータが 404（その回の公開にファイルが入らなかった）でも、箱の写しは消さずに返す
 //     （どちらも「消すためのスイッチ」は無い。古さはアプリが fetchedAt から出す）。
-//   ・自動取得の索引（auto-feed.json）の 404 は今までどおり箱からも消す（AUTO_FEED=off で外す決まりがあるため）。
+//   ・自動取得の索引（auto-feed.json）は中身を見ず、今までどおり（200 は上書き・404 は箱からも消す。AUTO_FEED=off で外す決まりがあるため）。
 //   中身は数えるだけで、どこにも送らない・変えない。YouTube のデータ（30日ルール）は上の youtubeDataNetworkFirst のまま変えない。
+//   端末の写しを消したいとき（権利などで NEWS・予定を端末からも外す日）は、OFFICIAL_NEWS_DATA_CACHE_NAME の箱の名前を変える（activate で古い箱が消える）。
 const DATA_KEEP_ON_404_PATTERN = /\/data\/(?:official-news\.json|official-schedule\.json)$/;
+const DATA_CHECK_CONTENT_PATTERN = /\/data\/(?:official-news\.json|official-schedule\.json|calendar\/official-schedule-seed\.json)$/;
+// 中身を見るのは最新情報・カレンダーだけ（auto-feed は見ない＝いつも「使える」）
 async function isUsableOfficialData(request, response) {
+  const path = new URL(request.url).pathname;
+  if (!DATA_CHECK_CONTENT_PATTERN.test(path)) return true;
   try {
     const data = JSON.parse(await response.clone().text());
     if (!data || typeof data !== "object" || Array.isArray(data)) return false;
-    const path = new URL(request.url).pathname;
     if (/\/official-news\.json$/.test(path)) return Array.isArray(data.items) && data.items.length > 0;
-    if (/official-schedule(?:-seed)?\.json$/.test(path)) return Array.isArray(data.events) && data.events.length > 0;
-    return true;
+    return Array.isArray(data.events) && data.events.length > 0;
   } catch (error) {
     return false;
   }
