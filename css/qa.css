@@ -1412,7 +1412,7 @@ button.qa-display-name {
   font-variant-numeric: tabular-nums;
 }
 
-/* 順位：順位・名前・値（右にそろえる）。同じ順位は「タイ」 */
+/* 順位：順位・名前・値（右にそろえる）。同じ順位は同じ数字だけ（v449 qa2：「タイ」の札はやめた） */
 .qa-display-ranking-head {
   margin: 0 0 2px;
   padding-right: 2px;
@@ -1448,15 +1448,6 @@ button.qa-display-name {
 }
 .qa-display-rank-row.is-top .qa-display-rank {
   color: #c2255c;
-}
-.qa-display-tie {
-  margin-top: 1px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: #fff0f6;
-  color: #a61e4d;
-  font-size: 0.64rem;
-  font-weight: 800;
 }
 .qa-display-rank-body {
   min-width: 0;
