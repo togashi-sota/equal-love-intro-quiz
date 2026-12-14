@@ -6,8 +6,10 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 535 件（確認済み 359・ファン調査による推定 176。うち海外 24）／
+// 【件数】スポット 540 件（確認済み 364・ファン調査による推定 176。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi：寳華園の名前に地名（蒲田）を足す（質問AI・検索で「蒲田」から見つかるように））。既存の spotId・appearanceId は変えていない。
+// 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi：テレビの単発ロケ（番組の放送記録・お店の公式発表で確かめた店）・2025〜2026 のフェス出演・公式 TikTok のお礼の投稿リンク）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-11）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v445 seichi：2018〜2019 のラジオの公開生放送の会場（＝LOVE 公式サイトのスケジュールに会場の名前がある 3 か所：ソラリアプラザのサテライトスタジオ・天神きらめき通りスタジオ・ユアエルム八千代台店の屋上））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-11）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v445 seichi：イベンターノートの 2017〜2019-03 と 2019 の公開放送から、公式・主催者の告知で確かめた 2 か所（キラリナ京王吉祥寺の屋上・サカエチカのクリスタル広場））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-11）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v445 seichi：予約した人しか入れない場所の訪問の行（visitCondition: reservation）と、建物の外から見るだけの公共施設）。既存の spotId・appearanceId は変えていない。
@@ -21077,6 +21079,231 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-11",
+    "confirmScope": "held-at"
+  },
+  {
+    "spotId": "shunkoen-kamata",
+    "name": "春香園 蒲田店",
+    "prefecture": "東京都",
+    "city": "大田区",
+    "address": "東京都大田区蒲田5-22-1",
+    "lat": 35.5623,
+    "lng": 139.719,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と「3人は〜を訪れた」の文。3人＝hitomi・鈴木拓・野口衣織。＝LOVE 公式スケジュールで野口衣織の出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "羽根つき餃子の中華料理店（昼・夜。行く前に確認）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（最強LINEグループ旅 2026/01/17 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%80%E5%BC%B7LINE%E3%82%B0%E3%83%AB%E3%83%BC%E3%83%97%E6%97%85/1842475",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-01-17 フジテレビ「最強LINEグループ旅」野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/11063",
+        "kind": "official"
+      },
+      {
+        "label": "ライブドアニュース（最強LINEグループ旅：野口衣織が hitomi・鈴木拓と蒲田の町中華へ、2026-01-17）",
+        "url": "https://news.livedoor.com/topics/detail/30388152/",
+        "kind": "press"
+      },
+      {
+        "label": "春香園 蒲田店 公式（アクセス）",
+        "url": "https://syunkouen.owst.jp/map",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "panda-sumibi-kushiyaki-kamata",
+    "name": "火鍋・中華居酒屋 パンダ炭火串焼 蒲田本店",
+    "prefecture": "東京都",
+    "city": "大田区",
+    "address": "東京都大田区西蒲田7-7-4 msビル2",
+    "lat": 35.5641,
+    "lng": 139.7145,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と「3人は〜を訪れた」の文。3人＝hitomi・鈴木拓・野口衣織。＝LOVE 公式スケジュールで野口衣織の出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "中華居酒屋（夜の営業が中心。行く前に確認）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（最強LINEグループ旅 2026/01/17 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%80%E5%BC%B7LINE%E3%82%B0%E3%83%AB%E3%83%BC%E3%83%97%E6%97%85/1842475",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-01-17 フジテレビ「最強LINEグループ旅」野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/11063",
+        "kind": "official"
+      },
+      {
+        "label": "ライブドアニュース（最強LINEグループ旅：野口衣織が hitomi・鈴木拓と蒲田の町中華へ、2026-01-17）",
+        "url": "https://news.livedoor.com/topics/detail/30388152/",
+        "kind": "press"
+      },
+      {
+        "label": "パンダ炭火串焼 蒲田本店 公式",
+        "url": "https://pandasumibikushiyaki.owst.jp/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "hokaen-kamata",
+    "name": "寳華園（蒲田）",
+    "prefecture": "東京都",
+    "city": "大田区",
+    "address": "東京都大田区蒲田5-10-1",
+    "lat": 35.5637,
+    "lng": 139.7173,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と「3人は〜を訪れた」の文。3人＝hitomi・鈴木拓・野口衣織。＝LOVE 公式スケジュールで野口衣織の出演を確認",
+    "visit": "ok",
+    "cautions": [
+      "町中華（日曜休みの情報あり。行く前に確認）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "TVでた蔵（最強LINEグループ旅 2026/01/17 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%80%E5%BC%B7LINE%E3%82%B0%E3%83%AB%E3%83%BC%E3%83%97%E6%97%85/1842475",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-01-17 フジテレビ「最強LINEグループ旅」野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/11063",
+        "kind": "official"
+      },
+      {
+        "label": "ライブドアニュース（最強LINEグループ旅：野口衣織が hitomi・鈴木拓と蒲田の町中華へ、2026-01-17）",
+        "url": "https://news.livedoor.com/topics/detail/30388152/",
+        "kind": "press"
+      },
+      {
+        "label": "さんたつ by 散歩の達人「蒲田の路地に立つ『寳華園』」",
+        "url": "https://san-tatsu.jp/articles/59345/",
+        "kind": "press"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "taiwan-sabou-e-one-omiya",
+    "name": "台湾茶房 e-one（大宮）",
+    "prefecture": "埼玉県",
+    "city": "さいたま市大宮区",
+    "address": "埼玉県さいたま市大宮区東町1-121-2",
+    "lat": 35.9064,
+    "lng": 139.6312,
+    "precision": "facility",
+    "category": "tv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "お店の公式 X が、「坂上&指原のつぶれない店」で平野ノラと齋藤樹愛羅が食べたメニューのセットを出すと告知（X は開けないため、検索結果に出た投稿の本文で確認）。番組の放送内容（大宮の回）と＝LOVE 公式の出演告知も合う",
+    "visit": "ok",
+    "cautions": [
+      "台湾料理の店（日・月曜休みの情報あり。行く前に確認）",
+      "営業日・時間・撮影のルールは施設・お店に確かめてください",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "台湾茶房e-one 公式 X（放送のあと：平野ノラさんと齋藤樹愛羅さんが召し上がったメニューのセット）",
+        "url": "https://x.com/brandnewellyjp/status/2016060072070455581",
+        "kind": "facility"
+      },
+      {
+        "label": "齋藤樹愛羅 本人の X（2026-01-25：「つぶれない店」に VTR 出演、＝LOVE から初めて1人での出演）",
+        "url": "https://x.com/saitou_kiara/status/2015365440051224827",
+        "kind": "member"
+      },
+      {
+        "label": "ザテレビジョン（坂上＆指原のつぶれない店 放送内容一覧：2026-01-25 新橋・大宮の回）",
+        "url": "https://thetv.jp/program/0000937505/plot/",
+        "kind": "tv"
+      },
+      {
+        "label": "楽天ぐるなび「台湾茶房e-one」（地図）",
+        "url": "https://r.gnavi.co.jp/bbmwuv0u0000/map/",
+        "kind": "map"
+      }
+    ],
+    "lastChecked": "2026-12-15",
+    "confirmScope": "filmed-at-facility"
+  },
+  {
+    "spotId": "pacifico-yokohama-exhibition-hall",
+    "name": "パシフィコ横浜 展示ホール",
+    "prefecture": "神奈川県",
+    "city": "横浜市西区",
+    "address": "神奈川県横浜市西区みなとみらい1-1-1",
+    "lat": 35.4597,
+    "lng": 139.6363,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトの出演告知に会場名（パシフィコ横浜 B・C・Dホール）。国立大ホールとは別の建物",
+    "visit": "ok",
+    "cautions": [
+      "公演日・イベント開催日は周辺が大変混雑します。",
+      "施設の決まり・係員の案内に従い、関係者以外立入禁止の場所には入らないでください。",
+      "公演がない日は、外観の見学にとどめてください（館内は催しの来場者のみ）。"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「SANRIO FES 2025」スペシャルライブステージ出演（会場：パシフィコ横浜 B・C・Dホール）",
+        "url": "https://equal-love.jp/news/detail/9928",
+        "kind": "official"
+      },
+      {
+        "label": "Wikipedia「横浜国際平和会議場（パシフィコ横浜）」（施設情報）",
+        "url": "https://ja.wikipedia.org/wiki/%E6%A8%AA%E6%B5%9C%E5%9B%BD%E9%9A%9B%E5%B9%B3%E5%92%8C%E4%BC%9A%E8%AD%B0%E5%A0%B4",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-15",
     "confirmScope": "held-at"
   }
 ];

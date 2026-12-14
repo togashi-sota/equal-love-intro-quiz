@@ -3,7 +3,9 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 712 件（youtube 130・event 121・tv 116・live 104・mv 100・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 6・ad 3・drama 3）
+// 【件数】登場 721 件（youtube 130・event 122・tv 121・live 107・mv 100・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 6・ad 3・drama 3）
+// 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi：足した番組の登場の題名から日付を外す（作品の行で切れないように））。既存の spotId・appearanceId は変えていない。
+// 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi：テレビの単発ロケ（番組の放送記録・お店の公式発表で確かめた店）・2025〜2026 のフェス出演・公式 TikTok のお礼の投稿リンク）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-14）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v447 seichi：公式の活動（CD 店への来店・サイン）を「本人SNS・訪問地」の種類から外す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-11）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v445 seichi：2018〜2019 のラジオの公開生放送の会場（＝LOVE 公式サイトのスケジュールに会場の名前がある 3 か所：ソラリアプラザのサテライトスタジオ・天神きらめき通りスタジオ・ユアエルム八千代台店の屋上））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-11）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v445 seichi：イベンターノートの 2017〜2019-03 と 2019 の公開放送から、公式・主催者の告知で確かめた 2 か所（キラリナ京王吉祥寺の屋上・サカエチカのクリスタル広場））。既存の spotId・appearanceId は変えていない。
@@ -359,6 +361,11 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式TikTok（2025-10-11）：ゼビオアリーナ仙台公演1日目の終了報告",
         "url": "https://www.tiktok.com/@equal_love_12/video/7559906182484348168",
         "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-10-12）：8周年ツアー 仙台公演のお礼",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7560262466324778258",
+        "kind": "official"
       }
     ],
     "evidenceKind": "official-statement",
@@ -654,9 +661,21 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "Skream!（LuckyFes'25 タイムテーブル・会場）",
         "url": "https://skream.jp/news/2025/06/luckyfes25_timetable.php"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-08-09）：LuckyFes'25 RAINBOW STAGE 出演のお礼",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7536490601345207559",
+        "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7536490601345207559",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2025-08-09",
+      "platform": "tiktok",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "yuki-across--zenbu-naisho-tour",
@@ -4227,10 +4246,22 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "Full-Count（セレモニアルピッチの記事、2025-06-18）",
         "url": "https://full-count.jp/2025/06/18/post1776532"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2025-06-18）：推せ推せ！YOKOHAMA☆IDOL SERIES 2025 出演と瀧脇笙古のセレモニアルピッチのお礼",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7517291321229413639",
+        "kind": "official"
       }
     ],
     "sceneTitle": "球場のセレモニーとライブ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7517291321229413639",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2025-06-18",
+      "platform": "tiktok",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "yokohama-stadium--hamasuta-micchaku-2025",
@@ -21628,6 +21659,323 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "shunkoen-kamata--saikyo-line-tabi-2026-01-17",
+    "spotId": "shunkoen-kamata",
+    "kind": "tv",
+    "title": "フジテレビ「最強LINEグループ旅」蒲田の町中華",
+    "date": "2026-01-17",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "3人で羽根つき餃子の店を訪れ、焼き餃子などを食べる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と「3人は〜を訪れた」の文。3人＝hitomi・鈴木拓・野口衣織。＝LOVE 公式スケジュールで野口衣織の出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（最強LINEグループ旅 2026/01/17 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%80%E5%BC%B7LINE%E3%82%B0%E3%83%AB%E3%83%BC%E3%83%97%E6%97%85/1842475",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-01-17 フジテレビ「最強LINEグループ旅」野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/11063",
+        "kind": "official"
+      },
+      {
+        "label": "ライブドアニュース（最強LINEグループ旅：野口衣織が hitomi・鈴木拓と蒲田の町中華へ、2026-01-17）",
+        "url": "https://news.livedoor.com/topics/detail/30388152/",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "3人で餃子を食べる",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "panda-sumibi-kushiyaki-kamata--saikyo-line-tabi-2026-01-17",
+    "spotId": "panda-sumibi-kushiyaki-kamata",
+    "kind": "tv",
+    "title": "フジテレビ「最強LINEグループ旅」蒲田の町中華",
+    "date": "2026-01-17",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "3人で訪れ、麻辣香鍋を食べる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と「3人は〜を訪れた」の文。3人＝hitomi・鈴木拓・野口衣織。＝LOVE 公式スケジュールで野口衣織の出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（最強LINEグループ旅 2026/01/17 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%80%E5%BC%B7LINE%E3%82%B0%E3%83%AB%E3%83%BC%E3%83%97%E6%97%85/1842475",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-01-17 フジテレビ「最強LINEグループ旅」野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/11063",
+        "kind": "official"
+      },
+      {
+        "label": "ライブドアニュース（最強LINEグループ旅：野口衣織が hitomi・鈴木拓と蒲田の町中華へ、2026-01-17）",
+        "url": "https://news.livedoor.com/topics/detail/30388152/",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "3人で麻辣香鍋を食べる",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "hokaen-kamata--saikyo-line-tabi-2026-01-17",
+    "spotId": "hokaen-kamata",
+    "kind": "tv",
+    "title": "フジテレビ「最強LINEグループ旅」蒲田の町中華",
+    "date": "2026-01-17",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "創業60年の町中華で、3人でチャーシュー麺を食べる",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と「3人は〜を訪れた」の文。3人＝hitomi・鈴木拓・野口衣織。＝LOVE 公式スケジュールで野口衣織の出演を確認",
+    "sources": [
+      {
+        "label": "TVでた蔵（最強LINEグループ旅 2026/01/17 の放送内容）",
+        "url": "https://datazoo.jp/tv/%E6%9C%80%E5%BC%B7LINE%E3%82%B0%E3%83%AB%E3%83%BC%E3%83%97%E6%97%85/1842475",
+        "kind": "tv"
+      },
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-01-17 フジテレビ「最強LINEグループ旅」野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/11063",
+        "kind": "official"
+      },
+      {
+        "label": "ライブドアニュース（最強LINEグループ旅：野口衣織が hitomi・鈴木拓と蒲田の町中華へ、2026-01-17）",
+        "url": "https://news.livedoor.com/topics/detail/30388152/",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "3人でチャーシュー麺",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "taiwan-sabou-e-one-omiya--tsuburenai-2026-01-25",
+    "spotId": "taiwan-sabou-e-one-omiya",
+    "kind": "tv",
+    "title": "TBS系「坂上&指原のつぶれない店」大宮の台湾料理",
+    "date": "2026-01-25",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "平野ノラとロケ。台湾の屋台料理（塩酥雞）や鶏肉飯を食べる（＝LOVE から初めて1人での出演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "お店の公式 X（検索結果に出た投稿の本文）と、本人の X・番組の放送内容",
+    "sources": [
+      {
+        "label": "台湾茶房e-one 公式 X（放送のあと）",
+        "url": "https://x.com/brandnewellyjp/status/2016060072070455581",
+        "kind": "facility"
+      },
+      {
+        "label": "齋藤樹愛羅 本人の X（2026-01-25）",
+        "url": "https://x.com/saitou_kiara/status/2015365440051224827",
+        "kind": "member"
+      },
+      {
+        "label": "ザテレビジョン（放送内容一覧）",
+        "url": "https://thetv.jp/program/0000937505/plot/",
+        "kind": "tv"
+      }
+    ],
+    "sceneTitle": "台湾料理を食べる",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tokyo-disneysea--donani-2026-05-30",
+    "spotId": "tokyo-disneysea",
+    "kind": "tv",
+    "title": "関西テレビ・フジテレビ系「土曜はナニする！？」25周年！東京ディズニーシーを大満喫SP",
+    "date": "2026-05-30",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "開園25周年の東京ディズニーシーを回るロケに、ほかの出演者と参加（VTR 出演）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式 X の出演告知（大谷映美里は VTR 出演）と、番組の説明文（25周年！東京ディズニーシーを大満喫SP）。パークの中のどこが映ったかは放送の映像による",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 X（2026-05-30：大谷映美里 VTR 出演・野口衣織 スタジオ生出演）",
+        "url": "https://x.com/Equal_LOVE_12/status/2060467466317517157",
+        "kind": "official"
+      },
+      {
+        "label": "イコラブ＠プレス（番組の説明文と大谷映美里の X「東京ディズニーリゾート（R）ロケに行かせていただきました」の引用）",
+        "url": "https://equallove-2017.blog.jp/archives/40450356.html",
+        "kind": "matome"
+      }
+    ],
+    "sceneTitle": "25周年のパークを回る",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "k-arena-yokohama--central-fest-2026",
+    "spotId": "k-arena-yokohama",
+    "kind": "live",
+    "title": "CENTRAL MUSIC & ENTERTAINMENT FESTIVAL 2026（初日・CENTRAL STAGE に出演）",
+    "date": "2026-04-03",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/11044",
+    "timeSeconds": null,
+    "scene": "横浜の都市型フェスの初日、Kアリーナ横浜の CENTRAL STAGE に出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトの出演告知（会場：Kアリーナ横浜・出演日 4月3日）と、当日の公式 X・公式 TikTok",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（CENTRAL MUSIC & ENTERTAINMENT FESTIVAL 2026 出演決定）",
+        "url": "https://equal-love.jp/news/detail/11044",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 X（2026-04-03：本日出演・CENTRAL STAGE Kアリーナ横浜）",
+        "url": "https://x.com/Equal_LOVE_12/status/2039859172896911706",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式TikTok（2026-04-03）：CENTRAL MUSIC & ENTERTAINMENT FESTIVAL 2026 のお礼",
+        "url": "https://www.tiktok.com/@equal_love_12/video/7624490511834828040",
+        "kind": "official"
+      },
+      {
+        "label": "BARKS（CENTRAL 2026 初日のレポート）",
+        "url": "https://barks.jp/news/1060065/",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "フェスの CENTRAL STAGE",
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://www.tiktok.com/@equal_love_12/video/7624490511834828040",
+      "author": "＝LOVE 公式TikTok",
+      "postedAt": "2026-04-03",
+      "platform": "tiktok",
+      "accessible": true
+    }
+  },
+  {
+    "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2025",
+    "spotId": "tokyo-idol-festival-odaiba-aomi-area",
+    "kind": "live",
+    "title": "TOKYO IDOL FESTIVAL 2025 supported by にしたんクリニック（3日目）",
+    "date": "2025-08-03",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.oricon.co.jp/news/2399392/full/",
+    "timeSeconds": null,
+    "scene": "HOT STAGE で初めての大トリ（9年連続の TIF 出演）。同じ日の朝、諸橋沙夏が SMILE GARDEN でソロ出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "オリコンニュース・THE FIRST TIMES のライブレポート",
+    "sources": [
+      {
+        "label": "オリコンニュース（＝LOVE、9年連続『TIF』出演 初の大トリ）",
+        "url": "https://www.oricon.co.jp/news/2399392/full/",
+        "kind": "press"
+      },
+      {
+        "label": "THE FIRST TIMES（TIF2025 ＝LOVE ライブレポート）",
+        "url": "https://www.thefirsttimes.jp/report/0000663830/",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "HOT STAGE の大トリ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2026",
+    "spotId": "tokyo-idol-festival-odaiba-aomi-area",
+    "kind": "live",
+    "title": "TOKYO IDOL FESTIVAL 2026 supported by にしたんクリニック（2日目）",
+    "date": "2026-08-01",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://mdpr.jp/music/detail/4823042",
+    "timeSeconds": null,
+    "scene": "10回目の TIF。2日目の HOT STAGE のトリ",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "モデルプレス・音楽ナタリーのライブレポート",
+    "sources": [
+      {
+        "label": "モデルプレス（＝LOVE、10回目の「TIF」2日目トリ）",
+        "url": "https://mdpr.jp/music/detail/4823042",
+        "kind": "press"
+      },
+      {
+        "label": "音楽ナタリー（＝LOVE、≠ME、≒JOY 今年も「TIF」でそろい踏み）",
+        "url": "https://natalie.mu/music/news/683377",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "HOT STAGE のトリ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "pacifico-yokohama-exhibition-hall--sanrio-fes-2025",
+    "spotId": "pacifico-yokohama-exhibition-hall",
+    "kind": "event",
+    "title": "SANRIO FES 2025（スペシャルライブステージ）",
+    "date": "2025-06-28",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/9928",
+    "timeSeconds": null,
+    "scene": "サンリオのフェスの1日目、スペシャルライブステージに出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトの出演告知（会場：パシフィコ横浜 B・C・Dホール、出演は6月28日）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS「SANRIO FES 2025」スペシャルライブステージ出演",
+        "url": "https://equal-love.jp/news/detail/9928",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 X（出演日・会場の告知）",
+        "url": "https://x.com/Equal_LOVE_12/status/1920659993289773439",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "フェスのスペシャルライブ",
     "evidenceKind": "official-statement"
   }
 ];

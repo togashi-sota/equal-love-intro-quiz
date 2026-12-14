@@ -239,7 +239,7 @@ export const SEICHI_SEARCH_SPOTS = [
   ["saigo-bashi-shibuya","西郷橋（旧山手通り）","東京都","渋谷区","MV撮影地",["last-note-shika-shiranai"],[]],
   ["nakagawa-station-plaza","中川駅前（みんなの広場・歩道橋）","神奈川県","横浜市都筑区","MV撮影地",["last-note-shika-shiranai"],[]],
   ["ariake-kita-ryokudo-park","有明北緑道公園","東京都","江東区","MV撮影地",["last-note-shika-shiranai"],[]],
-  ["tokyo-disneysea","東京ディズニーシー","千葉県","浦安市","観光地",[],[]],
+  ["tokyo-disneysea","東京ディズニーシー","千葉県","浦安市","観光地",[],["otani-emiri"]],
   ["nihon-univ-cst-funabashi-campus","日本大学理工学部 船橋キャンパス","千葉県","船橋市","MV撮影地",["chotokkyu-tousouchu","koibito-ijou-suki-miman"],[]],
   ["koei-veritas-school","光英VERITAS中学校・高等学校","千葉県","松戸市","MV撮影地",["kimi-no-dai-3-button"],[]],
   ["kait-hiroba","神奈川工科大学 KAIT広場","神奈川県","厚木市","MV撮影地",["kono-sora-ga-trigger"],[]],
@@ -538,4 +538,9 @@ export const SEICHI_SEARCH_SPOTS = [
   ["solaria-plaza-love-fm-studio","ソラリアプラザ（1F LOVE FM サテライトスタジオ）","福岡県","福岡市中央区","イベント会場",[],["otoshima-risa","sasaki-maika","takamatsu-hitomi","yamamoto-anna"]],
   ["tenjin-kirameki-dori-studio","天神きらめき通りスタジオ（岩田屋本店 新館1F のサテライトスタジオ）","福岡県","福岡市中央区","イベント会場",[],["noguchi-iori","otani-emiri","otoshima-risa","sasaki-maika","takamatsu-hitomi","takiwaki-shoko","yamamoto-anna"]],
   ["yourelm-yachiyodai","ユアエルム八千代台店（4F 屋上）","千葉県","八千代市","イベント会場",[],[]],
+  ["shunkoen-kamata","春香園 蒲田店","東京都","大田区","番組ロケ地",[],["noguchi-iori"]],
+  ["panda-sumibi-kushiyaki-kamata","火鍋・中華居酒屋 パンダ炭火串焼 蒲田本店","東京都","大田区","番組ロケ地",[],["noguchi-iori"]],
+  ["hokaen-kamata","寳華園（蒲田）","東京都","大田区","番組ロケ地",[],["noguchi-iori"]],
+  ["taiwan-sabou-e-one-omiya","台湾茶房 e-one（大宮）","埼玉県","さいたま市大宮区","番組ロケ地",[],["saito-kiara"]],
+  ["pacifico-yokohama-exhibition-hall","パシフィコ横浜 展示ホール","神奈川県","横浜市西区","イベント会場",[],[]],
 ];

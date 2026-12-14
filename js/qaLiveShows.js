@@ -274,6 +274,10 @@ function matchLiveShowsFree(rawText, { year = null, memberNames = [] } = {}) {
         break;
       }
     }
+    // 【v450 seichi】英字だけの名前（「SANRIO」）が、選んだどのフェスの名前・会場にも無いときは、年だけで別のフェス
+    //   （「SANRIO FES 2025」→ LuckyFes'25）に決めない。記録に無いフェスを聞かれたときは、当たらなかったことにする
+    const unexplained = chunks.filter((chunk) => /^[a-z]{4,}$/.test(chunk) && !terms.includes(chunk) && !list.some((show) => show.search.includes(chunk)));
+    if (unexplained.length) list = [];
   }
   // 地名で、ツアーの中の公演を選ぶ（地名に当たるライブが無ければ、地名の条件を捨てずに「無い」）
   // 会場の別名（「名古屋ドーム」）で使った地名は、もう一度は使わない
