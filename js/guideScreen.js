@@ -218,6 +218,10 @@ function buildFirstSteps() {
     list.appendChild(item);
   });
   section.appendChild(list);
+  // 【2026-12-15 v451 guide】ホームの「はじめての方へ」（閉じた案内）をもう一度出す
+  const reopen = el("div", "gd-actions gd-first-reopen");
+  reopen.appendChild(buildOpenControl({ label: "はじめての案内をホームに出す", open: { firstRunGuide: true } }));
+  section.appendChild(reopen);
   // アプリ紹介動画（HTML にある1枚のカード）は、はじめての人の流れの最後に置く（いちばん上に置くと目次が遠くなるため）
   if (elements.videoCard) {
     const videoBox = el("div", "gd-video-box");

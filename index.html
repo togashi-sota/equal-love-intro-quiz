@@ -87,6 +87,8 @@
   <link rel="stylesheet" href="css/homeInfo.css">
   <!-- 【2026-11-03新設・R10-3】ホームの「メンバーを知る」・＝LOVE の3つのまとまり・個人ページの「このメンバーをもっと見る」 -->
   <link rel="stylesheet" href="css/homeMembers.css">
+  <!-- 【2026-12-15 v451 guide】ホームの「はじめての方へ」・ホームの長さの見直し（狭い画面の＝LOVE のカード・目次の続きの印） -->
+  <link rel="stylesheet" href="css/firstRunGuide.css">
   <!-- 【2026-10-30新設・リニューアル第3〜5段階】新しいライブコール（はじめに→曲一覧→曲のページ→コール表／ライブコール／カラオケ） -->
   <link rel="stylesheet" href="css/liveCall.css">
   <link rel="stylesheet" href="css/karaokeStage.css">
@@ -548,6 +550,10 @@
             <button class="home-intro-link" type="button" data-home-action="history"><svg class="hi" aria-hidden="true"><use href="#hi-history"/></svg><span>プレイ履歴</span></button>
             <button class="home-intro-link" type="button" data-home-action="guides"><svg class="hi" aria-hidden="true"><use href="#hi-help"/></svg><span>遊び方・機能ガイド</span></button>
           </nav>
+          <!-- 【2026-12-15 v451 guide】はじめての方へ（js/firstRunGuide.js が中身を作る）。初めて開いた端末だけ・［あとで］［スキップ］で閉じる。
+               初回登録は必須にしない（本人の判断）。既存の人には出ない。ガイドの「はじめての人へ」からもう一度出せる。
+               イントロクイズが主役なので、ホームの上ではなくイントロクイズの箱（と記録・使い方の2つ）のすぐ下に置く（取りまとめ役の指示） -->
+          <section id="home-first-guide" class="home-first-guide" aria-labelledby="home-first-guide-title" hidden></section>
           <!-- 【2026-10-30 夜間・本人の依頼】全部のゲーム（ゲーム画面の10種類）をホームにも並べる。
                3つのまとまり（ひとりで挑戦・友達と対戦・つくる・覚える）は、ゲーム画面の GAME_HUB_GROUPS と同じ分け方。
                押したときの処理はゲーム画面のカードと同じ（HOME_ACTIONS の type: "mode" → main.js の openSpecialModeById）。

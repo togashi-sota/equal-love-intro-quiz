@@ -432,6 +432,8 @@
     import { runReviewV451Tests } from "./tests/reviewV451.test.js";
     import { runGuideContentTests } from "./tests/guideContent.test.js";
     import { runGuidesTests } from "./tests/guides.test.js";
+    // 【2026-12-15 v451 guide】初心者向けの案内（ホームの「はじめての方へ」・質問AIの道案内）とホームの見直し
+    import { runGuideV451Tests } from "./tests/guideV451.test.js";
     import { runFloatingBackTests } from "./tests/floatingBack.test.js";
     import { runSongPickTests } from "./tests/songPick.test.js"; // 【2026-11-01 r8-music】曲を選んで再生
     import { runSonglistTests } from "./tests/songlist.test.js";
@@ -654,6 +656,7 @@
     await runReviewV451Tests();
     runGuideContentTests();
     runSonglistTests();
+    await runGuideV451Tests(); // 【2026-12-15 v451 guide】
     await runSonglistPlaybackErrorNoteTests();
     await runPageZoomPreventionTests();
     runViewportMeasurementTests();

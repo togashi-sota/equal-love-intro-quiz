@@ -1,0 +1,229 @@
+/* ===== 2026-12-15 v451 guide =====
+   1. ホームの「はじめての方へ」（js/firstRunGuide.js）。初めて開いた端末だけに出る、閉じられる小さなカード。
+      文字は 12px 以上・押せる所は 40px 以上（ホームの決まり）。大きな絵や説明は付けない。
+   2. ホームの長さ・見た目の見直し（本人の指示 §8。機能・文字の大きさは変えない）。
+   homeRenewal.css・homeInfo.css・homeMembers.css の後に読む。 */
+
+/* ---------- 1. はじめての方へ ---------- */
+.home-first-guide {
+  margin: 10px 0 0;
+  padding: 10px 12px 10px;
+  border: 1px solid #f3cfe0;
+  border-radius: 16px;
+  background: linear-gradient(150deg, #fff 0%, #fff6fa 100%);
+  color: var(--color-text);
+}
+.home-first-guide[hidden] {
+  display: none;
+}
+.home-first-guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.home-first-guide-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--color-primary-dark);
+  word-break: keep-all;
+}
+.home-first-guide-title::before {
+  content: "🔰 ";
+}
+.home-first-guide-dismiss {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+.home-first-guide-later,
+.home-first-guide-skip,
+.home-first-guide-open {
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.home-first-guide-later,
+.home-first-guide-skip {
+  border: 1px solid #f3cfe0;
+  background: #fff;
+  color: var(--color-text);
+}
+.home-first-guide-lead {
+  margin: 4px 0 6px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.home-first-guide-rows {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.home-first-guide-row {
+  display: grid;
+  grid-template-columns: 7.2em minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.home-first-guide-row dt {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #e2f4ea;
+  color: #1f6e48;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+}
+.home-first-guide-row--audio dt {
+  background: #fde8f1;
+  color: #a8285f;
+}
+.home-first-guide-row--lyrics dt {
+  background: #e1eefb;
+  color: #1c5fa8;
+}
+.home-first-guide-row dd {
+  margin: 0;
+}
+.home-first-guide-lead,
+.home-first-guide-row dd,
+.home-first-guide-note {
+  word-break: keep-all;
+  overflow-wrap: anywhere; /* 切れ目（<wbr>）だけでは入らない幅では、はみ出さずに折り返す */
+}
+.home-first-guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.home-first-guide-open {
+  flex: 1 1 auto;
+  border: 1px solid var(--color-primary-dark);
+  background: #fff;
+  color: var(--color-primary-dark);
+}
+.home-first-guide-note {
+  margin: 6px 0 0;
+  color: var(--home-sub, #6b5563);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+.home-first-guide-later:focus-visible,
+.home-first-guide-skip:focus-visible,
+.home-first-guide-open:focus-visible {
+  outline: 3px solid #4a9be0;
+  outline-offset: 2px;
+}
+/* 狭い幅（SE 320px）：見出しと［あとで］［スキップ］を1行に収める（文字は 12px 以上のまま、余白だけ詰める）。
+   それでも入らない幅（文字を大きくした端末）では、閉じるボタンが下の行へ回る */
+.home-first-guide-head {
+  flex-wrap: wrap;
+}
+@media (max-width: 359px) {
+  .home-first-guide {
+    padding-inline: 10px;
+  }
+  .home-first-guide-title {
+    font-size: 0.9375rem;
+  }
+  .home-first-guide-later,
+  .home-first-guide-skip {
+    padding: 0 8px;
+  }
+  .home-first-guide-row {
+    grid-template-columns: 6.6em minmax(0, 1fr);
+  }
+  .home-first-guide-row dt {
+    padding-inline: 3px;
+  }
+}
+
+/* 広いゲームのカード（iPad 横・PC）：左の列で イントロ → 記録と使い方 → はじめての方へ → ゲームの遊び方・記録、右に全部のゲーム
+   （css/homeRenewal.css・guides.css の格子に1段足す） */
+@container (min-width: 50rem) {
+  .home-game-layout:has(.home-first-guide:not([hidden])) {
+    grid-template-rows: auto auto auto 1fr;
+  }
+  .home-game-layout:has(.home-first-guide:not([hidden])) .home-games {
+    grid-row: 1 / span 4;
+  }
+  .home-game-layout:has(.home-first-guide:not([hidden])) .home-games-more {
+    grid-row: 4;
+  }
+  .home-game-layout .home-first-guide {
+    grid-column: 1;
+    grid-row: 3;
+  }
+}
+
+/* ---------- 2. ホームの長さ・見た目 ---------- */
+
+/* 2-1 ＝LOVEをもっと知る：1列になる狭い幅（SE など）では、アイコンを文字の左に並べる。
+   前はアイコンの下に文字が来て、1枚 約100px × 10枚。文字の大きさ・押せる広さ（44px 以上）は変えない。
+   格子（アイコン｜題名｜数の札、その下に説明）。長い札（「初週50万枚超え」）の横で題名が入らないときだけ、題名を「・」で折り返す（札に重ねない）。
+   .home-know-text を display: contents にして、題名（b）と説明（.home-know-hook）を格子に直接置く */
+@container (max-width: 17.5rem) {
+  .home-know-grid > .home-know:not(.home-know--members) {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    column-gap: 10px;
+    row-gap: 1px;
+    align-items: center;
+    padding-right: 10px;
+  }
+  .home-know-grid > .home-know:not(.home-know--members) .home-know-icon {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+  }
+  .home-know-grid > .home-know:not(.home-know--members) .home-know-text {
+    display: contents;
+  }
+  .home-know-grid > .home-know:not(.home-know--members) .home-know-text b {
+    grid-row: 1;
+    grid-column: 2;
+    min-width: 0;
+    white-space: normal; /* 長い札の横で入らないときだけ、言葉の切れ目（・）で折り返す（word-break: keep-all はそのまま） */
+  }
+  .home-know-grid > .home-know:not(.home-know--members) .home-know-badge {
+    position: static;
+    grid-row: 1;
+    grid-column: 3;
+    justify-self: end;
+  }
+  .home-know-grid > .home-know:not(.home-know--members) .home-know-hook {
+    grid-row: 2;
+    grid-column: 2 / span 2;
+  }
+}
+
+/* 2-2 目次：横に続きがあるとき、右の端に背景色のぼかしを重ねて「まだある」と分かるようにする。
+   js/homeScreen.js の syncCategoryNavEdges が、右に続きがあるときだけ data-more="right" を付ける。
+   （mask にすると、上に貼り付いた目次の下の中身が透けるので使わない） */
+.home-cat-nav[data-more="right"]::after {
+  content: "";
+  position: sticky;
+  right: -14px;
+  flex: none;
+  width: 32px;
+  margin-left: -32px;
+  background: linear-gradient(90deg, rgba(255, 247, 251, 0), rgba(255, 247, 251, 0.95) 70%);
+  pointer-events: none;
+}
+
+/* 2-3 狭い幅で「記念ポップアップ」の名前が言葉の途中で折り返さないように（「記念ポッ／プアップ」）。
+   名前は縮めず、右の小さな説明のほうを「…」で省く。
+   （「思い出アルバム・推しフォトスタジオ」の折り返しは、文字を区切ると機能の索引のテストが画面の文字を見つけられなくなるので、今回は変えない） */
+.home-screen .home-know-more-link > span:not(.home-chevron) {
+  flex: none;
+  white-space: nowrap;
+}
