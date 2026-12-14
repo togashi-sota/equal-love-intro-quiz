@@ -75,6 +75,7 @@ import {
   buildReviewQuizQuestions,
   buildQuestionsFromSongIds,
   planCustomAudioQuiz,
+  filterSongsByAvailableAudio,
 } from "./quiz.js";
 import {
   playSongIntro,
@@ -180,6 +181,7 @@ import {
   getLastTimeAttackSelection,
   getCurrentTimeAttackStats,
   restoreTimeAttackRunProgress,
+  getCurrentTimeAttackQuestionProgress,
 } from "./timeAttackScreen.js";
 import {
   buildOnlineBattleResumeSnapshot,
@@ -3179,11 +3181,11 @@ async function beginWeakSongsLyricsPractice(songIds, answerPoolSizeValue) {
 //   ・どうしても4択を作れない・出題できる曲が無いときは始めず、案内を出して空の配列を返す。
 async function buildCustomAudioQuizQuestionsOrNotify(songIds, distractorMode) {
   const selectedSongs = SONGS.filter((song) => songIds.includes(song.id));
-  const [playableSelectedSongs, categoryPlayablePool, allPlayableSongs] = await Promise.all([
-    filterSongsWithImportedAudio(selectedSongs),
-    filterSongsWithImportedAudio(filterSongsByCategory(SONGS, distractorMode)),
-    filterSongsWithImportedAudio(filterSongsByCategory(SONGS, "all")),
-  ]);
+  // 音源の入った曲の一覧（IndexedDB）は1回だけ読み、3つの絞り込みに使い回す。
+  const importedSongIds = new Set(await getImportedSongIds());
+  const playableSelectedSongs = filterSongsByAvailableAudio(selectedSongs, importedSongIds);
+  const categoryPlayablePool = filterSongsByAvailableAudio(filterSongsByCategory(SONGS, distractorMode), importedSongIds);
+  const allPlayableSongs = filterSongsByAvailableAudio(filterSongsByCategory(SONGS, "all"), importedSongIds);
   const plan = planCustomAudioQuiz({ playableSelectedSongs, categoryPlayablePool, allPlayableSongs });
   if (!plan.ok) {
     showCustomQuizStartProblem(plan.message);
@@ -3214,8 +3216,9 @@ async function beginCustomQuiz(songIds, distractorMode) {
   stopAudio();
   const questions = await buildCustomAudioQuizQuestionsOrNotify(songIds, distractorMode);
   if (questions.length === 0) {
-    // 【2026-12-05 v438】選んだ曲がどれも出題できない（音源の準備がない曲だけ）ときは始めない（念のための守り）
-    console.warn("[オリジナル問題作成モード] 出題できる曲がありません（音源の準備がない曲だけ）", songIds);
+    // 【2026-12-05 v438→2026-12-15 v450】出題を作れないときは始めない。理由（選んだ曲の音源がない／
+    // 音源の入った曲が4曲未満）は buildCustomAudioQuizQuestionsOrNotify() が画面に出し済み。
+    console.warn("[オリジナル問題作成モード] 出題を作れないため始めません（理由は画面に表示済み）", songIds);
     return;
   }
   startSpecialQuiz(questions, String(questions.length), "customQuiz");
@@ -3232,8 +3235,9 @@ async function beginCustomOutroQuiz(songIds, distractorMode) {
   stopAudio();
   const questions = await buildCustomAudioQuizQuestionsOrNotify(songIds, distractorMode);
   if (questions.length === 0) {
-    // 【2026-12-05 v438】選んだ曲がどれも出題できない（音源の準備がない曲だけ）ときは始めない（念のための守り）
-    console.warn("[オリジナル問題作成モード] 出題できる曲がありません（音源の準備がない曲だけ）", songIds);
+    // 【2026-12-05 v438→2026-12-15 v450】出題を作れないときは始めない。理由（選んだ曲の音源がない／
+    // 音源の入った曲が4曲未満）は buildCustomAudioQuizQuestionsOrNotify() が画面に出し済み。
+    console.warn("[オリジナル問題作成モード] 出題を作れないため始めません（理由は画面に表示済み）", songIds);
     return;
   }
   // 【重要】specialModeIdは専用の"outroQuiz"（カテゴリー絞り込みの設定画面から始まった回、
@@ -3257,8 +3261,9 @@ async function beginCustomRandomPlaybackQuiz(songIds, distractorMode) {
   stopAudio();
   const questions = await buildCustomAudioQuizQuestionsOrNotify(songIds, distractorMode);
   if (questions.length === 0) {
-    // 【2026-12-05 v438】選んだ曲がどれも出題できない（音源の準備がない曲だけ）ときは始めない（念のための守り）
-    console.warn("[オリジナル問題作成モード] 出題できる曲がありません（音源の準備がない曲だけ）", songIds);
+    // 【2026-12-05 v438→2026-12-15 v450】出題を作れないときは始めない。理由（選んだ曲の音源がない／
+    // 音源の入った曲が4曲未満）は buildCustomAudioQuizQuestionsOrNotify() が画面に出し済み。
+    console.warn("[オリジナル問題作成モード] 出題を作れないため始めません（理由は画面に表示済み）", songIds);
     return;
   }
   generateNewRandomPlaybackSeed();
@@ -3937,6 +3942,8 @@ function handleTimedChoiceClick(selectedChoice, { onAdvance, onRunEnd }) {
       button.disabled = true;
     });
     recordTimeAttackAnswer({ elapsedMs: getElapsedMsSincePlaybackStart(), isCorrect: true, question });
+    // 【2026-12-15 v450 レビュー M2】確定した1問を、次へ進む演出を待たずに続きの記録へ残す（オンライン対戦だけ）。
+    saveOnlineBattleResumeProgress();
     scheduleTimeAttackAdvance(onAdvance, TIME_ATTACK_CORRECT_ADVANCE_DELAY_MS);
     return;
   }
@@ -3947,6 +3954,8 @@ function handleTimedChoiceClick(selectedChoice, { onAdvance, onRunEnd }) {
     // ノーマルルール：この選択肢だけ赤くして無効化する。正解はまだ明かさず、
     // 遅延なしですぐ残りの選択肢から選び直せるようにする（テンポを落とさない）。
     registerTimeAttackMiss();
+    // 【2026-12-15 v450 レビュー M2】オンライン対戦は、このミスを続きの記録にすぐ残す（閉じて消せないように）。
+    saveOnlineBattleResumeProgress();
     const wrongButtonIndex = question.choices.findIndex((choice) => choice.id === selectedChoice.id);
     if (wrongButtonIndex !== -1) {
       choiceButtonElements[wrongButtonIndex].classList.add("is-wrong");
@@ -3972,9 +3981,13 @@ function handleTimedChoiceClick(selectedChoice, { onAdvance, onRunEnd }) {
 
   if (rule === TIME_ATTACK_RULE.LOVE_CHAIN) {
     markTimeAttackRunFailed();
+    // 【2026-12-15 v450 レビュー M2】不正解（脱落）を、正解を見せる演出の前に続きの記録へ残す
+    // （閉じて戻って同じ問題を答え直すことができないように。オンライン対戦だけ）。
+    saveOnlineBattleResumeProgress();
     scheduleTimeAttackAdvance(onRunEnd, TIME_ATTACK_WRONG_REVEAL_DELAY_MS);
     return;
   }
+  saveOnlineBattleResumeProgress();
 
   scheduleTimeAttackAdvance(onAdvance, TIME_ATTACK_WRONG_REVEAL_DELAY_MS);
 }
@@ -4371,6 +4384,12 @@ function renderQuestion() {
   // 再生を試みる直前の時刻をいったん暫定の計測起点にしておく。
   // 曲が実際に鳴り始めたら（onPlaybackStart）、より正確な値に上書きされる。
   markPlaybackStarted();
+  // 【2026-12-15 v450 レビュー M2】オンライン対戦は、問題が始まった時刻を続きの記録に残す
+  // （途中で閉じて戻ったとき、その問題で使った時間を足すため）。
+  if (gameState.playMode === "onlineBattle") {
+    onlineBattleQuestionStartedAtWallMs = Date.now();
+    saveOnlineBattleResumeProgress();
+  }
 
   // 【2026-09-12追加・本人指示：共有クイズエンジンの音源再生失敗対策】オンライン対戦中だけ、
   // 再生失敗時にshowAudioError（メッセージを出すだけ）の代わりにhandleOnlineBattleAudioFailure
@@ -8509,13 +8528,20 @@ function beginOnlineBattlePlay(questions, room) {
   // 【2026-12-15 v450 games係】同じ試合の途中でアプリを閉じて戻った・再読み込みしたときは、第1問からやり直さず、
   // 終えた問題のタイム・ミスを残したまま続きの問題から再開する（js/onlineBattleResume.js。やり直しで
   // タイムを計り直せる有利をなくす）。
+  // 途中だった問題は、閉じる前にその問題で使った時間（上限あり）とミスを足したまま出し直す（レビュー M2）。
   const resume = decideOnlineBattleResume({
     snapshot: loadOnlineBattleResumeSnapshot(),
     matchId: onlineBattleMatchIdForResume,
     totalQuestions: realQuestions.length,
+    nowMs: Date.now(),
   });
   if (resume.resume) {
-    restoreTimeAttackRunProgress(resume.stats);
+    restoreTimeAttackRunProgress({ ...resume.stats, currentQuestion: resume.currentQuestion });
+    if (resume.runEnded) {
+      // 全問を終えていた・LOVE連チャンで脱落していた：続きは始めず、そのときの記録で結果を送る。
+      finishOnlineBattlePlay();
+      return;
+    }
     gameState.currentIndex = resume.nextIndex;
   }
   showScreen("quiz");
@@ -8524,6 +8550,31 @@ function beginOnlineBattlePlay(questions, room) {
 
 // 続きから再開するための記録に使う、今遊んでいるオンライン対戦の試合ID（beginOnlineBattlePlay() で決まる）。
 let onlineBattleMatchIdForResume = null;
+// 今の問題が始まった時刻（端末の時計 Date.now()。閉じて戻ったときに、その問題で使った時間を出すために残す）。
+let onlineBattleQuestionStartedAtWallMs = null;
+
+// 【2026-12-15 v450 レビュー M2】オンライン対戦（イントロ・ランダム再生・アウトロ）の続きの記録を、今の状態で保存する。
+// 問題が始まったとき・ノーマルで間違えたとき・1問を確定したとき・次の問題へ進んだときに呼ぶ。
+// 問題の途中なら「始まった時刻・その問題のミス・押した曲・前に閉じたときから引き継いだ時間」も残す。
+// オンライン対戦以外では何もしない。
+function saveOnlineBattleResumeProgress() {
+  if (gameState.playMode !== "onlineBattle" || !onlineBattleMatchIdForResume) return;
+  const stats = getCurrentTimeAttackStats();
+  const nextIndex = stats.perQuestionResults.length;
+  const isInQuestion = !gameState.isAnswered && nextIndex === gameState.currentIndex;
+  const questionProgress = getCurrentTimeAttackQuestionProgress();
+  saveOnlineBattleResumeSnapshot(
+    buildOnlineBattleResumeSnapshot({
+      matchId: onlineBattleMatchIdForResume,
+      nextIndex,
+      stats,
+      inProgress:
+        isInQuestion && onlineBattleQuestionStartedAtWallMs !== null
+          ? { startedAtWallMs: onlineBattleQuestionStartedAtWallMs, ...questionProgress }
+          : null,
+    })
+  );
+}
 
 // 【2026-09-12新設→2026-11-XX全面改訂・実機バグ調査：アウトロ対戦の同期崩れ】タイムアタック・
 // ランダム再生・アウトロクイズのオンライン対戦で、音源の再生に失敗したときに呼ばれる。
@@ -8627,15 +8678,9 @@ function handleOnlineBattleChoiceClick(selectedChoice) {
 function goToNextOnlineBattleQuestionOrFinish() {
   reportOnlineBattleProgress(gameState.currentIndex + 1);
   const hasMoreQuestions = advanceToNextQuestion();
-  if (hasMoreQuestions && onlineBattleMatchIdForResume) {
+  if (hasMoreQuestions) {
     // 【2026-12-15 v450】1問終えるたびに、この端末に続きの記録を残す（アプリを閉じて戻ったときに使う）。
-    saveOnlineBattleResumeSnapshot(
-      buildOnlineBattleResumeSnapshot({
-        matchId: onlineBattleMatchIdForResume,
-        nextIndex: gameState.currentIndex,
-        stats: getCurrentTimeAttackStats(),
-      })
-    );
+    saveOnlineBattleResumeProgress();
   }
   if (hasMoreQuestions) {
     // 【2026-09-12追加】音源再生失敗のカウントは「同じ問題スロットで何回失敗したか」を

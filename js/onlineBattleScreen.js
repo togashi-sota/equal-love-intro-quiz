@@ -21,6 +21,7 @@ import { scrollToTop } from "./screens.js";
 import { nextLobbyRenderSequence, recordLobbyRenderEvent, countLobbyRenderStartsInLastSecond } from "./lobbyRenderDiagnosticLog.js";
 import { promptReturnToLobby } from "./onlineBattleLobbyReturnPrompt.js";
 import { promptLeaveMatch, hasVoluntarilyLeftMatch } from "./onlineBattleLeaveMatchPrompt.js";
+import { clearOnlineBattleResumeSnapshot } from "./onlineBattleResume.js";
 import { promptResultLeaveRoom } from "./onlineBattleResultLeavePrompt.js";
 import { promptResultGoHome } from "./onlineBattleResultHomePrompt.js";
 import {
@@ -3260,6 +3261,8 @@ export async function finishOnlineBattleMatch(result, answeredCount) {
       // 食い違っている）。再送しても解決しないため、通信エラーとは別の案内にし、
       // 再送ボタンからは呼び出せないようにする（pendingFinishResultをnullに戻して塞ぐ）。
       pendingFinishResult = null;
+      // この試合の結果はもう決まっているので、続きの記録（js/onlineBattleResume.js）も消す。
+      clearOnlineBattleResumeSnapshot();
       elements.waitingLeadText.textContent = "結果の送信中に問題が発生しました。お手数ですが、ホストにご確認のうえ、もう一度対戦をやり直してください。";
       elements.waitingSubmitError.hidden = false;
       elements.waitingRetryButton.hidden = true;
@@ -3271,6 +3274,10 @@ export async function finishOnlineBattleMatch(result, answeredCount) {
     return;
   }
   pendingFinishResult = null;
+  // 【2026-12-15 v450 レビュー M3】結果を送れたら、この試合の続きの記録（js/onlineBattleResume.js）を消す。
+  // 送る前ではなく送れた後に消すのは、送信に失敗したまま閉じて戻ったとき、第1問からやり直しにならず、
+  // 記録から同じ結果を送り直せるようにするため。
+  clearOnlineBattleResumeSnapshot();
   elements.waitingSubmitError.hidden = true;
   elements.waitingRetryButton.hidden = false;
   elements.waitingLeadText.textContent = "あなたの結果を送信しました。他のプレイヤーの終了を待っています。";
@@ -3290,6 +3297,8 @@ export function reportOnlineBattleProgress(answeredCount) {
 // ここでは状態の後片付けだけを行う。
 export async function quitOnlineBattleDuringQuiz() {
   const roomId = currentRoomId;
+  // 【2026-12-15 v450 レビュー M3】自分で抜けた試合の続きの記録は、もう使わないので消す。
+  clearOnlineBattleResumeSnapshot();
   stopListeningToRoom();
   resetOnlineBattleMatchState();
   currentRoomId = null;
@@ -3335,6 +3344,8 @@ export function abortOnlineBattleMatchDueToAudioTrouble() {
   const roomId = currentRoomId;
   const matchId = currentMatchId;
   if (!roomId || !matchId) return;
+  // 【2026-12-15 v450 レビュー M3】無効にした試合の続きの記録は、もう使わないので消す。
+  clearOnlineBattleResumeSnapshot();
   elements.navigateTo("onlineBattleLobby");
   if (latestRoom) renderLobby(latestRoom);
   // fire-and-forget：js/onlineBattle.js側で例外を握りつぶしてreason付きの{ok:false}を返す
@@ -4124,6 +4135,8 @@ export function initOnlineBattleScreens(newElements) {
     const room = latestRoom;
     const matchId = currentMatchId;
     promptLeaveMatch(currentRoomId, currentMatchId, () => {
+      // 【2026-12-15 v450 レビュー M3】途中で抜けた試合の続きの記録は、もう使わないので消す。
+      clearOnlineBattleResumeSnapshot();
       saveVoluntaryLeaveHistoryEntry(room, matchId);
       elements.navigateTo("onlineBattleLobby");
       if (latestRoom) renderLobby(latestRoom);

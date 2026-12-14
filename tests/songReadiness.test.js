@@ -174,7 +174,8 @@ export async function runSongReadinessTests() {
   const discography = await fetchText("js/discographyScreen.js");
   assertEqual(discography.includes("buildSongReadinessLine(getSongReadiness(song"), true, "E: 作品の詳細の曲の行にも札");
   const main = await fetchText("js/main.js");
-  assertEqual((main.match(/出題できる曲がありません（音源の準備がない曲だけ）/g) ?? []).length, 3, "E: オリジナル問題（イントロ・アウトロ・ランダム）は0問のまま始めない");
+  // 2026-12-15 v450：始めない理由を画面に出すようにしたので、console.warn の文を「理由は画面に表示済み」へ直した（数は同じ3か所）。
+  assertEqual((main.match(/出題を作れないため始めません（理由は画面に表示済み）/g) ?? []).length, 3, "E: オリジナル問題（イントロ・アウトロ・ランダム）は0問のまま始めない");
   const instant = await fetchText("js/instantChallengeScreen.js");
   assertEqual(instant.includes("isQuizReadySong(song)"), true, "E: 一瞬チャレンジの「選んだ曲」からも外す");
   const sw = await fetchText("sw.js");
