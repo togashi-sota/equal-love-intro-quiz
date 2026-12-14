@@ -30,7 +30,6 @@
 # - リポジトリの変数（Settings → Secrets and variables → Actions → Variables）で、コードを変えずに止められる：
 #     AUTO_FEED=off → 自動取得の索引を作らない・公開しない（アプリの自動の欄は出なくなる。v437 の前の動きに近い）
 #     AUTO_UPDATE_NOTIFY=off → 確認待ち・一覧・状況の Issue を書かない（YouTube・最新情報・カレンダーの取得失敗の知らせは今までどおり）
-# 【v444 段階2の形】この枝では、アクションの版は本番と同じ tag のまま（下の版上げ・SHA の固定は段階3で入れる）。
 # 【v442 候補】アクションは GitHub 自身のものだけ。版を Node 24 で動くものへ上げ、完全な SHA で固定した（行の後ろに版の名前）。
 # - 理由：tag は付け替えられる（GitHub Docs「Secure use reference」は完全な SHA の固定を最も強いとする）。
 #   今の v4 は「Node.js 20 は廃止予定。Node 24 で強制的に動かしている」という注記が毎回出ている（2026-12-07 の本番の実行）
@@ -95,7 +94,7 @@ jobs:
     steps:
       - name: 判定のスクリプトだけを取得
         if: github.event_name == 'schedule'
-        uses: actions/checkout@v4
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -147,13 +146,13 @@ jobs:
       NOTIFY_SWITCH: ${{ vars.AUTO_UPDATE_NOTIFY }}
     steps:
       - name: リポジトリを取得
-        uses: actions/checkout@v4
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           # 【v438】git に書かないので、認証情報を残さない
           persist-credentials: false
 
       - name: Node を用意
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: "22"
 
@@ -224,7 +223,7 @@ jobs:
       - name: ＝LOVEカレンダーのデータを記録の仕事へ渡す
         if: always() && steps.calendar_keep.outputs.ready == 'true'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: calendar-data
           path: data/official-schedule.json
@@ -468,7 +467,7 @@ jobs:
 
       - name: 公開用データをアップロード
         if: steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true'
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: .
 
@@ -487,7 +486,7 @@ jobs:
     steps:
       # 【v438】build の仕事から移した（Pages の設定を読むのは、Pages の権限を持つこの仕事だけ）
       - name: Pages用の設定
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: GitHub Pagesへデプロイ
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
