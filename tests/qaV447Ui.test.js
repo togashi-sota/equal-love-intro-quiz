@@ -301,7 +301,9 @@ function runDisplayTests() {
     box.appendChild(node);
     const rows = [...node.querySelectorAll(".qa-display-rank-row")];
     assertEqual([node.tagName, node.dataset.type, rows.length, node.querySelector(".qa-display-title")?.textContent], ["SECTION", "ranking", 7, "今のメンバーの身長（高い順）"], "順位：順位つきの縦の一覧（題つき）");
-    assertEqual(rows.map((row) => row.querySelector(".qa-display-rank").textContent), ["1位", "2位", "3位タイ", "3位タイ", "5位", "10位", "11位"], "順位：同じ身長は同じ順位で「タイ」");
+    // 【v449 qa2】同じ順位は同じ数字だけ（「タイ」の札は出さない。本人の指示 1）。読み上げには「同じ順位」
+    assertEqual(rows.map((row) => row.querySelector(".qa-display-rank").textContent), ["1位", "2位", "3位", "3位", "5位", "10位", "11位"], "順位：同じ身長は同じ順位（同じ数字だけ）");
+    assertEqual(rows.map((row) => row.querySelector(".qa-display-rank").getAttribute("aria-label")), [null, null, "3位（同じ順位）", "3位（同じ順位）", null, null, null], "順位：同じ順位は読み上げで「同じ順位」");
     assertEqual(rows.map((row) => row.querySelector(".qa-display-value").textContent), ["163cm", "161cm", "160cm", "160cm", "158cm", "149.5cm", "登録なし"], "順位：値は単位つき・登録の無い値は「登録なし」");
     assertEqual(rows.map((row) => row.classList.contains("is-top")), [true, true, true, true, false, false, false], "順位：上位3位の色は順位で決める（同じ3位の2人とも）");
     assertEqual(rows[6].querySelector(".qa-display-value").classList.contains("is-missing"), true, "順位：登録の無い値は小さく薄く（推測の値と見間違えない）");
@@ -355,7 +357,7 @@ function runStructShapeTests() {
   box.style.width = "246px";
   document.body.appendChild(box);
   try {
-    // tie は struct の印を使う（同じ値でも tie:false なら「タイ」にしない）。note の「同じ順位」「登録なし」は札と重ねない
+    // tie は struct の印を使う（同じ値でも tie:false なら「同じ順位」にしない）。note の「同じ順位」「登録なし」は順位・値と重ねない
     const ranking = renderQaDisplay({ type: "ranking", columns: [{ key: "value", label: "身長", unit: "cm", num: true }], rows: [
       { rank: 1, name: "A", memberId: "m-a", values: { value: 163 }, highlight: true },
       { rank: 2, name: "B", values: { value: 160 }, tie: true, note: "同じ順位" },
@@ -364,7 +366,8 @@ function runStructShapeTests() {
     ] });
     box.appendChild(ranking);
     const rows = [...ranking.querySelectorAll(".qa-display-rank-row")];
-    assertEqual(rows.map((row) => row.querySelector(".qa-display-rank").textContent), ["1位", "2位タイ", "2位タイ", "4位"], "struct の形：tie:true は「タイ」");
+    // 【v449 qa2】tie:true は同じ数字＋読み上げの「同じ順位」（「タイ」の札はやめた）
+    assertEqual(rows.map((row) => [row.querySelector(".qa-display-rank").textContent, row.querySelector(".qa-display-rank").getAttribute("aria-label")]), [["1位", null], ["2位", "2位（同じ順位）"], ["2位", "2位（同じ順位）"], ["4位", null]], "struct の形：tie:true は同じ数字（読み上げで同じ順位）");
     assertEqual(rows.map((row) => row.querySelector(".qa-display-row-note")?.textContent ?? ""), ["", "", "", ""], "struct の形：「同じ順位」「登録なし」の注記は、タイの札・登録なしの値と二重に出さない");
     assertEqual([rows[0].classList.contains("is-highlight"), rows[1].classList.contains("is-highlight")], [true, false], "struct の形：highlight の行に印");
     assertEqual(rankLabels([{ rank: 1, tie: false }, { rank: 1, tie: false }]).map((entry) => entry.tie), [false, false], "struct の形：tie:false と書いてあれば数えない");

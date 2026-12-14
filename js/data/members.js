@@ -331,14 +331,16 @@ export const MEMBERS = [
     status: MEMBER_STATUS.GRADUATED,
     memberColor: { name: "青", hex: "#5b9bd9" },
     // 【2026-12-14 v448 本人の指示】生年月日・血液型は本人の公式ブログ（2017-12 の自己紹介「1998/11/6生まれの19歳」「A型」）。
-    // 公式サイトの個人ページは卒業後に無くなった（404）ため、出身地・身長は公式で確かめられず空のまま（データ未確認）。
-    // 星座は公式の記載ではなく、生年月日から決まる星座（換算）。年齢は固定せず、生年月日から毎回計算する（js/memberAge.js）
+    // 【2026-12-14 v449 qa2】出身地・身長：公式サイトの個人ページ（卒業後は 404）を Web Archive で確かめた。在籍中の最後の記録
+    // （2020-04-02 の保存）は「身長 159cm・出身地 群馬県」（血液型 A型・星座 さそり座・生年月日 1998/11/6 も一致）。身長は時期で
+    // 158cm（2017-12）→158.6cm（2019-09）→159cm（2020-04）と更新されていたので、在籍中の最後の値を使う。
+    // 年齢は固定せず、生年月日から毎回計算する（js/memberAge.js）
     birthday: "1998-11-06",
-    birthplace: null,
-    heightCm: null,
+    birthplace: "群馬県",
+    heightCm: 159,
     bloodType: "A型",
     zodiacSign: "さそり座",
-    profileSource: { urls: ["https://ameblo.jp/equal-love/entry-12333474242.html"], lastVerifiedDate: "2026-12-14" },
+    profileSource: { urls: ["https://web.archive.org/web/20200402225153/https://equal-love.jp/feature/satake_nonno", "https://ameblo.jp/equal-love/entry-12333474242.html"], lastVerifiedDate: "2026-12-14" },
     // 【2026-11-01 本人】結成メンバー（センター1枚表で、在籍していた曲を「全員」の色に含めるため。activePeriod.start と同じ結成日）
     joinDate: "2017-04-29",
     activePeriod: { start: "2017-04-29", end: "2021-03-06" },
@@ -357,13 +359,15 @@ export const MEMBERS = [
     status: MEMBER_STATUS.GRADUATED,
     memberColor: { name: "ピンク", hex: "#ff8fc0" },
     // 【2026-12-14 v448 本人の指示】生年月日・出身地・身長は事務所の公式プロフィール（currentInfoSource と同じページ）。
-    // 血液型はそのページに記載が無く、公式で確かめられないため空のまま（データ未確認）。星座は生年月日から決まる星座（換算）
+    // 【2026-12-14 v449 qa2】血液型：事務所のページには無いが、＝LOVE 公式サイトの個人ページ（卒業後は 404）を Web Archive で確かめ、
+    // 在籍中の最後の保存（2022-04-04）に「血液型 AB型」（星座 かに座・生年月日 2003/7/6・出身地 神奈川県も一致）。
+    // 身長は今の事務所のページ（152cm）のまま（旧公式は 152.2cm）
     birthday: "2003-07-06",
     birthplace: "神奈川県",
     heightCm: 152,
-    bloodType: null,
+    bloodType: "AB型",
     zodiacSign: "かに座",
-    profileSource: { urls: ["https://www.evergreen-e.com/feature/saito_nagisa"], lastVerifiedDate: "2026-12-14" },
+    profileSource: { urls: ["https://www.evergreen-e.com/feature/saito_nagisa", "https://web.archive.org/web/20220404120859/https://equal-love.jp/feature/saito_nagisa"], lastVerifiedDate: "2026-12-14" },
     // 【2026-11-01 本人】結成メンバー（センター1枚表で、在籍していた曲を「全員」の色に含めるため。activePeriod.start と同じ結成日）
     joinDate: "2017-04-29",
     activePeriod: { start: "2017-04-29", end: "2023-01-13" },

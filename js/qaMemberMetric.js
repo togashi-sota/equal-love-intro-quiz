@@ -360,7 +360,8 @@ export function readMemberMetricFrame(rawText, { memberIds = [], memberTerms = [
   if (!metric && previous && !filters.length) {
     const reverse = /^(逆|ぎゃく)(の順|順|から)?(は|に|で|にして|にして並べて|で並べて|にして)?[?？]?$/.test(raw);
     const onlyScope = scope && !op;
-    if (reverse) return finishFrame({ ...previous, hi: !previous.hi, explicitDirection: true, inherited: true, memberIds: [] }, raw);
+    // 【v449 qa2】平均・人数のあとの「逆の順は？」は、平均をもう一度答えず、同じ対象・条件を逆の向きに並べる
+    if (reverse) return finishFrame({ ...previous, op: ["avg", "count"].includes(previous.op) ? "order" : previous.op, hi: !previous.hi, explicitDirection: true, inherited: true, memberIds: [] }, raw);
     if (onlyScope) return finishFrame({ ...previous, scope, ref: null, refIds: null, inherited: true, memberIds: [] }, raw);
     if (op || hi || lo) {
       metric = previous.askedMetric ?? previous.metric;
@@ -381,20 +382,25 @@ export function readMemberMetricFrame(rawText, { memberIds = [], memberTerms = [
   const isHi = ["age", "birthdate"].includes(metric) && /若い|わかい|年下|年少|最年少/.test(afterFilters) ? false
     : ["age", "birthdate"].includes(metric) && /年上|年長|最年長|お姉さん/.test(afterFilters) ? true
     : explicitDirection ? hi && !lo : inherited ? previous.hi : METRICS[metric].defaultHi;
+  // 【v449 qa2】項目の言葉はあるが、だれのことかを言わない短い続き（「平均年齢は？」「一番年下は？」）は、
+  // 前の答えの対象（卒業込み・卒業メンバーだけ）を引き継ぐ。向きは引き継がない（項目が変わるため）。
+  // 前の答えの一覧の中（「その中で」）の絞り込みは、「その中で」と言ったとき・項目を言わない続き（「平均は？」「何人？」）だけ（v447 の決まり：言わなければ全体）
+  const carryScope = !inherited && Boolean(previous) && !namesSubject && !scope && !ref && !memberIds.length && !filters.length
+    && ["all", "graduated"].includes(previous.scope) && previous.ref !== "prev" && raw.replace(/\s/g, "").length <= 20;
   const frame = {
     metric, askedMetric: metric, op, hi: lastAsked ? !isHi : isHi, explicitDirection: explicitDirection || lastAsked,
     limit: limitMatch ? toNumber(limitMatch[1] ?? limitMatch[2]) : null,
     limitFromBottom: Boolean(limitMatch && /下位|下から/.test(limitMatch[0])),
     nth: nthMatch ? toNumber(nthMatch[1]) : null,
     filters: filters.length ? filters : inherited ? previous.filters ?? [] : [],
-    scope: scope ?? (inherited ? previous.scope : null),
+    scope: scope ?? (inherited || carryScope ? previous.scope : null),
     ref: ref ? (hasPrevMembers ? "prev" : "missing") : inherited ? previous.ref : null,
     refIds: inherited && !ref ? previous.refIds ?? null : null,
     memberIds: memberIds.length === 1 ? memberIds.slice() : [],
     // 名前を2人以上言った（「齋藤・髙松・山本の3人だと最年少は？」）：その人たちの中で
     namedIds: memberIds.length >= 2 ? memberIds.slice() : null,
     diffEnds,
-    inherited,
+    inherited: inherited || carryScope,
   };
   return finishFrame(frame, raw);
 }
@@ -557,8 +563,14 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
   const unknownNote = unknownByFilter.length ? `条件の値が登録されていない人（${unknownByFilter.map(nameOf).join("・")}）は、当てはまるか分からないので入れていません。` : null;
   const notes = [missingNote(frame.metric, missing, frame.op), unknownNote, ageNote].filter(Boolean);
   const orderLabel = frame.hi ? metric.hi.order : metric.lo.order;
-  // 「今のメンバー10人」「卒業したメンバーも含めた全員のうち身長の登録がある10人」「前の答えの4人」
-  const subjectOf = (count) => (universe.ref ? `${universe.short}${filterText ? `のうち${filterText}の${count}人` : ""}` : `${universe.short}${filterText ? `のうち${filterText}の` : ""}${missing.length && !filterText ? `のうち${metric.label}が分かる` : ""}${count}人`);
+  // 「今のメンバー10人」「卒業したメンバーも含めた全員12人のうち身長が確認できた11人」「前の答えの4人」
+  // 【v449 qa2】値が確認できない人がいるときは「12人のうち、身長が確認できた11人」と、全体の人数と確認できた人数を両方出す（本人の指示 1）
+  const confirmedOf = (count) => `${metric.label}が確認できた${count}人`;
+  const subjectOf = (count) => {
+    if (filterText) return `${universe.short}のうち${filterText}の${count}人`;
+    if (!missing.length) return universe.ref ? universe.short : `${universe.short}${count}人`;
+    return universe.ref ? `${universe.short}のうち${confirmedOf(count)}` : `${universe.short}${universe.members.length}人のうち${confirmedOf(count)}`;
+  };
 
   if (!ranked.length) {
     if (frame.filters.length && !allMissing.length) {
@@ -610,7 +622,8 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
     if (!metric.num || frame.metric === "attendanceNumber") return null;
     const average = round1(ranked.reduce((sum, row) => sum + row.value, 0) / ranked.length);
     const subject = subjectOf(ranked.length);
-    const word = frame.metric === "age" ? "平均年齢" : `${metric.label}の平均`;
+    // 主語に「身長が確認できた11人」があるときは「身長の平均」と重ねず「の平均」だけ
+    const word = frame.metric === "age" ? "平均年齢" : missing.length && !filterText ? "平均" : `${metric.label}の平均`;
     const text = `${subject}の${word}は${average}${metric.unit}です${frame.metric === "age" ? `（${jpDate(today)}の年齢で計算）` : ""}。`;
     return baseAnswer(frame.metric === "age" ? "memberMetricAvgAge" : "memberMetricAvg", text, {
       ...common,
@@ -647,7 +660,7 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
     const topRank = ranked.filter((row) => row.rank === 1);
     const lastRank = ranked.filter((row) => row.rank === ranked.at(-1).rank);
     if (!topRank.length || topRank.includes(lastRank[0])) return null;
-    const where = universe.ref ? `${universe.short}のうち、` : `${universe.short}${filterText ? `のうち${filterText}の人` : ""}で`;
+    const where = universe.ref && !filterText ? `${universe.short}のうち、` : `${universe.short}${filterText ? `のうち${filterText}の人` : ""}で`;
     const names = (rows) => `${rows.map((row) => row.member.name).join("と")}（${showRow(frame.metric, rows[0], today)}）`;
     const nano = (head) => `${head}${/い$/.test(head) ? "" : "な"}のは`;
     const text = `${where}${nano(metric.hi.top)}${names(frame.hi ? topRank : lastRank)}、${nano(metric.lo.top)}${names(frame.hi ? lastRank : topRank)}です。`;
@@ -672,7 +685,7 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
   if (frame.op === "top" || frame.op === "nth") {
     const wanted = frame.op === "nth" ? frame.nth : 1;
     const ties = ranked.filter((row) => row.rank === wanted);
-    const where = universe.ref ? `${universe.short}のうち、` : `${universe.short}${filterText ? `のうち${filterText}の人` : ""}で`;
+    const where = universe.ref && !filterText ? `${universe.short}のうち、` : `${universe.short}${filterText ? `のうち${filterText}の人` : ""}で`;
     const word = (frame.hi ? metric.hi.top : metric.lo.top);
     const nthWord = orderLabel.replace(/（.*$/, "").replace(/の?順$/, "").replace(/^背の/, "背が");
     if (!ties.length) {

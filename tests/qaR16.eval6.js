@@ -363,10 +363,9 @@ export const QA_R16_EVAL6 = [
   { cat: "unanswerable", q: "東京ドームのセトリ教えて", ok: ["notFound", "unknown"], has: [], not: ["アイカツハッピーエンド"] },
   // 予想（次の卒業）
   { cat: "unanswerable", q: "次に卒業しそうなメンバーって誰？", ok: ["refuse", "unknown", "notFound"], has: [] },
-  // 卒業メンバー：佐竹のん乃の身長は登録なし
-  { cat: "unanswerable", q: "佐竹のん乃の身長は？", ok: ["notFound", "unknown"], has: [] },
-  // 卒業メンバー：齊藤なぎさの血液型は登録なし
-  { cat: "unanswerable", q: "齊藤なぎさって何型？", ok: ["notFound", "unknown"], has: [] },
+  // 【v449 qa2】佐竹のん乃の身長（159cm）・出身地（群馬県）、齊藤なぎさの血液型（AB型）を旧公式サイトの個人ページ（Web Archive の在籍中の保存）で確かめて登録したので、「登録なし」の期待を答えに直した
+  { cat: "unanswerable", q: "佐竹のん乃の身長は？", ok: ["answer"], has: ["159cm"] },
+  { cat: "unanswerable", q: "齊藤なぎさって何型？", ok: ["answer"], has: ["AB型"] },
   // 10周年の記念公演は未発表（anniversaryHistory の period 10 は concert: null）
   { cat: "unanswerable", q: "10周年ライブの会場ってどこ？", ok: ["notFound", "unknown"], has: [] },
   // アプリに無いデータ（チケットの倍率）

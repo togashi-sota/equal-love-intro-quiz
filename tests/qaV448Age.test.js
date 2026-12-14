@@ -28,8 +28,9 @@ function runDataTests() {
   const satake = MEMBERS.find((member) => member.id === "satake-nonno");
   const nagisa = MEMBERS.find((member) => member.id === "saito-nagisa");
   assertEqual([satake.birthday, nagisa.birthday], ["1998-11-06", "2003-07-06"], "v448 データ：卒業メンバーの生年月日（本人の公式ブログ・事務所の公式プロフィール）");
-  assertEqual([satake.profileSource?.urls?.[0], nagisa.profileSource?.urls?.[0]], ["https://ameblo.jp/equal-love/entry-12333474242.html", "https://www.evergreen-e.com/feature/saito_nagisa"], "v448 データ：出典の URL を持つ");
-  assertEqual([satake.heightCm, satake.birthplace, nagisa.bloodType], [null, null, null], "v448 データ：公式で確かめられない項目は空のまま（推測で埋めない）");
+  assertEqual([satake.profileSource?.urls?.includes("https://ameblo.jp/equal-love/entry-12333474242.html"), nagisa.profileSource?.urls?.includes("https://www.evergreen-e.com/feature/saito_nagisa")], [true, true], "v448 データ：出典の URL を持つ");
+  // 【v449 qa2】佐竹のん乃の身長・出身地、齊藤なぎさの血液型は、旧公式サイトの個人ページ（Web Archive）で確かめて登録した（qaV449Qa2.test.js）
+  assertEqual([satake.heightCm, satake.birthplace, nagisa.bloodType], [159, "群馬県", "AB型"], "v448→v449 データ：旧公式サイトで確かめた値（推測で埋めていない）");
   // 2026-12-14 の年齢（指示書 B-2 の一覧）：計算した年齢をそのまま比べる（固定の年齢をデータに持たない）
   assertEqual(MEMBERS.some((member) => "age" in member), false, "v448 データ：年齢を固定の値で持たない（生年月日から計算）");
   // 誕生日の当日・翌日（佐竹のん乃 11/6、齊藤なぎさ 7/6）
@@ -65,6 +66,17 @@ function runAgeOrderTests() {
 }
 
 function runUnknownTests() {
+  // 【v449 qa2】佐竹のん乃の身長を登録したので、値が無い人の扱いは、試験のために身長を一時的に外して確かめる（終わったら元に戻す）
+  const satake = MEMBERS.find((member) => member.id === "satake-nonno");
+  const savedHeight = satake.heightCm;
+  satake.heightCm = null;
+  try {
+    runUnknownTestsWithoutSatakeHeight();
+  } finally {
+    satake.heightCm = savedHeight;
+  }
+}
+function runUnknownTestsWithoutSatakeHeight() {
   // 身長：佐竹のん乃はデータ未確認 → 順位を付けない
   const heights = one("卒業メンバーも含めて背の高い順に並べて");
   const satakeRow = heights.display.rows.find((row) => row.name === "佐竹のん乃");

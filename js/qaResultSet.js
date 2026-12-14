@@ -321,7 +321,8 @@ export function applyResultOp(resultSet, op) {
   // センターが1人・2人（「その中でセンターが1人の曲は？」）
   if (op.centerCount) {
     items = items.filter((entry) => (entry.center ?? []).length === op.centerCount && !(entry.center ?? []).includes("全員"));
-    applied.push(`センターが${op.centerCount}人`);
+    // 【v449 qa2】曲の条件の札が同じことを言っているとき（「Wセンターを除く（センターが1人）」）は重ねて書かない
+    if (!applied.some((label) => label.includes(`センターが${op.centerCount}人`))) applied.push(`センターが${op.centerCount}人`);
   }
   if (op.month) {
     items = items.filter((entry) => String(entry.date ?? "").startsWith(op.month));

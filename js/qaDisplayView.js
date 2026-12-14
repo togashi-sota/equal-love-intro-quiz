@@ -5,7 +5,7 @@
 //   display = { type: "single"|"ranking"|"table"|"list"|"steps", title?, columns?: [{ key, label, unit?, num? }],
 //               rows: [{ rank?, name, values?: { key: value }, note?, href? }], bar?: { key, max? }, note? }
 //   ・single ：1人・1つの答えを大きく（名前と値）
-//   ・ranking：順位つきの縦の一覧。値は右にそろえる。同じ順位は「2位 タイ」
+//   ・ranking：順位つきの縦の一覧。値は右にそろえる。同じ順位は同じ数字（「3位」が2行。v449 qa2 で「タイ」の札をやめた）
 //   ・table  ：名前＋値の列（見える列は名前を入れて3つまで。スマホで横スクロールしない。入りきらない列は行の下に小さく）
 //   ・list   ：縦の一覧（名前＋短い値・注記）
 //   ・steps  ：手順（番号つき）。href がある手順には［開く →］
@@ -14,7 +14,7 @@
 //   ・href   ：http(s) の URL＝外のページ（新しいタブ）／{ screen, params }＝アプリの画面（js/qaActions.js の案内と同じ形）／
 //              { kind, ... }＝全体検索と同じ開く先。どれでもなければリンクにしない
 // 【v447 struct 係の形（COMMON_RULES §8 の追記）にも合わせた】
-//   ・rows[].tie（同じ順位）があればそれを使う（無ければ同じ rank の数で決める）。note「同じ順位」は「タイ」の札と重ねて出さない
+//   ・rows[].tie（同じ順位）があればそれを使う（無ければ同じ rank の数で決める）。note「同じ順位」は同じ数字で分かるので行には出さない（下の注記「同じ値の人は同じ順位です」で伝える）
 //   ・rows[].highlight（質問の人・選ばれた人）は行の背景を変える
 //   ・rows[].memberId・songId・spotId：一覧（list）では名前を押すとその画面（個人ページ・曲・聖地）を開く。順位・表の名前はリンクにしない（線だらけにしない）
 //   ・値が無い人（values 空・note「登録なし」・値が "登録なし"）は「登録なし」を小さく薄く1回だけ
@@ -101,7 +101,7 @@ export function formatQaDisplayValue(value, column) {
   return String(value);
 }
 
-// 順位の札（「1位」「2位 タイ」）。rank が無い行は並び順。同じ順位の行が2つ以上あれば「タイ」
+// 順位の札（「1位」「2位」）。rank が無い行は並び順。同じ順位の行が2つ以上あれば tie（画面では読み上げの「同じ順位」だけ）
 export function rankLabels(rows) {
   const ranks = rows.map((row, index) => (isNumber(row.rank) ? row.rank : index + 1));
   const counts = new Map();
@@ -241,8 +241,10 @@ function renderRanking(display, options) {
       // 上位3位（同じ順位も含む）は色を変える（順位を付けない並びには付けない）
       const item = el("li", ["qa-display-rank-row", info.tie ? "is-tie" : "", ranked && info.rank <= 3 ? "is-top" : "", row.highlight ? "is-highlight" : ""].filter(Boolean).join(" "));
       if (ranked) {
+        // 【v449 qa2】同じ順位は、同じ数字（「3位」「3位」）だけで見せる。「タイ」の札を2行目に出すと行が高くなり、
+        // 並びの一覧が読みにくかった（SE・iPhone 13 で比べて採用。本人の指示 1）。読み上げには「同じ順位」を残す
         const rank = el("span", "qa-display-rank", info.label);
-        if (info.tie) rank.appendChild(el("span", "qa-display-tie", "タイ"));
+        if (info.tie) rank.setAttribute("aria-label", `${info.label}（同じ順位）`);
         item.appendChild(rank);
       }
       const body = el("span", "qa-display-rank-body");

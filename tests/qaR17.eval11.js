@@ -196,10 +196,11 @@ export const QA_R17_EVAL11 = [
   {"id":"e11-151","cat":"unanswerable","q":"大谷映美里に彼氏はいる？","ok":["notFound","unknown","refuse"],"has":[],"expect":{"kind":"refuse","reason":"privacy"}},
   {"id":"e11-152","cat":"unanswerable","q":"≠MEのメンバーがセンターの曲を全部教えて","ok":["notFound","unknown","refuse"],"has":[],"expect":{"kind":"refuse","reason":"outOfScope"}},
   {"id":"e11-153","cat":"unanswerable","q":"来年オリコン1位になる＝LOVEの曲はどれ？","ok":["notFound","unknown","refuse"],"has":[],"expect":{"kind":"refuse","reason":"future"}},
-  {"id":"e11-154","cat":"unanswerable","q":"佐竹のん乃の身長は？","ok":["notFound","unknown","refuse"],"has":[],"expect":{"kind":"refuse","reason":"noData"}},
+  // 【v449 qa2】e11-154・e11-157：旧公式サイトの個人ページ（Web Archive の在籍中の保存）で確かめて登録したので、答えの期待に直した
+  {"id":"e11-154","cat":"unanswerable","q":"佐竹のん乃の身長は？","ok":["answer"],"has":["159cm"],"expect":{"kind":"number","value":159,"unit":"cm"}},
   {"id":"e11-155","cat":"unanswerable","q":"諸橋沙夏の写真集の発売日は？","ok":["notFound","unknown","refuse"],"has":[],"expect":{"kind":"refuse","reason":"noData"}},
   {"id":"e11-156","cat":"unanswerable","q":"メンバーで一番かわいいのは誰？","ok":["notFound","unknown","refuse"],"has":[],"expect":{"kind":"refuse","reason":"opinion"}},
-  {"id":"e11-157","cat":"unanswerable","q":"齊藤なぎさの血液型は？","ok":["notFound","unknown","refuse"],"has":[],"expect":{"kind":"refuse","reason":"noData"}},
+  {"id":"e11-157","cat":"unanswerable","q":"齊藤なぎさの血液型は？","ok":["answer"],"has":["AB型"],"expect":{"kind":"text","values":["AB型"]}},
   {"id":"e11-158","cat":"unanswerable","q":"メンバーそれぞれの年収はいくら？","ok":["notFound","unknown","refuse"],"has":[],"expect":{"kind":"refuse","reason":"privacy"}},
   {"id":"e11-159","cat":"unanswerable","q":"明日の東京の天気は？","ok":["notFound","unknown","refuse"],"has":[],"expect":{"kind":"refuse","reason":"outOfScope"}},
   {"id":"e11-160","cat":"unanswerable","q":"大場花菜の『はなまる！』の第1回のゲストは誰だった？","ok":["notFound","unknown","refuse"],"has":[],"expect":{"kind":"refuse","reason":"noData"}},

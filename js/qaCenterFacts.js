@@ -212,16 +212,20 @@ const membersInScope = (raw) => MEMBERS.filter((member) => member.status !== MEM
 const scopeLabel = (raw) => (GRADUATE.test(raw) ? "卒業メンバーを含む12人" : "今のメンバー10人");
 
 // メンバーごとの曲数（ランキング。同じ曲数は同じ順位）
+// 【v449 qa2】「少ない順」（逆の順）は0曲の人も行に入れて少ない方から。「平均」は0曲の人も含めた人数で割る（0曲は不明ではなく本当に0曲）
 function answerRanking(raw, filter) {
   const members = membersInScope(raw);
   const key = { all: "total", single: "singleCount", multi: "multiCount", title: "titleCount" }[filter];
   const entries = members.map((member) => ({ member, summary: summarizeMemberCenters(member.name, SONGS) })).map((entry) => ({ ...entry, count: entry.summary[key] }));
-  const sorted = entries.filter((entry) => entry.count > 0).sort((a, b) => b.count - a.count || MEMBERS.indexOf(a.member) - MEMBERS.indexOf(b.member));
-  const zero = entries.filter((entry) => entry.count === 0).map((entry) => entry.member.name);
+  const fewest = /少ない/.test(raw);
+  const byOrder = (a, b) => (fewest ? a.count - b.count : b.count - a.count) || MEMBERS.indexOf(a.member) - MEMBERS.indexOf(b.member);
+  const sorted = entries.filter((entry) => fewest || entry.count > 0).sort(byOrder);
+  const zero = fewest ? [] : entries.filter((entry) => entry.count === 0).map((entry) => entry.member.name);
   const what = FILTER_LABELS[filter].replace(/曲$/, "");
   if (!sorted.length) return null;
+  if (/平均/.test(raw)) return answerRankingAverage(raw, filter, entries, what);
   const top = sorted.filter((entry) => entry.count === sorted[0].count);
-  const text = `${what}の曲数がいちばん多いのは、${top.map((entry) => entry.member.name).join("・")}（${sorted[0].count}曲）です（${scopeLabel(raw)}で数えました）。`;
+  const text = `${what}の曲数がいちばん${fewest ? "少ない" : "多い"}のは、${top.map((entry) => entry.member.name).join("・")}（${sorted[0].count}曲）です（${scopeLabel(raw)}で数えました）。`;
   let rank = 0;
   const rows = sorted.map((entry, index) => {
     if (index === 0 || entry.count !== sorted[index - 1].count) rank = index + 1;
@@ -232,8 +236,32 @@ function answerRanking(raw, filter) {
     intent: "centerFactsRanking",
     text,
     details: [RULE[filter], zero.length ? `0曲：${zero.join("・")}` : null].filter(Boolean),
-    display: { type: "ranking", title: `${what}の曲数（${scopeLabel(raw)}）`, lead: text, columns: [{ key: "count", label: "曲数", unit: "曲", num: true }], rows, note: [RULE[filter], zero.length ? `0曲の人：${zero.join("・")}` : ""].filter(Boolean).join(" ") },
+    display: { type: "ranking", title: `${what}の曲数（${scopeLabel(raw)}${fewest ? "・少ない順" : ""}）`, lead: text, columns: [{ key: "count", label: "曲数", unit: "曲", num: true }], rows, note: [RULE[filter], zero.length ? `0曲の人：${zero.join("・")}` : ""].filter(Boolean).join(" ") },
     answerMemberIds: top.map((entry) => entry.member.id),
+    evidence: [{ label: "楽曲データ（センター・発売日）", checkedAt: null, urls: [] }],
+    links: [centersLink],
+  };
+}
+
+// 【v449 qa2】センター曲数の平均（「センター曲が多い順」のあとの「平均は？」）。同じ対象（今のメンバー／卒業メンバーを含む）・同じ数え方で
+function answerRankingAverage(raw, filter, entries, what) {
+  const total = entries.reduce((sum, entry) => sum + entry.count, 0);
+  const average = Math.round((total / entries.length) * 10) / 10;
+  const notes = [filter === "single" ? "" : "Wセンター・複数センターの曲は、それぞれの人に1曲ずつ数えます", entries.some((entry) => entry.count === 0) ? "0曲の人も含みます" : ""].filter(Boolean);
+  const text = `${scopeLabel(raw)}の${what}の曲数の平均は${average}曲です（${entries.length}人の曲数を足した${total}曲を${entries.length}人で割りました${notes.length ? `。${notes.join("。")}` : ""}）。`;
+  return {
+    status: "answer",
+    intent: "centerFactsAverage",
+    text,
+    details: [RULE[filter]],
+    display: {
+      type: "single", title: `${what}の曲数の平均（${scopeLabel(raw)}）`,
+      columns: [{ key: "count", label: "人数" }],
+      rows: [{ name: `${average}曲`, values: { count: `${entries.length}人` } }],
+      note: RULE[filter],
+      breakdown: { type: "table", title: "内訳", columns: [{ key: "count", label: "曲数", unit: "曲", num: true }], rows: entries.slice().sort((a, b) => b.count - a.count || MEMBERS.indexOf(a.member) - MEMBERS.indexOf(b.member)).map((entry) => ({ name: entry.member.name, memberId: entry.member.id, values: { count: entry.count } })) },
+    },
+    answerMemberIds: entries.map((entry) => entry.member.id),
     evidence: [{ label: "楽曲データ（センター・発売日）", checkedAt: null, urls: [] }],
     links: [centersLink],
   };
@@ -293,7 +321,7 @@ export function answerCenterFacts(parsed) {
   if (memberIds.length) return null;
   // 人の名前が無い：全員の初センター／曲数の多い人（ランキング）
   if (FIRST.test(raw) && (ALL_MEMBERS.test(raw) || GRADUATE.test(raw))) return answerAllFirsts(raw, filter);
-  if (COUNT.test(raw) && (filter !== "all" || /多い|ランキング|順|一番|いちばん|最も|誰/.test(raw)) && /曲数|何曲|多い|ランキング|順|数/.test(raw)) return answerRanking(raw, filter);
+  if ((COUNT.test(raw) || /平均/.test(raw)) && (filter !== "all" || /多い|少ない|平均|ランキング|順|一番|いちばん|最も|誰/.test(raw)) && /曲数|何曲|多い|少ない|平均|ランキング|順|数/.test(raw)) return answerRanking(raw, filter);
   return null;
 }
 
@@ -342,6 +370,12 @@ export function rewriteCenterFollowUp(text, turns) {
   const raw = String(text ?? "").normalize("NFKC").trim();
   if (raw.length > 24 || /「/.test(raw)) return null;
   const recent = (turns ?? []).filter((entry) => entry.status === "answer").slice(0, 3);
+  // 【v449 qa2】センター曲の一覧のすぐあとの「単独だけ」「Wだけ」：センターの言葉を補う（「単独」だけではライブの種類と区別できないため）
+  const listTurn = recent[0];
+  if (listTurn && /センター/.test(`${listTurn.resultSet?.label ?? ""}${String(listTurn.answerText ?? "").slice(0, 40)}`) && listTurn.resultSet?.type === "song") {
+    if (/^(単独|ひとり|一人|1人)(の曲)?(だけ|のみ)(にして|で|は|を)?(教えて|見せて)?[?？]?$/.test(raw)) return { text: "単独センターだけ", note: "前の答えのセンター曲を、単独センターの曲だけにしています。" };
+    if (/^(W|ダブル)(センター)?(の曲)?(だけ|のみ)(にして|で|は|を)?(教えて|見せて)?[?？]?$/.test(raw)) return { text: "その中でWセンターは？", note: "前の答えのセンター曲を、Wセンターの曲だけにしています。" };
+  }
   const turn = recent.find((entry, index) => /^centerFacts/.test(entry.intent ?? "") && recent.slice(0, index).every((before) => /^result/.test(before.intent ?? "")));
   if (!turn) return null;
   if (MEMBERS.some((member) => raw.includes(member.name)) || /(この|その|あの)曲/.test(raw)) return null;
@@ -350,7 +384,32 @@ export function rewriteCenterFollowUp(text, turns) {
   if (/centerFacts(AllFirsts|List)/.test(turn.intent) && /^(発売順|古い順|時系列|リリース順)(に|で)?(並べて|並べ替えて|して|教えて)?[？?。]?$/.test(raw)) {
     return { text: previous, note: "前の答えは、はじめから発売順に並べています。" };
   }
-  // 全員の答え・ランキングのあとの「卒業メンバーも含めて」
+  // 【v449 qa2】曲数のランキング・平均のあとの「逆の順は？」「少ない順は？」「平均は？」「卒業メンバーも含めて」「今のメンバーだけで」：
+  // 前の答えの文から、数え方（単独・W・表題曲）・対象（卒業込みか）・向きを読み取って、同じ条件で聞き直す（前の質問の文が「逆の順は？」でも落とさない）
+  if (/centerFacts(Ranking|Average)/.test(turn.intent)) {
+    const answerText = String(turn.answerText ?? "");
+    const head = answerText.split(/の曲数/)[0];
+    const what = { all: "センター", single: "単独センター", multi: "Wセンター", title: "表題曲のセンター" }[readFilter(head)];
+    const withGraduates = /卒業メンバーを含む/.test(answerText);
+    const graduates = GRADUATE.test(raw) && /含|入れ|込み|も|で/.test(raw) ? true : /今のメンバー|現役|今いる/.test(raw) && /だけ|のみ|で/.test(raw) ? false : withGraduates;
+    const scope = graduates ? "（卒業メンバーも含めて）" : "";
+    const wasFewest = /いちばん少ない/.test(answerText);
+    const reverse = /^(逆|ぎゃく)(の順|順|から)?(は|に|で|にして)?(並べて)?[?？]?$/.test(raw);
+    const fewestAsked = /^少ない順(は|に|で)?(並べて)?[?？]?$/.test(raw);
+    const mostAsked = /^多い順(は|に|で)?(並べて)?[?？]?$/.test(raw);
+    if (/^(その|この)?(中の|うちの)?平均(は|を教えて|を出して)?[?？]?$/.test(raw)) {
+      return { text: `${what}の曲数の平均は？${scope}`, note: "前の答えと同じ対象・数え方で平均を出しています。" };
+    }
+    if (reverse || fewestAsked || mostAsked) {
+      const fewest = fewestAsked || (reverse && !wasFewest);
+      return { text: `${what}の曲数が${fewest ? "少ない" : "多い"}順に並べて${scope}`, note: "前の答えと同じ対象・数え方で並べ直しています。" };
+    }
+    if (graduates !== withGraduates) {
+      const order = wasFewest ? "少ない" : "多い";
+      return { text: turn.intent === "centerFactsAverage" ? `${what}の曲数の平均は？${scope}` : `${what}の曲数が${order}順に並べて${scope}`, note: graduates ? "前の質問を、卒業メンバーも含めて答え直しています。" : "前の質問を、今のメンバーだけで答え直しています。" };
+    }
+  }
+  // 全員の答えのあとの「卒業メンバーも含めて」
   if (GRADUATE.test(raw) && /含|入れ|込み|も|で/.test(raw) && /centerFacts(AllFirsts|Ranking)/.test(turn.intent)) {
     return { text: `${previous.replace(/[？?]$/, "")}（卒業メンバーも含めて）`, note: "前の質問を、卒業メンバーも含めて答え直しています。" };
   }
