@@ -172,6 +172,41 @@
   color: #7a6170;
 }
 
+/* 【v449 polish】SE（320px）では2列のタイルが狭すぎて「過去のライ／ブを調べる」「日程・会／場・公演」と言葉の途中で折れていた。
+   狭い画面だけ、アイコンを左・文字を右にした1列の横長の行にする（6つで縦の長さも2列のときより短い）。並び・押した先は同じ */
+@media (max-width: 360px) {
+  .live-hub-tile-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .live-hub-tile {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    grid-template-areas:
+      "icon label"
+      "icon desc";
+    column-gap: 12px;
+    row-gap: 1px;
+    align-items: center;
+    min-height: 0;
+    padding: 10px 12px;
+  }
+  .live-hub-tile-icon {
+    grid-area: icon;
+    margin-bottom: 0;
+  }
+  .live-hub-tile-label {
+    grid-area: label;
+    padding-right: 52px;
+  }
+  .live-hub-tile-description {
+    grid-area: desc;
+  }
+  .live-hub-tile-external {
+    top: 10px;
+  }
+}
+
 /* 既存の別画面へ移るタイル（ガイド・コール）であることを小さく示す */
 .live-hub-tile-external {
   position: absolute;

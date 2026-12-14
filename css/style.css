@@ -21993,9 +21993,13 @@ button.search-mode-tab:active {
 
 .live-guide-color-name {
   font-weight: 700;
+  /* 【v449 polish】SE で「瀧脇笙／古」と名前の途中で折れていた。名前は折らず、色の名前（右）の方を折る */
+  flex: none;
+  white-space: nowrap;
 }
 
 .live-guide-color-label {
+  min-width: 0;
   font-size: 0.68rem;
   opacity: 0.7;
 }
