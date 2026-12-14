@@ -187,7 +187,8 @@ export async function openIndexedDbPhotoBackend({ indexedDB = globalThis.indexed
         .catch(reject);
       transaction.oncomplete = () => resolve(result);
       transaction.onabort = () => reject(transaction.error ?? new Error("abort"));
-      transaction.onerror = () => reject(transaction.error ?? new Error("error"));
+      // 【v451 photo】要求ごとの失敗（容量不足など）は要求の error に入る（js/photoStudioStore.js と同じ）
+      transaction.onerror = (event) => reject(event?.target?.error ?? transaction.error ?? new Error("error"));
     });
 
   return {

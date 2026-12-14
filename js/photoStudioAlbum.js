@@ -273,7 +273,9 @@ export function playerItemsFromWorks(works, api) {
       return work.thumb ?? null;
     },
     loadThumb: async () => work.thumb ?? null,
-    date: workDay(work),
+    // 【v451 photo】撮影日の分からない写真・動画（日付が保存した日だけ）には日付を出さない。
+    // 前は保存した日を出していたため、再生の画面・思い出動画（タイトルの期間・写真に入れる日付）で、保存した日が撮影した日に見えた
+    date: workDaySource(work) === "saved" ? "" : workDay(work),
     title: work.title || work.eventName || work.placeName || "",
     // 【v441 photo-perf-video】再生の設定の「お気に入りだけ」に使う
     favorite: work.favorite === true,

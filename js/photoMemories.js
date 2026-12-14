@@ -22,6 +22,11 @@ export function memoryDay(work) {
   return localDay(work?.createdAt);
 }
 
+// 【v451 photo】日付の分かる作品か（自分で入れた日・撮影日がある）。無い作品の日は「保存した日」で、撮影した日とは限らない
+export function isDatedWork(work) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(work?.date ?? "") || /^\d{4}-\d{2}-\d{2}/.test(work?.takenAt ?? "");
+}
+
 // 日ごとのまとまり（新しい日から）。公演が入った作品があれば、そのまとまりの公演とする（いちばん多いもの）
 export function memoryGroups(works) {
   const byDay = new Map();
@@ -47,6 +52,8 @@ export function memoryGroups(works) {
         videos: list.filter((work) => work.kind === "video").length,
         live, // { liveId, title, venue } か null
         linkedCount: live ? live.count : 0,
+        // 【v451 photo】日付の分かる作品の数。0＝全部が「保存した日」だけ（撮影日の分からない写真・動画）
+        dated: list.filter(isDatedWork).length,
         seichiSpots: spots.size,
         newest: Math.max(...list.map((work) => work.createdAt || 0)),
       };
@@ -356,6 +363,9 @@ export function groupsNeedingLive(groups, data, dismissed = new Set()) {
     .map((group) => {
       const late = lateNightCandidates(group, groups, data);
       if (group.live) return { group, candidates: late };
+      // 【v451 photo】撮影日の分からない写真・動画だけの日（保存した日でまとまっている）には、その日の公演を候補に出さない
+      // （ライブの次の日にスクショや撮影日時の無い動画を入れると、入れた日の別の公演〈DAY2 など〉が出ていた。自分で［公演を選ぶ］なら付けられる）
+      if (group.dated === 0) return { group, candidates: [] };
       const app = liveCandidatesForDay(group.day, data);
       const calendar = data?.calendar ? calendarCandidatesForDay(group.day, data.calendar, { hasAppLive: app.length > 0 }) : [];
       return { group, candidates: [...app, ...calendar, ...late] };

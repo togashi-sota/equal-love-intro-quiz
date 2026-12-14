@@ -341,7 +341,9 @@ export async function openIndexedDbStudioBackend({ indexedDB = globalThis.indexe
         }
         transaction.oncomplete = () => resolve();
         transaction.onabort = () => reject(transaction.error ?? new Error("abort"));
-        transaction.onerror = () => reject(transaction.error ?? new Error("error"));
+        // 【v451 photo】1件の書き込みの失敗（容量不足など）は、その要求の error に入る（この時点の transaction.error はまだ空のことがある）。
+        // 前は transaction.error だけを見ていたため、要求の容量不足が「ふつうの失敗」になり、まとめて追加が止まらずに次の1件へ進むことがあった
+        transaction.onerror = (event) => reject(event?.target?.error ?? transaction.error ?? new Error("error"));
       }),
     close: () => db.close(),
   };

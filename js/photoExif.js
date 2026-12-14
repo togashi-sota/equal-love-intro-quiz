@@ -79,6 +79,84 @@ function readTiffDate(bytes, start, end) {
   return original ?? parseExifDateTime(ifd0[TAG_DATE_TIME]);
 }
 
+// ---- 【v451 photo】動画（MP4・MOV）の撮影日時 ----
+// 動画の入れ物（ISO BMFF）の moov → mvhd の「作った時刻」（1904年1月1日からの秒・UTC）を読む。
+// ・中身は丸ごと読まない：箱の頭（16バイト）を順にたどり、moov の先頭（最大 64KB）だけを読む（10分の動画でも数回の小さな読み込み）
+// ・この端末の時間帯の日付・時刻にする（iPhone・多くの Android は UTC で書く）
+// ・0（書いていない）・2000年より前・今より2日以上先は「分からない」（null）。読めない・壊れている・MP4 でないときも null（保存は止めない）
+// ・編集・書き出しをした動画では「書き出した時刻」になることがある（写真の EXIF と同じ限界。NOTES に記録）
+const MP4_EPOCH_OFFSET_SECONDS = 2082844800; // 1904-01-01 から 1970-01-01 までの秒
+const MOOV_HEAD_BYTES = 64 * 1024;
+const MAX_TOP_BOXES = 64;
+
+async function readBytes(file, start, end) {
+  return new Uint8Array(await file.slice(start, end).arrayBuffer());
+}
+
+// 箱の頭を読む：{ size（全体の大きさ。0 は最後まで）, type, header（頭の長さ） }。読めなければ null
+function boxHeader(bytes, at = 0) {
+  if (at + 8 > bytes.length) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset + at);
+  let size = view.getUint32(0);
+  const type = String.fromCharCode(bytes[at + 4], bytes[at + 5], bytes[at + 6], bytes[at + 7]);
+  let header = 8;
+  if (size === 1) {
+    if (at + 16 > bytes.length) return null;
+    size = view.getUint32(8) * 2 ** 32 + view.getUint32(12);
+    header = 16;
+  }
+  if (size !== 0 && size < header) return null;
+  return { size, type, header };
+}
+
+// mvhd の箱（中身の先頭から）→ UTC のミリ秒。書いていない（0）ときは null
+export function mvhdCreationTime(bytes, at = 0) {
+  if (at + 20 > bytes.length) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset + at);
+  const version = bytes[at];
+  const seconds = version === 1 ? (at + 12 > bytes.length ? 0 : view.getUint32(4) * 2 ** 32 + view.getUint32(8)) : view.getUint32(4);
+  if (!seconds) return null;
+  return (seconds - MP4_EPOCH_OFFSET_SECONDS) * 1000;
+}
+
+// UTC のミリ秒 → { date, takenAt }（この端末の時間帯）。おかしな時刻は null
+export function localTakenFromTime(time, now = Date.now()) {
+  if (!Number.isFinite(time) || time < Date.UTC(2000, 0, 1) || time > now + 2 * 86400000) return null;
+  const d = new Date(time);
+  const pad = (n) => String(n).padStart(2, "0");
+  const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return { date, takenAt: `${date}T${pad(d.getHours())}:${pad(d.getMinutes())}` };
+}
+
+// 動画のファイルから撮影日時を読む。戻り値：{ date, takenAt } ／ null
+export async function readVideoTakenDate(file, { now = Date.now() } = {}) {
+  try {
+    if (!file || typeof file.slice !== "function") return null;
+    const total = Number(file.size) || 0;
+    let offset = 0;
+    for (let count = 0; count < MAX_TOP_BOXES && offset + 8 <= total; count += 1) {
+      const head = boxHeader(await readBytes(file, offset, Math.min(total, offset + 16)));
+      if (!head) return null;
+      const size = head.size === 0 ? total - offset : head.size;
+      if (head.type === "moov") {
+        const moov = await readBytes(file, offset + head.header, Math.min(total, offset + size, offset + head.header + MOOV_HEAD_BYTES));
+        // moov の中の箱をたどって mvhd を探す（ふつうは最初の箱）
+        for (let at = 0; at + 8 <= moov.length; ) {
+          const child = boxHeader(moov, at);
+          if (!child || child.size === 0) return null;
+          if (child.type === "mvhd") return localTakenFromTime(mvhdCreationTime(moov, at + child.header), now);
+          at += child.size;
+        }
+        return null;
+      }
+      offset += size;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 // ファイル（端末で選んだ写真）から撮影日時を読む。戻り値：{ date, takenAt } ／ null
 export async function readPhotoTakenDate(file) {
   try {
