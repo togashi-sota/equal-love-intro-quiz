@@ -108,3 +108,15 @@ export function classifyCalendarFetch({ error = null, check = null, fetchedMonth
   if (monthFailed || suspicious || detailWarnings > 0) return "partial";
   return "ok";
 }
+
+// 【2026-12-15 v451 ops・N1 の手元の検証で見つけた穴の直し】記録の枝（calendar-data）を、記録より古い実行のデータで書きかえない。
+// なぜ要るか：記録のワークフロー（calendar-archive.yml）は公開の実行が終わるたびに動き、待ちの順番は「保証されない」（GitHub Docs）。
+// 2回目の実行の成果物を記録したあとに1回目の成果物が来ると、予定は減らない（decideArchiveUpdate の決まり）が、
+// 題・時間などが1回目の古い中身に戻る。公開中のデータが読めない日は、その古い中身で公開される（手元の再現 C06）。
+// 決まり：今回のデータの取得日時（fetchedAt）が、記録の取得日時より前なら書かない。どちらかが読めないときは今までどおり（止めない）。
+export function isOlderThanArchive({ archive = null, next = null } = {}) {
+  const archiveAt = Date.parse(archive?.fetchedAt ?? "");
+  const nextAt = Date.parse(next?.fetchedAt ?? "");
+  if (Number.isNaN(archiveAt) || Number.isNaN(nextAt)) return false;
+  return nextAt < archiveAt;
+}

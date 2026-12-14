@@ -67,7 +67,7 @@ export async function runAutoPreviousReadTests() {
   assertEqual([read.state, read.data, fake.calls.length], [PREVIOUS_STATE.OK, data, 1], "前のデータ：200 なら読めた（1回だけ）");
   fake = fakeFetch([404]);
   read = await readPreviousJson("https://example.test/data/x.json", { fetchImpl: fake.impl, sleep: noSleep });
-  assertEqual([read.state, fake.calls.length], [PREVIOUS_STATE.ABSENT, 1], "前のデータ：404 は「無い」（やり直さない・キャッシュ避けもしない）");
+  assertEqual([read.state, fake.calls.length], [PREVIOUS_STATE.ABSENT, 2], "前のデータ：404 は、待ってもう1回だけ確かめ、2回とも 404 なら「無い」（v451 ops：一時的な 404 で作り直さない）");
   fake = fakeFetch([410]);
   assertEqual((await readPreviousJson("https://example.test/x.json", { fetchImpl: fake.impl, sleep: noSleep })).state, PREVIOUS_STATE.ABSENT, "前のデータ：410 も「無い」");
   fake = fakeFetch([503, 503, 503, 503, 503]);
@@ -79,7 +79,7 @@ export async function runAutoPreviousReadTests() {
   assertEqual((await readPreviousJson("https://example.test/x.json", { fetchImpl: fake.impl, sleep: noSleep })).state, PREVIOUS_STATE.UNREADABLE, "前のデータ：JSON が壊れている → 「読めない」");
   fake = fakeFetch([503, 503, 503, data]);
   read = await readPreviousJson("https://example.test/data/x.json", { fetchImpl: fake.impl, sleep: noSleep, now: () => 1234 });
-  assertEqual([read.state, fake.calls.at(-1)], [PREVIOUS_STATE.OK, "https://example.test/data/x.json?previous-check=1234"], "前のデータ：配信のキャッシュが壊れていても、キャッシュを通さない URL で読めれば使う");
+  assertEqual([read.state, fake.calls[0], fake.calls.at(-1)], [PREVIOUS_STATE.OK, "https://example.test/data/x.json?previous-check=1234", "https://example.test/data/x.json"], "前のデータ：1回目はキャッシュを通さない URL。読めなくても、配信の写し（ふつうの URL）で読めれば使う（v451 ops で順番を入れかえた）");
   fake = fakeFetch([503, 503, 503, 404]);
   assertEqual((await readPreviousJson("https://example.test/x.json", { fetchImpl: fake.impl, sleep: noSleep })).state, PREVIOUS_STATE.UNREADABLE, "前のデータ：1回目が 5xx・2回目が 404 → 「読めない」のまま（無いとは決めない）");
   assertEqual(cacheBustedUrl("https://a.test/x.json?a=1", 5), "https://a.test/x.json?a=1&previous-check=5", "キャッシュ避けの URL：? があれば & でつなぐ");

@@ -202,7 +202,9 @@ jobs:
           if [ "$NEWS_PREVIOUS" = "absent" ] && [ "$NEWS_HOLD" != "true" ]; then
             echo "前に公開した最新情報は本当に無い（404）ので、無いまま続ける"; echo "block=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          curl -fsS --retry 2 --retry-delay 10 --max-time 30 "$SITE/data/official-news.json" -o "$OUT" || rm -f "$OUT"
+          # 【v451 ops・N1 の手元の検証】配信のキャッシュの古い写しを入れ直さないよう、まずキャッシュを通さない URL で読む（読めなければふつうの URL）
+          curl -fsS --retry 2 --retry-delay 10 --max-time 30 "$SITE/data/official-news.json?previous-check=$(date +%s)" -o "$OUT" \
+            || curl -fsS --max-time 30 "$SITE/data/official-news.json" -o "$OUT" || rm -f "$OUT"
           if [ -s "$OUT" ] && node -e 'import("./js/officialNewsData.js").then(m=>{const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.exit(m.validateOfficialNewsData(d).ok&&d.items.length>0?0:1)}).catch(()=>process.exit(1))' "$OUT"; then
             echo "公開中の最新情報のデータをそのまま入れ直した"; echo "block=false" >> "$GITHUB_OUTPUT"
           else
@@ -239,7 +241,9 @@ jobs:
         run: |
           OUT=data/official-schedule.json
           if [ ! -s "$OUT" ]; then
-            curl -fsS --max-time 30 "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-schedule.json" -o "$OUT" \
+            # 【v451 ops】公開中のデータは、まずキャッシュを通さない URL で読む（配信の古い写しで、1つ前の実行の新しい予定を外さない）
+            curl -fsS --max-time 30 "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-schedule.json?previous-check=$(date +%s)" -o "$OUT" \
+              || curl -fsS --max-time 30 "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-schedule.json" -o "$OUT" \
               || curl -fsS --max-time 30 "https://raw.githubusercontent.com/togashi-sota/equal-love-intro-quiz/calendar-data/calendar/official-schedule-archive.json" -o "$OUT" \
               || { [ "$CALENDAR_PREVIOUS" = "absent" ] && node scripts/calendar/refresh-calendar.mjs --seed-only; } \
               || rm -f "$OUT"

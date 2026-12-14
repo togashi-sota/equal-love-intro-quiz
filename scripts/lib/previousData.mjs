@@ -104,15 +104,38 @@ function makeTimeoutSignal(ms) {
   return typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined;
 }
 
-// URL から。読めないときは、キャッシュを通さない URL でもう1回だけ読む（404 は1回目で決める）
+// 404 を「本当に無い」と決める前に待つ時間（公開の切りかえの途中などの一時的な 404 を、無いと決めないため）
+export const ABSENT_RECHECK_MS = 10000;
+
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// URL から読む。
+// 【2026-12-15 v451 ops・N1 の手元の検証で見つけた穴の直し】
+// - 1回目は「キャッシュを通さない URL」で読む。続けて動いた2回目の実行が、配信のキャッシュに残った「1回目より前のデータ」を
+//   前のデータとして読むと、公式が読めない日に1回目の新着を公開から外してしまうため（手元の再現 C02・C03）。
+// - 1回目が読めない（通信の失敗・5xx・壊れた JSON）ときは、ふつうの URL（配信の写し）でもう1回だけ読む（今までの2段の読み方の順番を入れかえた）。
+// - 1回目が 404 のときは、ABSENT_RECHECK_MS 待ってから、もう1回だけキャッシュを通さずに確かめる。2回とも 404 のときだけ「無い」。
+//   一時的な 404 を「無い」と決めて作り直すと、公式の一覧の5ページより古い記事が公開から消え、二度と戻らないため（手元の再現 S08：110件 → 50件）。
+//   確かめ直しが「読めない」なら「無い」とは決めない（読めないのと、無いのは違う）。
+// cacheBust=false のときは、ふつうの URL を1回だけ（今までどおり）。
 export async function readPreviousJson(url, options = {}) {
-  const { fetchImpl = (...args) => globalThis.fetch(...args), sleep, timeoutMs = 20000, retry = OWN_SITE_RETRY, cacheBust = true, now = () => Date.now() } = options;
+  const { fetchImpl = (...args) => globalThis.fetch(...args), sleep, timeoutMs = 20000, retry = OWN_SITE_RETRY, cacheBust = true, now = () => Date.now(), absentRecheckMs = ABSENT_RECHECK_MS } = options;
   if (!url) return { state: PREVIOUS_STATE.ABSENT, kind: PREVIOUS_KIND.ABSENT, data: null, detail: "URL の指定が無い", attempts: 0 };
-  const first = await readOnce(url, { fetchImpl, sleep, timeoutMs, retry });
-  if (first.state !== PREVIOUS_STATE.UNREADABLE || !cacheBust) return first;
-  // 2回目：やり直しは1回だけ（自分の公開サイトに負担をかけない）
-  const second = await readOnce(cacheBustedUrl(url, now()), { fetchImpl, sleep, timeoutMs, retry: { ...retry, retries: Math.min(1, retry.retries ?? 1) } });
-  if (second.state === PREVIOUS_STATE.OK) return { ...second, detail: `1回目は読めず（${first.detail}）、キャッシュを通さずに読めた`, attempts: first.attempts + second.attempts };
+  if (!cacheBust) return readOnce(url, { fetchImpl, sleep, timeoutMs, retry });
+  const first = await readOnce(cacheBustedUrl(url, now()), { fetchImpl, sleep, timeoutMs, retry });
+  if (first.state === PREVIOUS_STATE.OK) return first;
+  // 確かめ直し・2回目は、やり直しを1回までにする（自分の公開サイトに負担をかけない）
+  const lightRetry = { ...retry, retries: Math.min(1, retry.retries ?? 1) };
+  if (first.state === PREVIOUS_STATE.ABSENT) {
+    await (sleep ?? defaultSleep)(absentRecheckMs);
+    const again = await readOnce(cacheBustedUrl(url, now() + 1), { fetchImpl, sleep, timeoutMs, retry: lightRetry });
+    const attempts = first.attempts + again.attempts;
+    if (again.state === PREVIOUS_STATE.OK) return { ...again, detail: `1回目は ${first.detail}、確かめ直すと読めた（一時的な 404）`, attempts };
+    if (again.state === PREVIOUS_STATE.ABSENT) return { ...first, detail: `${first.detail}（確かめ直しても 404）`, attempts };
+    return { state: PREVIOUS_STATE.UNREADABLE, kind: again.kind, data: null, detail: `1回目は ${first.detail}、確かめ直すと読めない（${again.detail}）。無いとは決めない`, attempts };
+  }
+  const second = await readOnce(url, { fetchImpl, sleep, timeoutMs, retry: lightRetry });
+  if (second.state === PREVIOUS_STATE.OK) return { ...second, detail: `キャッシュを通さずには読めず（${first.detail}）、配信の写しで読めた`, attempts: first.attempts + second.attempts };
   // 2回目が 404 でも、1回目が「読めない」なら「無い」とは決めない（読めないのと、無いのは違う）。kind は1回目の訳
-  return { state: PREVIOUS_STATE.UNREADABLE, kind: first.kind, data: null, detail: `${first.detail}／キャッシュを通さずにも読めない（${second.detail}）`, attempts: first.attempts + second.attempts };
+  return { state: PREVIOUS_STATE.UNREADABLE, kind: first.kind, data: null, detail: `${first.detail}／配信の写しでも読めない（${second.detail}）`, attempts: first.attempts + second.attempts };
 }
