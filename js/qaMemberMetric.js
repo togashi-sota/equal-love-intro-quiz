@@ -750,7 +750,8 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
       resultSet: makeResultSet("member", `${subjectT}（${orderLabel}）`, memberItems([...shownRows.map((row) => row.member), ...(frame.limit ? [] : allMissing)]), "given"),
       details: timelineNotes,
       display: {
-        type: "ranking", ranked: false, title: `${subjectT}・${orderLabel}${limitedT}`,
+        // 【v448 age】一覧の題は並べ方だけ（だれを並べたかは、すぐ上の短い1文 lead に書いてあるので重ねない）
+        type: "ranking", ranked: false, title: `${orderLabel}${limitedT}`,
         lead: `${subjectT}を${orderLabel}に並べました${limitedT}。`,
         columns: ageLike ? [{ key: "age", label: "年齢", unit: "歳", num: true }, { key: "birthday", label: "生年月日", bare: true }] : columnsOf(frame.metric),
         rows: [
@@ -773,7 +774,8 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
     resultSet: makeResultSet("member", `${subject}（${orderLabel}）`, memberItems([...shownRows.map((row) => row.member), ...(frame.limit ? [] : allMissing)]), "given"),
     details: allNotes,
     display: {
-      type: "ranking", title: `${subject}・${orderLabel}${limited}`,
+      // 【v448 age】一覧の題は並べ方だけ（だれを並べたかは、すぐ上の短い1文 lead に書いてあるので重ねない）
+      type: "ranking", title: `${orderLabel}${limited}`,
       // 画面の一番上の短い1文（全員を書き並べた文は、下の順位表と同じ中身なので画面には出さない：ui 係）
       lead: `${subject}を${orderLabel}に並べました${limited}。`,
       columns: columnsOf(frame.metric),
@@ -823,7 +825,7 @@ function answerUpcomingBirthday(frame, universe, today) {
     resultSet: makeResultSet("member", `${subject}（誕生日が近い順）`, memberItems([...known.map((row) => row.member), ...missing]), "given"),
     details: [baseNote],
     display: {
-      type: "ranking", ranked: false, title: `${subject}・誕生日が近い順`,
+      type: "ranking", ranked: false, title: "誕生日が近い順",
       lead: `${subject}を誕生日が近い順に並べました。`,
       columns: [{ key: "days", label: "誕生日まで" }, { key: "date", label: "誕生日", bare: true }],
       rows: [...known.map((row) => ({ name: row.member.name, memberId: row.member.id, values: { days: daysText(row.next), date: dateText(row.next) } })), ...missingRows(missing)],
