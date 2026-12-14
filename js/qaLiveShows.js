@@ -96,6 +96,28 @@ export const LIVE_SHOWS = buildShows();
 const SHOW_BY_KEY = new Map(LIVE_SHOWS.map((show) => [show.key, show]));
 const SHOW_BY_PERF = new Map(LIVE_SHOWS.flatMap((show) => show.perfs.map((perf) => [perf.id, show])));
 
+// 【v450 polish2】「一番最近のライブのセトリは？」「前回のライブのセトリは？」：ライブの名前が無く、曲順を聞いているときに、
+// 開催済みでいちばん新しいライブ（フェスへの出演も含む）に決める。曲順を聞いていない・名前があるときは null（今までの答え方に任せる）。
+// 戻り値：null ／ { show, phrase（質問の中の「一番最近のライブ」の部分）, text（その部分をライブの名前に置きかえた質問）, note }
+const LATEST_LIVE_PHRASE = /(一番最近|いちばん最近|最近|この前|この間|前回|最新|直近の過去|最後)の?(ライブ|公演|コンサート|ステージ)/;
+const SETLIST_ASK = /セトリ|セットリスト|曲順|何曲目|[0-9]+曲目|一曲目|最初の曲|最後の曲|ラストの曲|何歌った|何を歌った|なに歌った|歌った曲|披露した曲|やった曲|アンコール/;
+export function readLatestLiveSetlist(rawText, today) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  const phrase = LATEST_LIVE_PHRASE.exec(raw);
+  if (!phrase || !SETLIST_ASK.test(raw.slice(phrase.index + phrase[0].length)) || /[0-9]{4}年|今年|去年|昨年/.test(raw)) return null;
+  // ほかにライブの名前・会場・種類（「前回の横浜スタジアムのライブ」「最後の卒コン」）があれば、今までの答え方に任せる
+  if (matchLiveShowsFree(raw.replace(phrase[0], " "), {}).shows.length) return null;
+  const held = LIVE_SHOWS.filter((show) => show.startDate <= today && show.status !== LIVE_STATUS.ANNOUNCED);
+  const show = held.reduce((latest, candidate) => (!latest || candidate.startDate >= latest.startDate ? candidate : latest), null);
+  if (!show) return null;
+  const name = show.title.replace(/[「」『』]/g, " ").replace(/\s+/g, " ").trim();
+  const range = show.endDate !== show.startDate ? `${fmt(show.startDate)}〜${fmt(show.endDate)}` : fmt(show.startDate);
+  // フェスへの出演がいちばん新しいときは、＝LOVE 単独のライブでいちばん新しいものも添える（「最近のライブ」でどちらを思い浮かべるかは人による）
+  const ownLatest = show.type === "festival" ? held.filter((candidate) => candidate.type !== "festival" && candidate.perfs.length).at(-1) ?? null : null;
+  const note = `「${phrase[0]}」は、開催済みでいちばん新しい「${show.title}」（${range}）のこととして答えています。${ownLatest ? `フェスへの出演も含めています（＝LOVE 単独のライブでいちばん新しいのは「${ownLatest.title}」です）。` : ""}`;
+  return { show, ownLatest, phrase: phrase[0], text: `${raw.slice(0, phrase.index)}${name}${raw.slice(phrase.index + phrase[0].length)}`, note };
+}
+
 export function liveShowByKey(key) {
   return SHOW_BY_KEY.get(key) ?? null;
 }
