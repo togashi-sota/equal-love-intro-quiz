@@ -204,7 +204,7 @@ export const GROUP_INFO = {
       themeType: "ED",
       broadcast: "2018年10月8日よりBS11ほか放送（全4話）",
       description:
-        "代々木アニメーション学院をモデルに、声優を目指す若者たちの青春を描いたオリジナルアニメ。＝LOVEの「アイカツハッピーエンド」がエンディング主題歌として使われた。4thシングル「Want you! Want you!」に収録。",
+        "代々木アニメーション学院をモデルに、声優を目指す若者たちの青春を描いたオリジナルアニメ。＝LOVEの「アイカツハッピーエンド」がエンディング主題歌として使われた。4thシングル「Want you！Want you！」に収録。",
       lyrics: "HoneyWorks",
       composer: "HoneyWorks",
       arranger: "HoneyWorks",

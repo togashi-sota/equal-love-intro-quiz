@@ -57,6 +57,8 @@ import {
 } from "./cdBonusModel.js";
 // 【2026-12-03 UX v2】聖地巡礼：場所の名前・都道府県・関係する曲・メンバーで見つける（小さな索引だけ。聖地のデータ本体は開いたときに読む）
 import { SEICHI_SEARCH_SPOTS } from "./data/seichiSearchSummary.js";
+// 【2026-12-15 v450 data】動画の種類（MV・振り付け動画など）の名前は js/songVideo.js にそろえる
+import { songVideoLinkLabel } from "./songVideo.js";
 
 // 絞り込みのカテゴリ（表示順もこの順）。一般のファンが分かる言葉にしている。
 export const APP_SEARCH_CATEGORIES = [
@@ -225,7 +227,7 @@ function buildSongEntries({ songs, members }) {
         (song.center ?? []).length > 0 ? `センター：${song.center.join("・")}` : null,
         liveVideoLine(song.id),
       ],
-      links: song.youtubeUrl ? [{ label: "MV・動画を見る（YouTube）", url: song.youtubeUrl }] : [],
+      links: song.youtubeUrl ? [{ label: `${songVideoLinkLabel(song)}（YouTube）`, url: song.youtubeUrl }] : [],
       action: { label: "楽曲一覧で見る", target: { kind: "song", songId: song.id } },
       terms: {
         primary: [song.title],

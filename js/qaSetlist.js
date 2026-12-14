@@ -9,7 +9,7 @@
 import { SETLIST_PERFORMANCES, SETLIST_SECTION_LABELS, SETLIST_RESEARCHED_AT, LIVE_VIDEO_PRODUCTS } from "./data/setlists.js";
 import { LIVE_EVENTS } from "./data/liveHistory.js";
 import { normalizeQuestion, normalizeTerm } from "./qaText.js";
-import { findEventAlias, containsWord, shortAsciiWordOk } from "./qaEventSearch.js";
+import { findEventAlias, containsWord, shortAsciiWordOk, LIVE_CONTEXT_WORDS, isMemberNameChunk } from "./qaEventSearch.js";
 import { makeResultSet, setlistSongItems, performanceItems, songItems } from "./qaResultSet.js";
 import { SONGS } from "./data/songs.js";
 import { CD_BONUS_WORKS } from "./data/cdBonus.js";
@@ -99,7 +99,10 @@ function matchPerformancesOnce(raw, normalized, year, convertAnniversary) {
   STOP_WORDS.forEach((word) => (rest = rest.split(word).join(" ")));
   // 【R15】日・部分・曲順の言葉と、年の数字は名前のかたまりから外す（「ロッキン2026で一発目」「アリーナツアー最終日のWアンコール」）
   rest = rest.replace(/(20\d{2})年?/g, " ").replace(/day\d|\d日目|最終日|初日|ふぁいなる|wあんこーる|だぶるあんこーる|あんこーる|おーぷにんぐ|\d+曲目|一曲目|一発目|最初|最後|らすと|ゆにっと|めどれー|会場|どこ/g, " ");
-  const chunks = rest.split(/\s+/).map((chunk) => chunk.replace(/^[はのがをにでもとへか]+|[はのがをにでもとへか]+$/g, "")).filter((chunk) => chunk.length >= 2 && !/^\d{4}年?$/.test(chunk));
+  // 【2026-12-15 v450 data】ライブの言葉が無い質問では、メンバーの名前だけで公演（卒業コンサートの題名）に当てない
+  //   （「齊藤なぎさのセンター曲は何曲？」を卒業コンサートで歌った曲の数で答えていた）
+  const chunks = rest.split(/\s+/).map((chunk) => chunk.replace(/^[はのがをにでもとへか]+|[はのがをにでもとへか]+$/g, "")).filter((chunk) => chunk.length >= 2 && !/^\d{4}年?$/.test(chunk))
+    .filter((chunk) => LIVE_CONTEXT_WORDS.test(raw) || !isMemberNameChunk(chunk));
   const alias = findEventAlias(normalized);
   let list = SETLIST_PERFORMANCES.slice();
   // 【R15】「フェス」：フェスへの出演（kind: festival）だけ。年があれば、その年のフェスを全部

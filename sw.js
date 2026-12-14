@@ -626,6 +626,8 @@ const APP_SHELL_FILES = [
   "./js/autoFeedData.js",
   // 【2026-12-05 v438】曲の準備の状態（音源の準備がない曲はクイズに出さない）・自動で見つけた新曲の欄
   "./js/songReadiness.js",
+  // 【2026-12-15 v450 data】曲の動画の種類（MV・振り付け動画・ライブ映像・音源）の名前
+  "./js/songVideo.js",
   "./js/announcedSongsSection.js",
   "./js/autoUpdateStatusPanel.js",
   "./js/photoStudioScreen.js",
