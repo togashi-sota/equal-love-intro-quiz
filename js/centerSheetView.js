@@ -10,6 +10,7 @@
 import { CENTER_TABLE_COLUMNS } from "./centerTable.js";
 import { CENTER_SHEET_SIZE, fitSheetFontSize, splitSheetRows, pickSheetLayout, fitSheetScale } from "./centerSheet.js";
 import { applyScrollLock, releaseScrollLock } from "./scrollLock.js";
+import { centerEstimateMark, CENTER_ESTIMATE_HINT } from "./centerChart.js"; // 【v449 center2】推定のセンターの［推定］
 
 // 縮小した表で、これより小さい倍率なら、マスを直接押させず「押すと拡大」にする（12px × 0.75 ＝ 9px）
 const DIRECT_TAP_MIN_SCALE = 0.75;
@@ -83,6 +84,12 @@ function buildCenterCell(entry, rowSpan) {
     box.appendChild(el("span", "cs-swatch is-plain", text));
   }
   td.appendChild(box);
+  // 【v449 center2】センター（songs.js の center）のマスで、確かめられていない曲だけ、角に小さく「推定」（マスの大きさは変えない）
+  if (cell.basis === "center" && centerEstimateMark(entry.song)) {
+    td.classList.add("is-estimated");
+    td.dataset.estimate = "1";
+    td.appendChild(el("span", "cs-estimate-mark", "推定"));
+  }
   return td;
 }
 
@@ -199,6 +206,9 @@ function buildLegend(model) {
     note("is-band-note", band, "細い色の帯＝センターが決まっていない曲は、歌う全員（「全員」＝発売時の在籍メンバー全員）");
   }
   if (hasPlainAll) note("is-all-note", el("span", "cs-legend-sample is-all", "全員"), "＝全員（歌うメンバーをデータで決められない曲）");
+  // 【v449 center2】推定のマスがあるときだけ
+  const hasEstimate = model.rows.some((row) => Object.values(row.columns).some((entries) => entries.some((entry) => entry.cell.basis === "center" && centerEstimateMark(entry.song))));
+  if (hasEstimate) note("is-estimate-note", el("span", "cs-legend-sample is-estimate", "推定"), `＝${CENTER_ESTIMATE_HINT}`);
   return legend;
 }
 

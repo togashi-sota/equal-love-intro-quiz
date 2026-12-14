@@ -20,7 +20,7 @@ import { openFullscreenLyrics } from "./lyricsFullscreen.js";
 import { isLyricsQuizEligibleSong } from "./lyricsQuizQuestionBuilder.js";
 import { buildMvThumbnailElement } from "./youtubeThumbnail.js";
 // 【2026-10-27追加】センターの根拠の表示（「ライブでの披露」は2026-10-28に【ライブ】ページへ移した）
-import { classifyCenter, formatCenterLine } from "./centerChart.js";
+import { classifyCenter, formatCenterLine, createCenterEstimateBadge } from "./centerChart.js";
 import { participationNoteLine } from "./songParticipation.js";
 import {
   isFavoriteSong,
@@ -593,6 +593,9 @@ export function createTrackRow(song, options = {}) {
     // 根拠のデータは js/data/centerSources.js に残し、要素の属性にだけ持たせる（後から確かめられるように）
     const center = classifyCenter(song);
     if (center.evidenceKind) centerElement.dataset.evidenceKind = center.evidenceKind;
+    // 【v449 center2】推定のセンターだけ小さく［推定］（本人の指示 2026-12-14。根拠の種類の名前は出さない）
+    const estimateBadge = createCenterEstimateBadge(song);
+    if (estimateBadge) centerElement.appendChild(estimateBadge);
     // 「歴代センター一覧へ」：一覧のこの曲の行を開く（画面移動は main.js の app-navigate に任せる）
     centerElement.appendChild(document.createTextNode(" "));
     const centersLink = document.createElement("button");

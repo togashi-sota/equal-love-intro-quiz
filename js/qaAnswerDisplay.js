@@ -12,7 +12,7 @@
 import { MEMBERS } from "./data/members.js";
 import { SONGS } from "./data/songs.js";
 import { quoteTitle } from "./titleQuote.js";
-import { centerListDisplay } from "./qaCenterFacts.js";
+import { centerListDisplay, addCenterTagsToSongList } from "./qaCenterFacts.js";
 
 const MEMBER_NAME = new Map(MEMBERS.map((member) => [member.id, member.name]));
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
@@ -134,7 +134,9 @@ export function attachAnswerDisplay(answer) {
   else if (set?.type === "event" && set.items?.length >= 1) display = eventDisplay(answer);
   else if (!set && (answer.spotIds ?? []).length >= 2) display = seichiDisplay(answer);
   else if (set?.type === "member" && set.items?.length >= 3) display = memberListDisplay(answer);
-  else if (set?.type === "song" && set.items?.length >= 3) display = songListDisplay(answer);
+  // 【v449 center2】センターで絞った一覧は、各曲に札と「センター：〇〇」。1〜2曲でも一覧の形にする
+  //   （本人の実機：2曲だけの「単独センターの曲」が文だけになり、札とセンター名が無かった）
+  else if (set?.type === "song" && (set.items?.length >= 3 || (set.items?.length >= 1 && /センター/.test(String(set.label ?? ""))))) display = addCenterTagsToSongList(songListDisplay(answer), answer);
   else if (set?.type === "live" && set.items?.length >= 2) display = liveDisplay(answer);
   return display ? { ...answer, display } : answer;
 }

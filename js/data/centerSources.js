@@ -188,3 +188,17 @@ export const CENTER_SOURCES = {
   // 好きって、言えなかった
   "sukitte-ienakatta": { kind: "official", url: "https://www.youtube.com/watch?v=Jsz-Hzb4fyY", note: "公式YouTubeのMV説明欄にセンターの記載あり" },
 };
+
+// 【v449 center2】本人の数え方とアプリの数え方の違い（2026-12-14 本人の指示）。
+// アプリはソロ曲を単独センターに数えない（ソロ曲は別の区分）。本人がソロ曲も自分のセンター曲と書いている人だけここに持つ。
+// 画面・質問AIは js/centerChart.js の memberCenterCountingNote で短い補足にする（質問AIの［詳しく］・個人ページの注）。
+// 2026-12-14 に確かめたのは諸橋沙夏だけ（ほかのソロ曲の人は未調査。分からない人は書かない）。
+export const CENTER_SELF_COUNT_NOTES = {
+  "諸橋沙夏": {
+    songTitles: ["My Voice Is For You"],
+    when: "2020年8月の公式ブログで",
+    url: "https://ameblo.jp/equal-love/entry-12615785136.html",
+    label: "諸橋沙夏の公式ブログ（2020-08-06「My Voice Is For You」裏話）",
+    note: "ソロ曲と聞いて「センター曲なんだ」と感じたと書いている（2026-12-14 確認）。同じ記事で、カップリングの「記憶のどこかで」でセンターだったことにも触れている",
+  },
+};

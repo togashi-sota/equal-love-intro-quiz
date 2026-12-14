@@ -13,7 +13,7 @@
 import { SONGS } from "./data/songs.js";
 import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
 import { DISCOGRAPHY } from "./data/discography.js";
-import { buildCenterRows, filterCenterRows, describeCenterState, pickReadableTextColor, summarizeMemberCenters } from "./centerChart.js";
+import { buildCenterRows, filterCenterRows, describeCenterState, pickReadableTextColor, summarizeMemberCenters, createCenterEstimateBadge } from "./centerChart.js";
 import { CENTER_TABLE_COLUMNS, buildCenterTableModel, filterCenterTableModel } from "./centerTable.js";
 import { normalizeForSearch } from "./songSearch.js";
 import { applyScrollLock, releaseScrollLock } from "./scrollLock.js";
@@ -136,6 +136,9 @@ function buildCenterCells(row) {
   } else {
     box.appendChild(el("span", "center-cell is-unconfirmed", "未確認"));
   }
+  // 【v449 center2】推定のセンターだけ小さく［推定］
+  const estimateBadge = createCenterEstimateBadge(row.song);
+  if (estimateBadge) box.appendChild(estimateBadge);
   return box;
 }
 
@@ -195,6 +198,9 @@ function buildTableCenterCell(entry) {
   } else {
     box.appendChild(el("span", "center-cell is-unconfirmed", "未確認"));
   }
+  // 【v449 center2】推定のセンターだけ小さく［推定］
+  const estimateBadge = createCenterEstimateBadge(entry.song);
+  if (estimateBadge) box.appendChild(estimateBadge);
   td.appendChild(box);
   return td;
 }
