@@ -16,6 +16,7 @@ import {
 } from "../js/infoReport.js";
 import { createInfoReportEntry } from "../js/infoReportPanel.js";
 import { copyText } from "../js/clipboardCopy.js";
+import { hasVisibleOverlay } from "../js/scrollLock.js";
 import { SONGS } from "../js/data/songs.js";
 import { MEMBERS } from "../js/data/members.js";
 import { MEMBER_PROFILES } from "../js/data/memberProfiles.js";
@@ -152,6 +153,133 @@ async function runPanelTests() {
   entry.remove();
 }
 
+// ---- v451 レビュー：端末の［戻る］・フォーカス・後ろのスクロール ----
+// 偽物の履歴（tests/homeRenewal.test.js と同じ形。go() の結果が後から popstate で届く）。本物のブラウザ履歴は汚さない
+function createFakeHistoryForSheet() {
+  const target = new EventTarget();
+  const entries = [{ state: null }];
+  let index = 0;
+  const api = {
+    scrollRestoration: "auto",
+    get state() {
+      return entries[index].state;
+    },
+    get length() {
+      return entries.length;
+    },
+    pushState(state) {
+      entries.splice(index + 1);
+      entries.push({ state: JSON.parse(JSON.stringify(state)) });
+      index = entries.length - 1;
+    },
+    replaceState(state) {
+      entries[index] = { state: JSON.parse(JSON.stringify(state)) };
+    },
+    go(delta) {
+      const next = index + delta;
+      if (delta === 0 || next < 0 || next >= entries.length) return;
+      setTimeout(() => {
+        index = next;
+        target.dispatchEvent(new PopStateEvent("popstate", { state: entries[index].state }));
+      }, 5);
+    },
+    back() {
+      api.go(-1);
+    },
+  };
+  return { api, target, getIndex: () => index };
+}
+
+async function runSheetNavigationTests() {
+  console.log("--- v451 レビュー：シートと端末の［戻る］・フォーカス・後ろのスクロール ---");
+  const wait = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
+  const root = document.createElement("div");
+  root.style.cssText = "position:fixed;left:-3000px;top:0;width:390px;";
+  root.innerHTML = `
+    <section id="ir-s-start"><button id="ir-start-btn">ほかのボタン</button></section>
+    <section id="ir-s-songlist" hidden><button class="back-link" id="ir-songlist-back">戻る</button><div id="ir-row"></div></section>`;
+  document.body.appendChild(root);
+  const $ = (id) => root.querySelector(`#${id}`);
+  const listeners = [];
+  let current = "start";
+  const show = (name) => {
+    ["start", "songlist"].forEach((screen) => ($(`ir-s-${screen}`).hidden = screen !== name));
+    current = name;
+    listeners.forEach((listener) => listener(name));
+  };
+  $("ir-songlist-back").addEventListener("click", () => show("start"));
+  const fake = createFakeHistoryForSheet();
+  const appHistory = await import(`../js/appHistory.js?infoReport=${Date.now()}`);
+  appHistory.initAppHistory({
+    initialScreen: "start",
+    onScreenChange: (listener) => listeners.push(listener),
+    navigate: (screen) => show(screen),
+    getScreenElement: (name) => $(`ir-s-${name}`),
+    historyApi: fake.api,
+    popStateTarget: fake.target,
+    domRoot: root,
+  });
+  const song = songById("oh-darling");
+  const entry = createInfoReportEntry({ screenName: "楽曲一覧", subjectLabel: `曲「${song.title}」`, subjectId: song.id, getFields: () => songReportFields(song), container: root });
+  $("ir-row").appendChild(entry);
+  show("songlist");
+  await wait();
+  const open = entry.querySelector(".info-report-open");
+  open.click();
+  await wait();
+  const panel = root.querySelector(".info-report-panel");
+  assertEqual([fake.api.state?.modal, fake.api.state?.screen], [true, "songlist"], "9-25: シートを開くと、ほかのモーダルと同じく履歴を1件積む");
+  assertEqual(hasVisibleOverlay(root), true, "9-26: シートを開いている間は、後ろの画面のスクロールを止める対象になる（js/scrollLock.js）");
+
+  // フォーカス：シートの外へ出ない（Tab・Shift+Tab で中を回る）
+  const focusables = [...panel.querySelectorAll("button, input, textarea")];
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  last.focus();
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+  const afterTab = document.activeElement;
+  first.focus();
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true }));
+  const afterShiftTab = document.activeElement;
+  $("ir-start-btn").focus();
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+  assertEqual([afterTab === first, afterShiftTab === last, panel.contains(document.activeElement)], [true, true, true], "9-27: Tab・Shift+Tab はシートの中で回り、後ろの画面へ出ない");
+
+  // 端末の［戻る］：シートだけ閉じる（画面は曲一覧のまま）
+  fake.api.back();
+  await wait(150);
+  assertEqual([panel.hidden, current, fake.api.state?.screen, fake.api.state?.modal ?? false], [true, "songlist", "songlist", false], "9-28: 端末の［戻る］ではシートだけ閉じ、画面は戻らない");
+  assertEqual(hasVisibleOverlay(root), false, "9-29: 閉じると後ろの画面のスクロールの止めも外れる");
+
+  // ［閉じる］で閉じたときは、積んだ1件を戻す。そのあと端末の［戻る］で画面が1つ戻る
+  open.click();
+  await wait();
+  const indexOpen = fake.getIndex();
+  panel.querySelector(".info-report-close").click();
+  await wait(150);
+  assertEqual([fake.getIndex() === indexOpen - 1, fake.api.state?.modal ?? false], [true, false], "9-30: ［閉じる］で閉じると、積んだ履歴も戻す");
+  fake.api.back();
+  await wait(150);
+  assertEqual(current, "start", "9-31: シートが閉じているときの端末の［戻る］は、ふだんどおり画面が1つ戻る");
+  const source = await (await fetch("./js/infoReportPanel.js")).text();
+  assertEqual(source.includes('addEventListener("popstate"'), false, "9-32: シートは自分で popstate を受けない（受けると履歴の数え方がずれて画面まで戻る）");
+  root.remove();
+}
+
+// ---- v451 レビューの小さな直し（全員の答えの注意の欄・音楽番組の曲名・″） ----
+async function runReviewSmallFixTests() {
+  console.log("--- v451 レビュー：小さな直し ---");
+  const all = answerQuestion("全員センターの曲は？");
+  assertEqual(all.details, [CENTER_ALL_RULE_TEXT], "R-1: 「全員センターの曲は？」の注意の欄は数え方の説明だけ（曲ごとの根拠は一覧の行にあるので2回出さない）");
+  const qa = await source("js/qaEngine.js");
+  const body = qa.slice(qa.indexOf("function answerMusicTvQuery("), qa.indexOf("\n}", qa.indexOf("function answerMusicTvQuery(")));
+  assertEqual([body.length > 1000, /「\$\{song\.title\}」/.test(body), (body.match(/tvSongTitle/g) ?? []).length >= 8], [true, false, true], "R-2: 音楽番組の答え（本文・詳しく）の曲名は、資料の書き方ではなく今の曲名（tvSongTitle）");
+  assertEqual(normalizeForSearch("青春″サブリミナル″"), normalizeForSearch("青春”サブリミナル”"), "R-3: ″（U+2033）で書いても同じ曲名として探せる");
+  const main = await source("js/main.js");
+  const html = await source("index.html");
+  assertEqual([main.includes("特別モード一覧に戻る"), html.includes("特別モード一覧に戻る")], [false, false], "R-4: 古い名前「特別モード一覧に戻る」はコメントにも残っていない");
+}
+
 async function runPlacementTests() {
   console.log("--- v451 report §9：置き場所（詳細欄の中だけ） ---");
   const files = { songlist: await source("js/songlist.js"), members: await source("js/membersScreen.js"), live: await source("js/liveHubScreen.js"), seichi: await source("js/seichiScreen.js"), main: await source("js/main.js"), html: await source("index.html"), sw: await source("sw.js"), qa: await source("js/qaScreen.js") };
@@ -275,9 +403,11 @@ export async function runInfoReportV451Tests() {
   runPrivacyTests();
   runOtherSubjectTests();
   await runPanelTests();
+  await runSheetNavigationTests();
   await runPlacementTests();
   runTitleTests();
   runTypeTests();
   runCenterAllTests();
   await runSpecialModeEntryTests();
+  await runReviewSmallFixTests();
 }

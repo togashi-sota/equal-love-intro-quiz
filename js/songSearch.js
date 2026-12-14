@@ -19,7 +19,7 @@ export function normalizeForSearch(text) {
     .replace(/[０-９]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
     .replace(/[ァ-ヶ]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0x60))
     .replace(/\s/g, "")
-    .replace(/[・！？!?「」『』"'’〜~～“”＂]/g, "");
+    .replace(/[・！？!?「」『』"'’〜~～“”＂″]/g, "");
 }
 
 // 曲名・読み仮名・別名（愛称）が検索語と一致するか判定する。

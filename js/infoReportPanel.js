@@ -5,7 +5,7 @@
 //           コピーされる文の見本、［報告用にコピー］。送信・保存はしない（コピーだけ。js/clipboardCopy.js）。
 // 文の組み立てと「入れないもの」の決まりは js/infoReport.js。
 //
-// 使い方：createInfoReportEntry({ screenName, subjectLabel, subjectId, getFields })
+// 使い方：createInfoReportEntry({ screenName, subjectLabel, subjectId, getFields, container })
 //   getFields：開いたときに呼ぶ（項目の一覧 { key, label, value }[] を返す。開くまで作らない）
 //   戻り値：入口の要素（<div class="info-report">）。どの画面でも同じ見た目
 
@@ -50,7 +50,29 @@ function checkboxRow(id, labelText, valueText, checked) {
   return { row, box };
 }
 
-export function createInfoReportEntry({ screenName, subjectLabel, subjectId = null, getFields = () => [] } = {}) {
+// シートの中で押せる部品（Tab で回る順）
+const FOCUSABLE_SELECTOR = 'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
+
+// aria-modal のシートを開いている間、Tab・Shift+Tab でフォーカスが後ろの画面へ出ないよう、シートの中で回す
+export function keepFocusInPanel(panel, event, doc = globalThis.document) {
+  if (!panel || panel.hidden) return;
+  const items = [...panel.querySelectorAll(FOCUSABLE_SELECTOR)].filter((node) => !node.hidden);
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = doc.activeElement;
+  const inside = panel.contains(active);
+  if (event.shiftKey && (!inside || active === first || active === panel)) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (!inside || active === last)) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+// container：シートを置く場所（ふだんは body の直下。テストでは小さな画面の中に置き、本物の画面を汚さない）
+export function createInfoReportEntry({ screenName, subjectLabel, subjectId = null, getFields = () => [], container = null } = {}) {
   const serial = ++panelSerial;
   const root = el("div", "info-report");
   const open = el("button", "info-report-open", INFO_REPORT_ENTRY_LABEL);
@@ -169,16 +191,18 @@ export function createInfoReportEntry({ screenName, subjectLabel, subjectId = nu
   let backdrop = null;
   const onKey = (event) => {
     if (event.key === "Escape") toggle(false);
+    else if (event.key === "Tab") keepFocusInPanel(panel, event);
   };
-  // 端末の［戻る］で画面が変わったときに、欄だけが残らないように閉じる
-  const onLeave = () => toggle(false);
+  // 端末の［戻る］：js/appHistory.js がほかのモーダルと同じく、シートの［閉じる］を押して「シートだけ」を閉じる
+  // （ここで popstate を受けて閉じると、履歴の数え方がずれて画面まで1つ戻るため、自分では受けない）。
+  // 後ろの画面のスクロールは js/scrollLock.js が止める（.info-report-panel を対象にした）。
   function toggle(force) {
     const willOpen = typeof force === "boolean" ? force : !(panel && !panel.hidden);
     if (willOpen && !panel) {
       panel = buildPanel();
       backdrop = el("div", "info-report-backdrop");
       backdrop.addEventListener("click", () => toggle(false));
-      document.body.append(backdrop, panel);
+      (container ?? document.body).append(backdrop, panel);
       open.setAttribute("aria-controls", panel.id);
       refresh();
       // アプリの版は、分かりしだい見本に入れる（分からなければ「確かめられませんでした」のまま）
@@ -192,11 +216,9 @@ export function createInfoReportEntry({ screenName, subjectLabel, subjectId = nu
     open.setAttribute("aria-expanded", String(willOpen));
     if (willOpen) {
       document.addEventListener("keydown", onKey);
-      window.addEventListener("popstate", onLeave);
       panel?.focus?.({ preventScroll: true });
     } else {
       document.removeEventListener("keydown", onKey);
-      window.removeEventListener("popstate", onLeave);
       open.focus?.({ preventScroll: true });
     }
   }

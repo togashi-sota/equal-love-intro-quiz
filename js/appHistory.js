@@ -48,7 +48,8 @@ const STATE_MARK = "equalLoveNav";
 // 画面の中で「戻る」の役をするボタンを探すときの候補（上から順に、見えているものを使う）
 const BACK_CONTROL_SELECTORS = [".back-link", "#karaoke-back-button", ".quiz-back-link"];
 // 「戻る」で閉じる対象のモーダル（js/scrollLock.js の判定と同じもの＋歴代センター表の全画面）
-const MODAL_SELECTORS = [".modal-overlay", ".lyrics-fullscreen-overlay", ".centers-table-overlay"];
+// 「この情報が違うかも」のシート（js/infoReportPanel.js、v451）も、端末の「戻る」でシートだけを閉じる
+const MODAL_SELECTORS = [".modal-overlay", ".lyrics-fullscreen-overlay", ".centers-table-overlay", ".info-report-panel"];
 // モーダルの中の「閉じる」役のボタンの候補
 const MODAL_CLOSE_SELECTORS = [
   "#center-celebration-seen-button",
@@ -57,6 +58,7 @@ const MODAL_CLOSE_SELECTORS = [
   '[id$="-cancel-button"]',
   ".modal-close-button",
   ".centers-table-overlay-close",
+  ".info-report-close",
 ];
 
 let stack = null;

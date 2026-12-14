@@ -719,7 +719,8 @@ function answerNoFixedCenterSongs() {
   return result(QA_STATUS.ANSWER, "noFixedCenterSongs", {
     text: `アプリでセンターを「全員」（特定の1人をセンターに数えない）と表示している曲は、登録上${songs.length}曲です：${list(songs)}。${split}公式に「全員センター」と発表された曲は登録されていません。`,
     resultSet: makeResultSet("song", "センターを「全員」と表示している曲", songItems(songs), "asc"),
-    details: [CENTER_ALL_RULE_TEXT, ...songs.map((song) => `「${song.title}」：${centerAllBasisNote(song)}`)],
+    // 曲ごとの根拠は一覧の各行に出るので、注意の欄は数え方の説明だけ（同じ文を2回出さない。v451 レビュー）
+    details: [CENTER_ALL_RULE_TEXT],
     evidence: [songEvidence()],
     links: [{ label: "歴代センターを見る", target: { kind: "feature", action: { type: "click", selector: '[data-home-action="centers"]' } } }],
   });
@@ -2108,7 +2109,7 @@ function answerMusicTvQuery(parsed, today) {
     // 【R17】初めて出た回・一番最近の回（「MUSIC FAIRに初めて出たのはいつ？」）：その1回を答え、続きの「そのとき歌った曲」に使う
     const pickOne = /初めて|最初|初出演/.test(raw) ? shows[0] : /一番最近|いちばん最近|最後|最新|直近|この前/.test(raw) ? shows.at(-1) : null;
     if (pickOne) {
-      const songsText = (pickOne.songs ?? []).map((song) => `「${song.title}」`).join("・");
+      const songsText = (pickOne.songs ?? []).map((song) => `「${tvSongTitle(song)}」`).join("・");
       return result(QA_STATUS.ANSWER, "musicTvQuery", {
         text: `${/初めて|最初|初出演/.test(raw) ? "初めて" : "一番最近"}「${programLabel}」に出たのは、${formatQaDate(pickOne.date)}の放送です（音楽番組の記録の中で）。${songsText ? `歌った曲は${songsText}です。` : ""}`,
         details: [`記録の出演：${shows.length}回（${formatQaDate(shows[0].date)}〜${formatQaDate(shows.at(-1).date)}）`],
@@ -2119,7 +2120,7 @@ function answerMusicTvQuery(parsed, today) {
     }
     return result(QA_STATUS.ANSWER, "musicTvQuery", {
       text: `「${programLabel}」への出演は、音楽番組の記録で${shows.length}回です（披露曲が確認できたもの・${formatQaDate(shows.at(-1).date)}の放送まで）。`,
-      details: shows.slice(-6).reverse().map((entry) => `${formatQaDate(entry.date)}「${entry.program}」：${(entry.songs ?? []).map((song) => `「${song.title}」`).join("・") || "披露曲の記録なし"}`),
+      details: shows.slice(-6).reverse().map((entry) => `${formatQaDate(entry.date)}「${entry.program}」：${(entry.songs ?? []).map((song) => `「${tvSongTitle(song)}」`).join("・") || "披露曲の記録なし"}`),
       resultSet: makeResultSet("tv", `「${programLabel}」の出演`, shows.map((entry) => ({ type: "tv", id: `${entry.date}|${entry.program}`, label: entry.program, date: entry.date, search: normalizeTerm(`${entry.program} ${entry.station ?? ""} ${(entry.songs ?? []).map((song) => `${song.title} ${tvSongTitle(song)}`).join(" ")}`), songs: (entry.songs ?? []).map(tvSongTitle) })), "asc"),
       evidence: [evidence("音楽番組の出演記録（披露曲が確認できたもの）")],
     });
@@ -2142,8 +2143,8 @@ function answerMusicTvQuery(parsed, today) {
   const wantsCenter = /センター/.test(raw);
   return result(QA_STATUS.ANSWER, "musicTvQuery", {
     handled: ["firstPerformance"],
-    text: `${what}は、${[...new Set(songs.map(({ song }) => song.title))].map((title) => `「${title}」`).join("・")}です。${wantsCenter ? songs.map(({ song }) => SONG_BY_ID.get(song.songId)).filter(Boolean).map((entry) => `「${entry.title}」のセンターは${(entry.center ?? []).join("・") || "登録なし"}です。`).join("") : ""}`,
-    details: songs.slice(0, 8).map(({ entry, song }) => `${formatQaDate(entry.date)}「${entry.program}」：「${song.title}」${song.note ? `（${song.note}）` : ""}`),
+    text: `${what}は、${[...new Set(songs.map(({ song }) => tvSongTitle(song)))].map((title) => `「${title}」`).join("・")}です。${wantsCenter ? songs.map(({ song }) => SONG_BY_ID.get(song.songId)).filter(Boolean).map((entry) => `「${entry.title}」のセンターは${(entry.center ?? []).join("・") || "登録なし"}です。`).join("") : ""}`,
+    details: songs.slice(0, 8).map(({ entry, song }) => `${formatQaDate(entry.date)}「${entry.program}」：「${tvSongTitle(song)}」${song.note ? `（${song.note}）` : ""}`),
     answerSongId: songs.length === 1 ? songs[0].song.songId ?? null : null,
     refs: [...new Set(songs.map(({ entry }) => `${entry.date}|${entry.program}`))].map((id) => ({ type: "tv", id })),
     evidence: [evidence("音楽番組の出演記録（披露曲が確認できたもの）")],
