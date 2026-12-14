@@ -387,8 +387,10 @@ function answerUnitSongs(memberIds, raw, period = null) {
   const list = SONGS.filter((song) => (song.members ?? []).length && names.every((name) => song.members.includes(name)) && (!size || song.members.length === size) && (!exact || song.members.length === names.length) && (!period || (song.releaseDate >= period.from && song.releaseDate <= period.to))).sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
   const who = `${period ? `${period.label}の` : ""}${names.join("と")}${exact ? `の${names.length}人` : ""}${size && !exact && size > 1 ? `が入った${size}人組` : ""}`;
   if (!list.length) return notFound("unitSongs", `${who}が歌う曲（歌唱メンバーの登録）は、アプリに登録されていません。`, { reason: "noData", details: ["ユニット曲の歌唱メンバーの登録で調べています。"] });
-  return answer("unitSongs", `${who}${size === 1 ? "のソロ曲（歌唱メンバーが1人の曲）" : "が歌う曲"}は、登録上${list.length}曲です：${list.map((song) => `「${song.title}」`).join("・")}。`, {
-    details: list.map((song) => `${fmt(song.releaseDate)}：「${song.title}」（${song.single}・歌唱 ${song.members.join("・")}）`),
+  // 【v449 center2】「ユニット数」と聞かれても、数えているのはユニットの数ではなく曲の数（個人ページの「参加ユニット曲数」と同じ）
+  const unitCountNote = /ユニット(の)?数/.test(raw) && !/ユニット曲(の)?数/.test(raw) ? "ユニットの数ではなく、参加ユニット曲の数（ソロ曲を含む。個人ページの「参加ユニット曲数」と同じ）で答えています。" : null;
+  return answer("unitSongs", `${who}${size === 1 ? "のソロ曲（歌唱メンバーが1人の曲）" : unitCountNote ? "の参加ユニット曲" : "が歌う曲"}は、登録上${list.length}曲です：${list.map((song) => `「${song.title}」`).join("・")}。`, {
+    details: [...(unitCountNote ? [unitCountNote] : []), ...list.map((song) => `${fmt(song.releaseDate)}：「${song.title}」（${song.single}・歌唱 ${song.members.join("・")}）`)],
     answerSongId: list.length === 1 ? list[0].id : null,
     resultSet: makeResultSet("song", `${who}の曲`, songItems(list), "asc"),
     coversAllMembers: true,
@@ -534,7 +536,8 @@ export function answerByConditions(parsed, today) {
     return answerSongFilter(memberIds, period, raw);
   }
   // 2a. ユニット曲・ソロ曲（「佐々木舞香と野口衣織の2人のユニット曲ってある？」「いおりのソロ曲」「野口衣織が歌ってる2人組のユニット曲」）：歌唱メンバーの登録で
-  const unitAsked = /ソロ曲|ソロの曲|ソロで歌|ユニット曲|ユニットの曲|2人組|二人組|ふたり組|3人組|三人組/.test(raw) || (memberIds.length >= 2 && /ユニット|(2人|ふたり|二人)(きり|だけ)?で歌|で歌ってる曲|が歌ってる曲/.test(raw));
+  // 【v449 center2】「参加ユニット数」「ユニット数」も（個人ページの「参加ユニット曲数」と同じ数で答える）
+  const unitAsked = /ソロ曲|ソロの曲|ソロで歌|ユニット曲|ユニットの曲|参加ユニット|ユニット(の)?数|2人組|二人組|ふたり組|3人組|三人組/.test(raw) || (memberIds.length >= 2 && /ユニット|(2人|ふたり|二人)(きり|だけ)?で歌|で歌ってる曲|が歌ってる曲/.test(raw));
   // 【R27】「AかBが歌ってる」「どちらか」は和（集合の読み方に任せる。両方が歌う曲にしない）
   const orMembers = memberIds.length >= 2 && (/どちらか|どっちか|いずれか/.test(raw) || MEMBERS.some((member) => memberIds.includes(member.id) && new RegExp(`${member.name}(さん|ちゃん)?か[、,\s]`).test(raw)) || /[^\s、,]か[、,\s]*[^\s、,]+(が|の)(歌|参加|入って)/.test(raw) && !/と/.test(raw.split(/が|の/)[0] ?? ""));
   if (memberIds.length >= 1 && !hasSong && unitAsked && !orMembers && !/センター|ライブ|公演|コンサート|セトリ/.test(raw)) return answerUnitSongs(memberIds, raw, period);
