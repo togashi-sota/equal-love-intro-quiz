@@ -175,6 +175,18 @@ export function getCurrentTimeAttackStats() {
   return { totalElapsedMs, correctCount, missCount, skippedCount, perQuestionResults, runFailed };
 }
 
+// 【2026-12-15 v450 games係】オンライン対戦の途中でアプリを閉じて戻ったとき、終えた問題までの記録を戻す
+// （js/onlineBattleResume.js 参照）。startTimeAttackRun() の直後に呼ぶ。今の問題のミス・押した曲は0から。
+export function restoreTimeAttackRunProgress({ totalElapsedMs: restoredElapsedMs, correctCount: restoredCorrectCount, missCount: restoredMissCount, skippedCount: restoredSkippedCount = 0, perQuestionResults: restoredResults }) {
+  totalElapsedMs = restoredElapsedMs;
+  correctCount = restoredCorrectCount;
+  missCount = restoredMissCount;
+  skippedCount = restoredSkippedCount;
+  perQuestionResults = [...restoredResults];
+  missCountThisQuestion = 0;
+  selectedAnswersThisQuestion = [];
+}
+
 // LOVE連チャンで1回間違えて即終了になったときに呼ぶ。renderTimeAttackResult()側で、
 // 自己ベストの保存をスキップし、「失敗しました」の表示に切り替えるために使う。
 export function markTimeAttackRunFailed() {

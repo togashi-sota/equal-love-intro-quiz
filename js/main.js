@@ -179,7 +179,14 @@ import {
   buildTimeAttackQuestions,
   getLastTimeAttackSelection,
   getCurrentTimeAttackStats,
+  restoreTimeAttackRunProgress,
 } from "./timeAttackScreen.js";
+import {
+  buildOnlineBattleResumeSnapshot,
+  decideOnlineBattleResume,
+  saveOnlineBattleResumeSnapshot,
+  loadOnlineBattleResumeSnapshot,
+} from "./onlineBattleResume.js";
 import { initTimeAttackHistoryScreen, renderTimeAttackHistoryScreen } from "./timeAttackHistoryScreen.js";
 import { submitTimeAttackScoreIfBetter, backfillTimeAttackLeaderboardIfNeeded } from "./timeAttackLeaderboardSync.js";
 import { saveRankingCandidateIfBetter } from "./rankingCandidateStore.js";
@@ -8496,11 +8503,27 @@ function beginOnlineBattlePlay(questions, room) {
   // 一切変えないため）。
   const realQuestions = questions.filter((question) => !question.isReserve);
   onlineBattleSlotFailureCount = 0;
+  onlineBattleMatchIdForResume = room.activeMatchId ?? null;
   startTimeAttackRun(room.settings.rule, room.settings.questionCountValue, room.settings.categoryFilterValue);
   startOnlineBattleQuiz(realQuestions, room.settings.questionCountValue, room.settings.categoryFilterValue);
+  // 【2026-12-15 v450 games係】同じ試合の途中でアプリを閉じて戻った・再読み込みしたときは、第1問からやり直さず、
+  // 終えた問題のタイム・ミスを残したまま続きの問題から再開する（js/onlineBattleResume.js。やり直しで
+  // タイムを計り直せる有利をなくす）。
+  const resume = decideOnlineBattleResume({
+    snapshot: loadOnlineBattleResumeSnapshot(),
+    matchId: onlineBattleMatchIdForResume,
+    totalQuestions: realQuestions.length,
+  });
+  if (resume.resume) {
+    restoreTimeAttackRunProgress(resume.stats);
+    gameState.currentIndex = resume.nextIndex;
+  }
   showScreen("quiz");
   renderQuestion();
 }
+
+// 続きから再開するための記録に使う、今遊んでいるオンライン対戦の試合ID（beginOnlineBattlePlay() で決まる）。
+let onlineBattleMatchIdForResume = null;
 
 // 【2026-09-12新設→2026-11-XX全面改訂・実機バグ調査：アウトロ対戦の同期崩れ】タイムアタック・
 // ランダム再生・アウトロクイズのオンライン対戦で、音源の再生に失敗したときに呼ばれる。
@@ -8604,6 +8627,16 @@ function handleOnlineBattleChoiceClick(selectedChoice) {
 function goToNextOnlineBattleQuestionOrFinish() {
   reportOnlineBattleProgress(gameState.currentIndex + 1);
   const hasMoreQuestions = advanceToNextQuestion();
+  if (hasMoreQuestions && onlineBattleMatchIdForResume) {
+    // 【2026-12-15 v450】1問終えるたびに、この端末に続きの記録を残す（アプリを閉じて戻ったときに使う）。
+    saveOnlineBattleResumeSnapshot(
+      buildOnlineBattleResumeSnapshot({
+        matchId: onlineBattleMatchIdForResume,
+        nextIndex: gameState.currentIndex,
+        stats: getCurrentTimeAttackStats(),
+      })
+    );
+  }
   if (hasMoreQuestions) {
     // 【2026-09-12追加】音源再生失敗のカウントは「同じ問題スロットで何回失敗したか」を
     // 数えるものなので、次の問題へ進むたびに0へ戻す。
