@@ -4,8 +4,7 @@
 
 import { validateManifest, planLyricsImportActions, DATA_PACK_MANIFEST_TYPE } from "../js/dataPackImport.js";
 import { pruneBackupKeys, pickLatestBackup, prepareRestoreRecord, MAX_BACKUPS_PER_SONG } from "../js/lyricsBackupStorage.js";
-import { resolveIndexedAmbiguousLines } from "../js/lyricsQuestionUniqueness.js";
-import { computeLyricsContentHash } from "../js/lyricsSegmentEngine.js";
+import { computeLyricsUniquenessExclusions } from "../js/lyricsQuestionUniqueness.js";
 import { computeCallsFingerprint } from "../js/callTextEdits.js";
 import {
   CALL_RELEASE_SCHEMA,
@@ -58,12 +57,16 @@ export function runLyricsPatchAndCallReleaseTests() {
   assertEqual(restored, { songId: "s", lines: [{ line: 1, text: "x", start: 1, end: 2 }], schemaVersion: 1 }, "控えから戻す形：更新日時・内容ハッシュは外す（保存時に計算し直す）");
   assertEqual(prepareRestoreRecord(null), null, "壊れた控えは戻さない");
 
-  // ===== 歌詞クイズの事前計算一覧：歌詞が変わったら一覧を使わない（安全側に戻る） =====
+  // ===== 歌詞クイズの「出題しない行」：歌詞が直されたら、端末の歌詞から計算し直す =====
+  // 【2026-12-15 v451】リポジトリの事前計算の一覧（内容ハッシュで確かめて使っていた）はやめた。
+  // 端末の歌詞どうしでその場で比べるので、歌詞を直した後は直した歌詞で判定される（古い行番号は使わない）。
   const oldLines = [{ line: 1, text: "ダミーの一行目です", start: 1, end: 2 }, { line: 2, text: "ダミーの二行目です", start: 3, end: 4 }];
   const newLines = [oldLines[0], { line: 2, text: "ダミーの一行目です", start: 2.5, end: 2.9 }, { ...oldLines[1], line: 3 }];
-  const index = { songs: { s: { contentHash: computeLyricsContentHash(oldLines), lineCount: 2, ambiguousLines: [2] } } };
-  assertEqual(resolveIndexedAmbiguousLines("s", oldLines, index), { verified: true, lineNumbers: [2] }, "歌詞が同じなら一覧の除外行を使う");
-  assertEqual(resolveIndexedAmbiguousLines("s", newLines, index), { verified: false, lineNumbers: [] }, "行を足した歌詞では一覧を使わない（ずれた行番号を除外しない。端末内の比較だけになる）");
+  const other = { song: { id: "o", title: "ダミー曲O", searchAliases: [] }, lines: [{ line: 1, text: "ダミーの二行目です", start: 1, end: 2 }] };
+  const before = computeLyricsUniquenessExclusions([{ song: { id: "s", title: "ダミー曲S" }, lines: oldLines }], { corpusEntries: [other], manualExclusions: {} });
+  const after = computeLyricsUniquenessExclusions([{ song: { id: "s", title: "ダミー曲S" }, lines: newLines }], { corpusEntries: [other], manualExclusions: {} });
+  assertEqual([...before.get("s")], [2], "直す前：別の曲と同じ行（2行目）を除外");
+  assertEqual([...after.get("s")], [3], "直した後：同じ行が3行目へずれたら、3行目を除外する（古い行番号の2行目は除外しない）");
 
   // ===== コール表の受け取り =====
   const lines = [{ line: 1, text: "ダミーA", start: 1, end: 2 }, { line: 2, text: "ダミーB", start: 3, end: 4 }];

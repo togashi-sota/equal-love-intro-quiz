@@ -13,28 +13,32 @@
 //
 // 【重要・著作権】このファイルは歌詞本文を一切保持しない・保存しない・送信しない。
 // 呼び出し側が渡した（端末内にある）歌詞データをその場で比較するだけ。
-// 端末に無い曲の歌詞との重複は、js/data/lyricsAmbiguityIndex.js（歌詞本文を含まない、
-// 「曲ID・行番号・内容ハッシュ」だけの一覧）で補う。
+// 【2026-12-15 v451で変更】以前は、端末に無い曲の歌詞との重複を、リポジトリに入れた事前計算の一覧
+// （js/data/lyricsAmbiguityIndex.js：曲ID・曲全体の内容ハッシュ・行数・行番号）で補っていた。
+// 「歌詞に由来する索引は端末の中で作って使う」という本人の方針に合わせ、その一覧はやめた。
+// 今は、端末に取り込まれた歌詞だけから、その場で索引（下の buildUniquenessSearchIndex）を作って判定する。
+// 計算した「出題しない行番号」は端末の中にだけ保存して使い回す（js/lyricsBattleDerivedCache.js）。
 //
 // 【純粋関数】DOM・IndexedDB・Firebaseには触れない（tests/lyricsQuestionUniqueness.test.jsで
 // ダミー歌詞だけを使ってテストする）。
 
-import { computeLyricsContentHash } from "./lyricsSegmentEngine.js";
-import { LYRICS_AMBIGUITY_INDEX } from "./data/lyricsAmbiguityIndex.js";
 import { LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS } from "./data/lyricsUniquenessManualList.js";
 
 // 一意性フィルターのルールの版。オンライン対戦では、ルームの設定
 // （settings.lyricsUniquenessRulesVersion）にこの番号を入れ、全端末が同じルールで
 // 問題を作ることを確認する（js/battleModes/lyricsQuizBattleMode.js参照）。
 // 【番号を上げるとき】判定方法・正規化・最短文字数を変えたとき、または
-// js/data/lyricsAmbiguityIndex.js・js/data/lyricsUniquenessManualList.jsの中身を
-// 変えたとき（どれも「どの行が出題されるか」が変わり、端末間で問題がずれる原因になるため）。
+// js/data/lyricsUniquenessManualList.jsの中身を変えたとき（どれも「どの行が出題されるか」が変わり、
+// 端末間で問題がずれる原因になるため）。ただし下の 2026-10-29 の理由により、実際には上げずに
+// js/lyricsQuizBattleCompatibility.js の LYRICS_QUESTION_ENGINE_VERSION を上げて区別している。
 // 【2026-10-29】Want you！Want you！の歌詞の修正で事前計算の一覧（内容ハッシュ）だけが変わったときは、番号を上げない。
 // 理由：公開中の v383 は「部屋の版が 1 のときだけ除外する」作りのため、2 に上げると v383 の人が新しい部屋で除外をせず、
 // 版の違う端末どうしの問題がずれる。一覧の中身の違いは、端末どうしの照合（js/lyricsQuizBattleCompatibility.js の
 // 一覧全体を含む署名）で確かめているので、番号を上げなくても新しい版どうしで食い違いは起きない。
 // 【2026-12-15 v450】「ほぼ同じ行」「長音だけ違う行」の追加でも上げない（理由は上の 2026-10-29 と同じ）。代わりに
 // js/lyricsQuizBattleCompatibility.js の LYRICS_QUESTION_ENGINE_VERSION を 2 にし、版の違う端末どうしでは開始しない。
+// 【2026-12-15 v451】事前計算の一覧をやめたこと・手作業の一覧に行を足したことでも上げない（同じ理由。
+// 代わりに LYRICS_QUESTION_ENGINE_VERSION を 3 にした）。
 export const LYRICS_UNIQUENESS_RULES_VERSION = 1;
 
 // 正規化後の文字数がこれ未満の行は、短すぎて曲を特定できないとみなし出題しない
@@ -49,8 +53,8 @@ export const AMBIGUITY_REASON = {
   CROSS_SONG_SUBSTRING: "cross-song-substring", // 別の曲の歌詞の一部として出てくる
   CROSS_SONG_NEAR: "cross-song-near", // 別の曲の行と、端の1〜2文字（助詞・かけ声など）しか違わない（2026-12-15追加）
   CROSS_SONG_LONG_VOWEL: "cross-song-long-vowel", // 長音「ー」を除くと別の曲の歌詞の一部になる（2026-12-15追加）
-  INDEX: "index", // 事前計算の一覧（端末に無い曲との重複を含む）で除外
-  MANUAL: "manual", // 本人が手作業で除外した行
+  MANUAL: "manual", // 手作業の一覧で除外した行（js/data/lyricsUniquenessManualList.js）
+  // 【2026-12-15 v451】"index"（事前計算の一覧）は一覧をやめたので無くなった。
 };
 
 // ===== 【2026-12-15追加・v450 本人指示：歌詞クイズの全問題の品質監査】ほぼ同じ行 =====
@@ -152,18 +156,6 @@ export function findOtherSongsContainingFragment(normalizedFragment, corpus, own
     if (data.joined.includes(normalizedFragment)) songIds.push(songId);
   }
   return songIds;
-}
-
-// 事前計算の一覧（js/data/lyricsAmbiguityIndex.js）のうち、この曲に使ってよい行番号を返す。
-// 一覧を作ったときの歌詞と、端末にある歌詞の内容ハッシュが一致するときだけ使う
-// （歌詞が修正されて行番号がずれていると、関係ない行を消してしまうため）。
-// 戻り値: { verified: boolean, lineNumbers: number[] }
-//   verified=false … 一覧に無い曲、または内容が違う（一覧の行番号は信用しない）
-export function resolveIndexedAmbiguousLines(songId, lines, ambiguityIndex = LYRICS_AMBIGUITY_INDEX) {
-  const indexed = ambiguityIndex?.songs?.[songId];
-  if (!indexed) return { verified: false, lineNumbers: [] };
-  if (indexed.contentHash !== computeLyricsContentHash(lines)) return { verified: false, lineNumbers: [] };
-  return { verified: true, lineNumbers: [...(indexed.ambiguousLines ?? [])] };
 }
 
 // ===== 【2026-10-28追加・本人指示：入室時の待ち時間の短縮】速い検索のための索引 =====
@@ -317,11 +309,10 @@ function longVowelFreeFragmentExistsInOtherSong(index, corpus, normalizedLine, o
 // 1曲分の歌詞について、出題してはいけない行を理由つきで返す。
 // entry   : { song, lines }（判定したい曲）
 // corpus  : buildUniquenessCorpus()の戻り値（比較相手。entry自身が含まれていてもよい）
-// options.ambiguityIndex / options.manualExclusions : テスト用に差し替え可能
+// options.manualExclusions : テスト用に差し替え可能
 // 戻り値: Map<行番号, 理由（AMBIGUITY_REASONの値）>。理由が複数あれば、より根本的なもの
-//         （空・短すぎ → 別の曲と完全一致 → 部分一致 → ほぼ同じ行 → 長音だけ違う → 手作業 → 事前一覧）を優先する。
+//         （空・短すぎ → 別の曲と完全一致 → 部分一致 → ほぼ同じ行 → 長音だけ違う → 手作業）を優先する。
 export function computeAmbiguousLinesForSong(entry, corpus, options = {}) {
-  const ambiguityIndex = options.ambiguityIndex ?? LYRICS_AMBIGUITY_INDEX;
   const manualExclusions = options.manualExclusions ?? LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS;
   const minLength = options.minFragmentLength ?? MIN_UNIQUE_FRAGMENT_LENGTH;
   const songId = entry?.song?.id;
@@ -352,18 +343,14 @@ export function computeAmbiguousLinesForSong(entry, corpus, options = {}) {
   for (const lineNumber of manualExclusions?.[songId] ?? []) {
     if (!result.has(lineNumber)) result.set(lineNumber, AMBIGUITY_REASON.MANUAL);
   }
-
-  const indexed = resolveIndexedAmbiguousLines(songId, lines, ambiguityIndex);
-  for (const lineNumber of indexed.lineNumbers) {
-    if (!result.has(lineNumber)) result.set(lineNumber, AMBIGUITY_REASON.INDEX);
-  }
   return result;
 }
 
 // 出題対象の曲一覧（targetEntries）それぞれについて、出題してはいけない行番号の集合を返す。
 // corpusEntries を省略すると targetEntries 自身だけを比較相手にする
-// （オンライン対戦はこちら：全員が同じ曲の歌詞を持っていることが保証されている範囲だけで
-// 比べるため、どの端末でも同じ結果になる。端末に無い曲との重複は事前一覧が補う）。
+// （オンライン対戦はこちら：全員が同じ曲の歌詞を持っていることが保証されている範囲＝出題範囲だけで
+// 比べるため、どの端末でも同じ結果になる。回答候補も出題範囲の曲から選ぶので、選択肢の中では
+// 答えが1曲に決まる）。
 // 戻り値: Map<songId, Set<行番号>>
 export function computeLyricsUniquenessExclusions(targetEntries, options = {}) {
   const corpusEntries = options.corpusEntries ?? targetEntries;

@@ -15,7 +15,6 @@ import {
   buildUniquenessCorpus,
   computeAmbiguousLinesForSong,
   computeLyricsUniquenessExclusions,
-  resolveIndexedAmbiguousLines,
   AMBIGUITY_REASON,
   LYRICS_UNIQUENESS_RULES_VERSION,
   MIN_UNIQUE_FRAGMENT_LENGTH,
@@ -24,17 +23,18 @@ import {
   removeLongVowelMarks,
 } from "../js/lyricsQuestionUniqueness.js";
 import { LYRICS_QUESTION_ENGINE_VERSION } from "../js/lyricsQuizBattleCompatibility.js";
-import { computePoolExclusionsCacheKey } from "../js/lyricsBattleDerivedCache.js";
-import { computeLyricsContentHash, generateAnchorLineCandidates } from "../js/lyricsSegmentEngine.js";
+import { computePoolExclusionsCacheKey, createLyricsBattleDerivedCache, createMemoryDerivedStore } from "../js/lyricsBattleDerivedCache.js";
+import { generateAnchorLineCandidates } from "../js/lyricsSegmentEngine.js";
 import {
   buildLyricsQuizQuestions,
   filterQuizzableSongs,
   validateLyricsQuizAvailability,
   annotateLyricsUniqueness,
+  annotatePoolWithDeviceWideExclusions,
   countSongsExcludedByUniqueness,
 } from "../js/lyricsQuizQuestionBuilder.js";
+import * as uniquenessModule from "../js/lyricsQuestionUniqueness.js";
 import * as lyricsQuizBattleMode from "../js/battleModes/lyricsQuizBattleMode.js";
-import { LYRICS_AMBIGUITY_INDEX } from "../js/data/lyricsAmbiguityIndex.js";
 import { LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS } from "../js/data/lyricsUniquenessManualList.js";
 import { SONGS } from "../js/data/songs.js";
 import { assertEqual } from "./test-utils.js";
@@ -48,8 +48,13 @@ function makeLines(texts) {
 function dummySong(id) {
   return { id, title: `ダミー曲${id}`, searchAliases: [] };
 }
-// 空の事前一覧・空の手作業一覧（フィルターそのものだけを確かめるため）。
-const NO_LISTS = { ambiguityIndex: { songs: {} }, manualExclusions: {} };
+// 空の手作業一覧（フィルターそのものだけを確かめるため）。
+const NO_LISTS = { manualExclusions: {} };
+
+// Map<songId, Set> を比べやすい文字列にする。
+function serializeSets(map) {
+  return JSON.stringify([...map].map(([songId, set]) => [songId, [...set].sort((x, y) => x - y)]));
+}
 
 // 1曲分の「出題しない行番号→理由」を、比較相手の曲と一緒に求める。
 function reasonsFor(target, others, options = NO_LISTS) {
@@ -58,7 +63,9 @@ function reasonsFor(target, others, options = NO_LISTS) {
 }
 
 // 問題生成で回答候補を作るため、実在の曲IDを使う（タイトルがダミー歌詞に含まれないものを選ぶ）。
-const REAL = SONGS.slice(0, 6);
+// 【2026-12-15 v451】手作業の一覧（js/data/lyricsUniquenessManualList.js）に載っている曲は使わない
+// （ダミー歌詞の行番号と一覧の行番号がたまたま重なると、テストの意図と関係なく行が除外されるため）。
+const REAL = SONGS.filter((song) => !LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS[song.id]).slice(0, 6);
 
 // 各曲固有のダミー歌詞（曲ごとに必ず違う文にする）。sharedLinesを渡すと、その行を差し込む。
 function uniqueLinesFor(index, sharedLines = []) {
@@ -198,7 +205,7 @@ export function runLyricsQuestionUniquenessTests() {
   // ===== ⑫ 意味的に紛らわしい行（機械的には一意）→ 手作業の一覧で除外 =====
   {
     const a = { song: dummySong("a"), lines: makeLines(["きかいてきにはいちいのぎょう", "べつのふつうのぎょうです"]) };
-    const reasons = reasonsFor(a, [], { ambiguityIndex: { songs: {} }, manualExclusions: { a: [1] } });
+    const reasons = reasonsFor(a, [], { manualExclusions: { a: [1] } });
     assertEqual(reasons.get(1), AMBIGUITY_REASON.MANUAL, "⑫手作業の一覧に載せた行は除外（理由：手作業）");
     assertEqual(reasons.has(2), false, "⑫一覧に無い行は残る");
   }
@@ -209,30 +216,19 @@ export function runLyricsQuestionUniquenessTests() {
       (value) => Array.isArray(value) && value.every((n) => Number.isInteger(n))
     );
     assertEqual(manualOk, true, "手作業の一覧は「曲ID→行番号（整数）の配列」だけで、歌詞の文字列を含まない");
-    const indexOk = Object.values(LYRICS_AMBIGUITY_INDEX.songs).every(
-      (entry) =>
-        Object.keys(entry).sort().join(",") === "ambiguousLines,contentHash,lineCount" &&
-        /^[0-9a-f]{1,8}$/.test(entry.contentHash) &&
-        Number.isInteger(entry.lineCount) &&
-        entry.ambiguousLines.every((n) => Number.isInteger(n))
-    );
-    assertEqual(indexOk, true, "事前計算の一覧は「内容ハッシュ・行数・行番号」だけで、歌詞の文字列を含まない");
-    assertEqual(LYRICS_AMBIGUITY_INDEX.rulesVersion, LYRICS_UNIQUENESS_RULES_VERSION, "事前計算の一覧は現在のルールの版で作られている");
+    // 【2026-12-15 v451】歌詞から作った値（内容ハッシュ・除外行の一覧）をリポジトリに置かない
+    assertEqual(typeof uniquenessModule.resolveIndexedAmbiguousLines, "undefined", "事前計算の一覧を使う関数は無い（一覧をやめた）");
+    assertEqual(Object.values(AMBIGUITY_REASON).includes("index"), false, "除外の理由に「事前計算の一覧」は無い");
   }
 
-  // ===== 事前計算の一覧は、内容ハッシュが一致する曲だけに使う =====
+  // ===== 【2026-12-15 v451】判定は端末にある歌詞だけで決まる（リポジトリの一覧は使わない） =====
   {
     const lines = makeLines(["いちぎょうめのだみー", "にぎょうめのだみーです"]);
-    const index = { songs: { a: { contentHash: computeLyricsContentHash(lines), lineCount: 2, ambiguousLines: [2] } } };
-    assertEqual(resolveIndexedAmbiguousLines("a", lines, index), { verified: true, lineNumbers: [2] }, "内容が一致 → 一覧の行番号を使う");
-    const edited = makeLines(["いちぎょうめのだみー", "しゅうせいされたぎょう"]);
-    assertEqual(resolveIndexedAmbiguousLines("a", edited, index), { verified: false, lineNumbers: [] }, "内容が違う（歌詞が修正された）→ 一覧を使わない");
-    assertEqual(resolveIndexedAmbiguousLines("x", lines, index), { verified: false, lineNumbers: [] }, "一覧に無い曲 → 使わない");
     const reasons = computeAmbiguousLinesForSong({ song: dummySong("a"), lines }, buildUniquenessCorpus([]), {
-      ambiguityIndex: index,
+      ambiguityIndex: { songs: { a: { contentHash: "x", lineCount: 2, ambiguousLines: [2] } } }, // 古い呼び方で渡しても使わない
       manualExclusions: {},
     });
-    assertEqual(reasons.get(2), AMBIGUITY_REASON.INDEX, "端末に相手の曲が無くても、一覧に載った行は除外される");
+    assertEqual(reasons.has(2), false, "比べる相手の歌詞が端末に無ければ、その行は除外されない（古い一覧の形の値を渡しても無視）");
   }
 
   // ===== 問題生成：除外した行は、どのseedでもヒントに出ない =====
@@ -314,18 +310,10 @@ export function runLyricsQuestionUniquenessTests() {
     // 持っているかどうか（端末ごとに違う）には左右されない。
     const onlineOnly = computeLyricsUniquenessExclusions(poolEntries, NO_LISTS);
     assertEqual(onlineOnly.get(poolEntries[2].song.id).has(sharedLineNumber), false, "オンライン：範囲外の曲は比較に使わない（端末差で問題がずれない）");
-    // 範囲外の曲との重複は、歌詞本文を含まない事前一覧が補う（全端末に同じ一覧が入っている）。
-    const syntheticIndex = {
-      songs: {
-        [poolEntries[2].song.id]: {
-          contentHash: computeLyricsContentHash(poolEntries[2].lines),
-          lineCount: poolEntries[2].lines.length,
-          ambiguousLines: [sharedLineNumber],
-        },
-      },
-    };
-    const onlineWithIndex = computeLyricsUniquenessExclusions(poolEntries, { ambiguityIndex: syntheticIndex, manualExclusions: {} });
-    assertEqual(onlineWithIndex.get(poolEntries[2].song.id).has(sharedLineNumber), true, "オンライン：範囲外の曲との重複は事前一覧で除外される");
+    // 【2026-12-15 v451】範囲外の曲との重複を補っていた事前一覧はやめた。範囲外の曲とだけ重なる行は
+    // 出題されうるが、回答候補は出題範囲の曲から選ぶので、選択肢の中では答えが1曲に決まる。
+    const deviceA = computeLyricsUniquenessExclusions(poolEntries); // 範囲外の曲を持つ端末も、持たない端末も同じ入力
+    assertEqual(serializeSets(deviceA), serializeSets(onlineOnly), "オンライン：本番の呼び方でも、範囲外の曲の有無で結果が変わらない");
     const settings = { ...lyricsQuizBattleMode.defaultSettings(), questionCountValue: "all", answerPoolSizeValue: "4" };
     const twice = [1, 2].map(() =>
       lyricsQuizBattleMode
@@ -333,6 +321,10 @@ export function runLyricsQuestionUniquenessTests() {
         .map((q) => ({ id: q.song.id, lines: q.hints.map((h) => h.startLine) }))
     );
     assertEqual(twice[0], twice[1], "オンライン：同じseed・同じ出題範囲なら、どの端末でも同じ問題");
+    const poolOnlyChoices = lyricsQuizBattleMode
+      .buildQuestions({ seed: 99, settings, runtimeContext: { ok: true, songsWithLyrics: poolEntries, songPool: poolIds } })
+      .every((q) => q.answerPool.every((candidate) => poolIds.includes(candidate.id)));
+    assertEqual(poolOnlyChoices, true, "オンライン：回答候補は出題範囲の曲だけ（範囲外の曲と重なる行でも、選択肢の中では1曲に決まる）");
 
     // 1人用：端末にある範囲外の曲とも比べるので、その行は出題しない（より安全側）。
     const offline = annotateLyricsUniqueness(poolEntries, [...poolEntries, outside]);
@@ -462,6 +454,7 @@ export function runLyricsQuestionUniquenessTests() {
 
     // 判定方法を変えたので、問題の作り方の版を上げ、保存した計算結果のキーにも版を入れる
     assertEqual(LYRICS_QUESTION_ENGINE_VERSION >= 2, true, "⑬問題の作り方の版を上げた（古いアプリとは同じ部屋で開始しない）");
+    assertEqual(LYRICS_QUESTION_ENGINE_VERSION, 3, "⑬【v451】事前一覧をやめ・手作業の一覧を足したので版3（v449＝版2とは同じ部屋で開始しない）");
     assertEqual(
       computePoolExclusionsCacheKey(songsWithNear).source.includes(`|e${LYRICS_QUESTION_ENGINE_VERSION}|`),
       true,
@@ -481,4 +474,110 @@ export function runLyricsQuestionUniquenessTests() {
     assertEqual(near(["ぴよーぴよ"], ["ぴよぴぴよ"]).has(1), false, "⑭「ー」以外の文字が違えば残す");
     assertEqual(near(["あさからーめんをたべたい"], ["あさからめんをたべたい"]).get(1), AMBIGUITY_REASON.CROSS_SONG_LONG_VOWEL, "⑭長い行でも「ー」だけの違いは除外");
   }
+
+  // ===== ⑯【2026-12-15 v451 境目B】手作業の一覧は、歌詞クイズの全モードで同じように効く =====
+  {
+    const MANUAL_SONG_ID = "oh-darling";
+    const MANUAL_LINE = 7;
+    assertEqual(LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS[MANUAL_SONG_ID]?.includes(MANUAL_LINE), true, "⑯前提：一覧にこの曲・行がある");
+    const manualSong = SONGS.find((song) => song.id === MANUAL_SONG_ID);
+    // ダミーの歌詞（8行とも、ほかの曲に無い文）。7行目が一覧で除外される行にあたる。
+    const manualEntry = {
+      song: manualSong,
+      lines: makeLines([1, 2, 3, 4, 5, 6, 7, 8].map((n) => `てすとだけのぶん${"あいうえおかきく"[n - 1]}ぎょうめのうた`)),
+    };
+    const others = REAL.slice(0, 4).map((song, i) => ({ song, lines: uniqueLinesFor(i + 20) }));
+    const entries = [manualEntry, ...others];
+    const pool = entries.map((entry) => entry.song.id);
+    const usesManualLine = (questions) =>
+      questions.some((q) => q.song.id === MANUAL_SONG_ID && q.hints.some((h) => h.startLine === MANUAL_LINE));
+    const countOver = (build) => {
+      let used = 0;
+      for (let seed = 1; seed <= 60; seed += 1) if (usesManualLine(build(seed))) used += 1;
+      return used;
+    };
+    // 1人用・苦手曲・オリジナル問題（端末の全曲と比べた除外を付けて渡す）
+    const soloEntries = annotateLyricsUniqueness(entries, entries);
+    assertEqual(soloEntries[0].uniqueExcludedLineNumbers.includes(MANUAL_LINE), true, "⑯1人用：除外行に一覧の行が入る");
+    assertEqual(
+      countOver((seed) => buildLyricsQuizQuestions({ songsWithLyrics: soloEntries, songPool: pool, questionCountValue: "all", answerPoolSizeValue: "4", seed })),
+      0,
+      "⑯1人用：60通りのseedで一覧の行はヒントに出ない"
+    );
+    // オンライン対戦（出題範囲どうし、部屋の版あり）
+    const settings = { ...lyricsQuizBattleMode.defaultSettings(), questionCountValue: "all", answerPoolSizeValue: "4" };
+    assertEqual(
+      countOver((seed) => lyricsQuizBattleMode.buildQuestions({ seed, settings, runtimeContext: { ok: true, songsWithLyrics: entries.map((e) => ({ ...e })), songPool: pool } })),
+      0,
+      "⑯オンライン対戦：60通りのseedで一覧の行はヒントに出ない"
+    );
+    // 1台で対戦（パーティー）：出題できる曲に絞り、1曲ずつ問題を作る（差し替え問題と同じ形）
+    const partyEntries = filterQuizzableSongs(annotateLyricsUniqueness(entries, entries));
+    assertEqual(
+      countOver((seed) =>
+        buildLyricsQuizQuestions({ songsWithLyrics: [partyEntries[0]], songPool: [MANUAL_SONG_ID], distractorSongPool: pool, questionCountValue: "1", answerPoolSizeValue: "4", seed })
+      ),
+      0,
+      "⑯1台で対戦：1曲ずつ作る問題でも一覧の行はヒントに出ない"
+    );
+    // 比較：除外ルールの無い古い部屋（版なし）では出ることがある（＝上のテストが意味を持つ）
+    const legacySettings = { ...settings };
+    delete legacySettings.lyricsUniquenessRulesVersion;
+    assertEqual(
+      countOver((seed) => lyricsQuizBattleMode.buildQuestions({ seed, settings: legacySettings, runtimeContext: { ok: true, songsWithLyrics: entries.map((e) => ({ ...e })), songPool: pool } })) > 0,
+      true,
+      "⑯比較：除外ルールの無い古い部屋では、その行もヒントに出ることがある"
+    );
+    // 一覧の形：曲ID → 1以上の整数の昇順・重複なし（歌詞の文字列やハッシュを含まない）
+    const wellFormed = Object.values(LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS).every(
+      (numbers) => numbers.every((n, i) => Number.isInteger(n) && n >= 1 && (i === 0 || numbers[i - 1] < n))
+    );
+    assertEqual(wellFormed, true, "⑯手作業の一覧は、曲IDごとに行番号（整数・昇順・重複なし）だけ");
+  }
+}
+
+// ===== ⑮【2026-12-15 v451】1人用・パーティーの除外行は端末の中で計算し、端末の中にだけ保存して使い回す =====
+export async function runLyricsQuestionUniquenessAsyncTests() {
+  const shared = "ふたつのきょくにあるぎょうです";
+  const all = REAL.map((song, index) => ({ song, lines: uniqueLinesFor(index + 1, index === 0 || index === 4 ? [shared] : []) }));
+  const sortedLines = (annotated) => annotated.map((e) => [e.song.id, [...e.uniqueExcludedLineNumbers].sort((x, y) => x - y)]);
+  const makeCache = (store = createMemoryDerivedStore()) => ({
+    store,
+    cache: createLyricsBattleDerivedCache({
+      store,
+      readRevision: () => ({ persistent: null, session: 0 }),
+      listStoredSongIds: async () => [],
+      loadRecords: async () => new Map(),
+    }),
+  });
+
+  const poolA = [REAL[0].id, REAL[1].id, REAL[2].id];
+  const poolB = [REAL[3].id, REAL[0].id];
+  const { store, cache } = makeCache();
+  const firstA = await annotatePoolWithDeviceWideExclusions(poolA, all, cache);
+  assertEqual(sortedLines(firstA), sortedLines(annotateLyricsUniqueness(all.slice(0, 3), all)), "⑮保存を使っても、その場で全曲と比べた結果と同じ（範囲外の曲と同じ行も除外）");
+  assertEqual(firstA[0].uniqueExcludedLineNumbers.includes(3), true, "⑮範囲外の曲（端末にある）と同じ行は除外される");
+  const secondB = await annotatePoolWithDeviceWideExclusions(poolB, all, cache);
+  assertEqual(sortedLines(secondB), sortedLines(annotateLyricsUniqueness([all[3], all[0]], all)), "⑮出題範囲を変えても同じ保存を使え、結果も同じ（並びは出題範囲の順）");
+  assertEqual(cache.getStats().exclusions, { memory: 1, persistent: 0, computed: 1 }, "⑮全曲の計算は1回だけ（2回目は使い回し）");
+  const reopened = makeCache(store).cache; // アプリを開き直した（ページのメモリは空、保存は残る）
+  await annotatePoolWithDeviceWideExclusions(poolA, all, reopened);
+  assertEqual(reopened.getStats().exclusions, { memory: 0, persistent: 1, computed: 0 }, "⑮開き直しても、端末に保存した結果を使う");
+  const savedText = JSON.stringify(store.dump());
+  assertEqual(all.some((e) => e.lines.some((l) => savedText.includes(l.text))), false, "⑮保存した値に歌詞本文は入らない（曲ID・ハッシュ・行番号だけ）");
+
+  // 歌詞が1文字でも変われば、別の計算として扱う（古い結果を使わない）
+  const edited = all.map((e, i) => (i === 4 ? { ...e, lines: e.lines.map((l) => (l.text === shared ? { ...l, text: "なおしたあとのべつのぎょう" } : l)) } : e));
+  const afterEdit = await annotatePoolWithDeviceWideExclusions(poolA, edited, cache);
+  assertEqual(afterEdit[0].uniqueExcludedLineNumbers.includes(3), false, "⑮相手の曲の歌詞が直ったら、計算し直して除外しなくなる");
+
+  // 保存場所が壊れていても（読み書きが失敗）、その場で計算して同じ結果
+  const broken = { async get() { throw new Error("x"); }, async put() { throw new Error("x"); }, async delete() {} };
+  const fromBroken = await annotatePoolWithDeviceWideExclusions(poolA, all, makeCache(broken).cache);
+  assertEqual(sortedLines(fromBroken), sortedLines(firstA), "⑮保存場所が使えなくても、結果は同じ");
+  const noCache = await annotatePoolWithDeviceWideExclusions(poolA, all, null);
+  assertEqual(sortedLines(noCache), sortedLines(firstA), "⑮保存を使わない呼び方でも同じ");
+  // 端末の歌詞の並び順が違っても、同じ結果（決定的）
+  const reversed = await annotatePoolWithDeviceWideExclusions(poolA, [...all].reverse(), makeCache().cache);
+  assertEqual(sortedLines(reversed), sortedLines(firstA), "⑮読み込みの順が違っても、同じ歌詞なら同じ結果");
 }

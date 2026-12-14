@@ -16,7 +16,6 @@ import {
   normalizeForLyricsUniqueness,
   buildUniquenessCorpus,
   findOtherSongsContainingFragment,
-  resolveIndexedAmbiguousLines,
   computeAmbiguousLinesForSong,
   computeLyricsUniquenessExclusions,
   computeLyricsUniquenessExclusionsAsync,
@@ -53,7 +52,6 @@ import { buildLyricsCoveragePayload } from "../js/lyricsQuizBattleFirebasePayloa
 import * as lyricsQuizBattleMode from "../js/battleModes/lyricsQuizBattleMode.js";
 import { QUESTION_SOURCE_TYPE } from "../js/questionSource.js";
 import { SONGS } from "../js/data/songs.js";
-import { LYRICS_AMBIGUITY_INDEX } from "../js/data/lyricsAmbiguityIndex.js";
 import { LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS } from "../js/data/lyricsUniquenessManualList.js";
 import { makeSyntheticSizes, makeSyntheticLyricsRecords, containsAnySyntheticLyricLine } from "./lyricsSyntheticCorpus.js";
 import { assertEqual } from "./test-utils.js";
@@ -76,7 +74,7 @@ function serializeExclusionMap(map) {
   return JSON.stringify([...map].map(([songId, lines]) => [songId, [...lines]]));
 }
 
-const NO_LISTS = { ambiguityIndex: { songs: {} }, manualExclusions: {} };
+const NO_LISTS = { manualExclusions: {} };
 
 // 以前（2026-10-28の高速化より前）の判定方式を、そのまま写したもの（比べるための基準）。
 // 【2026-12-15追加】「ほぼ同じ行」の素直な実装（索引を使わず、曲ごとの「芯」の集合を
@@ -120,7 +118,6 @@ function referenceHasLongVowelFreeMatch(normalized, corpus, songId) {
 }
 
 function referenceAmbiguousLines(entry, corpus, options = {}) {
-  const ambiguityIndex = options.ambiguityIndex;
   const manualExclusions = options.manualExclusions ?? {};
   const minLength = options.minFragmentLength ?? MIN_UNIQUE_FRAGMENT_LENGTH;
   const songId = entry.song.id;
@@ -140,9 +137,7 @@ function referenceAmbiguousLines(entry, corpus, options = {}) {
     else if (referenceHasLongVowelFreeMatch(normalized, corpus, songId)) result.set(line.line, AMBIGUITY_REASON.CROSS_SONG_LONG_VOWEL);
   }
   for (const lineNumber of manualExclusions[songId] ?? []) if (!result.has(lineNumber)) result.set(lineNumber, AMBIGUITY_REASON.MANUAL);
-  for (const lineNumber of resolveIndexedAmbiguousLines(songId, entry.lines, ambiguityIndex).lineNumbers) {
-    if (!result.has(lineNumber)) result.set(lineNumber, AMBIGUITY_REASON.INDEX);
-  }
+  // 【2026-12-15 v451】事前計算の一覧（index）はやめた（端末の歌詞だけで判定する）。
   return result;
 }
 
@@ -262,11 +257,11 @@ export function runLyricsBattlePerfMatrixTests() {
     );
     assertEqual(sameReasons, true, "高速化：行ごとの理由（完全一致・部分一致・短すぎる）も以前と同じ");
 
-    // 本番の一覧（事前計算・手作業）を使う場合も同じ
+    // 本番の手作業の一覧を使う場合も同じ（2026-12-15 v451：事前計算の一覧はやめた）
     assertEqual(
       serializeExclusionMap(computeLyricsUniquenessExclusions(ENTRIES_83.slice(0, 40))),
-      serializeExclusionMap(referenceExclusions(ENTRIES_83.slice(0, 40), { ambiguityIndex: LYRICS_AMBIGUITY_INDEX, manualExclusions: LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS })),
-      "高速化：本番の一覧（事前計算・手作業）を使う既定の呼び方でも以前の方式と同じ"
+      serializeExclusionMap(referenceExclusions(ENTRIES_83.slice(0, 40), { manualExclusions: LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS })),
+      "高速化：本番の手作業の一覧を使う既定の呼び方でも以前の方式と同じ"
     );
   }
 

@@ -369,9 +369,11 @@ export async function prewarmRuntimeContext({ settings, derivedCache = defaultLy
 // 空の問題配列を返す安全側の挙動にする。
 //
 // 【2026-10-28追加・答えが1曲に決まらない行の除外】比較相手は「出題範囲の曲の歌詞」
-// （＝参加者全員が持っていることを開始前に確認している範囲）だけにし、範囲外の曲との重複は
-// 事前計算の一覧（js/data/lyricsAmbiguityIndex.js、歌詞本文なし）で補う。端末ごとに
+// （＝参加者全員が持っていることを開始前に確認している範囲）だけにする。端末ごとに
 // 持っている曲が違っても、全員が同じ行を除外して同じ問題になるようにするため。
+// 【2026-12-15 v451】範囲外の曲との重複を補っていた事前計算の一覧（js/data/lyricsAmbiguityIndex.js）は、
+// 歌詞に由来する値をリポジトリに置かない方針でやめた。回答候補は出題範囲の曲から選ぶので、
+// 選択肢の中では答えが1曲に決まる（範囲外の曲とだけ重なる行は、範囲を絞った対戦では出題されうる）。
 // Firebaseへ送る内容（seed・settings）は増えない（版の番号がsettingsに1つ増えるだけで、
 // 歌詞本文・除外した行番号・正解の曲は送らない）。
 export function buildQuestions({ seed, settings, runtimeContext }) {
