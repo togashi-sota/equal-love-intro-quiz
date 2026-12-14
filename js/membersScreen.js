@@ -29,7 +29,8 @@ import {
 } from "./oshiMembers.js";
 import { ACTIVITY_STATUS, ACTIVITY_END_KIND } from "./data/memberActivities.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
-import { getMemberHiatuses, songsMemberDidNotSing } from "./songParticipation.js";
+import { getMemberHiatuses, participationRowsForMember, participationCell, liveCell, hiatusDurationText } from "./songParticipation.js";
+import { HISTORY_EPISODES } from "./data/groupHistory.js";
 import { buildMemberStageVoiceSections } from "./memberStageVoiceSection.js";
 import { buildMemberCommercialsSection, getMemberCommercials } from "./commercialsSection.js";
 import { COMMERCIALS, COMMERCIAL_KIND } from "./data/commercials.js";
@@ -458,13 +459,15 @@ function buildTextCard(data) {
   return card;
 }
 
-// 【v447 history】活動休止と復帰のカード（期間・再開した場・休止中の作品で参加していない曲）。病名などは載せない（公式の発表の言葉だけ）
+// 【v447 history】活動休止と復帰のカード。病名などは載せない（公式の発表の言葉だけ）
 function formatHiatusDate(date) {
   const [year, month, day] = String(date ?? "").split("-").map(Number);
   return year && month && day ? `${year}年${month}月${day}日` : String(date ?? "");
 }
 
-export function buildHiatusCard(hiatuses, absentSongs = []) {
+// 【v448 history】短く：まず休止の期間だけ（1行ずつ）。曲ごとの参加（歌唱・MV・ライブを別々に、確認済み／推定／不明つき）と経緯は［曲の参加と経緯］にたたむ。
+// 言い方は js/songParticipation.js の participationCell・liveCell（質問AI・曲の一覧と同じ言葉）。画面で手で書かない
+export function buildHiatusCard(hiatuses, participationRows = [], episodes = []) {
   const card = document.createElement("div");
   card.className = "text-card member-hiatus-card";
   const list = document.createElement("ul");
@@ -474,15 +477,50 @@ export function buildHiatusCard(hiatuses, absentSongs = []) {
     item.className = "member-hiatus-item";
     const start = record.lastStageDate ? `${formatHiatusDate(record.lastStageDate)}の公演のあと` : formatHiatusDate(record.from);
     const end = record.resumedDate ? `${formatHiatusDate(record.resumedDate)}に再開` : "再開は未発表";
-    item.textContent = `${record.wording}：${start}〜${end}${record.resumedAtLabel ? `（${record.resumedAtLabel}）` : ""}`;
+    const length = hiatusDurationText(record);
+    item.textContent = `${record.wording}：${start}〜${end}${length ? `（${length}）` : ""}`;
     list.appendChild(item);
   });
   card.appendChild(list);
-  if (absentSongs.length) {
-    const absent = document.createElement("p");
-    absent.className = "text-card-body member-hiatus-absent";
-    absent.textContent = `休止中の作品で参加していない曲：${absentSongs.map((song) => (/^「.*」$/.test(song.title) ? song.title : `「${song.title}」`)).join("・")}`;
-    card.appendChild(absent);
+  if (participationRows.length || episodes.length) {
+    const more = document.createElement("details");
+    more.className = "member-activity-history member-hiatus-more";
+    const summary = document.createElement("summary");
+    summary.textContent = participationRows.length ? `曲の参加と経緯（${participationRows.length}曲）` : "経緯";
+    more.appendChild(summary);
+    const body = document.createElement("div");
+    body.className = "member-hiatus-more-body";
+    if (participationRows.length) {
+      const songs = document.createElement("ul");
+      songs.className = "member-hiatus-songs";
+      participationRows.forEach((row) => {
+        const item = document.createElement("li");
+        item.className = "member-hiatus-song";
+        item.dataset.songId = row.songId;
+        const title = document.createElement("span");
+        title.className = "member-hiatus-song-title";
+        title.textContent = `${row.label}${row.isCollab ? "（合同曲）" : ""}`;
+        const cells = document.createElement("span");
+        cells.className = "member-hiatus-song-cells";
+        cells.textContent = [participationCell("singing", row.singing), participationCell("mv", row.mv), ...row.live.map(liveCell)].filter(Boolean).join("／");
+        item.append(title, cells);
+        songs.appendChild(item);
+      });
+      body.appendChild(songs);
+      const legend = document.createElement("p");
+      legend.className = "member-hiatus-legend";
+      legend.textContent = "確認済み＝公式、または複数の報道／推定＝報道・資料1つ／不明＝確かめられない。休止中に発売された曲でも、記録が無い曲は不参加にしていません。";
+      body.appendChild(legend);
+    }
+    const facts = [...hiatuses.map((record) => record.fact), ...episodes.map((episode) => `${episode.title}：${episode.fact}`)];
+    facts.forEach((text) => {
+      const line = document.createElement("p");
+      line.className = "member-hiatus-fact";
+      line.textContent = text;
+      body.appendChild(line);
+    });
+    more.appendChild(body);
+    card.appendChild(more);
   }
   const badge = buildSourceBadge("official");
   if (badge) card.appendChild(badge);
@@ -1114,7 +1152,7 @@ function renderMemberDetail(songs, members, profiles, activities, member) {
   const hiatuses = getMemberHiatuses(member.id);
   if (hiatuses.length) {
     elements.memberDetailContent.appendChild(buildSectionHeading("活動休止と復帰"));
-    elements.memberDetailContent.appendChild(buildHiatusCard(hiatuses, songsMemberDidNotSing(member.id)));
+    elements.memberDetailContent.appendChild(buildHiatusCard(hiatuses, participationRowsForMember(member.id), HISTORY_EPISODES.filter((episode) => episode.kind === "hiatus" && episode.memberIds.includes(member.id))));
   }
 
   // 7. ＝LOVEでの役割・活動データ

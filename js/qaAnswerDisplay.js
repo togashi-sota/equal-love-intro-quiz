@@ -86,9 +86,11 @@ function memberListDisplay(answer) {
 function songListDisplay(answer) {
   const details = (answer.details ?? []).map(String);
   const rows = answer.resultSet.items.slice(0, MAX_ROWS).map((item) => {
-    const line = details.find((entry) => entry.startsWith(`「${item.label}」：`));
-    const note = line ? line.slice(item.label.length + 3) : item.date ? `${jpDate(item.date)}発売` : undefined;
-    return { name: `「${item.label}」`, ...(note ? { note } : {}), ...(item.songId ?? item.id ? { songId: item.songId ?? item.id } : {}) };
+    // 【v448 history】曲名そのものが「」で囲まれている曲（「君と私の歌」など）は、かっこを重ねない
+    const name = /^「.*」$/.test(String(item.label)) ? String(item.label) : `「${item.label}」`;
+    const line = details.find((entry) => entry.startsWith(`${name}：`));
+    const note = line ? line.slice(name.length + 1) : item.date ? `${jpDate(item.date)}発売` : undefined;
+    return { name, ...(note ? { note } : {}), ...(item.songId ?? item.id ? { songId: item.songId ?? item.id } : {}) };
   });
   // 【v447 ui】文が「〜N曲です：「曲」・「曲」…」の形なら、画面の一番上は「〜N曲です。」だけ（曲名は下の一覧にある）
   const head = /^([^：]{4,80}です)：/.exec(String(answer.text ?? ""));

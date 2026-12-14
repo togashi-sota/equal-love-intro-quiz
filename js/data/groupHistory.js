@@ -14,6 +14,8 @@
 // - 病名・症状・公表されていない事情は書かない。公式の発表の言葉（「体調不良」「療養」「休養」）だけを使う。
 // - 感染症などによる数日の欠席・イベントの欠席は「活動休止」に入れない（公式に「活動休止」「休養」と発表された期間だけ）。
 // - 発売日が休止の期間に入っているだけで不参加にしない（録音・撮影・発売の時期は違う）。不参加は、公式の発表か、信頼できる報道・資料の記載があるものだけ。
+//   【v448】歌唱・MV 出演・ライブでの歌唱は別の項目（SONG_PARTICIPATION_EXCEPTIONS の singing・mv・live）。項目ごとに 確認済み／推定／不明 を持ち、
+//   質問AI・個人ページ・曲の一覧・年表は js/songParticipation.js の同じ言い方の関数で出す（画面ごとに手で書かない）。
 //   確かめられないものは "unknown"（不明）のまま答える。YouTube の説明欄にメンバー全員の名前があるだけでは MV に出ているとしない。
 // - basis（根拠の種類）：official＝公式サイト・公式 YouTube・レーベルの公式リリース／press＝信頼できる報道／reference＝事典（Wikipedia など。出典の注記が無いものは参考）
 //   confidence：confirmed＝公式または複数の報道で確かめた／probable＝報道・資料1つ、または公式の発表から読める範囲（答えでは「〜とされています」と書く）
@@ -90,8 +92,15 @@ export const MEMBER_HIATUS = [
 // 「活動休止」に入れなかったもの（答えで聞かれたときの説明用）。病名は書かない
 export const HIATUS_SCOPE_NOTE = "公式に「活動休止」「休養」と発表された期間だけを数えています（数日のイベントの欠席や、出演の一部を控えた日は含めていません）。";
 
-// 曲ごとの参加の例外。songIds の曲で、memberId の人の歌唱（singing）・公式 MV の出演（mv）がどうだったか。
-// 値："absent"（参加していない）／"unknown"（確かめられなかった）。ここに無い組み合わせは、songs.js・members.js の決まりどおり。
+// 曲ごとの参加の記録（例外）。songIds の曲で、memberId の人の「歌唱（singing）」「公式 MV の出演（mv）」「ライブでの歌唱（live）」を、別々の項目として持つ
+// 【v448 history】歌唱・MV・ライブを混同しない。項目ごとに value（どうだったか）と status（確かめた度合い）と根拠（sources）を持つ。
+//   singing.value："sang"（歌唱に参加）／"absent"（参加していない）／"unknown"（確かめられない）
+//   mv.value     ："appeared"（MV に出ている）／"absent"（出ていない）／"unknown"（確かめられない）
+//   status       ："confirmed"（確認済み：公式、または複数の報道）／"probable"（推定：報道・資料1つ、または公式の発表から読める範囲）／"unknown"（不明）
+//   live         ：[{ date, showName, value: "sang", status, sources }]（発売の時の歌唱とは別。復帰のあとのライブで歌ったなど）
+// ここに無い組み合わせは、songs.js（ユニット・ソロの歌唱メンバー）と members.js（発売の日にいた人）の決まりどおり。
+// 休止の期間に発売されたというだけで不参加にしない（録音・撮影・発売の時期は違う。例：休止中に「次に会えた時 何を話そうかな」に歌唱参加）。
+// songIds は songs.js の曲 id か、groupInfo.js の合同曲（collaborationSongs）の id。ユニット・ソロ・ライブの曲順は songs.js・setlists.js が唯一の情報源。
 export const SONG_PARTICIPATION_EXCEPTIONS = [
   {
     id: "part-4th-sasaki",
@@ -100,14 +109,23 @@ export const SONG_PARTICIPATION_EXCEPTIONS = [
     memberId: "sasaki-maika",
     reason: "hiatus",
     hiatusId: "hiatus-sasaki-2018",
-    singing: "absent",
-    mv: "unknown",
-    confidence: "probable",
-    note: "公式の休止の発表に「4thシングルに関連する活動も休止」とあり、事典（Wikipedia）では4thシングルは11人での発売とされている。MV の出演者の公式の一覧は確かめられていない。",
-    sources: [
-      { url: "https://equal-love.jp/news/detail/856", basis: "official", label: "公式NEWS（4thシングルに関連する活動も休止）", date: "2018-08-02" },
-      { url: "https://ja.wikipedia.org/wiki/Want_you!_Want_you!", basis: "reference", label: "Wikipedia「Want you! Want you!」（11人でのリリース）", date: null },
-    ],
+    singing: {
+      value: "absent",
+      status: "probable",
+      basis: "公式の休止の発表に「4thシングルにまつわる活動もお休み」とあり（歌唱・MV を個別には書いていない）、4thシングルの握手会の受付も止めた。歌唱の不参加をはっきり書いた公式の資料は見つかっていない（事典（Wikipedia）では11人での発売）。",
+      sources: [
+        { url: "https://equal-love.jp/news/detail/856", basis: "official", label: "公式NEWS「佐々木舞香 活動休止のお知らせ」（4thシングルにまつわる活動も休み）", date: "2018-08-02" },
+        { url: "https://equal-love.jp/news/detail/861", basis: "official", label: "公式NEWS（4thシングルの個別握手会の受付を休止）", date: "2018-08-06" },
+        { url: "https://ja.wikipedia.org/wiki/Want_you!_Want_you!", basis: "reference", label: "Wikipedia「Want you! Want you!」（11人でのリリース）", date: null },
+      ],
+    },
+    mv: {
+      value: "unknown",
+      status: "unknown",
+      basis: "4thシングルの曲の MV（表題曲は2018年9月6日公開）の出演者を書いた公式の資料・報道は見つかっていない。",
+      sources: [],
+    },
+    live: [],
     verifiedDate: "2026-12-14",
   },
   {
@@ -117,14 +135,19 @@ export const SONG_PARTICIPATION_EXCEPTIONS = [
     memberId: "takamatsu-hitomi",
     reason: "hiatus",
     hiatusId: "hiatus-takamatsu-2019",
-    singing: "absent",
-    mv: "absent",
-    mvNote: "公式の発表で、6thシングルには参加していません",
-    confidence: "confirmed",
-    note: "公式の休止の発表に「10月30日発売の6thシングルには参加しません」とある。",
-    sources: [
-      { url: "https://equal-love.jp/news/detail/2047", basis: "official", label: "公式NEWS（6thシングルには参加しない）", date: "2019-08-20" },
-    ],
+    singing: {
+      value: "absent",
+      status: "confirmed",
+      basis: "公式の休止の発表に「10月30日発売の6thシングルには参加しません」とある。",
+      sources: [{ url: "https://equal-love.jp/news/detail/2047", basis: "official", label: "公式NEWS（6thシングルには参加しない）", date: "2019-08-20" }],
+    },
+    mv: {
+      value: "absent",
+      status: "confirmed",
+      basis: "公式の発表で、6thシングルには参加していない。",
+      sources: [{ url: "https://equal-love.jp/news/detail/2047", basis: "official", label: "公式NEWS（6thシングルには参加しない）", date: "2019-08-20" }],
+    },
+    live: [],
     verifiedDate: "2026-12-14",
   },
   {
@@ -134,12 +157,30 @@ export const SONG_PARTICIPATION_EXCEPTIONS = [
     memberId: "takamatsu-hitomi",
     reason: "hiatus",
     hiatusId: "hiatus-takamatsu-2019",
-    singing: "absent",
-    mv: "unknown",
-    confidence: "probable",
-    note: "事典（Wikipedia）では7thシングルも11人での発売とされている（公式の不参加の発表は見つかっていない）。MV（2020年3月28日公開）の出演者の公式の一覧は確かめられていない。",
-    sources: [
-      { url: "https://ja.wikipedia.org/wiki/CAMEO", basis: "reference", label: "Wikipedia「CAMEO」（今作も11人でのリリース）", date: null },
+    singing: {
+      value: "absent",
+      status: "probable",
+      basis: "7thシングルの公式の不参加の発表は見つかっていない。公式は7thシングルの握手会・オンラインサイン会を療養のため欠席と発表し、事典（Wikipedia）では11人での発売とされている。",
+      sources: [
+        { url: "https://equal-love.jp/news/detail/2969", basis: "official", label: "公式NEWS（7thシングルのオンラインサイン会は療養のため欠席）", date: "2020-06-15" },
+        { url: "https://ja.wikipedia.org/wiki/CAMEO", basis: "reference", label: "Wikipedia「CAMEO」（今作も11人でのリリース）", date: null },
+      ],
+    },
+    mv: {
+      value: "absent",
+      status: "confirmed",
+      basis: "公式の「CAMEO」発売記念スペシャルプレゼントの告知で、MV に登場したサイン入りチェキは「各メンバー1名様 合計11名様」。同じ告知の対象メンバー11人に髙松瞳は入っていない（MV は2020年3月28日公開）。",
+      sources: [{ url: "https://equal-love.jp/news/detail/3068", basis: "official", label: "公式NEWS「7thシングル『CAMEO』発売記念スペシャルプレゼント」（MV に登場したチェキ 合計11名）", date: "2020-07-07" }],
+    },
+    live: [
+      {
+        date: "2020-09-06",
+        showName: "デビュー3周年記念コンサート",
+        value: "sang",
+        status: "probable",
+        basis: "復帰したデビュー3周年記念コンサートで、12人で「CAMEO」を披露したと報道されている。",
+        sources: [{ url: "https://natalie.mu/music/news/395284", basis: "press", label: "音楽ナタリー（3周年コンサート・12人で披露）", date: "2020-09-07" }],
+      },
     ],
     verifiedDate: "2026-12-14",
   },
@@ -150,20 +191,74 @@ export const SONG_PARTICIPATION_EXCEPTIONS = [
     memberId: "takamatsu-hitomi",
     reason: "hiatus",
     hiatusId: "hiatus-takamatsu-2019",
-    singing: "absent",
-    mv: "absent",
-    mvNote: "報道では、MV にはメンバー11人が出ているとされています",
-    confidence: "probable",
-    note: "報道（ドワンゴジェイピーnews、2020年4月16日）に「メンバー11人」が MV に出ているとある。歌唱は事典（Wikipedia）の「11人でのリリース」による。",
-    sources: [
-      { url: "https://news.dwango.jp/idol/48608-2004", basis: "press", label: "ドワンゴジェイピーnews（MV はメンバー11人）", date: "2020-04-16" },
-      { url: "https://ja.wikipedia.org/wiki/CAMEO", basis: "reference", label: "Wikipedia「CAMEO」（今作も11人でのリリース）", date: null },
+    singing: {
+      value: "absent",
+      status: "probable",
+      basis: "公式の不参加の発表は見つかっていない。MV はメンバー11人と報道され、事典（Wikipedia）では7thシングルは11人での発売とされている。",
+      sources: [
+        { url: "https://www.billboard-japan.com/d_news/detail/87132/2", basis: "press", label: "Billboard JAPAN（MV はメンバー11人）", date: "2020-04-16" },
+        { url: "https://ja.wikipedia.org/wiki/CAMEO", basis: "reference", label: "Wikipedia「CAMEO」（今作も11人でのリリース）", date: null },
+      ],
+    },
+    mv: {
+      value: "absent",
+      status: "confirmed",
+      basis: "MV（2020年4月16日公開）にはメンバー11人が出ていると、2つの報道が書いている。",
+      sources: [
+        { url: "https://www.billboard-japan.com/d_news/detail/87132/2", basis: "press", label: "Billboard JAPAN（MV はメンバー11人）", date: "2020-04-16" },
+        { url: "https://news.dwango.jp/idol/48608-2004", basis: "press", label: "ドワンゴジェイピーnews（MV はメンバー11人）", date: "2020-04-16" },
+      ],
+    },
+    live: [
+      {
+        date: "2020-09-06",
+        showName: "デビュー3周年記念コンサート",
+        value: "sang",
+        status: "probable",
+        basis: "復帰したデビュー3周年記念コンサートで、12人で「『君と私の歌』」を歌ったと報道されている。",
+        sources: [{ url: "https://natalie.mu/music/news/395284", basis: "press", label: "音楽ナタリー（3周年コンサート・12人で披露）", date: "2020-09-07" }],
+      },
+    ],
+    verifiedDate: "2026-12-14",
+  },
+  {
+    id: "part-collab-tsugi-takamatsu",
+    workId: null,
+    songIds: ["collab-tsugi-ni-aeta-toki"],
+    memberId: "takamatsu-hitomi",
+    reason: "hiatus",
+    hiatusId: "hiatus-takamatsu-2019",
+    singing: {
+      value: "sang",
+      status: "confirmed",
+      basis: "＝LOVE と ≠ME の合同曲。正式な活動再開（2020年9月6日）の前、療養中にリモートの録音に参加したと報道され、本人もインタビューで話している。",
+      sources: [
+        { url: "https://www.oricon.co.jp/news/2160058/full/", basis: "press", label: "オリコンニュース（療養中の髙松瞳もリモートレコーディングに参加）", date: "2020-04-15" },
+        { url: "https://www.oricon.co.jp/special/55484/", basis: "press", label: "オリコンニュース 特集インタビュー（活動再開前に歌唱参加）", date: "2020-11-25" },
+      ],
+    },
+    mv: {
+      value: "appeared",
+      status: "probable",
+      basis: "報道の見出しに「自宅録音＆撮影に療養中の高松瞳も参加」とある（MV はメンバーが自宅で撮影した映像。出演者の公式の一覧は見つかっていない）。",
+      sources: [{ url: "https://www.oricon.co.jp/news/2160058/full/", basis: "press", label: "オリコンニュース（自宅録音＆撮影に療養中の高松瞳も参加）", date: "2020-04-15" }],
+    },
+    live: [
+      {
+        date: "2020-09-06",
+        showName: "デビュー3周年記念コンサート",
+        value: "sang",
+        status: "probable",
+        basis: "復帰したデビュー3周年記念コンサートの本編の最後に、12人で歌ったと報道されている。",
+        sources: [{ url: "https://natalie.mu/music/news/395284", basis: "press", label: "音楽ナタリー（3周年コンサート・本編の最後に披露）", date: "2020-09-07" }],
+      },
     ],
     verifiedDate: "2026-12-14",
   },
 ];
 
 // 確かめたエピソード（既にアプリにある出来事の文は写さない）。kind：centerChange／hiatus／firstCenter／mvMaking／songBackground
+// short（任意）＝質問AIでまず見せる1〜2文（無ければ fact の最初の2文）。collabSongIds（任意）＝groupInfo.js の合同曲の id
 // fact＝報道・公式で確かめた事実／statement＝本人の発言（who・where）／appreciation＝ファンとしての前向きな受け止め（断定しない）
 export const HISTORY_EPISODES = [
   {
@@ -196,6 +291,7 @@ export const HISTORY_EPISODES = [
     memberIds: ["sasaki-maika"],
     songIds: ["ano-ko-complex"],
     title: "佐々木舞香の初めての表題曲センター（あの子コンプレックス）",
+    short: "佐々木舞香は11thシングル「あの子コンプレックス」で初めて表題曲のセンターを務めました。指原莉乃からセンターにする考えを聞き、プリプロで歌った結果で最終的に決めると言われたと話しています。",
     fact: "11thシングル「あの子コンプレックス」で、佐々木舞香が初めて表題曲のセンターを務めました。新曲は2022年4月30日の全国ツアー東京公演（LINE CUBE SHIBUYA）のアンコールで初披露され、MV もサプライズで初公開されました。",
     statement: {
       who: "佐々木舞香",
@@ -244,6 +340,29 @@ export const HISTORY_EPISODES = [
     appreciation: null,
     sources: [
       { url: "https://www.oricon.co.jp/news/2125132/", basis: "press", label: "オリコンニュース（4か月ぶり復帰）", date: "2018-12-09" },
+    ],
+    verifiedDate: "2026-12-14",
+  },
+  {
+    // 【v448 history】休止中の歌唱参加と、復帰までの経緯（本人のインタビューの範囲。合同曲は groupInfo.js の collaborationSongs）
+    id: "ep-takamatsu-collab-return",
+    kind: "hiatus",
+    date: "2020-04-15",
+    memberIds: ["takamatsu-hitomi"],
+    songIds: [],
+    collabSongIds: ["collab-tsugi-ni-aeta-toki"],
+    title: "休止中に歌った「次に会えた時 何を話そうかな」と、髙松瞳の復帰",
+    short: "髙松瞳は休止中の2020年4月、指原莉乃に誘われて＝LOVE と ≠ME の合同曲「次に会えた時 何を話そうかな」の歌唱に参加し、そこから指原莉乃と連絡を取るうちに復帰を決めたと話しています。",
+    fact: "2020年4月15日、＝LOVE と ≠ME の24人が自宅で録音・撮影した合同曲「次に会えた時 何を話そうかな」の MV が公開され、療養中の髙松瞳も歌唱に参加しました。正式な活動再開は、その約5か月後の2020年9月6日（デビュー3周年記念コンサート）です。",
+    statement: {
+      who: "髙松瞳",
+      where: "オリコンニュースの特集インタビュー（2020年11月25日）",
+      summary: "プロデューサーの指原莉乃から久しぶりに連絡があり、参加してみないかと誘われ、自分も前向きな気持ちだったので参加すると返事をした。そこから指原莉乃とよく連絡を取るようになり、気持ちが固まって復帰を伝えると、次の曲はその方向で歌詞を書くと言われ、その後も支えてもらった、と話しています。",
+    },
+    appreciation: "休止中に歌で参加したことが、復帰への一歩につながった出来事として受け止められます。",
+    sources: [
+      { url: "https://www.oricon.co.jp/special/55484/", basis: "press", label: "オリコンニュース 特集インタビュー（活動再開前に歌唱参加・指原莉乃とのやりとり）", date: "2020-11-25" },
+      { url: "https://www.oricon.co.jp/news/2160058/full/", basis: "press", label: "オリコンニュース（24人のリモート制作・療養中の高松瞳も参加）", date: "2020-04-15" },
     ],
     verifiedDate: "2026-12-14",
   },

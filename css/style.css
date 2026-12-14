@@ -22964,6 +22964,40 @@ button.search-mode-tab:active {
 .member-hiatus-item + .member-hiatus-item {
   margin-top: 4px;
 }
-.member-hiatus-absent {
+/* 【v448 history】曲の参加と経緯（はじめは閉じている。たたみの見た目は .member-activity-history と同じ） */
+.member-hiatus-more {
+  margin-top: 10px;
+}
+.member-hiatus-more-body {
+  padding: 10px 14px 12px;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--color-text);
+}
+.member-hiatus-songs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.member-hiatus-song + .member-hiatus-song {
   margin-top: 8px;
+}
+.member-hiatus-song-title {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.member-hiatus-song-cells {
+  display: block;
+  font-size: 0.78rem;
+  color: #5c5563;
+  overflow-wrap: anywhere;
+}
+.member-hiatus-legend {
+  margin: 10px 0 0;
+  font-size: 0.74rem;
+  color: #6b6470;
+}
+.member-hiatus-fact {
+  margin: 8px 0 0;
 }

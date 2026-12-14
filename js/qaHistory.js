@@ -6,7 +6,7 @@
 import { SONGS, CATEGORY } from "./data/songs.js";
 import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
 import { MEMBER_HIATUS, HISTORY_EPISODES, HIATUS_SCOPE_NOTE, HIATUS_VS_CENTER_CHANGE } from "./data/groupHistory.js";
-import { getMemberHiatuses, describeSongParticipation, songsMemberDidNotSing, songsReleasedDuring, isDateInHiatus } from "./songParticipation.js";
+import { getMemberHiatuses, describeSongParticipation, songsMemberDidNotSing, songsReleasedDuring, isDateInHiatus, participationRowOf, participationRowsForMember, participationSentence, participationCell, liveCell, songTitleLabel, hiatusDurationText, collaborationSongs } from "./songParticipation.js";
 import { makeResultSet, songItems, memberItems } from "./qaResultSet.js";
 import { QA_MEMBER_NAME_PARTS } from "./data/qaPhrases.js";
 import { MEMBER_PROFILES } from "./data/memberProfiles.js";
@@ -45,7 +45,7 @@ function formatDate(dateText) {
 }
 
 function evidenceOf(label, sources) {
-  return { label, checkedAt: "2026-12-14", urls: (sources ?? []).map((source) => source.url).filter(Boolean).slice(0, 4) };
+  return { label, checkedAt: "2026-12-14", urls: [...new Set((sources ?? []).map((source) => source?.url).filter(Boolean))].slice(0, 4) };
 }
 
 function answer(intent, fields) {
@@ -53,8 +53,15 @@ function answer(intent, fields) {
 }
 
 function songLabel(song) {
-  // 曲名そのものが「」で囲まれている曲（「君と私の歌」など）は、かっこを重ねない
-  return /^「.*」$/.test(song.title) ? song.title : `「${song.title}」`;
+  // 曲名そのものが「」で囲まれている曲（「君と私の歌」など）は、かっこを重ねない（共通の言い方：songParticipation.js）
+  return songTitleLabel(song.title);
+}
+
+// 【v448】いちばん短い言い方（会場の名前は［詳しく見る］の経緯に）：「2019年9月12日のデビュー2周年記念コンサートを区切りに休止し、2020年9月6日に活動を再開し」
+function periodShort(record) {
+  const start = record.lastStageDate ? `${formatDate(record.lastStageDate)}の${record.lastStageShowName ?? "公演"}を区切りに` : `${formatDate(record.from)}から`;
+  const end = record.resumedDate ? `${formatDate(record.resumedDate)}に活動を再開し` : "まだ再開の発表はありません。";
+  return `${start}${record.wording === "休養" ? "休養し" : "休止し"}、${end}`;
 }
 
 // 休止の期間を短く（「2019年9月12日の公演を区切りに〜2020年9月6日に復帰」）
@@ -65,20 +72,48 @@ function periodText(record) {
 }
 
 function durationText(record) {
-  if (!record.resumedDate) return "";
-  const from = new Date(`${record.lastStageDate ?? record.from}T00:00:00Z`);
-  const to = new Date(`${record.resumedDate}T00:00:00Z`);
-  const days = Math.round((to - from) / 86400000);
-  if (days >= 330) return "約1年";
-  if (days >= 45) return `約${Math.round(days / 30)}か月`;
-  return "約1か月";
+  return hiatusDurationText(record);
+}
+
+// 【v448 history】確かめた度合いの決まり（［詳しく見る］に1回だけ。注意を重ねない）
+const STATUS_LEGEND = "確認済み＝公式、または複数の報道／推定＝報道・資料1つ、または公式の発表から読める範囲／不明＝確かめられない。休止中に発売された曲でも、記録が無い曲は不参加にしていません。";
+
+// 曲ごとの参加の札（歌唱・MV・ライブを別々に。質問AI・個人ページで同じ言い方）。記録が無い曲は、登録の歌唱メンバーから
+function songStateNote(song, memberId) {
+  const row = participationRowOf(song.id, memberId);
+  if (row) return [participationCell("singing", row.singing), participationCell("mv", row.mv), ...row.live.map(liveCell)].filter(Boolean).join("／");
+  const view = describeSongParticipation(song);
+  if (view?.isUnit && !view.singers.some((member) => member.id === memberId)) return `${view.isSolo ? "ソロ曲" : "ユニット曲"}（${song.members.join("・")}）・歌唱メンバーではない`;
+  if (view?.singers.some((member) => member.id === memberId)) return "歌唱：参加";
+  return "記録なし";
+}
+
+// 曲の一覧の形（display）：曲名と、その人の参加の札
+function songStateDisplay(title, songs, memberId) {
+  return { type: "list", title, rows: songs.map((song) => ({ name: songLabel(song), note: songStateNote(song, memberId), songId: song.id })) };
+}
+
+// 根拠の説明の1行（［詳しく見る］用）
+// 同じ記録の曲（4thシングルの3曲など）は「4thシングルの曲」と1回だけ書けるように、名前を作品にそろえる（呼ぶ側で uniqueLines）
+function basisLines(row) {
+  if (!row) return [];
+  const work = row.entry.songIds.length > 1 ? SONG_BY_ID.get(row.songId)?.single?.replace(/「.*$/, "").replace(/収録.*$/, "") : "";
+  const label = work ? `${work}の曲` : row.label;
+  return [row.singing?.basis ? `歌唱（${label}）：${row.singing.basis}` : null, row.mv?.basis ? `MV（${label}）：${row.mv.basis}` : null, ...row.live.map((live) => `ライブ（${label}）：${live.basis ?? ""}`)].filter(Boolean);
+}
+const uniqueLines = (lines) => [...new Set(lines.filter(Boolean))];
+
+// 文の最初の n 文（かぎかっこの中の「。」では切らない）
+function firstSentences(text, count) {
+  const parts = String(text ?? "").match(/[^。「」]*(?:「[^」]*」[^。「」]*)*。?/g)?.filter((part) => part.trim()) ?? [];
+  return { head: parts.slice(0, count).join(""), rest: parts.slice(count).join("") };
 }
 
 function participationWord(view, memberId) {
   if (!view) return "";
   if (view.absent.some((row) => row.member.id === memberId)) {
     const row = view.absent.find((entry) => entry.member.id === memberId);
-    return row.exception.confidence === "confirmed" ? "不参加（公式）" : "不参加とされている";
+    return row.exception.singing?.status === "confirmed" ? "不参加（確認済み）" : "不参加（推定）";
   }
   if (view.isUnit && !view.singers.some((member) => member.id === memberId)) return "ユニット曲（歌唱メンバーではない）";
   if (view.singers.some((member) => member.id === memberId)) return "参加";
@@ -128,13 +163,14 @@ function answerCenterStepDown(parsed) {
   if (/(した|の)年|年に|発売|どれ|何年|いつ|何枚目|曲は/.test(raw)) return null;
   const s = episode.statement;
   const ownChoice = /自分から|自ら|本人の意思|意志|自分で/.test(raw);
+  // 【v448】まず短い答え（2文）。事実・本人の発言・受け止め・確かめ方は［詳しく見る］へ
   const lead = ownChoice
-    ? "はい。髙松瞳は、自分からプロデューサーの指原莉乃にセンターを降りたいと申し出ました。"
-    : "髙松瞳は、自分からプロデューサーの指原莉乃に申し出て、11thシングルから表題曲のセンターを降りました。";
-  const text = `${lead}2022年4月29日の公式 YouTube の動画で本人が話したところでは、今の＝LOVE は自分がセンターではないほうがもっと上を目指せるのではと考え、「自分がセンターではない＝LOVE を見てみたい」と思ったそうです。センターを降りたことは後悔していないとも話しています。11thシングル「あの子コンプレックス」のセンターは佐々木舞香です。ファンとしては、グループがさらに上を目指すことを考えて本人が自分で選んだ決断だと受け止められます。`;
+    ? "はい。髙松瞳は、自分からプロデューサーの指原莉乃にセンターを降りたいと申し出ました（11thシングルのセンターは佐々木舞香）。"
+    : "髙松瞳は、自分からプロデューサーの指原莉乃に申し出て、11thシングルから表題曲のセンターを降りました（後任は佐々木舞香）。";
+  const text = `${lead}本人は「自分がセンターではない＝LOVE を見てみたい」と思ったと話し、後悔していないとも話しています。`;
   return answer("historyCenterStepDown", {
     text,
-    details: [
+    notes: [
       `事実：${episode.fact}`,
       `本人の発言（${s.where}）：${s.summary}`,
       `ファンとしての受け止め：${episode.appreciation}`,
@@ -160,6 +196,8 @@ function answerHiatusFacts(parsed) {
   if (/曲|シングル|MV|センター|発売|リリース|出た|作品|アルバム|セトリ/.test(raw) || (!asksReturn && /ライブ|公演/.test(raw))) return null;
   if (/エピソード|裏話|秘話/.test(raw)) return null;
   if (/違い|ちがい/.test(raw)) return null;
+  // 【v448】「復帰のきっかけ・経緯」は、エピソードの答え方（本人のインタビュー）
+  if (asksReturn && /きっかけ|経緯|いきさつ/.test(raw)) return null;
   if (!memberId) {
     // 「活動休止したことがあるメンバーは？」（人の指定が無い）
     if (!(asksHiatus && /メンバー|誰|だれ|人|何人/.test(raw))) return null;
@@ -167,8 +205,9 @@ function answerHiatusFacts(parsed) {
     const now = /(今|いま|現在)|中の|中は|している|してる/.test(raw) && !/ことがある|したことある|した人|したメンバー|これまで|今まで|歴代/.test(raw);
     const current = now ? MEMBER_HIATUS.filter((record) => !record.resumedDate) : [];
     return answer("historyHiatusMembers", {
-      text: `${now ? (current.length ? `今、活動を休んでいるのは${current.map((record) => nameOf(record.memberId)).join("・")}です。` : "アプリに登録されている記録では、今、活動休止・休養中のメンバーはいません。") : ""}${now ? "これまでに" : ""}公式に活動休止・休養が発表されたことがあるメンバーは、${ids.length}人：${ids.map((id) => `${nameOf(id)}（${getMemberHiatuses(id).length}回）`).join("・")}です。${HIATUS_SCOPE_NOTE}`,
+      text: `${now ? (current.length ? `今、活動を休んでいるのは${current.map((record) => nameOf(record.memberId)).join("・")}です。` : "アプリに登録されている記録では、今、活動休止・休養中のメンバーはいません。") : ""}${now ? "これまでに" : ""}公式に活動休止・休養が発表されたことがあるメンバーは、${ids.length}人：${ids.map((id) => `${nameOf(id)}（${getMemberHiatuses(id).length}回）`).join("・")}です。`,
       details: MEMBER_HIATUS.map((record) => `${nameOf(record.memberId)}：${periodText(record)}ました`),
+      notes: [HIATUS_SCOPE_NOTE],
       answerMemberIds: ids,
       resultSet: makeResultSet("member", "活動休止したことがあるメンバー", memberItems(ids.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean)), "given"),
       evidence: [evidenceOf("グループの歴史のデータ（公式NEWS）", MEMBER_HIATUS.flatMap((record) => record.sources.filter((source) => source.basis === "official")))],
@@ -198,12 +237,18 @@ function answerHiatusFacts(parsed) {
     text = `${name}は${targets.map((record) => `${formatDate(record.resumedDate)}、${record.resumedAtLabel}で活動を再開しました（${formatDate(record.from)}からの${record.wording}・${durationText(record)}）`).join("。また、")}。`;
     if (targets.length === 1 && targets[0].afterReturn) text += targets[0].afterReturn;
   } else {
-    text = `${name}は${records.map((record) => `${periodText(record)}ました（${durationText(record)}）`).join("。また、")}。`;
-    if (records.length === 1 && records[0].afterReturn) text += records[0].afterReturn;
+    text = `${name}は${records.map((record) => `${periodShort(record)}ました（${durationText(record)}）`).join("。また、")}。`;
   }
+  // 【v448】まず短い答え（期間・回数・再開の日）。経緯・公式の説明・復帰のあと・休止中の曲の参加・数え方は［詳しく見る］へ（注意を重ねない）
+  const sangDuring = participationRowsForMember(memberId).filter((row) => row.singing?.value === "sang");
   return answer("historyHiatus", {
     text,
-    details: [...records.map((record) => `${record.fact}（${record.officialReason}。病名などの詳しい事情は公表されていないため、載せていません）`), HIATUS_SCOPE_NOTE],
+    notes: [
+      ...records.map((record) => `${record.fact}（${record.officialReason}。病名などの詳しい事情は公表されていないため、載せていません）`),
+      ...records.filter((record) => record.afterReturn && !text.includes(record.afterReturn)).map((record) => `復帰のあと：${record.afterReturn}`),
+      ...sangDuring.map((row) => `休止中の参加：${row.label}${row.isCollab ? "（＝LOVE と ≠ME の合同曲）" : ""}の${participationSentence("singing", row.singing)}。`),
+      HIATUS_SCOPE_NOTE,
+    ],
     answerMemberIds: [memberId],
     evidence: [evidenceOf("グループの歴史のデータ（公式NEWS・報道）", records.flatMap((record) => record.sources))],
     links: [memberLink(memberId), historyLink()],
@@ -249,7 +294,7 @@ function answerHiatusSongs(parsed) {
     }
     return answer("historyHiatusCenter", {
       text: `${name}が休んでいた間に出た表題曲のセンターは、${titles.map((song) => `${songLabel(song)}（${song.single?.replace(/「.*$/, "")}・${formatDate(song.releaseDate)}）が${song.center.join("・")}${song.centerType === "double" ? "のWセンター" : ""}`).join("、")}です。`,
-      details: [`休んでいた期間：${records.map((record) => `${formatDate(record.from)}〜${formatDate(record.resumedDate)}`).join("・")}`, "センターは曲のデータ（songs.js）による。"],
+      notes: [`休んでいた期間：${records.map((record) => `${formatDate(record.from)}〜${formatDate(record.resumedDate)}`).join("・")}`, "センターは曲のデータ（songs.js）による。"],
       answerMemberIds: [...new Set(titles.flatMap((song) => song.center))].map((centerName) => MEMBERS.find((member) => member.name === centerName)?.id).filter(Boolean),
       contextMemberIds: [memberId],
       resultSet: makeResultSet("song", `${name}が休んでいた間に出た表題曲`, songItems(titles), "given"),
@@ -260,12 +305,16 @@ function answerHiatusSongs(parsed) {
   if (!allSongs.length) {
     return answer("historyHiatusSongs", { status: "notFound", text: `${name}が休んでいた間（${records.map((record) => `${formatDate(record.from)}〜${formatDate(record.resumedDate)}`).join("・")}）に発売された曲は、アプリに登録されていません。`, answerMemberIds: [memberId], links: [memberLink(memberId)] });
   }
-  const lines = rows.filter((row) => row.songs.length).map((row) => `${row.record.lastStageDate ? `${formatDate(row.record.lastStageDate)}の公演のあと` : formatDate(row.record.from)}〜${formatDate(row.record.resumedDate)}の復帰まで：${row.songs.map((song) => `${songLabel(song)}（${participationWord(describeSongParticipation(song), memberId)}）`).join("・")}`);
+  // 【v448】まず短い答え（曲数）。曲ごとの参加（歌唱・MV・ライブ、確認済み／推定／不明）は一覧の札に。休止中に参加した合同曲は1文だけ添える
+  const periods = rows.filter((row) => row.songs.length).map((row) => `${row.record.lastStageDate ? `${formatDate(row.record.lastStageDate)}の公演のあと` : formatDate(row.record.from)}〜${formatDate(row.record.resumedDate)}の復帰まで`);
+  const sangDuring = titleOnly ? [] : participationRowsForMember(memberId).filter((row) => row.isCollab && row.singing?.value === "sang" && records.some((record) => record.id === row.entry.hiatusId));
+  const label = `${name}が休んでいた間に発売された${titleOnly ? "表題曲" : "曲"}`;
   return answer("historyHiatusSongs", {
-    text: `${name}が休んでいた間に発売された${titleOnly ? "表題曲" : "曲"}は${allSongs.length}曲です。${lines.join("。")}。発売日が休みの間でも、参加したかどうかは別に確かめた記録で答えています。`,
-    details: allSongs.map((song) => `${songLabel(song)}：${formatDate(song.releaseDate)}発売・${song.category}`),
+    text: `${label}は${allSongs.length}曲です（${periods.join("・")}）。${sangDuring.length ? `このほか、休止中に${sangDuring.map((row) => row.label).join("・")}（＝LOVE と ≠ME の合同曲）の歌唱に参加しています。` : ""}`,
+    notes: [...allSongs.map((song) => `${songLabel(song)}：${formatDate(song.releaseDate)}発売・${song.category}`), STATUS_LEGEND],
+    display: songStateDisplay(label, allSongs, memberId),
     answerMemberIds: [memberId],
-    resultSet: makeResultSet("song", `${name}が休んでいた間に発売された${titleOnly ? "表題曲" : "曲"}`, songItems(allSongs), "given"),
+    resultSet: makeResultSet("song", label, songItems(allSongs), "given"),
     evidence: [evidenceOf("グループの歴史のデータ・楽曲データ（発売日）", records.flatMap((record) => record.sources).slice(0, 3))],
     links: [memberLink(memberId), historyLink()],
   });
@@ -285,41 +334,65 @@ function answerNotParticipated(parsed) {
   const titleOnly = /表題曲|シングル/.test(raw) && !/カップリング|全部の曲|全曲/.test(raw);
   const absentSongs = songsMemberDidNotSing(memberId).filter((song) => !titleOnly || song.category === CATEGORY.TITLE_TRACK);
   const afterGraduation = member?.graduationDate ? SONGS.filter((song) => song.releaseDate && song.releaseDate >= member.graduationDate) : [];
+  // 【v448】曲ごとの記録を、確かめた度合い（確認済み／推定／不明）で分けて短く答える。曲ごとの札（歌唱・MV・ライブ）は一覧に、根拠は［詳しく見る］に
+  const listWords = (songs) => songs.map(songLabel).join("・");
   if (asksMv) {
-    const views = SONGS.map((song) => describeSongParticipation(song)).filter(Boolean);
-    const mvAbsent = views.filter((view) => view.mvAbsent.some((row) => row.member.id === memberId)).map((view) => view.song);
-    const mvUnknown = views.filter((view) => view.mvUnknown.some((row) => row.member.id === memberId)).map((view) => view.song);
-    if (!mvAbsent.length && !mvUnknown.length) {
-      return answer("historyMvAbsent", { status: "notFound", text: `${name}が出ていない MV の記録は、アプリに登録されていません（MV の出演者の一覧は登録していないので、確かめられた不参加だけを答えています）。`, answerMemberIds: [memberId], links: [memberLink(memberId)] });
+    // ユニット曲で、もともと歌唱メンバーでない曲は数えない（MV に出ないのは休止のためではない）
+    const mvSongs = SONGS.filter((song) => {
+      const view = describeSongParticipation(song);
+      return view && participationRowOf(song.id, memberId) && !view.unitAbsentFromWork.some((row) => row.member.id === memberId) && (!view.isUnit || view.singers.some((member) => member.id === memberId) || view.absent.some((row) => row.member.id === memberId));
+    });
+    const byState = (value, status) => mvSongs.filter((song) => { const state = participationRowOf(song.id, memberId)?.mv; return state?.value === value && (!status || state.status === status); });
+    const confirmed = byState("absent", "confirmed");
+    const probable = byState("absent", "probable");
+    const unknown = byState("unknown");
+    if (!confirmed.length && !probable.length && !unknown.length) {
+      return answer("historyMvAbsent", { status: "notFound", text: `${name}が出ていない MV の記録は、アプリに登録されていません（MV の出演者の一覧は登録していないので、確かめた記録だけを答えています）。`, answerMemberIds: [memberId], links: [memberLink(memberId)] });
     }
+    const sentences = [];
+    if (confirmed.length) sentences.push(`${name}が出ていない MV は、${listWords(confirmed)}です（活動休止中の作品）。`);
+    else sentences.push(`${name}が出ていないと確認できた MV はありません。`);
+    if (probable.length) sentences.push(`${listWords(probable)}も出ていないとみられます（推定）。`);
+    if (unknown.length) sentences.push(`${listWords(unknown)}は、休止中の作品ですが MV に出ているかは確認できていません（不明）。`);
+    const shown = [...confirmed, ...probable, ...unknown];
     return answer("historyMvAbsent", {
-      text: `${name}が休んでいた時期の MV で、出ていないと確かめられたのは${mvAbsent.length ? mvAbsent.map(songLabel).join("・") : "ありません"}${mvUnknown.length ? `。${mvUnknown.map(songLabel).join("・")}は、休んでいた時期の作品ですが、MV の出演者を公式の情報で確かめられていないため「不明」としています` : ""}。`,
-      details: [...mvAbsent, ...mvUnknown].map((song) => `${songLabel(song)}：${describeSongParticipation(song).exceptions.find((entry) => entry.memberId === memberId)?.note ?? ""}`),
+      text: sentences.join(""),
+      notes: uniqueLines([...shown.flatMap((song) => basisLines(participationRowOf(song.id, memberId)).filter((line) => line.startsWith("MV"))), STATUS_LEGEND]),
+      display: songStateDisplay(`${name}の休止中の作品の MV`, shown, memberId),
       answerMemberIds: [memberId],
-      resultSet: mvAbsent.length ? makeResultSet("song", `${name}が出ていない MV`, songItems(mvAbsent), "given") : null,
-      evidence: [evidenceOf("グループの歴史のデータ（曲ごとの参加の例外）", describeSongParticipation(mvAbsent[0] ?? mvUnknown[0]).exceptions.flatMap((entry) => entry.sources))],
+      resultSet: confirmed.length ? makeResultSet("song", `${name}が出ていない MV`, songItems(confirmed), "given") : null,
+      evidence: [evidenceOf("グループの歴史のデータ（曲ごとの参加の記録）", shown.flatMap((song) => participationRowOf(song.id, memberId)?.mv?.sources ?? []))],
       links: [memberLink(memberId)],
     });
   }
   if (!absentSongs.length && !afterGraduation.length) {
-    return answer("historyNotParticipated", { status: "notFound", text: `${name}が参加していない${titleOnly ? "シングル" : "曲"}の記録は、アプリに登録されていません（休止などで参加しなかったと確かめられた曲だけを答えています。ユニット曲で歌唱メンバーでない曲は「不参加」に入れていません）。`, answerMemberIds: [memberId], links: [memberLink(memberId)] });
+    return answer("historyNotParticipated", { status: "notFound", text: `${name}が参加していない${titleOnly ? "シングル" : "曲"}の記録は、アプリに登録されていません（休止などで参加しなかったと確かめた曲だけを答えています。ユニット曲で歌唱メンバーでない曲は「不参加」に入れていません）。`, answerMemberIds: [memberId], links: [memberLink(memberId)] });
   }
-  const works = [...new Map(absentSongs.map((song) => [song.workId, song])).values()];
-  const titleSongs = absentSongs.filter((song) => song.category === CATEGORY.TITLE_TRACK);
-  const exceptions = [...new Set(absentSongs.flatMap((song) => describeSongParticipation(song).absent.filter((row) => row.member.id === memberId).map((row) => row.exception)))];
-  const confirmedWorks = new Set(exceptions.filter((entry) => entry.confidence === "confirmed").map((entry) => entry.workId));
-  const workLine = (song) => `${song.single?.replace(/「.*$/, "").replace(/収録.*$/, "")}${songLabel(SONGS.find((entry) => entry.workId === song.workId && entry.category === CATEGORY.TITLE_TRACK) ?? song)}${confirmedWorks.has(song.workId) ? "（公式の発表で不参加）" : "（不参加とされている）"}`;
-  let text = titleOnly
-    ? `${name}が参加していない表題曲（シングル）は、${titleSongs.map(workLine).join("・")}です。どちらも活動休止中の作品です。`
-    : `${name}が歌唱に参加していないのは、活動休止中の${works.map(workLine).join("・")}の曲です（${absentSongs.map(songLabel).join("・")}）。`;
-  if (afterGraduation.length) text += `また、${formatDate(member.graduationDate)}の卒業のあとに出た曲には参加していません。`;
+  const listed = titleOnly ? absentSongs.filter((song) => song.category === CATEGORY.TITLE_TRACK) : absentSongs;
+  const statusOf = (song) => participationRowOf(song.id, memberId)?.singing?.status ?? "probable";
+  const workName = (song) => song.single?.replace(/「.*$/, "").replace(/収録.*$/, "") ?? "";
+  // 同じ作品の曲が2曲以上なら「4thシングルの3曲（「A」・「B」・「C」）」とまとめる
+  const phrase = (songs) => [...new Set(songs.map(workName))].map((work) => {
+    const inWork = songs.filter((song) => workName(song) === work);
+    return inWork.length >= 2 ? `${work}の${inWork.length}曲（${inWork.map(songLabel).join("・")}）` : `${work}の${songLabel(inWork[0])}`;
+  }).join("・");
+  const confirmedSongs = listed.filter((song) => statusOf(song) === "confirmed");
+  const probableSongs = listed.filter((song) => statusOf(song) !== "confirmed");
+  const what = titleOnly ? "表題曲（シングル）" : "曲";
+  const sentences = [];
+  if (confirmedSongs.length) sentences.push(`${name}が活動休止中で歌唱に参加していない${what}は、${phrase(confirmedSongs)}です。`);
+  if (probableSongs.length) sentences.push(`${confirmedSongs.length ? "" : `${name}は、`}${phrase(probableSongs)}${confirmedSongs.length ? "も" : "の"}歌唱に参加していないとみられます（推定）。`);
+  if (afterGraduation.length) sentences.push(`また、${formatDate(member.graduationDate)}の卒業のあとに出た曲には参加していません。`);
+  const rowsUsed = listed.map((song) => participationRowOf(song.id, memberId)).filter(Boolean);
+  const sangDuring = participationRowsForMember(memberId).filter((row) => row.singing?.value === "sang");
   return answer("historyNotParticipated", {
-    text,
-    details: exceptions.map((entry) => `${entry.note}`),
+    text: sentences.join(""),
+    notes: uniqueLines([...rowsUsed.flatMap((row) => basisLines(row)), ...sangDuring.map((row) => `休止中でも、${row.label}${row.isCollab ? "（＝LOVE と ≠ME の合同曲）" : ""}の${participationSentence("singing", row.singing)}。`), STATUS_LEGEND]),
+    display: songStateDisplay(`${name}が参加していない${titleOnly ? "表題曲" : "曲"}`, listed, memberId),
     answerMemberIds: [memberId],
-    resultSet: makeResultSet("song", `${name}が参加していない${titleOnly ? "表題曲" : "曲"}`, songItems(titleOnly ? titleSongs : absentSongs), "given"),
-    evidence: [evidenceOf("グループの歴史のデータ（曲ごとの参加の例外）", exceptions.flatMap((entry) => entry.sources))],
-    links: [memberLink(memberId), ...(titleOnly ? titleSongs : absentSongs).slice(0, 2).map((song) => songLink(song.id))],
+    resultSet: makeResultSet("song", `${name}が参加していない${titleOnly ? "表題曲" : "曲"}`, songItems(listed), "given"),
+    evidence: [evidenceOf("グループの歴史のデータ（曲ごとの参加の記録）", rowsUsed.flatMap((row) => row.singing?.sources ?? []))],
+    links: [memberLink(memberId), ...listed.slice(0, 2).map((song) => songLink(song.id))],
   });
 }
 
@@ -390,29 +463,44 @@ function answerSongParticipants(parsed) {
     const name = nameOf(memberId);
     const exception = view.exceptions.find((entry) => entry.memberId === memberId) ?? null;
     const singing = participationWord(view, memberId);
+    // 【v448】歌唱・MV・ライブは別の項目。聞かれた項目をまず短く（確認済みは言い切り・推定は「（推定）」・不明は「不明」）、ほかの項目と根拠は［詳しく見る］へ
+    const row = participationRowOf(song.id, memberId);
+    const otherNotes = (aspect) => row ? [
+      ...(aspect !== "singing" && row.singing ? [`歌唱：${participationSentence("singing", row.singing)}。`] : []),
+      ...(aspect !== "mv" && row.mv ? [`MV：${participationSentence("mv", row.mv)}。`] : []),
+      ...row.live.map((live) => `${liveCell(live)}。発売の時の歌唱とは別の記録です。`),
+      ...basisLines(row),
+      STATUS_LEGEND,
+    ] : [];
     if (asksMv) {
-      const status = exception?.mv ?? null;
+      const state = row?.mv ?? null;
       let text;
-      if (status === "absent") text = `いいえ。${songLabel(song)}の MV に${name}は出ていません（${name}の活動休止中の作品で、${exception.mvNote ?? exception.note}）。`;
-      else if (status === "unknown") text = `${songLabel(song)}は${name}が活動休止中の作品で、歌唱は${singing === "不参加（公式）" ? "公式の発表で不参加" : "不参加とされています"}。MV の出演者は公式の情報で確かめられていないため、MV に出ているかは「不明」です。`;
+      if (state?.value === "absent") text = state.status === "confirmed" ? `いいえ。${songLabel(song)}の MV に${name}は出ていません（活動休止中の作品）。` : `${songLabel(song)}の MV に${name}は出ていないとみられます（推定。活動休止中の作品）。`;
+      else if (state?.value === "appeared") text = state.status === "confirmed" ? `はい。${songLabel(song)}の MV に${name}は出ています。` : `${songLabel(song)}の MV に${name}は出ているとみられます（推定）。`;
+      else if (state) text = `${songLabel(song)}は${name}の活動休止中の作品で、MV に出ているかは確認できていません（不明）。`;
       else if (singing === "参加") text = `${songLabel(song)}の歌唱には${name}も参加しています。MV の出演者の一覧はアプリに登録していないため、MV に映っているかは確かめられません。`;
       else if (singing.startsWith("ユニット曲")) text = `${songLabel(song)}は${song.members.join("・")}の${song.members.length === 1 ? "ソロ曲" : "ユニット曲"}で、${name}は歌唱メンバーではありません。MV の出演者の一覧はアプリに登録していません。`;
       else text = `${songLabel(song)}の発売の日（${formatDate(song.releaseDate)}）に、${name}は＝LOVE にいなかったため、歌唱には参加していません。`;
       return answer("historySongMember", {
         text,
-        details: exception ? [exception.note] : [],
+        notes: otherNotes("mv"),
         answerMemberIds: [memberId],
         answerSongId: song.id,
-        evidence: [evidenceOf(exception ? "グループの歴史のデータ（曲ごとの参加の例外）" : "楽曲データ・メンバーのデータ（加入日・卒業日）", exception?.sources ?? [])],
+        evidence: [evidenceOf(row ? "グループの歴史のデータ（曲ごとの参加の記録）" : "楽曲データ・メンバーのデータ（加入日・卒業日）", row?.mv?.sources?.length ? row.mv.sources : exception?.singing?.sources ?? [])],
         links: [songLink(song.id), memberLink(memberId)],
       });
     }
     if (!exception && view.basis === "members") return null;
     if (!exception && singing === "参加") return null;
-    const text = singing === "参加" ? `はい。${songLabel(song)}には${name}も参加しています。`
-      : singing.startsWith("不参加") || singing === "不参加とされている" ? `いいえ。${songLabel(song)}は${name}が活動休止中の作品で、歌唱には参加していません（${exception.confidence === "confirmed" ? "公式の発表" : "資料の記載"}による）。`
-      : `${songLabel(song)}の歌唱メンバーに${name}は入っていません。`;
-    return answer("historySongMember", { text, details: exception ? [exception.note] : [], answerMemberIds: [memberId], answerSongId: song.id, evidence: [evidenceOf("グループの歴史のデータ（曲ごとの参加の例外）", exception?.sources ?? [])], links: [songLink(song.id), memberLink(memberId)] });
+    let text;
+    if (row?.singing?.value === "absent") text = row.singing.status === "confirmed" ? `いいえ。${songLabel(song)}は${name}の活動休止中の作品で、歌唱には参加していません。` : `${songLabel(song)}は${name}の活動休止中の作品で、歌唱には参加していないとみられます（推定）。`;
+    else if (row?.singing?.value === "unknown") text = `${songLabel(song)}は${name}の活動休止中の作品で、歌唱に参加したかは確認できていません（不明）。`;
+    else if (singing === "参加") text = `はい。${songLabel(song)}には${name}も参加しています。`;
+    else text = `${songLabel(song)}の歌唱メンバーに${name}は入っていません。`;
+    // ライブで歌った記録があれば、発売の時の歌唱と分けて1文だけ
+    const firstLive = row?.live?.[0];
+    if (firstLive && row.singing?.value !== "sang") text += `復帰のあとの${formatDate(firstLive.date)}の${firstLive.showName}では歌っています${firstLive.status === "confirmed" ? "" : "（報道による）"}。`;
+    return answer("historySongMember", { text, notes: otherNotes("singing"), answerMemberIds: [memberId], answerSongId: song.id, evidence: [evidenceOf("グループの歴史のデータ（曲ごとの参加の記録）", [...(row?.singing?.sources ?? []), ...(row?.live ?? []).flatMap((live) => live.sources ?? [])])], links: [songLink(song.id), memberLink(memberId)] });
   }
   if (!SING_COUNT_WORD.test(raw) && !(/参加|メンバー/.test(raw) && /卒業/.test(raw))) return null;
   // 例外の無い表題曲・全員曲とユニット曲は、今までの答え方（歌唱メンバーの登録）に任せる。卒業メンバーを含める質問だけここで
@@ -420,7 +508,7 @@ function answerSongParticipants(parsed) {
   if (view.basis === "members" && !view.exceptions.length) return null;
   const singers = view.singers;
   const graduatedIn = singers.filter((member) => member.status === MEMBER_STATUS.GRADUATED);
-  const absentLine = view.absent.filter((row) => !view.unitAbsentFromWork.includes(row)).map((row) => `${row.member.name}は活動休止中のため${row.exception.confidence === "confirmed" ? "不参加（公式の発表）" : "不参加とされています"}`);
+  const absentLine = view.absent.filter((row) => !view.unitAbsentFromWork.includes(row)).map((row) => `${row.member.name}は活動休止中のため不参加${row.exception.singing?.status === "confirmed" ? "" : "（推定）"}`);
   const head = view.basis === "members"
     ? `${songLabel(song)}は${singers.length}人で歌う${view.isSolo ? "ソロ曲" : "ユニット曲"}です（${singers.map((member) => member.name).join("・")}）。`
     : `${songLabel(song)}は${singers.length}人で歌う${song.category}です（発売の日にいたメンバー${view.basis === "atRelease" ? `${singers.length + view.absent.length}人` : ""}のうち、${absentLine.join("。") || "全員"}）。`;
@@ -428,11 +516,13 @@ function answerSongParticipants(parsed) {
   const unitNote = view.unitAbsentFromWork.length ? `この作品の時期、${view.unitAbsentFromWork.map((row) => row.member.name).join("・")}は活動休止中で、作品に参加していません。` : "";
   return answer("songSingers", {
     text: `${head}${/卒業/.test(raw) ? `卒業したメンバー${graduatedIn.length ? `（${graduatedIn.map((member) => member.name).join("・")}）` : "（この曲にはいません）"}も含めて、${memberLine.replace("歌唱の参加者：", "")}です。` : ""}${unitNote}`,
-    details: [memberLine, song.center?.length ? `センター：${song.center.join("・")}` : null, ...view.exceptions.map((entry) => entry.note), view.mvUnknown.length ? `MV：${view.mvUnknown.map((row) => row.member.name).join("・")}の出演は公式の情報で確かめられていません（不明）` : null].filter(Boolean),
+    details: [memberLine, song.center?.length ? `センター：${song.center.join("・")}` : null].filter(Boolean),
+    // 【v448】参加の記録の根拠・MV・ライブは［詳しく見る］へ（見える所に注意を重ねない）
+    notes: uniqueLines([...view.exceptions.flatMap((entry) => { const row = participationRowOf(song.id, entry.memberId); return row ? [`${nameOf(entry.memberId)}：${[participationCell("singing", row.singing), participationCell("mv", row.mv), ...row.live.map(liveCell)].filter(Boolean).join("／")}`, ...basisLines(row)] : []; }), ...(view.exceptions.length ? [STATUS_LEGEND] : [])]),
     answerMemberIds: singers.map((member) => member.id),
     answerSongId: song.id,
     resultSet: makeResultSet("member", `${songLabel(song)}を歌っているメンバー`, memberItems(singers), "given"),
-    evidence: [evidenceOf("楽曲データ・メンバーのデータ・グループの歴史のデータ（参加の例外）", view.exceptions.flatMap((entry) => entry.sources))],
+    evidence: [evidenceOf("楽曲データ・メンバーのデータ・グループの歴史のデータ（参加の例外）", view.exceptions.flatMap((entry) => [...(entry.singing?.sources ?? []), ...(entry.mv?.sources ?? [])]))],
     links: [songLink(song.id)],
   });
 }
@@ -441,9 +531,11 @@ function answerSongParticipants(parsed) {
 function answerHiatusVsCenter(parsed) {
   const raw = parsed.raw;
   if (!(/休止|休養|お休み/.test(raw) && /センター(交代|が変わ|を降り|降板)/.test(raw) && /違い|ちがい|違う|ちがう|何が/.test(raw))) return null;
+  // 【v448】まず違いの2文。たとえ（髙松瞳の場合）と経緯は［詳しく見る］へ
+  const { head, rest } = firstSentences(HIATUS_VS_CENTER_CHANGE, 2);
   return answer("historyHiatusVsCenter", {
-    text: HIATUS_VS_CENTER_CHANGE,
-    details: MEMBER_HIATUS.filter((record) => record.memberId === "takamatsu-hitomi").map((record) => record.fact),
+    text: head,
+    notes: [rest, ...MEMBER_HIATUS.filter((record) => record.memberId === "takamatsu-hitomi").map((record) => record.fact)].filter(Boolean),
     answerMemberIds: ["takamatsu-hitomi"],
     evidence: [evidenceOf("グループの歴史のデータ（公式NEWS・公式 YouTube）", [...MEMBER_HIATUS[0].sources.slice(0, 1), HISTORY_EPISODES[0].sources[0]])],
     links: [memberLink("takamatsu-hitomi"), historyLink()],
@@ -468,17 +560,85 @@ function answerEpisode(parsed) {
   // 初めてのセンター：その人の初センターのエピソード（佐々木舞香の初の表題曲センター・野口衣織の初の楽曲センター）
   if (/初めて|初|はじめて/.test(raw) && /センター/.test(raw) && memberId) hits = hits.filter((episode) => episode.kind === "firstCenter" || (memberId === "sasaki-maika" && episode.id === "ep-sasaki-first-title-center"));
   if (!hits.length) return null;
+  // 【v448】まず短い答え（エピソードの short、無ければ事実の最初の2文。2つ当たったときは1文ずつ）。全文・本人の発言・出典・受け止めは［詳しく見る］へ
   const pick = hits.slice(0, 2);
-  const text = pick.map((episode) => `${episode.fact}${episode.statement ? `${episode.statement.who}は、${episode.statement.summary.replace(/。$/, "")}（${episode.statement.where}）。` : ""}`).join(" ");
+  const text = pick.map((episode) => episode.short ?? firstSentences(episode.fact, pick.length > 1 ? 1 : 2).head).join("");
   return answer("historyEpisode", {
     text,
-    details: pick.flatMap((episode) => [`${episode.title}（${formatDate(episode.date)}）`, ...episode.sources.map((source) => `出典：${source.label}${source.date ? `（${formatDate(source.date)}）` : ""}`), episode.appreciation ? `ファンとしての受け止め：${episode.appreciation}` : null].filter(Boolean)),
+    notes: pick.flatMap((episode) => [
+      `${episode.title}（${formatDate(episode.date)}）：${episode.fact}`,
+      episode.statement ? `${episode.statement.who}の話（${episode.statement.where}）：${episode.statement.summary}` : null,
+      episode.appreciation ? `ファンとしての受け止め：${episode.appreciation}` : null,
+      ...episode.sources.map((source) => `出典：${source.label}${source.date ? `（${formatDate(source.date)}）` : ""}`),
+    ].filter(Boolean)),
     answerMemberIds: [...new Set(pick.flatMap((episode) => episode.memberIds))],
     answerSongId: pick[0].songIds[0] ?? null,
     evidence: [evidenceOf("グループの歴史のデータ（エピソード）", pick.flatMap((episode) => episode.sources))],
     links: [...(pick[0].songIds[0] ? [songLink(pick[0].songIds[0])] : []), ...pick[0].memberIds.slice(0, 1).map(memberLink)],
     episodeIds: pick.map((episode) => episode.id),
+    sourceKinds: ["fact", ...(pick.some((episode) => episode.statement) ? ["statement"] : [])],
     handled: ["reason", "meaning", "mvShooting"],
+  });
+}
+
+// ===== 9. 【v448】合同曲（groupInfo.js の collaborationSongs）への参加・休止中に参加した曲 =====
+const compact = (text) => String(text ?? "").normalize("NFKC").replace(/[\s　]/g, "");
+function collabIn(raw) {
+  const flat = compact(raw);
+  return collaborationSongs().find((song) => flat.includes(compact(song.title)) || (compact(song.title).length >= 8 && flat.includes(compact(song.title).slice(0, 6)))) ?? null;
+}
+function answerCollabParticipation(parsed) {
+  const raw = parsed.raw;
+  const collab = collabIn(raw);
+  if (!collab) return null;
+  const rest = raw.split(collab.title).join(" ");
+  const ids = namesIn(rest);
+  if (ids.length !== 1) return null;
+  const memberId = ids[0];
+  const row = participationRowOf(collab.id, memberId);
+  // 記録が無い人は、今までの答え方へ（合同曲の参加者の一覧は登録していない）
+  if (!row) return null;
+  const name = nameOf(memberId);
+  const asksMv = MV_WORD.test(raw);
+  const aspect = asksMv ? "mv" : "singing";
+  const state = row[aspect];
+  const hiatus = MEMBER_HIATUS.find((record) => record.id === row.entry.hiatusId) ?? null;
+  const yes = state?.value === "sang" || state?.value === "appeared";
+  const head = `${yes && state.status === "confirmed" ? "はい。" : ""}${name}は${hiatus ? "活動休止中でしたが、" : ""}${row.label}（＝LOVE と ≠ME の合同曲）の${participationSentence(aspect, state)}。`;
+  const second = hiatus?.resumedDate ? `正式な活動再開は${formatDate(hiatus.resumedDate)}です。` : "";
+  const episode = HISTORY_EPISODES.find((entry) => (entry.collabSongIds ?? []).includes(collab.id) && entry.memberIds.includes(memberId)) ?? null;
+  return answer("historyCollabMember", {
+    text: `${head}${second}`,
+    notes: [
+      ...(aspect !== "singing" ? [`歌唱：${participationSentence("singing", row.singing)}。`] : []),
+      ...(aspect !== "mv" ? [`MV：${participationSentence("mv", row.mv)}。`] : []),
+      ...row.live.map((live) => `${liveCell(live)}。`),
+      ...(episode ? [episode.statement ? `${episode.statement.who}の話（${episode.statement.where}）：${episode.statement.summary}` : null, episode.appreciation ? `ファンとしての受け止め：${episode.appreciation}` : null].filter(Boolean) : []),
+      ...basisLines(row),
+      STATUS_LEGEND,
+    ],
+    answerMemberIds: [memberId],
+    evidence: [evidenceOf("グループの歴史のデータ（曲ごとの参加の記録・エピソード）", [...(row[aspect]?.sources ?? []), ...(episode?.sources ?? [])])],
+    links: [memberLink(memberId), link("discography", { tab: "about" }, "＝LOVE の紹介（合同楽曲）を見る")],
+    episodeIds: episode ? [episode.id] : [],
+  });
+}
+
+// 「瞳が休止中に参加した曲は？」「休んでいた間に歌った曲はある？」：休止中でも参加した記録（合同曲など）
+function answerSangDuringHiatus(parsed) {
+  const raw = parsed.raw;
+  const memberId = oneMember(parsed);
+  if (!memberId || !HIATUS_WORD.test(raw) || !/(参加した|参加して(い)?る|参加してた|歌った|歌って(い)?た|歌唱した)/.test(raw) || !/曲|作品|楽曲|歌/.test(raw)) return null;
+  if (NOT_JOIN_WORD.test(raw) || /ライブ|公演|コンサート|セトリ|ステージ/.test(raw)) return null;
+  const rows = participationRowsForMember(memberId).filter((row) => row.singing?.value === "sang");
+  if (!rows.length) return null;
+  const name = nameOf(memberId);
+  return answer("historySangDuringHiatus", {
+    text: `${name}は活動休止中（正式な活動再開の前）に、${rows.map((row) => `${row.label}${row.isCollab ? "（＝LOVE と ≠ME の合同曲）" : ""}`).join("・")}の歌唱に参加しています。`,
+    notes: uniqueLines([...rows.flatMap((row) => [`${row.label}：${[participationCell("singing", row.singing), participationCell("mv", row.mv), ...row.live.map(liveCell)].filter(Boolean).join("／")}`, ...basisLines(row)]), STATUS_LEGEND]),
+    answerMemberIds: [memberId],
+    evidence: [evidenceOf("グループの歴史のデータ（曲ごとの参加の記録）", rows.flatMap((row) => row.singing?.sources ?? []))],
+    links: [memberLink(memberId)],
   });
 }
 
@@ -490,6 +650,8 @@ export function answerHistoryQuestion(parsed) {
   if (/休みの日|お休みの日|休日|オフの日|休憩/.test(raw)) return null;
   const view = { ...parsed, raw };
   return answerHiatusVsCenter(view)
+    ?? answerCollabParticipation(view)
+    ?? answerSangDuringHiatus(view)
     ?? answerCenterStepDown(view)
     ?? answerFirstAfterReturn(view)
     ?? answerFirstSingleCenter(view)
