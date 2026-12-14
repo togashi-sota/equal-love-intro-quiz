@@ -5,7 +5,8 @@
 // 歌詞データから問題を組み立てる方式。そのため次のどれかがあると、端末ごとにヒントの行
 // （ひどい場合は出題される曲・順番）がずれ、公平な対戦にならない：
 //   ①「答えが1曲に決まらない行の除外」（js/lyricsQuestionUniqueness.js）を知らない古いアプリが混ざる
-//   ② 除外ルールの版・事前計算の一覧（js/data/lyricsAmbiguityIndex.js）・手作業の一覧が端末ごとに違う
+//   ② 除外ルールの版・手作業の一覧（js/data/lyricsUniquenessManualList.js）が端末ごとに違う
+//      （2026-12-15 v451 までは事前計算の一覧 js/data/lyricsAmbiguityIndex.js もあった。今は無い）
 //   ③ 歌詞データ（行・時刻）の版が端末ごとに違う（データパックの入れ違い等）
 //   ④ 出題する曲の歌詞データを持っていない端末がある
 //   ⑤ 曲の一覧（曲名・別名）が違う（曲名を含む行の判定・回答候補が変わる）
@@ -25,14 +26,14 @@
 //
 // 【重要・著作権】このファイルが作る値・Firebaseへ送る値には、歌詞本文を一切含めない。
 // 送るのは「版の番号」「一覧・曲データ全体のハッシュ」「曲IDごとの内容ハッシュ」
-// 「問題ごとのハッシュ」だけ（内容ハッシュはjs/data/lyricsAmbiguityIndex.jsで既に公開して
-// いる値と同じ計算式で、ハッシュから歌詞を復元することはできない）。
+// 「問題ごとのハッシュ」だけ。内容ハッシュは曲全体（全行の文字と、行ごとの開始・終了時刻）から作る
+// 32ビットの値で、ハッシュから歌詞を復元することはできない（同じ部屋の参加者にだけ見える。
+// 2026-12-15 v451 から、この値をリポジトリ（公開ファイル）には置いていない）。
 //
 // 【純粋関数】DOM・IndexedDB・Firebaseには触れない（テストはダミー歌詞だけで行う）。
 
 import { computeLyricsContentHash } from "./lyricsSegmentEngine.js";
 import { LYRICS_UNIQUENESS_RULES_VERSION } from "./lyricsQuestionUniqueness.js";
-import { LYRICS_AMBIGUITY_INDEX } from "./data/lyricsAmbiguityIndex.js";
 import { LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS } from "./data/lyricsUniquenessManualList.js";
 import { SONGS } from "./data/songs.js";
 
@@ -47,7 +48,13 @@ export const LYRICS_BATTLE_COMPAT_FORMAT_VERSION = 1;
 // 「長音『ー』だけ違う行」を足した
 // （js/lyricsQuestionUniqueness.js）。同じ歌詞でも出題しない行が変わるため、古いアプリと同じ部屋では
 // 開始せず、どちらが更新すればよいかを案内する（classifyVersionGap）。
-export const LYRICS_QUESTION_ENGINE_VERSION = 2;
+// 【2026-12-15 v451：2→3】次の2つで、同じseed・同じ歌詞でも出題しない行が変わるため。
+//   ① 事前計算の一覧（js/data/lyricsAmbiguityIndex.js）をやめた。オンライン対戦は「出題範囲の曲どうし」
+//      だけで比べる（範囲外の曲とだけ重なる行は、範囲を絞った対戦では出題されうる。回答候補は出題範囲
+//      から選ぶので、選択肢の中では答えが1曲に決まる）。
+//   ② 手作業の一覧（js/data/lyricsUniquenessManualList.js）に、別の曲の行と2文字以内しか違わない行を足した。
+// v449（版2）と v450 以降（版3）は同じ部屋で開始しない。
+export const LYRICS_QUESTION_ENGINE_VERSION = 3;
 
 // 端末に歌詞データが無い曲を、songHashesの中で表す印。
 export const MISSING_LYRICS_MARK = "-";
@@ -64,7 +71,7 @@ export function hashStringToHex(source) {
   return (hash >>> 0).toString(16).padStart(8, "0");
 }
 
-// 除外ルールの版＋2つの一覧（事前計算・手作業）の中身をまとめたハッシュ。
+// 除外ルールの版＋手作業の一覧の中身をまとめたハッシュ（2026-12-15 v451 までは事前計算の一覧も入れていた）。
 // 版の番号を上げ忘れたまま一覧だけ作り直した場合でも、端末間の違いを見つけられるようにする。
 // 【2026-10-28追加】引数なし（アプリ本体の一覧）の結果は変わらないので、1回だけ計算して使い回す
 // （一覧全体をJSON化するため、入室のたび・キャッシュのキーを作るたびに計算し直すと無駄になる）。
@@ -79,10 +86,9 @@ export function computeLyricsTablesSignature(options) {
 
 function computeLyricsTablesSignatureUncached({
   rulesVersion = LYRICS_UNIQUENESS_RULES_VERSION,
-  ambiguityIndex = LYRICS_AMBIGUITY_INDEX,
   manualExclusions = LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS,
 } = {}) {
-  return hashStringToHex(`${rulesVersion}|${JSON.stringify(ambiguityIndex)}|${JSON.stringify(manualExclusions)}`);
+  return hashStringToHex(`${rulesVersion}|${JSON.stringify(manualExclusions)}`);
 }
 
 // 曲の一覧（曲ID・曲名・別名）のハッシュ。曲名を含む行の判定（ヒントから外す）と

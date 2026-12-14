@@ -7,6 +7,11 @@
 // を行っていた。どちらも「歌詞データが変わらなければ毎回同じ結果」になる計算なので、結果だけを
 // 保存しておき、次からは計算せずに使う。
 //
+// 【2026-12-15 v451：1人用・パーティーでも使う】「端末にある全曲どうし」の除外行（出題範囲に関係なく同じ）を
+// 同じ getPoolExclusions() で保存して使い回す（js/lyricsQuizQuestionBuilder.js の
+// loadSongsWithLyricsForUniqueQuiz）。リポジトリに置いていた事前計算の一覧をやめ、歌詞から作る値は
+// この端末の中だけで作って使う形にそろえた。
+//
 // 【保存するもの（歌詞本文は保存しない）】
 //   ・曲ID→内容ハッシュ（8桁の16進数）の一覧（Firebaseへ送っているcapabilityと同じ値）
 //   ・出題範囲ごとの「出題しない行番号」（曲ID→行番号の配列）
@@ -38,6 +43,8 @@ import { computeLyricsTablesSignature, hashStringToHex, LYRICS_QUESTION_ENGINE_V
 
 // 保存する値の形の版。形を変えたら上げる（古い形の保存は使われず、計算し直される）。
 export const LYRICS_DERIVED_CACHE_VERSION = 1;
+// 保存場所（IndexedDB）の読み書きを待つ上限（ミリ秒）。これを過ぎたら保存を使わず、その場で計算する。
+export const LYRICS_DERIVED_STORE_TIMEOUT_MS = 1500;
 // 出題範囲ごとの「出題しない行番号」を、いくつまで保存しておくか（古いものから消す）。
 export const MAX_POOL_EXCLUSION_ENTRIES = 8;
 
@@ -216,26 +223,43 @@ export function createLyricsBattleDerivedCache({
   listStoredSongIds,
   loadRecords,
   computeExclusions = (entries) => computeLyricsUniquenessExclusionsAsync(entries),
+  storeTimeoutMs = null,
 }) {
   // 保存場所の失敗（容量不足・プライベートモード等）は「保存が無い」として扱い、計算し直すだけにする。
+  // 【2026-12-15 v451】storeTimeoutMs（ミリ秒）を渡すと、保存場所の読み書きがその時間内に返ってこない
+  // とき（IndexedDB を開く処理が返ってこない端末など）も「保存が無い」として先へ進む。一度でも時間切れに
+  // なったら、そのページの中では保存場所を使わない（毎回待たされて開始が遅くならないように）。
+  let storeGaveUp = false;
+  function withinTime(promise, fallbackValue) {
+    if (storeGaveUp) return Promise.resolve(fallbackValue);
+    if (!storeTimeoutMs) return promise;
+    let timer = null;
+    const timeout = new Promise((resolve) => {
+      timer = setTimeout(() => {
+        storeGaveUp = true;
+        resolve(fallbackValue);
+      }, storeTimeoutMs);
+    });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+  }
   const store = {
     async get(key) {
       try {
-        return (await rawStore.get(key)) ?? null;
+        return (await withinTime(Promise.resolve().then(() => rawStore.get(key)), null)) ?? null;
       } catch {
         return null;
       }
     },
     async put(record) {
       try {
-        await rawStore.put(record);
+        await withinTime(Promise.resolve().then(() => rawStore.put(record)), undefined);
       } catch {
         // 保存できなくても動作は変わらない
       }
     },
     async delete(key) {
       try {
-        await rawStore.delete(key);
+        await withinTime(Promise.resolve().then(() => rawStore.delete(key)), undefined);
       } catch {
         // 同上
       }
@@ -391,4 +415,6 @@ export const defaultLyricsBattleDerivedCache = createLyricsBattleDerivedCache({
   readRevision: (options) => getLyricsDataRevision(options),
   listStoredSongIds: () => getImportedLyricsSongIds(),
   loadRecords: (songIds) => getLyricsDataMany(songIds),
+  // 【2026-12-15 v451】1人用の歌詞クイズもこの保存場所を使うようになったため、開けない端末で開始が止まらないように。
+  storeTimeoutMs: LYRICS_DERIVED_STORE_TIMEOUT_MS,
 });

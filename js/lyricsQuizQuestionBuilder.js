@@ -16,12 +16,14 @@ import { resolveQuestionCount } from "./quiz.js";
 import { generateAnchorLineCandidates, pickPrimarySegment, buildHintSequence } from "./lyricsSegmentEngine.js";
 import {
   generateAnswerPool,
+  resolveAnswerPoolSize,
   createAnswerPoolRandom,
   validateLyricsQuizQuestionAnswerPool,
   buildFallbackAnswerPool,
 } from "./lyricsQuizEngine.js";
 import { createSeededRandom } from "./seededRandom.js";
 import { computeLyricsUniquenessExclusions } from "./lyricsQuestionUniqueness.js";
+import { defaultLyricsBattleDerivedCache } from "./lyricsBattleDerivedCache.js";
 
 // 1曲を「出題可能」とみなすために必要な、曲名を含まない・品質0でない区間候補の最低数。
 export const MIN_USABLE_SEGMENTS_REQUIRED = 1;
@@ -139,15 +141,42 @@ export function annotateLyricsUniqueness(targetEntries, corpusEntries) {
 // （出題範囲を「表題曲のみ」等に絞っていても、範囲外の曲と同じフレーズは出題しないため）。
 // 戻り値の並びはloadSongsWithLyrics(songPool)と同じ（songPoolの順）。
 // 【オンライン対戦では使わない】端末ごとに持っている曲が違うと除外行がずれ、全員が同じ問題を
-// 見られなくなるため。オンライン対戦は、全員が持っている出題範囲の曲どうしの比較＋
-// 事前計算の一覧（js/data/lyricsAmbiguityIndex.js）で判定する（js/battleModes/lyricsQuizBattleMode.js）。
-export async function loadSongsWithLyricsForUniqueQuiz(songPool) {
+// 見られなくなるため。オンライン対戦は、全員が持っている出題範囲の曲どうしで比べる
+// （js/battleModes/lyricsQuizBattleMode.js）。
+// 【2026-12-15 v451：計算の使い回し】「端末にある全曲どうし」の比較の結果は、出題範囲に関係なく
+// 同じ（各曲の除外行は、比べる相手＝端末の全曲だけで決まる）。そこで、オンライン対戦と同じ保存場所
+// （js/lyricsBattleDerivedCache.js。キーは全曲の内容ハッシュ・行数・ルールの版。歌詞本文は保存しない）に
+// 全曲分の結果を保存し、2回目からは計算しない。保存が使えないとき（プライベートモード等）は
+// 今までどおりその場で計算する。結果は annotateLyricsUniqueness(poolEntries, allEntries) と全く同じ
+// （tests/lyricsQuestionUniqueness.test.js ⑮で確認）。
+// derivedCache（省略可）: テスト用に差し替えられる。null なら保存を使わず、その場で計算する。
+export async function loadSongsWithLyricsForUniqueQuiz(songPool, options = {}) {
+  return (await loadLyricsQuizSourceForDevice(songPool, options)).songsWithLyrics;
+}
+
+// 【2026-12-15 v451】上と同じ読み込みに加えて、「端末に歌詞がある曲ID」も返す
+// （1人用は、歌詞が端末に無い曲を選択肢に入れないために使う。buildLyricsQuizQuestions の deviceLyricsSongIds）。
+// 戻り値: { songsWithLyrics, deviceLyricsSongIds: string[] }
+export async function loadLyricsQuizSourceForDevice(songPool, { derivedCache = defaultLyricsBattleDerivedCache } = {}) {
   const allEligibleIds = resolveLyricsQuizSongPool({ type: QUESTION_SOURCE_TYPE.ALL_SONGS });
   const allIds = [...new Set([...allEligibleIds, ...songPool])];
   const allEntries = await loadSongsWithLyrics(allIds);
+  const songsWithLyrics = await annotatePoolWithDeviceWideExclusions(songPool, allEntries, derivedCache);
+  return { songsWithLyrics, deviceLyricsSongIds: allEntries.map((entry) => entry.song.id) };
+}
+
+// 出題範囲（songPool）の曲に、端末の全曲（allEntries）と比べた「出題しない行番号」を付ける。
+// 保存場所があれば、全曲分の結果を保存して使い回す。並びは songPool の順。
+export async function annotatePoolWithDeviceWideExclusions(songPool, allEntries, derivedCache = null) {
   const entryById = new Map(allEntries.map((entry) => [entry.song.id, entry]));
   const poolEntries = songPool.map((songId) => entryById.get(songId)).filter((entry) => entry !== undefined);
-  return annotateLyricsUniqueness(poolEntries, allEntries);
+  if (!derivedCache) return annotateLyricsUniqueness(poolEntries, allEntries);
+  try {
+    const { exclusions } = await derivedCache.getPoolExclusions([...entryById.values()]);
+    return poolEntries.map((entry) => ({ ...entry, uniqueExcludedLineNumbers: [...(exclusions.get(entry.song.id) ?? [])] }));
+  } catch {
+    return annotateLyricsUniqueness(poolEntries, allEntries); // 保存場所の失敗は、その場で計算するだけ
+  }
 }
 
 // 1曲分の { song, lines } から、出題に使える基準行候補（曲名を含まない・quality>0・
@@ -245,6 +274,42 @@ export function validateLyricsQuizAvailability(songsWithLyrics, questionCountVal
   return { ok: true, quizzableCount };
 }
 
+// ===== 【2026-12-15 v451・取りまとめ役の指示】歌詞が端末に無い曲を選択肢に入れない（1人用・苦手曲・問題をつくる） =====
+//
+// 答えが1曲に決まらない行の判定は、端末にある歌詞どうしでしか行えない（リポジトリの事前計算の一覧はやめた）。
+// 歌詞が端末に無い曲が選択肢にあると、その曲にも同じ文がある可能性を確かめられない。そこで、
+// 端末に歌詞がある曲だけで選択肢を作る。ゲームが始められなくならないよう、次の場合だけ歌詞の無い曲で補う：
+//   ・回答候補数（4/10/30/50）に、歌詞のある曲だけでは足りないとき → 足りない分だけ補う（今と同じ数の選択肢）
+//   ・全曲検索（"all"）で、歌詞のある曲が MIN_DEVICE_LYRICS_CHOICES 曲未満のとき → その数まで補う
+// 端末に全曲の歌詞がある（ふつうの）場合は、今までと全く同じ選択肢（同じ乱数の使い方）になる。
+// deviceLyricsSet が null（オンライン対戦）なら、今までどおり generateAnswerPool() だけを使う。
+export const MIN_DEVICE_LYRICS_CHOICES = 4;
+
+export function generateAnswerPoolPreferringDeviceLyrics(source, correctSongId, answerPoolSizeValue, randomFn, deviceLyricsSet) {
+  if (!deviceLyricsSet) return generateAnswerPool(source, correctSongId, answerPoolSizeValue, randomFn);
+  const withLyrics = source.filter((song) => song.id === correctSongId || deviceLyricsSet.has(song.id));
+  if (withLyrics.length === source.length) return generateAnswerPool(source, correctSongId, answerPoolSizeValue, randomFn);
+  const target =
+    answerPoolSizeValue === "all"
+      ? Math.min(Math.max(withLyrics.length, MIN_DEVICE_LYRICS_CHOICES), source.length)
+      : resolveAnswerPoolSize(answerPoolSizeValue, source.length);
+  if (withLyrics.length >= target) return generateAnswerPool(withLyrics, correctSongId, target, randomFn);
+  // 歌詞のある曲だけでは足りない：歌詞のある曲は全部入れ、残りを歌詞の無い曲から補う。
+  const base = generateAnswerPool(withLyrics, correctSongId, "all", randomFn);
+  const withoutLyrics = shuffleEntries(source.filter((song) => !withLyrics.includes(song)), randomFn);
+  return shuffleEntries([...base, ...withoutLyrics.slice(0, target - base.length)], randomFn);
+}
+
+// Fisher-Yates（pickQuestionEntries() と同じ書き方。並びを変えた新しい配列を返す）。
+function shuffleEntries(items, randomFn) {
+  const shuffled = [...items];
+  for (let i = shuffled.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(randomFn() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
 // quizzableな { song, lines } 一覧から、questionCount件をシャッフルして選ぶ。
 // js/quiz.jsのpickQuestionSongs()と同じFisher-Yatesアルゴリズムを、{song, lines}の形の
 // ままローカルに実装している（quiz.jsの関数はsong単体の配列専用のため、そのまま流用できない）。
@@ -281,7 +346,10 @@ export function buildLyricsQuizQuestions({
   answerPoolSizeValue,
   seed,
   lyricsUniqueness = {},
+  deviceLyricsSongIds = null,
 }) {
+  // 【2026-12-15 v451】端末に歌詞がある曲の一覧（1人用だけが渡す。オンライン対戦は渡さない＝今までどおり）。
+  const deviceLyricsSet = deviceLyricsSongIds ? new Set(deviceLyricsSongIds) : null;
   // 【2026-10-28追加】答えが1曲に決まらない行を、出題前に1回だけまとめて求める
   // （resolveUniquenessExclusions()参照。同じ入力なら全端末で同じ結果になる純粋な計算）。
   const exclusions = resolveUniquenessExclusions(songsWithLyrics, lyricsUniqueness);
@@ -320,7 +388,7 @@ export function buildLyricsQuizQuestions({
     const answerPoolSource = poolSongs.some((candidate) => candidate.id === entry.song.id)
       ? poolSongs
       : [entry.song, ...poolSongs];
-    const answerPool = generateAnswerPool(answerPoolSource, entry.song.id, answerPoolSizeValue, answerRandom);
+    const answerPool = generateAnswerPoolPreferringDeviceLyrics(answerPoolSource, entry.song.id, answerPoolSizeValue, answerRandom, deviceLyricsSet);
 
     // 【2026-09-26新設・本人指示：サウンドシステム全面整備9章】
     // 【2026-10-01改訂・本人指示：回答時点のヒント位置から答え合わせ再生】以前は常に
