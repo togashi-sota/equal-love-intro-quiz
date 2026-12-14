@@ -11,6 +11,7 @@ import { planCallReleaseImport, applyPlanItem } from "../js/callReleasePack.js";
 import { validateManifest } from "../js/dataPackImport.js";
 import { computeCallsFingerprint } from "../js/callTextEdits.js";
 import { computeCallContentHash } from "../js/callStorage.js";
+import { STORAGE_FULL_TEXT } from "../js/storageProbe.js";
 import {
   readUnifiedPackFiles,
   planUnifiedImport,
@@ -108,6 +109,8 @@ function ioOf(device) {
       return { backedUp: true, id };
     },
     saveLyrics: async (record) => {
+      // 【v451 photo】本物の saveLyricsData は容量不足を例外でなく結果（storageFull）で返す。その形もまねる
+      if (device.fail.saveLyrics?.[record.songId] === "quota-result") return { saved: false, errors: [STORAGE_FULL_TEXT], storageFull: true };
       maybeFail("saveLyrics", record.songId);
       const { valid, errors } = validateLyricsData(record);
       if (!valid) return { saved: false, errors };
@@ -380,6 +383,20 @@ async function testI() {
   assertInvariants(device, before, "I");
 }
 
+// 【v451 photo】I2：本物と同じく、歌詞の保存が容量不足を「結果」で返す場合も、容量不足として案内する（前は「保存できませんでした」扱いになりうる後退だった）
+async function testI2() {
+  const device = await makeDevice({ lyrics: { [OTHER]: L_OTHER } });
+  const before = snapshotUntouched(device);
+  device.fail = { saveLyrics: { [S2]: "quota-result" } };
+  const pack = await makePack({ lyrics: { [S1]: L_NEW, [S2]: L_NEW }, calls: artifact(NEW_TIME, { [S1]: callEntry(L_NEW), [S2]: callEntry(L_NEW) }) });
+  const { result } = await run(pack, device);
+  const s2Errors = result.errors.filter((e) => e.songId === S2);
+  assertEqual([s2Errors.length, s2Errors[0]?.quota, s2Errors[0]?.message.includes("空き容量")], [2, true, true], "I2：結果で返る容量不足も「空き容量が足りません」（歌詞）＋コールは入れない");
+  assertEqual([device.lyrics.has(S2), device.calls.get(S2)?.current ?? null, callsWork(device, S1)], [false, null, true], "I2：S2 は入らない・S1 は入る（保存できた分は残る）");
+  assertEqual(describeUnifiedResult(result).some((line) => line.includes("空き容量")), true, "I2：結果に容量不足を出す");
+  assertInvariants(device, before, "I2");
+}
+
 // ---------------- J：歌詞とコールの指紋の不一致 ----------------
 async function testJ() {
   const device = await makeDevice({ lyrics: { [S1]: L_NEW, [OTHER]: L_OTHER } });
@@ -534,7 +551,7 @@ async function testWiring() {
 }
 
 export async function runUnifiedPackImportTests() {
-  for (const test of [testA, testB, testC, testD, testE, testF, testG, testH, testI, testJ, testK, testAudio, testBaseCalls, testWiring]) {
+  for (const test of [testA, testB, testC, testD, testE, testF, testG, testH, testI, testI2, testJ, testK, testAudio, testBaseCalls, testWiring]) {
     try {
       await test();
     } catch (error) {

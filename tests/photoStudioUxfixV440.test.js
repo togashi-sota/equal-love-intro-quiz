@@ -155,7 +155,8 @@ async function runPartsTests() {
       viewerDateParts({ createdAt: created }),
       viewerDateParts({ takenAt: "2026-12-06T09:00", createdAt: created }),
     ],
-    [["撮影日 2026年8月3日", "保存日 2026年12月6日"], ["日付 2026年8月4日", "撮影日 2026年8月3日", "保存日 2026年12月6日"], ["保存日 2026年12月6日"], ["撮影日 2026年12月6日"]],
+    // 【v451 photo】「保存日」は「追加した日」に言葉をそろえた（取りまとめ役の判断）
+    [["撮影日 2026年8月3日", "追加した日 2026年12月6日"], ["日付 2026年8月4日", "撮影日 2026年8月3日", "追加した日 2026年12月6日"], ["追加した日 2026年12月6日"], ["撮影日 2026年12月6日"]],
     "R-12：全画面の日付は同じ日付を2回出さない",
   );
   assertEqual([playerDateText("2026-12-06"), playerDateText("2026-12-06T10:00"), playerDateText("")], ["2026年12月6日", "2026年12月6日", ""], "R-12：再生画面の日付も同じ書き方");
@@ -178,7 +179,7 @@ async function runPartsTests() {
   works.push({ workId: "w-s", createdAt: new Date(2026, 9, 3, 12).getTime(), updatedAt: 1 });
   const rows = dayBlocks(groupWorks(works, "day"));
   assertEqual(
-    [rows.length, [...new Set(rows.map((row) => row.month.key))], rows[0].dayLabel, rows.find((row) => row.key.startsWith("s:"))?.month.note.includes("保存した日"), rows.find((row) => row.month.key === "yd:2026").month.count],
+    [rows.length, [...new Set(rows.map((row) => row.month.key))], rows[0].dayLabel, rows.find((row) => row.key.startsWith("s:"))?.month.note.includes("追加した日"), /* 【v451 photo】言葉を「追加した日」にそろえた */ rows.find((row) => row.month.key === "yd:2026").month.count],
     [6, ["yd:2026", "ys:2026"], "10月5日（月）", true, 5],
     "R-11：日ごとは年の見出しの中に、日のまとまり（小さな日付）を横に並べる",
   );

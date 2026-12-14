@@ -295,7 +295,7 @@ async function runScreenTests() {
     // 日ごと：撮影日と保存日を分ける
     // 【v440 uxfix R-11】日ごと：年の見出しの中に日のまとまり（data-group は日のまとまりに付く。保存した日の年は分ける）
     const sections = qa("#ps-album-grid [data-group]");
-    assertEqual([sections.some((section) => section.dataset.group.startsWith("ys:") && section.textContent.includes("保存した日")), sections.some((section) => section.dataset.group === "d:2025-09-07")], [true, true], "一覧：日ごと（撮影日と保存した日を分ける）");
+    assertEqual([sections.some((section) => section.dataset.group.startsWith("ys:") && section.textContent.includes("追加した日") /* 【v451 photo】言葉を「追加した日」にそろえた */), sections.some((section) => section.dataset.group === "d:2025-09-07")], [true, true], "一覧：日ごと（撮影日と保存した日を分ける）");
     assertEqual([workDaySource({ takenAt: "2025-01-01T10:00" }), workDaySource({ date: "2025-01-02" }), workDaySource({ createdAt: 1 })], ["taken", "user", "saved"], "日付の出どころ");
     assertEqual([matchesKind({ kind: "video" }, "photo"), matchesKind({ kind: "frame" }, "photo"), matchesKind({ favorite: true }, "fav")], [false, true, true], "種類の見分け");
     // 3列 → 2列（覚える）
@@ -366,7 +366,7 @@ async function runScreenTests() {
     const plainTile = tiles().find((tile) => tile.dataset.workId === plainSaved.workId);
     plainTile.click();
     await waitFor(() => document.getElementById("ps-viewer"));
-    assertEqual([document.getElementById("ps-viewer-dates").textContent.includes("保存日"), document.getElementById("ps-viewer-dates").textContent.includes("撮影日"), document.getElementById("ps-viewer-decorate").hidden], [true, false, false], "全画面：撮影日が無い写真は保存日だけ・そのまま保存した写真は［この写真を飾る］");
+    assertEqual([document.getElementById("ps-viewer-dates").textContent.includes("追加した日") /* 【v451 photo】「保存日」→「追加した日」 */, document.getElementById("ps-viewer-dates").textContent.includes("撮影日"), document.getElementById("ps-viewer-decorate").hidden], [true, false, false], "全画面：撮影日が無い写真は保存日だけ・そのまま保存した写真は［この写真を飾る］");
     closeWorkViewer();
     const viewer = openWorkViewer([fav, plainSaved], 0, { store, push: () => {}, renderWorkImage: async () => null });
     await waitFor(() => document.getElementById("ps-viewer-dates"));

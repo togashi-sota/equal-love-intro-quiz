@@ -312,6 +312,7 @@ import {
   showPresetActionBanner,
 } from "./customQuizPresetsScreen.js";
 import { importAudioFiles, getImportedSongIds, filterSongsWithImportedAudio } from "./audioStorage.js";
+import { STORAGE_FULL_TEXT } from "./storageProbe.js"; // 【v451 photo】容量不足の文
 import { requestPersistentStorage } from "./storagePersistence.js";
 import { analyzeLyricsFiles, saveLyricsData, getImportedLyricsSongIds } from "./lyricsStorage.js";
 // 【v438 I-11】データが無い人に「データを入れる画面へ」のボタン（共通の部品）
@@ -9004,6 +9005,15 @@ async function importDataPackSelection(selectedFiles, { isZip = false } = {}) {
   if ((result.olderLyricsSongIds ?? []).length > 0) {
     lines.push(`この端末の歌詞の方が新しいため、古い版で上書きしなかった曲：「${result.olderLyricsSongIds.map(findSongTitle).join("」「")}」`);
   }
+  // 【v451 photo】音源の保存の失敗も出す（前は数えていなかった）。容量不足なら理由も
+  if ((result.audioFailedFileNames ?? []).length > 0) {
+    lines.push(`音源の保存に失敗したファイル：${result.audioFailedFileNames.length}件`);
+  }
+  // 容量不足で止めたので、まだ試していない音源（失敗とは分けて数える）
+  if ((result.audioNotTriedFileNames ?? []).length > 0) {
+    lines.push(`音源のまだ読み込んでいないファイル：${result.audioNotTriedFileNames.length}件`);
+  }
+  if (result.storageFull) lines.push(STORAGE_FULL_TEXT);
   if (result.lyricsFailures.length > 0) {
     lines.push(`歌詞の保存に失敗したファイル：${result.lyricsFailures.length}件`);
   }
@@ -9060,8 +9070,10 @@ audioImportInputElement.addEventListener("change", async () => {
   let savedSongIds = [];
   let unmatchedFileNames = [];
   let failedFileNames = [];
+  let storageFull = false; // 【v451 photo】容量不足で止めたか
+  let notTriedFileNames = [];
   try {
-    ({ savedSongIds, unmatchedFileNames, failedFileNames } = await importAudioFiles(files));
+    ({ savedSongIds, unmatchedFileNames, failedFileNames, storageFull = false, notTriedFileNames = [] } = await importAudioFiles(files));
   } catch (error) {
     console.warn("音源ファイルの読み込み処理自体に失敗しました", error);
     audioImportResultElement.hidden = false;
@@ -9079,8 +9091,10 @@ audioImportInputElement.addEventListener("change", async () => {
   const notices = [];
   if (unmatchedFileNames.length > 0) notices.push(`${unmatchedFileNames.length}件はファイル名が曲データと一致しませんでした`);
   if (failedFileNames.length > 0) notices.push(`${failedFileNames.length}件は保存に失敗しました`);
+  if (notTriedFileNames.length > 0) notices.push(`${notTriedFileNames.length}件はまだ読み込んでいません`);
   audioImportResultElement.textContent =
-    notices.length > 0 ? `${savedSongIds.length}曲を読み込みました（${notices.join("・")}）` : `${savedSongIds.length}曲を読み込みました`;
+    (notices.length > 0 ? `${savedSongIds.length}曲を読み込みました（${notices.join("・")}）` : `${savedSongIds.length}曲を読み込みました`) +
+    (storageFull ? ` ${STORAGE_FULL_TEXT}` : ""); // 【v451 photo】容量不足の理由を出す
 
   // 同じファイルをもう一度選んでも change イベントが発火するように、選択状態をリセットする
   audioImportInputElement.value = "";

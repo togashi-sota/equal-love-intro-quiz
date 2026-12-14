@@ -3,6 +3,7 @@
 // ・まとめて追加：1枚ずつ順に処理する（同時に全部を読み込まない＝メモリーを使いすぎない）。進み具合を知らせる。
 //   1枚が失敗しても、ほかは保存を続ける（失敗した写真と理由を最後に知らせる）
 // ・撮影日：JPEG の撮影日時（EXIF）が読めれば入れる。読めなくても保存は止めない。写真ごとに読む（全部に同じ日を入れない）
+//   【v451 photo】動画も、入れ物（MP4・MOV）の作った時刻が読めれば撮影日時に入れる（js/photoExif.js readVideoTakenDate）。読めなければ空
 // ・写真は撮影データ（位置情報など）を消して縮めたもの（js/seichiPhotoImage.js の processPhotoFile）を保存する。元の写真は変えない
 // ・すでにアルバムに「そのまま」保存してある同じ写真（中身のハッシュが同じ）は、もう一度は足さない
 // 【v440】
@@ -15,7 +16,7 @@
 // ・保存の画質：ふつう（長い辺 2048px）／画質優先（4096px）／容量節約（1440px）。毎回は選ばせない（［くわしく］で変えたときだけ覚える）
 import { processPhotoFile, photoErrorText } from "./seichiPhotoImage.js";
 import { hashBlob, studioStoreErrorText, cleanTags, PHOTO_QUALITY_IDS } from "./photoStudioStore.js";
-import { readPhotoTakenDate } from "./photoExif.js";
+import { readPhotoTakenDate, readVideoTakenDate } from "./photoExif.js";
 
 // 【v440】一度に選べる数。Edge・WebKit（Windows 版）で 30・60・100・150・200枚を測って決めた（C:\EqualLove-ai-lab\v440\album\NOTES.md）。
 // 1件ずつ処理するのでメモリーは枚数で増えない。iPhone では写真を選んだあと、写真アプリ側の変換（HEIC → JPEG）にも時間がかかる
@@ -128,11 +129,12 @@ export async function videoFingerprint(file, { hash = hashBlob } = {}) {
 
 // fields：まとめて入れる情報（任意）：{ albumId, eventName, liveId, tags, favorite, title, memo, placeName, date, seichiSpotId, memberIds }
 // options：onProgress({ done, total, saved, failed, skipped, name, phase })・shouldStop()（途中でやめる）・quality（"normal" ／ "high" ／ "saver"）。
-//          テスト用：processPhoto・readDate・hash・saveVideo・fingerprint・storage・yieldEvery
+//          テスト用：processPhoto・readDate・readVideoDate・hash・saveVideo・fingerprint・storage・yieldEvery
 export async function importFilesToAlbum(files, store, fields = {}, options = {}) {
   const list = [...files].slice(0, IMPORT_MAX_FILES);
   const processPhoto = options.processPhoto ?? processPhotoFile;
   const readDate = options.readDate ?? readPhotoTakenDate;
+  const readVideoDate = options.readVideoDate ?? readVideoTakenDate;
   const hash = options.hash ?? hashBlob;
   const fingerprint = options.fingerprint ?? ((file) => videoFingerprint(file));
   const timeoutMs = options.fileTimeoutMs ?? IMPORT_FILE_TIMEOUT_MS;
@@ -229,7 +231,9 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
         return;
       }
       const saveVideo = options.saveVideo ?? saveVideoAsIs;
-      const work = await saveVideo(file, store, base, { fingerprint: mark });
+      // 【v451 photo】動画の撮影日時（入れ物の作った時刻）。読めなければ空（保存した日を撮影日にはしない）。日の決め方は写真と同じ順
+      const taken = await readVideoDate(file).catch(() => null);
+      const work = await saveVideo(file, store, { ...base, date: fields.date || taken?.date || base.fallbackDate || "", takenAt: taken?.takenAt ?? "" }, { fingerprint: mark });
       if (!(await isStored(store, work.workId))) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
       if (mark) {
         videoMarks?.add(mark);
@@ -365,7 +369,8 @@ export async function saveVideoAsIs(file, store, base, { fingerprint = "" } = {}
     const poster = (await video.capturePoster(loaded.video)) ?? video.placeholderPoster(loaded.width, loaded.height);
     const thumb = await posterThumb(poster.source, loaded.width, loaded.height);
     const { work } = await store.addVideoWork(
-      { ...base, kind: "video", plain: true, date: base.fallbackDate || "", duration: loaded.duration },
+      // 【v451 photo】date・takenAt は importFilesToAlbum が入れる（撮影日時 → 公演の日 → 空）。前の形（date が無い base）では公演の日
+      { ...base, kind: "video", plain: true, date: typeof base.date === "string" ? base.date : base.fallbackDate || "", duration: loaded.duration },
       { blob: file, type: file.type, width: loaded.width, height: loaded.height, duration: loaded.duration, poster: poster.blob ?? null, fingerprint },
       thumb,
     );
@@ -390,9 +395,10 @@ async function posterThumb(source, width, height) {
 }
 
 // 【v440 uxfix R-03】［残りをもう一度］で選び直すファイル：保存できなかった分（もう一度でも同じ失敗になる動画は除く）＋まだ試していない分＋一度に選べる数を超えた分。
+// 【v451 photo】このブラウザで読めない HEIC も除く（もう一度でも同じ失敗。前は［保存できなかった 1件をもう一度］が出て、押しても同じ失敗だった）
 // 保存できた分・すでにある分は入れない（入れても重複はしないが、時間がかかる）。元の順番のまま
 export function importRetryFiles(result) {
-  const failed = (result.failed ?? []).filter((item) => !/^(video-too-large|unsupported)$/.test(item.code ?? "")).map((item) => ({ index: item.index, file: item.file }));
+  const failed = (result.failed ?? []).filter((item) => !/^(video-too-large|unsupported|heic)$/.test(item.code ?? "")).map((item) => ({ index: item.index, file: item.file }));
   const untried = (result.notTried ?? []).map((item) => ({ index: item.index, file: item.file }));
   return [...failed, ...untried]
     .sort((a, b) => a.index - b.index)

@@ -17,7 +17,7 @@
 // どこへも送らない（Firebase のバックアップとは混ぜない）。訪問の記録（日付・メモ）は js/seichiStore.js が持つ（visitId でつなぐ）。
 // IndexedDB が使えない端末（プライベートブラウズの一部など）では、アプリを開いている間だけ覚える（persistent: false。画面で知らせる）。
 import { notifySeichiPhotosChanged } from "./seichiPhotoHooks.js";
-import { probeBlobStorage, isStorageUnavailable, STORAGE_UNAVAILABLE_TEXT } from "./storageProbe.js";
+import { probeBlobStorage, isStorageUnavailable, STORAGE_UNAVAILABLE_TEXT, isQuotaExceededError } from "./storageProbe.js";
 
 export const PHOTO_DB_NAME = "equalLoveSeichiPhotos";
 export const PHOTO_DB_VERSION = 1;
@@ -102,8 +102,8 @@ export function sanitizePhotoMeta(raw) {
 
 // 容量いっぱいのエラーか（ブラウザで名前が違う）
 export function isQuotaError(error) {
-  const name = error?.name ?? "";
-  return name === "QuotaExceededError" || name === "NS_ERROR_DOM_QUOTA_REACHED" || error?.code === 22 || /quota/i.test(String(error?.message ?? ""));
+  // 【v451 photo】見分け方は storageProbe.js の1か所にまとめた（中身は前と同じ）
+  return isQuotaExceededError(error);
 }
 
 // ---- 保存先（IndexedDB ／ メモリー）。どちらも同じ形：getAll・get・put・delete・countBySpot ----
@@ -187,7 +187,8 @@ export async function openIndexedDbPhotoBackend({ indexedDB = globalThis.indexed
         .catch(reject);
       transaction.oncomplete = () => resolve(result);
       transaction.onabort = () => reject(transaction.error ?? new Error("abort"));
-      transaction.onerror = () => reject(transaction.error ?? new Error("error"));
+      // 【v451 photo】要求ごとの失敗（容量不足など）は要求の error に入る（js/photoStudioStore.js と同じ）
+      transaction.onerror = (event) => reject(event?.target?.error ?? transaction.error ?? new Error("error"));
     });
 
   return {

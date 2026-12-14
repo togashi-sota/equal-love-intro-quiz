@@ -34,6 +34,8 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
   const days = [...new Set(list.map(memoryDay))].sort();
   const day = focus.type === "day" ? focus.id : /^\d{4}-\d{2}-\d{2}$/.test(focus.date || "") ? focus.date : days.length === 1 ? days[0] : "";
   const isLive = focus.type === "live";
+  // 【v451 photo・レビュー#5】撮影日の分からない作品だけの日（追加した日でまとまっている）は、ホームの見出しと同じく「・追加した日」を付ける
+  const savedDayOnly = focus.type === "day" && list.length > 0 && !list.some((work) => memoriesModule.isDatedWork(work));
   const sub = [day ? formatDayHeading(day) : "", isLive ? focus.venue : ""].filter(Boolean).join("・");
   const playList = photos.length > 0 ? photos : list;
   const playMode = photos.length > 0 ? "slideshow" : "videos";
@@ -138,7 +140,7 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
         "section",
         { class: "ps-memory-head", id: "ps-memory-card", "aria-label": "この日の思い出" },
         h("small", { class: "ps-memory-kicker", text: "この日の思い出" }),
-        h("b", { class: "ps-memory-title", id: "ps-memory-title", text: day ? formatDayHeading(day) : focus.title }),
+        h("b", { class: "ps-memory-title", id: "ps-memory-title", text: day ? `${formatDayHeading(day)}${savedDayOnly ? "・追加した日" : ""}` : focus.title }),
         h("p", { class: "ps-memory-sub", id: "ps-memory-sub" }, h("span", { class: "ps-memory-count", text: countText })),
         h("div", { class: "ps-memory-actions" }, playButton, musicButton, favButton, linkButton),
         playMenu,
@@ -283,7 +285,8 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
     // 【v445】カレンダーの小さなイベント（公式の予定）も候補に
     firstLiveSuggestion(memoryGroups(list))
       .then((need) => {
-        if (need && need.group.day === day && slot.isConnected) head.append(suggestCard(need, memoriesModule));
+        const card = need && need.group.day === day && slot.isConnected ? suggestCard(need, memoriesModule) : null;
+        if (card) head.append(card); // 【v451 photo】付けられる作品が0件のときは null（出さない）
       })
       .catch(() => {});
   }

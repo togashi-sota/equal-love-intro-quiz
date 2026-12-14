@@ -135,8 +135,12 @@ export function homeSections(mode, groups, works) {
       ...(rest.length > 0 ? [{ key: "nolive", title: "公演が付いていない写真・動画", works: rest, open: null }] : []),
     ];
   }
-  return byNewest.map((group) => ({ key: `d:${group.day}`, title: `${memoryTitle({ day: group.day })}${group.live ? `・${group.live.title}` : ""}`, works: group.works, open: group }));
+  // 【v451 photo】撮影日の分からない写真・動画だけの日は「・追加した日」（保存した日を撮影した日に見せない。日付は切らずに、後ろに出す）
+  return byNewest.map((group) => ({ key: `d:${group.day}`, title: `${memoryTitle({ day: group.day })}${group.live ? `・${group.live.title}` : group.dated === 0 ? `・${SAVED_DAY_NOTE}` : ""}`, works: group.works, open: group }));
 }
+
+// 【v451 photo】撮影日の分からない写真・動画だけのまとまり（日付は保存した日）に添える言葉
+export const SAVED_DAY_NOTE = "追加した日"; // SE の幅でも切れない短さ（「撮影日不明」まで書くと SE で切れた）
 
 // まとまりの名前（公演が入っていれば公演名。無ければ日付）
 export function memoryTitle(group) {
@@ -156,7 +160,7 @@ function sectionTitle(section) {
 }
 // 【v449 photo5】思い出の小さなカードの2行目：ライブは日付と部（昼公演・1部 など）を先に（公演名は2行で切れることがあるため。前：「ライブ・6件」で日付が無かった）
 function memoryTileSub(group) {
-  if (!group?.live?.title) return `${group.works.length}件`;
+  if (!group?.live?.title) return group?.dated === 0 ? `追加した日・${group.works.length}件` : `${group.works.length}件`; // 【v451 photo】
   const part = HOME_PART_SUFFIX.exec(group.live.title);
   return `${memoryTitle({ day: group.day })}${part ? ` ${part[2]}` : ""}・${group.works.length}件`;
 }
@@ -306,7 +310,8 @@ export function renderPhotoHome(content, api) {
             h(
               "span",
               { class: "ps-home-hero-text" },
-              h("small", { text: latest.live ? "最近のライブ" : "最近の思い出" }), // 【v449 photo5】短く（前：「最近の思い出・ライブ」が SE で2行に折れた）
+              // 【v449 photo5】短く（前：「最近の思い出・ライブ」が SE で2行に折れた）。【v451 photo】撮影日の分からないものだけなら、日付は追加した日と分かるように
+              h("small", { text: latest.live ? "最近のライブ" : latest.dated === 0 ? SAVED_DAY_NOTE : "最近の思い出" }),
               h("b", { id: "ps-home-hero-title", text: memoryTitle(latest) }),
               // 【v449 photo5】日付・枚数を先に、長い会場は最後（切れるのは会場だけ。前：日付・会場・枚数の順で、SE では枚数が見えなかった）
               h("span", { text: [latest.live?.title ? memoryTitle({ day: latest.day }) : "", countText(latest.works, api.videoEnabled && latest.videos > 0), latest.live?.venue || ""].filter(Boolean).join("・") }),
@@ -323,6 +328,7 @@ export function renderPhotoHome(content, api) {
           if (!api.isCurrent()) return;
           if (!need || !api.updateWorks) return;
           const card = liveSuggestCard(need, { api, memoriesModule, after: () => renderPhotoHome(content, api) });
+          if (!card) return;
           card.classList.add("is-thin"); // 【v447 photo3】ホームでは1〜2行の細い帯（あとからでも、日の思い出・選ぶ帯の［公演を選ぶ］で付けられる）
           setChildren(suggest, card);
         })
@@ -455,7 +461,13 @@ export function yearEntryCard(works, year, api, memoriesModule) {
 // need：{ group, candidates }。after()：まとめたあとに描き直す
 export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-live-suggest" }) {
   const { group, candidates } = need;
-  const target = group.works.filter((work) => !work.virtual).map((work) => work.workId);
+  // 【v451 photo】日付の分かる作品があるまとまりでは、撮影日の分からない作品（保存した日でここに並んだもの）は付けない（別の日の写真かもしれない）
+  const datedOnly = Number.isFinite(group.dated) && group.dated > 0 && group.dated < group.works.length;
+  const linkable = group.works.filter((work) => !work.virtual && (!datedOnly || memoriesModule.isDatedWork(work)));
+  const undatedLeft = datedOnly ? group.works.filter((work) => !work.virtual).length - linkable.length : 0;
+  const target = linkable.map((work) => work.workId);
+  // 【v451 photo・レビュー#2】付けられる作品が0件なら、候補のカードは出さない（押しても何も起きないカードになる）。呼ぶ側は null を飛ばす
+  if (target.length === 0) return null;
   const status = h("p", { class: "ps-status", role: "status", "aria-live": "polite" });
   // 【v445】カレンダー（公式の予定）から来た候補は、そうと分かるように「（公式の予定）」を付ける
   const baseLabel = (candidate) => `${candidate.title}${candidate.dayLabel ? ` ${candidate.dayLabel}` : ""}${candidate.venue ? `（${candidate.venue}）` : candidate.calendar ? "（公式の予定）" : candidate.exact ? "" : "（期間中の日）"}`;
@@ -478,8 +490,10 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
       card.querySelectorAll("button").forEach((button) => (button.disabled = false));
     }
   };
-  const explain = "行った公演・イベントならまとめると「ライブの思い出」になります（ライブ履歴の公演ならセトリ付き。行ったかどうかは、アプリでは決めません）。";
-  const lead = `${memoryTitle({ day: group.day })}の${group.works.length}件`;
+  const explain = `行った公演・イベントならまとめると「ライブの思い出」になります（ライブ履歴の公演ならセトリ付き。行ったかどうかは、アプリでは決めません）。${undatedLeft > 0 ? `撮影日の分からない${undatedLeft}件は入れません（あとで［公演を選ぶ］で付けられます）。` : ""}`;
+  const lead = `${memoryTitle({ day: group.day })}の${target.length}件`;
+  // 【v451 photo・レビュー③】入れない件数は、説明の文（ホームでは畳まれて見えない）とは別に、短く1行で見せる
+  const undatedLine = () => (undatedLeft > 0 ? h("p", { class: "ps-live-suggest-undated", id: `${id}-undated`, text: `撮影日の分からない${undatedLeft}件は入れません` }) : null);
   const no = h("button", { type: "button", class: "ps-text-button ps-live-suggest-no", id: `${id}-no`, text: single ? "ちがう" : "どれでもない", onclick: () => { memoriesModule.dismissDay(group.day); dismissed(); } });
   // 【v446 photo2】［ちがう］のあと：あとから自分で選べることを1行だけ（数秒で消える。カードの高さより小さい）
   const dismissed = () => {
@@ -511,9 +525,10 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
     // （SE の幅でも切れないように：1行目は「5/3（日）の12件は」と短く、「公式の予定」は2行目の先頭に）
     const calendar = Boolean(candidates[0].calendar);
     const [, month, date] = group.day.split("-").map(Number);
-    const shortLead = `${month}/${date}（${"日月火水木金土"[new Date(`${group.day}T12:00`).getDay()]}）の${group.works.length}件は`;
+    const shortLead = `${month}/${date}（${"日月火水木金土"[new Date(`${group.day}T12:00`).getDay()]}）の${target.length}件は`;
     card.append(
       h("p", { class: "ps-live-suggest-title", title: `${full}${explain}` }, h("small", { class: "ps-live-suggest-lead", text: shortLead }), h("b", { class: "ps-live-suggest-name", text: calendar ? `公式の予定「${candidates[0].title}」の日です` : `「${label(candidates[0])}」の日です` })),
+      ...[undatedLine()].filter(Boolean),
       h("p", { class: "ps-note", text: explain }),
       h("div", { class: "ps-live-suggest-buttons" }, h("button", { type: "button", class: "ps-button ps-button--small", id: `${id}-link`, "aria-label": `この日の写真・動画を「${label(candidates[0])}」の思い出にまとめる`, onclick: () => link(candidates[0]) }, candidates[0].performanceId ? "セトリ付きの思い出に" : "思い出にする"), no),
       status,
@@ -522,6 +537,7 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
   }
   card.append(
     h("p", { class: "ps-live-suggest-title", title: explain }, h("b", { text: lead }), " の日は、公演・イベントがいくつかあります。"),
+    ...[undatedLine()].filter(Boolean),
     h("p", { class: "ps-note", text: explain }),
     h(
       "div",

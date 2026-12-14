@@ -509,7 +509,8 @@ async function renderCreate(args) {
   const [photo, oshi, members] = await Promise.all([loadSamplePhoto(index), loadOshiProfile(), loadMembersForPicker()]);
   if (!stillCurrent(token)) return;
   await loadFrameFonts();
-  renderFramePreview(preview, initialDesignSettings(previewFrame, { date: args.fields?.date || today(), oshi, fields: args.fields, members, last: remembered ?? null }), photo, { maxLong: 1000 });
+  // 【v451 photo・レビュー#4】撮影日の分からない写真に今日の日付を入れない（下の飾りの画面とそろえる）
+  renderFramePreview(preview, initialDesignSettings(previewFrame, { date: args.fields?.date || "", oshi, fields: args.fields, members, last: remembered ?? null }), photo, { maxLong: 1000 });
   preview.dataset.ready = "1";
 }
 
@@ -641,7 +642,9 @@ async function prepareDesign(session, args) {
   const first = session.collage ? session.collage.decoded[0] : session.decoded;
   const collageCount = session.collage ? Math.min(COLLAGE_MAX_PHOTOS, session.collage.images.length) : 0;
   const designs = recommendDesigns({ template: args.template ?? "", source: session.source, collage: collageCount >= 2, tone: analyzePhotoTone(first), memory, explicit: Boolean(args.explicit) });
-  const date = args.fields?.date || session.taken?.date || today();
+  // 【v451 photo・レビュー#4】撮影日が無いときは今日の日付を入れない（前は今日の日付が飾りに入り、そのまま作品の日付＝撮影日として保存された）。
+  // 日付は飾りの［日付］で自分で入れられる。保存してある作品は変えない
+  const date = args.fields?.date || session.taken?.date || "";
   // 始まりのデザインと同じデザインの記録があれば、比率・色もその記録から
   const memoryFor = (frameId) => [memory[use], memory[useOfFrame(frameId)]].find((entry) => entry?.frameId === frameId) ?? null;
   const make = (frameId, useMemory) => initialDesignSettings(frameId, { date, oshi, fields: args.fields ?? {}, last: useMemory ? memoryFor(frameId) : null, collageCount, members });
@@ -1762,7 +1765,7 @@ async function renderVideo(args = {}) {
   }
   const editor = createFrameEditor(
     { source: session.poster.source, width: session.loaded.width, height: session.loaded.height },
-    { video: session.loaded.video, settings: session.work?.settings ?? null, date: session.work?.date || today(), idPrefix: "ps-video-editor", actions: [actions, message, panelSlot, remove] },
+    { video: session.loaded.video, settings: session.work?.settings ?? null, date: session.work?.date || session.work?.takenAt?.slice(0, 10) || "", idPrefix: "ps-video-editor", actions: [actions, message, panelSlot, remove] },
   );
   session.editor = editor;
   grabButton.addEventListener("click", async () => {
@@ -1866,7 +1869,7 @@ async function renderVideo(args = {}) {
         const thumb = await renderFrameThumb(poster, editor.getSettings());
         const posterBlob = session.poster.blob ?? null;
         const result = await studio.addVideoWork(
-          { settings: editor.getSettings(), title: title.value, eventName: eventName.value, date: editor.getSettings().text.date || today(), albumId: select.value, duration: session.loaded.duration },
+          { settings: editor.getSettings(), title: title.value, eventName: eventName.value, date: editor.getSettings().text.date || "", albumId: select.value, duration: session.loaded.duration },
           { blob: session.blob, type: session.blob.type, width: session.loaded.width, height: session.loaded.height, duration: session.loaded.duration, poster: posterBlob },
           thumb,
         );
@@ -2113,7 +2116,7 @@ async function renderWork(args) {
       saveInfo,
     ),
     // 【v438】どこに保存してあるかを1行で（アプリの中のアルバム。スマホの写真アプリとは別）
-    h("p", { class: "ps-note", id: "ps-work-dates", text: `保存先：思い出アルバム「${albums.find((item) => item.albumId === work.albumId)?.name ?? "その他"}」（このアプリの中・この端末だけ）・${work.takenAt ? `撮影日：${formatFrameDate(work.takenAt.slice(0, 10))}・` : ""}保存した日：${new Date(work.createdAt).toLocaleDateString("ja-JP")}` }),
+    h("p", { class: "ps-note", id: "ps-work-dates", text: `保存先：思い出アルバム「${albums.find((item) => item.albumId === work.albumId)?.name ?? "その他"}」（このアプリの中・この端末だけ）・${work.takenAt ? `撮影日：${formatFrameDate(work.takenAt.slice(0, 10))}・` : ""}追加した日：${new Date(work.createdAt).toLocaleDateString("ja-JP")}` }),
     remove,
   );
 }

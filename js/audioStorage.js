@@ -8,6 +8,7 @@
 
 import { filterSongsByAvailableAudio } from "./quiz.js";
 import { computeSha256Hex } from "./contentHash.js";
+import { isQuotaExceededError, STORAGE_FULL_TEXT } from "./storageProbe.js";
 
 const DB_NAME = "equalLoveIntroQuizAudio";
 const DB_VERSION = 1;
@@ -71,7 +72,9 @@ function putRecord(db, record) {
     const tx = db.transaction(STORE_NAME, "readwrite");
     tx.objectStore(STORE_NAME).put(record);
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+    // 【v451 photo】要求ごとの失敗は要求の error に入る（この時点の tx.error は空のことがある）。容量不足は書き込みの確定のときに「中止（abort）」だけで届くことがあるので onabort も受ける（前は待ったまま終わらなかった）
+    tx.onerror = (event) => reject(event?.target?.error ?? tx.error ?? new Error("IndexedDB の書き込みに失敗しました"));
+    tx.onabort = () => reject(tx.error ?? new DOMException("IndexedDB の書き込みが中止されました", "AbortError"));
   });
 }
 
@@ -102,8 +105,15 @@ export async function importAudioFiles(fileList) {
   const savedSongIds = [];
   const unmatchedFileNames = [];
   const failedFileNames = [];
+  // 【v451 photo】容量不足で止めたとき：storageFull と、まだ試していないファイルの名前（保存できた曲はそのまま残る）
+  let storageFull = false;
+  const notTriedFileNames = [];
 
   for (const file of fileList) {
+    if (storageFull) {
+      notTriedFileNames.push(file.name);
+      continue;
+    }
     const match = file.name.match(/^(.+)\.mp3$/i);
     if (!match) {
       unmatchedFileNames.push(file.name);
@@ -117,13 +127,15 @@ export async function importAudioFiles(fileList) {
     } catch (error) {
       console.warn(`音源ファイルの保存に失敗しました（他のファイルの読み込みは続行します）: ${file.name}`, error);
       failedFileNames.push(file.name);
+      // 容量不足：続けても入らないので止める（1曲は1つのまとまりで書くので、途中までの音源は残らない）
+      if (isQuotaExceededError(error)) storageFull = true;
     }
   }
 
   // 【2026-09-15改訂】接続はキャッシュして使い回す設計にしたため、ここでは閉じない
   // （db.close()すると、以後この関数が返したPromiseの接続は使えなくなるが、
   // cachedDbPromise自体はまだそれを指したままになってしまうため）。
-  return { savedSongIds, unmatchedFileNames, failedFileNames };
+  return { savedSongIds, unmatchedFileNames, failedFileNames, storageFull, notTriedFileNames };
 }
 
 // 再試行の様子を調べたいときだけtrueにする（本番では常時falseのままにしておくこと）。

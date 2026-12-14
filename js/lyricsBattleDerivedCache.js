@@ -180,8 +180,9 @@ export function createIndexedDbDerivedStore() {
       const tx = db.transaction(DERIVED_STORE_NAME, mode);
       const request = action(tx.objectStore(DERIVED_STORE_NAME));
       tx.oncomplete = () => resolve(request?.result ?? null);
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error);
+      // 【v451 photo】要求ごとの失敗は要求の error に入る（この時点の tx.error は空のことがある）。容量不足は書き込みの確定のときに「中止（abort）」だけで届くことがあるので onabort も受ける（前は待ったまま終わらなかった）
+      tx.onerror = (event) => reject(event?.target?.error ?? tx.error ?? new Error("IndexedDB の書き込みに失敗しました"));
+      tx.onabort = () => reject(tx.error ?? new DOMException("IndexedDB の書き込みが中止されました", "AbortError"));
     });
   }
 
