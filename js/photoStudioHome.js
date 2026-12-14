@@ -442,7 +442,9 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
   const target = group.works.filter((work) => !work.virtual).map((work) => work.workId);
   const status = h("p", { class: "ps-status", role: "status", "aria-live": "polite" });
   // 【v445】カレンダー（公式の予定）から来た候補は、そうと分かるように「（公式の予定）」を付ける
-  const label = (candidate) => `${candidate.title}${candidate.dayLabel ? ` ${candidate.dayLabel}` : ""}${candidate.venue ? `（${candidate.venue}）` : candidate.calendar ? "（公式の予定）" : candidate.exact ? "" : "（期間中の日）"}`;
+  const baseLabel = (candidate) => `${candidate.title}${candidate.dayLabel ? ` ${candidate.dayLabel}` : ""}${candidate.venue ? `（${candidate.venue}）` : candidate.calendar ? "（公式の予定）" : candidate.exact ? "" : "（期間中の日）"}`;
+  // 【v448 photo4】前の日の公演（深夜の写真だけに付ける候補）は、そうと分かる名前に
+  const label = (candidate) => (candidate.lateNight ? `前の日：${candidate.title}${candidate.dayLabel ? ` ${candidate.dayLabel}` : ""}（深夜の${candidate.lateCount}件）` : baseLabel(candidate));
   const single = candidates.length === 1;
   // 【v445 photo】1つだけのときは、文を左・ボタンを右に縦に並べた小さなカード（v444：文2行＋ボタンの行で約105px、写真の一覧が下がった）
   const card = h("div", { class: `ps-live-suggest${single ? " is-compact" : ""}`, id, dataset: { day: group.day } });
@@ -450,7 +452,9 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
     if (target.length === 0) return;
     card.querySelectorAll("button").forEach((button) => (button.disabled = true));
     try {
-      await api.updateWorks(target, memoriesModule.liveFieldsFor(candidate));
+      // 【v448 photo4】前の日の公演：深夜（0時〜5時前）の写真だけに付け、「自分で入れた日」を前の日に（撮影日時は変えない）
+      if (candidate.lateNight) await api.updateWorks(candidate.lateIds ?? [], { ...memoriesModule.liveFieldsFor(candidate), lateNightDate: candidate.date });
+      else await api.updateWorks(target, memoriesModule.liveFieldsFor(candidate));
       after?.(candidate);
     } catch {
       status.className = "ps-status is-error";
@@ -467,6 +471,23 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
     card.replaceWith(later);
     setTimeout(() => later.remove(), 6000);
   };
+  if (single && candidates[0].lateNight) {
+    // 【v448 photo4】深夜の写真だけ：「前の日の公演の帰り？」と聞く（勝手には付けない）
+    const candidate = candidates[0];
+    const [, month, date] = group.day.split("-").map(Number);
+    // 1行目に「何を聞いているか」を短く（SE でも切れない）。2行目は公演名だけ（長ければ…で切れてもよい）
+    const lateLead = `${month}/${date} 深夜（0〜5時）の${candidate.lateCount}件は前の日の帰り？`;
+    const liveName = `「${candidate.title}${candidate.dayLabel ? ` ${candidate.dayLabel}` : ""}」`;
+    const lateExplain = `前の日の公演の帰りに撮った写真なら、前の日の思い出にまとめます（撮影日時はそのまま。あとで外せます）。`;
+    card.classList.add("is-late");
+    card.append(
+      h("p", { class: "ps-live-suggest-title", title: `${month}/${date}の深夜（0〜5時）に撮った${candidate.lateCount}件は、前の日の${liveName}の帰りの写真ですか？${lateExplain}` }, h("small", { class: "ps-live-suggest-lead", text: lateLead }), h("b", { class: "ps-live-suggest-name", text: liveName })),
+      h("p", { class: "ps-note ps-live-suggest-late-note", text: lateExplain }),
+      h("div", { class: "ps-live-suggest-buttons" }, h("button", { type: "button", class: "ps-button ps-button--small", id: `${id}-link`, "aria-label": `深夜の${candidate.lateCount}件を前の日の「${baseLabel(candidate)}」の思い出にまとめる`, onclick: () => link(candidate) }, "前の日の思い出に"), no),
+      status,
+    );
+    return card;
+  }
   if (single) {
     const full = `${lead}は「${label(candidates[0])}」の日です。`;
     // 【v446 photo2】セトリのある公演なら、ボタンの名前で「ここに残す理由」（セトリ付きになる）を短く伝える（説明文は増やさない）

@@ -60,7 +60,7 @@ function runChoiceTests() {
 
   const link = linkFields(all.find((item) => item.calendar && item.date === "2026-05-03"), { title: "公演A", liveId: "live-a", venue: "TOYOTA ARENA TOKYO" });
   assertEqual([link.clearLive, link.clearPlace, link.eventName, link.liveId, link.placeName, link.addAlbum], [true, "TOYOTA ARENA TOKYO", "個別お話し会", "", "", "live"], "付ける：前の公演の値を消してから入れる（公式の予定は名前だけ）");
-  assertEqual(unlinkFields({ title: "公演A", venue: "会場A" }), { clearLive: true, clearPlace: "会場A", removeAlbum: "live" }, "外す：公演名・id・その会場の名前を空に・「ライブ」のアルバムから外すだけ");
+  assertEqual(unlinkFields({ title: "公演A", venue: "会場A" }), { clearLive: true, clearPlace: "会場A", removeAlbum: "live", restoreLateNight: true }, "外す：公演名・id・その会場の名前を空に・「ライブ」のアルバムから外すだけ（【v448 photo4】深夜の写真を前の日にした日だけ撮影日に戻す）");
 }
 
 async function runStoreTests() {

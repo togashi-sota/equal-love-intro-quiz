@@ -59,6 +59,104 @@ export function latestMemory(groups) {
   return [...groups].sort((a, b) => b.newest - a.newest || (a.day < b.day ? 1 : -1))[0];
 }
 
+// ---- 【v448 photo4】深夜の写真（0時〜朝5時前）：前の日の公演の帰りかもしれない ----
+// ・勝手に前の日の公演に付けない。前の日の公演を「候補」に出し、本人が押したときだけ付ける。
+// ・撮影日時（takenAt）は変えない。付けたときは、前からある「自分で入れた日（date）」に前の日を入れる（思い出・ライブの思い出・
+//   年間のまとめで、前の日の公演の写真として並ぶように）。外したときは、そうして入れた日だけを空に戻す（撮影日の日に戻る）。
+// ・「深夜」は 0:00〜4:59。理由：公演は遅くても 21〜22時に終わり、帰り道・終電後・打ち上げの写真は日付が変わってからになる。
+//   始発（多くの路線で 5時ごろ）より後は「次の日」の行動として扱う。候補を出すだけなので、広めにしても勝手に変わることはない。
+export const LATE_NIGHT_END_HOUR = 5;
+export function previousDay(day) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day ?? "");
+  if (!match) return "";
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) - 1));
+  return date.toISOString().slice(0, 10);
+}
+// 撮影日時が 0:00〜4:59 か（時刻の分からない写真・保存した日だけの写真は false）
+export function isLateNightTaken(takenAt) {
+  const match = /^\d{4}-\d{2}-\d{2}T(\d{2}):\d{2}/.exec(takenAt ?? "");
+  return Boolean(match) && Number(match[1]) < LATE_NIGHT_END_HOUR;
+}
+// 深夜の写真で、撮影日の日に並んでいるもの（日が空、または取り込みで入った撮影日と同じ。自分で別の日を入れた写真は除く）
+export function isLateNightWork(work) {
+  if (!work || work.virtual || !isLateNightTaken(work.takenAt)) return false;
+  const date = work.date ?? "";
+  return !/^\d{4}-\d{2}-\d{2}$/.test(date) || date === String(work.takenAt).slice(0, 10);
+}
+// 前の日の公演に付けたときに作品へ入れる「日」（撮影日の前の日。それ以外なら ""＝入れない）
+export function lateNightDateFor(work, targetDay) {
+  if (!isLateNightWork(work)) return "";
+  return previousDay(String(work.takenAt).slice(0, 10)) === targetDay ? targetDay : "";
+}
+// 前の日の公演に付けて「日」を入れた作品か（外すときに、撮影日の日へ戻す）
+export function isLateNightMoved(work) {
+  return Boolean(work) && /^\d{4}-\d{2}-\d{2}$/.test(work.date ?? "") && isLateNightTaken(work.takenAt) && previousDay(String(work.takenAt).slice(0, 10)) === work.date;
+}
+// その日のまとまりの深夜の写真（公演がまだ付いていないもの）に出す「前の日の公演」の候補。
+// 前の日の写真をもう公演に付けていれば、その公演を先に。ほかは前の日のライブ履歴・セトリの公演（日付と会場まで分かるもの）
+export function lateNightCandidates(group, groups = [], data = {}) {
+  const late = (group?.works ?? []).filter((work) => isLateNightWork(work) && !work.liveId && !(work.eventName || "").trim() && work.workId);
+  if (late.length === 0) return [];
+  const prev = previousDay(group.day);
+  if (!prev) return [];
+  const list = [];
+  const prevLive = (groups ?? []).find((item) => item.day === prev)?.live;
+  if (prevLive) list.push({ liveId: prevLive.liveId || "", performanceId: "", title: prevLive.title, venue: prevLive.venue || "", date: prev, dayLabel: "", exact: true });
+  for (const candidate of liveCandidatesForDay(prev, data)) {
+    if (!candidate.exact) continue;
+    const name = workLiveTitle(candidate);
+    if (list.some((item) => workLiveTitle(item) === name)) continue;
+    list.push(candidate);
+  }
+  return list.map((candidate) => ({ ...candidate, key: `late:${candidate.key || candidate.title}|${prev}`, lateNight: true, lateIds: late.map((work) => work.workId), lateCount: late.length }));
+}
+
+// ---- 【v448 photo4】同じ日の別の部（昼・夜、1部・2部）を混ぜないための小さな部品 ----
+// 公演名の後ろの「部」の名前（同じ日に2つ以上あるときだけ workLiveTitle が付ける）。DAY1・DAY2 は日が違うので入れない
+const PART_SUFFIX = /^(.*\S)\s+(昼公演|夜公演|昼の部|夜の部|第?[1-9１-９]部(?:（[^）]{1,6}）)?)$/;
+export function splitLivePart(title) {
+  const text = String(title ?? "").trim();
+  const match = PART_SUFFIX.exec(text);
+  return match ? { base: match[1], part: match[2] } : { base: text, part: "" };
+}
+// 2つの公演名が「同じ公演の、別の部」か（例：「… 昼公演」と「… 夜公演」）。片方に部が無い（前の版で付けた名前）ときは false
+export function differentLivePart(a, b) {
+  const x = splitLivePart(a);
+  const y = splitLivePart(b);
+  return Boolean(x.part && y.part && x.base === y.base && x.part !== y.part);
+}
+function normTitle(text) {
+  return String(text ?? "").normalize("NFKC").replace(/[＝=\s"「」『』～〜]/g, "").toLowerCase();
+}
+// セトリを確かめられていない公演（setlists.js の UNVERIFIED_SETLIST_PERFORMANCES）を、ライブ履歴の公演に結ぶ。
+// liveId があればそれ。無ければ「同じ名前（「（」の前まで）」で、日付が公演の期間の中にあるときだけ（推測で別の公演に結ばない）
+export function eventForShow(show, events = []) {
+  if (!show?.date) return null;
+  if (show.liveId) return (events ?? []).find((event) => event?.id === show.liveId) ?? null;
+  const base = normTitle(String(show.title || "").split("（")[0]);
+  if (!base) return null;
+  return (
+    (events ?? []).find((event) => event?.startDate && event.endDate && event.startDate <= show.date && show.date <= event.endDate && normTitle(String(event.title || "").split("（")[0]) === base) ?? null
+  );
+}
+function eventVenueFor(event, day) {
+  const venues = event?.venues ?? [];
+  const exact = venues.find((item) => item?.date === day);
+  if (exact) return cleanVenue(exact.name);
+  return venues.length === 1 ? cleanVenue(venues[0].name) : "";
+}
+// その日の、ライブ履歴の公演に結べる「セトリの確かめられていない部」（候補・選ぶ画面に足す。セトリは出さない）
+export function unverifiedShowsForDay(day, data = {}) {
+  const out = [];
+  for (const show of data.unverified ?? []) {
+    if (show?.date !== day) continue;
+    const event = eventForShow(show, data.events);
+    if (!event || event.status === "cancelled") continue;
+    out.push({ liveId: event.id, performanceId: "", title: event.title, venue: eventVenueFor(event, day), date: day, dayLabel: show.dayLabel || "", exact: true, unverified: true });
+  }
+  return out;
+}
+
 // ---- 公演の候補 ----
 // data：{ performances: SETLIST_PERFORMANCES, events: LIVE_EVENTS }（テストでは小さな配列を渡す）
 // 戻り値：[{ key, liveId, performanceId, title, venue, date, dayLabel, exact }]。exact＝その日の公演と会場まで分かる
@@ -74,6 +172,12 @@ export function liveCandidatesForDay(day, data = {}) {
   };
   for (const perf of data.performances ?? []) {
     if (perf?.date === day) push({ liveId: perf.liveId || "", performanceId: perf.id || "", title: perf.title || "", venue: perf.venue || "", date: day, dayLabel: perf.dayLabel || "", exact: true });
+  }
+  // 【v448 photo4】セトリは無いが日付と部（昼・夜など）が分かっている公演も候補に（前：2025-02-02 は夜公演だけが候補になり、
+  // 昼公演に行った人の写真にも夜公演のセトリが付いた／＝LOVE×LIVE の 5/22 は候補が1つも出なかった）
+  for (const show of unverifiedShowsForDay(day, data)) {
+    if (out.some((item) => item.liveId === show.liveId && item.dayLabel === show.dayLabel)) continue;
+    push(show);
   }
   for (const event of data.events ?? []) {
     if (!event || event.status === "cancelled") continue;
@@ -112,7 +216,8 @@ export function workLiveTitle(candidate) {
 export function workInLiveFocus(work, focus) {
   if (!work || !focus) return false;
   const eventName = (work.eventName || "").trim();
-  const byLive = Boolean(focus.id && work.liveId === focus.id) || Boolean(focus.title && (eventName === focus.title || eventName.startsWith(`${focus.title} `)));
+  // 【v448 photo4】同じ公演の id でも、同じ日の別の部（「… 昼公演」と「… 夜公演」）は入れない
+  const byLive = (Boolean(focus.id && work.liveId === focus.id) && !differentLivePart(eventName, focus.title)) || Boolean(focus.title && (eventName === focus.title || eventName.startsWith(`${focus.title} `)));
   if (!byLive) return false;
   return focus.strictDay === false || !/^\d{4}-\d{2}-\d{2}$/.test(focus.date || "") || memoryDay(work) === focus.date;
 }
@@ -124,7 +229,7 @@ export function liveLinkTargets(works, { day = "", current = null } = {}) {
   const sameLive = (work) => {
     if (!current) return false;
     const eventName = (work.eventName || "").trim();
-    return Boolean(current.liveId && work.liveId === current.liveId) || Boolean(current.title && eventName === current.title);
+    return (Boolean(current.liveId && work.liveId === current.liveId) && !differentLivePart(eventName, current.title)) || Boolean(current.title && eventName === current.title);
   };
   const out = { ids: [], photos: 0, videos: 0, kept: 0 };
   for (const work of works ?? []) {
@@ -182,13 +287,17 @@ function cleanVenue(name) {
 
 // 候補を出すまとまり：公演がまだ入っていない・断っていない・候補がある。新しい日から
 // 【v445】data.calendar（カレンダーの予定の配列）があれば、その日の小さなイベントも後ろに足す（アプリのライブ履歴・セトリの公演が先）
+// 【v448 photo4】深夜（0時〜5時前）の写真があり前の日に公演があれば、その公演も候補の後ろに（lateNight：深夜の写真だけに付ける）。
+// その日にもう公演が付いていても、深夜の写真がまだ付いていなければ、前の日の候補だけを出す
 export function groupsNeedingLive(groups, data, dismissed = new Set()) {
   return (groups ?? [])
-    .filter((group) => !group.live && !dismissed.has(group.day))
+    .filter((group) => !dismissed.has(group.day))
     .map((group) => {
+      const late = lateNightCandidates(group, groups, data);
+      if (group.live) return { group, candidates: late };
       const app = liveCandidatesForDay(group.day, data);
       const calendar = data?.calendar ? calendarCandidatesForDay(group.day, data.calendar, { hasAppLive: app.length > 0 }) : [];
-      return { group, candidates: [...app, ...calendar] };
+      return { group, candidates: [...app, ...calendar, ...late] };
     })
     .filter((item) => item.candidates.length > 0);
 }
@@ -197,7 +306,7 @@ export function groupsNeedingLive(groups, data, dismissed = new Set()) {
 // 戻り値：{ performances, events, calendar（配列か null） }
 export async function loadSuggestData({ withCalendar = true, loadCalendar = defaultCalendarLoader } = {}) {
   const [setlists, history] = await Promise.all([import("./data/setlists.js"), import("./data/liveHistory.js")]);
-  const data = { performances: setlists.SETLIST_PERFORMANCES, events: history.LIVE_EVENTS, calendar: null };
+  const data = { performances: setlists.SETLIST_PERFORMANCES, unverified: setlists.UNVERIFIED_SETLIST_PERFORMANCES ?? [], events: history.LIVE_EVENTS, calendar: null };
   if (withCalendar) {
     try {
       data.calendar = await loadCalendar();
@@ -251,7 +360,9 @@ export function liveFieldsFor(candidate) {
 export function setlistFor({ liveId = "", date = "", title = "" } = {}, performances = []) {
   const list = performances ?? [];
   const titleOf = (perf) => perf.title === title || (perf.dayLabel && `${perf.title} ${perf.dayLabel}` === title);
-  const byDay = list.filter((perf) => (liveId ? perf.liveId === liveId : titleOf(perf)) && date && perf.date === date);
+  // 【v448 photo4】公演名に部（「… 昼公演」）が入っていれば、別の部のセトリは使わない（前：昼公演のページに夜公演のセトリが出た）
+  const part = splitLivePart(title).part;
+  const byDay = list.filter((perf) => (liveId ? perf.liveId === liveId : titleOf(perf)) && date && perf.date === date && !(part && perf.dayLabel && perf.dayLabel !== part));
   if (byDay.length === 1) return byDay[0];
   if (byDay.length > 1) {
     // 同じ日に2つ（昼・夜など）：【v447 photo3】公演名に「1部」などが入っていれば、その公演。無ければどちらか決めない
@@ -416,3 +527,13 @@ export function yearHighlights(works, year) {
   };
 }
 
+
+// 【v448 photo4】その日の、同じ公演の部の数（セトリのある部＋セトリの確かめられていない部）。
+// 前の版で部の名前なしで付けた写真のページでは、セトリが「どの部のものか」を見出しに出すのに使う
+export function livePartsOnDay({ liveId = "", date = "" } = {}, data = {}) {
+  if (!liveId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
+  const labels = new Set();
+  for (const perf of data.performances ?? []) if (perf?.liveId === liveId && perf.date === date) labels.add(perf.dayLabel || "");
+  for (const show of unverifiedShowsForDay(date, data)) if (show.liveId === liveId) labels.add(show.dayLabel || "");
+  return [...labels];
+}

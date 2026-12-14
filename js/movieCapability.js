@@ -20,6 +20,12 @@
 //   ・前回が一時的な失敗（時間切れ・途中でアプリから離れた・途中で落ちた・思わぬ例外・メモリー不足）なら、次に入口を開いたときに確かめ直す（回数に上限）。
 //   ・今までの方式（mp4-muxer）は「写真だけ」の動画に限る（動画をつなぐとコマが抜けることを v444・v446 で測ったため）。
 //   ・保存の形は format: 2。古い形（v446：stamp だけ）も読める。新しい形にも古い形の stamp を入れておく（前の版のアプリに戻しても読める）。
+// 【v448 photo4】本人の指示（12/14 昼）：アプリの版が変わるたびに確かめ直すのをやめる（2〜4秒の確かめが更新のたびに入っていた）。
+//   ・確かめ直すのは、判定に関わる条件が変わったとき：確かめ方の版・動画エンジンの版（Mediabunny・mp4-muxer）・OS とブラウザの版・
+//     軽い検査の印（使える H.264・AAC・復号など）・30日。アプリの版（env.app）は記録には残すが、比べない（形は format 2 のまま）。
+//   ・実際の書き出しが失敗したら（やめた・読めない動画・中身が空 を除く）、その作り方を「一時的な失敗（export-failed）」として覚え、
+//     次に入口を開いたときに確かめ直す（noteMovieExportFailure）。
+//   ・古い形（v446）は、stamp が同じなら確かめ直さずに使い、新しい形に書き直す（前はアプリの版が分かると確かめ直していた）。
 import { buildMovie, checkMovieSupport, MovieExportError, MOVIE_MAX_SECONDS, MOVIE_FPS, MUXER_URL, movieBitrate, isMemoryError, STORY_MOVIE_SIZE } from "./photoStudioMovieExport.js";
 import { MEDIABUNNY_URL, MEDIABUNNY_VERSION } from "./photoStudioMovieExportMb.js";
 
@@ -63,7 +69,9 @@ export function movieCheckStamp(env = globalThis) {
 
 export const MOVIE_CHECK_FORMAT = 2;
 // 一時的な失敗（次に入口を開いたときに確かめ直す）と、その回数の上限（くり返し落ちる端末で何度も落とさない）
-export const TRANSIENT_REASONS = Object.freeze(["timeout", "hidden", "crashed", "error", "encode", "memory", "stalled", "aborted"]);
+export const TRANSIENT_REASONS = Object.freeze(["timeout", "hidden", "crashed", "error", "encode", "memory", "stalled", "aborted", "export-failed"]);
+// 【v448 photo4】確かめ直しの条件にする項目（アプリの版 app は入れない＝アプリの更新だけでは確かめ直さない）
+export const RECHECK_ENV_KEYS = Object.freeze(["check", "mb", "mux", "ua", "quick"]);
 export const TRANSIENT_MAX_ATTEMPTS = Object.freeze({ crashed: 2, default: 3 });
 
 // UA の「版の部分」だけを取り出す（例：「iPhone OS 18_6」「Version/26.0」「Safari/604.1」「Chrome/131.0.0.0」「Android 14」）
@@ -120,7 +128,7 @@ function currentEnvSignature(env, context = {}) {
 // 前に覚えた印と比べて、確かめ直しが要るか。戻り値：変わった項目の名前（無ければ []）
 export function changedEnvParts(saved, current) {
   const changed = [];
-  for (const key of ["check", "mb", "mux", "ua", "app", "quick"]) {
+  for (const key of RECHECK_ENV_KEYS) {
     if (!(key in current)) continue;
     if ((saved?.[key] ?? null) !== current[key]) changed.push(key);
   }
@@ -155,10 +163,11 @@ export function readMovieCheck(storage = defaultStorage(), env = globalThis, now
     const changed = changedEnvParts(saved.env, signature);
     if (changed.length) return { ...empty, changed };
   } else {
-    // 古い形（v446）：stamp（確かめ方・部品の版・UA 全体）が同じときだけ使う。アプリの版は覚えていないので、今の版が分かれば「変わった」とみなす
+    // 古い形（v446）：stamp（確かめ方・部品の版・UA 全体）が同じときだけ使う。
+    // 【v448 photo4】アプリの版では確かめ直さない（前：今の版が分かると「アプリが更新された」として確かめ直した）。次に書くとき新しい形にする（migrate）
     if (saved.stamp !== empty.stamp) return { ...empty, changed: ["legacy"] };
-    if (typeof context.app === "string" && context.app) return { ...empty, changed: ["app"] };
   }
+  const migrate = saved.format !== MOVIE_CHECK_FORMAT;
   const engines = {};
   for (const engine of MOVIE_ENGINES) {
     const row = saved.engines?.[engine];
@@ -169,7 +178,7 @@ export function readMovieCheck(storage = defaultStorage(), env = globalThis, now
     const attempts = before && !before.ok && before.transient ? (Number(before.attempts) || 1) + 1 : 1;
     engines[saved.running] = { ok: false, reason: "crashed", transient: true, attempts, features: {}, reasons: [], at: Number(saved.runningAt) || now };
   }
-  return { stamp: empty.stamp, env: signature, at: Number(saved.at), engines, changed: [] };
+  return { stamp: empty.stamp, env: signature, at: Number(saved.at), engines, changed: [], ...(migrate ? { migrate: true } : {}) };
 }
 
 function writeMovieCheck(record, storage, running = null, now = Date.now()) {
@@ -600,11 +609,14 @@ export async function runEngineCheck(engine, { env = globalThis, builders = null
 // 戻り値：記録（readMovieCheck の形）
 export async function ensureMovieChecks(engines, { env = globalThis, storage = defaultStorage(), firstOk = true, run = runEngineCheck, onStatus = () => {}, now = () => Date.now(), context = {} } = {}) {
   const record = readMovieCheck(storage, env, now(), context);
-  for (const engine of engines) {
-    if (firstOk && engines.some((other) => record.engines[other]?.ok)) break;
+  let wrote = false;
+  for (const [index, engine] of engines.entries()) {
+    // 【v448 photo4】前の順の作り方が使えれば、後ろは確かめない（前：どれか1つでも使えれば止めたため、Mediabunny が書き出しに失敗したあと
+    // 今までの方式〈写真だけ〉に黙って切り替わり、Mediabunny を確かめ直さなかった）
+    if (firstOk && engines.slice(0, index).some((other) => record.engines[other]?.ok)) break;
     const before = record.engines[engine];
     if (before && !needsRecheck(before)) continue;
-    onStatus(engine, { retry: Boolean(before), changed: record.changed ?? [] });
+    onStatus(engine, { retry: Boolean(before), changed: record.changed ?? [], reason: before?.reason ?? null });
     // 落ちたときに分かるように、始める前に「確かめている途中」の印を残す
     writeMovieCheck(record, storage, engine, now());
     const result = await run(engine, { env });
@@ -622,8 +634,35 @@ export async function ensureMovieChecks(engines, { env = globalThis, storage = d
       at: now(),
     };
     writeMovieCheck(record, storage, null, now());
+    wrote = true;
   }
+  // 古い形（v446）を確かめ直さずに使ったときは、新しい形で書き直す（結果・確かめた時刻はそのまま）
+  if (record.migrate && !wrote) writeMovieCheck(record, storage, null, now());
+  delete record.migrate;
   return record;
+}
+
+// 【v448 photo4】実際の書き出しが失敗した：その作り方を「一時的な失敗（export-failed）」として覚え、次に入口を開いたときに確かめ直す。
+// 利用者がやめた（aborted）・読めない動画（video-read）・中身が空（empty）・使えないと分かっている（unverified）は端末の問題ではないので覚えない。
+// 覚えた結果が無い・その作り方が使えると覚えていないときは何もしない。戻り値：覚えたか
+export const EXPORT_FAILURE_IGNORED = Object.freeze(["aborted", "video-read", "empty", "unverified"]);
+export function noteMovieExportFailure(engine, code, { storage = defaultStorage(), env = globalThis, now = Date.now() } = {}) {
+  if (!MOVIE_ENGINES.includes(engine) || EXPORT_FAILURE_IGNORED.includes(code)) return false;
+  let saved = null;
+  try {
+    saved = JSON.parse(storage?.getItem(PHOTO_MOVIE_CHECK_KEY) ?? "null");
+  } catch {
+    saved = null;
+  }
+  if (!saved) {
+    const kept = memoryFallback.get(fallbackKey(storage));
+    if (kept) saved = JSON.parse(kept);
+  }
+  if (!saved || typeof saved !== "object" || !saved.engines?.[engine]?.ok) return false;
+  const record = { stamp: saved.stamp ?? movieCheckStamp(env), env: saved.env && typeof saved.env === "object" ? saved.env : currentEnvSignature(env), at: Number(saved.at) || now, engines: { ...saved.engines } };
+  record.engines[engine] = { ...saved.engines[engine], ok: false, reason: "export-failed", transient: true, attempts: 1, failedCode: String(code || "error").slice(0, 20), reasons: ["書き出しに失敗しました"], at: now };
+  writeMovieCheck(record, storage, null, now);
+  return true;
 }
 
 // どの作り方で作るか。戻り値：{ primary: "mediabunny"／"current"／null, audio, reason（使えないときの短い理由） }
@@ -723,4 +762,16 @@ export function checkSummaryLines(record) {
     lines.push(`${ENGINE_LABELS[engine]}：${row.ok ? "使える" : row.reason === "crashed" ? "途中で止まった" : "使えない"}${row.features && Object.keys(row.features).length ? `（${marks}）` : row.reasons?.length ? `（${row.reasons[0]}）` : ""}`);
   }
   return lines;
+}
+
+// 【v448 photo4】試しの書き出しをしている間の文（なぜ今確かめるのか）。info：ensureMovieChecks の onStatus の2つ目
+export function checkStatusText(info = {}) {
+  const tail = "（数秒。写真・動画は使いません）…";
+  if (info.reason === "export-failed") return `前回の書き出しがうまくいかなかったので、この端末で正しく作れるかを確かめ直しています${tail}`;
+  if (info.retry) return `前回は確かめ終わらなかったので、もう一度確かめています${tail}`;
+  const changed = info.changed ?? [];
+  if (changed.includes("ua") || changed.includes("quick")) return `ブラウザまたは OS が更新されたので、この端末で正しく作れるかを確かめ直しています${tail}`;
+  if (changed.includes("mb") || changed.includes("mux") || changed.includes("check")) return `動画を作る部品が新しくなったので、確かめ直しています${tail}`;
+  if (changed.includes("age")) return `前に確かめてから日がたったので、確かめ直しています${tail}`;
+  return "初めてなので、この端末で正しく作れるかを、短い試しの動画で確かめています（数秒・1回だけ。写真・動画は使いません）…";
 }

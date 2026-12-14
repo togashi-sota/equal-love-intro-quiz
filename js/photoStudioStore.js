@@ -17,6 +17,7 @@
 // navigator.storage.persist() は呼ばない（聖地巡礼の写真と同じ扱い）。
 import { sanitizeFrameSettings } from "./photoFrameModel.js";
 import { probeBlobStorage, isStorageUnavailable, STORAGE_UNAVAILABLE_TEXT } from "./storageProbe.js";
+import { lateNightDateFor, isLateNightMoved } from "./photoMemories.js";
 
 export const STUDIO_DB_NAME = "equalLovePhotoStudio";
 export const STUDIO_DB_VERSION = 2;
@@ -469,6 +470,14 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
           next.eventName = "";
           next.liveId = "";
           if (typeof fields.clearPlace === "string" && fields.clearPlace.trim() && (current.placeName || "").trim() === fields.clearPlace.trim()) next.placeName = "";
+        }
+        // 【v448 photo4】深夜（0時〜5時前）の写真を前の日の公演に付けた：「自分で入れた日」に前の日を入れる（撮影日時 takenAt は変えない）。
+        // 自分で日を入れてある写真・深夜でない写真・前の日でない日には入れない（lateNightDateFor）。
+        // restoreLateNight（公演を外す）：そうして入れた日だけを撮影日の日に戻す（取り込んだときと同じ値）
+        if (fields.restoreLateNight === true && isLateNightMoved(current)) next.date = String(current.takenAt).slice(0, 10);
+        if (typeof fields.lateNightDate === "string") {
+          const day = lateNightDateFor(current, fields.lateNightDate);
+          if (day) next.date = day;
         }
         if (typeof fields.albumId === "string" && ID_PATTERN.test(fields.albumId)) next.albumId = fields.albumId;
         if (typeof fields.favorite === "boolean") next.favorite = fields.favorite;
