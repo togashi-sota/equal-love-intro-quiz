@@ -426,6 +426,8 @@
     import { runOnboardingScreenTests } from "./tests/onboardingScreen.test.js";
     // 【2026-12-15 v450 polish2】初見の人の目線の直し（準備画面の案内・結果画面のボタン・データ画面の帯・最近のライブのセトリ・ライブ一覧の見出し）
     import { runPolish2V450Tests } from "./tests/polish2V450.test.js";
+    // 【2026-12-15 v451 review】間違えた曲から復習・壊れた画像の代わり・音源が無いときの［開始する］・問題をつくるの下の方
+    import { runReviewV451Tests } from "./tests/reviewV451.test.js";
     import { runGuideContentTests } from "./tests/guideContent.test.js";
     import { runGuidesTests } from "./tests/guides.test.js";
     import { runFloatingBackTests } from "./tests/floatingBack.test.js";
@@ -645,6 +647,7 @@
     await runStoragePersistenceTests();
     runOnboardingScreenTests();
     await runPolish2V450Tests();
+    await runReviewV451Tests();
     runGuideContentTests();
     runSonglistTests();
     await runSonglistPlaybackErrorNoteTests();

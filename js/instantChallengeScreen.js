@@ -53,6 +53,7 @@ import { renderAchievementUnlockEvents } from "./achievementDisplay.js";
 import { renderPlayerSummary } from "./playerScreen.js";
 import { runLocalReplayCountdownForQuestion, cancelLocalReplayCountdown } from "./localReplayCountdown.js";
 import { promptAnswerConfirm } from "./answerConfirmPrompt.js";
+import { renderMissedSongTitle } from "./missedSongReview.js"; // 【v451 review】間違えた曲から復習
 import {
   getInstantChallengeRevealAudioEnabled,
   setInstantChallengeRevealAudioEnabled,
@@ -809,6 +810,8 @@ function renderBreakdown() {
     title.className = "lyrics-quiz-breakdown-title";
     const replaySuffix = answer.replayCount > 0 ? `（聞き直し${answer.replayCount}回）` : "";
     title.textContent = `第${index + 1}問：${question.song.title}${replaySuffix}`;
+    // 【v451 review・§6】不正解の曲名は押せる（聴く・歌詞・MV・コールなどを選ぶシート。js/missedSongReview.js）
+    if (!answer.isCorrect) renderMissedSongTitle(title, question.song, { prefix: `第${index + 1}問：`, suffix: replaySuffix, mode: "instant" });
     row.appendChild(title);
 
     const status = document.createElement("span");

@@ -76,6 +76,8 @@
   <link rel="stylesheet" href="css/appUpdates.css">
   <!-- 【2026-11-02追加】CD・特典映像図鑑（#cd-bonus-screen・#cd-bonus-detail-screen） -->
   <link rel="stylesheet" href="css/cdBonus.css">
+  <!-- 【2026-12-15 v451 review】間違えた曲のシート・画像の代わりの表示・音源が無いときの［開始する］・問題をつくるの下の方 -->
+  <link rel="stylesheet" href="css/reviewFlow.css">
   <!-- 【R11-qa】質問AI（#qa-screen・ホームの #qa-home-link）。2026-11-03 -->
   <link rel="stylesheet" href="css/qa.css">
   <link rel="stylesheet" href="css/friendsFix.css">
@@ -1819,6 +1821,7 @@
            中身（曲名チップ）はjs/main.jsが組み立てる。 -->
       <div id="missed-songs-section" class="missed-songs-section" hidden>
         <p class="missed-songs-heading">今回間違えた曲</p>
+        <p class="missed-songs-hint">曲名を押すと、聴く・歌詞・MV・コールなどへ進めます</p>
         <div id="missed-songs-chip-row" class="missed-songs-chip-row"></div>
         <button id="review-missed-songs-button" class="secondary-button missed-songs-review-button" type="button">間違えた曲だけ復習する</button>
       </div>
@@ -6341,7 +6344,10 @@
       <!-- セット名・メモ・保存ボタン。新規作成・既存プリセットを開いた場合の両方で表示する。
            既存プリセットを開いた場合はその内容で欄を埋め、ボタン文言を「上書き保存する」に
            切り替える（js/customQuizScreen.jsが行う）。 -->
-      <div id="custom-quiz-save-section">
+      <div id="custom-quiz-save-section" class="custom-quiz-save-card">
+        <!-- 【2026-12-15 v451 review】名前・メモが「保存するとき用」だと分かるように、見出しをつけてひとまとまりにする -->
+        <p class="custom-quiz-save-heading">セットとして保存（任意）</p>
+        <p class="custom-quiz-save-lead">保存すると、問題をつくるの一覧からいつでも同じ曲で遊べます。すぐ遊ぶだけなら入力は要りません。</p>
         <label class="custom-quiz-field">
           <span>セット名（空欄なら自動で付きます）</span>
           <input type="text" id="custom-quiz-name-input" placeholder="例：8周年ライブ セトリ">
@@ -6360,15 +6366,18 @@
       <div class="quiz-setup-start-sticky custom-quiz-action-bar">
         <p class="custom-quiz-action-bar-count" id="custom-quiz-action-bar-count" aria-live="polite">曲を4曲以上選んでください</p>
         <button id="custom-quiz-save-button" class="secondary-button" type="button">セットを保存する</button>
-        <button id="custom-quiz-start-button" class="primary-button" type="button">この曲でクイズを始める</button>
+        <button id="custom-quiz-start-button" class="primary-button" type="button">この曲で<wbr>クイズを始める</button>
       </div>
 
+      <!-- 【2026-12-15 v451 review】複製・削除（保存したセットを開いたときだけ）を1行にまとめる。どちらも出ないときは行ごと出さない -->
+      <div class="custom-quiz-manage-row">
       <!-- 既存プリセットを開いているときだけ表示する複製の入口。普段はhidden -->
       <button id="custom-quiz-duplicate-button" class="rules-link" type="button" hidden>複製する</button>
 
       <!-- 既存プリセットを開いているときだけ表示する削除の入口。誤操作を防ぐため、
            押しやすい主要ボタンとは見た目を分け、確認モーダルを必ず経由する。普段はhidden -->
       <button id="custom-quiz-delete-button" class="history-clear-button" type="button" hidden>このセットを削除する</button>
+      </div>
     </section>
 
     <!-- ＝LOVEについて画面：「＝LOVEについて／年表／作品一覧」の3タブで切り替える。

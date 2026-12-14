@@ -147,6 +147,11 @@ const APP_SHELL_FILES = [
   "./js/decorations.js",
   "./js/songlist.js",
   "./js/youtubeThumbnail.js",
+  // 【2026-12-15 v451 review】画像の代わりの表示・間違えた曲から復習・音源が無いときの［開始する］
+  "./js/imageFallback.js",
+  "./js/missedSongReview.js",
+  "./js/setupStartGate.js",
+  "./css/reviewFlow.css",
   "./js/specialModeIcons.js",
   "./js/achievementDefinitions.js",
   "./js/achievementEvaluation.js",

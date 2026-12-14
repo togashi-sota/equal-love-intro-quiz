@@ -7,6 +7,8 @@
 // 「同じ構造の楽曲カードを追加するときにも使い回せる形にしたい」という本人指示のとおり、
 // youtubeUrlを渡すだけでサムネイル付きリンク要素を組み立てられる関数として切り出した。
 
+import { buildImageFallback, watchImageFailure } from "./imageFallback.js";
+
 // youtubeUrl（例："https://www.youtube.com/watch?v=xxxx"）から動画IDだけを取り出す。
 // 形式が想定と違う場合はnullを返し、呼び出し側でサムネイル表示自体をスキップする。
 export function extractYoutubeVideoId(youtubeUrl) {
@@ -21,8 +23,12 @@ export function extractYoutubeVideoId(youtubeUrl) {
 // youtubeUrlの形式が不正、または動画IDが取り出せない場合はnullを返す（呼び出し側は
 // appendChildしない、という判断をこの戻り値で行う）。
 // 画像の読み込みに失敗した場合（オフライン等）は、リンク要素自体を自動的に非表示にする。
+// 【2026-12-15 v451 review】隠すつもりの hidden が CSS の display: block に負けて隠れず、壊れた画像の印が出ていた。
+//   今は、曲名（options.title）を渡す画面（曲名が近くに出ている所）では、種類の分かる小さな代わりの表示に替える（リンクはそのまま押せる）。
+//   曲名が無ければ今までどおり隠す（css/reviewFlow.css で hidden を効かせた）。YouTube の「画像なし」の絵（動画が消えた）も同じ扱い。
 //
 // options.ariaLabel: リンクのaria-label（例：「◯◯のMVを見る」）
+// options.title: 代わりの表示に出す曲名（省略可）／options.kindLabel: 種類（例：「MV」。省略時は「MV」）
 // options.onBeforeNavigate: サムネイルをタップした瞬間に呼ぶコールバック（省略可）。
 //   収録曲一覧では、試聴中の音とMVの音が重ならないよう試聴を止める用途で使う。
 export function buildMvThumbnailElement(youtubeUrl, options = {}) {
@@ -45,9 +51,18 @@ export function buildMvThumbnailElement(youtubeUrl, options = {}) {
   thumbImg.src = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
   thumbImg.alt = "";
   thumbImg.loading = "lazy";
-  thumbImg.onerror = () => {
-    thumbLink.hidden = true;
-  };
+  watchImageFailure(thumbImg, () => {
+    if (!options.title) {
+      thumbLink.hidden = true;
+      return;
+    }
+    thumbLink.classList.add("is-fallback");
+    // 曲名はすぐ上の行に大きく出ているので、箱の中は種類（MV など）と理由だけ（SE の狭い箱でも折れずに読める）。
+    // 曲名は読み上げ（aria-label）に残る
+    thumbLink.replaceChildren(
+      buildImageFallback({ title: options.kindLabel ?? "MV", kind: "画像を表示できません", doc: thumbLink.ownerDocument })
+    );
+  });
   thumbLink.appendChild(thumbImg);
 
   return thumbLink;
