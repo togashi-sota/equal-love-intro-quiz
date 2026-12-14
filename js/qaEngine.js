@@ -54,6 +54,8 @@ import { answerReleaseQuestion } from "./qaRelease.js";
 import { answerBeginnerQuestion } from "./qaBeginner.js";
 import { answerRoleQuestion } from "./qaRoles.js";
 import { answerHistoryQuestion, rewriteHistoryFollowUp, rewriteHistoryShowPhrase } from "./qaHistory.js";
+import { answerCenterFacts, rewriteCenterFollowUp, asksAllMembersCenter } from "./qaCenterFacts.js";
+import { quoteTitle } from "./titleQuote.js";
 import { answerMemberActivityQuestion } from "./qaActivities.js";
 import { answerTvSongStats } from "./qaTvSongs.js";
 import { resolveSongPhrase } from "./qaSongPaths.js";
@@ -189,7 +191,8 @@ const cdBonusLink = (workId, typeId = null, videoId = null, label = null) => {
   const work = WORK_BY_ID.get(workId);
   return { label: label ?? `CD・特典映像図鑑で「${work?.title ?? ""}」を見る`, target: { kind: "cdBonus", workId, typeId, videoId } };
 };
-const songLink = (songId) => ({ label: `収録曲一覧で「${SONG_BY_ID.get(songId)?.title ?? ""}」を見る`, target: { kind: "song", songId } });
+// 【v448 center】「君と私の歌」のように「」付きの曲名を二重に囲まない
+const songLink = (songId) => ({ label: `収録曲一覧で${quoteTitle(SONG_BY_ID.get(songId)?.title ?? "")}を見る`, target: { kind: "song", songId } });
 
 // ===== 辞書（既存のデータから組み立てる） =====
 
@@ -2680,6 +2683,12 @@ function decide(parsed, today) {
   // 【v447 history】活動休止と復帰・曲ごとの参加（休止による不参加）・センター交代の経緯・確かめたエピソード（js/qaHistory.js。当てはまらなければ null）
   const historyAnswer = answerHistoryQuestion(parsed);
   if (historyAnswer) return result(historyAnswer.status, historyAnswer.intent, historyAnswer);
+  // 【v448 center】メンバーのセンターの歴史（初センター・初単独・初表題曲・単独／W・相手・曲数・全員の初センター）：js/qaCenterFacts.js（当てはまらなければ null）
+  const centerFacts = answerCenterFacts(parsed);
+  if (centerFacts) {
+    const { resultSongs, listLabel, ...fields } = centerFacts;
+    return result(centerFacts.status, centerFacts.intent, { ...fields, handled: ["pairCenter", "songCount"], ...(resultSongs?.length ? { resultSet: makeResultSet("song", listLabel, songItems(resultSongs), centerFacts.releaseOrdered ? "date-asc" : "given") } : {}) });
+  }
   // 【v437 海外の聖地】海外の聖地・海外で撮影した MV・海外のライブ（当てはまらなければ null で、下の今までの答え方へ）
   const overseas = answerSeichiOverseas(parsed);
   if (overseas) return result(overseas.status, overseas.intent, { ...overseas, ...(overseas.mvSongIds?.length ? { resultSet: makeResultSet("song", overseas.listLabel, songItems(overseas.mvSongIds.map((id) => SONG_BY_ID.get(id)).filter(Boolean)), "given") } : {}) });
@@ -4407,6 +4416,8 @@ function resolveFollowUp(parsed, conversation) {
   const asksMemberSet = subject.kind === QA_SUBJECT_KIND.MEMBER && /(の|な|で|した|いる|ある)(メンバー|人|子)(は|って|を|が|全員|みんな|で|の中)|メンバー(は)?(全部で|全員|何人)|何人いる|人数/.test(parsed.raw) && !/(その|この|あの)(メンバー|人|子)|同い年|同学年|同じ|ほかに|他に|以外|より|と同|一緒|共演|タメ/.test(parsed.raw);
   // 【R18】「ちなみに18thシングルの表題曲のセンターは？」：番号で CD を書いた質問は、それだけで主語がある（前の人の話題を付けない）
   const ownNumberedWork = Boolean(parsed.workNumber) && /シングル|アルバム/.test(parsed.raw);
+  // 【v448 center】「全員の初センター」「表題曲のセンターが多いメンバーは？」は、全員のことを聞いている（前の人の話題を付けない）
+  if (asksAllMembersCenter(parsed.raw)) return null;
   if (!asksMemberSet && !ownMember && !ownSong && !ownEvent && !ownNumberedWork && subject.kind !== QA_SUBJECT_KIND.EVENT && hasSubjectIntent(subject.kind, parsed) && !(/今週|来週|今月|来月|先週|先月|今日|明日|昨日/.test(parsed.raw) && /予定|出演/.test(parsed.raw))) {
     const short = parsed.loose.length <= 16 || FOLLOW_LEAD.test(parsed.raw.normalize("NFKC").trim());
     if (short) return { kind: "rewrite", texts: [`${subject.name}の${stripFollowUpLead(parsed.raw)}`], note: `前の質問の「${subject.name}」について答えています。` };
@@ -4929,7 +4940,7 @@ function questionConditions(parsed) {
 function understoodConditions(parsed, today) {
   const items = [];
   if (parsed.memberIds.length) items.push(`メンバー：${parsed.memberIds.map(nameOf).join("・")}`);
-  if (parsed.songIds.length && parsed.songIds.length <= 3) items.push(`曲：${parsed.songIds.map((id) => `「${SONG_BY_ID.get(id)?.title ?? ""}」`).join("・")}`);
+  if (parsed.songIds.length && parsed.songIds.length <= 3) items.push(`曲：${parsed.songIds.map((id) => quoteTitle(SONG_BY_ID.get(id)?.title ?? "")).join("・")}`);
   else if (parsed.workIds.length === 1) items.push(`作品：「${WORK_BY_ID.get(parsed.workIds[0])?.title ?? ""}」`);
   const period = extractQaPeriod(parsed.raw.normalize("NFKC"), today);
   if (period) items.push(`期間：${period.label}`);
@@ -5388,7 +5399,9 @@ function answerV444Ops(text, { base, prevTurn, today }) {
   const order = readDateOrder(text);
   if (!order) return null;
   // 並べかえだけの続き（「発売順に並べて」）：前の答えの一覧を並べる
-  if (isBareOrderRequest(text) && prevTurn.resultSet && (baseFailed || base.resultSet !== prevTurn.resultSet)) {
+  // 【v448 center】前の答え（センターの一覧）がもう発売順で、今の答えも同じ答え方で答え直したときは、そのまま（人の名前・札を落とさない）
+  const alreadyOrdered = !baseFailed && /^centerFacts/.test(base.intent ?? "") && base.intent === prevTurn.intent && base.resultSet?.order === (order === "asc" ? "date-asc" : "date-desc");
+  if (isBareOrderRequest(text) && prevTurn.resultSet && !alreadyOrdered && (baseFailed || base.resultSet !== prevTurn.resultSet)) {
     return answerOrderedResultSet(prevTurn.resultSet, order, { contextNote: "前の答えの一覧を並べかえました。" });
   }
   // 同じ文の中の並べかえ（「衣織がセンターの曲を発売順に教えて」）：今の答えの一覧を並べる
@@ -5605,6 +5618,14 @@ function answerQuestionCore(text, options = {}) {
     if (shown) {
       const inner = answerQuestionCore(shown.text, { ...options, noHistoryShow: true });
       if (inner.status === QA_STATUS.ANSWER) return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, shown.note].filter(Boolean).join(" ") };
+    }
+  }
+  // 【v448 center】前の答えがセンターの歴史の答えのときの「卒業メンバーも含めて」「単独センターの曲数は？」
+  if (conversation && !options.noCenterFollowUp && !parseQuestion(text).memberIds.length) {
+    const followed = rewriteCenterFollowUp(text, conversation.dialog?.turns ?? []);
+    if (followed) {
+      const inner = answerQuestionCore(followed.text, { ...options, noCenterFollowUp: true });
+      if (inner.status === QA_STATUS.ANSWER) return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, followed.note].filter(Boolean).join(" ") };
     }
   }
   // 【v447 history】前の答えが歴史の答え（休止・センター交代）のときの「その時期の曲」「次のセンターは？」

@@ -1583,6 +1583,78 @@ button.qa-display-name {
   font-weight: 800;
   white-space: nowrap;
 }
+/* 【v448 center】曲名の横の小さな札・行の下の補足・一覧の上の歴史・切り替え */
+.qa-display-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+.qa-display-tag {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f3f0ff;
+  color: #5f3dc4;
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.qa-display-row-sub {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #495057;
+  overflow-wrap: anywhere;
+}
+.qa-display-history {
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #f8f7fc;
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+.qa-display-history-row {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr);
+  column-gap: 6px;
+}
+.qa-display-history dt {
+  margin: 0;
+  color: #6c757d;
+  font-weight: 700;
+}
+.qa-display-history dd {
+  margin: 0;
+  color: #343a40;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.qa-display-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+.qa-display-filter {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid rgba(95, 61, 196, 0.35);
+  border-radius: 999px;
+  background: #fff;
+  color: #5f3dc4;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.qa-display-filter[aria-pressed="true"] {
+  background: #5f3dc4;
+  border-color: #5f3dc4;
+  color: #fff;
+}
 /* 答えに関わる行（比べた人・条件に合った人など）は淡く色を付ける */
 .qa-display-rank-row.is-highlight,
 .qa-display-list-row.is-highlight,

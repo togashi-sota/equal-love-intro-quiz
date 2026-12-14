@@ -401,6 +401,7 @@ import {
   recheckNewSingleAnnouncementAfterImport,
   resetAnnouncementDoneAndRecheck,
 } from "./newSingleAnnouncement.js";
+import { quoteTitle } from "./titleQuote.js"; // 【v448】「」付きの曲名を二重に囲まない
 // 【2026-12-03新設】聖地巡礼モード（地図・一覧・メンバー別・マイ巡礼・スポットの詳細・巡礼ルート・共有リンク・写真）。
 // 起動時に読むのは小さな入口だけ。データ（約 440KB）と画面のプログラムは、［聖地巡礼］を押したとき・共有リンクで開いたときに読み込む
 import { initSeichiEntry, loadSeichiModules, openSeichiSpotFromOutside, openSeichiMvFromOutside, openSeichiSearchFromOutside, openSeichiNearFromOutside } from "./seichiEntry.js";
@@ -4038,7 +4039,7 @@ function handleChoiceClick(selectedChoice) {
 
   feedbackElement.textContent = isCorrect
     ? `正解！ +${points}点`
-    : `不正解…（正解は「${question.song.title}」）`;
+    : `不正解…（正解は${quoteTitle(question.song.title)}）`;
   // 正解/不正解を文字色でも一目で分かるようにするための、見た目だけのクラス切り替え
   feedbackElement.classList.toggle("is-correct", isCorrect);
   feedbackElement.classList.toggle("is-wrong", !isCorrect);
@@ -4082,7 +4083,7 @@ function handleReveal() {
   recordAnswer("reveal", 0, getElapsedMsSincePlaybackStart());
   markChoiceButtons(null);
   playWrongSound();
-  feedbackElement.textContent = `正解は「${question.song.title}」でした`;
+  feedbackElement.textContent = `正解は${quoteTitle(question.song.title)}でした`;
   feedbackElement.hidden = false;
   nextButtonElement.hidden = false;
 }
@@ -4128,7 +4129,7 @@ function handleRandomPlaybackReveal() {
   recordTimeAttackSkip({ elapsedMs: getElapsedMsSincePlaybackStart(), question, resolution: "reveal" });
   markChoiceButtons(null);
   playWrongSound();
-  feedbackElement.textContent = `正解は「${question.song.title}」でした`;
+  feedbackElement.textContent = `正解は${quoteTitle(question.song.title)}でした`;
   feedbackElement.classList.remove("is-correct");
   feedbackElement.classList.add("is-wrong");
   feedbackElement.hidden = false;
@@ -4966,7 +4967,7 @@ function renderResult() {
     const resultLabel = isCorrect ? "正解" : "不正解";
     const textElement = document.createElement("span");
     textElement.classList.add("answer-log-text");
-    textElement.textContent = `第${index + 1}問「${entry.song.title}」: ${resultLabel}（${entry.pointsEarned}点）`;
+    textElement.textContent = `第${index + 1}問${quoteTitle(entry.song.title)}: ${resultLabel}（${entry.pointsEarned}点）`;
     item.appendChild(textElement);
 
     // 回答時間は、音源の再生に失敗した等の理由で計測できていない場合があるので、

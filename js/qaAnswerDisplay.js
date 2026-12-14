@@ -10,6 +10,7 @@
 //   - メンバーの比べ（2人以上の名前と身長・年齢）は js/qaMemberMetric.js の compareDisplayFor
 // 1つの答え・数・聞き返し・見つからない答えには付けない（文で十分）。
 import { MEMBERS } from "./data/members.js";
+import { quoteTitle } from "./titleQuote.js";
 
 const MEMBER_NAME = new Map(MEMBERS.map((member) => [member.id, member.name]));
 const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
@@ -86,9 +87,11 @@ function memberListDisplay(answer) {
 function songListDisplay(answer) {
   const details = (answer.details ?? []).map(String);
   const rows = answer.resultSet.items.slice(0, MAX_ROWS).map((item) => {
-    const line = details.find((entry) => entry.startsWith(`「${item.label}」：`));
-    const note = line ? line.slice(item.label.length + 3) : item.date ? `${jpDate(item.date)}発売` : undefined;
-    return { name: `「${item.label}」`, ...(note ? { note } : {}), ...(item.songId ?? item.id ? { songId: item.songId ?? item.id } : {}) };
+    const quoted = quoteTitle(item.label);
+    const line = details.find((entry) => entry.startsWith(`${quoted}：`) || entry.startsWith(`「${item.label}」：`));
+    const note = line ? line.slice(line.indexOf("：") + 1) : item.date ? `${jpDate(item.date)}発売` : undefined;
+    // 【v448 center】正式な曲名に「」がある曲（「君と私の歌」）は、もう一度囲まない
+    return { name: quoteTitle(item.label), ...(note ? { note } : {}), ...(item.songId ?? item.id ? { songId: item.songId ?? item.id } : {}) };
   });
   // 【v447 ui】文が「〜N曲です：「曲」・「曲」…」の形なら、画面の一番上は「〜N曲です。」だけ（曲名は下の一覧にある）
   const head = /^([^：]{4,80}です)：/.exec(String(answer.text ?? ""));

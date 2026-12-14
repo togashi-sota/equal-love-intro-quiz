@@ -234,3 +234,133 @@ export function countEvidenceKinds(rows) {
   });
   return counts;
 }
+
+// ---- 【2026-12-14 v448 center】センターの種類・確認の状態・メンバーごとのセンターの歴史 ----
+// 画面（個人ページ・曲の詳しく・CD 図鑑・歴代センター）と質問AI（js/qaCenterFacts.js）が同じ計算を使う（手で別に書かない）。
+// 決まり（本人の指示 B-5・B-6・B-8）：
+//   ・「発売当時」のセンター（songs.js の center）だけを数える。ライブで後から変わった立ち位置では書き換えない
+//   ・単独センター＝センターが1人。Wセンター＝2人。3人以上は「複数センター」。参加人数ではなく、誰がセンターかで決める
+//   ・ソロ曲（1人で歌う曲）・2人の曲はセンターに数えない（ソロ曲と単独センター曲は別）。ユニットに参加しただけではセンターにしない
+//   ・「全員」（固定センターなし・アプリ内ルール）は、どのメンバーのセンター曲にも数えない
+//   ・同じ曲は1回だけ数える（曲 id で重複を除く）
+
+// 曲の種類（作品の中での位置）。kind：title（シングルの表題曲）／albumLead（アルバムのリード曲）／coupling（シングルのカップリング）／
+//   album（アルバム曲）／digital（配信曲）／unit（ユニット曲）／solo（ソロ曲）／special（特別曲）
+export function describeCenterSongKind(song) {
+  const work = describeWork(song.workId);
+  const members = Array.isArray(song.members) ? song.members : [];
+  if (song.category === CATEGORY.UNIT_SONG && members.length === 1) return { kind: "solo", label: "ソロ曲" };
+  if (song.category === CATEGORY.UNIT_SONG) return { kind: "unit", label: "ユニット曲" };
+  if (work.kind === "digital") return { kind: "digital", label: "配信曲" };
+  if (work.kind === "special") return { kind: "special", label: "特別曲" };
+  if (song.category === CATEGORY.TITLE_TRACK && work.kind === "album") return { kind: "albumLead", label: "リード曲" };
+  if (song.category === CATEGORY.TITLE_TRACK) return { kind: "title", label: "表題曲" };
+  if (work.kind === "album") return { kind: "album", label: "アルバム曲" };
+  if (work.kind === "single") return { kind: "coupling", label: "カップリング" };
+  return { kind: "other", label: song.category ?? "その他" };
+}
+
+// 作品の短い名前（「1st」「1stアルバム」「配信」）。曲の種類と合わせて「1st・カップリング」のように出す
+export function shortWorkLabel(workId) {
+  const work = describeWork(workId);
+  const ordinal = /^(\d+(?:st|nd|rd|th))/.exec(work.label)?.[1] ?? null;
+  if (work.kind === "single" && ordinal) return ordinal;
+  if (work.kind === "album" && ordinal) return `${ordinal}アルバム`;
+  if (work.kind === "digital") return "配信";
+  if (work.kind === "special") return "特別曲";
+  return "";
+}
+
+// 「1st・カップリング」「1stアルバム・ユニット曲」「配信曲」
+export function describeCenterSongPlace(song) {
+  const kind = describeCenterSongKind(song);
+  const work = shortWorkLabel(song.workId);
+  if (kind.kind === "digital" || !work) return kind.label;
+  return `${work}・${kind.label}`;
+}
+
+// センターの確認の状態：confirmed（公式・報道・本人の発言で確認）／estimated（ファンのまとめ・アプリ内の設定だけ、または一部の人が未確認）／
+//   unknown（根拠が見つかっていない）。センターの区別が無い曲（ソロ・2人の曲）は null
+export const CENTER_CHECK_LABELS = { confirmed: "確認済み", estimated: "推定", unknown: "確認できない" };
+export function centerCheckStatus(song, sources = CENTER_SOURCES) {
+  const center = classifyCenter(song, sources);
+  if (!center.evidenceKind) return null;
+  if (center.evidenceKind === "unknown") return "unknown";
+  if (!center.isConfirmed) return "estimated";
+  return (sources[song.id]?.unconfirmedNames ?? []).length ? "estimated" : "confirmed";
+}
+
+// センターの形：single（単独）／double（W）／multi（3人以上）。センター曲でなければ null
+export function centerShape(song) {
+  const names = Array.isArray(song.center) ? song.center.filter((name) => name !== "全員") : [];
+  if (song.centerType === "all" || song.centerType === "none" || !names.length) return null;
+  if (names.length === 1) return "single";
+  return names.length === 2 ? "double" : "multi";
+}
+export const CENTER_SHAPE_LABELS = { single: "単独センター", double: "Wセンター", multi: "複数センター" };
+
+// 発売順（作品の発売日 → 作品 → 作品の中は表題曲が先 → songs.js の順）に並べた、センターが決まっている曲の一覧
+function centerSongsInReleaseOrder(songs, sources) {
+  const seen = new Set();
+  return buildCenterRows(songs, sources)
+    .filter((row) => centerShape(row.song) && !seen.has(row.song.id) && seen.add(row.song.id));
+}
+
+// 1人のセンターの歴史。name：メンバーの名前（songs.js の center と同じ書き方）
+// 戻り値：{ name, rows: [{ song, shape, place, kindKey, partners, status, isFirst, isFirstSingle, isFirstTitle }],
+//          total, singleCount, multiCount, titleCount, firstCenter, firstSingleCenter, firstTitleCenter（row か null）, partners: [{ name, rows }] }
+//   titleCount・firstTitleCenter はシングルの表題曲だけ（アルバムのリード曲は含めない。含める数は titleOrLeadCount）
+export function summarizeMemberCenters(name, songs, sources = CENTER_SOURCES) {
+  const rows = centerSongsInReleaseOrder(songs, sources)
+    .filter((row) => row.song.center.includes(name))
+    .map((row) => {
+      const shape = centerShape(row.song);
+      const kind = describeCenterSongKind(row.song);
+      return {
+        song: row.song,
+        shape,
+        kindKey: kind.kind,
+        place: describeCenterSongPlace(row.song),
+        partners: row.song.center.filter((other) => other !== name && other !== "全員"),
+        status: centerCheckStatus(row.song, sources),
+      };
+    });
+  const firstCenter = rows[0] ?? null;
+  const firstSingleCenter = rows.find((row) => row.shape === "single") ?? null;
+  const firstTitleCenter = rows.find((row) => row.kindKey === "title") ?? null;
+  rows.forEach((row) => {
+    row.isFirst = row === firstCenter;
+    row.isFirstSingle = row === firstSingleCenter;
+    row.isFirstTitle = row === firstTitleCenter;
+  });
+  const partnerMap = new Map();
+  rows.forEach((row) => row.partners.forEach((partner) => {
+    if (!partnerMap.has(partner)) partnerMap.set(partner, []);
+    partnerMap.get(partner).push(row);
+  }));
+  return {
+    name,
+    rows,
+    total: rows.length,
+    singleCount: rows.filter((row) => row.shape === "single").length,
+    multiCount: rows.filter((row) => row.shape !== "single").length,
+    titleCount: rows.filter((row) => row.kindKey === "title").length,
+    titleOrLeadCount: rows.filter((row) => row.kindKey === "title" || row.kindKey === "albumLead").length,
+    estimatedCount: rows.filter((row) => row.status !== "confirmed").length,
+    firstCenter,
+    firstSingleCenter,
+    firstTitleCenter,
+    partners: [...partnerMap.entries()].map(([partner, partnerRows]) => ({ name: partner, rows: partnerRows })),
+  };
+}
+
+// 曲1つの小さな札（［Wセンター］［初センター］［初単独センター］［初表題曲センター］［推定］）。summary は summarizeMemberCenters の結果
+export function centerRowTags(row) {
+  const tags = [];
+  if (row.shape !== "single") tags.push(CENTER_SHAPE_LABELS[row.shape]);
+  if (row.isFirst) tags.push("初センター");
+  if (row.isFirstSingle) tags.push("初単独センター");
+  if (row.isFirstTitle) tags.push("初表題曲センター");
+  if (row.status && row.status !== "confirmed") tags.push(CENTER_CHECK_LABELS[row.status]);
+  return tags;
+}
