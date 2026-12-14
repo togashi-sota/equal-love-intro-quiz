@@ -75,6 +75,7 @@ const APP_SHELL_FILES = [
   "./css/oshiBadgeTiers.css", // 【2026-11-01追加】特別な称号の勲章（4段階）
   "./js/homeScreen.js",
   "./css/homeMembers.css", // 【2026-11-03 R10-3】ホームの「メンバーを知る」
+  "./css/firstRunGuide.css", // 【2026-12-15 v451 guide】ホームの「はじめての方へ」・ホームの長さの見直し
   "./js/homeMembersSection.js",
   "./js/appHistory.js",
   "./js/appNavigationStack.js",
@@ -103,6 +104,7 @@ const APP_SHELL_FILES = [
   "./js/main.js",
   "./js/serviceWorkerUpdateCheck.js", // 【2026-12-04 v437】裏から戻したときにも新しい版を確かめる（main.js が起動時に読む）
   "./js/onboardingScreen.js",
+  "./js/firstRunGuide.js", // 【2026-12-15 v451 guide】初めての端末だけのホームの案内
   "./js/guideScreen.js",
   // 【2026-10-31追加】ゲームの遊び方・記録（説明のデータは全体のガイドと共通）
   "./js/gameGuideScreen.js",
@@ -535,6 +537,7 @@ const APP_SHELL_FILES = [
   "./js/qaNextQuestions.js",
   "./js/data/qaSeichiFacts.js",
   "./js/qaGuideRequest.js",
+  "./js/qaBeginnerGuide.js", // 【2026-12-15 v451 guide】質問AI：はじめての人の「何から？」の道案内
   "./js/qaFeatureFacts.js",
   "./js/qaFeatureWords.js",
   "./js/qaV446Ops.js",

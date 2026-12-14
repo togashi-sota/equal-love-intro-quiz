@@ -341,7 +341,8 @@ import { initMembersScreen, renderMembersScreen, openMemberDetail } from "./memb
 import { renderHomeMembers } from "./homeMembersSection.js";
 import { initPlayerScreen, renderPlayerSummary } from "./playerScreen.js";
 import { getPlayerKeyPrefix } from "./playerProfile.js";
-import { needsOnboarding, initOnboardingScreen } from "./onboardingScreen.js";
+import { initOnboardingScreen } from "./onboardingScreen.js";
+import { initFirstRunGuideState, initFirstRunGuideCard, reopenFirstRunGuide } from "./firstRunGuide.js";
 import { initGuideScreen, openGuideScreen, openGuideSection, getGuideReturnScreenId, revealGuideSection } from "./guideScreen.js";
 // 【2026-10-31新設・本人の依頼 D】ゲームの遊び方・記録
 import { initGameGuideScreen, openGameGuideScreen, getGameGuideReturnScreenId, revealGameGuideMode } from "./gameGuideScreen.js";
@@ -457,18 +458,15 @@ initCenterCelebration(centerCelebrationElements, SONGS);
 // 切り替える（ポートフォリオ撮影用）。指定が無ければ何もしない（他ユーザーの設定は変えない）。
 applyCelebrationQueryOverride();
 
-// 初回セットアップが必要な新規ユーザーかどうかを、他のどの初期化よりも先に判定する
-// （2026-08-15新設）。例えばこの下のinitPlayerScreen()は、内部でgetActivePlayer()を通じて
-// 「equalLoveIntroQuiz.players」キーを自動生成する副作用を持つため、判定を後回しにすると
-// 真の新規ユーザーまで「既存データがある」と誤検出してしまう。プレイヤーデータに触れる
-// 初期化処理より前にこの判定を済ませておく必要がある（上のセンターお祝いポップアップ用の
-// DOM参照・イベント登録はプレイヤーデータに一切触れないため、順序に影響しない）。
-// 「戻る」導線を持たない専用画面のため、リロード・PWA再起動・画面外タップのいずれでも
-// 回避できない（登録完了までshowScreen("start")は呼ばれない）。既存ユーザーはこの分岐に
-// 入らず、今まで通りスタート画面がそのまま表示される。
-if (needsOnboarding()) {
-  showScreen("onboarding");
-}
+// 初めて開いた端末かどうかを、他のどの初期化よりも先に判定する（2026-08-15新設の考え方を引き継ぐ）。
+// 例えばこの下のinitPlayerScreen()は、内部でgetActivePlayer()を通じて「equalLoveIntroQuiz.players」キーを
+// 自動生成する副作用を持つため、判定を後回しにすると真の新規ユーザーまで「既存データがある」と誤検出してしまう。
+// 【2026-12-15 v451 guide】初回登録（名前＋推しメン）の必須化は不採用（本人の判断）。登録画面へは送らず、
+// 初めての端末にだけホームの小さな「はじめての方へ」を出す（js/firstRunGuide.js。［あとで］［スキップ］つき）。
+// 前の判定（onboardingScreen.js の needsOnboarding）は、v428 から起動時に書かれる音楽の診断の記録のせいで
+// 新しい端末も既存扱いにしていた。新しい判定は、起動しただけで自動で書かれるキーを数えない。
+// 既存の人（前の初回登録の完了の印がある・使ったデータがある）には出さない。
+initFirstRunGuideState();
 
 // センターお祝いポップアップの表示判定（2026-08-24新設、本人指示）。
 // 「更新するボタンを押したから」ではなく「対象の楽曲データが揃っていて、まだこのプレイヤーが
@@ -5978,6 +5976,18 @@ function openFromGuide(open) {
     });
   } else if (open.help) {
     openSpecialModeHelp(open.help);
+  } else if (open.firstRunGuide) {
+    // 【v451 guide】「はじめての方へ」をホームにもう一度出して、そこへ移る（ホームは積み直す：端末の「戻る」でガイドへ）
+    playClickSound();
+    reopenFirstRunGuide();
+    forcePushNextScreen("start");
+    navigateWithScrollMemory("start");
+    requestAnimationFrame(() => {
+      const card = document.getElementById("home-first-guide");
+      if (!card || card.hidden) return;
+      card.scrollIntoView({ block: "start" });
+      window.scrollBy(0, -72); // 上に貼り付く帯の分だけ下げる
+    });
   }
 }
 
@@ -10016,6 +10026,13 @@ initHomeScreen(document.getElementById("start-screen"), {
       [document.getElementById("device-transfer-section"), document.getElementById("data-recovery-section")],
       document.getElementById("device-transfer-section"),
     ),
+});
+
+// 【2026-12-15 v451 guide】ホームの「はじめての方へ」（初めての端末だけ。行き先はホームの同じボタンと同じ処理）
+initFirstRunGuideCard(document.getElementById("home-first-guide"), {
+  playClickSound,
+  openDataManagement: () => openDataImportSection(),
+  openAppGuide: () => openAppGuide(),
 });
 
 // 設定・データ管理の「アカウントの保護」の案内（第2段階）：フレンド画面を開いて、その欄へ移動する

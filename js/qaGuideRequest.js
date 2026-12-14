@@ -10,6 +10,7 @@ import { answerAppGuide, appGuideTarget } from "./qaAppGuide.js";
 import { matchFeatureFact, featureFactGuideId, answerFeatureFact, matchFeatureScreen, answerFeatureScreen, withGuideSteps } from "./qaFeatureFacts.js";
 import { answerSeichiGuide, readSeichiGuideAsk, asksOtherSeichiCandidates, readSeichiAreaFollowUp, normalizeSeichiWords } from "./qaSeichiGuide.js";
 import { findSpotsInText } from "./qaSeichiAsk.js";
+import { answerBeginnerGuide, LIVE_GOING } from "./qaBeginnerGuide.js";
 
 // 今までの答え方が、聞かれたことに何も答えられなかった答え（「海外の聖地はいくつ？」を年齢と読み違えた、など）
 const NOTHING_INTENTS = new Set(["unknown", "memberUnknownAttribute", "droppedCondition"]);
@@ -22,6 +23,8 @@ const SEICHI_OVERRIDABLE = /^(seichiNear|songSummary|memberTextSearch|memberSumm
 // 【v448 appguide】news：公式 NEWS の新しい発表を答えた答え。「最新情報ってどこで見るの？」「アプリのお知らせどこ？」の場所の質問には答えていない
 // 【v448 appguide】feature：全体検索の候補の名前だけの答え（画面の質問AIでは全体検索を読み込むので、「イントロクイズの使い方」などがこれになり、使い方の案内が出なかった）
 const GENERIC_BASE = /^(youtube|news|feature)$/;
+// 【v451 guide】はじめての人の案内で置きかえてよい答え（使い方の一般の案内・全体検索の候補の名前だけ）。断った答え（speculation）は weak に入る
+const BEGINNER_OVERRIDABLE = /^(appGuide|appGuideOverview|feature)$/;
 // 【v448 appguide】予定の名前の答え（eventByName）も、「〜の使い方」をはっきり聞いた質問なら使い方の案内で置きかえる
 //   （画面の質問AIは公式の予定を読み込むので、「YouTube 出演の使い方」が予定「祝！イコラブ6周年 YouTube Live！」の答えになっていた）
 const USAGE_WORD = /使い方|つかいかた/;
@@ -69,8 +72,13 @@ function answerQaGuideRequestOnce(rawText, base, { memberIds = [], songIds = [],
     const again = answerSeichiGuide(text, { ask: areaAsk, device, random });
     if (again) return again;
   }
-  // 1c)【v447】聖地の機能の操作（「行きたい聖地を保存しておきたい」「行った聖地を記録に残したい」）は、おすすめの場所ではなく使い方で答える
   const named = hasNamedEntity || memberIds.length > 0 || songIds.length > 0;
+  // 1-0)【v451 guide】はじめての人の「何から聴けばいい？」「音源がなくても何ができる？」「ライブに初めて行く」「推しメンの曲を覚えたい」
+  //     （js/qaBeginnerGuide.js）。ふつうの答えが答えを出せなかった・好みの質問として断った・使い方の一般の案内だったときだけ
+  //     「初めてライブに行きます。何を準備すればいい？」は、グループの初ステージ（firstLive）と読まれるので、自分が行く話のときだけ置きかえる
+  const beginner = answerBeginnerGuide(text, { hasNamedEntity: named });
+  if (beginner && (weak || BEGINNER_OVERRIDABLE.test(base?.intent ?? "") || (base?.intent === "firstLive" && beginner.beginnerKind === "live" && LIVE_GOING.test(text)))) return beginner;
+  // 1c)【v447】聖地の機能の操作（「行きたい聖地を保存しておきたい」「行った聖地を記録に残したい」）は、おすすめの場所ではなく使い方で答える
   const matchedFact = matchFeatureFact(text, { hasNamedEntity: named });
   // 【v447】聖地の場所の名前を挙げた質問（「北海きたえーるってどんな種類の聖地？」）は、その場所のデータの質問。聖地の画面の事実では答えない
   const fact = matchedFact?.screen?.id === "seichi" && findSpotsInText(text, { minScore: 4 }).length ? null : matchedFact;

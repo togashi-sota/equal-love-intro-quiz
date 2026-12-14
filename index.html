@@ -85,6 +85,8 @@
   <link rel="stylesheet" href="css/homeInfo.css">
   <!-- 【2026-11-03新設・R10-3】ホームの「メンバーを知る」・＝LOVE の3つのまとまり・個人ページの「このメンバーをもっと見る」 -->
   <link rel="stylesheet" href="css/homeMembers.css">
+  <!-- 【2026-12-15 v451 guide】ホームの「はじめての方へ」・ホームの長さの見直し（狭い画面の＝LOVE のカード・目次の続きの印） -->
+  <link rel="stylesheet" href="css/firstRunGuide.css">
   <!-- 【2026-10-30新設・リニューアル第3〜5段階】新しいライブコール（はじめに→曲一覧→曲のページ→コール表／ライブコール／カラオケ） -->
   <link rel="stylesheet" href="css/liveCall.css">
   <link rel="stylesheet" href="css/karaokeStage.css">
@@ -466,6 +468,10 @@
         <span class="home-data-alert-text"><b id="home-data-alert-title"></b><small id="home-data-alert-sub"></small></span>
         <span class="home-chevron" aria-hidden="true">›</span>
       </button>
+
+      <!-- 【2026-12-15 v451 guide】はじめての方へ（js/firstRunGuide.js が中身を作る）。初めて開いた端末だけ・［あとで］［スキップ］で閉じる。
+           初回登録は必須にしない（本人の判断）。既存の人には出ない。ガイドの「はじめての人へ」からもう一度出せる -->
+      <section id="home-first-guide" class="home-first-guide" aria-labelledby="home-first-guide-title" hidden></section>
 
       <!-- 新曲追加のお知らせ（2026-08-27新設）。js/newSingleAnnouncement.jsが表示条件を判定する。
            「あとで」＝この起動中だけ非表示（次回また表示）、「追加済み・今後表示しない」＝

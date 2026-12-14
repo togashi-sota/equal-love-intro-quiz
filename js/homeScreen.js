@@ -593,12 +593,29 @@ export function markCurrentHomeSection() {
   if (current && (current.offsetLeft < nav.scrollLeft || current.offsetLeft + current.offsetWidth > nav.scrollLeft + nav.clientWidth)) {
     nav.scrollLeft = Math.max(0, current.offsetLeft - 16);
   }
+  syncCategoryNavEdges(nav);
+}
+
+// 【2026-12-15 v451 guide】目次が横に続くか（純粋関数）。右にまだ項目が隠れているときだけ "right"（css/firstRunGuide.css が右端をぼかす）
+export function describeNavOverflow({ scrollLeft, clientWidth, scrollWidth }) {
+  return scrollLeft + clientWidth < scrollWidth - 4 ? "right" : "";
+}
+
+function syncCategoryNavEdges(nav) {
+  if (!nav) return;
+  const more = describeNavOverflow(nav);
+  if (more) nav.dataset.more = more;
+  else delete nav.dataset.more;
 }
 
 function initCategoryNav() {
   const nav = $("#home-category-nav");
   if (!nav) return;
   navButtons = HOME_NAV_SECTIONS.map((section) => nav.querySelector(`[data-home-jump="${section.target}"]`));
+  // 目次を指で横に動かしたとき・画面の幅が変わったときも、右端のぼかしを合わせる
+  nav.addEventListener("scroll", () => syncCategoryNavEdges(nav), { passive: true });
+  window.addEventListener("resize", () => syncCategoryNavEdges(nav), { passive: true });
+  syncCategoryNavEdges(nav);
   navButtons.forEach((button, i) => {
     button?.addEventListener("click", () => {
       callbacks.playClickSound();
