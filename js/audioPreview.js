@@ -59,6 +59,7 @@ export async function playAudioPreview(song) {
 
 // 【v450 decide・本人の判断 P1＝案B】失敗の理由も返す版。
 // 戻り値：{ started: true } ／ { started: false, reason: "no-audio" }（この端末に音源が無い）／
+//         { started: false, reason: "read-failed" }（保存場所の読み取りに失敗。音源の有無は分からない）／
 //         { started: false, reason: "play-failed" }（音源はあるが再生できなかった）
 // 呼び出し側（問題をつくるの試聴）は、"no-audio" のときだけ「この端末に音源がありません」と入れる画面へのボタンを出す。
 export async function playAudioPreviewWithReason(song) {
@@ -67,8 +68,10 @@ export async function playAudioPreviewWithReason(song) {
   let blob = null;
   try {
     blob = await getAudioBlob(song.id);
-  } catch {
-    blob = null;
+  } catch (error) {
+    // 端末の保存場所（IndexedDB）の読み取りに失敗した：音源が無いとは限らないので「音源がありません」は出さない（楽曲一覧と同じ扱い）
+    console.warn("試聴用の音源の読み込みに失敗しました", error);
+    return { started: false, reason: "read-failed" };
   }
   if (!blob) return { started: false, reason: "no-audio" };
 

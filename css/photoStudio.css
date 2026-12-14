@@ -5420,3 +5420,11 @@ button.ps-home-day--open small {
   grid-row: 2;
   margin: 0;
 }
+
+/* 【v450 decide・レビュー M2】［再生］→［すべて再生］で幅が増え、SE（幅320）では思い出のカードの1行に
+   ［すべて再生］［セトリ・感想など ▾］が収まらずカードの右からはみ出した。狭い画面だけ2行に折り返す */
+@media (max-width: 359px) {
+  .ps-memory-head.is-compact .ps-memory-actions {
+    flex-wrap: wrap;
+  }
+}

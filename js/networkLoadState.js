@@ -222,8 +222,8 @@ export function buildNetworkRetryNotice(doc, { status, subject, keptPrevious = f
 // 途中で止めると「届いたか分からない」状態になるので、時間切れで打ち切らない。代わりに、
 // 決めた時間を過ぎても終わらなければ「時間がかかっています」を出すだけにする（onSlow を1回呼ぶ）。
 // 戻り値は取り消しの関数（終わったら呼ぶ）。
-// 【v450 decide】待つ時間は通信状況から（pickNetworkTiming の slowNoticeMs。前は12秒の固定）
-export function scheduleSlowNotice(onSlow, delayMs = pickNetworkTiming().slowNoticeMs, timers = { setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (id) => clearTimeout(id) }) {
+// 書き込みの案内は 12秒のまま（v450 の本人の指示はフレンドの読み込みの待ち時間だけ。書き込みの時間は変えない）
+export function scheduleSlowNotice(onSlow, delayMs = NETWORK_LOAD_DEADLINE_MS, timers = { setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (id) => clearTimeout(id) }) {
   let done = false;
   const id = timers.setTimeout(() => {
     if (!done && typeof onSlow === "function") onSlow();

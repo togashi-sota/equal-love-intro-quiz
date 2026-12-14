@@ -28,6 +28,8 @@ import {
   loadWithDeadline,
   createListLoadController,
   NETWORK_LOAD_STATUS,
+  NETWORK_LOAD_DEADLINE_MS,
+  scheduleSlowNotice,
 } from "../js/networkLoadState.js";
 import { soloSetlistFor } from "../js/photoMemories.js";
 import { MEMBER_SOLO_SETLISTS } from "../js/data/setlists.js";
@@ -36,6 +38,7 @@ import { displayHistoryModeLabel, HISTORY_MODE_DISPLAY } from "../js/playHistory
 import { buildAppSearchEntries, searchAppEntries } from "../js/appSearchIndex.js";
 import { GUIDE_SECTIONS } from "../js/data/guideContent.js";
 import { QA_APP_GUIDE } from "../js/data/qaAppGuide.js";
+import { QA_FEATURE_SCREENS, QA_FEATURE_FACTS } from "../js/data/qaFeatureIndex.js";
 import { assertEqual } from "./test-utils.js";
 
 const TODAY = "2026-12-15";
@@ -81,6 +84,8 @@ async function runNoAudioSourceTests() {
     [true, true],
     "1-5: 問題をつくるの試聴も、音源が無いとき（no-audio）だけ同じ案内を出す",
   );
+  const preview = await source("js/audioPreview.js");
+  assertEqual(/catch \(error\) \{[\s\S]{0,200}reason: "read-failed"/.test(preview), true, "1-6（レビュー L3）：保存場所の読み取りの失敗は no-audio にしない（楽曲一覧と同じく「音源がありません」を出さない）");
 }
 
 function runCenterAllTests() {
@@ -211,6 +216,10 @@ async function runNameTests() {
   assertEqual(["<h2>苦手曲を練習</h2>", "<h2>問題をつくる</h2>", "<h2>1台で対戦</h2>", "<h2>曲を聴く</h2>", "<h2>＝LOVEの歩み</h2>", "<h2>メンバー紹介</h2>"].filter((tag) => !html.includes(tag)), [], "9-4: 画面の題はホームのボタンと同じ名前");
   const guideText = JSON.stringify(GUIDE_SECTIONS) + JSON.stringify(QA_APP_GUIDE.map((item) => [item.name, item.can, item.notes]));
   assertEqual(oldNames.filter((name) => guideText.includes(name)), [], "9-5: 遊び方・機能ガイドと質問AIの案内にも前の名前が無い");
+  // 【レビュー M1】ボタン・画面の名前として［…］で書いた所は、質問AIの画面の索引（手順・できること・設定）と答えの文も含めて、前の名前を使わない
+  // （「メンバー一覧」などは検索の言いかえ aliases には残してよいので、［］で囲んだ書き方だけを見る）
+  const bracketText = JSON.stringify([GUIDE_SECTIONS, QA_APP_GUIDE, QA_FEATURE_SCREENS, QA_FEATURE_FACTS]);
+  assertEqual([...oldNames, "メンバー一覧"].filter((name) => bracketText.includes(`［${name}］`)), [], "9-5b: 質問AIの索引と答えの文で、前のボタン名（［メンバー一覧］など）を指さない");
   const entries = buildAppSearchEntries();
   const findTitle = (query) => searchAppEntries(entries, query).results.map((hit) => (hit.entry ?? hit).title);
   assertEqual(
@@ -231,6 +240,34 @@ async function runNameTests() {
   );
 }
 
+// 【統合の確かめで見つかった質問AIの回帰（v448 と比べた差分）】
+function runQaRegressionTests() {
+  console.log("--- v450 decide：質問AIの回帰の直し ---");
+  const pair = ask("ちょうど2人だけで歌うユニット曲って、全部でどれがある？");
+  assertEqual([pair.intent, pair.resultSet?.items?.length, pair.text.includes("12曲")], ["resultFilter", 4, false], "R-1: 人数の条件がある「ユニット曲」の質問を、数の答えにしない（2人で歌う4曲）");
+  const stadium = ask("国立競技場ライブ1日目の本編で歌われたユニット曲は？");
+  assertEqual(
+    [stadium.intent, stadium.text.includes("「Queens」"), stadium.text.includes("ソロ曲の「真夜中マーメイド」は、ユニット曲に数えていません"), /\（ユニット曲（ソロ曲を除く）\）/.test(stadium.text)],
+    ["setlistSongFilter", true, true, false],
+    "R-2: ライブのセトリのユニット曲：曲名つきで答え、除いたソロ曲は注記（「答えの一覧（…）は1件」にしない）",
+  );
+  const first = ask("5周年の代々木で初披露されたユニット曲は？");
+  assertEqual([first.intent, first.text.includes("「わたし、魔法使い」"), first.text.includes("ソロ曲の「真夜中マーメイド」")], ["setlistSongFilter", true, true], "R-2: 初披露のユニット曲も同じ");
+  const never = ask("センター曲はあるのに、表題曲では一度もセンターになっていない現役メンバーは誰？（全員センターの曲は数えない）");
+  assertEqual(never.intent === "noFixedCenterSongs" || /決まったセンターがいない曲/.test(String(never.resultSet?.label ?? "")), false, "R-3: 「全員センターの曲は数えない」と書いた人の質問を、「全員」の曲の一覧にしない");
+  const color = ask("13thシングルに入ってるユニット曲を歌ってる子の、メンバーカラーは何色？");
+  assertEqual([color.status, color.intent], ["notFound", "droppedCondition"], "R-4: 曲が無いのに色を聞かれたら、答えを確定しない（v448 と同じ扱い）");
+  assertEqual(ask("ユニット曲は何曲？").text.includes("ソロ曲が9曲"), true, "R-1: 条件の無い「ユニット曲は何曲？」は今までどおり数（12曲＋ソロ9曲）");
+}
+
+function runWriteNoticeTests() {
+  // 【レビュー L1】書き込みの「時間がかかっています」は前の 12秒のまま（本人の指示はフレンドの読み込みだけ）
+  let delay = null;
+  const cancel = scheduleSlowNotice(() => {}, undefined, { setTimeout: (fn, ms) => ((delay = ms), 1), clearTimeout: () => {} });
+  cancel();
+  assertEqual([delay, NETWORK_LOAD_DEADLINE_MS], [12000, 12000], "L1: 書き込みの案内の既定は 12秒（読み込みの待ち時間だけを通信状況で決める）");
+}
+
 export async function runDecideV450Tests() {
   console.log("=== v450 decide：判断待ちへの回答の実装 ===");
   runNoAudioTests();
@@ -242,4 +279,6 @@ export async function runDecideV450Tests() {
   runSoloSetlistTests();
   await runCenterSheetCssTests();
   await runNameTests();
+  runQaRegressionTests();
+  runWriteNoticeTests();
 }

@@ -2730,7 +2730,7 @@ function decide(parsed, today) {
   if (historyAnswer) return result(historyAnswer.status, historyAnswer.intent, historyAnswer);
   // 【v450 decide・本人の判断】「全員センターの曲は？」「センターがいない曲は？」：決まったセンターがいない曲（アプリの表示「全員」）。
   // 公式に「全員センター」と発表された曲としては答えない（数え方と根拠を［詳しく］に）
-  if (!song && !memberId && !workFromEntity && !/除|以外|抜い|外し|ほか(の|に)/.test(parsed.raw) && /(全員センター|センター(が|は)?全員|(固定|決まった|特定の)センター(が|は)?(い|な|置)|センター(が|は)?(いない|居ない|なし|無し|ない))/.test(parsed.raw.normalize("NFKC"))) return answerNoFixedCenterSongs();
+  if (!song && !memberId && !workFromEntity && !/除|以外|抜い|外し|ほか(の|に)|数えない|入れない|含めない|含まない|誰|だれ|メンバー|何人/.test(parsed.raw) && /(全員センター|センター(が|は)?全員|(固定|決まった|特定の)センター(が|は)?(い|な|置)|センター(が|は)?(いない|居ない|なし|無し|ない))/.test(parsed.raw.normalize("NFKC"))) return answerNoFixedCenterSongs();
   // 【v448 center】メンバーのセンターの歴史（初センター・初単独・初表題曲・単独／W・相手・曲数・全員の初センター）：js/qaCenterFacts.js（当てはまらなければ null）
   const centerFacts = answerCenterFacts(parsed);
   if (centerFacts) {

@@ -466,6 +466,13 @@ function answerGroupCounts(parsed, raw) {
     // 【v450 decide・本人の判断】ソロ曲はユニット曲に数えない（データでは同じ「ユニット曲」の種類なので、歌唱メンバーの人数で分ける）。
     // 一覧はユニット曲とソロ曲の両方を持ち、題に2つの数を書く（答えの文と同じ。「そのうちソロ曲はどれ？」で絞れるように）。
     // guarded：質問の「ユニット曲」の条件で、一覧からソロ曲をもう一度除かない（答えの文の2つの数と一覧を合わせる）
+    // 人数などの条件（「ちょうど2人で歌う」「〇〇が参加」）がある質問は、数の答えにしない：
+    // ソロ曲を除いたユニット曲の一覧を返し、残りの条件は答えの後の絞り込み（refineListAnswer）に任せる
+    const unitWithConditions = category === CATEGORY.UNIT_SONG && /人|以上|以下|ちょうど|ソロ|参加|入って|歌って|歌う|歌唱/.test(raw.replace(/何人/g, ""));
+    if (unitWithConditions) {
+      const units = list.filter((song) => (song.members ?? []).length !== 1);
+      return make("answer", "songCount", { text: `アプリに入っているユニット曲（2人以上で歌う曲）は${units.length}曲です。`, resultSet: makeResultSet("song", "ユニット曲（ソロ曲を除く）", songItems(units), "asc"), evidence: [source("楽曲のデータ")] });
+    }
     if (category === CATEGORY.UNIT_SONG) {
       const solo = list.filter((song) => (song.members ?? []).length === 1);
       const units = list.filter((song) => (song.members ?? []).length !== 1);
