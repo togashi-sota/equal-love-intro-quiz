@@ -1821,9 +1821,6 @@
         <button id="review-missed-songs-button" class="secondary-button missed-songs-review-button" type="button">間違えた曲だけ復習する</button>
       </div>
 
-      <!-- 1問ごとの正誤・得点をJSで一覧表示する場所 -->
-      <ul id="answer-log-list"></ul>
-
       <!-- ボタン列。「もう一度挑戦する」（通常プレイ・特別モードの結果）と「通常プレイを始める」
            （復習の結果）は互いに排他的に表示される。副ボタンは、通常プレイ・復習の結果では
            「タイトルに戻る」、特別モードの結果では「特別モード一覧に戻る」を表示する。
@@ -1849,6 +1846,10 @@
       <!-- 特別モードの結果でだけ表示する、控えめな「タイトルに戻る」の入口。
            副ボタン（特別モード一覧に戻る）よりさらに目立たせず、通常プレイへの復帰手段として残す。普段はhidden -->
       <button id="back-to-title-link-from-special" class="rules-link" type="button" hidden>タイトルに戻る</button>
+
+      <!-- 1問ごとの正誤・得点をJSで一覧表示する場所。
+           【v450 polish2】ボタン（もう一度挑戦する・タイトルに戻る）より下に置く（出題数が多いと、ボタンが何画面も下になっていたため） -->
+      <ul id="answer-log-list" aria-label="1問ごとの結果"></ul>
     </section>
 
     <!-- 収録曲一覧画面：82曲をシングル単位のアコーディオンで一覧し、試聴もできる画面。

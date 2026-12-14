@@ -62,8 +62,10 @@ const TILE_ICONS = {
   call: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 10v4h3l6 4V6L7 10H4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
 };
 
+// 【v450 polish2】history の画面には、これからのライブ（開催予定）も上に並ぶ（ホームの［次のライブ］もここを開く）ので、
+// 見出しを「過去のライブ」から「ライブ一覧」にし、開催予定の欄の見出しを「これからのライブ」にそろえた（質問AIの案内の名前と同じ）
 const VIEW_TITLES = {
-  history: "過去のライブ",
+  history: "ライブ一覧",
   setlists: "セットリスト",
   setlistDetail: "セットリスト",
   songLive: "曲からライブを探す",
@@ -319,7 +321,7 @@ function buildLiveCard(event, today) {
 }
 
 function renderHistory(node) {
-  node.appendChild(buildViewHeader("history", "公式情報を確認できた主な単独公演・周年公演・ツアーなどです（お渡し会・サイン会等は対象外）。新しい順に並べています。"));
+  node.appendChild(buildViewHeader("history", "これからのライブと、公式情報を確認できた主な単独公演・周年公演・ツアーなどです（お渡し会・サイン会等は対象外）。過去のライブは新しい順に並べています。"));
   const today = todayInJapan();
   // 【2026-12-04追加】＝LOVEカレンダーのデータ（アプリの公開データ）から、まだライブ履歴に無い公演を別の欄で出す
   const autoBox = el("div", "auto-live-box");
@@ -333,7 +335,7 @@ function renderHistory(node) {
   if (getCalendarSnapshot().state === CALENDAR_STATE.IDLE) Promise.resolve(loadCalendarData()).then(fillAutoLive, () => {});
   const announced = LIVE_EVENTS.filter((event) => event.status === LIVE_STATUS.ANNOUNCED).sort((a, b) => (a.startDate ?? "").localeCompare(b.startDate ?? ""));
   if (announced.length > 0) {
-    node.appendChild(el("p", "live-hub-group-heading", "開催予定"));
+    node.appendChild(el("p", "live-hub-group-heading", "これからのライブ"));
     const list = el("div", "live-hub-card-list");
     announced.forEach((event) => list.appendChild(buildLiveCard(event, today)));
     node.appendChild(list);

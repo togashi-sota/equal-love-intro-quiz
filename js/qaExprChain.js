@@ -249,10 +249,15 @@ export function readSingularPointerOnList(rawText, songIds, titleOf) {
 const FRAGMENT_TAIL = /(でやった|でやってた|でやってる|であった)?(やつ|ほう|方|とき|時|こと|とこ|ところ|公演|ライブ|の)?(で|だよ|です|だった|かな|ね|のほうで|の方で)?[。！!？?]*$/;
 const ASKS_IN_REPLY = /何|なに|誰|だれ|いつ|どこ|どれ|どっち|どちら|教えて|知りたい|ある[？?]?$|[？?]$/;
 const LIVE_POINTER = /(ほらあれ|あれ|ほら)?[、,\s]*(あの|その|この)(ライブ|公演|コンサート|ステージ|ツアー|イベント|フェス)/;
+// 【v450 polish2】返事そのものが「何を知りたいか」を言っている（「9th ANNIVERSARYのセトリは？」「〜のセンター」）なら、
+// 名前だけの返事ではなく、それ自体で完結した新しい質問として読む（前の質問の言い直しにしない）。
+// 名前だけの返事（「国立競技場のやつ」「IGアリーナのとき」「5周年の方」）には、これらの言葉は入らない。
+const SELF_CONTAINED_ASK = /セトリ|セットリスト|曲順|センター|撮影地|発売|何曲目|何枚目|歌詞|MV|PV/i;
 export function readFragmentCompletion(rawText, previous, tools) {
   if (!previous || !["unknown", "notFound"].includes(previous.status)) return null;
   const raw = String(rawText ?? "").normalize("NFKC").trim();
   if (raw.length > 24 || ASKS_IN_REPLY.test(raw.replace(/[？?]$/, "")) || /^(その|この|あの|それ|そこ|じゃあ|では)/.test(raw)) return null;
+  if (SELF_CONTAINED_ASK.test(raw)) return null;
   const core = raw.replace(FRAGMENT_TAIL, "").replace(/(の|で)$/, "").trim();
   if (core.length < 2) return null;
   const parsed = tools.parseQuestion(core);

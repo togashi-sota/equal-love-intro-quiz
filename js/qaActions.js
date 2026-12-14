@@ -460,7 +460,10 @@ function navigationText(action, rawText) {
       const fmt = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return `${y}年${m}月${d}日`; };
       const when = live?.startDate ? (live.endDate && live.endDate !== live.startDate ? `${fmt(live.startDate)}〜${fmt(live.endDate)}` : fmt(live.startDate)) : "";
       const where = (live?.venues ?? []).map((venue) => venue.name).filter(Boolean).join("・");
-      return `「${liveTitle(p.liveId)}」（${[when, where].filter(Boolean).join("・")}）の記録（日程・会場・セットリスト）は、［ライブ履歴・セトリ］の${live?.status === "announced" ? "これからのライブ" : "過去のライブ"}で見られます。`;
+      // 【v450 polish2】画面の見出しの名前で案内する（ライブ一覧の中の「これからのライブ」の欄か、開催した年の欄）
+      const year = String(live?.startDate ?? "").slice(0, 4);
+      const place = live?.status === "announced" ? "「これからのライブ」の欄" : year ? `「${year}年」の欄` : "過去のライブ";
+      return `「${liveTitle(p.liveId)}」（${[when, where].filter(Boolean).join("・")}）の記録（日程・会場・セットリスト）は、［ライブ履歴・セトリ］の「ライブ一覧」の${place}で見られます。`;
     }
     case "cd":
       return p.view === "bonus" ? "その CD の特典映像は、［CD・特典映像図鑑］で見られます。" : `${workTitleOf(p.workId) ? `「${workTitleOf(p.workId)}」` : "その CD"}の収録曲・発売日は、作品のページで見られます。`;

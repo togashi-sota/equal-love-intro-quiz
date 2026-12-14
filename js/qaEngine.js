@@ -48,7 +48,7 @@ import { answerSetlistQuestion, answerSetlistForPerformances, answerShowSongFilt
 import { findUnhandledCondition, findUncoveredCondition, findAnswerTypeMismatch, findBroadIntentLeftover, MEMBER_ATTRIBUTE_WORDS } from "./qaGuards.js";
 import { LIVE_SHOWS } from "./qaLiveShows.js";
 const LIVE_SHOWS_FOR_QA = () => LIVE_SHOWS;
-import { setBoundShow } from "./qaLiveShows.js";
+import { setBoundShow, readLatestLiveSetlist } from "./qaLiveShows.js";
 import { setSetlistFilterToday, singersInNote, answerSoloCovers, expandLiveShortNames, answerSongInShow, SONG_IN_SHOW_ASK } from "./qaSetlist.js";
 import { answerReleaseQuestion } from "./qaRelease.js";
 import { answerBeginnerQuestion } from "./qaBeginner.js";
@@ -5144,7 +5144,23 @@ const RECORD_SEARCH_BASE = new Set(["unknown", "droppedCondition", "memberUnknow
 // 「じゃあ14thは？」を、枠で名前に置きかえた1問として聞き直し、今までの答えが答えになっていない・指す先と違うときだけ使う
 // 【v447 research】答えの検証（js/qaV447Verify.js）：曲のまとめで答えたのに、質問が曲の別の項目（MV の撮影地・センター・歌う人…）を聞いているときは、
 // 決まった聞き方で新しい会話に聞き直し、答えになったときだけ置きかえる
+// 人・曲の名前があるとき（「〜の最後のライブ」「〜を最近のライブで歌った？」）は、今までの答え方に任せる
+function readLatestLiveQuestion(text, today) {
+  const parsed = parseQuestion(text);
+  if (parsed.memberIds.length || parsed.songIds.length) return null;
+  return readLatestLiveSetlist(text, today);
+}
 export function answerQuestion(text, options = {}) {
+  // 【v450 polish2】「一番最近のライブのセトリは？」「前回のライブのセトリは？」：開催済みでいちばん新しいライブに決め、
+  // その名前に置きかえた質問として答える（今までは、どの公演か書かずに「その公演のセットリストは登録されていません」・予定の答えになっていた）。
+  // 名前に置きかえた質問を1問として答えるので、何日もあるライブは今までどおり「どの公演ですか」と聞き返す
+  if (!options.noLatestLive && !options.bind) {
+    const latest = readLatestLiveQuestion(text, options.today ?? getTodayInJapan());
+    if (latest) {
+      const inner = answerQuestion(latest.text, { ...options, noLatestLive: true });
+      return { ...inner, question: String(text ?? ""), contextNote: [latest.note, inner.contextNote].filter(Boolean).join(" "), details: [...(inner.details ?? []), latest.detail].filter(Boolean), trace: { ...(inner.trace ?? {}), route: `latestLive+${inner.trace?.route ?? "-"}` } };
+    }
+  }
   const answer = answerQuestionBeforeVerify(text, options);
   return verifyAskedAttribute(text, answer, (question) => answerQuestionBeforeVerify(question, { ...options, conversation: createQaConversation() }));
 }
