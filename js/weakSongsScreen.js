@@ -283,6 +283,14 @@ function handleStart() {
 //   onStartInstant: 開始ボタンが押されたときに呼ばれるコールバック（一瞬）。
 //     (songIds, { playDurationValue, answerPoolSizeValue, questionCountValue })を受け取る,
 // }
+// 【v451 review】結果画面の「間違えた曲」のシートから開くとき、遊んだモードに合うタブを先に選んでおく（音は鳴らさない。
+// 一覧の描き直しは、画面を開く処理（renderWeakSongsScreen）に任せる）。知らないモードは何もしない
+export function selectWeakSongsMode(mode) {
+  if (!elements || !Object.hasOwn(MODE_CONFIG, mode) || currentMode === mode) return;
+  currentMode = mode;
+  updateModeTabAppearance();
+}
+
 export function initWeakSongsScreen(newElements) {
   elements = newElements;
   elements.startButton.addEventListener("click", handleStart);

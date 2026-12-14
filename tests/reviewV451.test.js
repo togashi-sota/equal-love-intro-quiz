@@ -8,6 +8,7 @@ import {
   describeWeakStatus,
   initMissedSongReview,
   renderMissedSongChips,
+  renderMissedSongTitle,
   closeMissedSongSheet,
 } from "../js/missedSongReview.js";
 import { buildImageFallback, isYoutubePlaceholderImage, watchImageFailure, installImageErrorGuard } from "../js/imageFallback.js";
@@ -55,17 +56,19 @@ async function runMissedSongSheetTests() {
   console.log("--- v451 review：間違えた曲の札とシート ---");
   const song = SONGS.find((s) => s.youtubeUrl && isLyricsQuizEligibleSong(s) && hasAudioSource(s));
   const calls = [];
+  let screenListener = null;
   initMissedSongReview({
+    onScreenChange: (fn) => (screenListener = fn),
     openSongInList: (songId, action) => calls.push(["list", songId, action]),
     openCall: (songId) => calls.push(["call", songId]),
-    openWeakSongs: () => calls.push(["weak"]),
+    openWeakSongs: (mode) => calls.push(["weak", mode]),
     isWeakSong: () => false,
     stopAudio: () => calls.push(["stop"]),
   });
   const row = document.createElement("div");
   document.body.append(row);
   try {
-    renderMissedSongChips(row, [song, null]);
+    renderMissedSongChips(row, [song, null], { mode: "outro" });
     const chips = row.querySelectorAll("button.missed-song-chip");
     assertEqual(chips.length, 1, "札は押せるボタン（null は飛ばす）");
     assertEqual(chips[0].textContent, song.title, "札の文字は曲名だけ");
@@ -99,7 +102,7 @@ async function runMissedSongSheetTests() {
     chips[0].click();
     document.querySelector('#missed-song-review-sheet [data-review-action="weak"]').click();
     await nextTick();
-    assertEqual(JSON.stringify(calls.at(-1)), JSON.stringify(["weak"]), "苦手曲を練習＝苦手曲を練習の画面");
+    assertEqual(JSON.stringify(calls.at(-1)), JSON.stringify(["weak", "outro"]), "苦手曲を練習＝苦手曲を練習の画面（遊んだモードのタブ）");
 
     // 閉じ方：背景・×・Escape
     chips[0].click();
@@ -115,6 +118,32 @@ async function runMissedSongSheetTests() {
     chips[0].click();
     chips[0].click();
     assertEqual(document.querySelectorAll("#missed-song-review-sheet").length, 1, "2回押してもシートは1つだけ");
+    // Tab はシートの中で回る・Esc はどこにフォーカスがあっても閉じる
+    const focusables = [...document.querySelectorAll("#missed-song-review-sheet button, #missed-song-review-sheet a[href]")];
+    focusables.at(-1).focus();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+    assertEqual(document.activeElement, focusables[0], "最後の操作で Tab → シートの最初（×）へ戻る");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true }));
+    assertEqual(document.activeElement, focusables.at(-1), "最初で Shift+Tab → シートの最後へ");
+    document.body.focus();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    assertEqual(document.getElementById("missed-song-review-sheet"), null, "フォーカスがシートの外でも Esc で閉じる");
+    // 開いたまま別の画面へ移ったら閉じる
+    chips[0].click();
+    screenListener?.("quiz");
+    assertEqual(document.getElementById("missed-song-review-sheet"), null, "シートを開いたまま画面が変わったら閉じる");
+    screenListener?.("result");
+
+    // 歌詞クイズ・一瞬チャレンジの結果の「第N問：曲名」
+    const titleRow = document.createElement("span");
+    row.append(titleRow);
+    renderMissedSongTitle(titleRow, song, { prefix: "第2問：", suffix: "（聞き直し1回）", mode: "lyrics" });
+    assertEqual(titleRow.textContent, `第2問：${song.title}（聞き直し1回）`, "行の文字はそのまま（曲名だけ押せる）");
+    titleRow.querySelector("button.missed-song-title-link").click();
+    assertEqual(Boolean(document.getElementById("missed-song-review-sheet")), true, "曲名を押すとシート");
+    document.querySelector('#missed-song-review-sheet [data-review-action="weak"]').click();
+    await nextTick();
+    assertEqual(JSON.stringify(calls.at(-1)), JSON.stringify(["weak", "lyrics"]), "歌詞クイズの結果からは苦手曲の「リリック」タブ");
   } finally {
     closeMissedSongSheet({ silent: true, restoreFocus: false });
     row.remove();
@@ -124,7 +153,7 @@ async function runMissedSongSheetTests() {
   const result = html.slice(html.indexOf('<section id="result-screen"'), html.indexOf("</section>", html.indexOf('<section id="result-screen"')));
   assertEqual(result.includes('class="missed-songs-hint"'), true, "結果画面に「曲名を押すと…」の一言がある");
   const main = await fetchText("./js/main.js");
-  assertEqual(/renderMissedSongChips\(missedSongsChipRowElement, missedSongs\)/.test(main), true, "結果画面の札は共通の部品で描く");
+  assertEqual(/renderMissedSongChips\(missedSongsChipRowElement, missedSongs, \{ mode: /.test(main), true, "結果画面の札は共通の部品で描く");
   assertEqual(/openSearchTarget\(\{ kind: "song", songId \}\)/.test(main), true, "楽曲一覧へは全体検索と同じ openSearchTarget で移る（［戻る］で結果へ戻る）");
 }
 
@@ -206,6 +235,7 @@ async function runStartGateTests() {
   const button = document.createElement("button");
   button.id = "review-v451-test-start";
   button.className = "primary-button";
+  host.className = "quiz-setup-start-sticky";
   host.append(button);
   document.body.append(host);
   const savedScreen = document.body.dataset.screen;
@@ -215,11 +245,14 @@ async function runStartGateTests() {
     assertEqual(note.textContent.startsWith(START_GATE_TEXT.audio), true, "すぐ上に理由の1行");
     assertEqual(Boolean(note.querySelector(".data-import-prompt-button")), true, "画面の上に案内が無い画面では、理由の下に［データを入れる画面へ］");
     assertEqual(note.nextElementSibling, button, "理由は［開始する］の直前");
+    assertEqual(host.classList.contains("is-start-gated-bar"), true, "貼り付いた帯ごと背景を敷く");
+    assertEqual(Boolean(note.querySelector("wbr")), true, "理由は「、」の後ろでだけ折れる（言葉の途中で折らない）");
     applyStartGate(button, { blocked: true, need: "lyrics" });
     assertEqual(host.querySelectorAll(".setup-start-gate-note").length, 1, "何度呼んでも理由は1つ");
-    assertEqual(host.querySelector(".setup-start-gate-note").textContent, START_GATE_TEXT.lyrics, "歌詞クイズは歌詞の理由");
+    assertEqual(host.querySelector(".setup-start-gate-note").textContent, START_GATE_TEXT.lyrics, "歌詞クイズは歌詞の理由（文字は同じ）");
     applyStartGate(button, { blocked: false });
     assertEqual(button.classList.contains("is-start-gated") || button.hasAttribute("aria-disabled") || Boolean(host.querySelector(".setup-start-gate-note")), false, "データが入ったら元に戻る");
+    assertEqual(host.classList.contains("is-start-gated-bar"), false, "帯の背景も元に戻る");
 
     // 押したときに始める処理を止めるのは「その画面で・開始できないとき」だけ
     let started = 0;
@@ -277,6 +310,8 @@ async function runCustomQuizLayoutTests() {
   );
   assertEqual(html.includes('href="css/reviewFlow.css"'), true, "css/reviewFlow.css を読み込む");
   const flowCss = await fetchText("./css/reviewFlow.css");
+  assertEqual(/[^\s(]:has\(/.test(flowCss.replace(/\/\*[\s\S]*?\*\//g, "")), false, "古い iPhone で使えない :has() を使わない");
+  assertEqual(/\.quiz-setup-start-sticky\.is-start-gated-bar \{[^}]*background: var\(--color-surface\)/.test(flowCss), true, "開始できないときは帯に白い背景（後ろが透けない）");
   assertEqual(/#custom-quiz-screen \.single-group-header \{\s*flex: 1 1 260px;/.test(flowCss), true, "作品の見出しに最低の幅（狭い画面では［全選択］［全解除］を次の行へ）");
   assertEqual(/\n\.single-group-(header|name|bulk-actions) \{/.test(flowCss), false, "共通の .single-group-* は、ほかの画面（対戦の選曲・収録曲一覧）では変えない");
   const sw = await fetchText("./sw.js");

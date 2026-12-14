@@ -173,6 +173,9 @@ img[data-image-broken="true"] {
 /* ---- 音源・歌詞が無くて開始できないとき（js/setupStartGate.js） ---- */
 .setup-start-gate-note {
   margin: 0 0 8px;
+  /* 「開始できません」を言葉の途中で折らない（「、」の後ろの <wbr> だけで折る） */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   padding: 8px 12px;
   border-radius: 14px;
   background: var(--color-surface);
@@ -202,6 +205,19 @@ img[data-image-broken="true"] {
   .setup-start-gate-note.is-attention {
     animation: none;
   }
+}
+/* 開始できないときは、貼り付いた帯（理由＋［開始する］）に白い背景を敷く。
+   理由と［開始する］の間から、後ろの設定のボタンが透けて重なって見えないように */
+.quiz-setup-start-sticky.is-start-gated-bar {
+  padding: 8px;
+  border-radius: 22px;
+  background: var(--color-surface);
+  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.25);
+}
+.quiz-setup-start-sticky.is-start-gated-bar > .setup-start-gate-note {
+  border: none;
+  padding: 2px 8px;
+  margin-bottom: 6px;
 }
 /* 開始できない［開始する］：押せないことが見た目で分かる（灰色・光らない）。押すと上の理由を目立たせる */
 .primary-button.is-start-gated,
@@ -246,20 +262,17 @@ img[data-image-broken="true"] {
   color: var(--color-text);
   opacity: 0.75;
 }
+/* 行そのものは余白を持たない（中のボタンが両方 hidden のときは高さ 0 で、空の行が残らない）。
+   :has() は古い iPhone（iOS 15.3 以前）で使えないので使わない */
 .custom-quiz-manage-row {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 8px 16px;
-  margin: 18px 0 8px;
-}
-.custom-quiz-manage-row[hidden],
-.custom-quiz-manage-row:not(:has(> :not([hidden]))) {
-  display: none;
+  column-gap: 16px;
 }
 .custom-quiz-manage-row > button {
-  margin: 0;
+  margin: 18px 0 8px;
 }
 /* 「この曲でクイズを始める」を「この曲で／クイズを始める」の所で折り返す（言葉の途中で切らない） */
 #custom-quiz-start-button {
@@ -299,4 +312,28 @@ img[data-image-broken="true"] {
 #custom-quiz-screen .single-group-bulk-actions {
   margin-left: auto;
   padding-top: 0; /* 次の行に送られたとき、見出しとの間を空けすぎない（1行のときは中央そろえなので変わらない） */
+}
+
+/* 歌詞クイズ・一瞬チャレンジの結果の「第N問：曲名」（不正解の行）の曲名：行の文字のまま、下線で押せると分かるように */
+.missed-song-title-link {
+  display: inline;
+  margin: 0;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-danger);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.missed-song-title-link::after {
+  content: " ›";
+  color: var(--color-danger);
+}
+.missed-song-title-link:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
 }

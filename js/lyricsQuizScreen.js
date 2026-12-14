@@ -67,6 +67,7 @@ import {
 } from "./revealAudioPreference.js";
 import { playSongFromRandomPosition, stopAudio } from "./audio.js";
 import { promptAnswerConfirm } from "./answerConfirmPrompt.js";
+import { renderMissedSongTitle } from "./missedSongReview.js"; // 【v451 review】間違えた曲から復習
 // 【2026-12-03追加・本人指示：答え合わせで、その問題のヒントを全部見たい】
 import {
   renderHintReviewList,
@@ -1197,6 +1198,8 @@ function renderBreakdown() {
     const title = document.createElement("span");
     title.className = "lyrics-quiz-breakdown-title";
     title.textContent = `第${index + 1}問：${question.song.title}`;
+    // 【v451 review・§6】不正解・スキップの曲名は押せる（聴く・歌詞・MV・コールなどを選ぶシート。js/missedSongReview.js）
+    if (!answer.isCorrect) renderMissedSongTitle(title, question.song, { prefix: `第${index + 1}問：`, mode: "lyrics" });
     row.appendChild(title);
 
     const status = document.createElement("span");

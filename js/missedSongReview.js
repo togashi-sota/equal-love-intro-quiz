@@ -70,21 +70,30 @@ let lastTrigger = null;
 // callbacksArg：
 //   openSongInList(songId, action)：楽曲一覧のその曲の行を開く。action は "listen"｜"lyrics"｜"info"（main.js）
 //   openCall(songId)：コールを覚えるのその曲（main.js）
-//   openWeakSongs()：苦手曲を練習の画面（main.js）
+//   openWeakSongs(mode)：苦手曲を練習の画面。mode は遊んだモードに合うタブ（無ければ null）（main.js）
 //   isWeakSong(songId)：いま苦手曲に入っているか（省略時は isSongCurrentlyWeak）
 //   playClickSound()・playBackSound()：効果音（無くてもよい）
 //   stopAudio()：結果画面で鳴っている音を止める（無くてもよい）
+//   onScreenChange(listener)：画面が変わったら呼ぶ（js/screens.js）。シートを開いたまま別の画面へ移ったら閉じる
 export function initMissedSongReview(callbacksArg) {
   callbacks = callbacksArg ?? {};
+  callbacks.onScreenChange?.(() => {
+    // キーボードの操作などで、シートを開いたまま別の画面へ移ったとき：シートを閉じる。
+    // 背景の固定（js/scrollLock.js）は、シートが取り除かれたのを見て解ける。そのとき前の画面の位置へ戻そうとするので、
+    // 解けたあと（マイクロタスクの後ろ）で新しい画面の一番上にする
+    if (!closeMissedSongSheet({ silent: true, restoreFocus: false })) return;
+    queueMicrotask(() => globalThis.window?.scrollTo(0, 0));
+  });
 }
 
-// 間違えた曲の札（押せるボタン）を container に並べ直す。結果画面・履歴の詳細の両方から使う
-export function renderMissedSongChips(container, songs) {
+// 間違えた曲の札（押せるボタン）を container に並べ直す（通常のイントロ・アウトロの結果画面）。
+// context.mode：苦手曲を練習を開くときのタブ（"intro"｜"outro"｜"shuffle"｜"lyrics"｜"instant"。js/weakSongsScreen.js）
+export function renderMissedSongChips(container, songs, context = {}) {
   if (!container) return;
-  container.replaceChildren(...(songs ?? []).filter(Boolean).map((song) => buildMissedSongChip(song, container.ownerDocument)));
+  container.replaceChildren(...(songs ?? []).filter(Boolean).map((song) => buildMissedSongChip(song, container.ownerDocument, context)));
 }
 
-export function buildMissedSongChip(song, doc = globalThis.document) {
+export function buildMissedSongChip(song, doc = globalThis.document, context = {}) {
   const chip = doc.createElement("button");
   chip.type = "button";
   chip.className = "missed-song-chip missed-song-chip--action";
@@ -92,8 +101,24 @@ export function buildMissedSongChip(song, doc = globalThis.document) {
   chip.setAttribute("aria-haspopup", "dialog");
   chip.setAttribute("aria-label", `${song.title}（この曲を復習する）`);
   chip.textContent = song.title;
-  chip.addEventListener("click", () => openMissedSongSheet(song, chip));
+  chip.addEventListener("click", () => openMissedSongSheet(song, chip, context));
   return chip;
+}
+
+// 歌詞クイズ・一瞬チャレンジの結果の「第N問：曲名」（不正解・スキップの行）の曲名を、押せる文字にする。
+// 行の見た目（文字の並び・色）は変えず、曲名の部分だけ下線つきのボタンにする。titleElement の中身を置きかえる
+export function renderMissedSongTitle(titleElement, song, { prefix = "", suffix = "", mode = null } = {}) {
+  if (!titleElement || !song) return;
+  const doc = titleElement.ownerDocument;
+  const button = doc.createElement("button");
+  button.type = "button";
+  button.className = "missed-song-title-link";
+  button.dataset.songId = song.id;
+  button.setAttribute("aria-haspopup", "dialog");
+  button.setAttribute("aria-label", `${song.title}（この曲を復習する）`);
+  button.textContent = song.title;
+  button.addEventListener("click", () => openMissedSongSheet(song, button, { mode }));
+  titleElement.replaceChildren(...[prefix, button, suffix].filter((part) => part !== ""));
 }
 
 function buildActionButton(action, doc) {
@@ -130,7 +155,27 @@ function safeIsWeak(songId) {
   }
 }
 
-export function openMissedSongSheet(song, trigger = null) {
+// シートの中で Tab・Shift+Tab を回す（シートの外の結果画面のボタンへ出ない）
+const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+function trapFocus(event, card) {
+  if (event.key !== "Tab") return;
+  const items = [...card.querySelectorAll(FOCUSABLE)];
+  if (items.length === 0) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = card.ownerDocument.activeElement;
+  if (event.shiftKey && (active === first || !card.contains(active))) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (active === last || !card.contains(active))) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+let documentKeydown = null;
+
+export function openMissedSongSheet(song, trigger = null, context = {}) {
   const doc = trigger?.ownerDocument ?? globalThis.document;
   closeMissedSongSheet({ silent: true });
   callbacks?.playClickSound?.();
@@ -164,7 +209,7 @@ export function openMissedSongSheet(song, trigger = null) {
   list.className = "missed-song-sheet-actions";
   listMissedSongActions(song, { weakStatus: safeIsWeak(song.id) }).forEach((action) => {
     const element = buildActionButton(action, doc);
-    element.addEventListener("click", () => runAction(action, song));
+    element.addEventListener("click", () => runAction(action, song, context));
     list.append(element);
   });
 
@@ -179,16 +224,28 @@ export function openMissedSongSheet(song, trigger = null) {
   overlay.addEventListener("click", (event) => {
     if (event.target === overlay) closeMissedSongSheet();
   });
-  overlay.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeMissedSongSheet();
-  });
+  // Esc はフォーカスがどこにあっても受ける（document）。Tab はシートの中で回す
+  documentKeydown = (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeMissedSongSheet();
+    } else {
+      trapFocus(event, card);
+    }
+  };
+  doc.addEventListener("keydown", documentKeydown);
   doc.body.append(overlay);
   closeButton.focus({ preventScroll: true });
   return overlay;
 }
 
 export function closeMissedSongSheet({ silent = false, restoreFocus = true } = {}) {
-  const overlay = globalThis.document?.getElementById(OVERLAY_ID);
+  const doc = globalThis.document;
+  if (documentKeydown) {
+    doc?.removeEventListener("keydown", documentKeydown);
+    documentKeydown = null;
+  }
+  const overlay = doc?.getElementById(OVERLAY_ID);
   if (!overlay) return false;
   overlay.remove();
   if (!silent) callbacks?.playBackSound?.();
@@ -196,7 +253,7 @@ export function closeMissedSongSheet({ silent = false, restoreFocus = true } = {
   return true;
 }
 
-function runAction(action, song) {
+function runAction(action, song, context = {}) {
   // 行き先へ移る前にシートを閉じる（戻ったときに開いたままにしない）
   closeMissedSongSheet({ silent: true, restoreFocus: false });
   if (action.id === "video") {
@@ -214,7 +271,7 @@ function runAction(action, song) {
     } else if (action.id === "call") {
       callbacks?.openCall?.(song.id);
     } else if (action.id === "weak") {
-      callbacks?.openWeakSongs?.();
+      callbacks?.openWeakSongs?.(context.mode ?? null);
     }
   });
 }

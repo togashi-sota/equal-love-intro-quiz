@@ -143,6 +143,7 @@ import { describeSpeedProgressForPlay, buildSpeedProgressResultBlock } from "./s
 import { initHistoryScreen, renderHistoryScreen } from "./historyScreen.js";
 import { initHistoryDetailScreen, renderHistoryDetail } from "./historyDetailScreen.js";
 import { initMissedSongReview, renderMissedSongChips } from "./missedSongReview.js"; // 【v451 review】間違えた曲から復習
+import { selectWeakSongsMode } from "./weakSongsScreen.js";
 import { installSetupStartGates } from "./setupStartGate.js"; // 【v451 review】音源が無いときの［開始する］
 import { installImageErrorGuard } from "./imageFallback.js"; // 【v451 review】壊れた画像の印を出さない
 import { initSpecialModesScreen } from "./specialModesScreen.js";
@@ -4606,7 +4607,8 @@ function renderMissedSongsSection(missedSongs) {
   missedSongsSectionElement.hidden = !hasMissedSongs;
 
   // 【v451 review・§6 案C】曲名の札を押すと、その曲の復習（曲を聴く・楽曲の情報・歌詞・MV・コール・苦手曲）を選べる（js/missedSongReview.js）
-  renderMissedSongChips(missedSongsChipRowElement, missedSongs);
+  // 苦手曲を練習を開くときのタブ：アウトロクイズの結果ならアウトロ、それ以外はイントロ（resultLeaderboardVariant は renderResult が先に決める）
+  renderMissedSongChips(missedSongsChipRowElement, missedSongs, { mode: resultLeaderboardVariant === TIME_ATTACK_VARIANT.OUTRO ? "outro" : "intro" });
 }
 
 // 【v451 review・§6 案C】間違えた曲のシートの行き先。画面の移り方は全体検索・質問AIの答えのボタンと同じ openSearchTarget を使う
@@ -4614,7 +4616,8 @@ function renderMissedSongsSection(missedSongs) {
 initMissedSongReview({
   openSongInList: (songId, action) => {
     stopAudio();
-    openSearchTarget({ kind: "song", songId });
+    // ［▶］・［歌詞を見る］は押したときに自分で音を鳴らすので、移るときの音は鳴らさない（2回鳴らない）
+    openSearchTarget({ kind: "song", songId }, { silent: action !== "info" });
     if (action === "info") return;
     // 楽曲一覧の行の［▶］・［歌詞を見る］を押したのと同じ（音源・歌詞が無いときの案内も楽曲一覧のまま）
     const row = document.querySelector(`#songlist-screen .single-group.is-open .track-row[data-song-id="${CSS.escape(songId)}"]`);
@@ -4624,13 +4627,15 @@ initMissedSongReview({
     stopAudio();
     openSearchTarget({ kind: "call", songId });
   },
-  openWeakSongs: () => {
+  openWeakSongs: (mode) => {
     stopAudio();
+    if (mode) selectWeakSongsMode(mode);
     openSearchTarget({ kind: "feature", action: { type: "click", selector: '[data-home-action="weak-songs"]' } });
   },
   playClickSound,
   playBackSound: () => playSfx(SFX_EVENTS.UI_BACK),
   stopAudio,
+  onScreenChange,
 });
 
 // 結果画面の「🏆 ランキングを見る」がどのランキング（variant・出題数・カテゴリー）を
@@ -6226,12 +6231,13 @@ async function openSearchFeatureAction(action) {
 }
 
 // 検索結果の「ページで詳しく見る」等で、該当ページ（できれば該当カード）を開く
-async function openSearchTarget(target) {
+// options.silent：移るときの音を鳴らさない（行き先の操作が自分で音を鳴らすとき。間違えた曲のシート）
+async function openSearchTarget(target, options = {}) {
   const searchScreen = document.body.dataset.screen;
   if (target.kind === "feature") {
     await openSearchFeatureAction(target.action);
   } else {
-    playClickSound();
+    if (!options.silent) playClickSound();
     if (target.kind === "member") {
       memberDetailReturnScreen = "members";
       membersScrollY = 0;

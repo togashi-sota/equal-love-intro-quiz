@@ -45,7 +45,10 @@ export function applyStartGate(button, { blocked, need = "audio", withButton = f
   const doc = button.ownerDocument;
   const noteId = noteIdOf(button.id);
   let note = doc.getElementById(noteId);
+  // 貼り付いた帯（.quiz-setup-start-sticky）の中なら、帯ごと白い背景を敷く（後ろの設定が透けないように）
+  const bar = button.parentElement?.classList.contains("quiz-setup-start-sticky") ? button.parentElement : null;
   if (!blocked) {
+    bar?.classList.remove("is-start-gated-bar");
     button.classList.remove("is-start-gated");
     button.removeAttribute("aria-disabled");
     button.removeAttribute("aria-describedby");
@@ -59,8 +62,12 @@ export function applyStartGate(button, { blocked, need = "audio", withButton = f
     note.setAttribute("role", "status");
     button.before(note);
   }
-  note.replaceChildren(doc.createTextNode(START_GATE_TEXT[need] ?? START_GATE_TEXT.audio));
+  // 「、」の後ろにだけ折り返しの場所を置く（SE で「開／始できません」と言葉の途中で折れないように。CSS は keep-all）
+  const [head, ...rest] = (START_GATE_TEXT[need] ?? START_GATE_TEXT.audio).split("、");
+  note.replaceChildren(doc.createTextNode(rest.length ? `${head}、` : head));
+  if (rest.length) note.append(doc.createElement("wbr"), doc.createTextNode(rest.join("、")));
   if (withButton) note.append(createDataImportButton({ id: `${noteId}-button`, doc }));
+  bar?.classList.add("is-start-gated-bar");
   button.classList.add("is-start-gated");
   button.setAttribute("aria-disabled", "true");
   button.setAttribute("aria-describedby", noteId);
