@@ -276,6 +276,9 @@ async function runCustomQuizLayoutTests() {
     assertEqual(section.includes(`id="${id}"`), true, `機能は削っていない（#${id}）`)
   );
   assertEqual(html.includes('href="css/reviewFlow.css"'), true, "css/reviewFlow.css を読み込む");
+  const flowCss = await fetchText("./css/reviewFlow.css");
+  assertEqual(/#custom-quiz-screen \.single-group-header \{\s*flex: 1 1 260px;/.test(flowCss), true, "作品の見出しに最低の幅（狭い画面では［全選択］［全解除］を次の行へ）");
+  assertEqual(/\n\.single-group-(header|name|bulk-actions) \{/.test(flowCss), false, "共通の .single-group-* は、ほかの画面（対戦の選曲・収録曲一覧）では変えない");
   const sw = await fetchText("./sw.js");
   ["./js/imageFallback.js", "./js/missedSongReview.js", "./js/setupStartGate.js", "./css/reviewFlow.css"].forEach((path) =>
     assertEqual(sw.includes(`"${path}"`), true, `オフライン用の一覧に ${path}`)

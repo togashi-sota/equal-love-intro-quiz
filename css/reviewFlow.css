@@ -281,3 +281,22 @@ img[data-image-broken="true"] {
   align-items: center;
   width: 100%;
 }
+
+/* 問題をつくるの作品ごとの見出し：SE・iPhone 13 では［全選択］［全解除］が同じ行に並ぶと作品名が「2…」「特‥」と1文字まで縮んでいた。
+   見出し（開閉）に最低の幅を持たせ、足りないときは［全選択］［全解除］を次の行（右寄せ）へ送る。作品名は2行まで折り返す。
+   共通のクラス（.single-group-*）は対戦の選曲・収録曲一覧でも使うので、この画面の中だけに効かせる。幅の広い PC は1行のまま */
+#custom-quiz-screen .single-group-header {
+  flex: 1 1 260px;
+}
+#custom-quiz-screen .single-group-name {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+#custom-quiz-screen .single-group-bulk-actions {
+  margin-left: auto;
+  padding-top: 0; /* 次の行に送られたとき、見出しとの間を空けすぎない（1行のときは中央そろえなので変わらない） */
+}
