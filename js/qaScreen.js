@@ -243,7 +243,7 @@ function renderAnswer() {
   const folds = el("div", "qa-folds");
   // 【詳しく見る】答えの文の残り（説明の続き・補足）。押すと開く
   if (view.more.length || view.notes.length) {
-    const moreBox = foldBox("qa-detail-more", "詳しく見る", view.notes.length ? "場所・注意・選び方" : "説明の続き");
+    const moreBox = foldBox("qa-detail-more", "詳しく見る", view.notes.length ? "補足・注意" : "説明の続き");
     if (view.more.length) moreBox.appendChild(el("p", "qa-detail-more-text", view.more.join("")));
     // 【v441】答えの補足（画面の場所・保存先・選び方・行く前に確かめること）
     if (view.notes.length) {
