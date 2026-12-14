@@ -475,12 +475,14 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
     // 【v448 photo4】深夜の写真だけ：「前の日の公演の帰り？」と聞く（勝手には付けない）
     const candidate = candidates[0];
     const [, month, date] = group.day.split("-").map(Number);
-    const lateLead = `${month}/${date}（${"日月火水木金土"[new Date(`${group.day}T12:00`).getDay()]}）の深夜（0〜5時）の${candidate.lateCount}件は`;
+    // 1行目に「何を聞いているか」を短く（SE でも切れない）。2行目は公演名だけ（長ければ…で切れてもよい）
+    const lateLead = `${month}/${date} 深夜（0〜5時）の${candidate.lateCount}件は前の日の帰り？`;
+    const liveName = `「${candidate.title}${candidate.dayLabel ? ` ${candidate.dayLabel}` : ""}」`;
     const lateExplain = `前の日の公演の帰りに撮った写真なら、前の日の思い出にまとめます（撮影日時はそのまま。あとで外せます）。`;
     card.classList.add("is-late");
     card.append(
-      h("p", { class: "ps-live-suggest-title", title: `${lateLead}前の日の「${baseLabel(candidate)}」の思い出ですか？${lateExplain}` }, h("small", { class: "ps-live-suggest-lead", text: lateLead }), h("b", { class: "ps-live-suggest-name", text: `前の日「${baseLabel(candidate)}」の帰り？` })),
-      h("p", { class: "ps-note", text: lateExplain }),
+      h("p", { class: "ps-live-suggest-title", title: `${month}/${date}の深夜（0〜5時）に撮った${candidate.lateCount}件は、前の日の${liveName}の帰りの写真ですか？${lateExplain}` }, h("small", { class: "ps-live-suggest-lead", text: lateLead }), h("b", { class: "ps-live-suggest-name", text: liveName })),
+      h("p", { class: "ps-note ps-live-suggest-late-note", text: lateExplain }),
       h("div", { class: "ps-live-suggest-buttons" }, h("button", { type: "button", class: "ps-button ps-button--small", id: `${id}-link`, "aria-label": `深夜の${candidate.lateCount}件を前の日の「${baseLabel(candidate)}」の思い出にまとめる`, onclick: () => link(candidate) }, "前の日の思い出に"), no),
       status,
     );

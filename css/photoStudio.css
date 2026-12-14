@@ -5327,3 +5327,11 @@ button.ps-home-day--open small {
 #ps-album-grid.is-one-day .ps-album-day-title {
   display: none;
 }
+/* 【v448 photo4】深夜の写真の候補は小さく（説明は title に。写真の一覧を下げない） */
+.ps-live-suggest.is-late .ps-live-suggest-late-note {
+  display: none;
+}
+/* 【v448 photo4】開いた中の操作は折り返す（上の段の nowrap が中の段にも効いて、SE で［公演を変える・外す］がはみ出した） */
+.ps-memory-head.is-compact .ps-memory-more-actions {
+  flex-wrap: wrap;
+}

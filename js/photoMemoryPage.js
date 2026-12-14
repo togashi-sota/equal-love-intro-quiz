@@ -228,8 +228,9 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
   }
   head.append(status);
   // 日の思い出：公演が入っていなくて、同じ日に公演があれば、まとめるかを聞く
-  // 【v448 photo4】公演が入っていても、まだ付いていない深夜（0時〜5時前）の写真があれば、前の日の公演を候補に（groupsNeedingLive が決める）
-  if (day && (!list.some((work) => work.liveId || (work.eventName || "").trim()) || list.some((work) => memoriesModule.isLateNightWork(work) && !work.liveId && !(work.eventName || "").trim())) && suggestCard) {
+  // 【v448 photo4】公演の付いた日の深夜の写真の候補（前の日の公演）は、このページでは出さない（カードの分だけ写真が下がり、SE で最初の画面の写真が 3 → 0 になった）。
+  // ホームの候補と［公演を変える・外す］の「前の日の公演（深夜の写真だけ）」の段から付けられる
+  if (day && !list.some((work) => work.liveId || (work.eventName || "").trim()) && suggestCard) {
     // 【v445】カレンダーの小さなイベント（公式の予定）も候補に
     firstLiveSuggestion(memoryGroups(list))
       .then((need) => {
