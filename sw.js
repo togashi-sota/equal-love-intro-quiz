@@ -540,6 +540,8 @@ const APP_SHELL_FILES = [
   "./js/qaQuestionStruct.js",
   "./js/qaAnswerDisplay.js",
   "./js/qaHistory.js",
+  "./js/qaCenterFacts.js",
+  "./js/titleQuote.js",
   "./js/songParticipation.js",
   "./js/data/groupHistory.js",
   "./js/qaAppGuide.js",

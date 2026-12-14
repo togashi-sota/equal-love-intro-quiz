@@ -11,11 +11,12 @@
 // 1つの答え・数・聞き返し・見つからない答えには付けない（文で十分）。
 import { MEMBERS } from "./data/members.js";
 import { SONGS } from "./data/songs.js";
+import { quoteTitle } from "./titleQuote.js";
+import { centerListDisplay } from "./qaCenterFacts.js";
 
 const MEMBER_NAME = new Map(MEMBERS.map((member) => [member.id, member.name]));
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
 // 【v448 age】曲名を「」で囲む。正式な曲名に「」がある曲（「君と私の歌」）は重ねない
-const quoteTitle = (title) => (/^「.*」$/.test(String(title)) ? String(title) : `「${title}」`);
 const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 const jpDay = (iso) => {
   const [y, m, d] = String(iso ?? "").split("-").map(Number);
@@ -90,10 +91,12 @@ function memberListDisplay(answer) {
 function songListDisplay(answer) {
   const details = (answer.details ?? []).map(String);
   const rows = answer.resultSet.items.slice(0, MAX_ROWS).map((item) => {
-    const line = details.find((entry) => entry.startsWith(`${quoteTitle(item.label)}：`));
+    const quoted = quoteTitle(item.label);
+    const line = details.find((entry) => entry.startsWith(`${quoted}：`) || entry.startsWith(`「${item.label}」：`));
     // 【v448 age】発売日の注記には、収録作品（songs.js の single：「7thシングル「CAMEO」収録」）も添える（曲名・発売日・収録作品の時系列の一覧）
     const work = SONG_BY_ID.get(item.songId ?? item.id)?.single ?? "";
-    const note = line ? line.slice(quoteTitle(item.label).length + 1) : item.date ? `${jpDate(item.date)}発売${work ? `・${work}` : ""}` : undefined;
+    const note = line ? line.slice(line.indexOf("：") + 1) : item.date ? `${jpDate(item.date)}発売${work ? `・${work}` : ""}` : undefined;
+    // 【v448 center】正式な曲名に「」がある曲（「君と私の歌」）は、もう一度囲まない
     return { name: quoteTitle(item.label), ...(note ? { note } : {}), ...(item.songId ?? item.id ? { songId: item.songId ?? item.id } : {}) };
   });
   // 【v447 ui】文が「〜N曲です：「曲」・「曲」…」の形なら、画面の一番上は「〜N曲です。」だけ（曲名は下の一覧にある）
@@ -123,7 +126,9 @@ export function attachAnswerDisplay(answer) {
   if (!answer || answer.display || answer.status !== "answer") return answer;
   // 【v448 age】前の一覧から1つを選んだ答え（「その中で2020年の曲は？」→「君と私の歌」）は、前の一覧（resultSet）を持ったままなので、一覧を付けない
   if (answer.pickedItem) return answer;
-  let display = null;
+  // 【v448 center】「〇〇がセンターの曲」の一覧は、センターの答えの画面（札・切り替えつき）にする
+  let display = centerListDisplay(answer);
+  if (display) return { ...answer, display };
   const set = answer.resultSet;
   if (set?.type === "song" && set.items?.length >= 2 && set.items.every((item) => Number.isFinite(item.order))) display = setlistDisplay(answer);
   else if (set?.type === "event" && set.items?.length >= 1) display = eventDisplay(answer);

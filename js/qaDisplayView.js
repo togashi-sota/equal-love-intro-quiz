@@ -25,6 +25,12 @@
 //   ・columns[].bare：見出しを付けずに値だけ（例「1998年11月6日生まれ」）
 //   ・順位の付いていない行で、主な値が無い行（「登録なし」）は順位の一覧に入れず、一覧の下に「データ未確認：名前・名前」と1行で分ける
 //     （rank の無い行に並び順の番号を付けて 11位・12位 と描いていた不具合の直し）
+// 【v448 center の追記】一覧（list）の行と答えの形に、小さな札と切り替えを足せる（センター曲の答え。ほかの答えは今までどおり）：
+//   ・rows[].tags：曲名の横の小さな札（［Wセンター］［初センター］など。5つまで）
+//   ・rows[].sub：行の下の短い補足（「センター：野口衣織・諸橋沙夏」）
+//   ・rows[].groups ＋ display.filters [{ key, label, count }] ＋ display.filter：一覧の上の切り替え（［すべて］［単独センター］…）。
+//     key "all" はすべての行、ほかは groups にその key がある行だけを見せる（答えの中だけで切り替え、質問はし直さない）
+//   ・display.history [{ label, value }]：一覧の上の小さな行（「初センター　「記憶のどこかで」（2017年・Wセンター）」）
 // 文字はすべて textContent で入れる（HTML として解釈しない）。数値は推測で埋めない（値が無い行は「登録なし」）。
 
 export const QA_DISPLAY_TYPES = Object.freeze(["single", "ranking", "table", "list", "steps"]);
@@ -71,13 +77,21 @@ export function normalizeQaDisplay(display, depth = 0) {
       memberId: isId(row.memberId) ? row.memberId : null,
       songId: isId(row.songId) ? row.songId : null,
       spotId: isId(row.spotId) ? row.spotId : null,
+      tags: (Array.isArray(row.tags) ? row.tags : []).filter(isText).slice(0, 5),
+      sub: isText(row.sub) ? row.sub : "",
+      groups: (Array.isArray(row.groups) ? row.groups : []).filter(isText),
     }));
   if (!rows.length) return null;
   const bar = display.bar && isText(display.bar.key) ? { key: display.bar.key, max: isNumber(display.bar.max) ? display.bar.max : null } : null;
   // 内訳は1段だけ（内訳の中の内訳は描かない）
   const breakdown = depth === 0 && display.breakdown ? normalizeQaDisplay(display.breakdown, 1) : null;
   // lead：画面の一番上に出す短い1文（一覧の形のとき。全員を書き並べた答えの文の代わり）
-  return { type, title: isText(display.title) ? display.title : "", lead: isText(display.lead) ? display.lead : "", columns, rows, bar, note: isText(display.note) ? display.note : "", numbered: display.numbered === true, ranked: display.ranked !== false, breakdown };
+  const history = (Array.isArray(display.history) ? display.history : []).filter((line) => line && isText(line.label) && isText(line.value)).slice(0, 4).map((line) => ({ label: line.label, value: line.value }));
+  // 切り替えは一覧（list）で、2つ以上のときだけ
+  const filters = type === "list" ? (Array.isArray(display.filters) ? display.filters : []).filter((entry) => entry && isText(entry.key) && isText(entry.label)).slice(0, 5).map((entry) => ({ key: entry.key, label: entry.label, count: isNumber(entry.count) ? entry.count : null })) : [];
+  const usableFilters = filters.length >= 2 ? filters : [];
+  const filter = usableFilters.some((entry) => entry.key === display.filter) ? display.filter : usableFilters[0]?.key ?? null;
+  return { type, title: isText(display.title) ? display.title : "", lead: isText(display.lead) ? display.lead : "", columns, rows, bar, note: isText(display.note) ? display.note : "", numbered: display.numbered === true, ranked: display.ranked !== false, breakdown, history, filters: usableFilters, filter };
 }
 
 // 値を文字にする（数値に単位を付ける。値が無いときは「登録なし」＝推測で埋めない）
@@ -315,11 +329,18 @@ function renderList(display, options) {
       const when = bare.map((column) => row.values[column.key]).filter((value) => !isMissing(value)).join(" ");
       if (when) body.appendChild(el("span", "qa-display-list-when", when));
       body.appendChild(nameNode(row, "qa-display-name", options, true));
+      // 【v448 center】曲名の横の小さな札（［Wセンター］［初センター］）
+      if (row.tags.length) {
+        const tags = el("span", "qa-display-tags");
+        row.tags.forEach((tag) => tags.appendChild(el("span", "qa-display-tag", tag)));
+        body.appendChild(tags);
+      }
       const values = extraValuesText(row, labeled);
       if (values) body.appendChild(el("span", "qa-display-list-values", values));
       // 番号つき（セトリ）の注記（アンコール など）は右の札。ほかは名前の下に小さく
       const note = rowNote(row, { tieShown: true });
       if (note && !display.numbered) body.appendChild(el("span", "qa-display-row-note", note));
+      if (row.sub) body.appendChild(el("span", "qa-display-row-sub", row.sub));
       item.appendChild(body);
       if (row.note && display.numbered) item.appendChild(el("span", "qa-display-list-tag", row.note));
       list.appendChild(item);
@@ -374,12 +395,48 @@ export function renderQaDisplay(rawDisplay, options = {}) {
     section.setAttribute("aria-labelledby", title.id);
     section.appendChild(title);
   } else section.setAttribute("aria-label", "答えの一覧");
-  const body = display.type === "single" ? renderSingle(display, options)
-    : display.type === "ranking" ? renderRanking(display, options)
-      : display.type === "table" ? renderTable(display, options)
-        : display.type === "list" ? renderList(display, options)
-          : renderSteps(display, options);
-  section.appendChild(body);
+  // 【v448 center】一覧の上の小さな行（初センター・初単独センター・初表題曲センター）
+  if (display.history.length) {
+    const history = el("dl", "qa-display-history");
+    display.history.forEach((line) => {
+      const row = el("div", "qa-display-history-row");
+      row.appendChild(el("dt", null, line.label));
+      row.appendChild(el("dd", null, line.value));
+      history.appendChild(row);
+    });
+    section.appendChild(history);
+  }
+  const renderBody = (shown) => (shown.type === "single" ? renderSingle(shown, options)
+    : shown.type === "ranking" ? renderRanking(shown, options)
+      : shown.type === "table" ? renderTable(shown, options)
+        : shown.type === "list" ? renderList(shown, options)
+          : renderSteps(shown, options));
+  const rowsFor = (key) => (key === "all" || !key ? display.rows : display.rows.filter((row) => row.groups.includes(key)));
+  if (display.filters.length) {
+    // 【v448 center】答えの中の切り替え（［すべて］［単独センター］［W・複数センター］［表題曲］）：一覧だけを描き直す
+    const bar = el("div", "qa-display-filters");
+    bar.setAttribute("role", "group");
+    bar.setAttribute("aria-label", "一覧の切り替え");
+    const holder = el("div", "qa-display-filter-body");
+    const buttons = [];
+    const show = (key) => {
+      buttons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.key === key)));
+      holder.replaceChildren(renderBody({ ...display, rows: rowsFor(key) }));
+    };
+    display.filters.forEach((entry) => {
+      const button = el("button", "qa-display-filter", entry.count === null ? entry.label : `${entry.label} ${entry.count}`);
+      button.type = "button";
+      button.dataset.key = entry.key;
+      button.addEventListener("click", () => show(entry.key));
+      buttons.push(button);
+      bar.appendChild(button);
+    });
+    section.appendChild(bar);
+    section.appendChild(holder);
+    show(display.filter);
+  } else {
+    section.appendChild(renderBody(display));
+  }
   if (display.note) section.appendChild(el("p", "qa-display-note", display.note));
   // 内訳（はじめは閉じている。押すと同じ形の一覧・表）
   if (display.breakdown) {

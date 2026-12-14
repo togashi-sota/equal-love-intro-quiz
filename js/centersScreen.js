@@ -13,10 +13,11 @@
 import { SONGS } from "./data/songs.js";
 import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
 import { DISCOGRAPHY } from "./data/discography.js";
-import { buildCenterRows, filterCenterRows, describeCenterState, pickReadableTextColor } from "./centerChart.js";
+import { buildCenterRows, filterCenterRows, describeCenterState, pickReadableTextColor, summarizeMemberCenters } from "./centerChart.js";
 import { CENTER_TABLE_COLUMNS, buildCenterTableModel, filterCenterTableModel } from "./centerTable.js";
 import { normalizeForSearch } from "./songSearch.js";
 import { applyScrollLock, releaseScrollLock } from "./scrollLock.js";
+import { quoteTitle } from "./titleQuote.js";
 // 【2026-11-01 R8・本人の依頼 3】1st〜最新・アルバム・他 をスクロールせずに見渡す「1枚表」
 import { buildCenterSheetModel } from "./centerSheet.js";
 import { createCenterSheetPanel } from "./centerSheetView.js";
@@ -411,6 +412,7 @@ function render() {
     renderTable(model);
     const songCount = model.groups.reduce((sum, group) => sum + group.matchCount, 0);
     summaryElement.textContent = `表示中 ${model.groups.length}作品・${songCount}曲`;
+    appendMemberCenterHistory();
   } else {
     const rows = filterCenterRows(allRows, { ...filterState, normalize: normalizeForSearch });
     listElement.innerHTML = "";
@@ -420,6 +422,7 @@ function render() {
       rows.forEach((row) => listElement.appendChild(buildRow(row)));
     }
     summaryElement.textContent = `表示中 ${rows.length}曲`;
+    appendMemberCenterHistory();
   }
 
   chipRow.querySelectorAll(".center-member-chip").forEach((chip) => {
@@ -427,6 +430,16 @@ function render() {
     chip.classList.toggle("is-active", isActive);
     chip.setAttribute("aria-pressed", String(isActive));
   });
+}
+
+// 【v448 center】メンバーで絞ったときだけ、件数の下にそのメンバーのセンターの歴史を1行で（質問AI・個人ページと同じ計算）
+function appendMemberCenterHistory() {
+  if (!filterState.memberName || String(filterState.query ?? "").trim()) return;
+  const summary = summarizeMemberCenters(filterState.memberName, SONGS);
+  if (!summary.total) return;
+  const title = (row) => (row ? quoteTitle(row.song.title) : "まだなし");
+  const line = el("span", "centers-summary-history", `${filterState.memberName}：単独${summary.singleCount}曲・W/複数${summary.multiCount}曲／初センター ${title(summary.firstCenter)}・初単独 ${title(summary.firstSingleCenter)}・初表題曲 ${title(summary.firstTitleCenter)}`);
+  summaryElement.appendChild(line);
 }
 
 function buildViewTabs() {

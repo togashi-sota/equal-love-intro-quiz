@@ -27,6 +27,7 @@ import { sortSongsByTrackList, findTrackEntry } from "./data/discography.js";
 // 【2026-12-04追加】公式サイトで発表された作品（自動取得・確認待ち）の欄
 import { buildAutoReleaseSection } from "./autoReleaseSection.js";
 import { getOfficialNewsSnapshot, onOfficialNewsDataChange } from "./officialNewsData.js";
+import { formatCenterLine } from "./centerChart.js"; // 【v448 center】単独／W の書き分け
 
 // workIdから種別が判定できない場合だけ使う、最後のフォールバック表示。
 const WORK_TYPE_LABELS_FALLBACK = {
@@ -86,7 +87,10 @@ function resolveVocalInfo(titleSong) {
     return { vocalLabel: null, vocalNames: [] };
   }
   if (Array.isArray(titleSong?.center) && titleSong.center.length > 0) {
-    return { vocalLabel: "センター", vocalNames: titleSong.center };
+    // 【v448 center】センターが2人なら「Wセンター」、3人以上なら「N人センター」（「全員」は「センター」のまま）
+    const names = titleSong.center.filter((name) => name !== "全員");
+    const vocalLabel = names.length === 2 ? "Wセンター" : names.length >= 3 ? `${names.length}人センター` : "センター";
+    return { vocalLabel, vocalNames: titleSong.center };
   }
   if (Array.isArray(titleSong?.members) && titleSong.members.length === 1) {
     return { vocalLabel: "ソロ歌唱", vocalNames: titleSong.members };
@@ -1404,7 +1408,8 @@ function buildTrackRow(song, track = null) {
   if (Array.isArray(song.center) && song.center.length > 0) {
     const center = document.createElement("span");
     center.className = "track-center";
-    center.textContent = `センター：${song.center.join("・")}`;
+    // 【v448 center】単独／W／複数を区別する（収録曲一覧・歴代センターと同じ書き方）
+    center.textContent = song.centerType ? formatCenterLine(song.center, song.centerType) : `センター：${song.center.join("・")}`;
     row.appendChild(center);
   }
 

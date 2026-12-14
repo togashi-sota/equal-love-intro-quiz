@@ -14,42 +14,56 @@
 //           画面は「全員」になるが、kind（根拠の種類）は公式の発表かどうかをそのまま表す（公式確定には格上げしない）。
 // ソロ曲・2人の曲（センターの区別が無い曲）と Overture はここに載せない。
 //
+// more（任意）：ほかに確かめた出典 [{ url, note }]（2026-12-14 v448 center 追加。画面の「根拠」には url の1つめを出す）
+// unconfirmedNames（任意）：センターのうち、公式・報道・本人の発言で確かめられていない人（ファンのまとめにしか無い）。
+//   この曲の「確認の状態」は「推定」になる（js/centerChart.js の centerCheckStatus）。センターの名前そのものは songs.js のまま
+//
 // 元データ：tools/feature-research/centers-check.json（2026-10-27調査、Git管理外）。
 // 【2026-10-28再調査】tools/feature-research/2026-10-28/centers-proposal.json。センターの名前の誤りは0件。
 //   根拠を強められた3曲（記憶のどこかで・推しのいる世界・恋、はじめました。）のラベルを上げた。
-export const CENTER_SOURCES_RESEARCHED_AT = "2026-10-28";
+// 【2026-12-14 v448 center 再確認】公式 YouTube の MV 説明欄（84本を読み直し）・音楽ナタリーの特集の各ページ・本人のブログ・PR TIMES で照合。
+//   センターの名前の誤りは0件。出典の URL が別の曲の記事だったもの（僕らの制服クリスマス・Want you！Want you！・今、この船に乗れ！など）を直した。
+//   記録：C:\EqualLove-ai-lab\v448\center\NOTES.md（Git 管理外）
+export const CENTER_SOURCES_RESEARCHED_AT = "2026-12-14";
 
 export const CENTER_SOURCES = {
   // ＝LOVE
   "love": { kind: "press", url: "https://natalie.mu/music/pp/equallove/page/2", note: "音楽ナタリーの記事・インタビューにセンターの記載あり" },
   // 記憶のどこかで
-  "kioku-no-dokoka-de": { kind: "official", url: "https://prtimes.jp/main/html/rd/p/000003370.000013546.html", note: "ソニー・ミュージックレーベルズの公式プレスリリース（2022-08-14）に「野口衣織と諸橋沙夏がWセンター」と記載。メンバー本人の発言（音楽ナタリー）とも一致" },
+  "kioku-no-dokoka-de": { kind: "official", url: "https://prtimes.jp/main/html/rd/p/000003370.000013546.html", note: "ソニー・ミュージックレーベルズの公式プレスリリース（2022-08-14）に「野口衣織と諸橋沙夏がWセンター」と記載。メンバー本人の発言（音楽ナタリー）とも一致", more: [
+    { url: "https://ameblo.jp/equal-love/entry-12615785136.html", note: "諸橋沙夏の公式ブログ：1stシングルのカップリング「記憶のどこかで」でセンターだったと本人が書いている" },
+    { url: "https://natalie.mu/music/pp/equallove09/page/2", note: "諸橋沙夏のコメント：「24/7」は「記憶のどこかで」以来の諸橋＆野口のWセンター" },
+    { url: "https://x.com/noguchi_iori/status/935107430769311744", note: "野口衣織の X（2017-11-27、振り付け動画の公開の日）：諸橋沙夏と Wセンター（検索結果の抜粋で確認・本文は未読）" },
+  ] },
   // スタート！
   "start": { kind: "fan", url: null, note: "ファンのまとめにだけ記載。公式・報道でのセンターの記載は見つかっていない" },
   // ズルいよ ズルいね
   "zurui-yo-zurui-ne": { kind: "press", url: "https://natalie.mu/music/news/350182", note: "音楽ナタリーの記事・インタビューにセンターの記載あり" },
   // 僕らの制服クリスマス
-  "bokura-no-seifuku-christmas": { kind: "press", url: "https://natalie.mu/music/pp/equallove03", note: "音楽ナタリーの記事・インタビューにセンターの記載あり" },
+  // 【v448】前の URL（pp/equallove03＝3rdシングルの特集）にはこの曲のセンターの記載が無かったので、5thまでのシングルのセンターを書いた記事に直した
+  "bokura-no-seifuku-christmas": { kind: "press", url: "https://natalie.mu/music/news/395284", note: "音楽ナタリー（3周年コンサートの記事）に、髙松瞳が5thまでのシングルのセンターを務めたと記載", more: [
+    { url: "https://x.com/takamatsuhitomi/status/926753970743164928", note: "髙松瞳の X（2017-11-04）：2ndシングルでも「今回もセンター」（検索結果の抜粋で確認・本文は未読）" },
+  ] },
   // 届いてLOVE YOU♡
   "todoite-love-you": { kind: "official", url: "https://www.youtube.com/watch?v=RxcNhst20uw", note: "公式YouTubeのMV説明欄にセンターの記載あり" },
   // ようこそ！イコラブ沼
   "youkoso-ikorabu-numa": { kind: "fan", url: null, note: "ファンのまとめにだけ記載。公式・報道でのセンターの記載は見つかっていない" },
   // 桜の咲く音がした
-  "sakura-no-saku-oto-ga-shita": { kind: "press", url: "https://natalie.mu/music/pp/equallove09", note: "音楽ナタリーの記事・インタビューにセンターの記載あり" },
+  "sakura-no-saku-oto-ga-shita": { kind: "press", url: "https://natalie.mu/music/pp/equallove09", note: "音楽ナタリーの1stアルバム特集（1ページ目）に「髙松さんがセンターを務めるアルバムのリード曲」と記載" },
   // Oh!Darling
-  "oh-darling": { kind: "press", url: "https://natalie.mu/music/pp/equallove09", note: "音楽ナタリーの記事・インタビューにセンターの記載あり" },
+  "oh-darling": { kind: "press", url: "https://natalie.mu/music/pp/equallove09", note: "音楽ナタリーの1stアルバム特集（1ページ目）に「髙松さんは『Oh！Darling』でもセンター」と記載" },
   // セノビーインラブ
   "senobi-in-love": { kind: "official", url: "https://www.youtube.com/watch?v=9SX3F0LDdQc", note: "公式YouTubeのMV説明欄にセンターの記載あり" },
   // cinema
   "cinema": { kind: "official", url: "https://www.youtube.com/watch?v=evMRqRppb5w", note: "公式YouTubeのMV説明欄にセンターの記載あり" },
   // 24/7
-  "24-7": { kind: "press", url: "https://natalie.mu/music/pp/equallove09", note: "音楽ナタリーの記事・インタビューにセンターの記載あり" },
+  "24-7": { kind: "press", url: "https://natalie.mu/music/pp/equallove09/page/2", note: "音楽ナタリーの1stアルバム特集（2ページ目）に「野口さんが諸橋さんとダブルセンター」、諸橋沙夏のコメントにも「諸橋＆野口のWセンター」" },
   // お姉さんじゃダメですか？
-  "oneesan-ja-dame-desuka": { kind: "press", url: "https://natalie.mu/music/pp/equallove09", note: "音楽ナタリーの記事・インタビューにセンターの記載あり" },
+  "oneesan-ja-dame-desuka": { kind: "press", url: "https://natalie.mu/music/pp/equallove09/page/3", note: "音楽ナタリーの1stアルバム特集（3ページ目）に「大谷さんと佐々木さんによるダブルセンター曲」と記載" },
   // 青春"サブリミナル"
   "seishun-subliminal": { kind: "press", url: "https://natalie.mu/music/pp/equallove08", note: "音楽ナタリーの記事・インタビューにセンターの記載あり" },
   // しゅきぴ
-  "shukipi": { kind: "press", url: "https://natalie.mu/music/pp/equallove11", note: "音楽ナタリーの記事・インタビューにセンターの記載あり" },
+  "shukipi": { kind: "press", url: "https://natalie.mu/music/pp/equallove11/page/2", note: "音楽ナタリーの特集（2ページ目）に「佐々木さんのセンター曲は『しゅきぴ』に続いて2曲目」と記載" },
   // 手遅れcaution
   "teokure-caution": { kind: "press", url: "https://natalie.mu/music/pp/equallove03", note: "音楽ナタリーの記事・インタビューにセンターの記載あり" },
   // 「部活中に目が合うなって思ってたんだ」
@@ -57,9 +71,16 @@ export const CENTER_SOURCES = {
   // 樹愛羅、助けに来たぞ
   "kiara-tasuke-ni-kita-zo": { kind: "press", url: "https://natalie.mu/music/pp/equallove03", note: "音楽ナタリーの記事・インタビューにセンターの記載あり" },
   // Want you！Want you！
-  "want-you-want-you": { kind: "press", url: "https://natalie.mu/music/pp/equallove04", note: "音楽ナタリーの記事・インタビューにセンターの記載あり" },
+  // 【v448】特集の1ページ目にはセンターの文字が無かった。5thまでのシングルのセンターを書いた記事を出典に足した
+  "want-you-want-you": { kind: "press", url: "https://natalie.mu/music/news/395284", note: "音楽ナタリー（3周年コンサートの記事）に、髙松瞳が5thまでのシングルのセンターを務めたと記載", more: [
+    { url: "https://natalie.mu/music/pp/equallove04/page/2", note: "音楽ナタリーの4thシングル特集（2ページ目）：1stからセンターに立つ瞳についての齊藤なぎさの発言（検索結果の要約で確認）" },
+  ] },
   // 今、この船に乗れ！
-  "ima-kono-fune-ni-nore": { kind: "press", url: "https://natalie.mu/music/news/478262", note: "音楽ナタリーの記事・インタビューにセンターの記載あり" },
+  // 【v448】山本杏奈がセンターだったことは報道で確かめた（「笑顔のレシピ」が初の単独センター＝この曲は単独ではない）。
+  //   もう1人のセンター（髙松瞳）は、ファンのまとめ・歌割りの分析にしか見つからない → この曲は「推定」
+  "ima-kono-fune-ni-nore": { kind: "press", url: "https://www.thefirsttimes.jp/news/0000122829/", note: "THE FIRST TIMES（2022-05-19）に、山本杏奈が「今、この船に乗れ！」以来のセンターと記載。音楽ナタリー（news/478262）は「笑顔のレシピ」を山本杏奈の初の単独センター曲と記載", unconfirmedNames: ["髙松瞳"], more: [
+    { url: "https://natalie.mu/music/news/478262", note: "音楽ナタリー（2022-05-19）：山本杏奈の初単独センター曲は「笑顔のレシピ」" },
+  ] },
   // アイカツハッピーエンド
   "aikatsu-happy-end": { kind: "fan", url: null, note: "ファンのまとめにだけ記載。公式・報道でのセンターの記載は見つかっていない" },
   // 探せ ダイヤモンドリリー
@@ -73,7 +94,10 @@ export const CENTER_SOURCES = {
   // CAMEO
   "cameo": { kind: "press", url: "https://natalie.mu/music/pp/equallove07", note: "音楽ナタリーの記事・インタビューにセンターの記載あり" },
   // 「君と私の歌」
-  "kimi-to-watashi-no-uta": { kind: "press", url: "https://natalie.mu/music/pp/equallove07", note: "音楽ナタリーの記事・インタビューにセンターの記載あり" },
+  "kimi-to-watashi-no-uta": { kind: "press", url: "https://natalie.mu/music/pp/equallove07/page/3", note: "音楽ナタリーの7thシングル特集（3ページ目）に「野口さんがセンターを務める『君と私の歌』」と記載", more: [
+    { url: "https://ameblo.jp/equal-love/entry-12601327358.html", note: "野口衣織の公式ブログ：この曲のセンターになったと本人が書いている（初・単独の言葉は無い）" },
+    { url: "https://www.rikujyokyogi.co.jp/archives/58987", note: "陸上競技社のインタビュー（2021-12-22）のプロフィールに「『君と私の歌』では単独センター」" },
+  ] },
   // The 5th
   "the-5th": { kind: "press", url: "https://realsound.jp/2021/11/post-902400.html", note: "Real Soundの記事・インタビューにセンターの記載あり" },
   // お姫様にしてよ！
@@ -158,7 +182,9 @@ export const CENTER_SOURCES = {
   // 【2026-10-28 本人の判断】固定センターなし→「全員」（アプリ内ルール）。公式・報道の根拠は無いので kind は "unknown" のまま
   "866": { appRule: "all", kind: "unknown", url: null, note: "本人の判断（2026-10-28）でアプリ内ルール「全員」を適用。「センターなし」「全員センター」と書かれた公式・報道の資料は見つかっていない（センターの記載が無いことだけ確認）" },
   // Be Selfish
-  "be-selfish": { kind: "official", url: "https://www.youtube.com/watch?v=suf7S4AKdmY", note: "公式YouTubeのMV説明欄にセンターの記載あり" },
+  "be-selfish": { kind: "official", url: "https://www.youtube.com/watch?v=suf7S4AKdmY", note: "公式YouTubeのMV説明欄に「センターは表題曲では初、野口衣織」と記載", more: [
+    { url: "https://prtimes.jp/main/html/rd/p/000003386.000013546.html", note: "レーベルの公式発表（PR TIMES、2022-08-25）：野口衣織が表題曲では初のセンター" },
+  ] },
   // 好きって、言えなかった
   "sukitte-ienakatta": { kind: "official", url: "https://www.youtube.com/watch?v=Jsz-Hzb4fyY", note: "公式YouTubeのMV説明欄にセンターの記載あり" },
 };

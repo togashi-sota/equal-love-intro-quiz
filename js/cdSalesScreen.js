@@ -30,6 +30,7 @@ import {
   sourceLabelOf,
 } from "./cdSalesModel.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
+import { quoteTitle } from "./titleQuote.js"; // 【v448】「」付きの曲名を二重に囲まない
 
 const UNCONFIRMED = "未確認";
 
@@ -194,7 +195,7 @@ function renderReadout() {
   if (!row) return;
   const bb = row.sales.billboardFirstWeek;
   const head = el("p", "cds-readout-head");
-  head.append(el("span", "cds-readout-number", row.shortLabel), el("span", "cds-readout-title", `「${row.title}」`));
+  head.append(el("span", "cds-readout-number", row.shortLabel), el("span", "cds-readout-title", quoteTitle(row.title)));
   const value = el("p", "cds-readout-value", formatCopies(bb?.copies) ?? UNCONFIRMED);
   const sub = el("p", "cds-readout-sub");
   sub.append(el("span", null, `発売週${bb?.rankInWeek ?? "—"}位`), el("span", null, `${formatDotDate(row.releaseDate)} 発売`));
@@ -339,7 +340,7 @@ function buildDetail(row, { isAlbum = false } = {}) {
   const nav = el("div", "cds-detail-nav");
   nav.appendChild(button("cds-nav-button", "作品のページへ →", () => callbacks.onOpenWork?.(row.workId)));
   row.titleTracks.forEach((track) => {
-    nav.appendChild(button("cds-nav-button is-sub", `「${track.title}」を収録曲一覧で見る →`, () => callbacks.onOpenSong?.(track.songId)));
+    nav.appendChild(button("cds-nav-button is-sub", `${quoteTitle(track.title)}を収録曲一覧で見る →`, () => callbacks.onOpenSong?.(track.songId)));
   });
   detail.appendChild(nav);
 

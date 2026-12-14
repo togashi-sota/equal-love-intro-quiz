@@ -529,3 +529,58 @@
     transition: none;
   }
 }
+
+/* ---------- 【v448 center】個人ページのセンター曲の詳しく（たたんでおく。発売順・種類・札・一緒にセンター） ---------- */
+.member-center-list {
+  margin: 0;
+  padding: 6px 12px 4px;
+  list-style: none;
+}
+.member-center-item {
+  padding: 7px 0;
+  border-bottom: 1px solid #f1e3ee;
+  line-height: 1.5;
+}
+.member-center-item:last-child {
+  border-bottom: none;
+}
+.member-center-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #3b2346;
+  overflow-wrap: anywhere;
+}
+.member-center-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+.member-center-tag {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f8edf6;
+  color: #8a2f73;
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.member-center-meta,
+.member-center-with {
+  display: block;
+  font-size: 0.74rem;
+  color: #6c5a6e;
+}
+.member-center-with {
+  font-weight: 700;
+  color: #4a3a4d;
+}
+.member-center-note {
+  margin: 0;
+  padding: 6px 12px 10px;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: #7a6a7c;
+}

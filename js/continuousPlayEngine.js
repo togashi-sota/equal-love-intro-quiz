@@ -29,6 +29,7 @@
 // 「再生を頼んだ（loading）」と「実際に鳴り始めた（playing）」を分けているのが、以前との大きな違い。
 
 import { shuffleSongs, planPlaybackQueue } from "./continuousPlayQueuePlan.js";
+import { quoteTitle } from "./titleQuote.js"; // 【v448】「」付きの曲名を二重に囲まない
 
 export const PLAYBACK_STATUS = Object.freeze({
   IDLE: "idle",
@@ -130,7 +131,7 @@ export const NOTICE_TEXT = Object.freeze({
 });
 
 export function skippedTrackNoticeText(title) {
-  return `「${title}」を再生できなかったため、次の曲へ進みました。`;
+  return `${quoteTitle(title)}を再生できなかったため、次の曲へ進みました。`;
 }
 
 // キュー（再生中・一時停止中など）があるとみなす状態。画面の表示・ミニプレイヤーの表示に使う。
