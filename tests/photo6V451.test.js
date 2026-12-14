@@ -195,6 +195,10 @@ async function runUndatedSuggestTests() {
   assertEqual(calls.map(([ids]) => ids), [["d1", "d2"]], "［思い出にする］：日付の分かる2件だけに付ける（撮影日の分からない2件は付けない）");
   assertEqual(card.textContent.includes("の2件は"), true, "文の件数も付ける数（2件）");
   assertEqual(card.textContent.includes("撮影日の分からない2件は入れません"), true, "入れない件数を説明に書く");
+  // ホームでは説明（.ps-note）が畳まれ、題の行は2行で切れる → 入れない件数は題の外の1行に出す（SE で見えなかった）
+  const undatedLineEl = card.querySelector("#ps-live-suggest-undated");
+  assertEqual(Boolean(undatedLineEl) && undatedLineEl.textContent, "撮影日の分からない2件は入れません", "入れない件数は、畳まれない1行に出す");
+  assertEqual(Boolean(undatedLineEl?.closest(".ps-live-suggest-title, .ps-note")), false, "その1行は、2行で切れる題・畳まれる説明の中に入れない");
   card.remove();
   // 全部が日付の分かる日：今までどおり全部に付ける
   const calls2 = [];
@@ -206,6 +210,8 @@ async function runUndatedSuggestTests() {
   await wait(0);
   assertEqual(calls2, [["d1", "d2"]], "全部が日付の分かる日：今までどおり全部に付ける");
   assertEqual(card2.textContent.includes("撮影日の分からない"), false, "全部が日付の分かる日：説明は今までどおり");
+  assertEqual(card2.querySelector("#ps-live-suggest-undated"), null, "全部が日付の分かる日：入れない件数の行は出さない");
+  assertEqual(card2.textContent.includes("null"), false, "行が無いときに「null」の字が出ない");
   card2.remove();
   // 古い形のまとまり（dated が無い。前の版の計算・テストの値）は今までどおり
   const oldShape = { ...plain[0] };

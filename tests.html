@@ -303,6 +303,7 @@
     import { runPhoto4V448Tests } from "./tests/photo4V448.test.js"; // 【v448 photo4】同じ公演の別の日・別の部（昼・夜）を混ぜない（全部の公演の点検）・ライブの思い出は写真が主役・深夜の写真は前の日の公演を候補に（勝手に付けない）・動画の判定はアプリの版だけでは確かめ直さない
     import { runPhoto5V449Tests } from "./tests/photo5V449.test.js"; // 【v449 photo5】ライブの思い出の［再生］は1つ（写真と動画はそこで選ぶ）・ソロ公演も候補に（行ったとは決めない）・同じ日の候補の並び（昼→夜・1部→2部・ソロ）・日付と DAY を省略しない
     import { runPhoto6V451Tests } from "./tests/photo6V451.test.js"; // 【v451 photo】動画の撮影日時（MP4・MOV の作った時刻）・撮影日の分からない写真に公演の候補を出さない／再生で保存した日を撮影日に見せない・本物の IndexedDB で要求の容量不足を止める・60枚＋動画の一気の追加と途中で閉じた場合・バックアップと復元
+    import { runStorageQuotaV451Tests } from "./tests/storageQuotaV451.test.js"; // 【v451 photo】音源・歌詞・コール・コールガイドの保存で容量不足：保存できた分は残る・理由が返る・壊れた記録が残らない・確定のときの中止でも止まらない
     import { runUxOtherV438Tests } from "./tests/uxOtherV438.test.js";
     // 【2026-11-25新設】記念ポップアップ（起動時に出さない・一覧から見返す）
     import { runCelebrationArchiveTests } from "./tests/celebrationArchive.test.js";
@@ -924,6 +925,7 @@
     await runPhoto4V448Tests();
     await runPhoto5V449Tests();
     await runPhoto6V451Tests();
+    await runStorageQuotaV451Tests();
     await runUxOtherV438Tests();
     await runSeichiEntryTests();
     await runQaEntryTests();

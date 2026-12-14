@@ -489,6 +489,8 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
   };
   const explain = `行った公演・イベントならまとめると「ライブの思い出」になります（ライブ履歴の公演ならセトリ付き。行ったかどうかは、アプリでは決めません）。${undatedLeft > 0 ? `撮影日の分からない${undatedLeft}件は入れません（あとで［公演を選ぶ］で付けられます）。` : ""}`;
   const lead = `${memoryTitle({ day: group.day })}の${target.length}件`;
+  // 【v451 photo・レビュー③】入れない件数は、説明の文（ホームでは畳まれて見えない）とは別に、短く1行で見せる
+  const undatedLine = () => (undatedLeft > 0 ? h("p", { class: "ps-live-suggest-undated", id: `${id}-undated`, text: `撮影日の分からない${undatedLeft}件は入れません` }) : null);
   const no = h("button", { type: "button", class: "ps-text-button ps-live-suggest-no", id: `${id}-no`, text: single ? "ちがう" : "どれでもない", onclick: () => { memoriesModule.dismissDay(group.day); dismissed(); } });
   // 【v446 photo2】［ちがう］のあと：あとから自分で選べることを1行だけ（数秒で消える。カードの高さより小さい）
   const dismissed = () => {
@@ -523,6 +525,7 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
     const shortLead = `${month}/${date}（${"日月火水木金土"[new Date(`${group.day}T12:00`).getDay()]}）の${target.length}件は`;
     card.append(
       h("p", { class: "ps-live-suggest-title", title: `${full}${explain}` }, h("small", { class: "ps-live-suggest-lead", text: shortLead }), h("b", { class: "ps-live-suggest-name", text: calendar ? `公式の予定「${candidates[0].title}」の日です` : `「${label(candidates[0])}」の日です` })),
+      ...[undatedLine()].filter(Boolean),
       h("p", { class: "ps-note", text: explain }),
       h("div", { class: "ps-live-suggest-buttons" }, h("button", { type: "button", class: "ps-button ps-button--small", id: `${id}-link`, "aria-label": `この日の写真・動画を「${label(candidates[0])}」の思い出にまとめる`, onclick: () => link(candidates[0]) }, candidates[0].performanceId ? "セトリ付きの思い出に" : "思い出にする"), no),
       status,
@@ -531,6 +534,7 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
   }
   card.append(
     h("p", { class: "ps-live-suggest-title", title: explain }, h("b", { text: lead }), " の日は、公演・イベントがいくつかあります。"),
+    ...[undatedLine()].filter(Boolean),
     h("p", { class: "ps-note", text: explain }),
     h(
       "div",

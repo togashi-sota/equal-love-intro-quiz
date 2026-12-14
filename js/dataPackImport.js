@@ -68,6 +68,7 @@
 
 import { SONGS } from "./data/songs.js";
 import { importAudioFiles, getAudioContentHashes } from "./audioStorage.js";
+import { STORAGE_FULL_TEXT } from "./storageProbe.js";
 import { analyzeLyricsFiles, saveLyricsData } from "./lyricsStorage.js";
 import { analyzeCallDataBackupFile, importCallDataSongs } from "./callStorage.js";
 import { analyzeCallGuideBackupFile, importCallGuideDataEntries } from "./callGuideStorage.js";
@@ -497,6 +498,9 @@ export async function importAnalyzedDataPack(analyzed) {
 
   return {
     savedAudioSongIds: audioResult.savedSongIds,
+    // 【v451 photo】音源の保存に失敗した・まだ試していないファイル、容量不足が起きたか（音源・歌詞・コール・コールガイドのどれか）
+    audioFailedFileNames: [...(audioResult.failedFileNames ?? []), ...(audioResult.notTriedFileNames ?? [])],
+    storageFull: Boolean(audioResult.storageFull) || [...lyricsFailures, ...callFailures, ...callGuideFailures].some((item) => item?.reason === STORAGE_FULL_TEXT),
     skippedAudioSongIds,
     correctedAudioSongIds,
     savedLyricsSongIds,

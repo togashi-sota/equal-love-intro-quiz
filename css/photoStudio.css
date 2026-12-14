@@ -5428,3 +5428,16 @@ button.ps-home-day--open small {
     flex-wrap: wrap;
   }
 }
+
+/* 【v451 photo】公演の候補：撮影日の分からない写真を入れないときの1行（説明の文はホームでは畳まれるため、これだけは見せる）
+   題の行（2行で切る）の外に置く。横に並ぶ形（is-compact）でも、ボタンの列に入らず1行を全部使う */
+.ps-live-suggest .ps-live-suggest-undated {
+  display: block;
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.35;
+  color: inherit;
+  opacity: 0.85;
+}

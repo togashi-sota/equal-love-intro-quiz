@@ -9,6 +9,7 @@
 
 import { SONGS } from "./data/songs.js";
 import { computeSha256Hex } from "./contentHash.js";
+import { isQuotaExceededError, STORAGE_FULL_TEXT } from "./storageProbe.js";
 
 const DB_NAME = "equalLoveIntroQuizLyrics";
 const DB_VERSION = 1;
@@ -111,7 +112,9 @@ function putRecord(db, record) {
     const tx = db.transaction(STORE_NAME, "readwrite");
     tx.objectStore(STORE_NAME).put(record);
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+    // 【v451 photo】要求ごとの失敗は要求の error に入る（この時点の tx.error は空のことがある）。容量不足は書き込みの確定のときに「中止（abort）」だけで届くことがあるので onabort も受ける（前は待ったまま終わらなかった）
+    tx.onerror = (event) => reject(event?.target?.error ?? tx.error ?? new Error("IndexedDB の書き込みに失敗しました"));
+    tx.onabort = () => reject(tx.error ?? new DOMException("IndexedDB の書き込みが中止されました", "AbortError"));
   });
 }
 
@@ -346,9 +349,17 @@ export async function saveLyricsData(record) {
 
   const contentHash = record.contentHash ?? (await computeLyricsContentHash(record));
 
+  // 【v451 photo】容量不足は「保存できなかった」と理由つきで返す（前は例外のまま。画面によっては無言で止まった）。
+  // 1曲分は1つのまとまりで書くので、途中までの歌詞は残らない。前からある歌詞・ほかの曲はそのまま
   const db = await openDatabase();
-  await putRecord(db, { ...record, updatedAt: Date.now(), contentHash });
-  db.close();
+  try {
+    await putRecord(db, { ...record, updatedAt: Date.now(), contentHash });
+  } catch (error) {
+    if (isQuotaExceededError(error)) return { saved: false, errors: [STORAGE_FULL_TEXT], warnings, storageFull: true };
+    throw error;
+  } finally {
+    db.close();
+  }
   // 【2026-10-28追加】保存した計算結果（js/lyricsBattleDerivedCache.js）を使い回さないようにする印。
   bumpLyricsDataRevision();
 
@@ -389,8 +400,9 @@ export async function getLyricsDataMany(songIds) {
         };
       }
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error);
+      // 【v451 photo】要求ごとの失敗は要求の error に入る（この時点の tx.error は空のことがある）。容量不足は書き込みの確定のときに「中止（abort）」だけで届くことがあるので onabort も受ける（前は待ったまま終わらなかった）
+      tx.onerror = (event) => reject(event?.target?.error ?? tx.error ?? new Error("IndexedDB の書き込みに失敗しました"));
+      tx.onabort = () => reject(tx.error ?? new DOMException("IndexedDB の書き込みが中止されました", "AbortError"));
     });
   } finally {
     db.close();
@@ -454,7 +466,9 @@ export async function deleteLyricsData(songId) {
     const tx = db.transaction(STORE_NAME, "readwrite");
     tx.objectStore(STORE_NAME).delete(songId);
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+    // 【v451 photo】要求ごとの失敗は要求の error に入る（この時点の tx.error は空のことがある）。容量不足は書き込みの確定のときに「中止（abort）」だけで届くことがあるので onabort も受ける（前は待ったまま終わらなかった）
+    tx.onerror = (event) => reject(event?.target?.error ?? tx.error ?? new Error("IndexedDB の書き込みに失敗しました"));
+    tx.onabort = () => reject(tx.error ?? new DOMException("IndexedDB の書き込みが中止されました", "AbortError"));
   });
   db.close();
   bumpLyricsDataRevision(); // 【2026-10-28追加】上のsaveLyricsData()と同じ理由

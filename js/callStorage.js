@@ -12,6 +12,7 @@
 
 import { SONGS } from "./data/songs.js";
 import { computeSha256Hex } from "./contentHash.js";
+import { isQuotaExceededError, STORAGE_FULL_TEXT } from "./storageProbe.js";
 
 const DB_NAME = "equalLoveIntroQuizCalls";
 // 【2026-10-30 版2】完成版コールデータ（本人が承認したコール表＋時刻）を入れる releasedCalls ストアを追加。
@@ -81,7 +82,9 @@ function putRecord(db, record) {
     const tx = db.transaction(STORE_NAME, "readwrite");
     tx.objectStore(STORE_NAME).put(record);
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+    // 【v451 photo】要求ごとの失敗は要求の error に入る（この時点の tx.error は空のことがある）。容量不足は書き込みの確定のときに「中止（abort）」だけで届くことがあるので onabort も受ける（前は待ったまま終わらなかった）
+    tx.onerror = (event) => reject(event?.target?.error ?? tx.error ?? new Error("IndexedDB の書き込みに失敗しました"));
+    tx.onabort = () => reject(tx.error ?? new DOMException("IndexedDB の書き込みが中止されました", "AbortError"));
   });
 }
 
@@ -159,9 +162,16 @@ export async function saveCallData(record) {
 
   const contentHash = record.contentHash ?? (await computeCallContentHash(record));
 
+  // 【v451 photo】容量不足は理由つきで「保存できなかった」と返す（1件は1つのまとまりで書くので、途中までのデータは残らない）
   const db = await openDatabase();
-  await putRecord(db, { ...record, schemaVersion: LATEST_SCHEMA_VERSION, updatedAt: Date.now(), contentHash });
-  db.close();
+  try {
+    await putRecord(db, { ...record, schemaVersion: LATEST_SCHEMA_VERSION, updatedAt: Date.now(), contentHash });
+  } catch (error) {
+    if (isQuotaExceededError(error)) return { saved: false, errors: [STORAGE_FULL_TEXT], warnings, storageFull: true };
+    throw error;
+  } finally {
+    db.close();
+  }
 
   return { saved: true, errors: [], warnings };
 }
@@ -228,7 +238,9 @@ export async function deleteCallData(songId) {
     const tx = db.transaction(STORE_NAME, "readwrite");
     tx.objectStore(STORE_NAME).delete(songId);
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+    // 【v451 photo】要求ごとの失敗は要求の error に入る（この時点の tx.error は空のことがある）。容量不足は書き込みの確定のときに「中止（abort）」だけで届くことがあるので onabort も受ける（前は待ったまま終わらなかった）
+    tx.onerror = (event) => reject(event?.target?.error ?? tx.error ?? new Error("IndexedDB の書き込みに失敗しました"));
+    tx.onabort = () => reject(tx.error ?? new DOMException("IndexedDB の書き込みが中止されました", "AbortError"));
   });
   db.close();
 }
@@ -397,8 +409,9 @@ export async function saveReleasedCallRecord(record) {
       const tx = db.transaction(RELEASED_CALLS_STORE_NAME, "readwrite");
       tx.objectStore(RELEASED_CALLS_STORE_NAME).put(record);
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error);
+      // 【v451 photo】要求ごとの失敗は要求の error に入る（この時点の tx.error は空のことがある）。容量不足は書き込みの確定のときに「中止（abort）」だけで届くことがあるので onabort も受ける（前は待ったまま終わらなかった）
+      tx.onerror = (event) => reject(event?.target?.error ?? tx.error ?? new Error("IndexedDB の書き込みに失敗しました"));
+      tx.onabort = () => reject(tx.error ?? new DOMException("IndexedDB の書き込みが中止されました", "AbortError"));
     });
   } finally {
     db.close();
