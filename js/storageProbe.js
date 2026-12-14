@@ -116,8 +116,10 @@ export const STORAGE_UNAVAILABLE_TEXT = "この画面（プライベートブラ
 
 // 【v451 photo】容量不足（端末の空きが足りない）の失敗か。ブラウザごとに名前・番号が違う
 // （QuotaExceededError：Chrome・Safari、NS_ERROR_DOM_QUOTA_REACHED：古い Firefox、番号 22：古い形）
+// （error.error.name：要求・まとまりのイベントを包んだ形でも見分ける。unifiedPackImport.js の前の見分け方と同じ）
 export function isQuotaExceededError(error) {
-  const name = error?.name ?? "";
+  if (!error) return false;
+  const name = error.name ?? error.error?.name ?? "";
   return name === "QuotaExceededError" || name === "NS_ERROR_DOM_QUOTA_REACHED" || error?.code === 22 || /quota/i.test(String(error?.message ?? ""));
 }
 // 容量不足のときに利用者へ出す文（保存できた分は残る・壊れたデータは残らない＝1件ずつ全部か何もしないかで書く）

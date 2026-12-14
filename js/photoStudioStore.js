@@ -16,7 +16,7 @@
 // 容量が足りないとき：書き込みは1つのまとまり（トランザクション）なので途中までは残らない。今あるものは消さない。
 // navigator.storage.persist() は呼ばない（聖地巡礼の写真と同じ扱い）。
 import { sanitizeFrameSettings } from "./photoFrameModel.js";
-import { probeBlobStorage, isStorageUnavailable, STORAGE_UNAVAILABLE_TEXT } from "./storageProbe.js";
+import { probeBlobStorage, isStorageUnavailable, STORAGE_UNAVAILABLE_TEXT, isQuotaExceededError } from "./storageProbe.js";
 import { lateNightDateFor, isLateNightMoved } from "./photoMemories.js";
 
 export const STUDIO_DB_NAME = "equalLovePhotoStudio";
@@ -70,8 +70,8 @@ export function studioStoreErrorText(error) {
 }
 
 export function isQuotaError(error) {
-  const name = error?.name ?? "";
-  return name === "QuotaExceededError" || name === "NS_ERROR_DOM_QUOTA_REACHED" || error?.code === 22 || /quota/i.test(String(error?.message ?? ""));
+  // 【v451 photo】見分け方は storageProbe.js の1か所にまとめた（中身は前と同じ）
+  return isQuotaExceededError(error);
 }
 
 export function makeStudioId(prefix, now = Date.now(), random = Math.random) {

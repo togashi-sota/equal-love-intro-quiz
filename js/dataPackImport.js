@@ -499,7 +499,9 @@ export async function importAnalyzedDataPack(analyzed) {
   return {
     savedAudioSongIds: audioResult.savedSongIds,
     // 【v451 photo】音源の保存に失敗した・まだ試していないファイル、容量不足が起きたか（音源・歌詞・コール・コールガイドのどれか）
-    audioFailedFileNames: [...(audioResult.failedFileNames ?? []), ...(audioResult.notTriedFileNames ?? [])],
+    // （失敗したものと、容量不足で止めたので試していないものは分けて数える）
+    audioFailedFileNames: [...(audioResult.failedFileNames ?? [])],
+    audioNotTriedFileNames: [...(audioResult.notTriedFileNames ?? [])],
     storageFull: Boolean(audioResult.storageFull) || [...lyricsFailures, ...callFailures, ...callGuideFailures].some((item) => item?.reason === STORAGE_FULL_TEXT),
     skippedAudioSongIds,
     correctedAudioSongIds,

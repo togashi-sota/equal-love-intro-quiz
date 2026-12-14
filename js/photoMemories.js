@@ -366,6 +366,8 @@ export function groupsNeedingLive(groups, data, dismissed = new Set()) {
       // 【v451 photo】撮影日の分からない写真・動画だけの日（保存した日でまとまっている）には、その日の公演を候補に出さない
       // （ライブの次の日にスクショや撮影日時の無い動画を入れると、入れた日の別の公演〈DAY2 など〉が出ていた。自分で［公演を選ぶ］なら付けられる）
       if (group.dated === 0) return { group, candidates: [] };
+      // 【v451 photo・レビュー#2】聖地巡礼の写真（virtual）は公演を付けない。日付の分かる作品が聖地巡礼の写真だけの日は、付けられる作品が0件なので候補を出さない
+      if (Number.isFinite(group.dated) && !(group.works ?? []).some((work) => !work.virtual && isDatedWork(work))) return { group, candidates: [] };
       const app = liveCandidatesForDay(group.day, data);
       const calendar = data?.calendar ? calendarCandidatesForDay(group.day, data.calendar, { hasAppLive: app.length > 0 }) : [];
       return { group, candidates: [...app, ...calendar, ...late] };

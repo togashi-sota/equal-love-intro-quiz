@@ -8922,6 +8922,10 @@ async function importDataPackSelection(selectedFiles, { isZip = false } = {}) {
   if ((result.audioFailedFileNames ?? []).length > 0) {
     lines.push(`音源の保存に失敗したファイル：${result.audioFailedFileNames.length}件`);
   }
+  // 容量不足で止めたので、まだ試していない音源（失敗とは分けて数える）
+  if ((result.audioNotTriedFileNames ?? []).length > 0) {
+    lines.push(`音源のまだ読み込んでいないファイル：${result.audioNotTriedFileNames.length}件`);
+  }
   if (result.storageFull) lines.push(STORAGE_FULL_TEXT);
   if (result.lyricsFailures.length > 0) {
     lines.push(`歌詞の保存に失敗したファイル：${result.lyricsFailures.length}件`);

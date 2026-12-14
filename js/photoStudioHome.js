@@ -328,6 +328,7 @@ export function renderPhotoHome(content, api) {
           if (!api.isCurrent()) return;
           if (!need || !api.updateWorks) return;
           const card = liveSuggestCard(need, { api, memoriesModule, after: () => renderPhotoHome(content, api) });
+          if (!card) return;
           card.classList.add("is-thin"); // 【v447 photo3】ホームでは1〜2行の細い帯（あとからでも、日の思い出・選ぶ帯の［公演を選ぶ］で付けられる）
           setChildren(suggest, card);
         })
@@ -465,6 +466,8 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
   const linkable = group.works.filter((work) => !work.virtual && (!datedOnly || memoriesModule.isDatedWork(work)));
   const undatedLeft = datedOnly ? group.works.filter((work) => !work.virtual).length - linkable.length : 0;
   const target = linkable.map((work) => work.workId);
+  // 【v451 photo・レビュー#2】付けられる作品が0件なら、候補のカードは出さない（押しても何も起きないカードになる）。呼ぶ側は null を飛ばす
+  if (target.length === 0) return null;
   const status = h("p", { class: "ps-status", role: "status", "aria-live": "polite" });
   // 【v445】カレンダー（公式の予定）から来た候補は、そうと分かるように「（公式の予定）」を付ける
   const baseLabel = (candidate) => `${candidate.title}${candidate.dayLabel ? ` ${candidate.dayLabel}` : ""}${candidate.venue ? `（${candidate.venue}）` : candidate.calendar ? "（公式の予定）" : candidate.exact ? "" : "（期間中の日）"}`;

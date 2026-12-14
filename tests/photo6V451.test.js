@@ -14,7 +14,9 @@ import { createPhotoStudioStore, createMemoryStudioBackend, openIndexedDbStudioB
 import * as memoriesModule from "../js/photoMemories.js";
 import { memoryGroups, groupsNeedingLive, liveCandidatesForDay, isDatedWork, lateNightCandidates } from "../js/photoMemories.js";
 import { liveSuggestCard, memoryTitle, homeSections, SAVED_DAY_NOTE } from "../js/photoStudioHome.js";
-import { playerItemsFromWorks } from "../js/photoStudioAlbum.js";
+import { playerItemsFromWorks, formatDayHeading } from "../js/photoStudioAlbum.js";
+import { renderMemoryHead } from "../js/photoMemoryPage.js";
+import { initialDesignSettings, workFieldsFromSettings } from "../js/photoStudioDesigns.js";
 import { probeBlobStorage, isStorageUnavailable } from "../js/storageProbe.js";
 import { planZipBackup, buildZipPart, inspectZipBackups, restoreZipBackups } from "../js/photoStudioZipBackup.js";
 import { LIVE_EVENTS } from "../js/data/liveHistory.js";
@@ -130,6 +132,14 @@ async function runVideoDateTests() {
   assertEqual(await readVideoTakenDate(fakeMp4(0)), null, "作った時刻が 0（書いていない）→ 分からない（保存した日にしない）");
   assertEqual(await readVideoTakenDate(fakeMp4(Date.UTC(1995, 0, 1))), null, "2000年より前（時計が合っていない機器）→ 分からない");
   assertEqual(await readVideoTakenDate(fakeMp4(Date.now() + 10 * 86400000)), null, "10日先の時刻 → 分からない");
+  // 【レビュー#3】読み込む今から10分以内の時刻は、写真ピッカーが変換した時刻（＝追加した時刻）かもしれない → 分からない
+  {
+    const now = localMs(2026, 12, 15, 20, 0);
+    assertEqual(await readVideoTakenDate(fakeMp4(now - 60 * 1000), { now }), null, "1分前の時刻（変換した時刻かもしれない）→ 分からない");
+    assertEqual(await readVideoTakenDate(fakeMp4(now - 9 * 60 * 1000), { now }), null, "9分前 → 分からない");
+    assertEqual(await readVideoTakenDate(fakeMp4(now + 60 * 60 * 1000), { now }), null, "1時間先（時計のずれ）→ 分からない");
+    assertEqual(await readVideoTakenDate(fakeMp4(now - 11 * 60 * 1000), { now }), { date: "2026-12-15", takenAt: "2026-12-15T19:49" }, "11分前 → 撮影日時として使う");
+  }
   assertEqual(await readVideoTakenDate(new File([new Uint8Array(300)], "x.mp4", { type: "video/mp4" })), null, "MP4 でない中身 → 分からない（例外にしない）");
   assertEqual(await readVideoTakenDate(new File([fakeMp4(day1).slice(0, 40)], "cut.mp4", { type: "video/mp4" })), null, "途中で切れた動画 → 分からない");
   assertEqual(await readVideoTakenDate(null), null, "ファイルが無い → 分からない");
@@ -398,4 +408,39 @@ export async function runPhoto6V451Tests() {
   await runIndexedDbQuotaTests();
   await runLiveDayImportTests();
   await runBackupTests();
+  await runReviewFixTests();
+}
+
+// ---- レビューの指摘（#2 聖地巡礼の写真・#4 飾りの日付・#5 見出し） ----
+async function runReviewFixTests() {
+  console.log("--- v451 photo：レビューの指摘 ----");
+  const day = "2026-10-16";
+  const savedOn = new Date(2026, 9, 16, 21, 0).getTime();
+  // #2 日付の分かる作品が聖地巡礼の写真（virtual）だけの日：付けられる作品が0件 → 候補を出さない・カードも作らない
+  const seichi = { workId: "seichi:1", kind: "plain", virtual: "seichi", date: day, takenAt: "", createdAt: savedOn, photoIds: ["s1"] };
+  const undated = { workId: "u9", kind: "plain", date: "", takenAt: "", createdAt: savedOn, photoIds: ["u9"] };
+  const groups = memoryGroups([seichi, undated]);
+  assertEqual(groups[0].dated, 1, "#2 前提：聖地巡礼の写真は日付の分かる作品に数える（見出しは今まで通り）");
+  assertEqual(groupsNeedingLive(groups, DATA).length, 0, "#2 日付の分かる作品が聖地巡礼の写真だけの日には、公演の候補を出さない");
+  assertEqual(groupsNeedingLive(memoryGroups([seichi]), DATA).length, 0, "#2 聖地巡礼の写真だけの日にも候補を出さない");
+  const fakeCandidate = liveCandidatesForDay(day, DATA)[0];
+  assertEqual(liveSuggestCard({ group: groups[0], candidates: [fakeCandidate] }, { api: { updateWorks: async () => {} }, memoriesModule, after: () => {} }), null, "#2 付けられる作品が0件ならカードを作らない（null）");
+  const plainDated = { workId: "p1", kind: "plain", date: day, takenAt: `${day}T18:00`, createdAt: savedOn, photoIds: ["p1"] };
+  assertEqual(groupsNeedingLive(memoryGroups([seichi, plainDated]), DATA).length, 1, "#2 ふつうの日付の分かる写真があれば今まで通り候補を出す");
+
+  // #4 撮影日の分からない写真の飾り：今日の日付を入れない（日付なしで保存）
+  const settings = initialDesignSettings("simple", { date: "" });
+  assertEqual([settings.text.date, workFieldsFromSettings(settings).date], ["", ""], "#4 日付なしで始めると、飾りにも作品にも日付が入らない");
+  assertEqual(workFieldsFromSettings(initialDesignSettings("simple", { date: day })).date, day, "#4 撮影日があれば今まで通りその日");
+  const screenText = await (await fetch(new URL("../js/photoStudioScreen.js", import.meta.url))).text();
+  assertEqual(/session\.taken\?\.date \|\| today\(\)|text\.date \|\| today\(\)|session\.work\?\.date \|\| today\(\)/.test(screenText), false, "#4 飾り・動画の飾りの保存で、撮影日が無いときに今日の日付を入れない");
+
+  // #5 日の思い出のページ：撮影日の分からない作品だけの日は「・追加した日」（ホームの見出しとそろえる）
+  const head = (list) => {
+    const slot = document.createElement("div");
+    renderMemoryHead(slot, { focus: { type: "day", id: day, title: formatDayHeading(day) }, works: () => list, api: { push: () => {} }, openPlayer: () => false, playerItems: () => [], loadPlayer: () => Promise.resolve(null), suggestCard: null, showFavorites: () => {}, orderedWorks: () => list });
+    return slot.querySelector("#ps-memory-title")?.textContent ?? "";
+  };
+  assertEqual(head([undated]), `${formatDayHeading(day)}・追加した日`, "#5 撮影日の分からない作品だけの日の見出しは「・追加した日」");
+  assertEqual(head([undated, plainDated]), formatDayHeading(day), "#5 日付の分かる作品がある日は今まで通り");
 }

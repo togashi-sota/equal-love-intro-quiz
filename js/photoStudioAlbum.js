@@ -138,7 +138,7 @@ export function groupWorks(works, groupId, { memberName = (id) => id } = {}) {
       // 撮影日（自分で入れた日）と、保存した日（撮影日が分からない写真）は別のまとまりにする（同じ日でも混ぜない）
       const day = workDay(work);
       const saved = workDaySource(work) === "saved";
-      add(`${saved ? "s" : "d"}:${day}`, formatDayHeading(day), work, saved ? "保存した日（撮影日が分からない写真・動画）" : "");
+      add(`${saved ? "s" : "d"}:${day}`, formatDayHeading(day), work, saved ? "追加した日（撮影日が分からない写真・動画）" : ""); // 【v451 photo】言葉を「追加した日」にそろえる
     } else if (groupId === "month") {
       const day = workDay(work);
       add(day.slice(0, 7), `${Number(day.slice(0, 4))}年${Number(day.slice(5, 7))}月`, work);
@@ -189,7 +189,7 @@ export function dayBlocks(dayGroups) {
     const day = group.key.slice(2);
     const [y, m, d] = day.split("-").map(Number);
     const headKey = `y${saved ? "s" : "d"}:${y}`;
-    if (!heads.has(headKey)) heads.set(headKey, { key: headKey, title: `${y}年`, note: saved ? "保存した日（撮影日が分からない写真・動画）" : "", count: 0 });
+    if (!heads.has(headKey)) heads.set(headKey, { key: headKey, title: `${y}年`, note: saved ? "追加した日（撮影日が分からない写真・動画）" : "", count: 0 });
     const head = heads.get(headKey);
     head.count += group.works.length;
     const weekday = WEEKDAYS[new Date(y, m - 1, d).getDay()] ?? "";
@@ -215,7 +215,7 @@ export function viewerDateParts(work) {
   const saved = localDay(work.createdAt);
   if (user && user !== taken) parts.push(`日付 ${formatFrameDate(user)}`);
   if (taken) parts.push(`撮影日 ${formatFrameDate(taken)}`);
-  if (saved !== (taken || user)) parts.push(`保存日 ${formatFrameDate(saved)}`);
+  if (saved !== (taken || user)) parts.push(`追加した日 ${formatFrameDate(saved)}`); // 【v451 photo】「保存日」→「追加した日」（ほかの画面とそろえる）
   return parts;
 }
 
@@ -671,7 +671,7 @@ export async function renderAlbumView(content, api, args = {}) {
   content.__albumCleanup = cleanupObservers;
 
   const tile = (work, list, index) => {
-    const label = `${work.virtual === "seichi" ? "聖地巡礼の写真" : work.kind === "video" ? "動画" : "写真"}${work.title || work.eventName || (work.virtual && work.placeName) ? `「${work.title || work.eventName || work.placeName}」` : ""}・${formatFrameDate(workDay(work))}${workDaySource(work) === "saved" ? "（保存した日）" : ""}`;
+    const label = `${work.virtual === "seichi" ? "聖地巡礼の写真" : work.kind === "video" ? "動画" : "写真"}${work.title || work.eventName || (work.virtual && work.placeName) ? `「${work.title || work.eventName || work.placeName}」` : ""}・${formatFrameDate(workDay(work))}${workDaySource(work) === "saved" ? "（追加した日）" : ""}`;
     const img = h("img", { alt: "", decoding: "async", width: String(work.thumbWidth || 300), height: String(work.thumbHeight || 300) });
     img.__work = work;
     const button = h(
@@ -1537,7 +1537,8 @@ export async function renderAlbumView(content, api, args = {}) {
         const saved = works.filter((work) => savedIds.includes(work.workId));
         const need = await memoriesModule.firstLiveSuggestion(memoriesModule.memoryGroups(saved));
         if (!need || !api.isCurrent()) return;
-        slot.append(liveSuggestCard(need, { api: { updateWorks: (ids, fields) => api.store.updateWorks(ids, fields) }, memoriesModule, id: "ps-import-suggest", after: (candidate) => api.push("album", { live: { liveId: candidate.liveId, title: memoriesModule.workLiveTitle(candidate), date: candidate.lateNight ? candidate.date : need.group.day, venue: candidate.venue }, memory: true }) }));
+        const card = liveSuggestCard(need, { api: { updateWorks: (ids, fields) => api.store.updateWorks(ids, fields) }, memoriesModule, id: "ps-import-suggest", after: (candidate) => api.push("album", { live: { liveId: candidate.liveId, title: memoriesModule.workLiveTitle(candidate), date: candidate.lateNight ? candidate.date : need.group.day, venue: candidate.venue }, memory: true }) });
+        if (card) slot.append(card); // 【v451 photo】付けられる作品が0件なら出さない
       })
       .catch(() => {});
     return slot;

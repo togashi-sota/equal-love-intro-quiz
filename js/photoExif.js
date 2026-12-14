@@ -128,6 +128,14 @@ export function localTakenFromTime(time, now = Date.now()) {
   return { date, takenAt: `${date}T${pad(d.getHours())}:${pad(d.getMinutes())}` };
 }
 
+// 【v451 photo・レビュー#3】作った時刻が、読み込んでいる今から10分以内（と、それより先）の動画は「撮影日が分からない」にする。
+// iPhone の写真ピッカーは動画を渡すときに変換して作り直すことがあり、そのときの時刻（＝追加した時刻）が入っている可能性がある。
+// 本人の原則「追加した日を撮影日と決めつけない」を優先する（撮ってすぐ入れた動画も日付なしになるが、それでよい）
+export const VIDEO_RECENT_UNKNOWN_MS = 10 * 60 * 1000;
+export function isRecentVideoTime(time, now = Date.now()) {
+  return Number.isFinite(time) && time > now - VIDEO_RECENT_UNKNOWN_MS;
+}
+
 // 動画のファイルから撮影日時を読む。戻り値：{ date, takenAt } ／ null
 export async function readVideoTakenDate(file, { now = Date.now() } = {}) {
   try {
@@ -144,7 +152,10 @@ export async function readVideoTakenDate(file, { now = Date.now() } = {}) {
         for (let at = 0; at + 8 <= moov.length; ) {
           const child = boxHeader(moov, at);
           if (!child || child.size === 0) return null;
-          if (child.type === "mvhd") return localTakenFromTime(mvhdCreationTime(moov, at + child.header), now);
+          if (child.type === "mvhd") {
+            const time = mvhdCreationTime(moov, at + child.header);
+            return isRecentVideoTime(time, now) ? null : localTakenFromTime(time, now);
+          }
           at += child.size;
         }
         return null;

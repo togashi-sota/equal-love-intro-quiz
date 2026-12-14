@@ -359,7 +359,7 @@ export async function importCallDataSongs(readySongs) {
       if (result.saved) {
         savedSongIds.push(song.songId);
       } else {
-        saveFailures.push({ songId: song.songId, reason: result.errors.join(" / ") });
+        saveFailures.push({ songId: song.songId, reason: result.errors.join(" / "), ...(result.storageFull ? { storageFull: true } : {}) });
       }
     } catch (error) {
       console.warn(`コールデータの保存に失敗しました（他の曲の取り込みは続行します）: ${song.songId}`, error);

@@ -34,6 +34,7 @@ import { importAudioFiles, getImportedSongIds, getAudioContentHashes } from "./a
 import { getAllReleasedCallRecords, getReleasedCallRecord, saveReleasedCallRecord, getAllCallDataMap, validateCallDataBackupFile, validateCallData, computeCallContentHash, importCallDataSongs } from "./callStorage.js";
 import { resolveApprovedCallText } from "./callTextEdits.js";
 import { backupCurrentLyrics, restoreLyricsBackupById, prepareRestoreRecord } from "./lyricsBackupStorage.js";
+import { isQuotaExceededError } from "./storageProbe.js";
 
 // マニフェストの中の「最新版データ」用の項目（manifest.unified）の版
 export const UNIFIED_PACK_FORMAT_VERSION = 1;
@@ -60,11 +61,14 @@ const timeOf = (iso) => {
 };
 const sameFingerprint = (a, b) => Boolean(a && b && a.lineCount === b.lineCount && a.hash === b.hash);
 
-// 容量不足（端末の空きが足りない）のエラーか
+// 容量不足（端末の空きが足りない）のエラーか（【v451 photo】見分け方は storageProbe.js の1か所にまとめた。名前は前のまま残す）
 export function isQuotaError(error) {
-  if (!error) return false;
-  const name = error.name ?? error.error?.name ?? "";
-  return name === "QuotaExceededError" || name === "NS_ERROR_DOM_QUOTA_REACHED" || error.code === 22 || /quota/i.test(String(error.message ?? ""));
+  return isQuotaExceededError(error);
+}
+// 【v451 photo】保存の関数が「容量不足で保存できなかった」（storageFull）と返したとき、容量不足のエラーとして投げ直す
+// （前は保存の関数が例外を投げていたので容量不足と分かったが、v451 で結果で返すようにしたため、ここで分かるようにする）
+function storageFullError() {
+  return new DOMException("端末の空き容量が足りません", "QuotaExceededError");
 }
 export function describeSaveError(error) {
   return isQuotaError(error) ? "端末の空き容量が足りません（いらない音源・写真などを消してから、もう一度読み込んでください）" : "保存できませんでした（もう一度読み込むと、済んだ曲は飛ばして続きから入ります）";
@@ -467,13 +471,13 @@ export function createDeviceIo() {
     restoreLyricsBackup: (songId, backupId) => restoreLyricsBackupById(songId, backupId),
     saveAudio: async (file) => {
       const result = await importAudioFiles([file]);
-      if (!result.savedSongIds.length) throw new Error("音源を保存できませんでした");
+      if (!result.savedSongIds.length) throw result.storageFull ? storageFullError() : new Error("音源を保存できませんでした");
     },
     getReleasedCall: (songId) => getReleasedCallRecord(songId),
     saveReleasedCall: (record) => saveReleasedCallRecord(record),
     saveBaseCalls: async (entry) => {
       const { savedSongIds, saveFailures } = await importCallDataSongs([entry]);
-      if (!savedSongIds.includes(entry.songId)) throw new Error(saveFailures[0]?.reason || "元のコールを保存できませんでした");
+      if (!savedSongIds.includes(entry.songId)) throw saveFailures[0]?.storageFull ? storageFullError() : new Error(saveFailures[0]?.reason || "元のコールを保存できませんでした");
     },
     readProvenance: () => readJsonFromLocalStorage(LYRICS_PROVENANCE_STORAGE_KEY),
     writeProvenance: (value) => writeJsonToLocalStorage(LYRICS_PROVENANCE_STORAGE_KEY, value),
@@ -524,7 +528,7 @@ export async function applyUnifiedPlan(plan, io) {
           if (!backup?.backedUp) throw new Error(BACKUP_FAILED);
         }
         const saved = await io.saveLyrics(song.lyrics.entry.normalized);
-        if (!saved?.saved) throw new Error((saved?.errors ?? []).join(" / ") || "歌詞を保存できませんでした");
+        if (!saved?.saved) throw saved?.storageFull ? storageFullError() : new Error((saved?.errors ?? []).join(" / ") || "歌詞を保存できませんでした");
         done.lyrics = { action: song.lyrics.action, backupId };
         if (song.lyrics.action === PART_ACTION.NEW) isNew = true;
         provenance = { ...provenance, [song.songId]: { packId: plan.pack.packId, createdAt: plan.pack.createdAt, contentHash: song.lyrics.entry.normalized.contentHash } };
@@ -568,7 +572,7 @@ export async function applyUnifiedPlan(plan, io) {
           if (done.lyrics?.action === PART_ACTION.UPDATE && song.calls.needsNewLyrics && song.callsWorkNow) {
             try {
               const back = await io.saveLyrics(restorableRecord(previousLyrics));
-              if (!back?.saved) throw new Error("歌詞を保存できませんでした");
+              if (!back?.saved) throw back?.storageFull ? storageFullError() : new Error("歌詞を保存できませんでした");
               result.restoredLyrics.push(song.songId);
               const { [song.songId]: _removed, ...rest } = provenance; // eslint-disable-line no-unused-vars
               provenance = rest;
