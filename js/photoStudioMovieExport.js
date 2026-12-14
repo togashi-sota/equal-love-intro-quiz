@@ -25,6 +25,16 @@ export const MOVIE_AUDIO_RATE = 48000;
 export const MOVIE_AUDIO_DECODE_MAX_BYTES = 150 * 1024 * 1024;
 export const MOVIE_STALL_MS = 12000; // 動画のコマがこの間まったく進まなければ止める（アプリから離れた・読めない動画）
 export const MOVIE_BACKGROUND = "#1a0b24";
+
+// 【v450 movie】符号化の部品（VideoEncoder・AudioEncoder）を閉じる。もう閉じている・閉じられないときは何もしない。
+// 途中で失敗したときも必ず閉じる（閉じないと、端末の符号化の部品が足りなくなり、次の書き出しが失敗することがある）
+export function closeCodec(codec) {
+  try {
+    if (codec && codec.state !== "closed") codec.close();
+  } catch {
+    // そのまま
+  }
+}
 const H264_CODECS = ["avc1.640028", "avc1.4D0028", "avc1.42E028", "avc1.42E01F"];
 const AAC_CODEC = "mp4a.40.2";
 export const MUXER_URL = "../vendor/mp4-muxer-5.2.2/mp4-muxer.mjs";
@@ -265,8 +275,12 @@ export async function buildMovie(sources, { width, height, withAudio = true, sig
     const frame = new env.VideoFrame(canvas, { timestamp, duration: Math.round(1e6 / MOVIE_FPS) });
     const keyFrame = seconds - lastKey >= 2;
     if (keyFrame) lastKey = seconds;
-    encoder.encode(frame, { keyFrame });
-    frame.close();
+    // 【v450 movie】encode が例外を投げても（メモリー不足など）、コマは必ず閉じる
+    try {
+      encoder.encode(frame, { keyFrame });
+    } finally {
+      frame.close();
+    }
     lastTimestamp = timestamp;
     frames += 1;
     return true;
@@ -321,16 +335,12 @@ export async function buildMovie(sources, { width, height, withAudio = true, sig
     if (hasAudio) await encodeAudio(muxer, plan, audioBuffers, env, throwIfAborted);
     muxer.finalize();
   } catch (error) {
-    try {
-      if (encoder.state !== "closed") encoder.close();
-    } catch {
-      // そのまま
-    }
+    closeCodec(encoder);
     throw asMovieError(error);
   } finally {
     releaseAll();
   }
-  if (encoder.state !== "closed") encoder.close();
+  closeCodec(encoder);
   const blob = new Blob([muxer.target.buffer], { type: "video/mp4" });
   onProgress({ done: plan.total, total: plan.total });
   return { blob, duration: plan.total, width, height, audio: hasAudio, frames, skipped, clipped: plan.cut > 0 || plan.segments.some((segment) => segment.clipped), ms: Math.round(performance.now() - started) };
@@ -430,29 +440,36 @@ async function encodeAudio(muxer, plan, buffers, env, throwIfAborted) {
   const ranges = plan.segments
     .filter((segment) => buffers.has(segment.index))
     .map((segment) => ({ from: Math.round(segment.start * MOVIE_AUDIO_RATE), to: Math.round((segment.start + segment.duration) * MOVIE_AUDIO_RATE), buffer: buffers.get(segment.index) }));
-  for (let offset = 0; offset < totalFrames; offset += block) {
-    const count = Math.min(block, totalFrames - offset);
-    const data = new Float32Array(count * 2);
-    ranges.forEach(({ from, to, buffer }) => {
-      const start = Math.max(offset, from);
-      const end = Math.min(offset + count, to);
-      for (let channel = 0; channel < 2; channel += 1) {
-        const source = buffer.getChannelData(Math.min(channel, buffer.numberOfChannels - 1));
-        for (let i = start; i < end; i += 1) {
-          const at = i - from;
-          if (at < source.length) data[channel * count + (i - offset)] = source[at];
+  // 【v450 movie】途中で失敗・やめたときも、音の符号化の部品を閉じる
+  try {
+    for (let offset = 0; offset < totalFrames; offset += block) {
+      const count = Math.min(block, totalFrames - offset);
+      const data = new Float32Array(count * 2);
+      ranges.forEach(({ from, to, buffer }) => {
+        const start = Math.max(offset, from);
+        const end = Math.min(offset + count, to);
+        for (let channel = 0; channel < 2; channel += 1) {
+          const source = buffer.getChannelData(Math.min(channel, buffer.numberOfChannels - 1));
+          for (let i = start; i < end; i += 1) {
+            const at = i - from;
+            if (at < source.length) data[channel * count + (i - offset)] = source[at];
+          }
         }
+      });
+      const audio = new env.AudioData({ format: "f32-planar", sampleRate: MOVIE_AUDIO_RATE, numberOfFrames: count, numberOfChannels: 2, timestamp: Math.round((offset / MOVIE_AUDIO_RATE) * 1e6), data });
+      try {
+        encoder.encode(audio);
+      } finally {
+        audio.close();
       }
-    });
-    const audio = new env.AudioData({ format: "f32-planar", sampleRate: MOVIE_AUDIO_RATE, numberOfFrames: count, numberOfChannels: 2, timestamp: Math.round((offset / MOVIE_AUDIO_RATE) * 1e6), data });
-    encoder.encode(audio);
-    audio.close();
-    if (encoder.encodeQueueSize > 8) await new Promise((resolve) => setTimeout(resolve, 0));
-    if (failure) throw failure;
-    throwIfAborted();
+      if (encoder.encodeQueueSize > 8) await new Promise((resolve) => setTimeout(resolve, 0));
+      if (failure) throw failure;
+      throwIfAborted();
+    }
+    await encoder.flush();
+  } finally {
+    closeCodec(encoder);
   }
-  await encoder.flush();
-  encoder.close();
   if (failure) throw failure;
 }
 
@@ -542,16 +559,17 @@ export async function openMovieExportPanel(slot, options) {
       ? await capability.preflightMovieExport({ env, storage, size: options.size, hasVideo: options.hasVideo ?? null, onStatus: onCheck })
       : await legacyPreflight(capability, { env, storage, size: options.size, onCheck }));
   if (!panel.isConnected) return null;
+  // 【v450 movie】使えない端末の案内：赤い「失敗」の色にしない（使えない機能を目立たせすぎない）。
+  //   本人の指示の文 → 代わりに使えるもの（再生・スライドショー。大きいボタン）→ 小さく理由 →［もう一度確かめる］［閉じる］の順
   const showUnsupported = ({ retry = null } = {}) => {
-    status.className = "ps-status is-error";
+    status.className = "ps-status ps-movie-unsupported";
     status.id = `${prefix}-unsupported`;
     status.textContent = capability.MOVIE_UNSUPPORTED_TEXT ?? "この端末では動画の書き出しは使えません。写真と動画の再生・スライドショーは使えます。";
+    // 書き出しの代わりに使えるもの（再生・スライドショー）。呼ぶ側が渡す
+    const alternatives = (options.alternatives ?? []).map((alt, index) => h("button", { type: "button", class: "ps-button", id: `${prefix}-alt-${index}`, text: alt.label, onclick: () => alt.onClick() }));
+    if (alternatives.length) panel.append(h("div", { class: "px-buttons" }, ...alternatives));
     if (preflight.reason) panel.append(h("p", { class: "ps-note", id: `${prefix}-unsupported-reason`, text: `理由：${preflight.reason}` }));
     const buttons = h("div", { class: "px-buttons" });
-    // 書き出しの代わりに使えるもの（再生・スライドショー）。呼ぶ側が渡す
-    for (const [index, alt] of (options.alternatives ?? []).entries()) {
-      buttons.append(h("button", { type: "button", class: "ps-button ps-button--small", id: `${prefix}-alt-${index}`, text: alt.label, onclick: () => alt.onClick() }));
-    }
     if (retry) buttons.append(h("button", { type: "button", class: "ps-text-button", id: `${prefix}-recheck`, text: "もう一度確かめる", onclick: retry }));
     buttons.append(h("button", { type: "button", class: "ps-text-button", id: `${prefix}-close`, text: "閉じる", onclick: () => panel.remove() }));
     panel.append(buttons);

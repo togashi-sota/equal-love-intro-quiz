@@ -475,9 +475,11 @@ export function openMemoryMovie({ items, title = "", onClose, storage, env = glo
     body.replaceChildren(
       ...[
         el("p", { class: "mm-unsupported", id: "mm-unsupported", role: "status", text: "この端末では動画の書き出しは使えません。写真と動画の再生・スライドショーは使えます。" }),
-        result.reason ? el("p", { class: "mp-note", id: "mm-unsupported-reason", text: `理由：${result.reason}` }) : null,
+        // 【v450 movie】代わりに使える［スライドショーで見る］を先に、理由はその下に小さく
         el("div", { class: "mm-buttons" }, el("button", { type: "button", class: "mp-chip mm-main", id: "mm-slideshow", text: "▶ スライドショーで見る", onclick: openSlideshow })),
-        el("div", { class: "mm-buttons mm-sub-buttons" }, ...[retry, el("button", { type: "button", class: "mp-chip", id: "mm-unsupported-close", text: "閉じる", onclick: () => close() })].filter(Boolean)),
+        result.reason ? el("p", { class: "mp-note", id: "mm-unsupported-reason", text: `理由：${result.reason}` }) : null,
+        // 【v450 movie】［閉じる］は上（見出しの横）にあるので、ここには出さない（同じボタンが2つ並んでいた）
+        retry ? el("div", { class: "mm-buttons mm-sub-buttons" }, retry) : null,
       ].filter(Boolean),
     );
   };

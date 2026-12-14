@@ -26,7 +26,7 @@
 //   ・実際の書き出しが失敗したら（やめた・読めない動画・中身が空 を除く）、その作り方を「一時的な失敗（export-failed）」として覚え、
 //     次に入口を開いたときに確かめ直す（noteMovieExportFailure）。
 //   ・古い形（v446）は、stamp が同じなら確かめ直さずに使い、新しい形に書き直す（前はアプリの版が分かると確かめ直していた）。
-import { buildMovie, checkMovieSupport, MovieExportError, MOVIE_MAX_SECONDS, MOVIE_FPS, MUXER_URL, movieBitrate, isMemoryError, STORY_MOVIE_SIZE } from "./photoStudioMovieExport.js";
+import { buildMovie, checkMovieSupport, closeCodec, MovieExportError, MOVIE_MAX_SECONDS, MOVIE_FPS, MUXER_URL, movieBitrate, isMemoryError, STORY_MOVIE_SIZE } from "./photoStudioMovieExport.js";
 import { MEDIABUNNY_URL, MEDIABUNNY_VERSION } from "./photoStudioMovieExportMb.js";
 
 export const PHOTO_MOVIE_CHECK_KEY = "photoStudioMovie.deviceCheck.v1";
@@ -334,36 +334,49 @@ export async function makeCheckClip(env = globalThis, { seconds = CHECK_CLIP_SEC
   ctx.fillStyle = "#0000e0";
   ctx.fillRect(0, height / 2, width, height / 2);
   const frames = Math.round(seconds * MOVIE_FPS);
-  for (let i = 0; i < frames; i += 1) {
-    // 左上の小さな印だけ毎回変える（同じ絵が続いても、コマとして数えられるように）
-    ctx.fillStyle = `rgb(${(i * 8) % 256}, 0, 0)`;
-    ctx.fillRect(0, 0, 8, 8);
-    const frame = new env.VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / MOVIE_FPS), duration: Math.round(1e6 / MOVIE_FPS) });
-    video.encode(frame, { keyFrame: i === 0 });
-    frame.close();
-    while (video.encodeQueueSize > 6 && !failure) await new Promise((resolve) => setTimeout(resolve, 4));
+  // 【v450 movie】途中で失敗しても（encode が例外・メモリー不足など）、コマと符号化の部品を必ず閉じる（閉じないと、次の書き出しの部品が足りなくなることがある）
+  try {
+    for (let i = 0; i < frames; i += 1) {
+      // 左上の小さな印だけ毎回変える（同じ絵が続いても、コマとして数えられるように）
+      ctx.fillStyle = `rgb(${(i * 8) % 256}, 0, 0)`;
+      ctx.fillRect(0, 0, 8, 8);
+      const frame = new env.VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / MOVIE_FPS), duration: Math.round(1e6 / MOVIE_FPS) });
+      try {
+        video.encode(frame, { keyFrame: i === 0 });
+      } finally {
+        frame.close();
+      }
+      while (video.encodeQueueSize > 6 && !failure) await new Promise((resolve) => setTimeout(resolve, 4));
+    }
+    await video.flush();
+  } finally {
+    closeCodec(video);
   }
-  await video.flush();
-  video.close();
   if (withAudio) {
     const audio = new env.AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: (error) => (failure = error) });
-    audio.configure({ codec: support.audioCodec, sampleRate: rate, numberOfChannels: 1, bitrate: 96000 });
-    const total = Math.round(seconds * rate);
-    const from = Math.round(CHECK_BEEP_AT * rate);
-    const to = Math.round((CHECK_BEEP_AT + 0.1) * rate);
-    for (let start = 0; start < total; start += 1024) {
-      const length = Math.min(1024, total - start);
-      const data = new Float32Array(length);
-      for (let i = 0; i < length; i += 1) {
-        const at = start + i;
-        if (at >= from && at < to) data[i] = 0.5 * Math.sin((2 * Math.PI * 1000 * at) / rate);
+    try {
+      audio.configure({ codec: support.audioCodec, sampleRate: rate, numberOfChannels: 1, bitrate: 96000 });
+      const total = Math.round(seconds * rate);
+      const from = Math.round(CHECK_BEEP_AT * rate);
+      const to = Math.round((CHECK_BEEP_AT + 0.1) * rate);
+      for (let start = 0; start < total; start += 1024) {
+        const length = Math.min(1024, total - start);
+        const data = new Float32Array(length);
+        for (let i = 0; i < length; i += 1) {
+          const at = start + i;
+          if (at >= from && at < to) data[i] = 0.5 * Math.sin((2 * Math.PI * 1000 * at) / rate);
+        }
+        const chunk = new env.AudioData({ format: "f32-planar", sampleRate: rate, numberOfFrames: length, numberOfChannels: 1, timestamp: Math.round((start * 1e6) / rate), data });
+        try {
+          audio.encode(chunk);
+        } finally {
+          chunk.close();
+        }
       }
-      const chunk = new env.AudioData({ format: "f32-planar", sampleRate: rate, numberOfFrames: length, numberOfChannels: 1, timestamp: Math.round((start * 1e6) / rate), data });
-      audio.encode(chunk);
-      chunk.close();
+      await audio.flush();
+    } finally {
+      closeCodec(audio);
     }
-    await audio.flush();
-    audio.close();
   }
   if (failure) throw failure;
   muxer.finalize();
@@ -402,9 +415,36 @@ function sampleColors(video, doc) {
 }
 
 const colorGap = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
+const SAMPLE_POINTS = Object.freeze(["center", "left", "right", "top", "bottom"]);
+// 2つの読み取りが、どの場所でもほとんど同じ色か（前の位置の絵がまだ出ている、を見分ける）
+export function sameSample(a, b, gap = 24) {
+  if (!a || !b) return false;
+  return SAMPLE_POINTS.every((point) => a[point] && b[point] && colorGap(a[point], b[point]) <= gap);
+}
+
+// 【v450 movie】新しいコマが画面に出るのを待つ（requestVideoFrameCallback があれば、それで。無い端末・来ないときは ms で先へ）。
+// 「seeked」の直後は、まだ前の位置の絵が出ていることがある（Chromium のヘッドレスで、30回中8回。前の <video> が残っていると 30回中21回）
+function nextPresentedFrame(video, ms) {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    if (typeof video.requestVideoFrameCallback !== "function") return;
+    try {
+      video.requestVideoFrameCallback(() => {
+        clearTimeout(timer);
+        resolve();
+      });
+    } catch {
+      // 待てない端末：ms で先へ
+    }
+  });
+}
 
 // 再生の確かめ（<video>）：長さ・大きさ・写真の区切りの色・動画の区切りの向き・少し再生して進むか
-export async function inspectPlayback(blob, { doc = globalThis.document, photoAt = CHECK_PHOTO_SECONDS / 2, videoAt = CHECK_PHOTO_SECONDS + CHECK_CLIP_SECONDS / 2 } = {}) {
+// 【v450 movie】位置を変えたあと、新しいコマが出るのを待ってから色を読む。読んだ色が「前の位置」とまったく同じなら、
+//   前の絵が残っているかもしれないので、少し待って読み直す（STALE_RETRIES 回まで）。本当に同じ絵の動画（動画の区切りが入っていない）なら、
+//   読み直しても同じなので、判定は変わらない（数百ミリ秒の待ちが増えるだけ）。
+export const STALE_RETRIES = 3;
+export async function inspectPlayback(blob, { doc = globalThis.document, photoAt = CHECK_PHOTO_SECONDS / 2, videoAt = CHECK_PHOTO_SECONDS + CHECK_CLIP_SECONDS / 2, frameWaitMs = 250 } = {}) {
   const video = doc.createElement("video");
   video.muted = true;
   video.playsInline = true;
@@ -418,13 +458,22 @@ export async function inspectPlayback(blob, { doc = globalThis.document, photoAt
     out.duration = Number.isFinite(video.duration) ? Math.round(video.duration * 1000) / 1000 : null;
     out.width = video.videoWidth;
     out.height = video.videoHeight;
-    const seekTo = async (time) => {
+    const seekTo = async (time, previous = null) => {
+      // 新しいコマを待つ約束は、位置を変える前に用意する（seeked より先にコマが出ても取りこぼさない）
+      const presented = nextPresentedFrame(video, frameWaitMs);
       video.currentTime = time;
       await waitFor(video, "seeked", 5000);
-      return sampleColors(video, doc);
+      await presented;
+      let colors = sampleColors(video, doc);
+      for (let retry = 0; retry < STALE_RETRIES && sameSample(colors, previous); retry += 1) {
+        out.staleRetries = (out.staleRetries ?? 0) + 1;
+        await nextPresentedFrame(video, Math.round(frameWaitMs / 2));
+        colors = sampleColors(video, doc);
+      }
+      return colors;
     };
     out.photo = await seekTo(photoAt);
-    out.clip = await seekTo(videoAt);
+    out.clip = await seekTo(videoAt, out.photo);
     video.currentTime = 0;
     await waitFor(video, "seeked", 5000);
     try {
@@ -535,6 +584,14 @@ export function judgeMovieCheck(measures, { size = CHECK_SIZE, total = CHECK_TOT
   return { ok, audio: ok && features.audio && features.audioSync === true, features, reasons };
 }
 
+// 【v450 movie】だめだった所が「<video> で読んだ結果」（再生・写真の色・動画の色・向き）だけか。
+// 長さ・コマの数（入れ物の中身）がだめなら false（読み直しても変わらない）
+const PLAYBACK_FEATURES = Object.freeze(["playback", "photo", "video", "orientation"]);
+export function playbackOnlyFailure(features = {}) {
+  const failed = ["playback", "length", "frames", "photo", "video", "orientation"].filter((key) => features[key] === false);
+  return failed.length > 0 && failed.every((key) => PLAYBACK_FEATURES.includes(key));
+}
+
 // ---- 1つの作り方を、試しの書き出しで確かめる ----
 async function defaultEngineBuilders() {
   return {
@@ -591,8 +648,20 @@ export async function runEngineCheck(engine, { env = globalThis, builders = null
     } catch (error) {
       cancel = { ok: error?.code === "aborted", ms: stoppedAt ? Math.round(performance.now() - stoppedAt) : null };
     }
-    const verdict = judgeMovieCheck({ playback, container, beep, cancel, audioExpected: Boolean(material.audio) });
-    return { ...verdict, reason: verdict.ok ? null : "check-failed", ms: Math.round(performance.now() - started), measures: { duration: container?.duration ?? playback.duration, packets: container?.packets ?? null, beep: beep?.onset ?? null, cancelMs: cancel.ms } };
+    let verdict = judgeMovieCheck({ playback, container, beep, cancel, audioExpected: Boolean(material.audio) });
+    // 【v450 movie】「使えない」はこの端末に長く覚える（版が変わるか30日まで確かめ直さない）ので、読み直しで変わりうる所
+    // （<video> で再生して読んだ色・向き・再生が進むか）だけがだめなときは、同じ動画をもう一度読み直して決める（作り直さない・1回だけ）。
+    // 入れ物の中身（長さ・コマの数）がだめなときは、読み直しても変わらないので、そのまま。
+    let reinspected = false;
+    if (!verdict.ok && playbackOnlyFailure(verdict.features) && !controller.signal.aborted) {
+      reinspected = true;
+      const again = await (inspect.playback ?? inspectPlayback)(movie.blob, { doc });
+      verdict = judgeMovieCheck({ playback: again, container, beep, cancel, audioExpected: Boolean(material.audio) });
+    }
+    // 【v450 movie】読み直している途中でアプリから離れた（画面が隠れると <video> の再生が止まり、「再生しても進まない」になりうる）：
+    // 測った結果で「使えない」と決めず、一時的な失敗（hidden）にする（次に開いたときに確かめ直す）。前は書き出しの途中だけを見ていた
+    if (hidden && !verdict.ok) return { ok: false, audio: false, reason: "hidden", features: {}, reasons: ["確かめている途中で、アプリから離れた"], ms: Math.round(performance.now() - started) };
+    return { ...verdict, reason: verdict.ok ? null : "check-failed", ms: Math.round(performance.now() - started), measures: { duration: container?.duration ?? playback.duration, packets: container?.packets ?? null, beep: beep?.onset ?? null, cancelMs: cancel.ms, ...(reinspected ? { reinspected: true } : {}) } };
   } catch (error) {
     if (hidden) return { ok: false, audio: false, reason: "hidden", features: {}, reasons: ["確かめている途中で、アプリから離れた"], ms: Math.round(performance.now() - started) };
     const code = error?.code || (isMemoryError(error) ? "memory" : "error");

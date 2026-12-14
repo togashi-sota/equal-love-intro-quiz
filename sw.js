@@ -808,13 +808,42 @@ function isOfficialNewsDataRequest(url) {
     return false;
   }
 }
+// 【v450 movie・自動更新の安全】過去の NEWS・予定が、公開側の一時的な失敗で端末から消えないようにする：
+//   ・200 でも中身が使えない（JSON として読めない・記事0件・予定0件）ときは、箱の前の写しを上書きせず、写しを返す
+//     （公開の手順が途中で落ちて空や壊れたファイルが載った回。写しが無ければ、今までどおり届いたものを返す＝アプリが「読めない」と出す）
+//   ・最新情報とカレンダーの毎日のデータが 404（その回の公開にファイルが入らなかった）でも、箱の写しは消さずに返す
+//     （どちらも「消すためのスイッチ」は無い。古さはアプリが fetchedAt から出す）。
+//   ・自動取得の索引（auto-feed.json）の 404 は今までどおり箱からも消す（AUTO_FEED=off で外す決まりがあるため）。
+//   中身は数えるだけで、どこにも送らない・変えない。YouTube のデータ（30日ルール）は上の youtubeDataNetworkFirst のまま変えない。
+const DATA_KEEP_ON_404_PATTERN = /\/data\/(?:official-news\.json|official-schedule\.json)$/;
+async function isUsableOfficialData(request, response) {
+  try {
+    const data = JSON.parse(await response.clone().text());
+    if (!data || typeof data !== "object" || Array.isArray(data)) return false;
+    const path = new URL(request.url).pathname;
+    if (/\/official-news\.json$/.test(path)) return Array.isArray(data.items) && data.items.length > 0;
+    if (/official-schedule(?:-seed)?\.json$/.test(path)) return Array.isArray(data.events) && data.events.length > 0;
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
 async function officialNewsDataNetworkFirst(request) {
   const cache = await caches.open(OFFICIAL_NEWS_DATA_CACHE_NAME);
   try {
     const response = await fetch(request, { cache: "no-store" });
-    if (response.ok) await cache.put(request, response.clone());
-    else if (response.status === 404) await cache.delete(request);
-    else {
+    if (response.ok) {
+      if (await isUsableOfficialData(request, response)) await cache.put(request, response.clone());
+      else {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+      }
+    } else if (response.status === 404) {
+      if (DATA_KEEP_ON_404_PATTERN.test(new URL(request.url).pathname)) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+      } else await cache.delete(request);
+    } else {
       // 【2026-12-08 v444 data-safety】公開側の一時的な失敗（503 など）のときは、箱に前に読めたものがあればそれを返す
       // （前は 503 をそのまま返し、箱に 12/8 のデータがあるのに、アプリは 11/24 の土台に戻っていた。古さはアプリが fetchedAt から出す）
       const cached = await cache.match(request);
