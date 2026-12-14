@@ -100,8 +100,10 @@ export async function runAutoWorkflowV444RetryTests() {
   const calendar = await fetchText("./scripts/calendar/refresh-calendar.mjs");
   const youtube = await fetchText("./scripts/youtube/fetch-youtube.mjs");
   const others = await Promise.all(["./scripts/youtube/refresh.mjs", "./scripts/youtube/keep-previous.mjs", "./scripts/candidates/find-candidates.mjs"].map(fetchText));
+  // 【v448 ops2】前のデータの読み取りは共通の scripts/lib/previousData.mjs（中で fetchWithRetry を使う）に移した。どちらかを通っていればよい
+  const previousData = await fetchText("./scripts/lib/previousData.mjs");
   assertEqual(
-    [news.includes("OFFICIAL_SITE_RETRY") && news.includes("isPermanentStatus"), calendar.includes("MAX_REQUESTS - requestCount - 1"), youtube.includes("YOUTUBE_RETRY") && !/url\.searchParams[\s\S]{0,40}console\.log/.test(youtube), others.every((code) => code.includes("fetchWithRetry"))],
+    [news.includes("OFFICIAL_SITE_RETRY") && news.includes("isPermanentStatus"), calendar.includes("MAX_REQUESTS - requestCount - 1"), youtube.includes("YOUTUBE_RETRY") && !/url\.searchParams[\s\S]{0,40}console\.log/.test(youtube), others.every((code) => code.includes("fetchWithRetry") || (code.includes("readPreviousJson(") && previousData.includes("fetchWithRetry(")))],
     [true, true, true, true],
     "再試行：公式サイト（NEWS・SCHEDULE）・YouTube API・自分の公開サイト（前のデータ・索引）の取得に組み込んだ（カレンダーは1回のアクセスの上限も守る）"
   );

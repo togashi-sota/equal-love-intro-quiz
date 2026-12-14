@@ -248,6 +248,8 @@ export function checkYoutubePublication(data, { previous = null, now = new Date(
   const shape = validateYoutubePublishedData(data, { now, memberIds });
   const errors = [...shape.errors];
   if (shape.ok && isYoutubeDataExpired(data, now)) errors.push("作ったデータがもう期限切れ");
+  // 【2026-12-14 v448 ops2・N1】0本は公開しない（取得の失敗を「動画が無い」と取り違えない。前のデータが読めない日は、件数の急減の検査も効かない）
+  if (shape.ok && Array.isArray(data.videos) && data.videos.length === 0) errors.push("動画が0本（取得の失敗の可能性。公開しない）");
   if (shape.ok && previous && !isYoutubeDataExpired(previous, now) && Array.isArray(previous.videos)) {
     const before = previous.videos.length;
     if (before > 0 && data.videos.length < before * SUDDEN_DROP_RATIO) errors.push(`件数が急に減った（${before} → ${data.videos.length}）`);
@@ -263,10 +265,19 @@ export function checkYoutubePublication(data, { previous = null, now = new Date(
 //   "keep-live"：公開しない（公開中のサイトは前のまま。前のデータはまだ30日以内）
 //   "publish-without-data"：データを外して公開（前のデータが30日を超えた・無い）。アプリは「更新が止まっています」
 // alert：本人に知らせる（Issue を作る）か
-export function decideYoutubePublication({ trigger, fresh, previous = null, now = new Date() }) {
-  if (fresh?.ok) return { action: "publish-fresh", alert: false, reason: "取り直したデータで公開" };
+// 【2026-12-14 v448 ops2・N1】previousState（scripts/lib/previousData.mjs の state。省略すると今までと同じ）：
+//   "unreadable"（前のデータがあるはずなのに読めない）で取得も失敗 → 「データを外して公開」にしない（keep-live＝公開しない。サイトは前のまま）
+//   "unreadable" で取得できた → 公開するが知らせる（前の判定の引き継ぎ・件数の急減の検査が効かなかったため）
+export function decideYoutubePublication({ trigger, fresh, previous = null, now = new Date(), previousState = "ok" }) {
+  if (fresh?.ok) {
+    if (previousState === "unreadable") return { action: "publish-fresh", alert: true, reason: "取り直したデータで公開（前に公開したデータが読めなかったので、前の判定の引き継ぎ・件数の急減の検査はしていない）" };
+    return { action: "publish-fresh", alert: false, reason: "取り直したデータで公開" };
+  }
   const previousUsable = previous && !isYoutubeDataExpired(previous, now) && validateYoutubePublishedData(previous, { now }).ok;
   const error = fresh?.error ?? "不明な失敗";
+  if (!previousUsable && previousState === "unreadable") {
+    return { action: "keep-live", alert: true, reason: `取得に失敗（${error}）し、前に公開したデータも読めない（無いとは限らない）。データを外さず、今回は公開しない（サイトは前のまま）` };
+  }
   if (previousUsable) {
     if (trigger === "push") return { action: "publish-previous", alert: true, reason: `取得に失敗（${error}）。前のデータ（30日以内）で公開` };
     return { action: "keep-live", alert: true, reason: `取得に失敗（${error}）。公開中のサイトは前のまま` };

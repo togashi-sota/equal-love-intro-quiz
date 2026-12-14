@@ -177,6 +177,7 @@
     // 【2026-12-05 v438】確認待ちの管理（6つの状態・内容の印での再確認・見張り・判断まで残す・Issue の本文）
     import { runReviewQueueTests, runReviewQueueSourceTests, runReviewQueueSoloTests, runOfficialChannelTests } from "./tests/reviewQueue.test.js";
     import { runAutoWorkflowV444GateTests, runAutoWorkflowV444RetryTests, runAutoWorkflowV444WorkflowTests } from "./tests/autoWorkflowV444.test.js";
+    import { runAutoPreviousV448Tests } from "./tests/autoPreviousV448.test.js";
     import { runSearchFeaturesTests } from "./tests/searchFeatures.test.js";
     import { runCommercialsResearchTests } from "./tests/commercialsResearch.test.js";
     import { runLyricsGroupNameTests } from "./tests/lyricsGroupName.test.js";
@@ -646,6 +647,7 @@
     await runAutoWorkflowV444GateTests();
     await runAutoWorkflowV444RetryTests();
     await runAutoWorkflowV444WorkflowTests();
+    await runAutoPreviousV448Tests();
     await runReviewQueueSourceTests();
     await runReviewQueueSoloTests();
     await runOfficialChannelTests();
