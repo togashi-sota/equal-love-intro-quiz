@@ -5978,13 +5978,16 @@ function openFromGuide(open) {
     openSpecialModeHelp(open.help);
   } else if (open.firstRunGuide) {
     // 【v451 guide】「はじめての方へ」をホームにもう一度出して、そこへ移る（ホームは積み直す：端末の「戻る」でガイドへ）。
-    // 案内はホームの上の方にあるので、覚えていたホームの位置（ガイドの入口のあたり）ではなく、いちばん上から見せる
-    // （あとから位置を合わせ直す settleScrollRestore に、下へ戻されないように、覚えた位置を先に 0 にする）
+    // 覚えていたホームの位置へあとから戻されない（settleScrollRestore）よう、覚えた位置を 0 にしてから、案内を画面の真ん中へ
     playClickSound();
     reopenFirstRunGuide();
     screenScrollPositions.set("start", 0);
     forcePushNextScreen("start");
     navigateWithScrollMemory("start");
+    requestAnimationFrame(() => {
+      const card = document.getElementById("home-first-guide");
+      if (card && !card.hidden) card.scrollIntoView({ block: "center" });
+    });
   }
 }
 

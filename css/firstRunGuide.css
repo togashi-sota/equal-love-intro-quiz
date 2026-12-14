@@ -6,7 +6,7 @@
 
 /* ---------- 1. はじめての方へ ---------- */
 .home-first-guide {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   padding: 10px 12px 10px;
   border: 1px solid #f3cfe0;
   border-radius: 16px;
@@ -145,6 +145,24 @@
   }
   .home-first-guide-row dt {
     padding-inline: 3px;
+  }
+}
+
+/* 広いゲームのカード（iPad 横・PC）：左の列で イントロ → 記録と使い方 → はじめての方へ → ゲームの遊び方・記録、右に全部のゲーム
+   （css/homeRenewal.css・guides.css の格子に1段足す） */
+@container (min-width: 50rem) {
+  .home-game-layout:has(.home-first-guide:not([hidden])) {
+    grid-template-rows: auto auto auto 1fr;
+  }
+  .home-game-layout:has(.home-first-guide:not([hidden])) .home-games {
+    grid-row: 1 / span 4;
+  }
+  .home-game-layout:has(.home-first-guide:not([hidden])) .home-games-more {
+    grid-row: 4;
+  }
+  .home-game-layout .home-first-guide {
+    grid-column: 1;
+    grid-row: 3;
   }
 }
 

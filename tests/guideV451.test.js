@@ -151,7 +151,7 @@ async function testScreensAndGuide() {
   assertEqual(mainSource.includes("open.firstRunGuide"), true, "main.js: ガイドの「はじめての案内をホームに出す」を扱う");
   const html = await fetchText("index.html");
   assertEqual(/<section id="home-first-guide"[^>]*hidden>/.test(html), true, "index.html: 案内の入れ物は最初は隠しておく（既存の人に一瞬も出さない）");
-  assertEqual(html.indexOf('id="home-first-guide"') < html.indexOf('id="home-category-nav"'), true, "index.html: 案内は目次の上（ホームの必要なときだけの案内の場所）");
+  assertEqual(html.indexOf('class="home-intro-links"') < html.indexOf('id="home-first-guide"') && html.indexOf('id="home-first-guide"') < html.indexOf('id="home-games"'), true, "index.html: 案内はイントロクイズの箱（記録と使い方）の下・ほかのゲームの上（イントロクイズを下へ押し出さない）");
   const sw = await fetchText("sw.js");
   assertEqual(sw.includes('"./js/firstRunGuide.js"') && sw.includes('"./css/firstRunGuide.css"') && sw.includes('"./js/qaBeginnerGuide.js"'), true, "sw.js: 新しいファイルを一覧に登録");
   const css = await fetchText("css/firstRunGuide.css");

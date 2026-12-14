@@ -469,10 +469,6 @@
         <span class="home-chevron" aria-hidden="true">›</span>
       </button>
 
-      <!-- 【2026-12-15 v451 guide】はじめての方へ（js/firstRunGuide.js が中身を作る）。初めて開いた端末だけ・［あとで］［スキップ］で閉じる。
-           初回登録は必須にしない（本人の判断）。既存の人には出ない。ガイドの「はじめての人へ」からもう一度出せる -->
-      <section id="home-first-guide" class="home-first-guide" aria-labelledby="home-first-guide-title" hidden></section>
-
       <!-- 新曲追加のお知らせ（2026-08-27新設）。js/newSingleAnnouncement.jsが表示条件を判定する。
            「あとで」＝この起動中だけ非表示（次回また表示）、「追加済み・今後表示しない」＝
            永久に非表示、のどちらかを選べる。対象の曲（21stシングル3曲）の音源がこの端末に
@@ -550,6 +546,10 @@
             <button class="home-intro-link" type="button" data-home-action="history"><svg class="hi" aria-hidden="true"><use href="#hi-history"/></svg><span>プレイ履歴</span></button>
             <button class="home-intro-link" type="button" data-home-action="guides"><svg class="hi" aria-hidden="true"><use href="#hi-help"/></svg><span>遊び方・機能ガイド</span></button>
           </nav>
+          <!-- 【2026-12-15 v451 guide】はじめての方へ（js/firstRunGuide.js が中身を作る）。初めて開いた端末だけ・［あとで］［スキップ］で閉じる。
+               初回登録は必須にしない（本人の判断）。既存の人には出ない。ガイドの「はじめての人へ」からもう一度出せる。
+               イントロクイズが主役なので、ホームの上ではなくイントロクイズの箱（と記録・使い方の2つ）のすぐ下に置く（取りまとめ役の指示） -->
+          <section id="home-first-guide" class="home-first-guide" aria-labelledby="home-first-guide-title" hidden></section>
           <!-- 【2026-10-30 夜間・本人の依頼】全部のゲーム（ゲーム画面の10種類）をホームにも並べる。
                3つのまとまり（ひとりで挑戦・友達と対戦・つくる・覚える）は、ゲーム画面の GAME_HUB_GROUPS と同じ分け方。
                押したときの処理はゲーム画面のカードと同じ（HOME_ACTIONS の type: "mode" → main.js の openSpecialModeById）。
