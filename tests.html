@@ -423,10 +423,10 @@
     import { runOnboardingScreenTests } from "./tests/onboardingScreen.test.js";
     // 【2026-12-15 v450 polish2】初見の人の目線の直し（準備画面の案内・結果画面のボタン・データ画面の帯・最近のライブのセトリ・ライブ一覧の見出し）
     import { runPolish2V450Tests } from "./tests/polish2V450.test.js";
-    // 【2026-12-15 v451 guide】初心者向けの案内（ホームの「はじめての方へ」・質問AIの道案内）とホームの見直し
-    import { runGuideV451Tests } from "./tests/guideV451.test.js";
     import { runGuideContentTests } from "./tests/guideContent.test.js";
     import { runGuidesTests } from "./tests/guides.test.js";
+    // 【2026-12-15 v451 guide】初心者向けの案内（ホームの「はじめての方へ」・質問AIの道案内）とホームの見直し
+    import { runGuideV451Tests } from "./tests/guideV451.test.js";
     import { runFloatingBackTests } from "./tests/floatingBack.test.js";
     import { runSongPickTests } from "./tests/songPick.test.js"; // 【2026-11-01 r8-music】曲を選んで再生
     import { runSonglistTests } from "./tests/songlist.test.js";
@@ -643,9 +643,9 @@
     await runStoragePersistenceTests();
     runOnboardingScreenTests();
     await runPolish2V450Tests();
-    await runGuideV451Tests();
     runGuideContentTests();
     runSonglistTests();
+    await runGuideV451Tests(); // 【2026-12-15 v451 guide】
     await runSonglistPlaybackErrorNoteTests();
     await runPageZoomPreventionTests();
     runViewportMeasurementTests();
