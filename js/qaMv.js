@@ -59,6 +59,8 @@ function withoutSongTitles(raw, songIds) {
   }
   return text;
 }
+// 曲名の無い、MV を見たいだけの短い聞き方（文の終わりまで）
+const BARE_MV_VIEW = /^(公式の?)?(MV|PV|ミュージックビデオ)(は|って|を|の)?\s*(どこで(見|観|視聴)(られる|れる|できる|たい)?|見たい|観たい|見れる|見られる|(の)?リンク(は)?)(の|ですか|ますか)?[？?]?$/i;
 const ASKS_RELEASE_GAP = /発売|リリース|CD|配信/;
 const ORDER_WORDS = /どっち|どちら|先|前|後|あと|何日|早|遅|離れ|ずれ/;
 
@@ -74,6 +76,10 @@ export function answerMvQuestion(parsed, today, compareTwo) {
     if (songIds.length === 1 && !(parsed.memberIds ?? []).length) return answerMvPlace(songIds[0], raw);
     if (!songIds.length && /海外|外国/.test(raw)) return answerOverseasMvs();
     return null;
+  }
+  // 【v450 data】曲名の無い「MVはどこで見られる？」「MVを見たい」：曲名を聞き直し、MV 図鑑と収録曲一覧へ案内する
+  if (!songIds.length && !(parsed.memberIds ?? []).length && BARE_MV_VIEW.test(raw.trim())) {
+    return make("answer", "mvGuide", { text: "公式 MV は、曲の名前を入れて聞くと、その曲の公式 YouTube のリンクを出します（例：「ズルいよ ズルいねのMVは？」）。MV 図鑑（聖地巡礼）と、収録曲一覧の［MVを見る］からも見られます。", evidence: [ledgerEvidence()], links: [{ label: "MV図鑑を見る", target: { kind: "mvBook", songId: null, workId: null } }], details: [] });
   }
   if (songIds.length === 2 && ORDER_WORDS.test(raw)) return compareTwo("song", songIds, raw, today);
   if (songIds.length !== 1 || (parsed.memberIds ?? []).length) return null;
@@ -91,6 +97,10 @@ export function answerMvQuestion(parsed, today, compareTwo) {
   const asksLink = !asksDate && !asksGap && ASKS_LINK.test(asked);
   if (!asksDate && !asksExists && !asksGap && !asksLink) return null;
   if (asksLink || ((asksExists && !asksDate) && entry && entry.mv !== "official")) return answerMvLink(song, entry);
+  // 【v450 data】台帳で「公式 YouTube にはありません」と注記がある曲（866・スタート！など）は、「MVはある？」と同じ言い方で答える
+  if (entry?.mv === "unknown" && ledgerNoteOf(entry)) {
+    return make("notFound", "mvPublished", { reason: "noData", text: `${title}の MV は、公式 YouTube にはありません（${ledgerNoteOf(entry)}）。そのため、MV の公開日はアプリに登録されていません。`, answerSongId: songId, evidence: [ledgerEvidence()], details: song.releaseDate ? [`参考：曲の発売日は${dateText(song.releaseDate)}です（MV の公開日とは別）。`] : [] });
+  }
   if (!entry || entry.mv === "unknown" || (entry.mv === "official" && !entry.publishedAt)) {
     return make("notFound", "mvPublished", { reason: "noData", text: `${title}の MV の公開日は、アプリに登録されていません（公式 YouTube で MV を確かめられていない曲です）。`, answerSongId: songId, evidence: [ledgerEvidence()] });
   }
@@ -119,6 +129,11 @@ export function answerMvQuestion(parsed, today, compareTwo) {
   return make("answer", "mvPublished", { text, answerSongId: songId, answerDate: published, evidence: [ledgerEvidence([entry.videoUrl])], links, details: song.releaseDate ? [`参考：曲の発売日は${dateText(song.releaseDate)}です（MV の公開日とは別）。`] : [] });
 }
 
+// 台帳の注記の1文目（「MV は DVD の特典だけに入っています」など）。撮影地の話は MV の有無の答えに混ぜない
+function ledgerNoteOf(entry) {
+  return String(entry?.note ?? "").split("。")[0].replace(/（公式 YouTube にはありません）/, "");
+}
+
 // 【2026-12-15 v450 data】「〇〇のMVは？」「MVのリンク」「MVはどこで見られる？」「（MV の無い曲の）MVはある？」：
 //   MV の台帳（公式 MV の有無）と songs.js の動画（youtubeKind）で答える。収録曲一覧のボタンの名前（js/songVideo.js）と同じ言葉を使う。
 function answerMvLink(song, entry) {
@@ -130,8 +145,7 @@ function answerMvLink(song, entry) {
     const published = entry.publishedAt ? `・${dateText(entry.publishedAt)}公開` : "";
     return make("answer", "mvLink", { text: `${title}の MV は、公式 YouTube で見られます（${song.youtubeUrl === entry.videoUrl ? "収録曲一覧の［MVを見る］と同じ動画" : "公式 YouTube"}${published}）。`, answerSongId: song.id, evidence: [ledgerEvidence([entry.videoUrl])], links: [{ label: `${title}の MV（YouTube）`, url: entry.videoUrl }, songLink], details: [] });
   }
-  // 台帳の注記の1文目（「MV は DVD の特典だけに入っています」など）。撮影地の話は MV の有無の答えに混ぜない
-  const ledgerNote = String(entry?.note ?? "").split("。")[0].replace(/（公式 YouTube にはありません）/, "");
+  const ledgerNote = ledgerNoteOf(entry);
   const note = entry?.mv === "none"
     ? `${title}には、公式 YouTube の MV はありません（アプリの MV の台帳による）。`
     : `${title}の MV は、公式 YouTube にはありません${ledgerNote && entry?.mv === "unknown" ? `（${ledgerNote}）` : ""}。`;

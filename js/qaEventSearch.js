@@ -16,6 +16,7 @@ import { EVENT_STATUS } from "./calendarCore.js";
 import { normalizeQuestion, normalizeTerm } from "./qaText.js";
 import { eventRefs } from "./qaResultSet.js";
 import { LIVE_EVENTS } from "./data/liveHistory.js";
+import { MEMBERS } from "./data/members.js";
 
 const OFFICIAL_SCHEDULE_URL = "https://equal-love.jp/schedule/";
 const MAX_LINES = 6;
@@ -288,4 +289,13 @@ export function answerEventQuery(query, today) {
     evidence,
     links: [calendarLink(past[0].date), { label: "公式の予定を開く", url: past[0].event.url }],
   };
+}
+
+// 【2026-12-15 v450 data】ライブ・公演のことを聞いている言葉。これが無い質問では、メンバーの名前だけで公演（卒業コンサートの題名）に当てない
+//   （「齊藤なぎさのセンター曲は何曲？」を、卒業コンサートで歌った曲の数で答えていた）。qaLiveShows.js と qaSetlist.js の両方が使う
+export const LIVE_CONTEXT_WORDS = /ライブ|公演|コンサート|卒コン|卒業|セトリ|セットリスト|ツアー|TOUR|LIVE|フェス|イベント|披露|歌った|やった|曲目|アンコール|会場|ステージ|ワンマン/i;
+const MEMBER_NAME_TERMS = MEMBERS.map((member) => normalizeTerm(member.name)).filter((name) => name.length >= 2);
+// 名前のかたまり（normalizeTerm の形）がメンバーの名前か、その一部か（「佐竹」も当たる）
+export function isMemberNameChunk(chunk) {
+  return MEMBER_NAME_TERMS.some((name) => chunk.includes(name) || name.includes(chunk));
 }

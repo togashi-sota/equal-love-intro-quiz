@@ -645,6 +645,11 @@ function uniqueTracks(work) {
 
 // 【2026-12-15 v450 data】番号（5th など）を含む曲名（小文字・NFKC）。名詞の無い番号をシングルの番号と読む所で、曲名を除くのに使う
 const ORDINAL_SONG_TITLES = SONGS.map((song) => song.title.normalize("NFKC").toLowerCase()).filter((title) => /\d(st|nd|rd|th)\b/.test(title));
+// 【2026-12-15 v450 data】曲「＝LOVE」として読む、短い聞き方（文の終わりまで）。
+//   「＝LOVEのセンターは（誰）？」「＝LOVEのMVは（どこで見られる・いつ公開）？」「＝LOVEって何に収録？」
+const LOVE_SONG_TITLE_QUESTION = /^=\s*LOVE\s*(の\s*センター\s*(は|って)?\s*(誰|だれ|どなた)?\s*(ですか|なの|だっけ)?|の\s*(MV|PV|ミュージックビデオ)\s*(は|って)?\s*(どれ|どこ|ある|あります|ありますか|(どこで|どこから)(見|観|視聴)(られる|れる|できる|られます|れます)|いつ(公開)?(された|されました)?|(の)?公開日(は)?(いつ)?|(の)?リンク(は)?)?\s*(ですか|なの|だっけ)?|(って|は)\s*(何|どの|どこ)(に|の)?(シングル|CD|作品)?(に)?\s*収録(されてる|されている|されています)?(の)?(ですか)?)\s*[？?]?$/i;
+// グループ全体のことを聞く言葉（曲「＝LOVE」として読まない）
+const LOVE_GROUP_QUESTION_WORDS = /表題曲|メンバー|グループ|今|現在|最新|一番|多い|ランキング|一覧|歴代|経験|なった|決ま|固定|同じ|何人|曲数|何本|再生/;
 
 // センターの区別が無い曲の答えの文（ソロ曲・2人の曲・歌詞の無い曲）。当てはまらなければ null
 function songWithoutCenterText(song) {
@@ -5572,7 +5577,8 @@ function answerQuestionCore(text, options = {}) {
   //   （以前は「うまく見つけられませんでした」。「＝LOVEの発売日は？」は曲として答えていたので、それにそろえる）
   if (!options.noLoveSongTitle) {
     const plainText = String(text ?? "").normalize("NFKC").trim();
-    if (/^=\s*LOVE\s*(の\s*(センター|MV|PV|ミュージックビデオ)|(って|は)\s*(何|どの|どこ)(に|の)?(シングル|CD|作品)?(に)?\s*収録)/i.test(plainText) && !/表題曲|メンバー|グループ|今の|現在|最新/.test(plainText)) {
+    //   後ろまで閉じた短い聞き方だけを曲として読む。グループのことを聞く言い方（「センターが一番多いのは」「センター一覧」「MV一覧」など）は奪わない
+    if (LOVE_SONG_TITLE_QUESTION.test(plainText) && !LOVE_GROUP_QUESTION_WORDS.test(plainText)) {
       const inner = answerQuestionCore(plainText.replace(/^=\s*LOVE/i, "「＝LOVE」"), { ...options, noLoveSongTitle: true });
       if (inner.status === QA_STATUS.ANSWER) return { ...inner, question: String(text ?? ""), contextNote: [inner.contextNote, "1stシングルの曲「＝LOVE」として答えています。"].filter(Boolean).join(" ") };
     }

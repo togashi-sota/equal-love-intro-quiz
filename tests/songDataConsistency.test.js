@@ -25,7 +25,7 @@ import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
 import { AUDIO_METADATA } from "../js/data/audioMetadata.js";
 import { LYRICS_SUPERSEDED_CONTENT_HASHES } from "../js/data/lyricsSupersededVersions.js";
 import { LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS } from "../js/data/lyricsUniquenessManualList.js";
-import { songVideoKind, songVideoButtonLabel, isOfficialMvLink } from "../js/songVideo.js";
+import { songVideoKind, songVideoButtonLabel, songVideoLinkLabel, isOfficialMvLink } from "../js/songVideo.js";
 import { summarizeMemberCenters, classifyCenter } from "../js/centerChart.js";
 import { getMemberCenterSongs, getMemberFirstCenterSong } from "../js/memberUtils.js";
 import { filterSongsByCategory } from "../js/quiz.js";
@@ -43,6 +43,9 @@ const youtubeIdOf = (url) => /[?&]v=([A-Za-z0-9_-]{11})/.exec(String(url ?? ""))
 // 曲名の表記の違い（全角・半角、“”と"、〜と～、空白、かぎかっこ）をそろえる。表記の差は公式の書き方の写しなので許す
 const looseTitle = (text) => String(text ?? "").normalize("NFKC").replace(/[\s「」『』"“”'’]/g, "").replace(/[〜~]/g, "~").toLowerCase();
 const workBase = (song) => song.single.replace(/(収録)?(（.*）)?$/, "");
+// 発売前の曲（新曲の発表直後）。センター・MV の台帳がまだ決まらないことがあるので、その確かめからは外す
+const TODAY = new Date().toISOString().slice(0, 10);
+const RELEASED_SONGS = SONGS.filter((song) => song.releaseDate <= TODAY);
 
 // 発売日に在籍していない人が歌唱メンバーにいてよい曲（理由と出典つき）。足すときは必ず根拠を書く
 const RELEASED_AFTER_GRADUATION = {
@@ -57,9 +60,10 @@ const RELEASED_AFTER_GRADUATION = {
 function runSongsInternalTests() {
   assertEqual(new Set(SONGS.map((song) => song.id)).size, SONGS.length, "曲：id が重ならない");
   assertEqual(new Set(SONGS.map((song) => song.title)).size, SONGS.length, "曲：曲名が重ならない");
-  const videoIds = SONGS.map((song) => youtubeIdOf(song.youtubeUrl));
-  assertEqual(videoIds.filter((id) => !id).map((_, index) => SONGS[index].id), [], "曲：YouTube の URL の形");
-  assertEqual(new Set(videoIds).size, SONGS.length, "曲：YouTube の動画が曲どうしで重ならない");
+  // youtubeUrl は任意（無い曲はボタンを出さない）。あるときだけ形と重なりを確かめる
+  const songsWithVideo = SONGS.filter((song) => song.youtubeUrl);
+  assertEqual(songsWithVideo.filter((song) => !youtubeIdOf(song.youtubeUrl)).map((song) => song.id), [], "曲：YouTube の URL の形（js/data/songs.js の youtubeUrl を https://www.youtube.com/watch?v=… にする）");
+  assertEqual(new Set(songsWithVideo.map((song) => youtubeIdOf(song.youtubeUrl))).size, songsWithVideo.length, "曲：YouTube の動画が曲どうしで重ならない（js/data/songs.js の youtubeUrl）");
   assertEqual(SONGS.filter((song) => !/^\d{4}-\d{2}-\d{2}$/.test(song.releaseDate)).map((song) => song.id), [], "曲：発売日の形");
   // 作品の番号・作品名・表題曲かどうか
   const badLabel = SONGS.filter((song) => {
@@ -76,18 +80,18 @@ function runSongsInternalTests() {
     "曲：シングルの表題曲は「収録」なし、ほかの曲は「〇〇収録」"
   );
   assertEqual(
-    SONGS.filter((song) => song.workId.startsWith("single-") && song.category === CATEGORY.TITLE_TRACK && !song.single.includes(`「${song.title}`) && !song.single.includes(`${song.title}」`)).map((song) => song.id).filter((id) => id !== "seishun-subliminal"),
+    SONGS.filter((song) => song.workId.startsWith("single-") && song.category === CATEGORY.TITLE_TRACK && !song.single.includes(`「${song.title}`) && !song.single.includes(`${song.title}」`)).map((song) => song.id),
     [],
-    "曲：表題曲の曲名が作品名と同じ書き方（Want you！Want you！ も全角の！で公式どおり）"
+    "曲：表題曲の曲名が作品名と同じ書き方（Want you！Want you！ も全角の！で公式どおり。違ったら js/data/songs.js の title か single を公式 DISCOGRAPHY に合わせる）"
   );
   const works = new Map();
   SONGS.forEach((song) => works.set(song.workId, [...(works.get(song.workId) ?? []), song]));
   works.forEach((songs, workId) => {
-    assertEqual(new Set(songs.map((song) => song.releaseDate)).size, 1, `作品：${workId} の曲の発売日がそろう`);
-    assertEqual(new Set(songs.map(workBase)).size, 1, `作品：${workId} の作品名の書き方がそろう`);
+    assertEqual(new Set(songs.map((song) => song.releaseDate)).size, 1, `作品：${workId} の曲の発売日がそろう（js/data/songs.js の releaseDate）`);
+    assertEqual(new Set(songs.map(workBase)).size, 1, `作品：${workId} の作品名の書き方がそろう（js/data/songs.js の single）`);
     if (workId.startsWith("single-")) assertEqual(songs.some((song) => song.category === CATEGORY.TITLE_TRACK), true, `作品：${workId} に表題曲がある`);
   });
-  assertEqual(DISCOGRAPHY.map((entry) => entry.workId).sort(), [...works.keys()].sort(), "作品：作品の枠（discography.js）は songs.js の workId と同じ");
+  assertEqual(DISCOGRAPHY.map((entry) => entry.workId).sort(), [...works.keys()].sort(), "作品：作品の枠（js/data/discography.js）は songs.js の workId と同じ（新しい作品は discography.js にも足す）");
   // 歌唱メンバー・センター
   const names = new Set(MEMBERS.map((member) => member.name));
   const problems = [];
@@ -112,7 +116,7 @@ function runSongsInternalTests() {
       if (absent.includes(name)) problems.push(`${song.id}: センター ${name} が休止で不参加の記録`);
     });
   });
-  assertEqual(problems, [], "曲：歌唱メンバー・センターが members.js・在籍の期間・休止の記録と食い違わない");
+  assertEqual(problems, [], "曲：歌唱メンバー・センターが members.js・在籍の期間・休止の記録と食い違わない（songs.js の members・center か groupHistory.js を直す。卒業後の発売なら上の RELEASED_AFTER_GRADUATION に出典つきで足す）");
   Object.entries(RELEASED_AFTER_GRADUATION).forEach(([songId, entry]) => {
     const song = SONG_BY_ID.get(songId);
     assertEqual(Boolean(song?.members?.includes(entry.memberName) && !activeAt(MEMBER_BY_NAME.get(entry.memberName), song.releaseDate) && entry.url), true, `曲：卒業後の発売の例外「${song?.title}」は今も必要で、出典がある`);
@@ -133,41 +137,46 @@ function runCdTests() {
       if (labeled && !label && types.length < work.types.length) unlabeledInLabeledWork.push(`${song.id}: ${types.join("/")}`);
     });
   });
-  assertEqual(mismatches, [], "CD：曲の「収録（Type-〇）」が CD・特典映像図鑑の TYPE の曲順と同じ");
-  assertEqual(unlabeledInLabeledWork, [], "CD：同じ作品で TYPE を書いている曲があれば、一部の TYPE だけの曲はみな TYPE を書く（狂想カタストロフィ＝Type-B/E）");
+  assertEqual(mismatches, [], "CD：曲の「収録（Type-〇）」が CD・特典映像図鑑の TYPE の曲順と同じ（songs.js の single の（Type-〇）か cdBonus.js の tracks を公式 DISCOGRAPHY に合わせる）");
+  assertEqual(unlabeledInLabeledWork, [], "CD：同じ作品で TYPE を書いている曲があれば、一部の TYPE だけの曲はみな TYPE を書く（狂想カタストロフィ＝Type-B/E。songs.js の single に「（Type-〇/〇）」を足す）");
   Object.entries(ALBUM_TRACK_LISTS).forEach(([workId, list]) => {
-    assertEqual([...new Set(list.tracks.map((track) => track.songId))].sort(), SONGS.filter((song) => song.workId === workId).map((song) => song.id).sort(), `CD：${workId} の収録順に、その作品の曲がすべてある`);
+    assertEqual([...new Set(list.tracks.map((track) => track.songId))].sort(), SONGS.filter((song) => song.workId === workId).map((song) => song.id).sort(), `CD：${workId} の収録順に、その作品の曲がすべてある（js/data/discography.js の ALBUM_TRACK_LISTS）`);
   });
 }
 
 // ---- 3. 公式 MV のリンク（songs.js・MV の台帳・ボタンの名前） ----
 function runMvLinkTests() {
   const ledger = new Map(SEICHI_MV_LEDGER.map((entry) => [entry.songId, entry]));
-  assertEqual(SONGS.filter((song) => !ledger.has(song.id)).map((song) => song.id), [], "MV：全曲が MV の台帳にある");
+  assertEqual(RELEASED_SONGS.filter((song) => !ledger.has(song.id)).map((song) => song.id), [], "MV：発売済みの全曲が MV の台帳にある（新曲は js/data/seichiMvLedger.js に mv: \"unknown\" で1行足す。公式 MV を確かめたら official）");
   assertEqual(SEICHI_MV_LEDGER.filter((entry) => !SONG_BY_ID.has(entry.songId)).map((entry) => entry.songId), [], "MV：台帳の曲は songs.js の曲");
   assertEqual(
     SONGS.filter((song) => ledger.get(song.id)?.mv === "official" && youtubeIdOf(ledger.get(song.id).videoUrl) !== youtubeIdOf(song.youtubeUrl)).map((song) => song.id),
     [],
-    "MV：台帳の公式 MV と、収録曲一覧の動画が同じ"
+    "MV：台帳の公式 MV と、収録曲一覧の動画が同じ（seichiMvLedger.js の videoUrl と songs.js の youtubeUrl をそろえる）"
   );
   // 台帳で公式 MV でない曲は、songs.js にも MV でない動画の種類（youtubeKind）がある。その逆も
   assertEqual(
-    SONGS.filter((song) => (ledger.get(song.id)?.mv === "official") !== isOfficialMvLink(song)).map((song) => `${song.id}:${ledger.get(song.id)?.mv}/${songVideoKind(song)}`),
+    SONGS.filter((song) => song.youtubeUrl && ledger.has(song.id) && (ledger.get(song.id).mv === "official") !== isOfficialMvLink(song)).map((song) => `${song.id}:${ledger.get(song.id)?.mv}/${songVideoKind(song)}`),
     [],
-    "MV：「MVを見る」と出すのは、台帳で公式 MV がある曲だけ"
+    "MV：「MVを見る」と出すのは、台帳で公式 MV がある曲だけ（MV でない公式動画なら songs.js に youtubeKind を書く。種類は js/songVideo.js）"
   );
   assertEqual(
     ["kioku-no-dokoka-de", "start", "kimi-dake-no-hanamichi", "866", "overture"].map((id) => songVideoButtonLabel(SONG_BY_ID.get(id))),
     ["振り付け動画", "振り付け動画", "音源を聴く", "ライブ映像", "音源を聴く"],
-    "MV：公式 MV の無い5曲のボタンの名前（公式 YouTube の動画の題名で確かめた 2026-12-15）"
+    "MV：公式 MV の無い5曲のボタンの名前（公式 YouTube の動画の題名で確かめた 2026-12-15。公式 MV が出たら songs.js の youtubeKind を消し、ここの一覧からも外す）"
   );
   assertEqual(songVideoButtonLabel(SONG_BY_ID.get("love")), "MVを見る", "MV：公式 MV のある曲は「MVを見る」");
+  assertEqual(
+    ["love", "kioku-no-dokoka-de", "866", "overture"].map((id) => songVideoLinkLabel(SONG_BY_ID.get(id))),
+    ["MVを見る", "振り付け動画を見る", "ライブ映像を見る", "公式の音源を聴く"],
+    "MV：リンクの文（全体検索・読み上げ）。音源は「見る」でなく「聴く」（js/songVideo.js の linkLabel）"
+  );
   assertEqual([getSongReadiness(SONG_BY_ID.get("kioku-no-dokoka-de")).mvPublished, getSongReadiness(SONG_BY_ID.get("love")).mvPublished], [false, true], "MV：振り付け動画だけの曲を「MV 公開済み」にしない");
 }
 
 // ---- 4. センターの根拠・参加の例外 ----
 function runCenterAndParticipationTests() {
-  assertEqual(SONGS.filter((song) => song.center && !CENTER_SOURCES[song.id]).map((song) => song.id), [], "センター：センターのある曲には根拠（centerSources.js）がある");
+  assertEqual(SONGS.filter((song) => song.center && !CENTER_SOURCES[song.id]).map((song) => song.id), [], "センター：センターのある曲には根拠（js/data/centerSources.js に出典を足す）がある");
   assertEqual(Object.keys(CENTER_SOURCES).filter((id) => !SONG_BY_ID.get(id)?.center), [], "センター：根拠だけがある曲は無い");
   const problems = [];
   SONG_PARTICIPATION_EXCEPTIONS.forEach((entry) => {
@@ -181,7 +190,7 @@ function runCenterAndParticipationTests() {
       if (hiatus && !(song.releaseDate >= hiatus.from && (!hiatus.resumedDate || song.releaseDate < hiatus.resumedDate))) problems.push(`${entry.id}: ${id} の発売日が休止の期間の外`);
     });
   });
-  assertEqual(problems, [], "参加：休止中の参加の例外が、曲・作品・歌唱メンバー・休止の期間と食い違わない");
+  assertEqual(problems, [], "参加：休止中の参加の例外が、曲・作品・歌唱メンバー・休止の期間と食い違わない（js/data/groupHistory.js の SONG_PARTICIPATION_EXCEPTIONS）");
 }
 
 // ---- 5. ほかのデータからの曲の参照（曲 ID・曲名の書き方） ----
@@ -210,11 +219,11 @@ function runReferenceTests() {
     ...collectSongRefs(SEICHI_APPEARANCES, "seichi", []),
   ];
   assertEqual(refs.length > 1000, true, `参照：曲の参照を集めた（${refs.length}件）`);
-  assertEqual(refs.filter((ref) => !SONG_BY_ID.has(ref.id) && !/^collab-/.test(ref.id)).map((ref) => `${ref.where}:${ref.id}`), [], "参照：曲 ID はどれも songs.js の曲（合同曲 collab- を除く）");
+  assertEqual(refs.filter((ref) => !SONG_BY_ID.has(ref.id) && !/^collab-/.test(ref.id)).map((ref) => `${ref.where}:${ref.id}`), [], "参照：曲 ID はどれも songs.js の曲（合同曲 collab- を除く。出た場所＝where のデータの songId を直す）");
   assertEqual(
     refs.filter((ref) => ref.title && SONG_BY_ID.has(ref.id) && looseTitle(ref.title.replace(/（＝LOVE）$/, "")) !== looseTitle(SONG_BY_ID.get(ref.id).title)).map((ref) => `${ref.where}:「${ref.title}」≠「${SONG_BY_ID.get(ref.id).title}」`),
     [],
-    "参照：曲名は songs.js と同じ曲（全角・半角などの書き方の差だけ）"
+    "参照：曲名は songs.js と同じ曲（全角・半角などの書き方の差だけ。出た場所＝where のデータの曲名か songId を直す）"
   );
   const songIds = new Set(SONGS.map((song) => song.id));
   assertEqual(Object.keys(LYRICS_SUPERSEDED_CONTENT_HASHES).filter((id) => !songIds.has(id)), [], "参照：歌詞の古い版の一覧の曲は songs.js の曲");
@@ -232,10 +241,10 @@ function runDerivedTests() {
     assertEqual(
       [getMemberCenterSongs(SONGS, MEMBERS, member.id).length, summary.total, getMemberFirstCenterSong(SONGS, MEMBERS, member.id)?.id ?? null],
       [direct.length, direct.length, first?.id ?? null],
-      `画面：${member.name}のセンター曲の数と初センター（個人ページ・歴代センター・songs.js）`
+      `画面：${member.name}のセンター曲の数と初センター（個人ページ・歴代センター・songs.js。違ったら js/centerChart.js・memberUtils.js の数え方）`
     );
   });
-  assertEqual(SONGS.filter((song) => !song.center && !["solo", "duo"].includes(classifyCenter(song).state) && song.category !== CATEGORY.SPECIAL).map((song) => song.id), [], "画面：センターの無い曲は、ソロ曲・2人の曲・歌の無い曲だけ");
+  assertEqual(RELEASED_SONGS.filter((song) => !song.center && !["solo", "duo"].includes(classifyCenter(song).state) && song.category !== CATEGORY.SPECIAL).map((song) => song.id), [], "画面：発売済みでセンターの無い曲は、ソロ曲・2人の曲・歌の無い曲だけ（センターが発表されたら songs.js の center・centerType と centerSources.js を足す。未発表のまま発売なら、その理由をここの条件に足す）");
   const ready = SONGS.filter(hasAudioSource);
   assertEqual(filterSongsByCategory(SONGS, "all").map((song) => song.id), ready.map((song) => song.id), "クイズ：全曲の出題は、音源の準備がある曲すべて");
   assertEqual(filterSongsByCategory(SONGS, "title-track").map((song) => song.id), ready.filter((song) => song.category === CATEGORY.TITLE_TRACK).map((song) => song.id), "クイズ：表題曲だけの出題は songs.js の表題曲");
@@ -251,12 +260,13 @@ function runQaTests() {
   const ask = (question) => answerQuestion(question, { today: "2026-12-15" });
   const ledger = new Map(SEICHI_MV_LEDGER.map((entry) => [entry.songId, entry]));
   const wrong = { date: [], center: [], noCenter: [], mv: [] };
-  SONGS.forEach((song) => {
+  RELEASED_SONGS.forEach((song) => {
     if (!ask(`${song.title}の発売日は？`).text.includes(japaneseDate(song.releaseDate))) wrong.date.push(song.id);
     const center = ask(`${song.title}のセンターは？`);
     if (song.center?.[0] === "全員") { if (!center.text.includes("全員")) wrong.center.push(song.id); }
     else if (song.center) { if (!song.center.every((name) => center.text.includes(name)) || MEMBERS.some((member) => !song.center.includes(member.name) && center.text.includes(member.name))) wrong.center.push(song.id); }
     else if (!/センターの区別はありません|センターはありません/.test(center.text)) wrong.noCenter.push(song.id);
+    if (!ledger.has(song.id)) return;
     const mv = ask(`${song.title}のMVはある？`);
     const official = ledger.get(song.id)?.mv === "official";
     if (official !== /MV はあります|MV の公開日|MV は、公式 YouTube で見られます/.test(mv.text) || (!official && !/公式 YouTube (の MV はありません|にはありません)/.test(mv.text))) wrong.mv.push(song.id);
@@ -267,6 +277,11 @@ function runQaTests() {
   assertEqual(wrong.mv, [], "質問AI：MV の有無が MV の台帳・収録曲一覧のボタンと同じ（「ラブロケ」のロケを撮影地と読まない）");
   const choreo = ask("記憶のどこかでのMVは？");
   assertEqual([/MV はありません/.test(choreo.text), /振り付け動画/.test(choreo.text), choreo.links.some((link) => link.url === SONG_BY_ID.get("kioku-no-dokoka-de").youtubeUrl)], [true, true, true], "質問AI：MV の無い曲は、公式の振り付け動画へのリンクを「MV」と呼ばずに出す");
+  ["866", "start"].forEach((id) => {
+    const title = SONG_BY_ID.get(id).title;
+    assertEqual([/公式 YouTube にはありません/.test(ask(`${title}のMVはいつ公開？`).text), /公式 YouTube にはありません/.test(ask(`${title}のMVはある？`).text)], [true, true], `質問AI：「${title}」の MV は、公開日を聞いても有無を聞いても同じ言い方（台帳の注記）`);
+  });
+  assertEqual(["MVはどこで見られる？", "MVを見たい"].map((question) => ask(question).intent), ["mvGuide", "mvGuide"], "質問AI：曲名の無い「MVはどこで見られる？」は、曲名の聞き直しと MV 図鑑へ案内する（特典映像の一覧にしない）");
   const link = ask("ズルいよ ズルいねのMVはどこで見られる？");
   assertEqual([link.intent, link.links[0]?.url], ["mvLink", SONG_BY_ID.get("zurui-yo-zurui-ne").youtubeUrl], "質問AI：「MVはどこで見られる？」に公式 MV のリンク（何枚目のシングルかを答えない）");
   MEMBERS.forEach((member) => {
@@ -274,6 +289,22 @@ function runQaTests() {
     assertEqual(ask(`${member.name}のセンター曲は何曲？`).text.includes(`${count}曲`), true, `質問AI：${member.name}のセンター曲の数（${count}曲）が個人ページと同じ（卒業コンサートの曲順で数えない）`);
   });
   assertEqual(/歌っている人はいません/.test(ask("Overtureを歌っているのは誰？").text), true, "質問AI：歌の無い曲（Overture）に歌っている人を作らない");
+  // 「＝LOVE」を曲として読むのは短い聞き方だけ。グループのことを聞く言い方は、曲「＝LOVE」の答えにしない（js/qaEngine.js の LOVE_GROUP_QUESTION_WORDS）
+  [
+    "＝LOVEのセンターが一番多いのは誰？", "＝LOVEのセンターを一番やった人", "＝LOVEのセンター、誰が一番多い？", "＝LOVEのセンターランキング",
+    "＝LOVEのセンター一覧", "＝LOVEのセンターは決まってる？", "＝LOVEのセンターは固定？", "＝LOVEのセンターはいつも同じ？",
+    "＝LOVEのセンター経験者", "＝LOVEのセンターになったことがある人", "＝LOVEのセンターの曲数", "＝LOVEのセンターは誰が多い？",
+    "＝LOVEのセンターは今誰", "＝LOVEのMV一覧", "＝LOVEのMVで一番再生された曲", "今の＝LOVEのセンターは誰？", "＝LOVEの今のセンターは誰？",
+  ].forEach((question) => {
+    const answer = ask(question);
+    assertEqual([answer.intent === "centerOfSong" || answer.answerSongId === "love", /1stシングルの曲「＝LOVE」として/.test(answer.contextNote ?? "")], [false, false], `質問AI：「${question}」をグループの問いとして扱い、曲「＝LOVE」の答えにしない`);
+  });
+  ["＝LOVEのセンターが一番多いのは誰？", "＝LOVEのセンター、誰が一番多い？"].forEach((question) => {
+    assertEqual(/髙松瞳（\d+曲）/.test(ask(question).text), true, `質問AI：「${question}」はセンターの曲数の一番多い人で答える`);
+  });
+  [["＝LOVEのセンターは誰？", "centerOfSong"], ["＝LOVEのMVは？", "mvLink"], ["＝LOVEのMVはいつ公開？", "mvPublished"]].forEach(([question, intent]) => {
+    assertEqual(ask(question).intent, intent, `質問AI：「${question}」は曲「＝LOVE」として答える`);
+  });
 }
 
 export async function runSongDataConsistencyTests() {

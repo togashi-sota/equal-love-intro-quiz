@@ -36,10 +36,11 @@ export const DIFFICULTY = {
 
 // 曲データ本体。90曲規模まで増やすことを想定した項目構成。
 // id             : 曲を一意に識別するための文字列（音源ファイル名 `${id}.mp3` にもそのまま使う）
-// youtubeUrl     : ＝LOVE公式YouTubeチャンネルのMV（またはMVが無い曲は振り付け動画）へのリンク。
-//                  収録曲一覧の「▶ MVを見る」ボタンから開く（js/songlist.js参照）。
+// youtubeUrl     : ＝LOVE公式YouTubeチャンネルのMV（MVが無い曲は、振り付け動画・ライブ映像・公式の音源）へのリンク。
+//                  収録曲一覧の動画のボタンから開く（js/songlist.js参照）。ボタンの名前は youtubeKind で変わる
+//                  （「MVを見る」「振り付け動画」「ライブ映像」「音源を聴く」。名前は js/songVideo.js の1か所で決める）。
 //                  未設定（フィールド自体を省略）の曲では、ボタン自体を表示しない。
-//                  全81曲、本人確認済みのURLを反映済み（2026-08-05）。
+//                  2026-12-15 時点で全84曲に設定（81曲は 2026-08-05 に本人確認。動画の種類は v450 で公式 YouTube の題名を確かめた）。
 // youtubeKind    : （任意）youtubeUrl が公式 MV ではないときの動画の種類（2026-12-15 v450 data 追加）。
 //                  "choreography"（振り付け動画）／"live"（ライブ映像）／"audio"（YouTube の公式の音源）。省略＝公式 MV。
 //                  聖地巡礼の MV の台帳（seichiMvLedger.js）で mv が "official" でない曲だけに付ける（tests/songDataConsistency.test.js）。

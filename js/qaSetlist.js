@@ -9,7 +9,7 @@
 import { SETLIST_PERFORMANCES, SETLIST_SECTION_LABELS, SETLIST_RESEARCHED_AT, LIVE_VIDEO_PRODUCTS } from "./data/setlists.js";
 import { LIVE_EVENTS } from "./data/liveHistory.js";
 import { normalizeQuestion, normalizeTerm } from "./qaText.js";
-import { findEventAlias, containsWord, shortAsciiWordOk } from "./qaEventSearch.js";
+import { findEventAlias, containsWord, shortAsciiWordOk, LIVE_CONTEXT_WORDS, isMemberNameChunk } from "./qaEventSearch.js";
 import { makeResultSet, setlistSongItems, performanceItems, songItems } from "./qaResultSet.js";
 import { SONGS } from "./data/songs.js";
 import { CD_BONUS_WORKS } from "./data/cdBonus.js";
@@ -83,10 +83,6 @@ export function expandLiveShortNames(normalized) {
 const PLACE_NAMES = ["北海道", "青森", "岩手", "宮城", "秋田", "山形", "福島", "茨城", "栃木", "群馬", "埼玉", "千葉", "東京", "神奈川", "新潟", "富山", "石川", "福井", "山梨", "長野", "岐阜", "静岡", "愛知", "三重", "滋賀", "京都", "大阪", "兵庫", "奈良", "和歌山", "鳥取", "島根", "岡山", "広島", "山口", "徳島", "香川", "愛媛", "高知", "福岡", "佐賀", "長崎", "熊本", "大分", "宮崎", "鹿児島", "沖縄", "横浜", "名古屋", "札幌", "仙台", "神戸", "幕張", "有明", "代々木", "渋谷", "品川"];
 
 // 質問の言葉に当たる公演（名前・会場・年・日付）
-// ライブ・公演のことを聞いている言葉と、メンバーの名前（公演の題名と比べる形）
-const LIVE_CONTEXT_WORDS = /ライブ|公演|コンサート|卒コン|卒業|セトリ|セットリスト|ツアー|TOUR|LIVE|フェス|イベント|披露|歌った|やった|曲目|アンコール|会場|ステージ/i;
-const MEMBER_NAME_TERMS = MEMBERS_FOR_SETLIST.map((member) => normalizeTerm(member.name)).filter((name) => name.length >= 2);
-
 function matchPerformances(raw, normalized, year) {
   // 【R15】周年は「2周年」（日本語の題名）と「2nd anniversary」（英語の題名）の両方で探す
   const first = matchPerformancesOnce(raw, normalized, year, true);
@@ -106,7 +102,7 @@ function matchPerformancesOnce(raw, normalized, year, convertAnniversary) {
   // 【2026-12-15 v450 data】ライブの言葉が無い質問では、メンバーの名前だけで公演（卒業コンサートの題名）に当てない
   //   （「齊藤なぎさのセンター曲は何曲？」を卒業コンサートで歌った曲の数で答えていた）
   const chunks = rest.split(/\s+/).map((chunk) => chunk.replace(/^[はのがをにでもとへか]+|[はのがをにでもとへか]+$/g, "")).filter((chunk) => chunk.length >= 2 && !/^\d{4}年?$/.test(chunk))
-    .filter((chunk) => LIVE_CONTEXT_WORDS.test(raw) || !MEMBER_NAME_TERMS.some((name) => chunk.includes(name) || name.includes(chunk)));
+    .filter((chunk) => LIVE_CONTEXT_WORDS.test(raw) || !isMemberNameChunk(chunk));
   const alias = findEventAlias(normalized);
   let list = SETLIST_PERFORMANCES.slice();
   // 【R15】「フェス」：フェスへの出演（kind: festival）だけ。年があれば、その年のフェスを全部

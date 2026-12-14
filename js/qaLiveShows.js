@@ -14,13 +14,7 @@
 import { LIVE_EVENTS, LIVE_STATUS } from "./data/liveHistory.js";
 import { SETLIST_PERFORMANCES, UNVERIFIED_SETLIST_PERFORMANCES, LIVE_VIDEO_PRODUCTS, SETLIST_RESEARCHED_AT } from "./data/setlists.js";
 import { normalizeTerm } from "./qaText.js";
-import { findEventAlias, containsWord } from "./qaEventSearch.js";
-import { MEMBERS } from "./data/members.js";
-
-// 【2026-12-15 v450 data】ライブ・公演のことを聞いている言葉。これが無い質問では、メンバーの名前だけで公演（卒業コンサートの題名）に当てない
-//   （「齊藤なぎさのセンター曲は何曲？」を、卒業コンサートで歌った曲の数で答えていた）
-const LIVE_CONTEXT_WORDS = /ライブ|公演|コンサート|卒コン|卒業|セトリ|セットリスト|ツアー|TOUR|LIVE|フェス|イベント|披露|歌った|やった|曲目|アンコール|会場|ステージ|ワンマン/i;
-const MEMBER_NAME_TERMS = MEMBERS.map((member) => normalizeTerm(member.name)).filter((name) => name.length >= 2);
+import { findEventAlias, containsWord, LIVE_CONTEXT_WORDS, isMemberNameChunk } from "./qaEventSearch.js";
 
 const fmt = (dateText) => {
   const [year, month, day] = String(dateText ?? "").split("-").map(Number);
@@ -224,9 +218,10 @@ function matchLiveShowsFree(rawText, { year = null, memberNames = [] } = {}) {
       matched = true;
     } else {
       const base = normalized.replace(/(20\d{2})年?/g, " ").replace(/\d+月/g, " ").replace(/day\d|\d日目|最終日|初日|ふぁいなる|あんこーる|\d+曲目|昼公演|夜公演|昼|夜/g, " ");
+      // 【2026-12-15 v450 data】ライブの言葉が無い質問では、メンバーの名前だけで公演に当てない（qaEventSearch.js の LIVE_CONTEXT_WORDS）
       const nameOnly = !LIVE_CONTEXT_WORDS.test(raw);
       const toChunks = (text) => text.split(/\s+/).map((chunk) => chunk.replace(/^[はのがをにでもとへか]+|[はのがをにでもとへか]+$/g, "")).filter((chunk) => chunk.length >= 2 && !/^[ぁ-ん]{2}$/.test(chunk))
-        .filter((chunk) => !nameOnly || !MEMBER_NAME_TERMS.some((name) => chunk.includes(name) || name.includes(chunk)));
+        .filter((chunk) => !nameOnly || !isMemberNameChunk(chunk));
       // 1回目：聞き方の言葉だけを外す（「アリーナツアー」のような、種類の言葉を含む名前をそのまま探す）。4文字以上のかたまりだけ
       let rest1 = base;
       QUESTION_STOP_NORM.forEach((word) => (rest1 = rest1.split(word).join(" ")));
