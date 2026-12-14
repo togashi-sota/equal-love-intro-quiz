@@ -42,7 +42,8 @@ import { canShowInviteNotification, computeIsOnlineForDisplay } from "./presence
 import { onScreenChange } from "./screens.js";
 import { getActivePlayer } from "./playerProfile.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
-import { fetchAllPresenceOnce } from "./presenceSync.js";
+import { fetchAllPresenceOnceResult } from "./presenceSync.js";
+import { isBrowserOffline, OFFLINE_ACTION_NOTICE } from "./networkLoadState.js";
 import { createRoom, MAX_PLAYERS } from "./onlineBattle.js";
 import { getCurrentOnlineRoomId, joinRoomFromInvite, goToLobby } from "./onlineBattleScreen.js";
 
@@ -803,7 +804,18 @@ export async function requestPlayInvite(profile, { isOnline }) {
 
   // 【本人指示：送信直前に最新のオンライン状態を確認する】フレンド一覧の表示は
   // 少し前に取得したものである可能性があるため、送信直前にもう一度だけ確認する。
-  const presenceByUid = await fetchAllPresenceOnce();
+  // 【2026-12-14 v449 friends】オフラインならすぐ伝える。オンライン状態を読めなかったとき（時間切れ・エラー）は、
+  // 相手がオフラインだと取り違えずに「確かめられなかった」と伝える（以前は通信できないと押しても何も起きなかった）。
+  if (isBrowserOffline()) {
+    showFlowError(OFFLINE_ACTION_NOTICE);
+    return;
+  }
+  const presenceResult = await fetchAllPresenceOnceResult();
+  if (!presenceResult.ok) {
+    showFlowError("通信できなかったため、相手のオンライン状態を確かめられませんでした。電波の良い場所で、もう一度押してください。");
+    return;
+  }
+  const presenceByUid = presenceResult.presenceByUid;
   const stillOnline = computeIsOnlineForDisplay(presenceByUid[profile.uid], Date.now());
   if (!stillOnline) {
     showFlowError("現在オフラインのため招待できません。");

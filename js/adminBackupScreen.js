@@ -22,6 +22,7 @@ import {
   adminDeleteBackup,
 } from "./backupAdmin.js";
 import { getMemberById } from "./memberUtils.js";
+import { loadWithDeadline, buildNetworkRetryNotice, NETWORK_LOAD_STATUS, NETWORK_LOAD_DEADLINE_MS } from "./networkLoadState.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
 
 let elements = null;
@@ -414,16 +415,36 @@ function buildPublicProfileFallbackSection(request) {
 }
 
 // 画面を開くたびに呼ぶ想定（js/main.js側からshowScreen("adminBackup")と合わせて呼ぶ）。
+// 【2026-12-14 v449 friends】開き直し・［もう一度試す］で古い待ちの答えを捨てるための番号
+let adminBackupRequestSeq = 0;
+
 export async function renderAdminBackupScreen() {
+  const requestSeq = ++adminBackupRequestSeq;
   elements.statusText.textContent = "読み込み中…";
+  elements.statusText.parentElement?.querySelectorAll(".admin-backup-load-notice").forEach((node) => node.remove());
   elements.recoveryRequestsList.innerHTML = "";
   elements.backupsList.innerHTML = "";
 
-  const [backupsResult, requestsResult, publicUidsResult] = await Promise.all([
-    adminFetchAllBackups(),
-    adminFetchAllRecoveryRequests(),
-    adminFetchPublicProfileUids(),
-  ]);
+  // 【2026-12-14 v449】通信できないと「読み込み中…」のままだった。全員分を読むので、ほかの画面の2倍（24秒）まで待ち、
+  // 届かなければ案内と［もう一度試す］を出す（オフラインならすぐ）。読むだけで、何も書かない・消さない。
+  const outcome = await loadWithDeadline(
+    () => Promise.all([adminFetchAllBackups(), adminFetchAllRecoveryRequests(), adminFetchPublicProfileUids()]),
+    { timeoutMs: NETWORK_LOAD_DEADLINE_MS * 2 }
+  );
+  if (requestSeq !== adminBackupRequestSeq) return;
+  if (outcome.status !== NETWORK_LOAD_STATUS.OK) {
+    elements.statusText.textContent = "";
+    elements.statusText.after(
+      buildNetworkRetryNotice(document, {
+        status: outcome.status,
+        subject: "バックアップの一覧",
+        onRetry: () => renderAdminBackupScreen(),
+        className: "admin-backup-load-notice",
+      })
+    );
+    return;
+  }
+  const [backupsResult, requestsResult, publicUidsResult] = outcome.value;
 
   if (!backupsResult.ok || !requestsResult.ok) {
     elements.statusText.textContent =

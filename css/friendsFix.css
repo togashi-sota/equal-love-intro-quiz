@@ -170,3 +170,44 @@ summary.account-recovery-title {
 .fan-profiles-uid-merge-fold[open] > .fan-profiles-uid-merge-summary {
   margin-bottom: 8px;
 }
+
+/* 【2026-12-14 v449 friends】通信できなかったときの案内と［もう一度試す］（js/networkLoadState.js の buildNetworkRetryNotice）。
+   フレンド・ランキング・友達を招待・参加者のプロフィール・バックアップ管理で同じ見た目。
+   文は薄くしない（何が起きたか・何をすればよいかを読ませる）。ボタンは指で押せる高さ（44px）。 */
+.network-retry-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 12px;
+  text-align: center;
+}
+.network-retry-notice-text {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+.network-retry-button,
+.leaderboard-retry-button {
+  min-height: 44px;
+  min-width: 160px;
+  padding: 8px 20px;
+}
+.leaderboard-retry-button {
+  display: block;
+  margin: 0 auto 12px;
+}
+.leaderboard-retry-button[hidden] {
+  display: none;
+}
+/* 前の一覧を残したまま、上に出す案内（フレンド） */
+.fan-profiles-load-notice {
+  margin: 0 0 10px;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  border-radius: 12px;
+}
+.fan-profiles-load-notice .network-retry-notice {
+  padding: 12px;
+}

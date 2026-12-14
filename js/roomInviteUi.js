@@ -14,7 +14,10 @@
 import { sendRoomInvite, subscribeToMyInvites, removeMyInvite, cleanupExpiredInvites } from "./roomInvites.js";
 import { listActiveInvites, listExpiredInviteRoomIds, canResendInvite, INVITE_RESEND_COOLDOWN_MS } from "./roomInvitePayloads.js";
 import { fetchAllPublicProfiles, getMyUid } from "./publicProfileSync.js";
-import { fetchAllPresenceOnce } from "./presenceSync.js";
+import { fetchAllPresenceOnceResult } from "./presenceSync.js";
+// 【2026-12-14 v449 friends】読み込めないときは決めた時間（12秒）で案内＋［もう一度試す］。オフラインならすぐ。
+import { loadWithDeadline, buildNetworkRetryNotice, NETWORK_LOAD_STATUS } from "./networkLoadState.js";
+import { resolveWithin, NETWORK_WAIT_TIMEOUT_MS } from "./asyncTimeout.js";
 import { computeIsOnlineForDisplay, canShowInviteNotification } from "./presencePayloads.js";
 import { onScreenChange } from "./screens.js";
 import { joinRoomFromInvite, getCurrentOnlineRoomPlayerUids, getCurrentOnlineRoomId } from "./onlineBattleScreen.js";
@@ -129,27 +132,49 @@ function buildInviteRow(profile, isPlaying) {
   return row;
 }
 
+// 【2026-12-14 v449】開き直し・［もう一度試す］で古い待ちの答えを捨てるための番号
+let invitePickerRequestSeq = 0;
+
 async function loadInvitePickerList() {
+  const requestSeq = ++invitePickerRequestSeq;
   elements.pickerList.innerHTML = "";
   elements.pickerEmpty.hidden = true;
+  elements.pickerEmpty.textContent = "";
   elements.pickerLoading.hidden = false;
 
-  const [{ ok, profiles }, presenceByUid, myUid] = await Promise.all([
-    fetchAllPublicProfiles(),
-    fetchAllPresenceOnce(),
-    getMyUid(),
-  ]);
-
-  elements.pickerLoading.hidden = true;
+  // 【2026-12-14 v449】3つの読み込み（フレンド・オンライン状態・自分のID）をまとめて、決めた時間で打ち切る。
+  // 以前は自分のIDの確認（ログイン待ち）とオンライン状態の読み込みに時間の決まりが無く、
+  // 通信できないと「読み込み中…」のままだった。オンライン状態が読めなかったときに
+  // 「今オンラインのフレンドはいません」と取り違えないよう、読めなかったことも失敗として扱う。
+  const outcome = await loadWithDeadline(async () => {
+    const [profilesResult, presenceResult, myUid] = await Promise.all([
+      fetchAllPublicProfiles(),
+      fetchAllPresenceOnceResult(),
+      resolveWithin(getMyUid(), NETWORK_WAIT_TIMEOUT_MS, null),
+    ]);
+    if (!profilesResult.ok || !presenceResult.ok) return { ok: false };
+    return { ok: true, profiles: profilesResult.profiles, presenceByUid: presenceResult.presenceByUid, myUid };
+  });
   // ピッカーを開いたまま別のルームへ移動した等、応答が返ってきた時点で状況が変わって
   // いた場合は何もしない（本人指示と同じ「後から届いた古い応答で表示を壊さない」方針）。
-  if (elements.pickerModal.hidden) return;
+  if (requestSeq !== invitePickerRequestSeq || elements.pickerModal.hidden) return;
+  elements.pickerLoading.hidden = true;
 
-  if (!ok) {
-    elements.pickerEmpty.hidden = false;
-    elements.pickerEmpty.textContent = "フレンド一覧を読み込めませんでした。電波の良い場所でもう一度お試しください。";
+  if (outcome.status !== NETWORK_LOAD_STATUS.OK) {
+    // 案内は一覧の場所に出す（pickerEmpty は <p> なので、ボタンを入れる箱は入れない）
+    elements.pickerList.appendChild(
+      buildNetworkRetryNotice(document, {
+        status: outcome.status,
+        subject: "フレンドの一覧",
+        onRetry: () => {
+          playSfx(SFX_EVENTS.UI_CLICK);
+          loadInvitePickerList();
+        },
+      })
+    );
     return;
   }
+  const { profiles, presenceByUid, myUid } = outcome.value;
 
   const now = Date.now();
   // 【2026-09-05新設・本人指示：実機フィードバックによる改善】既にこのルーム（招待先の

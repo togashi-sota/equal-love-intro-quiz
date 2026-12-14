@@ -371,6 +371,8 @@ import { CD_BONUS_WORKS } from "./data/cdBonus.js";
 import { initFanProfilesScreen, renderFanProfilesScreen } from "./fanProfilesScreen.js";
 import { initAdminBackupScreen, renderAdminBackupScreen } from "./adminBackupScreen.js";
 import { initAdminUidRepairScreen, resetAdminUidRepairScreen } from "./adminUidRepairScreen.js";
+// 【2026-12-14 v449 friends】書き込みを待つボタンの「時間がかかっています」
+import { scheduleSlowNotice, SLOW_WRITE_NOTICE } from "./networkLoadState.js";
 import {
   createRecoveryRequest,
   checkRecoveryRequestStatus,
@@ -5765,7 +5767,11 @@ deviceTransferIssueButtonElement.addEventListener("click", async () => {
   deviceTransferIssueResultElement.textContent = "発行しています…";
   deviceTransferCodePanelElement.hidden = true;
 
-  const result = await createTransferCode();
+  // 【2026-12-14 v449 friends】書き込みは途中で打ち切らない（届いたか分からなくなるため）。12秒を過ぎたら「時間がかかっています」を足す
+  const cancelSlowNotice = scheduleSlowNotice(() => {
+    deviceTransferIssueResultElement.textContent = `発行しています…${SLOW_WRITE_NOTICE}`;
+  });
+  const result = await createTransferCode().finally(cancelSlowNotice);
   deviceTransferIssueButtonElement.disabled = false;
 
   if (!result.ok) {
@@ -5802,7 +5808,11 @@ deviceTransferClaimButtonElement.addEventListener("click", async () => {
   deviceTransferClaimResultElement.hidden = false;
   deviceTransferClaimResultElement.textContent = "確認しています…";
 
-  const result = await claimTransferCode(code);
+  // 【2026-12-14 v449 friends】書き込みは途中で打ち切らない。12秒を過ぎたら「時間がかかっています」を足す
+  const cancelSlowNotice = scheduleSlowNotice(() => {
+    deviceTransferClaimResultElement.textContent = `確認しています…${SLOW_WRITE_NOTICE}`;
+  });
+  const result = await claimTransferCode(code).finally(cancelSlowNotice);
   deviceTransferClaimButtonElement.disabled = false;
 
   if (!result.ok) {
@@ -5826,7 +5836,11 @@ dataRecoveryRequestButtonElement.addEventListener("click", async () => {
   dataRecoveryResultElement.hidden = false;
   dataRecoveryResultElement.textContent = "依頼を作成しています…";
 
-  const result = await createRecoveryRequest();
+  // 【2026-12-14 v449 friends】書き込みは途中で打ち切らない。12秒を過ぎたら「時間がかかっています」を足す
+  const cancelSlowNotice = scheduleSlowNotice(() => {
+    dataRecoveryResultElement.textContent = `依頼を作成しています…${SLOW_WRITE_NOTICE}`;
+  });
+  const result = await createRecoveryRequest().finally(cancelSlowNotice);
   dataRecoveryRequestButtonElement.disabled = false;
 
   if (!result.ok) {

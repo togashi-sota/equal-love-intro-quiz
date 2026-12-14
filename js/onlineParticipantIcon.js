@@ -20,6 +20,8 @@ import { buildOshiSwatch, buildAchievementCountText, buildFriendAchievementSumma
 import { applyOshiBadgeDecorationsFromState } from "./oshiBadge.js";
 import { fetchPublicProfileBadgeState, fetchPublicProfileByUid } from "./publicProfileSync.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
+// 【2026-12-14 v449 friends】読み込めないときは決めた時間（12秒）で案内＋［もう一度試す］。「未公開」と取り違えない。
+import { loadWithDeadline, buildNetworkRetryNotice, NETWORK_LOAD_STATUS } from "./networkLoadState.js";
 
 // uid → 取得済みのバッジ状態（Promise）のキャッシュ。同じuidの称号を画面内の複数箇所
 // （ロビー一覧・スコア表示・結果画面）で同時に表示することが多いため、同じセッション中は
@@ -100,13 +102,30 @@ export async function openParticipantProfile(player) {
 
   elements.body.hidden = true;
   elements.unavailable.hidden = true;
+  removeProfileLoadNotice(elements);
   elements.loading.hidden = false;
   elements.modal.hidden = false;
 
-  const { profile } = await fetchPublicProfileByUid(player.uid);
+  // 【2026-12-14 v449】以前は通信できないと「読み込み中…」のまま変わらず、読み込みに失敗しても
+  // 「この参加者はまだプロフィールを公開していません」と出ていた（失敗と未公開の取り違え）。
+  const outcome = await loadWithDeadline(() => fetchPublicProfileByUid(player.uid));
   if (requestToken !== profileRequestToken) return; // その間に別の参加者がタップされていた
 
   elements.loading.hidden = true;
+  if (outcome.status !== NETWORK_LOAD_STATUS.OK) {
+    const notice = buildNetworkRetryNotice(document, {
+      status: outcome.status,
+      subject: "プロフィール",
+      onRetry: () => {
+        playSfx(SFX_EVENTS.UI_CLICK);
+        openParticipantProfile(player);
+      },
+      className: "participant-profile-load-notice",
+    });
+    elements.unavailable.after(notice);
+    return;
+  }
+  const { profile } = outcome.value;
   if (!profile) {
     elements.unavailable.hidden = false;
     return;
@@ -137,6 +156,11 @@ export async function openParticipantProfile(player) {
     elements.allToggle.hidden = profile.unlockedAchievementIds.length === 0;
     elements.allToggle.textContent = PROFILE_ALL_TOGGLE_CLOSED_TEXT;
   }
+}
+
+// 前に出した「通信できませんでした」の案内を取り除く（開き直し・もう一度試すのとき）
+function removeProfileLoadNotice(elements) {
+  elements.modal?.querySelectorAll?.(".participant-profile-load-notice").forEach((node) => node.remove());
 }
 
 function closeParticipantProfile() {

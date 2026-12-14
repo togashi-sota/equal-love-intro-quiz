@@ -512,6 +512,8 @@
     import { runPresenceUnhandledRejectionRegressionTests } from "./tests/presenceUnhandledRejectionRegression.test.js";
     import { runPresenceStage1RegressionTests } from "./tests/presenceStage1Regression.test.js";
     import { runPresenceSecurityRulesTests } from "./tests/presenceSecurityRules.test.js";
+    // 【2026-12-14 v449 friends】通信できないときに「読み込み中…」のまま止まらない（フレンドほか）
+    import { runNetworkLoadV449Tests } from "./tests/networkLoadV449.test.js";
     import { printSummary } from "./tests/test-utils.js";
 
     runScoreTests();
@@ -928,6 +930,7 @@
     await runUxReview3V442Tests();
     await runSeichiPhotosV442Tests();
     await runSeichiPhotosV443Tests();
+    await runNetworkLoadV449Tests();
     const { passCount, failCount, failedDetails } = printSummary();
 
     const summaryElement = document.getElementById("test-summary");

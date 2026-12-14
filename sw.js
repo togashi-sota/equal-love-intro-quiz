@@ -158,6 +158,7 @@ const APP_SHELL_FILES = [
   "./js/badgeIdentity.js",
   "./js/responseTime.js",
   "./js/asyncTimeout.js",
+  "./js/networkLoadState.js",
   "./js/speedAchievementProgress.js",
   "./js/history.js",
   "./js/weakSongStats.js",

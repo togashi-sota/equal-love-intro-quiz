@@ -43,6 +43,8 @@ import { sortProfilesByPresence, classifyPresenceEntry } from "./presencePayload
 import { onScreenChange } from "./screens.js";
 import { requestPlayInvite } from "./playInviteUi.js";
 import { resolveWithin, NETWORK_WAIT_TIMEOUT_MS } from "./asyncTimeout.js";
+// 【2026-12-14 v449 friends】通信できないときに「読み込み中…」のまま止まらない（決めた時間で案内＋［もう一度試す］）
+import { createListLoadController, buildNetworkRetryNotice } from "./networkLoadState.js";
 // 【2026-09-05新設・本人指示：実機フィードバックによる改善】既に自分と同じオンライン
 // ルームにいるフレンドを「一緒に遊ぶ」の対象から除外するための判定に使う。
 import { getCurrentOnlineRoomPlayerUids } from "./onlineBattleScreen.js";
@@ -65,15 +67,12 @@ let myUid = null;
 // 削除確認モーダルで「削除する」が押されたときに対象を特定するための一時保持。
 let pendingAdminDeleteProfile = null;
 
-function renderEmptyState(kind) {
+// 読み込めて、0人だったときの表示（読み込めなかったときは renderProfileListFailure。2つを混ぜない）
+function renderEmptyState() {
   elements.listContainer.innerHTML = "";
   const message = document.createElement("p");
   message.className = "fan-profiles-empty";
-  if (kind === "no-profiles") {
-    message.textContent = "まだ他のファンはいません。プロフィール公開をONにすると、ここに表示されます。";
-  } else {
-    message.textContent = "フレンドを読み込めませんでした。電波の良い場所でもう一度開いてみてください。";
-  }
+  message.textContent = "まだ他のファンはいません。プロフィール公開をONにすると、ここに表示されます。";
   elements.listContainer.appendChild(message);
 }
 
@@ -83,6 +82,73 @@ function renderLoadingState() {
   loading.className = "fan-profiles-loading";
   loading.textContent = "読み込み中…";
   elements.listContainer.appendChild(loading);
+}
+
+// ---- 【2026-12-14 v449 friends】読み込みの状態（本人の指示 6） ----
+// 「読み込めた（0人を含む）」と「読み込めなかった」を分けて持つ。読み込めなかったときは、
+// 前に読み込めた一覧（latestProfiles）を消さずにそのまま見せ、上に案内と［もう一度試す］を出す。
+// 前の一覧が無いとき（開いて最初の読み込みで失敗）は、一覧の場所に案内を出す（「0人」とは書かない）。
+// 端末の保存データ・Firebase 側のデータには、読み込みの成否で一切触れない（読むだけ）。
+export const FRIENDS_LOAD_SUBJECT = "フレンドの一覧";
+let friendsLoadStatus = "idle"; // "idle" | "loading" | "ok" | NETWORK_LOAD_STATUS の失敗のどれか
+let friendsLoadNoticeElement = null;
+
+export function getFriendsLoadStatusForTest() {
+  return friendsLoadStatus;
+}
+
+// 確認・撮影用の差し替え（本番では使わない。Firebase に繋がずに「遅い・失敗・オフライン・もう一度試す」を画面で通すため。
+// tests.html からはこの画面のファイルを読み込めない（ほかの画面の部品が index.html の要素を前提にしている）ので、
+// 自動テストは同じ進め方の部品 createListLoadController（js/networkLoadState.js）を直接確かめる）。
+//   loader：fetchAllPublicProfiles の代わり／timeoutMs：待つ上限／isOffline：オフラインの判定／
+//   skipIdentityRetry：［もう一度試す］で自分のIDの確認をやり直さない（テストでログイン待ちを残さない）
+let networkTestHooks = null;
+export function setFanProfilesNetworkTestHooks(hooks) {
+  networkTestHooks = hooks ?? null;
+}
+export function reloadFanProfilesListForTest() {
+  return renderProfileList();
+}
+
+// 一覧の上に出す案内の入れ物（index.html を増やさず、一覧の直前に1回だけ作る）
+function ensureFriendsLoadNoticeElement() {
+  if (friendsLoadNoticeElement || !elements?.listContainer) return friendsLoadNoticeElement;
+  friendsLoadNoticeElement = document.createElement("div");
+  friendsLoadNoticeElement.className = "fan-profiles-load-notice";
+  friendsLoadNoticeElement.hidden = true;
+  elements.listContainer.before(friendsLoadNoticeElement);
+  return friendsLoadNoticeElement;
+}
+
+function hideFriendsLoadNotice() {
+  if (!friendsLoadNoticeElement) return;
+  friendsLoadNoticeElement.hidden = true;
+  friendsLoadNoticeElement.innerHTML = "";
+}
+
+// 読み込めなかったときの表示。前の一覧があれば残し（上に案内）、無ければ一覧の場所に案内を出す。
+function renderProfileListFailure(status) {
+  friendsLoadStatus = status;
+  const keptPrevious = latestProfiles.length > 0;
+  const notice = buildNetworkRetryNotice(document, {
+    status,
+    subject: FRIENDS_LOAD_SUBJECT,
+    keptPrevious,
+    onRetry: retryFanProfilesLoad,
+    className: "fan-profiles-retry",
+  });
+  if (keptPrevious) {
+    const holder = ensureFriendsLoadNoticeElement();
+    if (!holder) return;
+    holder.innerHTML = "";
+    holder.appendChild(notice);
+    holder.hidden = false;
+    renderProfileListFromCache();
+    return;
+  }
+  hideFriendsLoadNotice();
+  elements.listContainer.innerHTML = "";
+  elements.listContainer.appendChild(notice);
 }
 
 // 【2026-11-XX新設・本人指示：フレンドのオンライン状態】プロフィール一覧の並び替え・
@@ -203,20 +269,34 @@ function renderIdentityDiagnostics() {
 }
 
 // 【2026-10-31追加】一覧の取得が重なったとき（画面をすばやく開き直した等）、古い取得の結果で上書きしないための番号
-let profileListRequestSeq = 0;
+// 【2026-12-14 v449】番号の管理は共通の部品（createListLoadController）に移した。［もう一度試す］・開き直し・
+// 時間切れの後で届いた答えも同じ番号で見て、最後に始めた読み込みの答えだけを使う。
+// 決めた時間（12秒）で「通信できませんでした」へ。オフラインなら待たずにすぐ。
+// 前に読み込めた一覧があるときは、それを消さずに残したまま読み込み直す（失敗しても前の表示が残る）。
+const profileListLoader = createListLoadController({
+  load: () => (networkTestHooks?.loader ?? fetchAllPublicProfiles)(),
+  hasPrevious: () => latestProfiles.length > 0,
+  onLoading: ({ hasPrevious }) => {
+    friendsLoadStatus = "loading";
+    hideFriendsLoadNotice();
+    if (!hasPrevious) renderLoadingState();
+  },
+  onSuccess: (value) => applyProfileListResult(value),
+  onFailure: ({ status }) => renderProfileListFailure(status),
+  options: () => ({ timeoutMs: networkTestHooks?.timeoutMs, isOffline: networkTestHooks?.isOffline }),
+});
 
-async function renderProfileList() {
-  const requestSeq = ++profileListRequestSeq;
-  renderLoadingState();
-  const { ok, profiles } = await fetchAllPublicProfiles();
-  if (requestSeq !== profileListRequestSeq) return; // 新しい取得が始まっている：古い結果は捨てる
-  if (!ok) {
-    renderEmptyState("fetch-failed");
-    return;
-  }
+function renderProfileList() {
+  return profileListLoader.reload();
+}
+
+// 読み込めた答え（{ ok: true, profiles }）で一覧を描く。0人なら「まだ他のファンはいません」。
+function applyProfileListResult({ profiles }) {
+  friendsLoadStatus = "ok";
+  hideFriendsLoadNotice();
   if (profiles.length === 0) {
     latestProfiles = [];
-    renderEmptyState("no-profiles");
+    renderEmptyState();
     return;
   }
   latestProfiles = profiles;
@@ -233,6 +313,33 @@ async function renderProfileList() {
       })
       .catch(() => {});
   }
+}
+
+// ［もう一度試す］・電波が戻ったとき：一覧を読み直す。自分のIDが取れていなければ、IDの確認もやり直す。
+// 二重に購読しない：オンライン状態の購読は startPresenceSubscriptionIfNeeded() の中で1つだけ（既にあれば何もしない）。
+// 古い待ち：一覧は profileListLoader の番号で、IDの確認は進行中のものを使い回して、重ねて始めない。
+let uidStateInFlight = null;
+export function retryFanProfilesLoad() {
+  playSfx(SFX_EVENTS.UI_CLICK);
+  renderProfileList();
+  if (myUid !== null || uidStateInFlight || networkTestHooks?.skipIdentityRetry) return;
+  uidStateInFlight = renderMyUidAndAdminState()
+    .then(() => {
+      renderUidMergeCard();
+      renderProfileListFromCache();
+      if (isFanProfilesScreenActive()) startPresenceSubscriptionIfNeeded();
+    })
+    .catch(() => {})
+    .finally(() => {
+      uidStateInFlight = null;
+    });
+}
+
+// 電波が戻った（online）とき、この画面を開いていて、前の読み込みが失敗していたら、1回だけ自動で読み直す
+function handleBrowserOnline() {
+  if (!elements || !isFanProfilesScreenActive() || document.body?.dataset?.screen !== "fanProfiles") return;
+  if (friendsLoadStatus === "ok" || friendsLoadStatus === "loading" || friendsLoadStatus === "idle") return;
+  renderProfileList();
 }
 
 // 自分のUIDを取得し、「🆔 あなたのID」表示の更新と管理者判定を行う（2026-08-16追加）。
@@ -656,6 +763,10 @@ function stopPresenceSubscription() {
 onScreenChange((screenName) => {
   if (screenName !== "fanProfiles") stopPresenceSubscription();
 });
+
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  window.addEventListener("online", handleBrowserOnline);
+}
 
 // elements: {
 //   sharingToggleButton, sharingToggleLabel: 公開ON/OFFトグル,

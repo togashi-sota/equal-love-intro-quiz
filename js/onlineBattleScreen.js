@@ -14,6 +14,8 @@
 // タイムアタック専用の設定フォーム（ラジオボタン群）自体はStep2時点で唯一のモードのため
 // このファイルに残しているが、将来モードが増えたときは、フォームの出し分けもここで行う想定。
 
+// 【2026-12-14 v449 friends】オフラインの事前確認と、書き込みを待つボタンの「時間がかかっています」
+import { isBrowserOffline, scheduleSlowNotice, SLOW_WRITE_NOTICE } from "./networkLoadState.js";
 import { getActivePlayer } from "./playerProfile.js";
 import { scrollToTop } from "./screens.js";
 import { nextLobbyRenderSequence, recordLobbyRenderEvent, countLobbyRenderStartsInLastSecond } from "./lobbyRenderDiagnosticLog.js";
@@ -3399,9 +3401,20 @@ export function initOnlineBattleScreens(newElements) {
       renderLastRoomBanner();
       return;
     }
+    // 【2026-12-14 v449 friends】オフラインなら、通信を始めずにすぐ伝える（前回のルームの記憶は消さない）
+    if (isBrowserOffline()) {
+      elements.entryLastRoomError.textContent = NOT_SIGNED_IN_MESSAGE;
+      elements.entryLastRoomError.hidden = false;
+      return;
+    }
     elements.entryLastRoomButtonLabel.textContent = "再接続中…";
     elements.entryLastRoomError.hidden = true;
-    const result = await joinRoom({ roomId: lastRoom.roomId, playerName: lastRoom.playerName });
+    const cancelRejoinSlowNotice = scheduleSlowNotice(() => {
+      elements.entryLastRoomError.textContent = SLOW_WRITE_NOTICE;
+      elements.entryLastRoomError.hidden = false;
+    });
+    const result = await joinRoom({ roomId: lastRoom.roomId, playerName: lastRoom.playerName }).finally(cancelRejoinSlowNotice);
+    elements.entryLastRoomError.hidden = true;
     elements.entryLastRoomButtonLabel.textContent = "前回のルームに戻る";
     const outcome = resolveLastRoomRejoinOutcome(result);
     if (outcome.action === "enter-lobby") {
@@ -3437,11 +3450,23 @@ export function initOnlineBattleScreens(newElements) {
 
     // 【2026-12-07 v442 ux-review3】待っている間は「作っています…」と出す（押せないボタンだけが残り、
     // 止まったのか待っているのか分からなかった）。通信できないときは約10秒で案内に変わる（js/onlineBattle.js）。
+    // 【2026-12-14 v449 friends】オフラインなら、通信を始めずにすぐ伝える（何も書かない）
+    if (isBrowserOffline()) {
+      elements.createError.textContent = NOT_SIGNED_IN_MESSAGE;
+      elements.createError.hidden = false;
+      return;
+    }
     const createButtonLabel = elements.createSubmitButton.textContent;
     elements.createSubmitButton.disabled = true;
     elements.createSubmitButton.textContent = "ルームを作っています…";
     elements.createError.hidden = true;
-    const result = await createRoom({ playerName, maxPlayers });
+    // 書き込みは途中で打ち切らない（ルームが半分だけできるのを避ける）。12秒を過ぎたら「時間がかかっています」を出す
+    const cancelCreateSlowNotice = scheduleSlowNotice(() => {
+      elements.createError.textContent = SLOW_WRITE_NOTICE;
+      elements.createError.hidden = false;
+    });
+    const result = await createRoom({ playerName, maxPlayers }).finally(cancelCreateSlowNotice);
+    elements.createError.hidden = true;
     elements.createSubmitButton.disabled = false;
     elements.createSubmitButton.textContent = createButtonLabel;
 
@@ -3480,11 +3505,22 @@ export function initOnlineBattleScreens(newElements) {
       return;
     }
 
+    // 【2026-12-14 v449 friends】オフラインなら、通信を始めずにすぐ伝える（何も書かない）
+    if (isBrowserOffline()) {
+      elements.joinError.textContent = NOT_SIGNED_IN_MESSAGE;
+      elements.joinError.hidden = false;
+      return;
+    }
     const joinButtonLabel = elements.joinSubmitButton.textContent;
     elements.joinSubmitButton.disabled = true;
     elements.joinSubmitButton.textContent = "参加しています…";
     elements.joinError.hidden = true;
-    const result = await joinRoom({ roomId, playerName });
+    const cancelJoinSlowNotice = scheduleSlowNotice(() => {
+      elements.joinError.textContent = SLOW_WRITE_NOTICE;
+      elements.joinError.hidden = false;
+    });
+    const result = await joinRoom({ roomId, playerName }).finally(cancelJoinSlowNotice);
+    elements.joinError.hidden = true;
     elements.joinSubmitButton.textContent = joinButtonLabel;
     // 【2026-12-04 v437】参加できた（または観戦に切り替わった）ときは、表示名を次回の初期値として覚える
     if (result.ok || result.reason === "not-waiting") saveOnlineBattleCreateMemory({ displayName: playerName });

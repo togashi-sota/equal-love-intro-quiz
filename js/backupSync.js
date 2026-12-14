@@ -66,6 +66,9 @@ import {
   planVaultOwnershipAttempts,
   buildVaultTransferClaimWrites,
 } from "./backupOwnership.js";
+// 【2026-12-14 v449 friends】どちらも Firebase を読み込まない純粋な部品（この順の静的 import でも、Firebase は今までどおり動的 import のまま）
+import { resolveWithin } from "./asyncTimeout.js";
+import { isBrowserOffline, OFFLINE_ACTION_NOTICE, NETWORK_LOAD_DEADLINE_MS } from "./networkLoadState.js";
 
 const SCHEMA_VERSION = 1;
 const LOCAL_STORAGE_PREFIX = "equalLoveIntroQuiz.";
@@ -662,6 +665,8 @@ function generateRecoveryCode() {
 // 失敗した場合は { ok: false, reason } を返す（例外は投げない、呼び出し側が
 // 画面にそのままエラー文言を出せるようにするため）。
 export async function createRecoveryRequest() {
+  // 【2026-12-14 v449 friends】オフラインなら、通信を始めずにすぐ伝える（何も書かない）
+  if (isBrowserOffline()) return { ok: false, reason: OFFLINE_ACTION_NOTICE };
   let database, ref, set, serverTimestamp, uid;
   try {
     const firebaseClient = await import("./firebaseClient.js");
@@ -670,8 +675,9 @@ export async function createRecoveryRequest() {
     ref = rtdb.ref;
     set = rtdb.set;
     serverTimestamp = rtdb.serverTimestamp;
-    await firebaseClient.authReady;
-    uid = firebaseClient.getCurrentUid();
+    // 【2026-12-14 v449 friends】ログインを待ち続けない（電波が無い所で初めて開いたとき、ずっと「…しています」のままだった）。
+    // 間に合わなければ下の「ログイン状態を確認できませんでした」で返す（何も書いていない）。
+    uid = (await firebaseClient.waitForAuthReady()) ? firebaseClient.getCurrentUid() : null;
   } catch (error) {
     console.warn("復旧依頼の準備に失敗しました", error);
     return { ok: false, reason: "通信エラーにより復旧依頼を作成できませんでした。しばらくしてからもう一度お試しください。" };
@@ -707,10 +713,13 @@ export async function createRecoveryRequest() {
 // 対応済みならstatus:"resolved"とresolvedBackupIdが返る。
 export async function checkRecoveryRequestStatus(code) {
   try {
-    const { database, authReady } = await import("./firebaseClient.js");
+    // 【2026-12-14 v449 friends】オフラインならすぐ伝える。ログイン・読み込みは時間を決めて待つ（読むだけ）。
+    if (isBrowserOffline()) return { ok: false, reason: OFFLINE_ACTION_NOTICE };
+    const { database, waitForAuthReady } = await import("./firebaseClient.js");
     const { ref, get } = await import("https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js");
-    await authReady;
-    const snap = await get(ref(database, `recoveryRequests/${code}`));
+    if (!(await waitForAuthReady())) return { ok: false, reason: "通信できなかったため、状態を確認できませんでした。電波の良い場所で、もう一度押してください。" };
+    const snap = await resolveWithin(get(ref(database, `recoveryRequests/${code}`)), NETWORK_LOAD_DEADLINE_MS, null);
+    if (snap === null) return { ok: false, reason: "通信できなかったため、状態を確認できませんでした。電波の良い場所で、もう一度押してください。" };
     if (!snap.exists()) return { ok: false, reason: "指定した番号の復旧依頼が見つかりませんでした" };
     const value = snap.val();
     return { ok: true, status: value.status, resolvedBackupId: value.resolvedBackupId ?? null };
@@ -884,6 +893,8 @@ function generateTransferSecret() {
 // 発行する前に必ず1回同期し直し、今のローカルの内容が確実にクラウドへ反映された
 // 状態でコードを発行する（発行直前の変更が引き継ぎに漏れないようにするため）。
 export async function createTransferCode() {
+  // 【2026-12-14 v449 friends】オフラインなら、通信を始めずにすぐ伝える（何も書かない）
+  if (isBrowserOffline()) return { ok: false, reason: OFFLINE_ACTION_NOTICE };
   let database, ref, update, serverTimestamp, uid;
   try {
     const firebaseClient = await import("./firebaseClient.js");
@@ -892,8 +903,9 @@ export async function createTransferCode() {
     ref = rtdb.ref;
     update = rtdb.update;
     serverTimestamp = rtdb.serverTimestamp;
-    await firebaseClient.authReady;
-    uid = firebaseClient.getCurrentUid();
+    // 【2026-12-14 v449 friends】ログインを待ち続けない（電波が無い所で初めて開いたとき、ずっと「…しています」のままだった）。
+    // 間に合わなければ下の「ログイン状態を確認できませんでした」で返す（何も書いていない）。
+    uid = (await firebaseClient.waitForAuthReady()) ? firebaseClient.getCurrentUid() : null;
   } catch (error) {
     console.warn("引き継ぎコードの準備に失敗しました", error);
     return { ok: false, reason: "通信エラーにより引き継ぎコードを発行できませんでした。しばらくしてからもう一度お試しください。" };
@@ -939,6 +951,8 @@ export async function claimTransferCode(rawCode) {
   if (dotIndex <= 0 || dotIndex === trimmed.length - 1) {
     return { ok: false, reason: "コードの形式が正しくありません。コピーした内容をそのまま貼り付けてください。" };
   }
+  // 【2026-12-14 v449 friends】オフラインなら、通信を始めずにすぐ伝える（何も書かない）
+  if (isBrowserOffline()) return { ok: false, reason: OFFLINE_ACTION_NOTICE };
   const backupId = trimmed.slice(0, dotIndex);
   const secret = trimmed.slice(dotIndex + 1);
 
@@ -950,8 +964,9 @@ export async function claimTransferCode(rawCode) {
     ref = rtdb.ref;
     update = rtdb.update;
     serverTimestamp = rtdb.serverTimestamp;
-    await firebaseClient.authReady;
-    uid = firebaseClient.getCurrentUid();
+    // 【2026-12-14 v449 friends】ログインを待ち続けない（電波が無い所で初めて開いたとき、ずっと「…しています」のままだった）。
+    // 間に合わなければ下の「ログイン状態を確認できませんでした」で返す（何も書いていない）。
+    uid = (await firebaseClient.waitForAuthReady()) ? firebaseClient.getCurrentUid() : null;
   } catch (error) {
     console.warn("引き継ぎコードの確認に失敗しました", error);
     return { ok: false, reason: "通信エラーによりデータを引き継げませんでした。しばらくしてからもう一度お試しください。" };

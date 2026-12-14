@@ -26,6 +26,7 @@
 // （型：boolean）を追加する。自分のUIDはアプリのフレンド画面「🆔 あなたのID」で確認できる。
 
 import { database, authReady, getCurrentUid } from "./firebaseClient.js";
+import { resolveWithin, NETWORK_WAIT_TIMEOUT_MS } from "./asyncTimeout.js";
 import { ref, get } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 import { isAdminFlagValue, buildAdminFlagPath, rememberAdminUid } from "./adminAccess.js";
 
@@ -82,7 +83,10 @@ export async function resolveIsAdminUser() {
   if (path === null) return false;
 
   try {
-    const snapshot = await get(ref(database, path));
+    // 【2026-12-14 v449 friends】電波が無いと get は終わらないことがある。決めた時間で「確かめられなかった」
+    // （＝管理者用のボタンを出さない。下の catch と同じ扱い）にして、フレンド・ランキングの画面の続きを止めない。
+    const snapshot = await resolveWithin(get(ref(database, path)), NETWORK_WAIT_TIMEOUT_MS, null);
+    if (snapshot === null) throw new Error("admin-check-timeout");
     const isAdmin = isAdminFlagValue(snapshot.val());
     if (isAdmin) {
       confirmedAdminUid = uid;

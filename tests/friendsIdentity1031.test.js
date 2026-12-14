@@ -239,7 +239,10 @@ async function runWiringTests() {
 
   const screen = await fetchText("js/fanProfilesScreen.js");
   assertEqual(screen.includes("collapseSamePlayerProfiles(dedupeProfilesByUid(profiles)"), true, "W3: 一覧は同じUIDを1枚にしてから組み立てる");
-  assertEqual(screen.includes("if (requestSeq !== profileListRequestSeq) return;"), true, "W3: 古い取得の結果で一覧を上書きしない");
+  // 【2026-12-14 v449 friends】番号の管理を共通の部品（js/networkLoadState.js の createListLoadController）へ移した。
+  // 同じ約束（最後に始めた取得の答えだけを使う）を、部品の中の行と、画面がその部品で読み込んでいることで確かめる。
+  const networkLoad = await fetchText("js/networkLoadState.js");
+  assertEqual(screen.includes("const profileListLoader = createListLoadController({") && networkLoad.includes("if (request !== latestRequest) return status;"), true, "W3: 古い取得の結果で一覧を上書きしない");
   assertEqual(screen.includes("if (isFanProfilesScreenActive()) startPresenceSubscriptionIfNeeded();"), true, "W4: 画面を離れた後にオンライン状態の購読を始めない（購読が残り続けない）");
   assertEqual(screen.includes("  if (unsubscribePresence) return;\n  unsubscribePresence = subscribeToAllPresence("), true, "W4: オンライン状態の購読は二重に登録しない");
   // 画面に関係なく、どこにも「表示名だけで同じ人とみなす」比較が無いこと（名前の比較は印付け・件数だけ）

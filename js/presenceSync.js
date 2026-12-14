@@ -33,7 +33,8 @@ import {
   onDisconnect,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
-import { database, authReady, getCurrentUid } from "./firebaseClient.js";
+import { database, authReady, getCurrentUid, waitForAuthReady } from "./firebaseClient.js";
+import { resolveWithin, NETWORK_WAIT_TIMEOUT_MS } from "./asyncTimeout.js";
 // 【2026-11-XX新設・本人指示：「🎮 プレイ中」表示】既存のonScreenChange（js/roomInviteUi.jsの
 // 招待バナー表示判定と同じ、js/screens.jsの画面切り替え通知フック）を再利用する。新しい
 // heartbeat・新しいタイマーは一切増やさず、「今どの画面を表示しているか」という既に
@@ -469,6 +470,22 @@ export async function fetchAllPresenceOnce() {
   } catch (error) {
     console.warn("presenceの一括取得に失敗しました", error);
     return {};
+  }
+}
+
+// 【2026-12-14 v449 friends】「読み込めた（だれもオンラインでない＝空）」と「読み込めなかった」を分けて返す版。
+// 上の fetchAllPresenceOnce() は失敗でも {} を返すので、呼ぶ側が「だれもオンラインでない」と取り違える
+// （友達を招待の一覧・一緒に遊ぶの直前の確認）。こちらは時間を決めて待ち、{ ok, presenceByUid } を返す。
+// 読むだけで、Firebase にも端末にも何も書かない。
+export async function fetchAllPresenceOnceResult(timeoutMs = NETWORK_WAIT_TIMEOUT_MS) {
+  try {
+    if (!(await waitForAuthReady())) return { ok: false, presenceByUid: {} };
+    const snapshot = await resolveWithin(get(ref(database, "presence")), timeoutMs, null);
+    if (snapshot === null) return { ok: false, presenceByUid: {} };
+    return { ok: true, presenceByUid: snapshot.exists() ? snapshot.val() : {} };
+  } catch (error) {
+    console.warn("presenceの一括取得に失敗しました", error);
+    return { ok: false, presenceByUid: {} };
   }
 }
 

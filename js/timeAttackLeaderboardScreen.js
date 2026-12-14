@@ -27,6 +27,8 @@ import { resolveIsAdminUser } from "./adminConfig.js";
 import { TIME_ATTACK_VARIANT, TIME_ATTACK_RULE } from "./timeAttackScreen.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
 import { resolveWithin, NETWORK_WAIT_TIMEOUT_MS } from "./asyncTimeout.js";
+// 【2026-12-14 v449 friends】読み込めないときは決めた時間（12秒）で案内＋［もう一度試す］。オフラインならすぐ。
+import { loadWithDeadline, describeNetworkLoadFailure, NETWORK_LOAD_STATUS, NETWORK_RETRY_LABEL } from "./networkLoadState.js";
 
 const VARIANT_LABELS = {
   [TIME_ATTACK_VARIANT.INTRO]: "🎧イントロ",
@@ -243,8 +245,32 @@ function renderTabs() {
 function setStateVisibility({ loading, offline, empty, list }) {
   elements.loadingState.hidden = !loading;
   elements.offlineState.hidden = !offline;
+  if (elements.retryButton) elements.retryButton.hidden = !offline;
   elements.emptyState.hidden = !empty;
   elements.listContainer.hidden = !list;
+}
+
+// 【2026-12-14 v449】読み込めなかったときの案内（オフライン／通信できなかった）と［もう一度試す］。
+// 「まだ記録がありません」（読み込めて0件）とは別の表示にする。
+function showLeaderboardLoadFailure(status) {
+  elements.offlineState.textContent = describeNetworkLoadFailure(status, { subject: "ランキング" });
+  setStateVisibility({ loading: false, offline: true, empty: false, list: false });
+}
+
+// ［もう一度試す］の部品（index.html を増やさず、案内の文のすぐ下に1回だけ作る）
+function ensureLeaderboardRetryButton() {
+  if (elements.retryButton || !elements.offlineState) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "secondary-button network-retry-button leaderboard-retry-button";
+  button.textContent = NETWORK_RETRY_LABEL;
+  button.hidden = true;
+  button.addEventListener("click", () => {
+    playSfx(SFX_EVENTS.UI_CLICK);
+    loadAndRenderLeaderboard();
+  });
+  elements.offlineState.after(button);
+  elements.retryButton = button;
 }
 
 // TOP10各行の勲章を、みんなのプロフィールと同じ見た目で添える（可能なら、の対応）。
@@ -298,26 +324,40 @@ async function loadAndRenderLeaderboard() {
   // 将来また紛れ込んでも、古い行が残り続けることがないようにするための保険）。
   elements.listContainer.innerHTML = "";
 
-  const result = await fetchTimeAttackLeaderboardTop10(
-    currentVariant,
-    currentQuestionCountValue,
-    currentCategoryFilterValue
+  // 【2026-12-14 v449】決めた時間で案内へ。時間切れの後で届いた答えは、まだ同じタブの最新の読み込みなら使う。
+  const variant = currentVariant;
+  const questionCountValue = currentQuestionCountValue;
+  const categoryFilterValue = currentCategoryFilterValue;
+  const outcome = await loadWithDeadline(
+    () => fetchTimeAttackLeaderboardTop10(variant, questionCountValue, categoryFilterValue),
+    {
+      onLateResult: (late) => {
+        if (myRenderToken !== renderToken || late.status !== NETWORK_LOAD_STATUS.OK) return;
+        renderLeaderboardResult(myRenderToken, late.value);
+      },
+    }
   );
   if (myRenderToken !== renderToken) return; // タブが切り替わった後に古い結果が戻ってきた場合は捨てる
 
-  if (!result.ok) {
-    setStateVisibility({ loading: false, offline: true, empty: false, list: false });
+  if (outcome.status !== NETWORK_LOAD_STATUS.OK) {
+    showLeaderboardLoadFailure(outcome.status);
     return;
   }
+  await renderLeaderboardResult(myRenderToken, outcome.value);
+}
 
+// 読み込めた答え（{ ok: true, entries }）で一覧を描く（時間内に届いたとき・遅れて届いたときの両方で使う）
+async function renderLeaderboardResult(myRenderToken, result) {
   if (result.entries.length === 0) {
     setStateVisibility({ loading: false, offline: false, empty: true, list: false });
     renderMyRecordIfNeeded(myRenderToken, []);
     return;
   }
 
-  const badgeStateByUid = await fetchBadgeStatesForEntries(result.entries);
+  // 【2026-12-14 v449】勲章の読み込み（1行ずつ）が通信の途中で止まっても、一覧そのものは出す（勲章なしで描く）
+  const badgeStateByUid = await resolveWithin(fetchBadgeStatesForEntries(result.entries), NETWORK_WAIT_TIMEOUT_MS, new Map());
   if (myRenderToken !== renderToken) return;
+  elements.listContainer.innerHTML = "";
 
   result.entries.forEach((entry, index) => {
     const rank = index + 1;
@@ -499,6 +539,7 @@ export async function showTimeAttackLeaderboard(variant, questionCountValue, cat
 export function initTimeAttackLeaderboardScreen(newElements, membersList) {
   elements = { ...newElements, currentUid: null, currentIdentityKey: null };
   members = membersList;
+  ensureLeaderboardRetryButton();
   elements.backButton.addEventListener("click", () => {
     playSfx(SFX_EVENTS.UI_BACK);
     elements.onBack?.();
