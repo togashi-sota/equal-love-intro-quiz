@@ -95,6 +95,23 @@ async function waitWithTimeout(promise, timeoutMs, timeoutLabel) {
   return result;
 }
 
+// 【2026-12-15追加・v451 verify】ensureUnlockSettled()は、unlockのplay()が上限
+// （js/audio.jsのUNLOCK_SETTLE_TIMEOUT_MS＝800ms）までに決着しないと、本番再生を
+// 止めないために先に抜ける（fail-open）。このときpendingUnlockPromiseはplay()が
+// 実際に決着するまで残るのが仕様（ensureUnlockSettled()のコメント参照）。CPUが混んで
+// いるとこの経路を通ることがあり（2026-12-15、全体テストで2件失敗・CPUを6倍/20倍に
+// 遅くすると再現）、「ensureUnlockSettled()が返った＝決着した」という前提が崩れていた。
+// そこで、上限で先に抜けた場合だけは、play()そのものの決着をこの関数で待ってから
+// 後片付けの確認へ進む（確認の中身・期待値は変えない）。
+async function waitUntilUnlockCleared(timeoutMs) {
+  const startedAt = performance.now();
+  while (getAudioUnlockDiagnostics().hasPendingUnlock) {
+    if (performance.now() - startedAt > timeoutMs) return false;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  return true;
+}
+
 export async function runAudioTests() {
   if (!audioElement) {
     // tests.htmlの構成が変わり#intro-audio要素が見つからない場合、以降のテストは
@@ -181,8 +198,19 @@ export async function runAudioTests() {
     // このunlock呼び出しの後始末（成功・失敗どちらでも）を待ってから次のテストへ進む。
     // 待たずに次のattemptSilentUnlock()を呼ぶと、audioElement.pausedがまだfalseのままで
     // 「既に再生中」ガードに引っかかり、次のテストが何も検証しないまま終わってしまうため。
-    const settleResult = await waitWithTimeout(ensureUnlockSettled(), 5000, "timeout");
+    let firstSettleOutcome = null;
+    const settleResult = await waitWithTimeout(
+      ensureUnlockSettled().then((outcome) => { firstSettleOutcome = outcome; }),
+      5000,
+      "timeout"
+    );
     assertEqual(settleResult, "resolved", "1件目のunlockはタイムアウトせずに決着する");
+    if (firstSettleOutcome === "timeout") {
+      // 上限（800ms）で先に抜けた場合は、play()そのものの決着を待ってから次へ進む
+      // （waitUntilUnlockCleared()のコメント参照）。
+      console.log("[audio.test] 1件目のunlockは上限で先に抜けたため、play()の決着を待ちます");
+      assertEqual(await waitUntilUnlockCleared(5000), true, "上限で先に抜けた1件目のunlockも、5秒以内にplay()が決着する");
+    }
   }
 
   // ===== unlock進行中はpendingUnlockPromiseに相当する状態が立つこと =====
@@ -201,8 +229,24 @@ export async function runAudioTests() {
     assertEqual(during.hasPendingUnlock, true, "attemptSilentUnlock()呼び出し直後、pendingUnlockPromiseに相当する状態が立つ");
 
     // ===== ensureUnlockSettled()が実際に決着まで待つこと・ハングしないこと =====
-    const settleResult = await waitWithTimeout(ensureUnlockSettled(), 5000, "timeout");
+    let settleOutcome = null;
+    const settleResult = await waitWithTimeout(
+      ensureUnlockSettled().then((outcome) => { settleOutcome = outcome; }),
+      5000,
+      "timeout"
+    );
     assertEqual(settleResult, "resolved", "unlockが失敗（play()拒否等）した場合でも、ensureUnlockSettled()はハングせず先に進む");
+    assertEqual(
+      settleOutcome === "settled" || settleOutcome === "timeout",
+      true,
+      `unlock進行中に呼んだensureUnlockSettled()は"settled"か"timeout"で抜ける（実際: ${settleOutcome}）`
+    );
+    if (settleOutcome === "timeout") {
+      // 上限で先に抜けた直後は、仕様どおりまだ片付いていない。play()の決着を待ってから下の確認へ進む。
+      assertEqual(getAudioUnlockDiagnostics().hasPendingUnlock, true, "上限で先に抜けた直後は、pendingUnlockPromiseはまだ残っている（仕様どおり）");
+      console.log("[audio.test] unlockは上限で先に抜けたため、play()の決着を待ちます");
+      assertEqual(await waitUntilUnlockCleared(5000), true, "上限で先に抜けた場合も、unlockのplay()は5秒以内に決着する");
+    }
 
     const after = getAudioUnlockDiagnostics();
     assertEqual(after.hasPendingUnlock, false, "ensureUnlockSettled()完了後、pendingUnlockPromiseは片付けられている");
