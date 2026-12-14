@@ -135,6 +135,27 @@ function runNextQuestionTests() {
   assertEqual(talk(["卒業メンバーも含めて年齢順に並べて", "今のメンバーだけで"]).last.display.rows.length, 10, "v448 関連質問：「今のメンバーだけで」は10人");
 }
 
+// 質問の意味で形を変える：身長だけ順位、ほかの並びは順位なし。曲の発売順・ライブの開催順は時系列の一覧
+function runFormatTests() {
+  const height = one("身長順に並べて");
+  assertEqual([height.display.ranked, height.display.rows.slice(2, 4).map((row) => [row.rank, row.tie])], [undefined, [[3, true], [3, true]]], "v448 形：身長順は順位あり（同じ160cmは同じ3位）");
+  for (const question of ["誕生日順に並べて", "加入順に並べて", "出席番号順に並べて"]) {
+    const answer = one(question);
+    assertEqual([answer.display.ranked, answer.display.rows.some((row) => "rank" in row), /\d+位/.test(answer.text)], [false, false, false], `v448 形：「${question}」は順位を付けない並び`);
+  }
+  // 曲の発売順：曲名・発売日・収録作品。正式な曲名に「」がある曲は括弧を重ねない
+  const songs = one("衣織がセンターの曲を発売順に教えて");
+  const kimi = songs.display.rows.find((row) => row.songId === "kimi-to-watashi-no-uta");
+  assertEqual([kimi?.name, kimi?.note, songs.display.rows.some((row) => "rank" in row)], ["「君と私の歌」", "2020年7月8日発売・7thシングル「CAMEO」収録", false], "v448 形：発売順は曲名・発売日・収録作品（括弧を重ねない・順位なし）");
+  // 前の一覧から1曲を選んだ答えには、前の一覧を付けない
+  const picked = talk(["衣織がセンターの曲を発売順に教えて", "2020年の曲は？"]).last;
+  assertEqual([picked.intent, picked.display ?? null], ["resultPick", null], "v448 形：一覧から1曲を選んだ答えに、前の15曲の一覧を付けない");
+  // ライブの開催順：日付・公演名・会場（順位なし）。一覧の行でない文は注記に残す
+  const lives = one("2024年のライブを開催順に");
+  const extraLines = (lives.details ?? []).filter((line) => !lives.display.rows.some((row) => String(line).startsWith(row.name)));
+  assertEqual([lives.display.type, lives.display.rows.map((row) => row.values.date), lives.display.rows[1].values.venue, extraLines.every((line) => (lives.display.note ?? "").includes(line))], ["list", ["2024年2月3日〜4月14日", "2024年5月21日〜5月22日", "2024年9月7日〜9月8日"], "ぴあアリーナMM（全3公演）", true], "v448 形：ライブは開催の順に日付・公演名・会場（一覧の行でない文は注記に残す）");
+}
+
 function runScreenTests() {
   const box = document.createElement("div");
   box.style.position = "absolute";
@@ -168,5 +189,6 @@ export function runQaV448AgeTests() {
   runUnknownTests();
   runUpcomingTests();
   runNextQuestionTests();
+  runFormatTests();
   runScreenTests();
 }

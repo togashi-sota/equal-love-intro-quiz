@@ -733,12 +733,15 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
   }
   const defaultNote = !frame.explicitDirection && !frame.inherited ? `向きの指定が無いので、${orderLabel}にしています。` : null;
   // 【v448 age】年齢順・生年月日順は、順位・タイを付けない時系列の一覧（年齢は競うものではない：本人の指示 B-1）。
-  // 名前・生年月日（小さく）・右に今の年齢。同じ年齢は生年月日の順（rankRows の tieBreak）。基準日は注記に1回だけ
-  if (frame.metric === "age" || frame.metric === "birthdate") {
+  // 名前・生年月日（小さく）・右に今の年齢。同じ年齢は生年月日の順（rankRows の tieBreak）。基準日は注記に1回だけ。
+  // 誕生日（月日）・加入日・出席番号の順も、競う値ではないので同じく順位なし（全員が同じ加入日で「1位タイ」が10人並ぶ、などを出さない）。
+  // 順位を付けるのは身長だけ（同じ身長は同じ順位）
+  if (frame.metric !== "height") {
+    const ageLike = frame.metric === "age" || frame.metric === "birthdate";
     const subjectT = subjectOf(ranked.length);
     const limitedT = frame.limit && shownRows.length < ranked.length ? `（${frame.limitFromBottom ? "下" : "上"}から${frame.limit}人）` : "";
-    const missingT = allMissing.length && !frame.limit ? `生年月日のデータが未確認：${allMissing.map(nameOf).join("・")}（並びには入れていません）。` : "";
-    const people = shownRows.map((row) => `${row.member.name}（${METRICS.age.value(row.member, today)}歳・${jpDate(row.member.birthday)}生まれ）`).join("、");
+    const missingT = allMissing.length && !frame.limit ? `${ageLike ? "生年月日" : metric.label}のデータが未確認：${allMissing.map(nameOf).join("・")}（並びには入れていません）。` : "";
+    const people = shownRows.map((row) => `${row.member.name}（${ageLike ? `${METRICS.age.value(row.member, today)}歳・${jpDate(row.member.birthday)}生まれ` : showRow(frame.metric, row, today)}）`).join("、");
     const timelineNotes = [defaultNote, ageNote, unknownNote].filter(Boolean);
     return baseAnswer("memberMetricOrder", `${subjectT}を${orderLabel}に並べると、${people}です${limitedT}。${missingT}`, {
       ...common,
@@ -748,9 +751,9 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
       display: {
         type: "ranking", ranked: false, title: `${subjectT}・${orderLabel}${limitedT}`,
         lead: `${subjectT}を${orderLabel}に並べました${limitedT}。`,
-        columns: [{ key: "age", label: "年齢", unit: "歳", num: true }, { key: "birthday", label: "生年月日", bare: true }],
+        columns: ageLike ? [{ key: "age", label: "年齢", unit: "歳", num: true }, { key: "birthday", label: "生年月日", bare: true }] : columnsOf(frame.metric),
         rows: [
-          ...shownRows.map((row) => ({ name: row.member.name, memberId: row.member.id, values: { age: METRICS.age.value(row.member, today), birthday: `${jpDate(row.member.birthday)}生まれ` } })),
+          ...shownRows.map((row) => ({ name: row.member.name, memberId: row.member.id, values: ageLike ? { age: METRICS.age.value(row.member, today), birthday: `${jpDate(row.member.birthday)}生まれ` } : displayValueOf(frame.metric, row.member, today) ?? {} })),
           ...(frame.limit ? [] : missingRows(allMissing)),
         ],
         note: noteOf(timelineNotes),

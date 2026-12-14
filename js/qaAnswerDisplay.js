@@ -10,8 +10,12 @@
 //   - メンバーの比べ（2人以上の名前と身長・年齢）は js/qaMemberMetric.js の compareDisplayFor
 // 1つの答え・数・聞き返し・見つからない答えには付けない（文で十分）。
 import { MEMBERS } from "./data/members.js";
+import { SONGS } from "./data/songs.js";
 
 const MEMBER_NAME = new Map(MEMBERS.map((member) => [member.id, member.name]));
+const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
+// 【v448 age】曲名を「」で囲む。正式な曲名に「」がある曲（「君と私の歌」）は重ねない
+const quoteTitle = (title) => (/^「.*」$/.test(String(title)) ? String(title) : `「${title}」`);
 const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 const jpDay = (iso) => {
   const [y, m, d] = String(iso ?? "").split("-").map(Number);
@@ -86,18 +90,39 @@ function memberListDisplay(answer) {
 function songListDisplay(answer) {
   const details = (answer.details ?? []).map(String);
   const rows = answer.resultSet.items.slice(0, MAX_ROWS).map((item) => {
-    const line = details.find((entry) => entry.startsWith(`「${item.label}」：`));
-    const note = line ? line.slice(item.label.length + 3) : item.date ? `${jpDate(item.date)}発売` : undefined;
-    return { name: `「${item.label}」`, ...(note ? { note } : {}), ...(item.songId ?? item.id ? { songId: item.songId ?? item.id } : {}) };
+    const line = details.find((entry) => entry.startsWith(`${quoteTitle(item.label)}：`));
+    // 【v448 age】発売日の注記には、収録作品（songs.js の single：「7thシングル「CAMEO」収録」）も添える（曲名・発売日・収録作品の時系列の一覧）
+    const work = SONG_BY_ID.get(item.songId ?? item.id)?.single ?? "";
+    const note = line ? line.slice(quoteTitle(item.label).length + 1) : item.date ? `${jpDate(item.date)}発売${work ? `・${work}` : ""}` : undefined;
+    return { name: quoteTitle(item.label), ...(note ? { note } : {}), ...(item.songId ?? item.id ? { songId: item.songId ?? item.id } : {}) };
   });
   // 【v447 ui】文が「〜N曲です：「曲」・「曲」…」の形なら、画面の一番上は「〜N曲です。」だけ（曲名は下の一覧にある）
   const head = /^([^：]{4,80}です)：/.exec(String(answer.text ?? ""));
   return { type: "list", title: answer.resultSet.label ?? "曲", ...(head ? { lead: `${head[1]}。` } : {}), rows, note: answer.resultSet.items.length > MAX_ROWS ? `ほか${answer.resultSet.items.length - MAX_ROWS}曲` : undefined };
 }
 
+// 【v448 age】ライブの一覧：開催の順（古い順）に、日付・公演名・会場。順位は付けない。
+// 一覧の行ではない詳しくの文（「公式 SCHEDULE で〜の予定は35件」など）は、一覧に置きかえると画面から消えるので注記に残す
+function liveDisplay(answer) {
+  const items = [...answer.resultSet.items].filter((item) => item.date).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  if (items.length < 2) return null;
+  const period = (item) => {
+    if (!item.endDate || item.endDate === item.date) return jpDate(item.date);
+    const sameYear = item.endDate.slice(0, 4) === item.date.slice(0, 4);
+    return `${jpDate(item.date)}〜${sameYear ? jpDate(item.endDate).replace(/^\d+年/, "") : jpDate(item.endDate)}`;
+  };
+  const rows = items.slice(0, MAX_ROWS).map((item) => ({ name: item.label, values: { date: period(item), venue: item.venue ?? "" } }));
+  const labels = items.map((item) => item.label);
+  const extra = (answer.details ?? []).map(String).filter((line) => !labels.some((label) => line.startsWith(label)));
+  const notes = [...extra, ...(items.length > MAX_ROWS ? [`ほか${items.length - MAX_ROWS}件`] : [])];
+  return { type: "list", title: `${answer.resultSet.label ?? "ライブ"}（開催の順）`, columns: [{ key: "date", label: "日付" }, { key: "venue", label: "会場" }], rows, ...(notes.length ? { note: notes.join(" ") } : {}) };
+}
+
 // 答えに display を付けた写しを返す（付けないときは、もとの答えをそのまま返す）
 export function attachAnswerDisplay(answer) {
   if (!answer || answer.display || answer.status !== "answer") return answer;
+  // 【v448 age】前の一覧から1つを選んだ答え（「その中で2020年の曲は？」→「君と私の歌」）は、前の一覧（resultSet）を持ったままなので、一覧を付けない
+  if (answer.pickedItem) return answer;
   let display = null;
   const set = answer.resultSet;
   if (set?.type === "song" && set.items?.length >= 2 && set.items.every((item) => Number.isFinite(item.order))) display = setlistDisplay(answer);
@@ -105,5 +130,6 @@ export function attachAnswerDisplay(answer) {
   else if (!set && (answer.spotIds ?? []).length >= 2) display = seichiDisplay(answer);
   else if (set?.type === "member" && set.items?.length >= 3) display = memberListDisplay(answer);
   else if (set?.type === "song" && set.items?.length >= 3) display = songListDisplay(answer);
+  else if (set?.type === "live" && set.items?.length >= 2) display = liveDisplay(answer);
   return display ? { ...answer, display } : answer;
 }

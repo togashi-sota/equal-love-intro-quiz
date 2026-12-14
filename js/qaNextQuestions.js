@@ -65,7 +65,7 @@ export function proposeNextQuestions(answer) {
       if (["height", "age", "birthdate"].includes(metric)) out.push("平均は？");
       const threshold = metric === "height" && !(metricFrame.filters ?? []).length ? heightThreshold(answer) : null;
       if (threshold) out.push(`その中で${threshold}cm以上は？`);
-      if (["age", "birthdate"].includes(metric)) out.push("誕生日が近い順は？");
+      if (["age", "birthdate", "birthday"].includes(metric)) out.push("誕生日が近い順は？");
     } else out.push("年齢順に並べて");
     if (!metricFrame.ref && !metricFrame.namedIds && metricFrame.scope !== "all" && metricFrame.scope !== "graduated") out.push("卒業メンバーも含めて");
     else if (metricFrame.scope === "all" && !metricFrame.ref) out.push("今のメンバーだけで");
