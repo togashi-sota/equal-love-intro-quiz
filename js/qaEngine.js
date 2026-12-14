@@ -712,10 +712,10 @@ function answerNoFixedCenterSongs() {
   const confirmed = songs.filter((song) => isCenterAllConfirmed(song));
   const appRule = songs.filter((song) => !isCenterAllConfirmed(song));
   const list = (items) => items.map((song) => `「${song.title}」`).join("・");
-  const split = [
-    confirmed.length ? `このうち、報道で「特定のセンターを置かない構成」と確かめられたのは${list(confirmed)}です。` : "",
-    appRule.length ? `${list(appRule)}は、センターの公式発表が見つからず、アプリの分類で「全員」にしています（固定センターがないと確かめたわけではありません）。` : "",
-  ].join("");
+  // 確かめた曲とアプリの分類だけの曲を1つの文で言う（答えのカードは一覧と同じ曲名を並べた文を省くことがあるため、片方だけが残らないように）
+  const confirmedPart = confirmed.length ? `報道で「特定のセンターを置かない構成」と確かめられたのは${list(confirmed)}${appRule.length ? "で、" : "です。"}` : "";
+  const appRulePart = appRule.length ? `${list(appRule)}は、センターの公式発表が見つからず、アプリの分類で「全員」にしています（固定センターがないと確かめたわけではありません）。` : "";
+  const split = `${confirmedPart}${appRulePart}`;
   return result(QA_STATUS.ANSWER, "noFixedCenterSongs", {
     text: `アプリでセンターを「全員」（特定の1人をセンターに数えない）と表示している曲は、登録上${songs.length}曲です：${list(songs)}。${split}公式に「全員センター」と発表された曲は登録されていません。`,
     resultSet: makeResultSet("song", "センターを「全員」と表示している曲", songItems(songs), "asc"),

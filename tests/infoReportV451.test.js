@@ -252,7 +252,7 @@ function runCenterAllTests() {
   const aKoi = ask("恋、はじめました。のセンターは？");
   const list = ask("全員センターの曲は？");
   assertEqual(
-    [a866.text.includes("固定センターがないと確かめられたわけではありません"), a866.text.includes("決まったセンターがいない曲"), aKoi.text.includes("報道で「特定のセンターを置かない構成」と確かめられた"), list.text.includes("報道で「特定のセンターを置かない構成」と確かめられたのは「恋、はじめました。」"), list.text.includes("公式に「全員センター」と発表された曲は登録されていません")],
+    [a866.text.includes("固定センターがないと確かめられたわけではありません"), a866.text.includes("決まったセンターがいない曲"), aKoi.text.includes("報道で「特定のセンターを置かない構成」と確かめられた"), list.text.includes("報道で「特定のセンターを置かない構成」と確かめられたのは「恋、はじめました。」で、「866」・「どこが好きか言って」・「夢の続き」は、センターの公式発表が見つからず"), list.text.includes("公式に「全員センター」と発表された曲は登録されていません")],
     [true, false, true, true, true],
     "11-12: 質問AIも同じ書き分け（866 は断定しない・恋、はじめました。は報道で確認・一覧は2つに分けて答える）",
   );
