@@ -9,6 +9,7 @@ import { SEICHI_SPOT_PHOTOS } from "../js/data/seichiSpotPhotos.js";
 import { SONGS } from "../js/data/songs.js";
 import { MEMBERS } from "../js/data/members.js";
 import { LIVE_EVENTS } from "../js/data/liveHistory.js";
+import { TV_VARIETY_RECORDS } from "../js/data/tvVariety.js";
 import { postsOfAppearance } from "../js/seichiSchema.js";
 import { buildSeichiIndex, filterSeichiEntries, sectionIdsOf } from "../js/seichiModel.js";
 import { answerQuestion, createQaConversation } from "../js/qaEngine.js";
@@ -138,6 +139,39 @@ function runMoreDataTests() {
   );
 }
 
+// 【第2回のレビューの直し】REVIEW.md 3-1〜3-4 と tvVariety の日付
+function runReviewFixTests() {
+  console.log("--- v450 聖地（第2回のレビュー）：豊砂公園の座標・根拠・小さな店の注意書き・テレビ一覧の日付 ---");
+  const park = spot("toyosuna-park");
+  const mall = spot("aeon-mall-makuhari-shintoshin");
+  assertEqual(
+    [park?.lat, park?.lng, park?.lat === mall?.lat && park?.lng === mall?.lng],
+    [35.6531, 140.0298, false],
+    "豊砂公園は公園の地点（イオンモール幕張新都心とは別の座標）",
+  );
+  const onishiApp = app("onishi-nikuten-honten--loveit-2025-07-08");
+  assertEqual(
+    [onishiApp?.sources.some((source) => source.url.endsWith("/1802609/2")), /2ページ目/.test(onishiApp?.evidence ?? ""), /つるの剛士/.test(onishiApp?.evidence ?? "")],
+    [true, true, false],
+    "大西肉店：佐々木のロケは TVでた蔵の2ページ目（スタジオトーク）が根拠",
+  );
+  const eone = app("taiwan-sabou-e-one-omiya--tsuburenai-2026-01-25");
+  assertEqual(
+    [eone?.sources.some((source) => source.url.endsWith("/1844298/2")), eone?.sources.some((source) => source.url.includes("thetv.jp")), spot("taiwan-sabou-e-one-omiya")?.sources.some((source) => source.url.includes("thetv.jp"))],
+    [true, false, false],
+    "e-one：店名と齋藤樹愛羅の名前が出る TVでた蔵の回を情報源にした（店名の無い放送内容一覧は外した）",
+  );
+  const small = ["hareruya-nishiogikubo", "hokaen-kamata", "yaoshichi-kitasenju", "onishi-nikuten-honten", "taiwan-sabou-e-one-omiya", "shisen-hashoku-asakusa", "asakusa-tsurujiro"];
+  assertEqual(
+    small.map((id) => spot(id)?.cautions.some((text) => /混む時間を避け/.test(text) && /店の中での撮影やメンバーの話は控えめに/.test(text))),
+    small.map(() => true),
+    "小さな店に、混む時間・店の中での撮影・メンバーの話の注意を1行足した",
+  );
+  assertEqual(spot("shisen-hashoku-asakusa")?.visitCondition, undefined, "巴蜀：予約制は店の公式で確かめられないので visitCondition は付けない（注意書きの「予約制の情報あり」のまま）");
+  const tv = TV_VARIETY_RECORDS.find((record) => record.id === "tv-2025-02-23-9658");
+  assertEqual(tv?.date, "2025-03-23", "テレビ一覧：つぶれない店（公式 9658）の放送日は 2025-03-23（id は変えない。聖地の登場の日付と合う）");
+}
+
 function runQaTests() {
   console.log("--- v450 質問AI：足した聖地に答える・記録に無いフェスを別のフェスにしない ---");
   const kamata = ask("蒲田の聖地を教えて");
@@ -167,6 +201,7 @@ function runMoreQaTests() {
 export async function runSeichiV450Tests() {
   runDataTests();
   runMoreDataTests();
+  runReviewFixTests();
   runQaTests();
   runMoreQaTests();
 }

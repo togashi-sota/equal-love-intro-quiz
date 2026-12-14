@@ -4,6 +4,7 @@
 // 決まった値の意味は js/seichiSchema.js。
 //
 // 【件数】登場 749 件（tv 143・youtube 130・event 122・live 113・mv 100・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 6・ad 3・drama 3）
+// 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi 第2回のレビューの直し）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi 追加調査：テレビの単発ロケ（TVでた蔵の放送記録・保存版で店名とメンバーの名前を確かめた店）・MTV VMAJ 2026・TIF 2018〜2023）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi：足した番組の登場の題名から日付を外す（作品の行で切れないように））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi：テレビの単発ロケ（番組の放送記録・お店の公式発表で確かめた店）・2025〜2026 のフェス出演・公式 TikTok のお礼の投稿リンク）。既存の spotId・appearanceId は変えていない。
@@ -21789,7 +21790,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "平野ノラとロケ。台湾の屋台料理（塩酥雞）や鶏肉飯を食べる（＝LOVE から初めて1人での出演）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "お店の公式 X（検索結果に出た投稿の本文）と、本人の X・番組の放送内容",
+    "evidence": "放送内容の記録（TVでた蔵）に店名と「＝LOVE・齋藤樹愛羅と平野ノラが調査」。お店の公式 X（検索結果に出た投稿の本文）と本人の X も合う",
     "sources": [
       {
         "label": "台湾茶房e-one 公式 X（放送のあと）",
@@ -21802,8 +21803,8 @@ export const SEICHI_APPEARANCES = [
         "kind": "member"
       },
       {
-        "label": "ザテレビジョン（放送内容一覧）",
-        "url": "https://thetv.jp/program/0000937505/plot/",
+        "label": "TVでた蔵（坂上＆指原のつぶれない店 2026/01/25 の放送内容 2ページ目：「＝LOVE・齋藤樹愛羅と平野ノラが調査。台湾料理専門店『台湾茶房 e-one』」）",
+        "url": "https://datazoo.jp/tv/%E5%9D%82%E4%B8%8A%EF%BC%86%E6%8C%87%E5%8E%9F%E3%81%AE%E3%81%A4%E3%81%B6%E3%82%8C%E3%81%AA%E3%81%84%E5%BA%97/1844298/2",
         "kind": "tv"
       }
     ],
@@ -22267,11 +22268,16 @@ export const SEICHI_APPEARANCES = [
     "scene": "キャンプ場へ向かう途中、富士急ハイランド近くの精肉店で地元の牛肉やコロッケを買う",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "放送内容の記録（TVでた蔵）に店名（一行が寄った店）。佐々木舞香がこのロケに出たことは、つるの剛士の投稿とまとめの告知で確認。＝LOVE 公式スケジュールで出演を確認",
+    "evidence": "放送内容の記録（TVでた蔵）に店名（一行が寄った店）。佐々木舞香がこのロケに出たことは、同じ回の2ページ目のスタジオトーク（「ロケに行った佐々木は『キレイで楽しかった』」）で確認。＝LOVE 公式スケジュールで出演を確認",
     "sources": [
       {
         "label": "TVでた蔵（ラヴィット！ 2025/07/08 の放送内容・Web Archive の保存版。今のページは 410 で開けない）",
         "url": "https://web.archive.org/web/20250919062747/https://datazoo.jp/tv/%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/1802609",
+        "kind": "tv"
+      },
+      {
+        "label": "TVでた蔵（ラヴィット！ 2025/07/08 の放送内容 2ページ目・Web Archive の保存版：スタジオトーク「ロケに行った佐々木は…」）",
+        "url": "https://web.archive.org/web/20250722001149/https://datazoo.jp/tv/%E3%83%A9%E3%83%B4%E3%82%A3%E3%83%83%E3%83%88%EF%BC%81/1802609/2",
         "kind": "tv"
       },
       {
