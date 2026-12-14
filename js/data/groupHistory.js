@@ -450,6 +450,87 @@ export const HISTORY_EPISODES = [
     ],
     verifiedDate: "2026-12-14",
   },
+  // 【v451 seichi2】公式ブログ（メンバーのリレー企画「裏話」）・インタビュー記事で確かめた制作のエピソード。
+  // 本人の文は写さず要約する。ブログの日付は記事のページの公開日（datePublished）。
+  {
+    id: "ep-sagase-choreography",
+    kind: "songBackground",
+    date: "2019-04-15",
+    memberIds: ["saito-nagisa"],
+    songIds: ["sagase-diamond-lily"],
+    title: "「探せ ダイヤモンドリリー」の振り付けには手話と花言葉",
+    short: "5thシングル「探せ ダイヤモンドリリー」の振り付けの一部は手話で、花言葉を表す振りも入っていると、センターの齊藤なぎさが公式ブログで紹介しています。",
+    fact: "5thシングル「探せ ダイヤモンドリリー」（2019年4月24日発売）の発売前に、センターの齊藤なぎさが＝LOVE 公式ブログで曲を紹介しました。振り付けの一部が手話になっていること、花言葉を表す振りが入っていることを書いています。",
+    statement: {
+      who: "齊藤なぎさ",
+      where: "＝LOVE 公式ブログ（2019年4月15日）",
+      summary: "MV の撮影では、メンバーが自分を追いかけながら名前を呼ぶ場面があったことも書いています。",
+    },
+    appreciation: null,
+    sources: [
+      { url: "https://ameblo.jp/equal-love/entry-12453520052.html", basis: "official", label: "＝LOVE 公式ブログ（齊藤なぎさ「探せ ダイヤモンドリリー」発売記念）", date: "2019-04-15" },
+    ],
+    verifiedDate: "2026-12-15",
+  },
+  {
+    id: "ep-cameo-mv-set",
+    kind: "mvMaking",
+    date: "2020-06-23",
+    memberIds: ["takiwaki-shoko", "otoshima-risa", "saito-kiara"],
+    songIds: ["cameo"],
+    title: "「CAMEO」の MV は手作りのセットで撮影",
+    short: "「CAMEO」の MV のセットは小物まで手作りで、MV の中でそのセットが壊されるため、メンバーは壊れる前に写真を撮ったと、瀧脇笙古が公式ブログに書いています。",
+    fact: "7thシングル「CAMEO」の発売前（2020年6〜7月）、＝LOVE 公式ブログのリレー企画「CAMEO 裏話」で、メンバーが MV の撮影の裏側を書きました。セットは小物まで一つずつ手作りで、MV の中でそのセットが壊される場面があります。",
+    statement: {
+      who: "瀧脇笙古・音嶋莉沙・齋藤樹愛羅",
+      where: "＝LOVE 公式ブログのリレー企画「7thシングル『CAMEO』裏話」（2020年6〜7月）",
+      summary: "瀧脇笙古はセットが壊れる前にみんなで写真を撮ったこと、音嶋莉沙はダンスの場面の床がよく滑って、転びそうなのを顔に出さないようにしたこと、齋藤樹愛羅はゲーム用のお金をばらまく場面がいちばん楽しかったことを書いています。",
+    },
+    appreciation: null,
+    sources: [
+      { url: "https://ameblo.jp/equal-love/entry-12599449866.html", basis: "official", label: "＝LOVE 公式ブログ（瀧脇笙古「CAMEO」裏話）", date: "2020-07-05" },
+      { url: "https://ameblo.jp/equal-love/entry-12598787271.html", basis: "official", label: "＝LOVE 公式ブログ（音嶋莉沙「CAMEO」裏話）", date: "2020-06-29" },
+      { url: "https://ameblo.jp/equal-love/entry-12599447760.html", basis: "official", label: "＝LOVE 公式ブログ（齋藤樹愛羅「CAMEO」裏話）", date: "2020-06-23" },
+    ],
+    verifiedDate: "2026-12-15",
+  },
+  {
+    id: "ep-kimi-to-watashi-greenback",
+    kind: "mvMaking",
+    date: "2020-07-23",
+    memberIds: ["takiwaki-shoko", "noguchi-iori"],
+    songIds: ["kimi-to-watashi-no-uta"],
+    title: "「君と私の歌」の MV は2番からグリーンバックで撮影",
+    short: "「君と私の歌」の MV は2番からの場面をグリーンバックで撮り、メンバーも公開まで背景を知らなかったと、瀧脇笙古が公式ブログに書いています。衣装はみなデニムを使っています。",
+    fact: "7thシングル「CAMEO」のカップリング曲「『君と私の歌』」（野口衣織が初めてセンター）の MV は、画面が3つに分かれ、真ん中の画面にはずっと野口衣織が映っています。2番からの場面はグリーンバックで撮影され、メンバーは MV が公開されるまで背景がどうなるか知らなかったと、瀧脇笙古が公式ブログに書いています。衣装はどれもデニムが使われています。",
+    statement: null,
+    appreciation: null,
+    sources: [
+      { url: "https://ameblo.jp/equal-love/entry-12601325204.html", basis: "official", label: "＝LOVE 公式ブログ（瀧脇笙古「君と私の歌」裏話）", date: "2020-07-23" },
+    ],
+    verifiedDate: "2026-12-15",
+  },
+  {
+    id: "ep-be-selfish-korea-mv",
+    kind: "mvMaking",
+    date: "2022-09-28",
+    memberIds: ["noguchi-iori", "oba-hana"],
+    songIds: ["be-selfish"],
+    title: "「Be Selfish」は＝LOVE で初めて海外（韓国）で撮った MV",
+    short: "12thシングル「Be Selfish」の MV は、＝LOVE で初めて海外（韓国）で撮影した MV です。2日間の撮影で、メイクは韓国のメイクアップアーティストが担当しました。",
+    fact: "12thシングル「Be Selfish」（2022年9月28日発売・野口衣織が初めて表題曲のセンター）の MV は、＝LOVE で初めての海外での MV 撮影で、韓国で2日間かけて撮影されました（撮影した街の名前は記事に出ていません）。監督は韓国の人で、メイクは韓国のメイクアップアーティストが担当し、指原莉乃が韓国のスタッフとリモートで約3時間話して、メンバー一人ひとりの髪型や色を伝えたと報じられています。",
+    statement: {
+      who: "大場花菜",
+      where: "THE FIRST TIMES のインタビュー（2022年10月）",
+      summary: "冒頭のコインランドリーの場面は「練習です」と言われて撮っていたら、いつの間にか本番になっていたと話しています。",
+    },
+    appreciation: null,
+    sources: [
+      { url: "https://www.thefirsttimes.jp/interview/0000199259/", basis: "press", label: "THE FIRST TIMES（「Be Selfish」インタビュー：韓国での2日間の MV 撮影）", date: "2022-10-18" },
+      { url: "https://encount.press/archives/363938/", basis: "press", label: "ENCOUNT（新曲 MV は韓国で撮影・メイクの担当と指原莉乃のリモートの打ち合わせ）", date: "2022-10-04" },
+    ],
+    verifiedDate: "2026-12-15",
+  },
 ];
 
 // 「活動休止」と「センター交代」の違いを聞かれたときの説明（データの組み合わせから言えることだけ）
