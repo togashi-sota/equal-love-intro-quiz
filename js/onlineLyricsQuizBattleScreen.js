@@ -1412,9 +1412,13 @@ export function applyLyricsQuizLobbyGates(room, { isHost, startButton, startHint
         autoUnreadyRequestedKey = key;
         requestUnready();
       }
-    } else if (readyButton.dataset.lyricsCompatGate === "1") {
-      readyButton.disabled = false;
-      delete readyButton.dataset.lyricsCompatGate;
+    } else {
+      // 【v451 battle レビュー中-2】印は onlineBattleScreen.js の描画の最初で外すことがあるため、
+      // 印の有無に関係なく、確認が通ったら自動解除の記録を戻す（印が残っていれば外す）。
+      if (readyButton.dataset.lyricsCompatGate === "1") {
+        readyButton.disabled = false;
+        delete readyButton.dataset.lyricsCompatGate;
+      }
       autoUnreadyRequestedKey = null;
     }
     return;

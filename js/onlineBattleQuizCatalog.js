@@ -167,3 +167,24 @@ export function resolveQuizCatalogGuestGate({ hostUid, players, mySignature = co
     : `ホスト（${hostName}）とあなたで、アプリの版（出題する曲の一覧）が違うため、全員に同じ問題を出せません。古い方のアプリを最新に更新してから、もう一度ルームに入ってください（それまで準備完了にできません）。`;
   return { canReady: false, message };
 }
+
+// 【2026-12-15 v451 battle レビュー中-2】準備完了ボタンに付けた「止めている印」を外して、押せる状態へ戻す。
+// 印は2種類：曲の一覧の確認（quizCatalogGate、音源を使う対戦）と、歌詞の確かめ方の確認（lyricsCompatGate、歌詞クイズ対戦）。
+// 対戦の種類を切り替えると、前の種類の確認はもう呼ばれないため、印が残ったままボタンが押せなくなる。
+// そこで参加者側の描画のたびに最初にこれを呼んで両方の印を外し、そのあと今の種類の確認だけがもう一度止める
+// （同じ描画の中なので、画面がちらつくことはない）。ルームに入るとき・出るときも呼ぶ。
+// 自分（どちらかの確認）が止めたボタンだけを戻す（ほかの理由で押せないボタンは触らない）。
+// 戻り値：印を1つでも外したら true
+export const LOBBY_READY_GATE_FLAGS = Object.freeze(["quizCatalogGate", "lyricsCompatGate"]);
+export function releaseLobbyReadyGateFlags(readyButton) {
+  if (!readyButton?.dataset) return false;
+  let released = false;
+  for (const flag of LOBBY_READY_GATE_FLAGS) {
+    if (readyButton.dataset[flag] === "1") {
+      delete readyButton.dataset[flag];
+      released = true;
+    }
+  }
+  if (released) readyButton.disabled = false;
+  return released;
+}

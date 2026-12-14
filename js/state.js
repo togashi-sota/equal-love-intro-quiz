@@ -249,6 +249,16 @@ export function markAudiblePlaybackStarted() {
   return true;
 }
 
+// 【v451 battle レビュー中-1】効果音設定パネルを開いている間、回答時間を止めるモードか。
+// ・止める：点数が秒で決まるモード（イントロクイズ・復習・苦手曲などの特別モード）。表示のタイマーと同じく止める
+//   （本人指示 2026-09-05「設定画面の裏で進まない」はこの表示のタイマーについて）。
+// ・止めない（開いている間も数える）：タイムで順位・記録が決まるモード（タイムアタック各種・ランダム再生クイズ・ローカル対戦）。
+//   自分で開いたパネルなので、その時間もタイムに入れる（止めると、聴いたあとに開いて考える時間がタイムに入らなくなる）。
+// ・オンライン対戦ではパネル自体が出ない（🔊はオン・オフの切り替え）。
+export function answerTimerPausesWithSettingsPanel(playMode) {
+  return playMode === "normal" || playMode === "review" || playMode === "special";
+}
+
 // 【v451 battle P3】計測を一時停止する（効果音設定パネルを開いたとき。本人指示 2026-09-05：
 // 「設定画面を開いている裏側で進んでいた」状態を避ける。表示のタイマー stopTimer() と同じ扱い）。
 export function pauseAnswerTimer() {

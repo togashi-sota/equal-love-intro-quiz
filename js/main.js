@@ -69,6 +69,7 @@ import {
   pauseAnswerTimer,
   resumeAnswerTimer,
   isAnswerTimerPaused,
+  answerTimerPausesWithSettingsPanel,
   getElapsedMsSincePlaybackStart,
   getMissedSongs,
   setReviewSongs,
@@ -645,6 +646,8 @@ syncSfxToggleUI();
 // 開ける簡易効果音設定パネル。開いている間は問題の楽曲・経過時間タイマーを完全に
 // 一時停止し、閉じた瞬間に停止していた位置からそのまま再開する（本人指示：
 // 「設定画面を開いている裏側で進んでいた」という状態を避けるため）。
+// 【v451 battle レビュー中-1】簡易効果音設定パネルが開いているか（開いている間に曲が鳴り始めたら止めるため）
+let isQuickSfxSettingsPanelOpen = false;
 initQuickSfxSettingsPanel(
   {
     overlay: document.getElementById("quick-sfx-settings-modal"),
@@ -655,12 +658,15 @@ initQuickSfxSettingsPanel(
   },
   {
     onOpen: () => {
+      isQuickSfxSettingsPanelOpen = true;
       pauseAudioForExternalUi();
       stopTimer();
-      // 【v451 battle P3】回答時間（タイムアタック等のタイム）も同じように止める。
-      pauseAnswerTimer();
+      // 【v451 battle P3・レビュー中-1】点数が秒で決まるモードだけ、回答時間も止める。
+      // タイムで順位・記録が決まるモード（タイムアタック等）は、開いている間も数える（state.js answerTimerPausesWithSettingsPanel）。
+      if (answerTimerPausesWithSettingsPanel(gameState.playMode)) pauseAnswerTimer();
     },
     onClose: () => {
+      isQuickSfxSettingsPanelOpen = false;
       resumeAnswerTimer();
       resumeAudioForExternalUi();
       resumeTimer(updateTimerDisplay);
@@ -4317,8 +4323,22 @@ function computeNormalModeProgressPrefix() {
 // タイムアタック・対戦は、表示ではなくミリ秒の計測（getElapsedMsSincePlaybackStart）でタイムを決める。
 // 効果音設定パネルを開いている間に鳴り始めた場合は、表示のタイマーを動かさない（閉じたときに再開する）。
 function handleQuestionPlaybackAudible() {
+  // 【v451 battle レビュー中-1】パネルを開いている間に鳴り始めた（読み込みが遅かった）ら、音も止める
+  // （閉じたときに resumeAudioForExternalUi で、止めた位置から鳴らす）。開いている間に聴けてしまわないように。
+  // playing の処理（ランダム再生の「指定秒数で止める」タイマーの登録）が終わってから止めるため、
+  // queueMicrotask で同じ処理の直後に回す（先に止めると、あとから登録されたタイマーが開いている間に進んでしまう）。
+  if (isQuickSfxSettingsPanelOpen) {
+    queueMicrotask(() => {
+      if (isQuickSfxSettingsPanelOpen) pauseAudioForExternalUi();
+    });
+  }
   const isFirstAudibleStart = markAudiblePlaybackStarted();
   if (!isFirstAudibleStart) return;
+  // 【v451 battle レビュー小-2】オンライン対戦の続きの記録（閉じて戻ったときに足す時間）の起点も、鳴り始めにそろえる
+  if (gameState.playMode === "onlineBattle" && onlineBattleQuestionStartedAtWallMs !== null) {
+    onlineBattleQuestionStartedAtWallMs = Date.now();
+    saveOnlineBattleResumeProgress();
+  }
   const scoresBySeconds = gameState.playMode === "normal" || gameState.playMode === "review" || gameState.playMode === "special";
   if (!scoresBySeconds || gameState.isAnswered) return;
   if (isAnswerTimerPaused()) {

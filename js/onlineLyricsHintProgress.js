@@ -11,7 +11,7 @@
 // - 改造したアプリなら自己申告の段階を偽れることは変わらない（Rules では確かめられない。提案 P1 に記録）。
 //   ここで防ぐのは、ふつうのアプリで「閉じて開き直すだけ」でできてしまう得。
 
-export const ONLINE_LYRICS_HINT_PROGRESS_STORAGE_KEY = "equalLove.onlineLyricsHintProgress.v1";
+export const ONLINE_LYRICS_HINT_PROGRESS_STORAGE_KEY = "equalLoveIntroQuiz.onlineLyricsHintProgress.v1";
 
 function defaultStorage() {
   try {

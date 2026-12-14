@@ -217,7 +217,7 @@ import { getCurrentTimeAttackStats } from "./timeAttackScreen.js";
 // getAvailabilityKind()に一元的に委ねる。
 import { getAvailableSongIds, AVAILABLE_DATA_KIND } from "./availableSongs.js";
 import { reportMyAvailableSongIdsForKind, reportMyQuizCatalog, computeRoomCommonSongPool } from "./onlineBattleSongAvailability.js";
-import { buildQuizCatalogPayload, resolveQuizCatalogGuestGate } from "./onlineBattleQuizCatalog.js";
+import { buildQuizCatalogPayload, resolveQuizCatalogGuestGate, releaseLobbyReadyGateFlags } from "./onlineBattleQuizCatalog.js";
 // 【2026-08-27新設】共同選曲（参加者全員がお気に入り・プレイリストから曲を選び、
 // 全員の選択の和集合を実際の出題対象にする機能）。判定ロジック（和集合の計算）は
 // js/onlineBattleCollaborativeSelectionPayloads.jsへ分離されている
@@ -1772,6 +1772,7 @@ function resetOnlineBattleMatchState() {
   // 引き継いでしまう事故を防ぐため。
   mySelectedSongIds = [];
   latestRoom = null;
+  resetLobbyReadyGates();
 }
 
 // 【2026-12-15 v451 battle §4】参加者の側：ホストと曲の一覧が違うときは準備完了にできなくする
@@ -1796,11 +1797,15 @@ function applyQuizCatalogGuestGate(room, myReady) {
     }
     return;
   }
-  if (readyButton?.dataset.quizCatalogGate === "1") {
-    readyButton.disabled = false;
-    delete readyButton.dataset.quizCatalogGate;
-    quizCatalogAutoUnreadyKey = null;
-  }
+  // 確認が通った：印は描画の最初（releaseLobbyReadyGateFlags）で外してある。自動解除の記録だけ戻す。
+  quizCatalogAutoUnreadyKey = null;
+}
+
+// 【v451 battle レビュー中-2】ルームに入るとき・出るときに、準備完了ボタンの確認の印と自動解除の記録を消す
+// （前のルームの印が次のルームへ残らないように）。
+function resetLobbyReadyGates() {
+  releaseLobbyReadyGateFlags(elements.lobbyReadyButton);
+  quizCatalogAutoUnreadyKey = null;
 }
 
 // 【2026-08-27新設】参加者全員が実際に利用できる共通曲の数を、必要なときだけ知らせる。
@@ -2194,6 +2199,9 @@ function renderLobbyInner(room) {
     // 外した（js/onlineBattle.jsのstartBattle()と同じ理由）。
     const myReady = Boolean(myPlayer?.ready);
     updateReadyButton(myReady);
+    // 【v451 battle レビュー中-2】前の描画（別の対戦の種類）の確認が付けた印を、毎回まず外す。
+    // このあと今の種類の確認だけが、必要ならもう一度止める（種類を切り替えたあと押せなくなるのを防ぐ）。
+    releaseLobbyReadyGateFlags(elements.lobbyReadyButton);
     // 【2026-12-15 v451 battle §4】音源を使う対戦：ホストと曲の一覧（アプリの版）が違うと分かったら、
     // 準備完了にできなくし、理由と更新の仕方をロビーに出す（ホストが古いアプリだと開始前の確認が働かないため）。
     if (usesQuizCatalogCompatibility(room.gameMode)) {
@@ -2578,6 +2586,7 @@ function renderResultReturnPanel(room) {
 // 処理自体は変わらないため、新しい関数は作らずそのままexportする）。
 export function goToLobby(roomId) {
   currentRoomId = roomId;
+  resetLobbyReadyGates();
   currentGameMode = null;
   currentLyricsQuizSettings = null;
   lastHandledRoomStatus = null;
@@ -2631,6 +2640,7 @@ export function goToLobby(roomId) {
 let currentSpectatorPlayerName = "";
 function goToSpectate(roomId, playerName) {
   currentRoomId = roomId;
+  resetLobbyReadyGates();
   currentSpectatorPlayerName = playerName ?? currentSpectatorPlayerName;
   currentGameMode = null;
   currentMatchId = null;

@@ -14,6 +14,7 @@ import {
   resumeAnswerTimer,
   isAnswerTimerPaused,
   getElapsedMsSincePlaybackStart,
+  answerTimerPausesWithSettingsPanel,
 } from "../js/state.js";
 import {
   pickSongsAvoidingRecent,
@@ -38,6 +39,7 @@ import {
   resolveQuizCatalogGuestGate,
   computeQuizCatalogSignature,
   LEGACY_QUIZ_CATALOG_SIGNATURE,
+  releaseLobbyReadyGateFlags,
 } from "../js/onlineBattleQuizCatalog.js";
 import {
   buildLyricsBattleCapabilityFromHashes,
@@ -80,13 +82,33 @@ function runAnswerTimerTests() {
   markPlaybackStarted();
   assertEqual(markAudiblePlaybackStarted(), true, "P3：次の問題では、最初の playing でまた起点を置く");
 
-  // 読み込み中にパネルを開き、開いている間に鳴り始めた場合：止めた時刻を起点にそろえる（マイナスにならない）
+  // 読み込み中にパネルを開き、開いている間に鳴り始めた場合（点数が秒で決まるモード）：
+  // 実際の画面では、鳴り始めた直後に音も止める（main.js handleQuestionPlaybackAudible → pauseAudioForExternalUi）。
+  // 音が止まっていて聴けないので、回答時間も閉じるまで増えない。閉じると音と回答時間が一緒に進み始める。
   markPlaybackStarted();
   pauseAnswerTimer();
   markAudiblePlaybackStarted();
-  assertEqual(getElapsedMsSincePlaybackStart(), 0, "P3：パネルを開いている間に鳴り始めたら、閉じるまで回答時間は0のまま");
+  assertEqual(getElapsedMsSincePlaybackStart(), 0, "P3：（秒で点数のモード）パネルを開いている間に鳴り始めたら、音を止めるので、閉じるまで回答時間は増えない");
   resumeAnswerTimer();
   assertEqual(getElapsedMsSincePlaybackStart() >= 0, true, "P3：閉じたあとも回答時間はマイナスにならない");
+
+  // 【レビュー中-1】タイムで順位・記録が決まるモードは、パネルを開いても回答時間を止めない（main.js は pauseAnswerTimer を呼ばない）
+  assertEqual(
+    ["normal", "review", "special"].map(answerTimerPausesWithSettingsPanel),
+    [true, true, true],
+    "中-1：点数が秒で決まるモード（イントロクイズ・復習・特別モード）は、パネルを開いている間、回答時間を止める"
+  );
+  assertEqual(
+    ["timeAttack", "randomPlayback", "localBattle", "outroQuiz", "onlineBattle"].map(answerTimerPausesWithSettingsPanel),
+    [false, false, false, false, false],
+    "中-1：タイムで順位・記録が決まるモード（タイムアタック・ランダム再生クイズ・ローカル対戦）などは、パネルを開いている間も数える"
+  );
+  markPlaybackStarted();
+  markAudiblePlaybackStarted();
+  gameState.answerTimerStartMs = performance.now() - 5000; // 5秒前に鳴り始めた
+  // パネルを開いた（タイムアタック：pauseAnswerTimer は呼ばれない）
+  assertEqual(isAnswerTimerPaused(), false, "中-1：（タイムアタック）パネルを開いても計測は止まっていない");
+  assertEqual(getElapsedMsSincePlaybackStart() >= 5000, true, "中-1：（タイムアタック）パネルを開いていた時間もタイムに入る");
 
   // 計測が始まっていない（再生に失敗した等）なら null のまま
   gameState.answerTimerStartMs = null;
@@ -190,6 +212,7 @@ function runOnlineSeedChoiceTests() {
 
 // ===== §4：歌詞クイズ対戦で開いたヒントの段階 =====
 function runHintProgressTests() {
+  assertEqual(ONLINE_LYRICS_HINT_PROGRESS_STORAGE_KEY.startsWith("equalLoveIntroQuiz."), true, "小-3：ヒント段階の保存キーは、ほかの保存キーと同じ equalLoveIntroQuiz. で始まる");
   const storage = fakeStorage();
   assertEqual(resolveInitialOpenedHintLevel({ matchId: "m1", questionIndex: 2 }, storage), 1, "§4：記録が無ければヒント1から");
   saveOpenedHintLevel({ matchId: "m1", questionIndex: 2, openedLevel: 3 }, storage);
@@ -228,6 +251,41 @@ function runQuizCatalogGuestGateTests() {
   );
 }
 
+// ===== レビュー中-2：準備完了ボタンの確認の印を、対戦の種類を切り替えても残さない =====
+function fakeReadyButton() {
+  return { disabled: false, dataset: {} };
+}
+function runLobbyReadyGateFlagTests() {
+  // 音源の対戦で曲の一覧の確認が止めた → ホストが歌詞クイズ対戦へ切り替えた
+  const button = fakeReadyButton();
+  button.disabled = true;
+  button.dataset.quizCatalogGate = "1";
+  // 参加者側の描画：まず印を外す → 歌詞クイズ対戦では曲の一覧の確認は呼ばれない（歌詞の確認は通った）
+  assertEqual(releaseLobbyReadyGateFlags(button), true, "中-2：描画の最初に、曲の一覧の確認の印を外す");
+  assertEqual([button.disabled, "quizCatalogGate" in button.dataset], [false, false], "中-2：音源の対戦から歌詞クイズ対戦へ切り替えたら、準備完了を押せる");
+
+  // 逆向き：歌詞の確認が止めた → 音源の対戦へ切り替えた
+  const button2 = fakeReadyButton();
+  button2.disabled = true;
+  button2.dataset.lyricsCompatGate = "1";
+  releaseLobbyReadyGateFlags(button2);
+  assertEqual([button2.disabled, "lyricsCompatGate" in button2.dataset], [false, false], "中-2：歌詞クイズ対戦から音源の対戦へ切り替えたら、準備完了を押せる");
+
+  // 両方の印が付いていても両方外す
+  const button3 = fakeReadyButton();
+  button3.disabled = true;
+  button3.dataset.quizCatalogGate = "1";
+  button3.dataset.lyricsCompatGate = "1";
+  releaseLobbyReadyGateFlags(button3);
+  assertEqual([button3.disabled, Object.keys(button3.dataset).length], [false, 0], "中-2：両方の印が付いていても、両方外す");
+
+  // ほかの理由で押せないボタン（印が無い）は触らない
+  const otherReason = fakeReadyButton();
+  otherReason.disabled = true;
+  assertEqual([releaseLobbyReadyGateFlags(otherReason), otherReason.disabled], [false, true], "中-2：確認の印が無いボタンは、押せないままにしておく（ほかの理由を消さない）");
+  assertEqual(releaseLobbyReadyGateFlags(null), false, "中-2：ボタンが無くても落ちない");
+}
+
 // ===== §4 互換：歌詞クイズ対戦の版の値が変わっても、版違いを見つける =====
 function runLyricsVersionBumpTests() {
   const songPool = ["s1", "s2"];
@@ -263,6 +321,7 @@ export function runV451BattleFairnessTests() {
   runOnlineSeedChoiceTests();
   runHintProgressTests();
   runQuizCatalogGuestGateTests();
+  runLobbyReadyGateFlagTests();
   runLyricsVersionBumpTests();
 }
 
@@ -284,7 +343,15 @@ export async function runV451BattleSourceWiringTests(readSource = fetchSource) {
   const renderEnd = main.indexOf("startTimer(updateTimerDisplay);\n}", renderStart);
   const renderPart = main.slice(renderStart, renderEnd);
   assertEqual([renderStart > 0, renderPart.includes("markPlaybackStarted"), (renderPart.match(/handleQuestionPlaybackAudible/g) ?? []).length >= 7], [true, false, true], "P3：問題の再生（7か所）は、鳴り始めを1回だけ記録する handleQuestionPlaybackAudible を渡している");
-  assertEqual(main.includes("pauseAnswerTimer();") && main.includes("resumeAnswerTimer();"), true, "P3：効果音設定パネルを開く・閉じるで、回答時間も止める・続ける");
+  assertEqual(main.includes("if (answerTimerPausesWithSettingsPanel(gameState.playMode)) pauseAnswerTimer();") && main.includes("resumeAnswerTimer();"), true, "P3・中-1：効果音設定パネルを開いたとき、回答時間を止めるのは秒で点数のモードだけ");
+  const audibleStart = main.indexOf("function handleQuestionPlaybackAudible()");
+  const audiblePart = main.slice(audibleStart, main.indexOf("\n}\n", audibleStart));
+  assertEqual(
+    [audibleStart > 0, audiblePart.indexOf("if (isQuickSfxSettingsPanelOpen)") >= 0 && audiblePart.indexOf("if (isQuickSfxSettingsPanelOpen)") < audiblePart.indexOf("if (!isFirstAudibleStart) return;"), audiblePart.includes("pauseAudioForExternalUi();")],
+    [true, true, true],
+    "中-1：パネルを開いている間に曲が鳴り始めたら（2回目以降の playing でも）、音を止める"
+  );
+  assertEqual(audiblePart.includes("onlineBattleQuestionStartedAtWallMs = Date.now();") && audiblePart.includes("saveOnlineBattleResumeProgress();"), true, "小-2：オンライン対戦の続きの記録の起点も、鳴り始めにそろえる");
 
   // P4
   assertEqual(main.includes('buildQuizQuestionsAvoidingRecent(pool, questionCount, "intro")') && main.includes('buildQuizQuestionsAvoidingRecent(pool, questionCount, "outro")'), true, "P4：イントロクイズ・アウトロクイズは前の回の曲を後回しにする");
@@ -295,6 +362,13 @@ export async function runV451BattleSourceWiringTests(readSource = fetchSource) {
   assertEqual(lyricsScreen.includes("myOpenedHintLevel = resolveInitialOpenedHintLevel({ matchId: currentMatchId, questionIndex: qIndex"), true, "§4：歌詞対戦の新しい問題を表示するとき、同じ問題の記録があれば開いた段階を戻す");
   assertEqual(lyricsScreen.includes("saveOpenedHintLevel({ matchId: currentMatchId, questionIndex: lastRenderedQuestionIndex, openedLevel: nextLevel"), true, "§4：ヒントを開いたら段階を覚える");
   assertEqual(battleScreen.includes("applyQuizCatalogGuestGate(room, myReady);"), true, "§4互換：音源を使う対戦のロビーで、参加者側も版を確かめる");
+  const releaseAt = battleScreen.indexOf("releaseLobbyReadyGateFlags(elements.lobbyReadyButton);\n    // 【2026-12-15 v451 battle §4】");
+  assertEqual(
+    [releaseAt > 0, releaseAt < battleScreen.indexOf("applyQuizCatalogGuestGate(room, myReady);"), releaseAt < battleScreen.indexOf("applyLyricsQuizLobbyGates(room, {\n        isHost: false")],
+    [true, true, true],
+    "中-2：参加者側の描画で、どちらの確認よりも先に印を外す"
+  );
+  assertEqual((battleScreen.match(/resetLobbyReadyGates\(\);/g) ?? []).length >= 3, true, "中-2：ルームに入るとき（ロビー・観戦）と出るときに印を消す");
 
   // P5：出題・正解を作るファイルは、センターのデータ（推定を含む）を読まない
   const quizBuilders = [
