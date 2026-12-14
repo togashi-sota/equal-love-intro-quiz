@@ -214,7 +214,8 @@ import { getCurrentTimeAttackStats } from "./timeAttackScreen.js";
 // という既存の方針どおり、絞り込みの種類（音源／歌詞）はjs/battleModes/index.jsの
 // getAvailabilityKind()に一元的に委ねる。
 import { getAvailableSongIds, AVAILABLE_DATA_KIND } from "./availableSongs.js";
-import { reportMyAvailableSongIdsForKind, computeRoomCommonSongPool } from "./onlineBattleSongAvailability.js";
+import { reportMyAvailableSongIdsForKind, reportMyQuizCatalog, computeRoomCommonSongPool } from "./onlineBattleSongAvailability.js";
+import { buildQuizCatalogPayload } from "./onlineBattleQuizCatalog.js";
 // 【2026-08-27新設】共同選曲（参加者全員がお気に入り・プレイリストから曲を選び、
 // 全員の選択の和集合を実際の出題対象にする機能）。判定ロジック（和集合の計算）は
 // js/onlineBattleCollaborativeSelectionPayloads.jsへ分離されている
@@ -2687,6 +2688,10 @@ function renderSpectatorView(room) {
 // gameModeで分岐せず常に両方を報告する（各対戦モードのどちらを実際に使うかは
 // js/battleModes/index.jsのgetAvailabilityKind()側の責務）。
 async function reportMyAvailableSongIdsForRoom(roomId) {
+  // 【2026-12-15 v450 games係】曲の一覧の署名を、所持曲の報告より先に書く（ホストは「所持曲の報告はあるのに
+  // 署名が無い」人を古いアプリと見分けるため。js/onlineBattleQuizCatalog.js 参照）。
+  await reportMyQuizCatalog({ roomId, payload: buildQuizCatalogPayload() });
+  if (currentRoomId !== roomId) return;
   const [availableAudioSongIds, availableLyricsSongIds] = await Promise.all([
     getAvailableSongIds(AVAILABLE_DATA_KIND.AUDIO),
     getAvailableSongIds(AVAILABLE_DATA_KIND.LYRICS),

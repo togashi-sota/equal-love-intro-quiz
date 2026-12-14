@@ -349,6 +349,7 @@ const APP_SHELL_FILES = [
   "./js/onlineBattleHostTransitionPayloads.js",
   "./js/onlineBattleSongAvailability.js",
   "./js/onlineBattleSongAvailabilityPayloads.js",
+  "./js/onlineBattleQuizCatalog.js",
   "./js/onlineBattleCollaborativeSelection.js",
   "./js/onlineBattleCollaborativeSelectionPayloads.js",
   "./js/onlineBattleScreen.js",

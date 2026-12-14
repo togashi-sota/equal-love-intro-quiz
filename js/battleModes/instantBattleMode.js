@@ -39,6 +39,7 @@ import {
   validateLyricsQuizQuestionAnswerPool,
   buildFallbackAnswerPool,
 } from "../lyricsQuizEngine.js";
+import { validateAudioBattleParticipantCompatibility } from "../onlineBattleQuizCatalog.js";
 
 export const gameMode = "instantBattle";
 export const label = "一瞬バトル";
@@ -48,6 +49,10 @@ export const description = "曲を一瞬だけ聴いて当てます（対戦）"
 // 識別のためだけに宣言する（main.js側のplaybackType分岐には登場しない）。
 export const playbackType = "instant";
 export const availabilityKind = "audio";
+// 【2026-12-15 v450 games係】対戦開始の直前に、参加者全員がホストと同じ曲の一覧（アプリの版）で
+// 問題を作れるかを確かめる（js/onlineBattleQuizCatalog.js。js/battleModes/index.js の
+// validateParticipantCompatibilityForMode() 経由で、開始・再戦の確認から呼ばれる）。
+export const validateParticipantCompatibility = validateAudioBattleParticipantCompatibility;
 
 // 再生時間の選択肢（1人用の一瞬チャレンジと同じ3段階。本人指示：0.3秒は今回見送り）。
 export const PLAY_DURATION_VALUES = ["1.5", "1", "0.5"];

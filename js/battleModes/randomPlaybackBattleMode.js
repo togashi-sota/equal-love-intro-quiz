@@ -18,6 +18,7 @@ import * as timeAttackBattleMode from "./timeAttackBattleMode.js";
 import { resolveSongPool } from "../questionSource.js";
 import { AUDIO_METADATA } from "../data/audioMetadata.js";
 import { SONGS } from "../data/songs.js";
+import { validateAudioBattleParticipantCompatibility } from "../onlineBattleQuizCatalog.js";
 
 export const gameMode = "randomPlayback";
 // 【2026-11-XX修正・本人指示：二重確認レビューで発見】ロビーのモード選択（index.html）は
@@ -37,6 +38,10 @@ export const resolveSettingsSongPool = timeAttackBattleMode.resolveSettingsSongP
 export const resolveAllEligibleSongIds = timeAttackBattleMode.resolveAllEligibleSongIds;
 // 【2026-08-27新設】タイムアタックと同じく、音源の所持状況で共通曲を絞り込む。
 export const availabilityKind = "audio";
+// 【2026-12-15 v450 games係】対戦開始の直前に、参加者全員がホストと同じ曲の一覧（アプリの版）で
+// 問題を作れるかを確かめる（js/onlineBattleQuizCatalog.js。js/battleModes/index.js の
+// validateParticipantCompatibilityForMode() 経由で、開始・再戦の確認から呼ばれる）。
+export const validateParticipantCompatibility = validateAudioBattleParticipantCompatibility;
 // 【2026-09-05新設・本人指示：モード切替時の設定残留バグ対応】js/battleModes/timeAttackBattleMode.js
 // の同名エクスポートと同じ理由（このモードも4択の「曲を選んで出題」UIを共有している）。
 export const supportsManualSongSelection = true;
