@@ -146,6 +146,21 @@ export function memoryTitle(group) {
   const week = "日月火水木金土"[new Date(y, m - 1, d).getDay()];
   return `${y === new Date().getFullYear() ? "" : `${y}年`}${m}月${d}日（${week}）`;
 }
+// 【v449 photo5】一覧の見出し：日付は切らずに、公演名は2行まで（前：1行で「…」。SE で「10月15日（…」と日付まで切れた）
+function sectionTitle(section) {
+  const match = /^((?:\d{4}年)?\d{1,2}月\d{1,2}日（.）)・(.+)$/.exec(section.title);
+  if (!match) return h("span", { class: "ps-home-day-text", text: section.title });
+  // 公演名の後ろの部（昼公演・1部 など。photoMemories.js の splitLivePart と同じ形）は、日付のすぐ後ろに出す（長い公演名で切れないように）
+  const part = HOME_PART_SUFFIX.exec(match[2]);
+  return h("span", { class: "ps-home-day-text is-live" }, h("span", { class: "ps-home-day-date", text: match[1] }), part ? h("span", { class: "ps-home-day-part", text: part[2] }) : null, `・${part ? part[1] : match[2]}`);
+}
+// 【v449 photo5】思い出の小さなカードの2行目：ライブは日付と部（昼公演・1部 など）を先に（公演名は2行で切れることがあるため。前：「ライブ・6件」で日付が無かった）
+function memoryTileSub(group) {
+  if (!group?.live?.title) return `${group.works.length}件`;
+  const part = HOME_PART_SUFFIX.exec(group.live.title);
+  return `${memoryTitle({ day: group.day })}${part ? ` ${part[2]}` : ""}・${group.works.length}件`;
+}
+const HOME_PART_SUFFIX = /^(.*\S)\s+(昼公演|夜公演|昼の部|夜の部|第?[1-9１-９]部(?:（[^）]{1,6}）)?)$/;
 export function memoryOpenArgs(group) {
   if (group?.live) return { live: { liveId: group.live.liveId, title: group.live.title, date: group.day, venue: group.live.venue }, memory: true };
   return { day: group.day, memory: true };
@@ -291,9 +306,10 @@ export function renderPhotoHome(content, api) {
             h(
               "span",
               { class: "ps-home-hero-text" },
-              h("small", { text: latest.live ? "最近の思い出・ライブ" : "最近の思い出" }),
+              h("small", { text: latest.live ? "最近のライブ" : "最近の思い出" }), // 【v449 photo5】短く（前：「最近の思い出・ライブ」が SE で2行に折れた）
               h("b", { id: "ps-home-hero-title", text: memoryTitle(latest) }),
-              h("span", { text: [latest.live?.title ? memoryTitle({ day: latest.day }) : "", latest.live?.venue || "", countText(latest.works, api.videoEnabled && latest.videos > 0)].filter(Boolean).join("・") }),
+              // 【v449 photo5】日付・枚数を先に、長い会場は最後（切れるのは会場だけ。前：日付・会場・枚数の順で、SE では枚数が見えなかった）
+              h("span", { text: [latest.live?.title ? memoryTitle({ day: latest.day }) : "", countText(latest.works, api.videoEnabled && latest.videos > 0), latest.live?.venue || ""].filter(Boolean).join("・") }),
             ),
           ),
           h("button", { type: "button", class: "ps-home-hero-play", id: "ps-home-hero-play", "aria-label": "この思い出を再生する", onclick: () => api.openPlayer(latest.photos > 0 ? latest.works.filter((work) => work.kind !== "video") : latest.works, latest.photos > 0 ? "slideshow" : "videos", memoryTitle(latest)) }, lineIcon(PLAY_ICON), h("span", { text: "再生" })),
@@ -329,7 +345,7 @@ export function renderPhotoHome(content, api) {
             past.length > 0 ? h("button", { type: "button", class: "ps-home-memory ps-home-memory--past ps-hub-onthisday", id: "ps-hub-onthisday", onclick: () => api.push("album", { smart: "on-this-day" }) }, h("img", { src: api.objectUrl((past.find((work) => work.kind !== "video") ?? past[0]).thumb), alt: "", decoding: "async", loading: "lazy" }), h("b", { text: "過去の今ごろ" }), h("small", { text: `（${past.length}件）を見る ›` })) : null,
             others.map((group) => {
               const image = group.works.find((work) => work.kind !== "video") ?? group.works[0];
-              return h("button", { type: "button", class: `ps-home-memory${group.live ? " is-live" : ""}`, dataset: { day: group.day }, onclick: () => openGroup(group) }, h("img", { src: api.objectUrl(image.thumb), alt: "", decoding: "async", loading: "lazy" }), h("b", { text: memoryTitle(group) }), h("small", { text: `${group.live ? "ライブ・" : ""}${group.works.length}件` }));
+              return h("button", { type: "button", class: `ps-home-memory${group.live ? " is-live" : ""}`, dataset: { day: group.day }, onclick: () => openGroup(group) }, h("img", { src: api.objectUrl(image.thumb), alt: "", decoding: "async", loading: "lazy" }), h("b", { text: memoryTitle(group) }), h("small", { text: memoryTileSub(group) }));
             }),
           ),
         );
@@ -379,8 +395,8 @@ export function renderPhotoHome(content, api) {
           const take = list.slice(0, HOME_GRID_MAX - shown);
           nodes.push(
             section.open
-              ? h("button", { type: "button", class: "ps-home-day ps-home-day--open", dataset: { day: section.open.day }, "aria-label": `${section.title}の思い出を開く`, onclick: () => openGroup(section.open) }, h("span", { text: section.title }), h("small", { text: `${section.works.length}件 ›` }))
-              : h("p", { class: "ps-home-day" }, h("span", { text: section.title }), h("small", { text: `${section.works.length}件` })),
+              ? h("button", { type: "button", class: "ps-home-day ps-home-day--open", dataset: { day: section.open.day }, "aria-label": `${section.title}の思い出を開く`, onclick: () => openGroup(section.open) }, sectionTitle(section), h("small", { text: `${section.works.length}件 ›` }))
+              : h("p", { class: "ps-home-day" }, sectionTitle(section), h("small", { text: `${section.works.length}件` })),
           );
           nodes.push(
             h(
