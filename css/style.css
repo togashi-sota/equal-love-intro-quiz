@@ -11390,6 +11390,16 @@ body[data-screen="liveCallModePlayer"] .game-frame {
   cursor: pointer;
 }
 
+/* 【v448 audit】iPhone SE（320px）で4つが同じ幅だと「＝LOVEについて」「作品一覧」が「作品一／覧」のように折れていたので、
+   文字の長さに合わせた幅にして、すき間と文字を少しだけ小さくする */
+@media (max-width: 360px) {
+  .tab-button {
+    flex: 1 1 auto;
+    padding: 8px 3px;
+    font-size: 0.76rem;
+  }
+}
+
 .tab-button.is-active {
   background: linear-gradient(120deg, var(--color-primary), var(--color-primary-dark));
   color: #fff;
@@ -21865,7 +21875,8 @@ button.search-mode-tab:active {
 
 .live-guide-planner-fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* 【v448 audit】1fr だと WebKit の時刻の入力欄の既定の幅で列が広がり、iPhone SE・13 で［開演時刻］が枠の外へはみ出していた */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 6px;
 }
@@ -21873,12 +21884,16 @@ button.search-mode-tab:active {
 .live-guide-planner-field {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: 4px;
   font-size: 0.74rem;
   font-weight: 700;
 }
 
 .live-guide-planner-field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   min-height: 40px;
   padding: 4px 8px;
   border: 1.5px solid var(--color-primary-light);
@@ -22951,6 +22966,18 @@ button.search-mode-tab:active {
 #device-transfer-section,
 #backup-hub {
   scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px));
+}
+/* 【v448 audit】iPhone SE（320px）では枠が2重（14px＋14px）になり、バックアップの入口の文が 226px の細い列に詰まっていたので、
+   狭い画面だけ内側の枠の左右の余白を詰める（見た目の枠はそのまま） */
+@media (max-width: 360px) {
+  #device-transfer-section {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  #device-transfer-section > .lyrics-import-section {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
 }
 
 /* 【v447 history】メンバーの個人ページ：活動休止と復帰（js/membersScreen.js の buildHiatusCard） */

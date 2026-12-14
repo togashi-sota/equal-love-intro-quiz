@@ -26,6 +26,15 @@
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
+/* 【v448 audit】iPhone SE（320px）で「一覧カー／ド」「センター／表」と折れていたので、狭い画面だけ余白と文字を少し小さく */
+@media (max-width: 360px) {
+  .centers-view-tab {
+    flex: 1 1 auto;
+    padding: 9px 4px;
+    font-size: 0.8rem;
+  }
+}
+
 .centers-view-tab.is-active {
   background: var(--color-primary);
   border-color: var(--color-primary);

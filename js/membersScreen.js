@@ -1220,7 +1220,8 @@ function renderMemberDetail(songs, members, profiles, activities, member) {
     activityFacts.appendChild(buildFactRow("役割", member.roles.join("・")));
   }
   activityFacts.appendChild(buildFactRow("センター曲数", centerSummary.total ? `${centerSummary.total}曲（単独${centerSummary.singleCount}・W/複数${centerSummary.multiCount}）` : "0曲"));
-  activityFacts.appendChild(buildFactRow("参加ユニット数", `${unitSongs.length}曲`));
+  // 【v448 audit】数えているのはユニットの数ではなく曲の数（下の一覧も曲名）なので、見出しを「ユニット曲数」に
+  activityFacts.appendChild(buildFactRow("ユニット曲数", `${unitSongs.length}曲`));
   activityFacts.appendChild(buildFactRow("初センター曲", describeCenterFact(centerSummary.firstCenter)));
   // 初単独・初表題曲が初センターと同じ曲なら、同じ曲名を3行並べない
   if (centerSummary.firstSingleCenter && centerSummary.firstSingleCenter !== centerSummary.firstCenter) {

@@ -68,7 +68,10 @@ function buildTop() {
   history.type = "button";
   history.dataset.guideOpen = JSON.stringify({ home: "history" });
   history.appendChild(icon("hi-history"));
-  history.appendChild(el("span", "", "プレイ履歴を見る"));
+  // 【v448 audit】iPhone 13（390px）でも「プレイ履歴を見／る」と1字だけ折れたので、折れるなら「プレイ履歴／を見る」で折る
+  const historyLabel = el("span", "", "プレイ履歴");
+  historyLabel.append(document.createElement("wbr"), "を見る");
+  history.appendChild(historyLabel);
   history.addEventListener("click", () => callbacks.onOpen({ home: "history" }));
   quick.append(toList, history);
   top.appendChild(quick);
