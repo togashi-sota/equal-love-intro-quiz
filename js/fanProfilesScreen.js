@@ -359,7 +359,8 @@ export function retryFanProfilesLoad() {
 // 電波が戻った（online）とき、この画面を開いていて、前の読み込みが失敗していたら、1回だけ自動で読み直す
 function handleBrowserOnline() {
   if (!elements || !isFanProfilesScreenActive() || document.body?.dataset?.screen !== "fanProfiles") return;
-  if (friendsLoadStatus === "ok" || friendsLoadStatus === "loading" || friendsLoadStatus === "idle") return;
+  // 【v450 decide】"slow"（まだ待っている途中）も読み直さない（待ちを最初からやり直さない）
+  if (friendsLoadStatus === "ok" || friendsLoadStatus === "loading" || friendsLoadStatus === "slow" || friendsLoadStatus === "idle") return;
   renderProfileList();
 }
 

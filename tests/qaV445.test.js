@@ -73,7 +73,11 @@ function runListDialogTests() {
   assertEqual(has(works[2], "手遅れcaution"), true, "2つから選んだあとの「もう片方」は残りの1つ");
   const solo = talk(["2022年に発売されたユニット曲を教えて", "この中で1人で歌う曲を担当しているのは誰？"]);
   // 【v450 本人の判断】ユニット曲の一覧にソロ曲は入れない。代わりに、除いたソロ曲（髙松瞳・佐々木舞香の曲）の名前を答えに添える
-  assertEqual([has(solo[0], "僕のヒロイン") && has(solo[0], "真夜中マーメイド") && has(solo[0], "ユニット曲に数えていません"), solo[1].status !== "answer" || !has(solo[1], "髙松瞳")], [true, true], "一覧の中で1人で歌う曲：ユニット曲の一覧にソロ曲は入れず、除いたソロ曲を最初の答えに書く");
+  assertEqual(
+    [has(solo[0], "僕のヒロイン") && has(solo[0], "真夜中マーメイド") && has(solo[0], "ユニット曲に数えていません"), solo[1].status, has(solo[1], "1人で歌う曲はありません")],
+    [true, "notFound", true],
+    "一覧の中で1人で歌う曲：ユニット曲の一覧にソロ曲は入れず、除いたソロ曲を最初の答えに書く。続きの質問は「1人で歌う曲はありません」と答える",
+  );
   const videos = talk(["佐々木舞香さんと野口衣織さんが、そろって出ているYouTube動画は？", "その中で古いのは？", "いつ公開？", "その動画に一緒に出ているのは？"]);
   assertEqual(videos[1].intent, "resultPick", "動画の一覧：「その中で古いのは？」で1本選ぶ");
   assertEqual(videos[2].intent, "videoDate", "選んだ動画の公開日");

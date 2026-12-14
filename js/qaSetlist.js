@@ -437,6 +437,9 @@ export function answerShowSongFilter(show, perfs, raw, memberNames = []) {
   if (!asksFirst && !centerNames.length && !single && !category && !otherGroup) return null;
   const perfIds = new Set(perfs.map((perf) => perf.id));
   const rows = [];
+  // 【v450 decide・本人の判断】「ユニット曲」にソロ曲（歌唱メンバーが1人の曲）は含めない。除いたソロ曲は答えの終わりに名前だけ添える
+  const soloExcluded = category === "ユニット曲" && !/ソロ/.test(raw);
+  const soloLeftOut = [];
   perfs.forEach((perf) => counted(perf).filter((item) => item.order > 0).forEach((item) => {
     const song = item.songId ? SONG_BY_ID.get(item.songId) : null;
     if (otherGroup) {
@@ -449,12 +452,20 @@ export function answerShowSongFilter(show, perfs, raw, memberNames = []) {
     if (single && song?.workId !== single.workId) return;
     if (category && song?.category !== category) return;
     if (rows.some((row) => (row.song?.id ?? row.item.title) === (song?.id ?? item.title))) return;
+    if (soloExcluded && (song?.members ?? []).length === 1) {
+      if (!soloLeftOut.some((left) => left.song.id === song.id)) soloLeftOut.push({ song, item });
+      return;
+    }
     rows.push({ perf, item, song });
   }));
   const conditions = [asksFirst ? "初披露" : null, centerNames.length ? `センター ${centerNames.join("・")}` : null, single ? `${workNumber}枚目のシングル「${single.title}」の曲` : null, category, otherGroup ? `${otherGroup}の曲（カバー）` : null].filter(Boolean);
   const scope = `${show.title}（曲順が登録されている${perfs.length}公演${perfs.length > 1 ? `：${perfs.map((perf) => perf.dayLabel ?? formatDate(perf.date)).join("・")}` : ""}）`;
   const handled = [asksFirst ? "firstPerformance" : null, otherGroup ? "otherGroup" : null].filter(Boolean);
-  if (!rows.length) return { status: "notFound", intent: "setlistSongFilter", reason: "noData", handled, selectedLiveId: show.key, text: `${scope}で、「${conditions.join("・")}」に当てはまる曲の記録はありません。`, details: asksFirst ? ["初披露は、曲順が登録されている公演の中でいちばん早い披露で判断しています（登録の無い公演で先に歌った可能性があります）。"] : [], evidence: [evidence()], links: [], checks: conditions.map((entry) => `条件：${entry}`) };
+  // 初披露の注記がある曲だけを答えるとき（noted）は、除いたソロ曲も注記のある曲だけを書く
+  const notedFirst = asksFirst && rows.some((row) => /初披露/.test(row.item.note ?? ""));
+  const soloShown = soloLeftOut.filter((left) => !notedFirst || /初披露/.test(left.item.note ?? ""));
+  const soloNote = soloShown.length ? `ソロ曲の${soloShown.map((left) => `「${left.song.title}」`).join("・")}は、ユニット曲に数えていません。` : "";
+  if (!rows.length) return { status: "notFound", intent: "setlistSongFilter", reason: "noData", handled, selectedLiveId: show.key, text: `${scope}で、「${conditions.join("・")}」に当てはまる曲の記録はありません。${soloNote}`, details: asksFirst ? ["初披露は、曲順が登録されている公演の中でいちばん早い披露で判断しています（登録の無い公演で先に歌った可能性があります）。"] : [], evidence: [evidence()], links: [], checks: conditions.map((entry) => `条件：${entry}`) };
   const showCenter = /センター/.test(raw);
   // センターのプロフィール（「初披露された曲のセンターの出身地は？」）
   const centerAttr = /センター.{0,4}(出身|地元)/.test(raw) ? "birthplace" : /センター.{0,4}(誕生日)/.test(raw) ? "birthday" : /センター.{0,4}(血液型)/.test(raw) ? "bloodType" : null;
@@ -469,8 +480,8 @@ export function answerShowSongFilter(show, perfs, raw, memberNames = []) {
     handled,
     selectedLiveId: show.key,
     text: noted.length
-      ? `${scope}で初披露された曲は、曲順の記録の注記（公式・報道）では${noted.length}曲です：${named(noted)}。`
-      : `${scope}で、「${conditions.join("・")}」に当てはまる曲は${rows.length}曲です${asksFirst ? "（曲順が登録されている公演の中で、ここが最初の披露）" : ""}：${named(rows)}。`,
+      ? `${scope}で初披露された${category === "ユニット曲" ? "ユニット曲" : "曲"}は、曲順の記録の注記（公式・報道）では${noted.length}曲です：${named(noted)}。${soloNote}`
+      : `${scope}で、「${conditions.join("・")}」に当てはまる曲は${rows.length}曲です${asksFirst ? "（曲順が登録されている公演の中で、ここが最初の披露）" : ""}：${named(rows)}。${soloNote}`,
     details: [...(centerAttr ? main.flatMap((row) => (row.song?.center ?? []).map((name) => MEMBERS_FOR_SETLIST.find((member) => member.name === name)).filter(Boolean).map((member) => `「${row.item.title}」のセンター ${member.name}：${centerAttr === "birthplace" ? `${member.birthplace ?? "登録なし"}出身` : centerAttr === "birthday" ? member.birthday ?? "登録なし" : member.bloodType ?? "登録なし"}`)) : []), ...main.slice(0, 10).map((row) => `${row.perf.dayLabel ?? formatDate(row.perf.date)} ${row.item.order}曲目：「${row.item.title}」${row.item.note ? `（${row.item.note}）` : ""}`), inferred.length ? `このほか、曲順が登録されている公演の中ではここが最初の披露（初披露の注記なし）：${inferred.map((row) => `「${row.item.title}」`).join("・")}` : null, asksFirst && !noted.length ? "初披露は、曲順が登録されている公演の中でいちばん早い披露で判断しています（登録の無い公演で先に歌った可能性があります）。" : null].filter(Boolean),
     // 【R18】答えの一覧は答えの曲だけ（「このほか」の補足の曲は入れない。次の「その中で」にも使わない）
     resultSet: makeResultSet("song", `${show.title}の「${conditions.join("・")}」の曲`, main.filter((row) => row.song).map((row) => ({ type: "song", id: row.song.id, label: row.song.title, date: row.song.releaseDate, search: normalizeTerm(`${row.song.title} ${(row.song.center ?? []).join(" ")}`), memberIds: [], center: row.song.center ?? [], songId: row.song.id })), "given"),

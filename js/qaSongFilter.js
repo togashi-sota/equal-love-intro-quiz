@@ -380,6 +380,10 @@ export function answerSongConditions(parsed, today) {
     ? SONGS.filter((song) => song.category === CATEGORY.UNIT_SONG && (song.members ?? []).length === 1 && constraints.every((constraint) => constraint.soloExcluded || constraint.test(song)))
     : [];
   const soloNote = soloLeftOut.length ? `ソロ曲の${soloLeftOut.map((song) => `「${song.title}」`).join("・")}は、ユニット曲に数えていません。` : "";
+  // 曲の先（「〜を歌ってる子のメンバーカラー」）を聞いているのに、ソロ曲を除いたら曲が無いときは、答えを確定しない（v448 と同じ扱い。除いた理由は添える）
+  if (!list.length && soloLeftOut.length && /(歌って(る|いる)|参加して(る|いる)|入って(る|いる))(子|人|メンバー)/.test(raw)) {
+    return make("notFound", "droppedCondition", { reason: "partialCondition", handled, text: `「${label}」に当てはまる曲が無いため、聞かれた答えを確定しません。${soloNote}`, checks: constraints.map((constraint) => `条件：${constraint.label}`), evidence: [SONG_EVIDENCE] });
+  }
   if (!list.length) return make("notFound", "songConditions", { reason: "noData", handled, text: `「${label}」に当てはまる曲は、登録されていません。${soloNote}`, checks: constraints.map((constraint) => `条件：${constraint.label}`), evidence: [SONG_EVIDENCE] });
   return make("answer", "songConditions", {
     handled,

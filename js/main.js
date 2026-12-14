@@ -5800,7 +5800,7 @@ deviceTransferIssueButtonElement.addEventListener("click", async () => {
   deviceTransferIssueResultElement.textContent = "発行しています…";
   deviceTransferCodePanelElement.hidden = true;
 
-  // 【2026-12-14 v449 friends】書き込みは途中で打ち切らない（届いたか分からなくなるため）。通信状況で決めた時間（v450：既定5秒・遅い回線は長め）を過ぎたら「時間がかかっています」を足す
+  // 【2026-12-14 v449 friends】書き込みは途中で打ち切らない（届いたか分からなくなるため）。12秒を過ぎたら「時間がかかっています」を足す
   const cancelSlowNotice = scheduleSlowNotice(() => {
     deviceTransferIssueResultElement.textContent = `発行しています…${SLOW_WRITE_NOTICE}`;
   });
@@ -5841,7 +5841,7 @@ deviceTransferClaimButtonElement.addEventListener("click", async () => {
   deviceTransferClaimResultElement.hidden = false;
   deviceTransferClaimResultElement.textContent = "確認しています…";
 
-  // 【2026-12-14 v449 friends】書き込みは途中で打ち切らない。通信状況で決めた時間（v450：既定5秒・遅い回線は長め）を過ぎたら「時間がかかっています」を足す
+  // 【2026-12-14 v449 friends】書き込みは途中で打ち切らない。12秒を過ぎたら「時間がかかっています」を足す
   const cancelSlowNotice = scheduleSlowNotice(() => {
     deviceTransferClaimResultElement.textContent = `確認しています…${SLOW_WRITE_NOTICE}`;
   });
@@ -5869,7 +5869,7 @@ dataRecoveryRequestButtonElement.addEventListener("click", async () => {
   dataRecoveryResultElement.hidden = false;
   dataRecoveryResultElement.textContent = "依頼を作成しています…";
 
-  // 【2026-12-14 v449 friends】書き込みは途中で打ち切らない。通信状況で決めた時間（v450：既定5秒・遅い回線は長め）を過ぎたら「時間がかかっています」を足す
+  // 【2026-12-14 v449 friends】書き込みは途中で打ち切らない。12秒を過ぎたら「時間がかかっています」を足す
   const cancelSlowNotice = scheduleSlowNotice(() => {
     dataRecoveryResultElement.textContent = `依頼を作成しています…${SLOW_WRITE_NOTICE}`;
   });
