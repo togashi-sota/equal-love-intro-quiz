@@ -9,8 +9,10 @@ import {
   pickQuestionSongs,
   generateChoices,
   buildQuizQuestions,
+  buildQuestionsFromSongIds,
+  planCustomAudioQuiz,
 } from "../js/quiz.js";
-import { CATEGORY } from "../js/data/songs.js";
+import { CATEGORY, SONGS } from "../js/data/songs.js";
 import { assertEqual } from "./test-utils.js";
 
 // テスト用の仮の曲プール（本物のsongs.jsとは別に、テスト専用のデータを用意する）
@@ -127,5 +129,46 @@ export function runQuizTests() {
         "distractorPool指定時：ダミー選択肢に、出題対象プールに無い曲（カテゴリ全体由来）が含まれうる"
       );
     });
+  }
+  // ===== planCustomAudioQuiz（2026-12-15 v450 games係：オリジナル問題作成モードの音源を使う形式） =====
+  {
+    const titleTracks = SONGS.filter((song) => song.category === CATEGORY.TITLE_TRACK);
+    const unitSongs = SONGS.filter((song) => song.category === CATEGORY.UNIT_SONG);
+    // この端末：表題曲は2曲、ユニット曲は5曲だけ音源がある。ユニット曲を2曲選び、不正解のカテゴリは「表題曲のみ」（初期値）
+    const playableTitle = titleTracks.slice(0, 2);
+    const playableUnit = unitSongs.slice(0, 5);
+    const allPlayable = [...playableTitle, ...playableUnit];
+    const selected = playableUnit.slice(0, 2);
+
+    // 前の作り：カテゴリ（音源のある表題曲2曲）からだけ不正解を選ぶ → 選択肢が4つにならない
+    const before = buildQuestionsFromSongIds(selected.map((song) => song.id), playableTitle);
+    assertEqual(before.every((question) => question.choices.length < 4), true, "（前の作り）カテゴリに音源のある曲が少ないと、選択肢が4つに満たない（問題画面で止まる原因）");
+
+    const plan = planCustomAudioQuiz({ playableSelectedSongs: selected, categoryPlayablePool: playableTitle, allPlayableSongs: allPlayable });
+    assertEqual(plan.ok && plan.widened, true, "カテゴリに音源のある曲が4曲未満なら、音源のある全曲へ広げる");
+    const after = buildQuestionsFromSongIds(plan.questionSongIds, plan.distractorPool);
+    assertEqual(after.length, 2, "選んだ2曲とも出題する");
+    assertEqual(after.every((question) => question.choices.length === 4), true, "広げたあとは、どの問題も4択");
+    assertEqual(
+      after.every((question) => new Set(question.choices.map((choice) => choice.id)).size === 4 && question.choices.some((choice) => choice.id === question.song.id)),
+      true,
+      "4択は重複なし・正解を必ず含む"
+    );
+    assertEqual(
+      after.every((question) => question.choices.every((choice) => allPlayable.some((song) => song.id === choice.id))),
+      true,
+      "選択肢は音源のある曲だけ（2026-08-15 本人指示：音源の無い曲は選択肢にも出さない）"
+    );
+
+    const enoughCategory = planCustomAudioQuiz({ playableSelectedSongs: selected, categoryPlayablePool: playableUnit, allPlayableSongs: allPlayable });
+    assertEqual(enoughCategory.ok && !enoughCategory.widened && enoughCategory.distractorPool === playableUnit, true, "カテゴリに4曲以上あれば、今までどおりカテゴリから選ぶ");
+
+    const noAudio = planCustomAudioQuiz({ playableSelectedSongs: [], categoryPlayablePool: playableTitle, allPlayableSongs: allPlayable });
+    assertEqual([noAudio.ok, noAudio.reason], [false, "no-playable-selected"], "選んだ曲に音源が1曲も無ければ始めない（前は音源の無い曲のまま始めていた）");
+    assertEqual(noAudio.message.includes("音源"), true, "始めない理由（音源が無い）を案内する");
+
+    const tooFew = planCustomAudioQuiz({ playableSelectedSongs: selected, categoryPlayablePool: selected, allPlayableSongs: [...selected, playableTitle[0]] });
+    assertEqual([tooFew.ok, tooFew.reason], [false, "too-few-playable-songs"], "音源のある曲が全部で4曲未満なら、4択を作れないので始めない");
+    assertEqual(tooFew.message.includes("3曲"), true, "今の音源の曲数を案内に出す");
   }
 }

@@ -21,6 +21,7 @@ import { scrollToTop } from "./screens.js";
 import { nextLobbyRenderSequence, recordLobbyRenderEvent, countLobbyRenderStartsInLastSecond } from "./lobbyRenderDiagnosticLog.js";
 import { promptReturnToLobby } from "./onlineBattleLobbyReturnPrompt.js";
 import { promptLeaveMatch, hasVoluntarilyLeftMatch } from "./onlineBattleLeaveMatchPrompt.js";
+import { clearOnlineBattleResumeSnapshot } from "./onlineBattleResume.js";
 import { promptResultLeaveRoom } from "./onlineBattleResultLeavePrompt.js";
 import { promptResultGoHome } from "./onlineBattleResultHomePrompt.js";
 import {
@@ -214,7 +215,8 @@ import { getCurrentTimeAttackStats } from "./timeAttackScreen.js";
 // という既存の方針どおり、絞り込みの種類（音源／歌詞）はjs/battleModes/index.jsの
 // getAvailabilityKind()に一元的に委ねる。
 import { getAvailableSongIds, AVAILABLE_DATA_KIND } from "./availableSongs.js";
-import { reportMyAvailableSongIdsForKind, computeRoomCommonSongPool } from "./onlineBattleSongAvailability.js";
+import { reportMyAvailableSongIdsForKind, reportMyQuizCatalog, computeRoomCommonSongPool } from "./onlineBattleSongAvailability.js";
+import { buildQuizCatalogPayload } from "./onlineBattleQuizCatalog.js";
 // 【2026-08-27新設】共同選曲（参加者全員がお気に入り・プレイリストから曲を選び、
 // 全員の選択の和集合を実際の出題対象にする機能）。判定ロジック（和集合の計算）は
 // js/onlineBattleCollaborativeSelectionPayloads.jsへ分離されている
@@ -2687,6 +2689,10 @@ function renderSpectatorView(room) {
 // gameModeで分岐せず常に両方を報告する（各対戦モードのどちらを実際に使うかは
 // js/battleModes/index.jsのgetAvailabilityKind()側の責務）。
 async function reportMyAvailableSongIdsForRoom(roomId) {
+  // 【2026-12-15 v450 games係】曲の一覧の署名を、所持曲の報告より先に書く（ホストは「所持曲の報告はあるのに
+  // 署名が無い」人を古いアプリと見分けるため。js/onlineBattleQuizCatalog.js 参照）。
+  await reportMyQuizCatalog({ roomId, payload: buildQuizCatalogPayload() });
+  if (currentRoomId !== roomId) return;
   const [availableAudioSongIds, availableLyricsSongIds] = await Promise.all([
     getAvailableSongIds(AVAILABLE_DATA_KIND.AUDIO),
     getAvailableSongIds(AVAILABLE_DATA_KIND.LYRICS),
@@ -3255,6 +3261,8 @@ export async function finishOnlineBattleMatch(result, answeredCount) {
       // 食い違っている）。再送しても解決しないため、通信エラーとは別の案内にし、
       // 再送ボタンからは呼び出せないようにする（pendingFinishResultをnullに戻して塞ぐ）。
       pendingFinishResult = null;
+      // この試合の結果はもう決まっているので、続きの記録（js/onlineBattleResume.js）も消す。
+      clearOnlineBattleResumeSnapshot();
       elements.waitingLeadText.textContent = "結果の送信中に問題が発生しました。お手数ですが、ホストにご確認のうえ、もう一度対戦をやり直してください。";
       elements.waitingSubmitError.hidden = false;
       elements.waitingRetryButton.hidden = true;
@@ -3266,6 +3274,10 @@ export async function finishOnlineBattleMatch(result, answeredCount) {
     return;
   }
   pendingFinishResult = null;
+  // 【2026-12-15 v450 レビュー M3】結果を送れたら、この試合の続きの記録（js/onlineBattleResume.js）を消す。
+  // 送る前ではなく送れた後に消すのは、送信に失敗したまま閉じて戻ったとき、第1問からやり直しにならず、
+  // 記録から同じ結果を送り直せるようにするため。
+  clearOnlineBattleResumeSnapshot();
   elements.waitingSubmitError.hidden = true;
   elements.waitingRetryButton.hidden = false;
   elements.waitingLeadText.textContent = "あなたの結果を送信しました。他のプレイヤーの終了を待っています。";
@@ -3285,6 +3297,8 @@ export function reportOnlineBattleProgress(answeredCount) {
 // ここでは状態の後片付けだけを行う。
 export async function quitOnlineBattleDuringQuiz() {
   const roomId = currentRoomId;
+  // 【2026-12-15 v450 レビュー M3】自分で抜けた試合の続きの記録は、もう使わないので消す。
+  clearOnlineBattleResumeSnapshot();
   stopListeningToRoom();
   resetOnlineBattleMatchState();
   currentRoomId = null;
@@ -3330,6 +3344,8 @@ export function abortOnlineBattleMatchDueToAudioTrouble() {
   const roomId = currentRoomId;
   const matchId = currentMatchId;
   if (!roomId || !matchId) return;
+  // 【2026-12-15 v450 レビュー M3】無効にした試合の続きの記録は、もう使わないので消す。
+  clearOnlineBattleResumeSnapshot();
   elements.navigateTo("onlineBattleLobby");
   if (latestRoom) renderLobby(latestRoom);
   // fire-and-forget：js/onlineBattle.js側で例外を握りつぶしてreason付きの{ok:false}を返す
@@ -4119,6 +4135,8 @@ export function initOnlineBattleScreens(newElements) {
     const room = latestRoom;
     const matchId = currentMatchId;
     promptLeaveMatch(currentRoomId, currentMatchId, () => {
+      // 【2026-12-15 v450 レビュー M3】途中で抜けた試合の続きの記録は、もう使わないので消す。
+      clearOnlineBattleResumeSnapshot();
       saveVoluntaryLeaveHistoryEntry(room, matchId);
       elements.navigateTo("onlineBattleLobby");
       if (latestRoom) renderLobby(latestRoom);

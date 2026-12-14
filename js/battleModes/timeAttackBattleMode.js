@@ -19,6 +19,7 @@ import {
 } from "../questionSource.js";
 import { MIN_SONGS_REQUIRED, filterSongsByCategory } from "../quiz.js";
 import { SONGS } from "../data/songs.js";
+import { validateAudioBattleParticipantCompatibility } from "../onlineBattleQuizCatalog.js";
 
 export const gameMode = "timeAttack";
 // 【2026-11-XX修正・本人指示：二重確認レビューで発見】オンライン対戦のロビーの
@@ -39,6 +40,10 @@ export const playbackType = "intro";
 // 【2026-08-27新設】オンライン対戦の共通曲判定（js/onlineBattleSongAvailability.js）が、
 // このモードを「音源の所持状況」で絞り込むべきと判断するための識別子。
 export const availabilityKind = "audio";
+// 【2026-12-15 v450 games係】対戦開始の直前に、参加者全員がホストと同じ曲の一覧（アプリの版）で
+// 問題を作れるかを確かめる（js/onlineBattleQuizCatalog.js。js/battleModes/index.js の
+// validateParticipantCompatibilityForMode() 経由で、開始・再戦の確認から呼ばれる）。
+export const validateParticipantCompatibility = validateAudioBattleParticipantCompatibility;
 // 【2026-09-05新設・本人指示：モード切替時の設定残留バグ対応】このモードのロビーUI
 // （js/onlineBattleScreen.jsの4択「①表題曲のみ②表題曲＋全員曲③全曲④曲を選んで出題」）が
 // settings.questionSource（type: collaborativeSelection）を実際に管理・表示できることを表す

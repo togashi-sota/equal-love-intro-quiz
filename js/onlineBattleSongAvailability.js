@@ -71,6 +71,21 @@ export async function reportMyAvailableSongIdsForKind({ roomId, kind, availableS
   }
 }
 
+// 【2026-12-15 v450 games係】この端末の曲の一覧の「署名」（js/onlineBattleQuizCatalog.js）を、今いるルームの
+// players/{uid}/quizCatalog へ書く。ホストは対戦開始の直前に全員の署名を比べ、アプリの版の違いで
+// 問題・選択肢が端末ごとにずれる対戦を始めない。所持曲の報告と同じく、失敗しても例外を外へ投げない
+// （書けなかった人は「署名の無い古いアプリ」と同じ扱いになる）。
+export async function reportMyQuizCatalog({ roomId, payload }) {
+  try {
+    await authReady;
+    const uid = getCurrentUid();
+    if (!uid) return;
+    await update(ref(database, `rooms/${roomId}/players/${uid}`), { quizCatalog: payload });
+  } catch {
+    // ルール未対応・通信不調等。致命的ではない。
+  }
+}
+
 // 現在のルームの参加者（players）全員について、指定した種類の所持曲一覧を読み取る。
 // 読み取れなかった・そもそも書き込まれていない参加者はnullとして返す。
 // 戻り値: (string[] | null)[]

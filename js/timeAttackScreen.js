@@ -134,6 +134,9 @@ let missCountThisQuestion = 0; // 今の問題で、これまでに何回間違�
 let skippedCount = 0;
 let selectedAnswersThisQuestion = []; // 今の問題で、押した順に選択肢の曲名を貯める（履歴の詳細表示用）
 let runFailed = false; // LOVE連チャンで、全問クリアできずに終了したかどうか
+// 【2026-12-15 v450】オンライン対戦の途中で閉じて戻ったとき、その問題で閉じる前に使った時間（上限あり）。
+// 次に記録する1問の時間に足す（js/onlineBattleResume.js 参照）。ふだんは0。
+let carriedElapsedMsThisQuestion = 0;
 
 // タイムアタックを開始する直前に呼ぶ。実行中の記録をすべてリセットする。
 export function startTimeAttackRun(rule, questionCountValue, categoryFilterValue, variant = TIME_ATTACK_VARIANT.INTRO) {
@@ -151,6 +154,7 @@ export function startTimeAttackRun(rule, questionCountValue, categoryFilterValue
   selectedAnswersThisQuestion = [];
   skippedCount = 0;
   runFailed = false;
+  carriedElapsedMsThisQuestion = 0;
 }
 
 export function getCurrentTimeAttackRule() {
@@ -173,6 +177,38 @@ export function getCurrentTimeAttackSeed() {
 // renderTimeAttackResult()（保存まで行う）は呼ばず、この関数で生の数値だけを受け取る。
 export function getCurrentTimeAttackStats() {
   return { totalElapsedMs, correctCount, missCount, skippedCount, perQuestionResults, runFailed };
+}
+
+// 【2026-12-15 v450 games係】オンライン対戦の途中でアプリを閉じて戻ったとき、終えた問題までの記録を戻す
+// （js/onlineBattleResume.js 参照）。startTimeAttackRun() の直後に呼ぶ。
+// currentQuestion があれば、途中だった問題のミス・押した曲・使った時間をそのまま引き継ぐ（無ければ0から）。
+export function restoreTimeAttackRunProgress({
+  totalElapsedMs: restoredElapsedMs,
+  correctCount: restoredCorrectCount,
+  missCount: restoredMissCount,
+  skippedCount: restoredSkippedCount = 0,
+  perQuestionResults: restoredResults,
+  runFailed: restoredRunFailed = false,
+  currentQuestion = null,
+}) {
+  totalElapsedMs = restoredElapsedMs;
+  correctCount = restoredCorrectCount;
+  missCount = restoredMissCount;
+  skippedCount = restoredSkippedCount;
+  perQuestionResults = [...restoredResults];
+  runFailed = restoredRunFailed === true;
+  missCountThisQuestion = currentQuestion?.missCount ?? 0;
+  selectedAnswersThisQuestion = [...(currentQuestion?.selectedAnswers ?? [])];
+  carriedElapsedMsThisQuestion = currentQuestion?.carriedElapsedMs ?? 0;
+}
+
+// 今の問題の途中の記録（オンライン対戦の続きの記録に使う。読み取りだけ）。
+export function getCurrentTimeAttackQuestionProgress() {
+  return {
+    missCount: missCountThisQuestion,
+    selectedAnswers: [...selectedAnswersThisQuestion],
+    carriedElapsedMs: carriedElapsedMsThisQuestion,
+  };
 }
 
 // LOVE連チャンで1回間違えて即終了になったときに呼ぶ。renderTimeAttackResult()側で、
@@ -213,7 +249,11 @@ export function recordTimeAttackSkip({ elapsedMs, question, resolution }) {
   recordTimeAttackAnswer({ elapsedMs, isCorrect: false, question, resolution });
 }
 
-export function recordTimeAttackAnswer({ elapsedMs, isCorrect, question, resolution = null }) {
+export function recordTimeAttackAnswer({ elapsedMs: measuredElapsedMs, isCorrect, question, resolution = null }) {
+  // 途中で閉じて戻った問題は、閉じる前に使った時間を足す（ふだんは carriedElapsedMsThisQuestion が0で、何も変わらない）。
+  const elapsedMs =
+    carriedElapsedMsThisQuestion > 0 ? (measuredElapsedMs ?? 0) + carriedElapsedMsThisQuestion : measuredElapsedMs;
+  carriedElapsedMsThisQuestion = 0;
   if (elapsedMs !== null) {
     totalElapsedMs += elapsedMs;
   }

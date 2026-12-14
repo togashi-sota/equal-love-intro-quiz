@@ -139,3 +139,39 @@ export function buildQuestionsFromSongIds(songIds, distractorPool) {
     .filter(isQuizReadySong); // 【2026-12-05 v438】音源の準備がない曲は出題しない（オリジナル問題で選んでいても）
   return buildReviewQuizQuestions(questionSongs, distractorPool);
 }
+
+// 【2026-12-15 v450 games係】オリジナル問題作成モード（音源を使う形式：イントロ・アウトロ・ランダム再生）で、
+// 出題する曲と不正解の選択肢の母集団を決める（純粋関数。音源の有無は呼び出し側が調べて渡す）。
+// 【直したこと】以前は (1) 選んだ曲に音源が1曲も無いとき、音源の無い曲のまま始めていた、
+// (2) 不正解の選択肢を選ぶカテゴリ（初期値「表題曲のみ」）に音源のある曲が少ないと、選択肢が4つに満たず、
+// 問題画面の描画（choices[index].title）で止まっていた。
+//   playableSelectedSongs : 選んだ曲のうち、この端末に音源がある曲
+//   categoryPlayablePool  : 不正解の選択肢のカテゴリのうち、音源がある曲
+//   allPlayableSongs      : この端末で音源がある全曲（クイズに出せる曲だけ）
+// 戻り値：{ ok: true, questionSongIds, distractorPool, widened }（widened＝カテゴリでは足りず全曲へ広げた）
+//         { ok: false, reason, message }（始めない。message は画面に出す案内）
+export function planCustomAudioQuiz({ playableSelectedSongs, categoryPlayablePool, allPlayableSongs }) {
+  if (playableSelectedSongs.length === 0) {
+    return {
+      ok: false,
+      reason: "no-playable-selected",
+      message: "選んだ曲の音源が、この端末にありません。ホームの「データを追加・更新」から音源を入れてください。",
+    };
+  }
+  // 正解の曲がカテゴリに入っていても不正解が3つ選べるよう、カテゴリに4曲以上あればそのまま使う。
+  const useCategory = categoryPlayablePool.length >= MIN_SONGS_REQUIRED;
+  const distractorPool = useCategory ? categoryPlayablePool : allPlayableSongs;
+  if (distractorPool.length < MIN_SONGS_REQUIRED) {
+    return {
+      ok: false,
+      reason: "too-few-playable-songs",
+      message: `4択を作るには、音源の入った曲が${MIN_SONGS_REQUIRED}曲以上必要です（この端末は今${allPlayableSongs.length}曲）。ホームの「データを追加・更新」から音源を入れてください。`,
+    };
+  }
+  return {
+    ok: true,
+    questionSongIds: playableSelectedSongs.map((song) => song.id),
+    distractorPool,
+    widened: !useCategory,
+  };
+}

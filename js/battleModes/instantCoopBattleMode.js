@@ -11,12 +11,17 @@
 // js/instantCoopMatchProgress.jsのfinalizeMatch()が担う。
 
 import * as instantBattleMode from "./instantBattleMode.js";
+import { validateAudioBattleParticipantCompatibility } from "../onlineBattleQuizCatalog.js";
 
 export const gameMode = "instantCoop";
 export const label = "一瞬協力";
 export const description = "曲を一瞬だけ聴いて、みんなで力を合わせて当てます";
 export const playbackType = "instant";
 export const availabilityKind = "audio";
+// 【2026-12-15 v450 games係】対戦開始の直前に、参加者全員がホストと同じ曲の一覧（アプリの版）で
+// 問題を作れるかを確かめる（js/onlineBattleQuizCatalog.js。js/battleModes/index.js の
+// validateParticipantCompatibilityForMode() 経由で、開始・再戦の確認から呼ばれる）。
+export const validateParticipantCompatibility = validateAudioBattleParticipantCompatibility;
 
 export const defaultSettings = instantBattleMode.defaultSettings;
 export const validateSettings = instantBattleMode.validateSettings;

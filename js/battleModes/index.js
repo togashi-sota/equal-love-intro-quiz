@@ -92,7 +92,9 @@ export function getAvailabilityKind(gameMode) {
 // 参加者全員の端末が「ホストと全く同じ問題を作れるか」をモードごとに確かめる窓口。
 // context: { settings（共通曲へ絞り込んだ後の設定）, players（room.players）, hostUid }
 // 戻り値: 開始してよければnull、止めるべきならホストの画面に出す文言。
-// このメソッドを持たないモード（音源を使うモード等）は、何もしない（null）。
+// このメソッドを持たないモードは、何もしない（null）。
+// 【2026-12-15 v450】音源を使うモード（イントロ・ランダム再生・アウトロ・一瞬バトル・一瞬協力）も、
+// 曲の一覧の署名で確かめるようになった（js/onlineBattleQuizCatalog.js）。
 export function validateParticipantCompatibilityForMode(gameMode, context) {
   const mode = getBattleMode(gameMode);
   if (!mode?.validateParticipantCompatibility) return null;
