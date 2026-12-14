@@ -101,6 +101,7 @@ const APP_SHELL_FILES = [
   // 【2026-10-29追加】歌詞パックで上書きする前の控え（1曲ごとに戻せる）
   "./js/lyricsBackupStorage.js",
   "./js/main.js",
+  "./js/bootWatchdog.js", // 【2026-12-15 v451 verify】起動の見張り（index.html が main.js より前に読む）
   "./js/serviceWorkerUpdateCheck.js", // 【2026-12-04 v437】裏から戻したときにも新しい版を確かめる（main.js が起動時に読む）
   "./js/onboardingScreen.js",
   "./js/guideScreen.js",

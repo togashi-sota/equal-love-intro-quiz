@@ -472,6 +472,8 @@
     import { runBattleQuestionBreakdownTests } from "./tests/battleQuestionBreakdown.test.js";
     import { runOnlineBattleMatchConfirmationPayloadsTests } from "./tests/onlineBattleMatchConfirmationPayloads.test.js";
     import { runAudioTests } from "./tests/audio.test.js";
+    // 【2026-12-15 v451 verify】起動の見張り（main.js の部品が読めない・返ってこないときの案内）
+    import { runBootWatchdogTests, runBootWatchdogWiringTests, runHomeAudioCountFailureWiringTests } from "./tests/bootWatchdog.test.js";
     import { runAudioIndexedDbErrorRegressionTests } from "./tests/audioIndexedDbErrorRegression.test.js";
     import { runOnlineBattleCapacitySecurityRulesTests } from "./tests/onlineBattleCapacitySecurityRules.test.js";
     import { runOnlineBattleCapacityRaceRegressionTests } from "./tests/onlineBattleCapacityRaceRegression.test.js";
@@ -801,6 +803,9 @@
     // 集計（printSummary）より前に必ず完了を待つ。
     await runAudioTests();
     await runAudioIndexedDbErrorRegressionTests();
+    runBootWatchdogTests();
+    await runBootWatchdogWiringTests();
+    await runHomeAudioCountFailureWiringTests();
     await runRevealAudioPlayUntilEndedTests();
     await runWeakSongsAnswerPoolWiringRegressionTests();
     runOnlineBattleCapacitySecurityRulesTests();

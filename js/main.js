@@ -427,6 +427,12 @@ import { loadAutoFeedData } from "./autoFeedData.js";
 import { PREVIEW_BUILD } from "./previewBuild.js";
 import { initPreviewBuildUi } from "./previewBuildUi.js";
 
+// 【2026-12-15 v451 verify】ここまで来た＝import した部品（Firebase の部品を含む）がすべて読めた。
+// 起動の見張り（js/bootWatchdog.js。読めない・返ってこないときに［もう一度読み込む］の案内を出す）に知らせる。
+// 見張りが読めていなくても困らないよう、名前の決まった印とイベントだけを使う（見張りの関数は呼ばない）。
+document.documentElement.dataset.appBoot = "ready";
+document.dispatchEvent(new Event("equallove:app-boot-ready"));
+
 // 【2026-12-05 v438】試験版のときだけ、「試験版」の札と、使えない機能（オンライン対戦など）の説明を出す。
 // 本番では印が無いので、何もしない（画面を変えない）。import() で後から読む形は、WebKit（Windows 版）のエミュレーションで
 // 読み込みが終わらないことがあったため、最初から読む形にした（小さなファイル。印が無ければ関数を呼んでも何もしない）。
