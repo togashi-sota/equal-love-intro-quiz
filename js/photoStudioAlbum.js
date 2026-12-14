@@ -573,7 +573,7 @@ export async function renderAlbumView(content, api, args = {}) {
       }
     }
     const listMode = ui.albumKind === "albums";
-    playToggle.hidden = listMode;
+    playToggle.hidden = listMode || memoryPlayInCard();
     selectToggle.hidden = listMode;
     searchToggle.hidden = listMode;
     viewToggle.hidden = listMode;
@@ -780,6 +780,7 @@ export async function renderAlbumView(content, api, args = {}) {
     if (inAlbumNow()) summary.hidden = true;
     grid.dataset.cols = String(cols);
     playToggle.disabled = shown.length === 0;
+    playToggle.hidden = memoryPlayInCard() || ui.albumKind === "albums" || !playerModule;
     if (works.length === 0) {
       grid.replaceChildren(
         h(
@@ -850,6 +851,11 @@ export async function renderAlbumView(content, api, args = {}) {
 
   // ---- 再生（js/memoryPlayer.js があるときだけ） ----
   let playerModule = null;
+  // 【v449 photo5】思い出のページ（ライブ・日）では、再生の入口は上のカードの［▶ 再生］1つ（写真と動画があれば、そこで種類を選ぶ）。
+  // 帯の［再生］は同じ写真・動画を流すだけ（ちがいはオープニングの有無）で、同じ画面に［再生］が2つ並んでいた。
+  // 写真・動画で絞ったとき・探したとき・別のアルバムを開いたとき（＝見えている一覧がカードと違うとき）は、帯の［再生］を出す（見えているものを流す）
+  let memoryHeadShown = false;
+  const memoryPlayInCard = () => memoryHeadShown && ui.albumFilter === "focus" && ui.albumKind === "all" && !ui.albumQuery.trim();
   const playTitle = () => (ui.albumFilter === "focus" ? focus?.title || "思い出" : ui.albumFilter === "all" ? "思い出アルバム" : filterName(ui.albumFilter) || "思い出アルバム");
   const openPlayer = (list, mode, startIndex = 0) => {
     if (!playerModule || list.length === 0) return;
@@ -1506,7 +1512,13 @@ export async function renderAlbumView(content, api, args = {}) {
           loadPlayer: () => probeMemoryPlayer(),
           suggestCard: (need, memoriesModule) => liveSuggestCard(need, { api: { updateWorks: (ids, fields) => api.store.updateWorks(ids, fields) }, memoriesModule, id: "ps-memory-suggest", after: (candidate) => api.push("album", { live: { liveId: candidate.liveId, title: memoriesModule.workLiveTitle(candidate), date: candidate.lateNight ? candidate.date : focus.id, venue: candidate.venue }, memory: true }) }),
           showFavorites: () => setFilter("fav"),
+          orderedWorks: () => groupWorks(works.filter(inFocus), groupFor()).flatMap((group) => group.works),
         });
+        memoryHeadShown = Boolean(memoryHead.querySelector("#ps-memory-play"));
+        if (memoryPlayInCard()) {
+          closePanels();
+          playToggle.hidden = true;
+        }
       })
       .catch(() => {});
   }

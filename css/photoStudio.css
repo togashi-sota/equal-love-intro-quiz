@@ -5335,3 +5335,80 @@ button.ps-home-day--open small {
 .ps-memory-head.is-compact .ps-memory-more-actions {
   flex-wrap: wrap;
 }
+
+/* ---- 【v449 photo5】日付・DAY・部を省略しない（SE 320 で確かめた） ---- */
+/* ライブの思い出のカード：日付（DAY1 など）は切らない。枚数・会場は入らなければ次の行へ（会場だけ「…」） */
+.ps-memory-sub.is-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  min-width: 0;
+}
+.ps-memory-sub.is-wrap > span {
+  white-space: nowrap;
+}
+.ps-memory-sub.is-wrap > .ps-memory-sub-venue {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ps-memory-daytag {
+  color: var(--ps-strong, #c2255c);
+  font-weight: 900;
+}
+/* カードの［再生］の選ぶメニュー（写真と動画の両方があるときだけ） */
+.ps-memory-playmenu {
+  margin-top: 6px;
+}
+/* ホームの一覧の見出し：日付は切らずに、公演名は2行まで */
+.ps-home-day .ps-home-day-text.is-live {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.ps-home-day .ps-home-day-date,
+.ps-home-day .ps-home-day-part {
+  white-space: nowrap;
+}
+.ps-home-day .ps-home-day-part {
+  margin-left: 4px;
+  color: var(--ps-strong, #c2255c);
+}
+/* ホームの「最近の思い出」：公演名は2行まで（前：1行で「＝LOVE 9…」） */
+.ps-home-hero--compact .ps-home-hero-text b#ps-home-hero-title {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.ps-home-hero--compact .ps-home-hero-text small {
+  white-space: nowrap;
+}
+/* ホームの候補が2つ以上（同じ日の昼・夜など）：ボタンを1つずつ横いっぱいに（前：細い丸の中で公演名が縦に詰まり、「昼公演」「夜公演」が切れた） */
+#ps-live-suggest.is-thin:not(.is-compact):not(.is-late) .ps-live-suggest-buttons {
+  flex-wrap: wrap;
+}
+#ps-live-suggest.is-thin:not(.is-compact):not(.is-late) .ps-live-suggest-buttons .ps-button {
+  flex: 1 1 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  line-height: 1.35;
+}
+#ps-live-suggest.is-thin:not(.is-compact):not(.is-late) .ps-live-suggest-no {
+  margin-left: auto;
+}
+/* 日の思い出の候補（1つだけ）：説明の文を下の行いっぱいに（前：説明が右の列に入り、Android〈412〉・PC で公演名と日付が見えず、［思い出にする］が縦に潰れた） */
+.ps-live-suggest.is-compact > .ps-note {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0;
+}

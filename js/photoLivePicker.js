@@ -5,7 +5,7 @@
 // ・作品の形は変えない（前からある eventName・liveId・placeName）。外すときは、その3つを空にして「ライブ」のアルバムから外すだけ（写真は消さない・複製しない）。
 // ・入力は任意。探す欄に何も書かなくても、その日・近い日の公演が並ぶ。
 import { h, setChildren } from "./photoDom.js";
-import { calendarCandidatesForDay, liveFieldsFor, markSameDayShows, workLiveTitle, memoryDay, unverifiedShowsForDay, isLateNightWork, previousDay, CALENDAR_SUGGEST_KINDS } from "./photoMemories.js";
+import { calendarCandidatesForDay, liveFieldsFor, markSameDayShows, workLiveTitle, memoryDay, unverifiedShowsForDay, isLateNightWork, previousDay, CALENDAR_SUGGEST_KINDS, soloShowsForDay, orderSameDay, loadSoloShows } from "./photoMemories.js";
 
 export const PICKER_NEAR_MAX = 8; // 探す語が無いときに並べる「近い日」の数
 export const PICKER_SEARCH_MAX = 30; // 探したときに並べる数
@@ -62,7 +62,11 @@ export function allLiveChoices(data = {}) {
       push({ liveId: event.id, performanceId: "", title: event.title, venue: cleanVenue(venue.name), date: venue.date, dayLabel: "", calendar: false, setlist: false });
     }
   }
-  // 3. 公式の予定（ライブ・お話し会など、会場へ行けるもの）。ライブ履歴に同じ日の公演があれば、カレンダーのライブは重ねない
+  // 2b.【v449 photo5】メンバーのソロ公演（photoMemories.js の soloShowsForDay。liveId は入れない）
+  for (const show of data.solo ?? []) {
+    for (const item of soloShowsForDay(show.date, { solo: [show] })) push({ ...item, calendar: false, setlist: false });
+  }
+  // 3. 公式の予定（ライブ・お話し会など、会場へ行けるもの）。ライブ履歴・ソロ公演に同じ日の公演があれば、カレンダーのライブは重ねない
   const appDays = new Set(out.map((item) => item.date));
   for (const event of data.calendar ?? []) {
     if (!event || !Array.isArray(event.dates) || !CALENDAR_SUGGEST_KINDS.includes(event.category)) continue;
@@ -70,7 +74,8 @@ export function allLiveChoices(data = {}) {
       calendarCandidatesForDay(date, [event], { hasAppLive: appDays.has(date) }).forEach((item) => push({ ...item, setlist: false }));
     }
   }
-  return markSameDayShows(out).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  // 日付の新しい順。同じ日の中は photoMemories.js の orderSameDay（＝LOVE の公演〈昼→夜・1部→2部〉→ ソロ公演 → 公式の予定）
+  return orderSameDay(markSameDayShows(out)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
 // 並べる候補：{ sameDay：その日の公演、others：探す語があれば当てはまるもの／無ければ近い日の公演 }
@@ -123,7 +128,7 @@ export function choiceLabel(item) {
   return `${item.title}${item.dayLabel ? ` ${item.dayLabel}` : ""}`;
 }
 function choiceSub(item) {
-  return [dayLabelOf(item.date), item.venue, item.calendar ? "公式の予定" : item.setlist ? "セトリあり" : "ライブ履歴"].filter(Boolean).join("・");
+  return [dayLabelOf(item.date), item.venue, item.calendar ? "公式の予定" : item.solo ? "ソロ公演" : item.setlist ? "セトリあり" : "ライブ履歴"].filter(Boolean).join("・");
 }
 
 // データを読む（使うときだけ）。カレンダーは読めなければ無しで（オフラインでもライブ履歴・セトリからは選べる）
@@ -137,7 +142,7 @@ async function defaultLoad() {
   } catch {
     calendar = null;
   }
-  return { performances: setlists.SETLIST_PERFORMANCES, unverified: setlists.UNVERIFIED_SETLIST_PERFORMANCES ?? [], events: history.LIVE_EVENTS, calendar };
+  return { performances: setlists.SETLIST_PERFORMANCES, unverified: setlists.UNVERIFIED_SETLIST_PERFORMANCES ?? [], events: history.LIVE_EVENTS, solo: await loadSoloShows(), calendar };
 }
 
 let openPicker = null;

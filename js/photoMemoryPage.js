@@ -27,7 +27,7 @@ export function showOpening({ title, sub }, then, doc = document) {
   return go;
 }
 
-export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerItems, loadPlayer, suggestCard, showFavorites }) {
+export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerItems, loadPlayer, suggestCard, showFavorites, orderedWorks }) {
   const list = works();
   const photos = list.filter((work) => work.kind !== "video");
   const videos = list.length - photos.length;
@@ -38,10 +38,43 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
   const playList = photos.length > 0 ? photos : list;
   const playMode = photos.length > 0 ? "slideshow" : "videos";
   const status = h("p", { class: "ps-status", role: "status", "aria-live": "polite" });
+  const start = (items, mode) => {
+    if (items.length === 0) return;
+    if (isLive) showOpening({ title: focus.title, sub }, () => openPlayer(items, mode));
+    else openPlayer(items, mode);
+  };
+  // 【v449 photo5】再生の入口はこのカードの［▶ 再生］1つ（アルバムの帯の［再生］は、このページでは出さない＝photoStudioAlbum.js）。
+  // 写真だけ・動画だけ：押すとすぐ再生（ライブはオープニング付き。前と同じ）。
+  // 写真と動画の両方：押すと「スライドショー／動画を続けて／まぜて」を選ぶ（前は帯の［再生］にしか無かった。どれもライブはオープニング付き）
+  const videoList = list.filter((work) => work.kind === "video");
+  const mixed = photos.length > 0 && videoList.length > 0;
+  const playMenu = mixed ? h("div", { class: "ps-album-playmenu ps-memory-playmenu", id: "ps-memory-playmenu", role: "menu", hidden: true }) : null;
+  const closePlayMenu = () => {
+    if (!playMenu) return;
+    playMenu.hidden = true;
+    playButton?.setAttribute("aria-expanded", "false");
+  };
   const play = () => {
     if (playList.length === 0) return;
-    if (isLive) showOpening({ title: focus.title, sub }, () => openPlayer(playList, playMode));
-    else openPlayer(playList, playMode);
+    if (!mixed) {
+      start(playList, playMode);
+      return;
+    }
+    if (!playMenu.hidden) {
+      closePlayMenu();
+      return;
+    }
+    const item = (id, text, sub, run) => h("button", { type: "button", class: "ps-playmenu-item", id, role: "menuitem", onclick: () => { closePlayMenu(); run(); } }, lineIcon(PLAY_ICON), h("span", {}, h("b", { text }), h("small", { text: sub })));
+    const ordered = typeof orderedWorks === "function" ? orderedWorks() : list;
+    setChildren(
+      playMenu,
+      item("ps-memory-play-slideshow", "スライドショー", `写真 ${photos.length}枚`, () => start(photos, "slideshow")),
+      item("ps-memory-play-videos", "動画を続けて再生", `動画 ${videoList.length}本`, () => start(videoList, "videos")),
+      item("ps-memory-play-mixed", "写真と動画をまぜて再生", `${list.length}件・撮った順`, () => start([...ordered].reverse(), "mixed")),
+      h("p", { class: "ps-note", text: "選んだものだけなら、下の［選ぶ］→［再生］。" }),
+    );
+    playMenu.hidden = false;
+    playButton?.setAttribute("aria-expanded", "true");
   };
   const musicSlot = h("div", { class: "ps-memory-music", id: "ps-memory-music", hidden: true });
   const musicButton = h("button", { type: "button", class: "pfe-chip", id: "ps-memory-music-open", hidden: true, "aria-expanded": "false" }, "♪ 曲を流して見る");
@@ -73,7 +106,7 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
       ? h("button", { type: "button", class: "pfe-chip ps-memory-link", id: "ps-memory-link", onclick: pickLive }, currentLive ? "公演を変える・外す" : "公演を選ぶ")
       : null;
   const countText = `写真 ${photos.length}${videos ? `・動画 ${videos}` : ""}`;
-  const playButton = playList.length > 0 ? h("button", { type: "button", class: "pfe-chip ps-play-chip", id: "ps-memory-play", onclick: play }, lineIcon(PLAY_ICON), "再生") : null;
+  const playButton = playList.length > 0 ? h("button", { type: "button", class: "pfe-chip ps-play-chip", id: "ps-memory-play", onclick: play, ...(mixed ? { "aria-haspopup": "true", "aria-expanded": "false", "aria-controls": "ps-memory-playmenu" } : {}) }, lineIcon(PLAY_ICON), "再生") : null;
   const cardButton = isLive ? h("button", { type: "button", class: "pfe-chip", id: "ps-memory-card-make", onclick: () => api.push("create", { source: "live", template: "live-card", fields: { liveId: focus.id || "", liveTitle: focus.title, venue: focus.venue || "", date: day }, photo: null }) }, "記念カードを作る") : null;
   const favButton = favCount > 0 ? h("button", { type: "button", class: "pfe-chip", id: "ps-memory-fav", onclick: () => showFavorites?.() }, `♡ お気に入り ${favCount}`) : null;
   // 【v448 photo4】ライブの思い出は「写真が主役」：最初に 公演名・日付と枚数・［再生］、すぐ下に写真の一覧。
@@ -95,8 +128,10 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
         h("small", { class: "ps-memory-kicker", text: "ライブの思い出" }),
         h("b", { class: "ps-memory-title", id: "ps-memory-title", text: focus.title }),
         // 日付と枚数を先に（会場は長いので後ろ。1行に入らなければ「…」。全部は［セトリ・感想など］の中）
-        h("p", { class: "ps-memory-sub is-oneline", id: "ps-memory-sub", title: [sub, countText].filter(Boolean).join("・") }, day ? h("span", { text: formatDayHeading(day) }) : null, h("span", { class: "ps-memory-count", text: countText }), focus.venue ? h("span", { class: "ps-memory-sub-venue", text: focus.venue }) : null),
+        // 【v449 photo5】日付（と DAY1・DAY2）は省略しない：入らなければ枚数・会場が次の行へ折り返す（前：1行に詰めて「…」で、SE では枚数が「動…」と切れた）
+        h("p", { class: "ps-memory-sub is-wrap", id: "ps-memory-sub", title: [sub, countText].filter(Boolean).join("・") }, day ? h("span", { class: "ps-memory-sub-date", id: "ps-memory-sub-date", text: formatDayHeading(day) }) : null, h("span", { class: "ps-memory-count", text: countText }), focus.venue ? h("span", { class: "ps-memory-sub-venue", text: focus.venue }) : null),
         h("div", { class: "ps-memory-actions" }, playButton, moreToggle),
+        playMenu,
         morePanel,
       )
     : h(
@@ -106,6 +141,7 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
         h("b", { class: "ps-memory-title", id: "ps-memory-title", text: day ? formatDayHeading(day) : focus.title }),
         h("p", { class: "ps-memory-sub", id: "ps-memory-sub" }, h("span", { class: "ps-memory-count", text: countText })),
         h("div", { class: "ps-memory-actions" }, playButton, musicButton, favButton, linkButton),
+        playMenu,
         musicSlot,
       );
   setChildren(slot, head);
@@ -117,6 +153,10 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
     ? Promise.all([import("./data/setlists.js"), import("./data/liveHistory.js")])
         .then(([module, history]) => {
           perf = setlistFor({ liveId: focus.id, title: focus.title, date: day }, module.SETLIST_PERFORMANCES);
+          // 【v449 photo5】複数日の公演は、日付の横に「DAY1」などを出す（公演名には入っていないため。データにある日だけ）
+          const dayTag = memoriesModule.liveDayTag({ liveId: focus.id, date: day, title: focus.title }, [...module.SETLIST_PERFORMANCES, ...(module.UNVERIFIED_SETLIST_PERFORMANCES ?? [])]);
+          const dateEl = slot.querySelector("#ps-memory-sub-date");
+          if (dayTag && dateEl) dateEl.append(" ", h("b", { class: "ps-memory-daytag", id: "ps-memory-daytag", text: dayTag }));
           // 【v448 photo4】同じ日に部が2つ以上あり、公演名に部が入っていない（前の版で付けた）ときは、どの部のセトリかを見出しに出す
           // セトリの部の名前が「昼・夜・〇部」なら、ほかの部のデータが無くても出す（1stコンサート〈昼・夜2公演〉は第2部〈夜〉のセトリしか無い）
           if (perf?.dayLabel && !memoriesModule.splitLivePart(focus.title).part) {

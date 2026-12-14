@@ -157,6 +157,65 @@ export function unverifiedShowsForDay(day, data = {}) {
   return out;
 }
 
+// ---- 【v449 photo5】メンバーのソロ公演も候補に（前：カレンダーの予定からしか出なかった＝カレンダーを読めないと出ず、名前に会場が混ざった） ----
+// もとのデータは個人の活動（memberActivities.js の soloConcert。liveSetlistStats.js の listMemberSoloConcerts）。ライブ履歴には入れない決まりのまま。
+// 公演名はソロ公演のセトリ（setlists.js の MEMBER_SOLO_SETLISTS）の正式な名前があればそれ、無ければ「メンバー名 活動の名前」。
+// 写真に入れるのは名前・会場だけ（liveId は入れない＝＝LOVE のライブ履歴の公演とは混ぜない）。候補を出すだけで、行ったとは決めない
+// concerts：listMemberSoloConcerts の形（activityId・memberName・title・date・endDate・venue・upcoming）
+export function soloShowList(concerts = [], soloSetlists = []) {
+  const official = new Map((soloSetlists ?? []).map((entry) => [entry?.activityId, entry?.title]));
+  return (concerts ?? [])
+    .filter((concert) => concert && /^\d{4}-\d{2}-\d{2}$/.test(concert.date ?? "") && !concert.upcoming)
+    .map((concert) => {
+      const name = String(concert.memberName || "");
+      const base = String(concert.title || "");
+      const title = official.get(concert.activityId) || (name && !base.includes(name) ? `${name} ${base}` : base);
+      return { activityId: concert.activityId || "", title: title.trim(), venue: String(concert.venue || ""), date: concert.date, endDate: /^\d{4}-\d{2}-\d{2}$/.test(concert.endDate ?? "") ? concert.endDate : concert.date };
+    })
+    .filter((show) => show.title);
+}
+export function soloShowsForDay(day, data = {}) {
+  const out = [];
+  for (const show of data.solo ?? []) {
+    if (!show?.date || day < show.date || day > (show.endDate || show.date)) continue;
+    out.push({ liveId: "", performanceId: "", title: show.title, venue: show.date === day || show.endDate === day ? show.venue : "", date: day, dayLabel: "", exact: show.date === day || show.endDate === day, solo: true, soloId: show.activityId || "" });
+  }
+  return out;
+}
+// ソロ公演の一覧を読む（使うときだけ。読めなければ空＝今までどおりの候補だけ）
+export async function loadSoloShows({ today = localDay(Date.now()) } = {}) {
+  try {
+    const [stats, setlists] = await Promise.all([import("./liveSetlistStats.js"), import("./data/setlists.js")]);
+    return soloShowList(stats.listMemberSoloConcerts({ today }), setlists.MEMBER_SOLO_SETLISTS ?? []);
+  } catch {
+    return [];
+  }
+}
+
+// 【v449 photo5】同じ日の候補の並び：＝LOVE の公演（同じ公演の部は 昼→夜・1部→2部・DAY1→DAY2 の順）→ ソロ公演 → 公式の予定 → 前の日（深夜）。
+// 同じ種類の中では、もとの順（セトリのある公演が先）を保つ（前：2025-02-02 は「夜・昼」、03-08 は「昼・夜」と日によって逆だった）
+export function livePartRank(item) {
+  const text = String(item?.dayLabel || splitLivePart(item?.title).part || "").normalize("NFKC");
+  if (/昼/.test(text)) return 1;
+  if (/夜/.test(text)) return 2;
+  const number = /(?:第|DAY\s*)?([1-9])(?:部|日目)?/i.exec(text);
+  return number ? Number(number[1]) : 0;
+}
+function sourceRank(item) {
+  return item?.lateNight ? 3 : item?.calendar ? 2 : item?.solo ? 1 : 0;
+}
+export function orderSameDay(items) {
+  const firstIndex = new Map();
+  const baseOf = (item) => `${sourceRank(item)}|${item.liveId || splitLivePart(item.title).base}|${item.date}`;
+  items.forEach((item, index) => {
+    if (!firstIndex.has(baseOf(item))) firstIndex.set(baseOf(item), index);
+  });
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => sourceRank(a.item) - sourceRank(b.item) || firstIndex.get(baseOf(a.item)) - firstIndex.get(baseOf(b.item)) || livePartRank(a.item) - livePartRank(b.item) || a.index - b.index)
+    .map(({ item }) => item);
+}
+
 // ---- 公演の候補 ----
 // data：{ performances: SETLIST_PERFORMANCES, events: LIVE_EVENTS }（テストでは小さな配列を渡す）
 // 戻り値：[{ key, liveId, performanceId, title, venue, date, dayLabel, exact }]。exact＝その日の公演と会場まで分かる
@@ -191,7 +250,9 @@ export function liveCandidatesForDay(day, data = {}) {
       if (!out.some((item) => item.liveId === event.id)) push({ liveId: event.id, performanceId: "", title: event.title, venue: "", date: day, dayLabel: "", exact: false });
     }
   }
-  return markSameDayShows(out);
+  // 【v449 photo5】メンバーのソロ公演（＝LOVE の公演の後ろ）
+  soloShowsForDay(day, data).forEach(push);
+  return orderSameDay(markSameDayShows(out));
 }
 
 // 【v447 photo3】同じ日に同じ公演が2つ（1部・2部、昼・夜）あるときの印（sameDay）。写真に入れる公演名に「1部」などを付けて分ける
@@ -306,7 +367,7 @@ export function groupsNeedingLive(groups, data, dismissed = new Set()) {
 // 戻り値：{ performances, events, calendar（配列か null） }
 export async function loadSuggestData({ withCalendar = true, loadCalendar = defaultCalendarLoader } = {}) {
   const [setlists, history] = await Promise.all([import("./data/setlists.js"), import("./data/liveHistory.js")]);
-  const data = { performances: setlists.SETLIST_PERFORMANCES, unverified: setlists.UNVERIFIED_SETLIST_PERFORMANCES ?? [], events: history.LIVE_EVENTS, calendar: null };
+  const data = { performances: setlists.SETLIST_PERFORMANCES, unverified: setlists.UNVERIFIED_SETLIST_PERFORMANCES ?? [], events: history.LIVE_EVENTS, solo: await loadSoloShows(), calendar: null };
   if (withCalendar) {
     try {
       data.calendar = await loadCalendar();
@@ -536,4 +597,13 @@ export function livePartsOnDay({ liveId = "", date = "" } = {}, data = {}) {
   for (const perf of data.performances ?? []) if (perf?.liveId === liveId && perf.date === date) labels.add(perf.dayLabel || "");
   for (const show of unverifiedShowsForDay(date, data)) if (show.liveId === liveId) labels.add(show.dayLabel || "");
   return [...labels];
+}
+
+// 【v449 photo5】複数日の公演の「DAY1」「DAY2」など（ライブの思い出のカードで日付の横に出す）。
+// 同じ公演（liveId）の同じ日の部の名前が DAY〇／〇日目 のときだけ。公演名にもう入っているとき・id や日付が分からないときは ""
+export function liveDayTag({ liveId = "", date = "", title = "" } = {}, performances = []) {
+  if (!liveId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return "";
+  const labels = [...new Set((performances ?? []).filter((perf) => perf?.liveId === liveId && perf.date === date && perf.dayLabel).map((perf) => String(perf.dayLabel)))];
+  const day = labels.find((label) => /^(DAY\s*\d+|\d+日目)$/i.test(label.trim()));
+  return day && !String(title).includes(day) ? day.trim() : "";
 }
