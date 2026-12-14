@@ -20,6 +20,7 @@ import { loadLyricsForSong, destroyLyricsSync } from "./lyricsSync.js";
 import { openFullscreenLyrics } from "./lyricsFullscreen.js";
 import { isLyricsQuizEligibleSong } from "./lyricsQuizQuestionBuilder.js";
 import { buildMvThumbnailElement } from "./youtubeThumbnail.js";
+import { songVideoLabel } from "./songVideo.js"; // 【v451 review】サムネイルが読めないときの代わりの表示に動画の種類の名前
 // 【2026-10-27追加】センターの根拠の表示（「ライブでの披露」は2026-10-28に【ライブ】ページへ移した）
 import { classifyCenter, formatCenterLine, createCenterEstimateBadge } from "./centerChart.js";
 import { participationNoteLine } from "./songParticipation.js";
@@ -714,6 +715,8 @@ export function createTrackRow(song, options = {}) {
   if (song.youtubeUrl) {
     const thumbLink = buildMvThumbnailElement(song.youtubeUrl, {
       ariaLabel: `${song.title}の${songVideoLinkLabel(song)}`,
+      title: song.title,
+      kindLabel: songVideoLabel(song) ?? "MV",
       onBeforeNavigate: stopSongListPreview,
     });
     if (thumbLink) {

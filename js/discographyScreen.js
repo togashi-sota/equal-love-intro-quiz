@@ -933,7 +933,7 @@ function buildCollaborationSongCard(song) {
     // MVサムネイル（2026-08-25追加、本人指示）：収録曲一覧と同じ考え方で、公式YouTubeの
     // サムネイル画像URLをそのまま参照するだけ（js/youtubeThumbnail.js、収録曲一覧と共通の
     // ヘルパー）。「MVを見る」ボタンは既存のまま残し、サムネイルはその上に追加する。
-    const thumbLink = buildMvThumbnailElement(song.mvUrl, { ariaLabel: `${song.title}のMVを見る` });
+    const thumbLink = buildMvThumbnailElement(song.mvUrl, { ariaLabel: `${song.title}のMVを見る`, title: song.title, kindLabel: "MV" });
     if (thumbLink) {
       card.appendChild(thumbLink);
     }
