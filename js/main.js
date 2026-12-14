@@ -342,7 +342,7 @@ import { renderHomeMembers } from "./homeMembersSection.js";
 import { initPlayerScreen, renderPlayerSummary } from "./playerScreen.js";
 import { getPlayerKeyPrefix } from "./playerProfile.js";
 import { initOnboardingScreen } from "./onboardingScreen.js";
-import { initFirstRunGuideState, initFirstRunGuideCard, reopenFirstRunGuide } from "./firstRunGuide.js";
+import { initFirstRunGuideState, initFirstRunGuideCard, reopenFirstRunGuide, markFirstRunGuideDone } from "./firstRunGuide.js";
 import { initGuideScreen, openGuideScreen, openGuideSection, getGuideReturnScreenId, revealGuideSection } from "./guideScreen.js";
 // 【2026-10-31新設・本人の依頼 D】ゲームの遊び方・記録
 import { initGameGuideScreen, openGameGuideScreen, getGameGuideReturnScreenId, revealGameGuideMode } from "./gameGuideScreen.js";
@@ -5874,6 +5874,7 @@ deviceTransferClaimButtonElement.addEventListener("click", async () => {
   }
 
   deviceTransferClaimResultElement.textContent = `引き継ぎが完了しました（${result.displayName ?? "プレイヤー"}さんのデータ）。ホーム画面に戻ってご確認ください。`;
+  markFirstRunGuideDone(); // 【v451 guide】前の端末のデータを戻した人には、再読み込みのあと初めての案内を出さない
   // 称号・自己ベスト等の表示を復元後の内容へ確実に合わせるため、ページを再読み込みする。
   setTimeout(() => window.location.reload(), 2000);
 });
@@ -5939,6 +5940,7 @@ dataRecoveryCheckButtonElement.addEventListener("click", async () => {
 
   dataRecoveryCodePanelElement.hidden = true;
   dataRecoveryResultElement.textContent = `復元が完了しました（${restoreResult.displayName ?? "プレイヤー"}さんのデータ）。ホーム画面に戻ってご確認ください。`;
+  markFirstRunGuideDone(); // 【v451 guide】前の端末のデータを戻した人には、再読み込みのあと初めての案内を出さない
   // 称号・自己ベスト等の表示を復元後の内容へ確実に合わせるため、ページを再読み込みする
   // （プレイヤー名表示・称号一覧など、多くの画面が起動時に一度だけ読み込む値を持っているため）。
   setTimeout(() => window.location.reload(), 2000);

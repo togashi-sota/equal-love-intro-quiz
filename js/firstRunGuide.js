@@ -79,13 +79,20 @@ export function stateAfterLater(state) {
 export function buildFirstRunGuideContent(modes = GAME_GUIDE_MODES) {
   const audioModes = modes.filter((mode) => mode.needs?.includes("audio"));
   const lyricsOnlyModes = modes.filter((mode) => mode.needs?.length === 1 && mode.needs[0] === "lyrics");
+  // 出題の種類で音源か歌詞かが変わるゲーム（苦手曲を練習・オンライン対戦の歌詞クイズ対戦・1台で対戦・問題をつくる）。コールが要るもの（コールを覚える）は除く
+  const lyricsOptionModes = modes.filter((mode) => mode.needs?.includes("audio") && mode.needs.includes("lyrics") && !mode.needs.includes("calls"));
   return {
     title: "はじめての方へ",
     lead: "登録なしで、このまま使えます。名前・推しメン・データは、あとからでOK。",
     rows: [
       { kind: "free", label: "音源なしでも", text: "曲の情報・メンバー・ライブ・聖地・写真・質問AI" },
       { kind: "audio", label: "音源を入れると", text: `${audioModes.find((mode) => mode.id === "intro")?.title ?? "イントロクイズ"}など${audioModes.length}種類のゲーム` },
-      { kind: "lyrics", label: "歌詞を入れると", text: [...lyricsOnlyModes.map((mode) => mode.title), "歌詞を読む", "カラオケ"].join("・") },
+      {
+        kind: "lyrics",
+        label: "歌詞を入れると",
+        // カードは短く数だけ（SE で長くなりすぎるため）。名前は質問AI の「音源がなくても何ができる？」と遊び方の説明にある
+        text: `${[...lyricsOnlyModes.map((mode) => mode.title), "歌詞を読む", "カラオケ"].join("・")}・ほか${lyricsOptionModes.length}種類のゲームも、歌詞の問題で`,
+      },
     ],
     note: "閉じても［遊び方・機能ガイド］から、もう一度出せます。",
   };
@@ -110,6 +117,18 @@ function writeState(state) {
     localStorage.setItem(FIRST_RUN_GUIDE_KEY, JSON.stringify(state));
   } catch {
     // 保存できなくても、この起動中の表示は続ける
+  }
+}
+
+// 引き継ぎ（機種変更コード）・バックアップからの復元に成功したとき（main.js）。前の端末で使っていた人なので、
+// 再読み込みのあとに初めての案内を出さない（レビューの指摘）。ガイドの［はじめての案内をホームに出す］からは出せる
+export function markFirstRunGuideDone(storage = globalThis.localStorage) {
+  try {
+    const later = parseFirstRunGuideState(storage.getItem(FIRST_RUN_GUIDE_KEY))?.later ?? 0;
+    storage.setItem(FIRST_RUN_GUIDE_KEY, JSON.stringify({ status: "done", later }));
+    return true;
+  } catch {
+    return false;
   }
 }
 

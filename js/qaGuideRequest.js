@@ -73,11 +73,6 @@ function answerQaGuideRequestOnce(rawText, base, { memberIds = [], songIds = [],
     if (again) return again;
   }
   const named = hasNamedEntity || memberIds.length > 0 || songIds.length > 0;
-  // 1-0)【v451 guide】はじめての人の「何から聴けばいい？」「音源がなくても何ができる？」「ライブに初めて行く」「推しメンの曲を覚えたい」
-  //     （js/qaBeginnerGuide.js）。ふつうの答えが答えを出せなかった・好みの質問として断った・使い方の一般の案内だったときだけ
-  //     「初めてライブに行きます。何を準備すればいい？」は、グループの初ステージ（firstLive）と読まれるので、自分が行く話のときだけ置きかえる
-  const beginner = answerBeginnerGuide(text, { hasNamedEntity: named });
-  if (beginner && (weak || BEGINNER_OVERRIDABLE.test(base?.intent ?? "") || (base?.intent === "firstLive" && beginner.beginnerKind === "live" && LIVE_GOING.test(text)))) return beginner;
   // 1c)【v447】聖地の機能の操作（「行きたい聖地を保存しておきたい」「行った聖地を記録に残したい」）は、おすすめの場所ではなく使い方で答える
   const matchedFact = matchFeatureFact(text, { hasNamedEntity: named });
   // 【v447】聖地の場所の名前を挙げた質問（「北海きたえーるってどんな種類の聖地？」）は、その場所のデータの質問。聖地の画面の事実では答えない
@@ -97,6 +92,12 @@ function answerQaGuideRequestOnce(rawText, base, { memberIds = [], songIds = [],
     // （「訪問をおすすめしない場所です」などの控えた答えも残す。置きかえるのは「うまく見つけられません」だけ）
     if (seichi && (seichi.status === "answer" || !base || base.intent === "unknown")) return seichi;
   }
+  // 2b)【v451 guide】はじめての人の「何から聴けばいい？」「音源がなくても何ができる？」「ライブに初めて行く」「推しメンの曲を覚えたい」
+  //     （js/qaBeginnerGuide.js）。聖地のおすすめ（2）より後：「初心者におすすめの聖地」は聖地の答えのまま（レビューの指摘）。
+  //     ふつうの答えが答えを出せなかった・好みの質問として断った・使い方の一般の案内だったときだけ
+  //     「初めてライブに行きます。何を準備すればいい？」は、グループの初ステージ（firstLive）と読まれるので、自分が行く話のときだけ置きかえる
+  const beginner = answerBeginnerGuide(text, { hasNamedEntity: named });
+  if (beginner && (weak || BEGINNER_OVERRIDABLE.test(base?.intent ?? "") || (base?.intent === "firstLive" && beginner.beginnerKind === "live" && LIVE_GOING.test(text)))) return beginner;
   // 3a)【v446 qa2】アプリの決まり・操作の「こうするとどうなる？」：機能データの索引の事実（js/qaFeatureFacts.js）。
   //     ふつうの答えが答えを出せなかった・使い方の一般の案内だったとき、または事実の言葉がよく当たる（5以上）とき
   //     「〜したい」で、使い方の案内がもう答えている質問（「写真を60枚まとめて保存したい」）は、その画面の案内のまま。
