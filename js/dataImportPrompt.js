@@ -114,7 +114,8 @@ export function buildNoAudioNotice({ className = "", doc = globalThis.document }
   // 曲の行の文字の欄は SE（幅 320）で約 130px と狭い。折り返すときに「追 / 加」のように言葉の途中で切れないよう、
   // 切れてよい所（「・」の後）だけで分ける（読み上げ・textContent は同じ「データを追加・更新へ」）
   button.replaceChildren(
-    ...NO_AUDIO_BUTTON_LABEL.split(/(?<=・)/).map((part) => {
+    // 後読みの正規表現（(?<=…)）は古い iPhone（iOS 16.3 以前）で読み込めないので使わない（tests の後読みの確かめ）
+    ...NO_AUDIO_BUTTON_LABEL.split("・").map((part, index, parts) => (index < parts.length - 1 ? `${part}・` : part)).filter(Boolean).map((part) => {
       const piece = doc.createElement("span");
       piece.className = "no-audio-notice-button-part";
       piece.textContent = part;
