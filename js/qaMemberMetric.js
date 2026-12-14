@@ -558,7 +558,7 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
   const notes = [missingNote(frame.metric, missing, frame.op), unknownNote, ageNote].filter(Boolean);
   const orderLabel = frame.hi ? metric.hi.order : metric.lo.order;
   // 「今のメンバー10人」「卒業したメンバーも含めた全員のうち身長の登録がある10人」「前の答えの4人」
-  const subjectOf = (count) => (universe.ref ? `${universe.short}${filterText ? `のうち${filterText}の${count}人` : ""}` : `${universe.short}${filterText ? `のうち${filterText}の` : ""}${missing.length && !filterText ? `のうち${metric.label}の登録がある` : ""}${count}人`);
+  const subjectOf = (count) => (universe.ref ? `${universe.short}${filterText ? `のうち${filterText}の${count}人` : ""}` : `${universe.short}${filterText ? `のうち${filterText}の` : ""}${missing.length && !filterText ? `のうち${metric.label}が分かる` : ""}${count}人`);
 
   if (!ranked.length) {
     if (frame.filters.length && !allMissing.length) {
@@ -746,7 +746,8 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
     return baseAnswer("memberMetricOrder", `${subjectT}を${orderLabel}に並べると、${people}です${limitedT}。${missingT}`, {
       ...common,
       answerMemberIds: shownRows.map((row) => row.member.id),
-      resultSet: makeResultSet("member", `${subjectT}（${orderLabel}）`, memberItems(shownRows.map((row) => row.member)), "given"),
+      // 【v448 age】一覧に出した人（値が未確認で下に分けた人も）を、次の「その中で」の対象にする（未確認の人が続きの質問で消えないように）
+      resultSet: makeResultSet("member", `${subjectT}（${orderLabel}）`, memberItems([...shownRows.map((row) => row.member), ...(frame.limit ? [] : allMissing)]), "given"),
       details: timelineNotes,
       display: {
         type: "ranking", ranked: false, title: `${subjectT}・${orderLabel}${limitedT}`,
@@ -769,7 +770,7 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
   return baseAnswer("memberMetricOrder", lead, {
     ...common,
     answerMemberIds: shownRows.map((row) => row.member.id),
-    resultSet: makeResultSet("member", `${subject}（${orderLabel}）`, memberItems(shownRows.map((row) => row.member)), "given"),
+    resultSet: makeResultSet("member", `${subject}（${orderLabel}）`, memberItems([...shownRows.map((row) => row.member), ...(frame.limit ? [] : allMissing)]), "given"),
     details: allNotes,
     display: {
       type: "ranking", title: `${subject}・${orderLabel}${limited}`,
@@ -777,7 +778,8 @@ export function answerMemberMetric(frame, { today, prevMemberIds = [] } = {}) {
       lead: `${subject}を${orderLabel}に並べました${limited}。`,
       columns: columnsOf(frame.metric),
       rows: [...shownRows.map((row) => rowOf(frame.metric, row, today)), ...(frame.limit ? [] : missingRows(allMissing))],
-      note: noteOf(allNotes),
+      // 【v448 age】未確認の人は一覧の下に「データ未確認：〜」と出るので、注記では同じことを繰り返さない（文・details には残す）
+      note: noteOf(allNotes.filter((line) => frame.limit || line !== missingNote(frame.metric, missing, frame.op))),
     },
   });
 }
@@ -818,7 +820,7 @@ function answerUpcomingBirthday(frame, universe, today) {
   return baseAnswer("memberBirthdayUpcoming", text, {
     ...common,
     answerMemberIds: known.map((row) => row.member.id),
-    resultSet: makeResultSet("member", `${subject}（誕生日が近い順）`, memberItems(known.map((row) => row.member)), "given"),
+    resultSet: makeResultSet("member", `${subject}（誕生日が近い順）`, memberItems([...known.map((row) => row.member), ...missing]), "given"),
     details: [baseNote],
     display: {
       type: "ranking", ranked: false, title: `${subject}・誕生日が近い順`,
