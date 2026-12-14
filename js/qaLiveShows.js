@@ -96,6 +96,11 @@ export const LIVE_SHOWS = buildShows();
 const SHOW_BY_KEY = new Map(LIVE_SHOWS.map((show) => [show.key, show]));
 const SHOW_BY_PERF = new Map(LIVE_SHOWS.flatMap((show) => show.perfs.map((perf) => [perf.id, show])));
 
+// 【v450 polish2】ライブが開催済みか（日付で決める）。初日が今日より前なら開催済み。開催の当日は、終演前かもしれないので開催前の扱い
+export function isShowStarted(show, today) {
+  return Boolean(show?.startDate) && show.startDate < today;
+}
+
 // 【v450 polish2】「一番最近のライブのセトリは？」「前回のライブのセトリは？」：ライブの名前が無く、曲順を聞いているときに、
 // 開催済みでいちばん新しいライブ（フェスへの出演も含む）に決める。曲順を聞いていない・名前があるときは null（今までの答え方に任せる）。
 // 戻り値：null ／ { show, phrase（質問の中の「一番最近のライブ」の部分）, text（その部分をライブの名前に置きかえた質問）, note }
@@ -107,15 +112,19 @@ export function readLatestLiveSetlist(rawText, today) {
   if (!phrase || !SETLIST_ASK.test(raw.slice(phrase.index + phrase[0].length)) || /[0-9]{4}年|今年|去年|昨年/.test(raw)) return null;
   // ほかにライブの名前・会場・種類（「前回の横浜スタジアムのライブ」「最後の卒コン」）があれば、今までの答え方に任せる
   if (matchLiveShowsFree(raw.replace(phrase[0], " "), {}).shows.length) return null;
-  const held = LIVE_SHOWS.filter((show) => show.startDate <= today && show.status !== LIVE_STATUS.ANNOUNCED);
+  // 開催済みかどうかは、データの status ではなく日付で決める（status が「発表済み」のまま日程が過ぎた公演も入れる・ライブ一覧の「日程終了」と同じ）。
+  // 開催の当日は、終演前かもしれないので入れない（その日の公演は、次の日から開催済み）
+  const held = LIVE_SHOWS.filter((show) => isShowStarted(show, today));
   const show = held.reduce((latest, candidate) => (!latest || candidate.startDate >= latest.startDate ? candidate : latest), null);
   if (!show) return null;
   const name = show.title.replace(/[「」『』]/g, " ").replace(/\s+/g, " ").trim();
   const range = show.endDate !== show.startDate ? `${fmt(show.startDate)}〜${fmt(show.endDate)}` : fmt(show.startDate);
   // フェスへの出演がいちばん新しいときは、＝LOVE 単独のライブでいちばん新しいものも添える（「最近のライブ」でどちらを思い浮かべるかは人による）
   const ownLatest = show.type === "festival" ? held.filter((candidate) => candidate.type !== "festival" && candidate.perfs.length).at(-1) ?? null : null;
-  const note = `「${phrase[0]}」は、開催済みでいちばん新しい「${show.title}」（${range}）のこととして答えています。${ownLatest ? `フェスへの出演も含めています（＝LOVE 単独のライブでいちばん新しいのは「${ownLatest.title}」です）。` : ""}`;
-  return { show, ownLatest, phrase: phrase[0], text: `${raw.slice(0, phrase.index)}${name}${raw.slice(phrase.index + phrase[0].length)}`, note };
+  // 注記は短く（答えの前に出るため）。単独ライブの名前は details（答えの下）に回す
+  const note = `開催済みでいちばん新しい「${show.title}」（${range}）として答えています。`;
+  const detail = ownLatest ? `フェスへの出演も含めています。＝LOVE 単独のライブでいちばん新しいのは「${ownLatest.title}」です。` : null;
+  return { show, ownLatest, phrase: phrase[0], text: `${raw.slice(0, phrase.index)}${name}${raw.slice(phrase.index + phrase[0].length)}`, note, detail };
 }
 
 export function liveShowByKey(key) {
@@ -391,7 +400,8 @@ export function selectShowPerformances(show, rawText, { venueTerms = [], lastPer
 export function describeMissingSetlist(show, selection, today) {
   const dayText = selection.day ? (selection.day.kind === "day" ? `${selection.day.n}日目` : selection.day.kind === "part" ? `${selection.day.word}公演` : selection.day.kind === "last" ? "最終日" : "初日") : "";
   const registered = show.perfs.map((perf) => `${perf.dayLabel ?? "公演"}（${fmt(perf.date)}）`);
-  if (show.status === LIVE_STATUS.ANNOUNCED || show.startDate > today) {
+  // 【v450 polish2】開催前かどうかは日付で決める（status が「発表済み」のまま日程が過ぎた公演を「まだ開催されていない」と言わない）。当日はまだ開催前の扱い
+  if (!isShowStarted(show, today)) {
     return { reason: "notYet", text: `「${show.title}」はまだ開催されていない公演（${fmt(show.startDate)}〜）なので、曲順はありません。`, details: ["開催前の曲順は予想しません。"] };
   }
   if (selection.unverified?.length) {

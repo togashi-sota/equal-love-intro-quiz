@@ -5128,7 +5128,7 @@ export function answerQuestion(text, options = {}) {
     const latest = readLatestLiveQuestion(text, options.today ?? getTodayInJapan());
     if (latest) {
       const inner = answerQuestion(latest.text, { ...options, noLatestLive: true });
-      return { ...inner, question: String(text ?? ""), contextNote: [latest.note, inner.contextNote].filter(Boolean).join(" "), trace: { ...(inner.trace ?? {}), route: `latestLive+${inner.trace?.route ?? "-"}` } };
+      return { ...inner, question: String(text ?? ""), contextNote: [latest.note, inner.contextNote].filter(Boolean).join(" "), details: [...(inner.details ?? []), latest.detail].filter(Boolean), trace: { ...(inner.trace ?? {}), route: `latestLive+${inner.trace?.route ?? "-"}` } };
     }
   }
   const answer = answerQuestionBeforeVerify(text, options);

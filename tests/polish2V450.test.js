@@ -4,10 +4,10 @@
 //   - 案5：結果画面のボタンを、1問ごとの内訳より上に置く
 //   - #5：質問AI「一番最近のライブのセトリは？」「前回のライブのセトリは？」は、どの公演かを決めて答える
 //   - #8：ライブ一覧の見出し（「過去のライブ」の下に開催予定が並んでいた）と、質問AIの案内の名前をそろえる
-// （案1 初回登録の画面は tests/onboardingScreen.test.js、案4 言い直しの読み方は tests/qaR26.test.js）
+// （案4 言い直しの読み方は tests/qaR26.test.js。案1 初回登録の画面は本人の判断待ちで、v448 の動きのまま）
 import { syncSetupDataPrompt } from "../js/dataImportPrompt.js";
 import { answerQuestion, createQaConversation } from "../js/qaEngine.js";
-import { LIVE_SHOWS, readLatestLiveSetlist } from "../js/qaLiveShows.js";
+import { LIVE_SHOWS, readLatestLiveSetlist, describeMissingSetlist, isShowStarted } from "../js/qaLiveShows.js";
 import { initLiveHubScreen, openLiveHubScreen } from "../js/liveHubScreen.js";
 import { LIVE_EVENTS, LIVE_STATUS } from "../js/data/liveHistory.js";
 import { setQaNewsProvider } from "../js/qaNewsBridge.js";
@@ -70,6 +70,7 @@ async function runLayoutTests() {
   console.log("--- v450 polish2：データ画面の帯・結果画面のボタンの位置 ---");
   const [html, css] = await Promise.all([fetchText("./index.html"), fetchText("./css/style.css")]);
   const result = sectionHtml(html, "result-screen");
+  assertEqual(/<ul id="answer-log-list" aria-label="1問ごとの結果">/.test(result), true, "結果画面：内訳のリストに読み上げ用の名前（ボタンの後ろで、何のリストか分かるように）");
   assertEqual(
     [result.indexOf('id="result-actions"') > 0, result.indexOf('id="answer-log-list"') > result.indexOf('id="back-to-title-link-from-special"')],
     [true, true],
@@ -82,7 +83,9 @@ async function runLayoutTests() {
 function runLatestLiveTests() {
   console.log("--- v450 polish2：質問AI「一番最近のライブのセトリ」 ---");
   const today = "2026-12-14";
-  const expected = LIVE_SHOWS.filter((show) => show.startDate <= today && show.status !== LIVE_STATUS.ANNOUNCED).at(-1);
+  // 開催済みは日付で決める（初日が今日より前）。データの status は見ない
+  const latestByDate = (day) => LIVE_SHOWS.filter((show) => show.startDate < day).at(-1);
+  const expected = latestByDate(today);
   const read = readLatestLiveSetlist("一番最近のライブのセトリは？", today);
   assertEqual([read?.show.key, read?.text.includes("一番最近") ?? null], [expected.key, false], "「一番最近のライブ」は開催済みでいちばん新しいライブ（名前に置きかえて読む）");
   assertEqual(readLatestLiveSetlist("前回のライブのセトリは？", today)?.show.key, expected.key, "「前回のライブ」も同じ");
@@ -92,12 +95,29 @@ function runLatestLiveTests() {
     "曲順を聞いていない・年がある・ライブの名前があるときは使わない（今までの答え方）"
   );
 
+  // 日付を変えて：status が「発表済み」のまま日程が過ぎた公演（ドーム）も選ぶ・開催の当日はまだ選ばない
+  const later = "2027-03-01";
+  const laterShow = readLatestLiveSetlist("前回のライブのセトリは？", later)?.show;
+  assertEqual([laterShow?.key, laterShow?.startDate < later], [latestByDate(later).key, true], "日付を変えて（2027-03-01）：日程が過ぎた公演を、データの status に関係なく開催済みとして選ぶ");
+  const sameDay = expected.startDate;
+  assertEqual([readLatestLiveSetlist("前回のライブのセトリは？", sameDay)?.show.key === expected.key, isShowStarted(expected, sameDay), isShowStarted(expected, today)], [false, false, true], "開催の当日はまだ開催済みにしない（次の日から）");
+  const dome = LIVE_SHOWS.find((show) => /TOKYO DOME/.test(show.title));
+  if (dome) {
+    const after = describeMissingSetlist(dome, { perfs: [], day: null }, "2099-01-01");
+    const before = describeMissingSetlist(dome, { perfs: [], day: null }, dome.startDate);
+    assertEqual([after.reason, /まだ開催されていない/.test(after.text), before.reason], ["noData", false, "notYet"], "曲順が無い理由も日付で決める（日程が過ぎたら「まだ開催されていない」と言わない・当日は開催前）");
+  }
   const ask = (question, day) => answerQuestion(question, { today: day, conversation: createQaConversation() });
   const latest = ask("一番最近のライブのセトリは？", today);
   assertEqual(
     [latest.status, latest.intent, latest.text.includes(expected.title.replace(/[（(].*$/, "").trim().slice(0, 8)), (latest.contextNote ?? "").includes(expected.title)],
     ["answer", "setlist", true, true],
     "一番最近のライブのセトリ：どの公演かを書いて、曲順で答える"
+  );
+  assertEqual(
+    [(latest.contextNote ?? "").length <= 80 + expected.title.length, /単独のライブ/.test(latest.contextNote ?? ""), expected.type === "festival" ? latest.details.some((line) => /単独のライブでいちばん新しい/.test(line)) : true],
+    [true, false, true],
+    "注記は短く、単独ライブの名前は details に回す"
   );
   const previous = ask("前回のライブのセトリは？", today);
   assertEqual([previous.status, previous.intent], ["answer", "setlist"], "「前回のライブのセトリは？」は予定ではなくセトリの質問として答える");
