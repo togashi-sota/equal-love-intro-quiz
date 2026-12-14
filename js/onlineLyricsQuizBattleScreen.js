@@ -147,7 +147,7 @@ import {
   describeScoreboard,
   renderLyricsCompatNotices,
 } from "./lyricsQuizBattleUi.js";
-import { computeElapsedMs, computeStealHintProgress } from "./lyricsQuizBattleTiming.js";
+import { computeElapsedMs, computeStealHintProgress, computeHostServerNowMs } from "./lyricsQuizBattleTiming.js";
 // 【2026-08-31新設、本人指示：歌詞クイズ3ルール全面改修】30・50・全曲プールの検索は、
 // 既存の「収録曲一覧」検索と完全に同じ判定にする（本人指示：新しい簡易検索を別に作らない）。
 // 50音ジャンプバーの行分けも、この共有ファイルの定義をそのまま使う。
@@ -832,7 +832,7 @@ export function handleLyricsQuizRoomUpdate(room) {
           hostUid: getCurrentUid(),
           match,
           settings: room.settings,
-          nowMs: Date.now(),
+          nowMs: hostServerNowMs(),
         });
       }
     }
@@ -1727,9 +1727,9 @@ export async function enterLyricsQuizBattlePlay(room) {
           hostUid: myUid,
           match,
           settings: room.settings,
-          nowMs: Date.now(),
+          nowMs: hostServerNowMs(),
         })
-      : createMatchProgress({ questions: currentQuestions, allPlayerUids: participantUids, hostUid: myUid, nowMs: Date.now() });
+      : createMatchProgress({ questions: currentQuestions, allPlayerUids: participantUids, hostUid: myUid, nowMs: hostServerNowMs() });
 
     // 復帰時、現在の問題が既に確定済みなら、「結果を見せる」残り時間をサーバー時刻基準の
     // resolvedAtから引き継ぐ（リロードのたびに見せる時間が延長され続けないようにするため）。
@@ -1740,6 +1740,13 @@ export async function enterLyricsQuizBattlePlay(room) {
 
   startTickTimer();
   renderCurrentQuestionState();
+}
+
+// ホストの進行（hostState の時刻・締め切りの判定）で使う「今」。サーバーの時計に合わせる
+// （js/lyricsQuizBattleTiming.js の computeHostServerNowMs の説明参照。2026-12-15 v450）。
+// 結果を見せる時間（resolvedAtLocalMs）・切断の計測は、この端末の中だけで測る長さなので Date.now() のまま。
+function hostServerNowMs() {
+  return computeHostServerNowMs({ localNowMs: Date.now(), serverTimeOffset });
 }
 
 function startServerTimeOffsetTracking() {
@@ -1840,7 +1847,7 @@ async function runHostProgressionTick() {
   const firebaseForcedSkips = match.forcedSkips?.[qIndex] ?? {};
   for (const uid of Object.keys(firebaseForcedSkips)) {
     if (!(uid in hostState.currentQuestion.answersByUid)) {
-      hostState = recordAnswer(hostState, uid, { selectedSongId: SKIP_SELECTION, hintLevel: 1, submittedAt: Date.now() });
+      hostState = recordAnswer(hostState, uid, { selectedSongId: SKIP_SELECTION, hintLevel: 1, submittedAt: hostServerNowMs() });
     }
   }
   // 【2026-09-15追加・本人指示：途中退出者を待ち続けない】markPlayerDnf()自体は既に
@@ -1886,7 +1893,7 @@ async function runHostProgressionTick() {
 
   if (hostState.currentQuestion.status === "active") {
     const before = hostState;
-    hostState = tick(hostState, latestRoom.settings, Date.now());
+    hostState = tick(hostState, latestRoom.settings, hostServerNowMs());
     if (hostState !== before && hostState.currentQuestion.status === "resolved") {
       resolvedAtLocalMs = Date.now();
       hostTickInFlight = true;
@@ -1909,7 +1916,7 @@ async function runHostProgressionTick() {
   if (hostState.currentQuestion.status === "resolved" && resolvedAtLocalMs !== null && Date.now() - resolvedAtLocalMs >= REVEAL_DELAY_MS) {
     hostTickInFlight = true;
     try {
-      const nextState = advanceToNextQuestion(hostState, Date.now());
+      const nextState = advanceToNextQuestion(hostState, hostServerNowMs());
       hostState = nextState;
       // 【2026-09-09新設・本人指示4】新しい問題へ移るタイミングで、前の問題の切断計測を
       // リセットする（次の問題でも切断が続いていれば、その時点から改めて計測し直す）。

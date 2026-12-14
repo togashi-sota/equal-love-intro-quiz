@@ -7,7 +7,9 @@ import {
   revealTextByCharCount,
   countCharacters,
   computeStealHintProgress,
+  computeHostServerNowMs,
 } from "../js/lyricsQuizBattleTiming.js";
+import { shouldEndQuestion as shouldEndStealQuestion, STEAL_CLAIM_GRACE_MS } from "../js/battleRules/stealRule.js";
 import { assertEqual } from "./test-utils.js";
 
 export function runLyricsQuizBattleTimingTests() {
@@ -153,5 +155,44 @@ export function runLyricsQuizBattleTimingTests() {
     progress = computeStealHintProgress({ elapsedMs: 2000, hintTexts: shortHints });
     assertEqual(progress.currentLevel, 2, "1文字ヒント：2秒待機後に次のヒントへ進む");
     assertEqual(progress.levels[1].revealedText, "b", "1文字ヒント：ヒント2も即座に全文表示される");
+  }
+  // ===== computeHostServerNowMs（2026-12-15 v450 games係：ホストの進行をサーバーの時計に合わせる）=====
+  {
+    assertEqual(computeHostServerNowMs({ localNowMs: 10000, serverTimeOffset: -2500 }), 7500, "端末の時計が2.5秒進んでいれば、2.5秒戻した時刻をサーバーの今とする");
+    assertEqual(computeHostServerNowMs({ localNowMs: 10000, serverTimeOffset: 800 }), 10800, "端末の時計が遅れていれば、その分だけ進める");
+    assertEqual(computeHostServerNowMs({ localNowMs: 10000, serverTimeOffset: undefined }), 10000, "ずれがまだ届いていないときは端末の時計のまま（今までと同じ）");
+    assertEqual(computeHostServerNowMs({ localNowMs: 10000, serverTimeOffset: NaN }), 10000, "数値でないずれは使わない");
+  }
+  // 早押しバトル：最後の回答者が正解したとき、ホストの時計が進んでいても、得点の申告（claim）が届く前に締め切らない。
+  // 状況：Aさんが不正解（サーバー時刻 10,000）、Bさんが正解（10,200）。Bさんの claim は 10,600 に届く。
+  // ホストの時計がサーバーより2秒進んでいる（serverTimeOffset = -2000）。claim が届く直前（サーバー 10,500）の判定。
+  {
+    const answersByUid = {
+      a: { selectedSongId: "x", hintLevel: 1, submittedAt: 10000 },
+      b: { selectedSongId: "correct", hintLevel: 1, submittedAt: 10200 },
+    };
+    const allPlayerUids = ["a", "b"];
+    const serverNowMs = 10500;
+    const skewedLocalNowMs = serverNowMs + 2000;
+    assertEqual(
+      shouldEndStealQuestion({ answersByUid, winner: null, allPlayerUids, nowMs: skewedLocalNowMs }),
+      true,
+      "（前の作り：端末の時計のまま比べる）ホストの時計が2秒進んでいると、claim が届く前に締め切ってしまう"
+    );
+    assertEqual(
+      shouldEndStealQuestion({ answersByUid, winner: null, allPlayerUids, nowMs: computeHostServerNowMs({ localNowMs: skewedLocalNowMs, serverTimeOffset: -2000 }) }),
+      false,
+      "サーバーの時計に合わせれば、最後の回答から猶予（1.5秒）がたつまで待つ"
+    );
+    assertEqual(
+      shouldEndStealQuestion({
+        answersByUid,
+        winner: null,
+        allPlayerUids,
+        nowMs: computeHostServerNowMs({ localNowMs: 10200 + STEAL_CLAIM_GRACE_MS + 2000, serverTimeOffset: -2000 }),
+      }),
+      true,
+      "猶予がたてば、サーバーの時計に合わせても締め切る（待ち続けない）"
+    );
   }
 }

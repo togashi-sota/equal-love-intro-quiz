@@ -27,6 +27,19 @@ export function computeElapsedMs({ questionStartedAt, nowServerTimeMs }) {
   return Math.max(0, nowServerTimeMs - questionStartedAt);
 }
 
+// 【2026-12-15 v450 games係・対戦の公平性】ホストの進行（回答の締め切り・早押しの猶予・
+// 問題の開始時刻）で使う「今の時刻」を、サーバーの時計に合わせる。
+// 【なぜ必要か】回答の送信時刻（answers/{問題}/{uid}.submittedAt）と、復帰したときの問題の開始時刻
+// （currentQuestionStartedAt）は Firebase のサーバー時刻。ホストの端末の時計（Date.now()）のまま
+// 比べると、ホストのスマホの時計が進んでいる分だけ早押しの猶予（STEAL_CLAIM_GRACE_MS＝1.5秒）が
+// 短くなり、最後に正解した人の得点が届く前に問題が締め切られることがあった（知識と関係なく勝敗が
+// 変わる）。参加者の画面のヒント表示は、もともと同じ補正（Date.now() + serverTimeOffset）をしている。
+// serverTimeOffset：Firebase の .info/serverTimeOffset（まだ届いていない・数値でないときは 0 ＝今までと同じ）。
+export function computeHostServerNowMs({ localNowMs, serverTimeOffset }) {
+  const offset = Number.isFinite(serverTimeOffset) ? serverTimeOffset : 0;
+  return localNowMs + offset;
+}
+
 // 【2026-08-31追加・早押しバトル用】経過時間から、歌詞の該当箇所を何文字まで
 // 表示すべきかを求める（本人指示：「とくべチュ、して」が と→とく→とくべ→…と
 // 1文字/秒で表示される）。問題が始まった瞬間（elapsedMs=0）から1文字目は見えている
