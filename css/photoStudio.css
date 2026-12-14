@@ -219,6 +219,14 @@
 .px-status.is-ok {
   color: #2b8a3e;
 }
+/* 【v450 movie】動画の書き出しが使えない端末の案内（赤い「失敗」の色にしない。代わりに使えるものを下に大きく） */
+.ps-status.ps-movie-unsupported {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff4f8;
+  color: #3a2433;
+  font-weight: 400; /* 【v450 movie】太字にしない（使えない機能を目立たせすぎない） */
+}
 .ps-empty {
   margin: 0;
   padding: 18px 12px;
