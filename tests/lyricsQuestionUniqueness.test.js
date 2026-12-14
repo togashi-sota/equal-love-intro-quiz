@@ -21,6 +21,7 @@ import {
   MIN_UNIQUE_FRAGMENT_LENGTH,
   buildNearMatchCores,
   NEAR_MATCH_MIN_CORE_LENGTH,
+  removeLongVowelMarks,
 } from "../js/lyricsQuestionUniqueness.js";
 import { LYRICS_QUESTION_ENGINE_VERSION } from "../js/lyricsQuizBattleCompatibility.js";
 import { computePoolExclusionsCacheKey } from "../js/lyricsBattleDerivedCache.js";
@@ -466,5 +467,18 @@ export function runLyricsQuestionUniquenessTests() {
       true,
       "⑬保存した除外行のキーに、問題の作り方の版が入る（前の判定方法の結果を使わない）"
     );
+  }
+
+  // ===== ⑭【2026-12-15 v450 レビューの境界例A】長音「ー」だけが違う短い行 =====
+  {
+    const near = (lines, otherLines) =>
+      reasonsFor({ song: dummySong("a"), lines: makeLines(lines) }, [{ song: dummySong("b"), lines: makeLines(otherLines) }]);
+    assertEqual(removeLongVowelMarks("ぴよーぴよ"), "ぴよぴよ", "⑭長音を除く");
+    assertEqual(near(["ぴよーぴよ"], ["ぴよぴよ"]).get(1), AMBIGUITY_REASON.CROSS_SONG_LONG_VOWEL, "⑭「ー」の有無だけ違う短い行は除外（理由：長音だけ違う）");
+    assertEqual(near(["ぴよぴよ"], ["ぴよーぴよー"]).get(1), AMBIGUITY_REASON.CROSS_SONG_LONG_VOWEL, "⑭逆向き（相手の曲だけに「ー」がある）でも除外");
+    assertEqual(near(["ぴよーーぴよ"], ["きょうもぴよーぴよとなく"]).get(1), AMBIGUITY_REASON.CROSS_SONG_LONG_VOWEL, "⑭「ー」の数が違い、相手の長い行の一部でも除外");
+    assertEqual(near(["ぽーーーん"], ["ぽんぽこ"]).has(1), false, "⑭「ー」を除くと3文字未満の行は比べない（除外しすぎない）");
+    assertEqual(near(["ぴよーぴよ"], ["ぴよぴぴよ"]).has(1), false, "⑭「ー」以外の文字が違えば残す");
+    assertEqual(near(["あさからーめんをたべたい"], ["あさからめんをたべたい"]).get(1), AMBIGUITY_REASON.CROSS_SONG_LONG_VOWEL, "⑭長い行でも「ー」だけの違いは除外");
   }
 }

@@ -23,6 +23,8 @@ import {
   AMBIGUITY_REASON,
   MIN_UNIQUE_FRAGMENT_LENGTH,
   buildNearMatchCores,
+  removeLongVowelMarks,
+  LONG_VOWEL_MIN_LENGTH,
 } from "../js/lyricsQuestionUniqueness.js";
 import {
   buildLyricsBattleCapability,
@@ -101,6 +103,22 @@ function referenceHasNearLine(normalized, corpus, songId) {
   return false;
 }
 
+// 【2026-12-15追加】「ー」だけ違う行の素直な実装（索引を使わず、全曲・全行を順に調べる）。
+// 「ー」を含む行：「ー」を除いた形が、別の曲の（「ー」を除いた）全行をつなげた文字列に含まれるか。
+// 「ー」を含まない行：別の曲の「ー」を含む行（「ー」を除いた形）の中に含まれるか。
+function referenceHasLongVowelFreeMatch(normalized, corpus, songId) {
+  for (const [otherSongId, data] of corpus) {
+    if (otherSongId === songId) continue;
+    if (normalized.includes("ー")) {
+      const fragment = removeLongVowelMarks(normalized);
+      if (fragment.length >= LONG_VOWEL_MIN_LENGTH && removeLongVowelMarks(data.joined).includes(fragment)) return true;
+    } else if (data.normalizedLines.some((line) => line.includes("ー") && removeLongVowelMarks(line).includes(normalized))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function referenceAmbiguousLines(entry, corpus, options = {}) {
   const ambiguityIndex = options.ambiguityIndex;
   const manualExclusions = options.manualExclusions ?? {};
@@ -119,6 +137,7 @@ function referenceAmbiguousLines(entry, corpus, options = {}) {
     else if (otherLineSet.has(normalized)) result.set(line.line, AMBIGUITY_REASON.CROSS_SONG_EXACT);
     else if (findOtherSongsContainingFragment(normalized, corpus, songId).length > 0) result.set(line.line, AMBIGUITY_REASON.CROSS_SONG_SUBSTRING);
     else if (referenceHasNearLine(normalized, corpus, songId)) result.set(line.line, AMBIGUITY_REASON.CROSS_SONG_NEAR);
+    else if (referenceHasLongVowelFreeMatch(normalized, corpus, songId)) result.set(line.line, AMBIGUITY_REASON.CROSS_SONG_LONG_VOWEL);
   }
   for (const lineNumber of manualExclusions[songId] ?? []) if (!result.has(lineNumber)) result.set(lineNumber, AMBIGUITY_REASON.MANUAL);
   for (const lineNumber of resolveIndexedAmbiguousLines(songId, entry.lines, ambiguityIndex).lineNumbers) {

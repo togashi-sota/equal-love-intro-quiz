@@ -2,7 +2,7 @@
 // 歌詞クイズの「別の曲にも出てくる行」の事前計算一覧（js/lyricsQuestionUniqueness.jsが使う）。
 // 【重要・著作権】歌詞本文は含まない。曲ID・内容ハッシュ（FNV-1a 32bit、js/lyricsSegmentEngine.jsの
 // computeLyricsContentHash）・行数・除外する行番号だけ。端末の歌詞と内容ハッシュが一致する曲だけに使われる。
-// 載せる行：別の曲と完全一致・部分一致・ほぼ同じ（端の1〜2文字違い）になる行。
+// 載せる行：別の曲と完全一致・部分一致・ほぼ同じ（端の1〜2文字違い）・長音「ー」だけ違う行。
 // 【再生成したら】一覧のハッシュが変わるため、古い一覧の端末とは対戦を始めない（js/lyricsQuizBattleCompatibility.js）。
 // 生成日: 2026-12-15 / 対象: 83曲
 export const LYRICS_AMBIGUITY_INDEX = Object.freeze({
@@ -23,16 +23,16 @@ export const LYRICS_AMBIGUITY_INDEX = Object.freeze({
     "dakaratote": {"contentHash":"c08c9d49","lineCount":54,"ambiguousLines":[4]},
     "darenimo-barezuni": {"contentHash":"22c5cdab","lineCount":65,"ambiguousLines":[22,23,42,64,65]},
     "doko-ga-suki-ka-itte": {"contentHash":"367effab","lineCount":39,"ambiguousLines":[]},
-    "drive-date-tonai": {"contentHash":"cb0e86fe","lineCount":68,"ambiguousLines":[34,66,68]},
+    "drive-date-tonai": {"contentHash":"cb0e86fe","lineCount":68,"ambiguousLines":[34,37,39,66,68]},
     "egao-no-recipe": {"contentHash":"de451796","lineCount":56,"ambiguousLines":[5,9,13,18,32,56]},
     "gekiyaku-chudoku": {"contentHash":"3232cb26","lineCount":61,"ambiguousLines":[44,48]},
-    "genneki-idol-chu": {"contentHash":"ad84a8b7","lineCount":58,"ambiguousLines":[12,18,29,37,54]},
+    "genneki-idol-chu": {"contentHash":"ad84a8b7","lineCount":58,"ambiguousLines":[12,18,29,37,49,54]},
     "haikei-anata-sama": {"contentHash":"bd95806e","lineCount":45,"ambiguousLines":[]},
     "heroines": {"contentHash":"3771d322","lineCount":71,"ambiguousLines":[31,35,59,64,68]},
     "ima-kono-fune-ni-nore": {"contentHash":"547deaa2","lineCount":46,"ambiguousLines":[33]},
     "iranai-twintail": {"contentHash":"f230155e","lineCount":59,"ambiguousLines":[]},
     "junkies": {"contentHash":"2009ce86","lineCount":90,"ambiguousLines":[15,20,24,30,39,42,44,57,62,63,69,70,75,79]},
-    "kiara-tasuke-ni-kita-zo": {"contentHash":"178d7127","lineCount":48,"ambiguousLines":[2,9,13,37]},
+    "kiara-tasuke-ni-kita-zo": {"contentHash":"178d7127","lineCount":48,"ambiguousLines":[2,9,13,37,39]},
     "kiara-tiara": {"contentHash":"d69d5071","lineCount":59,"ambiguousLines":[28,45,59]},
     "kimi-dake-no-hanamichi": {"contentHash":"4b9fbebe","lineCount":37,"ambiguousLines":[]},
     "kimi-no-dai-3-button": {"contentHash":"4f22d544","lineCount":46,"ambiguousLines":[11,27,39,41]},

@@ -33,6 +33,8 @@ import { LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS } from "./data/lyricsUniquenessManu
 // 理由：公開中の v383 は「部屋の版が 1 のときだけ除外する」作りのため、2 に上げると v383 の人が新しい部屋で除外をせず、
 // 版の違う端末どうしの問題がずれる。一覧の中身の違いは、端末どうしの照合（js/lyricsQuizBattleCompatibility.js の
 // 一覧全体を含む署名）で確かめているので、番号を上げなくても新しい版どうしで食い違いは起きない。
+// 【2026-12-15 v450】「ほぼ同じ行」「長音だけ違う行」の追加でも上げない（理由は上の 2026-10-29 と同じ）。代わりに
+// js/lyricsQuizBattleCompatibility.js の LYRICS_QUESTION_ENGINE_VERSION を 2 にし、版の違う端末どうしでは開始しない。
 export const LYRICS_UNIQUENESS_RULES_VERSION = 1;
 
 // 正規化後の文字数がこれ未満の行は、短すぎて曲を特定できないとみなし出題しない
@@ -46,6 +48,7 @@ export const AMBIGUITY_REASON = {
   CROSS_SONG_EXACT: "cross-song-exact", // 別の曲に全く同じ行がある
   CROSS_SONG_SUBSTRING: "cross-song-substring", // 別の曲の歌詞の一部として出てくる
   CROSS_SONG_NEAR: "cross-song-near", // 別の曲の行と、端の1〜2文字（助詞・かけ声など）しか違わない（2026-12-15追加）
+  CROSS_SONG_LONG_VOWEL: "cross-song-long-vowel", // 長音「ー」を除くと別の曲の歌詞の一部になる（2026-12-15追加）
   INDEX: "index", // 事前計算の一覧（端末に無い曲との重複を含む）で除外
   MANUAL: "manual", // 本人が手作業で除外した行
 };
@@ -93,6 +96,20 @@ export function buildNearMatchCores(normalizedLine) {
     }
   }
   return cores;
+}
+
+// ===== 【2026-12-15追加・v450 レビューの境界例A】長音「ー」だけが違う行 =====
+// 短い呼びかけ（4〜5文字）で、「ー」の有無・数だけが別の曲と違う行があった。「ー」をいくつ伸ばすかは
+// 聞いただけでは分からず、ヒント1の時点では見分けられないため、「ー」を除いた形でも部分一致を見る。
+// 除いた後が LONG_VOWEL_MIN_LENGTH 文字未満なら比べない（ほぼ「ー」だけの行で除外しすぎないため）。
+// 本物の歌詞（83曲）で新たに除外されるのは4行だけ（監査で確認）。
+// 【速さとメモリ】「ー」を含む行は全体の1割未満（83曲で367行）なので、全曲分の索引をもう1つ作らない：
+//   ・この行に「ー」がある → 「ー」を除いた形を、各曲の（「ー」を除いて全行をつなげた）文字列と順に比べる
+//   ・この行に「ー」が無い → 別の曲の「ー」を含む行（「ー」を除いた形）だけと比べる（行の中での一致。
+//     「ー」の無い部分どうしの一致は、ふつうの部分一致の判定で既に見ている）
+export const LONG_VOWEL_MIN_LENGTH = 3;
+export function removeLongVowelMarks(normalizedText) {
+  return String(normalizedText ?? "").replace(/ー/g, "");
 }
 
 // 一意性判定のための正規化。js/lyricsSegmentEngine.jsのnormalizeLyricsQuizText()より
@@ -176,6 +193,8 @@ export function buildUniquenessSearchIndex(corpus) {
   // 【2026-12-15追加】芯（buildNearMatchCores）→ その芯を持つ曲ID（2曲以上なら NEAR_CORE_SHARED）。
   // 「自分以外の曲が持っているか」だけ分かればよいので、曲IDの集合は作らない（約1.7万個の芯でもメモリを増やさない）。
   const nearCoreOwners = new Map();
+  const longVowelFreeJoinedBySong = new Map(); // 曲ID → 「ー」を除いて全行をつなげた文字列（「ー」を含む曲だけ）
+  const longVowelLines = []; // 「ー」を含む行の、「ー」を除いた形 { songId, text }
   for (const [songId, data] of corpus) {
     for (const normalizedLine of data.normalizedLines) {
       let owners = lineOwners.get(normalizedLine);
@@ -190,15 +209,37 @@ export function buildUniquenessSearchIndex(corpus) {
         else if (owner !== songId) nearCoreOwners.set(core, NEAR_CORE_SHARED);
       }
     }
-    const joined = data.joined;
-    for (let i = 0; i + UNIQUENESS_GRAM_LENGTH <= joined.length; i += 1) {
-      const gram = joined.slice(i, i + UNIQUENESS_GRAM_LENGTH);
-      const owners = gramOwners.get(gram);
-      if (!owners) gramOwners.set(gram, [songId]);
-      else if (owners[owners.length - 1] !== songId) owners.push(songId); // 同じ曲は1回だけ
+    addJoinedGrams(gramOwners, songId, data.joined);
+    // 【2026-12-15追加】「ー」を除いた形（境界例A）。「ー」を含む曲・行だけを持つ。
+    if (data.joined.includes("ー")) {
+      longVowelFreeJoinedBySong.set(songId, removeLongVowelMarks(data.joined));
+      for (const normalizedLine of new Set(data.normalizedLines)) {
+        if (normalizedLine.includes("ー")) longVowelLines.push({ songId, text: removeLongVowelMarks(normalizedLine) });
+      }
     }
   }
-  return { lineOwners, gramOwners, nearCoreOwners, corpusSize: corpus.size };
+  // 「ー」を含む行（「ー」を除いた形）の4文字のかけら → 行の番号（longVowelLines の位置）。
+  // 「ー」の無い行と比べるとき、かけらが1つでも無ければすぐに「含まれない」と分かる（全部の行を調べずに済む）。
+  const longVowelLineGrams = new Map();
+  longVowelLines.forEach(({ text }, position) => {
+    for (let i = 0; i + UNIQUENESS_GRAM_LENGTH <= text.length; i += 1) {
+      const gram = text.slice(i, i + UNIQUENESS_GRAM_LENGTH);
+      const positions = longVowelLineGrams.get(gram);
+      if (!positions) longVowelLineGrams.set(gram, [position]);
+      else if (positions[positions.length - 1] !== position) positions.push(position);
+    }
+  });
+  return { lineOwners, gramOwners, nearCoreOwners, longVowelFreeJoinedBySong, longVowelLines, longVowelLineGrams, corpusSize: corpus.size };
+}
+
+// 全行をつなげた文字列の4文字のかけらを、かけら → 曲IDの一覧 に足す（同じ曲は1回だけ）。
+function addJoinedGrams(gramOwners, songId, joined) {
+  for (let i = 0; i + UNIQUENESS_GRAM_LENGTH <= joined.length; i += 1) {
+    const gram = joined.slice(i, i + UNIQUENESS_GRAM_LENGTH);
+    const owners = gramOwners.get(gram);
+    if (!owners) gramOwners.set(gram, [songId]);
+    else if (owners[owners.length - 1] !== songId) owners.push(songId);
+  }
 }
 
 // 同じcorpusに対しては索引を1回だけ作る（corpusの曲数が変わっていたら作り直す）。
@@ -246,12 +287,39 @@ function nearLineExistsInOtherSong(index, normalizedLine, ownSongId) {
   return false;
 }
 
+// 正規化した行から「ー」を除いた形が、ownSongId以外の曲の（「ー」を除いた）歌詞に含まれるか。
+function longVowelFreeFragmentExistsInOtherSong(index, corpus, normalizedLine, ownSongId) {
+  if (normalizedLine.includes("ー")) {
+    const fragment = removeLongVowelMarks(normalizedLine);
+    if (fragment.length < LONG_VOWEL_MIN_LENGTH) return false;
+    for (const [songId, data] of corpus) {
+      if (songId === ownSongId) continue;
+      const text = index.longVowelFreeJoinedBySong.get(songId) ?? data.joined; // 「ー」の無い曲はそのまま
+      if (text.includes(fragment)) return true;
+    }
+    return false;
+  }
+  // 「ー」の無い行は MIN_UNIQUE_FRAGMENT_LENGTH（4）文字以上なので、4文字のかけらで候補を絞れる。
+  let rarest = null;
+  for (let i = 0; i + UNIQUENESS_GRAM_LENGTH <= normalizedLine.length; i += 1) {
+    const positions = index.longVowelLineGrams.get(normalizedLine.slice(i, i + UNIQUENESS_GRAM_LENGTH));
+    if (!positions) return false; // どの「ー」を含む行にも無いかけらがある
+    if (!rarest || positions.length < rarest.length) rarest = positions;
+  }
+  const candidates = rarest ?? index.longVowelLines.map((_, position) => position); // 4文字未満（最短文字数を下げたときだけ）
+  for (const position of candidates) {
+    const { songId, text } = index.longVowelLines[position];
+    if (songId !== ownSongId && text.includes(normalizedLine)) return true;
+  }
+  return false;
+}
+
 // 1曲分の歌詞について、出題してはいけない行を理由つきで返す。
 // entry   : { song, lines }（判定したい曲）
 // corpus  : buildUniquenessCorpus()の戻り値（比較相手。entry自身が含まれていてもよい）
 // options.ambiguityIndex / options.manualExclusions : テスト用に差し替え可能
 // 戻り値: Map<行番号, 理由（AMBIGUITY_REASONの値）>。理由が複数あれば、より根本的なもの
-//         （空・短すぎ → 別の曲と完全一致 → 部分一致 → ほぼ同じ行 → 手作業 → 事前一覧）を優先する。
+//         （空・短すぎ → 別の曲と完全一致 → 部分一致 → ほぼ同じ行 → 長音だけ違う → 手作業 → 事前一覧）を優先する。
 export function computeAmbiguousLinesForSong(entry, corpus, options = {}) {
   const ambiguityIndex = options.ambiguityIndex ?? LYRICS_AMBIGUITY_INDEX;
   const manualExclusions = options.manualExclusions ?? LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS;
@@ -276,6 +344,8 @@ export function computeAmbiguousLinesForSong(entry, corpus, options = {}) {
       result.set(line.line, AMBIGUITY_REASON.CROSS_SONG_SUBSTRING);
     } else if (nearLineExistsInOtherSong(searchIndex, normalized, songId)) {
       result.set(line.line, AMBIGUITY_REASON.CROSS_SONG_NEAR);
+    } else if (longVowelFreeFragmentExistsInOtherSong(searchIndex, corpus, normalized, songId)) {
+      result.set(line.line, AMBIGUITY_REASON.CROSS_SONG_LONG_VOWEL);
     }
   }
 

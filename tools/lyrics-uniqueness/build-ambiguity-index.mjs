@@ -9,7 +9,7 @@
 // 【重要・著作権】このファイルにも、書き出す一覧にも、歌詞本文は書かない。曲ID・内容ハッシュ・
 // 行数・行番号だけ。歌詞のフォルダは git の外（本人の端末）にあり、読むだけで変更しない。
 //
-// 【一覧に載せる行】別の曲と「完全一致」「部分一致」「ほぼ同じ（端の1〜2文字違い）」になる行。
+// 【一覧に載せる行】別の曲と「完全一致」「部分一致」「ほぼ同じ（端の1〜2文字違い）」「長音『ー』だけ違う」になる行。
 // 端末に歌詞が無い曲との重複を補うためのもの（オンライン対戦は出題範囲の曲どうししか比べないため、
 // 範囲外の曲との重複はこの一覧が頼り）。内容ハッシュが一致する端末だけで使われるので、歌詞が
 // 修正されると自動的に使われなくなる（古い一覧で関係ない行を消すことはない）。
@@ -56,6 +56,7 @@ const CROSS_SONG_REASONS = new Set([
   AMBIGUITY_REASON.CROSS_SONG_EXACT,
   AMBIGUITY_REASON.CROSS_SONG_SUBSTRING,
   AMBIGUITY_REASON.CROSS_SONG_NEAR,
+  AMBIGUITY_REASON.CROSS_SONG_LONG_VOWEL,
 ]);
 const corpus = buildUniquenessCorpus(entries);
 const songs = {};
@@ -78,12 +79,15 @@ console.log(`対象 ${entries.length}曲（歌詞なし ${missing.length}曲${mi
 if (changed.length) console.log(`違う曲：${changed.join(",")}`);
 if (CHECK_ONLY) process.exit(0);
 
+// 改行は今の一覧のファイルに合わせる（作り直したときに、変わっていない行まで差分にならないように）。
+const INDEX_PATH = path.join(ROOT, "js/data/lyricsAmbiguityIndex.js");
+const NEWLINE = fs.existsSync(INDEX_PATH) && fs.readFileSync(INDEX_PATH, "utf8").includes("\r\n") ? "\r\n" : "\n";
 const body = [
   "// 自動生成ファイル（手で編集しない）。生成元：tools/lyrics-uniqueness/build-ambiguity-index.mjs",
   "// 歌詞クイズの「別の曲にも出てくる行」の事前計算一覧（js/lyricsQuestionUniqueness.jsが使う）。",
   "// 【重要・著作権】歌詞本文は含まない。曲ID・内容ハッシュ（FNV-1a 32bit、js/lyricsSegmentEngine.jsの",
   "// computeLyricsContentHash）・行数・除外する行番号だけ。端末の歌詞と内容ハッシュが一致する曲だけに使われる。",
-  "// 載せる行：別の曲と完全一致・部分一致・ほぼ同じ（端の1〜2文字違い）になる行。",
+  "// 載せる行：別の曲と完全一致・部分一致・ほぼ同じ（端の1〜2文字違い）・長音「ー」だけ違う行。",
   "// 【再生成したら】一覧のハッシュが変わるため、古い一覧の端末とは対戦を始めない（js/lyricsQuizBattleCompatibility.js）。",
   `// 生成日: ${new Date().toLocaleDateString("sv-SE")} / 対象: ${entries.length}曲`,
   "export const LYRICS_AMBIGUITY_INDEX = Object.freeze({",
@@ -93,6 +97,6 @@ const body = [
   "  },",
   "});",
   "",
-].join("\n");
-fs.writeFileSync(path.join(ROOT, "js/data/lyricsAmbiguityIndex.js"), body);
+].join(NEWLINE);
+fs.writeFileSync(INDEX_PATH, body);
 console.log("js/data/lyricsAmbiguityIndex.js を書き出しました");

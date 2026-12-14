@@ -43,7 +43,8 @@ export const LYRICS_BATTLE_COMPAT_FORMAT_VERSION = 1;
 // 出題曲の選び方、js/lyricsQuizEngine.jsの回答候補の作り方）の版。
 // 【番号を上げるとき】同じseed・同じ歌詞から作られる問題が1問でも変わる修正をしたとき
 // （古いアプリと新しいアプリが同じ部屋にいると、ヒントの行がずれるため）。
-// 【2026-12-15 v450：1→2】「答えが1曲に決まらない行」に「ほぼ同じ行」（端の1〜2文字違い）を足した
+// 【2026-12-15 v450：1→2】「答えが1曲に決まらない行」に「ほぼ同じ行」（端の1〜2文字違い）と
+// 「長音『ー』だけ違う行」を足した
 // （js/lyricsQuestionUniqueness.js）。同じ歌詞でも出題しない行が変わるため、古いアプリと同じ部屋では
 // 開始せず、どちらが更新すればよいかを案内する（classifyVersionGap）。
 export const LYRICS_QUESTION_ENGINE_VERSION = 2;
