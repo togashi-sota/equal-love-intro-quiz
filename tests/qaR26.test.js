@@ -95,6 +95,24 @@ function runPointerTests() {
   const lastTitle = kokuritsu ? kokuritsu.items.filter((item) => item.order > 0 && !item.referenceOnly).sort((a, b) => b.order - a.order)[0]?.title : null;
   const fragment = askFlow(["2日目のラストの曲、なんだったかな", "国立競技場のほう"]);
   assertEqual(Boolean(lastTitle) && fragment[1].text.includes(lastTitle), true, "R26 返事：国立競技場の2日目の最後の曲");
+  // 【v450 polish2】答えられなかった次の質問が、それ自体で完結した質問（何を知りたいかを言っている）なら、言い直しと読まない
+  assertEqual(
+    readFragmentCompletion("9th ANNIVERSARYのセトリは？", { question: "最新のライブのセットリスト", status: "unknown" }, { parseQuestion, matchLiveShows }),
+    null,
+    "v450 返事：「〜のセトリは？」は名前だけの返事ではない（新しい質問として読む）"
+  );
+  assertEqual(
+    readFragmentCompletion("9th ANNIVERSARYのセトリ", { question: "最新のライブのセットリスト", status: "unknown" }, { parseQuestion, matchLiveShows }),
+    null,
+    "v450 返事：「？」が無くても、セトリを聞く言い方なら新しい質問"
+  );
+  const selfAsk = askFlow(["最新のライブのセットリスト", "9th ANNIVERSARYのセトリは？"]);
+  const selfAskAlone = askOne("9th ANNIVERSARYのセトリは？");
+  assertEqual(
+    [selfAsk[1].status, selfAsk[1].intent, /前の質問/.test(selfAsk[1].contextNote ?? "")],
+    [selfAskAlone.status, selfAskAlone.intent, false],
+    "v450 返事：答えられなかった次の「〜のセトリは？」は、単独で聞いたときと同じ答え（前の質問の言い直しの注記なし）"
+  );
   // 前の答えが曲の一覧のときの「あの曲」：どの曲か確かめる
   assertEqual(readSingularPointerOnList("あの曲ってセンターは誰？", ["natsumatope", "be-selfish"], (id) => id)?.candidates.length, 2, "R26 1曲を指す：一覧の曲を候補にする");
   assertEqual(readSingularPointerOnList("それを歌ってる人たちの出身は？", ["natsumatope", "be-selfish"], (id) => id), null, "R26 1曲を指す：一覧全体を指す言い方は確かめない");
