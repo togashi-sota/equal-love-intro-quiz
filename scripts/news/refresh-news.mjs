@@ -12,7 +12,9 @@
 // 書き出すのは data/official-news.json だけ（git に入れない。.gitignore 済み）。ほかのファイルには一切触れない。
 // 外の障害（公式サイトが落ちている・形が変わった）では失敗にしない（終わりのコードは 0）。結果は GITHUB_OUTPUT に書く：
 //   fresh（取り直せたか）・wrote（データを書いたか）・alert（本人に知らせるか）・action（何をしたか）
-//   【v448 ops2】hold（公開を止めてほしいか）・previous（前のデータの状態：ok・repaired・absent・unreadable・invalid）
+//   【v448 ops2】hold（公開を止めてほしいか）・previous（前のデータの状態：ok・repaired・absent・unreadable・invalid・empty）
+//   【v449 ops3】previous_kind（前のデータ：ok・absent・fetch-failed・empty・corrupt・partial）・
+//                fetch（今回の取得：ok・partial・empty・corrupt・drop・fetch-failed・absent・not-fetched）
 // 取れなかったときに成功したふりをしない：前のデータを使うときは lastAttempt.ok=false を書き、アプリが「直近の取得に失敗」と出す。
 import { readFile, writeFile, mkdir, rm, appendFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -117,6 +119,8 @@ let fresh;
 let check = null;
 let report = null;
 const warnings = [];
+// 【v449 ops3】今回の取得の結果を分けるための記録
+const fetchFacts = { error: null, firstPageCount: null, partialError: null, discographyError: null, detailWarnings: 0 };
 try {
   // 【v448 ops2】前のデータが読めずに止めるときは、公式サイトにも行かない（負荷を増やさない）
   if (holdNow) throw new Error("前に公開したデータが読めないので、今回は取得しない");
@@ -138,7 +142,10 @@ try {
     }
     const page = core.parseNewsListHtml(html);
     pagesRead = pageNumber;
-    if (pageNumber === 1) firstPageCount = page.items.length;
+    if (pageNumber === 1) {
+      firstPageCount = page.items.length;
+      fetchFacts.firstPageCount = firstPageCount;
+    }
     fetchedRaw.push(...page.items);
     problems.push(...page.problems);
     page.items.filter((item) => item.unknownCategory !== null).forEach((item) => warnings.push(`知らないカテゴリ「${item.unknownCategory}」（記事 ${item.sourceId}）→「その他」にした`));
@@ -159,6 +166,8 @@ try {
     discographyError = String(error?.message ?? error).slice(0, 200);
     warnings.push(`DISCOGRAPHY が読めない（${discographyError}）。確認待ちの候補は前のまま`);
   }
+  fetchFacts.partialError = partialError;
+  fetchFacts.discographyError = discographyError;
   const built = core.buildOfficialNewsData({
     fetchedRaw,
     previous: previousIsValid ? previous : null,
@@ -186,6 +195,7 @@ try {
       else if (!parsed.ok) console.log(`作品ページ ${candidate.sourceId}：${parsed.error}`);
     } catch (error) {
       warnings.push(`作品ページ ${candidate.sourceId} が読めない（${String(error?.message ?? error).slice(0, 120)}）。前の中身のまま`);
+      fetchFacts.detailWarnings += 1;
     }
   }
   check = core.checkNewsPublication({ data: built.data, firstPageCount, problems, previous: previousIsValid ? previous : null, now, memberIds });
@@ -194,7 +204,11 @@ try {
   console.log(`読んだページ：NEWS ${pagesRead}${deepRead ? "（週に1回の読み直し）" : ""}・アクセス ${requestCount} 回・記事 ${built.data.items.length} 件（新着 ${report.added.length}・掘り起こし ${report.backfilled.length}・表示の変化 ${report.revised.length}・見当たらない ${report.missing.length}）・確認待ちの候補 ${built.data.candidates.length} 件`);
 } catch (error) {
   fresh = { ok: false, error: String(error?.message ?? error) };
+  fetchFacts.error = fresh.error;
 }
+if (report?.discographyGuard) fetchFacts.discographyError = fetchFacts.discographyError ?? report.discographyGuard;
+const fetchKind = core.classifyNewsFetch({ ...fetchFacts, check });
+console.log(`今回の取得：${fetchKind}／前のデータ：${previousAssessed.kind}`);
 
 const decision = core.decideNewsPublication({ fresh, previous: previousIsValid ? previous : null, now, memberIds, previousState: previousAssessed.state, previousDetail: previousAssessed.detail, holdIfPreviousUnreadable });
 console.log(`判断：${decision.action}（${decision.reason}）`);
@@ -211,4 +225,4 @@ const alert = decision.alert || warnings.length > 0 || Boolean(report?.missing?.
 if (alert && reportFile) {
   await writeFile(reportFile, core.describeNewsRefreshForIssue({ decision, check, report, trigger, runUrl: process.env.RUN_URL ?? "", warnings }), "utf8");
 }
-await setOutput({ action: decision.action, fresh: decision.action === "write-fresh" ? "true" : "false", wrote: decision.data ? "true" : "false", alert: alert ? "true" : "false", hold: decision.hold ? "true" : "false", previous: previousAssessed.state });
+await setOutput({ action: decision.action, fresh: decision.action === "write-fresh" ? "true" : "false", wrote: decision.data ? "true" : "false", alert: alert ? "true" : "false", hold: decision.hold ? "true" : "false", previous: previousAssessed.state, previous_kind: previousAssessed.kind, fetch: fetchKind });

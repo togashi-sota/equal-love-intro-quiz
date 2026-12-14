@@ -166,7 +166,8 @@ export async function runAutoPreviousWiringTests() {
     "NEWS のスクリプト：前のデータの状態を分けて読み、判断に渡し、hold を出力する。hold のときは公式サイトに行かない"
   );
   assertEqual(/else if \(!decision\.hold\) \{\s*await rm\(outFile/.test(news), true, "NEWS のスクリプト：hold のときは手元のファイルも消さない");
-  assertEqual(youtube.includes("readPreviousJson(") && youtube.includes("previousState: previousRead.state"), true, "YouTube のスクリプト：前のデータの状態を判断に渡す");
+  // 【v449 ops3】前のデータの判定を assessYoutubePrevious に移した（空・破損も分ける）ので、渡す値の名前が previousAssessed.kind になった。確かめる中身は同じ
+  assertEqual(youtube.includes("readPreviousJson(") && youtube.includes("previousState: previousAssessed.kind"), true, "YouTube のスクリプト：前のデータの状態を判断に渡す");
   // ワークフロー（このブランチの案。本番に出すのは本人の許可のあと）
   const newsStep = workflow.slice(workflow.indexOf("id: news\n"), workflow.indexOf("- name:", workflow.indexOf("id: news\n")));
   assertEqual(newsStep.includes("--hold-if-previous-unreadable"), true, "ワークフロー案：NEWS の手順に hold を使う指定を付ける");

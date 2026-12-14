@@ -19,7 +19,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "..", "..");
 const load = (relative) => import(pathToFileURL(path.join(REPO, relative)).href);
 
-const { buildYoutubePublishedData, checkYoutubePublication, decideYoutubePublication, describeYoutubeRefreshForIssue, isAllowedRefreshOutput } = await load("js/youtubeRefreshCore.js");
+const { buildYoutubePublishedData, checkYoutubePublication, decideYoutubePublication, describeYoutubeRefreshForIssue, isAllowedRefreshOutput, assessYoutubePrevious, classifyYoutubeFetch } = await load("js/youtubeRefreshCore.js");
 const { YOUTUBE_DATA_PATH, validateYoutubePublishedData } = await load("js/youtubeAppearanceData.js");
 const { YOUTUBE_VERIFIED_JUDGMENTS } = await load("js/data/youtubeVerifiedJudgments.js");
 
@@ -68,9 +68,10 @@ async function getFetched() {
 }
 
 const now = new Date();
-const previousRead = await loadPrevious();
-const previous = previousRead.state === "ok" ? previousRead.data : null;
-console.log(`前に公開したデータ：${previousRead.state}（${previousRead.detail}）`);
+// 【v449 ops3・N1】空（0本）・形の合わないデータも「読めない」と同じに扱う（assessYoutubePrevious）
+const previousAssessed = assessYoutubePrevious(await loadPrevious(), { now });
+const previous = previousAssessed.previous;
+console.log(`前に公開したデータ：${previousAssessed.state}・${previousAssessed.kind}（${previousAssessed.detail}）`);
 let fresh;
 let check = null;
 let report = null;
@@ -86,8 +87,11 @@ try {
 } catch (error) {
   fresh = { ok: false, error: String(error?.message ?? error) };
 }
+// 【v449 ops3】今回の取得の区別（ok・partial・empty・drop・corrupt・fetch-failed）
+const fetchKind = classifyYoutubeFetch({ error: check ? null : fresh.ok ? null : fresh.error, check, officialChannelError: report?.officialChannelError ?? null });
+console.log(`今回の取得：${fetchKind}`);
 
-const decision = decideYoutubePublication({ trigger, fresh, previous, now, previousState: previousRead.state });
+const decision = decideYoutubePublication({ trigger, fresh, previous, now, previousState: previousAssessed.kind });
 console.log(`判断：${decision.action}（${decision.reason}）`);
 if (decision.action === "publish-fresh" || decision.action === "publish-previous") {
   const data = decision.action === "publish-fresh" ? fresh.data : previous;
@@ -110,4 +114,4 @@ if (report?.review?.length) {
   report.review.forEach((item) => (counts[item.kind] = (counts[item.kind] ?? 0) + 1));
   console.log(`確認の候補：${JSON.stringify(counts)}`);
 }
-await setOutput({ action: decision.action, deploy: decision.action === "keep-live" ? "false" : "true", alert: alert ? "true" : "false" });
+await setOutput({ action: decision.action, deploy: decision.action === "keep-live" ? "false" : "true", alert: alert ? "true" : "false", previous_kind: previousAssessed.kind, fetch: fetchKind });
