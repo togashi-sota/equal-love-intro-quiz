@@ -680,16 +680,24 @@ function resetFilters() {
 // quizType（2026-08-29追加）：直前に選択画面（js/main.jsのcustom-quiz-type-select-screen）で
 // 選んだ種類。省略時はcurrentQuizTypeを変えない（保存済みプリセットの複製直後など、
 // 既にcurrentQuizTypeが正しく設定されている呼び出し元向けの後方互換）。
-export function openCustomQuizScreenForNewPreset(quizType) {
+// 【2026-12-15 v451 live】prefill（省略可）：{ songIds, name, memo }。ライブ履歴・セトリの「このセトリで予習・復習」から、
+// セトリの曲を選んだ状態で開く（js/setlistPractice.js）。保存はしない（利用者が［セットを保存する］を押したときだけ）。
+// 選んだ曲だけが見えるよう「選択済みの曲だけ表示」を入れておく（外せば、ほかの曲も足せる）。
+export function openCustomQuizScreenForNewPreset(quizType, prefill = null) {
   if (quizType !== undefined) currentQuizType = quizType;
   updateQuizTypeFieldsetVisibility();
   currentEditingPresetId = null;
   stopPreviewAndResetUI(); // 前回この画面を開いたときの試聴が残っていないよう、念のため止めておく
   resetFilters();
-  applyCheckedState([]);
-  elements.groupsContainer.querySelectorAll(".single-group").forEach((groupElement, index) => {
-    groupElement.classList.toggle("is-open", index === 0);
-  });
+  applyCheckedState(prefill?.songIds ?? []);
+  if (!prefill) {
+    elements.groupsContainer.querySelectorAll(".single-group").forEach((groupElement, index) => {
+      groupElement.classList.toggle("is-open", index === 0);
+    });
+  } else {
+    showSelectedOnly = true;
+    elements.selectedOnlyCheckbox.checked = true;
+  }
   // 【2026-10-01改訂】distractorModeの選択肢を「選択した曲だけ／全収録曲」から
   // カテゴリー3択（表題曲のみ／表題曲＋全員曲／全曲）へ変更したことに伴い、初期値も
   // 新しい選択肢の1つ（表題曲のみ）に合わせる。
@@ -698,8 +706,8 @@ export function openCustomQuizScreenForNewPreset(quizType) {
   document.querySelector('input[name="custom-quiz-instant-play-duration"][value="1.5"]').checked = true;
   document.querySelector('input[name="custom-quiz-instant-answer-pool-size"][value="4"]').checked = true;
 
-  elements.nameInput.value = "";
-  elements.memoInput.value = "";
+  elements.nameInput.value = prefill?.name ?? "";
+  elements.memoInput.value = prefill?.memo ?? "";
   elements.nameError.hidden = true;
   elements.saveButton.textContent = "セットを保存する";
   elements.deleteButton.hidden = true;

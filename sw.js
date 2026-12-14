@@ -82,6 +82,9 @@ const APP_SHELL_FILES = [
   "./js/appNavigationStack.js",
   "./js/floatingBack.js",
   "./js/liveHubScreen.js",
+  // 【2026-12-15 v451 live】このセトリで予習・復習（聴く・クイズ・コール・アルバム）
+  "./js/setlistPractice.js",
+  "./js/setlistPracticePlan.js",
   // 【2026-12-04新設】公式で発表されたライブ・新しい MV（自動取得）
   "./js/autoLiveMv.js",
   "./js/centerTable.js",

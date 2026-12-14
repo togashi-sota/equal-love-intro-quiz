@@ -40,6 +40,9 @@ import {
 import { buildVideoCard } from "./setlistView.js";
 import { createInfoReportEntry } from "./infoReportPanel.js"; // 【v451 report】「この情報が違うかも」
 import { setlistReportFields } from "./infoReport.js";
+// 【v451 live】このセトリで予習・復習（聴く・クイズ・コール・アルバム）と、カバー曲・未収録曲の札
+import { buildSetlistPracticePanel } from "./setlistPractice.js";
+import { classifySetlistItem, SETLIST_ITEM_KIND_LABELS } from "./setlistPracticePlan.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
 
 export const LIVE_HUB_VIEWS = ["home", "history", "setlists", "setlistDetail", "songLive", "videos"];
@@ -278,6 +281,13 @@ function buildLiveCard(event, today) {
 
   // DAY1／DAY2 などのセットリストと、ライブ映像への移動
   const performances = findPerformancesForLive(event.id);
+  // 【v451 live】開催予定でセトリの無い公演：セトリを推測で作らない。予習は「過去の公演のセトリ」から選べると書く
+  if (event.status === LIVE_STATUS.ANNOUNCED && performances.length === 0) {
+    const prep = el("div", "live-hub-prep");
+    prep.appendChild(el("p", "live-hub-prep-text", "この公演のセトリは未登録です（開催前の公演のセトリは載せません）。予習には、過去の公演のセトリを使えます。"));
+    prep.appendChild(button("live-hub-chip is-setlist", "過去の公演のセトリから予習", () => pushView("setlists")));
+    card.appendChild(prep);
+  }
   const videos = findVideosForLive(event.id);
   if (performances.length > 0 || videos.length > 0) {
     const actions = el("div", "live-hub-chip-row");
@@ -386,28 +396,36 @@ function buildMemberSoloCard(concert) {
     card.appendChild(row);
   }
   const setlist = MEMBER_SOLO_SETLISTS.find((entry) => entry.activityId === concert.activityId);
-  if (setlist) card.appendChild(buildMemberSoloSetlist(setlist));
+  if (setlist) card.appendChild(buildMemberSoloSetlist(setlist, { practice: true }));
   return card;
 }
 
 // 【2026-12-07 v441】ソロ公演のセットリスト（閉じた欄。押すと曲順）。＝LOVE の公演のセットリスト・披露の記録とは混ぜない
-export function buildMemberSoloSetlist(setlist) {
+// 【v451 live・本人の指示 §12】前は「曲名（カバーの説明）」の文の並びだったので、＝LOVE の公演のセトリと同じ行の形にした
+// （番号・曲名・札。アプリの曲は曲名を押すと楽曲一覧へ。カバー曲は「カバー曲」の札で区別）。
+// options.practice：欄の上に「このセトリで予習・復習」を置く（ライブ履歴のカード）
+export function buildMemberSoloSetlist(setlist, options = {}) {
   const box = el("details", "live-solo-setlist");
   box.dataset.soloSetlist = setlist.activityId;
   box.appendChild(el("summary", "live-solo-setlist-summary", `セットリスト（全${setlist.items.length}曲）`));
+  if (options.practice) {
+    box.appendChild(
+      buildSetlistPracticePanel(setlist, {
+        onOpenAlbum: () => openPerformanceAlbum({ liveId: "", title: setlist.title, date: setlist.date ?? "", venue: setlist.venue ?? "" }),
+      }),
+    );
+  }
   let section = null;
   let list = null;
   setlist.items.forEach((item) => {
     if (item.section !== section) {
       section = item.section;
       if (section !== "main") box.appendChild(el("p", "live-solo-setlist-section", SETLIST_SECTION_LABELS[section] ?? section));
-      list = el("ol", "live-solo-setlist-list");
+      list = el("ol", "setlist-items live-solo-setlist-list");
       list.start = item.order;
       box.appendChild(list);
     }
-    const row = el("li", "live-solo-setlist-item", item.title);
-    if (item.note) row.appendChild(el("span", "live-solo-setlist-note", `（${item.note}）`));
-    list.appendChild(row);
+    list.appendChild(buildSetlistRow(item));
   });
   const source = setlist.sources.find((entry) => entry.kind === "official");
   const foot = el("p", "live-solo-setlist-source", "曲順：公式の発表（ソニー・ミュージックレーベルズ）で確認。＝LOVE の公演の披露の記録には数えていません。");
@@ -464,6 +482,9 @@ function buildSetlistRow(item) {
   if (item.section !== "main" && SETLIST_SECTION_LABELS[item.section]) tags.push(SETLIST_SECTION_LABELS[item.section]);
   if (SETLIST_FORM_LABELS[item.form]) tags.push(SETLIST_FORM_LABELS[item.form]);
   if (item.referenceOnly) tags.push("参考（ファン資料のみ）");
+  // 【v451 live】カバー曲・アプリ未収録の曲を区別する（クイズ・再生には入らない曲）
+  const kindLabel = SETLIST_ITEM_KIND_LABELS[classifySetlistItem(item, (songId) => songById.has(songId))];
+  if (kindLabel) tags.push(kindLabel);
   tags.forEach((tag) => body.appendChild(el("span", "setlist-item-tag", tag)));
   if (item.note) body.appendChild(el("span", "setlist-item-note", item.note));
   row.appendChild(body);
@@ -488,6 +509,12 @@ function renderSetlistDetail(node, performanceId) {
   if (performance.dayNote) head.appendChild(el("p", "live-hub-setlist-meta", performance.dayNote));
   if (performance.membersNote) head.appendChild(el("p", "live-hub-setlist-meta", `出演：${performance.membersNote}`));
   node.appendChild(head);
+  // 【v451 live】このセトリで予習・復習（閉じた欄。開くと、聴く・クイズ・コール・アルバムへ）
+  node.appendChild(
+    buildSetlistPracticePanel(performance, {
+      onOpenAlbum: () => openPerformanceAlbum({ liveId: performance.liveId ?? "", title: photoLiveTitle(performance), date: performance.date ?? "", venue: performance.venue ?? "" }),
+    }),
+  );
 
   const list = el("ol", "setlist-items live-hub-setlist-items");
   performance.items.forEach((item) => list.appendChild(buildSetlistRow(item)));
@@ -516,15 +543,9 @@ function renderSetlistDetail(node, performanceId) {
   // 【v440 11章】この公演の写真・動画をまとめて見る（思い出アルバムの中の「この公演」。公演名が入った状態で追加できる）。
   // 参加を記録するものではない。フォトスタジオが対応していない版では何もしない
   actions.appendChild(
-    button("live-hub-chip", "この公演のアルバム", () => {
-      import("./photoStudioEntry.js")
-        .then((entry) =>
-          entry.PHOTO_STUDIO_ALBUM_LINK_READY === true
-            ? entry.openPhotoStudio("album", { live: { liveId: performance.liveId ?? "", title: photoLiveTitle(performance), date: performance.date ?? "", venue: performance.venue ?? "" } })
-            : null,
-        )
-        .catch(() => {});
-    }),
+    button("live-hub-chip", "この公演のアルバム", () =>
+      openPerformanceAlbum({ liveId: performance.liveId ?? "", title: photoLiveTitle(performance), date: performance.date ?? "", venue: performance.venue ?? "" }),
+    ),
   );
   if (actions.childNodes.length > 0) node.appendChild(actions);
 
@@ -548,6 +569,14 @@ function renderSetlistDetail(node, performanceId) {
       getFields: () => setlistReportFields(performance, { dateLabel: shortPerformanceLabel(performance), verificationLabel: VERIFICATION_LABELS[performance.verification] }),
     }),
   );
+}
+
+// 【v440 11章】公演の写真・動画をまとめて見る（思い出アルバムの中の「この公演」。公演名が入った状態で追加できる）。
+// 【v451 live】1公演のセトリのボタンと「このセトリで予習・復習」の欄の両方から使うので、関数にまとめた（中身は前と同じ）
+function openPerformanceAlbum(live) {
+  import("./photoStudioEntry.js")
+    .then((entry) => (entry.PHOTO_STUDIO_ALBUM_LINK_READY === true ? entry.openPhotoStudio("album", { live }) : null))
+    .catch(() => {});
 }
 
 // ---- 曲名の入力欄（曲から探す・映像を探す で共通） ----

@@ -362,6 +362,8 @@ import { initAppSearchScreen, openAppSearchScreen, shouldFocusAppSearchInput, fo
 import { initLyricsSearchScreen, openLyricsSearchScreen, shouldFocusLyricsSearchInput, focusLyricsSearchInput, presetLyricsSearchQuery } from "./lyricsSearchScreen.js";
 import { initLiveGuideScreen, openLiveGuideScreen } from "./liveGuideScreen.js";
 import { initLiveHubScreen, openLiveHubScreen, goBackInLiveHub } from "./liveHubScreen.js";
+import { initSetlistPractice, markCustomQuizOpenedFromSetlist, noteScreenForSetlistReturn, takeCustomQuizSetlistReturn, syncSetlistReturnButton } from "./setlistPractice.js";
+import { isCustomQuizSpecialMode } from "./setlistPracticePlan.js";
 // 【2026-10-27新設】歴代センター一覧
 import { initCentersScreen, openCentersScreen } from "./centersScreen.js";
 import { initAnniversaryScreen, openAnniversaryScreen } from "./anniversaryScreen.js";
@@ -6548,6 +6550,44 @@ document.getElementById("live-hub-back-button").addEventListener("click", () => 
   if (goBackInLiveHub()) return; // ページの中の1つ前の表示へ戻った
   navigateWithScrollMemory(liveHubReturnScreen);
 });
+// 【2026-12-15 v451 live・本人の指示 §5 案A】ライブ履歴・セトリの「このセトリで予習・復習」（js/setlistPractice.js）。
+// 今ある画面を開くだけ（連続再生・問題をつくる・コールを覚える）。どの画面も［戻る］でセトリ（開いていた位置のまま）へ戻る。
+// 欄はライブ履歴・セトリと思い出アルバム（photoStudio）の両方にあるので、戻る先は「押したときの画面」にする。
+initSetlistPractice({
+  playInOrder: (songs, label) => {
+    continuousPlayReturnScreen = document.body.dataset.screen || "liveHub";
+    refreshContinuousPlayScreen({ source: "setlist", songs, label });
+    navigateWithScrollMemory("continuousPlay");
+  },
+  openCustomQuiz: (quizType, prefill) => {
+    setCustomQuizPresetsType(quizType);
+    setCustomQuizType(quizType);
+    openCustomQuizScreenForNewPreset(quizType, prefill);
+    markCustomQuizOpenedFromSetlist(document.body.dataset.screen || "liveHub");
+    navigateWithScrollMemory("customQuiz");
+    window.scrollTo(0, 0);
+  },
+  openCall: async (songId) => {
+    openLiveCallFrom(document.body.dataset.screen || "liveHub");
+    await openLiveCallSongFromOutside(songId, "sheet");
+  },
+  // クイズの結果画面の［セトリに戻る］：覚えていた画面（セトリ・アルバム）へ（セトリは欄・位置がそのまま、アルバムは欄を開き直す）
+  returnToSetlist: (screen) => navigateWithScrollMemory(screen),
+});
+// 問題をつくる・クイズ・結果・歌詞クイズ以外（セット一覧・ホーム・ゲーム一覧・特別モード一覧など）へ移ったら、「セトリから」の印を忘れる
+// 結果画面に入ったら、セトリから始めた「問題をつくる」の回だけ［セトリに戻る］を置く（イントロは［オリジナル問題一覧に戻る］、歌詞は［オリジナル問題一覧へ戻る］の下）
+onScreenChange((screenName) => {
+  noteScreenForSetlistReturn(screenName);
+  if (screenName === "result") {
+    syncSetlistReturnButton(backToModeListButtonElement, {
+      id: "result-setlist-return-button",
+      isCustomQuizRun: gameState.playMode === "special" && isCustomQuizSpecialMode(gameState.specialModeId),
+    });
+  }
+  if (screenName === "lyricsQuizResult") {
+    syncSetlistReturnButton(lyricsQuizResultSetupButtonElement, { id: "lyrics-quiz-result-setlist-return-button", isCustomQuizRun: isLyricsQuizFromCustomPreset() });
+  }
+});
 
 // 【2026-10-27新設】歴代センター一覧。入口は「＝LOVEについて」の作品一覧タブと、収録曲一覧のセンター欄。
 // 曲名・メンバーをタップした先では、全体検索と同じ openSearchTarget() を使い、「戻る」でこの一覧へ戻す。
@@ -7233,6 +7273,12 @@ weakSongsBackButtonElement.addEventListener("click", () => {
 customQuizBackButtonElement.addEventListener("click", () => {
   playSfx(SFX_EVENTS.UI_BACK);
   stopCustomQuizPreview();
+  // 【v451 live】「このセトリで予習・復習」から開いたときは、開いた画面（セトリ・アルバム）へ戻す
+  const setlistReturnScreen = takeCustomQuizSetlistReturn();
+  if (setlistReturnScreen) {
+    navigateWithScrollMemory(setlistReturnScreen);
+    return;
+  }
   renderCustomQuizPresetsScreen();
   showScreen("customQuizPresets");
 });

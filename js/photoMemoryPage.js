@@ -274,6 +274,7 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
         h("ol", { class: "ps-memory-setlist-items" }, items.map((item) => h("li", { text: `${item.songId === "overture" ? "Overture" : songs.get(item.songId) ?? item.title ?? ""}${found.isSolo && item.note ? `（${item.note}）` : ""}` }))),
         found.isSolo ? h("p", { class: "ps-note ps-memory-solo-source", id: "ps-memory-solo-source" }, "曲順：公式の発表で確認。＝LOVE の公演の披露の記録には数えていません。", officialSource ? h("a", { href: officialSource.url, target: "_blank", rel: "noopener noreferrer", text: " 発表を見る ↗" }) : null) : null,
       );
+      appendSetlistPractice(setlistBox, found); // 【v451 live】このセトリで予習・復習
     });
     return;
   }
@@ -290,4 +291,23 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
       })
       .catch(() => {});
   }
+}
+
+// 【v451 live】セトリの欄の下に「このセトリで予習・復習」（js/setlistPractice.js の欄をそのまま使う。聴く・クイズ・コール）。
+// アルバムの中なので、欄の「この公演のアルバム」は出さない。読み込めない版では何もしない（セトリの表示はそのまま）。
+// 欄から聴く・クイズ・コールへ行って戻ると、このページは描き直されて欄が閉じる。そのときは［セトリ・感想など］・セトリ・欄を開き直し、欄の位置まで動かす
+function appendSetlistPractice(setlistBox, performance) {
+  import("./setlistPractice.js")
+    .then((module) => {
+      const reopenKey = `album:${performance?.id ?? performance?.activityId ?? performance?.date ?? ""}`;
+      const panel = module.buildSetlistPracticePanel(performance, { reopenKey });
+      setlistBox.append(panel);
+      if (!module.takePendingPracticeReopen(reopenKey)) return;
+      const toggle = document.getElementById("ps-memory-more-toggle");
+      if (toggle?.getAttribute("aria-expanded") === "false") toggle.click();
+      setlistBox.open = true;
+      panel.open = true;
+      requestAnimationFrame(() => panel.scrollIntoView({ block: "start" }));
+    })
+    .catch(() => {});
 }
