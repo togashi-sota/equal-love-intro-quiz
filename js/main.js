@@ -224,7 +224,7 @@ import { getRandomPlaybackBest } from "./randomPlaybackScore.js";
 import { getNormalQuizTimeBest, getNormalQuizCleanTimeBest, saveNormalQuizCleanTimeBestIfBetter } from "./normalQuizTimeScore.js";
 import { getOutroQuizTimeBest, getOutroQuizCleanTimeBest, saveOutroQuizCleanTimeBestIfBetter } from "./outroQuizTimeScore.js";
 // 【v452 games・§6】自己ベストに数えてよい回の決まり（合計タイムは全問正解の回だけ）
-import { isCleanClearRun, describeTotalTimeBestLine, resolveTimeAttackBestRuleKey } from "./selfBestRules.js";
+import { isCleanClearRun, describeTotalTimeBestLine, resolveTimeAttackBestRuleKey, describeTimeAttackBestChip } from "./selfBestRules.js";
 import {
   initRandomPlaybackScreen,
   initRandomPlaybackResultScreen,
@@ -7353,10 +7353,11 @@ function updateTimeAttackBestChip() {
     document.querySelector('input[name="time-attack-variant"]:checked')?.value ?? TIME_ATTACK_VARIANT.INTRO;
   // 【v452 games・§6】正解数バトルは「全問正解の回だけ」の新しい記録を読む
   const bestMs = getTimeAttackBest(resolveTimeAttackBestRuleKey(rule), questionCountValue, categoryFilterValue, variant);
-  const bestLabel = rule === TIME_ATTACK_RULE.HARD ? "自己ベスト（全問正解）" : "自己ベスト";
+  // 【レビュー R1 M-1】全問正解の記録がまだ無いときは、前の記録（hard）も「まちがえた回も含む」と添えて見せる（読むだけ）
+  const legacyBestMs =
+    rule === TIME_ATTACK_RULE.HARD ? getTimeAttackBest(rule, questionCountValue, categoryFilterValue, variant) : null;
 
-  timeAttackBestChipElement.textContent =
-    bestMs !== null ? `${bestLabel}：${(bestMs / 1000).toFixed(2)}秒` : `${bestLabel}：記録なし`;
+  timeAttackBestChipElement.textContent = describeTimeAttackBestChip({ rule, bestMs, legacyBestMs });
   timeAttackBestChipElement.classList.toggle("is-empty", bestMs === null);
 }
 
