@@ -37,6 +37,8 @@ import { createInfoReportEntry } from "./infoReportPanel.js"; // 【v451 report�
 import { memberReportFields } from "./infoReport.js";
 import { buildMemberCommercialsSection, getMemberCommercials } from "./commercialsSection.js";
 import { COMMERCIALS, COMMERCIAL_KIND } from "./data/commercials.js";
+// 【v452 research】雑誌の掲載（js/data/magazines.js）。CM・広告の欄のすぐ下に出す
+import { buildMemberMagazinesSection } from "./magazinesSection.js";
 // 【2026-11-01追加】テレビ出演（バラエティ・情報番組）の件数
 import { TV_VARIETY_RECORDS } from "./data/tvVariety.js";
 import { countTvVarietyByMember } from "./tvVarietyModel.js";
@@ -1336,6 +1338,8 @@ function renderMemberDetail(songs, members, profiles, activities, member) {
   elements.memberDetailContent.appendChild(buildMemberStageVoiceSections(member.id));
   // 10-3. CM・広告出演（2026-10-23新設。js/data/commercials.js を参照。全員出演は「＝LOVEについて」へ案内）
   elements.memberDetailContent.appendChild(buildMemberCommercialsSection(member.id));
+  // 10-3b. 【v452 research・本人の指示 §15】雑誌の掲載（公式 SCHEDULE で告知された号。無いメンバーは何も足さない）
+  elements.memberDetailContent.appendChild(buildMemberMagazinesSection(member.id));
   // 10-4・10-5. テレビ出演・YouTube 出演への導線は、2026-11-03 R10-3 で紹介のすぐ下の「このメンバーをもっと見る」へ移した
   // （下まで読まないと見つからなかったため。同じ行き先を2か所に置かない）
 

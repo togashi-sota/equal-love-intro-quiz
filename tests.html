@@ -197,6 +197,7 @@
     import { runCdSalesTests } from "./tests/cdSales.test.js";
     // 【2026-11-01新設】テレビ出演（バラエティ・情報番組）
     import { runTvVarietyTests } from "./tests/tvVariety.test.js";
+    import { runMagazinesTests } from "./tests/magazines.test.js";
     import { runGoodsTests } from "./tests/goods.test.js";
     // 【2026-11-02新設】YouTube 出演図鑑
     import { runYoutubeAppearancesTests } from "./tests/youtubeAppearances.test.js";
@@ -708,6 +709,7 @@
     await runSongDataConsistencyTests();
     await runCdSalesTests();
     await runTvVarietyTests();
+    await runMagazinesTests();
     await runGoodsTests();
     await runYoutubeAppearancesTests();
     await runCdBonusTests();

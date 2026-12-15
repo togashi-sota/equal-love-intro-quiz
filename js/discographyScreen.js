@@ -20,6 +20,8 @@ import { LIVE_STATUS } from "./data/liveHistory.js";
 import { buildMvThumbnailElement } from "./youtubeThumbnail.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
 import { buildGroupStageSection } from "./memberStageVoiceSection.js";
+// 【v452 research】雑誌の掲載（＝LOVE名義。js/data/magazines.js）
+import { buildGroupMagazinesSection } from "./magazinesSection.js";
 import { buildGroupCommercialsSection } from "./commercialsSection.js";
 // 【2026-10-31追加】作品詳細の「売上・チャート」欄（数値は js/data/cdSales.js。ページは js/cdSalesScreen.js）
 import { CD_SALES_SINGLES, CD_SALES_ALBUMS } from "./data/cdSales.js";
@@ -1026,6 +1028,8 @@ function renderAboutTab(members, groupInfo, groupActivities, sisterGroups) {
 
   // ANIME SONG の直下：＝LOVE全員のCM・広告・企業タイアップ（2026-10-23新設。js/data/commercials.js）
   elements.aboutContent.appendChild(buildGroupCommercialsSection());
+  // CM・AD の直下：告知に個人名が無い、＝LOVE名義の雑誌の掲載（【v452 research】）
+  elements.aboutContent.appendChild(buildGroupMagazinesSection());
 
   const linksHeading = document.createElement("p");
   linksHeading.className = "section-heading";
