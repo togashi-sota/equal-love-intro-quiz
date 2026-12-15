@@ -23,8 +23,8 @@ const ALLOWED_KEYS = new Set(["id", "date", "magazine", "issue", "publisher", "m
 
 function runDataTests() {
   const records = MAGAZINE_RECORDS;
-  // 公式 SCHEDULE の雑誌の候補 358 件から、雑誌ではない 13 件を除き、同じ日・同じ号の告知を 1 件にまとめた（2 組。v452 research）
-  assertEqual(records.length, 343, "雑誌：掲載は343件（公式 SCHEDULE の告知から。v452 research の時点）");
+  // 公式 SCHEDULE の雑誌の候補 358 件から、雑誌ではない 13 件を除き、同じ日・同じ号・同じ掲載の形の告知を 1 件にまとめた（1 組。v452 research・検証役の指摘で連載とそれ以外は分けた）
+  assertEqual(records.length, 344, "雑誌：掲載は344件（公式 SCHEDULE の告知から。v452 research の時点）");
   assertEqual(MAGAZINES_CHECKED_DATE, "2026-12-15", "雑誌：確かめた日");
   assertEqual(new Set(records.map((r) => r.id)).size, records.length, "雑誌：id が重ならない");
   const urls = records.flatMap((r) => r.officialUrls);
@@ -55,6 +55,11 @@ function runDataTests() {
   assertEqual(special && special.coverNote, "特別版の表紙", "雑誌：特別版の表紙は coverNote で通常版と分ける");
   const blt = records.filter((r) => r.date === "2021-07-26" && r.magazine === "B.L.T");
   assertEqual(blt.length === 1 && blt[0].officialUrls.length === 2, true, "雑誌：同じ日・同じ号の告知2件（B.L.T. 9月号）は1件にまとめ、告知は2つとも残す");
+  // 独立の検証役の抜き取り（19件）の指摘で直したもの
+  assertEqual(records.find((r) => r.id === "mag-2019-11-15-2293")?.memberIds.length, 3, "雑誌：出演の欄が複数行の告知（EX大衆 2019年12月号）は3人とも入る");
+  assertEqual(records.find((r) => r.id === "mag-2021-12-09-4646")?.coverMemberIds, undefined, "雑誌：限定版の「＝LOVE表紙」は、表紙に写る人が告知に無いので人を決めない");
+  assertEqual(records.every((r) => (r.publisherUrls ?? []).every((u) => !/bit\.ly|bitly\.com|t\.co\/|goo\.gl|amzn/.test(u))), true, "雑誌：短縮 URL（購入のリンク）を出版社のページにしない");
+  assertEqual(records.find((r) => r.id === "mag-2022-02-15-5049")?.roles, undefined, "雑誌：同じ号でも連載の告知と別の告知は分ける（連載を全員に付けない）");
   const all = records.find((r) => r.id === "mag-2021-12-28-4848");
   assertEqual(all && all.allMembers === true && describeGroupMagazineParticipation(all).startsWith("＝LOVE全員（当時"), true, "雑誌：告知に「全メンバー」とある号だけ「＝LOVE全員（当時n人）」");
   const groupNoAll = getGroupMagazines().find((r) => !r.allMembers);
