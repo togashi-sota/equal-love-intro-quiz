@@ -165,6 +165,8 @@
     // 【2026-12-07 v441】メンバーのソロ公演のセットリスト・＝LOVE×LIVE の扱い
     import { runMemberSoloSetlistTests } from "./tests/memberSoloSetlist.test.js";
     import { runSetlistPracticeV451Tests } from "./tests/setlistPracticeV451.test.js";
+    // 【v452 ux】セトリの予習・復習の例外（全公演の実データ）・初見の人の目線の直し
+    import { runSetlistPracticeV452UxTests, runUxV452Tests } from "./tests/setlistPracticeV452Ux.test.js";
     // 【2026-12-04新設】楽曲・CD 図鑑の自動更新（第1段）
     import { runAutoReleaseTests } from "./tests/autoRelease.test.js";
     // 【2026-12-04新設】ライブ履歴と聖地（新しい MV）の自動の第1段
@@ -1001,6 +1003,8 @@
     await runInfoReportV451Tests();
     await runDataCheckV452Tests();
     await runSetlistPracticeV451Tests();
+    await runSetlistPracticeV452UxTests();
+    await runUxV452Tests();
     const { passCount, failCount, failedDetails } = printSummary();
 
     const summaryElement = document.getElementById("test-summary");

@@ -248,8 +248,8 @@ export async function runSetlistPracticeV451Tests() {
   );
   assertEqual(panel.querySelector(".setlist-practice-summary-sub").textContent, "聴く・クイズ・コール・アルバム", "欄の見出しの説明：アルバムのボタンがあるときだけ「アルバム」を書く");
   assertEqual(
-    [panel.querySelector(".setlist-practice-count")?.textContent, panel.querySelectorAll(".setlist-practice-excluded li").length, panel.textContent.includes("2回歌った曲（=LOVE）は1回にまとめます")],
-    ["練習に使う曲：12曲（カバー曲 9曲は入りません）", 9, true],
+    [panel.querySelector(".setlist-practice-count")?.textContent, panel.querySelectorAll(".setlist-practice-excluded li").length, panel.textContent.includes("2回歌った曲（＝LOVE）は1回にまとめます")], // 【v452 ux】曲名はアプリの表記・数は披露の数と分けて書く
+    ["セトリ 22曲のうち、練習に使う曲：12曲（カバー曲 9曲・同じ曲の2回目 1曲は入りません）", 9, true],
     "欄：練習に使う曲の数・入らない曲（カバー曲）の名前・2回歌った曲をまとめること を書く"
   );
   await panel.refreshSetlistPractice();

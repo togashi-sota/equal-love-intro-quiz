@@ -47,18 +47,33 @@ export function classifySetlistItem(item, hasSong) {
 //   covers         : カバー曲の { order, title }（クイズ・再生に入らない）
 //   unlisted       : アプリ未収録の { order, title }（同上）
 //   referenceCount : ファンの資料にしか無いので使わなかった行の数
+//   【v452 ux 追加（前からの項目は同じ）】
+//   performedCount : セトリの曲の行の数（＝披露の数。Overture を除く。一覧の「N曲」と同じ数え方）
+//   repeatCount    : 同じ曲の2回目以降としてまとめた行の数（披露の数と、異なる曲の数の差）
+//   repeatedSongIds: 2回歌った曲の id（画面ではアプリの曲名で出す。セトリの資料の表記「=LOVE」と楽曲一覧の「＝LOVE」がずれないように）
+//   arrangedSongIds: アコースティックなど、CD と違う形で歌ったと書かれている曲の id（再生・出題はアプリの音源＝CD の形になると伝える）
+//   必ず performedCount = songIds.length + repeatCount + covers.length + unlisted.length + referenceCount になる（tests/setlistPracticeV452Ux.test.js）
+export const ARRANGED_VERSION_PATTERN = /アコースティック|アンプラグド|ver\.|バージョン|アレンジ|リミックス|remix/i;
 export function planSetlistSongs(items, hasSong) {
   const songIds = [];
   const seen = new Set();
   const repeatedTitles = [];
+  const repeatedSongIds = [];
+  const arrangedSongIds = [];
   const covers = [];
   const unlisted = [];
   let referenceCount = 0;
+  let performedCount = 0;
+  let repeatCount = 0;
   (items ?? []).forEach((item) => {
     const kind = classifySetlistItem(item, hasSong);
+    if (kind !== SETLIST_ITEM_KIND.OVERTURE) performedCount += 1;
     if (kind === SETLIST_ITEM_KIND.SONG) {
+      if (ARRANGED_VERSION_PATTERN.test(item.note ?? "") && !arrangedSongIds.includes(item.songId)) arrangedSongIds.push(item.songId);
       if (seen.has(item.songId)) {
+        repeatCount += 1;
         if (!repeatedTitles.includes(item.title)) repeatedTitles.push(item.title);
+        if (!repeatedSongIds.includes(item.songId)) repeatedSongIds.push(item.songId);
         return;
       }
       seen.add(item.songId);
@@ -67,7 +82,19 @@ export function planSetlistSongs(items, hasSong) {
     else if (kind === SETLIST_ITEM_KIND.UNLISTED) unlisted.push({ order: item.order, title: item.title });
     else if (kind === SETLIST_ITEM_KIND.REFERENCE) referenceCount += 1;
   });
-  return { songIds, repeatedTitles, covers, unlisted, referenceCount };
+  return { songIds, repeatedTitles, covers, unlisted, referenceCount, performedCount, repeatCount, repeatedSongIds, arrangedSongIds };
+}
+
+// 欄の「何曲で練習するか」の1行（v452 ux）。披露の数（セトリの N曲）と、練習に使う異なる曲の数を、同じ文の中で分けて書く。
+// 例：「セトリ 22曲のうち、練習に使う曲：12曲（カバー曲 9曲・同じ曲の2回目 1曲は入りません）」
+export function describePracticeCount(plan) {
+  const parts = [];
+  if (plan.covers.length > 0) parts.push(`カバー曲 ${plan.covers.length}曲`);
+  if (plan.unlisted.length > 0) parts.push(`アプリ未収録 ${plan.unlisted.length}曲`);
+  if (plan.repeatCount > 0) parts.push(`同じ曲の2回目 ${plan.repeatCount}曲`);
+  if (plan.referenceCount > 0) parts.push(`ファン資料のみ ${plan.referenceCount}曲`);
+  const head = plan.performedCount > plan.songIds.length ? `セトリ ${plan.performedCount}曲のうち、` : "";
+  return `${head}練習に使う曲：${plan.songIds.length}曲${parts.length > 0 ? `（${parts.join("・")}は入りません）` : ""}`;
 }
 
 // 練習に使う曲と、この端末のデータ（音源・歌詞・コール表）・お気に入り・苦手曲を突き合わせる。
