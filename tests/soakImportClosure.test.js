@@ -91,3 +91,17 @@ export async function runSoakImportClosureTests() {
   }
   assertEqual(externalImports.every((url) => url.startsWith("https://www.gstatic.com/firebasejs/")), true, "SOAK-7: 外から import するのは Firebase の部品（gstatic）だけ");
 }
+
+// 【2026-12-15 v452 soak】長時間の試験で見つけた「増え続けるもの」の直しが戻らないように（文の確かめ。main.js は tests.html に import できないため）
+export async function runSoakLeakWiringTests() {
+  console.log("--- v452 soak：画面の行き来で window のリスナーが増え続けない ---");
+  const main = await (await fetch("js/main.js", { cache: "no-store" })).text();
+  const start = main.indexOf("function settleScrollRestore(");
+  const body = main.slice(start, main.indexOf("\n}\n", start));
+  assertEqual(start > 0, true, "LEAK-1: settleScrollRestore がある");
+  const cleanupAt = body.indexOf("settleScrollCleanup?.()");
+  const addAt = body.indexOf("window.addEventListener(type, onUserInput");
+  assertEqual(cleanupAt > 0 && addAt > cleanupAt, true, "LEAK-2: 新しい見張りを付ける前に、前の回の見張り（window のリスナー）を外す");
+  assertEqual(/settleScrollCleanup = \(\) => inputEvents\.forEach\(\(type\) => window\.removeEventListener\(type, onUserInput\)\)/.test(body), true, "LEAK-3: 外す関数は付けた4つを外す");
+  assertEqual(body.indexOf("settleScrollCleanup?.()", addAt) > addAt, true, "LEAK-4: 時間が来たときも外す（今までどおり）");
+}
