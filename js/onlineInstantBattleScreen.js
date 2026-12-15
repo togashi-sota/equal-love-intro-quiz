@@ -136,6 +136,7 @@ import { buildInstantBattleQuestionBreakdown, capQuestionBreakdownForStorage } f
 import { renderQuestionBreakdownAccordion } from "./battleQuestionBreakdownUi.js";
 import { SFX_EVENTS, playSfx, playOnlineResultSfx } from "./soundManager.js";
 import { MAX_REPLAY_COUNT_PER_QUESTION } from "./battleModes/instantBattleMode.js";
+import { filterParticipantReportUids } from "./onlineBattleReportGuards.js";
 
 // ホストが結果を見せてから、次の問題／最終結果へ進むまでの待ち時間。
 // 【本人指示11：5秒間の答え合わせ】歌詞クイズ・一瞬協力の4秒より長い、一瞬バトル専用の値
@@ -749,7 +750,8 @@ async function runHostProgressionTick() {
 
     // 【音源再生失敗時の公平性対策】誰か1人でもこの問題で音源再生に失敗したと報告していれば、
     // 回答の集計より優先してこの問題を無効にする。
-    const audioFailureUids = Object.keys(match.audioFailures?.[qIndex] ?? {});
+    // 【2026-12-15 v452】参加者の報告だけを数える（観戦者・部外者の報告で問題を無効にさせない。js/onlineBattleReportGuards.js）
+    const audioFailureUids = filterParticipantReportUids(match.audioFailures?.[qIndex], match.participants);
     const hasAudioFailureReport = audioFailureUids.length > 0;
     // 【2026-09-26新設・本人指示：オンライン対戦総合改修19-18章】ホストの端末から見て
     // 「誰の報告によってこの問題が無効になったか」を残す（同じ問題について2回目以降は

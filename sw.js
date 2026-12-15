@@ -367,6 +367,7 @@ const APP_SHELL_FILES = [
   "./js/onlineBattleQuizCatalog.js",
   "./js/onlineBattleResume.js",
   "./js/questionRepeatAvoidance.js",
+  "./js/onlineBattleReportGuards.js",
   "./js/onlineLyricsHintProgress.js",
   "./js/onlineBattleCollaborativeSelection.js",
   "./js/onlineBattleCollaborativeSelectionPayloads.js",
