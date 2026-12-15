@@ -9498,10 +9498,12 @@ callExportButtonElement?.addEventListener("click", async () => {
   link.href = url;
   link.download = fileName;
   link.click();
-  URL.revokeObjectURL(url);
+  // 【v452 backup】すぐに消すと、端末によってはダウンロードが始まる前に URL が無くなる（Safari など）。少し待ってから消す
+  setTimeout(() => URL.revokeObjectURL(url), 60 * 1000);
 
   callExportResultElement.hidden = false;
-  callExportResultElement.textContent = `${backup.songs.length}曲・${totalCallCount}件のコールを書き出しました（ファイル名：${fileName}）`;
+  // 【v452 backup】ファイルを作ってダウンロードを始めたことだけを言う（保存できたかは、このアプリからは確かめられない）
+  callExportResultElement.textContent = `${backup.songs.length}曲・${totalCallCount}件のコールのファイルを作り、ダウンロードを始めました（ファイル名：${fileName}）。ダウンロードの場所にあるか確かめてください。`;
   // 【v442】バックアップの欄の「前回の書き出し」（日時だけ）
   recordBackupExport("calls");
   refreshBackupHubTimes();
