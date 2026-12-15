@@ -157,7 +157,7 @@ export function createInfoReportEntry({ screenName, subjectLabel, subjectId = nu
     note.addEventListener("focus", () => {
       setTimeout(() => {
         fitPanelToVisibleArea();
-        note.scrollIntoView?.({ block: "center", inline: "nearest" });
+        note.scrollIntoView?.({ block: "start", inline: "nearest" }); // 上寄せ（下は［報告用にコピー］の帯。上の余白は CSS の scroll-margin-top）
       }, 320);
     });
     const noteWarn = el("p", "info-report-note-warn", "");
