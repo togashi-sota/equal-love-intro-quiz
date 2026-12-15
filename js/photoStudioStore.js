@@ -429,6 +429,34 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     return meta;
   }
 
+  // 【v452 backup・bstress ①】同じ id のストーリーがあるとき、バックアップの並びのうち、この端末にある作品でまだ並びに無いものを足す（今の並びは消さない）。
+  // 分割したバックアップ（または前の版で1つ目のファイルだけ戻した端末）で、並びが最初のファイルの分だけになっていたのを直す。
+  // 今の並びがバックアップの並びの「一部をその順のまま」なら（＝このバックアップから戻した途中）、バックアップの順に並べ直す。
+  // そうでなければ（この端末で並べ替えた・ほかの作品を足した）、今の並びの後ろに足すだけ。戻り値："exists"（足すものなし）／ "extended"
+  async function mergeStoryItems(existing, story, existingWorkIds) {
+    const current = Array.isArray(existing.items) ? existing.items : [];
+    const backupItems = (Array.isArray(story.items) ? story.items : []).filter((item) => item && ID_PATTERN.test(item.workId ?? ""));
+    const have = new Set(current.map((item) => item.workId));
+    const adding = backupItems.filter((item) => existingWorkIds.has(item.workId) && !have.has(item.workId));
+    if (adding.length === 0) return "exists";
+    const order = backupItems.map((item) => item.workId);
+    let cursor = -1;
+    const isSubsequence = current.every((item) => {
+      const at = order.indexOf(item.workId, cursor + 1);
+      if (at < 0) return false;
+      cursor = at;
+      return true;
+    });
+    const byId = new Map(current.map((item) => [item.workId, item]));
+    const items = isSubsequence
+      ? backupItems.filter((item) => byId.has(item.workId) || adding.includes(item)).map((item) => byId.get(item.workId) ?? item)
+      : [...current, ...adding];
+    const clean = items.slice(0, STORY_ITEMS_MAX).map((item) => ({ workId: item.workId, seconds: Math.min(10, Math.max(2, Math.round(Number(item.seconds) || 4))) }));
+    if (clean.length === current.length) return "exists";
+    await write([{ store: "stories", put: { ...existing, items: clean } }]);
+    return "extended";
+  }
+
   // 作品の数（数える機能が無い保存先では全部を読んで数える）
   const countWorks = async () => (typeof backend.count === "function" ? backend.count("works") : (await backend.getAll("works")).length);
 
@@ -744,8 +772,9 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     },
     async restoreStory(story, existingWorkIds) {
       if (!story || !ID_PATTERN.test(story.storyId ?? "")) return "skipped";
-      if (await backend.get("stories", story.storyId)) return "exists";
-      const items = (story.items ?? []).filter((item) => existingWorkIds.has(item.workId));
+      const existing = await backend.get("stories", story.storyId);
+      if (existing) return mergeStoryItems(existing, story, existingWorkIds);
+      const items = (Array.isArray(story.items) ? story.items : []).filter((item) => existingWorkIds.has(item?.workId)).slice(0, STORY_ITEMS_MAX);
       if (items.length === 0) return "skipped";
       const time = now();
       await write([{ store: "stories", put: { storyId: story.storyId, title: cleanText(story.title, STORY_TITLE_MAX) || "推し活ストーリー", date: DATE_PATTERN.test(story.date ?? "") ? story.date : "", items, createdAt: Number(story.createdAt) || time, updatedAt: Number(story.updatedAt) || time } }]);
