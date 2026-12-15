@@ -561,14 +561,23 @@ export function archiveSignature(data) {
 }
 
 // 記録を書き直すか。archive：今の記録（無ければ null）／next：今回のデータ（中で使う形）
-export function decideArchiveUpdate({ archive, next }) {
+// refreshFetchedAfterMs：【v453 ops2・穴②】予定が同じでも、記録の取得日時がこれより古くなったら取得日時だけ書き直す（null＝書き直さない＝今までどおり）。
+//   公開中のデータが壊れて記録から入れ直す日に、公開の「最後に取得した日時」が何日も前に戻らないようにする（戻る幅をこの時間までに抑える）
+export function decideArchiveUpdate({ archive, next, refreshFetchedAfterMs = null }) {
   if (!next || !validateCalendarData(next).ok) return { update: false, reason: "今回のデータの形が正しくない" };
   if (!archive) return { update: true, reason: "記録がまだ無い（初めて作る）" };
   if (!validateCalendarData(archive).ok) return { update: false, reason: "今の記録の形が正しくない（上書きしない。確かめが必要）" };
   const nextIds = new Set(next.events.map((event) => event.id));
   const lost = archive.events.filter((event) => !nextIds.has(event.id)).map((event) => event.id);
   if (lost.length) return { update: false, reason: `記録にある予定が今回のデータに無い（${lost.length}件。消さないために書かない）`, lost };
-  if (archiveSignature(archive) === archiveSignature(next)) return { update: false, reason: "変化なし" };
+  if (archiveSignature(archive) === archiveSignature(next)) {
+    const archiveTime = Date.parse(archive.fetchedAt ?? "");
+    const nextTime = Date.parse(next.fetchedAt ?? "");
+    if (Number.isFinite(refreshFetchedAfterMs) && Number.isFinite(nextTime) && (!Number.isFinite(archiveTime) || nextTime - archiveTime >= refreshFetchedAfterMs)) {
+      return { update: true, reason: `予定は同じ。記録の取得日時（${archive.fetchedAt ?? "無し"}）が古いので、取得日時だけ書き直す` };
+    }
+    return { update: false, reason: "変化なし" };
+  }
   return { update: true, reason: `変化あり（${archive.events.length} → ${next.events.length} 件）` };
 }
 

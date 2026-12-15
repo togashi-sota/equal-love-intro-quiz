@@ -505,7 +505,7 @@ export function decideNewsPublication({ fresh, previous = null, now = new Date()
       action: "write-previous",
       alert: true,
       reason: `取得に失敗（${error}）。前のデータ（${previous.fetchedAt} に取得）のまま公開`,
-      data: { ...previous, lastAttempt: { at: attemptAt, ok: false, error, consecutiveFailures: failures, deepReadAt: previous.lastAttempt?.deepReadAt ?? null } },
+      data: { ...previous, lastAttempt: { at: attemptAt, ok: false, error, consecutiveFailures: failures, deepReadAt: previous.lastAttempt?.deepReadAt ?? null, discographyOkAt: previous.lastAttempt?.discographyOkAt ?? null } },
     };
   }
   return { action: "write-nothing", alert: true, reason: `取得に失敗（${error}）し、前のデータも無い。データなしで公開`, data: null };
@@ -530,11 +530,14 @@ export function buildOfficialNewsData({ fetchedRaw, previous = null, discography
       ? previous.candidates
       : [];
   const nowIso = now.toISOString();
+  // 【v453 ops2・穴③】DISCOGRAPHY を最後に読めた日時を、最新情報のデータ自身にも持たせる（前の索引が読めない回でも「最後の成功」を失わないため）。
+  // 読めた回は今の時刻、読めなかった回（急減の守りを含む）は前のデータの値を引き継ぐ。アプリの形の検査は lastAttempt の中の知らない項目を見ない
+  const discographyOkAt = discographyItems && !discographyError ? nowIso : previous?.lastAttempt?.discographyOkAt ?? null;
   const data = {
     schema: OFFICIAL_NEWS_SCHEMA,
     source: { name: "＝LOVE 公式サイト NEWS", url: `${OFFICIAL_SITE_ORIGIN}/news/`, discographyUrl: `${OFFICIAL_SITE_ORIGIN}/discography/` },
     fetchedAt: nowIso,
-    lastAttempt: { at: nowIso, ok: true, error: null, consecutiveFailures: 0, pagesRead, partialError, discographyError, discographyCount, deepReadAt: deepRead && !partialError ? nowIso : previous?.lastAttempt?.deepReadAt ?? null },
+    lastAttempt: { at: nowIso, ok: true, error: null, consecutiveFailures: 0, pagesRead, partialError, discographyError, discographyCount, discographyOkAt, deepReadAt: deepRead && !partialError ? nowIso : previous?.lastAttempt?.deepReadAt ?? null },
     items,
     candidates,
   };

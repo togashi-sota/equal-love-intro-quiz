@@ -3,6 +3,7 @@
 //
 // 使い方：node scripts/calendar/archive-calendar.mjs --current <今回のデータ> --archive <記録のファイル>
 //   - 今回のデータ・今の記録を比べ、変化があって、記録の予定を1件も減らさないときだけ書く
+//   - 【v453 ops2】予定が同じでも、記録の取得日時が 20 時間より古いときは取得日時だけ書き直す（下の ARCHIVE_FETCHED_REFRESH_MS）
 //   - 結果は GITHUB_OUTPUT に changed=true/false
 // 書くのは、事実だけの予定のデータ（日付・種類・タイトル・時間・出演など。scripts/calendar/README.md）。YouTube のデータは入れない。
 import { readFile, writeFile, mkdir, appendFile } from "node:fs/promises";
@@ -35,6 +36,11 @@ async function setOutput(values) {
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `${lines.join("\n")}\n`, "utf8");
 }
 
+// 【v453 ops2・穴②】予定が同じ日でも、記録の取得日時が 20 時間より古ければ取得日時だけ書き直す（ほぼ1日1回のコミット。中身は1行の違い）。
+// 公開中のデータが壊れた日に記録から入れ直すと、公開の取得日時が記録の日時まで戻るため、戻る幅を約1日に抑える。
+// 20 時間：毎日 03:23 の定期実行が数十分ずれても、毎日1回は書けるように 24 時間より短くした
+const ARCHIVE_FETCHED_REFRESH_MS = 20 * 60 * 60 * 1000;
+
 const currentFile = argValue("--current");
 const archiveFile = argValue("--archive");
 if (!currentFile || !archiveFile) throw new Error("--current と --archive を指定する");
@@ -43,7 +49,7 @@ const archive = await readData(archiveFile);
 // 【v451 ops】記録より古い実行のデータ（記録の仕事の順番が入れかわった）では書かない（古い題・時間に戻さない）
 const decision = !archive?.invalid && isOlderThanArchive({ archive, next })
   ? { update: false, reason: `今回のデータ（${next.fetchedAt} に取得）が記録（${archive.fetchedAt}）より古い。順番が入れかわった実行なので書かない` }
-  : core.decideArchiveUpdate({ archive: archive?.invalid ? { schema: 0, events: [] } : archive, next });
+  : core.decideArchiveUpdate({ archive: archive?.invalid ? { schema: 0, events: [] } : archive, next, refreshFetchedAfterMs: ARCHIVE_FETCHED_REFRESH_MS });
 console.log(`記録：${decision.update ? "書く" : "書かない"}（${decision.reason}）`);
 if (decision.update) {
   await mkdir(path.dirname(archiveFile), { recursive: true });

@@ -2,6 +2,9 @@
 // 見本のデータは自分で作ったもの（通信はしない。fetch・sleep は偽物を渡す）
 import { decideGate, describeGate, jstMonths, GATE_MIN_COUNTS } from "../scripts/candidates/gateCore.mjs";
 import { fetchWithRetry, parseRetryAfter, retryDelayMs, isRetryableStatus, isPermanentStatus } from "../scripts/lib/fetchRetry.mjs";
+import { decideArchiveUpdate, fromStoredCalendarData } from "../js/calendarCore.js";
+import { buildOfficialNewsData, decideNewsPublication } from "../js/officialNewsCore.js";
+import { buildSourceStatus } from "../js/autoFeedCore.js";
 import { assertEqual } from "./test-utils.js";
 
 const fetchText = async (file) => (await fetch(file, { cache: "no-store" })).text();
@@ -165,4 +168,41 @@ export async function runAutoWorkflowV444WorkflowTests() {
     [true, false, true],
     "gate v444：読むのは自分の公開サイトの4つのファイルだけ。失敗したら止めない"
   );
+}
+
+// 【v453 ops2】長期の模擬で見つけた穴②③のテスト
+// ②：公開中のカレンダーが壊れた日に記録の枝から入れ直すと、取得日時が記録の日時まで戻る → 記録の取得日時を約1日ごとに書き直して、戻る幅を抑える
+// ③：前の索引が読めない回に DISCOGRAPHY も読めないと「最後の成功」が消える → 最新情報のデータ自身に「最後に読めた日時」を持たせる
+export async function runAutoWorkflowV453HoleTests() {
+  // ---- ② 記録の取得日時の書き直し ----
+  // 予定は git の土台（公開の事実データ）から2件だけ借りる（形の検査に通る本物の形）
+  const seed = fromStoredCalendarData(JSON.parse(await fetchText("./data/calendar/official-schedule-seed.json")));
+  const events = seed.events.slice(0, 1);
+  const calendarAt = (h) => ({ ...seed, fetchedAt: hoursAgo(h), events });
+  const H20 = 20 * 36e5;
+  assertEqual(decideArchiveUpdate({ archive: calendarAt(30), next: calendarAt(3) }).update, false, "穴②：書き直しの指定が無いときは今までどおり（予定が同じなら書かない）");
+  assertEqual(decideArchiveUpdate({ archive: calendarAt(30), next: calendarAt(3), refreshFetchedAfterMs: H20 }).update, true, "穴②：予定が同じでも、記録の取得日時が 20 時間以上前なら取得日時だけ書き直す");
+  assertEqual(decideArchiveUpdate({ archive: calendarAt(10), next: calendarAt(3), refreshFetchedAfterMs: H20 }).update, false, "穴②：記録の取得日時が 20 時間以内なら書かない（毎回のコミットを作らない）");
+  assertEqual(decideArchiveUpdate({ archive: calendarAt(3), next: calendarAt(30), refreshFetchedAfterMs: H20 }).update, false, "穴②：今回の方が古い取得日時なら書かない");
+  const fewer = { ...calendarAt(3), events: [] };
+  const twoEvents = { ...calendarAt(30), events: seed.events.slice(0, 2) };
+  assertEqual(decideArchiveUpdate({ archive: twoEvents, next: { ...calendarAt(3), events }, refreshFetchedAfterMs: H20 }).update, false, "穴②：取得日時が新しくても、記録の予定が減るデータでは書かない");
+  assertEqual(decideArchiveUpdate({ archive: twoEvents, next: fewer, refreshFetchedAfterMs: H20 }).update, false, "穴②：形の壊れた（0件の）データでは書かない");
+
+  // ---- ③ DISCOGRAPHY を最後に読めた日時 ----
+  const items = [{ sourceId: 1, title: "作品", kind: "single", releaseOn: "2027-01-01", url: "https://equal-love.jp/discography/detail/1/" }];
+  const t1 = new Date(NOW.getTime() - 48 * 36e5);
+  const ok = buildOfficialNewsData({ fetchedRaw: [], discographyItems: items, now: t1 }).data;
+  assertEqual(ok.lastAttempt.discographyOkAt, t1.toISOString(), "穴③：DISCOGRAPHY を読めた回は、その時刻を最新情報のデータに残す");
+  const failed = buildOfficialNewsData({ fetchedRaw: [], previous: ok, discographyItems: null, discographyError: "HTML の形が変わった", now: NOW }).data;
+  assertEqual(failed.lastAttempt.discographyOkAt, t1.toISOString(), "穴③：DISCOGRAPHY を読めない回は、前の「最後に読めた日時」を引き継ぐ");
+  const kept = decideNewsPublication({ fresh: { error: "公式サイトの障害" }, previous: ok, now: NOW });
+  if (kept.data) assertEqual(kept.data.lastAttempt.discographyOkAt, t1.toISOString(), "穴③：最新情報の取得に失敗して前のデータで公開する回も引き継ぐ");
+  const status = buildSourceStatus({ newsData: failed, newsValid: true, previousFeed: null, now: NOW });
+  assertEqual(status.discography.lastSuccessAt, t1.toISOString(), "穴③：前の索引が読めず DISCOGRAPHY も読めない回でも、最後の成功が消えない");
+  assertEqual(status.discography.ok, false, "穴③：その回は失敗として数える（成功したふりをしない）");
+  const prevFeed = { sources: { discography: { lastSuccessAt: hoursAgo(10), consecutiveFailures: 1 } } };
+  assertEqual(buildSourceStatus({ newsData: failed, newsValid: true, previousFeed: prevFeed, now: NOW }).discography.lastSuccessAt, hoursAgo(10), "穴③：前の索引の方が新しければ、前の索引の値を使う（新しい方）");
+  const oldNews = { ...failed, lastAttempt: { ...failed.lastAttempt, discographyOkAt: undefined } };
+  assertEqual(buildSourceStatus({ newsData: oldNews, newsValid: true, previousFeed: null, now: NOW }).discography.lastSuccessAt, null, "穴③：古い形のデータ（項目が無い）でも落ちない（今までどおり null）");
 }

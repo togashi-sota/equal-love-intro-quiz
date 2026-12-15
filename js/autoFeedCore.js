@@ -394,6 +394,15 @@ export function buildFreshnessChecks({ liveEvents = [], memberActivities = [], u
 }
 
 // ---------------- 情報源ごとの状況（最後の成功の時刻など） ----------------
+// 2つの日時（ISO の文字列）のうち新しい方。読めない値は使わない。どちらも無ければ null
+function latestIso(a, b) {
+  const ta = Date.parse(a ?? "");
+  const tb = Date.parse(b ?? "");
+  if (!Number.isFinite(ta)) return Number.isFinite(tb) ? b : null;
+  if (!Number.isFinite(tb)) return a;
+  return tb > ta ? b : a;
+}
+
 function previousSource(previousFeed, name) {
   return previousFeed?.sources?.[name] ?? null;
 }
@@ -421,7 +430,8 @@ export function buildSourceStatus({ newsData, newsValid, calendarData, calendarV
   const discography = {
     label: "公式サイトの DISCOGRAPHY",
     ok: discographyOk,
-    lastSuccessAt: discographyOk ? newsData.fetchedAt : previousSource(previousFeed, "discography")?.lastSuccessAt ?? null,
+    // 【v453 ops2・穴③】前の索引が読めない回は、最新情報のデータが持つ「DISCOGRAPHY を最後に読めた日時」を使う（「まだ無い」と出さない）
+    lastSuccessAt: discographyOk ? newsData.fetchedAt : latestIso(previousSource(previousFeed, "discography")?.lastSuccessAt, newsData?.lastAttempt?.discographyOkAt),
     lastAttemptAt: newsData?.lastAttempt?.at ?? nowIso,
     consecutiveFailures: discographyOk ? 0 : (Number(previousSource(previousFeed, "discography")?.consecutiveFailures) || 0) + 1,
     error: discographyOk ? null : String(discographyError ?? news.error ?? "不明").slice(0, 200),
