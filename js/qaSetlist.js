@@ -41,6 +41,10 @@ function positionAsked(raw) {
   if (/最後の曲|ラストの曲|ラストソング|最後に(歌|やっ|披露|演)|ラストに(歌|やっ)|締めの曲|〆の曲|(の|は)(ラスト|最後)(は|って|の曲|[？?]|$)/.test(raw)) return { kind: "last" };
   return null;
 }
+// 【2026-12-15 v452 data】「歌った」「やった」だけでは、ライブのことを聞いているとは決めない（「野口衣織がセンターで歌った曲は？」は曲のセンターの質問）。
+// メンバーの名前を公演の名前のかたまりとして使うのは、ライブ・公演・卒業などの言葉があるときだけ
+const SUNG_ONLY_WORDS = /歌った|やった/g;
+const POSITION_CHUNK = normalizeTerm("センター");
 const PERFORMED_WORDS = /ライブで|ライブでは|コンサートで|公演で|最後に(歌|披露|やっ)|初めて(歌|披露|やっ)|何回(歌|披露|やっ)|披露|歌った|やった/;
 const SECTION_ORDER = ["opening", "main", "encore", "double-encore"];
 // 公演を探すときに外す言葉
@@ -102,7 +106,9 @@ function matchPerformancesOnce(raw, normalized, year, convertAnniversary) {
   // 【2026-12-15 v450 data】ライブの言葉が無い質問では、メンバーの名前だけで公演（卒業コンサートの題名）に当てない
   //   （「齊藤なぎさのセンター曲は何曲？」を卒業コンサートで歌った曲の数で答えていた）
   const chunks = rest.split(/\s+/).map((chunk) => chunk.replace(/^[はのがをにでもとへか]+|[はのがをにでもとへか]+$/g, "")).filter((chunk) => chunk.length >= 2 && !/^\d{4}年?$/.test(chunk))
-    .filter((chunk) => LIVE_CONTEXT_WORDS.test(raw) || !isMemberNameChunk(chunk));
+    .filter((chunk) => LIVE_CONTEXT_WORDS.test(raw.replace(SUNG_ONLY_WORDS, " ")) || !isMemberNameChunk(chunk))
+    // 【2026-12-15 v452 data】「センター」だけのかたまりは、会場の名前（「さいたま市文化センター」）に当てない
+    .filter((chunk) => chunk !== POSITION_CHUNK);
   const alias = findEventAlias(normalized);
   let list = SETLIST_PERFORMANCES.slice();
   // 【R15】「フェス」：フェスへの出演（kind: festival）だけ。年があれば、その年のフェスを全部
@@ -419,7 +425,9 @@ export function answerShowSongFilter(show, perfs, raw, memberNames = []) {
   const generic = genericSongFilter(show, perfs, raw);
   if (generic) return generic;
   const asksFirst = /初披露|初めて(歌|披露|やっ)|はじめて(歌|披露|やっ)/.test(raw);
-  const centerNames = /センター/.test(raw) && !/センターは誰|センター誰|誰がセンター|センターって誰/.test(raw) ? memberNames : [];
+  // 【2026-12-15 v452 data】卒業コンサートの題名に入っている人（「佐竹のん乃卒業コンサートで野口衣織がセンターの曲」の佐竹のん乃）は、ライブを選ぶための名前。センターの条件に入れない
+  const namesForCenter = memberNames.length > 1 ? memberNames.filter((name) => !show.title.includes(name)) : memberNames;
+  const centerNames = /センター/.test(raw) && !/センターは誰|センター誰|誰がセンター|センターって誰/.test(raw) ? namesForCenter : [];
   const workNumber = Number(/(\d{1,2})(st|nd|rd|th|枚目)\s*シングル/i.exec(raw)?.[1] ?? 0) || null;
   const single = workNumber ? SINGLE_WORKS.find((work) => work.number === workNumber) : null;
   const category = /表題曲/.test(raw) ? "表題曲" : /ユニット曲/.test(raw) ? "ユニット曲" : null;

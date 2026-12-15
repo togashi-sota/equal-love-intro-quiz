@@ -211,6 +211,12 @@ export function matchLiveShows(rawText, options = {}) {
   return bound ? { ...found, shows: [bound] } : found;
 }
 
+// 「センター」（立ち位置の言葉）だけのかたまりか。会場の名前の一部（〜センター）と区別する
+const POSITION_WORD_CHUNKS = new Set([normalizeTerm("センター"), normalizeTerm("Wセンター"), normalizeTerm("ダブルセンター")]);
+function isPositionWordChunk(chunk) {
+  return POSITION_WORD_CHUNKS.has(chunk);
+}
+
 function matchLiveShowsFree(rawText, { year = null, memberNames = [] } = {}) {
   // グループ名（「イコラブ」「＝LOVE」）は、ライブの名前の手がかりにしない（題名に「イコラブ」が入ったツアーに当てない）
   const raw = String(rawText ?? "").normalize("NFKC").replace(/イコラブ|いこらぶ|イコールラブ|[=＝]\s*LOVE(?!\s*(STADIUM|DOME|in|ARENA|全国|アリーナ|\d))/gi, " ");
@@ -252,7 +258,10 @@ function matchLiveShowsFree(rawText, { year = null, memberNames = [] } = {}) {
       // 【2026-12-15 v450 data】ライブの言葉が無い質問では、メンバーの名前だけで公演に当てない（qaEventSearch.js の LIVE_CONTEXT_WORDS）
       const nameOnly = !LIVE_CONTEXT_WORDS.test(raw);
       const toChunks = (text) => text.split(/\s+/).map((chunk) => chunk.replace(/^[はのがをにでもとへか]+|[はのがをにでもとへか]+$/g, "")).filter((chunk) => chunk.length >= 2 && !/^[ぁ-ん]{2}$/.test(chunk))
-        .filter((chunk) => !nameOnly || !isMemberNameChunk(chunk));
+        .filter((chunk) => !nameOnly || !isMemberNameChunk(chunk))
+        // 【2026-12-15 v452 data】「センター」だけのかたまりは、会場の名前（「さいたま市文化センター」）に当てない
+        //   （「野口衣織がセンターで歌った曲は？」を佐竹のん乃卒業コンサートのセトリで答えていた）
+        .filter((chunk) => !isPositionWordChunk(chunk));
       // 1回目：聞き方の言葉だけを外す（「アリーナツアー」のような、種類の言葉を含む名前をそのまま探す）。4文字以上のかたまりだけ
       let rest1 = base;
       QUESTION_STOP_NORM.forEach((word) => (rest1 = rest1.split(word).join(" ")));
