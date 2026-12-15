@@ -255,8 +255,9 @@ export function renderPhotoHome(content, api) {
   put(content, keep, tools, api.aboutStudio());
 
   import("./photoStudioImport.js")
-    .then((module) => {
-      const info = module.readUnfinishedImport();
+    // 【v452 photo2】保存した数は保存先の作品で確かめ直す（途中で閉じたとき、記録が1件少ないことがあった）
+    .then(async (module) => [module, await module.readUnfinishedImportChecked({ listWorks: () => api.loadAllWorks() })])
+    .then(([module, info]) => {
       if (!info || !api.isCurrent()) return;
       const notice = h(
         "div",
@@ -460,14 +461,23 @@ export function yearEntryCard(works, year, api, memoriesModule) {
 // 「この日は公演がありました。この公演の思い出にしますか？」（1日分だけ。押したときだけまとめる）
 // need：{ group, candidates }。after()：まとめたあとに描き直す
 export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-live-suggest" }) {
-  const { group, candidates } = need;
+  const { group } = need;
   // 【v451 photo】日付の分かる作品があるまとまりでは、撮影日の分からない作品（保存した日でここに並んだもの）は付けない（別の日の写真かもしれない）
   const datedOnly = Number.isFinite(group.dated) && group.dated > 0 && group.dated < group.works.length;
   const linkable = group.works.filter((work) => !work.virtual && (!datedOnly || memoriesModule.isDatedWork(work)));
   const undatedLeft = datedOnly ? group.works.filter((work) => !work.virtual).length - linkable.length : 0;
+  // 【v452 photo2】聖地巡礼の写真（virtual）は公演を付けない。前は数にも説明にも出ず、「9件の日なのに6件」と理由が分からなかった
+  const seichiLeft = group.works.filter((work) => work.virtual).length;
+  // 【v452 photo2】前の日の公演（深夜の写真だけ）の候補があるときは、その日の公演に付けるのは深夜（0〜5時）以外の写真だけ。
+  // 前：［DAY2］を押すと、DAY1 の帰りの深夜の写真（10/16 の 1時など）まで DAY2（10/16 の 18時開演）に付いた
+  const lateIds = new Set(need.candidates.find((candidate) => candidate.lateNight)?.lateIds ?? []);
   const target = linkable.map((work) => work.workId);
+  const sameDayTarget = lateIds.size > 0 ? target.filter((workId) => !lateIds.has(workId)) : target;
+  // 深夜の写真しか無い日は、その日の公演（夕方から）を候補に出さない（深夜の写真は前の日の候補だけ）
+  const candidates = need.candidates.filter((candidate) => candidate.lateNight || sameDayTarget.length > 0);
+  const lateLeft = target.length - sameDayTarget.length;
   // 【v451 photo・レビュー#2】付けられる作品が0件なら、候補のカードは出さない（押しても何も起きないカードになる）。呼ぶ側は null を飛ばす
-  if (target.length === 0) return null;
+  if (target.length === 0 || candidates.length === 0) return null;
   const status = h("p", { class: "ps-status", role: "status", "aria-live": "polite" });
   // 【v445】カレンダー（公式の予定）から来た候補は、そうと分かるように「（公式の予定）」を付ける
   const baseLabel = (candidate) => `${candidate.title}${candidate.dayLabel ? ` ${candidate.dayLabel}` : ""}${candidate.venue ? `（${candidate.venue}）` : candidate.calendar ? "（公式の予定）" : candidate.exact ? "" : "（期間中の日）"}`;
@@ -482,7 +492,7 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
     try {
       // 【v448 photo4】前の日の公演：深夜（0時〜5時前）の写真だけに付け、「自分で入れた日」を前の日に（撮影日時は変えない）
       if (candidate.lateNight) await api.updateWorks(candidate.lateIds ?? [], { ...memoriesModule.liveFieldsFor(candidate), lateNightDate: candidate.date });
-      else await api.updateWorks(target, memoriesModule.liveFieldsFor(candidate));
+      else await api.updateWorks(sameDayTarget, memoriesModule.liveFieldsFor(candidate));
       after?.(candidate);
     } catch {
       status.className = "ps-status is-error";
@@ -490,10 +500,12 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
       card.querySelectorAll("button").forEach((button) => (button.disabled = false));
     }
   };
-  const explain = `行った公演・イベントならまとめると「ライブの思い出」になります（ライブ履歴の公演ならセトリ付き。行ったかどうかは、アプリでは決めません）。${undatedLeft > 0 ? `撮影日の分からない${undatedLeft}件は入れません（あとで［公演を選ぶ］で付けられます）。` : ""}`;
+  // 【v452 photo2】入れない理由を、種類ごとに短く（撮影日が分からない／聖地巡礼の写真）
+  const leftParts = [undatedLeft > 0 ? `撮影日の分からない${undatedLeft}件` : "", seichiLeft > 0 ? `聖地巡礼の写真${seichiLeft}件` : ""].filter(Boolean);
+  const explain = `行った公演・イベントならまとめると「ライブの思い出」になります（ライブ履歴の公演ならセトリ付き。行ったかどうかは、アプリでは決めません）。${leftParts.length > 0 ? `${leftParts.join("・")}は入れません（${undatedLeft > 0 ? "あとで［公演を選ぶ］で付けられます" : "聖地巡礼の写真には公演を付けません"}）。` : ""}`;
   const lead = `${memoryTitle({ day: group.day })}の${target.length}件`;
   // 【v451 photo・レビュー③】入れない件数は、説明の文（ホームでは畳まれて見えない）とは別に、短く1行で見せる
-  const undatedLine = () => (undatedLeft > 0 ? h("p", { class: "ps-live-suggest-undated", id: `${id}-undated`, text: `撮影日の分からない${undatedLeft}件は入れません` }) : null);
+  const undatedLine = () => (leftParts.length > 0 ? h("p", { class: "ps-live-suggest-undated", id: `${id}-undated`, text: `${leftParts.join("・")}は入れません` }) : null);
   const no = h("button", { type: "button", class: "ps-text-button ps-live-suggest-no", id: `${id}-no`, text: single ? "ちがう" : "どれでもない", onclick: () => { memoriesModule.dismissDay(group.day); dismissed(); } });
   // 【v446 photo2】［ちがう］のあと：あとから自分で選べることを1行だけ（数秒で消える。カードの高さより小さい）
   const dismissed = () => {
@@ -542,7 +554,8 @@ export function liveSuggestCard(need, { api, memoriesModule, after, id = "ps-liv
     h(
       "div",
       { class: "ps-live-suggest-buttons" },
-      candidates.slice(0, 4).map((candidate, index) => h("button", { type: "button", class: "ps-button ps-button--small", id: index === 0 ? `${id}-link` : `${id}-link-${index}`, onclick: () => link(candidate) }, label(candidate))),
+      // 【v452 photo2】深夜の写真を前の日の候補に分けたときは、その日の公演のボタンに「何件に付けるか」も出す
+      candidates.slice(0, 4).map((candidate, index) => h("button", { type: "button", class: "ps-button ps-button--small", id: index === 0 ? `${id}-link` : `${id}-link-${index}`, onclick: () => link(candidate) }, `${label(candidate)}${!candidate.lateNight && lateLeft > 0 ? `・5時以降の${sameDayTarget.length}件` : ""}`)),
       no,
     ),
     status,

@@ -1452,8 +1452,9 @@ export async function renderAlbumView(content, api, args = {}) {
   // ---- 前回のまとめて追加が途中で終わっていたら知らせる ----
   let unfinished = null;
   import("./photoStudioImport.js")
-    .then((module) => {
-      const info = module.readUnfinishedImport();
+    // 【v452 photo2】保存した数は保存先の作品で確かめ直す（途中で閉じたとき、記録が1件少ないことがあった）
+    .then(async (module) => [module, await module.readUnfinishedImportChecked(api.store)])
+    .then(([module, info]) => {
       if (!info || importing || !api.isCurrent()) return;
       const again = h("input", { type: "file", accept: addInput.accept, multiple: true, class: "ps-file-input", id: "ps-import-unfinished-files", "aria-label": "もう一度選ぶ" });
       again.addEventListener("change", () => {
