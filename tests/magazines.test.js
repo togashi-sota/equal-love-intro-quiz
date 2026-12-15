@@ -23,8 +23,8 @@ const ALLOWED_KEYS = new Set(["id", "date", "magazine", "issue", "publisher", "m
 
 function runDataTests() {
   const records = MAGAZINE_RECORDS;
-  // 公式 SCHEDULE の雑誌の候補 358 件から、雑誌ではない 13 件を除き、同じ日・同じ号・同じ掲載の形の告知を 1 件にまとめた（1 組。v452 research・検証役の指摘で連載とそれ以外は分けた）
-  assertEqual(records.length, 344, "雑誌：掲載は344件（公式 SCHEDULE の告知から。v452 research の時点）");
+  // 公式 SCHEDULE の雑誌の候補 358 件から、雑誌ではない 14 件を除き（v452 R2 のあとに S Cawaii! の Web 記事 1 件を除外）、同じ日・同じ号・同じ掲載の形の告知を 1 件にまとめた（1 組。v452 research・検証役の指摘で連載とそれ以外は分けた）
+  assertEqual(records.length, 343, "雑誌：掲載は343件（公式 SCHEDULE の告知から。v452 research の時点）");
   assertEqual(MAGAZINES_CHECKED_DATE, "2026-12-15", "雑誌：確かめた日");
   assertEqual(new Set(records.map((r) => r.id)).size, records.length, "雑誌：id が重ならない");
   const urls = records.flatMap((r) => r.officialUrls);
@@ -43,7 +43,7 @@ function runDataTests() {
   assertEqual(records.every((r) => !(r.coverMemberIds ?? []).length || (r.roles ?? []).includes("表紙")), true, "雑誌：表紙の人がいる号は掲載の形にも「表紙」");
   assertEqual(records.every((r) => (r.publisherUrls ?? []).every((u) => /^https?:\/\//.test(u) && !/equal-love\.jp|twitter\.com|x\.com|amazon|7net|shop/i.test(u))), true, "雑誌：出版社のリンクは公式の告知に書かれた出版社・雑誌のページだけ（通販・SNS は入れない）");
   // 入れないと決めたもの（写真集・ラジオ・ゲーム大会・スポーツ紙の特別版）
-  const excluded = ["3695", "4045", "6369", "5348", "5091", "2474", "7009", "2754"];
+  const excluded = ["3695", "4045", "6369", "5348", "5091", "2474", "7009", "2754", "6972"];
   assertEqual(urls.some((u) => excluded.some((id) => u.endsWith(`/${id}`))), false, "雑誌：写真集・ラジオ・ゲーム大会・スポーツ紙の特別版などを入れていない");
   // 告知の本文で確かめた例
   const sweet = records.find((r) => r.id === "mag-2026-11-12-12271");
@@ -60,6 +60,14 @@ function runDataTests() {
   assertEqual(records.find((r) => r.id === "mag-2021-12-09-4646")?.coverMemberIds, undefined, "雑誌：限定版の「＝LOVE表紙」は、表紙に写る人が告知に無いので人を決めない");
   assertEqual(records.every((r) => (r.publisherUrls ?? []).every((u) => !/bit\.ly|bitly\.com|t\.co\/|goo\.gl|amzn/.test(u))), true, "雑誌：短縮 URL（購入のリンク）を出版社のページにしない");
   assertEqual(records.find((r) => r.id === "mag-2022-02-15-5049")?.roles, undefined, "雑誌：同じ号でも連載の告知と別の告知は分ける（連載を全員に付けない）");
+  // 【v452 レビュー R2 の指摘の直し】
+  assertEqual(records.filter((r) => r.issue).every((r) => !/^[.．]/.test(r.issue)), true, "雑誌：号は「.」で始まらない（「B.L.T.2月号」の点は誌名の側）");
+  assertEqual(records.filter((r) => r.issue).every((r) => !/[\d年月]\s+[\d月号]/.test(r.issue)), true, "雑誌：号の数字と「月号」の間に空白を残さない");
+  assertEqual(records.every((r) => (r.publisherUrls ?? []).every((u) => !/fujitv\.co\.jp|fujisan\.co\.jp|t\.pia\.jp|[?&](utm_|vos=|aff|ref=)|7net|hmv|tower\.jp|rakuten|yahoo|shop|store/i.test(u))), true, "雑誌：publisherUrls に番組・販売サイト・追跡付きの URL が入らない");
+  assertEqual(records.filter((r) => r.magazine === "S Cawaii!").every((r) => r.publisher), true, "雑誌：S Cawaii! は全部出版社が入る（告知の「【発 行】」の字の間の空白を読む）");
+  assertEqual(records.find((r) => r.id === "mag-2019-10-21-2234")?.publisher, "集英社", "雑誌：週刊プレイボーイ（2019-10-21）の出版社は集英社");
+  const scw = records.find((r) => r.id === "mag-2024-09-17-8850");
+  assertEqual(scw && `${scw.publisher}／${scw.coverNote}`, "イマジカインフォス／特別版の表紙", "雑誌：直しの表のキーの重なりで消えていた直し（出版社）と表紙の注記が両方入る（重なりは作る道具が ast で止める）");
   const all = records.find((r) => r.id === "mag-2021-12-28-4848");
   assertEqual(all && all.allMembers === true && describeGroupMagazineParticipation(all).startsWith("＝LOVE全員（当時"), true, "雑誌：告知に「全メンバー」とある号だけ「＝LOVE全員（当時n人）」");
   const groupNoAll = getGroupMagazines().find((r) => !r.allMembers);
