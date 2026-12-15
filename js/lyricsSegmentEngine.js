@@ -23,6 +23,7 @@
 
 import { computeQuestionRandomValue } from "./randomPlaybackEngine.js";
 import { createSeededRandom } from "./seededRandom.js";
+import { normalizeForLyricsUniqueness } from "./lyricsQuestionUniqueness.js";
 
 // minTextLength      : 正規化後の文字数がこれ未満の行は短すぎるとみなし品質を下げる
 // idealMaxTextLength : 正規化後の文字数がこれ以下ならヒントとして読みやすい長さとみなす
@@ -327,14 +328,18 @@ function pickRandomHintCandidates(usable, random, count) {
 }
 
 // usableをrandomでシャッフルし、先頭からcount件を「正規化テキストが重複しないように」拾う。
+// 【2026-12-15 v452】重複の判定は、答えの判定と同じ強めの正規化（括弧・記号・空白・カタカナ/ひらがな・大文字/小文字を
+// そろえる。js/lyricsQuestionUniqueness.js）で行う。前は弱い正規化だったため、括弧の有無だけ違う
+// 「見た目が同じ行」（本物の歌詞で4曲・25組）が、同じ問題の2つのヒントとして出ることがあった。
 function pickDistinctRandomCandidates(usable, random, count) {
   const shuffled = shuffleArrayInPlace([...usable], random);
   const usedNormalizedTexts = new Set();
   const chosen = [];
   for (const candidate of shuffled) {
     if (chosen.length >= count) break;
-    if (usedNormalizedTexts.has(candidate.normalizedText)) continue;
-    usedNormalizedTexts.add(candidate.normalizedText);
+    const key = normalizeForLyricsUniqueness(candidate.text);
+    if (usedNormalizedTexts.has(key)) continue;
+    usedNormalizedTexts.add(key);
     chosen.push(candidate);
   }
   return chosen;

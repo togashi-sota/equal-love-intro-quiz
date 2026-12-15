@@ -34,7 +34,7 @@
 
 import { computeLyricsContentHash } from "./lyricsSegmentEngine.js";
 import { LYRICS_UNIQUENESS_RULES_VERSION } from "./lyricsQuestionUniqueness.js";
-import { LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS } from "./data/lyricsUniquenessManualList.js";
+import { LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS, LYRICS_UNIQUENESS_MANUAL_FINGERPRINTS } from "./data/lyricsUniquenessManualList.js";
 import { SONGS } from "./data/songs.js";
 
 // capability・指紋の「形式」の版。形式そのもの（どのフィールドをどう書くか）を変えたら上げる。
@@ -54,7 +54,12 @@ export const LYRICS_BATTLE_COMPAT_FORMAT_VERSION = 1;
 //      から選ぶので、選択肢の中では答えが1曲に決まる）。
 //   ② 手作業の一覧（js/data/lyricsUniquenessManualList.js）に、別の曲の行と2文字以内しか違わない行を足した。
 // v449（版2）と v450 以降（版3）は同じ部屋で開始しない。
-export const LYRICS_QUESTION_ENGINE_VERSION = 3;
+// 【2026-12-15 v452：3→4】次の2つで、同じseed・同じ歌詞でも出題しない行が変わるため。
+//   ① 手作業の一覧に3行を足した（v451 で判断を残していた「向きが逆」の2行と「後ろの1語が違う」組の片方）。
+//   ② 手作業の一覧の行を、行番号に加えて照合値でも確かめるようにした（行番号がずれた歌詞では、外す行が変わる）。
+//   ③ 同じ問題のヒントの重複防止を、答えの判定と同じ強めの正規化にした（括弧だけ違う同じ文を2つ出さない。4曲で問題が変わる）。
+// v450・v451（版3）と v452 以降（版4）は同じ部屋で開始せず、どちらが更新すればよいかを案内する。
+export const LYRICS_QUESTION_ENGINE_VERSION = 4;
 
 // 端末に歌詞データが無い曲を、songHashesの中で表す印。
 export const MISSING_LYRICS_MARK = "-";
@@ -87,8 +92,10 @@ export function computeLyricsTablesSignature(options) {
 function computeLyricsTablesSignatureUncached({
   rulesVersion = LYRICS_UNIQUENESS_RULES_VERSION,
   manualExclusions = LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS,
+  manualFingerprints = LYRICS_UNIQUENESS_MANUAL_FINGERPRINTS,
 } = {}) {
-  return hashStringToHex(`${rulesVersion}|${JSON.stringify(manualExclusions)}`);
+  // 【2026-12-15 v452】手作業の一覧の照合値（行番号のずれを見つける値）も、どの行を外すかに効くので署名に入れる。
+  return hashStringToHex(`${rulesVersion}|${JSON.stringify(manualExclusions)}|${JSON.stringify(manualFingerprints)}`);
 }
 
 // 曲の一覧（曲ID・曲名・別名）のハッシュ。曲名を含む行の判定（ヒントから外す）と
