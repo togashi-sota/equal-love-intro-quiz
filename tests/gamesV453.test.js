@@ -251,6 +251,22 @@ async function runSelfBestNoRecordTests() {
   assertEqual(/saveHistoryEntry\(\s*gameState,/.test(render) && !/correctCount > 0/.test(render), true, "通常イントロ：0問正解でもプレイ履歴を保存する（0問正解で止める条件は無い）");
 }
 
+// ===== §7 二重保存・一瞬チャレンジの後片付け・1台で対戦の音源なしの案内（ソースの確認。動きは画面操作で確認：NOTES） =====
+async function runDoubleSaveAndPartyNoAudioTests() {
+  const main = await fetchText("./js/main.js");
+  assertEqual(/function goToNextQuestionOrResult\(\) \{[^]*?if \(document\.body\.dataset\.screen !== "quiz"\) return;\s*const hasMoreQuestions/.test(main), true, "イントロ系：問題の画面にいないときは結果へ進む処理をしない（最後の［次へ］2回で履歴が2件になるのを防ぐ）");
+  const instant = await fetchText("./js/instantChallengeScreen.js");
+  assertEqual(/function advanceToNextQuestionOrFinish\(\) \{[^]*?if \(currentIndex >= questions\.length\) return;/.test(instant), true, "一瞬チャレンジ：結果へ進んだあとにもう一度呼ばれても何もしない");
+  assertEqual(/if \(!questionElements\.nextButton\.offsetParent\) return;/.test(instant), true, "一瞬チャレンジ：答え合わせが見えていないときの［次へ］は何もしない（問題が飛ばない）");
+  assertEqual(/const question = questions\[currentIndex\];\s*\/\/[^\n]*\n[^\n]*\n\s*if \(!question\) return;/.test(instant) && /cancelLocalReplayCountdown\(\); \/\/ 【v453 games2】/.test(instant), true, "一瞬チャレンジ：最後の問題のあとに残ったカウントダウンで、無い問題を読まない");
+  const engine = await fetchText("./js/partyBattleEngine.js");
+  const notice = await fetchText("./js/newSingleAnnouncement.js");
+  assertEqual(engine.includes("追加データパックを読み込む") || notice.includes("追加データパックを読み込む"), false, "今は無い入口（スタート画面の「追加データパックを読み込む」）を案内しない");
+  assertEqual(engine.includes("ホームの「データを追加・更新」"), true, "1台で対戦の音源なしの案内は、今の入口（ホームの「データを追加・更新」）");
+  const party = await fetchText("./js/partyBattleScreen.js");
+  assertEqual(/bar\?\.classList\.toggle\("is-start-gated-bar", Boolean\(message\)\)/.test(party), true, "開始できないときは下に貼り付けない（名前の欄に重ならない）");
+}
+
 export async function runGamesV453Tests() {
   console.log("=== v453 games2：セトリから開始するクイズの回答候補・音声の案内・記録なし ===");
   runAnswerScopeRuleTests();
@@ -259,4 +275,5 @@ export async function runGamesV453Tests() {
   await runScopeWiringTests();
   await runPartyVoiceNoteTests();
   await runSelfBestNoRecordTests();
+  await runDoubleSaveAndPartyNoAudioTests();
 }

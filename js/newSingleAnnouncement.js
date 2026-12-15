@@ -31,7 +31,7 @@ export const NEW_SINGLE_ANNOUNCEMENTS = [
   {
     id: "single-21",
     title: "21枚目の楽曲データが追加されました！",
-    body: "新しい音源・歌詞を「追加データパックを読み込む」から取り込んでください。",
+    body: "新しい音源・歌詞を、ホームの「データを追加・更新」から取り込んでください。",
     // このお知らせを「追加済み」と自動判定するために、実際に音源が揃っているか確認する曲ID。
     requiredAudioSongIds: ["koi-hajimemashita", "natsunagori-summer-tune", "yume-no-tsuzuki"],
   },

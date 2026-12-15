@@ -344,6 +344,9 @@ export function initInstantChallengeQuestionScreen(newElements) {
   // 進んだ後で古いタイマーがもう一度advanceToNextQuestionOrFinish()を呼んでしまい、
   // 最終問ではrenderInstantChallengeResult()の記録処理が二重に走る事故になるため）。
   questionElements.nextButton.addEventListener("click", () => {
+    // 【v453 games2・§7】答え合わせのカードが見えていないとき（もう次の問題へ進んだ）は何もしない。
+    // 同じ瞬間に2回届くと、問題が1つ飛ばされていた（画面操作で確認：3問のうち2問だけ出て、ページのエラーも出た）
+    if (!questionElements.nextButton.offsetParent) return;
     clearTimeout(autoAdvanceTimerId);
     // 【2026-11-XX追加・本人指示：最優先1】答え合わせ楽曲の再生中に「次へ」を押した場合、
     // 次の問題（の出題音源）へ音が残らないよう、ここで確実に止める。
@@ -423,6 +426,9 @@ function hideAudioErrorInline() {
 function playCurrentQuestionAudio() {
   hideAudioErrorInline();
   const question = questions[currentIndex];
+  // 【v453 games2・§7】3→2→1 の間に答えて最後の問題を終えると、残っていたカウントダウンの終わりでここが呼ばれ、
+  // 無い問題を読んでページのエラーになっていた（画面操作で確認）。問題が無ければ何もしない
+  if (!question) return;
   const questionIndex = currentIndex;
   const playDurationSec = Number(currentSettings.playDurationValue);
   const computeStartTimeSec = (durationSec) =>
@@ -722,6 +728,7 @@ function advanceToNextQuestionOrFinish() {
   currentIndex += 1;
   currentSlotFailureCount = 0; // 新しい問題スロットへ移るので、再生失敗のカウントもリセットする
   if (currentIndex >= questions.length) {
+    cancelLocalReplayCountdown(); // 【v453 games2】最後の問題のカウントダウンが残っていれば止める
     elements.onFinish?.();
     questionElements.onFinish?.();
     return;
