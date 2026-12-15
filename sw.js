@@ -470,6 +470,8 @@ const APP_SHELL_FILES = [
   "./js/memberStageVoiceSection.js",
   "./js/data/commercials.js",
   "./js/commercialsSection.js",
+  "./js/data/magazines.js",
+  "./js/magazinesSection.js",
   "./js/data/groupActivities.js",
   "./js/data/liveHistory.js",
   "./js/data/discography.js",
