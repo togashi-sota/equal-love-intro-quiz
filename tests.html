@@ -442,6 +442,8 @@
     import { runReviewV451Tests } from "./tests/reviewV451.test.js";
     // 【2026-12-15 v452 games】自己ベストの決まり（全問正解の回だけ）・間違えた曲の復習・各モードの境目
     import { runGamesV452Tests } from "./tests/gamesV452.test.js";
+    // 【2026-12-16 v453 games2】セトリから開始するクイズの回答候補（選んだ曲だけ）・1台で対戦の音声の案内・自己ベストの「記録なし」・二重保存
+    import { runGamesV453Tests } from "./tests/gamesV453.test.js";
     import { runGuideContentTests } from "./tests/guideContent.test.js";
     import { runGuidesTests } from "./tests/guides.test.js";
     // 【2026-12-15 v451 guide】初心者向けの案内（ホームの「はじめての方へ」・質問AIの道案内）とホームの見直し
@@ -670,6 +672,7 @@
     await runPolish2V450Tests();
     await runReviewV451Tests();
     await runGamesV452Tests();
+    await runGamesV453Tests();
     runGuideContentTests();
     runSonglistTests();
     await runGuideV451Tests(); // 【2026-12-15 v451 guide】

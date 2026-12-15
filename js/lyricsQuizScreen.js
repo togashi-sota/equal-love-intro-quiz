@@ -68,6 +68,7 @@ import {
 import { playSongFromRandomPosition, stopAudio } from "./audio.js";
 import { promptAnswerConfirm } from "./answerConfirmPrompt.js";
 import { renderMissedSongTitle } from "./missedSongReview.js"; // 【v451 review】間違えた曲から復習
+import { resolveCustomQuizDistractorPool, isSelectedSongsDistractorMode } from "./customQuizAnswerScope.js"; // 【v453 games2・§11】
 // 【2026-12-03追加・本人指示：答え合わせで、その問題のヒントを全部見たい】
 import {
   renderHintReviewList,
@@ -306,11 +307,22 @@ async function buildAndStartRun(settings) {
   // （2026-09-09改訂でdistractorMode: "all"を渡すようにした）はこちらを通る。
   // distractorModeを渡さない通常の入り口（カテゴリー絞り込みでの通常プレイ）だけは
   // 今までどおりsongPool自身が回答候補の母集団になる。
-  const distractorSongPool = settings.distractorMode
-    ? filterSongsByCategory(SONGS, settings.distractorMode)
-        .filter(isLyricsQuizEligibleSong)
-        .map((song) => song.id)
-    : songPool;
+  // 【v453 games2・§11】範囲が「選んだ曲だけ」（セトリから開いたときの既定）なら、選んだ曲のうち端末に歌詞がある曲で
+  // 選択肢を作る。8曲未満（または選択肢の数より少ない）なら全曲から。正解は下の組み立てで必ず選択肢に入る
+  const allEligibleSongIds = () => filterSongsByCategory(SONGS, "all").filter(isLyricsQuizEligibleSong).map((song) => song.id);
+  const distractorSongPool = !settings.distractorMode
+    ? songPool
+    : isSelectedSongsDistractorMode(settings.distractorMode)
+      ? resolveCustomQuizDistractorPool({
+          distractorMode: settings.distractorMode,
+          selectedPool: songPool.filter((songId) => !deviceLyricsSongIds || deviceLyricsSongIds.includes(songId)),
+          categoryPool: null,
+          allPool: allEligibleSongIds(),
+          answerPoolSizeValue: settings.answerPoolSizeValue,
+        }).pool
+      : filterSongsByCategory(SONGS, settings.distractorMode)
+          .filter(isLyricsQuizEligibleSong)
+          .map((song) => song.id);
 
   const seed = Math.floor(Math.random() * 0x100000000) >>> 0;
   currentSettings = settings;

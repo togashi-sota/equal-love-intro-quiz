@@ -54,6 +54,7 @@ import { renderPlayerSummary } from "./playerScreen.js";
 import { runLocalReplayCountdownForQuestion, cancelLocalReplayCountdown } from "./localReplayCountdown.js";
 import { promptAnswerConfirm } from "./answerConfirmPrompt.js";
 import { renderMissedSongTitle } from "./missedSongReview.js"; // 【v451 review】間違えた曲から復習
+import { resolveCustomQuizDistractorPool, isSelectedSongsDistractorMode } from "./customQuizAnswerScope.js"; // 【v453 games2・§11】
 import {
   getInstantChallengeRevealAudioEnabled,
   setInstantChallengeRevealAudioEnabled,
@@ -255,8 +256,17 @@ async function buildAndStartRun(settings, explicitSongIds = null) {
   // 回答候補（ダミー選択肢）の母集団を「選んだ曲だけ」ではなく「指定カテゴリー全体（音源
   // 読み込み済みのみ）」にする。他の絞り込み方法（苦手曲モード等、distractorModeを渡さない
   // 呼び出し元）は今までどおりpool自身が回答候補の母集団になる（既存動作を変えない）。
+  // 【v453 games2・§11】範囲が「選んだ曲だけ」なら、選んだ曲（音源あり）で選択肢を作る。8曲未満（または選択肢の数より少ない）なら全曲（音源あり）から
   const distractorPool = explicitSongIds && settings.distractorMode
-    ? await filterSongsWithImportedAudio(filterSongsByCategory(SONGS, settings.distractorMode))
+    ? isSelectedSongsDistractorMode(settings.distractorMode)
+      ? resolveCustomQuizDistractorPool({
+          distractorMode: settings.distractorMode,
+          selectedPool: pool,
+          categoryPool: null,
+          allPool: await filterSongsWithImportedAudio(filterSongsByCategory(SONGS, "all")),
+          answerPoolSizeValue: settings.answerPoolSizeValue,
+        }).pool
+      : await filterSongsWithImportedAudio(filterSongsByCategory(SONGS, settings.distractorMode))
     : pool;
 
   const requestedCount = settings.questionCountValue === "all" ? pool.length : Number(settings.questionCountValue);
@@ -706,6 +716,9 @@ function renderAnswerReveal({ isCorrect, correctTitle, mySelectedSongId, pool })
 }
 
 function advanceToNextQuestionOrFinish() {
+  // 【v453 games2・§7 二重保存】最後の問題のあと（もう結果へ進んだ）に、もう一度呼ばれても何もしない。
+  // ［次へ］が同じ瞬間に2回届くと、結果の記録（クリア・称号・プレイ履歴）が2回走る余地があったため
+  if (currentIndex >= questions.length) return;
   currentIndex += 1;
   currentSlotFailureCount = 0; // 新しい問題スロットへ移るので、再生失敗のカウントもリセットする
   if (currentIndex >= questions.length) {

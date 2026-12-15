@@ -544,7 +544,7 @@ export function renderTimeAttackResult() {
     resultElements.bestTime.textContent =
       previousBest !== null
         ? `自己ベスト（全問正解）: ${formatSeconds(previousBest)}秒（全問正解の回だけ記録します）`
-        : `自己ベストのタイムは、全問正解した回だけ記録します${legacyNote}`;
+        : `自己ベスト（全問正解）：記録なし${legacyNote}`; // 【v453 games2・§7】新しい記録が無いことを「記録なし」と出す
   } else if (previousBest !== null) {
     resultElements.bestTime.hidden = false;
     resultElements.bestTime.textContent = isNewRecord

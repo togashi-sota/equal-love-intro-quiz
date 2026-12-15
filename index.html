@@ -4636,7 +4636,7 @@
         <fieldset>
           <legend>回答方式</legend>
           <div class="option-row rule-option-row">
-            <label class="rule-option-card"><input type="radio" name="party-answer-method" value="fourChoice" checked><span class="rule-option-card-title">4択回答</span><span class="rule-option-card-desc">自分の席の4つの選択肢が早押しボタン</span></label>
+            <label class="rule-option-card"><input type="radio" name="party-answer-method" value="fourChoice" checked><span class="rule-option-card-title">4択回答</span><span class="rule-option-card-desc">自分の席の4つの選択肢が早押しボタン（マイクは使いません）</span></label>
             <label class="rule-option-card"><input type="radio" name="party-answer-method" value="voice"><span class="rule-option-card-title">音声回答</span><span class="rule-option-card-desc">「回答！」を押して曲名を言う（補助機能・端末により不可）</span></label>
           </div>
         </fieldset>
@@ -4649,6 +4649,15 @@
             <label><input type="radio" name="party-voice-timeout" value="5"> 5秒</label>
             <label><input type="radio" name="party-voice-timeout" value="10"> 10秒</label>
           </div>
+          <!-- 【v453 games2・§12】初めての人が迷う所だけ、音声回答を選んだときに短く出す（読まなくても始められる）。
+               中身は実際の動き（js/partyBattleVoice.js）に合わせる：マイクを使うのは音声回答だけ／声を文字にするのはブラウザの
+               音声認識（processLocally を使っていないので、ブラウザによっては外部のサービスで処理）／アプリは録音・保存しない／
+               認識できないときはその回答だけ人が判定／マイクの許可は、次の画面のテストを押したときか、試合で最初に「回答！」を押したときに聞かれる -->
+          <ul id="party-voice-howto" class="party-voice-howto">
+            <li>マイクを使うのは音声回答だけです。「回答！」を押してから答えを言い終わるまでだけ聞き取ります。</li>
+            <li>声を文字にするのはブラウザの音声認識です。ブラウザによっては声が Google・Apple などのサービスに送られます。アプリは声を録音・保存しません。</li>
+            <li>聞き取れないときは、その回答だけ「正解／不正解」を人が判定します。マイクの許可は、次の画面のテストか、最初の「回答！」で聞かれます。</li>
+          </ul>
         </fieldset>
 
         <fieldset>
@@ -6294,7 +6303,10 @@
             <label><input type="radio" name="custom-quiz-distractor-mode" value="title-track" data-summary="選択肢：表題曲のみ" checked> 表題曲のみ</label>
             <label><input type="radio" name="custom-quiz-distractor-mode" value="title-and-group" data-summary="選択肢：表題曲＋全員曲"> 表題曲＋全員曲</label>
             <label><input type="radio" name="custom-quiz-distractor-mode" value="all" data-summary="選択肢：全曲"> 全曲</label>
+            <!-- 【v453 games2・§11】選んだ曲だけ（セトリから開いたときの既定）。8曲未満なら全曲から選ぶ（js/customQuizAnswerScope.js） -->
+            <label><input type="radio" name="custom-quiz-distractor-mode" value="selected-songs" data-summary="選択肢：選んだ曲だけ"> 選んだ曲だけ</label>
           </div>
+          <p class="custom-quiz-distractor-note">「選んだ曲だけ」は、選んだ曲が8曲以上のとき。少ないときは全曲から選びます（正解は必ず選択肢に入ります）。</p>
         </fieldset>
 
         <!-- 【2026-08-29追加、本人指示（⑭）】歌詞クイズタイプのときだけ表示する回答方式
