@@ -123,6 +123,38 @@ export async function hashBlob(blob) {
   return `f-${bytes.length.toString(36)}-${a.toString(16)}-${b.toString(16)}`;
 }
 
+// ---- 【v452 backup】動画など大きなファイルの「中身全体」のハッシュ（同じ動画かを確かめるため） ----
+// SHA-256 は一度に全部をメモリーへ読まないと計算できない（大きな動画では iPhone が落ちることがある）。
+// そこで 8MB ずつの SHA-256 を順に並べ、最後に「大きさ＋並べたもの」をもう一度 SHA-256 にする（分割ハッシュ）。
+// 中身が1バイトでも違えば別の値になる。ファイル名・長さ・容量では決めない。
+// SHA-256 が使えない環境（安全な接続でない など）では ""（＝比べない＝今までどおり別のものとして扱う。消すより安全）。
+export const CONTENT_HASH_CHUNK_BYTES = 8 * 1024 * 1024;
+export const CONTENT_HASH_PATTERN = /^c-[0-9a-f]{64}$/;
+export async function contentHashOfBlob(blob, { chunkBytes = CONTENT_HASH_CHUNK_BYTES } = {}) {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle?.digest || !isBlob(blob)) return "";
+  try {
+    const size = blob.size;
+    const count = Math.max(1, Math.ceil(size / chunkBytes));
+    const joined = new Uint8Array(8 + count * 32);
+    new DataView(joined.buffer).setFloat64(0, size);
+    for (let index = 0; index < count; index += 1) {
+      const part = await blob.slice(index * chunkBytes, Math.min(size, (index + 1) * chunkBytes)).arrayBuffer();
+      joined.set(new Uint8Array(await subtle.digest("SHA-256", part)), 8 + index * 32);
+    }
+    const digest = await subtle.digest("SHA-256", joined);
+    return `c-${[...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+  } catch {
+    return "";
+  }
+}
+
+// 保存してある動画の中身のハッシュ（記録に contentHash があればそれ、無ければ読んで計算する。記録は書き換えない）
+export async function videoContentHash(video) {
+  if (typeof video?.contentHash === "string" && CONTENT_HASH_PATTERN.test(video.contentHash)) return video.contentHash;
+  return contentHashOfBlob(video?.blob);
+}
+
 // ---- 作品・写真の形を確かめる（ファイルから読んだもの・古い版のものも、この形にそろえる） ----
 export function sanitizeWorkMeta(raw) {
   if (!raw || typeof raw !== "object" || !ID_PATTERN.test(raw.workId ?? "")) return null;
@@ -628,7 +660,9 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       return "added";
     },
     // 【v438】動画を戻す（足すだけ。同じ id の動画があれば足さない）。戻り値："added" ／ "exists" ／ "skipped"
-    async restoreVideo(meta, blob, poster = null) {
+    // 【v452 backup】contentHash：この端末で中身から計算したハッシュ（バックアップの中に書かれた値は信じない＝渡さない）。
+    //   次に同じ動画を戻すとき、読み直さずに比べられる。古い版のアプリは知らない項目として読まない
+    async restoreVideo(meta, blob, poster = null, { contentHash = "" } = {}) {
       if (!meta || !ID_PATTERN.test(meta.videoId ?? "") || !isBlob(blob) || blob.size === 0) return "skipped";
       if (await backend.get("videos", meta.videoId)) return "exists";
       await write([
@@ -637,7 +671,8 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
           put: {
             videoId: meta.videoId,
             blob,
-            type: String(meta.type || blob.type || "video/mp4").slice(0, 60),
+            // 【v452 backup】video/… の形だけ（ファイルの中の書き換えで、別の種類〈text/html など〉として開かれないように）
+            type: /^video\/[a-z0-9.+-]{1,40}$/.test(String(meta.type || blob.type || "").toLowerCase()) ? String(meta.type || blob.type).toLowerCase() : "video/mp4",
             size: blob.size,
             width: toSize(meta.width),
             height: toSize(meta.height),
@@ -645,10 +680,40 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
             poster: isBlob(poster) ? poster : null,
             createdAt: isTime(meta.createdAt) ? meta.createdAt : now(),
             fingerprint: typeof meta.fingerprint === "string" ? meta.fingerprint.slice(0, 120) : "",
+            ...(CONTENT_HASH_PATTERN.test(contentHash) ? { contentHash } : {}),
           },
         },
       ]);
       return "added";
+    },
+    // 【v452 backup】復元で「同じ写真・同じ動画をそのまま入れた作品」がこの端末に前からあったとき、作品を2つに増やさず、
+    // バックアップの作品の印を今の作品に「足す」（今の値は変えない）：
+    //   ・アルバム：バックアップで入っていたアルバムを「ほかに入れたアルバム」に足す（写真・動画は複製しない）
+    //   ・お気に入り：バックアップでお気に入りなら付ける（外さない）
+    //   ・タグ・メンバー：足す（今のものは残す）
+    //   ・公演（liveId と公演名）・日付（date と撮影日時）：今の作品にどちらも無いときだけ組で入れる（食い違う組み合わせを作らない）
+    //   ・タイトル・メモ・場所・聖地：今の作品で空のときだけ入れる
+    // 並び（updatedAt）は変えない。戻り値："merged"（足した）／ "same"（足すものが無い）／ "skipped"（作品が無い・形が違う）
+    async mergeRestoredWorkLinks(workId, incomingMeta) {
+      const current = await backend.get("works", workId);
+      const incoming = sanitizeWorkMeta(incomingMeta);
+      if (!current || !incoming) return "skipped";
+      const next = { ...current };
+      const has = new Set([current.albumId, ...(current.alsoAlbumIds ?? [])]);
+      const addAlbums = [incoming.albumId, ...incoming.alsoAlbumIds].filter((id) => !has.has(id));
+      next.alsoAlbumIds = cleanAlsoAlbums([...(current.alsoAlbumIds ?? []), ...addAlbums], current.albumId);
+      if (incoming.favorite && !current.favorite) next.favorite = true;
+      next.tags = cleanTags([...(current.tags ?? []), ...incoming.tags]);
+      next.memberIds = [...new Set([...(current.memberIds ?? []), ...incoming.memberIds])].slice(0, 16);
+      if (!current.liveId && !current.eventName && (incoming.liveId || incoming.eventName)) Object.assign(next, { liveId: incoming.liveId, eventName: incoming.eventName });
+      if (!current.date && !current.takenAt && (incoming.date || incoming.takenAt)) Object.assign(next, { date: incoming.date, takenAt: incoming.takenAt });
+      for (const field of ["title", "memo", "placeName", "seichiSpotId"]) if (!current[field] && incoming[field]) next[field] = incoming[field];
+      const before = sanitizeWorkMeta(current);
+      const after = sanitizeWorkMeta(next);
+      if (!after) return "skipped";
+      if (JSON.stringify(before) === JSON.stringify(after)) return "same";
+      await write([{ store: "works", put: { ...current, ...after, updatedAt: current.updatedAt } }]);
+      return "merged";
     },
     async restoreAlbum(album) {
       if (!album || !ID_PATTERN.test(album.albumId ?? "")) return "skipped";

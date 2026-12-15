@@ -1596,7 +1596,14 @@ async function renderBackup() {
       await refreshExport();
       return;
     }
-    const inspected = await zip.inspectZipBackups(zipFiles, studio);
+    let inspected;
+    try {
+      inspected = await zip.inspectZipBackups(zipFiles, studio);
+    } catch {
+      // 【v452 backup】読めないファイルで「確かめています…」のまま止まらないように（何も変えていない）
+      restoreStatus.replaceChildren(...results, h("p", { class: "ps-status is-error", id: "ps-backup-restore-unreadable", text: "このファイルを読めませんでした。今の作品は変わっていません。" }));
+      return;
+    }
     let free = null;
     try {
       const estimate = await navigator.storage?.estimate?.();
@@ -1613,6 +1620,9 @@ async function renderBackup() {
       { class: "ps-save-panel", id: "ps-backup-restore-summary" },
       h("p", { class: "px-title", text: "戻す前の確認（まだ何も変えていません）" }),
       inspected.ok ? h("p", { class: "ps-note", text: `選んだファイル：${inspected.partNumbers.join("・")}。新しく足す作品 ${inspected.newWorks}件・すでにある ${inspected.existingWorks}件（足しません）。` }) : null,
+      // 【v452 backup】ファイルの中身（作った日時・形の版・数・欠けているファイル）。読むだけ
+      inspected.ok && inspected.contents ? h("p", { class: "ps-note", id: "ps-backup-restore-contents", text: zip.zipContentsText(inspected.contents) }) : null,
+      inspected.ok && inspected.contents?.missingFiles > 0 ? h("p", { class: "ps-notice ps-notice--warn", id: "ps-backup-restore-broken", text: `このファイルの中に無い写真・動画が ${inspected.contents.missingFiles}件あります（ファイルが途中で切れた・壊れた可能性があります）。ある分だけ戻せます。` }) : null,
       inspected.ok ? h("p", { class: `ps-note${tooBig ? " ps-notice ps-notice--warn" : ""}`, id: "ps-backup-restore-space", text: `必要な空き：約 ${formatSize(inspected.newBytes)}${free !== null ? `（このアプリがまだ使える量の目安：約 ${formatSize(free)}）` : "（空きの目安はこの端末では分かりません）"}${tooBig ? "。空きが足りない可能性があります。足りなくなったら途中で止まり、戻せた分は残ります。" : ""}` }) : null,
       inspected.ok && got.size < expected ? h("p", { class: "ps-notice", id: "ps-backup-restore-missing", text: `このバックアップは ${expected}個に分かれています。いま選んだのは ${got.size}個です（選んだ分だけでも戻せます。残りはあとで選べます）。` }) : null,
       inspected.errors.length > 0 ? h("ul", { class: "ps-import-failed" }, inspected.errors.map((item) => h("li", { text: `${item.name}：${item.reason}` }))) : null,
@@ -1634,6 +1644,8 @@ async function renderBackup() {
       setChildren(restoreStatus,
         ...results,
         h("p", { class: `ps-status ${result.failed.length > 0 || result.stopped ? "is-error" : "is-ok"}`, id: "ps-backup-restored", text: `戻しました：作品 ${result.worksAdded}件・写真 ${result.photosAdded}枚・動画 ${result.videosAdded}本${result.albumsAdded ? `・アルバム ${result.albumsAdded}` : ""}${result.storiesAdded ? `・ストーリー ${result.storiesAdded}` : ""}。${result.stopped ? "端末の空きが足りないため途中で止めました（戻せた分は残っています）。" : ""}` }),
+        // 【v452 backup】同じ写真・動画が前からあったときは、増やさずにまとめた（アルバム・公演などの印は今の作品に足した）
+        (result.worksMerged ?? 0) > 0 || (result.videosSame ?? 0) > 0 ? h("p", { class: "ps-note", id: "ps-backup-restore-merged", text: `この端末に前からあった同じ写真・動画は増やしていません（${result.worksMerged ? `作品 ${result.worksMerged}件` : ""}${result.worksMerged && result.videosSame ? "・" : ""}${result.videosSame ? `動画 ${result.videosSame}本` : ""}）。アルバム・公演などの印は、今ある作品に足しました。` }) : null,
         result.failed.length > 0 ? h("ul", { class: "ps-import-failed", id: "ps-backup-restore-failed" }, result.failed.slice(0, 20).map((item) => h("li", { text: `${item.name}：${item.reason}` }))) : null,
         result.failed.length > 0 || result.stopped ? h("p", { class: "ps-note", text: "空きを作ってから、同じファイルをもう一度選ぶと、まだ入っていない分だけが入ります。" }) : null,
         result.failed.length > 0 || result.stopped ? retry : null,

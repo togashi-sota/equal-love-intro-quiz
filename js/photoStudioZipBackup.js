@@ -10,12 +10,14 @@
 // どこへも送らない（Firebase を含む）。
 // 【v440】作品の「ほかに入れたアルバム」（alsoAlbumIds）・写真の元の大きさ・動画の目印も manifest に入る（作品・写真・動画の記録をそのまま書くため）。
 //   形の版（ZIP_BACKUP_VERSION）は上げない：前の版のアプリでも読める（知らない項目は使わないだけ）。
-import { DEFAULT_ALBUMS } from "./photoStudioStore.js";
+import { DEFAULT_ALBUMS, contentHashOfBlob, videoContentHash } from "./photoStudioStore.js";
 import { exportLiveNotes, mergeLiveNotes } from "./photoMemories.js";
 
 export const ZIP_BACKUP_FORMAT = "equal-love-photo-studio-backup";
 export const ZIP_BACKUP_VERSION = 2;
 export const PART_LIMIT_BYTES = 400 * 1024 * 1024;
+// 【v452 backup】目次（manifest.json）の上限。作品 3,000件・写真 12,000枚でも数 MB なので、十分に余裕がある
+export const MANIFEST_MAX_BYTES = 64 * 1024 * 1024;
 const CHUNK = 2 * 1024 * 1024;
 
 // ---- CRC-32（ZIP の決まり） ----
@@ -295,12 +297,18 @@ export async function inspectZipBackups(files, store) {
   for (const file of files) {
     const entries = await readStoredZip(file);
     const manifestBlob = entries?.get("manifest.json");
+    // 【v452 backup】目次（manifest.json）が大きすぎるファイルは読まない（作り直したファイル・壊れたファイルでメモリーを使い切らないように）
+    if (manifestBlob && manifestBlob.size > MANIFEST_MAX_BYTES) {
+      errors.push({ name: file.name, reason: "中身の一覧が大きすぎるため読めません（このアプリで作ったバックアップではない可能性があります）" });
+      continue;
+    }
     let manifest = null;
     try {
       manifest = manifestBlob ? JSON.parse(await manifestBlob.text()) : null;
     } catch {
       manifest = null;
     }
+    if (manifest && (typeof manifest !== "object" || Array.isArray(manifest))) manifest = null;
     if (!manifest || manifest.format !== ZIP_BACKUP_FORMAT) {
       errors.push({ name: file.name, reason: "推しフォトスタジオのバックアップではありません" });
       continue;
@@ -309,6 +317,9 @@ export async function inspectZipBackups(files, store) {
       errors.push({ name: file.name, reason: "新しい版のアプリで作られたため読めません" });
       continue;
     }
+    // 【v452 backup】一覧の形がおかしい（配列でない）ものは空として読む（戻す処理の途中で止まらないように）
+    for (const key of ["photos", "videos", "works", "albums", "stories"]) if (!Array.isArray(manifest[key])) manifest[key] = [];
+    for (const key of ["photos", "videos", "works", "albums", "stories"]) manifest[key] = manifest[key].filter((item) => item && typeof item === "object" && !Array.isArray(item));
     parts.push({ file, manifest, entries });
   }
   let newWorks = 0;
@@ -335,7 +346,40 @@ export async function inspectZipBackups(files, store) {
       if (!(await hasVideo(video.videoId))) newBytes += part.entries.get(video.file)?.size ?? 0;
     }
   }
-  return { ok: parts.length > 0, parts, newWorks, existingWorks, newBytes, errors, partNumbers: parts.map((part) => `${part.manifest.part}/${part.manifest.parts}`) };
+  return { ok: parts.length > 0, parts, newWorks, existingWorks, newBytes, errors, partNumbers: parts.map((part) => `${part.manifest.part}/${part.manifest.parts}`), ...describeZipParts(parts) };
+}
+
+// 【v452 backup】戻す前に見せる「ファイルの中身」の1行（作った日時・形の版・数）
+export function zipContentsText(contents, supportedVersion = ZIP_BACKUP_VERSION) {
+  const time = contents.exportedAt ? new Date(contents.exportedAt) : null;
+  const pad = (value) => String(value).padStart(2, "0");
+  const made = time && !Number.isNaN(time.getTime()) ? `${time.getFullYear()}年${time.getMonth() + 1}月${time.getDate()}日 ${time.getHours()}:${pad(time.getMinutes())}` : "分かりません";
+  const versions = contents.versions?.length ? contents.versions.map((v) => `第${v}版`).join("・") : "不明";
+  const ok = contents.versions?.length && contents.versions.every((v) => v <= supportedVersion);
+  return `ファイルの中身：作った日時 ${made}・形 ${versions}（${ok ? "このアプリで読めます" : "確かめられません"}）・写真 ${contents.photos}枚・動画 ${contents.videos}本・作品 ${contents.works}件。`;
+}
+
+// 【v452 backup】戻す前に見せる「ファイルの中身」（読むだけ。この端末のデータは見ない・変えない）：
+//   作った日時（いちばん新しいもの）・形の版・写真・動画・作品の数・ファイルの中に無い写真・動画（壊れた・欠けたファイル）
+export function describeZipParts(parts) {
+  let photos = 0;
+  let videos = 0;
+  let works = 0;
+  let missingFiles = 0;
+  let exportedAt = null;
+  const versions = new Set();
+  for (const { manifest, entries } of parts) {
+    const list = (value) => (Array.isArray(value) ? value : []);
+    photos += list(manifest.photos).length;
+    videos += list(manifest.videos).length;
+    works += list(manifest.works).length;
+    missingFiles += list(manifest.photos).filter((photo) => !entries.has(`photos/${photo?.photoId}.jpg`)).length;
+    missingFiles += list(manifest.videos).filter((video) => typeof video?.file !== "string" || !entries.has(video.file)).length;
+    const time = typeof manifest.exportedAt === "string" ? Date.parse(manifest.exportedAt) : NaN;
+    if (Number.isFinite(time) && (exportedAt === null || time > Date.parse(exportedAt))) exportedAt = new Date(time).toISOString();
+    if (Number.isFinite(Number(manifest.version))) versions.add(Number(manifest.version));
+  }
+  return { contents: { photos, videos, works, missingFiles, exportedAt, versions: [...versions].sort() } };
 }
 
 // 【v441】今ある作品・写真（ハッシュ）・動画の目印。読めなければ null
@@ -349,9 +393,74 @@ async function knownIds(store) {
   }
 }
 
+// ---- 【v452 backup】復元で同じ動画・同じ「そのまま」の作品を2つにしない ----
+// 困っていたこと：動画は id でしか比べていなかったため、この端末で先に同じ動画を別に入れていると（新しい端末で写真アプリから入れた、など）、
+//   バックアップを戻すと同じ動画が2本になった（写真は中身のハッシュで比べていたので写真そのものは増えないが、「そのまま」の作品は2つになった）。
+// 直し方：
+//   ・動画：id が無いとき、この端末に「戻す前からあった」動画のうち大きさが同じものだけを候補にし、中身全体のハッシュ（contentHashOfBlob）で比べる。
+//     同じなら新しく保存せず、バックアップの作品をその動画につなぐ。大きさは候補を絞るためだけ（大きさだけでは決めない）。
+//   ・作品：飾っていない「そのまま」の作品（写真1枚の plain・plain の動画）で、同じ写真・動画の「そのまま」の作品が戻す前からあれば、
+//     作品を足さずに、アルバム・公演・お気に入りなどの印を今の作品に足す（store.mergeRestoredWorkLinks）。
+//     飾った作品（フレーム・コラージュ・飾った動画）は別の作品として足す（元の動画と加工した動画を区別する。動画そのものは共有して複製しない）。
+//   ・比べる相手は「戻す前からあったもの」だけ。バックアップの中で前の端末が持っていた重なりは、そのまま戻す（件数をバックアップと合わせる）。
+//   ・今ある写真・動画・作品は消さない。前からある重なりも消さない（これから増えないようにするだけ）。
+async function snapshotForDedupe(store) {
+  const empty = { videosBySize: new Map(), plainWorkByMedia: new Map(), hashCache: new Map() };
+  if (typeof store.listVideos !== "function" || typeof store.listWorks !== "function") return empty;
+  try {
+    const [videos, works] = await Promise.all([store.listVideos(), store.listWorks()]);
+    const videosBySize = new Map();
+    for (const video of videos) {
+      const size = video.blob?.size ?? 0;
+      if (size <= 0) continue;
+      if (!videosBySize.has(size)) videosBySize.set(size, []);
+      videosBySize.get(size).push(video);
+    }
+    const plainWorkByMedia = new Map();
+    for (const work of [...works].sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))) {
+      const key = plainMediaKey(work);
+      if (key && !plainWorkByMedia.has(key)) plainWorkByMedia.set(key, work.workId);
+    }
+    return { videosBySize, plainWorkByMedia, hashCache: new Map() };
+  } catch {
+    return empty;
+  }
+}
+
+// 動画の種類（MIME）。video/… の形だけを使い、ほかは video/mp4 にする（ファイルの中の書き換えで別の種類として開かれないように）
+export function safeVideoType(type) {
+  const text = String(type ?? "").toLowerCase();
+  return /^video\/[a-z0-9.+-]{1,40}$/.test(text) ? text : "video/mp4";
+}
+
+// 「そのまま」の作品の写真・動画の目印（飾った作品は null）
+export function plainMediaKey(work) {
+  if (!work) return null;
+  if (work.kind === "video" && work.plain === true && work.videoId) return `v:${work.videoId}`;
+  if (work.kind === "plain" && Array.isArray(work.photoIds) && work.photoIds.length === 1) return `p:${work.photoIds[0]}`;
+  return null;
+}
+
+// 中身が同じ動画が、戻す前からこの端末にあれば、その videoId。無ければ ""
+async function findSameVideo(blob, snapshot, hashes) {
+  const candidates = snapshot.videosBySize.get(blob.size) ?? [];
+  if (candidates.length === 0) return "";
+  if (!hashes.incoming) hashes.incoming = await contentHashOfBlob(blob);
+  if (!hashes.incoming) return "";
+  for (const video of candidates) {
+    if (!snapshot.hashCache.has(video.videoId)) snapshot.hashCache.set(video.videoId, await videoContentHash(video));
+    if (snapshot.hashCache.get(video.videoId) === hashes.incoming) return video.videoId;
+  }
+  return "";
+}
+
 // 戻す（足すだけ）。戻り値：{ worksAdded, worksSkipped, photosAdded, videosAdded, albumsAdded, storiesAdded, failed: [{ name, reason }] }
+// 【v452 backup】videosSame：同じ中身の動画がこの端末にあったので新しく保存しなかった数。worksMerged：同じ「そのまま」の作品に印を足した数
 export async function restoreZipBackups(inspected, store, { onProgress = () => {} } = {}) {
-  const result = { worksAdded: 0, worksSkipped: 0, photosAdded: 0, videosAdded: 0, albumsAdded: 0, storiesAdded: 0, failed: [] };
+  const result = { worksAdded: 0, worksSkipped: 0, photosAdded: 0, videosAdded: 0, videosSame: 0, worksMerged: 0, albumsAdded: 0, storiesAdded: 0, failed: [] };
+  const snapshot = await snapshotForDedupe(store);
+  const videoIdMap = new Map(); // バックアップの中の動画の id → この端末の id（同じ中身の動画があったときだけ）
+  const workIdMap = new Map(); // バックアップの中の作品の id → この端末の作品の id（同じ「そのまま」の作品にまとめたときだけ）
   const fail = (name, error) => {
     result.failed.push({ name, reason: error?.code === "quota" ? "端末の空き容量が足りません" : "読み込めませんでした" });
     if (error?.code === "quota") throw Object.assign(new Error("quota"), { code: "quota", result });
@@ -387,16 +496,37 @@ export async function restoreZipBackups(inspected, store, { onProgress = () => {
       }
       try {
         const poster = video.hasPoster ? entries.get(`videos/${video.videoId}-poster.jpg`) : null;
-        if ((await store.restoreVideo(video, new Blob([blob], { type: video.type || "video/mp4" }), poster ? new Blob([poster], { type: "image/jpeg" }) : null)) === "added") result.videosAdded += 1;
+        // 【v452 backup】同じ id が無いときだけ、中身の同じ動画を探す（同じ id があれば今までどおり「すでにある」）
+        const hashes = { incoming: "" };
+        if (typeof store.getVideo === "function" && !(await store.getVideo(video.videoId))) {
+          const same = await findSameVideo(blob, snapshot, hashes);
+          if (same) {
+            videoIdMap.set(video.videoId, same);
+            result.videosSame += 1;
+            continue;
+          }
+        }
+        if ((await store.restoreVideo(video, new Blob([blob], { type: safeVideoType(video.type) }), poster ? new Blob([poster], { type: "image/jpeg" }) : null, { contentHash: hashes.incoming })) === "added") result.videosAdded += 1;
       } catch (error) {
         fail(video.file, error);
       }
     }
-    for (const work of manifest.works ?? []) {
+    for (const rawWork of manifest.works ?? []) {
       step += 1;
       onProgress({ done: step, total: steps });
-      const thumb = entries.get(`works/${work.workId}-thumb.jpg`);
+      const thumb = entries.get(`works/${rawWork.workId}-thumb.jpg`);
+      // 【v452 backup】同じ中身の動画につないだ作品は、この端末の動画の id で戻す
+      const work = rawWork?.kind === "video" && videoIdMap.has(rawWork.videoId) ? { ...rawWork, videoId: videoIdMap.get(rawWork.videoId) } : rawWork;
       try {
+        // 【v452 backup】同じ写真・動画の「そのまま」の作品が戻す前からあれば、作品は足さずに印を足す（同じ作品 id があれば今までどおり「すでにある」）
+        const mappedKey = plainMediaKey({ ...work, photoIds: (work?.photoIds ?? []).map((id) => idMap.get(id) ?? "") });
+        const sameWorkId = mappedKey ? snapshot.plainWorkByMedia.get(mappedKey) : null;
+        if (sameWorkId && sameWorkId !== work.workId && typeof store.mergeRestoredWorkLinks === "function" && !(await store.getWork(work.workId))) {
+          await store.mergeRestoredWorkLinks(sameWorkId, { ...work, photoIds: (work.photoIds ?? []).map((id) => idMap.get(id) ?? "") });
+          workIdMap.set(work.workId, sameWorkId);
+          result.worksMerged += 1;
+          continue;
+        }
         const status = await store.restoreWork(work, thumb ? new Blob([thumb], { type: "image/jpeg" }) : null, idMap);
         if (status === "added") result.worksAdded += 1;
         else result.worksSkipped += 1;
@@ -407,7 +537,9 @@ export async function restoreZipBackups(inspected, store, { onProgress = () => {
     }
     for (const album of manifest.albums ?? []) {
       try {
-        if ((await store.restoreAlbum(album)) === "added") result.albumsAdded += 1;
+        // 【v452 backup】表紙が「まとめた作品」なら、この端末の作品の id にする
+        const cover = album?.coverWorkId && workIdMap.has(album.coverWorkId) ? { ...album, coverWorkId: workIdMap.get(album.coverWorkId) } : album;
+        if ((await store.restoreAlbum(cover)) === "added") result.albumsAdded += 1;
       } catch (error) {
         fail(`アルバム ${album.name}`, error);
       }
@@ -417,7 +549,9 @@ export async function restoreZipBackups(inspected, store, { onProgress = () => {
     const workIds = new Set((await store.listWorks()).map((work) => work.workId));
     for (const story of manifest.stories ?? []) {
       try {
-        if ((await store.restoreStory(story, workIds)) === "added") result.storiesAdded += 1;
+        // 【v452 backup】ストーリーの中の「まとめた作品」も、この端末の作品の id にする
+        const mapped = Array.isArray(story?.items) ? { ...story, items: story.items.map((item) => (workIdMap.has(item?.workId) ? { ...item, workId: workIdMap.get(item.workId) } : item)) } : story;
+        if ((await store.restoreStory(mapped, workIds)) === "added") result.storiesAdded += 1;
       } catch (error) {
         fail(`ストーリー ${story.title}`, error);
       }
