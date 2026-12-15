@@ -27,9 +27,22 @@ function ageHours(iso, nowMs) {
   return (nowMs - t) / HOUR;
 }
 
+// 【v452 ops・長期の模擬で見つけた穴】「12時間以内」だけだと、前の日の夜（push・手動の実行）のデータで、
+// 次の朝の定期実行（03:23・予備の 06:47）が両方止まり、その日の更新が丸1日遅れる。
+// また、朝の1回目が「公開しない」で終わったときも、前の夜のデータが新しく見えて予備の実行まで止まり、取り返せない。
+// そこで「新しい」は、12時間以内に加えて「今日（日本時間）の 03:00 より後に取ったもの」とする（定期の最初の時刻 03:23 の少し前）。
+export const GATE_DAY_START_JST_HOUR = 3;
+export function gateDayStartMs(nowMs) {
+  const jst = new Date(nowMs + 9 * HOUR);
+  let start = Date.UTC(jst.getUTCFullYear(), jst.getUTCMonth(), jst.getUTCDate(), GATE_DAY_START_JST_HOUR) - 9 * HOUR;
+  if (start > nowMs) start -= 24 * HOUR; // 日本時間の 0〜3時は、前の日の 03:00 から
+  return start;
+}
+
 function isFresh(iso, nowMs, hours = GATE_FRESH_HOURS) {
   const age = ageHours(iso, nowMs);
-  return age !== null && age >= -0.25 && age < hours; // 時計の小さなずれ（15分）は許す
+  if (age === null || age < -0.25 || age >= hours) return false; // 時計の小さなずれ（15分）は許す
+  return Date.parse(iso) >= gateDayStartMs(nowMs);
 }
 
 // 日本時間の「今月」「来月」（YYYY-MM）

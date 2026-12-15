@@ -50,6 +50,25 @@ export async function runAutoWorkflowV444GateTests() {
   assertEqual(judge((d) => { d.calendar.events = d.calendar.events.map((e) => ({ id: e.s, dates: e.d })); }).skip, true, "gate：カレンダーの古い形（dates）も読める");
   assertEqual(judge((d) => { d.feed.generatedAt = new Date(NOW.getTime() + 5 * 60e3).toISOString(); }).skip, true, "gate：時計の小さなずれ（5分先）は許す");
   assertEqual(judge((d) => { d.feed.generatedAt = new Date(NOW.getTime() + 2 * 36e5).toISOString(); }).skip, false, "gate：2時間先の時刻（壊れた値）→ 止めない");
+  // 【v452 ops・長期の模擬で見つけた穴】前の日の夜に取ったデータ（12時間以内でも、今日の 03:00 JST より前）では止めない
+  {
+    const morning = new Date("2027-03-10T18:23:00.000Z"); // 日本時間 2027-03-11 03:23（定期の1回目）
+    const lastNight = new Date("2027-03-10T12:40:00.000Z").toISOString(); // 日本時間 2027-03-10 21:40（前の日の夜の push）
+    const data = healthy();
+    data.feed.generatedAt = lastNight;
+    for (const name of Object.keys(data.feed.sources)) data.feed.sources[name].lastSuccessAt = lastNight;
+    data.news.fetchedAt = lastNight;
+    data.calendar.fetchedAt = lastNight;
+    data.calendar.months = { "2027-03": lastNight, "2027-04": lastNight };
+    data.youtube.fetchedAt = lastNight;
+    assertEqual(decideGate({ eventName: "schedule", ...data, now: morning }).skip, false, "gate：前の日の夜（21:40 JST）に取ったデータ → 次の朝 03:23 の定期実行は止めない");
+    assertEqual(decideGate({ eventName: "schedule", ...data, now: new Date("2027-03-10T21:47:00.000Z") }).skip, false, "gate：朝の1回目が公開しなかった（前の夜のデータのまま）→ 予備の 06:47 も止めない");
+    const today = new Date("2027-03-10T18:30:00.000Z").toISOString(); // 日本時間 03:30（今日の1回目）
+    for (const name of Object.keys(data.feed.sources)) data.feed.sources[name].lastSuccessAt = today;
+    data.feed.generatedAt = data.news.fetchedAt = data.calendar.fetchedAt = data.youtube.fetchedAt = today;
+    data.calendar.months = { "2027-03": today, "2027-04": today };
+    assertEqual(decideGate({ eventName: "schedule", ...data, now: new Date("2027-03-10T21:47:00.000Z") }).skip, true, "gate：今日の 03:30 JST に取れている → 予備の 06:47 は止める（今までどおり）");
+  }
   assertEqual([jstMonths(Date.parse("2027-12-31T15:30:00Z")), jstMonths(Date.parse("2027-03-31T14:59:00Z"))], [{ current: "2028-01", next: "2028-02" }, { current: "2027-03", next: "2027-04" }], "gate：今月・来月は日本時間で決める（年またぎ）");
   const text = describeGate(calFail);
   assertEqual([text.startsWith("gate：更新を動かす"), describeGate(judge()).includes("何もしない")], [true, true], "gate：実行のまとめに理由を書く");
