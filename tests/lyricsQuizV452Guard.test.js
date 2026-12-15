@@ -32,6 +32,8 @@ import {
   filterQuizzableSongs,
 } from "../js/lyricsQuizQuestionBuilder.js";
 import { computeLyricsUniquenessExclusionsAsync } from "../js/lyricsQuestionUniqueness.js";
+import { buildHintSequence, generateAnchorLineCandidates } from "../js/lyricsSegmentEngine.js";
+import { normalizeForLyricsUniqueness } from "../js/lyricsQuestionUniqueness.js";
 import * as lyricsQuizBattleMode from "../js/battleModes/lyricsQuizBattleMode.js";
 import { SONGS } from "../js/data/songs.js";
 import { assertEqual } from "./test-utils.js";
@@ -254,5 +256,19 @@ export async function runLyricsQuizV452GuardTests() {
     const afterAdd = await annotatePoolWithDeviceWideExclusions([all[0].song.id, all[1].song.id], added, staleCache);
     assertEqual(afterAdd[1].uniqueExcludedLineNumbers.includes(4), true, "⑲歌詞を追加した直後でも、追加した曲と同じ行を外す（古い保存を使わない）");
     assertEqual(LYRICS_DERIVED_STORE_TIMEOUT_MS, 1500, "⑲アプリ本体の待ち切りは1.5秒のまま（保存場所の読み書きだけに使う）");
+  }
+  // ===== ⑳ 同じ問題のヒントに「括弧・記号・カタカナの違いだけの同じ文」を2つ出さない =====
+  {
+    const texts = ["ためしのぶんがここにある", "（ためしのぶんがここにある）", "タメシノブンガココニアル！", ...Array.from({ length: 6 }, (_, i) => ownLine(70, i + 1))];
+    const lines = makeLines(texts);
+    let dupQuestions = 0;
+    for (let seed = 1; seed <= 200; seed += 1) {
+      const candidates = generateAnchorLineCandidates(lines, { title: "ダミー曲", titleAliases: [] });
+      const hints = buildHintSequence(lines, candidates[3].index, { seed, songId: "dup-test", questionIndex: 0, maxHints: 4 });
+      const keys = hints.map((h) => normalizeForLyricsUniqueness(h.segment.text));
+      if (new Set(keys).size !== keys.length) dupQuestions += 1;
+      if (hints.length !== 4) dupQuestions += 1000;
+    }
+    assertEqual(dupQuestions, 0, "⑳括弧・記号・カタカナだけ違う同じ文は、1つの問題のヒントに1回だけ（200通りのseed、どれも4段階）");
   }
 }
