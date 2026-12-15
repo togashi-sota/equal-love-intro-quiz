@@ -15,7 +15,7 @@
 //   （同じ写真をもう一度選ぶと、まだ入っていない分だけ入る＝重複しない）
 // ・保存の画質：ふつう（長い辺 2048px）／画質優先（4096px）／容量節約（1440px）。毎回は選ばせない（［くわしく］で変えたときだけ覚える）
 import { processPhotoFile, photoErrorText } from "./seichiPhotoImage.js";
-import { hashBlob, studioStoreErrorText, cleanTags, PHOTO_QUALITY_IDS } from "./photoStudioStore.js";
+import { hashBlob, studioStoreErrorText, cleanTags, PHOTO_QUALITY_IDS, contentHashOfBlob, videoContentHash } from "./photoStudioStore.js";
 import { readPhotoTakenDate, readVideoTakenDate } from "./photoExif.js";
 
 // 【v440】一度に選べる数。Edge・WebKit（Windows 版）で 30・60・100・150・200枚を測って決めた（C:\EqualLove-ai-lab\v440\album\NOTES.md）。
@@ -216,17 +216,19 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
     }
   };
   // 【v441 fix-photo V-09】今回選んだ中で、先に保存した写真・動画の目印（同じものを一緒に選んだのか、前から入っていたのかを分けて言う）
-  const thisRun = new Set();
+  const thisRun = new Map(); // 【v452 backup】目印 → 今回先に保存したファイル（中身を確かめるため）
   const skipSame = (index, name) => result.skipped.push({ index, name, reason: "選んだ中に同じ写真・動画があります（1つだけ保存しました）", same: true });
   // 1件分の処理（保存できた → "saved"、すでにある → "skipped"）
   const importOne = async (file, index, name) => {
     if (isVideoFile(file)) {
       const mark = await fingerprint(file).catch(() => "");
-      if (mark && thisRun.has(`v:${mark}`)) {
+      // 【v452 backup】目印（大きさ＋先頭と最後の 1MB）が同じでも、中身全体のハッシュが違えば別の動画として保存する（目印だけでは決めない）
+      if (mark && (await anySameVideo(file, thisRun.get(`v:${mark}`)))) {
         skipSame(index, name);
         return;
       }
-      if (mark && (videoMarks ? videoMarks.has(mark) : await store.findVideoByFingerprint?.(mark))) {
+      const savedSame = mark ? (videoMarks ? videoMarks.get(mark) : await store.findVideoByFingerprint?.(mark)) : null;
+      if (savedSame && (await anySameVideo(file, await savedVideosOf(store, savedSame, mark)))) {
         result.skipped.push({ index, name, reason: "すでにアルバムにあります" });
         return;
       }
@@ -236,8 +238,9 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
       const work = await saveVideo(file, store, { ...base, date: fields.date || taken?.date || base.fallbackDate || "", takenAt: taken?.takenAt ?? "" }, { fingerprint: mark });
       if (!(await isStored(store, work.workId))) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
       if (mark) {
-        videoMarks?.add(mark);
-        thisRun.add(`v:${mark}`);
+        // 同じ目印で中身の違う動画もあるので、目印ごとに並べて持つ
+        if (videoMarks) videoMarks.set(mark, [...(Array.isArray(videoMarks.get(mark)) ? videoMarks.get(mark) : []), { blob: file }]);
+        thisRun.set(`v:${mark}`, [...(thisRun.get(`v:${mark}`) ?? []), { blob: file }]);
       }
       result.saved.push(work.workId);
       return;
@@ -264,7 +267,7 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
     // 【v438】読み直して確かめてから「保存した」に数える（確かめられなければ失敗として知らせ、もう一度試せる）
     if (!(await isStored(store, work.workId))) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
     work.photoIds?.forEach((id) => plainPhotoIds.add(id));
-    if (contentHash) thisRun.add(`p:${contentHash}`);
+    if (contentHash) thisRun.set(`p:${contentHash}`, true);
     result.saved.push(work.workId);
   };
   for (let index = 0; index < list.length; index += 1) {
@@ -334,14 +337,38 @@ async function plainPhotoIdsOf(store) {
 }
 
 // 【v441】保存してある動画の目印（中身は読まない。目印の無い古い動画は入れない＝今までどおり比べない）。読めなければ null（1本ずつ調べる）
+// 【v452 backup】目印 → 保存してある動画（中身を確かめるため。Blob は読むまでメモリーに載らない）。目印だけの一覧なら目印 → true
 async function videoMarksOf(store) {
   try {
-    if (typeof store.listVideoFingerprints === "function") return new Set(await store.listVideoFingerprints());
+    if (typeof store.listVideoFingerprints === "function") return new Map((await store.listVideoFingerprints()).map((mark) => [mark, true]));
     if (typeof store.listVideos !== "function") return null;
-    return new Set((await store.listVideos()).map((video) => video.fingerprint).filter(Boolean));
+    const marks = new Map();
+    for (const video of await store.listVideos()) if (video.fingerprint) marks.set(video.fingerprint, [...(marks.get(video.fingerprint) ?? []), video]);
+    return marks;
   } catch {
     return null;
   }
+}
+
+// 【v452 backup】目印が同じ、保存してある動画の記録の並び（目印だけの一覧・1件だけ返る形のときは、そろえる）
+async function savedVideosOf(store, found, mark) {
+  if (Array.isArray(found)) return found;
+  if (found && typeof found === "object") return [found];
+  const record = await Promise.resolve(store.findVideoByFingerprint?.(mark)).catch(() => null);
+  return record ? [record] : [{ blob: null }];
+}
+
+// 【v452 backup】中身全体が同じ動画が並びの中にあるか（分割 SHA-256）。
+// ハッシュを計算できない環境・比べる相手が読めないときは、今までどおり目印で同じとみなす（足しすぎより、前と同じ動きを選ぶ）
+async function anySameVideo(file, saved) {
+  if (!Array.isArray(saved) || saved.length === 0) return false;
+  const mine = await contentHashOfBlob(file);
+  for (const item of saved) {
+    if (!item?.blob || !mine) return true;
+    const theirs = await videoContentHash(item);
+    if (!theirs || theirs === mine) return true;
+  }
+  return false;
 }
 
 async function alreadySavedAsIs(store, contentHash, plainPhotoIds) {

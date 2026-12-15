@@ -221,7 +221,26 @@ async function runInspectTests() {
   assertEqual(describeZipParts([]).contents.photos, 0, "空でも数えられる");
 }
 
+async function runImportVideoTests() {
+  console.log("--- v452 backup まとめて追加：目印が同じでも中身が違う動画は保存する ---");
+  const { importFilesToAlbum, videoFingerprint } = await import("../js/photoStudioImport.js");
+  const big = bytes(3 * 1024 * 1024, 5); // 3MB（目印は先頭と最後の 1MB だけを見る）
+  const middle = big.slice();
+  middle[1_600_000] ^= 1; // 真ん中だけ違う
+  const fileA = new File([big], "a.mp4", { type: "video/mp4" });
+  const fileB = new File([middle], "b.mp4", { type: "video/mp4" });
+  const fileA2 = new File([big.slice()], "a-copy.mp4", { type: "video/mp4" });
+  assertEqual((await videoFingerprint(fileA)) === (await videoFingerprint(fileB)), true, "（前提）真ん中だけ違う2本は、目印が同じ");
+  const saveVideo = async (file, st, base, { fingerprint }) => (await st.addVideoWork({ ...base, kind: "video", plain: true, duration: 3 }, { blob: file, type: "video/mp4", width: 64, height: 36, duration: 3, fingerprint }, render(30))).work;
+  const store = createPhotoStudioStore(createMemoryStudioBackend(), { now: clockFrom(1_960_000_000_000) });
+  const r1 = await importFilesToAlbum([fileA, fileB, fileA2], store, {}, { saveVideo, storage: null, readVideoDate: async () => null });
+  assertEqual([r1.saved.length, r1.skipped.length, (await store.listVideos()).length], [2, 1, 2], "同時に選んだとき：中身の違う2本は保存・中身も同じ1本だけ飛ばす");
+  const r2 = await importFilesToAlbum([fileB, fileA2], store, {}, { saveVideo, storage: null, readVideoDate: async () => null });
+  assertEqual([r2.saved.length, r2.skipped.length, r2.skipped.every((item) => item.reason === "すでにアルバムにあります"), (await store.listVideos()).length], [0, 2, true, 2], "もう一度選ぶと、どちらも「すでにアルバムにあります」（増えない）");
+}
+
 export async function runBackupV452Tests() {
+  await runImportVideoTests();
   await runContentHashTests();
   await runVideoDedupeTests();
   await runPhotoMergeAndLinkTests();
