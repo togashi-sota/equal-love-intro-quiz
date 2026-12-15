@@ -105,3 +105,86 @@ export async function runSoakLeakWiringTests() {
   assertEqual(/settleScrollCleanup = \(\) => inputEvents\.forEach\(\(type\) => window\.removeEventListener\(type, onUserInput\)\)/.test(body), true, "LEAK-3: 外す関数は付けた4つを外す");
   assertEqual(body.indexOf("settleScrollCleanup?.()", addAt) > addAt, true, "LEAK-4: 時間が来たときも外す（今までどおり）");
 }
+
+// 【2026-12-15 v452 soak A1】起動できなかったとき、待っている新しい版の SW に切り替える（js/bootWatchdog.js activateWaitingWorker）
+// 再現（v452 soak NOTES）：古い版の箱の一部が欠け、サーバーは新しい版 → 古い部品と新しい部品が混ざって import の名前が合わず起動しない →
+// 新しい版の SW は入り終わっても待機のまま（skipWaiting は main.js が送るが、main.js が動けない）→ 開き直しても直らない。
+// 偽の serviceWorker・sessionStorage・時計で確かめる（本物の SW・保存データには触らない）。
+export async function runSoakBootRecoverTests() {
+  console.log("--- v452 soak A1：起動できないときに待機中の新しい版へ切り替える ---");
+  await import("../js/bootWatchdog.js");
+  const W = window.EqualLoveBootWatchdog;
+  const makeEnv = ({ waiting = true, mark = null, now = 1_000_000 } = {}) => {
+    const log = [];
+    const store = new Map(mark === null ? [] : [[W.RECOVER_MARK_KEY, String(mark)]]);
+    const listeners = {};
+    const worker = { postMessage: (m) => log.push(`post:${m}`) };
+    const sw = {
+      getRegistration: async () => ({ waiting: waiting ? worker : null, update: async () => log.push("update") }),
+      addEventListener: (type, fn) => { listeners[type] = fn; },
+    };
+    const storage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v) };
+    const win = { setTimeout: (fn, ms) => log.push(`timer:${ms}`), location: { href: "http://127.0.0.1/" }, navigator: {} };
+    const options = { serviceWorker: sw, storage, now: () => now, reload: () => log.push("reload") };
+    return { log, store, listeners, win, options };
+  };
+
+  let env = makeEnv();
+  const started = await W.activateWaitingWorker(env.win, env.options);
+  assertEqual(started, true, "A1-1: 待機中の新しい版があれば切り替えを始める");
+  assertEqual(env.log.includes("post:skipWaiting"), true, "A1-2: 待機中の SW に skipWaiting を送る");
+  assertEqual(env.store.get(W.RECOVER_MARK_KEY), "1000000", "A1-3: 繰り返さないための時刻の印を sessionStorage に残す");
+  env.listeners.controllerchange();
+  env.listeners.controllerchange();
+  assertEqual(env.log.filter((x) => x === "reload").length, 1, "A1-4: 受け持ちが変わったら1回だけ読み込み直す");
+  assertEqual(env.log.includes("timer:3000"), true, "A1-5: 知らせが来ない環境のために 3 秒後の読み込み直しも用意する");
+
+  env = makeEnv({ waiting: false });
+  assertEqual(await W.activateWaitingWorker(env.win, env.options), false, "A1-6: 待機中の版が無ければ切り替えない");
+  assertEqual(env.log.includes("update") && !env.log.includes("reload"), true, "A1-7: その代わり新しい版の確かめ（update）だけ頼む。読み込み直さない");
+
+  env = makeEnv({ mark: 1_000_000 - 30_000 });
+  assertEqual(await W.activateWaitingWorker(env.win, env.options), false, "A1-8: 60 秒以内に試したばかりなら繰り返さない（読み込み直しの繰り返しを防ぐ）");
+  env = makeEnv({ mark: 1_000_000 - 61_000 });
+  assertEqual(await W.activateWaitingWorker(env.win, env.options), true, "A1-9: 60 秒より前の印なら、もう一度試す");
+
+  // 入れている途中の新しい版：入り終わった（installed）ら切り替える
+  {
+    const log = [];
+    const listeners = {};
+    const worker = { state: "installing", addEventListener: (type, fn) => { listeners[type] = fn; }, postMessage: (m) => log.push(`post:${m}`) };
+    const registration = { waiting: null, installing: worker, update: async () => log.push("update"), addEventListener() {} };
+    const sw = { getRegistration: async () => registration, addEventListener() {} };
+    const opts = { serviceWorker: sw, storage: null, now: () => 5, reload: () => log.push("reload") };
+    assertEqual(await W.activateWaitingWorker({ setTimeout: () => 0 }, opts), false, "A1-15: 入れている途中なら、まだ切り替えない");
+    registration.waiting = worker;
+    worker.state = "installed";
+    listeners.statechange();
+    await new Promise((r) => setTimeout(r, 0));
+    assertEqual(log.includes("post:skipWaiting"), true, "A1-16: 入り終わったら（installed）待機中の版に切り替える");
+  }
+
+  const noSw = makeEnv();
+  assertEqual(await W.activateWaitingWorker(noSw.win, { ...noSw.options, serviceWorker: null }), false, "A1-10: SW が使えないブラウザでは何もしない");
+
+  // 見張りとのつながり：unsupported（名前の不一致）・failed で試し、slow（時間がかかる）では試さない
+  for (const [kind, expect] of [["unsupported", true], ["failed", true], ["slow", false]]) {
+    const e = makeEnv();
+    const fakeDoc = document.implementation.createHTMLDocument("t");
+    const timers = [];
+    let onError = null;
+    const win = { ...e.win, addEventListener: (type, fn) => { if (type === "error") onError = fn; }, removeEventListener() {},
+      setTimeout: (fn) => { timers.push(fn); return timers.length; }, clearTimeout() {} };
+    const dog = W.createBootWatchdog(fakeDoc, win, { ...e.options, slowMs: 10 });
+    dog.start();
+    if (kind === "slow") timers[0]();
+    else if (kind === "failed") onError({ target: { id: W.MAIN_SCRIPT_ID } });
+    else onError({ target: null, filename: "http://127.0.0.1/js/storageProbe.js", message: "SyntaxError: does not provide an export named" });
+    await (dog.state.recovering || Promise.resolve());
+    assertEqual(fakeDoc.getElementById(W.NOTICE_ID)?.dataset.kind, kind, `A1-11: 案内「${kind}」が出る`);
+    assertEqual(Boolean(dog.state.recovering) && e.log.includes("post:skipWaiting"), expect, `A1-12: 案内「${kind}」で待機中の版への切り替えを${expect ? "試す" : "試さない"}`);
+  }
+  const src = await (await fetch("js/bootWatchdog.js", { cache: "no-store" })).text();
+  assertEqual(/if \(kind === "failed" \|\| kind === "unsupported"\) tryRecover\(\);/.test(src), true, "A1-13: 案内（failed・unsupported）を出したときに切り替えを試す（文）");
+  assertEqual(/indexedDB|localStorage\.(removeItem|clear)|caches\.delete/.test(src), false, "A1-14: 見張りは保存データ・箱を消さない");
+}
