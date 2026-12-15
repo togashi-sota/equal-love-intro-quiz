@@ -248,7 +248,8 @@ function testDescriptions() {
   const c = describeTransferConfirmation(summary);
   assertEqual(c.device[0], "この端末にあるもの：称号 2個・自己ベスト 1区分", "[v453 transfer] 確認：この端末にあるもの");
   assertEqual(c.merge.length, 4, "[v453 transfer] 確認：統合の説明は 追加・残る・変わる・失われうる の4行");
-  assertEqual(c.replace[0].includes("置き換わります（元に戻せません）"), true, "[v453 transfer] 確認：置き換えは失われるものをはっきり書く");
+  assertEqual(c.replace[0], "失われる：この端末の 自己ベスト 1区分 は、引き継ぐデータで置き換わります（元に戻せません）", "[v453 transfer] 確認：置き換えは失われるものをはっきり書く（称号は数えない）");
+  assertEqual(c.replace[1], "残る：称号は、置き換えを選んでも両方を残します", "[v453 transfer] 確認：置き換えでも称号は残る（backup2 の決まり）");
   assertEqual(c.unchanged[0].startsWith("変わらないもの：思い出の写真・動画"), true, "[v453 transfer] 確認：変わらないもの（写真・動画・聖地など）");
   const lines = describeTransferResult({
     mode: TRANSFER_MODE_MERGE,
@@ -260,7 +261,7 @@ function testDescriptions() {
   assertEqual(lines[2].includes("控えに残した項目：1種類"), true, "[v453 transfer] 結果：控えに残した項目");
   assertEqual(
     describeTransferResult({ mode: TRANSFER_MODE_REPLACE, report: null, deviceHadData: true, incomingSummary: summary })[1],
-    "この端末にあった記録は、引き継いだデータで置き換えました",
+    "この端末にあった記録は、引き継いだデータで置き換えました（称号は両方を残しています）",
     "[v453 transfer] 結果：置き換えを選んだときの文"
   );
 }

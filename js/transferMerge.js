@@ -205,7 +205,7 @@ export function describeTransferResult({ mode, report, deviceHadData = false, in
   const lines = [];
   lines.push(`引き継いだデータ：${describeSummary(incomingSummary)}`);
   if (mode !== TRANSFER_MODE_MERGE || !report) {
-    if (deviceHadData) lines.push("この端末にあった記録は、引き継いだデータで置き換えました");
+    if (deviceHadData) lines.push("この端末にあった記録は、引き継いだデータで置き換えました（称号は両方を残しています）");
     return lines;
   }
   const kept = [];
@@ -240,7 +240,11 @@ export function describeTransferConfirmation(deviceSummary) {
       "変わる：自己ベストは区分ごとに良い方（得点は高い方、タイムは短い方）。推しメンや苦手曲の集計など1つしか持てない値は、引き継ぐデータの値になります",
       "失われうる：1つしか持てない値のこの端末の分は「保留の控え」に残します（消しません）。プレイ履歴が保存できる件数を超えると、いちばん古い分は入りません",
     ],
-    replace: [`失われる：この端末の ${describeSummary(deviceSummary)} は、引き継ぐデータで置き換わります（元に戻せません）`],
+    // 称号だけは、置き換えを選んでも足し合わせる（backup2 係の writeRestoredEntries の決まり・v453）
+    replace: [
+      `失われる：この端末の ${describeSummary({ ...(deviceSummary ?? {}), achievements: 0 })} は、引き継ぐデータで置き換わります（元に戻せません）`,
+      "残る：称号は、置き換えを選んでも両方を残します",
+    ],
     unchanged: ["変わらないもの：思い出の写真・動画、聖地巡礼の記録、音源・歌詞・コール、音量などこの端末の設定、ほかのプレイヤーの記録"],
   };
 }

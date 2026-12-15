@@ -312,6 +312,7 @@
     import { runPhoto7V452Tests } from "./tests/photo7V452.test.js"; // 【v452 photo2】iPhone の動画の撮影時刻（creationdate）・ファイルの日時を撮影日にしない・公演の候補に入らない理由（撮影日不明・聖地巡礼）・深夜の写真をその日の公演に付けない・途中で閉じたときの保存件数を保存先で確かめる
     import { runStorageQuotaV451Tests } from "./tests/storageQuotaV451.test.js"; // 【v451 photo】音源・歌詞・コール・コールガイドの保存で容量不足：保存できた分は残る・理由が返る・壊れた記録が残らない・確定のときの中止でも止まらない
     import { runBackupV452Tests } from "./tests/backupV452.test.js"; // 【v452 backup】復元で同じ動画を2本にしない（中身全体のハッシュ）・そのままの作品は印を足す・途中の容量不足・戻す前の確認・おかしなファイル・聖地巡礼の候補もバックアップへ
+    import { runTransferMergeV453Tests } from "./tests/transferMergeV453.test.js"; // 【v453 transfer】記録のある端末で引き継ぐ・復元する前の確認と、この端末の記録との統合（称号・履歴・自己ベスト・お気に入り・控え）
     import { runUxOtherV438Tests } from "./tests/uxOtherV438.test.js";
     // 【2026-11-25新設】記念ポップアップ（起動時に出さない・一覧から見返す）
     import { runCelebrationArchiveTests } from "./tests/celebrationArchive.test.js";
@@ -970,6 +971,7 @@
     await runPhoto7V452Tests();
     await runStorageQuotaV451Tests();
     await runBackupV452Tests();
+    await runTransferMergeV453Tests();
     await runUxOtherV438Tests();
     await runSeichiEntryTests();
     await runQaEntryTests();

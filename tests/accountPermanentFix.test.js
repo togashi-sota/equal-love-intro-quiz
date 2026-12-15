@@ -826,7 +826,7 @@ async function runWiringTests() {
   assertEqual(sync.includes("vaultRulesUnavailable = true;"), true, "W0: 新しい置き場所が使えない Rules だと分かったら、そのセッションは試さない");
   assertEqual(sync.includes("if (applied.claim && !applied.vault) {"), true, "W0: 新しい形の claim は端末の秘密を確定済み（従来の作り直し・ownerClaim の後始末はしない）");
   assertEqual(sync.includes('["vault", buildVaultTransferClaimWrites(') && sync.includes('["legacy", { ...baseClaim,') && sync.includes('["minimal", baseClaim]'), true, "W0: 引き継ぎコードは 新しい形 → v383 の形 → 3項目 の順");
-  assertEqual(sync.includes('restoreFromBackup(backupId, { keepOwnerSecret, ownerSecretInVault: claimedForm === "vault" })'), true, "W0: 引き継ぎで書いた秘密を復元で作り直さない（端末とクラウドの秘密をそろえる）");
+  assertEqual(sync.includes('restoreFromBackup(backupId, { keepOwnerSecret, ownerSecretInVault: claimedForm === "vault", mode })'), true, "W0: 引き継ぎで書いた秘密を復元で作り直さない（端末とクラウドの秘密をそろえる）");  // 【v453 transfer】統合／置き換えの mode を足した呼び出しの形に合わせた（確かめる中身は同じ）
   const adminSrc = await readSource("js/backupAdmin.js");
   assertEqual(adminSrc.includes("await update(ref(database), { ...writes, [`backupSecrets/${backupId}`]: null });") && adminSrc.includes("await update(ref(database), writes);"), true, "W0: 管理者の復旧承認は backupSecrets も消し、未公開なら従来の形でやり直す");
   const repairSrc = await readSource("js/adminUidRepair.js");
