@@ -807,9 +807,10 @@ export function createTrackRow(song, options = {}) {
 
   // 【v451 report・本人の指示 §9】「この情報が違うかも」：曲のデータ（公開の項目だけ）から報告用の文をコピーする小さな入口。
   // 歌詞・音源・お気に入り・遊んだ記録は入らない。押したときだけ欄を作る（84曲ぶんの欄を最初から作らない）
-  infoBlock.appendChild(
-    createInfoReportEntry({ screenName: playlistControls ? "プレイリスト" : "楽曲一覧", subjectLabel: `曲「${song.title}」`, subjectId: song.id, getFields: () => songReportFields(song) }),
-  );
+  // 【v453 research2・本人の指示 §15】全曲の行の下に出ていて、1曲あたり 34px（84曲で約2,900px）一覧を長くしていた。
+  // 右の列の小さな［…］にまとめ、押したときだけ行の中に出す（機能は同じ。下の buildTrackMoreMenu）。
+  const moreMenu = buildTrackMoreMenu(song, playlistControls);
+  infoBlock.appendChild(moreMenu.menu);
 
 
   // 再生中だけ表示する、イコライザー演出＋「再生中」の文字
@@ -886,6 +887,7 @@ export function createTrackRow(song, options = {}) {
   actionColumn.className = "track-action-column";
   actionColumn.appendChild(buildFavoriteButton(song));
   actionColumn.appendChild(categoryPill);
+  actionColumn.appendChild(moreMenu.button);
 
   row.appendChild(playButton);
   row.appendChild(infoBlock);
@@ -904,6 +906,67 @@ export function createTrackRow(song, options = {}) {
   return row;
 }
 
+// 【v453 research2・本人の指示 §15】行の右の列の小さな［…］と、押したときだけ出る選択肢
+// （「この情報が違うかも」と「プレイリストに追加」）。ふだんは行の高さを増やさない。
+// 「プレイリストに追加」は前は再生中の行のシーク欄にしか無かったので、再生しなくても追加できるようにした（同じ画面を開くだけ）。
+// 一度に開くのは1曲だけ（ほかの曲の［…］を開くと前のものは閉じる）。Esc で閉じて［…］へ戻る。
+let openTrackMoreMenu = null;
+let trackMoreMenuSerial = 0;
+
+function buildTrackMoreMenu(song, playlistControls) {
+  const menuId = `track-more-menu-${song.id}-${playlistControls ? "pl" : "list"}-${++trackMoreMenuSerial}`;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "track-more-button";
+  button.textContent = "…";
+  button.setAttribute("aria-label", `${song.title}のその他（この情報が違うかも・プレイリストに追加）`);
+  button.setAttribute("aria-expanded", "false");
+  button.setAttribute("aria-controls", menuId);
+
+  const menu = document.createElement("div");
+  menu.className = "track-more-menu";
+  menu.id = menuId;
+  menu.hidden = true;
+
+  const addButton = document.createElement("button");
+  addButton.type = "button";
+  addButton.className = "track-more-item track-more-playlist";
+  addButton.textContent = "プレイリストに追加";
+  addButton.addEventListener("click", () => {
+    playSfx(SFX_EVENTS.UI_CLICK);
+    openAddToPlaylistModal(song);
+  });
+  menu.appendChild(addButton);
+  menu.appendChild(
+    createInfoReportEntry({ screenName: playlistControls ? "プレイリスト" : "楽曲一覧", subjectLabel: `曲「${song.title}」`, subjectId: song.id, getFields: () => songReportFields(song) }),
+  );
+
+  const control = {
+    button,
+    menu,
+    setOpen(open) {
+      menu.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+      if (open) {
+        if (openTrackMoreMenu && openTrackMoreMenu !== control) openTrackMoreMenu.setOpen(false);
+        openTrackMoreMenu = control;
+      } else if (openTrackMoreMenu === control) {
+        openTrackMoreMenu = null;
+      }
+    },
+  };
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    playSfx(SFX_EVENTS.UI_CLICK);
+    control.setOpen(menu.hidden);
+  });
+  menu.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    control.setOpen(false);
+    button.focus();
+  });
+  return control;
+}
 // 曲のお気に入りハートボタンを作る。メンバー一覧の「推し」ハートと見た目の形は揃えつつ、
 // 混同しないよう色をコーラルオレンジ系（.track-favorite-button）にしている（2026-08-04）。
 const SONG_HEART_ICON_PATH =

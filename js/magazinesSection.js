@@ -8,7 +8,8 @@ import { moreLabel } from "./moreLabel.js";
 // 当時の人数（加入日・卒業日から計算）は CM・広告と同じ数え方を使う
 import { countMembersOnDate } from "./commercialsSection.js";
 
-// 最初に見せる件数（CM・広告と同じ5件）。超えた分は「もっと見る」で開く。
+// ＝LOVEについての＝LOVE名義の欄で最初に見せる件数（CM・広告と同じ5件）。超えた分は「もっと見る」で開く。
+// 個人ページは v453 から別の形（最近の3件＋すべて見る。下の MAGAZINE_RECENT_COUNT）。
 export const MAGAZINE_INITIAL_VISIBLE_COUNT = 5;
 
 export function getTodayInJapanForMagazines(now = new Date()) {
@@ -105,25 +106,173 @@ function buildMoreToggle(hiddenItems, buttonClassName) {
 }
 
 // ---- 個人ページ ----
+// 【v453 research2・本人の指示 §10】情報が多い人（大谷映美里 111件）も少ない人（数件）も自然に見えるよう、形を変えた。
+//   ・最初は「件数・年の幅・表紙の数」の1行と、最近の3件だけ（5件以下の人は全部出して、ボタンも出さない）。
+//   ・1件は2〜3行の小さな行（前の CM と同じカードは 1件 約270〜310px あり、111件を開くと SE で 24,488px になった）。
+//   ・［すべて見る（n件）］で、年ごとの見出しつきの一覧を開く。件数が多い人（MAGAZINE_FILTER_MIN_COUNT 以上）だけ、
+//     年・雑誌名・掲載の形で絞れる。掲載の形は告知に書かれた言葉だけで分ける（書かれていない号は「すべて」でだけ出る。推測で付けない）。
+export const MAGAZINE_RECENT_COUNT = 3;
+export const MAGAZINE_SHOW_ALL_AT_MOST = 5;
+export const MAGAZINE_FILTER_MIN_COUNT = 20;
+
+// 掲載の形の分け方（告知の言葉 roles から。表紙は coverMemberIds で決まった人だけ）
+export const MAGAZINE_KIND_FILTERS = Object.freeze([
+  { key: "all", label: "すべて" },
+  { key: "cover", label: "表紙" },
+  { key: "model", label: "グラビア・ファッション・美容", roles: ["グラビア", "ファッション", "美容"] },
+  { key: "interview", label: "インタビュー・対談", roles: ["インタビュー", "対談"] },
+  { key: "serial", label: "連載", roles: ["連載"] },
+]);
+
+export function matchesMagazineKind(record, memberId, kindKey) {
+  if (!kindKey || kindKey === "all") return true;
+  if (kindKey === "cover") return isCoverMember(record, memberId);
+  const filter = MAGAZINE_KIND_FILTERS.find((item) => item.key === kindKey);
+  return Boolean(filter?.roles) && (record.roles ?? []).some((role) => filter.roles.includes(role));
+}
+
+// 年・雑誌名・掲載の形で絞る（空の条件は「すべて」）
+export function filterMemberMagazines(records, memberId, { year = "", magazine = "", kind = "all" } = {}) {
+  return records.filter(
+    (record) => (!year || record.date.startsWith(year)) && (!magazine || record.magazine === magazine) && matchesMagazineKind(record, memberId, kind),
+  );
+}
+
+// 欄の上の1行：「111件（2017〜2026年）・表紙 3件」
+export function summarizeMemberMagazines(records, memberId) {
+  if (records.length === 0) return "";
+  const years = records.map((record) => record.date.slice(0, 4)).sort();
+  const span = years[0] === years[years.length - 1] ? `${years[0]}年` : `${years[0]}〜${years[years.length - 1]}年`;
+  const covers = records.filter((record) => isCoverMember(record, memberId)).length;
+  return `${records.length}件（${span}）${covers ? `・表紙 ${covers}件` : ""}`;
+}
+
+// 選べる値（件数つき。0件の選択肢は出さない）。雑誌名は件数の多い順・同じなら名前順
+export function magazineFilterOptions(records, memberId) {
+  const count = (keyOf) => records.reduce((map, record) => map.set(keyOf(record), (map.get(keyOf(record)) ?? 0) + 1), new Map());
+  const years = [...count((record) => record.date.slice(0, 4))].sort((a, b) => (a[0] < b[0] ? 1 : -1));
+  const magazines = [...count((record) => record.magazine)].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ja"));
+  const kinds = MAGAZINE_KIND_FILTERS.map((item) => ({ ...item, count: records.filter((record) => matchesMagazineKind(record, memberId, item.key)).length })).filter(
+    (item) => item.key === "all" || item.count > 0,
+  );
+  return { years, magazines, kinds };
+}
+
+// 1件の小さな行（日付・表紙の札・雑誌名と号／出版社・掲載の形・一緒に掲載／告知のリンク）
 export function buildMemberMagazineCard(record, memberId, today = getTodayInJapanForMagazines()) {
   const card = document.createElement("div");
-  card.className = "activity-card stage-voice-card magazine-card";
+  card.className = "magazine-card magazine-row";
   card.dataset.magazineId = record.id;
-  card.appendChild(buildTag(isCoverMember(record, memberId) ? "表紙" : "雑誌", "activity-card-type"));
-  card.appendChild(buildTag(formatMagazineDate(record.date, today), "stage-voice-year"));
-  appendLine(card, "activity-card-title", formatMagazineTitle(record));
-  appendLine(card, "stage-voice-period magazine-publisher", record.publisher);
-  // 特別版・増刊・限定版の表紙は、通常版の表紙と取り違えないよう書き添える
-  appendLine(card, "stage-voice-role magazine-cover-note", isCoverMember(record, memberId) && record.coverNote ? `表紙：${record.coverNote}` : "");
+  const head = document.createElement("p");
+  head.className = "magazine-row-head";
+  head.appendChild(buildTag(formatMagazineDate(record.date, today), "magazine-row-date"));
+  if (isCoverMember(record, memberId)) head.appendChild(buildTag("表紙", "magazine-row-cover"));
+  head.appendChild(buildTag(formatMagazineTitle(record), "magazine-row-title"));
+  card.appendChild(head);
   const roles = describeMagazineRoles(record);
-  appendLine(card, "stage-voice-role magazine-roles", roles ? `掲載：${roles}` : "");
   const others = (record.memberIds ?? []).filter((id) => id !== memberId).map(nameOf);
-  appendLine(card, "stage-voice-role magazine-costars", others.length ? `一緒に掲載：${others.join("・")}` : "");
-  const row = document.createElement("div");
-  row.className = "stage-voice-link-row";
-  appendMagazineLinks(row, record, "official-link-button activity-card-link");
+  const details = [
+    record.publisher,
+    // 特別版・増刊・限定版の表紙は、通常版の表紙と取り違えないよう書き添える
+    isCoverMember(record, memberId) && record.coverNote ? `表紙：${record.coverNote}` : "",
+    roles ? `掲載：${roles}` : "",
+    others.length ? `一緒に：${others.join("・")}` : "",
+  ].filter(Boolean);
+  appendLine(card, "magazine-row-detail", details.join("／"));
+  const row = document.createElement("p");
+  row.className = "magazine-row-links";
+  appendMagazineLinks(row, record, "magazine-row-link");
   if (row.childElementCount > 0) card.appendChild(row);
   return card;
+}
+
+function buildSelect(className, label, options, onChange) {
+  const wrap = document.createElement("label");
+  wrap.className = "magazine-filter";
+  wrap.appendChild(buildTag(label, "magazine-filter-label"));
+  const select = document.createElement("select");
+  select.className = className;
+  options.forEach(([value, text]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text;
+    select.appendChild(option);
+  });
+  select.addEventListener("change", onChange);
+  wrap.appendChild(select);
+  return { wrap, select };
+}
+
+// 年ごとの見出しをつけて、行を並べる（絞った結果が0件なら一言）
+function renderYearGroups(listElement, records, memberId, today) {
+  listElement.replaceChildren();
+  if (records.length === 0) {
+    appendLine(listElement, "magazine-empty", "この条件の掲載はありません。");
+    return;
+  }
+  let currentYear = "";
+  let yearList = null;
+  records.forEach((record) => {
+    const year = record.date.slice(0, 4);
+    if (year !== currentYear) {
+      currentYear = year;
+      const yearCount = records.filter((item) => item.date.startsWith(year)).length;
+      const heading = document.createElement("p");
+      heading.className = "magazine-year-heading";
+      heading.textContent = `${year}年（${yearCount}件）`;
+      listElement.appendChild(heading);
+      yearList = document.createElement("div");
+      yearList.className = "magazine-year-list";
+      listElement.appendChild(yearList);
+    }
+    yearList.appendChild(buildMemberMagazineCard(record, memberId, today));
+  });
+}
+
+// ［すべて見る］で開く部分（年ごとの一覧と、件数が多い人だけ絞り込み）
+function buildAllPanel(own, memberId, today) {
+  const panel = document.createElement("div");
+  panel.className = "magazine-all-panel";
+  panel.hidden = true;
+  const list = document.createElement("div");
+  list.className = "magazine-all-list";
+  const countLine = document.createElement("p");
+  countLine.className = "magazine-filter-count";
+  countLine.setAttribute("aria-live", "polite");
+
+  if (own.length >= MAGAZINE_FILTER_MIN_COUNT) {
+    const { years, magazines, kinds } = magazineFilterOptions(own, memberId);
+    const filters = document.createElement("div");
+    filters.className = "magazine-filters";
+    const state = { year: "", magazine: "", kind: "all" };
+    const apply = () => {
+      const shown = filterMemberMagazines(own, memberId, state);
+      countLine.textContent = `${shown.length}件を表示（全${own.length}件）`;
+      renderYearGroups(list, shown, memberId, today);
+    };
+    const year = buildSelect("magazine-filter-year", "年", [["", "すべての年"], ...years.map(([y, n]) => [y, `${y}年（${n}）`])], (event) => {
+      state.year = event.target.value;
+      apply();
+    });
+    const magazine = buildSelect("magazine-filter-magazine", "雑誌", [["", "すべての雑誌"], ...magazines.map(([m, n]) => [m, `${m}（${n}）`])], (event) => {
+      state.magazine = event.target.value;
+      apply();
+    });
+    const kind = buildSelect("magazine-filter-kind", "掲載", kinds.map((item) => [item.key, item.key === "all" ? item.label : `${item.label}（${item.count}）`]), (event) => {
+      state.kind = event.target.value;
+      apply();
+    });
+    filters.append(year.wrap, magazine.wrap, kind.wrap);
+    panel.appendChild(filters);
+    appendLine(panel, "magazine-filter-note", "掲載の形は、告知に書かれた号だけで分けています（書かれていない号は「すべて」で見られます）。");
+    panel.appendChild(countLine);
+    panel.appendChild(list);
+    apply();
+  } else {
+    panel.appendChild(list);
+    renderYearGroups(list, own, memberId, today);
+  }
+  return panel;
 }
 
 export function buildMemberMagazinesSection(memberId, records = MAGAZINE_RECORDS, today = getTodayInJapanForMagazines()) {
@@ -143,14 +292,53 @@ export function buildMemberMagazinesSection(memberId, records = MAGAZINE_RECORDS
   sub.textContent = `　雑誌の掲載（${own.length}件）`;
   heading.appendChild(sub);
   section.appendChild(heading);
+  appendLine(section, "magazine-summary", summarizeMemberMagazines(own, memberId));
 
-  const list = document.createElement("div");
-  list.className = "activity-list stage-voice-list";
-  const cards = own.map((record) => buildMemberMagazineCard(record, memberId, today));
-  cards.forEach((card) => list.appendChild(card));
-  section.appendChild(list);
-  const hidden = cards.slice(MAGAZINE_INITIAL_VISIBLE_COUNT);
-  if (hidden.length > 0) section.appendChild(buildMoreToggle(hidden, "stage-voice-more-button"));
+  // 最近の数件（5件以下の人は全部）
+  const recent = document.createElement("div");
+  recent.className = "magazine-recent-list";
+  const recentCount = own.length <= MAGAZINE_SHOW_ALL_AT_MOST ? own.length : MAGAZINE_RECENT_COUNT;
+  own.slice(0, recentCount).forEach((record) => recent.appendChild(buildMemberMagazineCard(record, memberId, today)));
+  section.appendChild(recent);
+
+  if (own.length > recentCount) {
+    // 全件の一覧は、初めて［すべて見る］を押したときに作る（開かない人の画面に 100件超の行を作らない）
+    let panel = document.createElement("div");
+    panel.className = "magazine-all-panel";
+    panel.hidden = true;
+    const ensurePanel = () => {
+      if (panel.dataset.built === "true") return;
+      const built = buildAllPanel(own, memberId, today);
+      built.dataset.built = "true";
+      panel.replaceWith(built);
+      panel = built;
+    };
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "stage-voice-more-button magazine-all-button";
+    // 長い一覧の下からもたためるよう、一覧の終わりにも同じ働きのボタンを置く（開いている間だけ見える）
+    const bottomButton = document.createElement("button");
+    bottomButton.type = "button";
+    bottomButton.className = "stage-voice-more-button magazine-collapse-button";
+    bottomButton.textContent = `最近の${MAGAZINE_RECENT_COUNT}件だけにする`;
+    const update = (expanded) => {
+      if (expanded) ensurePanel();
+      button.setAttribute("aria-expanded", String(expanded));
+      button.textContent = expanded ? `最近の${MAGAZINE_RECENT_COUNT}件だけにする` : `すべて見る（${own.length}件）`;
+      panel.hidden = !expanded;
+      bottomButton.hidden = !expanded;
+      recent.hidden = expanded; // 開いている間は、同じ行が2回出ないよう最近の欄を隠す
+    };
+    update(false);
+    button.addEventListener("click", () => update(button.getAttribute("aria-expanded") !== "true"));
+    bottomButton.addEventListener("click", () => {
+      update(false);
+      // たたんだら欄の頭へ戻す（長い一覧の下に取り残されないように）
+      section.scrollIntoView?.({ block: "start" });
+      button.focus?.({ preventScroll: true });
+    });
+    section.append(button, panel, bottomButton);
+  }
   appendLine(section, "commercial-group-note-text magazine-source-note", "＝LOVE 公式サイトのスケジュールで告知された雑誌の掲載です。誌面の中身は各誌でご覧ください。");
   fragment.appendChild(section);
   return fragment;

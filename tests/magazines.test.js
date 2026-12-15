@@ -1,11 +1,11 @@
 // 【2026-12-15 v452 research・本人の指示 §15】雑誌の掲載（js/data/magazines.js・js/magazinesSection.js）の回帰テスト。
 // データ：公式の告知だけ・id と告知が重ならない・メンバーの id・形（solo／multiple／group）・表紙の人は告知で決まった人だけ・
 //   記事の文を持ち込まない（決まった項目だけ）・雑誌ではないもの（写真集・ラジオ・ゲーム大会など）を入れていない。
-// 画面：個人ページの欄（新しい順・最初の5件・もっと見る・表紙の札・外部リンクは別タブ）、＝LOVEについての＝LOVE名義の欄。
+// 画面：個人ページの欄（新しい順・最近の3件・すべて見る〈v453 で変えた。詳しくは tests/magazinesV453.test.js〉・表紙の札・外部リンクは別タブ）、＝LOVEについての＝LOVE名義の欄。
 import { MAGAZINE_RECORDS, MAGAZINE_FORMS, MAGAZINE_ROLES, MAGAZINES_CHECKED_DATE } from "../js/data/magazines.js";
 import { MEMBERS } from "../js/data/members.js";
 import {
-  MAGAZINE_INITIAL_VISIBLE_COUNT,
+  MAGAZINE_RECENT_COUNT,
   getMemberMagazines,
   getGroupMagazines,
   formatMagazineTitle,
@@ -90,21 +90,24 @@ function runScreenTests() {
   host.appendChild(buildMemberMagazinesSection("otani-emiri", MAGAZINE_RECORDS, "2026-12-15"));
   const section = host.querySelector('[data-section="magazine"]');
   assertEqual(Boolean(section), true, "雑誌の欄：個人ページに MAGAZINE の欄が出る");
-  const cards = [...section.querySelectorAll(".magazine-card")];
-  assertEqual(cards.length, getMemberMagazines("otani-emiri").length, "雑誌の欄：その人の掲載が全部カードになる");
-  assertEqual(cards.filter((card) => !card.hidden).length, MAGAZINE_INITIAL_VISIBLE_COUNT, "雑誌の欄：最初は5件だけ見える");
-  const more = section.querySelector(".stage-voice-more-button");
+  // 【v453 research2】最初は最近の3件だけ。［すべて見る］で年ごとの一覧（全件）を開く
+  const recentCards = () => [...section.querySelectorAll(".magazine-recent-list .magazine-card")];
+  assertEqual(recentCards().length, MAGAZINE_RECENT_COUNT, "雑誌の欄：最初は最近の3件だけ");
+  const more = section.querySelector(".magazine-all-button");
   more.click();
-  assertEqual(cards.every((card) => !card.hidden), true, "雑誌の欄：［もっと見る］で全部開く");
+  const allCards = [...section.querySelectorAll(".magazine-all-panel .magazine-card")];
+  assertEqual(allCards.length, getMemberMagazines("otani-emiri").length, "雑誌の欄：［すべて見る］で、その人の掲載が全部出る");
   const links = [...section.querySelectorAll("a")];
   assertEqual(links.length > 0 && links.every((a) => a.target === "_blank" && a.rel.includes("noopener")), true, "雑誌の欄：外部リンクは別タブ＋opener 遮断");
   const coverHost = document.createElement("div");
   coverHost.appendChild(buildMemberMagazinesSection("noguchi-iori", MAGAZINE_RECORDS, "2026-12-15"));
+  coverHost.querySelector(".magazine-all-button").click();
   const coverCard = coverHost.querySelector('[data-magazine-id="mag-2024-08-23-8845"]');
-  assertEqual(coverCard?.querySelector(".activity-card-type")?.textContent, "表紙", "雑誌の欄：表紙の号は札が「表紙」");
+  assertEqual(coverCard?.querySelector(".magazine-row-cover")?.textContent, "表紙", "雑誌の欄：表紙の号は札が「表紙」");
   const specialHost = document.createElement("div");
   specialHost.appendChild(buildMemberMagazinesSection("otoshima-risa", MAGAZINE_RECORDS, "2026-12-15"));
-  assertEqual(specialHost.querySelector('[data-magazine-id="mag-2026-06-17-11507"] .magazine-cover-note')?.textContent, "表紙：特別版の表紙", "雑誌の欄：特別版の表紙は「表紙：特別版の表紙」と書き添える");
+  specialHost.querySelector(".magazine-all-button")?.click();
+  assertEqual((specialHost.querySelector('[data-magazine-id="mag-2026-06-17-11507"] .magazine-row-detail')?.textContent ?? "").includes("表紙：特別版の表紙"), true, "雑誌の欄：特別版の表紙は「表紙：特別版の表紙」と書き添える");
   const empty = document.createElement("div");
   empty.appendChild(buildMemberMagazinesSection("otani-emiri", [], "2026-12-15"));
   assertEqual(empty.childElementCount, 0, "雑誌の欄：掲載が無い人には欄を出さない");
