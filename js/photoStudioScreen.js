@@ -1614,7 +1614,10 @@ async function renderBackup() {
     const expected = Math.max(0, ...inspected.parts.map((part) => Number(part.manifest.parts) || 1));
     const got = new Set(inspected.parts.map((part) => part.manifest.part));
     const tooBig = free !== null && inspected.newBytes > free;
-    const go = h("button", { type: "button", class: "ps-button", id: "ps-backup-restore-go", text: tooBig ? "それでも戻す" : "この内容で戻す", disabled: !inspected.ok || (inspected.newWorks === 0 && !(inspected.newLiveNotes > 0) && !(inspected.newSeichiRefs > 0)) });
+    // 【v453 backup2】作品（写真・動画）が全部この端末にあっても、アルバム・ストーリー・あとで直した作品の情報だけが足りないことがある（必要な空きは 0B でも戻す意味がある）
+    const metaText = zip.metadataChangesText(inspected.metadata);
+    const nothingNew = inspected.newWorks === 0 && !(inspected.newLiveNotes > 0) && !(inspected.newSeichiRefs > 0) && !metaText;
+    const go = h("button", { type: "button", class: "ps-button", id: "ps-backup-restore-go", text: tooBig ? "それでも戻す" : "この内容で戻す", disabled: !inspected.ok || nothingNew });
     const summary = h(
       "div",
       { class: "ps-save-panel", id: "ps-backup-restore-summary" },
@@ -1626,9 +1629,11 @@ async function renderBackup() {
       inspected.ok ? h("p", { class: `ps-note${tooBig ? " ps-notice ps-notice--warn" : ""}`, id: "ps-backup-restore-space", text: `必要な空き：約 ${formatSize(inspected.newBytes)}${free !== null ? `（このアプリがまだ使える量の目安：約 ${formatSize(free)}）` : "（空きの目安はこの端末では分かりません）"}${tooBig ? "。空きが足りない可能性があります。足りなくなったら途中で止まり、戻せた分は残ります。" : ""}` }) : null,
       inspected.ok && got.size < expected ? h("p", { class: "ps-notice", id: "ps-backup-restore-missing", text: `このバックアップは ${expected}個に分かれています。いま選んだのは ${got.size}個です（選んだ分だけでも戻せます。残りはあとで選べます）。` }) : null,
       inspected.errors.length > 0 ? h("ul", { class: "ps-import-failed" }, inspected.errors.map((item) => h("li", { text: `${item.name}：${item.reason}` }))) : null,
-      inspected.ok && inspected.newWorks === 0 && !(inspected.newLiveNotes > 0) && !(inspected.newSeichiRefs > 0) ? h("p", { class: "ps-status is-ok", text: "このファイルの作品は、もう全部この端末にあります（足すものはありません）。" }) : null,
+      inspected.ok && nothingNew ? h("p", { class: "ps-status is-ok", id: "ps-backup-restore-nothing", text: "このファイルの写真・動画・作品と、アルバム・ストーリー・感想などの情報は、もう全部この端末にあります（足すもの・直すものはありません）。" }) : null,
       // 【v452 backup・bstress ③】作品は全部あっても、感想・聖地の印だけ足せる
       inspected.ok && inspected.newWorks === 0 && (inspected.newLiveNotes > 0 || inspected.newSeichiRefs > 0) ? h("p", { class: "ps-note", id: "ps-backup-restore-notes-only", text: `作品は全部この端末にあります。ライブの感想 ${inspected.newLiveNotes ?? 0}件・聖地の写真の印 ${inspected.newSeichiRefs ?? 0}件を足せます。` }) : null,
+      // 【v453 backup2】情報だけの変更（作品が全部あるときは「写真・動画は増えない」ことも添える）
+      inspected.ok && metaText ? h("p", { class: "ps-note", id: "ps-backup-restore-metadata", text: `${inspected.newWorks === 0 ? "写真・動画は全部この端末にあります（増えません）。" : ""}情報だけを足す・新しくするもの：${metaText}。この端末であとから直した情報は変えません。` }) : null,
       h("div", { class: "px-buttons" }, go, h("button", { type: "button", class: "ps-text-button", text: "やめる", onclick: () => restoreStatus.replaceChildren(...results) })),
     );
     const runRestore = async () => {
@@ -1645,7 +1650,7 @@ async function renderBackup() {
       const retry = h("button", { type: "button", class: "ps-button ps-button--small", id: "ps-backup-restore-retry", text: "もう一度戻す（まだ入っていない分だけ）", onclick: () => restoreInput.click() });
       setChildren(restoreStatus,
         ...results,
-        h("p", { class: `ps-status ${result.failed.length > 0 || result.stopped ? "is-error" : "is-ok"}`, id: "ps-backup-restored", text: `戻しました：作品 ${result.worksAdded}件・写真 ${result.photosAdded}枚・動画 ${result.videosAdded}本${result.albumsAdded ? `・アルバム ${result.albumsAdded}` : ""}${result.storiesAdded ? `・ストーリー ${result.storiesAdded}` : ""}${result.storiesExtended ? `・ストーリーの並びに足した ${result.storiesExtended}` : ""}${result.liveNotesAdded ? `・ライブの感想 ${result.liveNotesAdded}件` : ""}${result.seichiRefsAdded ? `・聖地の写真の印 ${result.seichiRefsAdded}件` : ""}。${result.stopped ? "端末の空きが足りないため途中で止めました（戻せた分は残っています）。" : ""}` }),
+        h("p", { class: `ps-status ${result.failed.length > 0 || result.stopped ? "is-error" : "is-ok"}`, id: "ps-backup-restored", text: `戻しました：作品 ${result.worksAdded}件・写真 ${result.photosAdded}枚・動画 ${result.videosAdded}本${result.albumsAdded ? `・アルバム ${result.albumsAdded}` : ""}${result.albumsRenamed ? `・アルバムの名前を新しくした ${result.albumsRenamed}` : ""}${result.worksUpdated ? `・作品の情報を新しくした ${result.worksUpdated}件` : ""}${result.storiesAdded ? `・ストーリー ${result.storiesAdded}` : ""}${result.storiesExtended ? `・ストーリーの並びに足した ${result.storiesExtended}` : ""}${result.liveNotesAdded ? `・ライブの感想 ${result.liveNotesAdded}件` : ""}${result.seichiRefsAdded ? `・聖地の写真の印 ${result.seichiRefsAdded}件` : ""}。${result.stopped ? "端末の空きが足りないため途中で止めました（戻せた分は残っています）。" : ""}` }),
         // 【v452 backup】同じ写真・動画が前からあったときは、増やさずにまとめた（アルバム・公演などの印は今の作品に足した）
         (result.worksMerged ?? 0) > 0 || (result.videosSame ?? 0) > 0 ? h("p", { class: "ps-note", id: "ps-backup-restore-merged", text: `この端末に前からあった同じ写真・動画は増やしていません（${result.worksMerged ? `作品 ${result.worksMerged}件` : ""}${result.worksMerged && result.videosSame ? "・" : ""}${result.videosSame ? `動画 ${result.videosSame}本` : ""}）。アルバム・公演などの印は、今ある作品に足しました。` }) : null,
         result.failed.length > 0 ? h("ul", { class: "ps-import-failed", id: "ps-backup-restore-failed" }, result.failed.slice(0, 20).map((item) => h("li", { text: `${item.name}：${item.reason}` }))) : null,
@@ -1698,7 +1703,7 @@ async function renderBackup() {
       "section",
       { class: "ps-save-panel" },
       h("p", { class: "px-title", text: "バックアップから戻す" }),
-      h("p", { class: "ps-note", text: "足すだけです。今の作品は消さず、同じ写真・動画・作品は重ねて作りません。分けたファイルは、まとめて選べます。前の版の .json のバックアップも戻せます。聖地巡礼のバックアップは、聖地巡礼の「バックアップ・復元」から。" }),
+      h("p", { class: "ps-note", text: "足すだけです。今の作品は消さず、同じ写真・動画・作品は重ねて作りません（バックアップの方があとで直した題・アルバムなどの情報は、新しい方にします）。分けたファイルは、まとめて選べます。前の版の .json のバックアップも戻せます。聖地巡礼のバックアップは、聖地巡礼の「バックアップ・復元」から。" }),
       h("label", { class: "ps-button ps-button--ghost ps-file-button" }, "ファイルを選んで戻す", restoreInput),
       restoreStatus,
     ),
@@ -2119,7 +2124,8 @@ async function renderWork(args) {
     h(
       "details",
       { class: "ps-work-info", id: "ps-work-info" },
-      h("summary", { text: "タイトル・公演・場所・メモ・タグ・アルバム" }),
+      // 【v453 backup2】日付もここで直せることが分かるように（撮影日時〈takenAt〉は変えない。並びと振り返りに使う「日付」だけ）
+      h("summary", { text: "タイトル・公演・場所・日付・メモ・タグ・アルバム" }),
       h("label", { class: "pfe-field" }, h("span", { text: "タイトル" }), title),
       h("label", { class: "pfe-field" }, h("span", { text: "公演・イベント" }), eventName),
       h("label", { class: "pfe-field" }, h("span", { text: "場所" }), place),
@@ -2130,7 +2136,7 @@ async function renderWork(args) {
       saveInfo,
     ),
     // 【v438】どこに保存してあるかを1行で（アプリの中のアルバム。スマホの写真アプリとは別）
-    h("p", { class: "ps-note", id: "ps-work-dates", text: `保存先：思い出アルバム「${albums.find((item) => item.albumId === work.albumId)?.name ?? "その他"}」（このアプリの中・この端末だけ）・${work.takenAt ? `撮影日：${formatFrameDate(work.takenAt.slice(0, 10))}・` : ""}追加した日：${new Date(work.createdAt).toLocaleDateString("ja-JP")}` }),
+    h("p", { class: "ps-note", id: "ps-work-dates", text: `保存先：思い出アルバム「${albums.find((item) => item.albumId === work.albumId)?.name ?? "その他"}」（このアプリの中・この端末だけ）・${work.takenAt ? `撮影日：${formatFrameDate(work.takenAt.slice(0, 10))}・` : "撮影日：分かりません・"}追加した日：${new Date(work.createdAt).toLocaleDateString("ja-JP")}${work.takenAt ? "" : "（上の［日付］で、並べる日を自分で決められます）"}` }),
     remove,
   );
 }
