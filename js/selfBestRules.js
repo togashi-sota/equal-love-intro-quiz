@@ -64,6 +64,9 @@ export function describeTotalTimeBestLine({ isCleanClear, isNewRecord, cleanBest
     const base = `このモードの自己ベスト合計タイム：${format(cleanBestMs)}`;
     return isCleanClear ? base : `${base}（全問正解の回だけ記録します）`;
   }
+  // 【v453 レビュー R2 小-2】全問正解したのに記録が無い＝保存に失敗した（容量不足など）。「記録なし」と出すと、
+  // 全問正解が記録されないように読めるので、保存できなかったことをそのまま伝える
+  if (isCleanClear) return "このモードの自己ベスト合計タイム：今回の記録を保存できませんでした";
   // まだ全問正解の記録が無い
   const legacyNote =
     legacyBestMs !== null && legacyBestMs !== undefined
