@@ -62,7 +62,7 @@ export async function runCommercialsAndFriendsUiTests() {
   assertEqual(["oba-hana", "otoshima-risa", "takiwaki-shoko", "morohashi-sana"].map(count), [2, 4, 0, 1], "C: 大場2件（ひざつき製菓のイラスト・AOKI）・音嶋4件（AOKI を含む）・瀧脇0件・諸橋1件（とくべ）");
   assertEqual(getMemberCommercials("sasaki-maika").map((cm) => cm.date), [...getMemberCommercials("sasaki-maika").map((cm) => cm.date)].sort().reverse(), "C: 新しい順");
   // 【2026-10-28】CoCo壱番屋「CoCo de オフカレー」（2019）を追加して22件
-  assertEqual(getGroupCommercials().length, 22, "C: ＝LOVE名義の CM・広告・コラボは22件");
+  assertEqual(getGroupCommercials().length, 23, "C: ＝LOVE名義の CM・広告・コラボは23件（v453 でリスパのコラボを足した）");
   assertEqual(getGroupCommercials().every((cm) => cm.isGroup === true), true, "C: グループ欄には＝LOVE名義の案件だけ");
   const galaxy = COMMERCIALS.find((cm) => cm.id === "cm-softbank-galaxy-z-2026");
   assertEqual(describeCoStars(galaxy, "sasaki-maika"), "大谷映美里・野口衣織・白戸家のお父さん", "C: 共演者に他のメンバー名と共演者が出る");
@@ -104,7 +104,7 @@ export async function runCommercialsAndFriendsUiTests() {
   try {
     assertEqual(groupHost.querySelector("#group-cm-section") !== null, true, "F: 個人ページから飛べるよう id=group-cm-section を持つ");
     const cards = [...groupHost.querySelectorAll(".group-commercial-card")];
-    assertEqual(cards.length, 22, "F: 22件");
+    assertEqual(cards.length, 23, "F: 23件（v453 リスパを含む）");
     assertEqual(cards[0].dataset.commercialId, "cm-group-hotpepper-beauty-2026", "F: 新しい順（2026-09-09 が先頭）");
     assertEqual(cards.filter((card) => !card.hidden).length, 5, "F: 最初は5件");
     assertEqual(groupHost.scrollWidth <= groupHost.clientWidth + 1, true, "F: 375px幅で横にはみ出さない");

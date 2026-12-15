@@ -34,8 +34,8 @@ const visible = (node) => {
 function runManyTests() {
   const otani = getMemberMagazines("otani-emiri");
   const sec = section("otani-emiri");
-  assertEqual(sec.querySelector(".magazine-summary")?.textContent, summarizeMemberMagazines(otani, "otani-emiri"), "多い人：件数・年の幅・表紙の数の1行");
-  assertEqual(/^\d+件（\d{4}〜\d{4}年）・表紙 \d+件$/.test(sec.querySelector(".magazine-summary").textContent), true, "多い人：「n件（2017〜2026年）・表紙 n件」の形");
+  assertEqual(sec.querySelector(".magazine-summary")?.textContent, summarizeMemberMagazines(otani, "otani-emiri"), "多い人：年の幅・表紙の数の1行");
+  assertEqual(/^\d{4}〜\d{4}年・表紙 \d+件$/.test(sec.querySelector(".magazine-summary").textContent), true, "多い人：「2017〜2026年・表紙 n件」の形（件数は見出しにあるので繰り返さない）");
   assertEqual(sec.querySelectorAll(".magazine-card").length, MAGAZINE_RECENT_COUNT, "多い人：開く前は最近の3件だけ作る（全件の行は作らない）");
   assertEqual([...sec.querySelectorAll(".magazine-recent-list .magazine-card")].map((c) => c.dataset.magazineId), otani.slice(0, 3).map((r) => r.id), "多い人：最近の3件は新しい順の先頭3件");
   const button = sec.querySelector(".magazine-all-button");
@@ -110,7 +110,7 @@ function runFewTests() {
   ];
   const sec = section("test-member", records);
   assertEqual([sec.querySelectorAll(".magazine-card").length, Boolean(sec.querySelector(".magazine-all-button")), Boolean(sec.querySelector(".magazine-filters"))], [2, false, false], "少ない人：全部出して、ボタン・絞り込みは無し");
-  assertEqual(sec.querySelector(".magazine-summary").textContent, "2件（2025〜2026年）・表紙 1件", "少ない人：件数の1行");
+  assertEqual(sec.querySelector(".magazine-summary").textContent, "2025〜2026年・表紙 1件", "少ない人：年の幅・表紙の数の1行");
   const first = sec.querySelector(".magazine-card");
   assertEqual([first.dataset.magazineId, first.querySelector(".magazine-row-title").textContent, first.querySelector(".magazine-row-detail").textContent], ["t-2", "テスト誌B", "掲載：インタビュー／一緒に：大谷映美里"], "少ない人：1件の行（題名・掲載の形・一緒に）");
   assertEqual(first.querySelector(".magazine-row-date").textContent, "2026年1月10日発売", "行：発売日");

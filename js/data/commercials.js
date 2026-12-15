@@ -177,6 +177,23 @@ export const COMMERCIALS = [
     lastVerifiedDate: VERIFIED,
   },
   {
+    // 【2026-12-16 v453 research2・本人の指示 §10】v452 では「配信・景品の企画」として入れていなかったが、
+    // 公式の題名が「コラボキャンペーン」で、メンバーがアプリの中の配信に実際に出ている（メイプルストーリーのコラボと同じ形）ため、
+    // 既存の「コラボキャンペーン」に入れた（新しい分類は作らない）。公式の告知に「全員」とは書かれていないので＝LOVE名義（GROUP）。
+    id: "collab-group-lispa-2025",
+    isGroup: true,
+    groupParticipation: GROUP_PARTICIPATION.GROUP,
+    brand: "リスパ", // 質問AI はブランド名の「」より前を語として使うので、「アプリ」だけが語にならないよう名前だけにする
+    title: "＝LOVE × リスパ コラボキャンペーン",
+    kind: COMMERCIAL_KIND.COLLAB_CAMPAIGN,
+    date: "2025-08-17",
+    endDate: "2025-08-22",
+    description: "アプリ「リスパ」の＝LOVEチャンネルでプレイリストを配信。8月17日〜21日のうち4日はメンバー3人ずつの生配信「イコラブと超特急準備中inリスパ」、22日は＝LOVEの映像生配信「イコラブと内緒バナシinリスパ」。Xでの応募による抽選のサイン入りチェキのプレゼントもあった。",
+    links: [{ label: EL, url: "https://equal-love.jp/schedule/detail/10228" }],
+    sourceUrls: ["https://equal-love.jp/schedule/detail/10228", "https://equal-love.jp/schedule/detail/10232"],
+    lastVerifiedDate: "2026-12-16",
+  },
+  {
     id: "campaign-group-acecook-harusame-2023",
     isGroup: true,
     groupParticipation: GROUP_PARTICIPATION.GROUP,

@@ -138,13 +138,13 @@ export function filterMemberMagazines(records, memberId, { year = "", magazine =
   );
 }
 
-// 欄の上の1行：「111件（2017〜2026年）・表紙 3件」
+// 欄の上の1行：「2017〜2026年・表紙 3件」（件数は見出しにあるので繰り返さない）
 export function summarizeMemberMagazines(records, memberId) {
   if (records.length === 0) return "";
   const years = records.map((record) => record.date.slice(0, 4)).sort();
   const span = years[0] === years[years.length - 1] ? `${years[0]}年` : `${years[0]}〜${years[years.length - 1]}年`;
   const covers = records.filter((record) => isCoverMember(record, memberId)).length;
-  return `${records.length}件（${span}）${covers ? `・表紙 ${covers}件` : ""}`;
+  return `${span}${covers ? `・表紙 ${covers}件` : ""}`;
 }
 
 // 選べる値（件数つき。0件の選択肢は出さない）。雑誌名は件数の多い順・同じなら名前順
