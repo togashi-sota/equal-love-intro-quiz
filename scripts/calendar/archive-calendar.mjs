@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "..", "..");
 const core = await import(pathToFileURL(path.join(REPO, "js/calendarCore.js")).href);
+const { isOlderThanArchive } = await import(pathToFileURL(path.join(REPO, "scripts/lib/calendarPrevious.mjs")).href);
 
 function argValue(name) {
   const index = process.argv.indexOf(name);
@@ -39,7 +40,10 @@ const archiveFile = argValue("--archive");
 if (!currentFile || !archiveFile) throw new Error("--current と --archive を指定する");
 const next = await readData(currentFile);
 const archive = await readData(archiveFile);
-const decision = core.decideArchiveUpdate({ archive: archive?.invalid ? { schema: 0, events: [] } : archive, next });
+// 【v451 ops】記録より古い実行のデータ（記録の仕事の順番が入れかわった）では書かない（古い題・時間に戻さない）
+const decision = !archive?.invalid && isOlderThanArchive({ archive, next })
+  ? { update: false, reason: `今回のデータ（${next.fetchedAt} に取得）が記録（${archive.fetchedAt}）より古い。順番が入れかわった実行なので書かない` }
+  : core.decideArchiveUpdate({ archive: archive?.invalid ? { schema: 0, events: [] } : archive, next });
 console.log(`記録：${decision.update ? "書く" : "書かない"}（${decision.reason}）`);
 if (decision.update) {
   await mkdir(path.dirname(archiveFile), { recursive: true });

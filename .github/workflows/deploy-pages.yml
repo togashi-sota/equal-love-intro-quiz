@@ -30,7 +30,6 @@
 # - リポジトリの変数（Settings → Secrets and variables → Actions → Variables）で、コードを変えずに止められる：
 #     AUTO_FEED=off → 自動取得の索引を作らない・公開しない（アプリの自動の欄は出なくなる。v437 の前の動きに近い）
 #     AUTO_UPDATE_NOTIFY=off → 確認待ち・一覧・状況の Issue を書かない（YouTube・最新情報・カレンダーの取得失敗の知らせは今までどおり）
-# 【v444 段階2の形】この枝では、アクションの版は本番と同じ tag のまま（下の版上げ・SHA の固定は段階3で入れる）。
 # 【v442 候補】アクションは GitHub 自身のものだけ。版を Node 24 で動くものへ上げ、完全な SHA で固定した（行の後ろに版の名前）。
 # - 理由：tag は付け替えられる（GitHub Docs「Secure use reference」は完全な SHA の固定を最も強いとする）。
 #   今の v4 は「Node.js 20 は廃止予定。Node 24 で強制的に動かしている」という注記が毎回出ている（2026-12-07 の本番の実行）
@@ -95,7 +94,7 @@ jobs:
     steps:
       - name: 判定のスクリプトだけを取得
         if: github.event_name == 'schedule'
-        uses: actions/checkout@v4
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -147,13 +146,13 @@ jobs:
       NOTIFY_SWITCH: ${{ vars.AUTO_UPDATE_NOTIFY }}
     steps:
       - name: リポジトリを取得
-        uses: actions/checkout@v4
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           # 【v438】git に書かないので、認証情報を残さない
           persist-credentials: false
 
       - name: Node を用意
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: "22"
 
@@ -183,7 +182,36 @@ jobs:
             schedule) TRIGGER=schedule ;;
             *) TRIGGER=dispatch ;;
           esac
-          node scripts/news/refresh-news.mjs --trigger "$TRIGGER" --previous-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-news.json" --report "$RUNNER_TEMP/news-issue.md"
+          # 【v448 ops2・N1 案】前に公開したデータが「読めない」（404 ではない）ときは作り直さない（hold）。下の news_keep と「公開するかを決める」が受ける
+          node scripts/news/refresh-news.mjs --trigger "$TRIGGER" --previous-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-news.json" --report "$RUNNER_TEMP/news-issue.md" --hold-if-previous-unreadable
+
+      # 【v448 ops2・N1 案】＝LOVE 最新情報のデータが作れなかった日（hold・手順が途中で落ちた・前のデータも無い）も、取得済みの記事を公開から消さない：
+      # 公開中のデータをそのまま入れ直す（公式サイトには行かない）。入れ直せないときは block=true（この回は公開しない＝サイトは前のまま）。
+      # スクリプトが「本当に無い（404）」と確かめたときだけ、無いまま公開してよい（初回）。
+      # 公開しないと決めると、NEWS 以外（YouTube・カレンダー・アプリの更新）もこの回は公開されない。次の実行（予備の定期実行・翌日の合図）で取り返す
+      - name: ＝LOVE 最新情報のデータが無いときは、公開中のデータを入れ直す（できなければ公開を止める）
+        id: news_keep
+        if: always()
+        continue-on-error: true
+        env:
+          NEWS_PREVIOUS: ${{ steps.news.outputs.previous }}
+          NEWS_HOLD: ${{ steps.news.outputs.hold }}
+        run: |
+          OUT=data/official-news.json
+          if [ -s "$OUT" ]; then echo "block=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$NEWS_PREVIOUS" = "absent" ] && [ "$NEWS_HOLD" != "true" ]; then
+            echo "前に公開した最新情報は本当に無い（404）ので、無いまま続ける"; echo "block=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # 【v451 ops・N1 の手元の検証】配信のキャッシュの古い写しを入れ直さないよう、まずキャッシュを通さない URL で読む（読めなければふつうの URL）
+          curl -fsS --retry 2 --retry-delay 10 --max-time 30 "$SITE/data/official-news.json?previous-check=$(date +%s)" -o "$OUT" \
+            || curl -fsS --max-time 30 "$SITE/data/official-news.json" -o "$OUT" || rm -f "$OUT"
+          if [ -s "$OUT" ] && node -e 'import("./js/officialNewsData.js").then(m=>{const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.exit(m.validateOfficialNewsData(d).ok&&d.items.length>0?0:1)}).catch(()=>process.exit(1))' "$OUT"; then
+            echo "公開中の最新情報のデータをそのまま入れ直した"; echo "block=false" >> "$GITHUB_OUTPUT"
+          else
+            rm -f "$OUT"
+            echo "最新情報の前のデータが読めない（読めないのと無いのは違う）ので、この回は公開しない（古い記事を公開から落とさない）" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "block=true" >> "$GITHUB_OUTPUT"
+          fi
 
       # 【2026-11-24追加】＝LOVEカレンダー（公式 SCHEDULE。YouTube・最新情報とは独立。失敗してもほかの手順は続ける）
       # 前のデータ＝git の土台（data/calendar/official-schedule-seed.json）＋公開中のデータ。消さずに足す。git にはコミットしない
@@ -197,26 +225,40 @@ jobs:
             schedule) TRIGGER=schedule ;;
             *) TRIGGER=dispatch ;;
           esac
-          node scripts/calendar/refresh-calendar.mjs --trigger "$TRIGGER" --previous-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-schedule.json" --archive-url "https://raw.githubusercontent.com/togashi-sota/equal-love-intro-quiz/calendar-data/calendar/official-schedule-archive.json" --report "$RUNNER_TEMP/calendar-issue.md"
+          # 【v449 ops3・N1 案】公開中のデータと記録の枝が「あるはずなのに使えない」ときは、土台だけで作り直さない（hold）。下の calendar_keep と「公開するかを決める」が受ける
+          node scripts/calendar/refresh-calendar.mjs --trigger "$TRIGGER" --previous-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-schedule.json" --archive-url "https://raw.githubusercontent.com/togashi-sota/equal-love-intro-quiz/calendar-data/calendar/official-schedule-archive.json" --report "$RUNNER_TEMP/calendar-issue.md" --hold-if-previous-unreadable
 
       # 【2026-11-25追加】カレンダーのデータが作れなかった日（手順が途中で落ちた等）も、取得済みの予定を公開から消さない：
       # 公開中のデータ → 長く残す記録（calendar-data の枝）→ git の土台 の順で、前のものをそのまま入れる（公式サイトには行かない）
       - name: ＝LOVEカレンダーのデータが無いときは、前のデータを入れ直す
+        # 【v449 ops3・N1 案】git の土台だけで作るのは、公開中も記録の枝も「本当に無い（404）」と確かめた初回だけ。
+        # 入れ直せないとき（公開中・記録の枝が読めない・空・壊れている）は block=true（この回は公開しない＝サイトは前のまま）
         id: calendar_keep
         if: always()
         continue-on-error: true
+        env:
+          CALENDAR_PREVIOUS: ${{ steps.calendar.outputs.previous }}
         run: |
           OUT=data/official-schedule.json
           if [ ! -s "$OUT" ]; then
-            curl -fsS --max-time 30 "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-schedule.json" -o "$OUT" \
+            # 【v451 ops】公開中のデータは、まずキャッシュを通さない URL で読む（配信の古い写しで、1つ前の実行の新しい予定を外さない）
+            curl -fsS --max-time 30 "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-schedule.json?previous-check=$(date +%s)" -o "$OUT" \
+              || curl -fsS --max-time 30 "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-schedule.json" -o "$OUT" \
               || curl -fsS --max-time 30 "https://raw.githubusercontent.com/togashi-sota/equal-love-intro-quiz/calendar-data/calendar/official-schedule-archive.json" -o "$OUT" \
-              || node scripts/calendar/refresh-calendar.mjs --seed-only
+              || { [ "$CALENDAR_PREVIOUS" = "absent" ] && node scripts/calendar/refresh-calendar.mjs --seed-only; } \
+              || rm -f "$OUT"
           fi
-          # 形を確かめる（壊れていれば消して、アプリは git の土台を読む）
-          if node -e 'import("./js/calendarCore.js").then(c=>{const d=c.fromStoredCalendarData(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")));process.exit(c.validateCalendarData(d).ok?0:1)})' "$OUT"; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+          # 形を確かめる（壊れている・0件なら消す）
+          if [ -s "$OUT" ] && node -e 'import("./js/calendarCore.js").then(c=>{const d=c.fromStoredCalendarData(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")));process.exit(c.validateCalendarData(d).ok&&d.events.length>0?0:1)}).catch(()=>process.exit(1))' "$OUT"; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"; echo "block=false" >> "$GITHUB_OUTPUT"
           else
             rm -f "$OUT"; echo "ready=false" >> "$GITHUB_OUTPUT"
+            if [ "$CALENDAR_PREVIOUS" = "absent" ]; then
+              echo "block=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "カレンダーの前のデータが読めない（読めないのと無いのは違う）ので、この回は公開しない（予定を公開から落とさない）" | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "block=true" >> "$GITHUB_OUTPUT"
+            fi
           fi
 
       # 長く残す記録のワークフロー（.github/workflows/calendar-archive.yml）へ、今回のデータを渡す。
@@ -224,7 +266,7 @@ jobs:
       - name: ＝LOVEカレンダーのデータを記録の仕事へ渡す
         if: always() && steps.calendar_keep.outputs.ready == 'true'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: calendar-data
           path: data/official-schedule.json
@@ -302,10 +344,19 @@ jobs:
           YOUTUBE_KEEP_OK: ${{ steps.youtube_keep.outputs.ok }}
           NEWS_FRESH: ${{ steps.news.outputs.fresh }}
           CALENDAR_FRESH: ${{ steps.calendar.outputs.fresh }}
+          # 【v448 ops2・N1 案】NEWS の前のデータを入れ直せなかった（block）。空（手順が落ちた）も止める側に倒す
+          NEWS_HOLD: ${{ steps.news.outputs.hold }}
+          NEWS_BLOCK: ${{ steps.news_keep.outputs.block }}
+          # 【v449 ops3・N1 案】カレンダーの前のデータを入れ直せなかった（block）
+          CALENDAR_BLOCK: ${{ steps.calendar_keep.outputs.block }}
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$DRY_RUN" = "true" ]; then
             # 【2026-12-04 v437】確かめるだけの手動実行（dry_run）：公開しない
             echo "確かめるだけの実行なので公開しない"; echo "deploy=false" >> "$GITHUB_OUTPUT"
+          elif [ "$NEWS_BLOCK" != "false" ]; then
+            echo "最新情報の前のデータが読めない（hold=$NEWS_HOLD）ので公開しない（サイトは前のまま）" | tee -a "$GITHUB_STEP_SUMMARY"; echo "deploy=false" >> "$GITHUB_OUTPUT"
+          elif [ "$CALENDAR_BLOCK" != "false" ]; then
+            echo "カレンダーの前のデータが読めないので公開しない（サイトは前のまま）" | tee -a "$GITHUB_STEP_SUMMARY"; echo "deploy=false" >> "$GITHUB_OUTPUT"
           elif [ "$YOUTUBE_DEPLOY" = "true" ]; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           elif [ "$YOUTUBE_KEEP_OK" = "true" ] && { [ "$NEWS_FRESH" = "true" ] || [ "$CALENDAR_FRESH" = "true" ]; }; then
@@ -468,7 +519,7 @@ jobs:
 
       - name: 公開用データをアップロード
         if: steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true'
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: .
 
@@ -487,7 +538,7 @@ jobs:
     steps:
       # 【v438】build の仕事から移した（Pages の設定を読むのは、Pages の権限を持つこの仕事だけ）
       - name: Pages用の設定
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: GitHub Pagesへデプロイ
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

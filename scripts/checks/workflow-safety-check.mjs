@@ -1,0 +1,147 @@
+// 【v450 movie で作成・v451 ops で feature/v449-ops3 に取り込み】ワークフローの案（N1・段階3）の「安全の追加テスト」。
+// ワークフロー（.github/workflows）を変えたら流す。tests.html ではなく node で動かす（bash で手順を実際に動かすため）。
+// 使い方：node scripts/checks/workflow-safety-check.mjs <本番の deploy-pages.yml> <案の deploy-pages.yml> <本番の calendar-archive.yml> <案の calendar-archive.yml>
+//   本番の版は git show <本番のコミット>:.github/workflows/deploy-pages.yml > 一時ファイル で取り出して渡す。
+// 確かめること（読むだけ。GitHub・本番には何も送らない）：
+//   A. 段階3：案のすべての uses: が 40桁の SHA で固定され、後ろに版の名前がある。actions/ 以外のアクションを足していない
+//   B. 権限・きっかけ・秘密の使い方が本番から増えていない（permissions・on:・secrets.・pull_request_target）
+//   C. 「公開するかを決める」の判定表：dry_run は公開しない／block が空（手順が落ちた）なら公開しない／block=false のときは本番と同じ判定
+//      （bash で実際に動かす）。あわせて「アプリの更新（push）でも NEWS の block で公開が止まる」ことを事実として出す（本人の判断が要る点）
+//   D. news_keep・calendar_keep：どの道でも block= を書く（書かずに終わる道が無い）・continue-on-error と if: always() が付いている
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const [masterDeploy, proposalDeploy, masterArchive, proposalArchive] = process.argv.slice(2).map((path) => readFileSync(path, "utf8"));
+let pass = 0;
+let fail = 0;
+const check = (ok, label, detail = "") => {
+  if (ok) pass += 1;
+  else fail += 1;
+  console.log(`${ok ? "OK " : "NG "} ${label}${detail ? `：${detail}` : ""}`);
+};
+
+// ---- A. 段階3 ----
+for (const [name, text] of [["deploy-pages", proposalDeploy], ["calendar-archive", proposalArchive]]) {
+  const uses = [...text.matchAll(/^\s*(?:-\s*)?uses:\s*(\S+)(.*)$/gm)].map((m) => ({ ref: m[1], tail: m[2].trim() }));
+  const unpinned = uses.filter((u) => !/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/.test(u.ref));
+  const noComment = uses.filter((u) => !/^#\s*v\d+(\.\d+)*$/.test(u.tail));
+  const foreign = uses.filter((u) => !u.ref.startsWith("actions/"));
+  check(uses.length > 0 && unpinned.length === 0, `A ${name}：uses ${uses.length}個がすべて 40桁の SHA`, unpinned.map((u) => u.ref).join(", "));
+  check(noComment.length === 0, `A ${name}：SHA の後ろに版の名前（# vX.Y.Z）`, noComment.map((u) => u.ref).join(", "));
+  check(foreign.length === 0, `A ${name}：GitHub 自身（actions/）以外のアクションを足していない`, foreign.map((u) => u.ref).join(", "));
+}
+
+// ---- B. 権限・きっかけ・秘密 ----
+const lines = (text, re) => [...text.matchAll(re)].map((m) => m[0].trim()).sort();
+const block = (text, start) => {
+  // 行頭が start の行から、次の同じ深さの行の前まで（YAML を簡単に切り出す）
+  const all = text.split("\n");
+  const i = all.findIndex((line) => line === start);
+  if (i < 0) return "";
+  const out = [all[i]];
+  for (let j = i + 1; j < all.length && (all[j].startsWith(" ") || all[j].trim() === "" || all[j].trim().startsWith("#")); j += 1) {
+    if (!all[j].trim().startsWith("#")) out.push(all[j]);
+  }
+  return out.join("\n").trim();
+};
+for (const [name, before, after] of [["deploy-pages", masterDeploy, proposalDeploy], ["calendar-archive", masterArchive, proposalArchive]]) {
+  const permBefore = lines(before, /^\s*(?:permissions:.*|(?:contents|pages|id-token|issues|actions|pull-requests|statuses|checks|deployments|packages|security-events|attestations):\s*\w+)\s*$/gm);
+  const permAfter = lines(after, /^\s*(?:permissions:.*|(?:contents|pages|id-token|issues|actions|pull-requests|statuses|checks|deployments|packages|security-events|attestations):\s*\w+)\s*$/gm);
+  check(JSON.stringify(permBefore) === JSON.stringify(permAfter), `B ${name}：permissions が本番と同じ`, `${permBefore.length}行`);
+  check(block(before, "on:") === block(after, "on:"), `B ${name}：きっかけ（on:）が本番と同じ`);
+  const secretsBefore = lines(before, /secrets\.[A-Z0-9_]+/g);
+  const secretsAfter = lines(after, /secrets\.[A-Z0-9_]+/g);
+  check(JSON.stringify(secretsBefore) === JSON.stringify(secretsAfter), `B ${name}：secrets の使い方が増えていない`, [...new Set(secretsAfter)].join(", "));
+  check(!/pull_request_target/.test(after), `B ${name}：pull_request_target を使わない`);
+  // シェルの命令の行（node・curl・echo・if [・elif）に ${{ }} を直接書かない（YAML の if: は対象外）
+  const injected = after.split("\n").filter((l) => /^\s+(?:node|curl|echo|if \[|elif)\b/.test(l) && l.includes("${{"));
+  check(injected.length === 0, `B ${name}：run の命令の行に \${{ }} を直接書かない（env で受け取る）`, injected.map((l) => l.trim().slice(0, 60)).join(" | "));
+}
+
+// ---- C. 公開の判定表（bash で動かす） ----
+function extractRun(text, stepName) {
+  const all = text.split("\n");
+  const i = all.findIndex((line) => line.includes(`- name: ${stepName}`));
+  if (i < 0) return null;
+  const runAt = all.findIndex((line, j) => j > i && /^\s+run: \|\s*$/.test(line));
+  const indent = all[runAt + 1].match(/^\s*/)[0].length;
+  const body = [];
+  for (let j = runAt + 1; j < all.length; j += 1) {
+    const line = all[j];
+    if (line.trim() !== "" && line.match(/^\s*/)[0].length < indent) break;
+    body.push(line.slice(indent));
+  }
+  return body.join("\n");
+}
+const work = mkdtempSync(join(tmpdir(), "ops3safety-"));
+function decide(script, env) {
+  const out = join(work, "out.txt");
+  writeFileSync(out, "");
+  const file = join(work, "run.sh");
+  writeFileSync(file, script);
+  execFileSync("bash", [file], { env: { ...process.env, GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: join(work, "summary.txt"), ...env }, stdio: ["ignore", "ignore", "inherit"] });
+  return /deploy=true/.test(readFileSync(out, "utf8"));
+}
+const before = extractRun(masterDeploy, "公開するかを決める");
+const after = extractRun(proposalDeploy, "公開するかを決める");
+check(Boolean(before && after), "C 「公開するかを決める」の手順を両方で見つけた");
+if (before && after) {
+  const base = { EVENT_NAME: "schedule", DRY_RUN: "", YOUTUBE_DEPLOY: "", YOUTUBE_KEEP_OK: "", NEWS_FRESH: "", CALENDAR_FRESH: "", NEWS_HOLD: "", NEWS_BLOCK: "false", CALENDAR_BLOCK: "false" };
+  const table = [];
+  for (const EVENT_NAME of ["schedule", "push", "workflow_dispatch"])
+    for (const DRY_RUN of ["", "true"])
+      for (const YOUTUBE_DEPLOY of ["", "true"])
+        for (const YOUTUBE_KEEP_OK of ["", "true"])
+          for (const NEWS_FRESH of ["", "true"])
+            for (const CALENDAR_FRESH of ["", "true"]) table.push({ ...base, EVENT_NAME, DRY_RUN, YOUTUBE_DEPLOY, YOUTUBE_KEEP_OK, NEWS_FRESH, CALENDAR_FRESH });
+  const same = table.filter((env) => decide(before, env) !== decide(after, env));
+  check(same.length === 0, `C block=false のときは本番と同じ判定（${table.length}通り）`, same.slice(0, 3).map((e) => JSON.stringify(e)).join(" "));
+  const dry = table.filter((env) => env.EVENT_NAME === "workflow_dispatch" && env.DRY_RUN === "true").some((env) => decide(after, { ...env, NEWS_BLOCK: "true" }) || decide(after, env));
+  check(!dry, "C dry_run の手動実行は、どの組み合わせでも公開しない");
+  const failSafe = ["", "true", "garbage"].every((value) => !decide(after, { ...base, YOUTUBE_DEPLOY: "true", NEWS_BLOCK: value }) && !decide(after, { ...base, YOUTUBE_DEPLOY: "true", CALENDAR_BLOCK: value }));
+  check(failSafe, "C block が空・true・おかしな値（手順が落ちた）なら公開しない（止める側に倒れる）");
+  const pushBlocked = !decide(after, { ...base, EVENT_NAME: "push", YOUTUBE_DEPLOY: "true", NEWS_BLOCK: "true" });
+  console.log(`事実：アプリの更新（push）でも、NEWS の前のデータを入れ直せない回は公開しない＝${pushBlocked ? "はい（アプリの更新も止まる。本人の判断が要る）" : "いいえ"}`);
+}
+
+// ---- D. news_keep・calendar_keep が、どの道でも block= を書く ----
+for (const stepName of ["＝LOVE 最新情報のデータが無いときは、公開中のデータを入れ直す（できなければ公開を止める）", "＝LOVEカレンダーのデータが無いときは、前のデータを入れ直す"]) {
+  const script = extractRun(proposalDeploy, stepName);
+  check(Boolean(script), `D 手順を見つけた：${stepName.slice(0, 18)}…`);
+  if (!script) continue;
+  const all = proposalDeploy.split("\n");
+  const at = all.findIndex((line) => line.includes(`- name: ${stepName}`));
+  const header = all.slice(at, at + 8).join("\n");
+  check(/if: always\(\)/.test(header) && /continue-on-error: true/.test(header), `D ${stepName.slice(0, 12)}…：if: always() と continue-on-error: true`);
+  // 外の命令（curl・node・rm）を置きかえて、いろいろな道を通す
+  const results = [];
+  for (const scenario of [
+    { name: "今回のファイルがある", file: "x", curl: 0, node: 0, previous: "ok", hold: "" },
+    { name: "無い・前は404・hold なし", file: "", curl: 1, node: 1, previous: "absent", hold: "" },
+    { name: "無い・入れ直せた", file: "", curl: 0, node: 0, previous: "ok", hold: "" },
+    { name: "無い・入れ直せない", file: "", curl: 1, node: 1, previous: "fetch-failed", hold: "true" },
+    { name: "無い・入れ直したが壊れている", file: "", curl: 0, node: 1, previous: "corrupt", hold: "true" },
+  ]) {
+    const dir = mkdtempSync(join(work, "s-"));
+    const out = join(dir, "out.txt");
+    writeFileSync(out, "");
+    const stub = `set +e\ncd "${dir.replace(/\\/g, "/")}"\nmkdir -p data\n${scenario.file ? `echo '{"x":1}' > data/official-news.json; echo '{"x":1}' > data/official-schedule.json` : ""}\n` +
+      `curl() { local o=""; while [ $# -gt 0 ]; do [ "$1" = "-o" ] && o="$2"; shift; done; [ ${scenario.curl} = 0 ] && [ -n "$o" ] && echo '{"y":1}' > "$o"; return ${scenario.curl}; }\n` +
+      `node() { return ${scenario.node}; }\nSITE=https://example.invalid\n`;
+    writeFileSync(join(dir, "run.sh"), stub + script);
+    try {
+      execFileSync("bash", [join(dir, "run.sh")], { env: { ...process.env, GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: join(dir, "summary.txt"), NEWS_PREVIOUS: scenario.previous, NEWS_HOLD: scenario.hold, CALENDAR_PREVIOUS: scenario.previous }, stdio: ["ignore", "ignore", "ignore"] });
+    } catch {
+      // 失敗で終わっても、block= を書いたかを見る（continue-on-error の手順）
+    }
+    const written = readFileSync(out, "utf8");
+    results.push([scenario.name, (written.match(/block=(\w+)/) ?? [])[1] ?? "（書いていない）"]);
+  }
+  const missing = results.filter(([, value]) => value === "（書いていない）");
+  check(missing.length === 0, `D ${stepName.slice(0, 12)}…：5つの道すべてで block= を書く`, results.map(([n, v]) => `${n}=${v}`).join("／"));
+}
+rmSync(work, { recursive: true, force: true });
+console.log(`\n合計 ${pass + fail}件：成功 ${pass}／失敗 ${fail}`);
+process.exit(fail ? 1 : 0);

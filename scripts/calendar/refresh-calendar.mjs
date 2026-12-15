@@ -14,13 +14,21 @@
 //       … 公式サイトを読まずに、土台から data/official-schedule.json を作る（手元の確認用）
 //   --from-html <フォルダ>：保存した HTML（month-2026-11.html・detail-11688.html）から作る（ネットを使わない。テスト用）
 //
+//   --hold-if-previous-unreadable：【v449 ops3・N1】公開中のデータと記録の枝が「あるはずなのに使えない」（取得失敗・空・破損）とき、
+//       土台だけから作り直さずに hold を返す（書かない）。ワークフローが hold=true を見て公開を止めるときだけ付ける。
+//       付けないと今までどおり土台から作るが、必ず知らせる
+//
 // 外の障害（公式サイトが落ちている・形が変わった）では失敗にしない（終わりのコードは 0）。結果は GITHUB_OUTPUT に書く：
 //   fresh（取り直せたか）・wrote（データを書いたか）・alert（本人に知らせるか）・action（何をしたか）
+//   【v449 ops3】hold・previous（ok・partial・absent・blocked）・previous_live／previous_archive（ok・absent・fetch-failed・empty・corrupt・partial）・
+//                fetch（今回の取得：ok・partial・empty・drop・corrupt・fetch-failed）
 import { readFile, writeFile, mkdir, appendFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { fetchWithRetry, isPermanentStatus, DEFAULT_RETRY } from "../lib/fetchRetry.mjs";
+import { readPreviousJson, readPreviousText } from "../lib/previousData.mjs";
+import { assessCalendarSource, decideCalendarPrevious, classifyCalendarFetch, calendarEmptyFetchError } from "../lib/calendarPrevious.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "..", "..");
@@ -42,6 +50,7 @@ const reportFile = argValue("--report");
 const backfill = argValue("--backfill");
 const seedDetails = hasFlag("--seed-details");
 const seedOnly = hasFlag("--seed-only");
+const holdIfPreviousUnreadable = hasFlag("--hold-if-previous-unreadable");
 const outFile = path.join(REPO, core.CALENDAR_DATA_PATH);
 const seedFile = path.join(REPO, core.CALENDAR_SEED_PATH);
 
@@ -102,20 +111,15 @@ async function readJson(file) {
   }
 }
 
-async function loadJsonUrl(url, label) {
-  if (!url) return null;
-  try {
-    // 【v444 候補】自分の公開サイト・記録の枝の一時的な失敗は、最大2回やり直す（前のデータを見失って土台だけで作らないため）
-    const { response } = await fetchWithRetry(url, () => ({ headers: { Accept: "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS) }), OWN_SITE_RETRY);
-    if (response.ok) return core.fromStoredCalendarData(await response.json());
-    console.log(`${label}は無い（HTTP ${response.status}）`);
-  } catch (error) {
-    console.log(`${label}は読めませんでした（${error?.name ?? "エラー"}）`);
-  }
-  return null;
+// 【v449 ops3・N1】公開中のデータ・記録の枝は、共通の読み方で「無い（404）」と「読めない（取得失敗・空・破損）」を分けて読む。
+// 形の合わない予定は、その予定だけを外す（9割以上残れば使う）。scripts/lib/calendarPrevious.mjs
+async function loadSource(url, file, label) {
+  if (file) return assessCalendarSource(readPreviousText(existsSync(file) ? await readFile(file, "utf8") : null), { label });
+  if (!url) return assessCalendarSource({ state: "absent", detail: "指定が無い" }, { label });
+  return assessCalendarSource(await readPreviousJson(url, { retry: OWN_SITE_RETRY, timeoutMs: TIMEOUT_MS }), { label });
 }
-const loadPreviousLive = () => loadJsonUrl(previousUrl, "公開中のデータ");
-const loadArchive = async () => (archiveFile ? readJson(archiveFile) : loadJsonUrl(archiveUrl, "長く残す記録（calendar-data）"));
+const loadPreviousLive = () => loadSource(previousUrl, null, "公開中のデータ");
+const loadArchive = () => loadSource(archiveUrl, archiveFile, "長く残す記録（calendar-data）");
 
 const valid = (data) => (data && core.validateCalendarData(data).ok ? data : null);
 
@@ -196,10 +200,14 @@ if (seedOnly) {
 }
 
 // ---- 定期の取得 ----
-const live = valid(await loadPreviousLive());
+const liveSource = await loadPreviousLive();
 // 【2026-11-25】前のデータ ＝ 土台（git）＋ 公開中のデータ（Pages）＋ 長く残す記録（git の枝 calendar-data）。どれかが欠けても、ほかから引き継ぐ
-const archive = valid(await loadArchive());
-console.log(`前のデータ：土台 ${seed?.events.length ?? 0} 件・公開中 ${live?.events.length ?? "なし"}・記録 ${archive?.events.length ?? "なし"}`);
+const archiveSource = await loadArchive();
+const live = liveSource.data;
+const archive = archiveSource.data;
+const previousDecision = decideCalendarPrevious({ seed: seed ? { kind: "ok", detail: `土台：${seed.events.length} 件` } : { kind: "corrupt", detail: "土台：使えない" }, live: liveSource, archive: archiveSource });
+const holdNow = holdIfPreviousUnreadable && previousDecision.hold;
+console.log(`前のデータ：${previousDecision.state}（${previousDecision.detail}）`);
 const merged = core.mergePreviousSources(seed, live, archive);
 const previous = merged.events.length ? { schema: core.CALENDAR_SCHEMA, source: core.CALENDAR_SOURCE_LABEL, fetchedAt: live?.fetchedAt ?? archive?.fetchedAt ?? seed?.fetchedAt ?? null, lastAttempt: live?.lastAttempt ?? null, coverage: null, months: merged.months, events: merged.events } : null;
 const previousValid = valid(previous);
@@ -207,8 +215,16 @@ let fresh;
 let check = null;
 let report = null;
 const warnings = [];
+let fetchedMonthsForKind = [];
+let detailWarningCount = 0;
+let fetchError = null;
+// 【v449 ops3】公開中・記録の枝が使えず土台だけになる日は、知らせる（hold を付けたときは作り直さない）
+if (previousDecision.state === "blocked") warnings.push(`公開中のデータと記録の枝が使えない（${previousDecision.detail}）。${holdNow ? "今回は作り直さない（hold）" : "土台から作るので、土台のあとに増えた予定が一時的に公開から消える可能性"}`);
+if (previousDecision.state === "partial") warnings.push(`前のデータの一部を外して使った（${previousDecision.detail}）`);
 try {
+  if (holdNow) throw new Error("前に公開したデータが読めないので、今回は取得しない");
   const fetchedMonths = await readMonths(core.monthsToRefresh(now));
+  fetchedMonthsForKind = fetchedMonths;
   fetchedMonths.filter((month) => month.ok).forEach((month) => {
     month.items.filter((item) => item.unknownCategory !== null).forEach((item) => warnings.push(`知らないカテゴリ「${item.unknownCategory}」（予定 ${item.sourceId}）→「その他」にした`));
     month.problems.forEach((problem) => warnings.push(`予定 ${problem.sourceId}（${problem.date}）：${problem.reason}`));
@@ -218,18 +234,28 @@ try {
   const detailIds = core.eventsNeedingDetail(first.data.events, now);
   const detailResult = await readDetails(detailIds);
   warnings.push(...detailResult.warnings);
+  detailWarningCount = detailResult.warnings.length;
   const built = core.buildCalendarData({ previous: previousValid, fetchedMonths, details: detailResult.details, now });
   report = built.report;
   if (report.suspiciousMonths.length) warnings.push(`前は予定があったのに0件になった月（形が変わった可能性。前のまま）：${report.suspiciousMonths.join(", ")}`);
   check = core.checkCalendarPublication({ data: built.data, fetchedMonths, previous: previousValid, now });
+  // 【v449 ops3・N1】読めた月が全部0件（前は予定があった）→ 取得の失敗として扱う（予定に「見当たらない」の印を付けて隠さない）
+  const emptyError = calendarEmptyFetchError({ fetchedMonths, previous: previousValid });
+  if (emptyError) check = { ...check, ok: false, errors: [...check.errors, emptyError] };
   warnings.push(...check.warnings);
   fresh = check.ok ? { ok: true, data: built.data } : { ok: false, error: `検査に通らない：${check.errors.join("／")}` };
   console.log(`アクセス ${requestCount} 回・予定 ${built.data.events.length} 件（新しく ${report.added.length}・変わった ${report.changed.length}・見当たらない ${report.missing.length}）・詳細 ${detailResult.details.size}/${detailIds.length}`);
 } catch (error) {
   fresh = { ok: false, error: String(error?.message ?? error) };
+  fetchError = fresh.error;
 }
+const fetchKind = holdNow ? "not-fetched" : classifyCalendarFetch({ error: fetchError, check, fetchedMonths: fetchedMonthsForKind, report, detailWarnings: detailWarningCount });
+console.log(`今回の取得：${fetchKind}`);
 
-const decision = core.decideCalendarPublication({ fresh, previous: previousValid, now });
+// 【v449 ops3・N1】hold：書かない（土台だけのデータで、公開中のデータを上書きしない）。ワークフローの案が公開を止める
+const decision = holdNow
+  ? { action: "hold", data: null, alert: true, hold: true, reason: `公開中のデータと記録の枝が使えない（${previousDecision.detail}）。「読めない」と「無い」は違うので、土台だけで作り直さず、今回は公開しない` }
+  : core.decideCalendarPublication({ fresh, previous: previousValid, now });
 console.log(`判断：${decision.action}（${decision.reason}）`);
 if (decision.data) {
   if (!core.validateCalendarData(decision.data).ok) throw new Error("公開するデータの形が正しくない");
@@ -237,6 +263,6 @@ if (decision.data) {
   console.log(`書き出し：${core.CALENDAR_DATA_PATH}（${decision.data.events.length} 件）`);
 }
 // 知らせるのは「失敗・形の変化の注意・見当たらなくなった予定」のときだけ（日時の変更は Issue の本文に書くが、それだけでは知らせない。毎日の Issue を増やさない）
-const alert = decision.alert || warnings.length > 0 || Boolean(report?.missing?.length);
+const alert = decision.alert || warnings.length > 0 || Boolean(report?.missing?.length) || previousDecision.state === "blocked";
 if (alert && reportFile) await writeFile(reportFile, core.describeCalendarRefreshForIssue({ decision, check, report, warnings, trigger, runUrl: process.env.RUN_URL ?? "" }), "utf8");
-await setOutput({ action: decision.action, fresh: decision.action === "write-fresh" ? "true" : "false", wrote: decision.data ? "true" : "false", alert: alert ? "true" : "false" });
+await setOutput({ action: decision.action, fresh: decision.action === "write-fresh" ? "true" : "false", wrote: decision.data ? "true" : "false", alert: alert ? "true" : "false", hold: decision.hold ? "true" : "false", previous: previousDecision.state, previous_live: liveSource.kind, previous_archive: archiveSource.kind, fetch: fetchKind });

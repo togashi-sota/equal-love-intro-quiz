@@ -386,13 +386,117 @@ export function checkNewsPublication({ data, firstPageCount, problems = [], prev
   return { ok: errors.length === 0, errors, warnings };
 }
 
+// 【2026-12-14 v448 ops2・N1】前に公開したデータの状態
+// - ok：読めて形も正しい／repaired：形の合わない一部だけを直した・外した（9割以上が残った）
+// - absent：本当に無い（404・まだ公開したことが無い）
+// - unreadable：あるはずなのに読めない（通信の失敗・5xx・壊れた JSON）／invalid：読めたが形が合わず、直しても9割残らない
+// unreadable・invalid のときに「前のデータ無し」として作り直すと、公式の一覧の5ページ（50件）より古い記事が公開から落ちる
+// 【2026-12-14 v449 ops3】empty：読めたが記事が0件（公開する側は0件を公開しないので、0件が来たら壊れている）。これも作り直さない側
+export const NEWS_PREVIOUS_STATE = Object.freeze({ OK: "ok", REPAIRED: "repaired", ABSENT: "absent", UNREADABLE: "unreadable", INVALID: "invalid", EMPTY: "empty" });
+export const NEWS_PREVIOUS_BLOCKING_STATES = Object.freeze([NEWS_PREVIOUS_STATE.UNREADABLE, NEWS_PREVIOUS_STATE.INVALID, NEWS_PREVIOUS_STATE.EMPTY]);
+
+// 形の合わない前のデータから、使える記事だけを残す（知らないメンバーの ID は外す・壊れた記事は外す・確認待ちの候補は壊れていれば空に）
+// 例：検査の決まりを厳しくした・メンバーの ID を変えた日に、前のデータ全体を捨てて作り直さないため
+export function salvageOfficialNewsPrevious(previous, { now = new Date(), memberIds = null } = {}) {
+  if (!previous || typeof previous !== "object" || Array.isArray(previous) || !Array.isArray(previous.items)) return { data: null, kept: 0, dropped: 0, fixed: 0 };
+  const head = { ...previous, schema: OFFICIAL_NEWS_SCHEMA, candidates: [] };
+  let fixed = 0;
+  const items = [];
+  const seen = new Set();
+  previous.items.forEach((item) => {
+    if (!item || typeof item !== "object" || seen.has(item.id)) return;
+    let next = item;
+    if (memberIds && Array.isArray(item.memberIds) && item.memberIds.some((memberId) => !memberIds.has(memberId))) {
+      next = { ...item, memberIds: item.memberIds.filter((memberId) => memberIds.has(memberId)) };
+      fixed += 1;
+    }
+    if (validateOfficialNewsData({ ...head, items: [next] }, { now, memberIds }).ok) {
+      items.push(next);
+      seen.add(next.id);
+    }
+  });
+  const candidatesOk = Array.isArray(previous.candidates) && validateOfficialNewsData({ ...head, items: [], candidates: previous.candidates }, { now, memberIds }).ok;
+  const data = { ...head, items, candidates: candidatesOk ? previous.candidates : [] };
+  if (!validateOfficialNewsData(data, { now, memberIds }).ok) return { data: null, kept: 0, dropped: previous.items.length, fixed };
+  return { data, kept: items.length, dropped: previous.items.length - items.length, fixed };
+}
+
+// 読んだ結果（scripts/lib/previousData.mjs の readPreviousJson / readPreviousText）から、前のデータとして使えるかを決める
+// 【2026-12-14 v449 ops3】kind（なぜ使えないか）も返す：ok／absent（404）／fetch-failed（取得失敗）／empty（空データ）／
+// corrupt（破損データ：壊れた JSON・形が合わず直しても9割残らない）／partial（部分的：一部を外して9割以上残った＝repaired）
+export function assessNewsPrevious(read, { now = new Date(), memberIds = null } = {}) {
+  const detail = String(read?.detail ?? "");
+  if (read?.state === "absent") return { state: NEWS_PREVIOUS_STATE.ABSENT, kind: "absent", previous: null, detail };
+  if (read?.state !== "ok") {
+    if (read?.kind === "empty") return { state: NEWS_PREVIOUS_STATE.EMPTY, kind: "empty", previous: null, detail: detail || "空データ" };
+    return { state: NEWS_PREVIOUS_STATE.UNREADABLE, kind: read?.kind === "corrupt" ? "corrupt" : "fetch-failed", previous: null, detail: detail || "読めない" };
+  }
+  const data = read.data;
+  // 読めたが記事が0件（{"items":[]}・{}）：公開する側は0件を公開しないので、空データとして扱う（作り直すと古い記事が落ちる）
+  if (data && typeof data === "object" && !Array.isArray(data) && (!("items" in data) || (Array.isArray(data.items) && data.items.length === 0))) {
+    return { state: NEWS_PREVIOUS_STATE.EMPTY, kind: "empty", previous: null, detail: `${detail || "読めた"}が、記事が0件（空データ）` };
+  }
+  const shape = validateOfficialNewsData(data, { now, memberIds });
+  if (shape.ok) return { state: NEWS_PREVIOUS_STATE.OK, kind: "ok", previous: data, detail };
+  const salvaged = salvageOfficialNewsPrevious(data, { now, memberIds });
+  const total = Array.isArray(data?.items) ? data.items.length : 0;
+  if (salvaged.data && total > 0 && salvaged.kept >= total * NEWS_SUDDEN_DROP_RATIO) {
+    return { state: NEWS_PREVIOUS_STATE.REPAIRED, kind: "partial", previous: salvaged.data, detail: `形の合わない所を直した（${total} 件のうち ${salvaged.kept} 件を残した・メンバーの ID を直した ${salvaged.fixed} 件）：${shape.errors.slice(0, 3).join("／")}` };
+  }
+  return { state: NEWS_PREVIOUS_STATE.INVALID, kind: "corrupt", previous: null, detail: `形が合わない（${shape.errors.slice(0, 3).join("／")}）。直しても ${total} 件のうち ${salvaged.kept} 件しか残らない` };
+}
+
+// 【2026-12-14 v449 ops3・N1】今回の取得の結果を5つに分ける（Issue・GITHUB_OUTPUT の fetch に出す。公開の判断は今までの検査のまま）
+// - ok：全部読めて検査に通った
+// - absent：公式の一覧が 404・410（ページの場所が変わった可能性）。取得失敗と同じく前のデータを守る
+// - fetch-failed：1ページ目に繋がらない・5xx など
+// - empty：1ページ目が0件
+// - corrupt：形が変わった（読めない記事が多い・1ページ目が少ない・形の検査に通らない・日付が前より古い）
+// - partial：一部だけ（2ページ目以降・DISCOGRAPHY・作品ページが読めない／DISCOGRAPHY の急減で前の候補を使った）。読めた分は前のデータと合わせて公開
+// - drop：件数の急減（前の9割未満）。公開しない
+export function classifyNewsFetch({ error = null, firstPageCount = null, check = null, partialError = null, discographyError = null, detailWarnings = 0 } = {}) {
+  if (error) {
+    const text = String(error);
+    if (/HTTP (404|410)/.test(text)) return "absent";
+    if (text.includes("前に公開したデータが読めない")) return "not-fetched";
+    return "fetch-failed";
+  }
+  if (firstPageCount === 0) return "empty";
+  if (check && !check.ok) return check.errors.some((item) => String(item).includes("急減")) ? "drop" : "corrupt";
+  if (partialError || discographyError || detailWarnings > 0) return "partial";
+  return "ok";
+}
+
 // 公開のしかたを決める
 // - fresh.ok：取り直したデータを書く
 // - 失敗して前のデータ（形が正しい）がある：前のデータに「直近の取得は失敗」の印を付けて書く（前の記事は壊さない・消さない）
 // - 失敗して前のデータも無い：何も書かない（アプリは「まだ取得できていません」）
-export function decideNewsPublication({ fresh, previous = null, now = new Date(), memberIds = null }) {
+// 【2026-12-14 v448 ops2・N1】previousState・holdIfPreviousUnreadable（どちらも省略すると今までと同じ）
+// - 前のデータが「読めない」（unreadable・invalid）で holdIfPreviousUnreadable のとき：作り直さず「hold」（書かない・公開を止めてもらう・知らせる）
+// - 前のデータが無い・読めない・直したまま取り直せたとき：書くが、知らせる（黙って作り直さない）
+export function decideNewsPublication({ fresh, previous = null, now = new Date(), memberIds = null, previousState = NEWS_PREVIOUS_STATE.OK, previousDetail = "", holdIfPreviousUnreadable = false }) {
   const attemptAt = now.toISOString();
-  if (fresh?.ok) return { action: "write-fresh", alert: false, reason: "取り直したデータで公開", data: fresh.data };
+  const previousNote = previousDetail ? `：${String(previousDetail).slice(0, 200)}` : "";
+  if (holdIfPreviousUnreadable && NEWS_PREVIOUS_BLOCKING_STATES.includes(previousState)) {
+    return {
+      action: "hold",
+      alert: true,
+      hold: true,
+      reason: `前に公開したデータが読めない（${previousState}${previousNote}）。「読めない」と「無い」は違うので作り直さず、今回は公開しない（サイトは前のまま）`,
+      data: null,
+    };
+  }
+  if (fresh?.ok) {
+    if (previousState === NEWS_PREVIOUS_STATE.OK) return { action: "write-fresh", alert: false, reason: "取り直したデータで公開", data: fresh.data };
+    const why = {
+      [NEWS_PREVIOUS_STATE.REPAIRED]: `前のデータの一部を直して引き継いだ${previousNote}`,
+      [NEWS_PREVIOUS_STATE.ABSENT]: `前に公開したデータが無かった${previousNote}。公式の一覧の ${NEWS_MAX_PAGES} ページ分だけで作った`,
+      [NEWS_PREVIOUS_STATE.UNREADABLE]: `前に公開したデータが読めないまま作り直した${previousNote}。公式の一覧の ${NEWS_MAX_PAGES} ページより古い記事は公開から落ちた可能性`,
+      [NEWS_PREVIOUS_STATE.INVALID]: `前に公開したデータの形が合わないまま作り直した${previousNote}。公式の一覧の ${NEWS_MAX_PAGES} ページより古い記事は公開から落ちた可能性`,
+      [NEWS_PREVIOUS_STATE.EMPTY]: `前に公開したデータが空（0件）のまま作り直した${previousNote}。公式の一覧の ${NEWS_MAX_PAGES} ページより古い記事は公開から落ちた可能性`,
+    }[previousState] ?? `前のデータの状態：${previousState}`;
+    return { action: "write-fresh", alert: true, reason: `取り直したデータで公開（${why}）`, data: fresh.data };
+  }
   const error = String(fresh?.error ?? "不明な失敗").slice(0, 300);
   const previousUsable = previous && validateOfficialNewsData(previous, { now, memberIds }).ok;
   if (previousUsable) {
