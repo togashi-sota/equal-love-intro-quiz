@@ -231,7 +231,9 @@ async function testScreensAndGuide() {
   assertEqual(mainSource.includes("open.firstRunGuide"), true, "main.js: ガイドの「はじめての案内をホームに出す」を扱う");
   ["引き継ぎが完了しました", "復元が完了しました"].forEach((done) => {
     const at = mainSource.indexOf(done);
-    assertEqual(at > 0 && mainSource.indexOf("markFirstRunGuideDone();", at) > at && mainSource.indexOf("markFirstRunGuideDone();", at) < mainSource.indexOf("window.location.reload()", at), true, `main.js: 「${done}」のあと、再読み込みの前に初めての案内の印を done にする`);
+    // 【v453 transfer】完了の文を作る直前（同じ関数の中）で印を付ける形になったので、「文の前後 400 文字以内にあり、再読み込みより前」を確かめる
+    const markAt = mainSource.lastIndexOf("markFirstRunGuideDone();", at);
+    assertEqual(at > 0 && markAt > 0 && at - markAt < 400 && markAt < mainSource.indexOf("window.location.reload()", at), true, `main.js: 「${done}」のあと、再読み込みの前に初めての案内の印を done にする`);
   });
   const html = await fetchText("index.html");
   assertEqual(/<section id="home-first-guide"[^>]*hidden>/.test(html), true, "index.html: 案内の入れ物は最初は隠しておく（既存の人に一瞬も出さない）");

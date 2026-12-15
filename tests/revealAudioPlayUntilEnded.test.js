@@ -173,7 +173,8 @@ export async function runRevealAudioPlayUntilEndedTests() {
     // 「次へ」クリックは今までどおり明示的にstopAudio()を呼ぶこと。
     const nextBtnListenerStart = source.indexOf('questionElements.nextButton.addEventListener("click"');
     assertEqual(nextBtnListenerStart !== -1, true, "js/instantChallengeScreen.js：nextButtonのクリックリスナーが存在する（前提条件）");
-    const nextBtnListenerBody = source.slice(nextBtnListenerStart, nextBtnListenerStart + 400);
+    // 【v453】games2 で二重押しの守りとコメントが入ったので、見る範囲を 400→1000 文字に広げる（確かめる中身は同じ）
+    const nextBtnListenerBody = source.slice(nextBtnListenerStart, nextBtnListenerStart + 1000);
     assertEqual(
       nextBtnListenerBody.includes("stopAudio();"),
       true,
