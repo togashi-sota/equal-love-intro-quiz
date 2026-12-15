@@ -202,6 +202,55 @@ function cleanAlsoAlbums(value, primary) {
   return Array.isArray(value) ? [...new Set(value.filter((id) => typeof id === "string" && ID_PATTERN.test(id) && id !== primary))].slice(0, WORK_ALSO_ALBUMS_MAX) : [];
 }
 
+// 【v453 backup2・④】同じ作品（同じ workId）がこの端末にあり、バックアップの方が「あとで直した」作品のとき、
+// 新しい方の情報に合わせる変更を作る（純粋な関数。書き込まない）。
+// 困っていたこと：古いバックアップ → 新しいバックアップの順に戻すと、作品が「もうある」ので飛ばし、
+//   新しい方で直したタイトル・お気に入りなどが入らなかった（v452 bstress C4）。
+// 決まり：
+//   ・比べるのは作品の updatedAt（その作品を最後に直した時刻）だけ。バックアップの方が新しいときだけ変える。
+//     この端末であとから直した作品・同じ時刻の作品は変えない（新しいデータを古いバックアップで上書きしない＝今までどおり）。
+//   ・新しい方に合わせる：タイトル・公演名と公演の id（組で）・場所・日付（自分で入れた日）・メモ・お気に入り・聖地・主なアルバム。
+//   ・足し合わせる（消さない）：ほかに入れたアルバム・タグ・メンバー。この端末で入れたアルバムの関連付けは残す。
+//   ・変えない：撮影日時（takenAt。写真・動画から読んだ元の値）・写真・動画・フレームの設定・縮小画像・作った日時。
+// current・incoming は sanitizeWorkMeta を通した形。戻り値：変える項目（updatedAt を含む）か、変えるものが無ければ null
+export function newerRestoredWorkChanges(current, incoming) {
+  if (!current || !incoming || current.workId !== incoming.workId) return null;
+  if (!(Number(incoming.updatedAt) > Number(current.updatedAt ?? 0))) return null;
+  const changes = {};
+  const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  for (const field of ["title", "placeName", "date", "memo", "seichiSpotId"]) if (!same(current[field] ?? "", incoming[field] ?? "")) changes[field] = incoming[field] ?? "";
+  if (!same(current.eventName ?? "", incoming.eventName) || !same(current.liveId ?? "", incoming.liveId)) Object.assign(changes, { eventName: incoming.eventName, liveId: incoming.liveId });
+  if ((current.favorite === true) !== (incoming.favorite === true)) changes.favorite = incoming.favorite === true;
+  const primary = incoming.albumId || current.albumId || "other";
+  const before = [current.albumId, ...(current.alsoAlbumIds ?? [])];
+  const also = cleanAlsoAlbums([...before, ...(incoming.alsoAlbumIds ?? [])].filter((id) => id !== "other"), primary);
+  if (primary !== current.albumId) changes.albumId = primary;
+  if (!same(also, current.alsoAlbumIds ?? [])) changes.alsoAlbumIds = also;
+  const tags = cleanTags([...(current.tags ?? []), ...(incoming.tags ?? [])]);
+  if (!same(tags, current.tags ?? [])) changes.tags = tags;
+  const memberIds = [...new Set([...(current.memberIds ?? []), ...(incoming.memberIds ?? [])])].slice(0, 16);
+  if (!same(memberIds, current.memberIds ?? [])) changes.memberIds = memberIds;
+  if (Object.keys(changes).length === 0) return null;
+  // 並び（updatedAt）はバックアップの時刻にそろえる（同じバックアップをもう一度戻しても、もう変えない）
+  changes.updatedAt = incoming.updatedAt;
+  return changes;
+}
+
+// 【v453 backup2・④】アルバムの名前：バックアップの方があとで直した名前なら { name, nameUpdatedAt }、そうでなければ null（純粋な関数）
+export function albumRenameFromBackup(existing, incoming) {
+  const name = cleanText(incoming?.name, ALBUM_NAME_MAX);
+  const at = Number(incoming?.nameUpdatedAt);
+  if (!existing || !name || !Number.isFinite(at) || at <= 0) return null;
+  if (!(at > (Number(existing.nameUpdatedAt) || 0)) || name === existing.name) return null;
+  return { name, nameUpdatedAt: at };
+}
+
+// 名前を直した時刻を、戻したアルバムにも残す（次に別のバックアップを戻すとき比べられるように）
+function renameStamp(album) {
+  const at = Number(album?.nameUpdatedAt);
+  return Number.isFinite(at) && at > 0 ? { nameUpdatedAt: at } : {};
+}
+
 // 【v440】この作品がそのアルバムに入っているか（主なアルバム・ほかに入れたアルバムのどちらでも）
 export function workInAlbum(work, albumId) {
   return Boolean(work) && (work.albumId === albumId || (Array.isArray(work.alsoAlbumIds) && work.alsoAlbumIds.includes(albumId)));
@@ -749,25 +798,40 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       await write([{ store: "works", put: { ...current, ...changes } }]);
       return "merged";
     },
+    // 【v453 backup2・④】同じ作品がこの端末にあり、バックアップの方があとで直した作品なら、新しい方の情報に合わせる
+    //   （newerRestoredWorkChanges の決まり。写真・動画・撮影日時・フレームは変えない）。戻り値："updated" ／ "same"（変えるもの無し・この端末の方が新しい）／ "skipped"
+    async applyNewerRestoredWork(meta, photoIdMap = new Map()) {
+      const incoming = sanitizeWorkMeta({ ...meta, photoIds: (meta?.photoIds ?? []).map((id) => photoIdMap.get(id) ?? id) });
+      if (!incoming) return "skipped";
+      const current = await backend.get("works", incoming.workId);
+      if (!current) return "skipped";
+      const changes = newerRestoredWorkChanges(current, incoming);
+      if (!changes) return "same";
+      await write([{ store: "works", put: { ...current, ...changes } }]);
+      return "updated";
+    },
     async restoreAlbum(album) {
       if (!album || !ID_PATTERN.test(album.albumId ?? "")) return "skipped";
       // 【v442】表紙（coverWorkId）も戻す。この端末のアルバムに表紙がまだ無いときだけ（決めた表紙を上書きしない）
       const cover = typeof album.coverWorkId === "string" && /^[a-z0-9:-]{2,90}$/.test(album.coverWorkId) ? { coverWorkId: album.coverWorkId } : {};
       const existing = await backend.get("albums", album.albumId);
       if (existing) {
-        if (cover.coverWorkId && !existing.coverWorkId) await write([{ store: "albums", put: { ...existing, ...cover } }]);
-        return "exists";
+        // 【v453 backup2・④】名前を直した時刻（nameUpdatedAt）がバックアップの方が新しければ、新しい名前にする（この端末であとから直した名前は変えない）。
+        //   時刻の無い古いバックアップでは変えない（今までどおり）
+        const renamed = albumRenameFromBackup(existing, album);
+        if (renamed || (cover.coverWorkId && !existing.coverWorkId)) await write([{ store: "albums", put: { ...existing, ...(cover.coverWorkId && !existing.coverWorkId ? cover : {}), ...(renamed ?? {}) } }]);
+        return renamed ? "renamed" : "exists";
       }
       // 【v440】初めからあるアルバムの名前・並び：この端末でまだ変えていないときだけ戻す（この端末で変えた名前を上書きしない）
       if (DEFAULT_ALBUMS.some((item) => item.albumId === album.albumId)) {
         const builtInName = cleanText(album.name, ALBUM_NAME_MAX);
         if (!builtInName) return "skipped";
-        await write([{ store: "albums", put: { albumId: album.albumId, name: builtInName, ...(Number.isFinite(album.order) ? { order: album.order } : {}), ...cover } }]);
+        await write([{ store: "albums", put: { albumId: album.albumId, name: builtInName, ...(Number.isFinite(album.order) ? { order: album.order } : {}), ...cover, ...renameStamp(album) } }]);
         return "added";
       }
       const name = cleanText(album.name, ALBUM_NAME_MAX);
       if (!name) return "skipped";
-      await write([{ store: "albums", put: { albumId: album.albumId, name, order: Number.isFinite(Number(album.order)) && album.order !== null && album.order !== "" ? Number(album.order) : now(), createdAt: Number(album.createdAt) || now(), ...cover } }]);
+      await write([{ store: "albums", put: { albumId: album.albumId, name, order: Number.isFinite(Number(album.order)) && album.order !== null && album.order !== "" ? Number(album.order) : now(), createdAt: Number(album.createdAt) || now(), ...cover, ...renameStamp(album) } }]);
       return "added";
     },
     async restoreStory(story, existingWorkIds) {
@@ -854,7 +918,8 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       if (!clean) throw new PhotoStudioStoreError("invalid", "名前が空");
       const current = (await backend.get("albums", albumId)) ?? DEFAULT_ALBUMS.find((album) => album.albumId === albumId);
       if (!current) throw new PhotoStudioStoreError("not-found", "見つからない");
-      await write([{ store: "albums", put: { ...current, albumId, name: clean } }]);
+      // 【v453 backup2・④】名前を直した時刻（バックアップを戻すとき、どちらの名前が新しいかを比べる。古い版のアプリは読まない項目）
+      await write([{ store: "albums", put: { ...current, albumId, name: clean, nameUpdatedAt: now() } }]);
     },
   };
   return store;
