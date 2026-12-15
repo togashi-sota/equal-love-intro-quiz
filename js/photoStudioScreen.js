@@ -1614,7 +1614,7 @@ async function renderBackup() {
     const expected = Math.max(0, ...inspected.parts.map((part) => Number(part.manifest.parts) || 1));
     const got = new Set(inspected.parts.map((part) => part.manifest.part));
     const tooBig = free !== null && inspected.newBytes > free;
-    const go = h("button", { type: "button", class: "ps-button", id: "ps-backup-restore-go", text: tooBig ? "それでも戻す" : "この内容で戻す", disabled: !inspected.ok || inspected.newWorks === 0 });
+    const go = h("button", { type: "button", class: "ps-button", id: "ps-backup-restore-go", text: tooBig ? "それでも戻す" : "この内容で戻す", disabled: !inspected.ok || (inspected.newWorks === 0 && !(inspected.newLiveNotes > 0) && !(inspected.newSeichiRefs > 0)) });
     const summary = h(
       "div",
       { class: "ps-save-panel", id: "ps-backup-restore-summary" },
@@ -1626,7 +1626,9 @@ async function renderBackup() {
       inspected.ok ? h("p", { class: `ps-note${tooBig ? " ps-notice ps-notice--warn" : ""}`, id: "ps-backup-restore-space", text: `必要な空き：約 ${formatSize(inspected.newBytes)}${free !== null ? `（このアプリがまだ使える量の目安：約 ${formatSize(free)}）` : "（空きの目安はこの端末では分かりません）"}${tooBig ? "。空きが足りない可能性があります。足りなくなったら途中で止まり、戻せた分は残ります。" : ""}` }) : null,
       inspected.ok && got.size < expected ? h("p", { class: "ps-notice", id: "ps-backup-restore-missing", text: `このバックアップは ${expected}個に分かれています。いま選んだのは ${got.size}個です（選んだ分だけでも戻せます。残りはあとで選べます）。` }) : null,
       inspected.errors.length > 0 ? h("ul", { class: "ps-import-failed" }, inspected.errors.map((item) => h("li", { text: `${item.name}：${item.reason}` }))) : null,
-      inspected.ok && inspected.newWorks === 0 ? h("p", { class: "ps-status is-ok", text: "このファイルの作品は、もう全部この端末にあります（足すものはありません）。" }) : null,
+      inspected.ok && inspected.newWorks === 0 && !(inspected.newLiveNotes > 0) && !(inspected.newSeichiRefs > 0) ? h("p", { class: "ps-status is-ok", text: "このファイルの作品は、もう全部この端末にあります（足すものはありません）。" }) : null,
+      // 【v452 backup・bstress ③】作品は全部あっても、感想・聖地の印だけ足せる
+      inspected.ok && inspected.newWorks === 0 && (inspected.newLiveNotes > 0 || inspected.newSeichiRefs > 0) ? h("p", { class: "ps-note", id: "ps-backup-restore-notes-only", text: `作品は全部この端末にあります。ライブの感想 ${inspected.newLiveNotes ?? 0}件・聖地の写真の印 ${inspected.newSeichiRefs ?? 0}件を足せます。` }) : null,
       h("div", { class: "px-buttons" }, go, h("button", { type: "button", class: "ps-text-button", text: "やめる", onclick: () => restoreStatus.replaceChildren(...results) })),
     );
     const runRestore = async () => {
@@ -1643,7 +1645,7 @@ async function renderBackup() {
       const retry = h("button", { type: "button", class: "ps-button ps-button--small", id: "ps-backup-restore-retry", text: "もう一度戻す（まだ入っていない分だけ）", onclick: () => restoreInput.click() });
       setChildren(restoreStatus,
         ...results,
-        h("p", { class: `ps-status ${result.failed.length > 0 || result.stopped ? "is-error" : "is-ok"}`, id: "ps-backup-restored", text: `戻しました：作品 ${result.worksAdded}件・写真 ${result.photosAdded}枚・動画 ${result.videosAdded}本${result.albumsAdded ? `・アルバム ${result.albumsAdded}` : ""}${result.storiesAdded ? `・ストーリー ${result.storiesAdded}` : ""}。${result.stopped ? "端末の空きが足りないため途中で止めました（戻せた分は残っています）。" : ""}` }),
+        h("p", { class: `ps-status ${result.failed.length > 0 || result.stopped ? "is-error" : "is-ok"}`, id: "ps-backup-restored", text: `戻しました：作品 ${result.worksAdded}件・写真 ${result.photosAdded}枚・動画 ${result.videosAdded}本${result.albumsAdded ? `・アルバム ${result.albumsAdded}` : ""}${result.storiesAdded ? `・ストーリー ${result.storiesAdded}` : ""}${result.storiesExtended ? `・ストーリーの並びに足した ${result.storiesExtended}` : ""}${result.liveNotesAdded ? `・ライブの感想 ${result.liveNotesAdded}件` : ""}${result.seichiRefsAdded ? `・聖地の写真の印 ${result.seichiRefsAdded}件` : ""}。${result.stopped ? "端末の空きが足りないため途中で止めました（戻せた分は残っています）。" : ""}` }),
         // 【v452 backup】同じ写真・動画が前からあったときは、増やさずにまとめた（アルバム・公演などの印は今の作品に足した）
         (result.worksMerged ?? 0) > 0 || (result.videosSame ?? 0) > 0 ? h("p", { class: "ps-note", id: "ps-backup-restore-merged", text: `この端末に前からあった同じ写真・動画は増やしていません（${result.worksMerged ? `作品 ${result.worksMerged}件` : ""}${result.worksMerged && result.videosSame ? "・" : ""}${result.videosSame ? `動画 ${result.videosSame}本` : ""}）。アルバム・公演などの印は、今ある作品に足しました。` }) : null,
         result.failed.length > 0 ? h("ul", { class: "ps-import-failed", id: "ps-backup-restore-failed" }, result.failed.slice(0, 20).map((item) => h("li", { text: `${item.name}：${item.reason}` }))) : null,

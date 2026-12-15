@@ -305,7 +305,83 @@ async function runReviewR1Tests() {
   assertEqual([r3.saved.length, r3.skipped.length, (await st3.listVideos()).length], [1, 1, 2], "S-3：目印だけの一覧でも、前からある動画と同じものは飛ばす（中身の違う1本だけ保存）");
 }
 
+async function runBstressFixTests() {
+  console.log("--- v452 backup bstress の依頼（①分割のストーリー・②壊れた ZIP・③感想と印を先に・感想だけ戻す） ---");
+  // ① 分割したバックアップでもストーリーの並びが欠けない
+  const src = createPhotoStudioStore(createMemoryStudioBackend(), { now: clockFrom(1_980_000_000_000) });
+  const ids = [];
+  for (let i = 0; i < 8; i += 1) ids.push((await src.addPlainPhoto({ albumId: "live" }, { blob: new Blob([bytes(4000, 80 + i)], { type: "image/jpeg" }), thumb: jpeg(90 + i), width: 10, height: 10, thumbWidth: 10, thumbHeight: 10 })).work.workId);
+  const order = [ids[5], ids[0], ids[7], ids[2], ids[6], ids[1], ids[4], ids[3]];
+  await src.saveStory({ title: "ファイルをまたぐ", items: order.map((workId) => ({ workId, seconds: 3 })) });
+  const plan = await planZipBackup(src, { partLimit: 12000 });
+  const files = [];
+  for (let i = 0; i < plan.parts.length; i += 1) files.push(new File([await buildZipPart(plan, i)], `part${i + 1}.zip`));
+  assertEqual(files.length >= 3, true, "（前提）3つ以上に分かれる");
+  const storyOrder = async (store) => ((await store.listStories())[0]?.items ?? []).map((item) => item.workId);
+  const together = createPhotoStudioStore(createMemoryStudioBackend());
+  await restore(files, together);
+  assertEqual(await storyOrder(together), order, "① 全部いっしょに：並びが元と同じ");
+  const reversed = createPhotoStudioStore(createMemoryStudioBackend());
+  await restore([...files].reverse(), reversed);
+  assertEqual(await storyOrder(reversed), order, "① 逆の順：並びが元と同じ");
+  const oneByOne = createPhotoStudioStore(createMemoryStudioBackend());
+  for (const file of files) await restore([file], oneByOne);
+  assertEqual([await storyOrder(oneByOne), (await oneByOne.listStories()).length], [order, 1], "① 1つずつ：最後には並びが元と同じ（ストーリーは1つ）");
+  // この端末で並べ替えたストーリーは並べ替えない（後ろに足すだけ・今の並びは消さない）
+  const edited = createPhotoStudioStore(createMemoryStudioBackend());
+  await restore([files[0]], edited);
+  const story = (await edited.listStories())[0];
+  const mine = [...story.items].reverse();
+  await edited.saveStory({ storyId: story.storyId, title: story.title, items: mine });
+  for (const file of files.slice(1)) await restore([file], edited);
+  const after = await storyOrder(edited);
+  assertEqual([after.slice(0, mine.length), after.length], [mine.map((item) => item.workId), 8], "① この端末で並べ替えた分はそのまま・足りない作品を後ろに足す");
+
+  // ② 中の1バイトが壊れた ZIP：その写真だけ飛ばす（理由つき）・ほかは戻す
+  const one = await zipOf(src, "whole.zip");
+  const raw = new Uint8Array(await one[0].arrayBuffer());
+  const entries = await readStoredZip(one[0]);
+  const target = [...entries.keys()].find((name) => /^photos\/[^/]+\.jpg$/.test(name) && !name.endsWith("-thumb.jpg"));
+  const slice = entries.get(target);
+  // 切り出しの位置を探す（中身の先頭の 64バイトで見つける）
+  const head = new Uint8Array(await slice.slice(0, 64).arrayBuffer());
+  let at = -1;
+  for (let i = 0; i < raw.length - 64 && at < 0; i += 1) if (head.every((value, k) => raw[i + k] === value)) at = i;
+  const broken = raw.slice();
+  broken[at + 100] ^= 0xff;
+  const dest = createPhotoStudioStore(createMemoryStudioBackend());
+  const r2 = await restore([new File([broken], "broken.zip")], dest);
+  const brokenId = target.slice("photos/".length, -".jpg".length);
+  assertEqual([r2.photosAdded, Boolean(await dest.getPhoto(brokenId)), r2.failed.some((item) => item.reason.includes("壊れています")), r2.worksAdded], [7, false, true, 7], "② 壊れた写真1枚だけ飛ばし（理由つき）、ほかの7枚と作品は戻す");
+
+  // ③ 感想・聖地の印：作品が全部あっても足せる（確認で数える・戻すと入る）。試験の前の値は最後に戻す
+  const keys = ["equalLovePhoto.liveNotes.v1", "equalLovePhotoStudio.seichiRefs.v1"];
+  const saved = keys.map((key) => localStorage.getItem(key));
+  try {
+    keys.forEach((key) => localStorage.removeItem(key));
+    const notesSrc = createPhotoStudioStore(createMemoryStudioBackend(), { now: clockFrom(1_990_000_000_000) });
+    await notesSrc.addPlainPhoto({ albumId: "live" }, { blob: jpeg(120), thumb: jpeg(121), width: 10, height: 10, thumbWidth: 10, thumbHeight: 10 });
+    localStorage.setItem(keys[0], JSON.stringify({ "live-test|2026-10-16": { note: "試験の感想", updatedAt: 1 } }));
+    localStorage.setItem(keys[1], JSON.stringify({ "sp-test-photo": { fav: true } }));
+    const notesZip = await zipOf(notesSrc, "notes.zip");
+    const same = createPhotoStudioStore(createMemoryStudioBackend());
+    await restore(notesZip, same); // 作品はもう全部ある状態にする
+    keys.forEach((key) => localStorage.removeItem(key)); // 感想・印だけ消えた（強制終了で消えた）状態
+    const inspected = await inspectZipBackups(notesZip, same);
+    assertEqual([inspected.newWorks, inspected.newLiveNotes, inspected.newSeichiRefs], [0, 1, 1], "③ 作品が全部あっても、足せる感想・印を数える（［この内容で戻す］が押せる）");
+    const r3 = await restoreZipBackups(inspected, same);
+    assertEqual([r3.liveNotesAdded, r3.seichiRefsAdded, JSON.parse(localStorage.getItem(keys[0]))["live-test|2026-10-16"]?.note], [1, 1, "試験の感想"], "③ 感想・印だけ戻る");
+  } finally {
+    keys.forEach((key, i) => (saved[i] === null ? localStorage.removeItem(key) : localStorage.setItem(key, saved[i])));
+  }
+  // ③ 書く順：感想・印は写真より先（restoreZipBackups の中の順をコードで確かめる）
+  const code = await (await fetch(new URL("../js/photoStudioZipBackup.js", import.meta.url))).text();
+  const body = code.slice(code.indexOf("export async function restoreZipBackups"));
+  assertEqual(body.indexOf("mergeLiveNotes(manifest.liveNotes)") < body.indexOf("store.restorePhoto("), true, "③ 感想・印を写真・動画・作品より先に書く");
+}
+
 export async function runBackupV452Tests() {
+  await runBstressFixTests();
   await runReviewR1Tests();
   await runSeichiCandidateBackupTests();
   await runImportVideoTests();
