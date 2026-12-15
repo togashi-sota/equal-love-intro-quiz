@@ -1,0 +1,208 @@
+/* 【v453 research2・本人の指示 §10・§15】
+   1. 個人ページ「MAGAZINE 雑誌の掲載」の小さな行（js/magazinesSection.js）。
+      1件は2〜3行。最近の3件＋［すべて見る］で年ごとの一覧、件数が多い人だけ年・雑誌名・掲載の形で絞る。
+   2. 楽曲一覧の行の［…］メニュー（js/songlist.js）。「この情報が違うかも」「プレイリストに追加」をまとめ、
+      ふだんは行の高さを増やさない。 */
+
+/* ---- 1. 雑誌の行 ---- */
+.magazine-summary {
+  margin: 2px 0 6px;
+  font-size: 0.75rem;
+  color: var(--color-text);
+  opacity: 0.75;
+}
+
+.magazine-recent-list,
+.magazine-year-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-border);
+  overflow: hidden;
+}
+
+.magazine-row {
+  padding: 8px 12px;
+  border-top: 1px solid var(--color-card-border);
+  min-width: 0;
+}
+
+.magazine-row:first-child {
+  border-top: 0;
+}
+
+.magazine-row[hidden],
+.magazine-recent-list[hidden],
+.magazine-all-panel[hidden],
+.magazine-collapse-button[hidden] {
+  display: none;
+}
+
+.magazine-row-head {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  line-height: 1.45;
+}
+
+.magazine-row-date {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--color-text);
+  opacity: 0.65;
+  white-space: nowrap;
+}
+
+/* 表紙の札（告知に「その人が表紙」とある号だけ） */
+.magazine-row-cover {
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: var(--color-primary-dark);
+  background: var(--color-primary-light);
+  padding: 0 8px;
+  border-radius: 999px;
+}
+
+.magazine-row-title {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.magazine-row-detail {
+  margin: 2px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--color-text);
+  opacity: 0.72;
+  overflow-wrap: anywhere;
+}
+
+.magazine-row-links {
+  margin: 2px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+
+/* 外部リンクは小さな文字のリンク（押す場所は 32px の高さを取る） */
+.magazine-row-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.magazine-year-heading {
+  margin: 12px 0 4px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--color-primary-dark);
+}
+
+.magazine-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: 10px 0 4px;
+}
+
+.magazine-filter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 130px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.magazine-filter-label {
+  white-space: nowrap;
+}
+
+.magazine-filter select {
+  min-width: 0;
+  flex: 1 1 auto;
+  max-width: 100%;
+  min-height: 36px;
+  font-size: 16px; /* iPhone で選んだときに画面が拡大されないよう 16px */
+  border: 1px solid var(--color-card-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.magazine-filter-note,
+.magazine-filter-count,
+.magazine-empty {
+  margin: 4px 0 0;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--color-text);
+  opacity: 0.7;
+}
+
+/* ---- 2. 楽曲一覧の行の［…］メニュー ---- */
+.track-more-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--color-card-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: #6c757d;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.track-more-button[aria-expanded="true"] {
+  color: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+}
+
+/* 開いたときだけ、行の中（ボタンの並びのすぐ下）に小さな選択肢を出す */
+.track-more-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  margin-top: 4px;
+}
+
+.track-more-menu[hidden] {
+  display: none;
+}
+
+.track-more-menu .info-report {
+  margin-top: 0;
+}
+
+.track-more-menu .track-more-item {
+  min-height: 32px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: #6c757d;
+  font: inherit;
+  font-size: 0.72rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}

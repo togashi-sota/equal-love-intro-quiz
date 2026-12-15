@@ -201,6 +201,7 @@
     // 【2026-11-01新設】テレビ出演（バラエティ・情報番組）
     import { runTvVarietyTests } from "./tests/tvVariety.test.js";
     import { runMagazinesTests } from "./tests/magazines.test.js";
+    import { runMagazinesV453Tests } from "./tests/magazinesV453.test.js"; // 【v453 research2】雑誌の個人ページの形・楽曲一覧の［…］
     import { runGoodsTests } from "./tests/goods.test.js";
     // 【2026-11-02新設】YouTube 出演図鑑
     import { runYoutubeAppearancesTests } from "./tests/youtubeAppearances.test.js";
@@ -727,6 +728,7 @@
     await runCdSalesTests();
     await runTvVarietyTests();
     await runMagazinesTests();
+    await runMagazinesV453Tests();
     await runGoodsTests();
     await runYoutubeAppearancesTests();
     await runCdBonusTests();

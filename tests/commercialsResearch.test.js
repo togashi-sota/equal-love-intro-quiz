@@ -55,7 +55,14 @@ export function runCommercialsResearchTests() {
   assertEqual(ORIGINAL_17_IDS.filter((id) => !find(id)), [], "A: 既存の17件を1件も消していない");
   // 【2026-10-27】齋藤樹愛羅のUSJ「ユニハロ」WebCMを1件追加して36件
   // 【2026-10-28】大谷映美里のミスド福袋2026 WEB動画・＝LOVE名義のCoCo壱番屋「CoCo de オフカレー」を追加して38件
-  assertEqual(COMMERCIALS.length, 40, "A: 登録総数は40件（17件＋新規18件＋2026-10-27追加1件＋2026-10-28追加2件＋2026-11-03追加1件〈ももチキ人生〉＋2026-12-04追加1件〈AOKI〉）");
+  assertEqual(COMMERCIALS.length, 41, "A: 登録総数は41件（17件＋新規18件＋2026-10-27追加1件＋2026-10-28追加2件＋2026-11-03追加1件〈ももチキ人生〉＋2026-12-04追加1件〈AOKI〉＋2026-12-16追加1件〈リスパ〉）");
+  // 【v453 research2】リスパのコラボは既存の「コラボキャンペーン」・＝LOVE名義（公式に「全員」とは書かれていない）。新しい分類は作らない
+  const lispa = COMMERCIALS.find((cm) => cm.id === "collab-group-lispa-2025");
+  assertEqual(
+    lispa && [lispa.kind, lispa.isGroup, lispa.groupParticipation, lispa.date, lispa.endDate, lispa.sourceUrls.every((u) => u.startsWith("https://equal-love.jp/schedule/detail/"))],
+    [COMMERCIAL_KIND.COLLAB_CAMPAIGN, true, GROUP_PARTICIPATION.GROUP, "2025-08-17", "2025-08-22", true],
+    "A: リスパのコラボは＝LOVE名義のコラボキャンペーン（公式の告知 2025-08-17〜22）",
+  );
   assertEqual(new Set(COMMERCIALS.map((cm) => cm.id)).size, COMMERCIALS.length, "A: IDに重複が無い");
   const signature = (cm) => `${cm.brand}|${cm.title}|${cm.date}`;
   assertEqual(new Set(COMMERCIALS.map(signature)).size, COMMERCIALS.length, "A: 同じ企業・タイトル・日付の二重登録が無い");
