@@ -62,11 +62,72 @@
     return "アプリの読み込みに時間がかかっています。電波の良い所で［もう一度読み込む］を押すと直ることがあります。";
   }
 
+  // 【2026-12-15 v452 soak A1】起動できなかったときに、待っている新しい版の Service Worker へ切り替える。
+  // なぜ：古い版の箱（キャッシュ）の一部が欠けていて、サーバーはもう新しい版のとき、古い版の SW は箱にある古い部品と
+  // ネットの新しい部品を混ぜて返し、import の名前が合わずに起動できない（v452 soak で再現）。新しい版の SW は入り終わっても
+  // 「待機中」のまま。有効にする合図（skipWaiting）は main.js が安全な画面で送る決まりだが、main.js が動けないので永久に送られず、
+  // 開き直しても同じ形のままになる。起動できていない＝クイズ・対戦・保存の途中ではないので、ここで合図を送ってよい。
+  // 保存データ（IndexedDB・localStorage）には触らない。同じタブで何度も繰り返さないよう、sessionStorage に時刻の印を残す（60 秒に1回まで）。
+  var RECOVER_MARK_KEY = "equalLoveIntroQuiz.bootRecoverAt";
+  var RECOVER_INTERVAL_MS = 60000;
+
+  // 待っている新しい版があれば有効にして、受け持ちが変わったら読み込み直す。戻り値の Promise：切り替えを始めたら true
+  function activateWaitingWorker(win, options) {
+    var sw = options && options.serviceWorker !== undefined ? options.serviceWorker : (win.navigator && win.navigator.serviceWorker);
+    var storage = options && options.storage !== undefined ? options.storage : (function () { try { return win.sessionStorage; } catch (error) { return null; } })();
+    var now = options && typeof options.now === "function" ? options.now : function () { return Date.now(); };
+    var reload = options && typeof options.reload === "function" ? options.reload : function () { win.location.reload(); };
+    if (!sw || typeof sw.getRegistration !== "function") return Promise.resolve(false);
+    try {
+      var last = storage ? Number(storage.getItem(RECOVER_MARK_KEY) || 0) : 0;
+      if (last && now() - last < RECOVER_INTERVAL_MS) return Promise.resolve(false);
+    } catch (error) { /* 印を読めなくても続ける */ }
+    return Promise.resolve(sw.getRegistration()).then(function (registration) {
+      if (!registration) return false;
+      var waiting = registration.waiting;
+      if (!waiting) {
+        // まだ入れている途中・まだ気づいていない新しい版があるかもしれない。入り終わったら（installed）同じ切り替えをする
+        var watch = function (worker) {
+          if (!worker || typeof worker.addEventListener !== "function") return;
+          worker.addEventListener("statechange", function () {
+            if (worker.state === "installed" && registration.waiting) activateWaitingWorker(win, options);
+          });
+        };
+        try {
+          if (registration.installing) watch(registration.installing);
+          else if (typeof registration.addEventListener === "function") {
+            registration.addEventListener("updatefound", function () { watch(registration.installing); });
+          }
+          if (typeof registration.update === "function") registration.update().catch(function () {});
+        } catch (error) { /* 何もしない */ }
+        return false;
+      }
+      try { if (storage) storage.setItem(RECOVER_MARK_KEY, String(now())); } catch (error) { /* 印を残せなくても続ける */ }
+      var reloaded = false;
+      var once = function () {
+        if (reloaded) return;
+        reloaded = true;
+        reload();
+      };
+      try { sw.addEventListener("controllerchange", once); } catch (error) { /* 何もしない */ }
+      waiting.postMessage("skipWaiting");
+      // 受け持ちの切り替えの知らせが来ない環境でも、少し待って読み込み直す
+      (win.setTimeout || setTimeout)(once, 3000);
+      return true;
+    }).catch(function () { return false; });
+  }
+
   // doc・win を受け取るのは、テストで時計（setTimeout）と再読み込みを差し替えるため
   function createBootWatchdog(doc, win, options) {
     var slowMs = options && typeof options.slowMs === "number" ? options.slowMs : BOOT_SLOW_NOTICE_MS;
     var reload = options && typeof options.reload === "function" ? options.reload : function () { win.location.reload(); };
-    var state = { ready: false, kind: null, timerId: null };
+    var state = { ready: false, kind: null, timerId: null, recovering: null };
+    // 部品が読めない・名前が合わないとき（failed・unsupported）は、待っている新しい版へ切り替えを試す（slow は電波の遅れのことが多いので試さない）
+    function tryRecover() {
+      if (state.recovering) return state.recovering;
+      state.recovering = activateWaitingWorker(win, options);
+      return state.recovering;
+    }
 
     function show(kind) {
       if (state.ready) return;
@@ -90,7 +151,17 @@
         button.className = "app-boot-notice-reload";
         button.textContent = "もう一度読み込む";
         button.style.cssText = "min-height:44px;padding:8px 16px;border-radius:999px;border:0;background:#d6487e;color:#fff;font-size:15px;font-weight:bold;";
-        button.addEventListener("click", function () { reload(); });
+        // ［もう一度読み込む］：待っている新しい版があれば先に有効にしてから（混ざった版のまま読み込み直さない）
+        button.addEventListener("click", function () {
+          var swApi = options && options.serviceWorker !== undefined ? options.serviceWorker : (win.navigator && win.navigator.serviceWorker);
+          if (!swApi || typeof swApi.getRegistration !== "function") {
+            reload(); // SW が使えないブラウザ・試験では今までどおりすぐ読み直す
+            return;
+          }
+          state.recovering = null;
+          activateWaitingWorker(win, { serviceWorker: options && options.serviceWorker, storage: null, reload: reload, now: options && options.now })
+            .then(function (started) { if (!started) reload(); }, function () { reload(); });
+        });
         notice.appendChild(text);
         notice.appendChild(button);
         (doc.body || doc.documentElement).appendChild(notice);
@@ -98,6 +169,7 @@
       notice.dataset.kind = kind;
       notice.querySelector(".app-boot-notice-text").textContent = bootNoticeText(kind);
       notice.hidden = false;
+      if (kind === "failed" || kind === "unsupported") tryRecover();
     }
 
     function stopWatching() {
@@ -142,7 +214,7 @@
       }, slowMs);
     }
 
-    return { start: start, markReady: markReady, state: state };
+    return { start: start, markReady: markReady, state: state, tryRecover: tryRecover };
   }
 
   // main.js が動き始めたときに呼ぶ（js/main.js の import のすぐ後）
@@ -161,6 +233,8 @@
     isOwnAppScriptUrl: isOwnAppScriptUrl,
     isOwnAppScriptError: isOwnAppScriptError,
     createBootWatchdog: createBootWatchdog,
+    activateWaitingWorker: activateWaitingWorker,
+    RECOVER_MARK_KEY: RECOVER_MARK_KEY,
     signalAppBootReady: signalAppBootReady,
   };
 
