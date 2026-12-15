@@ -7,6 +7,8 @@ import {
   resolveTimeAttackBestRuleKey,
   isTimeAttackRunEligibleForTimeBest,
   describeTotalTimeBestLine,
+  describeLegacyTimeNote,
+  describeTimeAttackBestChip,
 } from "../js/selfBestRules.js";
 import {
   getNormalQuizTimeBest,
@@ -330,7 +332,34 @@ function runBoundaryTests() {
   assertEqual(missed.map((s) => s.id), [ready[0].id, ready[2].id], "間違えた曲：不正解・スキップ・答えを見るを、重なりなしで集める");
 }
 
+// ===== レビュー R1 M-1：正解数バトルの前の記録を消えたように見せない（表示だけ） =====
+async function runHardLegacyDisplayTests() {
+  console.log("--- v452 games：正解数バトルの前の記録の表示（R1 M-1） ---");
+  assertEqual(describeTimeAttackBestChip({ rule: "hard", bestMs: null, legacyBestMs: 3000 }), "自己ベスト（全問正解）：記録なし（以前の記録 3.00秒・まちがえた回も含む）", "チップ：全問正解の記録が無くても、前の記録を添えて見せる");
+  assertEqual(describeTimeAttackBestChip({ rule: "hard", bestMs: 40000, legacyBestMs: 3000 }), "自己ベスト（全問正解）：40.00秒", "チップ：全問正解の記録があればそれだけ");
+  assertEqual(describeTimeAttackBestChip({ rule: "hard", bestMs: null, legacyBestMs: null }), "自己ベスト（全問正解）：記録なし", "チップ：どちらも無ければ記録なし");
+  assertEqual(describeTimeAttackBestChip({ rule: "normal", bestMs: 12340, legacyBestMs: null }), "自己ベスト：12.34秒", "チップ：ノーマルは今まで通り");
+  assertEqual(describeTimeAttackBestChip({ rule: "loveChain", bestMs: null }), "自己ベスト：記録なし", "チップ：ノーミスチャレンジも今まで通り");
+  assertEqual(describeLegacyTimeNote(3000, fmt), "（以前の記録 3.00秒 は、まちがえた回も含みます）", "結果画面に添える文");
+  assertEqual(describeLegacyTimeNote(null, fmt), "", "前の記録が無ければ何も添えない");
+  const main = await fetchText("./js/main.js");
+  assertEqual(/describeTimeAttackBestChip\(\{ rule, bestMs, legacyBestMs \}\)/.test(main), true, "準備画面のチップは前の記録も渡す");
+  const ta = await fetchText("./js/timeAttackScreen.js");
+  assertEqual(/describeLegacyTimeNote\(/.test(ta) && /全問正解した回だけ記録します\$\{legacyNote\}/.test(ta) && /はじめての記録です\$\{legacyNote\}/.test(ta), true, "結果画面：全問正解の記録が無いときは前の記録を添える");
+  // データに触らない：表示の関数は読むだけ（前の記録のキーはそのまま）
+  const key = "equalLoveIntroQuiz.timeAttackBest.hard.5.all";
+  const saved = localStorage.getItem(key);
+  try {
+    localStorage.setItem(key, "3000");
+    describeTimeAttackBestChip({ rule: "hard", bestMs: null, legacyBestMs: getTimeAttackBest("hard", "5", "all") });
+    assertEqual(localStorage.getItem(key), "3000", "表示しても前の記録は変わらない");
+  } finally {
+    saved === null ? localStorage.removeItem(key) : localStorage.setItem(key, saved);
+  }
+}
+
 export async function runGamesV452Tests() {
+  await runHardLegacyDisplayTests();
   runSelfBestRuleTests();
   runSelfBestStorageTests();
   await runSelfBestCallSiteTests();

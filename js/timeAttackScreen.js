@@ -13,7 +13,7 @@
 // 達成手段として明示的に対象にする。js/achievementProgress.jsへ渡す共通結果の組み立てだけを
 // buildAchievementResultInput()として持ち、保存先自体（自己ベスト・履歴）は今まで通り別のまま。
 
-import { resolveTimeAttackBestRuleKey, isTimeAttackRunEligibleForTimeBest } from "./selfBestRules.js"; // 【v452 games・§6】
+import { resolveTimeAttackBestRuleKey, isTimeAttackRunEligibleForTimeBest, describeLegacyTimeNote } from "./selfBestRules.js"; // 【v452 games・§6】
 import { SONGS } from "./data/songs.js";
 import { filterSongsByCategory, validatePlayablePoolSize, resolveQuestionCount } from "./quiz.js";
 import { buildQuizQuestionsAvoidingRecent } from "./questionRepeatAvoidance.js";
@@ -530,13 +530,21 @@ export function renderTimeAttackResult() {
     if (speedProgressBlock) resultElements.speedProgressContainer.appendChild(speedProgressBlock);
   }
 
+  // 【レビュー R1 M-1】正解数バトルで全問正解の記録がまだ無いとき：前の記録（hard、データは読むだけ）を添える
+  const legacyNote =
+    previousBest === null && bestRuleKey !== currentRule
+      ? describeLegacyTimeNote(
+          getTimeAttackBest(currentRule, currentQuestionCountValue, currentCategoryFilterValue, currentVariant),
+          (ms) => `${formatSeconds(ms)}秒`
+        )
+      : "";
   if (!runFailed && !isEligibleForTimeBest) {
     // 【v452 games】正解数バトルで1問でもまちがえた回：更新とは言わず、決まりを伝える
     resultElements.bestTime.hidden = false;
     resultElements.bestTime.textContent =
       previousBest !== null
         ? `自己ベスト（全問正解）: ${formatSeconds(previousBest)}秒（全問正解の回だけ記録します）`
-        : "自己ベストのタイムは、全問正解した回だけ記録します";
+        : `自己ベストのタイムは、全問正解した回だけ記録します${legacyNote}`;
   } else if (previousBest !== null) {
     resultElements.bestTime.hidden = false;
     resultElements.bestTime.textContent = isNewRecord
@@ -544,7 +552,7 @@ export function renderTimeAttackResult() {
       : `自己ベスト: ${formatSeconds(previousBest)}秒`;
   } else if (!runFailed) {
     resultElements.bestTime.hidden = false;
-    resultElements.bestTime.textContent = "はじめての記録です";
+    resultElements.bestTime.textContent = `はじめての記録です${legacyNote}`;
   } else {
     resultElements.bestTime.hidden = true;
   }

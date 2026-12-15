@@ -71,3 +71,20 @@ export function describeTotalTimeBestLine({ isCleanClear, isNewRecord, cleanBest
       : "";
   return `自己ベスト合計タイムは、全問正解した回だけ記録します${legacyNote}`;
 }
+
+// 【v452 games・レビュー R1 M-1】正解数バトルで、全問正解の記録（hardClean）がまだ無い人に、前の記録（hard）を消えたように見せない。
+// 前の記録は「まちがえた回も含む」と添えて見せるだけ（データは読むだけ・書き換えない）。
+export function describeLegacyTimeNote(legacyBestMs, format) {
+  if (legacyBestMs === null || legacyBestMs === undefined) return "";
+  return `（以前の記録 ${format(legacyBestMs)} は、まちがえた回も含みます）`;
+}
+
+// タイムアタックの準備画面の「自己ベスト」チップの文字。
+//   bestMs：今のルールの自己ベスト（正解数バトルは全問正解の記録）／legacyBestMs：正解数バトルの前の記録（ほかのルールは null）
+export function describeTimeAttackBestChip({ rule, bestMs, legacyBestMs = null }) {
+  const seconds = (ms) => `${(ms / 1000).toFixed(2)}秒`;
+  if (rule !== "hard") return bestMs !== null ? `自己ベスト：${seconds(bestMs)}` : "自己ベスト：記録なし";
+  if (bestMs !== null) return `自己ベスト（全問正解）：${seconds(bestMs)}`;
+  if (legacyBestMs !== null && legacyBestMs !== undefined) return `自己ベスト（全問正解）：記録なし（以前の記録 ${seconds(legacyBestMs)}・まちがえた回も含む）`;
+  return "自己ベスト（全問正解）：記録なし";
+}
