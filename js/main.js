@@ -4665,7 +4665,16 @@ function renderMissedSongsSection(missedSongs) {
 
   // 【v451 review・§6 案C】曲名の札を押すと、その曲の復習（曲を聴く・楽曲の情報・歌詞・MV・コール・苦手曲）を選べる（js/missedSongReview.js）
   // 苦手曲を練習を開くときのタブ：アウトロクイズの結果ならアウトロ、それ以外はイントロ（resultLeaderboardVariant は renderResult が先に決める）
-  renderMissedSongChips(missedSongsChipRowElement, missedSongs, { mode: resultLeaderboardVariant === TIME_ATTACK_VARIANT.OUTRO ? "outro" : "intro" });
+  // 【v452 games・§13】タブは遊んだモードから決める（前は resultLeaderboardVariant を見ていて、苦手曲・問題をつくるの結果では
+  // 前に遊んだモードの値が残ることがあった）。practice：この結果画面には「間違えた曲だけ復習する」があるので、シートからも同じ練習を始められる
+  renderMissedSongChips(missedSongsChipRowElement, missedSongs, { mode: resolveMissedSongsWeakMode(gameState.specialModeId), practice: true });
+}
+
+// 結果画面（イントロ系）の間違えた曲から開く苦手曲のタブ。アウトロ系は「アウトロ」、ランダム再生系は「シャッフル」、ほかは「イントロ」
+function resolveMissedSongsWeakMode(specialModeId) {
+  if (specialModeId === "outroQuiz" || specialModeId === "weakSongsOutro" || specialModeId === "customQuizOutro") return "outro";
+  if (specialModeId === "weakSongsShuffle" || specialModeId === "customQuizRandomPlayback") return "shuffle";
+  return "intro";
 }
 
 // 【v451 review・§6 案C】間違えた曲のシートの行き先。画面の移り方は全体検索・質問AIの答えのボタンと同じ openSearchTarget を使う
@@ -4688,6 +4697,11 @@ initMissedSongReview({
     stopAudio();
     if (mode) selectWeakSongsMode(mode);
     openSearchTarget({ kind: "feature", action: { type: "click", selector: '[data-home-action="weak-songs"]' } });
+  },
+  // 【v452 games・§13】［間違えた曲だけ練習］＝結果画面の「間違えた曲だけ復習する」と同じ（復習プレイ。自己ベスト・称号・履歴に残らない）
+  practiceMissedSongs: () => {
+    stopAudio();
+    beginReviewQuiz();
   },
   playClickSound,
   playBackSound: () => playSfx(SFX_EVENTS.UI_BACK),
@@ -8025,6 +8039,8 @@ initPartyBattleScreens({
   confetti: document.getElementById("party-result-confetti"),
   resultNote: document.getElementById("party-result-note"),
   resultHintReview: document.getElementById("party-result-hint-review"),
+  resultMissedSection: document.getElementById("party-result-missed-section"), // 【v452 games】
+  resultMissedChipRow: document.getElementById("party-result-missed-chip-row"),
   resultActions: document.getElementById("party-result-actions"),
   rematchButton: document.getElementById("party-result-rematch-button"),
   changeSettingsButton: document.getElementById("party-result-change-button"),

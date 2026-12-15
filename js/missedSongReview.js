@@ -20,48 +20,68 @@ import { hasAudioSource } from "./data/audioMetadata.js";
 import { computeWeakSongsFromStats, getWeakSongStats } from "./weakSongStats.js";
 import { getOutroWeakSongStats } from "./outroWeakSongStats.js";
 import { getShuffleWeakSongStats } from "./shuffleWeakSongStats.js";
+import { computeLyricsQuizWeakSongs } from "./lyricsQuizWeakSongStats.js";
+import { computeInstantChallengeWeakSongs } from "./instantChallengeWeakSongStats.js";
 
 const OVERLAY_ID = "missed-song-review-sheet";
 
 // 選べる操作の一覧（表示の順）。available(song) が false の操作は出さない。
 // 歌詞の無い曲（Overture など）・動画の無い曲では、押しても何も無い操作を出さない（楽曲一覧と同じ考え方）。
+// 【v452 games・§13】説明は「初めて見ても分かる」範囲で短くした（前は1行が長く、SE で2行に折れていた）。
 export const MISSED_SONG_ACTIONS = Object.freeze([
   // 音源の収録が無い曲（楽曲一覧でも［▶］が出ない曲）では出さない
-  { id: "listen", label: "曲を聴く", note: "楽曲一覧のこの曲を開いて再生します", available: (song) => hasAudioSource(song) },
-  { id: "info", label: "楽曲の情報", note: "センター・参加メンバー・収録作品など", available: () => true },
-  { id: "lyrics", label: "歌詞を見る", note: "歌詞が入っていれば、楽曲一覧で表示します", available: (song) => isLyricsQuizEligibleSong(song) },
-  { id: "video", label: null, note: "YouTube の公式の動画を開きます", available: (song) => Boolean(song?.youtubeUrl) },
-  { id: "call", label: "コールを覚える", note: "この曲のコール表を開きます", available: () => true },
+  { id: "listen", label: "曲を聴く", note: "楽曲一覧で再生", available: (song) => hasAudioSource(song) },
+  { id: "info", label: "楽曲の情報", note: "センター・メンバー・収録作品", available: () => true },
+  { id: "lyrics", label: "歌詞を見る", note: "楽曲一覧で表示", available: (song) => isLyricsQuizEligibleSong(song) },
+  { id: "video", label: null, note: "YouTube で開く", available: (song) => Boolean(song?.youtubeUrl) },
+  { id: "call", label: "コールを覚える", note: "コール表を開く", available: () => true },
   { id: "weak", label: "苦手曲を練習", note: "", available: () => true },
 ]);
 
 // この曲で出す操作（id・表示名・説明）。DOM に触れない（テストで使う）
-// weakStatus：その曲がいま苦手曲に入っているか（true／false／null＝分からない）
-export function listMissedSongActions(song, { weakStatus = null } = {}) {
+// weakStatus：その曲がいま（遊んだモードの）苦手曲に入っているか（true／false／null＝分からない）
+// practiceMissedCount：「間違えた曲だけ練習」ができるとき、その曲数（できないときは 0）
+// 【v452 games・§13】6つ目の操作は、押して本当にできることに名前を合わせる：
+//   ・この曲が苦手曲に入っている → ［苦手曲を練習］（苦手曲を練習の画面。この曲が一覧にある）
+//   ・入っていない、かつ今回の結果から練習できる → ［間違えた曲だけ練習］（結果画面の「間違えた曲だけ復習する」と同じ。記録に残らない）
+//   ・入っていない、かつ練習できない（歌詞・一瞬・1台で対戦の結果）→ ［苦手曲の画面を開く］と、まだ入っていない理由
+//     （前は［苦手曲を練習］のまま開いても、その曲が一覧に無かった）
+export function listMissedSongActions(song, { weakStatus = null, practiceMissedCount = 0 } = {}) {
   if (!song) return [];
   return MISSED_SONG_ACTIONS.filter((action) => action.available(song)).map((action) => {
     if (action.id === "video") {
       return { id: "video", label: songVideoButtonLabel(song) ?? "MVを見る", note: action.note, href: song.youtubeUrl };
     }
     if (action.id === "weak") {
-      return { id: "weak", label: action.label, note: describeWeakStatus(weakStatus) };
+      if (weakStatus === true) return { id: "weak", label: "苦手曲を練習", note: describeWeakStatus(true) };
+      if (practiceMissedCount > 0) {
+        return { id: "practice", label: "間違えた曲だけ練習", note: `今回の${practiceMissedCount}曲・記録に残りません` };
+      }
+      return { id: "weak", label: "苦手曲の画面を開く", note: describeWeakStatus(weakStatus) };
     }
     return { id: action.id, label: action.label, note: action.note };
   });
 }
 
-// 「苦手曲を練習」の説明。苦手曲は手で足すものではなく、答えた記録から自動で集まる（js/weakSongsScreen.js）ので、その決まりを書く
+// 苦手曲の説明。苦手曲は手で足すものではなく、答えた記録から自動で集まる（js/weakSongsScreen.js）ので、その決まりを書く
 export function describeWeakStatus(weakStatus) {
-  if (weakStatus === true) return "この曲は、いま苦手曲に入っています";
-  return "3回以上答えて正答率が75%未満の曲が、自動で苦手曲に入ります";
+  if (weakStatus === true) return "この曲は苦手曲に入っています";
+  return "まだ苦手曲ではありません（3回以上答えて正答率75%未満で入ります）";
 }
 
-// この結果画面（イントロ・アウトロ・ランダム再生のクイズ）の苦手曲の判定に、いまこの曲が入っているか。
-// 判定は苦手曲を練習の画面と同じ関数（js/weakSongStats.js の computeWeakSongsFromStats）を使う。読むだけ
-export function isSongCurrentlyWeak(songId) {
-  return [getWeakSongStats, getOutroWeakSongStats, getShuffleWeakSongStats].some((getStats) =>
-    computeWeakSongsFromStats(getStats()).some((stat) => stat.songId === songId)
-  );
+// 苦手曲を練習の画面のタブごとの判定（js/weakSongsScreen.js の MODE_STATS_RESOLVERS と同じ関数）。読むだけ
+const WEAK_SONG_RESOLVERS = {
+  intro: () => computeWeakSongsFromStats(getWeakSongStats()),
+  outro: () => computeWeakSongsFromStats(getOutroWeakSongStats()),
+  shuffle: () => computeWeakSongsFromStats(getShuffleWeakSongStats()),
+  lyrics: () => computeLyricsQuizWeakSongs(),
+  instant: () => computeInstantChallengeWeakSongs(),
+};
+
+// この曲が、いま苦手曲に入っているか。mode があればそのタブ（開く画面と同じ判定）、無ければイントロ・アウトロ・シャッフルのどれか
+export function isSongCurrentlyWeak(songId, mode = null) {
+  const resolvers = mode && WEAK_SONG_RESOLVERS[mode] ? [WEAK_SONG_RESOLVERS[mode]] : [WEAK_SONG_RESOLVERS.intro, WEAK_SONG_RESOLVERS.outro, WEAK_SONG_RESOLVERS.shuffle];
+  return resolvers.some((resolve) => resolve().some((stat) => stat.songId === songId));
 }
 
 let callbacks = null;
@@ -75,6 +95,7 @@ let lastTrigger = null;
 //   playClickSound()・playBackSound()：効果音（無くてもよい）
 //   stopAudio()：結果画面で鳴っている音を止める（無くてもよい）
 //   onScreenChange(listener)：画面が変わったら呼ぶ（js/screens.js）。シートを開いたまま別の画面へ移ったら閉じる
+//   practiceMissedSongs(context)：【v452】今回間違えた曲だけで練習を始める（main.js。context.practice が true の結果だけ）
 export function initMissedSongReview(callbacksArg) {
   callbacks = callbacksArg ?? {};
   callbacks.onScreenChange?.(() => {
@@ -88,9 +109,12 @@ export function initMissedSongReview(callbacksArg) {
 
 // 間違えた曲の札（押せるボタン）を container に並べ直す（通常のイントロ・アウトロの結果画面）。
 // context.mode：苦手曲を練習を開くときのタブ（"intro"｜"outro"｜"shuffle"｜"lyrics"｜"instant"。js/weakSongsScreen.js）
+// context.practice：【v452】true なら「間違えた曲だけ練習」を出してよい（その曲数は songs の数）
 export function renderMissedSongChips(container, songs, context = {}) {
   if (!container) return;
-  container.replaceChildren(...(songs ?? []).filter(Boolean).map((song) => buildMissedSongChip(song, container.ownerDocument, context)));
+  const list = (songs ?? []).filter(Boolean);
+  const fullContext = { ...context, missedCount: list.length };
+  container.replaceChildren(...list.map((song) => buildMissedSongChip(song, container.ownerDocument, fullContext)));
 }
 
 export function buildMissedSongChip(song, doc = globalThis.document, context = {}) {
@@ -146,10 +170,10 @@ function buildActionButton(action, doc) {
   return element;
 }
 
-function safeIsWeak(songId) {
+function safeIsWeak(songId, mode = null) {
   try {
     const isWeak = typeof callbacks?.isWeakSong === "function" ? callbacks.isWeakSong : isSongCurrentlyWeak;
-    return Boolean(isWeak(songId));
+    return Boolean(isWeak(songId, mode));
   } catch {
     return null;
   }
@@ -207,7 +231,11 @@ export function openMissedSongSheet(song, trigger = null, context = {}) {
 
   const list = doc.createElement("div");
   list.className = "missed-song-sheet-actions";
-  listMissedSongActions(song, { weakStatus: safeIsWeak(song.id) }).forEach((action) => {
+  const canPractice = context.practice === true && typeof callbacks?.practiceMissedSongs === "function";
+  listMissedSongActions(song, {
+    weakStatus: safeIsWeak(song.id, context.mode ?? null),
+    practiceMissedCount: canPractice ? Math.max(1, context.missedCount ?? 1) : 0,
+  }).forEach((action) => {
     const element = buildActionButton(action, doc);
     element.addEventListener("click", () => runAction(action, song, context));
     list.append(element);
@@ -272,6 +300,8 @@ function runAction(action, song, context = {}) {
       callbacks?.openCall?.(song.id);
     } else if (action.id === "weak") {
       callbacks?.openWeakSongs?.(context.mode ?? null);
+    } else if (action.id === "practice") {
+      callbacks?.practiceMissedSongs?.(context);
     }
   });
 }

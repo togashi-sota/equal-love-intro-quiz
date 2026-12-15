@@ -1255,7 +1255,8 @@ export function createPartyBattleEngine({ onUpdate }) {
 
     // 「次の問題へ」（誰が押してもよい）。
     next() {
-      if (paused || !runtime || !isWaitingForNext(runtime)) return;
+      // 【v452 games】試合が終わった（または中断した）あとの「次へ」は受け付けない（結果の二重保存を防ぐ）
+      if (finished || aborted || paused || !runtime || !isWaitingForNext(runtime)) return;
       // 答え合わせ音源（再生中でも開始予約中でも）を止め、前の問題のタイマーが次へ漏れないようにする
       clearAllTimers();
       stopAudio();

@@ -9,7 +9,7 @@
 // （timeAttackLeaderboardsV3）・称号進捗・苦手曲統計を一切更新しない。旧1台対戦の
 // 「履歴だけ残す」思想を継承する。このファイルはそれらのモジュールをimportしない。
 
-import { normalizePartySettings, computeStandings, PARTY_QUIZ_TYPE_LABELS, PARTY_SONG_SOURCE_LABELS } from "./partyBattleState.js";
+import { normalizePartySettings, computeStandings, PARTY_QUIZ_TYPE_LABELS, PARTY_SONG_SOURCE_LABELS, listPartyMissedSongIds } from "./partyBattleState.js";
 import { savePlayHistoryEntry } from "./playHistory.js";
 
 const RECENT_NAMES_KEY = "equalLoveIntroQuiz.partyBattle.recentNames";
@@ -129,6 +129,13 @@ export function buildPartyBattleHistoryEntry(match, { playlistName = null, playe
       suddenDeathQuestionCount: match.stats.suddenDeathQuestionCount,
       participantCount: match.players.length,
       winnerId: match.winnerId,
+      // 【v452 games・§13】曲ID（足しただけ。前からある項目の意味は変えない）。questionOutcomes が無い試合では入れない（推測しない）
+      ...(Array.isArray(match.questionOutcomes)
+        ? {
+            questionSongIds: match.questionOutcomes.map((outcome) => outcome.songId),
+            missedSongIds: listPartyMissedSongIds(match),
+          }
+        : {}),
       standings: standings.map((row) => ({
         playerName: row.name,
         rank: row.rank,

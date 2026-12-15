@@ -633,6 +633,13 @@ export function applyQuestionOutcome(match, runtime) {
   const result = runtime.lastResult;
   if (!result) return match;
   let next = { ...match, usedSongIds: [...match.usedSongIds, runtime.question.song.id] };
+  // 【v452 games・§13】1問ごとに「曲ID」と「だれかが正解したか」を残す（結果画面の間違えた曲・プレイ履歴の曲ID）。
+  // 曲名ではなく曲IDで持つ（同じ名前の表記ゆれで別の曲と取り違えない）。古い試合の形（この項目が無い）もそのまま読める
+  const solved = result.type === "correct" || result.type === "rescued";
+  next = {
+    ...next,
+    questionOutcomes: [...(match.questionOutcomes ?? []), { songId: runtime.question.song.id, solved, isSuddenDeath: Boolean(runtime.isSuddenDeath) }],
+  };
   if (result.type === "pass") {
     next = { ...next, stats: { ...next.stats, passCount: next.stats.passCount + 1 } };
   }
@@ -709,4 +716,15 @@ export function pickSuddenDeathSong(poolSongs, usedSongIds, lastSongId, random =
 // 最終順位を「下位→上位」の順で発表するための並び（同点は同順位のまま）。
 export function buildRevealOrder(standings) {
   return [...standings].sort((a, b) => b.rank - a.rank || b.playerId.localeCompare(a.playerId));
+}
+
+// 【v452 games・§13】だれも正解できなかった曲の曲ID（出した順・重なりなし）。questionOutcomes が無い古い試合は空（曲名から推測しない）
+export function listPartyMissedSongIds(match) {
+  const outcomes = Array.isArray(match?.questionOutcomes) ? match.questionOutcomes : [];
+  const ids = [];
+  outcomes.forEach((outcome) => {
+    if (!outcome || outcome.solved || typeof outcome.songId !== "string") return;
+    if (!ids.includes(outcome.songId)) ids.push(outcome.songId);
+  });
+  return ids;
 }
