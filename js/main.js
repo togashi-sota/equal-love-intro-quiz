@@ -221,8 +221,10 @@ import {
   MAX_DURATION_MISMATCH_SEC,
 } from "./randomPlaybackEngine.js";
 import { getRandomPlaybackBest } from "./randomPlaybackScore.js";
-import { getNormalQuizTimeBest, saveNormalQuizTimeBestIfBetter } from "./normalQuizTimeScore.js";
-import { getOutroQuizTimeBest, saveOutroQuizTimeBestIfBetter } from "./outroQuizTimeScore.js";
+import { getNormalQuizTimeBest, getNormalQuizCleanTimeBest, saveNormalQuizCleanTimeBestIfBetter } from "./normalQuizTimeScore.js";
+import { getOutroQuizTimeBest, getOutroQuizCleanTimeBest, saveOutroQuizCleanTimeBestIfBetter } from "./outroQuizTimeScore.js";
+// 【v452 games・§6】自己ベストに数えてよい回の決まり（合計タイムは全問正解の回だけ）
+import { isCleanClearRun, describeTotalTimeBestLine, resolveTimeAttackBestRuleKey } from "./selfBestRules.js";
 import {
   initRandomPlaybackScreen,
   initRandomPlaybackResultScreen,
@@ -4663,7 +4665,16 @@ function renderMissedSongsSection(missedSongs) {
 
   // 【v451 review・§6 案C】曲名の札を押すと、その曲の復習（曲を聴く・楽曲の情報・歌詞・MV・コール・苦手曲）を選べる（js/missedSongReview.js）
   // 苦手曲を練習を開くときのタブ：アウトロクイズの結果ならアウトロ、それ以外はイントロ（resultLeaderboardVariant は renderResult が先に決める）
-  renderMissedSongChips(missedSongsChipRowElement, missedSongs, { mode: resultLeaderboardVariant === TIME_ATTACK_VARIANT.OUTRO ? "outro" : "intro" });
+  // 【v452 games・§13】タブは遊んだモードから決める（前は resultLeaderboardVariant を見ていて、苦手曲・問題をつくるの結果では
+  // 前に遊んだモードの値が残ることがあった）。practice：この結果画面には「間違えた曲だけ復習する」があるので、シートからも同じ練習を始められる
+  renderMissedSongChips(missedSongsChipRowElement, missedSongs, { mode: resolveMissedSongsWeakMode(gameState.specialModeId), practice: true });
+}
+
+// 結果画面（イントロ系）の間違えた曲から開く苦手曲のタブ。アウトロ系は「アウトロ」、ランダム再生系は「シャッフル」、ほかは「イントロ」
+function resolveMissedSongsWeakMode(specialModeId) {
+  if (specialModeId === "outroQuiz" || specialModeId === "weakSongsOutro" || specialModeId === "customQuizOutro") return "outro";
+  if (specialModeId === "weakSongsShuffle" || specialModeId === "customQuizRandomPlayback") return "shuffle";
+  return "intro";
 }
 
 // 【v451 review・§6 案C】間違えた曲のシートの行き先。画面の移り方は全体検索・質問AIの答えのボタンと同じ openSearchTarget を使う
@@ -4686,6 +4697,11 @@ initMissedSongReview({
     stopAudio();
     if (mode) selectWeakSongsMode(mode);
     openSearchTarget({ kind: "feature", action: { type: "click", selector: '[data-home-action="weak-songs"]' } });
+  },
+  // 【v452 games・§13】［間違えた曲だけ練習］＝結果画面の「間違えた曲だけ復習する」と同じ（復習プレイ。自己ベスト・称号・履歴に残らない）
+  practiceMissedSongs: () => {
+    stopAudio();
+    beginReviewQuiz();
   },
   playClickSound,
   playBackSound: () => playSfx(SFX_EVENTS.UI_BACK),
@@ -4814,17 +4830,24 @@ function renderResult() {
         resultTotalTimeBlockElement.hidden = false;
         resultTotalTimeDisplayElement.textContent = `合計 ${formatResponseSeconds(totalThinkTimeMs)}`;
         resultTotalTimeAverageDisplayElement.textContent = `平均回答時間（全${outroDeliveredQuestionCount}問） ${formatResponseSeconds(totalThinkTimeMs / outroDeliveredQuestionCount)}`;
-        const outroTotalTimeIsNewRecord = saveOutroQuizTimeBestIfBetter(
-          totalThinkTimeMs,
-          outroQuestionCountValue,
-          outroCategoryFilterValue
-        );
-        const outroTotalTimeBest = getOutroQuizTimeBest(outroQuestionCountValue, outroCategoryFilterValue);
+        // 【v452 games・§6】合計タイムの自己ベストは全問正解の回だけ（まちがいをすぐ押すと短くなるため）。前の記録は消さない
+        const outroRunIsCleanClear = isCleanClearRun({
+          questionCount: outroDeliveredQuestionCount,
+          correctCount: correctEntries.length,
+          wrongCount,
+          skippedCount,
+        });
+        const outroTotalTimeIsNewRecord =
+          outroRunIsCleanClear &&
+          saveOutroQuizCleanTimeBestIfBetter(totalThinkTimeMs, outroQuestionCountValue, outroCategoryFilterValue);
         resultTotalTimeBestDisplayElement.hidden = false;
-        resultTotalTimeBestDisplayElement.textContent =
-          outroTotalTimeIsNewRecord && outroTotalTimeBest === totalThinkTimeMs
-            ? "🎉 このモードの自己ベスト合計タイムを更新しました！"
-            : `このモードの自己ベスト合計タイム：${formatResponseSeconds(outroTotalTimeBest)}`;
+        resultTotalTimeBestDisplayElement.textContent = describeTotalTimeBestLine({
+          isCleanClear: outroRunIsCleanClear,
+          isNewRecord: outroTotalTimeIsNewRecord,
+          cleanBestMs: getOutroQuizCleanTimeBest(outroQuestionCountValue, outroCategoryFilterValue),
+          legacyBestMs: getOutroQuizTimeBest(outroQuestionCountValue, outroCategoryFilterValue),
+          format: formatResponseSeconds,
+        });
 
         // 平均回答時間（正解した問題だけが対象。称号判定と同じaverageResponseMsをそのまま表示する）。
         const outroFormattedAverageResponseTime = formatResponseSeconds(averageResponseMs);
@@ -4965,13 +4988,24 @@ function renderResult() {
     resultTotalTimeBlockElement.hidden = false;
     resultTotalTimeDisplayElement.textContent = `合計 ${formatResponseSeconds(totalThinkTimeMs)}`;
     resultTotalTimeAverageDisplayElement.textContent = `平均回答時間（全${deliveredQuestionCount}問） ${formatResponseSeconds(totalThinkTimeMs / deliveredQuestionCount)}`;
-    const totalTimeIsNewRecord = saveNormalQuizTimeBestIfBetter(totalThinkTimeMs, questionCountValue, categoryFilterValue);
-    const totalTimeBest = getNormalQuizTimeBest(questionCountValue, categoryFilterValue);
+    // 【v452 games・§6】合計タイムの自己ベストは全問正解の回だけ（本人のスクショ：4問すべてミスで「更新しました」）。
+    // 前の決まりの記録（normalQuizTimeBest.<出題数>.<カテゴリ>）は消さない・書き換えない（js/selfBestRules.js）
+    const runIsCleanClear = isCleanClearRun({
+      questionCount: deliveredQuestionCount,
+      correctCount: correctEntries.length,
+      wrongCount,
+      skippedCount,
+    });
+    const totalTimeIsNewRecord =
+      runIsCleanClear && saveNormalQuizCleanTimeBestIfBetter(totalThinkTimeMs, questionCountValue, categoryFilterValue);
     resultTotalTimeBestDisplayElement.hidden = false;
-    resultTotalTimeBestDisplayElement.textContent =
-      totalTimeIsNewRecord && totalTimeBest === totalThinkTimeMs
-        ? "🎉 このモードの自己ベスト合計タイムを更新しました！"
-        : `このモードの自己ベスト合計タイム：${formatResponseSeconds(totalTimeBest)}`;
+    resultTotalTimeBestDisplayElement.textContent = describeTotalTimeBestLine({
+      isCleanClear: runIsCleanClear,
+      isNewRecord: totalTimeIsNewRecord,
+      cleanBestMs: getNormalQuizCleanTimeBest(questionCountValue, categoryFilterValue),
+      legacyBestMs: getNormalQuizTimeBest(questionCountValue, categoryFilterValue),
+      format: formatResponseSeconds,
+    });
 
     // ランキングへの入口（追加3）：直前にプレイしたのと同じ出題数・カテゴリーのランキングを
     // 最初から表示する。既存のタイムアタック結果画面の「🏆 ランキングを見る」と同じ仕組み
@@ -7317,10 +7351,12 @@ function updateTimeAttackBestChip() {
   const rule = document.querySelector('input[name="time-attack-rule"]:checked').value;
   const variant =
     document.querySelector('input[name="time-attack-variant"]:checked')?.value ?? TIME_ATTACK_VARIANT.INTRO;
-  const bestMs = getTimeAttackBest(rule, questionCountValue, categoryFilterValue, variant);
+  // 【v452 games・§6】正解数バトルは「全問正解の回だけ」の新しい記録を読む
+  const bestMs = getTimeAttackBest(resolveTimeAttackBestRuleKey(rule), questionCountValue, categoryFilterValue, variant);
+  const bestLabel = rule === TIME_ATTACK_RULE.HARD ? "自己ベスト（全問正解）" : "自己ベスト";
 
   timeAttackBestChipElement.textContent =
-    bestMs !== null ? `自己ベスト：${(bestMs / 1000).toFixed(2)}秒` : "自己ベスト：記録なし";
+    bestMs !== null ? `${bestLabel}：${(bestMs / 1000).toFixed(2)}秒` : `${bestLabel}：記録なし`;
   timeAttackBestChipElement.classList.toggle("is-empty", bestMs === null);
 }
 
@@ -8003,6 +8039,8 @@ initPartyBattleScreens({
   confetti: document.getElementById("party-result-confetti"),
   resultNote: document.getElementById("party-result-note"),
   resultHintReview: document.getElementById("party-result-hint-review"),
+  resultMissedSection: document.getElementById("party-result-missed-section"), // 【v452 games】
+  resultMissedChipRow: document.getElementById("party-result-missed-chip-row"),
   resultActions: document.getElementById("party-result-actions"),
   rematchButton: document.getElementById("party-result-rematch-button"),
   changeSettingsButton: document.getElementById("party-result-change-button"),

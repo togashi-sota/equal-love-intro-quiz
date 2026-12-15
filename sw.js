@@ -157,6 +157,7 @@ const APP_SHELL_FILES = [
   // 【2026-12-15 v451 review】画像の代わりの表示・間違えた曲から復習・音源が無いときの［開始する］
   "./js/imageFallback.js",
   "./js/missedSongReview.js",
+  "./js/selfBestRules.js", // 【v452 games】自己ベストに数えてよい回の決まり
   "./js/setupStartGate.js",
   "./css/reviewFlow.css",
   "./js/specialModeIcons.js",

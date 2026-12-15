@@ -208,7 +208,17 @@ function renderRankingList() {
 // 【注意】rankBattleParticipants()はspreadで新しいオブジェクト配列を返すため、
 // participants[0]（自分）とrankedの要素はオブジェクトとして同一にならない（参照比較は使えない）。
 // 代わりに、参加者ごとに一意なresultCode（js/localBattleResult.jsのencodeResultCode()）で照合する。
+// 【v452 games・§6 二重送信】同じ参加者の組み合わせ（結果コード）で［集計を終える］を2回押しても、履歴は1回だけ保存する
+// （順位表から戻ってもう一度押すと、同じ対戦が2件になっていた。参加者を足してから押し直したときは、別の集計として保存する）
+let lastSavedLocalBattleSignature = null;
+export function buildLocalBattleSaveSignature(ranked) {
+  return (ranked ?? []).map((participant) => participant?.resultCode ?? "").sort().join("|");
+}
+
 function saveLocalBattleHistoryEntry(ranked) {
+  const signature = buildLocalBattleSaveSignature(ranked);
+  if (signature !== "" && signature === lastSavedLocalBattleSignature) return;
+  lastSavedLocalBattleSignature = signature;
   const { config } = getCurrentBattleSession();
   const myResultCode = participants[0].resultCode;
   const myEntry = ranked.find((participant) => participant.resultCode === myResultCode) ?? ranked[0];

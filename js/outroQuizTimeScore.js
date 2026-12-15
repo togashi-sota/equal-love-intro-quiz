@@ -19,6 +19,7 @@
 // プレイを判定に混ぜない）。
 import { getPlayerKeyPrefix } from "./playerProfile.js";
 import { scheduleBackupSync } from "./backupSync.js";
+import { CLEAN_TIME_BEST_SEGMENT } from "./selfBestRules.js";
 
 function buildOutroQuizTimeKey(questionCountValue, categoryFilterValue) {
   return `equalLoveIntroQuiz.${getPlayerKeyPrefix()}outroQuizTimeBest.${questionCountValue}.${categoryFilterValue}`;
@@ -48,6 +49,32 @@ export function saveOutroQuizTimeBestIfBetter(totalThinkTimeMs, questionCountVal
     scheduleBackupSync(); // クラウドバックアップも更新する（js/backupSync.js参照）
   } catch {
     // プライベートブラウジング等でlocalStorageが使えない環境でも、アプリ自体は動き続けられるようにする
+  }
+  return true;
+}
+
+// ===== 【2026-12-15 v452 games】全問正解の回だけの合計タイム自己ベスト（js/normalQuizTimeScore.js と同じ考え方） =====
+function buildOutroQuizCleanTimeKey(questionCountValue, categoryFilterValue) {
+  return `equalLoveIntroQuiz.${getPlayerKeyPrefix()}outroQuizTimeBest.${CLEAN_TIME_BEST_SEGMENT}.${questionCountValue}.${categoryFilterValue}`;
+}
+
+export function getOutroQuizCleanTimeBest(questionCountValue, categoryFilterValue) {
+  try {
+    const stored = localStorage.getItem(buildOutroQuizCleanTimeKey(questionCountValue, categoryFilterValue));
+    return stored ? Number(stored) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveOutroQuizCleanTimeBestIfBetter(totalThinkTimeMs, questionCountValue, categoryFilterValue) {
+  const currentBest = getOutroQuizCleanTimeBest(questionCountValue, categoryFilterValue);
+  if (currentBest !== null && totalThinkTimeMs >= currentBest) return false;
+  try {
+    localStorage.setItem(buildOutroQuizCleanTimeKey(questionCountValue, categoryFilterValue), String(totalThinkTimeMs));
+    scheduleBackupSync();
+  } catch {
+    // localStorage が使えない環境でもアプリは動き続ける
   }
   return true;
 }

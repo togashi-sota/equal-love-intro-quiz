@@ -1105,7 +1105,8 @@ const PRACTICE_LIKE_PLAY_HISTORY_MODE = {
 export function renderLyricsQuizResult() {
   const isPractice = currentRunSource !== "normal";
   const result = createLyricsQuizResult(runState.answers);
-  const isNewRecord = isPractice
+  // 【v452 games・§6】0問正解の回は、初めての記録でも自己ベスト（新記録）にしない
+  const isNewRecord = isPractice || !(result.correctCount > 0)
     ? false
     : saveLyricsQuizBestIfBetter(result, currentSettings.questionCountValue, currentSettings.answerPoolSizeValue);
 

@@ -4832,6 +4832,12 @@
       <p id="party-result-note" class="party-result-note"></p>
       <!-- 【2026-12-03追加】歌詞タイプの試合だけ、問題ごとのヒントを見返す欄（js/partyBattleScreen.js）。 -->
       <div id="party-result-hint-review" class="party-result-hint-review" hidden></div>
+      <!-- 【2026-12-15 v452 games】だれも正解できなかった曲（押すと聴く・歌詞・MV・コールなどへ。js/partyBattleScreen.js） -->
+      <div id="party-result-missed-section" class="missed-songs-section" hidden>
+        <p class="missed-songs-heading">だれも答えられなかった曲</p>
+        <p class="missed-songs-hint">曲名を押すと、聴く・歌詞・MV・コールなどへ進めます</p>
+        <div id="party-result-missed-chip-row" class="missed-songs-chip-row"></div>
+      </div>
       <div id="party-result-actions" class="party-result-actions" hidden>
         <button id="party-result-rematch-button" class="primary-button" type="button">同じ設定でもう一戦</button>
         <button id="party-result-change-button" class="secondary-button" type="button">設定を変えて再戦</button>

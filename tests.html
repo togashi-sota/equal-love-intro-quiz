@@ -437,6 +437,8 @@
     import { runPolish2V450Tests } from "./tests/polish2V450.test.js";
     // 【2026-12-15 v451 review】間違えた曲から復習・壊れた画像の代わり・音源が無いときの［開始する］・問題をつくるの下の方
     import { runReviewV451Tests } from "./tests/reviewV451.test.js";
+    // 【2026-12-15 v452 games】自己ベストの決まり（全問正解の回だけ）・間違えた曲の復習・各モードの境目
+    import { runGamesV452Tests } from "./tests/gamesV452.test.js";
     import { runGuideContentTests } from "./tests/guideContent.test.js";
     import { runGuidesTests } from "./tests/guides.test.js";
     // 【2026-12-15 v451 guide】初心者向けの案内（ホームの「はじめての方へ」・質問AIの道案内）とホームの見直し
@@ -662,6 +664,7 @@
     runOnboardingScreenTests();
     await runPolish2V450Tests();
     await runReviewV451Tests();
+    await runGamesV452Tests();
     runGuideContentTests();
     runSonglistTests();
     await runGuideV451Tests(); // 【2026-12-15 v451 guide】

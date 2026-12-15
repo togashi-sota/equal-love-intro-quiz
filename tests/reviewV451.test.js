@@ -47,7 +47,7 @@ function runMissedSongActionTests() {
     "音源の収録が無い曲には［曲を聴く］を出さない（楽曲一覧でも［▶］が出ない曲）"
   );
   assertEqual(listMissedSongActions(null).length, 0, "曲が無ければ何も出さない");
-  assertEqual(describeWeakStatus(true), "この曲は、いま苦手曲に入っています", "苦手曲に入っている曲はそう書く");
+  assertEqual(describeWeakStatus(true), "この曲は苦手曲に入っています", "苦手曲に入っている曲はそう書く（v452 で短く）");
   assertEqual(/3回以上.*75%未満/.test(describeWeakStatus(false)), true, "入っていない曲は、苦手曲に入る決まりを書く（手で足すものではない）");
   assertEqual(listMissedSongActions(full, { weakStatus: true }).find((a) => a.id === "weak").note, describeWeakStatus(true), "苦手曲の説明が操作に付く");
 }

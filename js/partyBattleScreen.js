@@ -46,6 +46,8 @@ import {
   clearVoiceDiagnostics,
 } from "./partyBattleVoice.js";
 import { renderPartyPlaySnapshot, setPartyPlayEngine, resetPartyPlayScreen } from "./partyBattlePlayScreen.js";
+import { listPartyMissedSongIds } from "./partyBattleState.js"; // 【v452 games】だれも正解できなかった曲
+import { renderMissedSongChips } from "./missedSongReview.js"; // 【v452 games】間違えた曲のシート
 
 let elements = null;
 let settings = null;
@@ -717,6 +719,7 @@ function showResult(match) {
   if (elements.winnerBurst) elements.winnerBurst.innerHTML = "";
   elements.resultNote.textContent = match.stats.suddenDeathQuestionCount > 0 ? `サドンデス ${match.stats.suddenDeathQuestionCount}問で決着` : "";
   renderPartyHintReview(match);
+  renderPartyMissedSongs(match);
   elements.navigateTo("partyBattleResult");
 
   const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -808,6 +811,20 @@ function renderPartyHintReview(match) {
   });
   details.appendChild(list);
   container.appendChild(details);
+}
+
+// 【v452 games・§13】だれも正解できなかった曲を札で出し、押すと間違えた曲のシート（聴く・歌詞・MV・コールなど）。
+// 1台で対戦は個人の記録（苦手曲）を付けないので、練習は出さない（苦手曲の画面を開くだけ）。曲IDは試合の記録から（推測しない）
+const PARTY_WEAK_MODE_BY_QUIZ_TYPE = { intro: "intro", random: "shuffle", outro: "outro", instant: "instant", lyrics: "lyrics" };
+function renderPartyMissedSongs(match) {
+  const section = elements.resultMissedSection;
+  const row = elements.resultMissedChipRow;
+  if (!section || !row) return;
+  const songs = listPartyMissedSongIds(match)
+    .map((songId) => SONGS.find((song) => song.id === songId))
+    .filter(Boolean);
+  section.hidden = songs.length === 0;
+  renderMissedSongChips(row, songs, { mode: PARTY_WEAK_MODE_BY_QUIZ_TYPE[match?.settings?.quizType] ?? null });
 }
 
 function buildSummaryChipsForResult(match) {
