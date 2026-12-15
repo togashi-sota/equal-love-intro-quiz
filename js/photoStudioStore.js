@@ -698,21 +698,27 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       const current = await backend.get("works", workId);
       const incoming = sanitizeWorkMeta(incomingMeta);
       if (!current || !incoming) return "skipped";
-      const next = { ...current };
+      // 足した項目だけを書く（今の作品のほかの項目は、整え直さずにそのまま残す。並び〈updatedAt〉も変えない）
+      const changes = {};
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const has = new Set([current.albumId, ...(current.alsoAlbumIds ?? [])]);
-      const addAlbums = [incoming.albumId, ...incoming.alsoAlbumIds].filter((id) => !has.has(id));
-      next.alsoAlbumIds = cleanAlsoAlbums([...(current.alsoAlbumIds ?? []), ...addAlbums], current.albumId);
-      if (incoming.favorite && !current.favorite) next.favorite = true;
-      next.tags = cleanTags([...(current.tags ?? []), ...incoming.tags]);
-      next.memberIds = [...new Set([...(current.memberIds ?? []), ...incoming.memberIds])].slice(0, 16);
-      if (!current.liveId && !current.eventName && (incoming.liveId || incoming.eventName)) Object.assign(next, { liveId: incoming.liveId, eventName: incoming.eventName });
-      if (!current.date && !current.takenAt && (incoming.date || incoming.takenAt)) Object.assign(next, { date: incoming.date, takenAt: incoming.takenAt });
-      for (const field of ["title", "memo", "placeName", "seichiSpotId"]) if (!current[field] && incoming[field]) next[field] = incoming[field];
-      const before = sanitizeWorkMeta(current);
-      const after = sanitizeWorkMeta(next);
-      if (!after) return "skipped";
-      if (JSON.stringify(before) === JSON.stringify(after)) return "same";
-      await write([{ store: "works", put: { ...current, ...after, updatedAt: current.updatedAt } }]);
+      // 【R1 S-1】"other"（その他）は、アルバムの無い作品に入る初めの値なので「入っていたアルバム」として足さない
+      const addAlbums = [incoming.albumId, ...incoming.alsoAlbumIds].filter((id) => id !== "other" && !has.has(id));
+      if (addAlbums.length > 0) {
+        const also = cleanAlsoAlbums([...(current.alsoAlbumIds ?? []), ...addAlbums], current.albumId);
+        if (!same(also, current.alsoAlbumIds ?? [])) changes.alsoAlbumIds = also;
+      }
+      if (incoming.favorite && current.favorite !== true) changes.favorite = true;
+      const tags = cleanTags([...(current.tags ?? []), ...incoming.tags]);
+      if (!same(tags, current.tags ?? [])) changes.tags = tags;
+      const memberIds = [...new Set([...(current.memberIds ?? []), ...incoming.memberIds])].slice(0, 16);
+      if (!same(memberIds, current.memberIds ?? [])) changes.memberIds = memberIds;
+      if (!current.liveId && !current.eventName && (incoming.liveId || incoming.eventName)) Object.assign(changes, { liveId: incoming.liveId, eventName: incoming.eventName });
+      if (!current.date && !current.takenAt && (incoming.date || incoming.takenAt)) Object.assign(changes, { date: incoming.date, takenAt: incoming.takenAt });
+      for (const field of ["title", "memo", "placeName", "seichiSpotId"]) if (!current[field] && incoming[field]) changes[field] = incoming[field];
+      if (Object.keys(changes).length === 0) return "same";
+      // 【R1 S-2】足した項目だけ（updatedAt は今の値のまま）
+      await write([{ store: "works", put: { ...current, ...changes } }]);
       return "merged";
     },
     async restoreAlbum(album) {

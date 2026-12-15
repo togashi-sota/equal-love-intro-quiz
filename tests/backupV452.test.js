@@ -272,7 +272,41 @@ async function runSeichiCandidateBackupTests() {
   assertEqual(mergeCandidates([candidate(1)], failing), { added: 0, skipped: 0, saved: false }, "保存できないときは saved=false（今の候補はそのまま）");
 }
 
+async function runReviewR1Tests() {
+  console.log("--- v452 backup レビュー R1（S-1〜S-3） ---");
+  // S-1：アルバムの無い（初めの値 other の）作品をまとめても、alsoAlbumIds に other を足さない
+  const store = createPhotoStudioStore(createMemoryStudioBackend(), { now: clockFrom(1_970_000_000_000) });
+  const mine = (await store.addPlainPhoto({ albumId: "live", title: "今の題" }, { blob: jpeg(70), thumb: jpeg(71), width: 10, height: 10, thumbWidth: 10, thumbHeight: 10 })).work;
+  const raw = await store.getWork(mine.workId);
+  const r = await store.mergeRestoredWorkLinks(mine.workId, { workId: "w-incoming-1", kind: "plain", photoIds: raw.photoIds, favorite: true });
+  const after = await store.getWork(mine.workId);
+  assertEqual([r, after.alsoAlbumIds, after.favorite], ["merged", [], true], "S-1：other を足さない（お気に入りだけ足す）");
+  // S-2：足した項目だけを書く（ほかの項目・updatedAt・知らない項目はそのまま）
+  const backend = createMemoryStudioBackend();
+  const st2 = createPhotoStudioStore(backend, { now: clockFrom(1_971_000_000_000) });
+  const w = (await st2.addPlainPhoto({ albumId: "live" }, { blob: jpeg(72), thumb: jpeg(73), width: 10, height: 10, thumbWidth: 10, thumbHeight: 10 })).work;
+  const stored = await st2.getWork(w.workId);
+  await backend.write([{ store: "works", put: { ...stored, futureField: "そのまま", title: "x".repeat(60) } }]); // 整えると変わる値（長い題）・知らない項目
+  const before2 = await st2.getWork(w.workId);
+  await st2.mergeRestoredWorkLinks(w.workId, { workId: "w-incoming-2", kind: "plain", photoIds: stored.photoIds, albumId: "goods", tags: ["DAY1"] });
+  const after2 = await st2.getWork(w.workId);
+  assertEqual([after2.futureField, after2.title.length, after2.updatedAt === before2.updatedAt, after2.alsoAlbumIds, after2.tags], ["そのまま", 60, true, ["goods"], ["DAY1"]], "S-2：足した項目だけを書く（知らない項目・題・updatedAt は今のまま）");
+  assertEqual(await st2.mergeRestoredWorkLinks(w.workId, { workId: "w-incoming-2", kind: "plain", photoIds: stored.photoIds, albumId: "goods", tags: ["DAY1"] }), "same", "S-2：2回目は足すものが無い（same）");
+  // S-3：目印だけの一覧（listVideoFingerprints）でも、前からある動画が比べる相手から抜けない
+  const { importFilesToAlbum } = await import("../js/photoStudioImport.js");
+  const st3 = createPhotoStudioStore(createMemoryStudioBackend(), { now: clockFrom(1_972_000_000_000) });
+  const data = bytes(3 * 1024 * 1024, 8);
+  const changed = data.slice();
+  changed[1_500_000] ^= 1;
+  const saveVideo = async (file, st, base, { fingerprint }) => (await st.addVideoWork({ ...base, kind: "video", plain: true, duration: 3 }, { blob: file, type: "video/mp4", width: 64, height: 36, duration: 3, fingerprint }, render(31))).work;
+  await importFilesToAlbum([new File([data], "old.mp4", { type: "video/mp4" })], st3, {}, { saveVideo, storage: null, readVideoDate: async () => null });
+  st3.listVideoFingerprints = async () => (await st3.listVideos()).map((video) => video.fingerprint);
+  const r3 = await importFilesToAlbum([new File([changed], "b.mp4", { type: "video/mp4" }), new File([data.slice()], "old-copy.mp4", { type: "video/mp4" })], st3, {}, { saveVideo, storage: null, readVideoDate: async () => null });
+  assertEqual([r3.saved.length, r3.skipped.length, (await st3.listVideos()).length], [1, 1, 2], "S-3：目印だけの一覧でも、前からある動画と同じものは飛ばす（中身の違う1本だけ保存）");
+}
+
 export async function runBackupV452Tests() {
+  await runReviewR1Tests();
   await runSeichiCandidateBackupTests();
   await runImportVideoTests();
   await runContentHashTests();
