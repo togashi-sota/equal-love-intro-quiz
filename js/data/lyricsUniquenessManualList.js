@@ -75,6 +75,7 @@ export const LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS = Object.freeze({
 // 値は js/lyricsQuestionUniqueness.js の computeManualLineFingerprint(曲ID, その行の文) の結果（16進3桁）。
 // 歌詞本文・正規化した歌詞・曲全体のハッシュではない。値から歌詞は逆算できない（同じ関数の説明を参照）。
 // 上の一覧に行を足したら、ここにも足す（足さなければ、その行は今までどおり行番号だけで外す）。
+// 歌詞パックを更新したら tools/lyrics-uniqueness/check-manual-fingerprints.mjs で、全行が「OK」（同じ行番号で一致）か確かめる。
 export const LYRICS_UNIQUENESS_MANUAL_FINGERPRINTS = Object.freeze({
   "ano-ko-complex": { 33: "6e5" },
   "be-selfish": { 39: "35a" },

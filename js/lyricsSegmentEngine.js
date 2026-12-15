@@ -301,7 +301,9 @@ function pickRandomHintCandidates(usable, random, count) {
   if (count === 0) return [];
   if (usable.length <= count) {
     // 全件を使う。抽選順に意味を持たせるため、順番だけシャッフルする。
-    return shuffleArrayInPlace([...usable], random);
+    // 【2026-12-15 v452 レビュー R3】この道でも、括弧・記号だけ違う同じ文は1回だけにする（数が減ってもよい）。
+    // 重複が無ければ、乱数の使い方も結果も前と同じ。
+    return pickDistinctRandomCandidates(usable, random, usable.length);
   }
 
   const totalSpan = usable[usable.length - 1].startLine - usable[0].startLine;

@@ -271,4 +271,18 @@ export async function runLyricsQuizV452GuardTests() {
     }
     assertEqual(dupQuestions, 0, "⑳括弧・記号・カタカナだけ違う同じ文は、1つの問題のヒントに1回だけ（200通りのseed、どれも4段階）");
   }
+  // ===== ⑳-2【レビュー R3】使える行が4以下の曲（全部を使う道）でも、同じ文を2回出さない =====
+  {
+    const lines = makeLines(["すくないぎょうのためしぶん", "（スクナイギョウノタメシブン）", ownLine(71, 1), ownLine(71, 2)]);
+    let dup = 0, total = 0;
+    for (let seed = 1; seed <= 100; seed += 1) {
+      const candidates = generateAnchorLineCandidates(lines, { title: "ダミー曲", titleAliases: [] });
+      const hints = buildHintSequence(lines, candidates[2].index, { seed, songId: "few-test", questionIndex: 0, maxHints: 4 });
+      const keys = hints.map((h) => normalizeForLyricsUniqueness(h.segment.text));
+      if (new Set(keys).size !== keys.length) dup += 1;
+      total += hints.length;
+    }
+    assertEqual(dup, 0, "⑳-2使える行が4以下の曲でも、括弧・カタカナだけ違う同じ文は1つの問題に1回だけ（100 seed）");
+    assertEqual(total, 300, "⑳-2その場合のヒントは、重複を除いた3つ（数が減るだけで、問題は作れる）");
+  }
 }
