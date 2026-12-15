@@ -134,6 +134,18 @@ function mergeAchievements(prevRaw, curRaw) {
   };
 }
 
+// 【v453 backup2・称号】バックアップ（引き継ぎコード・管理者経由の復旧）を戻すとき、この端末で取った称号を消さない：
+//   称号は「両方の和集合・取得日は早い方」（上の mergeAchievements と同じ決まり）。戻り値：保存する文字列
+//   ・この端末に称号が無い／読めない → バックアップの値のまま（今までどおり）
+//   ・バックアップの値が読めない → この端末の値のまま（壊れた値で上書きしない）
+export function mergeRestoredAchievementsText(backupRaw, deviceRaw) {
+  if (typeof deviceRaw !== "string" || !parseJson(deviceRaw).ok) return backupRaw;
+  if (typeof backupRaw !== "string" || !parseJson(backupRaw).ok) return deviceRaw;
+  const merged = mergeAchievements(backupRaw, deviceRaw);
+  if (merged.unreadable) return backupRaw;
+  return merged.mergedRaw ?? deviceRaw;
+}
+
 function mergeHistory(key, prevRaw, curRaw) {
   const p = parseJson(prevRaw);
   const c = parseJson(curRaw);
