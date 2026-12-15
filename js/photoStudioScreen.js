@@ -1703,7 +1703,7 @@ async function renderBackup() {
       "section",
       { class: "ps-save-panel" },
       h("p", { class: "px-title", text: "バックアップから戻す" }),
-      h("p", { class: "ps-note", text: "足すだけです。今の作品は消さず、同じ写真・動画・作品は重ねて作りません。分けたファイルは、まとめて選べます。前の版の .json のバックアップも戻せます。聖地巡礼のバックアップは、聖地巡礼の「バックアップ・復元」から。" }),
+      h("p", { class: "ps-note", text: "足すだけです。今の作品は消さず、同じ写真・動画・作品は重ねて作りません（バックアップの方があとで直した題・アルバムなどの情報は、新しい方にします）。分けたファイルは、まとめて選べます。前の版の .json のバックアップも戻せます。聖地巡礼のバックアップは、聖地巡礼の「バックアップ・復元」から。" }),
       h("label", { class: "ps-button ps-button--ghost ps-file-button" }, "ファイルを選んで戻す", restoreInput),
       restoreStatus,
     ),
@@ -2124,7 +2124,8 @@ async function renderWork(args) {
     h(
       "details",
       { class: "ps-work-info", id: "ps-work-info" },
-      h("summary", { text: "タイトル・公演・場所・メモ・タグ・アルバム" }),
+      // 【v453 backup2】日付もここで直せることが分かるように（撮影日時〈takenAt〉は変えない。並びと振り返りに使う「日付」だけ）
+      h("summary", { text: "タイトル・公演・場所・日付・メモ・タグ・アルバム" }),
       h("label", { class: "pfe-field" }, h("span", { text: "タイトル" }), title),
       h("label", { class: "pfe-field" }, h("span", { text: "公演・イベント" }), eventName),
       h("label", { class: "pfe-field" }, h("span", { text: "場所" }), place),
@@ -2135,7 +2136,7 @@ async function renderWork(args) {
       saveInfo,
     ),
     // 【v438】どこに保存してあるかを1行で（アプリの中のアルバム。スマホの写真アプリとは別）
-    h("p", { class: "ps-note", id: "ps-work-dates", text: `保存先：思い出アルバム「${albums.find((item) => item.albumId === work.albumId)?.name ?? "その他"}」（このアプリの中・この端末だけ）・${work.takenAt ? `撮影日：${formatFrameDate(work.takenAt.slice(0, 10))}・` : ""}追加した日：${new Date(work.createdAt).toLocaleDateString("ja-JP")}` }),
+    h("p", { class: "ps-note", id: "ps-work-dates", text: `保存先：思い出アルバム「${albums.find((item) => item.albumId === work.albumId)?.name ?? "その他"}」（このアプリの中・この端末だけ）・${work.takenAt ? `撮影日：${formatFrameDate(work.takenAt.slice(0, 10))}・` : "撮影日：分かりません・"}追加した日：${new Date(work.createdAt).toLocaleDateString("ja-JP")}${work.takenAt ? "" : "（上の［日付］で、並べる日を自分で決められます）"}` }),
     remove,
   );
 }

@@ -9,7 +9,7 @@
 // ・［スライドショー］［続けて再生］［ストーリーで見る］：js/memoryPlayer.js（「再生」担当）があるときだけ出す
 import { h, put, setChildren, putAfter, lineIcon, ICONS } from "./photoDom.js";
 import { formatFrameDate } from "./photoFrameModel.js";
-import { studioStoreErrorText, workInAlbum, workInAlbumView, WORK_EVENT_MAX, ALBUM_NAME_MAX } from "./photoStudioStore.js";
+import { studioStoreErrorText, workInAlbum, workInAlbumView, WORK_EVENT_MAX, ALBUM_NAME_MAX, WORKS_MAX } from "./photoStudioStore.js";
 import { isOnThisDay, liveSuggestCard } from "./photoStudioHome.js";
 import { memoryDay, workInLiveFocus } from "./photoMemories.js";
 
@@ -1641,6 +1641,10 @@ async function renderStorageInfo(box, api) {
       { class: "ps-storage-info", id: "ps-storage-info" },
       usage
         ? h("p", { id: "ps-storage-usage", text: `写真 ${usage.photos}件・動画 ${usage.videos}本／このアプリの中の写真・動画：約${module.formatBytes(usage.photoBytes + usage.videoBytes + usage.thumbBytes)}（写真 約${module.formatBytes(usage.photoBytes)}・動画 約${module.formatBytes(usage.videoBytes)}）` })
+        : null,
+      // 【v453 backup2】作品の数の上限（写真・動画・飾った作品の合計。この端末のアプリ全体で。聖地巡礼の写真は別）。上限の手前（9割）から先に知らせる
+      usage && Number.isFinite(usage.works)
+        ? h("p", { id: "ps-storage-limit", class: usage.works >= WORKS_MAX * 0.9 ? "ps-notice ps-notice--warn" : "ps-note", text: `アルバムに入れられるのは、写真・動画・飾った作品を合わせて ${WORKS_MAX.toLocaleString("ja-JP")}件まで（今 ${usage.works.toLocaleString("ja-JP")}件${usage.works >= WORKS_MAX ? "。上限なので、いらないものを消すと追加できます" : usage.works >= WORKS_MAX * 0.9 ? `。あと ${(WORKS_MAX - usage.works).toLocaleString("ja-JP")}件` : ""}）。聖地巡礼の写真は別に数えます。` })
         : null,
       h("p", { id: "ps-storage-free", text: free !== null ? `このアプリがまだ使える量の目安：約${module.formatBytes(free)}（ブラウザの見積もりです。端末の空き容量とは違うことがあります）` : "このブラウザでは、まだ使える量の目安が分かりませんでした。入りきらないときは、保存のときにそう知らせます。" }),
       h("p", { class: "ps-note", text: "このアプリの中の写真・動画は、端末の設定でサイトのデータを消したとき・アプリ（ホーム画面のアイコン）を消したとき・長く使わずにブラウザが整理したときに消えることがあります。大切な写真・動画は、ホームの「バックアップ」でファイルにしてください。スマホの写真アプリの元の写真は、このアプリが変えたり消したりしません。" }),
