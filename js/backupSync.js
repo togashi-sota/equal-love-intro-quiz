@@ -59,6 +59,8 @@ import {
 } from "./playerProfile.js";
 import { CALENDAR_FAVORITES_KEY, mergeCalendarFavoriteTexts, notifyCalendarFavoritesChanged } from "./calendarFavorites.js";
 import { withStorageWarningsSuppressed } from "./storageSafety.js";
+// 【v453 backup2】称号を戻すときの足し合わせ（Firebase・DOM・localStorage を読まない純粋な部品）
+import { mergeRestoredAchievementsText } from "./identityDataComparison.js";
 import {
   generateOwnerSecret,
   detectUidChange,
@@ -750,7 +752,9 @@ export function writeRestoredEntries(firebaseEntries, storage = localStorage) {
         const deviceKey = BACKUP_DEVICE_KEYS[logicalKey];
         const storageKey = deviceKey ?? `${LOCAL_STORAGE_PREFIX}${prefix}${logicalKey}`;
         const before = storage.getItem(storageKey);
-        const next = deviceKey ? DEVICE_KEY_MERGERS[logicalKey](before, value) : value;
+        // 【v453 backup2・称号】称号（achievements）は置き換えずに足し合わせる（この端末で取った称号を消さない。取得日は早い方）。
+        //   ほかのキーは今までどおり置き換え（データごとの統合は引き継ぎ〈transfer〉の検討の範囲）
+        const next = deviceKey ? DEVICE_KEY_MERGERS[logicalKey](before, value) : logicalKey === "achievements" ? mergeRestoredAchievementsText(value, before) : value;
         if (next === before) continue;
         storage.setItem(storageKey, next);
         written.push({ storageKey, before });
