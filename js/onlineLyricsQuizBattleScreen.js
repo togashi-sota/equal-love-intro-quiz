@@ -214,6 +214,7 @@ import { QUESTION_COUNT_LABELS } from "./localBattleScreen.js";
 import { SFX_EVENTS, playSfx, playOnlineResultSfx } from "./soundManager.js";
 import { STEAL_CLAIM_OUTCOME } from "./lyricsQuizBattleFirebasePayloads.js";
 import { isSelfWinnerClaimTrustworthy } from "./lyricsQuizStealClaimTrust.js";
+import { clampReportedSubmittedAt } from "./onlineBattleReportGuards.js";
 
 // ホストが問題の確定（正解発表）を見せてから、次の問題／最終結果へ進むまでの待ち時間。
 // 【2026-09-03改訂→2026-09-06再改訂、本人指示】一度「4秒固定」に変更していたが、
@@ -1838,7 +1839,10 @@ async function runHostProgressionTick() {
   const firebaseAnswers = match.answers?.[qIndex] ?? {};
   for (const [uid, answer] of Object.entries(firebaseAnswers)) {
     if (!(uid in hostState.currentQuestion.answersByUid)) {
-      hostState = recordAnswer(hostState, uid, answer);
+      // 【2026-12-15 v452】送信時刻を「問題の開始〜今」の範囲にそろえてから使う（未来の時刻で早押しの判定を止めさせない。
+      // js/onlineBattleReportGuards.js）。ふつうの回答はこの範囲に入るので変わらない。
+      const safeAnswer = clampReportedSubmittedAt(answer, { questionStartedAt: hostState.currentQuestion.startedAt, hostNowMs: hostServerNowMs() });
+      hostState = recordAnswer(hostState, uid, safeAnswer);
     }
   }
   const firebaseWinner = match.questionClaims?.[qIndex]?.winner;
