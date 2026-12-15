@@ -29,6 +29,7 @@ export function extractYoutubeVideoId(youtubeUrl) {
 //
 // options.ariaLabel: リンクのaria-label（例：「◯◯のMVを見る」）
 // options.title: 代わりの表示に出す曲名（省略可）／options.kindLabel: 種類（例：「MV」。省略時は「MV」）
+// options.failMode: "hide" なら、読めないときに代わりの表示を出さず隠す（すぐ近くに同じ行き先のボタンがある画面用。v452 ux）
 // options.onBeforeNavigate: サムネイルをタップした瞬間に呼ぶコールバック（省略可）。
 //   収録曲一覧では、試聴中の音とMVの音が重ならないよう試聴を止める用途で使う。
 export function buildMvThumbnailElement(youtubeUrl, options = {}) {
@@ -52,7 +53,10 @@ export function buildMvThumbnailElement(youtubeUrl, options = {}) {
   thumbImg.alt = "";
   thumbImg.loading = "lazy";
   watchImageFailure(thumbImg, () => {
-    if (!options.title) {
+    // 【v452 ux・本人の指示 §19】すぐ下に同じ行き先の［MVを見る］がある画面（楽曲一覧・＝LOVEについて）は、
+    // 代わりの箱（SE で高さ 約87px）を出さずに隠す（failMode: "hide"）。箱は「画像を表示できません」と言うだけで、
+    // 押した先は下のボタンと同じだった。隠せば行が短くなり、曲名・ボタンが近づく（v452\ux の比較）
+    if (!options.title || options.failMode === "hide") {
       thumbLink.hidden = true;
       return;
     }

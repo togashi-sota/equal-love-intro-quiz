@@ -719,6 +719,7 @@ export function createTrackRow(song, options = {}) {
       ariaLabel: `${song.title}の${songVideoLinkLabel(song)}`,
       title: song.title,
       kindLabel: songVideoLabel(song) ?? "MV",
+      failMode: "hide", // 【v452 ux】読めないときは隠す（すぐ下の［MVを見る］と同じ行き先なので、代わりの箱は出さない）
       onBeforeNavigate: stopSongListPreview,
     });
     if (thumbLink) {

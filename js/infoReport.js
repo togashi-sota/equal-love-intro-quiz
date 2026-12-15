@@ -41,9 +41,25 @@ const PRIVATE_PATTERNS = [
 ];
 // 長い英数字（URL の一部は除く）。古い iPhone の Safari は後読み（?<!）を読めないので、前の1文字を組にして残す
 const LONG_ID_PATTERN = /(^|[^\w/=.-])([A-Za-z0-9]{20,})(?=$|[^\w/=.-])/g;
+// 【v452 ux・本人の指示 §19「補足欄の個人情報」】メールアドレスと電話番号（日本の 0 から始まる 10〜11 桁。ハイフン・空白・全角の数字も）も外す。
+// 名前・住所の文字は見分けられないので、補足の欄に「書かないでください」と一言出す（js/infoReportPanel.js）。
+// 電話番号は、URL・ID の途中（前が英数字・/・=・.・-）では数えない（YouTube の動画 ID などを消さないため）。後読みは使わない（古い Safari）
+const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+const PHONE_PATTERN = /(^|[^\w/=.\-０-９])([0０][0-9０-９]{1,4}(?:[-‐－ー\s]?[0-9０-９]{1,4}){1,2}[-‐－ー\s]?[0-9０-９]{3,4})(?![0-9０-９])/g;
+const countDigits = (text) => (text.match(/[0-9０-９]/g) ?? []).length;
 export function scrubPrivateText(text) {
   let value = String(text ?? "");
   let removed = false;
+  value = value.replace(EMAIL_PATTERN, () => {
+    removed = true;
+    return OMITTED;
+  });
+  value = value.replace(PHONE_PATTERN, (all, before, number) => {
+    const digits = countDigits(number);
+    if (digits < 10 || digits > 11) return all;
+    removed = true;
+    return `${before}${OMITTED}`;
+  });
   for (const pattern of PRIVATE_PATTERNS) {
     value = value.replace(pattern, () => {
       removed = true;

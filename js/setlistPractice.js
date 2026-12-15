@@ -33,6 +33,7 @@ import {
   matchSetlistWithDevice,
   describePracticeScope,
   describeReadiness,
+  describePracticeCount,
   practiceSetName,
   practiceSetMemo,
   practicePlaybackLabel,
@@ -248,20 +249,14 @@ export function buildSetlistPracticePanel(performance, options = {}) {
   body.appendChild(el("p", "setlist-practice-scope", `${describePracticeScope(performance, todayInJapan())}の曲で練習します。セトリの曲順・曲目は変えません。`));
 
   const excludedCount = plan.covers.length + plan.unlisted.length;
-  const countParts = [];
-  if (plan.covers.length > 0) countParts.push(`カバー曲 ${plan.covers.length}曲`);
-  if (plan.unlisted.length > 0) countParts.push(`アプリ未収録 ${plan.unlisted.length}曲`);
-  body.appendChild(
-    el(
-      "p",
-      "setlist-practice-count",
-      `練習に使う曲：${plan.songIds.length}曲${countParts.length > 0 ? `（${countParts.join("・")}は入りません）` : ""}`,
-    ),
-  );
+  // 【v452 ux】披露の数（セトリの N曲）と、練習に使う異なる曲の数を1つの文で分けて書く（一覧の「22曲」と欄の「12曲」の差が分かるように）
+  body.appendChild(el("p", "setlist-practice-count", describePracticeCount(plan)));
   const notes = [];
   if (performance?.completeness === "partial") notes.push("曲順の一部だけが分かっている公演です。分かっている曲だけで練習します。");
-  if (plan.repeatedTitles.length > 0) notes.push(`2回歌った曲（${plan.repeatedTitles.join("・")}）は1回にまとめます。`);
-  if (plan.referenceCount > 0) notes.push(`ファンの資料にしか無い ${plan.referenceCount}行は使いません。`);
+  // 曲名はアプリの曲名で出す（セトリの資料の表記「=LOVE」ではなく、楽曲一覧・セトリの行と同じ「＝LOVE」）
+  if (plan.repeatedSongIds.length > 0) notes.push(`2回歌った曲（${titlesOf(plan.repeatedSongIds).join("・")}）は1回にまとめます。セトリ順に聴くときは、最初に歌った位置で流します。`);
+  if (plan.arrangedSongIds.length > 0) notes.push(`アコースティックなど別の形で歌った曲（${titlesOf(plan.arrangedSongIds).join("・")}）も、アプリの音源で流し・出題します。`);
+  if (plan.referenceCount > 0) notes.push("ファンの資料にしか無い行は、確かめられていないので使いません。");
   notes.forEach((text) => body.appendChild(el("p", "setlist-practice-note", text)));
 
   const status = el("p", "setlist-practice-device", "この端末の音源・歌詞・コール表を確かめています…");

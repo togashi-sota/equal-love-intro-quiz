@@ -71,6 +71,20 @@ export function keepFocusInPanel(panel, event, doc = globalThis.document) {
   }
 }
 
+// 【v452 ux・本人の指示 §19「キーボード表示時」】画面の下が、キーボードなどで何 px 隠れているか。
+// layoutHeight：固定表示の基準の高さ（document.documentElement.clientHeight）、visualHeight・visualTop：見えている範囲（visualViewport）。
+// 80px 未満（ツールバーの出入りなど）は 0 と見なす（ふだんの見た目は CSS のまま変えない）
+export const KEYBOARD_MIN_HIDDEN_PX = 80;
+export function hiddenBelowVisibleArea({ layoutHeight, visualHeight, visualTop = 0 } = {}) {
+  if (!(layoutHeight > 0) || !(visualHeight > 0)) return 0;
+  const hidden = Math.round(layoutHeight - visualHeight - Math.max(0, visualTop));
+  return hidden >= KEYBOARD_MIN_HIDDEN_PX ? hidden : 0;
+}
+
+// 【v452 ux】何も選ばず・補足も書かずに［報告用にコピー］を押したときは、コピーしない（「選んでいません」だけの文は役に立たないため）
+export const INFO_REPORT_NOTHING_SELECTED = "違うかもしれない項目を1つ以上選ぶか、補足を書いてからコピーしてください。";
+export const INFO_REPORT_NOTE_HINT = "お名前・住所・電話番号などは書かないでください（電話番号・メールアドレスに見える所は省きます）。";
+
 // container：シートを置く場所（ふだんは body の直下。テストでは小さな画面の中に置き、本物の画面を汚さない）
 export function createInfoReportEntry({ screenName, subjectLabel, subjectId = null, getFields = () => [], container = null } = {}) {
   const serial = ++panelSerial;
@@ -90,7 +104,10 @@ export function createInfoReportEntry({ screenName, subjectLabel, subjectId = nu
     buildInfoReportText({ screenName, subjectLabel, subjectId, fields, selectedKeys: [...state.selected], include: state.include, appVersion: state.appVersion, note: state.note });
   const refresh = () => {
     if (preview) preview.textContent = reportText();
-    if (status) status.textContent = "";
+    if (status) {
+      status.textContent = "";
+      status.classList.remove("is-warning");
+    }
   };
 
   function buildPanel() {
@@ -133,16 +150,26 @@ export function createInfoReportEntry({ screenName, subjectLabel, subjectId = nu
     note.rows = 2;
     note.maxLength = INFO_REPORT_NOTE_LIMIT;
     note.placeholder = "例：発売日は〇月〇日だと思います（公式サイトの〇〇で見ました）";
+    const noteHint = el("p", "info-report-note-hint", INFO_REPORT_NOTE_HINT);
+    noteHint.id = `${noteId}-hint`;
+    note.setAttribute("aria-describedby", noteHint.id);
+    // キーボードが出たとき、入力欄がシートの下（［報告用にコピー］の帯・キーボード）に隠れないよう、シートの中で見える位置へ動かす
+    note.addEventListener("focus", () => {
+      setTimeout(() => {
+        fitPanelToVisibleArea();
+        note.scrollIntoView?.({ block: "center", inline: "nearest" });
+      }, 320);
+    });
     const noteWarn = el("p", "info-report-note-warn", "");
     noteWarn.hidden = true;
     note.addEventListener("input", () => {
       state.note = note.value;
       const cleaned = cleanReportNote(note.value);
       noteWarn.hidden = !cleaned.removed;
-      noteWarn.textContent = cleaned.removed ? "写真・位置・ID などに見える所は、報告の文から省きます。" : "";
+      noteWarn.textContent = cleaned.removed ? "写真・位置・ID・電話番号・メールアドレスなどに見える所は、報告の文から省きます。" : "";
       refresh();
     });
-    box.append(noteLabel, note, noteWarn);
+    box.append(noteLabel, noteHint, note, noteWarn);
 
     // いっしょに入れる情報（外せる）
     const extra = el("div", "info-report-fields info-report-extra");
@@ -178,6 +205,13 @@ export function createInfoReportEntry({ screenName, subjectLabel, subjectId = nu
     status = el("span", "info-report-status", "");
     status.setAttribute("aria-live", "polite");
     copy.addEventListener("click", async () => {
+      if (state.selected.size === 0 && !cleanReportNote(state.note).text) {
+        status.textContent = INFO_REPORT_NOTHING_SELECTED;
+        status.classList.add("is-warning");
+        (box.querySelector(".info-report-fields:not(.info-report-extra) input") ?? note).focus({ preventScroll: false });
+        return;
+      }
+      status.classList.remove("is-warning");
       const copied = await copyText(reportText());
       status.textContent = copied ? "コピーしました（送信はしていません）" : "コピーできませんでした。上の文を長押しして選んでください";
     });
@@ -196,6 +230,25 @@ export function createInfoReportEntry({ screenName, subjectLabel, subjectId = nu
   // 端末の［戻る］：js/appHistory.js がほかのモーダルと同じく、シートの［閉じる］を押して「シートだけ」を閉じる
   // （ここで popstate を受けて閉じると、履歴の数え方がずれて画面まで1つ戻るため、自分では受けない）。
   // 後ろの画面のスクロールは js/scrollLock.js が止める（.info-report-panel を対象にした）。
+  // キーボードが出ている間だけ、シートを見えている範囲の下端に合わせる（iPhone は固定表示がキーボードの後ろに残るため）。
+  // 見えている範囲が戻ったら CSS のまま（bottom: 0・最大 85dvh）に戻す
+  function fitPanelToVisibleArea() {
+    if (!panel) return;
+    const viewport = globalThis.visualViewport;
+    const hidden = panel.hidden || !viewport
+      ? 0
+      : hiddenBelowVisibleArea({ layoutHeight: document.documentElement.clientHeight, visualHeight: viewport.height, visualTop: viewport.offsetTop });
+    panel.style.bottom = hidden ? `${hidden}px` : "";
+    panel.style.maxHeight = hidden ? `${Math.round(viewport.height * 0.9)}px` : "";
+  }
+  const watchViewport = (on) => {
+    const viewport = globalThis.visualViewport;
+    if (!viewport) return;
+    const method = on ? "addEventListener" : "removeEventListener";
+    viewport[method]("resize", fitPanelToVisibleArea);
+    viewport[method]("scroll", fitPanelToVisibleArea);
+  };
+
   function toggle(force) {
     const willOpen = typeof force === "boolean" ? force : !(panel && !panel.hidden);
     if (willOpen && !panel) {
@@ -206,9 +259,10 @@ export function createInfoReportEntry({ screenName, subjectLabel, subjectId = nu
       open.setAttribute("aria-controls", panel.id);
       refresh();
       // アプリの版は、分かりしだい見本に入れる（分からなければ「確かめられませんでした」のまま）
+      // 【v452 ux】版が分かったときは見本だけ書き直す（コピーの結果・注意の文は消さない）
       readAppVersion().then((version) => {
         state.appVersion = version;
-        refresh();
+        if (preview) preview.textContent = reportText();
       });
     }
     if (panel) panel.hidden = !willOpen;
@@ -216,9 +270,13 @@ export function createInfoReportEntry({ screenName, subjectLabel, subjectId = nu
     open.setAttribute("aria-expanded", String(willOpen));
     if (willOpen) {
       document.addEventListener("keydown", onKey);
+      watchViewport(true);
+      fitPanelToVisibleArea();
       panel?.focus?.({ preventScroll: true });
     } else {
       document.removeEventListener("keydown", onKey);
+      watchViewport(false);
+      fitPanelToVisibleArea();
       open.focus?.({ preventScroll: true });
     }
   }

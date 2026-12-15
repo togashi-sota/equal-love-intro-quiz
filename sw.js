@@ -71,6 +71,7 @@ const APP_SHELL_FILES = [
   "./css/callSpectacle.css",
   "./css/songPick.css", // 【2026-11-01 r8-music】曲を選んで再生
   "./css/infoReport.css", // 【v451 report】「この情報が違うかも」
+  "./css/uxV452.css", // 【v452 ux】初めての人の目線の小さな見た目の直し
   "./css/quizSetup.css", // 【2026-12-04 v437 操作の見直し】設定画面の詳細設定・貼り付く［開始する］
   "./css/guides.css", // 【2026-10-31追加】遊び方・機能ガイド／ゲームの遊び方・記録
   "./css/oshiBadgeTiers.css", // 【2026-11-01追加】特別な称号の勲章（4段階）
