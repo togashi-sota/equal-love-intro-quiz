@@ -277,7 +277,12 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
       if (!(await isStored(store, work.workId))) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
       if (mark) {
         // 同じ目印で中身の違う動画もあるので、目印ごとに並べて持つ
-        if (videoMarks) videoMarks.set(mark, [...(Array.isArray(videoMarks.get(mark)) ? videoMarks.get(mark) : []), { blob: file }]);
+        // 【R1 S-3】目印だけの一覧（値が true）のときは、前からある動画の記録を先に入れてから足す（前からの動画が比べる相手から抜けないように）
+        if (videoMarks) {
+          const known = videoMarks.get(mark);
+          const list = known === true ? (await savedVideosOf(store, true, mark)).filter((item) => item?.blob) : Array.isArray(known) ? known : [];
+          videoMarks.set(mark, [...list, { blob: file }]);
+        }
         thisRun.set(`v:${mark}`, [...(thisRun.get(`v:${mark}`) ?? []), { blob: file }]);
       }
       markSaved(index, work.workId);
