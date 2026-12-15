@@ -12,6 +12,21 @@ import { normalizeSharedDataStatus, SHARED_DATA_STATUS_VERSION } from "./dataSta
 const SCHEMA_VERSION = 1;
 const ENABLED_FLAG_STORAGE_KEY_SUFFIX = "publicProfile.enabled";
 
+// 【2026-12-16 v453 rules係】他の人のカードを「読むとき」の上限（表示の守り。Rules の変更とは関係なく効く）。
+// 今の本番の Rules（v2.2）は、本人が自分のカードに長い名前・大量の称号を書くことを止めていない
+// （アプリを改造すれば書ける）。画面が崩れたり、称号の数が実際より多く見えたりしないよう、読むときに上限で切る。
+// アプリ自身が書く値はこの上限より十分小さい（名前の入力は 20 文字まで・称号は今 27 種類・称号の ID は 20 文字まで）ので、
+// 普通のカードの見え方は変わらない。
+export const PUBLIC_PROFILE_DISPLAY_NAME_MAX = 40;
+export const PUBLIC_PROFILE_ACHIEVEMENT_IDS_MAX = 100;
+export const PUBLIC_PROFILE_ACHIEVEMENT_ID_LENGTH_MAX = 64;
+
+// 文字数で切る（絵文字などの「2つで1文字」を途中で切らないよう、1文字ずつ数える）
+export function clampDisplayText(text, maxChars) {
+  const chars = Array.from(text);
+  return chars.length > maxChars ? chars.slice(0, maxChars).join("") : text;
+}
+
 // PWAとして（ホーム画面に追加されたアプリとして）起動しているかどうかの判定。
 // ブラウザによって挙動が異なり100%確実ではないため（本人指示・本人も承知の上）、
 // 機能の可否を分けるハードゲートには使わず、あくまで表示用の補助情報として使う想定。
@@ -94,10 +109,15 @@ export function normalizePublicProfileEntry(uid, entry) {
   const normalized = {
     uid,
     schemaVersion: typeof entry.schemaVersion === "number" ? entry.schemaVersion : 1,
-    displayName: typeof entry.displayName === "string" && entry.displayName ? entry.displayName : "名無しのファン",
+    displayName:
+      typeof entry.displayName === "string" && entry.displayName
+        ? clampDisplayText(entry.displayName, PUBLIC_PROFILE_DISPLAY_NAME_MAX)
+        : "名無しのファン",
     oshiMemberId: typeof entry.oshiMemberId === "string" ? entry.oshiMemberId : null,
     unlockedAchievementIds: Array.isArray(entry.unlockedAchievementIds)
-      ? entry.unlockedAchievementIds.filter((id) => typeof id === "string")
+      ? entry.unlockedAchievementIds
+          .filter((id) => typeof id === "string" && id.length <= PUBLIC_PROFILE_ACHIEVEMENT_ID_LENGTH_MAX)
+          .slice(0, PUBLIC_PROFILE_ACHIEVEMENT_IDS_MAX)
       : [],
     hasNoMissMaster: entry.hasNoMissMaster === true,
     hasEqualLoveMaster: entry.hasEqualLoveMaster === true,

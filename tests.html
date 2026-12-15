@@ -141,6 +141,8 @@
     import { runCssHiddenAttributeEffectivenessTests } from "./tests/cssHiddenAttributeEffectiveness.test.js";
     import { runSpecialModeIconsTests } from "./tests/specialModeIcons.test.js";
     import { runPublicProfilePayloadsTests } from "./tests/publicProfilePayloads.test.js";
+    // 【2026-12-16 v453 rules係】他の人のカード・ランキングを読むときの上限（表示の守り）
+    import { runV453RulesDisplayGuardsTests } from "./tests/v453RulesDisplayGuards.test.js";
     import {
       runFanProfileCardTests,
       runGetRepresentativeAchievementCandidatesTests,
@@ -636,6 +638,7 @@
     runCssHiddenAttributeEffectivenessTests();
     runSpecialModeIconsTests();
     runPublicProfilePayloadsTests();
+    runV453RulesDisplayGuardsTests();
     runFanProfileCardTests();
     runGetRepresentativeAchievementCandidatesTests();
     runBuildAchievementCountTextTests();

@@ -242,13 +242,25 @@ export function resolveLeaderboardWritePlan({ existingEntry, candidate, identity
   return Object.keys(fields).length > 0 ? { action: "update", fields } : { action: "none" };
 }
 
+// 【2026-12-16 v453 rules係】ランキングの名前の表示の上限（Rules の displayName の上限 40 文字と同じ）。
+// このファイルは import の無い純粋関数のファイルなので、文字数で切る小さな関数もここに持つ
+// （js/publicProfilePayloads.js の clampDisplayText と同じ考え方：絵文字などを途中で切らない）。
+export const LEADERBOARD_DISPLAY_NAME_MAX = 40;
+function clampDisplayText(text, maxChars) {
+  const chars = Array.from(text);
+  return chars.length > maxChars ? chars.slice(0, maxChars).join("") : text;
+}
+
 // Firebaseから読み込んだ生データ（uidをキーとするオブジェクト、または個別の1件）を、
 // 型が壊れていても安全な形へ正規化する（js/publicProfilePayloads.jsのnormalizePublicProfileEntry
 // と同じ考え方。他人が意図的に不正な値を書き込んでいた場合でも画面が壊れないようにする）。
 export function normalizeLeaderboardEntry(uid, raw) {
   if (!raw || typeof raw !== "object") return null;
   const clearTimeMs = Number(raw.clearTimeMs);
-  if (!Number.isFinite(clearTimeMs) || clearTimeMs < 0) return null;
+  // 【2026-12-16 v453 rules係】0 ミリ秒も除く。V3 のランキングを書く版のアプリは、最初から 0 より大きい記録だけを送る
+  // （isValidLeaderboardCandidate。2026-08-13 から）。0 ミリ秒の記録は改造したアプリからしか来ないので、表示しない
+  // （Firebase 上のデータは消さない・変えない。表示の順位から外すだけ）。
+  if (!Number.isFinite(clearTimeMs) || clearTimeMs <= 0) return null;
 
   const missCountRaw = Number(raw.missCount);
   const missCount = Number.isFinite(missCountRaw) && missCountRaw >= 0 ? missCountRaw : 0;
@@ -261,7 +273,11 @@ export function normalizeLeaderboardEntry(uid, raw) {
 
   return {
     uid,
-    displayName: typeof raw.displayName === "string" && raw.displayName.trim() !== "" ? raw.displayName : "名無しのファン",
+    // 名前は 40 文字まで表示する（Rules の上限と同じ。それより長い名前は改造したアプリからしか来ない）
+    displayName:
+      typeof raw.displayName === "string" && raw.displayName.trim() !== ""
+        ? clampDisplayText(raw.displayName, LEADERBOARD_DISPLAY_NAME_MAX)
+        : "名無しのファン",
     oshiMemberId: typeof raw.oshiMemberId === "string" ? raw.oshiMemberId : null,
     clearTimeMs,
     missCount,
