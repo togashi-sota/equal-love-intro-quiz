@@ -13,6 +13,7 @@
 // 達成手段として明示的に対象にする。js/achievementProgress.jsへ渡す共通結果の組み立てだけを
 // buildAchievementResultInput()として持ち、保存先自体（自己ベスト・履歴）は今まで通り別のまま。
 
+import { resolveTimeAttackBestRuleKey, isTimeAttackRunEligibleForTimeBest } from "./selfBestRules.js"; // 【v452 games・§6】
 import { SONGS } from "./data/songs.js";
 import { filterSongsByCategory, validatePlayablePoolSize, resolveQuestionCount } from "./quiz.js";
 import { buildQuizQuestionsAvoidingRecent } from "./questionRepeatAvoidance.js";
@@ -366,17 +367,27 @@ const RULE_LABELS = {
 // 「タイトルへ」で中断した場合はこの関数自体が呼ばれないため、履歴にも残らない
 // （既存の通常プレイ履歴と同じ考え方）。
 export function renderTimeAttackResult() {
+  // 【v452 games・§6】正解数バトルは、全部まちがえて速く進むと合計タイムが短くなるため、全問を1回目で正解した回だけを
+  // 自己ベストに数え、新しい保存先（hardClean）に置く。前の記録（hard）は消さない。ノーマル・ノーミスは今まで通り
+  const bestRuleKey = resolveTimeAttackBestRuleKey(currentRule);
   const previousBest = getTimeAttackBest(
-    currentRule,
+    bestRuleKey,
     currentQuestionCountValue,
     currentCategoryFilterValue,
     currentVariant
   );
+  const isEligibleForTimeBest = isTimeAttackRunEligibleForTimeBest({
+    rule: currentRule,
+    runFailed,
+    correctCount,
+    missCount,
+    questionCount: perQuestionResults.length,
+  });
   const isNewRecord =
-    !runFailed &&
+    isEligibleForTimeBest &&
     saveTimeAttackBestIfBetter(
       totalElapsedMs,
-      currentRule,
+      bestRuleKey,
       currentQuestionCountValue,
       currentCategoryFilterValue,
       currentVariant
@@ -519,7 +530,14 @@ export function renderTimeAttackResult() {
     if (speedProgressBlock) resultElements.speedProgressContainer.appendChild(speedProgressBlock);
   }
 
-  if (previousBest !== null) {
+  if (!runFailed && !isEligibleForTimeBest) {
+    // 【v452 games】正解数バトルで1問でもまちがえた回：更新とは言わず、決まりを伝える
+    resultElements.bestTime.hidden = false;
+    resultElements.bestTime.textContent =
+      previousBest !== null
+        ? `自己ベスト（全問正解）: ${formatSeconds(previousBest)}秒（全問正解の回だけ記録します）`
+        : "自己ベストのタイムは、全問正解した回だけ記録します";
+  } else if (previousBest !== null) {
     resultElements.bestTime.hidden = false;
     resultElements.bestTime.textContent = isNewRecord
       ? `自己ベストを更新しました（前回: ${formatSeconds(previousBest)}秒）`

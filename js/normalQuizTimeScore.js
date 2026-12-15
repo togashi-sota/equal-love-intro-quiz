@@ -14,6 +14,7 @@
 // しまう。そのため、ルールの概念を持たない専用の保存領域を新設する。
 import { getPlayerKeyPrefix } from "./playerProfile.js";
 import { scheduleBackupSync } from "./backupSync.js";
+import { CLEAN_TIME_BEST_SEGMENT } from "./selfBestRules.js";
 
 function buildNormalQuizTimeKey(questionCountValue, categoryFilterValue) {
   return `equalLoveIntroQuiz.${getPlayerKeyPrefix()}normalQuizTimeBest.${questionCountValue}.${categoryFilterValue}`;
@@ -43,6 +44,34 @@ export function saveNormalQuizTimeBestIfBetter(totalThinkTimeMs, questionCountVa
     scheduleBackupSync(); // クラウドバックアップも更新する（2026-08-29追加、js/backupSync.js参照）
   } catch {
     // プライベートブラウジング等でlocalStorageが使えない環境でも、アプリ自体は動き続けられるようにする
+  }
+  return true;
+}
+
+// ===== 【2026-12-15 v452 games】全問正解の回だけの合計タイム自己ベスト（js/selfBestRules.js の説明参照） =====
+// 上の関数（前の決まり：まちがいのある回も入っていた）の記録は消さずにそのまま残し、新しい記録は別のキーに置く。
+function buildNormalQuizCleanTimeKey(questionCountValue, categoryFilterValue) {
+  return `equalLoveIntroQuiz.${getPlayerKeyPrefix()}normalQuizTimeBest.${CLEAN_TIME_BEST_SEGMENT}.${questionCountValue}.${categoryFilterValue}`;
+}
+
+export function getNormalQuizCleanTimeBest(questionCountValue, categoryFilterValue) {
+  try {
+    const stored = localStorage.getItem(buildNormalQuizCleanTimeKey(questionCountValue, categoryFilterValue));
+    return stored ? Number(stored) : null;
+  } catch {
+    return null;
+  }
+}
+
+// 呼び出し側が「全問正解の回」と確かめた記録だけを渡す（js/main.js renderResult）。短ければ保存し、新記録だったかを返す。
+export function saveNormalQuizCleanTimeBestIfBetter(totalThinkTimeMs, questionCountValue, categoryFilterValue) {
+  const currentBest = getNormalQuizCleanTimeBest(questionCountValue, categoryFilterValue);
+  if (currentBest !== null && totalThinkTimeMs >= currentBest) return false;
+  try {
+    localStorage.setItem(buildNormalQuizCleanTimeKey(questionCountValue, categoryFilterValue), String(totalThinkTimeMs));
+    scheduleBackupSync();
+  } catch {
+    // localStorage が使えない環境でもアプリは動き続ける
   }
   return true;
 }
