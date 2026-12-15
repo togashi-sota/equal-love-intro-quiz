@@ -214,7 +214,7 @@ import { QUESTION_COUNT_LABELS } from "./localBattleScreen.js";
 import { SFX_EVENTS, playSfx, playOnlineResultSfx } from "./soundManager.js";
 import { STEAL_CLAIM_OUTCOME } from "./lyricsQuizBattleFirebasePayloads.js";
 import { isSelfWinnerClaimTrustworthy } from "./lyricsQuizStealClaimTrust.js";
-import { clampReportedSubmittedAt } from "./onlineBattleReportGuards.js";
+import { clampAnswersByUid, clampMatchAnswersForRestore } from "./onlineBattleReportGuards.js";
 
 // ホストが問題の確定（正解発表）を見せてから、次の問題／最終結果へ進むまでの待ち時間。
 // 【2026-09-03改訂→2026-09-06再改訂、本人指示】一度「4秒固定」に変更していたが、
@@ -833,7 +833,7 @@ export function handleLyricsQuizRoomUpdate(room) {
           questions: currentQuestions,
           allPlayerUids: participantUids,
           hostUid: getCurrentUid(),
-          match,
+          match: clampMatchAnswersForRestore(match, { hostNowMs: hostNowForReportedTimesMs() }),
           settings: room.settings,
           nowMs: hostServerNowMs(),
         });
@@ -1732,7 +1732,7 @@ export async function enterLyricsQuizBattlePlay(room) {
           questions: currentQuestions,
           allPlayerUids: participantUids,
           hostUid: myUid,
-          match,
+          match: clampMatchAnswersForRestore(match, { hostNowMs: hostNowForReportedTimesMs() }),
           settings: room.settings,
           nowMs: hostServerNowMs(),
         })
@@ -1756,10 +1756,19 @@ function hostServerNowMs() {
   return computeHostServerNowMs({ localNowMs: Date.now(), serverTimeOffset });
 }
 
+// 【2026-12-15 v452 レビュー R3】回答の送信時刻をそろえるときの「今」。サーバーとの時刻のずれがまだ届いていないときは null
+// （上の側をそろえない。js/onlineBattleReportGuards.js の clampAnswersByUid の説明）。
+let serverTimeOffsetKnown = false;
+function hostNowForReportedTimesMs() {
+  return serverTimeOffsetKnown ? hostServerNowMs() : null;
+}
+
 function startServerTimeOffsetTracking() {
   stopServerTimeOffsetTracking();
+  serverTimeOffsetKnown = false;
   offsetUnsubscribe = subscribeServerTimeOffset((offset) => {
     serverTimeOffset = offset;
+    serverTimeOffsetKnown = true;
   });
 }
 function stopServerTimeOffsetTracking() {
@@ -1839,11 +1848,14 @@ async function runHostProgressionTick() {
   const firebaseAnswers = match.answers?.[qIndex] ?? {};
   for (const [uid, answer] of Object.entries(firebaseAnswers)) {
     if (!(uid in hostState.currentQuestion.answersByUid)) {
-      // 【2026-12-15 v452】送信時刻を「問題の開始〜今」の範囲にそろえてから使う（未来の時刻で早押しの判定を止めさせない。
-      // js/onlineBattleReportGuards.js）。ふつうの回答はこの範囲に入るので変わらない。
-      const safeAnswer = clampReportedSubmittedAt(answer, { questionStartedAt: hostState.currentQuestion.startedAt, hostNowMs: hostServerNowMs() });
-      hostState = recordAnswer(hostState, uid, safeAnswer);
+      hostState = recordAnswer(hostState, uid, answer);
     }
+  }
+  // 【2026-12-15 v452】今の問題の回答の送信時刻を「問題の開始〜今」の範囲にそろえる（未来の時刻で早押しの判定を止めさせない。
+  // js/onlineBattleReportGuards.js）。取り込んだばかりの回答も、復元した回答も、毎回ここを通る（ふつうの回答は変わらない）。
+  const clampedAnswers = clampAnswersByUid(hostState.currentQuestion.answersByUid, { questionStartedAt: hostState.currentQuestion.startedAt, hostNowMs: hostNowForReportedTimesMs() });
+  if (clampedAnswers !== hostState.currentQuestion.answersByUid) {
+    hostState = { ...hostState, currentQuestion: { ...hostState.currentQuestion, answersByUid: clampedAnswers } };
   }
   const firebaseWinner = match.questionClaims?.[qIndex]?.winner;
   if (firebaseWinner && !hostState.currentQuestion.winner) {
