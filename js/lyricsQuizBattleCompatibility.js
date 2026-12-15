@@ -59,7 +59,11 @@ export const LYRICS_BATTLE_COMPAT_FORMAT_VERSION = 1;
 //   ② 手作業の一覧の行を、行番号に加えて照合値でも確かめるようにした（行番号がずれた歌詞では、外す行が変わる）。
 //   ③ 同じ問題のヒントの重複防止を、答えの判定と同じ強めの正規化にした（括弧だけ違う同じ文を2つ出さない。4曲で問題が変わる）。
 // v450・v451（版3）と v452 以降（版4）は同じ部屋で開始せず、どちらが更新すればよいかを案内する。
-export const LYRICS_QUESTION_ENGINE_VERSION = 4;
+// 【2026-12-16 v453：4→5】手作業の一覧の照合値（12bit）の決め方を変えた（js/lyricsQuestionUniqueness.js
+//   resolveManualExclusionLines）。今の歌詞では外す行は版4と全く同じだが、今後歌詞が直されたとき
+//   （行がずれて偶然同じ照合値の行が来た・繰り返しの行の片方だけ文が直された）に、版4と外す行が変わりうる。
+//   同じ歌詞でも新旧のアプリで問題がずれないよう、版を分けて「どちらが更新すればよいか」を案内する。
+export const LYRICS_QUESTION_ENGINE_VERSION = 5;
 
 // 端末に歌詞データが無い曲を、songHashesの中で表す印。
 export const MISSING_LYRICS_MARK = "-";

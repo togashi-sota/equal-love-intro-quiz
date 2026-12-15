@@ -345,27 +345,47 @@ export function computeManualLineFingerprint(songId, lineText) {
 // lineNumbers  : 一覧に書いた行番号
 // fingerprints : { 行番号: 照合値 }（書いていない行は今までどおり行番号だけで外す）
 // 戻り値: { lineNumber, relocated }[]（relocated=true は②で見つけた、ずれた先の行）
+//
+// 【2026-12-16 v453：12bit の弱点への手当て】照合値は 4,096 通りしか無いので、行がずれたとき
+// 「元の番号に来た別の行が、偶然同じ照合値」になることがある（1行あたり約 1/4096。本物の歌詞で
+// 実測 2.9/10,000）。以前は①で止めていたため、このとき本当にずれた先の行を見逃していた。そこで、
+//   ・①でも、同じ曲の中で照合値が一致する行は全部外す（見逃しを無くす。余計に外れるのは出題できる行が
+//     1行減るだけで、答えが1曲に決まらない問題は作らない＝安全側）
+//   ・②で見つかった行が全部「一覧のほかの行が、その場所で一致している行」（繰り返しの行の別の1つ）なら、
+//     ずれではなく「この行の文だけが直された」と見て、書いた番号の行も外す（③と同じ扱い）
+// にした。照合値は今までと同じ（リポジトリに足す情報は増やしていない）。
 export function resolveManualExclusionLines(songId, lines, lineNumbers, fingerprints = null) {
   const result = [];
   const safeLines = Array.isArray(lines) ? lines : [];
-  let fingerprintByLine = null; // 必要になったときだけ全行の照合値を作る
+  let fingerprintByLine = null; // 必要になったときだけ全行の照合値（行番号→照合値）を作る
+  const allFingerprints = () =>
+    (fingerprintByLine ??= new Map(safeLines.map((line) => [line?.line, computeManualLineFingerprint(songId, line?.text)])));
+  const fingerprintOf = (lineNumber) => allFingerprints().get(lineNumber);
+  const matchingLines = (expected) =>
+    [...allFingerprints()].filter(([, fingerprint]) => fingerprint === expected).map(([lineNumber]) => lineNumber);
+  // 一覧のほかの行のうち、書いた番号の場所でそのまま一致している行（繰り返しの行の「別の1つ」を見分けるため）
+  const claimedInPlace = new Set(
+    (lineNumbers ?? []).filter((lineNumber) => fingerprints?.[lineNumber] && fingerprintOf(lineNumber) === fingerprints[lineNumber])
+  );
   for (const lineNumber of lineNumbers ?? []) {
     const expected = fingerprints?.[lineNumber];
     if (!expected) {
       result.push({ lineNumber, relocated: false });
       continue;
     }
-    const current = safeLines.find((line) => line?.line === lineNumber);
-    if (current && computeManualLineFingerprint(songId, current.text) === expected) {
-      result.push({ lineNumber, relocated: false }); // ①
+    const matches = matchingLines(expected);
+    if (fingerprintOf(lineNumber) === expected) {
+      // ① 書いた番号で一致。同じ値のほかの行（偶然の一致か、ずれた先）も外す。
+      result.push({ lineNumber, relocated: false });
+      // （一覧のほかの行がその場所で一致している行は、その行の分として「手作業」の理由のまま外す）
+      for (const other of matches) if (other !== lineNumber && !claimedInPlace.has(other)) result.push({ lineNumber: other, relocated: true });
       continue;
     }
-    fingerprintByLine ??= safeLines.map((line) => ({ lineNumber: line?.line, fingerprint: computeManualLineFingerprint(songId, line?.text) }));
-    const moved = fingerprintByLine.filter((item) => item.fingerprint === expected).map((item) => item.lineNumber);
-    if (moved.length > 0) {
-      for (const movedLineNumber of moved) result.push({ lineNumber: movedLineNumber, relocated: true }); // ②
+    const unclaimed = matches.filter((other) => !claimedInPlace.has(other));
+    if (unclaimed.length > 0) {
+      for (const movedLineNumber of unclaimed) result.push({ lineNumber: movedLineNumber, relocated: true }); // ②
     } else {
-      result.push({ lineNumber, relocated: false }); // ③
+      result.push({ lineNumber, relocated: false }); // ③（一致する行が無い、または繰り返しの別の1つだけ）
     }
   }
   return result;

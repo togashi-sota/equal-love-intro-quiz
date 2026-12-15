@@ -394,6 +394,7 @@
     import { runLyricsQuestionUniquenessTests, runLyricsQuestionUniquenessAsyncTests, runLyricsQuizDeviceLyricsChoicesTests } from "./tests/lyricsQuestionUniqueness.test.js";
     // 【2026-12-15 v452 lyrics3】手作業の一覧の行番号のずれへの守り・保存場所の待ち切りが計算を打ち切らないこと
     import { runLyricsQuizV452GuardTests } from "./tests/lyricsQuizV452Guard.test.js";
+    import { runLyricsQuizV453FingerprintGuardTests } from "./tests/lyricsQuizV453FingerprintGuard.test.js";
     // 【2026-10-28新設】アカウントの恒久対策（旧UIDの待ち行列・データ比較・整理・アカウント保護・接続ごとの在席）と、歌詞クイズ対戦の互換性
     import { runAccountPermanentFixTests } from "./tests/accountPermanentFix.test.js";
     // 【2026-10-31新設】フレンドの重複（今のID・以前のID・同じ名前の別の人の区別）と、以前のIDの整理を本人の承認制にした件
@@ -897,6 +898,8 @@
     await runLyricsQuestionUniquenessAsyncTests();
     runLyricsQuizDeviceLyricsChoicesTests();
     await runLyricsQuizV452GuardTests();
+    // 【2026-12-16 v453 lyrics4】手作業の一覧の照合値（12bit）の弱点への手当て（㉑）
+    await runLyricsQuizV453FingerprintGuardTests();
     await runAccountPermanentFixTests();
     await runFriendsIdentity1031Tests();
     runLyricsQuizBattleCompatibilityTests();
