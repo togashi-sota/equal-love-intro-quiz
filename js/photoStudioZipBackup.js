@@ -505,7 +505,11 @@ async function knownIds(store) {
 //     飾った作品（フレーム・コラージュ・飾った動画）は別の作品として足す（元の動画と加工した動画を区別する。動画そのものは共有して複製しない）。
 //   ・比べる相手は「戻す前からあったもの」だけ。バックアップの中で前の端末が持っていた重なりは、そのまま戻す（件数をバックアップと合わせる）。
 //   ・今ある写真・動画・作品は消さない。前からある重なりも消さない（これから増えないようにするだけ）。
-async function snapshotForDedupe(store) {
+// 【v453 backup2】excludeWorkIds：これから戻すバックアップの中にある作品の id。途中で止まった復元をやり直すとき、前回の途中までに戻した作品を
+//   「戻す前からあったそのままの作品」と見なさない（見なすと、バックアップの中の同じ写真・動画の別の作品が、その作品にまとめられて1件欠けた。
+//   本物のブラウザで戻す途中に強制終了 → もう一度戻す、で見つけた。最初から全部戻したときと同じ結果にする）
+//   excludeVideoIds：同じく、バックアップの中にある動画の id（前回の途中までに戻した動画に、バックアップの中の別の動画をまとめない）
+async function snapshotForDedupe(store, excludeWorkIds = new Set(), excludeVideoIds = new Set()) {
   const empty = { videosBySize: new Map(), plainWorkByMedia: new Map(), hashCache: new Map() };
   if (typeof store.listVideos !== "function" || typeof store.listWorks !== "function") return empty;
   try {
@@ -513,14 +517,14 @@ async function snapshotForDedupe(store) {
     const videosBySize = new Map();
     for (const video of videos) {
       const size = video.blob?.size ?? 0;
-      if (size <= 0) continue;
+      if (size <= 0 || excludeVideoIds.has(video.videoId)) continue;
       if (!videosBySize.has(size)) videosBySize.set(size, []);
       videosBySize.get(size).push(video);
     }
     const plainWorkByMedia = new Map();
     for (const work of [...works].sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))) {
       const key = plainMediaKey(work);
-      if (key && !plainWorkByMedia.has(key)) plainWorkByMedia.set(key, work.workId);
+      if (key && !plainWorkByMedia.has(key) && !excludeWorkIds.has(work.workId)) plainWorkByMedia.set(key, work.workId);
     }
     return { videosBySize, plainWorkByMedia, hashCache: new Map() };
   } catch {
@@ -574,7 +578,9 @@ function collectStory(storiesById, story) {
 // 【v452 backup】videosSame：同じ中身の動画がこの端末にあったので新しく保存しなかった数。worksMerged：同じ「そのまま」の作品に印を足した数
 export async function restoreZipBackups(inspected, store, { onProgress = () => {} } = {}) {
   const result = { worksAdded: 0, worksSkipped: 0, photosAdded: 0, videosAdded: 0, videosSame: 0, worksMerged: 0, albumsAdded: 0, albumsRenamed: 0, worksUpdated: 0, storiesAdded: 0, storiesExtended: 0, liveNotesAdded: 0, seichiRefsAdded: 0, failed: [] };
-  const snapshot = await snapshotForDedupe(store);
+  const backupWorkIds = new Set(inspected.parts.flatMap((part) => (part.manifest.works ?? []).map((work) => work?.workId).filter((id) => typeof id === "string")));
+  const backupVideoIds = new Set(inspected.parts.flatMap((part) => (part.manifest.videos ?? []).map((video) => video?.videoId).filter((id) => typeof id === "string")));
+  const snapshot = await snapshotForDedupe(store, backupWorkIds, backupVideoIds);
   const videoIdMap = new Map(); // バックアップの中の動画の id → この端末の id（同じ中身の動画があったときだけ）
   const workIdMap = new Map(); // バックアップの中の作品の id → この端末の作品の id（同じ「そのまま」の作品にまとめたときだけ）
   const fail = (name, error) => {

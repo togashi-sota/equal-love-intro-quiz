@@ -279,6 +279,42 @@ async function runBoundaryTests() {
   assertEqual((await destQ.listWorks()).filter((work) => work.favorite).length, 2, "空きを作ってもう一度 → 残りの情報も入る");
 }
 
+// 本物のブラウザで見つけた：戻す途中で止まる → もう一度戻す と、バックアップの中の「同じ写真・動画のそのままの作品」が2つあるとき、
+// 前回までに戻した方に、もう1つがまとめられて1件欠けた（最初から全部戻したときと結果が違った）
+async function runInterruptedDuplicateTests() {
+  console.log("--- v453 backup2 途中で止まった復元のやり直し（バックアップの中の重なり） ---");
+  const clip = bytes(40000, 8);
+  const src = createPhotoStudioStore(createMemoryStudioBackend(), { now: clockFrom(1_702_100_000_000) });
+  const p1 = await src.addPlainPhoto({ albumId: "live", title: "1枚目" }, photo(80));
+  await src.addPlainPhoto({ albumId: "goods", title: "同じ写真をもう1回" }, photo(80));
+  await src.addVideoWork({ kind: "video", plain: true, albumId: "live", title: "ライブの動画", duration: 3 }, { blob: videoBlob(clip), type: "video/mp4", width: 10, height: 10, duration: 3 }, render(81));
+  await src.addVideoWork({ kind: "video", plain: true, albumId: "goods", title: "同じ動画をグッズにも", duration: 3 }, { blob: videoBlob(clip), type: "video/mp4", width: 10, height: 10, duration: 3 }, render(82));
+  const files = await zipOf(src);
+  const whole = createPhotoStudioStore(createMemoryStudioBackend());
+  await restore(files, whole);
+  for (const stopAfter of [1, 2, 3, 4, 5]) {
+    const backend = createMemoryStudioBackend();
+    const original = backend.write.bind(backend);
+    let writes = 0;
+    backend.write = async (ops) => {
+      writes += 1;
+      if (writes > stopAfter) throw Object.assign(new Error("closed"), { name: "InvalidStateError" });
+      return original(ops);
+    };
+    try {
+      await restore(files, createPhotoStudioStore(backend));
+    } catch {
+      // 止まったときの失敗は無視
+    }
+    backend.write = original;
+    const again = createPhotoStudioStore(backend);
+    const r = await restore(files, again);
+    assertEqual([await worksSnapshot(again) === (await worksSnapshot(whole)), r.worksMerged, (await counts(again)).join(",")], [true, 0, (await counts(whole)).join(",")], `${stopAfter}回書いたところで止まる → もう一度戻す：最初から全部戻したときと同じ（同じ写真・同じ動画の2つずつの作品が両方ある）`);
+  }
+  assertEqual([(await whole.listWorks()).filter((work) => work.kind === "video").length, (await whole.listWorks()).filter((work) => work.kind === "plain").length, (await whole.listPhotos()).length], [2, 2, 1], "前提：バックアップの中の同じ写真・同じ動画の2つずつの作品は、両方戻る（写真は1枚）");
+  assertEqual(Boolean(p1), true, "前提：写真の作品もある");
+}
+
 function runAchievementMergeTests() {
   console.log("--- v453 backup2 称号：バックアップを戻しても、この端末の称号を消さない ---");
   const text = (ids, at) => JSON.stringify({ schemaVersion: 2, unlockedAchievementIds: ids, unlockedAtById: at });
@@ -315,5 +351,6 @@ export async function runBackupV453Tests() {
   await runMetadataOnlyTests();
   await runDedupeTests();
   await runBoundaryTests();
+  await runInterruptedDuplicateTests();
   runAchievementMergeTests();
 }
