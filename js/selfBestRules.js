@@ -69,7 +69,8 @@ export function describeTotalTimeBestLine({ isCleanClear, isNewRecord, cleanBest
     legacyBestMs !== null && legacyBestMs !== undefined
       ? `（以前の記録 ${format(legacyBestMs)} は、まちがえた回も含みます）`
       : "";
-  return `自己ベスト合計タイムは、全問正解した回だけ記録します${legacyNote}`;
+  // 【v453 games2・§7】新しい記録がまだ無いことを「記録なし」とはっきり出す（本人の指示）。前の記録は消さず、別のものとして添える
+  return `自己ベスト合計タイム（全問正解の回）：記録なし${legacyNote}`;
 }
 
 // 【v452 games・レビュー R1 M-1】正解数バトルで、全問正解の記録（hardClean）がまだ無い人に、前の記録（hard）を消えたように見せない。

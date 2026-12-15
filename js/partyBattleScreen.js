@@ -228,12 +228,17 @@ function renderSetupFromSettings() {
   renderQuestionCountOptions();
   renderConditionalFieldsets();
   renderSongSourceDetails();
-  elements.setupError.hidden = true;
+  showSetupError(""); // 理由を消し、下に貼り付く帯に戻す
 }
 
 function showSetupError(message) {
   elements.setupError.textContent = message;
   elements.setupError.hidden = !message;
+  // 【v453 games2・research2 の模擬評価 D】開始できないときは、下に貼り付いた帯（理由＋ボタン）が名前の欄に重なっていた。
+  // ほかの設定画面と同じく（css/uxV452.css の is-start-gated-bar）、そのときだけ貼り付けをやめて設定の下の元の位置に置き、理由を見せる
+  const bar = elements.setupError.closest?.(".quiz-setup-start-sticky");
+  bar?.classList.toggle("is-start-gated-bar", Boolean(message));
+  if (message) elements.setupError.scrollIntoView?.({ block: "center" });
 }
 
 // 設定画面を開く（ホームのカードから、または「設定を変えて再戦」から）。

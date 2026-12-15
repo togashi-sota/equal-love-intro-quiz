@@ -16,6 +16,7 @@ import { hasAudioSource } from "./data/audioMetadata.js";
 // 【2026-12-05 v438・CONTRACTS F】音源の準備がない曲（発表済み・音源がまだの新曲）は選べない（どのクイズにも出題しない）
 import { isAwaitingAudioSource } from "./songReadiness.js";
 import { MIN_SONGS_REQUIRED } from "./quiz.js";
+import { SELECTED_SONGS_DISTRACTOR_MODE } from "./customQuizAnswerScope.js"; // 【v453 games2・§11】
 import { attemptSilentUnlock } from "./audio.js";
 import {
   PREVIEW_SEEK_SKIP_SECONDS,
@@ -701,7 +702,10 @@ export function openCustomQuizScreenForNewPreset(quizType, prefill = null) {
   // 【2026-10-01改訂】distractorModeの選択肢を「選択した曲だけ／全収録曲」から
   // カテゴリー3択（表題曲のみ／表題曲＋全員曲／全曲）へ変更したことに伴い、初期値も
   // 新しい選択肢の1つ（表題曲のみ）に合わせる。
-  document.querySelector('input[name="custom-quiz-distractor-mode"][value="title-track"]').checked = true;
+  // 【v453 games2・§11】セトリ（prefill）から開いたときは「選んだ曲だけ」を既定にする（セトリのカップリング・ユニット曲が
+  // 正解のとき、選択肢の中で正解だけが表題曲でなくなるのを防ぐ）。ほかの入口の既定は今まで通り「表題曲のみ」
+  const defaultDistractorMode = prefill ? SELECTED_SONGS_DISTRACTOR_MODE : "title-track";
+  document.querySelector(`input[name="custom-quiz-distractor-mode"][value="${defaultDistractorMode}"]`).checked = true;
   document.querySelector('input[name="custom-quiz-answer-pool-size"][value="4"]').checked = true;
   document.querySelector('input[name="custom-quiz-instant-play-duration"][value="1.5"]').checked = true;
   document.querySelector('input[name="custom-quiz-instant-answer-pool-size"][value="4"]').checked = true;

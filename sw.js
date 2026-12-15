@@ -159,6 +159,7 @@ const APP_SHELL_FILES = [
   "./js/imageFallback.js",
   "./js/missedSongReview.js",
   "./js/selfBestRules.js", // 【v452 games】自己ベストに数えてよい回の決まり
+  "./js/customQuizAnswerScope.js", // 【v453 games2】問題をつくるの選択肢の範囲「選んだ曲だけ」
   "./js/setupStartGate.js",
   "./css/reviewFlow.css",
   "./js/specialModeIcons.js",

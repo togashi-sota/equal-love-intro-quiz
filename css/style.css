@@ -23257,3 +23257,23 @@ button.search-mode-tab:active {
   font-size: 13px;
   font-weight: 700;
 }
+
+/* 【v453 games2・§11】問題をつくるの「選んだ曲だけ」の短い説明 */
+.custom-quiz-distractor-note {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  opacity: 0.8;
+}
+
+/* 【v453 games2・§12】1台で対戦：音声回答を選んだときの短い説明（3行） */
+.party-voice-howto {
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+.party-voice-howto li + li {
+  margin-top: 2px;
+}

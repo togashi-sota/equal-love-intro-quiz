@@ -160,7 +160,7 @@ export async function resolvePartySongPool(settings) {
       return {
         ok: false,
         reason: PARTY_PREPARE_ERROR.NO_SONGS,
-        message: "この選曲条件で音源を読み込み済みの曲がありません。スタート画面の「追加データパックを読み込む」から音源を追加するか、選曲を変えてください。",
+        message: "この選曲条件で音源を読み込み済みの曲がありません。ホームの「データを追加・更新」から音源を入れるか、選曲を変えてください。",
       };
     }
   }

@@ -225,6 +225,8 @@ import { getNormalQuizTimeBest, getNormalQuizCleanTimeBest, saveNormalQuizCleanT
 import { getOutroQuizTimeBest, getOutroQuizCleanTimeBest, saveOutroQuizCleanTimeBestIfBetter } from "./outroQuizTimeScore.js";
 // 【v452 games・§6】自己ベストに数えてよい回の決まり（合計タイムは全問正解の回だけ）
 import { isCleanClearRun, describeTotalTimeBestLine, resolveTimeAttackBestRuleKey, describeTimeAttackBestChip } from "./selfBestRules.js";
+// 【v453 games2・§11】問題をつくるの選択肢の範囲「選んだ曲だけ」
+import { resolveCustomQuizDistractorPool, isSelectedSongsDistractorMode } from "./customQuizAnswerScope.js";
 import {
   initRandomPlaybackScreen,
   initRandomPlaybackResultScreen,
@@ -3226,8 +3228,17 @@ async function buildCustomAudioQuizQuestionsOrNotify(songIds, distractorMode) {
   // 音源の入った曲の一覧（IndexedDB）は1回だけ読み、3つの絞り込みに使い回す。
   const importedSongIds = new Set(await getImportedSongIds());
   const playableSelectedSongs = filterSongsByAvailableAudio(selectedSongs, importedSongIds);
-  const categoryPlayablePool = filterSongsByAvailableAudio(filterSongsByCategory(SONGS, distractorMode), importedSongIds);
   const allPlayableSongs = filterSongsByAvailableAudio(filterSongsByCategory(SONGS, "all"), importedSongIds);
+  // 【v453 games2・§11】範囲が「選んだ曲だけ」（セトリから開いたときの既定）なら、選んだ曲で選択肢を作る（8曲未満なら全曲）。
+  // カテゴリーの範囲は今まで通り（js/customQuizAnswerScope.js）
+  const categoryPlayablePool = resolveCustomQuizDistractorPool({
+    distractorMode,
+    selectedPool: playableSelectedSongs,
+    categoryPool: isSelectedSongsDistractorMode(distractorMode)
+      ? null
+      : filterSongsByAvailableAudio(filterSongsByCategory(SONGS, distractorMode), importedSongIds),
+    allPool: allPlayableSongs,
+  }).pool;
   const plan = planCustomAudioQuiz({ playableSelectedSongs, categoryPlayablePool, allPlayableSongs });
   if (!plan.ok) {
     showCustomQuizStartProblem(plan.message);
@@ -3873,6 +3884,10 @@ function clearChoiceButtonStates() {
 // 次の問題があればそれを表示し、なければ結果画面を表示する共通処理。
 // 「次へ」ボタン・スキップの両方から呼ばれる。
 function goToNextQuestionOrResult() {
+  // 【v453 games2・§7 二重保存】最後の問題の［次へ］が同じ瞬間に2回届くと、結果の保存（プレイ履歴など）が2回走り、
+  // 同じ回が2件残っていた（画面操作で確認：通常イントロ・アウトロで履歴 +2）。問題の画面にいないとき
+  // （もう結果へ進んだ・途中でやめた）は何もしない。問題の途中の［次へ］・自動で進む予約は、どれも問題の画面から呼ばれる
+  if (document.body.dataset.screen !== "quiz") return;
   const hasMoreQuestions = advanceToNextQuestion();
   if (hasMoreQuestions) {
     renderQuestion();

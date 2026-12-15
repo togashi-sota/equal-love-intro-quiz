@@ -54,6 +54,7 @@ import { renderPlayerSummary } from "./playerScreen.js";
 import { runLocalReplayCountdownForQuestion, cancelLocalReplayCountdown } from "./localReplayCountdown.js";
 import { promptAnswerConfirm } from "./answerConfirmPrompt.js";
 import { renderMissedSongTitle } from "./missedSongReview.js"; // 【v451 review】間違えた曲から復習
+import { resolveCustomQuizDistractorPool, isSelectedSongsDistractorMode } from "./customQuizAnswerScope.js"; // 【v453 games2・§11】
 import {
   getInstantChallengeRevealAudioEnabled,
   setInstantChallengeRevealAudioEnabled,
@@ -255,8 +256,17 @@ async function buildAndStartRun(settings, explicitSongIds = null) {
   // 回答候補（ダミー選択肢）の母集団を「選んだ曲だけ」ではなく「指定カテゴリー全体（音源
   // 読み込み済みのみ）」にする。他の絞り込み方法（苦手曲モード等、distractorModeを渡さない
   // 呼び出し元）は今までどおりpool自身が回答候補の母集団になる（既存動作を変えない）。
+  // 【v453 games2・§11】範囲が「選んだ曲だけ」なら、選んだ曲（音源あり）で選択肢を作る。8曲未満（または選択肢の数より少ない）なら全曲（音源あり）から
   const distractorPool = explicitSongIds && settings.distractorMode
-    ? await filterSongsWithImportedAudio(filterSongsByCategory(SONGS, settings.distractorMode))
+    ? isSelectedSongsDistractorMode(settings.distractorMode)
+      ? resolveCustomQuizDistractorPool({
+          distractorMode: settings.distractorMode,
+          selectedPool: pool,
+          categoryPool: null,
+          allPool: await filterSongsWithImportedAudio(filterSongsByCategory(SONGS, "all")),
+          answerPoolSizeValue: settings.answerPoolSizeValue,
+        }).pool
+      : await filterSongsWithImportedAudio(filterSongsByCategory(SONGS, settings.distractorMode))
     : pool;
 
   const requestedCount = settings.questionCountValue === "all" ? pool.length : Number(settings.questionCountValue);
@@ -334,6 +344,9 @@ export function initInstantChallengeQuestionScreen(newElements) {
   // 進んだ後で古いタイマーがもう一度advanceToNextQuestionOrFinish()を呼んでしまい、
   // 最終問ではrenderInstantChallengeResult()の記録処理が二重に走る事故になるため）。
   questionElements.nextButton.addEventListener("click", () => {
+    // 【v453 games2・§7】答え合わせのカードが見えていないとき（もう次の問題へ進んだ）は何もしない。
+    // 同じ瞬間に2回届くと、問題が1つ飛ばされていた（画面操作で確認：3問のうち2問だけ出て、ページのエラーも出た）
+    if (!questionElements.nextButton.offsetParent) return;
     clearTimeout(autoAdvanceTimerId);
     // 【2026-11-XX追加・本人指示：最優先1】答え合わせ楽曲の再生中に「次へ」を押した場合、
     // 次の問題（の出題音源）へ音が残らないよう、ここで確実に止める。
@@ -413,6 +426,9 @@ function hideAudioErrorInline() {
 function playCurrentQuestionAudio() {
   hideAudioErrorInline();
   const question = questions[currentIndex];
+  // 【v453 games2・§7】3→2→1 の間に答えて最後の問題を終えると、残っていたカウントダウンの終わりでここが呼ばれ、
+  // 無い問題を読んでページのエラーになっていた（画面操作で確認）。問題が無ければ何もしない
+  if (!question) return;
   const questionIndex = currentIndex;
   const playDurationSec = Number(currentSettings.playDurationValue);
   const computeStartTimeSec = (durationSec) =>
@@ -706,9 +722,13 @@ function renderAnswerReveal({ isCorrect, correctTitle, mySelectedSongId, pool })
 }
 
 function advanceToNextQuestionOrFinish() {
+  // 【v453 games2・§7 二重保存】最後の問題のあと（もう結果へ進んだ）に、もう一度呼ばれても何もしない。
+  // ［次へ］が同じ瞬間に2回届くと、結果の記録（クリア・称号・プレイ履歴）が2回走る余地があったため
+  if (currentIndex >= questions.length) return;
   currentIndex += 1;
   currentSlotFailureCount = 0; // 新しい問題スロットへ移るので、再生失敗のカウントもリセットする
   if (currentIndex >= questions.length) {
+    cancelLocalReplayCountdown(); // 【v453 games2】最後の問題のカウントダウンが残っていれば止める
     elements.onFinish?.();
     questionElements.onFinish?.();
     return;

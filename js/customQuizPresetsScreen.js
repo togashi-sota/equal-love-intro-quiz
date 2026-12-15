@@ -10,6 +10,7 @@ import { buildSongGroups } from "./songlist.js";
 import { getPresets, CUSTOM_QUIZ_TYPE } from "./customQuizPresets.js";
 // この画面内だけで完結する操作（削除確認モーダル・詳細モーダルの開閉）に効果音を鳴らすため追加。
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
+import { SELECTED_SONGS_DISTRACTOR_MODE, SELECTED_SONGS_DISTRACTOR_LABEL } from "./customQuizAnswerScope.js"; // 【v453 games2・§11】
 
 // ダミー選択肢モードの表示ラベル。プリセットカード・詳細モーダルに添える。
 // 【2026-11-XX修正・仕様総監査で発見】2026-10-01の改訂で、distractorModeの値が
@@ -28,6 +29,7 @@ const DISTRACTOR_MODE_LABELS = {
   "title-and-group": "表題曲＋全員曲",
   all: "全曲",
   selected: "選択した曲だけ", // 旧仕様（2026-10-01より前）の互換表示
+  [SELECTED_SONGS_DISTRACTOR_MODE]: SELECTED_SONGS_DISTRACTOR_LABEL, // 【v453 games2・§11】選んだ曲だけ（8曲未満なら全曲）
 };
 // 歌詞クイズタイプの回答候補数の表示ラベル。js/lyricsQuizEngine.jsのANSWER_POOL_SIZE_VALUESと
 // 同じ値の並び（このファイルはFirebase同様、歌詞クイズ関連ファイルへの依存を増やしたくないため、

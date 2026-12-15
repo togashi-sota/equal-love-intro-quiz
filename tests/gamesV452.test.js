@@ -109,12 +109,12 @@ function runSelfBestRuleTests() {
   // 結果画面の1行
   assertEqual(
     describeTotalTimeBestLine({ isCleanClear: false, isNewRecord: false, cleanBestMs: null, legacyBestMs: null, format: fmt }),
-    "自己ベスト合計タイムは、全問正解した回だけ記録します",
+    "自己ベスト合計タイム（全問正解の回）：記録なし", // v453 games2 §7：「記録なし」とはっきり出す（仕様変更）
     "全部まちがい・記録なし：「更新しました」と言わず、決まりを1行で伝える"
   );
   assertEqual(
     describeTotalTimeBestLine({ isCleanClear: false, isNewRecord: false, cleanBestMs: null, legacyBestMs: 6140, format: fmt }),
-    "自己ベスト合計タイムは、全問正解した回だけ記録します（以前の記録 6.14秒 は、まちがえた回も含みます）",
+    "自己ベスト合計タイム（全問正解の回）：記録なし（以前の記録 6.14秒 は、まちがえた回も含みます）", // v453 games2 §7
     "前の決まりの記録があるときは、消さずに「まちがえた回も含む」と添える"
   );
   assertEqual(
@@ -345,7 +345,7 @@ async function runHardLegacyDisplayTests() {
   const main = await fetchText("./js/main.js");
   assertEqual(/describeTimeAttackBestChip\(\{ rule, bestMs, legacyBestMs \}\)/.test(main), true, "準備画面のチップは前の記録も渡す");
   const ta = await fetchText("./js/timeAttackScreen.js");
-  assertEqual(/describeLegacyTimeNote\(/.test(ta) && /全問正解した回だけ記録します\$\{legacyNote\}/.test(ta) && /はじめての記録です\$\{legacyNote\}/.test(ta), true, "結果画面：全問正解の記録が無いときは前の記録を添える");
+  assertEqual(/describeLegacyTimeNote\(/.test(ta) && /記録なし\$\{legacyNote\}/.test(ta) && /はじめての記録です\$\{legacyNote\}/.test(ta), true, "結果画面：全問正解の記録が無いときは前の記録を添える");
   // データに触らない：表示の関数は読むだけ（前の記録のキーはそのまま）
   const key = "equalLoveIntroQuiz.timeAttackBest.hard.5.all";
   const saved = localStorage.getItem(key);
