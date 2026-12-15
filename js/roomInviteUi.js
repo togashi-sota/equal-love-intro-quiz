@@ -19,6 +19,7 @@ import { fetchAllPresenceOnceResult } from "./presenceSync.js";
 import { loadWithDeadline, buildNetworkRetryNotice, NETWORK_LOAD_STATUS } from "./networkLoadState.js";
 import { resolveWithin, NETWORK_WAIT_TIMEOUT_MS } from "./asyncTimeout.js";
 import { computeIsOnlineForDisplay, canShowInviteNotification } from "./presencePayloads.js";
+import { getServerNowMs } from "./serverClock.js";
 import { onScreenChange } from "./screens.js";
 import { joinRoomFromInvite, getCurrentOnlineRoomPlayerUids, getCurrentOnlineRoomId } from "./onlineBattleScreen.js";
 import { getActivePlayer } from "./playerProfile.js";
@@ -176,7 +177,7 @@ async function loadInvitePickerList() {
   }
   const { profiles, presenceByUid, myUid } = outcome.value;
 
-  const now = Date.now();
+  const now = getServerNowMs(); // 在席の lastSeen はサーバー時刻（v453：端末の時計のずれで「オンラインのフレンドがいません」にならないように）
   // 【2026-09-05新設・本人指示：実機フィードバックによる改善】既にこのルーム（招待先の
   // ルーム）にいる相手は、招待対象から除外する（既に同じルームにいる人を、同じルームへ
   // 改めて招待する意味が無いため）。
@@ -210,7 +211,8 @@ export function openInvitePicker(roomId) {
 // ---- ②ホーム画面の招待バナー ----
 function renderBanner() {
   if (!elements) return;
-  const now = Date.now();
+  // 【2026-12-16 v453】招待の期限（サーバー時刻で書かれる）は、サーバー時刻の推定で判定する（端末の時計が進んでいても消えて見えない）
+  const now = getServerNowMs();
   activeInvites = listActiveInvites(latestRawInvites, now);
   // snoozedRoomIdsに無い有効期限切れの招待IDは、次にactiveInvitesへ現れることが無いため
   // 自然に意味を失う（掃除自体は下のcleanupExpiredInvitesが担当）。ここでは、有効期限が

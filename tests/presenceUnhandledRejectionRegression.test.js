@@ -21,34 +21,38 @@ export async function runPresenceUnhandledRejectionRegressionTests() {
   const source = await response.text();
   assertEqual(source.length > 500, true, "js/onlineBattle.jsのソースを取得できた（前提条件）");
 
-  // ---- startPresenceTracking()：onDisconnect().set(false) と set(...,true) ----
+  // 【2026-12-16 v453 online2係】3箇所の書き込みは、確認つきの関数 writeOwnConnectedIfStillMember() の中へ移した
+  // （自分の記録がまだルームにあるときだけ書く。キックされた後の「幽霊の参加者」を作らないため）。
+  // 再接続（startPresenceTracking）と表示の切り替え（handlePresenceVisibilityChange）は、この関数を呼ぶだけ。
   {
-    const fnStart = source.indexOf("function startPresenceTracking(roomId, uid, kind = \"players\") {");
-    assertEqual(fnStart !== -1, true, "startPresenceTracking()が存在する（前提条件）");
-    const fnBody = source.slice(fnStart, fnStart + 900);
+    const fnStart = source.indexOf("async function writeOwnConnectedIfStillMember(");
+    assertEqual(fnStart !== -1, true, "writeOwnConnectedIfStillMember()が存在する（前提条件）");
+    const fnBody = source.slice(fnStart, source.indexOf("export function forgetRemovedRoomPresence", fnStart));
 
     assertEqual(
-      fnBody.includes("onDisconnect(entityConnectedRef)") && fnBody.includes(".set(false)") && fnBody.includes(".catch("),
+      fnBody.includes("onDisconnect(entityConnectedRef)") && /\.set\(false\)\s*\.catch\(/.test(fnBody),
       true,
       "onDisconnect(entityConnectedRef).set(false)に.catch()が付いている（未処理のPromise rejection防止）"
     );
     assertEqual(
-      /set\(entityConnectedRef,\s*true\)\s*\.catch\(/.test(fnBody),
+      /set\(entityConnectedRef,\s*value\)\s*\.catch\(/.test(fnBody),
       true,
-      "set(entityConnectedRef, true)に.catch()が付いている（未処理のPromise rejection防止）"
+      "set(entityConnectedRef, value)に.catch()が付いている（未処理のPromise rejection防止）"
+    );
+    assertEqual(
+      /try \{\s*snapshot = await get\(entityConnectedRef\);\s*\} catch/.test(fnBody),
+      true,
+      "書く前の確認（get）の失敗も捕まえている（未処理のPromise rejection防止）"
     );
   }
-
-  // ---- handlePresenceVisibilityChange()：set(..., document.visibilityState...) ----
   {
-    const fnStart = source.indexOf("function handlePresenceVisibilityChange() {");
-    assertEqual(fnStart !== -1, true, "handlePresenceVisibilityChange()が存在する（前提条件）");
-    const fnBody = source.slice(fnStart, fnStart + 500);
-
+    const trackStart = source.indexOf("function startPresenceTracking(roomId, uid, kind = \"players\") {");
+    const visStart = source.indexOf("function handlePresenceVisibilityChange() {");
+    assertEqual(trackStart !== -1 && visStart !== -1, true, "startPresenceTracking()・handlePresenceVisibilityChange()が存在する（前提条件）");
     assertEqual(
-      /set\(entityConnectedRef,\s*document\.visibilityState[^)]*\)\s*\.catch\(/.test(fnBody),
-      true,
-      "set(entityConnectedRef, document.visibilityState === \"visible\")に.catch()が付いている（未処理のPromise rejection防止）"
+      [source.slice(trackStart, trackStart + 1200).includes("writeOwnConnectedIfStillMember("), source.slice(visStart, visStart + 600).includes("writeOwnConnectedIfStillMember(")],
+      [true, true],
+      "再接続・表示の切り替えの両方が、確認つきの関数を通して書く"
     );
   }
 }

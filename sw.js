@@ -422,6 +422,7 @@ const APP_SHELL_FILES = [
   "./js/publicProfileSync.js",
   "./js/publicProfilePayloads.js",
   "./js/presencePayloads.js",
+  "./js/serverClock.js",
   "./js/presenceDiagnostics.js",
   "./js/presenceSync.js",
   "./js/roomInvitePayloads.js",

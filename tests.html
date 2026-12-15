@@ -414,6 +414,8 @@
     // 【2026-12-15 v451 battle係】計測の起点・続けて遊んだときの曲の重なり・歌詞対戦のヒント段階・対戦の版の確認
     import { runV451BattleFairnessTests, runV451BattleSourceWiringTests } from "./tests/v451BattleFairness.test.js";
     import { runV452OnlineReportGuardsTests, runV452OnlineReportGuardsWiringTests } from "./tests/v452OnlineReportGuards.test.js";
+    // 【2026-12-16 v453 online2係】端末の時計のずれ（招待・3分の放置の判定）と、画面ロック中のキック後の「幽霊の参加者」
+    import { runV453OnlineClockPresenceTests, runV453OnlineClockPresenceWiringTests } from "./tests/v453OnlineClockPresence.test.js";
     import { runCallTextModeTests, runCallTextModeMarkupTests } from "./tests/callTextMode.test.js";
     import { runCallTextEditsTests } from "./tests/callTextEdits.test.js";
     // 【2026-10-31新設】名前コールの判定（メンバーカラー）
@@ -909,6 +911,8 @@
     await runV451BattleSourceWiringTests();
     runV452OnlineReportGuardsTests();
     await runV452OnlineReportGuardsWiringTests();
+    await runV453OnlineClockPresenceTests();
+    await runV453OnlineClockPresenceWiringTests();
     await runAccountMergePanelTests();
     await runPresenceSharingOffCleanupTests();
     await runPresenceAuthVerificationTests();

@@ -35,6 +35,7 @@ import {
   updateRoomGameMode,
   transferHost,
   claimHostIfDisconnected,
+  forgetRemovedRoomPresence,
   kickPlayer,
   setReady,
   startBattle,
@@ -1880,6 +1881,9 @@ function renderLobbyInner(room) {
   // （leaveRoom()のFirebase書き込み中にもこのrenderLobby()が呼ばれうるため、
   // 自主退出とキックを区別するために必要）。
   if (!players[myUid] && !isLeavingIntentionally) {
+    // 【2026-12-16 v453】接続状態の見張りと切断時の予約も止める（止めないと、ほかのアプリへ切り替えたとき・
+    // アプリを閉じたときに、キックされたルームへ connected だけの「幽霊の参加者」を作っていた。js/onlineBattle.js）
+    forgetRemovedRoomPresence();
     stopListeningToRoom();
     stopCountdownWatching();
     currentRoomId = null;

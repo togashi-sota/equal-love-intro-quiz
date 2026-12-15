@@ -39,6 +39,7 @@ import {
   truncateDisplayNameForNotice,
 } from "./playInvitePayloads.js";
 import { canShowInviteNotification, computeIsOnlineForDisplay } from "./presencePayloads.js";
+import { getServerNowMs } from "./serverClock.js";
 import { onScreenChange } from "./screens.js";
 import { getActivePlayer } from "./playerProfile.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
@@ -114,7 +115,8 @@ function setIncomingButtonsDisabled(disabled) {
 
 function renderIncoming() {
   if (!elements) return;
-  const now = Date.now();
+  // 【2026-12-16 v453】招待の期限（サーバー時刻で書かれる）は、サーバー時刻の推定で判定する（端末の時計が進んでいても消えて見えない）
+  const now = getServerNowMs();
   const activeAwaitingDecision = listActivePlayInvites(latestRawIncoming, now);
   const activeIdSet = new Set(activeAwaitingDecision.map((invite) => invite.inviteId));
   [...locallySnoozedInviteIds].forEach((id) => {
@@ -318,7 +320,7 @@ async function runRequestJoinFlow(invite) {
   // 【本人指示：送信者の現在の状態を再確認】オフライン・別ゲーム中なら、そもそも
   // 再承認を求めずその場で理由を伝える。
   const presenceEntry = await fetchInviterPresenceOnce(invite.inviterUid);
-  const inviterIsOnline = computeIsOnlineForDisplay(presenceEntry, Date.now());
+  const inviterIsOnline = computeIsOnlineForDisplay(presenceEntry, getServerNowMs());
   if (!inviterIsOnline) {
     isIncomingActionBusy = false;
     if (elements.incomingError) {
@@ -816,7 +818,7 @@ export async function requestPlayInvite(profile, { isOnline }) {
     return;
   }
   const presenceByUid = presenceResult.presenceByUid;
-  const stillOnline = computeIsOnlineForDisplay(presenceByUid[profile.uid], Date.now());
+  const stillOnline = computeIsOnlineForDisplay(presenceByUid[profile.uid], getServerNowMs());
   if (!stillOnline) {
     showFlowError("現在オフラインのため招待できません。");
     return;

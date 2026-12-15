@@ -295,7 +295,10 @@ export async function reportQuestionActivity({ roomId, matchId, questionIndex })
   const uid = getCurrentUid();
   if (!uid) return;
   try {
-    await set(ref(database, `rooms/${roomId}/matches/${matchId}/questionActivity/${questionIndex}/${uid}`), Date.now());
+    // 【2026-12-16 v453】端末の時計（Date.now()）ではなくサーバーの時刻で書く。ホストは「サーバー時刻の今」と比べて
+    // 3分の放置を数えるため、参加者の時計が3分以上遅れていると操作中でも「3分間操作していません」と出ていた
+    // （進んでいると放置しても出なかった）。Rules は数値かどうかだけを確かめる（serverTimestamp も数値として通る）。
+    await set(ref(database, `rooms/${roomId}/matches/${matchId}/questionActivity/${questionIndex}/${uid}`), serverTimestamp());
   } catch (error) {
     // 活動報告の失敗は対戦の進行を妨げないため、黙って諦める（ユーザーへの表示は不要）。
   }

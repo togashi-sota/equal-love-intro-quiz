@@ -215,10 +215,8 @@ function startPresenceTracking(roomId, uid, kind = "players") {
     // 「次に切断したらfalseにする」予約を毎回張り直してから、今の接続状態をtrueにする。
     // 【2026-09-06修正、PHASE L監査で発見】以前はcatchが無く、書き込み失敗時に
     // 未処理のPromise rejectionとなり、connectedフラグが直らないまま気付けなかった。
-    onDisconnect(entityConnectedRef)
-      .set(false)
-      .catch((error) => console.error("onDisconnect予約に失敗しました", error));
-    set(entityConnectedRef, true).catch((error) => console.error("接続状態の書き込みに失敗しました", error));
+    // 【2026-12-16 v453】自分の記録がまだルームにあるときだけ書く（writeOwnConnectedIfStillMember）。
+    writeOwnConnectedIfStillMember({ roomId, uid, kind, value: true, armOnDisconnect: true });
   };
   onValue(infoConnectedRef, handleValue);
   presenceUnsubscribe = () => off(infoConnectedRef, "value", handleValue);
@@ -233,12 +231,59 @@ function startPresenceTracking(roomId, uid, kind = "players") {
 // OS側の通信維持のタイミングに左右されず、即座に反映されるようにする。
 function handlePresenceVisibilityChange() {
   if (!presenceRoomId || !presenceUid) return;
-  const entityConnectedRef = ref(database, `rooms/${presenceRoomId}/${presenceKind}/${presenceUid}/connected`);
   // 【2026-09-06修正、PHASE L監査で発見】catch無しの書き込みだったため、失敗時に
   // 未処理のPromise rejectionとなっていた（他の書き込み箇所と同じ形に揃える）。
-  set(entityConnectedRef, document.visibilityState === "visible").catch((error) =>
-    console.error("表示状態変化時の接続状態書き込みに失敗しました", error)
-  );
+  // 【2026-12-16 v453】自分の記録がまだルームにあるときだけ書く（writeOwnConnectedIfStillMember）。
+  writeOwnConnectedIfStillMember({
+    roomId: presenceRoomId,
+    uid: presenceUid,
+    kind: presenceKind,
+    value: document.visibilityState === "visible",
+  });
+}
+
+// 【2026-12-16 v453 online2係：画面ロック中にキックされた・ルームが消えた後の「幽霊の参加者」】
+// connected だけを set() で書くと、自分の記録（players/{uid}）がもう無いときに、connected だけの記録を新しく作ってしまう
+// （今の Rules v2.2 はこの書き込みを拒否しない）。エミュレーターで次の3つを再現した：
+//   ・画面ロック中にキックされた人が画面を戻す → players に {connected:true} だけの人が増え、playerCount と数が合わない。
+//     名前も準備完了の印も無いので、ホストが開始しようとしても「全員の準備ができていません」になる
+//   ・画面ロック中にルームが消えた → rooms/{ルームコード}/players/{uid}/connected だけの切れ端が残る
+//   ・キックされた画面がそのまま開いていると、ほかのアプリへ切り替えるたび・アプリを閉じたとき（onDisconnect）にも同じことが起きる
+// そこで、書く直前にサーバーから自分の connected を読み、記録がまだあるときだけ書く（参加・作成・観戦の時に必ず
+// connected:true を書いているので、connected が無い＝自分の記録が消えた、と分かる）。記録が無ければ見張りをやめ、
+// 切断時の予約（onDisconnect）も取り消す。読んでから書くまでの一瞬にキックされた場合だけは防げない（Rules の変更が要る）。
+async function writeOwnConnectedIfStillMember({ roomId, uid, kind, value, armOnDisconnect = false }) {
+  const entityConnectedRef = ref(database, `rooms/${roomId}/${kind}/${uid}/connected`);
+  let snapshot;
+  try {
+    snapshot = await get(entityConnectedRef);
+  } catch (error) {
+    console.error("接続状態の確認（読み取り）に失敗しました", error);
+    return;
+  }
+  // 読んでいる間に、別のルームへ移った・退出した：古いルームには書かない
+  if (presenceRoomId !== roomId || presenceUid !== uid || presenceKind !== kind) return;
+  if (!snapshot.exists()) {
+    forgetRemovedRoomPresence();
+    return;
+  }
+  if (armOnDisconnect) {
+    onDisconnect(entityConnectedRef)
+      .set(false)
+      .catch((error) => console.error("onDisconnect予約に失敗しました", error));
+  }
+  set(entityConnectedRef, value).catch((error) => console.error("接続状態の書き込みに失敗しました", error));
+}
+
+// 自分の記録がルームから消えた（キックされた・ルームが消えた）と分かったときに呼ぶ：接続状態の見張りをやめ、
+// 切断時の予約（connected=false）も取り消す。画面（js/onlineBattleScreen.js のキックの検知）からも呼ぶ。
+export function forgetRemovedRoomPresence() {
+  if (!presenceRoomId || !presenceUid) return;
+  const entityConnectedRef = ref(database, `rooms/${presenceRoomId}/${presenceKind}/${presenceUid}/connected`);
+  onDisconnect(entityConnectedRef)
+    .cancel()
+    .catch((error) => console.error("onDisconnect予約の取り消しに失敗しました", error));
+  stopPresenceTracking();
 }
 
 if (typeof document !== "undefined") {

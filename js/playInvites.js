@@ -13,6 +13,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 import { database, authReady, getCurrentUid } from "./firebaseClient.js";
 import { buildPlayInvitePayload, buildPlayInviteOutboxPayload, PLAY_INVITE_STATUS } from "./playInvitePayloads.js";
+import { readServerNowMs } from "./serverClock.js";
 
 // 新しい1対1招待を送る。inviteIdはFirebaseのpush()キー（時系列でほぼ一意、
 // 推測が困難）をそのまま使う。
@@ -34,7 +35,9 @@ export async function sendPlayInvite({ recipientUid, recipientDisplayName, invit
   const listRef = ref(database, `playInvites/${recipientUid}`);
   const newInviteRef = push(listRef);
   const inviteId = newInviteRef.key;
-  const nowMs = Date.now();
+  // 【2026-12-16 v453】端末の時計ではなくサーバー時刻の推定で書く（Rules は createdAt をサーバー時刻±2分で確かめる。
+  // 前は時計が2分以上ずれた端末から送れず、理由も「送信中のものがあります」と出ていた。js/serverClock.js）
+  const nowMs = await readServerNowMs();
 
   const outboxRef = ref(database, `playInviteOutbox/${uid}`);
   try {

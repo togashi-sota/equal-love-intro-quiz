@@ -27,6 +27,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 import { database, authReady, getCurrentUid } from "./firebaseClient.js";
 import { buildInvitePayload } from "./roomInvitePayloads.js";
+import { readServerNowMs } from "./serverClock.js";
 
 // 招待を1件送る（または、クールダウンが明けていれば送り直す）。
 //
@@ -57,7 +58,8 @@ export async function sendRoomInvite({ roomId, recipientUid, inviterDisplayName 
       inviterDisplayName: inviterDisplayName || "フレンド",
       recipientUid,
       roomId,
-      nowMs: Date.now(),
+      // 【2026-12-16 v453】端末の時計ではなくサーバー時刻の推定で書く（Rules は createdAt をサーバー時刻±2分で確かめる。js/serverClock.js）
+      nowMs: await readServerNowMs(),
     });
     await set(inviteRef, payload);
     return { ok: true };

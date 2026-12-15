@@ -213,6 +213,49 @@ export function computeServerNowMs(localNowMs, serverTimeOffsetMs) {
   return localNowMs + offset;
 }
 
+// 【2026-12-16 v453 online2係】サーバー時刻の推定を、どの画面からでも同じ形で使うための小さな時計。
+// 端末の時計が数分ずれていると、ルームへの招待・一緒に遊ぶ招待（Rules が createdAt を「サーバー時刻±2分」で確かめる）が
+// 送れず、届いた招待も「期限切れ」に見えていた（エミュレーターで ±3分・±10分のずれで再現）。
+// subscribe(onOffset) … オフセット（ミリ秒）が届くたびに onOffset を呼ぶ購読を始める（js/serverClock.js が Firebase の
+//   .info/serverTimeOffset をつなぐ。テストでは偽物を渡す）。最初に getNowMs / readNowMs を呼んだときに1回だけ始める。
+// now … 端末の時計（テストで固定できるように引数にしている）
+export function createServerClock({ subscribe, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms) }) {
+  let offsetMs = null; // まだ届いていない間は null（端末の時計のまま使う）
+  let started = false;
+  const waiters = [];
+  const start = () => {
+    if (started) return;
+    started = true;
+    try {
+      subscribe((value) => {
+        offsetMs = typeof value === "number" && Number.isFinite(value) ? value : 0;
+        waiters.splice(0).forEach((resolve) => resolve());
+      });
+    } catch {
+      started = false; // 購読できなければ端末の時計のまま（次に呼ばれたときにもう一度試す）
+    }
+  };
+  const getNowMs = () => {
+    start();
+    return computeServerNowMs(now(), offsetMs);
+  };
+  return {
+    getNowMs,
+    // 書き込む直前に使う：オフセットがまだ届いていなければ、少しだけ（既定 1.5 秒）待ってから返す
+    async readNowMs({ maxWaitMs = 1500 } = {}) {
+      start();
+      if (offsetMs === null && maxWaitMs > 0) {
+        await new Promise((resolve) => {
+          waiters.push(resolve);
+          setTimer(resolve, maxWaitMs);
+        });
+      }
+      return getNowMs();
+    },
+    hasOffset: () => offsetMs !== null,
+  };
+}
+
 // 接続ノード（connections）の中身を「時刻つき」「時刻なし（true）」に分けて数える。
 function summarizeConnections(connections) {
   const summary = { total: 0, withTime: [], withoutTime: 0 };
