@@ -1,0 +1,246 @@
+// 引き継ぎコード・管理者経由の復旧で、「この端末の記録」と「引き継ぐデータ」を統合する純粋関数（2026-12-16 v453 transfer 係・本人の指示 §3）。
+//
+// 【なぜ要るか】引き継ぎ（js/backupSync.js の claimTransferCode → restoreFromBackup → writeRestoredEntries）は、
+//   クラウドのバックアップの中身で、この端末の同じ種類の記録を「置き換える」作りだった（前の回の指摘 B-1）。
+//   新しい端末で先に少し遊んでから引き継ぐと、その端末で取った称号・履歴・自己ベストが消えていた。
+// 【決まり（データごと）】比べ方そのものは、「以前のあなた／現在のあなた」の整理（js/identityDataComparison.js の
+//   planBackupMerge）と同じものを使う（同じ記録に2つの決まりを作らない）。そのとき
+//     previous（以前）＝この端末の記録、current（今）＝引き継ぐデータ
+//   として渡す。つまり「食い違ったら引き継ぐデータを優先し、この端末の値は控え（identityMergeHold）に残す」。
+//   ・称号 … 両方の和集合（取得日は早い方）
+//   ・プレイ履歴 … 両方の和集合（同じ記録は1件に）。保存できる件数を超えた古い分は入らない（画面に件数を出す）
+//   ・自己ベスト得点 … 高い方／自己ベストタイム … 短い方（0以下の値は有効な記録として扱わない）
+//     全問正解の記録（.clean／hardClean）と前の決まりの記録はキーが別なので、混ざらない（js/selfBestRules.js）
+//   ・苦手曲の集計（累積の回数）… 足さない・多い方も選ばない。引き継ぐデータの値にし、この端末の値は控えに残す
+//   ・推しメン・選んだ曲・オリジナル問題などの設定に近いもの … 引き継ぐデータを優先し、この端末の値は控えに残す
+//   ・お気に入り曲 … 和集合（この関数だけの決まり）。どちらにも「外した」という記録が無いため、片方で外した曲が
+//     もう片方に残っていれば戻る。消える方より戻る方が害が小さい（外し直せる）ので、和集合にする
+//   ・「みんなのプロフィール」の公開設定 … 片方でも「公開しない」なら公開しない（勝手に公開を広げない）
+//   ・どちらかにしか無いもの … そのまま残す
+// このファイルは DOM・localStorage・Firebase に触れない（tests/transferMergeV453.test.js から直接確かめる）。
+
+import { planBackupMerge, classifyBackupKey, HOLD_LOGICAL_KEY, HISTORY_LIMITS } from "./identityDataComparison.js";
+
+export const TRANSFER_MODE_MERGE = "merge";
+export const TRANSFER_MODE_REPLACE = "replace";
+
+const FAVORITES_KEY = "favoriteSongs";
+const PUBLIC_PROFILE_KEY = "publicProfile.enabled";
+// 端末に1つだけのデータ（＝LOVEカレンダーの☆）は、前から writeRestoredEntries が足し合わせている（js/backupSync.js）。ここでは扱わない
+const DEVICE_LEVEL_KEYS = ["calendarFavorites.v1"];
+
+function parseJson(raw) {
+  if (typeof raw !== "string") return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function onlyStrings(entries) {
+  const out = {};
+  if (!entries || typeof entries !== "object") return out;
+  Object.entries(entries).forEach(([key, value]) => {
+    if (typeof value === "string" && !DEVICE_LEVEL_KEYS.includes(key)) out[key] = value;
+  });
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// 中身の数を数える（画面に「この端末にあるもの」「引き継ぐデータにあるもの」を出すため）
+// ---------------------------------------------------------------------------
+// 戻り値：{ achievements, history, bests, favorites, playlists, presets, oshi, counters, other }
+export function summarizeEntries(entries) {
+  const e = onlyStrings(entries);
+  const summary = { achievements: 0, history: 0, bests: 0, favorites: 0, playlists: 0, presets: 0, oshi: false, counters: 0, other: 0 };
+  Object.entries(e).forEach(([key, raw]) => {
+    const category = classifyBackupKey(key);
+    const value = parseJson(raw);
+    if (category === "achievements") {
+      summary.achievements = Array.isArray(value?.unlockedAchievementIds) ? value.unlockedAchievementIds.length : 0;
+    } else if (category === "history") {
+      summary.history += Array.isArray(value?.entries) ? value.entries.length : 0;
+    } else if (category.startsWith("best-")) {
+      summary.bests += 1;
+    } else if (category === "ranking-candidates") {
+      summary.bests += value?.bestsByCombo && typeof value.bestsByCombo === "object" ? Object.keys(value.bestsByCombo).length : 0;
+    } else if (key === FAVORITES_KEY) {
+      summary.favorites = Array.isArray(value) ? value.length : 0;
+    } else if (key === "playlists") {
+      summary.playlists = Array.isArray(value) ? value.length : 0;
+    } else if (key === "customQuizPresets") {
+      summary.presets = Array.isArray(value?.presets) ? value.presets.length : Array.isArray(value) ? value.length : 0;
+    } else if (category === "oshi") {
+      summary.oshi = !!(value && (value.mostOshiMemberId || (Array.isArray(value.oshiMemberIds) && value.oshiMemberIds.length)));
+    } else if (category === "counters") {
+      summary.counters += value?.songs && typeof value.songs === "object" ? Object.keys(value.songs).length : 0;
+    } else if (key !== HOLD_LOGICAL_KEY) {
+      summary.other += 1;
+    }
+  });
+  return summary;
+}
+
+// この端末に「失うと困る記録」があるか（無ければ、今までどおり確認なしで引き継いでよい）。
+// 称号・履歴・自己ベスト・お気に入り・プレイリスト・問題セット・推しメンのどれか1つでもあれば true。
+// 苦手曲の集計だけ・公開設定だけ、のように遊んだ記録が残らないものだけなら false（初めて開いて設定を触っただけの端末）。
+export function hasMeaningfulLocalData(entries) {
+  const s = summarizeEntries(entries);
+  return s.achievements > 0 || s.history > 0 || s.bests > 0 || s.favorites > 0 || s.playlists > 0 || s.presets > 0 || s.oshi;
+}
+
+// 画面の1行（「称号 3個・プレイ履歴 12件・自己ベスト 4区分・お気に入り 2曲」）。何も無ければ「記録はありません」
+export function describeSummary(summary) {
+  if (!summary) return "記録はありません";
+  const parts = [];
+  if (summary.achievements) parts.push(`称号 ${summary.achievements}個`);
+  if (summary.history) parts.push(`プレイ履歴 ${summary.history}件`);
+  if (summary.bests) parts.push(`自己ベスト ${summary.bests}区分`);
+  if (summary.favorites) parts.push(`お気に入り ${summary.favorites}曲`);
+  if (summary.playlists) parts.push(`プレイリスト ${summary.playlists}件`);
+  if (summary.presets) parts.push(`オリジナル問題 ${summary.presets}件`);
+  if (summary.oshi) parts.push("推しメンの設定");
+  if (summary.counters) parts.push(`苦手曲の集計 ${summary.counters}曲分`);
+  return parts.length ? parts.join("・") : "記録はありません";
+}
+
+// ---------------------------------------------------------------------------
+// 統合の計画
+// ---------------------------------------------------------------------------
+function mergeFavorites(deviceRaw, incomingRaw) {
+  const device = parseJson(deviceRaw);
+  const incoming = parseJson(incomingRaw);
+  if (incomingRaw !== undefined && !Array.isArray(incoming)) return { raw: incomingRaw, added: 0 }; // 引き継ぐ値が読めない：前と同じく、そのまま書く
+  if (!Array.isArray(device)) return { raw: incomingRaw, added: 0 };
+  const base = Array.isArray(incoming) ? incoming : [];
+  const extra = device.filter((id) => typeof id === "string" && !base.includes(id));
+  if (extra.length === 0 && incomingRaw !== undefined) return { raw: incomingRaw, added: 0 };
+  return { raw: JSON.stringify([...base, ...extra]), added: extra.length };
+}
+
+function mergePublicProfileFlag(deviceRaw, incomingRaw) {
+  if (incomingRaw === undefined) return deviceRaw;
+  if (deviceRaw === undefined) return incomingRaw;
+  // 片方でも "true" でなければ、公開しない値（"true" 以外）を選ぶ
+  return deviceRaw === "true" && incomingRaw === "true" ? incomingRaw : deviceRaw !== "true" ? deviceRaw : incomingRaw;
+}
+
+// deviceEntries：この端末の { 論理キー: 生の文字列 }（collectLocalBackupEntries と同じ形）
+// incomingEntries：引き継ぐデータ（バックアップの payload を論理キーへ戻したもの）
+// options.now：控えに書く時刻（ミリ秒）／options.compareLyricsQuizResults：歌詞クイズの比較関数（任意）
+// 戻り値：
+//   { entries: { 論理キー: 書く値 }（引き継ぐデータの全キー＋この端末だけのキー）,
+//     report: { added: {...}, keptFromDevice: {...}, betterFromDevice, heldKeys: [...], droppedHistory, unreadableKeys },
+//     hold: 控えに足した1件（無ければ null） }
+export function planTransferMerge(deviceEntries, incomingEntries, options = {}) {
+  const device = onlyStrings(deviceEntries);
+  const incoming = onlyStrings(incomingEntries);
+  const plan = planBackupMerge(device, incoming, { compareLyricsQuizResults: options.compareLyricsQuizResults });
+  const entries = { ...incoming, ...plan.writes };
+  // 引き継ぐデータの値が壊れていて読めない項目：この端末に値があれば、この端末の値を残す（壊れた値で上書きしない）
+  plan.summary.unreadableKeys.forEach((key) => {
+    if (typeof device[key] === "string") entries[key] = device[key];
+  });
+
+  const report = {
+    achievementsFromDevice: 0,
+    historyFromDevice: 0,
+    bestsFromDevice: 0,
+    favoritesFromDevice: 0,
+    otherFromDevice: 0,
+    droppedHistory: 0,
+    heldKeys: [],
+    unreadableKeys: plan.summary.unreadableKeys.slice(),
+  };
+
+  plan.keys.forEach((row) => {
+    if (row.category === "achievements") report.achievementsFromDevice += row.onlyPrevious;
+    else if (row.category === "history") {
+      report.historyFromDevice += row.onlyPrevious;
+      // 保存できる件数を超えて入らない分（mergeHistory の notes と同じ計算）
+      const incomingList = parseJson(incoming[row.key])?.entries;
+      const limit = HISTORY_LIMITS[row.key] ?? 100;
+      const total = (Array.isArray(incomingList) ? incomingList.length : 0) + row.onlyPrevious;
+      if (row.onlyPrevious > 0 && total > limit) report.droppedHistory += total - limit;
+    } else if (row.category.startsWith("best-") || row.category === "ranking-candidates") {
+      // この端末の方が良かった（または、この端末にしか無かった）区分
+      if (row.willChange) report.bestsFromDevice += row.category === "ranking-candidates" ? row.onlyPrevious + row.conflicts.filter((c) => c.chosen === c.previous).length : 1;
+    } else if (row.willChange && row.key !== HOLD_LOGICAL_KEY) {
+      report.otherFromDevice += 1;
+    }
+  });
+
+  // お気に入り曲：和集合（planBackupMerge では「今（引き継ぐデータ）を優先」になるので、ここで上書きする）
+  if (device[FAVORITES_KEY] !== undefined || incoming[FAVORITES_KEY] !== undefined) {
+    const fav = mergeFavorites(device[FAVORITES_KEY], incoming[FAVORITES_KEY]);
+    if (fav.raw !== undefined) entries[FAVORITES_KEY] = fav.raw;
+    report.favoritesFromDevice = fav.added;
+  }
+  // 公開設定：勝手に公開を広げない
+  const flag = mergePublicProfileFlag(device[PUBLIC_PROFILE_KEY], incoming[PUBLIC_PROFILE_KEY]);
+  if (flag !== undefined) entries[PUBLIC_PROFILE_KEY] = flag;
+
+  // 控え：引き継ぐデータの値を選んだため、この端末の値が表に出なくなる項目（お気に入り・公開設定は上で両方を生かしたので除く）
+  const heldItems = (plan.held ?? [])
+    .filter((h) => h.key !== FAVORITES_KEY && h.key !== PUBLIC_PROFILE_KEY && typeof h.previous === "string")
+    .map((h) => ({ key: h.key, category: h.category, label: h.label, reason: h.reason, previous: h.previous, current: h.current }));
+  report.heldKeys = heldItems.map((h) => h.key);
+
+  let hold = null;
+  if (heldItems.length) {
+    const now = typeof options.now === "number" ? options.now : Date.now();
+    // id に UID は入れない（前の回の C-1：控えに UID を増やさない）
+    hold = { id: `transfer.${now}`, savedAt: now, kind: "transfer-merge", label: "引き継ぎのときにこの端末にあった値", items: heldItems, overwritten: [], confirmedAt: null };
+    const holdValue = parseJson(entries[HOLD_LOGICAL_KEY]);
+    const holds = Array.isArray(holdValue?.holds) ? holdValue.holds.filter((h) => h && typeof h.id === "string" && h.id !== hold.id) : [];
+    entries[HOLD_LOGICAL_KEY] = JSON.stringify({ ...(holdValue && typeof holdValue === "object" ? holdValue : { schemaVersion: 1 }), holds: [...holds, hold] });
+  }
+
+  return { entries, report, hold };
+}
+
+// 引き継いだあとに画面へ出す日本語（純粋関数）。mode が replace のときは report を null で渡す。
+export function describeTransferResult({ mode, report, deviceHadData = false, incomingSummary }) {
+  const lines = [];
+  lines.push(`引き継いだデータ：${describeSummary(incomingSummary)}`);
+  if (mode !== TRANSFER_MODE_MERGE || !report) {
+    if (deviceHadData) lines.push("この端末にあった記録は、引き継いだデータで置き換えました");
+    return lines;
+  }
+  const kept = [];
+  if (report.achievementsFromDevice) kept.push(`称号 ${report.achievementsFromDevice}個`);
+  if (report.historyFromDevice) kept.push(`プレイ履歴 ${report.historyFromDevice}件`);
+  if (report.bestsFromDevice) kept.push(`自己ベスト ${report.bestsFromDevice}区分（この端末の方が良い記録）`);
+  if (report.favoritesFromDevice) kept.push(`お気に入り ${report.favoritesFromDevice}曲`);
+  if (report.otherFromDevice) kept.push(`そのほか ${report.otherFromDevice}種類`);
+  lines.push(kept.length ? `この端末の記録から足したもの：${kept.join("・")}` : "この端末の記録は、すべて引き継いだデータに含まれていました");
+  if (report.heldKeys.length) lines.push(`引き継いだデータの値を使い、この端末の値は控えに残した項目：${report.heldKeys.length}種類（推しメン・苦手曲の集計など。「保留の控え」に残っています）`);
+  if (report.droppedHistory) lines.push(`プレイ履歴は保存できる件数を超えたため、古い ${report.droppedHistory}件は入りませんでした`);
+  if (report.unreadableKeys.length) lines.push(`引き継ぐデータの値が読めなかったため、この端末の値のままにした項目：${report.unreadableKeys.length}種類`);
+  return lines;
+}
+
+// ---------------------------------------------------------------------------
+// コードを送る前の確認（この端末の中身だけで作る。Firebase には何も書かない・読まない）
+// ---------------------------------------------------------------------------
+// 【なぜ「引き継ぐデータの中身」をここで出せないか】クラウドのバックアップは、Firebase の決まり（Rules）で「持ち主（currentUid）」
+//   しか読めない。この端末が持ち主になるのは、コードを送って所有権を移したあと（＝前の端末はもうこのバックアップへ書けない）。
+//   中身を先に見るには Rules の変更が要る（本人の許可が要るので、提案だけ。NOTES の提案 B）。
+//   そのため、コードを送る前は「この端末にあるもの」と「どう扱うか」を出し、引き継ぐデータの中身と、実際に足した・残した数は
+//   引き継いだ直後に出す（describeTransferResult）。
+// 戻り値：{ device: [行], merge: [行], replace: [行], unchanged: [行] }
+export function describeTransferConfirmation(deviceSummary) {
+  const deviceLine = `この端末にあるもの：${describeSummary(deviceSummary)}`;
+  return {
+    device: [deviceLine, "引き継ぐデータの中身は、コードを確かめた直後に読み込みます（今の仕組みでは、コードを使う前に中身を見ることができません）"],
+    merge: [
+      "追加：引き継ぐデータの称号・プレイ履歴・自己ベスト・お気に入りなど",
+      "残る：この端末の称号・プレイ履歴（同じ記録は1件にまとめます）・お気に入り・この端末にしか無い記録",
+      "変わる：自己ベストは区分ごとに良い方（得点は高い方、タイムは短い方）。推しメンや苦手曲の集計など1つしか持てない値は、引き継ぐデータの値になります",
+      "失われうる：1つしか持てない値のこの端末の分は「保留の控え」に残します（消しません）。プレイ履歴が保存できる件数を超えると、いちばん古い分は入りません",
+    ],
+    replace: [`失われる：この端末の ${describeSummary(deviceSummary)} は、引き継ぐデータで置き換わります（元に戻せません）`],
+    unchanged: ["変わらないもの：思い出の写真・動画、聖地巡礼の記録、音源・歌詞・コール、音量などこの端末の設定、ほかのプレイヤーの記録"],
+  };
+}

@@ -165,8 +165,16 @@ function mergeHistory(key, prevRaw, curRaw) {
 }
 
 function mergeScalarBest(prevRaw, curRaw, betterIsLower) {
-  const prev = parseNumber(prevRaw);
-  const cur = parseNumber(curRaw);
+  // 【2026-12-16 v453 transfer】タイムは 0 以下、得点はマイナスを「有効な記録」として扱わない
+  // （短い方を選ぶとき、壊れた 0 が勝ってしまわないため）。今の値が無効で、以前の値が有効なら以前の値にする
+  const isValid = (n) => n !== null && (betterIsLower ? n > 0 : n >= 0);
+  const prevParsed = parseNumber(prevRaw);
+  const prev = isValid(prevParsed) ? prevParsed : null;
+  const curParsed = parseNumber(curRaw);
+  if (prev !== null && curParsed !== null && !isValid(curParsed)) {
+    return { onlyPrevious: 0, onlyCurrent: 0, conflicts: [{ item: "best", previous: prev, current: curParsed, chosen: prev }], same: 0, mergedRaw: String(prev), notes: [] };
+  }
+  const cur = curParsed;
   if (prev === null) return { onlyPrevious: 0, onlyCurrent: cur !== null ? 1 : 0, conflicts: [], same: 0, mergedRaw: null, notes: [] };
   if (cur === null) {
     if (curRaw !== undefined) return { unreadable: true };

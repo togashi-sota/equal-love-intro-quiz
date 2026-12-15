@@ -408,7 +408,11 @@ import {
   claimTransferCode,
   scheduleBackupSync,
   getBackupStatusForDisplay,
+  getLocalTransferSummary,
 } from "./backupSync.js";
+// 【2026-12-16 v453 transfer】記録のある端末で引き継ぐ・復元する前の確認と、引き継いだあとの結果
+import { showTransferConfirm, hideTransferConfirm, showTransferResult } from "./transferConfirmPanel.js";
+import { describeTransferResult, TRANSFER_MODE_REPLACE } from "./transferMerge.js";
 // 【v442 photo-ux】バックアップを書き出した日時（種類ごと。日時だけを端末に覚える）
 import { recordBackupExport, fillBackupTimes } from "./backupRecord.js";
 import { syncPublicProfileIfEnabled, syncFriendPresenceToActivePlayer } from "./publicProfileSync.js";
@@ -1056,6 +1060,7 @@ const deviceTransferIssueResultElement = document.getElementById("device-transfe
 const deviceTransferCodeInputElement = document.getElementById("device-transfer-code-input");
 const deviceTransferClaimButtonElement = document.getElementById("device-transfer-claim-button");
 const deviceTransferClaimResultElement = document.getElementById("device-transfer-claim-result");
+const deviceTransferConfirmElement = document.getElementById("device-transfer-confirm");
 
 // データ管理画面の「データを復旧する」（2026-08-29新設）。
 const dataRecoveryRequestButtonElement = document.getElementById("data-recovery-request-button");
@@ -1063,6 +1068,7 @@ const dataRecoveryCodePanelElement = document.getElementById("data-recovery-code
 const dataRecoveryCodeDisplayElement = document.getElementById("data-recovery-code-display");
 const dataRecoveryCheckButtonElement = document.getElementById("data-recovery-check-button");
 const dataRecoveryResultElement = document.getElementById("data-recovery-result");
+const dataRecoveryConfirmElement = document.getElementById("data-recovery-confirm");
 
 const weakSongsBackButtonElement = document.getElementById("weak-songs-back-button");
 const weakSongsCountNoticeElement = document.getElementById("weak-songs-count-notice");
@@ -5983,11 +5989,34 @@ deviceTransferCopyButtonElement.addEventListener("click", async () => {
   }
 });
 
-deviceTransferClaimButtonElement.addEventListener("click", async () => {
+// 【2026-12-16 v453 transfer・本人の指示 §3】この端末に遊んだ記録があるときは、コードを送る前に確認を出す
+// （何も選ばずに上書きしない）。記録が無い端末（初めて開いた端末）は、今までどおりすぐ引き継ぐ。
+deviceTransferClaimButtonElement.addEventListener("click", () => {
   playClickSound();
   const code = deviceTransferCodeInputElement.value;
   if (!code.trim()) return;
 
+  const local = getLocalTransferSummary();
+  if (!local.hasData) {
+    runDeviceTransferClaim(code, TRANSFER_MODE_REPLACE, false);
+    return;
+  }
+  deviceTransferClaimResultElement.hidden = true;
+  deviceTransferClaimButtonElement.disabled = true; // 確認を出している間に、もう一度送らない
+  showTransferConfirm(deviceTransferConfirmElement, {
+    summary: local.summary,
+    actionLabel: "引き継ぐ",
+    onConfirm: (mode) => runDeviceTransferClaim(code, mode, true),
+    onCancel: () => {
+      deviceTransferClaimButtonElement.disabled = false;
+      deviceTransferClaimResultElement.hidden = false;
+      deviceTransferClaimResultElement.textContent = "引き継ぎをやめました。この端末のデータは何も変わっていません（コードもまだ使っていません）。";
+    },
+  });
+});
+
+async function runDeviceTransferClaim(code, mode, confirmed) {
+  hideTransferConfirm(deviceTransferConfirmElement);
   deviceTransferClaimButtonElement.disabled = true;
   deviceTransferClaimResultElement.hidden = false;
   deviceTransferClaimResultElement.textContent = "確認しています…";
@@ -5996,7 +6025,7 @@ deviceTransferClaimButtonElement.addEventListener("click", async () => {
   const cancelSlowNotice = scheduleSlowNotice(() => {
     deviceTransferClaimResultElement.textContent = `確認しています…${SLOW_WRITE_NOTICE}`;
   });
-  const result = await claimTransferCode(code).finally(cancelSlowNotice);
+  const result = await claimTransferCode(code, { mode }).finally(cancelSlowNotice);
   deviceTransferClaimButtonElement.disabled = false;
 
   if (!result.ok) {
@@ -6004,11 +6033,21 @@ deviceTransferClaimButtonElement.addEventListener("click", async () => {
     return;
   }
 
-  deviceTransferClaimResultElement.textContent = `引き継ぎが完了しました（${result.displayName ?? "プレイヤー"}さんのデータ）。ホーム画面に戻ってご確認ください。`;
   markFirstRunGuideDone(); // 【v451 guide】前の端末のデータを戻した人には、再読み込みのあと初めての案内を出さない
-  // 称号・自己ベスト等の表示を復元後の内容へ確実に合わせるため、ページを再読み込みする。
-  setTimeout(() => window.location.reload(), 2000);
-});
+  const headline = `引き継ぎが完了しました（${result.displayName ?? "プレイヤー"}さんのデータ）。`;
+  if (!confirmed) {
+    // 記録の無い端末：今までどおり（称号・自己ベスト等の表示を復元後の内容へ確実に合わせるため、2秒後に再読み込み）
+    deviceTransferClaimResultElement.textContent = `${headline}ホーム画面に戻ってご確認ください。`;
+    setTimeout(() => window.location.reload(), 2000);
+    return;
+  }
+  // 記録のある端末：何を足し・何を残したかを読めるように出す（再読み込みはボタンか60秒後）
+  showTransferResult(deviceTransferClaimResultElement, {
+    headline,
+    lines: describeTransferResult({ mode: result.mode, report: result.mergeReport, deviceHadData: result.deviceHadData, incomingSummary: result.incomingSummary }),
+    onReload: () => window.location.reload(),
+  });
+}
 
 // 「データを復旧する」（データ管理画面、2026-08-29新設）。称号・履歴・自己ベスト等の
 // クラウドバックアップ（js/backupSync.js）から、管理者経由で復旧するための入口。
@@ -6060,8 +6099,31 @@ dataRecoveryCheckButtonElement.addEventListener("click", async () => {
     return;
   }
 
+  // 【2026-12-16 v453 transfer】この端末に遊んだ記録があるときは、復元する前に確認を出す（引き継ぎコードと同じ）
+  const local = getLocalTransferSummary();
+  if (!local.hasData) {
+    runDataRecoveryRestore(statusResult.resolvedBackupId, TRANSFER_MODE_REPLACE, false);
+    return;
+  }
+  dataRecoveryResultElement.hidden = true;
+  showTransferConfirm(dataRecoveryConfirmElement, {
+    summary: local.summary,
+    actionLabel: "復元する",
+    onConfirm: (mode) => runDataRecoveryRestore(statusResult.resolvedBackupId, mode, true),
+    onCancel: () => {
+      dataRecoveryCheckButtonElement.disabled = false;
+      dataRecoveryResultElement.hidden = false;
+      dataRecoveryResultElement.textContent = "復元をやめました。この端末のデータは何も変わっていません（もう一度「確認する」を押すと、また選べます）。";
+    },
+  });
+});
+
+async function runDataRecoveryRestore(backupId, mode, confirmed) {
+  hideTransferConfirm(dataRecoveryConfirmElement);
+  dataRecoveryCheckButtonElement.disabled = true;
+  dataRecoveryResultElement.hidden = false;
   dataRecoveryResultElement.textContent = "復元しています…";
-  const restoreResult = await restoreFromBackup(statusResult.resolvedBackupId);
+  const restoreResult = await restoreFromBackup(backupId, { mode });
   dataRecoveryCheckButtonElement.disabled = false;
 
   if (!restoreResult.ok) {
@@ -6070,12 +6132,21 @@ dataRecoveryCheckButtonElement.addEventListener("click", async () => {
   }
 
   dataRecoveryCodePanelElement.hidden = true;
-  dataRecoveryResultElement.textContent = `復元が完了しました（${restoreResult.displayName ?? "プレイヤー"}さんのデータ）。ホーム画面に戻ってご確認ください。`;
   markFirstRunGuideDone(); // 【v451 guide】前の端末のデータを戻した人には、再読み込みのあと初めての案内を出さない
-  // 称号・自己ベスト等の表示を復元後の内容へ確実に合わせるため、ページを再読み込みする
-  // （プレイヤー名表示・称号一覧など、多くの画面が起動時に一度だけ読み込む値を持っているため）。
-  setTimeout(() => window.location.reload(), 2000);
-});
+  const headline = `復元が完了しました（${restoreResult.displayName ?? "プレイヤー"}さんのデータ）。`;
+  if (!confirmed) {
+    dataRecoveryResultElement.textContent = `${headline}ホーム画面に戻ってご確認ください。`;
+    // 称号・自己ベスト等の表示を復元後の内容へ確実に合わせるため、ページを再読み込みする
+    // （プレイヤー名表示・称号一覧など、多くの画面が起動時に一度だけ読み込む値を持っているため）。
+    setTimeout(() => window.location.reload(), 2000);
+    return;
+  }
+  showTransferResult(dataRecoveryResultElement, {
+    headline,
+    lines: describeTransferResult({ mode: restoreResult.mode, report: restoreResult.mergeReport, deviceHadData: restoreResult.deviceHadData, incomingSummary: restoreResult.incomingSummary }),
+    onReload: () => window.location.reload(),
+  });
+}
 
 // 「遊び方・機能ガイド」（アプリ全体の使い方）と「ゲームの遊び方・記録」（2026-10-31 全面改訂・新設）。
 // ガイドの［○○を開く］は、ホームの同じボタンと同じ処理で機能を開く（openFromGuide）。開いた画面の［戻る］は
