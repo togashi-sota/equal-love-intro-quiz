@@ -918,8 +918,14 @@ function navigateWithScrollMemory(requestedScreen) {
 // WebKit は scrollTo の直後は合わせた位置を返し、少しあとで止められるので、その場では判定しない。
 const SCREEN_ENTER_SETTLE_MS = 520;
 let settleScrollTimer = null;
+// 【2026-12-15 v452 soak】前の回の見張り（window の4つのリスナー）を外す関数。
+// 前は clearTimeout だけで、520ms 以内に次の画面へ移ると前の回のリスナーが外れずに残った
+// （画面を素早く行き来する耐久試験で、window のリスナーが1周ごとに増え続けた）。
+let settleScrollCleanup = null;
 function settleScrollRestore(screenName, targetY) {
   clearTimeout(settleScrollTimer);
+  settleScrollCleanup?.();
+  settleScrollCleanup = null;
   if (targetY <= 0) return;
   let touched = false;
   const onUserInput = () => {
@@ -927,8 +933,10 @@ function settleScrollRestore(screenName, targetY) {
   };
   const inputEvents = ["touchstart", "wheel", "keydown", "pointerdown"];
   inputEvents.forEach((type) => window.addEventListener(type, onUserInput, { passive: true, once: true }));
+  settleScrollCleanup = () => inputEvents.forEach((type) => window.removeEventListener(type, onUserInput));
   settleScrollTimer = setTimeout(() => {
-    inputEvents.forEach((type) => window.removeEventListener(type, onUserInput));
+    settleScrollCleanup?.();
+    settleScrollCleanup = null;
     if (touched || document.body.dataset.screen !== screenName) return;
     if (window.scrollY < targetY - 1) window.scrollTo(0, targetY);
   }, SCREEN_ENTER_SETTLE_MS);

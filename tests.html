@@ -496,6 +496,8 @@
     // 【2026-12-15 v451 verify】起動の見張り（main.js の部品が読めない・返ってこないときの案内）
     import { runBootWatchdogTests, runBootWatchdogWiringTests, runHomeAudioCountFailureWiringTests } from "./tests/bootWatchdog.test.js";
     import { runAudioIndexedDbErrorRegressionTests } from "./tests/audioIndexedDbErrorRegression.test.js";
+    // 【2026-12-15 v452 soak】import のつながり全部（静的・import()）が事前保存に入っているか
+    import { runSoakImportClosureTests, runSoakLeakWiringTests } from "./tests/soakImportClosure.test.js";
     import { runOnlineBattleCapacitySecurityRulesTests } from "./tests/onlineBattleCapacitySecurityRules.test.js";
     import { runOnlineBattleCapacityRaceRegressionTests } from "./tests/onlineBattleCapacityRaceRegression.test.js";
     import { runLocalBattleResultTests } from "./tests/localBattleResult.test.js";
@@ -833,6 +835,8 @@
     await runBootWatchdogTests();
     await runBootWatchdogWiringTests();
     await runHomeAudioCountFailureWiringTests();
+    await runSoakImportClosureTests();
+    await runSoakLeakWiringTests();
     await runRevealAudioPlayUntilEndedTests();
     await runWeakSongsAnswerPoolWiringRegressionTests();
     runOnlineBattleCapacitySecurityRulesTests();
