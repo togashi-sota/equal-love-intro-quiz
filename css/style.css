@@ -8879,6 +8879,7 @@ body[data-screen="liveCallModePlayer"] .game-frame {
   border: 2px solid color-mix(in srgb, var(--color-danger) 45%, transparent);
   font-size: 0.8rem;
   line-height: 1.55;
+  text-align: left; /* 親（データ管理の欄）が中央そろえなので、箇条書きを読みやすく左そろえに戻す */
 }
 
 .transfer-confirm[hidden] {
@@ -8922,6 +8923,14 @@ body[data-screen="liveCallModePlayer"] .game-frame {
 .transfer-confirm-choice-body {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.transfer-confirm-choice-body .transfer-confirm-list {
+  padding-left: 1em; /* SE（320px）で選択肢の中の行が細くなりすぎないよう、字下げを小さく */
+}
+
+.lyrics-import-result:has(.transfer-result-list) .transfer-result-list {
+  text-align: left;
 }
 
 .transfer-confirm-unchanged {
