@@ -134,6 +134,18 @@ function mergeAchievements(prevRaw, curRaw) {
   };
 }
 
+// 【v453 backup2・称号】バックアップ（引き継ぎコード・管理者経由の復旧）を戻すとき、この端末で取った称号を消さない：
+//   称号は「両方の和集合・取得日は早い方」（上の mergeAchievements と同じ決まり）。戻り値：保存する文字列
+//   ・この端末に称号が無い／読めない → バックアップの値のまま（今までどおり）
+//   ・バックアップの値が読めない → この端末の値のまま（壊れた値で上書きしない）
+export function mergeRestoredAchievementsText(backupRaw, deviceRaw) {
+  if (typeof deviceRaw !== "string" || !parseJson(deviceRaw).ok) return backupRaw;
+  if (typeof backupRaw !== "string" || !parseJson(backupRaw).ok) return deviceRaw;
+  const merged = mergeAchievements(backupRaw, deviceRaw);
+  if (merged.unreadable) return backupRaw;
+  return merged.mergedRaw ?? deviceRaw;
+}
+
 function mergeHistory(key, prevRaw, curRaw) {
   const p = parseJson(prevRaw);
   const c = parseJson(curRaw);
@@ -165,8 +177,16 @@ function mergeHistory(key, prevRaw, curRaw) {
 }
 
 function mergeScalarBest(prevRaw, curRaw, betterIsLower) {
-  const prev = parseNumber(prevRaw);
-  const cur = parseNumber(curRaw);
+  // 【2026-12-16 v453 transfer】タイムは 0 以下、得点はマイナスを「有効な記録」として扱わない
+  // （短い方を選ぶとき、壊れた 0 が勝ってしまわないため）。今の値が無効で、以前の値が有効なら以前の値にする
+  const isValid = (n) => n !== null && (betterIsLower ? n > 0 : n >= 0);
+  const prevParsed = parseNumber(prevRaw);
+  const prev = isValid(prevParsed) ? prevParsed : null;
+  const curParsed = parseNumber(curRaw);
+  if (prev !== null && curParsed !== null && !isValid(curParsed)) {
+    return { onlyPrevious: 0, onlyCurrent: 0, conflicts: [{ item: "best", previous: prev, current: curParsed, chosen: prev }], same: 0, mergedRaw: String(prev), notes: [] };
+  }
+  const cur = curParsed;
   if (prev === null) return { onlyPrevious: 0, onlyCurrent: cur !== null ? 1 : 0, conflicts: [], same: 0, mergedRaw: null, notes: [] };
   if (cur === null) {
     if (curRaw !== undefined) return { unreadable: true };

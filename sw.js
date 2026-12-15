@@ -698,6 +698,8 @@ const APP_SHELL_FILES = [
   "./js/storageSafety.js", // 【2026-12-08 v444 data-safety】localStorage の空き不足を1か所で捕まえて知らせる
   "./js/photoStudioZipBackup.js", // 【v438】動画も入るバックアップ（.zip。使うときだけ読む）
   "./js/backupRecord.js", // 【v442】バックアップを書き出した日時（種類ごと。設定の「バックアップ・機種変更」の欄）
+  "./js/transferMerge.js", // 【v453 transfer】引き継ぎ・復旧で、この端末の記録と引き継ぐデータを統合する（純粋関数）
+  "./js/transferConfirmPanel.js", // 【v453 transfer】記録のある端末で引き継ぐ・復元する前の確認と結果の表示
   "./js/photoStudioAlbum.js",
   "./js/photoStudioHome.js", // 【v441】写真のホーム「残す・飾る・楽しむ」・飾る・再生の入口
   "./js/photoMemories.js", // 【v444 photo】思い出のまとまり（日ごと・公演ごと）・同じ日の公演の候補・年間のまとめ

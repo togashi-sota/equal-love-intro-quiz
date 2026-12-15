@@ -1536,7 +1536,7 @@
                   <!-- 【2026-12-08 v444 data-safety】気になる予定（☆）を引き継ぎに入れた（上の行）。カレンダーの予定そのもの・ホームの控えは公式のデータから作り直すので入れない -->
                 </tbody>
               </table>
-              <p class="lyrics-import-caption">どのバックアップも、戻すときは「足すだけ」です（今あるデータは消しません。同じものは重ねて入れません）。ファイルは、端末のファイル・クラウドなどに残してください。このアプリはファイルをどこにも送りません。</p>
+              <p class="lyrics-import-caption">写真・動画、聖地巡礼、コールのファイルは、戻すときは「足すだけ」です（今あるデータは消しません。同じものは重ねて入れません）。ファイルは、端末のファイル・クラウドなどに残してください。このアプリはファイルをどこにも送りません。引き継ぎコード・データの復旧は、この端末に記録があるとき、統合する（この端末の記録も残す）か置き換えるかを先に選べます。</p>
             </details>
           </div>
           <p class="lyrics-import-caption">
@@ -1568,7 +1568,9 @@
             <p class="lyrics-import-caption">旧端末で発行したコードを、下に貼り付けてください。</p>
             <textarea id="device-transfer-code-input" class="device-transfer-code-input" rows="2" placeholder="旧端末で発行したコードを貼り付け"></textarea>
             <button id="device-transfer-claim-button" class="secondary-button" type="button">コードを送信する</button>
-            <p id="device-transfer-claim-result" class="lyrics-import-result" hidden></p>
+            <!-- 【v453 transfer】この端末に遊んだ記録があるときだけ、コードを送る前に出す確認（js/transferConfirmPanel.js が中身を作る） -->
+            <div id="device-transfer-confirm" class="transfer-confirm" role="group" aria-label="引き継ぐ前の確認" hidden></div>
+            <div id="device-transfer-claim-result" class="lyrics-import-result" aria-live="polite" hidden></div>
           </div>
         </div>
       </details>
@@ -1594,7 +1596,9 @@
           </div>
 
           <!-- 実行結果・エラーメッセージ・復元完了メッセージ。普段は空・非表示 -->
-          <p id="data-recovery-result" class="lyrics-import-result" hidden></p>
+          <!-- 【v453 transfer】この端末に遊んだ記録があるときだけ、復元する前に出す確認（js/transferConfirmPanel.js） -->
+          <div id="data-recovery-confirm" class="transfer-confirm" role="group" aria-label="復元する前の確認" hidden></div>
+          <div id="data-recovery-result" class="lyrics-import-result" aria-live="polite" hidden></div>
         </div>
       </details>
 

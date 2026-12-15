@@ -8869,6 +8869,106 @@ body[data-screen="liveCallModePlayer"] .game-frame {
   font-weight: 700;
 }
 
+/* 【v453 transfer】記録のある端末で引き継ぐ・復元する前の確認（js/transferConfirmPanel.js）。
+   ボタンだけで進まないよう、選ぶもの（統合する／置き換える）と、変わらないものを1つの枠にまとめる。 */
+.transfer-confirm {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--color-surface);
+  border: 2px solid color-mix(in srgb, var(--color-danger) 45%, transparent);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  text-align: left; /* 親（データ管理の欄）が中央そろえなので、箇条書きを読みやすく左そろえに戻す */
+}
+
+.transfer-confirm[hidden] {
+  display: none;
+}
+
+.transfer-confirm-title {
+  margin: 0 0 6px;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+}
+
+.transfer-confirm-list {
+  margin: 4px 0 8px;
+  padding-left: 1.2em;
+}
+
+.transfer-confirm-list li {
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+}
+
+.transfer-confirm-choice {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 8px 0;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 22%, transparent);
+  cursor: pointer;
+}
+
+.transfer-confirm-choice input {
+  flex: 0 0 auto;
+  margin-top: 4px;
+  width: 20px;
+  height: 20px;
+}
+
+.transfer-confirm-choice-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.transfer-confirm-choice-body .transfer-confirm-list {
+  padding-left: 1em; /* SE（320px）で選択肢の中の行が細くなりすぎないよう、字下げを小さく */
+}
+
+.lyrics-import-result:has(.transfer-result-list) .transfer-result-list {
+  text-align: left;
+}
+
+.transfer-confirm-unchanged {
+  opacity: 0.8;
+}
+
+.transfer-confirm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.transfer-confirm-buttons .secondary-button {
+  flex: 1 1 140px;
+  min-height: 44px;
+}
+
+/* 引き継いだあとの結果：小さな結果の文字（.lyrics-import-result）の中でも読めるよう、文字を濃く・大きく */
+.transfer-result-headline {
+  display: block;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.transfer-result-list {
+  font-size: 0.78rem;
+}
+
+.lyrics-import-result:has(.transfer-result-list) {
+  opacity: 1;
+  white-space: normal;
+}
+
+.transfer-result-reload {
+  margin-top: 6px;
+  min-height: 44px;
+}
+
 .device-transfer-code-input {
   display: block;
   width: 100%;

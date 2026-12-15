@@ -59,6 +59,10 @@ import {
 } from "./playerProfile.js";
 import { CALENDAR_FAVORITES_KEY, mergeCalendarFavoriteTexts, notifyCalendarFavoritesChanged } from "./calendarFavorites.js";
 import { withStorageWarningsSuppressed } from "./storageSafety.js";
+// 【v453 backup2】称号を戻すときの足し合わせ（Firebase・DOM・localStorage を読まない純粋な部品）
+import { mergeRestoredAchievementsText } from "./identityDataComparison.js";
+// 【2026-12-16 v453 transfer】引き継ぎ・復旧で「この端末の記録」と「引き継ぐデータ」を統合する純粋関数（DOM・Firebase に触れない）
+import { planTransferMerge, summarizeEntries, hasMeaningfulLocalData, TRANSFER_MODE_MERGE, TRANSFER_MODE_REPLACE } from "./transferMerge.js";
 import {
   generateOwnerSecret,
   detectUidChange,
@@ -750,7 +754,9 @@ export function writeRestoredEntries(firebaseEntries, storage = localStorage) {
         const deviceKey = BACKUP_DEVICE_KEYS[logicalKey];
         const storageKey = deviceKey ?? `${LOCAL_STORAGE_PREFIX}${prefix}${logicalKey}`;
         const before = storage.getItem(storageKey);
-        const next = deviceKey ? DEVICE_KEY_MERGERS[logicalKey](before, value) : value;
+        // 【v453 backup2・称号】称号（achievements）は置き換えずに足し合わせる（この端末で取った称号を消さない。取得日は早い方）。
+        //   ほかのキーは今までどおり置き換え（データごとの統合は引き継ぎ〈transfer〉の検討の範囲）
+        const next = deviceKey ? DEVICE_KEY_MERGERS[logicalKey](before, value) : logicalKey === "achievements" ? mergeRestoredAchievementsText(value, before) : value;
         if (next === before) continue;
         storage.setItem(storageKey, next);
         written.push({ storageKey, before });
@@ -768,6 +774,33 @@ export function writeRestoredEntries(firebaseEntries, storage = localStorage) {
     }
     throw error;
   }
+}
+
+// 【2026-12-16 v453 transfer】復元で書く値を作る（純粋関数。Firebase・localStorage に触れない。テストで直接確かめる）。
+//   firebaseEntries：バックアップの payload（Firebase のキーの形）／deviceEntries：この端末の { 論理キー: 値 }
+//   mode："replace"（payload をそのまま＝前からの動き）／"merge"（js/transferMerge.js で統合）
+// 戻り値：{ entriesToWrite（Firebase のキーの形。writeRestoredEntries へ渡す）, incomingLogical, mergeReport, deviceHadData }
+export function prepareRestoreEntries(firebaseEntries, { mode = TRANSFER_MODE_REPLACE, deviceEntries = {}, compareLyricsQuizResults = null, now } = {}) {
+  const entries = firebaseEntries ?? {};
+  // 論理キー（ドット区切り）へ戻した、引き継ぐデータ（数える・統合するため）
+  const incomingLogical = {};
+  Object.entries(entries).forEach(([firebaseKey, value]) => {
+    if (typeof value === "string") incomingLogical[decodeKeyFromFirebase(firebaseKey)] = value;
+  });
+  const deviceHadData = hasMeaningfulLocalData(deviceEntries);
+  if (mode !== TRANSFER_MODE_MERGE) return { entriesToWrite: entries, incomingLogical, mergeReport: null, deviceHadData };
+
+  const merged = planTransferMerge(deviceEntries, incomingLogical, { compareLyricsQuizResults, now });
+  const entriesToWrite = {};
+  Object.entries(merged.entries).forEach(([logicalKey, value]) => {
+    entriesToWrite[encodeKeyForFirebase(logicalKey)] = value;
+  });
+  // 端末に1つだけのデータ（☆）は統合の計画に入れていない：引き継ぐデータの値を渡し、今までどおり writeRestoredEntries で足し合わせる
+  Object.keys(BACKUP_DEVICE_KEYS).forEach((logicalKey) => {
+    const firebaseKey = encodeKeyForFirebase(logicalKey);
+    if (typeof entries[firebaseKey] === "string") entriesToWrite[firebaseKey] = entries[firebaseKey];
+  });
+  return { entriesToWrite, incomingLogical, mergeReport: merged.report, deviceHadData };
 }
 
 // 端末の保存の空きが足りないときの失敗か（ブラウザで名前が違う）
@@ -788,7 +821,11 @@ export function isStorageQuotaError(error) {
 //   既に持っている場合は true（ここで作り直すと、v383 では作り直した値をクラウドへ保存できず＝端末とクラウドの秘密が
 //   ずれたままになり、次にUIDが変わったときに自動で回復できなくなっていたため）。
 //   options.ownerSecretInVault … その秘密が新しい置き場所（backupSecrets）に書かれたか。
-export async function restoreFromBackup(backupId, { keepOwnerSecret = false, ownerSecretInVault = false } = {}) {
+// 【2026-12-16 v453 transfer】options.mode … "replace"（今までどおり置き換え。既定）／"merge"（この端末の記録と統合する。
+//   js/transferMerge.js の planTransferMerge。この端末だけの記録・良い方の自己ベストを残し、1つしか持てない値のこの端末の分は
+//   保留の控え identityMergeHold に残す）。どちらも書くのは writeRestoredEntries（中身は変えていない）。
+//   戻り値に incomingSummary（引き継いだデータの中身の数）・mergeReport（統合で足した・残した数）・deviceHadData を足した。
+export async function restoreFromBackup(backupId, { keepOwnerSecret = false, ownerSecretInVault = false, mode = TRANSFER_MODE_REPLACE } = {}) {
   // 【QAで発見・修正：2026-09-07】直前のローカル操作（設定変更・称号解除等）によって
   // scheduleBackupSync()のデバウンスタイマーが既に予約されている状態で復元を始めると、
   // このFirebase読み取り（get）の完了を待っている間にそのタイマーが先に発火し、
@@ -817,8 +854,21 @@ export async function restoreFromBackup(backupId, { keepOwnerSecret = false, own
     }
 
     const entries = record.payload ?? {};
+    let compareLyricsQuizResults = null;
+    if (mode === TRANSFER_MODE_MERGE) {
+      try {
+        ({ compareLyricsQuizResults } = await import("./lyricsQuizEngine.js"));
+      } catch {
+        compareLyricsQuizResults = null; // 比べられないときは、引き継ぐデータの歌詞クイズの記録を残す（planBackupMerge の決まり）
+      }
+    }
+    const { entriesToWrite, incomingLogical, mergeReport, deviceHadData } = prepareRestoreEntries(entries, {
+      mode,
+      deviceEntries: collectLocalBackupEntries(),
+      compareLyricsQuizResults,
+    });
     try {
-      writeRestoredEntries(entries);
+      writeRestoredEntries(entriesToWrite);
     } catch (error) {
       // 【v443】書き戻しの途中で空きが足りなくなった：端末のデータは書く前の状態に戻してある（writeRestoredEntries）
       if (isStorageQuotaError(error)) {
@@ -848,7 +898,15 @@ export async function restoreFromBackup(backupId, { keepOwnerSecret = false, own
       // 関門モジュールが無い環境（テスト等）では無視
     }
 
-    return { ok: true, restoredKeyCount: Object.keys(entries).length, displayName: record.displayName ?? null };
+    return {
+      ok: true,
+      restoredKeyCount: Object.keys(entries).length,
+      displayName: record.displayName ?? null,
+      mode: mode === TRANSFER_MODE_MERGE ? TRANSFER_MODE_MERGE : TRANSFER_MODE_REPLACE,
+      incomingSummary: summarizeEntries(incomingLogical),
+      mergeReport,
+      deviceHadData,
+    };
   } catch (error) {
     console.warn("バックアップからの復元に失敗しました", error);
     return { ok: false, reason: "通信エラーにより復元できませんでした。しばらくしてからもう一度お試しください。" };
@@ -945,7 +1003,9 @@ export async function createTransferCode() {
 // 失敗した場合、同じコードを再送信すると（既に使用済みのため）必ず失敗する。
 // そのため、書き込みに失敗した場合も念のためrestoreFromBackup()を試す。
 // 既にこの端末が持ち主になっていれば、そのまま復元に成功する。
-export async function claimTransferCode(rawCode) {
+// 【2026-12-16 v453 transfer】options.mode … restoreFromBackup と同じ（"replace" 既定＝今までどおり／"merge" 統合）。
+//   どちらを使うかは、コードを送る前に画面で本人が選ぶ（js/main.js。この端末に記録があるときだけ確認を出す）。
+export async function claimTransferCode(rawCode, { mode = TRANSFER_MODE_REPLACE } = {}) {
   const trimmed = (rawCode ?? "").trim();
   const dotIndex = trimmed.indexOf(".");
   if (dotIndex <= 0 || dotIndex === trimmed.length - 1) {
@@ -1013,7 +1073,7 @@ export async function claimTransferCode(rawCode) {
   }
 
   const keepOwnerSecret = claimed && claimedForm !== "minimal";
-  const result = await restoreFromBackup(backupId, { keepOwnerSecret, ownerSecretInVault: claimedForm === "vault" });
+  const result = await restoreFromBackup(backupId, { keepOwnerSecret, ownerSecretInVault: claimedForm === "vault", mode });
   // 【v443】空きが足りなくて書き戻せなかったとき：コードの問題ではないので、そう言わない（このコードは、空きを作ってから同じものでもう一度使える＝上の「救済」）
   if (!result.ok && result.quota) {
     return { ok: false, quota: true, reason: "この端末の保存の空きが足りないため、データを移せませんでした。この端末のデータは前のままです。いらない写真・動画やアプリのデータを消して空きを作ってから、同じコードでもう一度お試しください。" };
@@ -1025,4 +1085,11 @@ export async function claimTransferCode(rawCode) {
     };
   }
   return result;
+}
+
+// 【2026-12-16 v453 transfer】コードを送る前の確認に使う：今のプレイヤーの「この端末にあるもの」を数える（読むだけ・どこにも送らない）。
+// hasData が false なら、今までどおり確認なしで引き継いでよい（初めて開いた端末）。
+export function getLocalTransferSummary() {
+  const entries = collectLocalBackupEntries();
+  return { summary: summarizeEntries(entries), hasData: hasMeaningfulLocalData(entries) };
 }
