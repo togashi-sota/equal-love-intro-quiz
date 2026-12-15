@@ -53,7 +53,7 @@ function onlyStrings(entries) {
 // 戻り値：{ achievements, history, bests, favorites, playlists, presets, oshi, counters, other }
 export function summarizeEntries(entries) {
   const e = onlyStrings(entries);
-  const summary = { achievements: 0, history: 0, bests: 0, favorites: 0, playlists: 0, presets: 0, oshi: false, counters: 0, other: 0 };
+  const summary = { achievements: 0, history: 0, bests: 0, favorites: 0, playlists: 0, presets: 0, oshi: false, counters: 0, clears: 0, other: 0 };
   Object.entries(e).forEach(([key, raw]) => {
     const category = classifyBackupKey(key);
     const value = parseJson(raw);
@@ -72,7 +72,16 @@ export function summarizeEntries(entries) {
     } else if (key === "customQuizPresets") {
       summary.presets = Array.isArray(value?.presets) ? value.presets.length : Array.isArray(value) ? value.length : 0;
     } else if (category === "oshi") {
-      summary.oshi = !!(value && (value.mostOshiMemberId || (Array.isArray(value.oshiMemberIds) && value.oshiMemberIds.length)));
+      // 【v453 レビュー R1-2】本物の形は { favoriteMemberIds, mostOshiMemberId }（js/oshiMembers.js）。古い名前 oshiMemberIds も見る
+      summary.oshi = !!(
+        value &&
+        (value.mostOshiMemberId ||
+          (Array.isArray(value.favoriteMemberIds) && value.favoriteMemberIds.length) ||
+          (Array.isArray(value.oshiMemberIds) && value.oshiMemberIds.length))
+      );
+    } else if (key === "instantChallengeClears") {
+      // 【v453 レビュー R1-3】一瞬チャレンジのクリア記録も「失うと困る記録」に数える
+      summary.clears = value?.clearedCombos && typeof value.clearedCombos === "object" ? Object.keys(value.clearedCombos).length : 0;
     } else if (category === "counters") {
       summary.counters += value?.songs && typeof value.songs === "object" ? Object.keys(value.songs).length : 0;
     } else if (key !== HOLD_LOGICAL_KEY) {
@@ -87,7 +96,13 @@ export function summarizeEntries(entries) {
 // 苦手曲の集計だけ・公開設定だけ、のように遊んだ記録が残らないものだけなら false（初めて開いて設定を触っただけの端末）。
 export function hasMeaningfulLocalData(entries) {
   const s = summarizeEntries(entries);
-  return s.achievements > 0 || s.history > 0 || s.bests > 0 || s.favorites > 0 || s.playlists > 0 || s.presets > 0 || s.oshi;
+  return s.achievements > 0 || s.history > 0 || s.bests > 0 || s.favorites > 0 || s.playlists > 0 || s.presets > 0 || s.oshi || s.clears > 0;
+}
+
+// 置き換えを選んだときに失われるものの1行（称号は置き換えでも残るので、称号を除いた要約を受け取る）
+function replaceLostText(summaryWithoutAchievements) {
+  if (summaryWithoutAchievements === "記録はありません") return "失われるもの：ありません（称号は両方を残します）";
+  return `失われる：この端末の ${summaryWithoutAchievements} は、引き継ぐデータで置き換わります（元に戻せません）`;
 }
 
 // 画面の1行（「称号 3個・プレイ履歴 12件・自己ベスト 4区分・お気に入り 2曲」）。何も無ければ「記録はありません」
@@ -102,6 +117,7 @@ export function describeSummary(summary) {
   if (summary.presets) parts.push(`オリジナル問題 ${summary.presets}件`);
   if (summary.oshi) parts.push("推しメンの設定");
   if (summary.counters) parts.push(`苦手曲の集計 ${summary.counters}曲分`);
+  if (summary.clears) parts.push(`一瞬チャレンジのクリア ${summary.clears}件`);
   return parts.length ? parts.join("・") : "記録はありません";
 }
 
@@ -183,7 +199,8 @@ export function planTransferMerge(deviceEntries, incomingEntries, options = {}) 
 
   // 控え：引き継ぐデータの値を選んだため、この端末の値が表に出なくなる項目（お気に入り・公開設定は上で両方を生かしたので除く）
   const heldItems = (plan.held ?? [])
-    .filter((h) => h.key !== FAVORITES_KEY && h.key !== PUBLIC_PROFILE_KEY && typeof h.previous === "string")
+    // 【v453 レビュー R1-4】引き継ぐデータに無い項目（current が無い）は、この端末の値がそのまま残るので控えにしない
+    .filter((h) => h.key !== FAVORITES_KEY && h.key !== PUBLIC_PROFILE_KEY && typeof h.previous === "string" && typeof h.current === "string")
     .map((h) => ({ key: h.key, category: h.category, label: h.label, reason: h.reason, previous: h.previous, current: h.current }));
   report.heldKeys = heldItems.map((h) => h.key);
 
@@ -242,7 +259,8 @@ export function describeTransferConfirmation(deviceSummary) {
     ],
     // 称号だけは、置き換えを選んでも足し合わせる（backup2 係の writeRestoredEntries の決まり・v453）
     replace: [
-      `失われる：この端末の ${describeSummary({ ...(deviceSummary ?? {}), achievements: 0 })} は、引き継ぐデータで置き換わります（元に戻せません）`,
+      // 【v453 レビュー R1-5】称号しか無い端末では「記録はありません は…」という文にしない
+      replaceLostText(describeSummary({ ...(deviceSummary ?? {}), achievements: 0 })),
       "残る：称号は、置き換えを選んでも両方を残します",
     ],
     unchanged: ["変わらないもの：思い出の写真・動画、聖地巡礼の記録、音源・歌詞・コール、音量などこの端末の設定、ほかのプレイヤーの記録"],

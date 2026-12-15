@@ -194,6 +194,23 @@ function testMergeSettingsAndHolds() {
     assertEqual("calendarFavorites.v1" in entries, false, "[v453 transfer] ☆（端末に1つだけ）は統合の計画に入れない（前からの足し合わせのまま）");
   }
   {
+    // 【v453 レビュー R1-1】本物のプレイリストの形（playlistId）で、両方のプレイリストが残る・同じ playlistId は1件
+    const { entries } = planTransferMerge(
+      { playlists: J([{ playlistId: "dev1", playlistName: "端末", songIds: [] }, { playlistId: "same", playlistName: "同じ", songIds: [] }]) },
+      { playlists: J([{ playlistId: "inc1", playlistName: "引き継ぐ", songIds: [] }, { playlistId: "same", playlistName: "同じ", songIds: [] }]) }
+    );
+    const ids = JSON.parse(entries.playlists).map((x) => x.playlistId).sort();
+    assertEqual(ids, ["dev1", "inc1", "same"], "[v453 R1-1] 統合で、この端末だけのプレイリスト（playlistId）も残り、同じものは1件");
+  }
+  {
+    // 【v453 レビュー R1-2・R1-3】推し（favoriteMemberIds だけ）・一瞬チャレンジのクリアだけの端末も「記録あり」
+    assertEqual(hasMeaningfulLocalData({ oshiMembers: J({ favoriteMemberIds: ["m1"], mostOshiMemberId: null }) }), true, "[v453 R1-2] 推しだけ選んだ端末も確認を出す");
+    assertEqual(hasMeaningfulLocalData({ instantChallengeClears: J({ schemaVersion: 2, clearedCombos: { "a|b": 1 } }) }), true, "[v453 R1-3] 一瞬チャレンジのクリアだけの端末も確認を出す");
+    // 【v453 レビュー R1-4】引き継ぐデータに無い苦手曲の集計は、控えにしない（この端末の値がそのまま残る）
+    const { report } = planTransferMerge({ weakSongStats: J({ songs: { s1: { wrong: 1 } } }), achievements: ach(["a"], {}) }, { achievements: ach(["b"], {}) });
+    assertEqual(report.heldKeys.includes("weakSongStats"), false, "[v453 R1-4] 引き継ぐ側に無い項目は控えに入れない");
+  }
+  {
     const { entries, report } = planTransferMerge({ achievements: ach(["a"], {}) }, { achievements: "{壊れた" });
     assertEqual(JSON.parse(entries.achievements).unlockedAchievementIds, ["a"], "[v453 transfer] 引き継ぐ値が壊れていたら、この端末の値で上書きしない");
     assertEqual(report.unreadableKeys, ["achievements"], "[v453 transfer] 壊れていた項目を結果に出す");

@@ -383,9 +383,12 @@ function mergeCreations(key, prevRaw, curRaw) {
   const prevList = p.ok ? listOf(p.value) : [];
   const curValue = c.ok ? c.value : null;
   const curList = listOf(curValue);
-  const curIds = new Set(curList.map((x) => x?.id).filter(Boolean));
-  const onlyPrevious = prevList.filter((x) => x && x.id && !curIds.has(x.id));
-  const prevIds = new Set(prevList.map((x) => x?.id).filter(Boolean));
+  // 【v453 レビュー R1-1】プレイリストの id は playlistId（js/playlists.js）、問題セットは id。両方の形を同じ鍵で比べる
+  //   （前は id だけを見ていたので、プレイリストが「以前だけにある」と数えられず、統合で消えていた）
+  const keyOf = (x) => x?.id ?? x?.playlistId ?? null;
+  const curIds = new Set(curList.map(keyOf).filter(Boolean));
+  const onlyPrevious = prevList.filter((x) => x && keyOf(x) && !curIds.has(keyOf(x)));
+  const prevIds = new Set(prevList.map(keyOf).filter(Boolean));
   const mergedList = [...curList, ...onlyPrevious];
   let mergedRaw = null;
   if (onlyPrevious.length) {
@@ -394,9 +397,9 @@ function mergeCreations(key, prevRaw, curRaw) {
   }
   return {
     onlyPrevious: onlyPrevious.length,
-    onlyCurrent: curList.filter((x) => x?.id && !prevIds.has(x.id)).length,
+    onlyCurrent: curList.filter((x) => keyOf(x) && !prevIds.has(keyOf(x))).length,
     conflicts: [],
-    same: curList.filter((x) => x?.id && prevIds.has(x.id)).length,
+    same: curList.filter((x) => keyOf(x) && prevIds.has(keyOf(x))).length,
     mergedRaw,
     notes: onlyPrevious.length ? [`以前だけにある${key === "playlists" ? "プレイリスト" : "問題セット"} ${onlyPrevious.length}件を加えます`] : [],
   };
