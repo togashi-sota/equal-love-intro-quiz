@@ -27,6 +27,24 @@ globalThis.fetch = async (input, init) => {
   return originalFetch(`http://127.0.0.1:${PORT}/${url.hostname}${url.pathname}${url.search}`, init);
 };
 
+// 【v452 ops・長期の模擬】N1_FAKE_NOW（ISO の日時）があれば、このプロセスの「今」をその日時から進める。
+// 30〜90日分を数十分で流すため。new Date()・Date.now() だけを差し替え、Date.parse・Date.UTC・引数つきの new Date はそのまま。
+const FAKE_NOW = process.env.N1_FAKE_NOW;
+if (FAKE_NOW && Number.isFinite(Date.parse(FAKE_NOW))) {
+  const RealDate = Date;
+  const offset = RealDate.parse(FAKE_NOW) - RealDate.now();
+  class SimDate extends RealDate {
+    constructor(...args) {
+      if (args.length === 0) super(RealDate.now() + offset);
+      else super(...args);
+    }
+    static now() {
+      return RealDate.now() + offset;
+    }
+  }
+  globalThis.Date = SimDate;
+}
+
 if (SCALE > 1) {
   const originalSetTimeout = globalThis.setTimeout;
   globalThis.setTimeout = (callback, ms, ...args) => originalSetTimeout(callback, ms >= 1000 ? Math.ceil(ms / SCALE) : ms, ...args);

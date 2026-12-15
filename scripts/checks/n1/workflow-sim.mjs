@@ -192,10 +192,11 @@ function readOutputs(file) {
 }
 
 // 動かす手順（N1 に関係するもの）。ほかは skipped として記録する
-const RUN_STEP_IDS = new Set(["youtube", "news", "news_keep", "calendar", "calendar_keep", "youtube_keep", "publish"]);
+export const RUN_STEP_IDS = new Set(["youtube", "news", "news_keep", "calendar", "calendar_keep", "youtube_keep", "publish"]);
 
 // build の仕事を1回動かす。返り値：{ steps, deploy, uploadedCalendar, log }
-export async function runBuild({ workflowText, repo, runnerTemp, event, port, scale, nodeOptions, extraEnv = {}, secrets = {}, youtubeFromRaw = null }) {
+// runStepIds：動かす手順の id（【v452 ops】長期の模擬では、gate が読む自動取得の索引も作るので candidates・auto_feed_keep を足す）
+export async function runBuild({ workflowText, repo, runnerTemp, event, port, scale, nodeOptions, extraEnv = {}, secrets = {}, youtubeFromRaw = null, runStepIds = RUN_STEP_IDS }) {
   const { jobEnv, steps } = parseBuildJob(workflowText);
   const ctx = { event, steps: {}, inputs: { dry_run: "" }, vars: {}, secrets, failed: false };
   const baseEnv = {
@@ -225,7 +226,7 @@ export async function runBuild({ workflowText, repo, runnerTemp, event, port, sc
       ctx.steps[id] = { outputs: {}, outcome: "success" };
       continue;
     }
-    if (!RUN_STEP_IDS.has(id)) {
+    if (!runStepIds.has(id)) {
       // 動かさない手順（Issue・git・索引）。「古いコードで公開しない」は stale=false
       ctx.steps[id] = { outputs: id === "latest" ? { stale: "false" } : {}, outcome: "success" };
       log.push(`（動かさない）${step.name}`);
