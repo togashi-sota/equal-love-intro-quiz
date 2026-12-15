@@ -200,7 +200,8 @@ async function runExifTests() {
   assertEqual([parseExifDateTime("0000:00:00 00:00:00"), parseExifDateTime("2026:02:30 10:00:00"), parseExifDateTime("壊れた")], [null, null, null], "v437 撮影日：おかしな日時は使わない");
   assertEqual(readExifDateFromBytes(exifJpegBytes("2025:09:07 17:45:00")), { date: "2025-09-07", takenAt: "2025-09-07T17:45" }, "v437 撮影日：撮影日時（DateTimeOriginal）を読む（GPS の区切りがおかしくても読まない＝止まらない）");
   assertEqual(readExifDateFromBytes(exifJpegBytes("2024:01:15 09:00:00", { bigEndian: true })), { date: "2024-01-15", takenAt: "2024-01-15T09:00" }, "v437 撮影日：MM（ビッグエンディアン）も読める");
-  assertEqual(readExifDateFromBytes(exifJpegBytes("0000:00:00 00:00:00")), { date: "2020-01-02", takenAt: "2020-01-02T03:04" }, "v437 撮影日：撮影日時が無ければ、ファイルの日時（DateTime）");
+  // 【v452 photo2・本人の指示 §11「撮影日・作成日を混同しない」】ファイルの日時（IFD0 の DateTime＝書き換えた日時）は撮影日にしない（前の期待：2020-01-02）
+  assertEqual(readExifDateFromBytes(exifJpegBytes("0000:00:00 00:00:00")), null, "v437→v452 撮影日：撮影日時が無ければ「分からない」（ファイルの日時 DateTime は撮影日にしない）");
   assertEqual([readExifDateFromBytes(new Uint8Array([0x89, 0x50, 0x4e, 0x47])), readExifDateFromBytes(new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0, 2]))], [null, null], "v437 撮影日：JPEG でない・EXIF が無いときは null");
   const file = new File([exifJpegBytes("2023:10:18 18:00:00")], "a.jpg", { type: "image/jpeg" });
   assertEqual(await readPhotoTakenDate(file), { date: "2023-10-18", takenAt: "2023-10-18T18:00" }, "v437 撮影日：選んだファイルから読む");

@@ -85,13 +85,36 @@ export function readUnfinishedImport(store = storage(), now = Date.now()) {
   try {
     const raw = JSON.parse(store?.getItem(IMPORT_SESSION_KEY) ?? "null");
     if (!raw || !Number.isFinite(raw.total) || !Number.isFinite(raw.done) || now - (raw.startedAt || 0) > 7 * 86400000) return null;
-    return { total: raw.total, done: raw.done, saved: raw.saved || 0, startedAt: raw.startedAt };
+    return { total: raw.total, done: raw.done, saved: raw.saved || 0, startedAt: raw.startedAt, ...(Number.isFinite(raw.updatedAt) ? { updatedAt: raw.updatedAt } : {}) };
   } catch {
     return null;
   }
 }
 export function clearUnfinishedImport(store = storage()) {
   writeSession(null, store);
+}
+
+// 【v452 photo2】途中で閉じたときの「保存した数」を、保存先（IndexedDB）の作品で確かめ直す。
+// 前：記録（localStorage）は「保存 → 読み直して確かめる → 記録を書く」の順で、その間に閉じられると、
+//   保存は終わっているのに記録は1件少ないままだった（v451 photo：WebKit で「19件を保存」・実際は 20件）。
+// 確かめ方：今回のまとめて追加が始まった時刻より後に作られた「そのまま保存」の作品（写真・動画）を数える。
+//   記録より少なく言うことはない（記録は保存を確かめてから書くので、記録の数は必ず保存されている）。
+//   多いときだけ保存先の数にする（最後に書いた記録から10分より後に作られた作品は、別の操作なので数えない）。
+// 戻り値：readUnfinishedImport と同じ形（done も同じだけ進める）か null。保存先が読めなければ記録のまま
+export const UNFINISHED_LATE_SAVE_MS = 10 * 60 * 1000;
+export async function readUnfinishedImportChecked(studioStore, { store = storage(), now = Date.now() } = {}) {
+  const info = readUnfinishedImport(store, now);
+  if (!info) return null;
+  try {
+    const works = (await studioStore?.listWorks?.()) ?? null;
+    if (!Array.isArray(works)) return info;
+    const until = (info.updatedAt || info.startedAt || 0) + UNFINISHED_LATE_SAVE_MS;
+    const found = works.filter((work) => work?.plain === true && !work.virtual && work.createdAt >= info.startedAt && work.createdAt <= until).length;
+    const saved = Math.min(info.total, Math.max(info.saved, found));
+    return { ...info, saved, done: Math.min(info.total, info.done + (saved - info.saved)), checked: true };
+  } catch {
+    return info;
+  }
 }
 
 // ---- 追加する前の見積もり（空き容量） ----
@@ -167,7 +190,22 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
   // 【v441】動画の目印の一覧も最初に1回だけ作る（動画を1本入れるたびに、保存してある動画を全部読まない。動画が多いほど遅くなっていた）
   const videoMarks = list.some((file) => isVideoFile(file)) ? await videoMarksOf(store) : null;
   const startedAt = Date.now();
-  const remember = (done) => writeSession({ startedAt, total: list.length, done, saved: result.saved.length }, sessionStore);
+  const remember = (done) => writeSession({ startedAt, updatedAt: Date.now(), total: list.length, done, saved: result.saved.length }, sessionStore);
+  // 【v452 photo2】保存を確かめたら、その場で「保存した数」を記録する（前：ループの最後で書いていたため、間で閉じると1件少なかった）。
+  // 時間切れで「できなかった」にした1件が、あとから保存を終えたときは、できなかった一覧から外して「保存した」に数える
+  // （前：保存されているのに「保存できませんでした」と出て、［もう一度］で「すでにある」になった）
+  const timedOut = new Set();
+  const lateJobs = [];
+  const markSaved = (index, workId) => {
+    result.saved.push(workId);
+    if (timedOut.has(index)) {
+      const at = result.failed.findIndex((item) => item.index === index && item.code === "timeout");
+      if (at >= 0) result.failed.splice(at, 1);
+    }
+    if (!finished) remember(Math.max(index + 1, lastDone)); // 終わったあと（時間切れの1件があとから保存を終えた）には記録を作り直さない
+  };
+  let lastDone = 0;
+  let finished = false;
   remember(0);
   // 【v440】写真の「ハッシュ・撮影日」を先に読んでおく（次の1件の分だけ。描き直しとは重ねるが、大きな画像は持たない）
   const prefetch = new Map();
@@ -242,7 +280,7 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
         if (videoMarks) videoMarks.set(mark, [...(Array.isArray(videoMarks.get(mark)) ? videoMarks.get(mark) : []), { blob: file }]);
         thisRun.set(`v:${mark}`, [...(thisRun.get(`v:${mark}`) ?? []), { blob: file }]);
       }
-      result.saved.push(work.workId);
+      markSaved(index, work.workId);
       return;
     }
     // 撮影日は元のファイルから（撮影データを消す前に）読む。読めなければ空
@@ -268,7 +306,7 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
     if (!(await isStored(store, work.workId))) throw Object.assign(new Error("verify"), { name: "PhotoStudioStoreError", code: "verify" });
     work.photoIds?.forEach((id) => plainPhotoIds.add(id));
     if (contentHash) thisRun.set(`p:${contentHash}`, true);
-    result.saved.push(work.workId);
+    markSaved(index, work.workId);
   };
   for (let index = 0; index < list.length; index += 1) {
     if (options.shouldStop?.()) {
@@ -280,20 +318,32 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
     const name = String(file?.name || `${index + 1}件目`);
     options.onProgress?.({ done: index, total: list.length, saved: result.saved.length, failed: result.failed.length, skipped: result.skipped.length, name, phase: isVideoFile(file) ? "video" : "photo" });
     let timer = null;
+    const job = importOne(file, index, name);
     try {
       // 【v438 I-22】時間切れでも次へ進む（読み込みが返ってこない写真があっても、最後の結果まで必ず進む）
       await Promise.race([
-        importOne(file, index, name),
+        job,
         new Promise((_, reject) => {
           timer = setTimeout(() => reject(Object.assign(new Error("timeout"), { code: "timeout" })), timeoutMs);
         }),
       ]);
     } catch (error) {
+      if (error?.code === "timeout") {
+        timedOut.add(index);
+        lateJobs.push(job.catch(() => {}));
+      }
       result.failed.push({ index, name, reason: failureText(error), file, code: error?.code ?? "" });
       // 容量が足りないときは、続けても入らないので止める（保存できた分は残る）
       if (error?.code === "quota") {
         result.stopped = true;
         result.quotaStopped = true;
+        keepRest(index + 1);
+        break;
+      }
+      // 【v452 photo2】作品の数の上限（WORKS_MAX）に達した：残りも同じ失敗になるので止める（前：残りの全部で同じ失敗を重ねた）
+      if (error?.code === "full") {
+        result.stopped = true;
+        result.fullStopped = true;
         keepRest(index + 1);
         break;
       }
@@ -307,12 +357,16 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
     }
     // 【v440】1件ごとに何件目まで進んだかを記録する（小さな文字だけ。途中で閉じられても、保存できた数が分かる）。
     // IMPORT_CHUNK 件ごとに一息つく（画面の更新・メモリーの片づけ）
-    remember(index + 1);
+    lastDone = index + 1;
+    remember(lastDone);
     if ((index + 1) % yieldEvery === 0) await new Promise((resolve) => setTimeout(resolve, 0));
   }
+  // 【v452 photo2】時間切れにした1件が、まだ後ろで保存を続けていれば少しだけ待つ（終われば「保存した」に数え直す）
+  if (lateJobs.length > 0) await Promise.race([Promise.all(lateJobs), new Promise((resolve) => setTimeout(resolve, options.lateWaitMs ?? 1500))]);
   prefetch.clear();
   processed.clear();
   // 最後まで進んだ（途中でやめた・止まったときも、ここまで来たら）→ 途中の記録は消す
+  finished = true;
   writeSession(null, sessionStore);
   options.onProgress?.({ done: result.stopped || result.unavailable ? result.saved.length + result.failed.length + result.skipped.length : list.length, total: list.length, saved: result.saved.length, failed: result.failed.length, skipped: result.skipped.length, name: "" });
   return result;
@@ -449,6 +503,7 @@ export function importResultText(result) {
   if ((result.notTried?.length ?? 0) > 0) parts.push(`${result.notTried.length}件はまだ試していません`);
   if (result.over > 0) parts.push(`一度に選べるのは ${IMPORT_MAX_FILES}件までです（残りの ${result.over}件はもう一度選んでください。同じ写真を選んでも二重には入りません）`);
   if (result.quotaStopped) parts.push("端末の空きが足りなくなったので止めました（保存できた分は残っています）");
+  else if (result.fullStopped) parts.push("アルバムに入れられる数の上限に達したので止めました（保存できた分は残っています。いらない写真を消すと、残りを追加できます）");
   else if (result.stopped) parts.push("途中で止めました（保存できた分は残っています）");
   // 【v438 I-22】この画面では保存できない：理由と、写真は元の場所に残っていることを言う（「もう一度」を勧めない）
   if (result.unavailable) {
