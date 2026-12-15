@@ -458,7 +458,8 @@ export function runLyricsQuestionUniquenessTests() {
 
     // 判定方法を変えたので、問題の作り方の版を上げ、保存した計算結果のキーにも版を入れる
     assertEqual(LYRICS_QUESTION_ENGINE_VERSION >= 2, true, "⑬問題の作り方の版を上げた（古いアプリとは同じ部屋で開始しない）");
-    assertEqual(LYRICS_QUESTION_ENGINE_VERSION, 3, "⑬【v451】事前一覧をやめ・手作業の一覧を足したので版3（v449＝版2とは同じ部屋で開始しない）");
+    assertEqual(LYRICS_QUESTION_ENGINE_VERSION >= 3, true, "⑬【v451】事前一覧をやめ・手作業の一覧を足したので版3以上（v449＝版2とは同じ部屋で開始しない）");
+    assertEqual(LYRICS_QUESTION_ENGINE_VERSION, 4, "⑬【v452】手作業の一覧に3行・照合値を足したので版4（v450・v451＝版3とは同じ部屋で開始しない）");
     assertEqual(
       computePoolExclusionsCacheKey(songsWithNear).source.includes(`|e${LYRICS_QUESTION_ENGINE_VERSION}|`),
       true,

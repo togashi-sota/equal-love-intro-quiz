@@ -22,7 +22,7 @@
 // 【純粋関数】DOM・IndexedDB・Firebaseには触れない（tests/lyricsQuestionUniqueness.test.jsで
 // ダミー歌詞だけを使ってテストする）。
 
-import { LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS } from "./data/lyricsUniquenessManualList.js";
+import { LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS, LYRICS_UNIQUENESS_MANUAL_FINGERPRINTS } from "./data/lyricsUniquenessManualList.js";
 
 // 一意性フィルターのルールの版。オンライン対戦では、ルームの設定
 // （settings.lyricsUniquenessRulesVersion）にこの番号を入れ、全端末が同じルールで
@@ -54,6 +54,7 @@ export const AMBIGUITY_REASON = {
   CROSS_SONG_NEAR: "cross-song-near", // 別の曲の行と、端の1〜2文字（助詞・かけ声など）しか違わない（2026-12-15追加）
   CROSS_SONG_LONG_VOWEL: "cross-song-long-vowel", // 長音「ー」を除くと別の曲の歌詞の一部になる（2026-12-15追加）
   MANUAL: "manual", // 手作業の一覧で除外した行（js/data/lyricsUniquenessManualList.js）
+  MANUAL_RELOCATED: "manual-relocated", // 手作業の一覧の行が、歌詞の手直しで別の行番号へずれていた（照合値で見つけた。2026-12-15 v452追加）
   // 【2026-12-15 v451】"index"（事前計算の一覧）は一覧をやめたので無くなった。
 };
 
@@ -306,10 +307,75 @@ function longVowelFreeFragmentExistsInOtherSong(index, corpus, normalizedLine, o
   return false;
 }
 
+// ===== 【2026-12-15追加・v452】手作業の一覧の「行番号のずれ」への守り =====
+//
+// 手作業の一覧（js/data/lyricsUniquenessManualList.js）は「曲ID・行番号」で行を指す。歌詞を直して
+// 行が増えたり減ったりすると、行番号が別の行を指してしまい、
+//   ・本当に紛らわしい行（番号がずれた先）が、また出題される
+//   ・関係の無い行が1行、出題されなくなる
+// ことが起きる。そこで、一覧の各行に「その行の短い照合値」（下の computeManualLineFingerprint）を
+// 一緒に書いておき、端末の中で今の歌詞から同じ値を計算して比べる：
+//   ① 書いた行番号の行の照合値が一致 → その行を外す（いつもの場合）
+//   ② 一致しない → 同じ曲の中で照合値が一致する行を探し、見つかった行を外す（行がずれた場合）
+//   ③ どこにも一致しない（行の文が直された・消えた） → 書いた行番号の行を外す（今までと同じ。安全側）
+// 照合値が書かれていない行は、今までどおり行番号だけで外す。
+// 判定に使うのはその曲自身の歌詞だけなので、比べる相手の曲（出題範囲）に関係なく同じ結果になり、
+// オンライン対戦で全員が同じ問題になる性質は変わらない（歌詞が同じことは開始前に確かめている）。
+//
+// 【照合値から歌詞は分からない】照合値は「曲ID＋正規化した1行」の 32bit ハッシュを 12bit（16進3桁）に
+// 縮めたもの。4,096 通りしか無いので、値から文を逆算することはできない（4文字のひらがなの並びだけでも
+// 数千万通りあり、1つの値に当てはまる並びが1万通り以上残る）。曲IDを混ぜているので、別の曲の同じ文とも
+// 値が一致せず、曲をまたいだ照合表も作れない。歌詞をすでに持っている人には、行番号以上のことは何も伝えない。
+export const MANUAL_LINE_FINGERPRINT_BITS = 12;
+
+// 1行の照合値（16進3桁）。songId を混ぜた FNV-1a（32bit）を、上位・中位・下位をたたみ込んで 12bit にする。
+export function computeManualLineFingerprint(songId, lineText) {
+  const source = `${songId}\u0001${normalizeForLyricsUniqueness(lineText)}`;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < source.length; i += 1) {
+    hash ^= source.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  const folded = (hash ^ (hash >>> 12) ^ (hash >>> 24)) & ((1 << MANUAL_LINE_FINGERPRINT_BITS) - 1);
+  return folded.toString(16).padStart(3, "0");
+}
+
+// 手作業の一覧の1曲分から、実際に外す行番号を決める（上の①〜③）。
+// lines        : その曲の歌詞（{ line, text }[]）
+// lineNumbers  : 一覧に書いた行番号
+// fingerprints : { 行番号: 照合値 }（書いていない行は今までどおり行番号だけで外す）
+// 戻り値: { lineNumber, relocated }[]（relocated=true は②で見つけた、ずれた先の行）
+export function resolveManualExclusionLines(songId, lines, lineNumbers, fingerprints = null) {
+  const result = [];
+  const safeLines = Array.isArray(lines) ? lines : [];
+  let fingerprintByLine = null; // 必要になったときだけ全行の照合値を作る
+  for (const lineNumber of lineNumbers ?? []) {
+    const expected = fingerprints?.[lineNumber];
+    if (!expected) {
+      result.push({ lineNumber, relocated: false });
+      continue;
+    }
+    const current = safeLines.find((line) => line?.line === lineNumber);
+    if (current && computeManualLineFingerprint(songId, current.text) === expected) {
+      result.push({ lineNumber, relocated: false }); // ①
+      continue;
+    }
+    fingerprintByLine ??= safeLines.map((line) => ({ lineNumber: line?.line, fingerprint: computeManualLineFingerprint(songId, line?.text) }));
+    const moved = fingerprintByLine.filter((item) => item.fingerprint === expected).map((item) => item.lineNumber);
+    if (moved.length > 0) {
+      for (const movedLineNumber of moved) result.push({ lineNumber: movedLineNumber, relocated: true }); // ②
+    } else {
+      result.push({ lineNumber, relocated: false }); // ③
+    }
+  }
+  return result;
+}
+
 // 1曲分の歌詞について、出題してはいけない行を理由つきで返す。
 // entry   : { song, lines }（判定したい曲）
 // corpus  : buildUniquenessCorpus()の戻り値（比較相手。entry自身が含まれていてもよい）
 // options.manualExclusions : テスト用に差し替え可能
+// options.manualFingerprints : テスト用に差し替え可能（{ 曲ID: { 行番号: 照合値 } }。null なら照合しない）
 // 戻り値: Map<行番号, 理由（AMBIGUITY_REASONの値）>。理由が複数あれば、より根本的なもの
 //         （空・短すぎ → 別の曲と完全一致 → 部分一致 → ほぼ同じ行 → 長音だけ違う → 手作業）を優先する。
 export function computeAmbiguousLinesForSong(entry, corpus, options = {}) {
@@ -340,8 +406,12 @@ export function computeAmbiguousLinesForSong(entry, corpus, options = {}) {
     }
   }
 
-  for (const lineNumber of manualExclusions?.[songId] ?? []) {
-    if (!result.has(lineNumber)) result.set(lineNumber, AMBIGUITY_REASON.MANUAL);
+  // 【2026-12-15 v452】行番号がずれていても、照合値で正しい行を外す（上の resolveManualExclusionLines）。
+  const manualFingerprints =
+    options.manualFingerprints !== undefined ? options.manualFingerprints : options.manualExclusions ? null : LYRICS_UNIQUENESS_MANUAL_FINGERPRINTS;
+  const manualLines = resolveManualExclusionLines(songId, lines, manualExclusions?.[songId] ?? [], manualFingerprints?.[songId] ?? null);
+  for (const { lineNumber, relocated } of manualLines) {
+    if (!result.has(lineNumber)) result.set(lineNumber, relocated ? AMBIGUITY_REASON.MANUAL_RELOCATED : AMBIGUITY_REASON.MANUAL);
   }
   return result;
 }
