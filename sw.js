@@ -512,6 +512,7 @@ const APP_SHELL_FILES = [
   "./js/qaStructured.js",
   "./js/qaConversation.js",
   "./js/qaSetlist.js",
+  "./js/qaMemberSongs.js",
   // 【2026-12-02 R15】条件の組み合わせ・メンバーの登録の文の検索・関連する登録情報
   "./js/qaConditions.js",
   "./js/qaMemberText.js",

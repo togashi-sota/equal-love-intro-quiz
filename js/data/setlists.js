@@ -157,7 +157,7 @@ export const SETLIST_PERFORMANCES = [
       { order: 17, title: "「部活中に目が合うなって思ってたんだ」", songId: "bukatsuchu-ni-megaau-natte-omotteta-nda", section: "main", form: "normal" },
       { order: 18, title: "Want you! Want you!", songId: "want-you-want-you", section: "main", form: "normal" },
       { order: 19, title: "探せ ダイヤモンドリリー", songId: "sagase-diamond-lily", section: "main", form: "normal" },
-      { order: 20, title: "次に会えた時 何を話そうかな", section: "main", form: "normal" },
+      { order: 20, title: "次に会えた時 何を話そうかな", section: "main", form: "normal", note: "＝LOVE と ≠ME の合同曲（楽曲一覧の84曲には入っていない）" },
       { order: 21, title: "866", songId: "866", section: "encore", form: "normal" },
       { order: 22, title: "ようこそ！イコラブ沼", songId: "youkoso-ikorabu-numa", section: "encore", form: "normal" },
       { order: 23, title: "樹愛羅、助けに来たぞ", songId: "kiara-tasuke-ni-kita-zo", section: "encore", form: "normal" },

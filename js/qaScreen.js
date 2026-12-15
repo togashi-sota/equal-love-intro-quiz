@@ -617,7 +617,9 @@ function renderSuggestions() {
 
 // 【v437 仕上げ】トップの説明は1行だけ見せ、全文（データの扱い・話題の覚え方・マイク）は押したときに開く。
 // 下の「できること・できないこと」と重なる説明を、最初の画面に5行並べない（入力欄を上に）
-export const QA_DISCLAIMER_SHORT = "生成AIではありません。質問は外に送りません";
+// 【2026-12-15 v452 data】前は「質問は外に送りません」。マイク入力でブラウザの音声認識（外部のサービス）を選ぶと、話した質問の声は外に送られるので、
+// 言い切らない形にした（全文の QA_DISCLAIMER と、マイクの説明は今までどおり）
+export const QA_DISCLAIMER_SHORT = "生成AIではありません。答えは端末の中で作ります";
 
 function buildDisclaimer() {
   const about = el("details", "qa-about");

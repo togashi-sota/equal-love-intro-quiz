@@ -45,6 +45,7 @@ import { detectEventQuery, answerEventQuery, CALENDAR_UNAVAILABLE_TEXT, findEven
 // 【2026-12-02 R14】条件を組み合わせた質問（一番・どっち・一覧・年で絞る）と、会話の続き
 import { answerStructuredQuestion } from "./qaStructured.js";
 import { answerSetlistQuestion, answerSetlistForPerformances, answerShowSongFilter, setlistPerformanceLabel, setlistPerformanceTitle } from "./qaSetlist.js";
+import { answerMemberSungSongs, answerMemberSoloSetlist } from "./qaMemberSongs.js";
 import { findUnhandledCondition, findUncoveredCondition, findAnswerTypeMismatch, findBroadIntentLeftover, MEMBER_ATTRIBUTE_WORDS } from "./qaGuards.js";
 import { LIVE_SHOWS } from "./qaLiveShows.js";
 const LIVE_SHOWS_FOR_QA = () => LIVE_SHOWS;
@@ -2964,6 +2965,10 @@ function decide(parsed, today) {
   if (songConditioned) return result(songConditioned.status, songConditioned.intent, songConditioned);
   const conditioned = answerByConditions(parsed, today);
   if (conditioned) return result(conditioned.status, conditioned.intent, conditioned);
+  // 【2026-12-15 v452 data】メンバーのソロ公演のセトリ（【ライブ】の画面と同じ MEMBER_SOLO_SETLISTS）と、「〇〇が歌った曲は？」（個人ページと同じ数え方）。
+  // 前は、どちらもセトリの質問として読まれ「その公演のセットリストは、アプリに登録されていません」と答えていた（js/qaMemberSongs.js）
+  const memberSongs = answerMemberSoloSetlist(parsed) ?? answerMemberSungSongs(parsed);
+  if (memberSongs) return result(memberSongs.status, memberSongs.intent, memberSongs);
   // 【R14】セットリスト・ライブでの披露・ライブの映像商品（js/qaSetlist.js）
   const setlist = answerSetlistQuestion(parsed, today, { song, year: parsed.year ?? yearFromWords(parsed.raw, today), memberNames: parsed.memberIds.map(nameOf) });
   if (setlist) return result(setlist.status, setlist.intent, setlist);
@@ -3017,7 +3022,8 @@ function decide(parsed, today) {
   const bonusKeyword = has("bonus") || (parsed.typeLetter && (song || workFromEntity || parsed.workNumber)) || (has("whichCd") && !song && !memberId && (has("cd") || bonusCategoriesIn(parsed).length > 0));
   if (bonusKeyword && !has("musicTv")) return answerBonus(parsed);
   // 【R16】曲を歌っている人（「Sweetest girlって誰が歌ってるの？」）：ユニット曲の歌唱メンバー・全員曲
-  if (song && /誰のソロ|誰の(ユニット|曲)(なの|\?|？|$)|歌って(い)?るのは[？?]?$|歌って(い)?る(人|メンバー)は[？?]?$|誰が歌|歌ってる(の)?(は|って)?誰|歌って(い)?る(の)?(は|って)?誰|歌唱(メンバー)?(は|って)?誰|誰が歌唱|メンバーは誰|歌って(い)?る(メンバー|人)|歌唱メンバー|何人で歌/.test(parsed.raw) && !matchLiveShows(parsed.raw.replace(song.title, " ")).shows.length) {
+  // 【2026-12-15 v452 data】「センターを務めたメンバーは誰？」はセンターの質問（歌っている人の答えにしない）。前は「センター」が会場の名前に当たってたまたま避けていた
+  if (song && /誰のソロ|誰の(ユニット|曲)(なの|\?|？|$)|歌って(い)?るのは[？?]?$|歌って(い)?る(人|メンバー)は[？?]?$|誰が歌|歌ってる(の)?(は|って)?誰|歌って(い)?る(の)?(は|って)?誰|歌唱(メンバー)?(は|って)?誰|誰が歌唱|メンバーは誰|歌って(い)?る(メンバー|人)|歌唱メンバー|何人で歌/.test(parsed.raw) && !/センター/.test(parsed.raw.replace(song.title, " ")) && !matchLiveShows(parsed.raw.replace(song.title, " ")).shows.length) {
     // 【R27】歌っている人を一覧にもする（次の「今もいるメンバーだけにすると？」「その中で一番年上は？」で絞れるように）
     if ((song.members ?? []).length) return result(QA_STATUS.ANSWER, "songSingers", { answerMemberIds: song.members.map((name) => MEMBERS.find((member) => member.name === name)?.id).filter(Boolean), answerSongId: song.id, resultSet: song.members.length >= 2 ? makeResultSet("member", `「${song.title}」を歌っているメンバー`, memberItems(song.members.map((name) => MEMBERS.find((member) => member.name === name)).filter(Boolean)), "given") : null, text: /何人/.test(parsed.raw) ? `「${song.title}」は${song.members.length}人で歌う曲です（歌唱メンバーの登録：${song.members.join("・")}）。` : `「${song.title}」の歌唱メンバー（登録）は、${song.members.join("・")}です。`, details: [`${song.category}・${song.single}`, song.center?.length ? `センター：${song.center.join("・")}` : null].filter(Boolean), evidence: [songEvidence()], links: [songLink(song.id)], answerSongId: song.id });
     const atRelease = song.releaseDate ? MEMBERS.filter((member) => member.joinDate && member.joinDate <= song.releaseDate && (!member.graduationDate || member.graduationDate > song.releaseDate)) : [];
