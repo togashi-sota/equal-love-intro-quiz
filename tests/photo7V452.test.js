@@ -249,9 +249,23 @@ async function runSavedCountTests() {
   assertEqual(readUnfinishedImport(storage3), null, "終わったあとに途中の記録を作り直さない");
 }
 
+// ---- 4. 作品の数の上限：止める（同じ失敗を重ねない） ----
+async function runFullStopTests() {
+  console.log("--- v452 photo2：作品の数の上限に達したら止める ----");
+  const files = [];
+  for (let i = 0; i < 5; i += 1) files.push(await photoFile(`f${i}.jpg`));
+  const store = createPhotoStudioStore(createMemoryStudioBackend());
+  let adds = 0;
+  const full = { ...store, addPlainPhoto: async (...args) => { adds += 1; if (adds >= 3) { const { PhotoStudioStoreError } = await import("../js/photoStudioStore.js"); throw new PhotoStudioStoreError("full", "多すぎる"); } return store.addPlainPhoto(...args); } };
+  const result = await importFilesToAlbum(files, full, {}, { storage: memoryStorage(), overlap: false });
+  assertEqual([result.saved.length, result.failed.length, result.notTried.length, result.fullStopped, adds], [2, 1, 2, true, 3], "上限に達したら止める：保存 2・できなかった 1・まだ試していない 2（前：残り全部で同じ失敗）");
+  assertEqual(/上限に達したので止めました/.test(importResultText(result)), true, "結果の文で理由を言う");
+}
+
 export async function runPhoto7V452Tests() {
   console.log("=== v452 photo2：写真・動画機能の仕上げ ===");
   await runTakenDateTests();
   await runNineSixTests();
   await runSavedCountTests();
+  await runFullStopTests();
 }

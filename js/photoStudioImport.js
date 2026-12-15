@@ -337,6 +337,13 @@ export async function importFilesToAlbum(files, store, fields = {}, options = {}
         keepRest(index + 1);
         break;
       }
+      // 【v452 photo2】作品の数の上限（WORKS_MAX）に達した：残りも同じ失敗になるので止める（前：残りの全部で同じ失敗を重ねた）
+      if (error?.code === "full") {
+        result.stopped = true;
+        result.fullStopped = true;
+        keepRest(index + 1);
+        break;
+      }
       // 【v438 I-22】この画面では写真を入れられない（プライベートブラウズなど）：残りも同じなので止める（何件も同じ失敗を並べない）
       if (error?.code === "unavailable") {
         result.unavailable = true;
@@ -469,6 +476,7 @@ export function importResultText(result) {
   if ((result.notTried?.length ?? 0) > 0) parts.push(`${result.notTried.length}件はまだ試していません`);
   if (result.over > 0) parts.push(`一度に選べるのは ${IMPORT_MAX_FILES}件までです（残りの ${result.over}件はもう一度選んでください。同じ写真を選んでも二重には入りません）`);
   if (result.quotaStopped) parts.push("端末の空きが足りなくなったので止めました（保存できた分は残っています）");
+  else if (result.fullStopped) parts.push("アルバムに入れられる数の上限に達したので止めました（保存できた分は残っています。いらない写真を消すと、残りを追加できます）");
   else if (result.stopped) parts.push("途中で止めました（保存できた分は残っています）");
   // 【v438 I-22】この画面では保存できない：理由と、写真は元の場所に残っていることを言う（「もう一度」を勧めない）
   if (result.unavailable) {
