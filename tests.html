@@ -167,6 +167,7 @@
     import { runSetlistPracticeV451Tests } from "./tests/setlistPracticeV451.test.js";
     // 【v452 ux】セトリの予習・復習の例外（全公演の実データ）・初見の人の目線の直し
     import { runSetlistPracticeV452UxTests, runUxV452Tests } from "./tests/setlistPracticeV452Ux.test.js";
+    import { runBackupStressV452Tests } from "./tests/backupStressV452.test.js"; // 【v452 bstress】写真・動画のバックアップ（ZIP）の壊れたファイルを断る・確認だけでは書かない・2回戻しても増えない・逆の順・../ の名前・上書きしない
     // 【2026-12-04新設】楽曲・CD 図鑑の自動更新（第1段）
     import { runAutoReleaseTests } from "./tests/autoRelease.test.js";
     // 【2026-12-04新設】ライブ履歴と聖地（新しい MV）の自動の第1段
@@ -1015,6 +1016,7 @@
     await runSetlistPracticeV451Tests();
     await runSetlistPracticeV452UxTests();
     await runUxV452Tests();
+    await runBackupStressV452Tests();
     const { passCount, failCount, failedDetails } = printSummary();
 
     const summaryElement = document.getElementById("test-summary");
