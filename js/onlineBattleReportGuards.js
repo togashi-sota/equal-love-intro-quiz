@@ -30,3 +30,38 @@ export function clampReportedSubmittedAt(answer, { questionStartedAt, hostNowMs 
   if (typeof questionStartedAt === "number" && Number.isFinite(questionStartedAt)) value = Math.max(value, questionStartedAt);
   return value === answer.submittedAt ? answer : { ...answer, submittedAt: value };
 }
+
+// 【2026-12-15 v452 レビュー R3［中1］】1つの問題の回答（{ uid: 回答 }）をまとめてそろえる。何も変わらなければ同じオブジェクトを返す。
+// ホストが「届いた回答を取り込んだあと」「ホストの交代・再読み込みで復元したあと」のどちらでも、この1つの関数を通す
+// （復元した回答は取り込みの loop を通らないため、ここを通さないと未来の時刻が残っていた）。
+// hostNowMs が null（サーバーとの時刻のずれがまだ分からない）ときは、上の側はそろえない（推定がずれた値で本物の回答を
+// 削らないため。分かった時点で、毎回の進行の確認でもう一度そろえる）。
+export function clampAnswersByUid(answersByUid, { questionStartedAt, hostNowMs }) {
+  if (!answersByUid || typeof answersByUid !== "object") return answersByUid;
+  let changed = false;
+  const next = {};
+  for (const [uid, answer] of Object.entries(answersByUid)) {
+    const safe = clampReportedSubmittedAt(answer, { questionStartedAt, hostNowMs });
+    if (safe !== answer) changed = true;
+    next[uid] = safe;
+  }
+  return changed ? next : answersByUid;
+}
+
+// 復元（restoreMatchProgressFromFirebase）に渡す前の試合のデータの「写し」：全問題の回答の送信時刻をそろえる。
+// 今の問題は match.currentQuestionStartedAt を下の側に使う。過去の問題は開始時刻が残っていないので、上の側だけ。
+// 元の match（Firebase から読んだもの）は変えない。
+export function clampMatchAnswersForRestore(match, { hostNowMs }) {
+  if (!match || typeof match !== "object" || !match.answers || typeof match.answers !== "object") return match;
+  let changed = false;
+  const answers = Array.isArray(match.answers) ? [...match.answers] : { ...match.answers };
+  for (const key of Object.keys(match.answers)) {
+    const questionStartedAt = Number(key) === match.currentQuestionIndex ? match.currentQuestionStartedAt : undefined;
+    const safe = clampAnswersByUid(match.answers[key], { questionStartedAt, hostNowMs });
+    if (safe !== match.answers[key]) {
+      changed = true;
+      answers[key] = safe;
+    }
+  }
+  return changed ? { ...match, answers } : match;
+}
