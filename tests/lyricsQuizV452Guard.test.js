@@ -129,7 +129,7 @@ export async function runLyricsQuizV452GuardTests() {
     }
     assertEqual(LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS["koibito-ijou-suki-miman"]?.includes(38), false, "⑱「後ろの1語が違う」組の、正解がはっきり分かれる側（koibito-ijou-suki-miman#38）は残す");
     assertEqual(Object.keys(LYRICS_UNIQUENESS_MANUAL_EXCLUSIONS).every((id) => SONGS.some((song) => song.id === id)), true, "⑱一覧の曲IDはすべて songs.js にある");
-    assertEqual(LYRICS_QUESTION_ENGINE_VERSION, 4, "⑱問題の作り方の版は4（v450・v451 の版3とは同じ部屋で開始しない）");
+    assertEqual(LYRICS_QUESTION_ENGINE_VERSION, 5, "⑱問題の作り方の版は5（v453 で照合値の決め方を変えた。版3・版4とは同じ部屋で開始しない）");
     const changedPrint = computeLyricsTablesSignature({ manualFingerprints: { ...LYRICS_UNIQUENESS_MANUAL_FINGERPRINTS, "x-song": { 1: "000" } } });
     assertEqual(changedPrint !== computeLyricsTablesSignature(), true, "⑱照合値が違う端末どうしは、署名が違うので開始しない");
   }
