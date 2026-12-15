@@ -20,6 +20,7 @@ import { getSharedSeichiStore, todayInJapan } from "./seichiStore.js";
 import { getSharedSeichiPhotoStore, estimateStorage, photoStoreErrorText, PHOTO_MEMO_MAX_LENGTH } from "./seichiPhotoStore.js";
 import { processPhotoFile, reencodeForShare, photoErrorText, formatBytes, COMPARE_MAX_EDGE, decodeImage } from "./seichiPhotoImage.js";
 import { buildBackupBlob, backupFileName, previewBackupFile, restoreBackupFile, backupErrorText } from "./seichiPhotoBackup.js";
+import { loadCandidates, saveCandidates } from "./seichiCandidate.js"; // 【v452 backup】新しい聖地の候補もバックアップへ
 import { buildPhotoShareText, preparePhotoShareFile, sharePhotoFile, canShareFile, downloadBlob, SHARE_PHOTO_FILE_NAME } from "./seichiPhotoShare.js";
 import { buildSeichiShareUrl } from "./seichiShare.js";
 import { iconSvg } from "./seichiArt.js";
@@ -2235,7 +2236,7 @@ async function renderBackup() {
       h(
         "ul",
         { class: "seichi-backup-intro-list" },
-        h("li", {}, h("b", { text: "入るもの：" }), "行きたい場所・行った記録・巡礼ルート・自分だけの記録（写真だけの記録・自分だけの聖地）・写真（写真は入れないこともできます）"),
+        h("li", {}, h("b", { text: "入るもの：" }), "行きたい場所・行った記録・巡礼ルート・自分だけの記録（写真だけの記録・自分だけの聖地）・新しい聖地の候補・写真（写真は入れないこともできます）"),
         h("li", {}, h("b", { text: "保存先：" }), "この端末のファイル（iPhone は「ファイル」アプリ）。サーバーには送りません"),
         h("li", {}, h("b", { text: "別のもの：" }), "アプリのバックアップ（Firebase）とは別です"),
         h("li", {}, h("b", { text: "復元：" }), "今の写真・記録は消えません（無いものを足すだけ）"),
@@ -2252,7 +2253,7 @@ async function renderBackup() {
   const updateSummary = () => {
     const photoPart = includePhotos.checked ? `・写真 ${(photos ?? []).length}枚` : "（写真は入れない）";
     const size = 2000 + JSON.stringify(records).length + (includePhotos.checked ? Math.round(photoBytes * 1.34) : 0);
-    summary.textContent = `入るもの：訪問の記録 ${records.visits.length}件・行きたい場所 ${Object.keys(records.wish).length}か所・巡礼ルート ${records.routes.length}件・自分だけの記録 ${ui.personalStore.count()}件${photoPart}（${formatBytes(size)}）`;
+    summary.textContent = `入るもの：訪問の記録 ${records.visits.length}件・行きたい場所 ${Object.keys(records.wish).length}か所・巡礼ルート ${records.routes.length}件・自分だけの記録 ${ui.personalStore.count()}件${loadCandidates().length > 0 ? `・新しい聖地の候補 ${loadCandidates().length}件` : ""}${photoPart}（${formatBytes(size)}）`;
   };
   includePhotos.addEventListener("change", updateSummary);
   updateSummary();
@@ -2286,6 +2287,7 @@ async function renderBackup() {
         const built = await buildBackupBlob({
           records: ui.seichiStore.snapshot(),
           personal: ui.personalStore.snapshot(), // 【v438】自分だけの記録
+          candidates: loadCandidates(), // 【v452 backup】新しい聖地の候補（前はどのバックアップにも入らなかった）
           photos: list,
           onProgress: (done, total) => {
             exportStatus.textContent = `ファイルを作っています…（写真 ${done}／${total}）`;
@@ -2330,7 +2332,8 @@ async function renderBackup() {
             onclick: () => {
               downloadBlob(built.blob, name);
               import("./backupRecord.js").then((record) => record.recordBackupExport("seichi")).catch(() => {}); // 【v442】書き出した日時だけを覚える
-              exportStatus.textContent = "ダウンロードしました（ブラウザのダウンロードの場所に保存されます）。";
+              // 【v452 backup】ダウンロードを「始めた」ことだけを言う（保存できたかは、このアプリからは確かめられない）
+              exportStatus.textContent = "ダウンロードを始めました。ブラウザのダウンロードの場所に、ファイルがあるか確かめてください。";
             },
           }),
         );
@@ -2381,7 +2384,7 @@ async function showRestorePreview(slot, file) {
   try {
     store = await photoStore();
     const existing = new Set((await store.list()).map((photo) => photo.photoId));
-    preview = await previewBackupFile(file, { seichiStore: ui.seichiStore, personalStore: ui.personalStore, existingPhotoIds: existing });
+    preview = await previewBackupFile(file, { seichiStore: ui.seichiStore, personalStore: ui.personalStore, existingPhotoIds: existing, existingCandidateIds: new Set(loadCandidates().map((candidate) => candidate.candidateId)) });
   } catch (error) {
     slot.replaceChildren(h("p", { class: "seichi-inline-message is-warn", id: "seichi-backup-restore-error", text: backupErrorText(error) }));
     return;
@@ -2402,6 +2405,7 @@ async function showRestorePreview(slot, file) {
         const result = await restoreBackupFile(file, {
           seichiStore: ui.seichiStore,
           personalStore: ui.personalStore, // 【v438】自分だけの記録も足す（上書きしない）
+          candidateStore: { load: () => loadCandidates(), save: (list) => saveCandidates(list) }, // 【v452 backup】新しい聖地の候補も足す
           photoStore: store,
           makeImages: (blob) => processPhotoFile(blob),
           onProgress: (done, total) => {
@@ -2411,10 +2415,11 @@ async function showRestorePreview(slot, file) {
         const added = result.records.added;
         const lines = [
           `訪問の記録を ${added.visits}件・行きたい場所を ${added.wish}か所・ルートを ${added.routes}件・自分だけの記録を ${result.personal?.added ?? 0}件・写真を ${result.photos.added}枚 足しました。`,
+          result.candidates?.added > 0 ? `新しい聖地の候補を ${result.candidates.added}件 足しました。` : "",
           result.records.skipped.visits + result.records.skipped.routes + result.photos.skipped > 0 ? `同じものがすでにあったため、今の端末の方を残しました（訪問の記録 ${result.records.skipped.visits}件・ルート ${result.records.skipped.routes}件・写真 ${result.photos.skipped}枚）。` : "",
           result.photos.failed > 0 ? `読めなかった写真が ${result.photos.failed}枚ありました（飛ばしました）。` : "",
           result.photos.stopped ? "途中で保存できる容量（または枚数）が足りなくなったため、そこで止めました。今ある写真は消えていません。" : "",
-          result.records.saved === false || result.personal?.saved === false ? "記録をこの端末に保存できませんでした（容量がいっぱいなど）。" : "",
+          result.records.saved === false || result.personal?.saved === false || result.candidates?.saved === false ? "記録をこの端末に保存できませんでした（容量がいっぱいなど）。" : "",
         ].filter(Boolean);
         status.className = result.photos.stopped || result.records.saved === false ? "seichi-inline-message is-warn" : "seichi-inline-message is-ok";
         status.textContent = lines.join("");
@@ -2438,6 +2443,7 @@ async function showRestorePreview(slot, file) {
         h("li", { text: `訪問の記録 ${preview.visits}件（この端末に同じ記録 ${preview.duplicateVisits}件）` }),
         h("li", { text: `行きたい場所 ${preview.wish}か所・巡礼ルート ${preview.routes}件（同じルート ${preview.duplicateRoutes}件）` }),
         preview.memories > 0 ? h("li", { text: `自分だけの記録 ${preview.memories}件（この端末に同じ記録 ${preview.duplicateMemories}件）` }) : null,
+        preview.candidates > 0 ? h("li", { id: "seichi-backup-preview-candidates", text: `新しい聖地の候補 ${preview.candidates}件（この端末に同じ候補 ${preview.duplicateCandidates}件）` }) : null,
         h("li", { text: `写真 ${preview.photos}枚（この端末に同じ写真 ${preview.duplicatePhotos}枚）` }),
         preview.invalidPhotos > 0 ? h("li", { text: `形が正しくない写真 ${preview.invalidPhotos}枚（足しません）` }) : null,
       ),

@@ -239,7 +239,41 @@ async function runImportVideoTests() {
   assertEqual([r2.saved.length, r2.skipped.length, r2.skipped.every((item) => item.reason === "すでにアルバムにあります"), (await store.listVideos()).length], [0, 2, true, 2], "もう一度選ぶと、どちらも「すでにアルバムにあります」（増えない）");
 }
 
+async function runSeichiCandidateBackupTests() {
+  console.log("--- v452 backup 聖地巡礼のバックアップに「新しい聖地の候補」も入る ---");
+  const { buildBackupBlob, previewBackupFile, restoreBackupFile, mergeCandidates } = await import("../js/seichiPhotoBackup.js");
+  const { CANDIDATES_MAX } = await import("../js/seichiCandidate.js");
+  const candidate = (n, extra = {}) => ({ candidateId: `c-test-${String(n).padStart(4, "0")}`, createdAt: "2026-12-15", sourceUrl: `https://example.com/post/${n}`, placeName: `試験の場所${n}`, prefecture: null, address: null, kind: null, memberIds: [], memo: "", status: "unverified", ...extra });
+  const fakeSeichi = { snapshot: () => ({ visits: [], routes: [], wish: {} }), mergeFrom: () => ({ added: { visits: 0, wish: 0, routes: 0 }, skipped: { visits: 0, routes: 0 }, saved: true }) };
+  const fakePhotos = { get: async () => null, addRestored: async () => "added" };
+  const memory = (list = []) => {
+    let saved = list;
+    return { load: () => saved.slice(), save: (next) => ((saved = next), true), get list() { return saved; } };
+  };
+  const built = await buildBackupBlob({ records: { visits: [], routes: [], wish: {} }, candidates: [candidate(1), candidate(2), candidate(3, { sourceUrl: "javascript:alert(1)" }), candidate(4, { placeName: "<img src=x onerror=alert(1)>" })] });
+  assertEqual(built.candidates.map((item) => item.candidateId), ["c-test-0001", "c-test-0002", "c-test-0004"], "書き出す：形の正しい候補だけ（https でない URL は入れない）");
+  const file = new File([built.blob], "seichi.json", { type: "application/json" });
+  const preview = await previewBackupFile(file, { seichiStore: fakeSeichi, existingCandidateIds: new Set(["c-test-0002"]) });
+  assertEqual([preview.candidates, preview.duplicateCandidates], [3, 1], "戻す前の確認：候補の数と、この端末に同じ候補がある数");
+  const target = memory([candidate(2, { placeName: "この端末で直した名前" })]);
+  const restored = await restoreBackupFile(file, { seichiStore: fakeSeichi, candidateStore: target, photoStore: fakePhotos, makeImages: async () => ({}) });
+  assertEqual([restored.candidates.added, restored.candidates.skipped, target.list.length, target.list.find((item) => item.candidateId === "c-test-0002").placeName], [2, 1, 3, "この端末で直した名前"], "戻す：足すだけ（同じ候補はこの端末の方を残す）");
+  assertEqual(target.list.find((item) => item.candidateId === "c-test-0004").placeName, "<img src=x onerror=alert(1)>", "（名前は文字のまま持つ。画面では textContent で出す）");
+  const again = await restoreBackupFile(file, { seichiStore: fakeSeichi, candidateStore: target, photoStore: fakePhotos, makeImages: async () => ({}) });
+  assertEqual([again.candidates.added, target.list.length], [0, 3], "同じファイルを2回戻しても増えない");
+  const full = memory(Array.from({ length: CANDIDATES_MAX }, (_, i) => candidate(100 + i)));
+  assertEqual([mergeCandidates([candidate(1)], full).added, full.list.length], [0, CANDIDATES_MAX], "100件あるときは足さない（上限を超えない）");
+  const old = await buildBackupBlob({ records: { visits: [], routes: [], wish: {} } });
+  const oldText = await old.blob.text();
+  assertEqual(oldText.includes('"candidates"'), false, "候補が無いときは、前と同じ形のファイル（古い版のアプリでも同じに読める）");
+  const oldPreview = await previewBackupFile(new File([old.blob], "old.json"), { seichiStore: fakeSeichi });
+  assertEqual(oldPreview.candidates, 0, "候補の入っていない古いファイルも読める（候補 0）");
+  const failing = { load: () => [], save: () => false };
+  assertEqual(mergeCandidates([candidate(1)], failing), { added: 0, skipped: 0, saved: false }, "保存できないときは saved=false（今の候補はそのまま）");
+}
+
 export async function runBackupV452Tests() {
+  await runSeichiCandidateBackupTests();
   await runImportVideoTests();
   await runContentHashTests();
   await runVideoDedupeTests();
