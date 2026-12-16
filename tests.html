@@ -524,6 +524,7 @@
     import { runOnlineBattleCapacitySecurityRulesTests } from "./tests/onlineBattleCapacitySecurityRules.test.js";
     import { runOnlineBattleCapacityRaceRegressionTests } from "./tests/onlineBattleCapacityRaceRegression.test.js";
     import { runLocalBattleResultTests } from "./tests/localBattleResult.test.js";
+    import { runLegacyLocalBattleUsageTests } from "./tests/legacyLocalBattleUsage.test.js"; // 【v455 games4】旧ローカル対戦の使われ方
     // パーティー対戦（2026-09-15新設）
     import { runPartyBattleStateTests } from "./tests/partyBattleState.test.js";
     import {
@@ -886,6 +887,7 @@
     runRandomPlaybackNormalQuizTests();
     await runRandomPlaybackNormalQuizWiringTests();
     runLocalBattleResultTests();
+    await runLegacyLocalBattleUsageTests();
     runPartyBattleStateTests();
     runPartyBattleInputTests();
     runPartyBattleVoiceTests();
