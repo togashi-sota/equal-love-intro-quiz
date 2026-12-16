@@ -20,6 +20,7 @@
 // このファイルは DOM・localStorage・Firebase に触れない（tests/transferMergeV453.test.js から直接確かめる）。
 
 import { planBackupMerge, classifyBackupKey, HOLD_LOGICAL_KEY, HISTORY_LIMITS } from "./identityDataComparison.js";
+import { FAVORITES_LOG_KEY, mergeFavoriteSongLists } from "./favoriteSongsLog.js";
 
 export const TRANSFER_MODE_MERGE = "merge";
 export const TRANSFER_MODE_REPLACE = "replace";
@@ -84,7 +85,7 @@ export function summarizeEntries(entries) {
       summary.clears = value?.clearedCombos && typeof value.clearedCombos === "object" ? Object.keys(value.clearedCombos).length : 0;
     } else if (category === "counters") {
       summary.counters += value?.songs && typeof value.songs === "object" ? Object.keys(value.songs).length : 0;
-    } else if (key !== HOLD_LOGICAL_KEY) {
+    } else if (key !== HOLD_LOGICAL_KEY && key !== FAVORITES_LOG_KEY) {
       summary.other += 1;
     }
   });
@@ -124,17 +125,6 @@ export function describeSummary(summary) {
 // ---------------------------------------------------------------------------
 // 統合の計画
 // ---------------------------------------------------------------------------
-function mergeFavorites(deviceRaw, incomingRaw) {
-  const device = parseJson(deviceRaw);
-  const incoming = parseJson(incomingRaw);
-  if (incomingRaw !== undefined && !Array.isArray(incoming)) return { raw: incomingRaw, added: 0 }; // 引き継ぐ値が読めない：前と同じく、そのまま書く
-  if (!Array.isArray(device)) return { raw: incomingRaw, added: 0 };
-  const base = Array.isArray(incoming) ? incoming : [];
-  const extra = device.filter((id) => typeof id === "string" && !base.includes(id));
-  if (extra.length === 0 && incomingRaw !== undefined) return { raw: incomingRaw, added: 0 };
-  return { raw: JSON.stringify([...base, ...extra]), added: extra.length };
-}
-
 function mergePublicProfileFlag(deviceRaw, incomingRaw) {
   if (incomingRaw === undefined) return deviceRaw;
   if (deviceRaw === undefined) return incomingRaw;
@@ -164,6 +154,7 @@ export function planTransferMerge(deviceEntries, incomingEntries, options = {}) 
     historyFromDevice: 0,
     bestsFromDevice: 0,
     favoritesFromDevice: 0,
+    favoritesKeptRemoved: 0,
     otherFromDevice: 0,
     droppedHistory: 0,
     heldKeys: [],
@@ -182,16 +173,30 @@ export function planTransferMerge(deviceEntries, incomingEntries, options = {}) 
     } else if (row.category.startsWith("best-") || row.category === "ranking-candidates") {
       // この端末の方が良かった（または、この端末にしか無かった）区分
       if (row.willChange) report.bestsFromDevice += row.category === "ranking-candidates" ? row.onlyPrevious + row.conflicts.filter((c) => c.chosen === c.previous).length : 1;
-    } else if (row.willChange && row.key !== HOLD_LOGICAL_KEY) {
+    } else if (row.willChange && row.key !== HOLD_LOGICAL_KEY && row.key !== FAVORITES_LOG_KEY) {
       report.otherFromDevice += 1;
     }
   });
 
-  // お気に入り曲：和集合（planBackupMerge では「今（引き継ぐデータ）を優先」になるので、ここで上書きする）
+  // お気に入り曲：和集合（planBackupMerge では「今（引き継ぐデータ）を優先」になるので、ここで上書きする）。
+  // 【v455 merge4】ただし片方で外した曲（外した記録がある曲）は戻さない。戻さなかった曲を含む和集合は、下で控えに残す
+  let favoritesHoldItem = null;
   if (device[FAVORITES_KEY] !== undefined || incoming[FAVORITES_KEY] !== undefined) {
-    const fav = mergeFavorites(device[FAVORITES_KEY], incoming[FAVORITES_KEY]);
-    if (fav.raw !== undefined) entries[FAVORITES_KEY] = fav.raw;
-    report.favoritesFromDevice = fav.added;
+    const fav = mergeFavoriteSongLists(
+      { listRaw: incoming[FAVORITES_KEY], logRaw: incoming[FAVORITES_LOG_KEY] },
+      { listRaw: device[FAVORITES_KEY], logRaw: device[FAVORITES_LOG_KEY] },
+      { now: typeof options.now === "number" ? options.now : Date.now() },
+    );
+    if (fav.listRaw !== undefined) entries[FAVORITES_KEY] = fav.listRaw;
+    if (fav.logRaw !== undefined) entries[FAVORITES_LOG_KEY] = fav.logRaw;
+    report.favoritesFromDevice = fav.addedFromOther;
+    report.favoritesKeptRemoved = fav.keptRemoved.length;
+    if (fav.keptRemoved.length && typeof fav.listRaw === "string") {
+      // previous＝前の決まりなら入っていた一覧（和集合）、current＝今回の一覧。控えの画面で入れ替えれば、外した曲も戻る
+      favoritesHoldItem = { key: FAVORITES_KEY, category: "setting", label: "お気に入り曲", reason: "removed-elsewhere", previous: fav.unionRaw, current: fav.listRaw };
+    }
+  } else if (incoming[FAVORITES_LOG_KEY] === undefined && device[FAVORITES_LOG_KEY] !== undefined) {
+    entries[FAVORITES_LOG_KEY] = device[FAVORITES_LOG_KEY];
   }
   // 公開設定：勝手に公開を広げない
   const flag = mergePublicProfileFlag(device[PUBLIC_PROFILE_KEY], incoming[PUBLIC_PROFILE_KEY]);
@@ -200,8 +205,9 @@ export function planTransferMerge(deviceEntries, incomingEntries, options = {}) 
   // 控え：引き継ぐデータの値を選んだため、この端末の値が表に出なくなる項目（お気に入り・公開設定は上で両方を生かしたので除く）
   const heldItems = (plan.held ?? [])
     // 【v453 レビュー R1-4】引き継ぐデータに無い項目（current が無い）は、この端末の値がそのまま残るので控えにしない
-    .filter((h) => h.key !== FAVORITES_KEY && h.key !== PUBLIC_PROFILE_KEY && typeof h.previous === "string" && typeof h.current === "string")
+    .filter((h) => h.key !== FAVORITES_KEY && h.key !== FAVORITES_LOG_KEY && h.key !== PUBLIC_PROFILE_KEY && typeof h.previous === "string" && typeof h.current === "string")
     .map((h) => ({ key: h.key, category: h.category, label: h.label, reason: h.reason, previous: h.previous, current: h.current }));
+  if (favoritesHoldItem) heldItems.push(favoritesHoldItem);
   report.heldKeys = heldItems.map((h) => h.key);
 
   let hold = null;
@@ -232,7 +238,9 @@ export function describeTransferResult({ mode, report, deviceHadData = false, in
   if (report.favoritesFromDevice) kept.push(`お気に入り ${report.favoritesFromDevice}曲`);
   if (report.otherFromDevice) kept.push(`そのほか ${report.otherFromDevice}種類`);
   lines.push(kept.length ? `この端末の記録から足したもの：${kept.join("・")}` : "この端末の記録は、すべて引き継いだデータに含まれていました");
-  if (report.heldKeys.length) lines.push(`引き継いだデータの値を使い、この端末の値は控えに残した項目：${report.heldKeys.length}種類（推しメン・苦手曲の集計など。データ管理の「機種変更・データ引き継ぎ」の下の「保留の控え」で見る・戻すことができます）`);
+  if (report.favoritesKeptRemoved) lines.push(`お気に入り：どちらかの端末で外した ${report.favoritesKeptRemoved}曲は、外したままにしました（「保留の控え」から戻せます）`);
+  const heldOthers = report.heldKeys.filter((key) => key !== FAVORITES_KEY).length;
+  if (heldOthers) lines.push(`引き継いだデータの値を使い、この端末の値は控えに残した項目：${heldOthers}種類（推しメン・苦手曲の集計など。データ管理の「機種変更・データ引き継ぎ」の下の「保留の控え」で見る・戻すことができます）`);
   if (report.droppedHistory) lines.push(`プレイ履歴は保存できる件数を超えたため、古い ${report.droppedHistory}件は入りませんでした`);
   if (report.unreadableKeys.length) lines.push(`引き継ぐデータの値が読めなかったため、この端末の値のままにした項目：${report.unreadableKeys.length}種類`);
   return lines;

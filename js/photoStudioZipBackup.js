@@ -11,7 +11,7 @@
 // 【v440】作品の「ほかに入れたアルバム」（alsoAlbumIds）・写真の元の大きさ・動画の目印も manifest に入る（作品・写真・動画の記録をそのまま書くため）。
 //   形の版（ZIP_BACKUP_VERSION）は上げない：前の版のアプリでも読める（知らない項目は使わないだけ）。
 import { DEFAULT_ALBUMS, contentHashOfBlob, videoContentHash, sanitizeWorkMeta, newerRestoredWorkChanges, albumRenameFromBackup } from "./photoStudioStore.js";
-import { exportLiveNotes, mergeLiveNotes } from "./photoMemories.js";
+import { exportLiveNotes, mergeLiveNotes, planLiveNoteMerge, LIVE_NOTES_KEY } from "./photoMemories.js";
 
 export const ZIP_BACKUP_FORMAT = "equal-love-photo-studio-backup";
 export const ZIP_BACKUP_VERSION = 2;
@@ -359,18 +359,29 @@ export async function inspectZipBackups(files, store) {
     }
   }
   // 【v452 backup・bstress ③】作品が全部あっても、感想・聖地の印に足すものがあれば戻せるように数える（読むだけ）
-  const notesHere = exportLiveNotes();
+  // 【v455 merge4】同じ公演の感想が両方にあり文が違うときも数える（あとで直した方を使い、もう片方は控えに残すため）
+  const notesHere = readLiveNotesRaw();
   const refsHere = readSeichiRefsSafe();
   const newNotes = new Set();
   const newRefs = new Set();
   for (const part of parts) {
     const notes = part.manifest.liveNotes;
-    if (notes && typeof notes === "object" && !Array.isArray(notes)) for (const [key, value] of Object.entries(notes)) if (typeof value?.note === "string" && value.note.trim() && !notesHere[key]) newNotes.add(key);
+    if (notes && typeof notes === "object" && !Array.isArray(notes)) for (const [key, value] of Object.entries(notes)) if (typeof value?.note === "string" && value.note.trim() && planLiveNoteMerge(notesHere[key], value).action !== "same") newNotes.add(key);
     const refs = part.manifest.seichiRefs;
     if (refs && typeof refs === "object" && !Array.isArray(refs)) for (const key of Object.keys(refs)) if (!refsHere[key]) newRefs.add(key);
   }
   const metadata = await inspectMetadataChanges(parts, store);
   return { ok: parts.length > 0, parts, newWorks, existingWorks, newBytes, errors, newLiveNotes: newNotes.size, newSeichiRefs: newRefs.size, metadata, partNumbers: parts.map((part) => `${part.manifest.part}/${part.manifest.parts}`), ...describeZipParts(parts) };
+}
+
+// 【v455 merge4】この端末の感想（控えも含む生の形）。読めなければ空
+function readLiveNotesRaw() {
+  try {
+    const all = JSON.parse(globalThis.localStorage?.getItem(LIVE_NOTES_KEY) ?? "null");
+    return all && typeof all === "object" && !Array.isArray(all) ? all : {};
+  } catch {
+    return {};
+  }
 }
 
 // 【v453 backup2】戻す前の確認：写真・動画（容量）は増えないが、情報だけが変わる・足されるもの（読むだけ。書かない）。

@@ -49,6 +49,7 @@ export function classifyBackupKey(key) {
   if (COUNTER_KEYS.includes(key)) return "counters";
   if (key === "instantChallengeClears") return "clears";
   if (key === "oshiMembers") return "oshi";
+  if (key === "favoriteSongsLog") return "favorites-log";
   if (key === "playlists" || key === "customQuizPresets") return "creations";
   return "setting";
 }
@@ -67,6 +68,7 @@ export const CATEGORY_LABELS = Object.freeze({
   creations: "自作のプレイリスト・問題セット",
   setting: "設定・お気に入り",
   hold: "保留中の値の控え",
+  "favorites-log": "お気に入りを足した・外した記録",
 });
 
 function parseJson(raw) {
@@ -405,6 +407,13 @@ function mergeCreations(key, prevRaw, curRaw) {
   };
 }
 
+// 【v455 merge4】お気に入りの足した・外した記録（js/favoriteSongsLog.js）。この整理では、お気に入りの一覧は「今を優先」なので、
+// 記録も今の値を残す（今に無いときだけ以前の値）。食い違っても控えにはしない（一覧の付きもので、単独では意味を持たないため）
+function mergeFavoritesLogEntry(prevRaw, curRaw) {
+  if (curRaw !== undefined || prevRaw === undefined) return { onlyPrevious: 0, onlyCurrent: curRaw !== undefined && prevRaw === undefined ? 1 : 0, conflicts: [], same: prevRaw === curRaw ? 1 : 0, mergedRaw: null, notes: [] };
+  return { onlyPrevious: 1, onlyCurrent: 0, conflicts: [], same: 0, mergedRaw: prevRaw, notes: [] };
+}
+
 function mergeSetting(prevRaw, curRaw) {
   if (prevRaw === undefined) return { onlyPrevious: 0, onlyCurrent: curRaw !== undefined ? 1 : 0, conflicts: [], same: 0, mergedRaw: null, notes: [] };
   if (curRaw === undefined) return { onlyPrevious: 1, onlyCurrent: 0, conflicts: [], same: 0, mergedRaw: prevRaw, notes: [] };
@@ -439,6 +448,8 @@ function mergeOne(key, prevRaw, curRaw, options) {
       return mergeCreations(key, prevRaw, curRaw);
     case "hold":
       return mergeHolds(prevRaw, curRaw);
+    case "favorites-log":
+      return mergeFavoritesLogEntry(prevRaw, curRaw);
     default:
       return mergeSetting(prevRaw, curRaw);
   }
@@ -564,7 +575,7 @@ export function comparePublicIdentity({ oldUid = null, newUid = null, oldProfile
 export function describeBackupMergePlan(plan) {
   if (!plan) return [];
   const lines = [];
-  const order = ["achievements", "history", "best-higher", "best-lower", "best-reach", "best-custom", "ranking-candidates", "counters", "clears", "oshi", "creations", "setting", "hold"];
+  const order = ["achievements", "history", "best-higher", "best-lower", "best-reach", "best-custom", "ranking-candidates", "counters", "clears", "oshi", "creations", "setting", "hold"]; // 【v455】お気に入りの記録（favorites-log）は一覧の付きものなので、ここには出さない
   order.forEach((category) => {
     const c = plan.categories[category];
     if (!c) return;

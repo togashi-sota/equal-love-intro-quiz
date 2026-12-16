@@ -5,6 +5,7 @@
 
 import { getPlayerKeyPrefix } from "./playerProfile.js";
 import { scheduleBackupSync } from "./backupSync.js";
+import { FAVORITES_LOG_KEY, recordFavoriteChange } from "./favoriteSongsLog.js";
 
 function buildFavoriteSongsKey() {
   return `equalLoveIntroQuiz.${getPlayerKeyPrefix()}favoriteSongs`;
@@ -21,8 +22,22 @@ function loadFavoriteSongIds() {
   }
 }
 
-function saveFavoriteSongIds(songIds) {
+// 【v455 merge4】足した・外した時刻の記録（js/favoriteSongsLog.js）。2台の統合で、外した曲を戻さないために使う
+function buildFavoriteSongsLogKey() {
+  return `equalLoveIntroQuiz.${getPlayerKeyPrefix()}${FAVORITES_LOG_KEY}`;
+}
+
+function saveFavoriteSongIds(songIds, change = null) {
   try {
+    // 記録を先に書く（記録が書けずに一覧だけ変わっても、統合は今までどおり和集合になるだけ＝曲は消えない）
+    if (change) {
+      try {
+        const logKey = buildFavoriteSongsLogKey();
+        localStorage.setItem(logKey, recordFavoriteChange(localStorage.getItem(logKey), change, songIds));
+      } catch {
+        // 記録が書けなくても、お気に入りの操作そのものは続ける
+      }
+    }
     localStorage.setItem(buildFavoriteSongsKey(), JSON.stringify(songIds));
     scheduleBackupSync(); // クラウドバックアップも更新する（2026-08-29追加、js/backupSync.js参照）
   } catch {
@@ -42,10 +57,9 @@ export function isFavoriteSong(songId) {
 // お気に入りの登録/解除を切り替える。
 export function toggleFavoriteSong(songId) {
   const current = loadFavoriteSongIds();
-  const next = current.includes(songId)
-    ? current.filter((id) => id !== songId)
-    : [...current, songId];
-  saveFavoriteSongIds(next);
+  const removing = current.includes(songId);
+  const next = removing ? current.filter((id) => id !== songId) : [...current, songId];
+  saveFavoriteSongIds(next, removing ? { removed: [songId] } : { added: [songId] });
 }
 
 // 作品単位の一括お気に入り登録用（2026-08-04追加）。指定した曲idすべてが
@@ -68,12 +82,14 @@ export function addFavoriteSongs(songIds) {
   const current = loadFavoriteSongIds();
   const additions = songIds.filter((songId) => !current.includes(songId));
   if (additions.length === 0) return;
-  saveFavoriteSongIds([...current, ...additions]);
+  saveFavoriteSongIds([...current, ...additions], { added: additions });
 }
 
 // 指定した曲idをまとめてお気に入りから外す。
 export function removeFavoriteSongs(songIds) {
   const current = loadFavoriteSongIds();
   const idsToRemove = new Set(songIds);
-  saveFavoriteSongIds(current.filter((songId) => !idsToRemove.has(songId)));
+  const removed = current.filter((songId) => idsToRemove.has(songId));
+  if (removed.length === 0) return;
+  saveFavoriteSongIds(current.filter((songId) => !idsToRemove.has(songId)), { removed });
 }

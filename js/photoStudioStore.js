@@ -194,7 +194,54 @@ export function sanitizeWorkMeta(raw) {
     updatedAt: isTime(raw.updatedAt) ? raw.updatedAt : isTime(raw.createdAt) ? raw.createdAt : 1,
     thumbWidth: toSize(raw.thumbWidth),
     thumbHeight: toSize(raw.thumbHeight),
+    // 【v455 merge4】題・メモなどの控え（バックアップで置き換える前の文・入れなかった別の端末の文）。あるときだけ持つ
+    ...textHoldField(raw.textHold),
   };
+}
+
+// 【v455 merge4】作品の文の控え。2台で同じ作品の題・メモを別々に直したとき、どちらの文も消さないために、作品の記録の中に3つまで残す。
+//   形：[{ title, memo, eventName, placeName, updatedAt（その文を書いた時刻）, heldAt（控えにした時刻）, reason }]
+//   reason："replaced"（バックアップのあとで直した文に置き換えた、この端末の前の文）／"other"（この端末の方が新しいので入れなかったバックアップの文）
+//   古い版のアプリは知らない項目として読まない（作品の情報を保存し直すと、古い版では控えが消えるだけ。題などは消えない）
+export const WORK_TEXT_FIELDS = Object.freeze(["title", "eventName", "placeName", "memo"]);
+export const WORK_TEXT_HOLD_MAX = 3;
+// 今より1日以上先の時刻は、時計が進みすぎた端末の値として信じない（favoriteSongsLog・感想と同じ考え）
+export const RESTORE_FUTURE_TOLERANCE_MS = 24 * 60 * 60 * 1000;
+const TEXT_LIMITS = { title: WORK_TITLE_MAX, eventName: WORK_EVENT_MAX, placeName: WORK_PLACE_MAX, memo: WORK_MEMO_MAX };
+
+function cleanTextHold(value) {
+  return (Array.isArray(value) ? value : [])
+    .filter((item) => item && typeof item === "object")
+    .map((item) => ({
+      ...Object.fromEntries(WORK_TEXT_FIELDS.map((field) => [field, cleanText(item[field], TEXT_LIMITS[field])])),
+      updatedAt: isTime(item.updatedAt) ? item.updatedAt : 0,
+      heldAt: isTime(item.heldAt) ? item.heldAt : 0,
+      reason: item.reason === "replaced" ? "replaced" : "other",
+    }))
+    .filter((item) => WORK_TEXT_FIELDS.some((field) => item[field]))
+    .slice(0, WORK_TEXT_HOLD_MAX);
+}
+function textHoldField(value) {
+  const hold = cleanTextHold(value);
+  return hold.length ? { textHold: hold } : {};
+}
+const textsOf = (work) => Object.fromEntries(WORK_TEXT_FIELDS.map((field) => [field, work?.[field] ?? ""]));
+const sameTexts = (a, b) => WORK_TEXT_FIELDS.every((field) => (a?.[field] ?? "") === (b?.[field] ?? ""));
+
+// 控えに1つ足す（同じ文の組は重ねない・今の文と同じ組は控えにしない・新しい方から3つ）
+function pushTextHold(hold, entry, currentTexts) {
+  if (sameTexts(entry, currentTexts) || WORK_TEXT_FIELDS.every((field) => !entry[field])) return cleanTextHold(hold);
+  const rest = cleanTextHold(hold).filter((item) => !sameTexts(item, entry));
+  return cleanTextHold([entry, ...rest].sort((a, b) => (b.heldAt ?? 0) - (a.heldAt ?? 0)));
+}
+
+// 【v455 merge4】入れなかったバックアップの文を控えにする（純粋な関数）。この端末の方が新しい・時刻が当てにならないため
+// newerRestoredWorkChanges が null のときに使う。文が同じ・もう控えにあるなら null。戻り値：新しい textHold
+export function heldTextsFromBackup(current, incoming, now = Date.now()) {
+  if (!current || !incoming || current.workId !== incoming.workId) return null;
+  if (sameTexts(current, incoming) || cleanTextHold(current.textHold).some((item) => sameTexts(item, incoming))) return null;
+  const next = pushTextHold(current.textHold, { ...textsOf(incoming), updatedAt: Number(incoming.updatedAt) || 0, heldAt: now, reason: "other" }, textsOf(current));
+  return JSON.stringify(next) === JSON.stringify(cleanTextHold(current.textHold)) ? null : next;
 }
 
 // 【v440】ほかに入れたアルバムの一覧をそろえる（形の正しい id だけ・重ねない・主なアルバムは除く）
@@ -213,9 +260,12 @@ function cleanAlsoAlbums(value, primary) {
 //   ・足し合わせる（消さない）：ほかに入れたアルバム・タグ・メンバー。この端末で入れたアルバムの関連付けは残す。
 //   ・変えない：撮影日時（takenAt。写真・動画から読んだ元の値）・写真・動画・フレームの設定・縮小画像・作った日時。
 // current・incoming は sanitizeWorkMeta を通した形。戻り値：変える項目（updatedAt を含む）か、変えるものが無ければ null
-export function newerRestoredWorkChanges(current, incoming) {
+// 【v455 merge4】・今より1日以上先の時刻のバックアップ（時計が進みすぎた端末で作ったもの）は「新しい」と見ない（前は、その作品はずっと
+//     バックアップの文に戻り続けた）。・この端末の題・メモなどを置き換えるときは、前の文を控え（textHold）に残す
+export function newerRestoredWorkChanges(current, incoming, { now = Date.now() } = {}) {
   if (!current || !incoming || current.workId !== incoming.workId) return null;
   if (!(Number(incoming.updatedAt) > Number(current.updatedAt ?? 0))) return null;
+  if (Number(incoming.updatedAt) > now + RESTORE_FUTURE_TOLERANCE_MS) return null;
   const changes = {};
   const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   for (const field of ["title", "placeName", "date", "memo", "seichiSpotId"]) if (!same(current[field] ?? "", incoming[field] ?? "")) changes[field] = incoming[field] ?? "";
@@ -231,18 +281,30 @@ export function newerRestoredWorkChanges(current, incoming) {
   const memberIds = [...new Set([...(current.memberIds ?? []), ...(incoming.memberIds ?? [])])].slice(0, 16);
   if (!same(memberIds, current.memberIds ?? [])) changes.memberIds = memberIds;
   if (Object.keys(changes).length === 0) return null;
+  // 【v455 merge4】文が変わるなら、この端末の前の文を控えに残す（消える方向の変化は控えを残す）
+  if (!sameTexts({ ...textsOf(current), ...changes }, current)) {
+    const hold = pushTextHold(current.textHold, { ...textsOf(current), updatedAt: Number(current.updatedAt) || 0, heldAt: now, reason: "replaced" }, textsOf({ ...current, ...changes }));
+    if (hold.length) changes.textHold = hold;
+  }
   // 並び（updatedAt）はバックアップの時刻にそろえる（同じバックアップをもう一度戻しても、もう変えない）
   changes.updatedAt = incoming.updatedAt;
   return changes;
 }
 
 // 【v453 backup2・④】アルバムの名前：バックアップの方があとで直した名前なら { name, nameUpdatedAt }、そうでなければ null（純粋な関数）
-export function albumRenameFromBackup(existing, incoming) {
+// 【v455 merge4】今より1日以上先の時刻は信じない（時計が進みすぎた端末の名前が、ずっと勝たないように）。
+//   名前を変えるときは、この端末の前の名前を previousNames（新しい方から3つ）に残す（古い版のアプリは読まない項目）
+export const ALBUM_PREVIOUS_NAMES_MAX = 3;
+export function albumRenameFromBackup(existing, incoming, { now = Date.now() } = {}) {
   const name = cleanText(incoming?.name, ALBUM_NAME_MAX);
   const at = Number(incoming?.nameUpdatedAt);
   if (!existing || !name || !Number.isFinite(at) || at <= 0) return null;
+  if (at > now + RESTORE_FUTURE_TOLERANCE_MS) return null;
   if (!(at > (Number(existing.nameUpdatedAt) || 0)) || name === existing.name) return null;
-  return { name, nameUpdatedAt: at };
+  const before = cleanText(existing.name, ALBUM_NAME_MAX);
+  const kept = (Array.isArray(existing.previousNames) ? existing.previousNames : []).filter((item) => item && typeof item.name === "string" && item.name !== before && item.name !== name);
+  const previousNames = before ? [{ name: before, nameUpdatedAt: Number(existing.nameUpdatedAt) || 0, heldAt: now }, ...kept].slice(0, ALBUM_PREVIOUS_NAMES_MAX) : kept.slice(0, ALBUM_PREVIOUS_NAMES_MAX);
+  return { name, nameUpdatedAt: at, ...(previousNames.length ? { previousNames } : {}) };
 }
 
 // 名前を直した時刻を、戻したアルバムにも残す（次に別のバックアップを戻すとき比べられるように）
@@ -805,8 +867,14 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       if (!incoming) return "skipped";
       const current = await backend.get("works", incoming.workId);
       if (!current) return "skipped";
-      const changes = newerRestoredWorkChanges(current, incoming);
-      if (!changes) return "same";
+      const changes = newerRestoredWorkChanges(current, incoming, { now: now() });
+      if (!changes) {
+        // 【v455 merge4】入れなかったバックアップの文（この端末の方が新しい・時刻が当てにならない）は、控えに残す。並び（updatedAt）は変えない
+        const held = heldTextsFromBackup(current, incoming, now());
+        if (!held) return "same";
+        await write([{ store: "works", put: { ...current, textHold: held } }]);
+        return "held";
+      }
       await write([{ store: "works", put: { ...current, ...changes } }]);
       return "updated";
     },
@@ -818,7 +886,7 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       if (existing) {
         // 【v453 backup2・④】名前を直した時刻（nameUpdatedAt）がバックアップの方が新しければ、新しい名前にする（この端末であとから直した名前は変えない）。
         //   時刻の無い古いバックアップでは変えない（今までどおり）
-        const renamed = albumRenameFromBackup(existing, album);
+        const renamed = albumRenameFromBackup(existing, album, { now: now() });
         if (renamed || (cover.coverWorkId && !existing.coverWorkId)) await write([{ store: "albums", put: { ...existing, ...(cover.coverWorkId && !existing.coverWorkId ? cover : {}), ...(renamed ?? {}) } }]);
         return renamed ? "renamed" : "exists";
       }

@@ -12,7 +12,7 @@
 //   video・stories・storyEdit・backup・seichiPick … 動画・ストーリー・バックアップ・聖地巡礼の写真から選ぶ（ふさわしい場所から開く）
 // 決まり：写真は端末の中だけ（IndexedDB：js/photoStudioStore.js）。選んだだけでは保存しない（［保存］を押したときだけ）。
 // 元の写真は変えない（作品はフレームの設定を別に持つ）。書き出しは canvas で描き直す（撮影データなし）。共有は押したときだけ。
-import { getSharedPhotoStudioStore, studioStoreErrorText, hashBlob, cleanTags, workInAlbumView, ALBUM_NAME_MAX, WORK_TITLE_MAX, WORK_EVENT_MAX, WORK_MEMO_MAX, WORK_PLACE_MAX } from "./photoStudioStore.js";
+import { getSharedPhotoStudioStore, studioStoreErrorText, hashBlob, cleanTags, workInAlbumView, ALBUM_NAME_MAX, WORK_TITLE_MAX, WORK_EVENT_MAX, WORK_MEMO_MAX, WORK_PLACE_MAX, WORK_TEXT_FIELDS } from "./photoStudioStore.js";
 import { processPhotoFile, decodeImage, photoErrorText } from "./seichiPhotoImage.js";
 import { renderFrameThumb, renderFramePreview, exportFramedImage, loadFrameFonts, renderCollageThumb, renderCollagePreview, exportCollageImage } from "./photoFrameRender.js";
 import { createExportPanel, canShareImages, SNS_RULE_NOTE, deliverImage, phoneResultText } from "./photoExport.js";
@@ -2134,10 +2134,45 @@ async function renderWork(args) {
       h("label", { class: "pfe-field" }, h("span", { text: "タグ" }), tags),
       h("label", { class: "pfe-field" }, h("span", { text: "アルバム" }), album),
       saveInfo,
+      workTextHoldBox(work, { title, eventName, place, memo }, message),
     ),
     // 【v438】どこに保存してあるかを1行で（アプリの中のアルバム。スマホの写真アプリとは別）
     h("p", { class: "ps-note", id: "ps-work-dates", text: `保存先：思い出アルバム「${albums.find((item) => item.albumId === work.albumId)?.name ?? "その他"}」（このアプリの中・この端末だけ）・${work.takenAt ? `撮影日：${formatFrameDate(work.takenAt.slice(0, 10))}・` : "撮影日：分かりません・"}追加した日：${new Date(work.createdAt).toLocaleDateString("ja-JP")}${work.takenAt ? "" : "（上の［日付］で、並べる日を自分で決められます）"}` }),
     remove,
+  );
+}
+
+// 【v455 merge4】作品の文の控え（バックアップで置き換える前の文・入れなかった別の端末の文）。あるときだけ、閉じた折りたたみで出す。
+// ［この文を入れる］は入力欄に入れるだけ（保存は今までどおり［情報を保存］。押すまで何も変わらない）
+function workTextHoldBox(work, inputs, message) {
+  const hold = Array.isArray(work?.textHold) ? work.textHold : [];
+  if (hold.length === 0) return null;
+  const reasonText = { replaced: "バックアップのあとで直した文に置き換える前の、この端末の文", other: "入れなかった別の端末（バックアップ）の文" };
+  const fieldNames = { title: "タイトル", eventName: "公演・イベント", placeName: "場所", memo: "メモ" };
+  return h(
+    "details",
+    { class: "ps-work-text-hold", id: "ps-work-text-hold" },
+    h("summary", { text: `前の文・別の端末の文（${hold.length}件）` }),
+    ...hold.map((item) =>
+      h(
+        "div",
+        { class: "ps-work-text-hold-item" },
+        h("small", { text: `${reasonText[item.reason] ?? "控えの文"}${item.updatedAt ? `（${new Date(item.updatedAt).toLocaleDateString("ja-JP")} に直した文）` : ""}` }),
+        ...WORK_TEXT_FIELDS.filter((field) => item[field]).map((field) => h("p", { class: "ps-work-text-hold-line", text: `${fieldNames[field]}：${item[field]}` })),
+        h("button", {
+          type: "button",
+          class: "ps-button ps-button--ghost ps-button--small",
+          text: "この文を入力欄に入れる",
+          onclick: () => {
+            inputs.title.value = item.title ?? "";
+            inputs.eventName.value = item.eventName ?? "";
+            inputs.place.value = item.placeName ?? "";
+            inputs.memo.value = item.memo ?? "";
+            message.replaceChildren(h("p", { class: "ps-status", text: "入力欄に入れました。［情報を保存］を押すと、この文になります。" }));
+          },
+        }),
+      ),
+    ),
   );
 }
 

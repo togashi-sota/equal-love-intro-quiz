@@ -702,6 +702,7 @@ const APP_SHELL_FILES = [
   "./js/transferMerge.js", // 【v453 transfer】引き継ぎ・復旧で、この端末の記録と引き継ぐデータを統合する（純粋関数）
   "./js/transferConfirmPanel.js", // 【v453 transfer】記録のある端末で引き継ぐ・復元する前の確認と結果の表示
   "./js/transferHoldViewer.js", // 【v454 ui3】保留の控えを端末の中だけで見て、引き継ぎで控えに回った値を戻す
+  "./js/favoriteSongsLog.js", // 【v455 merge4】お気に入りを足した・外した時刻（統合で外した曲を戻さないための記録・純粋関数）
   "./js/friendlyErrorText.js", // 【v454 ui3】エラー文を普通の言葉にする（純粋関数）
   "./js/photoStudioAlbum.js",
   "./js/photoStudioHome.js", // 【v441】写真のホーム「残す・飾る・楽しむ」・飾る・再生の入口

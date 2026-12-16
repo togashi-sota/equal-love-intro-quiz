@@ -4556,6 +4556,22 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
   min-height: 1em;
   font-size: 0.75rem;
 }
+/* 【v455 merge4】感想の控え（前の文・別の端末の文）。閉じた折りたたみ */
+.ps-memory-note-held {
+  margin-top: 6px;
+  font-size: 0.85rem;
+}
+.ps-memory-note-held-item {
+  margin: 6px 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ps-line, #f2c6d9) 25%, transparent);
+}
+.ps-memory-note-held-text {
+  margin: 2px 0 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 /* オープニング風（公演名を大きく出してから再生） */
 .ps-opening {
   position: fixed;
@@ -5440,4 +5456,20 @@ button.ps-home-day--open small {
   line-height: 1.35;
   color: inherit;
   opacity: 0.85;
+}
+/* 【v455 merge4】作品の文の控え（前の文・別の端末の文）。作品の情報の折りたたみの中に、閉じた形で出す */
+.ps-work-text-hold {
+  margin-top: 8px;
+  font-size: 0.85rem;
+}
+.ps-work-text-hold-item {
+  margin: 6px 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ps-line, #f2c6d9) 25%, transparent);
+}
+.ps-work-text-hold-line {
+  margin: 2px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

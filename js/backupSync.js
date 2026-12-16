@@ -105,6 +105,7 @@ const BACKUP_KEY_EXACT_NAMES = [
   "rankingCandidateBest", // ランキング参加条件を満たした自己ベスト（js/rankingCandidateStore.js）
   "oshiMembers", // 推しメン・最推し（js/oshiMembers.js）
   "favoriteSongs", // お気に入り曲（js/favoriteSongs.js）
+  "favoriteSongsLog", // 【v455 merge4】お気に入りを足した・外した時刻（js/favoriteSongsLog.js。統合で外した曲を戻さないため。古い版のアプリは読まない）
   "playlists", // 自作プレイリスト（js/playlists.js）
   "pickedSongs", // 【2026-11-01 r8-music2・本人の決定】「曲を選んで再生」で選んだ曲（js/songPickSelection.js。お気に入り・プレイリストと同じ扱い）
   "publicProfile.enabled", // 「みんなのプロフィール」公開設定（js/publicProfilePayloads.js）

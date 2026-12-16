@@ -475,8 +475,40 @@ export function readLiveNote(key, storage = globalThis.localStorage) {
     return "";
   }
 }
+// 【v455 merge4】感想の控え（held）：別の端末の文・バックアップで置き換わる前の文を、同じ公演の記録の中に3つまで残す。
+//   形：{ note, updatedAt, held: [{ note, updatedAt, heldAt, reason }] }。古い版のアプリは note と updatedAt だけ読む（held は無視される）。
+//   reason："replaced"（バックアップのあとで直した文に置き換えた前の文）／"other"（この端末の方が新しいので入れなかった別の端末の文）／
+//           "swapped"（控えの文に入れ替えたときの、それまでの文）／"deleted"（自分で全部消した文。古いバックアップを戻しても、消した文を戻さないための印にもなる）
+export const LIVE_NOTE_HELD_MAX = 3;
+// 今より1日以上先の時刻は、時計が進みすぎた端末の値として信じない（favoriteSongsLog と同じ考え）
+const NOTE_FUTURE_TOLERANCE_MS = 24 * 60 * 60 * 1000;
+
+function cleanHeld(list) {
+  return (Array.isArray(list) ? list : [])
+    .filter((item) => typeof item?.note === "string" && item.note.trim())
+    .map((item) => ({ note: item.note.slice(0, NOTE_MAX), updatedAt: Number.isFinite(item.updatedAt) ? item.updatedAt : 0, heldAt: Number.isFinite(item.heldAt) ? item.heldAt : 0, reason: ["replaced", "other", "swapped", "deleted"].includes(item.reason) ? item.reason : "other" }));
+}
+
+// 控えに1つ足す（同じ文は重ねない・新しい方から3つ）。今の文と同じ文は控えにしない
+function pushHeld(held, entry, currentNote) {
+  if (!entry?.note?.trim() || entry.note === currentNote) return cleanHeld(held);
+  const rest = cleanHeld(held).filter((item) => item.note !== entry.note);
+  return [entry, ...rest].sort((a, b) => b.heldAt - a.heldAt).slice(0, LIVE_NOTE_HELD_MAX);
+}
+
+export function readLiveNoteHeld(key, storage = globalThis.localStorage) {
+  try {
+    const all = JSON.parse(storage?.getItem(LIVE_NOTES_KEY) ?? "null");
+    return cleanHeld(all?.[key]?.held);
+  } catch {
+    return [];
+  }
+}
+
 // 戻り値：true＝保存できた／false＝保存できなかった（空き不足など。前の値は変えない）
-export function writeLiveNote(key, note, storage = globalThis.localStorage) {
+// 【v455 merge4】options.keepPrevious：控えの文に入れ替えるとき true（それまでの文を控えに残す＝もう一度入れ替えられる）。
+//   控え（held）は、ふだんの書き直しでも消さない。文を全部消したときも、控えがあれば記録は残す（note は空）
+export function writeLiveNote(key, note, storage = globalThis.localStorage, { keepPrevious = false, now = Date.now() } = {}) {
   let all = {};
   try {
     all = JSON.parse(storage?.getItem(LIVE_NOTES_KEY) ?? "null") ?? {};
@@ -485,7 +517,14 @@ export function writeLiveNote(key, note, storage = globalThis.localStorage) {
     all = {};
   }
   const text = String(note ?? "").slice(0, NOTE_MAX);
-  if (text.trim()) all[key] = { note: text, updatedAt: Date.now() };
+  const before = all[key];
+  let held = cleanHeld(before?.held);
+  if (keepPrevious && typeof before?.note === "string" && before.note.trim()) held = pushHeld(held, { note: before.note, updatedAt: Number.isFinite(before.updatedAt) ? before.updatedAt : 0, heldAt: now, reason: "swapped" }, text);
+  // 全部消したとき：消した文を控えに残す（前は記録ごと消えたので、古いバックアップを戻すと消した感想が戻っていた）
+  if (!text.trim() && typeof before?.note === "string" && before.note.trim()) held = pushHeld(held, { note: before.note, updatedAt: Number.isFinite(before.updatedAt) ? before.updatedAt : 0, heldAt: now, reason: "deleted" }, text);
+  held = held.filter((item) => item.note !== text);
+  if (text.trim()) all[key] = { note: text, updatedAt: now, ...(held.length ? { held } : {}) };
+  else if (held.length) all[key] = { note: "", updatedAt: now, held };
   else delete all[key];
   try {
     storage?.setItem(LIVE_NOTES_KEY, JSON.stringify(all));
@@ -493,6 +532,32 @@ export function writeLiveNote(key, note, storage = globalThis.localStorage) {
   } catch {
     return false;
   }
+}
+
+// 【v455 merge4】バックアップの感想1件を、この端末の感想とどう合わせるか（純粋関数）。
+//   戻り値：{ action: "add" | "replace" | "hold-incoming" | "same", record（書く記録。same のときは null） }
+//   ・この端末に無い（空）→ add（今までどおり）
+//   ・同じ文、または控えにもう同じ文がある → same
+//   ・バックアップの方があとで直した文（時刻が新しく、しかも今より1日以上先ではない）→ replace（この端末の文は控えへ）
+//   ・それ以外（この端末の方が新しい・同じ時刻・時刻が当てにならない）→ hold-incoming（この端末の文のまま、バックアップの文を控えへ）
+//   どちらの文も消えない。間違った方を選んでも、控えから入れ替えられる
+export function planLiveNoteMerge(local, incoming, now = Date.now()) {
+  const incNote = typeof incoming?.note === "string" ? incoming.note.slice(0, NOTE_MAX) : "";
+  if (!incNote.trim()) return { action: "same", record: null };
+  const incAt = Number.isFinite(incoming?.updatedAt) ? incoming.updatedAt : 0;
+  const localNote = typeof local?.note === "string" ? local.note : "";
+  const held = cleanHeld(local?.held);
+  if (!localNote.trim()) {
+    if (held.some((item) => item.note === incNote)) return { action: "same", record: null }; // 自分で消した文の控えと同じ＝消したまま
+    return { action: "add", record: { note: incNote, updatedAt: incAt, ...(held.length ? { held } : {}) } };
+  }
+  if (localNote === incNote || held.some((item) => item.note === incNote)) return { action: "same", record: null };
+  const localAt = Number.isFinite(local?.updatedAt) ? local.updatedAt : 0;
+  const trustedIncoming = incAt > 0 && incAt <= now + NOTE_FUTURE_TOLERANCE_MS;
+  if (trustedIncoming && incAt > localAt) {
+    return { action: "replace", record: { note: incNote, updatedAt: incAt, held: pushHeld(held, { note: localNote, updatedAt: localAt, heldAt: now, reason: "replaced" }, incNote) } };
+  }
+  return { action: "hold-incoming", record: { ...local, note: localNote, updatedAt: localAt, held: pushHeld(held, { note: incNote, updatedAt: incAt, heldAt: now, reason: "other" }, localNote) } };
 }
 
 // 【v447 photo3】感想・メモをバックアップ（写真の ZIP）に入れる・戻す（前：どのバックアップにも入っていなかった＝機種変更で消えた）。
@@ -510,7 +575,10 @@ export function exportLiveNotes(storage = globalThis.localStorage) {
   }
   return out;
 }
-export function mergeLiveNotes(incoming, storage = globalThis.localStorage) {
+// 戻り値：足した・新しくした感想の数（数え方は前と同じく「この端末の感想が変わった数」。控えに入れただけの文は数えない）
+// 【v455 merge4】前は「この端末に無い感想だけ足す」だったので、別の端末であとで直した感想が入らなかった（同じ公演の感想が両方にあると、ずっと端末の文）。
+//   今は planLiveNoteMerge で、あとで直した方を使い、もう片方の文は控え（held）に残す
+export function mergeLiveNotes(incoming, storage = globalThis.localStorage, { now = Date.now() } = {}) {
   if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return 0;
   let all;
   try {
@@ -519,17 +587,20 @@ export function mergeLiveNotes(incoming, storage = globalThis.localStorage) {
   } catch {
     return 0;
   }
-  let added = 0;
+  let changed = 0;
+  let touched = false;
   for (const [key, value] of Object.entries(incoming)) {
     if (typeof key !== "string" || key.length > 140 || !/\|/.test(key) || typeof value?.note !== "string" || !value.note.trim()) continue;
-    if (typeof all[key]?.note === "string" && all[key].note.trim()) continue;
-    all[key] = { note: value.note.slice(0, NOTE_MAX), updatedAt: Number.isFinite(value.updatedAt) ? value.updatedAt : 0 };
-    added += 1;
+    const plan = planLiveNoteMerge(all[key], value, now);
+    if (plan.action === "same") continue;
+    all[key] = plan.record;
+    touched = true;
+    if (plan.action === "add" || plan.action === "replace") changed += 1;
   }
-  if (added === 0) return 0;
+  if (!touched) return 0;
   try {
     storage?.setItem(LIVE_NOTES_KEY, JSON.stringify(all));
-    return added;
+    return changed;
   } catch {
     return 0;
   }

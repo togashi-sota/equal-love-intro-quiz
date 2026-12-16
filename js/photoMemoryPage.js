@@ -5,7 +5,7 @@
 // どれも入力は任意。曲はこの端末に取り込んだ音源だけ・アプリの中で聴くだけ（曲付きの動画の書き出し・共有はしない）。
 import { h, setChildren, lineIcon } from "./photoDom.js";
 import { formatDayHeading } from "./photoStudioAlbum.js";
-import { noteKey, readLiveNote, writeLiveNote, setlistFor, memoryDay, memoryGroups, firstLiveSuggestion, liveLinkTargets } from "./photoMemories.js";
+import { noteKey, readLiveNote, readLiveNoteHeld, writeLiveNote, setlistFor, memoryDay, memoryGroups, firstLiveSuggestion, liveLinkTargets } from "./photoMemories.js";
 import * as memoriesModule from "./photoMemories.js";
 
 const PLAY_ICON = "M8 5.5v13l10.5-6.5Z";
@@ -249,7 +249,44 @@ export function renderMemoryHead(slot, { focus, works, api, openPlayer, playerIt
         noteStatus.textContent = writeLiveNote(key, note.value) ? "保存しました（この端末だけ）" : "保存できませんでした（端末の空きが足りない可能性があります）。書いた文はこの画面に残っています。";
       }, 500);
     });
-    const noteBox = h("details", { class: "ps-about ps-memory-notebox", id: "ps-memory-notebox", open: note.value ? true : undefined }, h("summary", { text: note.value ? "感想・メモ" : "感想・メモを書く（任意）" }), note, noteStatus);
+    // 【v455 merge4】感想の控え（別の端末の文・バックアップで置き換わる前の文）。あるときだけ、閉じた折りたたみで出す。
+    //   ［この文にする］で入れ替える（それまでの文は控えに残るので、もう一度入れ替えられる）
+    const heldSlot = h("div", { class: "ps-memory-note-held-slot" });
+    const renderHeld = () => {
+      const held = readLiveNoteHeld(key);
+      if (held.length === 0) return heldSlot.replaceChildren();
+      const reasonText = { replaced: "バックアップのあとで直した文に置き換える前の文", other: "別の端末（バックアップ）の文", swapped: "入れ替える前の文", deleted: "消した文" };
+      heldSlot.replaceChildren(
+        h(
+          "details",
+          { class: "ps-memory-note-held", id: "ps-memory-note-held" },
+          h("summary", { text: `前の文・別の端末の文（${held.length}件）` }),
+          ...held.map((item) =>
+            h(
+              "div",
+              { class: "ps-memory-note-held-item" },
+              h("small", { text: `${reasonText[item.reason] ?? "控えの文"}${item.updatedAt ? `（${new Date(item.updatedAt).toLocaleDateString("ja-JP")} に書いた文）` : ""}` }),
+              h("p", { class: "ps-memory-note-held-text", text: item.note }),
+              h("button", {
+                type: "button",
+                class: "ps-button ps-button--ghost ps-button--small",
+                text: "この文にする",
+                onclick: () => {
+                  clearTimeout(timer);
+                  if (writeLiveNote(key, item.note, undefined, { keepPrevious: true })) {
+                    note.value = item.note;
+                    noteStatus.textContent = "入れ替えました（それまでの文は控えに残しています）";
+                  } else noteStatus.textContent = "保存できませんでした（端末の空きが足りない可能性があります）。";
+                  renderHeld();
+                },
+              }),
+            ),
+          ),
+        ),
+      );
+    };
+    renderHeld();
+    const noteBox = h("details", { class: "ps-about ps-memory-notebox", id: "ps-memory-notebox", open: note.value ? true : undefined }, h("summary", { text: note.value ? "感想・メモ" : "感想・メモを書く（任意）" }), note, noteStatus, heldSlot);
     // 【v448 photo4】セトリ・感想は［セトリ・感想など］の中（感想があることは、ボタンの横の小さな印で分かるように）
     morePanel.append(setlistBox, noteBox);
     if (note.value) moreToggle.prepend(h("span", { class: "ps-memory-more-dot", "aria-label": "感想あり", title: "感想あり" }));

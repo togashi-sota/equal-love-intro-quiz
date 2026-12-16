@@ -1070,6 +1070,9 @@ try {
   renderTransferHoldViewer(transferHoldViewerElement, {
     getStoragePrefix: () => `equalLoveIntroQuiz.${getPlayerKeyPrefix()}`,
     onChanged: () => scheduleBackupSync(),
+    // 【v455 merge4】今の値と前の値を名前で出す（アプリの中のメンバー・曲の表から。表に無い id は出さない）
+    memberNameOf: (id) => MEMBERS.find((member) => member.id === id)?.name ?? "",
+    songTitleOf: (id) => SONGS.find((song) => song.id === id)?.title ?? "",
   });
 } catch (error) {
   console.warn("保留の控えを表示できませんでした", error);
