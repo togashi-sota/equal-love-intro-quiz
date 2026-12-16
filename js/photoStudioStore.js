@@ -235,10 +235,15 @@ function pushTextHold(hold, entry, currentTexts) {
   return cleanTextHold([entry, ...rest].sort((a, b) => (b.heldAt ?? 0) - (a.heldAt ?? 0)));
 }
 
-// 【v455 merge4】入れなかったバックアップの文を控えにする（純粋な関数）。この端末の方が新しい・時刻が当てにならないため
-// newerRestoredWorkChanges が null のときに使う。文が同じ・もう控えにあるなら null。戻り値：新しい textHold
+// 【v455 merge4】入れなかったバックアップの文を控えにする（純粋な関数）。newerRestoredWorkChanges が null のときに使う。
+//   控えにするのは「どちらが新しいか決められない」ときだけ：同じ時刻なのに文が違う・バックアップの時刻が今より1日以上先（時計のずれ）。
+//   バックアップの方がはっきり古いとき（古いバックアップを後から戻した）は、その文は前の版の文なので控えにしない（控えを古い文で埋めない）。
+//   文が同じ・もう控えにあるなら null。戻り値：新しい textHold
 export function heldTextsFromBackup(current, incoming, now = Date.now()) {
   if (!current || !incoming || current.workId !== incoming.workId) return null;
+  const incAt = Number(incoming.updatedAt) || 0;
+  const curAt = Number(current.updatedAt) || 0;
+  if (!(incAt === curAt || incAt > now + RESTORE_FUTURE_TOLERANCE_MS)) return null;
   if (sameTexts(current, incoming) || cleanTextHold(current.textHold).some((item) => sameTexts(item, incoming))) return null;
   const next = pushTextHold(current.textHold, { ...textsOf(incoming), updatedAt: Number(incoming.updatedAt) || 0, heldAt: now, reason: "other" }, textsOf(current));
   return JSON.stringify(next) === JSON.stringify(cleanTextHold(current.textHold)) ? null : next;
@@ -292,19 +297,22 @@ export function newerRestoredWorkChanges(current, incoming, { now = Date.now() }
 }
 
 // 【v453 backup2・④】アルバムの名前：バックアップの方があとで直した名前なら { name, nameUpdatedAt }、そうでなければ null（純粋な関数）
-// 【v455 merge4】今より1日以上先の時刻は信じない（時計が進みすぎた端末の名前が、ずっと勝たないように）。
-//   名前を変えるときは、この端末の前の名前を previousNames（新しい方から3つ）に残す（古い版のアプリは読まない項目）
-export const ALBUM_PREVIOUS_NAMES_MAX = 3;
+// 【v455 merge4】今より1日以上先の時刻は信じない（時計が進みすぎた端末の名前が、ずっと勝たないように）
 export function albumRenameFromBackup(existing, incoming, { now = Date.now() } = {}) {
   const name = cleanText(incoming?.name, ALBUM_NAME_MAX);
   const at = Number(incoming?.nameUpdatedAt);
   if (!existing || !name || !Number.isFinite(at) || at <= 0) return null;
   if (at > now + RESTORE_FUTURE_TOLERANCE_MS) return null;
   if (!(at > (Number(existing.nameUpdatedAt) || 0)) || name === existing.name) return null;
-  const before = cleanText(existing.name, ALBUM_NAME_MAX);
-  const kept = (Array.isArray(existing.previousNames) ? existing.previousNames : []).filter((item) => item && typeof item.name === "string" && item.name !== before && item.name !== name);
-  const previousNames = before ? [{ name: before, nameUpdatedAt: Number(existing.nameUpdatedAt) || 0, heldAt: now }, ...kept].slice(0, ALBUM_PREVIOUS_NAMES_MAX) : kept.slice(0, ALBUM_PREVIOUS_NAMES_MAX);
-  return { name, nameUpdatedAt: at, ...(previousNames.length ? { previousNames } : {}) };
+  return { name, nameUpdatedAt: at };
+}
+
+// 【v455 merge4】バックアップの名前に変えるとき、この端末の前の名前を previousNames（新しい方から3つ）に残す（純粋な関数。古い版のアプリは読まない項目）
+export const ALBUM_PREVIOUS_NAMES_MAX = 3;
+export function albumPreviousNames(existing, nextName, now = Date.now()) {
+  const before = cleanText(existing?.name, ALBUM_NAME_MAX);
+  const kept = (Array.isArray(existing?.previousNames) ? existing.previousNames : []).filter((item) => item && typeof item.name === "string" && item.name && item.name !== before && item.name !== nextName);
+  return (before && before !== nextName ? [{ name: before, nameUpdatedAt: Number(existing.nameUpdatedAt) || 0, heldAt: now }, ...kept] : kept).slice(0, ALBUM_PREVIOUS_NAMES_MAX);
 }
 
 // 名前を直した時刻を、戻したアルバムにも残す（次に別のバックアップを戻すとき比べられるように）
@@ -887,7 +895,9 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
         // 【v453 backup2・④】名前を直した時刻（nameUpdatedAt）がバックアップの方が新しければ、新しい名前にする（この端末であとから直した名前は変えない）。
         //   時刻の無い古いバックアップでは変えない（今までどおり）
         const renamed = albumRenameFromBackup(existing, album, { now: now() });
-        if (renamed || (cover.coverWorkId && !existing.coverWorkId)) await write([{ store: "albums", put: { ...existing, ...(cover.coverWorkId && !existing.coverWorkId ? cover : {}), ...(renamed ?? {}) } }]);
+        // 【v455 merge4】名前を変えるときは、前の名前を控え（previousNames）に残す
+        const previous = renamed ? albumPreviousNames(existing, renamed.name, now()) : [];
+        if (renamed || (cover.coverWorkId && !existing.coverWorkId)) await write([{ store: "albums", put: { ...existing, ...(cover.coverWorkId && !existing.coverWorkId ? cover : {}), ...(renamed ?? {}), ...(previous.length ? { previousNames: previous } : {}) } }]);
         return renamed ? "renamed" : "exists";
       }
       // 【v440】初めからあるアルバムの名前・並び：この端末でまだ変えていないときだけ戻す（この端末で変えた名前を上書きしない）

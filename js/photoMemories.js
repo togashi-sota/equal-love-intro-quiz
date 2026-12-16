@@ -539,8 +539,9 @@ export function writeLiveNote(key, note, storage = globalThis.localStorage, { ke
 //   ・この端末に無い（空）→ add（今までどおり）
 //   ・同じ文、または控えにもう同じ文がある → same
 //   ・バックアップの方があとで直した文（時刻が新しく、しかも今より1日以上先ではない）→ replace（この端末の文は控えへ）
-//   ・それ以外（この端末の方が新しい・同じ時刻・時刻が当てにならない）→ hold-incoming（この端末の文のまま、バックアップの文を控えへ）
-//   どちらの文も消えない。間違った方を選んでも、控えから入れ替えられる
+//   ・同じ時刻なのに文が違う・バックアップの時刻が当てにならない（今より1日以上先）→ hold-incoming（この端末の文のまま、バックアップの文を控えへ）
+//   ・この端末の方がはっきり新しい（古いバックアップを後から戻した）→ same（この端末の文のまま。前の版の文で控えを埋めない）
+//   決められないときはどちらの文も消えない。置き換えたときは前の文が控えに残る
 export function planLiveNoteMerge(local, incoming, now = Date.now()) {
   const incNote = typeof incoming?.note === "string" ? incoming.note.slice(0, NOTE_MAX) : "";
   if (!incNote.trim()) return { action: "same", record: null };
@@ -557,6 +558,7 @@ export function planLiveNoteMerge(local, incoming, now = Date.now()) {
   if (trustedIncoming && incAt > localAt) {
     return { action: "replace", record: { note: incNote, updatedAt: incAt, held: pushHeld(held, { note: localNote, updatedAt: localAt, heldAt: now, reason: "replaced" }, incNote) } };
   }
+  if (trustedIncoming && incAt < localAt) return { action: "same", record: null };
   return { action: "hold-incoming", record: { ...local, note: localNote, updatedAt: localAt, held: pushHeld(held, { note: incNote, updatedAt: incAt, heldAt: now, reason: "other" }, localNote) } };
 }
 

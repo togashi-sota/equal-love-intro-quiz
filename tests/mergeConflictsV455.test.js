@@ -9,6 +9,7 @@ import {
   newerRestoredWorkChanges,
   heldTextsFromBackup,
   albumRenameFromBackup,
+  albumPreviousNames,
   sanitizeWorkMeta,
   createPhotoStudioStore,
   createMemoryStudioBackend,
@@ -106,16 +107,19 @@ function testLiveNotes() {
   assertEqual(mergeLiveNotes({ [key]: { note: "別の端末であとで直した文", updatedAt: NOW - DAY } }, st, { now: NOW }), 0, "[v455 merge4] 感想：同じバックアップをもう一度戻しても変わらない");
   // 古いバックアップ（前の文）を後から：この端末の新しい文のまま。控えにすでにあるので増えない
   assertEqual([mergeLiveNotes({ [key]: { note: "この端末の文", updatedAt: NOW - 3 * DAY } }, st, { now: NOW }), readLiveNote(key, st), readLiveNoteHeld(key, st).length], [0, "別の端末であとで直した文", 1], "[v455 merge4] 感想：古いバックアップで新しい文を上書きしない");
-  // この端末の方が新しい：別の端末の文は控えへ（数には入れない）
+  // この端末の方がはっきり新しい（古いバックアップ）：今の文のまま。前の版の文で控えを埋めない
   mergeLiveNotes({ [key]: { note: "もっと古い別の文", updatedAt: NOW - 10 * DAY } }, st, { now: NOW });
-  assertEqual([readLiveNote(key, st), readLiveNoteHeld(key, st)[0].note, readLiveNoteHeld(key, st)[0].reason], ["別の端末であとで直した文", "もっと古い別の文", "other"], "[v455 merge4] 感想：この端末の方が新しいときは今の文のまま、別の文は控え");
+  assertEqual([readLiveNote(key, st), readLiveNoteHeld(key, st).length], ["別の端末であとで直した文", 1], "[v455 merge4] 感想：この端末の方が新しいときは今の文のまま（古い文は控えにも入れない）");
+  // 同じ時刻なのに文が違う（どちらが新しいか決められない）：今の文のまま、別の文は控え
+  const same = planLiveNoteMerge({ note: "A の文", updatedAt: NOW - DAY }, { note: "B の文", updatedAt: NOW - DAY }, NOW);
+  assertEqual([same.action, same.record.note, same.record.held[0].note, same.record.held[0].reason], ["hold-incoming", "A の文", "B の文", "other"], "[v455 merge4] 感想：決められないときは今の文のまま、別の文を控えに残す");
   // 時計が1年先の端末の文は「新しい」と見ない
   const plan = planLiveNoteMerge({ note: "今日書いた文", updatedAt: NOW }, { note: "時計が先の端末の文", updatedAt: NOW + 365 * DAY }, NOW);
   assertEqual([plan.action, plan.record.note], ["hold-incoming", "今日書いた文"], "[v455 merge4] 感想：1日以上先の時刻は信じない（今の文のまま、控えに残す）");
   // 控えの上限と、書き直しで控えが消えないこと
   writeLiveNote(key, "書き直した文", st, { now: NOW + 1 });
-  mergeLiveNotes({ [key]: { note: "4つ目", updatedAt: 1 } }, st, { now: NOW + 2 });
-  mergeLiveNotes({ [key]: { note: "5つ目", updatedAt: 1 } }, st, { now: NOW + 3 });
+  mergeLiveNotes({ [key]: { note: "4つ目", updatedAt: NOW + 1 } }, st, { now: NOW + 2 });
+  mergeLiveNotes({ [key]: { note: "5つ目", updatedAt: NOW + 1 } }, st, { now: NOW + 3 });
   assertEqual([readLiveNote(key, st), readLiveNoteHeld(key, st).length], ["書き直した文", LIVE_NOTE_HELD_MAX], "[v455 merge4] 感想：書き直しても控えは残る・控えは3つまで");
   // 控えの文に入れ替える（それまでの文は控えへ。もう一度入れ替えられる）
   writeLiveNote(key, "4つ目", st, { keepPrevious: true, now: NOW + 4 });
@@ -142,8 +146,10 @@ async function testWorksAndAlbums() {
   // 時計が1年先の端末のバックアップは、ずっと勝ち続けない
   assertEqual(newerRestoredWorkChanges({ ...baseWork, updatedAt: NOW }, { ...baseWork, title: "時計が先", updatedAt: NOW + 365 * DAY }, { now: NOW }), null, "[v455 merge4] 作品：1日以上先の時刻のバックアップでは上書きしない（前は上書きした）");
   const held = heldTextsFromBackup({ ...baseWork, updatedAt: NOW }, { ...baseWork, title: "時計が先", updatedAt: NOW + 365 * DAY }, NOW);
-  assertEqual([held?.[0]?.title, held?.[0]?.reason], ["時計が先", "other"], "[v455 merge4] 作品：入れなかったバックアップの文は控えに残す");
-  assertEqual(heldTextsFromBackup({ ...baseWork, textHold: held }, { ...baseWork, title: "時計が先", updatedAt: 1 }, NOW), null, "[v455 merge4] 作品：同じ文は控えに重ねない");
+  assertEqual([held?.[0]?.title, held?.[0]?.reason], ["時計が先", "other"], "[v455 merge4] 作品：時刻が当てにならず入れなかったバックアップの文は控えに残す");
+  assertEqual(heldTextsFromBackup(baseWork, { ...baseWork, title: "同じ時刻の別の題" }, NOW)?.[0]?.title, "同じ時刻の別の題", "[v455 merge4] 作品：同じ時刻で文が違う（決められない）ときも控えに残す");
+  assertEqual(heldTextsFromBackup(baseWork, { ...baseWork, title: "古い題", updatedAt: 5 }, NOW), null, "[v455 merge4] 作品：はっきり古いバックアップの文は控えにしない（控えを前の版の文で埋めない）");
+  assertEqual(heldTextsFromBackup({ ...baseWork, updatedAt: NOW, textHold: held }, { ...baseWork, title: "時計が先", updatedAt: NOW + 365 * DAY }, NOW), null, "[v455 merge4] 作品：同じ文は控えに重ねない");
   assertEqual(heldTextsFromBackup(baseWork, { ...baseWork, tags: ["x"] }, NOW), null, "[v455 merge4] 作品：題・メモなどが同じなら控えを作らない");
   // 控えの形を守る（上限・おかしな値）
   const clean = sanitizeWorkMeta({ ...baseWork, textHold: [{ title: "1", heldAt: 4 }, { title: "2", heldAt: 3 }, { title: "3", heldAt: 2 }, { title: "4", heldAt: 1 }, { nothing: true }, "x"] });
@@ -162,12 +168,17 @@ async function testWorksAndAlbums() {
   await store.updateWork("w-1", { memo: "直したメモ" });
   const after = await store.getWork("w-1");
   assertEqual([after.title, after.memo, after.textHold?.[0]?.title], ["別の端末の題", "直したメモ", "この端末の題"], "[v455 merge4] 保存先：情報を保存し直しても、控えは消えない");
-  assertEqual(await store.applyNewerRestoredWork({ ...baseWork, title: "古いバックアップの題", updatedAt: NOW - 9 * DAY }), "held", "[v455 merge4] 保存先：古いバックアップの文は入れず、控えに残す（held）");
+  assertEqual(await store.applyNewerRestoredWork({ ...baseWork, title: "古いバックアップの題", updatedAt: NOW - 9 * DAY }), "same", "[v455 merge4] 保存先：古いバックアップの文は入れない");
   assertEqual((await store.getWork("w-1")).title, "別の端末の題", "[v455 merge4] 保存先：古いバックアップで新しい題を上書きしない");
+  const cur = await store.getWork("w-1");
+  assertEqual(await store.applyNewerRestoredWork({ ...baseWork, title: "時計が1年先の端末の題", updatedAt: NOW + 365 * DAY }), "held", "[v455 merge4] 保存先：時計が先の端末の文は入れず、控えに残す（held）");
+  assertEqual([(await store.getWork("w-1")).title, (await store.getWork("w-1")).updatedAt === cur.updatedAt], ["別の端末の題", true], "[v455 merge4] 保存先：控えに残すだけで、題と並び（updatedAt）は変えない");
 
   // ④ アルバム名
-  const renamed = albumRenameFromBackup({ albumId: "a-1", name: "夏の遠征", nameUpdatedAt: NOW - 3 * DAY }, { albumId: "a-1", name: "2026 夏", nameUpdatedAt: NOW - DAY }, { now: NOW });
-  assertEqual([renamed.name, renamed.previousNames?.[0]?.name], ["2026 夏", "夏の遠征"], "[v455 merge4] アルバム名：新しい名前にし、前の名前は previousNames に残す");
+  const existingAlbum = { albumId: "a-1", name: "夏の遠征", nameUpdatedAt: NOW - 3 * DAY };
+  const renamed = albumRenameFromBackup(existingAlbum, { albumId: "a-1", name: "2026 夏", nameUpdatedAt: NOW - DAY }, { now: NOW });
+  assertEqual([renamed.name, albumPreviousNames(existingAlbum, renamed.name, NOW).map((x) => x.name)], ["2026 夏", ["夏の遠征"]], "[v455 merge4] アルバム名：新しい名前にし、前の名前は previousNames に残す");
+  assertEqual(albumPreviousNames({ name: "c", previousNames: [{ name: "b" }, { name: "a" }, { name: "z" }] }, "d", NOW).map((x) => x.name), ["c", "b", "a"], "[v455 merge4] アルバム名の控えは3つまで（新しい方から）");
   assertEqual(albumRenameFromBackup({ albumId: "a-1", name: "今日直した名前", nameUpdatedAt: NOW }, { albumId: "a-1", name: "時計が先", nameUpdatedAt: NOW + 365 * DAY }, { now: NOW }), null, "[v455 merge4] アルバム名：1日以上先の時刻では変えない");
   assertEqual(albumRenameFromBackup({ albumId: "a-1", name: "今の名前", nameUpdatedAt: NOW }, { albumId: "a-1", name: "古い名前", nameUpdatedAt: NOW - DAY }, { now: NOW }), null, "[v455 merge4] アルバム名：古いバックアップの名前では変えない");
   const mine = await store.addAlbum("ツアー");
