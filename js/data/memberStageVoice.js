@@ -633,13 +633,17 @@ export const VOICE_APPEARANCES = [
     title: "クラスの大嫌いな女子と結婚することになった。",
     yearLabel: "2025年",
     sortKey: "2025-01-03",
-    description: "第4話に出演。",
+    // 【2026-12-17 v455 qa4】＝LOVE 公式 SCHEDULE の出演情報（9533・9538・9539）で、第1話・第4話・第10話に3人の出演を確かめた
+    // （前は「第4話に出演。」だけだった）。役名は第4話・第10話のページに書かれている。公式略称「クラ婚」（アニメ公式サイトの #クラ婚）
+    description: "第1話（2025年1月3日）・第4話（1月24日）・第10話（3月7日）に出演（＝LOVE 公式スケジュールの出演情報）。",
     casts: [cast(ID.noguchi, "奥山梨央"), cast(ID.saito, "上園桃香"), cast(ID.takamatsu, "長谷川柚希")],
     links: [
       { label: OFFICIAL, url: "https://kura-kon.com/" },
       { label: EL_INFO, url: "https://equal-love.jp/schedule/detail/9538" },
+      { label: "第1話の出演情報", url: "https://equal-love.jp/schedule/detail/9533" },
+      { label: "第10話の出演情報", url: "https://equal-love.jp/schedule/detail/9539" },
     ],
-    lastVerifiedDate: LAST_VERIFIED,
+    lastVerifiedDate: "2026-12-17",
   },
   {
     id: "voice-inazuma-eleven-2025",

@@ -1,0 +1,356 @@
+// 質問AI：作品（アニメ・声優・舞台）とメンバーの出演を、両方の向きから答える（v455 qa4・本人の依頼 B§3・§4）。DOM に触れない。
+//
+//   作品 → メンバー：「クラ婚の声優は？」「クラ婚で衣織は何役？」「その3人は何話に出た？」「クラ婚の主題歌は？」「クラ婚の放送日」
+//   メンバー → 作品：「声優経験があるメンバーは？」「メンバーが出演した舞台は？」（1人の出演の一覧は、今までの答え方 answerWorks）
+//
+// 【データ】js/data/memberStageVoice.js（出演・役名・説明）、js/data/groupInfo.js の animeSongs（主題歌）、
+//   ＝LOVE 公式スケジュール（カレンダー。「TVアニメ『…』第4話※髙松瞳、…」のような放送回の予定）。登録に無いことは作らない。
+// 【答えない理由を分ける】reason：
+//   workNoData（作品は分かったが、聞かれたことが未登録）／workNotCast（その人の出演は登録に無い）／workUnsupported（作品の中身など、対応していない質問）
+//   作品を特定できない・候補が複数 は js/qaEngine.js（findWorkMention の結果）で出す。
+// 【このファイルが答えない質問】作品のほかの条件が付いた質問（出演した人の誕生日・「うち年下は」・2作品の比べ）は null を返して、今までの答え方に任せる。
+
+import { STAGE_PRODUCTIONS, VOICE_APPEARANCES } from "./data/memberStageVoice.js";
+import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
+import { getCalendarSnapshot } from "./calendarData.js";
+import { findWorkMention, workKey, WORK_TITLES } from "./qaWorkTitles.js";
+import { makeResultSet, memberItems, stageItems } from "./qaResultSet.js";
+import { QA_MEMBER_NAME_PARTS } from "./data/qaPhrases.js";
+import { CALL_NAME_ENTRIES } from "./data/callNameDictionary.js";
+
+const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
+const nameOf = (id) => MEMBER_BY_ID.get(id)?.name ?? null;
+// メンバーの名前の書き方（フルネーム・姓・名・読み・呼び名）。長いものから消す
+function memberForms(id) {
+  const parts = QA_MEMBER_NAME_PARTS[id] ?? {};
+  const forms = [MEMBER_BY_ID.get(id)?.name, parts.family, parts.given, parts.familyReading, parts.givenReading, ...(CALL_NAME_ENTRIES.find((entry) => entry.memberId === id)?.forms ?? [])];
+  return [...new Set(forms.filter(Boolean).map((form) => String(form).normalize("NFKC")))].sort((a, b) => b.length - a.length);
+}
+
+// 作品の質問で、作品名・メンバー名を除いたあとに残ってよい言葉（これ以外の言葉が残れば、ほかの条件がある質問として今までの答え方に任せる）
+const ASPECT_WORDS = {
+  theme: /主題歌|オープニング|エンディング|テーマ(曲|ソング)?|\bOP\b|\bED\b|OP|ED|タイアップ|歌って(る|た|いる)?|曲/,
+  episodes: /何話|なんわ|話数|第?[0-9０-９]+話|どの回|何回目|エピソード/,
+  date: /いつ|放送日|放送|何年|公開|配信日|発売|始ま|開始|何曜|何時/,
+  role: /役|演じ|キャラ|配役|担当/,
+  cast: /声優|声|CV|cv|出演|出て|出た|出る|出てる|誰|だれ|メンバー|キャスト|参加|イコラブ|＝LOVE|=LOVE|人/,
+};
+// 作品の主題歌の、曲のほうの性質（センター・発売・MV など）→ 曲の名前に置きかえて、曲の答え方に任せる
+const SONG_ATTRIBUTE = /センター|発売|リリース|MV|何枚目|作詞|作曲|編曲|収録|シングル|カップリング|歌詞|振り付け|振付|フォーメーション|歌割|ランキング|売上|順位|披露|ライブ/;
+// ほかの条件（今までの答え方に任せる）
+const OTHER_CONDITION = /誕生日|年齢|何歳|身長|血液|カラー|色|事務所|卒業|年下|年上|ソロ曲|出身|県|大使|うち|以外|ほか|他に|両方|どちら|どっち|一緒に|共通|順番|何人|人数|比べ|多い|少ない|一番|いちばん|最初|最後|前の|次の|ほかの|かつ|または|か、|あらすじ|内容|ストーリー|原作|監督|制作会社|話題|感想|評判|面白|おすすめ|見れる|見られる|配信サイト|サブスク|どこで見/;
+const FILLER = /^(の|で|に|は|が|を|と|って|って何|て|も|や|へ|から|まで|した|して|してる|している|していた|した人|する|やった|やってる|やってた|やっていた|だっけ|だった|ですか|でしたか|ですか|かな|かな？|なの|なん|なんだっけ|教えて|おしえて|知りたい|ください|全部|ぜんぶ|それぞれ|名前|役名|は誰|アニメ|作品|ゲーム|舞台|映画|TV|テレビ|イコラブ|＝LOVE|=LOVE|の中で|に出た|ある|あった|いる|いた|何|なに|どんな|どれ|一覧|について|いつ|こと|もの|の人|今|まだ|もう|お願い|リスト|メンバー|人|子|って誰|声|では|じゃあ|その|この|3人|三人|2人|二人|たち|みんな)+$/;
+
+// カレンダー（公式スケジュール）の、作品の放送回の予定
+function calendarEpisodes(work) {
+  const snapshot = getCalendarSnapshot();
+  const events = snapshot?.events ?? [];
+  const keys = work.keys;
+  return events
+    .filter((event) => !event.missing && keys.some((key) => workKey(event.title).key.includes(key)))
+    .map((event) => ({ event, episode: Number(/第([0-9]+)話/.exec(String(event.title).normalize("NFKC"))?.[1] ?? NaN), date: event.dates?.[0] ?? null }))
+    .filter((entry) => Number.isFinite(entry.episode))
+    .sort((a, b) => a.episode - b.episode);
+}
+
+const fmtDate = (date) => {
+  const [y, m, d] = String(date ?? "").split("-").map(Number);
+  return y && m && d ? `${y}年${m}月${d}日` : String(date ?? "");
+};
+
+function castLine(cast) {
+  const name = nameOf(cast.memberId) ?? cast.memberId;
+  return cast.role ? `${name}（${cast.role}役）` : `${name}${cast.credit ? `（${cast.credit}）` : ""}`;
+}
+
+function workLabel(work) {
+  const record = work.record;
+  const category = record?.category ?? (work.animeSong ? "アニメ" : "");
+  const year = record?.yearLabel ?? work.animeSong?.year ?? "";
+  return `『${work.title}』${category || year ? `（${[category, year].filter(Boolean).join("・")}）` : ""}`;
+}
+
+function workEvidence(work) {
+  const urls = [...(work.record?.links ?? []).map((link) => link.url), ...(work.animeSong?.sourceUrls ?? [])];
+  return [{ label: "舞台・声優の出演記録（公式の発表・出演情報）", checkedAt: work.record?.lastVerifiedDate ?? work.animeSong?.lastVerifiedDate ?? null, urls: [...new Set(urls)].slice(0, 4) }];
+}
+
+function workLinks(work) {
+  const links = [...(work.record?.links ?? [])].slice(0, 3).map((link) => ({ label: `${link.label}（${work.title.length > 14 ? `${work.title.slice(0, 14)}…` : work.title}）`, url: link.url }));
+  return links;
+}
+
+function themeLine(work) {
+  const song = work.animeSong;
+  return song ? `主題歌：＝LOVE「${song.title}」（${song.themeType === "OP" ? "オープニング" : song.themeType === "ED" ? "エンディング" : "主題歌"}）` : null;
+}
+
+// 作品について答える（作品が1つに決まっているとき）。aspect が分からない・ほかの条件があるときは null
+export function answerWorkAsk(rawText, { memberIds = [], mention = null } = {}) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  const found = mention ?? findWorkMention(raw);
+  if (!found?.work) return null;
+  const work = found.work;
+  const record = work.record;
+  const casts = record?.casts ?? (work.animeSong?.voiceCast ?? []).map((cast) => ({ ...cast, credit: null }));
+  // 作品名とメンバーの名前を除いた残り
+  let rest = raw.slice(0, found.span.from) + " " + raw.slice(found.span.to);
+  memberIds.forEach((id) => memberForms(id).forEach((term) => (rest = rest.split(term).join(" "))));
+  rest = rest.replace(/(ちゃん|さん|くん)/g, " ");
+  // 「「女生徒」以外の役」「女生徒じゃなくて名前のある役」：その役を除いた出演（役名が登録にあるときだけ）
+  const excluded = /「?([^「」\s、,]{1,12}?)」?(?:じゃなく|ではなく|以外)/.exec(rest)?.[1];
+  if (excluded && casts.some((cast) => cast.role === excluded) && !memberIds.length) {
+    const others = casts.filter((cast) => cast.role && cast.role !== excluded);
+    const ids = [...new Set(others.map((cast) => cast.memberId))];
+    return { workId: work.id, refs: record ? [{ type: work.kinds.has("stage") ? "stage" : "voice", id: record.id }] : [], evidence: workEvidence(work), links: workLinks(work), status: "answer", intent: "workCast", answerMemberIds: ids, text: `${workLabel(work)}で「${excluded}」以外の役で出演したのは、${others.map(castLine).join("・")}です。`, details: [`「${excluded}」役：${casts.filter((cast) => cast.role === excluded).map((cast) => nameOf(cast.memberId)).join("・")}`] };
+  }
+  // 作品の中身（あらすじ・原作・監督・見られる場所・感想）は登録していない：対応外と言い、答えられることを案内する
+  const unsupported = /あらすじ|内容|ストーリー|原作|監督|制作会社|感想|評判|面白|おすすめ|配信サイト|どこで見|見れる|見られる|サブスク|声優さん|ほかの声優|主人公/.exec(rest)?.[0];
+  if (unsupported) {
+    return { workId: work.id, refs: record ? [{ type: work.kinds.has("stage") ? "stage" : "voice", id: record.id }] : [], evidence: workEvidence(work), links: workLinks(work), status: "notFound", intent: "workUnsupported", reason: "workUnsupported", text: `${workLabel(work)}の${unsupported}は、アプリに登録していません（質問AIの対象外です）。`, details: [`この作品で答えられること：＝LOVE メンバーの出演と役名${work.animeSong ? "・主題歌" : ""}・放送や出演の回など。`, casts.length ? `出演（＝LOVE）：${casts.map(castLine).join("・")}` : null, "作品の中身は、作品の公式サイトで確かめてください。"].filter(Boolean) };
+  }
+  if (OTHER_CONDITION.test(rest) || /じゃなく|ではなく|除/.test(rest)) return null;
+  const aspects = Object.entries(ASPECT_WORDS).filter(([, pattern]) => pattern.test(rest)).map(([key]) => key);
+  // 聞き方の言葉を外して、なお中身のある言葉が残れば、ほかのことを聞いている（今までの答え方に任せる）
+  let leftover = rest;
+  Object.values(ASPECT_WORDS).forEach((pattern) => (leftover = leftover.replace(new RegExp(pattern.source, "g"), " ")));
+  leftover = leftover.replace(/[\s、。,.!！?？「」『』・]/g, "");
+  const leftoverOk = !leftover || FILLER.test(leftover) || /^[ぁ-ゖー]{1,4}$/.test(leftover);
+  const themeAsked = aspects.includes("theme");
+  // 主題歌の曲のほうの性質（「クラ婚の主題歌のセンターは？」）：曲の名前に置きかえた質問を返す（呼ぶ側が曲の答え方で答える）
+  if (themeAsked && SONG_ATTRIBUTE.test(rest) && work.animeSong) {
+    const attribute = rest.slice(rest.search(SONG_ATTRIBUTE)).trim();
+    return { delegate: `「${work.animeSong.title}」の${attribute}`, workId: work.id, note: `『${work.title}』の主題歌「${work.animeSong.title}」のこととして答えています。` };
+  }
+  if (!leftoverOk && !(aspects.length && leftover.length <= 3)) return null;
+  const base = { workId: work.id, refs: record ? [{ type: work.kinds.has("stage") ? "stage" : "voice", id: record.id }] : [], evidence: workEvidence(work), links: workLinks(work) };
+  const castIds = [...new Set(casts.map((cast) => cast.memberId))];
+  const castSet = (label) => (castIds.length >= 2 ? makeResultSet("member", label, memberItems(castIds.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean)), "given") : null);
+
+  // 主題歌
+  if (themeAsked && !aspects.includes("role")) {
+    if (!work.animeSong) {
+      return { ...base, status: "notFound", intent: "workTheme", reason: "workNoData", text: `${workLabel(work)}の主題歌を ＝LOVE が歌ったという記録は、アプリに登録されていません。`, details: [`登録されている出演：${casts.map(castLine).join("・") || "なし"}`, "＝LOVE が主題歌を歌ったアニメは「＝LOVEがアニメの主題歌を歌ったのは？」で調べられます。"] };
+    }
+    const song = work.animeSong;
+    return { ...base, status: "answer", intent: "workTheme", text: `${workLabel(work)}の${song.themeType === "OP" ? "オープニング" : song.themeType === "ED" ? "エンディング" : ""}主題歌は、＝LOVE の「${song.title}」です。`, details: [song.broadcast, song.description, casts.length ? `声優で出演：${casts.map(castLine).join("・")}` : null].filter(Boolean), answerSongTitle: song.title };
+  }
+  // 放送回（何話）・放送日
+  const episodes = calendarEpisodes(work);
+  const descEpisodes = [...String(record?.description ?? "").normalize("NFKC").matchAll(/第([0-9]+)話/g)].map((m) => Number(m[1]));
+  const askedEpisode = Number(/第?([0-9]+)話/.exec(rest)?.[1] ?? NaN);
+  if (aspects.includes("episodes") || (aspects.includes("date") && Number.isFinite(askedEpisode))) {
+    const focusMembers = memberIds.filter((id) => castIds.includes(id));
+    const who = focusMembers.length ? focusMembers.map(nameOf).join("・") : castIds.length >= 2 ? `${castIds.length}人（${castIds.map(nameOf).join("・")}）` : castIds.map(nameOf).join("・");
+    if (Number.isFinite(askedEpisode)) {
+      const hit = episodes.find((entry) => entry.episode === askedEpisode);
+      if (hit) return { ...base, status: "answer", intent: "workEpisodes", text: `${workLabel(work)}の第${askedEpisode}話は、${fmtDate(hit.date)}の放送です（＝LOVE 公式スケジュール）。`, details: [hit.event.title, `出演：${casts.map(castLine).join("・")}`], evidence: [...base.evidence, { label: "＝LOVE 公式スケジュール", checkedAt: null, urls: [hit.event.url].filter(Boolean) }] };
+    }
+    if (episodes.length) {
+      return {
+        ...base,
+        status: "answer",
+        intent: "workEpisodes",
+        answerMemberIds: focusMembers.length ? focusMembers : castIds,
+        resultSet: castSet(`${work.title}に出演したメンバー`),
+        text: `${workLabel(work)}で${who}が出演した回は、${episodes.map((entry) => `第${entry.episode}話（${fmtDate(entry.date)}放送）`).join("・")}です（＝LOVE 公式スケジュールの出演情報）。`,
+        details: [record?.description, `役：${casts.map(castLine).join("・")}`, "公式スケジュールに載った回だけです。ほかの回にも出ているかは、アプリでは分かりません。"].filter(Boolean),
+        evidence: [...base.evidence, { label: "＝LOVE 公式スケジュール（放送回の出演情報）", checkedAt: null, urls: episodes.map((entry) => entry.event.url).filter(Boolean).slice(0, 4) }],
+      };
+    }
+    if (descEpisodes.length) return { ...base, status: "answer", intent: "workEpisodes", answerMemberIds: castIds, text: `${workLabel(work)}で${who}が出演したのは、${descEpisodes.map((n) => `第${n}話`).join("・")}です（登録上）。`, details: [record?.description, `役：${casts.map(castLine).join("・")}`].filter(Boolean) };
+    return { ...base, status: "notFound", intent: "workEpisodes", reason: "workNoData", text: `${workLabel(work)}で何話に出演したかは、アプリに登録されていません。`, details: [`登録されている出演：${casts.map(castLine).join("・")}`, record?.yearLabel ? `時期：${record.yearLabel}` : null].filter(Boolean) };
+  }
+  if (aspects.includes("date") && !aspects.includes("role")) {
+    const when = work.animeSong?.broadcast ?? record?.period ?? record?.yearLabel ?? null;
+    const first = episodes[0];
+    if (!when && !first) return { ...base, status: "notFound", intent: "workDate", reason: "workNoData", text: `${workLabel(work)}の放送・公開の日は、アプリに登録されていません。` };
+    const upcoming = /予定|未発表/.test(`${record?.yearLabel ?? ""}${record?.description ?? ""}`);
+    return { ...base, status: "answer", intent: "workDate", text: `${workLabel(work)}：${when ?? `${fmtDate(first.date)}から放送`}${upcoming ? "（予定。変わることがあります）" : ""}。`, details: [record?.description, episodes.length ? `メンバーが出演した回：${episodes.map((entry) => `第${entry.episode}話 ${fmtDate(entry.date)}`).join("・")}` : null, casts.length ? `出演：${casts.map(castLine).join("・")}` : null].filter(Boolean) };
+  }
+  // メンバーを挙げた質問：その人の役（出ていなければ、登録に無いと言う）
+  if (memberIds.length) {
+    const lines = memberIds.map((id) => {
+      const own = casts.filter((cast) => cast.memberId === id);
+      return own.length ? `${nameOf(id)}は${own.map((cast) => (cast.role ? `「${cast.role}」役` : cast.credit ?? "出演")).join("・")}` : null;
+    });
+    const missing = memberIds.filter((id, index) => !lines[index]);
+    if (missing.length === memberIds.length) {
+      return { ...base, status: "notFound", intent: "workRole", reason: "workNotCast", text: `${workLabel(work)}に${missing.map(nameOf).join("・")}が出演した記録は、アプリに登録されていません。`, details: [`登録されている＝LOVE の出演：${casts.map(castLine).join("・") || "なし"}`] };
+    }
+    return { ...base, status: "answer", intent: "workRole", answerMemberIds: memberIds.filter((id) => !missing.includes(id)), text: `${workLabel(work)}で、${lines.filter(Boolean).join("、")}で出演しています。`, details: [missing.length ? `${missing.map(nameOf).join("・")}の出演は登録されていません。` : null, record?.description, themeLine(work), `出演（＝LOVE）：${casts.map(castLine).join("・")}`].filter(Boolean) };
+  }
+  // 出演したメンバー（「〜の声優は？」「〜に出てたメンバーは？」「〜」だけ）
+  if (!casts.length) return { ...base, status: "notFound", intent: "workCast", reason: "workNoData", text: `${workLabel(work)}に出演した＝LOVE のメンバーは、アプリに登録されていません。`, details: [themeLine(work)].filter(Boolean) };
+  const isStage = work.kinds.has("stage");
+  return {
+    ...base,
+    status: "answer",
+    intent: "workCast",
+    answerMemberIds: castIds,
+    resultSet: castSet(`${work.title}に出演したメンバー`),
+    text: `${workLabel(work)}に${isStage ? "出演した" : "声優で出演した"}＝LOVE のメンバーは、${casts.map(castLine).join("・")}です。`,
+    details: [record?.description, record?.period, episodes.length ? `出演した回（公式スケジュール）：${episodes.map((entry) => `第${entry.episode}話 ${fmtDate(entry.date)}`).join("・")}` : null, themeLine(work)].filter(Boolean),
+  };
+}
+
+// 声優・舞台の経験があるメンバー／メンバーが出た作品の一覧（メンバーを挙げていない質問）
+const VOICE_EXPERIENCE = /声優|声の出演|声を(担当|やっ|あて)|アフレコ|CV/;
+const STAGE_EXPERIENCE = /舞台|ミュージカル|朗読劇/;
+const HAS_DONE = /経験|したこと|やったこと|出たこと|立ったこと|やってる|やってた|してる|してた|した人|やった人|したメンバー|やったメンバー|出たメンバー|出演したメンバー|出てるメンバー|できる|ある人|あるメンバー/;
+const ASK_WHO = /メンバー|誰|だれ|人|子/;
+const ASK_WORKS = /作品|アニメ|ゲーム|舞台|ミュージカル|朗読劇/;
+const CALENDAR_WORDS = /予定|今度|次の|これから|今月|来月|今週|来週|チケット|当日|いつ|何時|会場|劇場はどこ/;
+
+export function answerCareerList(rawText, { memberIds = [], hasOtherEntity = false } = {}) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  if (memberIds.length || hasOtherEntity || CALENDAR_WORDS.test(raw) || /^(あの|その|この|それ)/.test(raw) || /年|月|最新|新しい|最近|一番|多い|何人|何件|順|ランキング|うち|以外|卒業|今の|現役/.test(raw)) return null;
+  // 作品名（候補・2つ以上を含む）が入っていれば、作品の質問（ここでは答えない）。メンバーの名前の一部（「さいとうさん」）があれば、人の質問（ここでは答えない）
+  if (findWorkMention(raw)) return null;
+  if (/さん|ちゃん|くん/.test(raw) || MEMBERS.some((member) => memberForms(member.id).some((form) => form.length >= 2 && raw.includes(form)))) return null;
+  const kind = VOICE_EXPERIENCE.test(raw) ? "voice" : STAGE_EXPERIENCE.test(raw) && /出演|出た|出て|立った|経験|やった|したこと/.test(raw) ? "stage" : null;
+  if (!kind) return null;
+  const pool = kind === "voice" ? VOICE_APPEARANCES : STAGE_PRODUCTIONS;
+  const label = kind === "voice" ? "声優（アニメ・ゲーム・吹替など）" : "舞台（ミュージカル・朗読劇を含む）";
+  // 「声優経験があるメンバーは？」：人の一覧
+  // 種類の言葉（「ミュージカルか朗読劇」「ゲーム」）があれば、その種類だけ
+  const kindWords = kind === "voice" ? raw.match(/劇場アニメ|TVアニメ|テレビアニメ|アニメ|ゲーム|吹き?替え|ボイスドラマ|ナレーション/g) : raw.match(/ミュージカル|朗読劇/g);
+  const wantKinds = (kindWords ?? []).map((word) => (word === "テレビアニメ" ? "TVアニメ" : /吹き?替え/.test(word) ? "日本語吹替" : word));
+  const inKind = (work) => !wantKinds.length || wantKinds.some((want) => String(work.category ?? "").includes(want));
+  const kindLabel = wantKinds.length ? wantKinds.join("・") : label;
+  if ((HAS_DONE.test(raw) && ASK_WHO.test(raw)) || (/誰|だれ/.test(raw) && !ASK_WORKS.test(raw.replace(/声優/g, "")))) {
+    const counts = new Map();
+    pool.filter(inKind).forEach((work) => [...new Set((work.casts ?? []).map((cast) => cast.memberId))].forEach((id) => counts.set(id, (counts.get(id) ?? 0) + 1)));
+    const rows = [...counts.entries()].filter(([id]) => MEMBER_BY_ID.has(id)).sort((a, b) => b[1] - a[1]);
+    const active = rows.filter(([id]) => MEMBER_BY_ID.get(id).status !== MEMBER_STATUS.GRADUATED);
+    const graduated = rows.filter(([id]) => MEMBER_BY_ID.get(id).status === MEMBER_STATUS.GRADUATED);
+    const line = (list) => list.map(([id, n]) => `${nameOf(id)}（${n}作品）`).join("・");
+    return {
+      status: "answer",
+      intent: kind === "voice" ? "voiceExperience" : "stageExperience",
+      answerMemberIds: rows.map(([id]) => id),
+      resultSet: makeResultSet("member", `${kindLabel}の出演の記録があるメンバー`, memberItems(rows.map(([id]) => MEMBER_BY_ID.get(id))), "given"),
+      text: active.length ? `${kindLabel}の出演の記録があるメンバーは、今のメンバーでは${active.length}人です：${line(active)}。` : `${kindLabel}の出演の記録がある今のメンバーは、登録されていません。`,
+      details: [graduated.length ? `卒業したメンバー：${line(graduated)}` : null, kind === "voice" ? "結成当初のゲーム「駅メモ！」など、全員で出演した作品も数えています。1人ずつの作品は「（名前）が声優をしたアニメは？」で見られます。" : "1人ずつの作品は「（名前）が出た舞台は？」で見られます。"].filter(Boolean),
+      evidence: [{ label: "舞台・声優の出演記録（公式の発表・出演情報）", checkedAt: null, urls: [] }],
+    };
+  }
+  // 「メンバーが出演した舞台は？」「メンバーが声優をしたアニメは？」：作品の一覧
+  if (ASK_WORKS.test(raw) || /どれ|何|一覧|教えて|は[？?]?$/.test(raw)) {
+    const categoryWord = kind === "voice" ? /劇場アニメ|TVアニメ|テレビアニメ|アニメ|ゲーム|吹き?替え|ボイスドラマ/.exec(raw)?.[0] : /ミュージカル|朗読劇/.exec(raw)?.[0];
+    const want = categoryWord === "テレビアニメ" ? "TVアニメ" : /吹き?替え/.test(categoryWord ?? "") ? "日本語吹替" : categoryWord;
+    const list = pool.filter((work) => !want || String(work.category ?? "").includes(want)).slice().sort((a, b) => String(b.sortKey).localeCompare(String(a.sortKey)));
+    if (!list.length) return null;
+    return {
+      status: "answer",
+      intent: kind === "voice" ? "voiceWorks" : "stageWorks",
+      resultSet: makeResultSet("activity", `メンバーが出た${want ?? label}`, stageItems(list, null), "desc"),
+      text: `メンバーが出演した${want ?? label}は、登録上${list.length}作品です（新しい順）。`,
+      details: list.slice(0, 12).map((work) => `${work.yearLabel}「${work.title}」：${[...new Set((work.casts ?? []).map((cast) => nameOf(cast.memberId)).filter(Boolean))].join("・")}`),
+      evidence: [{ label: "舞台・声優の出演記録（公式の発表・出演情報）", checkedAt: null, urls: [] }],
+    };
+  }
+  return null;
+}
+
+// 文の中に名前が出てくるメンバー（姓・名・読み・呼び名。2文字以上の書き方だけ）
+export function membersNamedIn(rawText) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  return MEMBERS.filter((member) => memberForms(member.id).some((form) => form.length >= 2 && raw.includes(form))).map((member) => member.id);
+}
+
+// 候補が1つだけで、文に出てくるメンバーがその作品に出ている（「樹愛羅が声やってる月見パイのキャラ」）か
+export function candidateFitsMembers(rawText, work) {
+  const ids = membersNamedIn(rawText);
+  const casts = work.record?.casts ?? work.animeSong?.voiceCast ?? [];
+  return ids.length > 0 && ids.every((id) => casts.some((cast) => cast.memberId === id));
+}
+
+// 作品の候補（聞き返し）を、質問の形にする
+export function workCandidateQuestions(rawText, mention) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  return mention.candidates.map((work) => ({ label: `『${work.title}』`, question: `${raw.slice(0, mention.span.from)}『${work.title}』${raw.slice(mention.span.to)}`, workId: work.id }));
+}
+
+export { WORK_TITLES };
+
+// ===== 雑誌の掲載（js/data/magazines.js。v452 で登録した 343 件。今までは質問AIから使えなかった） =====
+// 「衣織が載った雑誌は？」「衣織と舞香が一緒に掲載された雑誌は？」「舞香が表紙の雑誌は？」「2026年に衣織が載った雑誌」
+// 2人以上を挙げたときは、告知に全員の名前が出た号だけ（＝LOVE 名義の号は、誰が載ったか分からないので数えない）
+import { MAGAZINE_RECORDS, MAGAZINES_CHECKED_DATE } from "./data/magazines.js";
+const MAGAZINE_ASK = /雑誌|掲載|表紙|グラビア|巻頭/;
+export function answerMagazineAsk(rawText, { memberIds = [] } = {}) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  if (!memberIds.length || !MAGAZINE_ASK.test(raw)) return null;
+  // 写真集・テレビ・CM・曲の「表紙」（ジャケット）は別の答え方
+  if (/写真集|テレビ|番組|CM|ジャケット|曲|シングル|アルバム|CD|何人|多い|一番|ランキング|いつから|最初|初めて/.test(raw)) return null;
+  const role = /表紙|裏表紙|巻頭|グラビア|インタビュー|対談|連載|付録/.exec(raw)?.[0] ?? null;
+  const year = /((?:19|20)\d{2})年/.exec(raw)?.[1] ?? null;
+  const list = MAGAZINE_RECORDS.filter((record) => memberIds.every((id) => (record.memberIds ?? []).includes(id)))
+    .filter((record) => !role || (role === "表紙" ? (record.coverMemberIds ?? []).some((id) => memberIds.includes(id)) || ((record.roles ?? []).includes("表紙") && record.form === "solo") : (record.roles ?? []).includes(role)))
+    .filter((record) => !year || String(record.date).startsWith(year))
+    .slice()
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const who = memberIds.map(nameOf).join("と");
+  const cond = `${year ? `${year}年に` : ""}${memberIds.length >= 2 ? `${who}が一緒に` : `${who}が`}${role ? `${role}で` : ""}`;
+  const evidence = [{ label: "雑誌の掲載（＝LOVE 公式 SCHEDULE の告知で確かめたもの）", checkedAt: MAGAZINES_CHECKED_DATE, urls: list.flatMap((record) => record.officialUrls ?? []).slice(0, 3) }];
+  const links = memberIds.slice(0, 2).map((id) => ({ label: `${nameOf(id)}の個人ページ（MAGAZINE）`, target: { kind: "member", memberId: id } }));
+  if (!list.length) return { status: "notFound", intent: "magazines", reason: "noData", text: `${cond}掲載された雑誌は、アプリに登録されていません。`, details: [`登録は＝LOVE 公式サイトの告知で確かめた号だけです（${MAGAZINES_CHECKED_DATE} 時点）。＝LOVE 名義の号は、誰が載ったか分からないので数えていません。`], evidence, links };
+  const line = (record) => `${fmtDate(record.date)}：${record.magazine}${record.issue ? ` ${record.issue}` : ""}${(record.roles ?? []).length ? `（${record.roles.join("・")}）` : ""}`;
+  return {
+    status: "answer",
+    intent: "magazines",
+    text: `${cond}掲載された雑誌は、登録上${list.length}冊（号）です。新しいものは${line(list[0])}。`,
+    details: [...list.slice(0, 8).map(line), list.length > 8 ? `ほか${list.length - 8}冊。全部は個人ページの「MAGAZINE」で見られます。` : null].filter(Boolean),
+    evidence,
+    links,
+  };
+}
+
+// ===== テレビ出演（バラエティ・情報番組）のうち、スポーツの番組 =====
+// 番組のジャンルはデータに無いので、番組名に入っている言葉（野球・駅伝・SASUKE など）で分ける。答えに「番組名から判断」と書く
+import { TV_VARIETY_RECORDS, TV_VARIETY_REGULARS, TV_VARIETY_CHECKED_DATE } from "./data/tvVariety.js";
+const SPORT_PROGRAM = /野球|プロ野球|ベイスターズ|タイガース|ジャイアンツ|カープ|スワローズ|ドラゴンズ|ファイターズ|ホークス|マリーンズ|ライオンズ|イーグルス|バファローズ|スポーツ|SPORTS|駅伝|マラソン|SASUKE|サッカー|Jリーグ|ゴルフ|競馬|ボクシング|格闘|五輪|オリンピック|陸上|バレーボール|バスケ|ラグビー|相撲|甲子園|スタジアム/;
+export function answerSportTv(rawText, { memberIds = [] } = {}) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  // 「スポーツ（関連・系）の番組」「野球の番組」だけ。番組の名前を挙げた質問・MC や司会を聞く質問は、今までの答え方（番組・レギュラー）に任せる
+  const sportWord = /スポーツ|野球/.exec(raw)?.[0];
+  if (!sportWord || !/番組/.test(raw) || memberIds.length > 1 || /MC|司会|レギュラー|ニュース|名前は/.test(raw)) return null;
+  const rawKey = workKey(raw).key;
+  if ([...TV_VARIETY_RECORDS, ...TV_VARIETY_REGULARS].some((record) => { const key = workKey(record.program).key; return key.length >= 4 && rawKey.includes(key); })) return null;
+  const wordPattern = sportWord === "スポーツ" ? SPORT_PROGRAM : /野球|ベイスターズ|タイガース|ジャイアンツ|カープ|スワローズ|ドラゴンズ|ファイターズ|ホークス|マリーンズ|ライオンズ|イーグルス|バファローズ|甲子園/;
+  const forMember = (ids) => memberIds.length === 0 || memberIds.some((id) => (ids ?? []).includes(id));
+  const singles = TV_VARIETY_RECORDS.filter((record) => wordPattern.test(record.program) && forMember(record.memberIds)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const regulars = TV_VARIETY_REGULARS.filter((regular) => wordPattern.test(regular.program) && forMember(regular.memberIds));
+  const who = memberIds.length ? nameOf(memberIds[0]) : "メンバー";
+  const label = sportWord === "スポーツ" ? "スポーツの番組" : `${sportWord}の番組`;
+  const evidence = [{ label: "テレビ出演の記録（＝LOVE 公式の出演告知）", checkedAt: TV_VARIETY_CHECKED_DATE, urls: singles.flatMap((record) => record.officialUrls ?? []).slice(0, 3) }];
+  const note = "番組のジャンルは登録していないので、番組名（野球・駅伝・SASUKE など）から判断しています。番組名に出ない出演は数えていません。";
+  if (!singles.length && !regulars.length) return { status: "notFound", intent: "sportTv", reason: "noData", text: `${who}が出演した${label}は、アプリに登録されていません（番組名から判断）。`, details: [note], evidence };
+  const programs = [...new Set(singles.map((record) => record.program))];
+  return {
+    status: "answer",
+    intent: "sportTv",
+    text: `${who}が出演した${label}（番組名から判断）は、${regulars.length ? `レギュラー：${regulars.map((regular) => `${regular.program}${regular.kind ? `（${regular.kind}）` : ""}`).join("・")}、` : ""}単発の出演が${singles.length}回（${programs.length}番組）です。`,
+    details: [...singles.slice(0, 8).map((record) => `${fmtDate(record.date)}：${record.program}（${record.station}）${memberIds.length ? "" : `：${(record.memberIds ?? []).map(nameOf).filter(Boolean).join("・")}`}`), note],
+    evidence,
+  };
+}
+
+// ===== 2つの作品の出演者の組み合わせ（「AかBのどちらかに出たメンバーを全員」「両方に出た人」「Aには出たけどBには出ていない人」） =====
+// 今までの答え方（memberSetUnion など）が答えられなかったときだけ使う（js/qaEngine.js）
+export function answerWorkSetOp(rawText, works) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  if (!works || works.length !== 2 || !/メンバー|誰|だれ|人|子/.test(raw)) return null;
+  const op = /けど|には出て(い)?ない|に出て(い)?ない|出てない/.test(raw) ? "diff" : /両方|どちらにも|どっちにも|ともに|共通/.test(raw) ? "and" : /どちらか|どっちか|いずれか|か一方|全員|みんな/.test(raw) ? "or" : null;
+  if (!op) return null;
+  // 質問に書かれた順（「Aには出たけどBには出ていない」の A・B）
+  const order = works.slice().sort((a, b) => raw.indexOf(a.title.normalize("NFKC").slice(0, 4)) - raw.indexOf(b.title.normalize("NFKC").slice(0, 4)));
+  const castsOf = (work) => [...new Set((work.record?.casts ?? work.animeSong?.voiceCast ?? []).map((cast) => cast.memberId))];
+  const [a, b] = order.map(castsOf);
+  const ids = op === "or" ? [...new Set([...a, ...b])] : op === "and" ? a.filter((id) => b.includes(id)) : a.filter((id) => !b.includes(id));
+  const label = op === "or" ? `『${order[0].title}』か『${order[1].title}』のどちらかに出演した` : op === "and" ? `『${order[0].title}』と『${order[1].title}』の両方に出演した` : `『${order[0].title}』に出演して、『${order[1].title}』には出演していない`;
+  const evidence = [{ label: "舞台・声優の出演記録（公式の発表・出演情報）", checkedAt: null, urls: [] }];
+  if (!ids.length) return { status: "notFound", intent: "workSetOp", reason: "noData", text: `${label}メンバーは、登録されていません。`, details: order.map((work) => `『${work.title}』：${castsOf(work).map(nameOf).join("・") || "なし"}`), evidence };
+  return { status: "answer", intent: "workSetOp", answerMemberIds: ids, resultSet: ids.length >= 2 ? makeResultSet("member", `${label}メンバー`, memberItems(ids.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean)), "given") : null, text: `${label}メンバーは、${ids.map(nameOf).join("・")}です（${ids.length}人・登録上）。`, details: order.map((work) => `『${work.title}』：${castsOf(work).map(nameOf).join("・")}`), evidence };
+}

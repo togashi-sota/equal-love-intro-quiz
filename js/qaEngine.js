@@ -131,6 +131,8 @@ import { readDateOrder, isBareOrderRequest, answerOrderedResultSet, answerMember
 import { hasSongRelationPhrase } from "./qaSongFilter.js";
 import { answerListOperation } from "./qaListOps.js";
 import { nextExprChain, readRebuildRequest, readSingularPointerOnList, readFragmentCompletion, resolveInlineCorrection } from "./qaExprChain.js";
+import { findWorkMention, replaceWorkMention, worksContainingWord, WORK_TITLE_BY_ID } from "./qaWorkTitles.js";
+import { answerWorkAsk, answerCareerList, workCandidateQuestions, answerMagazineAsk, answerSportTv, candidateFitsMembers, answerWorkSetOp } from "./qaWorkAsk.js";
 
 export const QA_STATUS = Object.freeze({ ANSWER: "answer", CANDIDATES: "candidates", NOT_FOUND: "notFound", REFUSE: "refuse", UNKNOWN: "unknown" });
 export const QA_NOT_FOUND_TEXT = "現在登録されている情報では確認できません。";
@@ -1384,13 +1386,14 @@ function answerWorks(memberId, kind, parsed = null, today = todayForActivities) 
   const period = parsed && !twoYears ? extractQaPeriod(parsed.raw.normalize("NFKC"), today) : null;
   // 【R17】種類の言葉（「ミュージカル出てたよね？」）があれば、その種類の作品だけ
   const raw = parsed?.raw?.normalize("NFKC") ?? "";
-  const categoryWord = kind === "stage" ? /ミュージカル|朗読劇/.exec(raw)?.[0] : /劇場アニメ|アニメ映画|TVアニメ|テレビアニメ|ゲーム|吹き?替え|ナレーション|ボイスドラマ/.exec(raw)?.[0];
+  // 【v455 qa4】「アニメ」だけのとき（「衣織が声優をしたアニメは？」）は、TVアニメ・劇場アニメの両方（ゲーム・吹替などを除く）
+  const categoryWord = kind === "stage" ? /ミュージカル|朗読劇/.exec(raw)?.[0] : /劇場アニメ|アニメ映画|TVアニメ|テレビアニメ|ゲーム|吹き?替え|ナレーション|ボイスドラマ|アニメ/.exec(raw)?.[0];
   const categoryOf = (work) => (categoryWord === "アニメ映画" ? "劇場アニメ" : categoryWord === "テレビアニメ" ? "TVアニメ" : /吹き?替え/.test(categoryWord ?? "") ? "日本語吹替" : categoryWord);
   const list = (pools[kind] ?? []).filter((work) => (work.casts ?? []).some((cast) => cast.memberId === memberId) && (!period || (String(work.sortKey) >= period.from && String(work.sortKey) <= period.to)) && (!categoryWord || String(work.category ?? "").includes(categoryOf(work)))).sort((a, b) => String(b.sortKey).localeCompare(String(a.sortKey)));
   if (!list.length) return notFound(`member${kind}`, `${QA_NOT_FOUND_TEXT}${name}の${period ? `${period.label}の` : ""}${categoryWord ? `${categoryWord}の` : ""}${label}の出演は、アプリに登録されていません。`, { reason: "noData", links: [memberLink(memberId)] });
   return result(QA_STATUS.ANSWER, `member${kind}`, {
     resultSet: makeResultSet("activity", `${name}の${categoryWord ? `${categoryWord}の` : ""}${label}の出演`, stageItems(list, memberId), "desc"),
-    text: list.length === 1 && categoryWord ? `${name}の${categoryWord}の出演は、登録上1件：${list[0].yearLabel}「${list[0].title}」です。` : `${name}の${categoryWord ? `${categoryWord}の` : ""}${label}の出演は、登録上${list.length}件です。`,
+    text: list.length === 1 && categoryWord ? `${name}の${categoryWord}の出演は、登録上1件：${list[0].yearLabel}「${list[0].title}」です。` : `${name}の${categoryWord ? `${categoryWord}の${kind === "voice" ? "声優" : label}` : label}の出演は、登録上${list.length}件です。`,
     details: list.slice(0, 5).map((work) => {
       const role = work.casts.find((cast) => cast.memberId === memberId)?.role;
       return `${work.yearLabel}「${work.title}」${role ? `（${role}）` : ""}`;
@@ -2723,6 +2726,20 @@ function decide(parsed, today) {
     if (parsed.raw.trim() && GROUP_INFO.introduction?.text) return answerGroupInfo({ ...parsed, raw: "どんなグループ" });
     return result(QA_STATUS.UNKNOWN, "empty", { text: "質問を入れてください。", note: "" });
   }
+  // 【v455 qa4】作品（アニメ・声優・舞台）の質問を、作品とメンバーの両方の向きから答える（js/qaWorkAsk.js）。
+  // 作品名は正式名・公式の略称・かな・一部分でも分かる（js/qaWorkTitles.js）。ほかの条件が付いた質問は null で、下の今までの答え方へ
+  {
+    // 雑誌の掲載（「衣織と舞香が一緒に掲載された雑誌は？」）・スポーツの番組（「笙古が出演したスポーツ関連の番組は？」）
+    const magazineOrSport = parsed.songIds.length ? null : answerMagazineAsk(parsed.raw, { memberIds: parsed.memberIds }) ?? answerSportTv(parsed.raw, { memberIds: parsed.memberIds });
+    if (magazineOrSport) return result(magazineOrSport.status, magazineOrSport.intent, magazineOrSport);
+    const careerList = answerCareerList(parsed.raw, { memberIds: parsed.memberIds, hasOtherEntity: parsed.songIds.length > 0 });
+    if (careerList) return result(careerList.status, careerList.intent, careerList);
+    const workAsk = parsed.songIds.length ? null : answerWorkAsk(parsed.raw, { memberIds: parsed.memberIds });
+    if (workAsk?.delegate) {
+      const inner = decide(parseQuestion(workAsk.delegate), today);
+      if (inner.status === QA_STATUS.ANSWER) return { ...inner, contextNote: [workAsk.note, inner.contextNote].filter(Boolean).join(" ") };
+    } else if (workAsk) return result(workAsk.status, workAsk.intent, workAsk);
+  }
   // 【R21】曲順（セトリ）が登録されている公演の一覧（「2024年のライブで、セトリが残っているのはどれ？」）：年があればその年だけ
   if (/(セトリ|セットリスト|曲順)(が|の)?(残って|分かる|わかる|登録されて|載って|ある)/.test(parsed.raw) && /(どれ|どの|一覧|全部|並べ|教えて|は[？?]?$|ある[？?]?$|公演|ライブ|もの)/.test(parsed.raw) && !parsed.songIds.length && !parsed.memberIds.length) {
     const year = parsed.year ?? yearFromWords(parsed.raw, today);
@@ -2804,9 +2821,25 @@ function decide(parsed, today) {
   }
   // 【R18】『』「」で書いた作品名の中の言葉（『クラスの大嫌いな女子と結婚することになった。』の「結婚」）は、推測の質問の言葉に数えない
   const quotedTitle = /[『「][^』」]{2,60}[』」]/;
-  const specRaw = KNOWN_WORK_TITLES.reduce((text, title) => text.split(title).join("作品"), parsed.raw.normalize("NFKC").replace(new RegExp(quotedTitle.source, "g"), "作品"));
+  let specRaw = KNOWN_WORK_TITLES.reduce((text, title) => text.split(title).join("作品"), parsed.raw.normalize("NFKC").replace(new RegExp(quotedTitle.source, "g"), "作品"));
+  // 【v455 qa4】「。」の無い正式名・略称・一部分（「クラスの嫌いな女子と結婚するアニメ」）の作品名も、推測の言葉に数えない
+  const specMention = findWorkMention(specRaw);
+  if (specMention?.work) specRaw = `${specRaw.slice(0, specMention.span.from)}作品${specRaw.slice(specMention.span.to)}`;
   const specParsed = specRaw !== parsed.raw.normalize("NFKC") ? parseQuestion(specRaw) : parsed;
   if (includesAny(textWithoutEntities(specParsed), P.speculation) || /(来年|今後|これから|次)(に|は)?.{0,12}(1位になる|1位を取る|売れる|ヒットする|ブレイクする)|いつ卒業(する|しますか)|揉め|もめた|不仲|喧嘩|けんか|確執|干され/.test(specParsed.raw)) {
+    // 【v455 qa4】推測の言葉が、作品名の中の言葉だけ（「私結婚しました」の「結婚」）で、メンバーの私生活・予想を聞く言葉が無いなら、
+    // 断らずに「この作品のことですか？」と聞き返す（作品だと決めつけない）
+    const specText = textWithoutEntities(specParsed);
+    const specWords = P.speculation.filter((word) => specText.includes(word));
+    const titleWorks = specWords.length ? [...new Set(specWords.flatMap((word) => worksContainingWord(word)))] : [];
+    if (titleWorks.length && titleWorks.length <= 3 && !specParsed.songIds.length && !/場所|行き方|どこ|聖地|MV|式場|式/.test(specParsed.raw) && specWords.every((word) => worksContainingWord(word).length) && !/メンバー|誰|だれ|相手|予定|いつ|発表|彼|好きな|思う|しそう|したい|してほしい|する[?？]?$|するの|した人|してる|願/.test(specParsed.raw)) {
+      return result(QA_STATUS.CANDIDATES, "workClarify", {
+        reason: "workCandidates",
+        text: `「${specWords[0]}」が名前に入っている作品のことですか？（メンバーの私生活や予想の質問には答えていません）`,
+        details: ["作品の名前（略称や一部分でもよい）と、知りたいこと（声優・役・主題歌・何話など）を一緒に書くと答えられます。"],
+        candidates: titleWorks.map((work) => ({ label: `『${work.title}』`, question: `『${work.title}』に出演したメンバーは？`, workId: work.id })),
+      });
+    }
     return result(QA_STATUS.REFUSE, "speculation", {
       text: "推測や好みの質問には答えられません。アプリに登録された事実だけを答えます。",
       details: ["発表された情報を知りたいときは、「最新情報」や公式サイトを見てください。"],
@@ -5191,7 +5224,94 @@ function readLatestLiveQuestion(text, today) {
   if (parsed.memberIds.length || parsed.songIds.length) return null;
   return readLatestLiveSetlist(text, today);
 }
+// 【v455 qa4】作品名（略称・かな・一部分・軽い入力ミス）を正式名に置きかえてから答える。
+// ・作品が1つに決まる：『正式名』に置きかえた質問で答え、「「クラ婚」は『…』のこととして答えています」と書く。
+//   正式名どおりに書いた質問は、今までの答えが答えられなかったときだけ置きかえた答えを使う（今の正解を変えない）。
+// ・候補が2つ以上・当たり方が弱い：決めつけずに候補を出して聞き返す（今までの答えがはっきり答えていれば、そちらを使う）。
+// ・会話の続き（「その3人は何話に出た？」「主題歌は？」）：前の答えの作品を補って聞き直す。
+// ・作品を聞いているのに作品が分からない：「どの作品か分からなかった」と、聞き直し方を案内する。
+const WEAK_ANSWER_INTENTS = /^(unknown|speculation|appGuide.*|memberTextSearch|memberUnknownAttribute|droppedCondition|eventByName|typo)$/;
+const isWeakAnswer = (answer) => !answer || answer.status === QA_STATUS.UNKNOWN || answer.status === QA_STATUS.REFUSE || WEAK_ANSWER_INTENTS.test(answer.intent ?? "");
+const WORK_FOLLOW = /何話|話数|第[0-9０-９]+話|主題歌|オープニング|エンディング|OP|ED|役|声優|キャスト|放送|出演|出て|出た/;
+const WORK_ASKING = /アニメ|声優|ドラマ|舞台|ミュージカル|映画|作品|番組|ゲーム|主題歌|吹き?替え|役/;
 export function answerQuestion(text, options = {}) {
+  const conversation = options.conversation && typeof options.conversation === "object" ? options.conversation : null;
+  if (options.noWorkAlias) return answerQuestionBeforeWork(text, options);
+  const raw = String(text ?? "").normalize("NFKC");
+  let mention = findWorkMention(raw);
+  const multipleWorks = mention?.multiple ? mention.works : null;
+  if (multipleWorks) mention = null;
+  // 候補が1つだけで、文に名前が出たメンバーがその作品に出ている：その作品として答える（注で知らせる）
+  if (mention?.candidates?.length === 1 && candidateFitsMembers(raw, mention.candidates[0])) mention = { work: mention.candidates[0], span: mention.span, matchedText: mention.matchedText, how: "partial" };
+  let followText = null;
+  // 会話の続き：前の答えが作品の答えで、今の質問に作品名が無く、作品について聞く短い質問
+  if (!mention && conversation?.workTopicId && WORK_FOLLOW.test(raw) && (/^(その|この|あの|それ|じゃあ|じゃ|で、|では|ちなみに)/.test(raw) || raw.length <= 14)) {
+    const work = findWorkMention(`『${conversation.workTopicTitle}』`)?.work;
+    if (work) {
+      const rest = raw.replace(/^(じゃあ|じゃ|で、|では|ちなみに)[、,\s]*/, "").replace(/^(その|この|あの)(3人|三人|2人|二人|人たち|人|子たち|メンバー|アニメ|作品|ゲーム|舞台)?(は|が|の|で|に|って)?/, "").replace(/^(それ|これ)(は|の|で|に|って)?/, "");
+      followText = `『${work.title}』${/^(主題歌|声優|キャスト|放送|OP|ED|オープニング|エンディング)/.test(rest) ? "の" : "で"}${rest}`;
+      mention = { work, span: { from: 0, to: work.title.length + 2 }, matchedText: "", how: "follow" };
+    }
+  }
+  const finish = (answer, note) => {
+    if (conversation) {
+      conversation.workTopicId = answer?.workId ?? (note && answer?.status === QA_STATUS.ANSWER ? mention?.work?.id ?? null : null);
+      conversation.workTopicTitle = conversation.workTopicId ? (mention?.work?.id === conversation.workTopicId ? mention.work.title : findWorkTitleById(conversation.workTopicId)) : null;
+    }
+    if (!note) return answer;
+    return { ...answer, question: String(text ?? ""), contextNote: [note, answer.contextNote].filter(Boolean).join(" ") };
+  };
+  if (multipleWorks) {
+    // 2つの作品の出演者の組み合わせ：今までの答え方（memberSetUnion など）が答えられなかったときだけ
+    const plain = answerQuestionBeforeWork(text, conversation ? { ...options, conversation: cloneForTrial(conversation) } : options);
+    const setOp = /^memberSet/.test(plain.intent ?? "") ? null : answerWorkSetOp(raw, multipleWorks);
+    if (setOp) return finish(result(setOp.status, setOp.intent, { ...setOp, question: String(text ?? "") }), null);
+  }
+  if (followText) {
+    const answer = answerQuestionBeforeWork(followText, options);
+    return finish(answer, `前の質問の続きとして、『${mention.work.title}』について答えています。`);
+  }
+  if (mention?.candidates && !/思う|予想|しそう|してほしい|なりそう/.test(raw)) {
+    const plain = answerQuestionBeforeWork(text, options);
+    // 今までの答えが、候補の作品のどれかについて答えていれば、それを使う（作品と関係ない答え＝「ディアフレンズ」などは使わない）
+    const plainText = String(plain.text ?? "").normalize("NFKC");
+    if (!isWeakAnswer(plain) && plain.status === QA_STATUS.ANSWER && mention.candidates.some((work) => plainText.includes(work.title.normalize("NFKC")))) return finish(plain, null);
+    const answer = result(QA_STATUS.CANDIDATES, "workClarify", { reason: "workCandidates", text: `「${mention.matchedText}」は、どの作品のことですか？`, details: ["作品の名前が、登録されている作品のどれか1つに決まりませんでした。当てはまる作品を選んでください。"], candidates: workCandidateQuestions(raw, mention) });
+    if (conversation) conversation.pendingCandidates = answer.candidates.filter((candidate) => candidate.question);
+    return finish({ ...answer, question: String(text ?? "") }, null);
+  }
+  if (mention?.work) {
+    const quotedExact = new RegExp(`[『「]${mention.work.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[』」]`).test(raw);
+    const rewritten = quotedExact ? null : replaceWorkMention(raw, mention);
+    const note = mention.how === "title" ? null : `「${mention.matchedText}」は『${mention.work.title}』のこととして答えています。`;
+    if (!rewritten) return finish(answerQuestionBeforeWork(text, options), null);
+    if (mention.how === "title") {
+      // 正式名どおり（「。」や『』が無いだけ）：今までの答えが答えられていれば、それを使う
+      const plain = answerQuestionBeforeWork(text, options.conversation ? { ...options, conversation: cloneForTrial(conversation) } : options);
+      if (!isWeakAnswer(plain)) return finish(answerQuestionBeforeWork(text, options), null);
+    }
+    const answer = answerQuestionBeforeWork(rewritten, options);
+    return finish({ ...answer, question: String(text ?? "") }, note);
+  }
+  const answer = answerQuestionBeforeWork(text, options);
+  // 作品について聞いているのに、作品名が分からなかった
+  if (answer.status === QA_STATUS.UNKNOWN && WORK_ASKING.test(raw) && !/曲|歌詞|ライブ|セトリ/.test(raw)) {
+    return finish({ ...answer, reason: "workUnidentified", text: "どの作品のことか分かりませんでした。", details: ["作品の名前（正式名・略称・一部分でもよい）を入れて聞き直してください。例：「クラ婚の声優は？」「阿波連さんで衣織は何役？」", "アプリに登録されているのは、メンバーが出演したアニメ・ゲーム・吹替・舞台などと、＝LOVE が主題歌を歌ったアニメです。登録に無い作品は答えられません。", ...(answer.details ?? []).slice(0, 1)] }, null);
+  }
+  return finish(answer, null);
+}
+// 会話を試しに使う写し（正式名どおりの質問を、置きかえる前に一度だけ試すため。本物の会話の状態を変えない）
+function cloneForTrial(conversation) {
+  try {
+    return structuredClone(conversation);
+  } catch {
+    return createQaConversation();
+  }
+}
+function findWorkTitleById(id) {
+  return WORK_TITLE_BY_ID.get(id)?.title ?? null;
+}
+function answerQuestionBeforeWork(text, options = {}) {
   // 【v450 polish2】「一番最近のライブのセトリは？」「前回のライブのセトリは？」：開催済みでいちばん新しいライブに決め、
   // その名前に置きかえた質問として答える（今までは、どの公演か書かずに「その公演のセットリストは登録されていません」・予定の答えになっていた）。
   // 名前に置きかえた質問を1問として答えるので、何日もあるライブは今までどおり「どの公演ですか」と聞き返す
