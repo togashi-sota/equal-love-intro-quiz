@@ -287,7 +287,33 @@ async function testLiveNoteHeldUi() {
   }
 }
 
+// 【v455 レビュー R-1】控えから戻したお気に入り曲が、次の統合でまた外れないこと（入れ替えで記録も書く）
+function testFavoritesSwapThenMergeAgain() {
+  const t0 = Date.parse("2026-12-01T00:00:00Z");
+  const now = Date.parse("2026-12-17T00:00:00Z");
+  const aList = JSON.stringify(["Y"]);
+  const aLog = recordFavoriteChange(undefined, { removed: ["X"] }, ["Y"], t0 + 1000);
+  const m1 = mergeFavoriteSongLists({ listRaw: aList, logRaw: aLog }, { listRaw: JSON.stringify(["X", "Y"]) }, { now });
+  assertEqual(m1.keptRemoved, ["X"], "R-1：1回目の統合では外したまま（控えへ）");
+  const prefix = "equalLoveIntroQuiz.";
+  const mem = new Map([
+    [`${prefix}favoriteSongs`, m1.listRaw],
+    [`${prefix}${FAVORITES_LOG_KEY}`, m1.logRaw],
+    [`${prefix}identityMergeHold`, JSON.stringify({ schemaVersion: 1, holds: [{ id: "h1", kind: "transfer-merge", savedAt: now, items: [{ key: "favoriteSongs", previous: m1.unionRaw, current: m1.listRaw }] }] })],
+  ]);
+  const storage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  const swapped = swapTransferHoldItem(storage, prefix, "h1", "favoriteSongs", { now: now + 500 });
+  assertEqual(swapped.ok, true, "R-1：控えから戻せる");
+  assertEqual(JSON.parse(mem.get(`${prefix}favoriteSongs`)).includes("X"), true, "R-1：戻した一覧に X");
+  assertEqual(Boolean(parseFavoritesLog(mem.get(`${prefix}${FAVORITES_LOG_KEY}`)).added.X), true, "R-1：戻した曲は記録でも「足した」");
+  const m2 = mergeFavoriteSongLists({ listRaw: mem.get(`${prefix}favoriteSongs`), logRaw: mem.get(`${prefix}${FAVORITES_LOG_KEY}`) }, { listRaw: aList, logRaw: aLog }, { now: now + 1000 });
+  assertEqual(JSON.parse(m2.listRaw).includes("X"), true, "R-1：もう一度統合しても X は外れない");
+  const back = swapTransferHoldItem(storage, prefix, "h1", "favoriteSongs", { now: now + 2000 });
+  assertEqual(back.ok && Boolean(parseFavoritesLog(mem.get(`${prefix}${FAVORITES_LOG_KEY}`)).removed.X), true, "R-1：もう一度入れ替えると、記録も「外した」に戻る");
+}
+
 export async function runMergeConflictsV455Tests() {
+  testFavoritesSwapThenMergeAgain();
   await testWorkTextHoldBox();
   await testLiveNoteHeldUi();
   testFavorites();

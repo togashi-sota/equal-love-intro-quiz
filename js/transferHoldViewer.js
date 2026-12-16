@@ -18,6 +18,7 @@
 //   （UID・内部の id・設定の生の値は出さない）。行は折りたたみの中なので、画面は長くならない。
 
 import { HOLD_LOGICAL_KEY, classifyBackupKey, CATEGORY_LABELS } from "./identityDataComparison.js";
+import { FAVORITES_LOG_KEY, recordFavoriteChange } from "./favoriteSongsLog.js";
 
 export const TRANSFER_HOLD_KIND = "transfer-merge";
 
@@ -170,15 +171,48 @@ export function swapTransferHoldItem(storage, storagePrefix, holdId, key, { now 
     parsedBefore = null;
   }
   const holdRaw = JSON.stringify({ ...(parsedBefore && typeof parsedBefore === "object" ? parsedBefore : { schemaVersion: 1 }), holds: nextHolds });
+  // 【v455 レビュー R-1】お気に入り曲を入れ替えるときは「足した・外した」の記録（favoriteSongsLog）も同時に書く。
+  // 書かないと、戻した曲に「外した印」が残ったままになり、次の統合でまた外れてしまう（控えから戻した操作が取り消される）。
+  const logKey = key === "favoriteSongs" ? `${storagePrefix}${FAVORITES_LOG_KEY}` : null;
+  const logBefore = logKey ? storage.getItem(logKey) : null;
+  let logRaw = null;
+  if (logKey) {
+    const toIds = (raw) => {
+      try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : [];
+      } catch {
+        return [];
+      }
+    };
+    const fromIds = toIds(item.current);
+    const nextIds = toIds(item.previous);
+    const fromSet = new Set(fromIds);
+    const nextSet = new Set(nextIds);
+    logRaw = recordFavoriteChange(
+      logBefore,
+      { added: nextIds.filter((id) => !fromSet.has(id)), removed: fromIds.filter((id) => !nextSet.has(id)) },
+      nextIds,
+      now
+    );
+  }
   try {
     storage.setItem(valueKey, item.previous);
     if (storage.getItem(valueKey) !== item.previous) throw new Error("value-readback");
+    if (logKey) {
+      storage.setItem(logKey, logRaw);
+      if (storage.getItem(logKey) !== logRaw) throw new Error("log-readback");
+    }
     storage.setItem(holdKey, holdRaw);
     if (storage.getItem(holdKey) !== holdRaw) throw new Error("hold-readback");
   } catch {
-    // 片方だけ変わった状態を残さない
+    // 片方だけ変わった状態を残さない（値・記録・控えの3つとも元へ）
     try {
       storage.setItem(valueKey, before);
+      if (logKey) {
+        if (logBefore === null) storage.removeItem(logKey);
+        else storage.setItem(logKey, logBefore);
+      }
       if (holdBefore === null) storage.removeItem(holdKey);
       else storage.setItem(holdKey, holdBefore);
     } catch {

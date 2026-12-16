@@ -203,6 +203,7 @@ async function runWiringTests() {
 
   const replay = extractFunctionBody(main, "replayQuizQuestionAudioKeepingTime");
   assertEqual(replay.includes("renderQuestion()") || replay.includes("markPlaybackStarted"), false, "[audio4] 鳴った後の再生し直しで、時間の起点を作り直さない（抜け道を作らない）");
+  assertEqual(replay.includes("resumeAfterUnexpectedPause()") && !replay.includes("startCurrentQuestionAudio("), true, "[R-2] 鳴った後の［もう一度再生］は続きから（頭から鳴らし直して何度も聴けないように）");
 
   const removeAndContinue = extractFunctionBody(main, "removeCurrentQuestionAndContinue");
   assertEqual(removeAndContinue.includes("showResultForCurrentPlayMode()"), true, "[audio4] 最後の問題をとばしたら、モードに合った結果画面へ");

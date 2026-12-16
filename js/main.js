@@ -93,6 +93,7 @@ import {
   pauseAudioForExternalUi,
   resumeAudioForExternalUi,
   setUnexpectedPauseListener,
+  resumeAfterUnexpectedPause,
 } from "./audio.js";
 import {
   resolveQuizAudioErrorPolicy,
@@ -3754,12 +3755,14 @@ function showQuizAudioStoppedNotice({ wasHidden }) {
   quizAudioStoppedNoticeElement.hidden = false;
 }
 
-// ［もう一度再生］（鳴った後に止まったとき）：曲だけを最初から鳴らし直す。時間の起点はそのまま（数え直さない）。
+// ［もう一度再生］（鳴った後に止まったとき）：止まった位置から続きを鳴らす。時間の起点はそのまま（数え直さない）。
+// 【v455 レビュー R-2】以前は頭から鳴らし直していたため、止めては聴き直すことを何度でもできた（記録のあるモードの抜け道）。
+// 決めた区間がもう終わっていれば、何も鳴らさない（案内だけ閉じる）。
 function replayQuizQuestionAudioKeepingTime() {
   if (quizAudioState.status !== "audible" || gameState.isAnswered) return;
   playClickSound();
   quizAudioStoppedNoticeElement.hidden = true;
-  startCurrentQuestionAudio(buildQuizAudioFailureCallback());
+  resumeAfterUnexpectedPause();
 }
 
 quizAudioErrorRetryButtonElement.addEventListener("click", retryQuizQuestionPlayback);

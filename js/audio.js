@@ -1161,6 +1161,18 @@ if (audioElement) {
   });
 }
 
+// 【v455 レビュー R-2】思いがけず止まった曲を、止まった位置から続きを鳴らす（頭からは鳴らし直さない）。
+// 頭から鳴らし直すと、ロックや一時停止を使って同じ区間を何度でも聴き直せてしまう（記録のあるモードの抜け道）。
+// 自動停止のタイマーは止まっている間も進んでいるので、続きを鳴らしても、決めた秒数より長くは聴けない。
+// 戻り値：続きを鳴らし始めたら true。もう区間が終わっている・別の曲・こちらが止めた等なら false（何もしない）
+export function resumeAfterUnexpectedPause() {
+  if (audiblePlaybackToken !== currentPlaybackToken) return false;
+  if (expectedPausePlaybackToken === currentPlaybackToken) return false;
+  if (!audioElement.paused || audioElement.ended || pausedByExternalUi) return false;
+  audioElement.play().catch(() => {});
+  return true;
+}
+
 // ===== 【2026-09-16新設・本人指示：「音が出ない」救済ボタン共通基盤】=====
 // ユーザーが「音が出ない」ボタンを押して自己申告したことを扱うための、汎用的な仕組み。
 // オフライン各モード（js/main.js・js/timeAttackScreen.js等）専用の作りにはせず、第2段階
