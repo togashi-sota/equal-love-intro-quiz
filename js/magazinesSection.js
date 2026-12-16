@@ -250,7 +250,7 @@ function buildAllPanel(own, memberId, today) {
     const filters = document.createElement("div");
     filters.className = "magazine-filters";
     const state = { year: "", magazine: "", kind: "all" };
-    // 【v454 ui3・本人の指示 §11】絞り込みの全解除（条件を1つでも選んでいる間だけ出す。0件のときは一覧の中にも出す）
+    // 【v454 ui3・本人の指示 §11】絞り込みの全解除（条件を1つでも選んでいる間だけ出す。ボタンはここの1つだけ）
     const clearButton = document.createElement("button");
     clearButton.type = "button";
     clearButton.className = "magazine-filter-clear";
@@ -276,13 +276,8 @@ function buildAllPanel(own, memberId, today) {
       renderYearGroups(list, shown, memberId, today);
       if (shown.length === 0 && filtered) {
         // 0件のとき：理由（選んだ条件の組み合わせ）と、すぐ戻れるボタンを一覧の場所に出す
-        appendLine(list, "magazine-empty-hint", "年・雑誌・掲載の形の組み合わせに合う号がありません。条件を1つ外すか、すべて解除してください。");
-        const emptyClear = document.createElement("button");
-        emptyClear.type = "button";
-        emptyClear.className = "magazine-filter-clear is-in-empty";
-        emptyClear.textContent = "条件をすべて解除";
-        emptyClear.addEventListener("click", clearAll);
-        list.appendChild(emptyClear);
+        // 【v455・本人の指示 §9】［条件をすべて解除］が2つ並ばないよう、ボタンは件数の行の1つだけにする（ここは案内の文だけ）
+        appendLine(list, "magazine-empty-hint", "年・雑誌・掲載の形の組み合わせに合う号がありません。条件を1つ外すか、上の［条件をすべて解除］を押してください。");
       }
     };
     const year = buildSelect("magazine-filter-year", "年", [["", "すべての年"], ...years.map(([y, n]) => [y, `${y}年（${n}）`])], (event) => {

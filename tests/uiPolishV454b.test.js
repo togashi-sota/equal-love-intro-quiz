@@ -74,9 +74,11 @@ function runMagazineTests(mod) {
     assertEqual(panel.querySelector(".magazine-empty")?.textContent, "この条件の掲載はありません。", "雑誌：0件の一言は前と同じ");
     assertEqual(Boolean(panel.querySelector(".magazine-empty-hint")), true, "雑誌：0件のときは理由と次の一手");
     assertEqual(panel.querySelector(".magazine-filter-count").classList.contains("is-zero"), true, "雑誌：0件の件数の行に印");
-    const inEmpty = panel.querySelector(".magazine-all-list .magazine-filter-clear.is-in-empty");
-    assertEqual(Boolean(inEmpty), true, "雑誌：0件の所にも［条件をすべて解除］");
-    inEmpty.click();
+    // 【v455】［条件をすべて解除］は件数の行の1つだけ（0件の所に2つ目を出さない）
+    assertEqual(panel.querySelectorAll(".magazine-filter-clear").length, 1, "雑誌：［条件をすべて解除］は1つだけ");
+    const topClear = panel.querySelector(".magazine-filter-clear");
+    assertEqual(topClear.hidden, false, "雑誌：0件のときも件数の行の［条件をすべて解除］が見える");
+    topClear.click();
   } else {
     // データが変わって 0件の組み合わせが無い場合も、全解除が働くことは確かめる
     yearSelect.value = yearSelect.options[1]?.value ?? "";
