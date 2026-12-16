@@ -2144,7 +2144,7 @@ async function renderWork(args) {
 
 // 【v455 merge4】作品の文の控え（バックアップで置き換える前の文・入れなかった別の端末の文）。あるときだけ、閉じた折りたたみで出す。
 // ［この文を入れる］は入力欄に入れるだけ（保存は今までどおり［情報を保存］。押すまで何も変わらない）
-function workTextHoldBox(work, inputs, message) {
+export function workTextHoldBox(work, inputs, message) {
   const hold = Array.isArray(work?.textHold) ? work.textHold : [];
   if (hold.length === 0) return null;
   const reasonText = { replaced: "バックアップのあとで直した文に置き換える前の、この端末の文", other: "入れなかった別の端末（バックアップ）の文" };

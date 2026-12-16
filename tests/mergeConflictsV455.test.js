@@ -251,7 +251,45 @@ async function testLimits() {
   assertEqual([restored, (await store.listWorks()).length, code], [3, WORKS_MAX + 2, "full"], "[v455 merge4] 写真：戻すときは上限を超えても消さずに入れる。超えたら新しい保存は理由つきで止める");
 }
 
+// 画面の部品（document がある所だけ）：作品の文の控え。［この文を入力欄に入れる］は入力欄に入れるだけ（保存しない）
+async function testWorkTextHoldBox() {
+  if (typeof document === "undefined") return;
+  const { workTextHoldBox } = await import("../js/photoStudioScreen.js");
+  assertEqual(workTextHoldBox({ ...baseWork }, {}, document.createElement("div")), null, "[v455 merge4] 画面：控えの無い作品には何も足さない（画面を長くしない）");
+  const inputs = { title: document.createElement("input"), eventName: document.createElement("input"), place: document.createElement("input"), memo: document.createElement("textarea") };
+  inputs.title.value = "今の題";
+  const message = document.createElement("div");
+  const box = workTextHoldBox({ ...baseWork, textHold: [{ title: "前の題", memo: "前のメモ", eventName: "", placeName: "", updatedAt: NOW - DAY, heldAt: NOW, reason: "replaced" }] }, inputs, message);
+  assertEqual([box.tagName, box.open, box.querySelector("summary").textContent], ["DETAILS", false, "前の文・別の端末の文（1件）"], "[v455 merge4] 画面：作品の文の控えは閉じた折りたたみで出す");
+  box.querySelector("button").click();
+  assertEqual([inputs.title.value, inputs.memo.value, message.textContent.includes("［情報を保存］")], ["前の題", "前のメモ", true], "[v455 merge4] 画面：控えの文を入力欄へ入れ、保存は本人が押す");
+}
+
+// 画面の部品（document がある所だけ）：ライブの思い出の感想の控え。［この文にする］で入れ替え、それまでの文は控えへ
+async function testLiveNoteHeldUi() {
+  if (typeof document === "undefined" || typeof localStorage === "undefined") return;
+  const { renderMemoryHead } = await import("../js/photoMemoryPage.js");
+  const saved = localStorage.getItem(LIVE_NOTES_KEY);
+  const slot = document.createElement("div");
+  document.body.append(slot);
+  try {
+    localStorage.setItem(LIVE_NOTES_KEY, J({ "live-x|2026-10-15": { note: "今の感想", updatedAt: 5, held: [{ note: "別の端末の感想", updatedAt: 4, heldAt: 6, reason: "other" }] } }));
+    const works = [{ workId: "m0", kind: "plain", takenAt: "2026-10-15T19:00", eventName: "公演X", liveId: "live-x", photoIds: ["p"], thumb: null }];
+    renderMemoryHead(slot, { focus: { type: "live", id: "live-x", title: "公演X", date: "2026-10-15", venue: "" }, works: () => works, api: { store: { updateWorks: async () => 0 }, push: () => {} }, openPlayer: () => {}, playerItems: () => [], loadPlayer: async () => null, suggestCard: null });
+    const held = slot.querySelector("#ps-memory-note-held");
+    assertEqual([Boolean(held), held?.open, held?.querySelector("summary")?.textContent], [true, false, "前の文・別の端末の文（1件）"], "[v455 merge4] 画面：感想の控えは閉じた折りたたみで、感想の欄の下に出る");
+    held.querySelector("button").click();
+    assertEqual([slot.querySelector("#ps-memory-note").value, readLiveNote("live-x|2026-10-15"), readLiveNoteHeld("live-x|2026-10-15").map((x) => x.note)], ["別の端末の感想", "別の端末の感想", ["今の感想"]], "[v455 merge4] 画面：［この文にする］で入れ替え、それまでの文は控えに残る");
+  } finally {
+    slot.remove();
+    if (saved === null) localStorage.removeItem(LIVE_NOTES_KEY);
+    else localStorage.setItem(LIVE_NOTES_KEY, saved);
+  }
+}
+
 export async function runMergeConflictsV455Tests() {
+  await testWorkTextHoldBox();
+  await testLiveNoteHeldUi();
   testFavorites();
   testLiveNotes();
   await testWorksAndAlbums();
