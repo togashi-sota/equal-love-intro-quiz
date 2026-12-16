@@ -5160,7 +5160,7 @@ function renderResult() {
         if (recordsBlockedByAudioError) {
           resultLeaderboardStatusElement.hidden = false;
           resultLeaderboardStatusElement.textContent = audioRecordEligibility.reason;
-          resultTotalTimeBestDisplayElement.textContent = audioRecordEligibility.reason;
+          resultTotalTimeBestDisplayElement.hidden = true; // 理由は1か所（ランキングの行）だけに出す
         } else if (outroIsCleanClear && gameState.quizStartedAtMs !== null && gameState.quizFinishedAtMs !== null) {
           // 【v455 audio4】音源エラーの案内を出して止めていた時間は、通しタイムに入れない
           const outroClearTimeMs = Math.max(0, gameState.quizFinishedAtMs - gameState.quizStartedAtMs - gameState.audioErrorWaitMs);
@@ -5375,7 +5375,7 @@ function renderResult() {
     if (recordsBlockedByAudioError) {
       resultLeaderboardStatusElement.hidden = false;
       resultLeaderboardStatusElement.textContent = audioRecordEligibility.reason;
-      resultTotalTimeBestDisplayElement.textContent = audioRecordEligibility.reason;
+      resultTotalTimeBestDisplayElement.hidden = true; // 理由は1か所（ランキングの行）だけに出す
     } else if (isCleanClear && gameState.quizStartedAtMs !== null && gameState.quizFinishedAtMs !== null) {
       // 【v455 audio4】音源エラーの案内を出して止めていた時間は、通しタイムに入れない
       const clearTimeMs = Math.max(0, gameState.quizFinishedAtMs - gameState.quizStartedAtMs - gameState.audioErrorWaitMs);
