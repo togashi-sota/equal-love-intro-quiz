@@ -65,18 +65,26 @@ const EXPECT = {
   "野口衣織と佐々木舞香どっちが年上？": { has: ["佐々木舞香のほうが年上"] },
   "野口衣織と佐々木舞香が2人ともセンターの曲は？": { has: ["ナツマトペ", "劇薬中毒"] },
   "野口衣織と佐々木舞香と髙松瞳の身長は？": { has: ["野口衣織：161cm", "髙松瞳：163cm"] },
+  // 【v455 qa4】作品の公式の略称・かなでも、出演・役名に答える（memberStageVoice voice-kurakon-2025）。雑誌は magazines.js（2人とも名前が出た号）
+  "クラ婚の声優は？": { intent: "workCast", has: ["野口衣織（奥山梨央役）", "齋藤樹愛羅（上園桃香役）", "髙松瞳（長谷川柚希役）"] },
+  "くらこんで衣織は何役？": { intent: "workRole", has: ["奥山梨央"], not: ["くらこん役"] },
+  "声優経験があるメンバーは？": { intent: "voiceExperience", has: ["野口衣織", "髙松瞳", "瀧脇笙古"] },
+  "衣織と舞香が一緒に載った雑誌は？": { intent: "magazines", has: ["野口衣織と佐々木舞香が一緒に", "MYOJO"] },
 };
 // 【v447】会話の例：最初の質問の答えの要点（一連の会話として、最初の答えも正しいかを確かめる）
 const DIALOG_FIRST_EXPECT = {
   "衣織がセンターの曲は？": { intent: "songsCenteredBy", has: ["野口衣織", "15曲"] },
   "海外の聖地は？": { intent: "seichiOverseas", has: ["韓国 4"] },
   "9周年のDAY1のセトリは？": { intent: "setlist", has: ["9th ANNIVERSARY", "DAY1"] },
+  "クラ婚の声優は？": { intent: "workCast", has: ["クラスの大嫌いな女子と結婚することになった。"] },
 };
 // 会話の例：続けて聞く質問の答えの要点
 const DIALOG_EXPECT = {
   "その中で2024年の曲は？": { has: ["呪って呪って", "仲直りシュークリーム", "2件"], not: ["ナツマトペ"] },
   "その中で韓国は？": { has: ["韓国の聖地は4か所", "明洞"], not: ["エッフェル塔"] },
   "DAY2と比べて": { intent: "setlistCompare", has: ["DAY1", "DAY2", "両方で歌った曲は21曲"] },
+  // ＝LOVE 公式 SCHEDULE（9533・9538・9539）の放送回
+  "その3人は何話に出た？": { intent: "workEpisodes", has: ["第1話", "第4話", "第10話"] },
 };
 
 function checkAnswer(answer, expect, label) {
@@ -97,7 +105,7 @@ function runSuggestionTests() {
   const all = QA_SUGGESTION_CATEGORIES.flatMap((category) => category.questions);
   assertEqual(QA_SUGGESTION_CATEGORIES[0].id, "recommend", "例：最初のタブはおすすめ");
   assertEqual(QA_SUGGESTION_CATEGORIES.length >= 10, true, "例：カテゴリー（楽曲・メンバー・CD・ライブ・聖地・SNS・テレビ・予定・使い方・比較・会話）");
-  assertEqual(QA_SUGGESTION_CATEGORIES.every((category) => category.questions.length <= 4 && (category.dialogs ?? []).length <= 3), true, "例：1つのカテゴリーは4問まで（画面を例だらけにしない）");
+  assertEqual(QA_SUGGESTION_CATEGORIES.every((category) => category.questions.length <= 4 && (category.dialogs ?? []).length <= 4), true, "例：1つのカテゴリーは4問まで・会話の例は4つまで（画面を例だらけにしない）");
   [...new Set(all)].forEach((question) => {
     const expect = EXPECT[question];
     assertEqual(Boolean(expect), true, `例「${question}」：期待の答えが書いてある`);

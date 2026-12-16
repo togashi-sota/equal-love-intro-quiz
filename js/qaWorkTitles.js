@@ -126,7 +126,8 @@ function commonPieces(questionKey, nameKey) {
 
 // 1つの作品が、質問にどれだけ当たるか。{ score（0〜1）, exact, start, end（質問の正規化した文字の位置）}
 // embedded(i, length)：質問のそのかたまりが、もっと長いカタカナの言葉の途中か（「ミュージックステーション」の「ステーション」は数えない）
-function scoreWork(work, questionKey, embedded) {
+// plainHiragana(i, length)：質問のそのかたまりが、元の文でひらがなだけで書かれているか
+function scoreWork(work, questionKey, embedded, plainHiragana = () => false) {
   for (const key of [...work.aliasKeys, ...work.keys]) {
     const at = questionKey.indexOf(key);
     if (at >= 0) return { score: 1, exact: true, alias: work.aliasKeys.includes(key), start: at, end: at + key.length, longest: key.length, matched: key.length, hasKanji: true };
@@ -153,7 +154,8 @@ function scoreWork(work, questionKey, embedded) {
     // 名前の頭から5文字以上（「勇者パーティー」）：名前の最初の部分で呼んでいる
     const prefix = pieces.some((piece) => piece.j === 0 && piece.length >= 5 && /[^ぁ-ゖー]/.test(key.slice(0, piece.length)));
     // 名前の頭の3〜4文字（「ガチャのアニメ」）：作品を聞く言葉があるときだけ、候補として聞き返す
-    const shortPrefix = pieces.some((piece) => piece.j === 0 && piece.length >= 3 && /[^ぁ-ゖー]/.test(key.slice(0, piece.length))) && WORK_WORD.test(questionKey);
+    // （質問の側でカタカナ・漢字で書かれていること。ひらがなの「みんな」などは名前の頭と同じでも数えない）
+    const shortPrefix = pieces.some((piece) => piece.j === 0 && piece.length >= 3 && !plainHiragana(piece.i, piece.length)) && WORK_WORD.test(questionKey);
     if (!bestScore || score > bestScore.score) bestScore = { score, exact: false, alias: false, start, end, longest, matched, hasKanji, prefix, shortPrefix };
   }
   return bestScore;
@@ -190,7 +192,8 @@ export function findWorkMention(text) {
     const last = map[i + length - 1];
     return (KATAKANA.test(source[first]) && first > 0 && KATAKANA.test(source[first - 1])) || (KATAKANA.test(source[last]) && last + 1 < source.length && KATAKANA.test(source[last + 1]));
   };
-  let hits = WORK_TITLES.map((work) => ({ work, hit: scoreWork(work, key, embedded) })).filter((entry) => entry.hit && (isStrong(entry.hit) || isWeak(entry.hit)));
+  const plainHiragana = (i, length) => /^[ぁ-ゖー]+$/.test(source.slice(map[i], map[i + length - 1] + 1));
+  let hits = WORK_TITLES.map((work) => ({ work, hit: scoreWork(work, key, embedded, plainHiragana) })).filter((entry) => entry.hit && (isStrong(entry.hit) || isWeak(entry.hit)));
   if (!hits.length) return null;
   // 名前がそのまま入っている作品どうしで、ほかの名前の中に入っている短い名前（「けものフレンズ3」の中の「けものフレンズ」）は外す
   const exact = hits.filter((entry) => entry.hit.exact);

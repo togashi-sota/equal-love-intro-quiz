@@ -5233,7 +5233,7 @@ function readLatestLiveQuestion(text, today) {
 const WEAK_ANSWER_INTENTS = /^(unknown|speculation|appGuide.*|memberTextSearch|memberUnknownAttribute|droppedCondition|eventByName|typo)$/;
 const isWeakAnswer = (answer) => !answer || answer.status === QA_STATUS.UNKNOWN || answer.status === QA_STATUS.REFUSE || WEAK_ANSWER_INTENTS.test(answer.intent ?? "");
 const WORK_FOLLOW = /何話|話数|第[0-9０-９]+話|主題歌|オープニング|エンディング|OP|ED|役|声優|キャスト|放送|出演|出て|出た/;
-const WORK_ASKING = /アニメ|声優|ドラマ|舞台|ミュージカル|映画|作品|番組|ゲーム|主題歌|吹き?替え|役/;
+const WORK_ASKING = /アニメ|声優|ドラマ|舞台|ミュージカル|映画|作品|主題歌|吹き?替え|役/;
 export function answerQuestion(text, options = {}) {
   const conversation = options.conversation && typeof options.conversation === "object" ? options.conversation : null;
   if (options.noWorkAlias) return answerQuestionBeforeWork(text, options);
@@ -5276,7 +5276,8 @@ export function answerQuestion(text, options = {}) {
     // 今までの答えが、候補の作品のどれかについて答えていれば、それを使う（作品と関係ない答え＝「ディアフレンズ」などは使わない）
     const plainText = String(plain.text ?? "").normalize("NFKC");
     if (!isWeakAnswer(plain) && plain.status === QA_STATUS.ANSWER && mention.candidates.some((work) => plainText.includes(work.title.normalize("NFKC")))) return finish(plain, null);
-    const answer = result(QA_STATUS.CANDIDATES, "workClarify", { reason: "workCandidates", text: `「${mention.matchedText}」は、どの作品のことですか？`, details: ["作品の名前が、登録されている作品のどれか1つに決まりませんでした。当てはまる作品を選んでください。"], candidates: workCandidateQuestions(raw, mention) });
+    const single = mention.candidates.length === 1;
+    const answer = result(QA_STATUS.CANDIDATES, "workClarify", { reason: "workCandidates", text: single ? `「${mention.matchedText}」は、『${mention.candidates[0].title}』のことですか？` : `「${mention.matchedText}」は、どの作品のことですか？`, details: [single ? "名前の一部だけでは決めつけないので、確かめています。合っていれば下のボタンを押してください。" : "作品の名前が、登録されている作品のどれか1つに決まりませんでした。当てはまる作品を選んでください。"], candidates: workCandidateQuestions(raw, mention) });
     if (conversation) conversation.pendingCandidates = answer.candidates.filter((candidate) => candidate.question);
     return finish({ ...answer, question: String(text ?? "") }, null);
   }
@@ -5295,7 +5296,7 @@ export function answerQuestion(text, options = {}) {
   }
   const answer = answerQuestionBeforeWork(text, options);
   // 作品について聞いているのに、作品名が分からなかった
-  if (answer.status === QA_STATUS.UNKNOWN && WORK_ASKING.test(raw) && !/曲|歌詞|ライブ|セトリ/.test(raw)) {
+  if (answer.status === QA_STATUS.UNKNOWN && WORK_ASKING.test(raw) && !/曲|歌詞|ライブ|セトリ|予定|いつ|今度|次の|年末|今週|今月|来月|番組/.test(raw)) {
     return finish({ ...answer, reason: "workUnidentified", text: "どの作品のことか分かりませんでした。", details: ["作品の名前（正式名・略称・一部分でもよい）を入れて聞き直してください。例：「クラ婚の声優は？」「阿波連さんで衣織は何役？」", "アプリに登録されているのは、メンバーが出演したアニメ・ゲーム・吹替・舞台などと、＝LOVE が主題歌を歌ったアニメです。登録に無い作品は答えられません。", ...(answer.details ?? []).slice(0, 1)] }, null);
   }
   return finish(answer, null);

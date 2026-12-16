@@ -387,6 +387,7 @@
     import { runQaV448AgeTests } from "./tests/qaV448Age.test.js"; // 【v448 age】年齢順（順位なし）・不明な値・誕生日が近い順・関連質問
     import { runQaV448CenterTests } from "./tests/qaV448Center.test.js"; // 【v448 center】センターの歴史（初・初単独・初表題曲・単独/W・相手・曲数）・答えの切り替え・「」を二重にしない
     import { runQaV449Qa2Tests } from "./tests/qaV449Qa2.test.js"; // 【v449 qa2】会話の続きの対象・条件の引き継ぎ・同じ順位は数字だけ・卒業メンバーのプロフィール・ユニット曲と活動休止の言い分け
+    import { runQaWorksV455Tests } from "./tests/qaWorksV455.test.js"; // 【v455 qa4】作品名の別名・表記の揺れ（クラ婚）・出演を作品とメンバーの両方から・答えられない理由の区別・雑誌・スポーツの番組
     import { runQaAppGuideScreenSyncTests } from "./tests/qaAppGuideScreenSync.test.js"; // 【v449 qa2】使い方の案内のボタン名・画面名が画面のファイルにあるか（画面の名前を変えたら落ちる）
     import { runQaCalendarOfflineV449Tests } from "./tests/qaCalendarOfflineV449.test.js"; // 【v449 統合】カレンダーを読めないときも曲名の条件の質問に答える
     import { runCenterV449Tests } from "./tests/centerV449.test.js"; // 【v449 center2】推定のセンターの［推定］・札とセンター名の漏れ（全メンバー）・個人ページのセンター曲を1か所に・本人の数え方との違い・参加ユニット曲数
@@ -813,6 +814,7 @@
     await runQaV448AgeTests();
     await runQaV448CenterTests();
     await runQaV449Qa2Tests();
+    await runQaWorksV455Tests();
     await runQaAppGuideScreenSyncTests();
     await runQaCalendarOfflineV449Tests();
     await runCenterV449Tests();
