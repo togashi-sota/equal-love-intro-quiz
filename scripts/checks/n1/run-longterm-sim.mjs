@@ -40,6 +40,7 @@ const SCALE = Number(arg("--scale", "50"));
 const SOURCE = path.resolve(arg("--repo", REPO));
 // 【v454 ops3】--prev-404-run：前のデータが「その実行のあいだずっと 404」（2回とも 404・入れ直しも 404）の障害も混ぜる。
 // 付けないと今までと同じ日々（同じ --seed で前の回の結果と比べられる）
+const FORCE_PREV_404 = new Map((arg("--force-prev-404", "") ?? "").split(",").filter(Boolean).map((item) => { const [d, f] = item.split(":"); return [Number(d), f ?? "news"]; }));
 const PREVIOUS_FAULT_HOWS = process.argv.includes("--prev-404-run") ? ["503", "404-once", "hang", "404-run"] : ["503", "404-once", "hang"];
 const WORKFLOW = path.resolve(arg("--workflow", path.join(SOURCE, ".github/workflows/deploy-pages.yml")));
 const JSON_OUT = arg("--json");
@@ -223,6 +224,9 @@ function planDays() {
       faults[kind] = detail;
       if (detail.days > 1) ongoing.push({ kind, until: index + detail.days - 1, detail });
     }
+    // 【v454 ops3】--force-prev-404 <日の番号:ファイル,…>（例 3:news,4:news,5:news,8:all）：その日はずっと前のデータが 404（ほかの出来事に足す）。
+    // 何日も続く 404 で、止めたまま・猶予の期限（48時間）で作り直す、の両方を見るため。乱数の並びは変えない
+    if (FORCE_PREV_404.has(index)) faults["prev-unreadable"] = { file: FORCE_PREV_404.get(index), how: "404-run", forced: true };
     plans.push({ index, day, faults });
   }
   return plans;
