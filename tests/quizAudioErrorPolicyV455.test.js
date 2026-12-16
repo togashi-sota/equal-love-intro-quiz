@@ -217,8 +217,8 @@ async function runWiringTests() {
 
   const random = await readSource("./js/randomPlaybackScreen.js");
   const rpResult = extractFunctionBody(random, "renderRandomPlaybackResult");
-  assertEqual(rpResult.includes("audioRecordEligibility.eligible &&\n    saveRandomPlaybackBestIfBetter"), true, "[audio4] ランダム再生：とばした回は自己ベストに入れない");
-  assertEqual(rpResult.includes("=== 0 && audioRecordEligibility.eligible"), true, "[audio4] ランダム再生：ランキング候補にしない");
+  assertEqual(rpResult.includes("audioRecordEligibility.eligible &&\n    !stats.runFailed &&\n    !usedSkipOrReveal &&\n    saveRandomPlaybackBestIfBetter"), true, "[audio4] ランダム再生：とばした回は自己ベストに入れない");
+  assertEqual(rpResult.includes("=== 0) {\n    // 【v455 audio4】音源エラーでとばした問題がある回は、ランキング候補にしない\n    if (audioRecordEligibility.eligible) {"), true, "[audio4] ランダム再生：ランキング候補にしない");
 
   const party = await readSource("./js/partyBattleEngine.js");
   const partyFailure = extractFunctionBody(party, "handleAudioFailure");

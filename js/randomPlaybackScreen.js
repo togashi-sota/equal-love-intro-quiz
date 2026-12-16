@@ -120,9 +120,9 @@ export function renderRandomPlaybackResult(questionCountValue, categoryFilterVal
     audioErrorSkippedCount: gameState.audioErrorSkippedCount,
   });
   const isNewRecord =
+    audioRecordEligibility.eligible &&
     !stats.runFailed &&
     !usedSkipOrReveal &&
-    audioRecordEligibility.eligible &&
     saveRandomPlaybackBestIfBetter(stats.totalElapsedMs, rule, questionCountValue, categoryFilterValue);
 
 
@@ -174,16 +174,19 @@ export function renderRandomPlaybackResult(questionCountValue, categoryFilterVal
   // 同じ理由・同じ設計。isNewRecordだけに頼るとランキング条件を満たした記録を
   // 取りこぼす場合があるため、意図的に別の判定にしている）。
   // ランキング候補：完走・ミス0・スキップ/答えを見る0（本人指示：missCount だけに頼らず skippedCount も明示的に確認）
-  if (!stats.runFailed && stats.missCount === 0 && (stats.skippedCount ?? 0) === 0 && audioRecordEligibility.eligible) {
-    resultElements.onCleanClear?.({
-      variant: TIME_ATTACK_VARIANT.RANDOM_PLAYBACK,
-      questionCountValue,
-      categoryFilterValue,
-      rule: null,
-      totalElapsedMs: stats.totalElapsedMs,
-      missCount: stats.missCount,
-      actualQuestionCount: stats.perQuestionResults.length,
-    });
+  if (!stats.runFailed && stats.missCount === 0 && (stats.skippedCount ?? 0) === 0) {
+    // 【v455 audio4】音源エラーでとばした問題がある回は、ランキング候補にしない
+    if (audioRecordEligibility.eligible) {
+      resultElements.onCleanClear?.({
+        variant: TIME_ATTACK_VARIANT.RANDOM_PLAYBACK,
+        questionCountValue,
+        categoryFilterValue,
+        rule: null,
+        totalElapsedMs: stats.totalElapsedMs,
+        missCount: stats.missCount,
+        actualQuestionCount: stats.perQuestionResults.length,
+      });
+    }
   }
 
   // 称号（実績）判定（2026-08-07追加、本人指示）。ランダム再生クイズの全曲ノーミスで
