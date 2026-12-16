@@ -186,6 +186,11 @@ async function runWiringTests() {
   assertEqual(failure.includes('quizAudioState.status === "audible"'), true, "[audio4] 鳴った後の失敗は別の扱い（時間を止めない）");
   assertEqual(failure.includes("renderGeneration !== quizAudioState.renderGeneration"), true, "[audio4] 古い再生の失敗は無視する");
 
+  assertEqual(
+    main.includes('if (quizAudioState.status === "failed" && document.body.dataset.screen === "quiz") return;\n      resumeAnswerTimer();'),
+    true,
+    "[audio4] 効果音設定を閉じても、音源エラーの案内中は時間を動かさない"
+  );
   const panel = extractFunctionBody(main, "showQuizAudioErrorPanel");
   assertEqual(panel.includes("button.disabled = true"), true, "[audio4] 案内中は選択肢を押せない");
   assertEqual(panel.includes('button.textContent = "？"'), true, "[audio4] 案内中は曲名を隠す（止めている間に考えられないように）");

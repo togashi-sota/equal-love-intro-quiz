@@ -2060,6 +2060,8 @@ fieldset label.rule-option-card:has(input:checked) .rule-option-card-title::befo
   flex: 1 1 8em;
   min-height: 44px;
   margin: 0;
+  padding-inline: 10px;
+  font-size: 0.92rem;
 }
 /* 案内が出ている間、選択肢の曲名を隠す（止めている間に選択肢を読んで考えられないように） */
 #choice-buttons.is-audio-error-locked .choice-button {
@@ -2079,7 +2081,7 @@ fieldset label.rule-option-card:has(input:checked) .rule-option-card-title::befo
   padding: 6px 12px;
   min-height: 36px;
 }
-.party-setup-audio-notice {
+.error-message.party-setup-audio-notice {
   margin: 8px 0;
   text-align: left;
   line-height: 1.5;

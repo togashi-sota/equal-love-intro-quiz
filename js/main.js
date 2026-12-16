@@ -695,6 +695,8 @@ initQuickSfxSettingsPanel(
     },
     onClose: () => {
       isQuickSfxSettingsPanelOpen = false;
+      // 【v455 audio4】音源エラーの案内中（まだ鳴っていない失敗）は、時間を止めたままにする（［もう一度再生］で出し直す）
+      if (quizAudioState.status === "failed" && document.body.dataset.screen === "quiz") return;
       resumeAnswerTimer();
       resumeAudioForExternalUi();
       resumeTimer(updateTimerDisplay);
