@@ -23341,6 +23341,13 @@ button.search-mode-tab:active {
   line-clamp: 2;
   line-height: 1.35;
 }
+/* 【v454 ui3】SE（320px）など幅の狭い画面では、名前の欄が 140px ほどしか無く2行でも切れる作品が9つあった（撮影で確認）。3行まで見せる */
+@media (max-width: 360px) {
+  .single-group-name {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+}
 /* センター表の「全員」のマスに添える小さな見出し（固定センターなし／アプリの分類） */
 .ct-all-label {
   white-space: nowrap;
@@ -23380,14 +23387,14 @@ button.search-mode-tab:active {
 }
 
 .transfer-confirm-count-label {
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   overflow-wrap: anywhere;
   text-align: center;
 }
 
 .transfer-confirm-small {
   margin: 0 0 10px;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   opacity: 0.85;
 }
 
@@ -23435,7 +23442,7 @@ button.search-mode-tab:active {
 }
 
 .transfer-confirm-choice-note {
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   opacity: 0.85;
 }
 
@@ -23534,7 +23541,7 @@ button.search-mode-tab:active {
 }
 
 .transfer-hold-note {
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   opacity: 0.85;
 }
 
