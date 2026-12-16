@@ -146,7 +146,7 @@ function runSuggestionTests() {
   setCalendarSnapshotForTest(fakeCalendarSnapshot());
   try {
     // 【2026-12-08 v444】カテゴリーを作り直した（答えの中身の要点は tests/qaSuggestions.test.js で確かめる）。画面と同じく会話ありで聞く
-    assertEqual(QA_SUGGESTION_CATEGORIES.map((category) => category.label), ["おすすめ", "楽曲", "メンバー", "CD・特典映像", "ライブ・セトリ", "聖地巡礼", "SNS・YouTube", "テレビ・CM・ラジオ", "今週・今月の予定", "アプリの使い方", "比較・複数条件", "会話で聞く"], "おすすめ：カテゴリ");
+    assertEqual(QA_SUGGESTION_CATEGORIES.map((category) => category.label), ["おすすめ", "楽曲", "メンバー", "CD・特典映像", "ライブ・セトリ", "聖地巡礼", "SNS・YouTube", "アニメ・声優・出演", "テレビ・CM・ラジオ", "今週・今月の予定", "アプリの使い方", "比較・複数条件", "会話で聞く"], "おすすめ：カテゴリ（v455 qa4 で「アニメ・声優・出演」を足した）");
     QA_SUGGESTION_CATEGORIES.forEach((category) => {
       category.questions.filter((question) => !/^今週/.test(question)).forEach((question) => {
         const answer = answerQuestion(question, { today: TODAY, conversation: createQaConversation() });

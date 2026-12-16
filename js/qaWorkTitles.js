@@ -134,12 +134,15 @@ function scoreWork(work, questionKey, embedded, plainHiragana = () => false) {
   }
   let bestScore = null;
   for (const key of work.partialKeys) {
-    const pieces = commonPieces(questionKey, key).filter((piece) => !embedded(piece.i, piece.length));
+    // 英字・数字だけの短いかたまり（「th」「day」）は、英語の言葉どうしでよく重なるので数えない
+    const pieces = commonPieces(questionKey, key).filter((piece) => !embedded(piece.i, piece.length) && !(/^[a-z0-9]+$/.test(questionKey.slice(piece.i, piece.i + piece.length)) && piece.length < 6));
     if (!pieces.length) continue;
     const matched = pieces.reduce((sum, piece) => sum + piece.length, 0);
     const longest = Math.max(...pieces.map((piece) => piece.length));
     // 名前のうち当たった割合。短すぎるかたまりだけのとき（「結婚」だけ）は数えない
     if ((matched < 5 && !(matched >= 3 && pieces.some((piece) => piece.j === 0 && piece.length >= 3))) || longest < 3) continue;
+    // ひらがなだけのかたまりしか当たっていない（「好きって、言えなかった」の「かったって」）なら、名前の一部とは見ない
+    if (pieces.every((piece) => plainHiragana(piece.i, piece.length))) continue;
     const score = matched / key.length;
     const start = Math.min(...pieces.map((piece) => piece.i));
     const end = Math.max(...pieces.map((piece) => piece.i + piece.length));

@@ -207,6 +207,9 @@ export function answerCareerList(rawText, { memberIds = [], hasOtherEntity = fal
   if (memberIds.length || hasOtherEntity || CALENDAR_WORDS.test(raw) || /^(あの|その|この|それ)/.test(raw) || /年|月|最新|新しい|最近|一番|多い|何人|何件|順|ランキング|うち|以外|卒業|今の|現役/.test(raw)) return null;
   // 作品名（候補・2つ以上を含む）が入っていれば、作品の質問（ここでは答えない）。メンバーの名前の一部（「さいとうさん」）があれば、人の質問（ここでは答えない）
   if (findWorkMention(raw)) return null;
+  // 「フルバの舞台に出たのは誰？」：登録の名前と結び付かない作品名が付いている（全体の一覧で答えない。作品を特定できないと案内する）
+  const named = /([ァ-ヶー一-龯A-Za-z0-9]{2,})の(舞台|アニメ|ゲーム|作品|ミュージカル|朗読劇)/.exec(raw)?.[1];
+  if (named && !/メンバー|イコラブ|LOVE|全員|今まで|これまで|過去/.test(named)) return null;
   if (/さん|ちゃん|くん/.test(raw) || MEMBERS.some((member) => memberForms(member.id).some((form) => form.length >= 2 && raw.includes(form)))) return null;
   const kind = VOICE_EXPERIENCE.test(raw) ? "voice" : STAGE_EXPERIENCE.test(raw) && /出演|出た|出て|立った|経験|やった|したこと/.test(raw) ? "stage" : null;
   if (!kind) return null;
@@ -279,9 +282,11 @@ export { WORK_TITLES };
 // 2人以上を挙げたときは、告知に全員の名前が出た号だけ（＝LOVE 名義の号は、誰が載ったか分からないので数えない）
 import { MAGAZINE_RECORDS, MAGAZINES_CHECKED_DATE } from "./data/magazines.js";
 const MAGAZINE_ASK = /雑誌|掲載|表紙|グラビア|巻頭/;
+const MAGAZINE_NAMES = [...new Set(MAGAZINE_RECORDS.map((record) => record.magazine))].filter((name) => workKey(name).key.length >= 3).sort((a, b) => b.length - a.length);
 export function answerMagazineAsk(rawText, { memberIds = [] } = {}) {
   const raw = String(rawText ?? "").normalize("NFKC");
-  if (!memberIds.length || !MAGAZINE_ASK.test(raw)) return null;
+  if (!memberIds.length) return answerMagazineByName(raw);
+  if (!MAGAZINE_ASK.test(raw)) return null;
   // 写真集・テレビ・CM・曲の「表紙」（ジャケット）は別の答え方
   if (/写真集|テレビ|番組|CM|ジャケット|曲|シングル|アルバム|CD|何人|多い|一番|ランキング|いつから|最初|初めて/.test(raw)) return null;
   const role = /表紙|裏表紙|巻頭|グラビア|インタビュー|対談|連載|付録/.exec(raw)?.[0] ?? null;
@@ -353,4 +358,37 @@ export function answerWorkSetOp(rawText, works) {
   const evidence = [{ label: "舞台・声優の出演記録（公式の発表・出演情報）", checkedAt: null, urls: [] }];
   if (!ids.length) return { status: "notFound", intent: "workSetOp", reason: "noData", text: `${label}メンバーは、登録されていません。`, details: order.map((work) => `『${work.title}』：${castsOf(work).map(nameOf).join("・") || "なし"}`), evidence };
   return { status: "answer", intent: "workSetOp", answerMemberIds: ids, resultSet: ids.length >= 2 ? makeResultSet("member", `${label}メンバー`, memberItems(ids.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean)), "given") : null, text: `${label}メンバーは、${ids.map(nameOf).join("・")}です（${ids.length}人・登録上）。`, details: order.map((work) => `『${work.title}』：${castsOf(work).map(nameOf).join("・")}`), evidence };
+}
+
+// 雑誌の名前から（「MYOJOに載ったメンバーは？」）・新しい掲載（「最近の雑誌は？」）。メンバーを挙げていない質問
+function answerMagazineByName(raw) {
+  const key = workKey(raw).key;
+  // 雑誌の名前は、英字の言葉の途中（「Blu-ray」の「ray」）では当てない
+  const name = MAGAZINE_NAMES.find((entry) => {
+    const at = key.indexOf(workKey(entry).key);
+    if (at < 0) return false;
+    const end = at + workKey(entry).key.length;
+    return !(/[a-z]/.test(key[at - 1] ?? "") || /[a-z]/.test(key[end] ?? ""));
+  });
+  const latestAsk = !name && /雑誌/.test(raw) && /最近|最新|新しい|今月|直近/.test(raw) && !/写真集|テレビ|CM/.test(raw);
+  if (!name && !latestAsk) return null;
+  if (name && !/載|掲載|表紙|雑誌|グラビア/.test(raw)) return null;
+  const evidence = [{ label: "雑誌の掲載（＝LOVE 公式 SCHEDULE の告知で確かめたもの）", checkedAt: MAGAZINES_CHECKED_DATE, urls: [] }];
+  const line = (record) => `${fmtDate(record.date)}：${record.magazine}${record.issue ? ` ${record.issue}` : ""}${(record.memberIds ?? []).length ? `（${record.memberIds.map(nameOf).filter(Boolean).join("・")}）` : "（＝LOVE 名義）"}`;
+  if (latestAsk) {
+    const list = MAGAZINE_RECORDS.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 6);
+    return { status: "answer", intent: "magazinesRecent", text: `登録されている雑誌の掲載の新しいものは、${line(list[0])}です（${MAGAZINES_CHECKED_DATE} 時点の登録）。`, details: list.slice(1).map(line), evidence };
+  }
+  const list = MAGAZINE_RECORDS.filter((record) => record.magazine === name).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const counts = new Map();
+  list.forEach((record) => (record.memberIds ?? []).forEach((id) => counts.set(id, (counts.get(id) ?? 0) + 1)));
+  const rows = [...counts.entries()].filter(([id]) => MEMBER_BY_ID.has(id)).sort((a, b) => b[1] - a[1]);
+  return {
+    status: "answer",
+    intent: "magazineMembers",
+    answerMemberIds: rows.map(([id]) => id),
+    text: `「${name}」に掲載されたのは、登録上${list.length}号です。名前が出たメンバー：${rows.map(([id, n]) => `${nameOf(id)}（${n}号）`).join("・") || "なし（＝LOVE 名義だけ）"}。`,
+    details: list.slice(0, 6).map(line),
+    evidence,
+  };
 }
