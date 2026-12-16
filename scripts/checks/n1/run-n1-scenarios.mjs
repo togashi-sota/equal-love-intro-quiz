@@ -267,6 +267,9 @@ const scenarios = [
   { id: "S36", group: "作り直しの許可（1回限り）", name: "変数の消し忘れ＋404 が続く・アプリの更新（push）→ 作り直さず止める", setup: () => reset({ overrides: { [NEWS_PREV]: S404 } }), event: "push", vars: { NEWS_FIRST_BUILD: "allow" }, expect: { deploy: false } },
   { id: "S37", group: "作り直しの許可（1回限り）", name: "外からの合図（手動の実行・印なし）＋404 が続く → 作り直さず止める", setup: () => reset({ overrides: { [NEWS_PREV]: S404 } }), event: "workflow_dispatch", expect: { deploy: false } },
   { id: "S38", group: "作り直しの許可（1回限り）", name: "手動の実行で印を付けたが、前のデータは読める（404 ではない）→ ふだんどおり（古い記事を残す）", setup: () => reset(), event: "workflow_dispatch", inputs: { news_first_build: "true" }, expect: { deploy: true } },
+  // 【v455 ops4・記録】猶予の期限を過ぎた回に公式も読めない → 最新情報なしで公開（もう公開に無いので新しく失うものは無い）。
+  // 公開で索引の時刻が新しくなるので、次の回からまた48時間止める（作り直しは公式が戻った回）。設計どおりの動きとして残す
+  { id: "S40", group: "2回とも 404（前のデータ）", name: "NEWS だけ 404 が続く・最後の公開から 49時間・公式も 503 → 最新情報なしで公開（知らせる）", setup: () => { reset({ overrides: { [NEWS_PREV]: S404, "equal-love.jp/*": S503 } }); state.site["auto-feed.json"] = JSON.stringify({ generatedAt: new Date(Date.now() - 49 * 3600000).toISOString() }); }, expect: { deploy: true }, first: true },
   { id: "S39", group: "作り直しの許可（1回限り）", name: "手動の実行で印を付けたが、前のデータが読めない（503）→ 作り直さず止める（許可は 404 のときだけ）", setup: () => reset({ overrides: { [NEWS_PREV]: S503 } }), event: "workflow_dispatch", inputs: { news_first_build: "true" }, expect: { deploy: false } },
 ];
 
