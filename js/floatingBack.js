@@ -219,6 +219,7 @@ export function updateFloatingBack() {
   if (!state) return false;
   const screenName = document.body.dataset.screen;
   const control = currentControl();
+  watchControl(control);
   const overlayOpen = state.isOverlayOpen();
   let shown = decideFloatingBack({
     screenName,
@@ -240,6 +241,20 @@ export function updateFloatingBack() {
   }
   setShown(shown);
   return shown;
+}
+
+// 【2026-12-16 v454 ui3・本人の指示 §11「戻るが2つ出る」】画面の［戻る］そのものが見える・隠れるの変化を見張る。
+// 今までは scroll・resize・body の style／子の増減・クリックのときだけ決め直していたので、
+// 「スクロールの知らせが来ないまま中身の高さが変わって［戻る］が画面に戻ってきた」場合（エラー文が出て中身が詰まる、
+// 折りたたみが閉じる、画面の切り替えのあとでスクロール位置が戻る など）に、札が出たまま＝［戻る］が2つ見える状態が残りえた
+// （v453 research2 の模擬評価 D の③。77ba905 では同じ手順で再現しなかったが、道として残っていた）。
+// IntersectionObserver は、要素が画面に入る・出るときに、理由（スクロールかどうか）を問わず知らせるので、それを使って決め直す。
+// 使えない古いブラウザでは何もしない（今までどおり）。
+function watchControl(control) {
+  if (!state.intersection || state.watched === control) return;
+  if (state.watched) state.intersection.unobserve(state.watched);
+  state.watched = control ?? null;
+  if (control) state.intersection.observe(control);
 }
 
 function scheduleUpdate() {
@@ -279,7 +294,10 @@ export function initFloatingBack({ onScreenChange, getScreenElement, findBackCon
     shown: false,
     offset: 0,
     frameRequested: false,
+    intersection: null,
+    watched: null,
   };
+  if (typeof IntersectionObserver === "function") state.intersection = new IntersectionObserver(() => scheduleUpdate());
 
   button.addEventListener("click", () => {
     const control = currentControl();

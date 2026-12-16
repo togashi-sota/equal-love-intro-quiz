@@ -149,11 +149,22 @@ function testPanelDom() {
   }
 }
 
+// §11［戻る］が2つ：浮く札は、画面の［戻る］そのものが見える・隠れるの変化（IntersectionObserver）でも決め直す
+async function testFloatingBackWatch() {
+  if (typeof document === "undefined" || typeof fetch !== "function") return;
+  const src = await (await fetch("./js/floatingBack.js", { cache: "no-store" })).text();
+  const update = src.slice(src.indexOf("export function updateFloatingBack"), src.indexOf("function scheduleUpdate"));
+  assertEqual(/new IntersectionObserver\(\(\) => scheduleUpdate\(\)\)/.test(src), true, "[v454 ui3] 戻る：画面の［戻る］の見え隠れを IntersectionObserver で見張る");
+  assertEqual(update.includes("watchControl(control)"), true, "[v454 ui3] 戻る：決め直すたびに、今の画面の［戻る］を見張る対象にする");
+  assertEqual(/state\.intersection\.unobserve\(state\.watched\)/.test(src), true, "[v454 ui3] 戻る：前の画面の［戻る］の見張りは外す");
+}
+
 export async function runTransferUiV454Tests() {
   testShortText();
   testClaimFailure();
   testHolds();
   testPanelDom();
+  await testFloatingBackWatch();
 }
 
 // node で直接動かしたとき
