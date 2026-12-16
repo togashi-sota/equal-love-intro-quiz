@@ -19,13 +19,14 @@ import { assertEqual } from "./test-utils.js";
 
 const fetchText = async (file) => (await fetch(file, { cache: "no-store" })).text();
 const memberIds = new Set(MEMBERS.map((member) => member.id));
-const ALLOWED_KEYS = new Set(["id", "date", "magazine", "issue", "publisher", "memberIds", "form", "roles", "coverMemberIds", "coverNote", "allMembers", "officialUrls", "publisherUrls"]);
+const ALLOWED_KEYS = new Set(["id", "date", "magazine", "issue", "publisher", "memberIds", "form", "roles", "coverMemberIds", "coverNote", "allMembers", "officialUrls", "publisherUrls", "lastVerifiedDate", "verificationUrls"]);
 
 function runDataTests() {
   const records = MAGAZINE_RECORDS;
   // 公式 SCHEDULE の雑誌の候補 358 件から、雑誌ではない 14 件を除き（v452 R2 のあとに S Cawaii! の Web 記事 1 件を除外）、同じ日・同じ号・同じ掲載の形の告知を 1 件にまとめた（1 組。v452 research・検証役の指摘で連載とそれ以外は分けた）
-  assertEqual(records.length, 343, "雑誌：掲載は343件（公式 SCHEDULE の告知から。v452 research の時点）");
-  assertEqual(MAGAZINES_CHECKED_DATE, "2026-12-15", "雑誌：確かめた日");
+  // 【v455 mag4】全件の照合のあと、候補選びで漏れていた掲載 38 件を足した（343 → 381）
+  assertEqual(records.length, 381, "雑誌：掲載は381件（公式 SCHEDULE の告知から。v455 mag4 の時点）");
+  assertEqual(MAGAZINES_CHECKED_DATE, "2026-12-17", "雑誌：確かめた日（v455 mag4 の全件の照合）");
   assertEqual(new Set(records.map((r) => r.id)).size, records.length, "雑誌：id が重ならない");
   const urls = records.flatMap((r) => r.officialUrls);
   assertEqual(new Set(urls).size, urls.length, "雑誌：同じ公式の告知が2件に入っていない");
@@ -70,6 +71,23 @@ function runDataTests() {
   assertEqual(scw && `${scw.publisher}／${scw.coverNote}`, "イマジカインフォス／特別版の表紙", "雑誌：直しの表のキーの重なりで消えていた直し（出版社）と表紙の注記が両方入る（重なりは作る道具が ast で止める）");
   const all = records.find((r) => r.id === "mag-2021-12-28-4848");
   assertEqual(all && all.allMembers === true && describeGroupMagazineParticipation(all).startsWith("＝LOVE全員（当時"), true, "雑誌：告知に「全メンバー」とある号だけ「＝LOVE全員（当時n人）」");
+  // 【v455 mag4】全件の照合で直した・足したもの
+  const verified = records.filter((r) => r.lastVerifiedDate);
+  assertEqual(verified.length, 42, "雑誌：直した 4 件・足した 38 件に lastVerifiedDate");
+  assertEqual(verified.every((r) => r.lastVerifiedDate === "2026-12-17" && r.officialUrls.length > 0), true, "雑誌：直した・足した記録は確かめた日と公式の告知を持つ");
+  assertEqual(records.every((r) => (r.verificationUrls ?? []).every((u) => /^https:\/\//.test(u))), true, "雑誌：公式以外の出典は https の URL");
+  assertEqual(records.every((r) => !r.verificationUrls || r.lastVerifiedDate), true, "雑誌：公式以外の出典を持つ記録には確かめた日もある");
+  assertEqual(records.find((r) => r.id === "mag-2024-07-16-8186")?.memberIds.join(","), "oba-hana,noguchi-iori,yamamoto-anna", "雑誌：EX大衆 2024年8月号は連載の大場花菜とインタビューの野口衣織・山本杏奈（出演の欄の2行目）");
+  assertEqual(records.find((r) => r.id === "mag-2023-11-15-7428")?.memberIds.includes("saito-kiara"), true, "雑誌：EX大衆 2023年12月号のインタビューの齋藤樹愛羅が入る");
+  assertEqual(records.find((r) => r.id === "mag-2018-04-25-569")?.publisher, "おおいたインフォメーションハウス", "雑誌：シティ情報おおいたの出版社（告知のリンクの中の名前）");
+  const ex10 = records.find((r) => r.id === "mag-2023-09-15-7164");
+  assertEqual(ex10 && `${ex10.date}／${ex10.verificationUrls.length}`, "2023-09-14／2", "雑誌：EX大衆 2023年10月号の発売日は告知の本文と書店の書誌の 9月14日（SCHEDULE の日付 9/15 ではない）");
+  const animage = records.filter((r) => r.magazine === "アニメージュ" && /^2018年\d+月号$/.test(r.issue ?? ""));
+  assertEqual(animage.length, 6, "雑誌：アニメージュ 2018年7〜12月号の6件（題名の「アニメ」で候補から外れていた）");
+  const bog = records.find((r) => r.id === "mag-2021-07-30-4297");
+  assertEqual(bog && `${bog.coverMemberIds.join(",")}／${bog.memberIds.length}人`, "otani-emiri,saito-nagisa,sasaki-maika／6人", "雑誌：BIG ONE GIRLS 9月号は表紙3人・中面3人（告知の「表紙：」「中面：」）");
+  const added = ["4641", "5751", "6941", "7252", "11597", "12301"];
+  assertEqual(urls.some((u) => added.some((id) => u.endsWith(`/${id}`))), false, "雑誌：Web の記事・会社の冊子・ボイスドラマ・ブランドのカタログは入れない（v455 mag4 の判断）");
   const groupNoAll = getGroupMagazines().find((r) => !r.allMembers);
   assertEqual(groupNoAll ? describeGroupMagazineParticipation(groupNoAll) : "", "＝LOVE名義（告知に個人名なし）", "雑誌：「全員」と書かれていない＝LOVE名義は全員と言わない");
 }
