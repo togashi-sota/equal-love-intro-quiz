@@ -562,7 +562,33 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
   // 写しを返す（配列も1件ずつの記録も新しくする）
   const readAll = async (name) => (await readAllRaw(name)).map((record) => ({ ...record }));
 
+  // 自分が書いた分（ops）を、書く前の控えに当てる。書く前の控えが最新だったときだけ（途中でほかの書き込み・ほかのタブの書き込みが無いこと）。
+  // 当てられないときは控えを捨てたまま（次に読むときに全部を読み直す＝今までどおり）。
+  // 測った結果：作品 10,000件（WebKit）で、追加・削除・題の直しのたびに一覧の読み直し（約21秒）が起きていた
+  const KEY_OF = { photos: "photoId", works: "workId", albums: "albumId", videos: "videoId", stories: "storyId" };
+  const applyOwnWrite = (before, ops) => {
+    const stamp = readStamp();
+    if (stamp === null) return;
+    for (const [name, entry] of before) {
+      const key = KEY_OF[name];
+      if (!key || !Array.isArray(entry.list)) continue;
+      const touched = ops.filter((op) => op.store === name);
+      let list = entry.list;
+      if (touched.length > 0) {
+        const byKey = new Map(list.map((record) => [record[key], record]));
+        touched.forEach((op) => {
+          if (op.put) byKey.set(op.put[key], op.put);
+          else byKey.delete(op.delete);
+        });
+        list = [...byKey.values()];
+      }
+      listCache.set(name, { stamp, seq: writeSeq, list });
+    }
+  };
   const write = async (ops) => {
+    const seqBefore = writeSeq;
+    const stampBefore = cacheEnabled ? readStamp() : null;
+    const before = new Map([...listCache].filter(([, entry]) => Array.isArray(entry.list) && entry.seq === seqBefore && entry.stamp === stampBefore));
     try {
       writeSeq += 1;
       listCache.clear();
@@ -575,7 +601,9 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       if (isStorageUnavailable(probe)) throw new PhotoStudioStoreError("unavailable", `この環境では保存できない（${probe}）`);
       throw new PhotoStudioStoreError("write", String(error?.message ?? error));
     }
+    const clean = writeSeq === seqBefore + 1 && stampBefore !== null && readStamp() === stampBefore;
     markWritten();
+    if (clean && before.size > 0) applyOwnWrite(before, ops);
   };
 
   // 写真の記録を作る（まだ書かない）。同じハッシュの写真があれば、それを使う

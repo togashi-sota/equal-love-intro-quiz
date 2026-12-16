@@ -7,6 +7,7 @@
 import { assertEqual } from "./test-utils.js";
 import { createPhotoStudioStore, createMemoryStudioBackend, STUDIO_WRITE_STAMP_KEY } from "../js/photoStudioStore.js";
 import { buildStoredZip, readStoredZip, planZipBackup, buildZipPart, ZIP_READ_AHEAD } from "../js/photoStudioZipBackup.js";
+import { SEARCH_WAIT_FROM, SEARCH_WAIT_MS } from "../js/photoStudioAlbum.js";
 
 const jpeg = (n) => new Blob([new Uint8Array([0xff, 0xd8, n & 255, (n >> 8) & 255, 0xff, 0xd9])], { type: "image/jpeg" });
 const photoImages = (n) => ({ blob: jpeg(n), thumb: jpeg(n + 1), width: 40, height: 30, thumbWidth: 40, thumbHeight: 30, hash: `s-perf455-${String(n).padStart(6, "0")}` });
@@ -64,6 +65,8 @@ async function runListCacheTests() {
   const store = createPhotoStudioStore(backend, { probeStorage: null, stampStorage: stamps });
   for (let i = 0; i < 5; i += 1) await store.addPlainPhoto({ takenAt: "2026-12-01", albumId: "live" }, photoImages(100 + i * 2));
   const before = backend.counts.works;
+  await store.listPhotos();
+  const photosBefore = backend.counts.photos;
   const a = await store.listWorks();
   const b = await store.listWorks();
   assertEqual([a.length, b.length, backend.counts.works - before], [5, 5, 1], "2回続けて一覧を読んでも、保存先から読むのは1回");
@@ -77,12 +80,20 @@ async function runListCacheTests() {
   // 書いたら読み直す（このアプリの中の書き込み）
   await store.addPlainPhoto({ takenAt: "2026-12-02", albumId: "live" }, photoImages(200));
   const d = await store.listWorks();
-  assertEqual([d.length, backend.counts.works - before], [6, 2], "追加したあとは読み直す（6件）");
+  assertEqual([d.length, backend.counts.works - before], [6, 1], "このアプリが追加した分は控えに足す（6件・全部を読み直さない）");
+  assertEqual(d.some((w) => w.takenAt === "2026-12-02"), true, "足した作品が一覧にある");
   await store.updateWork(d[0].workId, { title: "題" });
   assertEqual((await store.listWorks()).find((w) => w.workId === d[0].workId).title, "題", "直したあとは新しい題");
   await store.removeWorks([d[1].workId]);
   assertEqual((await store.listWorks()).length, 5, "消したあとは5件");
   assertEqual(stamps.map.has(STUDIO_WRITE_STAMP_KEY), true, "書いた印を localStorage に残す（ほかの画面に知らせる）");
+  assertEqual(backend.counts.works - before, 1, "追加・題の直し・削除のあとも、作品の一覧は全部を読み直さない（自分の書き込みを控えに当てる）");
+  // 当てた結果が、保存先を読み直した結果と同じ
+  const fresh = (await backend.getAll("works")).map((w) => `${w.workId}:${w.title}`).sort();
+  const cached = (await store.listWorks()).map((w) => `${w.workId}:${w.title}`).sort();
+  assertEqual(cached, fresh, "控えに当てた一覧が、保存先を読み直した一覧と同じ（題・件数）");
+  const freshPhotos = (await backend.getAll("photos")).map((p) => p.photoId).sort();
+  assertEqual([(await store.listPhotos()).map((p) => p.photoId).sort(), backend.counts.photos - photosBefore], [freshPhotos, 1], "写真の一覧も控えに当てて同じ（足した写真がある・削除で使われなくなった写真は消えている・読み直さない）");
 
   // ほかの画面（タブ）が書いた：印が変わったら読み直す
   const n0 = backend.counts.works;
@@ -205,8 +216,76 @@ async function runZipReadAheadTests() {
   assertEqual(await same(z1, z6), true, "作品 12件のバックアップも、先読みの有無で同じ ZIP");
 }
 
+// アルバムで探す：作品が多いときは打ち終わるまで待つ・変換中は描かない（少ないときの「すぐ描く」は photoStudio.test.js が確かめている）
+async function runSearchWaitTests() {
+  console.log("--- v455 アルバムで探す（作品が多いとき） ---");
+  if (typeof document === "undefined") return;
+  const { initPhotoStudioScreen, openPhotoStudioScreen } = await import("../js/photoStudioScreen.js");
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const waitFor = async (check, timeout = 8000) => {
+    const t0 = Date.now();
+    while (!check()) {
+      if (Date.now() - t0 > timeout) return false;
+      await sleep(20);
+    }
+    return true;
+  };
+  const backend = createMemoryStudioBackend();
+  const n = SEARCH_WAIT_FROM + 10;
+  const ops = [];
+  for (let i = 0; i < n; i += 1) {
+    const day = `2025-${String((i % 12) + 1).padStart(2, "0")}-10`;
+    ops.push({ store: "photos", put: { photoId: `p-sw-${i}`, hash: `h-sw-${i}`, blob: jpeg(i), thumb: jpeg(i), width: 40, height: 30, thumbWidth: 40, thumbHeight: 30, size: 6, createdAt: 1000 + i } });
+    ops.push({ store: "works", put: { workId: `w-sw-${i}`, kind: "plain", plain: true, photoIds: [`p-sw-${i}`], date: day, takenAt: `${day}T10:00`, eventName: i === 7 ? "さがす試験の公演" : "", albumId: "other", createdAt: 1000 + i, updatedAt: 1000 + i, thumb: jpeg(i), thumbWidth: 40, thumbHeight: 30 } });
+  }
+  await backend.write(ops);
+  const elements = { screen: document.createElement("section"), content: document.createElement("div"), title: document.createElement("h2"), backButton: document.createElement("button"), homeLink: document.createElement("button") };
+  elements.screen.append(elements.title, elements.content);
+  elements.screen.style.cssText = "position:fixed;left:-9999px;top:0;width:390px";
+  document.body.append(elements.screen);
+  initPhotoStudioScreen({ elements, store: createPhotoStudioStore(backend, { probeStorage: null }), navigate: () => {}, onScreenChange: () => {} });
+  openPhotoStudioScreen("album", {}, { from: "photoStudio" });
+  const opened = await waitFor(() => elements.content.querySelector("#ps-album-grid .ps-work-tile"));
+  const tiles = () => elements.content.querySelectorAll("#ps-album-grid .ps-work-tile").length;
+  const search = elements.content.querySelector("#ps-album-search");
+  const first = tiles();
+  search.value = "さがす試験";
+  search.dispatchEvent(new Event("input"));
+  const right = tiles();
+  await sleep(SEARCH_WAIT_MS + 150);
+  assertEqual([opened, first > 1, right, tiles()], [true, true, first, 1], `${n}件：打った直後はまだ描き直さず、${SEARCH_WAIT_MS}ms 後に1件になる`);
+  // 変換中（isComposing）は描かない → 決まったら描く
+  search.value = "";
+  search.dispatchEvent(new Event("input"));
+  await sleep(SEARCH_WAIT_MS + 150);
+  const all = tiles();
+  search.value = "さがす";
+  search.dispatchEvent(new InputEvent("input", { isComposing: true }));
+  await sleep(SEARCH_WAIT_MS + 150);
+  const composing = tiles();
+  search.dispatchEvent(new CompositionEvent("compositionend", { data: "さがす" }));
+  assertEqual([all, composing, tiles()], [first, first, 1], "変換中は描き直さず、変換が決まったときにすぐ描く");
+  // 続けて打つ：最後の1回だけ描く
+  let draws = 0;
+  const grid = elements.content.querySelector("#ps-album-grid");
+  const observer = new MutationObserver(() => (draws += 1));
+  observer.observe(grid, { childList: true });
+  search.value = "";
+  for (const text of ["2", "20", "202", "2025", "2025年", "2025年3", "2025年3月"]) {
+    search.value = text;
+    search.dispatchEvent(new Event("input"));
+    await sleep(30);
+  }
+  await sleep(SEARCH_WAIT_MS + 150);
+  observer.disconnect();
+  const shownIds = [...elements.content.querySelectorAll("#ps-album-grid .ps-work-tile")].map((tile) => Number(tile.dataset.workId.slice(5)));
+  assertEqual([draws <= 2, shownIds.length > 0, shownIds.every((i) => i % 12 === 2)], [true, true, true], "続けて打っても描き直しは最後の1回だけ（7文字で1〜2回）・3月の分に絞られる");
+  elements.screen.remove();
+}
+
 export async function runPhotoPerfV455Tests() {
   console.log("=== v455 写真・動画が多いときの性能 ===");
   await runListCacheTests();
   await runZipReadAheadTests();
+  await runSearchWaitTests();
 }

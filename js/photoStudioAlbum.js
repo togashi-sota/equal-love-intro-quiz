@@ -41,6 +41,9 @@ const MORE_PATH = "M5 12h.01M12 12h.01M19 12h.01";
 export const ALBUM_COLS_KEY = "equalLovePhotoStudio.albumCols.v1";
 // 一度に並べる数（下へ進んだら足す）
 export const ALBUM_PAGE = 90;
+// 【v455 photo4】探す言葉を打つとき：この件数以上なら、打ち終わるまで SEARCH_WAIT_MS 待ってから描き直す（変換中は描かない）
+export const SEARCH_WAIT_FROM = 1500;
+export const SEARCH_WAIT_MS = 200;
 // 聖地巡礼の「行った」の記録（js/seichiStore.js の SEICHI_STORAGE_KEY。読むだけ）
 const SEICHI_STATE_KEY = "equalLoveSeichi.v1";
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
@@ -1551,9 +1554,29 @@ export async function renderAlbumView(content, api, args = {}) {
     if (storageBox.open && !storageBox.dataset.ready) renderStorageInfo(storageBox, api).catch(() => {});
   });
 
-  search.addEventListener("input", () => {
+  // 【v455 photo4】作品が多いとき（SEARCH_WAIT_FROM 件以上）は、打ち終わるまで少し待ってから一覧を描き直す。日本語の変換中は描かず、決まったときに描く。
+  // 測った結果（C:\EqualLove-ai-lab\v455\photo4\NOTES.md）：1回の描き直しは 10,000件で Chromium 約40〜130ms・WebKit 約100〜400ms。1文字ごとだと入力が引っかかる。
+  // 少ないときは今までどおり、1文字ごとにすぐ描く
+  let searchTimer = 0;
+  const applySearch = () => {
+    clearTimeout(searchTimer);
+    searchTimer = 0;
+    if (!search.isConnected || ui.albumQuery === search.value) return;
     ui.albumQuery = search.value;
     drawGrid();
+  };
+  search.addEventListener("input", (event) => {
+    if (works.length < SEARCH_WAIT_FROM) {
+      ui.albumQuery = search.value;
+      drawGrid();
+      return;
+    }
+    clearTimeout(searchTimer);
+    if (event.isComposing) return;
+    searchTimer = setTimeout(applySearch, SEARCH_WAIT_MS);
+  });
+  search.addEventListener("compositionend", () => {
+    if (works.length >= SEARCH_WAIT_FROM) applySearch();
   });
   searchToggle.addEventListener("click", () => {
     closePanels();
