@@ -180,7 +180,7 @@ async function runInspectTests() {
   assertEqual([inspected.contents.photos, inspected.contents.videos, inspected.contents.works, inspected.contents.missingFiles, inspected.contents.versions], [1, 1, 2, 0, [2]], "中身：写真1・動画1・作品2・欠け0・形 第2版");
   assertEqual(await counts(dest), [0, 0, 0], "確かめるだけでは何も書かない");
   const text = zipContentsText(inspected.contents, 2);
-  assertEqual([/作った日時 \d{4}年12月1[56]日/.test(text), text.includes("このアプリで読めます"), text.includes("写真 1枚・動画 1本・作品 2件")], [true, true, true], "見せる文：作った日時・読めるか・数");
+  assertEqual([/作った日時 \d{4}年\d{1,2}月\d{1,2}日/.test(text), text.includes("このアプリで読めます"), text.includes("写真 1枚・動画 1本・作品 2件")], [true, true, true], "見せる文：作った日時・読めるか・数");
   assertEqual(zipContentsText({ photos: 0, videos: 0, works: 0, versions: [], exportedAt: null }, 2).includes("作った日時 分かりません・形 不明（確かめられません）"), true, "日時・版が分からないときは、そう書く");
 
   // 動画のファイルが欠けた ZIP（目次にはある）
