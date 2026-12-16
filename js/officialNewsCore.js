@@ -479,6 +479,15 @@ export function classifyNewsFetch({ error = null, firstPageCount = null, check =
 //   最新情報は v412（2026-11-03）からずっと公開しているので、今の 404 は「本当の初回」ではなく、公開の途中・配信の障害・
 //   誤った公開のどれか。作り直すと公式の一覧の5ページ（50件）より古い記事が公開から落ち、二度と戻らない。
 //   本当に作り直してよいとき（サイトを作り直した等）だけ、ワークフロー側でこの指定を外す（リポジトリの変数 NEWS_FIRST_BUILD=allow）
+// 【v454 ops3】猶予の期限：止めた状態が続くと、アプリの更新・YouTube・カレンダーの公開も止まり続ける。
+// 同じサイトの索引（auto-feed.json）が読め、その作成時刻（最後に公開できた時刻）から graceHours 以上たっていれば、止め続けない。
+// 時刻が分からない（索引が読めない・サイトごと 404）ときは false（止める側。配信の障害の最中に作り直さない）
+export const NEWS_ABSENT_GRACE_HOURS = 48;
+export function isNewsAbsentGraceExpired({ lastPublishedMs, nowMs, graceHours = NEWS_ABSENT_GRACE_HOURS }) {
+  if (!Number.isFinite(lastPublishedMs) || !Number.isFinite(nowMs) || !(graceHours > 0)) return false;
+  if (lastPublishedMs > nowMs + 3600000) return false; // 未来の時刻（時計のずれ・壊れた索引）は信じない
+  return nowMs - lastPublishedMs >= graceHours * 3600000;
+}
 export const NEWS_FIRST_BUILD_HINT = "本当に作り直してよいときだけ、リポジトリの変数 NEWS_FIRST_BUILD を allow にして手動で実行し、済んだら変数を消す（scripts/news/README.md）";
 export function decideNewsPublication({ fresh, previous = null, now = new Date(), memberIds = null, previousState = NEWS_PREVIOUS_STATE.OK, previousDetail = "", holdIfPreviousUnreadable = false, holdIfPreviousAbsent = false }) {
   const attemptAt = now.toISOString();
@@ -488,7 +497,7 @@ export function decideNewsPublication({ fresh, previous = null, now = new Date()
       action: "hold",
       alert: true,
       hold: true,
-      reason: `前に公開したデータが 404（${previousState}${previousNote}）。最新情報は前から公開しているので初回とはみなさず、作り直さずに今回は公開しない（サイトは前のまま。古い記事を落とさない）。${NEWS_FIRST_BUILD_HINT}`,
+      reason: `前に公開したデータが 404（${previousState}${previousNote}）。最新情報は前から公開しているので初回とはみなさず、作り直さずに今回は公開しない（サイトは前のまま。古い記事を落とさない）。サイトが動いたまま最新情報だけが 404 で、最後の公開から ${NEWS_ABSENT_GRACE_HOURS} 時間たつと、止め続けずに作り直す。${NEWS_FIRST_BUILD_HINT}`,
       data: null,
     };
   }

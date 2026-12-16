@@ -256,6 +256,9 @@ const scenarios = [
   { id: "S29", group: "2回とも 404（前のデータ）", name: "NEWS の前のデータだけが 404 が続く（定期）", setup: () => reset({ overrides: { [NEWS_PREV]: S404 } }), expect: { deploy: false } },
   { id: "S30", group: "2回とも 404（前のデータ）", name: "NEWS の前のデータが 404・404 → 入れ直しの時には読める（一時的）", setup: () => reset({ overrides: { [NEWS_PREV]: { seq: [S404, S404, { pass: true }] } } }), expect: { deploy: true } },
   { id: "S31", group: "2回とも 404（前のデータ）", name: "アプリの更新（push）の回に NEWS の前のデータが 404 が続く", setup: () => reset({ overrides: { [NEWS_PREV]: S404 } }), event: "push", expect: { deploy: false } },
+  // 【v454 ops3・猶予の期限】サイトは動いている（索引 auto-feed.json が読める）のに NEWS だけ 404 が続く。最後の公開から48時間を過ぎたら止め続けない
+  { id: "S32", group: "2回とも 404（前のデータ）", name: "NEWS だけ 404 が続く・索引は読める・最後の公開から 47時間 → まだ止める", setup: () => { reset({ overrides: { [NEWS_PREV]: S404 } }); state.site["auto-feed.json"] = JSON.stringify({ generatedAt: new Date(Date.now() - 47 * 3600000).toISOString() }); }, expect: { deploy: false } },
+  { id: "S33", group: "2回とも 404（前のデータ）", name: "NEWS だけ 404 が続く・索引は読める・最後の公開から 49時間 → 猶予の期限を過ぎたので作り直して公開（知らせる）", setup: () => { reset({ overrides: { [NEWS_PREV]: S404 } }); state.site["auto-feed.json"] = JSON.stringify({ generatedAt: new Date(Date.now() - 49 * 3600000).toISOString() }); }, expect: { deploy: true }, first: true },
 ];
 
 // 同時実行：本番のワークフローは concurrency（group: pages・queue: max）で1つずつ動く。続けて2回動いたときの「後勝ち」を確かめる

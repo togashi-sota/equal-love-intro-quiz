@@ -10,6 +10,9 @@
 //                ワークフローが hold=true を見て公開を止めるときだけ付ける。付けないと今までどおり作り直す〈ただし知らせる〉）
 //              --hold-if-previous-absent（【v454 ops3】前のデータが「無い（2回とも 404）」ときも、初回として作り直さずに hold を返す。
 //                最新情報はすでに公開しているので、404 は初回ではなく障害・誤った公開とみなす。本当の初回・作り直しのときだけ外す）
+//              --site-check-url <公開中の自動取得の索引 auto-feed.json の URL> --absent-grace-hours <時間>（【v454 ops3】猶予の期限）
+//                404 で止める回でも、同じサイトの索引が読めて（サイトは動いている）、その作成時刻（＝最後に公開できた時刻）が
+//                この時間より前なら、止め続けずに初回として作り直す（知らせる）。人がいない日に公開が何日も止まり続けないため
 //
 // 書き出すのは data/official-news.json だけ（git に入れない。.gitignore 済み）。ほかのファイルには一切触れない。
 // 外の障害（公式サイトが落ちている・形が変わった）では失敗にしない（終わりのコードは 0）。結果は GITHUB_OUTPUT に書く：
@@ -52,7 +55,9 @@ const previousUrl = argValue("--previous-url");
 const previousFile = argValue("--previous-file");
 const reportFile = argValue("--report");
 const holdIfPreviousUnreadable = process.argv.includes("--hold-if-previous-unreadable");
-const holdIfPreviousAbsent = process.argv.includes("--hold-if-previous-absent");
+const holdIfPreviousAbsentFlag = process.argv.includes("--hold-if-previous-absent");
+const siteCheckUrl = argValue("--site-check-url");
+const absentGraceHours = Number(argValue("--absent-grace-hours") ?? "48");
 const outRelative = OFFICIAL_NEWS_DATA_PATH;
 if (!core.isAllowedNewsOutput(outRelative)) throw new Error("書き出し先が決まりと違う");
 const outFile = path.join(REPO, outRelative);
@@ -111,6 +116,20 @@ async function loadPrevious() {
 const now = new Date();
 const previousRead = await loadPrevious();
 const previousAssessed = core.assessNewsPrevious(previousRead, { now, memberIds });
+// 【v454 ops3】2回とも 404 のときの猶予の期限：サイトが動いていて（索引が読める）、最後に公開できてから absentGraceHours 以上たったら、
+// 止め続けない（このまま止めると、アプリの更新・YouTube・カレンダーの公開も止まり続ける）。索引が読めない・時刻が無いときは止める側
+let holdIfPreviousAbsent = holdIfPreviousAbsentFlag;
+if (holdIfPreviousAbsentFlag && previousAssessed.state === core.NEWS_PREVIOUS_STATE.ABSENT && siteCheckUrl) {
+  const site = await readPreviousJson(siteCheckUrl, { retry: OWN_SITE_RETRY, timeoutMs: TIMEOUT_MS });
+  const lastPublishedMs = Date.parse(site.state === "ok" ? site.data?.generatedAt ?? "" : "");
+  const hours = Number.isFinite(lastPublishedMs) ? (now.getTime() - lastPublishedMs) / 3600000 : null;
+  const expired = core.isNewsAbsentGraceExpired({ lastPublishedMs, nowMs: now.getTime(), graceHours: absentGraceHours });
+  console.log(`2回とも 404：同じサイトの索引は ${site.state}${hours === null ? "" : `（最後に公開できてから ${hours.toFixed(1)} 時間）`} → ${expired ? "猶予の期限を過ぎたので作り直す" : "止める"}`);
+  if (expired) {
+    holdIfPreviousAbsent = false;
+    previousAssessed.detail = `${previousAssessed.detail}。サイトは動いているが最新情報だけが 404 のまま、最後の公開から ${hours.toFixed(0)} 時間（猶予 ${absentGraceHours} 時間）たったので、止め続けずに作り直した`;
+  }
+}
 console.log(`前に公開したデータ：${previousAssessed.state}（${previousAssessed.detail}）`);
 const previous = previousAssessed.previous;
 const previousIsValid = Boolean(previous);

@@ -188,9 +188,10 @@ jobs:
           # 【v448 ops2・N1 案】前に公開したデータが「読めない」（404 ではない）ときは作り直さない（hold）。下の news_keep と「公開するかを決める」が受ける
           # 【v454 ops3】2回とも 404 でも初回とはみなさない（hold）。最新情報は前から公開しているので、404 は障害・誤った公開。
           # 作り直すと公式の一覧の5ページより古い記事が公開から落ちて戻らないため。本当に作り直すときだけ変数を allow にする
+          # 猶予の期限：サイトが動いていて（索引が読める）最後の公開から48時間たったら、止め続けずに作り直す（公開全体が長く止まらないため）
           HOLD_ABSENT="--hold-if-previous-absent"
           if [ "$NEWS_FIRST_BUILD" = "allow" ]; then HOLD_ABSENT=""; echo "NEWS_FIRST_BUILD=allow：404 なら初回として作り直す（済んだら変数を消す）" | tee -a "$GITHUB_STEP_SUMMARY"; fi
-          node scripts/news/refresh-news.mjs --trigger "$TRIGGER" --previous-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-news.json" --report "$RUNNER_TEMP/news-issue.md" --hold-if-previous-unreadable $HOLD_ABSENT
+          node scripts/news/refresh-news.mjs --trigger "$TRIGGER" --previous-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-news.json" --report "$RUNNER_TEMP/news-issue.md" --hold-if-previous-unreadable $HOLD_ABSENT --site-check-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/auto-feed.json" --absent-grace-hours 48
 
       # 【v448 ops2・N1 案】＝LOVE 最新情報のデータが作れなかった日（hold・手順が途中で落ちた・前のデータも無い）も、取得済みの記事を公開から消さない：
       # 公開中のデータをそのまま入れ直す（公式サイトには行かない）。入れ直せないときは block=true（この回は公開しない＝サイトは前のまま）。
