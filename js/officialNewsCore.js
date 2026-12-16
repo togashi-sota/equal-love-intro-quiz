@@ -478,7 +478,7 @@ export function classifyNewsFetch({ error = null, firstPageCount = null, check =
 // - 前のデータが「無い（2回とも 404）」でも、初回として作り直さず「hold」にする。
 //   最新情報は v412（2026-11-03）からずっと公開しているので、今の 404 は「本当の初回」ではなく、公開の途中・配信の障害・
 //   誤った公開のどれか。作り直すと公式の一覧の5ページ（50件）より古い記事が公開から落ち、二度と戻らない。
-//   本当に作り直してよいとき（サイトを作り直した等）だけ、ワークフロー側でこの指定を外す（リポジトリの変数 NEWS_FIRST_BUILD=allow）
+//   本当に作り直してよいとき（サイトを作り直した等）だけ、この指定を外す（v455 から：手動の実行の入力 news_first_build。decideNewsFirstBuild）
 // 【v454 ops3】猶予の期限：止めた状態が続くと、アプリの更新・YouTube・カレンダーの公開も止まり続ける。
 // 同じサイトの索引（auto-feed.json）が読め、その作成時刻（最後に公開できた時刻）から graceHours 以上たっていれば、止め続けない。
 // 時刻が分からない（索引が読めない・サイトごと 404）ときは false（止める側。配信の障害の最中に作り直さない）
@@ -488,7 +488,20 @@ export function isNewsAbsentGraceExpired({ lastPublishedMs, nowMs, graceHours = 
   if (lastPublishedMs > nowMs + 3600000) return false; // 未来の時刻（時計のずれ・壊れた索引）は信じない
   return nowMs - lastPublishedMs >= graceHours * 3600000;
 }
-export const NEWS_FIRST_BUILD_HINT = "本当に作り直してよいときだけ、リポジトリの変数 NEWS_FIRST_BUILD を allow にして手動で実行し、済んだら変数を消す（scripts/news/README.md）";
+// 【v455 ops4】作り直しの許可は「その1回の手動の実行だけ」にする。
+// v454 ではリポジトリの変数 NEWS_FIRST_BUILD=allow で許可していたが、消し忘れると、それからずっと「一時的な 404 でも黙って作り直す」
+// 動きに戻り、公開中の古い記事が落ちる（手元の再現 S34）。手動の実行の入力（news_first_build）は、その実行が終われば残らない。
+export const NEWS_FIRST_BUILD_HINT = "本当に作り直してよいときだけ、［Actions］→「Deploy to GitHub Pages」→［Run workflow］で「最新情報を作り直す（news_first_build）」に印を付けて実行する（その1回だけ効く。scripts/news/README.md）";
+export const NEWS_FIRST_BUILD_LEFTOVER_NOTE = "リポジトリの変数 NEWS_FIRST_BUILD が残っています。v455 からは変数では作り直さない（使われない）ので、［Settings］→［Secrets and variables］→［Actions］→［Variables］から消してください";
+// 404 を「初回」として作り直してよいか（この実行だけで決める）
+// - trigger：ワークフローのきっかけ（push・schedule・dispatch）。dispatch＝手動の実行・外からの合図
+// - request：手動の実行の入力 news_first_build（"true" のときだけ許可）。外からの合図（Apps Script）はこの入力を送らない
+// - variable：リポジトリの変数 NEWS_FIRST_BUILD の値（v454 の作り方）。どんな値でも許可には使わず、残っていることを知らせるだけ
+export function decideNewsFirstBuild({ trigger = "", request = "", variable = "" } = {}) {
+  const allow = trigger === "dispatch" && String(request).trim() === "true";
+  const leftover = String(variable ?? "").trim() !== "";
+  return { allow, leftover, notes: leftover ? [NEWS_FIRST_BUILD_LEFTOVER_NOTE] : [] };
+}
 export function decideNewsPublication({ fresh, previous = null, now = new Date(), memberIds = null, previousState = NEWS_PREVIOUS_STATE.OK, previousDetail = "", holdIfPreviousUnreadable = false, holdIfPreviousAbsent = false }) {
   const attemptAt = now.toISOString();
   const previousNote = previousDetail ? `：${String(previousDetail).slice(0, 200)}` : "";

@@ -40,6 +40,43 @@ for (const [name, text] of [["deploy-pages", proposalDeploy], ["calendar-archive
 
 // ---- B. 権限・きっかけ・秘密 ----
 const lines = (text, re) => [...text.matchAll(re)].map((m) => m[0].trim()).sort();
+// 【v455 ops4】on: の塊から、workflow_dispatch の inputs: の中身を外す／入力ごとの中身（名前 → 行をつないだ文字）を読む
+const withoutInputs = (onBlock) => {
+  const out = [];
+  let skipIndent = -1;
+  for (const line of onBlock.split("\n")) {
+    const indent = line.match(/^\s*/)[0].length;
+    if (skipIndent >= 0 && (line.trim() === "" || indent > skipIndent)) continue;
+    skipIndent = -1;
+    if (/^\s*inputs:\s*$/.test(line)) {
+      skipIndent = indent;
+      continue;
+    }
+    out.push(line);
+  }
+  return out.join("\n");
+};
+const readInputs = (onBlock) => {
+  const all = onBlock.split("\n");
+  const at = all.findIndex((line) => /^\s*inputs:\s*$/.test(line));
+  if (at < 0) return {};
+  const base = all[at].match(/^\s*/)[0].length;
+  const result = {};
+  let current = null;
+  for (const line of all.slice(at + 1)) {
+    const indent = line.match(/^\s*/)[0].length;
+    if (line.trim() === "") continue;
+    if (indent <= base) break;
+    const name = /^\s*([\w-]+):\s*$/.exec(line);
+    if (name && indent === base + 2) {
+      current = name[1];
+      result[current] = "";
+      continue;
+    }
+    if (current) result[current] += `${line.trim()}\n`;
+  }
+  return result;
+};
 const block = (text, start) => {
   // 行頭が start の行から、次の同じ深さの行の前まで（YAML を簡単に切り出す）
   const all = text.split("\n");
@@ -55,7 +92,16 @@ for (const [name, before, after] of [["deploy-pages", masterDeploy, proposalDepl
   const permBefore = lines(before, /^\s*(?:permissions:.*|(?:contents|pages|id-token|issues|actions|pull-requests|statuses|checks|deployments|packages|security-events|attestations):\s*\w+)\s*$/gm);
   const permAfter = lines(after, /^\s*(?:permissions:.*|(?:contents|pages|id-token|issues|actions|pull-requests|statuses|checks|deployments|packages|security-events|attestations):\s*\w+)\s*$/gm);
   check(JSON.stringify(permBefore) === JSON.stringify(permAfter), `B ${name}：permissions が本番と同じ`, `${permBefore.length}行`);
-  check(block(before, "on:") === block(after, "on:"), `B ${name}：きっかけ（on:）が本番と同じ`);
+  // 【v455 ops4】きっかけ（イベント・枝・定期の時刻）は本番とまったく同じであること。手動の実行の入力（inputs）だけは別に確かめる：
+  // 足してよいのは「真偽・既定 false」の入力だけ（印を付けた人の、その1回の実行にだけ効く）。本番の入力を消す・形を変えるのは不可
+  // （外からの合図〈Apps Script〉は reason を送るので、消すと合図が失敗する）
+  check(withoutInputs(block(before, "on:")) === withoutInputs(block(after, "on:")), `B ${name}：きっかけ（on:。手動の実行の入力を除く）が本番と同じ`);
+  const inputsBefore = readInputs(block(before, "on:"));
+  const inputsAfter = readInputs(block(after, "on:"));
+  const changed = Object.keys(inputsBefore).filter((key) => inputsAfter[key] !== inputsBefore[key]);
+  const added = Object.keys(inputsAfter).filter((key) => !(key in inputsBefore));
+  const badAdded = added.filter((key) => !(/\btype: boolean\b/.test(inputsAfter[key]) && /\bdefault: false\b/.test(inputsAfter[key]) && !/\brequired: true\b/.test(inputsAfter[key])));
+  check(changed.length === 0 && badAdded.length === 0, `B ${name}：手動の実行の入力は、本番のものがそのまま・足したのは「真偽・既定 false・必須でない」だけ`, `本番 ${Object.keys(inputsBefore).join(",") || "なし"}／足した ${added.join(",") || "なし"}${changed.length ? `／変わった ${changed.join(",")}` : ""}${badAdded.length ? `／形が違う ${badAdded.join(",")}` : ""}`);
   const secretsBefore = lines(before, /secrets\.[A-Z0-9_]+/g);
   const secretsAfter = lines(after, /secrets\.[A-Z0-9_]+/g);
   check(JSON.stringify(secretsBefore) === JSON.stringify(secretsAfter), `B ${name}：secrets の使い方が増えていない`, [...new Set(secretsAfter)].join(", "));

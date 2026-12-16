@@ -10,6 +10,9 @@
 //                ワークフローが hold=true を見て公開を止めるときだけ付ける。付けないと今までどおり作り直す〈ただし知らせる〉）
 //              --hold-if-previous-absent（【v454 ops3】前のデータが「無い（2回とも 404）」ときも、初回として作り直さずに hold を返す。
 //                最新情報はすでに公開しているので、404 は初回ではなく障害・誤った公開とみなす。本当の初回・作り直しのときだけ外す）
+//              --first-build-request <手動の実行の入力 news_first_build の値> --first-build-variable <リポジトリの変数 NEWS_FIRST_BUILD の値>
+//                【v455 ops4】作り直しの許可は「手動の実行で news_first_build に印を付けた、その1回」だけ（core.decideNewsFirstBuild）。
+//                許可された回だけ --hold-if-previous-absent を外す。変数は許可に使わず、残っていたら知らせる（消し忘れても古い記事を落とさない）
 //              --site-check-url <公開中の自動取得の索引 auto-feed.json の URL> --absent-grace-hours <時間>（【v454 ops3】猶予の期限）
 //                404 で止める回でも、同じサイトの索引が読めて（サイトは動いている）、その作成時刻（＝最後に公開できた時刻）が
 //                この時間より前なら、止め続けずに初回として作り直す（知らせる）。人がいない日に公開が何日も止まり続けないため
@@ -55,7 +58,10 @@ const previousUrl = argValue("--previous-url");
 const previousFile = argValue("--previous-file");
 const reportFile = argValue("--report");
 const holdIfPreviousUnreadable = process.argv.includes("--hold-if-previous-unreadable");
-const holdIfPreviousAbsentFlag = process.argv.includes("--hold-if-previous-absent");
+// 【v455 ops4】作り直しの許可（この実行だけ）。許可された回は、404 でも止めずに初回として作る（v454 の「変数 allow」の代わり）
+const firstBuild = core.decideNewsFirstBuild({ trigger, request: argValue("--first-build-request") ?? "", variable: argValue("--first-build-variable") ?? "" });
+if (firstBuild.allow) console.log("手動の実行で「最新情報を作り直す（news_first_build）」が選ばれた：この1回だけ、前のデータが 404 なら初回として作り直す");
+const holdIfPreviousAbsentFlag = process.argv.includes("--hold-if-previous-absent") && !firstBuild.allow;
 const siteCheckUrl = argValue("--site-check-url");
 const absentGraceHours = Number(argValue("--absent-grace-hours") ?? "48");
 const outRelative = OFFICIAL_NEWS_DATA_PATH;
@@ -141,7 +147,7 @@ const deepRead = previousIsValid && core.isDeepReadDue(previous, now);
 let fresh;
 let check = null;
 let report = null;
-const warnings = [];
+const warnings = [...firstBuild.notes];
 // 【v449 ops3】今回の取得の結果を分けるための記録
 const fetchFacts = { error: null, firstPageCount: null, partialError: null, discographyError: null, detailWarnings: 0 };
 try {
