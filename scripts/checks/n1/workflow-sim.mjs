@@ -197,9 +197,10 @@ export const RUN_STEP_IDS = new Set(["youtube", "news", "news_keep", "calendar",
 // build の仕事を1回動かす。返り値：{ steps, deploy, uploadedCalendar, log }
 // runStepIds：動かす手順の id（【v452 ops】長期の模擬では、gate が読む自動取得の索引も作るので candidates・auto_feed_keep を足す）
 // vars：リポジトリの変数（【v454 ops3】NEWS_FIRST_BUILD など。省略すると「変数なし」＝本番のふだん）
-export async function runBuild({ workflowText, repo, runnerTemp, event, port, scale, nodeOptions, extraEnv = {}, secrets = {}, vars = {}, youtubeFromRaw = null, runStepIds = RUN_STEP_IDS }) {
+// inputs：手動の実行の入力（【v455 ops4】news_first_build など。GitHub と同じく、手動の実行〈workflow_dispatch〉のときだけ値が入る）
+export async function runBuild({ workflowText, repo, runnerTemp, event, port, scale, nodeOptions, extraEnv = {}, secrets = {}, vars = {}, inputs = {}, youtubeFromRaw = null, runStepIds = RUN_STEP_IDS }) {
   const { jobEnv, steps } = parseBuildJob(workflowText);
-  const ctx = { event, steps: {}, inputs: { dry_run: "" }, vars, secrets, failed: false };
+  const ctx = { event, steps: {}, inputs: event === "workflow_dispatch" ? { dry_run: "false", news_first_build: "false", ...inputs } : {}, vars, secrets, failed: false };
   const baseEnv = {
     ...process.env,
     ...Object.fromEntries(Object.entries(jobEnv).map(([key, value]) => [key, resolveTemplate(value, ctx)])),

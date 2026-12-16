@@ -55,6 +55,14 @@ on:
         required: false
         type: boolean
         default: false
+      # 【v455 ops4】公開中の最新情報が 404 のとき、この1回だけ「初回」として作り直してよい（ふだんは印を付けない）。
+      # v454 のリポジトリの変数 NEWS_FIRST_BUILD=allow の代わり（変数は消し忘れると、ずっと効き続けて古い記事を落としうる）。
+      # 入力はその実行が終われば残らない。外からの合図（Apps Script）はこの入力を送らないので、いつも false
+      news_first_build:
+        description: "最新情報を作り直す（公開中の最新情報が本当に無い〈404〉ときだけ。この1回だけ効く）"
+        required: false
+        type: boolean
+        default: false
   # 毎日の定期実行（毎日 03:23 JST。2026-11-09 本人の依頼で毎週木曜→毎日。GitHub が混むと数時間遅れることがある）。
   # 60日止まらない土台の合図は、外（Google Apps Script）から毎週月曜に来る。
   # 公開リポジトリでは、60日間リポジトリに動きが無いとこの定期実行だけが止まる（外からの合図は止まらない）
@@ -176,9 +184,11 @@ jobs:
       - name: ＝LOVE 最新情報のデータを作る
         id: news
         continue-on-error: true
-        # 【v454 ops3】リポジトリの変数 NEWS_FIRST_BUILD（ふだんは作らない）。allow のときだけ、404 を「初回」として作り直してよい
+        # 【v455 ops4】404 を「初回」として作り直してよいのは、手動の実行で news_first_build に印を付けた、その1回だけ（判断はスクリプトの decideNewsFirstBuild）。
+        # v454 のリポジトリの変数 NEWS_FIRST_BUILD は、許可には使わない。残っていたら知らせる（Issue・Summary）だけ
         env:
-          NEWS_FIRST_BUILD: ${{ vars.NEWS_FIRST_BUILD }}
+          NEWS_FIRST_BUILD_REQUEST: ${{ inputs.news_first_build }}
+          NEWS_FIRST_BUILD_VARIABLE: ${{ vars.NEWS_FIRST_BUILD }}
         run: |
           case "$EVENT_NAME" in
             push) TRIGGER=push ;;
@@ -189,9 +199,10 @@ jobs:
           # 【v454 ops3】2回とも 404 でも初回とはみなさない（hold）。最新情報は前から公開しているので、404 は障害・誤った公開。
           # 作り直すと公式の一覧の5ページより古い記事が公開から落ちて戻らないため。本当に作り直すときだけ変数を allow にする
           # 猶予の期限：サイトが動いていて（索引が読める）最後の公開から48時間たったら、止め続けずに作り直す（公開全体が長く止まらないため）
-          HOLD_ABSENT="--hold-if-previous-absent"
-          if [ "$NEWS_FIRST_BUILD" = "allow" ]; then HOLD_ABSENT=""; echo "NEWS_FIRST_BUILD=allow：404 なら初回として作り直す（済んだら変数を消す）" | tee -a "$GITHUB_STEP_SUMMARY"; fi
-          node scripts/news/refresh-news.mjs --trigger "$TRIGGER" --previous-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-news.json" --report "$RUNNER_TEMP/news-issue.md" --hold-if-previous-unreadable $HOLD_ABSENT --site-check-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/auto-feed.json" --absent-grace-hours 48
+          # 【v455 ops4】--hold-if-previous-absent はいつも付ける。外すのはスクリプト（手動の実行で news_first_build に印があるときだけ）
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$NEWS_FIRST_BUILD_REQUEST" = "true" ]; then echo "手動の実行で「最新情報を作り直す」に印：この1回だけ、404 なら初回として作り直す" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          if [ -n "$NEWS_FIRST_BUILD_VARIABLE" ]; then echo "リポジトリの変数 NEWS_FIRST_BUILD が残っている（v455 から使わない）。Settings → Variables から消してください" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          node scripts/news/refresh-news.mjs --trigger "$TRIGGER" --previous-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/official-news.json" --report "$RUNNER_TEMP/news-issue.md" --hold-if-previous-unreadable --hold-if-previous-absent --first-build-request "$NEWS_FIRST_BUILD_REQUEST" --first-build-variable "$NEWS_FIRST_BUILD_VARIABLE" --site-check-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/auto-feed.json" --absent-grace-hours 48
 
       # 【v448 ops2・N1 案】＝LOVE 最新情報のデータが作れなかった日（hold・手順が途中で落ちた・前のデータも無い）も、取得済みの記事を公開から消さない：
       # 公開中のデータをそのまま入れ直す（公式サイトには行かない）。入れ直せないときは block=true（この回は公開しない＝サイトは前のまま）。
@@ -207,7 +218,8 @@ jobs:
         run: |
           OUT=data/official-news.json
           if [ -s "$OUT" ]; then echo "block=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          # 【v454 ops3】404 でも、ふだんは hold=true が来る（下へ進み、入れ直せなければ公開を止める）。ここを通るのは NEWS_FIRST_BUILD=allow の回だけ
+          # 【v454 ops3】404 でも、ふだんは hold=true が来る（下へ進み、入れ直せなければ公開を止める）。
+          # ここを通るのは、手動の実行で news_first_build に印を付けた回（v455 ops4）と、猶予の期限（48時間）を過ぎた回だけ
           if [ "$NEWS_PREVIOUS" = "absent" ] && [ "$NEWS_HOLD" != "true" ]; then
             echo "前に公開した最新情報は本当に無い（404）ので、無いまま続ける"; echo "block=false" >> "$GITHUB_OUTPUT"; exit 0
           fi

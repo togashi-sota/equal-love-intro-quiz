@@ -123,7 +123,7 @@ function runNode(args, env = {}) {
   });
 }
 
-async function runOnce({ event = "schedule", youtubeMode = "ok", crash = null, label, deferArchive = false, vars = {} }) {
+async function runOnce({ event = "schedule", youtubeMode = "ok", crash = null, label, deferArchive = false, vars = {}, inputs = {} }) {
   for (const file of Object.values(FILES)) rmSync(path.join(simRepo, "data", file), { force: true });
   const runnerTemp = mkdtempSync(path.join(work, "runner-"));
   const result = await runBuild({
@@ -138,6 +138,7 @@ async function runOnce({ event = "schedule", youtubeMode = "ok", crash = null, l
     secrets: youtubeMode === "api-fail" ? { YOUTUBE_API_KEY: "local-dummy-key" } : {},
     youtubeFromRaw: youtubeMode === "ok" ? rawDir : null,
     vars,
+    inputs,
   });
   const produced = Object.fromEntries(Object.entries(FILES).map(([name, file]) => [name, existsSync(path.join(simRepo, "data", file)) ? readFileSync(path.join(simRepo, "data", file), "utf8") : null]));
   // 公開：Pages は丸ごと置きかえ（この回に無いファイルは公開から消える）
@@ -223,9 +224,10 @@ const zeroNewsHtml = { status: 200, body: '<ul class="infoList"></ul>' };
 // 期待：lost（前の正常な記事・予定・動画が公開から消えた数）は、どの場合も 0。deploy は場合ごと
 const scenarios = [
   { id: "S01", group: "正常", name: "前のデータ・公式とも正常", expect: { deploy: true } },
-  // 【v454 ops3】最新情報は 404 でも初回とみなさない。本当の初回は、リポジトリの変数 NEWS_FIRST_BUILD=allow を付けたとき（手順書どおり）
-  { id: "S02", group: "初回", name: "前のデータが無い（公開中も記録の枝も 404）・NEWS_FIRST_BUILD=allow", setup: () => reset({ site: {}, archive: null }), vars: { NEWS_FIRST_BUILD: "allow" }, expect: { deploy: true }, first: true },
-  { id: "S03", group: "初回", name: "前のデータが無い＋公式も読めない（初回で取得失敗）・NEWS_FIRST_BUILD=allow", setup: () => reset({ site: {}, archive: null, overrides: { "equal-love.jp/*": S503 } }), vars: { NEWS_FIRST_BUILD: "allow" }, expect: { deploy: true }, first: true },
+  // 【v454 ops3】最新情報は 404 でも初回とみなさない。
+  // 【v455 ops4】本当の初回は、手動の実行で news_first_build に印を付けた、その1回だけ（v454 の変数 NEWS_FIRST_BUILD=allow の代わり）
+  { id: "S02", group: "初回", name: "前のデータが無い（公開中も記録の枝も 404）・手動の実行で news_first_build に印", setup: () => reset({ site: {}, archive: null }), event: "workflow_dispatch", inputs: { news_first_build: "true" }, expect: { deploy: true }, first: true },
+  { id: "S03", group: "初回", name: "前のデータが無い＋公式も読めない（初回で取得失敗）・手動の実行で news_first_build に印", setup: () => reset({ site: {}, archive: null, overrides: { "equal-love.jp/*": S503 } }), event: "workflow_dispatch", inputs: { news_first_build: "true" }, expect: { deploy: true }, first: true },
   { id: "S02n", group: "初回", name: "前のデータが無い（すべて 404）・変数なし → 初回とみなさず公開しない", setup: () => reset({ site: {}, archive: null }), expect: { deploy: false }, first: true },
   { id: "S04", group: "一時的に取得できない（前のデータ）", name: "NEWS の前のデータ：通信の失敗（接続が切れる）", setup: () => reset({ overrides: { [NEWS_PREV]: RESET } }), expect: { deploy: false } },
   { id: "S05", group: "一時的に取得できない（前のデータ）", name: "NEWS の前のデータ：時間切れ（答えない）", setup: () => reset({ overrides: { [NEWS_PREV]: HANG } }), expect: { deploy: false } },
@@ -259,6 +261,13 @@ const scenarios = [
   // 【v454 ops3・猶予の期限】サイトは動いている（索引 auto-feed.json が読める）のに NEWS だけ 404 が続く。最後の公開から48時間を過ぎたら止め続けない
   { id: "S32", group: "2回とも 404（前のデータ）", name: "NEWS だけ 404 が続く・索引は読める・最後の公開から 47時間 → まだ止める", setup: () => { reset({ overrides: { [NEWS_PREV]: S404 } }); state.site["auto-feed.json"] = JSON.stringify({ generatedAt: new Date(Date.now() - 47 * 3600000).toISOString() }); }, expect: { deploy: false } },
   { id: "S33", group: "2回とも 404（前のデータ）", name: "NEWS だけ 404 が続く・索引は読める・最後の公開から 49時間 → 猶予の期限を過ぎたので作り直して公開（知らせる）", setup: () => { reset({ overrides: { [NEWS_PREV]: S404 } }); state.site["auto-feed.json"] = JSON.stringify({ generatedAt: new Date(Date.now() - 49 * 3600000).toISOString() }); }, expect: { deploy: true }, first: true },
+  // 【v455 ops4】作り直しの許可を「その1回の手動の実行だけ」にした確かめ。変数 NEWS_FIRST_BUILD=allow が残っていても、古い記事を落とさない
+  { id: "S34", group: "作り直しの許可（1回限り）", name: "変数 NEWS_FIRST_BUILD=allow の消し忘れ＋一時的な 404・404（入れ直しの時には読める）・定期", setup: () => reset({ overrides: { [NEWS_PREV]: { seq: [S404, S404, { pass: true }] } } }), vars: { NEWS_FIRST_BUILD: "allow" }, expect: { deploy: true } },
+  { id: "S35", group: "作り直しの許可（1回限り）", name: "変数 NEWS_FIRST_BUILD=allow の消し忘れ＋404 が続く・定期 → 作り直さず止める", setup: () => reset({ overrides: { [NEWS_PREV]: S404 } }), vars: { NEWS_FIRST_BUILD: "allow" }, expect: { deploy: false } },
+  { id: "S36", group: "作り直しの許可（1回限り）", name: "変数の消し忘れ＋404 が続く・アプリの更新（push）→ 作り直さず止める", setup: () => reset({ overrides: { [NEWS_PREV]: S404 } }), event: "push", vars: { NEWS_FIRST_BUILD: "allow" }, expect: { deploy: false } },
+  { id: "S37", group: "作り直しの許可（1回限り）", name: "外からの合図（手動の実行・印なし）＋404 が続く → 作り直さず止める", setup: () => reset({ overrides: { [NEWS_PREV]: S404 } }), event: "workflow_dispatch", expect: { deploy: false } },
+  { id: "S38", group: "作り直しの許可（1回限り）", name: "手動の実行で印を付けたが、前のデータは読める（404 ではない）→ ふだんどおり（古い記事を残す）", setup: () => reset(), event: "workflow_dispatch", inputs: { news_first_build: "true" }, expect: { deploy: true } },
+  { id: "S39", group: "作り直しの許可（1回限り）", name: "手動の実行で印を付けたが、前のデータが読めない（503）→ 作り直さず止める（許可は 404 のときだけ）", setup: () => reset({ overrides: { [NEWS_PREV]: S503 } }), event: "workflow_dispatch", inputs: { news_first_build: "true" }, expect: { deploy: false } },
 ];
 
 // 同時実行：本番のワークフローは concurrency（group: pages・queue: max）で1つずつ動く。続けて2回動いたときの「後勝ち」を確かめる
@@ -368,7 +377,7 @@ try {
   for (const scenario of scenarios) {
     if (ONLY && !ONLY.has(scenario.id)) continue;
     (scenario.setup ?? (() => reset()))();
-    const run = await runOnce({ event: scenario.event ?? "schedule", youtubeMode: scenario.youtubeMode ?? "ok", crash: scenario.crash ?? null, label: scenario.id, vars: scenario.vars ?? {} });
+    const run = await runOnce({ event: scenario.event ?? "schedule", youtubeMode: scenario.youtubeMode ?? "ok", crash: scenario.crash ?? null, label: scenario.id, vars: scenario.vars ?? {}, inputs: scenario.inputs ?? {} });
     summarize(scenario.id, scenario.group, scenario.name, run, siteCounts(), scenario.expect, scenario.first);
   }
   for (const sequence of sequences) {

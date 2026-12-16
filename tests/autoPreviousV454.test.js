@@ -15,11 +15,12 @@ export function runNewsAbsentHoldTests() {
   const held = decideNewsPublication({ fresh: FRESH, now: NOW, previousState: NEWS_PREVIOUS_STATE.ABSENT, previousDetail: "HTTP 404（確かめ直しても 404）", holdIfPreviousUnreadable: true, holdIfPreviousAbsent: true });
   assertEqual(held.action, "hold", "2回とも 404・指定あり：作り直さず hold");
   assertEqual(held.hold && held.alert && held.data === null, true, "hold のときは書かない・公開を止めてもらう・知らせる");
-  assertEqual(held.reason.includes("NEWS_FIRST_BUILD") && held.reason.includes(NEWS_FIRST_BUILD_HINT), true, "知らせに、本当に作り直すときの手順（変数 NEWS_FIRST_BUILD）を書く");
+  // 【v455 ops4】作り直しの手順は、変数 NEWS_FIRST_BUILD から手動の実行の入力 news_first_build（その1回だけ効く）に変えた
+  assertEqual(held.reason.includes("news_first_build") && held.reason.includes(NEWS_FIRST_BUILD_HINT), true, "知らせに、本当に作り直すときの手順（手動の実行の news_first_build）を書く");
   // 取得に失敗した回も同じ（前のデータが無いまま「データなし」で公開しない）
   const heldFail = decideNewsPublication({ fresh: { ok: false, error: "x" }, now: NOW, previousState: NEWS_PREVIOUS_STATE.ABSENT, holdIfPreviousAbsent: true });
   assertEqual(heldFail.action, "hold", "2回とも 404＋公式も失敗・指定あり：データなしで公開せず hold");
-  // 指定なし（変数 NEWS_FIRST_BUILD=allow の回・前の版）→ 今までどおり作り直す（ただし知らせる）
+  // 指定なし（手動の実行で news_first_build に印を付けた回〈v454 は変数 NEWS_FIRST_BUILD=allow の回〉・前の版）→ 今までどおり作り直す（ただし知らせる）
   const firstBuild = decideNewsPublication({ fresh: FRESH, now: NOW, previousState: NEWS_PREVIOUS_STATE.ABSENT, holdIfPreviousUnreadable: true });
   assertEqual(firstBuild.action === "write-fresh" && firstBuild.alert === true, true, "指定なし：今までどおり初回として作り、知らせる");
   // 指定は 404 のときだけ効く（読めた・読めないの判断は変えない）
@@ -47,8 +48,10 @@ export async function runNewsAbsentHoldWiringTests() {
   assertEqual(/holdNow = .*\|\| holdAbsentNow/.test(script), true, "スクリプト：404 で止める回は公式サイトにも行かない（負荷を増やさない）");
   const workflow = await fetchText("./.github/workflows/deploy-pages.yml");
   const newsStep = workflow.slice(workflow.indexOf("id: news\n"), workflow.indexOf("- name:", workflow.indexOf("id: news\n")));
-  assertEqual(newsStep.includes('HOLD_ABSENT="--hold-if-previous-absent"') && newsStep.includes("$HOLD_ABSENT"), true, "ワークフロー：ふだんは 404 でも作り直さない指定を付ける");
-  assertEqual(newsStep.includes("NEWS_FIRST_BUILD: ${{ vars.NEWS_FIRST_BUILD }}") && newsStep.includes('[ "$NEWS_FIRST_BUILD" = "allow" ]'), true, "ワークフロー：変数は env で受け、allow のときだけ外す（run の行に ${{ }} を書かない）");
+  // 【v455 ops4】v454 の「変数 allow のときだけ指定を外す」は、「指定はいつも付け、外すのはスクリプトが手動の実行の入力を見て決める」に変えた。
+  // 確かめる中身（ふだんは 404 でも作り直さない・値は env で受けて run の行に ${{ }} を書かない）は同じ。くわしくは autoFirstBuildV455.test.js
+  assertEqual(/refresh-news\.mjs [^\n]*--hold-if-previous-absent/.test(newsStep), true, "ワークフロー：ふだんは 404 でも作り直さない指定を付ける（v455：いつも付ける）");
+  assertEqual(newsStep.includes("NEWS_FIRST_BUILD_REQUEST: ${{ inputs.news_first_build }}") && !/run: \|[\s\S]*\$\{\{/.test(newsStep), true, "ワークフロー：作り直しの印は env で受ける（run の行に ${{ }} を書かない）");
   assertEqual(newsStep.includes('--site-check-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/auto-feed.json" --absent-grace-hours 48'), true, "ワークフロー：猶予の期限（同じサイトの索引の時刻・48時間）を渡す");
   assertEqual(script.includes("core.isNewsAbsentGraceExpired("), true, "スクリプト：猶予の期限の決まりを使う");
   const readme = await fetchText("./scripts/news/README.md");

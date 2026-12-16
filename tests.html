@@ -189,6 +189,7 @@
     import { runAutoPreviousV451Tests } from "./tests/autoPreviousV451.test.js";
     // 【2026-12-16 v454 ops3】2回とも 404 でも最新情報を作り直さない・Dependabot は知らせだけ
     import { runAutoPreviousV454Tests } from "./tests/autoPreviousV454.test.js";
+    import { runAutoFirstBuildV455Tests } from "./tests/autoFirstBuildV455.test.js";
     import { runSearchFeaturesTests } from "./tests/searchFeatures.test.js";
     import { runCommercialsResearchTests } from "./tests/commercialsResearch.test.js";
     import { runLyricsGroupNameTests } from "./tests/lyricsGroupName.test.js";
@@ -731,6 +732,7 @@
     await runAutoPreviousV449Tests();
     await runAutoPreviousV451Tests();
     await runAutoPreviousV454Tests();
+    await runAutoFirstBuildV455Tests();
     await runReviewQueueSourceTests();
     await runReviewQueueSoloTests();
     await runOfficialChannelTests();
