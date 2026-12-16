@@ -838,19 +838,21 @@ export async function restoreFromBackup(backupId, { keepOwnerSecret = false, own
     clearTimeout(debounceTimer);
     debounceTimer = null;
   }
+  // 【v454 ui3】端末へ書き終えたかどうか（このあとで失敗したときに「データはまだ前のまま」と言わないため）
+  let wroteLocal = false;
   try {
     const { database, authReady, getCurrentUid } = await import("./firebaseClient.js");
     const { ref, get } = await import("https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js");
     await authReady;
     const uid = getCurrentUid();
     const snap = await get(ref(database, `backups/${backupId}`));
-    if (!snap.exists()) return { ok: false, reason: "指定されたバックアップが見つかりませんでした" };
+    if (!snap.exists()) return { ok: false, failure: "not-found", reason: "指定されたバックアップが見つかりませんでした" };
 
     const record = snap.val();
     if (record.currentUid !== uid) {
       // 管理者がcurrentUidをこの端末のUIDへ書き換える前に呼ばれてしまった場合の保険
       // （通常のUIフローでは起こらないはずだが、念のため復元前に必ず確認する）。
-      return { ok: false, reason: "このバックアップはまだこの端末に引き継がれていません（管理者の対応をお待ちください）" };
+      return { ok: false, failure: "not-owner", reason: "このバックアップはまだこの端末に引き継がれていません（管理者の対応をお待ちください）" };
     }
 
     const entries = record.payload ?? {};
@@ -869,10 +871,11 @@ export async function restoreFromBackup(backupId, { keepOwnerSecret = false, own
     });
     try {
       writeRestoredEntries(entriesToWrite);
+      wroteLocal = true;
     } catch (error) {
       // 【v443】書き戻しの途中で空きが足りなくなった：端末のデータは書く前の状態に戻してある（writeRestoredEntries）
       if (isStorageQuotaError(error)) {
-        return { ok: false, reason: "この端末の保存の空きが足りないため、復元できませんでした。端末のデータは復元を始める前のままです。いらない写真・動画やアプリのデータを消して空きを作ってから、もう一度お試しください。", quota: true };
+        return { ok: false, failure: "quota", reason: "この端末の保存の空きが足りないため、復元できませんでした。端末のデータは復元を始める前のままです。いらない写真・動画やアプリのデータを消して空きを作ってから、もう一度お試しください。", quota: true };
       }
       throw error;
     }
@@ -909,7 +912,11 @@ export async function restoreFromBackup(backupId, { keepOwnerSecret = false, own
     };
   } catch (error) {
     console.warn("バックアップからの復元に失敗しました", error);
-    return { ok: false, reason: "通信エラーにより復元できませんでした。しばらくしてからもう一度お試しください。" };
+    if (wroteLocal) {
+      // データは端末に入った。そのあとの仕上げ（同期・本人確認のやり直し）で止まった
+      return { ok: false, failure: "after-write", reason: "データはこの端末に入りましたが、最後の処理で止まりました。アプリを開き直して、称号や履歴を確かめてください。" };
+    }
+    return { ok: false, failure: "network", reason: "通信エラーにより復元できませんでした。しばらくしてからもう一度お試しください。" };
   }
 }
 
@@ -1079,12 +1086,32 @@ export async function claimTransferCode(rawCode, { mode = TRANSFER_MODE_REPLACE 
     return { ok: false, quota: true, reason: "この端末の保存の空きが足りないため、データを移せませんでした。この端末のデータは前のままです。いらない写真・動画やアプリのデータを消して空きを作ってから、同じコードでもう一度お試しください。" };
   }
   if (!result.ok) {
-    return {
-      ok: false,
-      reason: "このコードは無効か、有効期限切れ、またはすでに使用されています。旧端末で新しいコードを発行し直してください。",
-    };
+    return { ok: false, failure: result.failure ?? null, claimed, reason: describeClaimFailure({ claimed, failure: result.failure }) };
   }
   return result;
+}
+
+// 【2026-12-16 v454 ui3・本人の指示 §7「コードの消費と復元の完了がずれて、再試行できなくなる道が無いか」】
+// 引き継ぎに失敗したときの文（純粋関数）。前は、どんな失敗でも「無効・期限切れ・使用済み。旧端末で新しいコードを」と出していた。
+// しかし、コードの受け付け（所有権の書き換え）が通ったあとに、読み込みだけが通信で失敗した場合：
+//   ・旧端末はもう持ち主ではないので、新しいコードを発行できない（発行の前の同期が Rules で断られる）＝言われたとおりにすると行き止まり。
+//   ・本当は、同じコードをもう一度送れば済む（claimTransferCode は書き込みが断られても restoreFromBackup を試す＝この端末が持ち主なら成功する）。
+// そこで、受け付けが通ったか（claimed）と、読み込みの失敗の種類（failure）で文を分ける。
+//   claimed：所有権の書き換えが通った／failure：restoreFromBackup の "not-found"・"not-owner"・"network"・"quota"
+export function describeClaimFailure({ claimed, failure }) {
+  if (failure === "after-write") {
+    return "データはこの端末に入りましたが、最後の処理で止まりました。アプリを開き直して、称号や履歴を確かめてください（同じコードをもう一度送っても大丈夫です）。";
+  }
+  if (failure === "network") {
+    return claimed
+      ? "コードは受け付けられましたが、データの読み込み中に通信が切れました。この端末のデータはまだ前のままです。電波の良い所で、同じコードをもう一度送信してください（新しいコードは要りません）。"
+      : "通信がうまくいかず、コードを確かめられませんでした。電波の良い所で、同じコードをもう一度送信してください。";
+  }
+  if (claimed) {
+    // 受け付けは通ったのに、持ち主の確認やバックアップの読み込みで止まった（ふつうは起きない）
+    return "コードは受け付けられましたが、データを読み込めませんでした。少し待ってから、同じコードをもう一度送信してください。続くときは、データ管理の「データを復旧する」から管理者へ依頼してください。";
+  }
+  return "このコードは無効か、有効期限切れ、またはすでに使用されています。旧端末で新しいコードを発行し直してください。";
 }
 
 // 【2026-12-16 v453 transfer】コードを送る前の確認に使う：今のプレイヤーの「この端末にあるもの」を数える（読むだけ・どこにも送らない）。

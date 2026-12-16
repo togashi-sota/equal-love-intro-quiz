@@ -132,6 +132,11 @@ export function matchesMagazineKind(record, memberId, kindKey) {
 }
 
 // 年・雑誌名・掲載の形で絞る（空の条件は「すべて」）
+// 絞り込みの条件を1つでも選んでいるか（全解除のボタンを出すかどうか）
+export function isMagazineFilterActive({ year = "", magazine = "", kind = "all" } = {}) {
+  return year !== "" || magazine !== "" || (kind !== "all" && kind !== "");
+}
+
 export function filterMemberMagazines(records, memberId, { year = "", magazine = "", kind = "all" } = {}) {
   return records.filter(
     (record) => (!year || record.date.startsWith(year)) && (!magazine || record.magazine === magazine) && matchesMagazineKind(record, memberId, kind),
@@ -245,10 +250,40 @@ function buildAllPanel(own, memberId, today) {
     const filters = document.createElement("div");
     filters.className = "magazine-filters";
     const state = { year: "", magazine: "", kind: "all" };
+    // 【v454 ui3・本人の指示 §11】絞り込みの全解除（条件を1つでも選んでいる間だけ出す。0件のときは一覧の中にも出す）
+    const clearButton = document.createElement("button");
+    clearButton.type = "button";
+    clearButton.className = "magazine-filter-clear";
+    clearButton.textContent = "条件をすべて解除";
+    const clearAll = () => {
+      state.year = "";
+      state.magazine = "";
+      state.kind = "all";
+      year.select.value = "";
+      magazine.select.value = "";
+      kind.select.value = "all";
+      apply();
+      year.select.focus?.({ preventScroll: true });
+    };
+    clearButton.addEventListener("click", clearAll);
     const apply = () => {
       const shown = filterMemberMagazines(own, memberId, state);
+      const filtered = isMagazineFilterActive(state);
       countLine.textContent = `${shown.length}件を表示（全${own.length}件）`;
+      countLine.classList.toggle("is-filtered", filtered);
+      countLine.classList.toggle("is-zero", shown.length === 0);
+      clearButton.hidden = !filtered;
       renderYearGroups(list, shown, memberId, today);
+      if (shown.length === 0 && filtered) {
+        // 0件のとき：理由（選んだ条件の組み合わせ）と、すぐ戻れるボタンを一覧の場所に出す
+        appendLine(list, "magazine-empty-hint", "年・雑誌・掲載の形の組み合わせに合う号がありません。条件を1つ外すか、すべて解除してください。");
+        const emptyClear = document.createElement("button");
+        emptyClear.type = "button";
+        emptyClear.className = "magazine-filter-clear is-in-empty";
+        emptyClear.textContent = "条件をすべて解除";
+        emptyClear.addEventListener("click", clearAll);
+        list.appendChild(emptyClear);
+      }
     };
     const year = buildSelect("magazine-filter-year", "年", [["", "すべての年"], ...years.map(([y, n]) => [y, `${y}年（${n}）`])], (event) => {
       state.year = event.target.value;
@@ -265,7 +300,10 @@ function buildAllPanel(own, memberId, today) {
     filters.append(year.wrap, magazine.wrap, kind.wrap);
     panel.appendChild(filters);
     appendLine(panel, "magazine-filter-note", "掲載の形は、告知に書かれた号だけで分けています（書かれていない号は「すべて」で見られます）。");
-    panel.appendChild(countLine);
+    const countRow = document.createElement("div");
+    countRow.className = "magazine-filter-count-row";
+    countRow.append(countLine, clearButton);
+    panel.appendChild(countRow);
     panel.appendChild(list);
     apply();
   } else {

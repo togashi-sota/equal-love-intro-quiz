@@ -195,6 +195,9 @@ function releaseCurrentPreviewObjectUrl() {
 }
 
 
+// 試聴に失敗したときの一言（音源は読み込み済みなのに鳴らなかった曲）
+export const SONG_PREVIEW_ERROR_TEXT = "この曲を再生できませんでした。もう一度 ▶ を押してください。続くときは、ホームの「データを追加・更新」から音源を読み込み直してください";
+
 // 歌唱メンバー欄の文字列を組み立てる。1人ならソロ表記、2人以上は「・」区切り。
 // membersフィールドがない曲（表題曲・全員曲）では呼び出さない。
 function formatMembersLine(members) {
@@ -590,7 +593,8 @@ export function createTrackRow(song, options = {}) {
   // （大きなエラー画面やロビー強制移動などはしない。曲名の下に小さく添えるだけ）。
   const playbackErrorNoteElement = document.createElement("span");
   playbackErrorNoteElement.className = "track-meta-line track-playback-error-note";
-  playbackErrorNoteElement.textContent = "この曲を再生できませんでした（音源データを確認してください）";
+  // 【v454 ui3・§11】「音源データを確認」では何をすればよいか分からないため、次の一手を書く
+  playbackErrorNoteElement.textContent = SONG_PREVIEW_ERROR_TEXT;
   playbackErrorNoteElement.hidden = true;
   infoBlock.appendChild(playbackErrorNoteElement);
 

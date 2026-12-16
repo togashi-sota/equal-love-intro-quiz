@@ -414,6 +414,7 @@ import {
 } from "./backupSync.js";
 // 【2026-12-16 v453 transfer】記録のある端末で引き継ぐ・復元する前の確認と、引き継いだあとの結果
 import { showTransferConfirm, hideTransferConfirm, showTransferResult } from "./transferConfirmPanel.js";
+import { renderTransferHoldViewer } from "./transferHoldViewer.js";
 import { describeTransferResult, TRANSFER_MODE_REPLACE } from "./transferMerge.js";
 // 【v442 photo-ux】バックアップを書き出した日時（種類ごと。日時だけを端末に覚える）
 import { recordBackupExport, fillBackupTimes } from "./backupRecord.js";
@@ -1063,6 +1064,16 @@ const deviceTransferCodeInputElement = document.getElementById("device-transfer-
 const deviceTransferClaimButtonElement = document.getElementById("device-transfer-claim-button");
 const deviceTransferClaimResultElement = document.getElementById("device-transfer-claim-result");
 const deviceTransferConfirmElement = document.getElementById("device-transfer-confirm");
+// 【v454 ui3】保留の控え（端末の中だけで読む。控えは引き継ぎのあとの再読み込みで増えるので、起動時に1回描けばよい）
+const transferHoldViewerElement = document.getElementById("transfer-hold-viewer");
+try {
+  renderTransferHoldViewer(transferHoldViewerElement, {
+    getStoragePrefix: () => `equalLoveIntroQuiz.${getPlayerKeyPrefix()}`,
+    onChanged: () => scheduleBackupSync(),
+  });
+} catch (error) {
+  console.warn("保留の控えを表示できませんでした", error);
+}
 
 // データ管理画面の「データを復旧する」（2026-08-29新設）。
 const dataRecoveryRequestButtonElement = document.getElementById("data-recovery-request-button");

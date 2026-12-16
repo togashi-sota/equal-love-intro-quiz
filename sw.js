@@ -701,6 +701,8 @@ const APP_SHELL_FILES = [
   "./js/backupRecord.js", // 【v442】バックアップを書き出した日時（種類ごと。設定の「バックアップ・機種変更」の欄）
   "./js/transferMerge.js", // 【v453 transfer】引き継ぎ・復旧で、この端末の記録と引き継ぐデータを統合する（純粋関数）
   "./js/transferConfirmPanel.js", // 【v453 transfer】記録のある端末で引き継ぐ・復元する前の確認と結果の表示
+  "./js/transferHoldViewer.js", // 【v454 ui3】保留の控えを端末の中だけで見て、引き継ぎで控えに回った値を戻す
+  "./js/friendlyErrorText.js", // 【v454 ui3】エラー文を普通の言葉にする（純粋関数）
   "./js/photoStudioAlbum.js",
   "./js/photoStudioHome.js", // 【v441】写真のホーム「残す・飾る・楽しむ」・飾る・再生の入口
   "./js/photoMemories.js", // 【v444 photo】思い出のまとまり（日ごと・公演ごと）・同じ日の公演の候補・年間のまとめ

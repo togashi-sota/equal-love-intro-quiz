@@ -13,7 +13,7 @@
 import { SONGS } from "./data/songs.js";
 import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
 import { DISCOGRAPHY } from "./data/discography.js";
-import { buildCenterRows, filterCenterRows, describeCenterState, pickReadableTextColor, summarizeMemberCenters, createCenterEstimateBadge, CENTER_ALL_RULE_TEXT } from "./centerChart.js";
+import { buildCenterRows, filterCenterRows, describeCenterState, pickReadableTextColor, summarizeMemberCenters, createCenterEstimateBadge, CENTER_ALL_RULE_TEXT, centerAllShortLabel } from "./centerChart.js";
 import { CENTER_TABLE_COLUMNS, buildCenterTableModel, filterCenterTableModel } from "./centerTable.js";
 import { normalizeForSearch } from "./songSearch.js";
 import { applyScrollLock, releaseScrollLock } from "./scrollLock.js";
@@ -110,8 +110,13 @@ function buildMemberCell(name) {
 
 // 「全員」は、特定のメンバーの色を使わない共通の表示にする（2026-10-28 本人指示）。
 // 以前は現役メンバー全員の色の帯だったが、色の並びで特定の人に見えるおそれがあるため、アプリの基調色だけで表す
-function buildAllMembersCell() {
-  return el("span", "center-cell is-all", "全員");
+// 【v454 ui3・本人の指示 §11】「全員」のマスを、全員で歌う「全員曲」と読み違えないよう、読み上げ・長押しの説明を付ける
+function buildAllMembersCell(song = null) {
+  const cell = el("span", "center-cell is-all", "全員");
+  const note = `センターの表示：全員（${centerAllShortLabel(song)}）。全員で歌う「全員曲」とは別の分け方です`;
+  cell.setAttribute("title", note);
+  cell.setAttribute("aria-label", note);
+  return cell;
 }
 
 function buildCenterCells(row) {
@@ -121,7 +126,7 @@ function buildCenterCells(row) {
   if (center.state === "single" || center.state === "double") {
     center.centerNames.forEach((name) => box.appendChild(buildMemberCell(name)));
   } else if (center.state === "all") {
-    box.appendChild(buildAllMembersCell());
+    box.appendChild(buildAllMembersCell(row.song));
   } else if (center.state === "none" && !center.isConfirmed) {
     // 【2026-10-28】「センターなし」と書かれた資料が見つかっていない曲は、「なし」と断定せず「未確認」と出す
     box.appendChild(el("span", "center-cell is-unconfirmed", "未確認"));
@@ -184,7 +189,10 @@ function buildTableCenterCell(entry) {
     entry.cell.names.forEach((name) => box.appendChild(buildMemberCell(name)));
     if (entry.cell.names.length >= 2) td.classList.add("is-multi");
   } else if (entry.cell.type === "all") {
-    box.appendChild(buildAllMembersCell());
+    // 【v454 ui3】表の中は見出しが無く、「全員曲」の列で「全員」だけだと「全員で歌う」と読めるため、小さな見出しを付ける
+    // （固定センターなし／アプリの分類。歌唱の見出しと同じ控えめな形）
+    box.appendChild(el("span", "ct-singers-label ct-all-label", centerAllShortLabel(entry.song)));
+    box.appendChild(buildAllMembersCell(entry.song));
   } else if (entry.cell.type === "singers") {
     // センターの区別が無いユニット曲：センターと見間違えないよう「歌唱」の小さな見出しを付け、マスも小さく控えめにする
     box.appendChild(el("span", "ct-singers-label", "歌唱"));

@@ -292,13 +292,18 @@ function testPanel() {
     const calls = [];
     const summary = summarizeEntries({ achievements: ach(["a"], {}) });
     showTransferConfirm(box, { summary, onConfirm: (m) => calls.push(["ok", m]), onCancel: () => calls.push(["cancel"]) });
-    const radios = [...box.querySelectorAll("input[type=radio]")];
-    assertEqual([box.hidden, radios.length, radios[0].value, radios[0].checked], [false, 2, "merge", true], "[v453 transfer] 確認の部品：2つの選び方・統合が既定");
+    // 【v454 ui3 §7】ラジオ2つ＋［この内容で］→ ボタン3つ（両方残す〈おすすめ・最初のフォーカス〉／置き換える〈2段目の確認つき〉／キャンセル）に作り直した。
+    // 確かめる意味（2つの選び方・統合が既定のおすすめ・キャンセルは何もしない・置き換えを選んで進める）は同じ。
+    const merge = box.querySelector(".transfer-confirm-merge");
+    const replace = box.querySelector(".transfer-confirm-replace");
+    assertEqual([box.hidden, !!merge, !!replace, merge.classList.contains("is-recommended")], [false, true, true, true], "[v453 transfer] 確認の部品：2つの選び方・統合が既定（おすすめ）");
     box.querySelector(".transfer-confirm-cancel").click();
     assertEqual([calls, box.hidden, box.childElementCount], [[["cancel"]], true, 0], "[v453 transfer] 確認の部品：［やめる］は何もしないで閉じる");
-    showTransferConfirm(box, { summary, onConfirm: (m) => calls.push(["ok", m]), onCancel: () => calls.push(["cancel"]) });
-    box.querySelector('input[value="replace"]').checked = true;
-    box.querySelector(".transfer-confirm-ok").click();
+    let clock = 1000;
+    showTransferConfirm(box, { summary, onConfirm: (m) => calls.push(["ok", m]), onCancel: () => calls.push(["cancel"]), now: () => clock });
+    box.querySelector(".transfer-confirm-replace").click();
+    clock += 1000;
+    box.querySelector(".transfer-confirm-replace-yes").click();
     assertEqual(calls[1], ["ok", "replace"], "[v453 transfer] 確認の部品：置き換えを選んで進める");
     showTransferConfirm(box, { summary: summarizeEntries({ favoriteSongs: J(["<img src=x onerror=alert(1)>"]) }), onConfirm: () => {}, onCancel: () => {} });
     assertEqual(box.querySelector("img"), null, "[v453 transfer] 確認の部品：文字は textContent で入れる（タグにならない）");

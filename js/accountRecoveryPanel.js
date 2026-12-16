@@ -20,6 +20,7 @@ import {
 } from "./accountRecovery.js";
 import { comparePublicIdentity, describePublicIdentityComparison, classifyBackupKey, CATEGORY_LABELS } from "./identityDataComparison.js";
 import { summarizeUidMergeQueue } from "./uidMergeQueue.js";
+import { describeConnectionError } from "./friendlyErrorText.js";
 
 let root = null;
 let ctx = null;
@@ -290,7 +291,9 @@ function buildComparisonSection() {
       renderHolds(runner);
       setStatus("");
     } catch (error) {
-      setStatus(`比べられませんでした（${error?.code ?? error?.message ?? "通信エラー"}）。電波の良い場所でもう一度お試しください`);
+      console.warn("以前のIDとの比較に失敗しました", error);
+      // 【v454 ui3】エラーコードは画面に出さず、何をすればよいかを出す（js/friendlyErrorText.js）
+      setStatus(describeConnectionError(error, { action: "比べられ" }));
     } finally {
       compareButton.disabled = false;
     }

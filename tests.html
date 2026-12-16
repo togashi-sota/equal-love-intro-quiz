@@ -322,6 +322,8 @@
     import { runStorageQuotaV451Tests } from "./tests/storageQuotaV451.test.js"; // 【v451 photo】音源・歌詞・コール・コールガイドの保存で容量不足：保存できた分は残る・理由が返る・壊れた記録が残らない・確定のときの中止でも止まらない
     import { runBackupV452Tests } from "./tests/backupV452.test.js"; // 【v452 backup】復元で同じ動画を2本にしない（中身全体のハッシュ）・そのままの作品は印を足す・途中の容量不足・戻す前の確認・おかしなファイル・聖地巡礼の候補もバックアップへ
     import { runTransferMergeV453Tests } from "./tests/transferMergeV453.test.js"; // 【v453 transfer】記録のある端末で引き継ぐ・復元する前の確認と、この端末の記録との統合（称号・履歴・自己ベスト・お気に入り・控え）
+    import { runTransferUiV454Tests } from "./tests/transferUiV454.test.js"; // 【v454 ui3】引き継ぎの確認を短く（3つのボタン・置き換えの2段目）・保留の控えを見て戻す・受け付け後の失敗の文
+    import { runUiPolishV454bTests } from "./tests/uiPolishV454b.test.js"; // 【v454 ui3】雑誌の全解除・0件／エラー文／センター表の全員／作品名の2行
     import { runBackupV453Tests } from "./tests/backupV453.test.js"; // 【v453 backup2】④古い→新しいの順で戻すとき、あとで直した作品の情報・アルバムの名前を入れる・戻す前の確認で情報だけの変更を数える・重複の判定・境界・称号を足し合わせて戻す
     import { runUxOtherV438Tests } from "./tests/uxOtherV438.test.js";
     // 【2026-11-25新設】記念ポップアップ（起動時に出さない・一覧から見返す）
@@ -1006,6 +1008,8 @@
     await runStorageQuotaV451Tests();
     await runBackupV452Tests();
     await runTransferMergeV453Tests();
+    await runTransferUiV454Tests();
+    await runUiPolishV454bTests();
     await runBackupV453Tests();
     await runUxOtherV438Tests();
     await runSeichiEntryTests();

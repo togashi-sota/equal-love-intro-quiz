@@ -28,6 +28,7 @@
 //   ・旧バックアップ（以前のあなた）の項目は削除しない。書き換えるのは「統合後の値＝以前の内容を含む値」だけ
 
 import { planBackupMerge, describeBackupMergePlan, HOLD_LOGICAL_KEY } from "./identityDataComparison.js";
+import { describeConnectionError } from "./friendlyErrorText.js";
 
 export const MERGE_SNAPSHOT_KEY_PREFIX = "equalLoveIntroQuiz.identityMergeSnapshot.";
 export const MERGE_SNAPSHOT_INDEX_KEY = "equalLoveIntroQuiz.identityMergeSnapshotIndex";
@@ -71,7 +72,9 @@ export function createIdentityMergeRunner(deps) {
       try {
         backup = await deps.readBackup(backupId);
       } catch (error) {
-        backup = { ok: false, reason: `バックアップを読めませんでした（${error?.code ?? "通信エラー"}）` };
+        // 【v454 ui3・§11】エラーコードではなく、次に何をすればよいかを出す（コードは console と errorCode に残す）
+        console.warn("クラウドのバックアップを読めませんでした", error);
+        backup = { ok: false, reason: describeConnectionError(error, { action: "バックアップを読め" }), errorCode: error?.code ?? null };
       }
     }
     const proof = checkProof(backup, uid, backupId);

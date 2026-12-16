@@ -243,6 +243,7 @@ import {
 } from "./quizSetupMemory.js";
 // 【2026-10-31追加】フレンド一覧の「同じルームにいます」の判定（今いるルームと一致するときだけ）
 import { selectCurrentRoomPlayerUids } from "./presencePayloads.js";
+import { describeConnectionError, hasJapaneseText } from "./friendlyErrorText.js";
 
 let elements = null;
 let currentRoomId = null;
@@ -3999,9 +4000,12 @@ export function initOnlineBattleScreens(newElements) {
       // Firebaseの権限エラー・通信エラー・予期しない例外を、無反応にせず必ず画面へ出す。
       elements.lobbyStartButton.disabled = false;
       const isPermissionError = error?.code === "PERMISSION_DENIED" || /permission/i.test(error?.message ?? "");
+      // 【v454 ui3・§11】「ルールの設定」や英語のエラー文は、遊ぶ人には分からないので出さない（中身は下の console に残る）
       elements.lobbyStartError.textContent = isPermissionError
-        ? "権限エラーが発生しました（ルールの設定をご確認ください）。"
-        : error?.message || "対戦の開始に失敗しました。通信環境をご確認のうえ、もう一度お試しください。";
+        ? describeConnectionError({ code: "PERMISSION_DENIED" }, { action: "対戦を始められ" })
+        : hasJapaneseText(error?.message)
+          ? error.message // アプリが組み立てた日本語の理由（共通曲が0曲 など）はそのまま出す（前と同じ）
+          : describeConnectionError(error, { action: "対戦を始められ" });
       elements.lobbyStartError.hidden = false;
       console.error("対戦開始処理でエラーが発生しました:", error);
     }

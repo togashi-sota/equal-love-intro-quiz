@@ -232,7 +232,7 @@ export function describeTransferResult({ mode, report, deviceHadData = false, in
   if (report.favoritesFromDevice) kept.push(`お気に入り ${report.favoritesFromDevice}曲`);
   if (report.otherFromDevice) kept.push(`そのほか ${report.otherFromDevice}種類`);
   lines.push(kept.length ? `この端末の記録から足したもの：${kept.join("・")}` : "この端末の記録は、すべて引き継いだデータに含まれていました");
-  if (report.heldKeys.length) lines.push(`引き継いだデータの値を使い、この端末の値は控えに残した項目：${report.heldKeys.length}種類（推しメン・苦手曲の集計など。「保留の控え」に残っています）`);
+  if (report.heldKeys.length) lines.push(`引き継いだデータの値を使い、この端末の値は控えに残した項目：${report.heldKeys.length}種類（推しメン・苦手曲の集計など。データ管理の「機種変更・データ引き継ぎ」の下の「保留の控え」で見る・戻すことができます）`);
   if (report.droppedHistory) lines.push(`プレイ履歴は保存できる件数を超えたため、古い ${report.droppedHistory}件は入りませんでした`);
   if (report.unreadableKeys.length) lines.push(`引き継ぐデータの値が読めなかったため、この端末の値のままにした項目：${report.unreadableKeys.length}種類`);
   return lines;
@@ -264,5 +264,55 @@ export function describeTransferConfirmation(deviceSummary) {
       "残る：称号は、置き換えを選んでも両方を残します",
     ],
     unchanged: ["変わらないもの：思い出の写真・動画、聖地巡礼の記録、音源・歌詞・コール、音量などこの端末の設定、ほかのプレイヤーの記録"],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 【2026-12-16 v454 ui3・本人の指示 §7】短い確認画面の文（純粋関数）
+// ---------------------------------------------------------------------------
+// v453 の確認は「追加・残る・変わる・失われうる」を全部並べていて、初めての人には長かった。
+// v454 では、見えている所には「この端末の記録の数」「3つの選び方」「大事な注意（失うもの・履歴の上限・引き継がないもの）」だけを置き、
+// 細かい統合の決まり（describeTransferConfirmation の merge／replace の行）は折りたたみへ入れる。
+// 戻り値：{ headline, chips: [{ label, count }], merge: { title, note }, replace: { title, note, lost },
+//          cancel: { title }, notices: [行], replaceConfirm: { title, lines }, detail: describeTransferConfirmation の戻り値 }
+export function describeTransferChoicesShort(deviceSummary) {
+  const s = deviceSummary ?? {};
+  const chips = [];
+  if (s.achievements) chips.push({ label: "称号", count: `${s.achievements}個` });
+  if (s.history) chips.push({ label: "プレイ履歴", count: `${s.history}件` });
+  if (s.bests) chips.push({ label: "自己ベスト", count: `${s.bests}区分` });
+  if (s.favorites) chips.push({ label: "お気に入り", count: `${s.favorites}曲` });
+  if (s.playlists) chips.push({ label: "プレイリスト", count: `${s.playlists}件` });
+  if (s.presets) chips.push({ label: "オリジナル問題", count: `${s.presets}件` });
+  if (s.clears) chips.push({ label: "一瞬チャレンジのクリア", count: `${s.clears}件` });
+  if (s.counters) chips.push({ label: "苦手曲の集計", count: `${s.counters}曲分` });
+  if (s.oshi) chips.push({ label: "推しメン", count: "設定あり" });
+
+  const lostSummary = describeSummary({ ...s, achievements: 0 });
+  const lost = lostSummary === "記録はありません" ? "" : lostSummary;
+  const maxHistory = Math.max(...Object.values(HISTORY_LIMITS));
+  return {
+    headline: "この端末にも、遊んだ記録があります",
+    chips,
+    merge: { title: "両方の記録を残す（おすすめ）", note: "称号・履歴・お気に入りは足し合わせ、自己ベストは良い方を残します" },
+    replace: {
+      title: "引き継ぐデータに置き換える",
+      note: lost ? "この端末の記録は消えます（称号だけは残ります）" : "この端末で消えるものはありません（称号は残ります）",
+      lost,
+    },
+    cancel: { title: "キャンセル（何も変えない）" },
+    notices: [
+      `プレイ履歴は種類ごとに保存できる件数（最大${maxHistory.toLocaleString("ja-JP")}件）があり、超えた分は古い順に入りません`,
+      "推しメン・苦手曲の集計など1つしか持てない値は引き継ぐデータの値になり、この端末の値は「保留の控え」に残します",
+      "写真・動画、聖地巡礼の記録、音源・歌詞・コール、音量などの設定は引き継ぎません（この端末の分はそのまま残ります）",
+    ],
+    replaceConfirm: {
+      title: "本当に置き換えますか？",
+      lines: [
+        lost ? `この端末の ${lost} が消え、引き継ぐデータに置き換わります。元に戻せません。` : "この端末で消えるものはありません。",
+        "称号は、置き換えても両方を残します。",
+      ],
+    },
+    detail: describeTransferConfirmation(deviceSummary),
   };
 }

@@ -2,9 +2,9 @@
 // 【約束】データがある端末を、確認なしに上書きしない。何を足し・何が残り・何が失われうるかを先に見せ、本人が選んでから進む。
 // ・文は js/transferMerge.js の describeTransferConfirmation / describeTransferResult（純粋関数）が作る。ここは並べるだけ。
 // ・文字はすべて textContent で入れる（innerHTML を使わない）。
-// ・選べるのは「統合する（おすすめ・既定）」と「置き換える（前からの動き）」。［やめる］を押すと何もしない（Firebase にも書かない）。
+// ・選べるのは「両方の記録を残す（おすすめ）」「置き換える（前からの動き・2段目の確認つき）」「キャンセル」。キャンセルは何もしない（Firebase にも書かない）。
 
-import { describeTransferConfirmation, TRANSFER_MODE_MERGE, TRANSFER_MODE_REPLACE } from "./transferMerge.js";
+import { describeTransferChoicesShort, TRANSFER_MODE_MERGE, TRANSFER_MODE_REPLACE } from "./transferMerge.js";
 
 function el(tag, { className = "", text = "", attrs = {} } = {}) {
   const node = document.createElement(tag);
@@ -22,48 +22,105 @@ function list(lines, className = "transfer-confirm-list") {
 
 // container：中身を作り直す入れ物（index.html の #device-transfer-confirm など）
 // summary：js/backupSync.js getLocalTransferSummary().summary
-// actionLabel：「引き継ぐ」「復元する」など（ボタンと見出しに使う）
+// actionLabel：「引き継ぐ」「復元する」など（見出し・置き換えの確認のボタンに使う）
 // onConfirm(mode)／onCancel()：押したときに呼ぶ
-export function showTransferConfirm(container, { summary, actionLabel = "引き継ぐ", onConfirm, onCancel }) {
+//
+// 【2026-12-16 v454 ui3・本人の指示 §7】短く・選びやすく作り直した。
+// ・見えている所：この端末の記録の数（大きな数字の札）／3つのボタン（両方残す〈おすすめ〉・置き換える・キャンセル）／大事な注意。
+// ・細かい統合の決まり（v453 の「追加・残る・変わる・失われうる」）は「くわしい決まり」の折りたたみ（<details>）へ。
+// ・置き換えは誤操作で走らないよう、押すと2段目の確認（失うものを書き、［戻る］が既定のフォーカス）を出す。
+//   2段目を出した直後の 600ms は確認ボタンを受け付けない（同じ所の二度押しで、そのまま置き換えにならないように）。
+export const REPLACE_CONFIRM_GUARD_MS = 600;
+
+export function showTransferConfirm(container, { summary, actionLabel = "引き継ぐ", onConfirm, onCancel, now = () => Date.now() }) {
   if (!container) return;
-  const text = describeTransferConfirmation(summary);
+  const text = describeTransferChoicesShort(summary);
   container.replaceChildren();
   container.hidden = false;
-  const groupName = `${container.id || "transfer-confirm"}-mode`;
 
-  container.appendChild(el("p", { className: "transfer-confirm-title", text: `⚠️ この端末には、すでに遊んだ記録があります。${actionLabel}前に、扱い方を選んでください` }));
-  container.appendChild(list(text.device));
+  container.appendChild(el("p", { className: "transfer-confirm-title", text: `⚠️ ${text.headline}` }));
+  container.appendChild(el("p", { className: "transfer-confirm-lead", text: `${actionLabel}前に、この端末の記録をどうするか選んでください。` }));
 
-  const makeChoice = (mode, title, lines, checked) => {
-    const label = el("label", { className: "transfer-confirm-choice" });
-    const radio = el("input", { attrs: { type: "radio", name: groupName, value: mode } });
-    radio.checked = checked;
-    const body = el("span", { className: "transfer-confirm-choice-body" });
-    body.appendChild(el("strong", { text: title }));
-    body.appendChild(list(lines));
-    label.append(radio, body);
-    return label;
+  // この端末の記録の数（大きな数字で）
+  const counts = el("ul", { className: "transfer-confirm-counts", attrs: { "aria-label": "この端末にある記録" } });
+  text.chips.forEach((chip) => {
+    const li = el("li", { className: "transfer-confirm-count" });
+    li.append(el("span", { className: "transfer-confirm-count-num", text: chip.count }), el("span", { className: "transfer-confirm-count-label", text: chip.label }));
+    counts.appendChild(li);
+  });
+  container.appendChild(counts);
+  container.appendChild(el("p", { className: "transfer-confirm-small", text: text.detail.device[1] }));
+
+  // 3つの選び方（ボタン）
+  const choices = el("div", { className: "transfer-confirm-choices" });
+  const makeChoice = (className, title, note) => {
+    const button = el("button", { className: `transfer-confirm-choice-button ${className}`, attrs: { type: "button" } });
+    button.append(el("span", { className: "transfer-confirm-choice-title", text: title }));
+    if (note) button.append(el("span", { className: "transfer-confirm-choice-note", text: note }));
+    return button;
   };
-  container.appendChild(makeChoice(TRANSFER_MODE_MERGE, "この端末の記録も残して統合する（おすすめ）", text.merge, true));
-  container.appendChild(makeChoice(TRANSFER_MODE_REPLACE, "引き継ぐデータで置き換える", text.replace, false));
-  container.appendChild(list(text.unchanged, "transfer-confirm-list transfer-confirm-unchanged"));
+  const merge = makeChoice("transfer-confirm-merge is-recommended", text.merge.title, text.merge.note);
+  const replace = makeChoice("transfer-confirm-replace", text.replace.title, text.replace.note);
+  const cancel = makeChoice("transfer-confirm-cancel", text.cancel.title, "");
+  choices.append(merge, replace, cancel);
+  container.appendChild(choices);
 
-  const buttons = el("div", { className: "transfer-confirm-buttons" });
-  const ok = el("button", { className: "secondary-button transfer-confirm-ok", text: `この内容で${actionLabel}`, attrs: { type: "button" } });
-  const cancel = el("button", { className: "secondary-button transfer-confirm-cancel", text: "やめる", attrs: { type: "button" } });
-  buttons.append(ok, cancel);
-  container.appendChild(buttons);
+  // 置き換えの2段目（はじめは隠す）
+  const replaceBox = el("div", { className: "transfer-confirm-replace-box", attrs: { role: "alertdialog", "aria-label": text.replaceConfirm.title } });
+  replaceBox.hidden = true;
+  replaceBox.appendChild(el("p", { className: "transfer-confirm-replace-title", text: text.replaceConfirm.title }));
+  text.replaceConfirm.lines.forEach((line) => replaceBox.appendChild(el("p", { className: "transfer-confirm-replace-line", text: line })));
+  const replaceButtons = el("div", { className: "transfer-confirm-buttons" });
+  const replaceYes = el("button", { className: "secondary-button transfer-confirm-replace-yes", text: `置き換えて${actionLabel}（元に戻せません）`, attrs: { type: "button" } });
+  const replaceBack = el("button", { className: "secondary-button transfer-confirm-replace-back", text: "戻る（選び直す）", attrs: { type: "button" } });
+  replaceButtons.append(replaceBack, replaceYes);
+  replaceBox.appendChild(replaceButtons);
+  container.appendChild(replaceBox);
 
-  ok.addEventListener("click", () => {
-    const chosen = container.querySelector(`input[name="${groupName}"]:checked`)?.value === TRANSFER_MODE_REPLACE ? TRANSFER_MODE_REPLACE : TRANSFER_MODE_MERGE;
+  // 大事な注意（折りたたまない）
+  const notices = el("div", { className: "transfer-confirm-notices" });
+  notices.appendChild(el("p", { className: "transfer-confirm-notices-title", text: "大事な注意" }));
+  notices.appendChild(list(text.notices));
+  container.appendChild(notices);
+
+  // くわしい決まり（折りたたみ）
+  const details = el("details", { className: "transfer-confirm-details" });
+  details.appendChild(el("summary", { text: "くわしい決まり（どれが残り、どれが変わるか）" }));
+  details.appendChild(el("p", { className: "transfer-confirm-details-head", text: `「${text.merge.title}」を選んだとき` }));
+  details.appendChild(list(text.detail.merge));
+  details.appendChild(el("p", { className: "transfer-confirm-details-head", text: `「${text.replace.title}」を選んだとき` }));
+  details.appendChild(list(text.detail.replace));
+  details.appendChild(list(text.detail.unchanged));
+  container.appendChild(details);
+
+  let replaceShownAt = 0;
+  const finish = (mode) => {
     hideTransferConfirm(container);
-    onConfirm?.(chosen);
+    onConfirm?.(mode);
+  };
+  merge.addEventListener("click", () => finish(TRANSFER_MODE_MERGE));
+  replace.addEventListener("click", () => {
+    replaceBox.hidden = false;
+    choices.hidden = true;
+    replaceShownAt = now();
+    replaceBack.focus?.({ preventScroll: true });
+    replaceBox.scrollIntoView?.({ block: "nearest" });
+  });
+  replaceBack.addEventListener("click", () => {
+    replaceBox.hidden = true;
+    choices.hidden = false;
+    replace.focus?.({ preventScroll: true });
+  });
+  replaceYes.addEventListener("click", () => {
+    if (replaceBox.hidden) return;
+    if (now() - replaceShownAt < REPLACE_CONFIRM_GUARD_MS) return; // 二度押しで置き換えまで進まない
+    finish(TRANSFER_MODE_REPLACE);
   });
   cancel.addEventListener("click", () => {
     hideTransferConfirm(container);
     onCancel?.();
   });
-  ok.focus?.({ preventScroll: true });
+  merge.focus?.({ preventScroll: true });
 }
 
 export function hideTransferConfirm(container) {
