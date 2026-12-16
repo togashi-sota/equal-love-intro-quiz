@@ -132,7 +132,7 @@ import { hasSongRelationPhrase } from "./qaSongFilter.js";
 import { answerListOperation } from "./qaListOps.js";
 import { nextExprChain, readRebuildRequest, readSingularPointerOnList, readFragmentCompletion, resolveInlineCorrection } from "./qaExprChain.js";
 import { findWorkMention, replaceWorkMention, worksContainingWord, WORK_TITLE_BY_ID } from "./qaWorkTitles.js";
-import { answerWorkAsk, answerCareerList, workCandidateQuestions, answerMagazineAsk, answerSportTv, candidateFitsMembers, answerWorkSetOp } from "./qaWorkAsk.js";
+import { answerWorkAsk, answerCareerList, workCandidateQuestions, answerMagazineAsk, answerSportTv, candidateFitsMembers, answerWorkSetOp, answerRoleAsk } from "./qaWorkAsk.js";
 
 export const QA_STATUS = Object.freeze({ ANSWER: "answer", CANDIDATES: "candidates", NOT_FOUND: "notFound", REFUSE: "refuse", UNKNOWN: "unknown" });
 export const QA_NOT_FOUND_TEXT = "現在登録されている情報では確認できません。";
@@ -2732,6 +2732,9 @@ function decide(parsed, today) {
     // 雑誌の掲載（「衣織と舞香が一緒に掲載された雑誌は？」）・スポーツの番組（「笙古が出演したスポーツ関連の番組は？」）
     const magazineOrSport = parsed.songIds.length ? null : answerMagazineAsk(parsed.raw, { memberIds: parsed.memberIds }) ?? answerSportTv(parsed.raw, { memberIds: parsed.memberIds });
     if (magazineOrSport) return result(magazineOrSport.status, magazineOrSport.intent, magazineOrSport);
+    // 役名から演じたメンバー（「奥山梨央の声優は？」）
+    const roleAsk = parsed.songIds.length || parsed.memberIds.length ? null : answerRoleAsk(parsed.raw);
+    if (roleAsk) return result(roleAsk.status, roleAsk.intent, roleAsk);
     const careerList = answerCareerList(parsed.raw, { memberIds: parsed.memberIds, hasOtherEntity: parsed.songIds.length > 0 });
     if (careerList) return result(careerList.status, careerList.intent, careerList);
     const workAsk = parsed.songIds.length ? null : answerWorkAsk(parsed.raw, { memberIds: parsed.memberIds });
@@ -5285,13 +5288,13 @@ export function answerQuestion(text, options = {}) {
     const quotedExact = new RegExp(`[『「]${mention.work.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[』」]`).test(raw);
     const rewritten = quotedExact ? null : replaceWorkMention(raw, mention);
     const note = mention.how === "title" ? null : `「${mention.matchedText}」は『${mention.work.title}』のこととして答えています。`;
-    if (!rewritten) return finish(answerQuestionBeforeWork(text, options), null);
+    if (!rewritten) return finish(directWorkAnswer(answerQuestionBeforeWork(text, options), raw, mention), null);
     if (mention.how === "title") {
       // 正式名どおり（「。」や『』が無いだけ）：今までの答えが答えられていれば、それを使う
       const plain = answerQuestionBeforeWork(text, options.conversation ? { ...options, conversation: cloneForTrial(conversation) } : options);
       if (!isWeakAnswer(plain)) return finish(answerQuestionBeforeWork(text, options), null);
     }
-    const answer = answerQuestionBeforeWork(rewritten, options);
+    const answer = directWorkAnswer(answerQuestionBeforeWork(rewritten, options), raw, mention);
     return finish({ ...answer, question: String(text ?? "") }, note);
   }
   const answer = answerQuestionBeforeWork(text, options);
@@ -5300,6 +5303,16 @@ export function answerQuestion(text, options = {}) {
     return finish({ ...answer, reason: "workUnidentified", text: "どの作品のことか分かりませんでした。", details: ["作品の名前（正式名・略称・一部分でもよい）を入れて聞き直してください。例：「クラ婚の声優は？」「阿波連さんで衣織は何役？」", "アプリに登録されているのは、メンバーが出演したアニメ・ゲーム・吹替・舞台などと、＝LOVE が主題歌を歌ったアニメです。登録に無い作品は答えられません。", ...(answer.details ?? []).slice(0, 1)] }, null);
   }
   return finish(answer, null);
+}
+// 作品が1つに決まったのに、ほかの層（メンバーの一覧→属性 など）が弱い答えにしたとき：作品の答え方で直接答える
+//   （「クラ婚に出たイコラブのメンバーの役名を全部」が「役名全部は未登録」になっていた）
+function directWorkAnswer(answer, raw, mention) {
+  if (!isWeakAnswer(answer)) return answer;
+  const parsed = parseQuestion(raw);
+  if (parsed.songIds.length) return answer;
+  const direct = answerWorkAsk(raw, { memberIds: parsed.memberIds, mention });
+  if (!direct || direct.delegate) return answer;
+  return result(direct.status, direct.intent, direct);
 }
 // 会話を試しに使う写し（正式名どおりの質問を、置きかえる前に一度だけ試すため。本物の会話の状態を変えない）
 function cloneForTrial(conversation) {

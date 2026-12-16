@@ -32,8 +32,8 @@ const ASPECT_WORDS = {
   theme: /主題歌|オープニング|エンディング|テーマ(曲|ソング)?|\bOP\b|\bED\b|OP|ED|タイアップ|歌って(る|た|いる)?|曲/,
   episodes: /何話|なんわ|話数|第?[0-9０-９]+話|どの回|何回目|エピソード/,
   date: /いつ|放送日|放送|何年|公開|配信日|発売|始ま|開始|何曜|何時/,
-  role: /役|演じ|キャラ|配役|担当/,
-  cast: /声優|声|CV|cv|出演|出て|出た|出る|出てる|誰|だれ|メンバー|キャスト|参加|イコラブ|＝LOVE|=LOVE|人/,
+  role: /役名|役柄|役|演じ|キャラ|配役|担当/,
+  cast: /声優|声|CV|cv|出演してる|出演してた|出演|出てる|出てた|出ていた|出て|出た|出る|誰|だれ|メンバー|キャスト|参加|イコラブ|＝LOVE|=LOVE|人/,
 };
 // 作品の主題歌の、曲のほうの性質（センター・発売・MV など）→ 曲の名前に置きかえて、曲の答え方に任せる
 const SONG_ATTRIBUTE = /センター|発売|リリース|MV|何枚目|作詞|作曲|編曲|収録|シングル|カップリング|歌詞|振り付け|振付|フォーメーション|歌割|ランキング|売上|順位|披露|ライブ/;
@@ -201,6 +201,29 @@ const HAS_DONE = /出た人|出てる人|出演した人|出た子|出てた人|
 const ASK_WHO = /メンバー|誰|だれ|人|子/;
 const ASK_WORKS = /作品|アニメ|ゲーム|舞台|ミュージカル|朗読劇/;
 const CALENDAR_WORDS = /予定|今度|次の|これから|今月|来月|今週|来週|チケット|当日|いつ|何時|会場|劇場はどこ/;
+
+// 役名 → 演じたメンバー（「奥山梨央の声優は？」「上園桃香って誰が演じてる？」）。
+//   役名が3文字以上で、質問がそのまま役名を含み、声優・誰・演じ などを聞いているときだけ。「女生徒」のような名前の無い役は当てない
+const ROLE_ASKING = /声優|声|CV|cv|誰|だれ|演じ|中の人|役/;
+const GENERIC_ROLES = /^(女生徒|生徒|少女|男性|女性|本人|ナレーション|ゲスト|アナウンサー)/;
+export function answerRoleAsk(rawText) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  if (!ROLE_ASKING.test(raw)) return null;
+  const qKey = workKey(raw).key;
+  const hits = [];
+  [...VOICE_APPEARANCES, ...STAGE_PRODUCTIONS].forEach((record) => (record.casts ?? []).forEach((cast) => {
+    const role = String(cast.role ?? "").replace(/役$/, "");
+    if (!role || GENERIC_ROLES.test(role)) return;
+    const key = workKey(role).key;
+    if (key.length >= 3 && qKey.includes(key)) hits.push({ record, cast, role });
+  }));
+  if (!hits.length) return null;
+  const work = (record) => WORK_TITLES.find((item) => item.record === record);
+  const lines = hits.map(({ record, cast, role }) => `「${role}」役は${nameOf(cast.memberId)}（${work(record) ? workLabel(work(record)) : `『${record.title}』`}）`);
+  const ids = [...new Set(hits.map((hit) => hit.cast.memberId))];
+  const first = work(hits[0].record);
+  return { status: "answer", intent: "workRoleOwner", workId: first?.id ?? null, answerMemberIds: ids, refs: hits.map((hit) => ({ type: STAGE_PRODUCTIONS.includes(hit.record) ? "stage" : "voice", id: hit.record.id })), evidence: first ? workEvidence(first) : [], links: first ? workLinks(first) : [], text: `${lines.join("、")}です。`, details: [] };
+}
 
 export function answerCareerList(rawText, { memberIds = [], hasOtherEntity = false } = {}) {
   const raw = String(rawText ?? "").normalize("NFKC");

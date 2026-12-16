@@ -77,6 +77,16 @@ function runSpeculationTests() {
   assertEqual([last(["結婚したメンバーはいる？"]).intent, last(["誰と結婚すると思う？"]).intent], ["speculation", "speculation"], "推測：メンバーの結婚・予想は今までどおり答えない");
   const unknownWork = last(["あのアニメの声優は？"]);
   assertEqual([unknownWork.status, unknownWork.reason, textOf(unknownWork).includes("作品の名前")], [QA_STATUS.UNKNOWN, "workUnidentified", true], "作品を特定できないときは、作品名を入れて聞き直す案内");
+  // 役名 → 演じたメンバー
+  const roleOwner = last(["長谷川柚希の声優は？"]);
+  assertEqual([roleOwner.intent, roleOwner.text.includes("髙松瞳")], ["workRoleOwner", true], "役名から演じたメンバー");
+  // 「出演してる」「役名を全部」などの言い方・空白で区切った「主題歌」の条件・作品名の頭をかなで書いた形
+  const castWords = last(["大嫌いな女子と結婚のアニメにイコラブは出演してる？"]);
+  assertEqual([castWords.intent, castWords.text.includes("髙松瞳")], ["workCast", true], "作品の一部分＋「イコラブは出演してる？」");
+  assertEqual(last(["クラ婚に出演したメンバーの役名を全部教えて"]).intent, "workCast", "「役名を全部」：メンバーの属性ではなく、作品の出演と役名");
+  assertEqual(last(["クラスの大嫌いな女子と結婚 タイアップ曲"]).intent, "workTheme", "空白で区切った主題歌の質問を、条件の確かめで止めない");
+  const kanaHead = findWorkMention("ゆうしゃパーティーにかわいい子がいたので告白してみたに出たのは？");
+  assertEqual(replaceWorkMention("ゆうしゃパーティーにかわいい子がいたので告白してみたに出たのは？", kanaHead).startsWith("『勇者パーティー"), true, "作品名の頭の漢字をかなで書いた部分も置きかえる");
 }
 
 function runMemberSideTests() {

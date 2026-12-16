@@ -220,7 +220,7 @@ async function runScreenTests() {
     assertEqual([tabs[0], tabs.length], ["おすすめ", QA_SUGGESTION_CATEGORIES.length], "画面：最初のタブはおすすめ・カテゴリーの数");
     assertEqual(box.querySelectorAll(".qa-suggest").length <= 4, true, "画面：最初の画面の例は4つまで");
     box.querySelector('.qa-suggest-tab[data-category="dialog"]').click();
-    assertEqual([box.querySelectorAll(".qa-suggest.is-dialog").length, Boolean(box.querySelector(".qa-suggest-then"))], [3, true], "画面：会話の例（最初の質問と続けて聞く質問）");
+    assertEqual([box.querySelectorAll(".qa-suggest.is-dialog").length, Boolean(box.querySelector(".qa-suggest-then"))], [4, true], "画面：会話の例（最初の質問と続けて聞く質問）");
     await askQaDialogForTest({ q: "衣織がセンターの曲は？", then: "その中で2024年の曲は？" });
     const first = box.querySelector(".qa-followups.is-related .qa-next");
     assertEqual([first?.textContent, first?.classList.contains("is-suggested")], ["その中で2024年の曲は？", true], "画面：会話の例の続けて聞く質問を、関連する質問の先頭に");

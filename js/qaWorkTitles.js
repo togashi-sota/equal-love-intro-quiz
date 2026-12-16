@@ -230,6 +230,15 @@ export function replaceWorkMention(text, mention, work = mention.work) {
   const source = String(text ?? "").normalize("NFKC");
   // 置きかえる所のすぐ前後の『』「」は外して、二重に囲まない
   let { from, to } = mention.span;
+  // 作品名の頭の漢字（「勇者」）を、かなで書いた部分（「ゆうしゃ」）が直前にあれば、それも置きかえる所に入れる
+  //   直前のかなが文の頭（か区切り）から始まり、長さが抜けた漢字の3倍以下のときだけ
+  const titleKey = workKey(work.title).key;
+  const at = titleKey.indexOf(workKey(source.slice(from, to)).key);
+  const missing = at > 0 ? titleKey.slice(0, at) : "";
+  if (missing && /^\p{Script=Han}+$/u.test(missing)) {
+    const before = /(^|[\s、。,.!！?？「『])([ぁ-ゖァ-ヺー]+)$/u.exec(source.slice(0, from));
+    if (before && before[2].length <= missing.length * 3) from -= before[2].length;
+  }
   if (from > 0 && /[『「]/.test(source[from - 1])) from -= 1;
   if (to < source.length && /[』」]/.test(source[to])) to += 1;
   return `${source.slice(0, from)}『${work.title}』${source.slice(to)}`;

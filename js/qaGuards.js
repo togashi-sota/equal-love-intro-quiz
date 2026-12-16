@@ -36,7 +36,7 @@ const SIGNALS = [
   { key: "countdown", label: "あと何日", pattern: /あと何日|まで何日|何日後/, handledBy: ["eventCountdown", "showVideo", "countdown", "calendar", "birthdayList", "memberBirthday", "memberAge", "ageAtDate", "anniversaryCount", "mvPublished"] },
   { key: "anniversaryCount", label: "何周年", pattern: /何周年/, handledBy: ["anniversaryCount", "calendar", "showList", "anniversaryLive"] },
   { key: "birthdayOnDate", label: "その日が誕生日", pattern: /誕生日(の|な|だった)(メンバー|人|子)|が誕生日(の|な)?(メンバー|人|子)?(って|は|いる)/, handledBy: ["birthdayList", "birthdayOnDate", "calendar", "birthMonth"] },
-  { key: "themeSong", label: "主題歌・タイアップ", pattern: THEME_SONG_PATTERN, handledBy: ["animeSongs", "tieUp", "songSummary", "feature", "groupIntroduction"] },
+  { key: "themeSong", label: "主題歌・タイアップ", pattern: THEME_SONG_PATTERN, handledBy: ["animeSongs", "tieUp", "songSummary", "feature", "groupIntroduction", "workTheme"] },
   { key: "ageRange", label: "年代（20代など）", pattern: /\d0代|十代|二十代|三十代/, handledBy: ["ageRange"] },
   { key: "joinAge", label: "加入したときの年齢", pattern: /加入(した)?(とき|時)|入った(とき|時)/, handledBy: ["ageAtDate", "memberJoinDate", "memberJoinReason", "memberPreDebut"] },
   { key: "sameAge", label: "同い年", pattern: /同い年|同じ年(齢)?の(メンバー|人|子)|同学年|タメ(の|は)/, handledBy: ["sameAge"] },
