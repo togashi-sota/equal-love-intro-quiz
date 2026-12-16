@@ -2,6 +2,9 @@
 // 見本のデータは自分で作ったもの（通信はしない。fetch・sleep は偽物を渡す）
 import { decideGate, describeGate, jstMonths, GATE_MIN_COUNTS } from "../scripts/candidates/gateCore.mjs";
 import { fetchWithRetry, parseRetryAfter, retryDelayMs, isRetryableStatus, isPermanentStatus } from "../scripts/lib/fetchRetry.mjs";
+import { decideArchiveUpdate, fromStoredCalendarData } from "../js/calendarCore.js";
+import { buildOfficialNewsData, decideNewsPublication } from "../js/officialNewsCore.js";
+import { buildSourceStatus } from "../js/autoFeedCore.js";
 import { assertEqual } from "./test-utils.js";
 
 const fetchText = async (file) => (await fetch(file, { cache: "no-store" })).text();
@@ -50,6 +53,25 @@ export async function runAutoWorkflowV444GateTests() {
   assertEqual(judge((d) => { d.calendar.events = d.calendar.events.map((e) => ({ id: e.s, dates: e.d })); }).skip, true, "gate：カレンダーの古い形（dates）も読める");
   assertEqual(judge((d) => { d.feed.generatedAt = new Date(NOW.getTime() + 5 * 60e3).toISOString(); }).skip, true, "gate：時計の小さなずれ（5分先）は許す");
   assertEqual(judge((d) => { d.feed.generatedAt = new Date(NOW.getTime() + 2 * 36e5).toISOString(); }).skip, false, "gate：2時間先の時刻（壊れた値）→ 止めない");
+  // 【v452 ops・長期の模擬で見つけた穴】前の日の夜に取ったデータ（12時間以内でも、今日の 03:00 JST より前）では止めない
+  {
+    const morning = new Date("2027-03-10T18:23:00.000Z"); // 日本時間 2027-03-11 03:23（定期の1回目）
+    const lastNight = new Date("2027-03-10T12:40:00.000Z").toISOString(); // 日本時間 2027-03-10 21:40（前の日の夜の push）
+    const data = healthy();
+    data.feed.generatedAt = lastNight;
+    for (const name of Object.keys(data.feed.sources)) data.feed.sources[name].lastSuccessAt = lastNight;
+    data.news.fetchedAt = lastNight;
+    data.calendar.fetchedAt = lastNight;
+    data.calendar.months = { "2027-03": lastNight, "2027-04": lastNight };
+    data.youtube.fetchedAt = lastNight;
+    assertEqual(decideGate({ eventName: "schedule", ...data, now: morning }).skip, false, "gate：前の日の夜（21:40 JST）に取ったデータ → 次の朝 03:23 の定期実行は止めない");
+    assertEqual(decideGate({ eventName: "schedule", ...data, now: new Date("2027-03-10T21:47:00.000Z") }).skip, false, "gate：朝の1回目が公開しなかった（前の夜のデータのまま）→ 予備の 06:47 も止めない");
+    const today = new Date("2027-03-10T18:30:00.000Z").toISOString(); // 日本時間 03:30（今日の1回目）
+    for (const name of Object.keys(data.feed.sources)) data.feed.sources[name].lastSuccessAt = today;
+    data.feed.generatedAt = data.news.fetchedAt = data.calendar.fetchedAt = data.youtube.fetchedAt = today;
+    data.calendar.months = { "2027-03": today, "2027-04": today };
+    assertEqual(decideGate({ eventName: "schedule", ...data, now: new Date("2027-03-10T21:47:00.000Z") }).skip, true, "gate：今日の 03:30 JST に取れている → 予備の 06:47 は止める（今までどおり）");
+  }
   assertEqual([jstMonths(Date.parse("2027-12-31T15:30:00Z")), jstMonths(Date.parse("2027-03-31T14:59:00Z"))], [{ current: "2028-01", next: "2028-02" }, { current: "2027-03", next: "2027-04" }], "gate：今月・来月は日本時間で決める（年またぎ）");
   const text = describeGate(calFail);
   assertEqual([text.startsWith("gate：更新を動かす"), describeGate(judge()).includes("何もしない")], [true, true], "gate：実行のまとめに理由を書く");
@@ -100,8 +122,10 @@ export async function runAutoWorkflowV444RetryTests() {
   const calendar = await fetchText("./scripts/calendar/refresh-calendar.mjs");
   const youtube = await fetchText("./scripts/youtube/fetch-youtube.mjs");
   const others = await Promise.all(["./scripts/youtube/refresh.mjs", "./scripts/youtube/keep-previous.mjs", "./scripts/candidates/find-candidates.mjs"].map(fetchText));
+  // 【v448 ops2】前のデータの読み取りは共通の scripts/lib/previousData.mjs（中で fetchWithRetry を使う）に移した。どちらかを通っていればよい
+  const previousData = await fetchText("./scripts/lib/previousData.mjs");
   assertEqual(
-    [news.includes("OFFICIAL_SITE_RETRY") && news.includes("isPermanentStatus"), calendar.includes("MAX_REQUESTS - requestCount - 1"), youtube.includes("YOUTUBE_RETRY") && !/url\.searchParams[\s\S]{0,40}console\.log/.test(youtube), others.every((code) => code.includes("fetchWithRetry"))],
+    [news.includes("OFFICIAL_SITE_RETRY") && news.includes("isPermanentStatus"), calendar.includes("MAX_REQUESTS - requestCount - 1"), youtube.includes("YOUTUBE_RETRY") && !/url\.searchParams[\s\S]{0,40}console\.log/.test(youtube), others.every((code) => code.includes("fetchWithRetry") || (code.includes("readPreviousJson(") && previousData.includes("fetchWithRetry(")))],
     [true, true, true, true],
     "再試行：公式サイト（NEWS・SCHEDULE）・YouTube API・自分の公開サイト（前のデータ・索引）の取得に組み込んだ（カレンダーは1回のアクセスの上限も守る）"
   );
@@ -144,4 +168,41 @@ export async function runAutoWorkflowV444WorkflowTests() {
     [true, false, true],
     "gate v444：読むのは自分の公開サイトの4つのファイルだけ。失敗したら止めない"
   );
+}
+
+// 【v453 ops2】長期の模擬で見つけた穴②③のテスト
+// ②：公開中のカレンダーが壊れた日に記録の枝から入れ直すと、取得日時が記録の日時まで戻る → 記録の取得日時を約1日ごとに書き直して、戻る幅を抑える
+// ③：前の索引が読めない回に DISCOGRAPHY も読めないと「最後の成功」が消える → 最新情報のデータ自身に「最後に読めた日時」を持たせる
+export async function runAutoWorkflowV453HoleTests() {
+  // ---- ② 記録の取得日時の書き直し ----
+  // 予定は git の土台（公開の事実データ）から2件だけ借りる（形の検査に通る本物の形）
+  const seed = fromStoredCalendarData(JSON.parse(await fetchText("./data/calendar/official-schedule-seed.json")));
+  const events = seed.events.slice(0, 1);
+  const calendarAt = (h) => ({ ...seed, fetchedAt: hoursAgo(h), events });
+  const H20 = 20 * 36e5;
+  assertEqual(decideArchiveUpdate({ archive: calendarAt(30), next: calendarAt(3) }).update, false, "穴②：書き直しの指定が無いときは今までどおり（予定が同じなら書かない）");
+  assertEqual(decideArchiveUpdate({ archive: calendarAt(30), next: calendarAt(3), refreshFetchedAfterMs: H20 }).update, true, "穴②：予定が同じでも、記録の取得日時が 20 時間以上前なら取得日時だけ書き直す");
+  assertEqual(decideArchiveUpdate({ archive: calendarAt(10), next: calendarAt(3), refreshFetchedAfterMs: H20 }).update, false, "穴②：記録の取得日時が 20 時間以内なら書かない（毎回のコミットを作らない）");
+  assertEqual(decideArchiveUpdate({ archive: calendarAt(3), next: calendarAt(30), refreshFetchedAfterMs: H20 }).update, false, "穴②：今回の方が古い取得日時なら書かない");
+  const fewer = { ...calendarAt(3), events: [] };
+  const twoEvents = { ...calendarAt(30), events: seed.events.slice(0, 2) };
+  assertEqual(decideArchiveUpdate({ archive: twoEvents, next: { ...calendarAt(3), events }, refreshFetchedAfterMs: H20 }).update, false, "穴②：取得日時が新しくても、記録の予定が減るデータでは書かない");
+  assertEqual(decideArchiveUpdate({ archive: twoEvents, next: fewer, refreshFetchedAfterMs: H20 }).update, false, "穴②：形の壊れた（0件の）データでは書かない");
+
+  // ---- ③ DISCOGRAPHY を最後に読めた日時 ----
+  const items = [{ sourceId: 1, title: "作品", kind: "single", releaseOn: "2027-01-01", url: "https://equal-love.jp/discography/detail/1/" }];
+  const t1 = new Date(NOW.getTime() - 48 * 36e5);
+  const ok = buildOfficialNewsData({ fetchedRaw: [], discographyItems: items, now: t1 }).data;
+  assertEqual(ok.lastAttempt.discographyOkAt, t1.toISOString(), "穴③：DISCOGRAPHY を読めた回は、その時刻を最新情報のデータに残す");
+  const failed = buildOfficialNewsData({ fetchedRaw: [], previous: ok, discographyItems: null, discographyError: "HTML の形が変わった", now: NOW }).data;
+  assertEqual(failed.lastAttempt.discographyOkAt, t1.toISOString(), "穴③：DISCOGRAPHY を読めない回は、前の「最後に読めた日時」を引き継ぐ");
+  const kept = decideNewsPublication({ fresh: { error: "公式サイトの障害" }, previous: ok, now: NOW });
+  if (kept.data) assertEqual(kept.data.lastAttempt.discographyOkAt, t1.toISOString(), "穴③：最新情報の取得に失敗して前のデータで公開する回も引き継ぐ");
+  const status = buildSourceStatus({ newsData: failed, newsValid: true, previousFeed: null, now: NOW });
+  assertEqual(status.discography.lastSuccessAt, t1.toISOString(), "穴③：前の索引が読めず DISCOGRAPHY も読めない回でも、最後の成功が消えない");
+  assertEqual(status.discography.ok, false, "穴③：その回は失敗として数える（成功したふりをしない）");
+  const prevFeed = { sources: { discography: { lastSuccessAt: hoursAgo(10), consecutiveFailures: 1 } } };
+  assertEqual(buildSourceStatus({ newsData: failed, newsValid: true, previousFeed: prevFeed, now: NOW }).discography.lastSuccessAt, hoursAgo(10), "穴③：前の索引の方が新しければ、前の索引の値を使う（新しい方）");
+  const oldNews = { ...failed, lastAttempt: { ...failed.lastAttempt, discographyOkAt: undefined } };
+  assertEqual(buildSourceStatus({ newsData: oldNews, newsValid: true, previousFeed: null, now: NOW }).discography.lastSuccessAt, null, "穴③：古い形のデータ（項目が無い）でも落ちない（今までどおり null）");
 }

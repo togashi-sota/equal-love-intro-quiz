@@ -6,16 +6,22 @@
 //   node scripts/news/refresh-news.mjs --trigger push --from-html <フォルダ>  … 保存した HTML（news-page1.html…・discography.html）から作る（ネットを使わない）
 //   追加の指定：--previous-url <公開中のデータの URL> または --previous-file <ファイル>（前に公開したデータ。無ければ無しで作る）
 //              --report <ファイル>（Issue の本文を書く所）
+//              --hold-if-previous-unreadable（【v448 ops2・N1】前のデータが「読めない」とき、作り直さずに hold を返す。
+//                ワークフローが hold=true を見て公開を止めるときだけ付ける。付けないと今までどおり作り直す〈ただし知らせる〉）
 //
 // 書き出すのは data/official-news.json だけ（git に入れない。.gitignore 済み）。ほかのファイルには一切触れない。
 // 外の障害（公式サイトが落ちている・形が変わった）では失敗にしない（終わりのコードは 0）。結果は GITHUB_OUTPUT に書く：
 //   fresh（取り直せたか）・wrote（データを書いたか）・alert（本人に知らせるか）・action（何をしたか）
+//   【v448 ops2】hold（公開を止めてほしいか）・previous（前のデータの状態：ok・repaired・absent・unreadable・invalid・empty）
+//   【v449 ops3】previous_kind（前のデータ：ok・absent・fetch-failed・empty・corrupt・partial）・
+//                fetch（今回の取得：ok・partial・empty・corrupt・drop・fetch-failed・absent・not-fetched）
 // 取れなかったときに成功したふりをしない：前のデータを使うときは lastAttempt.ok=false を書き、アプリが「直近の取得に失敗」と出す。
 import { readFile, writeFile, mkdir, rm, appendFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { fetchWithRetry, isPermanentStatus, DEFAULT_RETRY } from "../lib/fetchRetry.mjs";
+import { readPreviousJson, readPreviousText, OWN_SITE_RETRY } from "../lib/previousData.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "..", "..");
@@ -43,6 +49,7 @@ const fromHtml = argValue("--from-html");
 const previousUrl = argValue("--previous-url");
 const previousFile = argValue("--previous-file");
 const reportFile = argValue("--report");
+const holdIfPreviousUnreadable = process.argv.includes("--hold-if-previous-unreadable");
 const outRelative = OFFICIAL_NEWS_DATA_PATH;
 if (!core.isAllowedNewsOutput(outRelative)) throw new Error("書き出し先が決まりと違う");
 const outFile = path.join(REPO, outRelative);
@@ -54,7 +61,6 @@ const TIMEOUT_MS = 20000;
 const USER_AGENT = "EqualLoveIntroQuiz-NewsCheck/1.0 (personal fan app; https://togashi-sota.github.io/equal-love-intro-quiz/)";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const OFFICIAL_SITE_RETRY = DEFAULT_RETRY; // 最大2回・10秒→20秒・待ちの上限60秒
-const OWN_SITE_RETRY = { retries: 2, baseDelayMs: 5000, maxWaitMs: 30000 };
 let requestCount = 0;
 
 // 【v444 候補】やり直しを共通の決まり（scripts/lib/fetchRetry.mjs）に：通信の失敗・時間切れ・429・5xx は最大2回（10秒→20秒、
@@ -90,25 +96,22 @@ async function setOutput(values) {
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `${lines.join("\n")}\n`, "utf8");
 }
 
-// 前に公開したデータ（公開中のサイトから、またはファイルから）。読めなければ null
+// 前に公開したデータ（公開中のサイトから、またはファイルから）
+// 【v448 ops2・N1】「無い（404）」と「読めない（通信の失敗・5xx・壊れた JSON）」を分ける（scripts/lib/previousData.mjs）
 async function loadPrevious() {
-  try {
-    if (previousFile && existsSync(previousFile)) return JSON.parse(await readFile(previousFile, "utf8"));
-    if (previousUrl) {
-      // 【v444 候補】自分の公開サイトの一時的な失敗でも「前のデータ無し」にしない（前のデータが無いと件数の急減の検査が効かない）
-      const { response } = await fetchWithRetry(previousUrl, () => ({ headers: { Accept: "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS) }), OWN_SITE_RETRY);
-      if (response.ok) return await response.json();
-      console.log(`前に公開したデータは無い（HTTP ${response.status}）`);
-    }
-  } catch (error) {
-    console.log(`前に公開したデータは読めませんでした（${error?.name ?? "エラー"}）`);
-  }
-  return null;
+  if (previousFile && existsSync(previousFile)) return readPreviousText(await readFile(previousFile, "utf8"));
+  if (previousUrl) return readPreviousJson(previousUrl, { retry: OWN_SITE_RETRY, timeoutMs: TIMEOUT_MS });
+  if (previousFile) return readPreviousText(null);
+  return { state: "absent", data: null, detail: "前のデータの指定が無い", attempts: 0 };
 }
 
 const now = new Date();
-const previous = await loadPrevious();
-const previousIsValid = previous && validateOfficialNewsData(previous, { now, memberIds }).ok;
+const previousRead = await loadPrevious();
+const previousAssessed = core.assessNewsPrevious(previousRead, { now, memberIds });
+console.log(`前に公開したデータ：${previousAssessed.state}（${previousAssessed.detail}）`);
+const previous = previousAssessed.previous;
+const previousIsValid = Boolean(previous);
+const holdNow = holdIfPreviousUnreadable && core.NEWS_PREVIOUS_BLOCKING_STATES.includes(previousAssessed.state);
 const knownIds = new Set(previousIsValid ? previous.items.map((item) => item.id) : []);
 // 【2026-12-06 v439】週に1回は上限のページまで読み直す（2ページ目より古い記事の題の訂正・削除に気づくため。アクセスは週に +4 回）
 const deepRead = previousIsValid && core.isDeepReadDue(previous, now);
@@ -116,7 +119,11 @@ let fresh;
 let check = null;
 let report = null;
 const warnings = [];
+// 【v449 ops3】今回の取得の結果を分けるための記録
+const fetchFacts = { error: null, firstPageCount: null, partialError: null, discographyError: null, detailWarnings: 0 };
 try {
+  // 【v448 ops2】前のデータが読めずに止めるときは、公式サイトにも行かない（負荷を増やさない）
+  if (holdNow) throw new Error("前に公開したデータが読めないので、今回は取得しない");
   // NEWS：1ページ目は必ず。2ページ目からは、新しい記事がある間だけ（上限5ページ）
   const fetchedRaw = [];
   const problems = [];
@@ -135,7 +142,10 @@ try {
     }
     const page = core.parseNewsListHtml(html);
     pagesRead = pageNumber;
-    if (pageNumber === 1) firstPageCount = page.items.length;
+    if (pageNumber === 1) {
+      firstPageCount = page.items.length;
+      fetchFacts.firstPageCount = firstPageCount;
+    }
     fetchedRaw.push(...page.items);
     problems.push(...page.problems);
     page.items.filter((item) => item.unknownCategory !== null).forEach((item) => warnings.push(`知らないカテゴリ「${item.unknownCategory}」（記事 ${item.sourceId}）→「その他」にした`));
@@ -156,6 +166,8 @@ try {
     discographyError = String(error?.message ?? error).slice(0, 200);
     warnings.push(`DISCOGRAPHY が読めない（${discographyError}）。確認待ちの候補は前のまま`);
   }
+  fetchFacts.partialError = partialError;
+  fetchFacts.discographyError = discographyError;
   const built = core.buildOfficialNewsData({
     fetchedRaw,
     previous: previousIsValid ? previous : null,
@@ -183,6 +195,7 @@ try {
       else if (!parsed.ok) console.log(`作品ページ ${candidate.sourceId}：${parsed.error}`);
     } catch (error) {
       warnings.push(`作品ページ ${candidate.sourceId} が読めない（${String(error?.message ?? error).slice(0, 120)}）。前の中身のまま`);
+      fetchFacts.detailWarnings += 1;
     }
   }
   check = core.checkNewsPublication({ data: built.data, firstPageCount, problems, previous: previousIsValid ? previous : null, now, memberIds });
@@ -191,16 +204,20 @@ try {
   console.log(`読んだページ：NEWS ${pagesRead}${deepRead ? "（週に1回の読み直し）" : ""}・アクセス ${requestCount} 回・記事 ${built.data.items.length} 件（新着 ${report.added.length}・掘り起こし ${report.backfilled.length}・表示の変化 ${report.revised.length}・見当たらない ${report.missing.length}）・確認待ちの候補 ${built.data.candidates.length} 件`);
 } catch (error) {
   fresh = { ok: false, error: String(error?.message ?? error) };
+  fetchFacts.error = fresh.error;
 }
+if (report?.discographyGuard) fetchFacts.discographyError = fetchFacts.discographyError ?? report.discographyGuard;
+const fetchKind = core.classifyNewsFetch({ ...fetchFacts, check });
+console.log(`今回の取得：${fetchKind}／前のデータ：${previousAssessed.kind}`);
 
-const decision = core.decideNewsPublication({ fresh, previous: previousIsValid ? previous : null, now, memberIds });
+const decision = core.decideNewsPublication({ fresh, previous: previousIsValid ? previous : null, now, memberIds, previousState: previousAssessed.state, previousDetail: previousAssessed.detail, holdIfPreviousUnreadable });
 console.log(`判断：${decision.action}（${decision.reason}）`);
 if (decision.data) {
   if (!validateOfficialNewsData(decision.data, { now, memberIds }).ok) throw new Error("公開するデータの形が正しくない");
   await mkdir(path.dirname(outFile), { recursive: true });
   await writeFile(outFile, JSON.stringify(decision.data), "utf8");
   console.log(`書き出し：${outRelative}（${decision.data.items.length} 件・最後に取得できた日時 ${decision.data.fetchedAt}）`);
-} else {
+} else if (!decision.hold) {
   await rm(outFile, { force: true });
 }
 // 知らせる：失敗したとき・形の変化の注意・見当たらない記事・新しい確認待ちの候補
@@ -208,4 +225,4 @@ const alert = decision.alert || warnings.length > 0 || Boolean(report?.missing?.
 if (alert && reportFile) {
   await writeFile(reportFile, core.describeNewsRefreshForIssue({ decision, check, report, trigger, runUrl: process.env.RUN_URL ?? "", warnings }), "utf8");
 }
-await setOutput({ action: decision.action, fresh: decision.action === "write-fresh" ? "true" : "false", wrote: decision.data ? "true" : "false", alert: alert ? "true" : "false" });
+await setOutput({ action: decision.action, fresh: decision.action === "write-fresh" ? "true" : "false", wrote: decision.data ? "true" : "false", alert: alert ? "true" : "false", hold: decision.hold ? "true" : "false", previous: previousAssessed.state, previous_kind: previousAssessed.kind, fetch: fetchKind });

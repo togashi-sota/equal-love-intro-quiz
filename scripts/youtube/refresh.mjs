@@ -13,13 +13,13 @@ import { readFile, writeFile, mkdir, rm, appendFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { fetchWithRetry } from "../lib/fetchRetry.mjs";
+import { readPreviousJson, readPreviousText, OWN_SITE_RETRY } from "../lib/previousData.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "..", "..");
 const load = (relative) => import(pathToFileURL(path.join(REPO, relative)).href);
 
-const { buildYoutubePublishedData, checkYoutubePublication, decideYoutubePublication, describeYoutubeRefreshForIssue, isAllowedRefreshOutput } = await load("js/youtubeRefreshCore.js");
+const { buildYoutubePublishedData, checkYoutubePublication, decideYoutubePublication, describeYoutubeRefreshForIssue, isAllowedRefreshOutput, assessYoutubePrevious, classifyYoutubeFetch } = await load("js/youtubeRefreshCore.js");
 const { YOUTUBE_DATA_PATH, validateYoutubePublishedData } = await load("js/youtubeAppearanceData.js");
 const { YOUTUBE_VERIFIED_JUDGMENTS } = await load("js/data/youtubeVerifiedJudgments.js");
 
@@ -43,20 +43,14 @@ async function setOutput(values) {
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `${lines.join("\n")}\n`, "utf8");
 }
 
-// 前に公開したデータ（公開中のサイトから、またはファイルから）。読めなければ null
+// 前に公開したデータ（公開中のサイトから、またはファイルから）
+// 【2026-12-04】公開中のサイトが応答しないときは20秒で切る
+// 【v444 候補】自分の公開サイトの一時的な失敗は最大2回やり直す（前のデータを見失うと、件数の急減の検査が効かない）
+// 【v448 ops2・N1】「無い（404）」と「読めない（通信の失敗・5xx・壊れた JSON）」を分ける（scripts/lib/previousData.mjs）
 async function loadPrevious() {
-  try {
-    if (previousFile && existsSync(previousFile)) return JSON.parse(await readFile(previousFile, "utf8"));
-    if (previousUrl) {
-      // 【2026-12-04】公開中のサイトが応答しないときは20秒で切る（読めなければ「前のデータ無し」として続ける）
-      // 【v444 候補】自分の公開サイトの一時的な失敗は最大2回やり直す（前のデータを見失うと、件数の急減の検査が効かない）
-      const { response } = await fetchWithRetry(previousUrl, () => ({ headers: { Accept: "application/json" }, signal: AbortSignal.timeout(20000) }), { retries: 2, baseDelayMs: 5000, maxWaitMs: 30000 });
-      if (response.ok) return await response.json();
-    }
-  } catch (error) {
-    console.log(`前に公開したデータは読めませんでした（${error?.name ?? "エラー"}）`);
-  }
-  return null;
+  if (previousFile && existsSync(previousFile)) return readPreviousText(await readFile(previousFile, "utf8"));
+  if (previousUrl) return readPreviousJson(previousUrl, { retry: OWN_SITE_RETRY, timeoutMs: 20000 });
+  return { state: "absent", data: null, detail: "前のデータの指定が無い", attempts: 0 };
 }
 
 async function getFetched() {
@@ -74,7 +68,10 @@ async function getFetched() {
 }
 
 const now = new Date();
-const previous = await loadPrevious();
+// 【v449 ops3・N1】空（0本）・形の合わないデータも「読めない」と同じに扱う（assessYoutubePrevious）
+const previousAssessed = assessYoutubePrevious(await loadPrevious(), { now });
+const previous = previousAssessed.previous;
+console.log(`前に公開したデータ：${previousAssessed.state}・${previousAssessed.kind}（${previousAssessed.detail}）`);
 let fresh;
 let check = null;
 let report = null;
@@ -90,8 +87,11 @@ try {
 } catch (error) {
   fresh = { ok: false, error: String(error?.message ?? error) };
 }
+// 【v449 ops3】今回の取得の区別（ok・partial・empty・drop・corrupt・fetch-failed）
+const fetchKind = classifyYoutubeFetch({ error: check ? null : fresh.ok ? null : fresh.error, check, officialChannelError: report?.officialChannelError ?? null });
+console.log(`今回の取得：${fetchKind}`);
 
-const decision = decideYoutubePublication({ trigger, fresh, previous, now });
+const decision = decideYoutubePublication({ trigger, fresh, previous, now, previousState: previousAssessed.kind });
 console.log(`判断：${decision.action}（${decision.reason}）`);
 if (decision.action === "publish-fresh" || decision.action === "publish-previous") {
   const data = decision.action === "publish-fresh" ? fresh.data : previous;
@@ -114,4 +114,4 @@ if (report?.review?.length) {
   report.review.forEach((item) => (counts[item.kind] = (counts[item.kind] ?? 0) + 1));
   console.log(`確認の候補：${JSON.stringify(counts)}`);
 }
-await setOutput({ action: decision.action, deploy: decision.action === "keep-live" ? "false" : "true", alert: alert ? "true" : "false" });
+await setOutput({ action: decision.action, deploy: decision.action === "keep-live" ? "false" : "true", alert: alert ? "true" : "false", previous_kind: previousAssessed.kind, fetch: fetchKind });
