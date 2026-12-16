@@ -54,20 +54,47 @@ function dosTime(date) {
   return { time: (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2), date: ((Math.max(1980, date.getFullYear()) - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate() };
 }
 
+// 【v455 photo4】小さな Blob（写真・縮小画像。CHUNK 以下）は、先の数件を同時に読み始めておく（読む順・CRC を出す順は今までどおり1件ずつ）。
+// 測った結果（C:\EqualLove-ai-lab\v455\photo4\NOTES.md）：WebKit では IndexedDB の Blob を1件読むたびに待ち時間があり、
+// 作品 3,000件の書き出し（1つ目の ZIP）に約200秒かかっていた。待ち時間を重ねると短くなる。
+// 同時に持つのは多くても ZIP_READ_AHEAD 件 × 2MB（大きな動画は今までどおり 2MB ずつ順に読む＝メモリーに全部を載せない）
+export const ZIP_READ_AHEAD = 6;
+const readSmall = (blob) => blob.arrayBuffer().then((buffer) => new Uint8Array(buffer));
+
 // entries：[{ name, blob }]。戻り値：ZIP の Blob（写真・動画の Blob は参照のまま）
-export async function buildStoredZip(entries, { now = new Date(), onProgress = () => {} } = {}) {
+export async function buildStoredZip(entries, { now = new Date(), onProgress = () => {}, readAhead = ZIP_READ_AHEAD } = {}) {
   const parts = [];
   const central = [];
   let offset = 0;
   const { time, date } = dosTime(now);
   const total = entries.reduce((sum, entry) => sum + entry.blob.size, 0);
   let done = 0;
-  for (const entry of entries) {
+  // 先読み：index → 読んでいる途中の Promise（小さな Blob だけ）
+  const ahead = new Map();
+  const startRead = (index) => {
+    const blob = entries[index]?.blob;
+    if (!blob || ahead.has(index) || blob.size > CHUNK) return;
+    const job = readSmall(blob);
+    job.catch(() => {}); // 使うときに受け取る（ここでは「処理されなかった失敗」にしない）
+    ahead.set(index, job);
+  };
+  for (let index = 0; index < entries.length; index += 1) {
+    const entry = entries[index];
+    for (let next = index; next < Math.min(entries.length, index + Math.max(1, readAhead)); next += 1) startRead(next);
     const name = encoder.encode(entry.name);
-    const crc = await crc32OfBlob(entry.blob, (n) => {
-      done += n;
+    let crc;
+    if (ahead.has(index)) {
+      const bytes = await ahead.get(index);
+      ahead.delete(index);
+      crc = crc32Update(0, bytes);
+      done += bytes.length;
       onProgress({ done, total });
-    });
+    } else {
+      crc = await crc32OfBlob(entry.blob, (n) => {
+        done += n;
+        onProgress({ done, total });
+      });
+    }
     const size = entry.blob.size;
     const local = new DataView(new ArrayBuffer(30));
     local.setUint32(0, 0x04034b50, true);

@@ -306,6 +306,7 @@
     import { runMovieV450Tests } from "./tests/movieV450.test.js"; // 【v450 movie】試しの書き出しの読み直し（seeked の直後の古い絵）・途中で失敗しても部品を閉じる
     import { runSwDataKeepV450Tests } from "./tests/swDataKeepV450.test.js"; // 【v450 movie】過去の NEWS・カレンダーを、公開側の一時的な失敗（空・壊れた・404）で端末から消さない（sw.js）
     import { runPhotoPerfV441Tests } from "./tests/photoPerfV441.test.js"; // 【v441】写真・動画の保存と読み込みの性能（一覧の控え・動画の目印・戻す前の確かめ）
+    import { runPhotoPerfV455Tests } from "./tests/photoPerfV455.test.js"; // 【v455 photo4】写真・動画が多いときの性能（一覧の控え＝開いている間だけ・同時に読むときは1回・バックアップの先読み）
     import { runPhotoStudioV440Tests } from "./tests/photoStudioV440.test.js"; // 【v440】イコラブ専用の写真・動画アルバム
     import { runPhotoStudioUxfixV440Tests } from "./tests/photoStudioUxfixV440.test.js"; // 【v440 uxfix】第三者 UX レビューの直し（アルバム・フォトスタジオ：null の文字・聖地の写真・残り・入れ先など）
     import { runPhotoStudioV441Tests } from "./tests/photoStudioV441.test.js"; // 【v441 photo-ux】写真のホーム（残す・飾る・楽しむ）・アルバムのふだん／選ぶ・聖地の写真の印・表紙・画質の説明・前の版のデータ
@@ -999,6 +1000,7 @@
     await runMovieCapabilityV447Tests();
     await runMovieV450Tests();
     await runPhotoPerfV441Tests();
+    await runPhotoPerfV455Tests();
     await runPhotoStudioV440Tests();
     await runPhotoStudioUxfixV440Tests();
     await runPhotoStudioV441Tests();

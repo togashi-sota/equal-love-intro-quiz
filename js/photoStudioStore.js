@@ -500,20 +500,82 @@ export async function openIndexedDbStudioBackend({ indexedDB = globalThis.indexe
   };
 }
 
+// 【v455 photo4】書いた印（localStorage）。この端末のほかの画面（タブ）が写真を書いたことを知るため。中身は時刻と乱数だけ
+export const STUDIO_WRITE_STAMP_KEY = "equalLovePhotoStudio.writeStamp.v1";
+
 // ---- 保存の決まり ----
 // probeStorage：書き込みに失敗したときに「この環境では写真を入れられないか」を調べる（js/storageProbe.js）。
 // 端末に残る保存先（IndexedDB）のときだけ調べる。テストでは差し替えられる
-export function createPhotoStudioStore(backend, { now = () => Date.now(), random = Math.random, probeStorage = backend?.persistent ? () => probeBlobStorage() : null } = {}) {
+export function createPhotoStudioStore(backend, { now = () => Date.now(), random = Math.random, probeStorage = backend?.persistent ? () => probeBlobStorage() : null, stampStorage = globalThis.localStorage } = {}) {
+  // ---- 【v455 photo4】一覧の控え（アプリを開いている間だけ・メモリーの中だけ） ----
+  // 測った結果（C:\EqualLove-ai-lab\v455\photo4\NOTES.md）：作品・写真の一覧を全部読む処理（getAll）は、WebKit では件数が多いと急に重くなる
+  // （作品 10,000件で数十秒）。前は、フォトスタジオのホーム → アルバム → ［戻る］→ 追加・削除・バックアップのたびに毎回全部を読んでいた。
+  // 1回読んだ一覧を覚えておき、次からはそれを使う。次のときは必ず読み直す：
+  //   ・このアプリが何かを書いたとき（書く前と後に捨てる。失敗しても捨てる）
+  //   ・この端末のほかの画面（タブ）が書いたとき（書いた印＝localStorage の STUDIO_WRITE_STAMP_KEY が変わる）
+  //   ・読んでいる途中に書いたとき（その結果は覚えない）
+  // 覚えるのは本物の IndexedDB の保存先だけ（テスト用のメモリーの保存先は今までどおり）。localStorage が使えない環境では覚えない。
+  // 返すのは写し（配列も作品も新しく作る。呼んだ側が書き換えても控えは変わらない）。写真・動画の中身（Blob）は参照のまま（中身は読まない）。
+  // ※v441 で「アプリを開き直したとき」の速さのために控えを試して外した（開き直しはメモリーが空なので効かない）。今回は「開いている間の2回目から」が目的。
+  const listCache = new Map(); // 保存先の名前 → { stamp, seq, list }
+  let writeSeq = 0;
+  const cacheEnabled = Boolean(backend?.persistent && typeof backend.dbName === "string");
+  const readStamp = () => {
+    try {
+      return stampStorage?.getItem?.(STUDIO_WRITE_STAMP_KEY) ?? "";
+    } catch {
+      return null; // 読めない＝覚えない
+    }
+  };
+  const markWritten = () => {
+    writeSeq += 1;
+    listCache.clear();
+    try {
+      stampStorage?.setItem?.(STUDIO_WRITE_STAMP_KEY, `${Date.now()}-${Math.floor(random() * 1e9)}`);
+    } catch {
+      // 印を書けなくても、この画面の控えは捨ててある
+    }
+  };
+  const readAllRaw = async (name) => {
+    if (!cacheEnabled || !stampStorage) return backend.getAll(name);
+    const stamp = readStamp();
+    if (stamp === null) return backend.getAll(name);
+    const hit = listCache.get(name);
+    if (hit && hit.stamp === stamp && hit.seq === writeSeq) return hit.pending ?? hit.list;
+    // 同じ一覧を同時に何か所からか読むとき（ホームを開いた直後など）は、1回の読み込みを分け合う
+    const seq = writeSeq;
+    const pending = backend.getAll(name);
+    listCache.set(name, { stamp, seq, pending });
+    try {
+      const list = await pending;
+      const still = listCache.get(name);
+      if (still?.pending === pending) {
+        if (seq === writeSeq && readStamp() === stamp) listCache.set(name, { stamp, seq, list });
+        else listCache.delete(name);
+      }
+      return list;
+    } catch (error) {
+      if (listCache.get(name)?.pending === pending) listCache.delete(name);
+      throw error;
+    }
+  };
+  // 写しを返す（配列も1件ずつの記録も新しくする）
+  const readAll = async (name) => (await readAllRaw(name)).map((record) => ({ ...record }));
+
   const write = async (ops) => {
     try {
+      writeSeq += 1;
+      listCache.clear();
       await backend.write(ops);
     } catch (error) {
+      markWritten();
       if (isQuotaError(error)) throw new PhotoStudioStoreError("quota", "容量が足りない");
       // 【v438 I-22】たまたまの失敗か、環境のために入らないのか（プライベートブラウズなど）を分ける
       const probe = probeStorage ? await probeStorage().catch(() => "unknown") : "unknown";
       if (isStorageUnavailable(probe)) throw new PhotoStudioStoreError("unavailable", `この環境では保存できない（${probe}）`);
       throw new PhotoStudioStoreError("write", String(error?.message ?? error));
     }
+    markWritten();
   };
 
   // 写真の記録を作る（まだ書かない）。同じハッシュの写真があれば、それを使う
@@ -577,7 +639,7 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
   }
 
   // 作品の数（数える機能が無い保存先では全部を読んで数える）
-  const countWorks = async () => (typeof backend.count === "function" ? backend.count("works") : (await backend.getAll("works")).length);
+  const countWorks = async () => (typeof backend.count === "function" ? backend.count("works") : (await readAllRaw("works")).length);
 
   const store = {
     persistent: Boolean(backend.persistent),
@@ -586,7 +648,7 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       return backend.get("photos", photoId);
     },
     async listPhotos() {
-      return backend.getAll("photos");
+      return readAll("photos");
     },
     async findPhotoByHash(hash) {
       return (await backend.getByIndex("photos", "hash", hash))[0] ?? null;
@@ -596,7 +658,7 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     },
     // 新しい順
     async listWorks() {
-      const works = await backend.getAll("works");
+      const works = await readAll("works");
       return works.sort((a, b) => b.updatedAt - a.updatedAt || (a.workId < b.workId ? 1 : -1));
     },
 
@@ -682,7 +744,7 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     // 【v437】選んだ作品をまとめて消す（1つのまとまり）。どの作品にも使われなくなった写真・動画も消す。ストーリーからも外す
     async removeWorks(workIds) {
       const ids = new Set(workIds);
-      const all = await backend.getAll("works");
+      const all = await readAllRaw("works");
       const removing = all.filter((work) => ids.has(work.workId));
       if (removing.length === 0) return { removed: 0, photosRemoved: 0 };
       const others = all.filter((work) => !ids.has(work.workId));
@@ -707,7 +769,7 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     async removeWork(workId) {
       const current = await backend.get("works", workId);
       if (!current) return { removed: false, photosRemoved: 0 };
-      const others = (await backend.getAll("works")).filter((work) => work.workId !== workId);
+      const others = (await readAllRaw("works")).filter((work) => work.workId !== workId);
       const stillUsed = new Set(others.flatMap((work) => work.photoIds ?? []));
       const orphan = (current.photoIds ?? []).filter((id) => !stillUsed.has(id));
       const ops = [{ store: "works", delete: workId }, ...orphan.map((id) => ({ store: "photos", delete: id }))];
@@ -745,12 +807,13 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       return backend.get("videos", videoId);
     },
     async listVideos() {
-      return backend.getAll("videos");
+      return readAll("videos");
     },
     // 【v440】同じ目印の動画（まとめて追加で二重に足さない）。目印の無い古い動画とは比べない
     async findVideoByFingerprint(fingerprint) {
       if (!fingerprint) return null;
-      return (await backend.getAll("videos")).find((video) => video.fingerprint === fingerprint) ?? null;
+      const found = (await readAllRaw("videos")).find((video) => video.fingerprint === fingerprint);
+      return found ? { ...found } : null;
     },
 
     // ---- 推し活ストーリー（作品の並び。作品そのものは複製しない） ----
@@ -962,18 +1025,18 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     async deleteAlbum(albumId) {
       if (DEFAULT_ALBUMS.some((album) => album.albumId === albumId)) throw new PhotoStudioStoreError("built-in", "初めからあるアルバム");
       // 【v440】ほかのアルバムにも入っている作品は、そのアルバムに残す（主なアルバムだったときは、ほかのアルバムの1つ目へ）。どこにも無ければ「その他」へ
-      const works = (await backend.getAll("works")).filter((work) => workInAlbum(work, albumId));
+      const works = (await readAllRaw("works")).filter((work) => workInAlbum(work, albumId));
       const time = now();
       await write([{ store: "albums", delete: albumId }, ...works.map((work) => ({ store: "works", put: { ...work, ...changeWorkAlbums(work, { remove: albumId }), updatedAt: Math.max(time, work.updatedAt + 1) } }))]);
       // 戻り値：「その他」へ移した数（ほかのどのアルバムにも入っていなかった作品）
       return works.filter((work) => [work.albumId, ...(work.alsoAlbumIds ?? [])].every((id) => id === albumId)).length;
     },
     async countWorksInAlbum(albumId) {
-      return (await backend.getAll("works")).filter((work) => workInAlbum(work, albumId)).length;
+      return (await readAllRaw("works")).filter((work) => workInAlbum(work, albumId)).length;
     },
     // 【v440】保存している量（中身は読まない。Blob の大きさを足すだけ）。戻り値：{ photos, videos, works, photoBytes, videoBytes, thumbBytes }
     async usageSummary() {
-      const [photos, videos, works] = await Promise.all([backend.getAll("photos"), backend.getAll("videos"), backend.getAll("works")]);
+      const [photos, videos, works] = await Promise.all([readAllRaw("photos"), readAllRaw("videos"), readAllRaw("works")]);
       const size = (blob) => (isBlob(blob) ? blob.size : 0);
       return {
         photos: works.filter((work) => work.kind !== "video").length,
