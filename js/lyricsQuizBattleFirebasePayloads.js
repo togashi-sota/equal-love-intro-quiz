@@ -262,3 +262,14 @@ export function buildScoreSnapshotUpdatePaths({ roomId, matchId, scoreSnapshot, 
     [`rooms/${roomId}/matches/${matchId}/scoreSnapshot/updatedAt`]: updatedAtValue,
   };
 }
+
+// 【2026-12-16 v454 rules3係】早押しで「回答済み」と言われたとき（応答の前に通信が切れ、再接続で送り直しが拒否された等）に、
+// サーバーの記録（自分の回答・勝者）から結果を決める純粋関数。js/lyricsQuizBattleFirebase.js の readOwnStealClaimState() が使う。
+// 戻り値：{ outcome: won／lost-race }・{ claimable: true }（回答は保存済み・勝者なし＝claim を送ってよい）・null（判断しない）。
+// 保存されている回答が今送ろうとした曲と違うときは null（別の曲の回答で勝者を名乗らない）。
+export function decideStealClaimRecovery({ savedAnswer, winner, uid, selectedSongId }) {
+  if (!savedAnswer || typeof savedAnswer !== "object" || savedAnswer.selectedSongId !== selectedSongId) return null;
+  if (winner && winner.uid === uid) return { outcome: STEAL_CLAIM_OUTCOME.WON };
+  if (winner) return { outcome: STEAL_CLAIM_OUTCOME.LOST_RACE };
+  return { claimable: true };
+}

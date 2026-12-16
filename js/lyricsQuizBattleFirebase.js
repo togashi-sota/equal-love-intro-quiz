@@ -55,6 +55,7 @@ import {
   checkFinalizeLyricsQuizMatchAllowed,
   buildFinalizeLyricsQuizMatchUpdatePaths,
   buildScoreSnapshotUpdatePaths,
+  decideStealClaimRecovery,
 } from "./lyricsQuizBattleFirebasePayloads.js";
 
 // 純粋関数群も、このファイルを経由して使えるように再エクスポートしておく
@@ -249,7 +250,17 @@ export async function submitLyricsQuizAnswerWithStealClaim({ roomId, matchId, qu
 
   // ステージ1：回答ログを先に確定させる（claimより先に送ることを厳守する）。
   const answerResult = await submitLyricsQuizAnswer({ roomId, matchId, questionIndex, selectedSongId, hintLevel });
-  if (!answerResult.ok) return answerResult;
+  if (!answerResult.ok) {
+    // 【2026-12-16 v454 rules3係】回答は届いていたのに、応答が届く前に通信が切れた場合の救済。
+    // 再接続すると SDK が同じ書き込みを送り直し、2回目は「回答済み」で拒否されるため、ここに already-answered で戻ってくる。
+    // 以前はそのまま返していたので、2段階の送り方では claim が一度も送られず、いちばん早く正解した人が勝者になれなかった
+    // （エミュレーターで再現：送った直後に切断→再接続 10 回中 3 回）。サーバーの記録を読み直し、勝ち負けを決める。
+    if (!attemptWinnerClaim || answerResult.reason !== FIREBASE_FAILURE_REASON.ALREADY_ANSWERED) return answerResult;
+    const recovered = await readOwnStealClaimState({ roomId, matchId, questionIndex, uid, selectedSongId });
+    if (!recovered) return answerResult;
+    if (recovered.outcome) return { ok: true, outcome: recovered.outcome };
+    // recovered.claimable：自分の回答（この曲）は保存済みで、勝者はまだいない → 下のステージ2で claim を送る
+  }
 
   if (!attemptWinnerClaim) {
     return { ok: true, outcome: STEAL_CLAIM_OUTCOME.ANSWERED_WRONG };
@@ -273,6 +284,9 @@ export async function submitLyricsQuizAnswerWithStealClaim({ roomId, matchId, qu
     try {
       const winnerSnapshot = await get(ref(database, `rooms/${roomId}/matches/${matchId}/questionClaims/${questionIndex}/winner`));
       if (winnerSnapshot.exists()) {
+        // 【2026-12-16 v454 rules3係】claim は届いていたのに応答の前に通信が切れ、再接続後の送り直しが「勝者あり」で
+        // 拒否された場合、その勝者は自分。以前は「負け」と表示していた（エミュレーターで再現：10 回中 1 回）。
+        if (winnerSnapshot.val()?.uid === uid) return { ok: true, outcome: STEAL_CLAIM_OUTCOME.WON };
         return { ok: true, outcome: STEAL_CLAIM_OUTCOME.LOST_RACE };
       }
     } catch (readError) {
@@ -280,6 +294,29 @@ export async function submitLyricsQuizAnswerWithStealClaim({ roomId, matchId, qu
     }
     // winnerがまだ誰も居ないのに拒否された＝lost-raceでは説明が付かない、想定外の拒否。
     return { ok: false, reason: REASON.PERMISSION_DENIED };
+  }
+}
+
+// 【2026-12-16 v454 rules3係】「回答済み」と言われたときに、サーバーの記録から自分の早押しの結果を読み直す。
+// 戻り値：{ outcome } … 勝ち負けが決まっている（won／lost-race）
+//         { claimable: true } … 自分の回答（今送ろうとした曲）は保存済みで、勝者はまだいない（claim を送ってよい）
+//         null … 判断できない（読み取りの失敗・保存されている回答が別の曲など）。呼び出し元は今までどおり already-answered を返す
+// 勝者の正しさは、これまでどおりホストが回答と照らして確かめる（js/battleRules/stealRule.js の検算）。ここは表示と claim の送り直しだけ。
+async function readOwnStealClaimState({ roomId, matchId, questionIndex, uid, selectedSongId }) {
+  try {
+    const base = `rooms/${roomId}/matches/${matchId}`;
+    const [answerSnapshot, winnerSnapshot] = await Promise.all([
+      get(ref(database, `${base}/answers/${questionIndex}/${uid}`)),
+      get(ref(database, `${base}/questionClaims/${questionIndex}/winner`)),
+    ]);
+    return decideStealClaimRecovery({
+      savedAnswer: answerSnapshot.exists() ? answerSnapshot.val() : null,
+      winner: winnerSnapshot.exists() ? winnerSnapshot.val() : null,
+      uid,
+      selectedSongId,
+    });
+  } catch (error) {
+    return null;
   }
 }
 
