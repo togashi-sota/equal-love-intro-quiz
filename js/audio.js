@@ -943,6 +943,7 @@ export async function playSongIntro(song, onError, onPlaybackStart, onEnded = nu
   audioElement.onplaying = () => {
     if (myToken !== currentPlaybackToken) return;
     verifyRealPlaybackStarted(myToken, `intro, song=${song.id}`);
+    audiblePlaybackToken = myToken;
     onPlaybackStart();
   };
   audioElement.onended = () => {
@@ -1034,6 +1035,7 @@ export async function playSongFromRandomPosition(song, computeStartTimeSec, play
   audioElement.onplaying = () => {
     if (myToken !== currentPlaybackToken) return;
     verifyRealPlaybackStarted(myToken, `randomPosition, song=${song.id}`);
+    audiblePlaybackToken = myToken;
     onPlaybackStart();
     // 指定秒数だけ鳴らしたら自動的に一時停止する。
     // タイマー発火時に既に追い越されていた場合は何もしない（stopAudio()や次の
@@ -1046,6 +1048,7 @@ export async function playSongFromRandomPosition(song, computeStartTimeSec, play
     if (typeof playDurationSec === "number" && Number.isFinite(playDurationSec)) {
       scheduleAutoStop(playDurationSec * 1000, () => {
         if (myToken !== currentPlaybackToken) return;
+        expectedPausePlaybackToken = myToken; // 決めた秒数で止めるのは「思いがけない止まり」ではない
         audioElement.pause();
         onAutoStop();
       });
@@ -1133,6 +1136,30 @@ export function stopAudio() {
 }
 
 registerPlaybackStopper("quiz", stopAudio);
+
+// ===== 【v455 audio4・依頼 A§2】鳴り始めた後の「思いがけない止まり」を知らせる =====
+// 画面ロック・別のアプリへの切り替え・イヤホンを外したとき、ブラウザ（OS）が曲を一時停止することがある。
+// そのとき、クイズ画面（js/main.js）が「曲が止まりました［もう一度再生］」を出せるように知らせる。
+// 知らせないもの：stopAudio()（世代番号が進む）・決めた秒数での自動停止・効果音パネルの一時停止・曲の終わり。
+// 【検出できないこと】止まった理由（ロックかイヤホンか）はブラウザが教えないので区別しない。画面が隠れていたかだけを渡す。
+let audiblePlaybackToken = null; // この世代番号の曲で、一度でも playing が届いた
+let expectedPausePlaybackToken = null; // この世代番号の曲は、こちらの決まりで止めた（自動停止）
+let unexpectedPauseListener = null;
+
+// クイズ画面が1つだけ登録する（null で外す）。listener({ hidden }) の形で呼ぶ。
+export function setUnexpectedPauseListener(listener) {
+  unexpectedPauseListener = listener;
+}
+
+if (audioElement) {
+  audioElement.addEventListener("pause", () => {
+    if (!unexpectedPauseListener) return;
+    if (audiblePlaybackToken !== currentPlaybackToken) return; // まだ鳴っていない・もう別の曲（stopAudio 済み）
+    if (expectedPausePlaybackToken === currentPlaybackToken) return;
+    if (pausedByExternalUi || audioElement.ended) return;
+    unexpectedPauseListener({ hidden: document.visibilityState === "hidden" });
+  });
+}
 
 // ===== 【2026-09-16新設・本人指示：「音が出ない」救済ボタン共通基盤】=====
 // ユーザーが「音が出ない」ボタンを押して自己申告したことを扱うための、汎用的な仕組み。

@@ -19,6 +19,8 @@ import {
   saveRandomPlaybackBestIfBetter,
 } from "./randomPlaybackScore.js";
 import { evaluateAndSaveAchievements } from "./achievementProgress.js";
+import { gameState } from "./state.js";
+import { resolveRunRecordEligibilityAfterAudioErrors } from "./quizAudioErrorPolicy.js"; // 【v455 audio4】
 import { renderAchievementUnlockEvents } from "./achievementDisplay.js";
 import { attemptSilentUnlock } from "./audio.js";
 import { getAchievementById } from "./achievementDefinitions.js";
@@ -113,9 +115,14 @@ export function renderRandomPlaybackResult(questionCountValue, categoryFilterVal
   // 【2026-09-15追加、本人指示】「スキップ」「答えを見る」を1回でも使った回は、全問クリアではないため
   // 自己ベスト・最高到達記録の対象外（ランキング・称号も下の判定で対象外になる）。
   const usedSkipOrReveal = (stats.skippedCount ?? 0) > 0;
+  // 【v455 audio4・依頼 A§2】音源エラーでとばした問題がある回も、自己ベスト・ランキング・称号の対象外（理由を出す）
+  const audioRecordEligibility = resolveRunRecordEligibilityAfterAudioErrors({
+    audioErrorSkippedCount: gameState.audioErrorSkippedCount,
+  });
   const isNewRecord =
     !stats.runFailed &&
     !usedSkipOrReveal &&
+    audioRecordEligibility.eligible &&
     saveRandomPlaybackBestIfBetter(stats.totalElapsedMs, rule, questionCountValue, categoryFilterValue);
 
 
@@ -132,9 +139,11 @@ export function renderRandomPlaybackResult(questionCountValue, categoryFilterVal
     resultElements.failStatus.textContent = `${stats.perQuestionResults.length}問目で失敗しました（ノーミスチャレンジは全問クリアのタイムだけが記録されます）`;
   }
   if (resultElements.skippedStatus) {
-    resultElements.skippedStatus.hidden = !usedSkipOrReveal;
+    resultElements.skippedStatus.hidden = !usedSkipOrReveal && audioRecordEligibility.eligible;
     if (usedSkipOrReveal) {
       resultElements.skippedStatus.textContent = `スキップ・答えを見る：${stats.skippedCount}回（この回は自己ベスト・ランキングの対象外です）`;
+    } else if (!audioRecordEligibility.eligible) {
+      resultElements.skippedStatus.textContent = audioRecordEligibility.reason;
     }
   }
 
@@ -165,7 +174,7 @@ export function renderRandomPlaybackResult(questionCountValue, categoryFilterVal
   // 同じ理由・同じ設計。isNewRecordだけに頼るとランキング条件を満たした記録を
   // 取りこぼす場合があるため、意図的に別の判定にしている）。
   // ランキング候補：完走・ミス0・スキップ/答えを見る0（本人指示：missCount だけに頼らず skippedCount も明示的に確認）
-  if (!stats.runFailed && stats.missCount === 0 && (stats.skippedCount ?? 0) === 0) {
+  if (!stats.runFailed && stats.missCount === 0 && (stats.skippedCount ?? 0) === 0 && audioRecordEligibility.eligible) {
     resultElements.onCleanClear?.({
       variant: TIME_ATTACK_VARIANT.RANDOM_PLAYBACK,
       questionCountValue,
@@ -181,7 +190,9 @@ export function renderRandomPlaybackResult(questionCountValue, categoryFilterVal
   // フルコーラスマスター・メロディアスを取得できる。判定の組み立て方はタイムアタックと
   // 完全に共通（js/timeAttackScreen.jsのbuildAchievementResultInput参照）。
   const achievementInput = buildAchievementResultInput(stats, "randomPlayback", questionCountValue, categoryFilterValue);
-  const achievementResult = evaluateAndSaveAchievements(achievementInput);
+  const achievementResult = audioRecordEligibility.eligible
+    ? evaluateAndSaveAchievements(achievementInput)
+    : { newlyUnlockedIds: [] };
   renderAchievementUnlockEvents(achievementResult.newlyUnlockedIds, {
     chipContainer: resultElements.achievementChipContainer,
     achievementListLinkElement: resultElements.achievementListLink,

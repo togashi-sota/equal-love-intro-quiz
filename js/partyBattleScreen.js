@@ -605,6 +605,7 @@ function handleVisibilityChange() {
 }
 
 function startMatch(match, pool) {
+  showPartySetupAudioNotice(null); // 前の対戦を終えた理由は、新しい対戦を始めたら消す
   engine?.dispose();
   partyHintReviewLog = [];
   resetVoiceRecognitionAvailability();
@@ -624,6 +625,7 @@ function startMatch(match, pool) {
       }
       if (snapshot.ui.aborted) {
         finishAbort();
+        showPartySetupAudioNotice(snapshot.ui.abortNotice ?? null); // 【v455 audio4】音源の失敗で終えたときだけ文が入る
         return;
       }
       renderPartyPlaySnapshot(snapshot);
@@ -646,6 +648,14 @@ function returnToPartySetupTop() {
   if (settings) renderSetupFromSettings();
   elements.navigateTo("partyBattleSetup");
   elements.scrollToTop?.();
+}
+
+// 【v455 audio4・依頼 A§2】音源を続けて再生できず対戦を終えたとき、設定画面の上に理由と直し方を出す（null なら隠す）。
+function showPartySetupAudioNotice(text) {
+  const noticeElement = document.getElementById("party-battle-setup-audio-notice");
+  if (!noticeElement) return;
+  noticeElement.textContent = text ?? "";
+  noticeElement.hidden = !text;
 }
 
 function finishAbort() {

@@ -2019,6 +2019,72 @@ fieldset label.rule-option-card:has(input:checked) .rule-option-card-title::befo
   cursor: default;
 }
 
+/* ===== 【v455 audio4・依頼 A§2】音源エラーの案内（まだ鳴っていない失敗）と、鳴った後に止まったときの小さな案内 =====
+   [hidden] の既定（display:none）が効くよう、hidden の時は display を上書きしない（:not([hidden]) で指定する）。 */
+.quiz-audio-error-panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-danger);
+  border-radius: 12px;
+  background-color: var(--color-danger-soft);
+  color: var(--color-text);
+  text-align: left;
+}
+.quiz-audio-error-title {
+  margin: 0;
+  color: var(--color-danger);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.quiz-audio-error-status,
+.quiz-audio-error-note {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.quiz-audio-error-tips {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.quiz-audio-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.quiz-audio-error-actions > button {
+  flex: 1 1 8em;
+  min-height: 44px;
+  margin: 0;
+}
+/* 案内が出ている間、選択肢の曲名を隠す（止めている間に選択肢を読んで考えられないように） */
+#choice-buttons.is-audio-error-locked .choice-button {
+  opacity: 0.45;
+}
+.quiz-audio-stopped-notice:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  justify-content: center;
+  margin: 4px 0 6px;
+  font-size: 0.8rem;
+}
+.quiz-audio-stopped-notice > button {
+  margin: 0;
+  padding: 6px 12px;
+  min-height: 36px;
+}
+.party-setup-audio-notice {
+  margin: 8px 0;
+  text-align: left;
+  line-height: 1.5;
+}
+
 /* ===== 効果音ON/OFFボタン（クイズ画面・スタート画面で共用、2026-08-06追加） =====
    アイコンの出し分けは.mini-player-control-button等と同じ、SVGの表示切り替え方式。 */
 .sfx-toggle-button .icon-sfx-off {

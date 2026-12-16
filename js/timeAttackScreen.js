@@ -19,6 +19,7 @@ import { filterSongsByCategory, validatePlayablePoolSize, resolveQuestionCount }
 import { buildQuizQuestionsAvoidingRecent } from "./questionRepeatAvoidance.js";
 import { filterSongsWithImportedAudio } from "./audioStorage.js";
 import { gameState } from "./state.js";
+import { resolveRunRecordEligibilityAfterAudioErrors } from "./quizAudioErrorPolicy.js"; // 【v455 audio4】
 import { recordWeakSongAttempt } from "./weakSongStats.js";
 import { recordShuffleWeakSongAttempt } from "./shuffleWeakSongStats.js";
 import { recordOutroWeakSongAttempt } from "./outroWeakSongStats.js";
@@ -204,6 +205,14 @@ export function restoreTimeAttackRunProgress({
   carriedElapsedMsThisQuestion = currentQuestion?.carriedElapsedMs ?? 0;
 }
 
+// 【v455 audio4・依頼 A§2】音源エラーで今の問題をとばすとき、この問題で押した分（ミス・押した曲・持ち越しの時間）を捨てる。
+// 捨てないと、次の問題のミスとして数えられてしまう（音源エラーをプレイヤーのミスにしないため）。
+export function discardTimeAttackQuestionProgress() {
+  missCountThisQuestion = 0;
+  selectedAnswersThisQuestion = [];
+  carriedElapsedMsThisQuestion = 0;
+}
+
 // 今の問題の途中の記録（オンライン対戦の続きの記録に使う。読み取りだけ）。
 export function getCurrentTimeAttackQuestionProgress() {
   return {
@@ -376,13 +385,20 @@ export function renderTimeAttackResult() {
     currentCategoryFilterValue,
     currentVariant
   );
-  const isEligibleForTimeBest = isTimeAttackRunEligibleForTimeBest({
-    rule: currentRule,
-    runFailed,
-    correctCount,
-    missCount,
-    questionCount: perQuestionResults.length,
+  // 【v455 audio4・依頼 A§2】音源エラーでとばした問題がある回は、自己ベスト・最高到達・ランキング・称号に入れない
+  // （とばした分だけ問題が減り、難しい問題を避けて記録を作れてしまうため）。履歴には今まで通り残す。
+  const audioRecordEligibility = resolveRunRecordEligibilityAfterAudioErrors({
+    audioErrorSkippedCount: gameState.audioErrorSkippedCount,
   });
+  const isEligibleForTimeBest =
+    audioRecordEligibility.eligible &&
+    isTimeAttackRunEligibleForTimeBest({
+      rule: currentRule,
+      runFailed,
+      correctCount,
+      missCount,
+      questionCount: perQuestionResults.length,
+    });
   const isNewRecord =
     isEligibleForTimeBest &&
     saveTimeAttackBestIfBetter(
@@ -395,7 +411,7 @@ export function renderTimeAttackResult() {
 
   // LOVE連チャンだけ「最高到達記録」も判定・保存する（成功・失敗どちらでも、
   // 到達できた問題数自体は意味のある記録のため）。他の2ルールは全問必ず最後まで進むので対象外。
-  if (currentRule === TIME_ATTACK_RULE.LOVE_CHAIN) {
+  if (currentRule === TIME_ATTACK_RULE.LOVE_CHAIN && audioRecordEligibility.eligible) {
     saveTimeAttackBestReachIfBetter(
       perQuestionResults.length,
       totalElapsedMs,
@@ -461,7 +477,7 @@ export function renderTimeAttackResult() {
   // 「ランキング条件を満たしたとき」だけを基準にする、意図的に別の判定にしている
   // （ローカル自己ベストはミスありでも更新されうるため、isNewRecordだけに頼ると、
   // ランキング条件を満たした記録を取りこぼす場合があった）。
-  if (!runFailed && missCount === 0) {
+  if (!runFailed && missCount === 0 && audioRecordEligibility.eligible) {
     resultElements.onCleanClear?.({
       variant: currentVariant,
       questionCountValue: currentQuestionCountValue,
@@ -488,7 +504,9 @@ export function renderTimeAttackResult() {
     currentQuestionCountValue,
     currentCategoryFilterValue
   );
-  const achievementResult = evaluateAndSaveAchievements(achievementInput);
+  const achievementResult = audioRecordEligibility.eligible
+    ? evaluateAndSaveAchievements(achievementInput)
+    : { newlyUnlockedIds: [] };
   renderAchievementUnlockEvents(achievementResult.newlyUnlockedIds, {
     chipContainer: resultElements.achievementChipContainer,
     achievementListLinkElement: resultElements.achievementListLink,
@@ -538,7 +556,14 @@ export function renderTimeAttackResult() {
           (ms) => `${formatSeconds(ms)}秒`
         )
       : "";
-  if (!runFailed && !isEligibleForTimeBest) {
+  if (!audioRecordEligibility.eligible) {
+    // 【v455 audio4】記録に入らない理由を出す（前の自己ベストはそのまま）
+    resultElements.bestTime.hidden = false;
+    resultElements.bestTime.textContent =
+      previousBest !== null
+        ? `${audioRecordEligibility.reason}。自己ベスト: ${formatSeconds(previousBest)}秒`
+        : audioRecordEligibility.reason;
+  } else if (!runFailed && !isEligibleForTimeBest) {
     // 【v452 games】正解数バトルで1問でもまちがえた回：更新とは言わず、決まりを伝える
     resultElements.bestTime.hidden = false;
     resultElements.bestTime.textContent =

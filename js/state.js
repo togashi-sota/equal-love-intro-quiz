@@ -39,6 +39,12 @@ export const gameState = {
                                   // 開始した瞬間のperformance.now()。ランキング参加のための
                                   // セッション所要時間計測に使う（タイムアタックとは別の、
                                   // 「ゲーム開始→最後の問題に正解」までの通しタイム）。
+  // 【v455 audio4・依頼 A§2】この回で、音源が一度も鳴らないまま「この問題をとばす」を選んだ問題の数。
+  // 1以上なら、この回は自己ベスト・ランキング・称号に入れない（js/quizAudioErrorPolicy.js）。保存はしない（この回だけの値）。
+  audioErrorSkippedCount: 0,
+  // 同じく、音源エラーの案内を出して止めていた時間の合計（ミリ秒）。通常イントロ・アウトロのランキングの
+  // 通しタイム（quizStartedAtMs〜quizFinishedAtMs）から引く（再生できなかった待ち時間をプレイヤーの時間にしない）。
+  audioErrorWaitMs: 0,
   quizFinishedAtMs: null,        // 最後の問題に正解した瞬間のperformance.now()。「次へ」ボタンで
                                   // 結果画面へ移動する操作の時間は含めない（本人指示：クイズを
                                   // 解く行為そのものだけを計測する）。js/main.jsのhandleChoiceClick
@@ -52,6 +58,8 @@ export function resetGameState() {
   gameState.currentIndex = 0;
   gameState.score = 0;
   gameState.answerLog = [];
+  gameState.audioErrorSkippedCount = 0;
+  gameState.audioErrorWaitMs = 0;
   gameState.elapsedSec = 0;
   gameState.timerId = null;
   gameState.isAnswered = false;
@@ -76,6 +84,8 @@ export function startQuiz(questions, questionCountValue, categoryFilterValue) {
   gameState.currentIndex = 0;
   gameState.score = 0;
   gameState.answerLog = [];
+  gameState.audioErrorSkippedCount = 0;
+  gameState.audioErrorWaitMs = 0;
   gameState.screen = "quiz";
   gameState.questionCountValue = questionCountValue;
   gameState.categoryFilterValue = categoryFilterValue;
@@ -104,6 +114,8 @@ export function startReviewQuiz(questions, modeOverride = null) {
   gameState.currentIndex = 0;
   gameState.score = 0;
   gameState.answerLog = [];
+  gameState.audioErrorSkippedCount = 0;
+  gameState.audioErrorWaitMs = 0;
   gameState.screen = "quiz";
   gameState.playMode = "review";
   gameState.isAnswered = false;
@@ -124,6 +136,8 @@ export function startSpecialQuiz(questions, questionCountValue, specialModeId) {
   gameState.currentIndex = 0;
   gameState.score = 0;
   gameState.answerLog = [];
+  gameState.audioErrorSkippedCount = 0;
+  gameState.audioErrorWaitMs = 0;
   gameState.screen = "quiz";
   gameState.playMode = "special";
   gameState.specialModeId = specialModeId;
@@ -153,6 +167,8 @@ export function startTimeAttackQuiz(questions, questionCountValue, categoryFilte
   gameState.currentIndex = 0;
   gameState.score = 0;
   gameState.answerLog = [];
+  gameState.audioErrorSkippedCount = 0;
+  gameState.audioErrorWaitMs = 0;
   gameState.screen = "quiz";
   gameState.playMode = "timeAttack";
   gameState.specialModeId = null;
@@ -169,6 +185,8 @@ export function startLocalBattleQuiz(questions, questionCountValue, categoryFilt
   gameState.currentIndex = 0;
   gameState.score = 0;
   gameState.answerLog = [];
+  gameState.audioErrorSkippedCount = 0;
+  gameState.audioErrorWaitMs = 0;
   gameState.screen = "quiz";
   gameState.playMode = "localBattle";
   gameState.specialModeId = null;
@@ -186,6 +204,8 @@ export function startOnlineBattleQuiz(questions, questionCountValue, categoryFil
   gameState.currentIndex = 0;
   gameState.score = 0;
   gameState.answerLog = [];
+  gameState.audioErrorSkippedCount = 0;
+  gameState.audioErrorWaitMs = 0;
   gameState.screen = "quiz";
   gameState.playMode = "onlineBattle";
   gameState.specialModeId = null;
@@ -205,6 +225,8 @@ export function startRandomPlaybackQuiz(questions, questionCountValue, categoryF
   gameState.currentIndex = 0;
   gameState.score = 0;
   gameState.answerLog = [];
+  gameState.audioErrorSkippedCount = 0;
+  gameState.audioErrorWaitMs = 0;
   gameState.screen = "quiz";
   gameState.playMode = "randomPlayback";
   gameState.specialModeId = null;

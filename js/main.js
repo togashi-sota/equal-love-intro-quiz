@@ -92,7 +92,14 @@ import {
   reportPlaybackTrouble,
   pauseAudioForExternalUi,
   resumeAudioForExternalUi,
+  setUnexpectedPauseListener,
 } from "./audio.js";
+import {
+  resolveQuizAudioErrorPolicy,
+  describeQuizAudioErrorPanel,
+  describeQuizAudioStoppedNotice,
+  resolveRunRecordEligibilityAfterAudioErrors,
+} from "./quizAudioErrorPolicy.js";
 import { bindPressReleaseAnswer } from "./answerButtonInteraction.js";
 import { recordAudioDiagnostic } from "./audioDiagnosticLog.js";
 import { initDebugAudioLogScreen, renderDebugAudioLog } from "./debugAudioLogScreen.js";
@@ -193,6 +200,7 @@ import {
   getCurrentTimeAttackStats,
   restoreTimeAttackRunProgress,
   getCurrentTimeAttackQuestionProgress,
+  discardTimeAttackQuestionProgress,
 } from "./timeAttackScreen.js";
 import {
   buildOnlineBattleResumeSnapshot,
@@ -730,6 +738,18 @@ const nextButtonElement = document.getElementById("next-button");
 const skipButtonElement = document.getElementById("skip-button");
 const revealButtonElement = document.getElementById("reveal-button");
 const audioErrorElement = document.getElementById("audio-error");
+// 【v455 audio4・依頼 A§2】音源エラーの案内（まだ鳴っていない失敗）と、鳴った後に止まったときの小さな案内
+const quizAudioErrorPanelElement = document.getElementById("quiz-audio-error-panel");
+const quizAudioErrorTitleElement = document.getElementById("quiz-audio-error-title");
+const quizAudioErrorStatusElement = document.getElementById("quiz-audio-error-status");
+const quizAudioErrorTipsElement = document.getElementById("quiz-audio-error-tips");
+const quizAudioErrorRetryButtonElement = document.getElementById("quiz-audio-error-retry-button");
+const quizAudioErrorSkipButtonElement = document.getElementById("quiz-audio-error-skip-button");
+const quizAudioErrorSkipNoteElement = document.getElementById("quiz-audio-error-skip-note");
+const quizAudioStoppedNoticeElement = document.getElementById("quiz-audio-stopped-notice");
+const quizAudioStoppedTextElement = document.getElementById("quiz-audio-stopped-text");
+const quizAudioStoppedReplayButtonElement = document.getElementById("quiz-audio-stopped-replay-button");
+const choiceButtonsContainerElement = document.getElementById("choice-buttons");
 const audioTroubleButtonElement = document.getElementById("audio-trouble-button");
 // 【2026-09-16新設・本人指示：「音が出ない」救済ボタン第2段階（オンライン対戦・個人進行系）】
 const onlineBattleAudioTroubleButtonElement = document.getElementById("online-battle-audio-trouble-button");
@@ -3562,12 +3582,196 @@ initCustomQuizScreen({
   },
 });
 
-// 音源の再生に失敗したときの表示処理。
-// タイマーや得点処理は止めず、エラーメッセージを出すだけに留める。
+// 音源の再生に失敗したときの、文を出すだけの表示処理。
+// 【v455 audio4】共通のクイズ画面の1人用モードは、下の handleQuizPlaybackFailure（時間を止めて案内を出す）を使う。
+// これは、どのモードの扱いにも当てはまらないときの保険として残す。
 function showAudioError(message) {
   audioErrorElement.textContent = message;
   audioErrorElement.hidden = false;
 }
+
+// ===== 【v455 audio4・依頼 A§2】音源エラーのときの新しい扱い（共通のクイズ画面の1人用モード・旧ローカル対戦）=====
+// 判断（モードごとの扱い・回数・記録に入るか・案内の文）は js/quizAudioErrorPolicy.js にまとめてある。
+// ・まだ一度も鳴らないまま失敗：時間を止め、選択肢を押せなく（曲名も隠す）し、［もう一度再生］［この問題をとばす］を出す。
+//   ［もう一度再生］で鳴ったら、その時から数える（renderQuestion をやり直すので、起点は出し直した時刻→鳴り始めに置き直される）。
+//   ［この問題をとばす］は不正解・ミスにしない。記録のあるモードでは、この回を自己ベスト・ランキング・称号に入れない。
+// ・鳴り始めた後に止まった（途中のエラー・画面ロック・イヤホンを外した等）：時間は止めない・選択肢も押せる。
+//   小さく「止まりました［もう一度再生］」を出す。再生し直しても時間は数え直さない（聴いてから時間を消す抜け道を作らない）。
+// ・正常に鳴るときは、今までと同じ流れ（追加の待ちは無い）。
+// 状態：status は "loading"（鳴るのを待っている）／"audible"（一度鳴った）／"failed"（鳴らないまま失敗して案内中）。
+const quizAudioState = {
+  renderGeneration: 0, // renderQuestion のたびに1つ増える。古い再生の失敗の知らせを無視するため
+  questionIndex: -1,
+  status: "loading",
+  retryCount: 0, // この問題で［もう一度再生］した回数
+  pendingRetry: false, // 次の renderQuestion が「同じ問題の再生し直し」か
+  failedAtMs: null, // 案内を出した時刻（止めていた時間を数えるため）
+  failedTimesInRun: 0, // この回で、鳴らないまま失敗した回数（案内の文を詳しくするため）
+  lastSourceMessage: "",
+};
+
+function getCurrentQuizAudioErrorPolicy() {
+  return resolveQuizAudioErrorPolicy({ playMode: gameState.playMode, specialModeId: gameState.specialModeId });
+}
+
+// renderQuestion の最初に呼ぶ。案内を消し、選択肢を戻し、この問題の状態を作り直す。
+function resetQuizAudioStateForRender() {
+  quizAudioState.renderGeneration += 1;
+  if (!quizAudioState.pendingRetry || quizAudioState.questionIndex !== gameState.currentIndex) {
+    quizAudioState.retryCount = 0;
+  }
+  if (gameState.currentIndex === 0 && gameState.answerLog.length === 0 && !quizAudioState.pendingRetry) {
+    quizAudioState.failedTimesInRun = 0; // 新しい回の1問目
+  }
+  quizAudioState.pendingRetry = false;
+  quizAudioState.questionIndex = gameState.currentIndex;
+  quizAudioState.status = "loading";
+  quizAudioState.failedAtMs = null;
+  hideQuizAudioErrorUi();
+}
+
+function hideQuizAudioErrorUi() {
+  quizAudioErrorPanelElement.hidden = true;
+  quizAudioStoppedNoticeElement.hidden = true;
+  choiceButtonsContainerElement.classList.remove("is-audio-error-locked");
+}
+
+// 案内を出していた時間を、この回の「止めていた時間」に足す（通常イントロ・アウトロのランキングの通しタイムから引く）。
+function addQuizAudioErrorWaitTime() {
+  if (quizAudioState.failedAtMs === null) return;
+  gameState.audioErrorWaitMs += Math.max(0, performance.now() - quizAudioState.failedAtMs);
+  quizAudioState.failedAtMs = null;
+}
+
+// 再生の失敗の知らせ（js/audio.js の onError）。questionIndex・renderGeneration は再生を始めた時点の値。
+function handleQuizPlaybackFailure(questionIndex, renderGeneration, message) {
+  if (renderGeneration !== quizAudioState.renderGeneration || questionIndex !== gameState.currentIndex) return;
+  if (gameState.isAnswered || document.body.dataset.screen !== "quiz") return;
+  const policy = getCurrentQuizAudioErrorPolicy();
+  if (!policy.handled) {
+    showAudioError(message);
+    return;
+  }
+  recordAudioDiagnostic("[QUESTION] 音源エラー", {
+    playMode: gameState.playMode,
+    questionIndex,
+    status: quizAudioState.status,
+    retryCount: quizAudioState.retryCount,
+    message,
+  });
+  if (quizAudioState.status === "failed") return; // 同じ失敗が2回届いた（onerror と play() の失敗）
+  if (quizAudioState.status === "audible") {
+    showQuizAudioStoppedNotice({ wasHidden: false });
+    return;
+  }
+  quizAudioState.status = "failed";
+  quizAudioState.failedAtMs = performance.now();
+  quizAudioState.failedTimesInRun += 1;
+  quizAudioState.lastSourceMessage = message ?? "";
+  // 時間を止める（表示のタイマーとミリ秒の計測の両方）。［もう一度再生］では renderQuestion が起点を作り直す
+  stopTimer();
+  pauseAnswerTimer();
+  stopAudio();
+  showQuizAudioErrorPanel(policy);
+}
+
+function showQuizAudioErrorPanel(policy) {
+  const panel = describeQuizAudioErrorPanel({
+    policy,
+    retryCount: quizAudioState.retryCount,
+    sourceMessage: quizAudioState.lastSourceMessage,
+    failedTimes: quizAudioState.failedTimesInRun,
+  });
+  quizAudioErrorTitleElement.textContent = panel.title;
+  quizAudioErrorStatusElement.textContent = panel.status;
+  quizAudioErrorTipsElement.innerHTML = "";
+  panel.tips.forEach((tip) => {
+    const item = document.createElement("li");
+    item.textContent = tip;
+    quizAudioErrorTipsElement.appendChild(item);
+  });
+  quizAudioErrorTipsElement.hidden = panel.tips.length === 0;
+  quizAudioErrorRetryButtonElement.hidden = !panel.showRetry;
+  quizAudioErrorRetryButtonElement.textContent = panel.retryLabel;
+  quizAudioErrorSkipButtonElement.hidden = !panel.showSkip;
+  quizAudioErrorSkipButtonElement.textContent = panel.skipLabel;
+  // 再生し直せず、とばすこともできない（旧ローカル対戦で回数を使い切った）ときは、左上のボタンで中止する
+  quizAudioErrorSkipNoteElement.textContent = panel.skipNote;
+  // 選択肢を押せなくし、曲名も隠す（止めている間に選択肢を読んで考えられないように）。スキップ・答えを見る・🔇も隠す
+  choiceButtonElements.forEach((button) => {
+    button.disabled = true;
+    button.textContent = "？";
+  });
+  choiceButtonsContainerElement.classList.add("is-audio-error-locked");
+  hideSkipAndRevealButtons();
+  hideAudioTroubleButton();
+  audioErrorElement.hidden = true;
+  quizAudioErrorPanelElement.hidden = false;
+  (panel.showRetry ? quizAudioErrorRetryButtonElement : quizAudioErrorSkipButtonElement).focus?.({ preventScroll: true });
+}
+
+// ［もう一度再生］：同じ問題を最初から出し直す。鳴ったら、その時から数える。
+function retryQuizQuestionPlayback() {
+  if (quizAudioState.status !== "failed") return;
+  playClickSound();
+  addQuizAudioErrorWaitTime();
+  quizAudioState.retryCount += 1;
+  quizAudioState.pendingRetry = true;
+  resumeAnswerTimer();
+  stopAudio();
+  renderQuestion();
+}
+
+// ［この問題をとばす］：不正解にもミスにもせず、この問題を出題から外して次へ進む。
+function skipQuizQuestionAfterAudioError() {
+  if (quizAudioState.status !== "failed") return;
+  const policy = getCurrentQuizAudioErrorPolicy();
+  if (!policy.allowSkip) return;
+  playClickSound();
+  addQuizAudioErrorWaitTime();
+  resumeAnswerTimer();
+  gameState.audioErrorSkippedCount += 1;
+  recordAudioDiagnostic("[QUESTION] 音源エラーでとばす", {
+    playMode: gameState.playMode,
+    questionIndex: gameState.currentIndex,
+    audioErrorSkippedCount: gameState.audioErrorSkippedCount,
+  });
+  // タイムアタック・ランダム再生：この問題で押した（まちがえた）分を、次の問題へ持ち越さない
+  if (gameState.playMode === "timeAttack" || gameState.playMode === "randomPlayback") {
+    discardTimeAttackQuestionProgress();
+  }
+  hideQuizAudioErrorUi();
+  removeCurrentQuestionAndContinue(
+    "音源を再生できる問題が残らなかったため、この回は中断しました（記録には残していません）。ホームの「データを追加・更新」で音源を入れ直すか、アプリを開き直してから、もう一度お試しください。"
+  );
+}
+
+// 鳴り始めた後に止まったときの小さな案内（時間は止めない）。
+function showQuizAudioStoppedNotice({ wasHidden }) {
+  quizAudioStoppedTextElement.textContent = describeQuizAudioStoppedNotice({ wasHidden });
+  quizAudioStoppedNoticeElement.hidden = false;
+}
+
+// ［もう一度再生］（鳴った後に止まったとき）：曲だけを最初から鳴らし直す。時間の起点はそのまま（数え直さない）。
+function replayQuizQuestionAudioKeepingTime() {
+  if (quizAudioState.status !== "audible" || gameState.isAnswered) return;
+  playClickSound();
+  quizAudioStoppedNoticeElement.hidden = true;
+  startCurrentQuestionAudio(buildQuizAudioFailureCallback());
+}
+
+quizAudioErrorRetryButtonElement.addEventListener("click", retryQuizQuestionPlayback);
+quizAudioErrorSkipButtonElement.addEventListener("click", skipQuizQuestionAfterAudioError);
+quizAudioStoppedReplayButtonElement.addEventListener("click", replayQuizQuestionAudioKeepingTime);
+
+// 画面ロック・別のアプリ・イヤホンを外した等で、鳴っていた曲が止まったとき（js/audio.js が知らせる）。
+setUnexpectedPauseListener(({ hidden }) => {
+  if (document.body.dataset.screen !== "quiz" || gameState.isAnswered) return;
+  if (!getCurrentQuizAudioErrorPolicy().handled) return;
+  if (quizAudioState.status !== "audible") return;
+  recordAudioDiagnostic("[QUESTION] 鳴った後に曲が止まった", { playMode: gameState.playMode, hidden });
+  showQuizAudioStoppedNotice({ wasHidden: hidden });
+});
 
 // ===== 【2026-09-16新設・本人指示：「音が出ない」救済ボタン（第1段階・共通基盤＋オフラインモード）】=====
 // iOS実機で「音源自体は正常に読み込まれているのに一瞬だけ無音になる」現象が稀に起きることへの、
@@ -3711,6 +3915,15 @@ function handleNonTimeSevereAudioTrouble() {
 // 本人指示のとおり、無ければ「この曲だけをスキップして次の問題へ進める」という
 // 単純な形にとどめる（新しい曲を選び直して差し替える処理は今回追加しない）。
 function skipCurrentQuestionAsNotAdministered() {
+  removeCurrentQuestionAndContinue(
+    "音源のトラブルが続いたため、この回は中断しました。データパックの導入状況や通信環境をご確認のうえ、もう一度お試しください。"
+  );
+}
+
+// 今の問題を出題から外して、次の問題（無ければ結果画面）へ進む。1問も残らなければ記録せずに中断する。
+// 「🔇 音が出ない」を3回押したとき（上）と、【v455 audio4】音源エラーの［この問題をとばす］から呼ぶ。
+// abortMessage：1問も残らなかったときに出す文。
+function removeCurrentQuestionAndContinue(abortMessage) {
   stopTimer();
   stopAudio();
   hideAudioTroubleButton();
@@ -3721,14 +3934,14 @@ function skipCurrentQuestionAsNotAdministered() {
     // 出題できる問題が1問も残らなかった場合の最終手段：安全な画面へ戻る
     // （quitCurrentQuizWithoutSavingは特別モードごとの適切な戻り先も判定してくれる）。
     quitCurrentQuizWithoutSaving();
-    window.alert("音源のトラブルが続いたため、この回は中断しました。データパックの導入状況や通信環境をご確認のうえ、もう一度お試しください。");
+    window.alert(abortMessage);
     return;
   }
 
   if (gameState.currentIndex >= gameState.questions.length) {
-    // 取り除いたのがちょうど最後の1問だった場合：ここまでの内容で結果画面へ進む。
-    renderResult();
-    showScreen("result");
+    // 取り除いたのがちょうど最後の1問だった場合：ここまでの内容で、モードに合った結果画面へ進む
+    // 【v455 audio4】前は通常の結果画面に決め打ちだった（タイムアタック・ランダム再生では使っていなかったため）。
+    showResultForCurrentPlayMode();
     return;
   }
 
@@ -3908,6 +4121,11 @@ function goToNextQuestionOrResult() {
     return;
   }
 
+  showResultForCurrentPlayMode();
+}
+
+// 遊んでいるモードの結果画面を出す（最後の問題を終えたとき・最後の問題を音源エラーでとばしたとき）。
+function showResultForCurrentPlayMode() {
   // タイムアタックは、既存の結果画面（result）ではなく専用の結果画面に飛ばす。
   // 自己ベスト判定・保存もrenderTimeAttackResult()の中で完結している。
   if (gameState.playMode === "timeAttack") {
@@ -4379,6 +4597,9 @@ function computeNormalModeProgressPrefix() {
 // タイムアタック・対戦は、表示ではなくミリ秒の計測（getElapsedMsSincePlaybackStart）でタイムを決める。
 // 効果音設定パネルを開いている間に鳴り始めた場合は、表示のタイマーを動かさない（閉じたときに再開する）。
 function handleQuestionPlaybackAudible() {
+  // 【v455 audio4】この問題は一度鳴った（以後の失敗・止まりは「鳴った後」の扱い）。止まった案内が出ていれば消す
+  if (quizAudioState.status === "loading") quizAudioState.status = "audible";
+  quizAudioStoppedNoticeElement.hidden = true;
   // 【v451 battle レビュー中-1】パネルを開いている間に鳴り始めた（読み込みが遅かった）ら、音も止める
   // （閉じたときに resumeAudioForExternalUi で、止めた位置から鳴らす）。開いている間に聴けてしまわないように。
   // playing の処理（ランダム再生の「指定秒数で止める」タイマーの登録）が終わってから止めるため、
@@ -4480,6 +4701,7 @@ function renderQuestion() {
   skipButtonElement.hidden = hidesSkipAndReveal;
   revealButtonElement.hidden = hidesSkipAndReveal;
   audioErrorElement.hidden = true;
+  resetQuizAudioStateForRender();
   clearChoiceButtonStates();
   // 「🔇 音が出ない」救済ボタン：音源を使う問題の回答収集中だけ表示する
   // （タイムアタック等のisTimedModeでも、ボタン自体は隠さない＝出題対象に含める）。
@@ -4498,14 +4720,30 @@ function renderQuestion() {
   // 【2026-09-12追加・本人指示：共有クイズエンジンの音源再生失敗対策】オンライン対戦中だけ、
   // 再生失敗時にshowAudioError（メッセージを出すだけ）の代わりにhandleOnlineBattleAudioFailure
   // （予備曲への差し替え・3回連続失敗時の安全な中断）を使う。オフライン（normal/review/special/
-  // timeAttack/randomPlayback/localBattle）は今までと完全に同じshowAudioErrorのまま、
-  // 挙動は一切変わらない。questionIndexをこの時点の値でクロージャに固定しておくことで、
+  // timeAttack/randomPlayback/localBattle）は下の【v455 audio4】の扱い。
+  // questionIndexをこの時点の値でクロージャに固定しておくことで、
   // 回答済み・次の問題へ進んだ後に遅れて届いた失敗report を安全に無視できるようにする。
+  // 【v455 audio4】1人用モード（と旧ローカル対戦）は handleQuizPlaybackFailure（時間を止めて［もう一度再生］［この問題をとばす］を出す）。
+  // 前は文を出すだけ（showAudioError）で、鳴らないまま時間が進み、答えると記録に入っていた。
+  startCurrentQuestionAudio(buildQuizAudioFailureCallback());
+  startTimer(updateTimerDisplay);
+}
+
+// 今の問題の再生に失敗したときの知らせ先を作る。問題の番号（と、1人用モードは描画の世代）を、この時点の値で固定する
+// （回答済み・次の問題へ進んだ後に遅れて届いた失敗の知らせを、安全に無視するため）。
+function buildQuizAudioFailureCallback() {
   const audioFailureQuestionIndex = gameState.currentIndex;
-  const audioFailureCallback =
-    gameState.playMode === "onlineBattle"
-      ? (message) => handleOnlineBattleAudioFailure(audioFailureQuestionIndex, message)
-      : showAudioError;
+  if (gameState.playMode === "onlineBattle") {
+    return (message) => handleOnlineBattleAudioFailure(audioFailureQuestionIndex, message);
+  }
+  const renderGeneration = quizAudioState.renderGeneration;
+  return (message) => handleQuizPlaybackFailure(audioFailureQuestionIndex, renderGeneration, message);
+}
+
+// 今の問題の曲を、モードに合った位置から鳴らす（renderQuestion と、鳴った後に止まったときの［もう一度再生］から呼ぶ）。
+// 中身の分岐は v454 までの renderQuestion にあったものと同じ（再生の失敗の知らせ先だけを引数で受け取る）。
+function startCurrentQuestionAudio(audioFailureCallback) {
+  const question = getCurrentQuestion();
   if (gameState.playMode === "randomPlayback") {
     // 1人用ランダム再生クイズ：曲の任意の位置から数秒間再生するplaySongFromRandomPosition()を使う。
     // 開始位置は、このプレイ開始時に発行したseed・曲ID・今の問題番号から純粋関数で計算する
@@ -4523,7 +4761,7 @@ function renderQuestion() {
       question.song,
       computeStartTimeSec,
       RANDOM_PLAYBACK_DEFAULTS.playDurationSec,
-      showAudioError,
+      audioFailureCallback,
       handleQuestionPlaybackAudible,
       () => {}
     );
@@ -4540,7 +4778,7 @@ function renderQuestion() {
       question.song,
       computeStartTimeSec,
       RANDOM_PLAYBACK_DEFAULTS.playDurationSec,
-      showAudioError,
+      audioFailureCallback,
       handleQuestionPlaybackAudible,
       () => {}
     );
@@ -4663,7 +4901,7 @@ function renderQuestion() {
       question.song,
       computeStartTimeSec,
       RANDOM_PLAYBACK_DEFAULTS.playDurationSec,
-      showAudioError,
+      audioFailureCallback,
       handleQuestionPlaybackAudible,
       () => {}
     );
@@ -4689,14 +4927,13 @@ function renderQuestion() {
       question.song,
       computeStartTimeSec,
       OUTRO_QUIZ_PLAY_DURATION_SEC,
-      showAudioError,
+      audioFailureCallback,
       handleQuestionPlaybackAudible,
       () => {}
     );
   } else {
     playSongIntro(question.song, audioFailureCallback, handleQuestionPlaybackAudible);
   }
-  startTimer(updateTimerDisplay);
 }
 
 // 「今回間違えた曲」セクションを描画する。通常プレイ・復習プレイどちらの結果でも呼ばれる、
@@ -4771,6 +5008,12 @@ function renderResult() {
   rankElement.classList.add(`rank-${rank.toLowerCase()}`);
 
   const isReview = gameState.playMode === "review";
+  // 【v455 audio4・依頼 A§2】音源エラーでとばした問題がある回は、自己ベスト・ランキング・称号に入れない（理由を画面に出す）。
+  // プレイ履歴には今まで通り残す（遊んだ記録。保存の形は変えない）。
+  const audioRecordEligibility = resolveRunRecordEligibilityAfterAudioErrors({
+    audioErrorSkippedCount: gameState.audioErrorSkippedCount,
+  });
+  const recordsBlockedByAudioError = !audioRecordEligibility.eligible;
   // 苦手曲モードなど「特別モード」も、復習と同じく自己ベスト・称号・プレイ履歴には反映しない
   // （本人と合意済みの方針）。
   const isSpecial = gameState.playMode === "special";
@@ -4800,6 +5043,9 @@ function renderResult() {
     specialModeNoticeElement.hidden = !isSpecial;
     if (isSpecial) {
       specialModeNoticeElement.textContent = specialModeDisplay?.resultNotice ?? "";
+      if (gameState.audioErrorSkippedCount > 0 && gameState.specialModeId !== "outroQuiz") {
+        specialModeNoticeElement.textContent += `（音が出なかった問題を${gameState.audioErrorSkippedCount}問とばしました。不正解には数えていません）`;
+      }
 
       // 【2026-08-08新設】苦手曲モード・オリジナル問題作成モードは、自己ベスト・称号には
       // 今までどおり反映しないが、統一プレイ履歴（js/playHistory.js）にだけは記録する
@@ -4840,7 +5086,7 @@ function renderResult() {
       });
 
       if (isOutroQuiz) {
-        const outroAchievementResult = evaluateAndSaveAchievements({
+        const outroAchievementResult = recordsBlockedByAudioError ? { newlyUnlockedIds: [] } : evaluateAndSaveAchievements({
           modeId: "outroQuiz",
           questionCountValue: gameState.questionCountValue,
           categoryFilterValue: outroCategoryFilterValue,
@@ -4874,12 +5120,14 @@ function renderResult() {
         resultTotalTimeDisplayElement.textContent = `合計 ${formatResponseSeconds(totalThinkTimeMs)}`;
         resultTotalTimeAverageDisplayElement.textContent = `平均回答時間（全${outroDeliveredQuestionCount}問） ${formatResponseSeconds(totalThinkTimeMs / outroDeliveredQuestionCount)}`;
         // 【v452 games・§6】合計タイムの自己ベストは全問正解の回だけ（まちがいをすぐ押すと短くなるため）。前の記録は消さない
-        const outroRunIsCleanClear = isCleanClearRun({
-          questionCount: outroDeliveredQuestionCount,
-          correctCount: correctEntries.length,
-          wrongCount,
-          skippedCount,
-        });
+        const outroRunIsCleanClear =
+          !recordsBlockedByAudioError &&
+          isCleanClearRun({
+            questionCount: outroDeliveredQuestionCount,
+            correctCount: correctEntries.length,
+            wrongCount,
+            skippedCount,
+          });
         const outroTotalTimeIsNewRecord =
           outroRunIsCleanClear &&
           saveOutroQuizCleanTimeBestIfBetter(totalThinkTimeMs, outroQuestionCountValue, outroCategoryFilterValue);
@@ -4907,8 +5155,13 @@ function renderResult() {
         const outroIsCleanClear =
           wrongCount === 0 && skippedCount === 0 && correctEntries.length === gameState.questions.length;
         resultLeaderboardStatusElement.hidden = true;
-        if (outroIsCleanClear && gameState.quizStartedAtMs !== null && gameState.quizFinishedAtMs !== null) {
-          const outroClearTimeMs = gameState.quizFinishedAtMs - gameState.quizStartedAtMs;
+        if (recordsBlockedByAudioError) {
+          resultLeaderboardStatusElement.hidden = false;
+          resultLeaderboardStatusElement.textContent = audioRecordEligibility.reason;
+          resultTotalTimeBestDisplayElement.textContent = audioRecordEligibility.reason;
+        } else if (outroIsCleanClear && gameState.quizStartedAtMs !== null && gameState.quizFinishedAtMs !== null) {
+          // 【v455 audio4】音源エラーの案内を出して止めていた時間は、通しタイムに入れない
+          const outroClearTimeMs = Math.max(0, gameState.quizFinishedAtMs - gameState.quizStartedAtMs - gameState.audioErrorWaitMs);
           // 公開設定OFF中でも、ランキング条件を満たした記録は常にローカルへ保存しておく
           // （通常イントロクイズと同じ方針、js/rankingCandidateStore.js参照）。
           saveRankingCandidateIfBetter({
@@ -4970,9 +5223,11 @@ function renderResult() {
   } else {
     specialModeNoticeElement.hidden = true;
     const { questionCountValue, categoryFilterValue } = gameState;
-    const isNewRecord = saveHighScoreIfBetter(gameState.score, questionCountValue, categoryFilterValue);
+    const isNewRecord =
+      !recordsBlockedByAudioError && saveHighScoreIfBetter(gameState.score, questionCountValue, categoryFilterValue);
     highScoreElement.hidden = false;
     highScoreElement.textContent = `このモードの自己ベスト: ${getHighScore(questionCountValue, categoryFilterValue)}点`;
+    if (recordsBlockedByAudioError) highScoreElement.textContent += "（今回は記録に入りません）";
     newRecordElement.hidden = !isNewRecord;
 
     // 称号（実績）判定用の共通結果オブジェクトを組み立てる（js/achievementEvaluation.js参照）。
@@ -4988,7 +5243,7 @@ function renderResult() {
       correctEntries.filter((entry) => entry.elapsedMs !== null).map((entry) => entry.elapsedMs)
     );
 
-    const achievementResult = evaluateAndSaveAchievements({
+    const achievementResult = recordsBlockedByAudioError ? { newlyUnlockedIds: [] } : evaluateAndSaveAchievements({
       modeId: "intro",
       questionCountValue,
       categoryFilterValue,
@@ -5033,12 +5288,14 @@ function renderResult() {
     resultTotalTimeAverageDisplayElement.textContent = `平均回答時間（全${deliveredQuestionCount}問） ${formatResponseSeconds(totalThinkTimeMs / deliveredQuestionCount)}`;
     // 【v452 games・§6】合計タイムの自己ベストは全問正解の回だけ（本人のスクショ：4問すべてミスで「更新しました」）。
     // 前の決まりの記録（normalQuizTimeBest.<出題数>.<カテゴリ>）は消さない・書き換えない（js/selfBestRules.js）
-    const runIsCleanClear = isCleanClearRun({
-      questionCount: deliveredQuestionCount,
-      correctCount: correctEntries.length,
-      wrongCount,
-      skippedCount,
-    });
+    const runIsCleanClear =
+      !recordsBlockedByAudioError &&
+      isCleanClearRun({
+        questionCount: deliveredQuestionCount,
+        correctCount: correctEntries.length,
+        wrongCount,
+        skippedCount,
+      });
     const totalTimeIsNewRecord =
       runIsCleanClear && saveNormalQuizCleanTimeBestIfBetter(totalThinkTimeMs, questionCountValue, categoryFilterValue);
     resultTotalTimeBestDisplayElement.hidden = false;
@@ -5074,7 +5331,7 @@ function renderResult() {
     const speedProgress = describeSpeedProgressForPlay({
       modeId: "intro",
       isAllSongsMode: categoryFilterValue === "all",
-      isCleanClear,
+      isCleanClear: isCleanClear && !recordsBlockedByAudioError,
       averageResponseMs,
     });
     speedProgressContainerElement.innerHTML = "";
@@ -5113,8 +5370,13 @@ function renderResult() {
     // 【対象外の表示】全問正解・スキップなし・答えを見るなしで完走した回だけ送信を試みる。
     // それ以外は、理由を簡潔に表示するだけにとどめる（本人指示：説明しすぎない）。
     resultLeaderboardStatusElement.hidden = true;
-    if (isCleanClear && gameState.quizStartedAtMs !== null && gameState.quizFinishedAtMs !== null) {
-      const clearTimeMs = gameState.quizFinishedAtMs - gameState.quizStartedAtMs;
+    if (recordsBlockedByAudioError) {
+      resultLeaderboardStatusElement.hidden = false;
+      resultLeaderboardStatusElement.textContent = audioRecordEligibility.reason;
+      resultTotalTimeBestDisplayElement.textContent = audioRecordEligibility.reason;
+    } else if (isCleanClear && gameState.quizStartedAtMs !== null && gameState.quizFinishedAtMs !== null) {
+      // 【v455 audio4】音源エラーの案内を出して止めていた時間は、通しタイムに入れない
+      const clearTimeMs = Math.max(0, gameState.quizFinishedAtMs - gameState.quizStartedAtMs - gameState.audioErrorWaitMs);
       // 【2026-08-16追加、本人指示】公開設定OFF中でも、ランキング条件を満たした記録は
       // 常にローカルへ保存しておく（js/rankingCandidateStore.js）。下のsubmitTimeAttackScoreIfBetter
       // 自体は公開設定OFFだと送信をスキップするが、この保存はその判定より前に必ず行う。

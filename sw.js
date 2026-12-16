@@ -128,6 +128,7 @@ const APP_SHELL_FILES = [
   "./js/audioStorage.js",
   "./js/audioPreview.js",
   "./js/audioTroubleClassification.js",
+  "./js/quizAudioErrorPolicy.js",
   "./js/audioTroubleRecovery.js",
   "./js/audioTroubleRecoveryFirebase.js",
   "./js/onlineParticipantIcon.js",

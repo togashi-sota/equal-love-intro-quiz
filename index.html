@@ -1701,6 +1701,23 @@
              controls は付けず、シークして曲を先読みできないようにしている。 -->
         <!-- 音源が再生できない場合のエラーメッセージ。普段は空・非表示 -->
         <p id="audio-error" class="error-message" hidden></p>
+        <!-- 【v455 audio4・依頼 A§2】まだ一度も鳴らないまま再生に失敗したときの案内（js/main.js の showQuizAudioErrorPanel）。
+             出ている間は時間を止め、選択肢を押せなくする。［もう一度再生］で鳴ったら、その時から数える。 -->
+        <div id="quiz-audio-error-panel" class="quiz-audio-error-panel" role="alert" hidden>
+          <p id="quiz-audio-error-title" class="quiz-audio-error-title"></p>
+          <p id="quiz-audio-error-status" class="quiz-audio-error-status"></p>
+          <ul id="quiz-audio-error-tips" class="quiz-audio-error-tips" hidden></ul>
+          <div class="quiz-audio-error-actions">
+            <button id="quiz-audio-error-retry-button" class="primary-button" type="button">もう一度再生</button>
+            <button id="quiz-audio-error-skip-button" class="secondary-button" type="button">この問題をとばす</button>
+          </div>
+          <p id="quiz-audio-error-skip-note" class="quiz-audio-error-note"></p>
+        </div>
+        <!-- 鳴り始めた後に止まったとき（途中のエラー・画面ロック・イヤホンを外した等）の小さな案内。時間は止めない -->
+        <div id="quiz-audio-stopped-notice" class="quiz-audio-stopped-notice" hidden>
+          <span id="quiz-audio-stopped-text"></span>
+          <button id="quiz-audio-stopped-replay-button" class="secondary-button" type="button">もう一度再生</button>
+        </div>
 
         <p id="timer-display">経過: 0秒</p>
 
@@ -4549,6 +4566,8 @@
 
       <p class="special-modes-intro">1台のスマホ・タブレットを机の中央に置いて囲み、2〜4人で同じ問題を同時に聞いて早押し対戦！ インターネット接続は不要です。</p>
       <div class="party-help-row"><button id="party-battle-setup-help-link" class="rules-link" type="button">❓ 遊び方・ルール</button></div>
+      <!-- 【v455 audio4】音源を続けて再生できず対戦を終えたときの理由と直し方（js/partyBattleScreen.js） -->
+      <p id="party-battle-setup-audio-notice" class="error-message party-setup-audio-notice" role="alert" hidden></p>
 
       <!-- 【2026-09-15 第1回実機QA修正】設定項目は2つの「列」要素に分けて置く。スマホ縦では列を縦に積んで
            1カラム（DOM順＝人数→名前→席→出題タイプ→問題数→一瞬→選曲→回答方式→音声→お手つき）、

@@ -78,6 +78,7 @@ import {
   isWaitingForNext,
 } from "./partyBattleState.js";
 import { createClaimArbiter } from "./partyBattleInput.js";
+import { decidePartyAudioFailureAction, describePartyAudioAbortNotice } from "./quizAudioErrorPolicy.js"; // 【v455 audio4】
 import {
   isVoiceRecognitionAvailable,
   markVoiceRecognitionUnavailable,
@@ -359,6 +360,10 @@ export function createPartyBattleEngine({ onUpdate }) {
   let wakeLock = null;
   let finished = false;
   let aborted = false;
+  // 【v455 audio4・依頼 A§2】音源の失敗で差し替えが続いた回数（鳴った問題があれば0へ戻す）。上限に来たら対戦を終える。
+  let consecutiveAudioReplacements = 0;
+  // 対戦を終えた理由（音源の失敗で終えたときだけ文が入る。設定画面に出す）
+  let abortNotice = null;
   let playlistName = null;
 
   function now() {
@@ -410,6 +415,7 @@ export function createPartyBattleEngine({ onUpdate }) {
         playbackStarted,
         finished,
         aborted,
+        abortNotice,
         canReplay: runtime && match ? canReplay(runtime, match.settings) : false,
         rescuableVoiceAttempts: runtime ? listRescuableVoiceAttempts(runtime) : [],
       },
@@ -477,6 +483,14 @@ export function createPartyBattleEngine({ onUpdate }) {
     // 回答中・結果表示中の失敗は無視（既に音は不要）。出題中だけ差し替える。
     if (!runtime) return;
     if (![PARTY_PHASE.ACTIVE, PARTY_PHASE.COUNTDOWN, PARTY_PHASE.QUESTION_INTRO].includes(runtime.phase)) return;
+    // 【v455 audio4】前は上限が無く、どの曲も鳴らない端末では差し替えが曲の数だけ続いた（v454 games3：3分たっても第1問）。
+    // 続けて上限回失敗したら、理由と直し方を出して設定画面へ戻す（記録は残さない）。
+    consecutiveAudioReplacements += 1;
+    if (decidePartyAudioFailureAction({ consecutiveFailures: consecutiveAudioReplacements }) === "abort") {
+      abortNotice = describePartyAudioAbortNotice();
+      abortMatch();
+      return;
+    }
     replaceCurrentQuestion(message);
   }
 
@@ -486,6 +500,7 @@ export function createPartyBattleEngine({ onUpdate }) {
     const onError = (message) => handleAudioFailure(message);
     const onStart = () => {
       playbackStarted = true;
+      consecutiveAudioReplacements = 0; // 鳴ったので、続けての失敗は数え直す
       // 読み込みに時間がかかり、鳴り始めた時点でもう回答権が確定していたら即座に止める
       if (runtime.phase !== PARTY_PHASE.ACTIVE) pauseAudioForExternalUi();
       emit();
@@ -1101,6 +1116,8 @@ export function createPartyBattleEngine({ onUpdate }) {
       playlistName = playlist?.playlistName ?? null;
       finished = false;
       aborted = false;
+      consecutiveAudioReplacements = 0;
+      abortNotice = null;
       ordinalCounter = 0;
     },
 
