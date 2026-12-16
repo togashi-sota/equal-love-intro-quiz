@@ -8,6 +8,8 @@
 //              --report <ファイル>（Issue の本文を書く所）
 //              --hold-if-previous-unreadable（【v448 ops2・N1】前のデータが「読めない」とき、作り直さずに hold を返す。
 //                ワークフローが hold=true を見て公開を止めるときだけ付ける。付けないと今までどおり作り直す〈ただし知らせる〉）
+//              --hold-if-previous-absent（【v454 ops3】前のデータが「無い（2回とも 404）」ときも、初回として作り直さずに hold を返す。
+//                最新情報はすでに公開しているので、404 は初回ではなく障害・誤った公開とみなす。本当の初回・作り直しのときだけ外す）
 //
 // 書き出すのは data/official-news.json だけ（git に入れない。.gitignore 済み）。ほかのファイルには一切触れない。
 // 外の障害（公式サイトが落ちている・形が変わった）では失敗にしない（終わりのコードは 0）。結果は GITHUB_OUTPUT に書く：
@@ -50,6 +52,7 @@ const previousUrl = argValue("--previous-url");
 const previousFile = argValue("--previous-file");
 const reportFile = argValue("--report");
 const holdIfPreviousUnreadable = process.argv.includes("--hold-if-previous-unreadable");
+const holdIfPreviousAbsent = process.argv.includes("--hold-if-previous-absent");
 const outRelative = OFFICIAL_NEWS_DATA_PATH;
 if (!core.isAllowedNewsOutput(outRelative)) throw new Error("書き出し先が決まりと違う");
 const outFile = path.join(REPO, outRelative);
@@ -111,7 +114,8 @@ const previousAssessed = core.assessNewsPrevious(previousRead, { now, memberIds 
 console.log(`前に公開したデータ：${previousAssessed.state}（${previousAssessed.detail}）`);
 const previous = previousAssessed.previous;
 const previousIsValid = Boolean(previous);
-const holdNow = holdIfPreviousUnreadable && core.NEWS_PREVIOUS_BLOCKING_STATES.includes(previousAssessed.state);
+const holdAbsentNow = holdIfPreviousAbsent && previousAssessed.state === core.NEWS_PREVIOUS_STATE.ABSENT;
+const holdNow = (holdIfPreviousUnreadable && core.NEWS_PREVIOUS_BLOCKING_STATES.includes(previousAssessed.state)) || holdAbsentNow;
 const knownIds = new Set(previousIsValid ? previous.items.map((item) => item.id) : []);
 // 【2026-12-06 v439】週に1回は上限のページまで読み直す（2ページ目より古い記事の題の訂正・削除に気づくため。アクセスは週に +4 回）
 const deepRead = previousIsValid && core.isDeepReadDue(previous, now);
@@ -123,7 +127,7 @@ const warnings = [];
 const fetchFacts = { error: null, firstPageCount: null, partialError: null, discographyError: null, detailWarnings: 0 };
 try {
   // 【v448 ops2】前のデータが読めずに止めるときは、公式サイトにも行かない（負荷を増やさない）
-  if (holdNow) throw new Error("前に公開したデータが読めないので、今回は取得しない");
+  if (holdNow) throw new Error(holdAbsentNow ? "前に公開したデータが読めない（404。前から公開しているので初回とはみなさない）ので、今回は取得しない" : "前に公開したデータが読めないので、今回は取得しない");
   // NEWS：1ページ目は必ず。2ページ目からは、新しい記事がある間だけ（上限5ページ）
   const fetchedRaw = [];
   const problems = [];
@@ -210,7 +214,7 @@ if (report?.discographyGuard) fetchFacts.discographyError = fetchFacts.discograp
 const fetchKind = core.classifyNewsFetch({ ...fetchFacts, check });
 console.log(`今回の取得：${fetchKind}／前のデータ：${previousAssessed.kind}`);
 
-const decision = core.decideNewsPublication({ fresh, previous: previousIsValid ? previous : null, now, memberIds, previousState: previousAssessed.state, previousDetail: previousAssessed.detail, holdIfPreviousUnreadable });
+const decision = core.decideNewsPublication({ fresh, previous: previousIsValid ? previous : null, now, memberIds, previousState: previousAssessed.state, previousDetail: previousAssessed.detail, holdIfPreviousUnreadable, holdIfPreviousAbsent });
 console.log(`判断：${decision.action}（${decision.reason}）`);
 if (decision.data) {
   if (!validateOfficialNewsData(decision.data, { now, memberIds }).ok) throw new Error("公開するデータの形が正しくない");

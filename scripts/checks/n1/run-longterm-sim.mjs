@@ -4,7 +4,7 @@
 // 公開中のデータ・記録の枝・自動取得の索引が積み重なっていく様子を見る（ある日の失敗が、何日か後に響かないか）。
 //
 // 使い方：node scripts/checks/n1/run-longterm-sim.mjs [--days 90] [--seed 1] [--start 2026-12-16] [--port 9936] [--scale 50]
-//                                                     [--repo <比べる木>] [--json <結果>] [--quiet]
+//                                                     [--repo <比べる木>] [--json <結果>] [--quiet] [--prev-404-run]
 //   --repo に本番（master）の木（git archive で出したもの）を渡すと、本番の作りで同じ日々を流せる（比べるため）。
 //   ダミーのデータは、いつもこのリポジトリのアプリの決まり（js）で作る。同じ --seed なら同じ日々になる。
 //
@@ -38,6 +38,9 @@ const START = arg("--start", "2026-12-16"); // 1日目（日本時間の日付�
 const PORT = Number(arg("--port", "9936"));
 const SCALE = Number(arg("--scale", "50"));
 const SOURCE = path.resolve(arg("--repo", REPO));
+// 【v454 ops3】--prev-404-run：前のデータが「その実行のあいだずっと 404」（2回とも 404・入れ直しも 404）の障害も混ぜる。
+// 付けないと今までと同じ日々（同じ --seed で前の回の結果と比べられる）
+const PREVIOUS_FAULT_HOWS = process.argv.includes("--prev-404-run") ? ["503", "404-once", "hang", "404-run"] : ["503", "404-once", "hang"];
 const WORKFLOW = path.resolve(arg("--workflow", path.join(SOURCE, ".github/workflows/deploy-pages.yml")));
 const JSON_OUT = arg("--json");
 const QUIET = process.argv.includes("--quiet");
@@ -246,7 +249,7 @@ function makeFaultDetail(kind, index) {
     case "reverse":
       return {};
     case "prev-unreadable":
-      return { file: rand.pick(["news", "calendar", "youtube", "feed", "archive", "all"]), how: rand.pick(["503", "404-once", "hang"]) };
+      return { file: rand.pick(["news", "calendar", "youtube", "feed", "archive", "all"]), how: rand.pick(PREVIOUS_FAULT_HOWS) };
     default:
       return {};
   }
@@ -328,7 +331,7 @@ function runConditions(plan, run, runIndex) {
   if (f["prev-unreadable"] && runIndex === 0) {
     const names = f["prev-unreadable"].file === "all" ? ["news", "calendar", "youtube", "feed", "archive"] : [f["prev-unreadable"].file];
     const how = f["prev-unreadable"].how;
-    for (const name of names) overrides[fileKey(name)] = how === "hang" ? HANG : how === "404-once" ? { seq: [S404, { pass: true }] } : S503;
+    for (const name of names) overrides[fileKey(name)] = how === "hang" ? HANG : how === "404-once" ? { seq: [S404, { pass: true }] } : how === "404-run" ? S404 : S503;
   }
   if (run.reverseSecond) for (const name of ["news", "calendar", "youtube", "feed"]) overrides[fileKey(name)] = { cdnStale: true };
   if (f.crash && runIndex === 0) {

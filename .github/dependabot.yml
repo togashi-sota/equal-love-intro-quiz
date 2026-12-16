@@ -1,0 +1,37 @@
+# Dependabot の設定（2026-12-16 v454 ops3。案は v449 ops3・v453 ops2。本人が A 案で許可：通知と PR 作成だけ）
+#
+# 目的は「GitHub のアクションの新しい版を知らせる」だけ（Pull Request が知らせの役。マージは人が中身を確かめてから）：
+# - 見るのは GitHub Actions（.github/workflows の uses: の行）だけ。アプリのライブラリ（npm など）は見ない（package.json も無い）
+# - 月に1回。小さい版（minor・patch）はまとめて1つの PR、大きな版（major）は1つずつの PR（入力・認証情報の扱いが変わることがあるため）
+# - 同時に開く PR は最大2つ
+# - 新しい版が出てから14日待つ（cooldown。出たばかりの版の取り下げ・不具合を避ける）
+# - 自動マージはしない：この設定には自動マージの項目が無く、ワークフローにも自動マージ・自動承認の手順を置かない
+#   （scripts/checks/workflow-safety-check.mjs の E で確かめる）
+# - Dependabot の PR では公開も秘密を使う処理も動かない：deploy-pages.yml のきっかけは master への push・手動・定期だけで、
+#   pull_request・pull_request_target は無い。calendar-archive.yml は「Deploy to GitHub Pages」が動いたあとだけ動く。
+#   公開が動くのは、人が PR を「Merge」して master に入ったとき（ふつうの push と同じ）
+# - トークン・権限・公開範囲は増やさない（この設定は Dependabot に秘密を渡さない。registries の項目も無い）
+#
+# やめるとき：このファイルを消して push（開いている Dependabot の PR は手で閉じる）。
+# 公式：https://docs.github.com/en/code-security/dependabot/working-with-dependabot/keeping-your-actions-up-to-date-with-dependabot
+#       https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+      time: "10:00"
+      timezone: "Asia/Tokyo"
+    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 14
+    groups:
+      github-actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    commit-message:
+      prefix: "GitHub Actions の更新候補"

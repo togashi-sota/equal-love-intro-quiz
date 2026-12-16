@@ -8,12 +8,17 @@
 //   C. 「公開するかを決める」の判定表：dry_run は公開しない／block が空（手順が落ちた）なら公開しない／block=false のときは本番と同じ判定
 //      （bash で実際に動かす）。あわせて「アプリの更新（push）でも NEWS の block で公開が止まる」ことを事実として出す（本人の判断が要る点）
 //   D. news_keep・calendar_keep：どの道でも block= を書く（書かずに終わる道が無い）・continue-on-error と if: always() が付いている
+//   E.【v454 ops3】Dependabot（5つ目の引数に .github/dependabot.yml を渡したとき）：見るのは github-actions だけ・自動マージの項目が無い・
+//      秘密（registries）を渡さない／どのワークフローにも pull_request・pull_request_target のきっかけが無い（Dependabot の PR で公開・秘密の処理が動かない）／
+//      deploy-pages の push は master だけ／自動マージ・自動承認の手順（gh pr merge・--approve・fetch-metadata）が無い／pull-requests の書き込み権限が無い
+//   F.【v454 ops3】重なり：公開（push・定期・外からの合図）は1つの concurrency の組 pages で順番に動き、取り消さない（queue: max）。
+//      記録の仕事は別の組。合図（workflow_dispatch）だけの別のワークフローが無い（あると pages の組の外で公開しうる）
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const [masterDeploy, proposalDeploy, masterArchive, proposalArchive] = process.argv.slice(2).map((path) => readFileSync(path, "utf8"));
+const [masterDeploy, proposalDeploy, masterArchive, proposalArchive, dependabot = null] = process.argv.slice(2).map((path) => readFileSync(path, "utf8"));
 let pass = 0;
 let fail = 0;
 const check = (ok, label, detail = "") => {
@@ -142,6 +147,37 @@ for (const stepName of ["＝LOVE 最新情報のデータが無いときは、�
   const missing = results.filter(([, value]) => value === "（書いていない）");
   check(missing.length === 0, `D ${stepName.slice(0, 12)}…：5つの道すべてで block= を書く`, results.map(([n, v]) => `${n}=${v}`).join("／"));
 }
+// ---- E. Dependabot とワークフローのきっかけ ----
+for (const [name, text] of [["deploy-pages", proposalDeploy], ["calendar-archive", proposalArchive]]) {
+  const on = block(text, "on:");
+  check(!/^\s*pull_request(_target)?\s*:/m.test(on) && !/^\s*-\s*pull_request/m.test(on), `E ${name}：きっかけに pull_request・pull_request_target が無い（Dependabot の PR で動かない）`);
+  check(!/gh pr (merge|review)|--approve|dependabot\/fetch-metadata|auto-merge|automerge/i.test(text.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n")), `E ${name}：自動マージ・自動承認の手順が無い`);
+  check(!/^\s*pull-requests:\s*write/m.test(text), `E ${name}：pull-requests の書き込み権限が無い`);
+}
+{
+  const on = block(proposalDeploy, "on:");
+  const pushBranches = /push:\s*\n\s*branches:\s*\n((?:\s*-\s*\S+\s*\n)+)/.exec(on)?.[1].split("\n").map((l) => l.replace(/^\s*-\s*/, "").trim()).filter(Boolean) ?? [];
+  check(JSON.stringify(pushBranches) === JSON.stringify(["master"]), "E deploy-pages：push のきっかけは master だけ（Dependabot の枝への push では動かない）", pushBranches.join(","));
+  const archiveOn = block(proposalArchive, "on:");
+  check(/workflow_run:\s*\n\s*workflows:\s*\["Deploy to GitHub Pages"\]/.test(archiveOn) && !/push:|schedule:|workflow_dispatch:/.test(archiveOn), "E calendar-archive：きっかけは「Deploy to GitHub Pages」のあとだけ");
+}
+if (dependabot !== null) {
+  const body = dependabot.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n");
+  const ecosystems = [...body.matchAll(/package-ecosystem:\s*"?([\w-]+)"?/g)].map((m) => m[1]);
+  check(ecosystems.length > 0 && ecosystems.every((e) => e === "github-actions"), "E dependabot.yml：見るのは github-actions だけ", ecosystems.join(","));
+  check(!/auto-?merge|registries:|insecure-external-code-execution|target-branch:/i.test(body), "E dependabot.yml：自動マージ・秘密の登録（registries）・外のコードの実行・別の枝への PR が無い");
+  check(/open-pull-requests-limit:\s*[1-5]\b/.test(body), "E dependabot.yml：同時に開く PR の数に上限がある（1〜5）");
+}
+
+// ---- F. 重なり（concurrency） ----
+{
+  const deployConcurrency = block(proposalDeploy, "concurrency:");
+  check(/group:\s*pages\b/.test(deployConcurrency) && /cancel-in-progress:\s*false/.test(deployConcurrency) && /queue:\s*max/.test(deployConcurrency), "F deploy-pages：公開は1つの組（pages）で順番に・取り消さない（queue: max）", deployConcurrency.replace(/\s+/g, " "));
+  check(!/^\s{2,}concurrency:/m.test(proposalDeploy), "F deploy-pages：仕事ごとの別の concurrency で組を分けていない（push・定期・合図が同じ組）");
+  const archiveConcurrency = block(proposalArchive, "concurrency:");
+  check(/group:\s*calendar-archive\b/.test(archiveConcurrency) && /cancel-in-progress:\s*false/.test(archiveConcurrency), "F calendar-archive：別の組（calendar-archive）で順番に・取り消さない", archiveConcurrency.replace(/\s+/g, " "));
+}
+
 rmSync(work, { recursive: true, force: true });
 console.log(`\n合計 ${pass + fail}件：成功 ${pass}／失敗 ${fail}`);
 process.exit(fail ? 1 : 0);

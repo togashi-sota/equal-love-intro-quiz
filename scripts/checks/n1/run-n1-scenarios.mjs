@@ -123,7 +123,7 @@ function runNode(args, env = {}) {
   });
 }
 
-async function runOnce({ event = "schedule", youtubeMode = "ok", crash = null, label, deferArchive = false }) {
+async function runOnce({ event = "schedule", youtubeMode = "ok", crash = null, label, deferArchive = false, vars = {} }) {
   for (const file of Object.values(FILES)) rmSync(path.join(simRepo, "data", file), { force: true });
   const runnerTemp = mkdtempSync(path.join(work, "runner-"));
   const result = await runBuild({
@@ -137,6 +137,7 @@ async function runOnce({ event = "schedule", youtubeMode = "ok", crash = null, l
     extraEnv: { N1_MOCK_PORT: String(PORT), N1_TIME_SCALE: String(SCALE), ...(crash ? { N1_CRASH_SCRIPT: crash } : {}) },
     secrets: youtubeMode === "api-fail" ? { YOUTUBE_API_KEY: "local-dummy-key" } : {},
     youtubeFromRaw: youtubeMode === "ok" ? rawDir : null,
+    vars,
   });
   const produced = Object.fromEntries(Object.entries(FILES).map(([name, file]) => [name, existsSync(path.join(simRepo, "data", file)) ? readFileSync(path.join(simRepo, "data", file), "utf8") : null]));
   // 公開：Pages は丸ごと置きかえ（この回に無いファイルは公開から消える）
@@ -222,8 +223,10 @@ const zeroNewsHtml = { status: 200, body: '<ul class="infoList"></ul>' };
 // 期待：lost（前の正常な記事・予定・動画が公開から消えた数）は、どの場合も 0。deploy は場合ごと
 const scenarios = [
   { id: "S01", group: "正常", name: "前のデータ・公式とも正常", expect: { deploy: true } },
-  { id: "S02", group: "初回", name: "前のデータが無い（公開中も記録の枝も 404）", setup: () => reset({ site: {}, archive: null }), expect: { deploy: true }, first: true },
-  { id: "S03", group: "初回", name: "前のデータが無い＋公式も読めない（初回で取得失敗）", setup: () => reset({ site: {}, archive: null, overrides: { "equal-love.jp/*": S503 } }), expect: { deploy: true }, first: true },
+  // 【v454 ops3】最新情報は 404 でも初回とみなさない。本当の初回は、リポジトリの変数 NEWS_FIRST_BUILD=allow を付けたとき（手順書どおり）
+  { id: "S02", group: "初回", name: "前のデータが無い（公開中も記録の枝も 404）・NEWS_FIRST_BUILD=allow", setup: () => reset({ site: {}, archive: null }), vars: { NEWS_FIRST_BUILD: "allow" }, expect: { deploy: true }, first: true },
+  { id: "S03", group: "初回", name: "前のデータが無い＋公式も読めない（初回で取得失敗）・NEWS_FIRST_BUILD=allow", setup: () => reset({ site: {}, archive: null, overrides: { "equal-love.jp/*": S503 } }), vars: { NEWS_FIRST_BUILD: "allow" }, expect: { deploy: true }, first: true },
+  { id: "S02n", group: "初回", name: "前のデータが無い（すべて 404）・変数なし → 初回とみなさず公開しない", setup: () => reset({ site: {}, archive: null }), expect: { deploy: false }, first: true },
   { id: "S04", group: "一時的に取得できない（前のデータ）", name: "NEWS の前のデータ：通信の失敗（接続が切れる）", setup: () => reset({ overrides: { [NEWS_PREV]: RESET } }), expect: { deploy: false } },
   { id: "S05", group: "一時的に取得できない（前のデータ）", name: "NEWS の前のデータ：時間切れ（答えない）", setup: () => reset({ overrides: { [NEWS_PREV]: HANG } }), expect: { deploy: false } },
   { id: "S06", group: "一時的に取得できない（前のデータ）", name: "NEWS の前のデータ：5xx（503 が続く）", setup: () => reset({ overrides: { [NEWS_PREV]: S503 } }), expect: { deploy: false } },
@@ -249,6 +252,10 @@ const scenarios = [
   { id: "S26", group: "一部の情報源だけ失敗", name: "カレンダーの手順が途中で落ちた（公開中を入れ直す）", setup: () => reset(), crash: "scripts/calendar/refresh-calendar.mjs", expect: { deploy: true } },
   { id: "S27", group: "一部の情報源だけ失敗", name: "YouTube の前のデータが壊れている＋API 失敗（定期）", setup: () => reset({ overrides: { [YT_PREV]: CORRUPT } }), youtubeMode: "api-fail", expect: { deploy: false } },
   { id: "S28", group: "一部の情報源だけ失敗", name: "アプリの更新（push）の回に NEWS の前のデータが読めない", setup: () => reset({ overrides: { [NEWS_PREV]: S503 } }), event: "push", expect: { deploy: false } },
+  // 【v454 ops3】公開中の最新情報だけが「2回とも 404」（ほかは読める）。前の作りでは初回として作り直し、50件より古い記事が落ちた
+  { id: "S29", group: "2回とも 404（前のデータ）", name: "NEWS の前のデータだけが 404 が続く（定期）", setup: () => reset({ overrides: { [NEWS_PREV]: S404 } }), expect: { deploy: false } },
+  { id: "S30", group: "2回とも 404（前のデータ）", name: "NEWS の前のデータが 404・404 → 入れ直しの時には読める（一時的）", setup: () => reset({ overrides: { [NEWS_PREV]: { seq: [S404, S404, { pass: true }] } } }), expect: { deploy: true } },
+  { id: "S31", group: "2回とも 404（前のデータ）", name: "アプリの更新（push）の回に NEWS の前のデータが 404 が続く", setup: () => reset({ overrides: { [NEWS_PREV]: S404 } }), event: "push", expect: { deploy: false } },
 ];
 
 // 同時実行：本番のワークフローは concurrency（group: pages・queue: max）で1つずつ動く。続けて2回動いたときの「後勝ち」を確かめる
@@ -358,7 +365,7 @@ try {
   for (const scenario of scenarios) {
     if (ONLY && !ONLY.has(scenario.id)) continue;
     (scenario.setup ?? (() => reset()))();
-    const run = await runOnce({ event: scenario.event ?? "schedule", youtubeMode: scenario.youtubeMode ?? "ok", crash: scenario.crash ?? null, label: scenario.id });
+    const run = await runOnce({ event: scenario.event ?? "schedule", youtubeMode: scenario.youtubeMode ?? "ok", crash: scenario.crash ?? null, label: scenario.id, vars: scenario.vars ?? {} });
     summarize(scenario.id, scenario.group, scenario.name, run, siteCounts(), scenario.expect, scenario.first);
   }
   for (const sequence of sequences) {

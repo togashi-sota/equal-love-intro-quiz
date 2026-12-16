@@ -474,9 +474,24 @@ export function classifyNewsFetch({ error = null, firstPageCount = null, check =
 // 【2026-12-14 v448 ops2・N1】previousState・holdIfPreviousUnreadable（どちらも省略すると今までと同じ）
 // - 前のデータが「読めない」（unreadable・invalid）で holdIfPreviousUnreadable のとき：作り直さず「hold」（書かない・公開を止めてもらう・知らせる）
 // - 前のデータが無い・読めない・直したまま取り直せたとき：書くが、知らせる（黙って作り直さない）
-export function decideNewsPublication({ fresh, previous = null, now = new Date(), memberIds = null, previousState = NEWS_PREVIOUS_STATE.OK, previousDetail = "", holdIfPreviousUnreadable = false }) {
+// 【2026-12-16 v454 ops3】holdIfPreviousAbsent（省略すると今までと同じ）
+// - 前のデータが「無い（2回とも 404）」でも、初回として作り直さず「hold」にする。
+//   最新情報は v412（2026-11-03）からずっと公開しているので、今の 404 は「本当の初回」ではなく、公開の途中・配信の障害・
+//   誤った公開のどれか。作り直すと公式の一覧の5ページ（50件）より古い記事が公開から落ち、二度と戻らない。
+//   本当に作り直してよいとき（サイトを作り直した等）だけ、ワークフロー側でこの指定を外す（リポジトリの変数 NEWS_FIRST_BUILD=allow）
+export const NEWS_FIRST_BUILD_HINT = "本当に作り直してよいときだけ、リポジトリの変数 NEWS_FIRST_BUILD を allow にして手動で実行し、済んだら変数を消す（scripts/news/README.md）";
+export function decideNewsPublication({ fresh, previous = null, now = new Date(), memberIds = null, previousState = NEWS_PREVIOUS_STATE.OK, previousDetail = "", holdIfPreviousUnreadable = false, holdIfPreviousAbsent = false }) {
   const attemptAt = now.toISOString();
   const previousNote = previousDetail ? `：${String(previousDetail).slice(0, 200)}` : "";
+  if (holdIfPreviousAbsent && previousState === NEWS_PREVIOUS_STATE.ABSENT) {
+    return {
+      action: "hold",
+      alert: true,
+      hold: true,
+      reason: `前に公開したデータが 404（${previousState}${previousNote}）。最新情報は前から公開しているので初回とはみなさず、作り直さずに今回は公開しない（サイトは前のまま。古い記事を落とさない）。${NEWS_FIRST_BUILD_HINT}`,
+      data: null,
+    };
+  }
   if (holdIfPreviousUnreadable && NEWS_PREVIOUS_BLOCKING_STATES.includes(previousState)) {
     return {
       action: "hold",
