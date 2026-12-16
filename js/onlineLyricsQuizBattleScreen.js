@@ -139,6 +139,8 @@ import {
   describeAnswerSubmissionBlockMessage,
   describeStealClaimOutcomeMessage,
   describeAnswerSubmissionFailureMessage,
+  describeAnswerSendingMessage,
+  ANSWER_SENDING_SLOW_MS,
   renderRuleOptions,
   renderAnswerPoolSizeOptions,
   renderSettingsForm,
@@ -268,6 +270,13 @@ let mySubmissionOutcomeForQuestionIndex = -1;
 let mySubmissionOutcomeValue = null;
 let mySelectedSongId = null;
 let submitInFlight = false;
+// 【2026-12-16 v454 rules3係】送信を始めた時刻と、「通信が遅れています」に切り替えるためのタイマー
+let submitStartedAtMs = 0;
+let submitSlowNoticeTimer = null;
+function clearSubmitSlowNoticeTimer() {
+  if (submitSlowNoticeTimer !== null) clearTimeout(submitSlowNoticeTimer);
+  submitSlowNoticeTimer = null;
+}
 
 // 自分自身のライブHUD用の集計（各クライアントが独立して積み上げる。詳しくはファイル末尾の
 // maybeRecordMyOutcomeForResolvedQuestions()参照）。
@@ -753,6 +762,7 @@ export function resetLyricsQuizBattleState() {
   mySubmissionOutcomeValue = null;
   mySelectedSongId = null;
   submitInFlight = false;
+  clearSubmitSlowNoticeTimer();
   myOutcomeHistory = [];
   myComboCount = 0;
   myQuestionStartedAtCache = {};
@@ -2596,6 +2606,12 @@ async function handleAnswerChoiceClick(selectedSongId) {
 
   mySelectedSongId = selectedSongId;
   submitInFlight = true;
+  submitStartedAtMs = Date.now();
+  clearSubmitSlowNoticeTimer();
+  submitSlowNoticeTimer = setTimeout(() => {
+    submitSlowNoticeTimer = null;
+    if (submitInFlight) renderCurrentQuestionState();
+  }, ANSWER_SENDING_SLOW_MS);
   hideAnswerSubmissionNotice();
   renderCurrentQuestionState();
 
@@ -2647,6 +2663,7 @@ async function handleAnswerChoiceClick(selectedSongId) {
       });
 
   submitInFlight = false;
+  clearSubmitSlowNoticeTimer();
   // 送信結果が返ってきた時点で、今表示している問題／試合と食い違っていないか確認する。
   const isStaleQuestion =
     submittedMatchId !== currentMatchId ||
@@ -2972,8 +2989,13 @@ function renderCurrentQuestionState() {
   // 「回答しました！他のプレイヤーの回答を待っています」の待機表示にとどめ、正解確認カードは
   // 全員の回答が揃って問題が確定するまで出さない（js/battleRules/各ルールのshouldEndQuestion()
   // が「全員回答済み」を確定条件にしているため、確定＝isResolvedの時点で必ず全員分揃っている）。
-  elements.battleStatusMessage.hidden = !(myAnsweredThisQuestion && !isResolved);
-  if (myAnsweredThisQuestion && !isResolved) {
+  // 【2026-12-16 v454 rules3係】押してからサーバーの返事が来るまでは「送信しています」（3 秒を超えたら「遅れています」）を出す。
+  // 返事が来たら下の「回答しました」・早押しの結果の表示に切り替わる。
+  const isSendingThisAnswer = submitInFlight && !myAnsweredThisQuestion && !isResolved;
+  elements.battleStatusMessage.hidden = !((myAnsweredThisQuestion || isSendingThisAnswer) && !isResolved);
+  if (isSendingThisAnswer) {
+    elements.battleStatusMessage.textContent = describeAnswerSendingMessage(Date.now() - submitStartedAtMs);
+  } else if (myAnsweredThisQuestion && !isResolved) {
     // 【2026-09-06新設・本人指示】ホストにより強制的に「わからない」扱いにされた場合は、
     // 何が起きたか本人にも分かるよう、通常の待機メッセージとは別の文言を出す
     // （本人指示：「突然問題が終わって理由が分からない状態にはしないでください」）。

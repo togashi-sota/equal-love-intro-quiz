@@ -291,6 +291,16 @@ const ANSWER_SUBMISSION_FAILURE_MESSAGES = {
   "permission-denied": "権限エラーが発生しました。少し待ってからもう一度お試しください。",
 };
 
+// 【2026-12-16 v454 rules3係】回答を押してから、サーバーの返事が来るまでの表示。
+// 通信が切れている・遅いと、返事は再接続まで来ない（Firebase は送り直してくれるので、押し直す必要はない）。
+// 以前は何も出ず、送ったのか・勝ち負けが決まったのか分からなかった。3 秒を超えたら「遅れている」と伝える。
+export const ANSWER_SENDING_SLOW_MS = 3000;
+export function describeAnswerSendingMessage(elapsedMs) {
+  return elapsedMs >= ANSWER_SENDING_SLOW_MS
+    ? "通信が遅れています。つながりしだい回答が届きます（押し直す必要はありません）"
+    : "回答を送信しています…";
+}
+
 export function describeAnswerSubmissionFailureMessage(reason) {
   return ANSWER_SUBMISSION_FAILURE_MESSAGES[reason] ?? null;
 }

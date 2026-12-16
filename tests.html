@@ -445,6 +445,7 @@
     import { runPlayHistoryTests } from "./tests/playHistory.test.js";
     // 【2026-12-16 v454 rules3係】早押しで、応答の前に通信が切れたときの勝ち負けの読み直し（Rules に依存しない）
     import { runV454StealClaimRecoveryTests, runV454StealClaimRecoveryWiringTests } from "./tests/v454StealClaimRecovery.test.js";
+    import { runV454AnswerSendingNoticeTests, runV454AnswerSendingNoticeWiringTests } from "./tests/v454AnswerSendingNotice.test.js";
     import { runResponseTimeTests } from "./tests/responseTime.test.js";
     import { runUxReview3V442Tests } from "./tests/uxReview3V442.test.js";
     import { runSpeedAchievementProgressTests } from "./tests/speedAchievementProgress.test.js";
@@ -962,6 +963,8 @@
     await runOshiBadgeTierTests();
     runV454StealClaimRecoveryTests();
     await runV454StealClaimRecoveryWiringTests();
+    runV454AnswerSendingNoticeTests();
+    await runV454AnswerSendingNoticeWiringTests();
     await runBadgeIdentityTests();
     // 【2026-12-03新設】聖地巡礼モード
     await runSeichiDataTests();
