@@ -98,6 +98,8 @@ import {
 import {
   resolveQuizAudioErrorPolicy,
   describeQuizAudioErrorPanel,
+  describeManualAudioTroublePanel,
+  MANUAL_AUDIO_TROUBLE_MAX_REPLAYS_PER_QUESTION,
   describeQuizAudioStoppedNotice,
   resolveRunRecordEligibilityAfterAudioErrors,
 } from "./quizAudioErrorPolicy.js";
@@ -749,6 +751,7 @@ const quizAudioErrorTipsElement = document.getElementById("quiz-audio-error-tips
 const quizAudioErrorRetryButtonElement = document.getElementById("quiz-audio-error-retry-button");
 const quizAudioErrorSkipButtonElement = document.getElementById("quiz-audio-error-skip-button");
 const quizAudioErrorSkipNoteElement = document.getElementById("quiz-audio-error-skip-note");
+const quizAudioErrorCloseButtonElement = document.getElementById("quiz-audio-error-close-button");
 const quizAudioStoppedNoticeElement = document.getElementById("quiz-audio-stopped-notice");
 const quizAudioStoppedTextElement = document.getElementById("quiz-audio-stopped-text");
 const quizAudioStoppedReplayButtonElement = document.getElementById("quiz-audio-stopped-replay-button");
@@ -3610,6 +3613,7 @@ const quizAudioState = {
   pendingRetry: false, // 次の renderQuestion が「同じ問題の再生し直し」か
   failedAtMs: null, // 案内を出した時刻（止めていた時間を数えるため）
   failedTimesInRun: 0, // この回で、鳴らないまま失敗した回数（案内の文を詳しくするため）
+  manualPanelOpen: false, // 【v456 audio5】手動の「🔇 音が出ない」の案内を出しているか（時間は止めていない）
   lastSourceMessage: "",
 };
 
@@ -3623,13 +3627,21 @@ function resetQuizAudioStateForRender() {
   if (!quizAudioState.pendingRetry || quizAudioState.questionIndex !== gameState.currentIndex) {
     quizAudioState.retryCount = 0;
   }
-  if (gameState.currentIndex === 0 && gameState.answerLog.length === 0 && !quizAudioState.pendingRetry) {
-    quizAudioState.failedTimesInRun = 0; // 新しい回の1問目
+  // 新しい回の1問目なら数え直す。【v456 audio5・v455 レビュー R-6】1問目をとばした直後も currentIndex 0・答え0件のままなので、
+  // 「この回でとばした問題がある」（gameState.audioErrorSkippedCount は start* で0に戻る＝回ごとの値）なら、同じ回の続きとみなす。
+  if (
+    gameState.currentIndex === 0 &&
+    gameState.answerLog.length === 0 &&
+    !quizAudioState.pendingRetry &&
+    gameState.audioErrorSkippedCount === 0
+  ) {
+    quizAudioState.failedTimesInRun = 0;
   }
   quizAudioState.pendingRetry = false;
   quizAudioState.questionIndex = gameState.currentIndex;
   quizAudioState.status = "loading";
   quizAudioState.failedAtMs = null;
+  quizAudioState.manualPanelOpen = false;
   hideQuizAudioErrorUi();
 }
 
@@ -3700,6 +3712,9 @@ function showQuizAudioErrorPanel(policy) {
   quizAudioErrorSkipButtonElement.textContent = panel.skipLabel;
   // 再生し直せず、とばすこともできない（旧ローカル対戦で回数を使い切った）ときは、左上のボタンで中止する
   quizAudioErrorSkipNoteElement.textContent = panel.skipNote;
+  // 手動の案内が開いていたら、自動の失敗の案内に切り替える（こちらは時間を止める・閉じるボタンは無い）
+  quizAudioState.manualPanelOpen = false;
+  quizAudioErrorCloseButtonElement.hidden = true;
   // 選択肢を押せなくし、曲名も隠す（止めている間に選択肢を読んで考えられないように）。スキップ・答えを見る・🔇も隠す
   choiceButtonElements.forEach((button) => {
     button.disabled = true;
@@ -3726,15 +3741,20 @@ function retryQuizQuestionPlayback() {
 }
 
 // ［この問題をとばす］：不正解にもミスにもせず、この問題を出題から外して次へ進む。
+// 【v456 audio5】手動の「🔇 音が出ない」の案内の［この問題をとばす］も、同じこの関数を通る（同じ安全基準）。
+// 手動のときは時間を止めていないので、addQuizAudioErrorWaitTime は何も足さず、resumeAnswerTimer も何もしない。
 function skipQuizQuestionAfterAudioError() {
-  if (quizAudioState.status !== "failed") return;
+  const isManual = quizAudioState.manualPanelOpen;
+  if (quizAudioState.status !== "failed" && !isManual) return;
+  if (gameState.isAnswered) return;
   const policy = getCurrentQuizAudioErrorPolicy();
   if (!policy.allowSkip) return;
   playClickSound();
   addQuizAudioErrorWaitTime();
   resumeAnswerTimer();
+  quizAudioState.manualPanelOpen = false;
   gameState.audioErrorSkippedCount += 1;
-  recordAudioDiagnostic("[QUESTION] 音源エラーでとばす", {
+  recordAudioDiagnostic(isManual ? "[QUESTION] 手動の「音が出ない」でとばす" : "[QUESTION] 音源エラーでとばす", {
     playMode: gameState.playMode,
     questionIndex: gameState.currentIndex,
     audioErrorSkippedCount: gameState.audioErrorSkippedCount,
@@ -3765,7 +3785,18 @@ function replayQuizQuestionAudioKeepingTime() {
   resumeAfterUnexpectedPause();
 }
 
-quizAudioErrorRetryButtonElement.addEventListener("click", retryQuizQuestionPlayback);
+// ［もう一度再生］は、自動の失敗の案内と手動の案内で行き先が違う（手動は練習系だけ・回数は別に数える）
+quizAudioErrorRetryButtonElement.addEventListener("click", () => {
+  if (quizAudioState.manualPanelOpen) {
+    replayQuestionAfterManualAudioTrouble();
+    return;
+  }
+  retryQuizQuestionPlayback();
+});
+quizAudioErrorCloseButtonElement.addEventListener("click", () => {
+  playClickSound();
+  closeManualAudioTroublePanel({ restoreButton: true });
+});
 quizAudioErrorSkipButtonElement.addEventListener("click", skipQuizQuestionAfterAudioError);
 quizAudioStoppedReplayButtonElement.addEventListener("click", replayQuizQuestionAudioKeepingTime);
 
@@ -3791,11 +3822,10 @@ function isCurrentQuizAudioTroubleTimeSevere() {
   return isAudioTroubleTimeSevere({ playMode: gameState.playMode, specialModeId: gameState.specialModeId });
 }
 
-// 一瞬チャレンジ（js/instantChallengeScreen.js）のMAX_SLOT_PLAYBACK_ATTEMPTSと同じ考え方・
-// 同じ回数（元の再生＋差し替え2回＝計3回まで）に合わせている。非タイムシビアなモードで、
-// 同じ問題スロットにつき「音が出ない」を何回まで受け付けて再生し直すかの上限。
-const AUDIO_TROUBLE_MAX_ATTEMPTS_PER_QUESTION = 3;
-// 今の問題スロット（gameState.currentIndex）で、これまでに何回「音が出ない」を確定したか。
+// 非タイムシビアな（記録の無い）モードで、同じ問題スロットにつき手動で鳴らし直せる回数は
+// js/quizAudioErrorPolicy.js の MANUAL_AUDIO_TROUBLE_MAX_REPLAYS_PER_QUESTION（2回＝最初と合わせて3回。
+// 一瞬チャレンジの MAX_SLOT_PLAYBACK_ATTEMPTS と同じ考え方）。
+// 今の問題スロット（gameState.currentIndex）で、これまでに何回手動で鳴らし直したか。
 // audioTroubleTrackedQuestionIndexが今のcurrentIndexと違えば「新しいスロットの1回目」と
 // みなして自動的に0へリセットする（renderQuestion()の呼び出し箇所をすべて洗い出して
 // フックする代わりに、参照時に自己修復させる設計。renderQuestion()自体は「次の問題を出す」
@@ -3833,6 +3863,18 @@ function updateAudioTroubleButtonVisibilityForQuestion() {
   onlineBattleAudioTroubleButtonElement.disabled = false;
 }
 
+// 【v456 audio5】手動の案内を閉じる。restoreButton：まだ答えていなければ「🔇 音が出ない」をもう一度押せるようにする。
+function closeManualAudioTroublePanel({ restoreButton = false } = {}) {
+  if (!quizAudioState.manualPanelOpen) return;
+  quizAudioState.manualPanelOpen = false;
+  quizAudioErrorPanelElement.hidden = true;
+  quizAudioErrorCloseButtonElement.hidden = true;
+  if (restoreButton && !gameState.isAnswered && document.body.dataset.screen === "quiz") {
+    audioTroubleButtonElement.hidden = false;
+    audioTroubleButtonElement.disabled = false;
+  }
+}
+
 // 回答が確定した瞬間（正解・不正解・スキップ・答えを見る、タイムアタックの正解/確定不正解の
 // どのルートでも）に呼ぶ、ボタンを隠す共通処理。「回答収集中だけ表示する」を保証する。
 // 【2026-09-16改訂】オンライン対戦（個人進行系）の回答確定もhandleTimedChoiceClick()経由で
@@ -3841,92 +3883,79 @@ function updateAudioTroubleButtonVisibilityForQuestion() {
 function hideAudioTroubleButton() {
   audioTroubleButtonElement.hidden = true;
   onlineBattleAudioTroubleButtonElement.hidden = true;
+  // 【v456 audio5】手動の案内を開いたまま答えたら、案内も閉じる（自動の失敗の案内はここでは閉じない）
+  closeManualAudioTroublePanel();
 }
 
-// 「音が出ない」を確定したときの入口。連打対策（disabled）・確認ダイアログを経てから、
-// タイムシビア/非タイムシビアで別の処理に分岐する。
+// 「🔇 音が出ない」を押したときの入口。
+// 【v456 audio5・依頼 2】前は確認ダイアログ（window.confirm）のあと、タイム系は「この回を中断」、
+// 練習系は「鳴らし直し→3回目で問題を外す」だった。いまは画面の中に案内を出し、
+// ［この問題をとばす］（どのモードでも）・［もう一度再生］（練習系だけ）・［このまま答える］から選ぶ。
+// 安全基準は自動で検出した失敗と同じ（js/quizAudioErrorPolicy.js の describeManualAudioTroublePanel の説明）：
+//   とばした回は記録に入れない・不正解にしない・理由を結果に出す。時間は止めない（抜け道にしないため）。
+// 正常に鳴っているときは、このボタンを押さない限り何も変わらない（流れ・テンポは今まで通り）。
 function handleAudioTroubleButtonClick() {
   if (audioTroubleButtonElement.disabled) return; // 連打対策
   if (gameState.isAnswered) return; // 保険。回答確定後は本来ボタン自体が非表示になっている
+  if (quizAudioState.status === "failed") return; // 自動の失敗の案内が出ている（そちらを使う）
+  const policy = getCurrentQuizAudioErrorPolicy();
+  if (!policy.handled) return; // 保険。ボタンを出すモードはすべて扱う
   audioTroubleButtonElement.disabled = true;
-
-  const isTimeSevere = isCurrentQuizAudioTroubleTimeSevere();
-  // 【確認ダイアログについて】js/answerConfirmPrompt.jsのpromptAnswerConfirm()は
-  // 「『曲名』で回答しますか？」という回答確定専用の固定文言・ボタン表示（「回答する」）を
-  // 持つ共有モーダルで、一瞬チャレンジ・一瞬バトル等の「回答前の1回確認」専用に作られている
-  // （役割が異なる今回の用途に流用すると、ユーザーに「回答した」と誤解させるおそれがある）。
-  // 一方、js/onlineBattleScreen.jsは「退出させますか？」「ホストを渡しますか？」等、
-  // 回答確定とは無関係な運用操作の確認にwindow.confirm()を使っている。今回の「音が出ない」も
-  // 同じ「回答確定とは別の操作の確認」にあたるため、こちらのパターンを踏襲する。
-  const confirmMessage = isTimeSevere
-    ? "音が出ませんでしたか？\n\n「OK」を選ぶと、今回のプレイは中断し、記録（自己ベスト・ランキング等）には保存されません。"
-    : "音が出ませんでしたか？\n\n「OK」を選ぶと、この問題をもう一度再生し直します。";
-  const confirmed = window.confirm(confirmMessage);
-
-  if (!confirmed) {
-    audioTroubleButtonElement.disabled = false;
-    return;
-  }
+  playClickSound();
 
   // js/audio.js（第2段階でも再利用する共通基盤）へ、今の再生トークンに対する
-  // 「音が出ない」申告を記録しておく。オフライン各モードは以降の判断をgameState側で
-  // 完結できるため、戻り値自体は今回使わないが、共通基盤を経由させておくことで
-  // 診断ログ（audio.js側）にも記録が残る。
+  // 「音が出ない」申告を記録しておく（診断ログ〈audio.js 側〉に残すため。戻り値は使わない）。
   reportPlaybackTrouble();
-
-  if (isTimeSevere) {
-    abortCurrentRunDueToAudioTrouble();
-    return;
-  }
-
-  handleNonTimeSevereAudioTrouble();
+  showManualAudioTroublePanel(policy);
 }
 
-// タイムシビアなモード用：今回のプレイを「無効」として扱い、記録には一切残さず、
-// 既存の「クイズを中断してタイトル/設定画面に戻る」処理（quitCurrentQuizWithoutSaving、
-// 元は#quiz-quit-confirm-buttonのクリック処理）をそのまま再利用して安全な画面へ戻る。
-// その後、静かに「保存されなかった」ことを伝える一言をwindow.alert()で出す
-// （新しいバナーUIを増やさず、確認ダイアログと同じwindow.confirm系の作法に揃える）。
-function abortCurrentRunDueToAudioTrouble() {
-  quitCurrentQuizWithoutSaving();
-  window.alert("音源のトラブルのため、今回のプレイは中断しました。自己ベスト・ランキング等の記録には保存されていません。");
-}
-
-// 非タイムシビアなモード用：既定回数（AUDIO_TROUBLE_MAX_ATTEMPTS_PER_QUESTION）までは
-// 同じ問題を最初から再生し直し、それでも改善しなければこの問題だけを「出題されなかった扱い」
-// にして次へ進む。
-function handleNonTimeSevereAudioTrouble() {
+function showManualAudioTroublePanel(policy) {
   resetAudioTroubleTrackingIfNewQuestion();
-  audioTroubleAttemptCount += 1;
-
-  if (audioTroubleAttemptCount < AUDIO_TROUBLE_MAX_ATTEMPTS_PER_QUESTION) {
-    // 【2026-09-16新設】同じ問題を最初から再生し直す、特別な再生。既存の「もう一度聞く」の
-    // ような専用カウンターは持たず、通常のリプレイ回数・成績には一切数えない
-    // （renderQuestion()は「新しい問題を出す」ときと全く同じ処理を、たまたま同じ
-    // currentIndexのまま呼び出すだけで、スコア計算（handleChoiceClick等）には一切触れない）。
-    stopTimer();
-    stopAudio();
-    renderQuestion();
-    return;
-  }
-
-  skipCurrentQuestionAsNotAdministered();
+  const panel = describeManualAudioTroublePanel({
+    policy,
+    timeSevere: isCurrentQuizAudioTroubleTimeSevere(),
+    replayCount: audioTroubleAttemptCount,
+  });
+  quizAudioErrorTitleElement.textContent = panel.title;
+  quizAudioErrorStatusElement.textContent = panel.status;
+  quizAudioErrorTipsElement.innerHTML = "";
+  panel.tips.forEach((tip) => {
+    const item = document.createElement("li");
+    item.textContent = tip;
+    quizAudioErrorTipsElement.appendChild(item);
+  });
+  quizAudioErrorTipsElement.hidden = panel.tips.length === 0;
+  quizAudioErrorRetryButtonElement.hidden = !panel.showRetry;
+  quizAudioErrorRetryButtonElement.textContent = panel.retryLabel;
+  quizAudioErrorSkipButtonElement.hidden = !panel.showSkip;
+  quizAudioErrorSkipButtonElement.textContent = panel.skipLabel;
+  quizAudioErrorSkipNoteElement.textContent = panel.skipNote;
+  quizAudioErrorCloseButtonElement.hidden = !panel.showClose;
+  quizAudioErrorCloseButtonElement.textContent = panel.closeLabel;
+  // 時間は止めない・選択肢もそのまま（押せば普通に答えになり、この案内は閉じる）。🔇 は案内を閉じるまで隠す
+  audioTroubleButtonElement.hidden = true;
+  quizAudioState.manualPanelOpen = true;
+  quizAudioErrorPanelElement.hidden = false;
 }
 
-// 既定回数試しても改善しなかった問題を、出題数から取り除く（「出題されなかった扱い」）。
-// 【既存の予備曲差し替え機能との関係】js/instantChallengeScreen.jsには同じ考え方の
-// 予備曲差し替え機能があるが、gameStateを経由しないこのモード専用の作り（モジュール内変数で
-// 完結）になっており、通常/復習/特別モード（gameStateベース）から直接再利用できない。
-// 本人指示のとおり、無ければ「この曲だけをスキップして次の問題へ進める」という
-// 単純な形にとどめる（新しい曲を選び直して差し替える処理は今回追加しない）。
-function skipCurrentQuestionAsNotAdministered() {
-  removeCurrentQuestionAndContinue(
-    "音源のトラブルが続いたため、この回は中断しました。データパックの導入状況や通信環境をご確認のうえ、もう一度お試しください。"
-  );
+// 手動の案内の［もう一度再生］（記録の無い練習系だけ）：同じ問題を最初から出し直す。
+// 今までの「🔇 を押すと鳴らし直す」と同じ処理（renderQuestion を同じ currentIndex のまま呼ぶ。成績には数えない）。
+function replayQuestionAfterManualAudioTrouble() {
+  if (!quizAudioState.manualPanelOpen || gameState.isAnswered) return;
+  if (isCurrentQuizAudioTroubleTimeSevere()) return; // タイム系では出さない（保険）
+  resetAudioTroubleTrackingIfNewQuestion();
+  if (audioTroubleAttemptCount >= MANUAL_AUDIO_TROUBLE_MAX_REPLAYS_PER_QUESTION) return;
+  playClickSound();
+  audioTroubleAttemptCount += 1;
+  quizAudioState.manualPanelOpen = false;
+  stopTimer();
+  stopAudio();
+  renderQuestion();
 }
 
 // 今の問題を出題から外して、次の問題（無ければ結果画面）へ進む。1問も残らなければ記録せずに中断する。
-// 「🔇 音が出ない」を3回押したとき（上）と、【v455 audio4】音源エラーの［この問題をとばす］から呼ぶ。
+// 【v455 audio4】音源エラーの［この問題をとばす］と、【v456 audio5】手動の「🔇 音が出ない」の［この問題をとばす］から呼ぶ
+// （どちらも skipQuizQuestionAfterAudioError を通る）。
 // abortMessage：1問も残らなかったときに出す文。
 function removeCurrentQuestionAndContinue(abortMessage) {
   stopTimer();
