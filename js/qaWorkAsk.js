@@ -585,7 +585,7 @@ export function answerSoloAsk(rawText, { memberIds = [] } = {}) {
   // 何回目（「初めての」「2回目の」「2nd」）を聞いたら、その1件だけ（ソロコンサートの古い順で数える）
   const ordinal = /初めて|初の|最初|1回目|一回目|1st|ファースト/i.test(raw) ? 1 : /2回目|二回目|2nd|セカンド|2度目/i.test(raw) ? 2 : /3回目|三回目|3rd|サード/i.test(raw) ? 3 : null;
   const rest = activityResidue(raw.replace(/初めて|初の|最初|[1-3一二三]回目|[1-3]度目|1st|2nd|3rd|ファースト|セカンド|サード|どこ|会場|場所|いつ|何月何日|何月|何日|日付|何年|ソロ(の)?(コンサート|公演|ライブ|イベント|ステージ|コン)|ソロで|solo ?concert|イベント|ステージ|ライブ|出た|出る|出演|歌/gi, " "), /$^/, memberIds);
-  if (rest.length > 2) return null;
+  if (rest.length > 1) return null;
   let list = MEMBER_ACTIVITIES.filter((activity) => isSoloActivity(activity) && (!memberIds.length || activity.memberId === memberIds[0] || (activity.relatedMemberIds ?? []).includes(memberIds[0])))
     .slice().sort((a, b) => String(b.startDate).localeCompare(String(a.startDate)));
   if (ordinal) {
@@ -619,7 +619,7 @@ export function answerActivityKindAsk(rawText, { memberIds = [], today = todayIs
   const kind = ACTIVITY_KINDS.find((entry) => entry.words.test(raw) && (!entry.need || entry.need.test(raw)));
   if (!kind) return null;
   // 番組名・ブランド名・場所・年などのほかの条件が残る質問（「さいたまの観光大使」「2025年に始球式」「どこの球場」）は、今までの答え方に任せる
-  if (/「|『/.test(raw) || activityResidue(raw, new RegExp(`${kind.words.source}|${kind.need?.source ?? "$^"}|の活動|モデルの|観光`, "gi"), memberIds).length > 2) return null;
+  if (/「|『/.test(raw) || activityResidue(raw, new RegExp(`${kind.words.source}|${kind.need?.source ?? "$^"}|の活動|モデルの|観光`, "gi"), memberIds).length > 1) return null;
   if (!memberIds.length && !/メンバー|誰|だれ|人|子/.test(raw)) return null;
   if (memberIds.length && !/活動|仕事|して|やって|務め|担当|何|教えて|一覧|ある/.test(raw)) return null;
   const pool = MEMBER_ACTIVITIES.filter((activity) => activity.type === kind.type && (!memberIds.length || activity.memberId === memberIds[0] || (activity.relatedMemberIds ?? []).includes(memberIds[0])) && MEMBER_BY_ID.get(activity.memberId)?.status !== MEMBER_STATUS.GRADUATED);
