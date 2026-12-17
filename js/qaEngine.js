@@ -127,12 +127,12 @@ import { findClausePivots, resolveClauseChain, askedKindOfPivots, providesKind }
 import { answerLiveFact } from "./qaRecords.js";
 import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList, answerSongPositionPerformances, answerSetlistCompare, answerSetlistOnly, clarifySetlistDay } from "./qaSetlistRel.js";
 // 【2026-12-08 v444】並べかえ・メンバーの年齢順・場所の入れかえ（js/qaFollowOps.js）
-import { readDateOrder, isBareOrderRequest, answerOrderedResultSet, answerMemberOrder, readBarePlace, swapPlaceInQuestion, canonicalPlaceMvQuestion, answerMemberSns, rewriteOshiQuestion } from "./qaFollowOps.js";
+import { readDateOrder, isBareOrderRequest, answerOrderedResultSet, answerMemberOrder, readBarePlace, swapPlaceInQuestion, canonicalPlaceMvQuestion, answerMemberSns, answerGroupLinks, rewriteOshiQuestion } from "./qaFollowOps.js";
 import { hasSongRelationPhrase } from "./qaSongFilter.js";
 import { answerListOperation } from "./qaListOps.js";
 import { nextExprChain, readRebuildRequest, readSingularPointerOnList, readFragmentCompletion, resolveInlineCorrection } from "./qaExprChain.js";
 import { findWorkMention, replaceWorkMention, worksContainingWord, WORK_TITLE_BY_ID } from "./qaWorkTitles.js";
-import { answerWorkAsk, answerCareerList, workCandidateQuestions, answerMagazineAsk, answerSportTv, candidateFitsMembers, answerWorkSetOp, answerRoleAsk } from "./qaWorkAsk.js";
+import { answerWorkAsk, answerCareerList, workCandidateQuestions, answerMagazineAsk, answerSportTv, candidateFitsMembers, answerWorkSetOp, answerRoleAsk, answerSoloAsk, answerActivityKindAsk, magazineContextWins, magazineSongClarify, voiceCastKind, voiceKindsAsked, voiceCastMatches, NAMED_ROLE_ASK } from "./qaWorkAsk.js";
 
 export const QA_STATUS = Object.freeze({ ANSWER: "answer", CANDIDATES: "candidates", NOT_FOUND: "notFound", REFUSE: "refuse", UNKNOWN: "unknown" });
 export const QA_NOT_FOUND_TEXT = "現在登録されている情報では確認できません。";
@@ -1389,15 +1389,24 @@ function answerWorks(memberId, kind, parsed = null, today = todayForActivities) 
   // 【v455 qa4】「アニメ」だけのとき（「衣織が声優をしたアニメは？」）は、TVアニメ・劇場アニメの両方（ゲーム・吹替などを除く）
   const categoryWord = kind === "stage" ? /ミュージカル|朗読劇/.exec(raw)?.[0] : /劇場アニメ|アニメ映画|TVアニメ|テレビアニメ|ゲーム|吹き?替え|ナレーション|ボイスドラマ|アニメ/.exec(raw)?.[0];
   const categoryOf = (work) => (categoryWord === "アニメ映画" ? "劇場アニメ" : categoryWord === "テレビアニメ" ? "TVアニメ" : /吹き?替え/.test(categoryWord ?? "") ? "日本語吹替" : categoryWord);
-  const list = (pools[kind] ?? []).filter((work) => (work.casts ?? []).some((cast) => cast.memberId === memberId) && (!period || (String(work.sortKey) >= period.from && String(work.sortKey) <= period.to)) && (!categoryWord || String(work.category ?? "").includes(categoryOf(work)))).sort((a, b) => String(b.sortKey).localeCompare(String(a.sortKey)));
-  if (!list.length) return notFound(`member${kind}`, `${QA_NOT_FOUND_TEXT}${name}の${period ? `${period.label}の` : ""}${categoryWord ? `${categoryWord}の` : ""}${label}の出演は、アプリに登録されていません。`, { reason: "noData", links: [memberLink(memberId)] });
+  // 【v456 qa5】声は、その人の配役の種類で絞る（同じアニメの中のナレーションは「アニメの声優」に入れない。「名前のある役」は端役を除く）
+  const voiceKinds = kind === "voice" ? voiceKindsAsked(raw) : [];
+  const namedOnly = kind === "voice" && NAMED_ROLE_ASK.test(raw);
+  const myCast = (work) => (work.casts ?? []).find((cast) => cast.memberId === memberId);
+  const fitsKind = (work) => (kind === "voice" ? voiceCastMatches(work, myCast(work), voiceKinds, namedOnly) : !categoryWord || String(work.category ?? "").includes(categoryOf(work)));
+  const list = (pools[kind] ?? []).filter((work) => myCast(work) && (!period || (String(work.sortKey) >= period.from && String(work.sortKey) <= period.to)) && fitsKind(work)).slice().sort((a, b) => String(b.sortKey).localeCompare(String(a.sortKey)));
+  // 聞かれた種類に当たらなかった、ほかの種類の声の出演（「大場花菜はアニメの声優をした？」→ アニメの中のナレーションなど）
+  const otherKinds = kind === "voice" && (voiceKinds.length || namedOnly) ? [...new Set(VOICE_APPEARANCES.filter((work) => myCast(work) && !list.includes(work)).map((work) => `${voiceCastKind(work, myCast(work))}「${work.title}」${myCast(work).role ?? myCast(work).credit ? `（${myCast(work).role ?? myCast(work).credit}）` : ""}`))] : [];
+  if (!list.length) return notFound(`member${kind}`, `${QA_NOT_FOUND_TEXT}${name}の${period ? `${period.label}の` : ""}${categoryWord ? `${categoryWord}の` : ""}${namedOnly ? "名前のある役の" : ""}${label}の出演は、アプリに登録されていません。`, { reason: "noData", links: [memberLink(memberId)], ...(otherKinds.length ? { details: [`ほかの種類の声の出演：${otherKinds.slice(0, 4).join("・")}`] } : {}) });
   return result(QA_STATUS.ANSWER, `member${kind}`, {
     resultSet: makeResultSet("activity", `${name}の${categoryWord ? `${categoryWord}の` : ""}${label}の出演`, stageItems(list, memberId), "desc"),
     text: list.length === 1 && categoryWord ? `${name}の${categoryWord}の出演は、登録上1件：${list[0].yearLabel}「${list[0].title}」です。` : `${name}の${categoryWord ? `${categoryWord}の${kind === "voice" ? "声優" : label}` : label}の出演は、登録上${list.length}件です。`,
-    details: list.slice(0, 5).map((work) => {
-      const role = work.casts.find((cast) => cast.memberId === memberId)?.role;
+    details: [...list.slice(0, 5).map((work) => {
+      const cast = work.casts.find((entry) => entry.memberId === memberId);
+      // 役名が無いときは表記（「ナレーション」「声の出演」）を出す
+      const role = cast?.role ?? cast?.credit;
       return `${work.yearLabel}「${work.title}」${role ? `（${role}）` : ""}`;
-    }),
+    }), ...(otherKinds.length ? [`ほかの種類の声の出演：${otherKinds.slice(0, 4).join("・")}`] : [])],
     evidence: [evidence("舞台・声優の出演記録", { urls: list.flatMap((work) => (work.links ?? []).map((link) => link.url)).slice(0, 2) })],
     links: [memberLink(memberId)],
   });
@@ -2594,6 +2603,8 @@ const PROFILE_FIELDS = [
   { key: "hobbies", pattern: /趣味|休みの日|休日|オフの日|お休みの日|プライベートで何|ハマって|はまって|マイブーム|夢中になって/, label: "趣味" },
   { key: "skills", pattern: /特技|得意な|得意こと|得意なこと|得意なの/, label: "特技" },
   { key: "qualifications", pattern: /資格|検定/, label: "資格" },
+  // 【v456 qa5】好きな食べ物（memberProfiles.js の favoriteFoods。公式プロフィールに項目が無いので、本人の公の発言だけ。いつの発言かを添える）
+  { key: "favoriteFoods", pattern: /好きな食べ物|好きな食べもの|好きなたべもの|好物|好きな料理|好きなご飯|好きなごはん|好きなお菓子|好きなスイーツ|好きなおやつ|好きなグルメ/, label: "好きな食べ物" },
   { key: "favoriteThings", pattern: /好きなもの|好きな物|の推しは|の推しって|が推して|好きなアイドル|好きな芸能人|憧れ/, label: "好きなもの" },
   { key: "fanName", pattern: /ファンネーム|ファンの呼び方|ファンの名前|ファンのこと.*呼|推してる人|推している人|ファン(の人|たち|の方)?(は|って)?(何|なん)て呼|ファンの(愛称|呼び名)|推し(って|は|の人|の人って)?(なんて|何て)呼/, label: "ファンの呼び方" },
   { key: "nicknames", pattern: /愛称|あだ名|あだな|ニックネーム|なんて呼ばれ|何て呼ばれ|呼び方/, label: "愛称" },
@@ -2612,10 +2623,14 @@ function answerProfileField(memberId, definition) {
   const profile = PROFILE_BY_ID.get(memberId);
   const { items, field } = profileFieldItems(profile, definition.key);
   const links = [{ ...memberLink(memberId), label: "詳しいプロフィールを見る" }];
-  if (!items.length) return notFound(`member_${definition.key}`, `${QA_NOT_FOUND_TEXT}${member.name}の${definition.label}は、アプリに登録されていません。`, { reason: "noData", links });
+  // 好きな食べ物：公式プロフィールに項目が無いことと、登録済みの趣味（「ラーメン巡り」など）を添える
+  const foodNote = definition.key === "favoriteFoods" ? ["＝LOVE 公式サイトのプロフィールには「好きな食べ物」の項目がありません。本人が公の場で話したと確かめられたものだけを、いつの発言かと一緒に登録しています。", ...registeredProfileHints(memberId)] : null;
+  if (!items.length) return notFound(`member_${definition.key}`, `${QA_NOT_FOUND_TEXT}${member.name}の${definition.label}は、アプリに登録されていません。`, { reason: "noData", links, ...(foodNote ? { details: foodNote } : {}) });
   const source = SOURCE_TYPE_LABELS[field?.sourceType] ?? null;
+  // 変わりうる情報（好きな食べ物）は、いつの発言かを書く
+  const asOf = field?.asOf ? `（${formatQaDate(field.asOf)}の${field.asOfNote ? field.asOfNote.replace(/での発言$/, "での") : ""}発言。今も同じとは限りません）` : "";
   return result(QA_STATUS.ANSWER, `member_${definition.key}`, {
-    text: `${member.name}の${definition.label}は、${items.map((item) => `「${item}」`).join("・")}です${source === "ファンの間での呼び方" ? "（ファンの間での呼び方）" : ""}。`,
+    text: `${member.name}の${definition.label}は、${items.map((item) => `「${item}」`).join("・")}です${source === "ファンの間での呼び方" ? "（ファンの間での呼び方）" : ""}${asOf}。`,
     evidence: [evidence(`メンバーのプロフィール（${source ?? "出典あり"}）`, { checkedAt: field?.lastVerifiedDate ?? null, urls: field?.sourceUrls ?? [] })],
     links,
   });
@@ -2730,8 +2745,16 @@ function decide(parsed, today) {
   // 作品名は正式名・公式の略称・かな・一部分でも分かる（js/qaWorkTitles.js）。ほかの条件が付いた質問は null で、下の今までの答え方へ
   {
     // 雑誌の掲載（「衣織と舞香が一緒に掲載された雑誌は？」）・スポーツの番組（「笙古が出演したスポーツ関連の番組は？」）
-    const magazineOrSport = parsed.songIds.length ? null : answerMagazineAsk(parsed.raw, { memberIds: parsed.memberIds }) ?? answerSportTv(parsed.raw, { memberIds: parsed.memberIds });
+    // 【v456 qa5】雑誌の名前と雑誌の言葉（表紙・掲載・号など）があれば、曲名に似ていても雑誌を先にする（「sweetの表紙は誰？」≠「Sweetest girl」）
+    const magazineFirst = magazineContextWins(parsed.raw);
+    // 雑誌の名前だけ（「sweet」）で曲名とも読めるときは、どちらかを聞き返す
+    const magazineOrSong = parsed.songIds.length && !magazineFirst ? magazineSongClarify(parsed.raw, parsed.songIds.map((id) => SONG_BY_ID.get(id)?.title).filter(Boolean)) : null;
+    if (magazineOrSong) return result(QA_STATUS.CANDIDATES, magazineOrSong.intent, magazineOrSong);
+    const magazineOrSport = parsed.songIds.length && !magazineFirst ? null : answerMagazineAsk(parsed.raw, { memberIds: parsed.memberIds }) ?? (parsed.songIds.length ? null : answerSportTv(parsed.raw, { memberIds: parsed.memberIds }));
     if (magazineOrSport) return result(magazineOrSport.status, magazineOrSport.intent, magazineOrSport);
+    // 【v456 qa5】ソロ公演・ソロステージ（「ソロコンサートをしたメンバーは？」。ソロ曲は曲の答え方のまま）
+    const soloAsk = parsed.songIds.length ? null : answerSoloAsk(parsed.raw, { memberIds: parsed.memberIds });
+    if (soloAsk) return result(soloAsk.status, soloAsk.intent, soloAsk);
     // 役名から演じたメンバー（「奥山梨央の声優は？」）
     const roleAsk = parsed.songIds.length || parsed.memberIds.length ? null : answerRoleAsk(parsed.raw);
     if (roleAsk) return result(roleAsk.status, roleAsk.intent, roleAsk);
@@ -3040,6 +3063,36 @@ function decide(parsed, today) {
         evidence: [evidence("楽曲のデータ（クレジット）", { urls: hits.flatMap((credit) => credit.sourceUrls ?? []).slice(0, 2) })],
       });
     }
+    // 【v456 qa5】メンバーが作詞・作曲・振付をした曲（「瞳が作詞した曲」「作詞したことがあるメンバーは？」「メンバーが作詞した曲」）。
+    // 曲のデータのクレジット（specialCredits）にメンバーの名前があるかで答える。無ければ「記載が無い」と、登録の範囲を正直に言う
+    const askedMemberIds = parsed.memberIds ?? [];
+    const memberCreditAsk = !song && kind && (askedMemberIds.length > 0 || /メンバー/.test(parsed.raw)) && !/^.{2,20}?(が|の)(作った|手がけた)/.test(parsed.raw.normalize("NFKC").replace(/メンバー/, ""));
+    if (memberCreditAsk) {
+      const people = askedMemberIds.length ? askedMemberIds.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean) : MEMBERS;
+      const rows = SONGS.flatMap((entry) => (entry.specialCredits ?? []).filter((credit) => kind.test(credit.text ?? "")).map((credit) => ({ song: entry, credit }))).filter((row) => people.some((member) => row.credit.text.includes(member.name)));
+      const kindLabel = kind.source.replace(/\\/g, "") === "振付" ? "振り付け" : kind.source.replace(/\\/g, "");
+      const who = askedMemberIds.length ? people.map((member) => member.name).join("・") : "メンバー";
+      if (rows.length) {
+        return result(QA_STATUS.ANSWER, "songCredits", {
+          text: `曲のデータに${who}の${kindLabel}の記載がある曲は、${[...new Set(rows.map((row) => `「${row.song.title}」`))].join("・")}です。`,
+          details: rows.map((row) => `「${row.song.title}」：${row.credit.text}`),
+          // 続きの絞り込み（「そのうち佐々木舞香のソロ曲は？」）に使う曲の一覧
+          resultSet: makeResultSet("song", `${who}の${kindLabel}の記載がある曲`, songItems([...new Set(rows.map((row) => row.song))]), "asc"),
+          answerMemberIds: people.filter((member) => rows.some((row) => row.credit.text.includes(member.name))).map((member) => member.id),
+          evidence: [evidence("楽曲のデータ（クレジット）", { urls: rows.flatMap((row) => row.credit.sourceUrls ?? []).slice(0, 2) })],
+        });
+      }
+      const others = SONGS.flatMap((entry) => (entry.specialCredits ?? []).filter((credit) => kind.test(credit.text ?? "")).map((credit) => `「${entry.title}」：${credit.text}`));
+      return notFound("songCredits", `曲のデータには、${who}が${kindLabel}をした＝LOVE の曲の記載はありません。`, {
+        reason: "noData",
+        details: [
+          "曲のデータには、作詞・作曲などが通常（作詞：プロデューサーの指原莉乃）と違う曲だけを、公式・報道で確かめて登録しています。",
+          others.length ? `通常と違う${kindLabel}として登録している曲：${others.slice(0, 4).join("／")}` : null,
+          "ソロ曲やグループ外の活動の作詞は、登録していません。",
+        ].filter(Boolean),
+        evidence: [evidence("楽曲のデータ（クレジット）")],
+      });
+    }
     // 【R17】クレジットの人の名前から曲（「山本杏奈が振付をした曲」「HoneyWorksが作った曲」）
     const creditName = !song ? /^(.{2,20}?)(が|の)(振り?付け?|作詞|作曲|編曲|作った|手がけた)/.exec(parsed.raw.normalize("NFKC"))?.[1]?.replace(/^.*[、。]/, "") : null;
     if (creditName && /曲/.test(parsed.raw)) {
@@ -3052,7 +3105,14 @@ function decide(parsed, today) {
       const rows = SONGS.flatMap((entry) => (entry.specialCredits ?? []).filter((credit) => kind.test(credit.text ?? "")).map((credit) => ({ song: entry, credit }))).filter((row) => MEMBERS.some((member) => row.credit.text.includes(member.name)));
       if (rows.length) return result(QA_STATUS.ANSWER, "songCredits", { text: `曲のデータに${kind.source.replace(/\\/g, "")}の記載があるメンバーは、${[...new Set(rows.flatMap((row) => MEMBERS.filter((member) => row.credit.text.includes(member.name)).map((member) => member.name)))].join("・")}です。`, details: rows.map((row) => `「${row.song.title}」：${row.credit.text}`), evidence: [evidence("楽曲のデータ（クレジット）")] });
     }
-    return notFound("lyricist", `${QA_NOT_FOUND_TEXT}作詞・作曲・振り付けの情報は、アプリにまだ登録されていません。`, { details: ["曲のクレジットは、＝LOVE 公式サイトの DISCOGRAPHY で確かめられます。"], links: song ? [songLink(song.id)] : [] });
+    // 【v456 qa5】曲のデータには「通常と違うクレジット」の曲だけがある（全部の曲の作詞・作曲は登録していない）ことを正しく言う
+    return notFound("lyricist", song
+      ? `${QA_NOT_FOUND_TEXT}「${song.title}」の作詞・作曲・振り付けのクレジットは、曲のデータに登録されていません。`
+      : `${QA_NOT_FOUND_TEXT}作詞・作曲・振り付けは、通常と違うクレジットの曲だけを登録しています。`, {
+      reason: "noData",
+      details: ["曲のデータには、作詞・作曲などが通常（作詞：プロデューサーの指原莉乃）と違う曲だけを、公式・報道で確かめて登録しています。", "曲ごとのクレジットは、＝LOVE 公式サイトの DISCOGRAPHY で確かめられます。"],
+      links: song ? [songLink(song.id)] : [],
+    });
   }
   // 特典映像・TYPE の中身
   const bonusKeyword = has("bonus") || (parsed.typeLetter && (song || workFromEntity || parsed.workNumber)) || (has("whichCd") && !song && !memberId && (has("cd") || bonusCategoriesIn(parsed).length > 0));
@@ -5614,10 +5674,24 @@ function answerV444Ops(text, { base, prevTurn, today }) {
     if (compared) return compared;
   }
   const baseFailed = base.status !== QA_STATUS.ANSWER || base.intent === "unknown";
+  // 【v456 qa5】ソロ公演：今までの答えが記録の1件だけを指した（「ソロコンサートをしたメンバーは？」）ときも、全部の記録で答える
+  if (base.intent === "memberReference") {
+    const solo = answerSoloAsk(text, { memberIds: parseQuestion(text).memberIds ?? [] });
+    if (solo?.status === QA_STATUS.ANSWER) return result(solo.status, solo.intent, solo);
+  }
   // 公式 SNS のアカウント（今までの答えがプロフィールや記録の文で代わりに答えたときも）
   if (baseFailed || SNS_REPLACEABLE.has(base.intent)) {
-    const sns = answerMemberSns(text, parseQuestion(text).memberIds ?? []);
+    const snsMemberIds = parseQuestion(text).memberIds ?? [];
+    const sns = answerMemberSns(text, snsMemberIds);
     if (sns) return sns;
+    // 【v456 qa5】個人の活動を種類から（「モデルをしているメンバー」）。今までの答えが弱いときだけ
+    if (baseFailed || ["memberTextSearch", "droppedCondition", "recordSearch", "memberUnknownAttribute"].includes(base.intent)) {
+      const activityKind = answerActivityKindAsk(text, { memberIds: snsMemberIds, today });
+      if (activityKind) return activityKind;
+    }
+    // 【v456 qa5】グループの公式サイト・SNS・YouTube（メンバーの名前が無いとき）
+    const groupLinks = snsMemberIds.length ? null : answerGroupLinks(text);
+    if (groupLinks) return groupLinks;
   }
   if (baseFailed || base.intent === "memberReference") {
     const members = answerMemberOrder(text, today);

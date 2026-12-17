@@ -447,6 +447,16 @@ export const MEMBER_PROFILES = [
     },
     skills: { items: [], sourceType: "official", sourceUrls: ["https://equal-love.jp/feature/noguchi_iori"], lastVerifiedDate: "2026-08-02" },
     favoriteThings: null,
+    // 【2026-12-17 v456 qa5】好きな食べ物（質問AI の「好きな食べ物は？」用。公式プロフィールにはこの項目が無い）。
+    // 変わりうる情報なので、出典と「いつの発言か」（asOf）を必ず付ける。本人が公の場で話したと確かめられたものだけ。
+    favoriteFoods: {
+      items: ["麺類（「毎食麺とか食べれちゃうぐらい大好きだった」と話した）"],
+      sourceType: "reliable",
+      sourceUrls: ["https://mdpr.jp/news/detail/4510146"],
+      asOf: "2025-03-02",
+      asOfNote: "関西コレクション 2025 S/S の取材での発言",
+      lastVerifiedDate: "2026-12-17",
+    },
     nicknames: [
       { text: "いおり", sourceType: "self", sourceUrls: [], lastVerifiedDate: "2026-08-02" },
       { text: "いーちゃん", sourceType: "self", sourceUrls: [], lastVerifiedDate: "2026-08-03" },
