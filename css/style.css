@@ -2,13 +2,6 @@
    色・フォント・影・アニメーション時間などをCSS変数にまとめておく。
    後で色味や動きの速さを調整したいときは、ここだけ直せばよい。 */
 :root {
-  /* 【v456 ui5】画面の上下の安全領域（時計・Dynamic Island・ホームバーの所）。モーダルの位置と高さで使う。
-     --test-safe-*：試験の道具（Playwright は本物の安全領域を作れない）が iPhone の値をまねるためだけの入口。アプリは設定しない */
-  --safe-top: var(--test-safe-top, env(safe-area-inset-top, 0px));
-  --safe-bottom: var(--test-safe-bottom, env(safe-area-inset-bottom, 0px));
-  /* モーダルの上下のすき間：安全領域が無い端末は今までどおり 20px、ある端末は安全領域＋12px */
-  --modal-gap-top: max(20px, calc(var(--safe-top) + 12px));
-  --modal-gap-bottom: max(20px, calc(var(--safe-bottom) + 12px));
   /* カラートークン：メインはパステルピンク、サブにパステルブルー、差し色にレモンイエロー。
      ＝LOVEのCDジャケット（プールモチーフ・シトロンモチーフ）の配色を参考にしたオリジナル配色。 */
   --color-primary: #ff6fa8;         /* メインのパステルピンク */
@@ -3633,6 +3626,16 @@ fieldset label.rule-option-card:has(input:checked) .rule-option-card-title::befo
 
 .rules-link:active {
   opacity: 0.9;
+}
+
+:root {
+  /* 【v456 ui5】画面の上下の安全領域（時計・Dynamic Island・ホームバーの所）。モーダルの位置と高さで使う。
+     --test-safe-*：試験の道具（Playwright は本物の安全領域を作れない）が iPhone の値をまねるためだけの入口。アプリは設定しない */
+  --safe-top: var(--test-safe-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--test-safe-bottom, env(safe-area-inset-bottom, 0px));
+  /* モーダルの上下のすき間：安全領域が無い端末は今までどおり 20px、ある端末は安全領域＋12px */
+  --modal-gap-top: max(20px, calc(var(--safe-top) + 12px));
+  --modal-gap-bottom: max(20px, calc(var(--safe-bottom) + 12px));
 }
 
 /* 画面全体を覆うオーバーレイ。中央にモーダルカードを配置する */
