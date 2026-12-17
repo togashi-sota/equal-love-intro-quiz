@@ -132,7 +132,7 @@ import { hasSongRelationPhrase } from "./qaSongFilter.js";
 import { answerListOperation } from "./qaListOps.js";
 import { nextExprChain, readRebuildRequest, readSingularPointerOnList, readFragmentCompletion, resolveInlineCorrection } from "./qaExprChain.js";
 import { findWorkMention, replaceWorkMention, worksContainingWord, WORK_TITLE_BY_ID } from "./qaWorkTitles.js";
-import { answerWorkAsk, answerCareerList, workCandidateQuestions, answerMagazineAsk, answerSportTv, candidateFitsMembers, answerWorkSetOp, answerRoleAsk } from "./qaWorkAsk.js";
+import { answerWorkAsk, answerCareerList, workCandidateQuestions, answerMagazineAsk, answerSportTv, candidateFitsMembers, answerWorkSetOp, answerRoleAsk, answerSoloAsk, answerActivityKindAsk, magazineContextWins, magazineSongClarify } from "./qaWorkAsk.js";
 
 export const QA_STATUS = Object.freeze({ ANSWER: "answer", CANDIDATES: "candidates", NOT_FOUND: "notFound", REFUSE: "refuse", UNKNOWN: "unknown" });
 export const QA_NOT_FOUND_TEXT = "現在登録されている情報では確認できません。";
@@ -2736,8 +2736,16 @@ function decide(parsed, today) {
   // 作品名は正式名・公式の略称・かな・一部分でも分かる（js/qaWorkTitles.js）。ほかの条件が付いた質問は null で、下の今までの答え方へ
   {
     // 雑誌の掲載（「衣織と舞香が一緒に掲載された雑誌は？」）・スポーツの番組（「笙古が出演したスポーツ関連の番組は？」）
-    const magazineOrSport = parsed.songIds.length ? null : answerMagazineAsk(parsed.raw, { memberIds: parsed.memberIds }) ?? answerSportTv(parsed.raw, { memberIds: parsed.memberIds });
+    // 【v456 qa5】雑誌の名前と雑誌の言葉（表紙・掲載・号など）があれば、曲名に似ていても雑誌を先にする（「sweetの表紙は誰？」≠「Sweetest girl」）
+    const magazineFirst = magazineContextWins(parsed.raw);
+    // 雑誌の名前だけ（「sweet」）で曲名とも読めるときは、どちらかを聞き返す
+    const magazineOrSong = parsed.songIds.length && !magazineFirst ? magazineSongClarify(parsed.raw, parsed.songIds.map((id) => SONG_BY_ID.get(id)?.title).filter(Boolean)) : null;
+    if (magazineOrSong) return result(QA_STATUS.CANDIDATES, magazineOrSong.intent, magazineOrSong);
+    const magazineOrSport = parsed.songIds.length && !magazineFirst ? null : answerMagazineAsk(parsed.raw, { memberIds: parsed.memberIds }) ?? (parsed.songIds.length ? null : answerSportTv(parsed.raw, { memberIds: parsed.memberIds }));
     if (magazineOrSport) return result(magazineOrSport.status, magazineOrSport.intent, magazineOrSport);
+    // 【v456 qa5】ソロ公演・ソロステージ（「ソロコンサートをしたメンバーは？」。ソロ曲は曲の答え方のまま）
+    const soloAsk = parsed.songIds.length ? null : answerSoloAsk(parsed.raw, { memberIds: parsed.memberIds });
+    if (soloAsk) return result(soloAsk.status, soloAsk.intent, soloAsk);
     // 役名から演じたメンバー（「奥山梨央の声優は？」）
     const roleAsk = parsed.songIds.length || parsed.memberIds.length ? null : answerRoleAsk(parsed.raw);
     if (roleAsk) return result(roleAsk.status, roleAsk.intent, roleAsk);
@@ -3049,7 +3057,7 @@ function decide(parsed, today) {
     // 【v456 qa5】メンバーが作詞・作曲・振付をした曲（「瞳が作詞した曲」「作詞したことがあるメンバーは？」「メンバーが作詞した曲」）。
     // 曲のデータのクレジット（specialCredits）にメンバーの名前があるかで答える。無ければ「記載が無い」と、登録の範囲を正直に言う
     const askedMemberIds = parsed.memberIds ?? [];
-    const memberCreditAsk = !song && kind && (askedMemberIds.length > 0 || /メンバー|誰|だれ|いる|ある/.test(parsed.raw)) && !/^.{2,20}?(が|の)(作った|手がけた)/.test(parsed.raw.normalize("NFKC").replace(/メンバー/, ""));
+    const memberCreditAsk = !song && kind && (askedMemberIds.length > 0 || /メンバー/.test(parsed.raw)) && !/^.{2,20}?(が|の)(作った|手がけた)/.test(parsed.raw.normalize("NFKC").replace(/メンバー/, ""));
     if (memberCreditAsk) {
       const people = askedMemberIds.length ? askedMemberIds.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean) : MEMBERS;
       const rows = SONGS.flatMap((entry) => (entry.specialCredits ?? []).filter((credit) => kind.test(credit.text ?? "")).map((credit) => ({ song: entry, credit }))).filter((row) => people.some((member) => row.credit.text.includes(member.name)));
@@ -5655,11 +5663,21 @@ function answerV444Ops(text, { base, prevTurn, today }) {
     if (compared) return compared;
   }
   const baseFailed = base.status !== QA_STATUS.ANSWER || base.intent === "unknown";
+  // 【v456 qa5】ソロ公演：今までの答えが記録の1件だけを指した（「ソロコンサートをしたメンバーは？」）ときも、全部の記録で答える
+  if (base.intent === "memberReference") {
+    const solo = answerSoloAsk(text, { memberIds: parseQuestion(text).memberIds ?? [] });
+    if (solo?.status === QA_STATUS.ANSWER) return result(solo.status, solo.intent, solo);
+  }
   // 公式 SNS のアカウント（今までの答えがプロフィールや記録の文で代わりに答えたときも）
   if (baseFailed || SNS_REPLACEABLE.has(base.intent)) {
     const snsMemberIds = parseQuestion(text).memberIds ?? [];
     const sns = answerMemberSns(text, snsMemberIds);
     if (sns) return sns;
+    // 【v456 qa5】個人の活動を種類から（「モデルをしているメンバー」）。今までの答えが弱いときだけ
+    if (baseFailed || ["memberTextSearch", "droppedCondition", "recordSearch", "memberUnknownAttribute"].includes(base.intent)) {
+      const activityKind = answerActivityKindAsk(text, { memberIds: snsMemberIds, today });
+      if (activityKind) return activityKind;
+    }
     // 【v456 qa5】グループの公式サイト・SNS・YouTube（メンバーの名前が無いとき）
     const groupLinks = snsMemberIds.length ? null : answerGroupLinks(text);
     if (groupLinks) return groupLinks;

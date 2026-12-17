@@ -383,19 +383,93 @@ export function answerWorkSetOp(rawText, works) {
   return { status: "answer", intent: "workSetOp", answerMemberIds: ids, resultSet: ids.length >= 2 ? makeResultSet("member", `${label}メンバー`, memberItems(ids.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean)), "given") : null, text: `${label}メンバーは、${ids.map(nameOf).join("・")}です（${ids.length}人・登録上）。`, details: order.map((work) => `『${work.title}』：${castsOf(work).map(nameOf).join("・")}`), evidence };
 }
 
-// 雑誌の名前から（「MYOJOに載ったメンバーは？」）・新しい掲載（「最近の雑誌は？」）。メンバーを挙げていない質問
-function answerMagazineByName(raw) {
+// 文の中の雑誌の名前（いちばん長いもの）。英字の言葉の途中（「Blu-ray」の「ray」）では当てない
+// 2文字の雑誌の名前（美的・ar・VB）は、雑誌の言葉（表紙・掲載など）があるときだけ当てる（「美的センス」などと取り違えない）
+const MAGAZINE_SHORT_NAMES = [...new Set(MAGAZINE_RECORDS.map((record) => record.magazine))].filter((name) => workKey(name).key.length === 2);
+export function magazineNameIn(rawText) {
+  const raw = String(rawText ?? "").normalize("NFKC");
   const key = workKey(raw).key;
-  // 雑誌の名前は、英字の言葉の途中（「Blu-ray」の「ray」）では当てない
-  const name = MAGAZINE_NAMES.find((entry) => {
+  const names = MAGAZINE_CONTEXT.test(raw) ? [...MAGAZINE_NAMES, ...MAGAZINE_SHORT_NAMES] : MAGAZINE_NAMES;
+  return names.find((entry) => {
     const at = key.indexOf(workKey(entry).key);
     if (at < 0) return false;
     const end = at + workKey(entry).key.length;
     return !(/[a-z]/.test(key[at - 1] ?? "") || /[a-z]/.test(key[end] ?? ""));
-  });
+  }) ?? null;
+}
+// 【v456 qa5】雑誌の話だと分かる言葉（「sweetの表紙は誰？」で、曲名「Sweetest girl」より雑誌を先にする）
+export const MAGAZINE_CONTEXT = /表紙|裏表紙|掲載|雑誌|誌面|載っ|載る|載った|のった|グラビア|巻頭|[0-9０-９]+月号|号に|号の|号で|最新号|発売号/;
+// 雑誌の名前と雑誌の言葉が両方あるか（曲・作品の名前より雑誌を先にしてよいか）
+export function magazineContextWins(rawText) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  return Boolean(magazineNameIn(raw)) && MAGAZINE_CONTEXT.test(raw);
+}
+// 雑誌の名前だけの質問（「sweet」）で、曲名の一部とも読めるとき：どちらかを聞き返す候補（雑誌の言葉があれば雑誌に決める）
+export function magazineSongClarify(rawText, songTitles = []) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  const name = magazineNameIn(raw);
+  if (!name || MAGAZINE_CONTEXT.test(raw) || !songTitles.length) return null;
+  const rest = workKey(raw).key.replace(workKey(name).key, "");
+  if (!/^(って|とは|は|の|何|なに|って何|ってなに|教えて)*$/.test(rest)) return null;
+  // 曲名そのものを書いたときは曲
+  if (songTitles.some((title) => workKey(title).key === workKey(raw).key)) return null;
+  return {
+    status: "candidates",
+    intent: "magazineSongClarify",
+    reason: "workCandidates",
+    text: `「${name}」は、雑誌のことですか？ 曲のことですか？`,
+    details: ["雑誌の名前と曲の名前のどちらとも読めるので、確かめています。当てはまるほうを押してください。"],
+    candidates: [
+      { label: `雑誌「${name}」に載ったメンバー`, question: `${name}に載ったメンバーは？` },
+      ...songTitles.slice(0, 2).map((title) => ({ label: `曲「${title}」`, question: `「${title}」について教えて` })),
+    ],
+  };
+}
+// 表紙の号（表紙の人が分かる号は人、＝LOVE 名義はグループ）
+const isCoverRecord = (record) => (record.roles ?? []).includes("表紙") || (record.coverMemberIds ?? []).length > 0;
+const coverWho = (record) => ((record.coverMemberIds ?? []).length ? record.coverMemberIds : record.form === "group" ? [] : record.memberIds ?? []).map(nameOf).filter(Boolean).join("・") || "＝LOVE（グループ）";
+// 【v456 qa5】表紙を聞いた質問（「表紙になったメンバーは？」「最近の表紙」「＝LOVE が表紙の雑誌」「sweet の表紙は誰？」）
+function answerMagazineCovers(raw, name) {
+  const evidence = [{ label: "雑誌の掲載（＝LOVE 公式 SCHEDULE の告知で確かめたもの）", checkedAt: MAGAZINES_CHECKED_DATE, urls: [] }];
+  const covers = MAGAZINE_RECORDS.filter((record) => isCoverRecord(record) && (!name || record.magazine === name)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const line = (record) => `${fmtDate(record.date)}：${record.magazine}${record.issue ? ` ${record.issue}` : ""}（${(record.roles ?? []).includes("裏表紙") && !(record.roles ?? []).includes("表紙") ? "裏表紙" : "表紙"}：${coverWho(record)}）`;
+  const scope = `登録は＝LOVE 公式サイトの告知で確かめた号だけです（${MAGAZINES_CHECKED_DATE} 時点）。`;
+  if (name && !covers.length) {
+    const all = MAGAZINE_RECORDS.filter((record) => record.magazine === name);
+    return { status: "notFound", intent: "magazineCovers", reason: "noData", text: `「${name}」で＝LOVE のメンバーが表紙の号は、登録されていません（掲載は登録上${all.length}号）。`, details: [scope, `「${name}」に載ったメンバーは「${name}に載ったメンバーは？」で見られます。`], evidence };
+  }
+  if (!covers.length) return null;
+  // ＝LOVE（グループ）が表紙の号だけ
+  if (/(イコラブ|＝LOVE|=LOVE|グループ)(が|の)/.test(raw)) {
+    const group = covers.filter((record) => !(record.coverMemberIds ?? []).length && record.form === "group");
+    if (group.length) return { status: "answer", intent: "magazineCovers", text: `＝LOVE（グループ）が表紙の雑誌は、登録上${group.length}号です。新しいものは${line(group[0])}。`, details: [...group.slice(0, 8).map(line), scope], evidence };
+  }
+  const counts = new Map();
+  covers.forEach((record) => (record.coverMemberIds?.length ? record.coverMemberIds : record.form === "solo" ? record.memberIds ?? [] : []).forEach((id) => counts.set(id, (counts.get(id) ?? 0) + 1)));
+  const rows = [...counts.entries()].filter(([id]) => MEMBER_BY_ID.has(id)).sort((a, b) => b[1] - a[1]);
+  const latest = /最近|最新|新しい|直近|今月/.test(raw);
+  return {
+    status: "answer",
+    intent: "magazineCovers",
+    answerMemberIds: rows.map(([id]) => id),
+    text: latest || name
+      ? `${name ? `「${name}」で` : ""}表紙の号の新しいものは、${line(covers[0])}です（登録上${covers.length}号）。`
+      : `雑誌の表紙（裏表紙を含む）の号は、登録上${covers.length}号です。表紙になったメンバー：${rows.map(([id, n]) => `${nameOf(id)}（${n}号）`).join("・") || "なし"}${covers.some((record) => coverWho(record) === "＝LOVE（グループ）") ? "。ほかに＝LOVE（グループ）の表紙もあります" : ""}。`,
+    details: [...covers.slice(0, 8).map(line), scope],
+    evidence,
+  };
+}
+// 雑誌の名前から（「MYOJOに載ったメンバーは？」）・新しい掲載（「最近の雑誌は？」）。メンバーを挙げていない質問
+function answerMagazineByName(raw) {
+  const name = magazineNameIn(raw);
+  // 表紙を聞いた（雑誌の名前があってもなくても）。写真集・CD のジャケットは別
+  if (/表紙/.test(raw) && !/写真集|ジャケット|CD|シングル|アルバム|曲|本の/.test(raw) && (name || /雑誌|メンバー|誰|だれ|人|最近|最新|新しい|イコラブ|＝LOVE|=LOVE|グループ/.test(raw))) {
+    const covers = answerMagazineCovers(raw, name);
+    if (covers) return covers;
+  }
   const latestAsk = !name && /雑誌/.test(raw) && /最近|最新|新しい|今月|直近/.test(raw) && !/写真集|テレビ|CM/.test(raw);
   if (!name && !latestAsk) return null;
-  if (name && !/載|掲載|表紙|雑誌|グラビア/.test(raw)) return null;
+  if (name && !/載|掲載|表紙|雑誌|グラビア|のった|号/.test(raw)) return null;
   const evidence = [{ label: "雑誌の掲載（＝LOVE 公式 SCHEDULE の告知で確かめたもの）", checkedAt: MAGAZINES_CHECKED_DATE, urls: [] }];
   const line = (record) => `${fmtDate(record.date)}：${record.magazine}${record.issue ? ` ${record.issue}` : ""}${(record.memberIds ?? []).length ? `（${record.memberIds.map(nameOf).filter(Boolean).join("・")}）` : "（＝LOVE 名義）"}`;
   if (latestAsk) {
@@ -413,5 +487,81 @@ function answerMagazineByName(raw) {
     text: `「${name}」に掲載されたのは、登録上${list.length}号です。名前が出たメンバー：${rows.map(([id, n]) => `${nameOf(id)}（${n}号）`).join("・") || "なし（＝LOVE 名義だけ）"}。`,
     details: list.slice(0, 6).map(line),
     evidence,
+  };
+}
+
+// ===== 【v456 qa5】個人の活動を種類から（js/data/memberActivities.js。個人ページの「今の主な活動」と同じデータ） =====
+// 「ソロコンサートをしたメンバーは？」「沙夏のソロ公演はどこで？」「モデルをしているメンバー」「ラジオをやっているメンバーは？」
+// 種類はデータの type（model・radio・youtube など）と、ソロ公演（soloConcert）・ソロステージ（題名に「ソロ」）で分ける。登録に無いことは作らない
+import { MEMBER_ACTIVITIES } from "./data/memberActivities.js";
+const SOLO_ASK = /ソロ(の)?(コンサート|公演|ライブ|イベント|ステージ|コン)|ソロで(イベント|ステージ|ライブ|出|歌|公演)|ソロコン|solo ?concert/i;
+const isSoloActivity = (activity) => Boolean(activity.soloConcert) || /ソロ(コンサート|ステージ|公演|ライブ)|solo concert/i.test(activity.title ?? "");
+const ACTIVITY_KINDS = [
+  { type: "model", label: "モデル", words: /モデル/ },
+  { type: "radio", label: "ラジオ", words: /ラジオ/ },
+  { type: "youtube", label: "個人の YouTube チャンネル", words: /YouTube|ユーチューブ/i, need: /チャンネル|個人|やって|持って|してる|開設/ },
+  { type: "ambassador", label: "大使・アンバサダー", words: /大使|アンバサダー/ },
+  { type: "sports", label: "スポーツ（始球式など）", words: /スポーツ|始球式/ },
+  { type: "showroom", label: "SHOWROOM の企画", words: /SHOWROOM|ショールーム/i, need: /企画|番組/ },
+];
+const CURRENT_STATUSES = new Set(["ongoing", "upcoming", "limited", "annual", "irregular"]);
+const todayIso = () => new Date().toISOString().slice(0, 10);
+// 今も続いている活動か（期間限定は終わりの日まで）
+const isCurrent = (activity, today = todayIso()) => CURRENT_STATUSES.has(activity.status) && !(activity.endDate && String(activity.endDate) < today);
+function activityLine(activity, withName) {
+  const when = activity.endDate && activity.endDate !== activity.startDate ? `${fmtDate(activity.startDate)}〜${fmtDate(activity.endDate)}` : activity.startDate ? fmtDate(activity.startDate) : "";
+  const venue = activity.soloConcert?.venue ? `・${activity.soloConcert.venue}` : "";
+  const state = isCurrent(activity) ? "（今も）" : "";
+  return `${withName ? `${nameOf(activity.memberId)}：` : ""}${when ? `${when} ` : ""}${activity.title}${venue}${state}`;
+}
+export function answerSoloAsk(rawText, { memberIds = [] } = {}) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  if (!SOLO_ASK.test(raw) || /ソロ曲|ソロパート|ソロカット|ソロダンス|ソロ写真|ソロ歌唱曲/.test(raw) || memberIds.length > 1) return null;
+  const list = MEMBER_ACTIVITIES.filter((activity) => isSoloActivity(activity) && (!memberIds.length || activity.memberId === memberIds[0] || (activity.relatedMemberIds ?? []).includes(memberIds[0])))
+    .slice().sort((a, b) => String(b.startDate).localeCompare(String(a.startDate)));
+  const who = memberIds.length ? nameOf(memberIds[0]) : "メンバー";
+  const scope = "登録は、公式で確かめたソロコンサートと、フェスのソロステージです。写真集の発売記念イベントや生誕祭などは、ソロ公演としては登録していません。";
+  const evidence = [{ label: "個人の活動の記録（公式の発表）", checkedAt: list[0]?.lastVerifiedDate ?? null, urls: list.map((activity) => activity.url).filter(Boolean).slice(0, 3) }];
+  if (!list.length) return { status: "notFound", intent: "soloEvents", reason: "noData", text: `${who}のソロ公演・ソロステージの記録は、アプリに登録されていません。`, details: [scope], evidence, links: memberIds.length ? [{ label: `${who}の個人ページ`, target: { kind: "member", memberId: memberIds[0] } }] : [] };
+  const ids = [...new Set(list.map((activity) => activity.memberId))];
+  return {
+    status: "answer",
+    intent: "soloEvents",
+    answerMemberIds: ids,
+    text: memberIds.length
+      ? `${who}のソロ公演・ソロステージは、登録上${list.length}件です。いちばん新しいのは${activityLine(list[0], false)}です。`
+      : `ソロ公演・ソロステージの記録があるメンバーは、${ids.map(nameOf).join("・")}です（登録上${list.length}件）。`,
+    details: [...list.slice(0, 6).map((activity) => activityLine(activity, !memberIds.length)), scope],
+    evidence,
+    links: ids.slice(0, 2).map((id) => ({ label: `${nameOf(id)}の個人ページ`, target: { kind: "member", memberId: id } })),
+  };
+}
+// 活動の種類から（「モデルをしているメンバー」「衣織のモデルの仕事」）。今までの答え方が弱いときだけ使う（js/qaEngine.js）
+export function answerActivityKindAsk(rawText, { memberIds = [], today = todayIso() } = {}) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  if (memberIds.length > 1 || /雑誌|表紙|CM|コマーシャル|番組名|聖地|曲|センター/.test(raw)) return null;
+  const kind = ACTIVITY_KINDS.find((entry) => entry.words.test(raw) && (!entry.need || entry.need.test(raw)));
+  if (!kind) return null;
+  if (!memberIds.length && !/メンバー|誰|だれ|人|子/.test(raw)) return null;
+  if (memberIds.length && !/活動|仕事|して|やって|務め|担当|何|教えて|一覧|ある/.test(raw)) return null;
+  const pool = MEMBER_ACTIVITIES.filter((activity) => activity.type === kind.type && (!memberIds.length || activity.memberId === memberIds[0] || (activity.relatedMemberIds ?? []).includes(memberIds[0])) && MEMBER_BY_ID.get(activity.memberId)?.status !== MEMBER_STATUS.GRADUATED);
+  const nowOnly = /今|現在|している|してる|やってる|やっている|担当して|務めて/.test(raw) && !/したこと|やったこと|経験|今まで|これまで|過去/.test(raw);
+  const list = (nowOnly ? pool.filter((activity) => isCurrent(activity, today)) : pool).slice().sort((a, b) => String(b.startDate).localeCompare(String(a.startDate)));
+  const who = memberIds.length ? nameOf(memberIds[0]) : null;
+  const evidence = [{ label: "個人の活動の記録（個人ページの「今の主な活動」と同じデータ）", checkedAt: null, urls: [] }];
+  const scope = `登録は、公式・本人の発表で確かめた主な活動です${nowOnly ? "（「今も」は最後に確かめた時点で続いていたもの）" : ""}。`;
+  if (!list.length) return { status: "notFound", intent: "activityKind", reason: "noData", text: `${who ? `${who}の` : "メンバーの"}${nowOnly ? "今の" : ""}${kind.label}の活動は、アプリに登録されていません。`, details: [scope], evidence };
+  const ids = [...new Set(list.map((activity) => activity.memberId))];
+  return {
+    status: "answer",
+    intent: "activityKind",
+    answerMemberIds: ids,
+    resultSet: who ? null : makeResultSet("member", `${kind.label}の活動があるメンバー`, memberItems(ids.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean)), "given"),
+    text: who
+      ? `${who}の${nowOnly ? "今の" : ""}${kind.label}の活動は、登録上${list.length}件です。`
+      : `${nowOnly ? "今、" : ""}${kind.label}の活動の記録があるメンバーは、${ids.map(nameOf).join("・")}です（${ids.length}人・登録上）。`,
+    details: [...list.slice(0, 10).map((activity) => activityLine(activity, !who)), list.length > 10 ? `ほか${list.length - 10}件。` : null, scope].filter(Boolean),
+    evidence,
+    links: ids.slice(0, 2).map((id) => ({ label: `${nameOf(id)}の個人ページ`, target: { kind: "member", memberId: id } })),
   };
 }
