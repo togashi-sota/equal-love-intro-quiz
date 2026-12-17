@@ -24,12 +24,21 @@
 // 【壊さないもの】.modal-card自体のoverflow-y:autoによる内部スクロールは、bodyとは
 // 別の要素なのでそのまま動作する。ロックはbody（画面全体）の動きだけを止める。
 // 「この情報が違うかも」のシート（js/infoReportPanel.js、v451）も、開いている間は後ろの画面を止める
-const OVERLAY_SELECTOR = ".modal-overlay, .lyrics-fullscreen-overlay, .info-report-panel";
+// 【v456 ui5】<dialog>（ホームの「アプリのお知らせ」・予定の画像の確認）も対象にした。
+// 本人の iPhone で「お知らせを開いてスクロールすると、後ろのホームも動く」と報告があった。
+// 原因：<dialog> は hidden 属性ではなく open 属性で開閉するため、この仕組みの対象から漏れていた。
+const OVERLAY_SELECTOR = ".modal-overlay, .lyrics-fullscreen-overlay, .info-report-panel, dialog";
 
-// 現在DOM上にある対象要素のうち、1つでも表示中（hidden属性が付いていない）かどうかを
-// 判定する。DOMは読むだけで書き換えない。
+// 1つの要素が「今開いている」か。<dialog> は open 属性、それ以外は hidden 属性で見る。
+export function isOverlayShown(element) {
+  if (!element) return false;
+  if (element.tagName === "DIALOG") return Boolean(element.open);
+  return !element.hidden;
+}
+
+// 現在DOM上にある対象要素のうち、1つでも表示中かどうかを判定する。DOMは読むだけで書き換えない。
 export function hasVisibleOverlay(root = document) {
-  return Array.from(root.querySelectorAll(OVERLAY_SELECTOR)).some((element) => !element.hidden);
+  return Array.from(root.querySelectorAll(OVERLAY_SELECTOR)).some(isOverlayShown);
 }
 
 // 指定したスクロール位置でbodyを固定する。
@@ -83,11 +92,12 @@ export function initScrollLock() {
 
   const observer = new MutationObserver((mutations) => {
     const relevant = mutations.some(
-      (mutation) => mutation.attributeName === "hidden" && mutation.target.matches?.(OVERLAY_SELECTOR)
+      (mutation) => (mutation.attributeName === "hidden" || mutation.attributeName === "open") && mutation.target.matches?.(OVERLAY_SELECTOR)
     );
     if (relevant) syncScrollLockState();
   });
-  observer.observe(document.body, { attributes: true, attributeFilter: ["hidden"], subtree: true });
+  // 【v456 ui5】<dialog> の開閉（open 属性）も見る。<details> の open も届くが、対象の要素かを matches で確かめるので軽い
+  observer.observe(document.body, { attributes: true, attributeFilter: ["hidden", "open"], subtree: true });
 
   // 【2026-12-05 v438】あとから作って body に足し、閉じるときに取り除くモーダル（聖地巡礼の使い方・写真を大きく見る・
   // フォトスタジオの写真を見るなど）にも追いつく。前は hidden の変化しか見ていなかったので、使い方を閉じても

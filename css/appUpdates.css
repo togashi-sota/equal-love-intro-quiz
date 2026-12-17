@@ -663,3 +663,26 @@
     padding-left: 0;
   }
 }
+
+/* 【v455 本人の実機画面】390px の iPhone で、見出し＋「確認前・6件」で1行がいっぱいになり、
+   開く印（›）だけが次の行に落ちて、下に大きな空白ができていた。
+   見出しは自分の幅の中で折り返し、件数の札と › は右に残す（折り返さない） */
+.app-updates-auto-summary,
+.app-updates-history-summary {
+  flex-wrap: nowrap;
+}
+.app-updates-auto-summary .app-updates-section-heading,
+.app-updates-history-summary .app-updates-section-heading {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-updates-auto-count,
+.app-updates-history-count {
+  flex: none;
+  white-space: nowrap;
+}
+.app-updates-auto-summary::after,
+.app-updates-history-summary::after {
+  flex: none;
+}

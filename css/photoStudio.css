@@ -314,6 +314,10 @@
   justify-content: center;
   padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
   background: rgba(40, 16, 34, 0.45);
+  /* 【v456 ui5】確かめの窓（保存せずに戻る・まとめて消す など）は画面の中に足されるため、js/scrollLock.js の固定の対象外。
+     窓の上で指を動かしても後ろの画面が動かないように、指のスクロールを受け止める（窓の中身は短く、スクロールは要らない） */
+  touch-action: none;
+  overscroll-behavior: contain;
 }
 .ps-confirm-layer .ps-confirm {
   width: 100%;
@@ -4412,7 +4416,23 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
 }
 .ps-home-extra .ps-home-tools {
   grid-auto-flow: row;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* 【v455 本人の実機画面】4列（1つ約80px）では「推しフォトスタジオ」がはみ出し、
+     「撮ってすぐ飾る」が2文字ずつ折り返していた。2列×2段にする */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* 【v456 ui5】iPad・PC（画面の幅 760px 以上）は横幅を生かして4つを1列に。
+   1つの幅が約 170px 以上になり、「推しフォトスタジオ」「撮ってすぐ飾る」と下の小さな説明が1行に収まる（820・1280 の幅で測った） */
+@media (min-width: 760px) {
+  .ps-home-extra .ps-home-tools {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.ps-home-extra .ps-home-tool .ps-main-texts b,
+.ps-home-extra .ps-home-tool .ps-main-texts small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ps-home-play {
   padding: 8px;

@@ -38,6 +38,35 @@
   white-space: nowrap;
 }
 
+/* 【v456 ui5 監査】iPhone SE（幅 320px）では「これまでのお祝いを見返す」が「これまでのお祝…」と途中で切れていた。
+   狭い画面だけ、説明を名前の下の行へ回して切らずに見せる（文字の大きさは変えない） */
+@media (max-width: 359px) {
+  .home-know-more-link {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 6px;
+    row-gap: 0;
+    text-align: left;
+  }
+  .home-know-more-link .hi {
+    grid-row: 1 / 3;
+  }
+  .home-know-more-link > span:not(.home-chevron) {
+    grid-column: 2;
+  }
+  .home-know-more-link small {
+    grid-column: 2;
+    grid-row: 2;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+  .home-know-more-link .home-chevron {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+}
+
 .home-know-more-link:active {
   transform: scale(0.98);
 }

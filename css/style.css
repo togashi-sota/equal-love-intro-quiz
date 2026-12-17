@@ -3628,6 +3628,16 @@ fieldset label.rule-option-card:has(input:checked) .rule-option-card-title::befo
   opacity: 0.9;
 }
 
+:root {
+  /* 【v456 ui5】画面の上下の安全領域（時計・Dynamic Island・ホームバーの所）。モーダルの位置と高さで使う。
+     --test-safe-*：試験の道具（Playwright は本物の安全領域を作れない）が iPhone の値をまねるためだけの入口。アプリは設定しない */
+  --safe-top: var(--test-safe-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--test-safe-bottom, env(safe-area-inset-bottom, 0px));
+  /* モーダルの上下のすき間：安全領域が無い端末は今までどおり 20px、ある端末は安全領域＋12px */
+  --modal-gap-top: max(20px, calc(var(--safe-top) + 12px));
+  --modal-gap-bottom: max(20px, calc(var(--safe-bottom) + 12px));
+}
+
 /* 画面全体を覆うオーバーレイ。中央にモーダルカードを配置する */
 .modal-overlay {
   position: fixed;
@@ -3637,6 +3647,10 @@ fieldset label.rule-option-card:has(input:checked) .rule-option-card-title::befo
   align-items: center;
   justify-content: center;
   padding: 20px;
+  /* 【v456 ui5】上下は安全領域の分もあける（本人の iPhone のホーム画面のアプリで、モーダルの上が時計・Dynamic Island に重なった件）。
+     安全領域が無い端末では今までどおり 20px */
+  padding-top: var(--modal-gap-top);
+  padding-bottom: var(--modal-gap-bottom);
   background: rgba(74, 46, 66, 0.45);
 }
 
@@ -3644,6 +3658,21 @@ fieldset label.rule-option-card:has(input:checked) .rule-option-card-title::befo
    （#new-record-badge・.secondary-buttonと同じ原因なので、同じ対策を最初から入れておく） */
 .modal-overlay[hidden] {
   display: none;
+}
+
+/* 【v456 ui5】<dialog> のモーダル（ホームの「アプリのお知らせ」・予定の画像の確認）の共通の位置と高さ。
+   本人の iPhone（ホーム画面に追加したアプリ）で、お知らせの上が時計・Dynamic Island の下に入り、
+   「アプリのお知らせ」と［×］が薄く隠れて見えた。原因：dialog は画面の上下いっぱい（top: 0・bottom: 0）を基準に
+   真ん中へ置かれ、高さの上限も 100dvh − 48px だったため、上 24px（安全領域 47〜59px より小さい）から描かれていた。
+   ここで基準の枠を安全領域の内側にし（top・bottom）、高さの上限も安全領域を引いた分にする。真ん中に置く動きは同じ。
+   安全領域が無い端末では今までと同じ位置（上下 24px 以上のすき間）。ある端末では安全領域＋24px（iOS が時計の下に重ねる薄いぼかしも避ける）。
+   overscroll-behavior: contain：中のスクロールが端に着いても、後ろの画面へ伝えない（背景の固定は js/scrollLock.js）。 */
+dialog[open] {
+  top: var(--safe-top);
+  bottom: var(--safe-bottom);
+  max-height: calc(100vh - var(--safe-top) - var(--safe-bottom) - 48px);
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 48px);
+  overscroll-behavior: contain;
 }
 
 /* モーダルの中身。他の画面のようなガラスの透け感は使わず、不透明な背景で文字の読みやすさを優先する */
@@ -3681,6 +3710,8 @@ fieldset label.rule-option-card:has(input:checked) .rule-option-card-title::befo
   width: 100%;
   max-width: 400px;
   max-height: 85vh;
+  /* 【v456 ui5】上下の安全領域を除いた高さに収める（Safari のアドレスバー・iPhone の時計とホームバーの分。最下部まで届くように） */
+  max-height: min(85vh, calc(100dvh - var(--modal-gap-top) - var(--modal-gap-bottom)));
   overflow-y: auto;
   /* 縦スクロールは必要だが、横方向は常に隠す。overflow-yをautoにすると仕様上overflow-xも
      autoとして扱われてしまい、中の要素が1pxでもはみ出すと横スクロールバーが出てしまうため、
