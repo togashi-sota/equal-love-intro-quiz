@@ -554,11 +554,18 @@ const isSoloActivity = (activity) => Boolean(activity.soloConcert) || /ソロ(�
 const ACTIVITY_KINDS = [
   { type: "model", label: "モデル", words: /モデル/ },
   { type: "radio", label: "ラジオ", words: /ラジオ/ },
-  { type: "youtube", label: "個人の YouTube チャンネル", words: /YouTube|ユーチューブ/i, need: /チャンネル|個人|やって|持って|してる|開設/ },
+  { type: "youtube", label: "個人の YouTube チャンネル", words: /YouTube|ユーチューブ/i, need: /チャンネル/ },
   { type: "ambassador", label: "大使・アンバサダー", words: /大使|アンバサダー/ },
   { type: "sports", label: "スポーツ（始球式など）", words: /スポーツ|始球式/ },
   { type: "showroom", label: "SHOWROOM の企画", words: /SHOWROOM|ショールーム/i, need: /企画|番組/ },
 ];
+// 質問から、メンバーの名前・種類の言葉・聞き方の言葉を除いた残り（ほかの条件が残っていれば、今までの答え方に任せる）
+const ACTIVITY_ASK_FILLERS = /メンバー|みんな|全員|誰|だれ|人|子|今も|今|現在|これまで|今まで|過去|活動|仕事|担当|務め|して(い|る|た)*|やって(い|る|た)*|した|やった|こと|ある|いる|経験|教えて|一覧|全部|まとめて|知りたい|って|とは|何|なに|開催|された|済み|もう|開いた|やった|は|が|を|の|に|で|も|と|か|な|よ|ね|て|た|る|い|？|\?|。|、|!|！|ちゃん|さん|くん|専属|レギュラー|個人/g;
+function activityResidue(raw, kindPattern, memberIds) {
+  let rest = raw;
+  memberIds.forEach((id) => memberForms(id).forEach((form) => { rest = rest.split(form).join(" "); }));
+  return rest.replace(kindPattern, " ").replace(ACTIVITY_ASK_FILLERS, " ").replace(/\s+/g, "");
+}
 const CURRENT_STATUSES = new Set(["ongoing", "upcoming", "limited", "annual", "irregular"]);
 const todayIso = () => new Date().toISOString().slice(0, 10);
 // 今も続いている活動か（期間限定は終わりの日まで）
@@ -566,14 +573,26 @@ const isCurrent = (activity, today = todayIso()) => CURRENT_STATUSES.has(activit
 function activityLine(activity, withName) {
   const when = activity.endDate && activity.endDate !== activity.startDate ? `${fmtDate(activity.startDate)}〜${fmtDate(activity.endDate)}` : activity.startDate ? fmtDate(activity.startDate) : "";
   const venue = activity.soloConcert?.venue ? `・${activity.soloConcert.venue}` : "";
-  const state = isCurrent(activity) ? "（今も）" : "";
+  // 1回きりの公演は、開催済みかこれからかを書く
+  const state = activity.status === "single" ? (String(activity.startDate ?? "") < todayIso() ? "（開催済み）" : "（これから）") : isCurrent(activity) ? "（今も）" : "";
   return `${withName ? `${nameOf(activity.memberId)}：` : ""}${when ? `${when} ` : ""}${activity.title}${venue}${state}`;
 }
 export function answerSoloAsk(rawText, { memberIds = [] } = {}) {
   const raw = String(rawText ?? "").normalize("NFKC");
   if (!SOLO_ASK.test(raw) || /ソロ曲|ソロパート|ソロカット|ソロダンス|ソロ写真|ソロ歌唱曲/.test(raw) || memberIds.length > 1) return null;
-  const list = MEMBER_ACTIVITIES.filter((activity) => isSoloActivity(activity) && (!memberIds.length || activity.memberId === memberIds[0] || (activity.relatedMemberIds ?? []).includes(memberIds[0])))
+  // 曲順・歌った曲・ほかの条件（「…を開いた年に出た曲」「特典映像」）は、今までの答え方（ソロ公演のセトリなど）に任せる
+  if (/曲|セトリ|セットリスト|歌っ|歌った|年に|出身|特典|Type|タイプ|「|『/.test(raw)) return null;
+  // 何回目（「初めての」「2回目の」「2nd」）を聞いたら、その1件だけ（ソロコンサートの古い順で数える）
+  const ordinal = /初めて|初の|最初|1回目|一回目|1st|ファースト/i.test(raw) ? 1 : /2回目|二回目|2nd|セカンド|2度目/i.test(raw) ? 2 : /3回目|三回目|3rd|サード/i.test(raw) ? 3 : null;
+  const rest = activityResidue(raw.replace(/初めて|初の|最初|[1-3一二三]回目|[1-3]度目|1st|2nd|3rd|ファースト|セカンド|サード|どこ|会場|場所|いつ|何月何日|何月|何日|日付|何年|ソロ(の)?(コンサート|公演|ライブ|イベント|ステージ|コン)|ソロで|solo ?concert|イベント|ステージ|ライブ|出た|出る|出演|歌/gi, " "), /$^/, memberIds);
+  if (rest.length > 2) return null;
+  let list = MEMBER_ACTIVITIES.filter((activity) => isSoloActivity(activity) && (!memberIds.length || activity.memberId === memberIds[0] || (activity.relatedMemberIds ?? []).includes(memberIds[0])))
     .slice().sort((a, b) => String(b.startDate).localeCompare(String(a.startDate)));
+  if (ordinal) {
+    const concerts = list.filter((activity) => activity.soloConcert).slice().sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)));
+    if (!memberIds.length || !concerts[ordinal - 1]) return null;
+    list = [concerts[ordinal - 1]];
+  }
   const who = memberIds.length ? nameOf(memberIds[0]) : "メンバー";
   const scope = "登録は、公式で確かめたソロコンサートと、フェスのソロステージです。写真集の発売記念イベントや生誕祭などは、ソロ公演としては登録していません。";
   const evidence = [{ label: "個人の活動の記録（公式の発表）", checkedAt: list[0]?.lastVerifiedDate ?? null, urls: list.map((activity) => activity.url).filter(Boolean).slice(0, 3) }];
@@ -583,10 +602,12 @@ export function answerSoloAsk(rawText, { memberIds = [] } = {}) {
     status: "answer",
     intent: "soloEvents",
     answerMemberIds: ids,
-    text: memberIds.length
+    text: ordinal
+      ? `${who}の${ordinal === 1 ? "初めての" : `${ordinal}回目の`}ソロコンサートは、${activityLine(list[0], false)}です。`
+      : memberIds.length
       ? `${who}のソロ公演・ソロステージは、登録上${list.length}件です。いちばん新しいのは${activityLine(list[0], false)}です。`
       : `ソロ公演・ソロステージの記録があるメンバーは、${ids.map(nameOf).join("・")}です（登録上${list.length}件）。`,
-    details: [...list.slice(0, 6).map((activity) => activityLine(activity, !memberIds.length)), scope],
+    details: [...(list.length === 1 && list[0].description ? [list[0].description] : []), ...list.slice(0, 6).map((activity) => activityLine(activity, !memberIds.length)), scope],
     evidence,
     links: ids.slice(0, 2).map((id) => ({ label: `${nameOf(id)}の個人ページ`, target: { kind: "member", memberId: id } })),
   };
@@ -597,6 +618,8 @@ export function answerActivityKindAsk(rawText, { memberIds = [], today = todayIs
   if (memberIds.length > 1 || /雑誌|表紙|CM|コマーシャル|番組名|聖地|曲|センター/.test(raw)) return null;
   const kind = ACTIVITY_KINDS.find((entry) => entry.words.test(raw) && (!entry.need || entry.need.test(raw)));
   if (!kind) return null;
+  // 番組名・ブランド名・場所・年などのほかの条件が残る質問（「さいたまの観光大使」「2025年に始球式」「どこの球場」）は、今までの答え方に任せる
+  if (/「|『/.test(raw) || activityResidue(raw, new RegExp(`${kind.words.source}|${kind.need?.source ?? "$^"}|の活動|モデルの|観光`, "gi"), memberIds).length > 2) return null;
   if (!memberIds.length && !/メンバー|誰|だれ|人|子/.test(raw)) return null;
   if (memberIds.length && !/活動|仕事|して|やって|務め|担当|何|教えて|一覧|ある/.test(raw)) return null;
   const pool = MEMBER_ACTIVITIES.filter((activity) => activity.type === kind.type && (!memberIds.length || activity.memberId === memberIds[0] || (activity.relatedMemberIds ?? []).includes(memberIds[0])) && MEMBER_BY_ID.get(activity.memberId)?.status !== MEMBER_STATUS.GRADUATED);
