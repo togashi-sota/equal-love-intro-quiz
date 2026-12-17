@@ -41,7 +41,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   transform: translateX(-50%);
-  padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  padding: 14px 14px calc(14px + var(--safe-bottom));
   border-radius: 16px 16px 0 0;
   background: #fff;
   color: #495057;
@@ -166,8 +166,8 @@
 /* ［報告用にコピー］［閉じる］は、欄を下まで読まなくても押せるよう、欄の下にはり付ける */
 .info-report-actions {
   position: sticky;
-  bottom: calc(-14px - env(safe-area-inset-bottom, 0px));
-  padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(-14px - var(--safe-bottom));
+  padding: 8px 0 calc(8px + var(--safe-bottom));
   background: #fff;
   display: flex;
   flex-wrap: wrap;

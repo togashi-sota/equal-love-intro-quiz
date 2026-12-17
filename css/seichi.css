@@ -4122,6 +4122,17 @@
   color: var(--seichi-sub, #7a5a6e);
   cursor: pointer;
 }
+/* 【v457 ui6】使い方を下まで動かしても［×］が右上に見えたままにする（css/style.css の「共通の形 (2)」と同じ考え方）。
+   カードが flex の縦並びなので float ではなく align-self で右に寄せる。位置は今までと同じ（カードの角から 8px）。
+   下の負の margin（高さ 40px＋すき間 8px）で場所取りを 0 にし、本文の位置を変えない */
+.modal-card.seichi-guide-card > .seichi-guide-close:first-child {
+  position: sticky;
+  top: -10px;
+  align-self: flex-end;
+  flex: none;
+  z-index: 4;
+  margin: -10px -10px -48px 0;
+}
 .seichi-guide-close svg {
   width: 18px;
   height: 18px;
