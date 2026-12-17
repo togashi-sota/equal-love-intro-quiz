@@ -105,9 +105,9 @@ export function runOnlineBattleMatchProgressTests() {
     "matchInvalidatedが無い試合はfalse"
   );
   assertEqual(
-    isMatchInvalidated({ match: { matchInvalidated: { reportedByUid: "guest", reportedAt: 12345 } } }),
+    isMatchInvalidated({ match: { participants: { host: {}, guest: {} }, progress: {}, matchInvalidated: { reportedByUid: "guest", reportedAt: 12345 } } }),
     true,
-    "matchInvalidatedが立っている試合はtrue（誰が申告したかに関わらず、試合全体が無効）"
+    "matchInvalidatedが立っている試合はtrue（申告した人が答え終えていない参加者なら、ホスト・ゲストに関わらず試合全体が無効）"
   );
   assertEqual(isMatchInvalidated({ match: undefined }), false, "matchがundefinedでも安全にfalseを返す（異常系）");
   assertEqual(isMatchInvalidated({}), false, "matchキー自体が無くても安全にfalseを返す（異常系）");

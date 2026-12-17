@@ -125,6 +125,7 @@ export function isAudioTroubleRecoveryLocking({ recovery, questionIndex }) {
 // nowMs: 現在時刻（テスト容易性のため呼び出し元から渡す）。
 // replayWindowMs: computeRecoveryReplayWindowMs()の戻り値。
 // maxAttempts: 通常はMAX_RECOVERY_REPLAY_ATTEMPTS（テストで上書きできるよう引数化）。
+// isReportValid: (report) => boolean。申告が有効か（省略時はすべて有効）。2026-12-17 v457 battle6 で追加。
 export function computeAudioTroubleRecoveryAction({
   recovery,
   reports,
@@ -132,6 +133,7 @@ export function computeAudioTroubleRecoveryAction({
   nowMs,
   replayWindowMs,
   maxAttempts = MAX_RECOVERY_REPLAY_ATTEMPTS,
+  isReportValid = null,
 }) {
   const isForCurrentQuestion = !!recovery && recovery.questionIndex === questionIndex;
 
@@ -149,6 +151,11 @@ export function computeAudioTroubleRecoveryAction({
   const expectedSlot = isForCurrentQuestion ? recovery.attemptCount ?? 0 : 0;
   const pendingReport = reports?.[questionIndex]?.[expectedSlot];
   if (!pendingReport) return { type: "none" };
+  // 【2026-12-17 v457 battle6】申告した時点で既に答えていた人などの、理由の無い申告は
+  // 無かったものとして扱う（もう一度鳴らす・差し替え・ロビーへ、のどれにも数えない）。
+  // 判定は js/onlineAudioReportValidity.js の isInstantAudioTroubleReportValid()。
+  // isReportValid を渡さない呼び出し（今までのテストなど）は、今までどおりすべて有効として扱う。
+  if (typeof isReportValid === "function" && !isReportValid(pendingReport)) return { type: "none", ignoredInvalidReport: true };
 
   const attemptCount = isForCurrentQuestion ? recovery.attemptCount ?? 0 : 0;
   if (attemptCount >= maxAttempts) {
