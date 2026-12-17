@@ -314,6 +314,10 @@
   justify-content: center;
   padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
   background: rgba(40, 16, 34, 0.45);
+  /* 【v456 ui5】確かめの窓（保存せずに戻る・まとめて消す など）は画面の中に足されるため、js/scrollLock.js の固定の対象外。
+     窓の上で指を動かしても後ろの画面が動かないように、指のスクロールを受け止める（窓の中身は短く、スクロールは要らない） */
+  touch-action: none;
+  overscroll-behavior: contain;
 }
 .ps-confirm-layer .ps-confirm {
   width: 100%;
