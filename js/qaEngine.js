@@ -132,7 +132,7 @@ import { hasSongRelationPhrase } from "./qaSongFilter.js";
 import { answerListOperation } from "./qaListOps.js";
 import { nextExprChain, readRebuildRequest, readSingularPointerOnList, readFragmentCompletion, resolveInlineCorrection } from "./qaExprChain.js";
 import { findWorkMention, replaceWorkMention, worksContainingWord, WORK_TITLE_BY_ID } from "./qaWorkTitles.js";
-import { answerWorkAsk, answerCareerList, workCandidateQuestions, answerMagazineAsk, answerSportTv, candidateFitsMembers, answerWorkSetOp, answerRoleAsk, answerSoloAsk, answerActivityKindAsk, magazineContextWins, magazineSongClarify } from "./qaWorkAsk.js";
+import { answerWorkAsk, answerCareerList, workCandidateQuestions, answerMagazineAsk, answerSportTv, candidateFitsMembers, answerWorkSetOp, answerRoleAsk, answerSoloAsk, answerActivityKindAsk, magazineContextWins, magazineSongClarify, voiceCastKind, voiceKindsAsked, voiceCastMatches, NAMED_ROLE_ASK } from "./qaWorkAsk.js";
 
 export const QA_STATUS = Object.freeze({ ANSWER: "answer", CANDIDATES: "candidates", NOT_FOUND: "notFound", REFUSE: "refuse", UNKNOWN: "unknown" });
 export const QA_NOT_FOUND_TEXT = "現在登録されている情報では確認できません。";
@@ -1389,15 +1389,24 @@ function answerWorks(memberId, kind, parsed = null, today = todayForActivities) 
   // 【v455 qa4】「アニメ」だけのとき（「衣織が声優をしたアニメは？」）は、TVアニメ・劇場アニメの両方（ゲーム・吹替などを除く）
   const categoryWord = kind === "stage" ? /ミュージカル|朗読劇/.exec(raw)?.[0] : /劇場アニメ|アニメ映画|TVアニメ|テレビアニメ|ゲーム|吹き?替え|ナレーション|ボイスドラマ|アニメ/.exec(raw)?.[0];
   const categoryOf = (work) => (categoryWord === "アニメ映画" ? "劇場アニメ" : categoryWord === "テレビアニメ" ? "TVアニメ" : /吹き?替え/.test(categoryWord ?? "") ? "日本語吹替" : categoryWord);
-  const list = (pools[kind] ?? []).filter((work) => (work.casts ?? []).some((cast) => cast.memberId === memberId) && (!period || (String(work.sortKey) >= period.from && String(work.sortKey) <= period.to)) && (!categoryWord || String(work.category ?? "").includes(categoryOf(work)))).sort((a, b) => String(b.sortKey).localeCompare(String(a.sortKey)));
-  if (!list.length) return notFound(`member${kind}`, `${QA_NOT_FOUND_TEXT}${name}の${period ? `${period.label}の` : ""}${categoryWord ? `${categoryWord}の` : ""}${label}の出演は、アプリに登録されていません。`, { reason: "noData", links: [memberLink(memberId)] });
+  // 【v456 qa5】声は、その人の配役の種類で絞る（同じアニメの中のナレーションは「アニメの声優」に入れない。「名前のある役」は端役を除く）
+  const voiceKinds = kind === "voice" ? voiceKindsAsked(raw) : [];
+  const namedOnly = kind === "voice" && NAMED_ROLE_ASK.test(raw);
+  const myCast = (work) => (work.casts ?? []).find((cast) => cast.memberId === memberId);
+  const fitsKind = (work) => (kind === "voice" ? voiceCastMatches(work, myCast(work), voiceKinds, namedOnly) : !categoryWord || String(work.category ?? "").includes(categoryOf(work)));
+  const list = (pools[kind] ?? []).filter((work) => myCast(work) && (!period || (String(work.sortKey) >= period.from && String(work.sortKey) <= period.to)) && fitsKind(work)).slice().sort((a, b) => String(b.sortKey).localeCompare(String(a.sortKey)));
+  // 聞かれた種類に当たらなかった、ほかの種類の声の出演（「大場花菜はアニメの声優をした？」→ アニメの中のナレーションなど）
+  const otherKinds = kind === "voice" && (voiceKinds.length || namedOnly) ? [...new Set(VOICE_APPEARANCES.filter((work) => myCast(work) && !list.includes(work)).map((work) => `${voiceCastKind(work, myCast(work))}「${work.title}」${myCast(work).role ?? myCast(work).credit ? `（${myCast(work).role ?? myCast(work).credit}）` : ""}`))] : [];
+  if (!list.length) return notFound(`member${kind}`, `${QA_NOT_FOUND_TEXT}${name}の${period ? `${period.label}の` : ""}${categoryWord ? `${categoryWord}の` : ""}${namedOnly ? "名前のある役の" : ""}${label}の出演は、アプリに登録されていません。`, { reason: "noData", links: [memberLink(memberId)], ...(otherKinds.length ? { details: [`ほかの種類の声の出演：${otherKinds.slice(0, 4).join("・")}`] } : {}) });
   return result(QA_STATUS.ANSWER, `member${kind}`, {
     resultSet: makeResultSet("activity", `${name}の${categoryWord ? `${categoryWord}の` : ""}${label}の出演`, stageItems(list, memberId), "desc"),
     text: list.length === 1 && categoryWord ? `${name}の${categoryWord}の出演は、登録上1件：${list[0].yearLabel}「${list[0].title}」です。` : `${name}の${categoryWord ? `${categoryWord}の${kind === "voice" ? "声優" : label}` : label}の出演は、登録上${list.length}件です。`,
-    details: list.slice(0, 5).map((work) => {
-      const role = work.casts.find((cast) => cast.memberId === memberId)?.role;
+    details: [...list.slice(0, 5).map((work) => {
+      const cast = work.casts.find((entry) => entry.memberId === memberId);
+      // 役名が無いときは表記（「ナレーション」「声の出演」）を出す
+      const role = cast?.role ?? cast?.credit;
       return `${work.yearLabel}「${work.title}」${role ? `（${role}）` : ""}`;
-    }),
+    }), ...(otherKinds.length ? [`ほかの種類の声の出演：${otherKinds.slice(0, 4).join("・")}`] : [])],
     evidence: [evidence("舞台・声優の出演記録", { urls: list.flatMap((work) => (work.links ?? []).map((link) => link.url)).slice(0, 2) })],
     links: [memberLink(memberId)],
   });

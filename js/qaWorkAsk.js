@@ -195,7 +195,7 @@ export function answerWorkAsk(rawText, { memberIds = [], mention = null } = {}) 
 }
 
 // 声優・舞台の経験があるメンバー／メンバーが出た作品の一覧（メンバーを挙げていない質問）
-const VOICE_EXPERIENCE = /声優|声の出演|声を(担当|やっ|あて)|アフレコ|CV/;
+const VOICE_EXPERIENCE = /声優|声の出演|声を(担当|やっ|あて)|声あて|アフレコ|CV|(ゲーム|アニメ)(で|の)(声|ボイス)|吹き?替え?(を|の|した|やっ|出演|経験|に出)|ボイスドラマ|ナレーション(を|の|した|やっ|担当|経験)|(アニメ|ゲーム)で.{0,10}役(を|で|が)/;
 const STAGE_EXPERIENCE = /舞台|ミュージカル|朗読劇/;
 const HAS_DONE = /出た人|出てる人|出演した人|出た子|出てた人|経験|したこと|やったこと|出たこと|立ったこと|やってる|やってた|してる|してた|した人|やった人|したメンバー|やったメンバー|出たメンバー|出演したメンバー|出てるメンバー|できる|ある人|あるメンバー/;
 const ASK_WHO = /メンバー|誰|だれ|人|子/;
@@ -225,6 +225,51 @@ export function answerRoleAsk(rawText) {
   return { status: "answer", intent: "workRoleOwner", workId: first?.id ?? null, answerMemberIds: ids, refs: hits.map((hit) => ({ type: STAGE_PRODUCTIONS.includes(hit.record) ? "stage" : "voice", id: hit.record.id })), evidence: first ? workEvidence(first) : [], links: first ? workLinks(first) : [], text: `${lines.join("、")}です。`, details: [] };
 }
 
+// ===== 【v456 qa5】声の出演の種類を、1人ずつの配役で分ける（本人の依頼 1：声優経験者10人の確かめ直し） =====
+// 作品の種類（category）だけでは、同じアニメの中の「ナレーション」（えのしまんず の大場花菜）や、
+// コラボ企画のキャラクターの声（モンスターコレクト）を「アニメ・ゲームの声優」と数えてしまう。配役の表記（role・credit）も見て分ける。
+//   アニメ（TVアニメ・劇場アニメ）／ゲーム／日本語吹替／ボイスドラマ／ナレーション／キャラクターボイス（企業・コラボの企画）
+// 役名が無い・「女生徒」などの名前の無い役は minor（端役）として印を付ける（数からは外さないが、「名前のある役」と聞かれたら除く）
+export const VOICE_KIND_LABELS = ["TVアニメ", "劇場アニメ", "ゲーム", "日本語吹替", "ボイスドラマ", "ナレーション", "キャラクターボイス"];
+export function voiceCastKind(record, cast) {
+  const credit = `${cast?.role ?? ""} ${cast?.credit ?? ""}`;
+  if (/ナレーション/.test(credit) || record?.category === "ナレーション") return "ナレーション";
+  if (record?.category === "キャラクターボイス" || /キャラクター考案/.test(credit)) return "キャラクターボイス";
+  return record?.category ?? "";
+}
+export function isMinorVoiceRole(cast) {
+  const role = String(cast?.role ?? "").replace(/役$/, "");
+  return !role || GENERIC_ROLES.test(role);
+}
+// 質問の種類の言葉 → 種類の一覧（「アニメ」は TV・劇場の両方）
+export function voiceKindsAsked(rawText) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  const words = raw.match(/劇場アニメ|アニメ映画|TVアニメ|テレビアニメ|アニメ|ゲーム|吹き?替え?|ボイスドラマ|ナレーション|キャラクターボイス|コラボ/g) ?? [];
+  const kinds = new Set();
+  words.forEach((word) => {
+    if (/劇場アニメ|アニメ映画/.test(word)) kinds.add("劇場アニメ");
+    else if (/TVアニメ|テレビアニメ/.test(word)) kinds.add("TVアニメ");
+    else if (word === "アニメ") { kinds.add("TVアニメ"); kinds.add("劇場アニメ"); }
+    else if (/吹き?替え?/.test(word)) kinds.add("日本語吹替");
+    else if (/キャラクターボイス|コラボ/.test(word)) kinds.add("キャラクターボイス");
+    else kinds.add(word);
+  });
+  return [...kinds];
+}
+// その人の配役が、聞かれた種類に当たるか（kinds が空なら全部。namedOnly なら名前のある役だけ）
+export function voiceCastMatches(record, cast, kinds, namedOnly = false) {
+  if (kinds.length && !kinds.includes(voiceCastKind(record, cast))) return false;
+  return !(namedOnly && isMinorVoiceRole(cast));
+}
+export const NAMED_ROLE_ASK = /名前のある役|役名のある|役名がある|ちゃんとした役|メインの役|主要な?役|主役|メインキャスト|端役以外/;
+// 種類ごとの人の一覧（「声優経験」の答えに付ける内訳）
+function voiceKindBreakdown(memberFilter = () => true) {
+  return VOICE_KIND_LABELS.map((kind) => {
+    const ids = [...new Set(VOICE_APPEARANCES.flatMap((record) => (record.casts ?? []).filter((cast) => voiceCastKind(record, cast) === kind && memberFilter(cast.memberId)).map((cast) => cast.memberId)))].filter((id) => MEMBER_BY_ID.has(id));
+    return ids.length ? `${kind}：${ids.map(nameOf).join("・")}` : null;
+  }).filter(Boolean);
+}
+
 export function answerCareerList(rawText, { memberIds = [], hasOtherEntity = false } = {}) {
   const raw = String(rawText ?? "").normalize("NFKC");
   if (memberIds.length || hasOtherEntity || CALENDAR_WORDS.test(raw) || /^(あの|その|この|それ)/.test(raw) || /年|月|最新|新しい|最近|一番|多い|何人|何件|順|ランキング|うち|以外|卒業|今の|現役/.test(raw)) return null;
@@ -240,13 +285,17 @@ export function answerCareerList(rawText, { memberIds = [], hasOtherEntity = fal
   const label = kind === "voice" ? "声優（アニメ・ゲーム・吹替など）" : "舞台（ミュージカル・朗読劇を含む）";
   // 「声優経験があるメンバーは？」：人の一覧
   // 種類の言葉（「ミュージカルか朗読劇」「ゲーム」）があれば、その種類だけ
-  const kindWords = kind === "voice" ? raw.match(/劇場アニメ|TVアニメ|テレビアニメ|アニメ|ゲーム|吹き?替え|ボイスドラマ|ナレーション/g) : raw.match(/ミュージカル|朗読劇/g);
-  const wantKinds = (kindWords ?? []).map((word) => (word === "テレビアニメ" ? "TVアニメ" : /吹き?替え/.test(word) ? "日本語吹替" : word));
-  const inKind = (work) => !wantKinds.length || wantKinds.some((want) => String(work.category ?? "").includes(want));
-  const kindLabel = wantKinds.length ? wantKinds.join("・") : label;
+  const kindWords = kind === "voice" ? raw.match(/劇場アニメ|TVアニメ|テレビアニメ|アニメ|ゲーム|吹き?替え?|ボイスドラマ|ナレーション/g) : raw.match(/ミュージカル|朗読劇/g);
+  const wantKinds = kind === "voice" ? voiceKindsAsked(raw) : (kindWords ?? []);
+  const namedOnly = kind === "voice" && NAMED_ROLE_ASK.test(raw);
+  // 【v456 qa5】声は1人ずつの配役の種類で数える（同じアニメの中のナレーションは「アニメの声優」に数えない）
+  const castFits = (work, cast) => (kind === "voice" ? voiceCastMatches(work, cast, wantKinds, namedOnly) : !wantKinds.length || wantKinds.some((want) => String(work.category ?? "").includes(want)));
+  const inKind = (work) => (work.casts ?? []).some((cast) => castFits(work, cast));
+  const kindWordLabel = (kindWords ?? []).map((word) => (word === "テレビアニメ" ? "TVアニメ" : /吹き?替え?/.test(word) ? "日本語吹替" : word));
+  const kindLabel = `${wantKinds.length ? [...new Set(kindWordLabel)].join("・") : label}${namedOnly ? "（名前のある役）" : ""}`;
   if ((HAS_DONE.test(raw) && ASK_WHO.test(raw)) || (/誰|だれ/.test(raw) && !ASK_WORKS.test(raw.replace(/声優/g, "")))) {
     const counts = new Map();
-    pool.filter(inKind).forEach((work) => [...new Set((work.casts ?? []).map((cast) => cast.memberId))].forEach((id) => counts.set(id, (counts.get(id) ?? 0) + 1)));
+    pool.filter(inKind).forEach((work) => [...new Set((work.casts ?? []).filter((cast) => castFits(work, cast)).map((cast) => cast.memberId))].forEach((id) => counts.set(id, (counts.get(id) ?? 0) + 1)));
     const rows = [...counts.entries()].filter(([id]) => MEMBER_BY_ID.has(id)).sort((a, b) => b[1] - a[1]);
     const active = rows.filter(([id]) => MEMBER_BY_ID.get(id).status !== MEMBER_STATUS.GRADUATED);
     const graduated = rows.filter(([id]) => MEMBER_BY_ID.get(id).status === MEMBER_STATUS.GRADUATED);
@@ -257,7 +306,13 @@ export function answerCareerList(rawText, { memberIds = [], hasOtherEntity = fal
       answerMemberIds: rows.map(([id]) => id),
       resultSet: makeResultSet("member", `${kindLabel}の出演の記録があるメンバー`, memberItems(rows.map(([id]) => MEMBER_BY_ID.get(id))), "given"),
       text: active.length ? `${kindLabel}の出演の記録があるメンバーは、今のメンバーでは${active.length}人です：${line(active)}。` : `${kindLabel}の出演の記録がある今のメンバーは、登録されていません。`,
-      details: [graduated.length ? `卒業したメンバー：${line(graduated)}` : null, kind === "voice" ? "結成当初のゲーム「駅メモ！」など、全員で出演した作品も数えています。1人ずつの作品は「（名前）が声優をしたアニメは？」で見られます。" : "1人ずつの作品は「（名前）が出た舞台は？」で見られます。"].filter(Boolean),
+      details: [graduated.length ? `卒業したメンバー：${line(graduated)}` : null, kind === "voice" ? "結成当初のゲーム「駅メモ！」など、全員で出演した作品も数えています。1人ずつの作品は「（名前）が声優をしたアニメは？」で見られます。" : "1人ずつの作品は「（名前）が出た舞台は？」で見られます。",
+        ...(kind === "voice" ? [
+          wantKinds.some((want) => /アニメ/.test(want)) && !namedOnly ? `アニメには、名前の無い役（駅メモ！ショートアニメの「女生徒」、劇場版の「声の出演」）だけの人も入っています。名前のある役だけは「アニメで名前のある役をしたメンバー」で見られます。` : null,
+          pool.some((work) => String(work.sortKey ?? "") > todayIso() && inKind(work)) ? "まだ放送・発売の前の作品（発表済みのもの）も数えています。" : null,
+          wantKinds.includes("ナレーション") ? "声の出演の記録（アニメ・ゲームなどの作品）の中のナレーションだけです。テレビ番組・CM のナレーションは含みません。" : null,
+          wantKinds.length ? null : `種類ごと（1人ずつの配役で分けています）：${voiceKindBreakdown((id) => MEMBER_BY_ID.get(id)?.status !== MEMBER_STATUS.GRADUATED).join("／")}`,
+        ] : [])].filter(Boolean),
       evidence: [{ label: "舞台・声優の出演記録（公式の発表・出演情報）", checkedAt: null, urls: [] }],
     };
   }
