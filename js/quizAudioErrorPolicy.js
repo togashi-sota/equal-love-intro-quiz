@@ -103,6 +103,57 @@ export function describeQuizAudioErrorPanel({ policy, retryCount, sourceMessage 
   };
 }
 
+// ===== 【v456 audio5・依頼 2】手動の「🔇 音が出ない」を押したときの案内 =====
+// 自動で検出した失敗（上）と同じ安全基準にそろえる：
+//   ・［この問題をとばす］は不正解にしない。記録のあるモードでは、とばした回を自己ベスト・ランキング・称号に入れない
+//     （resolveRunRecordEligibilityAfterAudioErrors を同じ数＝gameState.audioErrorSkippedCount で使う）。
+//   ・どの問題でとばしても同じ扱い（難しい問題だけをとばして記録を作ることはできない）。
+// 自動の失敗との違い（手動は「本当に鳴らなかったか」をアプリが確かめられない）：
+//   ・時間は止めない。タイム系（記録のあるモード）で止めたり鳴らし直したりすると、
+//     「聴いてから🔇を押して、考える時間・聴き直しを得る」抜け道になるため。
+//   ・タイム系では［もう一度再生］を出さない（同じ理由）。記録の無い練習系だけ、今まで通り鳴らし直せる。
+//   ・選択肢は押せるまま（そのまま答えてもよい）。曲が聞こえたら［このまま答える］で案内を閉じる。
+
+// 記録の無い練習系で、手動で鳴らし直せる回数（最初の再生と合わせて3回。今までの「3回目で外す」と同じ数）。
+export const MANUAL_AUDIO_TROUBLE_MAX_REPLAYS_PER_QUESTION = 2;
+
+// timeSevere：js/audioTroubleClassification.js の isAudioTroubleTimeSevere の結果。
+// replayCount：この問題で、手動で鳴らし直した回数。
+export function describeManualAudioTroublePanel({ policy, timeSevere, replayCount = 0 }) {
+  const showRetry = !timeSevere && replayCount < MANUAL_AUDIO_TROUBLE_MAX_REPLAYS_PER_QUESTION;
+  const showSkip = Boolean(policy?.allowSkip);
+  let status;
+  if (timeSevere) {
+    status = "時間は止まっていません。音が出たら［このまま答える］で続けられます。";
+  } else if (showRetry) {
+    status = "［もう一度再生］で、この問題を最初から鳴らし直します。";
+  } else {
+    status = "何度か鳴らし直しました。直らないときは、この問題をとばせます。";
+  }
+  const tips = [
+    "マナーモード（消音）を切り、音量を上げてください。",
+    "ほかのアプリが音を使っていたら止めてください。イヤホン・Bluetooth もつなぎ直してみてください。",
+  ];
+  let skipNote = "";
+  if (showSkip && policy.skipBlocksRecords) {
+    skipNote = "とばすと、この回は自己ベスト・ランキング・称号に入りません（不正解にはなりません）。やめるときは左上のボタンから。";
+  } else if (showSkip) {
+    skipNote = "とばした問題は、不正解にも苦手曲にも数えません。";
+  }
+  return {
+    title: "音が出ませんか？",
+    status,
+    tips,
+    skipNote,
+    showRetry,
+    showSkip,
+    showClose: true,
+    retryLabel: "もう一度再生",
+    skipLabel: "この問題をとばす",
+    closeLabel: "このまま答える",
+  };
+}
+
 // 一部だけ鳴ってから止まったとき（途中のエラー・画面ロック・イヤホンを外した等）の短い案内。
 export function describeQuizAudioStoppedNotice({ wasHidden = false }) {
   return wasHidden

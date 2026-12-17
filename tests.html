@@ -589,6 +589,7 @@
     import { runDataCheckV452Tests } from "./tests/dataCheckV452.test.js"; // 【v452 data】情報の整合性の点検（tools/data-check）・質問AIの個別の直し・音声入力の説明
     import { runInfoReportV451Tests } from "./tests/infoReportV451.test.js"; // 【v451 report】情報の報告・曲名の表記・TYPE・「全員」の根拠・特別モードの入口
     import { runQuizAudioErrorPolicyV455Tests } from "./tests/quizAudioErrorPolicyV455.test.js"; // 【v455 audio4】音源エラーの新しい扱い（時間を止める・とばした回は記録に入れない・1台で対戦の上限）
+    import { runManualAudioTroubleSkipV456Tests } from "./tests/manualAudioTroubleSkipV456.test.js"; // 【v456 audio5】手動の「🔇 音が出ない」に［この問題をとばす］（自動の失敗と同じ安全基準）・R-6
     import { printSummary } from "./tests/test-utils.js";
 
     runScoreTests();
@@ -1071,6 +1072,7 @@
     await runDecideV450Tests();
     await runInfoReportV451Tests();
     await runQuizAudioErrorPolicyV455Tests();
+    await runManualAudioTroubleSkipV456Tests();
     await runDataCheckV452Tests();
     await runSongAddCheckV456Tests();
     await runSetlistPracticeV451Tests();
