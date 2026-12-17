@@ -23713,3 +23713,79 @@ button.search-mode-tab:active {
   min-height: 44px;
   align-self: flex-start;
 }
+
+/* ===== 【v457 ui6】小さいボタン・文字のリンクの押せる範囲を広げる共通の形（本人の依頼 2026-12-17 の 4） =====
+   見た目（文字の大きさ・丸の大きさ）と画面の長さは変えず、押して反応する範囲だけを広げる。
+   - ::before の透明な箱を、ボタンの真ん中から縦横に「最低 --hit-min（既定 44px）」まで広げる。ボタンより大きいときは広げない。
+   - :where() で詳しさを 0 にしているので、もとから position を決めているボタン（sticky・absolute など）はそのまま。
+   - 重要な操作（再生・メニュー・画面の移動・絞り込み）は 44px。詳細を開く行（summary）は、開いた中身の1行目を
+     取らないよう 40px にとどめる。
+   - 押せる範囲が少し重なる所（折り返したチップの行のすき間）は、あとに描かれる方が勝つ。見た目の範囲は取られない
+     （ui6 の HIT の測定で「見た目の中をほかに取られた点 0」を確かめた）。
+   - 横に流すチップの列（overflow-x: auto）は、広げた箱が列からはみ出すと列が縦にもスクロールしてしまう。
+     列の上下の内側の余白を広げ、同じだけ外の余白を負にして、列の高さ・画面の長さを変えない（下の2つと css/historyPages.css の .tv-chips）。 */
+:where(.anime-song-sub-link, .rules-link, .live-hub-crumb, .live-hub-chip, .anniv-event-link,
+  .search-category-chip, .history-filter-chip, .tv-chip, .weak-songs-mode-toggle .leaderboard-tab-button, .seichi-example-chip,
+  .play-button, .track-more-button, .header-icon-button, .continuous-play-repeat-cycle-button, .single-group-bulk-button,
+  .fan-profiles-title-list-button, .cal-oshi-hint, .continuous-play-settings-entry,
+  .live-hub-more-summary, .continuous-play-help-summary, .stage-voice-cast-summary, .fan-profiles-details-summary) {
+  position: relative;
+}
+
+:where(.anime-song-sub-link, .rules-link, .live-hub-crumb, .live-hub-chip, .anniv-event-link,
+  .search-category-chip, .history-filter-chip, .tv-chip, .weak-songs-mode-toggle .leaderboard-tab-button, .seichi-example-chip,
+  .play-button, .track-more-button, .header-icon-button, .continuous-play-repeat-cycle-button, .single-group-bulk-button,
+  .fan-profiles-title-list-button, .cal-oshi-hint, .continuous-play-settings-entry,
+  .live-hub-more-summary, .continuous-play-help-summary, .stage-voice-cast-summary, .fan-profiles-details-summary)::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--hit-min, 44px));
+  height: max(100%, var(--hit-min, 44px));
+  transform: translate(-50%, -50%);
+}
+
+:where(.live-hub-more-summary, .continuous-play-help-summary, .stage-voice-cast-summary, .fan-profiles-details-summary) {
+  --hit-min: 40px;
+}
+
+/* 楽曲一覧の「歴代センター一覧へ」「CD売上・チャート記録へ」（文の中の小さなボタン、高さ 17px）。
+   2つは 2px の間で上下に並び、下は 6px で［MVを見る］［歌詞を見る］なので、真ん中から 44px に広げると
+   下の「CD売上〜」の箱が上の「歴代センター〜」を覆ってしまった（ui6 の HIT の測定で、上のボタンが押せなくなった）。
+   そこで、ほかのボタンに届かない向きにだけ広げる：
+   - 左右はどれも 8px（左の再生ボタンとは 10px 離れている）。
+   - 「歴代センター一覧へ」は上へ 12px（上は説明の文で、押せる物が無い）・下へ 1px。
+   - 「CD売上〜」と、クレジットの中の「▶ 詳しく見る」は上下 3px（上下にほかのボタン・リンクがあり得るため）。 */
+.track-credit-nav-button {
+  position: relative;
+}
+
+.track-credit-nav-button::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: -8px;
+  right: -8px;
+}
+
+.track-centers-link::before {
+  top: -12px;
+  bottom: -1px;
+}
+
+/* 横に流すチップの列：広げた箱（上下 6〜7px）が入るだけ内側の余白を足し、外の余白を同じだけ負にする */
+.search-category-row {
+  margin-top: -6px;
+  padding-top: 8px;
+}
+
+.history-filter-chips {
+  margin-top: -6px;
+  margin-bottom: 10px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+/* .tv-chips は css/historyPages.css（あとで読まれる）で同じように直した */
