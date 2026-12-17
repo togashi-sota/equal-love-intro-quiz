@@ -269,7 +269,8 @@ function scheduleUpdate() {
 
 function defaultIsOverlayOpen() {
   // js/scrollLock.js のモーダル・歌詞の全画面と、歴代センター表の全画面（js/appHistory.js と同じ対象）
-  return [...document.querySelectorAll(".modal-overlay, .lyrics-fullscreen-overlay, .centers-table-overlay")].some(
+  // 【v456 ui5】開いている <dialog>（アプリのお知らせなど）も「モーダルが開いている」に数える
+  return [...document.querySelectorAll(".modal-overlay, .lyrics-fullscreen-overlay, .centers-table-overlay, dialog[open]")].some(
     (element) => !element.hidden
   );
 }

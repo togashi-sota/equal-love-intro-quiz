@@ -4,7 +4,7 @@
 // 行っている）。ここでは、DOMの状態から「今ロックすべきか」を判断するhasVisibleOverlay()と、
 // 実際にbodyへスタイルを適用/解除するapplyScrollLock()・releaseScrollLock()という、
 // 同期的に検証できる純粋寄りの部分だけを対象にする。
-import { hasVisibleOverlay, applyScrollLock, releaseScrollLock, mutationsAddOrRemoveOverlay } from "../js/scrollLock.js";
+import { hasVisibleOverlay, applyScrollLock, releaseScrollLock, mutationsAddOrRemoveOverlay, isOverlayShown } from "../js/scrollLock.js";
 import { assertEqual } from "./test-utils.js";
 
 // テスト用に、本物の.modal-overlay・.lyrics-fullscreen-overlayを一時的にDOMへ追加する
@@ -84,4 +84,21 @@ export function runScrollLockTests() {
   assertEqual(mutationsAddOrRemoveOverlay([{ addedNodes: [], removedNodes: [overlay] }]), true, "v438：モーダルが取り除かれたら、ロックを見直す（固定されたままにしない）");
   assertEqual(mutationsAddOrRemoveOverlay([{ addedNodes: [plain, document.createTextNode("x")], removedNodes: [plain] }]), false, "v438：ふつうの要素・文字の足し引きでは何もしない（軽い）");
   assertEqual(mutationsAddOrRemoveOverlay(null), false, "v438：記録が無いときは何もしない");
+
+  // 【v456 ui5】<dialog>（ホームの「アプリのお知らせ」など）も対象。open 属性で開いているかを見る
+  // （本人の iPhone で、お知らせの中をスクロールすると後ろのホームも動いた件の直し）
+  const dialog = document.createElement("dialog");
+  document.body.appendChild(dialog);
+  try {
+    assertEqual(isOverlayShown(dialog), false, "v456：閉じた dialog は「開いていない」");
+    assertEqual(hasVisibleOverlay(), false, "v456：閉じた dialog だけならロックしない");
+    dialog.setAttribute("open", "");
+    assertEqual(isOverlayShown(dialog), true, "v456：open の dialog は「開いている」");
+    assertEqual(hasVisibleOverlay(), true, "v456：dialog が開いていればロックする");
+    dialog.removeAttribute("open");
+    assertEqual(hasVisibleOverlay(), false, "v456：dialog を閉じたらロックを解く");
+  } finally {
+    dialog.remove();
+  }
+  assertEqual(isOverlayShown(null), false, "v456：要素が無いときは「開いていない」");
 }

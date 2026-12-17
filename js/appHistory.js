@@ -49,7 +49,8 @@ const STATE_MARK = "equalLoveNav";
 const BACK_CONTROL_SELECTORS = [".back-link", "#karaoke-back-button", ".quiz-back-link"];
 // 「戻る」で閉じる対象のモーダル（js/scrollLock.js の判定と同じもの＋歴代センター表の全画面）
 // 「この情報が違うかも」のシート（js/infoReportPanel.js、v451）も、端末の「戻る」でシートだけを閉じる
-const MODAL_SELECTORS = [".modal-overlay", ".lyrics-fullscreen-overlay", ".centers-table-overlay", ".info-report-panel"];
+// 【v456 ui5】開いている <dialog>（ホームの「アプリのお知らせ」・予定の画像の確認）も、端末の「戻る」で閉じる
+const MODAL_SELECTORS = [".modal-overlay", ".lyrics-fullscreen-overlay", ".centers-table-overlay", ".info-report-panel", "dialog[open]"];
 // モーダルの中の「閉じる」役のボタンの候補
 const MODAL_CLOSE_SELECTORS = [
   "#center-celebration-seen-button",
@@ -197,6 +198,7 @@ function syncModalEntry() {
 function watchModals() {
   const isModalMutation = (mutation) =>
     mutation.type === "childList" ||
+    (mutation.attributeName === "open" && mutation.target.tagName === "DIALOG") || // 閉じたあとは dialog[open] に当たらないので名前で見る
     MODAL_SELECTORS.some((selector) => mutation.target.matches?.(selector));
   const onMutations = (mutations) => {
     if (mutations.some(isModalMutation)) syncModalEntry();
@@ -204,7 +206,7 @@ function watchModals() {
   // モーダルの表示・非表示は hidden 属性で切り替わる。歴代センター表の全画面は body の直下に足し引きされる。
   // （同じ監視役で observe を2回呼ぶと設定が上書きされるため、監視役を2つに分ける）
   const observeTarget = domRoot.body ?? domRoot;
-  new MutationObserver(onMutations).observe(observeTarget, { attributes: true, attributeFilter: ["hidden"], subtree: true });
+  new MutationObserver(onMutations).observe(observeTarget, { attributes: true, attributeFilter: ["hidden", "open"], subtree: true });
   new MutationObserver(onMutations).observe(observeTarget, { childList: true });
 }
 
@@ -279,6 +281,11 @@ function closeModal(modal) {
   const closeButton = MODAL_CLOSE_SELECTORS.map((selector) => modal.querySelector(selector)).find(isVisible);
   if (closeButton) {
     closeButton.click();
+    return;
+  }
+  // 【v456 ui5】<dialog> は、その dialog 自身を閉じる（作った Escape のキーでは閉じないため）
+  if (modal.tagName === "DIALOG" && typeof modal.close === "function") {
+    modal.close();
     return;
   }
   // 閉じるボタンが見つからないモーダルは、各画面が用意している Escape キーの処理に任せる

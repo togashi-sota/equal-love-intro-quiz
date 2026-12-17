@@ -4416,6 +4416,13 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
      「撮ってすぐ飾る」が2文字ずつ折り返していた。2列×2段にする */
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* 【v456 ui5】iPad・PC（画面の幅 760px 以上）は横幅を生かして4つを1列に。
+   1つの幅が約 170px 以上になり、「推しフォトスタジオ」「撮ってすぐ飾る」と下の小さな説明が1行に収まる（820・1280 の幅で測った） */
+@media (min-width: 760px) {
+  .ps-home-extra .ps-home-tools {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 .ps-home-extra .ps-home-tool .ps-main-texts b,
 .ps-home-extra .ps-home-tool .ps-main-texts small {
   max-width: 100%;
