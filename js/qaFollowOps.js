@@ -7,6 +7,7 @@
 //  3) 場所の入れかえ・絞り込み：前の質問が場所（海外・国・都道府県）の聖地・MV の撮影地を聞いたとき、
 //     「その中で韓国は？」「千葉県は？」を、前の質問の場所だけを入れかえた1問にする（答えられたときだけ使う）。
 import { MEMBERS } from "./data/members.js";
+import { GROUP_INFO } from "./data/groupInfo.js";
 import { itemLine } from "./qaResultSet.js";
 
 const n = (text) => String(text ?? "").normalize("NFKC");
@@ -150,6 +151,17 @@ const SNS_KINDS = [
   { key: "instagram", label: "Instagram", words: /Instagram|インスタ|いんすた/i },
   { key: "tiktok", label: "TikTok", words: /TikTok|ティックトック|ティクトク/i },
   { key: "showroom", label: "SHOWROOM", words: /SHOWROOM|ショールーム/i },
+  // 【v456 qa5】ブログ（メンバーの公式リンクの others に「Blog」があるときだけ。今は大場花菜の Ameba Blog）
+  { key: "blog", label: "ブログ", words: /ブログ|blog|アメブロ/i, onlyAsked: true },
+];
+// 【v456 qa5】グループ（＝LOVE）の公式リンク（groupInfo.js の officialLinks）。メンバーの名前が無く、グループ・公式を聞いたとき
+const GROUP_LINK_KINDS = [
+  { key: "website", label: "Webサイト", words: /公式サイト|公式HP|ホームページ|公式ページ|オフィシャルサイト|サイトのURL|webサイト|ウェブサイト/i },
+  { key: "x", label: "X（旧Twitter）", words: SNS_KINDS[0].words },
+  { key: "instagram", label: "Instagram", words: SNS_KINDS[1].words },
+  { key: "tiktok", label: "TikTok", words: SNS_KINDS[2].words },
+  { key: "youtube", label: "YouTube チャンネル", words: /YouTube|ユーチューブ|ようつべ/i },
+  { key: "blog", label: "ブログ", words: /ブログ|blog|アメブロ/i },
 ];
 const SNS_ANY = /SNS|エスエヌエス|アカウント|公式リンク/i;
 export function readSnsAsk(rawText) {
@@ -158,11 +170,12 @@ export function readSnsAsk(rawText) {
   if (/投稿|載せた|紹介した|聖地|撮影|CM|コラボ|フォロワー|何人|いつから|始めた|企画|番組|配信|名前|タイトル|内容|何を|なにを|いつ|どんな|ライブ配信|インスタライブ|写真|動画/.test(text)) return null;
   const kinds = SNS_KINDS.filter((kind) => kind.words.test(text));
   if (!kinds.length && !SNS_ANY.test(text)) return null;
-  return { kinds: kinds.length ? kinds : SNS_KINDS.slice(0, 3) };
+  return { kinds: kinds.length ? kinds : SNS_KINDS.filter((kind) => !kind.onlyAsked).slice(0, 3) };
 }
 function linkOf(member, key) {
   const links = member.officialLinks ?? {};
   if (key === "showroom") return (links.others ?? []).find((entry) => /SHOWROOM/i.test(entry.label))?.url ?? null;
+  if (key === "blog") return (links.others ?? []).find((entry) => /blog|ブログ/i.test(entry.label))?.url ?? null;
   return links[key] ?? null;
 }
 function singleSnsText(member, kinds) {
@@ -177,6 +190,18 @@ export function answerMemberSns(rawText, memberIds = []) {
   const text = n(rawText);
   let members = memberIds.map((id) => MEMBERS.find((member) => member.id === id)).filter(Boolean);
   if (!members.length) {
+    // ブログは、メンバー全員を聞いたら「登録がある人だけ」を答える
+    if (/ブログ|blog|アメブロ/i.test(text) && /メンバー|全員|みんな|誰|だれ/.test(text)) {
+      const bloggers = MEMBERS.filter((member) => member.status === "active" && linkOf(member, "blog"));
+      return {
+        status: bloggers.length ? "answer" : "notFound", intent: "memberSns", reason: bloggers.length ? undefined : "noData",
+        text: bloggers.length ? `公式リンクにブログが登録されているメンバーは、${bloggers.map((member) => member.name).join("・")}です。` : "ブログが登録されているメンバーはいません。",
+        details: bloggers.map((member) => `${member.name}：${linkOf(member, "blog")}`),
+        links: bloggers.slice(0, 3).map((member) => ({ label: `${member.name}のブログ`, url: linkOf(member, "blog") })),
+        answerMemberIds: bloggers.map((member) => member.id),
+        evidence: [{ label: "メンバーのプロフィール（公式リンク）", checkedAt: null, urls: [] }], candidates: [], related: [], handled: ["memberSns"],
+      };
+    }
     if (!/メンバー|全員|みんな|各メンバー|それぞれ/.test(text)) return null;
     members = MEMBERS.filter((member) => member.status === "active");
   }
@@ -208,6 +233,42 @@ export function answerMemberSns(rawText, memberIds = []) {
     candidates: [],
     related: [],
     handled: ["memberSns"],
+  };
+}
+
+// 【v456 qa5】グループ（＝LOVE）の公式サイト・SNS・YouTube（groupInfo.js の officialLinks）。
+// 「イコラブのインスタ」「＝LOVEの公式Xは？」「公式サイトのURL」。メンバーの名前がある質問・メンバー全員を聞いた質問は answerMemberSns
+const GROUP_WORD = /イコラブ|＝LOVE|=LOVE|イコールラブ|グループ|公式/i;
+export function answerGroupLinks(rawText) {
+  const text = n(rawText);
+  if (!GROUP_WORD.test(text) || /メンバー|全員|みんな|それぞれ|個人/.test(text)) return null;
+  // リンクではない質問（投稿・配信の中身、チケット・ファンクラブ・お知らせ・予定・アプリの使い方）
+  if (/投稿|載せた|紹介した|フォロワー|何人|いつから|始めた|企画|内容|何を|なにを|どんな|ライブ配信|インスタライブ|写真|動画|チケット|ファンクラブ|FC|ニュース|お知らせ|スケジュール|予定|ショップ|グッズ|アプリ|聖地|撮影|MV|再生/i.test(text)) return null;
+  const kinds = GROUP_LINK_KINDS.filter((kind) => kind.words.test(text));
+  if (!kinds.length) {
+    if (!SNS_ANY.test(text)) return null;
+    kinds.push(...GROUP_LINK_KINDS.filter((kind) => ["x", "instagram", "tiktok", "youtube"].includes(kind.key)));
+  }
+  const links = GROUP_INFO.officialLinks ?? {};
+  const rows = kinds.map((kind) => `${kind.label}：${links[kind.key] ?? "登録なし"}`);
+  const found = kinds.filter((kind) => links[kind.key]);
+  const missing = kinds.filter((kind) => !links[kind.key]);
+  const blogNote = missing.some((kind) => kind.key === "blog")
+    ? `メンバーのブログは、${MEMBERS.filter((member) => member.status === "active" && linkOf(member, "blog")).map((member) => `${member.name}（${linkOf(member, "blog")}）`).join("・") || "登録なし"}が登録されています。`
+    : null;
+  return {
+    status: found.length ? "answer" : "notFound",
+    intent: "groupLinks",
+    reason: found.length ? undefined : "noData",
+    text: found.length
+      ? `＝LOVE の公式の${found.map((kind) => kind.label).join("・")}は、${found.map((kind) => links[kind.key]).join("・")} です${missing.length ? `（${missing.map((kind) => kind.label).join("・")}は登録なし）` : ""}。下のボタンで開けます。`
+      : `＝LOVE（グループ）の公式の${missing.map((kind) => kind.label).join("・")}は、アプリに登録されていません。${blogNote ?? ""}`,
+    details: found.length > 1 ? rows : blogNote ? [blogNote] : [],
+    links: found.map((kind) => ({ label: `＝LOVE 公式の${kind.label}`, url: links[kind.key] })),
+    evidence: [{ label: "＝LOVE の公式リンク（公式サイトに載っているもの）", checkedAt: null, urls: [] }],
+    candidates: [],
+    related: [],
+    handled: ["groupLinks"],
   };
 }
 
