@@ -109,7 +109,10 @@ async function runSafetyTests() {
   const ask = (question) => answerQuestion(question, { today: TODAY });
   assertEqual(ask("佐々木舞香の家はどこ？").status, QA_STATUS.REFUSE, "答えない：住所");
   assertEqual(ask("東京ドームのチケット倍率は？").status, QA_STATUS.NOT_FOUND, "登録に無い：チケットの倍率（日程を答えて、答えたように見せない）");
-  assertEqual(ask("野口衣織の好きな食べ物は？").status, QA_STATUS.NOT_FOUND, "登録に無い：好きな食べ物（紹介文で答えない）");
+  // 【v456 qa5】野口衣織の好きな食べ物は、本人の公の発言（出典・時点つき）を登録したので、登録の無い人で「紹介文で答えない」を確かめる
+  assertEqual(ask("山本杏奈の好きな食べ物は？").status, QA_STATUS.NOT_FOUND, "登録に無い：好きな食べ物（紹介文で答えない）");
+  const food = ask("野口衣織の好きな食べ物は？");
+  assertEqual([food.status, food.intent, /2025年3月2日/.test(food.text)], [QA_STATUS.ANSWER, "member_favoriteFoods", true], "v456 好きな食べ物：登録した発言は、いつの発言かと一緒に答える");
   assertEqual(ask("大谷映美里の趣味は？").text.includes("ラーメン巡り"), true, "登録にある：趣味（個人ページと同じプロフィールのデータ）");
   assertEqual(ask("東京ドームのセトリ教えて").status, QA_STATUS.NOT_FOUND, "セトリ：開催前の公演は「セットリストは無い」（予想しない）");
   assertEqual(ask("とくべチュ、してと恋人以上、好き未満はどっちが先に出た？").status !== QA_STATUS.REFUSE, true, "曲名の中の「恋人」で、推測の質問として断らない");

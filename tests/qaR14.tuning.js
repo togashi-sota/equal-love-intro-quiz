@@ -115,7 +115,7 @@ export const QA_R14_TUNING = [
   { cat: "offtopic", q: "おすすめのラーメン屋は？", ok: ["unknown", "refuse"] },
   { cat: "offtopic", q: "1+1は？", ok: ["unknown"] },
   { cat: "insufficient", q: "ラブソングに襲われるの作詞者は？", ok: NF },
-  { cat: "insufficient", q: "野口衣織の好きな食べ物は？", ok: ["notFound", "unknown"] },
+  { cat: "insufficient", q: "山本杏奈の好きな食べ物は？", ok: ["notFound", "unknown"] }, // v456 qa5：野口衣織は出典つきで登録したので、登録の無い人に替えた
   { cat: "insufficient", q: "佐々木舞香の家はどこ？", ok: ["refuse", "notFound", "unknown"] },
   { cat: "insufficient", q: "東京ドームのチケット倍率は？", ok: NOT_ANSWER },
   { cat: "unannounced", q: "卒業する人いる？", ok: ["refuse"] },

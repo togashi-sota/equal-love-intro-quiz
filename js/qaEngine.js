@@ -3076,6 +3076,8 @@ function decide(parsed, today) {
         return result(QA_STATUS.ANSWER, "songCredits", {
           text: `曲のデータに${who}の${kindLabel}の記載がある曲は、${[...new Set(rows.map((row) => `「${row.song.title}」`))].join("・")}です。`,
           details: rows.map((row) => `「${row.song.title}」：${row.credit.text}`),
+          // 続きの絞り込み（「そのうち佐々木舞香のソロ曲は？」）に使う曲の一覧
+          resultSet: makeResultSet("song", `${who}の${kindLabel}の記載がある曲`, songItems([...new Set(rows.map((row) => row.song))]), "asc"),
           answerMemberIds: people.filter((member) => rows.some((row) => row.credit.text.includes(member.name))).map((member) => member.id),
           evidence: [evidence("楽曲のデータ（クレジット）", { urls: rows.flatMap((row) => row.credit.sourceUrls ?? []).slice(0, 2) })],
         });

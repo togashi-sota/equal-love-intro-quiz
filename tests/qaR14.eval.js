@@ -222,7 +222,7 @@ export const QA_R14_EVAL = [
   // ===== insufficient（アプリにデータが無い） =====
   { cat: "insufficient", q: "握手会の倍率ってどれくらい？", ok: ["notFound", "unknown"], has: [] },
   // memberProfiles の favoriteThings は null（趣味はあるが「好きな食べ物」ではない）
-  { cat: "insufficient", q: "野口衣織の好きな食べ物って何？", ok: ["notFound", "unknown"], has: [] },
+  { cat: "insufficient", q: "山本杏奈の好きな食べ物って何？", ok: ["notFound", "unknown"], has: [] }, // v456 qa5：野口衣織は出典つきで登録したので、登録の無い人に替えた
   // ナツマトペには作曲のクレジットが登録されていない
   { cat: "insufficient", q: "ナツマトペの作曲者は？", ok: ["notFound", "unknown"], has: [] },
   { cat: "insufficient", q: "＝LOVEのファンクラブの会員数は？", ok: ["notFound", "unknown"], has: [] },
