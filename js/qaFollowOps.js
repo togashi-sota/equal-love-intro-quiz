@@ -202,6 +202,18 @@ export function answerMemberSns(rawText, memberIds = []) {
         evidence: [{ label: "メンバーのプロフィール（公式リンク）", checkedAt: null, urls: [] }], candidates: [], related: [], handled: ["memberSns"],
       };
     }
+    // 【v457 qa7】プロデューサー（指原莉乃）の公式アカウント（groupInfo.js の producer.officialLinks）
+    const producer = GROUP_INFO.producer;
+    if (producer?.officialLinks && /指原|さしはら|さっしー|サッシー|プロデューサー/i.test(text)) {
+      const kinds = ask.kinds.filter((kind) => producer.officialLinks[kind.key]);
+      if (!kinds.length) return { status: "notFound", intent: "producerSns", reason: "noData", text: `${producer.name}（プロデューサー）の公式の${ask.kinds.map((kind) => kind.label).join("・")}は、アプリに登録されていません。`, details: [], links: [], evidence: [{ label: "＝LOVE の基本情報（プロデューサー）", checkedAt: null, urls: [] }], candidates: [], related: [], handled: ["memberSns"] };
+      return {
+        status: "answer", intent: "producerSns",
+        text: `${producer.name}（プロデューサー）の公式の${kinds.map((kind) => kind.label).join("・")}は、${kinds.map((kind) => producer.officialLinks[kind.key]).join("・")} です。下のボタンで開けます。`,
+        details: [], links: kinds.map((kind) => ({ label: `${producer.name}の${kind.label}`, url: producer.officialLinks[kind.key] })),
+        evidence: [{ label: "＝LOVE の基本情報（プロデューサー）", checkedAt: null, urls: [] }], candidates: [], related: [], handled: ["memberSns"],
+      };
+    }
     if (!/メンバー|全員|みんな|各メンバー|それぞれ/.test(text)) return null;
     members = MEMBERS.filter((member) => member.status === "active");
   }
@@ -217,6 +229,19 @@ export function answerMemberSns(rawText, memberIds = []) {
   });
   const found = members.some((member) => ask.kinds.some((kind) => linkOf(member, kind.key)));
   const kindLabel = ask.kinds.map((kind) => kind.label).join("・");
+  // 【v457 qa7】1つの種類（「TikTokやってるメンバーは？」）で、登録がある人と無い人がいるとき：登録がある人だけを名前で答える
+  // （前は「10人の公式のTikTokです」と、登録の無い人まで数えていた）
+  const holders = ask.kinds.length === 1 ? members.filter((member) => linkOf(member, ask.kinds[0].key)) : members;
+  if (members.length > 1 && holders.length && holders.length < members.length) {
+    return {
+      status: "answer", intent: "memberSns",
+      text: `公式の${kindLabel}が登録されているメンバーは、${holders.map((member) => member.name).join("・")}です（${holders.length}人。ほかの${members.length - holders.length}人は登録なし）。`,
+      details: holders.map((member) => `${member.name}：${linkOf(member, ask.kinds[0].key)}`),
+      links: holders.slice(0, 3).map((member) => ({ label: `${member.name}の${kindLabel}`, url: linkOf(member, ask.kinds[0].key) })),
+      answerMemberIds: holders.map((member) => member.id),
+      evidence: [{ label: "メンバーのプロフィール（公式リンク）", checkedAt: null, urls: [] }], candidates: [], related: [], handled: ["memberSns"],
+    };
+  }
   return {
     status: found ? "answer" : "notFound",
     intent: "memberSns",

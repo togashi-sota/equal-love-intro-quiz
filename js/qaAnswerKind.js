@@ -33,7 +33,7 @@ const ASK_KINDS = [
 ];
 
 // メンバー以外の人を聞く言葉（作詞・共演・プロデューサー・ほかのグループ など）。あれば「人」は確かめない
-const NON_MEMBER_PERSON = /作詞|作曲|編曲|振付|振り付け|プロデュー|共演|ゲスト|監督|俳優|相手|コラボ|≠ME|≒JOY|ノイミー|ニアジョイ|名付け|つけた|付けた|作った|手がけ|手掛け|演じた|声優|キャラ|役者|司会|MC|アーティスト|芸人|歌手|選手/;
+const NON_MEMBER_PERSON = /作詞|作曲|編曲|振付|振り付け|プロデュー|共演|ゲスト|監督|俳優|相手|コラボ|≠ME|≒JOY|ノイミー|ニアジョイ|名付け|つけた|付けた|作った|手がけ|手掛け|演じた|声優|キャラ|役者|司会|MC|アーティスト|芸人|歌手|選手|撮った|撮影した/;
 
 // 「いつ」の質問の、何の日か（答え方が決まった日しか答えないもの）
 const DATE_EVENTS = [
@@ -88,6 +88,8 @@ export function readProvidedKinds(answer) {
   if (songStructure || SONG_TITLES.some((title) => text.includes(title)) || /[「『]\s*=\s*LOVE\s*[」』]/.test(text)) kinds.add("song");
   // 役：役の名前を答える言い方
   if (/[^\s、。：「」]役(?!割|員|職|に立|者)|役(名)?(は|の名前は|で|として|：)|演じた|演じている/.test(text)) kinds.add("role");
+  // 【v457 qa7】1行ずつ「作品（役名）」で書いた出演の一覧（js/qaEngine.js の answerWorks が providesRoles を付ける）
+  if (answer.providesRoles) kinds.add("role");
   // CD：題名が書かれていれば、何枚目かは決まる（「手遅れcaution」＝3枚目のシングル）
   if (WORK_TITLES.some((title) => text.includes(`「${title}」`))) kinds.add("work");
   return kinds;

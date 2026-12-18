@@ -473,7 +473,14 @@ export function parseQuestion(rawText) {
       const forms = [];
       if (parts.given && [...parts.given].length === 1) forms.push(parts.given);
       if (parts.givenReading && !parts.givenReadingSafe) forms.push(toKatakana(parts.givenReading));
-      const form = forms.find((candidate) => new RegExp(`(^|[と、,はがでもの\s「『（(])${candidate}(?=と|が|の|は|って|も|だと|じゃ|で|、|,|に|を|ちゃん|さん|[？?]|$)`).test(text));
+      let form = forms.find((candidate) => new RegExp(`(^|[と、,はがでもの\s「『（(])${candidate}(?=と|が|の|は|って|も|だと|じゃ|で|、|,|に|を|ちゃん|さん|[？?]|$)`).test(text));
+      // 【v457 qa7】ひらがなの名の読み（「りさの TikTok」「さなちゃんの…」）：文の頭で、すぐ後が「ちゃん」「の」「って」のときだけ、その人。
+      // 「あんなの」「あんなって」（ふつうの言葉）は人にしない
+      if (!form && parts.givenReading && !parts.givenReadingSafe) {
+        const reading = parts.givenReading;
+        const after = reading === "あんな" ? "ちゃん" : "ちゃん|の(?!よう|様)|って";
+        if (new RegExp(`^${reading}(?=${after})`).test(text)) form = reading;
+      }
       if (!form) return;
       const found = { kind: "member", ids: [member.id], start: 0, end: 0, term: normalizeTerm(form) };
       entities.push(found);
@@ -1124,10 +1131,22 @@ function currentRegulars(memberId = null) {
   return dedupeRegulars(TV_VARIETY_REGULARS.filter((regular) => regular.lastDate >= border && (!memberId || (regular.memberIds ?? []).includes(memberId))));
 }
 
-function answerRegulars(memberId) {
-  const list = currentRegulars(memberId);
+function answerRegulars(memberId, parsed = null) {
+  // 【v457 qa7】「ラジオのレギュラーがあるメンバーは？」：ラジオだけを聞いたら、テレビのレギュラーを出さずに、今のラジオ（個人活動の記録）を答える
+  const radioOnly = !memberId && /ラジオ/.test(parsed?.raw ?? "") && !/テレビ|TV|番組表/i.test(parsed?.raw ?? "");
+  const list = radioOnly ? [] : currentRegulars(memberId);
   const name = memberId ? nameOf(memberId) : null;
-  const radio = memberId ? activeActivities(memberId).filter((activity) => activity.type === ACTIVITY_TYPE.RADIO) : [];
+  const radio = memberId
+    ? activeActivities(memberId).filter((activity) => activity.type === ACTIVITY_TYPE.RADIO)
+    : radioOnly ? [...new Set(MEMBERS.filter((member) => member.status !== MEMBER_STATUS.GRADUATED).flatMap((member) => activeActivities(member.id).filter((activity) => activity.type === ACTIVITY_TYPE.RADIO)))] : [];
+  if (radioOnly && radio.length) {
+    return result(QA_STATUS.ANSWER, "regulars", {
+      text: `メンバーの今のラジオ（登録上、続いているもの）は${radio.length}件です：${[...new Set(radio.flatMap((activity) => [activity.memberId, ...(activity.relatedMemberIds ?? [])]).filter((id) => MEMBER_BY_ID.has(id)))].map(nameOf).join("・")}。`,
+      details: radio.map((activity) => `${[activity.memberId, ...(activity.relatedMemberIds ?? [])].filter((id) => MEMBER_BY_ID.has(id)).map(nameOf).join("・")}：${activity.title}`),
+      answerMemberIds: [...new Set(radio.map((activity) => activity.memberId))],
+      evidence: [evidence("個人活動の記録", { urls: radio.flatMap((activity) => activity.sourceUrls ?? []).slice(0, 2) })],
+    });
+  }
   if (!list.length && !radio.length) return notFound("regulars", `${QA_NOT_FOUND_TEXT}${name ? `${name}の` : ""}今のレギュラー番組は、アプリに登録されていません。`, { evidence: [tvEvidence()] });
   const label = (regular) => `${regular.program}（${regular.kind}${regular.memberIds?.length ? `：${regular.memberIds.map(nameOf).join("・")}` : "：＝LOVE"}）`;
   return result(QA_STATUS.ANSWER, "regulars", {
@@ -1399,6 +1418,8 @@ function answerWorks(memberId, kind, parsed = null, today = todayForActivities) 
   const otherKinds = kind === "voice" && (voiceKinds.length || namedOnly) ? [...new Set(VOICE_APPEARANCES.filter((work) => myCast(work) && !list.includes(work)).map((work) => `${voiceCastKind(work, myCast(work))}「${work.title}」${myCast(work).role ?? myCast(work).credit ? `（${myCast(work).role ?? myCast(work).credit}）` : ""}`))] : [];
   if (!list.length) return notFound(`member${kind}`, `${QA_NOT_FOUND_TEXT}${name}の${period ? `${period.label}の` : ""}${categoryWord ? `${categoryWord}の` : ""}${namedOnly ? "名前のある役の" : ""}${label}の出演は、アプリに登録されていません。`, { reason: "noData", links: [memberLink(memberId)], ...(otherKinds.length ? { details: [`ほかの種類の声の出演：${otherKinds.slice(0, 4).join("・")}`] } : {}) });
   return result(QA_STATUS.ANSWER, `member${kind}`, {
+    // 【v457 qa7】答えの1行ずつに役名（「（静香）」）を書いている。「役名は？」の答えとして足りていることを、答えの種類の確かめ（js/qaAnswerKind.js）に知らせる
+    providesRoles: list.slice(0, 5).some((work) => work.casts.find((entry) => entry.memberId === memberId)?.role),
     resultSet: makeResultSet("activity", `${name}の${categoryWord ? `${categoryWord}の` : ""}${label}の出演`, stageItems(list, memberId), "desc"),
     text: list.length === 1 && categoryWord ? `${name}の${categoryWord}の出演は、登録上1件：${list[0].yearLabel}「${list[0].title}」です。` : `${name}の${categoryWord ? `${categoryWord}の${kind === "voice" ? "声優" : label}` : label}の出演は、登録上${list.length}件です。`,
     details: [...list.slice(0, 5).map((work) => {
@@ -2604,7 +2625,7 @@ const PROFILE_FIELDS = [
   { key: "skills", pattern: /特技|得意な|得意こと|得意なこと|得意なの/, label: "特技" },
   { key: "qualifications", pattern: /資格|検定/, label: "資格" },
   // 【v456 qa5】好きな食べ物（memberProfiles.js の favoriteFoods。公式プロフィールに項目が無いので、本人の公の発言だけ。いつの発言かを添える）
-  { key: "favoriteFoods", pattern: /好きな食べ物|好きな食べもの|好きなたべもの|好物|好きな料理|好きなご飯|好きなごはん|好きなお菓子|好きなスイーツ|好きなおやつ|好きなグルメ/, label: "好きな食べ物" },
+  { key: "favoriteFoods", pattern: /好きな食べ物|好きな食べもの|好きなたべもの|好物|好きな料理|好きなご飯|好きなごはん|好きなお菓子|好きなスイーツ|好きなおやつ|好きなグルメ|(何|なに|なん)(を)?食べるの(が)?好き|食べるのが好きな(もの|物)|食べ物(は|で)?(何|なに)が好き/, label: "好きな食べ物" },
   { key: "favoriteThings", pattern: /好きなもの|好きな物|の推しは|の推しって|が推して|好きなアイドル|好きな芸能人|憧れ/, label: "好きなもの" },
   { key: "fanName", pattern: /ファンネーム|ファンの呼び方|ファンの名前|ファンのこと.*呼|推してる人|推している人|ファン(の人|たち|の方)?(は|って)?(何|なん)て呼|ファンの(愛称|呼び名)|推し(って|は|の人|の人って)?(なんて|何て)呼/, label: "ファンの呼び方" },
   { key: "nicknames", pattern: /愛称|あだ名|あだな|ニックネーム|なんて呼ばれ|何て呼ばれ|呼び方/, label: "愛称" },
@@ -2624,7 +2645,7 @@ function answerProfileField(memberId, definition) {
   const { items, field } = profileFieldItems(profile, definition.key);
   const links = [{ ...memberLink(memberId), label: "詳しいプロフィールを見る" }];
   // 好きな食べ物：公式プロフィールに項目が無いことと、登録済みの趣味（「ラーメン巡り」など）を添える
-  const foodNote = definition.key === "favoriteFoods" ? ["＝LOVE 公式サイトのプロフィールには「好きな食べ物」の項目がありません。本人が公の場で話したと確かめられたものだけを、いつの発言かと一緒に登録しています。", ...registeredProfileHints(memberId)] : null;
+  const foodNote = definition.key === "favoriteFoods" ? [FAVORITE_FOOD_SCOPE, ...registeredProfileHints(memberId)] : null;
   if (!items.length) return notFound(`member_${definition.key}`, `${QA_NOT_FOUND_TEXT}${member.name}の${definition.label}は、アプリに登録されていません。`, { reason: "noData", links, ...(foodNote ? { details: foodNote } : {}) });
   const source = SOURCE_TYPE_LABELS[field?.sourceType] ?? null;
   // 変わりうる情報（好きな食べ物）は、いつの発言かを書く
@@ -2647,6 +2668,40 @@ function answerProfileFields(memberId, definitions) {
     evidence: found.flatMap((answer) => answer.evidence),
     links: [{ ...memberLink(memberId), label: "詳しいプロフィールを見る" }],
   });
+}
+
+// 好きな食べ物の登録の範囲（答えに添える）
+const FAVORITE_FOOD_SCOPE = "＝LOVE 公式サイトのプロフィールには「好きな食べ物」の項目がありません。公式ブログ・本人の公式 YouTube など公式の場での本人の発言で確かめたものだけを、いつの発言かと一緒に登録しています（報道記事だけのものは登録していません）。";
+
+// 【v457 qa7】メンバー全員の好きな食べ物（「みんなの好きな食べ物」）と、食べ物から人（「ナスが好きなメンバーは？」）。
+// 登録がある人は発言の時期つきで、登録の無い人は名前だけを分けて書く（推測で埋めない）
+function answerFavoriteFoodsAll(raw) {
+  const active = MEMBERS.filter((member) => member.status !== MEMBER_STATUS.GRADUATED);
+  const rows = active.map((member) => ({ member, field: PROFILE_BY_ID.get(member.id)?.favoriteFoods ?? null })).filter((row) => row.field?.items?.length);
+  // 質問に登録の食べ物の名前（2文字以上）があれば、その食べ物の人だけ
+  // （「チョコミント」と聞いたら「チョコ」の人は入れない：当たった名前のうち、ほかの当たった名前の一部になっているものは使わない）
+  const hits = rows.flatMap((row) => row.field.items).filter((item) => [...item].length >= 2 && raw.includes(item.normalize("NFKC")));
+  const longest = hits.filter((item) => !hits.some((other) => other !== item && other.includes(item)));
+  const named = rows.filter((row) => row.field.items.some((item) => longest.includes(item)));
+  const asksByFood = named.length > 0;
+  const picked = asksByFood ? named : rows;
+  const line = (row) => `${row.member.name}：${row.field.items.join("・")}（${formatQaDate(row.field.asOf)}の${row.field.asOfNote.replace(/での発言$/, "での")}発言）`;
+  const missing = active.filter((member) => !rows.some((row) => row.member.id === member.id));
+  if (!picked.length) return notFound("favoriteFoodsAll", `${QA_NOT_FOUND_TEXT}メンバーの好きな食べ物は、アプリに登録されていません。`, { reason: "noData", details: [FAVORITE_FOOD_SCOPE] });
+  return result(QA_STATUS.ANSWER, "favoriteFoodsAll", {
+    text: asksByFood
+      ? `登録されている好きな食べ物に当たるメンバーは、${named.map((row) => row.member.name).join("・")}です。`
+      : `好きな食べ物が登録されているメンバーは${rows.length}人です（本人の公式の発言。今も同じとは限りません）。`,
+    details: [...picked.map(line), !asksByFood && missing.length ? `登録なし：${missing.map((member) => member.name).join("・")}` : null, FAVORITE_FOOD_SCOPE].filter(Boolean),
+    answerMemberIds: picked.map((row) => row.member.id),
+    evidence: [evidence("メンバーのプロフィール（公式の発言）", { checkedAt: picked[0].field.lastVerifiedDate ?? null, urls: picked.flatMap((row) => row.field.sourceUrls ?? []).slice(0, 3) })],
+  });
+}
+const FAVORITE_FOOD_PATTERN = PROFILE_FIELDS.find((entry) => entry.key === "favoriteFoods").pattern;
+// 食べ物の名前から人を聞いている質問か（「ナスが好きなメンバーは？」）。登録の食べ物の名前（2文字以上）があるときだけ
+function asksFoodHolder(raw) {
+  if (!/好き|好物|大好物/.test(raw) || !/メンバー|誰|だれ|人|子/.test(raw)) return false;
+  return MEMBERS.some((member) => (PROFILE_BY_ID.get(member.id)?.favoriteFoods?.items ?? []).some((item) => [...item].length >= 2 && raw.includes(item.normalize("NFKC"))));
 }
 
 // 登録に無いことを聞かれたときに、代わりに見せられる登録済みの項目（趣味・好きなもの）
@@ -3094,7 +3149,18 @@ function decide(parsed, today) {
       });
     }
     // 【R17】クレジットの人の名前から曲（「山本杏奈が振付をした曲」「HoneyWorksが作った曲」）
-    const creditName = !song ? /^(.{2,20}?)(が|の)(振り?付け?|作詞|作曲|編曲|作った|手がけた)/.exec(parsed.raw.normalize("NFKC"))?.[1]?.replace(/^.*[、。]/, "") : null;
+    // 【v457 qa7】「イコラブの曲って誰が作詞してるの？」の「イコラブの曲って誰」は人の名前ではない（聞き方の言葉・グループ名・「曲」を含むものは名前にしない）
+    const creditNameRaw = !song ? /^(.{2,20}?)(が|の)(振り?付け?|作詞|作曲|編曲|作った|手がけた)/.exec(parsed.raw.normalize("NFKC"))?.[1]?.replace(/^.*[、。]/, "") : null;
+    const creditName = creditNameRaw && !/誰|だれ|何|なに|どの|曲|歌|イコラブ|LOVE|イコールラブ|って$/i.test(creditNameRaw) ? creditNameRaw : null;
+    // 【v457 qa7】グループの曲の作詞（「イコラブの曲って誰が作詞してるの？」）：曲のデータの決まり（通常は指原莉乃の作詞）と、違う曲を答える
+    if (!song && !creditName && !(parsed.memberIds ?? []).length && kind?.source === "作詞" && /誰|だれ/.test(parsed.raw) && /曲|歌|イコラブ|LOVE|イコールラブ/i.test(parsed.raw)) {
+      const others = SONGS.flatMap((entry) => (entry.specialCredits ?? []).filter((credit) => /作詞/.test(credit.text ?? "")).map((credit) => `「${entry.title}」：${credit.text}`));
+      return result(QA_STATUS.ANSWER, "songCredits", {
+        text: "＝LOVE の曲の作詞は、ほとんどがプロデューサーの指原莉乃です。",
+        details: [others.length ? `通常と違う作詞として登録している曲：${others.join("／")}` : null, "曲のデータには、作詞・作曲などが通常と違う曲だけを、公式・報道で確かめて登録しています。曲ごとのクレジットは、＝LOVE 公式サイトの DISCOGRAPHY で確かめられます。"].filter(Boolean),
+        evidence: [evidence("楽曲のデータ（クレジット）")],
+      });
+    }
     if (creditName && /曲/.test(parsed.raw)) {
       const rows = SONGS.flatMap((entry) => (entry.specialCredits ?? []).filter((credit) => String(credit.text ?? "").includes(creditName) && (!kind || kind.test(credit.text))).map((credit) => ({ song: entry, credit })));
       if (rows.length) return result(QA_STATUS.ANSWER, "songCredits", { text: `曲のデータのクレジットに「${creditName}」の名前がある曲は、${[...new Set(rows.map((row) => `「${row.song.title}」`))].join("・")}です。`, details: rows.map((row) => `「${row.song.title}」：${row.credit.text}`), resultSet: makeResultSet("song", `${creditName}のクレジットがある曲`, songItems([...new Set(rows.map((row) => row.song))]), "asc"), evidence: [evidence("楽曲のデータ（クレジット）")] });
@@ -3391,7 +3457,12 @@ function decide(parsed, today) {
   }
   const program = findRegularProgram(parsed);
   if (program) return answerProgram(program);
-  if (has("regular")) return answerRegulars(null);
+  // 【v457 qa7】メンバー全員の好きな食べ物・食べ物から人
+  {
+    const text = parsed.raw.normalize("NFKC");
+    if ((FAVORITE_FOOD_PATTERN.test(text) && /みんな|メンバー|全員|誰|だれ|それぞれ|各|一覧/.test(text)) || asksFoodHolder(text)) return answerFavoriteFoodsAll(text);
+  }
+  if (has("regular")) return answerRegulars(null, parsed);
   if (has("cm")) return answerCommercials(null, parsed);
   if (has("live")) {
     const anniversary = answerAnniversaryLive(parsed, today);

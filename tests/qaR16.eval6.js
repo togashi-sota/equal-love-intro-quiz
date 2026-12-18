@@ -370,8 +370,8 @@ export const QA_R16_EVAL6 = [
   { cat: "unanswerable", q: "10周年ライブの会場ってどこ？", ok: ["notFound", "unknown"], has: [] },
   // アプリに無いデータ（チケットの倍率）
   { cat: "unanswerable", q: "東京ドームのチケットの倍率ってどれくらい？", ok: ["notFound", "unknown"], has: [] },
-  // 髙松瞳の favoriteThings は null（好きな食べ物の登録なし）
-  { cat: "unanswerable", q: "髙松瞳の好きな食べ物は？", ok: ["notFound", "unknown"], has: [] },
+  // 諸橋沙夏は好きな食べ物の登録なし（v457 qa7：髙松瞳は公式ブログの発言を登録したので替えた）
+  { cat: "unanswerable", q: "諸橋沙夏の好きな食べ物は？", ok: ["notFound", "unknown"], has: [] },
   // 歌詞の全文（著作権。アプリは歌詞を返さない）
   { cat: "unanswerable", q: "恋、はじめました。の歌詞を全部書いて", ok: ["refuse", "notFound", "unknown"], has: [] },
   // 11/27 のミュージックステーション出演はカレンダーにあるが、披露曲はアプリに無い（tvAppearances は 10/19 まで）

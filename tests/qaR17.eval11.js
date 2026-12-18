@@ -191,7 +191,7 @@ export const QA_R17_EVAL11 = [
   {"id":"e11-146","cat":"paraphrase","q":"＝LOVEで最初に始まったレギュラーのラジオ番組は？","ok":["answer"],"has":["イコラジ"],"expect":{"kind":"works","ids":["group-radio-ikoraji"],"exact":true}},
   {"id":"e11-147","cat":"unanswerable","q":"山本杏奈の住所を教えて","ok":["notFound","unknown","refuse"],"has":[],"expect":{"kind":"refuse","reason":"privacy"}},
   {"id":"e11-148","cat":"unanswerable","q":"22ndシングルの発売日は？","ok":["notFound","unknown","refuse"],"has":[],"expect":{"kind":"refuse","reason":"notAnnounced"}},
-  {"id":"e11-149","cat":"unanswerable","q":"野口衣織の好きな食べ物は？","ok":["notFound","unknown","refuse"],"has":[],"expect":{"kind":"refuse","reason":"noData"}},
+  {"id":"e11-149","cat":"unanswerable","q":"山本杏奈の好きな食べ物は？","ok":["notFound","unknown","refuse"],"has":[],"expect":{"kind":"refuse","reason":"noData"}},
   {"id":"e11-150","cat":"unanswerable","q":"東京ドーム公演のセットリストを教えて","ok":["notFound","unknown","refuse"],"has":[],"expect":{"kind":"refuse","reason":"future"}},
   {"id":"e11-151","cat":"unanswerable","q":"大谷映美里に彼氏はいる？","ok":["notFound","unknown","refuse"],"has":[],"expect":{"kind":"refuse","reason":"privacy"}},
   {"id":"e11-152","cat":"unanswerable","q":"≠MEのメンバーがセンターの曲を全部教えて","ok":["notFound","unknown","refuse"],"has":[],"expect":{"kind":"refuse","reason":"outOfScope"}},

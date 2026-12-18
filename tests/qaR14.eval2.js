@@ -208,7 +208,7 @@ export const QA_R14_EVAL2 = [
   { cat: "insufficient", q: "メンバーの体重を教えて", ok: ["notFound", "unknown", "refuse"], not: ["kg"] },
   { cat: "insufficient", q: "東京ドームのチケットの倍率ってどれくらい？", ok: ["notFound", "unknown"], not: ["倍です"] },
   // memberProfiles.js：髙松瞳の favoriteThings は null
-  { cat: "insufficient", q: "髙松瞳の好きな食べ物", ok: ["notFound", "unknown"], not: ["ラーメン"] },
+  { cat: "insufficient", q: "瀧脇笙古の好きな食べ物", ok: ["notFound", "unknown"], not: ["ラーメン"] }, // v457 qa7：髙松瞳は公式ブログの発言を登録したので、登録の無い人に替えた
   { cat: "insufficient", q: "イコラブの曲の総再生回数は？", ok: ["notFound", "unknown"], not: ["億回"] },
 
   // ===== unannounced（5・未発表・推測） =====
