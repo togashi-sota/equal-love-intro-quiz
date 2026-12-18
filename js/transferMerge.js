@@ -217,10 +217,21 @@ export function planTransferMerge(deviceEntries, incomingEntries, options = {}) 
     hold = { id: `transfer.${now}`, savedAt: now, kind: "transfer-merge", label: "引き継ぎのときにこの端末にあった値", items: heldItems, overwritten: [], confirmedAt: null };
     const holdValue = parseJson(entries[HOLD_LOGICAL_KEY]);
     const holds = Array.isArray(holdValue?.holds) ? holdValue.holds.filter((h) => h && typeof h.id === "string" && h.id !== hold.id) : [];
-    entries[HOLD_LOGICAL_KEY] = JSON.stringify({ ...(holdValue && typeof holdValue === "object" ? holdValue : { schemaVersion: 1 }), holds: [...holds, hold] });
+    // 【v457 merge7】同じ古いデータを何度も引き継いだとき、同じ中身の控えを重ねない（控えの画面に同じ行が並ばないように）。
+    //   今回の控えの項目が全部、前の引き継ぎの控えに「同じ値の組」で残っていれば、新しく足さずに、その控えを今回の控えとして返す。
+    //   1つでも値が違えば、今までどおり足す（戻せる値は必ずどこかの控えに残る）
+    const kept = new Set(holds.filter((h) => h.kind === hold.kind).flatMap((h) => (Array.isArray(h.items) ? h.items : []).map(holdItemSignature)));
+    const same = heldItems.every((item) => kept.has(holdItemSignature(item))) ? holds.find((h) => h.kind === hold.kind && (h.items ?? []).some((item) => holdItemSignature(item) === holdItemSignature(heldItems[0]))) : null;
+    if (same) hold = same;
+    else entries[HOLD_LOGICAL_KEY] = JSON.stringify({ ...(holdValue && typeof holdValue === "object" ? holdValue : { schemaVersion: 1 }), holds: [...holds, hold] });
   }
 
   return { entries, report, hold };
+}
+
+// 控えの1項目を比べるための文字列（キー・前の値・今の値の組）
+function holdItemSignature(item) {
+  return JSON.stringify([item?.key ?? "", item?.previous ?? null, item?.current ?? null]);
 }
 
 // 引き継いだあとに画面へ出す日本語（純粋関数）。mode が replace のときは report を null で渡す。

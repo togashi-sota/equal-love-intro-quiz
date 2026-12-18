@@ -480,7 +480,7 @@ export function readLiveNote(key, storage = globalThis.localStorage) {
 //   reason："replaced"（バックアップのあとで直した文に置き換えた前の文）／"other"（この端末の方が新しいので入れなかった別の端末の文）／
 //           "swapped"（控えの文に入れ替えたときの、それまでの文）／"deleted"（自分で全部消した文。古いバックアップを戻しても、消した文を戻さないための印にもなる）
 export const LIVE_NOTE_HELD_MAX = 3;
-// 今より1日以上先の時刻は、時計が進みすぎた端末の値として信じない（favoriteSongsLog と同じ考え）
+// 今より1日より先の時刻は、時計が進みすぎた端末の値として信じない（favoriteSongsLog と同じ考え）
 const NOTE_FUTURE_TOLERANCE_MS = 24 * 60 * 60 * 1000;
 
 function cleanHeld(list) {
@@ -538,8 +538,9 @@ export function writeLiveNote(key, note, storage = globalThis.localStorage, { ke
 //   戻り値：{ action: "add" | "replace" | "hold-incoming" | "same", record（書く記録。same のときは null） }
 //   ・この端末に無い（空）→ add（今までどおり）
 //   ・同じ文、または控えにもう同じ文がある → same
-//   ・バックアップの方があとで直した文（時刻が新しく、しかも今より1日以上先ではない）→ replace（この端末の文は控えへ）
-//   ・同じ時刻なのに文が違う・バックアップの時刻が当てにならない（今より1日以上先）→ hold-incoming（この端末の文のまま、バックアップの文を控えへ）
+//   ・バックアップの方があとで直した文（時刻が新しく、しかも今より1日より先ではない）→ replace（この端末の文は控えへ）
+//   ・同じ時刻なのに文が違う・バックアップの時刻が当てにならない（今より1日より先）→ hold-incoming（この端末の文のまま、バックアップの文を控えへ）
+//   ・【v457 merge7】この端末の時刻が今より1日より先 → hold-incoming（どちらが新しいか決められない）
 //   ・この端末の方がはっきり新しい（古いバックアップを後から戻した）→ same（この端末の文のまま。前の版の文で控えを埋めない）
 //   決められないときはどちらの文も消えない。置き換えたときは前の文が控えに残る
 export function planLiveNoteMerge(local, incoming, now = Date.now()) {
@@ -558,7 +559,8 @@ export function planLiveNoteMerge(local, incoming, now = Date.now()) {
   if (trustedIncoming && incAt > localAt) {
     return { action: "replace", record: { note: incNote, updatedAt: incAt, held: pushHeld(held, { note: localNote, updatedAt: localAt, heldAt: now, reason: "replaced" }, incNote) } };
   }
-  if (trustedIncoming && incAt < localAt) return { action: "same", record: null };
+  // 【v457 merge7・v455 レビュー R-3】この端末の時刻が今より1日より先（時計が進んでいたときに書いた）なら、はっきり新しいとは言えない → 下の hold-incoming（相手の文を控えへ）
+  if (trustedIncoming && incAt < localAt && localAt <= now + NOTE_FUTURE_TOLERANCE_MS) return { action: "same", record: null };
   return { action: "hold-incoming", record: { ...local, note: localNote, updatedAt: localAt, held: pushHeld(held, { note: incNote, updatedAt: incAt, heldAt: now, reason: "other" }, localNote) } };
 }
 
