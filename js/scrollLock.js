@@ -74,7 +74,8 @@ let lockedScrollY = 0;
 // カウントがずれる恐れがあるため、常に実際のDOM状態を正として同期する設計にしている。
 // これにより、フレンド詳細モーダルの上に称号一覧モーダルを重ねて開いたまま片方だけ
 // 閉じるような場合でも、もう片方が開いている間はロックが正しく維持される）。
-function syncScrollLockState() {
+// 【v457 ui6】テスト（tests/popupLayout.test.js）から「dialog を開く→固定→閉じる→元の位置」を確かめられるよう export した（動きは同じ）
+export function syncScrollLockState() {
   const shouldLock = hasVisibleOverlay();
   if (shouldLock && !isLocked) {
     isLocked = true;

@@ -3675,6 +3675,48 @@ dialog[open] {
   overscroll-behavior: contain;
 }
 
+/* 【v457 ui6】長いポップアップを下まで読んでも、上へ戻らずに閉じられるようにする共通の形（本人の依頼 2026-12-17）。
+   原因：見出しと［×］がスクロールする箱の中の普通の要素（または箱の中の position: absolute）だったので、
+   本文といっしょに上へ流れて見えなくなっていた（お知らせ・称号の一覧など）。
+   直し方は2つだけ。画面ごとの継ぎはぎはしない。
+   (1) 見出しの帯（題名＋［×］）がある箱：帯を箱の上に貼り付ける（position: sticky）。
+       帯は箱の上の余白（--popup-pad-top）の分だけ上へ広げて白で塗り、流れてくる本文が帯の後ろに隠れるようにする。
+       帯の高さは今までと同じ（余白を帯の中へ移しただけ）。止まっている間だけ下に細い線が見える。
+       使う箱：アプリのお知らせ・予定の画像の確認（どちらも <dialog>）・写真の「公演を選ぶ」。
+   (2) .modal-card（共通のモーダル 50 個以上）：先頭の［×］だけを箱の右上に貼り付ける（下の .modal-card > .modal-close-button:first-child）。
+       題名は本文といっしょに流れる（題名まで固定すると小さい画面で本文が狭くなるため）。
+   sticky の top は「箱の上の余白の内側」からの距離なので、余白の分だけ負にすると箱のいちばん上に付く。 */
+.app-updates-dialog {
+  --popup-pad-top: 14px;
+  --popup-pad-x: 14px;
+}
+
+.cal-image-dialog {
+  --popup-pad-top: 12px;
+  --popup-pad-x: 12px;
+}
+
+.ps-live-picker-box {
+  --popup-pad-top: 12px;
+  --popup-pad-x: 14px;
+}
+
+.app-updates-dialog > .app-updates-head,
+.cal-image-dialog > .cal-image-head,
+.ps-live-picker-box > .ps-live-picker-head {
+  position: sticky;
+  top: calc(-1 * var(--popup-pad-top));
+  z-index: 3;
+  margin: calc(-1 * var(--popup-pad-top)) calc(-1 * var(--popup-pad-x)) 0;
+  padding: var(--popup-pad-top) var(--popup-pad-x) 6px;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  background: #fff;
+  /* 本文と帯の境目（帯の中の白で、止まる前は本文の白と見分けがつかない） */
+  box-shadow: 0 1px 0 rgba(122, 59, 143, 0.12);
+}
+
 /* モーダルの中身。他の画面のようなガラスの透け感は使わず、不透明な背景で文字の読みやすさを優先する */
 /* 【2026-09-06新設、本人指示：実機フィードバック②】回答確認モーダル
    （js/answerConfirmPrompt.js）の曲名部分だけ、他の見出しと見分けやすいよう強調する。
@@ -3772,6 +3814,23 @@ dialog[open] {
 
 .modal-close-button:active {
   transform: scale(0.92);
+}
+
+/* 【v457 ui6】共通の形 (2)：カードの先頭の［×］を、カードを下まで動かしても右上に見えたままにする。
+   #player-modal（2026-10-30 夜間の修正）で使った形を、全部の .modal-card に広げた。
+   - position: sticky ＋ float: right：カードの右上に浮かせたまま、スクロールしても上に貼り付く。
+   - 位置は今までの absolute と同じ（カードの上 26px・右 20px の余白から、上へ 20px・右へ 14px ＝ カードの角から 6px）。
+   - 左と下の負の margin で、float の場所取りを 0 にする（見出しの折り返し・本文の位置は今までと同じ）。
+   - z-index：流れてくる本文（位置を指定した要素を含む）より手前に描く。影で本文と重なっても見分けられるようにする。
+   先頭でない［×］・flex のカード（聖地の使い方）は形が違うので対象外（聖地の使い方は css/seichi.css で同じ考え方）。
+   ::after の当たり判定の広げ（inset: -4px）はそのまま使える。 */
+.modal-card > .modal-close-button:first-child {
+  position: sticky;
+  top: -20px;
+  float: right;
+  z-index: 4;
+  margin: -20px -14px -44px -30px;
+  box-shadow: 0 2px 8px -2px rgba(74, 46, 66, 0.35);
 }
 
 .modal-card h3 {
@@ -23654,3 +23713,79 @@ button.search-mode-tab:active {
   min-height: 44px;
   align-self: flex-start;
 }
+
+/* ===== 【v457 ui6】小さいボタン・文字のリンクの押せる範囲を広げる共通の形（本人の依頼 2026-12-17 の 4） =====
+   見た目（文字の大きさ・丸の大きさ）と画面の長さは変えず、押して反応する範囲だけを広げる。
+   - ::before の透明な箱を、ボタンの真ん中から縦横に「最低 --hit-min（既定 44px）」まで広げる。ボタンより大きいときは広げない。
+   - :where() で詳しさを 0 にしているので、もとから position を決めているボタン（sticky・absolute など）はそのまま。
+   - 重要な操作（再生・メニュー・画面の移動・絞り込み）は 44px。詳細を開く行（summary）は、開いた中身の1行目を
+     取らないよう 40px にとどめる。
+   - 押せる範囲が少し重なる所（折り返したチップの行のすき間）は、あとに描かれる方が勝つ。見た目の範囲は取られない
+     （ui6 の HIT の測定で「見た目の中をほかに取られた点 0」を確かめた）。
+   - 横に流すチップの列（overflow-x: auto）は、広げた箱が列からはみ出すと列が縦にもスクロールしてしまう。
+     列の上下の内側の余白を広げ、同じだけ外の余白を負にして、列の高さ・画面の長さを変えない（下の2つと css/historyPages.css の .tv-chips）。 */
+:where(.anime-song-sub-link, .rules-link, .live-hub-crumb, .live-hub-chip, .anniv-event-link,
+  .search-category-chip, .history-filter-chip, .tv-chip, .weak-songs-mode-toggle .leaderboard-tab-button, .seichi-example-chip,
+  .play-button, .track-more-button, .header-icon-button, .continuous-play-repeat-cycle-button, .single-group-bulk-button,
+  .fan-profiles-title-list-button, .cal-oshi-hint, .continuous-play-settings-entry,
+  .live-hub-more-summary, .continuous-play-help-summary, .stage-voice-cast-summary, .fan-profiles-details-summary) {
+  position: relative;
+}
+
+:where(.anime-song-sub-link, .rules-link, .live-hub-crumb, .live-hub-chip, .anniv-event-link,
+  .search-category-chip, .history-filter-chip, .tv-chip, .weak-songs-mode-toggle .leaderboard-tab-button, .seichi-example-chip,
+  .play-button, .track-more-button, .header-icon-button, .continuous-play-repeat-cycle-button, .single-group-bulk-button,
+  .fan-profiles-title-list-button, .cal-oshi-hint, .continuous-play-settings-entry,
+  .live-hub-more-summary, .continuous-play-help-summary, .stage-voice-cast-summary, .fan-profiles-details-summary)::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--hit-min, 44px));
+  height: max(100%, var(--hit-min, 44px));
+  transform: translate(-50%, -50%);
+}
+
+:where(.live-hub-more-summary, .continuous-play-help-summary, .stage-voice-cast-summary, .fan-profiles-details-summary) {
+  --hit-min: 40px;
+}
+
+/* 楽曲一覧の「歴代センター一覧へ」「CD売上・チャート記録へ」（文の中の小さなボタン、高さ 17px）。
+   2つは 2px の間で上下に並び、下は 6px で［MVを見る］［歌詞を見る］なので、真ん中から 44px に広げると
+   下の「CD売上〜」の箱が上の「歴代センター〜」を覆ってしまった（ui6 の HIT の測定で、上のボタンが押せなくなった）。
+   そこで、ほかのボタンに届かない向きにだけ広げる：
+   - 左右はどれも 8px（左の再生ボタンとは 10px 離れている）。
+   - 「歴代センター一覧へ」は上へ 12px（上は説明の文で、押せる物が無い）・下へ 1px。
+   - 「CD売上〜」と、クレジットの中の「▶ 詳しく見る」は上下 3px（上下にほかのボタン・リンクがあり得るため）。 */
+.track-credit-nav-button {
+  position: relative;
+}
+
+.track-credit-nav-button::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: -8px;
+  right: -8px;
+}
+
+.track-centers-link::before {
+  top: -12px;
+  bottom: -1px;
+}
+
+/* 横に流すチップの列：広げた箱（上下 6〜7px）が入るだけ内側の余白を足し、外の余白を同じだけ負にする */
+.search-category-row {
+  margin-top: -6px;
+  padding-top: 8px;
+}
+
+.history-filter-chips {
+  margin-top: -6px;
+  margin-bottom: 10px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+/* .tv-chips は css/historyPages.css（あとで読まれる）で同じように直した */

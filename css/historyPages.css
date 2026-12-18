@@ -230,7 +230,12 @@
   display: flex;
   gap: 6px;
   overflow-x: auto;
-  padding-bottom: 2px;
+  /* 【v457 ui6】チップの押せる範囲（css/style.css の共通の形で上下 7px 広げる）が列に入るよう上下の余白を 7px にし、
+     増えた分は外の余白を負にして、列の高さ・画面の長さは今までと同じ（前は padding-bottom: 2px だけ） */
+  margin-top: -7px;
+  margin-bottom: -5px;
+  padding-top: 7px;
+  padding-bottom: 7px;
 }
 
 .tv-chip {

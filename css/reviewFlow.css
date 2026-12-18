@@ -43,12 +43,19 @@
 /* ---- 選択シート：画面の下から出る（片手で押しやすい） ---- */
 .missed-song-sheet-overlay {
   align-items: flex-end;
-  padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 12px calc(12px + var(--safe-bottom));
 }
 .missed-song-sheet {
   max-width: 440px;
   padding: 18px 16px 14px;
 }
+/* 【v457 ui6】［×］を右上に貼り付ける共通の形（css/style.css の「共通の形 (2)」）を、このシートの余白（上 18px・右 16px）に合わせる。
+   位置は今までと同じ（シートの角から 6px） */
+.modal-card.missed-song-sheet > .modal-close-button:first-child {
+  top: -12px;
+  margin: -12px -10px -44px -34px;
+}
+
 .missed-song-sheet-eyebrow {
   margin: 0 52px 2px 0;
   font-size: 0.75rem;
