@@ -86,6 +86,12 @@ function countText(works, videoEnabled) {
 //        updateWorks(ids, fields), videoEnabled, storyEnabled, openPlayer(works, mode, title), openViewer(list, index), aboutStudio() }
 export const HOME_GRID_MAX = 60; // ホームの一覧に並べる数（それより多いときは［すべて（N件）を見る］で思い出アルバムへ）
 export const HOME_MEMORY_CARDS = 8; // 「思い出」の横の列に並べる数
+// 【v457 photo7】写真・動画が多いときは、新しく追加した分（最大 HOME_PREVIEW_LIMIT 件）で先に一覧を描き、全部を読み終えたら描き直す。
+// 測った結果（C:\EqualLove-ai-lab\v457\photo7\NOTES.md）：作品 10,000件の WebKit で、全部を読むのに 40〜60秒、新しい 120件だけなら 0.7〜1.5秒。
+// 先に描く分では、全部が要るもの（件数ごとの切り替え・思い出の列・公演の候補・再生のボタン）は描かない（全部を読んだあとに描く）。
+// 少ないとき（HOME_PREVIEW_FROM 件より少ない）は全部を読んでも速いので、今までどおり1回だけ描く。
+export const HOME_PREVIEW_LIMIT = 120;
+export const HOME_PREVIEW_FROM = 500;
 // 【v447 photo3】ホームの一覧のまとめ方（日・月・年・公演・追加した順）。選んだものはこの端末に覚える（無くても「日ごと」で動く）
 export const HOME_GROUP_KEY = "equalLovePhoto.homeGroup.v1";
 export const HOME_GROUPS = Object.freeze([
@@ -254,9 +260,23 @@ export function renderPhotoHome(content, api) {
   );
   put(content, keep, tools, api.aboutStudio());
 
+  // 【v457 photo7】先に描く分の読み込み（多いときだけ）。全部の読み込みは、先に描く分を描いて最初の縮小画像が出てから頼む（下の previewShown）。
+  // 測った結果：同じ入れ物の読み込みを同時に頼むと、あとから頼んだ少しの読み込み（新しい 120件）が全部の読み込みの後ろで待たされた（Chromium）。
+  // WebKit では、全部の読み込みの間は部品（photoMemories.js）の読み込みや縮小画像の表示も待たされた（推定：どれも同じ裏の処理を通るため）。
+  const previewRequest = api.loadPreviewWorks ? api.loadPreviewWorks().catch(() => null) : Promise.resolve(null);
+  let previewShown = previewRequest;
+  const loadAllWorks = () => previewShown.then(() => api.loadAllWorks());
+  // 縮小画像の URL：同じ作品（同じ id・直した時刻・大きさ）なら、先に描いた分の URL を使い回す（描き直しで画像を読み直さない・ちらつかない）
+  const thumbUrls = new Map();
+  const thumbUrl = (work) => {
+    const key = `${work.workId}:${work.updatedAt ?? ""}:${work.thumb?.size ?? ""}`;
+    if (!thumbUrls.has(key)) thumbUrls.set(key, api.objectUrl(work.thumb));
+    return thumbUrls.get(key);
+  };
+
   import("./photoStudioImport.js")
     // 【v452 photo2】保存した数は保存先の作品で確かめ直す（途中で閉じたとき、記録が1件少ないことがあった）
-    .then(async (module) => [module, await module.readUnfinishedImportChecked({ listWorks: () => api.loadAllWorks() })])
+    .then(async (module) => [module, await module.readUnfinishedImportChecked({ listWorks: loadAllWorks })])
     .then(([module, info]) => {
       if (!info || !api.isCurrent()) return;
       const notice = h(
@@ -282,17 +302,27 @@ export function renderPhotoHome(content, api) {
       );
     })
     .catch(() => {});
-  Promise.all([api.loadAllWorks(), import("./photoMemories.js")])
-    .then(([works, memoriesModule]) => {
+  // preview：先に描く分のとき { total（全部の数） }。全部を読んだあとは null
+  const fill = (works, memoriesModule, preview = null) => {
       if (!api.isCurrent()) return;
       if (works.length === 0) {
+        // 先に描いた分があるのに、全部を読んだら0件（その間にほかの画面で全部消した）：空のホームを描き直す
+        if (!preview && keep.dataset.preview) {
+          setChildren(content);
+          renderPhotoHome(content, api);
+          return;
+        }
         setChildren(playButtons, h("p", { class: "ps-hub-empty", id: "ps-hub-play-empty", text: "写真・動画を入れると、ここからすぐ再生できます。" }));
         return;
       }
       keepEmpty.hidden = true;
       keepEmpty.querySelector("#ps-home-add-files")?.closest("label")?.remove();
       keep.querySelector("#ps-home-top-add")?.replaceWith(addButton("ps-home-add-files", "追加", "ps-button ps-button--small ps-home-add"));
-      keepCount.textContent = countText(works, api.videoEnabled);
+      keepCount.textContent = preview ? `${preview.total}件・読み込み中` : countText(works, api.videoEnabled); // SE の幅でも切れない短さ（「（読み込み中…）」は SE で切れた）
+      // 先に描いた分か（全部を読んだら外す）。読み上げにも「まだ途中」と伝える
+      if (preview) keep.dataset.preview = "1";
+      else delete keep.dataset.preview;
+      strip.setAttribute("aria-busy", preview ? "true" : "false");
       const groups = memoriesModule.memoryGroups(works);
       const openGroup = (group) => api.push("album", memoryOpenArgs(group));
       // 最近の思い出（いちばん新しく追加したまとまり）を大きく
@@ -307,7 +337,7 @@ export function renderPhotoHome(content, api) {
           h(
             "button",
             { type: "button", class: "ps-home-hero-open", id: "ps-home-hero-open", "aria-label": `最近の思い出「${memoryTitle(latest)}」を開く`, onclick: () => openGroup(latest) },
-            h("img", { src: api.objectUrl(cover.thumb), alt: "", decoding: "async" }),
+            h("img", { src: thumbUrl(cover), alt: "", decoding: "async" }),
             h(
               "span",
               { class: "ps-home-hero-text" },
@@ -321,6 +351,85 @@ export function renderPhotoHome(content, api) {
           h("button", { type: "button", class: "ps-home-hero-play", id: "ps-home-hero-play", "aria-label": "この思い出を再生する", onclick: () => api.openPlayer(latest.photos > 0 ? latest.works.filter((work) => work.kind !== "video") : latest.works, latest.photos > 0 ? "slideshow" : "videos", memoryTitle(latest)) }, lineIcon(PLAY_ICON), h("span", { text: "再生" })),
         ),
       );
+      // 写真・動画の一覧（3列）。思い出の新しい順・日ごとの見出し。多いときは最初の60件だけ（残りは思い出アルバムで）
+      // 【v447 photo3】まとめ方（日・月・年・公演・追加した順）を小さな選ぶ欄で。日ごと・公演ごとの見出しは押すとその思い出へ
+      let kind = "all";
+      let groupMode = readHomeGroup();
+      const groupSelect = h(
+        "select",
+        { class: "pfe-select ps-round-select ps-home-groupsel", id: "ps-home-group", "aria-label": "一覧のまとめ方" },
+        HOME_GROUPS.map((item) => h("option", { value: item.id, text: item.label, selected: item.id === groupMode })),
+      );
+      groupSelect.addEventListener("change", () => {
+        groupMode = groupSelect.value;
+        writeHomeGroup(groupMode);
+        drawGrid();
+      });
+      const ordered = [...groups].sort((a, b) => b.newest - a.newest || (a.day < b.day ? 1 : -1));
+      const drawKinds = () => {
+        const counts = { all: works.length, photo: works.filter((work) => work.kind !== "video").length, video: works.filter((work) => work.kind === "video").length };
+        const both = api.videoEnabled && counts.video > 0 && counts.photo > 0;
+        kinds.hidden = !both;
+        setChildren(
+          kinds,
+          both
+            ? h(
+                "div",
+                { class: "ps-album-kinds", role: "radiogroup", "aria-label": "見るもの" },
+                [["all", "すべて"], ["photo", "写真"], ["video", "動画"]].map(([id, label]) =>
+                  h("button", { type: "button", class: "ps-kind-button", role: "radio", "aria-checked": kind === id ? "true" : "false", dataset: { kind: id }, text: preview ? label : `${label} ${counts[id]}`, disabled: Boolean(preview), onclick: () => { kind = id; drawKinds(); drawGrid(); } }),
+                ),
+              )
+            : null,
+        );
+      };
+      const drawGrid = () => {
+        const test = (work) => kind === "all" || (kind === "video" ? work.kind === "video" : work.kind !== "video");
+        const total = preview ? preview.total : works.filter(test).length;
+        const sections = homeSections(groupMode, ordered, works);
+        const all = sections.flatMap((section) => section.works.filter(test));
+        const nodes = [];
+        let shown = 0;
+        for (const section of sections) {
+          const list = section.works.filter(test);
+          if (list.length === 0 || shown >= HOME_GRID_MAX) continue;
+          const take = list.slice(0, HOME_GRID_MAX - shown);
+          nodes.push(
+            section.open
+              ? h("button", { type: "button", class: "ps-home-day ps-home-day--open", dataset: { day: section.open.day }, "aria-label": `${section.title}の思い出を開く`, onclick: () => openGroup(section.open) }, sectionTitle(section), h("small", { text: `${section.works.length}件 ›` }))
+              : h("p", { class: "ps-home-day" }, sectionTitle(section), h("small", { text: `${section.works.length}件` })),
+          );
+          nodes.push(
+            h(
+              "div",
+              { class: "ps-home-grid-row" },
+              take.map((work) =>
+                h(
+                  "button",
+                  { type: "button", class: "ps-hub-thumb", dataset: { workId: work.workId }, "aria-label": `${work.kind === "video" ? "動画" : "写真"}を大きく見る`, onclick: () => api.openViewer(all, all.indexOf(work)) },
+                  h("img", { src: thumbUrl(work), alt: "", decoding: "async", loading: "lazy" }),
+                  work.kind === "video" ? h("span", { class: "ps-hub-thumb-video", "aria-hidden": "true", text: "▶" }) : null,
+                ),
+              ),
+            ),
+          );
+          shown += take.length;
+        }
+        // まとめ方の選ぶ欄は、最初の見出しと同じ行の右に（1行ぶん増やさない）
+        if (works.length >= 2 && nodes.length > 0) nodes[0] = h("div", { class: "ps-home-gridhead" }, nodes[0], groupSelect);
+        strip.hidden = false;
+        setChildren(strip, nodes);
+        setChildren(more, total > shown ? h("button", { type: "button", class: "ps-button ps-button--ghost ps-home-all", id: "ps-hub-more", onclick: () => api.push("album", {}) }, h("b", { text: `すべて（${total}件）を見る` }), h("small", { text: "アルバム・探す・選ぶ" })) : h("button", { type: "button", class: "ps-text-button ps-home-all-link", id: "ps-home-all-link", onclick: () => api.push("album", {}) }, "アルバム・探す・選ぶ ›"));
+      };
+      // 【v457 photo7】先に描く分では、ここまで（写真の一覧）と［すべて（N件）を見る］だけ。
+      // 写真／動画の切り替えは、数を出さずに押せない形で場所だけ取る（全部を読んだあとに一覧が下へずれないように）
+      if (preview) {
+        drawKinds();
+        drawGrid();
+        return;
+      }
+      drawKinds();
+      drawGrid();
       // 公演の候補（公演がまだ入っていない日のうち、新しい1日だけ）。データは使うときだけ読む
       // 【v445】ライブ履歴・セトリの公演が無いときは、カレンダー（公式の予定）のライブ・お話し会なども候補に（firstLiveSuggestion）
       memoriesModule
@@ -349,86 +458,14 @@ export function renderPhotoHome(content, api) {
             "div",
             { class: "ps-home-memory-row", id: "ps-home-memory-row" },
             yearCard,
-            past.length > 0 ? h("button", { type: "button", class: "ps-home-memory ps-home-memory--past ps-hub-onthisday", id: "ps-hub-onthisday", onclick: () => api.push("album", { smart: "on-this-day" }) }, h("img", { src: api.objectUrl((past.find((work) => work.kind !== "video") ?? past[0]).thumb), alt: "", decoding: "async", loading: "lazy" }), h("b", { text: "過去の今ごろ" }), h("small", { text: `（${past.length}件）を見る ›` })) : null,
+            past.length > 0 ? h("button", { type: "button", class: "ps-home-memory ps-home-memory--past ps-hub-onthisday", id: "ps-hub-onthisday", onclick: () => api.push("album", { smart: "on-this-day" }) }, h("img", { src: thumbUrl(past.find((work) => work.kind !== "video") ?? past[0]), alt: "", decoding: "async", loading: "lazy" }), h("b", { text: "過去の今ごろ" }), h("small", { text: `（${past.length}件）を見る ›` })) : null,
             others.map((group) => {
               const image = group.works.find((work) => work.kind !== "video") ?? group.works[0];
-              return h("button", { type: "button", class: `ps-home-memory${group.live ? " is-live" : ""}`, dataset: { day: group.day }, onclick: () => openGroup(group) }, h("img", { src: api.objectUrl(image.thumb), alt: "", decoding: "async", loading: "lazy" }), h("b", { text: memoryTitle(group) }), h("small", { text: memoryTileSub(group) }));
+              return h("button", { type: "button", class: `ps-home-memory${group.live ? " is-live" : ""}`, dataset: { day: group.day }, onclick: () => openGroup(group) }, h("img", { src: thumbUrl(image), alt: "", decoding: "async", loading: "lazy" }), h("b", { text: memoryTitle(group) }), h("small", { text: memoryTileSub(group) }));
             }),
           ),
         );
       }
-      // 写真・動画の一覧（3列）。思い出の新しい順・日ごとの見出し。多いときは最初の60件だけ（残りは思い出アルバムで）
-      // 【v447 photo3】まとめ方（日・月・年・公演・追加した順）を小さな選ぶ欄で。日ごと・公演ごとの見出しは押すとその思い出へ
-      let kind = "all";
-      let groupMode = readHomeGroup();
-      const groupSelect = h(
-        "select",
-        { class: "pfe-select ps-round-select ps-home-groupsel", id: "ps-home-group", "aria-label": "一覧のまとめ方" },
-        HOME_GROUPS.map((item) => h("option", { value: item.id, text: item.label, selected: item.id === groupMode })),
-      );
-      groupSelect.addEventListener("change", () => {
-        groupMode = groupSelect.value;
-        writeHomeGroup(groupMode);
-        drawGrid();
-      });
-      const ordered = [...groups].sort((a, b) => b.newest - a.newest || (a.day < b.day ? 1 : -1));
-      const drawKinds = () => {
-        const counts = { all: works.length, photo: works.filter((work) => work.kind !== "video").length, video: works.filter((work) => work.kind === "video").length };
-        const both = api.videoEnabled && counts.video > 0 && counts.photo > 0;
-        kinds.hidden = !both;
-        setChildren(
-          kinds,
-          both
-            ? h(
-                "div",
-                { class: "ps-album-kinds", role: "radiogroup", "aria-label": "見るもの" },
-                [["all", "すべて"], ["photo", "写真"], ["video", "動画"]].map(([id, label]) =>
-                  h("button", { type: "button", class: "ps-kind-button", role: "radio", "aria-checked": kind === id ? "true" : "false", dataset: { kind: id }, text: `${label} ${counts[id]}`, onclick: () => { kind = id; drawKinds(); drawGrid(); } }),
-                ),
-              )
-            : null,
-        );
-      };
-      const drawGrid = () => {
-        const test = (work) => kind === "all" || (kind === "video" ? work.kind === "video" : work.kind !== "video");
-        const total = works.filter(test).length;
-        const sections = homeSections(groupMode, ordered, works);
-        const all = sections.flatMap((section) => section.works.filter(test));
-        const nodes = [];
-        let shown = 0;
-        for (const section of sections) {
-          const list = section.works.filter(test);
-          if (list.length === 0 || shown >= HOME_GRID_MAX) continue;
-          const take = list.slice(0, HOME_GRID_MAX - shown);
-          nodes.push(
-            section.open
-              ? h("button", { type: "button", class: "ps-home-day ps-home-day--open", dataset: { day: section.open.day }, "aria-label": `${section.title}の思い出を開く`, onclick: () => openGroup(section.open) }, sectionTitle(section), h("small", { text: `${section.works.length}件 ›` }))
-              : h("p", { class: "ps-home-day" }, sectionTitle(section), h("small", { text: `${section.works.length}件` })),
-          );
-          nodes.push(
-            h(
-              "div",
-              { class: "ps-home-grid-row" },
-              take.map((work) =>
-                h(
-                  "button",
-                  { type: "button", class: "ps-hub-thumb", dataset: { workId: work.workId }, "aria-label": `${work.kind === "video" ? "動画" : "写真"}を大きく見る`, onclick: () => api.openViewer(all, all.indexOf(work)) },
-                  h("img", { src: api.objectUrl(work.thumb), alt: "", decoding: "async", loading: "lazy" }),
-                  work.kind === "video" ? h("span", { class: "ps-hub-thumb-video", "aria-hidden": "true", text: "▶" }) : null,
-                ),
-              ),
-            ),
-          );
-          shown += take.length;
-        }
-        // まとめ方の選ぶ欄は、最初の見出しと同じ行の右に（1行ぶん増やさない）
-        if (works.length >= 2 && nodes.length > 0) nodes[0] = h("div", { class: "ps-home-gridhead" }, nodes[0], groupSelect);
-        strip.hidden = false;
-        setChildren(strip, nodes);
-        setChildren(more, total > shown ? h("button", { type: "button", class: "ps-button ps-button--ghost ps-home-all", id: "ps-hub-more", onclick: () => api.push("album", {}) }, h("b", { text: `すべて（${total}件）を見る` }), h("small", { text: "アルバム・探す・選ぶ" })) : h("button", { type: "button", class: "ps-text-button ps-home-all-link", id: "ps-home-all-link", onclick: () => api.push("album", {}) }, "アルバム・探す・選ぶ ›"));
-      };
-      drawKinds();
-      drawGrid();
       const modes = playableModes(works, { videoEnabled: api.videoEnabled });
       playNote.textContent = modes.map((item) => item.label).join("・");
       setChildren(
@@ -440,8 +477,34 @@ export function renderPhotoHome(content, api) {
           ),
         modes.some((item) => item.mode === "mixed") ? h("button", { type: "button", class: "ps-hub-button ps-hub-button--ghost", id: "ps-hub-play-more", onclick: () => api.push("play", {}) }, "まぜて再生・そのほか") : null,
       );
+  };
+  const memoriesReady = import("./photoMemories.js");
+  // 先に描く分（多いときだけ）。全部が先に届いたら使わない
+  let fullArrived = false;
+  if (api.loadPreviewWorks) {
+    previewShown = Promise.all([previewRequest, memoriesReady])
+      .then(([preview, memoriesModule]) => {
+        if (!preview || preview.works.length === 0 || fullArrived || !api.isCurrent()) return null;
+        fill(preview.works, memoriesModule, { total: preview.total });
+        return imagesShown(keep, PREVIEW_IMAGES_WAITED, PREVIEW_WAIT_MS);
+      })
+      .catch(() => null);
+  }
+  Promise.all([loadAllWorks(), memoriesReady])
+    .then(([works, memoriesModule]) => {
+      fullArrived = true;
+      fill(works, memoriesModule);
     })
     .catch(() => {});
+}
+
+// 【v457 photo7】先に描いたあと、全部の読み込みを頼む前に待つ：最初の数枚の縮小画像が出るまで（長くても PREVIEW_WAIT_MS）
+export const PREVIEW_IMAGES_WAITED = 12; // 最近の思い出＋一覧の最初の数行（iPhone の1画面ぶん）
+export const PREVIEW_WAIT_MS = 1500;
+export function imagesShown(root, count, ms) {
+  const images = [...root.querySelectorAll("img")].slice(0, count);
+  const decoded = Promise.all(images.map((image) => (typeof image.decode === "function" ? image.decode().catch(() => {}) : Promise.resolve())));
+  return Promise.race([decoded, new Promise((resolve) => setTimeout(resolve, ms))]);
 }
 
 // 【v445 photo】「〇〇年のふり返り」の入口のカード（画面は js/photoYearReview.js。開いたときだけ読む）
