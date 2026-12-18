@@ -25,8 +25,9 @@ function runDataTests() {
   const records = MAGAZINE_RECORDS;
   // 公式 SCHEDULE の雑誌の候補 358 件から、雑誌ではない 14 件を除き（v452 R2 のあとに S Cawaii! の Web 記事 1 件を除外）、同じ日・同じ号・同じ掲載の形の告知を 1 件にまとめた（1 組。v452 research・検証役の指摘で連載とそれ以外は分けた）
   // 【v455 mag4】全件の照合のあと、候補選びで漏れていた掲載 38 件を足した（343 → 381）
-  assertEqual(records.length, 381, "雑誌：掲載は381件（公式 SCHEDULE の告知から。v455 mag4 の時点）");
-  assertEqual(MAGAZINES_CHECKED_DATE, "2026-12-17", "雑誌：確かめた日（v455 mag4 の全件の照合）");
+  // 【v457 qa7】v455 で読み残した題名 523 件を見て、graduation2019中学卒業 1 件を足した（381 → 382）
+  assertEqual(records.length, 382, "雑誌：掲載は382件（公式 SCHEDULE の告知から。v457 qa7 の時点）");
+  assertEqual(MAGAZINES_CHECKED_DATE, "2026-12-18", "雑誌：確かめた日（v457 qa7 の読み残しの確認）");
   assertEqual(new Set(records.map((r) => r.id)).size, records.length, "雑誌：id が重ならない");
   const urls = records.flatMap((r) => r.officialUrls);
   assertEqual(new Set(urls).size, urls.length, "雑誌：同じ公式の告知が2件に入っていない");
@@ -72,9 +73,9 @@ function runDataTests() {
   const all = records.find((r) => r.id === "mag-2021-12-28-4848");
   assertEqual(all && all.allMembers === true && describeGroupMagazineParticipation(all).startsWith("＝LOVE全員（当時"), true, "雑誌：告知に「全メンバー」とある号だけ「＝LOVE全員（当時n人）」");
   // 【v455 mag4】全件の照合で直した・足したもの
-  const verified = records.filter((r) => r.lastVerifiedDate);
+  const verified = records.filter((r) => r.lastVerifiedDate === "2026-12-17");
   assertEqual(verified.length, 42, "雑誌：直した 4 件・足した 38 件に lastVerifiedDate");
-  assertEqual(verified.every((r) => r.lastVerifiedDate === "2026-12-17" && r.officialUrls.length > 0), true, "雑誌：直した・足した記録は確かめた日と公式の告知を持つ");
+  assertEqual(records.every((r) => !r.lastVerifiedDate || (["2026-12-17", "2026-12-18"].includes(r.lastVerifiedDate) && r.officialUrls.length > 0)), true, "雑誌：直した・足した記録は確かめた日と公式の告知を持つ");
   assertEqual(records.every((r) => (r.verificationUrls ?? []).every((u) => /^https:\/\//.test(u))), true, "雑誌：公式以外の出典は https の URL");
   assertEqual(records.every((r) => !r.verificationUrls || r.lastVerifiedDate), true, "雑誌：公式以外の出典を持つ記録には確かめた日もある");
   assertEqual(records.find((r) => r.id === "mag-2024-07-16-8186")?.memberIds.join(","), "oba-hana,noguchi-iori,yamamoto-anna", "雑誌：EX大衆 2024年8月号は連載の大場花菜とインタビューの野口衣織・山本杏奈（出演の欄の2行目）");
@@ -88,6 +89,13 @@ function runDataTests() {
   assertEqual(bog && `${bog.coverMemberIds.join(",")}／${bog.memberIds.length}人`, "otani-emiri,saito-nagisa,sasaki-maika／6人", "雑誌：BIG ONE GIRLS 9月号は表紙3人・中面3人（告知の「表紙：」「中面：」）");
   const added = ["4641", "5751", "6941", "7252", "11597", "12301"];
   assertEqual(urls.some((u) => added.some((id) => u.endsWith(`/${id}`))), false, "雑誌：Web の記事・会社の冊子・ボイスドラマ・ブランドのカタログは入れない（v455 mag4 の判断）");
+  // 【v457 qa7】読み残しの題名から足したもの・入れないと決めたもの
+  const v457 = records.filter((r) => r.lastVerifiedDate === "2026-12-18");
+  assertEqual(v457.map((r) => r.id).join(","), "mag-2019-03-01-1351", "雑誌：v457 qa7 で足したのは graduation2019中学卒業 の1件");
+  const grad = records.find((r) => r.id === "mag-2019-03-01-1351");
+  assertEqual(grad && `${grad.magazine}／${grad.publisher}／${grad.memberIds.join(",")}／${grad.form}／${(grad.roles ?? []).join(",")}／${grad.issue ?? "号なし"}／${(grad.coverMemberIds ?? []).length}`, "graduation2019中学卒業／東京ニュース通信社／saito-nagisa／solo／グラビア／号なし／0", "雑誌：graduation2019中学卒業は告知のとおり（雑誌名・出版社・齊藤なぎさ・制服グラビア。号と表紙は告知に無いので書かない）");
+  const notAdded457 = ["7009", "7607", "8346", "6972", "4566", "7391", "8473", "9917", "11409", "6820", "2479"];
+  assertEqual(urls.some((u) => notAdded457.some((id) => u.endsWith(`/${id}`))), false, "雑誌：新聞の別刷り（BAY☆スタ）・S Cawaii! の Web 記事・単行本（オフィシャルブック・衣装本・書籍）・ブランドブック・フリーペーパーは入れない（v457 qa7 の判断）");
   const groupNoAll = getGroupMagazines().find((r) => !r.allMembers);
   assertEqual(groupNoAll ? describeGroupMagazineParticipation(groupNoAll) : "", "＝LOVE名義（告知に個人名なし）", "雑誌：「全員」と書かれていない＝LOVE名義は全員と言わない");
 }

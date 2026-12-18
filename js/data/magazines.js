@@ -15,8 +15,10 @@
 //   （道具：C:\EqualLove-ai-lab\v455\mag4\tools\verify.mjs）。直し 4 件・足りなかった掲載 38 件（v452 の候補選びで題名の語が足りず漏れた
 //   アニメージュ・TopYell NEO・ウォーカー系のムックなど）を足した。直した・足した記録には lastVerifiedDate、公式以外の出典で確かめた発売日には
 //   verificationUrls（大手書店・出版社の書誌）を付けた。表紙の画像・誌面は今までどおり持たない。
+// ■ 【2026-12-18 v457 qa7】v455 で読み残した公式 SCHEDULE の題名 523 件を1件ずつ見て、雑誌の可能性がある・迷う 20 件の告知を読んだ。足したのは
+//   graduation2019中学卒業（東京ニュース通信社）の 1 件だけ。残りはラジオ・テレビ・配信・Web の記事・単行本・ブランドブック・新聞の別刷り（BAY☆スタ）で入れない。
 // ■ 新しい掲載が出たら：公式 SCHEDULE の告知を見て、この配列に1件足す（並びは date の新しい順に表示側で決める）。
-export const MAGAZINES_CHECKED_DATE = "2026-12-17";
+export const MAGAZINES_CHECKED_DATE = "2026-12-18";
 export const MAGAZINE_FORMS = Object.freeze({ SOLO: "solo", MULTIPLE: "multiple", GROUP: "group" });
 export const MAGAZINE_ROLES = Object.freeze(["表紙", "裏表紙", "巻頭", "グラビア", "インタビュー", "対談", "特集", "ファッション", "美容", "連載", "付録"]);
 export const MAGAZINE_RECORDS = [
@@ -344,6 +346,7 @@ export const MAGAZINE_RECORDS = [
   {"id": "mag-2019-03-20-1503", "date": "2019-03-20", "magazine": "non-no", "issue": "5月号", "publisher": "集英社", "memberIds": ["otani-emiri"], "form": "solo", "officialUrls": ["https://equal-love.jp/schedule/detail/1503"], "publisherUrls": ["https://nonno.hpplus.jp"]},
   {"id": "mag-2019-03-13-1472", "date": "2019-03-13", "magazine": "IDOL AND READ", "issue": "018", "publisher": "アクセル・コミュニケーションズ", "memberIds": ["morohashi-sana"], "form": "solo", "roles": ["インタビュー"], "officialUrls": ["https://equal-love.jp/schedule/detail/1472"], "publisherUrls": ["https://www.shinko-music.co.jp/series/idol-and-read/"]},
   {"id": "mag-2019-03-08-1463", "date": "2019-03-08", "magazine": "Platinum FLASH", "issue": "vol.9", "publisher": "光文社", "memberIds": ["otani-emiri", "takamatsu-hitomi"], "form": "multiple", "officialUrls": ["https://equal-love.jp/schedule/detail/1463"]},
+  {"id": "mag-2019-03-01-1351", "date": "2019-03-01", "magazine": "graduation2019中学卒業", "publisher": "東京ニュース通信社", "memberIds": ["saito-nagisa"], "form": "solo", "roles": ["グラビア"], "officialUrls": ["https://equal-love.jp/schedule/detail/1351"], "lastVerifiedDate": "2026-12-18"},
   {"id": "mag-2019-02-23-1307", "date": "2019-02-23", "magazine": "アップトゥボーイ", "publisher": "ワニブックス", "memberIds": ["otani-emiri"], "form": "solo", "officialUrls": ["https://equal-love.jp/schedule/detail/1307"], "lastVerifiedDate": "2026-12-17"},
   {"id": "mag-2019-02-15-1332", "date": "2019-02-15", "magazine": "EX大衆", "publisher": "双葉社", "memberIds": ["otani-emiri"], "form": "solo", "officialUrls": ["https://equal-love.jp/schedule/detail/1332"]},
   {"id": "mag-2019-01-23-1248", "date": "2019-01-23", "magazine": "声優パラダイスR", "issue": "vol.28", "publisher": "秋田書店", "memberIds": ["sasaki-maika", "takamatsu-hitomi"], "form": "multiple", "officialUrls": ["https://equal-love.jp/schedule/detail/1248"]},

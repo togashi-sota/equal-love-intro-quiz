@@ -73,6 +73,15 @@ export const MEMBER_PROFILES = [
     },
     skills: { items: ["ジョッキ持ち"], sourceType: "official", sourceUrls: ["https://equal-love.jp/feature/otani_emiri"], lastVerifiedDate: "2026-11-03" },
     favoriteThings: null,
+    // 【2026-12-18 v457 qa7】好きな食べ物（公式の一次情報だけ：概要欄に「大好きな二郎系ラーメン」。2025-12-05 の動画の概要欄でも「大好きな」と書いている）
+    favoriteFoods: {
+      items: ["二郎系ラーメン"],
+      sourceType: "official",
+      sourceUrls: ["https://www.youtube.com/watch?v=yszU6nSOmw4", "https://www.youtube.com/watch?v=TI71ENfUCZQ"],
+      asOf: "2022-01-04",
+      asOfNote: "本人の公式 YouTube（みりにゃと申します。）の概要欄での発言",
+      lastVerifiedDate: "2026-12-18",
+    },
     nicknames: [{ text: "みりにゃ", sourceType: "fan", sourceUrls: [], lastVerifiedDate: "2026-08-02" }],
     fanName: { text: "みりにゃ甘やかし隊", sourceType: "fan", sourceUrls: [], lastVerifiedDate: "2026-08-02" },
     preDebutActivity: {
@@ -130,6 +139,15 @@ export const MEMBER_PROFILES = [
       sourceUrls: ["https://ja.wikipedia.org/wiki/大場花菜", "https://mdpr.jp/news/detail/4807831"],
       lastVerifiedDate: "2026-08-03",
     },
+    // 【2026-12-18 v457 qa7】好きな食べ物（公式の一次情報だけ：「はなちゃんに50の質問」の「好きな食べ物は？」への本人の答え）
+    favoriteFoods: {
+      items: ["チョコミント", "餃子", "中華料理", "あんこ"],
+      sourceType: "official",
+      sourceUrls: ["https://ameblo.jp/equal-oba/entry-12493766725.html"],
+      asOf: "2019-07-14",
+      asOfNote: "本人の公式ブログ（はなまるきぶん）での発言",
+      lastVerifiedDate: "2026-12-18",
+    },
     nicknames: [
       { text: "はなちゃん", sourceType: "fan", sourceUrls: [], lastVerifiedDate: "2026-08-02" },
       { text: "はなまる", sourceType: "self", sourceUrls: ["https://ameblo.jp/equal-oba/"], lastVerifiedDate: "2026-08-02" },
@@ -183,6 +201,15 @@ export const MEMBER_PROFILES = [
       lastVerifiedDate: "2026-08-02",
     },
     favoriteThings: null,
+    // 【2026-12-18 v457 qa7】好きな食べ物（公式の一次情報だけ：動画の題名に「大好物のナス」、概要欄にほぼ毎日食べていると書いている）
+    favoriteFoods: {
+      items: ["ナス"],
+      sourceType: "official",
+      sourceUrls: ["https://www.youtube.com/watch?v=8mZOaCDbD1A"],
+      asOf: "2026-09-11",
+      asOfNote: "本人の公式 YouTube（音嶋莉沙の様子がおかしいチャンネル）での発言",
+      lastVerifiedDate: "2026-12-18",
+    },
     nicknames: [
       { text: "りさちゃん", sourceType: "self", sourceUrls: [], lastVerifiedDate: "2026-08-02" },
       { text: "姫", sourceType: "reliable", sourceUrls: ["https://ja.wikipedia.org/wiki/音嶋莉沙"], lastVerifiedDate: "2026-08-03" },
@@ -241,6 +268,15 @@ export const MEMBER_PROFILES = [
       lastVerifiedDate: "2026-08-02",
     },
     favoriteThings: null,
+    // 【2026-12-18 v457 qa7】好きな食べ物（公式の一次情報だけ：本人の投稿に「好きな食べ物はいちごとチョコ」）
+    favoriteFoods: {
+      items: ["いちご", "チョコ"],
+      sourceType: "official",
+      sourceUrls: ["https://ameblo.jp/equal-love/entry-12336498540.html"],
+      asOf: "2017-12-15",
+      asOfNote: "＝LOVE 公式ブログ（メンバーのリレーブログ）での発言",
+      lastVerifiedDate: "2026-12-18",
+    },
     nicknames: [{ text: "きゃーたん", sourceType: "fan", sourceUrls: [], lastVerifiedDate: "2026-08-02" }],
     fanName: { text: "きあら部", sourceType: "fan", sourceUrls: [], lastVerifiedDate: "2026-08-02" },
     preDebutActivity: {
@@ -342,6 +378,15 @@ export const MEMBER_PROFILES = [
       lastVerifiedDate: "2026-08-02",
     },
     favoriteThings: null,
+    // 【2026-12-18 v457 qa7】好きな食べ物（公式の一次情報だけ：本人の投稿の自己紹介に「好きな食べ物＝アイス」）
+    favoriteFoods: {
+      items: ["アイス"],
+      sourceType: "official",
+      sourceUrls: ["https://ameblo.jp/equal-love/entry-12332355007.html"],
+      asOf: "2017-11-29",
+      asOfNote: "＝LOVE 公式ブログ（メンバーのリレーブログ）での発言",
+      lastVerifiedDate: "2026-12-18",
+    },
     nicknames: [{ text: "ひとみん", sourceType: "self", sourceUrls: [], lastVerifiedDate: "2026-08-02" }],
     fanName: { text: "eye's（アイズ）", sourceType: "fan", sourceUrls: [], lastVerifiedDate: "2026-08-02" },
     preDebutActivity: {
@@ -451,7 +496,15 @@ export const MEMBER_PROFILES = [
     // 変わりうる情報なので、出典と「いつの発言か」（asOf）を必ず付ける。
     // 【v455 統合】v456 の依頼は「公式情報で確かめた事実だけ」。報道記事（モデルプレス）の発言は公式ではないので登録しない。
     // 形：{ items: [...], sourceType: "official", sourceUrls: [...], asOf: "YYYY-MM-DD", asOfNote, lastVerifiedDate }
-    favoriteFoods: null,
+    // 【2026-12-18 v457 qa7】好きな食べ物（公式の一次情報だけ：本人の投稿の自己紹介に「好きな食べ物＝麺と肉」。2019年の大場花菜の公式ブログの質問でも麺なら何でも好きと答えている）
+    favoriteFoods: {
+      items: ["麺", "肉"],
+      sourceType: "official",
+      sourceUrls: ["https://ameblo.jp/equal-love/entry-12332905190.html", "https://ameblo.jp/equal-oba/entry-12461018577.html"],
+      asOf: "2017-12-01",
+      asOfNote: "＝LOVE 公式ブログ（メンバーのリレーブログ）での発言",
+      lastVerifiedDate: "2026-12-18",
+    },
     nicknames: [
       { text: "いおり", sourceType: "self", sourceUrls: [], lastVerifiedDate: "2026-08-02" },
       { text: "いーちゃん", sourceType: "self", sourceUrls: [], lastVerifiedDate: "2026-08-03" },
