@@ -322,6 +322,16 @@ async function testStickyCloseDoesNotHideContent() {
         const title = doc.getElementById("t-title");
         const xRect = close.getBoundingClientRect();
         const inner = { left: xRect.left + 1, right: xRect.right - 1, top: xRect.top + 1, bottom: xRect.bottom - 1 };
+        // (0) ［×］はカードの右上の角から約 6px（v455 までの absolute と同じ所）。スクロールバーが場所を取る端末では、その幅の分だけ内側。
+        //     v457 ui6 の sticky では、もとの right: 6px が「余白の内側から 6px」として効いて、角から 27px に寄っていた（ui7 で直した）
+        {
+          const cardBox = card.getBoundingClientRect();
+          const cardStyle = win.getComputedStyle(card);
+          const scrollbar = card.offsetWidth - card.clientWidth - parseFloat(cardStyle.borderLeftWidth) - parseFloat(cardStyle.borderRightWidth);
+          const fromCorner = cardBox.right - xRect.right - scrollbar;
+          assertEqual(fromCorner >= 4 && fromCorner <= 9, true, `${label}：［×］はカードの角から約 6px（${Math.round(fromCorner)}px。スクロールバー ${Math.round(scrollbar)}px を除く）`);
+          assertEqual(xRect.top - cardBox.top >= 4 && xRect.top - cardBox.top <= 9, true, `${label}：［×］はカードの上から約 6px（${Math.round(xRect.top - cardBox.top)}px）`);
+        }
         // (1) いちばん上：題名の字が［×］の下に入らない（字の1行ずつの箱で測る）
         const range = doc.createRange();
         range.selectNodeContents(title);

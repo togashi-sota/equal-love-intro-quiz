@@ -3823,30 +3823,35 @@ dialog[open] {
    - 左と下の負の margin で、float の場所取りを 0 にする（見出しの折り返し・本文の位置は今までと同じ）。
    - z-index：流れてくる本文（位置を指定した要素を含む）より手前に描く。影で本文と重なっても見分けられるようにする。
    先頭でない［×］・flex のカード（聖地の使い方）は形が違うので対象外（聖地の使い方は css/seichi.css で同じ考え方）。
-   ::after の当たり判定の広げ（inset: -4px）はそのまま使える。 */
+   ::after の当たり判定の広げ（inset: -4px）はそのまま使える。
+   【v457 ui7 直し】right: auto（横は貼り付けない）。もとの .modal-close-button の right: 6px が sticky の「右から 6px」として効き、
+   sticky はカードの余白の内側から測るため、［×］がカードの角から 27px の所（本文の右端から 50px 内側）に来ていた
+   （ui6 は「右 6px のはず」と見ていた。WebKit・Chromium で測って分かった。#player-modal も 2026-10-30 から同じ）。
+   right: auto にすると、横の位置は float と右の負の margin（−14px）で決まり、今までの absolute と同じカードの角から 6px に戻る。 */
 .modal-card > .modal-close-button:first-child {
   position: sticky;
   top: -20px;
+  right: auto;
   float: right;
   z-index: 4;
   margin: -20px -14px -44px -30px;
   box-shadow: 0 2px 8px -2px rgba(74, 46, 66, 0.35);
 }
 
-/* 【v457 ui7】［×］のすぐ後の題名は、左右に［×］の分（約 30px）をあける（本人の依頼 2026-12-18：×が本文と重ならないか）。
+/* 【v457 ui7】［×］のすぐ後の題名は、左右に［×］の分（34px）をあける（本人の依頼 2026-12-18：×が本文と重ならないか）。
    原因：［×］はカードの角から 6px・幅 44px で、本文の右端（カードの余白 20px）より 30px 内側まで入る。
    SE などの狭い画面では、1行いっぱいの題名（「タイムアタックについて」など 14 個）の右の字が［×］の下に隠れていた
    （v456 より前の absolute の［×］でも同じ。動かしても見えない、いちばん上の所なので直す）。
    左右を同じだけあけるのは、題名の真ん中の位置を今までと同じにするため。入らない題名は2行になる。
    2行になるときは言葉の境目（index.html の題名の <wbr>：「タイムアタック／について」）で折る（keep-all）。
    1語が1行より長いときだけ字の間で折る（overflow-wrap。はみ出しを防ぐ最後の手段）。
-   36px：［×］が本文の右端から入り込む幅（測って 35px。どの端末でも同じ）＋1px。
+   34px：［×］が本文の右端から入り込む幅（30px。測って確かめた）＋4px のすき間。
    本文は［×］の下を通っても、少し動かせば全部見える（測って確かめた）ので、本文の幅は変えない。 */
 .modal-card > .modal-close-button:first-child + :is(h2, h3) {
   /* h2 はふだん display: flex（アイコンと並べる形）。flex のままだと <wbr> の前後が別々の箱になり、
      折り返しの位置を選べないので、ここの題名（文字だけ）は普通の段落の形にする（見た目の位置・大きさは同じ） */
   display: block;
-  padding-inline: 36px;
+  padding-inline: 34px;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
