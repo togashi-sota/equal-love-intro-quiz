@@ -65,8 +65,11 @@ function runMvTests() {
     const noneAnswer = ask(`${noneSong.title}のMVはある？`);
     assertEqual(noneAnswer.status !== "answer" || /ありません/.test(noneAnswer.text), true, "R22 MV：MV が無い曲は「ありません」か答えない（日付を作らない）");
   }
-  const staff = ask("ウィークエンドシトロンのMV撮った人だれ");
+  // 【v457 qa7】ウィークエンドシトロンは曲のデータのクレジットに MV 監督（峯岸みなみ）の記載があるので答える。登録の無い曲で「断る」を確かめる
+  const staff = ask("ズルいよ ズルいねのMV撮った人だれ");
   assertEqual(staff.status === "notFound" && staff.intent === "mvStaff", true, "R22 MV：監督・撮った人は登録が無いと断る（曲の紹介で答えない）");
+  const credited = ask("ウィークエンドシトロンのMV撮った人だれ");
+  assertEqual(credited.status === "answer" && credited.intent === "mvStaff" && credited.text.includes("峯岸みなみ"), true, "v457 MV：クレジットに MV 監督の記載がある曲は、その記載で答える");
   const pair = ask("とくべチュ、してとナツマトペ、MVが先に公開されたのはどっち？");
   assertEqual(pair.intent === "compareTwo" && pair.text.includes("ナツマトペ") && pair.text.includes("MV"), true, "R22 MV：2曲の MV の公開の前後（発売の前後と取り違えない）");
   const gap = ask("ナツマトペのMVと発売、どっちが先？");
