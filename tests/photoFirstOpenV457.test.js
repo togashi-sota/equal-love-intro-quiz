@@ -2,11 +2,11 @@
 // 測った記録：C:\EqualLove-ai-lab\v457\photo7\NOTES.md（1,000〜10,000件・Chromium と WebKit）。
 // ・保存先の getNewest：キーの大きい（＝新しく追加した）方から limit 件だけと、全部の数（全部の値は読まない）
 // ・listRecentWorks：先に描く分。少ないとき・全部の一覧の控えが新しいとき・getNewest が無い保存先では null（今までどおり1回だけ描く）
-// ・ホーム：先に新しい分で一覧を描き、全部を読んだら描き直す。全部が先に届いたら、先に描く分は使わない
+// ・ホーム：先に新しい分で一覧を描き、全部を読んだら描き直す。全部の読み込みは先に描く分を読み終えてから頼む。縮小画像の URL は使い回す
 // 写真はテストの中で作る小さな Blob だけ。
 import { assertEqual } from "./test-utils.js";
 import { createPhotoStudioStore, createMemoryStudioBackend, openIndexedDbStudioBackend, STUDIO_WRITE_STAMP_KEY } from "../js/photoStudioStore.js";
-import { renderPhotoHome, HOME_PREVIEW_LIMIT, HOME_PREVIEW_FROM, HOME_GRID_MAX } from "../js/photoStudioHome.js";
+import { renderPhotoHome, HOME_PREVIEW_LIMIT, HOME_PREVIEW_FROM, HOME_GRID_MAX, HOME_GROUP_KEY } from "../js/photoStudioHome.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const jpeg = (n) => new Blob([new Uint8Array([0xff, 0xd8, n & 255, (n >> 8) & 255, 0xff, 0xd9])], { type: "image/jpeg" });
@@ -159,19 +159,38 @@ async function runHomeTests() {
     box.remove();
   }
 
-  // 全部が先に届いた：先に描く分は使わない
-  const box2 = document.createElement("div");
-  document.body.append(box2);
+  // 全部の読み込みは、先に描く分の読み込みが終わってから頼む（同時に頼むと、少しの読み込みが全部の読み込みの後ろで待たされる）。
+  // 縮小画像の URL は、同じ作品なら先に描いた分のものを使い回す（描き直しで画像を読み直さない）
+  const savedGroup = localStorage.getItem(HOME_GROUP_KEY);
+  const box5 = document.createElement("div");
+  document.body.append(box5);
   try {
     let releasePreview;
     const previewGate = new Promise((resolve) => (releasePreview = resolve));
-    renderPhotoHome(box2, fakeApi({ preview: () => previewGate.then(() => ({ works: recent.slice(0, 5), total: 700 })), all: async () => full }));
-    await until(() => box2.querySelector("#ps-hub-play-buttons button"));
+    let allCalls = 0;
+    let urls = 0;
+    const api = fakeApi({ preview: () => previewGate.then(() => ({ works: recent, total: 700 })), all: async () => { allCalls += 1; return full; } });
+    api.objectUrl = () => `data:image/gif;base64,R0lGODlhAQABAAAAACw=#${(urls += 1)}`;
+    renderPhotoHome(box5, api);
+    await sleep(80);
+    assertEqual(allCalls, 0, "先に描く分を読んでいる間は、全部の読み込み（途中で終わった追加の確かめも）を頼まない");
     releasePreview();
-    await sleep(100);
-    assertEqual([box2.querySelector("#ps-hub-keep")?.dataset.preview, box2.querySelectorAll("#ps-hub-strip .ps-hub-thumb").length], [undefined, HOME_GRID_MAX], "全部が先に届いたら、あとから届いた先の分では描き直さない");
+    await until(() => box5.querySelector("#ps-hub-keep[data-preview]") || box5.querySelector("#ps-hub-play-buttons button"));
+    const srcOf = () => new Map([...box5.querySelectorAll("#ps-hub-strip .ps-hub-thumb")].map((b) => [b.dataset.workId, b.querySelector("img").getAttribute("src")]));
+    const before = srcOf();
+    await until(() => box5.querySelector("#ps-hub-play-buttons button"));
+    const after = srcOf();
+    const common = [...after].filter(([id]) => before.has(id));
+    assertEqual([allCalls >= 1, before.size, common.length > 0, common.every(([id, src]) => before.get(id) === src)], [true, HOME_GRID_MAX, true, true], "描き直しても、両方に出る作品の縮小画像は同じ URL（作り直さない）");
+    const urlsAfterFull = urls;
+    const select = box5.querySelector("#ps-home-group");
+    select.value = "recent";
+    select.dispatchEvent(new Event("change"));
+    assertEqual(urls - urlsAfterFull <= HOME_GRID_MAX, true, "まとめ方を変えても、もう作った URL は作り直さない");
   } finally {
-    box2.remove();
+    box5.remove();
+    if (savedGroup === null) localStorage.removeItem(HOME_GROUP_KEY);
+    else localStorage.setItem(HOME_GROUP_KEY, savedGroup);
   }
 
   // 先に描いたあと、全部を読んだら0件（その間にほかの画面で全部消した）：空のホームに

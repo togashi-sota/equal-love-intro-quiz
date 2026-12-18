@@ -260,9 +260,23 @@ export function renderPhotoHome(content, api) {
   );
   put(content, keep, tools, api.aboutStudio());
 
+  // 【v457 photo7】先に描く分の読み込み（多いときだけ）。全部の読み込みは、先に描く分を描いて最初の縮小画像が出てから頼む（下の previewShown）。
+  // 測った結果：同じ入れ物の読み込みを同時に頼むと、あとから頼んだ少しの読み込み（新しい 120件）が全部の読み込みの後ろで待たされた（Chromium）。
+  // WebKit では、全部の読み込みの間は部品（photoMemories.js）の読み込みや縮小画像の表示も待たされた（推定：どれも同じ裏の処理を通るため）。
+  const previewRequest = api.loadPreviewWorks ? api.loadPreviewWorks().catch(() => null) : Promise.resolve(null);
+  let previewShown = previewRequest;
+  const loadAllWorks = () => previewShown.then(() => api.loadAllWorks());
+  // 縮小画像の URL：同じ作品（同じ id・直した時刻・大きさ）なら、先に描いた分の URL を使い回す（描き直しで画像を読み直さない・ちらつかない）
+  const thumbUrls = new Map();
+  const thumbUrl = (work) => {
+    const key = `${work.workId}:${work.updatedAt ?? ""}:${work.thumb?.size ?? ""}`;
+    if (!thumbUrls.has(key)) thumbUrls.set(key, api.objectUrl(work.thumb));
+    return thumbUrls.get(key);
+  };
+
   import("./photoStudioImport.js")
     // 【v452 photo2】保存した数は保存先の作品で確かめ直す（途中で閉じたとき、記録が1件少ないことがあった）
-    .then(async (module) => [module, await module.readUnfinishedImportChecked({ listWorks: () => api.loadAllWorks() })])
+    .then(async (module) => [module, await module.readUnfinishedImportChecked({ listWorks: loadAllWorks })])
     .then(([module, info]) => {
       if (!info || !api.isCurrent()) return;
       const notice = h(
@@ -323,7 +337,7 @@ export function renderPhotoHome(content, api) {
           h(
             "button",
             { type: "button", class: "ps-home-hero-open", id: "ps-home-hero-open", "aria-label": `最近の思い出「${memoryTitle(latest)}」を開く`, onclick: () => openGroup(latest) },
-            h("img", { src: api.objectUrl(cover.thumb), alt: "", decoding: "async" }),
+            h("img", { src: thumbUrl(cover), alt: "", decoding: "async" }),
             h(
               "span",
               { class: "ps-home-hero-text" },
@@ -393,7 +407,7 @@ export function renderPhotoHome(content, api) {
                 h(
                   "button",
                   { type: "button", class: "ps-hub-thumb", dataset: { workId: work.workId }, "aria-label": `${work.kind === "video" ? "動画" : "写真"}を大きく見る`, onclick: () => api.openViewer(all, all.indexOf(work)) },
-                  h("img", { src: api.objectUrl(work.thumb), alt: "", decoding: "async", loading: "lazy" }),
+                  h("img", { src: thumbUrl(work), alt: "", decoding: "async", loading: "lazy" }),
                   work.kind === "video" ? h("span", { class: "ps-hub-thumb-video", "aria-hidden": "true", text: "▶" }) : null,
                 ),
               ),
@@ -443,10 +457,10 @@ export function renderPhotoHome(content, api) {
             "div",
             { class: "ps-home-memory-row", id: "ps-home-memory-row" },
             yearCard,
-            past.length > 0 ? h("button", { type: "button", class: "ps-home-memory ps-home-memory--past ps-hub-onthisday", id: "ps-hub-onthisday", onclick: () => api.push("album", { smart: "on-this-day" }) }, h("img", { src: api.objectUrl((past.find((work) => work.kind !== "video") ?? past[0]).thumb), alt: "", decoding: "async", loading: "lazy" }), h("b", { text: "過去の今ごろ" }), h("small", { text: `（${past.length}件）を見る ›` })) : null,
+            past.length > 0 ? h("button", { type: "button", class: "ps-home-memory ps-home-memory--past ps-hub-onthisday", id: "ps-hub-onthisday", onclick: () => api.push("album", { smart: "on-this-day" }) }, h("img", { src: thumbUrl(past.find((work) => work.kind !== "video") ?? past[0]), alt: "", decoding: "async", loading: "lazy" }), h("b", { text: "過去の今ごろ" }), h("small", { text: `（${past.length}件）を見る ›` })) : null,
             others.map((group) => {
               const image = group.works.find((work) => work.kind !== "video") ?? group.works[0];
-              return h("button", { type: "button", class: `ps-home-memory${group.live ? " is-live" : ""}`, dataset: { day: group.day }, onclick: () => openGroup(group) }, h("img", { src: api.objectUrl(image.thumb), alt: "", decoding: "async", loading: "lazy" }), h("b", { text: memoryTitle(group) }), h("small", { text: memoryTileSub(group) }));
+              return h("button", { type: "button", class: `ps-home-memory${group.live ? " is-live" : ""}`, dataset: { day: group.day }, onclick: () => openGroup(group) }, h("img", { src: thumbUrl(image), alt: "", decoding: "async", loading: "lazy" }), h("b", { text: memoryTitle(group) }), h("small", { text: memoryTileSub(group) }));
             }),
           ),
         );
@@ -464,21 +478,32 @@ export function renderPhotoHome(content, api) {
       );
   };
   const memoriesReady = import("./photoMemories.js");
-  // 先に描く分（多いときだけ）。全部の読み込みより先に頼む（同じ保存先の読み込みは頼んだ順に進むため）。全部が先に届いたら使わない
+  // 先に描く分（多いときだけ）。全部が先に届いたら使わない
   let fullArrived = false;
   if (api.loadPreviewWorks) {
-    Promise.all([api.loadPreviewWorks(), memoriesReady])
+    previewShown = Promise.all([previewRequest, memoriesReady])
       .then(([preview, memoriesModule]) => {
-        if (preview && preview.works.length > 0 && !fullArrived) fill(preview.works, memoriesModule, { total: preview.total });
+        if (!preview || preview.works.length === 0 || fullArrived || !api.isCurrent()) return null;
+        fill(preview.works, memoriesModule, { total: preview.total });
+        return imagesShown(keep, PREVIEW_IMAGES_WAITED, PREVIEW_WAIT_MS);
       })
-      .catch(() => {});
+      .catch(() => null);
   }
-  Promise.all([api.loadAllWorks(), memoriesReady])
+  Promise.all([loadAllWorks(), memoriesReady])
     .then(([works, memoriesModule]) => {
       fullArrived = true;
       fill(works, memoriesModule);
     })
     .catch(() => {});
+}
+
+// 【v457 photo7】先に描いたあと、全部の読み込みを頼む前に待つ：最初の数枚の縮小画像が出るまで（長くても PREVIEW_WAIT_MS）
+export const PREVIEW_IMAGES_WAITED = 12; // 最近の思い出＋一覧の最初の数行（iPhone の1画面ぶん）
+export const PREVIEW_WAIT_MS = 1500;
+export function imagesShown(root, count, ms) {
+  const images = [...root.querySelectorAll("img")].slice(0, count);
+  const decoded = Promise.all(images.map((image) => (typeof image.decode === "function" ? image.decode().catch(() => {}) : Promise.resolve())));
+  return Promise.race([decoded, new Promise((resolve) => setTimeout(resolve, ms))]);
 }
 
 // 【v445 photo】「〇〇年のふり返り」の入口のカード（画面は js/photoYearReview.js。開いたときだけ読む）
