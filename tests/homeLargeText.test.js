@@ -89,6 +89,7 @@ function measureHome(doc) {
   const infoRow = doc.getElementById("home-quick-row");
   const placeholder = doc.querySelector(".home-search-entry-placeholder");
   const placeholderShown = placeholder && placeholder.getClientRects().length && placeholder.getBoundingClientRect().width > 2;
+  const celebration = doc.querySelector("#celebration-archive-home-link small");
   const oshi = doc.getElementById("oshi-summary-chip-text");
   const playerName = doc.getElementById("player-name-chip-text");
   return {
@@ -98,6 +99,7 @@ function measureHome(doc) {
     placeholder: placeholderShown ? { lines: lineCount(placeholder), cut: isCut(placeholder) } : null,
     oshi: oshi ? { lines: lineCount(oshi), lastLineChars: lastLineLength(oshi) } : null,
     playerName: playerName ? { lines: lineCount(playerName), cut: isCut(playerName) } : null,
+    celebration: celebration ? { lines: lineCount(celebration), cut: isCut(celebration), linkHeight: celebration.parentElement.getBoundingClientRect().height } : null,
     docOverflow: doc.documentElement.scrollWidth - doc.documentElement.clientWidth,
   };
 }
@@ -152,6 +154,7 @@ async function testHomeAtNormalSize() {
       if (m.placeholder) assertEqual(m.placeholder.lines, 1, `v457 ui7（幅 ${width}・文字 100%）：検索の案内は1行`);
       assertEqual(m.oshi?.lines, 1, `v457 ui7（幅 ${width}・文字 100%）：「推しメンを登録しよう」は1行`);
       assertEqual(m.playerName?.lines, 1, `v457 ui7（幅 ${width}・文字 100%）：「プレイヤー名を設定」は1行`);
+      if (width >= 360) assertEqual(m.celebration?.lines === 1 && m.celebration.linkHeight <= 47.5, true, `v457 ui7（幅 ${width}・文字 100%）：「これまでのお祝いを見返す」は1行・入口の高さは今までと同じ 47px（変更前に測った値）のまま（${Math.round(m.celebration?.linkHeight ?? 0)}px）`);
       assertEqual(m.docOverflow <= 0, true, `v457 ui7（幅 ${width}・文字 100%）：横にはみ出さない（${m.docOverflow}px）`);
     } finally {
       frame.remove();
@@ -173,6 +176,7 @@ async function testHomeAtLargeText() {
       if (m.placeholder) assertEqual(m.placeholder.cut, false, `v457 ui7（幅 ${width}・文字 120%）：検索の案内が「…」で切れない`);
       assertEqual(m.oshi && (m.oshi.lines === 1 || m.oshi.lastLineChars >= 3), true, `v457 ui7（幅 ${width}・文字 120%）：「推しメンを登録しよう」が1字だけ次の行に落ちない（最後の行 ${m.oshi?.lastLineChars} 字）`);
       assertEqual(m.playerName?.cut, false, `v457 ui7（幅 ${width}・文字 120%）：「プレイヤー名を設定」が「…」で切れない`);
+      assertEqual(m.celebration?.cut, false, `v457 ui7（幅 ${width}・文字 120%）：「これまでのお祝いを見返す」が「…」で切れない`);
       assertEqual(m.docOverflow <= 0, true, `v457 ui7（幅 ${width}・文字 120%）：横にはみ出さない（${m.docOverflow}px）`);
     } finally {
       frame.remove();

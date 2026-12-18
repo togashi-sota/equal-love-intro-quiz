@@ -38,6 +38,15 @@
   white-space: nowrap;
 }
 
+/* 【v457 ui7】文字を大きくした iPhone 13 などで「これまでのお祝いを…」と切れていた（測った：170px の文に 133px）。
+   1行に入らないときは言葉の境目（index.html の <wbr>）で2行にする。ふだんの大きさでは1行に入り、高さ（44px）は変わらない。
+   320px 未満の決まり（下の @media）は今までどおり名前の下の行へ回す */
+.home-know-more-link small {
+  white-space: normal;
+  word-break: keep-all;
+  line-height: 1.3;
+}
+
 /* 【v456 ui5 監査】iPhone SE（幅 320px）では「これまでのお祝いを見返す」が「これまでのお祝…」と途中で切れていた。
    狭い画面だけ、説明を名前の下の行へ回して切らずに見せる（文字の大きさは変えない） */
 @media (max-width: 359px) {
