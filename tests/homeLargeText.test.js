@@ -74,7 +74,7 @@ function measureHome(doc) {
     const name = card.querySelector(".home-member-name");
     const texts = [...name.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE);
     // 2行のとき、2行目の頭が「名」の頭か（姓の途中・名の途中で折れていないか）
-    let breakAtFamily = true;
+    let breakAtFamily = !(lineCount(name) >= 2 && texts.length !== 2); // 2行なのに姓と名に分かれていない＝字の途中で折れた
     if (lineCount(name) >= 2 && texts.length === 2) {
       const range = doc.createRange();
       range.selectNodeContents(texts[0]);
@@ -83,7 +83,7 @@ function measureHome(doc) {
       const givenRects = [...range.getClientRects()];
       breakAtFamily = new Set(familyRects.map((rect) => Math.round(rect.top))).size === 1 && new Set(givenRects.map((rect) => Math.round(rect.top))).size === 1 && givenRects[0].top > familyRects[0].top + 1;
     }
-    return { text: name.textContent, lines: lineCount(name), cut: isCut(name), breakAtFamily, cardHeight: card.getBoundingClientRect().height };
+    return { text: name.textContent, lines: lineCount(name), cut: isCut(name), breakAtFamily, cardHeight: card.getBoundingClientRect().height, widths: `${name.scrollWidth}/${name.clientWidth}` };
   });
   const labels = [...doc.querySelectorAll(".home-info-label")].map((label) => ({ text: label.textContent, lines: lineCount(label), cut: isCut(label) }));
   const infoRow = doc.getElementById("home-quick-row");
@@ -165,7 +165,7 @@ async function testHomeAtLargeText() {
     const { frame, doc } = await mountHome(width, 120);
     try {
       const m = measureHome(doc);
-      assertEqual(m.members.filter((member) => member.cut).map((member) => member.text).join("、"), "", `v457 ui7（幅 ${width}・文字 120%）：メンバー名が「…」で切れない（フルネームが読める）`);
+      assertEqual(m.members.filter((member) => member.cut).map((member) => member.text).join("、"), "", `v457 ui7（幅 ${width}・文字 120%）：メンバー名が「…」で切れない（フルネームが読める。1人目の幅 ${m.members[0]?.widths}）`);
       assertEqual(m.members.filter((member) => member.lines > 2).map((member) => member.text).join("、"), "", `v457 ui7（幅 ${width}・文字 120%）：メンバー名は2行まで`);
       assertEqual(m.members.filter((member) => !member.breakAtFamily).map((member) => member.text).join("、"), "", `v457 ui7（幅 ${width}・文字 120%）：2行になる名前は姓と名の境目で折れる`);
       assertEqual(m.labels.filter((label) => label.cut).map((label) => label.text).join("、"), "", `v457 ui7（幅 ${width}・文字 120%）：上の4つの札が「…」で切れない`);
@@ -177,6 +177,18 @@ async function testHomeAtLargeText() {
     } finally {
       frame.remove();
     }
+  }
+}
+
+// 調べるとき用（テストでは使わない）：幅・文字の大きさごとの測った値
+export async function debugMeasureHome(width, fontPercent) {
+  const { frame, doc } = await mountHome(width, fontPercent);
+  try {
+    const m = measureHome(doc);
+    const grid = doc.getElementById("home-member-grid");
+    return { ...m, gridWidth: grid?.getBoundingClientRect().width, font: doc.defaultView.getComputedStyle(doc.querySelector(".home-member-name")).fontFamily };
+  } finally {
+    frame.remove();
   }
 }
 
