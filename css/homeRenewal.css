@@ -204,7 +204,6 @@
      「・」の後（index.html の <wbr>）で2行にする。ふだんの大きさでは1行に入り、高さは変わらない */
   white-space: normal;
   word-break: keep-all;
-  line-height: 1.3;
   font-size: 0.875rem;
   opacity: 0.85;
 }
