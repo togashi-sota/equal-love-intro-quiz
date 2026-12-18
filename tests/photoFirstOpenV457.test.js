@@ -145,15 +145,17 @@ async function runHomeTests() {
     await until(() => box.querySelector("#ps-hub-strip .ps-hub-thumb"));
     const keep = box.querySelector("#ps-hub-keep");
     assertEqual([keep?.dataset.preview, box.querySelector("#ps-hub-strip")?.getAttribute("aria-busy")], ["1", "true"], "先に描いた分：印（data-preview）と aria-busy");
-    assertEqual(box.querySelector("#ps-home-album-count")?.textContent, "700件（読み込み中…）", "件数は全部の数と「読み込み中」");
+    assertEqual(box.querySelector("#ps-home-album-count")?.textContent, "700件・読み込み中", "件数は全部の数と「読み込み中」（SE でも切れない短さ）");
     assertEqual(box.querySelector("#ps-hub-more b")?.textContent, "すべて（700件）を見る", "［すべて（N件）を見る］は全部の数");
     assertEqual(box.querySelectorAll("#ps-hub-strip .ps-hub-thumb").length, HOME_GRID_MAX, "一覧は今までどおり60件まで");
-    assertEqual([Boolean(box.querySelector("#ps-home-hero-card")), box.querySelector("#ps-home-kinds")?.hidden, box.querySelector("#ps-home-memories")?.hidden, box.querySelectorAll("#ps-hub-play-buttons button").length], [true, true, true, 0], "先に描く分：最近の思い出は出す。全部が要るもの（切り替え・思い出の列・再生のボタン）は出さない");
+    assertEqual([Boolean(box.querySelector("#ps-home-hero-card")), box.querySelector("#ps-home-memories")?.hidden, box.querySelectorAll("#ps-hub-play-buttons button").length], [true, true, 0], "先に描く分：最近の思い出は出す。全部が要るもの（思い出の列・再生のボタン）は出さない");
+    const kindButtons = [...box.querySelectorAll("#ps-home-kinds .ps-kind-button")];
+    assertEqual([box.querySelector("#ps-home-kinds")?.hidden, kindButtons.map((b) => b.textContent), kindButtons.every((b) => b.disabled)], [false, ["すべて", "写真", "動画"], true], "写真／動画の切り替えは、数なし・押せない形で場所だけ取る（あとで一覧が下へずれない）");
     releaseFull();
     await until(() => !keep.dataset.preview);
     assertEqual([keep.dataset.preview, box.querySelector("#ps-hub-strip")?.getAttribute("aria-busy")], [undefined, "false"], "全部を読んだら印を外す");
     assertEqual(box.querySelector("#ps-home-album-count")?.textContent, "写真 630・動画 70", "件数は写真・動画の数に");
-    assertEqual([box.querySelector("#ps-home-kinds")?.hidden, box.querySelectorAll("#ps-hub-play-buttons button").length > 0, box.querySelectorAll("#ps-hub-strip .ps-hub-thumb").length], [false, true, HOME_GRID_MAX], "全部を読んだら切り替え・再生のボタンも出る（一覧は60件）");
+    assertEqual([box.querySelector("#ps-home-kinds")?.hidden, box.querySelector('#ps-home-kinds [data-kind="video"]')?.textContent, box.querySelector('#ps-home-kinds [data-kind="video"]')?.disabled, box.querySelectorAll("#ps-hub-play-buttons button").length > 0, box.querySelectorAll("#ps-hub-strip .ps-hub-thumb").length], [false, "動画 70", false, true, HOME_GRID_MAX], "全部を読んだら切り替え（数つき・押せる）・再生のボタンも出る（一覧は60件）");
     assertEqual(box.querySelectorAll("#ps-home-add-files").length, 1, "［追加］は1つだけ（2回描いても増えない）");
   } finally {
     box.remove();

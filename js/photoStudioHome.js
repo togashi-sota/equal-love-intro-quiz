@@ -318,7 +318,7 @@ export function renderPhotoHome(content, api) {
       keepEmpty.hidden = true;
       keepEmpty.querySelector("#ps-home-add-files")?.closest("label")?.remove();
       keep.querySelector("#ps-home-top-add")?.replaceWith(addButton("ps-home-add-files", "追加", "ps-button ps-button--small ps-home-add"));
-      keepCount.textContent = preview ? `${preview.total}件（読み込み中…）` : countText(works, api.videoEnabled);
+      keepCount.textContent = preview ? `${preview.total}件・読み込み中` : countText(works, api.videoEnabled); // SE の幅でも切れない短さ（「（読み込み中…）」は SE で切れた）
       // 先に描いた分か（全部を読んだら外す）。読み上げにも「まだ途中」と伝える
       if (preview) keep.dataset.preview = "1";
       else delete keep.dataset.preview;
@@ -377,7 +377,7 @@ export function renderPhotoHome(content, api) {
                 "div",
                 { class: "ps-album-kinds", role: "radiogroup", "aria-label": "見るもの" },
                 [["all", "すべて"], ["photo", "写真"], ["video", "動画"]].map(([id, label]) =>
-                  h("button", { type: "button", class: "ps-kind-button", role: "radio", "aria-checked": kind === id ? "true" : "false", dataset: { kind: id }, text: `${label} ${counts[id]}`, onclick: () => { kind = id; drawKinds(); drawGrid(); } }),
+                  h("button", { type: "button", class: "ps-kind-button", role: "radio", "aria-checked": kind === id ? "true" : "false", dataset: { kind: id }, text: preview ? label : `${label} ${counts[id]}`, disabled: Boolean(preview), onclick: () => { kind = id; drawKinds(); drawGrid(); } }),
                 ),
               )
             : null,
@@ -421,9 +421,10 @@ export function renderPhotoHome(content, api) {
         setChildren(strip, nodes);
         setChildren(more, total > shown ? h("button", { type: "button", class: "ps-button ps-button--ghost ps-home-all", id: "ps-hub-more", onclick: () => api.push("album", {}) }, h("b", { text: `すべて（${total}件）を見る` }), h("small", { text: "アルバム・探す・選ぶ" })) : h("button", { type: "button", class: "ps-text-button ps-home-all-link", id: "ps-home-all-link", onclick: () => api.push("album", {}) }, "アルバム・探す・選ぶ ›"));
       };
-      // 【v457 photo7】先に描く分では、ここまで（写真の一覧）と［すべて（N件）を見る］だけ
+      // 【v457 photo7】先に描く分では、ここまで（写真の一覧）と［すべて（N件）を見る］だけ。
+      // 写真／動画の切り替えは、数を出さずに押せない形で場所だけ取る（全部を読んだあとに一覧が下へずれないように）
       if (preview) {
-        kinds.hidden = true;
+        drawKinds();
         drawGrid();
         return;
       }
