@@ -28,6 +28,9 @@
 // 文字表記」ではない。joinDateは公式ABOUTページの結成発表日「4月29日」に、外部で広く確認できる
 // 2017年を組み合わせて採用しており、他の項目より確実性が一段低い（詳細はmember-research-notes.md）。
 
+// familyName は name のうちの姓（2026-12-18 v457 ui7 追加）。ホームのメンバーのカードで、文字を大きくした設定などで
+// 名前が1行に入らないとき、「大谷／映美里」のように姓と名の境目で折り返すために使う（途中の字で切らない・「…」で隠さない）。
+
 export const MEMBER_STATUS = {
   ACTIVE: "active",
   GRADUATED: "graduated",
@@ -39,6 +42,7 @@ export const MEMBERS = [
   {
     id: "otani-emiri",
     name: "大谷映美里",
+    familyName: "大谷",
     reading: "おおたにえみり",
     status: MEMBER_STATUS.ACTIVE,
     attendanceNumber: 1,
@@ -69,6 +73,7 @@ export const MEMBERS = [
   {
     id: "oba-hana",
     name: "大場花菜",
+    familyName: "大場",
     reading: "おおばはな",
     status: MEMBER_STATUS.ACTIVE,
     attendanceNumber: 2,
@@ -100,6 +105,7 @@ export const MEMBERS = [
   {
     id: "otoshima-risa",
     name: "音嶋莉沙",
+    familyName: "音嶋",
     reading: "おとしまりさ",
     status: MEMBER_STATUS.ACTIVE,
     attendanceNumber: 3,
@@ -130,6 +136,7 @@ export const MEMBERS = [
   {
     id: "saito-kiara",
     name: "齋藤樹愛羅",
+    familyName: "齋藤",
     reading: "さいとうきあら",
     status: MEMBER_STATUS.ACTIVE,
     attendanceNumber: 4,
@@ -157,6 +164,7 @@ export const MEMBERS = [
   {
     id: "sasaki-maika",
     name: "佐々木舞香",
+    familyName: "佐々木",
     reading: "ささきまいか",
     status: MEMBER_STATUS.ACTIVE,
     attendanceNumber: 5,
@@ -184,6 +192,7 @@ export const MEMBERS = [
   {
     id: "takamatsu-hitomi",
     name: "髙松瞳",
+    familyName: "髙松",
     reading: "たかまつひとみ",
     status: MEMBER_STATUS.ACTIVE,
     attendanceNumber: 6,
@@ -211,6 +220,7 @@ export const MEMBERS = [
   {
     id: "takiwaki-shoko",
     name: "瀧脇笙古",
+    familyName: "瀧脇",
     reading: "たきわきしょうこ",
     status: MEMBER_STATUS.ACTIVE,
     attendanceNumber: 7,
@@ -242,6 +252,7 @@ export const MEMBERS = [
   {
     id: "noguchi-iori",
     name: "野口衣織",
+    familyName: "野口",
     reading: "のぐちいおり",
     status: MEMBER_STATUS.ACTIVE,
     attendanceNumber: 8,
@@ -269,6 +280,7 @@ export const MEMBERS = [
   {
     id: "morohashi-sana",
     name: "諸橋沙夏",
+    familyName: "諸橋",
     reading: "もろはしさな",
     status: MEMBER_STATUS.ACTIVE,
     attendanceNumber: 9,
@@ -296,6 +308,7 @@ export const MEMBERS = [
   {
     id: "yamamoto-anna",
     name: "山本杏奈",
+    familyName: "山本",
     reading: "やまもとあんな",
     status: MEMBER_STATUS.ACTIVE,
     attendanceNumber: 10,
@@ -327,6 +340,7 @@ export const MEMBERS = [
   {
     id: "satake-nonno",
     name: "佐竹のん乃",
+    familyName: "佐竹",
     reading: "さたけのんの",
     status: MEMBER_STATUS.GRADUATED,
     memberColor: { name: "青", hex: "#5b9bd9" },
@@ -355,6 +369,7 @@ export const MEMBERS = [
   {
     id: "saito-nagisa",
     name: "齊藤なぎさ",
+    familyName: "齊藤",
     reading: "さいとうなぎさ",
     status: MEMBER_STATUS.GRADUATED,
     memberColor: { name: "ピンク", hex: "#ff8fc0" },

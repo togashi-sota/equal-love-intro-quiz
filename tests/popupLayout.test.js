@@ -1,4 +1,5 @@
 // ポップアップ（モーダル・dialog）の位置・見出し・背景の固定と、写真の4ボタンの横のはみ出しの再発防止テスト（v457 ui6）。
+// v457 ui7 で追加：貼り付けた［×］が題名・本文・ボタンを隠さない・押す所を取らない（testStickyCloseDoesNotHideContent）。
 //
 // 本人の依頼（2026-12-17 の 1・6）：
 // - お知らせを下まで読むと、題名と［×］が上へ流れて見えなくなり、閉じるには上まで戻る必要があった。
@@ -265,9 +266,117 @@ async function testPhotoTools() {
   }
 }
 
+// ---- v457 ui7：貼り付けた［×］が本文・ボタン・題名を隠さない・押す所を取らない ----
+// 幅 320（SE）・390 と、文字 100%・120% の iframe に、本物の css/style.css でモーダルを置いて測る。
+// 題名は SE で1行いっぱいになる「タイムアタックについて」（v456 までは右の字が［×］の下に隠れていた）。
+function modalDoc(fontPercent) {
+  const base = new URL(".", location.href).href;
+  const rows = Array.from({ length: 30 }, (_, i) => `<p>本文 ${i + 1} 行目：右の端まで届く長さの文を入れて、［×］の下を通るか確かめる。</p>`).join("");
+  return `<!DOCTYPE html><html lang="ja" style="font-size:${fontPercent}%"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="${base}">
+    <link rel="stylesheet" href="css/style.css"></head><body>
+    <div class="modal-overlay" id="t-overlay"><div class="modal-card" id="t-card">
+      <button type="button" class="modal-close-button" id="t-close" aria-label="閉じる">×</button>
+      <h2 id="t-title">タイムアタック<wbr>について</h2>
+      <p class="modal-lead">説明の文</p>
+      <button type="button" class="primary-button" id="t-wide-button" style="width:100%">横いっぱいのボタン</button>
+      ${rows}
+      <button type="button" class="primary-button" id="t-last-button" style="width:100%">いちばん下のボタン</button>
+    </div></div></body></html>`;
+}
+
+async function mountModal(width, fontPercent) {
+  const frame = document.createElement("iframe");
+  frame.style.cssText = `position:absolute; left:-10000px; top:0; width:${width}px; height:640px; border:0;`;
+  const loaded = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+  frame.srcdoc = modalDoc(fontPercent);
+  document.body.appendChild(frame);
+  await Promise.race([loaded, wait(8000)]);
+  const doc = frame.contentDocument;
+  try {
+    await Promise.race([doc.fonts.ready, wait(4000)]);
+  } catch {
+    /* 古いブラウザ */
+  }
+  // 開くときの動き（screenEnter）を終わらせてから測る（終わりの無い飾りの動きは終わらせられないので除く）
+  doc.getAnimations?.().forEach((animation) => {
+    try {
+      animation.finish();
+    } catch {
+      /* 無限に続く動き */
+    }
+  });
+  await wait(30);
+  return { frame, doc, win: frame.contentWindow };
+}
+
+const overlapArea = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+
+async function testStickyCloseDoesNotHideContent() {
+  for (const width of [320, 390]) {
+    for (const font of [100, 120]) {
+      const { frame, doc, win } = await mountModal(width, font);
+      const label = `v457 ui7（幅 ${width}・文字 ${font}%）`;
+      try {
+        const card = doc.getElementById("t-card");
+        const close = doc.getElementById("t-close");
+        const title = doc.getElementById("t-title");
+        const xRect = close.getBoundingClientRect();
+        const inner = { left: xRect.left + 1, right: xRect.right - 1, top: xRect.top + 1, bottom: xRect.bottom - 1 };
+        // (1) いちばん上：題名の字が［×］の下に入らない（字の1行ずつの箱で測る）
+        const range = doc.createRange();
+        range.selectNodeContents(title);
+        const covered = [...range.getClientRects()].reduce((sum, rect) => sum + overlapArea(rect, inner), 0);
+        const lineBoxes = [...range.getClientRects()].map((rect) => `${Math.round(rect.left)}-${Math.round(rect.right)}×${Math.round(rect.top)}-${Math.round(rect.bottom)}`).join(" ");
+        assertEqual(covered < 4, true, `${label}：題名の字が［×］に隠れない（重なり ${Math.round(covered)}px²。×=${Math.round(xRect.left)}-${Math.round(xRect.right)}×${Math.round(xRect.top)}-${Math.round(xRect.bottom)} 字=${lineBoxes}）`);
+        // (1-2) 2行になるときは言葉の境目（<wbr>）で折れる（「タイムアタックについ／て」のように1字だけ落ちない）
+        const [firstWord, secondWord] = [...title.childNodes].filter((node) => node.nodeType === 3);
+        const topsOf = (node) => {
+          const r = doc.createRange();
+          r.selectNodeContents(node);
+          return new Set([...r.getClientRects()].filter((rect) => rect.width > 0.5).map((rect) => Math.round(rect.top)));
+        };
+        assertEqual(topsOf(firstWord).size === 1 && topsOf(secondWord).size === 1, true, `${label}：題名は言葉の途中で折れない（「タイムアタック」「について」がそれぞれ1行）`);
+        // (2) 題名の真ん中は今までと同じ（カードの中身の真ん中）。左右を同じだけあけたため
+        const cardRect = card.getBoundingClientRect();
+        const cs = win.getComputedStyle(card);
+        const contentCenter = cardRect.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft) + card.clientWidth / 2 - (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) / 2;
+        const titleRect = title.getBoundingClientRect();
+        assertEqual(Math.abs(titleRect.left + titleRect.width / 2 - contentCenter) <= 1.5, true, `${label}：題名は真ん中のまま（ずれ ${Math.round(titleRect.left + titleRect.width / 2 - contentCenter)}px）`);
+        // (3) ［×］は不透明（下を通る本文の字が透けて［×］と混ざらない）
+        const bg = win.getComputedStyle(close).backgroundColor;
+        assertEqual(!/rgba\(.*,\s*0(\.\d+)?\)$/.test(bg) && bg !== "transparent", true, `${label}：［×］の地は不透明（${bg}）`);
+        // (4) 本文の横いっぱいのボタンを［×］の下まで動かしても：［×］は押せる・ボタンの見えている所を押すとボタンに届く
+        const wide = doc.getElementById("t-wide-button");
+        card.scrollTop += wide.getBoundingClientRect().top - (xRect.top + 4);
+        await new Promise((resolve) => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+        const x2 = close.getBoundingClientRect();
+        const w2 = wide.getBoundingClientRect();
+        assertEqual(overlapArea(w2, x2) > 0, true, `${label}：試験の形：ボタンが［×］の下を通っている`);
+        const hitX = doc.elementFromPoint(x2.left + x2.width / 2, x2.top + x2.height / 2);
+        assertEqual(hitX === close || close.contains(hitX), true, `${label}：ボタンの上でも［×］を押せる（本文が［×］の上に出ない）`);
+        const hitW = doc.elementFromPoint(w2.left + 20, (Math.max(w2.top, x2.top) + Math.min(w2.bottom, x2.bottom)) / 2);
+        assertEqual(hitW === wide || wide.contains(hitW), true, `${label}：［×］の横のボタンの見えている所を押すと、ボタンに届く（［×］が取らない）`);
+        // (5) 少し下へ動かすと、ボタン全体が［×］から外れて全部見える（隠れたままにならない）
+        card.scrollTop -= x2.bottom - w2.top + 8;
+        await new Promise((resolve) => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+        assertEqual(overlapArea(wide.getBoundingClientRect(), close.getBoundingClientRect()), 0, `${label}：少し動かせばボタン全体が［×］の下から出る`);
+        // (6) いちばん下まで動かすと、最後のボタンは［×］と重ならず押せる
+        card.scrollTop = card.scrollHeight;
+        await new Promise((resolve) => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+        const last = doc.getElementById("t-last-button");
+        const lr = last.getBoundingClientRect();
+        assertEqual(overlapArea(lr, close.getBoundingClientRect()) === 0 && lr.bottom <= card.getBoundingClientRect().bottom + 1, true, `${label}：いちばん下のボタンは［×］と重ならず見える`);
+      } finally {
+        frame.remove();
+      }
+    }
+  }
+}
+
 export async function runPopupLayoutTests() {
   await testModalCard();
   await testAppUpdatesDialog();
   await testScrollLockDialog();
   await testPhotoTools();
+  await testStickyCloseDoesNotHideContent();
 }

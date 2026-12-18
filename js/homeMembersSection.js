@@ -17,6 +17,8 @@ export function buildHomeMemberCardModels(members, profiles) {
   return getActiveMembers(members).map((member) => ({
     memberId: member.id,
     name: member.name,
+    // 折り返してよい所で分けた名前（例：["大谷", "映美里"]）。姓が分からないときは1つのまま
+    nameParts: splitMemberNameParts(member.name, member.familyName),
     colorName: member.memberColor?.name ?? null,
     colorHex: member.memberColor?.hex ?? null,
     role: member.roles?.[0] ?? null,
@@ -24,6 +26,14 @@ export function buildHomeMemberCardModels(members, profiles) {
     lead: getMemberProfile(profiles, member.id)?.homeLead?.text?.replaceAll("|", "") ?? null,
     leadPhrases: splitLeadPhrases(getMemberProfile(profiles, member.id)?.homeLead?.text ?? ""),
   }));
+}
+
+// 【2026-12-18 v457 ui7】名前を「姓」「名」に分ける（カードで2行になるときは、この境目で折り返す）。
+// 文字を大きくした iPhone SE などで「大谷映美…」と切れていたので、「…」で隠さず「大谷／映美里」と2行にする。
+// 姓のデータ（members.js の familyName）が無い・名前の頭と合わないときは分けない（途中の字で切らない）。
+export function splitMemberNameParts(name, familyName) {
+  if (!familyName || !name.startsWith(familyName) || name.length <= familyName.length) return [name];
+  return [familyName, name.slice(familyName.length)];
 }
 
 // 【2026-11-03 R11-A】ひとこと紹介を「・」の区切りごとのまとまり（span）にする。
@@ -61,7 +71,12 @@ export function buildHomeMemberCard(model, onSelect) {
   dot.setAttribute("aria-hidden", "true");
   const name = document.createElement("b");
   name.className = "home-member-name";
-  name.textContent = model.name;
+  // 姓と名の間に <wbr>（折り返してよい所。見た目・読み上げの文字は変わらない）。CSS は css/homeMembers.css
+  const parts = model.nameParts ?? [model.name];
+  parts.forEach((part, index) => {
+    if (index > 0) name.append(document.createElement("wbr"));
+    name.append(part);
+  });
   const go = document.createElement("span");
   go.className = "home-member-go";
   go.setAttribute("aria-hidden", "true");

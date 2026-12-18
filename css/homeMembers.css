@@ -361,6 +361,14 @@
   font-weight: 800;
   letter-spacing: 0.02em;
   line-height: 1.25;
+  /* 【2026-12-18 v457 ui7】1行に入らないとき（文字を大きくした iPhone SE など）は「…」で隠さず、姓と名の境目
+     （js/homeMembersSection.js が入れる <wbr>）で2行にする。keep-all で名前の途中の字では折らない。
+     姓や名だけでも幅に入らないときに限り、overflow-wrap で字の間で折る（はみ出しを防ぐ最後の手段）。
+     ふだんの文字の大きさでは全員1行に入るので、カードの高さは変わらない（tests/homeLargeText.test.js で確かめる） */
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
 }
 .home-member .home-member-go {
   flex: none;

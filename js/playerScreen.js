@@ -32,17 +32,33 @@ let members = null; // 推しメン表示用に、members.jsの配列を保持�
 let renamingPlayerId = null; // 現在インライン編集中のプレイヤーid（無ければnull）
 let pendingDeletePlayerId = null; // 削除確認モーダルで対象にしているプレイヤーid
 
+// 文字を、折り返してよい所（<wbr>）を挟んで入れる。textContent は区切りの無い元の文のまま（読み上げ・テストも同じ）。
+// CSS 側は word-break: keep-all（言葉の途中では折らない）と組み合わせて使う。
+function setTextWithBreaks(element, parts) {
+  element.replaceChildren();
+  parts.forEach((part, index) => {
+    if (index > 0) element.append(document.createElement("wbr"));
+    element.append(part);
+  });
+}
+
 // スタート画面上部の「プレイヤー名」「推しメン」チップを、現在の選択状態に合わせて更新する。
 // プレイヤー切替・推しメン登録の直後など、状態が変わるたびに呼ぶ想定。
 export function renderPlayerSummary() {
   const activePlayer = getActivePlayer();
-  elements.playerNameChipText.textContent = activePlayer.playerName || "プレイヤー名を設定";
+  // 【2026-12-18 v457 ui7】まだ名前が無いときの案内は、言葉の境目に <wbr>（文字を大きくした SE で2行にするため。
+  // 文字は「プレイヤー名を設定」のまま）。本人が付けた名前はそのまま1文字も変えない
+  if (activePlayer.playerName) {
+    elements.playerNameChipText.textContent = activePlayer.playerName;
+  } else {
+    setTextWithBreaks(elements.playerNameChipText, ["プレイヤー名を", "設定"]);
+  }
+  elements.playerNameChipText.classList.toggle("is-placeholder", !activePlayer.playerName);
 
   const mostOshiMemberId = getMostOshiMemberId();
   const mostOshiMember = mostOshiMemberId ? getMemberById(members, mostOshiMemberId) : null;
-  elements.oshiSummaryChipText.textContent = mostOshiMember
-    ? `推し：${mostOshiMember.name}`
-    : "推しメンを登録しよう";
+  // 【v457 ui7】折り返すときは言葉の境目で（以前は文字を大きくした SE で「推しメンを登録しよ／う」と1字だけ次の行に出ていた）
+  setTextWithBreaks(elements.oshiSummaryChipText, mostOshiMember ? ["推し：", mostOshiMember.name] : ["推しメンを", "登録しよう"]);
   // 未登録のときは「押せば設定できる」ことが一目で伝わるよう、ボタンらしい見た目
   // （背景色＋矢印）にする。登録済みなら通常の情報表示に戻す（2026-08-04追加）。
   elements.oshiSummaryChip.classList.toggle("is-empty", !mostOshiMember);
