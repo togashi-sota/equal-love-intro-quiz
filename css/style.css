@@ -3840,13 +3840,13 @@ dialog[open] {
    左右を同じだけあけるのは、題名の真ん中の位置を今までと同じにするため。入らない題名は2行になる。
    2行になるときは言葉の境目（index.html の題名の <wbr>：「タイムアタック／について」）で折る（keep-all）。
    1語が1行より長いときだけ字の間で折る（overflow-wrap。はみ出しを防ぐ最後の手段）。
-   34px：［×］が本文の右端から入り込む幅（測って 29〜35px。スクロールバーが場所を取る PC では 35px）。
+   36px：［×］が本文の右端から入り込む幅（測って 35px。どの端末でも同じ）＋1px。
    本文は［×］の下を通っても、少し動かせば全部見える（測って確かめた）ので、本文の幅は変えない。 */
 .modal-card > .modal-close-button:first-child + :is(h2, h3) {
   /* h2 はふだん display: flex（アイコンと並べる形）。flex のままだと <wbr> の前後が別々の箱になり、
      折り返しの位置を選べないので、ここの題名（文字だけ）は普通の段落の形にする（見た目の位置・大きさは同じ） */
   display: block;
-  padding-inline: 34px;
+  padding-inline: 36px;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
