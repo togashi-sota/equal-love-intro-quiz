@@ -89,6 +89,16 @@ export function answerMvQuestion(parsed, today, compareTwo) {
   if (!song) return null;
   const title = `「${song.title}」`;
   if (ASKS_STAFF.test(raw)) {
+    // 【v457 qa7】曲のデータのクレジット（specialCredits）に MV 監督の記載がある曲（「しゅきぴ」など）は、その記載で答える
+    const directors = (song.specialCredits ?? []).filter((credit) => /MV監督/.test(credit.text ?? ""));
+    if (directors.length) {
+      return make("answer", "mvStaff", {
+        text: `${title}の${directors.map((credit) => credit.text).join("／")}（曲のデータの記載${directors.some((credit) => credit.sourceType === "official") ? "・公式の記載あり" : ""}）。`,
+        answerSongId: songId,
+        evidence: [{ label: "楽曲のデータ（クレジット）", checkedAt: directors[0].lastVerifiedDate ?? null, urls: directors.flatMap((credit) => credit.sourceUrls ?? []).slice(0, 2) }],
+        links: directors.filter((credit) => credit.url).map((credit) => ({ label: credit.linkLabel ?? "動画を見る", url: credit.url })).slice(0, 1),
+      });
+    }
     return make("notFound", "mvStaff", { reason: "noData", text: `${title}の MV の監督・撮影した人は、アプリに登録されていません。`, answerSongId: songId, evidence: [ledgerEvidence()] });
   }
   const asksDate = ASKS_DATE.test(asked);

@@ -41,7 +41,7 @@ const SIGNALS = [
   { key: "joinAge", label: "加入したときの年齢", pattern: /加入(した)?(とき|時)|入った(とき|時)/, handledBy: ["ageAtDate", "memberJoinDate", "memberJoinReason", "memberPreDebut"] },
   { key: "sameAge", label: "同い年", pattern: /同い年|同じ年(齢)?の(メンバー|人|子)|同学年|タメ(の|は)/, handledBy: ["sameAge"] },
   { key: "reason", label: "理由（なぜ）", pattern: /なんで(?!す|しょ)|なぜ|どうして|理由は|理由って|わけは/, handledBy: ["memberJoinReason", "groupNameOrigin", "memberPreDebut", "speculation"] },
-  { key: "mvShooting", label: "MVの撮影・監督", pattern: /撮影(場所|地)|どこで撮|ロケ地|MV(の)?監督|監督(は|って)誰/, handledBy: ["mvPlace"] },
+  { key: "mvShooting", label: "MVの撮影・監督", pattern: /撮影(場所|地)|どこで撮|ロケ地|MV(の)?監督|監督(は|って)誰/, handledBy: ["mvPlace", "mvStaff"] },
   { key: "meaning", label: "意味・由来", pattern: /(なんの|何の)(数字|意味)|どういう意味|意味は|意味って|由来/, handledBy: ["groupNameOrigin", "memberNickname", "member_nicknames", "nickname"] },
   { key: "lyrics", label: "歌詞の本文", pattern: /歌詞(を|の)?(全部|ぜんぶ|書いて|教えて|見せて|載せて)|歌詞全文/, handledBy: [] },
   { key: "pairCenter", label: "2人のダブルセンター", pattern: /(ダブルセンター|Wセンター|2人(が|で)センター|二人(が|で)センター|(ペア|コンビ)(で|の)センター)(?!(の(曲)?)?(も|を)?(含|入れ|込み))/, handledBy: ["pairCenter", "centerOfSong", "songFilter", "centersOfSongs", "resultFilter", "resultPick", "resultCount", "songsCenteredBy", "setlist", "setlistPosition", "worksInYear"] },
@@ -104,7 +104,7 @@ export function findAnswerTypeMismatch(rawText, answer) {
   // 【R17】人（メンバー）を聞いたのに、曲・CD の一覧で答えた
   // 【R17】「誰？」と聞いたのに、人の名前の無い答え（「〜で、表題曲のセンターをしたのは誰？」に売上だけを答えた）
   // メンバーを聞いている形（「〜したのは誰？」「メンバーは誰？」）だけ。作詞・プロデューサー・共演者・ほかのグループの人は対象外
-  if (/(したのは|しているのは|してるのは|務めたのは|担当したのは|なのは|のは)(誰|だれ)|(メンバー|人|子)は(誰|だれ)/.test(raw) && !/作詞|作曲|編曲|振付|振り付け|プロデュー|共演|≠ME|≒JOY|ノイミー|ニアジョイ/.test(raw) && !MEMBER_NAMES.some((name) => text.includes(name)) && !/いません|登録されていません|ありません|グループ|＝LOVE（|全員/.test(text)) return { key: "who", label: "人（誰）" };
+  if (/(したのは|しているのは|してるのは|務めたのは|担当したのは|なのは|のは)(誰|だれ)|(メンバー|人|子)は(誰|だれ)/.test(raw) && !/作詞|作曲|編曲|振付|振り付け|プロデュー|共演|≠ME|≒JOY|ノイミー|ニアジョイ|監督|撮影した|撮った/.test(raw) && !MEMBER_NAMES.some((name) => text.includes(name)) && !/いません|登録されていません|ありません|グループ|＝LOVE（|全員/.test(text)) return { key: "who", label: "人（誰）" };
   if (/(メンバー|人|子)(は|って|を教えて|いる)?[？?]?$|誰[？?]?$/.test(raw) && ["song", "work"].includes(answer.resultSet?.type) && !(answer.answerMemberIds ?? []).length && !MEMBER_NAMES.some((name) => text.includes(name))) return { key: "who", label: "人（メンバー）" };
   return ANSWER_TYPES.find((type) => type.ask.test(raw) && !type.has.test(text)) ?? null;
 }

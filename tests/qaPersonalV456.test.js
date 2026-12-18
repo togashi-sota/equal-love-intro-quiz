@@ -17,8 +17,8 @@ const textOf = (answer) => [answer.text, ...(answer.details ?? []), ...(answer.c
 
 function runFoodAndCreditTests() {
   const food = ask("いおりの好物は？");
-  // 【v455 統合】公式の出典が無いので登録しない（報道の発言は外した）→ 登録の無い人と同じ答え
-  assertEqual([food.status, textOf(food).includes("公式サイトのプロフィールには「好きな食べ物」の項目がありません")], [QA_STATUS.NOT_FOUND, true], "好きな食べ物：公式の出典が無いものは答えない");
+  // 【v455 統合】報道の発言は外した →【v457 qa7】＝LOVE 公式ブログ（2017-12-01、本人の投稿）で確かめた「麺・肉」を登録。時点つきで答える
+  assertEqual([food.status, food.text.includes("麺"), food.text.includes("2017年12月1日"), food.text.includes("今も同じとは限りません")], [QA_STATUS.ANSWER, true, true, true], "好きな食べ物：公式の発言を、いつの発言かと一緒に答える");
   const none = ask("舞香の好きな食べ物は？");
   assertEqual([none.status, textOf(none).includes("公式サイトのプロフィールには「好きな食べ物」の項目がありません")], [QA_STATUS.NOT_FOUND, true], "好きな食べ物：登録の無い人は、公式プロフィールに項目が無いことを言う");
   const lyric = ask("作詞をしたメンバーは？");

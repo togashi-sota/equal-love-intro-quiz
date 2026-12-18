@@ -272,7 +272,9 @@ function voiceKindBreakdown(memberFilter = () => true) {
 
 export function answerCareerList(rawText, { memberIds = [], hasOtherEntity = false } = {}) {
   const raw = String(rawText ?? "").normalize("NFKC");
-  if (memberIds.length || hasOtherEntity || CALENDAR_WORDS.test(raw) || /^(あの|その|この|それ)/.test(raw) || /年|月|最新|新しい|最近|一番|多い|何人|何件|順|ランキング|うち|以外|卒業|今の|現役/.test(raw)) return null;
+  // 【v457 qa7】「声優の仕事をしたことあるメンバー何人？」：人数を聞くだけなら、人の一覧（答えに人数がある）で答える
+  const countOnly = /(メンバー|人|子)(は|って)?(何人|何名)/.test(raw);
+  if (memberIds.length || hasOtherEntity || CALENDAR_WORDS.test(raw) || /^(あの|その|この|それ)/.test(raw) || /年|月|最新|新しい|最近|一番|多い|何件|順|ランキング|うち|以外|卒業|今の|現役/.test(raw) || (/何人/.test(raw) && !countOnly)) return null;
   // 作品名（候補・2つ以上を含む）が入っていれば、作品の質問（ここでは答えない）。メンバーの名前の一部（「さいとうさん」）があれば、人の質問（ここでは答えない）
   if (findWorkMention(raw)) return null;
   // 「フルバの舞台に出たのは誰？」：登録の名前と結び付かない作品名が付いている（全体の一覧で答えない。作品を特定できないと案内する）
@@ -441,9 +443,17 @@ export function answerWorkSetOp(rawText, works) {
 // 文の中の雑誌の名前（いちばん長いもの）。英字の言葉の途中（「Blu-ray」の「ray」）では当てない
 // 2文字の雑誌の名前（美的・ar・VB）は、雑誌の言葉（表紙・掲載など）があるときだけ当てる（「美的センス」などと取り違えない）
 const MAGAZINE_SHORT_NAMES = [...new Set(MAGAZINE_RECORDS.map((record) => record.magazine))].filter((name) => workKey(name).key.length === 2);
+// 【v457 qa7】雑誌のよく使われる略し方（「週プレ」「ヤンジャン」）→ データの雑誌の名前。1つの雑誌に決まる略し方だけ
+// （「チャンピオン」「マガジン」は2誌以上に当たるので入れない）。雑誌の言葉（表紙・載った など）があるときだけ当てる
+const MAGAZINE_ALIASES = [
+  ["週プレ", "週刊プレイボーイ"], ["ヤンジャン", "週刊ヤングジャンプ"], ["ヤンマガ", "週刊ヤングマガジン"], ["ファミ通", "週刊ファミ通"],
+  ["声パラ", "声優パラダイスR"], ["スピリッツ", "週刊スピリッツ"], ["プラフラ", "Platinum FLASH"], ["アプトゥ", "アップトゥボーイ"],
+].filter(([, name]) => MAGAZINE_RECORDS.some((record) => record.magazine === name));
 export function magazineNameIn(rawText) {
   const raw = String(rawText ?? "").normalize("NFKC");
   const key = workKey(raw).key;
+  const alias = MAGAZINE_CONTEXT.test(raw) ? MAGAZINE_ALIASES.find(([short, name]) => raw.includes(short) && !raw.includes(name)) : null;
+  if (alias) return alias[1];
   const names = MAGAZINE_CONTEXT.test(raw) ? [...MAGAZINE_NAMES, ...MAGAZINE_SHORT_NAMES] : MAGAZINE_NAMES;
   return names.find((entry) => {
     const at = key.indexOf(workKey(entry).key);
@@ -577,6 +587,8 @@ function activityLine(activity, withName) {
   const state = activity.status === "single" ? (String(activity.startDate ?? "") < todayIso() ? "（開催済み）" : "（これから）") : isCurrent(activity) ? "（今も）" : "";
   return `${withName ? `${nameOf(activity.memberId)}：` : ""}${when ? `${when} ` : ""}${activity.title}${venue}${state}`;
 }
+// フェスの略し方 → ソロの記録の題名に書かれている名前
+const SOLO_EVENT_ALIASES = [[/TIF|TOKYO ?IDOL ?FESTIVAL|東京アイドルフェスティバル/i, "TOKYO IDOL FESTIVAL"]];
 export function answerSoloAsk(rawText, { memberIds = [] } = {}) {
   const raw = String(rawText ?? "").normalize("NFKC");
   if (!SOLO_ASK.test(raw) || /ソロ曲|ソロパート|ソロカット|ソロダンス|ソロ写真|ソロ歌唱曲/.test(raw) || memberIds.length > 1) return null;
@@ -584,9 +596,12 @@ export function answerSoloAsk(rawText, { memberIds = [] } = {}) {
   if (/曲|セトリ|セットリスト|歌っ|歌った|年に|出身|特典|Type|タイプ|「|『/.test(raw)) return null;
   // 何回目（「初めての」「2回目の」「2nd」）を聞いたら、その1件だけ（ソロコンサートの古い順で数える）
   const ordinal = /初めて|初の|最初|1回目|一回目|1st|ファースト/i.test(raw) ? 1 : /2回目|二回目|2nd|セカンド|2度目/i.test(raw) ? 2 : /3回目|三回目|3rd|サード/i.test(raw) ? 3 : null;
-  const rest = activityResidue(raw.replace(/初めて|初の|最初|[1-3一二三]回目|[1-3]度目|1st|2nd|3rd|ファースト|セカンド|サード|どこ|会場|場所|いつ|何月何日|何月|何日|日付|何年|ソロ(の)?(コンサート|公演|ライブ|イベント|ステージ|コン)|ソロで|solo ?concert|イベント|ステージ|ライブ|出た|出る|出演|歌/gi, " "), /$^/, memberIds);
+  // 【v457 qa7】フェス・公演の名前（「TIFでソロステージに出たのは誰？」）：ソロの記録の題名・会場に当たる言葉なら、その記録で絞る
+  const event = SOLO_EVENT_ALIASES.find(([pattern]) => pattern.test(raw));
+  const rest = activityResidue((event ? raw.replace(new RegExp(event[0].source, "gi"), " ") : raw).replace(/初めて|初の|最初|[1-3一二三]回目|[1-3]度目|1st|2nd|3rd|ファースト|セカンド|サード|どこ|会場|場所|いつ|何月何日|何月|何日|日付|何年|ソロ(の)?(コンサート|公演|ライブ|イベント|ステージ|コン)|ソロで|solo ?concert|イベント|ステージ|ライブ|出た|出る|出演|歌/gi, " "), /$^/, memberIds);
   if (rest.length > 1) return null;
   let list = MEMBER_ACTIVITIES.filter((activity) => isSoloActivity(activity) && (!memberIds.length || activity.memberId === memberIds[0] || (activity.relatedMemberIds ?? []).includes(memberIds[0])))
+    .filter((activity) => !event || `${activity.title}${activity.soloConcert?.venue ?? ""}`.normalize("NFKC").includes(event[1]))
     .slice().sort((a, b) => String(b.startDate).localeCompare(String(a.startDate)));
   if (ordinal) {
     const concerts = list.filter((activity) => activity.soloConcert).slice().sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)));

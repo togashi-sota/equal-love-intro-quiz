@@ -112,7 +112,8 @@ async function runSafetyTests() {
   // 【v456 qa5】野口衣織の好きな食べ物は、本人の公の発言（出典・時点つき）を登録したので、登録の無い人で「紹介文で答えない」を確かめる
   assertEqual(ask("山本杏奈の好きな食べ物は？").status, QA_STATUS.NOT_FOUND, "登録に無い：好きな食べ物（紹介文で答えない）");
   const food = ask("野口衣織の好きな食べ物は？");
-  assertEqual(food.status, QA_STATUS.NOT_FOUND, "v455 好きな食べ物：公式の出典が無いので未登録（報道の発言は入れない）");
+  // 【v457 qa7】＝LOVE 公式ブログ（本人の投稿）で確かめた発言を登録した（報道だけのものは今も入れない）
+  assertEqual([food.status, food.text.includes("今も同じとは限りません")], [QA_STATUS.ANSWER, true], "v457 好きな食べ物：公式の発言を時点つきで答える");
   assertEqual(ask("大谷映美里の趣味は？").text.includes("ラーメン巡り"), true, "登録にある：趣味（個人ページと同じプロフィールのデータ）");
   assertEqual(ask("東京ドームのセトリ教えて").status, QA_STATUS.NOT_FOUND, "セトリ：開催前の公演は「セットリストは無い」（予想しない）");
   assertEqual(ask("とくべチュ、してと恋人以上、好き未満はどっちが先に出た？").status !== QA_STATUS.REFUSE, true, "曲名の中の「恋人」で、推測の質問として断らない");
