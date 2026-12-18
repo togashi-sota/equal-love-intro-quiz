@@ -330,6 +330,20 @@ export function zipPartFileName(index, count, now = new Date()) {
 
 // ---- 戻す ----
 // 選んだファイルの中身を確かめる（戻す前に見せる）。戻り値：{ ok, parts: [{ file, manifest, entries }], newWorks, existingWorks, newBytes, errors }
+// 【v457 merge7】途中で切れた ZIP（書き出し・ダウンロード・コピーが途中で止まった）の見分け。
+//   ZIP の目次（最後の部分）が無いのに、頭が ZIP の始まり（PK\x03\x04）か、中身が空（0 バイト）なら「途中で切れた」とみなす。
+//   このときも、この端末のデータには何も書かない（読むだけ）。
+export const TRUNCATED_ZIP_REASON = "ファイルが途中で切れています（保存やダウンロードが途中で止まった可能性があります）。この端末のデータは何も変えていません。もとの端末でバックアップを作り直してから、もう一度選んでください";
+async function looksLikeTruncatedZip(file) {
+  try {
+    if (!(file?.size > 0)) return true;
+    const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    return head.length === 4 && head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04;
+  } catch {
+    return false;
+  }
+}
+
 export async function inspectZipBackups(files, store) {
   const parts = [];
   const errors = [];
@@ -349,7 +363,9 @@ export async function inspectZipBackups(files, store) {
     }
     if (manifest && (typeof manifest !== "object" || Array.isArray(manifest))) manifest = null;
     if (!manifest || manifest.format !== ZIP_BACKUP_FORMAT) {
-      errors.push({ name: file.name, reason: "推しフォトスタジオのバックアップではありません" });
+      // 【v457 merge7】保存（書き出し・ダウンロード・コピー）が途中で止まったファイルは「バックアップではない」ではなく、途中で切れていると伝える
+      const truncated = !entries && (await looksLikeTruncatedZip(file));
+      errors.push({ name: file.name, reason: truncated ? TRUNCATED_ZIP_REASON : "推しフォトスタジオのバックアップではありません" });
       continue;
     }
     if (Number(manifest.version) > ZIP_BACKUP_VERSION) {
@@ -390,15 +406,23 @@ export async function inspectZipBackups(files, store) {
   const notesHere = readLiveNotesRaw();
   const refsHere = readSeichiRefsSafe();
   const newNotes = new Set();
+  // 【v457 merge7・v455 レビュー R-5】表の文は変わらず、控えに入るだけの感想は別に数える（前は「足す」の数に入っていた）
+  const heldNotes = new Set();
   const newRefs = new Set();
   for (const part of parts) {
     const notes = part.manifest.liveNotes;
-    if (notes && typeof notes === "object" && !Array.isArray(notes)) for (const [key, value] of Object.entries(notes)) if (typeof value?.note === "string" && value.note.trim() && planLiveNoteMerge(notesHere[key], value).action !== "same") newNotes.add(key);
+    if (notes && typeof notes === "object" && !Array.isArray(notes))
+      for (const [key, value] of Object.entries(notes)) {
+        if (typeof value?.note !== "string" || !value.note.trim()) continue;
+        const action = planLiveNoteMerge(notesHere[key], value).action;
+        if (action === "add" || action === "replace") newNotes.add(key);
+        else if (action === "hold-incoming") heldNotes.add(key);
+      }
     const refs = part.manifest.seichiRefs;
     if (refs && typeof refs === "object" && !Array.isArray(refs)) for (const key of Object.keys(refs)) if (!refsHere[key]) newRefs.add(key);
   }
   const metadata = await inspectMetadataChanges(parts, store);
-  return { ok: parts.length > 0, parts, newWorks, existingWorks, newBytes, errors, newLiveNotes: newNotes.size, newSeichiRefs: newRefs.size, metadata, partNumbers: parts.map((part) => `${part.manifest.part}/${part.manifest.parts}`), ...describeZipParts(parts) };
+  return { ok: parts.length > 0, parts, newWorks, existingWorks, newBytes, errors, newLiveNotes: newNotes.size, heldLiveNotes: [...heldNotes].filter((key) => !newNotes.has(key)).length, newSeichiRefs: newRefs.size, metadata, partNumbers: parts.map((part) => `${part.manifest.part}/${part.manifest.parts}`), ...describeZipParts(parts) };
 }
 
 // 【v455 merge4】この端末の感想（控えも含む生の形）。読めなければ空

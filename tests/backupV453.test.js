@@ -88,7 +88,11 @@ async function runNewerWorkTests() {
   await deviceD.updateWork(w.work.workId, { title: "この端末で直した題" });
   await deviceD.renameAlbum(album.albumId, "この端末の名前");
   const rd = await restore(newZip, deviceD);
-  assertEqual([(await deviceD.getWork(w.work.workId)).title, (await deviceD.listAlbums()).find((item) => item.albumId === album.albumId)?.name, rd.worksUpdated], ["この端末で直した題", "この端末の名前", 1], "この端末であとから直した題・アルバムの名前は変えない（直していない飾った作品だけ新しくする）");
+  // 【v457 merge7】決まりの変更：前は作品全体の時刻で比べたので、この端末で題を直した作品には、別の端末であとで直したお気に入り・公演・メモ・タグも入らなかった
+  //   （黙って入らない＝消える）。今は項目のまとまりごとに比べるので、題はこの端末のまま、ほかの項目は新しいバックアップの値が入る（数も 1 → 2）
+  const dWork = await deviceD.getWork(w.work.workId);
+  assertEqual([dWork.title, (await deviceD.listAlbums()).find((item) => item.albumId === album.albumId)?.name, rd.worksUpdated], ["この端末で直した題", "この端末の名前", 2], "この端末であとから直した題・アルバムの名前は変えない（題を直した作品も、ほかの項目は新しくする［v457 merge7］）");
+  assertEqual([dWork.favorite, dWork.eventName, dWork.memo, dWork.tags], [true, "試験の公演 DAY2", "あとで書いたメモ", ["DAY2"]], "[v457 merge7] 題を直した作品にも、別の端末であとで直したお気に入り・公演・メモ・タグは入る");
 
   // 純粋な関数の境目
   const base = sanitizeWorkMeta({ workId: "w-1", kind: "plain", photoIds: ["ph-1"], title: "a", updatedAt: 10, tags: ["x"], albumId: "live" });

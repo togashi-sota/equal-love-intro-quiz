@@ -1616,7 +1616,7 @@ async function renderBackup() {
     const tooBig = free !== null && inspected.newBytes > free;
     // 【v453 backup2】作品（写真・動画）が全部この端末にあっても、アルバム・ストーリー・あとで直した作品の情報だけが足りないことがある（必要な空きは 0B でも戻す意味がある）
     const metaText = zip.metadataChangesText(inspected.metadata);
-    const nothingNew = inspected.newWorks === 0 && !(inspected.newLiveNotes > 0) && !(inspected.newSeichiRefs > 0) && !metaText;
+    const nothingNew = inspected.newWorks === 0 && !(inspected.newLiveNotes > 0) && !(inspected.heldLiveNotes > 0) && !(inspected.newSeichiRefs > 0) && !metaText;
     const go = h("button", { type: "button", class: "ps-button", id: "ps-backup-restore-go", text: tooBig ? "それでも戻す" : "この内容で戻す", disabled: !inspected.ok || nothingNew });
     const summary = h(
       "div",
@@ -1632,6 +1632,8 @@ async function renderBackup() {
       inspected.ok && nothingNew ? h("p", { class: "ps-status is-ok", id: "ps-backup-restore-nothing", text: "このファイルの写真・動画・作品と、アルバム・ストーリー・感想などの情報は、もう全部この端末にあります（足すもの・直すものはありません）。" }) : null,
       // 【v452 backup・bstress ③】作品は全部あっても、感想・聖地の印だけ足せる
       inspected.ok && inspected.newWorks === 0 && (inspected.newLiveNotes > 0 || inspected.newSeichiRefs > 0) ? h("p", { class: "ps-note", id: "ps-backup-restore-notes-only", text: `作品は全部この端末にあります。ライブの感想 ${inspected.newLiveNotes ?? 0}件・聖地の写真の印 ${inspected.newSeichiRefs ?? 0}件を足せます。` }) : null,
+      // 【v457 merge7・v455 レビュー R-5】どちらが新しいか決められない感想は、表の文を変えずに控えへ（数を分けて伝える）
+      inspected.ok && inspected.heldLiveNotes > 0 ? h("p", { class: "ps-note", id: "ps-backup-restore-notes-held", text: `ライブの感想 ${inspected.heldLiveNotes}件は、どちらが新しいか決められないため、今の文のままにして、このファイルの文を感想の欄の下の控えに残します。` }) : null,
       // 【v453 backup2】情報だけの変更（作品が全部あるときは「写真・動画は増えない」ことも添える）
       inspected.ok && metaText ? h("p", { class: "ps-note", id: "ps-backup-restore-metadata", text: `${inspected.newWorks === 0 ? "写真・動画は全部この端末にあります（増えません）。" : ""}情報だけを足す・新しくするもの：${metaText}。この端末であとから直した情報は変えません。` }) : null,
       h("div", { class: "px-buttons" }, go, h("button", { type: "button", class: "ps-text-button", text: "やめる", onclick: () => restoreStatus.replaceChildren(...results) })),

@@ -10,10 +10,17 @@
 //   一覧にある側の「足した時刻」が外した時刻より新しいと言えないときは、戻さない（外したままにする）。
 //   戻さなかった曲は、呼び出し側が「保留の控え」に残す（和集合の一覧を控えにする）。本人がいつでも戻せる。
 // 【時計のずれ】時刻は端末の時計なので、2台の時計がずれていると前後を取り違えうる。そこで
-//   ・今より1日以上先の時刻は信じない（0＝分からない、として扱う）
+//   ・今より1日より先の時刻は信じない（0＝分からない、として扱う）
 //   ・分からない・同じ時刻のときは「外した」方にする。ただし必ず控えを残すので、間違っても本人が戻せる
 // 【古い版のアプリ・古いバックアップ】favoriteSongsLog が無いときは、今までどおりの和集合（何も戻さないことはない）。
 //   古い版のアプリはこのキーを読まない（バックアップを戻したときに、使われないキーが1つ増えるだけ）。
+// 【v457 merge7】足し直しの印（readded）と、外す時刻の繰り上げ：
+//   困っていたこと：外した印は「時刻の比べ合い」だけで決めていたので、時計が遅れた端末で足し直すと（足した時刻が外した時刻より前になる）、
+//     また、時計が進んだ端末の外した印（1日より先＝信じない時刻）を受け取ったあとで足し直すと、本人が足し直した曲が次の統合でまた外れた。
+//   どうしたか：足し直したときに「どの外した印を見て足し直したか」（その印の時刻そのもの）を readded に残す。
+//     統合では、相手の外した印の時刻が readded 以下なら「その外した印を知ったうえで足し直した」と分かるので、時計に関係なく残す。
+//     もう一度外したときは、外した時刻を「足した時刻・足し直しの印より必ずあと」に繰り上げる（遅れた時計の端末で外し直しても、前の足し直しに負けない）。
+//   古い版（v455・v456）のアプリは readded を読まず、書き直すと消える。そのときは前と同じ「時刻の比べ合い」に戻るだけ。
 
 export const FAVORITES_LOG_KEY = "favoriteSongsLog";
 export const REMOVED_MAX = 300;
@@ -42,7 +49,7 @@ function cleanTimes(value) {
 // 形の正しいところだけ読む（壊れていれば空の記録）
 export function parseFavoritesLog(raw) {
   const value = parseJson(raw);
-  return { removed: cleanTimes(value?.removed), added: cleanTimes(value?.added) };
+  return { removed: cleanTimes(value?.removed), added: cleanTimes(value?.added), readded: cleanTimes(value?.readded) };
 }
 
 function newestFirst(times, max) {
@@ -54,7 +61,9 @@ function newestFirst(times, max) {
 }
 
 function serialize(log) {
-  return JSON.stringify({ schemaVersion: 1, removed: newestFirst(log.removed, REMOVED_MAX), added: newestFirst(log.added, ADDED_MAX) });
+  const readded = newestFirst(log.readded ?? {}, ADDED_MAX);
+  // readded は無ければ書かない（前の版と同じ形のまま）
+  return JSON.stringify({ schemaVersion: 1, removed: newestFirst(log.removed, REMOVED_MAX), added: newestFirst(log.added, ADDED_MAX), ...(Object.keys(readded).length ? { readded } : {}) });
 }
 
 // お気に入りを足した・外したときに、記録を新しくする。戻り値：保存する文字列
@@ -62,16 +71,23 @@ function serialize(log) {
 export function recordFavoriteChange(logRaw, { added = [], removed = [] } = {}, nextIds = [], now = Date.now()) {
   const log = parseFavoritesLog(logRaw);
   added.forEach((id) => {
+    // 【v457 merge7】外した印を見て足し直した：その印の時刻を readded に残す（統合で、この印には負けない）
+    if (id in log.removed) log.readded[id] = Math.max(log.readded[id] ?? 0, log.removed[id]);
     log.added[id] = now;
     delete log.removed[id];
   });
   removed.forEach((id) => {
-    log.removed[id] = now;
+    // 【v457 merge7】外す時刻は、この端末が知っている「足した・足し直し」より必ずあとにする（時計が遅れていても、外したことが前の足し直しに負けない）
+    log.removed[id] = Math.max(now, (log.added[id] ?? 0) + 1, (log.readded[id] ?? 0) + 1);
     delete log.added[id];
+    delete log.readded[id];
   });
   const inList = new Set(nextIds);
   Object.keys(log.added).forEach((id) => {
     if (!inList.has(id)) delete log.added[id];
+  });
+  Object.keys(log.readded).forEach((id) => {
+    if (!inList.has(id)) delete log.readded[id];
   });
   return serialize(log);
 }
@@ -85,13 +101,18 @@ function mergeLogs(a, b, listIds, now) {
   const pick = (x, y) => Math.max(trusted(x, now), trusted(y, now));
   const removed = {};
   const added = {};
+  const readded = {};
   new Set([...Object.keys(a.removed), ...Object.keys(b.removed)]).forEach((id) => {
     if (!listIds.has(id)) removed[id] = pick(a.removed[id], b.removed[id]) || Math.min(a.removed[id] ?? Infinity, b.removed[id] ?? Infinity);
   });
   new Set([...Object.keys(a.added), ...Object.keys(b.added)]).forEach((id) => {
     if (listIds.has(id)) added[id] = pick(a.added[id], b.added[id]) || Math.min(a.added[id] ?? Infinity, b.added[id] ?? Infinity);
   });
-  return { removed, added };
+  // 足し直しの印は時刻の比べ合いではなく「どの外した印を知っているか」なので、大きい方（あとの印）をそのまま残す（信じない時刻でも捨てない）
+  new Set([...Object.keys(a.readded ?? {}), ...Object.keys(b.readded ?? {})]).forEach((id) => {
+    if (listIds.has(id)) readded[id] = Math.max(a.readded?.[id] ?? 0, b.readded?.[id] ?? 0);
+  });
+  return { removed, added, readded };
 }
 
 // 2台のお気に入りを統合する（純粋関数）。
@@ -116,6 +137,8 @@ export function mergeFavoriteSongLists(base, other, { now = Date.now() } = {}) {
   // 一覧にある側の「足した時刻」が、もう片方の「外した時刻」より新しいか。分からない・同じなら「外したまま」
   const removedByOtherSide = (id, havingLog, lackingLog) => {
     if (!(id in lackingLog.removed)) return false;
+    // 【v457 merge7】一覧にある側が、この外した印（同じ時刻かそれより前の印）を見たうえで足し直している → 残す（時計に関係なく）
+    if ((havingLog.readded?.[id] ?? 0) >= lackingLog.removed[id]) return false;
     const removedAt = trusted(lackingLog.removed[id], now);
     const addedAt = trusted(havingLog.added[id], now);
     return !(removedAt > 0 && addedAt > removedAt);
