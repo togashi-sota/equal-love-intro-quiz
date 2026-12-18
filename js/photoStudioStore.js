@@ -408,6 +408,12 @@ export function createMemoryStudioBackend() {
     async count(store) {
       return stores[store].size;
     },
+    // 【v457 photo7】キーの大きい（＝新しく追加した）方から limit 件と、全部の数（IndexedDB の保存先と同じ形）
+    async getNewest(store, limit, minTotal = 0) {
+      const keys = [...stores[store].keys()].sort();
+      if (keys.length < minTotal) return { total: keys.length, records: null };
+      return { total: keys.length, records: keys.slice(Math.max(0, keys.length - limit)).map((key) => stores[store].get(key)) };
+    },
     // ops：[{ store, put: record } ／ { store, delete: key }]。全部か、何もしないか
     async write(ops) {
       if (this.failWrites > 0) {
@@ -471,6 +477,26 @@ export async function openIndexedDbStudioBackend({ indexedDB = globalThis.indexe
     getByIndex: (store, index, value) => read(store, (objectStore) => requestToPromise(objectStore.index(index).getAll(IDBKeyRange.only(value)))),
     // 【v438】数だけ（全部を読まない。作品が多いと1件の保存が遅くなっていた）
     count: (store) => read(store, (objectStore) => requestToPromise(objectStore.count())),
+    // 【v457 photo7】キーの大きい方から limit 件だけ（全部の値は読まない）と、全部の数。全部が minTotal 件より少なければ値は読まない（records は null）。
+    // キーだけの一覧（getAllKeys）は値を読まないので、作品 10,000件の WebKit でも 20〜180ms（全部読むと 40〜60秒）。
+    // 2つ目の要求は1つ目の onsuccess の中で出す（Promise の後だと、古い Safari ではトランザクションが閉じていることがある）
+    getNewest: (store, limit, minTotal = 0) =>
+      read(
+        store,
+        (objectStore) =>
+          new Promise((resolve, reject) => {
+            const keysRequest = objectStore.getAllKeys();
+            keysRequest.onerror = () => reject(keysRequest.error);
+            keysRequest.onsuccess = () => {
+              const keys = keysRequest.result;
+              if (keys.length === 0 || keys.length < minTotal) return resolve({ total: keys.length, records: keys.length === 0 ? [] : null });
+              const from = keys[Math.max(0, keys.length - limit)];
+              const valuesRequest = objectStore.getAll(IDBKeyRange.lowerBound(from));
+              valuesRequest.onerror = () => reject(valuesRequest.error);
+              valuesRequest.onsuccess = () => resolve({ total: keys.length, records: valuesRequest.result });
+            };
+          }),
+      ),
     write: (ops) =>
       new Promise((resolve, reject) => {
         let transaction;
@@ -683,6 +709,22 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     },
     async getWork(workId) {
       return backend.get("works", workId);
+    },
+    // 【v457 photo7】最初の表示用：新しく追加した作品だけ（最大 limit 件・新しい順）と、全部の数。全部の一覧（listWorks）の代わりではない。
+    // 作品の id は「w-追加した時刻（36進）-乱数」なので、キーの大きい方が新しく追加した作品（バックアップから戻した作品は元の id のまま＝元の時刻の位置）。
+    // 次のときは null（呼んだ側は listWorks だけを使う＝今までどおり）：
+    //   ・全部が limit 件以下か minTotal 件より少ない（全部読んでも速い。2回描かない）
+    //   ・全部の一覧の控えがもう新しい（listWorks がすぐ返る）
+    //   ・保存先に getNewest が無い
+    async listRecentWorks(limit, { minTotal = 0 } = {}) {
+      if (typeof backend.getNewest !== "function" || !(limit > 0)) return null;
+      const stamp = cacheEnabled && stampStorage ? readStamp() : null;
+      const hit = listCache.get("works");
+      if (stamp !== null && hit && Array.isArray(hit.list) && hit.stamp === stamp && hit.seq === writeSeq) return null;
+      const { total, records } = await backend.getNewest("works", limit, minTotal);
+      if (!Array.isArray(records) || total <= limit || total < minTotal) return null;
+      const works = records.map((record) => ({ ...record })).sort((a, b) => b.updatedAt - a.updatedAt || (a.workId < b.workId ? 1 : -1));
+      return { works, total };
     },
     // 新しい順
     async listWorks() {

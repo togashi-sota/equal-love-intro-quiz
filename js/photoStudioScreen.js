@@ -24,7 +24,7 @@ import { formatFrameDate, frameById, defaultFrameSettings } from "./photoFrameMo
 // 【v437 総点検】聖地巡礼の写真から飾るとき、場所の名前を入れておくための小さな索引（起動のときに全体検索で読み込み済みのファイル）
 import { SEICHI_SEARCH_SPOTS } from "./data/seichiSearchSummary.js";
 // 【v441】写真のホーム・飾る・楽しむ（小さいので一緒に読む。押した直後に白い画面を出さない）
-import { renderPhotoHome, renderDecorateHome, renderPlayHome } from "./photoStudioHome.js";
+import { renderPhotoHome, renderDecorateHome, renderPlayHome, HOME_PREVIEW_LIMIT, HOME_PREVIEW_FROM } from "./photoStudioHome.js";
 import {
   recommendDesigns,
   initialDesignSettings,
@@ -360,6 +360,14 @@ async function loadAllWorks() {
   const seichiShown = hasSeichiPhotos() ? await listSeichiAlbumWorks(studio).catch(() => []) : [];
   return [...studioShown, ...seichiShown].sort((a, b) => b.createdAt - a.createdAt);
 }
+// 【v457 photo7】ホームで先に描く分：新しく追加した作品（最大 limit 件・新しい順）と全部の数。少ないとき・控えがあるときは null（loadAllWorks だけで描く）。
+// 聖地巡礼の写真（別の保存先）は入れない（全部を読んだあとの描き直しで並ぶ）
+async function loadPreviewWorks(limit, minTotal) {
+  const preview = await (await store()).listRecentWorks(limit, { minTotal });
+  if (!preview) return null;
+  const works = PHOTO_STUDIO_FEATURES.video ? preview.works : preview.works.filter((work) => work.kind !== "video");
+  return { works: works.sort((a, b) => b.createdAt - a.createdAt), total: preview.total };
+}
 // 再生（js/memoryPlayer.js）。アルバムと同じ並びの作り方（photoStudioAlbum.js の playerItemsFromWorks）
 async function openPlayerFor(works, mode, title) {
   if (works.length === 0) return false;
@@ -381,6 +389,7 @@ function homeApi(token) {
     objectUrl,
     isCurrent: () => stillCurrent(token),
     loadAllWorks,
+    loadPreviewWorks: () => loadPreviewWorks(HOME_PREVIEW_LIMIT, HOME_PREVIEW_FROM),
     loadStudioWorks: () => store().then((studio) => studio.listWorks()),
     listAlbums: () => store().then((studio) => studio.listAlbums()),
     // 【v444 photo】同じ日の公演の思い出にまとめる（作品の公演名・公演の id・会場を入れる。前からある項目）
