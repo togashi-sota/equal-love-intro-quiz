@@ -34,6 +34,8 @@
 // 外して残りで結果を確定する」のではなく、「試合全体を無効試合にし、誰の勝敗・記録にも
 // 一切残さず、全員を安全にロビーへ戻す」。新しい判定isMatchInvalidated()を参照。
 
+import { isMatchInvalidationValid } from "./onlineAudioReportValidity.js";
+
 // 個人進行系の1試合ぶん、「残っているプレイヤーだけで最終結果を確定してよい」かどうかを
 // 判定する。
 // participants: matches/{matchId}/participants（対戦開始時点のスナップショット。
@@ -63,6 +65,19 @@ function isParticipantAccountedFor(participant, participantProgress) {
 // （＝全員分の結果が揃っていても）、勝敗を付けてはいけない——呼び出し元
 // （js/onlineBattle.jsのfinalizeMatchIfReady()）が、この判定より先にmatchInvalidatedを
 // 確認し、無効な試合はstatus:resultへ絶対に進めない設計にしている。
+//
+// 【2026-12-17 v457 battle6】フラグがあるだけでは無効にしない。申告した人が「申告できる立場」
+// （参加者で、抜けておらず、全問を答え終えていない）のときだけ有効とする
+// （js/onlineAudioReportValidity.js の isMatchInvalidationValid()）。全問を答え終えた人の
+// 申告（古いアプリ・改造したアプリだけが送れる）は無かったものとして扱い、試合は普通に続き、
+// 結果も確定する。ホスト・ゲストとも同じ room のデータから同じ答えを出す。
 export function isMatchInvalidated({ match }) {
+  return isMatchInvalidationValid({ match });
+}
+
+// フラグそのものがあるか（有効かどうかは問わない）。ロビーへ戻った理由の表示だけに使う：
+// 古い版（v455 以前）のホストは、無効な申告でも試合を無効にしてロビーへ戻すため、
+// 「対戦中からロビーへ戻った＋フラグがある」なら、無効になった知らせを出す方が実際に合う。
+export function hasMatchInvalidationFlag({ match }) {
   return Boolean(match?.matchInvalidated);
 }

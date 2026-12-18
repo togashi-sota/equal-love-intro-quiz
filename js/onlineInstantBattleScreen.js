@@ -90,6 +90,7 @@ import {
   isAudioTroubleRecoveryLocking,
   computeAudioTroubleRecoveryAction,
 } from "./audioTroubleRecovery.js";
+import { canReportInstantAudioTrouble, isInstantAudioTroubleReportValid } from "./onlineAudioReportValidity.js";
 import {
   reportAudioTroubleRecovery,
   startAudioTroubleRecoveryReplay,
@@ -676,6 +677,8 @@ async function runHostProgressionTick() {
       recovery: match.audioTroubleRecovery,
       reports: match.audioTroubleRecovery?.reports,
       questionIndex: qIndex,
+      // 【2026-12-17 v457 battle6】申告した時点で既に答えていた人などの申告は数えない
+      isReportValid: (report) => isInstantAudioTroubleReportValid({ match, report, questionIndex: qIndex, mode: "instantBattle" }),
       nowMs: Date.now(),
       replayWindowMs: computeRecoveryReplayWindowMs({
         playDurationSec: Number(latestRoom.settings.playDurationValue),
@@ -1017,6 +1020,9 @@ function handleAudioTroubleButtonClick() {
   if (typeof qIndex !== "number" || match.questionStatus !== QUESTION_STATUS.ACTIVE) return;
   const recovery = match.audioTroubleRecovery;
   if (isAudioTroubleRecoveryLocking({ recovery, questionIndex: qIndex })) return;
+  // 【2026-12-17 v457 battle6】今の問題に答えた（投票した）後・抜けた後は申告しない
+  // （js/onlineAudioReportValidity.js。押せる理由が無い申告で全員の進行を止めない）
+  if (!canReportInstantAudioTrouble({ match, uid: getCurrentUid(), questionIndex: qIndex, mode: "instantBattle" })) return;
 
   const confirmed = window.confirm(
     "音が出ませんでしたか？\n\n「OK」を選ぶと、参加者全員に対してこの問題の音源を最初から再生し直します。少しの間、全員の回答操作が一時的にできなくなります。"
@@ -1314,7 +1320,8 @@ function renderCurrentQuestionState() {
   // だけ表示（カウントダウン中・答え合わせ中・結果画面・ロビーでは非表示）。誰かが処理を
   // 開始した瞬間、全クライアントでボタンを無効化する。
   if (elements.audioTroubleButton) {
-    elements.audioTroubleButton.hidden = isResolved || isCountdownActive;
+    // 【2026-12-17 v457 battle6】答えた（投票した）後は消す（申告できる理由が無いため）
+    elements.audioTroubleButton.hidden = isResolved || isCountdownActive || hasAnsweredThisQuestion;
     elements.audioTroubleButton.disabled = isRecoveryLocking;
   }
   if (elements.audioTroubleNotice) {

@@ -67,7 +67,7 @@ import {
   canBeginRematchReadyCheckFromRoomStatus,
 } from "./onlineBattleMatchConfirmationPayloads.js";
 import { startActivityPresenceTracking, stopActivityPresenceTracking } from "./onlineBattlePresence.js";
-import { isMatchReadyToFinalize } from "./onlineBattleMatchProgress.js";
+import { isMatchReadyToFinalize, isMatchInvalidated } from "./onlineBattleMatchProgress.js";
 
 const ROOM_ID_LENGTH = 6;
 const LAST_ROOM_STORAGE_KEY = "equalLoveIntroQuiz.onlineBattle.lastRoom";
@@ -1888,7 +1888,9 @@ export async function finalizeMatchIfReady({ roomId, matchId, force = false }) {
   if (room.status !== ROOM_STATUS.PLAYING) return { ok: false, reason: "not-playing" };
 
   const match = (room.matches || {})[matchId] || {};
-  if (match.matchInvalidated) {
+  // 【2026-12-17 v457 battle6】有効な申告（申告した人が答え終えていない参加者）のときだけ止める。
+  // 全問を答え終えた人の申告は無かったものとして、普通に結果へ進める（isMatchInvalidated()参照）。
+  if (isMatchInvalidated({ match })) {
     return { ok: true, finalized: false, invalidated: true };
   }
   const allFinished = isMatchReadyToFinalize({ participants: match.participants, progress: match.progress });

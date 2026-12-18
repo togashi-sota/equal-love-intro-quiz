@@ -270,6 +270,8 @@ import {
   leaveOnlineBattleRoomCompletely,
   // 【2026-09-16新設・本人指示：「音が出ない」救済ボタン第2段階（オンライン対戦・個人進行系）】
   abortOnlineBattleMatchDueToAudioTrouble,
+  // 【2026-12-17 v457 battle6】申告できる立場かを、後始末の前に確かめる
+  canReportOnlineBattleAudioTroubleNow,
   // 【2026-11-XX新設・本人指示：ルーム招待】
   getCurrentOnlineRoomId,
   // 【2026-11-XX新設・本人指示：既存ルーム追加招待をhost限定にする】
@@ -3897,6 +3899,12 @@ function hideAudioTroubleButton() {
 function handleAudioTroubleButtonClick() {
   if (audioTroubleButtonElement.disabled) return; // 連打対策
   if (gameState.isAnswered) return; // 保険。回答確定後は本来ボタン自体が非表示になっている
+  // 【2026-12-17 v457 battle6】全問を答え終えた・この試合だけ抜けた後などは、試合を無効にできない
+  // （js/onlineAudioReportValidity.js。理由の無い申告で全員の試合を無かったことにしない）
+  if (!canReportOnlineBattleAudioTroubleNow()) {
+    hideAudioTroubleButton();
+    return;
+  }
   if (quizAudioState.status === "failed") return; // 自動の失敗の案内が出ている（そちらを使う）
   const policy = getCurrentQuizAudioErrorPolicy();
   if (!policy.handled) return; // 保険。ボタンを出すモードはすべて扱う
@@ -9203,6 +9211,9 @@ function handleOnlineBattleAudioFailure(questionIndex, message) {
     message,
   });
   if (onlineBattleSlotFailureCount >= ONLINE_BATTLE_MAX_SLOT_PLAYBACK_ATTEMPTS) {
+    // 【2026-12-17 v457 battle6】申告できる立場でなければ（ふつうは起きない。今の問題に答えていない
+    // ことは上で確かめている）、試合を無効にせず、再試行もしない。
+    if (!canReportOnlineBattleAudioTroubleNow()) return;
     // 手動の「🔇 音が出ない」ボタン（handleOnlineBattleAudioTroubleButtonClick()）と
     // 全く同じ後始末の手順で試合全体を無効化する。message引数は診断用の内部情報
     // （audio.js側のエラー文言）のため、ユーザー向けの案内文はここで統一する。

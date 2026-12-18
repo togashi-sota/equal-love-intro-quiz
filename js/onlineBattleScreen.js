@@ -104,7 +104,8 @@ import {
 // 【本人指示：「音が出ない」救済ボタン第2段階の再設計（試合全体無効化）】
 // isMatchInvalidated()は、matches/{matchId}/matchInvalidated（誰かが音源トラブルを申告し、
 // 試合全体が無効になったことを示すwrite-onceフラグ）の有無を判定する。
-import { isMatchReadyToFinalize, isMatchInvalidated } from "./onlineBattleMatchProgress.js";
+import { isMatchReadyToFinalize, isMatchInvalidated, hasMatchInvalidationFlag } from "./onlineBattleMatchProgress.js";
+import { canReportMatchInvalidation } from "./onlineAudioReportValidity.js";
 import { renderQuestionBreakdownAccordion } from "./battleQuestionBreakdownUi.js";
 import { computeNormalFinalRecordMs } from "./localBattleResult.js";
 import { MEMBERS } from "./data/members.js";
@@ -2007,7 +2008,14 @@ function renderLobbyInner(room) {
   // 変わった後も、直前まで進行していた（無効になった）試合のmatches/{matchId}を
   // 引き続き参照できる。ホスト・ゲストどちらの画面でも、この判定だけを見て専用の通知を
   // 出し分ける（下記参照）。
-  const wasMatchInvalidatedOnReturn = isReturnedToLobby && isMatchInvalidated({ match: room.matches?.[room.activeMatchId] });
+  // 【2026-12-17 v457 battle6】有効な無効化に加えて、「対戦中から直接ロビーへ戻った＋フラグがある」も
+  // 無効になった知らせにする（古い版のホストは、無効な申告でも試合を無効にして戻すため）。
+  // 結果画面を経て戻ったとき（無効な申告が無視され、普通に結果が出た試合）は知らせない。
+  const activeMatchOnReturn = room.matches?.[room.activeMatchId];
+  const wasMatchInvalidatedOnReturn =
+    isReturnedToLobby &&
+    (isMatchInvalidated({ match: activeMatchOnReturn }) ||
+      (previousStatus === ROOM_STATUS.PLAYING && hasMatchInvalidationFlag({ match: activeMatchOnReturn })));
   if (statusJustChanged) {
     lastHandledRoomStatus = room.status;
   }
@@ -3390,10 +3398,24 @@ export async function quitOnlineBattleDuringQuiz() {
 // 閉じ込められることがないようにするため（書き込みが後から失敗しても、申告した本人の
 // ローカルなナビゲーション自体は必ず成功する。他の参加者側は、実際に書き込みが成功した
 // ときだけ、room更新を通じて自動的にロビーへ戻る＝データが正としてすべてを決める設計）。
+// 【2026-12-17 v457 battle6】今、自分が「音が出ない」で試合を無効にしてよいか（送る側の判定）。
+// 全問を答え終えた・「この試合だけ抜ける」をした・参加者でない、のどれかなら false。
+// 手元に試合のデータが無い（読み込み前など）ときは true（送ってよい。最後は Firebase が決める）。
+// main.js は、クイズの後始末を始める前にこれを確かめる。
+export function canReportOnlineBattleAudioTroubleNow() {
+  if (!currentRoomId || !currentMatchId) return false;
+  if (hasVoluntarilyLeftMatch(currentMatchId)) return false;
+  const match = latestRoom?.activeMatchId === currentMatchId ? latestRoom.matches?.[currentMatchId] : null;
+  if (!match) return true;
+  return canReportMatchInvalidation({ match, uid: getCurrentUid() });
+}
+
 export function abortOnlineBattleMatchDueToAudioTrouble() {
   const roomId = currentRoomId;
   const matchId = currentMatchId;
   if (!roomId || !matchId) return;
+  // 【2026-12-17 v457 battle6】申告できる立場でなければ、何もしない（保険。main.js が先に確かめる）
+  if (!canReportOnlineBattleAudioTroubleNow()) return;
   // 【2026-12-15 v450 レビュー M3】無効にした試合の続きの記録は、もう使わないので消す。
   clearOnlineBattleResumeSnapshot();
   elements.navigateTo("onlineBattleLobby");

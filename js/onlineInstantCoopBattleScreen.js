@@ -104,6 +104,7 @@ import {
   isAudioTroubleRecoveryLocking,
   computeAudioTroubleRecoveryAction,
 } from "./audioTroubleRecovery.js";
+import { canReportInstantAudioTrouble, isInstantAudioTroubleReportValid } from "./onlineAudioReportValidity.js";
 import {
   reportAudioTroubleRecovery,
   startAudioTroubleRecoveryReplay,
@@ -869,6 +870,8 @@ async function runHostProgressionTick() {
       recovery: match.audioTroubleRecovery,
       reports: match.audioTroubleRecovery?.reports,
       questionIndex: qIndex,
+      // 【2026-12-17 v457 battle6】申告した時点で既に答えていた人などの申告は数えない
+      isReportValid: (report) => isInstantAudioTroubleReportValid({ match, report, questionIndex: qIndex, mode: "instantCoop" }),
       nowMs: Date.now(),
       // 【2026-11-XX修正・実機バグ調査：仕様総監査で発見】音源トラブル復旧（この関数）は
       // 一瞬バトルと同じ3→2→1カウントダウン（playCurrentQuestionAudioWithCountdown()）を
@@ -1290,6 +1293,9 @@ function handleAudioTroubleButtonClick() {
   if (typeof qIndex !== "number" || match.questionStatus !== QUESTION_STATUS.ACTIVE) return;
   const recovery = match.audioTroubleRecovery;
   if (isAudioTroubleRecoveryLocking({ recovery, questionIndex: qIndex })) return;
+  // 【2026-12-17 v457 battle6】今の問題に答えた（投票した）後・抜けた後は申告しない
+  // （js/onlineAudioReportValidity.js。押せる理由が無い申告で全員の進行を止めない）
+  if (!canReportInstantAudioTrouble({ match, uid: getCurrentUid(), questionIndex: qIndex, mode: "instantCoop" })) return;
 
   const confirmed = window.confirm(
     "音が出ませんでしたか？\n\n「OK」を選ぶと、参加者全員に対してこの問題の音源を最初から再生し直します。少しの間、全員の投票操作が一時的にできなくなります。"
@@ -1668,7 +1674,8 @@ function renderCurrentQuestionState() {
   // 段階）でも「音が出ない」を押せてしまっていた。まだ故障していない音源を誤って強制
   // リプレイ扱いにしてしまうため、一瞬バトルと同じ条件へ揃える。
   if (elements.audioTroubleButton) {
-    elements.audioTroubleButton.hidden = isResolved || isCountdownActive;
+    // 【2026-12-17 v457 battle6】答えた（投票した）後は消す（申告できる理由が無いため）
+    elements.audioTroubleButton.hidden = isResolved || isCountdownActive || hasVotedThisRound;
     elements.audioTroubleButton.disabled = isRecoveryLocking;
   }
   if (elements.audioTroubleNotice) {
