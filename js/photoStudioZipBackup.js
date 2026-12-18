@@ -406,15 +406,23 @@ export async function inspectZipBackups(files, store) {
   const notesHere = readLiveNotesRaw();
   const refsHere = readSeichiRefsSafe();
   const newNotes = new Set();
+  // 【v457 merge7・v455 レビュー R-5】表の文は変わらず、控えに入るだけの感想は別に数える（前は「足す」の数に入っていた）
+  const heldNotes = new Set();
   const newRefs = new Set();
   for (const part of parts) {
     const notes = part.manifest.liveNotes;
-    if (notes && typeof notes === "object" && !Array.isArray(notes)) for (const [key, value] of Object.entries(notes)) if (typeof value?.note === "string" && value.note.trim() && planLiveNoteMerge(notesHere[key], value).action !== "same") newNotes.add(key);
+    if (notes && typeof notes === "object" && !Array.isArray(notes))
+      for (const [key, value] of Object.entries(notes)) {
+        if (typeof value?.note !== "string" || !value.note.trim()) continue;
+        const action = planLiveNoteMerge(notesHere[key], value).action;
+        if (action === "add" || action === "replace") newNotes.add(key);
+        else if (action === "hold-incoming") heldNotes.add(key);
+      }
     const refs = part.manifest.seichiRefs;
     if (refs && typeof refs === "object" && !Array.isArray(refs)) for (const key of Object.keys(refs)) if (!refsHere[key]) newRefs.add(key);
   }
   const metadata = await inspectMetadataChanges(parts, store);
-  return { ok: parts.length > 0, parts, newWorks, existingWorks, newBytes, errors, newLiveNotes: newNotes.size, newSeichiRefs: newRefs.size, metadata, partNumbers: parts.map((part) => `${part.manifest.part}/${part.manifest.parts}`), ...describeZipParts(parts) };
+  return { ok: parts.length > 0, parts, newWorks, existingWorks, newBytes, errors, newLiveNotes: newNotes.size, heldLiveNotes: [...heldNotes].filter((key) => !newNotes.has(key)).length, newSeichiRefs: newRefs.size, metadata, partNumbers: parts.map((part) => `${part.manifest.part}/${part.manifest.parts}`), ...describeZipParts(parts) };
 }
 
 // 【v455 merge4】この端末の感想（控えも含む生の形）。読めなければ空

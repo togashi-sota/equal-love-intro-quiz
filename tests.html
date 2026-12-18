@@ -326,6 +326,7 @@
     import { runTransferMergeV453Tests } from "./tests/transferMergeV453.test.js"; // 【v453 transfer】記録のある端末で引き継ぐ・復元する前の確認と、この端末の記録との統合（称号・履歴・自己ベスト・お気に入り・控え）
     import { runTransferUiV454Tests } from "./tests/transferUiV454.test.js"; // 【v454 ui3】引き継ぎの確認を短く（3つのボタン・置き換えの2段目）・保留の控えを見て戻す・受け付け後の失敗の文
     import { runMergeConflictsV455Tests } from "./tests/mergeConflictsV455.test.js"; // 【v455 merge4】複数の端末の統合の競合（お気に入りの外した印・感想・作品の題・アルバム名の控え・時計のずれ・古いバックアップ・保留の控えの具体的な表示・上限）
+    import { runMergeEdgeCasesV457Tests } from "./tests/mergeEdgeCasesV457.test.js"; // 【v457 merge7】バックアップ・統合の境界条件（お気に入りの外す→足し直す・同じ古いバックアップを何度も・2〜3台で同じ写真の情報・途中で切れた ZIP・時計のずれ）
     import { runUiPolishV454bTests } from "./tests/uiPolishV454b.test.js"; // 【v454 ui3】雑誌の全解除・0件／エラー文／センター表の全員／作品名の2行
     import { runBackupV453Tests } from "./tests/backupV453.test.js"; // 【v453 backup2】④古い→新しいの順で戻すとき、あとで直した作品の情報・アルバムの名前を入れる・戻す前の確認で情報だけの変更を数える・重複の判定・境界・称号を足し合わせて戻す
     import { runUxOtherV438Tests } from "./tests/uxOtherV438.test.js";
@@ -1027,6 +1028,7 @@
     await runTransferMergeV453Tests();
     await runTransferUiV454Tests();
     await runMergeConflictsV455Tests();
+    await runMergeEdgeCasesV457Tests();
     await runUiPolishV454bTests();
     await runBackupV453Tests();
     await runUxOtherV438Tests();

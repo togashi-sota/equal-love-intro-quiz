@@ -296,11 +296,18 @@ function pushTextHold(hold, entry, currentTexts) {
 //   文が同じ・もう控えにあるなら null。戻り値：新しい textHold
 export function heldTextsFromBackup(current, incoming, now = Date.now()) {
   if (!current || !incoming || current.workId !== incoming.workId) return null;
-  const incAt = Number(incoming.updatedAt) || 0;
-  const curAt = Number(current.updatedAt) || 0;
-  // 【v457 merge7・v455 レビュー R-3】この端末の時刻が今より1日より先（時計が進んでいたときに直した）ときも「決められない」とみなす
-  //   （前は、この端末の時刻が先だと、別の端末であとで直した文が控えにも入らずに捨てられた）
-  if (!(incAt === curAt || incAt > now + RESTORE_FUTURE_TOLERANCE_MS || curAt > now + RESTORE_FUTURE_TOLERANCE_MS)) return null;
+  const limit = now + RESTORE_FUTURE_TOLERANCE_MS;
+  // 【v457 merge7】文のまとまり（題・公演・場所・メモ）ごとに見る。文が違うまとまりのうち1つでも「決められない」なら控えにする。
+  //   決められない：同じ時刻・相手の時刻が今より1日より先・【v455 レビュー R-3】この端末の時刻が今より1日より先
+  //   （前は、この端末の時刻が先だと、別の端末であとで直した文が控えにも入らずに捨てられた）。
+  //   fieldAt が無い記録では、どのまとまりの時刻も作品全体の updatedAt なので、前と同じ判定になる
+  const undecided = ["title", "event", "place", "memo"].some((group) => {
+    if (groupValue(current, group) === groupValue(incoming, group)) return false;
+    const incAt = workFieldTime(incoming, group);
+    const curAt = workFieldTime(current, group);
+    return incAt === curAt || incAt > limit || curAt > limit;
+  });
+  if (!undecided) return null;
   if (sameTexts(current, incoming) || cleanTextHold(current.textHold).some((item) => sameTexts(item, incoming))) return null;
   const next = pushTextHold(current.textHold, { ...textsOf(incoming), updatedAt: Number(incoming.updatedAt) || 0, heldAt: now, reason: "other" }, textsOf(current));
   return JSON.stringify(next) === JSON.stringify(cleanTextHold(current.textHold)) ? null : next;
