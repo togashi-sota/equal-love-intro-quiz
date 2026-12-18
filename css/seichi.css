@@ -4128,6 +4128,9 @@
 .modal-card.seichi-guide-card > .seichi-guide-close:first-child {
   position: sticky;
   top: -10px;
+  /* 【v457 ui7】横は貼り付けない（もとの right: 8px が sticky の右として効き、余白の内側から 8px＝角から 26px に寄っていた。
+     css/style.css の共通の形 (2) と同じ直し） */
+  right: auto;
   align-self: flex-end;
   flex: none;
   z-index: 4;

@@ -96,7 +96,12 @@
   font-size: 0.78125rem; /* 12.5px */
   font-weight: 800;
   line-height: 1.25;
-  white-space: nowrap;
+  /* 【2026-12-18 v457 ui7】文字を大きくした iPhone SE で「近くの…」と切れていた。1行に入らないときは
+     言葉の境目（index.html の <wbr>：「近くの／聖地」）で2行にする。keep-all で言葉の途中では折らない。
+     それでも入らない1語（「カレンダー」）だけは今までどおり「…」が最後の守り（下の 359px 以下で字間を詰めて入れる）。
+     ふだんの文字の大きさでは4つとも1行に入るので、高さは変わらない */
+  white-space: normal;
+  word-break: keep-all;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -146,6 +151,11 @@
   .home-info-label {
     font-size: 0.75rem; /* 12px */
     letter-spacing: -0.02em;
+  }
+  /* 【v457 ui7】「カレンダー」は途中で折れない1語。文字を大きくした SE（html 120%）で 4px 足りず「カレン…」になっていたので、
+     字の大きさはそのままで字間だけ少し詰める（ふだんの大きさでも幅に余裕があり、見た目の差はわずか） */
+  .home-info--calendar .home-info-label {
+    letter-spacing: -0.08em;
   }
 }
 

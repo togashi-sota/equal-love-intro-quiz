@@ -92,6 +92,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* 【2026-12-18 v457 ui7】まだ名前が無いときの「プレイヤー名を設定」：文字を大きくした SE で「プレイヤー名を…」と切れていた。
+   言葉の境目（js/playerScreen.js の <wbr>：「プレイヤー名を／設定」）で2行にする。2行でも押せる高さ 44px の中に入る。
+   本人が付けた名前（.is-placeholder が無いとき）は今までどおり1行・長ければ「…」（画面の高さを変えないため） */
+.home-topbar .home-topbar-name > span.is-placeholder {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
 .home-player-rank {
   font-size: 0.78125rem;
   font-weight: 800;
@@ -192,6 +200,10 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* 【2026-12-18 v457 ui7】文字を大きくした SE で「曲・メンバー・ライブ・番組…」と切れていた。
+     「・」の後（index.html の <wbr>）で2行にする。ふだんの大きさでは1行に入り、高さは変わらない */
+  white-space: normal;
+  word-break: keep-all;
   font-size: 0.875rem;
   opacity: 0.85;
 }

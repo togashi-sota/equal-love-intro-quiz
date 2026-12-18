@@ -386,12 +386,12 @@
           </span>
           <div class="home-topbar-who">
             <button id="player-name-chip" class="player-hero-name home-topbar-name" type="button" aria-label="プレイヤー設定（プロフィール）を開く">
-              <span id="player-name-chip-text">プレイヤー名を設定</span>
+              <span id="player-name-chip-text" class="is-placeholder">プレイヤー名を<wbr>設定</span>
               <b id="home-player-rank" class="home-player-rank">これから挑戦！</b>
             </button>
             <button id="oshi-summary-chip" class="player-hero-oshi home-topbar-oshi" type="button">
               <span id="home-oshi-dot" class="home-oshi-dot is-empty" aria-hidden="true"></span>
-              <span id="oshi-summary-chip-text">推しメンを登録しよう</span>
+              <span id="oshi-summary-chip-text">推しメンを<wbr>登録しよう</span>
             </button>
           </div>
           <!-- 【2026-12-07 v442】アプリのお知らせ（js/appUpdatesPanel.js）の入口を、プロフィールの右上の小さなベルに。
@@ -418,7 +418,7 @@
       <!-- アプリ内検索の入口（2026-10-23新設。押すと #app-search-screen） -->
       <button id="app-search-link" class="home-search-entry" type="button">
         <span class="home-search-entry-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
-        <span class="home-search-entry-placeholder">曲・メンバー・ライブ・番組を検索</span>
+        <span class="home-search-entry-placeholder">曲・<wbr>メンバー・<wbr>ライブ・<wbr>番組を検索</span>
       </button>
 
       <!-- 【2026-12-07 v442 home-calendar】調べる・新しい情報の入口（#home-quick-row）を「小さな4つのカード」にした（本人の依頼：ゲームを主役に、ホームの上をコンパクトに）。
@@ -451,7 +451,7 @@
              現在地は押したあと、一覧の画面で本人が許可したときだけ1回使う（保存・送信しない） -->
         <button id="seichi-quick-near-link" class="home-quick home-info home-info--seichi-near" type="button" aria-label="近くの聖地：今いる所から近い順の一覧">
           <span class="home-info-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21.2s-6.6-6.1-6.6-11.3a6.6 6.6 0 0 1 13.2 0c0 5.2-6.6 11.3-6.6 11.3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="9.9" r="2.4" fill="currentColor"/></svg></span>
-          <b class="home-info-label">近くの聖地</b>
+          <b class="home-info-label">近くの<wbr>聖地</b>
           <small class="home-info-meta">近い順</small>
         </button>
       </div>
@@ -876,7 +876,7 @@
           <button id="celebration-archive-home-link" class="home-know-more-link" type="button">
             <svg class="hi" aria-hidden="true"><use href="#hi-spark"/></svg>
             <span>記念ポップアップ</span>
-            <small>これまでのお祝いを見返す</small>
+            <small>これまでの<wbr>お祝いを<wbr>見返す</small>
             <span class="home-chevron" aria-hidden="true">›</span>
           </button>
         </section>
@@ -6790,7 +6790,7 @@
             <svg class="mini-star" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0 9.4 6.6 16 8 9.4 9.4 8 16 6.6 9.4 0 8 6.6 6.6Z"/></svg>
             SCHEDULE
           </p>
-          <h2 id="calendar-title" tabindex="-1">＝LOVEカレンダー</h2>
+          <h2 id="calendar-title" tabindex="-1"><span class="title-keep-words">＝LOVE<wbr>カレンダー</span></h2><!-- 【v457 ui7】文字を大きくした SE で「＝LOVEカ／レンダー」と言葉の途中で折れていた。折るなら「＝LOVE／カレンダー」 -->
           <p class="cal-subtitle">公式の予定と、これまでの活動</p>
         </div>
       </div>
@@ -7054,7 +7054,7 @@
   <div id="online-battle-lobby-help-modal" class="modal-overlay" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="online-battle-lobby-help-title">
       <button id="online-battle-lobby-help-close" class="modal-close-button" type="button" aria-label="閉じる">×</button>
-      <h2 id="online-battle-lobby-help-title">この対戦について</h2>
+      <h2 id="online-battle-lobby-help-title">この対戦<wbr>について</h2>
 
       <div id="online-battle-lobby-help-current-settings"></div>
 
@@ -7632,7 +7632,7 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="weak-songs-rules-modal-title">
       <button id="weak-songs-rules-modal-close" class="modal-close-button" type="button" aria-label="閉じる">×</button>
 
-      <h2 id="weak-songs-rules-modal-title">「苦手曲を練習」について</h2>
+      <h2 id="weak-songs-rules-modal-title">「苦手曲を<wbr>練習」<wbr>について</h2>
       <p class="modal-lead">
         間違えやすい曲を自動で集めて、繰り返し練習できるモードです。「🎧 イントロ」「🎬 アウトロ」「🔀 シャッフル」「📝 リリック」「⚡ 一瞬」の5つのタブがあり、それぞれ完全に別の記録・別の判定を持ちます（あるタブの成績が他のタブの判定に影響することはありません）。
       </p>
@@ -7670,7 +7670,7 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="custom-quiz-presets-rules-modal-title">
       <button id="custom-quiz-presets-rules-modal-close" class="modal-close-button" type="button" aria-label="閉じる">×</button>
 
-      <h2 id="custom-quiz-presets-rules-modal-title">「問題をつくる」について</h2>
+      <h2 id="custom-quiz-presets-rules-modal-title">「問題を<wbr>つくる」<wbr>について</h2>
       <p class="modal-lead">好きな曲を選んで、自分専用の問題セットでクイズを楽しめるモードです。5つの出題形式（🎧イントロクイズ／🔀ランダム再生クイズ／📝歌詞クイズ／🎬アウトロクイズ／⚡一瞬チャレンジ）から選べます。</p>
 
       <h3>🎧イントロクイズ／🔀ランダム再生クイズ／🎬アウトロクイズ／⚡一瞬チャレンジ</h3>
@@ -7695,7 +7695,7 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="custom-quiz-rules-modal-title">
       <button id="custom-quiz-rules-modal-close" class="modal-close-button" type="button" aria-label="閉じる">×</button>
 
-      <h2 id="custom-quiz-rules-modal-title">「問題をつくる」について</h2>
+      <h2 id="custom-quiz-rules-modal-title">「問題を<wbr>つくる」<wbr>について</h2>
 
       <h3>曲を選ぶ</h3>
       <p>一覧から好きな曲にチェックを入れます。4択クイズを作るには、最低4曲選ぶ必要があります。</p>
@@ -7715,7 +7715,7 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="time-attack-rules-modal-title">
       <button id="time-attack-rules-modal-close" class="modal-close-button" type="button" aria-label="閉じる">×</button>
 
-      <h2 id="time-attack-rules-modal-title">タイムアタックについて</h2>
+      <h2 id="time-attack-rules-modal-title">タイムアタック<wbr>について</h2>
       <p class="modal-lead">出題された曲すべてに正解するまでの時間を競う、1人用のモードです。</p>
 
       <h3>遊び方</h3>
@@ -7737,7 +7737,7 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="random-playback-rules-modal-title">
       <button id="random-playback-rules-modal-close" class="modal-close-button" type="button" aria-label="閉じる">×</button>
 
-      <h2 id="random-playback-rules-modal-title">ランダム再生クイズについて</h2>
+      <h2 id="random-playback-rules-modal-title">ランダム再生<wbr>クイズ<wbr>について</h2>
       <p class="modal-lead">曲の冒頭（イントロ）ではなく、曲の途中のランダムな位置から流れる音源を聞いて曲名を当てる、イントロクイズの上級者向けバリエーションです。</p>
 
       <h3>遊び方</h3>
@@ -7755,7 +7755,7 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="live-call-mode-rules-modal-title">
       <button id="live-call-mode-rules-modal-close" class="modal-close-button" type="button" aria-label="閉じる">×</button>
 
-      <h2 id="live-call-mode-rules-modal-title">ライブコールモードの使い方</h2>
+      <h2 id="live-call-mode-rules-modal-title">ライブコール<wbr>モードの<wbr>使い方</h2>
       <p class="modal-lead">＝LOVEのライブでよく使われるコールを、楽曲を聴きながら練習できるモードです。得点や正解/不正解の概念はありません。</p>
 
       <h3>使い方</h3>
@@ -7776,7 +7776,7 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="karaoke-sync-rules-modal-title">
       <button id="karaoke-sync-rules-modal-close" class="modal-close-button" type="button" aria-label="閉じる">×</button>
 
-      <h2 id="karaoke-sync-rules-modal-title">カラオケ同期の使い方</h2>
+      <h2 id="karaoke-sync-rules-modal-title">カラオケ同期の<wbr>使い方</h2>
       <p class="modal-lead">カラオケの音に合わせて、コールを練習するための機能です。</p>
 
       <h3>はじめかた</h3>
@@ -7857,7 +7857,7 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="lyrics-quiz-rules-modal-title">
       <button id="lyrics-quiz-rules-modal-close" class="modal-close-button" type="button" aria-label="閉じる">×</button>
 
-      <h2 id="lyrics-quiz-rules-modal-title">歌詞クイズについて</h2>
+      <h2 id="lyrics-quiz-rules-modal-title">歌詞クイズ<wbr>について</h2>
       <p class="modal-lead">歌詞の一部分をヒントに、曲名を当てるモードです。</p>
 
       <h3>遊び方・回答方法</h3>
@@ -7882,7 +7882,7 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="party-battle-rules-modal-title">
       <button id="party-battle-rules-modal-close" class="modal-close-button" type="button" aria-label="閉じる">×</button>
 
-      <h2 id="party-battle-rules-modal-title">「1台で対戦」について</h2>
+      <h2 id="party-battle-rules-modal-title">「1台で対戦」<wbr>について</h2>
       <p class="modal-lead">1台のスマホ・タブレットを机の中央に置いて囲み、2〜4人が同じ問題を同時に聞いて早押しで競うローカル対戦です。インターネット接続は不要です。</p>
 
       <h3>遊び方</h3>
@@ -7912,7 +7912,7 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="local-battle-rules-modal-title">
       <button id="local-battle-rules-modal-close" class="modal-close-button" type="button" aria-label="閉じる">×</button>
 
-      <h2 id="local-battle-rules-modal-title">1台対戦について</h2>
+      <h2 id="local-battle-rules-modal-title">1台対戦<wbr>について</h2>
       <p class="modal-lead">同じ端末を順番に回して遊ぶ、その場にいる友達との対戦です。インターネット接続は必要ありません。</p>
 
       <h3>遊び方</h3>
@@ -7927,7 +7927,7 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="online-battle-rules-modal-title">
       <button id="online-battle-rules-modal-close" class="modal-close-button" type="button" aria-label="閉じる">×</button>
 
-      <h2 id="online-battle-rules-modal-title">オンライン対戦について</h2>
+      <h2 id="online-battle-rules-modal-title">オンライン対戦<wbr>について</h2>
       <p class="modal-lead">ルームを作って、離れた場所にいる友達とインターネット経由で対戦できるモードです。</p>
 
       <h3>遊び方</h3>
@@ -7959,7 +7959,7 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="battle-rules-help-modal-title">
       <button id="battle-rules-help-modal-close" class="modal-close-button" type="button" aria-label="閉じる">×</button>
 
-      <h2 id="battle-rules-help-modal-title">対戦ルールについて</h2>
+      <h2 id="battle-rules-help-modal-title">対戦ルール<wbr>について</h2>
       <p class="modal-lead">歌詞クイズのオンライン対戦で選べる、3つの対戦ルールです。</p>
 
       <div id="battle-rules-help-body"></div>
@@ -8267,7 +8267,7 @@
   <div id="history-detail-modal" class="modal-overlay" hidden>
     <div class="modal-card history-detail-modal-card" role="dialog" aria-modal="true" aria-labelledby="history-detail-modal-title">
       <button id="history-detail-modal-close-button" class="modal-close-button" type="button" aria-label="閉じる">×</button>
-      <h2 id="history-detail-modal-title">プレイ履歴詳細</h2>
+      <h2 id="history-detail-modal-title">プレイ履歴<wbr>詳細</h2>
       <div id="history-detail-modal-body" class="history-detail-modal-body"></div>
     </div>
   </div>
