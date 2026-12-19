@@ -57,6 +57,19 @@ async function mountSection(sectionId, screenName, width, fontPercent) {
   return { frame, doc };
 }
 
+// 後から入れた字の Web フォント（字の範囲ごとに分かれていて、使った字の分だけ後から読む）を待つ。
+// 待たないと、代わりの細い字の幅で測ってしまい、本物では切れる字を「切れない」と見誤る
+async function waitFonts(doc) {
+  void doc.body.offsetHeight; // 字の配置を先に決めさせ、必要なフォントの読み込みを始めさせる
+  await wait(30);
+  try {
+    await Promise.race([doc.fonts.ready, wait(4000)]);
+  } catch {
+    /* 古いブラウザ */
+  }
+  await wait(30);
+}
+
 // 画面が出るときの動き（少し小さい所から大きくなる等）を終わらせてから測る（途中だと高さが 43.5px のように小さく測れる）
 function finishAnimations(doc) {
   for (const animation of doc.getAnimations()) {
@@ -140,7 +153,7 @@ async function testHomeInfoMeta() {
         for (const [news, calendar] of META_SETS) {
           setHomeInfoMetaText(doc.getElementById("official-news-home-sub"), news);
           setHomeInfoMetaText(doc.getElementById("calendar-home-sub"), calendar);
-          await wait(10);
+          await waitFonts(doc);
           const label = `v458 ui8（幅 ${width}・文字 ${font}%・「${news}」「${calendar}」）`;
           assertEqual(metas().length, 4, `${label}：小さな説明が4つ見える`);
           assertEqual(metas().filter(isCut).map((meta) => meta.textContent).join("、"), "", `${label}：小さな説明が「…」で切れない`);
@@ -185,7 +198,7 @@ async function testCalendarViewSwitch() {
       try {
         const content = doc.getElementById("calendar-content");
         content.append(renderCalendarViewSwitchForTest());
-        await wait(10);
+        await waitFonts(doc);
         finishAnimations(doc);
         const group = content.querySelector(".cal-views");
         const buttons = [...group.querySelectorAll(".cal-view-button")];
@@ -243,9 +256,19 @@ async function mountPhotoHome(width, font, works, until) {
   for (let i = 0; i < 100 && !until(box); i += 1) await wait(20);
   const mounted = await mountSection("photo-studio-screen", "photoStudio", width, font);
   mounted.doc.getElementById("photo-studio-content").append(...[...box.childNodes].map((node) => mounted.doc.adoptNode(node)));
-  await wait(30);
+  await waitFonts(mounted.doc);
   finishAnimations(mounted.doc);
   return mounted;
+}
+
+// 写真の画面の見出し・日付は、折り返してよい形（nowrap で1行に固めていない）か。
+// Chromium（このテスト）と WebKit（iPhone）で字の幅が少し違い、WebKit の方が広い（同じ説明が 179px と 194px）。
+// 幅だけを見ると Chromium では切れずに通ってしまうので、形でも確かめる
+function wrapStyleProblems(doc, elements) {
+  return elements.filter(Boolean).filter((element) => {
+    const style = doc.defaultView.getComputedStyle(element);
+    return style.whiteSpace === "nowrap" || style.wordBreak !== "keep-all";
+  }).map((element) => element.textContent);
 }
 
 async function testPhotoHeadings() {
@@ -255,8 +278,9 @@ async function testPhotoHeadings() {
     ...Array.from({ length: 3 }, () => work({ takenAt: "2019-04-11T19:00" })),
     ...Array.from({ length: 2 }, () => work({ takenAt: `${year}-12-13T11:00` })),
   ];
-  for (const width of [320, 375, 390, 412]) {
-    for (const font of [100, 120]) {
+  // 幅 320 は 130% も（WebKit の広い字の幅のかわりに、もう一段大きい文字で確かめる）
+  for (const [width, fonts] of [[320, [100, 120, 130]], [375, [100, 120]], [390, [100, 120]], [412, [100, 120]]]) {
+    for (const font of fonts) {
       const label = `v458 ui8（幅 ${width}・文字 ${font}%）`;
       // 写真が無いとき：見出し・説明・大きな［＋ 写真・動画を選んで追加］
       let mounted = await mountPhotoHome(width, font, [], (box) => box.querySelector("#ps-hub-play-empty"));
@@ -272,6 +296,7 @@ async function testPhotoHeadings() {
         assertEqual([title, count, addText].flatMap(brokenInsideWord).join("、"), "", `${label}：折れるなら言葉の境目（「写真・動画を／保存して／見る場所」「写真・動画を／選んで追加」）`);
         if (font === 100 && width >= 375) assertEqual([title, count, addText].filter((node) => lineCount(node) !== 1).map((node) => node.textContent).join("、"), "", `${label}：ふだんの大きさでは1行（今までと同じ）`);
         assertEqual(add.getBoundingClientRect().height >= 44, true, `${label}：［追加］の押せる高さは 44px 以上`);
+        assertEqual(wrapStyleProblems(doc, [title, count, add]).join("、"), "", `${label}：見出し・説明・［追加］は言葉の境目で折り返せる形（1行に固めない）`);
       } finally {
         mounted.frame.remove();
       }
@@ -283,6 +308,7 @@ async function testPhotoHeadings() {
         assertEqual(top.filter(isCut).map((node) => node.textContent).join("、"), "", `${label}・写真あり：上の見出し「思い出アルバム」・件数が「…」で切れない（前は「思い出ア…」）`);
         const days = [...doc.querySelectorAll(".ps-home-day .ps-home-day-text")];
         assertEqual(days.length >= 1, true, `${label}・写真あり：一覧の日付の見出しがある（${days.length}）`);
+        assertEqual(wrapStyleProblems(doc, [...top, ...days, ...doc.querySelectorAll(".ps-home-memory b.is-date")]).join("、"), "", `${label}・写真あり：上の見出し・一覧の日付・思い出の列の日付は折り返せる形`);
         assertEqual(days.filter(isCut).map((node) => node.textContent).join("、"), "", `${label}・写真あり：一覧の日付が「…」で切れない（前は「12月13…」）`);
         assertEqual(days.flatMap(brokenInsideWord).join("、"), "", `${label}・写真あり：一覧の日付は折れるなら曜日の前（「12月13日／（日）」）`);
         const tiles = [...doc.querySelectorAll(".ps-home-memory b.is-date")];
@@ -303,4 +329,16 @@ export async function runLargeTextV458Tests() {
   await testHistorySummaryLabel();
   await testCalendarViewSwitch();
   await testPhotoHeadings();
+}
+
+// 調べるとき用（テストでは使わない）：写真の画面（空）の見出し・説明・［追加］の幅
+export async function debugPhotoEmpty(width, font) {
+  const mounted = await mountPhotoHome(width, font, [], (box) => box.querySelector("#ps-hub-play-empty"));
+  try {
+    const q = (sel) => mounted.doc.querySelector(sel);
+    const m = (el) => (el ? { w: Math.round(el.getBoundingClientRect().width), sw: el.scrollWidth, cw: el.clientWidth, fs: mounted.doc.defaultView.getComputedStyle(el).fontSize, ws: mounted.doc.defaultView.getComputedStyle(el).whiteSpace } : null);
+    return { content: m(q("#photo-studio-content")), top: m(q(".ps-home-top")), title: m(q("#ps-hub-keep-title")), count: m(q("#ps-home-album-count")), add: m(q("label:has(#ps-home-add-files)")), addText: m(q("label:has(#ps-home-add-files) > span:not(.ps-hub-plus)")), html: q(".ps-home-top")?.outerHTML.slice(0, 600) };
+  } finally {
+    mounted.frame.remove();
+  }
 }
