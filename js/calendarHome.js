@@ -11,6 +11,7 @@
 import { CALENDAR_STATE, calendarAgeDays, getCalendarSnapshot, loadCalendarData, onCalendarDataChange } from "./calendarData.js";
 import { CALENDAR_STALE_DAYS } from "./calendarCore.js";
 import { japanToday, withGeneratedEvents } from "./calendarModel.js";
+import { setHomeInfoMetaText } from "./homeInfoMeta.js";
 import { buildHomeDigest, homeTodayLine, isDigestUsable, kindLabel, shortDateJa, staleScheduleText } from "./calendarViews.js";
 
 export const HOME_DIGEST_KEY = "equalLoveIntroQuiz.calendarHomeDigest.v1";
@@ -132,7 +133,8 @@ export function renderHomeCalendar(digest = readHomeDigest(), { live = false } =
   }
   pendingDigest = null;
   const { line, tag, time, title, more, badge, sub } = elements;
-  if (sub) sub.textContent = view.sub;
+  // 【2026-12-19 v458 ui8】言葉の境目で2行に折れるように（「今週／13件」「11/24／時点」。js/homeInfoMeta.js）
+  if (sub) setHomeInfoMetaText(sub, view.sub);
   if (badge) {
     badge.textContent = view.badge;
     badge.hidden = !view.badge;

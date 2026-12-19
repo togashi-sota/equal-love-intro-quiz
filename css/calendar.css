@@ -617,9 +617,12 @@
 [data-kind="other"] { --kind-color: var(--kind-other); }
 
 /* ---- 見え方の切り替え（3つのボタン） ---- */
+/* 【2026-12-19 v458 ui8】前は3等分の grid（1つ 85px）で、文字を大きくした iPhone SE では「カレンダー」（約 90px）が
+   ボタンからはみ出して、枠の右の端に付いていた。いまは flex で「ふだんは3等分（flex: 1 1 0）・入らないときは長い名前のボタンが
+   字の幅まで広がり、短い「週間」が譲る」（min-width: min-content）。ふだんの文字の大きさでは3つとも今までと同じ幅。
+   それでも入らないとき（もっと大きい文字）は「月間／一覧」を言葉の境目で2行に（js/calendarScreen.js の <wbr>）。押せる高さは 44px のまま */
 .cal-views {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
   gap: 4px;
   padding: 4px;
   border-radius: 14px;
@@ -627,9 +630,10 @@
 }
 
 .cal-view-button {
+  flex: 1 1 0;
   min-height: 44px;
-  min-width: 0;
-  padding: 0 4px;
+  min-width: min-content;
+  padding: 2px 4px;
   border: none;
   border-radius: 11px;
   background: transparent;
@@ -637,7 +641,9 @@
   font-family: inherit;
   font-size: 0.9rem;
   font-weight: 800;
-  white-space: nowrap;
+  line-height: 1.2;
+  white-space: normal;
+  word-break: keep-all;
   cursor: pointer;
 }
 
