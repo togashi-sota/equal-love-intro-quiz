@@ -2643,6 +2643,11 @@ function answerProfileField(memberId, definition) {
   const member = MEMBER_BY_ID.get(memberId);
   const profile = PROFILE_BY_ID.get(memberId);
   const { items, field } = profileFieldItems(profile, definition.key);
+  // 【v458 qa8】「好きなもの」の登録が無くても、好きな食べ物が元は「好きな物」として挙げたもの（label）なら、それを元の言い方で答える
+  if (definition.key === "favoriteThings" && !items.length && /^好きな(物|もの)$/.test(profile?.favoriteFoods?.label ?? "")) {
+    const foods = answerProfileField(memberId, PROFILE_FIELDS.find((entry) => entry.key === "favoriteFoods"));
+    return { ...foods, intent: `member_${definition.key}` };
+  }
   const links = [{ ...memberLink(memberId), label: "詳しいプロフィールを見る" }];
   // 好きな食べ物：公式プロフィールに項目が無いことと、登録済みの趣味（「ラーメン巡り」など）を添える
   const foodNote = definition.key === "favoriteFoods" ? [FAVORITE_FOOD_SCOPE, ...registeredProfileHints(memberId)] : null;
@@ -2650,8 +2655,15 @@ function answerProfileField(memberId, definition) {
   const source = SOURCE_TYPE_LABELS[field?.sourceType] ?? null;
   // 変わりうる情報（好きな食べ物）は、いつの発言かを書く
   const asOf = field?.asOf ? `（${formatQaDate(field.asOf)}の${field.asOfNote ? field.asOfNote.replace(/での発言$/, "での") : ""}発言。今も同じとは限りません）` : "";
+  const quoted = items.map((item) => `「${item}」`).join("・");
+  // 【v458 qa8】元の言い方が項目名と違う登録（field.label。例：「好きな食べ物」ではなく「好きな物」として挙げたもの）は、
+  // 「〈好きな物〉として挙げています」と元の言い方のまま答え、添え書き（field.labelNote）を出す
+  const text = field?.label && field.label !== definition.label
+    ? `${member.name}は〈${field.label}〉として${quoted}を挙げています${asOf}。`
+    : `${member.name}の${definition.label}は、${quoted}です${source === "ファンの間での呼び方" ? "（ファンの間での呼び方）" : ""}${asOf}。`;
   return result(QA_STATUS.ANSWER, `member_${definition.key}`, {
-    text: `${member.name}の${definition.label}は、${items.map((item) => `「${item}」`).join("・")}です${source === "ファンの間での呼び方" ? "（ファンの間での呼び方）" : ""}${asOf}。`,
+    text,
+    ...(field?.labelNote ? { details: [field.labelNote] } : {}),
     evidence: [evidence(`メンバーのプロフィール（${source ?? "出典あり"}）`, { checkedAt: field?.lastVerifiedDate ?? null, urls: field?.sourceUrls ?? [] })],
     links,
   });
@@ -2680,12 +2692,13 @@ function answerFavoriteFoodsAll(raw) {
   const rows = active.map((member) => ({ member, field: PROFILE_BY_ID.get(member.id)?.favoriteFoods ?? null })).filter((row) => row.field?.items?.length);
   // 質問に登録の食べ物の名前（2文字以上）があれば、その食べ物の人だけ
   // （「チョコミント」と聞いたら「チョコ」の人は入れない：当たった名前のうち、ほかの当たった名前の一部になっているものは使わない）
-  const hits = rows.flatMap((row) => row.field.items).filter((item) => [...item].length >= 2 && raw.includes(item.normalize("NFKC")));
+  const hits = rows.flatMap((row) => row.field.items).filter((item) => foodNamedIn(raw, item));
   const longest = hits.filter((item) => !hits.some((other) => other !== item && other.includes(item)));
   const named = rows.filter((row) => row.field.items.some((item) => longest.includes(item)));
   const asksByFood = named.length > 0;
   const picked = asksByFood ? named : rows;
-  const line = (row) => `${row.member.name}：${row.field.items.join("・")}（${formatQaDate(row.field.asOf)}の${row.field.asOfNote.replace(/での発言$/, "での")}発言）`;
+  // 元の言い方が「好きな食べ物」でない登録（label）は、その言い方を行に書く（例：〈好きな物〉として）
+  const line = (row) => `${row.member.name}：${row.field.items.join("・")}（${row.field.label ? `〈${row.field.label}〉として。` : ""}${formatQaDate(row.field.asOf)}の${row.field.asOfNote.replace(/での発言$/, "での")}発言）`;
   const missing = active.filter((member) => !rows.some((row) => row.member.id === member.id));
   if (!picked.length) return notFound("favoriteFoodsAll", `${QA_NOT_FOUND_TEXT}メンバーの好きな食べ物は、アプリに登録されていません。`, { reason: "noData", details: [FAVORITE_FOOD_SCOPE] });
   return result(QA_STATUS.ANSWER, "favoriteFoodsAll", {
@@ -2701,7 +2714,14 @@ const FAVORITE_FOOD_PATTERN = PROFILE_FIELDS.find((entry) => entry.key === "favo
 // 食べ物の名前から人を聞いている質問か（「ナスが好きなメンバーは？」）。登録の食べ物の名前（2文字以上）があるときだけ
 function asksFoodHolder(raw) {
   if (!/好き|好物|大好物/.test(raw) || !/メンバー|誰|だれ|人|子/.test(raw)) return false;
-  return MEMBERS.some((member) => (PROFILE_BY_ID.get(member.id)?.favoriteFoods?.items ?? []).some((item) => [...item].length >= 2 && raw.includes(item.normalize("NFKC"))));
+  return MEMBERS.some((member) => (PROFILE_BY_ID.get(member.id)?.favoriteFoods?.items ?? []).some((item) => foodNamedIn(raw, item)));
+}
+// 質問に登録の食べ物の名前があるか。2文字以上はそのまま探す。
+// 【v458 qa8】1文字の名前（「肉」「米」「麺」）は、ほかの言葉の一部（「米国」など）と区別できないので、すぐ後に「が好き」「好き」が続くときだけ
+function foodNamedIn(raw, item) {
+  const name = item.normalize("NFKC");
+  if ([...name].length >= 2) return raw.includes(name);
+  return new RegExp(`${name}(が|も)?(大)?好き`).test(raw);
 }
 
 // 登録に無いことを聞かれたときに、代わりに見せられる登録済みの項目（趣味・好きなもの）

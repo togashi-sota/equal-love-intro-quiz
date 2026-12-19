@@ -25,7 +25,7 @@ function runFavoriteFoodDataTests() {
   // 報道だけの出典（モデルプレスなど）を入れない
   const press = entries.filter((profile) => profile.favoriteFoods.sourceUrls.some((url) => /mdpr\.jp|natalie\.mu|oricon|wikipedia/.test(url))).map((profile) => profile.memberId);
   assertEqual(press, [], "好きな食べ物：報道・Wikipedia の出典は使わない");
-  assertEqual(entries.map((profile) => profile.memberId).sort(), ["noguchi-iori", "oba-hana", "otani-emiri", "otoshima-risa", "saito-kiara", "takamatsu-hitomi"], "好きな食べ物：v457 で確かめた6人");
+  assertEqual(entries.map((profile) => profile.memberId).sort(), ["noguchi-iori", "oba-hana", "otani-emiri", "otoshima-risa", "saito-kiara", "sasaki-maika", "takamatsu-hitomi"], "好きな食べ物：v457 で確かめた6人＋v458 の佐々木舞香（〈好きな物〉として）");
 }
 
 function runFavoriteFoodAskTests() {
@@ -36,9 +36,33 @@ function runFavoriteFoodAskTests() {
   const none = ask("山本杏奈は何食べるのが好きなの？");
   assertEqual([none.status, none.intent, textOf(none).includes("報道記事だけのものは登録していません")], [QA_STATUS.NOT_FOUND, "member_favoriteFoods", true], "好きな食べ物：登録の無い人は登録の範囲を言う（切れ端を出さない）");
   const all = ask("メンバー全員の好きな食べ物は？");
-  assertEqual([all.intent, all.text.includes("6人"), textOf(all).includes("登録なし：")], ["favoriteFoodsAll", true, true], "好きな食べ物：全員（登録の無い人は名前だけ）");
+  assertEqual([all.intent, all.text.includes("7人"), textOf(all).includes("登録なし：")], ["favoriteFoodsAll", true, true], "好きな食べ物：全員（登録の無い人は名前だけ）");
   const byFood = ask("チョコミントが好きなのは誰？");
   assertEqual([byFood.intent, byFood.answerMemberIds], ["favoriteFoodsAll", ["oba-hana"]], "好きな食べ物：食べ物から人");
+}
+
+// 【v458 qa8】佐々木舞香：＝LOVE 公式ブログ（2017-12-02）で「好きな食べ物」ではなく「好きな物」として挙げた米・肉・チーズ。
+// 元の言い方（label）と、食べ物でない「2次元」の添え書き（labelNote）を答えに残す
+function runFavoriteThingLabelTests() {
+  const field = MEMBER_PROFILES.find((profile) => profile.memberId === "sasaki-maika").favoriteFoods;
+  assertEqual([field.items, field.label, field.asOf, field.sourceUrls], [["米", "肉", "チーズ"], "好きな物", "2017-12-02", ["https://ameblo.jp/equal-love/entry-12333142170.html"]], "好きな物：佐々木舞香の登録（出典・発言の日）");
+  const one = ask("佐々木舞香の好きな食べ物は？");
+  assertEqual([one.status, one.intent, one.text.includes("〈好きな物〉として「米」・「肉」・「チーズ」を挙げています"), one.text.includes("2017年12月2日"), one.text.includes("今も同じとは限りません"), textOf(one).includes("2次元")], [QA_STATUS.ANSWER, "member_favoriteFoods", true, true, true, true], "好きな物：好きな食べ物を聞かれても元の言い方で答える");
+  assertEqual(one.text.includes("好きな食べ物は"), false, "好きな物：「好きな食べ物は〜です」と言い換えない");
+  const thing = ask("まいかの好きなものは？");
+  assertEqual([thing.status, thing.intent, thing.text.includes("〈好きな物〉として")], [QA_STATUS.ANSWER, "member_favoriteThings", true], "好きな物：「好きなもの」を聞かれても同じ登録で答える");
+  const otherThing = ask("山本杏奈の好きなものは？");
+  assertEqual([otherThing.status, otherThing.intent], [QA_STATUS.NOT_FOUND, "member_favoriteThings"], "好きな物：label の無い人は今までどおり登録なし");
+  const plain = ask("髙松瞳の好きな食べ物は？");
+  assertEqual([plain.text.includes("髙松瞳の好きな食べ物は、「アイス」です"), plain.text.includes("〈")], [true, false], "好きな物：label の無い人は今までの言い方");
+  const all = ask("みんなの好きな食べ物を教えて");
+  assertEqual(textOf(all).includes("佐々木舞香：米・肉・チーズ（〈好きな物〉として。2017年12月2日"), true, "好きな物：全員の一覧の行にも元の言い方を書く");
+  const cheese = ask("チーズが好きなメンバーは？");
+  assertEqual([cheese.intent, cheese.answerMemberIds], ["favoriteFoodsAll", ["sasaki-maika"]], "好きな物：食べ物から人（チーズ）");
+  const meat = ask("肉が好きなメンバーは？");
+  assertEqual([meat.intent, meat.answerMemberIds], ["favoriteFoodsAll", ["sasaki-maika", "noguchi-iori"]], "1文字の食べ物：「肉が好き」なら人を探す");
+  const usa = ask("米国が好きなメンバーは？");
+  assertEqual(usa.intent === "favoriteFoodsAll", false, "1文字の食べ物：「米国」は米にしない");
 }
 
 function runCreditAndMvTests() {
@@ -81,6 +105,7 @@ export function runQaPersonalV457Tests() {
   console.log("--- 質問AI v457 qa7：好きな食べ物（公式）・作詞/MV・SNS・雑誌・ソロ・声 ---");
   runFavoriteFoodDataTests();
   runFavoriteFoodAskTests();
+  runFavoriteThingLabelTests();
   runCreditAndMvTests();
   runSnsTests();
   runMagazineSoloVoiceTests();
