@@ -597,6 +597,7 @@
     import { runManualAudioTroubleSkipV456Tests } from "./tests/manualAudioTroubleSkipV456.test.js"; // 【v456 audio5】手動の「🔇 音が出ない」に［この問題をとばす］（自動の失敗と同じ安全基準）・R-6
     import { runPopupLayoutTests } from "./tests/popupLayout.test.js"; // 【v457 ui6】ポップアップの安全領域・見出しと［×］の固定・dialog の背景の固定と位置の戻り・写真の4ボタンのはみ出し
     import { runHomeLargeTextTests } from "./tests/homeLargeText.test.js"; // 【v457 ui7】文字を大きくした SE のホームの折り返し（メンバー名・上の札）・ふだんの大きさでホームが長くならない
+    import { runLargeTextV458Tests } from "./tests/largeTextV458.test.js"; // 【v458 ui8】文字を大きくしたときの残り（札の小さな説明・総プレイ回数・カレンダーの切り替え・写真の見出しと日付）
     import { printSummary } from "./tests/test-utils.js";
 
     runScoreTests();
@@ -1093,6 +1094,7 @@
     await runBackupStressV452Tests();
     await runPopupLayoutTests();
     await runHomeLargeTextTests();
+    await runLargeTextV458Tests();
     const { passCount, failCount, failedDetails } = printSummary();
 
     const summaryElement = document.getElementById("test-summary");

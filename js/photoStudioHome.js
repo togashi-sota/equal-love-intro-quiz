@@ -156,10 +156,19 @@ export function memoryTitle(group) {
   const week = "日月火水木金土"[new Date(y, m - 1, d).getDay()];
   return `${y === new Date().getFullYear() ? "" : `${y}年`}${m}月${d}日（${week}）`;
 }
+// 【2026-12-19 v458 ui8】日付だけの題（「2025年12月24日（水）」）を、言葉の境目に <wbr> を入れた形にする（字は同じ）。
+// 文字を大きくした SE で、思い出の小さなカードが「2025年／12月24／日（水）」と数字の途中で折れて「…」で切れていた。
+// 境目は「年」の後と「（曜日）」の前だけ（css/photoStudio.css の keep-all で、ほかの所では折らない）。
+// 「（水）」は <wbr> ではなく、ひとかたまりの span（.ps-date-week。iPhone の WebKit は「（」の前の <wbr> で折らないため）
+function dateTitleNodes(text) {
+  const match = /^(\d{4}年)?(\d{1,2}月\d{1,2}日)(（.）)$/.exec(text);
+  if (!match) return [text];
+  return [match[1], match[1] ? h("wbr") : null, match[2], h("span", { class: "ps-date-week", text: match[3] })].filter(Boolean);
+}
 // 【v449 photo5】一覧の見出し：日付は切らずに、公演名は2行まで（前：1行で「…」。SE で「10月15日（…」と日付まで切れた）
 function sectionTitle(section) {
   const match = /^((?:\d{4}年)?\d{1,2}月\d{1,2}日（.）)・(.+)$/.exec(section.title);
-  if (!match) return h("span", { class: "ps-home-day-text", text: section.title });
+  if (!match) return h("span", { class: "ps-home-day-text" }, ...dateTitleNodes(section.title)); // 【v458 ui8】折るなら「12月13日／（日）」
   // 公演名の後ろの部（昼公演・1部 など。photoMemories.js の splitLivePart と同じ形）は、日付のすぐ後ろに出す（長い公演名で切れないように）
   const part = HOME_PART_SUFFIX.exec(match[2]);
   return h("span", { class: "ps-home-day-text is-live" }, h("span", { class: "ps-home-day-date", text: match[1] }), part ? h("span", { class: "ps-home-day-part", text: part[2] }) : null, `・${part ? part[1] : match[2]}`);
@@ -176,10 +185,19 @@ export function memoryOpenArgs(group) {
   return { day: group.day, memory: true };
 }
 
+// 【2026-12-19 v458 ui8】［＋ 写真・動画を選んで追加］の字の所に、折ってよい境目（<wbr>）を入れる（読み上げの名前・字は同じ）。
+// 文字を大きくした SE でボタンの右が切れていた（「…を選んで追加」が見えない）→ 2行で「写真・動画を／選んで追加」
+function withLabelBreaks(label, parts) {
+  const text = label.querySelector(":scope > span:not(.ps-hub-plus)");
+  if (text && text.textContent === parts.join("")) text.replaceChildren(...parts.flatMap((part, index) => (index > 0 ? [h("wbr"), part] : [part])));
+  return label;
+}
+
 export function renderPhotoHome(content, api) {
   const accept = api.videoEnabled ? "image/*,video/*" : "image/*";
   const addButton = (id, label, className) => api.pickInput(label, { id, className, accept, multiple: true, icon: h("span", { class: "ps-hub-plus", "aria-hidden": "true", text: "＋" }), onFiles: (files) => api.push("album", { openAdd: true, files }) });
-  const keepCount = h("small", { class: "ps-hub-count", id: "ps-home-album-count", text: "写真・動画を保存して見る場所" });
+  // 【2026-12-19 v458 ui8】文字を大きくした SE で「写真・動画を保存して見…」と切れていた → 言葉の境目（<wbr>）で2行に（css の keep-all）
+  const keepCount = h("small", { class: "ps-hub-count", id: "ps-home-album-count" }, "写真・動画を", h("wbr"), "保存して", h("wbr"), "見る場所");
   const hero = h("div", { class: "ps-home-hero-slot", id: "ps-home-hero" });
   const suggest = h("div", { class: "ps-home-suggest-slot", id: "ps-home-suggest" });
   const memories = h("div", { class: "ps-home-memories", id: "ps-home-memories", hidden: true });
@@ -193,7 +211,7 @@ export function renderPhotoHome(content, api) {
     { class: "ps-home-empty", id: "ps-hub-keep-empty" },
     h("p", { class: "ps-lead ps-concept ps-home-lead", id: "ps-concept" }, "イコラブとの思い出を、", h("b", { text: "残して・飾って・楽しむ" })),
     h("p", { class: "ps-home-empty-title", text: "ライブや聖地の写真・動画を、選ぶだけで保存" }),
-    addButton("ps-home-add-files", "写真・動画を選んで追加", "ps-hub-button ps-hub-button--primary ps-home-empty-add"),
+    withLabelBreaks(addButton("ps-home-add-files", "写真・動画を選んで追加", "ps-hub-button ps-hub-button--primary ps-home-empty-add"), ["写真・動画を", "選んで追加"]),
     h(
       "ul",
       { class: "ps-home-empty-list" },
@@ -210,7 +228,7 @@ export function renderPhotoHome(content, api) {
     h(
       "div",
       { class: "ps-home-top" },
-      h("button", { type: "button", class: "ps-home-titlebtn", id: "ps-home-album-open", onclick: () => api.push("album", {}) }, h("b", { id: "ps-hub-keep-title", text: "思い出アルバム" }), keepCount),
+      h("button", { type: "button", class: "ps-home-titlebtn", id: "ps-home-album-open", onclick: () => api.push("album", {}) }, h("b", { id: "ps-hub-keep-title" }, "思い出", h("wbr"), "アルバム"), keepCount),
       // 【v445 photo】加工（推しフォトスタジオ）の入口を［＋ 追加］の隣にも（v444 で一覧の下へ移り、写真が多いと何回もスクロールしないと見つからなかった）
       h("button", { type: "button", class: "ps-home-decorate", id: "ps-home-decorate", "aria-label": "推しフォトスタジオ（写真をかわいく加工）", title: "推しフォトスタジオ（写真をかわいく加工）", onclick: () => api.push("decorateHome", {}) }, lineIcon(ICONS.heart), h("span", { text: "加工" })),
       h("span", { class: "ps-home-top-add", id: "ps-home-top-add", hidden: true }),
@@ -461,7 +479,7 @@ export function renderPhotoHome(content, api) {
             past.length > 0 ? h("button", { type: "button", class: "ps-home-memory ps-home-memory--past ps-hub-onthisday", id: "ps-hub-onthisday", onclick: () => api.push("album", { smart: "on-this-day" }) }, h("img", { src: thumbUrl(past.find((work) => work.kind !== "video") ?? past[0]), alt: "", decoding: "async", loading: "lazy" }), h("b", { text: "過去の今ごろ" }), h("small", { text: `（${past.length}件）を見る ›` })) : null,
             others.map((group) => {
               const image = group.works.find((work) => work.kind !== "video") ?? group.works[0];
-              return h("button", { type: "button", class: `ps-home-memory${group.live ? " is-live" : ""}`, dataset: { day: group.day }, onclick: () => openGroup(group) }, h("img", { src: thumbUrl(image), alt: "", decoding: "async", loading: "lazy" }), h("b", { text: memoryTitle(group) }), h("small", { text: memoryTileSub(group) }));
+              return h("button", { type: "button", class: `ps-home-memory${group.live ? " is-live" : ""}`, dataset: { day: group.day }, onclick: () => openGroup(group) }, h("img", { src: thumbUrl(image), alt: "", decoding: "async", loading: "lazy" }), group.live ? h("b", { text: memoryTitle(group) }) : h("b", { class: "is-date" }, ...dateTitleNodes(memoryTitle(group))), h("small", { text: memoryTileSub(group) }));
             }),
           ),
         );

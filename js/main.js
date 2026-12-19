@@ -402,6 +402,7 @@ import { OFFICIAL_NEWS_STATE, getOfficialNewsSnapshot, loadOfficialNewsData, onO
 import { initCalendarScreen, openCalendar, renderCalendar } from "./calendarScreen.js";
 import { initHomeCalendar, refreshHomeCalendar, takeHomeCalendarLayoutShift } from "./calendarHome.js"; // 【2026-12-07 v442】ホームの今日の予定の1行
 import { describeNewsHome } from "./homeNewsSummary.js"; // 【2026-12-07 v442】ホームの「最新情報」の小さな1行
+import { setHomeInfoMetaText } from "./homeInfoMeta.js"; // 【2026-12-19 v458 ui8】札の小さな説明を言葉の境目で折る
 import { setScheduleOshiProvider } from "./qaScheduleLink.js"; // 【2026-12-07 v442】質問AI の「推しメンの予定」
 import { getFavoriteMemberIds, getMostOshiMemberId } from "./oshiMembers.js";
 // 【2026-11-02新設】CD・特典映像図鑑
@@ -7288,7 +7289,8 @@ onOfficialNewsDataChange((snapshot) => {
   const summary = describeNewsHome(snapshot, { oshiIds: currentOshiIds() });
   badge.textContent = summary.badge;
   badge.hidden = !summary.badge;
-  sub.textContent = summary.sub;
+  // 【2026-12-19 v458 ui8】文字を大きくしたとき、言葉の境目で2行に折れるように <wbr> を入れて出す（js/homeInfoMeta.js）
+  setHomeInfoMetaText(sub, summary.sub);
 });
 loadOfficialNewsData({ memberIds: new Set(MEMBERS.map((member) => member.id)) });
 // 【2026-12-04 v437】自動取得の索引（小さなファイル。読めなくてもほかは今までどおり動く）

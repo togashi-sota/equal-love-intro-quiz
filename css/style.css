@@ -6819,6 +6819,19 @@ body[data-screen="liveCallModePlayer"] .game-frame {
   font-weight: 700;
   color: var(--color-text);
   opacity: 0.6;
+  /* 【2026-12-19 v458 ui8】文字を大きくした iPhone SE で「総プレイ回／数」と1字だけ次の行に落ちていた。
+     折れるときは言葉の境目（index.html の <wbr>：「総プレイ／回数」）だけにする。境目の無い1語は最後の守りで字の間 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+/* 【v458 ui8】幅 359px 以下（iPhone SE など）：3つの札の左右の余白を 6px → 3px（字の幅を 6px 広げ、文字を大きくしても
+   「総プレイ回数」が1行に入りやすく）。字の大きさ・札の高さは同じ */
+@media (max-width: 359px) {
+  .history-summary-chip {
+    padding-inline: 3px;
+  }
 }
 
 /* 【2026-08-08追加】モード絞り込みチップ（すべて／イントロ／ランダム／歌詞／タイムアタック／対戦）。

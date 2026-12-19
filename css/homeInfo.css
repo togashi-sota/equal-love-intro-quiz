@@ -113,9 +113,20 @@
   font-weight: 700;
   line-height: 1.25;
   color: var(--home-sub, #765467);
-  white-space: nowrap;
+  /* 【2026-12-19 v458 ui8】文字を大きくした端末で「今日の発…」「推しの話…」と切れていた（前は1行・nowrap＋「…」）。
+     1行に入らないときは、言葉の境目（js/homeInfoMeta.js が入れる <wbr>：「今日の発表／12件」「まだ／取得なし」）で2行にする。
+     keep-all で言葉の途中では折らない。境目の無い長い1語だけは字の間で折る（anywhere。はみ出し防止の最後の守り）。
+     3行以上になる文は無いが、念のため2行の高さで止める（max-height）。ふだんの文字の大きさで1行に入る文は、高さも見た目も今までどおり。
+     （-webkit-box＋line-clamp は使わない：iPhone の WebKit では、ボタンの中の -webkit-box が字の幅を狭く取り、
+     「新曲・／発売の／話題」と3行に折って切れた。block なら「新曲・発売の／話題」） */
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   overflow: hidden;
-  text-overflow: ellipsis;
+  max-height: 2.5em; /* 2行（line-height 1.25 × 2） */
+  /* 折る所は <wbr> で決めてあるので、「最後の行を長く」の調整（homeRenewal.css の text-wrap-style: pretty）は外す。
+     iPhone の WebKit では pretty が「新曲・発売の／話題」を「新曲・／発売の／話題」の3行にしていた */
+  text-wrap-style: auto;
 }
 
 /* 新着・今日の数の札：カードの右上に小さく（押せる所は増やさない） */

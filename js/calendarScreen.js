@@ -54,7 +54,7 @@ const MAX_MEMBER_CHIPS = 4;
 
 export const CALENDAR_VIEWS = Object.freeze([
   { key: "week", label: "週間" },
-  { key: "list", label: "月間一覧" },
+  { key: "list", label: "月間一覧", parts: ["月間", "一覧"] }, // 【v458 ui8】parts＝文字を大きくして入らないときに折ってよい境目（「月間／一覧」）
   { key: "grid", label: "カレンダー" },
 ]);
 const VIEW_KEYS = new Set(CALENDAR_VIEWS.map((view) => view.key));
@@ -165,6 +165,8 @@ function renderViewSwitch() {
   group.setAttribute("aria-label", "予定の見え方");
   CALENDAR_VIEWS.forEach((view) => {
     const node = button("cal-view-button", view.label, () => setView(view.key));
+    // 【2026-12-19 v458 ui8】境目に <wbr>（字は同じ。css/calendar.css の keep-all で、言葉の途中では折らない）
+    if (view.parts) node.replaceChildren(...view.parts.flatMap((part, index) => (index > 0 ? [document.createElement("wbr"), part] : [part])));
     node.dataset.view = view.key;
     node.setAttribute("aria-pressed", String(state.view === view.key));
     group.appendChild(node);
@@ -835,4 +837,9 @@ export function getCalendarScreenStateForTest() {
 export function resetCalendarScreenStateForTest() {
   Object.assign(state, { view: "week", anchor: null, selectedDate: null, kind: "all", member: "all" });
   state.expanded.clear();
+}
+
+// テスト用（v458 ui8）：見え方の切り替えの3つのボタンだけを作る（文字を大きくしたときの幅・折り返しを測る。tests/largeTextV458.test.js）
+export function renderCalendarViewSwitchForTest() {
+  return renderViewSwitch();
 }

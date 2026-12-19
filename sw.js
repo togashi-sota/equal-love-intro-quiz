@@ -511,6 +511,7 @@ const APP_SHELL_FILES = [
   "./js/calendarFavorites.js", // 【2026-12-07 v443】気になる予定（☆・端末の中だけ）
   "./js/qaScheduleLink.js", // 【2026-12-07 v442】質問AI：週間・月間一覧で開く・推しメンの予定
   "./js/homeNewsSummary.js", // 【2026-12-07 v442】ホームの「最新情報」の小さな1行
+  "./js/homeInfoMeta.js", // 【2026-12-19 v458 ui8】ホームの札の小さな説明を言葉の境目で折る
   "./js/qaCalendar.js",
   // 【2026-11-25新設】記念ポップアップの一覧
   "./css/celebrationArchive.css",

@@ -4340,6 +4340,22 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
+/* 【2026-12-19 v458 ui8】日付だけの題（ライブの無い日）は、言葉の境目（「2025年／12月24日／（水）」）で3行まで。
+   前は2行で止めていたので、文字を大きくした SE で「2025年／12月24／日（…」と数字の途中で折れて切れていた。
+   公演名の題は今までどおり2行まで（長い公演名は日付が下の小さな字にある） */
+.ps-home-memory b.is-date {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 3;
+  text-wrap-style: auto;
+}
+/* 【v458 ui8】日付の「（水）」はひとかたまり（inline-block）。iPhone の WebKit は keep-all のとき「（」の前の <wbr> で折らず、
+   「12月24日（／水）」とかっこの中で折っていた。inline-block にすると、その前で折れる */
+.ps-date-week,
+.ps-home-day .ps-date-week {
+  display: inline-block;
+  overflow: visible; /* 一覧の見出しの span の決まり（overflow: hidden）を外す：inline-block で hidden だと字の下の線がずれる */
+}
 .ps-home-memory small {
   font-size: 0.7rem;
   color: var(--color-text-muted, #7a6170);
@@ -4404,6 +4420,14 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
 .ps-home-empty-add {
   min-height: 52px;
   font-size: 1rem;
+  /* 【v458 ui8】文字を大きくした SE でボタンの右が切れていた（「…を選んで追加」が見えない）。入らないときは
+     「写真・動画を／選んで追加」の2行に（js/photoStudioHome.js の <wbr>。keep-all で言葉の途中では折らない） */
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap-style: auto;
 }
 .ps-home-empty-note {
   margin: 0;
@@ -4723,8 +4747,16 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
 .ps-home-titlebtn small {
   max-width: 100%;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  /* 【2026-12-19 v458 ui8】前は1行・nowrap＋「…」で、文字を大きくした SE では［加工］［＋ 追加］に押されて
+     「思い出ア…」「写真・動画を保存して見…」と切れていた。いまは言葉の境目（js/photoStudioHome.js の <wbr>・空白・「・」）で2行まで。
+     keep-all で言葉の途中では折らない。境目の無い長い1語だけは字の間で折る（最後の守り）。ふだんの大きさで1行に入るときは今までどおり */
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  text-wrap-style: auto; /* 折る所は <wbr> で決めてある（homeRenewal.css の pretty は iPhone で行を増やすことがある） */
 }
 /* SE（320）：「思い出アルバム」が切れないように、上の行の文字とボタンを少し小さく */
 @media (max-width: 340px) {
@@ -5284,8 +5316,12 @@ body.has-mini-player #ps-select-sheet-slot:not(:empty) {
 .ps-home-day span {
   min-width: 0;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  /* 【2026-12-19 v458 ui8】日付が「12月13…」と切れていた（文字を大きくした SE で、右の［日ごと］の選ぶ欄に押されて）。
+     日付は切らずに、入らないときは「12月13日／（日）」と曜日の前で2行にする（js/photoStudioHome.js の <wbr>。keep-all） */
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap-style: auto;
 }
 .ps-home-day small {
   flex: 0 0 auto;
