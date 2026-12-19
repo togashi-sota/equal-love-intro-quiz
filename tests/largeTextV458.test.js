@@ -161,6 +161,11 @@ async function testHomeInfoMeta() {
           assertEqual(metas().flatMap(brokenInsideWord).join("、"), "", `${label}：2行になるときは言葉の境目で折れる（「今日の発表／12件」）`);
         }
         assertEqual(doc.documentElement.scrollWidth - doc.documentElement.clientWidth <= 0, true, `v458 ui8（幅 ${width}・文字 ${font}%）：横にはみ出さない`);
+        // iPhone の WebKit では、homeRenewal.css の text-wrap-style: pretty が「新曲・／発売の／話題」と3行にして切れた（uxrun の iPhone 13 で測った）。
+        // 折る所は <wbr> で決めてあるので pretty は外す。このテスト（Chromium）では幅だけでは見つからないので、形で確かめる
+        const wrapStyle = doc.defaultView.getComputedStyle(metas()[0]).textWrapStyle;
+        if (wrapStyle !== undefined) assertEqual(wrapStyle !== "pretty", true, `v458 ui8（幅 ${width}・文字 ${font}%）：札の小さな説明は「最後の行を長く」の調整をしない（${wrapStyle}）`);
+        assertEqual(metas().some((meta) => doc.defaultView.getComputedStyle(meta).display === "-webkit-box"), false, `v458 ui8（幅 ${width}・文字 ${font}%）：札の小さな説明は -webkit-box にしない（WebKit のボタンの中で字の幅を狭く取る）`);
       } finally {
         frame.remove();
       }
@@ -314,6 +319,8 @@ async function testPhotoHeadings() {
         const tiles = [...doc.querySelectorAll(".ps-home-memory b.is-date")];
         assertEqual(tiles.length >= 1, true, `${label}・写真あり：思い出の列に日付のカードがある（${tiles.length}）`);
         assertEqual(tiles.filter(isCut).map((node) => node.textContent).join("、"), "", `${label}・写真あり：思い出の列の日付が「…」で切れない（前は「${year - 1}年／12月24／日（…」）`);
+        const weeks = [...doc.querySelectorAll(".ps-home-memory b.is-date .ps-date-week, .ps-home-day .ps-date-week")];
+        assertEqual(weeks.length >= tiles.length && weeks.every((node) => /^（.）$/.test(node.textContent) && doc.defaultView.getComputedStyle(node).display === "inline-block"), true, `${label}・写真あり：「（曜日）」はひとかたまり（inline-block。iPhone の WebKit は「（」の前の <wbr> で折らず「12月24日（／水）」になった）`);
         assertEqual(tiles.flatMap(brokenInsideWord).join("、"), "", `${label}・写真あり：思い出の列の日付は「年」の後・曜日の前でだけ折れる`);
         assertEqual(doc.documentElement.scrollWidth - doc.documentElement.clientWidth <= 0, true, `${label}・写真あり：横にはみ出さない`);
       } finally {

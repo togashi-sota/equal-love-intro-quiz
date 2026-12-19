@@ -644,6 +644,7 @@
   line-height: 1.2;
   white-space: normal;
   word-break: keep-all;
+  text-wrap-style: auto; /* 折る所は <wbr> で決めてある（homeRenewal.css の pretty を外す） */
   cursor: pointer;
 }
 

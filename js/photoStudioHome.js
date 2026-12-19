@@ -158,11 +158,12 @@ export function memoryTitle(group) {
 }
 // 【2026-12-19 v458 ui8】日付だけの題（「2025年12月24日（水）」）を、言葉の境目に <wbr> を入れた形にする（字は同じ）。
 // 文字を大きくした SE で、思い出の小さなカードが「2025年／12月24／日（水）」と数字の途中で折れて「…」で切れていた。
-// 境目は「年」の後と「（曜日）」の前だけ（css/photoStudio.css の keep-all で、ほかの所では折らない）
+// 境目は「年」の後と「（曜日）」の前だけ（css/photoStudio.css の keep-all で、ほかの所では折らない）。
+// 「（水）」は <wbr> ではなく、ひとかたまりの span（.ps-date-week。iPhone の WebKit は「（」の前の <wbr> で折らないため）
 function dateTitleNodes(text) {
   const match = /^(\d{4}年)?(\d{1,2}月\d{1,2}日)(（.）)$/.exec(text);
   if (!match) return [text];
-  return [match[1], match[1] ? h("wbr") : null, match[2], h("wbr"), match[3]].filter(Boolean);
+  return [match[1], match[1] ? h("wbr") : null, match[2], h("span", { class: "ps-date-week", text: match[3] })].filter(Boolean);
 }
 // 【v449 photo5】一覧の見出し：日付は切らずに、公演名は2行まで（前：1行で「…」。SE で「10月15日（…」と日付まで切れた）
 function sectionTitle(section) {
