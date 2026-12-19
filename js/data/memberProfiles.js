@@ -322,6 +322,19 @@ export const MEMBER_PROFILES = [
       lastVerifiedDate: "2026-08-02",
     },
     favoriteThings: null,
+    // 【2026-12-19 v458 qa8】好きな食べ物（公式の一次情報：＝LOVE 公式ブログのリレーブログ、本人の投稿の自己紹介）。
+    // 原文は「好きな物は、米！肉！チーズ！米！2次元！ですかね」。「好きな食べ物」ではなく「好きな物」として挙げたものなので、
+    // label で元の言い方を残し、食べ物でない「2次元」は items に入れず labelNote で添える。
+    favoriteFoods: {
+      items: ["米", "肉", "チーズ"],
+      label: "好きな物",
+      labelNote: "元の文は「好きな物は、米！肉！チーズ！米！2次元！」で、「好きな食べ物」として聞かれた答えではありません。食べ物ではない「2次元」も同じ文で挙げています。",
+      sourceType: "official",
+      sourceUrls: ["https://ameblo.jp/equal-love/entry-12333142170.html"],
+      asOf: "2017-12-02",
+      asOfNote: "＝LOVE 公式ブログ（メンバーのリレーブログ）での発言",
+      lastVerifiedDate: "2026-12-19",
+    },
     nicknames: [{ text: "まいか", sourceType: "self", sourceUrls: [], lastVerifiedDate: "2026-08-02" }],
     fanName: { text: "もちごころ", sourceType: "fan", sourceUrls: [], lastVerifiedDate: "2026-08-02" },
     preDebutActivity: {
