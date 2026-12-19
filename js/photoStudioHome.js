@@ -338,7 +338,9 @@ export function renderPhotoHome(content, api) {
       keep.querySelector("#ps-home-top-add")?.replaceWith(addButton("ps-home-add-files", "追加", "ps-button ps-button--small ps-home-add"));
       // SE の幅でも切れない短さ（「（読み込み中…）」は SE で切れた）。
       // 【v458 photo8】聖地巡礼の写真は全部の数にまだ入っていないので、そのときは数を出さない（途中の数を最後の数に見せない）
-      keepCount.textContent = preview ? (preview.seichiLater ? "読み込み中" : `${preview.total}件・読み込み中`) : countText(works, api.videoEnabled);
+      // 【v458 統合】「写真 12・動画 0」を「・」の所でだけ折る（文字を大きくした SE で「動画／0」と数字だけ次の行に落ちた）。読み上げる文字は変えない
+      const countLine = preview ? (preview.seichiLater ? "読み込み中" : `${preview.total}件・読み込み中`) : countText(works, api.videoEnabled);
+      keepCount.replaceChildren(...countLine.split("・").flatMap((part, index) => [...(index > 0 ? ["・", h("wbr")] : []), h("span", { class: "ps-nowrap" }, part)]));
       // 先に描いた分か（全部を読んだら外す）。読み上げにも「まだ途中」と伝える
       if (preview) keep.dataset.preview = "1";
       else delete keep.dataset.preview;

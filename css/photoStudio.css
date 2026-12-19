@@ -5541,3 +5541,6 @@ button.ps-home-day--open small {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* 【v458 統合】ホームの件数「写真 12・動画 0」は「・」の所でだけ折る（数字だけ次の行に落とさない） */
+.ps-hub-count .ps-nowrap { white-space: nowrap; }
