@@ -630,10 +630,52 @@ export async function openIndexedDbStudioBackend({ indexedDB = globalThis.indexe
 // 【v455 photo4】書いた印（localStorage）。この端末のほかの画面（タブ）が写真を書いたことを知るため。中身は時刻と乱数だけ
 export const STUDIO_WRITE_STAMP_KEY = "equalLovePhotoStudio.writeStamp.v1";
 
+// 【v458 photo8】この端末で消した作品の id と消した時刻（localStorage）。形：{ [workId]: 消した時刻 }。
+// 使い道は1つだけ：古いバックアップ（ZIP）を戻す前の確認で「この端末で削除したものも含まれます：M件」と数えること。
+// 消した写真が古いバックアップから戻る決まりは変えない（間違えて消したものを取り戻せるように）。戻す前に分かるようにするだけ。
+// ・新しく足した記録（前の版は読まない・書かない）。作品・写真の保存先（IndexedDB）の形は変えない。
+// ・この版より前に消したものは記録が無いので数えられない（技術の限界。確認では「追加される N件」の方に入る）。
+// ・新しいものから DELETED_WORKS_MAX 件まで（それより古い記録は捨てる。localStorage を使いすぎないように）。
+export const DELETED_WORKS_KEY = "equalLovePhotoStudio.deletedWorks.v1";
+export const DELETED_WORKS_MAX = 5000;
+export function readDeletedWorks(storage = globalThis.localStorage) {
+  try {
+    const raw = JSON.parse(storage?.getItem(DELETED_WORKS_KEY) ?? "null");
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return new Map();
+    return new Map(Object.entries(raw).filter(([workId, time]) => ID_PATTERN.test(workId) && Number.isFinite(time)));
+  } catch {
+    return new Map();
+  }
+}
+function writeDeletedWorks(map, storage) {
+  try {
+    const kept = [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, DELETED_WORKS_MAX);
+    if (kept.length === 0) storage?.removeItem(DELETED_WORKS_KEY);
+    else storage?.setItem(DELETED_WORKS_KEY, JSON.stringify(Object.fromEntries(kept)));
+  } catch {
+    // 覚えられなくても、消す・戻すことはできる（確認の「削除したもの」の数が分からないだけ）
+  }
+}
+// 消した作品を覚える／戻した作品を忘れる（storage が無ければ何もしない）
+function noteDeletedWorks(workIds, time, storage) {
+  if (!storage || workIds.length === 0) return;
+  const map = readDeletedWorks(storage);
+  workIds.forEach((workId) => map.set(workId, time));
+  writeDeletedWorks(map, storage);
+}
+function forgetDeletedWorks(workIds, storage) {
+  if (!storage || workIds.length === 0) return;
+  const map = readDeletedWorks(storage);
+  if (!workIds.some((workId) => map.has(workId))) return;
+  workIds.forEach((workId) => map.delete(workId));
+  writeDeletedWorks(map, storage);
+}
+
 // ---- 保存の決まり ----
 // probeStorage：書き込みに失敗したときに「この環境では写真を入れられないか」を調べる（js/storageProbe.js）。
 // 端末に残る保存先（IndexedDB）のときだけ調べる。テストでは差し替えられる
-export function createPhotoStudioStore(backend, { now = () => Date.now(), random = Math.random, probeStorage = backend?.persistent ? () => probeBlobStorage() : null, stampStorage = globalThis.localStorage } = {}) {
+// deletedStorage：【v458 photo8】消した作品の記録（DELETED_WORKS_KEY）を書く場所。端末に残る保存先のときだけ（テスト用のメモリーの保存先では書かない）
+export function createPhotoStudioStore(backend, { now = () => Date.now(), random = Math.random, probeStorage = backend?.persistent ? () => probeBlobStorage() : null, stampStorage = globalThis.localStorage, deletedStorage = backend?.persistent ? globalThis.localStorage : null } = {}) {
   // ---- 【v455 photo4】一覧の控え（アプリを開いている間だけ・メモリーの中だけ） ----
   // 測った結果（C:\EqualLove-ai-lab\v455\photo4\NOTES.md）：作品・写真の一覧を全部読む処理（getAll）は、WebKit では件数が多いと急に重くなる
   // （作品 10,000件で数十秒）。前は、フォトスタジオのホーム → アルバム → ［戻る］→ 追加・削除・バックアップのたびに毎回全部を読んでいた。
@@ -812,6 +854,10 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
     async getWork(workId) {
       return backend.get("works", workId);
     },
+    // 【v458 photo8】この端末で消した作品の id（戻す前の確認で数えるため）。記録が無い・書かない保存先では空
+    deletedWorkIds() {
+      return new Set(deletedStorage ? readDeletedWorks(deletedStorage).keys() : []);
+    },
     // 【v457 photo7】最初の表示用：新しく追加した作品だけ（最大 limit 件・新しい順）と、全部の数。全部の一覧（listWorks）の代わりではない。
     // 作品の id は「w-追加した時刻（36進）-乱数」なので、キーの大きい方が新しく追加した作品（バックアップから戻した作品は元の id のまま＝元の時刻の位置）。
     // 次のときは null（呼んだ側は listWorks だけを使う＝今までどおり）：
@@ -927,6 +973,7 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       const stories = await backend.getAll("stories");
       stories.filter((story) => story.items?.some((item) => ids.has(item.workId))).forEach((story) => ops.push({ store: "stories", put: { ...story, items: story.items.filter((item) => !ids.has(item.workId)) } }));
       await write(ops);
+      noteDeletedWorks(removing.map((work) => work.workId), now(), deletedStorage); // 【v458 photo8】
       return { removed: removing.length, photosRemoved: orphanPhotos.length };
     },
 
@@ -949,6 +996,7 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       const stories = await backend.getAll("stories");
       stories.filter((story) => story.items?.some((item) => item.workId === workId)).forEach((story) => ops.push({ store: "stories", put: { ...story, items: story.items.filter((item) => item.workId !== workId) } }));
       await write(ops);
+      noteDeletedWorks([workId], now(), deletedStorage); // 【v458 photo8】
       return { removed: true, photosRemoved: orphan.length };
     },
 
@@ -1039,6 +1087,7 @@ export function createPhotoStudioStore(backend, { now = () => Date.now(), random
       if (clean.kind === "video" && !(await backend.get("videos", clean.videoId))) return "skipped";
       for (const photoId of clean.photoIds) if (!(await backend.get("photos", photoId))) return "skipped";
       await write([{ store: "works", put: { ...clean, thumb } }]);
+      forgetDeletedWorks([clean.workId], deletedStorage); // 【v458 photo8】戻ったので「消したもの」から外す
       return "added";
     },
     // 【v438】動画を戻す（足すだけ。同じ id の動画があれば足さない）。戻り値："added" ／ "exists" ／ "skipped"

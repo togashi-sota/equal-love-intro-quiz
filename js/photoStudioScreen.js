@@ -362,11 +362,12 @@ async function loadAllWorks() {
 }
 // 【v457 photo7】ホームで先に描く分：新しく追加した作品（最大 limit 件・新しい順）と全部の数。少ないとき・控えがあるときは null（loadAllWorks だけで描く）。
 // 聖地巡礼の写真（別の保存先）は入れない（全部を読んだあとの描き直しで並ぶ）
+// 【v458 photo8】seichiLater：聖地巡礼の写真があり、全部の数（total）にまだ入っていない（ホームは途中の数を出さない）
 async function loadPreviewWorks(limit, minTotal) {
   const preview = await (await store()).listRecentWorks(limit, { minTotal });
   if (!preview) return null;
   const works = PHOTO_STUDIO_FEATURES.video ? preview.works : preview.works.filter((work) => work.kind !== "video");
-  return { works: works.sort((a, b) => b.createdAt - a.createdAt), total: preview.total };
+  return { works: works.sort((a, b) => b.createdAt - a.createdAt), total: preview.total, seichiLater: hasSeichiPhotos() };
 }
 // 再生（js/memoryPlayer.js）。アルバムと同じ並びの作り方（photoStudioAlbum.js の playerItemsFromWorks）
 async function openPlayerFor(works, mode, title) {
@@ -1625,13 +1626,27 @@ async function renderBackup() {
     const tooBig = free !== null && inspected.newBytes > free;
     // 【v453 backup2】作品（写真・動画）が全部この端末にあっても、アルバム・ストーリー・あとで直した作品の情報だけが足りないことがある（必要な空きは 0B でも戻す意味がある）
     const metaText = zip.metadataChangesText(inspected.metadata);
+    const addedText = zip.addedWorksText(inspected);
     const nothingNew = inspected.newWorks === 0 && !(inspected.newLiveNotes > 0) && !(inspected.heldLiveNotes > 0) && !(inspected.newSeichiRefs > 0) && !metaText;
     const go = h("button", { type: "button", class: "ps-button", id: "ps-backup-restore-go", text: tooBig ? "それでも戻す" : "この内容で戻す", disabled: !inspected.ok || nothingNew });
     const summary = h(
       "div",
       { class: "ps-save-panel", id: "ps-backup-restore-summary" },
       h("p", { class: "px-title", text: "戻す前の確認（まだ何も変えていません）" }),
-      inspected.ok ? h("p", { class: "ps-note", text: `選んだファイル：${inspected.partNumbers.join("・")}。新しく足す作品 ${inspected.newWorks}件・すでにある ${inspected.existingWorks}件（足しません）。` }) : null,
+      // 【v458 photo8】増える写真・動画の数を先に、目立つ形で（この端末で削除したものが戻る数も）。消したものが戻る決まりは変えない（取り戻せるように）
+      // SE でも読みやすいように、太字の1行目（何件増えるか）と、2行目（そのうち削除したもの）に分ける。読み上げは1つの文（aria-label）
+      inspected.ok && addedText
+        ? h(
+            "p",
+            { class: "ps-notice ps-restore-added", id: "ps-backup-restore-added", "aria-label": addedText },
+            h("b", { text: `このバックアップから写真・動画が ${inspected.addedWorks}件 追加されます` }),
+            // 折り返しは言葉の切れ目で（SE で「削除したも／のも」と切れたため、2つのまとまりに分ける）
+            inspected.deletedBack > 0 ? h("small", { id: "ps-backup-restore-deleted-back" }, h("span", { text: "この端末で削除したものも" }), h("span", { text: `含まれます：${inspected.deletedBack}件` })) : null,
+          )
+        : null,
+      inspected.ok
+        ? h("p", { class: "ps-note", id: "ps-backup-restore-files", text: Number.isFinite(inspected.addedWorks) ? `選んだファイル：${inspected.partNumbers.join("・")}。この端末にもうある ${inspected.existingWorks + inspected.mergedWorks}件は増やしません。` : `選んだファイル：${inspected.partNumbers.join("・")}。新しく足す作品 ${inspected.newWorks}件・すでにある ${inspected.existingWorks}件（足しません）。` })
+        : null,
       // 【v452 backup】ファイルの中身（作った日時・形の版・数・欠けているファイル）。読むだけ
       inspected.ok && inspected.contents ? h("p", { class: "ps-note", id: "ps-backup-restore-contents", text: zip.zipContentsText(inspected.contents) }) : null,
       inspected.ok && inspected.contents?.missingFiles > 0 ? h("p", { class: "ps-notice ps-notice--warn", id: "ps-backup-restore-broken", text: `このファイルの中に無い写真・動画が ${inspected.contents.missingFiles}件あります（ファイルが途中で切れた・壊れた可能性があります）。ある分だけ戻せます。` }) : null,

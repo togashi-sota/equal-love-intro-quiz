@@ -203,6 +203,18 @@
   background: #fff1dc;
   color: #8a4b00;
 }
+/* 【v458 photo8】戻す前の確認：増える数（太字）と、そのうち削除したもの（2行目）。この行だけに効く */
+.ps-restore-added b,
+.ps-restore-added small {
+  display: block;
+}
+.ps-restore-added small {
+  margin-top: 2px;
+  font-size: 0.8rem;
+}
+.ps-restore-added small span {
+  display: inline-block;
+}
 .ps-status,
 .px-status {
   margin: 0;

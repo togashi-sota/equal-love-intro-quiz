@@ -422,7 +422,90 @@ export async function inspectZipBackups(files, store) {
     if (refs && typeof refs === "object" && !Array.isArray(refs)) for (const key of Object.keys(refs)) if (!refsHere[key]) newRefs.add(key);
   }
   const metadata = await inspectMetadataChanges(parts, store);
-  return { ok: parts.length > 0, parts, newWorks, existingWorks, newBytes, errors, newLiveNotes: newNotes.size, heldLiveNotes: [...heldNotes].filter((key) => !newNotes.has(key)).length, newSeichiRefs: newRefs.size, metadata, partNumbers: parts.map((part) => `${part.manifest.part}/${part.manifest.parts}`), ...describeZipParts(parts) };
+  const adding = await countAddedWorks(parts, store, known);
+  return { ok: parts.length > 0, parts, newWorks, existingWorks, ...adding, newBytes, errors, newLiveNotes: newNotes.size, heldLiveNotes: [...heldNotes].filter((key) => !newNotes.has(key)).length, newSeichiRefs: newRefs.size, metadata, partNumbers: parts.map((part) => `${part.manifest.part}/${part.manifest.parts}`), ...describeZipParts(parts) };
+}
+
+// 【v458 photo8】戻す前の確認：「このバックアップから写真・動画が N件 追加されます（この端末で削除したものも含まれます：M件）」の数（読むだけ）。
+// 消した写真・動画が古いバックアップから戻る決まりはそのまま（取り戻せるように）。戻す前に、増える数と、そのうち消したものの数を見せる。
+// 戻す処理（restoreZipBackups）と同じ決まりで数える：
+//   ・この端末に同じ作品（同じ id）があれば増えない
+//   ・「そのまま」の作品で、同じ写真（中身のハッシュ）・同じ動画の「そのまま」の作品が前からあれば、まとめるので増えない（mergedWorks）
+//   ・縮小画像や写真・動画がファイルの中にも端末にも無い作品は戻せないので数えない（「無い写真・動画」は別の行で知らせる）
+//   ・分けたファイルの両方に同じ作品があっても1件
+// 戻り値：{ addedWorks（N）, deletedBack（M：N のうち、この端末で消した記録があるもの）, mergedWorks }。
+// 読めない保存先（古い形・テスト用の簡単なもの）では null（画面は今までどおりの文だけ）
+async function countAddedWorks(parts, store, known) {
+  const empty = { addedWorks: null, deletedBack: null, mergedWorks: null };
+  if (!known?.photoIdByHash || !known.workList || !known.videoList) return empty;
+  const deleted = typeof store.deletedWorkIds === "function" ? store.deletedWorkIds() : new Set();
+  // 前からある「そのまま」の作品の目印（戻すときの snapshotForDedupe と同じ作り方）
+  // （バックアップの中にもある作品・動画は、まとめる相手にしない＝戻すときの excludeWorkIds・excludeVideoIds と同じ）
+  const backupWorkIds = new Set(parts.flatMap((part) => part.manifest.works.map((work) => work.workId)));
+  const backupVideoIds = new Set(parts.flatMap((part) => part.manifest.videos.map((video) => video.videoId)));
+  const plainBefore = new Set(known.workList.filter((work) => !backupWorkIds.has(work.workId)).map((work) => plainMediaKey(work)).filter(Boolean));
+  const videosBySize = new Map();
+  for (const video of known.videoList) {
+    const size = video.blob?.size ?? 0;
+    if (size <= 0 || backupVideoIds.has(video.videoId)) continue;
+    if (!videosBySize.has(size)) videosBySize.set(size, []);
+    videosBySize.get(size).push(video);
+  }
+  const snapshot = { videosBySize, hashCache: new Map() };
+  const counted = new Set();
+  let addedWorks = 0;
+  let deletedBack = 0;
+  let mergedWorks = 0;
+  for (const part of parts) {
+    const { manifest, entries } = part;
+    const photoById = new Map(manifest.photos.map((photo) => [photo.photoId, photo]));
+    const videoById = new Map(manifest.videos.map((video) => [video.videoId, video]));
+    const videoMap = new Map(); // ファイルの中の動画の id → この端末の同じ中身の動画の id
+    // 写真：ファイルの中の id → 戻したあとの id（同じ中身が端末にあればその id。無ければ新しく入る＝前からの作品は使っていない）
+    const photoAfter = (photoId) => {
+      const photo = photoById.get(photoId);
+      if (!photo || !entries.get(`photos/${photoId}.jpg`)) return null;
+      return known.photoIdByHash.get(photo.hash) ?? `new:${photoId}`;
+    };
+    const videoAfter = async (videoId) => {
+      if (known.videos.has(videoId)) return videoId;
+      if (videoMap.has(videoId)) return videoMap.get(videoId);
+      const video = videoById.get(videoId);
+      const blob = video ? entries.get(video.file) : null;
+      if (!blob) return null;
+      const same = (await findSameVideo(blob, snapshot, { incoming: "" }).catch(() => "")) || `new:${videoId}`;
+      videoMap.set(videoId, same);
+      return same;
+    };
+    for (const work of manifest.works) {
+      if (typeof work.workId !== "string" || counted.has(work.workId) || known.works.has(work.workId)) continue;
+      counted.add(work.workId);
+      if (!entries.get(`works/${work.workId}-thumb.jpg`)) continue;
+      let key = null;
+      if (work.kind === "video") {
+        const after = await videoAfter(work.videoId);
+        if (!after) continue;
+        key = plainMediaKey({ ...work, videoId: after });
+      } else {
+        const after = (Array.isArray(work.photoIds) ? work.photoIds : []).map(photoAfter);
+        if (after.length === 0 || after.some((id) => !id)) continue;
+        key = plainMediaKey({ ...work, photoIds: after });
+      }
+      if (key && plainBefore.has(key)) {
+        mergedWorks += 1;
+        continue;
+      }
+      addedWorks += 1;
+      if (deleted.has(work.workId)) deletedBack += 1;
+    }
+  }
+  return { addedWorks, deletedBack, mergedWorks };
+}
+
+// 【v458 photo8】戻す前の確認の1行（N が 0 なら null）
+export function addedWorksText({ addedWorks, deletedBack } = {}) {
+  if (!(addedWorks > 0)) return null;
+  return `このバックアップから写真・動画が ${addedWorks}件 追加されます${deletedBack > 0 ? `（この端末で削除したものも含まれます：${deletedBack}件）` : "。"}`;
 }
 
 // 【v455 merge4】この端末の感想（控えも含む生の形）。読めなければ空
@@ -550,7 +633,9 @@ async function knownIds(store) {
   if (typeof store.listWorks !== "function" || typeof store.listPhotos !== "function" || typeof store.listVideos !== "function") return null;
   try {
     const [works, photos, videos] = await Promise.all([store.listWorks(), store.listPhotos(), store.listVideos()]);
-    return { works: new Set(works.map((work) => work.workId)), hashes: new Set(photos.map((photo) => photo.hash).filter(Boolean)), videos: new Set(videos.map((video) => video.videoId)) };
+    // 【v458 photo8】photoIdByHash・workList・videoList：戻すと一覧に増える数（countAddedWorks）を、戻すときと同じ決まりで数えるため
+    const photoIdByHash = new Map(photos.filter((photo) => photo.hash).map((photo) => [photo.hash, photo.photoId]));
+    return { works: new Set(works.map((work) => work.workId)), hashes: new Set(photoIdByHash.keys()), videos: new Set(videos.map((video) => video.videoId)), photoIdByHash, workList: works, videoList: videos };
   } catch {
     return null;
   }
