@@ -61,6 +61,17 @@ function runFavoriteThingLabelTests() {
   assertEqual([cheese.intent, cheese.answerMemberIds], ["favoriteFoodsAll", ["sasaki-maika"]], "好きな物：食べ物から人（チーズ）");
   const meat = ask("肉が好きなメンバーは？");
   assertEqual([meat.intent, meat.answerMemberIds], ["favoriteFoodsAll", ["sasaki-maika", "noguchi-iori"]], "1文字の食べ物：「肉が好き」なら人を探す");
+  // 質問の食べ物が登録より細かいとき（登録「肉」に「焼肉」、登録「チーズ」に「チーズケーキ」）は、言った以上のことになるので当てない
+  const yakiniku = ask("焼肉が好きなメンバーは？");
+  assertEqual([yakiniku.intent === "favoriteFoodsAll", (yakiniku.answerMemberIds ?? []).includes("sasaki-maika"), (yakiniku.answerMemberIds ?? []).includes("noguchi-iori"), textOf(yakiniku).includes("佐々木舞香"), textOf(yakiniku).includes("野口衣織")], [false, false, false, false, false], "細かい食べ物：「焼肉」で「肉」の人を出さない");
+  const hikiniku = ask("ひき肉が好きなメンバーは？");
+  assertEqual(textOf(hikiniku).includes("野口衣織"), false, "細かい食べ物：「ひき肉」で「肉」の人を出さない");
+  const cheeseCake = ask("チーズケーキが好きなメンバーは？");
+  assertEqual(textOf(cheeseCake).includes("佐々木舞香"), false, "細かい食べ物：「チーズケーキ」で「チーズ」の人を出さない");
+  const okome = ask("お米が好きなメンバーは？");
+  assertEqual([okome.intent, okome.answerMemberIds], ["favoriteFoodsAll", ["sasaki-maika"]], "「お米」は「米」と同じ（丁寧の「お」）");
+  const gohan = ask("ご飯が好きなメンバーは？");
+  assertEqual(textOf(gohan).includes("佐々木舞香"), false, "「ご飯」は「米」にしない（登録に無い言葉へ広げない）");
   const usa = ask("米国が好きなメンバーは？");
   assertEqual(usa.intent === "favoriteFoodsAll", false, "1文字の食べ物：「米国」は米にしない");
 }

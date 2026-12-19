@@ -2716,12 +2716,24 @@ function asksFoodHolder(raw) {
   if (!/好き|好物|大好物/.test(raw) || !/メンバー|誰|だれ|人|子/.test(raw)) return false;
   return MEMBERS.some((member) => (PROFILE_BY_ID.get(member.id)?.favoriteFoods?.items ?? []).some((item) => foodNamedIn(raw, item)));
 }
-// 質問に登録の食べ物の名前があるか。2文字以上はそのまま探す。
-// 【v458 qa8】1文字の名前（「肉」「米」「麺」）は、ほかの言葉の一部（「米国」など）と区別できないので、すぐ後に「が好き」「好き」が続くときだけ
+// 質問に登録の食べ物の名前があるか。
+// 【v458 qa8】質問の食べ物が登録より細かいとき（登録「肉」に「焼肉」、登録「チーズ」に「チーズケーキ」）は当てない。
+//   言った以上のことを答えないため、登録の名前が質問の中で1つの言葉として出ているときだけ当てる：
+//   前は文の頭・助詞（の・と・や など）・丁寧の「お」（お米）・記号、後ろは文の終わり・助詞・「好き」「大好き」・記号。
+//   （「焼肉」「ひき肉」「米国」「チーズケーキ」は、前後が言葉の続きなので当たらない）
+const FOOD_BEFORE_OK = /[のとやもはをがにでお、・,，\s「『（(]/;
+const FOOD_AFTER_OK = /[がもはとやをのっ好大、・,，。？?！!\s」』）)]/;
 function foodNamedIn(raw, item) {
   const name = item.normalize("NFKC");
-  if ([...name].length >= 2) return raw.includes(name);
-  return new RegExp(`${name}(が|も)?(大)?好き`).test(raw);
+  for (let at = raw.indexOf(name); at >= 0; at = raw.indexOf(name, at + 1)) {
+    const before = raw[at - 1];
+    const after = raw[at + name.length];
+    const beforeOk = before === undefined || FOOD_BEFORE_OK.test(before) || !/[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}ー\p{L}\p{N}]/u.test(before);
+    const afterOk = after === undefined || FOOD_AFTER_OK.test(after) || !/[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}ー\p{L}\p{N}]/u.test(after);
+    // 1文字の名前（「肉」「米」）は、さらに「好き」が続く形のときだけ（ほかの言葉と取り違えやすいため）
+    if (beforeOk && afterOk && ([...name].length >= 2 || new RegExp(`^${name}(が|も)?(大)?好き`).test(raw.slice(at)))) return true;
+  }
+  return false;
 }
 
 // 登録に無いことを聞かれたときに、代わりに見せられる登録済みの項目（趣味・好きなもの）
