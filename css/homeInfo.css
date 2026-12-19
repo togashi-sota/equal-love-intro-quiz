@@ -170,6 +170,15 @@
   }
 }
 
+/* 【2026-12-19 v459】文字を大きくした iPhone SE（375px・html 120%）で、v458 でも「カレン…」と切れていた（上の 359px 以下の直しは 375px に届かない）。
+   「カレンダー」は途中で折れない1語なので、この札の名前だけ「画面の幅で入る大きさ」を上限にする。
+   ふだんの文字の大きさ（12.5px）は、どの幅でも今と同じ（min の左が選ばれる）。320px は下の 12px のまま。iPad・PC（640px 以上）は対象外 */
+@media (max-width: 639px) {
+  .home-info--calendar .home-info-label {
+    font-size: min(0.78125rem, max(3.6vw, 12px));
+  }
+}
+
 /* iPad・PC：横に余裕があるので、アイコンと文字を横に並べた1行のカードに */
 @media (min-width: 640px) {
   .home-screen .home-info {
