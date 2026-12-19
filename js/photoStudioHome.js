@@ -302,7 +302,7 @@ export function renderPhotoHome(content, api) {
       );
     })
     .catch(() => {});
-  // preview：先に描く分のとき { total（全部の数） }。全部を読んだあとは null
+  // preview：先に描く分のとき { total（全部の数）, seichiLater（聖地巡礼の写真がまだ数に入っていない） }。全部を読んだあとは null
   const fill = (works, memoriesModule, preview = null) => {
       if (!api.isCurrent()) return;
       if (works.length === 0) {
@@ -318,7 +318,9 @@ export function renderPhotoHome(content, api) {
       keepEmpty.hidden = true;
       keepEmpty.querySelector("#ps-home-add-files")?.closest("label")?.remove();
       keep.querySelector("#ps-home-top-add")?.replaceWith(addButton("ps-home-add-files", "追加", "ps-button ps-button--small ps-home-add"));
-      keepCount.textContent = preview ? `${preview.total}件・読み込み中` : countText(works, api.videoEnabled); // SE の幅でも切れない短さ（「（読み込み中…）」は SE で切れた）
+      // SE の幅でも切れない短さ（「（読み込み中…）」は SE で切れた）。
+      // 【v458 photo8】聖地巡礼の写真は全部の数にまだ入っていないので、そのときは数を出さない（途中の数を最後の数に見せない）
+      keepCount.textContent = preview ? (preview.seichiLater ? "読み込み中" : `${preview.total}件・読み込み中`) : countText(works, api.videoEnabled);
       // 先に描いた分か（全部を読んだら外す）。読み上げにも「まだ途中」と伝える
       if (preview) keep.dataset.preview = "1";
       else delete keep.dataset.preview;
@@ -419,7 +421,9 @@ export function renderPhotoHome(content, api) {
         if (works.length >= 2 && nodes.length > 0) nodes[0] = h("div", { class: "ps-home-gridhead" }, nodes[0], groupSelect);
         strip.hidden = false;
         setChildren(strip, nodes);
-        setChildren(more, total > shown ? h("button", { type: "button", class: "ps-button ps-button--ghost ps-home-all", id: "ps-hub-more", onclick: () => api.push("album", {}) }, h("b", { text: `すべて（${total}件）を見る` }), h("small", { text: "アルバム・探す・選ぶ" })) : h("button", { type: "button", class: "ps-text-button ps-home-all-link", id: "ps-home-all-link", onclick: () => api.push("album", {}) }, "アルバム・探す・選ぶ ›"));
+        // 【v458 photo8】先に描く分で聖地巡礼の写真の数が分からないときは、数を出さない（全部を読んだら数つきに）
+        const allLabel = preview?.seichiLater ? "すべてを見る" : `すべて（${total}件）を見る`;
+        setChildren(more, total > shown ? h("button", { type: "button", class: "ps-button ps-button--ghost ps-home-all", id: "ps-hub-more", onclick: () => api.push("album", {}) }, h("b", { text: allLabel }), h("small", { text: "アルバム・探す・選ぶ" })) : h("button", { type: "button", class: "ps-text-button ps-home-all-link", id: "ps-home-all-link", onclick: () => api.push("album", {}) }, "アルバム・探す・選ぶ ›"));
       };
       // 【v457 photo7】先に描く分では、ここまで（写真の一覧）と［すべて（N件）を見る］だけ。
       // 写真／動画の切り替えは、数を出さずに押せない形で場所だけ取る（全部を読んだあとに一覧が下へずれないように）
@@ -485,7 +489,7 @@ export function renderPhotoHome(content, api) {
     previewShown = Promise.all([previewRequest, memoriesReady])
       .then(([preview, memoriesModule]) => {
         if (!preview || preview.works.length === 0 || fullArrived || !api.isCurrent()) return null;
-        fill(preview.works, memoriesModule, { total: preview.total });
+        fill(preview.works, memoriesModule, { total: preview.total, seichiLater: Boolean(preview.seichiLater) });
         return imagesShown(keep, PREVIEW_IMAGES_WAITED, PREVIEW_WAIT_MS);
       })
       .catch(() => null);
