@@ -80,7 +80,8 @@ async function runIndexTests() {
   // 画面の文言が今も残っているか（作り直して文言が消えたら、案内の文も直す）
   for (const entry of QA_APP_GUIDE) {
     for (const check of entry.check ?? []) {
-      const text = check.file === "index.html" ? html : await fetchText(`./${check.file}`);
+      // 【v457】改行の目印（<wbr>）は見える文字ではないので外して比べる
+      const text = String(check.file === "index.html" ? html : await fetchText(`./${check.file}`)).replace(/<wbr\s*\/?>/gi, "");
       if (!text.includes(check.text)) broken.push(`${entry.id}：${check.file} に「${check.text}」が無い`);
     }
   }

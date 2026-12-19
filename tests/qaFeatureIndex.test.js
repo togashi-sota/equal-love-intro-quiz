@@ -71,7 +71,9 @@ export async function runQaFeatureIndexTests() {
   const broken = [];
   for (const row of [...QA_FEATURE_SCREENS, ...QA_FEATURE_FACTS]) {
     for (const check of row.check ?? []) {
-      const text = await read(check.file);
+      // 【v457】画面の文の中の改行の目印（<wbr>）は、見える文字ではないので外して比べる（文字を大きくしたとき言葉の境目で折るために入れた）
+      const raw = await read(check.file);
+      const text = raw === null ? null : raw.replace(/<wbr\s*\/?>/gi, "");
       if (text === null || !text.includes(check.text)) broken.push(`${row.id}：${check.file} に「${check.text}」が無い`);
     }
     for (const file of row.src ?? []) if ((await read(file)) === null) broken.push(`${row.id}：根拠のファイル ${file} が無い`);
