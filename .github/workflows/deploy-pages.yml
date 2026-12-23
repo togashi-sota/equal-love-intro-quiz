@@ -45,6 +45,7 @@
 #   実行の記録（Summary・ログ）には数だけを書く。成果物は Pages 用 1日・聖地の候補 7日で消える
 # - 聖地の候補：scripts/candidates/seichiAutoCandidates.mjs（同じ実行で取ったデータと固定データだけを読む。外へは行かない）。
 #   聖地のデータには書かない・公開しない（確定は人）。失敗したら前の形（最新情報の題だけ）で並べる
+# - 公式動画図鑑・MV メモリアルの確認候補（mvdata10）も同じ形：Summary には件数だけ、本文は7日で消えるレビュー用の成果物 review-candidates
 name: Deploy to GitHub Pages
 
 on:
@@ -358,7 +359,7 @@ jobs:
       # 新しい MV・聖地に無いライブ会場・公式 SCHEDULE の出来事・公式 YouTube のロケらしい動画・登録済みの場所の見直し（日付から）。
       # - 読むのは同じ実行ですでに取ったデータと、リポジトリの固定データ・人の判断（tools/seichi/candidate-decisions.json）だけ（--check-links は付けない＝外へ行かない）
       # - 書き出しは $RUNNER_TEMP と Summary だけ（js/ には書けない作り）。確定・公開はしない
-      # - YouTube のデータから作った候補は、Summary には件数だけ（題はレビュー用の成果物 seichi-candidates に。7日で消える）
+      # - YouTube のデータから作った候補は、Summary には件数だけ（題はレビュー用の成果物 review-candidates に。7日で消える）
       # - 新しい手順が失敗したら、前の形（snsPlaceCandidates：最新情報の題だけ）で並べる
       - name: 聖地の候補をまとめに並べる（確認待ち・公開しない）
         id: seichi
@@ -382,14 +383,33 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      # 【v461 wf10】聖地の候補のレビュー用ファイル（題・根拠のリンクつき）。人が Actions の画面から開く。7日で消える（YouTube のデータの30日より短く）
-      - name: 聖地の候補のレビュー用ファイルを残す（7日で消える）
-        if: always() && steps.seichi.outputs.ready == 'true'
+      # 【v461 wf10】公式動画図鑑・MV メモリアルの確認候補（mvdata10 の scripts/candidates/official-video-candidates.mjs。通信しない・0ユニット）。
+      # - 図鑑・メモリアルのデータには書かない（確定は人）。スクリプトがまだ無い版では何もしない
+      # - 候補の文には YouTube のデータの題が入るので、Issue（消えずに残る）には書かない。Summary には件数だけ、本文はレビュー用の成果物（7日で消える）
+      - name: 公式動画図鑑・MV メモリアルの確認候補を並べる（確認待ち・公開しない）
+        id: videocandidates
+        if: always() && vars.AUTO_FEED != 'off'
+        continue-on-error: true
+        env:
+          VIDEO_CANDIDATES_SCRIPT: scripts/candidates/official-video-candidates.mjs
+        run: |
+          [ -f "$VIDEO_CANDIDATES_SCRIPT" ] || { echo "公式動画の確認候補の手順は、この版にはまだ無い"; exit 0; }
+          DIR="$RUNNER_TEMP/official-video-candidates"
+          mkdir -p "$DIR"
+          # 画面の記録に出るのは件数の1行だけ（スクリプトの決まり）。それを Summary にも残す
+          node "$VIDEO_CANDIDATES_SCRIPT" --youtube-file data/youtube-appearances.json --news-file data/official-news.json --out "$DIR/official-video-candidates.md" | sed 's/^/公式動画図鑑・MV メモリアル：/' >> "$GITHUB_STEP_SUMMARY"
+
+      # 【v461 wf10】確認候補のレビュー用ファイル（聖地・公式動画。題・根拠のリンクつき）。人が Actions の画面から開く。
+      # 7日で消える（YouTube のデータの30日より短く）。無ければ何もしない
+      - name: 確認候補のレビュー用ファイルを残す（7日で消える）
+        if: always() && vars.AUTO_FEED != 'off'
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: seichi-candidates
-          path: ${{ runner.temp }}/seichi-candidates
+          name: review-candidates
+          path: |
+            ${{ runner.temp }}/seichi-candidates
+            ${{ runner.temp }}/official-video-candidates
           retention-days: 7
           if-no-files-found: ignore
 

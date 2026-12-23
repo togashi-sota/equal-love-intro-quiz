@@ -229,8 +229,15 @@ async function testWorkflow() {
   assertEqual(workflow.includes("grep -v '^!! data/official-video-stats.json$'"), true, "ワークフロー：git の確かめで、再生回数のファイルだけを許す");
   const pagesUpload = stepOf("公開用データをアップロード");
   assertEqual(pagesUpload.includes("retention-days: 1"), true, "ワークフロー：公開物の成果物（再生回数を含む）は1日で消す（30日より短い）");
-  const seichiUpload = stepOf("聖地の候補のレビュー用ファイルを残す（7日で消える）");
-  assertEqual([seichiUpload.includes("retention-days: 7"), seichiUpload.includes("steps.seichi.outputs.ready == 'true'"), seichiUpload.includes("continue-on-error: true")], [true, true, true], "ワークフロー：聖地の候補のレビュー用ファイルは7日で消える（YouTube のデータの30日より短い）");
+  const reviewUpload = stepOf("確認候補のレビュー用ファイルを残す（7日で消える）");
+  assertEqual([reviewUpload.includes("retention-days: 7"), reviewUpload.includes("/seichi-candidates"), reviewUpload.includes("/official-video-candidates"), reviewUpload.includes("continue-on-error: true"), reviewUpload.includes("if-no-files-found: ignore")], [true, true, true, true, true], "ワークフロー：確認候補（聖地・公式動画）のレビュー用ファイルは7日で消える（YouTube のデータの30日より短い）");
+  // 【v461 wf10・取りまとめ役の連絡】公式動画図鑑・MV メモリアルの確認候補（mvdata10）：無い版では何もしない・Issue に書かない・確定しない
+  const videoCandidates = stepOf("公式動画図鑑・MV メモリアルの確認候補を並べる（確認待ち・公開しない）");
+  assertEqual(
+    [videoCandidates.includes("continue-on-error: true"), videoCandidates.includes('[ -f "$VIDEO_CANDIDATES_SCRIPT" ] || {'), /gh issue|js\/data|--feed-out/.test(videoCandidates), videoCandidates.includes('--out "$DIR/'), videoCandidates.includes('DIR="$RUNNER_TEMP/official-video-candidates"')],
+    [true, true, false, true, true],
+    "ワークフロー：公式動画の確認候補は Summary（件数）と $RUNNER_TEMP だけ。Issue・データに書かない。スクリプトが無い版では何もしない"
+  );
   const retentions = [...workflow.matchAll(/retention-days: (\d+)/g)].map((match) => Number(match[1]));
   assertEqual(retentions.every((days) => days <= 7), true, "ワークフロー：どの成果物も7日以内に消える");
   // 成果物に入れるのは決めたものだけ（再生回数のファイルは Pages 用だけ。calendar-data には入れない）
@@ -257,7 +264,7 @@ function testSeichiSummary() {
   };
   const text = describeSeichiCandidatesSummary(result);
   assertEqual([text.includes("テストの動画の題A"), text.includes("テストの MV の題B"), text.includes("AAAAAAAAAAA"), text.includes("テストのお知らせC")], [false, false, false, true], "聖地の Summary：YouTube のデータから作った候補の題・動画は書かない（公式 NEWS の候補は書く）");
-  assertEqual([text.includes("：1件（YouTube のデータなので、題はここに書かない）"), text.includes("seichi-candidates")], [true, true], "聖地の Summary：YouTube の候補は件数と、レビュー用のファイルの名前だけ");
+  assertEqual([text.includes("：1件（YouTube のデータなので、題はここに書かない）"), text.includes("review-candidates")], [true, true], "聖地の Summary：YouTube の候補は件数と、レビュー用のファイルの名前だけ");
   assertEqual(splitSeichiCandidatesForSummary(result).withheld, { mv: 1, youtube: 1 }, "聖地の Summary：外した件数を種類ごとに数える");
   assertEqual(YOUTUBE_API_CANDIDATE_KINDS, ["mv", "youtube"], "聖地の Summary：YouTube のデータから作る種類");
   assertEqual(result.candidates.length, 3, "聖地の Summary：元の候補（レビュー用のファイルに入る）は変えない");

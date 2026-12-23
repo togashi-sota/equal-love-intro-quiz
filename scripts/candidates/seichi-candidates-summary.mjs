@@ -4,7 +4,7 @@
 // 【なぜ分けるか】YouTube Data API で取ったデータ（動画の題・公開日）は、YouTube API サービスの開発者ポリシー III.E.4.d で
 //   30日を超えて保存できない。Summary は実行の記録として最長90日残る（リポジトリの設定による）ので、
 //   YouTube のデータから作った候補（新しい MV・ロケらしい動画）は、Summary には「件数」だけを書く。
-//   題と根拠のリンクは、7日で消えるレビュー用のファイル（Actions の成果物 seichi-candidates）にだけ入れる。
+//   題と根拠のリンクは、7日で消えるレビュー用のファイル（Actions の成果物 review-candidates）にだけ入れる。
 // 【確定しない】聖地のデータ（js/data/seichi*.js）には書かない。公開もしない。人が確かめてから足す（tools/seichi の手順）。
 //
 // 使い方：
@@ -24,7 +24,7 @@ export function splitSeichiCandidatesForSummary(result) {
 }
 
 // Summary に書く Markdown。YouTube の候補の見出しは「○件（題はレビュー用のファイル）」にする
-export function describeSeichiCandidatesSummary(result, { artifactName = "seichi-candidates", retentionDays = 7 } = {}) {
+export function describeSeichiCandidatesSummary(result, { artifactName = "review-candidates", retentionDays = 7 } = {}) {
   const { summaryResult, withheld } = splitSeichiCandidatesForSummary(result);
   let text = describeSeichiAutoCandidates(summaryResult);
   const notes = [];
