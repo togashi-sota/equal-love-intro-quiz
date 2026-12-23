@@ -38,6 +38,7 @@ import {
   OTD_STATUS,
   buildOtdIndex,
   eventsOnDayFromIndex,
+  formatOtdDate,
   isExactDate,
   jstDateParts,
   makeOtdEvent,
@@ -337,6 +338,15 @@ export function formatOtdViews(views) {
   return `${Number(views).toLocaleString("ja-JP")}回`;
 }
 
+// 節目の添え書き。発表日であること・（mvdata10 の SCHEMA の）公式に書かれた達成日 achievedOn と、発表の文の注意 note があれば添える
+function milestoneNote(entry) {
+  const parts = ["公式が発表した日です"];
+  if (isExactDate(entry.achievedOn) && entry.achievedOn !== entry.announcedOn) parts.push(`公式に書かれた達成の日は${formatOtdDate(entry.achievedOn)}`);
+  else if (!entry.achievedOn) parts.push("再生回数が届いた日時とは違うことがあります");
+  if (typeof entry.note === "string" && entry.note) parts.push(entry.note.replace(/[。．]$/, ""));
+  return `${parts.join("。")}。`;
+}
+
 // ⑧【v461 otd10】MV 再生の節目の公式発表（js/data/mvMilestones.js）。日付は announcedOn＝**公式が発表した日**。
 //   達成した日時（achievedOn などの項目が今後できても）は使わない：発表日と達成日を混ぜないため。種類は「発表日」。
 //   押した先は MV・公式動画図鑑のその曲（発表の出典もそこにある）
@@ -353,7 +363,7 @@ export function buildMvMilestoneEvents(milestones, songs, todayIso) {
         kind: OTD_KIND.ANNOUNCE,
         detail: `${what}の再生の節目`,
         title: `「${titleOf.get(entry.songId)}」の${what}が${formatOtdViews(entry.views)}再生（公式の発表）`,
-        note: "公式が発表した日です（再生回数が届いた日時とは違うことがあります）",
+        note: milestoneNote(entry),
         status: statusByDate(entry.announcedOn, todayIso),
         target: { kind: "feature", action: { type: "officialVideos", songId: entry.songId, tab: null } },
         keys: [`any:mvview:${entry.songId}:${entry.views}`, `milestone:${entry.songId}:${entry.views}:${entry.kind ?? "mv"}`],

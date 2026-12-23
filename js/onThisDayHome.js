@@ -296,6 +296,13 @@ export function sheetModelOf(module, iso, nowDate) {
   return { iso, info, isToday: info.relation === "today", todayIso: today.iso, dayRows, past: result.past ?? [], later: result.later ?? [] };
 }
 
+// 「過去の同じ日」の見出し：今年の日＝「過去の同じ日」、来年の日＝「過去の同じ日（2026年まで）」、去年の日＝「2025年より前の同じ日」
+export function pastHeadingOf(year, todayYear) {
+  if (year === todayYear) return "過去の同じ日";
+  if (year > todayYear) return `過去の同じ日（${todayYear}年まで）`;
+  return `${year}年より前の同じ日`;
+}
+
 // 【v460 otd9 レビュー S2】描き直しの途中で［次の日］などを押すと、前の回と次の回が混ざらないよう、回ごとの番号を持つ。
 // 中身は外の箱（fragment）に作り、待ち（await）のあとで番号が変わっていたらやめる。最後にまとめて入れ替える
 let sheetRenderToken = 0;
@@ -398,7 +405,7 @@ async function renderSheet({ focus = null } = {}) {
   box.append(section);
 
   const pastSection = el("section", "otd-section otd-section--past");
-  pastSection.append(el("h3", "otd-section-title", info.year === Number(model.todayIso.slice(0, 4)) ? "過去の同じ日" : `${info.year}年より前の同じ日`));
+  pastSection.append(el("h3", "otd-section-title", pastHeadingOf(info.year, Number(model.todayIso.slice(0, 4)))));
   if (model.past.length) {
     const list = el("div", "otd-list");
     model.past.forEach((event) => list.append(buildEventRow(event, { onOpen, videos })));

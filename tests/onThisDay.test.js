@@ -22,7 +22,7 @@ import {
   describeSelectedOtdDate,
 } from "../js/onThisDay.js";
 import { collectOtdEvents, eventsOnDay, getOtdIndex, onThisDayCoverage, parseWorkName, classifyAnniversaryEvent, buildMvMilestoneEvents, parseViewsFromTitle, formatOtdViews } from "../js/onThisDayData.js";
-import { describeHomeOnThisDay, initHomeOnThisDay, openOnThisDaySheet, closeSheet, refreshHomeOnThisDay, hasPendingHomeOnThisDayForTest, takeHomeOnThisDayLayoutShift, relatedLinksOf, statusBadgeOf, sheetModelOf } from "../js/onThisDayHome.js";
+import { describeHomeOnThisDay, initHomeOnThisDay, openOnThisDaySheet, closeSheet, refreshHomeOnThisDay, hasPendingHomeOnThisDayForTest, takeHomeOnThisDayLayoutShift, relatedLinksOf, statusBadgeOf, sheetModelOf, pastHeadingOf } from "../js/onThisDayHome.js";
 import { MV_MILESTONES } from "../js/data/mvMilestones.js";
 import { SETLIST_PERFORMANCES } from "../js/data/setlists.js";
 import { TV_APPEARANCE_RECORDS } from "../js/data/tvAppearances.js";
@@ -235,6 +235,8 @@ async function runHomeTests() {
   assertEqual(Boolean(line?.closest(".home-intro-links")), true, "何の日：ホームの1行はイントロクイズの下の［プレイ履歴］の行の中");
   assertEqual(Boolean(start && line && start.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING), true, "何の日：1行は［この設定でスタート］より後ろ（スタートを下へ押さない）");
   assertEqual([line?.hidden, Boolean(doc.getElementById("otd-dialog"))], [true, true], "何の日：1行は最初は隠しておく（出来事がある日だけ出す）・一覧のシートがある");
+  // 【v461 otd10】シートはどの画面（.screen）の中にも置かない。カレンダー・全体検索から開いたとき、隠れた画面の中の dialog は出ないため
+  assertEqual([doc.getElementById("otd-dialog")?.closest(".screen"), doc.getElementById("otd-dialog")?.parentElement?.classList.contains("game-frame")], [null, true], "何の日 v461：シートはホームの画面の外（画面を並べる箱の直下）にある（ほかの画面から開いても見える）");
   const sw = await fetchText("./sw.js");
   assertEqual(["./js/onThisDay.js", "./js/onThisDayData.js", "./js/onThisDayHome.js", "./css/onThisDay.css"].every((path) => sw.includes(`"${path}"`)), true, "何の日：sw.js の一覧に新しいファイルを登録");
   assertEqual(html.includes('href="css/onThisDay.css"'), true, "何の日：CSS を読み込む");
@@ -334,6 +336,7 @@ function runV461DateTests() {
   assertEqual([before.iso, after.iso, otdDateRange(before.iso).max, otdDateRange(after.iso).max], ["2026-12-31", "2027-01-01", "2027-12-31", "2028-12-31"], "何の日 v461：日本時間 12/31 23:59:59 はまだ大みそか、0:00 で来年（範囲も1年進む）");
   assertEqual([describeSelectedOtdDate("2026-12-31", before.iso).relation, describeSelectedOtdDate("2026-12-31", after.iso).relation], ["today", "past"], "何の日 v461：0:00 を過ぎると、さっきの「今日」は過去の日になる");
   // 札：予定のまま日が過ぎたものは「記録の確認待ち」（行われたとは言わない）
+  assertEqual([pastHeadingOf(2026, 2026), pastHeadingOf(2027, 2026), pastHeadingOf(2025, 2026)], ["過去の同じ日", "過去の同じ日（2026年まで）", "2025年より前の同じ日"], "何の日 v461：過去の同じ日の見出しは、選んだ年に合わせる");
   assertEqual([statusBadgeOf(OTD_STATUS.PLANNED, "today"), statusBadgeOf(OTD_STATUS.PLANNED, "future"), statusBadgeOf(OTD_STATUS.PLANNED, "past"), statusBadgeOf(OTD_STATUS.DONE, "past"), statusBadgeOf(OTD_STATUS.CANCELLED, "future")], ["予定", "予定", "記録の確認待ち", null, "中止"], "何の日 v461：予定の札は今日・これからは「予定」、過ぎた日は「記録の確認待ち」");
 
   // 去年の日を選んだときは、その年より後（今年まで）の出来事を later に（どこにも出なくなるのを防ぐ）
@@ -390,7 +393,9 @@ function runV461DataTests() {
   assertEqual(expected.every((entry) => milestones.some((event) => event.date === entry.announcedOn && event.refs.songIds.includes(entry.songId))), true, "何の日 v461：節目の日付は announcedOn（公式が発表した日）");
   // 達成した日の項目が今後できても、日付には使わない（発表日と達成日を混ぜない）
   const synthetic = buildMvMilestoneEvents([{ songId: SONGS[0].id, videoId: "x", kind: "mv", views: 1_000_000, announcedOn: "2025-05-02", achievedOn: "2025-04-28" }], SONGS, "2026-12-23");
-  assertEqual([synthetic.length, synthetic[0]?.date, synthetic[0]?.title.includes("100万回")], [1, "2025-05-02", true], "何の日 v461：achievedOn があっても、何の日の日付は発表日（announcedOn）");
+  assertEqual([synthetic.length, synthetic[0]?.date, synthetic[0]?.title.includes("100万回"), synthetic[0]?.note], [1, "2025-05-02", true, "公式が発表した日です。公式に書かれた達成の日は2025年4月28日。"], "何の日 v461：achievedOn があっても、何の日の日付は発表日（announcedOn）。達成の日は添え書きだけ");
+  const noted = buildMvMilestoneEvents([{ songId: SONGS[0].id, videoId: "y", kind: "mv", views: 5_000_000, announcedOn: "2025-06-01", note: "別のお知らせの中の記載です。" }], SONGS, "2026-12-23");
+  assertEqual(noted[0]?.note, "公式が発表した日です。再生回数が届いた日時とは違うことがあります。別のお知らせの中の記載です。", "何の日 v461：発表の文の注意（note）も添える");
   const jan7 = eventsOnDay(1, 7, { now });
   const tokubechu = jan7.today.find((event) => event.sources.includes("mvMilestones"));
   assertEqual([tokubechu?.yearsAgoLabel, tokubechu?.status, tokubechu?.target?.action?.type, tokubechu?.target?.action?.songId], ["今年の1月7日", OTD_STATUS.DONE, "officialVideos", "tokubechu-shite"], "何の日 v461：今年1/7 の節目の発表は「今年の1月7日」・押すと MV・公式動画図鑑のその曲");
