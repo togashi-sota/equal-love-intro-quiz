@@ -1,24 +1,32 @@
 /* =====================================================================
    今日はイコラブの何の日？（2026-12-23 v460 otd9・本人の依頼 4。js/onThisDayHome.js）
-   - ホームの1行（.home-otd）：イントロクイズの下の［プレイ履歴］［遊び方・機能ガイド］の行に、横いっぱいで1行。
-     ［スタート］より下なので、スタートの位置は変わらない。文字が大きくても1行（題は「…」で省略、全部はシートで読める）。
+   - ホームの1行（.home-otd）：イントロクイズの下の［プレイ履歴］［遊び方・機能ガイド］の行に、横いっぱいで置く（2段）。
+     ［スタート］より下なので、スタートの位置は変わらない。
    - 一覧のシート（.otd-dialog）：<dialog>。開いている間は後ろの画面を止める（js/scrollLock.js が dialog も見ている）。
      題名と［×］の帯は箱の上に貼り付ける（長い一覧を動かしても［×］が見える。v456 の直しと同じ形）。
    - 押せる所は 44px 以上。文字の大きさは rem（文字を大きくした設定に合わせて大きくなる）。
    ===================================================================== */
 
 /* ---------- ホームの1行 ---------- */
+/* 上の段：［今日は何の日］N年前の今日 ……… ほかN件、下の段：題（2行まで折り返す）。右の › は2段の真ん中。
+   【計測で直した】最初は1段にしていたが、SE 320〜iPhone 15 で題が「1stシ…」まで切れた（NOTES）。
+   ［スタート］より下の行なので、2段にしてもスタートの位置は変わらない */
 .home-intro-links .home-otd {
   grid-column: 1 / -1;
 }
 
 .home-otd {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "tag when more chev"
+    "title title title chev";
   align-items: center;
-  gap: 6px;
+  column-gap: 6px;
+  row-gap: 2px;
   min-width: 0;
   min-height: 44px;
-  padding: 4px 10px 4px 6px;
+  padding: 6px 10px 6px 8px;
   border: 1.5px solid #f3d3e3;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.92);
@@ -43,7 +51,7 @@
 }
 
 .home-otd-tag {
-  flex: none;
+  grid-area: tag;
   padding: 2px 8px;
   border-radius: 999px;
   background: #fde7f1;
@@ -54,7 +62,8 @@
 }
 
 .home-otd-when {
-  flex: none;
+  grid-area: when;
+  min-width: 0;
   color: #a3195b;
   font-size: 0.75rem;
   font-weight: 800;
@@ -62,17 +71,21 @@
 }
 
 .home-otd-title {
-  flex: 1 1 auto;
+  grid-area: title;
   min-width: 0;
   font-size: 0.8125rem;
   font-weight: 800;
-  white-space: nowrap;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  /* ふつうは1〜2行で入る。とても長い題のときだけ2行で止める（全部はシートで読める） */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .home-otd-more {
-  flex: none;
+  grid-area: more;
   color: var(--home-sub, #765467);
   font-size: 0.75rem;
   font-weight: 700;
@@ -84,20 +97,8 @@
 }
 
 .home-otd .home-chevron {
-  flex: none;
+  grid-area: chev;
   color: #a3195b;
-}
-
-/* 狭い画面（SE 320 など）：札を短くして、題に幅を残す（「今日は何の日」→ 文字はそのまま、余白だけ詰める） */
-@media (max-width: 359px) {
-  .home-otd {
-    gap: 4px;
-    padding-left: 4px;
-    padding-right: 8px;
-  }
-  .home-otd-tag {
-    padding: 2px 6px;
-  }
 }
 
 /* ---------- 一覧のシート ---------- */
@@ -106,7 +107,7 @@
   --popup-pad-x: 14px;
   box-sizing: border-box;
   width: min(34rem, calc(100vw - 24px));
-  max-height: calc(100dvh - 48px);
+  /* 高さの上限と上下の位置は css/style.css の dialog[open]（安全領域の内側）にまかせる */
   padding: var(--popup-pad-top) var(--popup-pad-x) 18px;
   border: none;
   border-radius: 16px;
