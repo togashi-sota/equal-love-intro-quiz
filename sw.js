@@ -506,6 +506,9 @@ const APP_SHELL_FILES = [
   "./js/calendarScreen.js",
   "./js/calendarViews.js", // 【2026-12-07 v442】週間・月間一覧・ホームの今日の予定
   "./js/calendarHome.js", // 【2026-12-07 v442】ホームの今日の予定の1行・小さな控え
+  "./js/onThisDay.js", // 【2026-12-23 v460 otd9】今日はイコラブの何の日？（計算）
+  "./js/onThisDayData.js", // 【2026-12-23 v460 otd9】同（既存のデータから出来事を作る）
+  "./js/onThisDayHome.js", // 【2026-12-23 v460 otd9】同（ホームの1行・一覧のシート）
   "./js/calendarImage.js", // 【2026-12-07 v442】予定を画像で保存（押したときだけ読む）
   "./js/calendarIcs.js", // 【2026-12-07 v443】スマホのカレンダーに追加（.ics を端末の中で作る。押したときだけ読む）
   "./js/calendarFavorites.js", // 【2026-12-07 v443】気になる予定（☆・端末の中だけ）
@@ -647,6 +650,7 @@ const APP_SHELL_FILES = [
   "./js/photoStudioEntry.js",
   // 【2026-12-04新設】アプリに最近追加された情報
   "./css/appUpdates.css",
+  "./css/onThisDay.css", // 【2026-12-23 v460 otd9】今日はイコラブの何の日？
   "./js/appUpdatesPanel.js",
   "./js/data/appUpdates.js",
   // 【2026-12-07 v441】アプリのお知らせ（機能の単位）

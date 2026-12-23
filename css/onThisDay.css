@@ -1,0 +1,342 @@
+/* =====================================================================
+   今日はイコラブの何の日？（2026-12-23 v460 otd9・本人の依頼 4。js/onThisDayHome.js）
+   - ホームの1行（.home-otd）：イントロクイズの下の［プレイ履歴］［遊び方・機能ガイド］の行に、横いっぱいで1行。
+     ［スタート］より下なので、スタートの位置は変わらない。文字が大きくても1行（題は「…」で省略、全部はシートで読める）。
+   - 一覧のシート（.otd-dialog）：<dialog>。開いている間は後ろの画面を止める（js/scrollLock.js が dialog も見ている）。
+     題名と［×］の帯は箱の上に貼り付ける（長い一覧を動かしても［×］が見える。v456 の直しと同じ形）。
+   - 押せる所は 44px 以上。文字の大きさは rem（文字を大きくした設定に合わせて大きくなる）。
+   ===================================================================== */
+
+/* ---------- ホームの1行 ---------- */
+.home-intro-links .home-otd {
+  grid-column: 1 / -1;
+}
+
+.home-otd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 10px 4px 6px;
+  border: 1.5px solid #f3d3e3;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--color-text, #3a2a33);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.home-otd[hidden] {
+  display: none;
+}
+
+.home-otd:active {
+  transform: scale(0.99);
+}
+
+.home-otd:focus-visible {
+  outline: 3px solid #4a9be0;
+  outline-offset: 2px;
+}
+
+.home-otd-tag {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fde7f1;
+  color: #a3195b;
+  font-size: 0.75rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.home-otd-when {
+  flex: none;
+  color: #a3195b;
+  font-size: 0.75rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.home-otd-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-otd-more {
+  flex: none;
+  color: var(--home-sub, #765467);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.home-otd-more:empty {
+  display: none;
+}
+
+.home-otd .home-chevron {
+  flex: none;
+  color: #a3195b;
+}
+
+/* 狭い画面（SE 320 など）：札を短くして、題に幅を残す（「今日は何の日」→ 文字はそのまま、余白だけ詰める） */
+@media (max-width: 359px) {
+  .home-otd {
+    gap: 4px;
+    padding-left: 4px;
+    padding-right: 8px;
+  }
+  .home-otd-tag {
+    padding: 2px 6px;
+  }
+}
+
+/* ---------- 一覧のシート ---------- */
+.otd-dialog {
+  --popup-pad-top: 14px;
+  --popup-pad-x: 14px;
+  box-sizing: border-box;
+  width: min(34rem, calc(100vw - 24px));
+  max-height: calc(100dvh - 48px);
+  padding: var(--popup-pad-top) var(--popup-pad-x) 18px;
+  border: none;
+  border-radius: 16px;
+  background: #fff;
+  color: #333;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.otd-dialog::backdrop {
+  background: rgba(40, 20, 60, 0.45);
+}
+
+/* 題名と［×］の帯：箱の上に貼り付ける（css/style.css の .app-updates-dialog > .app-updates-head と同じ形） */
+.otd-head {
+  position: sticky;
+  top: calc(-1 * var(--popup-pad-top));
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin: calc(-1 * var(--popup-pad-top)) calc(-1 * var(--popup-pad-x)) 0;
+  padding: var(--popup-pad-top) var(--popup-pad-x) 6px;
+  border-radius: 16px 16px 0 0;
+  background: #fff;
+  box-shadow: 0 1px 0 rgba(122, 59, 143, 0.12);
+}
+
+.otd-title {
+  min-width: 0;
+  margin: 8px 0 0;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.otd-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: #fdeef5;
+  color: #a3195b;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.otd-datebar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+
+.otd-date {
+  margin: 0;
+  color: #5b3a4c;
+  font-size: 0.875rem;
+  font-weight: 800;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.otd-day-button,
+.otd-back-today {
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 1.5px solid #f3d3e3;
+  border-radius: 999px;
+  background: #fff;
+  color: #a3195b;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.otd-back-today {
+  display: block;
+  margin: 2px auto 6px;
+}
+
+.otd-section {
+  margin-top: 12px;
+}
+
+.otd-section-title {
+  margin: 0 0 6px;
+  color: #7a3b5d;
+  font-size: 0.875rem;
+}
+
+.otd-list {
+  display: grid;
+  gap: 6px;
+}
+
+.otd-row {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 28px 8px 10px;
+  border: 1.5px solid #f1e3ea;
+  border-radius: 12px;
+  background: #fffafc;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+}
+
+button.otd-row {
+  cursor: pointer;
+}
+
+button.otd-row:active {
+  transform: scale(0.99);
+}
+
+.otd-section--today .otd-row {
+  margin-bottom: 6px;
+  background: #f5faff;
+  border-color: #d6e7fa;
+}
+
+.otd-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.otd-row-ago {
+  color: #a3195b;
+  font-size: 0.8125rem;
+}
+
+.otd-row-date {
+  color: #6f5a66;
+  font-size: 0.75rem;
+}
+
+.otd-row-title {
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.otd-row-kind {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #f3ecfb;
+  color: #5b3a8c;
+  font-size: 0.75rem;
+  font-weight: 800;
+  vertical-align: 1px;
+}
+
+.otd-row-status {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #eaf2fb;
+  color: #1f4f86;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.otd-row-status.is-postponed,
+.otd-row-status.is-cancelled {
+  background: #fdecea;
+  color: #9b2c1f;
+}
+
+.otd-row-note {
+  color: #6f5a66;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.otd-row-chevron {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  color: #a3195b;
+  font-weight: 800;
+}
+
+.otd-calendar-link {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 12px;
+  background: #eaf2fb;
+  color: #1f4f86;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.otd-empty {
+  margin: 4px 0;
+  color: #6f5a66;
+  font-size: 0.8125rem;
+}
+
+.otd-note {
+  margin: 14px 0 0;
+  color: #777;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-otd:active,
+  button.otd-row:active {
+    transform: none;
+  }
+}
