@@ -14,6 +14,14 @@
 // 各ボタンを押すと、ダイアログを閉じてから元の画面へ移る（画面の移動は main.js の openSearchTarget に任せる。
 //   推しフォトスタジオ・思い出アルバムは入口の単位で js/photoStudioEntry.js の openPhotoStudio を使う）。
 // ＝LOVE 公式の NEWS とははっきり分ける（見出しの下に「公式の NEWS ではありません」と書く）。
+// 【v461 otd10・本人の依頼 8「久しぶりに戻った利用者」】新しいポップアップ・通知は足さない。このダイアログの中だけで知らせる：
+//   ・お知らせの一覧に見出し「新しく追加された主な機能」。
+//   ・しばらく（RETURN_GAP_DAYS 日以上）使っていなかった人には、その上に小さな欄「前回の利用（〇月〇日）から増えた機能」
+//     （まだ見ていないお知らせのうち、前回の利用の日より後のものの見出しだけ。押すと下のそのお知らせが開く）。
+//   ・ホームのベルの「新着」の数も、登場から30日以内に加えて「前回の利用より後」のまだ見ていないお知らせを数える（今ある印を使うだけ）。
+//   前回の利用の日は端末の中（localStorage の APP_VISIT_KEY。日本時間の日付だけ）に持ち、外へは送らない。
+//   この記録が無い人（この版を初めて開いた人）は、既読の記録（APP_NEWS_SEEN_KEY）のいちばん新しいお知らせの日を手がかりにし、
+//   言い方を「前にお知らせを見たあとに増えた機能」に変える（利用した日とは言わない）。どちらも無ければ何も出さない（初めての人）。
 
 import { APP_UPDATES } from "./data/appUpdates.js";
 import { APP_NEWS, APP_NEWS_WELCOME } from "./data/appNews.js";
@@ -32,6 +40,16 @@ export const APP_NEWS_INITIAL_COUNT = 4;
 export const APP_NEWS_NEW_DAYS = 30;
 export const APP_NEWS_SEEN_KEY = "equalLoveIntroQuiz.appNewsSeen.v1";
 const APP_NEWS_SEEN_MAX = 200;
+// 【v461 otd10】前回の利用の記録（日本時間の日付だけ）。{ v: 1, firstDay, lastUseDay, returnBaseDay, returnedOn }
+//   firstDay：この記録を初めて書いた日（この版を初めて開いた日）
+//   lastUseDay：最後にアプリを開いた日（起動・画面へ戻ったとき。1日に1回だけ書く）
+//   returnBaseDay：RETURN_GAP_DAYS 日以上あいて戻ってきたときの、その前の利用の日（「前回の利用から」の基準）。returnedOn：戻ってきた日
+//   「前回から」の欄・新着の数は、戻ってきた日から RETURN_SHOW_DAYS 日まで（見たお知らせは、その前でも出さない）
+export const APP_VISIT_KEY = "equalLoveIntroQuiz.appVisit.v1";
+export const RETURN_GAP_DAYS = 14;
+export const RETURN_SHOW_DAYS = 30;
+export const RETURNING_HEADING_PREFIX = "前回の利用";
+export const APP_NEWS_HEADING = "新しく追加された主な機能";
 export const AUTO_UPDATES_HEADING = "公式サイトで見つかった新しい情報";
 export const AUTO_UPDATES_NOTE = "公式サイト・公式 YouTube から自動で見つけた、図鑑にまだ無いものです。人が確かめる前の情報です（曲は音源の準備とは別です）。";
 // 【v437 仕上げ】ダイアログを開いたときに見せる「アプリに追加したもの」の数（新しい順。残りは［前の追加も見る］で出す）
@@ -165,12 +183,119 @@ export function markNewsSeen(ids, storage = defaultStorage()) {
   }
 }
 
-// まだ見ていない新しいお知らせの id（新しい順）
+// ---- 【v461 otd10】前回の利用（端末の中だけ） ----
+const DAY_MS = 24 * 60 * 60 * 1000;
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+
+// 記録を読む。壊れていたら「記録なし」（ほかのデータには触らない）
+export function readAppVisit(storage = defaultStorage()) {
+  try {
+    const parsed = JSON.parse(storage?.getItem(APP_VISIT_KEY) ?? "null");
+    if (!parsed || typeof parsed !== "object") return null;
+    const day = (value) => (typeof value === "string" && ISO_DAY.test(value) ? value : null);
+    const lastUseDay = day(parsed.lastUseDay);
+    if (!lastUseDay) return null;
+    return { firstDay: day(parsed.firstDay) ?? lastUseDay, lastUseDay, returnBaseDay: day(parsed.returnBaseDay), returnedOn: day(parsed.returnedOn) };
+  } catch {
+    return null;
+  }
+}
+
+// 今日アプリを使ったことを書く（同じ日なら書かない）。RETURN_GAP_DAYS 日以上あいていたら、前の日を returnBaseDay に残す。
+// 端末の時計が戻った（前回より前の日）ときは、記録を前へ戻さない（何もしない）。戻り値：書いたあとの記録
+export function recordAppVisit({ now = new Date(), storage = defaultStorage() } = {}) {
+  const today = jstDay(now);
+  const current = readAppVisit(storage);
+  if (current && current.lastUseDay >= today) return current;
+  const next = current ? { ...current, lastUseDay: today } : { firstDay: today, lastUseDay: today, returnBaseDay: null, returnedOn: null };
+  if (current && daysBetween(current.lastUseDay, today) >= RETURN_GAP_DAYS) {
+    next.returnBaseDay = current.lastUseDay;
+    next.returnedOn = today;
+  }
+  try {
+    storage?.setItem(APP_VISIT_KEY, JSON.stringify({ v: 1, ...next }));
+  } catch {
+    // 保存できない設定のブラウザ：「前回から」の欄が出ないだけ
+  }
+  return next;
+}
+
+// 「前回から増えた機能」の基準の日と言い方。無ければ null。
+//   source："visit"（前回の利用の日）｜"seen"（この版より前の利用の記録が無く、既読のお知らせの日を手がかりにしたとき）
+export function returnBaseline(news = APP_NEWS, { now = new Date(), storage = defaultStorage() } = {}) {
+  const today = jstDay(now);
+  const visit = readAppVisit(storage);
+  if (visit?.returnBaseDay && visit.returnedOn && daysBetween(visit.returnedOn, today) <= RETURN_SHOW_DAYS) return { day: visit.returnBaseDay, source: "visit" };
+  // 利用の記録を書き始めてから RETURN_SHOW_DAYS 日を過ぎた人は、利用の記録だけで決める（あいだが短い＝久しぶりではない）
+  if (visit && daysBetween(visit.firstDay, today) > RETURN_SHOW_DAYS) return null;
+  // 利用の記録がまだ短い（この版より前の利用の日が分からない）人：既読のお知らせのいちばん新しい日を手がかりに。
+  // 言い方は「前にお知らせを見たあとに」（利用した日とは言わない）。既読の記録も無ければ、初めての人として何も出さない
+  const seen = readSeenNewsIds(storage);
+  const newestSeen = news
+    .filter((item) => seen.has(item.id) && ISO_DAY.test(item.date ?? ""))
+    .map((item) => item.date)
+    .sort()
+    .at(-1);
+  if (!newestSeen || daysBetween(newestSeen, today) < RETURN_GAP_DAYS) return null;
+  return { day: newestSeen, source: "seen" };
+}
+
+// まだ見ていないお知らせのうち、基準の日より後に登場したもの（新しい順）
+export function newsSinceBaseline(news = APP_NEWS, { now = new Date(), storage = defaultStorage() } = {}) {
+  const baseline = returnBaseline(news, { now, storage });
+  if (!baseline) return { baseline: null, items: [] };
+  const seen = readSeenNewsIds(storage);
+  const today = jstDay(now);
+  const items = sortAppNews(news).filter((item) => !seen.has(item.id) && ISO_DAY.test(item.date ?? "") && item.date > baseline.day && item.date <= today);
+  return { baseline, items };
+}
+
+// 欄の見出し（「前回の利用（2026年10月3日）から増えた機能」／「前にお知らせを見たあとに増えた機能」）
+export function returningHeadingOf(baseline) {
+  if (!baseline) return null;
+  if (baseline.source === "visit") return `${RETURNING_HEADING_PREFIX}（${formatUpdateDate(baseline.day)}）から増えた機能`;
+  return "前にお知らせを見たあとに増えた機能";
+}
+
+// まだ見ていない新しいお知らせの id（新しい順）。
+// 【v461 otd10】登場から30日以内に加えて、久しぶりに戻った人には「前回の利用より後」のものも新しいとして数える
 export function unseenNewsIds(news = APP_NEWS, { now = new Date(), storage = defaultStorage() } = {}) {
   const seen = readSeenNewsIds(storage);
+  const sinceIds = new Set(newsSinceBaseline(news, { now, storage }).items.map((item) => item.id));
   return sortAppNews(news)
-    .filter((item) => isRecentNews(item, now) && !seen.has(item.id))
+    .filter((item) => (isRecentNews(item, now) || sinceIds.has(item.id)) && !seen.has(item.id))
     .map((item) => item.id);
+}
+
+// 「前回から増えた機能」の小さな欄（出すものが無ければ null）。押すと、下のお知らせのその1件を開いてそこへ移る
+export function buildReturningSection(baseline, items, { findNewsItem } = {}) {
+  if (!baseline || !items?.length) return null;
+  const section = el("section", "app-news-returning");
+  section.dataset.returning = baseline.source;
+  section.append(el("h3", "app-updates-section-heading app-news-returning-heading", `${returningHeadingOf(baseline)}（${items.length}件）`));
+  const list = el("ul", "app-news-returning-list");
+  items.forEach((item) => {
+    const row = el("li", "app-news-returning-item");
+    const button = el("button", "app-news-returning-link");
+    button.type = "button";
+    button.dataset.newsId = item.id;
+    const icon = el("span", "app-news-returning-icon", item.icon ?? "✨");
+    icon.setAttribute("aria-hidden", "true");
+    button.append(icon, el("span", "app-news-returning-title", item.title), el("span", "app-news-returning-date", formatNewsDate(item)));
+    button.addEventListener("click", () => {
+      const details = findNewsItem?.(item.id);
+      if (!details) return;
+      details.hidden = false;
+      details.open = true;
+      details.scrollIntoView?.({ block: "nearest" });
+      details.querySelector("summary")?.focus?.({ preventScroll: true });
+    });
+    row.append(button);
+    list.append(row);
+  });
+  section.append(list, el("p", "app-updates-note app-news-returning-note", "この端末で前に使った日から数えています（記録は端末の中だけ）。"));
+  return section;
 }
 
 // お知らせ1件（タップで開く）。isNew：「NEW」の印。onAction(target)：［その機能を開く］
@@ -391,6 +516,8 @@ export function initAppUpdatesPanel({
   now = () => new Date(),
 }) {
   if (!entryButton || !dialog) return;
+  // 【v461 otd10】今日アプリを使ったことを端末の中に書く（1日1回。外へは送らない）
+  recordAppVisit({ now: now(), storage });
   const head = el("div", "app-updates-head");
   const title = el("h2", null, APP_UPDATES_TITLE);
   title.id = "app-updates-title";
@@ -414,7 +541,10 @@ export function initAppUpdatesPanel({
   // 【v441】詳しい更新の履歴（今までの「アプリに追加したもの」をそのまま閉じた欄に）
   const history = el("details", "app-updates-history");
   const historySummary = el("summary", "app-updates-history-summary");
-  historySummary.append(el("h3", "app-updates-section-heading", APP_UPDATES_ADDED_HEADING), el("span", "app-updates-history-count", `${updates.length}件`));
+  // 【v461 otd10】久しぶりに戻った人には、前回の利用より後の細かい更新の数も添える（「24件・前回から 3件」）
+  const baselineAtOpen = returnBaseline(news, { now: now(), storage });
+  const sinceCount = baselineAtOpen ? updates.filter((update) => update.date > baselineAtOpen.day && update.date <= jstDay(now())).length : 0;
+  historySummary.append(el("h3", "app-updates-section-heading", APP_UPDATES_ADDED_HEADING), el("span", "app-updates-history-count", sinceCount ? `${updates.length}件・前回から ${sinceCount}件` : `${updates.length}件`));
   const list = buildAppUpdatesList(updates, go);
   // 【v437 仕上げ】最初は新しい3件だけ（残りは［前の追加も見る］）
   const older = collapseOlderUpdates(list);
@@ -426,12 +556,19 @@ export function initAppUpdatesPanel({
   newsButton.addEventListener("click", () => go({ kind: "feature", action: { type: "click", selector: "#official-news-home-link" } }));
   const freshnessBox = el("div", "app-updates-freshness-box");
   footer.append(newsButton, freshnessBox);
-  dialog.replaceChildren(head, note, ...(welcomeItem ? [welcomeItem] : []), newsBox, history, autoBox, footer);
+  // 【v461 otd10】久しぶりの人への小さな欄は、いちばん上（「はじめての方へ」より上）。中身は開くたびに作る
+  const returningBox = el("div", "app-news-returning-box");
+  dialog.replaceChildren(head, note, returningBox, ...(welcomeItem ? [welcomeItem] : []), newsBox, history, autoBox, footer);
 
   const renderNews = () => {
-    const newIds = new Set(unseenNewsIds(news, { now: now(), storage }));
+    const current = now();
+    const newIds = new Set(unseenNewsIds(news, { now: current, storage }));
     const { list: newsList } = buildNewsList(news, { newIds, onAction: go });
-    newsBox.replaceChildren(newsList);
+    // 【v461 otd10】「前回の利用から増えた機能」（久しぶりの人だけ）と、見出し「新しく追加された主な機能」
+    const since = newsSinceBaseline(news, { now: current, storage });
+    const returning = buildReturningSection(since.baseline, since.items, { findNewsItem: (id) => newsList.querySelector(`[data-news-id="${id}"]`) });
+    returningBox.replaceChildren(...(returning ? [returning] : []));
+    newsBox.replaceChildren(el("h3", "app-updates-section-heading app-news-heading", APP_NEWS_HEADING), newsList);
     return newIds;
   };
   const renderAuto = () => {
@@ -444,6 +581,12 @@ export function initAppUpdatesPanel({
   renderNews();
   renderAuto();
   renderEntryBadge(entryButton, unseenNewsIds(news, { now: now(), storage }).length);
+  // 【v461 otd10】開いたまま日をまたいだ・何日も裏にあったアプリへ戻ったときも、利用の日を書いて新着の数を数え直す
+  globalThis.document?.addEventListener?.("visibilitychange", () => {
+    if (globalThis.document.visibilityState !== "visible" || dialog.open) return;
+    recordAppVisit({ now: now(), storage });
+    renderEntryBadge(entryButton, unseenNewsIds(news, { now: now(), storage }).length);
+  });
   entryButton.addEventListener("click", () => {
     playClickSound?.();
     // 開くたびに短い形から（お知らせは新しい4件・履歴は閉じて新しい3件・はじめての方へは閉じる）

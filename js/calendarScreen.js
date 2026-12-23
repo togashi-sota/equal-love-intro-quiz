@@ -620,6 +620,8 @@ function renderDay(view) {
   const heading = el("h3", "cal-day-title", formatDateJa(date, { withYear: true }));
   if (date === today()) heading.appendChild(el("span", "cal-today-tag", "今日"));
   section.appendChild(heading);
+  const otdLink = renderOnThisDayLink(date);
+  if (otdLink) section.appendChild(otdLink);
   const events = eventsOn(view.events, date);
   if (!isMonthCovered(view.months, monthKey)) {
     section.appendChild(el("p", "cal-empty", "この期間の公式情報は、まだ収録できていません（予定が無かったという意味ではありません）。"));
@@ -690,8 +692,24 @@ function describeFilterForImage(member) {
   return parts.filter(Boolean).join("・");
 }
 
+// 【v461 otd10・本人の依頼 6】「今日はイコラブの何の日？」の小さな入口（過去の同じ日の出来事。js/onThisDayHome.js のシートを開く）。
+// カレンダー（月の表）で日を選んでいるときはその日、週間・月間一覧では下の出典の上に今日の分。
+// ホームの1行は出来事のある日だけ出るので、出来事の無い日でも、ここから別の日を調べられる。options.openOnThisDay が無ければ出さない
+function renderOnThisDayLink(date) {
+  if (typeof options.openOnThisDay !== "function") return null;
+  const isToday = date === today();
+  const [, month, day] = date.split("-").map(Number);
+  const link = button("cal-otd-link", isToday ? "今日はイコラブの何の日？ ›" : `${month}月${day}日はイコラブの何の日？ ›`, () => options.openOnThisDay(date));
+  link.dataset.date = date;
+  return link;
+}
+
 function renderFooter() {
   const footer = el("div", "cal-footer");
+  if (state.view !== "grid") {
+    const otdLink = renderOnThisDayLink(today());
+    if (otdLink) footer.appendChild(otdLink);
+  }
   footer.appendChild(el("p", null, "出典：＝LOVE 公式サイトの SCHEDULE（日付・種類・タイトル・時間・出演だけを、毎日自動で取得）。時刻・出演は変わることがあります。詳しい内容は公式サイトで見てください。メンバーの誕生日・＝LOVE の記念日は、アプリのメンバー情報と年表から出しています。"));
   const link = el("a", "cal-link-official", "公式サイトの SCHEDULE を開く");
   link.href = OFFICIAL_SCHEDULE_URL;

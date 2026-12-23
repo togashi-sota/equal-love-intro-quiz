@@ -12,6 +12,15 @@
 //   ・メンバーの誕生日：出来事ではなく、カレンダーとホームの今日の予定がすでに出しているため（同じものを2か所に出さない）。
 //   ・カレンダー（公式 SCHEDULE）：今日・これからの予定は、ホームの「今日の予定」とカレンダーが出す。ここでは件数とリンクだけ（js/onThisDayHome.js）。
 //
+// 【v461 otd10 で足した元】（どれもアプリにすでにある、日付を確かめたデータ。新しい年表は作らない）
+//   ・MV 再生の節目の公式発表（mvMilestones.js の announcedOn）：**公式が発表した日**として「発表日」で出す（達成した日ではない）。
+//   ・音楽番組の初出演（tvAppearances.js の milestone。milestoneConfidence が「確認済み」のものだけ。準確認は入れない）：放送日。
+//   ・ライブ履歴に無い公演・フェスの出演（setlists.js の liveId が null の公演。曲順を公式・報道で確かめたもの）：開催日。
+// 【入れなかったもの（v461 で調べて外した）】
+//   ・活動休止・復帰（groupHistory.js）：お祝いの「何の日」として出す性質ではない（体調の事情に触れる）ため。
+//   ・テレビ出演の全回・雑誌・CM：数が多く、何の日を埋めてしまう（初出演だけにした）。
+//   ・ツアーの途中の会場の日：ライブ履歴の会場の日付は 32件中ほとんどが初日・最終日で、途中の日が無いツアーが多い（増える日がわずか）。
+//
 // 質問AI からは eventsOnDay(month, day, { year }) を使う（日本時間の今年が既定）。
 import { SONGS } from "./data/songs.js";
 import { MEMBERS } from "./data/members.js";
@@ -21,6 +30,9 @@ import { HISTORY_EVENTS } from "./data/historyEvents.js";
 import { SEICHI_MV_LEDGER } from "./data/seichiMvLedger.js";
 import { CD_BONUS_OTHER_RELEASES } from "./data/cdBonus.js";
 import { MEMBER_ACTIVITIES } from "./data/memberActivities.js";
+import { MV_MILESTONES } from "./data/mvMilestones.js";
+import { TV_APPEARANCE_RECORDS } from "./data/tvAppearances.js";
+import { SETLIST_PERFORMANCES } from "./data/setlists.js";
 import {
   OTD_KIND,
   OTD_STATUS,
@@ -74,6 +86,7 @@ export function buildSongReleaseEvents(songs, todayIso) {
         status: statusByDate(titleSong.releaseDate, todayIso),
         target: { kind: "work", workId },
         keys: [`work:${workId}`],
+        refs: { songIds: [titleSong.id] },
       })
     );
   });
@@ -136,6 +149,7 @@ export function buildLiveEvents(lives, members, todayIso) {
           status: statusByDate(date, todayIso, live.status),
           target,
           keys: [`live:${live.id}`, graduate ? `grad:${graduate}` : null],
+          refs: { liveIds: [live.id] },
         })
       );
     });
@@ -152,6 +166,7 @@ export function buildLiveEvents(lives, members, todayIso) {
           status: live.blurayReleased ? statusByDate(live.videoReleaseDate, todayIso) : normalizeOtdStatus(live.videoReleaseStatus, { planned: true }),
           target,
           keys: [`livevideo:${live.id}`],
+          refs: { liveIds: [live.id] },
         })
       );
     }
@@ -175,6 +190,7 @@ export function buildMvEvents(ledger, songs, todayIso) {
         status: statusByDate(entry.publishedAt, todayIso),
         target: { kind: "song", songId: entry.songId },
         keys: [`mv:${entry.songId}`],
+        refs: { songIds: [entry.songId] },
       })
     );
 }
@@ -225,8 +241,12 @@ export function buildAnniversaryEvents(events, songs, todayIso) {
   return events.map((event) => {
     const related = event.related ?? {};
     const kind = classifyAnniversaryEvent(event, releaseDateOfWork);
+    const views = kind === OTD_KIND.RECORD && related.songId && /MV/.test(event.title) ? parseViewsFromTitle(event.title) : null;
     const keys = [
       related.historyEvent ? `any:hist:${related.historyEvent}` : null,
+      // 【v461 otd10】音楽番組の初出演（tvAppearances.js）・MV 再生の節目の公式発表（mvMilestones.js）と同じ日の同じ出来事なら1件に
+      related.tvAppearanceDate === event.date ? `any:tv:${event.date}` : null,
+      views ? `any:mvview:${related.songId}:${views}` : null,
       related.liveHistoryId && kind === OTD_KIND.HELD ? `live:${related.liveHistoryId}` : null,
       related.workId && kind === OTD_KIND.RELEASE ? `work:${related.workId}` : null,
       related.memberId && /卒業/.test(event.title) && !/発表/.test(event.title) ? `grad:${related.memberId}` : null,
@@ -241,6 +261,7 @@ export function buildAnniversaryEvents(events, songs, todayIso) {
       target: anniversaryTarget(event, kind),
       keys,
       highlight: event.highlight === true,
+      refs: { songIds: [related.songId], liveIds: [related.liveHistoryId] },
     });
   });
 }
@@ -294,9 +315,98 @@ export function buildMemberEvents(members, activities, todayIso) {
         status: statusByDate(activity.startDate, todayIso, activity.status === "single" ? null : activity.status),
         target: { kind: "member", memberId: activity.memberId },
         keys: [`solo:${activity.id}`],
+        refs: { songIds: [] },
       })
     );
   return [...graduations, ...solos];
+}
+
+// 「1,000万回」「3,000万回」「1億回」→ 数（題から節目の数を読む。読めなければ null）
+export function parseViewsFromTitle(title) {
+  const match = /([\d,.]+)\s*(万|億)回/.exec(String(title ?? ""));
+  if (!match) return null;
+  const number = Number(match[1].replace(/,/g, ""));
+  if (!Number.isFinite(number)) return null;
+  return Math.round(number * (match[2] === "億" ? 100_000_000 : 10_000));
+}
+
+// 節目の数の言い方（js/officialVideos.js の formatMilestoneViews と同じ決まり。図鑑の大きなデータを読まないよう、ここに小さく持つ）
+export function formatOtdViews(views) {
+  if (views >= 100_000_000 && views % 10_000_000 === 0) return `${(views / 100_000_000).toLocaleString("ja-JP")}億回`;
+  if (views >= 10_000 && views % 10_000 === 0) return `${(views / 10_000).toLocaleString("ja-JP")}万回`;
+  return `${Number(views).toLocaleString("ja-JP")}回`;
+}
+
+// ⑧【v461 otd10】MV 再生の節目の公式発表（js/data/mvMilestones.js）。日付は announcedOn＝**公式が発表した日**。
+//   達成した日時（achievedOn などの項目が今後できても）は使わない：発表日と達成日を混ぜないため。種類は「発表日」。
+//   押した先は MV・公式動画図鑑のその曲（発表の出典もそこにある）
+export function buildMvMilestoneEvents(milestones, songs, todayIso) {
+  const titleOf = new Map(songs.map((song) => [song.id, song.title]));
+  return (milestones ?? [])
+    .filter((entry) => titleOf.has(entry.songId) && isExactDate(entry.announcedOn) && Number.isFinite(entry.views))
+    .map((entry) => {
+      const what = entry.kind === "live" ? "ライブ映像" : "MV";
+      return makeOtdEvent({
+        source: "mvMilestones",
+        sourceId: `${entry.songId}:${entry.videoId ?? ""}:${entry.views}`,
+        date: entry.announcedOn,
+        kind: OTD_KIND.ANNOUNCE,
+        detail: `${what}の再生の節目`,
+        title: `「${titleOf.get(entry.songId)}」の${what}が${formatOtdViews(entry.views)}再生（公式の発表）`,
+        note: "公式が発表した日です（再生回数が届いた日時とは違うことがあります）",
+        status: statusByDate(entry.announcedOn, todayIso),
+        target: { kind: "feature", action: { type: "officialVideos", songId: entry.songId, tab: null } },
+        keys: [`any:mvview:${entry.songId}:${entry.views}`, `milestone:${entry.songId}:${entry.views}:${entry.kind ?? "mv"}`],
+        refs: { songIds: [entry.songId] },
+      });
+    });
+}
+
+// ⑨【v461 otd10】音楽番組の初出演（tvAppearances.js の milestone。公開している記録で、初出演が「確認済み」のものだけ）
+export function buildTvMilestoneEvents(records, todayIso) {
+  return (records ?? [])
+    .filter((record) => record.publish && record.milestone && record.milestoneConfidence === "確認済み" && isExactDate(record.date))
+    .map((record) =>
+      makeOtdEvent({
+        source: "tvMilestones",
+        sourceId: `${record.date}:${record.program}`,
+        date: record.date,
+        kind: OTD_KIND.BROADCAST,
+        detail: "初出演",
+        title: `${record.program}（${record.milestone}）`,
+        status: statusByDate(record.date, todayIso),
+        target: { kind: "tvAppearances", focusDate: record.date },
+        keys: [`any:tv:${record.date}`],
+        refs: { songIds: (record.songs ?? []).map((song) => song.songId) },
+      })
+    );
+}
+
+// ⑩【v461 otd10】ライブ履歴に無い公演・フェスの出演（setlists.js の liveId が null の公演）。同じ日・同じ名前の部（1部・2部）は1件に
+export function buildSetlistOnlyEvents(performances, todayIso) {
+  const seen = new Set();
+  const events = [];
+  (performances ?? []).forEach((performance) => {
+    if (performance.liveId || !isExactDate(performance.date) || !performance.title) return;
+    const key = `${performance.date}|${performance.title}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const festival = performance.kind === "festival";
+    events.push(
+      makeOtdEvent({
+        source: "setlists",
+        sourceId: performance.id,
+        date: performance.date,
+        kind: OTD_KIND.HELD,
+        detail: festival ? "フェスに出演" : "公演",
+        title: performance.title,
+        status: statusByDate(performance.date, todayIso),
+        target: { kind: "liveHub", view: "setlistDetail", performanceId: performance.id },
+        keys: [`perf:${key}`],
+      })
+    );
+  });
+  return events;
 }
 
 // 名指しの無い年表の公演（「TIF2017 でお披露目」など）は、同じ日の公演が1つだけなら、その公演と同じ出来事にする
@@ -327,6 +437,9 @@ export function collectOtdEvents({
   mvLedger = SEICHI_MV_LEDGER,
   otherReleases = CD_BONUS_OTHER_RELEASES,
   activities = MEMBER_ACTIVITIES,
+  milestones = MV_MILESTONES,
+  tvRecords = TV_APPEARANCE_RECORDS,
+  performances = SETLIST_PERFORMANCES,
   todayIso = jstDateParts().iso,
 } = {}) {
   const structured = [
@@ -336,6 +449,9 @@ export function collectOtdEvents({
     ...buildMvEvents(mvLedger, songs, todayIso),
     ...buildMemberEvents(members, activities, todayIso),
     ...buildAnniversaryEvents(anniversary, songs, todayIso),
+    ...buildMvMilestoneEvents(milestones, songs, todayIso),
+    ...buildTvMilestoneEvents(tvRecords, todayIso),
+    ...buildSetlistOnlyEvents(performances, todayIso),
   ];
   const historyRows = attachSameDayLive(buildHistoryEvents(history, todayIso), structured);
   return [...structured, ...historyRows].filter(Boolean);
@@ -351,12 +467,12 @@ export function getOtdIndex(todayIso = jstDateParts().iso) {
 }
 
 // 質問AI・画面から使う入口。month・day はその日の月日（1〜12・1〜31）。year は「今の年」（既定は日本時間の今年）。
-// 返す形：{ month, day, year, isToday, today: [...今年のその日], past: [...去年まで・新しい順], representative }
+// 返す形：{ month, day, year, isToday, today: [...今年のその日], past: [...去年まで・新しい順], later: [...year より後で今年まで], representative }
 // 今日（日本時間）ではない日を引いたときは、言い方が「N年前の12月25日」「今年の12月25日」になる（「今日」と言わない）
 // 出来事の形：{ date, year, kind, kindLabel, detail, title, status, target, yearsAgo, yearsAgoLabel, note, sources }
 export function eventsOnDay(month, day, { year, now = new Date() } = {}) {
   const today = jstDateParts(now);
-  const result = eventsOnDayFromIndex(getOtdIndex(today.iso), month, day, { year: Number.isInteger(year) ? year : today.year, todayMd: today.md });
+  const result = eventsOnDayFromIndex(getOtdIndex(today.iso), month, day, { year: Number.isInteger(year) ? year : today.year, todayMd: today.md, todayYear: today.year });
   return { ...result, representative: pickRepresentativeEvent(result.past) };
 }
 
