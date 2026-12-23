@@ -28,7 +28,7 @@ import {
   mvViewCount,
   milestonesForSong,
   listMilestoneSongs,
-  formatMilestoneViews,
+  formatMilestoneViews as formatViewsBase,
   formatFetchedAtJst,
   getOfficialVideoStatsState,
   loadOfficialVideoStats,
@@ -113,6 +113,11 @@ export function readViewThreshold(raw) {
 }
 
 // ---- 1. 再生回数・節目・順位 ----
+// 「1億回」は「10,000万回」ではなく「1億回」と書く（図鑑の書き方 formatMilestoneViews に、億の位だけ足す）
+function formatMilestoneViews(views) {
+  if (views >= 100_000_000 && views % 100_000_000 === 0) return `${(views / 100_000_000).toLocaleString("ja-JP")}億回`;
+  return formatViewsBase(views);
+}
 function milestoneLine(entry, { withSong = false } = {}) {
   const what = entry.kind === "live" ? "ライブ映像の" : withSong ? "MV の" : "";
   const song = withSong ? `${quote(titleOf(entry.songId))}の` : "";

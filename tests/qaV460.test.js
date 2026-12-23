@@ -109,6 +109,8 @@ function runViewCountTests() {
   assertEqual(milestone.text.includes(order), true, "qaV460: 曲の発売の順（数の順ではない）");
   assertEqual(readViewThreshold("3,000万回いった？"), 30_000_000, "qaV460: 3,000万回を読む");
   assertEqual(readViewThreshold("一千万回"), 10_000_000, "qaV460: 一千万回を読む");
+  const oku = ask("1億回再生を超えた曲は？");
+  assertEqual(/1億回/.test(oku.text) && !/10,000万回/.test(oku.text), true, "qaV460: 1億回は「1億回」と書く（10,000万回と書かない）");
   // ストリーミングの再生回数（認定）は MV の再生回数として答えない
   assertEqual(ask("とくべチュ、してってストリーミングで何回くらい再生されてる？").intent === "mvViewCount", false, "qaV460: ストリーミングの質問を MV の再生回数にしない");
 }
