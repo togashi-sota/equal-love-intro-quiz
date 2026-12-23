@@ -124,7 +124,8 @@ function runOfficialVideoTests() {
   const dp = ask("絶対アイドル辞めないでのDance Practice見たい");
   assertEqual([dp.intent, dp.status], ["officialVideos", "notFound"], "qaV460: 絶アイの Dance Practice は登録なし");
   assertEqual(/ダンス映像 \d+本/.test(all(dp)), true, "qaV460: ほかの種類を添える（代わりに答えない）");
-  [["とくべチュのダンプラ見たい", "Dance Practice"], ["とくべチュのDance Practice", "Dance Practice"], ["とくべチュのダンス練習動画ある？", "Dance Practice"], ["とくべチュのライブ動画ある？", "ライブ映像"], ["絶アイのライブ映像ある？", "ライブ映像"], ["絶アイのファーストテイク", "歌唱映像"], ["とくべチュのメイキング見たい", "メイキング"], ["とくべチュの推しカメラ", "ダンス映像"]].forEach(([question, label]) => {
+  // 【v461 qa10】細かい形（THE FIRST TAKE・FAN CAM）の言葉は、その形だけで答えるようになった（v460 は種類「歌唱映像」「ダンス映像」の全部）
+  [["とくべチュのダンプラ見たい", "Dance Practice"], ["とくべチュのDance Practice", "Dance Practice"], ["とくべチュのダンス練習動画ある？", "Dance Practice"], ["とくべチュのライブ動画ある？", "ライブ映像"], ["絶アイのライブ映像ある？", "ライブ映像"], ["絶アイのファーストテイク", "THE FIRST TAKE"], ["とくべチュのメイキング見たい", "メイキング"], ["とくべチュの推しカメラ", "FAN CAM"]].forEach(([question, label]) => {
     const answer = ask(question);
     assertEqual([answer.intent, answer.status, answer.text.includes(`の${label}は、MV・公式動画図鑑に`)], ["officialVideos", "answer", true], `qaV460: 「${question}」→ ${label}`);
   });
@@ -166,7 +167,8 @@ function runOnThisDayTests() {
   assertEqual(/クリスマス（12月25日）は/.test(ask("クリスマスは何かあった日？").text), true, "qaV460: クリスマス");
   assertEqual(/明日（12月24日）/.test(ask("明日は何の日？").text), true, "qaV460: 明日（日本時間の次の日）");
   assertEqual(/暦にない日付/.test(ask("2月30日は何の日").text), true, "qaV460: 暦に無い日");
-  assertEqual(readOtdQuestion("今日は何の日？", "2027-01-01"), { month: 1, day: 1, label: "今日", yearsAgo: null, isToday: true }, "qaV460: 今日は渡した日本時間の日付");
+  // 【v461 qa10】何の日のシートを開くため、聞かれた日（iso）も返す
+  assertEqual(readOtdQuestion("今日は何の日？", "2027-01-01"), { month: 1, day: 1, label: "今日", yearsAgo: null, isToday: true, iso: "2027-01-01" }, "qaV460: 今日は渡した日本時間の日付");
   assertEqual(readOtdQuestion("昨日は何の日だった？", "2027-01-01")?.month, 12, "qaV460: 昨日は年をまたぐ");
   // 予定・誕生日・記念日の日付の質問は、今までの答え方
   ["今日の予定は？", "今日何かある？", "＝LOVEのデビュー記念日は何月何日？"].forEach((question) => assertEqual(ask(question).intent === "onThisDay", false, `qaV460: 「${question}」は何の日にしない`));
@@ -189,7 +191,10 @@ function runSeichiTests() {
   });
   const recent = ask("最近追加された聖地は？");
   assertEqual(/262か所/.test(all(recent)), false, "qaV460: 古いお知らせの「262か所」を答えない");
-  assertEqual(/足した日を記録していない/.test(all(recent)), true, "qaV460: 古い場所の日付を作らない");
+  // 【v461 qa10】v461 seichi10 で全部の場所に足した日（addedOn）が入ったので、「記録していない」は事実と違う → 言わない。
+  //   日付を作らない決まりは、「追加の日はデータに載せた日（訪れた日・発表の日ではない）」と書くことで守る（tests/qaV461.test.js でも確かめる）
+  assertEqual(/足した日を記録していない/.test(all(recent)), false, "qaV460: 古い「足した日を記録していない」を言わない（v461 から全部の場所に日付がある）");
+  assertEqual(/「追加」の日は、この聖地巡礼に場所を載せた日です（メンバーが訪れた日・公式の発表の日ではありません）/.test(all(recent)), true, "qaV460: 追加の日の意味を書く（日付を作らない）");
   // 括弧の中の名前・別の名前で聖地を当てる（施設の名前らしく、1か所に決まるものだけ）
   [["SGCホール有明は聖地？", "tokyo-dream-park"], ["宮下公園は聖地？", "miyashita-park"], ["渋谷公会堂は聖地？", "line-cube-shibuya"], ["TDCホールって聖地？", "tokyo-dome-city-hall"], ["ナゴヤドームは聖地？", "vantelin-dome-nagoya"]].forEach(([question, spotId]) => {
     assertEqual(readSeichiSpot(question)?.spotId ?? null, spotId, `qaV460: 「${question}」→ ${spotId}`);

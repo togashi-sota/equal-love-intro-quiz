@@ -267,7 +267,7 @@ export function answerLiveOfficialVideos(liveId, { base = null, fromContext = fa
 const TODAY_RELEASE_ASK = /(今日|本日|きょう)(に|は)?.{0,3}(発売|リリース|出た|出る|発売日)|(発売|リリース)(日)?(が|は)?(今日|本日|きょう)/;
 export function todayReleaseExtras(rawText, base, today) {
   const raw = String(rawText ?? "").normalize("NFKC");
-  if (!TODAY_RELEASE_ASK.test(raw) || base?.intent !== "calendar") return null;
+  if (!TODAY_RELEASE_ASK.test(raw) || base?.intent !== "calendar" || base.status === "refuse") return null;
   const songs = SONGS.filter((song) => song.releaseDate === today);
   const lives = LIVE_EVENTS.filter((event) => event.videoReleaseDate === today);
   if (!songs.length && !lives.length) return null;
@@ -279,7 +279,9 @@ export function todayReleaseExtras(rawText, base, today) {
     }),
   ];
   const links = [...lives.map((event) => ({ label: `ライブ履歴で${quote(event.title)}を見る`, target: { kind: "liveHub", view: "history", liveId: event.id } })), ...songs.map((song) => ({ label: `楽曲一覧で${quote(song.title)}を見る`, target: { kind: "song", songId: song.id } }))];
-  return { details: lines, links };
+  // カレンダーで見つからなかった（読めない・載っていない）ときの答えの文：アプリの記録の1行目
+  const lead = `${lines[0].replace(/^アプリの(楽曲の記録|ライブ履歴)：/, "")}${lines.length > 1 ? `（ほか${lines.length - 1}件）` : ""}`;
+  return { details: lines, links, lead };
 }
 
 // ---- 入口 ----

@@ -5873,9 +5873,11 @@ function answerQuestionLayered(text, options = {}) {
     });
     if (v460) answer = { ...result(v460.status, v460.intent, v460), question: String(text ?? ""), tookMs: base.tookMs, contextNote: v460.answerSongId && v460.answerSongId === contextSongId && !parseQuestion(text).songIds.length ? `前の答えの曲${quoteTitle(SONG_BY_ID.get(contextSongId)?.title ?? "")}について答えています。` : base.contextNote, trace: { ...(base.trace ?? {}), route: `v460+${base.trace?.route ?? "-"}`, replacedIntent: base.intent } };
     // 【v461 qa10】「今日発売されたものは？」（カレンダーの答え）：アプリの作品の記録（発売日が今日の曲・映像商品）を1行ずつ足す
-    else if (base.status === QA_STATUS.ANSWER && todayReleaseExtras(text, base, today)) {
+    // 公式の予定で見つからなかった（カレンダーが読めない・載っていない）ときは、アプリの記録を答えにする（カレンダーの文は下に残す）
+    else if (todayReleaseExtras(text, base, today)) {
       const extras = todayReleaseExtras(text, base, today);
-      answer = { ...base, details: [...(base.details ?? []), ...extras.details], links: [...(base.links ?? []), ...extras.links].slice(0, 4) };
+      const found = base.status === QA_STATUS.ANSWER;
+      answer = { ...base, status: QA_STATUS.ANSWER, reason: found ? base.reason : undefined, text: found ? base.text : extras.lead, details: found ? [...(base.details ?? []), ...extras.details] : [...extras.details, `公式の予定（カレンダー）：${base.text}`, ...(base.details ?? [])], links: [...extras.links, ...(base.links ?? [])].slice(0, 4) };
     }
     // 「この曲を披露したライブは？」（セトリの答え）：公式 YouTube のライブ映像があれば、1行と図鑑への行き先を足す
     else if (base.intent === "songPerformances" && base.status === QA_STATUS.ANSWER && /ライブ|公演|コンサート|どこで/.test(String(text ?? ""))) {
