@@ -16,6 +16,9 @@ import {
   describeScheduledTitle,
   describeScheduledLabel,
   OVERDUE_BADGE_TEXT,
+  pastScheduleText,
+  rewriteBeforePhrases,
+  hasBeforePhrase,
 } from "../js/releaseStatus.js";
 import { findVideosForLive } from "../js/liveSetlistStats.js";
 import { SETLIST_PERFORMANCES } from "../js/data/setlists.js";
@@ -134,8 +137,8 @@ function runLiveAndSearchTests() {
   const announced = { status: "announced", startDate: "2027-01-19", endDate: "2027-01-20" };
   assertEqual(
     [describeLiveStatus(announced, "2027-01-18"), describeLiveStatus(announced, "2027-01-19"), describeLiveStatus(announced, "2027-01-21"), describeLiveStatus({ ...announced, status: "held" }, "2027-01-21"), describeLiveStatus({ ...announced, status: "cancelled" }, "2027-01-10")],
-    ["開催予定", "本日開催", "日程終了", "開催済み", "開催中止"],
-    "G: ライブの状態：前・当日・後（日程終了）・人が確かめた held だけ「開催済み」・中止"
+    ["開催予定", "本日開催", "日程を過ぎました（開催の記録は確認待ち）", "開催済み", "開催中止"],
+    "G: ライブの状態：前・当日・後（日程を過ぎました）・人が確かめた held だけ「開催済み」・中止"
   );
   assertEqual(describeLiveEventStatus({ status: "held", startDate: "2026-06-20" }, "2026-12-23").confirmedHeld, true, "G: held は確かめた印を返す");
   assertEqual([formatMagazineDate("2026-12-23", "2026-12-22"), formatMagazineDate("2026-12-23", "2026-12-23"), formatMagazineDate("2026-12-23", "2026-12-24")], ["2026年12月23日発売予定", "本日発売（2026年12月23日）", "2026年12月23日発売"], "G: 雑誌も同じ言い方（当日は「本日発売」）");
@@ -216,8 +219,8 @@ function runScheduledTitleTests() {
   const dome = (today) => describeScheduledTitle("初の東京ドーム公演（開催予定）", { date: "2027-01-19", endDate: "2027-01-20" }, today);
   assertEqual(
     [dome("2027-01-18"), dome("2027-01-19").fullTitle, dome("2027-01-20").badge.text, dome("2027-01-21").fullTitle, dome("2027-01-21").badge.text],
-    [{ title: "初の東京ドーム公演", fullTitle: "初の東京ドーム公演（開催予定）", badge: { text: "開催予定", className: "is-scheduled" }, phase: "upcoming", hasSuffix: true }, "初の東京ドーム公演（本日開催）", "本日開催", "初の東京ドーム公演（予定日を過ぎました・記録の確認待ち）", OVERDUE_BADGE_TEXT],
-    "K: 前は元の題と「開催予定」、当日は「本日開催」、後は「予定日を過ぎました（記録の確認待ち）」（開催されたとは言わない）"
+    [{ title: "初の東京ドーム公演", fullTitle: "初の東京ドーム公演（開催予定）", badge: { text: "開催予定", className: "is-scheduled" }, phase: "upcoming", hasSuffix: true }, "初の東京ドーム公演（本日開催）", "本日開催", "初の東京ドーム公演（日程を過ぎました・開催の記録は確認待ち）", OVERDUE_BADGE_TEXT],
+    "K: 前は元の題と「開催予定」、当日は「本日開催」、後は「日程を過ぎました（開催の記録は確認待ち）」（開催されたとは言わない）"
   );
   assertEqual(describeScheduledTitle("NHK紅白歌合戦に初出場（出演予定）", { date: "2026-12-31" }, "2026-12-31").badge.text, "本日出演", "K: 「出演予定」は当日「本日出演」");
   assertEqual(describeScheduledTitle("何かの公演（開催予定）", { date: null }, "2030-01-01"), { title: "何かの公演（開催予定）", fullTitle: "何かの公演（開催予定）", badge: null, phase: "unknown", hasSuffix: true }, "K: 日付が無いときは題をそのまま");
@@ -232,11 +235,11 @@ function runScheduledTitleTests() {
   assertEqual([describeScheduledLabel("2023年", "2030-01-01").text, describeScheduledLabel("2026年放送予定（時期未定）", "2030-01-01").text], ["2023年", "2026年放送予定（時期未定）"], "K: 形の合わない期間の文はそのまま");
   // 年表（discographyScreen）
   const scheduled = HISTORY_EVENTS.find((event) => event.status === "scheduled" && event.date === "2027-01-19");
-  assertEqual([describeTimelineStatus(scheduled, "2027-01-19").badge.text, describeTimelineStatus(scheduled, "2027-01-21").badge.text, describeTimelineStatus(scheduled, "2027-01-21").title.includes("予定")], ["本日開催", OVERDUE_BADGE_TEXT, false], "K: 年表：当日は「本日開催」、後は「予定日を過ぎました」。題から「（開催予定）」を外す");
+  assertEqual([describeTimelineStatus(scheduled, "2027-01-19").badge.text, describeTimelineStatus(scheduled, "2027-01-21").badge.text, describeTimelineStatus(scheduled, "2027-01-21").title.includes("予定")], ["本日開催", OVERDUE_BADGE_TEXT, false], "K: 年表：当日は「本日開催」、後は「日程を過ぎました」。題から「（開催予定）」を外す");
   // 聖地（データは変えず、画面の写しだけ）
   const before = SEICHI_APPEARANCES.filter((item) => /予定）$/.test(item.title)).map((item) => item.title);
   const shown = withScheduledAppearanceTitles(SEICHI_APPEARANCES, "2027-03-01").filter((item) => before.includes(SEICHI_APPEARANCES.find((raw) => raw.appearanceId === item.appearanceId)?.title));
-  assertEqual(shown.length > 0 && shown.every((item) => item.title.endsWith("（予定日を過ぎました・記録の確認待ち）")), true, "K: 聖地：日付を過ぎたライブの題を言い直す");
+  assertEqual(shown.length > 0 && shown.every((item) => item.title.endsWith("（日程を過ぎました・開催の記録は確認待ち）")), true, "K: 聖地：日付を過ぎたライブの題を言い直す");
   assertEqual(SEICHI_APPEARANCES.filter((item) => /予定）$/.test(item.title)).map((item) => item.title), before, "K: 聖地：データの題は変えない（写しだけ）");
   const domeSeichi = withScheduledAppearanceTitles(SEICHI_APPEARANCES, "2027-01-20").find((item) => item.appearanceId === "tokyo-dome--tokyo-dome-2027");
   if (domeSeichi) assertEqual(domeSeichi.title.endsWith("（本日開催）"), true, "K: 聖地：2日目もライブ履歴の最終日を使って「本日開催」");
@@ -250,6 +253,40 @@ function runScheduledTitleTests() {
   }
   const datedScheduled = [...STAGE_PRODUCTIONS, ...VOICE_APPEARANCES].filter((work) => /^\d{4}年\d{1,2}月.*予定$/.test(work.yearLabel ?? ""));
   assertEqual([datedScheduled.length > 0, datedScheduled.filter((work) => describeScheduledLabel(work.yearLabel, "2099-01-01").text.endsWith("予定")).map((work) => work.id)], [true, []], "K: 日付で始まる「〜予定」の期間の文は、すべて日付で言い直せる（ずっと先には「予定」と言わない）");
+}
+
+
+// ---- v460 レビューの直し（#5 言い方を1つに・#4 「まだ開催前」・S3 月までの日付の released） ----
+async function runReviewFixTests() {
+  console.log("--- レビューの直し（#5・#4・S3） ---");
+  // #5
+  assertEqual([OVERDUE_BADGE_TEXT, pastScheduleText("event"), pastScheduleText("appear"), pastScheduleText("broadcast")], ["日程を過ぎました（開催の記録は確認待ち）", "日程を過ぎました（開催の記録は確認待ち）", "日程を過ぎました（出演の記録は確認待ち）", "日程を過ぎました（放送の記録は確認待ち）"], "L: #5 日程を過ぎた予定の言い方は1つ（releaseStatus.js の pastScheduleText）。開催されたとは言わない");
+  const announced = { status: "announced", startDate: "2027-01-19", endDate: "2027-01-20" };
+  assertEqual([describeLiveStatus(announced, "2027-01-21"), describeScheduledTitle("見本（開催予定）", { date: "2027-01-19" }, "2027-01-21").badge.text, describeTimelineStatus(HISTORY_EVENTS.find((event) => event.date === "2027-01-19"), "2027-01-21").badge.text], Array(3).fill(OVERDUE_BADGE_TEXT), "L: #5 検索・題・年表で同じ文");
+  const sources = await Promise.all(["./js/liveHubScreen.js", "./js/appSearchIndex.js", "./js/anniversaryScreen.js", "./js/discographyScreen.js", "./js/seichiScreen.js"].map(fetchText));
+  assertEqual(sources.map((text) => /"日程終了"|"予定日を過ぎました/.test(text)), [false, false, false, false, false], "L: #5 画面のファイルに古い言い方（日程終了・予定日を過ぎました）を直接書いていない");
+  assertEqual(describeVideoReleaseStatus({ releaseDate: "2026-12-23", status: "upcoming" }, "2026-12-24").text, "2026年12月23日発売", "L: #5 発売は今までどおり日付だけ");
+  // #4
+  const scene = "初の東京ドーム単独公演（2027年1月19日・20日の予定）。まだ開催前の発表済み公演";
+  const when = { date: "2027-01-19", endDate: "2027-01-20" };
+  assertEqual(
+    [rewriteBeforePhrases(scene, when, "2027-01-18"), rewriteBeforePhrases(scene, when, "2027-01-20"), rewriteBeforePhrases(scene, when, "2027-01-21"), rewriteBeforePhrases(scene, { date: null }, "2030-01-01")],
+    [scene, "初の東京ドーム単独公演（2027年1月19日・20日）。本日開催", "初の東京ドーム単独公演（2027年1月19日・20日）。日程を過ぎました（開催の記録は確認待ち）", scene],
+    "M: #4 「まだ開催前の…」「（…の予定）」：前はそのまま、当日は「本日開催」、後は「日程を過ぎました」。日付が無ければそのまま"
+  );
+  assertEqual([hasBeforePhrase("まだ発売前の作品"), hasBeforePhrase("2026年の公演")], [true, false], "M: #4 「まだ…前」の見つけ方");
+  const domeRaw = SEICHI_APPEARANCES.find((item) => item.appearanceId === "tokyo-dome--tokyo-dome-2027");
+  if (domeRaw) {
+    const domeShown = withScheduledAppearanceTitles(SEICHI_APPEARANCES, "2027-01-21").find((item) => item.appearanceId === domeRaw.appearanceId);
+    assertEqual([/まだ[^。]*前/.test(domeShown.scene), /まだ[^。]*前/.test(domeRaw.scene), domeShown.scene.includes(OVERDUE_BADGE_TEXT)], [false, true, true], "M: #4 聖地の画面の写しでは場面の説明も言い直す（データはそのまま）");
+  }
+  const seichiChecks = (today) => buildFreshnessChecks({ liveEvents: LIVE_EVENTS, seichiAppearances: SEICHI_APPEARANCES, today }).filter((item) => item.key.startsWith("check:seichi-before-phrase:")).map((item) => item.key);
+  assertEqual([seichiChecks("2026-12-23").length, seichiChecks("2027-01-21").includes("check:seichi-before-phrase:tokyo-dome--tokyo-dome-2027"), seichiChecks("2027-01-20").length], [0, true, 0], "M: #4 毎日の点検：ライブの最終日を過ぎたら、聖地の題・説明の「予定」「まだ開催前」を知らせる（前日・最終日は出さない）");
+  // S3
+  const monthReleased = { releaseDate: "2027-03", status: "released" };
+  assertEqual(["2027-02-10", "2027-03-10", "2027-04-01"].map((today) => describeVideoReleaseStatus(monthReleased, today).text), ["2027年3月発売", "2027年3月発売", "2027年3月発売"], "N: S3 月までの日付でも released なら「予定」と言わない（その月のあいだも・期間中とも言わない）");
+  assertEqual(describeVideoReleaseStatus({ releaseDate: "2027-03", status: "upcoming" }, "2027-03-10").text, "2027年3月発売予定（日にちは未登録）", "N: S3 upcoming の月までの日付は今までどおり予定");
+  assertEqual(describeVideoReleaseStatus({ releaseDate: "2026-12-23", status: "released" }, "2026-12-23").text, "本日発売（2026年12月23日）", "N: S3 日までの日付の当日は released でも「本日発売」");
 }
 
 async function runSourceTests() {
@@ -268,5 +305,6 @@ export async function runReleaseStatusV460Tests() {
   runFreshnessCheckTests();
   runVideoDateConsistencyTests();
   runScheduledTitleTests();
+  await runReviewFixTests();
   await runSourceTests();
 }

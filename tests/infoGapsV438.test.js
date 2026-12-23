@@ -37,7 +37,7 @@ export function runInfoGapsV438Tests() {
 
   // ===== C. 年表の画面：予定の札・凡例どおりの色 =====
   assertEqual(describeTimelineStatus(performance, TODAY), { title: "NHK紅白歌合戦に初出場", badge: { text: "出演予定", className: "is-scheduled" } }, "C: 予定の出来事は題から「（出演予定）」を札に移す");
-  assertEqual(describeTimelineStatus(performance, "2027-01-01").badge, { text: "予定日を過ぎました（記録の確認待ち）", className: "is-overdue" }, "C: 日付を過ぎても実績にせず「記録の確認待ち」");
+  assertEqual(describeTimelineStatus(performance, "2027-01-01").badge, { text: "日程を過ぎました（出演の記録は確認待ち）", className: "is-overdue" }, "C: 日付を過ぎても実績にせず「記録は確認待ち」（v460 レビュー #5 で全画面の言い方を1つにした。文は js/releaseStatus.js の pastScheduleText）");
   assertEqual(describeTimelineStatus(decided, TODAY), { title: "NHK紅白歌合戦 初出場決定", badge: null }, "C: 実際にあった出来事は札なし");
   const dome = HISTORY_EVENTS.find((event) => event.date === "2027-01-19");
   assertEqual(describeTimelineStatus(dome, TODAY), { title: "初の東京ドーム公演", badge: { text: "開催予定", className: "is-scheduled" } }, "C: 東京ドームは「開催予定」の札");

@@ -28,6 +28,7 @@ import { autoCheckKey, autoLiveKey, autoMvKey, autoNewsKey, autoReleaseKey, auto
 import { fromStoredCalendarData, validateCalendarData } from "./calendarCore.js";
 import { validateOfficialNewsData } from "./officialNewsData.js";
 import { validateYoutubePublishedData, youtubeDataExpiry } from "./youtubeAppearanceData.js";
+import { hasBeforePhrase } from "./releaseStatus.js";
 
 export const AUTO_FEED_SCHEMA = 1;
 export const AUTO_FEED_DATA_PATH = "data/auto-feed.json"; // 公開のたびに作る（git に入れない）
@@ -339,7 +340,8 @@ function safeCheckId(id) {
 // 【v460 auto9 追加】liveVideos（setlists.js の LIVE_VIDEO_PRODUCTS）・historyEvents（historyEvents.js）・anniversaryEvents（anniversaryHistory.js）も点検する。
 //   画面の言い方は日付で自動に変わる（js/releaseStatus.js）ので、ここは「データの status を人が直す時期が来た」ことを知らせるだけ。
 //   発売日・開催日を過ぎたことは発売・開催の証拠ではないので、固定データは書き換えない（人が公式で確かめてから直す）。
-export function buildFreshnessChecks({ liveEvents = [], memberActivities = [], upcomingRelease = null, liveVideos = [], historyEvents = [], anniversaryEvents = [], today }) {
+// 【v460 レビュー #4】seichiAppearances（聖地の登場）の題・場面の説明に残る「（開催予定）」「まだ開催前の…」「（…の予定）」も、日付を過ぎたら点検に出す
+export function buildFreshnessChecks({ liveEvents = [], memberActivities = [], upcomingRelease = null, liveVideos = [], historyEvents = [], anniversaryEvents = [], seichiAppearances = [], today }) {
   const checks = [];
   liveEvents
     .filter((event) => event?.status === "announced" && isIsoDate(event.endDate ?? event.startDate) && (event.endDate ?? event.startDate) < today)
@@ -456,6 +458,28 @@ export function buildFreshnessChecks({ liveEvents = [], memberActivities = [], u
         source: { label: "アプリの周年の歩み（anniversaryHistory.js）", url: null },
         fetchedAt: null,
         todo: "公式の記録で確かめて、status を held にし、題・説明の「（開催予定）」を直す",
+        links: [],
+      })
+    );
+  // 聖地の登場：日付を過ぎたのに、題・場面の説明が「予定」「まだ…前」のまま（画面は言い直すが、データは人が直す）
+  const liveEndById = new Map(liveEvents.filter((event) => event?.id).map((event) => [event.id, event.endDate ?? event.startDate ?? null]));
+  seichiAppearances
+    .filter((item) => item && isIsoDate(item.date) && (/予定）$/.test(String(item.title ?? "")) || hasBeforePhrase(item.scene)))
+    .filter((item) => (liveEndById.get(item.liveId) ?? item.date) < today)
+    .forEach((item) =>
+      checks.push({
+        key: autoCheckKey("seichi-before-phrase", safeCheckId(item.appearanceId)),
+        kind: "check",
+        title: `聖地の「${item.title}」の日付を過ぎた（題・場面の説明が「予定」「まだ開催前」のまま）`,
+        date: item.date,
+        state: ITEM_STATE.NEEDS_UPDATE,
+        review: REVIEW.PENDING,
+        memberIds: [],
+        songIds: [],
+        detail: { file: "js/data/seichiAppearances.js", id: item.appearanceId },
+        source: { label: "アプリの聖地の登場（seichiAppearances.js）", url: null },
+        fetchedAt: null,
+        todo: "公式の記録で開催を確かめて、題の「（開催予定）」と場面の説明の「まだ開催前の…」「の予定」を直す（聖地の係）",
         links: [],
       })
     );
@@ -616,6 +640,7 @@ export function buildAutoFeed({ newsData = null, calendarData = null, youtubeDat
       liveVideos: fixed.liveVideos ?? [],
       historyEvents: fixed.historyEvents ?? [],
       anniversaryEvents: fixed.anniversaryEvents ?? [],
+      seichiAppearances: fixed.seichiAppearances ?? [],
       today,
     })
   );
