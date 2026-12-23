@@ -110,7 +110,8 @@ function testLists() {
 }
 
 function testMilestones() {
-  assertEqual(MV_MILESTONE_STEPS, [1_000_000, 5_000_000, 10_000_000, 20_000_000, 30_000_000], "メモリアル：節目は5つ");
+  // 【v461 mvdata10】本人の依頼で、公式が実際に発表した 1,500万・4,500万・5,000万回を足した（v460 は5つ）
+  assertEqual(MV_MILESTONE_STEPS, [1_000_000, 5_000_000, 10_000_000, 15_000_000, 20_000_000, 30_000_000, 45_000_000, 50_000_000], "メモリアル：節目は公式が発表した8つ");
   assertEqual(MV_MILESTONES.every((entry) => MV_MILESTONE_STEPS.includes(entry.views)), true, "メモリアル：決めた節目だけ");
   assertEqual(MV_MILESTONES.every((entry) => SONG_IDS.has(entry.songId)), true, "メモリアル：曲 ID");
   assertEqual(MV_MILESTONES.every((entry) => /^\d{4}-\d{2}-\d{2}$/.test(entry.announcedOn) && entry.announcedOn <= "2026-12-23"), true, "メモリアル：発表の日（未来の日は無い）");
