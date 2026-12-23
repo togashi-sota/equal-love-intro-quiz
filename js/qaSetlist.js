@@ -6,6 +6,7 @@
 //  - ファンの資料にしか無い行（referenceOnly）は、披露の回数・最後の披露に数えない
 //  - まだ開催されていない公演（東京ドームなど）は「開催前なので曲順はありません」と言う（予想しない）
 // 戻り値：{ status, intent, text, details, evidence, links, candidates? } または null（この型の質問ではない）
+import { videoReleaseWord } from "./qaReleaseWords.js"; // 【v460 qa9】発売日のあとの言葉は日付で（今日を含む）
 import { SETLIST_PERFORMANCES, SETLIST_SECTION_LABELS, SETLIST_RESEARCHED_AT, LIVE_VIDEO_PRODUCTS } from "./data/setlists.js";
 import { LIVE_EVENTS } from "./data/liveHistory.js";
 import { normalizeQuestion, normalizeTerm } from "./qaText.js";
@@ -810,8 +811,8 @@ function answerLiveVideos(year, raw, today) {
     return {
       status: "answer",
       intent: "liveVideos",
-      text: `${period ? `${period.label}に発売された（発売予定を含む）` : ""}ライブの映像商品は、登録上${list.length}作です：${list.map((product) => `「${product.title}」（${formatDate(product.releaseDate)}${product.releaseDate > today ? "発売予定" : "発売"}）`).join("・")}。`,
-      details: list.map((product) => `${formatDate(product.releaseDate)}${product.releaseDate > today ? "発売予定" : "発売"}：${product.title}${product.note ? `（${product.note}）` : ""}`),
+      text: `${period ? `${period.label}に発売された（発売予定を含む）` : ""}ライブの映像商品は、登録上${list.length}作です：${list.map((product) => `「${product.title}」（${formatDate(product.releaseDate)}${videoReleaseWord(product, today)}）`).join("・")}。`,
+      details: list.map((product) => `${formatDate(product.releaseDate)}${videoReleaseWord(product, today)}：${product.title}${product.note ? `（${product.note}）` : ""}`),
       evidence: [{ label: "ライブの映像商品（公式のディスコグラフィー・商品ページ）", checkedAt: SETLIST_RESEARCHED_AT, urls: list.map((product) => product.sourceUrl).filter(Boolean).slice(0, 2) }],
       links: [],
       selectedLiveId: shows.length === 1 ? shows[0].key : undefined,
@@ -836,7 +837,7 @@ function answerLiveVideos(year, raw, today) {
     status: "answer",
     intent: "liveVideos",
     text: `${scope}ライブの映像商品（Blu-ray・DVD）は、登録上${list.length}作です${!year && !upcomingOnly ? "（新しい順に6作まで）" : ""}。`,
-    details: shown.map((product) => `${formatDate(product.releaseDate)}${product.releaseDate > today ? "発売予定" : "発売"}：${product.title}`),
+    details: shown.map((product) => `${formatDate(product.releaseDate)}${videoReleaseWord(product, today)}：${product.title}`),
     evidence: [{ label: "ライブの映像商品（公式のディスコグラフィー・商品ページ）", checkedAt: SETLIST_RESEARCHED_AT, urls: shown.map((product) => product.sourceUrl).filter(Boolean).slice(0, 2) }],
     links: [],
   };

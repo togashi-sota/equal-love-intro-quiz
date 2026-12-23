@@ -238,9 +238,32 @@ export function readSeichiPlace(rawText) {
 
 // 聖地の名前が書かれていれば、その場所（1か所に決まるときだけ）
 const SPOT_MAIN_NAMES = [...SPOT_BY_ID.values()].map((spot) => ({ spot, main: normalize(spot.name.replace(/（.*?）/g, "")) })).filter((entry) => entry.main.length >= 3);
+// 【v460 qa9】括弧の中の別の名前（「TOKYO DREAM PARK（東京ドリームパーク・SGCホール有明）」の SGCホール有明、「MIYASHITA PARK（宮下公園）」の宮下公園）でも当てる。
+// 当てるのは施設の名前らしいもの（施設を表す言葉で終わる・英字を含む）で、ほかの場所の名前・市町村・都道府県に出てこない（1か所に決まる）ものだけ。
+// 「閉館」「市内」「1F」「ラーメン」「浅草」のような、状態・階・種類・地名の言葉は使わない
+const SPOT_ALIAS_FACILITY = /(ホール|会館|公会堂|公園|アリーナ|ドーム|スタジアム|センター|展示場|競技場|野球場|球場|体育館|博物館|美術館|館|劇場|広場|ビル|タワー|テラス|モール|パーク|ランド|プラザ|野音|ハウス|STUDIO|スタジオ|寺|神社)$/i;
+const SPOT_ALIAS_NOT = /閉館|閉店|^旧|市内|周辺|付近|あたり|辺り|など|^\d|\dF|\d階|^B\d|前$|沿線|参道|河川敷|店$/;
+const SPOT_PLACE_WORDS = new Set([...SPOT_BY_ID.values()].flatMap((spot) => [spot.prefecture, spot.prefecture.replace(/[都府県]$/, ""), String(spot.city).replace(/(市|区|町|村|郡)$/, ""), spot.city]).filter(Boolean).map((word) => normalize(word)));
+const SPOT_ALIAS_NAMES = (() => {
+  const candidates = [];
+  SPOT_BY_ID.forEach((spot) => {
+    [...String(spot.name).matchAll(/（(.*?)）/g)].forEach((match) => {
+      [match[1], ...match[1].split("・")].forEach((piece) => {
+        const text = piece.trim();
+        const main = normalize(text);
+        if (!(SPOT_ALIAS_FACILITY.test(text) || /[A-Za-z]{3,}/.test(text)) || SPOT_ALIAS_NOT.test(text) || main.length < 4 || SPOT_PLACE_WORDS.has(main)) return;
+        candidates.push({ spot, main });
+      });
+    });
+  });
+  // ほかの場所の名前（括弧の外・中）にも出てくる言葉は、1か所に決まらないので使わない
+  return candidates.filter((entry) => ![...SPOT_BY_ID.values()].some((other) => other.spotId !== entry.spot.spotId && normalize(other.name).includes(entry.main)));
+})();
 export function readSeichiSpot(rawText) {
   const text = normalize(rawText);
-  const hits = SPOT_MAIN_NAMES.filter((entry) => text.includes(entry.main)).map((entry) => entry.spot);
+  let hits = SPOT_MAIN_NAMES.filter((entry) => text.includes(entry.main)).map((entry) => entry.spot);
+  // 括弧の外の名前で当たらないときだけ、括弧の中の別の名前で探す
+  if (!hits.length) hits = [...new Set(SPOT_ALIAS_NAMES.filter((entry) => text.includes(entry.main)).map((entry) => entry.spot))];
   // 長い名前を優先（「横浜アリーナ」と「横浜」）
   hits.sort((a, b) => b.name.length - a.name.length);
   if (!hits.length) return null;

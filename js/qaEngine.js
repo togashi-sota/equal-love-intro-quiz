@@ -124,7 +124,9 @@ import { answerSeichiFact, readSeichiFactAspects, shouldUseSeichiFact, rememberS
 import { answerMemberCommon, answerMemberGroups } from "./qaMemberCommon.js";
 import { answerMemberSetQuestion, answerJointRecords } from "./qaMemberSets.js";
 import { findClausePivots, resolveClauseChain, askedKindOfPivots, providesKind } from "./qaClauseChain.js";
-import { answerLiveFact } from "./qaRecords.js";
+import { answerLiveFact, resolveLiveEvents } from "./qaRecords.js";
+// 【v460 qa9】MV・公式動画図鑑／MVメモリアル／今日はイコラブの何の日？／最近追加した聖地（js/qaV460.js）
+import { answerV460Question, officialLiveVideoNote } from "./qaV460.js";
 import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList, answerSongPositionPerformances, answerSetlistCompare, answerSetlistOnly, clarifySetlistDay } from "./qaSetlistRel.js";
 // 【2026-12-08 v444】並べかえ・メンバーの年齢順・場所の入れかえ（js/qaFollowOps.js）
 import { readDateOrder, isBareOrderRequest, answerOrderedResultSet, answerMemberOrder, readBarePlace, swapPlaceInQuestion, canonicalPlaceMvQuestion, answerMemberSns, answerGroupLinks, rewriteOshiQuestion } from "./qaFollowOps.js";
@@ -4942,7 +4944,7 @@ function answerShowList(parsed, today) {
     return result(QA_STATUS.ANSWER, "showList", { ...described, text: asksAnniversary ? `「${target.title}」は、${anniversary}周年のライブです（${formatQaDate(target.startDate)}${target.endDate !== target.startDate ? `〜${formatQaDate(target.endDate)}` : ""}）。` : (() => {
       const venue = terms.length ? target.venues.find((entry) => terms.some((term) => normalizeTerm(entry.name).includes(term))) : null;
       const lead = venue && venue.date !== target.startDate && (pickFirst || pickLast) ? `${pickFirst ? "初めて" : "最後に"}${venue.name}で公演したのは${formatQaDate(venue.date)}で、` : "";
-      return `${lead}${pickFirst ? "（アプリに登録されているライブの中で）最初の" : pickLast ? "いちばん新しい（開催済み）" : ""}${described.text}`;
+      return `${lead}${pickFirst ? "（アプリに登録されているライブの中で）最初の" : pickLast ? "いちばん新しい（開催日を過ぎた）" : ""}${described.text}`;
     })(), selectedLiveId: target.key, venueTerms: terms, subjectLabel: target.title, evidence: evidenceList, links: target.liveId ? [{ label: "ライブページで見る", target: { kind: "liveHub", view: "history", liveId: target.liveId } }] : [] });
   }
   // 何回：登録されているライブの数（日・公演の数ではなく、ライブのまとまりの数。範囲を書く）
@@ -5842,9 +5844,33 @@ function answerQuestionLayered(text, options = {}) {
   const prevSet = prevAnswered ? conversation?.lastResultSet ?? null : null;
   const prevMemberIds = prevAnswered ? conversation?.lastAnswerMemberIds ?? [] : [];
   const mark = markConversation(conversation);
+  // 【v460 qa9】前の答えの曲（「この曲の公式動画」「このMVの再生回数」）。中の層が会話を書きかえる前に控える
+  const contextSongId = conversation?.lastAnswerSongId ?? (conversation?.subject?.kind === QA_SUBJECT_KIND.SONG && (conversation.subject.ids ?? []).length === 1 ? conversation.subject.ids[0] : null);
   const base = answerWithContextCarry(answerWithParaphrase, text, options);
   const aspects = readSeichiFactAspects(text);
   let answer = base;
+  // 【v460 qa9】新しい機能の質問（再生回数・公式動画・何の日・最近追加した聖地）は、js/qaV460.js の答えにする（当たらなければ null で今までの答え）
+  if (!options.noV460) {
+    const today = options.today ?? getTodayInJapan();
+    const v460 = answerV460Question(text, {
+      base,
+      today,
+      parsed: parseQuestion(text),
+      contextSongId,
+      performanceLineOf: (songId) => {
+        const perf = answerQuestionCore(`「${SONG_BY_ID.get(songId)?.title ?? ""}」を披露したライブは？`, { today, noV460: true });
+        return perf.intent === "songPerformances" && perf.status === QA_STATUS.ANSWER ? (perf.details ?? []).find((line) => /^披露の記録/.test(line)) ?? null : null;
+      },
+      liveIdsOf: (raw) => resolveLiveEvents(raw)?.events.map((event) => event.id) ?? [],
+    });
+    if (v460) answer = { ...result(v460.status, v460.intent, v460), question: String(text ?? ""), tookMs: base.tookMs, contextNote: v460.answerSongId && v460.answerSongId === contextSongId && !parseQuestion(text).songIds.length ? `前の答えの曲${quoteTitle(SONG_BY_ID.get(contextSongId)?.title ?? "")}について答えています。` : base.contextNote, trace: { ...(base.trace ?? {}), route: `v460+${base.trace?.route ?? "-"}`, replacedIntent: base.intent } };
+    // 「この曲を披露したライブは？」（セトリの答え）：公式 YouTube のライブ映像があれば、1行と図鑑への行き先を足す
+    else if (base.intent === "songPerformances" && base.status === QA_STATUS.ANSWER && /ライブ|公演|コンサート|どこで/.test(String(text ?? ""))) {
+      const songId = base.answerSongId ?? (parseQuestion(text).songIds.length === 1 ? parseQuestion(text).songIds[0] : contextSongId);
+      const note = songId ? officialLiveVideoNote(songId) : null;
+      if (note) answer = { ...base, details: [...(base.details ?? []), note.detail], links: [...(base.links ?? []), note.link] };
+    }
+  }
   if (shouldUseSeichiFact(base, aspects)) {
     const fact = answerSeichiFact(text, { base, conversation });
     if (fact) answer = { ...fact, question: String(text ?? ""), tookMs: base.tookMs, trace: { ...(base.trace ?? {}), route: `seichiFact+${base.trace?.route ?? "-"}`, replacedIntent: base.intent } };
