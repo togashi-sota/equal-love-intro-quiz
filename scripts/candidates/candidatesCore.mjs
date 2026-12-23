@@ -153,6 +153,8 @@ export function suggestDataFile(title, kinds = [], memberIds = []) {
     if (/声優|役|舞台|ミュージカル|朗読|キャスト|主演/.test(text)) return "js/data/memberStageVoice.js（舞台・声の出演）";
     return memberIds.length > 0 ? "js/data/memberActivities.js（個人の活動）" : "js/data/groupActivities.js（グループの活動）";
   }
+  // 【v461 auto10】音源・配信のキャンペーン（例：「コンサート音源 LINE MUSICキャンペーン」）は、ライブ・作品の言葉を含んでもライブ履歴・CD 図鑑ではない
+  if ((first === "live" || first === "release") && /キャンペーン/.test(text)) return "js/data/commercials.js（CM・広告・企業コラボ。音源の配信キャンペーンは groupActivities.js のことも）";
   const byKind = {
     milestone: "js/data/historyEvents.js（年表）",
     member: "js/data/members.js（在籍）と js/data/historyEvents.js（年表）",

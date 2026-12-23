@@ -18,6 +18,7 @@ import { autoCheckKey, isAutoFeedKey, shortKey } from "../../js/autoFeedKeys.js"
 import { AUTO_LIVE_RECENT_DAYS, isKnownLiveDate, matchesSoloRecord, soloLiveRecordsFrom } from "../../js/autoLiveMv.js";
 import { EVENT_STATUS, fromStoredCalendarData, validateCalendarData } from "../../js/calendarCore.js";
 import { releaseTitleKey } from "../../js/officialNewsCore.js";
+import { reviewHintLines } from "./reviewHints.mjs"; // 【v461 auto10】
 
 export const DECISION_STATES_V438 = Object.freeze(["registered", "verified", "on-hold", "rejected", "needs-fix"]);
 const LEGACY_DECISION_STATES = new Set(["registered", "verified", "on-hold", "rejected"]);
@@ -410,10 +411,12 @@ function groupLabelOf(item) {
   return AUTO_FEED_KINDS[item.kind] ?? item.kind;
 }
 
-function itemLine(item, { withTodo = true } = {}) {
+function itemLine(item, { withTodo = true, hints = false, now = new Date() } = {}) {
   const lines = [`- 【${item.key}】［${stateLabelOf(item) || "—"}］${safeIssueText(issueTitleOf(item))}（${whenOf(item)}）`];
   if (withTodo && item.todo) lines.push(`  すること：${safeIssueText(item.todo, 160)}`);
   if (/^https:\/\//.test(item.source?.url ?? "")) lines.push(`  出典：${safeIssueText(item.source.url, 300)}`);
+  // 【v461 auto10】反映先（入れるとどの機能に出るか）と、decisions.json に貼る判断の1行（scripts/candidates/reviewHints.mjs）
+  if (hints) lines.push(...reviewHintLines(item, { now }));
   return lines;
 }
 
@@ -452,7 +455,7 @@ export function describeDailyNotice(notice, { runUrl = "" } = {}) {
   const changed = notice?.changedItems ?? [];
   if (fresh.length) {
     lines.push("", `## 確認待ち：新しく見つけたもの ${fresh.length}件`, "公式サイト・公式 YouTube から自動で見つけた、アプリの図鑑にまだ無いものです（図鑑には自動で入れていません）。");
-    lines.push(...groupedLines(fresh, ISSUE_MAX_LINES));
+    lines.push(...groupedLines(fresh, ISSUE_MAX_LINES, { hints: true }));
   }
   if (recheck.length) {
     lines.push("", `## 公式の内容が変わったもの（確認済み・登録済みの再確認）${recheck.length}件`, "判断のあとで、公式の題・日付・会場・収録曲などが変わりました。確かめたら decisions.json の decidedOn を今日の日付に書き換えてください（直す必要があるときは state を needs-fix に）。");
@@ -505,7 +508,7 @@ export function describeQueueList(data, { runUrl = "", now = new Date() } = {}) 
     for (const [label, entries] of groups) {
       lines.push("", `### ${label}（${entries.length}件）`);
       entries.forEach((item) => {
-        lines.push(...itemLine(item, { withTodo: false }));
+        lines.push(...itemLine(item, { withTodo: item.kind === "check", hints: deriveQueueState(item) !== QUEUE_STATE.NEEDS_FIX, now })); // 【v461 auto10】点検は直す先（すること）も一覧に
         const notes = [];
         if (item.changedAt) notes.push(`公式の内容が変わった（${japanDate(new Date(item.changedAt))}）`);
         if (item.retained) notes.push(`${RETAIN_LABELS[item.retained.reason] ?? item.retained.reason}・判断まで残しています`);

@@ -50,6 +50,7 @@ import { SEICHI_APPEARANCES } from "../../js/data/seichiAppearances.js"; // 【v
 import { UPCOMING_RELEASE } from "../../js/data/upcomingRelease.js";
 import { MEMBERS } from "../../js/data/members.js";
 import { fetchWithRetry } from "../lib/fetchRetry.mjs";
+import { assessDecisionsText, describeBrokenDecisions } from "./decisionsFile.mjs"; // 【v461 auto10】
 
 function argValue(name) {
   const index = process.argv.indexOf(name);
@@ -110,7 +111,11 @@ try {
   const youtubeData = youtubeRaw && officialVideos.length
     ? { ...youtubeRaw, videos: [...youtubeRaw.videos, ...officialVideos.map((video) => ({ ...video, status: "group-only", privacy: "public", memberIds: [], footageMemberIds: [] }))] }
     : youtubeRaw;
-  const decisionsJson = await readJsonFile(argValue("--decisions") ?? REVIEW_DECISIONS_PATH, "人の判断のファイル");
+  // 【v461 auto10】判断のファイルが「あるのに読めない」日は止める（人の判断が全部消えた扱いにしない。理由は decisionsFile.mjs）
+  const decisionsPath = argValue("--decisions") ?? REVIEW_DECISIONS_PATH;
+  const decisionsRead = assessDecisionsText(existsSync(decisionsPath) ? await readFile(decisionsPath, "utf8") : null);
+  if (decisionsRead.state === "broken") throw new Error(describeBrokenDecisions(decisionsRead, decisionsPath));
+  const decisionsJson = decisionsRead.json;
   // 【v438】6つの状態で読む。v437 の索引の組み立て（buildAutoFeed）には、前からの4つの状態の行だけを渡す（needs-fix は後で当てる）
   const decisionsV438 = readDecisionsV438(decisionsJson);
   const previousFeed = await loadPreviousFeed();
@@ -204,5 +209,7 @@ try {
   });
 } catch (error) {
   console.log(`候補・索引を作る途中で失敗しました（${error?.message ?? error}）。ほかの更新は続けます`);
+  // 【v461 auto10】止まった理由を実行のまとめにも1行残す（Issue は「索引の手順が失敗」とだけ書くので、理由をここで見られるように）
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `\n- 確認待ちの索引：作らなかった（${String(error?.message ?? error).slice(0, 300)}）\n`, "utf8").catch(() => {});
   await setOutput({ found: "false", count: "0", feed: "false", status_alert: "false", list: "false", list_key: "none" });
 }

@@ -420,6 +420,7 @@
     // 【2026-12-23 v460 auto9】日付で変わる表示（発売予定・本日発売・日付だけ・延期・中止）とライブ映像の詳細の重なり
     import { runReleaseStatusV460Tests } from "./tests/releaseStatusV460.test.js";
     import { runAutoMvMainV460Tests } from "./tests/autoMvMainV460.test.js"; // 【v460 auto9】新しい MV は本編だけ
+    import { runPropagationV461Tests } from "./tests/propagationV461.test.js"; // 【v461 auto10】反映先の対応表・反映漏れの点検・判断のファイルの守り・Issue の書き方
     import { runIdentityPresenceFixTests } from "./tests/identityPresenceFix.test.js";
     import { runLyricsQuestionUniquenessTests, runLyricsQuestionUniquenessAsyncTests, runLyricsQuizDeviceLyricsChoicesTests } from "./tests/lyricsQuestionUniqueness.test.js";
     // 【2026-12-15 v452 lyrics3】手作業の一覧の行番号のずれへの守り・保存場所の待ち切りが計算を打ち切らないこと
@@ -1115,6 +1116,7 @@
     await runLargeTextV458Tests();
     await runReleaseStatusV460Tests();
     await runAutoMvMainV460Tests();
+    await runPropagationV461Tests();
     await runOnThisDayTests();
     const { passCount, failCount, failedDetails } = printSummary();
 

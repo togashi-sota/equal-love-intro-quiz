@@ -27,3 +27,14 @@ tests.html の `tests/dataCheckV452.test.js` も同じ点検（checks.mjs）を�
 ## 直し方の目安
 - error の文に、直す先のファイル（または動かし直す道具）を書いている。
 - 本当の例外（公式で確かめた特別な事情）だけ、checks.mjs の KNOWN_EXCEPTIONS に理由と出典を書いて足す。数字を合わせるために例外を足さない。
+
+## 反映先の対応表と反映漏れの点検（2026-12-23 v461 auto10）
+| コマンド | すること |
+|---|---|
+| `node tools/data-check/propagation.mjs` | 反映漏れの点検（error があれば終了コード 1。warn＝人が確かめる候補、info＝参考の数） |
+| `node tools/data-check/propagation.mjs --map` | 対応表（公式情報 → 入れる先のファイル → 反映される機能）を Markdown で出す |
+| `node tools/data-check/propagation.mjs --calendar=<公開中の official-schedule.json>` | 新しいカレンダーで音楽番組の追加漏れを見る（省略時は data/calendar の土台） |
+
+- 対応表は `propagationMap.mjs`。「反映される機能」は手で書くだけでなく、機能の入り口のファイルから import をたどって、本当に入れる先のファイルを読んでいるかを確かめる（`tests/propagationV461.test.js`。読まなくなったら落ちる）。
+- 点検の中身は `propagationChecks.mjs`：放送日を過ぎた音楽番組の回の追加漏れ・図鑑に書いた NEWS を毎日の候補探しが登録済みと数えない所・registered と書いたのに図鑑に無い判断・公式動画図鑑の公演とライブ履歴のつながり・開催済みでセトリも映像も無い公演・ライブ映像の節目の動画。
+- 毎日の候補探しが「登録済み」と数えるデータの並び（`DAILY_REGISTERED_SOURCES`）は scripts/candidates/find-candidates.mjs と同じにしておく。
