@@ -18,10 +18,38 @@ const memberLink = (label, memberId) => ({ label, target: { kind: "member", memb
 
 export const APP_UPDATES = [
   {
-    // 【v461 otd10】公開の日は取りまとめ役が公開した日に合わせる（今は作った日）
+    // 【2026-12-24 v462】v461 の公開（2026-12-24）で増えた・変わったことを、公開した日で書く（v461 の時点では1件だけで、日付も作った日だった）
+    id: "v461-official-video-views",
+    version: "v461",
+    date: "2026-12-24",
+    title: "公式動画図鑑：再生回数とサムネイル",
+    change: "changed",
+    description: "MV・公式動画図鑑の動画に、YouTube の再生回数を「2026年12月24日 01:34 時点」のように取得した時刻つきで出すようにしました（サイトの自動更新が1日に最大2回取り直します。取れなかったときに 0 と出したり、古い数を最新のように出したりはしません。順位にもしません）。動画は公式のサムネイルで並び、押したときだけその場で再生します。電波が無いときや読み込めないときは［YouTube で開く］で見られます。",
+    links: [{ label: "MV・公式動画図鑑を開く", target: { kind: "feature", action: { type: "click", selector: "#official-videos-hub-link" } } }],
+  },
+  {
+    id: "v461-official-video-links",
+    version: "v461",
+    date: "2026-12-24",
+    title: "ライブ履歴・メンバーのページから公式動画へ",
+    change: "added",
+    description: "ライブ履歴の公演のうち、公式の映像がある公演に［▶ YouTube の公式映像］のボタンを足しました。メンバーのページには「公式動画（MV・ダンス映像など）」の欄を足し、その人が中心の映像（FAN CAM など）と、センター曲の公式動画を見られます。",
+    links: [{ label: "ライブ履歴・セトリを開く", target: { kind: "feature", action: { type: "click", selector: "#live-hub-link" } } }],
+  },
+  {
+    id: "v461-seichi-586",
+    version: "v461",
+    date: "2026-12-24",
+    title: "聖地巡礼に13か所（全部で586か所）・最近追加した順",
+    change: "added",
+    description: "東京ドーム公演の開催記念コラボの三井アウトレットパークなどの施設（2027年1月8日〜20日）、東京ドームシティのコラボ、舞台挨拶付きの先行上映会の会場など、13か所を聖地巡礼に足しました。一覧の［並び］で「最近追加した順」を選ぶと、新しく載せた場所から見られます。",
+    links: [{ label: "聖地巡礼を開く", target: { kind: "feature", action: { type: "click", selector: "#seichi-home-link" } } }],
+  },
+  {
+    // 【v461 otd10】公開の日は取りまとめ役が公開した日に合わせる → 【2026-12-24 v462】公開した日（2026-12-24）に直した
     id: "v461-on-this-day-dates",
     version: "v461",
-    date: "2026-12-23",
+    date: "2026-12-24",
     title: "今日は何の日：日付を選べるように",
     change: "changed",
     description: "「今日はイコラブの何の日？」で、日付を直接選んだり［今日に戻る］で戻ったりできるようにしました。カレンダーの画面からも開けます。公式が発表した MV の再生の節目（発表の日）・音楽番組の初出演・フェスの出演も載せ、出来事から曲・ライブの記録・公式動画へ移れます。前回の利用からしばらくたった人には、このお知らせの上に「前回の利用から増えた機能」を出します（記録は端末の中だけ）。",
