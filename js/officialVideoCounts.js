@@ -6,12 +6,10 @@
 // 【データの持ち主は変えない】本編の MV＝js/data/songs.js、そのほか＝js/data/officialVideos.js、MV 台帳＝js/data/seichiMvLedger.js（MV の有無と撮影地の調べ）。
 //   MV 台帳の動画は songs.js の本編の MV と同じ動画（テストで確かめる）なので、異なる動画の本数には増えない。
 import { SONGS } from "./data/songs.js";
-import { LIVE_EVENTS } from "./data/liveHistory.js";
 import { SEICHI_MV_LEDGER } from "./data/seichiMvLedger.js";
 import { OFFICIAL_VIDEOS, OFFICIAL_VIDEO_SHOWS, OFFICIAL_VIDEO_VARIANTS } from "./data/officialVideos.js";
 import { listAllOfficialVideos, youtubeVideoIdFromUrl } from "./officialVideos.js";
 
-const LIVE_BY_ID = new Map(LIVE_EVENTS.map((live) => [live.id, live]));
 
 // 【画面・報告・テストで使う】数え方をまとめて返す。どの数も「同じ動画を2回数えない」かどうかが分かるように分けてある
 export function countOfficialVideoCatalog({ songs = SONGS, catalog = OFFICIAL_VIDEOS, ledger = SEICHI_MV_LEDGER, all = listAllOfficialVideos() } = {}) {
