@@ -103,6 +103,9 @@ function compareVideosInSong(a, b) {
   if (a.isMainMv !== b.isMainMv) return a.isMainMv ? -1 : 1;
   const kindDiff = (OFFICIAL_VIDEO_KINDS[a.kind]?.order ?? 99) - (OFFICIAL_VIDEO_KINDS[b.kind]?.order ?? 99);
   if (kindDiff) return kindDiff;
+  // 同じ種類の中では、全員の映像を先に、1人に寄った映像（Dance Focus・FAN CAM・ソロ Ver.）を後に
+  const focusDiff = Number(a.memberIds?.length === 1) - Number(b.memberIds?.length === 1);
+  if (focusDiff) return focusDiff;
   const yearDiff = (OFFICIAL_VIDEO_SHOWS[a.show]?.year ?? 0) - (OFFICIAL_VIDEO_SHOWS[b.show]?.year ?? 0);
   if (yearDiff) return yearDiff;
   return 0; // 同じ種類・同じ年は、データに書いた順（公開の順に書いてある）
@@ -307,6 +310,13 @@ export function videoViewCount(videoId, { now = new Date() } = {}) {
   const fetched = Date.parse(entry.fetchedAt);
   if (!Number.isFinite(fetched) || now.getTime() - fetched >= OFFICIAL_VIDEO_STATS_MAX_AGE_DAYS * DAY_MS) return null;
   return { count: Number(entry.viewCount), fetchedAt: entry.fetchedAt };
+}
+
+// 動画の公開日（YouTube から自動で取った日。"YYYY-MM-DD"）。取れていなければ null（API のデータなので、期限は再生回数と同じ）
+export function videoPublishedOn(videoId, options = {}) {
+  if (!videoViewCount(videoId, options)) return null;
+  const value = statsState.data.videos[videoId]?.publishedOn;
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(value ?? "")) ? value : null;
 }
 
 // 【質問AI・画面から呼ぶ】曲の公式 MV（本編）の今の再生回数。{ count, fetchedAt } か null

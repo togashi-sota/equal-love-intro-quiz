@@ -1,0 +1,450 @@
+/* 「MV・公式動画図鑑」（2026-12-23 v460 mv9 新設）。図鑑を開いたときに js/officialVideosScreen.js が読み込む（起動時には読まない）。
+   画面全体を覆うシート。上の帯（題名・［‹ 一覧へ］・［×］）は下まで動かしても見える（sticky）。時計・ホームバーの分は安全領域をあける。
+   文字を大きくした設定（120%）・SE（320px）でも、題名は折り返し、［×］は隠れない。 */
+.modal-overlay.ovd-overlay {
+  z-index: 60;
+  align-items: stretch;
+  justify-content: center;
+  padding: 0;
+  background: rgba(74, 46, 66, 0.45);
+}
+
+.ovd-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 760px);
+  height: 100%;
+  background: #fffafc;
+  color: #4a2e42;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.18);
+}
+
+.ovd-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 8px) 10px 8px;
+  border-bottom: 1px solid #f3d6e4;
+  background: #fff;
+}
+
+.ovd-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.ovd-back,
+.ovd-close {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: #fde8f1;
+  color: #b0306a;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ovd-back {
+  padding: 0 12px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.ovd-close {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.ovd-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 12px calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 24px);
+}
+
+.ovd-lead,
+.ovd-note {
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: #6b5263;
+}
+
+.ovd-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+
+.ovd-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 1px solid #f0c4d8;
+  border-radius: 12px;
+  background: #fff;
+  color: #8a3a62;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.ovd-tab[aria-selected="true"] {
+  border-color: #e0559a;
+  background: #e0559a;
+  color: #fff;
+}
+
+.ovd-tools {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ovd-search {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #e8c3d6;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px; /* iOS で入力のときに画面が拡大しないよう 16px */
+}
+
+.ovd-chips,
+.ovd-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ovd-toc {
+  margin: 0 0 10px;
+}
+
+.ovd-chip {
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 1px solid #ecc6d8;
+  border-radius: 999px;
+  background: #fff;
+  color: #7a3d5e;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.ovd-chip[aria-pressed="true"] {
+  border-color: #e0559a;
+  background: #fde8f1;
+  color: #b0306a;
+  font-weight: 700;
+}
+
+.ovd-song-list,
+.ovd-video-list,
+.ovd-memorial-list,
+.ovd-milestones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ovd-song-row + .ovd-song-row {
+  margin-top: 6px;
+}
+
+.ovd-song-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid #f1d3e1;
+  border-radius: 14px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ovd-song-text {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 2px;
+}
+
+.ovd-song-title {
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.ovd-song-sub {
+  font-size: 0.74rem;
+  color: #8b7083;
+  overflow-wrap: anywhere;
+}
+
+.ovd-arrow {
+  flex: 0 0 auto;
+  font-size: 1.3rem;
+  color: #d0679a;
+}
+
+.ovd-empty {
+  padding: 16px;
+  text-align: center;
+  color: #8b7083;
+}
+
+.ovd-show,
+.ovd-kind {
+  margin: 0 0 16px;
+}
+
+.ovd-show-title,
+.ovd-kind-title {
+  margin: 0 0 8px;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  color: #8a2f5c;
+  overflow-wrap: anywhere;
+}
+
+.ovd-song-meta {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+  color: #8b7083;
+}
+
+.ovd-video {
+  display: grid;
+  grid-template-columns: minmax(112px, 40%) 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 8px;
+  border: 1px solid #f3dbe6;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ovd-video + .ovd-video {
+  margin-top: 8px;
+}
+
+/* 再生中は埋め込みを横いっぱいに（文は下へ） */
+.ovd-video:has(.ovd-embed.is-playing) {
+  grid-template-columns: 1fr;
+}
+
+.ovd-embed {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #2b1a25;
+}
+
+.ovd-embed iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.ovd-embed.is-playing .ovd-thumb {
+  display: none;
+}
+
+.ovd-thumb {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ovd-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ovd-thumb.is-noimage img {
+  visibility: hidden;
+}
+
+.ovd-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 1rem;
+}
+
+.ovd-video-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.ovd-video-label {
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+.ovd-video-desc,
+.ovd-video-channel,
+.ovd-video-date {
+  color: #7d6475;
+  overflow-wrap: anywhere;
+}
+
+.ovd-video-warn {
+  color: #a23a00;
+}
+
+.ovd-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  color: #6a2d4f;
+}
+
+.ovd-views small {
+  color: #8b7083;
+}
+
+.ovd-views.is-pending {
+  color: #8b7083;
+}
+
+.ovd-open {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  margin-top: 2px;
+  border-radius: 999px;
+  background: #e0559a;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ovd-memorial-song {
+  padding: 10px 12px;
+  border: 1px solid #f3dbe6;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ovd-memorial-song + .ovd-memorial-song {
+  margin-top: 8px;
+}
+
+.ovd-memorial-song-title {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8a2f5c;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.ovd-milestone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  padding: 6px 0;
+  border-top: 1px dashed #f0d2e0;
+  font-size: 0.8rem;
+}
+
+.ovd-milestone-views {
+  color: #b0306a;
+}
+
+.ovd-milestone-date {
+  color: #6b5263;
+}
+
+.ovd-milestone-source {
+  color: #7a3d5e;
+}
+
+.ovd-foot {
+  margin-top: 20px;
+  padding-top: 10px;
+  border-top: 1px solid #f3d6e4;
+  font-size: 0.72rem;
+  line-height: 1.6;
+  color: #8b7083;
+}
+
+.ovd-foot p {
+  margin: 0 0 6px;
+}
+
+/* 幅の狭い端末（SE 320px）：サムネイルを上、文を下に */
+@media (max-width: 360px) {
+  .ovd-video {
+    grid-template-columns: 1fr;
+  }
+  .ovd-tab {
+    font-size: 0.76rem;
+  }
+}
+
+/* 横向きの背の低い画面：上の帯を詰める */
+@media (max-height: 480px) and (orientation: landscape) {
+  .ovd-head {
+    padding-top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 4px);
+    padding-bottom: 4px;
+  }
+  .ovd-sheet {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+}

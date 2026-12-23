@@ -659,6 +659,14 @@ const APP_SHELL_FILES = [
   "./js/songReadiness.js",
   // 【2026-12-15 v450 data】曲の動画の種類（MV・振り付け動画・ライブ映像・音源）の名前
   "./js/songVideo.js",
+  // 【v460 mv9】MV・公式動画図鑑（入口だけを起動時に読み、データ・画面・CSS は開いたときに読む。オフラインでも開けるよう、ここに入れる）。
+  // 再生回数のデータ data/official-video-stats.json は入れない（YouTube のデータと同じ network-first・30日ルール）
+  "./js/officialVideosEntry.js",
+  "./js/officialVideosScreen.js",
+  "./js/officialVideos.js",
+  "./js/data/officialVideos.js",
+  "./js/data/mvMilestones.js",
+  "./css/officialVideos.css",
   "./js/announcedSongsSection.js",
   "./js/autoUpdateStatusPanel.js",
   "./js/photoStudioScreen.js",
@@ -809,7 +817,8 @@ function shouldPassThroughRequest(url) {
 // ネットで「無い」（404：期限切れでデータを外した）と分かったら、箱からも消す。期限の確認はアプリ側（js/youtubeAppearanceData.js）でも行う。
 // CACHE_VERSION を上げなくても、新しいデータが毎回届く。
 const YOUTUBE_DATA_CACHE_NAME = "equal-love-youtube-data";
-const YOUTUBE_DATA_URL_PATTERN = /\/data\/youtube-appearances\.json$/;
+// 【v460 mv9】MV・公式動画図鑑の再生回数 data/official-video-stats.json も、同じ決まり（API のデータ・30日。404 なら箱からも消す）
+const YOUTUBE_DATA_URL_PATTERN = /\/data\/(?:youtube-appearances|official-video-stats)\.json$/;
 function isYoutubeDataRequest(url) {
   try {
     return YOUTUBE_DATA_URL_PATTERN.test(new URL(url).pathname);

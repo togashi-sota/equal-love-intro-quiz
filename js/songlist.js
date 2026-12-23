@@ -729,6 +729,20 @@ export function createTrackRow(song, options = {}) {
     if (thumbLink) {
       infoBlock.appendChild(thumbLink);
     }
+    // 【v460 mv9】MV・公式動画図鑑のこの曲のページ（MV のほかのバージョン・ライブ映像・ダンス映像など）。
+    // 図鑑のデータは押したときに読む（js/officialVideosEntry.js が "app-navigate" を受けて開く）ので、ここでは本数を数えない
+    const officialVideosLine = document.createElement("span");
+    officialVideosLine.className = "track-meta-line track-official-videos-line";
+    const officialVideosButton = document.createElement("button");
+    officialVideosButton.type = "button";
+    officialVideosButton.className = "track-credit-link track-credit-nav-button track-official-videos-link";
+    officialVideosButton.textContent = "▶ この曲の公式動画（ライブ映像など）";
+    officialVideosButton.addEventListener("click", () => {
+      stopSongListPreview();
+      window.dispatchEvent(new CustomEvent("app-navigate", { detail: { screen: "officialVideos", songId: song.id } }));
+    });
+    officialVideosLine.appendChild(officialVideosButton);
+    infoBlock.appendChild(officialVideosLine);
   }
 
   // 「MVを見る」「歌詞を見る」ボタンの並び。どちらか一方しか無い曲でも、

@@ -317,7 +317,7 @@ async function runSheetPageAndEntryTests() {
   const html = await fetchText("index.html");
   const doc = new DOMParser().parseFromString(html, "text/html");
   const readButtons = [...doc.querySelectorAll("#home-card-music .home-music-col--read button")];
-  assertEqual(readButtons.map((button) => button.dataset.homeAction), ["songlist", "works", "center-sheet"], "ホーム「楽曲・歌詞を楽しむ」→「読む・調べる」に「センター1枚表」");
+  assertEqual(readButtons.map((button) => button.dataset.homeAction), ["songlist", "works", "center-sheet", "official-videos"], "ホーム「楽曲・歌詞を楽しむ」→「読む・調べる」に「センター1枚表」（v460 mv9 で MV・公式動画が後ろに増えた）");
   assertEqual(readButtons[2].querySelector("b").textContent, "センター1枚表", "入口の題名");
   assertEqual(Boolean(doc.querySelector("#music-hub-screen #center-sheet-hub-link")), true, "楽曲・歌詞の画面にも入口");
   assertEqual(Boolean(doc.querySelector("#discography-works-panel #centers-link")), true, "＝LOVE の側（作品一覧）の歴代センターへのリンクは残す");
