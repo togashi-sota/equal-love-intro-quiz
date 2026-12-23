@@ -184,7 +184,9 @@ async function testFocus(screen) {
   const bodyBox = overlay.querySelector(".ovd-body").getBoundingClientRect();
   const focusBox = focused[0].getBoundingClientRect();
   const body = overlay.querySelector(".ovd-body");
-  const atTop = Math.abs(focusBox.top - bodyBox.top) < 4;
+  // ふちが上の端で切れないよう、CSS で上に少し余白（scroll-margin-top）を取っている。その分を引いて比べる
+  const margin = parseFloat(getComputedStyle(focused[0]).scrollMarginTop) || 0;
+  const atTop = Math.abs(focusBox.top - bodyBox.top - margin) < 4;
   const atEnd = body.scrollTop > 0 && Math.abs(body.scrollTop + body.clientHeight - body.scrollHeight) < 4 && focusBox.top >= bodyBox.top - 1 && focusBox.top < bodyBox.bottom;
   // CSS が読めない試験のページでは、本文の箱が伸びて外側（ページ）が動く。そのときは画面の上の方に来ていればよい
   const pageScrolled = body.scrollHeight <= body.clientHeight && focusBox.top >= -1 && focusBox.top < 40;
