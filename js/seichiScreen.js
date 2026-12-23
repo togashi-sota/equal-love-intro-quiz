@@ -436,7 +436,7 @@ export function withScheduledAppearanceTitles(appearances, today = todayInJapanF
     const hasScenePhrase = hasBeforePhrase(appearance?.scene);
     if (!hasTitleSuffix && !hasScenePhrase) return appearance;
     const live = appearance.liveId ? liveById.get(appearance.liveId) : null;
-    const when = { date: appearance.date ?? null, endDate: live?.endDate ?? null };
+    const when = { date: appearance.date ?? null, endDate: live?.endDate ?? appearance.endDate ?? null }; // 【v460 統合】期間のある登場（コラボなど）は登場の endDate も使う（期間中に「日程を過ぎました」と言わない）
     const title = hasTitleSuffix ? describeScheduledTitle(appearance.title, when, today).fullTitle : appearance.title;
     // 【v460 レビュー #4】場面の説明の「まだ開催前の発表済み公演」「（…の予定）」も、日付を過ぎたら言い直す（データは変えない）
     const scene = hasScenePhrase ? rewriteBeforePhrases(appearance.scene, { ...when, kind: "event" }, today) : appearance.scene;

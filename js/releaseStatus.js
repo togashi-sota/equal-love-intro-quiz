@@ -308,5 +308,5 @@ export function rewriteBeforePhrases(text, { date = null, endDate = null, kind =
   const status = describeDateStatus({ date, endDate, kind }, today);
   if (status.phase === DATE_PHASE.UPCOMING || status.phase === DATE_PHASE.UNKNOWN) return source;
   const replacement = status.isToday ? status.label : pastScheduleText(kind);
-  return source.replace(BEFORE_PHRASE, replacement).replace(/の予定）/g, "）");
+  return source.replace(BEFORE_PHRASE, replacement).replace(/\s*の予定）/g, "）"); // 【v460 統合】「01-20 の予定）」の前の空白も外す
 }

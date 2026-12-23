@@ -281,7 +281,18 @@ async function runReviewFixTests() {
     assertEqual([/まだ[^。]*前/.test(domeShown.scene), /まだ[^。]*前/.test(domeRaw.scene), domeShown.scene.includes(OVERDUE_BADGE_TEXT)], [false, true, true], "M: #4 聖地の画面の写しでは場面の説明も言い直す（データはそのまま）");
   }
   const seichiChecks = (today) => buildFreshnessChecks({ liveEvents: LIVE_EVENTS, seichiAppearances: SEICHI_APPEARANCES, today }).filter((item) => item.key.startsWith("check:seichi-before-phrase:")).map((item) => item.key);
-  assertEqual([seichiChecks("2026-12-23").length, seichiChecks("2027-01-21").includes("check:seichi-before-phrase:tokyo-dome--tokyo-dome-2027"), seichiChecks("2027-01-20").length], [0, true, 0], "M: #4 毎日の点検：ライブの最終日を過ぎたら、聖地の題・説明の「予定」「まだ開催前」を知らせる（前日・最終日は出さない）");
+  // 【v460 統合】東京ドームの登場だけで見る（seichi9 が足した紅白 12/31 などは 1/20 には日付を過ぎているので、知らせが出るのが正しい）
+  const domeKey = "check:seichi-before-phrase:tokyo-dome--tokyo-dome-2027";
+  assertEqual([seichiChecks("2026-12-23").length, seichiChecks("2027-01-21").includes(domeKey), seichiChecks("2027-01-20").includes(domeKey)], [0, true, false], "M: #4 毎日の点検：ライブの最終日を過ぎたら、聖地の題・説明の「予定」「まだ開催前」を知らせる（前日・最終日は出さない）");
+  // 【v460 統合】期間のある登場（東京ドーム開催記念コラボ 2027-01-08〜01-20、endDate あり）：期間中は言い直さず、最終日の次の日から知らせる
+  const collab = SEICHI_APPEARANCES.filter((item) => String(item.appearanceId).endsWith("--tokyo-dome-collab-2027"));
+  const collabShown = (today) => withScheduledAppearanceTitles(collab, today).map((item) => item.scene);
+  const collabKeys = (today) => seichiChecks(today).filter((key) => key.includes("collab")).length;
+  assertEqual(
+    [collab.length > 0 && collab.every((item) => item.endDate === "2027-01-20"), collabShown("2027-01-09").every((scene) => !scene.includes(OVERDUE_BADGE_TEXT) && !/予定|\s）/.test(scene) && scene.includes("2027-01-08〜01-20）")), collabShown("2027-01-21").every((scene) => !/予定/.test(scene) && scene.includes("2027-01-08〜01-20）")), collabKeys("2027-01-20"), collabKeys("2027-01-21") === collab.length],
+    [true, true, true, 0, true],
+    "M: 期間のある聖地の登場は、期間中（1/9・最終日 1/20）は「日程を過ぎました」と言わず・知らせない（説明は日付だけ）。1/21 から知らせる"
+  );
   // S3
   const monthReleased = { releaseDate: "2027-03", status: "released" };
   assertEqual(["2027-02-10", "2027-03-10", "2027-04-01"].map((today) => describeVideoReleaseStatus(monthReleased, today).text), ["2027年3月発売", "2027年3月発売", "2027年3月発売"], "N: S3 月までの日付でも released なら「予定」と言わない（その月のあいだも・期間中とも言わない）");

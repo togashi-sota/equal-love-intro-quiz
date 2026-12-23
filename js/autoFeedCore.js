@@ -465,7 +465,7 @@ export function buildFreshnessChecks({ liveEvents = [], memberActivities = [], u
   const liveEndById = new Map(liveEvents.filter((event) => event?.id).map((event) => [event.id, event.endDate ?? event.startDate ?? null]));
   seichiAppearances
     .filter((item) => item && isIsoDate(item.date) && (/予定）$/.test(String(item.title ?? "")) || hasBeforePhrase(item.scene)))
-    .filter((item) => (liveEndById.get(item.liveId) ?? item.date) < today)
+    .filter((item) => (liveEndById.get(item.liveId) ?? (isIsoDate(item.endDate) ? item.endDate : null) ?? item.date) < today) // 【v460 統合】期間のある登場は最終日（endDate）を過ぎてから
     .forEach((item) =>
       checks.push({
         key: autoCheckKey("seichi-before-phrase", safeCheckId(item.appearanceId)),
